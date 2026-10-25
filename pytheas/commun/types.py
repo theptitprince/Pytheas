@@ -1,0 +1,181 @@
+# ETDEL © 2026 — types communs : état d'un navire, commandes, efforts, environnement local, contrat des modules (§ 4.5)
+"""Types partagés par le serveur, les modules physiques, le banc d'essais et les outils.
+
+Conventions (§ 4.7) : SI ; repère de calcul Nord grille–Est–Bas (n, e, d) ; repère navire x avant,
+y tribord, z bas, origine O au milieu de Lpp, dans le plan diamétral, à la flottaison au repos ;
+angles d'Euler zyx (ψ_g, θ, φ). K > 0 gîte sur tribord, M > 0 cabrage, N > 0 abattée sur tribord.
+"""
+
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+from dataclasses import dataclass, field
+from types import MappingProxyType
+from typing import Any, Mapping, NamedTuple, Protocol
+
+import numpy as np
+
+# --- Degrés de liberté -------------------------------------------------------------------
+# Même indice dans eta = (n, e, d, φ, θ, ψ_g) et dans nu = (u, v, w, p, q, r) : un degré de liberté gelé
+# l'est à la fois en position et en vitesse.
+CAVALEMENT, EMBARDEE, PILONNEMENT, ROULIS, TANGAGE, LACET = range(6)
+
+DDL_3 = (CAVALEMENT, EMBARDEE, LACET)               # plan horizontal (§ 5.1, étape 1)
+DDL_4 = (CAVALEMENT, EMBARDEE, ROULIS, LACET)       # roulis couplé (étape 2, J3)
+DDL_6 = (CAVALEMENT, EMBARDEE, PILONNEMENT, ROULIS, TANGAGE, LACET)  # étape 3, J13
+
+Contexte = dict[str, Any]
+"""Grandeurs intermédiaires publiées par les modules au cours d'une évaluation (ex. n, J_P, K_T de l'hélice)."""
+
+
+# --- État ----------------------------------------------------------------------------------
+@dataclass
+class EtatNavire:
+    """État complet d'un navire : tout ce qui évolue dans le temps est ici, jamais dans un module (§ 4.5)."""
+
+    eta: np.ndarray          # (n, e, d, φ, θ, ψ_g) : position dans le plan de calcul et angles d'Euler zyx
+    nu: np.ndarray           # (u, v, w, p, q, r) : vitesses fond dans le repère navire
+    actionneurs: np.ndarray  # variables continues déclarées par les modules, intégrées par le même RK4
+    discrets: dict = field(default_factory=dict)  # états discrets : ancre crochée, frein, contact…
+    aleas: dict = field(default_factory=dict)     # états des générateurs aléatoires de ce navire (§ 4.8)
+
+    @classmethod
+    def repos(cls, nombre_actionneurs: int = 0) -> EtatNavire:
+        """Navire immobile à l'origine du plan de calcul, cap grille nul."""
+        return cls(np.zeros(6), np.zeros(6), np.zeros(nombre_actionneurs))
+
+    def copie(self) -> EtatNavire:
+        """Copie indépendante (prédicteur, sauvegarde, retour arrière)."""
+        return EtatNavire(self.eta.copy(), self.nu.copy(), self.actionneurs.copy(),
+                          copy.deepcopy(self.discrets), copy.deepcopy(self.aleas))
+
+    def empreinte(self) -> str:
+        """Empreinte SHA-256 au bit près de l'état complet (tests de déterminisme)."""
+        h = hashlib.sha256()
+        for tableau in (self.eta, self.nu, self.actionneurs):
+            h.update(np.ascontiguousarray(tableau, dtype=np.float64).tobytes())
+        h.update(json.dumps(self.discrets, sort_keys=True, default=_serialiser).encode())
+        h.update(json.dumps(self.aleas, sort_keys=True, default=_serialiser).encode())
+        return h.hexdigest()
+
+
+def _serialiser(objet: Any) -> Any:
+    """Forme canonique des objets non JSON pour l'empreinte (tableaux au bit près, flottants exacts)."""
+    if isinstance(objet, np.ndarray):
+        return {"dtype": str(objet.dtype), "forme": objet.shape, "octets": objet.tobytes().hex()}
+    if isinstance(objet, np.generic):
+        return objet.item()
+    return repr(objet)
+
+
+# --- Commandes -----------------------------------------------------------------------------
+@dataclass(frozen=True)
+class Commandes:
+    """Ordres en cours pour un navire (barre ordonnée, transmetteurs, propulseurs…), par nom.
+
+    Les noms sont déclarés par les modules qui les lisent. Une commande reçue est appliquée au début
+    du pas suivant et journalisée avec son numéro (§ 4.8).
+    """
+
+    ordres: Mapping[str, float] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "ordres", MappingProxyType(dict(self.ordres)))
+
+    def valeur(self, nom: str, defaut: float = 0.0) -> float:
+        return self.ordres.get(nom, defaut)
+
+    def avec(self, nouveaux: Mapping[str, float]) -> Commandes:
+        """Commandes en cours complétées ou modifiées par de nouveaux ordres."""
+        return Commandes({**self.ordres, **nouveaux})
+
+
+# --- Efforts -------------------------------------------------------------------------------
+class Efforts(NamedTuple):
+    """Efforts en N et N·m, repère navire, réduits à l'origine O (§ 4.7)."""
+
+    X: float = 0.0
+    Y: float = 0.0
+    Z: float = 0.0
+    K: float = 0.0
+    M: float = 0.0
+    N: float = 0.0
+
+
+EFFORTS_NULS = Efforts()
+
+
+# --- Environnement local --------------------------------------------------------------------
+POINTS_CARENE = ("avant", "milieu", "arriere", "babord", "tribord")
+POINTS_COURANT = ("avant", "milieu", "arriere")
+
+
+@dataclass
+class EnvironnementLocal:
+    """Environnement vu par un navire, calculé par le monde pour chaque navire (§ 4.5).
+
+    Vecteurs dans le repère de calcul (n, e, d) : le courant et le vent sont des vitesses du fluide
+    (sens « vers où il va »). L'affichage marin (« d'où vient le vent ») est fait par les clients.
+    """
+
+    # Hauteur d'eau (m) sous les points de carène POINTS_CARENE ; infinie = eau profonde.
+    hauteurs_eau: np.ndarray = field(default_factory=lambda: np.full(len(POINTS_CARENE), np.inf))
+    # Courant (m/s) aux points POINTS_COURANT, une ligne (n, e, d) par point.
+    courant: np.ndarray = field(default_factory=lambda: np.zeros((len(POINTS_COURANT), 3)))
+    # Vent vrai moyen à 10 m et rafale (m/s), composantes (n, e).
+    vent_vrai_10m: np.ndarray = field(default_factory=lambda: np.zeros(2))
+    rafale: np.ndarray = field(default_factory=lambda: np.zeros(2))
+    # Distances (m) aux berges et ouvrages proches, par nom de point ; rempli à partir de J7.
+    distances_berges: dict = field(default_factory=dict)
+    nature_fond: str = "inconnue"
+    # ESTIME : ordre de grandeur usuel de l'eau de mer (salinité ~35 g/kg, ~15 °C) ; la zone fournira sa valeur (J7).
+    masse_volumique_eau: float = 1025.0
+
+    @property
+    def courant_milieu(self) -> np.ndarray:
+        return self.courant[POINTS_COURANT.index("milieu")]
+
+
+# --- Contrat des modules de forces --------------------------------------------------------------
+class ModuleForces(Protocol):
+    """Contrat d'un module de forces (§ 4.5) : fonctions pures, aucun état dans `self`.
+
+    Ordre d'évaluation fixé par le registre (`pytheas.serveur.physique`). À chaque évaluation de l'intégrateur,
+    tous les modules publient d'abord leurs efforts (dans l'ordre du registre), puis leurs dérivées :
+    `derivees` peut donc lire dans `ctx` ce que publient les modules suivants.
+    """
+
+    nom: str
+    variables: tuple[str, ...]   # composantes de `actionneurs` que le module possède
+    a_des_discrets: bool         # vrai si `maj_discrete` peut changer quelque chose (sinon elle n'est pas appelée)
+
+    def derivees(self, etat: EtatNavire, cmd: Commandes, ctx: Contexte) -> np.ndarray:
+        """Dérivées de ses variables (même ordre que `variables`), intégrées par le même RK4 que le mouvement."""
+        ...
+
+    def efforts(self, etat: EtatNavire, env: EnvironnementLocal, cmd: Commandes, ctx: Contexte) -> Efforts:
+        """Efforts (X, Y, Z, K, M, N) repère navire, origine O ; publie ses grandeurs intermédiaires dans ctx."""
+        ...
+
+    def maj_discrete(self, etat: EtatNavire, cmd: Commandes, ctx: Contexte) -> dict:
+        """Une fois par pas, après l'intégration : nouveaux états discrets (fonction pure)."""
+        ...
+
+
+class ModuleBase:
+    """Base facultative d'un module : sans variable, sans effort, sans état discret."""
+
+    nom: str = "module"
+    variables: tuple[str, ...] = ()
+    a_des_discrets: bool = False
+
+    def derivees(self, etat: EtatNavire, cmd: Commandes, ctx: Contexte) -> np.ndarray:
+        return np.zeros(len(self.variables))
+
+    def efforts(self, etat: EtatNavire, env: EnvironnementLocal, cmd: Commandes, ctx: Contexte) -> Efforts:
+        return EFFORTS_NULS
+
+    def maj_discrete(self, etat: EtatNavire, cmd: Commandes, ctx: Contexte) -> dict:
+        return {}

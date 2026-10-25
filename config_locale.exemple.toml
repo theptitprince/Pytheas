@@ -1,0 +1,12 @@
+# ETDEL © 2026 — modèle de configuration locale d'un poste (à copier en config_locale.toml, jamais versionné)
+# Chaque PC garde sa propre copie : adresse du serveur, emplacement des paquets de zone, chemins locaux.
+
+[serveur]
+adresse = "127.0.0.1"        # adresse du serveur de simulation vue par ce poste
+port_tcp = 0                 # 0 : valeur par défaut du protocole (fixée au jalon J1b)
+port_udp = 0                 # idem
+
+[chemins]
+paquets_zones = "bibliotheque/zones"   # dossier qui contient <zone>/paquet/ (copié tel quel d'un PC à l'autre)
+enregistrements = "enregistrements"
+godot = ""                   # vide : variable GODOT_PYTHEAS posée par installation/installer_godot.bat, puis « godot » du PATH

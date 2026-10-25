@@ -1,0 +1,27 @@
+# ETDEL © 2026 — navire de validation KVLCC2 (VLCC), échelle réelle
+# Format : pytheas/commun/bibliotheque.py. Positions dans le repère O du navire (milieu de Lpp, plan diamétral,
+# flottaison au repos ; x avant, y tribord, z bas).
+# Sections de coque, hélice et safran : ajoutées en J1 (agents hydro et propulsion).
+
+[identite]
+nom = "KVLCC2"
+type = "Pétrolier VLCC, navire de validation du modèle MMG"
+format = 1
+
+[sources]
+mmg = "Yasukawa H., Yoshimura Y. (2015). Introduction of MMG standard method for ship maneuvering predictions. J Mar Sci Technol 20:37-52, tableau 1 (relu contre le PDF le 16/10/2026)"
+
+[dimensions]
+Lpp = 320.0                    # m — Yasukawa & Yoshimura 2015, tableau 1
+B = 58.0                       # m — idem
+d = 20.8                       # m, tirant d'eau — idem
+C_b = 0.810                    # idem
+deplacement_volume = 312600.0  # m³ — idem
+
+[masse]
+# ESTIME : masse volumique usuelle de l'eau de mer (~35 g/kg, ~15 °C) ; l'article ne la donne pas.
+masse_volumique_eau = 1025.0   # kg/m³
+x_G = 11.2                     # m, en avant du milieu — Yasukawa & Yoshimura 2015, tableau 1
+y_G = 0.0                      # m — symétrie
+# z_G, k_xx, k_yy : non publiés dans l'article ; à renseigner avec leur source avant le roulis (J3).
+k_zz = 0.25                    # rayon de giration en lacet / Lpp — Yasukawa & Yoshimura 2015

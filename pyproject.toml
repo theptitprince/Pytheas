@@ -1,0 +1,45 @@
+# ETDEL © 2026 — paquet Python de Pytheas : serveur de simulation, outils, banc d'essais, passerelle Gnomon
+# Installation complète : pip install -e ".[serveur,outils,banc,gnomon,dev]"
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pytheas"
+dynamic = ["version"]
+description = "Simulateur de passerelle et de manœuvre de navires : serveur de simulation sans écran (Python)"
+readme = "README.md"
+requires-python = ">=3.13"
+authors = [{ name = "ETDEL" }]
+# Cœur commun (types, géodésie, intégrateur) : numpy seul.
+dependencies = ["numpy>=2.1"]
+
+[project.optional-dependencies]
+# Serveur de simulation : écriture des fichiers de bibliothèque (la lecture TOML est dans la bibliothèque standard).
+serveur = ["tomli-w>=1.0"]
+# Atelier de zones (hors exécution) : rasters, vecteurs BD TOPO, projections, géométrie, téléchargements, LiDAR LAZ.
+outils = [
+    "rasterio>=1.4",
+    "pyogrio>=0.10",
+    "pyproj>=3.7",
+    "shapely>=2.0",
+    "requests>=2.32",
+    "laspy[lazrs]>=2.5",
+]
+# Banc d'essais : graphiques des rapports.
+banc = ["matplotlib>=3.9"]
+# Passerelle du pupitre Gnomon : port série.
+gnomon = ["pyserial>=3.5"]
+# Développement : tests, référence de projection pour geo.py.
+dev = ["pytest>=8.3", "pyproj>=3.7"]
+
+[tool.setuptools.dynamic]
+version = { attr = "pytheas.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["pytheas*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["lent: essais longs, exclus par pytest -m \"not lent\""]
