@@ -5,13 +5,13 @@
 
 **Physics first: a ship that answers like the real one, then the bridge around it.**
 
-![Version](https://img.shields.io/badge/version-0.1.0-2ea44f)
+![Version](https://img.shields.io/badge/version-0.2.0-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DOF-013243?logo=numpy&logoColor=white)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-4a4a4a)
 ![Licence](https://img.shields.io/badge/licence-to%20be%20decided-lightgrey)
-![Status](https://img.shields.io/badge/status-J0%20foundations-orange)
+![Status](https://img.shields.io/badge/status-J1%20in%20progress-orange)
 
 </div>
 
@@ -20,10 +20,10 @@
 ---
 
 > [!NOTE]
-> **Pytheas is at milestone J0 (foundations): there is no playable ship yet.** This version lays the
-> groundwork: 6-DOF state types, fixed-step RK4 integrator, real-time loop, geodesy of the computation
-> plane, ship file format and the skeleton of the Godot station. The first ship (KVLCC2, deep water)
-> arrives at milestone J1, the first playable 2D station at milestone J1b.
+> **Pytheas is at milestone J1 (KVLCC2 in deep water): there is no playable station yet.** The first
+> ship runs in the test bench (MMG model: hull, propeller, rudder) and is compared with published values;
+> 15 quantities out of 20 are within tolerance, the remaining deviations are recorded. The first playable
+> 2D station arrives at milestone J1b.
 
 Pytheas is a bridge and manoeuvring simulator for merchant ships, inspired in the way it works by
 professional simulators (their functions, not their names or interfaces). A **headless simulation
@@ -34,7 +34,7 @@ on one or several screens, on one or several PCs.
 Technical principle: **Python computes, Godot displays.** Everything goes through the network, even on a
 single PC.
 
-Current version: 0.1.0 — the release history is in [CHANGELOG.md](CHANGELOG.md) (in French).
+Current version: 0.2.0 — the release history is in [CHANGELOG.md](CHANGELOG.md) (in French).
 
 ## Contents
 
@@ -66,7 +66,7 @@ First planned area: Calais. Validation ship: KVLCC2. First played ship: E-Flexer
 | Milestone | Content | Status |
 |---|---|---|
 | **J0 Foundations** | 6-DOF state, module contract, RK4, real-time loop, geodesy, `navire.toml` format, Godot skeleton | **delivered (0.1.0)** |
-| J1 KVLCC2 in deep water | MMG hull, propeller, rudder; turning circle and zig-zag compared with published values | upcoming |
+| **J1 KVLCC2 in deep water** | MMG hull, propeller, rudder; turning circle and zig-zag compared with published values | **in progress (0.2.0)**: 15/20 within tolerance |
 | J1b Minimal 2D station | Network protocol v0, all-in-one 2D station, synthetic test area, launcher | upcoming |
 | J2 to J5 | Full test bench, roll, low speed and 4 quadrants, E-Flexer ferry | upcoming |
 | J6 and beyond | First complete station, environment, anchoring, sensors, replay, real Calais, radar, 3D, traffic, instructor, multi-screen, Gnomon | upcoming |
@@ -120,6 +120,14 @@ python -m pytheas.serveur --duree 10
 python -m pytheas.serveur --duree 5 --acceleration 20
 ```
 
+The test bench runs the KVLCC2 turning and zig-zag trials (L7 model and full scale), compares them with
+the published values and the IMO criteria, and writes a report with its charts to
+`enregistrements/banc_essais/`:
+
+```powershell
+python -m pytheas.banc_essais --navire kvlcc2 kvlcc2_l7 --rapport --tracer
+```
+
 The station skeleton opens with:
 
 ```powershell
@@ -147,7 +155,9 @@ TCP and UDP ports: Windows will ask for permission to open them in its firewall.
 |---|---|
 | `pytheas/commun/` | Types (`EtatNavire`, `Commandes`, `Efforts`, `EnvironnementLocal`, module contract), geodesy (`geo.py`), random generators, library |
 | `pytheas/serveur/` | RK4 integrator, world, real-time loop; `physique/`: registry and force modules |
-| `pytheas/outils/`, `pytheas/banc_essais/`, `pytheas/passerelle_gnomon/` | Area workshop, test bench, console gateway (upcoming) |
+| `pytheas/serveur/navire.py` | Ship assembly (masses, added masses, modules) from `navire.toml` |
+| `pytheas/banc_essais/` | Scripted manoeuvres (turning, zig-zag), IMO quantities, report |
+| `pytheas/outils/`, `pytheas/passerelle_gnomon/` | Area workshop, console gateway (upcoming) |
 | `phileas/` | Godot 4.7 project: `socle/repere.gd` (the only frame conversion), `poste/` |
 | `bibliotheque/` | Ships (`navires/<ship>/navire.toml`), areas, scenarios, stations |
 | `installation/` | Godot installation |

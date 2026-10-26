@@ -1,0 +1,108 @@
+# ETDEL © 2026 — navire de validation KVLCC2, maquette L7 (échelle 1/45,7) des essais de l'article
+# Format : pytheas/commun/bibliotheque.py. Positions dans le repère O du navire (milieu de Lpp, plan diamétral,
+# flottaison au repos ; x avant, y tribord, z bas). Angles en degrés dans ce fichier (suffixe _deg).
+# Source de toutes les valeurs sans autre mention : Yasukawa & Yoshimura (2015), relu contre le PDF le 16/10/2026
+# (annexe A du cahier des charges). Coefficients sans dimension (′) au sens du MMG : efforts / (½ρ·Lpp·d·U²),
+# moments / (½ρ·Lpp²·d·U²), masses / (½ρ·Lpp²·d), inertie / (½ρ·Lpp⁴·d).
+
+[identite]
+nom = "KVLCC2 maquette L7"
+type = "Pétrolier VLCC, navire de validation du modèle MMG"
+format = 1
+
+[sources]
+mmg = "Yasukawa H., Yoshimura Y. (2015). Introduction of MMG standard method for ship maneuvering predictions. J Mar Sci Technol 20:37-52, tableaux 1 et 3 (relu contre le PDF le 16/10/2026)"
+
+[dimensions]
+Lpp = 7.00                     # m
+B = 1.27                       # m
+d = 0.46                       # m, tirant d'eau
+C_b = 0.810
+deplacement_volume = 3.27      # m³
+
+[masse]
+# ESTIME : eau douce de bassin d'essais, valeur usuelle ; l'article ne la donne pas.
+# Sans effet sur les essais de manœuvre : masses et efforts MMG sont tous proportionnels à ρ.
+masse_volumique_eau = 1000.0   # kg/m³
+x_G = 0.25                     # m, en avant du milieu
+y_G = 0.0                      # m — symétrie
+# z_G, k_xx, k_yy : non publiés dans l'article ; à renseigner avec leur source avant le roulis (J3).
+k_zz = 0.25                    # rayon de giration en lacet / Lpp
+
+[coque]
+modele = "MMG"
+# Masses ajoutées (tableau 3).
+m_x_prime = 0.022
+m_y_prime = 0.223
+J_z_prime = 0.011
+# Dérivées hydrodynamiques (tableau 3 ; ne pas utiliser les combinaisons du tableau 2).
+# R′₀ du tableau 3 : résistance mesurée sur la maquette L3 des essais captifs (§ 3.2.1, tableau 1).
+R_0_prime = 0.022
+# Résistance du navire : extrapolation 3D fondée sur le frottement de Schoenherr, comme dans l'article (§ 5.1 ;
+# § 5.3 : à l'échelle réelle, seuls w_P0 et le frottement changent). L'article ne publie ni surface mouillée, ni
+# coefficient de forme, ni R′₀ extrapolé. Méthode retenue (pytheas/serveur/physique/coque_mmg.py) :
+# C_T = (1 + k)·C_F + C_W, C_W négligé à Fn = 0,142 (ESTIME), (1 + k) déduit de L3, d'où
+# R′₀ = R′₀,L3 · C_F(Re)/C_F(Re_L3), Re = U_essai·Lpp/ν à la vitesse de [essais]. Pas d'allocation de rugosité.
+resistance = "extrapolation_schoenherr"
+Lpp_essais_resistance = 2.902            # m, maquette L3 (tableau 1)
+vitesse_essais_resistance = 0.76         # m/s, U₀ de la maquette L3 (§ 3.2.1)
+# ESTIME : eau douce de bassin à 15 °C, valeur usuelle des tables ITTC de propriétés de l'eau ; l'article ne la donne pas.
+viscosite_essais_resistance = 1.139e-6   # m²/s
+# ESTIME : eau douce de bassin à 15 °C, valeur usuelle des tables ITTC de propriétés de l'eau ; l'article ne la donne pas.
+viscosite_eau = 1.139e-6             # m²/s, viscosité cinématique de l'eau du navire
+X_vv_prime = -0.040
+X_vr_prime = 0.002
+X_rr_prime = 0.011
+X_vvvv_prime = 0.771
+Y_v_prime = -0.315
+Y_r_prime = 0.083
+Y_vvv_prime = -1.607
+Y_vvr_prime = 0.379
+Y_vrr_prime = -0.391
+Y_rrr_prime = 0.008
+N_v_prime = -0.137
+N_r_prime = -0.049
+N_vvv_prime = -0.030
+N_vvr_prime = -0.294
+N_vrr_prime = 0.055
+N_rrr_prime = -0.013
+
+[machine]
+type = "regime_constant"       # J1 : régime d'hélice imposé par l'ordre « regime » (tr/s)
+
+[[helices]]
+type = "FPP"
+D_P = 0.216                    # m
+x_P_prime = -0.48              # ESTIME : non chiffré dans l'article ; valeur couramment reprise pour le KVLCC2
+y_P = 0.0                      # m, une ligne d'arbres dans l'axe
+t_P = 0.220                    # coefficient de succion
+w_P0 = 0.40                    # sillage effectif en route droite, maquette L7 (0,35 à l'échelle réelle)
+k_0 = 0.2931                   # K_T(J) = k_0 + k_1·J + k_2·J²
+k_1 = -0.2753
+k_2 = -0.1385
+C_1 = 2.0                      # correction du sillage en giration
+C_2_beta_P_positif = 1.6
+C_2_beta_P_negatif = 1.1
+
+[[safrans]]
+helice = 0                     # indice de l'hélice qui souffle sur ce safran
+H_R = 0.345                    # m, hauteur
+A_R = 0.0539                   # m², surface
+x_R_prime = -0.5
+t_R = 0.387
+a_H = 0.312
+x_H_prime = -0.464
+gamma_R_beta_R_negatif = 0.395
+gamma_R_beta_R_positif = 0.640
+l_R_prime = -0.710
+epsilon = 1.09
+kappa = 0.50
+f_alpha = 2.747                # valeur du tableau ; ne pas utiliser la formule de Fujii (3,04)
+# ESTIME : l'annexe A ne donne que 1,76 °/s à l'échelle réelle ; ramené à la maquette par similitude de Froude
+# (temps × √(7/320)), soit 1,76 × √(320/7) = 11,90 °/s.
+vitesse_barre_deg_s = 11.90
+barre_max_deg = 35.0
+
+[essais]
+# Conditions des essais de l'article : eau profonde, régime constant au point d'autopropulsion (X = 0 à U₀).
+nombre_de_Froude = 0.142       # U₀ = Fn·√(g·Lpp)

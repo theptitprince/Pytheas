@@ -12,6 +12,6 @@ config_version=5
 
 config/name="Phileas"
 config/description="Poste de conduite de Pytheas, simulateur de manœuvre de navires."
-config/version="0.1.0"
+config/version="0.2.0"
 run/main_scene="res://poste/poste.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")

@@ -5,13 +5,13 @@
 
 **La physique d'abord : un navire qui répond comme le vrai, puis la passerelle autour.**
 
-![Version](https://img.shields.io/badge/version-0.1.0-2ea44f)
+![Version](https://img.shields.io/badge/version-0.2.0-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DDL-013243?logo=numpy&logoColor=white)
 ![Plateforme](https://img.shields.io/badge/plateforme-Windows%2010%2F11-4a4a4a)
 ![Licence](https://img.shields.io/badge/licence-%C3%A0%20d%C3%A9finir-lightgrey)
-![Statut](https://img.shields.io/badge/statut-J0%20fondations-orange)
+![Statut](https://img.shields.io/badge/statut-J1%20en%20cours-orange)
 
 </div>
 
@@ -20,10 +20,10 @@
 ---
 
 > [!NOTE]
-> **Pytheas en est au jalon J0 (fondations) : il n'y a pas encore de navire jouable.** Cette version
-> pose le socle : types de l'état 6DDL, intégrateur RK4 à pas fixe, boucle temps réel, géodésie du plan
-> de calcul, format des fichiers de navire et squelette du poste Godot. Le premier navire (KVLCC2, en eau
-> profonde) arrive au jalon J1, le premier poste 2D jouable au jalon J1b.
+> **Pytheas en est au jalon J1 (KVLCC2 en eau profonde) : il n'y a pas encore de poste jouable.** Le
+> premier navire tourne dans le banc d'essais (modèle MMG : coque, hélice, safran), comparé aux valeurs
+> publiées ; 15 grandeurs sur 20 sont dans les tolérances, les écarts restants sont consignés. Le premier
+> poste 2D jouable arrive au jalon J1b.
 
 Pytheas est un simulateur de passerelle et de manœuvre pour navires de commerce, inspiré dans son
 fonctionnement des simulateurs professionnels (fonctions, pas noms ni interfaces). Un **serveur de
@@ -33,7 +33,7 @@ passerelle et transmettent les commandes, sur un ou plusieurs écrans, sur un ou
 
 Principe technique : **Python calcule, Godot affiche.** Tout passe par le réseau, même sur un seul PC.
 
-Version actuelle : 0.1.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
+Version actuelle : 0.2.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
 
 ## Sommaire
 
@@ -65,7 +65,7 @@ Première zone prévue : Calais. Navire de validation : KVLCC2. Premier navire j
 | Jalon | Contenu | État |
 |---|---|---|
 | **J0 Fondations** | État 6DDL, contrat des modules, RK4, boucle temps réel, géodésie, format `navire.toml`, squelette Godot | **livré (0.1.0)** |
-| J1 KVLCC2 en eau profonde | Coque MMG, hélice, safran ; giration et zig-zag comparés aux valeurs publiées | à venir |
+| **J1 KVLCC2 en eau profonde** | Coque MMG, hélice, safran ; giration et zig-zag comparés aux valeurs publiées | **en cours (0.2.0)** : 15/20 dans les tolérances |
 | J1b Poste 2D minimal | Protocole réseau v0, poste tout-en-un 2D, zone d'essai synthétique, lanceur | à venir |
 | J2 à J5 | Banc d'essais complet, roulis, basse vitesse et 4 quadrants, ferry E-Flexer | à venir |
 | J6 et au-delà | Premier poste complet, environnement, mouillage, capteurs, rejeu, Calais réel, radar, 3D, trafic, instructeur, multi-écrans, Gnomon | à venir |
@@ -120,6 +120,14 @@ python -m pytheas.serveur --duree 10
 python -m pytheas.serveur --duree 5 --acceleration 20
 ```
 
+Le banc d'essais fait les essais de giration et de zig-zag du KVLCC2 (maquette L7 et échelle réelle),
+les compare aux valeurs publiées et aux critères OMI, et écrit un rapport avec ses graphiques dans
+`enregistrements/banc_essais/` :
+
+```powershell
+python -m pytheas.banc_essais --navire kvlcc2 kvlcc2_l7 --rapport --tracer
+```
+
 Le squelette du poste s'ouvre avec :
 
 ```powershell
@@ -147,7 +155,9 @@ UDP locaux : Windows demandera l'autorisation de les ouvrir dans son pare-feu.
 |---|---|
 | `pytheas/commun/` | Types (`EtatNavire`, `Commandes`, `Efforts`, `EnvironnementLocal`, contrat des modules), géodésie (`geo.py`), générateurs aléatoires, bibliothèque |
 | `pytheas/serveur/` | Intégrateur RK4, monde, boucle temps réel ; `physique/` : registre et modules de forces |
-| `pytheas/outils/`, `pytheas/banc_essais/`, `pytheas/passerelle_gnomon/` | Atelier de zones, banc d'essais, passerelle du pupitre (à venir) |
+| `pytheas/serveur/navire.py` | Assemblage d'un navire (masses, masses ajoutées, modules) à partir de `navire.toml` |
+| `pytheas/banc_essais/` | Manœuvres scriptées (giration, zig-zag), grandeurs OMI, rapport |
+| `pytheas/outils/`, `pytheas/passerelle_gnomon/` | Atelier de zones, passerelle du pupitre (à venir) |
 | `phileas/` | Projet Godot 4.7 : `socle/repere.gd` (seule conversion de repère), `poste/` |
 | `bibliotheque/` | Navires (`navires/<navire>/navire.toml`), zones, scénarios, postes |
 | `installation/` | Installation de Godot |
