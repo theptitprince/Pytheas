@@ -1,6 +1,10 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://poste/poste.gd" id="1_poste"]
+[ext_resource type="Script" path="res://reseau/client_pytheas.gd" id="2_client"]
+[ext_resource type="Script" path="res://poste/carte_2d.gd" id="3_carte"]
+[ext_resource type="Script" path="res://poste/conning.gd" id="4_conning"]
+[ext_resource type="Script" path="res://poste/commandes.gd" id="5_commandes"]
 
 [node name="Poste" type="Control"]
 layout_mode = 3
@@ -11,7 +15,177 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_poste")
 
-[node name="Titre" type="Label" parent="."]
+[node name="Client" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("2_client")
+
+[node name="Fond" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Disposition" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 0
+
+[node name="Bandeau" type="PanelContainer" parent="Disposition"]
+layout_mode = 2
+theme_type_variation = &"Bandeau"
+
+[node name="Contenu" type="HBoxContainer" parent="Disposition/Bandeau"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Voyant" type="Label" parent="Disposition/Bandeau/Contenu"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "●"
+
+[node name="Connexion" type="Label" parent="Disposition/Bandeau/Contenu"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(250, 0)
+layout_mode = 2
+text = "Hors ligne"
+
+[node name="Separateur" type="VSeparator" parent="Disposition/Bandeau/Contenu"]
+layout_mode = 2
+
+[node name="Scenario" type="Label" parent="Disposition/Bandeau/Contenu"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+text = "Aucun exercice"
+text_overrun_behavior = 3
+
+[node name="Reception" type="Label" parent="Disposition/Bandeau/Contenu"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"Legende"
+text = "En attente des états (UDP)…"
+
+[node name="Retard" type="Label" parent="Disposition/Bandeau/Contenu"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"Badge"
+text = "Retard du serveur"
+
+[node name="Pause" type="Label" parent="Disposition/Bandeau/Contenu"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"Badge"
+text = "PAUSE"
+
+[node name="Acceleration" type="Label" parent="Disposition/Bandeau/Contenu"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"BadgeDiscret"
+text = "×1"
+
+[node name="Heure" type="Label" parent="Disposition/Bandeau/Contenu"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(104, 0)
+layout_mode = 2
+tooltip_text = "Heure de simulation"
+mouse_filter = 1
+theme_type_variation = &"Heure"
+text = "--:--:--"
+horizontal_alignment = 2
+
+[node name="BoutonAide" type="Button" parent="Disposition/Bandeau/Contenu"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Aide (F1)"
+
+[node name="Corps" type="HBoxContainer" parent="Disposition"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 0
+
+[node name="Carte" type="Control" parent="Disposition/Corps"]
+unique_name_in_owner = true
+clip_contents = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 3
+script = ExtResource("3_carte")
+
+[node name="Attributions" type="Label" parent="Disposition/Corps/Carte"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -820.0
+offset_top = -28.0
+offset_right = -12.0
+offset_bottom = -8.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_type_variation = &"Attribution"
+horizontal_alignment = 2
+vertical_alignment = 2
+text_overrun_behavior = 3
+
+[node name="BandeauAlerte" type="PanelContainer" parent="Disposition/Corps/Carte"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_top = 14.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_type_variation = &"AlerteRouge"
+
+[node name="TexteAlerte" type="Label" parent="Disposition/Corps/Carte/BandeauAlerte"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"AlerteTexte"
+text = "À TERRE"
+horizontal_alignment = 1
+
+[node name="Notification" type="PanelContainer" parent="Disposition/Corps/Carte"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_top = -84.0
+offset_bottom = -48.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_type_variation = &"Notification"
+
+[node name="TexteNotification" type="Label" parent="Disposition/Corps/Carte/Notification"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="MessageConnexion" type="PanelContainer" parent="Disposition/Corps/Carte"]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -20,6 +194,81 @@ anchor_right = 0.5
 anchor_bottom = 0.5
 grow_horizontal = 2
 grow_vertical = 2
-text = "Phileas — poste de conduite (squelette J0)"
-horizontal_alignment = 1
-vertical_alignment = 1
+mouse_filter = 2
+theme_type_variation = &"Message"
+
+[node name="Colonne" type="VBoxContainer" parent="Disposition/Corps/Carte/MessageConnexion"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TitreMessage" type="Label" parent="Disposition/Corps/Carte/MessageConnexion/Colonne"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TitreMessage"
+text = "Pas de serveur de simulation"
+
+[node name="DetailMessage" type="Label" parent="Disposition/Corps/Carte/MessageConnexion/Colonne"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="Panneau" type="PanelContainer" parent="Disposition/Corps"]
+custom_minimum_size = Vector2(410, 0)
+layout_mode = 2
+theme_type_variation = &"Panneau"
+
+[node name="Defilement" type="ScrollContainer" parent="Disposition/Corps/Panneau"]
+layout_mode = 2
+focus_mode = 0
+horizontal_scroll_mode = 0
+
+[node name="Colonne" type="VBoxContainer" parent="Disposition/Corps/Panneau/Defilement"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 14
+
+[node name="Conning" type="VBoxContainer" parent="Disposition/Corps/Panneau/Defilement/Colonne"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("4_conning")
+
+[node name="Commandes" type="VBoxContainer" parent="Disposition/Corps/Panneau/Defilement/Colonne"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("5_commandes")
+
+[node name="Aide" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"Aide"
+
+[node name="Colonne" type="VBoxContainer" parent="Aide"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Titre" type="Label" parent="Aide/Colonne"]
+layout_mode = 2
+theme_type_variation = &"TitreMessage"
+text = "Phileas — commandes du poste"
+
+[node name="GrilleAide" type="GridContainer" parent="Aide/Colonne"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 28
+theme_override_constants/v_separation = 6
+columns = 2
+
+[node name="Pied" type="Label" parent="Aide/Colonne"]
+layout_mode = 2
+theme_type_variation = &"Legende"
+text = "Les commandes sont actives quand la session est établie (voyant vert).  F1 ou Échap : fermer."
