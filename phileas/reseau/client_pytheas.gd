@@ -1,0 +1,563 @@
+# ETDEL © 2026 — client réseau de Phileas : session TCP, abonnement UDP aux états, reconnexion automatique
+#
+# Suit pytheas/commun/protocole.py (protocole v0) ; les messages sont construits et lus par
+# reseau/protocole.gd. Déroulement d'une session :
+#   1. connexion TCP, puis bonjour ;
+#   2. bienvenue, zone, navires : la session est établie quand les trois sont reçus ;
+#   3. abonnement UDP depuis la socket UDP du client vers le port_udp de bienvenue (qui fait foi),
+#      renouvelé toutes les PERIODE_ABONNEMENT s ; états reçus en UDP. Un état dont le pas est
+#      inférieur au dernier reçu est écarté (datagramme déréglé) ; un pas égal est normal en pause ;
+#      un état illisible (un nombre null après un calcul divergent, par exemple) est écarté, et l'heure
+#      du dernier est gardée pour que le poste le distingue de l'absence d'états ;
+#   4. ordres et réglages de la simulation, accusés et erreurs, en TCP ;
+#   5. au_revoir à la déconnexion ; fin envoyé par le serveur à son arrêt.
+#
+# Rien n'est bloquant (§ 4.8 : l'affichage ne gèle jamais) : sockets non bloquantes interrogées dans
+# _process, envois TCP par un tampon vidé au rythme que la socket accepte, lecture bornée par image,
+# résolution d'un nom d'hôte en tâche de fond. Serveur absent, perdu ou arrêté : nouvel essai toutes
+# les DELAI_RECONNEXION s, sans fin, jusqu'à deconnecter().
+#
+# Pare-feu : contre un serveur local (127.0.0.0/8 ou ::1), la socket UDP est liée à la boucle locale,
+# ce qui n'ouvre aucun port sur le réseau et n'appelle aucune autorisation du pare-feu de Windows.
+class_name ClientPytheas
+extends Node
+
+# Préchargé : le poste démarre même sans le cache des classes globales (dossier .godot absent).
+const Protocole := preload("res://reseau/protocole.gd")
+
+## Changement d'état de la connexion (HORS_LIGNE, CONNEXION, PRESENTATION, ETABLIE) et son motif.
+signal etat_connexion_change(etat: String, message: String)
+signal bienvenue_recue(bienvenue: Protocole.Bienvenue)
+signal zone_recue(zone: Protocole.Zone)
+signal navires_recus(navires: Protocole.Navires)
+signal etat_recu(etat: Protocole.Etat)
+signal accuse_recu(accuse: Protocole.Accuse)
+signal erreur_recue(erreur: Protocole.ErreurServeur)
+signal fin_recue(message: String)
+
+## États de la connexion.
+const HORS_LIGNE := "hors_ligne"       # pas de session : en attente du prochain essai, ou déconnecté
+const CONNEXION := "connexion"         # résolution du nom ou connexion TCP en cours
+const PRESENTATION := "presentation"   # TCP ouvert, bonjour envoyé : bienvenue, zone et navires attendus
+const ETABLIE := "etablie"             # session établie : états reçus, ordres permis
+
+## s entre les débuts de deux essais de connexion (contrat J1b § 3.6).
+const DELAI_RECONNEXION := 2.0
+## s accordées à la connexion TCP : un serveur qui écoute répond en quelques millisecondes ; sous
+## Windows, un refus sur la boucle locale n'est signalé qu'après environ 2 s (réémissions du SYN),
+## l'essai est donc abandonné au bout de ce délai et le suivant part aussitôt.
+const DELAI_CONNEXION := 2.0
+## s accordées au serveur pour décrire le monde (bienvenue, zone, navires) après bonjour.
+const DELAI_PRESENTATION := 5.0
+const LECTURE_MAX_TCP := 1048576       # octets lus au plus par image
+const DATAGRAMMES_MAX := 256           # datagrammes lus au plus par image
+const ENVOI_MAX_EN_ATTENTE := 1048576  # octets : au-delà, le serveur ne lit plus, la session est perdue
+const PERIODE_JOURNAL_DEFAUTS := 10.0  # s : un même message écarté n'est journalisé qu'une fois par période
+
+## Version du client annoncée dans bonjour (config/version de project.godot).
+var version := str(ProjectSettings.get_setting("application/config/version", "0.0.0"))
+
+var etat_connexion := HORS_LIGNE
+var message_connexion := ""
+var adresse := ""
+var port_tcp := 0
+
+## Description de la session en cours (null hors session).
+var bienvenue: Protocole.Bienvenue = null
+var zone: Protocole.Zone = null
+var navires: Protocole.Navires = null
+var dernier_etat: Protocole.Etat = null
+
+## Compteurs depuis le démarrage (bilan du poste).
+var etats_recus := 0
+var etats_ecartes := 0                 # datagrammes déréglés
+var erreurs := 0                       # messages illisibles, erreurs et refus du serveur
+var dernier_pas := -1                  # pas du dernier état accepté (−1 : aucun)
+
+## Essais de connexion échoués depuis la dernière session établie, et motif du dernier échec ou de
+## la dernière perte de session ("" : aucun).
+var echecs_consecutifs := 0
+var dernier_echec := ""
+
+var _tcp: StreamPeerTCP = null
+var _udp := PacketPeerUDP.new()
+var _tampon := Protocole.TamponLignes.new()
+var _a_envoyer := PackedByteArray()
+var _ip := ""                          # adresse IP du serveur, après résolution
+var _resolution := -1                  # identifiant de la résolution du nom en cours
+var _reconnexion := false              # essais automatiques actifs (entre connecter et deconnecter)
+var _debut_essai_ms := -1000000        # début du dernier essai de connexion
+var _echeance_ms := 0                  # fin du délai de l'étape en cours, ou heure du prochain essai
+var _prochain_abonnement_ms := 0
+var _dernier_etat_ms := -1
+var _dernier_illisible_ms := -1        # dernier datagramme du serveur écarté comme illisible
+var _prochain_id := 1
+var _dernier_motif_journal := ""
+var _dernier_defaut := ""              # dernier message écarté journalisé
+var _defauts_tus := 0                  # répétitions de ce message depuis, non journalisées
+var _prochain_journal_defaut_ms := 0
+
+
+# --- Interface ---------------------------------------------------------------------------------
+
+## Ouvre une session avec le serveur ; en cas d'échec ou de perte, réessaie toutes les DELAI_RECONNEXION s.
+func connecter(adresse_serveur: String, port: int) -> void:
+	_fermer()
+	adresse = adresse_serveur.strip_edges()
+	port_tcp = port
+	_reconnexion = true
+	_dernier_motif_journal = ""
+	echecs_consecutifs = 0
+	dernier_echec = ""
+	_tenter_connexion()
+
+
+## Ferme la session (au_revoir) et arrête les essais automatiques. Jamais bloquant : au_revoir part
+## avec ce qui attend encore d'être envoyé ; si le serveur ne lit plus, il est perdu et la fermeture
+## de la connexion suffit (le serveur la voit de la même façon).
+func deconnecter() -> void:
+	_reconnexion = false
+	if _tcp != null and _tcp.get_status() == StreamPeerTCP.STATUS_CONNECTED:
+		_a_envoyer.append_array(Protocole.encoder_ligne(Protocole.au_revoir()))
+		_vider_envoi()
+	_fermer()
+	_changer_etat(HORS_LIGNE, "déconnecté")
+
+
+## Vrai quand bienvenue, zone et navires sont reçus : les ordres sont alors permis.
+func session_etablie() -> bool:
+	return etat_connexion == ETABLIE
+
+
+## Envoie des ordres (valeurs SI : barre en rad, régime en tr/s) ; rend l'id du message,
+## ou −1 si la session n'est pas établie ou qu'une valeur n'est pas un nombre fini.
+func envoyer_ordres(navire: String, ordres: Dictionary) -> int:
+	if not session_etablie() or ordres.is_empty():
+		return -1
+	return _envoyer_avec_id(Protocole.ordres(_prochain_id, navire, ordres))
+
+
+## Règle la simulation : pause (bool) et accélération (]0, ACCELERATION_MAX]), null pour ne pas
+## changer ; rend l'id du message, ou −1 s'il n'est pas envoyé.
+func regler_simulation(pause: Variant = null, acceleration: Variant = null) -> int:
+	if not session_etablie() or (pause == null and acceleration == null):
+		return -1
+	if pause != null and typeof(pause) != TYPE_BOOL:
+		return -1
+	if acceleration != null:
+		if not Protocole.est_nombre(acceleration):
+			return -1
+		if float(acceleration) <= 0.0 or float(acceleration) > Protocole.ACCELERATION_MAX:
+			return -1
+	return _envoyer_avec_id(Protocole.simulation(_prochain_id, pause, acceleration))
+
+
+## Secondes d'horloge depuis le dernier état accepté ; INF si aucun dans cette session.
+func age_dernier_etat() -> float:
+	if _dernier_etat_ms < 0:
+		return INF
+	return (Time.get_ticks_msec() - _dernier_etat_ms) / 1000.0
+
+
+## Secondes d'horloge depuis le dernier datagramme du serveur écarté comme illisible (état mal formé, par
+## exemple un nombre null après un calcul divergent) ; INF si aucun dans cette session.
+func age_dernier_etat_illisible() -> float:
+	if _dernier_illisible_ms < 0:
+		return INF
+	return (Time.get_ticks_msec() - _dernier_illisible_ms) / 1000.0
+
+
+## Secondes avant le prochain essai de connexion (0 si aucun n'est prévu).
+func secondes_avant_essai() -> float:
+	if etat_connexion != HORS_LIGNE or not _reconnexion:
+		return 0.0
+	return maxf(0.0, (_echeance_ms - Time.get_ticks_msec()) / 1000.0)
+
+
+## Octets reçus sur la session TCP (appelé par _process ; public pour les essais) : découpage en
+## lignes, puis traitement de chaque message dans l'ordre.
+func recevoir_octets_tcp(octets: PackedByteArray) -> void:
+	_tampon.ajouter(octets)
+	var lignes := _tampon.extraire()
+	if not _tampon.erreur.is_empty():
+		_defaut(_tampon.erreur)
+		_perte("flux TCP illisible")
+		return
+	for ligne in lignes:
+		if etat_connexion != PRESENTATION and etat_connexion != ETABLIE:
+			return   # session close par le message précédent (fin, refus, défaut)
+		if not ligne.is_empty():
+			_traiter_ligne(ligne)
+
+
+## Datagramme reçu du serveur (appelé par _process ; public pour les essais).
+func recevoir_datagramme(octets: PackedByteArray) -> void:
+	if octets.size() > Protocole.TAILLE_MAX_DATAGRAMME:
+		_illisible("datagramme de %d octets (maximum %d)" % [octets.size(), Protocole.TAILLE_MAX_DATAGRAMME])
+		return
+	var lecteur := Protocole.Lecteur.new()
+	var message := Protocole.decoder(octets, lecteur)
+	if not lecteur.valide():
+		_illisible("datagramme illisible : " + lecteur.erreur)
+		return
+	if message["type"] != Protocole.ETAT:
+		return   # type inconnu : ajout compatible d'une version future, ignoré
+	var etat := Protocole.lire_etat(message, lecteur)
+	if not lecteur.valide():
+		_illisible("état mal formé : " + lecteur.erreur)
+		return
+	if etat_connexion != ETABLIE:
+		return   # état arrivé avant la fin de la présentation : le suivant suffira
+	if etat.pas < dernier_pas:
+		etats_ecartes += 1
+		return
+	dernier_pas = etat.pas
+	dernier_etat = etat
+	etats_recus += 1
+	_dernier_etat_ms = Time.get_ticks_msec()
+	etat_recu.emit(etat)
+
+
+# --- Boucle ------------------------------------------------------------------------------------
+
+func _process(_delta: float) -> void:
+	var maintenant := Time.get_ticks_msec()
+	match etat_connexion:
+		HORS_LIGNE:
+			if _reconnexion and maintenant >= _echeance_ms:
+				_tenter_connexion()
+		CONNEXION:
+			_suivre_connexion(maintenant)
+		PRESENTATION, ETABLIE:
+			_suivre_session(maintenant)
+
+
+func _notification(quoi: int) -> void:
+	if quoi == NOTIFICATION_PREDELETE:
+		_fermer()
+
+
+## Nouvel essai de connexion. Un nom d'hôte est résolu en IPv4 seulement : le serveur écoute en IPv4
+## (127.0.0.1, ou 0.0.0.0 avec --ecoute) et la première adresse IPv6 rendue par le système ne le
+## joindrait pas ; un serveur IPv6 se désigne par son adresse.
+func _tenter_connexion() -> void:
+	_fermer()
+	_debut_essai_ms = Time.get_ticks_msec()
+	_echeance_ms = _debut_essai_ms + roundi(DELAI_CONNEXION * 1000.0)
+	if adresse.is_empty():
+		_perte("adresse du serveur vide")
+		return
+	var ip := "127.0.0.1" if adresse.to_lower() == "localhost" else adresse
+	if ip.is_valid_ip_address():
+		_ouvrir_tcp(ip)
+		return
+	_resolution = IP.resolve_hostname_queue_item(adresse, IP.TYPE_IPV4)
+	if _resolution == IP.RESOLVER_INVALID_ID:
+		_resolution = -1
+		_perte("résolution de « %s » impossible" % adresse)
+		return
+	_changer_etat(CONNEXION, "recherche de %s…" % adresse)
+
+
+func _ouvrir_tcp(ip: String) -> void:
+	_ip = ip
+	_echeance_ms = Time.get_ticks_msec() + roundi(DELAI_CONNEXION * 1000.0)
+	_tcp = StreamPeerTCP.new()
+	var erreur := _tcp.connect_to_host(_ip, port_tcp)
+	if erreur != OK:
+		_perte("connexion à %s impossible (erreur %d)" % [_cible(), erreur])
+		return
+	_changer_etat(CONNEXION, "connexion à %s…" % _cible())
+
+
+func _suivre_connexion(maintenant: int) -> void:
+	if _resolution != -1:
+		match IP.get_resolve_item_status(_resolution):
+			IP.RESOLVER_STATUS_DONE:
+				var ip := IP.get_resolve_item_address(_resolution)
+				IP.erase_resolve_item(_resolution)
+				_resolution = -1
+				_ouvrir_tcp(ip)
+			IP.RESOLVER_STATUS_WAITING:
+				if maintenant > _echeance_ms:
+					_perte("« %s » : pas de réponse du service de noms" % adresse)
+			_:
+				_perte("nom d'hôte inconnu : %s" % adresse)
+		return
+	if _tcp == null:
+		return
+	_tcp.poll()
+	match _tcp.get_status():
+		StreamPeerTCP.STATUS_CONNECTED:
+			_tcp.set_no_delay(true)
+			_commencer_presentation()
+		StreamPeerTCP.STATUS_CONNECTING:
+			if maintenant > _echeance_ms:
+				_perte("aucun serveur ne répond à %s" % _cible())
+		_:
+			_perte("connexion refusée à %s (aucun serveur n'écoute)" % _cible())
+
+
+## Connexion TCP ouverte : nouvelle session, bonjour envoyé, description du monde attendue.
+func _commencer_presentation() -> void:
+	_reinitialiser_session()
+	_echeance_ms = Time.get_ticks_msec() + roundi(DELAI_PRESENTATION * 1000.0)
+	_changer_etat(PRESENTATION, "présentation à %s…" % _cible())
+	_a_envoyer.append_array(Protocole.encoder_ligne(Protocole.bonjour(version)))
+	_vider_envoi()
+
+
+func _suivre_session(maintenant: int) -> void:
+	if _tcp == null:
+		return
+	_tcp.poll()
+	# Les octets reçus avant une fermeture sont lus d'abord (le message fin précède la fermeture).
+	if _tcp.get_status() == StreamPeerTCP.STATUS_CONNECTED:
+		var disponibles := _tcp.get_available_bytes()
+		if disponibles > 0:
+			var resultat := _tcp.get_partial_data(mini(disponibles, LECTURE_MAX_TCP))
+			if int(resultat[0]) != OK:
+				_perte("erreur de lecture sur la session TCP")
+				return
+			recevoir_octets_tcp(resultat[1])
+	else:
+		_perte("connexion fermée par le serveur")
+		return
+	if etat_connexion != PRESENTATION and etat_connexion != ETABLIE:
+		return
+	_vider_envoi()
+	if etat_connexion == PRESENTATION and maintenant > _echeance_ms:
+		_perte("description du monde incomplète après %d s" % roundi(DELAI_PRESENTATION))
+		return
+	if bienvenue != null and etat_connexion != HORS_LIGNE:
+		_lire_udp()
+		if maintenant >= _prochain_abonnement_ms:
+			_envoyer_abonnement()
+
+
+# --- Messages TCP du serveur -----------------------------------------------------------------------
+
+func _traiter_ligne(ligne: PackedByteArray) -> void:
+	var lecteur := Protocole.Lecteur.new()
+	var message := Protocole.decoder(ligne, lecteur)
+	if not lecteur.valide():
+		_defaut("message TCP illisible : " + lecteur.erreur)
+		return
+	var nature: String = message["type"]
+	if bienvenue == null and nature != Protocole.BIENVENUE and nature != Protocole.REFUS:
+		_defaut("premier message attendu : bienvenue (reçu : %s)" % nature)
+		_perte("présentation non conforme")
+		return
+	match nature:
+		Protocole.BIENVENUE:
+			_recevoir_bienvenue(message, lecteur)
+		Protocole.ZONE:
+			var nouvelle_zone := Protocole.lire_zone(message, lecteur)
+			if lecteur.valide():
+				zone = nouvelle_zone
+				zone_recue.emit(zone)
+				_verifier_session()
+		Protocole.NAVIRES:
+			var nouveaux_navires := Protocole.lire_navires(message, lecteur)
+			if lecteur.valide():
+				navires = nouveaux_navires
+				navires_recus.emit(navires)
+				_verifier_session()
+		Protocole.ACCUSE:
+			var accuse := Protocole.lire_accuse(message, lecteur)
+			if lecteur.valide():
+				accuse_recu.emit(accuse)
+		Protocole.ERREUR:
+			var erreur := Protocole.lire_erreur(message, lecteur)
+			if lecteur.valide():
+				erreurs += 1
+				_journal("erreur du serveur (message %d) : %s" % [erreur.id, erreur.message])
+				erreur_recue.emit(erreur)
+		Protocole.REFUS:
+			erreurs += 1
+			_perte("refusé par le serveur : " + Protocole.lire_message(message, lecteur))
+			return
+		Protocole.FIN:
+			var motif := Protocole.lire_message(message, lecteur)
+			fin_recue.emit(motif)
+			_perte("serveur arrêté" + ("" if motif.is_empty() else " : " + motif))
+			return
+		_:
+			return   # type inconnu : ajout compatible d'une version future, ignoré
+	if not lecteur.valide():
+		_defaut("message %s mal formé : %s" % [nature, lecteur.erreur])
+
+
+func _recevoir_bienvenue(message: Dictionary, lecteur: Protocole.Lecteur) -> void:
+	if bienvenue != null:
+		lecteur.echouer("bienvenue", "reçu deux fois dans la session")
+		return
+	var recu := Protocole.lire_bienvenue(message, lecteur)
+	if not lecteur.valide():
+		_defaut("bienvenue mal formé : " + lecteur.erreur)
+		_perte("présentation refusée : " + lecteur.erreur)
+		return
+	bienvenue = recu
+	if not _ip.is_empty() and not _ouvrir_udp():
+		return
+	_envoyer_abonnement()
+	bienvenue_recue.emit(bienvenue)
+	_verifier_session()
+
+
+## Passe à ETABLIE dès que bienvenue, zone et navires sont reçus.
+func _verifier_session() -> void:
+	if etat_connexion == PRESENTATION and bienvenue != null and zone != null and navires != null:
+		_dernier_motif_journal = ""
+		echecs_consecutifs = 0
+		dernier_echec = ""
+		_journal("session établie avec %s : scénario %s, navire joué %s"
+				% [_cible(), bienvenue.scenario_nom, bienvenue.navire_joue])
+		_changer_etat(ETABLIE, "connecté à %s" % _cible())
+
+
+# --- UDP -------------------------------------------------------------------------------------------
+
+## Socket UDP de la session, liée à la boucle locale si le serveur est local, sinon à toutes les
+## interfaces ; destination : port_udp annoncé par bienvenue.
+func _ouvrir_udp() -> bool:
+	_udp.close()
+	var liaison := "*"
+	if _ip.begins_with("127."):
+		liaison = "127.0.0.1"
+	elif _ip == "::1":
+		liaison = "::1"
+	var erreur := _udp.bind(0, liaison)
+	if erreur == OK:
+		erreur = _udp.set_dest_address(_ip, bienvenue.port_udp)
+	if erreur != OK:
+		_defaut("socket UDP impossible à ouvrir (erreur %d)" % erreur)
+		_perte("états UDP impossibles à recevoir")
+		return false
+	return true
+
+
+func _envoyer_abonnement() -> void:
+	_prochain_abonnement_ms = Time.get_ticks_msec() + roundi(Protocole.PERIODE_ABONNEMENT * 1000.0)
+	if bienvenue == null or not _udp.is_bound():
+		return
+	_udp.put_packet(Protocole.encoder_datagramme(Protocole.abonnement(bienvenue.session)))
+
+
+func _lire_udp() -> void:
+	var lus := 0
+	while _udp.is_bound() and _udp.get_available_packet_count() > 0 and lus < DATAGRAMMES_MAX:
+		var paquet := _udp.get_packet()
+		lus += 1
+		if _udp.get_packet_error() != OK:
+			continue
+		var source := _udp.get_packet_ip()
+		if source != _ip and not source.ends_with(":" + _ip):
+			continue   # datagramme étranger au serveur
+		recevoir_datagramme(paquet)
+		if etat_connexion != ETABLIE and etat_connexion != PRESENTATION:
+			return
+
+
+# --- Envoi, fermeture, journal ---------------------------------------------------------------------
+
+func _envoyer_avec_id(message: Dictionary) -> int:
+	var octets := Protocole.encoder_ligne(message)
+	if octets.is_empty():
+		return -1
+	var id := _prochain_id
+	_prochain_id += 1
+	_a_envoyer.append_array(octets)
+	_vider_envoi()
+	return id
+
+
+func _vider_envoi() -> void:
+	if _a_envoyer.is_empty() or _tcp == null or _tcp.get_status() != StreamPeerTCP.STATUS_CONNECTED:
+		return
+	var resultat := _tcp.put_partial_data(_a_envoyer)
+	if int(resultat[0]) != OK:
+		_perte("erreur d'envoi sur la session TCP")
+		return
+	_a_envoyer = _a_envoyer.slice(int(resultat[1]))
+	if _a_envoyer.size() > ENVOI_MAX_EN_ATTENTE:
+		_perte("le serveur ne lit plus ses messages")
+
+
+## Essai de connexion échoué ou session perdue : fermeture ; si les essais sont actifs, le suivant part
+## DELAI_RECONNEXION s après le début du précédent (aussitôt après une longue session). Un même motif
+## n'est journalisé qu'une fois de suite.
+func _perte(motif: String) -> void:
+	if etat_connexion == ETABLIE:
+		echecs_consecutifs = 0
+	else:
+		echecs_consecutifs += 1
+	dernier_echec = motif
+	_fermer()
+	_echeance_ms = maxi(Time.get_ticks_msec(), _debut_essai_ms + roundi(DELAI_RECONNEXION * 1000.0))
+	if motif != _dernier_motif_journal:
+		_journal(motif + (" ; nouvel essai toutes les %d s" % roundi(DELAI_RECONNEXION) if _reconnexion else ""))
+		_dernier_motif_journal = motif
+	_changer_etat(HORS_LIGNE, motif)
+
+
+## Message illisible ou non conforme : compté et journalisé ; la session continue sauf décision contraire.
+## Un même défaut qui se répète (un état mal formé arrive 10 fois par seconde) n'est journalisé qu'une
+## fois par PERIODE_JOURNAL_DEFAUTS s ; le nombre de répétitions tues est écrit au signalement suivant.
+func _defaut(motif: String) -> void:
+	erreurs += 1
+	var maintenant := Time.get_ticks_msec()
+	if motif == _dernier_defaut and maintenant < _prochain_journal_defaut_ms:
+		_defauts_tus += 1
+		return
+	if _defauts_tus > 0:
+		_journal("défaut précédent répété %d fois sans être journalisé" % _defauts_tus)
+	_journal("message écarté : " + motif)
+	_dernier_defaut = motif
+	_defauts_tus = 0
+	_prochain_journal_defaut_ms = maintenant + roundi(PERIODE_JOURNAL_DEFAUTS * 1000.0)
+
+
+## Datagramme du serveur écarté : défaut, et heure retenue pour que le poste ne l'attribue pas au réseau.
+func _illisible(motif: String) -> void:
+	_defaut(motif)
+	_dernier_illisible_ms = Time.get_ticks_msec()
+
+
+func _fermer() -> void:
+	if _resolution != -1:
+		IP.erase_resolve_item(_resolution)
+		_resolution = -1
+	if _tcp != null:
+		_tcp.disconnect_from_host()
+		_tcp = null
+	_udp.close()
+	_tampon.vider()
+	_a_envoyer.clear()
+	_reinitialiser_session()
+
+
+func _reinitialiser_session() -> void:
+	bienvenue = null
+	zone = null
+	navires = null
+	dernier_etat = null
+	dernier_pas = -1
+	_dernier_etat_ms = -1
+	_dernier_illisible_ms = -1
+
+
+func _changer_etat(etat: String, message: String) -> void:
+	if etat == etat_connexion and message == message_connexion:
+		return
+	etat_connexion = etat
+	message_connexion = message
+	etat_connexion_change.emit(etat, message)
+
+
+func _cible() -> String:
+	return "%s:%d" % [adresse, port_tcp]
+
+
+func _journal(texte: String) -> void:
+	print("PHILEAS " + texte)

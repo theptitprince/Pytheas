@@ -71,6 +71,26 @@ N_rrr_prime = -0.013
 [machine]
 type = "regime_constant"       # J1 : régime d'hélice imposé par l'ordre « regime » (tr/s)
 
+[transmetteur]
+# Transmetteur d'ordres de la machine du poste (J1b) : positions en avant seulement (marche arrière : J4).
+# ESTIME : aucun régime d'allure n'est publié pour le KVLCC2 (navire d'étude, sans fiche de manœuvre). Méthode :
+#   en route droite établie, la poussée (∝ n² à J constant) équilibre la résistance (∝ U², R′₀ constant), donc la
+#   vitesse est proportionnelle au régime : n = 73,71 tr/min × V / 15,5 nœuds, à partir du point d'autopropulsion
+#   à 15,5 nœuds du banc J1 (python -m pytheas.banc_essais --navire kvlcc2 --essais autopropulsion : 73,712 tr/min ;
+#   proportionnalité vérifiée au banc à 0,01 % près de 5,5 à 15,5 nœuds). Vitesses des allures choisies dans les
+#   plages usuelles d'un VLCC chargé, régimes arrondis au tr/min :
+#   Très lentement 26 tr/min ≈ 5,5 nœuds ; Lentement 38 ≈ 8,0 ; Demi 52 ≈ 10,9 ; En avant toute 73,71 = 15,5.
+positions = [
+    { position = "stop", libelle = "Stop", regime_tr_min = 0.0 },
+    { position = "tres_lentement_avant", libelle = "Très lentement en avant", regime_tr_min = 26.0 },
+    { position = "lentement_avant", libelle = "Lentement en avant", regime_tr_min = 38.0 },
+    { position = "demi_avant", libelle = "Demi en avant", regime_tr_min = 52.0 },
+    { position = "avant_toute", libelle = "En avant toute", regime_tr_min = 73.71 },
+]
+# ESTIME : vitesse de service (15,5 nœuds) prise à 90 % de la puissance maximale continue, proportion usuelle
+#   pour un moteur lent (85 à 90 %) ; loi d'hélice P ∝ n³ : n_max = 73,71 / 0,9^(1/3) = 76,3 tr/min.
+regime_max_tr_min = 76.3
+
 [[helices]]
 type = "FPP"
 D_P = 9.86                     # m

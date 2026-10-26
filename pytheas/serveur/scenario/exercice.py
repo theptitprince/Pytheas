@@ -1,0 +1,290 @@
+# ETDEL © 2026 — exercice : scénario chargé, zone, navires à leur état initial, monde prêt à tourner (§ 10.1)
+"""Construction d'un exercice à partir d'un scénario de la bibliothèque (§ 10.1).
+
+Un exercice réunit la zone (plan de calcul, terres, balises), le monde (pas fixe, § 4.8) et, pour chaque navire du
+scénario, son modèle physique et ce qu'un poste doit savoir pour le commander : commandes, bornes, transmetteur
+(message « navires » du protocole v0). `pytheas.serveur.boucle.BouclePhysique` le fait ensuite avancer.
+
+État initial de chaque navire, en route droite établie (conditions du banc d'essais, § 5.13) :
+- position : (lat, lon) du scénario → (n, e) par le plan de calcul de la zone ; cap grille ψ_g = cap vrai − γ,
+  γ convergence des méridiens au point de départ (§ 4.7), ramené dans [0, 2π[ ;
+- vitesse fond : u = vitesse demandée, v = r = 0 (eau calme : vitesse fond = vitesse surface) ;
+- régime « autopropulsion » : celui du point d'autopropulsion à la vitesse demandée, barre nulle (u̇ = 0,
+  `pytheas.banc_essais.manoeuvres.point_autopropulsion`) ; régime imposé (regime_tr_min) : tel quel ;
+  vitesse nulle en « autopropulsion » : navire au repos, régime 0 ;
+- actionneurs (barre réelle de chaque safran) établis sous les ordres initiaux, la vitesse tenue constante
+  (`etablir_actionneurs`). Avec une barre initiale non nulle, l'état n'est pas un équilibre : le navire entre en
+  giration dès le premier pas, comme au banc.
+Les ordres initiaux (barre, régime) sont déposés par `Monde.recevoir` avant le premier pas : appliqués au début du
+pas 0 et journalisés avec son numéro, comme tout ordre (§ 4.8).
+
+Environnement J1b : eau profonde et calme partout, de la masse volumique de la zone. Une profondeur finie
+déclarée par la zone n'agit pas encore (petits fonds : avec l'environnement, à partir de J6). Aucun sous-système ne
+tire d'aléa en J1b : la graine du scénario est gardée dans l'exercice pour les générateurs de l'environnement
+(§ 4.8), à partir de J6.
+
+Commandes d'un navire : « barre » s'il a un module safrans, « regime » s'il a un module machine (contrat des
+commandes de `pytheas.serveur.physique`). Bornes : barre à ±barre_max (le plus petit des [[safrans]]), régime dans
+[regime_min, regime_max] avec regime_min = 0 (marche arrière : J4) et regime_max de [transmetteur]. Un navire non
+joué sans [transmetteur] a pour régime maximal son régime de départ.
+
+Refus (ErreurBibliotheque, message en clair) : fichier absent ou mal formé, modèle physique incomplet, navire joué
+sans [transmetteur], navire hors de l'emprise ou à terre au départ (étrave, arrière, flancs ou milieu), barre
+au-delà de barre_max, régime au-delà de regime_max, accélération hors de ]0, ACCELERATION_MAX].
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Mapping
+
+from pytheas.banc_essais.manoeuvres import NOEUD, etablir_actionneurs, point_autopropulsion
+from pytheas.commun.bibliotheque import ErreurBibliotheque, chemin_navire, lire_navire, lire_scenario
+from pytheas.commun.protocole import NAVIRES, angle_0_2pi
+from pytheas.commun.types import Commandes, EnvironnementLocal, EtatNavire
+from pytheas.commun.zone import Zone, charger_zone
+from pytheas.serveur.boucle import ACCELERATION_MAX
+from pytheas.serveur.integrateur import ModeleNavire
+from pytheas.serveur.monde import PAS_NOMINAL, FournisseurEnvironnement, Monde
+from pytheas.serveur.navire import modele_depuis_navire
+
+# Commande → module qui la lit (contrat des commandes du registre pytheas.serveur.physique).
+COMMANDES_MODULES = (("barre", "safrans"), ("regime", "machine"))
+REGIME_MIN = 0.0          # tr/s : positions en avant seulement (marche arrière : J4)
+
+
+@dataclass
+class NavireExercice:
+    """Un navire de l'exercice : modèle physique, données de navire.toml et ce qu'un poste doit savoir."""
+
+    nom: str                          # identifiant dans l'exercice (« propre »)
+    modele_bibliotheque: str          # navire de la bibliothèque (« kvlcc2 »)
+    donnees: dict                     # navire.toml lu
+    modele: ModeleNavire
+    joue: bool
+    barre_max: float                  # rad
+    vitesse_barre: float              # rad/s
+    regime_min: float                 # tr/s
+    regime_max: float                 # tr/s
+    transmetteur: tuple[dict, ...]    # ({"position": str, "libelle": str, "regime": tr/s}, ...), régime croissant
+    commandes: tuple[str, ...]        # ("barre", "regime")
+
+    def bornes(self) -> dict[str, tuple[float, float]]:
+        """Intervalle permis de chaque commande du navire (SI)."""
+        intervalles = {"barre": (-self.barre_max, self.barre_max), "regime": (self.regime_min, self.regime_max)}
+        return {commande: intervalles[commande] for commande in self.commandes}
+
+    def borner(self, ordres: Mapping[str, float]) -> dict[str, float]:
+        """Ordres ramenés dans leurs bornes (barre à ±barre_max, régime à [regime_min, regime_max]).
+
+        KeyError (argument : nom de la commande) pour une commande que le navire n'a pas ; ValueError pour une
+        valeur qui n'est pas un nombre fini. Rien n'est retenu si un seul ordre est refusé.
+        """
+        bornes = self.bornes()
+        retenus: dict[str, float] = {}
+        for commande, valeur in ordres.items():
+            if commande not in bornes:
+                raise KeyError(commande)
+            valeur = float(valeur)
+            if not math.isfinite(valeur):
+                raise ValueError(f"ordre « {commande} » : {valeur} n'est pas un nombre fini")
+            bas, haut = bornes[commande]
+            retenus[commande] = min(max(valeur, bas), haut)
+        return retenus
+
+    def description(self) -> dict:
+        """Une entrée du message « navires » du protocole v0 (SI : m, rad, rad/s, tr/s)."""
+        identite, dimensions = self.donnees["identite"], self.donnees["dimensions"]
+        return {
+            "nom": self.nom,
+            "modele": self.modele_bibliotheque,
+            "titre": identite["nom"],
+            "type_navire": identite.get("type", ""),
+            "joue": self.joue,
+            "Lpp": float(dimensions["Lpp"]),
+            "B": float(dimensions["B"]),
+            "d": float(dimensions["d"]),
+            "nombre_safrans": len(self.donnees.get("safrans", [])),
+            "barre_max": self.barre_max,
+            "vitesse_barre": self.vitesse_barre,
+            "nombre_helices": len(self.donnees.get("helices", [])),
+            "regime_min": self.regime_min,
+            "regime_max": self.regime_max,
+            "transmetteur": [dict(position) for position in self.transmetteur],
+            "commandes": list(self.commandes),
+        }
+
+
+@dataclass
+class Exercice:
+    """Exercice prêt à tourner : zone, monde (navires à leur état initial, ordres initiaux déposés), navires."""
+
+    nom: str                              # nom du scénario (fichier sans extension, « essai_libre »)
+    titre: str
+    graine: int                           # § 4.8
+    acceleration: float                   # initiale
+    pause: bool                           # initiale
+    zone: Zone
+    monde: Monde
+    navires: dict[str, NavireExercice]    # dans l'ordre du scénario
+    navire_joue: str
+
+    def message_navires(self) -> dict:
+        """Message « navires » complet du protocole v0."""
+        return {"type": NAVIRES, "navires": [navire.description() for navire in self.navires.values()]}
+
+
+def environnement_eau_profonde(masse_volumique_eau: float) -> FournisseurEnvironnement:
+    """Fournisseur d'environnement J1b : eau profonde et calme partout, de masse volumique donnée ; aucun aléa."""
+    environnement = EnvironnementLocal(masse_volumique_eau=masse_volumique_eau)
+
+    def fournir(nom: str, etat: EtatNavire, numero_pas: int) -> tuple[EnvironnementLocal, dict]:
+        return environnement, etat.aleas
+
+    return fournir
+
+
+def charger_exercice(scenario: str | Path, zone: str | Path | None = None) -> Exercice:
+    """Exercice du scénario `scenario` (nom dans la bibliothèque ou chemin d'un .toml).
+
+    `zone` (nom ou chemin) remplace la zone du scénario. ErreurBibliotheque si un fichier est absent ou si le
+    scénario est incohérent avec la zone ou les navires.
+    """
+    chemin = Path(scenario)
+    nom = chemin.stem if chemin.suffix == ".toml" else str(scenario)
+    donnees = lire_scenario(scenario)
+    simulation = donnees["simulation"]
+    if simulation["acceleration"] > ACCELERATION_MAX:
+        raise ErreurBibliotheque(f"scénario « {nom} » : [simulation] acceleration = {simulation['acceleration']:g} "
+                                 f"hors de ]0, {ACCELERATION_MAX:g}]")
+    zone_exercice = charger_zone(simulation["zone"] if zone is None else zone)
+    environnement = EnvironnementLocal(masse_volumique_eau=zone_exercice.masse_volumique_eau)
+    monde = Monde(dt=PAS_NOMINAL, environnement=environnement_eau_profonde(zone_exercice.masse_volumique_eau))
+
+    navires: dict[str, NavireExercice] = {}
+    for description in donnees["navires"]:
+        navire, etat, ordres = _preparer_navire(nom, description, zone_exercice, environnement, monde.dt)
+        monde.ajouter_navire(navire.nom, navire.modele, etat)
+        if ordres:
+            monde.recevoir(navire.nom, ordres)
+        navires[navire.nom] = navire
+    navire_joue = next(nom_navire for nom_navire, navire in navires.items() if navire.joue)
+    return Exercice(
+        nom=nom,
+        titre=donnees["identite"]["nom"],
+        graine=simulation["graine"],
+        acceleration=float(simulation["acceleration"]),
+        pause=simulation["pause"],
+        zone=zone_exercice,
+        monde=monde,
+        navires=navires,
+        navire_joue=navire_joue,
+    )
+
+
+def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement: EnvironnementLocal,
+                     dt: float) -> tuple[NavireExercice, EtatNavire, dict[str, float]]:
+    """(navire de l'exercice, état initial, ordres initiaux) d'une entrée [[navires]] du scénario."""
+    nom, modele_bibliotheque = description["nom"], description["modele"]
+    lieu = f"scénario « {scenario} », navire « {nom} » ({modele_bibliotheque})"
+    donnees = lire_navire(modele_bibliotheque)
+    try:
+        modele = modele_depuis_navire(donnees)
+    except KeyError as erreur:
+        raise ErreurBibliotheque(f"{lieu} : modèle physique incomplet, clé {erreur.args[0]!r} absente "
+                                 f"de {chemin_navire(modele_bibliotheque)}") from erreur
+    except (ValueError, TypeError) as erreur:
+        raise ErreurBibliotheque(f"{lieu} : modèle physique incomplet ({erreur})") from erreur
+    joue = description["joue"]
+    if joue and "transmetteur" not in donnees:
+        raise ErreurBibliotheque(f"{lieu} : un navire joué doit avoir une section [transmetteur] dans "
+                                 f"{chemin_navire(modele_bibliotheque)}")
+
+    modules = {module.nom for module in modele.modules}
+    commandes = tuple(commande for commande, module in COMMANDES_MODULES if module in modules)
+    safrans = donnees.get("safrans", []) if "barre" in commandes else []
+    # Mêmes lectures que le module safrans, qui a déjà validé ces clés en construisant le modèle.
+    barre_max = min((math.radians(float(s["barre_max_deg"])) for s in safrans), default=0.0)
+    vitesse_barre = min((math.radians(float(s["vitesse_barre_deg_s"])) for s in safrans), default=0.0)
+
+    # Ordres initiaux.
+    barre = math.radians(description["barre_deg"])
+    if abs(barre) > barre_max:
+        raise ErreurBibliotheque(f"{lieu} : barre_deg = {description['barre_deg']:g} au-delà de "
+                                 f"±{math.degrees(barre_max):g}° (barre maximale du navire)")
+    vitesse = description["vitesse_noeuds"] * NOEUD
+    if "regime_tr_min" in description:
+        regime = description["regime_tr_min"] / 60.0
+    elif vitesse > 0.0:
+        regime = _regime_autopropulsion(lieu, modele, donnees, commandes, vitesse, environnement, dt)
+    else:
+        regime = 0.0
+    if regime > 0.0 and "regime" not in commandes:
+        raise ErreurBibliotheque(f"{lieu} : régime demandé, mais le navire n'a pas de machine")
+
+    if "transmetteur" in donnees:
+        section = donnees["transmetteur"]
+        transmetteur = tuple({"position": position["position"], "libelle": position["libelle"],
+                              "regime": position["regime_tr_min"] / 60.0} for position in section["positions"])
+        regime_max = section["regime_max_tr_min"] / 60.0
+    else:
+        transmetteur, regime_max = (), regime
+    if regime > regime_max:
+        raise ErreurBibliotheque(f"{lieu} : régime de départ {regime * 60.0:.2f} tr/min au-delà du régime maximal "
+                                 f"{regime_max * 60.0:.2f} tr/min de [transmetteur]")
+
+    # Position et cap.
+    lat, lon = description["lat"], description["lon"]
+    n, e = zone.plan.vers_plan(lat, lon)
+    cap_grille = angle_0_2pi(math.radians(description["cap_vrai_deg"] - float(zone.plan.convergence(lat, lon))))
+    position = f"{lat:.7f}, {lon:.7f}"
+    if not zone.dans_emprise(n, e):
+        raise ErreurBibliotheque(f"{lieu} : position de départ ({position}) hors de l'emprise de la zone "
+                                 f"« {zone.nom} » (n = {n:.0f} m, e = {e:.0f} m)")
+    dimensions = donnees["dimensions"]
+    for point, (n_point, e_point) in _points_carene(n, e, cap_grille, dimensions["Lpp"], dimensions["B"]).items():
+        if zone.a_terre(n_point, e_point):
+            raise ErreurBibliotheque(f"{lieu} : {point} à terre au départ ({position}, zone « {zone.nom} »)")
+
+    ordres = {commande: valeur for commande, valeur in (("barre", barre), ("regime", regime)) if commande in commandes}
+    depart = modele.etat_initial(eta=(n, e, 0.0, 0.0, 0.0, cap_grille), nu=(vitesse, 0.0, 0.0, 0.0, 0.0, 0.0))
+    etat = etablir_actionneurs(modele, depart, Commandes(ordres), environnement, dt)
+    navire = NavireExercice(
+        nom=nom,
+        modele_bibliotheque=modele_bibliotheque,
+        donnees=donnees,
+        modele=modele,
+        joue=joue,
+        barre_max=barre_max,
+        vitesse_barre=vitesse_barre,
+        regime_min=REGIME_MIN if "regime" in commandes else 0.0,
+        regime_max=regime_max if "regime" in commandes else 0.0,
+        transmetteur=transmetteur,
+        commandes=commandes,
+    )
+    return navire, etat, ordres
+
+
+def _regime_autopropulsion(lieu: str, modele: ModeleNavire, donnees: dict, commandes: tuple[str, ...],
+                           vitesse: float, environnement: EnvironnementLocal, dt: float) -> float:
+    """Régime (tr/s) du point d'autopropulsion à `vitesse` (m/s), barre nulle (point_autopropulsion du banc)."""
+    if "regime" not in commandes:
+        raise ErreurBibliotheque(f"{lieu} : regime = \"autopropulsion\" impossible, le navire n'a pas de machine")
+    diametre = donnees.get("helices", [{}])[0].get("D_P", 1.0)
+    try:
+        point = point_autopropulsion(modele, vitesse, regime_depart=vitesse / diametre, env=environnement, dt=dt)
+    except (ValueError, RuntimeError) as erreur:
+        raise ErreurBibliotheque(f"{lieu} : point d'autopropulsion introuvable à {vitesse / NOEUD:g} nœuds "
+                                 f"({erreur})") from erreur
+    return point.regime
+
+
+def _points_carene(n: float, e: float, cap_grille: float, Lpp: float, B: float) -> dict[str, tuple[float, float]]:
+    """Milieu, étrave, arrière et flancs au milieu du navire dans le plan de calcul : (n, e) de chaque point."""
+    cos_psi, sin_psi = math.cos(cap_grille), math.sin(cap_grille)
+    repere_navire = {"le milieu": (0.0, 0.0), "l'étrave": (0.5 * Lpp, 0.0), "l'arrière": (-0.5 * Lpp, 0.0),
+                     "le flanc bâbord": (0.0, -0.5 * B), "le flanc tribord": (0.0, 0.5 * B)}
+    return {point: (n + x * cos_psi - y * sin_psi, e + x * sin_psi + y * cos_psi)
+            for point, (x, y) in repere_navire.items()}

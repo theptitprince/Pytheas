@@ -1,5 +1,6 @@
 # ETDEL © 2026 — paquet Python de Pytheas : serveur de simulation, outils, banc d'essais, passerelle Gnomon
-# Installation complète : pip install -e ".[serveur,outils,banc,gnomon,dev]"
+# Installation complète : pip install -e ".[serveur,outils,banc,gnomon,dev,construction]"
+# Installation habituelle d'un poste de développement : installation\installer_dependances.bat
 
 [build-system]
 requires = ["setuptools>=77"]
@@ -33,6 +34,8 @@ banc = ["matplotlib>=3.9"]
 gnomon = ["pyserial>=3.5"]
 # Développement : tests, référence de projection pour geo.py.
 dev = ["pytest>=8.3", "pyproj>=3.7"]
+# Construction de l'exécutable Pytheas.exe (installation\construire.bat).
+construction = ["pyinstaller>=6.10"]
 
 [tool.setuptools.dynamic]
 version = { attr = "pytheas.__version__" }

@@ -1,0 +1,221 @@
+# ETDEL © 2026 — publication de l'état du monde : instantanés pris après chaque pas, message « etat » du protocole v0
+"""Publication de l'état du monde vers les clients (message « etat » du protocole v0, `pytheas.commun.protocole`).
+
+Deux temps, deux threads (§ 4.8) :
+1. thread physique, après chaque pas (rappel `apres_pas` de `BouclePhysique`) : `prendre_instantane` recopie les
+   dictionnaires d'états et de commandes du monde, pas leur contenu. Quelques microsecondes, sans verrou ni
+   attente : un `EtatNavire` n'est jamais modifié après sa création (le RK4 en crée un nouveau à chaque pas) et
+   `Commandes` est immuable, des références suffisent ;
+2. thread réseau (asyncio), toutes les `periode_etats` s d'horloge : `message_etat` construit le message à partir
+   du dernier instantané, sans rien lire de ce qui évolue dans le monde.
+
+Grandeurs publiées (conventions du § 4.7) :
+- position : (n, e) du plan de calcul, et (lat, lon) WGS84 par `PlanCalcul.vers_wgs84` ;
+- cap grille ψ_g = η[5], intégré sans bornes et ramené dans [0, 2π[ ; cap vrai ψ = ψ_g + γ, γ convergence des
+  méridiens à la position du navire ;
+- vitesses fond (u, v, r) dans le repère navire ; vitesse fond √(u² + v²) ; route fond vraie
+  ψ_g + atan2(v, u) + γ, direction de (ṅ, ė) = R(ψ_g)·(u, v) ramenée au Nord vrai, null sous VITESSE_ROUTE_MIN ;
+- vitesse surface : norme de (u_r, v_r), ν_r = ν − ν_c avec ν_c le courant au milieu fourni par l'environnement du
+  monde, exprimé dans le repère navire comme le fait l'intégrateur ; égale à la vitesse fond en eau calme (J1b).
+  Le fournisseur d'environnement est une fonction pure (§ 4.5) : l'appeler ici, hors du thread physique, ne
+  change rien à la simulation ;
+- barre ordonnée (ordre « barre ») et barre réelle de chaque safran (actionneurs « barre_reelle_<i> ») ;
+- régime ordonné (ordre « regime ») et régime réel de chaque hélice : actionneurs « regime_reel_<i> » s'ils
+  existent (dynamique de la machine, J4), sinon l'ordre, puisque la machine de J1 tient le régime ordonné ;
+- alertes : A_TERRE si l'étrave, l'arrière, les flancs au milieu ou le milieu (points (±Lpp/2, 0), (0, ±B/2),
+  (0, 0) du repère navire) sont dans une terre de la zone ; HORS_ZONE si le milieu sort de l'emprise. Pas
+  d'échouement physique en J1b : petits fonds et contacts viendront avec leurs jalons.
+
+Tout nombre publié est fini (protocole) : une valeur non finie, qui ne peut venir que d'un calcul divergent, est
+publiée null plutôt que d'empêcher la publication de tout l'état, comme le prévoit le message etat du protocole (un
+poste peut écarter cet état et le signaler comme illisible).
+
+Taille : une centaine d'octets d'en-tête et 400 à 450 octets par navire. Au-delà de dix-sept navires environ,
+l'état ne tient plus dans un datagramme (TAILLE_MAX_DATAGRAMME) : limite connue, à lever par un découpage des
+états au jalon du trafic.
+"""
+
+from __future__ import annotations
+
+import functools
+import math
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any
+
+import numpy as np
+
+from pytheas.commun.protocole import A_TERRE, ETAT, HORS_ZONE, VITESSE_ROUTE_MIN, angle_0_2pi
+from pytheas.commun.types import Commandes, EtatNavire
+from pytheas.serveur.integrateur import matrice_rotation
+from pytheas.serveur.monde import Monde
+
+if TYPE_CHECKING:
+    from pytheas.serveur.scenario.exercice import Exercice, NavireExercice
+
+PREFIXE_BARRE_REELLE = "barre_reelle_"   # actionneur de l'appareil à gouverner du safran i (module safrans)
+PREFIXE_REGIME_REEL = "regime_reel_"     # actionneur du régime réel de l'hélice i (machine dynamique, J4)
+
+
+@dataclass(frozen=True)
+class Instantane:
+    """État du monde à la fin d'un pas, pris dans le thread physique et lu tel quel par le thread réseau."""
+
+    numero_pas: int
+    heure: float                         # s de simulation (numero_pas × dt)
+    etats: dict[str, EtatNavire]         # références : un EtatNavire n'est jamais modifié après sa création
+    commandes: dict[str, Commandes]      # ordres en cours (immuables)
+
+
+def prendre_instantane(monde: Monde) -> Instantane:
+    """Instantané du monde, dans le thread physique après un pas : copie des dictionnaires, pas des états."""
+    return Instantane(monde.numero_pas, monde.heure, dict(monde.etats), dict(monde.commandes))
+
+
+def instantane_initial(monde: Monde) -> Instantane:
+    """Instantané avant le premier pas, les ordres déposés et pas encore appliqués comptés comme en cours.
+
+    Les ordres initiaux d'un exercice sont déposés par `Monde.recevoir` et appliqués au début du pas 0 : sans eux,
+    un exercice démarré en pause publierait une barre et un régime nuls jusqu'à la reprise. À appeler avant le
+    démarrage de la boucle physique, quand le monde n'est lu que par le thread appelant.
+    """
+    commandes = dict(monde.commandes)
+    for navire, ordres in monde.instantane()["en_attente"]:
+        commandes[navire] = commandes[navire].avec(ordres)
+    return Instantane(monde.numero_pas, monde.heure, dict(monde.etats), commandes)
+
+
+def message_etat(exercice: Exercice, instantane: Instantane, pause: bool, acceleration: float,
+                 retard: float) -> dict[str, Any]:
+    """Message protocole « etat » complet : navires de l'exercice, dans l'ordre du scénario.
+
+    pause et acceleration : réglages de la boucle physique au moment de la publication ; retard : s de simulation
+    en retard sur l'horloge (statistiques de la boucle).
+    """
+    zone = exercice.zone
+    noms = [nom for nom in exercice.navires if nom in instantane.etats]
+    navires: list[dict[str, Any]] = []
+    if noms:
+        etats = [instantane.etats[nom] for nom in noms]
+        # Une seule conversion de repère pour tous les navires (les fonctions de geo.py sont vectorisées). Une
+        # position non finie donne des NaN, publiés null, sans avertissement de numpy à chaque publication.
+        n = np.array([float(etat.eta[0]) for etat in etats])
+        e = np.array([float(etat.eta[1]) for etat in etats])
+        with np.errstate(invalid="ignore", over="ignore"):
+            lat, lon = zone.plan.vers_wgs84(n, e)
+            gamma = np.radians(zone.plan.convergence(lat, lon))
+        for indice, (nom, etat) in enumerate(zip(noms, etats)):
+            navires.append(_navire(exercice, exercice.navires[nom], nom, etat, instantane,
+                                   float(lat[indice]), float(lon[indice]), float(gamma[indice])))
+    return {
+        "type": ETAT,
+        "pas": int(instantane.numero_pas),
+        "heure": _fini(instantane.heure),
+        "pause": bool(pause),
+        "acceleration": _fini(acceleration),
+        "retard": _fini(retard),
+        "navires": navires,
+    }
+
+
+# --- Un navire ---------------------------------------------------------------------------------------
+def _navire(exercice: Exercice, navire: NavireExercice, nom: str, etat: EtatNavire, instantane: Instantane,
+            lat: float, lon: float, gamma: float) -> dict[str, Any]:
+    eta, nu, actionneurs = etat.eta, etat.nu, etat.actionneurs
+    n, e, psi_g = float(eta[0]), float(eta[1]), float(eta[5])
+    u, v, r = float(nu[0]), float(nu[1]), float(nu[5])
+    vitesse_fond = math.hypot(u, v)
+    # Sans objet sous VITESSE_ROUTE_MIN, et sans valeur pour une vitesse non finie (atan2(∞, u) donnerait un
+    # angle quelconque, publié comme s'il avait un sens).
+    route_fond = (_angle(psi_g + math.atan2(v, u) + gamma)
+                  if math.isfinite(vitesse_fond) and vitesse_fond >= VITESSE_ROUTE_MIN else None)
+
+    commandes = instantane.commandes.get(nom, Commandes())
+    variables = navire.modele.variables
+    barres = [float(actionneurs[i]) for i in _indices_actionneurs(variables, PREFIXE_BARRE_REELLE)]
+    regime_ordonne = float(commandes.valeur("regime"))
+    indices_regimes = _indices_actionneurs(variables, PREFIXE_REGIME_REEL)
+    if indices_regimes:
+        regimes = [float(actionneurs[i]) for i in indices_regimes]
+    else:   # machine à régime constant (J1) : chaque ligne d'arbres tourne au régime ordonné
+        regimes = [regime_ordonne] * len(navire.donnees.get("helices", ()))
+
+    return {
+        "nom": nom,
+        "n": _fini(n),
+        "e": _fini(e),
+        "lat": _fini(lat),
+        "lon": _fini(lon),
+        "cap_grille": _angle(psi_g),
+        "cap_vrai": _angle(psi_g + gamma),
+        "u": _fini(u),
+        "v": _fini(v),
+        "r": _fini(r),
+        "vitesse_fond": _fini(vitesse_fond),
+        "route_fond": route_fond,
+        "vitesse_surface": _fini(_vitesse_surface(exercice, nom, etat, instantane.numero_pas)),
+        "barre_ordonnee": _fini(commandes.valeur("barre")),
+        "barres": [_fini(barre) for barre in barres],
+        "regime_ordonne": _fini(regime_ordonne),
+        "regimes": [_fini(regime) for regime in regimes],
+        "alertes": _alertes(exercice, navire, n, e, psi_g),
+    }
+
+
+def _vitesse_surface(exercice: Exercice, nom: str, etat: EtatNavire, numero_pas: int) -> float:
+    """Norme de (u_r, v_r) : vitesse fond moins le courant au milieu, dans le repère navire (§ 5.2)."""
+    env, _ = exercice.monde.environnement(nom, etat, numero_pas)
+    courant = env.courant_milieu
+    u, v = float(etat.nu[0]), float(etat.nu[1])
+    if np.any(courant != 0.0):
+        if not np.all(np.isfinite(etat.eta[3:6])):
+            return math.nan     # calcul divergent : sans attitude, le courant n'a pas d'expression repère navire
+        nu_c = matrice_rotation(etat.eta[3], etat.eta[4], etat.eta[5]).T @ courant
+        u, v = u - float(nu_c[0]), v - float(nu_c[1])
+    return math.hypot(u, v)
+
+
+def _alertes(exercice: Exercice, navire: NavireExercice, n: float, e: float, psi_g: float) -> list[str]:
+    """Alertes du navire, dans l'ordre de ALERTES.
+
+    Calcul divergent : un milieu non fini est hors zone ; sans cap fini, seul le milieu est cherché à terre.
+    """
+    zone = exercice.zone
+    if not (math.isfinite(n) and math.isfinite(e)):
+        return [HORS_ZONE]
+    points = [(0.0, 0.0)]
+    c, s = 1.0, 0.0
+    if math.isfinite(psi_g):
+        dimensions = navire.donnees["dimensions"]
+        demi_longueur, demi_largeur = 0.5 * float(dimensions["Lpp"]), 0.5 * float(dimensions["B"])
+        c, s = math.cos(psi_g), math.sin(psi_g)
+        points += [(demi_longueur, 0.0), (-demi_longueur, 0.0), (0.0, demi_largeur), (0.0, -demi_largeur)]
+    alertes = []
+    # Repère navire (x avant, y tribord) → plan de calcul :
+    # n = n_O + x·cos ψ_g − y·sin ψ_g ;  e = e_O + x·sin ψ_g + y·cos ψ_g.
+    if any(zone.a_terre(n + x * c - y * s, e + x * s + y * c) for x, y in points):
+        alertes.append(A_TERRE)
+    if not zone.dans_emprise(n, e):
+        alertes.append(HORS_ZONE)
+    return alertes
+
+
+@functools.lru_cache(maxsize=64)
+def _indices_actionneurs(variables: tuple[str, ...], prefixe: str) -> tuple[int, ...]:
+    """Indices dans `actionneurs` des variables « <prefixe><i> », rangés par i croissant."""
+    trouves = []
+    for indice, nom in enumerate(variables):
+        suffixe = nom[len(prefixe):]
+        if nom.startswith(prefixe) and suffixe.isdecimal():     # isdigit admettrait « ² », que int() refuse
+            trouves.append((int(suffixe), indice))
+    return tuple(indice for _, indice in sorted(trouves))
+
+
+def _fini(valeur: float) -> float | None:
+    """Nombre JSON publiable : la valeur si elle est finie, sinon null (protocole : ni NaN ni infini)."""
+    valeur = float(valeur)
+    return valeur if math.isfinite(valeur) else None
+
+
+def _angle(angle: float) -> float | None:
+    """Cap ou route publiable : ramené dans [0, 2π[ s'il est fini, sinon null (math.fmod refuse l'infini)."""
+    return angle_0_2pi(angle) if math.isfinite(angle) else None

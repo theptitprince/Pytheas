@@ -23,14 +23,21 @@ import multiprocessing
 import sys
 from pathlib import Path
 
-RACINE = Path(__file__).resolve().parents[2]
+from pytheas.commun.chemins import RACINE  # dépôt, ou dossier de Pytheas.exe une fois figé
+
+
+def _nom_programme() -> str:
+    """Nom du programme dans l'aide : sous-commande « banc_essais » de l'exécutable une fois figé."""
+    if getattr(sys, "frozen", False):
+        return f"{Path(sys.executable).name} banc_essais"
+    return "python -m pytheas.banc_essais"
 
 
 def analyser(arguments: list[str] | None = None) -> argparse.Namespace:
     from pytheas.banc_essais.campagne import ESSAIS
     from pytheas.serveur.monde import PAS_NOMINAL
 
-    p = argparse.ArgumentParser(prog="python -m pytheas.banc_essais",
+    p = argparse.ArgumentParser(prog=_nom_programme(),
                                 description="Banc d'essais Pytheas : giration et zig-zag scriptés (jalon J1).")
     p.add_argument("--navire", nargs="+", default=["kvlcc2"],
                    help="navire(s) de la bibliothèque (ex. kvlcc2 kvlcc2_l7)")

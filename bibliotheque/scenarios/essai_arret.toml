@@ -1,0 +1,25 @@
+# ETDEL © 2026 — scénario d'essai : KVLCC2 stoppé, machine arrêtée, dans la rade de la zone d'essai
+# Format : pytheas/commun/bibliotheque.py (scenario.toml, version 1). Positions WGS84 en degrés décimaux.
+
+[identite]
+nom = "Essai à l'arrêt — KVLCC2 stoppé dans la rade"
+format = 1
+description = "KVLCC2 stoppé, machine arrêtée, cap au 270 dans la rade, 2,9 km dans l'Est de la sortie de la passe : mettre en route, prendre de l'erre et rejoindre la passe vers le large."
+
+[simulation]
+zone = "essai"
+graine = 20261026
+acceleration = 1.0
+pause = false
+
+[[navires]]
+nom = "propre"
+modele = "kvlcc2"
+joue = true
+# n = −600 m, e = 6 400 m dans le plan de calcul de la zone d'essai.
+lat = 45.9945721
+lon = -5.9173883
+cap_vrai_deg = 270.0
+vitesse_noeuds = 0.0
+barre_deg = 0.0
+regime_tr_min = 0.0

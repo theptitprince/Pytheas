@@ -55,6 +55,18 @@ class BouclePhysique(threading.Thread):
             raise ValueError(f"accélération hors de ]0, {ACCELERATION_MAX}] : {acceleration}")
         return float(acceleration)
 
+    @property
+    def acceleration(self) -> float:
+        """Accélération en vigueur (lecture depuis un autre thread : état publié par le réseau)."""
+        with self._verrou:
+            return self._acceleration
+
+    @property
+    def en_pause(self) -> bool:
+        """Vrai si la boucle est en pause (lecture depuis un autre thread)."""
+        with self._verrou:
+            return self._en_pause
+
     def regler_acceleration(self, acceleration: float) -> None:
         with self._verrou:
             self._acceleration = self._borner(acceleration)

@@ -5,13 +5,13 @@
 
 **Physics first: a ship that answers like the real one, then the bridge around it.**
 
-![Version](https://img.shields.io/badge/version-0.2.1-2ea44f)
+![Version](https://img.shields.io/badge/version-0.3.0-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DOF-013243?logo=numpy&logoColor=white)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-4a4a4a)
 ![Licence](https://img.shields.io/badge/licence-to%20be%20decided-lightgrey)
-![Status](https://img.shields.io/badge/status-J1%20closed-orange)
+![Status](https://img.shields.io/badge/status-J1b%20closed-orange)
 
 </div>
 
@@ -20,10 +20,11 @@
 ---
 
 > [!NOTE]
-> **Milestone J1 (KVLCC2 in deep water) is closed: there is no playable station yet.** The first ship
-> runs in the test bench (MMG model: hull, propeller, rudder) and is compared with published values:
-> 18 quantities out of 20 within tolerance, all IMO criteria met; the two remaining deviations (turning
-> to starboard at full scale) are recorded. The first playable 2D station arrives at milestone J1b.
+> **Milestone J1b (minimal 2D station) is closed: the KVLCC2 can be conned from the keyboard on a 2D
+> chart**, in a fictitious test area, over the network, even on a single PC. Its physics is that of
+> milestone J1 (MMG model: hull, propeller, rudder; 18 quantities out of 20 within the tolerances of the
+> published values, all IMO criteria met). No astern, shallow water or real area yet: they come with the
+> next milestones.
 
 Pytheas is a bridge and manoeuvring simulator for merchant ships, inspired in the way it works by
 professional simulators (their functions, not their names or interfaces). A **headless simulation
@@ -34,7 +35,7 @@ on one or several screens, on one or several PCs.
 Technical principle: **Python computes, Godot displays.** Everything goes through the network, even on a
 single PC.
 
-Current version: 0.2.1 — the release history is in [CHANGELOG.md](CHANGELOG.md) (in French).
+Current version: 0.3.0 — the release history is in [CHANGELOG.md](CHANGELOG.md) (in French).
 
 ## Contents
 
@@ -67,7 +68,7 @@ First planned area: Calais. Validation ship: KVLCC2. First played ship: E-Flexer
 |---|---|---|
 | **J0 Foundations** | 6-DOF state, module contract, RK4, real-time loop, geodesy, `navire.toml` format, Godot skeleton | **delivered (0.1.0)** |
 | **J1 KVLCC2 in deep water** | MMG hull, propeller, rudder; turning circle and zig-zag compared with published values | **delivered (0.2.1)**: 18/20 within tolerance, 2 deviations recorded |
-| J1b Minimal 2D station | Network protocol v0, all-in-one 2D station, synthetic test area, launcher | upcoming |
+| **J1b Minimal 2D station** | Network protocol v0, all-in-one 2D station, synthetic test area, launcher, executables | **delivered (0.3.0)** |
 | J2 to J5 | Full test bench, roll, low speed and 4 quadrants, E-Flexer ferry | upcoming |
 | J6 and beyond | First complete station, environment, anchoring, sensors, replay, real Calais, radar, 3D, traffic, instructor, multi-screen, Gnomon | upcoming |
 
@@ -83,19 +84,25 @@ any change to the display.
 
 ## 4. Installation
 
-**Python** — from the repository root:
+**Simplest** — with Python installed, double-click `installation\installer_dependances.bat`. The script
+creates the `.venv` environment at the repository root, installs the `pytheas` package into it (extras
+`serveur`, `banc`, `dev`, `construction`), then installs Godot. It can be run again safely. Arguments, which
+can be combined: `outils` (area workshop), `modeles` (Godot export templates, about 1 GB), `sans_pause`,
+`a_blanc` (dry run: shows what would be done without installing anything).
+
+**Python, by hand** — from the repository root:
 
 ```powershell
 py -3 -m venv .venv
 .venv\Scripts\activate
-pip install -e ".[serveur,outils,banc,gnomon,dev]"
+pip install -e ".[serveur,outils,banc,gnomon,dev,construction]"
 ```
 
 Dependencies are declared by use in `pyproject.toml`: `serveur` (simulation), `outils` (area workshop:
 rasterio, pyogrio, pyproj, shapely, requests, laspy), `banc` (report charts), `gnomon` (console serial
-port), `dev` (development tools). The core only uses numpy.
+port), `dev` (development tools), `construction` (PyInstaller). The core only uses numpy.
 
-**Godot** — double-click `installation\installer_godot.bat`, or:
+**Godot, by hand** — double-click `installation\installer_godot.bat`, or:
 
 ```powershell
 installation\installer_godot.bat
@@ -107,35 +114,78 @@ creates the `godot` command, the `GODOT_PYTHEAS` user variable and a Start menu 
 again safely. `installer_godot.bat modeles` also installs the Godot export templates (about 1 GB), needed
 to build the executables.
 
-**Executables** — no published release contains a compiled file. From milestone J1b, the server is
-built with PyInstaller and Phileas with the Godot export for Windows; the procedure will be described here.
+**Executables** — no published release contains a compiled file; they are built locally:
+
+```powershell
+installation\installer_godot.bat modeles
+installation\construire.bat
+```
+
+`construire.bat` produces `dist\Pytheas\`: `Pytheas.exe` (server, launcher and test bench, built by
+PyInstaller), the library copied next to it and, if the Godot export templates are installed,
+`Phileas.exe`. This folder can be copied as is to another Windows PC, without Python or Godot. A
+`config_locale.toml` and an `enregistrements\` folder already present in `dist\Pytheas\` are kept from one
+build to the next.
 
 ## 5. Usage
 
-At milestone J0, the server runs its real-time physics loop on a test world and reports how well the
-step is kept:
+**Conning the ship** — double-click `lancer_pytheas.bat` (or `dist\Pytheas\Pytheas.exe`): the server starts,
+then the Phileas station opens on the `essai_libre` scenario. Closing the station stops the server.
 
 ```powershell
-python -m pytheas.serveur --duree 10
-python -m pytheas.serveur --duree 5 --acceleration 20
+lancer_pytheas.bat --liste
+lancer_pytheas.bat --scenario essai_chenal
+python -m pytheas --scenario essai_arret
 ```
 
-The test bench runs the KVLCC2 turning and zig-zag trials (L7 model and full scale), compares them with
-the published values and the IMO criteria, and writes a report with its charts to
-`enregistrements/banc_essais/`:
+| Scenario | Situation |
+|---|---|
+| `essai_libre` | KVLCC2 at 10 knots heading 000, in open water: turning, zig-zag, speed changes |
+| `essai_chenal` | KVLCC2 at 6 knots heading 090, on the axis of the buoyed channel, 1.5 NM before the first gate |
+| `essai_arret` | KVLCC2 stopped, heading 270, in the roadstead |
+
+| Key | Effect |
+|---|---|
+| ← → (Shift: by 5°), 0 | Rudder by 1° to port or starboard, rudder amidships |
+| ↑ ↓ | Engine telegraph: next position (Stop to Full ahead) |
+| P or Space | Pause, resume |
+| 1 to 5 | Acceleration ×1, ×2, ×5, ×10, ×20 (top row, AZERTY included) |
+| Wheel; + − | Zoom around the cursor (around the ship if it is followed); zoom around the chart centre |
+| Right or middle button | Drag: pan the chart |
+| C, Home | Follow the ship; show the whole area |
+| F11, F1 | Full screen; help |
+
+The test area is fictitious (46° N, 6° W): a channel buoyed in region A on 090, islands, a coast, a rocky
+shoal with its cardinal marks. The station shows `À TERRE` (aground) and `HORS ZONE` (out of area); there is
+no physical grounding yet.
+
+**Server alone** — for a station on another PC, or for testing:
+
+```powershell
+python -m pytheas.serveur --scenario essai_chenal
+python -m pytheas.serveur --scenario essai_libre --port-tcp 0 --port-udp 0 --acceleration 5 --pause
+```
+
+The server prints `PRET tcp=<port> udp=<port>` when it accepts stations (ports 47300 and 47301 by default,
+0: any free port) and stops with Ctrl+C. Exit codes: 0 normal, 1 physics loop error, 2 invalid options,
+scenario or port. Without `--scenario`, it keeps the milestone J0 mode (test world and step timing report).
+It only listens on this PC (127.0.0.1); for stations on the network, use `--ecoute 0.0.0.0`, and Windows
+will then ask for permission to open these ports in its firewall. The station is started separately:
+
+```powershell
+python -m pytheas.serveur --scenario essai_libre --ecoute 0.0.0.0
+godot --path phileas -- --serveur 192.168.1.20
+```
+
+Each PC sets the server address and default ports in `config_locale.toml` (a copy of
+`config_locale.exemple.toml`, never versioned).
+
+**Test bench** — KVLCC2 turning and zig-zag trials (L7 model and full scale), compared with the published
+values and the IMO criteria, with a report and its charts in `enregistrements/banc_essais/`:
 
 ```powershell
 python -m pytheas.banc_essais --navire kvlcc2 kvlcc2_l7 --rapport --tracer
 ```
-
-The station skeleton opens with:
-
-```powershell
-godot --path phileas
-```
-
-Areas, scenarios, networking and the 2D station arrive at milestone J1b. The server will then use local
-TCP and UDP ports: Windows will ask for permission to open them in its firewall.
 
 ## 6. Architecture
 
@@ -153,14 +203,20 @@ TCP and UDP ports: Windows will ask for permission to open them in its firewall.
 
 | Folder | Content |
 |---|---|
-| `pytheas/commun/` | Types (`EtatNavire`, `Commandes`, `Efforts`, `EnvironnementLocal`, module contract), geodesy (`geo.py`), random generators, library |
-| `pytheas/serveur/` | RK4 integrator, world, real-time loop; `physique/`: registry and force modules |
+| `pytheas/commun/` | Types (`EtatNavire`, `Commandes`, `Efforts`, `EnvironnementLocal`, module contract), geodesy (`geo.py`), network protocol (`protocole.py`), library, area, local configuration, paths |
+| `pytheas/serveur/` | RK4 integrator, world, real-time loop, networking (`reseau.py`) and state publication; `physique/`: registry and force modules; `scenario/`: exercise loaded from a scenario |
 | `pytheas/serveur/navire.py` | Ship assembly (masses, added masses, modules) from `navire.toml` |
+| `pytheas/lanceur/` | Launcher: server, then station; `python -m pytheas` dispatches to launcher, server or bench |
 | `pytheas/banc_essais/` | Scripted manoeuvres (turning, zig-zag), IMO quantities, report |
-| `pytheas/outils/`, `pytheas/passerelle_gnomon/` | Area workshop, console gateway (upcoming) |
-| `phileas/` | Godot 4.7 project: `socle/repere.gd` (the only frame conversion), `poste/` |
-| `bibliotheque/` | Ships (`navires/<ship>/navire.toml`), areas, scenarios, stations |
-| `installation/` | Godot installation |
+| `pytheas/outils/`, `pytheas/passerelle_gnomon/` | Area workshop (test area generator), console gateway (upcoming) |
+| `phileas/` | Godot 4.7 project: `socle/` (`repere.gd`, the only frame conversion; `unites.gd`), `reseau/` (protocol client), `poste/` (2D chart, conning, controls) |
+| `bibliotheque/` | Ships (`navires/<ship>/navire.toml`), areas (`zones/<area>/zone.toml`), scenarios, stations |
+| `installation/` | Installation of the dependencies and of Godot, build of the executables |
+
+**Network protocol v0.** A TCP session (port 47300, one JSON line per message) carries the handshake, the
+world description and the orders, each acknowledged by its id; states go over UDP (port 47301, one JSON
+datagram) at 10 Hz to each subscribed station. The specification is authoritative in the docstring of
+`pytheas/commun/protocole.py`.
 
 Identifiers and comments are in French, as is the user interface.
 
@@ -209,9 +265,12 @@ commercial SHOM product is used. Source credits are displayed by the clients.
 Every ship characteristic has a source cited in its file; an unpublished value is marked `ESTIME`
 (estimated) with its method.
 
+The test area (`bibliotheque/zones/essai/`) is entirely fictitious, produced by
+`python -m pytheas.outils.zone_essai`: it represents no real place and is not for navigation.
+
 ## 10. Trademarks
 
-Kongsberg, K-Sim, Furuno, Sperry, Wärtsilä, Google, Stena and DFDS are cited as references; these names
+Kongsberg, K-Sim, Furuno, Sperry, Wärtsilä, ISSIMS, Google, Stena and DFDS are cited as references; these names
 are trademarks of their respective owners. Pytheas uses no logo or livery of any real company; its ships
 have generic names ("E-Flexer class ferry").
 
@@ -232,6 +291,10 @@ the code remains protected by copyright (ETDEL, all rights reserved).
 ### Useful documents
 - IMO — Resolution MSC.137(76), *Standards for ship manoeuvrability*; MSC/Circ.1053.
 - Kongsberg — *K-Sim Navigation*, brochure.
+- ISSIMS GmbH (Rostock-Warnemünde) — manoeuvre planning by fast-time simulation. Target model for the manoeuvre
+  predictor: predicted ship outlines at an adjustable interval over an adjustable duration (60 s and 6 min by
+  default), transverse speeds at bow and stern in a manoeuvring panel.
+- Benedict K. et al. (2014). *Simulation Augmented Manoeuvring Design and Monitoring – a New Method for Advanced Ship Handling.* TransNav 8(1).
 - SHOM — *Références Altimétriques Maritimes*, Licence Ouverte 2.0. https://www.data.gouv.fr/datasets/references-altimetriques-maritimes
 - IGN — LiDAR HD, BD TOPO, BD ORTHO, Licence Ouverte 2.0. https://geoservices.ign.fr
 - OpenStreetMap — `seamark:*` tagging, ODbL. https://www.openstreetmap.org/copyright

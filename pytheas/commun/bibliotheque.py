@@ -1,5 +1,11 @@
-# ETDEL © 2026 — bibliothèque : lecture des fichiers de navires (format navire.toml), zones et scénarios à venir
+# ETDEL © 2026 — bibliothèque : lecture et validation des fichiers navire.toml, zone.toml et scenario.toml
 """Lecture des fichiers de bibliothèque (TOML). Seul Python lit et écrit ces fichiers (§ 3).
+
+Les fichiers sont cherchés sous RACINE_BIBLIOTHEQUE (`pytheas.commun.chemins` : `bibliotheque/` du dépôt en
+développement, du dossier de l'exécutable une fois construit) ; chaque fonction de lecture accepte aussi le chemin
+d'un fichier .toml. Fichiers en UTF-8 (un BOM éventuel est ignoré). Un fichier absent, illisible, mal formé ou
+incomplet lève ErreurBibliotheque, dont le message cite le fichier et la clé fautive. Positions WGS84 en degrés
+décimaux ; angles en degrés (suffixe _deg) dans les fichiers.
 
 Format `navire.toml` (version 1) — toutes les positions dans le repère O du navire (§ 4.7) :
 
@@ -8,57 +14,459 @@ Format `navire.toml` (version 1) — toutes les positions dans le repère O du n
     [dimensions] Lpp, B, d (m), C_b, deplacement_volume (m³)
     [masse]      masse_volumique_eau (kg/m³), x_G, y_G, z_G (m),
                  k_xx, k_yy, k_zz (rayons de giration rapportés respectivement à B, Lpp, Lpp)
+    [transmetteur]  facultative, exigée pour un navire joué (J1b) : transmetteur d'ordres de la machine
+                 positions = [{position = "stop", libelle = "Stop", regime_tr_min = 0.0}, ...]
+                     position : identifiant unique ; libelle : texte affiché par le poste ; regime_tr_min : régime
+                     d'hélice ordonné (tr/min), strictement croissant d'une position à la suivante. Positions en
+                     avant seulement, régimes ≥ 0 (marche arrière : J4).
+                 regime_max_tr_min : régime maximal que le poste peut ordonner (tr/min), au moins le plus grand
+                     régime des positions.
 
 Sections ajoutées par les agents à partir de J1 : [coque] (coefficients MMG et masses ajoutées, agent hydro),
 [helices], [machine], [safrans], [propulseurs] (agent propulsion), [fardage], [mouillage], [postes_de_vue],
 [capteurs], [feux]. Chaque valeur porte sa source en commentaire, ou la mention ESTIME avec sa méthode.
 y_G vaut 0 par défaut (symétrie) ; z_G, k_xx et k_yy ne sont exigés qu'avec les degrés de liberté qui
 en dépendent (roulis, tangage, pilonnement).
+
+Format `zone.toml` (version 1) — zone de navigation (§ 7), dans `zones/<nom>/zone.toml` :
+
+    [identite]     nom (titre lisible), format = 1, synthetique (booléen), description (facultative)
+    [centre]       lat, lon : origine du plan de calcul de la zone (transverse de Mercator locale, § 4.7)
+    [emprise]      n_min, n_max, e_min, e_max (m) : rectangle du plan de calcul couvert par la zone
+    [eau]          profondeur = "infinie" (eau profonde partout) ou nombre > 0 (m) ;
+                   masse_volumique (kg/m³, avec sa source ou ESTIME)
+    [[terres]]     nom, points = [[lat, lon], ...] : polygone simple d'au moins 3 points, fermé implicitement
+                   (le premier point n'est pas répété), sens quelconque ; section facultative
+    [[balises]]    nom (unique), genre (un de protocole.GENRES_BALISES : balisage AISM, région A), lat, lon ;
+                   section facultative
+    [attributions] liste = ["..."] : mentions de source à afficher (§ 9), vide pour une zone synthétique
+Les sections inconnues sont ignorées (ajouts compatibles des jalons suivants).
+
+Format `scenario.toml` (version 1) — exercice au départ (§ 10.1), dans `scenarios/<nom>.toml` :
+
+    [identite]     nom (titre lisible), format = 1, description (facultative)
+    [simulation]   zone (nom d'une zone de la bibliothèque), graine (entier ≥ 0, § 4.8),
+                   acceleration (> 0, au plus ACCELERATION_MAX du serveur ; défaut 1.0), pause (défaut false)
+    [[navires]]    au moins un, exactement un navire joué (J1b) :
+                   nom (identifiant unique dans l'exercice), modele (navire de la bibliothèque), joue (booléen),
+                   lat, lon (degrés), cap_vrai_deg ([0, 360[), vitesse_noeuds (≥ 0 : route droite établie à cette
+                   vitesse), barre_deg (défaut 0.0), et exactement l'un des deux :
+                   regime = "autopropulsion" (régime du point d'autopropulsion à vitesse_noeuds)
+                   regime_tr_min = nombre ≥ 0 (régime imposé)
+Une clé inconnue de [simulation] ou de [[navires]] est refusée (faute de frappe).
+
+`lire_zone` et `lire_scenario` rendent les données complétées des valeurs par défaut des clés facultatives.
 """
 
 from __future__ import annotations
 
+import math
 import tomllib
 from pathlib import Path
+from typing import Any
 
-RACINE_BIBLIOTHEQUE = Path(__file__).resolve().parents[2] / "bibliotheque"
+import numpy as np
+
+from pytheas.commun.chemins import RACINE_BIBLIOTHEQUE   # nom réexporté : bibliotheque.RACINE_BIBLIOTHEQUE
+from pytheas.commun.protocole import GENRES_BALISES
+
 FORMAT_NAVIRE = 1
+FORMAT_ZONE = 1
+FORMAT_SCENARIO = 1
+
+PROFONDEUR_INFINIE = "infinie"
+REGIME_AUTOPROPULSION = "autopropulsion"
+# Plage plausible de la masse volumique d'une eau naturelle (kg/m³) : écarte une erreur d'unité (1.025 en t/m³).
+MASSE_VOLUMIQUE_MIN = 950.0
+MASSE_VOLUMIQUE_MAX = 1100.0
 
 _OBLIGATOIRES = {
     "identite": ("nom", "format"),
     "dimensions": ("Lpp", "B", "d", "deplacement_volume"),
     "masse": ("masse_volumique_eau", "x_G", "k_zz"),
 }
+_OBLIGATOIRES_ZONE = {
+    "identite": ("nom", "format", "synthetique"),
+    "centre": ("lat", "lon"),
+    "emprise": ("n_min", "n_max", "e_min", "e_max"),
+    "eau": ("profondeur", "masse_volumique"),
+    "attributions": ("liste",),
+}
+_OBLIGATOIRES_SCENARIO = {
+    "identite": ("nom", "format"),
+    "simulation": ("zone", "graine"),
+}
+_CLES_SIMULATION = ("zone", "graine", "acceleration", "pause")
+_CLES_NAVIRE_SCENARIO = ("nom", "modele", "joue", "lat", "lon", "cap_vrai_deg", "vitesse_noeuds")
+_CLES_NAVIRE_SCENARIO_FACULTATIVES = ("barre_deg", "regime", "regime_tr_min")
 
 
 class ErreurBibliotheque(ValueError):
     """Fichier de bibliothèque absent, mal formé ou incomplet."""
 
 
+# --- Chemins ----------------------------------------------------------------------------------------
 def chemin_navire(nom: str) -> Path:
     return RACINE_BIBLIOTHEQUE / "navires" / nom / "navire.toml"
 
 
-def lire_navire(nom_ou_chemin: str | Path) -> dict:
-    """Données d'un navire, par son nom dans la bibliothèque ou par le chemin de son navire.toml."""
+def chemin_zone(nom: str) -> Path:
+    return RACINE_BIBLIOTHEQUE / "zones" / nom / "zone.toml"
+
+
+def chemin_scenario(nom: str) -> Path:
+    return RACINE_BIBLIOTHEQUE / "scenarios" / f"{nom}.toml"
+
+
+def lister_scenarios() -> list[str]:
+    """Noms (sans extension) des scénarios de la bibliothèque, triés ; liste vide si le dossier manque."""
+    dossier = RACINE_BIBLIOTHEQUE / "scenarios"
+    if not dossier.is_dir():
+        return []
+    return sorted(chemin.stem for chemin in dossier.glob("*.toml") if chemin.is_file())
+
+
+def _resoudre(nom_ou_chemin: str | Path, chemin_par_nom) -> Path:
+    """Un chemin de fichier .toml est pris tel quel ; sinon c'est un nom dans la bibliothèque."""
     chemin = Path(nom_ou_chemin)
-    if chemin.suffix != ".toml":
-        chemin = chemin_navire(str(nom_ou_chemin))
+    return chemin if chemin.suffix == ".toml" else chemin_par_nom(str(nom_ou_chemin))
+
+
+def _lire_toml(chemin: Path, quoi: str) -> dict:
+    """Contenu d'un fichier TOML en UTF-8 ; une marque d'ordre d'octets (BOM, ajoutée par certains éditeurs et par
+    PowerShell 5.1) est ignorée. Toute panne de lecture devient une ErreurBibliotheque qui cite le fichier."""
     try:
-        with chemin.open("rb") as fichier:
-            donnees = tomllib.load(fichier)
+        octets = chemin.read_bytes()
     except FileNotFoundError as erreur:
-        raise ErreurBibliotheque(f"navire introuvable : {chemin}") from erreur
+        raise ErreurBibliotheque(f"{quoi} introuvable : {chemin}") from erreur
+    except OSError as erreur:
+        raise ErreurBibliotheque(f"{chemin} : lecture impossible ({erreur})") from erreur
+    try:
+        return tomllib.loads(octets.decode("utf-8-sig"))
+    except UnicodeDecodeError as erreur:
+        # Le codec décode le fichier privé de son BOM : position ramenée au début du fichier.
+        position = erreur.start + len(octets) - len(erreur.object)
+        octet = erreur.object[erreur.start]
+        raise ErreurBibliotheque(f"{chemin} : fichier qui n'est pas en UTF-8 (octet 0x{octet:02x} à la position "
+                                 f"{position}) ; l'enregistrer en UTF-8") from erreur
     except tomllib.TOMLDecodeError as erreur:
         raise ErreurBibliotheque(f"{chemin} : {erreur}") from erreur
 
-    for section, cles in _OBLIGATOIRES.items():
-        if section not in donnees:
-            raise ErreurBibliotheque(f"{chemin} : section [{section}] absente")
-        manquantes = [cle for cle in cles if cle not in donnees[section]]
+
+# --- Vérifications ----------------------------------------------------------------------------------
+class _Verification:
+    """Contrôles de présence, de type et de domaine ; chaque message cite le fichier et l'endroit fautif."""
+
+    def __init__(self, chemin: Path) -> None:
+        self.chemin = chemin
+
+    def erreur(self, message: str) -> ErreurBibliotheque:
+        return ErreurBibliotheque(f"{self.chemin} : {message}")
+
+    def obligatoires(self, donnees: dict, obligatoires: dict[str, tuple[str, ...]]) -> None:
+        for section, cles in obligatoires.items():
+            if section not in donnees:
+                raise self.erreur(f"section [{section}] absente")
+            self.table(f"[{section}]", donnees[section])
+            self.cles(f"[{section}]", donnees[section], cles)
+
+    def cles(self, lieu: str, table: dict, cles: tuple[str, ...]) -> None:
+        manquantes = [cle for cle in cles if cle not in table]
         if manquantes:
-            raise ErreurBibliotheque(f"{chemin} : [{section}] incomplète, il manque {manquantes}")
-    if donnees["identite"]["format"] != FORMAT_NAVIRE:
-        raise ErreurBibliotheque(
-            f"{chemin} : format {donnees['identite']['format']} non pris en charge (attendu {FORMAT_NAVIRE})")
+            raise self.erreur(f"{lieu} incomplète, il manque {manquantes}")
+
+    def inconnues(self, lieu: str, table: dict, permises: tuple[str, ...]) -> None:
+        inconnues = sorted(set(table) - set(permises))
+        if inconnues:
+            raise self.erreur(f"{lieu} : clé(s) inconnue(s) {inconnues} (clés permises : {list(permises)})")
+
+    def format(self, identite: dict, attendu: int) -> None:
+        version = identite["format"]
+        if isinstance(version, bool) or version != attendu:
+            raise self.erreur(f"format {version!r} non pris en charge (attendu {attendu})")
+
+    def table(self, lieu: str, valeur: Any) -> dict:
+        if not isinstance(valeur, dict):
+            raise self.erreur(f"{lieu} doit être une table")
+        return valeur
+
+    def liste_tables(self, lieu: str, valeur: Any) -> list[dict]:
+        if not isinstance(valeur, list) or not all(isinstance(element, dict) for element in valeur):
+            raise self.erreur(f"{lieu} doit être une liste de tables")
+        return valeur
+
+    def chaine(self, lieu: str, valeur: Any, vide_permise: bool = False) -> str:
+        if not isinstance(valeur, str) or (not vide_permise and not valeur.strip()):
+            raise self.erreur(f"{lieu} doit être une chaîne{'' if vide_permise else ' non vide'} (lu : {valeur!r})")
+        return valeur
+
+    def booleen(self, lieu: str, valeur: Any) -> bool:
+        if not isinstance(valeur, bool):
+            raise self.erreur(f"{lieu} doit valoir true ou false (lu : {valeur!r})")
+        return valeur
+
+    def nombre(self, lieu: str, valeur: Any, bas: float | None = None, haut: float | None = None,
+               bas_exclu: bool = False, haut_exclu: bool = False) -> float:
+        """Nombre fini (entier ou flottant, pas un booléen) dans l'intervalle donné."""
+        if isinstance(valeur, bool) or not isinstance(valeur, (int, float)) or not math.isfinite(valeur):
+            raise self.erreur(f"{lieu} doit être un nombre fini (lu : {valeur!r})")
+        trop_bas = bas is not None and (valeur <= bas if bas_exclu else valeur < bas)
+        trop_haut = haut is not None and (valeur >= haut if haut_exclu else valeur > haut)
+        if trop_bas or trop_haut:
+            ouvert_bas, ouvert_haut = bas is None or bas_exclu, haut is None or haut_exclu
+            intervalle = (f"{']' if ouvert_bas else '['}{'−∞' if bas is None else f'{bas:g}'}, "
+                          f"{'+∞' if haut is None else f'{haut:g}'}{'[' if ouvert_haut else ']'}")
+            raise self.erreur(f"{lieu} = {valeur!r} hors de {intervalle}")
+        return float(valeur)
+
+    def entier(self, lieu: str, valeur: Any, bas: int | None = None) -> int:
+        if isinstance(valeur, bool) or not isinstance(valeur, int):
+            raise self.erreur(f"{lieu} doit être un entier (lu : {valeur!r})")
+        if bas is not None and valeur < bas:
+            raise self.erreur(f"{lieu} = {valeur} : au moins {bas} attendu")
+        return valeur
+
+    def latitude(self, lieu: str, valeur: Any) -> float:
+        return self.nombre(f"{lieu} (latitude)", valeur, -90.0, 90.0)
+
+    def longitude(self, lieu: str, valeur: Any) -> float:
+        return self.nombre(f"{lieu} (longitude)", valeur, -180.0, 180.0)
+
+
+# --- Navires ----------------------------------------------------------------------------------------
+def lire_navire(nom_ou_chemin: str | Path) -> dict:
+    """Données d'un navire, par son nom dans la bibliothèque ou par le chemin de son navire.toml."""
+    chemin = _resoudre(nom_ou_chemin, chemin_navire)
+    donnees = _lire_toml(chemin, "navire")
+    v = _Verification(chemin)
+    v.obligatoires(donnees, _OBLIGATOIRES)
+    v.format(donnees["identite"], FORMAT_NAVIRE)
+    if "transmetteur" in donnees:
+        _verifier_transmetteur(v, donnees["transmetteur"])
+    return donnees
+
+
+def _verifier_transmetteur(v: _Verification, section: Any) -> None:
+    """[transmetteur] : positions de régime strictement croissant, en avant seulement, et régime maximal."""
+    v.table("[transmetteur]", section)
+    v.cles("[transmetteur]", section, ("positions", "regime_max_tr_min"))
+    positions = v.liste_tables("[transmetteur] positions", section["positions"])
+    if not positions:
+        raise v.erreur("[transmetteur] positions : au moins une position attendue")
+    identifiants: set[str] = set()
+    precedent: float | None = None
+    for numero, position in enumerate(positions, start=1):
+        lieu = f"[transmetteur] position n° {numero}"
+        v.cles(lieu, position, ("position", "libelle", "regime_tr_min"))
+        identifiant = v.chaine(f"{lieu} position", position["position"])
+        if identifiant in identifiants:
+            raise v.erreur(f"{lieu} : position « {identifiant} » déjà déclarée")
+        identifiants.add(identifiant)
+        v.chaine(f"{lieu} libelle", position["libelle"])
+        regime = v.nombre(f"{lieu} regime_tr_min", position["regime_tr_min"])
+        if regime < 0.0:
+            raise v.erreur(f"{lieu} : régime {regime:g} tr/min négatif ; positions en avant seulement "
+                           "(marche arrière : J4)")
+        if precedent is not None and regime <= precedent:
+            raise v.erreur(f"{lieu} : régimes strictement croissants exigés ({precedent:g} puis {regime:g} tr/min)")
+        precedent = regime
+    regime_max = v.nombre("[transmetteur] regime_max_tr_min", section["regime_max_tr_min"], 0.0, bas_exclu=True)
+    if regime_max < precedent:
+        raise v.erreur(f"[transmetteur] regime_max_tr_min = {regime_max:g} inférieur au régime de la dernière "
+                       f"position ({precedent:g} tr/min)")
+
+
+# --- Zones ------------------------------------------------------------------------------------------
+def lire_zone(nom_ou_chemin: str | Path) -> dict:
+    """Données d'une zone, par son nom (dossier de `zones/`) ou par le chemin de son zone.toml.
+
+    Rend les données complétées : [identite] description ("" par défaut), terres et balises (listes vides).
+    """
+    chemin = _resoudre(nom_ou_chemin, chemin_zone)
+    donnees = _lire_toml(chemin, "zone")
+    v = _Verification(chemin)
+    v.obligatoires(donnees, _OBLIGATOIRES_ZONE)
+
+    identite = donnees["identite"]
+    v.format(identite, FORMAT_ZONE)
+    v.chaine("[identite] nom", identite["nom"])
+    v.booleen("[identite] synthetique", identite["synthetique"])
+    identite["description"] = v.chaine("[identite] description", identite.get("description", ""), vide_permise=True)
+
+    v.latitude("[centre] lat", donnees["centre"]["lat"])
+    v.longitude("[centre] lon", donnees["centre"]["lon"])
+
+    emprise = donnees["emprise"]
+    for cle in _OBLIGATOIRES_ZONE["emprise"]:
+        v.nombre(f"[emprise] {cle}", emprise[cle])
+    for axe in ("n", "e"):
+        if not emprise[f"{axe}_min"] < emprise[f"{axe}_max"]:
+            raise v.erreur(f"[emprise] {axe}_min doit être inférieur à {axe}_max "
+                           f"({emprise[f'{axe}_min']!r} ≥ {emprise[f'{axe}_max']!r})")
+
+    eau = donnees["eau"]
+    if eau["profondeur"] != PROFONDEUR_INFINIE:
+        if isinstance(eau["profondeur"], str):
+            raise v.erreur(f"[eau] profondeur = {eau['profondeur']!r} : \"{PROFONDEUR_INFINIE}\" ou un nombre (m)")
+        v.nombre("[eau] profondeur", eau["profondeur"], 0.0, bas_exclu=True)
+    v.nombre("[eau] masse_volumique", eau["masse_volumique"], MASSE_VOLUMIQUE_MIN, MASSE_VOLUMIQUE_MAX)
+
+    liste = donnees["attributions"]["liste"]
+    if not isinstance(liste, list) or not all(isinstance(mention, str) and mention.strip() for mention in liste):
+        raise v.erreur("[attributions] liste doit être une liste de chaînes non vides")
+
+    donnees["terres"] = v.liste_tables("[[terres]]", donnees.get("terres", []))
+    for numero, terre in enumerate(donnees["terres"], start=1):
+        _verifier_terre(v, f"[[terres]] n° {numero}", terre)
+
+    donnees["balises"] = v.liste_tables("[[balises]]", donnees.get("balises", []))
+    noms: set[str] = set()
+    for numero, balise in enumerate(donnees["balises"], start=1):
+        lieu = f"[[balises]] n° {numero}"
+        v.cles(lieu, balise, ("nom", "genre", "lat", "lon"))
+        nom = v.chaine(f"{lieu} nom", balise["nom"])
+        if nom in noms:
+            raise v.erreur(f"{lieu} : balise « {nom} » déjà déclarée")
+        noms.add(nom)
+        if balise["genre"] not in GENRES_BALISES:
+            raise v.erreur(f"{lieu} ({nom}) : genre {balise['genre']!r} inconnu (genres : {list(GENRES_BALISES)})")
+        v.latitude(f"{lieu} ({nom}) lat", balise["lat"])
+        v.longitude(f"{lieu} ({nom}) lon", balise["lon"])
+    return donnees
+
+
+def _verifier_terre(v: _Verification, lieu: str, terre: dict) -> None:
+    """Polygone de terre : au moins 3 points [lat, lon], sans point répété, d'aire non nulle, simple."""
+    v.cles(lieu, terre, ("nom", "points"))
+    nom = v.chaine(f"{lieu} nom", terre["nom"])
+    lieu = f"{lieu} ({nom})"
+    points = terre["points"]
+    if not isinstance(points, list) or len(points) < 3:
+        raise v.erreur(f"{lieu} points : polygone d'au moins 3 points [lat, lon] attendu")
+    for indice, point in enumerate(points):
+        if not isinstance(point, list) or len(point) != 2:
+            raise v.erreur(f"{lieu} point {indice} : paire [lat, lon] attendue (lu : {point!r})")
+        v.latitude(f"{lieu} point {indice}", point[0])
+        v.longitude(f"{lieu} point {indice}", point[1])
+    sommets = np.array(points, dtype=float)
+    suivants = np.roll(sommets, -1, axis=0)
+    confondus = np.flatnonzero(np.all(sommets == suivants, axis=1))
+    if confondus.size:
+        indice = int(confondus[0])
+        if indice == len(points) - 1:
+            raise v.erreur(f"{lieu} : le dernier point répète le premier ; le polygone est fermé implicitement")
+        raise v.erreur(f"{lieu} : points {indice} et {indice + 1} confondus")
+    etendue = float(np.max(np.ptp(sommets, axis=0)))
+    if abs(_aire(sommets)) <= 1e-12 * etendue * etendue:
+        raise v.erreur(f"{lieu} : polygone d'aire nulle (points alignés)")
+    croisement = _premier_croisement(sommets)
+    if croisement is not None:
+        raise v.erreur(f"{lieu} : polygone non simple, les côtés {croisement[0]} et {croisement[1]} se coupent")
+
+
+def _aire(sommets: np.ndarray) -> float:
+    """Aire algébrique (formule du lacet), dans les unités des coordonnées.
+
+    Coordonnées rapportées au premier sommet : en degrés, les produits de grandes valeurs voisines (46 × 6)
+    noieraient l'aire d'un petit polygone dans les erreurs d'arrondi.
+    """
+    relatifs = sommets - sommets[0]
+    x, y = relatifs[:, 0], relatifs[:, 1]
+    return 0.5 * float(np.dot(x, np.roll(y, -1)) - np.dot(np.roll(x, -1), y))
+
+
+def _orientation(a: np.ndarray, b: np.ndarray, c: np.ndarray) -> np.ndarray:
+    """Produit vectoriel (b − a) × (c − a) : > 0 si c est à gauche de a→b, 0 si les trois points sont alignés."""
+    return (b[..., 0] - a[..., 0]) * (c[..., 1] - a[..., 1]) - (b[..., 1] - a[..., 1]) * (c[..., 0] - a[..., 0])
+
+
+def _premier_croisement(sommets: np.ndarray) -> tuple[int, int] | None:
+    """Premier couple de côtés non adjacents qui se coupent ou se touchent ; None si le polygone est simple.
+
+    Côté i : du sommet i au sommet i + 1 (le dernier rejoint le premier). Test d'orientation exact, contacts et
+    recouvrements de côtés alignés compris ; un côté contre tous les suivants à la fois (numpy).
+    Les croisements ne dépendent pas de la projection à l'échelle d'une zone : le test se fait en (lat, lon).
+    """
+    debuts = sommets
+    fins = np.roll(sommets, -1, axis=0)
+    nombre = len(sommets)
+    for i in range(nombre - 2):
+        # Côtés non adjacents au côté i : i + 2 … nombre − 1, sauf le dernier quand i = 0 (il rejoint le sommet 0).
+        j = np.arange(i + 2, nombre if i > 0 else nombre - 1)
+        if j.size == 0:
+            continue
+        p, q, r, s = debuts[i], fins[i], debuts[j], fins[j]
+        o1, o2 = _orientation(p, q, r), _orientation(p, q, s)
+        o3, o4 = _orientation(r, s, p), _orientation(r, s, q)
+        coupent = (o1 * o2 <= 0.0) & (o3 * o4 <= 0.0)
+        alignes = (o1 == 0.0) & (o2 == 0.0)
+        recouvrent = np.ones(j.size, dtype=bool)
+        for axe in (0, 1):
+            recouvrent &= (np.maximum(min(p[axe], q[axe]), np.minimum(r[:, axe], s[:, axe]))
+                           <= np.minimum(max(p[axe], q[axe]), np.maximum(r[:, axe], s[:, axe])))
+        coupent = np.where(alignes, recouvrent, coupent)
+        if np.any(coupent):
+            return i, int(j[np.argmax(coupent)])
+    return None
+
+
+# --- Scénarios --------------------------------------------------------------------------------------
+def lire_scenario(nom_ou_chemin: str | Path) -> dict:
+    """Données d'un scénario, par son nom (fichier de `scenarios/` sans extension) ou par son chemin.
+
+    Rend les données complétées : [identite] description (""), [simulation] acceleration (1.0) et pause (false),
+    barre_deg (0.0) de chaque navire.
+    """
+    chemin = _resoudre(nom_ou_chemin, chemin_scenario)
+    donnees = _lire_toml(chemin, "scénario")
+    v = _Verification(chemin)
+    v.obligatoires(donnees, _OBLIGATOIRES_SCENARIO)
+
+    identite = donnees["identite"]
+    v.format(identite, FORMAT_SCENARIO)
+    v.chaine("[identite] nom", identite["nom"])
+    identite["description"] = v.chaine("[identite] description", identite.get("description", ""), vide_permise=True)
+
+    simulation = donnees["simulation"]
+    v.inconnues("[simulation]", simulation, _CLES_SIMULATION)
+    v.chaine("[simulation] zone", simulation["zone"])
+    v.entier("[simulation] graine", simulation["graine"], 0)
+    simulation["acceleration"] = v.nombre("[simulation] acceleration", simulation.get("acceleration", 1.0),
+                                          0.0, bas_exclu=True)
+    simulation["pause"] = v.booleen("[simulation] pause", simulation.get("pause", False))
+
+    if "navires" not in donnees:
+        raise v.erreur("aucun navire : section [[navires]] absente")
+    navires = v.liste_tables("[[navires]]", donnees["navires"])
+    if not navires:
+        raise v.erreur("aucun navire : section [[navires]] vide")
+    noms: set[str] = set()
+    joues: list[str] = []
+    for numero, navire in enumerate(navires, start=1):
+        lieu = f"[[navires]] n° {numero}"
+        v.inconnues(lieu, navire, _CLES_NAVIRE_SCENARIO + _CLES_NAVIRE_SCENARIO_FACULTATIVES)
+        v.cles(lieu, navire, _CLES_NAVIRE_SCENARIO)
+        nom = v.chaine(f"{lieu} nom", navire["nom"])
+        if nom in noms:
+            raise v.erreur(f"{lieu} : navire « {nom} » déjà déclaré")
+        noms.add(nom)
+        lieu = f"{lieu} ({nom})"
+        v.chaine(f"{lieu} modele", navire["modele"])
+        if v.booleen(f"{lieu} joue", navire["joue"]):
+            joues.append(nom)
+        v.latitude(f"{lieu} lat", navire["lat"])
+        v.longitude(f"{lieu} lon", navire["lon"])
+        v.nombre(f"{lieu} cap_vrai_deg", navire["cap_vrai_deg"], 0.0, 360.0, haut_exclu=True)
+        v.nombre(f"{lieu} vitesse_noeuds", navire["vitesse_noeuds"], 0.0)
+        navire["barre_deg"] = v.nombre(f"{lieu} barre_deg", navire.get("barre_deg", 0.0))
+        if ("regime" in navire) == ("regime_tr_min" in navire):
+            raise v.erreur(f"{lieu} : exactement l'un de regime = \"{REGIME_AUTOPROPULSION}\" ou regime_tr_min "
+                           "est attendu")
+        if "regime" in navire and navire["regime"] != REGIME_AUTOPROPULSION:
+            raise v.erreur(f"{lieu} regime = {navire['regime']!r} : seule la valeur \"{REGIME_AUTOPROPULSION}\" "
+                           "est permise (sinon regime_tr_min)")
+        if "regime_tr_min" in navire:
+            v.nombre(f"{lieu} regime_tr_min", navire["regime_tr_min"], 0.0)
+    if len(joues) != 1:
+        raise v.erreur(f"exactement un navire joué attendu (joue = true) ; lus : {joues or 'aucun'}")
     return donnees

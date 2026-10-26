@@ -1,0 +1,25 @@
+# ETDEL © 2026 — scénario d'essai : KVLCC2 à 10 nœuds en eau libre, quart Sud-Ouest de la zone d'essai
+# Format : pytheas/commun/bibliotheque.py (scenario.toml, version 1). Positions WGS84 en degrés décimaux.
+
+[identite]
+nom = "Essai libre — KVLCC2 à 10 nœuds"
+format = 1
+description = "KVLCC2 en route au 000 à 10 nœuds dans le quart Sud-Ouest de la zone d'essai, en eau libre (aucune terre à moins de 9 km, bord de l'emprise à 4,5 km dans l'Ouest) : prendre le navire en main (giration, zig-zag, changements d'allure)."
+
+[simulation]
+zone = "essai"
+graine = 20261026
+acceleration = 1.0
+pause = false
+
+[[navires]]
+nom = "propre"
+modele = "kvlcc2"
+joue = true
+# n = −6 000 m, e = −7 500 m dans le plan de calcul de la zone d'essai.
+lat = 45.9459783
+lon = -6.0967260
+cap_vrai_deg = 0.0
+vitesse_noeuds = 10.0
+barre_deg = 0.0
+regime = "autopropulsion"

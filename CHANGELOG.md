@@ -17,6 +17,85 @@ dans `phileas/project.godot`, dans les deux README et ici.
 
 ---
 
+## 0.3.0 — 26/10/2026 — Jalon J1b clos : poste 2D minimal
+
+Premier poste jouable : le KVLCC2 se conduit au clavier sur une carte 2D, dans une zone d'essai fictive, à
+travers le réseau, même sur un seul PC. Un double-clic sur `lancer_pytheas.bat` démarre le serveur puis le poste ;
+fermer le poste arrête le serveur.
+
+- **Protocole réseau v0** (`pytheas/commun/protocole.py`, qui fait foi ; pendant GDScript
+  `phileas/reseau/protocole.gd`, constantes comparées automatiquement). TCP 47300 en lignes JSON pour la session :
+  `bonjour`/`bienvenue`, description du monde (`zone`, `navires`), `ordres`/`accuse`, `simulation` (pause,
+  accélération), `erreur`, `refus`, `fin`/`au_revoir`. UDP 47301 pour les états, publiés à 10 Hz ; le poste s'abonne
+  en envoyant le jeton de sa session toutes les secondes, l'abonnement expire au bout de 5 s. NaN, infinis,
+  nombres démesurés et JSON trop imbriqués sont refusés. Ordres en tout ou rien, accusés par leur id. Si le calcul
+  diverge, un nombre non fini de l'état est publié `null` ; le poste écarte cet état et le signale.
+- **Serveur en réseau** (`serveur/reseau.py`, `publication.py`) : `python -m pytheas.serveur --scenario <nom>`, avec
+  `--zone`, `--ecoute`, `--port-tcp`/`--port-udp` (0 : port libre, annoncé par la ligne `PRET tcp=<p> udp=<q>`),
+  `--acceleration`, `--pause`, `--duree`, `--periode-etats`. Arrêt propre par Ctrl+C ou Ctrl+Break : les clients
+  reçoivent `fin`. Codes de sortie : 0 normal, 1 boucle physique en erreur, 2 options, scénario ou port invalides.
+  Alertes publiées : `a_terre` (milieu, étrave, arrière ou flancs dans une terre), `hors_zone`. Robustesse : boucle
+  asyncio `SelectorEventLoop` (sous Windows, la boucle Proactor fermait l'écoute après une connexion remise à zéro
+  avant d'être acceptée), lignes découpées par le serveur (un client coupé en pleine ligne est vu), 64 connexions
+  au plus, client qui ne lit plus abandonné, journal non bloquant (une sortie qui n'est plus lue ne retient ni
+  accusés ni états ; les lignes perdues sont comptées), texte venu d'un client échappé dans le journal. Sans
+  `--scenario`, le mode J0 (monde d'essai, rapport de tenue du pas) est inchangé.
+- **Bibliothèque** : formats `zone.toml` et `scenario.toml`, validés comme `navire.toml` (`commun/bibliotheque.py`,
+  `commun/zone.py`, `serveur/scenario/exercice.py`) ; racine de l'installation (`commun/chemins.py`) et
+  configuration locale de chaque poste (`commun/config.py`, `config_locale.toml`, facultatif). **Zone d'essai
+  fictive** au large (46° N, 6° W, ±12 km), produite par `python -m pytheas.outils.zone_essai` : passe balisée au
+  090 (800 m de large, 6 km de long, région A), deux îles, une côte, un plateau rocheux entouré de quatre
+  cardinales, danger isolé, eaux saines, marque spéciale, rade et quart Sud-Ouest en eau libre. **Trois
+  scénarios** : `essai_libre` (10 nœuds en eau libre), `essai_chenal` (6 nœuds dans l'axe de la passe),
+  `essai_arret` (stoppé dans la rade).
+- **KVLCC2** : section `[transmetteur]` (Stop, Très lentement, Lentement, Demi, En avant toute : 0, 26, 38, 52 et
+  73,71 tr/min ; régime maximal 76,3 tr/min), ESTIME avec sa méthode dans `navire.toml`. Marche arrière : J4.
+- **Phileas, poste 2D tout-en-un** (`phileas/poste/`, `phileas/reseau/client_pytheas.gd`) : carte de la zone (terres,
+  balisage, navire à l'échelle et orienté par son cap, zoom de 50 m à 40 km, suivi du navire, relèvement et
+  distance sous le curseur) ; conning (position en degrés et minutes, cap vrai, vitesse et route fond, vitesse
+  surface, taux de giration, barre ordonnée et réelle, régime ordonné et réel, alertes) ; commandes au clavier
+  (barre par 1° ou 5°, barre à zéro, transmetteur, pause, accélération ×1 à ×20 ; chiffres reconnus aussi par leur
+  position sur un clavier AZERTY, zoom arrière par la touche 6/− ; aide par F1). Mouvement interpolé entre deux
+  états. Bandeau de réception : états absents (seuil de 2 s, ou 3 périodes de publication) distingués des états
+  reçus mais illisibles. Sans serveur, le poste le dit, indique comment démarrer un exercice (dépôt ou version
+  construite) et réessaie toutes les 2 s. Arguments : `--serveur`, `--port-tcp`, `--port-udp`, `--plein-ecran`,
+  `--quitter-apres S` (ligne de bilan pour les essais automatiques), `--ordres-essai`.
+- **Lanceur** (`python -m pytheas`, `lancer_pytheas.bat`, `Pytheas.exe`) : démarre le serveur, attend `PRET`, ouvre le
+  poste sur les ports annoncés ; options `--scenario`, `--liste`, `--sans-poste`, `--godot`, `--port-tcp`,
+  `--port-udp`, `--attente`. Godot est cherché dans `config_locale.toml`, puis `GODOT_PYTHEAS` (y compris la
+  variable d'utilisateur posée après l'ouverture de la console), puis le PATH. Sous Windows, un objet tâche
+  garantit que ni le serveur ni le poste ne survivent au lanceur ; un serveur arrêté par le Ctrl+Break demandé
+  n'est pas compté comme une erreur.
+- **Installation et construction** : `installation\installer_dependances.bat` (environnement `.venv`, paquet
+  `pytheas` et ses extras, Godot ; arguments `outils`, `modeles`, `sans_pause`, `a_blanc`) ;
+  `installation\construire.bat` construit `dist\Pytheas\Pytheas.exe` avec PyInstaller (bibliothèque copiée à côté ;
+  `config_locale.toml` et `enregistrements\` déjà présents gardés) et `Phileas.exe` par l'export Godot quand les modèles d'export sont
+  installés (`installer_godot.bat modeles`). Nouvel extra `construction` (PyInstaller).
+- **Corrections** : `installer_godot.bat` en ASCII pur, comme les autres `.bat` ; aide du banc d'essais et dossier
+  de ses rapports corrects dans l'exécutable construit.
+
+**Mesures** (Ryzen 5 5500U, pendant que d'autres calculs tournaient) : publication d'un état 100 µs (556 octets
+pour un navire) ; ordre → accusé 0,6 ms en médiane ; ordre → effet visible dans les états 64 ms en médiane,
+113 ms au plus à ×1 (un pas plus une période de publication) ; chargement d'un exercice 10 à 20 ms ; message
+`zone` de la zone d'essai 6,9 ko ; mouvement interpolé à 60 images par seconde avec 20 ms de gigue : écart de
+déplacement par image de 5 % au plus. `dist\Pytheas` pèse environ 80 Mo (matplotlib compris, pour
+`banc_essais --tracer`).
+
+**Essais** : 432 essais Python (dont le serveur réel, le lanceur réel arrêté par Ctrl+Break et le vrai Ctrl+C de
+console) et 193 vérifications GDScript dans Godot 4.7.2, poste contre le vrai serveur compris. Revue transversale
+adversariale du jalon intégré (protocole, concurrence, géométrie, chaîne Windows, poste) : 15 défauts confirmés,
+tous corrigés et revérifiés. Route fond publiée égale à la route tirée des positions publiées à 0,001° près, en
+giration comme en ligne droite.
+
+**Limites connues** : au-delà d'environ 17 navires, l'état ne tient plus dans un datagramme (découpage au jalon du
+trafic) ; la profondeur d'une zone est publiée mais la physique reste en eau profonde (petits fonds : J6) ; pas
+d'échouage physique (alerte seulement : le navire traverse la terre) ; pas encore de prédicteur de manœuvre (le
+vecteur de la carte est le vecteur vitesse fond de 6 min, droit) ; fermer la fenêtre console du lanceur coupe le serveur sans `fin` (le poste
+se reconnecte, l'objet tâche ferme le reste) ; l'export de `Phileas.exe` n'a été essayé qu'avec un modèle de
+substitution, faute de modèles d'export installés.
+
+---
+
 ## 0.2.1 — 26/10/2026 — Jalon J1 clos : KVLCC2 en eau profonde
 
 J1 clos avec 18 grandeurs sur 20 dans les tolérances de l'article (±3 %, ±1°) et tous les critères OMI

@@ -1,0 +1,678 @@
+# ETDEL © 2026 — carte 2D du poste : eau, terres, balises, quadrillage, navire à l'échelle, vecteurs, sillage, curseur
+#
+# Carte orientée Nord grille en haut, dans le plan de calcul de la zone (§ 4.7) ; toute conversion de
+# repère passe par socle/repere.gd. Vue : centre (point de la carte, m) et échelle (px par m), de
+# LARGEUR_MIN à LARGEUR_MAX visibles en largeur.
+#
+# Dessin en deux couches, chacune redessinée seulement quand il le faut :
+#   - fond : eau, hors emprise, quadrillage, terres, emprise, balises, échelle graphique, flèche du
+#     Nord ; redessiné quand la vue change (zoom, déplacement, suivi du navire, taille, zone) ;
+#   - dessus : sillage, autres navires, ligne de cap, vecteur vitesse fond, navire, relèvement et
+#     distance du curseur ; redessiné quand le navire bouge d'au moins SEUIL_REDESSIN px à l'écran,
+#     quand le curseur bouge, ou quand un état apporte un changement visible.
+# Les terres sont triangulées une fois, à la réception de la zone, dans un seul maillage dessiné
+# d'un appel avec la transformation de la vue ; les contours de côte sont transformés en bloc.
+# Les éléments qui croisent toute la vue (bords d'emprise, quadrillage) sont limités à la vue avant
+# d'être dessinés : le coût ne dépend pas de l'échelle.
+#
+# Navire : contour à étrave pointue tiré de Lpp et B, à l'échelle ; s'il devient plus petit que
+# LONGUEUR_NAVIRE_MIN px, symbole de cette longueur (proportions gardées, largeur minimale
+# LARGEUR_NAVIRE_MIN px). Ligne de cap jusqu'au bord de la vue, vecteur vitesse fond de 6 min gradué
+# par minute, sillage d'un point toutes les PERIODE_SILLAGE s de simulation.
+# Balises : symboles AISM région A dessinés à taille constante (corps et voyants), nom à côté (à
+# gauche près du bord droit de la vue) quand il ne chevauche pas un nom déjà placé ; le noir est
+# bordé de gris clair pour rester visible de nuit.
+# Souris : molette, zoom autour du curseur (autour du navire s'il est suivi) ; glisser avec le
+# bouton droit ou du milieu, déplacer la vue (le suivi s'arrête) ; pavé tactile : pincer, zoomer.
+class_name Carte2D
+extends Control
+
+const Protocole := preload("res://reseau/protocole.gd")
+const Repere := preload("res://socle/repere.gd")
+const Unites := preload("res://socle/unites.gd")
+const Habillage := preload("res://poste/habillage.gd")
+const Interpolateur := preload("res://poste/interpolateur.gd")
+
+## Largeur visible de la carte (m).
+const LARGEUR_MIN := 50.0
+const LARGEUR_MAX := 40000.0
+## Largeur visible au premier état reçu : un VLCC de 320 m y fait une soixantaine de px.
+const LARGEUR_DEFAUT := 6000.0
+const FACTEUR_ZOOM := 1.25             # par cran de molette ou appui sur + et −
+const DUREE_VECTEUR := 360.0           # s : vecteur vitesse fond de 6 min
+const PERIODE_SILLAGE := 5.0           # s de simulation entre deux points du sillage
+const POINTS_SILLAGE_MAX := 1440       # 2 h de sillage
+const LONGUEUR_NAVIRE_MIN := 24.0      # px
+const LARGEUR_NAVIRE_MIN := 8.0        # px
+const ECART_QUADRILLAGE_MIN := 90.0    # px entre deux lignes du quadrillage, au moins
+const SEUIL_REDESSIN := 0.25           # px
+
+## Pas du quadrillage (m), du plus fin au plus large, et leur nom.
+const PAS_QUADRILLAGE: Array[float] = [
+	0.1 * Unites.METRES_PAR_ENCABLURE, 0.2 * Unites.METRES_PAR_ENCABLURE, 0.5 * Unites.METRES_PAR_ENCABLURE,
+	Unites.METRES_PAR_ENCABLURE, 2.0 * Unites.METRES_PAR_ENCABLURE, 5.0 * Unites.METRES_PAR_ENCABLURE,
+	Unites.METRES_PAR_MILLE, 2.0 * Unites.METRES_PAR_MILLE, 5.0 * Unites.METRES_PAR_MILLE, 10.0 * Unites.METRES_PAR_MILLE,
+]
+const NOMS_QUADRILLAGE: Array[String] = [
+	"0,1 enc", "0,2 enc", "0,5 enc", "1 enc", "2 enc", "5 enc", "1 M", "2 M", "5 M", "10 M",
+]
+
+## Contour de coque en fractions de Lpp (x avant) et de B (y tribord), depuis l'étrave, sens horaire
+## vu du dessus. Forme générique de navire de commerce (avant effilé, corps parallèle, arrière à tableau).
+const FORME_COQUE: Array[Vector2] = [
+	Vector2(0.50, 0.00), Vector2(0.45, 0.28), Vector2(0.38, 0.46), Vector2(0.30, 0.50),
+	Vector2(-0.38, 0.50), Vector2(-0.46, 0.43), Vector2(-0.50, 0.30),
+	Vector2(-0.50, -0.30), Vector2(-0.46, -0.43), Vector2(-0.38, -0.50),
+	Vector2(0.30, -0.50), Vector2(0.38, -0.46), Vector2(0.45, -0.28),
+]
+
+# Vue.
+var _centre := Vector2.ZERO            # point de la carte au centre du contrôle (m)
+var _echelle := 0.2                    # px par m
+var _suivi := true
+var _cadrage_initial := true           # le premier état reçu cadre la vue sur le navire
+var _cadrer_zone_au_redimensionnement := false
+var _glisser := false
+var _dernier_glisser := Vector2.ZERO
+var _curseur := Vector2.ZERO
+var _curseur_visible := false
+
+# Données.
+var _zone: Protocole.Zone = null
+var _navires: Protocole.Navires = null
+var _navire_joue := ""
+var _etat_joue: Protocole.EtatNavire = null
+var _autres: Array[Protocole.EtatNavire] = []
+var _pose: Interpolateur.Pose = null
+var _sillage := PackedVector2Array()   # points de la carte
+var _heure_sillage := -INF
+
+# Précalculs de la zone.
+var _maillage_terres: ArrayMesh = null
+var _contours_terres: Array[PackedVector2Array] = []
+var _points_balises := PackedVector2Array()
+
+# Couches et dernier dessin du navire.
+var _fond := Control.new()
+var _dessus := Control.new()
+var _ecran_dessine := Vector2(INF, INF)
+var _cap_dessine := INF
+var _vecteur_dessine := Vector2(INF, INF)
+
+
+func _ready() -> void:
+	clip_contents = true
+	focus_mode = Control.FOCUS_NONE
+	mouse_default_cursor_shape = Control.CURSOR_CROSS
+	for couche: Control in [_fond, _dessus]:
+		couche.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		couche.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		add_child(couche)
+	move_child(_fond, 0)
+	move_child(_dessus, 1)
+	_fond.draw.connect(_dessiner_fond)
+	_dessus.draw.connect(_dessiner_dessus)
+
+
+# --- Interface ---------------------------------------------------------------------------------------
+
+## Nouvelle zone : maillage des terres, contours, balises ; la vue montre toute la zone si elle change.
+func afficher_zone(zone: Protocole.Zone) -> void:
+	var meme_zone := _zone != null and _zone.nom == zone.nom
+	_zone = zone
+	_preparer_zone()
+	if not meme_zone:
+		_cadrage_initial = true
+		voir_zone()
+	_changer_vue()
+
+
+## Descriptions des navires (dimensions des coques) et nom du navire joué.
+func afficher_navires(navires: Protocole.Navires, navire_joue: String) -> void:
+	_navires = navires
+	_navire_joue = navire_joue
+	_dessus.queue_redraw()
+
+
+## Nouvelle session : le sillage et les poses de la session précédente sont oubliés.
+func nouvelle_session(navire_joue: String) -> void:
+	_navire_joue = navire_joue
+	_sillage.clear()
+	_heure_sillage = -INF
+	_etat_joue = null
+	_autres.clear()
+	_pose = null
+	_dessus.queue_redraw()
+
+
+## État reçu : sillage, autres navires, vecteur vitesse fond et convergence du navire joué.
+func recevoir_etat(etat: Protocole.Etat) -> void:
+	var redessiner := not _autres.is_empty()
+	_autres.clear()
+	_etat_joue = null
+	for etat_navire in etat.navires:
+		if etat_navire.nom == _navire_joue:
+			_etat_joue = etat_navire
+		else:
+			_autres.append(etat_navire)
+	redessiner = redessiner or not _autres.is_empty()
+	if _etat_joue != null:
+		if etat.heure < _heure_sillage:
+			_sillage.clear()
+			_heure_sillage = -INF
+		if _sillage.is_empty() or floorf(etat.heure / PERIODE_SILLAGE) > floorf(_heure_sillage / PERIODE_SILLAGE):
+			_sillage.append(Repere.point_carte(_etat_joue.n, _etat_joue.e))
+			if _sillage.size() > POINTS_SILLAGE_MAX:
+				_sillage.remove_at(0)
+			_heure_sillage = etat.heure
+			redessiner = true
+		var vecteur := _vecteur_fond_ecran(_etat_joue, _etat_joue.cap_grille)
+		redessiner = redessiner or vecteur.distance_to(_vecteur_dessine) >= SEUIL_REDESSIN
+	if redessiner:
+		_dessus.queue_redraw()
+
+
+## Pose interpolée du navire joué, à chaque image : la vue suit le navire si demandé ; rien n'est
+## redessiné si le déplacement à l'écran reste sous SEUIL_REDESSIN px.
+func poser_navire(pose: Interpolateur.Pose) -> void:
+	_pose = pose
+	var point := Repere.point_carte(pose.n, pose.e)
+	if _cadrage_initial:
+		_cadrage_initial = false
+		_cadrer_zone_au_redimensionnement = false   # le navire l'emporte sur la vue de la zone
+		_suivi = true
+		_regler_echelle(_largeur_vue() / LARGEUR_DEFAUT)
+		_centre = point
+		_changer_vue()
+		return
+	if _suivi and (point - _centre).length() * _echelle >= SEUIL_REDESSIN:
+		_centre = point
+		_changer_vue()
+		return
+	var ecran := _vue() * point
+	var rotation_ecran := absf(angle_difference(_cap_dessine, pose.cap_grille)) * maxf(_longueur_ecran() * 0.5, 12.0) \
+			if is_finite(_cap_dessine) else INF
+	if ecran.distance_to(_ecran_dessine) >= SEUIL_REDESSIN or rotation_ecran >= SEUIL_REDESSIN:
+		_dessus.queue_redraw()
+
+
+## Vrai si la vue suit le navire.
+func est_suivi() -> bool:
+	return _suivi
+
+
+## Suivi du navire : basculé (touche C) ; en l'activant, la vue se recentre sur le navire.
+func basculer_suivi() -> void:
+	_suivi = not _suivi
+	if _suivi and _pose != null:
+		_centre = Repere.point_carte(_pose.n, _pose.e)
+	_changer_vue()
+
+
+## Vue de toute l'emprise de la zone ; le suivi s'arrête.
+func voir_zone() -> void:
+	if _zone == null:
+		return
+	if size.x < 10.0 or size.y < 10.0:
+		_cadrer_zone_au_redimensionnement = true
+		return
+	_suivi = false
+	var largeur := _zone.e_max - _zone.e_min
+	var hauteur := _zone.n_max - _zone.n_min
+	_regler_echelle(0.94 * minf(size.x / largeur, size.y / hauteur))
+	_centre = Repere.point_carte(0.5 * (_zone.n_min + _zone.n_max), 0.5 * (_zone.e_min + _zone.e_max))
+	_changer_vue()
+
+
+## Zoom d'un facteur (> 1 : rapproche) autour du centre de la vue (du navire s'il est suivi).
+func zoomer(facteur: float) -> void:
+	_zoomer_autour(facteur, size * 0.5)
+
+
+## Largeur visible de la carte (m).
+func largeur_visible() -> float:
+	return _largeur_vue() / _echelle
+
+
+# --- Souris ------------------------------------------------------------------------------------------
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		var bouton := event as InputEventMouseButton
+		match bouton.button_index:
+			MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
+				if bouton.pressed:
+					var crans := bouton.factor if bouton.factor > 0.0 else 1.0
+					var sens := 1.0 if bouton.button_index == MOUSE_BUTTON_WHEEL_UP else -1.0
+					_zoomer_autour(pow(FACTEUR_ZOOM, sens * crans), bouton.position)
+			MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE:
+				_glisser = bouton.pressed
+				_dernier_glisser = bouton.position
+				mouse_default_cursor_shape = Control.CURSOR_DRAG if _glisser else Control.CURSOR_CROSS
+			_:
+				return
+		accept_event()
+	elif event is InputEventMouseMotion:
+		var mouvement := event as InputEventMouseMotion
+		if _glisser:
+			_centre -= (mouvement.position - _dernier_glisser) / _echelle
+			_dernier_glisser = mouvement.position
+			_suivi = false
+			_changer_vue()
+		_curseur = mouvement.position
+		_curseur_visible = true
+		_dessus.queue_redraw()
+		accept_event()
+	elif event is InputEventMagnifyGesture:
+		var pincement := event as InputEventMagnifyGesture
+		_zoomer_autour(pincement.factor, pincement.position)
+		accept_event()
+
+
+func _notification(quoi: int) -> void:
+	match quoi:
+		NOTIFICATION_MOUSE_EXIT:
+			_curseur_visible = false
+			_dessus.queue_redraw()
+		NOTIFICATION_RESIZED:
+			if _cadrer_zone_au_redimensionnement and size.x >= 10.0 and size.y >= 10.0:
+				_cadrer_zone_au_redimensionnement = false
+				voir_zone()
+			_changer_vue()
+
+
+# --- Vue ---------------------------------------------------------------------------------------------
+
+## Transformation carte (m) → écran (px du contrôle).
+func _vue() -> Transform2D:
+	return Transform2D(0.0, Vector2(_echelle, _echelle), 0.0, size * 0.5 - _centre * _echelle)
+
+
+func _carte_depuis_ecran(ecran: Vector2) -> Vector2:
+	return (ecran - size * 0.5) / _echelle + _centre
+
+
+func _largeur_vue() -> float:
+	return size.x if size.x >= 10.0 else 1200.0
+
+
+func _regler_echelle(echelle: float) -> void:
+	var largeur := _largeur_vue()
+	_echelle = clampf(echelle, largeur / LARGEUR_MAX, largeur / LARGEUR_MIN)
+
+
+func _zoomer_autour(facteur: float, ecran: Vector2) -> void:
+	if facteur <= 0.0:
+		return
+	if _suivi and _pose != null:
+		ecran = _vue() * Repere.point_carte(_pose.n, _pose.e)
+	var point := _carte_depuis_ecran(ecran)
+	_regler_echelle(_echelle * facteur)
+	_centre = point - (ecran - size * 0.5) / _echelle
+	_changer_vue()
+
+
+func _changer_vue() -> void:
+	_fond.queue_redraw()
+	_dessus.queue_redraw()
+
+
+func _preparer_zone() -> void:
+	_contours_terres.clear()
+	_maillage_terres = null
+	var sommets := PackedVector2Array()
+	var indices := PackedInt32Array()
+	for terre in _zone.terres:
+		var contour := PackedVector2Array()
+		for i in terre.n.size():
+			contour.append(Repere.point_carte(terre.n[i], terre.e[i]))
+		var triangles := Geometry2D.triangulate_polygon(contour)
+		if triangles.is_empty():
+			print("PHILEAS terre « %s » : polygone non triangulable (côtés croisés ?), seul son contour est dessiné"
+					% terre.nom)
+		else:
+			var base := sommets.size()
+			sommets.append_array(contour)
+			for indice in triangles:
+				indices.append(base + indice)
+		contour.append(contour[0])
+		_contours_terres.append(contour)
+	if not indices.is_empty():
+		var tableaux := []
+		tableaux.resize(Mesh.ARRAY_MAX)
+		tableaux[Mesh.ARRAY_VERTEX] = sommets
+		tableaux[Mesh.ARRAY_INDEX] = indices
+		_maillage_terres = ArrayMesh.new()
+		_maillage_terres.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tableaux)
+	_points_balises.clear()
+	for balise in _zone.balises:
+		_points_balises.append(Repere.point_carte(balise.n, balise.e))
+
+
+# --- Couche du fond ----------------------------------------------------------------------------------
+
+func _dessiner_fond() -> void:
+	var c := _fond
+	var ecran := Rect2(Vector2.ZERO, size)
+	var vue := _vue()
+	if _zone == null:
+		c.draw_rect(ecran, Habillage.EAU)
+		_dessiner_quadrillage(c, vue)
+		return
+	c.draw_rect(ecran, Habillage.HORS_EMPRISE)
+	var coin := vue * Repere.point_carte(_zone.n_max, _zone.e_min)
+	var oppose := vue * Repere.point_carte(_zone.n_min, _zone.e_max)
+	var emprise := Rect2(coin, oppose - coin)
+	var eau := emprise.intersection(ecran.grow(2.0))
+	if eau.has_area():
+		c.draw_rect(eau, Habillage.EAU)
+	_dessiner_quadrillage(c, vue)
+	if _maillage_terres != null:
+		c.draw_mesh(_maillage_terres, null, vue, Habillage.TERRE)
+	for contour in _contours_terres:
+		c.draw_polyline(vue * contour, Habillage.COTE, 1.5, true)
+	_dessiner_bord_emprise(c, emprise)
+	_dessiner_balises(c, vue)
+	_dessiner_echelle(c)
+	_dessiner_nord(c)
+
+
+func _pas_quadrillage() -> int:
+	for i in PAS_QUADRILLAGE.size():
+		if PAS_QUADRILLAGE[i] * _echelle >= ECART_QUADRILLAGE_MIN:
+			return i
+	return PAS_QUADRILLAGE.size() - 1
+
+
+func _dessiner_quadrillage(c: CanvasItem, vue: Transform2D) -> void:
+	var pas := PAS_QUADRILLAGE[_pas_quadrillage()]
+	var haut_gauche := _carte_depuis_ecran(Vector2.ZERO)
+	var bas_droite := _carte_depuis_ecran(size)
+	var segments := PackedVector2Array()
+	var k := ceili(haut_gauche.x / pas)
+	while k * pas <= bas_droite.x:
+		var x := (vue * Vector2(k * pas, 0.0)).x
+		segments.append(Vector2(x, 0.0))
+		segments.append(Vector2(x, size.y))
+		k += 1
+	k = ceili(haut_gauche.y / pas)
+	while k * pas <= bas_droite.y:
+		var y := (vue * Vector2(0.0, k * pas)).y
+		segments.append(Vector2(0.0, y))
+		segments.append(Vector2(size.x, y))
+		k += 1
+	if not segments.is_empty():
+		c.draw_multiline(segments, Habillage.QUADRILLAGE, 1.0)
+
+
+## Bord de l'emprise en tirets, limité à la vue (le rectangle peut être bien plus grand que l'écran).
+func _dessiner_bord_emprise(c: CanvasItem, emprise: Rect2) -> void:
+	var marge := 4.0
+	var gauche := maxf(emprise.position.x, -marge)
+	var droite := minf(emprise.end.x, size.x + marge)
+	var haut := maxf(emprise.position.y, -marge)
+	var bas := minf(emprise.end.y, size.y + marge)
+	if gauche > droite or haut > bas:
+		return
+	for y: float in [emprise.position.y, emprise.end.y]:
+		if y >= -marge and y <= size.y + marge:
+			c.draw_dashed_line(Vector2(gauche, y), Vector2(droite, y), Habillage.BORD_EMPRISE, 1.0, 6.0)
+	for x: float in [emprise.position.x, emprise.end.x]:
+		if x >= -marge and x <= size.x + marge:
+			c.draw_dashed_line(Vector2(x, haut), Vector2(x, bas), Habillage.BORD_EMPRISE, 1.0, 6.0)
+
+
+func _dessiner_balises(c: CanvasItem, vue: Transform2D) -> void:
+	var visible := Rect2(Vector2.ZERO, size).grow(24.0)
+	var police := get_theme_default_font()
+	var places: Array[Rect2] = []
+	var a_nommer: Array[int] = []
+	for i in _points_balises.size():
+		var p := vue * _points_balises[i]
+		if visible.has_point(p):
+			_dessiner_balise(c, p, _zone.balises[i].genre)
+			places.append(Rect2(p.x - 6.0, p.y - 28.0, 12.0, 30.0))
+			a_nommer.append(i)
+	for i in a_nommer:
+		var p := vue * _points_balises[i]
+		var nom := _zone.balises[i].nom
+		var taille := police.get_string_size(nom, HORIZONTAL_ALIGNMENT_LEFT, -1, Habillage.TAILLE_CARTE)
+		var cadre := Rect2(p.x + 9.0, p.y - 12.0 - taille.y * 0.5, taille.x, taille.y)
+		if cadre.end.x > size.x - 4.0:
+			cadre.position.x = p.x - 9.0 - taille.x   # près du bord droit : nom à gauche du symbole
+		var libre := true
+		for occupe in places:
+			if occupe.intersects(cadre):
+				libre = false
+				break
+		if libre:
+			c.draw_string(police, Vector2(cadre.position.x, cadre.position.y + taille.y * 0.8), nom,
+					HORIZONTAL_ALIGNMENT_LEFT, -1, Habillage.TAILLE_CARTE, Habillage.TEXTE_CARTE)
+			places.append(cadre)
+
+
+## Symbole AISM (région A) d'une balise dont le pied est en `p` (px).
+func _dessiner_balise(c: CanvasItem, p: Vector2, genre: String) -> void:
+	var haut_corps := p.y - 15.0
+	match genre:
+		"laterale_babord":         # cylindre rouge
+			var corps := Rect2(p.x - 4.5, p.y - 13.0, 9.0, 11.0)
+			c.draw_rect(corps, Habillage.BALISE_ROUGE)
+			c.draw_rect(corps, Habillage.BALISE_LISERE, false, 1.0)
+		"laterale_tribord":        # cône vert
+			var cone := PackedVector2Array([Vector2(p.x, p.y - 15.0), Vector2(p.x + 5.5, p.y - 2.0), Vector2(p.x - 5.5, p.y - 2.0)])
+			c.draw_colored_polygon(cone, Habillage.BALISE_VERTE)
+			cone.append(cone[0])
+			c.draw_polyline(cone, Habillage.BALISE_LISERE, 1.0, true)
+		"cardinale_nord":          # noir sur jaune ; deux cônes pointe en haut
+			_pilier(c, p, [Habillage.BALISE_NOIRE, Habillage.BALISE_JAUNE])
+			_voyant_cone(c, p.x, haut_corps - 12.0, true)
+			_voyant_cone(c, p.x, haut_corps - 6.0, true)
+		"cardinale_sud":           # jaune sur noir ; deux cônes pointe en bas
+			_pilier(c, p, [Habillage.BALISE_JAUNE, Habillage.BALISE_NOIRE])
+			_voyant_cone(c, p.x, haut_corps - 12.0, false)
+			_voyant_cone(c, p.x, haut_corps - 6.0, false)
+		"cardinale_est":           # noir, jaune, noir ; cônes opposés par la base
+			_pilier(c, p, [Habillage.BALISE_NOIRE, Habillage.BALISE_JAUNE, Habillage.BALISE_NOIRE])
+			_voyant_cone(c, p.x, haut_corps - 12.0, true)
+			_voyant_cone(c, p.x, haut_corps - 6.0, false)
+		"cardinale_ouest":         # jaune, noir, jaune ; cônes opposés par la pointe
+			_pilier(c, p, [Habillage.BALISE_JAUNE, Habillage.BALISE_NOIRE, Habillage.BALISE_JAUNE])
+			_voyant_cone(c, p.x, haut_corps - 12.0, false)
+			_voyant_cone(c, p.x, haut_corps - 6.0, true)
+		"danger_isole":            # noir, rouge, noir ; deux sphères noires
+			_pilier(c, p, [Habillage.BALISE_NOIRE, Habillage.BALISE_ROUGE, Habillage.BALISE_NOIRE])
+			_voyant_sphere(c, Vector2(p.x, haut_corps - 9.5), Habillage.BALISE_NOIRE)
+			_voyant_sphere(c, Vector2(p.x, haut_corps - 3.5), Habillage.BALISE_NOIRE)
+		"eaux_saines":             # bandes verticales rouges et blanches ; sphère rouge
+			var corps := Rect2(p.x - 3.5, haut_corps, 7.0, 13.0)
+			c.draw_rect(Rect2(corps.position, Vector2(3.5, corps.size.y)), Habillage.BALISE_ROUGE)
+			c.draw_rect(Rect2(corps.position + Vector2(3.5, 0.0), Vector2(3.5, corps.size.y)), Habillage.BALISE_BLANCHE)
+			c.draw_rect(corps, Habillage.BALISE_LISERE, false, 1.0)
+			_voyant_sphere(c, Vector2(p.x, haut_corps - 3.5), Habillage.BALISE_ROUGE)
+		"speciale":                # jaune ; croix de Saint-André jaune
+			_pilier(c, p, [Habillage.BALISE_JAUNE])
+			var centre := Vector2(p.x, haut_corps - 5.0)
+			c.draw_line(centre + Vector2(-3.5, -3.5), centre + Vector2(3.5, 3.5), Habillage.BALISE_JAUNE, 2.0, true)
+			c.draw_line(centre + Vector2(-3.5, 3.5), centre + Vector2(3.5, -3.5), Habillage.BALISE_JAUNE, 2.0, true)
+		_:                         # genre inconnu (version future du protocole) : cercle neutre
+			c.draw_arc(Vector2(p.x, p.y - 8.0), 5.0, 0.0, TAU, 16, Habillage.BALISE_LISERE, 1.5, true)
+	c.draw_circle(p, 2.0, Habillage.BALISE_LISERE)
+
+
+## Corps de balise en bandes horizontales (de haut en bas), au-dessus du pied `p`.
+func _pilier(c: CanvasItem, p: Vector2, bandes: Array[Color]) -> void:
+	var corps := Rect2(p.x - 3.5, p.y - 15.0, 7.0, 13.0)
+	var hauteur := corps.size.y / bandes.size()
+	for i in bandes.size():
+		c.draw_rect(Rect2(corps.position.x, corps.position.y + i * hauteur, corps.size.x, hauteur), bandes[i])
+	c.draw_rect(corps, Habillage.BALISE_LISERE, false, 1.0)
+
+
+## Voyant conique noir (bordé de gris clair) entre y_haut et y_haut + 5 px.
+func _voyant_cone(c: CanvasItem, x: float, y_haut: float, pointe_en_haut: bool) -> void:
+	var y_bas := y_haut + 5.0
+	var cone := PackedVector2Array([Vector2(x, y_haut), Vector2(x + 3.5, y_bas), Vector2(x - 3.5, y_bas)]) \
+			if pointe_en_haut else PackedVector2Array([Vector2(x - 3.5, y_haut), Vector2(x + 3.5, y_haut), Vector2(x, y_bas)])
+	c.draw_colored_polygon(cone, Habillage.BALISE_NOIRE)
+	cone.append(cone[0])
+	c.draw_polyline(cone, Habillage.BALISE_LISERE, 1.0, true)
+
+
+func _voyant_sphere(c: CanvasItem, centre: Vector2, couleur: Color) -> void:
+	c.draw_circle(centre, 2.6, couleur)
+	c.draw_arc(centre, 2.6, 0.0, TAU, 12, Habillage.BALISE_LISERE, 1.0, true)
+
+
+## Échelle graphique (en bas à gauche), du pas du quadrillage.
+func _dessiner_echelle(c: CanvasItem) -> void:
+	var indice := _pas_quadrillage()
+	var longueur := PAS_QUADRILLAGE[indice] * _echelle
+	var origine := Vector2(16.0, size.y - 16.0)
+	var fin := origine + Vector2(longueur, 0.0)
+	c.draw_rect(Rect2(origine - Vector2(8.0, 28.0), Vector2(longueur + 16.0, 36.0)), Habillage.FOND_ETIQUETTE)
+	c.draw_line(origine, fin, Habillage.TEXTE_CARTE, 3.0)
+	c.draw_line(origine + Vector2(0.0, -6.0), origine + Vector2(0.0, 2.0), Habillage.TEXTE_CARTE, 1.5)
+	c.draw_line(fin + Vector2(0.0, -6.0), fin + Vector2(0.0, 2.0), Habillage.TEXTE_CARTE, 1.5)
+	var police := get_theme_default_font()
+	var texte := NOMS_QUADRILLAGE[indice]
+	var largeur := police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, Habillage.TAILLE_CARTE).x
+	c.draw_string(police, Vector2(origine.x + (longueur - largeur) * 0.5, origine.y - 10.0), texte,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, Habillage.TAILLE_CARTE, Habillage.TEXTE_CARTE)
+
+
+## Flèche du Nord grille (en haut à gauche), convergence des méridiens et mode de la vue.
+func _dessiner_nord(c: CanvasItem) -> void:
+	var pointe := Vector2(26.0, 14.0)
+	c.draw_colored_polygon(PackedVector2Array([pointe, Vector2(19.0, 38.0), Vector2(26.0, 32.0)]), Habillage.TEXTE_CARTE)
+	c.draw_polyline(PackedVector2Array([pointe, Vector2(33.0, 38.0), Vector2(26.0, 32.0), Vector2(19.0, 38.0), pointe]),
+			Habillage.TEXTE_CARTE, 1.0, true)
+	var police := get_theme_default_font()
+	var lignes := PackedStringArray(["N grille"])
+	if _etat_joue != null:
+		var gamma := rad_to_deg(_etat_joue.convergence())
+		lignes.append("γ %s%s°" % ["+" if gamma > 0.0005 else "", Unites.nombre(gamma, 3)])
+	lignes.append("Suivi du navire (C)" if _suivi else "Vue libre — C : suivre")
+	for i in lignes.size():
+		c.draw_string(police, Vector2(42.0, 24.0 + i * 15.0), lignes[i], HORIZONTAL_ALIGNMENT_LEFT, -1,
+				Habillage.TAILLE_CARTE, Habillage.TEXTE_CARTE)
+
+
+# --- Couche du dessus ---------------------------------------------------------------------------------
+
+func _dessiner_dessus() -> void:
+	var c := _dessus
+	var vue := _vue()
+	for autre in _autres:
+		_dessiner_coque(c, vue, _navires.navire(autre.nom) if _navires != null else null,
+				autre.n, autre.e, autre.cap_grille, Habillage.AUTRE_NAVIRE, Color(Habillage.AUTRE_NAVIRE, 0.15))
+	if _pose == null:
+		_ecran_dessine = Vector2(INF, INF)
+		_cap_dessine = INF
+		return
+	var o := vue * Repere.point_carte(_pose.n, _pose.e)
+	_dessiner_sillage(c, vue, o)
+	# Ligne de cap jusqu'au bord de la vue.
+	var direction := Repere.point_carte(cos(_pose.cap_grille), sin(_pose.cap_grille))
+	c.draw_line(o, o + direction * (size.length() + o.distance_to(size * 0.5)), Habillage.LIGNE_CAP, 1.0, true)
+	if _etat_joue != null:
+		_vecteur_dessine = _vecteur_fond_ecran(_etat_joue, _pose.cap_grille)
+		_dessiner_vecteur(c, o, _vecteur_dessine)
+	var description := _navires.navire(_navire_joue) if _navires != null else null
+	_dessiner_coque(c, vue, description, _pose.n, _pose.e, _pose.cap_grille, Habillage.NAVIRE, Habillage.NAVIRE_REMPLISSAGE)
+	c.draw_circle(o, 1.8, Habillage.NAVIRE)
+	_ecran_dessine = o
+	_cap_dessine = _pose.cap_grille
+	if _curseur_visible:
+		_dessiner_curseur(c, vue, o)
+
+
+func _dessiner_sillage(c: CanvasItem, vue: Transform2D, o: Vector2) -> void:
+	if _sillage.is_empty():
+		return
+	var points := vue * _sillage
+	var trace := points.duplicate()
+	trace.append(o)
+	c.draw_polyline(trace, Color(Habillage.SILLAGE, 0.45), 1.5, true)
+	var visible := Rect2(Vector2.ZERO, size).grow(4.0)
+	var precedent := Vector2(INF, INF)
+	for p in points:
+		if visible.has_point(p) and p.distance_to(precedent) >= 5.0:
+			c.draw_circle(p, 2.0, Habillage.SILLAGE)
+			precedent = p
+
+
+## Vecteur vitesse fond de DUREE_VECTEUR s, à l'écran (px), pour le cap grille dessiné.
+func _vecteur_fond_ecran(etat: Protocole.EtatNavire, cap_grille: float) -> Vector2:
+	var vitesse := Repere.vecteur_plan(etat.u, etat.v, cap_grille)
+	return Repere.point_carte(vitesse.x, vitesse.y) * DUREE_VECTEUR * _echelle
+
+
+func _dessiner_vecteur(c: CanvasItem, o: Vector2, vecteur: Vector2) -> void:
+	var longueur := vecteur.length()
+	if longueur < 3.0:
+		return
+	var direction := vecteur / longueur
+	var travers := Vector2(-direction.y, direction.x)
+	var fin := o + vecteur
+	c.draw_line(o, fin, Habillage.VECTEUR, 2.0, true)
+	if longueur >= 30.0:
+		for minute in range(1, 6):
+			var repere_minute := o + vecteur * (minute / 6.0)
+			c.draw_line(repere_minute - travers * 3.5, repere_minute + travers * 3.5, Habillage.VECTEUR, 1.5, true)
+	var pointe := PackedVector2Array([fin, fin - direction * 9.0 + travers * 4.0, fin - direction * 9.0 - travers * 4.0])
+	c.draw_colored_polygon(pointe, Habillage.VECTEUR)
+
+
+## Coque à l'échelle (ou symbole de taille minimale) ; sans description, symbole d'un navire de 100 × 20 m.
+func _dessiner_coque(c: CanvasItem, vue: Transform2D, description: Protocole.DescriptionNavire,
+		n: float, e: float, cap_grille: float, contour: Color, remplissage: Color) -> void:
+	var lpp := description.Lpp if description != null else 100.0
+	var largeur := description.B if description != null else 20.0
+	var k_longueur := maxf(1.0, LONGUEUR_NAVIRE_MIN / (lpp * _echelle))
+	var k_largeur := maxf(k_longueur, LARGEUR_NAVIRE_MIN / (largeur * _echelle))
+	var transformation := vue * Repere.transform_carte(n, e, cap_grille)
+	var points := PackedVector2Array()
+	for sommet in FORME_COQUE:
+		points.append(transformation * Repere.point_navire_carte(sommet.x * lpp * k_longueur, sommet.y * largeur * k_largeur))
+	c.draw_colored_polygon(points, remplissage)
+	points.append(points[0])
+	c.draw_polyline(points, contour, 1.5, true)
+
+
+## Longueur du navire joué à l'écran (px), symbole minimal compris.
+func _longueur_ecran() -> float:
+	var description := _navires.navire(_navire_joue) if _navires != null else null
+	var lpp := description.Lpp if description != null else 100.0
+	return maxf(lpp * _echelle, LONGUEUR_NAVIRE_MIN)
+
+
+## Relèvement vrai et distance du curseur depuis le navire (γ = cap vrai − cap grille), ligne en tirets.
+func _dessiner_curseur(c: CanvasItem, vue: Transform2D, o: Vector2) -> void:
+	var cible := _carte_depuis_ecran(_curseur)
+	var ecart := Repere.plan_depuis_carte(cible) - Vector2(_pose.n, _pose.e)
+	var distance := ecart.length()
+	if distance * _echelle < 4.0:
+		return
+	c.draw_dashed_line(o, vue * cible, Color(Habillage.CURSEUR, 0.55), 1.0, 5.0)
+	var gamma := _etat_joue.convergence() if _etat_joue != null else 0.0
+	var relevement := atan2(ecart.y, ecart.x) + gamma
+	var lignes := PackedStringArray([
+		"Rlv " + Unites.texte_cap(relevement) + " V",
+		"Dist " + Unites.texte_distance(distance),
+	])
+	var police := Habillage.police_chasse_fixe()
+	var taille := Habillage.TAILLE_CARTE + 1
+	var largeur := 0.0
+	for ligne in lignes:
+		largeur = maxf(largeur, police.get_string_size(ligne, HORIZONTAL_ALIGNMENT_LEFT, -1, taille).x)
+	var cadre := Rect2(_curseur + Vector2(16.0, 14.0), Vector2(largeur + 14.0, lignes.size() * (taille + 4.0) + 8.0))
+	if cadre.end.x > size.x - 4.0:
+		cadre.position.x = _curseur.x - 16.0 - cadre.size.x
+	if cadre.end.y > size.y - 4.0:
+		cadre.position.y = _curseur.y - 14.0 - cadre.size.y
+	c.draw_rect(cadre, Habillage.FOND_ETIQUETTE)
+	c.draw_rect(cadre, Color(Habillage.CURSEUR, 0.4), false, 1.0)
+	for i in lignes.size():
+		c.draw_string(police, cadre.position + Vector2(7.0, 4.0 + (i + 1) * (taille + 4.0) - 4.0), lignes[i],
+				HORIZONTAL_ALIGNMENT_LEFT, -1, taille, Habillage.CURSEUR)
