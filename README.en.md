@@ -5,13 +5,13 @@
 
 **Physics first: a ship that answers like the real one, then the bridge around it.**
 
-![Version](https://img.shields.io/badge/version-0.2.0-2ea44f)
+![Version](https://img.shields.io/badge/version-0.2.1-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DOF-013243?logo=numpy&logoColor=white)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-4a4a4a)
 ![Licence](https://img.shields.io/badge/licence-to%20be%20decided-lightgrey)
-![Status](https://img.shields.io/badge/status-J1%20in%20progress-orange)
+![Status](https://img.shields.io/badge/status-J1%20closed-orange)
 
 </div>
 
@@ -20,10 +20,10 @@
 ---
 
 > [!NOTE]
-> **Pytheas is at milestone J1 (KVLCC2 in deep water): there is no playable station yet.** The first
-> ship runs in the test bench (MMG model: hull, propeller, rudder) and is compared with published values;
-> 15 quantities out of 20 are within tolerance, the remaining deviations are recorded. The first playable
-> 2D station arrives at milestone J1b.
+> **Milestone J1 (KVLCC2 in deep water) is closed: there is no playable station yet.** The first ship
+> runs in the test bench (MMG model: hull, propeller, rudder) and is compared with published values:
+> 18 quantities out of 20 within tolerance, all IMO criteria met; the two remaining deviations (turning
+> to starboard at full scale) are recorded. The first playable 2D station arrives at milestone J1b.
 
 Pytheas is a bridge and manoeuvring simulator for merchant ships, inspired in the way it works by
 professional simulators (their functions, not their names or interfaces). A **headless simulation
@@ -34,7 +34,7 @@ on one or several screens, on one or several PCs.
 Technical principle: **Python computes, Godot displays.** Everything goes through the network, even on a
 single PC.
 
-Current version: 0.2.0 — the release history is in [CHANGELOG.md](CHANGELOG.md) (in French).
+Current version: 0.2.1 — the release history is in [CHANGELOG.md](CHANGELOG.md) (in French).
 
 ## Contents
 
@@ -66,7 +66,7 @@ First planned area: Calais. Validation ship: KVLCC2. First played ship: E-Flexer
 | Milestone | Content | Status |
 |---|---|---|
 | **J0 Foundations** | 6-DOF state, module contract, RK4, real-time loop, geodesy, `navire.toml` format, Godot skeleton | **delivered (0.1.0)** |
-| **J1 KVLCC2 in deep water** | MMG hull, propeller, rudder; turning circle and zig-zag compared with published values | **in progress (0.2.0)**: 15/20 within tolerance |
+| **J1 KVLCC2 in deep water** | MMG hull, propeller, rudder; turning circle and zig-zag compared with published values | **delivered (0.2.1)**: 18/20 within tolerance, 2 deviations recorded |
 | J1b Minimal 2D station | Network protocol v0, all-in-one 2D station, synthetic test area, launcher | upcoming |
 | J2 to J5 | Full test bench, roll, low speed and 4 quadrants, E-Flexer ferry | upcoming |
 | J6 and beyond | First complete station, environment, anchoring, sensors, replay, real Calais, radar, 3D, traffic, instructor, multi-screen, Gnomon | upcoming |

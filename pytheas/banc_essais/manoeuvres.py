@@ -8,7 +8,10 @@ commandes (`pytheas.serveur.physique`) : « barre » en rad, > 0 à tribord ; «
 Déroulement commun (conditions de Yasukawa & Yoshimura 2015, annexe A) : eau profonde, calme ; route droite
 établie à U₀ (u = U₀, v = r = 0, barre nulle) ; régime d'hélice fixé au point d'autopropulsion puis constant ;
 l'ordre de barre est donné au pas 0 (t = 0) et appliqué au début de ce pas par le monde (§ 4.8) ; l'appareil à
-gouverner (module safrans) amène la barre réelle à sa vitesse propre (1,76°/s à l'échelle réelle).
+gouverner (module safrans) amène la barre réelle à la vitesse propre déclarée dans navire.toml.
+
+Vitesse de barre : celle déclarée dans [[safrans]] du navire.toml de chaque navire, avec sa source (maquette L7 :
+15,8 °/s relevés sur la fig. 14 de l'article, confirmés par les fig. 16 et 17).
 """
 
 from __future__ import annotations

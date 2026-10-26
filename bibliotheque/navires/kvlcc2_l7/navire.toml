@@ -11,7 +11,7 @@ type = "Pétrolier VLCC, navire de validation du modèle MMG"
 format = 1
 
 [sources]
-mmg = "Yasukawa H., Yoshimura Y. (2015). Introduction of MMG standard method for ship maneuvering predictions. J Mar Sci Technol 20:37-52, tableaux 1 et 3 (relu contre le PDF le 16/10/2026)"
+mmg = "Yasukawa H., Yoshimura Y. (2015). Introduction of MMG standard method for ship maneuvering predictions. J Mar Sci Technol 20:37-52, tableaux 1, 2 et 3 (relu contre le PDF le 16/10/2026)"
 
 [dimensions]
 Lpp = 7.00                     # m
@@ -36,7 +36,8 @@ m_x_prime = 0.022
 m_y_prime = 0.223
 J_z_prime = 0.011
 # Dérivées hydrodynamiques (tableau 3 ; ne pas utiliser les combinaisons du tableau 2).
-# R′₀ du tableau 3 : résistance mesurée sur la maquette L3 des essais captifs (§ 3.2.1, tableau 1).
+# R′₀ : seule valeur prise au tableau 2 (absente du tableau 3), maquette L3, § 3.2.1 (maquette au tableau 1) :
+# résistance mesurée sur la maquette L3 des essais captifs.
 R_0_prime = 0.022
 # Résistance du navire : extrapolation 3D fondée sur le frottement de Schoenherr, comme dans l'article (§ 5.1 ;
 # § 5.3 : à l'échelle réelle, seuls w_P0 et le frottement changent). L'article ne publie ni surface mouillée, ni
@@ -98,11 +99,12 @@ l_R_prime = -0.710
 epsilon = 1.09
 kappa = 0.50
 f_alpha = 2.747                # valeur du tableau ; ne pas utiliser la formule de Fujii (3,04)
-# ESTIME : l'annexe A ne donne que 1,76 °/s à l'échelle réelle ; ramené à la maquette par similitude de Froude
-# (temps × √(7/320)), soit 1,76 × √(320/7) = 11,90 °/s.
-vitesse_barre_deg_s = 11.90
+# Relevé sur la fig. 14 de l'article (pente des rampes de barre des courbes calculées), confirmé par les fig. 16
+# et 17 ; le texte (§ 5.1) ne donne que 1,76 °/s à l'échelle réelle.
+vitesse_barre_deg_s = 15.8
 barre_max_deg = 35.0
 
 [essais]
 # Conditions des essais de l'article : eau profonde, régime constant au point d'autopropulsion (X = 0 à U₀).
-nombre_de_Froude = 0.142       # U₀ = Fn·√(g·Lpp)
+# Fn du navire réel à 15,5 nœuds (§ 5.1), soit 7,9739 / √(9,80665 × 320) ; l'article l'arrondit à 0,142.
+nombre_de_Froude = 0.1423426   # U₀ = Fn·√(g·Lpp) = 1,17935 m/s

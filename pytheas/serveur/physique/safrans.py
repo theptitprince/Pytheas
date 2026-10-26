@@ -35,8 +35,9 @@ C'est une saturation de vitesse (vitesse constante ω tant que |δ_c − δ| > �
 étroite de largeur Δ où la barre rejoint l'ordre exponentiellement avec la constante de temps τ (asservissement
 de recopie). La loi est continue et lipschitzienne (pas de commutation discontinue que le RK4 intégrerait mal),
 ne dépasse jamais l'ordre et reste dans ±δ_max. Δ n'est pas publié : voir ZONE_LINEAIRE_BARRE_DEG.
-SOLAS II-1/29 (35° d'un bord à 30° de l'autre en 28 s au plus) demande ω ≥ 65°/28 s ≈ 2,32 °/s ; la vitesse
-publiée pour le KVLCC2 (1,76 °/s) est conservée telle quelle pour reproduire l'article.
+SOLAS II-1/29 (35° d'un bord à 30° de l'autre en 28 s au plus) demande ω ≥ 65°/28 s ≈ 2,32 °/s. KVLCC2 à
+l'échelle réelle : 2,34 °/s (SIMMAN 2008 ; rampes de barre des fig. 16 et 17 de l'article ; source et
+divergences — 1,76 °/s au § 5.1, 2,32 °/s des instructions SIMMAN — dans bibliotheque/navires/kvlcc2/navire.toml).
 
 Publie ctx["safrans"] : une entrée par safran (indexée comme [[safrans]]) avec delta, u_R, v_R, U_R, alpha_R,
 beta_R, F_N, X_R, Y_R, N_R, hors_domaine.
@@ -55,7 +56,7 @@ from pytheas.serveur.physique.helices import angle_derive
 # ESTIME : largeur de la zone linéaire de l'appareil à gouverner, non publiée dans l'article (qui ne donne que la
 # vitesse de barre). Choisie de l'ordre de la précision de recopie usuelle d'un appareil à gouverner (≈ 0,5°) :
 # assez étroite pour que la barre tourne à vitesse constante sur presque toute la course (écart à une loi à vitesse
-# constante pure ≤ τ ≈ 0,28 s à 1,76 °/s), assez large pour que τ reste très supérieur au pas de 20 ms (RK4 stable
+# constante pure ≤ τ ≈ 0,21 s à 2,34 °/s), assez large pour que τ reste très supérieur au pas de 20 ms (RK4 stable
 # et sans dépassement). Clé facultative de [[safrans]] : zone_lineaire_barre_deg.
 ZONE_LINEAIRE_BARRE_DEG = 0.5
 

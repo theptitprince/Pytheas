@@ -17,6 +17,46 @@ dans `phileas/project.godot`, dans les deux README et ici.
 
 ---
 
+## 0.2.1 — 26/10/2026 — Jalon J1 clos : KVLCC2 en eau profonde
+
+J1 clos avec 18 grandeurs sur 20 dans les tolérances de l'article (±3 %, ±1°) et tous les critères OMI
+tenus ; les deux écarts restants sont consignés, sans retouche d'aucun coefficient publié. Une revue
+indépendante du modèle (coque, hélice, safran, banc), équation par équation contre l'article, n'a trouvé
+aucune erreur de formule.
+
+- **Vitesse de barre** : 2,34 °/s à l'échelle réelle et 15,8 °/s pour la maquette L7, valeurs des données
+  officielles de SIMMAN 2008 (FORCE Technology, page « Geometry and Conditions » du KVLCC2), identiques aux
+  rampes de barre des figures 14, 16 et 17 de l'article, et cohérentes entre elles par similitude de Froude.
+  Le texte de l'article (§ 5.1) donne 1,76 °/s : valeur contredite par ses propres figures et non conforme à
+  SOLAS II-1/29 (35° → 30° en 37 s) ; divergence consignée dans `navire.toml`.
+- **Maquette L7** : vitesse d'essai au nombre de Froude exact du navire réel à 15,5 nœuds (0,1423426,
+  U₀ = 1,1793 m/s) au lieu de l'arrondi 0,142.
+- **Sources** : R′₀ = 0,022 vient du tableau 2 de l'article (maquette L3 des essais captifs), et non du
+  tableau 3 ; numéros d'équations de la coque rétablis.
+
+**Résultats** (pas de 20 ms) :
+
+| Grandeur | Maquette L7 : calculé / publié | Échelle réelle : calculé / publié |
+|---|---|---|
+| A′_D, +35° / −35° | 3,23 / 3,31 · 3,25 / 3,26 | **3,51 / 3,62 (−3,1 %)** · 3,57 / 3,56 |
+| D′_T, +35° / −35° | 3,27 / 3,36 · 3,26 / 3,26 | **3,54 / 3,71 (−4,5 %)** · 3,59 / 3,59 |
+| Zig-zag +10/+10 (1er / 2e) | 5,2 / 5,2 · 15,1 / 15,8 | 5,8 / 5,8 · 20,0 / 20,5 |
+| Zig-zag −10/−10 (1er / 2e) | 7,5 / 7,6 · 9,6 / 10,2 | 8,7 / 8,8 · 12,0 / 12,6 |
+| Zig-zag +20/+20 (1er) | 10,8 / 10,9 | 11,8 / 11,8 |
+| Zig-zag −20/−20 (1er) | 14,3 / 14,5 | 16,4 / 16,1 |
+
+**Écarts consignés** : giration de 35° sur tribord à l'échelle réelle, avance −3,1 % et diamètre tactique
+−4,5 %. La giration sur bâbord colle à 0,2 % près ; l'article donne une giration sur tribord plus large que
+sur bâbord, le modèle la donne un peu plus serrée, aux deux échelles. Cause non établie (piste : termes qui
+dépendent du bord, sillage de l'hélice C₂ et redressement de l'écoulement au safran γ_R) ; diagnostic
+reporté au jalon J2. Sur la maquette, la même tendance laisse une marge faible (−2,5 % et −2,8 %).
+
+**Coût d'un pas complet** (4 évaluations, 4 modules), mesuré seul sur un Ryzen 5 5500U : **277 µs** pour un
+navire, soit ×72 en accéléré ; 1 navire joué + 20 cibles demandent environ 6 ms par pas de 20 ms. Les
+720 µs indiqués pour la 0.2.0 avaient été mesurés pendant que d'autres calculs tournaient en parallèle.
+
+---
+
 ## 0.2.0 — 26/10/2026 — Jalon J1 en cours : KVLCC2 en eau profonde
 
 Premier navire : le KVLCC2 manœuvre dans le banc d'essais, en 3DDL, avec le modèle MMG standard

@@ -11,7 +11,7 @@ type = "Pétrolier VLCC, navire de validation du modèle MMG"
 format = 1
 
 [sources]
-mmg = "Yasukawa H., Yoshimura Y. (2015). Introduction of MMG standard method for ship maneuvering predictions. J Mar Sci Technol 20:37-52, tableaux 1 et 3 (relu contre le PDF le 16/10/2026)"
+mmg = "Yasukawa H., Yoshimura Y. (2015). Introduction of MMG standard method for ship maneuvering predictions. J Mar Sci Technol 20:37-52, tableaux 1, 2 et 3 (relu contre le PDF le 16/10/2026)"
 
 [dimensions]
 Lpp = 320.0                    # m
@@ -36,7 +36,8 @@ m_x_prime = 0.022
 m_y_prime = 0.223
 J_z_prime = 0.011
 # Dérivées hydrodynamiques (tableau 3 ; ne pas utiliser les combinaisons du tableau 2).
-# R′₀ du tableau 3 : résistance mesurée sur la maquette L3 des essais captifs (§ 3.2.1, tableau 1).
+# R′₀ : seule valeur prise au tableau 2 (absente du tableau 3), maquette L3, § 3.2.1 (maquette au tableau 1) :
+# résistance mesurée sur la maquette L3 des essais captifs.
 R_0_prime = 0.022
 # Résistance du navire : extrapolation 3D fondée sur le frottement de Schoenherr, comme dans l'article (§ 5.1 ;
 # § 5.3 : à l'échelle réelle, seuls w_P0 et le frottement changent). L'article ne publie ni surface mouillée, ni
@@ -98,7 +99,22 @@ l_R_prime = -0.710
 epsilon = 1.09
 kappa = 0.50
 f_alpha = 2.747                # valeur du tableau ; ne pas utiliser la formule de Fujii (3,04)
-vitesse_barre_deg_s = 1.76     # vitesse de l'appareil à gouverner, échelle réelle
+# Vitesse de l'appareil à gouverner, échelle réelle : 2,34 °/s, choix ETDEL du 26/10/2026.
+# Source primaire : SIMMAN 2008 (FORCE Technology), page « Geometry and Conditions » du KVLCC2, ligne « Rudder » :
+#   « Turn rate (deg/s) » 2.34 à l'échelle réelle, 15.8 pour la maquette L7 (INSEAN 1:45,714), 17.8 (MOERI 1:58),
+#   24.5 (NMRI 1:110, L3) ; http://web.archive.org/web/20081210233756/http://www.simman2008.dk/KVLCC/KVLCC2/kvlcc2_geometry.html
+#   (mêmes valeurs dans les captures du 10/11/2008 et du 08/01/2018). Confirmé par SIMMAN 2014 (2.34 ; 15.8 pour
+#   la maquette 1:45,714), https://simman2014.dk/ship-data/moeri-kvlcc2-tanker/geometry-and-conditions-moeri-kvlcc2-tanker/
+#   (consulté le 26/10/2026). Valeurs en similitude de Froude : 2,34·√45,714 = 15,82 ; 2,34·√58 = 17,82 ; 2,34·√110 = 24,54.
+# Yasukawa & Yoshimura (2015) : relevée sur les rampes de barre des fig. 16 et 17 (courbes calculées à l'échelle
+#   réelle), ≈ 98,5 °/t′ avec t′ = t·U₀/Lpp, soit 2,34 à 2,46 °/s ; cohérente par similitude de Froude avec les
+#   15,8 °/s de la maquette L7 relevés sur la fig. 14 (15,8 × √(7/320) = 2,337).
+# SOLAS II-1/29 (35° d'un bord à 30° de l'autre en 28 s au plus, soit 2,32 °/s en moyenne) : 65°/2,34 = 27,8 s.
+# Divergences : le texte du § 5.1 de l'article donne 1,76 °/s, valeur contredite par les figures qui ont produit les
+#   tableaux 6 et 7 et non conforme à SOLAS (35° → 30° en 37 s) ; les instructions SIMMAN 2008 aux méthodes
+#   « systems based » (rév. 1.2, janvier 2007, tableau 2) prescrivent une « Helm rate » de 2,32 °/s pour KVLCC1/KVLCC2
+#   comme pour le KCS : http://web.archive.org/web/2009id_/http://www.simman2008.dk/PDF/instructions_systems_based_all_ships_rev1.2.pdf
+vitesse_barre_deg_s = 2.34
 barre_max_deg = 35.0
 
 [essais]

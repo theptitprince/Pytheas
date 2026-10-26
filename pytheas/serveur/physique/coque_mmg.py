@@ -2,9 +2,10 @@
 """Efforts hydrodynamiques de coque X_H, Y_H, N_H du MMG standard.
 
 Source : Yasukawa H., Yoshimura Y. (2015), *Introduction of MMG standard method for ship maneuvering
-predictions*, J Mar Sci Technol 20:37–52, paragraphe « Hydrodynamic forces acting on ship hull » ;
-repères, U, β, v′_m et r′ définis avec la fig. 1 ; coefficients du KVLCC2 au tableau 3 (annexe A du cahier).
-(Numéros d'équations non repris ici : à recouper sur le PDF.)
+predictions*, J Mar Sci Technol 20:37–52, § 2.3 « Hydrodynamic forces acting on ship hull » : efforts de
+coque éq. (6) (forme dimensionnelle ci-dessous) et éq. (7) (polynômes X′_H, Y′_H, N′_H) ; repères, U, β, v′_m
+et r′ définis avec la fig. 1, vitesse latérale au centre de gravité v = v_m + x_G·r à l'éq. (1) ; coefficients
+du KVLCC2 au tableau 3, sauf R′₀ pris au tableau 2 (annexe A du cahier).
 
     X_H = ½ρ·Lpp·d·U²·X′_H(v′_m, r′)
     Y_H = ½ρ·Lpp·d·U²·Y′_H(v′_m, r′)
@@ -22,7 +23,8 @@ explicite : il est contenu dans N′_v (§ 5.2).
 
 Convention de signe : celle de l'article (fig. 1 : x avant, y tribord, z bas ; r > 0 abattée sur tribord ;
 β = atan(−v_m/u), positif quand l'eau arrive par bâbord, ce qui est le cas en giration sur tribord) est
-identique à celle de Pytheas (§ 4.7). Les coefficients du tableau 3 s'emploient donc sans changement de signe.
+identique à celle de Pytheas (§ 4.7). Les coefficients des tableaux 2 (R′₀) et 3 s'emploient donc sans
+changement de signe.
 
 Domaine : le MMG standard vaut pour la marche avant à vitesse de manœuvre. Deux limites, provisoires
 jusqu'au modèle unifié basse vitesse et 360° (J4, § 5.3) :
@@ -33,8 +35,10 @@ jusqu'au modèle unifié basse vitesse et 360° (J4, § 5.3) :
 - **u_r < 0** (marche arrière dans l'eau) : hors domaine de l'article ; la formule est appliquée telle quelle
   et le terme −R′₀ y devient moteur. Les essais J1 et J2 ne sortent pas de la marche avant.
 
-Résistance (clé [coque] resistance = "extrapolation_schoenherr") : le R′₀ du tableau 3 est mesuré sur la
-maquette L3 des essais captifs (article, § 3.2.1 et tableau 1). L'article calcule la résistance de la maquette
+Résistance (clé [coque] resistance = "extrapolation_schoenherr") : R′₀ = 0,022 figure au tableau 2 de
+l'article (« Resistance coefficient and hydrodynamic derivatives on maneuvering », analyse des essais captifs
+sur la maquette L3, § 3.2.1 ; maquette décrite au tableau 1) et non au tableau 3, qui ne le contient pas. Il est
+donc mesuré sur la maquette L3 (Lpp = 2,902 m). L'article calcule la résistance de la maquette
 L7 et du navire par « a 3-dimensional extrapolation method based on Schoenherr's frictional resistance
 coefficient formula » (§ 5.1 ; § 5.3 pour l'échelle réelle), sans publier surface mouillée, coefficient de forme
 ni R′₀ extrapolé. Méthode retenue (fixée par l'agent principal, a priori) : C_T = (1 + k)·C_F + C_W avec C_W
@@ -60,7 +64,8 @@ G_PESANTEUR = 9.80665  # m/s²
 # KVLCC2 : U_s = 0,56 m/s (1,1 nœud) ; maquette L7 : 0,083 m/s. Provisoire jusqu'au modèle unifié (J4).
 FN_SEUIL_DEFAUT = 0.01
 
-# Coefficients sans dimension lus dans [coque] (clés de navire.toml → notations de l'article, tableau 3).
+# Coefficients sans dimension lus dans [coque] (clés de navire.toml → notations de l'article : tableau 3,
+# sauf R_0_prime → R′₀ du tableau 2).
 COEFFICIENTS = (
     "R_0_prime", "X_vv_prime", "X_vr_prime", "X_rr_prime", "X_vvvv_prime",
     "Y_v_prime", "Y_r_prime", "Y_vvv_prime", "Y_vvr_prime", "Y_vrr_prime", "Y_rrr_prime",
