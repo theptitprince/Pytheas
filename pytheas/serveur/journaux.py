@@ -22,7 +22,8 @@ Fichiers (UTF-8, fins de ligne LF) :
 - `<scenario>.toml` : copie du scénario servi, que le rejeu recharge.
 - `journal_ordres.jsonl` : un objet JSON par ligne, dans l'ordre d'application, chacun avec le numéro du pas au début
   duquel il a été appliqué (§ 4.8) : ordres `{"pas", "genre": "ordres", "navire", "ordres": {commande: valeur}}`
-  (`Monde.journal`, ordres initiaux du scénario compris, au pas 0) et réglages d'environnement
+  (`Monde.journal`, ordres initiaux du scénario compris, au pas 0 ; toutes les commandes du navire, regime_<nom> et
+  propulseur_<nom> compris, 0.5.0 : « regime » y est déjà développé par hélice nommée) et réglages d'environnement
   `{"pas", "genre": "environnement", "reglages": {champ: valeur}}` (`Monde.journal_environnement`, champs de
   `ReglagesEnvironnement`). Nombres écrits par repr : relus exactement.
 - `trace_etats.csv` : une ligne par navire et par seconde de simulation (pas multiples de PERIODE_TRACE / dt), plus
@@ -31,6 +32,9 @@ Fichiers (UTF-8, fins de ligne LF) :
   alertes : valeurs séparées par une espace. Les grandeurs sont celles du message « etat » publié aux postes
   (`publication.message_etat`). `empreinte` : SHA-256 de l'état complet du navire (`EtatNavire.empreinte`), que le
   rejeu compare ; `retard_s` (surveillance du temps réel, ci-dessous) est la seule colonne qui ne se rejoue pas.
+  Navire à hélices nommées (0.5.0) : `regime_ordonne_tr_min` est la moyenne des régimes ordonnés (comme l'état) ;
+  régimes ordonnés par ligne d'arbres et propulseurs ne sont pas des colonnes (format de la 0.4.0 gardé) : ils sont
+  dans journal_ordres.jsonl, dans l'empreinte (actionneurs) et dans la trace fine du rejeu.
 - `anomalies.jsonl` : un objet JSON par ligne, `{"horloge", "pas", "heure", "genre", ...}`, genres GENRES_ANOMALIES.
 - `serveur.log` : copie de ce que le serveur écrit lui-même sur ses sorties (journal horodaté, annonce, PRET, bilan,
   erreurs de démarrage et d'arrêt) et, ligne à ligne, de la trace de chaque exception consignée dans anomalies.jsonl
@@ -584,7 +588,9 @@ def decrire_session(exercice: Exercice, scenario: str | Path, zone: str | Path |
     chemin_zone = chemin_zone_option(exercice, zone)
     navires = []
     for nom, navire in exercice.navires.items():
-        chemin = chemin_navire(navire.modele_bibliotheque)
+        # Modèle donné par le chemin de son navire.toml (lire_navire l'admet) ou par son nom dans la bibliothèque.
+        modele = Path(navire.modele_bibliotheque)
+        chemin = modele.resolve() if modele.suffix == ".toml" else chemin_navire(navire.modele_bibliotheque)
         navires.append({"nom": nom, "modele": navire.modele_bibliotheque, "joue": navire.joue, "chemin": str(chemin),
                         "empreinte": empreinte_fichier(chemin)})
     return {

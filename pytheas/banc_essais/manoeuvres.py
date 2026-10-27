@@ -5,6 +5,13 @@ Le navire n'est connu que par l'interface de l'agent principal : `ModeleNavire` 
 `evaluer` et `pas_rk4` (`pytheas.serveur.integrateur`), le monde (`pytheas.serveur.monde`) et le contrat des
 commandes (`pytheas.serveur.physique`) : « barre » en rad, > 0 à tribord ; « regime » en tr/s.
 
+Navire à hélices nommées (contrat de l'étape bi-hélice, 0.5.0, § 2.1 et 2.2) : `[[helices]]` porte une clé `nom`
+(« babord », « tribord ») et chaque ligne d'arbres a son ordre `regime_<nom>` (tr/s). Le banc donne alors
+lui-même un ordre par ligne (`ordres_regime`), au monde comme aux évaluations directes (`evaluer`), sans
+dépendre du développement de « regime » fait par le serveur à la réception. Pour un mono-hélice sans nom, seul
+« regime » existe : ordres et résultats inchangés (banc J1 du KVLCC2 au bit près). Propulseur latéral :
+ordre `propulseur_<nom>`, fraction de −1 à +1, > 0 pousse l'étrave sur tribord.
+
 Déroulement commun (conditions de Yasukawa & Yoshimura 2015, annexe A) : eau profonde, calme ; route droite
 établie à U₀ (u = U₀, v = r = 0, barre nulle) ; régime d'hélice fixé au point d'autopropulsion puis constant ;
 l'ordre de barre est donné au pas 0 (t = 0) et appliqué au début de ce pas par le monde (§ 4.8) ; l'appareil à
@@ -19,11 +26,12 @@ from __future__ import annotations
 import dataclasses
 import math
 import time
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
 import numpy as np
 
-from pytheas.commun.types import Commandes, EnvironnementLocal, EtatNavire
+from pytheas.commun.types import Commandes, Efforts, EnvironnementLocal, EtatNavire
 from pytheas.serveur.integrateur import ModeleNavire, evaluer, pas_rk4
 from pytheas.serveur.monde import PAS_NOMINAL, Monde
 
@@ -47,6 +55,79 @@ def vitesse_essai(donnees: dict) -> float:
 
 def a_des_modules(modele: ModeleNavire) -> bool:
     return len(modele.modules) > 0
+
+
+# --- Lignes d'arbres et propulseurs latéraux (navires à hélices nommées) ---------------------------
+def noms_helices(donnees: dict) -> tuple[str, ...]:
+    """Noms des lignes d'arbres (clé `nom` de chaque [[helices]], contrat 0.5.0 § 2.1), dans l'ordre du fichier.
+
+    Vide pour un navire dont les hélices n'ont pas de nom (mono-hélice : seul l'ordre « regime » existe). Un nom
+    présent sur une partie des hélices seulement est refusé : le banc ne devine pas les ordres.
+    """
+    helices = donnees.get("helices", [])
+    noms = [h.get("nom") for h in helices]
+    if all(nom is None for nom in noms):
+        return ()
+    if any(nom is None for nom in noms):
+        raise ValueError(f"[[helices]] : nom présent sur une partie des hélices seulement ({noms})")
+    return tuple(noms)
+
+
+def noms_propulseurs(donnees: dict) -> tuple[str, ...]:
+    """Noms des propulseurs latéraux ([[propulseurs]] nom, contrat 0.5.0 § 2.1), dans l'ordre du fichier."""
+    return tuple(p["nom"] for p in donnees.get("propulseurs", []))
+
+
+def ordres_regime(helices: Sequence[str], regime: float | Mapping[str, float]) -> dict[str, float]:
+    """Ordres de régime (tr/s) : {"regime": n} sans hélice nommée ; sinon un ordre `regime_<nom>` par ligne.
+
+    `regime` est un nombre (toutes les lignes) ou, pour un navire à hélices nommées, un dictionnaire {nom: n}
+    qui doit couvrir toutes les lignes.
+    """
+    if not helices:
+        if isinstance(regime, Mapping):
+            raise ValueError("régime par ligne d'arbres demandé pour un navire sans hélice nommée")
+        return {"regime": regime}
+    if isinstance(regime, Mapping):
+        manquants = set(helices) - set(regime)
+        inconnus = set(regime) - set(helices)
+        if manquants or inconnus:
+            raise ValueError(f"régimes par ligne : manquants {sorted(manquants)}, inconnus {sorted(inconnus)}")
+        return {f"regime_{nom}": float(regime[nom]) for nom in helices}
+    return {f"regime_{nom}": regime for nom in helices}
+
+
+def efforts_par_module(modele: ModeleNavire, etat: EtatNavire, cmd: Commandes,
+                       env: EnvironnementLocal | None = None) -> tuple[dict[str, Efforts], dict]:
+    """Efforts de chaque module (repère navire, origine O) et contexte, pour un état et des commandes donnés.
+
+    Les modules sont appelés comme le fait `evaluer` (§ 4.5 : fonctions pures, ordre du registre, contexte
+    initial nu_r, nu_c, actionneurs repris de `evaluer`) ; leur somme est comparée au torseur total de `evaluer`,
+    ce qui contrôle au passage qu'aucun module ne garde d'état.
+    """
+    env = env or EnvironnementLocal()
+    _, ctx_total = evaluer(modele, etat, cmd, env)
+    ctx = {"nu_r": ctx_total["nu_r"], "nu_c": ctx_total["nu_c"],
+           "actionneurs": dict(zip(modele.variables, etat.actionneurs.tolist()))}
+    efforts: dict[str, Efforts] = {}
+    somme = np.zeros(6)
+    for module in modele.modules:
+        e = Efforts(*module.efforts(etat, env, cmd, ctx))
+        efforts[module.nom] = e
+        somme += np.array(e)
+    if not np.array_equal(somme, ctx_total["tau"], equal_nan=True):
+        raise RuntimeError(f"somme des efforts par module {somme} ≠ torseur de evaluer {ctx_total['tau']}")
+    return efforts, ctx
+
+
+def transposer_etat(etat: EtatNavire, depuis: ModeleNavire, vers: ModeleNavire) -> EtatNavire:
+    """État de `depuis` exprimé pour `vers` (même navire, modules différents) : position et vitesses reprises,
+    actionneurs repris par leur nom, ceux que `depuis` n'a pas mis à zéro (ex. propulseur latéral au repos)."""
+    if tuple(depuis.variables) == tuple(vers.variables):
+        return etat
+    valeurs = dict(zip(depuis.variables, etat.actionneurs.tolist()))
+    actionneurs = np.array([valeurs.get(nom, 0.0) for nom in vers.variables], dtype=float)
+    return EtatNavire(etat.eta.copy(), etat.nu.copy(), actionneurs, dict(etat.discrets), etat.aleas)
 
 
 # --- Établissement des actionneurs ------------------------------------------------------------------
@@ -82,25 +163,34 @@ class PointAutopropulsion:
     r_point: float                # rad/s², contrôle
     iterations: int
     etat: EtatNavire              # route droite établie à U₀, actionneurs établis
+    helices: tuple[str, ...] = ()  # noms des lignes d'arbres (vide : mono-hélice, ordre « regime »)
+
+    @property
+    def ordres_regime(self) -> dict[str, float]:
+        """Ordres qui tiennent ce régime sur toutes les lignes d'arbres."""
+        return ordres_regime(self.helices, self.regime)
 
 
 def point_autopropulsion(modele: ModeleNavire, U0: float, regime_depart: float = 1.0,
                          env: EnvironnementLocal | None = None, dt: float = PAS_NOMINAL,
-                         tolerance_regime: float = 1e-10, iterations_max: int = 200) -> PointAutopropulsion:
+                         tolerance_regime: float = 1e-10, iterations_max: int = 200,
+                         helices: Sequence[str] = ()) -> PointAutopropulsion:
     """Régime n tel que u̇ = 0 à U₀, v = r = 0, barre nulle (effort total en cavalement nul).
 
     u̇ est lu directement sur `evaluer` (dérivée de l'état, tous modules), après établissement des actionneurs
     sous l'ordre (barre 0, regime n). La racine de f(n) = u̇(n) est d'abord encadrée (f(0) < 0 : résistance
     seule ; le régime haut est doublé jusqu'à f > 0, la poussée croissant avec n), puis resserrée par fausse
     position modifiée (méthode « Illinois ») jusqu'à un intervalle relatif inférieur à `tolerance_regime`.
+    Navire à hélices nommées (`helices`) : le même régime n est ordonné à chaque ligne d'arbres.
     """
     env = env or EnvironnementLocal()
+    helices = tuple(helices)
     depart = modele.etat_initial(nu=(U0, 0.0, 0.0, 0.0, 0.0, 0.0))
 
     precedent = [depart]             # départ à chaud : actionneurs établis au régime essayé précédemment
 
     def f(n: float) -> tuple[float, np.ndarray, EtatNavire]:
-        cmd = Commandes({"barre": 0.0, "regime": n})
+        cmd = Commandes({"barre": 0.0, **ordres_regime(helices, n)})
         etat = etablir_actionneurs(modele, precedent[0], cmd, env, dt)
         precedent[0] = etat
         derivee, _ = evaluer(modele, etat, cmd, env)
@@ -141,7 +231,7 @@ def point_autopropulsion(modele: ModeleNavire, U0: float, regime_depart: float =
             cote = +1
     regime = n                       # dernière estimation, dans l'intervalle resserré
     u_point, derivee, etat = f(regime)
-    return PointAutopropulsion(regime, u_point, float(derivee[7]), float(derivee[11]), iterations, etat)
+    return PointAutopropulsion(regime, u_point, float(derivee[7]), float(derivee[11]), iterations, etat, helices)
 
 
 # --- Enregistrement d'une manœuvre ------------------------------------------------------------------
@@ -160,6 +250,12 @@ class Enregistrement:
     dt: float
     duree_calcul: float = 0.0    # s d'horloge
     info: dict = field(default_factory=dict)
+    actionneurs: np.ndarray | None = None   # (N, nombre de variables), dans l'ordre de `variables`
+    variables: tuple[str, ...] = ()         # noms des actionneurs du modèle
+
+    def actionneur(self, nom: str) -> np.ndarray:
+        """Série d'un actionneur par son nom (ex. « propulseur_etrave »)."""
+        return self.actionneurs[:, self.variables.index(nom)]
 
     @property
     def n(self) -> np.ndarray:
@@ -182,6 +278,8 @@ class _Enregistreur:
         self.nu: list[np.ndarray] = []
         self.ordre: list[float] = []
         self.reelle: list[float] = []
+        self.variables = tuple(modele.variables)
+        self.actionneurs: list[np.ndarray] = []
 
     def noter(self, heure: float, etat: EtatNavire, ordre: float) -> None:
         self.t.append(heure)
@@ -189,11 +287,14 @@ class _Enregistreur:
         self.nu.append(etat.nu.copy())
         self.ordre.append(ordre)
         self.reelle.append(math.nan if self.indice_barre is None else float(etat.actionneurs[self.indice_barre]))
+        self.actionneurs.append(etat.actionneurs.copy())
 
-    def resultat(self, point: PointAutopropulsion, U0: float, Lpp: float, dt: float, duree: float,
+    def resultat(self, regime: float, U0: float, Lpp: float, dt: float, duree: float,
                  info: dict) -> Enregistrement:
+        actionneurs = np.array(self.actionneurs).reshape(len(self.t), len(self.variables))
         return Enregistrement(np.array(self.t), np.array(self.eta), np.array(self.nu), np.array(self.ordre),
-                              np.array(self.reelle), point.regime, U0, Lpp, dt, duree, info)
+                              np.array(self.reelle), regime, U0, Lpp, dt, duree, info, actionneurs,
+                              self.variables)
 
 
 def environnement_essai(donnees: dict) -> EnvironnementLocal:
@@ -228,7 +329,7 @@ def simuler_giration(modele: ModeleNavire, point: PointAutopropulsion, U0: float
     monde = _monde(modele, point.etat, dt, env)
     rec = _Enregistreur(modele)
     rec.noter(monde.heure, monde.etats[NOM_NAVIRE], barre)
-    monde.recevoir(NOM_NAVIRE, {"barre": barre, "regime": point.regime})
+    monde.recevoir(NOM_NAVIRE, {"barre": barre, **point.ordres_regime})
     psi0 = point.etat.eta[5]
     pas_max = int(math.ceil(duree_max_adim * Lpp / U0 / dt))
     debut = time.perf_counter()
@@ -239,7 +340,8 @@ def simuler_giration(modele: ModeleNavire, point: PointAutopropulsion, U0: float
         if abs(etat.eta[5] - psi0) >= cap_arret:
             break
     duree = time.perf_counter() - debut
-    return rec.resultat(point, U0, Lpp, dt, duree, {"essai": "giration", "barre": barre, "pas": len(rec.t) - 1})
+    return rec.resultat(point.regime, U0, Lpp, dt, duree,
+                        {"essai": "giration", "barre": barre, "pas": len(rec.t) - 1})
 
 
 # --- Zig-zag -------------------------------------------------------------------------------------------
@@ -258,7 +360,7 @@ def simuler_zigzag(modele: ModeleNavire, point: PointAutopropulsion, U0: float, 
     rec = _Enregistreur(modele)
     ordre = sens * barre
     rec.noter(monde.heure, monde.etats[NOM_NAVIRE], ordre)
-    monde.recevoir(NOM_NAVIRE, {"barre": ordre, "regime": point.regime})
+    monde.recevoir(NOM_NAVIRE, {"barre": ordre, **point.ordres_regime})
     nombre_ordres = 1
     bord = sens                      # bord de la barre en cours
     psi0 = point.etat.eta[5]
@@ -278,9 +380,44 @@ def simuler_zigzag(modele: ModeleNavire, point: PointAutopropulsion, U0: float, 
             ordre = bord * barre
             monde.recevoir(NOM_NAVIRE, {"barre": ordre})
     duree = time.perf_counter() - debut
-    return rec.resultat(point, U0, Lpp, dt, duree, {
+    return rec.resultat(point.regime, U0, Lpp, dt, duree, {
         "essai": "zigzag", "barre": barre, "angle_cap": angle_cap, "sens": sens,
         "instants_ordres": instants_ordres, "pas": len(rec.t) - 1})
+
+
+# --- Programme d'ordres (lignes d'arbres, propulseurs) ----------------------------------------------------
+def simuler_programme(modele: ModeleNavire, etat: EtatNavire, programme: Sequence[tuple[float, Mapping[str, float]]],
+                      duree: float, dt: float = PAS_NOMINAL, env: EnvironnementLocal | None = None,
+                      U0: float = 0.0, Lpp: float = 1.0, regime: float = math.nan,
+                      essai: str = "programme") -> Enregistrement:
+    """Ordres donnés à des instants fixés, depuis `etat`, puis enregistrement à chaque pas jusqu'à `duree` (s).
+
+    `programme` : suite de (instant en s depuis le départ, ordres) ; chaque ordre est remis au monde avant le
+    premier pas qui commence à cet instant ou après, donc appliqué au début de ce pas (§ 4.8), comme un ordre
+    reçu d'un poste. Les ordres non donnés gardent leur valeur de départ (celle des commandes du monde, vides).
+    La barre ordonnée enregistrée est le dernier ordre « barre » donné (0 avant le premier).
+    """
+    a_donner = sorted(((float(instant), dict(ordres)) for instant, ordres in programme), key=lambda x: x[0])
+    monde = _monde(modele, etat, dt, env)
+    rec = _Enregistreur(modele)
+    barre = 0.0
+    nombre_pas = int(math.ceil(duree / dt - 1e-9))
+    debut = time.perf_counter()
+    k = 0
+    for numero in range(nombre_pas + 1):
+        heure = monde.heure
+        while k < len(a_donner) and a_donner[k][0] <= heure + 1e-9 * dt:
+            ordres = a_donner[k][1]
+            barre = ordres.get("barre", barre)
+            monde.recevoir(NOM_NAVIRE, ordres)
+            k += 1
+        rec.noter(heure, monde.etats[NOM_NAVIRE], barre)
+        if numero == nombre_pas:
+            break
+        monde.avancer()
+    duree_calcul = time.perf_counter() - debut
+    return rec.resultat(regime, U0, Lpp, dt, duree_calcul, {"essai": essai, "programme": a_donner,
+                                                            "pas": len(rec.t) - 1})
 
 
 # --- Coût d'un pas -----------------------------------------------------------------------------------
@@ -304,7 +441,7 @@ def mesurer_cout_pas(modele: ModeleNavire, point: PointAutopropulsion, barre: fl
 
     Médiane de `series` séries de `nombre_pas` pas, après un pas d'échauffement.
     """
-    cmd = Commandes({"barre": barre, "regime": point.regime})
+    cmd = Commandes({"barre": barre, **point.ordres_regime})
     env = env or EnvironnementLocal()
     etat = pas_rk4(modele, point.etat, cmd, env, dt)
     durees_pas, durees_eval = [], []

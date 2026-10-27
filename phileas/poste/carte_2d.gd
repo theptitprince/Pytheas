@@ -2,7 +2,7 @@
 #
 # Carte orientée Nord grille en haut, dans le plan de calcul de la zone (§ 4.7) ; toute conversion de
 # repère passe par socle/repere.gd. Vue : centre (point de la carte, m) et échelle (px par m), de
-# LARGEUR_MIN à LARGEUR_MAX visibles en largeur.
+# LARGEUR_MIN à LARGEUR_MAX visibles en largeur, ou plus loin s'il le faut pour voir toute la zone (voir_zone).
 #
 # Dessin en deux couches, chacune redessinée seulement quand il le faut :
 #   - fond : eau, hors emprise, quadrillage, terres, emprise, balises, échelle graphique, flèche du
@@ -31,6 +31,8 @@
 # bordé de gris clair pour rester visible de nuit.
 # Souris : molette, zoom autour du curseur (autour du navire s'il est suivi) ; glisser avec le
 # bouton droit ou du milieu, déplacer la vue (le suivi s'arrête) ; pavé tactile : pincer, zoomer.
+# Incrustation en bas de la carte (pupitre vu du haut, 0.5.0) : sa hauteur est réservée par le poste
+# (regler_marge_basse) ; le centre de la vue, où se tient le navire suivi, passe au milieu de la partie libre.
 class_name Carte2D
 extends Control
 
@@ -76,8 +78,12 @@ const FORME_COQUE: Array[Vector2] = [
 	Vector2(0.30, -0.50), Vector2(0.38, -0.46), Vector2(0.45, -0.28),
 ]
 
+## Touche du suivi du navire (rappel sous la flèche du Nord), posée par le poste.
+var touche_suivi := "C"
+
 # Vue.
-var _centre := Vector2.ZERO            # point de la carte au centre du contrôle (m)
+var _centre := Vector2.ZERO            # point de la carte au centre de la vue (m) : voir _point_central
+var _marge_basse := 0.0               # px du bas de la carte couverts par une incrustation (pupitre)
 var _echelle := 0.2                    # px par m
 var _suivi := true
 var _cadrage_initial := true           # le premier état reçu cadre la vue sur le navire
@@ -236,6 +242,13 @@ func est_suivi() -> bool:
 	return _suivi
 
 
+## Touche du suivi en vigueur (table des touches du poste) : rappel sous la flèche du Nord.
+func regler_touche_suivi(touche: String) -> void:
+	if touche != touche_suivi:
+		touche_suivi = touche
+		_fond.queue_redraw()
+
+
 ## Suivi du navire : basculé (touche C) ; en l'activant, la vue se recentre sur le navire.
 func basculer_suivi() -> void:
 	_suivi = not _suivi
@@ -244,7 +257,8 @@ func basculer_suivi() -> void:
 	_changer_vue()
 
 
-## Vue de toute l'emprise de la zone ; le suivi s'arrête.
+## Vue de toute l'emprise de la zone, dans la partie libre de la carte (au-dessus d'une incrustation : voir
+## regler_marge_basse) ; le suivi s'arrête.
 func voir_zone() -> void:
 	if _zone == null:
 		return
@@ -252,21 +266,45 @@ func voir_zone() -> void:
 		_cadrer_zone_au_redimensionnement = true
 		return
 	_suivi = false
-	var largeur := _zone.e_max - _zone.e_min
-	var hauteur := _zone.n_max - _zone.n_min
-	_regler_echelle(0.94 * minf(size.x / largeur, size.y / hauteur))
+	_regler_echelle(_echelle_zone())
 	_centre = Repere.point_carte(0.5 * (_zone.n_min + _zone.n_max), 0.5 * (_zone.e_min + _zone.e_max))
 	_changer_vue()
 
 
+## Échelle (px par m) où toute l'emprise de la zone tient dans la partie libre de la carte, avec 3 % de marge de
+## chaque côté ; INF sans zone ou carte encore sans taille.
+func _echelle_zone() -> float:
+	if _zone == null or size.x < 10.0 or size.y - _marge_basse < 10.0:
+		return INF
+	var largeur := _zone.e_max - _zone.e_min
+	var hauteur := _zone.n_max - _zone.n_min
+	return 0.94 * minf(size.x / largeur, (size.y - _marge_basse) / hauteur)
+
+
 ## Zoom d'un facteur (> 1 : rapproche) autour du centre de la vue (du navire s'il est suivi).
 func zoomer(facteur: float) -> void:
-	_zoomer_autour(facteur, size * 0.5)
+	_zoomer_autour(facteur, _point_central())
 
 
 ## Largeur visible de la carte (m).
 func largeur_visible() -> float:
 	return _largeur_vue() / _echelle
+
+
+## Hauteur (px) du bas de la carte couverte par une incrustation (pupitre vu du haut ; 0 : aucune), posée par le
+## poste : le centre de la vue monte au milieu de la partie libre, où le navire suivi reste visible avec ses
+## silhouettes. En vue libre, la carte ne bouge pas à l'écran.
+func regler_marge_basse(hauteur: float) -> void:
+	hauteur = clampf(hauteur, 0.0, maxf(size.y - 1.0, 0.0))
+	if absf(hauteur - _marge_basse) < 0.5:
+		return
+	var avant := _point_central()
+	_marge_basse = hauteur
+	if not _suivi:
+		_centre += (_point_central() - avant) / _echelle
+	elif _pose != null:
+		_centre = Repere.point_carte(_pose.n, _pose.e)
+	_changer_vue()
 
 
 # --- Souris ------------------------------------------------------------------------------------------
@@ -320,20 +358,27 @@ func _notification(quoi: int) -> void:
 
 ## Transformation carte (m) → écran (px du contrôle).
 func _vue() -> Transform2D:
-	return Transform2D(0.0, Vector2(_echelle, _echelle), 0.0, size * 0.5 - _centre * _echelle)
+	return Transform2D(0.0, Vector2(_echelle, _echelle), 0.0, _point_central() - _centre * _echelle)
+
+
+## Point de l'écran (px du contrôle) où se dessine le centre de la vue : milieu de la partie libre de la carte.
+func _point_central() -> Vector2:
+	return Vector2(size.x * 0.5, (size.y - _marge_basse) * 0.5)
 
 
 func _carte_depuis_ecran(ecran: Vector2) -> Vector2:
-	return (ecran - size * 0.5) / _echelle + _centre
+	return (ecran - _point_central()) / _echelle + _centre
 
 
 func _largeur_vue() -> float:
 	return size.x if size.x >= 10.0 else 1200.0
 
 
+## Échelle bornée : de LARGEUR_MIN à LARGEUR_MAX visibles en largeur, et toujours assez loin pour voir toute la zone
+## (voir_zone : une emprise plus grande que LARGEUR_MAX, ou une partie libre réduite par le pupitre).
 func _regler_echelle(echelle: float) -> void:
 	var largeur := _largeur_vue()
-	_echelle = clampf(echelle, largeur / LARGEUR_MAX, largeur / LARGEUR_MIN)
+	_echelle = clampf(echelle, minf(largeur / LARGEUR_MAX, _echelle_zone()), largeur / LARGEUR_MIN)
 
 
 func _zoomer_autour(facteur: float, ecran: Vector2) -> void:
@@ -343,7 +388,7 @@ func _zoomer_autour(facteur: float, ecran: Vector2) -> void:
 		ecran = _vue() * Repere.point_carte(_pose.n, _pose.e)
 	var point := _carte_depuis_ecran(ecran)
 	_regler_echelle(_echelle * facteur)
-	_centre = point - (ecran - size * 0.5) / _echelle
+	_centre = point - (ecran - _point_central()) / _echelle
 	_changer_vue()
 
 
@@ -590,7 +635,10 @@ func _dessiner_nord(c: CanvasItem) -> void:
 	if _etat_joue != null:
 		var gamma := rad_to_deg(_etat_joue.convergence())
 		lignes.append("γ %s%s°" % ["+" if gamma > 0.0005 else "", Unites.nombre(gamma, 3)])
-	lignes.append("Suivi du navire (C)" if _suivi else "Vue libre — C : suivre")
+	if touche_suivi.is_empty():
+		lignes.append("Suivi du navire" if _suivi else "Vue libre")
+	else:
+		lignes.append("Suivi du navire (%s)" % touche_suivi if _suivi else "Vue libre — %s : suivre" % touche_suivi)
 	for i in lignes.size():
 		c.draw_string(police, Vector2(42.0, 24.0 + i * 15.0), lignes[i], HORIZONTAL_ALIGNMENT_LEFT, -1,
 				Habillage.TAILLE_CARTE, Habillage.TEXTE_CARTE)

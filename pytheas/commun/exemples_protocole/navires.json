@@ -12,11 +12,13 @@
           "regime"
         ],
         "d": 20.8,
+        "helices": [],
         "joue": true,
         "modele": "kvlcc2",
         "nom": "propre",
         "nombre_helices": 1.0,
         "nombre_safrans": 1.0,
+        "propulseurs": [],
         "regime_max": 1.27166666667,
         "regime_min": 0.0,
         "titre": "KVLCC2",

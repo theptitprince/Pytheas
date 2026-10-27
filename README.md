@@ -5,7 +5,7 @@
 
 **La physique d'abord : un navire qui répond comme le vrai, puis la passerelle autour.**
 
-![Version](https://img.shields.io/badge/version-0.4.0-2ea44f)
+![Version](https://img.shields.io/badge/version-0.5.0-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DDL-013243?logo=numpy&logoColor=white)
@@ -24,7 +24,8 @@
 > une zone d'essai fictive, à travers le réseau, même sur un seul PC, avec un vent et un courant uniformes
 > réglables à chaud et un prédicteur de manœuvre (silhouettes prédites, vitesses transversales). Sa physique
 > est celle du jalon J1 (modèle MMG : coque, hélice, safran ; 18 grandeurs sur 20 dans les tolérances des
-> valeurs publiées, tous les critères OMI tenus), plus les efforts du vent (Fujiwara et al., 2005). Pas
+> valeurs publiées, tous les critères OMI tenus), plus les efforts du vent (Fujiwara et al., 2005). Second navire
+> (0.5.0) : un ferry bi-hélice de 100 m à propulseur d'étrave, conforme au calcul publié de ses auteurs. Pas
 > encore de marche arrière, de petits fonds ni de vraie zone : ils arrivent aux jalons suivants.
 
 Pytheas est un simulateur de passerelle et de manœuvre pour navires de commerce, inspiré dans son
@@ -35,7 +36,7 @@ passerelle et transmettent les commandes, sur un ou plusieurs écrans, sur un ou
 
 Principe technique : **Python calcule, Godot affiche.** Tout passe par le réseau, même sur un seul PC.
 
-Version actuelle : 0.4.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
+Version actuelle : 0.5.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
 
 ## Sommaire
 
@@ -69,6 +70,7 @@ Première zone prévue : Calais. Navire de validation : KVLCC2. Premier navire j
 | **J0 Fondations** | État 6DDL, contrat des modules, RK4, boucle temps réel, géodésie, format `navire.toml`, squelette Godot | **livré (0.1.0)** |
 | **J1 KVLCC2 en eau profonde** | Coque MMG, hélice, safran ; giration et zig-zag comparés aux valeurs publiées | **livré (0.2.1)** : 18/20 dans les tolérances, 2 écarts consignés |
 | **J1b Poste 2D minimal** | Protocole réseau v0, poste tout-en-un 2D, zone d'essai synthétique, lanceur, exécutables ; vent et courant réglables, prédicteur de manœuvre, journaux de session et rejeu | **livré (0.3.0), complété (0.4.0)**, à valider |
+| Bi-hélice (hors jalon) | Ferry bi-hélice de 100 m (Okuda et al., université d'Hiroshima) : deux lignes d'arbres, safran équivalent, propulseur d'étrave ; touches reconfigurables, pupitre vu du haut | **livré (0.5.0)** : giration et zig-zags conformes au calcul publié |
 | J2 à J5 | Banc d'essais complet, roulis, basse vitesse et 4 quadrants, ferry E-Flexer | à venir |
 | J6 et au-delà | Premier poste complet, environnement, mouillage, capteurs, rejeu, Calais réel, radar, 3D, trafic, instructeur, multi-écrans, Gnomon | à venir |
 
@@ -144,16 +146,22 @@ python -m pytheas --scenario essai_arret
 | `essai_libre` | KVLCC2 à 7,5 nœuds au 000, machine En avant toute, en eau libre : il prend de l'erre ; giration, zig-zag, changements d'allure, arrêt |
 | `essai_chenal` | KVLCC2 à 6 nœuds au 090, dans l'axe de la passe balisée, 1,5 mille avant la première porte |
 | `essai_arret` | KVLCC2 stoppé au 270 dans la rade |
+| `essai_ferry_libre` | Ferry bi-hélice de 100 m à 15,6 nœuds, en eau libre : giration, une seule ligne d'arbres |
+| `essai_ferry_arret` | Ferry bi-hélice stoppé dans la rade : propulseur d'étrave, machines séparées |
 
 | Touche | Effet |
 |---|---|
 | ← → (Maj : par 5°), 0 | Barre par 1° vers bâbord ou tribord, barre à zéro |
-| ↑ ↓ | Transmetteur : position voisine (Stop à En avant toute) |
+| ↑ ↓ | Transmetteur : position voisine (Stop à En avant toute), toutes les lignes d'arbres |
+| R F ; U J | Transmetteur bâbord seul ; tribord seul (navire bi-hélice) |
+| G H ; B | Propulseur d'étrave : 10 % vers bâbord ou tribord ; à zéro |
 | P ou Espace | Pause, reprise |
 | 1 à 5 | Accélération ×1, ×2, ×5, ×10, ×20 (rangée du haut, AZERTY compris) |
 | M | Panneau de manœuvre : vitesses transversales à l'avant et à l'arrière, réglage des silhouettes prédites |
 | V | Silhouettes prédites : afficher, masquer |
 | E | Panneau d'environnement : vent et courant uniformes |
+| Tab | Pupitre vu du haut : leviers, barre et propulseurs, à la souris aussi (masqué par défaut) |
+| F2 | Réglage des touches |
 | Molette ; + − | Zoom autour du curseur (du navire s'il est suivi) ; zoom autour du centre de la carte |
 | Bouton droit ou milieu | Glisser : déplacer la carte |
 | C, Origine | Suivre le navire ; voir toute la zone |
@@ -161,6 +169,11 @@ python -m pytheas --scenario essai_arret
 
 La zone d'essai est fictive (46° N, 6° W) : passe balisée au 090 en région A, îles, côte, plateau rocheux et
 ses cardinales. Le poste signale `À TERRE` et `HORS ZONE` ; il n'y a pas encore d'échouage physique.
+
+**Touches reconfigurables** — F2 ouvre la table des touches : choisir une action (souris, ou ↑ ↓ ← → et Entrée),
+presser la nouvelle touche ; un conflit est signalé ; Ctrl + Retour arrière deux fois remet les touches par défaut.
+Les lettres sont prises par leur place sur le clavier (AZERTY comme QWERTY). La table est gardée dans les données
+de Phileas (`touches.cfg`), comme l'état du pupitre vu du haut (`pupitre.cfg`).
 
 **Prédicteur de manœuvre** — le serveur prolonge le mouvement du navire avec les commandes du moment, dans un
 processus à part, et publie la trajectoire prédite chaque seconde (10 min par défaut). Le poste en dessine les
@@ -312,7 +325,9 @@ La licence de Pytheas n'est pas encore choisie. En attendant, le dépôt ne cont
 - Fossen T. I. (2011). *Handbook of Marine Craft Hydrodynamics and Motion Control.* Wiley.
 - Karney C. F. F. (2011). *Transverse Mercator with an accuracy of a few nanometers.* Journal of Geodesy 85.
 - Moritz H. (1980). *Geodetic Reference System 1980.* Bulletin Géodésique 54.
-- Fujiwara T., Ueno M., Ikeda Y. (2005). *A new estimation method of wind forces and moments acting on ships on the basis of physical component models.* J. JASNAOE 2:243–255.- Godot Engine — documentation et publications officielles. https://docs.godotengine.org · https://github.com/godotengine/godot/releases
+- Fujiwara T., Ueno M., Ikeda Y. (2005). *A new estimation method of wind forces and moments acting on ships on the basis of physical component models.* J. JASNAOE 2:243–255.
+- Okuda R., Yasukawa H. et al. (2019, 2021). Ferry bi-hélice de 100 m : coefficients MMG et essais libres (modèle à safran unique équivalent). Conf. Proc. JASNAOE 28:511–516, 29:477–482, 32:479–484.
+- Yasukawa H., Hirata N., Tanaka S., Ito S. (2011). Efforts de manœuvre d'un navire bi-hélice bi-safran à propulseur d'étrave. J. Japan Inst. Navig. 125:209–219.- Godot Engine — documentation et publications officielles. https://docs.godotengine.org · https://github.com/godotengine/godot/releases
 
 ### Documents utiles
 - OMI — Résolution MSC.137(76), *Normes de manœuvrabilité des navires* ; MSC/Circ.1053.

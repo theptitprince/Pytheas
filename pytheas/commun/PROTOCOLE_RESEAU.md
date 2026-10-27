@@ -19,6 +19,7 @@ facultatif, nouveau message) garde la version.
 |---|---|
 | 0.3.0 (J1b) | Session, description du monde, ordres, simulation, états |
 | 0.4.0 | Prédiction de manœuvre (`bienvenue.prediction`, `v_avant`, `v_arriere`, message `prediction`) ; vent et courant uniformes (message `environnement`, `accuse.environnement`, `etat.environnement`) ; forme canonique et trames d'exemple |
+| 0.5.0 | Navires à plusieurs lignes d'arbres et propulseurs latéraux : `navires.helices`, `navires.propulseurs`, commandes `regime_<nom>` et `propulseur_<nom>` (développement de `regime`, bornage à ±`ORDRE_PROPULSEUR_MAX`), `etat.regimes_ordonnes`, `etat.propulseurs` ; un navire sans hélice nommée ni propulseur garde les trames de la 0.4.0 |
 
 ## 1. Transport
 
@@ -174,10 +175,23 @@ fermeture.
 | navire | chaîne non vide | obligatoire | navire de l'exercice |
 | ordres | objet non vide : nom de commande → nombre | obligatoire | seules les commandes présentes changent |
 
-Commandes connues : celles de la liste `commandes` du navire (message `navires`) : `"barre"` (rad, > 0 à tribord),
-`"regime"` (tr/s). Un nom de navire ou de commande inconnu fait refuser tout le message par le serveur (`erreur`,
-rien n'est appliqué). Une valeur hors limites est bornée (barre à ±`barre_max`, régime à [`regime_min`,
-`regime_max`]) ; l'accusé rend les valeurs retenues. Appliqués au début du pas suivant et journalisés avec son
+Commandes connues : celles de la liste `commandes` du navire (message `navires`) :
+
+| Commande | Unité | Sens |
+|---|---|---|
+| `"barre"` | rad | barre ordonnée, > 0 à tribord ; tous les safrans du même angle |
+| `"regime"` | tr/s | régime ordonné de toutes les lignes d'arbres |
+| `"regime_<nom>"` | tr/s | (0.5.0) régime ordonné de la seule ligne d'arbres `<nom>` ; n'existe que pour un navire à hélices nommées (`helices` du message `navires`) |
+| `"propulseur_<nom>"` | sans dimension, de −1 à +1 | (0.5.0) ordre du propulseur latéral `<nom>` (`propulseurs` du message `navires`) : fraction de son régime maximal ; > 0 pousse vers tribord (pour un propulseur sur l'avant, l'avant abat sur tribord) ; la poussée suit ordre·\|ordre\| |
+
+Un nom de navire ou de commande inconnu fait refuser tout le message par le serveur (`erreur`, rien n'est
+appliqué). Pour un navire à hélices nommées, le serveur **développe** `regime` dès la réception en un
+`regime_<nom>` par hélice, de même valeur ; un `regime_<nom>` présent dans le même message l'emporte sur ce
+développement (`{"regime": 1.5, "regime_tribord": 0.0}` donne `regime_babord` 1,5 et `regime_tribord` 0). Les ordres
+en cours, l'accusé, le journal et le rejeu ne portent alors que des `regime_<nom>`. Un navire sans hélice nommée
+n'a que `regime` (comportement de la 0.4.0). Une valeur hors limites est bornée (barre à ±`barre_max`, régimes,
+`regime` comme `regime_<nom>`, à [`regime_min`, `regime_max`], propulseurs à ±`ORDRE_PROPULSEUR_MAX`) ; l'accusé
+rend les valeurs retenues, après développement et bornage. Appliqués au début du pas suivant et journalisés avec son
 numéro (cahier § 4.8).
 
 ### simulation
@@ -279,6 +293,12 @@ Envoyé pour une version de protocole différente, ou un premier message qui n'e
 {"type": "navires", "navires": [{"nom": "propre", "modele": "kvlcc2", "titre": "KVLCC2", "type_navire": "...", "joue": true, "Lpp": m, "B": m, "d": m, "nombre_safrans": 1, "barre_max": rad, "vitesse_barre": rad/s, "nombre_helices": 1, "regime_min": tr/s, "regime_max": tr/s, "transmetteur": [{"position": "stop", "libelle": "Stop", "regime": tr/s}, ...], "commandes": ["barre", "regime"]}]}
 ```
 
+Navire à deux lignes d'arbres nommées et un propulseur d'étrave (0.5.0), champs ajoutés :
+
+```
+{..., "commandes": ["barre", "regime", "regime_babord", "regime_tribord", "propulseur_etrave"], "helices": [{"nom": "babord", "y": -3.0}, {"nom": "tribord", "y": 3.0}], "propulseurs": [{"nom": "etrave", "x": 40.0, "poussee_max": 22098.0}]}
+```
+
 `navires` : tableau d'objets, un par navire de l'exercice, dans l'ordre du scénario.
 
 | Champ | Type | Présence (défaut) | Sens |
@@ -294,8 +314,13 @@ Envoyé pour une version de protocole différente, ou un premier message qui n'e
 | barre_max | nombre ≥ 0 | obligatoire | rad |
 | vitesse_barre | nombre | obligatoire | rad/s |
 | regime_min, regime_max | nombres, `regime_min` ≤ `regime_max` | obligatoires | tr/s ; `regime_min` vaut 0 en J1b (marche arrière : J4) |
-| transmetteur | tableau d'objets `{position, libelle, regime}`, régimes non décroissants | obligatoire | positions du transmetteur d'ordres ; `position` : chaîne, obligatoire ; `libelle` : chaîne, facultatif (la valeur de `position`) ; `regime` : nombre (tr/s), obligatoire |
-| commandes | tableau de chaînes | obligatoire | commandes que le navire accepte dans `ordres` |
+| transmetteur | tableau d'objets `{position, libelle, regime}`, régimes non décroissants | obligatoire | positions du transmetteur d'ordres, communes à toutes les lignes d'arbres ; `position` : chaîne, obligatoire ; `libelle` : chaîne, facultatif (la valeur de `position`) ; `regime` : nombre (tr/s), obligatoire |
+| commandes | tableau de chaînes | obligatoire | commandes que le navire accepte dans `ordres` (§ 5) |
+| helices | tableau d'objets `{nom, y}` | facultatif (`[]`) | (0.5.0) lignes d'arbres nommées, dans l'ordre des tableaux de régimes de l'état : `nom` (chaîne, obligatoire) donne la commande `regime_<nom>` ; `y` (nombre, obligatoire) : m, position transversale de l'hélice, > 0 à tribord. `[]` : hélice(s) sans nom, commandées par `regime` seulement |
+| propulseurs | tableau d'objets `{nom, x, poussee_max}` | facultatif (`[]`) | (0.5.0) propulseurs latéraux commandables : `nom` (chaîne, obligatoire) donne la commande `propulseur_<nom>` ; `x` (nombre, obligatoire) : m, position longitudinale depuis le milieu de Lpp, > 0 vers l'avant ; `poussee_max` (nombre, obligatoire) : N, poussée à l'ordre ±1, navire stoppé |
+
+Un navire sans hélice nommée ni propulseur est décrit sans les champs `helices` et `propulseurs` : sa description
+est celle de la 0.4.0.
 
 ### accuse
 
@@ -307,7 +332,7 @@ Envoyé pour une version de protocole différente, ou un premier message qui n'e
 | Champ | Type | Présence (défaut) | Sens |
 |---|---|---|---|
 | id | entier ou null | facultatif (`null`) | id du message accepté |
-| ordres | objet (nom de commande → nombre) ou null | facultatif (`null`) | en réponse à `ordres` : valeurs retenues après bornage |
+| ordres | objet (nom de commande → nombre) ou null | facultatif (`null`) | en réponse à `ordres` : valeurs retenues après développement de `regime` (navire à hélices nommées) et bornage, telles qu'elles s'appliqueront |
 | environnement | réglages ou null | facultatif (`null`) | en réponse à `environnement` : vent et courant retenus après bornage, tous deux, tels qu'ils s'appliqueront |
 
 ### erreur
@@ -357,6 +382,12 @@ Envoyé pour une version de protocole différente, ou un premier message qui n'e
 | navires | tableau d'objets (ci-dessous) | obligatoire | navires de l'exercice, dans l'ordre du scénario |
 | environnement | réglages | facultatif (calme : les quatre nombres à 0.0) | vent et courant **en vigueur au pas publié** (0.4.0 ; absent d'un serveur antérieur) |
 
+Navire à deux lignes d'arbres nommées et un propulseur d'étrave (0.5.0), champs ajoutés à chaque navire :
+
+```
+{..., "regime_ordonne": 1.25, "regimes": [2.0, 0.5], "regimes_ordonnes": [2.0, 0.5], "propulseurs": [{"nom": "etrave", "ordre": -0.6, "reel": -0.25}], "alertes": []}
+```
+
 Chaque navire :
 
 | Champ | Type | Présence (défaut) | Sens |
@@ -372,8 +403,10 @@ Chaque navire :
 | v_avant, v_arriere | nombres ou null | facultatifs (`null`) | m/s, vitesses fond transversales (0.4.0), voir ci-dessous |
 | barre_ordonnee | nombre ou null | obligatoire | rad |
 | barres | tableau de (nombre ou null) | obligatoire | rad, barre réelle de chaque safran |
-| regime_ordonne | nombre ou null | obligatoire | tr/s |
+| regime_ordonne | nombre ou null | obligatoire | tr/s ; navire à hélices nommées : moyenne des régimes ordonnés de ses lignes d'arbres |
 | regimes | tableau de (nombre ou null) | obligatoire | tr/s, régime réel de chaque hélice |
+| regimes_ordonnes | tableau de (nombre ou null) | facultatif (`regime_ordonne` répété autant de fois que `regimes` a d'éléments) | (0.5.0) tr/s, régime ordonné de chaque hélice, dans l'ordre de `regimes` (et de `helices` du message `navires`) ; publié pour un navire à hélices nommées |
+| propulseurs | tableau d'objets `{nom, ordre, reel}` | facultatif (`[]`) | (0.5.0) propulseurs latéraux, dans l'ordre de `propulseurs` du message `navires` : `nom` (chaîne, obligatoire) ; `ordre` (nombre ou null, obligatoire) : ordre en cours, de −1 à +1 ; `reel` (nombre ou null, obligatoire) : ordre réel, qui suit l'ordre avec la montée de la poussée |
 | alertes | tableau de chaînes | obligatoire | parmi `ALERTES` ; vide en temps normal |
 
 - Le client écarte un état dont le pas est inférieur au dernier reçu (datagrammes déréglés) ; un pas égal est normal
@@ -385,6 +418,9 @@ Chaque navire :
   illisible.
 - `environnement` : réglages appliqués au pas publié ; un réglage accepté en pause n'y paraît qu'à la reprise (il
   est appliqué au début du pas suivant), l'accusé le rend aussitôt.
+- `regimes_ordonnes`, `propulseurs` (0.5.0) : le serveur ne publie `regimes_ordonnes` que pour un navire à hélices
+  nommées, et `propulseurs` que pour un navire qui en a ; un navire sans hélice nommée ni propulseur publie
+  exactement l'état de la 0.4.0. La forme canonique les complète toujours de leur défaut.
 
 ### prediction (serveur → client)
 
@@ -445,6 +481,7 @@ développement). Un point non fini (calcul divergent) rend toute la prédiction 
 | PERIODE_PREDICTION | 1.0 | s : nouvelle prédiction dès qu'autant de simulation s'est écoulée ; renvoi |
 | VENT_MAX | 50.0 | m/s, vitesse maximale du vent réglé |
 | COURANT_MAX | 5.0 | m/s, vitesse maximale du courant réglé |
+| ORDRE_PROPULSEUR_MAX | 1.0 | ordre d'un propulseur latéral (fraction de son régime maximal), borné à ±ORDRE_PROPULSEUR_MAX (0.5.0) |
 | ENTIER_MAX | 9007199254740991 | 2⁵³ − 1 : plus grand entier du protocole |
 | IMBRICATION_MAX | 32 | niveaux d'objets et de tableaux d'une trame, l'objet du message compris (les messages en emploient 5 au plus ; Godot 4.7.2 refuse au-delà d'environ 1 000, Python lit jusqu'à environ 10⁴) |
 | GENRES_BALISES | `laterale_babord`, `laterale_tribord`, `cardinale_nord`, `cardinale_est`, `cardinale_sud`, `cardinale_ouest`, `danger_isole`, `eaux_saines`, `speciale` | balisage AISM, région A |
@@ -452,8 +489,9 @@ développement). Un point non fini (calcul divergent) rend toute la prédiction 
 
 ## 10. Bornes et contrôles du serveur
 
-Ce que vérifie le serveur au-delà de la lecture (§ 4.2) : nom de navire et commandes connus (`ordres`), accélération
-au plus 20 (`simulation`), bornage des valeurs (`ordres`, `environnement`), jeton connu (`abonnement`). Une trame
+Ce que vérifie le serveur au-delà de la lecture (§ 4.2) : nom de navire et commandes connus (`ordres`, après le
+développement de `regime` pour un navire à hélices nommées), accélération au plus 20 (`simulation`), bornage des
+valeurs (`ordres` : barre, régimes, propulseurs ; `environnement`), jeton connu (`abonnement`). Une trame
 invalide ou refusée par ces contrôles vaut `erreur` (avec l'`id` du message s'il est lisible), et la session
 continue ; une ligne trop longue vaut `erreur` puis fermeture (la suite du flux ne se resynchronise pas) ; un
 datagramme invalide est ignoré sans réponse.
@@ -469,7 +507,15 @@ Dossier `pytheas/commun/exemples_protocole/` (versionné) : un fichier JSON par 
   l'erreur est libre).
 
 Chaque type de message y figure au moins une fois. Les trames tirées du serveur (état, prédiction, description du
-navire) y ont leurs nombres arrondis à 12 chiffres significatifs (§ 4.4). Essais : Python,
+navire) y ont leurs nombres arrondis à 12 chiffres significatifs (§ 4.4). Les ajouts de la 0.5.0 ont les leurs.
+`navires_bihelice` est le message `navires` du serveur pour le scénario `essai_ferry_libre` (navire
+`ferry_hiroshima`), au champ inconnu `sens` près, à 12 chiffres significatifs : il est à régénérer à chaque
+changement de `bibliotheque/navires/ferry_hiroshima/navire.toml` qui touche la description du navire (dimensions,
+transmetteur, hélices, propulseurs, dont `poussee_max_N`) ; `tests/noyau/test_noyau_bihelice.py` l'exige. Les refus
+`navires_helice*` et `navires_propulseur*` en dérivent (une seule règle enfreinte chacun) : à régénérer avec lui
+pour rester lisibles, leur refus n'en dépend pas. Les autres ajouts (`etat_bihelice`, `etat_bihelice_par_defaut`,
+`etat_propulseur_divergent`, `ordres_bihelice`, `ordres_regime_et_ligne`, `accuse_ordres_bihelice` ; refus
+`etat_regimes_ordonnes_*`, `etat_propulseur*`) ont des valeurs d'illustration. Essais : Python,
 `tests/noyau/test_exemples_protocole.py` (toutes les trames valides donnent exactement leur `lu`, toutes les
 invalides sont refusées, chaque nombre est dans le domaine de lecture exacte du § 4.4, et les messages que le
 serveur produit en service se relisent) ; GDScript, `phileas/tests/test_exemples_protocole.gd` (mêmes `lu`, nombres
@@ -483,9 +529,9 @@ rien relire par `json_strict.gd` — chaînes en octets UTF-8, nombres en motifs
 
 | Cahier (§ 4.4) | Protocole 0 | Suite |
 |---|---|---|
-| UDP en paquets binaires (`struct`) à 20–50 Hz | UDP en JSON à 10 Hz (`PERIODE_ETATS`) : un seul codage, lisible et testé des deux côtés par les mêmes trames ; le poste 2D interpole entre deux états. Un état fait environ 650 octets par navire : au-delà d'une douzaine de navires, il ne tient plus dans un datagramme | choix de la version 0, à revoir avec le protocole enrichi du jalon J6 |
+| UDP en paquets binaires (`struct`) à 20–50 Hz | UDP en JSON à 10 Hz (`PERIODE_ETATS`) : un seul codage, lisible et testé des deux côtés par les mêmes trames ; le poste 2D interpole entre deux états. Un état fait environ 650 octets par navire (850 au plus pour un navire à deux lignes d'arbres et un propulseur, 0.5.0) : au-delà d'une douzaine de navires, il ne tient plus dans un datagramme | choix de la version 0, à revoir avec le protocole enrichi du jalon J6 |
 | Empreinte du paquet de zone vérifiée pour chaque client | Pas de paquet de zone en J1b : la zone synthétique est décrite en entier par le message `zone` | avec le premier paquet de zone (Calais) |
-| Description du navire : dimensions, postes de vue, feux | Dimensions, commandes et transmetteur seulement | postes de vue et feux avec la vue 3D |
+| Description du navire : dimensions, postes de vue, feux | Dimensions, commandes et transmetteur seulement ; hélices nommées et propulseurs latéraux (0.5.0) | postes de vue et feux avec la vue 3D |
 | Rôles : passerelle (un navire), instructeur (tous droits), observateur | Tout client commande tout navire et règle l'environnement | avec la station instructeur |
 | Mesures des capteurs, vidéo radar | Absentes : le poste affiche la vérité (avant J8) | jalons J8 et suivants |
 | Diffusion de présence sur le réseau local (option) | Absente : adresse dans `config_locale.toml` | option non planifiée |
@@ -495,8 +541,8 @@ rien relire par `json_strict.gd` — chaînes en octets UTF-8, nombres en motifs
 ### Documents utilisés
 
 - Cahier des charges de Pytheas (ETDEL, 2026) : § 3 (contraintes), § 4.4 (réseau et protocole), § 4.7 (conventions,
-  repères et signes), § 4.8 (déterminisme), § 5.2 (courant), § 5.7 (vent), § 5.8 (courant et marée), § 11.1 (poste
-  tout-en-un 2D), § 15 (jalon J1b).
+  repères et signes), § 4.8 (déterminisme), § 5.2 (courant), § 5.4 (plusieurs lignes d'arbres), § 5.6 (propulseurs
+  latéraux), § 5.7 (vent), § 5.8 (courant et marée), § 11.1 (poste tout-en-un 2D), § 15 (jalon J1b).
 - IETF — RFC 8259, *The JavaScript Object Notation (JSON) Data Interchange Format*, 2017.
   https://www.rfc-editor.org/rfc/rfc8259
 - IETF — RFC 3629, *UTF-8, a transformation format of ISO 10646*, 2003. https://www.rfc-editor.org/rfc/rfc3629

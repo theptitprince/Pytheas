@@ -6,32 +6,44 @@ lue sur la première branche du zig-zag 10/10, identique à l'essai séparé jus
 pas. Les grandeurs sont comparées aux valeurs calculées publiées (annexe A) et, pour un navire de 100 m et plus,
 aux critères OMI. Aucun écart n'est « corrigé » : il est consigné.
 
+Navire à deux lignes d'arbres nommées et à propulseur latéral (étape bi-hélice, 0.5.0) : régime ordonné par ligne
+d'arbres (`manoeuvres.ordres_regime`) ; essais « lignes » (une seule ligne en avant, moment des hélices N_P) et
+« propulseur » (propulseur latéral à l'arrêt et en route), module `bihelice`. Conditions d'essai publiées
+(`references.CONDITIONS_ESSAI`) imposées à la place de [essais] du navire.toml quand elles existent ; variantes
+d'un calcul publié (`references.VARIANTES`, ex. Cal.(1) et Cal.(2) d'Okuda et al. 2021) forcées par une clé de
+réglage du modèle, jamais par un coefficient.
+
 Modèle comparé : les valeurs calculées publiées (Yasukawa & Yoshimura 2015) sont celles du MMG sans effort
 aérodynamique. Les essais tournent donc sur le modèle du navire sans les modules MODULES_HORS_REFERENCE (§ 4.5 : tout
 module peut être désactivé) : la résistance de l'air du navire en route (module vent, J1b) en changerait le point
 d'autopropulsion (+0,95 % sur le régime du KVLCC2) et les girations (A′_D et D′_T de −0,4 % sur tribord). Le coût d'un
-pas est mesuré sur le modèle complet, celui de l'exercice.
+pas est mesuré sur le modèle complet, celui de l'exercice. Le module propulseurs_lateraux est écarté de même
+(aucun propulseur dans le modèle d'Okuda et al. 2021 ; à ordre nul il ne doit rien donner) ; les essais du
+propulseur se font sur le modèle complet.
 """
 
 from __future__ import annotations
 
+import copy
+import dataclasses
 import math
 from dataclasses import dataclass, field
 
-from pytheas.banc_essais import grandeurs, references
+from pytheas.banc_essais import bihelice, grandeurs, references
 from pytheas.banc_essais.manoeuvres import (
     CoutPas, Enregistrement, PointAutopropulsion, a_des_modules, environnement_essai, mesurer_cout_pas,
-    point_autopropulsion,
+    noms_helices, noms_propulseurs, point_autopropulsion, transposer_etat,
     simuler_giration, simuler_zigzag, vitesse_essai,
 )
 from pytheas.commun.bibliotheque import lire_navire
 from pytheas.serveur.monde import PAS_NOMINAL
 from pytheas.serveur.navire import modele_depuis_navire
 
-ESSAIS = ("autopropulsion", "giration", "zigzag", "cout")
+ESSAIS = ("autopropulsion", "giration", "zigzag", "lignes", "propulseur", "cout")
 BARRE_GIRATION = math.radians(35.0)
 MODULES_REQUIS = ("coque", "helices", "safrans")
-MODULES_HORS_REFERENCE = ("vent",)      # absents du modèle des valeurs calculées publiées (voir l'en-tête)
+# Absents du modèle des valeurs calculées publiées (voir l'en-tête).
+MODULES_HORS_REFERENCE = ("vent", "propulseurs_lateraux")
 
 
 class ModelesAbsents(RuntimeError):
@@ -67,6 +79,21 @@ class Campagne:
     initiales: dict[int, grandeurs.GirationInitiale] = field(default_factory=dict)
     cout: CoutPas | None = None
     lignes: list[Ligne] = field(default_factory=list)
+    # Étape bi-hélice (0.5.0)
+    variante: str | None = None                 # clé de references.VARIANTES[navire]
+    libelle_variante: str = ""
+    conditions: str = ""                        # source des conditions d'essai publiées, s'il y en a
+    helices: tuple[str, ...] = ()               # lignes d'arbres nommées
+    regime_publie: float | None = None          # tr/s, régime publié au point d'essai
+    regime_recalcule: float | None = None       # tr/s, point d'autopropulsion recalculé sur les valeurs publiées
+    lignes_seules: dict[str, bihelice.LigneSeule] = field(default_factory=dict)   # par ligne stoppée
+    controles_NP: list[bihelice.ControleNP] = field(default_factory=list)
+    propulseurs: list[bihelice.EssaiPropulseur] = field(default_factory=list)
+
+    @property
+    def cle(self) -> str:
+        """Clé des valeurs cibles : le navire, ou « navire/variante »."""
+        return self.navire if self.variante is None else f"{self.navire}/{self.variante}"
 
     @property
     def L_sur_V(self) -> float:
@@ -86,23 +113,70 @@ def verifier_modules(modele) -> None:
         raise ModelesAbsents(f"modules physiques absents : {manquants}")
 
 
+def appliquer_surcharges(donnees: dict, surcharges) -> dict:
+    """Copie de `donnees` où chaque clé de `surcharges` ((clé, valeur), …) reçoit sa valeur.
+
+    La clé est cherchée dans toutes les tables du navire.toml (tables et listes de tables) ; elle doit y être
+    présente exactement une fois, sinon ValueError : le banc ne crée ni ne devine aucun réglage.
+    """
+    donnees = copy.deepcopy(donnees)
+    for cle, valeur in surcharges:
+        trouvees: list[dict] = []
+
+        def chercher(objet) -> None:
+            if isinstance(objet, dict):
+                if cle in objet:
+                    trouvees.append(objet)
+                for sous in objet.values():
+                    chercher(sous)
+            elif isinstance(objet, list):
+                for sous in objet:
+                    chercher(sous)
+
+        chercher(donnees)
+        if len(trouvees) != 1:
+            raise ValueError(f"clé « {cle} » trouvée {len(trouvees)} fois dans le navire (une attendue)")
+        trouvees[0][cle] = valeur
+    return donnees
+
+
 def executer(navire: str, essais=ESSAIS, dt: float = PAS_NOMINAL, cap_giration: float = 2.0 * math.pi,
-             journal=print) -> Campagne:
-    """Campagne J1 sur `navire` (nom dans la bibliothèque). Lève ModelesAbsents si la physique manque."""
-    donnees = lire_navire(navire)
+             journal=print, variante: str | None = None, donnees: dict | None = None) -> Campagne:
+    """Campagne J1 sur `navire` (nom dans la bibliothèque). Lève ModelesAbsents si la physique manque.
+
+    `variante` : clé de references.VARIANTES[navire] (réglage du modèle forcé, essais restreints à ceux de la
+    variante). `donnees` : données du navire déjà lues (ex. copie de travail d'un navire.toml), à la place de
+    celles de la bibliothèque ; `navire` reste le nom qui donne les références et les conditions d'essai.
+    """
+    donnees = lire_navire(navire) if donnees is None else copy.deepcopy(donnees)
+    libelle = ""
+    if variante is not None:
+        v = references.VARIANTES[navire][variante]
+        donnees = appliquer_surcharges(donnees, v.surcharges)
+        essais = tuple(e for e in essais if e in v.essais)
+        libelle = v.libelle
     complet = modele_depuis_navire(donnees)
     modele = modele_depuis_navire(donnees, desactives=MODULES_HORS_REFERENCE)
     verifier_modules(modele)
-    Lpp, U0 = donnees["dimensions"]["Lpp"], vitesse_essai(donnees)
+    conditions = references.CONDITIONS_ESSAI.get(navire)
+    Lpp = donnees["dimensions"]["Lpp"]
+    U0 = vitesse_essai(donnees) if conditions is None else conditions.U0
     env = environnement_essai(donnees)
     desactives = tuple(nom for nom in MODULES_HORS_REFERENCE
                        if nom in {module.nom for module in complet.modules})
     c = Campagne(navire, Lpp, U0, dt, env.masse_volumique_eau, desactives)
+    c.variante, c.libelle_variante = variante, libelle
+    c.conditions = "" if conditions is None else conditions.source
+    c.helices = noms_helices(donnees)
+    c.regime_publie = references.REGIME_PUBLIE.get(navire)
+    if navire == "ferry_hiroshima_maquette":
+        f = references.DONNEES_FERRY[navire]
+        c.regime_recalcule = references.regime_equilibre_publie(U0, f.Lpp, f.d, f.D_P)
 
-    journal(f"[{navire}] point d'autopropulsion à U₀ = {U0:.4f} m/s…")
+    journal(f"[{c.cle}] point d'autopropulsion à U₀ = {U0:.4f} m/s…")
     D_P = donnees.get("helices", [{}])[0].get("D_P", 1.0)
-    c.point = point_autopropulsion(modele, U0, regime_depart=U0 / D_P, env=env, dt=dt)
-    journal(f"[{navire}]   n = {c.point.regime:.6f} tr/s (u̇ résiduel {c.point.u_point:.2e} m/s²)")
+    c.point = point_autopropulsion(modele, U0, regime_depart=U0 / D_P, env=env, dt=dt, helices=c.helices)
+    journal(f"[{c.cle}]   n = {c.point.regime:.6f} tr/s (u̇ résiduel {c.point.u_point:.2e} m/s²)")
 
     if "giration" in essais:
         for sens in (+1, -1):
@@ -120,16 +194,32 @@ def executer(navire: str, essais=ESSAIS, dt: float = PAS_NOMINAL, cap_giration: 
                 c.depassements[(barre_deg, sens)] = grandeurs.depassements_zigzag(rec.t, rec.psi, angle, sens)
                 if barre_deg == 10:
                     c.initiales[sens] = grandeurs.giration_initiale(rec.t, rec.n, rec.e, rec.psi, angle)
+    if "lignes" in essais and set(c.helices) == {"babord", "tribord"}:
+        for stoppee in ("tribord", "babord"):
+            journal(f"[{c.cle}] ligne {stoppee} stoppée, l'autre en avant…")
+            c.lignes_seules[stoppee] = bihelice.essai_ligne_seule(modele, c.point, U0, Lpp, stoppee, dt, env)
+        if navire in references.DONNEES_FERRY:
+            n = c.point.regime
+            for regimes in ({"babord": n, "tribord": 0.5 * n}, {"babord": 0.5 * n, "tribord": n}):
+                c.controles_NP.append(bihelice.controle_N_P(modele, c.point, U0, regimes,
+                                                            references.DONNEES_FERRY[navire], env))
+    if "propulseur" in essais and navire in references.DONNEES_FERRY:
+        for indice, nom in enumerate(noms_propulseurs(donnees)):
+            journal(f"[{c.cle}] propulseur {nom} : à l'arrêt et en route…")
+            c.propulseurs.append(bihelice.essai_propulseur(
+                complet, c.helices, nom, indice, references.DONNEES_FERRY[navire], Lpp, env, dt,
+                regime_par_vitesse=c.point.regime / U0))
     if "cout" in essais:
         journal(f"[{navire}] coût d'un pas…")
-        c.cout = mesurer_cout_pas(complet, c.point, dt=dt, env=env)
+        point_complet = dataclasses.replace(c.point, etat=transposer_etat(c.point.etat, modele, complet))
+        c.cout = mesurer_cout_pas(complet, point_complet, dt=dt, env=env)
     c.lignes = tableau_conformite(c)
     return c
 
 
 def tableau_conformite(c: Campagne) -> list[Ligne]:
     """Lignes du tableau : valeur, cible publiée (s'il y en a), critère OMI (navire ≥ 100 m)."""
-    cibles = references.VALEURS_CIBLES.get(c.navire, {})
+    cibles = references.VALEURS_CIBLES.get(c.cle, {})
     libres = references.ESSAIS_LIBRES.get(c.navire, {})
     lignes: list[Ligne] = []
 

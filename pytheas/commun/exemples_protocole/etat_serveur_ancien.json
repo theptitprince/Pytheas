@@ -28,9 +28,13 @@
         "lon": -5.9173883,
         "n": -599.999288721,
         "nom": "propre",
+        "propulseurs": [],
         "r": 0.0,
         "regime_ordonne": 0.0,
         "regimes": [
+          0.0
+        ],
+        "regimes_ordonnes": [
           0.0
         ],
         "route_fond": null,

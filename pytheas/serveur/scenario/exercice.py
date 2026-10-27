@@ -19,6 +19,16 @@ scénario, son modèle physique et ce qu'un poste doit savoir pour le commander 
 Les ordres initiaux (barre, régime) sont déposés par `Monde.recevoir` avant le premier pas : appliqués au début du
 pas 0 et journalisés avec son numéro, comme tout ordre (§ 4.8).
 
+Navire à hélices nommées et propulseurs latéraux (0.5.0, ferry bi-hélice ; noms des commandes, développement de
+« regime » et bornage : `pytheas.serveur.commandes`). Ordres initiaux, une valeur par ligne d'arbres et par
+propulseur, jamais « regime » tel quel :
+- lignes d'arbres : regime_tr_min ou « autopropulsion » (point d'autopropulsion à vitesse_noeuds, le même régime
+  ordonné à toutes les lignes) donnent le même régime à toutes ; regimes_tr_min = { babord = …, tribord = … } donne
+  celui de chaque ligne, toutes les lignes nommées du navire exigées (une ligne stoppée s'écrit = 0.0) ; une ligne
+  seule en marche ou deux régimes différents ne font pas un équilibre : le navire évolue dès le premier pas ;
+- propulseurs : propulseurs = { etrave = … } (fraction du régime maximal, de −1 à +1, > 0 poussant vers tribord),
+  0 pour un propulseur absent de la table ; la poussée réelle est établie sous l'ordre au départ, comme la barre.
+
 Environnement : le monde reçoit le fournisseur d'environnement de l'exercice (`fournisseur_environnement`, seul
 endroit qui le choisit) et les réglages initiaux de la section [environnement] du scénario (vent et courant
 uniformes, calme par défaut ; nœuds et degrés vrais du fichier → m/s et radians). Le fournisseur est un objet
@@ -36,13 +46,18 @@ départ, exprimé dans le repère navire ; le point d'autopropulsion se cherche 
 l'état initial : le navire y répond dès le premier pas (dérive, perte de vitesse), limite connue de J1b.
 
 Commandes d'un navire : « barre » s'il a un module safrans, « regime » s'il a un module machine (contrat des
-commandes de `pytheas.serveur.physique`). Bornes : barre à ±barre_max (le plus petit des [[safrans]]), régime dans
-[regime_min, regime_max] avec regime_min = 0 (marche arrière : J4) et regime_max de [transmetteur]. Un navire non
-joué sans [transmetteur] a pour régime maximal son régime de départ.
+commandes de `pytheas.serveur.physique`), plus « regime_<nom> » par hélice nommée et « propulseur_<nom> » par
+propulseur latéral commandable (`commandes.commandes_modele`). Bornes : barre à ±barre_max (le plus petit des
+[[safrans]]), régimes dans [regime_min, regime_max] avec regime_min = 0 (marche arrière : J4) et regime_max de
+[transmetteur], propulseurs dans [−1, 1]. Un navire non joué sans [transmetteur] a pour régime maximal son plus
+grand régime de départ.
 
 Refus (ErreurBibliotheque, message en clair) : fichier absent ou mal formé, modèle physique incomplet, navire joué
 sans [transmetteur], navire hors de l'emprise ou à terre au départ (étrave, arrière, flancs ou milieu), barre
-au-delà de barre_max, régime au-delà de regime_max, accélération hors de ]0, ACCELERATION_MAX].
+au-delà de barre_max, régime au-delà de regime_max, accélération hors de ]0, ACCELERATION_MAX] ; regimes_tr_min
+pour un navire sans hélice nommée, ou qui omet une ligne d'arbres ou en nomme une que le navire n'a pas ;
+propulseurs qui nomment un propulseur que le navire ne commande pas ; valeurs hors de leur domaine (vérifiées aussi
+par `lire_scenario`).
 """
 
 from __future__ import annotations
@@ -50,23 +65,22 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Mapping
+from typing import Any, Mapping
 
 import numpy as np
 
 from pytheas.banc_essais.manoeuvres import NOEUD, etablir_actionneurs, point_autopropulsion
 from pytheas.commun.bibliotheque import ErreurBibliotheque, chemin_navire, lire_navire, lire_scenario
-from pytheas.commun.protocole import NAVIRES, angle_0_2pi
+from pytheas.commun.protocole import ORDRE_PROPULSEUR_MAX, angle_0_2pi
 from pytheas.commun.types import Commandes, EnvironnementLocal, EtatNavire, ReglagesEnvironnement
 from pytheas.commun.zone import Zone, charger_zone
+from pytheas.serveur import commandes as commandes_serveur
 from pytheas.serveur.boucle import ACCELERATION_MAX
 from pytheas.serveur.environnement import EnvironnementUniforme
 from pytheas.serveur.integrateur import ModeleNavire, matrice_rotation
 from pytheas.serveur.monde import PAS_NOMINAL, FournisseurEnvironnement, Monde
 from pytheas.serveur.navire import modele_depuis_navire
 
-# Commande → module qui la lit (contrat des commandes du registre pytheas.serveur.physique).
-COMMANDES_MODULES = (("barre", "safrans"), ("regime", "machine"))
 REGIME_MIN = 0.0          # tr/s : positions en avant seulement (marche arrière : J4)
 
 
@@ -84,30 +98,24 @@ class NavireExercice:
     regime_min: float                 # tr/s
     regime_max: float                 # tr/s
     transmetteur: tuple[dict, ...]    # ({"position": str, "libelle": str, "regime": tr/s}, ...), régime croissant
-    commandes: tuple[str, ...]        # ("barre", "regime")
+    # ("barre", "regime") ; navire à hélices nommées et propulseurs (0.5.0) : puis « regime_<nom> » par hélice et
+    # « propulseur_<nom> » par propulseur commandable (`commandes.commandes_modele`).
+    commandes: tuple[str, ...]
 
     def bornes(self) -> dict[str, tuple[float, float]]:
-        """Intervalle permis de chaque commande du navire (SI)."""
-        intervalles = {"barre": (-self.barre_max, self.barre_max), "regime": (self.regime_min, self.regime_max)}
-        return {commande: intervalles[commande] for commande in self.commandes}
+        """Intervalle permis de chaque commande du navire (SI ; propulseurs : fraction de −1 à +1) :
+        `pytheas.serveur.commandes.bornes_commandes`, celles du serveur réseau."""
+        return commandes_serveur.bornes_commandes(self)
 
     def borner(self, ordres: Mapping[str, float]) -> dict[str, float]:
-        """Ordres ramenés dans leurs bornes (barre à ±barre_max, régime à [regime_min, regime_max]).
+        """Ordres développés (« regime » en « regime_<nom> » pour un navire à hélices nommées) puis ramenés dans leurs
+        bornes (barre à ±barre_max, régimes à [regime_min, regime_max], propulseurs à [−1, 1]) :
+        `pytheas.serveur.commandes.borner_ordres`, comme le serveur réseau.
 
         KeyError (argument : nom de la commande) pour une commande que le navire n'a pas ; ValueError pour une
         valeur qui n'est pas un nombre fini. Rien n'est retenu si un seul ordre est refusé.
         """
-        bornes = self.bornes()
-        retenus: dict[str, float] = {}
-        for commande, valeur in ordres.items():
-            if commande not in bornes:
-                raise KeyError(commande)
-            valeur = float(valeur)
-            if not math.isfinite(valeur):
-                raise ValueError(f"ordre « {commande} » : {valeur} n'est pas un nombre fini")
-            bas, haut = bornes[commande]
-            retenus[commande] = min(max(valeur, bas), haut)
-        return retenus
+        return commandes_serveur.borner_ordres(self, ordres)
 
     def description(self) -> dict:
         """Une entrée du message « navires » du protocole v0 (SI : m, rad, rad/s, tr/s)."""
@@ -147,8 +155,9 @@ class Exercice:
     navire_joue: str
 
     def message_navires(self) -> dict:
-        """Message « navires » complet du protocole v0."""
-        return {"type": NAVIRES, "navires": [navire.description() for navire in self.navires.values()]}
+        """Message « navires » complet, celui que publie le serveur réseau (`commandes.message_navires` : hélices
+        nommées et propulseurs en plus de `NavireExercice.description` pour un navire qui en a)."""
+        return commandes_serveur.message_navires(self)
 
 
 def fournisseur_environnement(zone: Zone) -> FournisseurEnvironnement:
@@ -228,8 +237,10 @@ def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement
         raise ErreurBibliotheque(f"{lieu} : un navire joué doit avoir une section [transmetteur] dans "
                                  f"{chemin_navire(modele_bibliotheque)}")
 
-    modules = {module.nom for module in modele.modules}
-    commandes = tuple(commande for commande, module in COMMANDES_MODULES if module in modules)
+    commandes = commandes_serveur.commandes_modele(modele)
+    # Lignes d'arbres que commande « regime_<nom> » (hélices nommées et module machine) ; () : « regime » seul.
+    lignes = tuple(nom for nom in modele.noms_helices if commandes_serveur.commande_regime(nom) in commandes)
+    propulseurs = commandes_serveur.propulseurs_commandables(modele)
     safrans = donnees.get("safrans", []) if "barre" in commandes else []
     # Mêmes lectures que le module safrans, qui a déjà validé ces clés en construisant le modèle.
     barre_max = min((math.radians(float(s["barre_max_deg"])) for s in safrans), default=0.0)
@@ -241,14 +252,31 @@ def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement
         raise ErreurBibliotheque(f"{lieu} : barre_deg = {description['barre_deg']:g} au-delà de "
                                  f"±{math.degrees(barre_max):g}° (barre maximale du navire)")
     vitesse = description["vitesse_noeuds"] * NOEUD
-    if "regime_tr_min" in description:
-        regime = description["regime_tr_min"] / 60.0
-    elif vitesse > 0.0:
-        regime = _regime_autopropulsion(lieu, modele, donnees, commandes, vitesse, environnement, dt)
+    # Régime de chaque ligne d'arbres ({"": régime} pour un navire sans hélice nommée), en tr/s.
+    if "regimes_tr_min" in description:
+        if not lignes:
+            raise ErreurBibliotheque(f"{lieu} : regimes_tr_min impossible, le navire n'a pas d'hélice nommée "
+                                     "([[helices]] nom) : utiliser regime_tr_min")
+        par_ligne = _table_de_noms(lieu, "regimes_tr_min", description["regimes_tr_min"], lignes, "", 0.0, math.inf)
+        manquantes = [nom for nom in lignes if nom not in par_ligne]
+        if manquantes:
+            raise ErreurBibliotheque(f"{lieu} : regimes_tr_min sans le régime de la ligne d'arbres "
+                                     f"{', '.join(manquantes)} (une entrée par ligne : {', '.join(lignes)})")
+        regimes = {nom: par_ligne[nom] / 60.0 for nom in lignes}
     else:
-        regime = 0.0
-    if regime > 0.0 and "regime" not in commandes:
+        if "regime_tr_min" in description:
+            regime = description["regime_tr_min"] / 60.0
+        elif vitesse > 0.0:
+            regime = _regime_autopropulsion(lieu, modele, donnees, commandes, lignes, vitesse, environnement, dt)
+        else:
+            regime = 0.0
+        regimes = dict.fromkeys(lignes or ("",), regime)
+    if any(regime > 0.0 for regime in regimes.values()) and "regime" not in commandes:
         raise ErreurBibliotheque(f"{lieu} : régime demandé, mais le navire n'a pas de machine")
+    ordres_propulseurs = _table_de_noms(lieu, "propulseurs", description.get("propulseurs", {}), propulseurs,
+                                        "propulseur latéral commandable ([[propulseurs]] et module "
+                                        f"{commandes_serveur.MODULE_PROPULSEURS})", -ORDRE_PROPULSEUR_MAX,
+                                        ORDRE_PROPULSEUR_MAX)
 
     if "transmetteur" in donnees:
         section = donnees["transmetteur"]
@@ -256,10 +284,12 @@ def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement
                               "regime": position["regime_tr_min"] / 60.0} for position in section["positions"])
         regime_max = section["regime_max_tr_min"] / 60.0
     else:
-        transmetteur, regime_max = (), regime
-    if regime > regime_max:
-        raise ErreurBibliotheque(f"{lieu} : régime de départ {regime * 60.0:.2f} tr/min au-delà du régime maximal "
-                                 f"{regime_max * 60.0:.2f} tr/min de [transmetteur]")
+        transmetteur, regime_max = (), max(regimes.values())
+    for ligne, regime in regimes.items():
+        if regime > regime_max:
+            ligne = f" de la ligne d'arbres {ligne}" if ligne else ""
+            raise ErreurBibliotheque(f"{lieu} : régime de départ{ligne} {regime * 60.0:.2f} tr/min au-delà du "
+                                     f"régime maximal {regime_max * 60.0:.2f} tr/min de [transmetteur]")
 
     # Position et cap.
     lat, lon = description["lat"], description["lon"]
@@ -274,7 +304,12 @@ def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement
         if zone.a_terre(n_point, e_point):
             raise ErreurBibliotheque(f"{lieu} : {point} à terre au départ ({position}, zone « {zone.nom} »)")
 
-    ordres = {commande: valeur for commande, valeur in (("barre", barre), ("regime", regime)) if commande in commandes}
+    ordres = {"barre": barre} if "barre" in commandes else {}
+    if "regime" in commandes:       # navire à hélices nommées : un ordre par ligne, jamais « regime » tel quel
+        ordres.update({commandes_serveur.commande_regime(nom): regimes[nom] for nom in lignes} if lignes
+                      else {"regime": regimes[""]})
+    ordres.update({commandes_serveur.commande_propulseur(nom): ordres_propulseurs.get(nom, 0.0)
+                   for nom in propulseurs})
     eta = (n, e, 0.0, 0.0, 0.0, cap_grille)
     # Vitesse fond : vitesse relative à l'eau de la route droite établie, plus le courant au milieu (repère navire).
     dans_l_eau = modele.etat_initial(eta=eta, nu=(vitesse, 0.0, 0.0, 0.0, 0.0, 0.0))
@@ -299,14 +334,38 @@ def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement
     return navire, etat, ordres
 
 
+def _table_de_noms(lieu: str, cle: str, table: Any, noms: tuple[str, ...], sans: str, bas: float,
+                   haut: float) -> dict[str, float]:
+    """Table { nom = nombre } d'une entrée [[navires]] (regimes_tr_min, propulseurs) : noms parmi ceux du navire,
+    nombres finis dans [bas, haut]. Forme et domaine sont déjà vérifiés par lire_scenario ; contrôlés ici aussi pour
+    une entrée qui ne vient pas d'un fichier."""
+    if not isinstance(table, Mapping):
+        raise ErreurBibliotheque(f"{lieu} : {cle} doit être une table {{ nom = nombre, … }}")
+    if table and not noms:
+        raise ErreurBibliotheque(f"{lieu} : {cle} impossible, le navire n'a pas de {sans}")
+    valeurs: dict[str, float] = {}
+    for nom, valeur in table.items():
+        if nom not in noms:
+            raise ErreurBibliotheque(f"{lieu} : {cle} : « {nom} » inconnu du navire ({', '.join(noms)})")
+        if (isinstance(valeur, bool) or not isinstance(valeur, (int, float)) or not math.isfinite(valeur)
+                or not bas <= valeur <= haut):
+            intervalle = f"[{bas:g}, {haut:g}]" if math.isfinite(haut) else f"[{bas:g}, +∞["
+            raise ErreurBibliotheque(f"{lieu} : {cle}.{nom} = {valeur!r} : nombre de {intervalle} attendu")
+        valeurs[nom] = float(valeur)
+    return valeurs
+
+
 def _regime_autopropulsion(lieu: str, modele: ModeleNavire, donnees: dict, commandes: tuple[str, ...],
-                           vitesse: float, environnement: EnvironnementLocal, dt: float) -> float:
-    """Régime (tr/s) du point d'autopropulsion à `vitesse` (m/s), barre nulle (point_autopropulsion du banc)."""
+                           lignes: tuple[str, ...], vitesse: float, environnement: EnvironnementLocal,
+                           dt: float) -> float:
+    """Régime (tr/s) du point d'autopropulsion à `vitesse` (m/s), barre nulle (point_autopropulsion du banc), le même
+    régime ordonné à chaque ligne d'arbres nommée de `lignes` (ordres « regime_<nom> »)."""
     if "regime" not in commandes:
         raise ErreurBibliotheque(f"{lieu} : regime = \"autopropulsion\" impossible, le navire n'a pas de machine")
     diametre = donnees.get("helices", [{}])[0].get("D_P", 1.0)
     try:
-        point = point_autopropulsion(modele, vitesse, regime_depart=vitesse / diametre, env=environnement, dt=dt)
+        point = point_autopropulsion(modele, vitesse, regime_depart=vitesse / diametre, env=environnement, dt=dt,
+                                     helices=lignes)
     except (ValueError, RuntimeError) as erreur:
         raise ErreurBibliotheque(f"{lieu} : point d'autopropulsion introuvable à {vitesse / NOEUD:g} nœuds "
                                  f"({erreur})") from erreur

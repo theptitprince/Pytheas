@@ -1,0 +1,354 @@
+# ETDEL © 2026 — ferry bi-hélice de 100 m (étude de l'université d'Hiroshima), échelle réelle, navire joué
+# Format : pytheas/commun/bibliotheque.py. Positions dans le repère O du navire (milieu de Lpp, plan diamétral,
+# flottaison au repos ; x avant, y tribord, z bas). Angles en degrés dans ce fichier (suffixe _deg).
+# Navire d'étude des auteurs, « développé par eux, jamais exploité » (2021, § 3) : aucun essai en mer. Toutes les
+# valeurs viennent des essais de la maquette au 1/33,333 (L = 3,00 m), relus contre les PDF de J-STAGE le
+# 27/10/2026 ; ce fichier les porte à l'échelle réelle (similitude de Froude) ; la validation se fait sur la maquette
+# (bibliotheque/navires/ferry_hiroshima_maquette). Sources, citées par leur année dans les commentaires :
+#   2019A : Okuda R., Yasukawa H., Sano M., Hirata N., Matsuda A. (2019). 等価一舵モデルによる2軸2舵船の操縦運動
+#           シミュレーション (Maneuvering simulations of a twin-propeller [and twin-rudder] ship by an equivalent
+#           single-rudder model). Conf. Proc. JASNAOE 29:477-482, doi:10.14856/conf.29.0_477 (jeu de coefficients A).
+#   2019S : Okuda R., Suzuki T., Yasukawa H., Sano M., Hirata N., Matsuda A. (2019). Effect of Propeller Rotation
+#           Direction on Maneuverability of a Twin-Propeller and Twin-Rudder Ship. Conf. Proc. JASNAOE 28:511-516,
+#           doi:10.14856/conf.28.0_511.
+#   2021  : Okuda R., Yasukawa H., Sano M., Hirata N., Furukawa Y., Matsuda A. (2021). Shallow Water Maneuvering
+#           Simulation of a Twin-Screw Ship by the MMG-Based Equivalent Single Rudder Model. Conf. Proc. JASNAOE
+#           32:479-484, doi:10.14856/conf.32.0_479 (jeu de coefficients B, eau profonde).
+#   2011  : Yasukawa H., Hirata N., Tanaka S., Ito S. (2011). Caractéristiques hydrodynamiques de manœuvre d'un navire
+#           bi-hélice bi-safran avec propulseur d'étrave (titre japonais). J. Japan Inst. Navig. 125:209-219,
+#           doi:10.9749/jin.125.209 (ferry de 155 m au 1/62 : propulseur d'étrave).
+#   Lee 1988 : Lee S.K., Fujino M., Fukasawa T. (1988). A Study on the Manoeuvring Mathematical Model for a
+#           Twin-Propeller Twin-Rudder Ship. J. Soc. Nav. Arch. Japan 163:109-118, doi:10.2534/jjasnaoe1968.1988.109.
+#   Note de recherche : synthèse bibliographique du projet sur les navires bi-hélice (document de travail, non publié),
+#           citée « note de recherche § … ».
+# Jeu de coefficients : jeu B (2021, tableau 3, eau profonde, h/d = 23,3), complété comme le dit la note (§ 3.1 à 3.3) :
+# R′₀ et K_T par bord du jeu A (2019A), X′_vr et Y′_r ramenés en coefficients purs avec les masses ajoutées du jeu B,
+# x′_P et x′_R ESTIME. Les deux jeux ne se mélangent pas au-delà (t_R, κ, sillage : deux identifications différentes).
+# Coefficients sans dimension (′) au sens du MMG : efforts / (½ρ·Lpp·d·U²), moments / (½ρ·Lpp²·d·U²),
+# masses / (½ρ·Lpp²·d), inertie / (½ρ·Lpp⁴·d).
+
+[identite]
+nom = "Ferry bi-hélice de 100 m (étude de l'université d'Hiroshima)"
+type = "ferry"
+format = 1
+
+[sources]
+jeu_A = "Okuda R., Yasukawa H., Sano M., Hirata N., Matsuda A. (2019). Conf. Proc. JASNAOE 29:477-482, doi:10.14856/conf.29.0_477, tableaux 1 à 3, Fig. 4 (relu contre le PDF le 27/10/2026)"
+jeu_B = "Okuda R., Yasukawa H., Sano M., Hirata N., Furukawa Y., Matsuda A. (2021). Conf. Proc. JASNAOE 32:479-484, doi:10.14856/conf.32.0_479, tableaux 1 à 3, éq. (11) à (22), Fig. 4 (relu contre le PDF le 27/10/2026)"
+essais_libres = "Okuda R., Suzuki T., Yasukawa H., Sano M., Hirata N., Matsuda A. (2019). Conf. Proc. JASNAOE 28:511-516, doi:10.14856/conf.28.0_511, tableau 1, § 2.2 et 3.2 (relu contre le PDF le 27/10/2026)"
+propulseur_etrave = "Yasukawa H., Hirata N., Tanaka S., Ito S. (2011). J. Japan Inst. Navig. 125:209-219, doi:10.9749/jin.125.209, § 2.2.3, 2.3, 3.4, Fig. 10, annexe A.5 (relu contre le PDF le 27/10/2026)"
+
+[dimensions]
+# 2021, tableau 1 (mêmes valeurs dans 2019A, tableau 1).
+Lpp = 100.00                   # m
+B = 18.00                      # m
+d = 4.85                       # m, tirant d'eau
+C_b = 0.5494                   # 2019A, tableau 1 (0,549 dans 2021, 0,54 dans 2019S)
+deplacement_volume = 4796.5    # m³
+
+[masse]
+# ESTIME : masse volumique usuelle de l'eau de mer (~35 g/kg, ~15 °C) ; les articles ne donnent que la maquette.
+# Sans effet sur les essais de manœuvre : masses et efforts MMG sont tous proportionnels à ρ.
+masse_volumique_eau = 1025.0   # kg/m³
+x_G = -2.36                    # m, 2021, tableau 1 (en arrière du milieu)
+y_G = 0.0                      # m — symétrie
+# z_G et k_xx ne servent qu'au roulis (J3). z_G CALCULÉ par l'éq. (1) de 2021, z_G = GM − KM + d, avec GM = 1,5 m et
+# KM = 9,51 m (tableau 1) : 1,5 − 9,51 + 4,85 = −3,16 m (G au-dessus de la flottaison, z vers le bas).
+z_G = -3.16                    # m
+k_xx = 0.458                   # rayon de giration en roulis / B, 2021, tableau 4 (essais d'extinction de roulis)
+k_zz = 0.25                    # rayon de giration en lacet / Lpp, posé par les auteurs (2021, § 5.1 ; 2019A, tab. 5)
+
+[coque]
+modele = "MMG"
+# Masses ajoutées : 2021, tableau 3, eau profonde (méthode des éléments de frontière, 2021, § 5.1). Le jeu A
+# (2019A, § 5.1) les tire des abaques de Motora : 0,006 ; 0,145 ; 0,009 (non retenues : jeu B).
+m_x_prime = 0.007
+m_y_prime = 0.134
+J_z_prime = 0.008
+# R′₀ : absent du jeu B ; 2019A, tableau 3 (résistance de la maquette, 8 nœuds au réel, Fn = 0,131). Contrôle
+# (note de recherche § 3.2, CALCULÉ) : avec le sillage du jeu B, l'équilibre en route droite à 9,9 tr/s tombe à
+# 0,714 m/s contre 0,713 m/s publiés (+0,2 %).
+R_0_prime = 0.0256
+# Résistance du navire : extrapolation 3D fondée sur le frottement de Schoenherr, même méthode que le KVLCC2
+# (pytheas/serveur/physique/coque_mmg.py) : C_T = (1 + k)·C_F + C_W, C_W négligé à Fn = 0,131 (ESTIME), (1 + k) déduit
+# de la maquette, d'où R′₀ = R′₀,maquette · C_F(Re)/C_F(Re_maquette), Re = U_essai·Lpp/ν à la vitesse de [essais].
+# Pas d'allocation de rugosité. R′₀ est ensuite gardé constant à toute vitesse (ESTIME). Contrôle au point
+# d'autopropulsion publié de la maquette à 15,6 nœuds (2019S : 19,0 tr/s à 1,39 m/s, Fn = 0,256 ; CALCULÉ sur ce
+# modèle, 27/10/2026) : avec le sillage du jeu B retenu ici, 0,0256 donne 19,26 tr/s et R′₀ = 0,0243 redonne
+# 19,0 tr/s (la note, § 3.3, trouvait ≈ 0,0256 avec t_P et w_P0 du jeu A). Comme le C_F de Schoenherr de la
+# maquette baisse de 11 % de 0,713 à 1,39 m/s, ce R′₀ presque constant contient une part résiduelle (vagues)
+# d'environ 0,0015 à Fn = 0,256, que l'extrapolation à R′₀ constant laisse tomber : au réel à 15,6 nœuds, R′₀ vaudrait
+# 0,0121 avec elle, contre 0,0114 ici (−5 % de résistance ; En avant toute à 169,9 tr/min au lieu de 168,4, +0,9 %).
+# Effet d'échelle sur la manœuvre (giration 35°, CALCULÉ, modèle sans vent) : R′₀ réduit et sillage de maquette
+# conservé allègent la charge des hélices (U/(n·D) = 0,859 au réel contre 0,722 sur la maquette) et le jet sur les
+# safrans faiblit : à nombre de Froude égal, D_T/L vaut 3,61 au réel contre 3,13 sur la maquette à 8 nœuds (+15 %),
+# et 3,64 contre 3,16 à 15,6 nœuds (+15 %) ; le nombre de Froude seul ne compte que pour +1 % (maquette : 3,13 à
+# Fn = 0,131, 3,16 à Fn = 0,256). Le navire joué gire donc plus large que le modèle des auteurs (pytheas.banc_essais).
+resistance = "extrapolation_schoenherr"
+Lpp_essais_resistance = 3.00             # m, maquette (2021, tableau 1)
+vitesse_essais_resistance = 0.713        # m/s, vitesse des essais captifs en eau profonde (2021, § 4.2 ; 2019A, § 4.1)
+# ESTIME : eau douce de bassin à 15 °C, valeur usuelle des tables ITTC de propriétés de l'eau ; les articles ne la donnent pas.
+viscosite_essais_resistance = 1.139e-6   # m²/s
+# ESTIME : eau de mer à 15 °C, valeur usuelle des tables ITTC de propriétés de l'eau.
+viscosite_eau = 1.188e-6                 # m²/s, viscosité cinématique de l'eau du navire
+# Dérivées hydrodynamiques : 2021, tableau 3, colonne « deep », relu contre le PDF le 27/10/2026.
+X_vv_prime = -0.0821
+# X′_vr : le tableau imprime « X′_vr − m′_y » = 0,097, coefficient combiné tel que mesuré en giration captive (masses
+# ajoutées dans le membre de gauche de l'éq. 5 de 2021, comme dans Pytheas) ; 0,097 = X′_vr + m′_y (le signe de m′_y
+# n'a pas été retourné dans le libellé en passant de β à v). CALCULÉ : X′_vr = 0,097 − 0,134 = −0,037. Contrôle : la
+# même opération avec les masses du jeu A redonne exactement le X′_vr du jeu A (0,097 − 0,145 = −0,048). Déduction de
+# la note de recherche (§ 3.1, n° 2 du § 6), non écrite par les auteurs.
+X_vr_prime = -0.037
+X_rr_prime = -0.0036
+X_vvvv_prime = 0.632
+Y_v_prime = -0.412
+# Y′_r : le tableau imprime « Y′_r − m′_y » = 0,0491 ; c'est Y′_r − m′_x (coquille de libellé ; Yasukawa et al. 2011,
+# tableau 6, imprime « Y′_r − m′_x » pour le même coefficient combiné). CALCULÉ : Y′_r = 0,0491 + 0,007 = 0,0561.
+# Contrôle : 0,0491 + 0,006 (m′_x de Motora) = 0,055, exactement le Y′_r du jeu A. Même statut que X′_vr.
+Y_r_prime = 0.0561
+# ESTIME, valeur tranchée le 27/10/2026 (contrat de l'étape bi-hélice, § 1) : le tableau 3 de 2021 imprime −0,1712,
+# jugé faute de frappe (décimale décalée) pour −1,712. Méthode :
+# - le jeu A donne −1,702 (2019A, tableau 3) et la suite en profondeur du jeu B −14,934 (h/d = 1,5) puis −26,760
+#   (h/d = 1,2) ;
+# - Fig. 5 a de 2021 (Y*′_H en eau profonde, r′ = 0, 9 points de β = −20° à +20°, coordonnées lues dans le dessin
+#   vectoriel du PDF) : avec Y′_v = −0,412, −1,712 redonne les mesures à 0,006 près (écart quadratique moyen ; à
+#   β = 20° : 0,209 calculé pour 0,210 mesuré), −0,1712 à 0,033 près (0,148 à β = 20°) ;
+# - diagnostic du banc (maquette ferry_hiroshima_maquette, eau profonde, 0,713 m/s, giration +35°, x′_Hβ = −0,1021 ;
+#   cibles calculées par les auteurs, 2021 Fig. 8 : Cal. (1) A_D/L 2,96 et D_T/L 3,05, Cal. (2) 2,98 et 3,11) :
+#     Y′_vvv = −1,712  : Cal. (1) 2,918 (−1,4 %) et 3,074 (+0,8 %) ; Cal. (2) 2,938 (−1,4 %) et 3,125 (+0,5 %) ;
+#     Y′_vvv = −0,1712 : Cal. (1) 2,926 (−1,1 %) et 2,998 (−1,7 %) ; Cal. (2) 2,946 (−1,1 %) et 3,050 (−1,9 %).
+#   −1,712 redonne mieux Cal. (2) (somme des écarts 1,9 % contre 3,0 %, D_T/L surtout) ; les deux tiennent ±3 %
+#   et les zig-zag (Fig. 11) y sont insensibles (0,1° au plus) : indice faible, qui confirme les deux précédents.
+Y_vvv_prime = -1.712
+Y_vvr_prime = -0.801
+Y_vrr_prime = -0.632
+Y_rrr_prime = -0.0270
+N_v_prime = -0.128
+N_r_prime = -0.0661
+N_vvv_prime = -0.378
+N_vvr_prime = -0.641
+N_vrr_prime = -0.145
+N_rrr_prime = -0.0352
+
+[machine]
+type = "regime_constant"       # régime constant imposé par l'ordre de chaque ligne d'arbres (essais à régime constant)
+
+[transmetteur]
+# Transmetteur d'ordres de la machine du poste : positions en avant seulement (marche arrière : J4), communes aux deux
+# lignes d'arbres (une position règle « regime », développé en regime_babord et regime_tribord par le serveur).
+# ESTIME, même méthode que le KVLCC2 : en route droite établie, la poussée (∝ n² à J constant) équilibre la résistance
+# (∝ U², R′₀ constant), donc la vitesse est proportionnelle au régime ; régimes calculés sur le modèle de ce fichier
+# (point d'autopropulsion sans résistance de l'air, comme le banc J1 ; mesure du 27/10/2026), aux vitesses
+# des points d'autopropulsion PUBLIÉS de la maquette (rotation des hélices vers l'extérieur) :
+#   Demi en avant : « Half », régime « avec lequel le navire réel fait 8 nœuds » (2019A, § 4.1 ; 2021, § 4.2 :
+#     9,9 tr/s sur la maquette à 0,713 m/s) : 86,34 tr/min sur ce modèle ;
+#   En avant toute : vitesse de service (« 航海速力 ») de 15,6 nœuds (2019S, § 3.2 : 19,0 tr/s sur la maquette à
+#     1,39 m/s) : 168,37 tr/min sur ce modèle ;
+#   Très lentement (4 nœuds) et Lentement (6 nœuds), vitesses choisies dans les plages usuelles de manœuvre d'un
+#     ferry : 43,17 → 43 tr/min et 64,76 → 65 tr/min (proportionnalité vérifiée sur ce modèle : 10,79 tr/min par
+#     nœud de 4 à 15,6 nœuds).
+# Les régimes de la maquette portés en similitude de Froude (9,9 et 19,0 tr/s × 60/√33,333 = 102,88 et 197,45 tr/min)
+# donneraient 9,5 et 18,3 nœuds sur ce modèle : à l'échelle réelle, R′₀ extrapolé par Schoenherr (0,01144 contre
+# 0,0256 sur la maquette) réduit la résistance, et le sillage de la maquette est conservé faute de valeur au réel.
+# Avec la résistance de l'air du navire en route (section [vent]), en air calme, ces régimes donnent 3,96 ; 5,99 ;
+# 7,95 et 15,51 nœuds (mesure : point d'autopropulsion du modèle complet). À remplacer par un livret de manœuvre réel.
+positions = [
+    { position = "stop", libelle = "Stop", regime_tr_min = 0.0 },
+    { position = "tres_lentement_avant", libelle = "Très lentement en avant", regime_tr_min = 43.0 },
+    { position = "lentement_avant", libelle = "Lentement en avant", regime_tr_min = 65.0 },
+    { position = "demi_avant", libelle = "Demi en avant", regime_tr_min = 86.34 },
+    { position = "avant_toute", libelle = "En avant toute", regime_tr_min = 168.37 },
+]
+# ESTIME : vitesse de service (15,6 nœuds) prise à 85 % de la puissance maximale continue, proportion usuelle des
+#   contrats de construction (marge de mer de 15 %) ; loi d'hélice P ∝ n³ : n_max = 168,37 / 0,85^(1/3) = 177,7 tr/min.
+regime_max_tr_min = 177.7
+
+# Deux lignes d'arbres, hélices à pas fixe, 4 pales, rapport de pas 0,9 (2021 et 2019A, tableau 1), rotation vers
+# l'extérieur dans les essais (2021, § 3). Entraxe des arbres de la maquette 180 mm (2021, § 3 : « y_P = 90 mm »),
+# soit y_P = ±90 mm × 33,333 = ±3,00 m (CALCULÉ). Indice 0 : bâbord, indice 1 : tribord (ordre des leviers).
+# Sillage : modèle gaussien du jeu B (2021, éq. 15 ; pytheas/serveur/physique/helices.py) ; J_P sur la vitesse locale
+# de chaque hélice (u − y_P·r)·(1 − w_P) (2021, éq. 14). Sillage de la maquette conservé à l'échelle réelle (ESTIME :
+# aucune correction d'échelle publiée ; le sillage réel est d'ordinaire plus faible).
+[[helices]]
+nom = "babord"
+type = "FPP"
+D_P = 3.33                     # m, 2021, tableau 1
+# ESTIME : x′_P non publié (le plan de formes, 2021 Fig. 2, ne donne que les couples) ; −1,128/2,340 = −0,482 sur le
+# bi-hélice de Lee 1988 (tableau 1), valeur aussi retenue pour le KVLCC2.
+x_P_prime = -0.48
+y_P = -3.00                    # m, bâbord
+t_P = 0.105                    # 2021, tableau 3 (0,105 aussi dans le jeu A)
+# K_T de l'hélice bâbord : 2019A, Fig. 4 (essai en eau libre), K_T2 = 0,4244 − 0,3341 J − 0,1164 J².
+k_0 = 0.4244
+k_1 = -0.3341
+k_2 = -0.1164
+sillage = "gaussien"
+w_P_max = 0.330                # 2021, tableau 3
+# ESTIME : l'éq. (15) de 2021 imprime (β_P − β_Pmax)² pour les deux bords ; c'est la forme de l'hélice tribord (le
+# sillage tribord est maximal quand l'eau arrive par bâbord, β_P > 0). Bord bâbord complété par symétrie de la carène :
+# β_Pmax changé de signe (note de recherche § 3.3, d'après la forme de 2019A).
+beta_P_max = -0.350            # rad
+C_0 = -8.0                     # 2021, tableau 3
+vitesse_axiale_locale = true
+
+[[helices]]
+nom = "tribord"
+type = "FPP"
+D_P = 3.33                     # m, 2021, tableau 1
+x_P_prime = -0.48              # ESTIME, comme bâbord
+y_P = 3.00                     # m, tribord
+t_P = 0.105                    # 2021, tableau 3
+# K_T de l'hélice tribord : 2019A, Fig. 4, K_T1 = 0,4140 − 0,3302 J − 0,1172 J².
+k_0 = 0.4140
+k_1 = -0.3302
+k_2 = -0.1172
+sillage = "gaussien"
+w_P_max = 0.330                # 2021, tableau 3
+beta_P_max = 0.350             # rad, 2021, tableau 3 et éq. (15)
+C_0 = -8.0                     # 2021, tableau 3
+vitesse_axiale_locale = true
+
+# Deux safrans, braqués du même angle (2019S, § 3.2 ; 2021, § 2.5). Dimensions de CHAQUE safran, corne comprise
+# (2021, tableau 2) : H_R = 3,60 m, B_R = 2,61 m, Λ = 1,38, A_R = 9,40 m². Les coefficients d'interaction ont été
+# identifiés sur le modèle à safran unique équivalent : ils sont dans [safran_equivalent], pas ici.
+# Vitesse de l'appareil à gouverner : 13,35 °/s sur la maquette (2019S, § 3.2, essais libres à 15,6 nœuds ; ESTIME
+# pour les essais à 8 nœuds de 2021, qui ne la donnent pas : note de recherche § 3.3), portée à l'échelle réelle en
+# similitude de Froude : 13,35/√33,333 = 2,312 °/s (CALCULÉ). SOLAS II-1/29 (35° d'un bord à 30° de l'autre en 28 s
+# au plus) : 65°/2,312 = 28,1 s, 0,4 % au-delà du maximum réglementaire (valeur d'une maquette, laissée telle quelle).
+[[safrans]]
+helice = 0                     # pour mémoire : derrière l'hélice bâbord
+# ESTIME : position transversale non publiée ; safran dans l'axe de son hélice (2 arbres, 2 safrans). Sans effet sur
+# le modèle ESR (safran équivalent dans le plan diamétral) ; sert à l'affichage.
+y_R = -3.00                    # m
+H_R = 3.60                     # m
+A_R = 9.40                     # m²
+vitesse_barre_deg_s = 2.312
+barre_max_deg = 35.0           # essais de giration à ±35° (2019S, 2021)
+
+[[safrans]]
+helice = 1                     # pour mémoire : derrière l'hélice tribord
+y_R = 3.00                     # m, ESTIME comme bâbord
+H_R = 3.60                     # m
+A_R = 9.40                     # m²
+vitesse_barre_deg_s = 2.312
+barre_max_deg = 35.0
+
+[safran_equivalent]
+# Modèle à safran unique équivalent (ESR) : 2021, § 2.5, éq. (16) à (22) (pytheas/serveur/physique/safrans.py).
+# Coefficients : 2021, tableau 3, colonne « deep » (tous obtenus par l'analyse ESR des essais captifs, § 5.1).
+# ESTIME : x′_R non publié ; −1,170/2,340 = −0,500 sur le bi-hélice de Lee 1988 (tableau 1), pratique MMG usuelle
+# (safran à la perpendiculaire arrière ; KVLCC2).
+x_R_prime = -0.5
+t_R = 0.043
+# Variation de a_H et x′_H avec |β| (éq. 21 et 22, essais de barre en dérive, Fig. 4) : true = « Cal. (2) » de 2021,
+# le calcul retenu pour le navire joué ; false = « Cal. (1) » (a_H0 et x′_H0 constants). Domaine : les droites de la
+# Fig. 4 lissent des essais faits sur |β| ≤ 10° ; le modèle les prolonge jusqu'à 20° (plage des essais captifs en
+# dérive, 2019A § 4.1) et les tient au-delà, drapeau hors_domaine levé (ESTIME, choix du modèle et non des auteurs :
+# BETA_MAX_INTERACTIONS_DEG de pytheas/serveur/physique/safrans.py). Sans borne, a_H changerait de signe vers 60°.
+variation_beta = true
+a_H0 = 0.229
+a_H_beta = -0.217              # par radian de |β| (2021, tableau 3 et Fig. 4 : « a_H = 0,229 − 0,217|β| »)
+x_H0_prime = -0.508
+# Valeur tranchée le 27/10/2026 (contrat de l'étape bi-hélice, § 1) entre deux valeurs imprimées par les auteurs,
+# −0,1021 (tableau 3) et −1,021 (équation écrite sur la Fig. 4, « x′_H = −0,508 − 1,021|β| ») : −0,1021, la seule
+# qui redonne le calcul Cal. (2) des auteurs. Diagnostic du banc (maquette ferry_hiroshima_maquette, eau profonde,
+# 0,713 m/s, giration +35°, Y′_vvv = −1,712 ; Cal. (1) commune aux deux valeurs : A_D/L 2,918, D_T/L 3,074) :
+#   publié (2021, Fig. 8)  : Cal. (2) A_D/L 2,98, D_T/L 3,11 ; écart Cal. (2) − Cal. (1) +0,02 et +0,06 ;
+#   x′_Hβ = −0,1021        : Cal. (2) 2,938 (−1,4 %), 3,125 (+0,5 %) ; écart Cal. (2) − Cal. (1) +0,020 et +0,051 ;
+#   x′_Hβ = −1,021         : Cal. (2) 2,902 (−2,6 %), 3,053 (−1,8 %) ; écart −0,016 et −0,021, de sens opposé (x′_H
+#                            plus en arrière, moment de barre plus fort, giration plus serrée).
+# Zig-zag 10/10 et 20/20 (2021, Fig. 11, Cal. (2)) : insensibles à ce choix (0,02° au plus).
+# Pour mémoire, la mesure penche pour −1,021 : la droite de lissage tracée sur la Fig. 4 (dessin vectoriel du PDF)
+# passe par −0,501 à β = 0 et −0,687 à β = ±10°, pente −1,06 par radian ; les cinq points mesurés (−0,711 ; −0,590 ;
+# −0,506 ; −0,543 ; −0,688 de −10° à +10°) donnent −1,17 par moindres carrés ; le texte (§ 4.2) décrit une baisse
+# nette de x′_H avec β. Lecture retenue : le calcul publié a été fait avec la valeur du tableau ; ce fichier
+# reproduit ce calcul, pas forcément la mesure (à revoir si Okuda et al. 2022, J Mar Sci Technol 27:948-970, tranche).
+x_H_beta_prime = -0.1021       # par radian de |β|
+gamma_R = 0.385                # 2021, tableau 3 et Fig. 6 (un seul γ_R, quel que soit le signe de β_R)
+# Publié, mais estimé par les auteurs (2021, § 5.1) : régression linéaire sur C_b de deux bi-hélices (Yoshimura et
+# Sakurai 1989) et d'un transporteur de voitures (Yasukawa et Sakuno 2020), non mesuré sur ce navire.
+l_R_prime = -0.800
+epsilon = 0.79
+kappa = 0.72
+f_alpha = 2.33                 # 2021, tableau 2 : formule de Fujii 6,13Λ/(2,25 + Λ), Λ = 1,38 (valeur du tableau)
+# η = D_P/H_R : 0,92 imprimé (2019A, tableau 2) ; 3,33/3,60 = 0,925 (valeur du tableau retenue, comme f_α).
+eta = 0.92
+
+[[propulseurs]]
+# Propulseur d'étrave (2019S, § 2.2 et Fig. 4) : roue de 39,0 mm à 4 pales sur la maquette, à S.S.9 ; aucune poussée
+# publiée. Modèle des efforts : 2011, annexe A.5, éq. (19) (pytheas/serveur/physique/propulseurs_lateraux.py).
+nom = "etrave"
+# CALCULÉ : S.S.9 sur un plan à 10 intervalles, S.S.0 à la perpendiculaire arrière et S.S.10 à la perpendiculaire
+# avant (convention japonaise usuelle, hypothèse de la note § 5) : x = (9 − 5)/10 · Lpp = 0,40 Lpp.
+x_prime = 0.40
+D_B = 1.30                     # m, CALCULÉ : 39,0 mm × 33,333 (pour mémoire, non utilisé par le modèle)
+# ESTIME, hypothèse (a) de la note de recherche (§ 5) : même roue de maquette (39 mm sur les deux ferries d'Hiroshima,
+# 2011 § 2.2.3 et 2019S § 2.2) au même régime (±31,2 tr/s, 2011 § 2.3) que sur le ferry de 155 m, dont la poussée
+# navire stoppé vaut « environ 14,5 t au réel (61 gf sur la maquette au 1/62) » (2011, § 2.3). Effort de la maquette :
+# 14 500 kgf/62³ = 60,84 gf ; porté au 1/33,333 : 60,84 gf × 33,333³ = 2 253 kgf, × 9,80665 = 22 098 N (CALCULÉ). Non
+# vérifiable : à remplacer par la poussée d'un propulseur réel. C'est le BAS de la fourchette des estimations
+# possibles (CALCULÉ ; navire stoppé, propulseur à fond : r ≈ 0,44 °/s au bout de 60 s, rapport du banc) :
+#   (a) même roue de maquette au même régime (ci-dessus, retenue par le contrat de l'étape) : 22 kN (15,5 % des
+#       14,5 t du ferry de 155 m) ; pour 22 kN, 140 à 160 kW avec le rapport 0,14 à 0,16 kN/kW (Thrustmaster) ;
+#   (b) similitude avec le ferry de 155 m (2011, § 2.3 : 14,5 t) : 14,5 t × (100/155)³ = 3,89 t = 38 kN à
+#       déplacement égal ; 14,5 t × (100/155)² = 6,04 t = 59 kN à surface latérale égale ;
+#   (c) puissance usuelle des propulseurs d'étrave de ferry, 0,54 kW par m² de surface latérale exposée au vent
+#       (Wärtsilä, moyenne des ferries, note § 7), avec A_L = 1 353 m² (section [vent], ESTIME) : 731 kW, soit 102
+#       à 117 kN à 0,14 à 0,16 kN/kW (Thrustmaster, note § 5), 4,6 à 5,3 fois la valeur retenue.
+# Fourchette : 22 à 117 kN. Choix laissé à ETDEL (ses données de navire priment) ; la maquette suit ce choix
+# (poussée réelle / 33,333³).
+poussee_max_N = 22098.0
+# ESTIME : durée de la rampe de 0 à 100 % du régime de la roue à vitesse constante (pente 1/temps_montee_s, comme la
+# rampe d'accélération d'un variateur). Aucune valeur publiée pour ce navire ni pour les ferries des articles. La
+# limite physique (inertie du moteur électrique et de la roue sous couple nominal, pour ~150 kW) est inférieure à la
+# seconde ; la durée réelle est fixée par la rampe d'accélération du variateur de fréquence et sa limite de courant
+# (réglage, sans valeur type publiée trouvée). Ordre de grandeur retenu : 5 s ; à remplacer par la donnée d'un
+# navire réel. Avec la zone linéaire par défaut (5 %), τ = 0,25 s : la fin de la rampe est arrondie, 98,2 % du
+# régime à 5 s et 99,9 % à 5,7 s (propulseurs_lateraux.py). Le prédicteur demande τ ≥ 0,2 s : en dessous de 4 s,
+# ajouter zone_lineaire = 0,2/temps_montee_s au moins (sinon le serveur refuse ce navire au démarrage).
+temps_montee_s = 5.0
+# Réduction des efforts avec la vitesse : courbes du ferry de 155 m (2011, Fig. 10 et texte § 3.4), seules courbes
+# publiées pour un ferry (même laboratoire, même roue de maquette), transposées à Fn égal (ESTIME). Valeurs écrites
+# dans le texte : f_y = 0,25 et f_n = 0,55 à Fn = 0,1 ; −f_x ≈ 1,0 à Fn = 0,2 ; et en Fn = 0 : f_X = 0, f_Y = f_N = 1
+# (2011, éq. 19 : T_S0 est l'effort navire stoppé). Courbe complète ESTIME : interpolation linéaire par morceaux entre
+# ces points ; f_X(0,1) = −0,5 interpolé entre Fn = 0 et 0,2 (la Fig. 10 montre −f_x ≈ 0,5 à Fn = 0,1) ; f_Y et f_N
+# tenus à leur valeur de Fn = 0,1 jusqu'à 0,2 (texte : « f_n reste à 0,5 ou plus » ; Fig. 10 : f_y entre 0,1 et 0,3) ;
+# au-delà de Fn = 0,2, dernières valeurs prolongées (hors domaine). Lecture de la Fig. 10 : f_y tombe plus vite que
+# la droite entre Fn = 0 et 0,1 (≈ 0,5 à Fn = 0,04) ; la droite surestime donc l'effet du propulseur vers 2 à 5 nœuds.
+Fn = [0.0, 0.1, 0.2]
+f_X = [0.0, -0.5, -1.0]
+f_Y = [1.0, 0.25, 0.25]
+f_N = [1.0, 0.55, 0.55]
+
+[vent]
+# Efforts du vent : méthode de Fujiwara, Ueno et Ikeda (2005), J. Japan Soc. Naval Archit. Ocean Eng. 2:243-255,
+# fig. 2 et tableau 3 (pytheas/serveur/physique/vent.py). Hauteurs depuis la flottaison au tirant d'eau d'essai.
+# ESTIME (tout le contenu de cette section) : navire d'étude sans plan d'ensemble ni silhouette publiés.
+# Méthode : navire moyen de la catégorie « Pas » (ferries, paquebots, transporteurs de voitures, rouliers ; 13 navires)
+# du tableau 2 de l'article, colonne « Ave », rapporté à la longueur hors tout de ce ferry.
+# - Longueur hors tout : L_OA/Lpp moyen de la catégorie, 158,5/146,7 = 1,080 ; L_OA = 108,0 m.
+# - H_BR/L_OA = 0,146 → H_BR = 15,77 m ; H_C/L_OA = 0,064 → H_C = 6,91 m ; C/L_OA = −0,010 → C = −1,08 m ;
+#   A_L/L_OA² = 0,116 → A_L = 1 353 m² ; A_OD/A_L = 0,480 → A_OD = 649 m² ; A_F/(L_OA·B) = 0,144 → A_F = 280 m²
+#   (A_F/(B·H_BR) = 0,987, autre moyenne de la catégorie, redonne 280 m²).
+# - Contrôles : B/L_OA = 0,167, A_F/B² = 0,86, A_F/A_L = 0,21, A_L/(L_OA·B) = 0,70, A_L/(L_OA·H_BR) = 0,79,
+#   A_OD/L_OA² = 0,056 tombent dans l'étendue de la catégorie ; H_BR/B = 0,88 juste sous son minimum (0,89) : ce
+#   ferry est large pour sa longueur. Cohérence avec la carène : la coque émergée (A_L − A_OD ≈ 704 m² sur ≈ 104 m)
+#   donne un franc-bord de ≈ 6,8 m, soit un creux ≈ 11,6 m, compatible avec le plan de formes (2021, Fig. 2 :
+#   couples tracés jusqu'à plus de 11,5 m au-dessus de la ligne de base) ; superstructures de ≈ 9 m de haut sur
+#   ≈ 72 m, de toute la largeur (façade ≈ 158 m²).
+# - Porte-à-faux avant et arrière supposés égaux : milieu de L_OA au milieu de Lpp.
+# À remplacer par la silhouette d'un navire réel quand ETDEL en fournira.
+methode = "fujiwara_2005"
+L_OA = 108.0                   # m, longueur hors tout
+A_F = 280.0                    # m², surface frontale au-dessus de la flottaison
+A_L = 1353.0                   # m², surface latérale au-dessus de la flottaison
+A_OD = 649.0                   # m², surface latérale des superstructures sur le pont
+C = -1.08                      # m, centre de A_L depuis le milieu de L_OA, > 0 vers l'avant
+H_C = 6.91                     # m, hauteur du centre de A_L au-dessus de la flottaison
+H_BR = 15.77                   # m, sommet de la timonerie au-dessus de la flottaison
+x_milieu_L_OA = 0.0            # m, abscisse du milieu de L_OA dans le repère O
+
+[essais]
+# Vitesse des essais captifs et des essais libres de validation (2019A, § 4.1 ; 2021, § 4.2) : 8 nœuds au réel
+# (0,713 m/s sur la maquette, régime « Half » de 9,9 tr/s), eau profonde, régime constant.
+vitesse_essai_noeuds = 8.0

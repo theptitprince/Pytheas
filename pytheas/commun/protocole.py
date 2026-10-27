@@ -10,7 +10,9 @@ fichier ; le jeu de trames d'exemple commun à Python et à GDScript est dans `e
   clients Python : supervision, passerelle Gnomon) ;
 - les lecteurs des messages des clients dont se sert le serveur (`lire_bonjour`, `lire_ordres`, `lire_simulation`,
   `lire_environnement`, `lire_abonnement`), qui appliquent exactement les mêmes règles que `lire_message` ;
-- le bornage des réglages d'environnement et leur forme publiée (`borner_environnement`, `message_reglages`).
+- le bornage des réglages d'environnement et leur forme publiée (`borner_environnement`, `message_reglages`) ;
+- les noms des commandes des navires (0.5.0 : `regime_<nom>` par ligne d'arbres, `propulseur_<nom>` par propulseur
+  latéral) ; leur liste, leur développement et leur bornage sont faits par le serveur (`pytheas.serveur.commandes`).
 """
 
 from __future__ import annotations
@@ -42,6 +44,8 @@ PERIODE_PREDICTION = 1.0         # s : nouvelle prédiction dès qu'autant de si
 # physiques ; une valeur au-delà est ramenée dans ses bornes et l'accusé rend la valeur retenue.
 VENT_MAX = 50.0                  # m/s, vent vrai moyen à 10 m
 COURANT_MAX = 5.0                # m/s
+# Ordre d'un propulseur latéral (0.5.0) : fraction du régime maximal du propulseur, bornée à ±ORDRE_PROPULSEUR_MAX.
+ORDRE_PROPULSEUR_MAX = 1.0
 ENTIER_MAX = 2**53 - 1           # plus grand entier du protocole : Godot lit les nombres JSON en flottant double
 # Niveaux d'objets et de tableaux d'un message, l'objet du message compris (spécification § 4.2). Les messages en
 # emploient 5 au plus ; Godot 4.7.2 refuse au-delà d'environ 1 000 niveaux, Python lit jusqu'à environ 10⁴ : une
@@ -68,6 +72,14 @@ PREDICTION = "prediction"
 TYPES_CLIENT_TCP = (BONJOUR, ORDRES, SIMULATION, ENVIRONNEMENT, AU_REVOIR)
 TYPES_SERVEUR_TCP = (BIENVENUE, REFUS, ZONE, NAVIRES, ACCUSE, ERREUR, FIN)
 TYPES_UDP = (ABONNEMENT, ETAT, PREDICTION)
+
+# Commandes des navires (message ordres, spécification § 5). « regime » ordonne toutes les lignes d'arbres ; pour un
+# navire à hélices nommées (0.5.0), le serveur le développe en un « regime_<nom> » par hélice. « propulseur_<nom> » :
+# propulseur latéral <nom> (0.5.0). Noms d'hélices et de propulseurs : message navires (helices, propulseurs).
+COMMANDE_BARRE = "barre"
+COMMANDE_REGIME = "regime"
+PREFIXE_REGIME = "regime_"
+PREFIXE_PROPULSEUR = "propulseur_"
 
 # Balisage AISM, région A (§ 7) : couleurs et voyants sont dessinés par les clients.
 GENRES_BALISES = (
@@ -256,6 +268,14 @@ class _Comme:
         self.cle = cle
 
 
+class _Calcule:
+    """Défaut d'un champ facultatif calculé à partir des autres champs canoniques du même objet (regimes_ordonnes :
+    le regime_ordonne répété autant de fois que regimes a d'éléments)."""
+
+    def __init__(self, calcul: Callable[[dict[str, Any]], Any]) -> None:
+        self.calcul = calcul
+
+
 def _defaut(lieu: str, motif: str) -> ErreurProtocole:
     return ErreurProtocole(f"{lieu} : {motif}" if lieu else motif)
 
@@ -265,18 +285,18 @@ def _champs(objet: Mapping[str, Any], lieu: str, schema: Mapping[str, tuple[Lect
     les champs inconnus sont laissés de côté."""
     prefixe = f"{lieu}." if lieu else ""
     lus: dict[str, Any] = {}
-    renvois: list[tuple[str, str]] = []
+    renvois: list[tuple[str, _Comme | _Calcule]] = []
     for cle, (lire, defaut) in schema.items():
         if cle in objet:
             lus[cle] = lire(objet[cle], prefixe + cle)
         elif defaut is _OBLIGATOIRE:
             raise _defaut(prefixe + cle, "champ absent")
-        elif isinstance(defaut, _Comme):
-            renvois.append((cle, defaut.cle))
+        elif isinstance(defaut, (_Comme, _Calcule)):
+            renvois.append((cle, defaut))
         else:
             lus[cle] = copy.deepcopy(defaut)
-    for cle, source in renvois:
-        lus[cle] = lus[source]
+    for cle, defaut in renvois:
+        lus[cle] = lus[defaut.cle] if isinstance(defaut, _Comme) else defaut.calcul(lus)
     return lus
 
 
@@ -425,6 +445,12 @@ _REGLAGES = _objet({"vent": (_VECTEUR, _OBLIGATOIRE), "courant": (_VECTEUR, _OBL
 _CALME = {"vent": {"vitesse": 0.0, "direction": 0.0}, "courant": {"vitesse": 0.0, "direction": 0.0}}
 _NOMBRE_OU_NULL = _ou_null(_nombre)
 
+
+def _regimes_ordonnes_par_defaut(lus: dict[str, Any]) -> list[float | None]:
+    """regimes_ordonnes absent (mono-hélice, serveur antérieur à 0.5.0) : regime_ordonne pour chaque hélice."""
+    return [lus["regime_ordonne"]] * len(lus["regimes"])
+
+
 _SCHEMA_NAVIRE_ETAT = {
     "nom": (_chaine, _OBLIGATOIRE),
     **{cle: (_NOMBRE_OU_NULL, _OBLIGATOIRE)
@@ -436,6 +462,9 @@ _SCHEMA_NAVIRE_ETAT = {
     "barres": (_tableau(_NOMBRE_OU_NULL), _OBLIGATOIRE),
     "regime_ordonne": (_NOMBRE_OU_NULL, _OBLIGATOIRE),
     "regimes": (_tableau(_NOMBRE_OU_NULL), _OBLIGATOIRE),
+    "regimes_ordonnes": (_tableau(_NOMBRE_OU_NULL), _Calcule(_regimes_ordonnes_par_defaut)),
+    "propulseurs": (_tableau(_objet({"nom": (_chaine, _OBLIGATOIRE), "ordre": (_NOMBRE_OU_NULL, _OBLIGATOIRE),
+                                     "reel": (_NOMBRE_OU_NULL, _OBLIGATOIRE)})), []),
     "alertes": (_tableau(_chaine), _OBLIGATOIRE),
 }
 
@@ -457,6 +486,9 @@ _SCHEMA_DESCRIPTION_NAVIRE = {
     "transmetteur": (_tableau(_objet({"position": (_chaine, _OBLIGATOIRE), "libelle": (_chaine, _Comme("position")),
                                       "regime": (_nombre, _OBLIGATOIRE)})), _OBLIGATOIRE),
     "commandes": (_tableau(_chaine), _OBLIGATOIRE),
+    "helices": (_tableau(_objet({"nom": (_chaine, _OBLIGATOIRE), "y": (_nombre, _OBLIGATOIRE)})), []),
+    "propulseurs": (_tableau(_objet({"nom": (_chaine, _OBLIGATOIRE), "x": (_nombre, _OBLIGATOIRE),
+                                     "poussee_max": (_nombre, _OBLIGATOIRE)})), []),
 }
 
 # Schéma de chaque type de message (hors "type") et contraintes entre ses champs.

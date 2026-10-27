@@ -1,0 +1,178 @@
+# ETDEL © 2026 — ferry bi-hélice de 100 m (étude de l'université d'Hiroshima), maquette au 1/33,333 des essais
+# Format : pytheas/commun/bibliotheque.py. Positions dans le repère O du navire (milieu de Lpp, plan diamétral,
+# flottaison au repos ; x avant, y tribord, z bas). Angles en degrés dans ce fichier (suffixe _deg).
+# Navire de validation du modèle bi-hélice (banc d'essais) : maquette de 3 m des essais captifs et libres, en eau
+# profonde. Mêmes sources et même jeu de coefficients que l'échelle réelle (bibliotheque/navires/ferry_hiroshima,
+# où chaque choix est détaillé) ; seules les grandeurs dimensionnelles changent (valeurs « Model » des tableaux) :
+#   2019A : Okuda et al. (2019), Conf. Proc. JASNAOE 29:477-482, doi:10.14856/conf.29.0_477 (jeu de coefficients A).
+#   2019S : Okuda et al. (2019), Conf. Proc. JASNAOE 28:511-516, doi:10.14856/conf.28.0_511 (essais libres).
+#   2021  : Okuda et al. (2021), Conf. Proc. JASNAOE 32:479-484, doi:10.14856/conf.32.0_479 (jeu B, eau profonde).
+#   2011  : Yasukawa et al. (2011), J. Japan Inst. Navig. 125:209-219, doi:10.9749/jin.125.209 (propulseur d'étrave).
+#   Lee 1988 : Lee, Fujino, Fukasawa (1988), J. Soc. Nav. Arch. Japan 163:109-118, doi:10.2534/jjasnaoe1968.1988.109.
+# Valeurs relues contre les PDF de J-STAGE le 27/10/2026. Pas de section [vent] : les essais de maquette et les calculs
+# des auteurs sont sans effort aérodynamique (comme la maquette L7 du KVLCC2). Pas de [transmetteur] : maquette de
+# validation, non jouée.
+# Coefficients sans dimension (′) au sens du MMG : efforts / (½ρ·Lpp·d·U²), moments / (½ρ·Lpp²·d·U²),
+# masses / (½ρ·Lpp²·d), inertie / (½ρ·Lpp⁴·d).
+
+[identite]
+nom = "Ferry bi-hélice de 100 m, maquette 1/33,333 (étude de l'université d'Hiroshima)"
+type = "ferry"
+format = 1
+
+[sources]
+jeu_A = "Okuda R., Yasukawa H., Sano M., Hirata N., Matsuda A. (2019). Conf. Proc. JASNAOE 29:477-482, doi:10.14856/conf.29.0_477, tableaux 1 à 3, Fig. 4 (relu contre le PDF le 27/10/2026)"
+jeu_B = "Okuda R., Yasukawa H., Sano M., Hirata N., Furukawa Y., Matsuda A. (2021). Conf. Proc. JASNAOE 32:479-484, doi:10.14856/conf.32.0_479, tableaux 1 à 3, éq. (11) à (22), Fig. 4 (relu contre le PDF le 27/10/2026)"
+essais_libres = "Okuda R., Suzuki T., Yasukawa H., Sano M., Hirata N., Matsuda A. (2019). Conf. Proc. JASNAOE 28:511-516, doi:10.14856/conf.28.0_511, tableau 1, § 2.2 et 3.2 (relu contre le PDF le 27/10/2026)"
+propulseur_etrave = "Yasukawa H., Hirata N., Tanaka S., Ito S. (2011). J. Japan Inst. Navig. 125:209-219, doi:10.9749/jin.125.209, § 2.2.3, 2.3, 3.4, Fig. 10, annexe A.5 (relu contre le PDF le 27/10/2026)"
+
+[dimensions]
+# 2021, tableau 1, colonne « Model » (mêmes valeurs dans 2019A, tableau 1).
+Lpp = 3.00                     # m
+B = 0.540                      # m
+d = 0.1455                     # m, tirant d'eau
+C_b = 0.5494                   # 2019A, tableau 1 (0,549 dans 2021)
+deplacement_volume = 0.1295    # m³
+
+[masse]
+# ESTIME : eau douce de bassin d'essais, valeur usuelle ; les articles ne la donnent pas.
+# Sans effet sur les essais de manœuvre : masses et efforts MMG sont tous proportionnels à ρ.
+masse_volumique_eau = 1000.0   # kg/m³
+x_G = -0.071                   # m, 2021, tableau 1
+y_G = 0.0                      # m — symétrie
+# z_G CALCULÉ par l'éq. (1) de 2021 avec GM = 0,045 m et KM = 0,286 m (tableau 1) : 0,045 − 0,286 + 0,1455 = −0,0955 m.
+z_G = -0.0955                  # m (roulis, J3)
+k_xx = 0.458                   # / B, 2021, tableau 4
+k_zz = 0.25                    # / Lpp, 2021, § 5.1 (posé par les auteurs)
+
+[coque]
+modele = "MMG"
+# 2021, tableau 3, colonne « deep » ; R′₀ : 2019A, tableau 3. Détail et contrôles : navire.toml de l'échelle réelle.
+m_x_prime = 0.007
+m_y_prime = 0.134
+J_z_prime = 0.008
+# R′₀ mesuré sur cette maquette (2019A, tableau 3, 8 nœuds au réel) : pris tel quel, sans extrapolation.
+R_0_prime = 0.0256
+X_vv_prime = -0.0821
+X_vr_prime = -0.037            # CALCULÉ : « X′_vr − m′_y » = 0,097 imprimé, 0,097 − 0,134 (voir l'échelle réelle)
+X_rr_prime = -0.0036
+X_vvvv_prime = 0.632
+Y_v_prime = -0.412
+Y_r_prime = 0.0561             # CALCULÉ : « Y′_r − m′_y » = 0,0491 imprimé (lire m′_x), 0,0491 + 0,007
+# ESTIME, valeur tranchée le 27/10/2026 : −0,1712 imprimé au tableau 3, jugé faute de frappe pour −1,712 (jeu A :
+# −1,702 ; Fig. 5 a de 2021 : −1,712 redonne les mesures à 0,006 près, −0,1712 à 0,033 près). Diagnostic du banc sur
+# cette maquette (giration +35°, x′_Hβ = −0,1021 ; Cal. (2) publié : A_D/L 2,98, D_T/L 3,11) : −1,712 donne 2,938
+# (−1,4 %) et 3,125 (+0,5 %), −0,1712 donne 2,946 (−1,1 %) et 3,050 (−1,9 %) : −1,712 redonne mieux Cal. (2)
+# (indice faible, les deux tiennent ±3 %). Détail : navire.toml de l'échelle réelle.
+Y_vvv_prime = -1.712
+Y_vvr_prime = -0.801
+Y_vrr_prime = -0.632
+Y_rrr_prime = -0.0270
+N_v_prime = -0.128
+N_r_prime = -0.0661
+N_vvv_prime = -0.378
+N_vvr_prime = -0.641
+N_vrr_prime = -0.145
+N_rrr_prime = -0.0352
+
+[machine]
+type = "regime_constant"       # essais libres à régime d'hélice constant (2021, § 4.3)
+
+# Hélices : 2021 et 2019A, tableau 1 ; entraxe 180 mm (2021, § 3 : y_P = 90 mm). Indice 0 bâbord, 1 tribord.
+[[helices]]
+nom = "babord"
+type = "FPP"
+D_P = 0.100                    # m
+x_P_prime = -0.48              # ESTIME : Lee 1988, tableau 1 (−0,482) ; voir l'échelle réelle
+y_P = -0.090                   # m
+t_P = 0.105                    # 2021, tableau 3
+k_0 = 0.4244                   # 2019A, Fig. 4 : K_T2 (bâbord) = 0,4244 − 0,3341 J − 0,1164 J²
+k_1 = -0.3341
+k_2 = -0.1164
+sillage = "gaussien"           # 2021, éq. (15)
+w_P_max = 0.330                # 2021, tableau 3
+beta_P_max = -0.350            # rad, ESTIME : bord bâbord complété par symétrie (voir l'échelle réelle)
+C_0 = -8.0                     # 2021, tableau 3
+vitesse_axiale_locale = true   # 2021, éq. (14)
+
+[[helices]]
+nom = "tribord"
+type = "FPP"
+D_P = 0.100                    # m
+x_P_prime = -0.48              # ESTIME, comme bâbord
+y_P = 0.090                    # m
+t_P = 0.105
+k_0 = 0.4140                   # 2019A, Fig. 4 : K_T1 (tribord) = 0,4140 − 0,3302 J − 0,1172 J²
+k_1 = -0.3302
+k_2 = -0.1172
+sillage = "gaussien"
+w_P_max = 0.330
+beta_P_max = 0.350             # rad, 2021, tableau 3 et éq. (15)
+C_0 = -8.0
+vitesse_axiale_locale = true
+
+# Safrans : 2021, tableau 2, colonne « Model » (corne comprise) : H_R = 0,1082 m, A_R = 0,00849 m² chacun.
+# Vitesse de barre : 13,35 °/s (2019S, § 3.2, essais libres à 15,6 nœuds ; ESTIME pour les essais de 2021 à 8 nœuds,
+# qui ne la donnent pas).
+[[safrans]]
+helice = 0
+y_R = -0.090                   # m, ESTIME : dans l'axe de l'hélice (sans effet sur le modèle ESR)
+H_R = 0.1082                   # m
+A_R = 0.00849                  # m²
+vitesse_barre_deg_s = 13.35
+barre_max_deg = 35.0
+
+[[safrans]]
+helice = 1
+y_R = 0.090                    # m, ESTIME
+H_R = 0.1082                   # m
+A_R = 0.00849                  # m²
+vitesse_barre_deg_s = 13.35
+barre_max_deg = 35.0
+
+[safran_equivalent]
+# 2021, § 2.5, éq. (16) à (22) ; tableau 3, colonne « deep ». Détail : navire.toml de l'échelle réelle.
+x_R_prime = -0.5               # ESTIME : Lee 1988, tableau 1 (−0,500)
+t_R = 0.043
+variation_beta = true          # « Cal. (2) » de 2021 ; false pour « Cal. (1) » ; |β| borné à 20° (ESTIME, voir le réel)
+a_H0 = 0.229
+a_H_beta = -0.217              # par radian de |β|
+x_H0_prime = -0.508
+# Valeur tranchée le 27/10/2026 entre −0,1021 (tableau 3) et −1,021 (Fig. 4) : −0,1021, la seule qui redonne le
+# calcul Cal. (2) des auteurs. Diagnostic du banc sur cette maquette (giration +35°, Y′_vvv = −1,712) : écart
+# Cal. (2) − Cal. (1) publié (2021, Fig. 8) +0,02 sur A_D/L et +0,06 sur D_T/L ; −0,1021 donne +0,020 et +0,051
+# (Cal. (2) 2,938 et 3,125 pour 2,98 et 3,11 : −1,4 % et +0,5 %), −1,021 donne −0,016 et −0,021, de sens opposé
+# (2,902 et 3,053 : −2,6 % et −1,8 %). La mesure de la Fig. 4 penche pour −1,021 : le calcul publié a été fait avec la
+# valeur du tableau, et ce fichier reproduit ce calcul. Détail : navire.toml de l'échelle réelle.
+x_H_beta_prime = -0.1021       # par radian de |β|
+gamma_R = 0.385
+l_R_prime = -0.800             # estimé par les auteurs (régression sur C_b, 2021 § 5.1)
+epsilon = 0.79
+kappa = 0.72
+f_alpha = 2.33                 # 2021, tableau 2
+eta = 0.92                     # 2019A, tableau 2 (0,100/0,1082 = 0,924)
+
+[[propulseurs]]
+# Propulseur d'étrave de la maquette (2019S, § 2.2) : roue de 39,0 mm à 4 pales à S.S.9. Détail : échelle réelle.
+nom = "etrave"
+x_prime = 0.40                 # CALCULÉ : S.S.9, (9 − 5)/10
+D_B = 0.039                    # m, 2019S, § 2.2
+# ESTIME, hypothèse (a) de la note de recherche (§ 5) : même roue au même régime que la maquette du ferry de 155 m
+# (2011, § 2.3 : « 14,5 t au réel, 61 gf sur la maquette au 1/62 ») : 14 500 kgf/62³ = 60,84 gf = 0,5966 N (CALCULÉ).
+# Bas de la fourchette des estimations (22 à 117 kN au réel, soit 0,60 à 3,16 N sur la maquette : voir l'échelle
+# réelle) ; à garder égale à la poussée réelle / 33,333³ si ETDEL en choisit une autre.
+poussee_max_N = 0.5966
+# ESTIME : rampe de 5 s au réel (voir l'échelle réelle), en similitude de Froude 5/√33,333 = 0,866 s ; avec la zone
+# linéaire par défaut (5 %), τ = 0,043 s, au-dessus du pas de 20 ms du banc (h/τ = 0,46). Maquette de validation,
+# jamais jouée : trop raide pour le pas de 0,5 s du prédicteur (refusée au démarrage d'un serveur).
+temps_montee_s = 0.866
+# Courbes du ferry de 155 m (2011, Fig. 10 et texte § 3.4), à Fn égal, ESTIME : voir l'échelle réelle.
+Fn = [0.0, 0.1, 0.2]
+f_X = [0.0, -0.5, -1.0]
+f_Y = [1.0, 0.25, 0.25]
+f_N = [1.0, 0.55, 0.55]
+
+[essais]
+# Vitesse des essais captifs et des essais libres en eau profonde (2021, § 4.2) : U = 0,713 m/s, régime 9,9 tr/s
+# (« Half », 8 nœuds au réel), d'où Fn = 0,713/√(9,80665 × 3,00) = 0,13145241 (CALCULÉ).
+nombre_de_Froude = 0.13145241

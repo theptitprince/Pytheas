@@ -4,7 +4,9 @@
 Les modules sont créés par la fonction `creer(donnees)` de leur fichier (registre `pytheas.serveur.physique`),
 dans l'ordre du registre ; un fichier de module absent ou un équipement absent du navire est simplement sauté.
 La matrice de masse ajoutée vient de [coque] (m′_x, m′_y, J′_z du MMG), redimensionnée par ½ρ·Lpp²·d et
-½ρ·Lpp⁴·d.
+½ρ·Lpp⁴·d. Le modèle garde aussi les noms des hélices et des propulseurs latéraux de navire.toml (0.5.0 :
+`bibliotheque.noms_helices`, `bibliotheque.noms_propulseurs`), d'où le monde et le serveur tirent les commandes
+regime_<nom> et propulseur_<nom> (`pytheas.serveur.commandes`).
 """
 
 from __future__ import annotations
@@ -15,7 +17,7 @@ from typing import Iterable, Sequence
 
 import numpy as np
 
-from pytheas.commun.bibliotheque import lire_navire
+from pytheas.commun.bibliotheque import lire_navire, noms_helices, noms_propulseurs
 from pytheas.commun.types import DDL_3
 from pytheas.serveur.integrateur import MassesNavire, ModeleNavire
 from pytheas.serveur.physique import FICHIERS_MODULES, ORDRE_MODULES, ordonner
@@ -54,4 +56,5 @@ def modele_depuis_navire(donnees_ou_nom: dict | str, ddl_actifs: Sequence[int] =
     """Modèle prêt à intégrer, à partir d'un navire de la bibliothèque (nom) ou de ses données déjà lues."""
     donnees = lire_navire(donnees_ou_nom) if isinstance(donnees_ou_nom, str) else donnees_ou_nom
     masses = MassesNavire.depuis_navire(donnees, ddl_actifs, masses_ajoutees(donnees))
-    return ModeleNavire(masses, creer_modules(donnees, desactives), ddl_actifs)
+    return ModeleNavire(masses, creer_modules(donnees, desactives), ddl_actifs,
+                        noms_helices=noms_helices(donnees), noms_propulseurs=noms_propulseurs(donnees))

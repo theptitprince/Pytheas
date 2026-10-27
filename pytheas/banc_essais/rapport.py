@@ -33,6 +33,27 @@ REFERENCES_UTILES = (
     "Fossen T. I. (2011). Handbook of Marine Craft Hydrodynamics and Motion Control. Wiley.",
 )
 
+# Étape bi-hélice (0.5.0) : ajoutées quand une campagne porte sur le ferry de 100 m de l'université d'Hiroshima.
+REFERENCES_FERRY = (
+    "Okuda R., Yasukawa H., Sano M., Hirata N., Furukawa Y., Matsuda A. (2021). Shallow Water Maneuvering "
+    "Simulation of a Twin-Screw Ship by the MMG-Based Equivalent Single Rudder Model. Conf. Proc. JASNAOE 32:479-484, "
+    "Tableau 3, Fig. 4, 8 et 11, éq. 11 à 22. https://doi.org/10.14856/conf.32.0_479",
+    "Okuda R., Suzuki T., Yasukawa H., Sano M., Hirata N., Matsuda A. (2019). Effect of Propeller Rotation Direction "
+    "on Maneuverability of a Twin-Propeller and Twin-Rudder Ship. Conf. Proc. JASNAOE 28:511-516, Tableaux 4 à 6. "
+    "https://doi.org/10.14856/conf.28.0_511",
+    "Okuda R., Yasukawa H., Sano M., Hirata N., Matsuda A. (2019). Conf. Proc. JASNAOE 29:477-482 (jeu A : R′₀, K_T "
+    "par bord). https://doi.org/10.14856/conf.29.0_477",
+    "Yasukawa H., Hirata N., Tanaka S., Ito S. (2011). Caractéristiques hydrodynamiques de manœuvre d'un navire "
+    "bi-hélice bi-safran avec propulseur d'étrave (en japonais). J. Japan Inst. Navig. 125:209-219, texte p. 214 "
+    "(f_x, f_y, f_n). https://doi.org/10.9749/jin.125.209",
+)
+REFERENCES_FERRY_UTILES = (
+    "Okuda R. et al. (2022). Maneuvering simulations of twin-propeller and twin-rudder ship in shallow water using "
+    "equivalent single rudder model. J Mar Sci Technol 27:948-970 (non lu : arbitrerait x′_Hβ et Y′_vvv).",
+    "Okuda R. et al. (2024). A study on berthing and unberthing of a single-shaft ship with a bow thruster. "
+    "J Mar Sci Technol 29:53-74 (modèle de propulseur d'étrave, éq. 2 et 6).",
+)
+
 SENS = {+1: "tribord (+)", -1: "bâbord (−)"}
 
 
@@ -91,6 +112,10 @@ def resume_texte(c: Campagne) -> str:
         f"({_nombre(c.U0 / (1852 / 3600), 2)} nœuds) — L/V = {_nombre(c.L_sur_V, 2)} s — pas = {c.dt * 1000:g} ms "
         f"— ρ = {_nombre(c.masse_volumique, 0)} kg/m³ (navire et environnement)",
     ]
+    if c.variante is not None:
+        lignes.append(f"Variante : {c.libelle_variante}")
+    if c.conditions:
+        lignes.append(f"Conditions d'essai publiées : {c.conditions}")
     if c.desactives:
         lignes.append(f"Modèle comparé sans les modules {', '.join(c.desactives)} (absents du modèle des valeurs "
                       f"calculées publiées) ; coût d'un pas mesuré sur le modèle complet.")
@@ -99,6 +124,15 @@ def resume_texte(c: Campagne) -> str:
         lignes.append(f"Point d'autopropulsion : n = {_nombre(p.regime, 6)} tr/s ({_nombre(60 * p.regime, 3)} tr/min) ; "
                       f"résidus u̇ = {p.u_point:.2e} m/s², v̇ = {p.v_point:.2e} m/s², ṙ = {p.r_point:.2e} rad/s² "
                       f"({p.iterations} évaluations)")
+        if c.helices:
+            lignes.append(f"  même régime ordonné sur chaque ligne d'arbres ({', '.join(c.helices)})")
+        if c.regime_publie is not None:
+            lignes.append(f"  régime publié au point d'essai : {_nombre(c.regime_publie, 2)} tr/s (écart "
+                          f"{_nombre(100 * (p.regime / c.regime_publie - 1), 2)} %)")
+        if c.regime_recalcule is not None:
+            lignes.append(f"  recalculé sur les seules valeurs publiées (R′₀, K_T par bord, sillage du jeu B, t_P) : "
+                          f"{_nombre(c.regime_recalcule, 4)} tr/s (écart "
+                          f"{_nombre(100 * (p.regime / c.regime_recalcule - 1), 3)} %)")
     for sens, ind in c.indices.items():
         lignes.append(f"Giration {SENS[sens]} : transfert à 90° = {_nombre(_div(ind.transfert, c.Lpp), 3)} Lpp ; "
                       f"cap 90° à t = {_nombre(ind.temps_90, 1)} s ; cap 180° à t = {_nombre(ind.temps_180, 1)} s")
@@ -110,11 +144,20 @@ def resume_texte(c: Campagne) -> str:
     libres = [l for l in c.lignes if l.essai_libre is not None]
     if libres:
         lignes.append("")
-        lignes.append("Essais libres de maquette (information, écart consigné sans correction) :")
+        source = references.SOURCES_ESSAIS_LIBRES.get(c.navire, "Essais libres de maquette")
+        lignes.append(f"{source} (information, écart consigné sans correction) :")
         for l in libres:
-            ecart = None if l.valeur is None else l.valeur - l.essai_libre
-            lignes.append(f"  {references.LIBELLES[l.grandeur]}, {SENS[l.sens]} : essai libre "
-                          f"{_nombre(l.essai_libre, 1)}°, calculé {_nombre(l.valeur, 1)}°, écart {_nombre(ecart, 1)}°")
+            if references.EST_UN_ANGLE[l.grandeur]:
+                ecart = None if l.valeur is None else l.valeur - l.essai_libre
+                lignes.append(f"  {references.LIBELLES[l.grandeur]}, {SENS[l.sens]} : essai libre "
+                              f"{_nombre(l.essai_libre, 1)}°, calculé {_nombre(l.valeur, 1)}°, "
+                              f"écart {_nombre(ecart, 1)}°")
+            else:
+                ecart = None if l.valeur is None else 100.0 * (l.valeur / l.essai_libre - 1.0)
+                lignes.append(f"  {references.LIBELLES[l.grandeur]}, {SENS[l.sens]} : essai libre "
+                              f"{_nombre(l.essai_libre, 2)} Lpp, calculé {_nombre(l.valeur, 2)} Lpp, "
+                              f"écart {_nombre(ecart, 1)} %")
+    lignes += _resume_bihelice(c)
     for remarque in references.REMARQUES.get(c.navire, ()):
         lignes.append("")
         lignes.append(f"Remarque : {remarque}")
@@ -132,24 +175,66 @@ def _div(x: float | None, y: float) -> float | None:
     return None if x is None else x / y
 
 
+def _resume_bihelice(c: Campagne) -> list[str]:
+    """Lignes d'arbres seules, moment des hélices N_P, propulseurs latéraux (rien pour un mono-hélice)."""
+    lignes: list[str] = []
+    if c.lignes_seules:
+        lignes += ["", "Une seule ligne d'arbres en avant (l'autre stoppée, barre 0, depuis la route droite) :"]
+        for stoppee, essai in c.lignes_seules.items():
+            cote = "tribord" if essai.delta_psi > 0 else "bâbord"
+            lignes.append(f"  ligne {stoppee} stoppée : Δψ = {_nombre(math.degrees(essai.delta_psi), 1)}° et "
+                          f"r = {_nombre(math.degrees(essai.r_fin), 3)} °/s à t′ = {_nombre(essai.duree_adim, 0)} ; "
+                          f"abattée sur {cote}")
+    if c.controles_NP:
+        lignes += ["", "Moment des hélices en route droite, N_P = (1 − t_P)(T_bâbord − T_tribord)·y_P "
+                       "(Okuda et al. 2021, éq. 11) :"]
+        for k in c.controles_NP:
+            ecart = None if k.N_P_attendu == 0 else 100.0 * (k.N_P / k.N_P_attendu - 1.0)
+            ecart_pub = None if k.N_P_publie == 0 else 100.0 * (k.N_P / k.N_P_publie - 1.0)
+            lignes.append(f"  n bâbord {_nombre(k.regimes['babord'], 3)}, tribord {_nombre(k.regimes['tribord'], 3)} "
+                          f"tr/s : T = {_nombre(k.poussees['babord'], 4)} et {_nombre(k.poussees['tribord'], 4)} N ; "
+                          f"N_P = {k.N_P:.5g} N·m (formule {k.N_P_attendu:.5g}, écart {_nombre(ecart, 4)} % ; "
+                          f"K_T publiés {k.N_P_publie:.5g}, écart {_nombre(ecart_pub, 2)} %) ; "
+                          f"Y_P = {k.Y_P:.3g} N")
+    for e in c.propulseurs:
+        lignes += ["", f"Propulseur « {e.nom} » (poussée maximale attendue {_nombre(e.T_attendue / 1000, 2)} kN, "
+                       f"x = {_nombre(e.x_attendu, 2)} m ; ordre +1 = vers tribord) :"]
+        lignes.append(f"  montée de 0 à 99,9 % en {_nombre(e.temps_montee, 2)} s ; au repos, ordre +1 : "
+                      f"X = {_nombre(e.X0, 1)} N, Y = {_nombre(e.Y0, 1)} N, N = {_nombre(e.N0 / 1000, 2)} kN·m "
+                      f"(N/Y = {_nombre(_div(e.N0, e.Y0) if e.Y0 else None, 3)} m) ; ordre +0,5 : "
+                      f"Y = {_nombre(e.Y_moitie, 1)} N ; ordre −1 : Y = {_nombre(e.Y_oppose, 1)} N")
+        lignes.append(f"  accélérations au repos : v̇ = {e.v_point0:.4e} m/s² (attendu {e.v_point0_attendu:.4e}), "
+                      f"ṙ = {e.r_point0:.4e} rad/s² (attendu {e.r_point0_attendu:.4e}) ; "
+                      f"r à {_nombre(e.rotation.t[-1], 0)} s = {_nombre(math.degrees(e.r_60), 3)} °/s (borne sans "
+                      f"amortissement {_nombre(math.degrees(e.r_point0_attendu * e.rotation.t[-1]), 3)} °/s)")
+        for pr in e.reduction:
+            lignes.append(f"  Fn = {_nombre(pr.Fn, 2)} : Y/Y₀ = {_nombre(_div(pr.Y, e.Y0), 3)}, "
+                          f"N/N₀ = {_nombre(_div(pr.N, e.N0), 3)}, X/Y₀ = {_nombre(_div(pr.X, e.Y0), 3)} "
+                          f"(ordre −1 : X/Y₀ = {_nombre(_div(pr.X_ordre_negatif, e.Y0), 3)})")
+    return lignes
+
+
 def rapport_markdown(campagnes: list[Campagne], images: dict[str, list[Path]] | None = None) -> str:
     """Rapport J1 en Markdown : une section par navire, puis la liste des références."""
     images = images or {}
     date = _dt.date.today().isoformat()
+    ferry = any(c.navire.startswith("ferry_hiroshima") for c in campagnes)
+    titre = ("# Banc d'essais Pytheas — giration, zig-zag et essais bi-hélice" if ferry
+             else "# Banc d'essais Pytheas — giration et zig-zag (jalon J1)")
     md = ["<!-- ETDEL © 2026 — rapport du banc d'essais (généré par python -m pytheas.banc_essais) -->", "",
-          "# Banc d'essais Pytheas — giration et zig-zag (jalon J1)", "",
+          titre, "",
           f"Généré le {date}. Conditions : eau profonde, calme, route droite établie à U₀, régime d'hélice constant "
           "fixé au point d'autopropulsion, ordre de barre à t = 0. Grandeurs au milieu du navire (définitions OMI "
           "MSC.137(76)) ; pour l'avance et le diamètre tactique, tout point de l'axe longitudinal donne la même valeur, "
           "puisque le navire est alors en travers puis à contre-route. Les écarts sont consignés, jamais corrigés.", ""]
     for c in campagnes:
-        md += [f"## {c.navire}", "", "```", resume_texte(c), "```", ""]
-        for chemin in images.get(c.navire, []):
+        md += [f"## {c.cle}", "", "```", resume_texte(c), "```", ""]
+        for chemin in images.get(c.cle, []):
             md += [f"![{chemin.stem}]({chemin.name})", ""]
     md += ["## Références", "", "### Documents utilisés"]
-    md += [f"- {r}" for r in REFERENCES_UTILISEES]
+    md += [f"- {r}" for r in REFERENCES_UTILISEES + (REFERENCES_FERRY if ferry else ())]
     md += ["", "### Documents utiles"]
-    md += [f"- {r}" for r in REFERENCES_UTILES]
+    md += [f"- {r}" for r in REFERENCES_UTILES + (REFERENCES_FERRY_UTILES if ferry else ())]
     return "\n".join(md) + "\n"
 
 
@@ -182,9 +267,9 @@ def tracer(c: Campagne, dossier: Path) -> list[Path]:
         ax.set_aspect("equal")
         ax.set_xlabel("Est / Lpp (milieu du navire)")
         ax.set_ylabel("Nord / Lpp (route initiale au Nord)")
-        ax.set_title(f"{c.navire} — giration 35°", loc="left")
+        ax.set_title(f"{c.cle} — giration 35°", loc="left")
         ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.12), ncols=1)
-        chemin = dossier / f"{c.navire}_giration.png"
+        chemin = dossier / f"{_fichier(c)}_giration.png"
         fig.savefig(chemin, dpi=130, bbox_inches="tight")
         plt.close(fig)
         chemins.append(chemin)
@@ -205,17 +290,59 @@ def tracer(c: Campagne, dossier: Path) -> list[Path]:
                     linestyle="--", label="barre réelle δ" if serie_barre is reelle else "barre ordonnée δ")
             dep = c.depassements[cle]
             ax.set_ylabel("degrés")
-            ax.set_title(f"{c.navire} — zig-zag {sens * barre_deg:+d}/{sens * barre_deg:+d} : "
+            ax.set_title(f"{c.cle} — zig-zag {sens * barre_deg:+d}/{sens * barre_deg:+d} : "
                          f"1er dépassement {_nombre(_deg(dep.depassement_1), 1)}°, "
                          f"2e {_nombre(_deg(dep.depassement_2), 1)}°", loc="left", fontsize=10)
             ax.legend(frameon=False, loc="upper right", fontsize=8)
         axes[-1, 0].set_xlabel("t′ = t·U₀/Lpp")
-        chemin = dossier / f"{c.navire}_zigzag_{barre_deg}.png"
+        chemin = dossier / f"{_fichier(c)}_zigzag_{barre_deg}.png"
+        fig.tight_layout()
+        fig.savefig(chemin, dpi=130)
+        plt.close(fig)
+        chemins.append(chemin)
+
+    if c.lignes_seules:
+        fig, ax = plt.subplots(figsize=(8, 3.6))
+        for (stoppee, essai), couleur in zip(c.lignes_seules.items(), (COULEURS[+1], COULEURS[-1])):
+            rec = essai.rec
+            ax.plot(rec.t * c.U0 / c.Lpp, [math.degrees(x - rec.psi[0]) for x in rec.psi], color=couleur,
+                    linewidth=1.6, label=f"ligne {stoppee} stoppée")
+        ax.set_xlabel("t′ = t·U₀/Lpp")
+        ax.set_ylabel("ψ − ψ₀ (degrés)")
+        ax.set_title(f"{c.cle} — une seule ligne d'arbres en avant, barre 0", loc="left", fontsize=10)
+        ax.legend(frameon=False, fontsize=8)
+        chemin = dossier / f"{_fichier(c)}_ligne_seule.png"
+        fig.tight_layout()
+        fig.savefig(chemin, dpi=130)
+        plt.close(fig)
+        chemins.append(chemin)
+
+    for e in c.propulseurs:
+        rec = e.rotation
+        fig, axes = plt.subplots(2, 1, figsize=(8, 5.4), sharex=True)
+        axes[0].plot(rec.t, [math.degrees(x) for x in rec.nu[:, 5]], color=COULEURS[+1], linewidth=1.6,
+                     label="r (°/s)")
+        axes[0].plot(rec.t, [math.degrees(e.r_point0_attendu) * x for x in rec.t], color=ENCRE_2, linewidth=1.0,
+                     linestyle="--", label="borne sans amortissement ṙ₀·t")
+        axes[0].set_ylabel("°/s")
+        axes[0].legend(frameon=False, fontsize=8)
+        axes[0].set_title(f"{c.cle} — propulseur {e.nom} à l'arrêt, ordre +1 à t = 0", loc="left", fontsize=10)
+        axes[1].plot(rec.t, rec.actionneur(f"propulseur_{e.nom}"), color=COULEURS[-1], linewidth=1.6,
+                     label="ordre réel")
+        axes[1].plot(rec.t, rec.nu[:, 1], color=ENCRE_2, linewidth=1.0, label="v (m/s)")
+        axes[1].set_xlabel("t (s)")
+        axes[1].legend(frameon=False, fontsize=8)
+        chemin = dossier / f"{_fichier(c)}_propulseur_{e.nom}.png"
         fig.tight_layout()
         fig.savefig(chemin, dpi=130)
         plt.close(fig)
         chemins.append(chemin)
     return chemins
+
+
+def _fichier(c: Campagne) -> str:
+    """Préfixe des fichiers d'une campagne : le navire, suivi de la variante s'il y en a une."""
+    return c.navire if c.variante is None else f"{c.navire}_{c.variante}"
 
 
 def _deg(x: float | None) -> float | None:

@@ -38,6 +38,11 @@ cite d'un client (nom, rôle, message fautif) y entre borné et sans caractère 
 
 TCP et UDP écoutent sur une même adresse numérique : celle donnée, ou la première IPv4 du nom donné.
 
+Ordres (0.5.0, `pytheas.serveur.commandes`) : un message « ordres » est développé (« regime » en un « regime_<nom> »
+par hélice d'un navire à hélices nommées), vérifié (commandes de la liste « commandes » du navire) et borné (barre,
+régimes, propulseurs latéraux à [−1, 1]) avant d'être déposé ; l'accusé rend les valeurs retenues, développées. Le
+message « navires » vient de `commandes.message_navires` (hélices nommées, propulseurs, commandes complètes).
+
 Environnement (0.4.0) : un message « environnement » change le vent, le courant ou les deux ; les valeurs sont
 bornées (`protocole.borner_environnement`) à partir des derniers réglages acceptés (ceux du scénario au départ),
 déposées dans le monde et rendues complètes dans l'accusé. Chaque réglage accepté est journalisé (nœuds et degrés
@@ -106,6 +111,7 @@ from pytheas.commun.protocole import (
 )
 from pytheas.commun.types import Commandes, ReglagesEnvironnement
 from pytheas.serveur.boucle import ACCELERATION_MAX, BouclePhysique
+from pytheas.serveur.commandes import borner_ordres, commandes_navire, message_navires
 from pytheas.serveur.monde import Monde
 from pytheas.serveur.predicteur import Predicteur, ResultatPrediction, message_prediction
 from pytheas.serveur.publication import Instantane, instantane_initial, message_etat, prendre_instantane
@@ -242,7 +248,7 @@ class ServeurReseau:
         # Derniers réglages d'environnement acceptés (appliqués ou en attente) : ceux du scénario au départ.
         self._environnement_accepte: ReglagesEnvironnement = self._instantane.environnement
         self._lignes_description = (encoder_ligne(exercice.zone.message_zone())
-                                    + encoder_ligne(exercice.message_navires()))
+                                    + encoder_ligne(message_navires(exercice)))
         self._serveur_tcp: asyncio.Server | None = None
         self._transport_udp: asyncio.DatagramTransport | None = None
         self._boucle_asyncio: asyncio.AbstractEventLoop | None = None
@@ -577,17 +583,17 @@ class ServeurReseau:
         return erreur(_abreger(texte), id_message)
 
     def _ordres(self, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:
-        """Ordres validés, bornés, déposés pour le pas suivant ; accusé avec les valeurs retenues."""
+        """Ordres développés, validés, bornés, déposés pour le pas suivant ; accusé avec les valeurs retenues."""
         nom, ordres = lire_ordres(message)
         navire = self.exercice.navires.get(nom)
         if navire is None:
             raise ErreurProtocole(f"navire inconnu : « {nom} » (navires : {', '.join(self.exercice.navires)})")
         try:
-            retenus = navire.borner(ordres)
+            retenus = borner_ordres(navire, ordres)
         except KeyError as panne:
             commande = panne.args[0] if panne.args else "?"
             raise ErreurProtocole(f"commande inconnue pour « {nom} » : « {commande} » "
-                                  f"(commandes : {', '.join(navire.commandes)})") from panne
+                                  f"(commandes : {', '.join(commandes_navire(navire))})") from panne
         retenus = {commande: float(valeur) for commande, valeur in retenus.items()}
         self.boucle.envoyer(nom, retenus)
         self.statistiques.ordres += 1

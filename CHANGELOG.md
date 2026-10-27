@@ -17,6 +17,43 @@ dans `phileas/project.godot`, dans les deux README et ici.
 
 ---
 
+## 0.5.0 — 27/10/2026 — Second navire : ferry bi-hélice de 100 m ; touches reconfigurables, pupitre vu du haut
+
+Étape hors jalon, demandée par ETDEL : un navire à deux lignes d'arbres et propulseur d'étrave pour les essais, qui
+prépare le ferry E-Flexer (J5). Le KVLCC2 est inchangé au bit près (banc J1 : 18/20, A′_D −3,1 %, D′_T −4,5 % ;
+trames identiques à la 0.4.0).
+
+- **Ferry bi-hélice de 100 m** (`bibliotheque/navires/ferry_hiroshima/`, et `ferry_hiroshima_maquette/` au 1/33,333
+  pour la validation) : navire d'étude de l'université d'Hiroshima (Okuda, Yasukawa et al., 2019 et 2021, données
+  en libre accès sur J-STAGE). Coefficients MMG du jeu de 2021, complétés et vérifiés valeur par valeur ; trous
+  marqués ESTIME avec leur méthode. Deux valeurs imprimées se contredisent dans l'article : x′_Hβ = −0,1021 et
+  Y′vvv = −1,712 sont retenues parce que ce sont celles qui redonnent le calcul publié des auteurs (justification
+  chiffrée dans le fichier). Échelle réelle : R′₀ extrapolé par Schoenherr, transmetteur et section `[vent]` ESTIME.
+- **Deux hélices nommées** (`[[helices]]` avec `nom`) : sillage par bord, vitesse locale de chaque hélice en giration,
+  moment des poussées dissymétriques ; ordres `regime_babord`, `regime_tribord` (et `regime` pour les deux, développé
+  par le serveur). **Safran équivalent** (modèle à safran unique équivalent des auteurs, a_H et x′_H fonctions de la
+  dérive, bornées au domaine des essais captifs).
+- **Propulseur d'étrave** (`physique/propulseurs_lateraux.py`, `[[propulseurs]]`) : ordre de −1 à +1 (> 0 pousse
+  l'étrave sur tribord), poussée ∝ ordre·|ordre|, montée en 5 s, réduction avec la vitesse d'après les courbes
+  publiées d'un ferry de 155 m (Yasukawa et al., 2011). Poussée maximale ESTIME : 22 kN, bas d'une fourchette de 22
+  à 117 kN écrite dans le fichier, à fixer par ETDEL.
+- **Validation** (`tests/validation/test_ferry_hiroshima.py`, banc d'essais bi-hélice), maquette à 8 nœuds au réel,
+  contre le calcul publié Cal.(2) de 2021 : giration +35° A_D/L 2,938 pour 2,98 (−1,4 %), D_T/L 3,125 pour 3,11
+  (+0,5 %) ; zig-zag 10/10 3,51° et 4,35° pour 3,5° et 4,5° ; 20/20 9,47° pour 9,6°. Écarts aux mesures consignés
+  sans critère (bassin peu profond). Échelle réelle : critères OMI tenus.
+- **Scénarios** `essai_ferry_libre` (15,6 nœuds en eau libre) et `essai_ferry_arret` (stoppé dans la rade).
+- **Protocole** (rétrocompatible) : message `navires` avec `helices` et `propulseurs`, état avec `regimes_ordonnes` et
+  `propulseurs` ; trames d'exemple nouvelles, lues à l'identique par Python et Phileas.
+- **Touches reconfigurables** (`phileas/entrees/`, touche F2) : table des actions, lettres par leur place sur le
+  clavier (AZERTY comme QWERTY), conflits signalés, retour aux défauts, réglable au clavier seul ; gardée dans
+  `touches.cfg`. Nouvelles touches : R F (transmetteur bâbord), U J (tribord), G H B (propulseur), Tab, F2.
+- **Pupitre vu du haut** (touche Tab, masqué par défaut, état gardé) : leviers du transmetteur par ligne d'arbres,
+  barre ordonnée et réelle, levier du propulseur, valeurs en dessous, manœuvrables à la souris ; la carte se recentre
+  au-dessus de lui. Conning à plusieurs lignes d'arbres.
+- **Prédicteur** : refuse au démarrage un navire dont un actionneur serait instable au pas de prédiction.
+
+---
+
 ## 0.4.0 — 27/10/2026 — Jalon J1b complet, à valider : vent et courant, prédicteur de manœuvre, journaux
 
 Le poste 2D reçoit ce qui manquait au jalon J1b (vent et courant uniformes réglables) et ce qui sert à le juger :

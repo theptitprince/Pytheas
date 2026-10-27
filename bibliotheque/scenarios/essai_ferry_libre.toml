@@ -1,0 +1,36 @@
+# ETDEL © 2026 — scénario d'essai : ferry bi-hélice de 100 m à 15,6 nœuds, en eau libre, quart Sud-Ouest de la zone d'essai
+# Format : pytheas/commun/bibliotheque.py (scenario.toml, version 1). Positions WGS84 en degrés décimaux.
+
+[identite]
+nom = "Essai libre — ferry bi-hélice à 15,6 nœuds"
+format = 1
+description = "Ferry bi-hélice de 100 m à 15,6 nœuds, sa vitesse de service, au 000, les deux lignes d'arbres au régime de la route droite, barre à zéro, propulseur d'étrave stoppé, dans le quart Sud-Ouest de la zone d'essai, en eau libre (aucune terre à moins de 9 km, bord de l'emprise à 4,5 km dans l'Ouest) : giration, zig-zag, une ligne d'arbres seule, changements d'allure."
+
+[simulation]
+zone = "essai"
+graine = 20261026
+acceleration = 1.0
+pause = false
+
+[[navires]]
+nom = "propre"
+modele = "ferry_hiroshima"
+joue = true
+# n = −6 000 m, e = −7 500 m dans le plan de calcul de la zone d'essai (départ de essai_libre).
+lat = 45.9459783
+lon = -6.0967260
+cap_vrai_deg = 0.0
+# Vitesse de service du navire d'étude : 15,6 nœuds au réel, 1,39 m/s sur la maquette au 1/33,333, vitesse d'approche
+# des essais de manœuvre en eau profonde d'Okuda et al. (2019S), § 3.2, p. 512 (« 航海速力 », vitesse de service).
+# Limite connue : les coefficients de manœuvre ont été identifiés à 8 nœuds (Fn = 0,13 ; Okuda et al. 2019A et
+# 2021) ; à 15,6 nœuds (Fn = 0,26), le modèle est extrapolé.
+vitesse_noeuds = 15.6
+barre_deg = 0.0
+# Les deux lignes d'arbres au même régime : point d'autopropulsion à 15,6 nœuds du modèle complet (résistance de
+# l'air comprise), route droite établie, 169,4 tr/min ; ce régime tombe juste au-dessus de la position « En avant
+# toute » du transmetteur (168,37 tr/min, point d'autopropulsion sans air, 15,51 nœuds en air calme). Une ligne seule ou
+# deux régimes différents s'écriraient, à la place, regimes_tr_min = { babord = …, tribord = … } (tr/min, une
+# entrée par ligne d'arbres).
+regime = "autopropulsion"
+# Propulseur d'étrave stoppé (défaut). Un ordre initial s'écrirait propulseurs = { etrave = 0.0 } : fraction du
+# régime maximal, de −1 à +1, > 0 poussant l'étrave sur tribord.

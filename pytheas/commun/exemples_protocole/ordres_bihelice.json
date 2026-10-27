@@ -1,0 +1,14 @@
+{
+  "description": "ordres d'un navire à hélices nommées (0.5.0) : chaque ligne d'arbres à son régime, propulseur d'étrave à 60 % vers bâbord",
+  "trame": "{\"type\":\"ordres\",\"id\":21,\"navire\":\"propre\",\"ordres\":{\"regime_babord\":2.0,\"regime_tribord\":0.5,\"propulseur_etrave\":-0.6}}",
+  "lu": {
+    "id": 21.0,
+    "navire": "propre",
+    "ordres": {
+      "propulseur_etrave": -0.6,
+      "regime_babord": 2.0,
+      "regime_tribord": 0.5
+    },
+    "type": "ordres"
+  }
+}

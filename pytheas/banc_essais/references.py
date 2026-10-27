@@ -1,7 +1,9 @@
 # ETDEL © 2026 — banc d'essais : valeurs cibles KVLCC2 (annexe A) et critères OMI MSC.137(76)
-"""Valeurs de référence et critères de conformité, recopiés du cahier des charges (annexe A, § 5.13).
+"""Valeurs de référence et critères de conformité, recopiés du cahier des charges (annexe A, § 5.13) et, pour le
+ferry bi-hélice de 100 m de l'université d'Hiroshima (étape bi-hélice, 0.5.0), des publications de ses auteurs
+(Okuda et al. 2019A, 2019S, 2021 ; détail plus bas, avec la page, le tableau ou la figure de chaque valeur).
 
-Sources :
+Sources (KVLCC2) :
 - Yasukawa H., Yoshimura Y. (2015), *Introduction of MMG standard method for ship maneuvering predictions*,
   J Mar Sci Technol 20:37–52, tableaux 4 à 7 (valeurs calculées), reprises à l'annexe A du cahier des charges.
 - OMI, résolution MSC.137(76), *Standards for ship manoeuvrability* (2002), critères repris au § 5.13 ;
@@ -15,6 +17,7 @@ dont la première barre est à tribord (+10°), « −10/−10 » celui dont la 
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 # Tolérances de reproduction des valeurs calculées publiées (§ 5.13, annexe A).
@@ -52,6 +55,214 @@ REMARQUES: dict[str, tuple[str, ...]] = {
         "coefficients sont ceux de la maquette. La valeur de R′₀ à l'échelle réelle n'est pas chiffrée dans le texte.",
     ),
 }
+
+
+# --- Ferry bi-hélice de 100 m de l'université d'Hiroshima (étape bi-hélice, 0.5.0) --------------------------
+# Sources (relues sur les PDF de J-STAGE, rendus en image le 27/10/2026) :
+# - Okuda R., Yasukawa H., Sano M., Hirata N., Furukawa Y., Matsuda A. (2021). Shallow Water Maneuvering
+#   Simulation of a Twin-Screw Ship by the MMG-Based Equivalent Single Rudder Model. Conf. Proc. JASNAOE
+#   32:479-484, DOI 10.14856/conf.32.0_479 : « 2021 » ci-dessous.
+# - Okuda R., Suzuki T., Yasukawa H., Sano M., Hirata N., Matsuda A. (2019). Effect of Propeller Rotation
+#   Direction on Maneuverability of a Twin-Propeller and Twin-Rudder Ship. Conf. Proc. JASNAOE 28:511-516,
+#   DOI 10.14856/conf.28.0_511 : « 2019S ».
+# - Okuda R., Yasukawa H., Sano M., Hirata N., Matsuda A. (2019). Conf. Proc. JASNAOE 29:477-482,
+#   DOI 10.14856/conf.29.0_477 : « 2019A » (K_T par bord, R′₀).
+# - Yasukawa H., Hirata N., Tanaka S., Ito S. (2011). J. Japan Inst. Navig. 125:209-219, texte p. 214 (courbes
+#   du propulseur d'étrave d'un ferry de 155 m) : « Yasukawa 2011 ».
+#
+# Variantes du calcul des auteurs (2021, § 5.2) : « Cal.(1) » ne tient pas compte de la variation de a_H et x′_H
+# avec l'angle de dérive ; « Cal.(2) » en tient compte (éq. 21 et 22). Pour les zig-zag, seul Cal.(2) est tracé
+# (2021, § 5.3 : seuls les résultats avec la variation sont portés sur les figures). Le banc force la variante par
+# la clé `variation_beta` du safran équivalent (contrat 0.5.0, § 1), sans toucher aux coefficients : `surcharges`
+# ci-dessous.
+#
+# Les valeurs publiées ne portent que sur la première barre à tribord (+35°, +10/+10, +20/+20 : Fig. 7, 9 et 10,
+# giration et premières embardées vers les y₀ > 0 et ψ > 0) ; les essais à bâbord sont faits sans cible.
+
+@dataclass(frozen=True)
+class ConditionsEssai:
+    """Conditions d'essai publiées, imposées par le banc indépendamment de [essais] du navire.toml."""
+
+    U0: float                   # m/s, vitesse d'approche (route droite établie, régime au point d'autopropulsion)
+    source: str
+
+
+NOEUD = 1852.0 / 3600.0         # m/s, exact
+
+CONDITIONS_ESSAI: dict[str, ConditionsEssai] = {
+    # 2021, § 4.2, p. 481 : en eau profonde, essais à U = 0,713 m/s, point de maquette de l'essai de vitesse à
+    # n_P = 9,9 tr/s (8 nœuds au réel : 0,713·√33,333 = 4,116 m/s = 8,00 nœuds) ; essais libres à régime constant.
+    "ferry_hiroshima_maquette": ConditionsEssai(
+        0.713, "Okuda et al. 2021, § 4.2 (p. 481) : U = 0,713 m/s, n_P = 9,9 tr/s, eau profonde (8 nœuds au réel)"),
+    # 2019S, § 3.2, p. 512 : vitesse de service de 15,6 nœuds au réel (1,39 m/s maquette, 19,0 tr/s en rotation
+    # extérieure, h/d = 23,3).
+    "ferry_hiroshima": ConditionsEssai(
+        15.6 * NOEUD, "Okuda et al. 2019S, § 3.2 (p. 512) : vitesse de service 15,6 nœuds (maquette 1,39 m/s)"),
+}
+
+# Régime d'hélice publié au point d'essai (tr/s) : 2021, § 4.2 (p. 481) et Fig. 4 (n_P = 9,9 rps).
+REGIME_PUBLIE: dict[str, float] = {"ferry_hiroshima_maquette": 9.9}
+
+
+@dataclass(frozen=True)
+class Variante:
+    """Variante d'un calcul publié : réglages du modèle (sans toucher aux coefficients) et essais à faire."""
+
+    libelle: str
+    surcharges: tuple[tuple[str, object], ...]     # (clé de navire.toml, valeur), clé unique dans le fichier
+    essais: tuple[str, ...]
+
+
+VARIANTES: dict[str, dict[str, Variante]] = {
+    "ferry_hiroshima_maquette": {
+        "cal1": Variante("Cal.(1) : a_H et x′_H constants (2021, § 5.2)", (("variation_beta", False),),
+                         ("autopropulsion", "giration")),
+        "cal2": Variante("Cal.(2) : a_H et x′_H fonctions de |β| (2021, éq. 21 et 22)", (("variation_beta", True),),
+                         ("autopropulsion", "giration", "zigzag", "lignes", "cout")),
+    },
+}
+
+# 2021, Fig. 8 (A_D/L et D_T/L, eau profonde) et Fig. 11 (dépassements, eau profonde), relues sur l'image de la
+# page 483 et 484 : barres noires Cal.(1), blanches Cal.(2), rouges Exp. (Fig. 8) ; noires Cal. = Cal.(2), rouges
+# Exp. (Fig. 11). Tolérances : celles du critère J1 (±3 % et ±1°, contrat 0.5.0 § 3, lot V).
+VALEURS_CIBLES["ferry_hiroshima_maquette/cal1"] = {
+    ("avance", +1): 2.96, ("diametre_tactique", +1): 3.05,
+}
+VALEURS_CIBLES["ferry_hiroshima_maquette/cal2"] = {
+    ("avance", +1): 2.98, ("diametre_tactique", +1): 3.11,
+    ("zz10_1", +1): 3.5, ("zz10_2", +1): 4.5, ("zz20_1", +1): 9.6,
+}
+# Mesures (Exp.) des mêmes figures, faites dans le bassin à houle du FTI de 0,8 m de profondeur au plus
+# (2021, § 4.1 : h/d ≤ 5,5), alors que les coefficients « eau profonde » viennent d'essais captifs à h/d = 23,3 :
+# écarts consignés sans critère.
+ESSAIS_LIBRES["ferry_hiroshima_maquette"] = {
+    ("avance", +1): 3.05, ("diametre_tactique", +1): 2.96,
+    ("zz10_1", +1): 5.5, ("zz10_2", +1): 7.9, ("zz20_1", +1): 12.1,
+}
+# 2019S, Tableaux 4 et 5 (p. 513 et 514), rotation extérieure des hélices (celle des essais de 2021, § 3),
+# essais libres de maquette à 1,39 m/s et 19,0 tr/s, h/d = 23,3 : pour mémoire, comparés à l'échelle réelle à
+# 15,6 nœuds (même nombre de Froude, Fn = 0,256 ; coefficients identifiés à Fn = 0,131).
+ESSAIS_LIBRES["ferry_hiroshima"] = {
+    ("avance", +1): 3.27, ("diametre_tactique", +1): 2.90,
+    ("avance", -1): 3.23, ("diametre_tactique", -1): 2.80,
+    ("zz10_1", +1): 8.6, ("zz10_1", -1): 8.7, ("zz20_1", +1): 20.1, ("zz20_1", -1): 19.2,
+    ("zz10_2", +1): 11.0, ("zz10_2", -1): 10.7,
+}
+# Rotation intérieure, même tableau (approche à 1,44 m/s au même régime) : information seulement.
+ESSAIS_LIBRES_ROTATION_INTERIEURE: dict[tuple[str, int], float] = {
+    ("avance", +1): 3.32, ("diametre_tactique", +1): 2.91,
+    ("avance", -1): 3.27, ("diametre_tactique", -1): 2.89,
+    ("zz10_1", +1): 9.0, ("zz10_1", -1): 9.3, ("zz20_1", +1): 20.8, ("zz20_1", -1): 21.9,
+    ("zz10_2", +1): 11.8, ("zz10_2", -1): 11.5,
+}
+# 2019S, Tableau 6 (p. 515) : arrêt en crash (hélices à −15,2 tr/s, 80 % du régime avant), rotation extérieure
+# puis intérieure. Demande l'hélice 4 quadrants (J4) : non fait, consigné.
+ARRET_CRASH_2019S = {"x_s/L": (5.28, 5.93), "y_s/L": (-0.07, -0.21), "t_s (s, maquette)": (18.7, 20.1)}
+
+SOURCES_ESSAIS_LIBRES: dict[str, str] = {
+    "ferry_hiroshima_maquette": "Mesures Exp. d'Okuda et al. 2021, Fig. 8 et 11 (bassin de 0,8 m au plus, h/d ≤ 5,5)",
+    "ferry_hiroshima": ("Essais libres de maquette d'Okuda et al. 2019S, Tableaux 4 et 5, rotation extérieure, "
+                        "1,39 m/s (pour mémoire, même Fn)"),
+}
+
+REMARQUES["ferry_hiroshima_maquette"] = (
+    "Jeu de coefficients B (Okuda et al. 2021, Tableau 3), complété selon le contrat 0.5.0 § 1 (R′₀ et K_T du jeu A, "
+    "x′_P et x′_R estimés, l′_R = −0,800 estimé par les auteurs). Vitesse de barre 13,35 °/s : publiée pour les "
+    "essais de 2019S seulement (§ 3.2), ESTIME pour ceux de 2021 ; les rampes de barre de la Fig. 9 de 2021 "
+    "(≈ 0,75 s pour 10°) lui sont cohérentes.",
+    "Les mesures Exp. de 2021 ont été faites à h/d ≤ 5,5 (bassin de 0,8 m), les coefficients en eau profonde à "
+    "h/d = 23,3 : les auteurs sous-estiment eux-mêmes les dépassements de 2,0° à 3,4°.",
+    "Valeurs imprimées contradictoires dans 2021, tranchées le 27/10/2026 par ce banc (giration +35°, Cal.(1) et "
+    "Cal.(2)) : x′_Hβ = −0,1021 (Tableau 3) retenue plutôt que −1,021 (équation tracée sur la Fig. 4), car elle "
+    "seule redonne l'écart Cal.(2) − Cal.(1) publié (Fig. 8 : +0,02 sur A_D/L et +0,06 sur D_T/L ; calculé +0,020 et "
+    "+0,051, contre −0,016 et −0,021 avec −1,021), alors que la droite tracée et les points mesurés de la Fig. 4 "
+    "passent par −0,69 à |β| = 10°, soit −1,021 par radian : le modèle reproduit le calcul des auteurs, pas "
+    "forcément leur mesure. Y′_vvv = −1,712 retenue (ESTIME, faute de frappe probable pour le −0,1712 du Tableau 3, au "
+    "vu du jeu A, −1,702, et de la Fig. 5 a) : D_T/L Cal.(2) +0,5 % contre −1,9 % avec −0,1712.",
+)
+REMARQUES["ferry_hiroshima"] = (
+    "Échelle réelle (100 m) : R′₀ extrapolé par Schoenherr (ESTIME du navire.toml). Les essais de 2019S sont des "
+    "essais libres de maquette, à 1,39 m/s (Fn = 0,256) alors que les coefficients sont identifiés à Fn = 0,131 : "
+    "comparaison pour mémoire, sans critère.",
+    "L'écart de D_T/L avec 2019S (+25 à +30 %) vient surtout de l'échelle, pas du nombre de Froude. À l'échelle "
+    "réelle, R′₀ extrapolé par Schoenherr (0,0114 contre 0,0256) et sillage de la maquette conservé (ESTIME du "
+    "navire.toml) allègent la charge des hélices (U/(n·D) = 0,859 contre 0,722) et le jet sur les safrans faiblit : "
+    "à Fn égal, giration 35°, D_T/L = 3,64 au réel contre 3,16 sur la maquette (+15 %). Le nombre de Froude seul n'y "
+    "est que pour +1 % (maquette : D_T/L = 3,13 à Fn = 0,131, 3,16 à Fn = 0,256) ; le reste est l'écart de la "
+    "maquette du modèle aux essais libres à Fn = 0,256 (3,16 contre 2,90 tribord, +9 %). Calcul du 27/10/2026, modèle "
+    "sans vent.",
+    "Arrêt en crash de 2019S (Tableau 6 : x_s/L = 5,28, y_s/L = −0,07, t_s = 18,7 s maquette en rotation "
+    "extérieure) : non fait, il demande l'hélice 4 quadrants (J4).",
+)
+
+
+# Données publiées du ferry dont se servent les contrôles bi-hélice (équilibre, N_P, propulseur d'étrave).
+@dataclass(frozen=True)
+class DonneesFerry:
+    Lpp: float                  # m
+    d: float                    # m
+    volume: float               # m³, ∇
+    x_G: float                  # m
+    D_P: float                  # m
+    y_P: float                  # m, ligne d'arbres tribord (> 0) ; bâbord en −y_P
+
+
+DONNEES_FERRY: dict[str, DonneesFerry] = {
+    # 2021, Tableau 1 et § 3 (entraxe des arbres 180 mm sur la maquette, y_P = 90 mm) ; réel = maquette × 33,333.
+    "ferry_hiroshima_maquette": DonneesFerry(3.00, 0.1455, 0.1295, -0.071, 0.100, 0.090),
+    "ferry_hiroshima": DonneesFerry(100.00, 4.85, 4796.5, -2.36, 3.33, 3.0),
+}
+T_P_FERRY = 0.105                        # 2021, Tableau 3, eau profonde
+M_Y_PRIME_FERRY = 0.134                  # 2021, Tableau 3 (BEM, § 5.1)
+J_Z_PRIME_FERRY = 0.008                  # 2021, Tableau 3 (BEM, § 5.1)
+K_ZZ_FERRY = 0.25                        # 2021, § 5.1 : k_zz/L = 0,25
+R0_PRIME_FERRY = 0.0256                  # 2019A, Tableau 3 (8 nœuds), repris par le contrat 0.5.0 § 1
+K_T_TRIBORD = (0.4140, -0.3302, -0.1172)  # 2019A, à côté de la Fig. 4 : K_T1 = k0 + k1·J + k2·J²
+K_T_BABORD = (0.4244, -0.3341, -0.1164)   # 2019A : K_T2
+SILLAGE_JEU_B = (0.330, 0.350, -8.0)      # 2021, Tableau 3 : w_Pmax, β_Pmax, C0 (éq. 15)
+
+# Propulseur d'étrave (contrat 0.5.0 § 1, note de recherche § 5).
+POUSSEE_ETRAVE_N = 2.25e3 * 9.80665      # ESTIME (hypothèse (a) de la note) : 2,25 t
+X_PRIME_ETRAVE = 0.40                    # CALCULÉ : S.S.9 (2019S, § 2) avec S.S.0 en PP arrière, S.S.10 en PP avant
+# Yasukawa 2011, texte p. 214 : f_y = 0,25 et f_n = 0,55 à Fn = 0,1 ; −f_x ≈ 1,0 à Fn = 0,2 ; f_y = f_n = 1 et
+# f_x = 0 à l'arrêt. Courbe complète ESTIME (contrat) : interpolation linéaire par morceaux entre ces points.
+REDUCTION_ETRAVE = {"f_Y": ((0.0, 1.0), (0.1, 0.25)), "f_N": ((0.0, 1.0), (0.1, 0.55)),
+                    "f_X": ((0.0, 0.0), (0.2, -1.0))}
+
+
+def regime_equilibre_publie(U0: float, Lpp: float = 3.0, d: float = 0.1455, D_P: float = 0.100) -> float:
+    """Régime n (tr/s) tel que (1 − t_P)·(T_bâbord + T_tribord) = R₀ à U₀, en route droite, d'après les seules
+    valeurs publiées (contrat 0.5.0 § 1 : R′₀ et K_T par bord du jeu A, sillage du jeu B, t_P du jeu B).
+
+    Route droite : β_P = 0, donc w_P = w_Pmax·exp(C0·β_Pmax²) = 0,1239 sur les deux bords (éq. 15 de 2021) ;
+    J = U₀(1 − w_P)/(n·D_P) ; T_i = ρ·n²·D_P⁴·K_Ti(J) ; R₀ = ½ρ·Lpp·d·U₀²·R′₀ (ρ s'élimine). Racine par dichotomie.
+    """
+    w_max, beta_max, C0 = SILLAGE_JEU_B
+    w = w_max * math.exp(C0 * beta_max ** 2)
+
+    def residu(n: float) -> float:
+        J = U0 * (1.0 - w) / (n * D_P)
+        kt = sum(k[0] + k[1] * J + k[2] * J * J for k in (K_T_TRIBORD, K_T_BABORD))
+        return (1.0 - T_P_FERRY) * n * n * D_P ** 4 * kt - 0.5 * Lpp * d * U0 * U0 * R0_PRIME_FERRY
+
+    bas, haut = 0.2 * U0 / D_P, 50.0 * U0 / D_P
+    for _ in range(200):
+        milieu = 0.5 * (bas + haut)
+        if residu(milieu) < 0.0:
+            bas = milieu
+        else:
+            haut = milieu
+    return 0.5 * (bas + haut)
+
+
+def interpoler_reduction(courbe: str, Fn: float) -> float:
+    """f_X, f_Y ou f_N du propulseur d'étrave à Fn, par interpolation linéaire entre les points de REDUCTION_ETRAVE
+    (hors de l'intervalle publié : ValueError, le banc ne compare pas d'extrapolation)."""
+    points = REDUCTION_ETRAVE[courbe]
+    for (x0, y0), (x1, y1) in zip(points, points[1:]):
+        if x0 <= Fn <= x1:
+            return y0 + (y1 - y0) * (Fn - x0) / (x1 - x0)
+    raise ValueError(f"Fn = {Fn} hors des points publiés de {courbe}")
 
 # Nom lisible de chaque grandeur.
 LIBELLES = {

@@ -3,9 +3,12 @@
 
 - `grandeurs`   : avance, transfert, diamètre tactique, giration initiale, dépassements (fonctions pures) ;
 - `manoeuvres`  : point d'autopropulsion, giration, zig-zag, coût d'un pas (navire vu comme une boîte noire) ;
-- `references`  : valeurs calculées publiées du KVLCC2 (annexe A) et critères OMI MSC.137(76) ;
+- `references`  : valeurs calculées publiées du KVLCC2 (annexe A) et du ferry bi-hélice de 100 m d'Okuda et al.
+                  (2019S, 2021), critères OMI MSC.137(76) ;
+- `bihelice`    : contrôles des navires à deux lignes d'arbres et à propulseur latéral (étape bi-hélice, 0.5.0) ;
 - `campagne`    : enchaînement des essais J1 d'un navire et tableau de conformité ;
 - `rapport`     : tableau texte, rapport Markdown, graphiques matplotlib.
 
-Lancement : python -m pytheas.banc_essais --navire kvlcc2 [kvlcc2_l7] [--rapport] [--tracer]
+Lancement : python -m pytheas.banc_essais --navire kvlcc2 [kvlcc2_l7] [ferry_hiroshima_maquette]
+[ferry_hiroshima] [--rapport] [--tracer]
 """

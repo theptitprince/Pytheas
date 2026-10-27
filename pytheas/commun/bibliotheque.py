@@ -22,11 +22,22 @@ Format `navire.toml` (version 1) — toutes les positions dans le repère O du n
                  regime_max_tr_min : régime maximal que le poste peut ordonner (tr/min), au moins le plus grand
                      régime des positions.
 
+    [[helices]]  (vérifié ici : le nom, 0.5.0 ; le reste par le module hélices) une entrée par ligne d'arbres ;
+                 nom : identifiant de la ligne d'arbres (lettres minuscules sans accent et « _ », unique), obligatoire
+                     dès qu'il y a plus d'une hélice, et alors sur toutes (« babord », « tribord ») : il donne la
+                     commande regime_<nom> du protocole ; y_P (m, > 0 à tribord) exigé avec un nom.
+    [[propulseurs]] facultative (0.5.0), une entrée par propulseur latéral (vérifiée ici ; le module
+                 propulseurs_lateraux lit le reste) : nom (même règle que pour les hélices, unique : commande
+                 propulseur_<nom>), x_prime (position longitudinale / Lpp, > 0 vers l'avant, dans [−1, 1]),
+                 D_B (m, diamètre de la roue, > 0), poussee_max_N (N, > 0), temps_montee_s (s, de 0 à 100 % du
+                 régime, > 0), Fn, f_X, f_Y, f_N : courbes de réduction des efforts avec le nombre de Froude, tableaux
+                 de nombres de même longueur (au moins deux points), Fn ≥ 0 strictement croissant.
+
 Sections ajoutées par les agents à partir de J1 : [coque] (coefficients MMG et masses ajoutées, agent hydro),
 [helices], [machine], [safrans], [propulseurs] (agent propulsion), [fardage], [mouillage], [postes_de_vue],
 [capteurs], [feux]. Chaque valeur porte sa source en commentaire, ou la mention ESTIME avec sa méthode.
 y_G vaut 0 par défaut (symétrie) ; z_G, k_xx et k_yy ne sont exigés qu'avec les degrés de liberté qui
-en dépendent (roulis, tangage, pilonnement).
+en dépendent (roulis, tangage, pilonnement). `noms_helices` et `noms_propulseurs` rendent les noms d'un navire lu.
 
 Format `zone.toml` (version 1) — zone de navigation (§ 7), dans `zones/<nom>/zone.toml` :
 
@@ -56,9 +67,15 @@ Format `scenario.toml` (version 1) — exercice au départ (§ 10.1), dans `scen
     [[navires]]    au moins un, exactement un navire joué (J1b) :
                    nom (identifiant unique dans l'exercice), modele (navire de la bibliothèque), joue (booléen),
                    lat, lon (degrés), cap_vrai_deg ([0, 360[), vitesse_noeuds (≥ 0 : route droite établie à cette
-                   vitesse surface, par rapport à l'eau), barre_deg (défaut 0.0), et exactement l'un des deux :
+                   vitesse surface, par rapport à l'eau), barre_deg (défaut 0.0), et exactement l'un des trois :
                    regime = "autopropulsion" (régime du point d'autopropulsion à vitesse_noeuds)
-                   regime_tr_min = nombre ≥ 0 (régime imposé)
+                   regime_tr_min = nombre ≥ 0 (régime imposé, toutes les lignes d'arbres)
+                   regimes_tr_min = { <nom> = nombre ≥ 0, ... } (0.5.0 : régime imposé de chaque ligne d'arbres
+                       nommée, table non vide) ;
+                   propulseurs = { <nom> = nombre de −1 à +1, ... } (facultatif, 0.5.0 : ordre de départ de chaque
+                       propulseur latéral, fraction du régime maximal).
+                   Noms d'hélice et de propulseur : même règle que dans navire.toml ; leur concordance avec le
+                   navire est vérifiée à la construction de l'exercice.
 Une clé inconnue de [simulation], de [environnement] ou de [[navires]] est refusée (faute de frappe).
 
 `lire_zone` et `lire_scenario` rendent les données complétées des valeurs par défaut des clés facultatives.
@@ -67,6 +84,7 @@ Une clé inconnue de [simulation], de [environnement] ou de [[navires]] est refu
 from __future__ import annotations
 
 import math
+import re
 import tomllib
 from pathlib import Path
 from typing import Any
@@ -74,7 +92,7 @@ from typing import Any
 import numpy as np
 
 from pytheas.commun.chemins import RACINE_BIBLIOTHEQUE   # nom réexporté : bibliotheque.RACINE_BIBLIOTHEQUE
-from pytheas.commun.protocole import COURANT_MAX, GENRES_BALISES, VENT_MAX
+from pytheas.commun.protocole import COURANT_MAX, GENRES_BALISES, ORDRE_PROPULSEUR_MAX, VENT_MAX
 
 FORMAT_NAVIRE = 1
 FORMAT_ZONE = 1
@@ -109,7 +127,14 @@ _CLES_SIMULATION = ("zone", "graine", "acceleration", "pause")
 _CLES_ENVIRONNEMENT = {"vent_noeuds": VENT_MAX / NOEUD, "vent_direction_deg": None,
                        "courant_noeuds": COURANT_MAX / NOEUD, "courant_direction_deg": None}
 _CLES_NAVIRE_SCENARIO = ("nom", "modele", "joue", "lat", "lon", "cap_vrai_deg", "vitesse_noeuds")
-_CLES_NAVIRE_SCENARIO_FACULTATIVES = ("barre_deg", "regime", "regime_tr_min")
+_CLES_NAVIRE_SCENARIO_FACULTATIVES = ("barre_deg", "regime", "regime_tr_min", "regimes_tr_min", "propulseurs")
+_CLES_REGIME_SCENARIO = ("regime", "regime_tr_min", "regimes_tr_min")     # exactement l'une des trois
+
+# Nom d'une hélice ou d'un propulseur latéral (0.5.0) : il entre dans le nom d'une commande du protocole
+# (regime_<nom>, propulseur_<nom>), d'où des lettres minuscules sans accent et « _ » seulement.
+MOTIF_NOM_EQUIPEMENT = re.compile(r"[a-z_]+")
+_CLES_PROPULSEUR = ("nom", "x_prime", "D_B", "poussee_max_N", "temps_montee_s", "Fn", "f_X", "f_Y", "f_N")
+_COURBES_PROPULSEUR = ("Fn", "f_X", "f_Y", "f_N")
 
 
 class ErreurBibliotheque(ValueError):
@@ -253,6 +278,13 @@ class _Verification:
             raise self.erreur(f"{lieu} = {valeur} : au moins {bas} attendu")
         return valeur
 
+    def nom_equipement(self, lieu: str, valeur: Any) -> str:
+        """Nom d'hélice ou de propulseur : lettres minuscules sans accent et « _ » (MOTIF_NOM_EQUIPEMENT)."""
+        if not isinstance(valeur, str) or not MOTIF_NOM_EQUIPEMENT.fullmatch(valeur):
+            raise self.erreur(f"{lieu} = {valeur!r} : nom fait de lettres minuscules sans accent et de « _ » attendu "
+                              "(il entre dans le nom d'une commande : regime_<nom>, propulseur_<nom>)")
+        return valeur
+
     def latitude(self, lieu: str, valeur: Any) -> float:
         return self.nombre(f"{lieu} (latitude)", valeur, -90.0, 90.0)
 
@@ -270,7 +302,78 @@ def lire_navire(nom_ou_chemin: str | Path) -> dict:
     v.format(donnees["identite"], FORMAT_NAVIRE)
     if "transmetteur" in donnees:
         _verifier_transmetteur(v, donnees["transmetteur"])
+    if "helices" in donnees:
+        _verifier_noms_helices(v, donnees["helices"])
+    if "propulseurs" in donnees:
+        _verifier_propulseurs(v, donnees["propulseurs"])
     return donnees
+
+
+def noms_helices(donnees: dict) -> tuple[str, ...]:
+    """Noms des hélices d'un navire lu ([[helices]] nom), dans l'ordre du fichier ; () pour un navire sans hélice
+    nommée (une hélice sans nom : seule la commande « regime » existe, comme en 0.4.0)."""
+    helices = donnees.get("helices", [])
+    if not helices or not all(isinstance(helice, dict) and "nom" in helice for helice in helices):
+        return ()
+    return tuple(str(helice["nom"]) for helice in helices)
+
+
+def noms_propulseurs(donnees: dict) -> tuple[str, ...]:
+    """Noms des propulseurs latéraux d'un navire lu ([[propulseurs]] nom), dans l'ordre du fichier."""
+    return tuple(str(propulseur["nom"]) for propulseur in donnees.get("propulseurs", []))
+
+
+def _verifier_noms_helices(v: _Verification, section: Any) -> None:
+    """[[helices]] : noms (0.5.0), obligatoires sur toutes les hélices dès qu'il y en a plus d'une, uniques ; y_P exigé
+    avec un nom (position publiée aux postes). Les autres clés sont vérifiées par le module hélices."""
+    helices = v.liste_tables("[[helices]]", section)
+    nommees = ["nom" in helice for helice in helices]
+    if any(nommees) and not all(nommees):
+        numero = nommees.index(False) + 1
+        raise v.erreur(f"[[helices]] n° {numero} : clé « nom » absente ; toutes les hélices sont nommées, ou aucune")
+    if len(helices) > 1 and not all(nommees):
+        raise v.erreur(f"[[helices]] : {len(helices)} hélices sans « nom » ; chaque ligne d'arbres doit être nommée "
+                       "dès qu'il y en a plus d'une (commande regime_<nom>)")
+    noms: set[str] = set()
+    for numero, helice in enumerate(helices, start=1):
+        if "nom" not in helice:
+            continue
+        lieu = f"[[helices]] n° {numero}"
+        nom = v.nom_equipement(f"{lieu} nom", helice["nom"])
+        if nom in noms:
+            raise v.erreur(f"{lieu} : hélice « {nom} » déjà déclarée")
+        noms.add(nom)
+        v.cles(f"{lieu} ({nom})", helice, ("y_P",))
+        v.nombre(f"{lieu} ({nom}) y_P", helice["y_P"])
+
+
+def _verifier_propulseurs(v: _Verification, section: Any) -> None:
+    """[[propulseurs]] (0.5.0) : clés présentes, nom unique, grandeurs dans leur domaine, courbes f(Fn) cohérentes."""
+    propulseurs = v.liste_tables("[[propulseurs]]", section)
+    noms: set[str] = set()
+    for numero, propulseur in enumerate(propulseurs, start=1):
+        lieu = f"[[propulseurs]] n° {numero}"
+        v.cles(lieu, propulseur, _CLES_PROPULSEUR)
+        nom = v.nom_equipement(f"{lieu} nom", propulseur["nom"])
+        if nom in noms:
+            raise v.erreur(f"{lieu} : propulseur « {nom} » déjà déclaré")
+        noms.add(nom)
+        lieu = f"{lieu} ({nom})"
+        v.nombre(f"{lieu} x_prime", propulseur["x_prime"], -1.0, 1.0)
+        for cle in ("D_B", "poussee_max_N", "temps_montee_s"):
+            v.nombre(f"{lieu} {cle}", propulseur[cle], 0.0, bas_exclu=True)
+        courbes = {}
+        for cle in _COURBES_PROPULSEUR:
+            valeurs = propulseur[cle]
+            if not isinstance(valeurs, list) or len(valeurs) < 2:
+                raise v.erreur(f"{lieu} {cle} : tableau d'au moins deux nombres attendu (lu : {valeurs!r})")
+            courbes[cle] = [v.nombre(f"{lieu} {cle}[{indice}]", valeur) for indice, valeur in enumerate(valeurs)]
+        longueurs = {cle: len(valeurs) for cle, valeurs in courbes.items()}
+        if len(set(longueurs.values())) != 1:
+            raise v.erreur(f"{lieu} : courbes Fn, f_X, f_Y, f_N de longueurs différentes {longueurs}")
+        fn = courbes["Fn"]
+        if fn[0] < 0.0 or any(suivant <= precedent for precedent, suivant in zip(fn, fn[1:])):
+            raise v.erreur(f"{lieu} Fn = {fn} : nombres de Froude ≥ 0 strictement croissants attendus")
 
 
 def _verifier_transmetteur(v: _Verification, section: Any) -> None:
@@ -496,14 +599,30 @@ def lire_scenario(nom_ou_chemin: str | Path) -> dict:
         v.nombre(f"{lieu} cap_vrai_deg", navire["cap_vrai_deg"], 0.0, 360.0, haut_exclu=True)
         v.nombre(f"{lieu} vitesse_noeuds", navire["vitesse_noeuds"], 0.0)
         navire["barre_deg"] = v.nombre(f"{lieu} barre_deg", navire.get("barre_deg", 0.0))
-        if ("regime" in navire) == ("regime_tr_min" in navire):
-            raise v.erreur(f"{lieu} : exactement l'un de regime = \"{REGIME_AUTOPROPULSION}\" ou regime_tr_min "
-                           "est attendu")
+        if sum(cle in navire for cle in _CLES_REGIME_SCENARIO) != 1:
+            raise v.erreur(f"{lieu} : exactement l'un de regime = \"{REGIME_AUTOPROPULSION}\", regime_tr_min ou "
+                           "regimes_tr_min est attendu")
         if "regime" in navire and navire["regime"] != REGIME_AUTOPROPULSION:
             raise v.erreur(f"{lieu} regime = {navire['regime']!r} : seule la valeur \"{REGIME_AUTOPROPULSION}\" "
-                           "est permise (sinon regime_tr_min)")
+                           "est permise (sinon regime_tr_min ou regimes_tr_min)")
         if "regime_tr_min" in navire:
             v.nombre(f"{lieu} regime_tr_min", navire["regime_tr_min"], 0.0)
+        if "regimes_tr_min" in navire:
+            _verifier_table_de_noms(v, f"{lieu} regimes_tr_min", navire["regimes_tr_min"], 0.0, None)
+        if "propulseurs" in navire:
+            _verifier_table_de_noms(v, f"{lieu} propulseurs", navire["propulseurs"], -ORDRE_PROPULSEUR_MAX,
+                                    ORDRE_PROPULSEUR_MAX, vide_permise=True)
     if len(joues) != 1:
         raise v.erreur(f"exactement un navire joué attendu (joue = true) ; lus : {joues or 'aucun'}")
     return donnees
+
+
+def _verifier_table_de_noms(v: _Verification, lieu: str, table: Any, bas: float, haut: float | None,
+                            vide_permise: bool = False) -> None:
+    """Table { <nom d'hélice ou de propulseur> = nombre } d'un navire du scénario, nombres dans [bas, haut]."""
+    v.table(lieu, table)
+    if not table and not vide_permise:
+        raise v.erreur(f"{lieu} : table vide ; au moins une entrée attendue")
+    for nom, valeur in table.items():
+        v.nom_equipement(f"{lieu} : clé", nom)
+        v.nombre(f"{lieu}.{nom}", valeur, bas, haut)

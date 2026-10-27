@@ -95,6 +95,11 @@ class ModeleNavire:
     modules: Sequence[ModuleForces] = ()      # déjà dans l'ordre du registre (pytheas.serveur.physique)
     ddl_actifs: tuple[int, ...] = DDL_3
     dynamique: bool = True                     # False : cinématique seule, ν imposé constant (essais)
+    # Équipements nommés de navire.toml (0.5.0, `pytheas.serveur.navire`) : noms des hélices ([[helices]] nom ; () pour
+    # une hélice sans nom) et des propulseurs latéraux ([[propulseurs]] nom). Le monde et le serveur en tirent les
+    # commandes regime_<nom> et propulseur_<nom> (`pytheas.serveur.commandes`) ; l'intégration n'en dépend pas.
+    noms_helices: tuple[str, ...] = ()
+    noms_propulseurs: tuple[str, ...] = ()
 
     # Calculé à la construction.
     ddl_geles: tuple[int, ...] = field(init=False)
@@ -106,6 +111,8 @@ class ModeleNavire:
     _avec_discrets: bool = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
+        self.noms_helices = tuple(self.noms_helices)
+        self.noms_propulseurs = tuple(self.noms_propulseurs)
         self.ddl_actifs = tuple(sorted(set(self.ddl_actifs)))
         self.ddl_geles = tuple(i for i in range(6) if i not in self.ddl_actifs)
         self._actifs = np.array(self.ddl_actifs, dtype=int)

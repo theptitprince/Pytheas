@@ -5,7 +5,7 @@
 
 **Physics first: a ship that answers like the real one, then the bridge around it.**
 
-![Version](https://img.shields.io/badge/version-0.4.0-2ea44f)
+![Version](https://img.shields.io/badge/version-0.5.0-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DOF-013243?logo=numpy&logoColor=white)
@@ -24,7 +24,8 @@
 > on a 2D chart**, in a fictitious test area, over the network, even on a single PC, with a uniform wind and
 > current adjustable on the fly and a manoeuvring predictor (predicted ship outlines, transverse speeds).
 > Its physics is that of milestone J1 (MMG model: hull, propeller, rudder; 18 quantities out of 20 within the
-> tolerances of the published values, all IMO criteria met), plus wind forces (Fujiwara et al., 2005). No
+> tolerances of the published values, all IMO criteria met), plus wind forces (Fujiwara et al., 2005). Second
+> ship (0.5.0): a 100 m twin-screw ferry with a bow thruster, matching its authors' published computation. No
 > astern, shallow water or real area yet: they come with the next milestones.
 
 Pytheas is a bridge and manoeuvring simulator for merchant ships, inspired in the way it works by
@@ -36,7 +37,7 @@ on one or several screens, on one or several PCs.
 Technical principle: **Python computes, Godot displays.** Everything goes through the network, even on a
 single PC.
 
-Current version: 0.4.0 — the release history is in [CHANGELOG.md](CHANGELOG.md) (in French).
+Current version: 0.5.0 — the release history is in [CHANGELOG.md](CHANGELOG.md) (in French).
 
 ## Contents
 
@@ -70,6 +71,7 @@ First planned area: Calais. Validation ship: KVLCC2. First played ship: E-Flexer
 | **J0 Foundations** | 6-DOF state, module contract, RK4, real-time loop, geodesy, `navire.toml` format, Godot skeleton | **delivered (0.1.0)** |
 | **J1 KVLCC2 in deep water** | MMG hull, propeller, rudder; turning circle and zig-zag compared with published values | **delivered (0.2.1)**: 18/20 within tolerance, 2 deviations recorded |
 | **J1b Minimal 2D station** | Network protocol v0, all-in-one 2D station, synthetic test area, launcher, executables; adjustable wind and current, manoeuvring predictor, session logs and replay | **delivered (0.3.0), completed (0.4.0)**, to be validated |
+| Twin-screw (outside the milestones) | 100 m twin-screw ferry (Okuda et al., Hiroshima University): two shaft lines, equivalent rudder, bow thruster; configurable keys, top-down console | **delivered (0.5.0)**: turning and zig-zags match the published computation |
 | J2 to J5 | Full test bench, roll, low speed and 4 quadrants, E-Flexer ferry | upcoming |
 | J6 and beyond | First complete station, environment, anchoring, sensors, replay, real Calais, radar, 3D, traffic, instructor, multi-screen, Gnomon | upcoming |
 
@@ -144,16 +146,22 @@ python -m pytheas --scenario essai_arret
 | `essai_libre` | KVLCC2 at 7.5 knots heading 000, engine Full ahead, in open water: she gathers way; turning, zig-zag, speed changes, stopping |
 | `essai_chenal` | KVLCC2 at 6 knots heading 090, on the axis of the buoyed channel, 1.5 NM before the first gate |
 | `essai_arret` | KVLCC2 stopped, heading 270, in the roadstead |
+| `essai_ferry_libre` | 100 m twin-screw ferry at 15.6 knots, in open water: turning, single shaft |
+| `essai_ferry_arret` | Twin-screw ferry stopped in the roadstead: bow thruster, split engines |
 
 | Key | Effect |
 |---|---|
 | ← → (Shift: by 5°), 0 | Rudder by 1° to port or starboard, rudder amidships |
-| ↑ ↓ | Engine telegraph: next position (Stop to Full ahead) |
+| ↑ ↓ | Engine telegraph: next position (Stop to Full ahead), all shaft lines |
+| R F ; U J | Port telegraph alone; starboard alone (twin-screw ship) |
+| G H ; B | Bow thruster: 10 % to port or starboard; to zero |
 | P or Space | Pause, resume |
 | 1 to 5 | Acceleration ×1, ×2, ×5, ×10, ×20 (top row, AZERTY included) |
 | M | Manoeuvring panel: transverse speeds at bow and stern, predicted outline settings |
 | V | Predicted outlines: show, hide |
 | E | Environment panel: uniform wind and current |
+| Tab | Top-down console: levers, rudder and thrusters, mouse-operable too (hidden by default) |
+| F2 | Key settings |
 | Wheel; + − | Zoom around the cursor (around the ship if it is followed); zoom around the chart centre |
 | Right or middle button | Drag: pan the chart |
 | C, Home | Follow the ship; show the whole area |
@@ -162,6 +170,11 @@ python -m pytheas --scenario essai_arret
 The test area is fictitious (46° N, 6° W): a channel buoyed in region A on 090, islands, a coast, a rocky
 shoal with its cardinal marks. The station shows `À TERRE` (aground) and `HORS ZONE` (out of area); there is
 no physical grounding yet.
+
+**Configurable keys** — F2 opens the key table: pick an action (mouse, or ↑ ↓ ← → and Enter), press the new
+key; a conflict is reported; Ctrl + Backspace twice restores the defaults. Letters are taken by their place on the
+keyboard (AZERTY as QWERTY). The table is kept in Phileas's data (`touches.cfg`), like the state of the top-down
+console (`pupitre.cfg`).
 
 **Manoeuvring predictor** — the server extends the ship's motion with the current controls, in a separate
 process, and publishes the predicted track every second (10 min by default). The station draws the predicted
@@ -315,6 +328,8 @@ the code remains protected by copyright (ETDEL, all rights reserved).
 - Karney C. F. F. (2011). *Transverse Mercator with an accuracy of a few nanometers.* Journal of Geodesy 85.
 - Moritz H. (1980). *Geodetic Reference System 1980.* Bulletin Géodésique 54.
 - Fujiwara T., Ueno M., Ikeda Y. (2005). *A new estimation method of wind forces and moments acting on ships on the basis of physical component models.* J. JASNAOE 2:243–255.
+- Okuda R., Yasukawa H. et al. (2019, 2021). 100 m twin-screw ferry: MMG coefficients and free-running tests (equivalent single rudder model). Conf. Proc. JASNAOE 28:511–516, 29:477–482, 32:479–484.
+- Yasukawa H., Hirata N., Tanaka S., Ito S. (2011). Manoeuvring forces of a twin-propeller twin-rudder ship with a bow thruster (in Japanese). J. Japan Inst. Navig. 125:209–219.
 - Godot Engine — documentation and official releases. https://docs.godotengine.org · https://github.com/godotengine/godot/releases
 
 ### Useful documents

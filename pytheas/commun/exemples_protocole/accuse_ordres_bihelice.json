@@ -1,0 +1,14 @@
+{
+  "description": "accusé de ordres_regime_et_ligne (0.5.0) : regime développé en regime_babord, regime_tribord du message, propulseur borné à 1",
+  "trame": "{\"type\":\"accuse\",\"id\":22,\"ordres\":{\"regime_babord\":1.5,\"regime_tribord\":0.0,\"propulseur_etrave\":1.0}}",
+  "lu": {
+    "environnement": null,
+    "id": 22.0,
+    "ordres": {
+      "propulseur_etrave": 1.0,
+      "regime_babord": 1.5,
+      "regime_tribord": 0.0
+    },
+    "type": "accuse"
+  }
+}

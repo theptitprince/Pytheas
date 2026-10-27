@@ -1,0 +1,14 @@
+{
+  "description": "ordres regime et regime_tribord dans le même message (0.5.0) : le serveur développe regime pour la seule ligne bâbord, le regime_tribord du message l'emporte (accusé : accuse_ordres_bihelice)",
+  "trame": "{\"type\":\"ordres\",\"id\":22,\"navire\":\"propre\",\"ordres\":{\"regime\":1.5,\"regime_tribord\":0.0,\"propulseur_etrave\":1.7}}",
+  "lu": {
+    "id": 22.0,
+    "navire": "propre",
+    "ordres": {
+      "propulseur_etrave": 1.7,
+      "regime": 1.5,
+      "regime_tribord": 0.0
+    },
+    "type": "ordres"
+  }
+}

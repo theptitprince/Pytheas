@@ -15,6 +15,11 @@ par `regler_environnement` s'applique au début du pas suivant, comme une comman
 la trajectoire au bit près. `regler_environnement` peut être appelée depuis un autre thread que celui qui fait
 avancer le monde (le serveur réseau, pendant que la boucle physique tourne) : le dépôt est protégé par un verrou.
 
+Ordres d'un navire à hélices nommées (0.5.0, `pytheas.serveur.commandes`) : `recevoir` y développe « regime » en un
+« regime_<nom> » par hélice (`ModeleNavire.noms_helices`), un « regime_<nom> » du même dépôt l'emportant ; les ordres
+en cours, le journal et donc le rejeu ne portent que des « regime_<nom> ». Un navire sans hélice nommée garde
+« regime ». Le monde ne borne pas les ordres : c'est le serveur réseau qui le fait, avant de les déposer.
+
 L'heure de simulation vaut numero_pas × dt : elle ne dérive pas par accumulation d'arrondis.
 Contacts entre navires, trafic et vectorisation multi-navires viendront avec leurs jalons.
 """
@@ -27,6 +32,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Mapping
 
 from pytheas.commun.types import Commandes, EnvironnementLocal, EtatNavire, ReglagesEnvironnement
+from pytheas.serveur.commandes import developper
 from pytheas.serveur.integrateur import ModeleNavire, pas_rk4
 
 PAS_NOMINAL = 0.02  # s : pas fixe de 20 ms (§ 4.8)
@@ -81,10 +87,10 @@ class Monde:
         self.commandes[nom] = Commandes()
 
     def recevoir(self, navire: str, ordres: Mapping[str, float]) -> None:
-        """Ordres reçus : appliqués au début du prochain pas."""
+        """Ordres reçus : appliqués au début du prochain pas ; « regime » développé par hélice nommée."""
         if navire not in self.modeles:
             raise KeyError(f"navire inconnu : {navire}")
-        self._en_attente.append((navire, dict(ordres)))
+        self._en_attente.append((navire, developper(ordres, getattr(self.modeles[navire], "noms_helices", ()))))
 
     def regler_environnement(self, reglages: ReglagesEnvironnement) -> None:
         """Réglages d'environnement déposés : appliqués au début du prochain pas et journalisés avec son numéro.

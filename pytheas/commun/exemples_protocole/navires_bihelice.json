@@ -1,0 +1,76 @@
+{
+  "description": "description d'un navire à deux lignes d'arbres nommées et un propulseur d'étrave (0.5.0) : helices, propulseurs, commandes regime_<nom> et propulseur_<nom> ; champ inconnu d'une hélice (sens) ignoré ; message du serveur pour le scénario essai_ferry_libre (navire ferry_hiroshima), nombres à 12 chiffres significatifs",
+  "trame": "{\"type\":\"navires\",\"navires\":[{\"nom\":\"propre\",\"modele\":\"ferry_hiroshima\",\"titre\":\"Ferry bi-hélice de 100 m (étude de l'université d'Hiroshima)\",\"type_navire\":\"ferry\",\"joue\":true,\"Lpp\":100.0,\"B\":18.0,\"d\":4.85,\"nombre_safrans\":2,\"barre_max\":0.610865238198,\"vitesse_barre\":0.0403520123061,\"nombre_helices\":2,\"regime_min\":0.0,\"regime_max\":2.96166666667,\"transmetteur\":[{\"position\":\"stop\",\"libelle\":\"Stop\",\"regime\":0.0},{\"position\":\"tres_lentement_avant\",\"libelle\":\"Très lentement en avant\",\"regime\":0.716666666667},{\"position\":\"lentement_avant\",\"libelle\":\"Lentement en avant\",\"regime\":1.08333333333},{\"position\":\"demi_avant\",\"libelle\":\"Demi en avant\",\"regime\":1.439},{\"position\":\"avant_toute\",\"libelle\":\"En avant toute\",\"regime\":2.80616666667}],\"commandes\":[\"barre\",\"regime\",\"regime_babord\",\"regime_tribord\",\"propulseur_etrave\"],\"helices\":[{\"nom\":\"babord\",\"y\":-3.0,\"sens\":\"exterieur\"},{\"nom\":\"tribord\",\"y\":3.0}],\"propulseurs\":[{\"nom\":\"etrave\",\"x\":40.0,\"poussee_max\":22098.0}]}]}",
+  "lu": {
+    "navires": [
+      {
+        "B": 18.0,
+        "Lpp": 100.0,
+        "barre_max": 0.610865238198,
+        "commandes": [
+          "barre",
+          "regime",
+          "regime_babord",
+          "regime_tribord",
+          "propulseur_etrave"
+        ],
+        "d": 4.85,
+        "helices": [
+          {
+            "nom": "babord",
+            "y": -3.0
+          },
+          {
+            "nom": "tribord",
+            "y": 3.0
+          }
+        ],
+        "joue": true,
+        "modele": "ferry_hiroshima",
+        "nom": "propre",
+        "nombre_helices": 2.0,
+        "nombre_safrans": 2.0,
+        "propulseurs": [
+          {
+            "nom": "etrave",
+            "poussee_max": 22098.0,
+            "x": 40.0
+          }
+        ],
+        "regime_max": 2.96166666667,
+        "regime_min": 0.0,
+        "titre": "Ferry bi-hélice de 100 m (étude de l'université d'Hiroshima)",
+        "transmetteur": [
+          {
+            "libelle": "Stop",
+            "position": "stop",
+            "regime": 0.0
+          },
+          {
+            "libelle": "Très lentement en avant",
+            "position": "tres_lentement_avant",
+            "regime": 0.716666666667
+          },
+          {
+            "libelle": "Lentement en avant",
+            "position": "lentement_avant",
+            "regime": 1.08333333333
+          },
+          {
+            "libelle": "Demi en avant",
+            "position": "demi_avant",
+            "regime": 1.439
+          },
+          {
+            "libelle": "En avant toute",
+            "position": "avant_toute",
+            "regime": 2.80616666667
+          }
+        ],
+        "type_navire": "ferry",
+        "vitesse_barre": 0.0403520123061
+      }
+    ],
+    "type": "navires"
+  }
+}

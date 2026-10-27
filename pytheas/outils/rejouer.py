@@ -36,8 +36,9 @@ Déroulement :
 6. trace fine pour l'analyse, `trace_fine.csv` dans le dossier de session (ou --sortie ; --sans-trace-fine : aucune) :
    une ligne par navire toutes les PERIODE_FINE s de simulation (--chaque-pas : à chaque pas) et au dernier pas
    rejoué : état complet à 6 DDL, position WGS84 et cap vrai, actionneurs (unités SI, nom de la variable du module),
-   ordres en cours et réglages d'environnement en vigueur. Mêmes conventions que trace_etats.csv (virgule, point
-   décimal, repr).
+   ordres en cours (une colonne « ordre_<commande> » par commande qui peut y figurer : regime_<nom> par ligne d'arbres
+   et propulseur_<nom> compris, `commandes.commandes_appliquees`) et réglages d'environnement en vigueur. Mêmes
+   conventions que trace_etats.csv (virgule, point décimal, repr).
 
 Codes de sortie : 0 rejeu identique au bit près ; 1 écart ; 2 session illisible (dossier, fichiers, scénario), trace
 vide, ou erreur imprévue de l'outil (trace sur la sortie d'erreur) ; 3 rejeu identique jusqu'à l'exception de la
@@ -463,8 +464,11 @@ class _TraceFine:
         self._flux = None
         if chemin is None:
             return
+        from pytheas.serveur.commandes import commandes_appliquees
+
         self._variables = list(dict.fromkeys(v for n in exercice.navires.values() for v in n.modele.variables))
-        self._commandes = list(dict.fromkeys(c for n in exercice.navires.values() for c in n.commandes))
+        # Commandes des ordres en cours (regime_<nom> et propulseur_<nom> compris, 0.5.0) : une colonne chacune.
+        self._commandes = list(dict.fromkeys(c for n in exercice.navires.values() for c in commandes_appliquees(n)))
         try:
             self._flux = open(chemin, "w", encoding="utf-8", newline="")
         except OSError as erreur:

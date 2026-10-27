@@ -51,6 +51,8 @@ static var fichier_reglages := "user://environnement.cfg"
 ## Client réseau de la session (posé par le poste).
 var client: ClientPytheas = null
 var ouvert := false
+## Touche du panneau (rappels de l'onglet et du titre), posée par le poste.
+var touche_panneau := "E"
 
 var _actif := false                    # session établie
 var _synchronise := false              # réglages publiés repris au moins une fois dans la session
@@ -72,6 +74,7 @@ var _erreur_signalee := false
 
 var _onglet: Manoeuvre.Onglet
 var _contenu: PanelContainer
+var _aide_panneau: Label
 var _texte_vent_direction: Label
 var _texte_vent_force: Label
 var _texte_courant_direction: Label
@@ -86,10 +89,7 @@ func _ready() -> void:
 	var colonne_onglet := VBoxContainer.new()
 	add_child(colonne_onglet)
 	_onglet = Manoeuvre.Onglet.new()
-	_onglet.texte = "ENVIRONNEMENT  ·  E"
 	_onglet.focus_mode = Control.FOCUS_NONE
-	_onglet.custom_minimum_size = Vector2(30.0, 210.0)
-	_onglet.tooltip_text = "Panneau d'environnement, vent et courant : ouvrir, fermer (E)"
 	_onglet.pressed.connect(basculer)
 	colonne_onglet.add_child(_onglet)
 
@@ -101,7 +101,9 @@ func _ready() -> void:
 	colonne.add_theme_constant_override("separation", 5)
 	_contenu.add_child(colonne)
 
-	colonne.add_child(_titre("ENVIRONNEMENT", "E  fermer"))
+	var titre_environnement := _titre("ENVIRONNEMENT", "")
+	_aide_panneau = titre_environnement.get_child(1) as Label
+	colonne.add_child(titre_environnement)
 	colonne.add_child(_titre("VENT", ""))
 	var vent := _case(colonne)
 	_texte_vent_direction = _ligne_reglage(vent, "Du", vent_direction_suivante)
@@ -121,6 +123,7 @@ func _ready() -> void:
 	_texte_statut.custom_minimum_size = Vector2(Manoeuvre.LARGEUR_CONTENU - 30.0, 0.0)
 	colonne.add_child(_texte_statut)
 
+	regler_touche(touche_panneau)
 	charger_reglages()
 	effacer()
 
@@ -131,6 +134,21 @@ func _process(_delta: float) -> void:
 
 
 # --- Interface du poste --------------------------------------------------------------------------------
+
+## Touche en vigueur du panneau ("" : sans touche).
+func regler_touche(panneau: String) -> void:
+	touche_panneau = panneau
+	if _onglet == null:
+		return
+	_onglet.texte = "ENVIRONNEMENT" + ("  ·  " + panneau if not panneau.is_empty() else "")
+	_onglet.custom_minimum_size = Vector2(30.0, maxf(210.0, Manoeuvre.Onglet.longueur(_onglet, _onglet.texte) + 36.0))
+	_onglet.tooltip_text = "Panneau d'environnement, vent et courant : ouvrir, fermer" \
+			+ (" (%s)" % panneau if not panneau.is_empty() else "")
+	_onglet.queue_redraw()
+	var texte := (panneau + "  fermer") if not panneau.is_empty() else ""
+	if _aide_panneau.text != texte:
+		_aide_panneau.text = texte
+
 
 ## Ouvre ou ferme le panneau (bouton d'onglet, touche E) ; gardé dans les réglages.
 func basculer() -> void:

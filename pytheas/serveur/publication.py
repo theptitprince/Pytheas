@@ -25,6 +25,12 @@ Grandeurs publiées (conventions du § 4.7) :
 - barre ordonnée (ordre « barre ») et barre réelle de chaque safran (actionneurs « barre_reelle_<i> ») ;
 - régime ordonné (ordre « regime ») et régime réel de chaque hélice : actionneurs « regime_reel_<i> » s'ils
   existent (dynamique de la machine, J4), sinon l'ordre, puisque la machine de J1 tient le régime ordonné ;
+- navire à hélices nommées (0.5.0, `ModeleNavire.noms_helices`) : régime ordonné de chaque hélice (ordres
+  « regime_<nom> », « regimes_ordonnes », dans l'ordre de [[helices]]), « regime_ordonne » en étant la moyenne ;
+  champ absent pour un navire sans hélice nommée (trame de la 0.4.0) ;
+- propulseurs latéraux commandables (0.5.0, `commandes.propulseurs_commandables`) : ordre « propulseur_<nom> » et
+  ordre réel (actionneur « propulseur_<nom> » du module propulseurs_lateraux, qui suit l'ordre avec la montée de la
+  poussée ; l'ordre lui-même si le module n'a pas cet actionneur) ; champ absent pour un navire sans propulseur ;
 - alertes : A_TERRE si l'étrave, l'arrière, les flancs au milieu ou le milieu (points (±Lpp/2, 0), (0, ±B/2),
   (0, 0) du repère navire) sont dans une terre de la zone ; HORS_ZONE si le milieu sort de l'emprise. Pas
   d'échouement physique en J1b : petits fonds et contacts viendront avec leurs jalons ;
@@ -39,7 +45,17 @@ Taille (mesures de 0.4.0) : un en-tête de 200 à 280 octets environ, réglages 
 calme, 156 avec des vitesses et des directions à 17 chiffres significatifs), et 550 à 575 octets par navire
 (v_avant et v_arriere compris : KVLCC2 en giration, nombres à 17 chiffres significatifs). Au-delà de treize navires
 environ, l'état ne tient plus dans un datagramme (TAILLE_MAX_DATAGRAMME) : limite connue, à lever par un découpage
-des états au jalon du trafic.
+des états au jalon du trafic. Un navire à deux hélices nommées, deux safrans et un propulseur (0.5.0) : 742 octets
+pour le navire d'essai de `tests/noyau/test_noyau_bihelice.py`, dont 148 pour « regimes_ordonnes » et « propulseurs »
+(nombres à 17 chiffres significatifs). ferry_hiroshima en service (mesure de revue du 27/10/2026, reproduite par
+`test_taille_de_l_etat_du_ferry_en_service` : 3 000 pas, barre 0,6 rad et propulseur à −0,7, retard à 17 chiffres
+significatifs, un état sur 50) : partie propre au navire 720 octets au plus en route à 15,6 nœuds (essai_ferry_libre)
+et 649 stoppé (essai_ferry_arret), sous les 850 octets par navire de PROTOCOLE_RESEAU.md § 12 ; en-tête et
+environnement, communs à tous les navires, 218 octets dans ces sessions au calme (jusqu'à 280 environ avec vent et
+courant réglés, mesures de 0.4.0 ci-dessus). Les états complets d'un ferry seul (935 et 856 octets ici ; 913 et 845
+dans les sessions de l'intégration) sont des maxima observés, pas des bornes : le décompte se fait par navire. Avec
+280 octets d'en-tête et 850 par navire (plus la virgule qui les sépare), neuf navires de ce genre tiennent dans un
+datagramme (7 938 octets, 254 de marge).
 """
 
 from __future__ import annotations
@@ -53,6 +69,7 @@ import numpy as np
 
 from pytheas.commun.protocole import A_TERRE, ETAT, HORS_ZONE, VITESSE_ROUTE_MIN, angle_0_2pi, message_reglages
 from pytheas.commun.types import Commandes, EtatNavire, ReglagesEnvironnement
+from pytheas.serveur.commandes import commande_propulseur, commande_regime, propulseurs_commandables
 from pytheas.serveur.integrateur import matrice_rotation
 from pytheas.serveur.monde import Monde
 
@@ -144,14 +161,32 @@ def _navire(exercice: Exercice, navire: NavireExercice, nom: str, etat: EtatNavi
                   if math.isfinite(vitesse_fond) and vitesse_fond >= VITESSE_ROUTE_MIN else None)
 
     commandes = instantane.commandes.get(nom, Commandes())
-    variables = navire.modele.variables
+    modele = navire.modele
+    variables = modele.variables
     barres = [float(actionneurs[i]) for i in _indices_actionneurs(variables, PREFIXE_BARRE_REELLE)]
-    regime_ordonne = float(commandes.valeur("regime"))
+    noms_helices = getattr(modele, "noms_helices", ())
+    supplements: dict[str, Any] = {}
+    if noms_helices:        # hélices nommées (0.5.0) : un ordre par ligne d'arbres, regime_ordonne en est la moyenne
+        regimes_ordonnes = [float(commandes.valeur(commande_regime(helice))) for helice in noms_helices]
+        regime_ordonne = sum(regimes_ordonnes) / len(regimes_ordonnes)
+        supplements["regimes_ordonnes"] = [_fini(regime) for regime in regimes_ordonnes]
+    else:
+        regime_ordonne = float(commandes.valeur("regime"))
+        regimes_ordonnes = [regime_ordonne] * len(navire.donnees.get("helices", ()))
     indices_regimes = _indices_actionneurs(variables, PREFIXE_REGIME_REEL)
     if indices_regimes:
         regimes = [float(actionneurs[i]) for i in indices_regimes]
     else:   # machine à régime constant (J1) : chaque ligne d'arbres tourne au régime ordonné
-        regimes = [regime_ordonne] * len(navire.donnees.get("helices", ()))
+        regimes = regimes_ordonnes
+    propulseurs = propulseurs_commandables(modele) if hasattr(modele, "noms_propulseurs") else ()
+    if propulseurs:         # propulseurs latéraux (0.5.0) : ordre et ordre réel (montée de la poussée)
+        supplements["propulseurs"] = []
+        for propulseur in propulseurs:
+            commande = commande_propulseur(propulseur)
+            ordre = float(commandes.valeur(commande))
+            indice = _indice_actionneur(variables, commande)
+            reel = ordre if indice is None else float(actionneurs[indice])
+            supplements["propulseurs"].append({"nom": propulseur, "ordre": _fini(ordre), "reel": _fini(reel)})
 
     return {
         "nom": nom,
@@ -173,6 +208,7 @@ def _navire(exercice: Exercice, navire: NavireExercice, nom: str, etat: EtatNavi
         "barres": [_fini(barre) for barre in barres],
         "regime_ordonne": _fini(regime_ordonne),
         "regimes": [_fini(regime) for regime in regimes],
+        **supplements,
         "alertes": _alertes(exercice, navire, n, e, psi_g),
     }
 
@@ -224,6 +260,12 @@ def _indices_actionneurs(variables: tuple[str, ...], prefixe: str) -> tuple[int,
         if nom.startswith(prefixe) and suffixe.isdecimal():     # isdigit admettrait « ² », que int() refuse
             trouves.append((int(suffixe), indice))
     return tuple(indice for _, indice in sorted(trouves))
+
+
+@functools.lru_cache(maxsize=64)
+def _indice_actionneur(variables: tuple[str, ...], nom: str) -> int | None:
+    """Indice dans `actionneurs` de la variable `nom`, None si le modèle ne la déclare pas."""
+    return variables.index(nom) if nom in variables else None
 
 
 def _fini(valeur: float) -> float | None:

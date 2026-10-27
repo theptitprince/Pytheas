@@ -1,5 +1,5 @@
 # ETDEL © 2026 — module hélices : hélices à pas fixe (FPP), sillage en giration, poussée, effort X_P (MMG)
-"""Hélices à pas fixe, modèle MMG standard (§ 5.4).
+"""Hélices à pas fixe, modèle MMG (§ 5.4), une ou plusieurs lignes d'arbres.
 
 Source : Yasukawa H., Yoshimura Y. (2015). Introduction of MMG standard method for ship maneuvering
 predictions. J Mar Sci Technol 20:37–52, § 2.4, éq. (8) à (11), (15) et (16) ; paramètres KVLCC2 en
@@ -14,9 +14,36 @@ Notations de l'article (origine au milieu du navire, x avant, y tribord, z bas, 
     T    = ρ·n_P²·D_P⁴·K_T(J_P)          (9)
     X_P  = (1 − t_P)·T                   (8)
 Les vitesses sont relatives à l'eau (ctx["nu_r"], § 5.2). Une hélice hors de l'axe (y_P ≠ 0, lignes d'arbres
-multiples, § 5.4) donne en plus N_P = −y_P·X_P (moment de la poussée en O) ; nul pour le KVLCC2 (y_P = 0).
+multiples, § 5.4) donne en plus N_P = −y_P·X_P (moment de la poussée en O) ; nul pour le KVLCC2 (y_P = 0). Pour deux
+hélices symétriques (y_P = ±y, indice 1 à tribord, 2 à bâbord), la somme redonne N_P = (1 − t_P)·(T_2 − T_1)·y_P,
+éq. (11) d'Okuda et al. (2021) ci-dessous.
 
-Domaine : premier quadrant seulement (n_P > 0, marche avant ; u_P = u·(1 − w_P) ≥ 0, navire avançant).
+Lignes d'arbres multiples (0.5.0, navire bi-hélice) : chaque [[helices]] de navire.toml est une hélice
+indépendante, avec ses propres K_T, t_P, sillage, position et régime (ctx["n_P"][i], module machine). Clés propres
+au modèle de sillage, au choix de chaque [[helices]] :
+
+- `sillage = "mmg_standard"` (défaut ; KVLCC2) : éq. (16) ci-dessus, clés w_P0, C_1, C_2_beta_P_positif,
+  C_2_beta_P_negatif.
+- `sillage = "gaussien"` (ferry bi-hélice d'Hiroshima, jeu de coefficients B) : Okuda R., Yasukawa H., Sano M.,
+  Hirata N., Furukawa Y., Matsuda A. (2021). Shallow Water Maneuvering Simulation of a Twin-Screw Ship by the
+  MMG-Based Equivalent Single Rudder Model. Conf. Proc. JASNAOE 32:479–484, doi:10.14856/conf.32.0_479, éq. (15) :
+      w_P = w_Pmin + (w_Pmax − w_Pmin)·exp{C_0·(β_P − β_Pmax)²}
+  clés w_P_max, beta_P_max (rad, signé : l'angle β_P où le sillage de CETTE hélice est maximal), C_0 (< 0),
+  w_P_min (facultative, 0 par défaut). L'éq. (15) de 2021 n'a pas de w_Pmin (jeu B) ; la forme avec w_Pmin est
+  celle d'Okuda et al. (2019, Conf. Proc. JASNAOE 29:477–482, doi:10.14856/conf.29.0_477, éq. 15, jeu A). L'article
+  de 2021 imprime la même expression (β_P − β_Pmax)² pour les deux bords : celle de l'hélice tribord (indice 1) ; le
+  bord bâbord est déclaré dans navire.toml avec β_Pmax de signe opposé (complété par symétrie, ESTIME, voir le
+  navire.toml du ferry). À U = 0 avec r ≠ 0, |β_P| → ∞ et w_P → w_Pmin, limite prise sans division par zéro.
+
+Vitesse axiale locale (clé `vitesse_axiale_locale = true`, défaut false) : Okuda et al. (2021), éq. (14),
+J_Pi = (u − y_Pi·r)·(1 − w_Pi)/(n_P·D_P) : la vitesse d'avance de chaque hélice tient compte du lacet (l'hélice
+extérieure avance plus vite en giration). u_P = (u − y_P·r)·(1 − w_P) est alors la vitesse publiée et lue par le
+safran. Sans la clé (KVLCC2, y_P = 0 de toute façon), u_P = u·(1 − w_P) comme dans l'article de 2015.
+
+Nom (clé `nom`, chaîne de lettres minuscules et « _ ») : obligatoire sur toutes les hélices dès qu'il y en a plus
+d'une, unique ; il donne l'ordre regime_<nom> (module machine). Le KVLCC2 n'en a pas.
+
+Domaine : premier quadrant seulement (n_P > 0, marche avant ; u_P ≥ 0, hélice avançant).
 La poussée est écrite sous la forme développée T = ρ·D_P²·[k_0·(n_P·D_P)² + k_1·(n_P·D_P)·u_P + k_2·u_P²],
 identique à (9)–(11) pour n_P > 0 et définie aussi en n_P = 0 (pas de division par n_P).
 Hors domaine (en attendant les 4 quadrants de J4), la même loi est évaluée sur n_P⁺ = max(n_P, 0) et
@@ -33,11 +60,21 @@ directement : il utilise T, identiquement égal à ρ·n_P²·D_P⁴·K_T.
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass
 
 from pytheas.commun.types import Commandes, Contexte, Efforts, EnvironnementLocal, EtatNavire, ModuleBase
 
 TYPES_PRIS_EN_CHARGE = ("FPP",)
+SILLAGE_MMG = "mmg_standard"
+SILLAGE_GAUSSIEN = "gaussien"
+SILLAGES = (SILLAGE_MMG, SILLAGE_GAUSSIEN)
+CLES_SILLAGE = {
+    SILLAGE_MMG: ("w_P0", "C_1", "C_2_beta_P_positif", "C_2_beta_P_negatif"),
+    SILLAGE_GAUSSIEN: ("w_P_max", "beta_P_max", "C_0"),
+}
+# Nom d'une ligne d'arbres : il entre dans le nom de l'ordre regime_<nom> (contrat 0.5.0, § 2.1).
+MOTIF_NOM = re.compile(r"[a-z_]+")
 
 
 @dataclass(frozen=True)
@@ -49,13 +86,20 @@ class ParametresHelice:
     x_P_prime: float    # position longitudinale sans dimension (β_P, éq. 15)
     y_P: float          # position transversale (m), > 0 à tribord
     t_P: float          # coefficient de succion
-    w_P0: float         # sillage effectif en route droite
+    w_P0: float         # sillage effectif en route droite (modèle gaussien : w_P(β_P = 0), pour information)
     k_0: float          # K_T(J) = k_0 + k_1·J + k_2·J²
     k_1: float
     k_2: float
-    C_1: float          # correction de sillage en giration (éq. 16)
-    C_2_positif: float  # C_2 pour β_P > 0
-    C_2_negatif: float  # C_2 pour β_P < 0
+    C_1: float = math.nan          # correction de sillage en giration (éq. 16, modèle MMG standard)
+    C_2_positif: float = math.nan  # C_2 pour β_P > 0
+    C_2_negatif: float = math.nan  # C_2 pour β_P < 0
+    nom: str | None = None         # ligne d'arbres (ordre regime_<nom>), None pour une hélice sans nom
+    sillage: str = SILLAGE_MMG
+    w_P_max: float = math.nan      # modèle gaussien (Okuda et al. 2021, éq. 15)
+    w_P_min: float = 0.0
+    beta_P_max: float = math.nan   # rad, signé
+    C_0: float = math.nan
+    vitesse_axiale_locale: bool = False   # u_P = (u − y_P·r)·(1 − w_P) (Okuda et al. 2021, éq. 14)
 
     @classmethod
     def depuis_toml(cls, section: dict, Lpp: float) -> ParametresHelice:
@@ -63,19 +107,56 @@ class ParametresHelice:
         if type_helice not in TYPES_PRIS_EN_CHARGE:
             raise ValueError(f"[[helices]] type « {type_helice} » non pris en charge en J1 "
                              f"(attendu : {TYPES_PRIS_EN_CHARGE})")
-        return cls(
+        nom = section.get("nom")
+        if nom is not None and not (isinstance(nom, str) and MOTIF_NOM.fullmatch(nom)):
+            raise ValueError(f"[[helices]] nom = {nom!r} : lettres minuscules sans accent et « _ » attendues")
+        sillage = section.get("sillage", SILLAGE_MMG)
+        if sillage not in SILLAGES:
+            raise ValueError(f"[[helices]] sillage = « {sillage} » inconnu (attendu : {SILLAGES})")
+        interdites = (CLES_SILLAGE[SILLAGE_GAUSSIEN] + ("w_P_min",) if sillage == SILLAGE_MMG
+                      else CLES_SILLAGE[SILLAGE_MMG])
+        melangees = [cle for cle in interdites if cle in section]
+        if melangees:
+            raise ValueError(f"[[helices]] sillage « {sillage} » : clés d'un autre modèle de sillage {melangees}")
+        manquantes = [cle for cle in CLES_SILLAGE[sillage] if cle not in section]
+        if manquantes:
+            raise ValueError(f"[[helices]] sillage « {sillage} » : il manque {manquantes}")
+        locale = section.get("vitesse_axiale_locale", False)
+        if not isinstance(locale, bool):
+            raise ValueError(f"[[helices]] vitesse_axiale_locale = {locale!r} : true ou false attendu")
+        communs = dict(
             D_P=float(section["D_P"]),
             x_P=float(section["x_P_prime"]) * Lpp,
             x_P_prime=float(section["x_P_prime"]),
             y_P=float(section["y_P"]),
             t_P=float(section["t_P"]),
-            w_P0=float(section["w_P0"]),
             k_0=float(section["k_0"]),
             k_1=float(section["k_1"]),
             k_2=float(section["k_2"]),
-            C_1=float(section["C_1"]),
-            C_2_positif=float(section["C_2_beta_P_positif"]),
-            C_2_negatif=float(section["C_2_beta_P_negatif"]),
+            nom=nom,
+            sillage=sillage,
+            vitesse_axiale_locale=locale,
+        )
+        if sillage == SILLAGE_MMG:
+            return cls(
+                w_P0=float(section["w_P0"]),
+                C_1=float(section["C_1"]),
+                C_2_positif=float(section["C_2_beta_P_positif"]),
+                C_2_negatif=float(section["C_2_beta_P_negatif"]),
+                **communs,
+            )
+        w_P_max, w_P_min = float(section["w_P_max"]), float(section.get("w_P_min", 0.0))
+        beta_P_max, C_0 = float(section["beta_P_max"]), float(section["C_0"])
+        if not (0.0 <= w_P_min <= w_P_max < 1.0):
+            raise ValueError(f"[[helices]] sillage gaussien : 0 ≤ w_P_min ≤ w_P_max < 1 attendu "
+                             f"(lus {w_P_min}, {w_P_max})")
+        if not (C_0 < 0.0 and math.isfinite(beta_P_max)):
+            raise ValueError(f"[[helices]] sillage gaussien : C_0 < 0 et beta_P_max fini attendus (lus {C_0}, "
+                             f"{beta_P_max})")
+        return cls(
+            w_P0=w_P_min + (w_P_max - w_P_min) * math.exp(C_0 * beta_P_max * beta_P_max),
+            w_P_max=w_P_max, w_P_min=w_P_min, beta_P_max=beta_P_max, C_0=C_0,
+            **communs,
         )
 
     def K_T(self, J_P: float) -> float:
@@ -88,28 +169,43 @@ def angle_derive(u: float, v_m: float) -> float:
     return math.atan2(-v_m, max(u, 0.0))
 
 
+def angle_helice(p: ParametresHelice, beta: float, U: float, r: float, Lpp: float) -> float:
+    """β_P = β − x′_P·r′ (éq. 15), r′ = r·Lpp/U ; ±∞ à U = 0 avec r ≠ 0 (giration sur place), 0 à l'arrêt."""
+    numerateur = beta * U - p.x_P_prime * r * Lpp      # β_P·U
+    if U > 0.0:
+        return numerateur / U
+    return math.copysign(math.inf, numerateur) if numerateur != 0.0 else 0.0
+
+
 def rapport_sillage(p: ParametresHelice, beta: float, U: float, r: float, Lpp: float) -> tuple[float, float]:
     """(1 − w_P)/(1 − w_P0) (éq. 16) et β_P = β − x′_P·r′ (éq. 15), avec r′ = r·Lpp/U.
 
     À U = 0 avec r ≠ 0, |β_P| → ∞ et le rapport tend vers C_2 (éq. 17) : limite prise sans division par zéro.
     """
-    numerateur = beta * U - p.x_P_prime * r * Lpp      # β_P·U
-    if U > 0.0:
-        beta_P = numerateur / U
-    else:
-        beta_P = math.copysign(math.inf, numerateur) if numerateur != 0.0 else 0.0
+    beta_P = angle_helice(p, beta, U, r, Lpp)
     C_2 = p.C_2_positif if beta_P > 0.0 else p.C_2_negatif
     return 1.0 + (1.0 - math.exp(-p.C_1 * abs(beta_P))) * (C_2 - 1.0), beta_P
 
 
+def sillage_gaussien(p: ParametresHelice, beta_P: float) -> float:
+    """w_P = w_Pmin + (w_Pmax − w_Pmin)·exp{C_0·(β_P − β_Pmax)²} (Okuda et al. 2021, éq. 15 ; 2019, éq. 15)."""
+    ecart = beta_P - p.beta_P_max
+    return p.w_P_min + (p.w_P_max - p.w_P_min) * math.exp(p.C_0 * ecart * ecart)
+
+
 class HelicesFPP(ModuleBase):
-    """Hélices FPP du MMG standard ; lit ctx["n_P"] (machine), publie ctx["helices"]."""
+    """Hélices FPP du MMG ; lit ctx["n_P"] (machine), publie ctx["helices"]."""
 
     nom = "helices"
     variables: tuple[str, ...] = ()
     a_des_discrets = False
 
     def __init__(self, helices: tuple[ParametresHelice, ...], Lpp: float) -> None:
+        noms = [p.nom for p in helices]
+        if len(helices) > 1 and any(nom is None for nom in noms):
+            raise ValueError("[[helices]] : chaque ligne d'arbres doit avoir un nom dès qu'il y en a plus d'une")
+        if any(nom is not None for nom in noms) and len(set(noms)) != len(noms):
+            raise ValueError(f"[[helices]] : noms en double {noms}")
         self.helices = helices
         self.Lpp = Lpp
 
@@ -126,9 +222,16 @@ class HelicesFPP(ModuleBase):
         publication = []
         X = N = 0.0
         for p, n_P in zip(self.helices, regimes):
-            rapport, beta_P = rapport_sillage(p, beta, U, r, self.Lpp)
-            w_P = 1.0 - (1.0 - p.w_P0) * rapport
-            u_P = u * (1.0 - w_P)
+            if p.sillage == SILLAGE_MMG:
+                rapport, beta_P = rapport_sillage(p, beta, U, r, self.Lpp)
+                w_P = 1.0 - (1.0 - p.w_P0) * rapport
+            else:
+                beta_P = angle_helice(p, beta, U, r, self.Lpp)
+                w_P = sillage_gaussien(p, beta_P)
+            if p.vitesse_axiale_locale:
+                u_P = (u - p.y_P * r) * (1.0 - w_P)                       # Okuda et al. (2021), éq. (14)
+            else:
+                u_P = u * (1.0 - w_P)
             n_plus, u_plus = max(n_P, 0.0), max(u_P, 0.0)
             nD = n_plus * p.D_P
             # Forme développée de (9)–(11), définie aussi en n_P = 0.

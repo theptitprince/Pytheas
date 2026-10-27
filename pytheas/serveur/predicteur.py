@@ -43,6 +43,18 @@ parasite : les quatre étapes du RK4 se compensent), soit une erreur de moitié 
 15,5 nœuds). À 0,5 s, |h/τ| = 2,3 : stable. Coût d'une prédiction de 600 s sur le PC de développement : 125 ms au
 pas de 0,5 s (62 ms à 1 s, 250 ms à 0,25 s).
 
+Ferry bi-hélice (0.5.0, lot S ; tests/scenarios/test_bihelice.py) : même mesure, 600 s depuis essai_ferry_libre
+(15,6 nœuds) et essai_ferry_arret (stoppé), ordres figés et suivis tels quels (« regime_<nom> » par ligne d'arbres,
+« propulseur_<nom> », poussée réelle du propulseur prise dans l'état) : route droite, giration 35°, barre 1°, une
+ligne d'arbres stoppée (avec ou sans barre 35°), stop et propulseur d'étrave à 15,6 nœuds, propulseur seul à ±1 et
+−0,3 navire stoppé, propulseur et une ligne en avant toute, les deux lignes en avant toute et barre 35° depuis
+l'arrêt. Écart au pas de 0,5 s, au plus sur toute la prédiction : 0,074 m (barre 1°) et 0,0033° (propulseur −0,3) ;
+le pas retenu convient. La montée du propulseur (zone linéaire de constante de temps 0,25 s, module
+propulseurs_lateraux) et la barre (0,22 s) restent dans le domaine de stabilité du RK4 (|h/τ| = 2,0 et 2,3).
+Ces constantes de temps viennent de navire.toml (temps de montée, vitesse de barre) : un navire dont une zone linéaire
+donnerait h/τ > RAPPORT_PAS_TAU_MAX au pas de prédiction est refusé au démarrage, avec la clé à élargir
+(`verifier_stabilite`).
+
 Processus séparé
 ----------------
 `Predicteur` fait tourner les prédictions dans un processus ouvrier (`ProcessPoolExecutor`, un seul ouvrier,
@@ -95,11 +107,19 @@ from pytheas.commun.systeme import BRIDAGE_VITESSE, soustraire_au_bridage
 from pytheas.commun.types import EtatNavire, ReglagesEnvironnement
 from pytheas.serveur.integrateur import ModeleNavire
 from pytheas.serveur.monde import PAS_NOMINAL, FournisseurEnvironnement, Monde
+from pytheas.serveur.physique import propulseurs_lateraux, safrans
 
 if TYPE_CHECKING:
     from pytheas.serveur.scenario.exercice import Exercice
 
 PAS_PREDICTION = 0.5            # s, pas d'intégration de la prédiction (mesure : voir l'en-tête)
+# Plus grand rapport h/τ admis entre le pas de prédiction et la constante de temps de la zone linéaire d'un
+# actionneur (verifier_stabilite). Le RK4 est stable sur ẋ = −x/τ pour h/τ < 2,7853 (racine réelle de
+# R(z) = 1 + z + z²/2 + z³/6 + z⁴/24 = 1, CALCULÉ), mais l'écart n'y est presque plus réduit (R → 1). ESTIME : marge
+# prise à 2,5, où R = 0,65 (l'écart à l'ordre baisse d'un tiers à chaque pas) ; actionneurs en service mesurés
+# corrects par le lot S (voir l'en-tête) : barre du KVLCC2 et du ferry, h/τ = 2,34 et 2,31 (R = 0,51) ; propulseur
+# d'étrave du ferry, h/τ = 2,0 (R = 0,33).
+RAPPORT_PAS_TAU_MAX = 2.5
 # s, horizon admis par le serveur (option --horizon-prediction). Le poste montre ses silhouettes sur une durée de
 # 1 min au moins, et au plus de l'horizon moins une minute (âge possible de la prédiction devant l'heure affichée,
 # MARGE_HORIZON de phileas/poste/manoeuvre.gd) : à 60 s, la silhouette d'une minute tombait au-delà du dernier point
@@ -112,8 +132,11 @@ HORIZON_PREDICTION_MIN = 120.0
 # seconde d'horizon en air calme (mesure d'intégration J1b, dans l'ouvrier, barre 20° : 660 s en 172 ms, 3c =
 # 0,52 s, hors budget) : horizon maximal ramené à 600 s, l'horizon par défaut (157 ms, 3c = 0,47 s). Avec vent et
 # courant réglés, le fournisseur calcule en plus la convergence à chaque pas : 168 ms à 600 s (0,280 ms/s), 3c =
-# 0,505 s, 1 % au-delà du budget dans ce pire cas théorique. Le pire cas d'un message tient dans un datagramme
-# (voir l'en-tête et taille_pire_cas).
+# 0,505 s, 1 % au-delà du budget dans ce pire cas théorique. Ferry bi-hélice (0.5.0, mesure du lot S dans l'ouvrier,
+# 7 calculs de 600 s, barre 20°, une ligne stoppée ou le propulseur) : 201 à 206 ms au plus court, 3c = 0,60 à
+# 0,62 s, 20 % au-delà du budget (deux hélices, safran équivalent, propulseur) : limite connue, horizon maximal
+# laissé à 600 s en attendant une décision (horizon réduit pour ce navire, ou coût d'un pas réduit). Le
+# pire cas d'un message tient dans un datagramme (voir l'en-tête et taille_pire_cas).
 HORIZON_PREDICTION_MAX = 600.0
 DECIMALES_POSITION = 1          # n, e publiés au décimètre
 DECIMALES_CAP = 5               # cap grille publié à 1e-5 rad
@@ -238,6 +261,38 @@ def verifier_taille(navire: str, horizon: float, echantillon: float = ECHANTILLO
                          f"datagramme ({TAILLE_MAX_DATAGRAMME} octets) ; réduire l'horizon")
 
 
+def constantes_de_temps(donnees_navire: dict) -> list[tuple[str, str, float]]:
+    """(organe, clé de navire.toml qui élargit la zone linéaire, τ en s) des actionneurs à zone linéaire du navire :
+    appareils à gouverner (`physique/safrans.py`) et propulseurs latéraux (`physique/propulseurs_lateraux.py`)."""
+    resultat: list[tuple[str, str, float]] = []
+    gouverne = safrans.creer(donnees_navire)
+    if gouverne is not None:
+        organes = gouverne.appareils if isinstance(gouverne, safrans.SafranEquivalent) else gouverne.safrans
+        resultat += [(f"appareil à gouverner du safran n° {i + 1}", "zone_lineaire_barre_deg", organe.tau)
+                     for i, organe in enumerate(organes)]
+    lateraux = propulseurs_lateraux.creer(donnees_navire)
+    if lateraux is not None:
+        resultat += [(f"propulseur « {p.nom} »", "zone_lineaire", p.tau) for p in lateraux.propulseurs]
+    return resultat
+
+
+def verifier_stabilite(navire: str, donnees_navire: dict, pas: float = PAS_PREDICTION) -> None:
+    """ValueError si une zone linéaire d'actionneur du navire est trop raide pour le RK4 au pas de la prédiction.
+
+    Sur ẋ = −x/τ, un pas de RK4 multiplie l'écart par R(−h/τ) = 1 − h/τ + (h/τ)²/2 − (h/τ)³/6 + (h/τ)⁴/24 :
+    instable au-delà de h/τ = 2,785, et de plus en plus lent à rejoindre l'ordre en s'en approchant (R → 1) ; au-delà,
+    la barre ou le régime du propulseur de la prédiction se figent loin de l'ordre (propulseur à 2 s de montée,
+    h/τ = 5 : 95 % du régime, 90 % de la poussée). Ce pas n'est pas celui de l'exercice (20 ms) : seul le prédicteur est concerné, d'où le
+    contrôle ici, au démarrage du serveur, plutôt qu'à la lecture de navire.toml (les maquettes, jamais jouées, ont
+    des τ de quelques centièmes de seconde)."""
+    for organe, cle, tau in constantes_de_temps(donnees_navire):
+        if pas / tau > RAPPORT_PAS_TAU_MAX:
+            raise ValueError(
+                f"« {navire} », {organe} : zone linéaire de constante de temps {tau:.3f} s, trop courte pour le pas "
+                f"de prédiction de {pas:g} s (h/τ = {pas / tau:.2f} > {RAPPORT_PAS_TAU_MAX:g} ; τ ≥ "
+                f"{pas / RAPPORT_PAS_TAU_MAX:.3f} s attendu) ; élargir {cle} dans navire.toml")
+
+
 # --- Processus ouvrier --------------------------------------------------------------------------------------
 @dataclass(frozen=True)
 class ResultatPrediction:
@@ -321,12 +376,14 @@ class Predicteur:
     def __init__(self, donnees_navire: dict, environnement: FournisseurEnvironnement, navire: str,
                  horizon: float = HORIZON_PREDICTION_DEFAUT, echantillon: float = ECHANTILLON_PREDICTION,
                  pas: float = PAS_PREDICTION, dt: float = PAS_NOMINAL) -> None:
-        """ValueError si l'horizon n'est pas un multiple de l'échantillon, si le pas ne divise pas l'échantillon, ou
-        si le pire cas d'un message ne tient pas dans un datagramme. `environnement` : fournisseur de l'exercice,
-        picklable (il est transmis à l'ouvrier)."""
+        """ValueError si l'horizon n'est pas un multiple de l'échantillon, si le pas ne divise pas l'échantillon, si
+        le pire cas d'un message ne tient pas dans un datagramme, ou si le RK4 au pas de prédiction ne suit pas un
+        actionneur du navire (verifier_stabilite). `environnement` : fournisseur de l'exercice, picklable (il est
+        transmis à l'ouvrier)."""
         nombre_points(horizon, echantillon)
         pas_par_echantillon(echantillon, pas)
         verifier_taille(navire, horizon, echantillon, dt)
+        verifier_stabilite(navire, donnees_navire, pas)
         self.navire = navire
         self.horizon = float(horizon)
         self.echantillon = float(echantillon)
