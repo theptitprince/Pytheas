@@ -42,6 +42,13 @@ const AUTRE_NAVIRE := Color("9aa7b2")
 const LIGNE_CAP := Color(0.93, 0.95, 0.97, 0.75)
 const VECTEUR := Color("4aaee3")
 const SILLAGE := Color("c9a227")
+## Silhouettes prédites : violet, seule teinte libre de la carte (ni bord, ni alerte, ni vecteur, ni sillage),
+## un peu transparent pour que les silhouettes qui se chevauchent restent lisibles.
+const PREDICTION := Color("b48cf0d9")
+## Indicateur de vent et de courant (coin de la carte) : vent en blanc cassé, courant en turquoise, distincts du
+## bleu du vecteur vitesse et du vert de tribord.
+const VENT := Color("dfe6ec")
+const COURANT := Color("46d1c4")
 const CURSEUR := Color("9fd3f0")
 const FOND_ETIQUETTE := Color(0.03, 0.06, 0.09, 0.82)
 

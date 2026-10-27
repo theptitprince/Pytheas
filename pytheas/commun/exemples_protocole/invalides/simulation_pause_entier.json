@@ -1,0 +1,5 @@
+{
+  "description": "pause écrite 1",
+  "trame": "{\"type\":\"simulation\",\"id\":1,\"pause\":1}",
+  "motif": "pause : true ou false"
+}

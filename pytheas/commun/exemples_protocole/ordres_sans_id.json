@@ -1,0 +1,12 @@
+{
+  "description": "ordres sans id : id null",
+  "trame": "{\"type\":\"ordres\",\"navire\":\"propre\",\"ordres\":{\"barre\":-0.5}}",
+  "lu": {
+    "id": null,
+    "navire": "propre",
+    "ordres": {
+      "barre": -0.5
+    },
+    "type": "ordres"
+  }
+}

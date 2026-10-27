@@ -1,0 +1,8 @@
+{
+  "description": "fin sans message : message vide par défaut",
+  "trame": "{\"type\":\"fin\"}",
+  "lu": {
+    "message": "",
+    "type": "fin"
+  }
+}

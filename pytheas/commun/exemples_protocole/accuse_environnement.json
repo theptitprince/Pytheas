@@ -1,0 +1,19 @@
+{
+  "description": "accusé d'un message environnement : vent et courant retenus, complets",
+  "trame": "{\"type\":\"accuse\",\"id\":17,\"environnement\":{\"vent\":{\"vitesse\":10.2888888889,\"direction\":4.71238898038},\"courant\":{\"vitesse\":0.771666666667,\"direction\":1.57079632679}}}",
+  "lu": {
+    "environnement": {
+      "courant": {
+        "direction": 1.57079632679,
+        "vitesse": 0.771666666667
+      },
+      "vent": {
+        "direction": 4.71238898038,
+        "vitesse": 10.2888888889
+      }
+    },
+    "id": 17.0,
+    "ordres": null,
+    "type": "accuse"
+  }
+}

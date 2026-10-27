@@ -1,0 +1,11 @@
+{
+  "description": "bonjour de Phileas (premier message d'une session)",
+  "trame": "{\"type\":\"bonjour\",\"protocole\":0,\"client\":\"phileas\",\"version\":\"0.4.0\",\"role\":\"poste\"}",
+  "lu": {
+    "client": "phileas",
+    "protocole": 0.0,
+    "role": "poste",
+    "type": "bonjour",
+    "version": "0.4.0"
+  }
+}

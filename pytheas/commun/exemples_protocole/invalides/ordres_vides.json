@@ -1,0 +1,5 @@
+{
+  "description": "objet ordres vide",
+  "trame": "{\"type\":\"ordres\",\"id\":1,\"navire\":\"propre\",\"ordres\":{}}",
+  "motif": "ordres : objet non vide"
+}

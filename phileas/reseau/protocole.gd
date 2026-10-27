@@ -1,18 +1,29 @@
-# ETDEL © 2026 — protocole réseau v0 côté Phileas : constantes, messages du client, lecture contrôlée des messages du serveur
+# ETDEL © 2026 — protocole réseau v0 côté Phileas : constantes, messages du client, lecture contrôlée des messages
 #
-# Pendant GDScript de pytheas/commun/protocole.py, dont la docstring est la spécification normative
-# (transport, codage, déroulement, champs et unités) : ce fichier la suit à la lettre et n'y ajoute
-# aucun message. Les constantes portent les mêmes noms et valeurs (vérifié par tests/test_phileas.py).
+# Pendant GDScript de pytheas/commun/protocole.py. La spécification normative est
+# pytheas/commun/PROTOCOLE_RESEAU.md (transport, codage, déroulement, champs, unités, règles de lecture, forme
+# canonique) : ce fichier la suit à la lettre et n'y ajoute aucun message. Les constantes portent les mêmes noms et
+# valeurs (vérifié par tests/interface/test_phileas.py).
 #
-# Lecture : chaque message du serveur est contrôlé champ par champ puis converti en objet typé
-# (Bienvenue, Zone, Navires, Etat…). Un message incomplet ou mal typé est écarté en entier avec son
-# motif, jamais appliqué à moitié. Un champ inconnu est ignoré (ajout compatible). Seuls les champs
-# purement descriptifs (titres, version, type de navire, noms des terres, attributions) prennent une
-# valeur par défaut s'ils manquent ; tous les autres sont exigés.
-# Godot lit tous les nombres JSON en flottant : les entiers du protocole (pas, id, ports, nombres de
-# safrans et d'hélices) sont vérifiés entiers, puis convertis. Une grandeur null (route fond sous
-# VITESSE_ROUTE_MIN, profondeur en eau profonde) devient NAN.
-# Unités inchangées : SI, radians, tr/s ; positions (n, e) du plan de calcul en m, WGS84 en degrés.
+# Lecture, en deux niveaux :
+#   1. lire_message(trame) : la trame est validée selon le § 4 de la spécification (JSON strict en UTF-8, taille,
+#      type parmi les quinze, champs obligatoires, types et contraintes, champs inconnus ignorés) puis rendue sous
+#      sa forme canonique (champs documentés seulement, facultatifs absents à leur défaut, nombres en flottants,
+#      zéro négatif ramené à +0.0, null conservé), la même que lire_message de Python : le jeu de trames d'exemple
+#      pytheas/commun/exemples_protocole/ le vérifie (phileas/tests/test_exemples_protocole.gd).
+#   2. lire_bienvenue, lire_zone… : le même contrôle (forme canonique), puis un objet typé (Bienvenue, Zone,
+#      Etat…) pour le poste. Un message non conforme est écarté en entier avec son motif, jamais appliqué à moitié.
+#      Règle propre au poste, que la spécification permet : un état dont un nombre est null (calcul divergent) est
+#      illisible et écarté, sauf route_fond, v_avant et v_arriere (null : sans objet, ou non publiées par un serveur
+#      0.3.0), qui deviennent NAN, comme profondeur.
+# Le motif d'un défaut donne le chemin du champ (« navires[0].u : champ absent »).
+# Le texte JSON est lu par reseau/json_strict.gd, pas par la classe JSON de Godot : syntaxe stricte de la RFC 8259
+# et nombres arrondis au plus près, donc les mêmes doubles que Python, au bit près (la classe JSON de Godot admet
+# plus que la RFC et lit une part des nombres à quelques unités du dernier rang du double le plus proche : mesures
+# dans json_strict.gd). Tous les nombres sont des flottants : les entiers du protocole (pas, id, numéros, ports)
+# sont vérifiés entiers de 0 à ENTIER_MAX, puis convertis.
+# Un type de message inconnu reçu par le client est ignoré (ajout compatible d'un serveur plus récent).
+# Unités : SI, radians, tr/s ; positions (n, e) du plan de calcul en m, WGS84 en degrés.
 class_name Protocole
 extends RefCounted
 
@@ -26,6 +37,14 @@ const PERIODE_ETATS := 0.1              # s d'horloge entre deux états publiés
 const PERIODE_ABONNEMENT := 1.0         # s, renouvellement de l'abonnement UDP par le client
 const DUREE_ABONNEMENT := 5.0           # s sans renouvellement avant expiration
 const VITESSE_ROUTE_MIN := 0.01         # m/s : en dessous, la route fond vaut null
+const HORIZON_PREDICTION_DEFAUT := 600.0  # s de simulation couvertes par une prédiction de manœuvre (bienvenue)
+const ECHANTILLON_PREDICTION := 5.0     # s de simulation entre deux points d'une prédiction
+const PERIODE_PREDICTION := 1.0         # s : nouvelle prédiction dès qu'autant de simulation s'est écoulée ; renvoi
+const VENT_MAX := 50.0                  # m/s, vitesse maximale du vent réglé (message environnement)
+const COURANT_MAX := 5.0                # m/s, vitesse maximale du courant réglé (message environnement)
+const ENTIER_MAX := 9007199254740991    # 2⁵³ − 1 : plus grand entier du protocole (entier : un littéral
+                                        # flottant de GDScript n'est pas lu au plus près)
+const IMBRICATION_MAX := 32             # niveaux d'objets et de tableaux d'une trame, l'objet du message compris
 
 ## Accélération maximale acceptée par le serveur (ACCELERATION_MAX de pytheas/serveur/boucle.py).
 const ACCELERATION_MAX := 20.0
@@ -37,12 +56,19 @@ const ZONE := "zone"
 const NAVIRES := "navires"
 const ORDRES := "ordres"
 const SIMULATION := "simulation"
+const ENVIRONNEMENT := "environnement"
 const ACCUSE := "accuse"
 const ERREUR := "erreur"
 const AU_REVOIR := "au_revoir"
 const FIN := "fin"
 const ABONNEMENT := "abonnement"
 const ETAT := "etat"
+const PREDICTION := "prediction"
+
+## Types de messages selon leur transport (spécification § 5 à 7).
+const TYPES_CLIENT_TCP: Array[String] = [BONJOUR, ORDRES, SIMULATION, ENVIRONNEMENT, AU_REVOIR]
+const TYPES_SERVEUR_TCP: Array[String] = [BIENVENUE, REFUS, ZONE, NAVIRES, ACCUSE, ERREUR, FIN]
+const TYPES_UDP: Array[String] = [ABONNEMENT, ETAT, PREDICTION]
 
 ## Balisage AISM, région A (§ 7).
 const GENRES_BALISES: Array[String] = [
@@ -59,11 +85,16 @@ const ALERTES: Array[String] = [A_TERRE, HORS_ZONE]
 const CLIENT := "phileas"
 const ROLE_POSTE := "poste"
 
-## Plus grand entier exactement représentable en flottant double (2⁵³) : borne des entiers du protocole.
-const ENTIER_MAX := 9007199254740992.0
+const JsonStrict := preload("res://reseau/json_strict.gd")
 
 
 # --- Messages lus ----------------------------------------------------------------------------
+
+## Prédiction de manœuvre annoncée par bienvenue (0.4.0).
+class ParametresPrediction:
+	var horizon := 0.0             # s de simulation couvertes par chaque prédiction
+	var echantillon := 0.0         # s de simulation entre deux points
+
 
 ## bienvenue : ouverture de session.
 class Bienvenue:
@@ -77,6 +108,7 @@ class Bienvenue:
 	var scenario_nom := ""
 	var scenario_titre := ""
 	var navire_joue := ""
+	var prediction: ParametresPrediction = null   # null : le serveur ne prédit pas (ou serveur 0.3.0)
 
 
 ## Polygone de terre simple, fermé implicitement, sens quelconque.
@@ -167,6 +199,8 @@ class EtatNavire:
 	var vitesse_fond := 0.0        # m/s
 	var route_fond := NAN          # rad vraie ; NAN sous VITESSE_ROUTE_MIN
 	var vitesse_surface := 0.0     # m/s
+	var v_avant := NAN             # m/s, vitesse fond transversale à ±Lpp/2 (> 0 : vers tribord) ;
+	var v_arriere := NAN           # NAN : non publiée (serveur 0.3.0)
 	var barre_ordonnee := 0.0      # rad
 	var barres := PackedFloat64Array()     # rad, barre réelle de chaque safran
 	var regime_ordonne := 0.0      # tr/s
@@ -178,6 +212,42 @@ class EtatNavire:
 		return wrapf(cap_vrai - cap_grille, -PI, PI)
 
 
+## Vent ou courant uniforme, en convention marine : vitesse (m/s) et direction vraie (rad) ; le vent par la
+## direction d'où il vient (vent vrai moyen à 10 m), le courant par la direction vers où il porte (spécification § 8).
+class Fluide:
+	var vitesse := 0.0
+	var direction := 0.0
+
+	func _init(vitesse_fluide := 0.0, direction_fluide := 0.0) -> void:
+		vitesse = vitesse_fluide
+		direction = direction_fluide
+
+	func egal(autre: Fluide) -> bool:
+		return autre != null and vitesse == autre.vitesse and direction == autre.direction
+
+	## Forme du protocole (vecteur) : {"vitesse": m/s, "direction": rad}.
+	func message() -> Dictionary:
+		return {"vitesse": vitesse, "direction": direction}
+
+
+## Réglages d'environnement : vent et courant uniformes de l'exercice (J1b), tous deux présents dans l'état et
+## dans un accusé ; l'un ou l'autre (null : inchangé) dans un message environnement.
+class ReglagesEnvironnement:
+	var vent: Fluide = null
+	var courant: Fluide = null
+
+	func _init(vent_reglage: Fluide = null, courant_reglage: Fluide = null) -> void:
+		vent = vent_reglage
+		courant = courant_reglage
+
+	func egal(autre: ReglagesEnvironnement) -> bool:
+		if autre == null:
+			return false
+		var vents_egaux := vent.egal(autre.vent) if vent != null else autre.vent == null
+		var courants_egaux := courant.egal(autre.courant) if courant != null else autre.courant == null
+		return vents_egaux and courants_egaux
+
+
 ## etat : état de la simulation publié en UDP.
 class Etat:
 	var pas := 0
@@ -186,6 +256,8 @@ class Etat:
 	var acceleration := 1.0
 	var retard := 0.0              # s de simulation en retard sur l'horloge
 	var navires: Array[EtatNavire] = []
+	## Vent et courant en vigueur au pas publié (calmes si un serveur antérieur ne les publie pas).
+	var environnement := ReglagesEnvironnement.new(Fluide.new(), Fluide.new())
 
 	## État du navire `nom`, null s'il n'est pas publié.
 	func navire(nom: String) -> EtatNavire:
@@ -195,10 +267,29 @@ class Etat:
 		return null
 
 
-## accuse : réponse à un message ordres ou simulation.
+## prediction : prédiction de manœuvre du navire joué (0.4.0), en UDP. Le point k est la pose prédite à
+## heure + k·echantillon ; le point 0 est l'état de départ.
+class Prediction:
+	var numero := 0                # croît à chaque nouvelle prédiction de la session
+	var pas := 0                   # pas de l'état de départ
+	var heure := 0.0               # s de simulation de l'état de départ
+	var navire := ""
+	var echantillon := 0.0         # s de simulation entre deux points
+	var n := PackedFloat64Array()  # m, Nord grille
+	var e := PackedFloat64Array()  # m, Est
+	var cap_grille := PackedFloat64Array()   # rad
+
+	## s de simulation couvertes après l'état de départ (instant du dernier point).
+	func duree() -> float:
+		return maxi(n.size() - 1, 0) * echantillon
+
+
+## accuse : réponse à un message ordres, simulation ou environnement.
 class Accuse:
-	var id := 0
-	var ordres := {}               # nom de commande → valeur retenue ; vide en réponse à simulation
+	var id := -1                   # −1 : le message accepté n'avait pas d'id (null)
+	var ordres := {}               # nom de commande → valeur retenue ; vide hors réponse à ordres
+	## Vent et courant retenus (après bornage) en réponse à un message environnement ; null sinon.
+	var environnement: ReglagesEnvironnement = null
 
 
 ## erreur : message refusé par le serveur.
@@ -209,8 +300,10 @@ class ErreurServeur:
 
 # --- Lecture contrôlée -----------------------------------------------------------------------
 
-## Lecteur des champs d'un message : retient le premier défaut rencontré, avec le chemin du champ
-## (« navires[0].Lpp : nombre fini attendu ») ; après un défaut, les lectures rendent des valeurs neutres.
+## Lecteur des champs d'un message selon les types de la spécification (§ 4.1) : chaque fonction lit un champ
+## de `source`, le contrôle et le rend sous sa forme canonique ; le premier défaut rencontré est retenu avec le
+## chemin du champ (« navires[0].Lpp : nombre fini attendu ») ; après un défaut, les lectures rendent des valeurs
+## neutres. Un champ « ou null » admet null ; un champ facultatif absent prend sa valeur par défaut.
 class Lecteur:
 	var erreur := ""
 
@@ -220,6 +313,11 @@ class Lecteur:
 		if genre == TYPE_INT:
 			return true
 		return genre == TYPE_FLOAT and is_finite(valeur)
+
+	## Nombre de la forme canonique : en flottant, un zéro négatif (« -0 », « -0.0 ») ramené à +0.0 (spécification
+	## § 4.3 ; + 0.0 en arrondi au plus près, IEEE 754), comme protocole._flottant de Python.
+	static func nombre_canonique(valeur: Variant) -> float:
+		return float(valeur) + 0.0
 
 	func valide() -> bool:
 		return erreur.is_empty()
@@ -236,32 +334,65 @@ class Lecteur:
 			return null
 		return source[cle]
 
-	## Nombre JSON fini.
+	## Nombre, obligatoire.
 	func nombre(source: Dictionary, cle: String, chemin := "") -> float:
 		var valeur: Variant = _brut(source, cle, chemin)
 		if not est_nombre(valeur):
 			if source.has(cle):
 				echouer(chemin + cle, "nombre fini attendu")
 			return 0.0
-		return float(valeur)
+		return nombre_canonique(valeur)
 
-	## Nombre JSON fini, ou null (rendu NAN) ; le champ doit être présent.
-	func nombre_ou_nan(source: Dictionary, cle: String, chemin := "") -> float:
-		if source.has(cle) and source[cle] == null:
-			return NAN
-		return nombre(source, cle, chemin)
+	## Nombre strictement positif, obligatoire.
+	func nombre_positif(source: Dictionary, cle: String, chemin := "") -> float:
+		var valeur := nombre(source, cle, chemin)
+		if valide() and valeur <= 0.0:
+			echouer(chemin + cle, "nombre > 0 attendu")
+		return valeur
 
-	## Entier (nombre JSON sans partie décimale, sous 2⁵³ en valeur absolue).
+	## Nombre ou null, obligatoire : flottant ou null.
+	func nombre_ou_null(source: Dictionary, cle: String, chemin := "") -> Variant:
+		if not source.has(cle):
+			echouer(chemin + cle, "champ absent")
+			return null
+		return _nombre_ou_null(source[cle], chemin + cle)
+
+	## Nombre ou null, facultatif (défaut null).
+	func nombre_ou_null_facultatif(source: Dictionary, cle: String, chemin := "") -> Variant:
+		return _nombre_ou_null(source.get(cle), chemin + cle)
+
+	func _nombre_ou_null(valeur: Variant, chemin: String) -> Variant:
+		if valeur == null:
+			return null
+		if not est_nombre(valeur):
+			echouer(chemin, "nombre ou null attendu")
+			return null
+		return nombre_canonique(valeur)
+
+	## Entier de 0 à ENTIER_MAX (nombre JSON de valeur entière), obligatoire.
 	func entier(source: Dictionary, cle: String, chemin := "") -> int:
 		var valeur := nombre(source, cle, chemin)
 		if not valide():
 			return 0
-		if valeur != floorf(valeur) or absf(valeur) > ENTIER_MAX:
-			echouer(chemin + cle, "entier attendu")
+		if not _entier_valide(valeur):
+			echouer(chemin + cle, "entier de 0 à 2⁵³ − 1 attendu")
 			return 0
 		return int(valeur)
 
-	## Chaîne.
+	## Entier ou null, facultatif (défaut null) : flottant ou null.
+	func entier_ou_null_facultatif(source: Dictionary, cle: String, chemin := "") -> Variant:
+		var valeur: Variant = source.get(cle)
+		if valeur == null:
+			return null
+		if not est_nombre(valeur) or not _entier_valide(float(valeur)):
+			echouer(chemin + cle, "entier de 0 à 2⁵³ − 1, ou null, attendu")
+			return null
+		return nombre_canonique(valeur)
+
+	static func _entier_valide(valeur: float) -> bool:
+		return valeur == floorf(valeur) and valeur >= 0.0 and valeur <= float(ENTIER_MAX)
+
+	## Chaîne, obligatoire.
 	func texte(source: Dictionary, cle: String, chemin := "") -> String:
 		var valeur: Variant = _brut(source, cle, chemin)
 		if typeof(valeur) != TYPE_STRING:
@@ -270,12 +401,13 @@ class Lecteur:
 			return ""
 		return valeur
 
-	## Chaîne descriptive : `defaut` si le champ manque ou n'est pas une chaîne.
-	func texte_facultatif(source: Dictionary, cle: String, defaut: String) -> String:
-		var valeur: Variant = source.get(cle)
-		return valeur if typeof(valeur) == TYPE_STRING else defaut
+	## Chaîne, facultative : `defaut` si elle manque ; présente, ce doit être une chaîne (null est refusé).
+	func texte_facultatif(source: Dictionary, cle: String, defaut: String, chemin := "") -> String:
+		if not source.has(cle):
+			return defaut
+		return texte(source, cle, chemin)
 
-	## Booléen (true ou false).
+	## Booléen, obligatoire.
 	func booleen(source: Dictionary, cle: String, chemin := "") -> bool:
 		var valeur: Variant = _brut(source, cle, chemin)
 		if typeof(valeur) != TYPE_BOOL:
@@ -284,7 +416,15 @@ class Lecteur:
 			return false
 		return valeur
 
-	## Objet JSON.
+	## Booléen ou null, facultatif (défaut null).
+	func booleen_ou_null_facultatif(source: Dictionary, cle: String, chemin := "") -> Variant:
+		var valeur: Variant = source.get(cle)
+		if valeur != null and typeof(valeur) != TYPE_BOOL:
+			echouer(chemin + cle, "true, false ou null attendu")
+			return null
+		return valeur
+
+	## Objet JSON, obligatoire.
 	func objet(source: Dictionary, cle: String, chemin := "") -> Dictionary:
 		var valeur: Variant = _brut(source, cle, chemin)
 		if typeof(valeur) != TYPE_DICTIONARY:
@@ -293,7 +433,7 @@ class Lecteur:
 			return {}
 		return valeur
 
-	## Tableau JSON.
+	## Tableau JSON, obligatoire.
 	func tableau(source: Dictionary, cle: String, chemin := "") -> Array:
 		var valeur: Variant = _brut(source, cle, chemin)
 		if typeof(valeur) != TYPE_ARRAY:
@@ -302,25 +442,24 @@ class Lecteur:
 			return []
 		return valeur
 
-	## Tableau de nombres finis.
-	func nombres(source: Dictionary, cle: String, chemin := "") -> PackedFloat64Array:
-		var resultat := PackedFloat64Array()
+	## Tableau de nombres ou null, obligatoire : éléments flottants ou null.
+	func nombres_ou_null(source: Dictionary, cle: String, chemin := "") -> Array:
+		var resultat := []
 		var elements := tableau(source, cle, chemin)
 		for i in elements.size():
-			if not est_nombre(elements[i]):
-				echouer("%s%s[%d]" % [chemin, cle, i], "nombre fini attendu")
-				return PackedFloat64Array()
-			resultat.append(float(elements[i]))
+			resultat.append(_nombre_ou_null(elements[i], "%s%s[%d]" % [chemin, cle, i]))
+			if not valide():
+				return []
 		return resultat
 
-	## Tableau de chaînes.
-	func textes(source: Dictionary, cle: String, chemin := "") -> PackedStringArray:
-		var resultat := PackedStringArray()
+	## Tableau de chaînes, obligatoire.
+	func textes(source: Dictionary, cle: String, chemin := "") -> Array:
+		var resultat := []
 		var elements := tableau(source, cle, chemin)
 		for i in elements.size():
 			if typeof(elements[i]) != TYPE_STRING:
 				echouer("%s%s[%d]" % [chemin, cle, i], "chaîne attendue")
-				return PackedStringArray()
+				return []
 			resultat.append(elements[i])
 		return resultat
 
@@ -330,6 +469,24 @@ class Lecteur:
 			echouer("%s[%d]" % [chemin, i], "objet attendu")
 			return {}
 		return elements[i]
+
+	## Vecteur {"vitesse": nombre, "direction": nombre}, obligatoire.
+	func vecteur(source: Dictionary, cle: String, chemin := "") -> Dictionary:
+		var objet_lu := objet(source, cle, chemin)
+		var sous_chemin := chemin + cle + "."
+		return {"vitesse": nombre(objet_lu, "vitesse", sous_chemin), "direction": nombre(objet_lu, "direction", sous_chemin)}
+
+	## Vecteur ou null, facultatif (défaut null).
+	func vecteur_ou_null_facultatif(source: Dictionary, cle: String, chemin := "") -> Variant:
+		if source.get(cle) == null:
+			return null
+		return vecteur(source, cle, chemin)
+
+	## Réglages {"vent": vecteur, "courant": vecteur}, obligatoires dans `source`.
+	func reglages(source: Dictionary, cle: String, chemin := "") -> Dictionary:
+		var objet_lu := objet(source, cle, chemin)
+		var sous_chemin := chemin + cle + "."
+		return {"vent": vecteur(objet_lu, "vent", sous_chemin), "courant": vecteur(objet_lu, "courant", sous_chemin)}
 
 
 ## Découpe du flux TCP en lignes (un message par ligne, "\n" final, TAILLE_MAX_LIGNE octets au plus).
@@ -373,7 +530,7 @@ class TamponLignes:
 		return []
 
 
-# --- Fonctions --------------------------------------------------------------------------------
+# --- Codage -----------------------------------------------------------------------------------
 
 ## Nombre JSON fini (les booléens n'en sont pas).
 static func est_nombre(valeur: Variant) -> bool:
@@ -405,17 +562,19 @@ static func encoder_datagramme(message: Dictionary) -> PackedByteArray:
 	return octets
 
 
-## Ligne TCP (sans son "\n") ou datagramme → message : objet JSON qui a un "type" chaîne.
-## En cas de défaut, le lecteur le consigne et le message rendu est vide.
+## Trame (ligne TCP, avec ou sans son "\n", ou datagramme) → message : objet JSON strict (spécification § 4.2,
+## règle 1 ; reseau/json_strict.gd) qui a un "type" chaîne. En cas de défaut, le lecteur le consigne et le
+## message rendu est vide.
 static func decoder(octets: PackedByteArray, lecteur: Lecteur) -> Dictionary:
-	var json := JSON.new()
-	if json.parse(octets.get_string_from_utf8()) != OK:
-		lecteur.echouer("JSON", "invalide : " + json.get_error_message())
+	var json := JsonStrict.new()
+	var donnees: Variant = json.lire(octets, IMBRICATION_MAX)
+	if not json.erreur.is_empty():
+		lecteur.echouer("JSON", json.erreur)
 		return {}
-	if typeof(json.data) != TYPE_DICTIONARY:
+	if typeof(donnees) != TYPE_DICTIONARY:
 		lecteur.echouer("message", "un message est un objet JSON")
 		return {}
-	var message: Dictionary = json.data
+	var message: Dictionary = donnees
 	if typeof(message.get("type")) != TYPE_STRING:
 		lecteur.echouer("type", "message sans champ « type »")
 		return {}
@@ -444,6 +603,17 @@ static func simulation(id: int, pause: Variant, acceleration: Variant) -> Dictio
 	return message
 
 
+## environnement : vent et courant uniformes de l'exercice (vitesses en m/s, directions vraies en rad, le vent
+## d'où il vient, le courant vers où il porte) ; null pour ne pas changer l'un des deux (au moins un présent).
+static func environnement(id: int, vent: Fluide, courant: Fluide) -> Dictionary:
+	var message := {"type": ENVIRONNEMENT, "id": id}
+	if vent != null:
+		message["vent"] = vent.message()
+	if courant != null:
+		message["courant"] = courant.message()
+	return message
+
+
 ## au_revoir : fin de session demandée par le client.
 static func au_revoir() -> Dictionary:
 	return {"type": AU_REVOIR}
@@ -454,206 +624,550 @@ static func abonnement(session: String) -> Dictionary:
 	return {"type": ABONNEMENT, "session": session}
 
 
-# --- Messages du serveur -------------------------------------------------------------------------
+# --- Lecture : forme canonique (spécification § 4 à 7) ------------------------------------------
+
+## Trame → forme canonique du message (pendant de protocole.lire_message), ou {} avec le défaut consigné dans le
+## lecteur. La trame est la ligne TCP (sa fin de ligne finale admise) ou le datagramme, en UTF-8.
+static func lire_message(octets: PackedByteArray, l: Lecteur) -> Dictionary:
+	var message := decoder(octets, l)
+	if not l.valide():
+		return {}
+	var nature: String = message["type"]
+	# Taille sans la fin de ligne finale ("\n", ou "\r\n" comme le compte protocole.lire_message).
+	var taille := octets.size()
+	if taille > 0 and octets[taille - 1] == 10:
+		taille -= 2 if taille > 1 and octets[taille - 2] == 13 else 1
+	var udp := TYPES_UDP.has(nature)
+	var maximum := TAILLE_MAX_DATAGRAMME if udp else TAILLE_MAX_LIGNE - 1
+	if (udp or TYPES_CLIENT_TCP.has(nature) or TYPES_SERVEUR_TCP.has(nature)) and taille > maximum:
+		l.echouer("trame", "%d octets pour un message %s (au plus %d)" % [taille, "UDP" if udp else "TCP", maximum])
+		return {}
+	var canonique := forme_canonique(message, l)
+	return canonique if l.valide() else {}
+
+
+## Message décodé (objet JSON qui a un "type" chaîne) → forme canonique selon son type, ou {} avec le défaut
+## consigné ; un type inconnu est un défaut.
+static func forme_canonique(m: Dictionary, l: Lecteur) -> Dictionary:
+	var resultat := {}
+	match str(m.get("type")):
+		BONJOUR:
+			resultat = _canonique_bonjour(m, l)
+		ORDRES:
+			resultat = _canonique_ordres(m, l)
+		SIMULATION:
+			resultat = _canonique_simulation(m, l)
+		ENVIRONNEMENT:
+			resultat = _canonique_environnement(m, l)
+		AU_REVOIR:
+			resultat = {"type": AU_REVOIR}
+		BIENVENUE:
+			resultat = _canonique_bienvenue(m, l)
+		REFUS:
+			resultat = {"type": REFUS, "message": l.texte_facultatif(m, "message", "")}
+		ZONE:
+			resultat = _canonique_zone(m, l)
+		NAVIRES:
+			resultat = _canonique_navires(m, l)
+		ACCUSE:
+			resultat = _canonique_accuse(m, l)
+		ERREUR:
+			resultat = {"type": ERREUR, "id": l.entier_ou_null_facultatif(m, "id"), "message": l.texte(m, "message")}
+		FIN:
+			resultat = {"type": FIN, "message": l.texte_facultatif(m, "message", "")}
+		ABONNEMENT:
+			resultat = {"type": ABONNEMENT, "session": l.texte(m, "session")}
+		ETAT:
+			resultat = _canonique_etat(m, l)
+		PREDICTION:
+			resultat = _canonique_prediction(m, l)
+		_:
+			l.echouer("type", "type de message inconnu : « %s »" % str(m.get("type")))
+	return resultat if l.valide() else {}
+
+
+static func _canonique_bonjour(m: Dictionary, l: Lecteur) -> Dictionary:
+	var protocole := l.entier(m, "protocole")
+	if l.valide() and protocole != PROTOCOLE:
+		l.echouer("protocole", "protocole %d non pris en charge (protocole %d attendu)" % [protocole, PROTOCOLE])
+	return {"type": BONJOUR, "protocole": float(protocole), "client": l.texte_facultatif(m, "client", ""),
+			"version": l.texte_facultatif(m, "version", ""), "role": l.texte_facultatif(m, "role", ROLE_POSTE)}
+
+
+static func _canonique_ordres(m: Dictionary, l: Lecteur) -> Dictionary:
+	var id: Variant = l.entier_ou_null_facultatif(m, "id")
+	var navire := l.texte(m, "navire")
+	if l.valide() and navire.is_empty():
+		l.echouer("navire", "chaîne non vide attendue")
+	var valeurs := l.objet(m, "ordres")
+	if l.valide() and valeurs.is_empty():
+		l.echouer("ordres", "objet non vide attendu")
+	return {"type": ORDRES, "id": id, "navire": navire, "ordres": _table_nombres(valeurs, "ordres.", l)}
+
+
+static func _canonique_simulation(m: Dictionary, l: Lecteur) -> Dictionary:
+	var id: Variant = l.entier_ou_null_facultatif(m, "id")
+	var pause: Variant = l.booleen_ou_null_facultatif(m, "pause")
+	var acceleration: Variant = l.nombre_ou_null_facultatif(m, "acceleration")
+	if l.valide() and acceleration != null and float(acceleration) <= 0.0:
+		l.echouer("acceleration", "nombre > 0, ou null, attendu")
+	if l.valide() and pause == null and acceleration == null:
+		l.echouer("simulation", "ni « pause » ni « acceleration »")
+	return {"type": SIMULATION, "id": id, "pause": pause, "acceleration": acceleration}
+
+
+static func _canonique_environnement(m: Dictionary, l: Lecteur) -> Dictionary:
+	var id: Variant = l.entier_ou_null_facultatif(m, "id")
+	var vent: Variant = l.vecteur_ou_null_facultatif(m, "vent")
+	var courant: Variant = l.vecteur_ou_null_facultatif(m, "courant")
+	if l.valide() and vent == null and courant == null:
+		l.echouer("environnement", "ni « vent » ni « courant »")
+	return {"type": ENVIRONNEMENT, "id": id, "vent": vent, "courant": courant}
+
+
+static func _canonique_bienvenue(m: Dictionary, l: Lecteur) -> Dictionary:
+	var c := {"type": BIENVENUE}
+	var protocole := l.entier(m, "protocole")
+	if l.valide() and protocole != PROTOCOLE:
+		l.echouer("protocole", "protocole %d non pris en charge (Phileas : protocole %d)" % [protocole, PROTOCOLE])
+	c["protocole"] = float(protocole)
+	c["serveur"] = l.texte_facultatif(m, "serveur", "")
+	c["version"] = l.texte_facultatif(m, "version", "")
+	var session := l.texte(m, "session")
+	if l.valide() and not _jeton_valide(session):
+		l.echouer("session", "jeton de 32 caractères hexadécimaux attendu")
+	c["session"] = session
+	var port := l.entier(m, "port_udp")
+	if l.valide() and (port < 1 or port > 65535):
+		l.echouer("port_udp", "port %d hors de [1, 65535]" % port)
+	c["port_udp"] = float(port)
+	c["dt"] = l.nombre_positif(m, "dt")
+	c["periode_etats"] = l.nombre_positif(m, "periode_etats")
+	var scenario := l.objet(m, "scenario")
+	var nom := l.texte(scenario, "nom", "scenario.")
+	c["scenario"] = {"nom": nom, "titre": l.texte_facultatif(scenario, "titre", nom, "scenario.")}
+	c["navire_joue"] = l.texte(m, "navire_joue")
+	c["prediction"] = null
+	if l.valide() and m.get("prediction") != null:
+		var parametres := l.objet(m, "prediction")
+		c["prediction"] = {"horizon": l.nombre_positif(parametres, "horizon", "prediction."),
+				"echantillon": l.nombre_positif(parametres, "echantillon", "prediction.")}
+	return c
+
+
+static func _canonique_zone(m: Dictionary, l: Lecteur) -> Dictionary:
+	var c := {"type": ZONE}
+	var nom := l.texte(m, "nom")
+	c["nom"] = nom
+	c["titre"] = l.texte_facultatif(m, "titre", nom)
+	c["synthetique"] = l.booleen(m, "synthetique")
+	var centre := l.objet(m, "centre")
+	c["centre"] = {"lat": l.nombre(centre, "lat", "centre."), "lon": l.nombre(centre, "lon", "centre.")}
+	var emprise := l.objet(m, "emprise")
+	var cadre := {}
+	for cle: String in ["n_min", "n_max", "e_min", "e_max"]:
+		cadre[cle] = l.nombre(emprise, cle, "emprise.")
+	if l.valide() and (float(cadre["n_min"]) >= float(cadre["n_max"]) or float(cadre["e_min"]) >= float(cadre["e_max"])):
+		l.echouer("emprise", "rectangle vide (n_min < n_max et e_min < e_max attendus)")
+	c["emprise"] = cadre
+	c["profondeur"] = l.nombre_ou_null(m, "profondeur")
+	var terres := []
+	var elements := l.tableau(m, "terres")
+	for i in elements.size():
+		var chemin := "terres[%d]" % i
+		var t := l.element_objet(elements, i, "terres")
+		var nom_terre := l.texte_facultatif(t, "nom", "", chemin + ".")
+		var points := l.tableau(t, "points", chemin + ".")
+		if l.valide() and points.size() < 3:
+			l.echouer(chemin + ".points", "au moins 3 sommets attendus")
+		var sommets := []
+		for j in points.size():
+			var point: Variant = points[j]
+			if not l.valide():
+				break
+			if typeof(point) != TYPE_ARRAY or (point as Array).size() != 2 \
+					or not est_nombre(point[0]) or not est_nombre(point[1]):
+				l.echouer("%s.points[%d]" % [chemin, j], "[n, e] attendu (deux nombres finis)")
+				break
+			sommets.append([Lecteur.nombre_canonique(point[0]), Lecteur.nombre_canonique(point[1])])
+		if not l.valide():
+			return {}
+		terres.append({"nom": nom_terre, "points": sommets})
+	c["terres"] = terres
+	var balises := []
+	elements = l.tableau(m, "balises")
+	for i in elements.size():
+		var chemin := "balises[%d]." % i
+		var b := l.element_objet(elements, i, "balises")
+		balises.append({"nom": l.texte(b, "nom", chemin), "genre": l.texte(b, "genre", chemin),
+				"n": l.nombre(b, "n", chemin), "e": l.nombre(b, "e", chemin),
+				"lat": l.nombre(b, "lat", chemin), "lon": l.nombre(b, "lon", chemin)})
+		if not l.valide():
+			return {}
+	c["balises"] = balises
+	c["attributions"] = l.textes(m, "attributions") if m.has("attributions") else []
+	return c
+
+
+static func _canonique_navires(m: Dictionary, l: Lecteur) -> Dictionary:
+	var liste := []
+	var elements := l.tableau(m, "navires")
+	for i in elements.size():
+		var chemin := "navires[%d]." % i
+		var o := l.element_objet(elements, i, "navires")
+		var nv := {}
+		var nom := l.texte(o, "nom", chemin)
+		nv["nom"] = nom
+		nv["modele"] = l.texte_facultatif(o, "modele", "", chemin)
+		nv["titre"] = l.texte_facultatif(o, "titre", nom, chemin)
+		nv["type_navire"] = l.texte_facultatif(o, "type_navire", "", chemin)
+		nv["joue"] = l.booleen(o, "joue", chemin)
+		nv["Lpp"] = l.nombre_positif(o, "Lpp", chemin)
+		nv["B"] = l.nombre_positif(o, "B", chemin)
+		nv["d"] = l.nombre(o, "d", chemin)
+		nv["nombre_safrans"] = float(l.entier(o, "nombre_safrans", chemin))
+		nv["barre_max"] = l.nombre(o, "barre_max", chemin)
+		if l.valide() and float(nv["barre_max"]) < 0.0:
+			l.echouer(chemin + "barre_max", "nombre ≥ 0 attendu")
+		nv["vitesse_barre"] = l.nombre(o, "vitesse_barre", chemin)
+		nv["nombre_helices"] = float(l.entier(o, "nombre_helices", chemin))
+		nv["regime_min"] = l.nombre(o, "regime_min", chemin)
+		nv["regime_max"] = l.nombre(o, "regime_max", chemin)
+		if l.valide() and float(nv["regime_min"]) > float(nv["regime_max"]):
+			l.echouer(chemin + "regime_min", "regime_min ≤ regime_max attendu")
+		var transmetteur := []
+		var positions := l.tableau(o, "transmetteur", chemin)
+		for j in positions.size():
+			var chemin_position := "%stransmetteur[%d]." % [chemin, j]
+			var p := l.element_objet(positions, j, chemin + "transmetteur")
+			var position := l.texte(p, "position", chemin_position)
+			var regime := l.nombre(p, "regime", chemin_position)
+			var libelle := l.texte_facultatif(p, "libelle", position, chemin_position)
+			if l.valide() and not transmetteur.is_empty() and regime < float(transmetteur[-1]["regime"]):
+				l.echouer(chemin + "transmetteur", "positions attendues par régime croissant")
+			if not l.valide():
+				return {}
+			transmetteur.append({"position": position, "libelle": libelle, "regime": regime})
+		nv["transmetteur"] = transmetteur
+		nv["commandes"] = l.textes(o, "commandes", chemin)
+		if not l.valide():
+			return {}
+		liste.append(nv)
+	return {"type": NAVIRES, "navires": liste}
+
+
+static func _canonique_accuse(m: Dictionary, l: Lecteur) -> Dictionary:
+	var c := {"type": ACCUSE, "id": l.entier_ou_null_facultatif(m, "id"), "ordres": null, "environnement": null}
+	if l.valide() and m.get("ordres") != null:
+		c["ordres"] = _table_nombres(l.objet(m, "ordres"), "ordres.", l)
+	if l.valide() and m.get("environnement") != null:
+		c["environnement"] = l.reglages(m, "environnement")
+	return c
+
+
+## Champs numériques d'un état de navire, dans l'ordre de la spécification : nombres ou null, obligatoires.
+const _NOMBRES_NAVIRE: Array[String] = [
+	"n", "e", "lat", "lon", "cap_grille", "cap_vrai", "u", "v", "r", "vitesse_fond", "route_fond", "vitesse_surface",
+]
+
+
+static func _canonique_etat(m: Dictionary, l: Lecteur) -> Dictionary:
+	var c := {"type": ETAT}
+	c["pas"] = float(l.entier(m, "pas"))
+	c["heure"] = l.nombre(m, "heure")
+	c["pause"] = l.booleen(m, "pause")
+	c["acceleration"] = l.nombre(m, "acceleration")
+	c["retard"] = l.nombre(m, "retard")
+	var navires := []
+	var elements := l.tableau(m, "navires")
+	for i in elements.size():
+		var chemin := "navires[%d]." % i
+		var o := l.element_objet(elements, i, "navires")
+		var nv := {"nom": l.texte(o, "nom", chemin)}
+		for cle in _NOMBRES_NAVIRE:
+			nv[cle] = l.nombre_ou_null(o, cle, chemin)
+		nv["v_avant"] = l.nombre_ou_null_facultatif(o, "v_avant", chemin)
+		nv["v_arriere"] = l.nombre_ou_null_facultatif(o, "v_arriere", chemin)
+		nv["barre_ordonnee"] = l.nombre_ou_null(o, "barre_ordonnee", chemin)
+		nv["barres"] = l.nombres_ou_null(o, "barres", chemin)
+		nv["regime_ordonne"] = l.nombre_ou_null(o, "regime_ordonne", chemin)
+		nv["regimes"] = l.nombres_ou_null(o, "regimes", chemin)
+		nv["alertes"] = l.textes(o, "alertes", chemin)
+		if not l.valide():
+			return {}
+		navires.append(nv)
+	c["navires"] = navires
+	if m.has("environnement"):
+		c["environnement"] = l.reglages(m, "environnement")
+	else:
+		c["environnement"] = {"vent": {"vitesse": 0.0, "direction": 0.0}, "courant": {"vitesse": 0.0, "direction": 0.0}}
+	return c
+
+
+static func _canonique_prediction(m: Dictionary, l: Lecteur) -> Dictionary:
+	var c := {"type": PREDICTION}
+	c["numero"] = float(l.entier(m, "numero"))
+	c["pas"] = float(l.entier(m, "pas"))
+	c["heure"] = l.nombre(m, "heure")
+	c["navire"] = l.texte(m, "navire")
+	c["echantillon"] = l.nombre_positif(m, "echantillon")
+	var points := l.tableau(m, "points")
+	if l.valide() and points.is_empty():
+		l.echouer("points", "au moins un point attendu")
+	var lus := []
+	for k in points.size():
+		if not l.valide():
+			break
+		var point: Variant = points[k]
+		if typeof(point) != TYPE_ARRAY or (point as Array).size() != 3 or not est_nombre(point[0]) \
+				or not est_nombre(point[1]) or not est_nombre(point[2]):
+			l.echouer("points[%d]" % k, "[n, e, cap_grille] attendu (trois nombres finis)")
+			break
+		lus.append([Lecteur.nombre_canonique(point[0]), Lecteur.nombre_canonique(point[1]),
+				Lecteur.nombre_canonique(point[2])])
+	c["points"] = lus
+	return c
+
+
+## Table libre nom → nombre (ordres) : toutes les entrées, valeurs en flottants.
+static func _table_nombres(valeurs: Dictionary, chemin: String, l: Lecteur) -> Dictionary:
+	var resultat := {}
+	for nom: Variant in valeurs:
+		if not est_nombre(valeurs[nom]):
+			l.echouer(chemin + str(nom), "nombre fini attendu")
+			return {}
+		resultat[nom] = Lecteur.nombre_canonique(valeurs[nom])
+	return resultat
+
+
+## Jeton de session : exactement 32 chiffres hexadécimaux (0–9, a–f, A–F), sans signe ni préfixe.
+static func _jeton_valide(jeton: String) -> bool:
+	if jeton.length() != 32:
+		return false
+	for i in jeton.length():
+		var code := jeton.unicode_at(i)
+		var chiffre := code >= 48 and code <= 57
+		var lettre := (code >= 97 and code <= 102) or (code >= 65 and code <= 70)
+		if not chiffre and not lettre:
+			return false
+	return true
+
+
+# --- Lecture : objets typés du poste ------------------------------------------------------------
 
 ## bienvenue → Bienvenue ; défaut consigné dans le lecteur.
 static func lire_bienvenue(m: Dictionary, l: Lecteur) -> Bienvenue:
 	var b := Bienvenue.new()
-	b.protocole = l.entier(m, "protocole")
-	b.serveur = l.texte_facultatif(m, "serveur", "")
-	b.version = l.texte_facultatif(m, "version", "")
-	b.session = l.texte(m, "session")
-	b.port_udp = l.entier(m, "port_udp")
-	b.dt = l.nombre(m, "dt")
-	b.periode_etats = l.nombre(m, "periode_etats")
-	var scenario := l.objet(m, "scenario")
-	b.scenario_nom = l.texte(scenario, "nom", "scenario.")
-	b.scenario_titre = l.texte_facultatif(scenario, "titre", b.scenario_nom)
-	b.navire_joue = l.texte(m, "navire_joue")
+	var c := _canonique_bienvenue(m, l)
 	if not l.valide():
 		return b
-	if b.protocole != PROTOCOLE:
-		l.echouer("protocole", "protocole %d non pris en charge (Phileas : protocole %d)" % [b.protocole, PROTOCOLE])
-	elif b.session.length() != 32 or not b.session.is_valid_hex_number(false):
-		l.echouer("session", "jeton de 32 caractères hexadécimaux attendu")
-	elif b.port_udp < 1 or b.port_udp > 65535:
-		l.echouer("port_udp", "port %d hors de [1, 65535]" % b.port_udp)
-	elif b.dt <= 0.0 or b.periode_etats <= 0.0:
-		l.echouer("dt", "pas et période des états doivent être positifs")
+	b.protocole = int(c["protocole"])
+	b.serveur = c["serveur"]
+	b.version = c["version"]
+	b.session = c["session"]
+	b.port_udp = int(c["port_udp"])
+	b.dt = c["dt"]
+	b.periode_etats = c["periode_etats"]
+	b.scenario_nom = c["scenario"]["nom"]
+	b.scenario_titre = c["scenario"]["titre"]
+	b.navire_joue = c["navire_joue"]
+	if c["prediction"] != null:
+		b.prediction = ParametresPrediction.new()
+		b.prediction.horizon = c["prediction"]["horizon"]
+		b.prediction.echantillon = c["prediction"]["echantillon"]
 	return b
 
 
 ## zone → Zone ; défaut consigné dans le lecteur.
 static func lire_zone(m: Dictionary, l: Lecteur) -> Zone:
 	var z := Zone.new()
-	z.nom = l.texte(m, "nom")
-	z.titre = l.texte_facultatif(m, "titre", z.nom)
-	z.synthetique = l.booleen(m, "synthetique")
-	var centre := l.objet(m, "centre")
-	z.centre_lat = l.nombre(centre, "lat", "centre.")
-	z.centre_lon = l.nombre(centre, "lon", "centre.")
-	var emprise := l.objet(m, "emprise")
-	z.n_min = l.nombre(emprise, "n_min", "emprise.")
-	z.n_max = l.nombre(emprise, "n_max", "emprise.")
-	z.e_min = l.nombre(emprise, "e_min", "emprise.")
-	z.e_max = l.nombre(emprise, "e_max", "emprise.")
-	if l.valide() and (z.n_min >= z.n_max or z.e_min >= z.e_max):
-		l.echouer("emprise", "rectangle vide (n_min < n_max et e_min < e_max attendus)")
-	z.profondeur = l.nombre_ou_nan(m, "profondeur")
-
-	var terres := l.tableau(m, "terres")
-	for i in terres.size():
-		var chemin := "terres[%d]" % i
-		var t := l.element_objet(terres, i, "terres")
+	var c := _canonique_zone(m, l)
+	if not l.valide():
+		return z
+	z.nom = c["nom"]
+	z.titre = c["titre"]
+	z.synthetique = c["synthetique"]
+	z.centre_lat = c["centre"]["lat"]
+	z.centre_lon = c["centre"]["lon"]
+	z.n_min = c["emprise"]["n_min"]
+	z.n_max = c["emprise"]["n_max"]
+	z.e_min = c["emprise"]["e_min"]
+	z.e_max = c["emprise"]["e_max"]
+	z.profondeur = NAN if c["profondeur"] == null else float(c["profondeur"])
+	for t: Dictionary in c["terres"]:
 		var terre := Terre.new()
-		terre.nom = l.texte_facultatif(t, "nom", "")
-		var points := l.tableau(t, "points", chemin + ".")
-		if l.valide() and points.size() < 3:
-			l.echouer(chemin + ".points", "au moins 3 sommets attendus")
-		for j in points.size():
-			var point: Variant = points[j]
-			if typeof(point) != TYPE_ARRAY or (point as Array).size() != 2 \
-					or not est_nombre(point[0]) or not est_nombre(point[1]):
-				l.echouer("%s.points[%d]" % [chemin, j], "[n, e] attendu (deux nombres finis)")
-				break
-			terre.n.append(float(point[0]))
-			terre.e.append(float(point[1]))
-		if not l.valide():
-			return z
+		terre.nom = t["nom"]
+		for point: Array in t["points"]:
+			terre.n.append(point[0])
+			terre.e.append(point[1])
 		z.terres.append(terre)
-
-	var balises := l.tableau(m, "balises")
-	for i in balises.size():
-		var chemin := "balises[%d]." % i
-		var b := l.element_objet(balises, i, "balises")
+	for b: Dictionary in c["balises"]:
 		var balise := Balise.new()
-		balise.nom = l.texte(b, "nom", chemin)
-		balise.genre = l.texte(b, "genre", chemin)
-		balise.n = l.nombre(b, "n", chemin)
-		balise.e = l.nombre(b, "e", chemin)
-		balise.lat = l.nombre(b, "lat", chemin)
-		balise.lon = l.nombre(b, "lon", chemin)
-		if not l.valide():
-			return z
+		balise.nom = b["nom"]
+		balise.genre = b["genre"]
+		balise.n = b["n"]
+		balise.e = b["e"]
+		balise.lat = b["lat"]
+		balise.lon = b["lon"]
 		z.balises.append(balise)
-
-	if m.has("attributions"):
-		z.attributions = l.textes(m, "attributions")
+	z.attributions = PackedStringArray(c["attributions"])
 	return z
 
 
 ## navires → Navires ; défaut consigné dans le lecteur.
 static func lire_navires(m: Dictionary, l: Lecteur) -> Navires:
 	var resultat := Navires.new()
-	var elements := l.tableau(m, "navires")
-	for i in elements.size():
-		var chemin := "navires[%d]." % i
-		var o := l.element_objet(elements, i, "navires")
+	var c := _canonique_navires(m, l)
+	if not l.valide():
+		return resultat
+	for o: Dictionary in c["navires"]:
 		var nv := DescriptionNavire.new()
-		nv.nom = l.texte(o, "nom", chemin)
-		nv.modele = l.texte_facultatif(o, "modele", "")
-		nv.titre = l.texte_facultatif(o, "titre", nv.nom)
-		nv.type_navire = l.texte_facultatif(o, "type_navire", "")
-		nv.joue = l.booleen(o, "joue", chemin)
-		nv.Lpp = l.nombre(o, "Lpp", chemin)
-		nv.B = l.nombre(o, "B", chemin)
-		nv.d = l.nombre(o, "d", chemin)
-		nv.nombre_safrans = l.entier(o, "nombre_safrans", chemin)
-		nv.barre_max = l.nombre(o, "barre_max", chemin)
-		nv.vitesse_barre = l.nombre(o, "vitesse_barre", chemin)
-		nv.nombre_helices = l.entier(o, "nombre_helices", chemin)
-		nv.regime_min = l.nombre(o, "regime_min", chemin)
-		nv.regime_max = l.nombre(o, "regime_max", chemin)
-		var positions := l.tableau(o, "transmetteur", chemin)
-		for j in positions.size():
-			var chemin_position := "%stransmetteur[%d]." % [chemin, j]
-			var p := l.element_objet(positions, j, chemin + "transmetteur")
+		nv.nom = o["nom"]
+		nv.modele = o["modele"]
+		nv.titre = o["titre"]
+		nv.type_navire = o["type_navire"]
+		nv.joue = o["joue"]
+		nv.Lpp = o["Lpp"]
+		nv.B = o["B"]
+		nv.d = o["d"]
+		nv.nombre_safrans = int(o["nombre_safrans"])
+		nv.barre_max = o["barre_max"]
+		nv.vitesse_barre = o["vitesse_barre"]
+		nv.nombre_helices = int(o["nombre_helices"])
+		nv.regime_min = o["regime_min"]
+		nv.regime_max = o["regime_max"]
+		for p: Dictionary in o["transmetteur"]:
 			var position := PositionTransmetteur.new()
-			position.position = l.texte(p, "position", chemin_position)
-			position.libelle = l.texte_facultatif(p, "libelle", position.position)
-			position.regime = l.nombre(p, "regime", chemin_position)
-			if not l.valide():
-				return resultat
-			if not nv.transmetteur.is_empty() and position.regime < nv.transmetteur[-1].regime:
-				l.echouer(chemin + "transmetteur", "positions attendues par régime croissant")
-				return resultat
+			position.position = p["position"]
+			position.libelle = p["libelle"]
+			position.regime = p["regime"]
 			nv.transmetteur.append(position)
-		nv.commandes = l.textes(o, "commandes", chemin)
-		if l.valide() and (nv.Lpp <= 0.0 or nv.B <= 0.0):
-			l.echouer(chemin + "Lpp", "dimensions positives attendues")
-		if l.valide() and (nv.barre_max < 0.0 or nv.regime_min > nv.regime_max):
-			l.echouer(chemin + "barre_max", "limites des commandes incohérentes")
-		if not l.valide():
-			return resultat
+		nv.commandes = PackedStringArray(o["commandes"])
 		resultat.liste.append(nv)
 	return resultat
 
 
-## etat → Etat ; défaut consigné dans le lecteur.
+## etat → Etat ; défaut consigné dans le lecteur. Un nombre null d'un navire (calcul divergent) rend l'état
+## illisible pour le poste (« navires[0].n : nombre fini attendu »), sauf route_fond, v_avant et v_arriere (NAN).
 static func lire_etat(m: Dictionary, l: Lecteur) -> Etat:
 	var etat := Etat.new()
-	etat.pas = l.entier(m, "pas")
-	etat.heure = l.nombre(m, "heure")
-	etat.pause = l.booleen(m, "pause")
-	etat.acceleration = l.nombre(m, "acceleration")
-	etat.retard = l.nombre(m, "retard")
-	var elements := l.tableau(m, "navires")
-	for i in elements.size():
+	var c := _canonique_etat(m, l)
+	if not l.valide():
+		return etat
+	etat.pas = int(c["pas"])
+	etat.heure = c["heure"]
+	etat.pause = c["pause"]
+	etat.acceleration = c["acceleration"]
+	etat.retard = c["retard"]
+	var navires: Array = c["navires"]
+	for i in navires.size():
+		var o: Dictionary = navires[i]
 		var chemin := "navires[%d]." % i
-		var o := l.element_objet(elements, i, "navires")
 		var en := EtatNavire.new()
-		en.nom = l.texte(o, "nom", chemin)
-		en.n = l.nombre(o, "n", chemin)
-		en.e = l.nombre(o, "e", chemin)
-		en.lat = l.nombre(o, "lat", chemin)
-		en.lon = l.nombre(o, "lon", chemin)
-		en.cap_grille = l.nombre(o, "cap_grille", chemin)
-		en.cap_vrai = l.nombre(o, "cap_vrai", chemin)
-		en.u = l.nombre(o, "u", chemin)
-		en.v = l.nombre(o, "v", chemin)
-		en.r = l.nombre(o, "r", chemin)
-		en.vitesse_fond = l.nombre(o, "vitesse_fond", chemin)
-		en.route_fond = l.nombre_ou_nan(o, "route_fond", chemin)
-		en.vitesse_surface = l.nombre(o, "vitesse_surface", chemin)
-		en.barre_ordonnee = l.nombre(o, "barre_ordonnee", chemin)
-		en.barres = l.nombres(o, "barres", chemin)
-		en.regime_ordonne = l.nombre(o, "regime_ordonne", chemin)
-		en.regimes = l.nombres(o, "regimes", chemin)
-		en.alertes = l.textes(o, "alertes", chemin)
+		en.nom = o["nom"]
+		en.n = _fini(o, "n", chemin, l)
+		en.e = _fini(o, "e", chemin, l)
+		en.lat = _fini(o, "lat", chemin, l)
+		en.lon = _fini(o, "lon", chemin, l)
+		en.cap_grille = _fini(o, "cap_grille", chemin, l)
+		en.cap_vrai = _fini(o, "cap_vrai", chemin, l)
+		en.u = _fini(o, "u", chemin, l)
+		en.v = _fini(o, "v", chemin, l)
+		en.r = _fini(o, "r", chemin, l)
+		en.vitesse_fond = _fini(o, "vitesse_fond", chemin, l)
+		en.route_fond = NAN if o["route_fond"] == null else float(o["route_fond"])
+		en.vitesse_surface = _fini(o, "vitesse_surface", chemin, l)
+		en.v_avant = NAN if o["v_avant"] == null else float(o["v_avant"])
+		en.v_arriere = NAN if o["v_arriere"] == null else float(o["v_arriere"])
+		en.barre_ordonnee = _fini(o, "barre_ordonnee", chemin, l)
+		en.barres = _finis(o, "barres", chemin, l)
+		en.regime_ordonne = _fini(o, "regime_ordonne", chemin, l)
+		en.regimes = _finis(o, "regimes", chemin, l)
+		en.alertes = PackedStringArray(o["alertes"])
 		if not l.valide():
 			return etat
 		etat.navires.append(en)
-	if l.valide() and etat.pas < 0:
-		l.echouer("pas", "entier positif ou nul attendu")
+	etat.environnement = _reglages(c["environnement"])
 	return etat
+
+
+## prediction → Prediction ; défaut consigné dans le lecteur. Points : liste non vide de [n, e, cap_grille],
+## trois nombres finis chacun (le cap n'est pas borné à [0, 2π[ : l'arrondi du serveur peut l'y faire sortir).
+static func lire_prediction(m: Dictionary, l: Lecteur) -> Prediction:
+	var p := Prediction.new()
+	var c := _canonique_prediction(m, l)
+	if not l.valide():
+		return p
+	p.numero = int(c["numero"])
+	p.pas = int(c["pas"])
+	p.heure = c["heure"]
+	p.navire = c["navire"]
+	p.echantillon = c["echantillon"]
+	var points: Array = c["points"]
+	p.n.resize(points.size())
+	p.e.resize(points.size())
+	p.cap_grille.resize(points.size())
+	for k in points.size():
+		p.n[k] = points[k][0]
+		p.e[k] = points[k][1]
+		p.cap_grille[k] = points[k][2]
+	return p
 
 
 ## accuse → Accuse ; défaut consigné dans le lecteur.
 static func lire_accuse(m: Dictionary, l: Lecteur) -> Accuse:
 	var accuse := Accuse.new()
-	accuse.id = l.entier(m, "id")
-	if m.has("ordres"):
-		var valeurs := l.objet(m, "ordres")
-		for nom: Variant in valeurs:
-			if typeof(nom) != TYPE_STRING or not est_nombre(valeurs[nom]):
-				l.echouer("ordres.%s" % str(nom), "nombre fini attendu")
-				break
-			accuse.ordres[nom] = float(valeurs[nom])
+	var c := _canonique_accuse(m, l)
+	if not l.valide():
+		return accuse
+	accuse.id = -1 if c["id"] == null else int(c["id"])
+	if c["ordres"] != null:
+		accuse.ordres = c["ordres"]
+	if c["environnement"] != null:
+		accuse.environnement = _reglages(c["environnement"])
 	return accuse
 
 
 ## erreur → ErreurServeur ; défaut consigné dans le lecteur.
 static func lire_erreur(m: Dictionary, l: Lecteur) -> ErreurServeur:
 	var resultat := ErreurServeur.new()
-	resultat.message = l.texte(m, "message")
-	if m.get("id") != null:
-		resultat.id = l.entier(m, "id")
+	var id: Variant = l.entier_ou_null_facultatif(m, "id")
+	var message := l.texte(m, "message")
+	if not l.valide():
+		return resultat
+	resultat.message = message
+	resultat.id = -1 if id == null else int(id)
 	return resultat
 
 
-## Texte d'un message refus ou fin (champ « message », facultatif pour fin).
-static func lire_message(m: Dictionary, l: Lecteur) -> String:
+## Texte d'un message refus ou fin (champ « message », facultatif : "") ; défaut consigné si ce n'est pas une chaîne.
+static func lire_motif(m: Dictionary, l: Lecteur) -> String:
 	return l.texte_facultatif(m, "message", "")
+
+
+## Nombre canonique non null d'un état de navire (le poste écarte l'état sinon).
+static func _fini(o: Dictionary, cle: String, chemin: String, l: Lecteur) -> float:
+	if o[cle] == null:
+		l.echouer(chemin + cle, "nombre fini attendu")
+		return 0.0
+	return o[cle]
+
+
+static func _finis(o: Dictionary, cle: String, chemin: String, l: Lecteur) -> PackedFloat64Array:
+	var resultat := PackedFloat64Array()
+	var valeurs: Array = o[cle]
+	for i in valeurs.size():
+		if valeurs[i] == null:
+			l.echouer("%s%s[%d]" % [chemin, cle, i], "nombre fini attendu")
+			return PackedFloat64Array()
+		resultat.append(valeurs[i])
+	return resultat
+
+
+## Réglages canoniques {"vent": {vitesse, direction}, "courant": {…}} → ReglagesEnvironnement.
+static func _reglages(c: Dictionary) -> ReglagesEnvironnement:
+	return ReglagesEnvironnement.new(Fluide.new(c["vent"]["vitesse"], c["vent"]["direction"]),
+			Fluide.new(c["courant"]["vitesse"], c["courant"]["direction"]))
 
 
 # --- Aides ---------------------------------------------------------------------------------------

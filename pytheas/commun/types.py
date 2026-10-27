@@ -138,6 +138,22 @@ class EnvironnementLocal:
         return self.courant[POINTS_COURANT.index("milieu")]
 
 
+@dataclass(frozen=True)
+class ReglagesEnvironnement:
+    """Vent et courant uniformes de l'exercice (J1b, § 11.1), réglés par les postes : appliqués au début d'un pas
+    et journalisés avec son numéro, comme les ordres (§ 4.8).
+
+    Convention marine, directions vraies en radians dans [0, 2π[ : le vent par la direction d'où il vient, le courant
+    par la direction vers où il porte. Vitesses en m/s ; vent vrai moyen à 10 m. Le fournisseur d'environnement en
+    tire les vecteurs du repère de calcul d'EnvironnementLocal (sens « vers où va le fluide », convergence appliquée).
+    """
+
+    vent_vitesse: float = 0.0
+    vent_direction: float = 0.0
+    courant_vitesse: float = 0.0
+    courant_direction: float = 0.0
+
+
 # --- Contrat des modules de forces --------------------------------------------------------------
 class ModuleForces(Protocol):
     """Contrat d'un module de forces (§ 4.5) : fonctions pures, aucun état dans `self`.

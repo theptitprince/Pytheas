@@ -8,7 +8,8 @@ scénario, son modèle physique et ce qu'un poste doit savoir pour le commander 
 État initial de chaque navire, en route droite établie (conditions du banc d'essais, § 5.13) :
 - position : (lat, lon) du scénario → (n, e) par le plan de calcul de la zone ; cap grille ψ_g = cap vrai − γ,
   γ convergence des méridiens au point de départ (§ 4.7), ramené dans [0, 2π[ ;
-- vitesse fond : u = vitesse demandée, v = r = 0 (eau calme : vitesse fond = vitesse surface) ;
+- vitesse relative à l'eau : u_r = vitesse demandée, v_r = r = 0 ; vitesse fond = celle-ci plus le courant au départ
+  (voir plus bas ; eau calme : vitesse fond = vitesse surface) ;
 - régime « autopropulsion » : celui du point d'autopropulsion à la vitesse demandée, barre nulle (u̇ = 0,
   `pytheas.banc_essais.manoeuvres.point_autopropulsion`) ; régime imposé (regime_tr_min) : tel quel ;
   vitesse nulle en « autopropulsion » : navire au repos, régime 0 ;
@@ -18,10 +19,21 @@ scénario, son modèle physique et ce qu'un poste doit savoir pour le commander 
 Les ordres initiaux (barre, régime) sont déposés par `Monde.recevoir` avant le premier pas : appliqués au début du
 pas 0 et journalisés avec son numéro, comme tout ordre (§ 4.8).
 
-Environnement J1b : eau profonde et calme partout, de la masse volumique de la zone. Une profondeur finie
-déclarée par la zone n'agit pas encore (petits fonds : avec l'environnement, à partir de J6). Aucun sous-système ne
-tire d'aléa en J1b : la graine du scénario est gardée dans l'exercice pour les générateurs de l'environnement
-(§ 4.8), à partir de J6.
+Environnement : le monde reçoit le fournisseur d'environnement de l'exercice (`fournisseur_environnement`, seul
+endroit qui le choisit) et les réglages initiaux de la section [environnement] du scénario (vent et courant
+uniformes, calme par défaut ; nœuds et degrés vrais du fichier → m/s et radians). Le fournisseur est un objet
+picklable : le prédicteur de manœuvre le transmet tel quel à son processus ouvrier, qui calcule donc avec le même
+environnement que le monde. C'est `EnvironnementUniforme` (`pytheas.serveur.environnement`) : le vent et le courant
+réglés, les mêmes partout, convertis du vrai vers le repère de calcul par la convergence à la position du navire ;
+eau profonde de la masse volumique de la zone. Une profondeur finie déclarée par la zone n'agit pas encore (petits
+fonds : J5 et au-delà). Aucun sous-système ne tire d'aléa en J1b : la graine du scénario est gardée dans l'exercice
+pour les générateurs de l'environnement (§ 4.8), à partir de J7 (rafales).
+
+Courant au départ : vitesse_noeuds est une vitesse surface. Le navire part en équilibre dans la masse d'eau (§ 5.2 :
+en courant uniforme, le mouvement relatif à l'eau est celui de l'eau calme) : sa vitesse fond est la vitesse
+relative à l'eau de la route droite établie plus le courant au milieu que donne le fournisseur à sa position de
+départ, exprimé dans le repère navire ; le point d'autopropulsion se cherche en eau calme. Le vent n'entre pas dans
+l'état initial : le navire y répond dès le premier pas (dérive, perte de vitesse), limite connue de J1b.
 
 Commandes d'un navire : « barre » s'il a un module safrans, « regime » s'il a un module machine (contrat des
 commandes de `pytheas.serveur.physique`). Bornes : barre à ±barre_max (le plus petit des [[safrans]]), régime dans
@@ -40,13 +52,16 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping
 
+import numpy as np
+
 from pytheas.banc_essais.manoeuvres import NOEUD, etablir_actionneurs, point_autopropulsion
 from pytheas.commun.bibliotheque import ErreurBibliotheque, chemin_navire, lire_navire, lire_scenario
 from pytheas.commun.protocole import NAVIRES, angle_0_2pi
-from pytheas.commun.types import Commandes, EnvironnementLocal, EtatNavire
+from pytheas.commun.types import Commandes, EnvironnementLocal, EtatNavire, ReglagesEnvironnement
 from pytheas.commun.zone import Zone, charger_zone
 from pytheas.serveur.boucle import ACCELERATION_MAX
-from pytheas.serveur.integrateur import ModeleNavire
+from pytheas.serveur.environnement import EnvironnementUniforme
+from pytheas.serveur.integrateur import ModeleNavire, matrice_rotation
 from pytheas.serveur.monde import PAS_NOMINAL, FournisseurEnvironnement, Monde
 from pytheas.serveur.navire import modele_depuis_navire
 
@@ -136,14 +151,19 @@ class Exercice:
         return {"type": NAVIRES, "navires": [navire.description() for navire in self.navires.values()]}
 
 
-def environnement_eau_profonde(masse_volumique_eau: float) -> FournisseurEnvironnement:
-    """Fournisseur d'environnement J1b : eau profonde et calme partout, de masse volumique donnée ; aucun aléa."""
-    environnement = EnvironnementLocal(masse_volumique_eau=masse_volumique_eau)
+def fournisseur_environnement(zone: Zone) -> FournisseurEnvironnement:
+    """Fournisseur d'environnement d'un exercice dans cette zone (picklable, voir l'en-tête du module)."""
+    return EnvironnementUniforme.depuis_zone(zone)
 
-    def fournir(nom: str, etat: EtatNavire, numero_pas: int) -> tuple[EnvironnementLocal, dict]:
-        return environnement, etat.aleas
 
-    return fournir
+def reglages_scenario(section: Mapping[str, float]) -> ReglagesEnvironnement:
+    """Réglages initiaux de la section [environnement] lue par lire_scenario (nœuds, degrés vrais), en SI."""
+    return ReglagesEnvironnement(
+        vent_vitesse=section["vent_noeuds"] * NOEUD,
+        vent_direction=math.radians(section["vent_direction_deg"]),
+        courant_vitesse=section["courant_noeuds"] * NOEUD,
+        courant_direction=math.radians(section["courant_direction_deg"]),
+    )
 
 
 def charger_exercice(scenario: str | Path, zone: str | Path | None = None) -> Exercice:
@@ -161,11 +181,12 @@ def charger_exercice(scenario: str | Path, zone: str | Path | None = None) -> Ex
                                  f"hors de ]0, {ACCELERATION_MAX:g}]")
     zone_exercice = charger_zone(simulation["zone"] if zone is None else zone)
     environnement = EnvironnementLocal(masse_volumique_eau=zone_exercice.masse_volumique_eau)
-    monde = Monde(dt=PAS_NOMINAL, environnement=environnement_eau_profonde(zone_exercice.masse_volumique_eau))
+    monde = Monde(dt=PAS_NOMINAL, environnement=fournisseur_environnement(zone_exercice),
+                  reglages_environnement=reglages_scenario(donnees["environnement"]))
 
     navires: dict[str, NavireExercice] = {}
     for description in donnees["navires"]:
-        navire, etat, ordres = _preparer_navire(nom, description, zone_exercice, environnement, monde.dt)
+        navire, etat, ordres = _preparer_navire(nom, description, zone_exercice, environnement, monde)
         monde.ajouter_navire(navire.nom, navire.modele, etat)
         if ordres:
             monde.recevoir(navire.nom, ordres)
@@ -185,8 +206,13 @@ def charger_exercice(scenario: str | Path, zone: str | Path | None = None) -> Ex
 
 
 def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement: EnvironnementLocal,
-                     dt: float) -> tuple[NavireExercice, EtatNavire, dict[str, float]]:
-    """(navire de l'exercice, état initial, ordres initiaux) d'une entrée [[navires]] du scénario."""
+                     monde: Monde) -> tuple[NavireExercice, EtatNavire, dict[str, float]]:
+    """(navire de l'exercice, état initial, ordres initiaux) d'une entrée [[navires]] du scénario.
+
+    `environnement` : eau calme de la zone, où se cherche le point d'autopropulsion (mouvement relatif à l'eau) ;
+    le courant du départ vient du fournisseur et des réglages initiaux du monde.
+    """
+    dt = monde.dt
     nom, modele_bibliotheque = description["nom"], description["modele"]
     lieu = f"scénario « {scenario} », navire « {nom} » ({modele_bibliotheque})"
     donnees = lire_navire(modele_bibliotheque)
@@ -249,8 +275,14 @@ def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement
             raise ErreurBibliotheque(f"{lieu} : {point} à terre au départ ({position}, zone « {zone.nom} »)")
 
     ordres = {commande: valeur for commande, valeur in (("barre", barre), ("regime", regime)) if commande in commandes}
-    depart = modele.etat_initial(eta=(n, e, 0.0, 0.0, 0.0, cap_grille), nu=(vitesse, 0.0, 0.0, 0.0, 0.0, 0.0))
-    etat = etablir_actionneurs(modele, depart, Commandes(ordres), environnement, dt)
+    eta = (n, e, 0.0, 0.0, 0.0, cap_grille)
+    # Vitesse fond : vitesse relative à l'eau de la route droite établie, plus le courant au milieu (repère navire).
+    dans_l_eau = modele.etat_initial(eta=eta, nu=(vitesse, 0.0, 0.0, 0.0, 0.0, 0.0))
+    env_depart, _ = monde.environnement(nom, dans_l_eau, monde.numero_pas, monde.reglages_environnement)
+    nu_c = matrice_rotation(0.0, 0.0, cap_grille).T @ np.asarray(env_depart.courant_milieu, dtype=float)
+    depart = modele.etat_initial(eta=eta, nu=(vitesse + float(nu_c[0]), float(nu_c[1]), float(nu_c[2]),
+                                              0.0, 0.0, 0.0))
+    etat = etablir_actionneurs(modele, depart, Commandes(ordres), env_depart, dt)
     navire = NavireExercice(
         nom=nom,
         modele_bibliotheque=modele_bibliotheque,

@@ -1,0 +1,5 @@
+{
+  "description": "type qui n'est pas une chaîne",
+  "trame": "{\"type\":7}",
+  "motif": "type : chaîne attendue"
+}

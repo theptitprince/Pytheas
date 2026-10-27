@@ -1,0 +1,5 @@
+{
+  "description": "id égal à 2^53",
+  "trame": "{\"type\":\"ordres\",\"id\":9007199254740992,\"navire\":\"propre\",\"ordres\":{\"barre\":0.1}}",
+  "motif": "id : au plus 2^53 − 1"
+}

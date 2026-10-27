@@ -1,0 +1,5 @@
+{
+  "description": "zone sans le champ balises",
+  "trame": "{\"type\":\"zone\",\"nom\":\"essai\",\"titre\":\"Zone d'essai\",\"synthetique\":true,\"centre\":{\"lat\":46.0,\"lon\":-6.0},\"emprise\":{\"n_min\":-12000.0,\"n_max\":12000.0,\"e_min\":-12000.0,\"e_max\":12000.0},\"profondeur\":null,\"terres\":[{\"nom\":\"Roche du Sud\",\"points\":[[-6456.93,3024.87],[-6481.15,3040.81],[-6503.87,3046.97],[-6529.09,3050.37],[-6547.86,3033.16],[-6544.77,3004.08],[-6534.87,2979.87],[-6521.15,2954.21],[-6495.22,2941.97],[-6474.08,2955.11],[-6461.26,2973.16],[-6449.76,2995.42]]}],\"attributions\":[\"Zone fictive (ETDEL) : ne pas utiliser pour la navigation\"]}",
+  "motif": "balises obligatoire"
+}

@@ -1,115 +1,26 @@
-# ETDEL © 2026 — protocole réseau v0 : messages entre le serveur de simulation et ses clients (Phileas, outils)
-"""Protocole réseau v0 de Pytheas (jalon J1b) : seule définition des messages échangés.
+# ETDEL © 2026 — protocole réseau v0 : constantes, codage et lecture des messages du serveur et de ses clients
+"""Protocole réseau v0 de Pytheas : mise en œuvre Python.
 
-Python calcule, Godot affiche : tout passe par le réseau, même sur un seul PC (§ 3). Le client Godot
-(`phileas/reseau/client_pytheas.gd`) suit ce document à la lettre ; toute évolution passe par l'agent principal,
-et PROTOCOLE augmente dès qu'un message existant ne se relit plus.
-
-Transport
----------
-- **TCP**, port PORT_TCP_DEFAUT du serveur : une session par client. Messages fiables dans les deux sens :
-  présentation, description du monde, ordres, réglages de la simulation, accusés et erreurs.
-- **UDP**, port PORT_UDP_DEFAUT du serveur : états publiés par le serveur toutes les `periode_etats` secondes
-  d'horloge (perte tolérée, rien n'est renvoyé). Le client s'abonne en envoyant depuis sa socket UDP un
-  datagramme « abonnement » qui porte son jeton de session, vers le port UDP du serveur ; le serveur envoie les
-  états à l'adresse source de ce datagramme. Le client renouvelle l'abonnement toutes les PERIODE_ABONNEMENT
-  secondes ; sans renouvellement pendant DUREE_ABONNEMENT secondes, il expire. Il prend fin avec la session TCP.
-
-Codage
-------
-- Un message est un objet JSON (RFC 8259) en UTF-8, qui a un champ "type" (chaîne).
-- TCP : un message par ligne, terminé par "\\n" ; une ligne fait au plus TAILLE_MAX_LIGNE octets.
-- UDP : un message par datagramme, au plus TAILLE_MAX_DATAGRAMME octets.
-- Nombres : NaN et infinis interdits ; une grandeur sans objet ou infinie (profondeur en eau profonde, route
-  fond à l'arrêt) vaut null, de même qu'un nombre non fini de l'état (calcul divergent : voir etat). Les entiers
-  (pas, id) restent sous 2⁵³ : Godot lit tous les nombres JSON en flottant.
-- Unités SI ; angles en radians ; caps et routes dans [0, 2π[ ; positions dans le plan de calcul de la zone
-  (n vers le Nord grille, e vers l'Est, en m ; § 4.7) et en WGS84 (lat, lon en degrés décimaux, positifs au
-  Nord et à l'Est). Régimes en tr/s. L'affichage marin (nœuds, degrés et minutes, tr/min) est fait par les clients.
-- Un champ inconnu est ignoré (ajout compatible) ; un "type" inconnu reçu par le serveur vaut une erreur.
-
-Déroulement d'une session
--------------------------
-1. client → serveur, TCP   bonjour
-2. serveur → client, TCP   bienvenue, puis zone, puis navires (ou refus, puis fermeture)
-3. client → serveur, UDP   abonnement, puis toutes les PERIODE_ABONNEMENT s
-   serveur → client, UDP   etat, toutes les periode_etats s, tant que l'abonnement vit
-4. client → serveur, TCP   ordres, simulation          serveur → client, TCP   accuse ou erreur
-5. client → serveur, TCP   au_revoir, ou simple fermeture ; à son arrêt, le serveur envoie fin à chaque client.
-
-Messages TCP du client
-----------------------
-bonjour      {"type": "bonjour", "protocole": 0, "client": "phileas", "version": "0.3.0", "role": "poste"}
-             Premier message obligatoire. role : "poste" en J1b (instructeur, supervision, gnomon plus tard).
-ordres       {"type": "ordres", "id": 12, "navire": "propre", "ordres": {"barre": 0.17, "regime": 1.2}}
-             Ordres pour un navire de l'exercice ; seules les commandes présentes changent. Commandes connues :
-             celles de la liste "commandes" du navire (message navires). Un nom de navire ou de commande
-             inconnu, ou une valeur qui n'est pas un nombre fini, fait refuser tout le message (erreur, rien
-             n'est appliqué). Une valeur hors limites est bornée (barre à ±barre_max, régime à
-             [regime_min, regime_max]) ; l'accusé rend les valeurs retenues. Appliqués au début du pas suivant
-             et journalisés avec son numéro (§ 4.8).
-simulation   {"type": "simulation", "id": 13, "pause": true, "acceleration": 5.0}
-             Champs facultatifs. acceleration dans ]0, 20] (ACCELERATION_MAX du serveur), sinon erreur.
-au_revoir    {"type": "au_revoir"}          le serveur ferme la session.
-
-"id" : entier ≥ 0 choisi par le client, rendu dans l'accusé ou l'erreur.
-
-Messages TCP du serveur
------------------------
-bienvenue    {"type": "bienvenue", "protocole": 0, "serveur": "pytheas", "version": "0.3.0",
-              "session": "<jeton : 32 caractères hexadécimaux>", "port_udp": 47301, "dt": 0.02,
-              "periode_etats": 0.1, "scenario": {"nom": "essai_libre", "titre": "..."}, "navire_joue": "propre"}
-refus        {"type": "refus", "message": "..."}     version de protocole différente, ou premier message
-                                                     qui n'est pas bonjour ; le serveur ferme ensuite.
-zone         {"type": "zone", "nom": "essai", "titre": "...", "synthetique": true,
-              "centre": {"lat": 46.0, "lon": -6.0},
-              "emprise": {"n_min": m, "n_max": m, "e_min": m, "e_max": m},
-              "profondeur": null,                    null : eau profonde partout (J1b)
-              "terres": [{"nom": "...", "points": [[n, e], ...]}],
-                                                     polygones simples, fermés implicitement, sens quelconque
-              "balises": [{"nom": "...", "genre": "cardinale_nord", "n": m, "e": m, "lat": deg, "lon": deg}],
-              "attributions": ["..."]}               mentions de source à afficher (§ 9)
-             genre (balisage AISM, région A) : un de GENRES_BALISES.
-navires      {"type": "navires", "navires": [{
-                 "nom": "propre", "modele": "kvlcc2", "titre": "KVLCC2", "type_navire": "...", "joue": true,
-                 "Lpp": m, "B": m, "d": m,
-                 "nombre_safrans": 1, "barre_max": rad, "vitesse_barre": rad/s,
-                 "nombre_helices": 1, "regime_min": tr/s, "regime_max": tr/s,
-                 "transmetteur": [{"position": "stop", "libelle": "Stop", "regime": tr/s}, ...],
-                 "commandes": ["barre", "regime"]}]}
-             transmetteur : positions du transmetteur d'ordres, régime croissant. regime_min vaut 0 en J1b
-             (marche arrière à partir de J4).
-accuse       {"type": "accuse", "id": 12, "ordres": {"barre": 0.17, "regime": 1.2}}
-             "ordres" seulement en réponse à un message ordres : valeurs retenues après bornage.
-erreur       {"type": "erreur", "id": 12, "message": "..."}      id null si le message fautif n'en avait pas.
-fin          {"type": "fin", "message": "..."}                   arrêt du serveur ; il ferme ensuite.
-
-Messages UDP
-------------
-abonnement   client → serveur   {"type": "abonnement", "session": "<jeton>"}
-             Un jeton inconnu est ignoré sans réponse.
-etat         serveur → client   {"type": "etat", "pas": 1234, "heure": 24.68, "pause": false,
-                                 "acceleration": 1.0, "retard": 0.0, "navires": [{
-                 "nom": "propre",
-                 "n": m, "e": m, "lat": deg, "lon": deg,
-                 "cap_grille": rad, "cap_vrai": rad,
-                 "u": m/s, "v": m/s, "r": rad/s,        vitesses fond, repère navire (r > 0 : abattée sur tribord)
-                 "vitesse_fond": m/s, "route_fond": rad | null (vraie ; null sous VITESSE_ROUTE_MIN),
-                 "vitesse_surface": m/s,                norme de la vitesse relative à l'eau (u_r, v_r)
-                 "barre_ordonnee": rad, "barres": [rad, ...],        barre réelle de chaque safran
-                 "regime_ordonne": tr/s, "regimes": [tr/s, ...],     régime réel de chaque hélice
-                 "alertes": []}]}                       ALERTES présentes, liste vide en temps normal
-             heure = pas × dt (s de simulation). Le client écarte un état dont le pas est inférieur au
-             dernier reçu (datagrammes déréglés) ; un pas égal est normal en pause.
-             Si le calcul diverge, un nombre non fini de l'état (position, cap, vitesse, barre, régime…) est
-             publié null, et l'état part quand même ; un poste peut écarter cet état et le signaler comme illisible.
+La spécification normative (transport, codage, déroulement d'une session, champs et unités de chaque message,
+règles de lecture, forme canonique, environnement, écarts au cahier) est `PROTOCOLE_RESEAU.md`, à côté de ce
+fichier ; le jeu de trames d'exemple commun à Python et à GDScript est dans `exemples_protocole/`. Ce module en donne :
+- les constantes (mêmes noms et valeurs dans `phileas/reseau/protocole.gd`) ;
+- le codage et le décodage JSON des lignes TCP et des datagrammes (`encoder_ligne`, `encoder_datagramme`, `decoder`) ;
+- `lire_message` : toute trame lue selon la spécification et rendue sous sa forme canonique (serveur, essais, futurs
+  clients Python : supervision, passerelle Gnomon) ;
+- les lecteurs des messages des clients dont se sert le serveur (`lire_bonjour`, `lire_ordres`, `lire_simulation`,
+  `lire_environnement`, `lire_abonnement`), qui appliquent exactement les mêmes règles que `lire_message` ;
+- le bornage des réglages d'environnement et leur forme publiée (`borner_environnement`, `message_reglages`).
 """
 
 from __future__ import annotations
 
+import copy
 import json
 import math
-from typing import Any, Mapping
+from typing import Any, Callable, Mapping
+
+from pytheas.commun.types import ReglagesEnvironnement
 
 # --- Constantes -----------------------------------------------------------------------------------
 PROTOCOLE = 0
@@ -124,6 +35,18 @@ PERIODE_ETATS = 0.1              # s d'horloge entre deux états publiés (10 Hz
 PERIODE_ABONNEMENT = 1.0         # s, renouvellement de l'abonnement UDP par le client
 DUREE_ABONNEMENT = 5.0           # s sans renouvellement avant expiration
 VITESSE_ROUTE_MIN = 0.01         # m/s : en dessous, la route fond n'a pas de sens (null)
+HORIZON_PREDICTION_DEFAUT = 600.0  # s de simulation couvertes par une prédiction de manœuvre (bienvenue)
+ECHANTILLON_PREDICTION = 5.0     # s de simulation entre deux points d'une prédiction
+PERIODE_PREDICTION = 1.0         # s : nouvelle prédiction dès qu'autant de simulation s'est écoulée ; renvoi
+# Bornes d'interface des réglages d'environnement (spécification § 8) : choix du protocole, pas des grandeurs
+# physiques ; une valeur au-delà est ramenée dans ses bornes et l'accusé rend la valeur retenue.
+VENT_MAX = 50.0                  # m/s, vent vrai moyen à 10 m
+COURANT_MAX = 5.0                # m/s
+ENTIER_MAX = 2**53 - 1           # plus grand entier du protocole : Godot lit les nombres JSON en flottant double
+# Niveaux d'objets et de tableaux d'un message, l'objet du message compris (spécification § 4.2). Les messages en
+# emploient 5 au plus ; Godot 4.7.2 refuse au-delà d'environ 1 000 niveaux, Python lit jusqu'à environ 10⁴ : une
+# borne commune, bien en dessous, fait refuser les mêmes trames des deux côtés.
+IMBRICATION_MAX = 32
 
 # Types de messages.
 BONJOUR = "bonjour"
@@ -133,15 +56,18 @@ ZONE = "zone"
 NAVIRES = "navires"
 ORDRES = "ordres"
 SIMULATION = "simulation"
+ENVIRONNEMENT = "environnement"
 ACCUSE = "accuse"
 ERREUR = "erreur"
 AU_REVOIR = "au_revoir"
 FIN = "fin"
 ABONNEMENT = "abonnement"
 ETAT = "etat"
+PREDICTION = "prediction"
 
-TYPES_CLIENT_TCP = (BONJOUR, ORDRES, SIMULATION, AU_REVOIR)
+TYPES_CLIENT_TCP = (BONJOUR, ORDRES, SIMULATION, ENVIRONNEMENT, AU_REVOIR)
 TYPES_SERVEUR_TCP = (BIENVENUE, REFUS, ZONE, NAVIRES, ACCUSE, ERREUR, FIN)
+TYPES_UDP = (ABONNEMENT, ETAT, PREDICTION)
 
 # Balisage AISM, région A (§ 7) : couleurs et voyants sont dessinés par les clients.
 GENRES_BALISES = (
@@ -157,6 +83,7 @@ ALERTES = (A_TERRE, HORS_ZONE)
 
 
 _LONGUEUR_CITATION = 40   # caractères d'une valeur du client citée dans un motif d'erreur
+_HEXADECIMAL = frozenset("0123456789abcdefABCDEF")
 
 
 class ErreurProtocole(ValueError):
@@ -165,9 +92,13 @@ class ErreurProtocole(ValueError):
 
 # --- Codage ---------------------------------------------------------------------------------------
 def encoder(message: Mapping[str, Any]) -> bytes:
-    """Message → JSON UTF-8 compact, sans fin de ligne. NaN et infinis refusés (ErreurProtocole)."""
+    """Message → JSON UTF-8 compact, sans fin de ligne. NaN et infinis refusés (ErreurProtocole), ainsi que les
+    chaînes que la règle 1 interdit (NUL, demi-codet isolé) : le serveur n'émet jamais ce qu'il refuserait de lire."""
     if not isinstance(message.get("type"), str):
         raise ErreurProtocole("message sans champ « type »")
+    motif = _chaine_interdite(dict(message))
+    if motif is not None:
+        raise ErreurProtocole(f"message « {message.get('type')} » non codable : {motif}")
     try:
         texte = json.dumps(message, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
     except (TypeError, ValueError) as erreur:
@@ -199,7 +130,8 @@ def decoder(donnees: bytes | str) -> dict[str, Any]:
         except UnicodeDecodeError as erreur:
             raise ErreurProtocole("message qui n'est pas en UTF-8") from erreur
     try:
-        message = json.loads(donnees, parse_constant=_constante_interdite, parse_float=_flottant_fini)
+        message = json.loads(donnees, parse_constant=_constante_interdite, parse_float=_flottant_fini,
+                             parse_int=_entier_fini)
     except json.JSONDecodeError as erreur:
         raise ErreurProtocole(f"JSON invalide : {erreur.msg} (colonne {erreur.colno})") from erreur
     except ErreurProtocole:
@@ -212,9 +144,53 @@ def decoder(donnees: bytes | str) -> dict[str, Any]:
         raise ErreurProtocole("message trop imbriqué") from erreur
     if not isinstance(message, dict):
         raise ErreurProtocole("un message est un objet JSON")
+    if _trop_imbrique(message):
+        raise ErreurProtocole(f"message trop imbriqué (plus de {IMBRICATION_MAX} niveaux d'objets et de tableaux)")
+    motif = _chaine_interdite(message)
+    if motif is not None:
+        raise ErreurProtocole(motif)
     if not isinstance(message.get("type"), str):
         raise ErreurProtocole("message sans champ « type »")
     return message
+
+
+def _trop_imbrique(message: dict) -> bool:
+    """Vrai si des objets ou tableaux sont imbriqués sur plus de IMBRICATION_MAX niveaux (le message : niveau 1).
+    Parcours sans récursion : la valeur lue peut être bien plus profonde que la pile d'appels."""
+    pile: list[tuple[Any, int]] = [(message, 1)]
+    while pile:
+        valeur, niveau = pile.pop()
+        for enfant in (valeur.values() if isinstance(valeur, dict) else valeur):
+            if isinstance(enfant, (dict, list)):
+                if niveau + 1 > IMBRICATION_MAX:
+                    return True
+                pile.append((enfant, niveau + 1))
+    return False
+
+
+def _chaine_interdite(message: dict) -> str | None:
+    """Motif du refus d'une clé ou d'une chaîne du message que la règle 1 de la spécification interdit, None si toutes
+    sont admises :
+    - sans forme UTF-8 : un échappement JSON de D800 à DFFF qui ne forme pas une paire de demi-codets donne un
+      demi-codet isolé, que json garde ;
+    - avec le caractère NUL (U+0000, qui ne s'écrit en JSON que par l'échappement \\u0000) : une chaîne de Godot ne
+      peut pas le contenir (String.chr(0) y donne U+FFFD), Phileas ne lirait donc pas la même chaîne."""
+    pile: list[Any] = [message]
+    while pile:
+        valeur = pile.pop()
+        textes = [*valeur.keys(), *valeur.values()] if isinstance(valeur, dict) else valeur
+        for element in textes:
+            if isinstance(element, str):
+                if "\x00" in element:
+                    return "chaîne qui contient le caractère NUL (U+0000, écrit \\u0000)"
+                try:
+                    element.encode("utf-8")
+                except UnicodeEncodeError:
+                    return ("chaîne qui n'est pas de l'UTF-8 (demi-codet UTF-16 isolé, écrit par un échappement "
+                            "de D800 à DFFF)")
+            elif isinstance(element, (dict, list)):
+                pile.append(element)
+    return None
 
 
 def _constante_interdite(nom: str) -> Any:
@@ -229,7 +205,342 @@ def _flottant_fini(texte: str) -> float:
     return valeur
 
 
-# --- Lecture des messages des clients -----------------------------------------------------------------
+def _entier_fini(texte: str) -> int:
+    # Un entier écrit sans point ni exposant n'a pas de borne pour json (int de Python) : au-delà des flottants
+    # doubles (10³⁰⁹ environ), refusé comme 1e400, partout dans la trame (règle 1 de la spécification).
+    if not math.isfinite(float(texte)):
+        raise ErreurProtocole(f"nombre {texte[:20]}… hors des flottants")
+    return int(texte)
+
+
+# --- Lecture canonique (spécification § 4) ----------------------------------------------------------------
+def lire_message(trame: bytes | str) -> dict[str, Any]:
+    """Trame (ligne TCP sans sa fin de ligne, ou datagramme) → forme canonique ; ErreurProtocole sinon.
+
+    Règles de lecture et forme canonique de la spécification (§ 4) : JSON en UTF-8 sans NaN ni infini ; taille
+    bornée selon le transport du type ; type connu ; champs obligatoires présents, champs présents du type documenté,
+    contraintes tenues ; champs inconnus retirés, champs facultatifs absents complétés par leur défaut, nombres en
+    flottants, null conservé. Le motif d'une ErreurProtocole cite le chemin du champ fautif.
+    """
+    if isinstance(trame, bytes):
+        try:
+            trame = trame.decode("utf-8")
+        except UnicodeDecodeError as erreur:
+            raise ErreurProtocole("trame qui n'est pas en UTF-8") from erreur
+    if trame.endswith("\n"):
+        trame = trame[:-2] if trame.endswith("\r\n") else trame[:-1]
+    try:
+        taille = len(trame.encode("utf-8"))
+    except UnicodeEncodeError as erreur:
+        raise ErreurProtocole("trame qui n'est pas en UTF-8") from erreur
+    message = decoder(trame)
+    type_message = message["type"]
+    lecteur = _LECTEURS.get(type_message)
+    if lecteur is None:
+        raise ErreurProtocole(f"type de message inconnu : « {_abreger(type_message)} »")
+    limite = TAILLE_MAX_DATAGRAMME if type_message in TYPES_UDP else TAILLE_MAX_LIGNE - 1
+    if taille > limite:
+        raise ErreurProtocole(f"{type_message} : trame de {taille} octets (maximum {limite})")
+    return {"type": type_message, **lecteur(message)}
+
+
+_OBLIGATOIRE = object()      # présence d'un champ sans valeur par défaut
+
+Lecteur = Callable[[Any, str], Any]       # (valeur JSON, chemin du champ) → valeur canonique ; ErreurProtocole sinon
+
+
+class _Comme:
+    """Défaut d'un champ facultatif : la valeur canonique d'un autre champ du même objet (titre → nom)."""
+
+    def __init__(self, cle: str) -> None:
+        self.cle = cle
+
+
+def _defaut(lieu: str, motif: str) -> ErreurProtocole:
+    return ErreurProtocole(f"{lieu} : {motif}" if lieu else motif)
+
+
+def _champs(objet: Mapping[str, Any], lieu: str, schema: Mapping[str, tuple[Lecteur, Any]]) -> dict[str, Any]:
+    """Champs documentés d'un objet JSON lus selon `schema` (nom → (lecteur, défaut)), sous forme canonique ;
+    les champs inconnus sont laissés de côté."""
+    prefixe = f"{lieu}." if lieu else ""
+    lus: dict[str, Any] = {}
+    renvois: list[tuple[str, str]] = []
+    for cle, (lire, defaut) in schema.items():
+        if cle in objet:
+            lus[cle] = lire(objet[cle], prefixe + cle)
+        elif defaut is _OBLIGATOIRE:
+            raise _defaut(prefixe + cle, "champ absent")
+        elif isinstance(defaut, _Comme):
+            renvois.append((cle, defaut.cle))
+        else:
+            lus[cle] = copy.deepcopy(defaut)
+    for cle, source in renvois:
+        lus[cle] = lus[source]
+    return lus
+
+
+def _objet(schema: Mapping[str, tuple[Lecteur, Any]],
+           verifier: Callable[[dict[str, Any], str], None] | None = None) -> Lecteur:
+    """Lecteur d'un objet documenté, avec ses contraintes entre champs (`verifier`)."""
+    def lire(valeur: Any, lieu: str) -> dict[str, Any]:
+        if not isinstance(valeur, dict):
+            raise _defaut(lieu, "objet attendu")
+        lus = _champs(valeur, lieu, schema)
+        if verifier is not None:
+            verifier(lus, lieu)
+        return lus
+    return lire
+
+
+def _flottant(valeur: int | float) -> float:
+    """Nombre de la forme canonique : en flottant, un zéro négatif (« -0.0 », ou « -0 » lu en entier) ramené à +0.0
+    (spécification § 4.3 ; + 0.0 en arrondi au plus près, IEEE 754)."""
+    return float(valeur) + 0.0
+
+
+def _nombre(valeur: Any, lieu: str) -> float:
+    if not est_nombre(valeur):
+        raise _defaut(lieu, "nombre fini attendu")
+    return _flottant(valeur)
+
+
+def _nombre_positif(valeur: Any, lieu: str) -> float:
+    nombre = _nombre(valeur, lieu)
+    if nombre <= 0.0:
+        raise _defaut(lieu, "nombre > 0 attendu")
+    return nombre
+
+
+def _entier(valeur: Any, lieu: str) -> float:
+    # Comparaison exacte à ENTIER_MAX : un entier Python est comparé sans arrondi, un flottant l'est exactement.
+    if not (est_nombre(valeur) and float(valeur).is_integer() and 0 <= valeur <= ENTIER_MAX):
+        raise _defaut(lieu, f"entier de 0 à {ENTIER_MAX} attendu")
+    return _flottant(valeur)
+
+
+def _chaine(valeur: Any, lieu: str) -> str:
+    if not isinstance(valeur, str):
+        raise _defaut(lieu, "chaîne attendue")
+    return valeur
+
+
+def _chaine_non_vide(valeur: Any, lieu: str) -> str:
+    if not _chaine(valeur, lieu):
+        raise _defaut(lieu, "chaîne non vide attendue")
+    return valeur
+
+
+def _booleen(valeur: Any, lieu: str) -> bool:
+    if not isinstance(valeur, bool):
+        raise _defaut(lieu, "true ou false attendu")
+    return valeur
+
+
+def _ou_null(lire: Lecteur) -> Lecteur:
+    def lire_ou_null(valeur: Any, lieu: str) -> Any:
+        return None if valeur is None else lire(valeur, lieu)
+    return lire_ou_null
+
+
+def _tableau(lire: Lecteur, minimum: int = 0) -> Lecteur:
+    def lire_tableau(valeur: Any, lieu: str) -> list[Any]:
+        if not isinstance(valeur, list):
+            raise _defaut(lieu, "tableau attendu")
+        if len(valeur) < minimum:
+            raise _defaut(lieu, f"au moins {minimum} élément(s) attendu(s)")
+        return [lire(element, f"{lieu}[{indice}]") for indice, element in enumerate(valeur)]
+    return lire_tableau
+
+
+def _uplet_de_nombres(taille: int) -> Lecteur:
+    """Tableau d'exactement `taille` nombres (point [n, e], point de prédiction [n, e, cap])."""
+    def lire(valeur: Any, lieu: str) -> list[float]:
+        if not isinstance(valeur, list) or len(valeur) != taille:
+            raise _defaut(lieu, f"tableau de {taille} nombres attendu")
+        return [_nombre(element, f"{lieu}[{indice}]") for indice, element in enumerate(valeur)]
+    return lire
+
+
+def _table_de_nombres(non_vide: bool) -> Lecteur:
+    """Table libre nom → nombre (ordres) : toutes les entrées sont gardées."""
+    def lire(valeur: Any, lieu: str) -> dict[str, float]:
+        if not isinstance(valeur, dict):
+            raise _defaut(lieu, "objet attendu")
+        if non_vide and not valeur:
+            raise _defaut(lieu, "objet non vide attendu")
+        return {nom: _nombre(nombre, f"{lieu}.{nom}") for nom, nombre in valeur.items()}
+    return lire
+
+
+def _protocole(valeur: Any, lieu: str) -> float:
+    # Motif repris dans le refus du serveur : la valeur du client y est citée sans être parcourue (_citer).
+    if not est_nombre(valeur) or valeur != PROTOCOLE:
+        raise ErreurProtocole(f"{lieu} {_citer(valeur)} non pris en charge (serveur : protocole {PROTOCOLE})")
+    return _flottant(valeur)
+
+
+def _jeton(valeur: Any, lieu: str) -> str:
+    if not (isinstance(valeur, str) and len(valeur) == 32 and set(valeur) <= _HEXADECIMAL):
+        raise _defaut(lieu, "jeton de 32 chiffres hexadécimaux attendu")
+    return valeur
+
+
+def _port(valeur: Any, lieu: str) -> float:
+    port = _entier(valeur, lieu)
+    if not 1.0 <= port <= 65535.0:
+        raise _defaut(lieu, "port de 1 à 65535 attendu")
+    return port
+
+
+def _au_moins_un(*cles: str) -> Callable[[dict[str, Any], str], None]:
+    def verifier(lus: dict[str, Any], lieu: str) -> None:
+        if all(lus[cle] is None for cle in cles):
+            raise _defaut(lieu, f"ni « {cles[0]} » ni « {cles[1]} »")
+    return verifier
+
+
+def _rectangle(lus: dict[str, Any], lieu: str) -> None:
+    if not (lus["n_min"] < lus["n_max"] and lus["e_min"] < lus["e_max"]):
+        raise _defaut(lieu, "rectangle vide (n_min < n_max et e_min < e_max attendus)")
+
+
+def _navire_coherent(lus: dict[str, Any], lieu: str) -> None:
+    prefixe = f"{lieu}." if lieu else ""
+    if lus["Lpp"] <= 0.0 or lus["B"] <= 0.0:
+        raise _defaut(prefixe + "Lpp", "dimensions Lpp et B > 0 attendues")
+    if lus["barre_max"] < 0.0:
+        raise _defaut(prefixe + "barre_max", "nombre ≥ 0 attendu")
+    if lus["regime_min"] > lus["regime_max"]:
+        raise _defaut(prefixe + "regime_min", "regime_min ≤ regime_max attendu")
+    regimes = [position["regime"] for position in lus["transmetteur"]]
+    if any(suivant < precedent for precedent, suivant in zip(regimes, regimes[1:])):
+        raise _defaut(prefixe + "transmetteur", "régimes non décroissants attendus")
+
+
+# Objets communs à plusieurs messages.
+_ID = (_ou_null(_entier), None)
+_VECTEUR = _objet({"vitesse": (_nombre, _OBLIGATOIRE), "direction": (_nombre, _OBLIGATOIRE)})
+_REGLAGES = _objet({"vent": (_VECTEUR, _OBLIGATOIRE), "courant": (_VECTEUR, _OBLIGATOIRE)})
+_CALME = {"vent": {"vitesse": 0.0, "direction": 0.0}, "courant": {"vitesse": 0.0, "direction": 0.0}}
+_NOMBRE_OU_NULL = _ou_null(_nombre)
+
+_SCHEMA_NAVIRE_ETAT = {
+    "nom": (_chaine, _OBLIGATOIRE),
+    **{cle: (_NOMBRE_OU_NULL, _OBLIGATOIRE)
+       for cle in ("n", "e", "lat", "lon", "cap_grille", "cap_vrai", "u", "v", "r", "vitesse_fond", "route_fond",
+                   "vitesse_surface")},
+    "v_avant": (_NOMBRE_OU_NULL, None),
+    "v_arriere": (_NOMBRE_OU_NULL, None),
+    "barre_ordonnee": (_NOMBRE_OU_NULL, _OBLIGATOIRE),
+    "barres": (_tableau(_NOMBRE_OU_NULL), _OBLIGATOIRE),
+    "regime_ordonne": (_NOMBRE_OU_NULL, _OBLIGATOIRE),
+    "regimes": (_tableau(_NOMBRE_OU_NULL), _OBLIGATOIRE),
+    "alertes": (_tableau(_chaine), _OBLIGATOIRE),
+}
+
+_SCHEMA_DESCRIPTION_NAVIRE = {
+    "nom": (_chaine, _OBLIGATOIRE),
+    "modele": (_chaine, ""),
+    "titre": (_chaine, _Comme("nom")),
+    "type_navire": (_chaine, ""),
+    "joue": (_booleen, _OBLIGATOIRE),
+    "Lpp": (_nombre, _OBLIGATOIRE),
+    "B": (_nombre, _OBLIGATOIRE),
+    "d": (_nombre, _OBLIGATOIRE),
+    "nombre_safrans": (_entier, _OBLIGATOIRE),
+    "barre_max": (_nombre, _OBLIGATOIRE),
+    "vitesse_barre": (_nombre, _OBLIGATOIRE),
+    "nombre_helices": (_entier, _OBLIGATOIRE),
+    "regime_min": (_nombre, _OBLIGATOIRE),
+    "regime_max": (_nombre, _OBLIGATOIRE),
+    "transmetteur": (_tableau(_objet({"position": (_chaine, _OBLIGATOIRE), "libelle": (_chaine, _Comme("position")),
+                                      "regime": (_nombre, _OBLIGATOIRE)})), _OBLIGATOIRE),
+    "commandes": (_tableau(_chaine), _OBLIGATOIRE),
+}
+
+# Schéma de chaque type de message (hors "type") et contraintes entre ses champs.
+_SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, Any], str], None] | None]] = {
+    BONJOUR: ({"protocole": (_protocole, _OBLIGATOIRE), "client": (_chaine, ""), "version": (_chaine, ""),
+               "role": (_chaine, "poste")}, None),
+    ORDRES: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE),
+              "ordres": (_table_de_nombres(non_vide=True), _OBLIGATOIRE)}, None),
+    SIMULATION: ({"id": _ID, "pause": (_ou_null(_booleen), None), "acceleration": (_ou_null(_nombre_positif), None)},
+                 _au_moins_un("pause", "acceleration")),
+    ENVIRONNEMENT: ({"id": _ID, "vent": (_ou_null(_VECTEUR), None), "courant": (_ou_null(_VECTEUR), None)},
+                    _au_moins_un("vent", "courant")),
+    AU_REVOIR: ({}, None),
+    BIENVENUE: ({
+        "protocole": (_protocole, _OBLIGATOIRE),
+        "serveur": (_chaine, ""),
+        "version": (_chaine, ""),
+        "session": (_jeton, _OBLIGATOIRE),
+        "port_udp": (_port, _OBLIGATOIRE),
+        "dt": (_nombre_positif, _OBLIGATOIRE),
+        "periode_etats": (_nombre_positif, _OBLIGATOIRE),
+        "scenario": (_objet({"nom": (_chaine, _OBLIGATOIRE), "titre": (_chaine, _Comme("nom"))}), _OBLIGATOIRE),
+        "navire_joue": (_chaine, _OBLIGATOIRE),
+        "prediction": (_ou_null(_objet({"horizon": (_nombre_positif, _OBLIGATOIRE),
+                                        "echantillon": (_nombre_positif, _OBLIGATOIRE)})), None),
+    }, None),
+    REFUS: ({"message": (_chaine, "")}, None),
+    ZONE: ({
+        "nom": (_chaine, _OBLIGATOIRE),
+        "titre": (_chaine, _Comme("nom")),
+        "synthetique": (_booleen, _OBLIGATOIRE),
+        "centre": (_objet({"lat": (_nombre, _OBLIGATOIRE), "lon": (_nombre, _OBLIGATOIRE)}), _OBLIGATOIRE),
+        "emprise": (_objet({cle: (_nombre, _OBLIGATOIRE) for cle in ("n_min", "n_max", "e_min", "e_max")},
+                           _rectangle), _OBLIGATOIRE),
+        "profondeur": (_NOMBRE_OU_NULL, _OBLIGATOIRE),
+        "terres": (_tableau(_objet({"nom": (_chaine, ""),
+                                    "points": (_tableau(_uplet_de_nombres(2), minimum=3), _OBLIGATOIRE)})),
+                   _OBLIGATOIRE),
+        "balises": (_tableau(_objet({"nom": (_chaine, _OBLIGATOIRE), "genre": (_chaine, _OBLIGATOIRE),
+                                     **{cle: (_nombre, _OBLIGATOIRE) for cle in ("n", "e", "lat", "lon")}})),
+                    _OBLIGATOIRE),
+        "attributions": (_tableau(_chaine), []),
+    }, None),
+    NAVIRES: ({"navires": (_tableau(_objet(_SCHEMA_DESCRIPTION_NAVIRE, _navire_coherent)), _OBLIGATOIRE)}, None),
+    ACCUSE: ({"id": _ID, "ordres": (_ou_null(_table_de_nombres(non_vide=False)), None),
+              "environnement": (_ou_null(_REGLAGES), None)}, None),
+    ERREUR: ({"id": _ID, "message": (_chaine, _OBLIGATOIRE)}, None),
+    FIN: ({"message": (_chaine, "")}, None),
+    ABONNEMENT: ({"session": (_chaine, _OBLIGATOIRE)}, None),
+    ETAT: ({
+        "pas": (_entier, _OBLIGATOIRE),
+        "heure": (_nombre, _OBLIGATOIRE),
+        "pause": (_booleen, _OBLIGATOIRE),
+        "acceleration": (_nombre, _OBLIGATOIRE),
+        "retard": (_nombre, _OBLIGATOIRE),
+        "navires": (_tableau(_objet(_SCHEMA_NAVIRE_ETAT)), _OBLIGATOIRE),
+        "environnement": (_REGLAGES, _CALME),
+    }, None),
+    PREDICTION: ({
+        "numero": (_entier, _OBLIGATOIRE),
+        "pas": (_entier, _OBLIGATOIRE),
+        "heure": (_nombre, _OBLIGATOIRE),
+        "navire": (_chaine, _OBLIGATOIRE),
+        "echantillon": (_nombre_positif, _OBLIGATOIRE),
+        "points": (_tableau(_uplet_de_nombres(3), minimum=1), _OBLIGATOIRE),
+    }, None),
+}
+
+
+def _lecteur_de(type_message: str) -> Callable[[Mapping[str, Any]], dict[str, Any]]:
+    schema, verifier = _SCHEMAS[type_message]
+
+    def lire(message: Mapping[str, Any]) -> dict[str, Any]:
+        lus = _champs(message, "", schema)
+        if verifier is not None:
+            verifier(lus, type_message)
+        return lus
+    return lire
+
+
+_LECTEURS = {type_message: _lecteur_de(type_message) for type_message in _SCHEMAS}
+
+
+# --- Lecture des messages des clients (serveur) ----------------------------------------------------------
 def est_nombre(valeur: Any) -> bool:
     """Nombre JSON fini (les booléens, que Python range parmi les entiers, n'en sont pas)."""
     if not isinstance(valeur, (int, float)) or isinstance(valeur, bool):
@@ -248,44 +559,44 @@ def lire_id(message: Mapping[str, Any]) -> int | None:
     return None
 
 
+def _lire_client(message: Mapping[str, Any], type_message: str) -> dict[str, Any]:
+    """Message client décodé, lu selon le schéma de son type (mêmes règles que lire_message)."""
+    if message.get("type") != type_message:
+        raise ErreurProtocole(f"message « {type_message} » attendu")
+    return _LECTEURS[type_message](message)
+
+
 def lire_bonjour(message: Mapping[str, Any]) -> tuple[str, str]:
     """(client, role) d'un bonjour conforme ; ErreurProtocole (motif du refus) sinon."""
     if message.get("type") != BONJOUR:
         raise ErreurProtocole(f"premier message attendu : {BONJOUR}")
-    protocole = message.get("protocole")
-    if not est_nombre(protocole) or protocole != PROTOCOLE:
-        raise ErreurProtocole(f"protocole {_citer(protocole)} non pris en charge (serveur : protocole {PROTOCOLE})")
-    client, role = message.get("client", ""), message.get("role", "poste")
-    if not isinstance(client, str) or not isinstance(role, str):
-        raise ErreurProtocole("bonjour : « client » et « role » sont des chaînes")
-    return client, role
+    lu = _lire_client(message, BONJOUR)
+    return lu["client"], lu["role"]
 
 
 def lire_ordres(message: Mapping[str, Any]) -> tuple[str, dict[str, float]]:
     """(navire, ordres) d'un message ordres ; noms et bornes sont vérifiés par le serveur, qui connaît les navires."""
-    navire, ordres = message.get("navire"), message.get("ordres")
-    if not isinstance(navire, str) or not navire:
-        raise ErreurProtocole("ordres : « navire » manquant")
-    if not isinstance(ordres, dict) or not ordres:
-        raise ErreurProtocole("ordres : « ordres » doit être un objet non vide")
-    lus: dict[str, float] = {}
-    for nom, valeur in ordres.items():
-        if not est_nombre(valeur):
-            raise ErreurProtocole(f"ordres : « {nom} » n'est pas un nombre fini")
-        lus[nom] = float(valeur)
-    return navire, lus
+    lu = _lire_client(message, ORDRES)
+    return lu["navire"], lu["ordres"]
 
 
 def lire_simulation(message: Mapping[str, Any]) -> tuple[bool | None, float | None]:
-    """(pause, acceleration) d'un message simulation, None pour un champ absent ; bornes vérifiées par le serveur."""
-    pause, acceleration = message.get("pause"), message.get("acceleration")
-    if pause is not None and not isinstance(pause, bool):
-        raise ErreurProtocole("simulation : « pause » doit valoir true ou false")
-    if acceleration is not None and not est_nombre(acceleration):
-        raise ErreurProtocole("simulation : « acceleration » doit être un nombre fini")
-    if pause is None and acceleration is None:
-        raise ErreurProtocole("simulation : ni « pause » ni « acceleration »")
-    return pause, None if acceleration is None else float(acceleration)
+    """(pause, acceleration) d'un message simulation, None pour un champ absent ou null ; le maximum de
+    l'accélération est vérifié par le serveur."""
+    lu = _lire_client(message, SIMULATION)
+    return lu["pause"], lu["acceleration"]
+
+
+Vecteur = tuple[float, float]      # (vitesse en m/s, direction vraie en rad)
+
+
+def lire_environnement(message: Mapping[str, Any]) -> tuple[Vecteur | None, Vecteur | None]:
+    """(vent, courant) d'un message environnement, chacun (vitesse, direction) ou None (inchangé) ; valeurs telles
+    que reçues, à borner par `borner_environnement`."""
+    lu = _lire_client(message, ENVIRONNEMENT)
+    vent, courant = lu["vent"], lu["courant"]
+    return (None if vent is None else (vent["vitesse"], vent["direction"]),
+            None if courant is None else (courant["vitesse"], courant["direction"]))
 
 
 def lire_abonnement(message: Mapping[str, Any]) -> str:
@@ -306,7 +617,39 @@ def _citer(valeur: Any) -> str:
     if valeur is not None and not isinstance(valeur, (str, int, float)):     # bool est un int
         return "objet" if isinstance(valeur, Mapping) else "tableau"
     texte = json.dumps(valeur, ensure_ascii=False)
+    return _abreger(texte)
+
+
+def _abreger(texte: str) -> str:
     return texte if len(texte) <= _LONGUEUR_CITATION else texte[:_LONGUEUR_CITATION - 1] + "…"
+
+
+# --- Environnement (spécification § 8) ----------------------------------------------------------------------
+def borner_environnement(precedents: ReglagesEnvironnement, vent: Vecteur | None,
+                         courant: Vecteur | None) -> ReglagesEnvironnement:
+    """Réglages retenus : `precedents` où le vent et le courant donnés (non None) remplacent les leurs, vitesses
+    ramenées dans [0, VENT_MAX] et [0, COURANT_MAX], directions dans [0, 2π[."""
+    vent_vitesse, vent_direction = precedents.vent_vitesse, precedents.vent_direction
+    courant_vitesse, courant_direction = precedents.courant_vitesse, precedents.courant_direction
+    if vent is not None:
+        vent_vitesse, vent_direction = _borner(vent[0], VENT_MAX), _direction(vent[1])
+    if courant is not None:
+        courant_vitesse, courant_direction = _borner(courant[0], COURANT_MAX), _direction(courant[1])
+    return ReglagesEnvironnement(vent_vitesse, vent_direction, courant_vitesse, courant_direction)
+
+
+def _borner(vitesse: float, maximum: float) -> float:
+    return min(max(float(vitesse), 0.0), maximum) + 0.0       # + 0.0 : jamais « -0.0 »
+
+
+def _direction(direction: float) -> float:
+    return angle_0_2pi(float(direction)) + 0.0
+
+
+def message_reglages(reglages: ReglagesEnvironnement) -> dict[str, dict[str, float]]:
+    """Forme publiée des réglages (accusé, état) : {"vent": {vitesse, direction}, "courant": {vitesse, direction}}."""
+    return {"vent": {"vitesse": float(reglages.vent_vitesse), "direction": float(reglages.vent_direction)},
+            "courant": {"vitesse": float(reglages.courant_vitesse), "direction": float(reglages.courant_direction)}}
 
 
 # --- Aides à la construction des messages du serveur ------------------------------------------------

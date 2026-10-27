@@ -1,0 +1,5 @@
+{
+  "description": "objet sans type",
+  "trame": "{\"id\":3}",
+  "motif": "champ type absent"
+}

@@ -1,0 +1,5 @@
+{
+  "description": "caractère NUL dans la clé d'un champ inconnu",
+  "trame": "{\"type\":\"fin\",\"\\u0000\":1}",
+  "motif": "règle 1 : pas de caractère NUL, nulle part dans la trame, champs inconnus compris"
+}

@@ -1,0 +1,5 @@
+{
+  "description": "erreur sans message",
+  "trame": "{\"type\":\"erreur\",\"id\":1}",
+  "motif": "message obligatoire"
+}

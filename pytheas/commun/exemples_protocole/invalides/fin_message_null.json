@@ -1,0 +1,5 @@
+{
+  "description": "message de fin null",
+  "trame": "{\"type\":\"fin\",\"message\":null}",
+  "motif": "message : chaîne (null non admis)"
+}

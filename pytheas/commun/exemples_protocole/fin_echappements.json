@@ -1,0 +1,8 @@
+{
+  "description": "échappements JSON dans une chaîne : ê écrit en u00ea, paire de demi-codets d83d dea2 (U+1F6A2, hors du plan multilingue de base), guillemets, tabulation et barre oblique échappés",
+  "trame": "{\"type\":\"fin\",\"message\":\"arr\\u00eat \\ud83d\\udea2 \\\"Ctrl+C\\\" \\t\\/\"}",
+  "lu": {
+    "message": "arrêt 🚢 \"Ctrl+C\" \t/",
+    "type": "fin"
+  }
+}

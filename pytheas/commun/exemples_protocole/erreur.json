@@ -1,0 +1,9 @@
+{
+  "description": "erreur sur un message ordres (navire inconnu)",
+  "trame": "{\"type\":\"erreur\",\"id\":20,\"message\":\"navire inconnu : « autre » (navires : propre)\"}",
+  "lu": {
+    "id": 20.0,
+    "message": "navire inconnu : « autre » (navires : propre)",
+    "type": "erreur"
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "description": "nom de navire vide",
+  "trame": "{\"type\":\"ordres\",\"id\":1,\"navire\":\"\",\"ordres\":{\"barre\":0.1}}",
+  "motif": "navire : chaîne non vide"
+}

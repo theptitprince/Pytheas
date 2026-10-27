@@ -1,0 +1,5 @@
+{
+  "description": "constante Infinity dans des ordres",
+  "trame": "{\"type\":\"ordres\",\"id\":1,\"navire\":\"propre\",\"ordres\":{\"barre\":Infinity}}",
+  "motif": "infini interdit"
+}

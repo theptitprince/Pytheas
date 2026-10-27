@@ -1,0 +1,10 @@
+{
+  "description": "zéro négatif écrit -0 dans un champ entier : lu +0.0 (forme canonique, § 4.3)",
+  "trame": "{\"type\":\"accuse\",\"id\":-0}",
+  "lu": {
+    "environnement": null,
+    "id": 0.0,
+    "ordres": null,
+    "type": "accuse"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "description": "arrêt du serveur",
+  "trame": "{\"type\":\"fin\",\"message\":\"arrêt du serveur (Ctrl+C)\"}",
+  "lu": {
+    "message": "arrêt du serveur (Ctrl+C)",
+    "type": "fin"
+  }
+}

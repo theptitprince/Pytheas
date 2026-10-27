@@ -1,0 +1,5 @@
+{
+  "description": "nombre au-delà des flottants dans un champ inconnu",
+  "trame": "{\"type\":\"au_revoir\",\"x\":-1e400}",
+  "motif": "la règle des nombres vaut pour toute la trame"
+}

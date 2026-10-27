@@ -1,0 +1,5 @@
+{
+  "description": "id non entier",
+  "trame": "{\"type\":\"ordres\",\"id\":1.5,\"navire\":\"propre\",\"ordres\":{\"barre\":0.1}}",
+  "motif": "id : entier"
+}

@@ -1,0 +1,10 @@
+{
+  "description": "reprise, accélération null (inchangée)",
+  "trame": "{\"type\":\"simulation\",\"id\":16,\"pause\":false,\"acceleration\":null}",
+  "lu": {
+    "acceleration": null,
+    "id": 16.0,
+    "pause": false,
+    "type": "simulation"
+  }
+}

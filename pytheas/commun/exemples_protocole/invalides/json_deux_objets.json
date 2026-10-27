@@ -1,0 +1,5 @@
+{
+  "description": "deux objets JSON sur la même ligne",
+  "trame": "{\"type\":\"au_revoir\"} {\"type\":\"au_revoir\"}",
+  "motif": "un seul objet JSON par trame"
+}

@@ -1,0 +1,7 @@
+{
+  "description": "fin de session demandée par le client",
+  "trame": "{\"type\":\"au_revoir\"}",
+  "lu": {
+    "type": "au_revoir"
+  }
+}

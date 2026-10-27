@@ -1,0 +1,5 @@
+{
+  "description": "id écrit en chaîne",
+  "trame": "{\"type\":\"ordres\",\"id\":\"1\",\"navire\":\"propre\",\"ordres\":{\"barre\":0}}",
+  "motif": "id : entier ou null"
+}

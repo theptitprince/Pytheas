@@ -1,0 +1,10 @@
+{
+  "description": "accélération seule : pause absente (null, inchangée)",
+  "trame": "{\"type\":\"simulation\",\"id\":15,\"acceleration\":20.0}",
+  "lu": {
+    "acceleration": 20.0,
+    "id": 15.0,
+    "pause": null,
+    "type": "simulation"
+  }
+}

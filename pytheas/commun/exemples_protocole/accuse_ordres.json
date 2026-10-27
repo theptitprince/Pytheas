@@ -1,0 +1,13 @@
+{
+  "description": "accusé d'un message ordres, valeurs retenues après bornage",
+  "trame": "{\"type\":\"accuse\",\"id\":12,\"ordres\":{\"barre\":0.610865238198,\"regime\":1.2285}}",
+  "lu": {
+    "environnement": null,
+    "id": 12.0,
+    "ordres": {
+      "barre": 0.610865238198,
+      "regime": 1.2285
+    },
+    "type": "accuse"
+  }
+}

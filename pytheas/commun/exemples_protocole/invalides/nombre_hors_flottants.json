@@ -1,0 +1,5 @@
+{
+  "description": "nombre au-delà des flottants doubles",
+  "trame": "{\"type\":\"ordres\",\"id\":1,\"navire\":\"propre\",\"ordres\":{\"barre\":1e400}}",
+  "motif": "1e400 n'est pas un flottant fini"
+}

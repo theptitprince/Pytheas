@@ -7,9 +7,10 @@
 # Dessin en deux couches, chacune redessinée seulement quand il le faut :
 #   - fond : eau, hors emprise, quadrillage, terres, emprise, balises, échelle graphique, flèche du
 #     Nord ; redessiné quand la vue change (zoom, déplacement, suivi du navire, taille, zone) ;
-#   - dessus : sillage, autres navires, ligne de cap, vecteur vitesse fond, navire, relèvement et
-#     distance du curseur ; redessiné quand le navire bouge d'au moins SEUIL_REDESSIN px à l'écran,
-#     quand le curseur bouge, ou quand un état apporte un changement visible.
+#   - dessus : sillage, autres navires, silhouettes prédites, ligne de cap, vecteur vitesse fond, navire,
+#     relèvement et distance du curseur ; redessiné quand le navire ou une silhouette bouge d'au moins
+#     SEUIL_REDESSIN px à l'écran, quand le curseur bouge, ou quand un état ou une prédiction apporte un
+#     changement visible.
 # Les terres sont triangulées une fois, à la réception de la zone, dans un seul maillage dessiné
 # d'un appel avec la transformation de la vue ; les contours de côte sont transformés en bloc.
 # Les éléments qui croisent toute la vue (bords d'emprise, quadrillage) sont limités à la vue avant
@@ -19,6 +20,12 @@
 # LONGUEUR_NAVIRE_MIN px, symbole de cette longueur (proportions gardées, largeur minimale
 # LARGEUR_NAVIRE_MIN px). Ligne de cap jusqu'au bord de la vue, vecteur vitesse fond de 6 min gradué
 # par minute, sillage d'un point toutes les PERIODE_SILLAGE s de simulation.
+# Silhouettes prédites (0.4.0) : la prédiction de manœuvre du serveur (simulation accélérée du même modèle
+# physique, § 3 : le poste ne calcule rien) donne des poses toutes les `echantillon` s ; pour k = 1 à
+# ⌊durée/intervalle⌋, la silhouette k est la pose à t = (heure affichée − heure de la prédiction) + k·intervalle,
+# n et e interpolés linéairement entre deux points, cap par le plus court arc. Même forme et même taille
+# minimale que le navire, contour seul, couleur Habillage.PREDICTION ; rien au-delà du dernier point (aucune
+# extrapolation). Le poste décide s'il y a une prédiction à montrer (absente, périmée, coupée : aucune).
 # Balises : symboles AISM région A dessinés à taille constante (corps et voyants), nom à côté (à
 # gauche près du bord droit de la vue) quand il ne chevauche pas un nom déjà placé ; le noir est
 # bordé de gris clair pour rester visible de nuit.
@@ -46,6 +53,9 @@ const LONGUEUR_NAVIRE_MIN := 24.0      # px
 const LARGEUR_NAVIRE_MIN := 8.0        # px
 const ECART_QUADRILLAGE_MIN := 90.0    # px entre deux lignes du quadrillage, au moins
 const SEUIL_REDESSIN := 0.25           # px
+## Silhouettes prédites au plus : borne de sûreté (intervalle de 10 s sur la durée la plus longue du panneau
+## de manœuvre, 9 min : DUREE_MAX_REGLAGE de manoeuvre.gd ; 10 min tiendraient encore).
+const SILHOUETTES_MAX := 60
 
 ## Pas du quadrillage (m), du plus fin au plus large, et leur nom.
 const PAS_QUADRILLAGE: Array[float] = [
@@ -86,6 +96,10 @@ var _autres: Array[Protocole.EtatNavire] = []
 var _pose: Interpolateur.Pose = null
 var _sillage := PackedVector2Array()   # points de la carte
 var _heure_sillage := -INF
+var _heure := NAN                      # s de simulation de la pose affichée
+var _prediction: Protocole.Prediction = null
+var _intervalle_prediction := 60.0     # s de simulation entre deux silhouettes
+var _duree_prediction := 360.0         # s de simulation couvertes par les silhouettes
 
 # Précalculs de la zone.
 var _maillage_terres: ArrayMesh = null
@@ -98,6 +112,7 @@ var _dessus := Control.new()
 var _ecran_dessine := Vector2(INF, INF)
 var _cap_dessine := INF
 var _vecteur_dessine := Vector2(INF, INF)
+var _silhouettes_dessinees := PackedVector3Array()   # (x, y à l'écran, cap grille) de chaque silhouette
 
 
 func _ready() -> void:
@@ -134,7 +149,7 @@ func afficher_navires(navires: Protocole.Navires, navire_joue: String) -> void:
 	_dessus.queue_redraw()
 
 
-## Nouvelle session : le sillage et les poses de la session précédente sont oubliés.
+## Nouvelle session : le sillage, les poses et la prédiction de la session précédente sont oubliés.
 func nouvelle_session(navire_joue: String) -> void:
 	_navire_joue = navire_joue
 	_sillage.clear()
@@ -142,7 +157,25 @@ func nouvelle_session(navire_joue: String) -> void:
 	_etat_joue = null
 	_autres.clear()
 	_pose = null
+	_heure = NAN
+	_prediction = null
 	_dessus.queue_redraw()
+
+
+## Prédiction à montrer (null : aucune), intervalle et durée des silhouettes (s de simulation) ; redessin
+## seulement si l'un d'eux change.
+func regler_prediction(prediction: Protocole.Prediction, intervalle: float, duree: float) -> void:
+	if prediction == _prediction and intervalle == _intervalle_prediction and duree == _duree_prediction:
+		return
+	_prediction = prediction
+	_intervalle_prediction = intervalle
+	_duree_prediction = duree
+	_dessus.queue_redraw()
+
+
+## Poses des silhouettes prédites à l'heure de la pose affichée (vide sans prédiction à montrer).
+func silhouettes() -> Array[Interpolateur.Pose]:
+	return poses_silhouettes(_prediction, _heure, _intervalle_prediction, _duree_prediction)
 
 
 ## État reçu : sillage, autres navires, vecteur vitesse fond et convergence du navire joué.
@@ -172,10 +205,11 @@ func recevoir_etat(etat: Protocole.Etat) -> void:
 		_dessus.queue_redraw()
 
 
-## Pose interpolée du navire joué, à chaque image : la vue suit le navire si demandé ; rien n'est
-## redessiné si le déplacement à l'écran reste sous SEUIL_REDESSIN px.
-func poser_navire(pose: Interpolateur.Pose) -> void:
+## Pose interpolée du navire joué et son heure de simulation (s), à chaque image : la vue suit le navire
+## si demandé ; rien n'est redessiné si le navire et les silhouettes bougent de moins de SEUIL_REDESSIN px.
+func poser_navire(pose: Interpolateur.Pose, heure := NAN) -> void:
 	_pose = pose
+	_heure = heure
 	var point := Repere.point_carte(pose.n, pose.e)
 	if _cadrage_initial:
 		_cadrage_initial = false
@@ -192,7 +226,8 @@ func poser_navire(pose: Interpolateur.Pose) -> void:
 	var ecran := _vue() * point
 	var rotation_ecran := absf(angle_difference(_cap_dessine, pose.cap_grille)) * maxf(_longueur_ecran() * 0.5, 12.0) \
 			if is_finite(_cap_dessine) else INF
-	if ecran.distance_to(_ecran_dessine) >= SEUIL_REDESSIN or rotation_ecran >= SEUIL_REDESSIN:
+	if ecran.distance_to(_ecran_dessine) >= SEUIL_REDESSIN or rotation_ecran >= SEUIL_REDESSIN \
+			or _silhouettes_deplacees():
 		_dessus.queue_redraw()
 
 
@@ -524,7 +559,10 @@ func _voyant_sphere(c: CanvasItem, centre: Vector2, couleur: Color) -> void:
 	c.draw_arc(centre, 2.6, 0.0, TAU, 12, Habillage.BALISE_LISERE, 1.0, true)
 
 
-## Échelle graphique (en bas à gauche), du pas du quadrillage.
+## Échelle graphique (en bas à gauche), du pas du quadrillage. Sa longueur reste sous 2,5 fois
+## ECART_QUADRILLAGE_MIN (rapport des pas voisins), son fond sous 16 + 225 + 8 = 249 px de large : les mentions
+## de source (Attributions de poste.tscn, en bas à droite) commencent à 264 px du bord gauche de la carte et
+## passent à la ligne plutôt que de la chevaucher quand la carte est étroite (deux panneaux ouverts).
 func _dessiner_echelle(c: CanvasItem) -> void:
 	var indice := _pas_quadrillage()
 	var longueur := PAS_QUADRILLAGE[indice] * _echelle
@@ -566,19 +604,21 @@ func _dessiner_dessus() -> void:
 	for autre in _autres:
 		_dessiner_coque(c, vue, _navires.navire(autre.nom) if _navires != null else null,
 				autre.n, autre.e, autre.cap_grille, Habillage.AUTRE_NAVIRE, Color(Habillage.AUTRE_NAVIRE, 0.15))
+	_silhouettes_dessinees.clear()
 	if _pose == null:
 		_ecran_dessine = Vector2(INF, INF)
 		_cap_dessine = INF
 		return
 	var o := vue * Repere.point_carte(_pose.n, _pose.e)
 	_dessiner_sillage(c, vue, o)
+	var description := _navires.navire(_navire_joue) if _navires != null else null
+	_dessiner_silhouettes(c, vue, description)
 	# Ligne de cap jusqu'au bord de la vue.
 	var direction := Repere.point_carte(cos(_pose.cap_grille), sin(_pose.cap_grille))
 	c.draw_line(o, o + direction * (size.length() + o.distance_to(size * 0.5)), Habillage.LIGNE_CAP, 1.0, true)
 	if _etat_joue != null:
 		_vecteur_dessine = _vecteur_fond_ecran(_etat_joue, _pose.cap_grille)
 		_dessiner_vecteur(c, o, _vecteur_dessine)
-	var description := _navires.navire(_navire_joue) if _navires != null else null
 	_dessiner_coque(c, vue, description, _pose.n, _pose.e, _pose.cap_grille, Habillage.NAVIRE, Habillage.NAVIRE_REMPLISSAGE)
 	c.draw_circle(o, 1.8, Habillage.NAVIRE)
 	_ecran_dessine = o
@@ -627,6 +667,16 @@ func _dessiner_vecteur(c: CanvasItem, o: Vector2, vecteur: Vector2) -> void:
 ## Coque à l'échelle (ou symbole de taille minimale) ; sans description, symbole d'un navire de 100 × 20 m.
 func _dessiner_coque(c: CanvasItem, vue: Transform2D, description: Protocole.DescriptionNavire,
 		n: float, e: float, cap_grille: float, contour: Color, remplissage: Color) -> void:
+	var points := _points_coque(vue, description, n, e, cap_grille)
+	c.draw_colored_polygon(points, remplissage)
+	points.append(points[0])
+	c.draw_polyline(points, contour, 1.5, true)
+
+
+## Sommets à l'écran du contour de coque d'un navire en (n, e) au cap grille donné : à l'échelle, ou symbole
+## de LONGUEUR_NAVIRE_MIN px de long (largeur LARGEUR_NAVIRE_MIN px au moins) quand il serait plus petit.
+func _points_coque(vue: Transform2D, description: Protocole.DescriptionNavire, n: float, e: float,
+		cap_grille: float) -> PackedVector2Array:
 	var lpp := description.Lpp if description != null else 100.0
 	var largeur := description.B if description != null else 20.0
 	var k_longueur := maxf(1.0, LONGUEUR_NAVIRE_MIN / (lpp * _echelle))
@@ -635,9 +685,73 @@ func _dessiner_coque(c: CanvasItem, vue: Transform2D, description: Protocole.Des
 	var points := PackedVector2Array()
 	for sommet in FORME_COQUE:
 		points.append(transformation * Repere.point_navire_carte(sommet.x * lpp * k_longueur, sommet.y * largeur * k_largeur))
-	c.draw_colored_polygon(points, remplissage)
-	points.append(points[0])
-	c.draw_polyline(points, contour, 1.5, true)
+	return points
+
+
+# --- Silhouettes prédites -----------------------------------------------------------------------------
+
+## Pose prédite `t` s de simulation après l'heure de la prédiction : n et e linéaires entre deux points, cap
+## par le plus court arc (passage par 0/2π) ; null avant le premier point et après le dernier.
+static func pose_predite(prediction: Protocole.Prediction, t: float) -> Interpolateur.Pose:
+	var dernier := prediction.n.size() - 1
+	if dernier < 0 or is_nan(t) or t < 0.0 or t > dernier * prediction.echantillon:
+		return null
+	var resultat := Interpolateur.Pose.new()
+	if dernier == 0:
+		resultat.n = prediction.n[0]
+		resultat.e = prediction.e[0]
+		resultat.cap_grille = fposmod(prediction.cap_grille[0], TAU)
+		return resultat
+	var rang := t / prediction.echantillon
+	var k := mini(floori(rang), dernier - 1)
+	var f := rang - k
+	resultat.n = lerpf(prediction.n[k], prediction.n[k + 1], f)
+	resultat.e = lerpf(prediction.e[k], prediction.e[k + 1], f)
+	resultat.cap_grille = fposmod(lerp_angle(prediction.cap_grille[k], prediction.cap_grille[k + 1], f), TAU)
+	return resultat
+
+
+## Poses des silhouettes k = 1 à ⌊duree/intervalle⌋ (SILHOUETTES_MAX au plus), aux instants
+## (heure − heure de la prédiction) + k·intervalle ; celles qui tombent hors de la prédiction sont omises.
+static func poses_silhouettes(prediction: Protocole.Prediction, heure: float, intervalle: float,
+		duree: float) -> Array[Interpolateur.Pose]:
+	var poses: Array[Interpolateur.Pose] = []
+	if prediction == null or is_nan(heure) or not intervalle > 0.0:
+		return poses
+	var compte := mini(floori(duree / intervalle + 1e-9), SILHOUETTES_MAX)
+	for k in range(1, compte + 1):
+		var pose := pose_predite(prediction, heure - prediction.heure + k * intervalle)
+		if pose != null:
+			poses.append(pose)
+	return poses
+
+
+func _dessiner_silhouettes(c: CanvasItem, vue: Transform2D, description: Protocole.DescriptionNavire) -> void:
+	for pose in silhouettes():
+		var points := _points_coque(vue, description, pose.n, pose.e, pose.cap_grille)
+		points.append(points[0])
+		c.draw_polyline(points, Habillage.PREDICTION, 1.25, true)
+		var centre := vue * Repere.point_carte(pose.n, pose.e)
+		_silhouettes_dessinees.append(Vector3(centre.x, centre.y, pose.cap_grille))
+
+
+## Vrai si les silhouettes à montrer diffèrent de celles dessinées (nombre, ou déplacement d'au moins
+## SEUIL_REDESSIN px à l'écran, rotation comprise).
+func _silhouettes_deplacees() -> bool:
+	if _prediction == null and _silhouettes_dessinees.is_empty():
+		return false
+	var poses := silhouettes()
+	if poses.size() != _silhouettes_dessinees.size():
+		return true
+	var vue := _vue()
+	var rayon := maxf(_longueur_ecran() * 0.5, 12.0)
+	for i in poses.size():
+		var ecran := vue * Repere.point_carte(poses[i].n, poses[i].e)
+		var dessinee := _silhouettes_dessinees[i]
+		if ecran.distance_to(Vector2(dessinee.x, dessinee.y)) >= SEUIL_REDESSIN \
+				or absf(angle_difference(dessinee.z, poses[i].cap_grille)) * rayon >= SEUIL_REDESSIN:
+			return true
+	return false
 
 
 ## Longueur du navire joué à l'écran (px), symbole minimal compris.

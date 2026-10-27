@@ -1,0 +1,5 @@
+{
+  "description": "point à deux nombres",
+  "trame": "{\"type\":\"prediction\",\"numero\":57,\"pas\":1500,\"heure\":30.0,\"navire\":\"propre\",\"echantillon\":5.0,\"points\":[[0.0,0.0]]}",
+  "motif": "points[0] : [n, e, cap_grille]"
+}

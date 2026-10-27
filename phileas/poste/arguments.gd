@@ -6,6 +6,7 @@
 #   --plein-ecran          démarre en plein écran
 #   --quitter-apres S      essais automatiques : quitte après S s d'horloge, avec une ligne de bilan
 #   --ordres-essai         essais automatiques : envoie une barre et un régime fixes à l'ouverture de session
+#   --environnement-essai  essais automatiques : envoie un vent et un courant fixes à l'ouverture de session
 # Forme « --option=valeur » acceptée. Une option inconnue ou mal formée est signalée et ignorée : le
 # poste démarre toujours, avec les valeurs par défaut pour ce qui n'a pas pu être lu.
 class_name ArgumentsPoste
@@ -19,6 +20,7 @@ var port_udp := Protocole.PORT_UDP_DEFAUT
 var plein_ecran := false
 var quitter_apres := 0.0               # s d'horloge ; 0 : jamais
 var ordres_essai := false
+var environnement_essai := false
 ## Défauts rencontrés, en clair.
 var erreurs := PackedStringArray()
 
@@ -41,6 +43,8 @@ func lire(arguments: PackedStringArray) -> void:
 				plein_ecran = true
 			"--ordres-essai":
 				ordres_essai = true
+			"--environnement-essai":
+				environnement_essai = true
 			"--serveur", "--port-tcp", "--port-udp", "--quitter-apres":
 				if not valeur_jointe:
 					if i >= arguments.size() or arguments[i].begins_with("--"):

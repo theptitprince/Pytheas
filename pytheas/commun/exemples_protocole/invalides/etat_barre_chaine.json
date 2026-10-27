@@ -1,0 +1,5 @@
+{
+  "description": "barre réelle écrite en chaîne",
+  "trame": "{\"type\":\"etat\",\"pas\":1500,\"heure\":30.0,\"pause\":false,\"acceleration\":1.0,\"retard\":0.0,\"navires\":[{\"nom\":\"propre\",\"n\":-5881.51160304,\"e\":-7500.22056792,\"lat\":45.94704436,\"lon\":-6.09673065435,\"cap_grille\":0.01833984158,\"cap_vrai\":0.0171264868105,\"u\":4.03778911186,\"v\":-0.0780432895645,\"r\":0.00112615417928,\"vitesse_fond\":4.0385432605,\"route_fond\":6.28098597704,\"vitesse_surface\":4.0385432605,\"v_avant\":0.10214137912,\"v_arriere\":-0.258227958249,\"barre_ordonnee\":0.174532925199,\"barres\":[\"0.1\"],\"regime_ordonne\":1.2285,\"regimes\":[1.2285],\"alertes\":[]}],\"environnement\":{\"vent\":{\"vitesse\":10.2888888889,\"direction\":4.71238898038},\"courant\":{\"vitesse\":0.771666666667,\"direction\":1.57079632679}}}",
+  "motif": "navires[0].barres[0] : nombre ou null"
+}

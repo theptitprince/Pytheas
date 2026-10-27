@@ -1,0 +1,5 @@
+{
+  "description": "tableau au lieu d'un objet",
+  "trame": "[{\"type\":\"au_revoir\"}]",
+  "motif": "un message est un objet JSON"
+}

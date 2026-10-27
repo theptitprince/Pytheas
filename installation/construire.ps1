@@ -23,7 +23,12 @@
 #      comme le fait le lanceur ([chemins] godot de config_locale.toml, variable GODOT_PYTHEAS, « godot » du
 #      PATH) ; installation\export_presets.modele.cfg est copié en phileas\export_presets.cfg, puis
 #      godot --headless --path phileas --import (première importation des ressources), puis
-#      godot --headless --path phileas --export-release "Windows Desktop" dist\Pytheas\Phileas.exe.
+#      godot --headless --path phileas --export-debug "Windows Desktop" dist\Pytheas\Phileas.exe.
+#      Export de débogage, pas de publication : seul le modèle de débogage signale les erreurs de script GDScript
+#      (SCRIPT ERROR et pile d'appels sur la sortie d'erreur, donc dans poste.log par le lanceur, et dans
+#      user://logs/godot.log) et interrompt la fonction fautive ; le modèle de publication les tait toutes et
+#      continue en silence (vérifié sur Godot 4.7.2 avec une erreur volontaire, revue de la fin de J1b). Toujours
+#      sans console (préréglage : debug/export_console_wrapper=0).
 #      Sans Godot ou sans ses modèles d'export, Phileas.exe n'est pas construit et le bilan dit comment y remédier.
 #
 # Code de sortie : 0 si Pytheas.exe est construit et que Phileas.exe l'est aussi, ou que son absence est
@@ -46,8 +51,9 @@ $entree = Join-Path $PSScriptRoot 'pytheas_exe.py'
 $modelePreset = Join-Path $PSScriptRoot 'export_presets.modele.cfg'
 $aideDependances = 'installation\installer_dependances.bat'
 $aideModeles = 'installation\installer_godot.bat modeles'
-# Modèle d'export Windows de publication, dans le dossier des modèles de la version de Godot utilisée.
-$modeleWindows = 'windows_release_x86_64.exe'
+# Modèle d'export Windows de débogage (voir l'en-tête : erreurs de script signalées), dans le dossier des modèles de
+# la version de Godot utilisée.
+$modeleWindows = 'windows_debug_x86_64.exe'
 
 function Executer([string]$programme, [string[]]$arguments) {
     # Lance un programme, affiche sa sortie et rend son code de sortie. ErrorActionPreference passe à Continue le
@@ -148,7 +154,7 @@ function ExporterPhileas {
         return @{ Echec = $true; Etat = "échec de l'importation des ressources par Godot (code $code) : voir les messages ci-dessus." }
     }
     Write-Host "Export de Phileas.exe..."
-    $code = Executer $godot @('--headless', '--path', $phileas, '--export-release', 'Windows Desktop', $phileasExe)
+    $code = Executer $godot @('--headless', '--path', $phileas, '--export-debug', 'Windows Desktop', $phileasExe)
     if ($code -ne 0 -or -not (Test-Path -LiteralPath $phileasExe -PathType Leaf)) {
         # Un export raté peut laisser un Phileas.exe incomplet, que le lanceur prendrait pour le poste, et les données
         # en cours d'intégration (Phileas.tmp).

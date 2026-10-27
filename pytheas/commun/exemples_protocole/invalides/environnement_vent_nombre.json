@@ -1,0 +1,5 @@
+{
+  "description": "vent donné par un seul nombre",
+  "trame": "{\"type\":\"environnement\",\"id\":1,\"vent\":10}",
+  "motif": "vent : objet {vitesse, direction} attendu"
+}

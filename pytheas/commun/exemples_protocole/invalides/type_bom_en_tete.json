@@ -1,0 +1,5 @@
+{
+  "description": "U+FEFF écrit en octets (EF BB BF) en tête de la valeur du type",
+  "trame": "{\"type\":\"﻿fin\"}",
+  "motif": "règle 3 : type inconnu (« \\ufefffin » n'est pas « fin », U+FEFF compris)"
+}

@@ -91,6 +91,9 @@ def resume_texte(c: Campagne) -> str:
         f"({_nombre(c.U0 / (1852 / 3600), 2)} nœuds) — L/V = {_nombre(c.L_sur_V, 2)} s — pas = {c.dt * 1000:g} ms "
         f"— ρ = {_nombre(c.masse_volumique, 0)} kg/m³ (navire et environnement)",
     ]
+    if c.desactives:
+        lignes.append(f"Modèle comparé sans les modules {', '.join(c.desactives)} (absents du modèle des valeurs "
+                      f"calculées publiées) ; coût d'un pas mesuré sur le modèle complet.")
     if c.point is not None:
         p = c.point
         lignes.append(f"Point d'autopropulsion : n = {_nombre(p.regime, 6)} tr/s ({_nombre(60 * p.regime, 3)} tr/min) ; "

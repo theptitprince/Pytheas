@@ -1,0 +1,12 @@
+{
+  "description": "ordres écrits avec des blancs, un id flottant et un exposant : mêmes valeurs",
+  "trame": "{\"type\": \"ordres\", \"id\": 13.0, \"navire\": \"propre\", \"ordres\": {\"regime\": 6.3333333e-1}}",
+  "lu": {
+    "id": 13.0,
+    "navire": "propre",
+    "ordres": {
+      "regime": 0.63333333
+    },
+    "type": "ordres"
+  }
+}

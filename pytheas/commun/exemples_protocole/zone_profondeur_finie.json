@@ -1,0 +1,42 @@
+{
+  "description": "zone de profondeur finie, sans titre ni attributions (défauts), terre sans nom",
+  "trame": "{\"type\":\"zone\",\"nom\":\"bassin\",\"synthetique\":true,\"centre\":{\"lat\":46,\"lon\":-6},\"emprise\":{\"n_min\":-500,\"n_max\":500,\"e_min\":-800.5,\"e_max\":800.5},\"profondeur\":25,\"terres\":[{\"points\":[[100,100],[100,200],[200,150]]}],\"balises\":[]}",
+  "lu": {
+    "attributions": [],
+    "balises": [],
+    "centre": {
+      "lat": 46.0,
+      "lon": -6.0
+    },
+    "emprise": {
+      "e_max": 800.5,
+      "e_min": -800.5,
+      "n_max": 500.0,
+      "n_min": -500.0
+    },
+    "nom": "bassin",
+    "profondeur": 25.0,
+    "synthetique": true,
+    "terres": [
+      {
+        "nom": "",
+        "points": [
+          [
+            100.0,
+            100.0
+          ],
+          [
+            100.0,
+            200.0
+          ],
+          [
+            200.0,
+            150.0
+          ]
+        ]
+      }
+    ],
+    "titre": "bassin",
+    "type": "zone"
+  }
+}

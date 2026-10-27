@@ -17,7 +17,64 @@ dans `phileas/project.godot`, dans les deux README et ici.
 
 ---
 
+## 0.4.0 — 27/10/2026 — Jalon J1b complet, à valider : vent et courant, prédicteur de manœuvre, journaux
+
+Le poste 2D reçoit ce qui manquait au jalon J1b (vent et courant uniformes réglables) et ce qui sert à le juger :
+un prédicteur de manœuvre, des journaux de session rejouables au bit près, et une spécification du protocole
+vérifiée des deux côtés. **Correction de la 0.3.0** : elle se disait « J1b clos » à tort, puisque le vent et le
+courant réglables, critère du jalon, n'y étaient pas ; le jalon se clôt sur la validation d'ETDEL.
+
+- **Vent et courant uniformes** (`serveur/environnement/uniforme.py`, `serveur/physique/vent.py`). Réglés à chaud
+  depuis le poste (message `environnement`, accusé avec les valeurs retenues, vent de 0 à 50 m/s, courant de 0 à
+  5 m/s) ou dès le départ par la section `[environnement]` du scénario (`vent_noeuds`, `vent_direction_deg`,
+  `courant_noeuds`, `courant_direction_deg`) ; vent par la direction d'où il vient, courant par la direction vers
+  où il porte, directions vraies, ramenées au cap grille par la convergence à la position du navire. Chaque
+  réglage est appliqué au début d'un pas et journalisé avec son numéro, comme les ordres. Efforts du vent
+  d'après Fujiwara, Ueno et Ikeda (2005), coefficients recoupés avec la procédure ITTC 7.5-04-01-01.1 (2021) ;
+  section `[vent]` du KVLCC2, ESTIME avec sa méthode. Avec un courant posé au départ, le navire part en équilibre
+  dans la masse d'eau. Le banc J1 compare toujours le modèle publié, sans air ; dans le simulateur, la
+  résistance de l'air fait passer le régime d'autopropulsion à 15,5 nœuds de 73,71 à 74,41 tr/min (En avant
+  toute reste à 73,71 tr/min).
+- **Prédicteur de manœuvre** (`serveur/predicteur.py`), sur le modèle d'ISSIMS : le serveur prolonge le mouvement
+  du navire joué avec les commandes et l'environnement du moment, dans un processus ouvrier à part (pas de
+  0,5 s, horizon de 600 s par défaut, `--horizon-prediction` de 120 à 600 s ou 0), et publie chaque seconde en UDP
+  le message `prediction` (positions et caps toutes les 5 s). Le poste dessine les silhouettes prédites à
+  intervalle réglable (60 s par défaut) sur une durée réglable (6 min par défaut, 9 min au plus), touche V, et le
+  vecteur fond à 6 min ; pas de ligne de cap courbe ni de points de manœuvre. L'état publie les vitesses
+  transversales à l'avant et à l'arrière (`v_avant`, `v_arriere`), affichées dans le panneau de manœuvre (M).
+- **Panneau d'environnement** (touche E) : vent et courant par pas de 10° et de 5 nœuds (vent) ou 0,5 nœud
+  (courant), envoi regroupé, valeurs retenues par le serveur reprises ; indicateur de vent et de courant en
+  haut à droite de la carte.
+- **Journaux de session** (`serveur/journaux.py`) : un dossier `enregistrements\sessions\AAAA-MM-JJ_hhmmss_<scénario>\`
+  par exercice (30 gardés) avec `session.json` (versions, empreintes du code, du scénario, de la zone et des
+  navires), copie du scénario, `journal_ordres.jsonl`, `trace_etats.csv` (1 Hz, empreinte de l'état complet),
+  `anomalies.jsonl` (calcul non fini, exceptions avec leur trace, retards du temps réel, pannes du prédicteur,
+  messages refusés, alertes), `serveur.log`, `lanceur.log`, `poste.log`. Toutes les écritures passent par un
+  thread à part : un disque lent ne retient jamais la simulation. `--sans-journaux` pour les essais.
+- **Rejeu** (`python -m pytheas.outils.rejouer <session|derniere>`, aussi `Pytheas.exe rejouer`) : l'exercice est
+  reconstruit depuis la copie du scénario, ordres et réglages redéposés à leur pas, chaque ligne de trace comparée
+  au bit près ; le premier écart est situé (pas, colonne). Une session arrêtée sur une exception de la physique la
+  reproduit au même pas (code 3) ; une autre exception à ce pas est un écart.
+- **Protocole** : la spécification fait foi dans `pytheas/commun/PROTOCOLE_RESEAU.md` (15 messages, règles de
+  lecture, forme canonique, écarts au cahier dont l'UDP en JSON à 10 Hz). Trames d'exemple communes
+  (`exemples_protocole/`, valides et invalides) lues au bit près de la même façon par Python et par Phileas, dont
+  le nouveau lecteur JSON strict (`phileas/reseau/json_strict.gd`) rend le double le plus proche, comme Python.
+  NUL, demi-codets isolés et entiers hors des doubles sont refusés des deux côtés, et le serveur n'en émet jamais.
+- **Scénario `essai_libre`** : KVLCC2 à 7,5 nœuds, machine En avant toute (demande ETDEL) : le navire prend de
+  l'erre dès le départ, de quoi lancer ou casser l'erre vite pour les essais.
+- **Windows** : le serveur et l'ouvrier de la prédiction se retirent du bridage d'exécution EcoQoS
+  (`commun/systeme.py`) ; bridé, un calcul de prédiction passait de 130 à 350 ms.
+- **Construction** : `Phileas.exe` est exporté en version de débogage, pour que ses erreurs de script arrivent
+  dans `poste.log`.
+- **Corrections** : un calcul qui diverge avec du vent ou du courant ne fige plus la boucle physique (état publié
+  `null`, anomalie consignée) ; mentions de source et bandeau d'alerte qui ne chevauchent plus l'échelle ni
+  l'indicateur d'environnement.
+
+---
+
 ## 0.3.0 — 26/10/2026 — Jalon J1b clos : poste 2D minimal
+
+*(« clos » à tort : voir 0.4.0.)*
 
 Premier poste jouable : le KVLCC2 se conduit au clavier sur une carte 2D, dans une zone d'essai fictive, à
 travers le réseau, même sur un seul PC. Un double-clic sur `lancer_pytheas.bat` démarre le serveur puis le poste ;

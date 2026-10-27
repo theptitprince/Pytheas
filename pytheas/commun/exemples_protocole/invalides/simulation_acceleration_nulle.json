@@ -1,0 +1,5 @@
+{
+  "description": "accélération nulle",
+  "trame": "{\"type\":\"simulation\",\"id\":1,\"acceleration\":0}",
+  "motif": "acceleration : nombre > 0"
+}

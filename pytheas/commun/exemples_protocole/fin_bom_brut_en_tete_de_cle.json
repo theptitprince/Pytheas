@@ -1,0 +1,8 @@
+{
+  "description": "U+FEFF écrit en octets (EF BB BF) en tête d'une clé : « \\ufeffmessage » n'est pas la clé « message », c'est un champ inconnu, ignoré ; message prend sa valeur par défaut",
+  "trame": "{\"type\":\"fin\",\"﻿message\":\"arrêt du serveur\"}",
+  "lu": {
+    "message": "",
+    "type": "fin"
+  }
+}

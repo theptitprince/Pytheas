@@ -1,0 +1,8 @@
+{
+  "description": "refus d'une version de protocole différente",
+  "trame": "{\"type\":\"refus\",\"message\":\"protocole 1 non pris en charge (serveur : protocole 0)\"}",
+  "lu": {
+    "message": "protocole 1 non pris en charge (serveur : protocole 0)",
+    "type": "refus"
+  }
+}

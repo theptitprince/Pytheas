@@ -5,6 +5,7 @@
     python -m pytheas lanceur [options]         idem, sous-commande explicite
     python -m pytheas serveur [options]         = python -m pytheas.serveur
     python -m pytheas banc_essais [options]     = python -m pytheas.banc_essais
+    python -m pytheas rejouer <session> [opts]  = python -m pytheas.outils.rejouer (rejeu d'une session du serveur)
     python -m pytheas --version
 
 C'est aussi le point d'entrée de l'exécutable construit `Pytheas.exe` (`installation/pytheas_exe.py`), qui accepte
@@ -26,7 +27,7 @@ import sys
 
 import pytheas
 
-SOUS_COMMANDES = ("lanceur", "serveur", "banc_essais")
+SOUS_COMMANDES = ("lanceur", "serveur", "banc_essais", "rejouer")
 
 
 def nom_programme() -> str:
@@ -41,6 +42,7 @@ def usage() -> str:
             f"    {prog} lanceur [options]          idem\n"
             f"    {prog} serveur [options]          serveur de simulation seul\n"
             f"    {prog} banc_essais [options]      banc d'essais (giration, zig-zag)\n"
+            f"    {prog} rejouer <session>          rejeu d'une session du serveur, comparé au bit près\n"
             f"    {prog} --version\n\n"
             f"Options d'une sous-commande : {prog} <sous-commande> --help")
 
@@ -76,6 +78,9 @@ def principal(arguments: list[str] | None = None) -> int:
     if commande == "banc_essais":
         from pytheas.banc_essais.__main__ import principal as banc_essais
         return banc_essais(reste)
+    if commande == "rejouer":
+        from pytheas.outils.rejouer import principal as rejouer
+        return rejouer(reste)
     print(f"{nom_programme()} : sous-commande inconnue « {commande} » "
           f"(sous-commandes : {', '.join(SOUS_COMMANDES)})\n\n{usage()}", file=sys.stderr)
     return 2

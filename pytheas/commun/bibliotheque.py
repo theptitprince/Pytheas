@@ -47,13 +47,19 @@ Format `scenario.toml` (version 1) — exercice au départ (§ 10.1), dans `scen
     [identite]     nom (titre lisible), format = 1, description (facultative)
     [simulation]   zone (nom d'une zone de la bibliothèque), graine (entier ≥ 0, § 4.8),
                    acceleration (> 0, au plus ACCELERATION_MAX du serveur ; défaut 1.0), pause (défaut false)
+    [environnement] facultative (défaut : calme) : vent et courant uniformes au départ de l'exercice (§ 11.1),
+                   modifiables ensuite depuis les postes (message « environnement » du protocole) :
+                   vent_noeuds (vent vrai moyen à 10 m, [0, VENT_MAX] du protocole, soit 97,19 nœuds au plus),
+                   vent_direction_deg (direction vraie d'où il vient, [0, 360[),
+                   courant_noeuds ([0, COURANT_MAX] du protocole, soit 9,72 nœuds au plus),
+                   courant_direction_deg (direction vraie vers où il porte, [0, 360[) ; chaque clé vaut 0.0 par défaut
     [[navires]]    au moins un, exactement un navire joué (J1b) :
                    nom (identifiant unique dans l'exercice), modele (navire de la bibliothèque), joue (booléen),
                    lat, lon (degrés), cap_vrai_deg ([0, 360[), vitesse_noeuds (≥ 0 : route droite établie à cette
-                   vitesse), barre_deg (défaut 0.0), et exactement l'un des deux :
+                   vitesse surface, par rapport à l'eau), barre_deg (défaut 0.0), et exactement l'un des deux :
                    regime = "autopropulsion" (régime du point d'autopropulsion à vitesse_noeuds)
                    regime_tr_min = nombre ≥ 0 (régime imposé)
-Une clé inconnue de [simulation] ou de [[navires]] est refusée (faute de frappe).
+Une clé inconnue de [simulation], de [environnement] ou de [[navires]] est refusée (faute de frappe).
 
 `lire_zone` et `lire_scenario` rendent les données complétées des valeurs par défaut des clés facultatives.
 """
@@ -68,11 +74,13 @@ from typing import Any
 import numpy as np
 
 from pytheas.commun.chemins import RACINE_BIBLIOTHEQUE   # nom réexporté : bibliotheque.RACINE_BIBLIOTHEQUE
-from pytheas.commun.protocole import GENRES_BALISES
+from pytheas.commun.protocole import COURANT_MAX, GENRES_BALISES, VENT_MAX
 
 FORMAT_NAVIRE = 1
 FORMAT_ZONE = 1
 FORMAT_SCENARIO = 1
+
+NOEUD = 1852.0 / 3600.0      # m/s, exact (mille marin international : 1 852 m)
 
 PROFONDEUR_INFINIE = "infinie"
 REGIME_AUTOPROPULSION = "autopropulsion"
@@ -97,6 +105,9 @@ _OBLIGATOIRES_SCENARIO = {
     "simulation": ("zone", "graine"),
 }
 _CLES_SIMULATION = ("zone", "graine", "acceleration", "pause")
+# [environnement] : clé → vitesse maximale en nœuds (bornes du protocole), None pour une direction en degrés.
+_CLES_ENVIRONNEMENT = {"vent_noeuds": VENT_MAX / NOEUD, "vent_direction_deg": None,
+                       "courant_noeuds": COURANT_MAX / NOEUD, "courant_direction_deg": None}
 _CLES_NAVIRE_SCENARIO = ("nom", "modele", "joue", "lat", "lon", "cap_vrai_deg", "vitesse_noeuds")
 _CLES_NAVIRE_SCENARIO_FACULTATIVES = ("barre_deg", "regime", "regime_tr_min")
 
@@ -142,7 +153,8 @@ def _lire_toml(chemin: Path, quoi: str) -> dict:
     except OSError as erreur:
         raise ErreurBibliotheque(f"{chemin} : lecture impossible ({erreur})") from erreur
     try:
-        return tomllib.loads(octets.decode("utf-8-sig"))
+        texte = octets.decode("utf-8-sig")
+        contenu = tomllib.loads(texte)
     except UnicodeDecodeError as erreur:
         # Le codec décode le fichier privé de son BOM : position ramenée au début du fichier.
         position = erreur.start + len(octets) - len(erreur.object)
@@ -151,6 +163,21 @@ def _lire_toml(chemin: Path, quoi: str) -> dict:
                                  f"{position}) ; l'enregistrer en UTF-8") from erreur
     except tomllib.TOMLDecodeError as erreur:
         raise ErreurBibliotheque(f"{chemin} : {erreur}") from erreur
+    if _contient_nul(contenu):
+        # Une chaîne avec NUL (écrite \u0000 en TOML) partirait vers les postes, qui la refusent (protocole, règle 1).
+        raise ErreurBibliotheque(f"{chemin} : chaîne qui contient le caractère NUL (U+0000, écrit \\u0000)")
+    return contenu
+
+
+def _contient_nul(valeur) -> bool:
+    """Vrai si une clé ou une chaîne de `valeur` (tables, tableaux imbriqués) contient le caractère NUL."""
+    if isinstance(valeur, str):
+        return "\x00" in valeur
+    if isinstance(valeur, dict):
+        return any(_contient_nul(cle) or _contient_nul(element) for cle, element in valeur.items())
+    if isinstance(valeur, list):
+        return any(_contient_nul(element) for element in valeur)
+    return False
 
 
 # --- Vérifications ----------------------------------------------------------------------------------
@@ -415,7 +442,7 @@ def lire_scenario(nom_ou_chemin: str | Path) -> dict:
     """Données d'un scénario, par son nom (fichier de `scenarios/` sans extension) ou par son chemin.
 
     Rend les données complétées : [identite] description (""), [simulation] acceleration (1.0) et pause (false),
-    barre_deg (0.0) de chaque navire.
+    [environnement] (chaque clé à 0.0, section absente comprise), barre_deg (0.0) de chaque navire.
     """
     chemin = _resoudre(nom_ou_chemin, chemin_scenario)
     donnees = _lire_toml(chemin, "scénario")
@@ -434,6 +461,16 @@ def lire_scenario(nom_ou_chemin: str | Path) -> dict:
     simulation["acceleration"] = v.nombre("[simulation] acceleration", simulation.get("acceleration", 1.0),
                                           0.0, bas_exclu=True)
     simulation["pause"] = v.booleen("[simulation] pause", simulation.get("pause", False))
+
+    environnement = v.table("[environnement]", donnees.get("environnement", {}))
+    v.inconnues("[environnement]", environnement, tuple(_CLES_ENVIRONNEMENT))
+    for cle, maximum in _CLES_ENVIRONNEMENT.items():
+        lieu = f"[environnement] {cle}"
+        if maximum is None:
+            environnement[cle] = v.nombre(lieu, environnement.get(cle, 0.0), 0.0, 360.0, haut_exclu=True)
+        else:
+            environnement[cle] = v.nombre(lieu, environnement.get(cle, 0.0), 0.0, maximum)
+    donnees["environnement"] = environnement
 
     if "navires" not in donnees:
         raise v.erreur("aucun navire : section [[navires]] absente")

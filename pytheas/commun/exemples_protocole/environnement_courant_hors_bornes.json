@@ -1,0 +1,13 @@
+{
+  "description": "courant seul (vent absent), vitesse et direction hors bornes : la trame est valide, le serveur borne",
+  "trame": "{\"type\":\"environnement\",\"id\":19,\"courant\":{\"vitesse\":12.5,\"direction\":-1.5}}",
+  "lu": {
+    "courant": {
+      "direction": -1.5,
+      "vitesse": 12.5
+    },
+    "id": 19.0,
+    "type": "environnement",
+    "vent": null
+  }
+}

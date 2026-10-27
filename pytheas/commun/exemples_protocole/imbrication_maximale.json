@@ -1,0 +1,7 @@
+{
+  "description": "champ inconnu de 31 tableaux imbriqués : 32 niveaux avec l'objet du message, IMBRICATION_MAX ; le champ est ignoré",
+  "trame": "{\"type\":\"au_revoir\",\"x\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}",
+  "lu": {
+    "type": "au_revoir"
+  }
+}

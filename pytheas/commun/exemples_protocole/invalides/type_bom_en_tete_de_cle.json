@@ -1,0 +1,5 @@
+{
+  "description": "U+FEFF écrit par l'échappement \\ufeff en tête de la clé type",
+  "trame": "{\"\\ufefftype\":\"fin\"}",
+  "motif": "règle 3 : pas de champ « type » (« \\ufefftype » est une autre clé, U+FEFF compris)"
+}

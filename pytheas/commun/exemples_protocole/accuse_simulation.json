@@ -1,0 +1,10 @@
+{
+  "description": "accusé d'un message simulation : ni ordres ni environnement (null)",
+  "trame": "{\"type\":\"accuse\",\"id\":14}",
+  "lu": {
+    "environnement": null,
+    "id": 14.0,
+    "ordres": null,
+    "type": "accuse"
+  }
+}

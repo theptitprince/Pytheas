@@ -1,0 +1,13 @@
+{
+  "description": "ordres de barre (10° à tribord) et de régime du poste",
+  "trame": "{\"type\":\"ordres\",\"id\":12,\"navire\":\"propre\",\"ordres\":{\"barre\":0.174532925199,\"regime\":1.2285}}",
+  "lu": {
+    "id": 12.0,
+    "navire": "propre",
+    "ordres": {
+      "barre": 0.174532925199,
+      "regime": 1.2285
+    },
+    "type": "ordres"
+  }
+}

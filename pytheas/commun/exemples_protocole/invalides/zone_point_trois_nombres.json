@@ -1,0 +1,5 @@
+{
+  "description": "point de terre à trois nombres",
+  "trame": "{\"type\":\"zone\",\"nom\":\"essai\",\"titre\":\"Zone d'essai\",\"synthetique\":true,\"centre\":{\"lat\":46.0,\"lon\":-6.0},\"emprise\":{\"n_min\":-12000.0,\"n_max\":12000.0,\"e_min\":-12000.0,\"e_max\":12000.0},\"profondeur\":null,\"terres\":[{\"nom\":\"x\",\"points\":[[0.0,0.0,0.0],[1.0,1.0],[0.0,1.0]]}],\"balises\":[{\"nom\":\"Passe 1\",\"genre\":\"laterale_tribord\",\"n\":-400.0,\"e\":-2500.0,\"lat\":45.9963967,\"lon\":-6.0322713},{\"nom\":\"Atterrissage\",\"genre\":\"eaux_saines\",\"n\":0.0,\"e\":-6500.0,\"lat\":45.9999692,\"lon\":-6.0839107},{\"nom\":\"Plateau Nord\",\"genre\":\"cardinale_nord\",\"n\":-861.19,\"e\":1300.0,\"lat\":45.9922509,\"lon\":-5.9832202}],\"attributions\":[\"Zone fictive (ETDEL) : ne pas utiliser pour la navigation\"]}",
+  "motif": "terres[0].points[0] : [n, e]"
+}

@@ -1,0 +1,12 @@
+{
+  "description": "accusé d'un message qui n'avait pas d'id",
+  "trame": "{\"type\":\"accuse\",\"id\":null,\"ordres\":{\"barre\":-0.5}}",
+  "lu": {
+    "environnement": null,
+    "id": null,
+    "ordres": {
+      "barre": -0.5
+    },
+    "type": "accuse"
+  }
+}

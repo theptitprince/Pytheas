@@ -1,0 +1,5 @@
+{
+  "description": "valeur d'ordre écrite en chaîne",
+  "trame": "{\"type\":\"ordres\",\"id\":1,\"navire\":\"propre\",\"ordres\":{\"barre\":\"0.1\"}}",
+  "motif": "ordres.barre : nombre attendu"
+}

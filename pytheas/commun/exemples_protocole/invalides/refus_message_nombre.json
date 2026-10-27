@@ -1,0 +1,5 @@
+{
+  "description": "message de refus qui n'est pas une chaîne",
+  "trame": "{\"type\":\"refus\",\"message\":3}",
+  "motif": "message : chaîne attendue"
+}

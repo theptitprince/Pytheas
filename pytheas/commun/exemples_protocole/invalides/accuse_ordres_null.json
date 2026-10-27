@@ -1,0 +1,5 @@
+{
+  "description": "valeur d'ordre retenue null",
+  "trame": "{\"type\":\"accuse\",\"id\":1,\"ordres\":{\"barre\":null}}",
+  "motif": "ordres.barre : nombre"
+}

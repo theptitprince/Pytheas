@@ -1,0 +1,5 @@
+{
+  "description": "vitesse du courant null",
+  "trame": "{\"type\":\"environnement\",\"id\":1,\"courant\":{\"vitesse\":null,\"direction\":1.0}}",
+  "motif": "courant.vitesse : nombre"
+}

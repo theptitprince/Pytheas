@@ -2,7 +2,7 @@
 """Lanceur de Pytheas (jalon J1b) : un double-clic pour s'exercer sur un seul PC.
 
     python -m pytheas.lanceur [--scenario essai_libre] [--sans-poste] [--godot CHEMIN] [--attente 120]
-                              [--port-tcp N] [--port-udp N] [--liste]
+                              [--port-tcp N] [--port-udp N] [--liste] [--sans-journaux]
     python -m pytheas [options]          même chose (point d'entrée unique)
     lancer_pytheas.bat [options]         double-clic, à la racine du dépôt
     Pytheas.exe [options]                exécutable construit (installation/construire.bat)
@@ -32,6 +32,22 @@ Les ports viennent de la configuration locale (où 0 vaut le port par défaut du
 et --port-udp les remplacent, et 0 y demande un port libre choisi par le système (essais). Le poste reçoit les ports
 réellement ouverts, lus sur la ligne PRET.
 
+Journaux : le serveur crée un dossier de session et l'annonce avant PRET (ligne « SESSION dossier=<chemin> »,
+`pytheas.serveur.journaux`). Le lanceur y écrit, par un thread à part (une écriture lente ne retient jamais le relais
+des sorties) :
+- `lanceur.log` : tout ce qu'il affiche (ses messages, la sortie relayée du serveur, celle du poste), chaque ligne
+  précédée de l'heure d'horloge ; les lignes d'avant l'annonce y sont reprises. Une trace Python imprévue du lanceur
+  y est ajoutée ;
+- `poste.log` : sortie standard et sortie d'erreur du poste, qu'il relaie aussi dans la console (« [poste] »). Les
+  messages de Godot et de ses scripts y sont : print, push_error, erreurs du moteur, et erreurs de script d'un poste
+  lancé par l'éditeur (godot --path phileas) ou exporté par installation/construire.ps1. Vérifié sur une
+  construction de brouillon (modèles d'export de Godot 4.7.2) : Phileas.exe exporté écrit bien sur ses sorties
+  redirigées, rien à reprendre de user://logs/godot.log. Un export de publication (--export-release) ne signale pas
+  du tout les erreurs de script GDScript, nulle part (ni sorties, ni godot.log) : construire.ps1 exporte donc en
+  débogage (--export-debug), qui les écrit sur la sortie d'erreur avec leur pile d'appels (« [erreurs] SCRIPT
+  ERROR … » dans poste.log).
+Sans annonce (serveur --sans-journaux, option --sans-journaux du lanceur), rien n'est écrit sur disque.
+
 Codes de sortie : SORTIE_NORMALE, SORTIE_SERVEUR, SORTIE_OPTIONS, SORTIE_POSTE, SORTIE_DELAI (ci-dessous).
 """
 
@@ -47,14 +63,16 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Mapping, Sequence, TextIO
+from typing import IO, Callable, Mapping, Sequence, TextIO
 
 import pytheas
 from pytheas.commun import chemins
 from pytheas.commun.bibliotheque import ErreurBibliotheque, lire_scenario, lister_scenarios
 from pytheas.commun.config import ConfigLocale, ErreurConfig, lire_config_locale
+from pytheas.serveur.journaux import DELAI_FERMETURE, LIGNE_SESSION, Ecrivain, horodatage
 
 # --- Codes de sortie ------------------------------------------------------------------------------
 SORTIE_NORMALE = 0     # poste fermé, ou arrêt demandé (Ctrl+C) ; serveur arrêté proprement ; --liste
@@ -75,10 +93,15 @@ VARIABLE_GODOT = "GODOT_PYTHEAS"            # posée par installation/installer_
 PHILEAS_EXPORTE = "Phileas.exe"             # poste exporté, à côté de Pytheas.exe (installation/construire.ps1)
 PROJET_PHILEAS = "phileas"                  # projet Godot, à la racine du dépôt
 AIDE_INSTALLER_GODOT = r"installation\installer_godot.bat"
+LANCEUR_LOG = "lanceur.log"                 # dans le dossier de session annoncé par le serveur
+POSTE_LOG = "poste.log"
+LIGNES_AVANT_SESSION = 1000                 # lignes gardées en attendant l'annonce du dossier de session
 
 _WINDOWS = sys.platform == "win32"
 # Ligne écrite par le serveur quand l'exercice est chargé et ses deux sockets ouvertes (contrat J1b, § 3.4).
 _MOTIF_PRET = re.compile(r"PRET tcp=(\d{1,5}) udp=(\d{1,5})")
+# Séquences de couleur des consoles (ESC [ … m), que Godot peut écrire : retirées des lignes relayées du poste.
+_COULEURS = re.compile(r"\x1b\[[0-9;]*m")
 # Objets tâches de Windows (winnt.h) : classe d'information et limite « terminer les processus à la fermeture ».
 _INFORMATION_LIMITES_ETENDUES = 9            # JobObjectExtendedLimitInformation
 _LIMITE_TERMINER_A_LA_FERMETURE = 0x2000     # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
@@ -93,7 +116,7 @@ def est_fige() -> bool:
 
 
 def commande_serveur(scenario: str, port_tcp: int, port_udp: int, adresse: str = ECOUTE_DEFAUT,
-                     executable: str | None = None, fige: bool | None = None) -> list[str]:
+                     executable: str | None = None, fige: bool | None = None, sans_journaux: bool = False) -> list[str]:
     """Ligne de commande du serveur : `python -m pytheas.serveur ...`, ou `Pytheas.exe serveur ...` une fois figé.
 
     `adresse` est celle que le poste utilisera : le serveur n'en reçoit l'option --ecoute que si elle diffère de
@@ -105,6 +128,8 @@ def commande_serveur(scenario: str, port_tcp: int, port_udp: int, adresse: str =
     commande = [*debut, "--scenario", scenario, "--port-tcp", str(port_tcp), "--port-udp", str(port_udp)]
     if adresse != ECOUTE_DEFAUT:
         commande += ["--ecoute", adresse]
+    if sans_journaux:
+        commande.append("--sans-journaux")
     return commande
 
 
@@ -117,6 +142,16 @@ def lire_ligne_pret(ligne: str) -> tuple[int, int] | None:
     if not (1 <= port_tcp <= 65535 and 1 <= port_udp <= 65535):
         return None
     return port_tcp, port_udp
+
+
+def lire_ligne_session(ligne: str) -> Path | None:
+    """Dossier de session si `ligne` est l'annonce `SESSION dossier=<chemin absolu>` du serveur et que ce dossier
+    existe, None sinon."""
+    texte = ligne.strip()
+    if not texte.startswith(LIGNE_SESSION):
+        return None
+    dossier = Path(texte[len(LIGNE_SESSION):])
+    return dossier if dossier.is_absolute() and dossier.is_dir() else None
 
 
 def ligne_de_commande(commande: Sequence[str]) -> str:
@@ -281,12 +316,26 @@ def trouver_poste(explicite: str | None, config_godot: str, racine: Path,
 
 # --- Journal --------------------------------------------------------------------------------------
 class Journal:
-    """Messages du lanceur et sortie relayée du serveur, une ligne entière à la fois (verrou entre threads)."""
+    """Messages du lanceur et sorties relayées du serveur et du poste, une ligne entière à la fois (verrou entre
+    threads).
+
+    Avec un dossier de session (`ouvrir_dossier`, sur l'annonce du serveur), chaque ligne affichée est aussi écrite,
+    précédée de l'heure d'horloge, dans lanceur.log, et les sorties du poste dans poste.log ; les lignes d'avant
+    l'annonce (LIGNES_AVANT_SESSION au plus) y sont reprises. Écritures par un thread à part (`Ecrivain`) : rien ici
+    n'attend le disque. `oublier_avant` : aucune annonce ne viendra, les lignes gardées sont oubliées.
+    """
 
     def __init__(self, sortie: TextIO | None = None, erreurs: TextIO | None = None) -> None:
         self._sortie = sortie
         self._erreurs = erreurs
         self._verrou = threading.Lock()
+        self._ecrivain: Ecrivain | None = None
+        self._avant: list[str] | None = []     # lignes de lanceur.log d'avant l'annonce ; None : plus gardées
+
+    @property
+    def dossier(self) -> Path | None:
+        """Dossier de session où le journal écrit, None s'il n'y en a pas (encore)."""
+        return None if self._ecrivain is None else self._ecrivain.dossier
 
     def _ecrire(self, texte: str, flux: TextIO | None) -> None:
         with self._verrou:
@@ -294,6 +343,15 @@ class Journal:
                 print(texte, file=flux, flush=True)
             except (OSError, ValueError):
                 pass   # console fermée : le relais doit continuer à vider la sortie du serveur
+            self._consigner(LANCEUR_LOG, texte)
+
+    def _consigner(self, fichier: str, texte: str) -> None:
+        """Verrou pris : ligne horodatée pour `fichier`, déposée sans attente (ou gardée jusqu'à l'annonce)."""
+        ligne = f"{horodatage()} {texte}\n"
+        if self._ecrivain is not None:
+            self._ecrivain.ecrire(fichier, ligne)
+        elif self._avant is not None and fichier == LANCEUR_LOG and len(self._avant) < LIGNES_AVANT_SESSION:
+            self._avant.append(ligne)
 
     def lanceur(self, message: str) -> None:
         self._ecrire(f"[lanceur] {message}", self._sortie or sys.stdout)
@@ -303,6 +361,46 @@ class Journal:
 
     def serveur(self, ligne: str) -> None:
         self._ecrire(f"[serveur] {ligne}", self._sortie or sys.stdout)
+
+    def poste(self, ligne: str, erreur: bool = False) -> None:
+        """Une ligne de la sortie standard (ou d'erreur) du poste : console et lanceur.log, et poste.log."""
+        self._ecrire(f"[poste] {ligne}", (self._erreurs or sys.stderr) if erreur else (self._sortie or sys.stdout))
+        with self._verrou:
+            self._consigner(POSTE_LOG, f"[{'erreurs' if erreur else 'sortie'}] {ligne}")
+
+    def trace(self, texte: str) -> None:
+        """Trace Python imprévue du lanceur : lanceur.log seulement (l'interpréteur l'affiche déjà en s'arrêtant)."""
+        with self._verrou:
+            self._consigner(LANCEUR_LOG, f"[lanceur] TRACE IMPRÉVUE :\n{texte.rstrip()}")
+
+    def ouvrir_dossier(self, dossier: Path) -> None:
+        """Dossier de session annoncé : lanceur.log et poste.log y sont écrits désormais (sans effet ensuite)."""
+        with self._verrou:
+            if self._ecrivain is not None:
+                return
+            self._ecrivain = Ecrivain(Path(dossier), "journaux-lanceur", (LANCEUR_LOG, POSTE_LOG),
+                                      signaler=self._signaler)
+            for ligne in self._avant or ():
+                self._ecrivain.ecrire(LANCEUR_LOG, ligne)
+            self._avant = None
+
+    def oublier_avant(self) -> None:
+        """Aucun dossier de session ne sera annoncé : les lignes gardées sont oubliées."""
+        with self._verrou:
+            self._avant = None
+
+    def fermer(self, delai: float = DELAI_FERMETURE) -> bool:
+        """Fait écrire ce qui reste ; False si l'écriture n'a pas fini en `delai` s (abandonnée)."""
+        with self._verrou:
+            ecrivain, self._avant = self._ecrivain, None
+        return True if ecrivain is None else ecrivain.fermer(delai)
+
+    def _signaler(self, texte: str) -> None:
+        """Écriture des journaux impossible (thread d'écriture) : dit sur la console seulement."""
+        try:
+            print(f"[lanceur] ERREUR : {texte}", file=self._erreurs or sys.stderr, flush=True)
+        except (OSError, ValueError):
+            pass
 
 
 # --- Processus ------------------------------------------------------------------------------------
@@ -417,6 +515,7 @@ class ProcessusServeur:
         self._processus: subprocess.Popen[bytes] | None = None
         self._lecteur: threading.Thread | None = None
         self._ports: tuple[int, int] | None = None
+        self.dossier_session: Path | None = None     # annoncé par le serveur avant PRET (ligne SESSION)
         self._pret = threading.Event()
         self._fin_sortie = threading.Event()
 
@@ -437,8 +536,15 @@ class ProcessusServeur:
                 ligne = brut.decode("utf-8", errors="replace").rstrip("\r\n")
                 self._journal.serveur(ligne)
                 if self._ports is None:
+                    if self.dossier_session is None:
+                        dossier = lire_ligne_session(ligne)
+                        if dossier is not None:
+                            self.dossier_session = dossier
+                            self._journal.ouvrir_dossier(dossier)
                     ports = lire_ligne_pret(ligne)
                     if ports is not None:
+                        if self.dossier_session is None:
+                            self._journal.oublier_avant()     # serveur sans journaux : pas d'annonce à attendre
                         self._ports = ports
                         self._pret.set()
         finally:
@@ -518,8 +624,34 @@ class ProcessusServeur:
 
 
 def demarrer_poste(commande: Sequence[str]) -> subprocess.Popen:
-    """Démarre le poste dans son propre groupe de processus ; sa sortie va directement à la console."""
-    return subprocess.Popen(list(commande), stdin=subprocess.DEVNULL, **_options_groupe())
+    """Démarre le poste dans son propre groupe de processus, sorties standard et d'erreur en tubes (`relayer_poste`
+    les vide et les relaie)."""
+    return subprocess.Popen(list(commande), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                            **_options_groupe())
+
+
+def relayer_poste(processus: subprocess.Popen, journal: Journal) -> list[threading.Thread]:
+    """Un thread par sortie du poste (si elle est en tube) : chaque ligne relayée au journal (console, lanceur.log,
+    poste.log), tube vidé jusqu'au bout pour que le poste ne soit jamais bloqué en écriture."""
+    threads = []
+    for flux, erreur in ((processus.stdout, False), (processus.stderr, True)):
+        if flux is None:
+            continue
+        thread = threading.Thread(target=_relayer_flux, args=(flux, journal, erreur), daemon=True,
+                                  name=f"relais-poste-{'erreurs' if erreur else 'sortie'}")
+        thread.start()
+        threads.append(thread)
+    return threads
+
+
+def _relayer_flux(flux: IO[bytes], journal: Journal, erreur: bool) -> None:
+    try:
+        for brut in iter(flux.readline, b""):
+            journal.poste(_COULEURS.sub("", brut.decode("utf-8", errors="replace").rstrip("\r\n")), erreur)
+    except (OSError, ValueError):
+        pass
+    finally:
+        flux.close()
 
 
 def fermer_poste(processus: subprocess.Popen, journal: Journal, delai: float | None = None) -> None:
@@ -602,13 +734,15 @@ class Lancement:
     """Un lancement : le serveur, puis le poste (sauf --sans-poste) ; `nettoyer` arrête ce qui tourne encore."""
 
     def __init__(self, scenario: str, config: ConfigLocale, port_tcp: int, port_udp: int, poste: Poste | None,
-                 attente: float, journal: Journal) -> None:
+                 attente: float, journal: Journal, sans_journaux: bool = False) -> None:
         self.config = config
         self.poste = poste
         self.attente = attente
         self.journal = journal
-        self.serveur = ProcessusServeur(commande_serveur(scenario, port_tcp, port_udp, config.adresse), journal)
+        self.serveur = ProcessusServeur(commande_serveur(scenario, port_tcp, port_udp, config.adresse,
+                                                         sans_journaux=sans_journaux), journal)
         self.processus_poste: subprocess.Popen | None = None
+        self._relais_poste: list[threading.Thread] = []
 
     def derouler(self) -> int:
         """Démarre le serveur, attend PRET, démarre le poste et attend la fin de l'un des deux ; rend le code de
@@ -630,6 +764,8 @@ class Lancement:
                      "(option --attente pour attendre plus longtemps).")
             return SORTIE_DELAI
         j.lanceur(f"Serveur prêt : TCP {port_tcp}, UDP {port_udp}.")
+        if self.serveur.dossier_session is not None:
+            j.lanceur(f"Journaux de session : {self.serveur.dossier_session}")
 
         if self.poste is None:
             j.lanceur("Serveur seul (--sans-poste) : Ctrl+C pour l'arrêter.")
@@ -644,6 +780,7 @@ class Lancement:
         except OSError as erreur:
             j.erreur(f"poste impossible à démarrer : {erreur}")
             return SORTIE_POSTE
+        self._relais_poste = relayer_poste(self.processus_poste, j)
         while True:
             code_poste = self.processus_poste.poll()
             if code_poste is not None:
@@ -662,6 +799,8 @@ class Lancement:
         fallu l'arrêter, None sinon."""
         if self.processus_poste is not None:
             fermer_poste(self.processus_poste, self.journal)
+            for relais in self._relais_poste:      # dernières lignes du poste
+                relais.join(DELAI_FIN_RELAIS)
         if not self.serveur.demarre:
             return None
         if not self.serveur.en_vie():
@@ -713,14 +852,16 @@ def executer(args: argparse.Namespace, journal: Journal) -> int:
 
     port_tcp = config.port_tcp if args.port_tcp is None else args.port_tcp
     port_udp = config.port_udp if args.port_udp is None else args.port_udp
-    lancement = Lancement(scenario, config, port_tcp, port_udp, poste, args.attente, journal)
+    lancement = Lancement(scenario, config, port_tcp, port_udp, poste, args.attente, journal,
+                          sans_journaux=args.sans_journaux)
     try:
         code = lancement.derouler()
     except KeyboardInterrupt:
         journal.lanceur("Arrêt demandé.")
         code = SORTIE_NORMALE
     except BaseException:
-        # Erreur imprévue du lanceur : ni poste ni serveur orphelins ; l'erreur suit ensuite son cours.
+        # Erreur imprévue du lanceur : ni poste ni serveur orphelins ; l'erreur suit ensuite son cours (`principal`
+        # en écrit la trace dans lanceur.log).
         lancement.forcer()
         raise
     try:
@@ -767,6 +908,8 @@ def analyser(arguments: Sequence[str] | None = None) -> argparse.Namespace:
     p.add_argument("--port-udp", type=_port, metavar="N",
                    help="port UDP du serveur (défaut : configuration locale ; 0 : port libre choisi par le système)")
     p.add_argument("--liste", action="store_true", help="affiche les scénarios de la bibliothèque et s'arrête")
+    p.add_argument("--sans-journaux", action="store_true",
+                   help="sans dossier de session : ni le serveur ni le lanceur n'écrivent de journaux sur disque")
     p.add_argument("--version", action="version", version=f"Pytheas {pytheas.__version__}")
     return p.parse_args(arguments)
 
@@ -804,13 +947,18 @@ def principal(arguments: Sequence[str] | None = None) -> int:
             numero = getattr(signal, nom, None)
             if numero is not None:
                 precedents[numero] = signal.signal(numero, _interrompre)
+    journal = Journal()
     try:
-        code = executer(args, Journal())
+        code = executer(args, journal)
     except KeyboardInterrupt:      # Ctrl+C avant le démarrage du serveur : rien à arrêter
         code = SORTIE_NORMALE
+    except Exception:              # erreur imprévue : sa trace aussi dans lanceur.log, puis elle suit son cours
+        journal.trace(traceback.format_exc())
+        raise
     finally:
         for numero, gestionnaire in precedents.items():
             signal.signal(numero, gestionnaire)
+        journal.fermer()
     if code != SORTIE_NORMALE and console_propre():
         _attendre_entree()
     return code

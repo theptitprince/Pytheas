@@ -209,8 +209,8 @@ def environnement_essai(donnees: dict) -> EnvironnementLocal:
 def _monde(modele: ModeleNavire, etat: EtatNavire, dt: float, env: EnvironnementLocal | None) -> Monde:
     env = env or EnvironnementLocal()
 
-    def fournisseur(nom: str, etat_navire: EtatNavire, numero_pas: int) -> tuple[EnvironnementLocal, dict]:
-        return env, etat_navire.aleas            # environnement fixe, aucun aléa consommé
+    def fournisseur(nom: str, etat_navire: EtatNavire, numero_pas: int, reglages) -> tuple[EnvironnementLocal, dict]:
+        return env, etat_navire.aleas            # environnement fixe (réglages du monde ignorés), aucun aléa consommé
 
     monde = Monde(dt=dt, environnement=fournisseur)
     monde.ajouter_navire(NOM_NAVIRE, modele, etat.copie())

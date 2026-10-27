@@ -1,0 +1,5 @@
+{
+  "description": "simulation où pause et accélération sont null",
+  "trame": "{\"type\":\"simulation\",\"id\":1,\"pause\":null,\"acceleration\":null}",
+  "motif": "au moins l'un non null"
+}

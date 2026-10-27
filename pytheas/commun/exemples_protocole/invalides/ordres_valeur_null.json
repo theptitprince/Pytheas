@@ -1,0 +1,5 @@
+{
+  "description": "valeur d'ordre null",
+  "trame": "{\"type\":\"ordres\",\"id\":1,\"navire\":\"propre\",\"ordres\":{\"barre\":null}}",
+  "motif": "ordres.barre : nombre attendu"
+}

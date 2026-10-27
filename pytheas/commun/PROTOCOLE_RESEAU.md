@@ -1,0 +1,521 @@
+<!-- ETDEL © 2026 — protocole réseau de Pytheas, version 0 : spécification normative des messages -->
+# Protocole réseau de Pytheas — version 0
+
+Ce document est la **spécification normative** du protocole entre le serveur de simulation Pytheas et ses clients
+(poste Phileas, outils Python) : transport, codage, déroulement d'une session, messages, règles de lecture et forme
+canonique. Les deux mises en œuvre le suivent à la lettre :
+
+- Python : `pytheas/commun/protocole.py` (constantes, codage, `lire_message`), `pytheas/serveur/reseau.py` (serveur) ;
+- GDScript : `phileas/reseau/protocole.gd` et `phileas/reseau/client_pytheas.gd` (poste Phileas).
+
+Le jeu de trames d'exemple `exemples_protocole/` (§ 11) sert d'essai commun aux deux mises en œuvre : chaque trame
+valide doit être lue à l'identique (même forme canonique) et chaque trame invalide refusée, des deux côtés.
+
+Python calcule, Godot affiche : tout passe par le réseau, même sur un seul PC. Toute évolution du protocole passe par
+l'agent principal ; PROTOCOLE augmente dès qu'un message existant ne se relit plus. Un ajout compatible (champ
+facultatif, nouveau message) garde la version.
+
+| Version de Pytheas | Contenu du protocole 0 |
+|---|---|
+| 0.3.0 (J1b) | Session, description du monde, ordres, simulation, états |
+| 0.4.0 | Prédiction de manœuvre (`bienvenue.prediction`, `v_avant`, `v_arriere`, message `prediction`) ; vent et courant uniformes (message `environnement`, `accuse.environnement`, `etat.environnement`) ; forme canonique et trames d'exemple |
+
+## 1. Transport
+
+- **TCP**, port `PORT_TCP_DEFAUT` du serveur : une session par client. Messages fiables et ordonnés dans les deux
+  sens : présentation, description du monde, ordres, réglages de la simulation et de l'environnement, accusés et
+  erreurs.
+- **UDP**, port `PORT_UDP_DEFAUT` du serveur : états publiés toutes les `periode_etats` secondes d'horloge et
+  prédictions de manœuvre (perte tolérée, rien n'est renvoyé à la demande). Le client s'abonne en envoyant depuis sa
+  socket UDP un datagramme `abonnement` qui porte son jeton de session, vers le port UDP du serveur ; le serveur
+  envoie états et prédictions à l'adresse source de ce datagramme. Le client renouvelle l'abonnement toutes les
+  `PERIODE_ABONNEMENT` secondes ; sans renouvellement pendant `DUREE_ABONNEMENT` secondes, il expire. Il prend fin
+  avec la session TCP.
+- **Horloge** : une seule heure de simulation, celle du serveur (`heure` = `pas` × `dt`).
+- Les ports par défaut valent 0 dans `config_locale.toml` ; le pare-feu de Windows doit laisser passer les deux.
+
+## 2. Codage
+
+- Un message est un objet JSON (RFC 8259) en UTF-8, qui a un champ `"type"` (chaîne).
+- TCP : un message par ligne, terminé par `"\n"` ; une ligne fait au plus `TAILLE_MAX_LIGNE` octets, fin de ligne
+  comprise.
+- UDP : un message par datagramme, au plus `TAILLE_MAX_DATAGRAMME` octets.
+- Nombres : NaN et infinis interdits (ni constantes `NaN`, `Infinity`, ni nombre hors des flottants doubles comme
+  `1e400`). Une grandeur sans objet ou infinie (profondeur en eau profonde, route fond à l'arrêt) vaut `null`, de
+  même qu'un nombre non fini de l'état (calcul divergent : voir `etat`). Les entiers (pas, id, numéros) restent sous
+  2⁵³ : Godot lit tous les nombres JSON en flottant double.
+- Unités SI ; angles en radians ; caps, routes et directions publiés dans [0, 2π[ ; positions dans le plan de calcul
+  de la zone (`n` vers le Nord grille, `e` vers l'Est, en m ; cahier § 4.7) et en WGS84 (`lat`, `lon` en degrés
+  décimaux, positifs au Nord et à l'Est). Régimes en tr/s. L'affichage marin (nœuds, degrés et minutes, tr/min) est
+  fait par les clients.
+- Objets et tableaux imbriqués sur `IMBRICATION_MAX` niveaux au plus.
+- Un champ inconnu est ignoré (ajout compatible) ; un `"type"` inconnu reçu par le serveur vaut une erreur.
+
+## 3. Déroulement d'une session
+
+```
+1. client → serveur, TCP   bonjour
+2. serveur → client, TCP   bienvenue, puis zone, puis navires        (ou refus, puis fermeture)
+3. client → serveur, UDP   abonnement, puis toutes les PERIODE_ABONNEMENT s
+   serveur → client, UDP   etat, toutes les periode_etats s, tant que l'abonnement vit ;
+                           prediction, à chaque nouvelle prédiction et au moins toutes les PERIODE_PREDICTION s
+4. client → serveur, TCP   ordres, simulation, environnement
+   serveur → client, TCP   accuse ou erreur, un par message, dans l'ordre
+5. client → serveur, TCP   au_revoir, ou simple fermeture ; à son arrêt, le serveur envoie fin à chaque client.
+```
+
+`"id"` : entier ≥ 0 choisi par le client dans `ordres`, `simulation` et `environnement`, rendu dans l'accusé ou
+l'erreur (`null` si le message n'en avait pas).
+
+## 4. Lecture des messages et forme canonique
+
+Une **trame** est le texte d'un message : la ligne TCP sans sa fin de ligne, ou le datagramme. Lire une trame, c'est
+la valider selon ce document puis la rendre sous sa **forme canonique**, la même des deux côtés. Python :
+`protocole.lire_message(trame)` (forme canonique, ou `ErreurProtocole` avec le motif) ; GDScript : son pendant dans
+`phileas/reseau/protocole.gd`.
+
+### 4.1 Types des champs
+
+| Type | Valeur JSON admise |
+|---|---|
+| nombre | nombre JSON fini ; `true` et `false` ne sont pas des nombres |
+| entier | nombre de valeur entière, de 0 à 2⁵³ − 1 (9 007 199 254 740 991) ; s'écrit `12`, `12.0` ou `1.2e1` |
+| chaîne | chaîne JSON (UTF-8) |
+| booléen | `true` ou `false` |
+| objet, tableau | objet JSON, tableau JSON |
+| réglages | objet `{"vent": vecteur, "courant": vecteur}`, les deux obligatoires |
+| vecteur | objet `{"vitesse": nombre, "direction": nombre}`, les deux obligatoires |
+| X ou null | X, ou `null` |
+
+### 4.2 Règles de lecture
+
+Une trame est **valide** si toutes ces conditions sont remplies ; sinon elle est refusée en entier, jamais lue à
+moitié.
+
+1. Texte JSON (RFC 8259, syntaxe stricte) en UTF-8 (RFC 3629), un seul objet (des blancs JSON peuvent l'entourer,
+   une fin de ligne finale comprise) ; ni NaN, ni infini, ni nombre hors des flottants doubles, qu'il soit écrit
+   avec un point, un exposant ou en entier (`1e400`, ou 1 suivi de 400 zéros), **nulle part dans la trame** (champs
+   inconnus compris) ; chaînes en UTF-8 après échappements (un échappement `\uD800` à `\uDFFF` doit former une
+   paire de demi-codets : un demi-codet isolé est refusé) ; aucune chaîne ni clé ne contient le caractère NUL
+   (U+0000, qui ne s'écrit que `\u0000` : une chaîne de Godot ne peut pas le contenir), là non plus nulle part
+   dans la trame ; objets et tableaux imbriqués sur `IMBRICATION_MAX` niveaux au plus, l'objet du message étant le
+   niveau 1 (`{"type": "x", "a": [[1]]}` a 3 niveaux). Tout autre caractère est gardé tel quel, partout : un U+FEFF
+   (marque d'ordre des octets), écrit `\ufeff` ou en octets `EF BB BF`, en tête d'une chaîne ou d'une clé en fait
+   partie (`"\ufefftype"` n'est pas la clé `"type"`).
+2. Taille de la trame, sans fin de ligne finale : au plus `TAILLE_MAX_LIGNE` − 1 octets pour un message TCP, au plus
+   `TAILLE_MAX_DATAGRAMME` octets pour un message UDP (`abonnement`, `etat`, `prediction`).
+3. `"type"` présent : l'une des quinze chaînes des § 5 à 7.
+4. Chaque champ **obligatoire** est présent ; chaque champ présent, obligatoire ou facultatif, a le type documenté ;
+   `null` n'est admis que pour un champ « ou null » ; les contraintes documentées sont tenues.
+5. Les champs inconnus, à tout niveau d'un objet documenté, sont ignorés.
+
+### 4.3 Forme canonique
+
+La forme canonique d'une trame valide est un objet JSON :
+
+- qui contient `"type"` et exactement les champs documentés de chaque objet (champs inconnus retirés) ;
+- où chaque champ facultatif absent prend sa **valeur par défaut** documentée (`null` pour un champ « ou null ») ;
+- où **tous les nombres sont des flottants**, entiers compris (`12` se lit 12.0), et où `null` est conservé ;
+- où zéro est toujours +0.0 : un zéro négatif (`-0`, `-0.0`, `-0e5`), dans un champ nombre comme dans un champ
+  entier, se lit 0.0 ;
+- où les tableaux gardent leur ordre, et où les tables libres (`ordres` : nom de commande → valeur) gardent toutes
+  leurs entrées ;
+- **trié** quand il est écrit : clés dans l'ordre de leurs points de code, à tout niveau (fichiers d'exemple).
+
+Deux formes canoniques sont égales si elles ont les mêmes clés, les mêmes chaînes et booléens, les mêmes `null` et
+les mêmes nombres au bit près (comparaison exacte des flottants doubles, aucune tolérance, signe de zéro compris :
+la comparaison porte sur le motif binaire IEEE 754, pas sur l'égalité des nombres, pour laquelle −0.0 = +0.0).
+
+### 4.4 Précision des nombres
+
+Un nombre JSON se lit au flottant double le plus proche (IEEE 754, arrondi au plus près). Python le fait (`json`).
+Phileas le fait aussi, avec son propre lecteur JSON (`phileas/reseau/json_strict.gd` : syntaxe stricte de la
+RFC 8259, UTF-8 vérifié, chemin rapide de Clinger (1990), sinon correction exacte en entiers) : il lit chaque trame
+au bit près comme Python, y compris les nombres de 17 chiffres significatifs que le serveur publie dans l'état
+(vérifié sur 60 000 nombres, et à chaque passage des essais de `tests/interface/test_phileas.py`).
+
+La classe `JSON` de Godot 4.7.2 ne lit pas toujours au plus près. Mesure sur 24 000 nombres tirés au hasard
+(version 0.4.0) : elle lit exactement tout nombre écrit avec au plus 15 chiffres significatifs D et une échelle de
+10^−22 à 10^22 (valeur D·10^k, |k| ≤ 22 : le « chemin rapide » de Clinger) et tout entier écrit sans point ni
+exposant jusqu'à 2⁵³, mais s'écarte jusqu'à 7·10² ulps (écart relatif d'environ 2·10⁻¹³) au-delà, et
+`9007199254740991.0` devient 9007199254740990 ; elle admet aussi des écritures que la RFC 8259 refuse (virgule
+finale, `01`, `1.`). Un client Godot ne lit donc pas le protocole avec elle. Les trames d'exemple (§ 11) n'emploient
+de toute façon que des nombres qu'elle lit exactement (au plus 15 chiffres significatifs et une échelle dans
+[10^−22, 10^22], ou un entier sans point ni exposant jusqu'à 2⁵³ ; vérifié par l'essai Python), hors les nombres hors
+des flottants des trames invalides.
+
+## 5. Messages TCP du client
+
+### bonjour
+
+```json
+{"type": "bonjour", "protocole": 0, "client": "phileas", "version": "0.4.0", "role": "poste"}
+```
+
+Premier message obligatoire. Un autre premier message, ou une version de protocole différente, vaut `refus` puis
+fermeture.
+
+| Champ | Type | Présence (défaut) | Sens |
+|---|---|---|---|
+| protocole | entier, égal à `PROTOCOLE` | obligatoire | version du protocole parlée par le client |
+| client | chaîne | facultatif (`""`) | nom du programme client |
+| version | chaîne | facultatif (`""`) | version du programme client |
+| role | chaîne | facultatif (`"poste"`) | `"poste"` en J1b (instructeur, supervision, gnomon plus tard) |
+
+### ordres
+
+```json
+{"type": "ordres", "id": 12, "navire": "propre", "ordres": {"barre": 0.17, "regime": 1.2}}
+```
+
+| Champ | Type | Présence (défaut) | Sens |
+|---|---|---|---|
+| id | entier ou null | facultatif (`null`) | rendu dans l'accusé ou l'erreur |
+| navire | chaîne non vide | obligatoire | navire de l'exercice |
+| ordres | objet non vide : nom de commande → nombre | obligatoire | seules les commandes présentes changent |
+
+Commandes connues : celles de la liste `commandes` du navire (message `navires`) : `"barre"` (rad, > 0 à tribord),
+`"regime"` (tr/s). Un nom de navire ou de commande inconnu fait refuser tout le message par le serveur (`erreur`,
+rien n'est appliqué). Une valeur hors limites est bornée (barre à ±`barre_max`, régime à [`regime_min`,
+`regime_max`]) ; l'accusé rend les valeurs retenues. Appliqués au début du pas suivant et journalisés avec son
+numéro (cahier § 4.8).
+
+### simulation
+
+```json
+{"type": "simulation", "id": 13, "pause": true, "acceleration": 5.0}
+```
+
+| Champ | Type | Présence (défaut) | Sens |
+|---|---|---|---|
+| id | entier ou null | facultatif (`null`) | rendu dans l'accusé ou l'erreur |
+| pause | booléen ou null | facultatif (`null` : inchangée) | pause de la simulation |
+| acceleration | nombre > 0, ou null | facultatif (`null` : inchangée) | facteur d'accélération du temps réel |
+
+Au moins l'un de `pause` et `acceleration` n'est pas `null`. Le serveur refuse (`erreur`) une accélération
+au-delà de son maximum (20, ×1 à ×20 au cahier § 3).
+
+### environnement
+
+```json
+{"type": "environnement", "id": 14, "vent": {"vitesse": 10.0, "direction": 4.712389}, "courant": {"vitesse": 0.5, "direction": 1.570796}}
+```
+
+Vent et courant uniformes de l'exercice (0.4.0), voir § 8.
+
+| Champ | Type | Présence (défaut) | Sens |
+|---|---|---|---|
+| id | entier ou null | facultatif (`null`) | rendu dans l'accusé ou l'erreur |
+| vent | vecteur ou null | facultatif (`null` : inchangé) | vent vrai moyen à 10 m : vitesse (m/s), direction vraie **d'où il vient** (rad) |
+| courant | vecteur ou null | facultatif (`null` : inchangé) | courant : vitesse (m/s), direction vraie **vers où il porte** (rad) |
+
+Au moins l'un de `vent` et `courant` n'est pas `null` ; un vecteur présent remplace à la fois la vitesse et la
+direction. Hors bornes, une valeur est ramenée dans ses bornes et l'accusé rend les valeurs retenues : vitesse du
+vent dans [0, `VENT_MAX`], du courant dans [0, `COURANT_MAX`], direction quelconque ramenée dans [0, 2π[.
+Appliqué au début du pas suivant et journalisé avec son numéro, comme les ordres.
+
+### au_revoir
+
+```json
+{"type": "au_revoir"}
+```
+
+Aucun champ (un champ présent, `id` compris, même mal formé, est un champ inconnu, ignoré : règle 5). Le serveur
+ferme la session, sans réponse.
+
+## 6. Messages TCP du serveur
+
+### bienvenue
+
+```json
+{"type": "bienvenue", "protocole": 0, "serveur": "pytheas", "version": "0.4.0", "session": "<32 chiffres hexadécimaux>", "port_udp": 47301, "dt": 0.02, "periode_etats": 0.1, "scenario": {"nom": "essai_libre", "titre": "..."}, "navire_joue": "propre", "prediction": {"horizon": 600.0, "echantillon": 5.0}}
+```
+
+| Champ | Type | Présence (défaut) | Sens |
+|---|---|---|---|
+| protocole | entier, égal à `PROTOCOLE` | obligatoire | |
+| serveur | chaîne | facultatif (`""`) | nom du serveur |
+| version | chaîne | facultatif (`""`) | version du serveur |
+| session | chaîne de 32 chiffres hexadécimaux (`0`–`9`, `a`–`f`, `A`–`F`, sans signe ni préfixe) | obligatoire | jeton de session, secret partagé, porté par l'abonnement UDP |
+| port_udp | entier dans [1, 65535] | obligatoire | port UDP du serveur, qui fait foi pour l'abonnement |
+| dt | nombre > 0 | obligatoire | s, pas de la simulation |
+| periode_etats | nombre > 0 | obligatoire | s d'horloge entre deux états publiés |
+| scenario | objet `{nom, titre}` | obligatoire | `nom` : chaîne, obligatoire ; `titre` : chaîne, facultatif (défaut : la valeur de `nom`) |
+| navire_joue | chaîne | obligatoire | navire commandé par le poste |
+| prediction | objet `{horizon, echantillon}` ou null | facultatif (`null`) | `null` : le serveur ne prédit pas ; sinon `horizon` (nombre > 0, s de simulation couvertes par chaque prédiction) et `echantillon` (nombre > 0, s entre deux points) ; un poste ne montre pas de prédiction au-delà de l'horizon |
+
+### refus
+
+```json
+{"type": "refus", "message": "protocole 1 non pris en charge (serveur : protocole 0)"}
+```
+
+| message | chaîne | facultatif (`""`) | motif ; le serveur ferme ensuite |
+|---|---|---|---|
+
+Envoyé pour une version de protocole différente, ou un premier message qui n'est pas un `bonjour` conforme.
+
+### zone
+
+```
+{"type": "zone", "nom": "essai", "titre": "...", "synthetique": true, "centre": {"lat": deg, "lon": deg}, "emprise": {"n_min": m, "n_max": m, "e_min": m, "e_max": m}, "profondeur": null, "terres": [{"nom": "...", "points": [[n, e], ...]}], "balises": [{"nom": "...", "genre": "cardinale_nord", "n": m, "e": m, "lat": deg, "lon": deg}], "attributions": ["..."]}
+```
+
+| Champ | Type | Présence (défaut) | Sens |
+|---|---|---|---|
+| nom | chaîne | obligatoire | dossier de la zone dans la bibliothèque |
+| titre | chaîne | facultatif (la valeur de `nom`) | titre lisible |
+| synthetique | booléen | obligatoire | zone fictive (aucune donnée tierce) |
+| centre | objet `{lat, lon}`, deux nombres | obligatoire | origine du plan de calcul (degrés WGS84) |
+| emprise | objet `{n_min, n_max, e_min, e_max}`, quatre nombres, `n_min` < `n_max` et `e_min` < `e_max` | obligatoire | rectangle du plan de calcul couvert (m) |
+| profondeur | nombre ou null | obligatoire | m ; `null` : eau profonde partout (J1b) |
+| terres | tableau d'objets `{nom, points}` | obligatoire | polygones simples, fermés implicitement, sens quelconque ; `nom` : chaîne, facultatif (`""`) ; `points` : tableau d'au moins 3 points `[n, e]` (tableaux de exactement deux nombres) |
+| balises | tableau d'objets `{nom, genre, n, e, lat, lon}` | obligatoire | `nom`, `genre` : chaînes ; `n`, `e` (m), `lat`, `lon` (degrés) : nombres ; `genre` : l'un de `GENRES_BALISES` (balisage AISM, région A) ; un genre inconnu est lu tel quel (symbole générique) |
+| attributions | tableau de chaînes | facultatif (`[]`) | mentions de source à afficher |
+
+### navires
+
+```
+{"type": "navires", "navires": [{"nom": "propre", "modele": "kvlcc2", "titre": "KVLCC2", "type_navire": "...", "joue": true, "Lpp": m, "B": m, "d": m, "nombre_safrans": 1, "barre_max": rad, "vitesse_barre": rad/s, "nombre_helices": 1, "regime_min": tr/s, "regime_max": tr/s, "transmetteur": [{"position": "stop", "libelle": "Stop", "regime": tr/s}, ...], "commandes": ["barre", "regime"]}]}
+```
+
+`navires` : tableau d'objets, un par navire de l'exercice, dans l'ordre du scénario.
+
+| Champ | Type | Présence (défaut) | Sens |
+|---|---|---|---|
+| nom | chaîne | obligatoire | identifiant dans l'exercice |
+| modele | chaîne | facultatif (`""`) | navire de la bibliothèque |
+| titre | chaîne | facultatif (la valeur de `nom`) | titre lisible |
+| type_navire | chaîne | facultatif (`""`) | |
+| joue | booléen | obligatoire | navire joué |
+| Lpp, B | nombres > 0 | obligatoires | m |
+| d | nombre | obligatoire | m, tirant d'eau |
+| nombre_safrans, nombre_helices | entiers | obligatoires | |
+| barre_max | nombre ≥ 0 | obligatoire | rad |
+| vitesse_barre | nombre | obligatoire | rad/s |
+| regime_min, regime_max | nombres, `regime_min` ≤ `regime_max` | obligatoires | tr/s ; `regime_min` vaut 0 en J1b (marche arrière : J4) |
+| transmetteur | tableau d'objets `{position, libelle, regime}`, régimes non décroissants | obligatoire | positions du transmetteur d'ordres ; `position` : chaîne, obligatoire ; `libelle` : chaîne, facultatif (la valeur de `position`) ; `regime` : nombre (tr/s), obligatoire |
+| commandes | tableau de chaînes | obligatoire | commandes que le navire accepte dans `ordres` |
+
+### accuse
+
+```json
+{"type": "accuse", "id": 12, "ordres": {"barre": 0.17, "regime": 1.2}}
+{"type": "accuse", "id": 14, "environnement": {"vent": {"vitesse": 10.0, "direction": 4.712389}, "courant": {"vitesse": 0.5, "direction": 1.570796}}}
+```
+
+| Champ | Type | Présence (défaut) | Sens |
+|---|---|---|---|
+| id | entier ou null | facultatif (`null`) | id du message accepté |
+| ordres | objet (nom de commande → nombre) ou null | facultatif (`null`) | en réponse à `ordres` : valeurs retenues après bornage |
+| environnement | réglages ou null | facultatif (`null`) | en réponse à `environnement` : vent et courant retenus après bornage, tous deux, tels qu'ils s'appliqueront |
+
+### erreur
+
+```json
+{"type": "erreur", "id": 12, "message": "navire inconnu : « autre » (navires : propre)"}
+```
+
+| Champ | Type | Présence (défaut) | Sens |
+|---|---|---|---|
+| id | entier ou null | facultatif (`null`) | id du message fautif, `null` s'il n'en avait pas ou s'il était illisible |
+| message | chaîne | obligatoire | motif |
+
+### fin
+
+```json
+{"type": "fin", "message": "arrêt du serveur"}
+```
+
+| message | chaîne | facultatif (`""`) | arrêt du serveur ; il ferme ensuite |
+|---|---|---|---|
+
+## 7. Messages UDP
+
+### abonnement (client → serveur)
+
+```json
+{"type": "abonnement", "session": "<jeton>"}
+```
+
+| session | chaîne | obligatoire | jeton de bienvenue ; un jeton inconnu est ignoré sans réponse |
+|---|---|---|---|
+
+### etat (serveur → client)
+
+```
+{"type": "etat", "pas": 1234, "heure": 24.68, "pause": false, "acceleration": 1.0, "retard": 0.0, "navires": [{"nom": "propre", "n": m, "e": m, "lat": deg, "lon": deg, "cap_grille": rad, "cap_vrai": rad, "u": m/s, "v": m/s, "r": rad/s, "vitesse_fond": m/s, "route_fond": rad, "vitesse_surface": m/s, "v_avant": m/s, "v_arriere": m/s, "barre_ordonnee": rad, "barres": [rad], "regime_ordonne": tr/s, "regimes": [tr/s], "alertes": []}], "environnement": {"vent": {"vitesse": m/s, "direction": rad}, "courant": {"vitesse": m/s, "direction": rad}}}
+```
+
+| Champ | Type | Présence (défaut) | Sens |
+|---|---|---|---|
+| pas | entier | obligatoire | numéro du pas publié |
+| heure | nombre | obligatoire | s de simulation, `pas` × `dt` |
+| pause | booléen | obligatoire | |
+| acceleration | nombre | obligatoire | |
+| retard | nombre | obligatoire | s de simulation en retard sur l'horloge |
+| navires | tableau d'objets (ci-dessous) | obligatoire | navires de l'exercice, dans l'ordre du scénario |
+| environnement | réglages | facultatif (calme : les quatre nombres à 0.0) | vent et courant **en vigueur au pas publié** (0.4.0 ; absent d'un serveur antérieur) |
+
+Chaque navire :
+
+| Champ | Type | Présence (défaut) | Sens |
+|---|---|---|---|
+| nom | chaîne | obligatoire | |
+| n, e | nombres ou null | obligatoires | m, plan de calcul |
+| lat, lon | nombres ou null | obligatoires | degrés WGS84 |
+| cap_grille, cap_vrai | nombres ou null | obligatoires | rad, [0, 2π[ ; cap vrai = cap grille + γ (convergence des méridiens) |
+| u, v, r | nombres ou null | obligatoires | vitesses fond, repère navire : m/s, m/s, rad/s (r > 0 : abattée sur tribord) |
+| vitesse_fond | nombre ou null | obligatoire | m/s |
+| route_fond | nombre ou null | obligatoire | rad, vraie ; `null` sous `VITESSE_ROUTE_MIN` |
+| vitesse_surface | nombre ou null | obligatoire | m/s, norme de la vitesse relative à l'eau (u_r, v_r) |
+| v_avant, v_arriere | nombres ou null | facultatifs (`null`) | m/s, vitesses fond transversales (0.4.0), voir ci-dessous |
+| barre_ordonnee | nombre ou null | obligatoire | rad |
+| barres | tableau de (nombre ou null) | obligatoire | rad, barre réelle de chaque safran |
+| regime_ordonne | nombre ou null | obligatoire | tr/s |
+| regimes | tableau de (nombre ou null) | obligatoire | tr/s, régime réel de chaque hélice |
+| alertes | tableau de chaînes | obligatoire | parmi `ALERTES` ; vide en temps normal |
+
+- Le client écarte un état dont le pas est inférieur au dernier reçu (datagrammes déréglés) ; un pas égal est normal
+  en pause.
+- `v_avant`, `v_arriere` : vitesse fond transversale (repère navire, > 0 vers tribord) aux perpendiculaires avant et
+  arrière, à ±Lpp/2 du milieu : v_avant = v + r·Lpp/2, v_arriere = v − r·Lpp/2.
+- Si le calcul diverge, un nombre non fini de l'état d'un navire (position, cap, vitesse, barre, régime…) est publié
+  `null`, et l'état part quand même : la trame est valide, et un poste peut écarter cet état et le signaler comme
+  illisible.
+- `environnement` : réglages appliqués au pas publié ; un réglage accepté en pause n'y paraît qu'à la reprise (il
+  est appliqué au début du pas suivant), l'accusé le rend aussitôt.
+
+### prediction (serveur → client)
+
+```
+{"type": "prediction", "numero": 57, "pas": 1234, "heure": 24.68, "navire": "propre", "echantillon": 5.0, "points": [[n, e, cap_grille], ...]}
+```
+
+| Champ | Type | Présence (défaut) | Sens |
+|---|---|---|---|
+| numero | entier | obligatoire | croît à chaque nouvelle prédiction de la session |
+| pas | entier | obligatoire | pas de l'état de départ |
+| heure | nombre | obligatoire | s de simulation de l'état de départ |
+| navire | chaîne | obligatoire | navire joué |
+| echantillon | nombre > 0 | obligatoire | s de simulation entre deux points |
+| points | tableau non vide de `[n, e, cap_grille]`, trois nombres chacun (jamais null) | obligatoire | m, m, rad (plan de calcul) ; le cap peut sortir de [0, 2π[ d'un arrondi |
+
+Prédiction de manœuvre (0.4.0) du navire joué : simulation accélérée, avec le modèle physique de l'exercice, depuis
+l'état du pas `pas`, les ordres et les réglages d'environnement en cours tenus constants (ordres et réglages acceptés
+et pas encore appliqués compris, en pause notamment). `points[k]` est la position prédite à `heure` +
+k·`echantillon` (`points[0]` : l'état de départ), jusqu'à l'horizon annoncé par `bienvenue`. Le client garde la
+prédiction de plus grand `numero` (un pas égal est normal : ordres changés en pause). Envoyée à chaque abonné dès
+qu'elle est prête, la dernière renvoyée toutes les `PERIODE_PREDICTION` s d'horloge, et aussitôt à un nouvel abonné.
+Une nouvelle prédiction part à chaque changement d'ordres ou d'environnement accepté, et dès que
+`PERIODE_PREDICTION` s de simulation se sont écoulées ; le serveur espace ses calculs d'un repos d'horloge au moins
+égal à leur durée, d'où un écart plus long en accéléré (environ 5 à 6 s de simulation à ×20 sur le PC de
+développement). Un point non fini (calcul divergent) rend toute la prédiction absente : rien n'est envoyé.
+
+## 8. Environnement : vent et courant uniformes
+
+- Vent et courant sont uniformes dans toute la zone et constants entre deux réglages (cahier § 11.1, jalon J1b) ;
+  champs spatiaux, marée et rafales viendront avec le jalon J7.
+- **Vent** : vitesse du vent vrai moyen à 10 m au-dessus de la mer (m/s) et direction vraie **d'où il vient** (rad ;
+  3π/2 : vent d'Ouest). **Courant** : vitesse (m/s) et direction vraie **vers où il porte** (rad ; π/2 : courant
+  portant à l'Est). C'est la convention marine ; le serveur en tire, pour chaque navire, des vecteurs du repère de
+  calcul orientés vers où va le fluide, par la convergence des méridiens à la position du navire (cahier § 4.7 :
+  ψ_g = ψ − γ).
+- Bornes (bornes d'interface du protocole, pas des grandeurs physiques) : vent de 0 à `VENT_MAX` m/s, courant de 0 à
+  `COURANT_MAX` m/s. Une valeur hors bornes est ramenée dans ses bornes, une direction ramenée dans [0, 2π[ ; l'accusé
+  rend les valeurs retenues.
+- Réglages initiaux : section `[environnement]` du scénario (calme par défaut). Un réglage accepté s'applique au
+  début du pas suivant et entre dans le journal de l'environnement du monde avec le numéro de ce pas (cahier § 4.8) :
+  le rejeu le retrouve au bit près.
+- Tout client peut régler l'environnement en J1b (droits par rôle avec la station instructeur).
+
+## 9. Constantes
+
+| Nom | Valeur | Sens |
+|---|---|---|
+| PROTOCOLE | 0 | version du protocole |
+| PORT_TCP_DEFAUT, PORT_UDP_DEFAUT | 47300, 47301 | ports par défaut du serveur |
+| TAILLE_MAX_LIGNE | 65536 | octets d'une ligne TCP, `"\n"` compris |
+| TAILLE_MAX_DATAGRAMME | 8192 | octets d'un datagramme |
+| PERIODE_ETATS | 0.1 | s d'horloge entre deux états (10 Hz) |
+| PERIODE_ABONNEMENT, DUREE_ABONNEMENT | 1.0, 5.0 | s : renouvellement, expiration de l'abonnement UDP |
+| VITESSE_ROUTE_MIN | 0.01 | m/s : en dessous, la route fond vaut `null` |
+| HORIZON_PREDICTION_DEFAUT | 600.0 | s de simulation couvertes par une prédiction |
+| ECHANTILLON_PREDICTION | 5.0 | s de simulation entre deux points d'une prédiction |
+| PERIODE_PREDICTION | 1.0 | s : nouvelle prédiction dès qu'autant de simulation s'est écoulée ; renvoi |
+| VENT_MAX | 50.0 | m/s, vitesse maximale du vent réglé |
+| COURANT_MAX | 5.0 | m/s, vitesse maximale du courant réglé |
+| ENTIER_MAX | 9007199254740991 | 2⁵³ − 1 : plus grand entier du protocole |
+| IMBRICATION_MAX | 32 | niveaux d'objets et de tableaux d'une trame, l'objet du message compris (les messages en emploient 5 au plus ; Godot 4.7.2 refuse au-delà d'environ 1 000, Python lit jusqu'à environ 10⁴) |
+| GENRES_BALISES | `laterale_babord`, `laterale_tribord`, `cardinale_nord`, `cardinale_est`, `cardinale_sud`, `cardinale_ouest`, `danger_isole`, `eaux_saines`, `speciale` | balisage AISM, région A |
+| ALERTES | `a_terre`, `hors_zone` | un point de la carène est dans une terre ; le milieu est hors de l'emprise |
+
+## 10. Bornes et contrôles du serveur
+
+Ce que vérifie le serveur au-delà de la lecture (§ 4.2) : nom de navire et commandes connus (`ordres`), accélération
+au plus 20 (`simulation`), bornage des valeurs (`ordres`, `environnement`), jeton connu (`abonnement`). Une trame
+invalide ou refusée par ces contrôles vaut `erreur` (avec l'`id` du message s'il est lisible), et la session
+continue ; une ligne trop longue vaut `erreur` puis fermeture (la suite du flux ne se resynchronise pas) ; un
+datagramme invalide est ignoré sans réponse.
+
+## 11. Trames d'exemple
+
+Dossier `pytheas/commun/exemples_protocole/` (versionné) : un fichier JSON par cas.
+
+- **Trames valides** (`exemples_protocole/*.json`) : `{"description": "...", "trame": "<la trame exacte, en texte>",
+  "lu": {forme canonique}}`.
+- **Trames invalides** (`exemples_protocole/invalides/*.json`) : `{"description": "...", "trame": "...", "motif":
+  "..."}` ; les deux mises en œuvre doivent les refuser (le motif décrit la règle enfreinte ; le texte exact de
+  l'erreur est libre).
+
+Chaque type de message y figure au moins une fois. Les trames tirées du serveur (état, prédiction, description du
+navire) y ont leurs nombres arrondis à 12 chiffres significatifs (§ 4.4). Essais : Python,
+`tests/noyau/test_exemples_protocole.py` (toutes les trames valides donnent exactement leur `lu`, toutes les
+invalides sont refusées, chaque nombre est dans le domaine de lecture exacte du § 4.4, et les messages que le
+serveur produit en service se relisent) ; GDScript, `phileas/tests/test_exemples_protocole.gd` (mêmes `lu`, nombres
+comparés par leur motif binaire, mêmes refus ; et les chaînes des fichiers d'exemple, que ce lecteur relit avec
+`json_strict.gd`, relues à l'identique par la classe `JSON` de Godot, lecteur indépendant) ; des deux côtés,
+`tests/interface/test_phileas.py` (trames réelles d'un serveur en service, vent et courant réglés, et toutes les
+trames d'exemple : formes canoniques de Phileas et de `lire_message` égales au bit près, comparées dans Godot sans
+rien relire par `json_strict.gd` — chaînes en octets UTF-8, nombres en motifs binaires —, et mêmes refus).
+
+## 12. Écarts au cahier des charges
+
+| Cahier (§ 4.4) | Protocole 0 | Suite |
+|---|---|---|
+| UDP en paquets binaires (`struct`) à 20–50 Hz | UDP en JSON à 10 Hz (`PERIODE_ETATS`) : un seul codage, lisible et testé des deux côtés par les mêmes trames ; le poste 2D interpole entre deux états. Un état fait environ 650 octets par navire : au-delà d'une douzaine de navires, il ne tient plus dans un datagramme | choix de la version 0, à revoir avec le protocole enrichi du jalon J6 |
+| Empreinte du paquet de zone vérifiée pour chaque client | Pas de paquet de zone en J1b : la zone synthétique est décrite en entier par le message `zone` | avec le premier paquet de zone (Calais) |
+| Description du navire : dimensions, postes de vue, feux | Dimensions, commandes et transmetteur seulement | postes de vue et feux avec la vue 3D |
+| Rôles : passerelle (un navire), instructeur (tous droits), observateur | Tout client commande tout navire et règle l'environnement | avec la station instructeur |
+| Mesures des capteurs, vidéo radar | Absentes : le poste affiche la vérité (avant J8) | jalons J8 et suivants |
+| Diffusion de présence sur le réseau local (option) | Absente : adresse dans `config_locale.toml` | option non planifiée |
+
+## Références
+
+### Documents utilisés
+
+- Cahier des charges de Pytheas (ETDEL, 2026) : § 3 (contraintes), § 4.4 (réseau et protocole), § 4.7 (conventions,
+  repères et signes), § 4.8 (déterminisme), § 5.2 (courant), § 5.7 (vent), § 5.8 (courant et marée), § 11.1 (poste
+  tout-en-un 2D), § 15 (jalon J1b).
+- IETF — RFC 8259, *The JavaScript Object Notation (JSON) Data Interchange Format*, 2017.
+  https://www.rfc-editor.org/rfc/rfc8259
+- IETF — RFC 3629, *UTF-8, a transformation format of ISO 10646*, 2003. https://www.rfc-editor.org/rfc/rfc3629
+- IEEE 754-2019, *Standard for Floating-Point Arithmetic* (flottants doubles : entiers exacts jusqu'à 2⁵³).
+- Python — module `json` (lecture des nombres, `parse_constant`). https://docs.python.org/3/library/json.html
+- Godot Engine — classe `JSON` (nombres lus en flottants). https://docs.godotengine.org/en/stable/classes/class_json.html
+- Clinger W. D. (1990). *How to Read Floating Point Numbers Accurately*. Proceedings of the ACM SIGPLAN Conference on
+  Programming Language Design and Implementation (PLDI '90), p. 92–101.
+- Mesures faites pour Pytheas 0.4.0 : lecture de 24 000 nombres tirés au hasard (6 à 17 chiffres significatifs, de
+  10⁻⁶ à 10⁶) par la classe JSON de Godot 4.7.2 et par Python 3.15, comparée au bit près ; lecture de 60 000 nombres
+  et de 35 cas limites par `json_strict.gd`, sans aucun écart ; profondeur d'imbrication admise par chacun ; revue de
+  la fin de J1b : `PackedByteArray.get_string_from_utf8` de Godot 4.7.2 retire un U+FEFF en tête des octets qu'on lui
+  donne, `String.chr(0)` y donne U+FFFD (d'où la règle 1 sur le NUL), et −0.0 == 0.0 y est vrai (d'où la
+  comparaison des motifs binaires).
+
+### Documents utiles
+
+- IETF — RFC 768, *User Datagram Protocol*, 1980. https://www.rfc-editor.org/rfc/rfc768
+- IETF — RFC 9293, *Transmission Control Protocol (TCP)*, 2022. https://www.rfc-editor.org/rfc/rfc9293
+- Fossen T. I. (2011). *Handbook of Marine Craft Hydrodynamics and Motion Control*. Wiley (repères et vitesse
+  relative au courant).
+- Python — module `asyncio` (serveur réseau). https://docs.python.org/3/library/asyncio.html

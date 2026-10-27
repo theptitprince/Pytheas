@@ -1,0 +1,8 @@
+{
+  "description": "U+FEFF (marque d'ordre des octets) écrit par l'échappement \\ufeff en tête d'une chaîne : un caractère comme un autre, gardé en tête du message (RFC 8259)",
+  "trame": "{\"type\":\"fin\",\"message\":\"\\ufeffarr\\u00eat du serveur\"}",
+  "lu": {
+    "message": "﻿arrêt du serveur",
+    "type": "fin"
+  }
+}

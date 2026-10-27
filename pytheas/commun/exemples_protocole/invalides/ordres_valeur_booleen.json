@@ -1,0 +1,5 @@
+{
+  "description": "valeur d'ordre booléenne",
+  "trame": "{\"type\":\"ordres\",\"id\":1,\"navire\":\"propre\",\"ordres\":{\"barre\":true}}",
+  "motif": "un booléen n'est pas un nombre"
+}

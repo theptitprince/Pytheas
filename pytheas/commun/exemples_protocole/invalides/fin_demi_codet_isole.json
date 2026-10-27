@@ -1,0 +1,5 @@
+{
+  "description": "demi-codet UTF-16 isolé écrit par un échappement",
+  "trame": "{\"type\":\"fin\",\"message\":\"\\ud800\"}",
+  "motif": "texte UTF-8 : un échappement de D800 à DFFF doit former une paire de demi-codets"
+}

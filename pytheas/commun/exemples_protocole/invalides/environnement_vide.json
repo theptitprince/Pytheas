@@ -1,0 +1,5 @@
+{
+  "description": "environnement sans vent ni courant",
+  "trame": "{\"type\":\"environnement\",\"id\":1}",
+  "motif": "au moins l'un de vent et courant"
+}

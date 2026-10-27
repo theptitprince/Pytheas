@@ -1,0 +1,13 @@
+{
+  "description": "vent seul, courant null (inchangé)",
+  "trame": "{\"type\":\"environnement\",\"id\":18,\"vent\":{\"vitesse\":15,\"direction\":0.785398163397},\"courant\":null}",
+  "lu": {
+    "courant": null,
+    "id": 18.0,
+    "type": "environnement",
+    "vent": {
+      "direction": 0.785398163397,
+      "vitesse": 15.0
+    }
+  }
+}

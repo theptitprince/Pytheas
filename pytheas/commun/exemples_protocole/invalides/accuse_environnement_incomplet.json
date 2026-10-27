@@ -1,0 +1,5 @@
+{
+  "description": "réglages retenus sans le courant",
+  "trame": "{\"type\":\"accuse\",\"id\":1,\"environnement\":{\"vent\":{\"vitesse\":1.0,\"direction\":0.0}}}",
+  "motif": "environnement.courant obligatoire"
+}

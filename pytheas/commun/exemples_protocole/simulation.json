@@ -1,0 +1,10 @@
+{
+  "description": "pause et accélération ×5",
+  "trame": "{\"type\":\"simulation\",\"id\":14,\"pause\":true,\"acceleration\":5}",
+  "lu": {
+    "acceleration": 5.0,
+    "id": 14.0,
+    "pause": true,
+    "type": "simulation"
+  }
+}

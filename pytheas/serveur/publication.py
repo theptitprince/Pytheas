@@ -16,23 +16,30 @@ Grandeurs publiées (conventions du § 4.7) :
 - vitesses fond (u, v, r) dans le repère navire ; vitesse fond √(u² + v²) ; route fond vraie
   ψ_g + atan2(v, u) + γ, direction de (ṅ, ė) = R(ψ_g)·(u, v) ramenée au Nord vrai, null sous VITESSE_ROUTE_MIN ;
 - vitesse surface : norme de (u_r, v_r), ν_r = ν − ν_c avec ν_c le courant au milieu fourni par l'environnement du
-  monde, exprimé dans le repère navire comme le fait l'intégrateur ; égale à la vitesse fond en eau calme (J1b).
-  Le fournisseur d'environnement est une fonction pure (§ 4.5) : l'appeler ici, hors du thread physique, ne
-  change rien à la simulation ;
+  monde (réglages de l'instantané), exprimé dans le repère navire comme le fait l'intégrateur ; égale à la vitesse
+  fond en eau calme. Le fournisseur d'environnement est une fonction pure (§ 4.5) : l'appeler ici, hors du thread
+  physique, ne change rien à la simulation ;
+- vitesses transversales fond aux perpendiculaires avant et arrière (0.4.0), à ±Lpp/2 du milieu O, Lpp du navire de
+  l'exercice : v_avant = v + r·Lpp/2, v_arriere = v − r·Lpp/2 (repère navire, > 0 vers tribord ; r > 0 seul :
+  l'avant va sur tribord, l'arrière sur bâbord) ;
 - barre ordonnée (ordre « barre ») et barre réelle de chaque safran (actionneurs « barre_reelle_<i> ») ;
 - régime ordonné (ordre « regime ») et régime réel de chaque hélice : actionneurs « regime_reel_<i> » s'ils
   existent (dynamique de la machine, J4), sinon l'ordre, puisque la machine de J1 tient le régime ordonné ;
 - alertes : A_TERRE si l'étrave, l'arrière, les flancs au milieu ou le milieu (points (±Lpp/2, 0), (0, ±B/2),
   (0, 0) du repère navire) sont dans une terre de la zone ; HORS_ZONE si le milieu sort de l'emprise. Pas
-  d'échouement physique en J1b : petits fonds et contacts viendront avec leurs jalons.
+  d'échouement physique en J1b : petits fonds et contacts viendront avec leurs jalons ;
+- environnement (0.4.0, champ de premier niveau) : réglages de vent et de courant en vigueur au pas publié
+  (`Monde.reglages_environnement`, recopié dans l'instantané), sous la forme de `protocole.message_reglages`.
 
 Tout nombre publié est fini (protocole) : une valeur non finie, qui ne peut venir que d'un calcul divergent, est
 publiée null plutôt que d'empêcher la publication de tout l'état, comme le prévoit le message etat du protocole (un
 poste peut écarter cet état et le signaler comme illisible).
 
-Taille : une centaine d'octets d'en-tête et 400 à 450 octets par navire. Au-delà de dix-sept navires environ,
-l'état ne tient plus dans un datagramme (TAILLE_MAX_DATAGRAMME) : limite connue, à lever par un découpage des
-états au jalon du trafic.
+Taille (mesures de 0.4.0) : un en-tête de 200 à 280 octets environ, réglages d'environnement compris (99 octets au
+calme, 156 avec des vitesses et des directions à 17 chiffres significatifs), et 550 à 575 octets par navire
+(v_avant et v_arriere compris : KVLCC2 en giration, nombres à 17 chiffres significatifs). Au-delà de treize navires
+environ, l'état ne tient plus dans un datagramme (TAILLE_MAX_DATAGRAMME) : limite connue, à lever par un découpage
+des états au jalon du trafic.
 """
 
 from __future__ import annotations
@@ -44,8 +51,8 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
-from pytheas.commun.protocole import A_TERRE, ETAT, HORS_ZONE, VITESSE_ROUTE_MIN, angle_0_2pi
-from pytheas.commun.types import Commandes, EtatNavire
+from pytheas.commun.protocole import A_TERRE, ETAT, HORS_ZONE, VITESSE_ROUTE_MIN, angle_0_2pi, message_reglages
+from pytheas.commun.types import Commandes, EtatNavire, ReglagesEnvironnement
 from pytheas.serveur.integrateur import matrice_rotation
 from pytheas.serveur.monde import Monde
 
@@ -64,24 +71,29 @@ class Instantane:
     heure: float                         # s de simulation (numero_pas × dt)
     etats: dict[str, EtatNavire]         # références : un EtatNavire n'est jamais modifié après sa création
     commandes: dict[str, Commandes]      # ordres en cours (immuables)
+    environnement: ReglagesEnvironnement = ReglagesEnvironnement()   # réglages en vigueur au pas (immuables)
 
 
 def prendre_instantane(monde: Monde) -> Instantane:
     """Instantané du monde, dans le thread physique après un pas : copie des dictionnaires, pas des états."""
-    return Instantane(monde.numero_pas, monde.heure, dict(monde.etats), dict(monde.commandes))
+    return Instantane(monde.numero_pas, monde.heure, dict(monde.etats), dict(monde.commandes),
+                      monde.reglages_environnement)
 
 
 def instantane_initial(monde: Monde) -> Instantane:
-    """Instantané avant le premier pas, les ordres déposés et pas encore appliqués comptés comme en cours.
+    """Instantané avant le premier pas, les ordres et réglages déposés et pas encore appliqués comptés comme en cours.
 
     Les ordres initiaux d'un exercice sont déposés par `Monde.recevoir` et appliqués au début du pas 0 : sans eux,
     un exercice démarré en pause publierait une barre et un régime nuls jusqu'à la reprise. À appeler avant le
     démarrage de la boucle physique, quand le monde n'est lu que par le thread appelant.
     """
+    sauvegarde = monde.instantane()
     commandes = dict(monde.commandes)
-    for navire, ordres in monde.instantane()["en_attente"]:
+    for navire, ordres in sauvegarde["en_attente"]:
         commandes[navire] = commandes[navire].avec(ordres)
-    return Instantane(monde.numero_pas, monde.heure, dict(monde.etats), commandes)
+    deposes = sauvegarde["environnement_en_attente"]
+    environnement = deposes[-1] if deposes else monde.reglages_environnement
+    return Instantane(monde.numero_pas, monde.heure, dict(monde.etats), commandes, environnement)
 
 
 def message_etat(exercice: Exercice, instantane: Instantane, pause: bool, acceleration: float,
@@ -114,6 +126,7 @@ def message_etat(exercice: Exercice, instantane: Instantane, pause: bool, accele
         "acceleration": _fini(acceleration),
         "retard": _fini(retard),
         "navires": navires,
+        "environnement": message_reglages(instantane.environnement),
     }
 
 
@@ -123,6 +136,7 @@ def _navire(exercice: Exercice, navire: NavireExercice, nom: str, etat: EtatNavi
     eta, nu, actionneurs = etat.eta, etat.nu, etat.actionneurs
     n, e, psi_g = float(eta[0]), float(eta[1]), float(eta[5])
     u, v, r = float(nu[0]), float(nu[1]), float(nu[5])
+    demi_longueur = 0.5 * float(navire.donnees["dimensions"]["Lpp"])
     vitesse_fond = math.hypot(u, v)
     # Sans objet sous VITESSE_ROUTE_MIN, et sans valeur pour une vitesse non finie (atan2(∞, u) donnerait un
     # angle quelconque, publié comme s'il avait un sens).
@@ -152,7 +166,9 @@ def _navire(exercice: Exercice, navire: NavireExercice, nom: str, etat: EtatNavi
         "r": _fini(r),
         "vitesse_fond": _fini(vitesse_fond),
         "route_fond": route_fond,
-        "vitesse_surface": _fini(_vitesse_surface(exercice, nom, etat, instantane.numero_pas)),
+        "vitesse_surface": _fini(_vitesse_surface(exercice, nom, etat, instantane)),
+        "v_avant": _fini(v + r * demi_longueur),
+        "v_arriere": _fini(v - r * demi_longueur),
         "barre_ordonnee": _fini(commandes.valeur("barre")),
         "barres": [_fini(barre) for barre in barres],
         "regime_ordonne": _fini(regime_ordonne),
@@ -161,9 +177,9 @@ def _navire(exercice: Exercice, navire: NavireExercice, nom: str, etat: EtatNavi
     }
 
 
-def _vitesse_surface(exercice: Exercice, nom: str, etat: EtatNavire, numero_pas: int) -> float:
+def _vitesse_surface(exercice: Exercice, nom: str, etat: EtatNavire, instantane: Instantane) -> float:
     """Norme de (u_r, v_r) : vitesse fond moins le courant au milieu, dans le repère navire (§ 5.2)."""
-    env, _ = exercice.monde.environnement(nom, etat, numero_pas)
+    env, _ = exercice.monde.environnement(nom, etat, instantane.numero_pas, instantane.environnement)
     courant = env.courant_milieu
     u, v = float(etat.nu[0]), float(etat.nu[1])
     if np.any(courant != 0.0):

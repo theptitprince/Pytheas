@@ -5,13 +5,13 @@
 
 **La physique d'abord : un navire qui répond comme le vrai, puis la passerelle autour.**
 
-![Version](https://img.shields.io/badge/version-0.3.0-2ea44f)
+![Version](https://img.shields.io/badge/version-0.4.0-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DDL-013243?logo=numpy&logoColor=white)
 ![Plateforme](https://img.shields.io/badge/plateforme-Windows%2010%2F11-4a4a4a)
 ![Licence](https://img.shields.io/badge/licence-%C3%A0%20d%C3%A9finir-lightgrey)
-![Statut](https://img.shields.io/badge/statut-J1b%20clos-orange)
+![Statut](https://img.shields.io/badge/statut-J1b%20%C3%A0%20valider-orange)
 
 </div>
 
@@ -20,11 +20,12 @@
 ---
 
 > [!NOTE]
-> **Le jalon J1b (poste 2D minimal) est clos : le KVLCC2 se conduit au clavier sur une carte 2D**, dans une
-> zone d'essai fictive, à travers le réseau, même sur un seul PC. Sa physique est celle du jalon J1 (modèle
-> MMG : coque, hélice, safran ; 18 grandeurs sur 20 dans les tolérances des valeurs publiées, tous les
-> critères OMI tenus). Pas encore de marche arrière, de petits fonds ni de vraie zone : ils arrivent aux
-> jalons suivants.
+> **Jalon J1b (poste 2D minimal) complet, à valider : le KVLCC2 se conduit au clavier sur une carte 2D**, dans
+> une zone d'essai fictive, à travers le réseau, même sur un seul PC, avec un vent et un courant uniformes
+> réglables à chaud et un prédicteur de manœuvre (silhouettes prédites, vitesses transversales). Sa physique
+> est celle du jalon J1 (modèle MMG : coque, hélice, safran ; 18 grandeurs sur 20 dans les tolérances des
+> valeurs publiées, tous les critères OMI tenus), plus les efforts du vent (Fujiwara et al., 2005). Pas
+> encore de marche arrière, de petits fonds ni de vraie zone : ils arrivent aux jalons suivants.
 
 Pytheas est un simulateur de passerelle et de manœuvre pour navires de commerce, inspiré dans son
 fonctionnement des simulateurs professionnels (fonctions, pas noms ni interfaces). Un **serveur de
@@ -34,7 +35,7 @@ passerelle et transmettent les commandes, sur un ou plusieurs écrans, sur un ou
 
 Principe technique : **Python calcule, Godot affiche.** Tout passe par le réseau, même sur un seul PC.
 
-Version actuelle : 0.3.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
+Version actuelle : 0.4.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
 
 ## Sommaire
 
@@ -67,7 +68,7 @@ Première zone prévue : Calais. Navire de validation : KVLCC2. Premier navire j
 |---|---|---|
 | **J0 Fondations** | État 6DDL, contrat des modules, RK4, boucle temps réel, géodésie, format `navire.toml`, squelette Godot | **livré (0.1.0)** |
 | **J1 KVLCC2 en eau profonde** | Coque MMG, hélice, safran ; giration et zig-zag comparés aux valeurs publiées | **livré (0.2.1)** : 18/20 dans les tolérances, 2 écarts consignés |
-| **J1b Poste 2D minimal** | Protocole réseau v0, poste tout-en-un 2D, zone d'essai synthétique, lanceur, exécutables | **livré (0.3.0)** |
+| **J1b Poste 2D minimal** | Protocole réseau v0, poste tout-en-un 2D, zone d'essai synthétique, lanceur, exécutables ; vent et courant réglables, prédicteur de manœuvre, journaux de session et rejeu | **livré (0.3.0), complété (0.4.0)**, à valider |
 | J2 à J5 | Banc d'essais complet, roulis, basse vitesse et 4 quadrants, ferry E-Flexer | à venir |
 | J6 et au-delà | Premier poste complet, environnement, mouillage, capteurs, rejeu, Calais réel, radar, 3D, trafic, instructeur, multi-écrans, Gnomon | à venir |
 
@@ -140,7 +141,7 @@ python -m pytheas --scenario essai_arret
 
 | Scénario | Situation |
 |---|---|
-| `essai_libre` | KVLCC2 à 10 nœuds au 000, en eau libre : giration, zig-zag, changements d'allure |
+| `essai_libre` | KVLCC2 à 7,5 nœuds au 000, machine En avant toute, en eau libre : il prend de l'erre ; giration, zig-zag, changements d'allure, arrêt |
 | `essai_chenal` | KVLCC2 à 6 nœuds au 090, dans l'axe de la passe balisée, 1,5 mille avant la première porte |
 | `essai_arret` | KVLCC2 stoppé au 270 dans la rade |
 
@@ -150,6 +151,9 @@ python -m pytheas --scenario essai_arret
 | ↑ ↓ | Transmetteur : position voisine (Stop à En avant toute) |
 | P ou Espace | Pause, reprise |
 | 1 à 5 | Accélération ×1, ×2, ×5, ×10, ×20 (rangée du haut, AZERTY compris) |
+| M | Panneau de manœuvre : vitesses transversales à l'avant et à l'arrière, réglage des silhouettes prédites |
+| V | Silhouettes prédites : afficher, masquer |
+| E | Panneau d'environnement : vent et courant uniformes |
 | Molette ; + − | Zoom autour du curseur (du navire s'il est suivi) ; zoom autour du centre de la carte |
 | Bouton droit ou milieu | Glisser : déplacer la carte |
 | C, Origine | Suivre le navire ; voir toute la zone |
@@ -157,6 +161,27 @@ python -m pytheas --scenario essai_arret
 
 La zone d'essai est fictive (46° N, 6° W) : passe balisée au 090 en région A, îles, côte, plateau rocheux et
 ses cardinales. Le poste signale `À TERRE` et `HORS ZONE` ; il n'y a pas encore d'échouage physique.
+
+**Prédicteur de manœuvre** — le serveur prolonge le mouvement du navire avec les commandes du moment, dans un
+processus à part, et publie la trajectoire prédite chaque seconde (10 min par défaut). Le poste en dessine les
+silhouettes à intervalle réglable (60 s par défaut) sur une durée réglable (6 min par défaut), et le vecteur
+fond à 6 min. Le panneau de manœuvre (M) donne les vitesses transversales à l'avant et à l'arrière.
+
+**Vent et courant** — uniformes sur la zone, réglés à chaud dans le panneau d'environnement (E) ou dès le
+départ par la section `[environnement]` du scénario : vent par la direction d'où il vient, courant par la
+direction vers où il porte, directions vraies. Le navire et la prédiction en tiennent compte ; l'indicateur en
+haut à droite de la carte les rappelle.
+
+**Journaux de session et rejeu** — chaque exercice lancé par le lanceur ou par `--scenario` écrit un dossier
+`enregistrements\sessions\AAAA-MM-JJ_hhmmss_<scénario>\` (30 sessions gardées) : `session.json` (versions,
+empreintes, réglages), copie du scénario, `journal_ordres.jsonl` (ordres et réglages d'environnement avec leur
+numéro de pas), `trace_etats.csv` (une ligne par seconde), `anomalies.jsonl` (calcul non fini, exceptions,
+retards du temps réel, messages refusés, alertes), `serveur.log`, `lanceur.log` et `poste.log`. La session se
+rejoue au bit près, et le moindre écart est situé :
+
+```powershell
+python -m pytheas.outils.rejouer derniere
+```
 
 **Serveur seul** — pour un poste sur un autre PC, ou pour les essais :
 
@@ -168,6 +193,8 @@ python -m pytheas.serveur --scenario essai_libre --port-tcp 0 --port-udp 0 --acc
 Le serveur écrit `PRET tcp=<port> udp=<port>` quand il accepte les postes (ports 47300 et 47301 par défaut,
 0 : port libre) et s'arrête par Ctrl+C. Codes de sortie : 0 normal, 1 boucle physique en erreur, 2 options,
 scénario ou port invalides. Sans `--scenario`, il garde le mode du jalon J0 (monde d'essai et tenue du pas).
+`--horizon-prediction S` règle l'horizon de la prédiction (0 : sans prédiction ; sinon de 120 à 600 s) ;
+`--sans-journaux` n'écrit aucun dossier de session.
 Il n'écoute que ce PC (127.0.0.1) ; pour des postes sur le réseau, `--ecoute 0.0.0.0`, et Windows demande
 alors l'autorisation d'ouvrir ces ports dans son pare-feu. Le poste se lance à part :
 
@@ -202,20 +229,21 @@ python -m pytheas.banc_essais --navire kvlcc2 kvlcc2_l7 --rapport --tracer
 
 | Dossier | Contenu |
 |---|---|
-| `pytheas/commun/` | Types (`EtatNavire`, `Commandes`, `Efforts`, `EnvironnementLocal`, contrat des modules), géodésie (`geo.py`), protocole réseau (`protocole.py`), bibliothèque, zone, configuration locale, chemins |
-| `pytheas/serveur/` | Intégrateur RK4, monde, boucle temps réel, réseau (`reseau.py`) et publication des états ; `physique/` : registre et modules de forces ; `scenario/` : exercice chargé depuis un scénario |
+| `pytheas/commun/` | Types (`EtatNavire`, `Commandes`, `Efforts`, `EnvironnementLocal`, contrat des modules), géodésie (`geo.py`), protocole réseau (`protocole.py`, spécification `PROTOCOLE_RESEAU.md`, trames d'exemple `exemples_protocole/`), bibliothèque, zone, configuration locale, chemins |
+| `pytheas/serveur/` | Intégrateur RK4, monde, boucle temps réel, réseau (`reseau.py`) et publication des états, prédicteur de manœuvre (`predicteur.py`), journaux de session (`journaux.py`) ; `physique/` : registre et modules de forces (dont `vent.py`) ; `environnement/` : vent et courant uniformes ; `scenario/` : exercice chargé depuis un scénario |
 | `pytheas/serveur/navire.py` | Assemblage d'un navire (masses, masses ajoutées, modules) à partir de `navire.toml` |
 | `pytheas/lanceur/` | Lanceur : serveur, puis poste ; `python -m pytheas` aiguille vers lanceur, serveur ou banc |
 | `pytheas/banc_essais/` | Manœuvres scriptées (giration, zig-zag), grandeurs OMI, rapport |
-| `pytheas/outils/`, `pytheas/passerelle_gnomon/` | Atelier de zones (générateur de la zone d'essai), passerelle du pupitre (à venir) |
-| `phileas/` | Projet Godot 4.7 : `socle/` (`repere.gd`, seule conversion de repère ; `unites.gd`), `reseau/` (client du protocole), `poste/` (carte 2D, conning, commandes) |
+| `pytheas/outils/`, `pytheas/passerelle_gnomon/` | Atelier de zones (générateur de la zone d'essai), rejeu d'une session (`rejouer.py`), passerelle du pupitre (à venir) |
+| `phileas/` | Projet Godot 4.7 : `socle/` (`repere.gd`, seule conversion de repère ; `unites.gd`), `reseau/` (client du protocole, lecteur JSON strict `json_strict.gd`), `poste/` (carte 2D, conning, commandes, panneaux de manœuvre et d'environnement) |
 | `bibliotheque/` | Navires (`navires/<navire>/navire.toml`), zones (`zones/<zone>/zone.toml`), scénarios, postes |
 | `installation/` | Installation des dépendances et de Godot, construction des exécutables |
 
 **Protocole réseau v0.** Une session TCP (port 47300, une ligne JSON par message) porte la présentation, la
-description du monde et les ordres, chacun accusé par son id ; les états partent en UDP (port 47301, un
-datagramme JSON) à 10 Hz vers chaque poste abonné. La spécification fait foi dans la docstring de
-`pytheas/commun/protocole.py`.
+description du monde, les ordres et les réglages d'environnement, chacun accusé par son id ; les états et les
+prédictions partent en UDP (port 47301, un datagramme JSON) vers chaque poste abonné, les états à 10 Hz. La
+spécification fait foi dans `pytheas/commun/PROTOCOLE_RESEAU.md` ; ses trames d'exemple sont lues au bit près
+de la même façon par le serveur et par Phileas.
 
 **Contrat des modules de forces.** Tout ce qui évolue est dans l'état du navire (`eta`, `nu`,
 `actionneurs`, `discrets`, `aleas`), jamais dans un module ; un module fournit des fonctions pures
@@ -284,7 +312,7 @@ La licence de Pytheas n'est pas encore choisie. En attendant, le dépôt ne cont
 - Fossen T. I. (2011). *Handbook of Marine Craft Hydrodynamics and Motion Control.* Wiley.
 - Karney C. F. F. (2011). *Transverse Mercator with an accuracy of a few nanometers.* Journal of Geodesy 85.
 - Moritz H. (1980). *Geodetic Reference System 1980.* Bulletin Géodésique 54.
-- Godot Engine — documentation et publications officielles. https://docs.godotengine.org · https://github.com/godotengine/godot/releases
+- Fujiwara T., Ueno M., Ikeda Y. (2005). *A new estimation method of wind forces and moments acting on ships on the basis of physical component models.* J. JASNAOE 2:243–255.- Godot Engine — documentation et publications officielles. https://docs.godotengine.org · https://github.com/godotengine/godot/releases
 
 ### Documents utiles
 - OMI — Résolution MSC.137(76), *Normes de manœuvrabilité des navires* ; MSC/Circ.1053.

@@ -1,0 +1,5 @@
+{
+  "description": "abonnement sans jeton",
+  "trame": "{\"type\":\"abonnement\"}",
+  "motif": "session obligatoire"
+}

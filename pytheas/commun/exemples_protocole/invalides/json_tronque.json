@@ -1,0 +1,5 @@
+{
+  "description": "ligne JSON coupée",
+  "trame": "{\"type\":\"ordres\",\"id\":1,\"navire\":\"propre\"",
+  "motif": "JSON invalide"
+}

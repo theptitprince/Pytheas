@@ -1,0 +1,13 @@
+{
+  "description": "zéro négatif dans un champ nombre, écrit -0.0 et -0 : lu +0.0 (forme canonique, § 4.3)",
+  "trame": "{\"type\":\"ordres\",\"navire\":\"propre\",\"ordres\":{\"barre\":-0.0,\"regime\":-0}}",
+  "lu": {
+    "id": null,
+    "navire": "propre",
+    "ordres": {
+      "barre": 0.0,
+      "regime": 0.0
+    },
+    "type": "ordres"
+  }
+}

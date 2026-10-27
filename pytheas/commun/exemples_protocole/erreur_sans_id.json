@@ -1,0 +1,9 @@
+{
+  "description": "erreur sur une ligne illisible : id null",
+  "trame": "{\"type\":\"erreur\",\"id\":null,\"message\":\"JSON invalide : Expecting value (colonne 1)\"}",
+  "lu": {
+    "id": null,
+    "message": "JSON invalide : Expecting value (colonne 1)",
+    "type": "erreur"
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "description": "zone sans le champ synthetique",
+  "trame": "{\"type\":\"zone\",\"nom\":\"essai\",\"titre\":\"Zone d'essai\",\"centre\":{\"lat\":46.0,\"lon\":-6.0},\"emprise\":{\"n_min\":-12000.0,\"n_max\":12000.0,\"e_min\":-12000.0,\"e_max\":12000.0},\"profondeur\":null,\"terres\":[{\"nom\":\"Roche du Sud\",\"points\":[[-6456.93,3024.87],[-6481.15,3040.81],[-6503.87,3046.97],[-6529.09,3050.37],[-6547.86,3033.16],[-6544.77,3004.08],[-6534.87,2979.87],[-6521.15,2954.21],[-6495.22,2941.97],[-6474.08,2955.11],[-6461.26,2973.16],[-6449.76,2995.42]]}],\"balises\":[{\"nom\":\"Passe 1\",\"genre\":\"laterale_tribord\",\"n\":-400.0,\"e\":-2500.0,\"lat\":45.9963967,\"lon\":-6.0322713},{\"nom\":\"Atterrissage\",\"genre\":\"eaux_saines\",\"n\":0.0,\"e\":-6500.0,\"lat\":45.9999692,\"lon\":-6.0839107},{\"nom\":\"Plateau Nord\",\"genre\":\"cardinale_nord\",\"n\":-861.19,\"e\":1300.0,\"lat\":45.9922509,\"lon\":-5.9832202}],\"attributions\":[\"Zone fictive (ETDEL) : ne pas utiliser pour la navigation\"]}",
+  "motif": "synthetique obligatoire"
+}

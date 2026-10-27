@@ -1,0 +1,11 @@
+{
+  "description": "bonjour réduit au seul champ obligatoire : client, version et role prennent leur défaut",
+  "trame": "{\"type\":\"bonjour\",\"protocole\":0.0}",
+  "lu": {
+    "client": "",
+    "protocole": 0.0,
+    "role": "poste",
+    "type": "bonjour",
+    "version": ""
+  }
+}

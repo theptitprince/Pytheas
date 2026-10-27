@@ -5,6 +5,12 @@ Essais : point d'autopropulsion ; giration ±35° ; zig-zag ±10/10 et ±20/20 ;
 lue sur la première branche du zig-zag 10/10, identique à l'essai séparé jusqu'au 2e ordre de barre) ; coût d'un
 pas. Les grandeurs sont comparées aux valeurs calculées publiées (annexe A) et, pour un navire de 100 m et plus,
 aux critères OMI. Aucun écart n'est « corrigé » : il est consigné.
+
+Modèle comparé : les valeurs calculées publiées (Yasukawa & Yoshimura 2015) sont celles du MMG sans effort
+aérodynamique. Les essais tournent donc sur le modèle du navire sans les modules MODULES_HORS_REFERENCE (§ 4.5 : tout
+module peut être désactivé) : la résistance de l'air du navire en route (module vent, J1b) en changerait le point
+d'autopropulsion (+0,95 % sur le régime du KVLCC2) et les girations (A′_D et D′_T de −0,4 % sur tribord). Le coût d'un
+pas est mesuré sur le modèle complet, celui de l'exercice.
 """
 
 from __future__ import annotations
@@ -25,6 +31,7 @@ from pytheas.serveur.navire import modele_depuis_navire
 ESSAIS = ("autopropulsion", "giration", "zigzag", "cout")
 BARRE_GIRATION = math.radians(35.0)
 MODULES_REQUIS = ("coque", "helices", "safrans")
+MODULES_HORS_REFERENCE = ("vent",)      # absents du modèle des valeurs calculées publiées (voir l'en-tête)
 
 
 class ModelesAbsents(RuntimeError):
@@ -51,6 +58,7 @@ class Campagne:
     U0: float
     dt: float
     masse_volumique: float = 1025.0
+    desactives: tuple[str, ...] = ()            # modules du navire écartés du modèle comparé
     point: PointAutopropulsion | None = None
     girations: dict[int, Enregistrement] = field(default_factory=dict)
     indices: dict[int, grandeurs.IndicesGiration] = field(default_factory=dict)
@@ -82,11 +90,14 @@ def executer(navire: str, essais=ESSAIS, dt: float = PAS_NOMINAL, cap_giration: 
              journal=print) -> Campagne:
     """Campagne J1 sur `navire` (nom dans la bibliothèque). Lève ModelesAbsents si la physique manque."""
     donnees = lire_navire(navire)
-    modele = modele_depuis_navire(donnees)
+    complet = modele_depuis_navire(donnees)
+    modele = modele_depuis_navire(donnees, desactives=MODULES_HORS_REFERENCE)
     verifier_modules(modele)
     Lpp, U0 = donnees["dimensions"]["Lpp"], vitesse_essai(donnees)
     env = environnement_essai(donnees)
-    c = Campagne(navire, Lpp, U0, dt, env.masse_volumique_eau)
+    desactives = tuple(nom for nom in MODULES_HORS_REFERENCE
+                       if nom in {module.nom for module in complet.modules})
+    c = Campagne(navire, Lpp, U0, dt, env.masse_volumique_eau, desactives)
 
     journal(f"[{navire}] point d'autopropulsion à U₀ = {U0:.4f} m/s…")
     D_P = donnees.get("helices", [{}])[0].get("D_P", 1.0)
@@ -111,7 +122,7 @@ def executer(navire: str, essais=ESSAIS, dt: float = PAS_NOMINAL, cap_giration: 
                     c.initiales[sens] = grandeurs.giration_initiale(rec.t, rec.n, rec.e, rec.psi, angle)
     if "cout" in essais:
         journal(f"[{navire}] coût d'un pas…")
-        c.cout = mesurer_cout_pas(modele, c.point, dt=dt, env=env)
+        c.cout = mesurer_cout_pas(complet, c.point, dt=dt, env=env)
     c.lignes = tableau_conformite(c)
     return c
 

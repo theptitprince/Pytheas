@@ -24,6 +24,8 @@ Grandeurs publiées dans ctx (listes indexées comme [[helices]] et [[safrans]] 
     ctx["helices"]    list[dict]   n_P, J_P, K_T, w_P, T (N), u_P (m/s) par hélice      — helices
     ctx["safrans"]    list[dict]   delta, u_R, v_R, alpha_R, F_N (N) par safran          — safrans
     ctx["coque"]      dict         X_H, Y_H, N_H (N, N·m), beta, r_prime                 — coque
+    ctx["vent"]       dict         X_W, Y_W, N_W, K_W (N, N·m), vitesse_apparente (m/s),
+                                   angle_apparent (rad, > 0 vent de tribord), C_X, C_Y, C_N, C_K  — vent
 """
 
 from __future__ import annotations

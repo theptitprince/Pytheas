@@ -1,0 +1,5 @@
+{
+  "description": "vent sans direction",
+  "trame": "{\"type\":\"environnement\",\"id\":1,\"vent\":{\"vitesse\":10.0}}",
+  "motif": "vent.direction obligatoire"
+}

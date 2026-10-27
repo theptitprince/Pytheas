@@ -1,0 +1,5 @@
+{
+  "description": "bonjour sans protocole",
+  "trame": "{\"type\":\"bonjour\",\"client\":\"phileas\"}",
+  "motif": "protocole obligatoire"
+}
