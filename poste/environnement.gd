@@ -24,6 +24,11 @@
 # pas effacer ceux de ce poste). Rien n'est réglable avant le premier état de la session. Un serveur 0.3.0 ne publie
 # pas l'environnement (l'état se lit alors calme, défaut de la spécification) et refuse le message : le refus
 # s'écrit sous les réglages.
+# Rampe (serveur 0.6.0, PROTOCOLE_RESEAU.md § 8) : un réglage accepté est atteint progressivement ; l'accusé rend la
+# cible, l'état publie les valeurs effectives, qui changent d'un état à l'autre pendant la rampe. Les valeurs voulues
+# ne reprennent donc les réglages publiés que lorsqu'ils ne changent plus (deux états de suite, simulation en
+# marche) : jamais une valeur de mi-rampe ; le texte sous les réglages dit la rampe en cours, l'indicateur de la carte
+# montre les valeurs atteintes.
 class_name Environnement
 extends HBoxContainer
 
@@ -70,6 +75,8 @@ var _dernier_pas := -1
 var _pas_derniere_action := -1
 var _pas_pause := -1
 var _avis := ""                        # bornage ou refus du serveur, écrit sous les réglages
+var _publies := PackedFloat64Array()   # environnement publié du dernier état (SI), pour reconnaître une rampe
+var _en_rampe := false                 # l'environnement publié change d'un état au suivant, simulation en marche
 var _erreur_signalee := false
 
 var _onglet: Manoeuvre.Onglet
@@ -180,7 +187,11 @@ func afficher_etat(etat: Protocole.Etat) -> void:
 	_dernier_pas = etat.pas
 	if etat.pause:
 		_pas_pause = etat.pas
-	if etat.environnement != null and (not _synchronise or _reglages_publies_a_jour(etat)):
+	var publies := _valeurs_publiees(etat.environnement)
+	if not etat.pause:
+		_en_rampe = not _publies.is_empty() and publies != _publies
+	_publies = publies
+	if etat.environnement != null and (not _synchronise or (not _en_rampe and _reglages_publies_a_jour(etat))):
 		# Réglages changés par ailleurs (autre poste, scénario) : l'avis sur le dernier envoi n'a plus d'objet ;
 		# un refus reste écrit jusqu'à la prochaine action (les réglages publiés sont alors repris).
 		if _synchronise and _reprendre(etat.environnement):
@@ -410,6 +421,16 @@ func _reglages_publies_a_jour(etat: Protocole.Etat) -> bool:
 			and not etat.pause and etat.pas > _pas_derniere_action and etat.pas > _pas_pause
 
 
+## Vent et courant publiés (vitesses en m/s, directions en rad) ; vide sans environnement publié.
+static func _valeurs_publiees(reglages: Protocole.ReglagesEnvironnement) -> PackedFloat64Array:
+	if reglages == null:
+		return PackedFloat64Array()
+	var valeurs := PackedFloat64Array()
+	for fluide: Protocole.Fluide in [reglages.vent, reglages.courant]:
+		valeurs.append_array([fluide.vitesse, fluide.direction] if fluide != null else [NAN, NAN])
+	return valeurs
+
+
 ## Valeurs voulues remplacées par les réglages publiés ; vrai si l'une a changé de plus de TOLERANCE_BORNAGE (nœuds,
 ## degrés : les conversions des m/s et des radians laissent des écarts de l'ordre de 10⁻¹³).
 func _reprendre(reglages: Protocole.ReglagesEnvironnement) -> bool:
@@ -437,6 +458,8 @@ func _oublier_session() -> void:
 	_pas_derniere_action = -1
 	_pas_pause = -1
 	_avis = ""
+	_publies = PackedFloat64Array()
+	_en_rampe = false
 
 
 static func _ecart_angle(a: float, b: float) -> float:
@@ -485,8 +508,10 @@ func _rafraichir() -> void:
 		couleur = Habillage.AVERTISSEMENT
 	elif not _synchronise:
 		texte = "En attente de l'état du serveur…"
+	elif _en_rampe:
+		texte = "Rampe en cours sur le serveur : l'indicateur de la carte montre le vent et le courant atteints."
 	else:
-		texte = "En vigueur sur le serveur : navire et prédiction en tiennent compte."
+		texte = "En vigueur sur le serveur."
 	_ecrire(_texte_statut, texte)
 	_colorer(_texte_statut, couleur)
 

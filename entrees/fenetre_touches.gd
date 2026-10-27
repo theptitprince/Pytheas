@@ -13,6 +13,9 @@
 # pressé deux fois de suite, remet toutes les touches par défaut.
 # Tant qu'elle est ouverte, la fenêtre prend tout le clavier (le navire ne reçoit aucun ordre) et la souris hors
 # d'elle (fond assombri) ; la simulation continue.
+# La liste des actions défile (molette, ou choix au clavier, qui la fait suivre) quand elle ne tient pas dans la
+# hauteur de l'écran (0.6.0 : barres séparées, drapeaux et propulseurs un à un ; les actions sans touche montrent
+# « — »).
 class_name FenetreTouches
 extends Control
 
@@ -23,14 +26,19 @@ const Habillage := preload("res://poste/habillage.gd")
 signal fermee
 
 ## Groupes de chaque colonne de la fenêtre.
-const COLONNES: Array[Array] = [["Barre", "Machine", "Propulseur"], ["Simulation", "Panneaux et carte", "Fenêtres"]]
-const LARGEUR_TOUCHE := 132.0          # px, bouton d'une touche
+const COLONNES: Array[Array] = [["Barre", "Machine", "Simulation"], ["Propulseurs", "Panneaux et carte", "Fenêtres"]]
+const LARGEUR_TOUCHE := 120.0          # px, bouton d'une touche (« Ctrl + Pavé − »)
+const MARGE_ECRAN := 16.0              # px entre la fenêtre et le bord de l'écran, en haut et en bas
+const HAUTEUR_LISTE_MIN := 160.0       # px, liste des actions sur un écran très bas
 
 ## Table réglée (posée par le poste avant la première ouverture).
 var table: TableTouches = null
 
 var _boutons := {}                     # id → Array[Button], une place par bouton
 var _intitules := {}                   # id → Label
+var _cadre: PanelContainer
+var _defilement: ScrollContainer
+var _colonnes: HBoxContainer
 var _statut: Label
 var _disposition: Label
 var _capture_id := ""
@@ -56,12 +64,12 @@ func _ready() -> void:
 	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(centre)
-	var cadre := PanelContainer.new()
-	cadre.theme_type_variation = &"Aide"
-	centre.add_child(cadre)
+	_cadre = PanelContainer.new()
+	_cadre.theme_type_variation = &"Aide"
+	centre.add_child(_cadre)
 	var colonne := VBoxContainer.new()
 	colonne.add_theme_constant_override("separation", 10)
-	cadre.add_child(colonne)
+	_cadre.add_child(colonne)
 
 	var titre := Label.new()
 	titre.text = "Phileas — réglage des touches"
@@ -80,15 +88,20 @@ func _ready() -> void:
 	_disposition.theme_type_variation = &"Legende"
 	colonne.add_child(_disposition)
 
-	var colonnes := HBoxContainer.new()
-	colonnes.add_theme_constant_override("separation", 40)
-	colonne.add_child(colonnes)
+	_defilement = ScrollContainer.new()
+	_defilement.focus_mode = Control.FOCUS_NONE
+	_defilement.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	colonne.add_child(_defilement)
+	_colonnes = HBoxContainer.new()
+	_colonnes.add_theme_constant_override("separation", 40)
+	_defilement.add_child(_colonnes)
 	for groupes: Array in COLONNES:
 		var grille := GridContainer.new()
 		grille.columns = 1 + TableTouches.TOUCHES_PAR_ACTION
+		grille.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		grille.add_theme_constant_override("h_separation", 6)
 		grille.add_theme_constant_override("v_separation", 4)
-		colonnes.add_child(grille)
+		_colonnes.add_child(grille)
 		for groupe: String in groupes:
 			var entete := Label.new()
 			entete.text = groupe.to_upper()
@@ -134,6 +147,7 @@ func _ready() -> void:
 	fermer_bouton.focus_mode = Control.FOCUS_NONE
 	fermer_bouton.pressed.connect(fermer)
 	pied.add_child(fermer_bouton)
+	get_viewport().size_changed.connect(_ajuster_hauteur)
 
 
 # --- Interface du poste -------------------------------------------------------------------------------
@@ -150,6 +164,19 @@ func ouvrir() -> void:
 		_ecrire_statut("Vos réglages priment : " + " ; ".join(table.cedees) + ".", Habillage.AVERTISSEMENT)
 	visible = true
 	rafraichir()
+	_ajuster_hauteur()
+
+
+## Hauteur de la liste des actions : toute la liste si elle tient dans l'écran avec le reste de la fenêtre, sinon
+## la place qui reste (elle défile).
+func _ajuster_hauteur() -> void:
+	if _defilement == null:
+		return
+	var contenu := _colonnes.get_combined_minimum_size()
+	var reste := _cadre.get_combined_minimum_size().y - _defilement.get_combined_minimum_size().y
+	var disponible := get_viewport_rect().size.y - 2.0 * MARGE_ECRAN - reste
+	_defilement.custom_minimum_size = Vector2(contenu.x, clampf(contenu.y, minf(HAUTEUR_LISTE_MIN, contenu.y),
+			maxf(disponible, HAUTEUR_LISTE_MIN)))
 
 
 ## Ferme la fenêtre (une capture en cours est annulée).
@@ -306,6 +333,7 @@ func appui_navigation(appui: InputEventKey) -> bool:
 	_ecrire_statut("« %s », touche n° %d : Entrée pour la régler." % [_titre(_curseur_id), _curseur_place + 1],
 			Habillage.TEXTE)
 	rafraichir()
+	_defilement.ensure_control_visible(_boutons[_curseur_id][_curseur_place] as Control)
 	return true
 
 

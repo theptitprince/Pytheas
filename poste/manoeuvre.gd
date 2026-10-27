@@ -3,16 +3,17 @@
 # Onglet repliable placé entre la carte et le panneau de droite, ouvert ou fermé par son bouton d'onglet ou
 # par la touche M (traitée par le poste ; touches de la table du poste, rappelées par regler_touches). Ouvert, il prend sa place dans la disposition et la carte se
 # rétrécit d'autant : il ne recouvre rien de la carte, et le navire suivi reste au centre de ce qui en reste
-# visible. Le contenu (mesuré : 300 × 400 px environ de la fenêtre de référence, onglet de 30 px en plus)
-# tient dans le canevas étiré du poste (1600 × 900 au moins, de 960 × 540 à 2560 × 1440) : la carte garde
-# 858 px de large à 1600 × 900. Aucun contrôle ne prend le focus : les touches commandent le navire.
+# visible. Le contenu (300 × 400 px logiques environ, onglet de 30 px en plus) tient dans le canevas du poste
+# (1280 × 720 px logiques au moins : socle/echelle_texte.gd). Aucun contrôle ne prend le focus : les touches
+# commandent le navire.
 #
 # Vitesses (état publié, 10 Hz) : vitesses fond transversales aux perpendiculaires avant et arrière
 # (v_avant, v_arriere ; > 0 vers tribord, « Td », sinon « Bd »), en nœuds à 2 décimales, avec une flèche sur
 # un pictogramme du navire vu du dessus (avant en haut, tribord à droite) ; vitesse longitudinale fond u
 # (« AV », « AR »). Un serveur 0.3.0 ne publie pas v_avant ni v_arriere : « --- ».
 #
-# Prédiction (silhouettes de la carte) : marche ou arrêt (touche V), intervalle entre deux silhouettes
+# Prédiction (silhouettes de la carte), partie montrée seulement quand la session en annonce une (0.6.0 : le serveur
+# ne la lance plus par défaut ; ATTENTE, PERIMEE ou A_JOUR) : marche ou arrêt (touche V), intervalle entre deux silhouettes
 # (INTERVALLES, 60 s par défaut), durée couverte (de 1 min à l'horizon annoncé par le serveur moins
 # MARGE_HORIZON, par minute, 6 min par défaut, jamais moins que l'intervalle). Les réglages voulus sont
 # gardés tels quels dans fichier_reglages (ConfigFile de user://) à chaque changement et relus au
@@ -81,6 +82,7 @@ var _pictogramme: Pictogramme
 var _texte_avant: Label
 var _texte_u: Label
 var _texte_arriere: Label
+var _partie_prediction: Array[Control] = []   # titre et case de la prédiction
 var _bouton_prediction: Button
 var _texte_intervalle: Label
 var _texte_duree: Label
@@ -230,6 +232,7 @@ func _ready() -> void:
 	_aide_silhouettes = titre_prediction.get_child(1) as Label
 	colonne.add_child(titre_prediction)
 	var reglages := _case(colonne)
+	_partie_prediction = [titre_prediction, reglages.get_parent() as Control]
 	_bouton_prediction = _bouton("")
 	_bouton_prediction.pressed.connect(basculer_prediction)
 	reglages.add_child(_bouton_prediction)
@@ -335,6 +338,11 @@ func duree() -> float:
 func regler_horizon(horizon: float) -> void:
 	_horizon = horizon
 	_rafraichir()
+
+
+## Vrai si la partie « Prédiction » est montrée : la session annonce une prédiction.
+func prediction_annoncee() -> bool:
+	return _statut in [ATTENTE, PERIMEE, A_JOUR]
 
 
 ## État de la prédiction (HORS_SESSION, SANS_PREDICTION, ATTENTE, PERIMEE, A_JOUR).
@@ -462,6 +470,8 @@ func _enregistrer() -> void:
 func _rafraichir() -> void:
 	if _texte_statut == null:
 		return
+	for partie in _partie_prediction:
+		partie.visible = prediction_annoncee()
 	var rappel := " (%s)" % touche_silhouettes if not touche_silhouettes.is_empty() else ""
 	_bouton_prediction.text = ("Silhouettes affichées" if prediction_active else "Silhouettes masquées") + rappel
 	_bouton_prediction.theme_type_variation = &"BoutonActif" if prediction_active else &""

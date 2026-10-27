@@ -12,14 +12,36 @@
 # ↑ et ↓ (transmetteur) portent chaque ligne au cran voisin du sien ; transmetteur_ligne en porte une seule. Un
 # ordre qui donne le même régime à toutes les lignes part en « regime » (le serveur le développe), sinon en
 # regime_<nom> pour les lignes changées.
+# Pas variable (0.6.0 : commandes pas et pas_<nom>, positions du transmetteur avec leur pas) : les mêmes leviers
+# ordonnent le pas de chaque ligne (fraction de P_D_max, affichée en %) au régime constant de la ligne ; « pas » pour
+# toutes les lignes au même pas, pas_<nom> sinon ; un bouton « Drapeau » par ligne qui accepte drapeau_<nom> (ligne
+# débrayée, hélice en drapeau : 1 ; embrayée : 0). Pas de position en arrière avant J4.
+# Safrans nommés (0.6.0 : barres séparées, commandes barre_<nom>) : la barre commune (curseur, boutons, ← →) porte
+# chaque safran du même pas ; une rangée par safran (curseur et valeur) le règle seul ; « séparées » s'affiche quand
+# ils diffèrent. Un ordre qui donne la même barre à tous part en « barre » (développé par le serveur), sinon en
+# barre_<nom> pour les safrans changés.
 # Propulseurs latéraux (0.5.0 : commandes propulseur_<nom>) : fraction du régime maximal de −1 à +1, > 0 pousse
 # l'étrave sur tribord ; curseur par crans de 10 % entre les boutons −10 et +10, bouton 0. propulseur_de déplace
-# d'un cran tous les propulseurs d'étrave (x > 0) à partir du cran le plus proche. Un navire sans hélice nommée ni
-# propulseur garde exactement le panneau de la 0.4.0.
-# Marche arrière : J4 (regime_min = 0 en J1b). Simulation : pause, accélération ×1 à ×20.
-# Le clavier est traité par le poste, qui appelle barre_de, barre_a, transmetteur, transmetteur_ligne,
-# propulseur_de, propulseur_zero, basculer_pause et regler_acceleration ; aucun contrôle ne prend le focus. Les
-# rappels de touches des titres sont ceux de la table des touches (regler_aides, posés par le poste).
+# d'un cran tous les propulseurs d'étrave (x > 0) à partir du cran le plus proche ; propulseur_indice_de un seul.
+# Plusieurs propulseurs (0.6.0) : une seule case, une rangée par propulseur, dans l'ordre du navire. Les ordres des
+# propulseurs partent toujours sous leur nom (propulseur_<nom>), jamais en « propulseur » qui vaudrait aussi pour un
+# propulseur arrière. Un navire sans hélice nommée ni propulseur garde exactement le panneau de la 0.4.0, un navire à
+# pas fixe sans safran nommé et à un propulseur celui de la 0.5.0.
+# Marche arrière : J4 (regime_min = 0 en J1b). Simulation : pause, accélération ×1 à ×20 ; ces boutons sont placés par
+# le poste dans son bandeau (placer_simulation, 0.6.0 : panneau de droite plus court), au bas du panneau sinon ; leurs
+# touches sont rappelées dans leur bulle d'aide.
+# Molette (0.6.0, sens validé par ETDEL) : au-dessus d'une commande, un cran la règle comme le clavier (mêmes ordres,
+# même bornage) ; vers le haut, la barre et le propulseur vers tribord, le levier de machine vers l'avant : barre 1°
+# (Maj : 5°) sur la case de la barre, un safran seul sur sa rangée ; levier de machine d'un cran du transmetteur (pas
+# fixe) ou de PAS_MOLETTE (pas variable) : toutes les lignes sur la case, une ligne sur sa colonne (boutons, levier
+# voulu, drapeau) ; un propulseur seul sur sa rangée. Les curseurs ne se règlent plus eux-mêmes à la molette. Panneau
+# trop haut pour la fenêtre (petits écrans) : il défile par sa barre de défilement ou hors des commandes ; un
+# défilement en cours (dernier cran depuis moins de DELAI_DEFILEMENT, crans en butée compris) se poursuit quand une
+# commande passe sous le pointeur, qui ne donne alors aucun ordre.
+# Le clavier est traité par le poste, qui appelle barre_de, barre_a, barre_safran_de, transmetteur,
+# transmetteur_ligne, basculer_drapeau, propulseur_de, propulseur_indice_de, propulseur_zero, basculer_pause et
+# regler_acceleration ; aucun contrôle ne prend le focus. Les rappels de touches des titres sont ceux de la table des
+# touches (regler_aides, posés par le poste).
 #
 # Ordres : envoyés au plus 10 fois par seconde (PERIODE_ENVOI), les changements intermédiaires sont
 # regroupés ; seules les commandes modifiées partent. Les valeurs affichées sur les commandes sont
@@ -40,9 +62,16 @@ const ACCELERATIONS: Array[float] = [1.0, 2.0, 5.0, 10.0, 20.0]
 const PERIODE_ENVOI := 0.1             # s : 10 envois d'ordres par seconde au plus (contrat J1b § 3.6)
 const DELAI_SYNCHRONISATION := 1.5     # s sans action locale avant de reprendre les ordres publiés
 const DELAI_DEMANDE := 1.0             # s pendant lesquelles pause et accélération demandées font foi
-const TOLERANCE_REGIME := 1e-6         # tr/s : régime égal à celui d'une position du transmetteur
+## Levier égal à une position du transmetteur : à 1e-6 tr/s près (régime), ou à 1e-6 de P_D_max près (pas).
+const TOLERANCE_LEVIER := 1e-6
 const PAS_PROPULSEUR := 0.1            # cran du propulseur : 10 % de son régime maximal
 const TOLERANCE_PROPULSEUR := 1e-6
+const TOLERANCE_BARRE := 1e-9          # degrés : safrans à la même barre
+const SEPARATION := 2                  # px entre deux rangées (0.6.0 : panneau compact)
+const LARGEUR_VALEUR := 80.0           # px, barre ou ordre voulu (« 35,0° Td », « 100 % Td » en chasse fixe de 15 px)
+const PAS_MOLETTE := 0.01              # fraction de P_D_max : un cran de molette sur un levier de pas (1 %)
+const DELAI_DEFILEMENT := 0.5          # s : un défilement du panneau à la molette se poursuit sur les commandes
+const DELAI_CUMUL_MOLETTE := 1.0       # s : fractions de cran d'un pavé tactile additionnées dans ce délai
 
 ## Rappels de touches des titres, ceux de la 0.4.0 par défaut (le poste les remplace par ceux de sa table).
 const AIDES_DEFAUT := {
@@ -61,12 +90,16 @@ var client: ClientPytheas = null
 var _description: Protocole.DescriptionNavire = null
 var _actif := false
 var _synchronise := false
-var _barre := 0.0                      # degrés, barre voulue
-var _regimes := PackedFloat64Array([0.0])   # tr/s, régime voulu de chaque ligne commandée
-var _propulseurs := PackedFloat64Array()    # fraction voulue de chaque propulseur commandé
+var _pas_variable := false             # les leviers des lignes ordonnent un pas (fraction de P_D_max)
+var _barres := PackedFloat64Array([0.0])     # degrés, barre voulue de chaque safran commandé (un : barre commune)
+var _safrans_commandes: Array[Protocole.Safran] = []   # safrans commandés un à un (au moins deux), vide sinon
+var _leviers := PackedFloat64Array([0.0])    # levier voulu de chaque ligne : régime (tr/s) ou pas (fraction)
+var _drapeaux: Array[bool] = [false]         # ligne voulue en drapeau (débrayée)
+var _propulseurs := PackedFloat64Array()     # fraction voulue de chaque propulseur commandé
 var _propulseurs_commandes: Array[Protocole.Propulseur] = []
-var _barre_a_envoyer := false
-var _regimes_a_envoyer: Array[bool] = [false]
+var _barres_a_envoyer: Array[bool] = [false]
+var _leviers_a_envoyer: Array[bool] = [false]
+var _drapeaux_a_envoyer: Array[bool] = [false]
 var _propulseurs_a_envoyer: Array[bool] = []
 var _prochain_envoi_ms := 0
 var _derniere_action_ms := -1000000
@@ -86,6 +119,8 @@ var _aide_barre: Label
 var _texte_barre: Label
 var _curseur_barre: HSlider
 var _boutons_barre: Array[Button] = []
+var _case_barre: VBoxContainer
+var _rangees_safrans: Array[Dictionary] = []    # par safran séparé : {"rangee", "curseur" : HSlider, "texte" : Label}
 var _titre_transmetteur: Label
 var _boite_transmetteur: VBoxContainer
 var _boutons_transmetteur: Array[Button] = []   # même ordre que _description.transmetteur
@@ -93,25 +128,32 @@ var _texte_regime: Label
 var _grille_lignes: GridContainer               # plusieurs lignes d'arbres
 var _boutons_lignes: Array = []                 # [ligne][position] : Button
 var _boutons_positions: Array[Button] = []      # bouton central de chaque position (toutes les lignes)
-var _regimes_lignes: Array[Label] = []          # régime voulu de chaque ligne, en tête de sa colonne
+var _regimes_lignes: Array[Label] = []          # levier voulu de chaque ligne, en tête de sa colonne
+var _rangee_drapeaux: HBoxContainer            # sous la grille : drapeau de chaque ligne (pas variable)
+var _boutons_drapeaux: Array[Button] = []       # par ligne (null si elle n'a pas de drapeau), dans l'ordre des lignes
 var _section_propulseurs: VBoxContainer
 var _aide_propulseurs: Label
 var _curseurs_propulseurs: Array[HSlider] = []
 var _textes_propulseurs: Array[Label] = []
-var _boutons_propulseurs: Array[Button] = []
-var _aide_simulation: Label
+var _boutons_propulseurs: Array[Button] = []    # par propulseur : −10, 0, +10
+var _simulation: HBoxContainer
 var _bouton_pause: Button
 var _boutons_acceleration: Array[Button] = []
+var _dernier_defilement_ms := -1000000
+var _defilement: ScrollContainer = null         # panneau qui contient les commandes
+var _cumul_molette := 0.0                       # fractions de cran pas encore données (pavé tactile)
+var _derniere_molette_ms := -1000000
 
 
 func _ready() -> void:
-	add_theme_constant_override("separation", 5)
+	add_theme_constant_override("separation", SEPARATION)
 
-	# Barre : curseur et valeur voulue, puis boutons.
+	# Barre : curseur et valeur voulue, puis boutons ; rangées des safrans séparés, construites avec le navire.
 	var titre_barre := _titre("BARRE", _aides["barre"])
 	_aide_barre = titre_barre.get_child(1) as Label
 	add_child(titre_barre)
 	var barre := _case()
+	_case_barre = barre
 	var glissiere := HBoxContainer.new()
 	glissiere.add_theme_constant_override("separation", 8)
 	barre.add_child(glissiere)
@@ -130,7 +172,7 @@ func _ready() -> void:
 	tribord.add_theme_color_override("font_color", Habillage.TRIBORD)
 	glissiere.add_child(tribord)
 	_texte_barre = _etiquette("", &"ValeurMoyenne")
-	_texte_barre.custom_minimum_size = Vector2(96.0, 0.0)
+	_texte_barre.custom_minimum_size = Vector2(LARGEUR_VALEUR, 0.0)
 	_texte_barre.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	glissiere.add_child(_texte_barre)
 	var boutons := HBoxContainer.new()
@@ -146,6 +188,8 @@ func _ready() -> void:
 			bouton.pressed.connect(barre_a.bind(0.0))
 		boutons.add_child(bouton)
 		_boutons_barre.append(bouton)
+	_brancher_molette(barre.get_parent() as Control, _molette_barre)
+	_brancher_molette(_curseur_barre, _molette_barre)
 
 	# Transmetteur : une position par ligne, la plus forte en haut ; régime voulu dans le titre. Plusieurs lignes
 	# d'arbres : grille (bâbord, position, tribord), construite avec le navire.
@@ -155,38 +199,49 @@ func _ready() -> void:
 	add_child(titre_transmetteur)
 	var case_transmetteur := _case()
 	_boite_transmetteur = VBoxContainer.new()
-	_boite_transmetteur.add_theme_constant_override("separation", 3)
+	_boite_transmetteur.add_theme_constant_override("separation", SEPARATION)
 	case_transmetteur.add_child(_boite_transmetteur)
 	_grille_lignes = GridContainer.new()
 	_grille_lignes.columns = 3
 	_grille_lignes.add_theme_constant_override("h_separation", 4)
-	_grille_lignes.add_theme_constant_override("v_separation", 3)
+	_grille_lignes.add_theme_constant_override("v_separation", SEPARATION)
 	_grille_lignes.visible = false
 	case_transmetteur.add_child(_grille_lignes)
+	_rangee_drapeaux = HBoxContainer.new()
+	_rangee_drapeaux.add_theme_constant_override("separation", 4)
+	_rangee_drapeaux.visible = false
+	case_transmetteur.add_child(_rangee_drapeaux)
+	_brancher_molette(case_transmetteur.get_parent() as Control, _molette_levier.bind(-1))
 
 	# Propulseurs latéraux : construits avec le navire, absents sinon.
 	_section_propulseurs = VBoxContainer.new()
-	_section_propulseurs.add_theme_constant_override("separation", 5)
+	_section_propulseurs.add_theme_constant_override("separation", SEPARATION)
 	_section_propulseurs.visible = false
 	add_child(_section_propulseurs)
 
-	# Simulation : pause et accélérations sur une ligne.
-	var titre_simulation := _titre("SIMULATION", _aides["simulation"])
-	_aide_simulation = titre_simulation.get_child(1) as Label
-	add_child(titre_simulation)
-	var simulation := HBoxContainer.new()
-	simulation.add_theme_constant_override("separation", 4)
-	_case().add_child(simulation)
+	# Simulation : pause et accélérations sur une ligne, au bas du panneau tant que le poste ne les a pas placées.
+	_simulation = HBoxContainer.new()
+	_simulation.add_theme_constant_override("separation", 4)
+	add_child(_simulation)
 	_bouton_pause = _bouton("")
-	_bouton_pause.size_flags_stretch_ratio = 2.6
+	_bouton_pause.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_bouton_pause.pressed.connect(basculer_pause)
-	simulation.add_child(_bouton_pause)
+	_simulation.add_child(_bouton_pause)
 	for valeur in ACCELERATIONS:
 		var bouton := _bouton("×%d" % roundi(valeur))
+		bouton.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		bouton.pressed.connect(regler_acceleration.bind(valeur))
-		simulation.add_child(bouton)
+		_simulation.add_child(bouton)
 		_boutons_acceleration.append(bouton)
+	_ecrire_aide_simulation()
 	_rafraichir()
+	var parent := get_parent()
+	while parent != null and not parent is ScrollContainer:
+		parent = parent.get_parent()
+	_defilement = parent as ScrollContainer
+	if _defilement != null:
+		_defilement.get_v_scroll_bar().value_changed.connect(_sur_defilement)
+		_defilement.gui_input.connect(_sur_molette_panneau)
 
 
 func _process(_delta: float) -> void:
@@ -196,7 +251,8 @@ func _process(_delta: float) -> void:
 
 # --- Interface du poste -----------------------------------------------------------------------------
 
-## Navire joué : bornes de la barre, positions du transmetteur, lignes d'arbres et propulseurs commandés.
+## Navire joué : bornes de la barre, safrans séparés, positions du transmetteur, lignes d'arbres (pas fixe ou
+## variable, drapeaux) et propulseurs commandés.
 func afficher_navire(description: Protocole.DescriptionNavire) -> void:
 	_description = description
 	_oublier_session()
@@ -206,11 +262,28 @@ func afficher_navire(description: Protocole.DescriptionNavire) -> void:
 	_curseur_barre.max_value = barre_max
 	_curseur_barre.tick_count = floori(2.0 * barre_max / 5.0) + 1
 	_curseur_barre.set_block_signals(false)
+	_safrans_commandes.clear()
+	if description.safrans.size() >= 2:
+		for safran in description.safrans:
+			if description.commandes.has(Protocole.PREFIXE_BARRE + safran.nom):
+				_safrans_commandes.append(safran)
+		if _safrans_commandes.size() != description.safrans.size():
+			_safrans_commandes.clear()
+	var safrans := maxi(_safrans_commandes.size(), 1)
+	_barres.resize(safrans)
+	_barres.fill(0.0)
+	_barres_a_envoyer.resize(safrans)
+	_barres_a_envoyer.fill(false)
 	var lignes := nombre_lignes()
-	_regimes.resize(lignes)
-	_regimes.fill(0.0)
-	_regimes_a_envoyer.resize(lignes)
-	_regimes_a_envoyer.fill(false)
+	_pas_variable = a_pas_variable(description)
+	_leviers.resize(lignes)
+	_leviers.fill(0.0)
+	_leviers_a_envoyer.resize(lignes)
+	_leviers_a_envoyer.fill(false)
+	_drapeaux.resize(lignes)
+	_drapeaux.fill(false)
+	_drapeaux_a_envoyer.resize(lignes)
+	_drapeaux_a_envoyer.fill(false)
 	_propulseurs_commandes.clear()
 	for propulseur in description.propulseurs:
 		if description.commandes.has(Protocole.PREFIXE_PROPULSEUR + propulseur.nom):
@@ -219,20 +292,40 @@ func afficher_navire(description: Protocole.DescriptionNavire) -> void:
 	_propulseurs.fill(0.0)
 	_propulseurs_a_envoyer.resize(_propulseurs_commandes.size())
 	_propulseurs_a_envoyer.fill(false)
+	_construire_safrans()
 	_construire_transmetteur()
 	_construire_propulseurs()
 	_rafraichir()
 
 
 ## Lignes d'arbres commandées séparément : une par hélice nommée quand le navire en a plusieurs et accepte
-## regime_<nom> pour chacune ; une seule sinon (commande regime, comme en 0.4.0).
+## regime_<nom> (pas fixe) ou pas_<nom> (pas variable) pour chacune ; une seule sinon (commande regime ou pas).
 func nombre_lignes() -> int:
 	if _description == null or _description.helices.size() < 2:
 		return 1
 	for helice in _description.helices:
-		if not _description.commandes.has(Protocole.PREFIXE_REGIME + helice.nom):
+		if not _description.commandes.has(Protocole.PREFIXE_REGIME + helice.nom) \
+				and not _description.commandes.has(Protocole.PREFIXE_PAS + helice.nom):
 			return 1
 	return _description.helices.size()
+
+
+## Vrai pour un navire à pas variable : les leviers des lignes ordonnent un pas (fraction de P_D_max).
+func pas_variable() -> bool:
+	return _pas_variable
+
+
+## Vrai pour un navire à pas variable : il accepte la commande pas, ou pas_<nom> pour sa première hélice nommée.
+static func a_pas_variable(description: Protocole.DescriptionNavire) -> bool:
+	if description == null:
+		return false
+	return description.commandes.has(Protocole.COMMANDE_PAS) or (not description.helices.is_empty()
+			and description.commandes.has(Protocole.PREFIXE_PAS + description.helices[0].nom))
+
+
+## Safrans commandés un à un (barres séparées, au moins deux) ; 1 pour une barre commune.
+func nombre_safrans() -> int:
+	return _barres.size()
 
 
 ## Session établie (true) ou non : commandes actives ou grisées.
@@ -240,8 +333,9 @@ func activer(actif: bool) -> void:
 	_actif = actif
 	if not actif:
 		_oublier_session()
-		_barre_a_envoyer = false
-		_regimes_a_envoyer.fill(false)
+		_barres_a_envoyer.fill(false)
+		_leviers_a_envoyer.fill(false)
+		_drapeaux_a_envoyer.fill(false)
 		_propulseurs_a_envoyer.fill(false)
 	_rafraichir()
 
@@ -253,7 +347,7 @@ func regler_aides(aides: Dictionary) -> void:
 	if _aide_barre == null:
 		return
 	_ecrire(_aide_barre, _aides["barre"])
-	_ecrire(_aide_simulation, _aides["simulation"])
+	_ecrire_aide_simulation()
 	if _aide_propulseurs != null:
 		_ecrire(_aide_propulseurs, _aides["propulseur"])
 	_rafraichir()
@@ -268,11 +362,20 @@ func afficher_etat(etat: Protocole.Etat, etat_navire: Protocole.EtatNavire) -> v
 	if etat.pause:
 		_pas_pause = etat.pas
 	if etat_navire != null and (not _synchronise or _ordres_publies_a_jour(etat)):
-		_barre = rad_to_deg(etat_navire.barre_ordonnee)
-		var lignes := _regimes.size()
+		var safrans := _barres.size()
+		for i in safrans:
+			_barres[i] = rad_to_deg(etat_navire.barres_ordonnees[i] if safrans > 1
+					and etat_navire.barres_ordonnees.size() == safrans else etat_navire.barre_ordonnee)
+		var lignes := _leviers.size()
 		for i in lignes:
-			_regimes[i] = etat_navire.regimes_ordonnes[i] \
-					if lignes > 1 and etat_navire.regimes_ordonnes.size() == lignes else etat_navire.regime_ordonne
+			if _pas_variable:
+				if i < etat_navire.pas_ordonnes.size():
+					_leviers[i] = etat_navire.pas_ordonnes[i]
+			else:
+				_leviers[i] = etat_navire.regimes_ordonnes[i] \
+						if lignes > 1 and etat_navire.regimes_ordonnes.size() == lignes else etat_navire.regime_ordonne
+			if etat_navire.drapeaux.size() == lignes:
+				_drapeaux[i] = etat_navire.drapeaux[i]
 		for i in _propulseurs_commandes.size():
 			var publie := etat_navire.propulseur(_propulseurs_commandes[i].nom)
 			if publie != null:
@@ -286,36 +389,57 @@ func afficher_etat(etat: Protocole.Etat, etat_navire: Protocole.EtatNavire) -> v
 func recevoir_accuse(accuse: Protocole.Accuse) -> void:
 	if accuse.id != _dernier_id:
 		return
-	if accuse.ordres.has(Protocole.COMMANDE_BARRE) and not _barre_a_envoyer:
-		_barre = rad_to_deg(float(accuse.ordres[Protocole.COMMANDE_BARRE]))
-	for i in _regimes.size():
-		if _regimes_a_envoyer[i]:
-			continue
-		var nom := commande_ligne(i)
-		if accuse.ordres.has(nom):
-			_regimes[i] = float(accuse.ordres[nom])
-		elif accuse.ordres.has(Protocole.COMMANDE_REGIME):
-			_regimes[i] = float(accuse.ordres[Protocole.COMMANDE_REGIME])
+	for i in _barres.size():
+		var valeur := _retenue(accuse.ordres, commande_safran(i), Protocole.COMMANDE_BARRE)
+		if not _barres_a_envoyer[i] and not is_nan(valeur):
+			_barres[i] = rad_to_deg(valeur)
+	for i in _leviers.size():
+		var valeur := _retenue(accuse.ordres, commande_ligne(i), _commande_toutes_lignes())
+		if not _leviers_a_envoyer[i] and not is_nan(valeur):
+			_leviers[i] = valeur
+		var drapeau := _retenue(accuse.ordres, commande_drapeau(i), "")
+		if not _drapeaux_a_envoyer[i] and not is_nan(drapeau):
+			_drapeaux[i] = drapeau >= 0.5
 	for i in _propulseurs_commandes.size():
-		var nom := Protocole.PREFIXE_PROPULSEUR + _propulseurs_commandes[i].nom
-		if accuse.ordres.has(nom) and not _propulseurs_a_envoyer[i]:
-			_propulseurs[i] = float(accuse.ordres[nom])
+		var valeur := _retenue(accuse.ordres, Protocole.PREFIXE_PROPULSEUR + _propulseurs_commandes[i].nom,
+				Protocole.COMMANDE_PROPULSEUR)
+		if not _propulseurs_a_envoyer[i] and not is_nan(valeur):
+			_propulseurs[i] = valeur
 	_rafraichir()
 
 
-## Barre changée de `pas` degrés (> 0 : vers tribord), à partir du degré entier le plus proche.
+## Barre changée de `pas` degrés (> 0 : vers tribord), chaque safran à partir du degré entier le plus proche du sien.
 func barre_de(pas: float) -> void:
-	barre_a(roundf(_barre) + pas)
-
-
-## Barre à `degres` (> 0 : tribord), bornée à ±barre_max.
-func barre_a(degres: float) -> void:
-	if not _commande_permise(Protocole.COMMANDE_BARRE):
+	if not _barre_permise():
 		_rafraichir()
 		return
-	var barre_max := rad_to_deg(_description.barre_max)
-	_barre = clampf(degres, -barre_max, barre_max)
-	_barre_a_envoyer = true
+	for i in _barres.size():
+		_regler_barre(i, roundf(_barres[i]) + pas)
+	_action()
+
+
+## Barre à `degres` (> 0 : tribord), bornée à ±barre_max, pour tous les safrans.
+func barre_a(degres: float) -> void:
+	if not _barre_permise():
+		_rafraichir()
+		return
+	for i in _barres.size():
+		_regler_barre(i, degres)
+	_action()
+
+
+## Safran `indice` (barres séparées) changé de `pas` degrés, à partir du degré entier le plus proche du sien.
+func barre_safran_de(indice: int, pas: float) -> void:
+	if indice >= 0 and indice < _barres.size():
+		barre_safran_a(indice, roundf(_barres[indice]) + pas)
+
+
+## Safran `indice` (barres séparées) seul à `degres`, borné à ±barre_max.
+func barre_safran_a(indice: int, degres: float) -> void:
+	if indice < 0 or indice >= _barres.size() or _safrans_commandes.is_empty() or not _barre_permise():
+		_rafraichir()
+		return
+	_regler_barre(indice, degres)
 	_action()
 
 
@@ -325,11 +449,11 @@ func transmetteur(sens: int) -> void:
 	if not _lignes_permises() or _description.transmetteur.is_empty():
 		return
 	var change := false
-	for i in _regimes.size():
-		var voisin := _cran_voisin(_regimes[i], sens)
+	for i in _leviers.size():
+		var voisin := _cran_voisin(_leviers[i], sens)
 		if not is_nan(voisin):
-			_regimes[i] = clampf(voisin, _description.regime_min, _description.regime_max)
-			_regimes_a_envoyer[i] = true
+			_leviers[i] = _borner_levier(voisin)
+			_leviers_a_envoyer[i] = true
 			change = true
 	if change:
 		_action()
@@ -337,46 +461,100 @@ func transmetteur(sens: int) -> void:
 
 ## Ligne `ligne` (0 : bâbord, 1 : tribord pour un bi-hélice) au cran voisin du sien.
 func transmetteur_ligne(ligne: int, sens: int) -> void:
-	if ligne < 0 or ligne >= _regimes.size() or nombre_lignes() < 2 or not _lignes_permises() \
+	if ligne < 0 or ligne >= _leviers.size() or nombre_lignes() < 2 or not _lignes_permises() \
 			or _description.transmetteur.is_empty():
 		return
-	var voisin := _cran_voisin(_regimes[ligne], sens)
+	var voisin := _cran_voisin(_leviers[ligne], sens)
 	if not is_nan(voisin):
-		regime_ligne_a(ligne, voisin)
+		levier_a(ligne, voisin)
 
 
-## Régime `regime` tr/s à toutes les lignes, borné à [regime_min, regime_max].
-func regime_a(regime: float) -> void:
+## Levier `valeur` (régime en tr/s, ou pas en fraction de P_D_max) à toutes les lignes, borné.
+func leviers_a(valeur: float) -> void:
 	if not _lignes_permises():
 		return
-	for i in _regimes.size():
-		_regimes[i] = clampf(regime, _description.regime_min, _description.regime_max)
-		_regimes_a_envoyer[i] = true
+	for i in _leviers.size():
+		_leviers[i] = _borner_levier(valeur)
+		_leviers_a_envoyer[i] = true
 	_action()
 
 
-## Régime `regime` tr/s à la ligne `ligne`, borné à [regime_min, regime_max].
-func regime_ligne_a(ligne: int, regime: float) -> void:
-	if ligne < 0 or ligne >= _regimes.size() or not _lignes_permises():
+## Levier `valeur` (régime en tr/s, ou pas en fraction de P_D_max) à la ligne `ligne`, borné.
+func levier_a(ligne: int, valeur: float) -> void:
+	if ligne < 0 or ligne >= _leviers.size() or not _lignes_permises():
 		return
-	_regimes[ligne] = clampf(regime, _description.regime_min, _description.regime_max)
-	_regimes_a_envoyer[ligne] = true
+	_leviers[ligne] = _borner_levier(valeur)
+	_leviers_a_envoyer[ligne] = true
 	_action()
 
 
-## Propulseurs d'étrave (x > 0) déplacés d'un cran de PAS_PROPULSEUR (> 0 : l'étrave vers tribord), à partir du
-## cran le plus proche de leur ordre.
+## Molette sur un levier de machine : ligne `ligne` (−1 : toutes) d'un cran du transmetteur (pas fixe, comme ↑ ↓ et les
+## touches des lignes) ou de PAS_MOLETTE à partir du pour cent entier le plus proche (pas variable), sens > 0 vers
+## l'avant ; borné comme au clavier.
+func levier_molette(ligne: int, sens: int) -> void:
+	if not _lignes_permises() or sens == 0:
+		return
+	if not _pas_variable:
+		if ligne < 0 or nombre_lignes() < 2:
+			transmetteur(sens)
+		else:
+			transmetteur_ligne(ligne, sens)
+		return
+	var change := false
+	for i in _leviers.size():
+		if ligne >= 0 and i != ligne:
+			continue
+		var centiemes := roundi(_leviers[i] / PAS_MOLETTE) + signi(sens)
+		var voulu := _borner_levier(centiemes * PAS_MOLETTE)
+		if voulu != _leviers[i]:
+			_leviers[i] = voulu
+			_leviers_a_envoyer[i] = true
+			change = true
+	if change:
+		_action()
+
+
+## Ligne `ligne` mise en drapeau (débrayée) ou embrayée, si elle accepte drapeau_<nom>.
+func basculer_drapeau(ligne: int) -> void:
+	if not drapeau_permis(ligne) or not _actif or client == null:
+		return
+	_drapeaux[ligne] = not _drapeaux[ligne]
+	_drapeaux_a_envoyer[ligne] = true
+	_action()
+
+
+## Propulseurs d'étrave (x > 0) déplacés d'un cran de PAS_PROPULSEUR (> 0 : l'étrave vers tribord), chacun à partir
+## du cran le plus proche de son ordre ; un seul message pour tous.
 func propulseur_de(sens: float) -> void:
+	if not _actif or client == null:
+		return
+	var change := false
 	for i in _propulseurs_commandes.size():
 		if _propulseurs_commandes[i].x > 0.0:
-			propulseur_a(i, roundf(_propulseurs[i] / PAS_PROPULSEUR) * PAS_PROPULSEUR + signf(sens) * PAS_PROPULSEUR)
+			_regler_propulseur(i, _cran_propulseur(i, sens))
+			change = true
+	if change:
+		_action()
 
 
-## Propulseurs d'étrave (x > 0) à zéro.
+## Propulseur `indice` (ordre des propulseurs commandés) seul déplacé d'un cran de PAS_PROPULSEUR.
+func propulseur_indice_de(indice: int, sens: float) -> void:
+	if indice < 0 or indice >= _propulseurs_commandes.size():
+		return
+	propulseur_a(indice, _cran_propulseur(indice, sens))
+
+
+## Propulseurs d'étrave (x > 0) à zéro, en un seul message.
 func propulseur_zero() -> void:
+	if not _actif or client == null:
+		return
+	var change := false
 	for i in _propulseurs_commandes.size():
 		if _propulseurs_commandes[i].x > 0.0:
-			propulseur_a(i, 0.0)
+			_regler_propulseur(i, 0.0)
+			change = true
+	if change:
+		_action()
 
 
 ## Propulseur `indice` (ordre des propulseurs commandés) à `fraction` du régime maximal, bornée à [−1, 1] et
@@ -385,10 +563,31 @@ func propulseur_a(indice: int, fraction: float) -> void:
 	if indice < 0 or indice >= _propulseurs_commandes.size() or not _actif or client == null:
 		_rafraichir()
 		return
-	var borne := Protocole.ORDRE_PROPULSEUR_MAX
-	_propulseurs[indice] = clampf(roundf(fraction / PAS_PROPULSEUR) * PAS_PROPULSEUR, -borne, borne) + 0.0
-	_propulseurs_a_envoyer[indice] = true
+	_regler_propulseur(indice, fraction)
 	_action()
+
+
+## Boutons de la simulation (pause, accélérations) placés dans `conteneur` (bandeau du poste).
+func placer_simulation(conteneur: Container) -> void:
+	var boutons: Array[Button] = [_bouton_pause]
+	boutons.append_array(_boutons_acceleration)
+	for bouton in boutons:
+		bouton.reparent(conteneur, false)
+	_simulation.queue_free()
+	_simulation = null
+
+
+## Rappel des touches de la simulation (table du poste) dans la bulle d'aide de ses boutons.
+func aide_simulation() -> String:
+	return _bouton_pause.tooltip_text
+
+
+func _ecrire_aide_simulation() -> void:
+	var rappel := str(_aides["simulation"])
+	_bouton_pause.tooltip_text = "Simulation : pause ou reprise, accélération" \
+			+ ("" if rappel.is_empty() else "\n" + rappel)
+	for bouton in _boutons_acceleration:
+		bouton.tooltip_text = _bouton_pause.tooltip_text
 
 
 ## Pause ou reprise de la simulation.
@@ -419,14 +618,50 @@ func actif() -> bool:
 	return _actif and _description != null
 
 
-## Barre voulue (degrés, > 0 : tribord).
+## Barre commune voulue (degrés, > 0 : tribord) : celle des safrans, leur moyenne s'ils diffèrent.
 func barre_voulue() -> float:
-	return _barre
+	var somme := 0.0
+	for barre in _barres:
+		somme += barre
+	return somme / _barres.size()
 
 
-## Régime voulu de la ligne `ligne` (tr/s).
-func regime_voulu(ligne: int) -> float:
-	return _regimes[ligne] if ligne >= 0 and ligne < _regimes.size() else NAN
+## Barre voulue du safran `indice` (degrés) ; NAN hors des safrans commandés.
+func barre_safran_voulue(indice: int) -> float:
+	return _barres[indice] if indice >= 0 and indice < _barres.size() else NAN
+
+
+## Vrai si les safrans commandés un à un n'ont pas tous la même barre voulue.
+func barres_separees() -> bool:
+	for barre in _barres:
+		if absf(barre - _barres[0]) > TOLERANCE_BARRE:
+			return true
+	return false
+
+
+## Safrans commandés un à un (barres séparées), dans l'ordre du navire ; vide pour une barre commune.
+func safrans_commandes() -> Array[Protocole.Safran]:
+	return _safrans_commandes
+
+
+## Levier voulu de la ligne `ligne` : régime (tr/s), ou pas (fraction de P_D_max) d'un navire à pas variable.
+func levier_voulu(ligne: int) -> float:
+	return _leviers[ligne] if ligne >= 0 and ligne < _leviers.size() else NAN
+
+
+## Vrai si la ligne `ligne` est voulue en drapeau (débrayée).
+func drapeau_voulu(ligne: int) -> bool:
+	return ligne >= 0 and ligne < _drapeaux.size() and _drapeaux[ligne]
+
+
+## Vrai si la ligne `ligne` accepte drapeau_<nom> (ligne nommée d'un navire qui l'annonce dans ses commandes).
+func drapeau_permis(ligne: int) -> bool:
+	return not commande_drapeau(ligne).is_empty() and _description.commandes.has(commande_drapeau(ligne))
+
+
+## Valeur d'une position du transmetteur pour les leviers : son pas (pas variable) ou son régime.
+func valeur_position(position_transmetteur: Protocole.PositionTransmetteur) -> float:
+	return position_transmetteur.pas if _pas_variable else position_transmetteur.regime
 
 
 ## Propulseurs commandés, dans l'ordre du navire.
@@ -448,11 +683,33 @@ func ligne(nom: String) -> int:
 	return 0 if nom == "babord" else nombre_lignes() - 1
 
 
-## Commande d'une ligne : regime_<nom> pour un navire à plusieurs lignes, regime sinon.
-func commande_ligne(ligne: int) -> String:
+## Safran commandé un à un nommé `nom` ; −1 s'il n'y en a pas (barre commune).
+func safran(nom: String) -> int:
+	for i in _safrans_commandes.size():
+		if _safrans_commandes[i].nom == nom:
+			return i
+	return -1
+
+
+## Commande d'une ligne : regime_<nom> ou pas_<nom> pour un navire à plusieurs lignes, regime ou pas sinon.
+func commande_ligne(indice: int) -> String:
 	if nombre_lignes() > 1:
-		return Protocole.PREFIXE_REGIME + _description.helices[ligne].nom
-	return Protocole.COMMANDE_REGIME
+		return (Protocole.PREFIXE_PAS if _pas_variable else Protocole.PREFIXE_REGIME) + _description.helices[indice].nom
+	return _commande_toutes_lignes()
+
+
+## Commande du drapeau d'une ligne nommée : drapeau_<nom> ; "" sans ligne nommée.
+func commande_drapeau(indice: int) -> String:
+	if _description == null or nombre_lignes() < 2 or indice < 0 or indice >= _description.helices.size():
+		return ""
+	return Protocole.PREFIXE_DRAPEAU + _description.helices[indice].nom
+
+
+## Commande d'un safran : barre_<nom> pour des safrans commandés un à un, barre sinon.
+func commande_safran(indice: int) -> String:
+	if not _safrans_commandes.is_empty():
+		return Protocole.PREFIXE_BARRE + _safrans_commandes[indice].nom
+	return Protocole.COMMANDE_BARRE
 
 
 ## Nom affiché d'un propulseur : « d'étrave » pour « etrave », « d'étrave 2 » pour « etrave_2 », sinon son nom.
@@ -464,7 +721,14 @@ static func nom_propulseur(nom: String) -> String:
 	return nom.replace("_", " ").replace("arriere", "arrière")
 
 
-## Ligne d'arbres affichée : « Bd » et « Td » pour babord et tribord, sinon le nom.
+## Nom court d'un propulseur dans une liste de plusieurs : « 2 » pour « etrave_2 », sinon le nom affiché.
+static func nom_court_propulseur(nom: String) -> String:
+	if nom.begins_with("etrave_"):
+		return nom.substr(7)
+	return nom_propulseur(nom)
+
+
+## Ligne d'arbres (ou safran) affichée : « Bd » et « Td » pour babord et tribord, sinon le nom.
 static func nom_ligne(nom: String) -> String:
 	match nom:
 		"babord":
@@ -474,33 +738,83 @@ static func nom_ligne(nom: String) -> String:
 	return nom.capitalize()
 
 
+## Texte d'un levier : régime en tr/min (« 54,0 tr/min », ou « 54,0 » sans unité), ou pas en % (« 75 % », « 75 »).
+func texte_levier(valeur: float, avec_unite := true) -> String:
+	if _pas_variable:
+		return Unites.texte_pas(valeur) if avec_unite else Unites.pour_cent(valeur)
+	return Unites.texte_regime(valeur) if avec_unite else Unites.nombre(Unites.tours_par_minute(valeur), 1)
+
+
 # --- Envoi ---------------------------------------------------------------------------------------------
 
-func _commande_permise(nom: String) -> bool:
-	return _actif and client != null and _description != null and _description.commandes.has(nom)
+func _barre_permise() -> bool:
+	if not _actif or client == null or _description == null:
+		return false
+	return _description.commandes.has(Protocole.COMMANDE_BARRE) or not _safrans_commandes.is_empty()
 
 
 func _lignes_permises() -> bool:
 	if not _actif or client == null or _description == null:
 		return false
-	return _description.commandes.has(Protocole.COMMANDE_REGIME) or nombre_lignes() > 1
+	return _description.commandes.has(_commande_toutes_lignes()) or nombre_lignes() > 1
+
+
+## Commande de toutes les lignes : regime (pas fixe) ou pas (pas variable).
+func _commande_toutes_lignes() -> String:
+	return Protocole.COMMANDE_PAS if _pas_variable else Protocole.COMMANDE_REGIME
 
 
 func _a_envoyer() -> bool:
-	return _barre_a_envoyer or _regimes_a_envoyer.has(true) or _propulseurs_a_envoyer.has(true)
+	return _barres_a_envoyer.has(true) or _leviers_a_envoyer.has(true) or _drapeaux_a_envoyer.has(true) \
+			or _propulseurs_a_envoyer.has(true)
 
 
-## Cran voisin de `regime` : le premier au-dessus (sens > 0) ou au-dessous (sens < 0) ; NAN s'il n'y en a pas.
-func _cran_voisin(regime: float, sens: int) -> float:
+## Ordre voulu du propulseur `indice` : `fraction` bornée à ±ORDRE_PROPULSEUR_MAX, arrondie au cran (sans envoi).
+func _regler_propulseur(indice: int, fraction: float) -> void:
+	var borne := Protocole.ORDRE_PROPULSEUR_MAX
+	_propulseurs[indice] = clampf(roundf(fraction / PAS_PROPULSEUR) * PAS_PROPULSEUR, -borne, borne) + 0.0
+	_propulseurs_a_envoyer[indice] = true
+
+
+## Cran voisin de l'ordre du propulseur `indice`, à partir du cran le plus proche (sens > 0 : vers tribord).
+func _cran_propulseur(indice: int, sens: float) -> float:
+	return roundf(_propulseurs[indice] / PAS_PROPULSEUR) * PAS_PROPULSEUR + signf(sens) * PAS_PROPULSEUR
+
+
+func _regler_barre(indice: int, degres: float) -> void:
+	var barre_max := rad_to_deg(_description.barre_max)
+	_barres[indice] = clampf(degres, -barre_max, barre_max)
+	_barres_a_envoyer[indice] = true
+
+
+## Levier borné comme le borne le serveur : régime dans [regime_min, regime_max], pas dans [ORDRE_PAS_MIN,
+## ORDRE_PAS_MAX] (fraction de P_D_max).
+func _borner_levier(valeur: float) -> float:
+	if not _pas_variable:
+		return clampf(valeur, _description.regime_min, _description.regime_max)
+	return clampf(valeur, Protocole.ORDRE_PAS_MIN, Protocole.ORDRE_PAS_MAX)
+
+
+## Valeur retenue par l'accusé pour `commande`, ou pour `commande_commune` (ordre sans suffixe) ; NAN sinon.
+static func _retenue(ordres: Dictionary, commande: String, commande_commune: String) -> float:
+	if not commande.is_empty() and ordres.has(commande):
+		return float(ordres[commande])
+	if not commande_commune.is_empty() and ordres.has(commande_commune):
+		return float(ordres[commande_commune])
+	return NAN
+
+
+## Cran voisin de `valeur` : le premier au-dessus (sens > 0) ou au-dessous (sens < 0) ; NAN s'il n'y en a pas.
+func _cran_voisin(valeur: float, sens: int) -> float:
 	var positions := _description.transmetteur
 	if sens > 0:
 		for position_transmetteur in positions:
-			if position_transmetteur.regime > regime + TOLERANCE_REGIME:
-				return position_transmetteur.regime
+			if valeur_position(position_transmetteur) > valeur + TOLERANCE_LEVIER:
+				return valeur_position(position_transmetteur)
 	elif sens < 0:
 		for i in range(positions.size() - 1, -1, -1):
-			if positions[i].regime < regime - TOLERANCE_REGIME:
-				return positions[i].regime
+			if valeur_position(positions[i]) < valeur - TOLERANCE_LEVIER:
+				return valeur_position(positions[i])
 	return NAN
 
 
@@ -532,25 +846,22 @@ func _oublier_session() -> void:
 
 func _envoyer() -> void:
 	var ordres := {}
-	if _barre_a_envoyer:
-		ordres[Protocole.COMMANDE_BARRE] = deg_to_rad(_barre)
-	var lignes: Array[int] = []
-	for i in _regimes.size():
-		if _regimes_a_envoyer[i]:
-			lignes.append(i)
-	var toutes_egales := lignes.size() == _regimes.size()
-	for i in lignes:
-		toutes_egales = toutes_egales and _regimes[i] == _regimes[0]
-	if toutes_egales and _description != null and _description.commandes.has(Protocole.COMMANDE_REGIME):
-		ordres[Protocole.COMMANDE_REGIME] = _regimes[0]
-	else:
-		for i in lignes:
-			ordres[commande_ligne(i)] = _regimes[i]
+	# Barre : « barre » quand tous les safrans changent pour la même valeur (ou barre commune), barre_<nom> sinon.
+	var barres := _a_regrouper(_barres, _barres_a_envoyer, Protocole.COMMANDE_BARRE)
+	for i: int in barres:
+		ordres[Protocole.COMMANDE_BARRE if i < 0 else commande_safran(i)] = deg_to_rad(_barres[maxi(i, 0)])
+	# Lignes : « regime » (« pas ») quand toutes changent pour la même valeur, regime_<nom> (pas_<nom>) sinon.
+	for i: int in _a_regrouper(_leviers, _leviers_a_envoyer, _commande_toutes_lignes()):
+		ordres[_commande_toutes_lignes() if i < 0 else commande_ligne(i)] = _leviers[maxi(i, 0)]
+	for i in _drapeaux.size():
+		if _drapeaux_a_envoyer[i]:
+			ordres[commande_drapeau(i)] = 1.0 if _drapeaux[i] else 0.0
 	for i in _propulseurs_commandes.size():
 		if _propulseurs_a_envoyer[i]:
 			ordres[Protocole.PREFIXE_PROPULSEUR + _propulseurs_commandes[i].nom] = _propulseurs[i]
-	_barre_a_envoyer = false
-	_regimes_a_envoyer.fill(false)
+	_barres_a_envoyer.fill(false)
+	_leviers_a_envoyer.fill(false)
+	_drapeaux_a_envoyer.fill(false)
 	_propulseurs_a_envoyer.fill(false)
 	if client == null or _description == null or ordres.is_empty():
 		return
@@ -558,6 +869,23 @@ func _envoyer() -> void:
 	if id >= 0:
 		_dernier_id = id
 		_prochain_envoi_ms = Time.get_ticks_msec() + roundi(PERIODE_ENVOI * 1000.0)
+
+
+## Indices à envoyer : [−1] (commande commune `commune`) si toutes les pièces changent pour la même valeur et que
+## le navire accepte `commune`, sinon les indices des pièces changées.
+func _a_regrouper(valeurs: PackedFloat64Array, a_envoyer: Array[bool], commune: String) -> Array[int]:
+	var indices: Array[int] = []
+	for i in valeurs.size():
+		if a_envoyer[i]:
+			indices.append(i)
+	if indices.is_empty():
+		return indices
+	var toutes_egales := indices.size() == valeurs.size()
+	for i in indices:
+		toutes_egales = toutes_egales and valeurs[i] == valeurs[0]
+	if toutes_egales and _description != null and _description.commandes.has(commune):
+		return [-1]
+	return indices
 
 
 func _pause_affichee() -> bool:
@@ -574,8 +902,43 @@ func _acceleration_affichee() -> float:
 
 # --- Construction selon le navire -------------------------------------------------------------------------
 
+## Safrans commandés un à un : une rangée chacun sous la barre commune (nom, curseur au degré, barre voulue).
+func _construire_safrans() -> void:
+	for rangee in _rangees_safrans:
+		(rangee["rangee"] as Control).queue_free()
+	_rangees_safrans.clear()
+	for i in _safrans_commandes.size():
+		var nom := _safrans_commandes[i].nom
+		var rangee := HBoxContainer.new()
+		rangee.add_theme_constant_override("separation", 8)
+		_case_barre.add_child(rangee)
+		var etiquette := _etiquette("Safran " + nom_ligne(nom), &"Legende")
+		etiquette.custom_minimum_size = Vector2(64.0, 0.0)
+		etiquette.add_theme_color_override("font_color", _couleur_ligne_nommee(nom))
+		rangee.add_child(etiquette)
+		var curseur := HSlider.new()
+		curseur.focus_mode = Control.FOCUS_NONE
+		curseur.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		curseur.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		curseur.step = 1.0
+		curseur.min_value = _curseur_barre.min_value
+		curseur.max_value = _curseur_barre.max_value
+		curseur.tick_count = _curseur_barre.tick_count
+		curseur.ticks_on_borders = true
+		curseur.tooltip_text = "Safran %s seul" % ("bâbord" if nom == "babord" else ("tribord" if nom == "tribord" else nom))
+		curseur.value_changed.connect(func(valeur: float) -> void: barre_safran_a(i, valeur))
+		rangee.add_child(curseur)
+		var texte := _etiquette("", &"ValeurMoyenne")
+		texte.custom_minimum_size = Vector2(LARGEUR_VALEUR, 0.0)
+		texte.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		rangee.add_child(texte)
+		_rangees_safrans.append({"rangee": rangee, "curseur": curseur, "texte": texte})
+		_brancher_molette(rangee, _molette_safran.bind(i))
+		_brancher_molette(curseur, _molette_safran.bind(i))
+
+
 ## Boutons du transmetteur : une colonne (une ligne d'arbres, comme en 0.4.0), ou la grille bâbord, position,
-## tribord (plusieurs lignes, rangées de la plus forte position en haut, régimes voulus en bas).
+## tribord (plusieurs lignes, rangées de la plus forte position en haut, leviers voulus en tête, drapeaux en bas).
 func _construire_transmetteur() -> void:
 	for bouton in _boutons_transmetteur:
 		bouton.queue_free()
@@ -585,6 +948,10 @@ func _construire_transmetteur() -> void:
 	_boutons_lignes.clear()
 	_boutons_positions.clear()
 	_regimes_lignes.clear()
+	for enfant in _rangee_drapeaux.get_children():
+		enfant.queue_free()
+	_boutons_drapeaux.clear()
+	_rangee_drapeaux.visible = false
 	var lignes := nombre_lignes()
 	_boite_transmetteur.visible = lignes == 1
 	_grille_lignes.visible = lignes > 1
@@ -594,34 +961,37 @@ func _construire_transmetteur() -> void:
 		for i in _description.transmetteur.size():
 			var position_transmetteur := _description.transmetteur[i]
 			var bouton := _bouton_position(position_transmetteur)
-			bouton.pressed.connect(regime_a.bind(position_transmetteur.regime))
+			bouton.pressed.connect(leviers_a.bind(valeur_position(position_transmetteur)))
 			_boutons_transmetteur.append(bouton)
 			_boite_transmetteur.add_child(bouton)
 			_boite_transmetteur.move_child(bouton, 0)   # la position la plus forte en haut
 		return
 	# Plusieurs lignes : colonne de la première ligne, positions, puis les autres lignes (bâbord, positions,
-	# tribord pour un bi-hélice) ; en tête, le régime voulu de chaque ligne.
-	for ligne in lignes:
+	# tribord pour un bi-hélice) ; en tête, le levier voulu de chaque ligne.
+	for ligne_grille in lignes:
 		_boutons_lignes.append([])
 	var colonnes := _colonnes_grille(lignes)
 	for colonne: int in colonnes:
 		if colonne < 0:
-			var legende := _etiquette("régime voulu, tr/min", &"Legende")
+			var legende := _etiquette("pas voulu, %" if _pas_variable else "régime voulu, tr/min", &"Legende")
 			legende.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			legende.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			_grille_lignes.add_child(legende)
 			continue
 		var regime := _etiquette("", &"ValeurMoyenne")
 		regime.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		regime.mouse_filter = Control.MOUSE_FILTER_PASS
+		_brancher_molette(regime, _molette_levier.bind(colonne))
 		_grille_lignes.add_child(regime)
 		_regimes_lignes.append(regime)
 	for i in range(_description.transmetteur.size() - 1, -1, -1):
 		var position_transmetteur := _description.transmetteur[i]
+		var valeur := valeur_position(position_transmetteur)
 		for colonne: int in colonnes:
 			if colonne < 0:
 				var centre := _bouton_position(position_transmetteur, false)
 				centre.tooltip_text = "Toutes les lignes : " + position_transmetteur.libelle
-				centre.pressed.connect(regime_a.bind(position_transmetteur.regime))
+				centre.pressed.connect(leviers_a.bind(valeur))
 				_grille_lignes.add_child(centre)
 				_boutons_positions.append(centre)
 				continue
@@ -631,29 +1001,59 @@ func _construire_transmetteur() -> void:
 			bouton.add_theme_color_override("font_color", _couleur_ligne(colonne))
 			bouton.tooltip_text = "Ligne %s : %s" % [nom_ligne(_description.helices[colonne].nom),
 					position_transmetteur.libelle]
-			bouton.pressed.connect(regime_ligne_a.bind(colonne, position_transmetteur.regime))
+			bouton.pressed.connect(levier_a.bind(colonne, valeur))
+			_brancher_molette(bouton, _molette_levier.bind(colonne))
 			_grille_lignes.add_child(bouton)
 			(_boutons_lignes[colonne] as Array).append(bouton)
 	_boutons_positions.reverse()
-	for ligne in lignes:
-		(_boutons_lignes[ligne] as Array).reverse()   # même ordre que _description.transmetteur
+	for ligne_grille in lignes:
+		(_boutons_lignes[ligne_grille] as Array).reverse()   # même ordre que _description.transmetteur
+	# Drapeaux (pas variable) : sous la grille (sans en élargir les colonnes), un bouton par ligne qui l'accepte, dans
+	# l'ordre des colonnes de la grille.
+	var avec_drapeau := false
+	for ligne_grille in lignes:
+		_boutons_drapeaux.append(null)
+		avec_drapeau = avec_drapeau or drapeau_permis(ligne_grille)
+	if not avec_drapeau:
+		return
+	_rangee_drapeaux.visible = true
+	for colonne: int in colonnes:
+		if colonne < 0:
+			var legende := _etiquette("ligne débrayée", &"Legende")
+			legende.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			legende.tooltip_text = legende.text
+			legende.mouse_filter = Control.MOUSE_FILTER_PASS
+			legende.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			legende.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			legende.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			_rangee_drapeaux.add_child(legende)
+			continue
+		if not drapeau_permis(colonne):
+			continue
+		var nom := nom_ligne(_description.helices[colonne].nom)
+		var drapeau := _bouton("Drapeau " + nom)
+		drapeau.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		drapeau.tooltip_text = "Ligne %s : mise en drapeau (débrayée), ou embrayage" % nom
+		drapeau.pressed.connect(basculer_drapeau.bind(colonne))
+		_brancher_molette(drapeau, _molette_levier.bind(colonne))
+		_rangee_drapeaux.add_child(drapeau)
+		_boutons_drapeaux[colonne] = drapeau
 
 
 ## Colonnes de la grille : la première ligne, les positions (−1), puis les autres lignes.
 static func _colonnes_grille(lignes: int) -> Array[int]:
 	var colonnes: Array[int] = [0, -1]
-	for ligne in range(1, lignes):
-		colonnes.append(ligne)
+	for ligne_grille in range(1, lignes):
+		colonnes.append(ligne_grille)
 	return colonnes
 
 
-## Bouton d'une position du transmetteur : libellé à gauche, régime à droite (sans son unité dans la grille de
-## plusieurs lignes, où elle est en tête et où la colonne est plus étroite).
+## Bouton d'une position du transmetteur : libellé à gauche, régime (ou pas) à droite (sans son unité dans la grille
+## de plusieurs lignes, où elle est en tête et où la colonne est plus étroite).
 func _bouton_position(position_transmetteur: Protocole.PositionTransmetteur, avec_unite := true) -> Button:
 	var bouton := _bouton(position_transmetteur.libelle)
 	bouton.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	var texte := Unites.texte_regime(position_transmetteur.regime) if avec_unite 			else Unites.nombre(Unites.tours_par_minute(position_transmetteur.regime), 1)
-	var regime := _etiquette(texte, &"Legende")
+	var regime := _etiquette(texte_levier(valeur_position(position_transmetteur), avec_unite), &"Legende")
 	regime.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	regime.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	regime.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -663,7 +1063,8 @@ func _bouton_position(position_transmetteur: Protocole.PositionTransmetteur, ave
 	return bouton
 
 
-## Propulseurs commandés : titre, curseur par crans de 10 %, boutons −10, 0, +10, ordre voulu.
+## Propulseurs commandés : un seul, sa section (titre, curseur par crans de 10 %, boutons −10, 0, +10, ordre voulu),
+## comme en 0.5.0 ; plusieurs, une case et une rangée par propulseur (nom court, mêmes organes).
 func _construire_propulseurs() -> void:
 	for enfant in _section_propulseurs.get_children():
 		enfant.queue_free()
@@ -672,22 +1073,47 @@ func _construire_propulseurs() -> void:
 	_boutons_propulseurs.clear()
 	_aide_propulseurs = null
 	_section_propulseurs.visible = not _propulseurs_commandes.is_empty()
-	for i in _propulseurs_commandes.size():
-		var propulseur := _propulseurs_commandes[i]
-		var titre := _titre("PROPULSEUR " + nom_propulseur(propulseur.nom).to_upper(),
-				_aides["propulseur"] if propulseur.x > 0.0 else "")
-		if propulseur.x > 0.0 and _aide_propulseurs == null:
-			_aide_propulseurs = titre.get_child(1) as Label
+	var plusieurs := _propulseurs_commandes.size() > 1
+	var colonne_commune: VBoxContainer = null
+	if plusieurs:
+		var tous_d_etrave := true
+		for propulseur in _propulseurs_commandes:
+			tous_d_etrave = tous_d_etrave and propulseur.x > 0.0
+		var titre := _titre("PROPULSEURS D'ÉTRAVE" if tous_d_etrave else "PROPULSEURS", _aides["propulseur"])
+		_aide_propulseurs = titre.get_child(1) as Label
 		_section_propulseurs.add_child(titre)
 		var boite := PanelContainer.new()
 		boite.theme_type_variation = &"Case"
 		_section_propulseurs.add_child(boite)
-		var colonne := VBoxContainer.new()
-		colonne.add_theme_constant_override("separation", 5)
-		boite.add_child(colonne)
+		colonne_commune = VBoxContainer.new()
+		colonne_commune.add_theme_constant_override("separation", SEPARATION)
+		boite.add_child(colonne_commune)
+	for i in _propulseurs_commandes.size():
+		var propulseur := _propulseurs_commandes[i]
+		var colonne := colonne_commune
+		if not plusieurs:
+			var titre := _titre("PROPULSEUR " + nom_propulseur(propulseur.nom).to_upper(),
+					_aides["propulseur"] if propulseur.x > 0.0 else "")
+			if propulseur.x > 0.0:
+				_aide_propulseurs = titre.get_child(1) as Label
+			_section_propulseurs.add_child(titre)
+			var boite := PanelContainer.new()
+			boite.theme_type_variation = &"Case"
+			_section_propulseurs.add_child(boite)
+			colonne = VBoxContainer.new()
+			colonne.add_theme_constant_override("separation", SEPARATION)
+			boite.add_child(colonne)
 		var glissiere := HBoxContainer.new()
 		glissiere.add_theme_constant_override("separation", 6)
 		colonne.add_child(glissiere)
+		if plusieurs:
+			var nom := _etiquette(nom_court_propulseur(propulseur.nom), &"Legende")
+			nom.custom_minimum_size = Vector2(18.0, 0.0)
+			nom.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			nom.tooltip_text = "Propulseur %s, à %s m du milieu" % [nom_propulseur(propulseur.nom),
+					Unites.nombre(propulseur.x, 1)]
+			nom.mouse_filter = Control.MOUSE_FILTER_PASS
+			glissiere.add_child(nom)
 		var boutons := {}
 		for pas: float in [-1.0, 0.0, 1.0]:
 			var bouton := _bouton("0" if pas == 0.0 else ("−10" if pas < 0.0 else "+10"))
@@ -696,8 +1122,7 @@ func _construire_propulseurs() -> void:
 			if pas != 0.0:
 				bouton.add_theme_color_override("font_color", Habillage.TRIBORD if pas > 0.0 else Habillage.BABORD)
 				bouton.tooltip_text = "10 %% vers %s" % ("tribord" if pas > 0.0 else "bâbord")
-				bouton.pressed.connect(func() -> void:
-					propulseur_a(i, roundf(_propulseurs[i] / PAS_PROPULSEUR) * PAS_PROPULSEUR + pas * PAS_PROPULSEUR))
+				bouton.pressed.connect(propulseur_indice_de.bind(i, pas))
 			else:
 				bouton.tooltip_text = "Propulseur à zéro"
 				bouton.pressed.connect(propulseur_a.bind(i, 0.0))
@@ -711,7 +1136,7 @@ func _construire_propulseurs() -> void:
 		curseur.min_value = -100.0
 		curseur.max_value = 100.0
 		curseur.step = PAS_PROPULSEUR * 100.0
-		curseur.tick_count = 21
+		curseur.tick_count = 21 if not plusieurs else 5
 		curseur.ticks_on_borders = true
 		curseur.value_changed.connect(func(valeur: float) -> void: propulseur_a(i, valeur / 100.0))
 		glissiere.add_child(curseur)
@@ -719,23 +1144,29 @@ func _construire_propulseurs() -> void:
 		glissiere.add_child(boutons[1.0])
 		glissiere.add_child(boutons[0.0])
 		var texte := _etiquette("", &"ValeurMoyenne")
-		texte.custom_minimum_size = Vector2(84.0, 0.0)
+		texte.custom_minimum_size = Vector2(LARGEUR_VALEUR, 0.0)
 		texte.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		glissiere.add_child(texte)
 		_textes_propulseurs.append(texte)
+		_brancher_molette(glissiere, _molette_propulseur.bind(i))
+		_brancher_molette(curseur, _molette_propulseur.bind(i))
 
 
 ## Rappel des touches de la ligne : « R F Bd » (touches de la table pour babord et tribord).
-func _texte_aide_ligne(ligne: int) -> String:
-	if _description == null or ligne >= _description.helices.size():
+func _texte_aide_ligne(indice: int) -> String:
+	if _description == null or indice >= _description.helices.size():
 		return ""
-	var nom := _description.helices[ligne].nom
+	var nom := _description.helices[indice].nom
 	var touches := str(_aides.get(nom, ""))
 	return "" if touches.is_empty() else touches + " " + nom_ligne(nom)
 
 
-static func _couleur_ligne(ligne: int) -> Color:
-	return Habillage.BABORD if ligne == 0 else (Habillage.TRIBORD if ligne == 1 else Habillage.TEXTE)
+static func _couleur_ligne(indice: int) -> Color:
+	return Habillage.BABORD if indice == 0 else (Habillage.TRIBORD if indice == 1 else Habillage.TEXTE)
+
+
+static func _couleur_ligne_nommee(nom: String) -> Color:
+	return Habillage.BABORD if nom == "babord" else (Habillage.TRIBORD if nom == "tribord" else Habillage.TEXTE)
 
 
 # --- Affichage ------------------------------------------------------------------------------------------
@@ -744,17 +1175,32 @@ func _rafraichir() -> void:
 	if _texte_barre == null:
 		return
 	var avec_navire := _actif and _description != null
-	var barre_permise := avec_navire and _description.commandes.has(Protocole.COMMANDE_BARRE)
+	var barre_permise := avec_navire and _barre_permise()
 	var regime_permis := avec_navire and _lignes_permises()
 	_curseur_barre.editable = barre_permise
 	for bouton in _boutons_barre:
 		bouton.disabled = not barre_permise
-	_curseur_barre.set_value_no_signal(_barre)
-	_ecrire(_texte_barre, Unites.texte_barre(deg_to_rad(_barre)) if avec_navire else "--,-°")
-	var couleur_barre := Habillage.TEXTE_FORT
-	if absf(_barre) >= 0.05:
-		couleur_barre = Habillage.TRIBORD if _barre > 0.0 else Habillage.BABORD
-	_colorer(_texte_barre, couleur_barre if avec_navire else Habillage.TEXTE_ATTENUE)
+	var barre := barre_voulue()
+	_curseur_barre.set_value_no_signal(barre)
+	if avec_navire and barres_separees():
+		_ecrire(_texte_barre, "séparées")
+		_colorer(_texte_barre, Habillage.AVERTISSEMENT)
+	else:
+		_ecrire(_texte_barre, Unites.texte_barre(deg_to_rad(barre)) if avec_navire else "--°")
+		var couleur_barre := Habillage.TEXTE_FORT
+		if absf(barre) >= 0.05:
+			couleur_barre = Habillage.TRIBORD if barre > 0.0 else Habillage.BABORD
+		_colorer(_texte_barre, couleur_barre if avec_navire else Habillage.TEXTE_ATTENUE)
+	for i in _rangees_safrans.size():
+		var curseur := _rangees_safrans[i]["curseur"] as HSlider
+		curseur.editable = barre_permise
+		curseur.set_value_no_signal(_barres[i])
+		var texte := _rangees_safrans[i]["texte"] as Label
+		_ecrire(texte, Unites.texte_barre(deg_to_rad(_barres[i])) if avec_navire else "--°")
+		var couleur := Habillage.TEXTE_FORT
+		if absf(_barres[i]) >= 0.05:
+			couleur = Habillage.TRIBORD if _barres[i] > 0.0 else Habillage.BABORD
+		_colorer(texte, couleur if avec_navire else Habillage.TEXTE_ATTENUE)
 
 	if _boite_transmetteur.visible:
 		_rafraichir_une_ligne(avec_navire, regime_permis)
@@ -775,49 +1221,60 @@ func _rafraichir() -> void:
 		_boutons_acceleration[i].theme_type_variation = &"BoutonActif" if choisie else &""
 
 
-## Une ligne d'arbres : boutons du transmetteur, régime voulu dans le titre (0.4.0).
+## Une ligne d'arbres : boutons du transmetteur, levier voulu dans le titre (0.4.0).
 func _rafraichir_une_ligne(avec_navire: bool, regime_permis: bool) -> void:
 	var sur_une_position := false
 	if _description != null:
 		for i in _boutons_transmetteur.size():
-			var allume := avec_navire and absf(_description.transmetteur[i].regime - _regimes[0]) <= TOLERANCE_REGIME
+			var allume := avec_navire \
+					and absf(valeur_position(_description.transmetteur[i]) - _leviers[0]) <= TOLERANCE_LEVIER
 			sur_une_position = sur_une_position or allume
 			_boutons_transmetteur[i].disabled = not regime_permis
 			_boutons_transmetteur[i].theme_type_variation = &"BoutonActif" if allume else &""
 	var texte_regime := str(_aides["transmetteur"]) + "   "
 	if avec_navire:
-		texte_regime += ("ordre " if sur_une_position else "hors position ") + Unites.texte_regime(_regimes[0])
+		texte_regime += ("ordre " if sur_une_position else "hors position ") + texte_levier(_leviers[0])
 	_ecrire(_texte_regime, texte_regime)
 	_colorer(_texte_regime, Habillage.AVERTISSEMENT if avec_navire and not sur_une_position else Habillage.TEXTE_ATTENUE)
 
 
-## Plusieurs lignes : bouton de chaque ligne allumé à sa position, bouton central quand toutes y sont ; régime
-## voulu de chaque ligne sous sa colonne (orange hors position).
+## Plusieurs lignes : bouton de chaque ligne allumé à sa position, bouton central quand toutes y sont ; levier
+## voulu de chaque ligne en tête de sa colonne (orange hors position) ; drapeaux allumés (orange) en drapeau.
 func _rafraichir_lignes(avec_navire: bool, regime_permis: bool) -> void:
-	for ligne in _boutons_lignes.size():
+	for indice in _boutons_lignes.size():
 		var sur_une_position := false
-		var boutons: Array = _boutons_lignes[ligne]
+		var boutons: Array = _boutons_lignes[indice]
 		for i in boutons.size():
-			var allume := avec_navire and absf(_description.transmetteur[i].regime - _regimes[ligne]) <= TOLERANCE_REGIME
+			var allume := avec_navire \
+					and absf(valeur_position(_description.transmetteur[i]) - _leviers[indice]) <= TOLERANCE_LEVIER
 			sur_une_position = sur_une_position or allume
 			(boutons[i] as Button).disabled = not regime_permis
 			(boutons[i] as Button).theme_type_variation = &"BoutonActif" if allume else &""
-		if ligne < _regimes_lignes.size():
-			var texte := Unites.nombre(Unites.tours_par_minute(_regimes[ligne]), 1) if avec_navire else "--,-"
-			_ecrire(_regimes_lignes[ligne], texte)
-			_colorer(_regimes_lignes[ligne], (Habillage.TEXTE_FORT if sur_une_position else Habillage.AVERTISSEMENT)
+		if indice < _regimes_lignes.size():
+			var texte := texte_levier(_leviers[indice], false) if avec_navire else ("---" if _pas_variable else "--,-")
+			_ecrire(_regimes_lignes[indice], texte)
+			_colorer(_regimes_lignes[indice], (Habillage.TEXTE_FORT if sur_une_position else Habillage.AVERTISSEMENT)
 					if avec_navire else Habillage.TEXTE_ATTENUE)
 	for i in _boutons_positions.size():
 		var toutes := avec_navire
-		for ligne in _regimes.size():
-			toutes = toutes and absf(_description.transmetteur[i].regime - _regimes[ligne]) <= TOLERANCE_REGIME
+		for indice in _leviers.size():
+			toutes = toutes and absf(valeur_position(_description.transmetteur[i]) - _leviers[indice]) <= TOLERANCE_LEVIER
 		_boutons_positions[i].disabled = not regime_permis
 		_boutons_positions[i].theme_type_variation = &"BoutonActif" if toutes else &""
+	for indice in _boutons_drapeaux.size():
+		var drapeau := _boutons_drapeaux[indice]
+		if drapeau == null:
+			continue
+		drapeau.disabled = not avec_navire
+		var en_drapeau := avec_navire and _drapeaux[indice]
+		var nom := nom_ligne(_description.helices[indice].nom)
+		_ecrire_bouton(drapeau, ("DRAPEAU " if en_drapeau else "Drapeau ") + nom)
+		drapeau.theme_type_variation = &"BoutonPause" if en_drapeau else &""
 	var rappels := PackedStringArray()
 	if not str(_aides["transmetteur"]).is_empty():
 		rappels.append(str(_aides["transmetteur"]) + " toutes")
-	for ligne in _regimes.size():
-		var rappel := _texte_aide_ligne(ligne)
+	for indice in _leviers.size():
+		var rappel := _texte_aide_ligne(indice)
 		if not rappel.is_empty():
 			rappels.append(rappel)
 	_ecrire(_texte_regime, "   ".join(rappels))
@@ -837,16 +1294,93 @@ func _rafraichir_propulseurs(avec_navire: bool) -> void:
 		bouton.disabled = not avec_navire
 
 
+# --- Molette --------------------------------------------------------------------------------------------
+
+## La molette au-dessus de `controle` (ou de ce qu'il contient qui la laisse passer) appelle `action(sens, maj)` :
+## sens +1 pour un cran vers le haut, −1 vers le bas ; maj : Maj tenue.
+func _brancher_molette(controle: Control, action: Callable) -> void:
+	controle.gui_input.connect(_sur_molette.bind(controle, action))
+
+
+## Cran de molette sur une commande, pris avant le traitement du curseur lui-même : donné à son action en session ;
+## pendant un défilement en cours, il fait défiler le panneau (du pas de défilement de Godot : un huitième de page) et
+## prolonge ce défilement, même en butée où l'ascenseur ne bouge plus.
+func _sur_molette(evenement: InputEvent, controle: Control, action: Callable) -> void:
+	var bouton := evenement as InputEventMouseButton
+	if bouton == null or not bouton.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		return
+	controle.accept_event()
+	var sens := 1 if bouton.button_index == MOUSE_BUTTON_WHEEL_UP else -1
+	if Time.get_ticks_msec() - _dernier_defilement_ms < DELAI_DEFILEMENT * 1000.0:
+		if bouton.pressed and _defilement != null:
+			_dernier_defilement_ms = Time.get_ticks_msec()
+			var ascenseur := _defilement.get_v_scroll_bar()
+			ascenseur.value -= sens * ascenseur.page / 8.0 * bouton.factor
+		return
+	if bouton.pressed and actif():
+		var crans := crans_molette(bouton)
+		for i in absi(crans):
+			action.call(signi(crans), bouton.shift_pressed)
+
+
+## Crans entiers d'un appui de molette (> 0 vers le haut) : un par cran d'une souris ; les fractions d'un pavé tactile
+## (factor < 1) s'additionnent jusqu'au cran entier, oubliées au changement de sens ou après DELAI_CUMUL_MOLETTE s.
+func crans_molette(bouton: InputEventMouseButton) -> int:
+	var sens := 1.0 if bouton.button_index == MOUSE_BUTTON_WHEEL_UP else -1.0
+	var maintenant := Time.get_ticks_msec()
+	if signf(_cumul_molette) != sens or maintenant - _derniere_molette_ms > DELAI_CUMUL_MOLETTE * 1000.0:
+		_cumul_molette = 0.0
+	_derniere_molette_ms = maintenant
+	_cumul_molette += sens * (bouton.factor if bouton.factor > 0.0 else 1.0)
+	var crans := int(_cumul_molette + sens * 1e-6)   # partie entière, vers zéro
+	_cumul_molette -= crans
+	return crans
+
+
+## Le panneau a défilé (molette hors des commandes, barre de défilement) : les crans qui suivent le font défiler.
+func _sur_defilement(_valeur: float) -> void:
+	_dernier_defilement_ms = Time.get_ticks_msec()
+
+
+## Cran de molette reçu par le panneau hors des commandes, quand il peut défiler : défilement en cours, même en butée
+## où l'ascenseur ne bouge plus (sans quoi les crans suivants d'un même geste donneraient des ordres une fois
+## DELAI_DEFILEMENT écoulé). Un panneau qui tient sans défiler ne compte pas.
+func _sur_molette_panneau(evenement: InputEvent) -> void:
+	var bouton := evenement as InputEventMouseButton
+	if bouton == null or not bouton.pressed or not bouton.button_index in [MOUSE_BUTTON_WHEEL_UP,
+			MOUSE_BUTTON_WHEEL_DOWN]:
+		return
+	var ascenseur := _defilement.get_v_scroll_bar()
+	if ascenseur.max_value - ascenseur.page > 0.0:
+		_dernier_defilement_ms = Time.get_ticks_msec()
+
+
+func _molette_barre(sens: int, maj: bool) -> void:
+	barre_de(sens * (5.0 if maj else 1.0))
+
+
+func _molette_safran(sens: int, maj: bool, indice: int) -> void:
+	barre_safran_de(indice, sens * (5.0 if maj else 1.0))
+
+
+func _molette_levier(sens: int, _maj: bool, ligne: int) -> void:
+	levier_molette(ligne, sens)
+
+
+func _molette_propulseur(sens: int, _maj: bool, indice: int) -> void:
+	propulseur_indice_de(indice, sens)
+
+
 # --- Construction ---------------------------------------------------------------------------------------
 
 func _titre(texte: String, touches: String) -> HBoxContainer:
-	var ligne := HBoxContainer.new()
-	ligne.add_child(_etiquette(texte, &"Titre"))
+	var rangee := HBoxContainer.new()
+	rangee.add_child(_etiquette(texte, &"Titre"))
 	var aide := _etiquette(touches, &"Legende")
 	aide.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	aide.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	ligne.add_child(aide)
-	return ligne
+	rangee.add_child(aide)
+	return rangee
 
 
 func _case() -> VBoxContainer:
@@ -854,7 +1388,7 @@ func _case() -> VBoxContainer:
 	boite.theme_type_variation = &"Case"
 	add_child(boite)
 	var colonne := VBoxContainer.new()
-	colonne.add_theme_constant_override("separation", 5)
+	colonne.add_theme_constant_override("separation", SEPARATION)
 	boite.add_child(colonne)
 	return colonne
 
@@ -883,3 +1417,8 @@ static func _colorer(etiquette: Label, couleur: Color) -> void:
 static func _ecrire(etiquette: Label, texte: String) -> void:
 	if etiquette.text != texte:
 		etiquette.text = texte
+
+
+static func _ecrire_bouton(bouton: Button, texte: String) -> void:
+	if bouton.text != texte:
+		bouton.text = texte
