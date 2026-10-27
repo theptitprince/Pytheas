@@ -4,7 +4,7 @@
     python -m pytheas.serveur --scenario essai_libre
     python -m pytheas.serveur --scenario essai_chenal --acceleration 5 --pause
     python -m pytheas.serveur --scenario bibliotheque/scenarios/essai_libre.toml --port-tcp 0 --port-udp 0 --duree 60
-    python -m pytheas.serveur --scenario essai_libre --horizon-prediction 300
+    python -m pytheas.serveur --scenario essai_libre --horizon-prediction 300      (avec prédiction de manœuvre)
     python -m pytheas.serveur --duree 10          (sans scénario : essai J0 de la boucle sur un corps libre)
 
 Avec --scenario (jalon J1b) : charge l'exercice (zone, navires, état initial), ouvre TCP et UDP, écrit sur la
@@ -28,8 +28,10 @@ protocole) ; option 0 → port éphémère choisi par le système. Windows deman
 l'autorisation du pare-feu.
 
 Prédiction de manœuvre (0.4.0) : --horizon-prediction S, s de simulation couvertes par chaque prédiction du navire
-joué (HORIZON_PREDICTION_DEFAUT du protocole par défaut ; 0 : sans prédiction ; sinon de HORIZON_PREDICTION_MIN à
-HORIZON_PREDICTION_MAX, multiple de l'échantillon). Les prédictions sont calculées dans un processus ouvrier
+joué (de HORIZON_PREDICTION_MIN à HORIZON_PREDICTION_MAX, multiple de l'échantillon ; 0 : sans prédiction). Depuis la
+0.6.0, sans l'option, le serveur ne prédit pas (HORIZON_PREDICTION_SERVEUR = 0 : aucun processus ouvrier, bienvenue
+annonce « prediction » null ; décision d'ETDEL du 27/10/2026, le prédicteur dynamique est supprimé en 0.7.0) ; le
+lanceur ne l'active pas. Avec l'option, les prédictions sont calculées dans un processus ouvrier
 (`pytheas.serveur.predicteur`), arrêté avec le serveur ; le journal donne son numéro de processus quand il est prêt.
 
 Sous Windows, le serveur se retire dès son démarrage du bridage d'exécution que le système impose aux processus
@@ -87,6 +89,9 @@ PERIODE_ETATS_MAX = 10.0     # s
 SURVEILLANCE = 0.5           # s d'horloge entre deux contrôles de la boucle physique
 PORT_MAX = 65535
 LIGNES_JOURNAL_MAX = 1000    # lignes en attente d'écriture ; au-delà (sortie non lue), les suivantes sont perdues
+# s : horizon de prédiction sans --horizon-prediction ; 0 : sans prédiction (décision d'ETDEL du 27/10/2026 : le
+# serveur est le monde réel en direct ; prédicteur dynamique supprimé en 0.7.0, l'option reste pour la 0.6.0).
+HORIZON_PREDICTION_SERVEUR = 0.0
 
 # Options propres au service d'un scénario (refusées par l'essai J0).
 _OPTIONS_SCENARIO = ("zone", "ecoute", "port_tcp", "port_udp", "pause", "periode_etats", "horizon_prediction",
@@ -118,10 +123,10 @@ def _arguments(argv: list[str] | None) -> argparse.Namespace:
     analyseur.add_argument("--periode-etats", type=float,
                            help=f"période de publication des états en s d'horloge ({PERIODE_ETATS:g} par défaut)")
     analyseur.add_argument("--horizon-prediction", type=float,
-                           help="s de simulation couvertes par la prédiction de manœuvre du navire joué "
-                                f"({HORIZON_PREDICTION_DEFAUT:g} par défaut ; 0 : sans prédiction ; sinon de "
+                           help="s de simulation couvertes par la prédiction de manœuvre du navire joué, de "
                                 f"{HORIZON_PREDICTION_MIN:g} à {HORIZON_PREDICTION_MAX:g}, multiple de "
-                                f"{ECHANTILLON_PREDICTION:g})")
+                                f"{ECHANTILLON_PREDICTION:g} (ex. {HORIZON_PREDICTION_DEFAUT:g}) ; absent ou 0 : "
+                                "sans prédiction (par défaut ; prédicteur supprimé en 0.7.0)")
     analyseur.add_argument("--enregistrements", metavar="DOSSIER",
                            help="dossier des enregistrements, où sont créés les dossiers de session (sessions/) ; "
                                 "absent : [chemins] enregistrements de config_locale.toml")
@@ -179,7 +184,7 @@ def _servir(args: argparse.Namespace, arguments: list[str]) -> int:
     pause = args.pause or exercice.pause
     duree = args.duree or 0.0
     periode_etats = PERIODE_ETATS if args.periode_etats is None else args.periode_etats
-    horizon = HORIZON_PREDICTION_DEFAUT if args.horizon_prediction is None else args.horizon_prediction
+    horizon = HORIZON_PREDICTION_SERVEUR if args.horizon_prediction is None else args.horizon_prediction
 
     session = None
     if enregistrements is not None:

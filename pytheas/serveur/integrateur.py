@@ -96,10 +96,14 @@ class ModeleNavire:
     ddl_actifs: tuple[int, ...] = DDL_3
     dynamique: bool = True                     # False : cinématique seule, ν imposé constant (essais)
     # Équipements nommés de navire.toml (0.5.0, `pytheas.serveur.navire`) : noms des hélices ([[helices]] nom ; () pour
-    # une hélice sans nom) et des propulseurs latéraux ([[propulseurs]] nom). Le monde et le serveur en tirent les
-    # commandes regime_<nom> et propulseur_<nom> (`pytheas.serveur.commandes`) ; l'intégration n'en dépend pas.
+    # une hélice sans nom) et des propulseurs latéraux ([[propulseurs]] nom) ; 0.6.0 : noms des hélices à pas variable
+    # (type = "CPP", parmi noms_helices) et des safrans ([[safrans]] nom ; () pour des safrans sans nom). Le monde et
+    # le serveur en tirent les commandes regime_<nom>, pas_<nom>, drapeau_<nom>, barre_<nom> et propulseur_<nom>
+    # (`pytheas.serveur.commandes`) ; l'intégration n'en dépend pas.
     noms_helices: tuple[str, ...] = ()
     noms_propulseurs: tuple[str, ...] = ()
+    noms_helices_pas_variable: tuple[str, ...] = ()
+    noms_safrans: tuple[str, ...] = ()
 
     # Calculé à la construction.
     ddl_geles: tuple[int, ...] = field(init=False)
@@ -113,6 +117,8 @@ class ModeleNavire:
     def __post_init__(self) -> None:
         self.noms_helices = tuple(self.noms_helices)
         self.noms_propulseurs = tuple(self.noms_propulseurs)
+        self.noms_helices_pas_variable = tuple(self.noms_helices_pas_variable)
+        self.noms_safrans = tuple(self.noms_safrans)
         self.ddl_actifs = tuple(sorted(set(self.ddl_actifs)))
         self.ddl_geles = tuple(i for i in range(6) if i not in self.ddl_actifs)
         self._actifs = np.array(self.ddl_actifs, dtype=int)

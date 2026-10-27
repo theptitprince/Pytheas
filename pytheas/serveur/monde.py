@@ -4,21 +4,43 @@
 Ordre d'un pas (§ 4.8) :
 1. les commandes reçues depuis le pas précédent sont appliquées et journalisées avec le numéro du pas (`journal`) ;
    de même les réglages d'environnement déposés (`journal_environnement`), dans l'ordre de leur dépôt ;
-2. l'environnement local de chaque navire est calculé par le fournisseur d'environnement, avec les réglages en
-   vigueur (il peut faire avancer les générateurs du navire) ;
+2. l'environnement local de chaque navire est calculé par le fournisseur d'environnement, avec le vent et le
+   courant effectifs du pas (`environnement_effectif`, rampe comprise ; il peut faire avancer les générateurs du
+   navire) ;
 3. chaque navire est intégré par RK4, puis ses modules mettent à jour leurs états discrets.
 
 Réglages d'environnement (J1b, § 11.1) : vent et courant uniformes de l'exercice (`ReglagesEnvironnement`, convention
-marine, directions vraies). Les réglages initiaux sont donnés à la construction (scénario) ; chaque réglage déposé
-par `regler_environnement` s'applique au début du pas suivant, comme une commande, et entre dans
-`journal_environnement` avec le numéro de ce pas : un rejeu qui redépose chaque réglage juste avant son pas retrouve
-la trajectoire au bit près. `regler_environnement` peut être appelée depuis un autre thread que celui qui fait
-avancer le monde (le serveur réseau, pendant que la boucle physique tourne) : le dépôt est protégé par un verrou.
+marine, directions vraies). Les réglages initiaux sont donnés à la construction (section [environnement] du
+scénario) et s'appliquent dès le départ, sans rampe ; chaque réglage déposé par `regler_environnement` est accepté
+au début du pas suivant, comme une commande, et entre dans `journal_environnement` avec le numéro de ce pas (la
+cible, format inchangé) : un rejeu qui redépose chaque réglage juste avant son pas retrouve la trajectoire au bit
+près. `regler_environnement` peut être appelée depuis un autre thread que celui qui fait avancer le monde (le
+serveur réseau, pendant que la boucle physique tourne) : le dépôt est protégé par un verrou.
 
-Ordres d'un navire à hélices nommées (0.5.0, `pytheas.serveur.commandes`) : `recevoir` y développe « regime » en un
-« regime_<nom> » par hélice (`ModeleNavire.noms_helices`), un « regime_<nom> » du même dépôt l'emportant ; les ordres
-en cours, le journal et donc le rejeu ne portent que des « regime_<nom> ». Un navire sans hélice nommée garde
-« regime ». Le monde ne borne pas les ordres : c'est le serveur réseau qui le fait, avant de les déposer.
+Rampe des réglages (0.6.0, choix d'ETDEL du 27/10/2026) : un réglage accepté n'est plus appliqué en échelon. Le vent
+et le courant effectifs (ceux que reçoit le fournisseur d'environnement) vont de leur valeur au pas d'acceptation k₀
+vers la cible (`reglages_environnement`, le dernier réglage accepté) en RAMPE_ENVIRONNEMENT_S s de temps simulé, soit
+N = RAMPE_ENVIRONNEMENT_S/dt pas : au pas k, valeur = départ + (cible − départ)·(k − k₀)/N, bornée à la cible à partir
+de k₀ + N. L'interpolation porte sur les vecteurs, composantes Nord et Est vraies de vitesse·(cos direction,
+sin direction), pas sur les angles : un vent qui passe du 090 au 270 faiblit, s'annule à mi-rampe et forcit de
+l'autre bord, sans tourner par le Nord ni par le Sud (à mi-rampe, le résidu d'arrondi des composantes, sous
+RESIDU_RAMPE fois la vitesse, est ramené à une vitesse exactement nulle, avec la direction de la cible). Vent et
+courant ont chacun leur rampe (`Rampe`) : un réglage qui laisse la cible du vent (ou du courant) inchangée ne touche
+pas à sa rampe en cours ; sinon la nouvelle rampe repart de la valeur effective au pas d'acceptation (y compris au
+milieu d'une rampe). La rampe ne dépend que du numéro de pas, de la valeur de départ et de la cible : déterministe,
+rejouée au bit près à partir du journal (qui garde les cibles) ; `instantane` et `restaurer` portent les rampes en
+cours. Sans réglage en cours de route, le monde calcule exactement comme avant (cible en vigueur passée telle quelle
+au fournisseur) ; un réglage égal à la cible en vigueur est journalisé mais ne change rien. La valeur du pas k est
+celle de l'instant k·dt, appliquée pendant le pas k : l'effectif ne bouge qu'à partir du pas k₀ + 1 et vaut la cible
+(le même objet) à partir du pas k₀ + N.
+
+Ordres d'un navire à pièces nommées (0.5.0, règle générale en 0.6.0 : `pytheas.serveur.commandes`) : `recevoir` y
+développe chaque ordre sans suffixe d'une famille de pièces nommées (`commandes.familles_modele` : « regime » en
+« regime_<nom> » par hélice à pas fixe, « barre » en « barre_<nom> » par safran nommé, « pas » en « pas_<nom> » par
+hélice à pas variable, « propulseur » en « propulseur_<nom> » à partir de deux propulseurs), un ordre suffixé du même
+dépôt l'emportant ; les ordres en cours, le journal et donc le rejeu ne portent que des ordres suffixés pour ces
+familles. Un navire sans pièce nommée garde « barre » et « regime ». Le monde ne borne pas les ordres : c'est le
+serveur réseau qui le fait, avant de les déposer.
 
 L'heure de simulation vaut numero_pas × dt : elle ne dérive pas par accumulation d'arrondis.
 Contacts entre navires, trafic et vectorisation multi-navires viendront avec leurs jalons.
@@ -27,19 +49,30 @@ Contacts entre navires, trafic et vectorisation multi-navires viendront avec leu
 from __future__ import annotations
 
 import copy
+import math
 import threading
 from dataclasses import dataclass, field
 from typing import Callable, Mapping
 
+from pytheas.commun.protocole import angle_0_2pi
 from pytheas.commun.types import Commandes, EnvironnementLocal, EtatNavire, ReglagesEnvironnement
-from pytheas.serveur.commandes import developper
+from pytheas.serveur.commandes import developper, familles_modele
 from pytheas.serveur.integrateur import ModeleNavire, pas_rk4
 
 PAS_NOMINAL = 0.02  # s : pas fixe de 20 ms (§ 4.8)
+# s de temps simulé : durée de la rampe d'un réglage d'environnement accepté (choix d'ETDEL du 27/10/2026).
+RAMPE_ENVIRONNEMENT_S = 60.0
+# Tolérance numérique, pas une grandeur physique (ESTIME, méthode) : à mi-rampe d'un renversement exact (090 → 270,
+# même vitesse), cos et sin des directions en flottant ne s'annulent pas exactement et la somme des vecteurs laisse un
+# résidu d'arrondi, mesuré de 0,6 à 1,3·10⁻¹⁶ fois la vitesse (de l'ordre de l'epsilon machine, 2,2·10⁻¹⁶) sur les
+# renversements 000 → 180, 045 → 225, 090 → 270 et 135 → 315 ; une vitesse effective sous RESIDU_RAMPE fois la plus
+# grande des deux extrémités est ce résidu, donc nulle. 10⁻¹² laisse un facteur de plusieurs milliers au-dessus du
+# résidu et reste sous 10⁻¹⁰ m/s pour toute vitesse réglable.
+RESIDU_RAMPE = 1e-12
 
 FournisseurEnvironnement = Callable[[str, EtatNavire, int, ReglagesEnvironnement], tuple[EnvironnementLocal, dict]]
-"""(nom du navire, état, numéro du pas, réglages en vigueur) → (environnement local, nouvel état des générateurs du
-navire). Vecteurs d'EnvironnementLocal dans le repère de calcul, sens « vers où va le fluide » ; la conversion des
+"""(nom du navire, état, numéro du pas, réglages effectifs à ce pas, rampe comprise) → (environnement local, nouvel état
+des générateurs du navire). Vecteurs d'EnvironnementLocal dans le repère de calcul, sens « vers où va le fluide » ; la conversion des
 directions vraies des réglages vers le repère de calcul se fait par la convergence γ à la position du navire
 (ψ_g = ψ − γ, § 4.7). Fonction pure (§ 4.5) : le monde, la publication et le prédicteur l'appellent chacun de leur
 côté."""
@@ -58,6 +91,67 @@ class EntreeJournal:
     ordres: Mapping[str, float]
 
 
+@dataclass(frozen=True)
+class Rampe:
+    """Rampe d'un vecteur de l'environnement (vent ou courant) : de `depart` au pas `pas_debut` à `cible` au pas
+    `pas_debut + nombre_pas`, par interpolation linéaire des composantes Nord et Est vraies (en-tête du module).
+
+    `depart` et `cible` : (vitesse en m/s, direction vraie en rad dans [0, 2π[), dans la convention marine du réglage
+    (le vent par la direction d'où il vient, le courant par celle vers où il porte) ; interpoler le vecteur « d'où
+    vient » ou le vecteur « vers où va l'air » donne la même valeur (l'un est l'opposé de l'autre). Immuable : un
+    instantané en garde la référence.
+    """
+
+    pas_debut: int
+    nombre_pas: int
+    depart: tuple[float, float]
+    cible: tuple[float, float]
+
+    def finie(self, numero_pas: int) -> bool:
+        """Vrai à partir du pas où la valeur est la cible."""
+        return numero_pas - self.pas_debut >= self.nombre_pas
+
+    def valeur(self, numero_pas: int) -> tuple[float, float]:
+        """(vitesse, direction) au pas `numero_pas` : `depart` jusqu'à `pas_debut`, `cible` (le tuple lui-même) à
+        partir de `pas_debut + nombre_pas`. Vitesse nulle en cours de rampe (vecteurs opposés à mi-rampe, où ne
+        reste qu'un résidu d'arrondi sous RESIDU_RAMPE fois la plus grande des deux vitesses) : exactement 0, direction
+        de la cible."""
+        k = numero_pas - self.pas_debut
+        if k <= 0:
+            return self.depart
+        if k >= self.nombre_pas:
+            return self.cible
+        f = k / self.nombre_pas
+        (v0, a0), (v1, a1) = self.depart, self.cible
+        n0, e0 = v0 * math.cos(a0), v0 * math.sin(a0)
+        n1, e1 = v1 * math.cos(a1), v1 * math.sin(a1)
+        n, e = n0 + (n1 - n0) * f, e0 + (e1 - e0) * f
+        vitesse = math.hypot(n, e)
+        if vitesse <= RESIDU_RAMPE * max(v0, v1):
+            return 0.0, a1
+        return vitesse, angle_0_2pi(math.atan2(e, n))
+
+
+def _vent(reglages: ReglagesEnvironnement) -> tuple[float, float]:
+    return reglages.vent_vitesse, reglages.vent_direction
+
+
+def _courant(reglages: ReglagesEnvironnement) -> tuple[float, float]:
+    return reglages.courant_vitesse, reglages.courant_direction
+
+
+def reglages_effectifs(cible: ReglagesEnvironnement, rampe_vent: Rampe | None, rampe_courant: Rampe | None,
+                       numero_pas: int) -> ReglagesEnvironnement:
+    """Vent et courant effectifs au pas `numero_pas` : la cible elle-même (même objet) sans rampe en cours à ce pas,
+    sinon la valeur de chaque rampe (la cible pour une grandeur sans rampe)."""
+    if (rampe_vent is None or rampe_vent.finie(numero_pas)) and (rampe_courant is None
+                                                                 or rampe_courant.finie(numero_pas)):
+        return cible
+    vent = _vent(cible) if rampe_vent is None else rampe_vent.valeur(numero_pas)
+    courant = _courant(cible) if rampe_courant is None else rampe_courant.valeur(numero_pas)
+    return ReglagesEnvironnement(vent[0], vent[1], courant[0], courant[1])
+
+
 @dataclass
 class Monde:
     dt: float = PAS_NOMINAL
@@ -67,9 +161,13 @@ class Monde:
     commandes: dict[str, Commandes] = field(default_factory=dict)
     numero_pas: int = 0
     journal: list[EntreeJournal] = field(default_factory=list)
-    # Réglages d'environnement en vigueur (réglages initiaux : ceux du scénario) et journal de leurs changements.
+    # Réglages d'environnement en vigueur, c'est-à-dire la cible du dernier réglage accepté (réglages initiaux : ceux
+    # du scénario, appliqués sans rampe), et journal de leurs changements (cibles, avec le pas d'acceptation).
     reglages_environnement: ReglagesEnvironnement = field(default_factory=ReglagesEnvironnement)
     journal_environnement: list[tuple[int, ReglagesEnvironnement]] = field(default_factory=list)
+    # Rampes en cours du vent et du courant effectifs vers leur cible (None : effectif = cible), immuables.
+    rampe_vent: Rampe | None = None
+    rampe_courant: Rampe | None = None
     _en_attente: list[tuple[str, dict]] = field(default_factory=list, repr=False)
     _environnement_en_attente: list[ReglagesEnvironnement] = field(default_factory=list, repr=False)
     _verrou_environnement: threading.Lock = field(default_factory=threading.Lock, repr=False, compare=False)
@@ -87,13 +185,14 @@ class Monde:
         self.commandes[nom] = Commandes()
 
     def recevoir(self, navire: str, ordres: Mapping[str, float]) -> None:
-        """Ordres reçus : appliqués au début du prochain pas ; « regime » développé par hélice nommée."""
+        """Ordres reçus : appliqués au début du prochain pas ; ordres sans suffixe développés par pièce nommée."""
         if navire not in self.modeles:
             raise KeyError(f"navire inconnu : {navire}")
-        self._en_attente.append((navire, developper(ordres, getattr(self.modeles[navire], "noms_helices", ()))))
+        self._en_attente.append((navire, developper(ordres, familles_modele(self.modeles[navire]))))
 
     def regler_environnement(self, reglages: ReglagesEnvironnement) -> None:
-        """Réglages d'environnement déposés : appliqués au début du prochain pas et journalisés avec son numéro.
+        """Réglages d'environnement déposés (la cible) : acceptés au début du prochain pas et journalisés avec son
+        numéro ; le vent et le courant effectifs y vont en RAMPE_ENVIRONNEMENT_S s de temps simulé (en-tête).
 
         Appelable depuis un autre thread que celui qui fait avancer le monde.
         """
@@ -101,6 +200,49 @@ class Monde:
             raise TypeError(f"ReglagesEnvironnement attendu, reçu {type(reglages).__name__}")
         with self._verrou_environnement:
             self._environnement_en_attente.append(reglages)
+
+    @property
+    def nombre_pas_rampe(self) -> int:
+        """Pas d'une rampe d'environnement : RAMPE_ENVIRONNEMENT_S s de temps simulé (au moins un pas)."""
+        return max(1, round(RAMPE_ENVIRONNEMENT_S / self.dt))
+
+    def environnement_effectif(self, numero_pas: int | None = None) -> ReglagesEnvironnement:
+        """Vent et courant effectifs au pas `numero_pas` (par défaut le pas courant : celui de l'état du monde, que
+        le prochain `avancer` intégrera), rampes en cours comprises ; la cible en vigueur sans rampe. Les réglages
+        déposés et pas encore acceptés n'y entrent pas (une rampe part de la valeur effective à son acceptation).
+
+        À appeler dans le thread qui fait avancer le monde (ou quand il est arrêté)."""
+        pas = self.numero_pas if numero_pas is None else numero_pas
+        return reglages_effectifs(self.reglages_environnement, self.rampe_vent, self.rampe_courant, pas)
+
+    def reglages_retenus(self) -> ReglagesEnvironnement:
+        """Cible retenue : le dernier réglage déposé (accepté au prochain pas) s'il y en a, sinon la cible en
+        vigueur."""
+        with self._verrou_environnement:
+            if self._environnement_en_attente:
+                return self._environnement_en_attente[-1]
+        return self.reglages_environnement
+
+    def _accepter_environnement(self, cible: ReglagesEnvironnement, pas: int) -> None:
+        """Réglage accepté au début du pas `pas` : nouvelle cible ; rampe du vent (du courant) qui repart de la
+        valeur effective à ce pas si sa cible change, inchangée sinon ; pas de rampe si l'effectif est déjà la cible."""
+        en_vigueur = self.reglages_environnement
+        effectifs = self.environnement_effectif(pas)
+        for grandeur, lire in (("vent", _vent), ("courant", _courant)):
+            nouvelle = lire(cible)
+            if nouvelle == lire(en_vigueur):
+                continue
+            depart = lire(effectifs)
+            rampe = None if depart == nouvelle else Rampe(pas, self.nombre_pas_rampe, depart, nouvelle)
+            setattr(self, f"rampe_{grandeur}", rampe)
+        self.reglages_environnement = cible
+
+    def _clore_rampes(self, pas: int) -> None:
+        """Rampes arrivées à leur cible au pas `pas` retirées : l'effectif est alors la cible elle-même."""
+        if self.rampe_vent is not None and self.rampe_vent.finie(pas):
+            self.rampe_vent = None
+        if self.rampe_courant is not None and self.rampe_courant.finie(pas):
+            self.rampe_courant = None
 
     def avancer(self) -> None:
         """Un pas de simulation pour tous les navires."""
@@ -111,10 +253,11 @@ class Monde:
         with self._verrou_environnement:
             deposes, self._environnement_en_attente = self._environnement_en_attente, []
         for reglages in deposes:
-            self.reglages_environnement = reglages
+            self._accepter_environnement(reglages, self.numero_pas)
             self.journal_environnement.append((self.numero_pas, reglages))
 
-        reglages = self.reglages_environnement
+        self._clore_rampes(self.numero_pas)
+        reglages = self.environnement_effectif()
         for nom, modele in self.modeles.items():
             etat = self.etats[nom]
             env, aleas = self.environnement(nom, etat, self.numero_pas, reglages)
@@ -134,6 +277,8 @@ class Monde:
             "commandes": dict(self.commandes),
             "en_attente": copy.deepcopy(self._en_attente),
             "reglages_environnement": self.reglages_environnement,       # immuable
+            "rampe_vent": self.rampe_vent,                               # immuables
+            "rampe_courant": self.rampe_courant,
             "environnement_en_attente": environnement_en_attente,
         }
 
@@ -143,6 +288,8 @@ class Monde:
         self.commandes = dict(instantane["commandes"])
         self._en_attente = copy.deepcopy(instantane["en_attente"])
         self.reglages_environnement = instantane["reglages_environnement"]
+        self.rampe_vent = instantane["rampe_vent"]
+        self.rampe_courant = instantane["rampe_courant"]
         with self._verrou_environnement:
             self._environnement_en_attente = list(instantane["environnement_en_attente"])
         self.journal = [entree for entree in self.journal if entree.numero_pas < self.numero_pas]

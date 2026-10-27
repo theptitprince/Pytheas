@@ -4,9 +4,12 @@
 # blancs, couleurs franches réservées au sens (rouge bâbord, vert tribord, rouge et orange des
 # alertes, bleu des données du navire). Les chiffres qui changent (conning, heure, curseur) sont en
 # police à chasse fixe : ils ne « dansent » pas quand leur valeur change.
-# Tailles en pixels de la fenêtre de référence 1600 × 900 : le projet étire le canevas
-# (display/window/stretch, mode canvas_items, rapport expand), tout garde ses proportions de
-# 1280 × 720 à 2560 × 1440.
+# Tailles en pixels logiques (0.6.0) : le canevas n'est plus étiré avec la fenêtre (display/window/stretch, mode
+# disabled) ; textes et panneaux gardent leur taille quand la fenêtre change et la carte prend la place gagnée.
+# L'échelle du texte (socle/echelle_texte.gd, réglable, par défaut celle de l'écran) multiplie tout le canevas.
+# Conning plus compact en 0.6.0 (demande d'ETDEL) : valeurs 26 → 20 px, valeurs moyennes 18 → 15, texte 15 → 14,
+# marges des cases et des boutons réduites ; le panneau de droite tient sans défilement à 1600 × 900 pour les trois
+# navires de la bibliothèque.
 # Police à chasse fixe : police du système (Cascadia Mono, Consolas sous Windows ; DejaVu Sans Mono,
 # Liberation Mono ailleurs) ; rien n'est embarqué, aucune licence de police à suivre.
 class_name Habillage
@@ -61,13 +64,19 @@ const BALISE_BLANCHE := Color("e6e6e6")
 ## Le noir des voyants et des corps, invisible sur l'eau de nuit, est bordé de ce gris clair.
 const BALISE_LISERE := Color("cfd6dc")
 
-# --- Tailles (pixels de la fenêtre de référence) ----------------------------------------------------
-const TAILLE_TEXTE := 15
+# --- Tailles (pixels logiques) ------------------------------------------------------------------------
+const TAILLE_TEXTE := 14
 const TAILLE_LEGENDE := 12
-const TAILLE_VALEUR := 26
-const TAILLE_VALEUR_MOYENNE := 18
-const TAILLE_HEURE := 20
+const TAILLE_TITRE := 12
+const TAILLE_VALEUR := 20
+const TAILLE_VALEUR_MOYENNE := 15
+const TAILLE_HEURE := 18
 const TAILLE_CARTE := 12
+## Marges intérieures (px) : cases du conning et du panneau de commandes, boutons.
+const MARGE_CASE_H := 8.0
+const MARGE_CASE_V := 2.0
+const MARGE_BOUTON_H := 8.0
+const MARGE_BOUTON_V := 1.0
 
 static var _police_fixe: Font = null
 
@@ -94,7 +103,7 @@ static func creer_theme() -> Theme:
 	_variation_texte(theme, "Valeur", TAILLE_VALEUR, TEXTE_FORT, true)
 	_variation_texte(theme, "ValeurMoyenne", TAILLE_VALEUR_MOYENNE, TEXTE_FORT, true)
 	_variation_texte(theme, "Heure", TAILLE_HEURE, TEXTE_FORT, true)
-	_variation_texte(theme, "Titre", 13, ACCENT, false)
+	_variation_texte(theme, "Titre", TAILLE_TITRE, ACCENT, false)
 	_variation_texte(theme, "Attribution", 11, TEXTE_ATTENUE, false)
 	_variation_texte(theme, "TitreMessage", 20, TEXTE_FORT, false)
 	_variation_texte(theme, "Touche", TAILLE_TEXTE, ACCENT, true)
@@ -102,40 +111,46 @@ static func creer_theme() -> Theme:
 	_variation_texte(theme, "AlerteTexteSombre", 22, Color("1a1200"), false)
 	_variation_texte(theme, "Badge", 14, Color("1a1200"), false)
 	theme.set_stylebox("normal", "Badge", _boite(AVERTISSEMENT, AVERTISSEMENT, 3, 8, 2))
+	# Pastilles d'alerte du conning, à la hauteur de la ligne de son titre.
+	_variation_texte(theme, "PastilleRouge", TAILLE_LEGENDE, Color.WHITE, false)
+	theme.set_stylebox("normal", "PastilleRouge", _boite(ALERTE, ALERTE, 3, 6, 0))
+	_variation_texte(theme, "PastilleOrange", TAILLE_LEGENDE, Color("1a1200"), false)
+	theme.set_stylebox("normal", "PastilleOrange", _boite(AVERTISSEMENT, AVERTISSEMENT, 3, 6, 0))
 	_variation_texte(theme, "BadgeDiscret", 14, TEXTE, false)
 	theme.set_stylebox("normal", "BadgeDiscret", _boite(CASE, BORDURE, 3, 8, 2))
 
 	# Panneaux.
 	theme.set_stylebox("panel", "Panel", _boite(FOND, FOND, 0, 0, 0))
 	theme.set_stylebox("panel", "PanelContainer", _boite(PANNEAU, PANNEAU, 0, 0, 0))
-	_variation_panneau(theme, "Bandeau", _bordure_basse(_boite(BANDEAU, BORDURE, 0, 14, 7)))
-	_variation_panneau(theme, "Panneau", _bordure_gauche(_boite(PANNEAU, BORDURE, 0, 12, 10)))
-	_variation_panneau(theme, "Case", _boite(CASE, CASE, 4, 10, 5))
+	_variation_panneau(theme, "Bandeau", _bordure_basse(_boite(BANDEAU, BORDURE, 0, 12, 4)))
+	_variation_panneau(theme, "Panneau", _bordure_gauche(_boite(PANNEAU, BORDURE, 0, 10, 3)))
+	_variation_panneau(theme, "Case", _boite(CASE, CASE, 4, MARGE_CASE_H, MARGE_CASE_V))
 	_variation_panneau(theme, "Message", _boite(Color(0.06, 0.09, 0.12, 0.94), AVERTISSEMENT, 6, 22, 16, 2))
-	_variation_panneau(theme, "Aide", _boite(Color(0.05, 0.07, 0.10, 0.97), ACCENT, 6, 26, 20, 2))
+	_variation_panneau(theme, "Aide", _boite(Color(0.05, 0.07, 0.10, 0.97), ACCENT, 6, 22, 16, 2))
 	_variation_panneau(theme, "Notification", _boite(Color(0.05, 0.08, 0.11, 0.92), BORDURE, 4, 14, 6, 1))
 	_variation_panneau(theme, "AlerteRouge", _boite(ALERTE, Color("ff8a80"), 4, 18, 6, 2))
 	_variation_panneau(theme, "AlerteOrange", _boite(AVERTISSEMENT, Color("ffe0a0"), 4, 18, 6, 2))
 
 	# Boutons : aucun ne prend le focus du clavier (les touches commandent le navire).
-	var bouton := _boite(Color("1a2532"), Color("2b3b4c"), 4, 10, 4)
+	var bouton := _boite(Color("1a2532"), Color("2b3b4c"), 4, MARGE_BOUTON_H, MARGE_BOUTON_V)
 	theme.set_stylebox("normal", "Button", bouton)
-	theme.set_stylebox("hover", "Button", _boite(Color("22324a"), Color("3a5068"), 4, 10, 4))
-	theme.set_stylebox("pressed", "Button", _boite(Color("1d4566"), ACCENT, 4, 10, 4))
-	theme.set_stylebox("disabled", "Button", _boite(Color("121921"), Color("1c2632"), 4, 10, 4))
+	theme.set_stylebox("hover", "Button", _boite(Color("22324a"), Color("3a5068"), 4, MARGE_BOUTON_H, MARGE_BOUTON_V))
+	theme.set_stylebox("pressed", "Button", _boite(Color("1d4566"), ACCENT, 4, MARGE_BOUTON_H, MARGE_BOUTON_V))
+	theme.set_stylebox("disabled", "Button",
+			_boite(Color("121921"), Color("1c2632"), 4, MARGE_BOUTON_H, MARGE_BOUTON_V))
 	theme.set_stylebox("focus", "Button", StyleBoxEmpty.new())
 	theme.set_color("font_color", "Button", TEXTE)
 	theme.set_color("font_hover_color", "Button", TEXTE_FORT)
 	theme.set_color("font_pressed_color", "Button", TEXTE_FORT)
 	theme.set_color("font_disabled_color", "Button", Color("4a5662"))
 	theme.set_type_variation("BoutonActif", "Button")
-	var actif := _boite(Color("1d4566"), ACCENT, 4, 10, 4, 2)
+	var actif := _boite(Color("1d4566"), ACCENT, 4, MARGE_BOUTON_H, MARGE_BOUTON_V, 2)
 	theme.set_stylebox("normal", "BoutonActif", actif)
 	theme.set_stylebox("hover", "BoutonActif", actif)
 	theme.set_stylebox("pressed", "BoutonActif", actif)
 	theme.set_color("font_color", "BoutonActif", TEXTE_FORT)
 	theme.set_type_variation("BoutonPause", "Button")
-	var pause := _boite(AVERTISSEMENT, Color("ffe0a0"), 4, 10, 4, 2)
+	var pause := _boite(AVERTISSEMENT, Color("ffe0a0"), 4, MARGE_BOUTON_H, MARGE_BOUTON_V, 2)
 	theme.set_stylebox("normal", "BoutonPause", pause)
 	theme.set_stylebox("hover", "BoutonPause", pause)
 	theme.set_stylebox("pressed", "BoutonPause", pause)

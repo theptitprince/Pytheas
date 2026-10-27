@@ -23,7 +23,8 @@ Fichiers (UTF-8, fins de ligne LF) :
 - `journal_ordres.jsonl` : un objet JSON par ligne, dans l'ordre d'application, chacun avec le numéro du pas au début
   duquel il a été appliqué (§ 4.8) : ordres `{"pas", "genre": "ordres", "navire", "ordres": {commande: valeur}}`
   (`Monde.journal`, ordres initiaux du scénario compris, au pas 0 ; toutes les commandes du navire, regime_<nom> et
-  propulseur_<nom> compris, 0.5.0 : « regime » y est déjà développé par hélice nommée) et réglages d'environnement
+  propulseur_<nom> compris, 0.5.0, barre_<nom>, pas_<nom> et drapeau_<nom>, 0.6.0 : les ordres sans suffixe y sont
+  déjà développés par pièce nommée, `commandes.familles_modele`) et réglages d'environnement
   `{"pas", "genre": "environnement", "reglages": {champ: valeur}}` (`Monde.journal_environnement`, champs de
   `ReglagesEnvironnement`). Nombres écrits par repr : relus exactement.
 - `trace_etats.csv` : une ligne par navire et par seconde de simulation (pas multiples de PERIODE_TRACE / dt), plus
@@ -34,7 +35,10 @@ Fichiers (UTF-8, fins de ligne LF) :
   rejeu compare ; `retard_s` (surveillance du temps réel, ci-dessous) est la seule colonne qui ne se rejoue pas.
   Navire à hélices nommées (0.5.0) : `regime_ordonne_tr_min` est la moyenne des régimes ordonnés (comme l'état) ;
   régimes ordonnés par ligne d'arbres et propulseurs ne sont pas des colonnes (format de la 0.4.0 gardé) : ils sont
-  dans journal_ordres.jsonl, dans l'empreinte (actionneurs) et dans la trace fine du rejeu.
+  dans journal_ordres.jsonl, dans l'empreinte (actionneurs) et dans la trace fine du rejeu. De même (0.6.0) pour un
+  navire à safrans nommés (`barre_ordonnee_deg` : moyenne des barres ordonnées) et à pas variable
+  (`regimes_reels_tr_min` : régime de la machine, 0 en drapeau) : barres ordonnées par safran, pas ordonnés et réels
+  (actionneurs pas_<nom>), drapeaux et puissances ne sont pas des colonnes.
 - `anomalies.jsonl` : un objet JSON par ligne, `{"horloge", "pas", "heure", "genre", ...}`, genres GENRES_ANOMALIES.
 - `serveur.log` : copie de ce que le serveur écrit lui-même sur ses sorties (journal horodaté, annonce, PRET, bilan,
   erreurs de démarrage et d'arrêt) et, ligne à ligne, de la trace de chaque exception consignée dans anomalies.jsonl

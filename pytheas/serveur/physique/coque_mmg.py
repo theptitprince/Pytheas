@@ -46,10 +46,24 @@ négligé à Fn = 0,142 (ESTIME), (1 + k) déduit de la maquette L3 ; la surface
 R′₀ = R′₀,L3 · C_F(Re)/C_F(Re_L3), avec Re = U_essai·Lpp/ν calculé une fois à la création du module, à la
 vitesse d'essai de [essais]. Pas d'allocation de rugosité (l'article n'en parle pas). Sans clé resistance,
 R′₀ est pris tel quel.
+
+Courbe de résistance R′(U), facultative (0.6.0) : [coque] resistance = { U_noeuds = [...], R_prime = [...] }, ou
+la table [coque.resistance] qui lui est identique. Elle sert aux navires dont la résistance de vagues fait varier R′
+avec la vitesse (Fn de 0,2 à 0,3 : ferry classe E-Flexer) ; elle est calculée hors exécution, par exemple par la
+méthode de Holtrop & Mennen (`pytheas.outils.holtrop`). Définition : R′ = R/(½ρ·Lpp·d·U²), résistance en route
+droite à la vitesse U adimensionnée comme X_H (sans dimension, indépendante de ρ). Dans X′_H, −R′₀ est remplacé par
+−R′(U), U étant la vitesse relative à l'eau de l'adimensionnement (√(u² + v_m²)) ; le reste du polynôme est
+inchangé. Interpolation (ESTIME, méthode) : linéaire en U entre les points de la table (U_noeuds strictement
+croissants, convertis en m/s au nœud international ; R′ > 0) ; hors de la table, R′ est tenu à la valeur du premier
+ou du dernier point (aucune extrapolation). R′(U) est continue en U et en β : les efforts restent continus, y compris
+au seuil basse vitesse. Avec une courbe, la clé R_0_prime est refusée (deux résistances contradictoires) et
+ctx["coque"]["R_0_prime"] publie la valeur R′(U) du moment. Sans courbe, le calcul est celui de la 0.5.0, opération
+pour opération (KVLCC2 et ferry d'Hiroshima identiques au bit près).
 """
 
 from __future__ import annotations
 
+import bisect
 import math
 
 from pytheas.commun.types import (
@@ -108,6 +122,8 @@ def R_0_prime_effectif(donnees: dict) -> float:
     methode = coque.get("resistance")
     if methode is None:
         return float(coque["R_0_prime"])
+    if isinstance(methode, dict):
+        raise ValueError("[coque] resistance : courbe R′(U), pas de R′₀ unique (voir courbe_resistance)")
     if methode != "extrapolation_schoenherr":
         raise ValueError(f"[coque] resistance = « {methode} » inconnue")
     manquantes = [cle for cle in ("Lpp_essais_resistance", "vitesse_essais_resistance",
@@ -120,10 +136,50 @@ def R_0_prime_effectif(donnees: dict) -> float:
     return float(coque["R_0_prime"]) * coefficient_frottement_schoenherr(Re) / coefficient_frottement_schoenherr(Re_essais)
 
 
-def coefficients_sans_dimension(c: dict[str, float], v_p: float, r_p: float) -> tuple[float, float, float]:
-    """X′_H, Y′_H, N′_H du polynôme de l'article, pour v′_m = v_p et r′ = r_p."""
+def courbe_resistance(donnees: dict) -> tuple[tuple[float, ...], tuple[float, ...]] | None:
+    """Courbe R′(U) de [coque] resistance (voir l'en-tête du module) : (U en m/s, R′), vérifiée ; None sans courbe."""
+    coque = donnees["coque"]
+    courbe = coque.get("resistance")
+    if not isinstance(courbe, dict):
+        return None
+    if set(courbe) != {"U_noeuds", "R_prime"}:
+        raise ValueError(f"[coque] resistance : clés attendues U_noeuds et R_prime, lues {sorted(courbe)}")
+    if "R_0_prime" in coque:
+        raise ValueError("[coque] : R_0_prime et une courbe resistance ensemble ; garder la seule courbe R′(U)")
+    U_noeuds, R_p = courbe["U_noeuds"], courbe["R_prime"]
+    if not isinstance(U_noeuds, list) or not isinstance(R_p, list) or len(U_noeuds) != len(R_p) or len(R_p) < 2:
+        raise ValueError("[coque] resistance : U_noeuds et R_prime, deux listes de même longueur, deux points au moins")
+    U = tuple(float(x) * 1852.0 / 3600.0 for x in U_noeuds)       # nœud international : 1852 m/h
+    R = tuple(float(x) for x in R_p)
+    if not all(math.isfinite(x) for x in U + R) or not U[0] >= 0.0:
+        raise ValueError("[coque] resistance : valeurs finies, vitesses positives ou nulles")
+    if any(b <= a for a, b in zip(U, U[1:])):
+        raise ValueError("[coque] resistance : U_noeuds doit être strictement croissant")
+    if not all(x > 0.0 for x in R):
+        raise ValueError("[coque] resistance : R_prime doit être strictement positif")
+    return U, R
+
+
+def interpoler_R_prime(U: float, U_table: tuple[float, ...], R_table: tuple[float, ...]) -> float:
+    """R′(U) : linéaire entre les points, tenue aux valeurs extrêmes hors de la table ; un point de la table rend
+    exactement sa valeur."""
+    i = bisect.bisect_right(U_table, U)
+    if i == 0:
+        return R_table[0]
+    if i == len(U_table):
+        return R_table[-1]
+    U0, U1 = U_table[i - 1], U_table[i]
+    R0 = R_table[i - 1]
+    return R0 + (U - U0) / (U1 - U0) * (R_table[i] - R0)
+
+
+def coefficients_sans_dimension(c: dict[str, float], v_p: float, r_p: float,
+                                R_0_prime: float | None = None) -> tuple[float, float, float]:
+    """X′_H, Y′_H, N′_H du polynôme de l'article, pour v′_m = v_p et r′ = r_p ; R_0_prime, s'il est donné, remplace
+    c["R_0_prime"] (courbe R′(U))."""
+    R0 = c["R_0_prime"] if R_0_prime is None else R_0_prime
     v2, r2 = v_p * v_p, r_p * r_p
-    X = (-c["R_0_prime"] + c["X_vv_prime"] * v2 + c["X_vr_prime"] * v_p * r_p + c["X_rr_prime"] * r2
+    X = (-R0 + c["X_vv_prime"] * v2 + c["X_vr_prime"] * v_p * r_p + c["X_rr_prime"] * r2
          + c["X_vvvv_prime"] * v2 * v2)
     Y = (c["Y_v_prime"] * v_p + c["Y_r_prime"] * r_p + c["Y_vvv_prime"] * v2 * v_p
          + c["Y_vvr_prime"] * v2 * r_p + c["Y_vrr_prime"] * v_p * r2 + c["Y_rrr_prime"] * r2 * r_p)
@@ -140,15 +196,24 @@ class CoqueMMG(ModuleBase):
     a_des_discrets = False
 
     def __init__(self, Lpp: float, d: float, coefficients: dict[str, float],
-                 Fn_seuil: float = FN_SEUIL_DEFAUT, R_0_prime: float | None = None) -> None:
-        """R_0_prime, s'il est donné, remplace celui de `coefficients` (R′₀ extrapolé au navire)."""
+                 Fn_seuil: float = FN_SEUIL_DEFAUT, R_0_prime: float | None = None,
+                 courbe_resistance: tuple[tuple[float, ...], tuple[float, ...]] | None = None) -> None:
+        """R_0_prime, s'il est donné, remplace celui de `coefficients` (R′₀ extrapolé au navire) ;
+        courbe_resistance (U en m/s, R′), si elle est donnée, remplace R′₀ (alors ni lu ni exigé)."""
         if Lpp <= 0.0 or d <= 0.0 or Fn_seuil <= 0.0:
             raise ValueError("coque MMG : Lpp, d et Fn_seuil doivent être strictement positifs")
+        if courbe_resistance is not None and R_0_prime is not None:
+            raise ValueError("coque MMG : R_0_prime et courbe_resistance s'excluent")
         self.Lpp = float(Lpp)
         self.d = float(d)
-        self.coefficients = {cle: float(coefficients[cle]) for cle in COEFFICIENTS}
+        cles = COEFFICIENTS if courbe_resistance is None else tuple(c for c in COEFFICIENTS if c != "R_0_prime")
+        self.coefficients = {cle: float(coefficients[cle]) for cle in cles}
         if R_0_prime is not None:
             self.coefficients["R_0_prime"] = float(R_0_prime)
+        self.courbe_resistance = None
+        if courbe_resistance is not None:
+            U_table, R_table = (tuple(float(x) for x in t) for t in courbe_resistance)
+            self.courbe_resistance = (U_table, R_table)
         self.U_seuil = Fn_seuil * math.sqrt(G_PESANTEUR * self.Lpp)
         # ½·Lpp·d : facteur commun des efforts, à multiplier par ρ (le moment prend un Lpp de plus).
         self._demi_L_d = 0.5 * self.Lpp * self.d
@@ -162,14 +227,19 @@ class CoqueMMG(ModuleBase):
         U_ref = max(math.sqrt(U2), self.U_seuil)       # = U au-dessus du seuil basse vitesse
         v_p = v_r / U_ref
         r_p = r * self.Lpp / U_ref
-        Xp, Yp, Np = coefficients_sans_dimension(self.coefficients, v_p, r_p)
+        if self.courbe_resistance is None:
+            R_0 = self.coefficients["R_0_prime"]          # R′₀ effectif du navire (après extrapolation)
+            Xp, Yp, Np = coefficients_sans_dimension(self.coefficients, v_p, r_p)
+        else:
+            R_0 = interpoler_R_prime(math.sqrt(U2), *self.courbe_resistance)   # R′(U) de la courbe
+            Xp, Yp, Np = coefficients_sans_dimension(self.coefficients, v_p, r_p, R_0)
         q = env.masse_volumique_eau * self._demi_L_d * U2
         X_H, Y_H, N_H = q * Xp, q * Yp, q * self.Lpp * Np
         ctx["coque"] = {
             "X_H": X_H, "Y_H": Y_H, "N_H": N_H,
             "beta": math.atan2(-v_r, u_r),               # β = atan(−v_m/u), étendu à 360° par atan2
             "r_prime": r_p,
-            "R_0_prime": self.coefficients["R_0_prime"],  # R′₀ effectif du navire (après extrapolation)
+            "R_0_prime": R_0,
         }
         return Efforts(X=X_H, Y=Y_H, N=N_H)
 
@@ -180,12 +250,15 @@ def creer(donnees: dict) -> CoqueMMG | None:
     [coque] doit contenir les 17 coefficients de COEFFICIENTS (un coefficient non publié s'écrit
     explicitement, avec sa source ou la mention ESTIME). Clés facultatives : Fn_seuil_basse_vitesse ;
     resistance = "extrapolation_schoenherr" avec Lpp_essais_resistance, vitesse_essais_resistance,
-    viscosite_essais_resistance et viscosite_eau (R′₀ alors extrapolé, voir l'en-tête du module).
+    viscosite_essais_resistance et viscosite_eau (R′₀ alors extrapolé, voir l'en-tête du module) ;
+    ou resistance = { U_noeuds = [...], R_prime = [...] } (courbe R′(U), qui remplace R_0_prime : 16 coefficients).
     """
     coque = donnees.get("coque")
     if not coque or coque.get("modele") != "MMG":
         return None
-    manquants = [cle for cle in COEFFICIENTS if cle not in coque]
+    courbe = courbe_resistance(donnees)
+    exigees = COEFFICIENTS if courbe is None else tuple(c for c in COEFFICIENTS if c != "R_0_prime")
+    manquants = [cle for cle in exigees if cle not in coque]
     if manquants:
         raise ValueError(f"[coque] MMG incomplète, il manque {manquants}")
     return CoqueMMG(
@@ -193,5 +266,6 @@ def creer(donnees: dict) -> CoqueMMG | None:
         d=donnees["dimensions"]["d"],
         coefficients=coque,
         Fn_seuil=coque.get("Fn_seuil_basse_vitesse", FN_SEUIL_DEFAUT),
-        R_0_prime=R_0_prime_effectif(donnees),
+        R_0_prime=R_0_prime_effectif(donnees) if courbe is None else None,
+        courbe_resistance=courbe,
     )

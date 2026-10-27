@@ -31,11 +31,27 @@ Grandeurs publiées (conventions du § 4.7) :
 - propulseurs latéraux commandables (0.5.0, `commandes.propulseurs_commandables`) : ordre « propulseur_<nom> » et
   ordre réel (actionneur « propulseur_<nom> » du module propulseurs_lateraux, qui suit l'ordre avec la montée de la
   poussée ; l'ordre lui-même si le module n'a pas cet actionneur) ; champ absent pour un navire sans propulseur ;
+- safrans nommés (0.6.0, `ModeleNavire.noms_safrans`, safrans séparés) : barre ordonnée de chaque safran (ordres
+  « barre_<nom> », « barres_ordonnees », dans l'ordre de [[safrans]]), « barre_ordonnee » en étant la moyenne ;
+  champ absent pour des safrans sans nom (barre commune, trame de la 0.5.0) ;
+- hélices à pas variable (0.6.0, `ModeleNavire.noms_helices_pas_variable`), dans l'ordre de [[helices]] : pas ordonné
+  (ordres « pas_<nom> », fraction de P_D_max, « pas_ordonnes »), pas réel (« pas » : P_D publié par le module hélices
+  dans ctx, pas effectif après le limiteur de charge, rapporté à P_D_max ; à défaut l'actionneur « pas_<nom> », lu
+  comme une fraction de P_D_max, puis l'ordre), ligne en drapeau (ordre « drapeau_<nom> » ≥ 0,5, « drapeaux »),
+  puissance absorbée (« puissances », kW : « puissance » publiée en W par le module hélices ; champ absent si une
+  hélice ne la publie pas) ; régime ordonné de chaque ligne (« regimes_ordonnes ») : son régime constant
+  ([[helices]] regime_tr_min) si elle est embrayée, 0 en drapeau ; régime réel : ctx["n_P"] de la machine. Ces
+  grandeurs calculées viennent d'une évaluation des modules (`integrateur.evaluer`, fonction pure) sur l'état et les
+  ordres de l'instantané, avec l'environnement du monde : sans effet sur la simulation ; une panne de cette
+  évaluation (calcul divergent) laisse les replis ci-dessus et retire « puissances ». Champs absents pour un navire
+  à pas fixe ;
 - alertes : A_TERRE si l'étrave, l'arrière, les flancs au milieu ou le milieu (points (±Lpp/2, 0), (0, ±B/2),
   (0, 0) du repère navire) sont dans une terre de la zone ; HORS_ZONE si le milieu sort de l'emprise. Pas
   d'échouement physique en J1b : petits fonds et contacts viendront avec leurs jalons ;
-- environnement (0.4.0, champ de premier niveau) : réglages de vent et de courant en vigueur au pas publié
-  (`Monde.reglages_environnement`, recopié dans l'instantané), sous la forme de `protocole.message_reglages`.
+- environnement (0.4.0, champ de premier niveau) : vent et courant effectifs au pas publié
+  (`Monde.environnement_effectif`, recopié dans l'instantané), sous la forme de `protocole.message_reglages` ; depuis
+  la 0.6.0, après un réglage, ils vont vers la cible en `monde.RAMPE_ENVIRONNEMENT_S` s de temps simulé (la cible
+  est rendue par l'accusé du réglage, pas par l'état). La vitesse surface est calculée avec ces mêmes valeurs.
 
 Tout nombre publié est fini (protocole) : une valeur non finie, qui ne peut venir que d'un calcul divergent, est
 publiée null plutôt que d'empêcher la publication de tout l'état, comme le prévoit le message etat du protocole (un
@@ -49,13 +65,23 @@ des états au jalon du trafic. Un navire à deux hélices nommées, deux safrans
 pour le navire d'essai de `tests/noyau/test_noyau_bihelice.py`, dont 148 pour « regimes_ordonnes » et « propulseurs »
 (nombres à 17 chiffres significatifs). ferry_hiroshima en service (mesure de revue du 27/10/2026, reproduite par
 `test_taille_de_l_etat_du_ferry_en_service` : 3 000 pas, barre 0,6 rad et propulseur à −0,7, retard à 17 chiffres
-significatifs, un état sur 50) : partie propre au navire 720 octets au plus en route à 15,6 nœuds (essai_ferry_libre)
+significatifs, un état sur 50 ; relevée de nouveau le 27/10/2026 avec le propulseur de 100 kN choisi par ETDEL) :
+partie propre au navire 723 octets au plus en route à 15,6 nœuds (essai_ferry_libre ; 720 à 22 kN)
 et 649 stoppé (essai_ferry_arret), sous les 850 octets par navire de PROTOCOLE_RESEAU.md § 12 ; en-tête et
 environnement, communs à tous les navires, 218 octets dans ces sessions au calme (jusqu'à 280 environ avec vent et
-courant réglés, mesures de 0.4.0 ci-dessus). Les états complets d'un ferry seul (935 et 856 octets ici ; 913 et 845
+courant réglés, mesures de 0.4.0 ci-dessus). Les états complets d'un ferry seul (936 et 867 octets ici ; 913 et 845
 dans les sessions de l'intégration) sont des maxima observés, pas des bornes : le décompte se fait par navire. Avec
 280 octets d'en-tête et 850 par navire (plus la virgule qui les sépare), neuf navires de ce genre tiennent dans un
-datagramme (7 938 octets, 254 de marge).
+datagramme (7 938 octets, 254 de marge). Un navire à deux lignes à pas variable, deux safrans séparés et trois
+propulseurs (0.6.0) : 1 074 octets pour le navire d'essai de `tests/noyau/test_noyau_pas_variable.py`, dont 234 pour
+« barres_ordonnees », « pas_ordonnes », « pas », « drapeaux » et « puissances » (nombres à 17 chiffres significatifs) ;
+budget de 1 200 octets par navire de ce genre (PROTOCOLE_RESEAU.md § 12) : avec 280 octets d'en-tête, six tiennent
+dans un datagramme (7 486 octets). Ferry classe E-Flexer en service (mesure de l'intégration du 27/10/2026, navire
+et scénarios de la bibliothèque, reproduite par `test_taille_de_l_etat_de_l_eflexer_en_service` : mêmes conditions
+que ferry_hiroshima ci-dessus, `propulseur` à −0,7) : partie propre au navire 1 049 octets au plus en route
+(essai_eflexer_libre), 983 stoppé (essai_eflexer_arret), 959 sur une ligne (essai_eflexer_une_ligne).
+Coût : l'évaluation des modules d'un navire à pas variable ajoute environ 0,2 ms par état publié (0,24 ms pour tout
+le message de l'E-Flexer, contre un pas de 0,25 à 0,30 ms), dans le thread réseau et dans celui des journaux.
 """
 
 from __future__ import annotations
@@ -68,9 +94,12 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 from pytheas.commun.protocole import A_TERRE, ETAT, HORS_ZONE, VITESSE_ROUTE_MIN, angle_0_2pi, message_reglages
-from pytheas.commun.types import Commandes, EtatNavire, ReglagesEnvironnement
-from pytheas.serveur.commandes import commande_propulseur, commande_regime, propulseurs_commandables
-from pytheas.serveur.integrateur import matrice_rotation
+from pytheas.commun.types import Commandes, EnvironnementLocal, EtatNavire, ReglagesEnvironnement
+from pytheas.serveur.commandes import (
+    SEUIL_DRAPEAU, commande_barre, commande_drapeau, commande_pas, commande_propulseur, commande_regime,
+    lignes_pas_variable, propulseurs_commandables,
+)
+from pytheas.serveur.integrateur import evaluer, matrice_rotation
 from pytheas.serveur.monde import Monde
 
 if TYPE_CHECKING:
@@ -88,29 +117,30 @@ class Instantane:
     heure: float                         # s de simulation (numero_pas × dt)
     etats: dict[str, EtatNavire]         # références : un EtatNavire n'est jamais modifié après sa création
     commandes: dict[str, Commandes]      # ordres en cours (immuables)
-    environnement: ReglagesEnvironnement = ReglagesEnvironnement()   # réglages en vigueur au pas (immuables)
+    # Vent et courant effectifs au pas (immuables) : rampe en cours comprise (`Monde.environnement_effectif`).
+    environnement: ReglagesEnvironnement = ReglagesEnvironnement()
 
 
 def prendre_instantane(monde: Monde) -> Instantane:
     """Instantané du monde, dans le thread physique après un pas : copie des dictionnaires, pas des états."""
     return Instantane(monde.numero_pas, monde.heure, dict(monde.etats), dict(monde.commandes),
-                      monde.reglages_environnement)
+                      monde.environnement_effectif())
 
 
 def instantane_initial(monde: Monde) -> Instantane:
-    """Instantané avant le premier pas, les ordres et réglages déposés et pas encore appliqués comptés comme en cours.
+    """Instantané avant le premier pas, les ordres déposés et pas encore appliqués comptés comme en cours.
 
     Les ordres initiaux d'un exercice sont déposés par `Monde.recevoir` et appliqués au début du pas 0 : sans eux,
-    un exercice démarré en pause publierait une barre et un régime nuls jusqu'à la reprise. À appeler avant le
+    un exercice démarré en pause publierait une barre et un régime nuls jusqu'à la reprise. Un réglage
+    d'environnement déposé ne change rien à l'environnement effectif de ce pas (sa rampe part de la valeur effective
+    au pas d'acceptation, 0.6.0) : l'instantané publie l'environnement effectif du pas courant. À appeler avant le
     démarrage de la boucle physique, quand le monde n'est lu que par le thread appelant.
     """
     sauvegarde = monde.instantane()
     commandes = dict(monde.commandes)
     for navire, ordres in sauvegarde["en_attente"]:
         commandes[navire] = commandes[navire].avec(ordres)
-    deposes = sauvegarde["environnement_en_attente"]
-    environnement = deposes[-1] if deposes else monde.reglages_environnement
-    return Instantane(monde.numero_pas, monde.heure, dict(monde.etats), commandes, environnement)
+    return Instantane(monde.numero_pas, monde.heure, dict(monde.etats), commandes, monde.environnement_effectif())
 
 
 def message_etat(exercice: Exercice, instantane: Instantane, pause: bool, acceleration: float,
@@ -163,11 +193,24 @@ def _navire(exercice: Exercice, navire: NavireExercice, nom: str, etat: EtatNavi
     commandes = instantane.commandes.get(nom, Commandes())
     modele = navire.modele
     variables = modele.variables
+    env, _ = exercice.monde.environnement(nom, etat, instantane.numero_pas, instantane.environnement)
     barres = [float(actionneurs[i]) for i in _indices_actionneurs(variables, PREFIXE_BARRE_REELLE)]
+    barres_supplements: dict[str, Any] = {}
+    noms_safrans = getattr(modele, "noms_safrans", ())
+    if noms_safrans:        # safrans nommés (0.6.0) : un ordre par safran, barre_ordonnee en est la moyenne
+        barres_ordonnees = [float(commandes.valeur(commande_barre(safran))) for safran in noms_safrans]
+        barre_ordonnee = sum(barres_ordonnees) / len(barres_ordonnees)
+        barres_supplements["barres_ordonnees"] = [_fini(barre) for barre in barres_ordonnees]
+    else:
+        barre_ordonnee = commandes.valeur("barre")
     noms_helices = getattr(modele, "noms_helices", ())
+    lignes_pas = lignes_pas_variable(modele)
+    # Hélices à pas variable (0.6.0) : grandeurs calculées par les modules (pas effectif, régime, puissance).
+    ctx = _contexte(modele, etat, commandes, env) if lignes_pas else None
     supplements: dict[str, Any] = {}
     if noms_helices:        # hélices nommées (0.5.0) : un ordre par ligne d'arbres, regime_ordonne en est la moyenne
-        regimes_ordonnes = [float(commandes.valeur(commande_regime(helice))) for helice in noms_helices]
+        regimes_ordonnes = [_regime_ordonne(navire, commandes, indice, helice, lignes_pas)
+                            for indice, helice in enumerate(noms_helices)]
         regime_ordonne = sum(regimes_ordonnes) / len(regimes_ordonnes)
         supplements["regimes_ordonnes"] = [_fini(regime) for regime in regimes_ordonnes]
     else:
@@ -176,8 +219,12 @@ def _navire(exercice: Exercice, navire: NavireExercice, nom: str, etat: EtatNavi
     indices_regimes = _indices_actionneurs(variables, PREFIXE_REGIME_REEL)
     if indices_regimes:
         regimes = [float(actionneurs[i]) for i in indices_regimes]
+    elif ctx is not None and len(ctx.get("n_P", ())) == len(regimes_ordonnes):
+        regimes = [float(n_P) for n_P in ctx["n_P"]]           # pas variable : régime de la machine (drapeau : 0)
     else:   # machine à régime constant (J1) : chaque ligne d'arbres tourne au régime ordonné
         regimes = regimes_ordonnes
+    if lignes_pas:
+        supplements.update(_pas_variable(navire, commandes, actionneurs, variables, noms_helices, lignes_pas, ctx))
     propulseurs = propulseurs_commandables(modele) if hasattr(modele, "noms_propulseurs") else ()
     if propulseurs:         # propulseurs latéraux (0.5.0) : ordre et ordre réel (montée de la poussée)
         supplements["propulseurs"] = []
@@ -201,11 +248,12 @@ def _navire(exercice: Exercice, navire: NavireExercice, nom: str, etat: EtatNavi
         "r": _fini(r),
         "vitesse_fond": _fini(vitesse_fond),
         "route_fond": route_fond,
-        "vitesse_surface": _fini(_vitesse_surface(exercice, nom, etat, instantane)),
+        "vitesse_surface": _fini(_vitesse_surface(env, etat)),
         "v_avant": _fini(v + r * demi_longueur),
         "v_arriere": _fini(v - r * demi_longueur),
-        "barre_ordonnee": _fini(commandes.valeur("barre")),
+        "barre_ordonnee": _fini(barre_ordonnee),
         "barres": [_fini(barre) for barre in barres],
+        **barres_supplements,
         "regime_ordonne": _fini(regime_ordonne),
         "regimes": [_fini(regime) for regime in regimes],
         **supplements,
@@ -213,9 +261,61 @@ def _navire(exercice: Exercice, navire: NavireExercice, nom: str, etat: EtatNavi
     }
 
 
-def _vitesse_surface(exercice: Exercice, nom: str, etat: EtatNavire, instantane: Instantane) -> float:
+def _regime_ordonne(navire: NavireExercice, commandes: Commandes, indice: int, helice: str,
+                    lignes_pas: tuple[str, ...]) -> float:
+    """Régime ordonné (tr/s) de la ligne d'arbres nommée `helice` (indice dans [[helices]]) : ordre
+    « regime_<nom> » à pas fixe ; à pas variable (0.6.0), le régime constant de la ligne si elle est embrayée, 0 si
+    son drapeau est ordonné."""
+    if helice not in lignes_pas:
+        return float(commandes.valeur(commande_regime(helice)))
+    if commandes.valeur(commande_drapeau(helice)) >= SEUIL_DRAPEAU:
+        return 0.0
+    return float(navire.donnees["helices"][indice]["regime_tr_min"]) / 60.0
+
+
+def _contexte(modele: Any, etat: EtatNavire, commandes: Commandes, env: EnvironnementLocal) -> dict | None:
+    """Contexte des modules (`integrateur.evaluer`, fonction pure) sur l'état et les ordres de l'instantané ; None si
+    l'évaluation échoue (calcul divergent) : la publication ne s'arrête jamais là-dessus."""
+    try:
+        with np.errstate(all="ignore"):
+            _, ctx = evaluer(modele, etat, commandes, env)
+    except Exception:       # un état divergent ne doit pas empêcher la publication de l'état
+        return None
+    return ctx
+
+
+def _pas_variable(navire: NavireExercice, commandes: Commandes, actionneurs: np.ndarray, variables: tuple[str, ...],
+                  noms_helices: tuple[str, ...], lignes_pas: tuple[str, ...], ctx: dict | None) -> dict[str, Any]:
+    """Champs « pas_ordonnes », « pas », « drapeaux » et « puissances » d'un navire à pas variable (0.6.0), dans
+    l'ordre de [[helices]] (voir l'en-tête du module)."""
+    helices = navire.donnees["helices"]
+    publiees = list(ctx.get("helices", ())) if ctx is not None else []
+    pas_ordonnes, pas, drapeaux, puissances = [], [], [], []
+    puissances_publiees = ctx is not None
+    for ligne in lignes_pas:
+        indice = noms_helices.index(ligne)
+        ordre = float(commandes.valeur(commande_pas(ligne)))
+        grandeurs = publiees[indice] if indice < len(publiees) and isinstance(publiees[indice], dict) else {}
+        if "P_D" in grandeurs:
+            reel = float(grandeurs["P_D"]) / float(helices[indice]["P_D_max"])
+        else:
+            actionneur = _indice_actionneur(variables, commande_pas(ligne))
+            reel = ordre if actionneur is None else float(actionneurs[actionneur])
+        pas_ordonnes.append(_fini(ordre))
+        pas.append(_fini(reel))
+        drapeaux.append(bool(commandes.valeur(commande_drapeau(ligne)) >= SEUIL_DRAPEAU))
+        if "puissance" in grandeurs:
+            puissances.append(_fini(float(grandeurs["puissance"]) / 1000.0))       # W → kW
+        else:
+            puissances_publiees = False
+    champs: dict[str, Any] = {"pas_ordonnes": pas_ordonnes, "pas": pas, "drapeaux": drapeaux}
+    if puissances_publiees:
+        champs["puissances"] = puissances
+    return champs
+
+
+def _vitesse_surface(env: EnvironnementLocal, etat: EtatNavire) -> float:
     """Norme de (u_r, v_r) : vitesse fond moins le courant au milieu, dans le repère navire (§ 5.2)."""
-    env, _ = exercice.monde.environnement(nom, etat, instantane.numero_pas, instantane.environnement)
     courant = env.courant_milieu
     u, v = float(etat.nu[0]), float(etat.nu[1])
     if np.any(courant != 0.0):

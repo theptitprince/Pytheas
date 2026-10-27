@@ -161,7 +161,9 @@ D_B = 0.039                    # m, 2019S, § 2.2
 # (2011, § 2.3 : « 14,5 t au réel, 61 gf sur la maquette au 1/62 ») : 14 500 kgf/62³ = 60,84 gf = 0,5966 N (CALCULÉ).
 # Bas de la fourchette des estimations (22 à 117 kN au réel, soit 0,60 à 3,16 N sur la maquette : voir l'échelle
 # réelle) ; à garder égale à la poussée réelle / 33,333³ si ETDEL en choisit une autre.
-poussee_max_N = 0.5966
+# Choix d'ETDEL du 27/10/2026 : 100 kN, ordre de grandeur de l'estimation (c) ci-dessus (102 à 117 kN) ;
+# remplace 22 098 N (hypothèse (a), mise à l'échelle de la roue de maquette).
+poussee_max_N = 2.700                  # N : 100 000 N / 33,333³ (CALCULÉ)
 # ESTIME : rampe de 5 s au réel (voir l'échelle réelle), en similitude de Froude 5/√33,333 = 0,866 s ; avec la zone
 # linéaire par défaut (5 %), τ = 0,043 s, au-dessus du pas de 20 ms du banc (h/τ = 0,46). Maquette de validation,
 # jamais jouée : trop raide pour le pas de 0,5 s du prédicteur (refusée au démarrage d'un serveur).

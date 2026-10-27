@@ -607,7 +607,8 @@ func _voyant_sphere(c: CanvasItem, centre: Vector2, couleur: Color) -> void:
 ## Échelle graphique (en bas à gauche), du pas du quadrillage. Sa longueur reste sous 2,5 fois
 ## ECART_QUADRILLAGE_MIN (rapport des pas voisins), son fond sous 16 + 225 + 8 = 249 px de large : les mentions
 ## de source (Attributions de poste.tscn, en bas à droite) commencent à 264 px du bord gauche de la carte et
-## passent à la ligne plutôt que de la chevaucher quand la carte est étroite (deux panneaux ouverts).
+## passent à la ligne plutôt que de la chevaucher quand la carte est étroite (deux panneaux ouverts) ; plus étroite
+## encore (0.6.0, petite fenêtre), le poste les place sur toute la largeur au-dessus d'elle (Poste._placer_attributions).
 func _dessiner_echelle(c: CanvasItem) -> void:
 	var indice := _pas_quadrillage()
 	var longueur := PAS_QUADRILLAGE[indice] * _echelle

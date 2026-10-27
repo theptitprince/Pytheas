@@ -24,8 +24,9 @@ cette traînée contre le mouvement longitudinal quand le navire cule ou dérive
 droite en avant) ; X_B = 0 à U = 0, où f_X = 0.
 
 Ordre et montée en régime (contrat 0.5.0, § 2.2) : ordre « propulseur_<nom> » sans dimension, de −1 à +1, fraction
-du régime maximal de la roue (> 0 pousse l'étrave sur tribord). Actionneur « propulseur_<nom> » (même nom) : la
-fraction réelle ν du régime, intégrée par le RK4 (§ 4.5), qui rejoint l'ordre borné à [−1, 1] :
+du régime maximal de la roue (> 0 pousse l'étrave sur tribord) ; à défaut, l'ordre commun « propulseur » (0.6.0 :
+plusieurs propulseurs, ordre de tous à la fois, développé par le serveur), sinon 0. Actionneur « propulseur_<nom> »
+(même nom) : la fraction réelle ν du régime, intégrée par le RK4 (§ 4.5), qui rejoint l'ordre borné à [−1, 1] :
     ν̇ = sat_{1/t_m}((ν_c − ν)/τ),  τ = Δ·t_m
 t_m (temps_montee_s) : durée de la rampe de 0 à 100 % du régime à vitesse constante, au sens de la rampe
 d'accélération d'un variateur de fréquence, c'est-à-dire l'inverse de la pente : vitesse constante 1/t_m tant que
@@ -63,8 +64,9 @@ from pytheas.commun.types import Commandes, Contexte, Efforts, EnvironnementLoca
 G_PESANTEUR = 9.80665  # m/s²
 
 PREFIXE = "propulseur_"
+COMMANDE_COMMUNE = "propulseur"   # 0.6.0 : ordre de tous les propulseurs, développé par le serveur
 ORDRE_MAX = 1.0          # ordre et régime réel bornés à ±100 % du régime maximal (contrat 0.5.0, § 2.2)
-MOTIF_NOM = re.compile(r"[a-z_]+")
+MOTIF_NOM = re.compile(r"[a-z_][a-z0-9_]*")
 
 # ESTIME : largeur de la zone linéaire de la montée en régime, en fraction du régime maximal. Aucune valeur publiée
 # (seul le temps de montée l'est sur un navire réel). Assez étroite pour que le régime monte à vitesse constante sur
@@ -96,7 +98,8 @@ class ParametresPropulseur:
     def depuis_toml(cls, section: dict, Lpp: float) -> ParametresPropulseur:
         nom = section.get("nom")
         if not (isinstance(nom, str) and MOTIF_NOM.fullmatch(nom)):
-            raise ValueError(f"[[propulseurs]] nom = {nom!r} : lettres minuscules sans accent et « _ » attendues")
+            raise ValueError(f"[[propulseurs]] nom = {nom!r} : minuscules sans accent, chiffres et « _ » "
+                             "attendus (pas de chiffre en tête)")
         manquantes = [cle for cle in ("x_prime", "D_B", "poussee_max_N", "temps_montee_s", "Fn", "f_X", "f_Y",
                                       "f_N") if cle not in section]
         if manquantes:
@@ -140,6 +143,12 @@ def borner(ordre: float) -> float:
     return min(max(ordre, -ORDRE_MAX), ORDRE_MAX)
 
 
+def ordre_propulseur(cmd: Commandes, p: ParametresPropulseur) -> float:
+    """Ordre du propulseur (non borné) : « propulseur_<nom> », à défaut « propulseur » (0.6.0 : ordre commun, que le
+    serveur développe dès la réception ; il n'arrive ici que d'ordres donnés au modèle sans le serveur), sinon 0."""
+    return float(cmd.valeur(p.variable, cmd.valeur(COMMANDE_COMMUNE)))
+
+
 def vitesse_regime(p: ParametresPropulseur, ordre: float, reel: float) -> float:
     """ν̇ : saturation de vitesse 1/t_m et zone linéaire étroite (voir l'en-tête)."""
     vitesse_max = 1.0 / p.temps_montee
@@ -163,7 +172,7 @@ class PropulseursLateraux(ModuleBase):
 
     def derivees(self, etat: EtatNavire, cmd: Commandes, ctx: Contexte) -> np.ndarray:
         actionneurs = ctx["actionneurs"]
-        return np.array([vitesse_regime(p, float(cmd.valeur(p.variable)), actionneurs[p.variable])
+        return np.array([vitesse_regime(p, ordre_propulseur(cmd, p), actionneurs[p.variable])
                          for p in self.propulseurs])
 
     def efforts(self, etat: EtatNavire, env: EnvironnementLocal, cmd: Commandes, ctx: Contexte) -> Efforts:
@@ -188,7 +197,7 @@ class PropulseursLateraux(ModuleBase):
             Y += Y_B
             N += N_B
             publication.append({
-                "ordre": borner(float(cmd.valeur(p.variable))), "reel": reel, "T": T, "X": X_B, "Y": Y_B, "N": N_B,
+                "ordre": borner(ordre_propulseur(cmd, p)), "reel": reel, "T": T, "X": X_B, "Y": Y_B, "N": N_B,
                 "Fn": Fn, "f_X": f_X, "f_Y": f_Y, "f_N": f_N, "hors_domaine": Fn > p.Fn[-1] or u < 0.0,
             })
         ctx["propulseurs"] = publication

@@ -5,13 +5,13 @@
 
 **Physics first: a ship that answers like the real one, then the bridge around it.**
 
-![Version](https://img.shields.io/badge/version-0.5.0-2ea44f)
+![Version](https://img.shields.io/badge/version-0.6.0-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DOF-013243?logo=numpy&logoColor=white)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-4a4a4a)
 ![Licence](https://img.shields.io/badge/licence-to%20be%20decided-lightgrey)
-![Status](https://img.shields.io/badge/status-J1b%20to%20be%20validated-orange)
+![Status](https://img.shields.io/badge/status-J1b%20closed-2ea44f)
 
 </div>
 
@@ -20,13 +20,12 @@
 ---
 
 > [!NOTE]
-> **Milestone J1b (minimal 2D station) complete, to be validated: the KVLCC2 can be conned from the keyboard
-> on a 2D chart**, in a fictitious test area, over the network, even on a single PC, with a uniform wind and
-> current adjustable on the fly and a manoeuvring predictor (predicted ship outlines, transverse speeds).
-> Its physics is that of milestone J1 (MMG model: hull, propeller, rudder; 18 quantities out of 20 within the
-> tolerances of the published values, all IMO criteria met), plus wind forces (Fujiwara et al., 2005). Second
-> ship (0.5.0): a 100 m twin-screw ferry with a bow thruster, matching its authors' published computation. No
-> astern, shallow water or real area yet: they come with the next milestones.
+> **Milestone J1b (minimal 2D station) closed: the ships can be conned from the keyboard and the mouse on a 2D
+> chart**, in a fictitious test area, over the network, even on a single PC, with a uniform wind and current
+> adjustable on the fly. The KVLCC2's physics is that of milestone J1 (MMG model: hull, propeller, rudder; 18 quantities out of 20 within the
+> tolerances of the published values, all IMO criteria met), plus wind forces (Fujiwara et al., 2005). Two more
+> ships: a 100 m twin-screw ferry with a bow thruster (0.5.0), matching its authors' published computation, and
+> an estimated E-Flexer class ferry (0.6.0) with controllable pitch. No astern, shallow water or real area yet: they come with the next milestones.
 
 Pytheas is a bridge and manoeuvring simulator for merchant ships, inspired in the way it works by
 professional simulators (their functions, not their names or interfaces). A **headless simulation
@@ -37,7 +36,7 @@ on one or several screens, on one or several PCs.
 Technical principle: **Python computes, Godot displays.** Everything goes through the network, even on a
 single PC.
 
-Current version: 0.5.0 — the release history is in [CHANGELOG.md](CHANGELOG.md) (in French).
+Current version: 0.6.0 — the release history is in [CHANGELOG.md](CHANGELOG.md) (in French).
 
 ## Contents
 
@@ -72,6 +71,7 @@ First planned area: Calais. Validation ship: KVLCC2. First played ship: E-Flexer
 | **J1 KVLCC2 in deep water** | MMG hull, propeller, rudder; turning circle and zig-zag compared with published values | **delivered (0.2.1)**: 18/20 within tolerance, 2 deviations recorded |
 | **J1b Minimal 2D station** | Network protocol v0, all-in-one 2D station, synthetic test area, launcher, executables; adjustable wind and current, manoeuvring predictor, session logs and replay | **delivered (0.3.0), completed (0.4.0)**, to be validated |
 | Twin-screw (outside the milestones) | 100 m twin-screw ferry (Okuda et al., Hiroshima University): two shaft lines, equivalent rudder, bow thruster; configurable keys, top-down console | **delivered (0.5.0)**: turning and zig-zags match the published computation |
+| E-Flexer (ahead of J5) | Estimated E-Flexer class ferry: two controllable-pitch propellers (B-series), separate flap rudders, three bow thrusters, engines limited to 12,600 kW per shaft, Holtrop & Mennen resistance calibrated on 22.4 knots | **delivered (0.6.0)**, without astern or shallow water |
 | J2 to J5 | Full test bench, roll, low speed and 4 quadrants, E-Flexer ferry | upcoming |
 | J6 and beyond | First complete station, environment, anchoring, sensors, replay, real Calais, radar, 3D, traffic, instructor, multi-screen, Gnomon | upcoming |
 
@@ -148,6 +148,9 @@ python -m pytheas --scenario essai_arret
 | `essai_arret` | KVLCC2 stopped, heading 270, in the roadstead |
 | `essai_ferry_libre` | 100 m twin-screw ferry at 15.6 knots, in open water: turning, single shaft |
 | `essai_ferry_arret` | Twin-screw ferry stopped in the roadstead: bow thruster, split engines |
+| `essai_eflexer_libre` | E-Flexer class ferry at 22 knots heading 000, in open water |
+| `essai_eflexer_arret` | E-Flexer class ferry stopped in the roadstead, zero pitch: three bow thrusters |
+| `essai_eflexer_une_ligne` | E-Flexer class ferry on one shaft line, the other propeller feathered |
 
 | Key | Effect |
 |---|---|
@@ -157,11 +160,12 @@ python -m pytheas --scenario essai_arret
 | G H ; B | Bow thruster: 10 % to port or starboard; to zero |
 | P or Space | Pause, resume |
 | 1 to 5 | Acceleration ×1, ×2, ×5, ×10, ×20 (top row, AZERTY included) |
-| M | Manoeuvring panel: transverse speeds at bow and stern, predicted outline settings |
-| V | Predicted outlines: show, hide |
+| M | Manoeuvring panel: transverse speeds at bow and stern |
 | E | Environment panel: uniform wind and current |
 | Tab | Top-down console: levers, rudder and thrusters, mouse-operable too (hidden by default) |
 | F2 | Key settings |
+| Ctrl + + − 0 | Text size: larger, smaller, default |
+| Wheel over a control | Rudder 1° (Shift: 5°), thruster 10 %, lever one notch or 1 % pitch; up = ahead, to starboard |
 | Wheel; + − | Zoom around the cursor (around the ship if it is followed); zoom around the chart centre |
 | Right or middle button | Drag: pan the chart |
 | C, Home | Follow the ship; show the whole area |
@@ -176,15 +180,17 @@ key; a conflict is reported; Ctrl + Backspace twice restores the defaults. Lette
 keyboard (AZERTY as QWERTY). The table is kept in Phileas's data (`touches.cfg`), like the state of the top-down
 console (`pupitre.cfg`).
 
-**Manoeuvring predictor** — the server extends the ship's motion with the current controls, in a separate
-process, and publishes the predicted track every second (10 min by default). The station draws the predicted
-outlines at an adjustable interval (60 s by default) over an adjustable duration (6 min by default), and the
-6-min ground vector. The manoeuvring panel (M) gives the transverse speeds at bow and stern.
+**Manoeuvring prediction** — the server simulates the real world live; it no longer computes a fast-time
+prediction (dynamic predictor switched off in 0.6.0, removed in 0.7.0). The 0.7.0 predictor will be an ECDIS
+one: outlines extrapolated by the station at constant speed and rate of turn (3 min, every 30 s by default),
+optional curved vector. The chart keeps the straight 6-min ground vector; the manoeuvring panel (M) gives the
+transverse speeds at bow and stern.
 
 **Wind and current** — uniform over the area, set on the fly in the environment panel (E) or from the start
 by the `[environnement]` section of the scenario: wind by the direction it comes from, current by the
-direction it sets to, true directions. The ship and the prediction take them into account; the indicator at
-the top right of the chart recalls them.
+direction it sets to, true directions. A change made at the station is applied progressively, over 60 s of
+simulated time (a ship enters a current, it does not appear at once); the indicator at the top right of the
+chart recalls the values in force.
 
 **Session logs and replay** — each exercise started by the launcher or with `--scenario` writes a folder
 `enregistrements\sessions\YYYY-MM-DD_hhmmss_<scenario>\` (30 sessions kept): `session.json` (versions,
@@ -207,7 +213,7 @@ python -m pytheas.serveur --scenario essai_libre --port-tcp 0 --port-udp 0 --acc
 The server prints `PRET tcp=<port> udp=<port>` when it accepts stations (ports 47300 and 47301 by default,
 0: any free port) and stops with Ctrl+C. Exit codes: 0 normal, 1 physics loop error, 2 invalid options,
 scenario or port. Without `--scenario`, it keeps the milestone J0 mode (test world and step timing report).
-`--horizon-prediction S` sets the prediction horizon (0: no prediction; otherwise 120 to 600 s);
+`--horizon-prediction S` temporarily re-enables the dynamic predictor (120 to 600 s; absent: none);
 `--sans-journaux` writes no session folder.
 It only listens on this PC (127.0.0.1); for stations on the network, use `--ecoute 0.0.0.0`, and Windows
 will then ask for permission to open these ports in its firewall. The station is started separately:
@@ -335,9 +341,8 @@ the code remains protected by copyright (ETDEL, all rights reserved).
 ### Useful documents
 - IMO — Resolution MSC.137(76), *Standards for ship manoeuvrability*; MSC/Circ.1053.
 - Kongsberg — *K-Sim Navigation*, brochure.
-- ISSIMS GmbH (Rostock-Warnemünde) — manoeuvre planning by fast-time simulation. Target model for the manoeuvre
-  predictor: predicted ship outlines at an adjustable interval over an adjustable duration (60 s and 6 min by
-  default), transverse speeds at bow and stern in a manoeuvring panel.
+- ISSIMS GmbH (Rostock-Warnemünde) — manoeuvre planning by fast-time simulation: transverse speeds at bow and
+  stern in a manoeuvring panel.
 - Benedict K. et al. (2014). *Simulation Augmented Manoeuvring Design and Monitoring – a New Method for Advanced Ship Handling.* TransNav 8(1).
 - SHOM — *Références Altimétriques Maritimes*, Licence Ouverte 2.0. https://www.data.gouv.fr/datasets/references-altimetriques-maritimes
 - IGN — LiDAR HD, BD TOPO, BD ORTHO, Licence Ouverte 2.0. https://geoservices.ign.fr

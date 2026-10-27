@@ -1,0 +1,19 @@
+{
+  "description": "accusé de ordres_pas_variable par le serveur (0.6.0, scénario essai_eflexer_libre) : pas développé en pas_babord et pas_tribord, propulseur en propulseur_etrave_1 à _3, drapeau ramené à 1.0",
+  "trame": "{\"type\":\"accuse\",\"id\":31,\"ordres\":{\"pas_babord\":0.75,\"pas_tribord\":0.75,\"drapeau_tribord\":1.0,\"barre_babord\":0.1,\"barre_tribord\":0.05,\"propulseur_etrave_1\":-0.5,\"propulseur_etrave_2\":-0.5,\"propulseur_etrave_3\":-0.5}}",
+  "lu": {
+    "environnement": null,
+    "id": 31.0,
+    "ordres": {
+      "barre_babord": 0.1,
+      "barre_tribord": 0.05,
+      "drapeau_tribord": 1.0,
+      "pas_babord": 0.75,
+      "pas_tribord": 0.75,
+      "propulseur_etrave_1": -0.5,
+      "propulseur_etrave_2": -0.5,
+      "propulseur_etrave_3": -0.5
+    },
+    "type": "accuse"
+  }
+}

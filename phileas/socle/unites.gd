@@ -89,10 +89,11 @@ static func texte_giration(r: float) -> String:
 	return nombre(absf(valeur), 1) + " °/min" + _bord(valeur, 1)
 
 
-## Angle de barre (rad) : « 10,0° Td » (δ > 0 : barre à tribord), « 10,0° Bd », « 0,0° ».
+## Angle de barre (rad) au degré, comme un axiomètre (demande d'ETDEL, 0.6.0) : « 10° Td » (δ > 0 : barre à tribord),
+## « 10° Bd », « 0° ».
 static func texte_barre(barre: float) -> String:
 	var valeur := rad_to_deg(barre)
-	return nombre(absf(valeur), 1) + "°" + _bord(valeur, 1)
+	return nombre(absf(valeur), 0) + "°" + _bord(valeur, 0)
 
 
 ## Régime (tr/s) en tr/min : « 55,3 tr/min ».
@@ -105,6 +106,33 @@ static func texte_regime(regime: float) -> String:
 static func texte_propulseur(fraction: float) -> String:
 	var pour_cent := fraction * 100.0
 	return nombre(absf(pour_cent), 0) + " %" + _bord(pour_cent, 0)
+
+
+## Pas d'une hélice à pas variable (fraction du pas maximal en avant, P_D_max) en pour cent : « 75 % » ; un pas
+## négatif (marche arrière, J4) garde son signe : « −40 % ». NaN : « --- % ».
+static func texte_pas(fraction: float) -> String:
+	return pour_cent(fraction) + " %"
+
+
+## Fraction en pour cent, sans unité, à l'unité : « 75 », « −40 » (signe moins typographique), « --- » pour NaN.
+static func pour_cent(fraction: float) -> String:
+	var texte := nombre(fraction * 100.0, 0)
+	return "−" + texte.substr(1) if texte.begins_with("-") and texte != "---" else texte
+
+
+## Puissance (kW) à l'unité, milliers séparés par une espace insécable : « 9 870 kW » ; NaN : « --- kW ».
+static func texte_puissance(kilowatts: float) -> String:
+	var texte := nombre(kilowatts, 0)
+	if texte == "---":
+		return texte + " kW"
+	var signe := "−" if texte.begins_with("-") else ""
+	var chiffres := texte.trim_prefix("-")
+	var groupes := PackedStringArray()
+	while chiffres.length() > 3:
+		groupes.insert(0, chiffres.right(3))
+		chiffres = chiffres.left(chiffres.length() - 3)
+	groupes.insert(0, chiffres)
+	return signe + " ".join(groupes) + " kW"
 
 
 ## Distance (m) : en milles à partir d'un mille (« 1,25 M »), en encablures en dessous (« 4,6 enc »).

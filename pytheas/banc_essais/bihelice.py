@@ -21,6 +21,7 @@ code ni du navire.toml testés.
 
 from __future__ import annotations
 
+import copy
 import math
 from dataclasses import dataclass, field
 
@@ -28,8 +29,8 @@ import numpy as np
 
 from pytheas.banc_essais import references
 from pytheas.banc_essais.manoeuvres import (
-    G_NORMALE, Enregistrement, PointAutopropulsion, efforts_par_module, etablir_actionneurs, ordres_regime,
-    simuler_programme,
+    G_NORMALE, Enregistrement, PointAutopropulsion, efforts_par_module, etablir_actionneurs, ordres_pas,
+    ordres_regime, simuler_programme,
 )
 from pytheas.commun.types import Commandes, EnvironnementLocal
 from pytheas.serveur.integrateur import ModeleNavire, evaluer
@@ -59,9 +60,19 @@ def essai_ligne_seule(modele: ModeleNavire, point: PointAutopropulsion, U0: floa
                       ligne_stoppee: str, dt: float = PAS_NOMINAL, env: EnvironnementLocal | None = None,
                       duree_adim: float = 10.0) -> LigneSeule:
     """Depuis la route droite établie à U₀ (deux lignes au régime d'autopropulsion), la ligne `ligne_stoppee` est
-    stoppée (régime ordonné 0) à t = 0, l'autre garde son régime, barre à zéro ; durée duree_adim·Lpp/U₀."""
+    stoppée (régime ordonné 0) à t = 0, l'autre garde son régime, barre à zéro ; durée duree_adim·Lpp/U₀.
+
+    Navire à pas variable (point.pas renseigné, contrat 0.6.0) : la ligne est débrayée et son hélice mise en drapeau
+    (« drapeau_<nom> » = 1, pas ordonné nul), l'autre garde le pas du point."""
     if ligne_stoppee not in point.helices:
         raise ValueError(f"ligne « {ligne_stoppee} » inconnue : {point.helices}")
+    if point.pas is not None:
+        pas = {nom: (0.0 if nom == ligne_stoppee else point.pas) for nom in point.helices}
+        programme = [(0.0, {**point.ordres_barre(0.0),
+                            **ordres_pas(point.helices, pas, {ligne_stoppee: True})})]
+        rec = simuler_programme(modele, point.etat, programme, duree_adim * Lpp / U0, dt, env, U0, Lpp,
+                                point.regime, essai=f"ligne {ligne_stoppee} en drapeau")
+        return LigneSeule(ligne_stoppee, rec, duree_adim)
     regimes = {nom: (0.0 if nom == ligne_stoppee else point.regime) for nom in point.helices}
     programme = [(0.0, {"barre": 0.0, **ordres_regime(point.helices, regimes)})]
     rec = simuler_programme(modele, point.etat, programme, duree_adim * Lpp / U0, dt, env, U0, Lpp,
@@ -126,7 +137,7 @@ class EssaiPropulseur:
     nom: str
     indice: int                           # dans [[propulseurs]]
     x_attendu: float                      # m, x′ publié·Lpp
-    T_attendue: float                     # N, poussée maximale ESTIME du contrat
+    T_attendue: float                     # N, poussée maximale de référence (choix d'ETDEL, references.py)
     rotation: Enregistrement              # à l'arrêt, ordre +1 à t = 0
     temps_montee: float | None            # s pour que l'ordre réel atteigne 0,999
     X0: float = math.nan                  # efforts au repos, ordre +1 établi (N, N·m)
@@ -210,3 +221,94 @@ def essai_propulseur(modele: ModeleNavire, helices: tuple[str, ...], nom: str, i
             valeurs.append(efforts_par_module(modele, etat, cmd, env)[0][MODULE_PROPULSEURS])
         resultat.reduction.append(PointReduction(Fn, valeurs[0].X, valeurs[0].Y, valeurs[0].N, valeurs[1].X))
     return resultat
+
+
+# --- Safrans séparés et safran unique équivalent (contrat 0.6.0, § 2.1 ; essai E0) ---------------------------
+# Coefficients d'interaction du safran unique équivalent d'Okuda et al. 2021 (Tableau 3), tels que les porte la section
+# [safran_equivalent] du format 0.5.0 ; le modèle à safrans séparés du contrat 0.6.0 les applique safran par safran
+# (fiche E-Flexer § 4.3 b) et doit redonner l'ESR quand les deux bords sont égaux.
+CLES_INTERACTION = ("t_R", "gamma_R", "epsilon", "kappa", "f_alpha", "eta", "l_R_prime", "x_R_prime")
+CLE_SECTION_ESR = "safran_equivalent"
+
+
+def _emplacements(donnees: dict, critere) -> list[tuple[str, int | None]]:
+    """Emplacements (section, indice dans une liste de tables ou None) des tables de premier niveau qui vérifient
+    `critere(table)`."""
+    trouves: list[tuple[str, int | None]] = []
+    for nom, valeur in donnees.items():
+        if isinstance(valeur, dict) and critere(valeur):
+            trouves.append((nom, None))
+        elif isinstance(valeur, list):
+            trouves += [(nom, i) for i, t in enumerate(valeur) if isinstance(t, dict) and critere(t)]
+    return trouves
+
+
+def symetriser_helices(donnees: dict) -> dict:
+    """Copie d'un navire à deux hélices nommées où les deux hélices ont la même courbe K_T(J) (moyenne des
+    coefficients k_0, k_1, k_2 des deux bords) : les deux bords deviennent égaux en route droite (β_P = 0, r = 0), le
+    sillage gaussien étant symétrique (β_Pmax opposés). Réglage d'essai, sans valeur physique propre."""
+    d = copy.deepcopy(donnees)
+    helices = d["helices"]
+    if len(helices) != 2:
+        raise ValueError("deux hélices attendues")
+    for cle in ("k_0", "k_1", "k_2"):
+        moyenne = 0.5 * (float(helices[0][cle]) + float(helices[1][cle]))
+        helices[0][cle] = helices[1][cle] = moyenne
+    return d
+
+
+def safrans_separes_depuis_esr(donnees: dict, gabarit: dict) -> dict:
+    """Copie d'un navire à safran unique équivalent ([safran_equivalent], format 0.5.0) passée au modèle à safrans
+    séparés du contrat 0.6.0 (§ 2.1), mêmes coefficients, au format du navire `gabarit` (navire.toml lu du premier navire
+    à safrans séparés, le ferry classe E-Flexer), dont seule la structure est lue :
+
+    - chaque [[safrans]] reçoit son `nom` (« babord » si y_R < 0, « tribord » sinon ; y_R = y_P de son hélice) ;
+    - `modele = "separes"` est placé où le gabarit le place (dans chaque [[safrans]], ou dans une section) ;
+    - les coefficients de [safran_equivalent] vont où le gabarit range ses coefficients d'interaction (section de même
+      nom ou autre, ou chaque [[safrans]]) ; la section [safran_equivalent] disparaît si le gabarit n'en a pas ;
+    - volet (fiche § 4.3 c) : si le gabarit déclare les clés du volet dans ses [[safrans]], elles sont reprises avec
+      un volet sans effet (volet_tau_eff = 0, volet_k_F = 0) et un angle de décrochage de 90° (sin(min(|α|, 90°)) =
+      sin|α| : pas de décrochage, comme l'ESR) ; les autres clés propres au gabarit ne sont pas inventées.
+
+    ValueError si le gabarit ne montre pas où vont `modele = "separes"` et les coefficients d'interaction.
+    """
+    d = copy.deepcopy(donnees)
+    if CLE_SECTION_ESR not in d:
+        raise ValueError(f"navire sans section [{CLE_SECTION_ESR}]")
+    esr = d.pop(CLE_SECTION_ESR)
+    lieux_modele = _emplacements(gabarit, lambda t: t.get("modele") == "separes")
+    lieux_coef = _emplacements(gabarit, lambda t: all(c in t for c in ("t_R", "gamma_R", "epsilon", "kappa")))
+    if not lieux_modele:
+        raise ValueError("gabarit : aucune table ne porte modele = \"separes\" (contrat 0.6.0 § 2.1)")
+    if not lieux_coef:
+        raise ValueError("gabarit : coefficients d'interaction (t_R, gamma_R, epsilon, kappa) introuvables")
+    safrans = d["safrans"]
+    for s in safrans:
+        s["nom"] = "babord" if float(s["y_R"]) < 0.0 else "tribord"
+    # Coefficients d'interaction.
+    sections = {nom for nom, i in lieux_coef if i is None}
+    if sections:
+        for nom in sections:
+            d[nom] = {**dict(d.get(nom, {})), **esr}
+    if any(nom == "safrans" and i is not None for nom, i in lieux_coef):
+        for s in safrans:
+            s.update(esr)
+    # Clé modele.
+    for nom, i in lieux_modele:
+        if i is None:
+            d.setdefault(nom, {})["modele"] = "separes"
+        elif nom == "safrans":
+            for s in safrans:
+                s["modele"] = "separes"
+        else:
+            raise ValueError(f"gabarit : modele = \"separes\" dans [[{nom}]], emplacement non prévu")
+    # Volet sans effet, si le gabarit en déclare un.
+    cles_gabarit = set().union(*(set(t) for t in gabarit.get("safrans", []) if isinstance(t, dict)))
+    neutres = {"volet_tau_eff": 0.0, "volet_k_F": 0.0, "alpha_decrochage_deg": 90.0}
+    for s in safrans:
+        for cle in sorted(cles_gabarit):
+            if cle in neutres:
+                s[cle] = neutres[cle]
+            elif cle.startswith("volet_") and cle not in s:
+                s[cle] = gabarit["safrans"][0][cle]       # sans effet quand volet_tau_eff = volet_k_F = 0
+    return d

@@ -282,22 +282,24 @@ nom = "etrave"
 # avant (convention japonaise usuelle, hypothèse de la note § 5) : x = (9 − 5)/10 · Lpp = 0,40 Lpp.
 x_prime = 0.40
 D_B = 1.30                     # m, CALCULÉ : 39,0 mm × 33,333 (pour mémoire, non utilisé par le modèle)
-# ESTIME, hypothèse (a) de la note de recherche (§ 5) : même roue de maquette (39 mm sur les deux ferries d'Hiroshima,
+# ESTIME. Valeur retenue : 100 kN, choix d'ETDEL (voir la fin de ce bloc). Pour mémoire, hypothèse (a) de la note de
+# recherche (§ 5), valeur des 0.5.0 : même roue de maquette (39 mm sur les deux ferries d'Hiroshima,
 # 2011 § 2.2.3 et 2019S § 2.2) au même régime (±31,2 tr/s, 2011 § 2.3) que sur le ferry de 155 m, dont la poussée
 # navire stoppé vaut « environ 14,5 t au réel (61 gf sur la maquette au 1/62) » (2011, § 2.3). Effort de la maquette :
-# 14 500 kgf/62³ = 60,84 gf ; porté au 1/33,333 : 60,84 gf × 33,333³ = 2 253 kgf, × 9,80665 = 22 098 N (CALCULÉ). Non
-# vérifiable : à remplacer par la poussée d'un propulseur réel. C'est le BAS de la fourchette des estimations
-# possibles (CALCULÉ ; navire stoppé, propulseur à fond : r ≈ 0,44 °/s au bout de 60 s, rapport du banc) :
-#   (a) même roue de maquette au même régime (ci-dessus, retenue par le contrat de l'étape) : 22 kN (15,5 % des
+# 14 500 kgf/62³ = 60,84 gf ; porté au 1/33,333 : 60,84 gf × 33,333³ = 2 253 kgf, × 9,80665 = 22 098 N (CALCULÉ). C'est le
+# BAS de la fourchette des estimations possibles (CALCULÉ ; à 22 kN, navire stoppé, propulseur à fond : r ≈ 0,44 °/s
+# au bout de 60 s, rapport du banc) :
+#   (a) même roue de maquette au même régime (ci-dessus, retenue en 0.5.0 par le contrat de l'étape) : 22 kN (15,5 % des
 #       14,5 t du ferry de 155 m) ; pour 22 kN, 140 à 160 kW avec le rapport 0,14 à 0,16 kN/kW (Thrustmaster) ;
 #   (b) similitude avec le ferry de 155 m (2011, § 2.3 : 14,5 t) : 14,5 t × (100/155)³ = 3,89 t = 38 kN à
 #       déplacement égal ; 14,5 t × (100/155)² = 6,04 t = 59 kN à surface latérale égale ;
 #   (c) puissance usuelle des propulseurs d'étrave de ferry, 0,54 kW par m² de surface latérale exposée au vent
 #       (Wärtsilä, moyenne des ferries, note § 7), avec A_L = 1 353 m² (section [vent], ESTIME) : 731 kW, soit 102
-#       à 117 kN à 0,14 à 0,16 kN/kW (Thrustmaster, note § 5), 4,6 à 5,3 fois la valeur retenue.
-# Fourchette : 22 à 117 kN. Choix laissé à ETDEL (ses données de navire priment) ; la maquette suit ce choix
-# (poussée réelle / 33,333³).
-poussee_max_N = 22098.0
+#       à 117 kN à 0,14 à 0,16 kN/kW (Thrustmaster, note § 5), 4,6 à 5,3 fois l'hypothèse (a).
+# Fourchette : 22 à 117 kN. La maquette suit le choix retenu (poussée réelle / 33,333³).
+# Choix d'ETDEL du 27/10/2026 : 100 kN, ordre de grandeur de l'estimation (c) ci-dessus (102 à 117 kN) ;
+# remplace 22 098 N (hypothèse (a), mise à l'échelle de la roue de maquette).
+poussee_max_N = 100000.0
 # ESTIME : durée de la rampe de 0 à 100 % du régime de la roue à vitesse constante (pente 1/temps_montee_s, comme la
 # rampe d'accélération d'un variateur). Aucune valeur publiée pour ce navire ni pour les ferries des articles. La
 # limite physique (inertie du moteur électrique et de la roue sous couple nominal, pour ~150 kW) est inférieure à la

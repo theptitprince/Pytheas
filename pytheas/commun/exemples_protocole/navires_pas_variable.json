@@ -1,0 +1,114 @@
+{
+  "description": "description d'un navire à deux lignes à pas variable, deux safrans séparés et trois propulseurs d'étrave (0.6.0) : helices avec type CPP, P_D_max et régime constant, safrans nommés, pas des positions du transmetteur, commandes barre_<nom>, pas, pas_<nom>, drapeau_<nom>, propulseur ; message du serveur pour le scénario essai_eflexer_libre (ferry classe E-Flexer de la bibliothèque, ferry_eflexer), nombres à 12 chiffres significatifs",
+  "trame": "{\"type\":\"navires\",\"navires\":[{\"nom\":\"propre\",\"modele\":\"ferry_eflexer\",\"titre\":\"Ferry classe E-Flexer (estimé)\",\"type_navire\":\"ferry\",\"joue\":true,\"Lpp\":202.5,\"B\":27.8,\"d\":6.4,\"nombre_safrans\":2,\"barre_max\":0.610865238198,\"vitesse_barre\":0.0404916386463,\"nombre_helices\":2,\"regime_min\":0.0,\"regime_max\":2.87916666667,\"transmetteur\":[{\"position\":\"stop\",\"libelle\":\"Stop\",\"regime\":2.87916666667,\"pas\":0.0},{\"position\":\"tres_lentement_avant\",\"libelle\":\"Très lentement en avant\",\"regime\":2.87916666667,\"pas\":0.154},{\"position\":\"lentement_avant\",\"libelle\":\"Lentement en avant\",\"regime\":2.87916666667,\"pas\":0.259},{\"position\":\"demi_avant\",\"libelle\":\"Demi en avant\",\"regime\":2.87916666667,\"pas\":0.381},{\"position\":\"avant_toute\",\"libelle\":\"En avant toute\",\"regime\":2.87916666667,\"pas\":0.942}],\"commandes\":[\"barre\",\"barre_babord\",\"barre_tribord\",\"pas\",\"pas_babord\",\"pas_tribord\",\"drapeau_babord\",\"drapeau_tribord\",\"propulseur\",\"propulseur_etrave_1\",\"propulseur_etrave_2\",\"propulseur_etrave_3\"],\"helices\":[{\"nom\":\"babord\",\"y\":-5.0,\"type\":\"CPP\",\"P_D_max\":1.1399,\"regime\":2.87916666667},{\"nom\":\"tribord\",\"y\":5.0,\"type\":\"CPP\",\"P_D_max\":1.1399,\"regime\":2.87916666667}],\"safrans\":[{\"nom\":\"babord\",\"y\":-5.0},{\"nom\":\"tribord\",\"y\":5.0}],\"propulseurs\":[{\"nom\":\"etrave_1\",\"x\":89.1,\"poussee_max\":288000.0},{\"nom\":\"etrave_2\",\"x\":85.05,\"poussee_max\":288000.0},{\"nom\":\"etrave_3\",\"x\":81.0,\"poussee_max\":288000.0}]}]}",
+  "lu": {
+    "navires": [
+      {
+        "B": 27.8,
+        "Lpp": 202.5,
+        "barre_max": 0.610865238198,
+        "commandes": [
+          "barre",
+          "barre_babord",
+          "barre_tribord",
+          "pas",
+          "pas_babord",
+          "pas_tribord",
+          "drapeau_babord",
+          "drapeau_tribord",
+          "propulseur",
+          "propulseur_etrave_1",
+          "propulseur_etrave_2",
+          "propulseur_etrave_3"
+        ],
+        "d": 6.4,
+        "helices": [
+          {
+            "P_D_max": 1.1399,
+            "nom": "babord",
+            "regime": 2.87916666667,
+            "type": "CPP",
+            "y": -5.0
+          },
+          {
+            "P_D_max": 1.1399,
+            "nom": "tribord",
+            "regime": 2.87916666667,
+            "type": "CPP",
+            "y": 5.0
+          }
+        ],
+        "joue": true,
+        "modele": "ferry_eflexer",
+        "nom": "propre",
+        "nombre_helices": 2.0,
+        "nombre_safrans": 2.0,
+        "propulseurs": [
+          {
+            "nom": "etrave_1",
+            "poussee_max": 288000.0,
+            "x": 89.1
+          },
+          {
+            "nom": "etrave_2",
+            "poussee_max": 288000.0,
+            "x": 85.05
+          },
+          {
+            "nom": "etrave_3",
+            "poussee_max": 288000.0,
+            "x": 81.0
+          }
+        ],
+        "regime_max": 2.87916666667,
+        "regime_min": 0.0,
+        "safrans": [
+          {
+            "nom": "babord",
+            "y": -5.0
+          },
+          {
+            "nom": "tribord",
+            "y": 5.0
+          }
+        ],
+        "titre": "Ferry classe E-Flexer (estimé)",
+        "transmetteur": [
+          {
+            "libelle": "Stop",
+            "pas": 0.0,
+            "position": "stop",
+            "regime": 2.87916666667
+          },
+          {
+            "libelle": "Très lentement en avant",
+            "pas": 0.154,
+            "position": "tres_lentement_avant",
+            "regime": 2.87916666667
+          },
+          {
+            "libelle": "Lentement en avant",
+            "pas": 0.259,
+            "position": "lentement_avant",
+            "regime": 2.87916666667
+          },
+          {
+            "libelle": "Demi en avant",
+            "pas": 0.381,
+            "position": "demi_avant",
+            "regime": 2.87916666667
+          },
+          {
+            "libelle": "En avant toute",
+            "pas": 0.942,
+            "position": "avant_toute",
+            "regime": 2.87916666667
+          }
+        ],
+        "type_navire": "ferry",
+        "vitesse_barre": 0.0404916386463
+      }
+    ],
+    "type": "navires"
+  }
+}

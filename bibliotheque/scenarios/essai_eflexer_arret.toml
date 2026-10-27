@@ -1,0 +1,27 @@
+# ETDEL © 2026 — scénario d'essai : ferry classe E-Flexer stoppé dans la rade de la zone d'essai (propulseurs d'étrave)
+# Format : pytheas/commun/bibliotheque.py (scenario.toml, version 1). Positions WGS84 en degrés décimaux.
+
+[identite]
+nom = "Essai à l'arrêt — ferry classe E-Flexer stoppé dans la rade"
+format = 1
+description = "Ferry classe E-Flexer (estimé) stoppé, pas nul, les deux lignes d'arbres embrayées à leur régime constant, propulseurs d'étrave stoppés, cap au 270 dans la rade, 2,9 km dans l'Est de la sortie de la passe, à plus de 3,5 km de toute terre : évitage sur place aux trois propulseurs d'étrave, mise en route au pas sur une ligne ou les deux, rejoindre la passe vers le large."
+
+[simulation]
+zone = "essai"
+graine = 20261026
+acceleration = 1.0
+pause = false
+
+[[navires]]
+nom = "propre"
+modele = "ferry_eflexer"
+joue = true
+# n = −600 m, e = 6 400 m dans le plan de calcul de la zone d'essai (départ de essai_arret et de essai_ferry_arret).
+lat = 45.9945721
+lon = -5.9173883
+cap_vrai_deg = 270.0
+vitesse_noeuds = 0.0
+barre_deg = 0.0
+# Pas nul sur les deux lignes d'arbres (fraction du pas maximal P_D_max), lignes embrayées à leur régime constant
+# (navire.toml) : drapeaux absents, valeur par défaut. Propulseurs d'étrave stoppés (défaut).
+pas = { babord = 0.0, tribord = 0.0 }

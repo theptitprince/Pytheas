@@ -83,6 +83,49 @@ actionneur « barre_reelle_<i> ». Publication : ctx["safrans"] (une entrée par
 grandeurs communes u_R, v_R, U_R, alpha_R, beta_R, et la moitié de F_N, X_R, Y_R, N_R de l'ESR, efforts d'un
 safran au sens de l'éq. 17) et ctx["safran_equivalent"] (delta, u_R, v_R, U_R, alpha_R, beta, beta_R, a_H, x_H_prime,
 F_N, X_R, Y_R, N_R, J_P, K_T, u_P, hors_domaine).
+Safrans de l'ESR nommés (0.6.0, clé `nom` facultative avec [safran_equivalent]) : chaque appareil à gouverner suit
+l'ordre « barre_<nom> », à défaut « barre » ; sans nom, l'ordre « barre » (0.5.0, inchangé). Même règle pour les
+safrans du modèle MMG par safran (classe Safrans, clé `nom` facultative pour un safran, exigée par la bibliothèque sur
+tous dès qu'il y en a plusieurs) : le serveur développe « barre » en « barre_<nom> » dès la réception.
+
+Safrans séparés (0.6.0, clé `modele = "separes"` dans CHAQUE [[safrans]], sans section [safran_equivalent] ; contrat
+de l'étape « ferry E-Flexer » § 2.1, fiche de construction § 4.3 b et c) — classe SafransSepares, navire à deux
+lignes d'arbres et deux safrans dont les moyeux d'hélice sont dans le bulbe du safran (safran i dans l'axe de son
+hélice : y_R = y_P). ESTIME (méthode de la fiche) : les coefficients d'interaction identifiés sur le modèle à safran
+unique équivalent (Okuda et al. 2021 ci-dessus : t_R, a_H, x′_H et leurs variations en |β|, γ_R, ℓ′_R, ε, κ, f_α, η)
+sont appliqués safran par safran, chacun dans le jet de SON hélice et à son propre angle de barre :
+
+    F_Ni = ½·ρ·A_Ri·U_Ri²·f_α·sin α_Ri                     u_Ri : éq. (20) avec u_P et T de l'hélice i
+    X_R = −(1 − t_R)·Σ F_Ni·sin δ_i
+    Y_R = −(1 + a_H)·Σ F_Ni·cos δ_i
+    N_R = −(x_R + a_H·x_H)·Σ F_Ni·cos δ_i + Σ y_Ri·(1 − t_R)·F_Ni·sin δ_i
+
+Le dernier terme est le moment de X_Ri appliqué hors de l'axe (N = x·Y − y·X) ; il s'annule quand les deux bords sont
+égaux. v_R = U·γ_R·β_R (un seul γ_R) est commun aux deux safrans. Avec deux hélices identiques dans le même état et
+deux barres égales, la somme redonne exactement l'ESR (aux arrondis près) : c'est le cas du navire en route droite ;
+en giration ou en dérive, les deux hélices ne voient plus le même sillage (éq. 14 et 15 de 2021) et le modèle séparé
+s'écarte de l'ESR (la moyenne de l'éq. 20 n'est pas la moyenne des u_Ri) : écart mesuré dans
+tests/propulsion/test_propulsion_safrans_separes.py. Les coefficients de l'ESR ont été identifiés à barres et régimes
+égaux : leur emploi pour des barres ou des pas différents est une extrapolation (fiche § 6, limite 3).
+
+Volet (facultatif, fiche § 4.3 c, ESTIME : aucune formule publiée vérifiée de la force normale d'un safran à volet) :
+la déflexion du volet, k_F·δ par rapport au safran, ajoute à l'incidence l'angle τ_eff·k_F·δ (théorie de la plaque
+mince : un volet de corde relative c_f/c braqué de δ_f décale l'incidence de portance nulle de τ·δ_f, avec
+τ = (π − θ_f + sin θ_f)/π et cos θ_f = 2·c_f/c − 1 ; Warsaw University of Technology, MEiL, Aerodynamics I, L03 ;
+τ_eff ≤ τ, borne vérifiée à la lecture), puis l'incidence efficace est bornée à l'angle de décrochage α_s :
+
+    α_eff,i = α_Ri + τ_eff·k_F·δ_i ;  F_Ni = ½·ρ·A_Ri·U_Ri²·f_α·sin(min(|α_eff,i|, α_s))·signe(α_eff,i)
+
+Clés : volet_corde (c_f/c), volet_k_F, volet_tau_eff (toutes trois ou aucune), alpha_decrochage_deg (facultative ;
+sans elle, pas de borne, comme le MMG standard). Sans volet ni décrochage, F_Ni est exactement celle de l'éq. (17)
+pour un safran.
+
+Clés de chaque [[safrans]] séparé : modele = "separes", nom (ordre « barre_<nom> », à défaut « barre »), helice
+(indice de son hélice dans [[helices]]), A_R, H_R, vitesse_barre_deg_s, barre_max_deg, zone_lineaire_barre_deg
+(facultative), y_R (facultatif : y_P de son hélice, seule valeur admise), et les clés de [safran_equivalent] :
+x_R_prime, t_R, variation_beta, a_H0, a_H_beta, x_H0_prime, x_H_beta_prime, gamma_R, l_R_prime, epsilon, kappa,
+f_alpha, eta (facultatif : D_P/H_R). Actionneurs « barre_reelle_<i> » ; publie ctx["safrans"] (par safran : delta,
+u_R, v_R, U_R, alpha_R, alpha_effectif, beta_R, a_H, x_H_prime, F_N, X_R, Y_R, N_R, decroche, hors_domaine).
 """
 
 from __future__ import annotations
@@ -93,7 +136,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from pytheas.commun.types import Commandes, Contexte, Efforts, EnvironnementLocal, EtatNavire, ModuleBase
-from pytheas.serveur.physique.helices import angle_derive
+from pytheas.serveur.physique.helices import MOTIF_NOM, angle_derive
 
 # ESTIME : largeur de la zone linéaire de l'appareil à gouverner, non publiée dans l'article (qui ne donne que la
 # vitesse de barre). Choisie de l'ordre de la précision de recopie usuelle d'un appareil à gouverner (≈ 0,5°) :
@@ -131,6 +174,7 @@ class ParametresSafran:
     vitesse_barre: float     # ω (rad/s)
     barre_max: float         # δ_max (rad)
     tau: float               # constante de temps de la zone linéaire (s)
+    nom: str | None = None   # 0.6.0 : ordre « barre_<nom> » (à défaut « barre ») ; None : ordre « barre »
 
     @classmethod
     def depuis_toml(cls, section: dict, donnees: dict) -> ParametresSafran:
@@ -147,6 +191,10 @@ class ParametresSafran:
         zone = math.radians(float(section.get("zone_lineaire_barre_deg", ZONE_LINEAIRE_BARRE_DEG)))
         if vitesse <= 0.0 or zone <= 0.0:
             raise ValueError("[[safrans]] vitesse_barre_deg_s et zone_lineaire_barre_deg doivent être > 0")
+        nom = section.get("nom")
+        if nom is not None and not (isinstance(nom, str) and MOTIF_NOM.fullmatch(nom)):
+            raise ValueError(f"[[safrans]] nom = {nom!r} : minuscules sans accent, chiffres et « _ » "
+                             "attendus (pas de chiffre en tête)")
         return cls(
             helice=indice, D_P=D_P, A_R=float(section["A_R"]), H_R=H_R, eta=eta,
             x_R=float(section["x_R_prime"]) * Lpp,
@@ -158,6 +206,7 @@ class ParametresSafran:
             l_R_prime=float(section["l_R_prime"]),
             epsilon=float(section["epsilon"]), kappa=float(section["kappa"]), f_alpha=float(section["f_alpha"]),
             vitesse_barre=vitesse, barre_max=math.radians(float(section["barre_max_deg"])), tau=zone / vitesse,
+            nom=nom,
         )
 
 
@@ -189,7 +238,10 @@ class Safrans(ModuleBase):
     def derivees(self, etat: EtatNavire, cmd: Commandes, ctx: Contexte) -> np.ndarray:
         ordre = float(cmd.valeur("barre"))
         actionneurs = ctx["actionneurs"]
-        return np.array([vitesse_barre(p, ordre, actionneurs[nom]) for p, nom in zip(self.safrans, self.variables)])
+        # Safran nommé : le serveur développe « barre » en « barre_<nom> » dès la réception (noms_safrans) ; sans nom,
+        # l'ordre « barre » (0.5.0, inchangé).
+        return np.array([vitesse_barre(p, ordre if p.nom is None else ordre_barre(cmd, p.nom), actionneurs[nom])
+                         for p, nom in zip(self.safrans, self.variables)])
 
     def efforts(self, etat: EtatNavire, env: EnvironnementLocal, cmd: Commandes, ctx: Contexte) -> Efforts:
         if "helices" not in ctx:
@@ -240,6 +292,14 @@ CLES_INTERACTION_SAFRAN = ("x_R_prime", "t_R", "a_H", "x_H_prime", "gamma_R_beta
 CLES_ESR = ("x_R_prime", "t_R", "variation_beta", "a_H0", "a_H_beta", "x_H0_prime", "x_H_beta_prime",
             "gamma_R", "l_R_prime", "epsilon", "kappa", "f_alpha")
 CLES_ESR_FACULTATIVES = ("eta",)
+CLES_VOLET = ("volet_corde", "volet_k_F", "volet_tau_eff", "alpha_decrochage_deg")
+COMMANDE_BARRE = "barre"
+PREFIXE_BARRE = "barre_"
+
+
+def ordre_barre(cmd: Commandes, nom: str) -> float:
+    """Barre ordonnée du safran <nom> (rad) : « barre_<nom> », à défaut « barre », sinon 0."""
+    return float(cmd.valeur(PREFIXE_BARRE + nom, cmd.valeur(COMMANDE_BARRE)))
 
 
 @dataclass(frozen=True)
@@ -252,13 +312,14 @@ class AppareilGouverner:
     vitesse_barre: float     # ω (rad/s)
     barre_max: float         # δ_max (rad)
     tau: float               # constante de temps de la zone linéaire (s)
+    nom: str | None = None   # 0.6.0 : ordre « barre_<nom> » (à défaut « barre ») ; None : ordre « barre »
 
     @classmethod
     def depuis_toml(cls, section: dict) -> AppareilGouverner:
-        interdites = [cle for cle in CLES_INTERACTION_SAFRAN if cle in section]
+        interdites = [cle for cle in CLES_INTERACTION_SAFRAN + CLES_VOLET + ("modele",) if cle in section]
         if interdites:
-            raise ValueError(f"[[safrans]] avec [safran_equivalent] : coefficients d'interaction {interdites} à "
-                             "déclarer dans [safran_equivalent] seulement")
+            raise ValueError(f"[[safrans]] avec [safran_equivalent] : {interdites} sans objet (coefficients "
+                             "d'interaction dans [safran_equivalent] seulement ; volet et modele : safrans séparés)")
         vitesse = math.radians(float(section["vitesse_barre_deg_s"]))
         zone = math.radians(float(section.get("zone_lineaire_barre_deg", ZONE_LINEAIRE_BARRE_DEG)))
         if vitesse <= 0.0 or zone <= 0.0:
@@ -266,8 +327,12 @@ class AppareilGouverner:
         A_R, H_R = float(section["A_R"]), float(section["H_R"])
         if not (A_R > 0.0 and H_R > 0.0):
             raise ValueError(f"[[safrans]] A_R = {A_R}, H_R = {H_R} : valeurs strictement positives attendues")
+        nom = section.get("nom")
+        if nom is not None and not (isinstance(nom, str) and MOTIF_NOM.fullmatch(nom)):
+            raise ValueError(f"[[safrans]] nom = {nom!r} : minuscules sans accent, chiffres et « _ » "
+                             "attendus (pas de chiffre en tête)")
         return cls(A_R=A_R, H_R=H_R, y_R=float(section.get("y_R", 0.0)), vitesse_barre=vitesse,
-                   barre_max=math.radians(float(section["barre_max_deg"])), tau=zone / vitesse)
+                   barre_max=math.radians(float(section["barre_max_deg"])), tau=zone / vitesse, nom=nom)
 
 
 @dataclass(frozen=True)
@@ -354,7 +419,8 @@ class SafranEquivalent(ModuleBase):
     def derivees(self, etat: EtatNavire, cmd: Commandes, ctx: Contexte) -> np.ndarray:
         ordre = float(cmd.valeur("barre"))
         actionneurs = ctx["actionneurs"]
-        return np.array([vitesse_barre(p, ordre, actionneurs[nom]) for p, nom in zip(self.appareils, self.variables)])
+        return np.array([vitesse_barre(p, ordre if p.nom is None else ordre_barre(cmd, p.nom), actionneurs[nom])
+                         for p, nom in zip(self.appareils, self.variables)])
 
     def efforts(self, etat: EtatNavire, env: EnvironnementLocal, cmd: Commandes, ctx: Contexte) -> Efforts:
         if "helices" not in ctx:
@@ -406,11 +472,196 @@ class SafranEquivalent(ModuleBase):
         return Efforts(X=X_R, Y=Y_R, N=N_R)
 
 
-def creer(donnees: dict) -> Safrans | SafranEquivalent | None:
+# --- Safrans séparés (0.6.0) ------------------------------------------------------------------------------
+MODELE_SEPARES = "separes"
+CLES_SEPARES = ("nom", "helice", "A_R", "H_R", "vitesse_barre_deg_s", "barre_max_deg") + CLES_ESR
+CLES_SEPARES_FACULTATIVES = ("modele", "y_R", "eta", "zone_lineaire_barre_deg") + CLES_VOLET
+# Écart admis entre y_R et le y_P de l'hélice du safran (arrondis d'écriture du navire.toml), en mètres.
+TOLERANCE_ALIGNEMENT_M = 1e-6
+
+
+def efficacite_volet(corde_relative: float) -> float:
+    """τ de la plaque mince (borne haute de τ_eff) : (π − θ_f + sin θ_f)/π, cos θ_f = 2·c_f/c − 1 (voir l'en-tête)."""
+    theta = math.acos(2.0 * corde_relative - 1.0)
+    return (math.pi - theta + math.sin(theta)) / math.pi
+
+
+@dataclass(frozen=True)
+class ParametresSafranSepare:
+    """Un safran séparé, dans le jet de son hélice : géométrie, appareil à gouverner, interactions (de l'ESR)
+    appliquées à ce safran, volet ; SI (angles en rad, positions en m)."""
+
+    nom: str
+    helice: int
+    D_P: float               # diamètre de son hélice (m), pour l'éq. (20)
+    A_R: float
+    H_R: float
+    eta: float
+    x_R: float
+    y_R: float
+    t_R: float
+    variation_beta: bool
+    a_H0: float
+    a_H_beta: float
+    x_H0: float
+    x_H_beta: float
+    gamma_R: float
+    l_R_prime: float
+    epsilon: float
+    kappa: float
+    f_alpha: float
+    vitesse_barre: float
+    barre_max: float
+    tau: float
+    gain_volet: float        # τ_eff·k_F (0 sans volet)
+    alpha_decrochage: float  # α_s (rad) ; +∞ sans borne
+
+    @classmethod
+    def depuis_toml(cls, section: dict, donnees: dict) -> ParametresSafranSepare:
+        manquantes = [cle for cle in CLES_SEPARES if cle not in section]
+        if manquantes:
+            raise ValueError(f"[[safrans]] modele « {MODELE_SEPARES} » : il manque {manquantes}")
+        inconnues = sorted(set(section) - set(CLES_SEPARES) - set(CLES_SEPARES_FACULTATIVES))
+        if inconnues:
+            raise ValueError(f"[[safrans]] {section['nom']} : clé(s) inconnue(s) {inconnues}")
+        nom = section["nom"]
+        if not (isinstance(nom, str) and MOTIF_NOM.fullmatch(nom)):
+            raise ValueError(f"[[safrans]] nom = {nom!r} : minuscules sans accent, chiffres et « _ » "
+                             "attendus (pas de chiffre en tête)")
+        if not isinstance(section["variation_beta"], bool):
+            raise ValueError(f"[[safrans]] {nom} variation_beta = {section['variation_beta']!r} : true ou false")
+        helices = donnees.get("helices", [])
+        indice = section["helice"]
+        if not (isinstance(indice, int) and not isinstance(indice, bool) and 0 <= indice < len(helices)):
+            raise ValueError(f"[[safrans]] {nom} helice = {indice!r} : aucune hélice de cet indice dans [[helices]]")
+        y_P = float(helices[indice]["y_P"])
+        y_R = float(section.get("y_R", y_P))
+        if abs(y_R - y_P) > TOLERANCE_ALIGNEMENT_M:
+            raise ValueError(f"[[safrans]] {nom} : y_R = {y_R} m, safran séparé dans l'axe de son hélice "
+                             f"(y_P = {y_P} m) attendu")
+        D_P, A_R, H_R = float(helices[indice]["D_P"]), float(section["A_R"]), float(section["H_R"])
+        if not (A_R > 0.0 and H_R > 0.0):
+            raise ValueError(f"[[safrans]] {nom} : A_R = {A_R}, H_R = {H_R} : valeurs strictement positives attendues")
+        eta = float(section["eta"]) if "eta" in section else D_P / H_R
+        if not 0.0 < eta <= 1.0:
+            raise ValueError(f"[[safrans]] {nom} η = {eta:.3f} hors de ]0, 1] : éq. (20) inapplicable")
+        vitesse = math.radians(float(section["vitesse_barre_deg_s"]))
+        zone = math.radians(float(section.get("zone_lineaire_barre_deg", ZONE_LINEAIRE_BARRE_DEG)))
+        if vitesse <= 0.0 or zone <= 0.0:
+            raise ValueError("[[safrans]] vitesse_barre_deg_s et zone_lineaire_barre_deg doivent être > 0")
+        volet = [cle in section for cle in CLES_VOLET[:3]]
+        if any(volet) and not all(volet):
+            raise ValueError(f"[[safrans]] {nom} : volet_corde, volet_k_F et volet_tau_eff vont ensemble")
+        gain = 0.0
+        if all(volet):
+            corde, k_F, tau_eff = (float(section[cle]) for cle in CLES_VOLET[:3])
+            if not (0.0 < corde < 1.0 and k_F >= 0.0):
+                raise ValueError(f"[[safrans]] {nom} : volet_corde dans ]0, 1[ et volet_k_F ≥ 0 attendus")
+            tau_max = efficacite_volet(corde)
+            if not 0.0 <= tau_eff <= tau_max:
+                raise ValueError(f"[[safrans]] {nom} : volet_tau_eff = {tau_eff} hors de [0, {tau_max:.4f}] (plaque "
+                                 f"mince, volet de corde relative {corde})")
+            gain = tau_eff * k_F
+        alpha_s = math.inf
+        if "alpha_decrochage_deg" in section:
+            alpha_s = math.radians(float(section["alpha_decrochage_deg"]))
+            if not 0.0 < alpha_s <= 0.5 * math.pi:
+                raise ValueError(f"[[safrans]] {nom} : alpha_decrochage_deg dans ]0, 90] attendu")
+        Lpp = float(donnees["dimensions"]["Lpp"])
+        return cls(
+            nom=nom, helice=indice, D_P=D_P, A_R=A_R, H_R=H_R, eta=eta,
+            x_R=float(section["x_R_prime"]) * Lpp, y_R=y_R, t_R=float(section["t_R"]),
+            variation_beta=section["variation_beta"], a_H0=float(section["a_H0"]),
+            a_H_beta=float(section["a_H_beta"]), x_H0=float(section["x_H0_prime"]) * Lpp,
+            x_H_beta=float(section["x_H_beta_prime"]) * Lpp, gamma_R=float(section["gamma_R"]),
+            l_R_prime=float(section["l_R_prime"]), epsilon=float(section["epsilon"]),
+            kappa=float(section["kappa"]), f_alpha=float(section["f_alpha"]),
+            vitesse_barre=vitesse, barre_max=math.radians(float(section["barre_max_deg"])), tau=zone / vitesse,
+            gain_volet=gain, alpha_decrochage=alpha_s,
+        )
+
+    def interactions(self, beta: float) -> tuple[float, float]:
+        """(a_H, x_H) : comme ParametresSafranEquivalent.interactions (éq. 21 et 22 de 2021, |β| borné)."""
+        if not self.variation_beta:
+            return self.a_H0, self.x_H0
+        b = min(abs(beta), math.radians(BETA_MAX_INTERACTIONS_DEG))
+        return self.a_H0 + self.a_H_beta * b, self.x_H0 + self.x_H_beta * b
+
+
+class SafransSepares(ModuleBase):
+    """Safrans séparés, chacun dans le jet de son hélice, à volet facultatif (voir l'en-tête) ; lit ctx["helices"]."""
+
+    nom = "safrans"
+    a_des_discrets = False
+
+    def __init__(self, safrans: tuple[ParametresSafranSepare, ...], Lpp: float) -> None:
+        noms = [p.nom for p in safrans]
+        if len(set(noms)) != len(noms):
+            raise ValueError(f"[[safrans]] : noms en double {noms}")
+        self.safrans = safrans
+        self.Lpp = Lpp
+        self.noms_safrans = tuple(noms)
+        self.variables = tuple(f"barre_reelle_{i}" for i in range(len(safrans)))
+
+    def derivees(self, etat: EtatNavire, cmd: Commandes, ctx: Contexte) -> np.ndarray:
+        actionneurs = ctx["actionneurs"]
+        return np.array([vitesse_barre(p, ordre_barre(cmd, p.nom), actionneurs[nom])
+                         for p, nom in zip(self.safrans, self.variables)])
+
+    def efforts(self, etat: EtatNavire, env: EnvironnementLocal, cmd: Commandes, ctx: Contexte) -> Efforts:
+        if "helices" not in ctx:
+            raise KeyError("ctx['helices'] absent : le module hélices doit précéder les safrans (registre)")
+        helices = ctx["helices"]
+        actionneurs = ctx["actionneurs"]
+        nu_r = ctx["nu_r"]
+        u, v_m, r = float(nu_r[0]), float(nu_r[1]), float(nu_r[5])
+        U = math.hypot(u, v_m)
+        beta = angle_derive(u, v_m)
+        rho = env.masse_volumique_eau
+        beta_hors_domaine = abs(beta) > math.radians(BETA_MAX_INTERACTIONS_DEG)
+
+        publication = []
+        X = Y = N = 0.0
+        for p, nom in zip(self.safrans, self.variables):
+            delta = actionneurs[nom]
+            helice = helices[p.helice]
+            u_R = vitesse_entree_longitudinale(p, helice["u_P"], helice["T"], rho)   # éq. (20), hélice du safran
+            beta_R_U = beta * U - p.l_R_prime * r * self.Lpp                       # β_R·U
+            v_R = p.gamma_R * beta_R_U                                             # éq. (19)
+            alpha_R = delta - math.atan2(v_R, u_R)                                 # éq. (18) (atan2 : u_R ≥ 0)
+            alpha_eff = alpha_R + p.gain_volet * delta                             # volet (ESTIME)
+            decroche = abs(alpha_eff) > p.alpha_decrochage
+            alpha_borne = math.copysign(p.alpha_decrochage, alpha_eff) if decroche else alpha_eff
+            U_R2 = u_R * u_R + v_R * v_R
+            F_N = 0.5 * rho * p.A_R * U_R2 * p.f_alpha * math.sin(alpha_borne)    # éq. (17), un safran
+            a_H, x_H = p.interactions(beta)                                        # éq. (21), (22)
+            sin_d, cos_d = math.sin(delta), math.cos(delta)
+            X_R = -(1.0 - p.t_R) * F_N * sin_d                                     # éq. (16), safran par safran
+            Y_R = -(1.0 + a_H) * F_N * cos_d
+            N_R = -(p.x_R + a_H * x_H) * F_N * cos_d - p.y_R * X_R                 # + moment de X_R hors de l'axe
+            X += X_R
+            Y += Y_R
+            N += N_R
+            if U > 0.0:
+                beta_R = beta_R_U / U
+            else:
+                beta_R = math.copysign(math.inf, beta_R_U) if beta_R_U != 0.0 else 0.0
+            publication.append({
+                "delta": delta, "u_R": u_R, "v_R": v_R, "U_R": math.sqrt(U_R2), "alpha_R": alpha_R,
+                "alpha_effectif": alpha_eff, "beta_R": beta_R, "a_H": a_H, "x_H_prime": x_H / self.Lpp,
+                "F_N": F_N, "X_R": X_R, "Y_R": Y_R, "N_R": N_R, "decroche": decroche,
+                "hors_domaine": u <= 0.0 or helice["hors_domaine"] or (p.variation_beta and beta_hors_domaine),
+            })
+        ctx["safrans"] = publication
+        return Efforts(X=X, Y=Y, N=N)
+
+
+def creer(donnees: dict) -> Safrans | SafranEquivalent | SafransSepares | None:
     """Module safrans du navire, ou None si navire.toml n'a pas de [[safrans]].
 
-    Avec une section [safran_equivalent] : modèle à safran unique équivalent (voir l'en-tête) ; sinon un modèle
-    MMG par safran (KVLCC2, inchangé).
+    Avec une section [safran_equivalent] : modèle à safran unique équivalent (voir l'en-tête) ; avec
+    modele = "separes" dans chaque [[safrans]] : safrans séparés (0.6.0) ; sinon un modèle MMG par safran (KVLCC2,
+    inchangé).
     """
     sections = donnees.get("safrans")
     if not sections:
@@ -418,6 +669,18 @@ def creer(donnees: dict) -> Safrans | SafranEquivalent | None:
             raise ValueError("[safran_equivalent] sans [[safrans]] : aucun appareil à gouverner")
         return None
     Lpp = float(donnees["dimensions"]["Lpp"])
+    modeles = {s.get("modele") for s in sections}
+    if MODELE_SEPARES in modeles:
+        if modeles != {MODELE_SEPARES}:
+            raise ValueError(f"[[safrans]] : modele = « {MODELE_SEPARES} » sur tous les safrans ou sur aucun")
+        if "safran_equivalent" in donnees:
+            raise ValueError(f"[[safrans]] modele « {MODELE_SEPARES} » : coefficients dans chaque [[safrans]], sans "
+                             "[safran_equivalent]")
+        return SafransSepares(tuple(ParametresSafranSepare.depuis_toml(s, donnees) for s in sections), Lpp)
+    inconnus = modeles - {None}
+    if inconnus:
+        raise ValueError(f"[[safrans]] modele = {sorted(map(str, inconnus))} inconnu (attendu : « {MODELE_SEPARES} » "
+                         "ou rien)")
     if "safran_equivalent" in donnees:
         appareils = tuple(AppareilGouverner.depuis_toml(s) for s in sections)
         esr = ParametresSafranEquivalent.depuis_toml(donnees["safran_equivalent"], appareils, donnees)

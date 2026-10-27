@@ -1,0 +1,35 @@
+# ETDEL © 2026 — scénario d'essai : ferry classe E-Flexer à 22 nœuds, en eau libre, quart Sud-Ouest de la zone d'essai
+# Format : pytheas/commun/bibliotheque.py (scenario.toml, version 1). Positions WGS84 en degrés décimaux.
+
+[identite]
+nom = "Essai libre — ferry classe E-Flexer à 22 nœuds"
+format = 1
+description = "Ferry classe E-Flexer (estimé) à 22 nœuds, sa vitesse de service, au 000, les deux lignes d'arbres embrayées à leur régime constant et au pas de la route droite, barre à zéro, propulseurs d'étrave stoppés, dans le quart Sud-Ouest de la zone d'essai, en eau libre (aucune terre à moins de 9 km, bord de l'emprise à 4,5 km dans l'Ouest) : giration, zig-zag, une ligne en drapeau, changements de pas."
+
+[simulation]
+zone = "essai"
+graine = 20261026
+acceleration = 1.0
+pause = false
+
+[[navires]]
+nom = "propre"
+modele = "ferry_eflexer"
+joue = true
+# n = −6 000 m, e = −7 500 m dans le plan de calcul de la zone d'essai (départ de essai_libre et de essai_ferry_libre).
+lat = 45.9459783
+lon = -6.0967260
+cap_vrai_deg = 0.0
+# Vitesse de service : 22 nœuds (fiche de construction docs/recherches/ferry_eflexer_estime.md, § 1.1 et § 5, essai
+# E1 : 22 nœuds en service, 22,4 nœuds aux essais au tirant d'eau de conception de 6,4 m ; sources : NI Ferry Site,
+# Baird Maritime, ship-technology).
+vitesse_noeuds = 22.0
+barre_deg = 0.0
+# Hélices à pas variable : chaque ligne tourne à son régime constant (navire.toml) ; « autopropulsion » donne le pas,
+# le même aux deux lignes, du point d'autopropulsion à 22 nœuds du modèle complet (route droite établie, barre nulle,
+# résistance de l'air comprise). Un pas imposé s'écrirait, à la place, pas = { babord = …, tribord = … } (fraction
+# du pas maximal P_D_max, de 0 à 1, une entrée par ligne d'arbres).
+regime = "autopropulsion"
+# Lignes embrayées (défaut) et propulseurs d'étrave stoppés (défaut). Une ligne en drapeau s'écrirait
+# drapeaux = { babord = 1 } ; un ordre de propulseur, propulseurs = { etrave_1 = 0.0, … } (fraction du régime
+# maximal, de −1 à +1, > 0 poussant l'étrave sur tribord).

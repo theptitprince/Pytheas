@@ -222,7 +222,9 @@ K_T_BABORD = (0.4244, -0.3341, -0.1164)   # 2019A : K_T2
 SILLAGE_JEU_B = (0.330, 0.350, -8.0)      # 2021, Tableau 3 : w_Pmax, β_Pmax, C0 (éq. 15)
 
 # Propulseur d'étrave (contrat 0.5.0 § 1, note de recherche § 5).
-POUSSEE_ETRAVE_N = 2.25e3 * 9.80665      # ESTIME (hypothèse (a) de la note) : 2,25 t
+# Choix d'ETDEL du 27/10/2026 (pas une valeur publiée) : 100 kN, ordre de grandeur de l'estimation (c) de navire.toml
+# (102 à 117 kN) ; remplace 2,25 t = 22,06 kN (hypothèse (a) de la note, mise à l'échelle de la roue de maquette).
+POUSSEE_ETRAVE_N = 100000.0
 X_PRIME_ETRAVE = 0.40                    # CALCULÉ : S.S.9 (2019S, § 2) avec S.S.0 en PP arrière, S.S.10 en PP avant
 # Yasukawa 2011, texte p. 214 : f_y = 0,25 et f_n = 0,55 à Fn = 0,1 ; −f_x ≈ 1,0 à Fn = 0,2 ; f_y = f_n = 1 et
 # f_x = 0 à l'arrêt. Courbe complète ESTIME (contrat) : interpolation linéaire par morceaux entre ces points.
@@ -338,3 +340,90 @@ def conforme_omi(grandeur: str, valeur: float | None, L_sur_V: float) -> bool | 
 
 # Les critères OMI s'appliquent aux navires de 100 m et plus (MSC.137(76), application ; § 5.13).
 LONGUEUR_MIN_OMI = 100.0
+
+
+# --- Ferry classe E-Flexer, construit par estimation (étape 0.6.0) -------------------------------------------------
+# Sources : fiche de construction du projet (document de travail, non publié ; « fiche » ci-dessous), qui cite et date
+# ses sources ouvertes, et le contrat de l'étape (§ 3, lot V). Navire réel de référence : la version de 214,5 m de la
+# ligne Calais–Douvres (Stena Estrid pour les essais, Côte d'Opale pour les trois propulseurs d'étrave) ; ces noms ne
+# figurent qu'ici, en commentaire. Aucune valeur calculée publiée n'existe pour ce navire : les essais E1 à E8 sont des
+# essais de plausibilité, et seuls les critères OMI MSC.137(76) sont des critères réglementaires.
+#
+# Vitesse d'essai : 22,4 nœuds au tirant d'eau de conception de 6,4 m (site NI Ferry, fiche de Stena Estrid ; fiche
+# § 1.1 et § 3.9, statut S).
+CONDITIONS_ESSAI["ferry_eflexer"] = ConditionsEssai(
+    22.4 * NOEUD, "22,4 nœuds aux essais au tirant d'eau de conception de 6,4 m (site NI Ferry ; fiche de construction "
+                  "§ 3.9)")
+
+# Navires essayés sur le modèle complet (vent compris, air calme) : aucune valeur calculée publiée à reproduire, les
+# critères portent sur le navire réel (OMI, vitesse aux essais en mer).
+MODELE_COMPLET: set[str] = {"ferry_eflexer"}
+
+# Puissance : 2 moteurs de 12 600 kW, 25 200 kW au total (fiche § 3.6, S : Cruise Ship Industry 13/01/2020, Riviera
+# 21/02/2020 ; NI Ferry pour le total). Comparée à la puissance absorbée par l'hélice, 2π·n·Q, que le modèle prend égale
+# à celle du moteur (rendement de la transmission égal à 1, ESTIME du navire.toml, [machine]) : la puissance du moteur
+# est sous-estimée d'au moins 1 % (η_S = 0,99 de la ligne d'arbres, Holtrop & Mennen 1982, p. 169 ; réducteur non
+# compté).
+PUISSANCE_MAX_LIGNE_EFLEXER = 12_600e3      # W
+PUISSANCE_MAX_TOTALE_EFLEXER = 25_200e3     # W
+# E1 (contrat § 3) : 22,4 nœuds à 85–90 % de 25 200 kW sur deux lignes (fraction ESTIME, doc 90 § 15, J5 : « à défaut
+# 85 à 90 % de la puissance maximale continue »), tolérance ±0,3 nœud sur la vitesse.
+E1_VITESSE_NOEUDS = 22.4
+E1_FRACTIONS_PUISSANCE = (0.85, 0.90)
+E1_TOLERANCE_NOEUDS = 0.3
+# E2 (contrat § 3 ; fiche § 1.1 et § 5) : une ligne, l'autre en drapeau : 18 nœuds en exploitation (NI Ferry, page de
+# synthèse de la classe) et 18,5 nœuds atteints aux essais sur un moteur (Cruise Ship Industry, 13/01/2020, propos du
+# chef de projet de l'armateur) ; sans dépasser 12 600 kW. Hélice en drapeau sans traînée (ESTIME de la fiche § 4.2) :
+# biais vers le haut de la vitesse, à garder en tête devant le haut de la fourchette.
+E2_VITESSE_NOEUDS = (18.0, 18.5)
+# E3 (fiche § 5) : bande plausible A_D/L et D_T/L ≈ 3 à 3,5 (ESTIME d'après les ferries bi-hélice publiés : Okuda et al.
+# 2021, Fig. 8), consignée, pas un critère dur.
+E3_BANDE_GIRATION = (3.0, 3.5)
+# E8 (contrat § 3 ; fiche § 3.8 et § 5) : Y/Y₀ ≈ 0,25 et N/N₀ ≈ 0,55 à Fn = 0,1 (Yasukawa et al. 2011, texte p. 214,
+# ferry bi-hélice de 155 m) : mêmes points que REDUCTION_ETRAVE.
+E8_FROUDE = 0.1
+E8_TOLERANCE = 0.01
+# Vitesses de la fiche (§ 5, E8) pour la consignation : 4, 6 et 8,7 nœuds.
+E8_VITESSES_NOEUDS = (4.0, 6.0)
+
+REMARQUES["ferry_eflexer"] = (
+    "Navire construit par estimation (fiche de construction du projet) : aucun essai de manœuvre publié ; les essais "
+    "sont des essais de plausibilité, les critères OMI MSC.137(76) seuls sont réglementaires. Calage permis sur les "
+    "seuls paramètres ESTIME nommés (fiche § 6.7 : R(U), τ_eff du volet, T_B0 des propulseurs, C_D, α_s), consigné "
+    "avec l'essai cible ; jamais sur une valeur publiée du ferry de référence.",
+    "Hélice en drapeau : K_T = K_Q = 0, traînée négligée (ESTIME, fiche § 4.2) : la vitesse sur une seule ligne est "
+    "biaisée vers le haut.",
+    "E6 (arrêt d'urgence, pas tout en arrière depuis 22 nœuds, ≤ 15 L) : hors portée, le pas inversé vient avec J4 "
+    "(décision d'ETDEL, valable pour tous les navires).",
+    "E7 (évitage sur place) : les modèles de ce type surestiment le pivotement (Takenaka et al. 2024 : vitesse de "
+    "giration calculée environ deux fois la mesure, pivotement de 0,5 à 1 L mesuré contre près de 2 L calculé) ; "
+    "grandeurs consignées pour le jugement d'ETDEL.",
+)
+
+# --- Série B de Wageningen : valeurs publiées (contrôle du module de l'hélice à pas variable) ---------------------
+# Retrouvées par l'agent validation dans des documents ouverts, indépendamment des coefficients transcrits par le module
+# (Oosterveld & van Oossanen 1975, coefficients de Barnitsas et al. 1981, Re = 2·10⁶).
+#
+# (a) Triet P.M., Thien P.Q., Hieu N.K. (2018). CFD simulation for the Wageningen B-Series propeller characteristics in
+#     open-water condition using k-epsilon turbulence model. Science & Technology Development Journal – Engineering
+#     and Technology 1(1):35-42 (VNU-HCM, accès libre). Tableaux VI et VII, colonnes « KT (exp) » et « KQ (exp) » :
+#     valeurs de la série B tirées de Barnitsas et al. 1981 (leur réf. [7]) pour l'hélice B3-45 de l'article (Z = 3,
+#     AE/A0 = 0,45, § 2.2). Le texte annonce P/D = 0,70 « at r/R = 0,75 » ; les valeurs tabulées sont celles de la série
+#     à P/D = 0,68 (identification de l'agent validation, 27/10/2026 : à P/D = 0,68, écart quadratique moyen 0,01 % sur
+#     K_T de J = 0,1 à 0,6 et K_Q à l'arrondi près ; à P/D = 0,70, +3,5 % à +12,6 % sur K_T). Points retenus : J ≤ 0,6
+#     (K_T ≥ 0,068 ; au-delà, K_T tend vers 0 et l'arrondi à 4 décimales dépasse 1 %).
+SERIE_B_TRIET_2018 = {
+    "Z": 3, "AE_A0": 0.45, "P_D": 0.68,
+    "K_T": {0.1: 0.2390, 0.2: 0.2101, 0.3: 0.1782, 0.4: 0.1437, 0.5: 0.1069, 0.6: 0.0682},
+    "K_Q": {0.1: 0.0254, 0.2: 0.0228, 0.3: 0.0201, 0.4: 0.0170, 0.5: 0.0138, 0.6: 0.0102},
+}
+# (b) MIT OpenCourseWare 2.611 Marine Power and Propulsion (automne 2006), notes « Using KT and KQ for design »
+#     (12/09/2006), p. 1 à 7, B5-75 (Z = 5, AE/A0 = 0,75), P/D = 1,0, polynômes à Re = 2·10⁶ : la charge
+#     K_T/J² = 0,544 (diamètre donné) coupe la courbe K_T(J) à J = 0,64, rendement η₀ = 0,61 (p. 2 et 5) ; la charge
+#     K_T/J⁴ = 0,544 (régime donné) la coupe à J = 0,74, η₀ = 0,67 (p. 7). Valeurs imprimées à deux décimales.
+SERIE_B_MIT_2006 = {
+    "Z": 5, "AE_A0": 0.75, "P_D": 1.0,
+    "intersections": ((0.544, 2, 0.64, 0.61), (0.544, 4, 0.74, 0.67)),   # (constante, puissance de J, J, η₀)
+}
+SERIE_B_TOLERANCE_RELATIVE = 0.01      # contrat § 3 : « à 1 % près »
+SERIE_B_TOLERANCE_DEUX_DECIMALES = 0.005 + 1e-9   # valeur imprimée à deux décimales : arrondi

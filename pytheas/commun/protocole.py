@@ -12,7 +12,9 @@ fichier ; le jeu de trames d'exemple commun à Python et à GDScript est dans `e
   `lire_environnement`, `lire_abonnement`), qui appliquent exactement les mêmes règles que `lire_message` ;
 - le bornage des réglages d'environnement et leur forme publiée (`borner_environnement`, `message_reglages`) ;
 - les noms des commandes des navires (0.5.0 : `regime_<nom>` par ligne d'arbres, `propulseur_<nom>` par propulseur
-  latéral) ; leur liste, leur développement et leur bornage sont faits par le serveur (`pytheas.serveur.commandes`).
+  latéral ; 0.6.0 : `pas`, `pas_<nom>` et `drapeau_<nom>` des lignes à pas variable, `barre_<nom>` des safrans
+  nommés, `propulseur` de tous les propulseurs) et les types d'hélice ; leur liste, leur développement et leur
+  bornage sont faits par le serveur (`pytheas.serveur.commandes`).
 """
 
 from __future__ import annotations
@@ -46,6 +48,10 @@ VENT_MAX = 50.0                  # m/s, vent vrai moyen à 10 m
 COURANT_MAX = 5.0                # m/s
 # Ordre d'un propulseur latéral (0.5.0) : fraction du régime maximal du propulseur, bornée à ±ORDRE_PROPULSEUR_MAX.
 ORDRE_PROPULSEUR_MAX = 1.0
+# Pas ordonné d'une hélice à pas variable (0.6.0) : fraction du pas maximal en avant P_D_max, bornée à
+# [ORDRE_PAS_MIN, ORDRE_PAS_MAX]. Pas de valeur négative avant le pas inversé (marche arrière : J4).
+ORDRE_PAS_MIN = 0.0
+ORDRE_PAS_MAX = 1.0
 ENTIER_MAX = 2**53 - 1           # plus grand entier du protocole : Godot lit les nombres JSON en flottant double
 # Niveaux d'objets et de tableaux d'un message, l'objet du message compris (spécification § 4.2). Les messages en
 # emploient 5 au plus ; Godot 4.7.2 refuse au-delà d'environ 1 000 niveaux, Python lit jusqu'à environ 10⁴ : une
@@ -73,13 +79,25 @@ TYPES_CLIENT_TCP = (BONJOUR, ORDRES, SIMULATION, ENVIRONNEMENT, AU_REVOIR)
 TYPES_SERVEUR_TCP = (BIENVENUE, REFUS, ZONE, NAVIRES, ACCUSE, ERREUR, FIN)
 TYPES_UDP = (ABONNEMENT, ETAT, PREDICTION)
 
-# Commandes des navires (message ordres, spécification § 5). « regime » ordonne toutes les lignes d'arbres ; pour un
-# navire à hélices nommées (0.5.0), le serveur le développe en un « regime_<nom> » par hélice. « propulseur_<nom> » :
-# propulseur latéral <nom> (0.5.0). Noms d'hélices et de propulseurs : message navires (helices, propulseurs).
+# Commandes des navires (message ordres, spécification § 5). Un ordre sans suffixe vaut pour toutes les pièces
+# nommées de sa famille, et le serveur le développe dès la réception en un ordre suffixé par pièce : « regime » en
+# « regime_<nom> » (hélices nommées à pas fixe, 0.5.0) ; « barre » en « barre_<nom> » (safrans nommés, 0.6.0) ;
+# « pas » en « pas_<nom> » (hélices à pas variable, 0.6.0) ; « propulseur » en « propulseur_<nom> » (navire à
+# plusieurs propulseurs latéraux, 0.6.0). « drapeau_<nom> » (0.6.0) : ligne <nom> débrayée, hélice en drapeau (0 ou
+# 1), sans ordre commun. Noms des pièces : message navires (helices, safrans, propulseurs).
 COMMANDE_BARRE = "barre"
 COMMANDE_REGIME = "regime"
+COMMANDE_PAS = "pas"
+COMMANDE_PROPULSEUR = "propulseur"
 PREFIXE_REGIME = "regime_"
 PREFIXE_PROPULSEUR = "propulseur_"
+PREFIXE_PAS = "pas_"
+PREFIXE_DRAPEAU = "drapeau_"
+PREFIXE_BARRE = "barre_"
+
+# Types d'hélice (message navires, helices[i].type, 0.6.0) : pas fixe (défaut), pas variable.
+HELICE_PAS_FIXE = "FPP"
+HELICE_PAS_VARIABLE = "CPP"
 
 # Balisage AISM, région A (§ 7) : couleurs et voyants sont dessinés par les clients.
 GENRES_BALISES = (
@@ -451,6 +469,11 @@ def _regimes_ordonnes_par_defaut(lus: dict[str, Any]) -> list[float | None]:
     return [lus["regime_ordonne"]] * len(lus["regimes"])
 
 
+def _barres_ordonnees_par_defaut(lus: dict[str, Any]) -> list[float | None]:
+    """barres_ordonnees absent (barre commune, serveur antérieur à 0.6.0) : barre_ordonnee pour chaque safran."""
+    return [lus["barre_ordonnee"]] * len(lus["barres"])
+
+
 _SCHEMA_NAVIRE_ETAT = {
     "nom": (_chaine, _OBLIGATOIRE),
     **{cle: (_NOMBRE_OU_NULL, _OBLIGATOIRE)
@@ -460,9 +483,14 @@ _SCHEMA_NAVIRE_ETAT = {
     "v_arriere": (_NOMBRE_OU_NULL, None),
     "barre_ordonnee": (_NOMBRE_OU_NULL, _OBLIGATOIRE),
     "barres": (_tableau(_NOMBRE_OU_NULL), _OBLIGATOIRE),
+    "barres_ordonnees": (_tableau(_NOMBRE_OU_NULL), _Calcule(_barres_ordonnees_par_defaut)),
     "regime_ordonne": (_NOMBRE_OU_NULL, _OBLIGATOIRE),
     "regimes": (_tableau(_NOMBRE_OU_NULL), _OBLIGATOIRE),
     "regimes_ordonnes": (_tableau(_NOMBRE_OU_NULL), _Calcule(_regimes_ordonnes_par_defaut)),
+    "pas_ordonnes": (_tableau(_NOMBRE_OU_NULL), []),
+    "pas": (_tableau(_NOMBRE_OU_NULL), []),
+    "drapeaux": (_tableau(_booleen), []),
+    "puissances": (_tableau(_NOMBRE_OU_NULL), []),
     "propulseurs": (_tableau(_objet({"nom": (_chaine, _OBLIGATOIRE), "ordre": (_NOMBRE_OU_NULL, _OBLIGATOIRE),
                                      "reel": (_NOMBRE_OU_NULL, _OBLIGATOIRE)})), []),
     "alertes": (_tableau(_chaine), _OBLIGATOIRE),
@@ -484,9 +512,13 @@ _SCHEMA_DESCRIPTION_NAVIRE = {
     "regime_min": (_nombre, _OBLIGATOIRE),
     "regime_max": (_nombre, _OBLIGATOIRE),
     "transmetteur": (_tableau(_objet({"position": (_chaine, _OBLIGATOIRE), "libelle": (_chaine, _Comme("position")),
-                                      "regime": (_nombre, _OBLIGATOIRE)})), _OBLIGATOIRE),
+                                      "regime": (_nombre, _OBLIGATOIRE), "pas": (_NOMBRE_OU_NULL, None)})),
+                     _OBLIGATOIRE),
     "commandes": (_tableau(_chaine), _OBLIGATOIRE),
-    "helices": (_tableau(_objet({"nom": (_chaine, _OBLIGATOIRE), "y": (_nombre, _OBLIGATOIRE)})), []),
+    "helices": (_tableau(_objet({"nom": (_chaine, _OBLIGATOIRE), "y": (_nombre, _OBLIGATOIRE),
+                                 "type": (_chaine, HELICE_PAS_FIXE), "P_D_max": (_NOMBRE_OU_NULL, None),
+                                 "regime": (_NOMBRE_OU_NULL, None)})), []),
+    "safrans": (_tableau(_objet({"nom": (_chaine, _OBLIGATOIRE), "y": (_nombre, _OBLIGATOIRE)})), []),
     "propulseurs": (_tableau(_objet({"nom": (_chaine, _OBLIGATOIRE), "x": (_nombre, _OBLIGATOIRE),
                                      "poussee_max": (_nombre, _OBLIGATOIRE)})), []),
 }

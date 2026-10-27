@@ -17,6 +17,40 @@ dans `phileas/project.godot`, dans les deux README et ici.
 
 ---
 
+## 0.6.0 — 27/10/2026 — Ferry classe E-Flexer estimé ; prédicteur dynamique coupé, rampe du vent et du courant, poste plus compact
+
+Troisième navire, construit par estimation à la demande d'ETDEL, en avance sur J5 (sans petits fonds ni marche
+arrière, qui viennent avec J4 et J5). Le KVLCC2 et l'E-Flexer sont identiques au bit près d'une version à l'autre ; le
+ferry d'Hiroshima ne change que par la poussée de son propulseur. Le jalon J1b est clos (validé par ETDEL ; 0.4.0
+poussée).
+
+- **Ferry classe E-Flexer estimé** (`bibliotheque/navires/ferry_eflexer/`, fiche `docs/recherches/ferry_eflexer_estime.md`) :
+  214,5 m, Lpp 202,5 m, B 27,8 m, d 6,4 m (sources publiques), C_b 0,60 et coque par la méthode de référence de Taimuri
+  (Kijima recalé sur le ferry d'Hiroshima) ; **deux hélices à pas variable** (série B de Wageningen, coefficients de
+  Barnitsas et al. 1981, petits pas et drapeau ESTIME) ; **machine** à régime constant de 172,75 tr/min et 12 600 kW par
+  ligne, avec limiteur de charge ; **deux safrans séparés à volet** (coefficients du ferry d'Hiroshima appliqués safran
+  par safran, qui redonnent son safran équivalent) ; **trois propulseurs d'étrave** ; fardage ESTIME ; **résistance de
+  Holtrop et Mennen** en courbe R(U), calée sur un seul paramètre nommé (correction de corrélation 0,00054) : 22,4 nœuds
+  à 87,6 % de 25 200 kW. Sur une ligne, l'autre hélice en drapeau : 18,3 nœuds à 12 600 kW. Giration conforme aux
+  critères OMI. Scénarios `essai_eflexer_libre`, `essai_eflexer_arret`, `essai_eflexer_une_ligne`.
+- **Commandes** : règle générale, un ordre sans suffixe vaut pour toutes les pièces du même genre (`barre`, `regime`,
+  `pas`, `propulseur`) ; nouveaux ordres `pas_<nom>` et `drapeau_<nom>` ; protocole étendu et rétrocompatible (types
+  d'hélice, safrans nommés, pas et puissance publiés).
+- **Prédicteur dynamique coupé** (décision d'ETDEL : le serveur simule le monde réel en direct, une simulation en
+  accéléré n'a pas sa place sur la passerelle) : plus d'ouvrier de prédiction par défaut ; `--horizon-prediction`
+  le réactive provisoirement ; retrait complet et prédicteur ECDIS tracé par le poste en 0.7.0.
+- **Vent et courant progressifs** : un réglage fait au poste s'applique sur 60 s de temps simulé, par interpolation des
+  vecteurs (choix d'ETDEL) ; déterministe et rejoué au bit près ; l'état publie les valeurs en vigueur.
+- **Ferry d'Hiroshima** : propulseur d'étrave porté de 22 à 100 kN (choix d'ETDEL ; ordre de grandeur de la puissance
+  usuelle des propulseurs de ferry) : 12° d'abattée en 30 s, 28° en 1 min, navire stoppé.
+- **Poste** : polices de taille fixe quand on redimensionne la fenêtre (la carte prend la place) ; taille du texte
+  réglable (Ctrl + + − 0, gardée dans `affichage.cfg`) ; conning plus compact, panneau de droite sans défilement à
+  1600×900 pour les trois navires ; **molette sur la commande pointée** (barre, propulseur, levier ; vers le haut =
+  vers l'avant, vers tribord), la molette ne fait plus défiler le panneau par-dessus les commandes ; partie
+  « Prédiction » du panneau M masquée sans prédiction ; disposition corrigée sur les fenêtres étroites.
+
+---
+
 ## 0.5.0 — 27/10/2026 — Second navire : ferry bi-hélice de 100 m ; touches reconfigurables, pupitre vu du haut
 
 Étape hors jalon, demandée par ETDEL : un navire à deux lignes d'arbres et propulseur d'étrave pour les essais, qui

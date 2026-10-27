@@ -21,11 +21,35 @@ Format `navire.toml` (version 1) — toutes les positions dans le repère O du n
                      avant seulement, régimes ≥ 0 (marche arrière : J4).
                  regime_max_tr_min : régime maximal que le poste peut ordonner (tr/min), au moins le plus grand
                      régime des positions.
+                 Navire à pas variable (0.6.0, hélices « CPP ») : chaque position porte aussi pas (fraction du pas
+                     maximal P_D_max des hélices, de 0 à 1, strictement croissant d'une position à la suivante ;
+                     Stop : pas nul) ; regime_tr_min y est le régime constant des lignes embrayées, égal au
+                     regime_tr_min de chaque [[helices]] (le même pour toutes les lignes : la machine n'a pas de
+                     combinateur, le régime ne varie pas avec la position ; c'est celui que publie le transmetteur),
+                     donné par position ou une fois pour toutes par [transmetteur] regime_tr_min (une position qui
+                     n'en donne pas prend celui-là) ; regime_max_tr_min facultatif (au moins le régime des
+                     positions). pas est refusé pour un navire à pas fixe.
 
-    [[helices]]  (vérifié ici : le nom, 0.5.0 ; le reste par le module hélices) une entrée par ligne d'arbres ;
-                 nom : identifiant de la ligne d'arbres (lettres minuscules sans accent et « _ », unique), obligatoire
-                     dès qu'il y a plus d'une hélice, et alors sur toutes (« babord », « tribord ») : il donne la
-                     commande regime_<nom> du protocole ; y_P (m, > 0 à tribord) exigé avec un nom.
+    [machine]    (vérifiée ici : sa cohérence avec les hélices, 0.6.0 ; le reste par le module machine)
+                 type = "regime_constant" : régime de chaque ligne imposé par l'ordre (hélices à pas fixe) ;
+                 type = "regime_constant_pas_variable" (0.6.0) : chaque ligne embrayée tourne à son régime constant,
+                     le pas est commandé ; toutes les hélices sont à pas variable ; puissance_max_kW (puissance
+                     maximale de chaque ligne, kW, > 0) exigée.
+    [[helices]]  (vérifié ici : nom, type et ce que publie le serveur ; le reste par le module hélices) une entrée
+                 par ligne d'arbres ;
+                 nom : identifiant de la ligne d'arbres (lettres minuscules sans accent, chiffres et « _ », sans
+                     chiffre en tête, unique), obligatoire dès qu'il y a plus d'une hélice, et alors sur toutes
+                     (« babord », « tribord ») : il donne la commande regime_<nom> (pas_<nom> et drapeau_<nom> à pas
+                     variable) du protocole ; y_P (m, > 0 à tribord) exigé avec un nom ;
+                 type : "FPP" (pas fixe, défaut) ou "CPP" (pas variable, 0.6.0) ; une hélice à pas variable est
+                     toujours nommée, et exige P_D_max (pas maximal en avant, rapport pas/diamètre, > 0) et
+                     regime_tr_min (régime constant de la ligne embrayée, tr/min, > 0), publiés aux postes ;
+                     vitesse_pas_P_D_s (vitesse de variation du pas, P/D par seconde), si elle est donnée, > 0.
+    [[safrans]]  (vérifié ici : nom et position publiée, 0.6.0 ; le reste par le module safrans)
+                 nom : même règle que pour les hélices, unique ; obligatoire dès qu'il y a plusieurs safrans sans
+                     [safran_equivalent] (safrans séparés, braqués un à un : commande barre_<nom>), et alors sur
+                     tous ; facultatif sinon. Un safran nommé publie sa position transversale : y_R (m, > 0 à
+                     tribord), à défaut le y_P de son hélice (clé helice : indice dans [[helices]]).
     [[propulseurs]] facultative (0.5.0), une entrée par propulseur latéral (vérifiée ici ; le module
                  propulseurs_lateraux lit le reste) : nom (même règle que pour les hélices, unique : commande
                  propulseur_<nom>), x_prime (position longitudinale / Lpp, > 0 vers l'avant, dans [−1, 1]),
@@ -37,7 +61,8 @@ Sections ajoutées par les agents à partir de J1 : [coque] (coefficients MMG et
 [helices], [machine], [safrans], [propulseurs] (agent propulsion), [fardage], [mouillage], [postes_de_vue],
 [capteurs], [feux]. Chaque valeur porte sa source en commentaire, ou la mention ESTIME avec sa méthode.
 y_G vaut 0 par défaut (symétrie) ; z_G, k_xx et k_yy ne sont exigés qu'avec les degrés de liberté qui
-en dépendent (roulis, tangage, pilonnement). `noms_helices` et `noms_propulseurs` rendent les noms d'un navire lu.
+en dépendent (roulis, tangage, pilonnement). `noms_helices`, `noms_helices_pas_variable`, `noms_safrans` et
+`noms_propulseurs` rendent les noms d'un navire lu.
 
 Format `zone.toml` (version 1) — zone de navigation (§ 7), dans `zones/<nom>/zone.toml` :
 
@@ -67,11 +92,16 @@ Format `scenario.toml` (version 1) — exercice au départ (§ 10.1), dans `scen
     [[navires]]    au moins un, exactement un navire joué (J1b) :
                    nom (identifiant unique dans l'exercice), modele (navire de la bibliothèque), joue (booléen),
                    lat, lon (degrés), cap_vrai_deg ([0, 360[), vitesse_noeuds (≥ 0 : route droite établie à cette
-                   vitesse surface, par rapport à l'eau), barre_deg (défaut 0.0), et exactement l'un des trois :
-                   regime = "autopropulsion" (régime du point d'autopropulsion à vitesse_noeuds)
+                   vitesse surface, par rapport à l'eau), barre_deg (défaut 0.0), et exactement l'un des quatre :
+                   regime = "autopropulsion" (régime du point d'autopropulsion à vitesse_noeuds ; pour un navire à
+                       pas variable, le pas : voir l'exercice)
                    regime_tr_min = nombre ≥ 0 (régime imposé, toutes les lignes d'arbres)
                    regimes_tr_min = { <nom> = nombre ≥ 0, ... } (0.5.0 : régime imposé de chaque ligne d'arbres
-                       nommée, table non vide) ;
+                       nommée, table non vide)
+                   pas = { <nom> = nombre de 0 à 1, ... } (0.6.0 : pas imposé de chaque ligne à pas variable,
+                       fraction de P_D_max, table non vide) ;
+                   drapeaux = { <nom> = true, false, 1 ou 0, ... } (facultatif, 0.6.0 : ligne débrayée, hélice en
+                       drapeau, au départ) ;
                    propulseurs = { <nom> = nombre de −1 à +1, ... } (facultatif, 0.5.0 : ordre de départ de chaque
                        propulseur latéral, fraction du régime maximal).
                    Noms d'hélice et de propulseur : même règle que dans navire.toml ; leur concordance avec le
@@ -92,7 +122,10 @@ from typing import Any
 import numpy as np
 
 from pytheas.commun.chemins import RACINE_BIBLIOTHEQUE   # nom réexporté : bibliotheque.RACINE_BIBLIOTHEQUE
-from pytheas.commun.protocole import COURANT_MAX, GENRES_BALISES, ORDRE_PROPULSEUR_MAX, VENT_MAX
+from pytheas.commun.protocole import (
+    COURANT_MAX, GENRES_BALISES, HELICE_PAS_FIXE, HELICE_PAS_VARIABLE, ORDRE_PAS_MAX, ORDRE_PAS_MIN,
+    ORDRE_PROPULSEUR_MAX, VENT_MAX,
+)
 
 FORMAT_NAVIRE = 1
 FORMAT_ZONE = 1
@@ -127,14 +160,22 @@ _CLES_SIMULATION = ("zone", "graine", "acceleration", "pause")
 _CLES_ENVIRONNEMENT = {"vent_noeuds": VENT_MAX / NOEUD, "vent_direction_deg": None,
                        "courant_noeuds": COURANT_MAX / NOEUD, "courant_direction_deg": None}
 _CLES_NAVIRE_SCENARIO = ("nom", "modele", "joue", "lat", "lon", "cap_vrai_deg", "vitesse_noeuds")
-_CLES_NAVIRE_SCENARIO_FACULTATIVES = ("barre_deg", "regime", "regime_tr_min", "regimes_tr_min", "propulseurs")
-_CLES_REGIME_SCENARIO = ("regime", "regime_tr_min", "regimes_tr_min")     # exactement l'une des trois
+_CLES_NAVIRE_SCENARIO_FACULTATIVES = ("barre_deg", "regime", "regime_tr_min", "regimes_tr_min", "pas", "drapeaux",
+                                      "propulseurs")
+_CLES_REGIME_SCENARIO = ("regime", "regime_tr_min", "regimes_tr_min", "pas")     # exactement l'une des quatre
 
-# Nom d'une hélice ou d'un propulseur latéral (0.5.0) : il entre dans le nom d'une commande du protocole
-# (regime_<nom>, propulseur_<nom>), d'où des lettres minuscules sans accent et « _ » seulement.
-MOTIF_NOM_EQUIPEMENT = re.compile(r"[a-z_]+")
+# Nom d'une hélice, d'un safran ou d'un propulseur latéral (0.5.0, safrans 0.6.0) : il entre dans le nom d'une
+# commande du protocole (regime_<nom>, pas_<nom>, barre_<nom>, propulseur_<nom>…), d'où des lettres minuscules sans
+# accent, « _ » et (0.6.0 : etrave_1, etrave_2…) des chiffres, le premier caractère n'étant pas un chiffre.
+MOTIF_NOM_EQUIPEMENT = re.compile(r"[a-z_][a-z0-9_]*")
 _CLES_PROPULSEUR = ("nom", "x_prime", "D_B", "poussee_max_N", "temps_montee_s", "Fn", "f_X", "f_Y", "f_N")
 _COURBES_PROPULSEUR = ("Fn", "f_X", "f_Y", "f_N")
+
+# Types de machine ([machine] type) et d'hélice ([[helices]] type, 0.6.0).
+MACHINE_REGIME_CONSTANT = "regime_constant"
+MACHINE_PAS_VARIABLE = "regime_constant_pas_variable"
+TYPES_HELICE = (HELICE_PAS_FIXE, HELICE_PAS_VARIABLE)
+_CLES_HELICE_PAS_VARIABLE = ("P_D_max", "regime_tr_min")      # publiées aux postes (message navires)
 
 
 class ErreurBibliotheque(ValueError):
@@ -279,10 +320,12 @@ class _Verification:
         return valeur
 
     def nom_equipement(self, lieu: str, valeur: Any) -> str:
-        """Nom d'hélice ou de propulseur : lettres minuscules sans accent et « _ » (MOTIF_NOM_EQUIPEMENT)."""
+        """Nom d'hélice, de safran ou de propulseur : lettres minuscules sans accent, chiffres et « _ », sans chiffre
+        en tête (MOTIF_NOM_EQUIPEMENT)."""
         if not isinstance(valeur, str) or not MOTIF_NOM_EQUIPEMENT.fullmatch(valeur):
-            raise self.erreur(f"{lieu} = {valeur!r} : nom fait de lettres minuscules sans accent et de « _ » attendu "
-                              "(il entre dans le nom d'une commande : regime_<nom>, propulseur_<nom>)")
+            raise self.erreur(f"{lieu} = {valeur!r} : nom fait de lettres minuscules sans accent, de chiffres et de "
+                              "« _ », sans chiffre en tête, attendu (il entre dans le nom d'une commande : "
+                              "regime_<nom>, pas_<nom>, barre_<nom>, propulseur_<nom>…)")
         return valeur
 
     def latitude(self, lieu: str, valeur: Any) -> float:
@@ -300,10 +343,15 @@ def lire_navire(nom_ou_chemin: str | Path) -> dict:
     v = _Verification(chemin)
     v.obligatoires(donnees, _OBLIGATOIRES)
     v.format(donnees["identite"], FORMAT_NAVIRE)
-    if "transmetteur" in donnees:
-        _verifier_transmetteur(v, donnees["transmetteur"])
+    pas_variable = False
     if "helices" in donnees:
-        _verifier_noms_helices(v, donnees["helices"])
+        pas_variable = _verifier_helices(v, donnees["helices"])
+    if "machine" in donnees:
+        _verifier_machine(v, donnees["machine"], donnees.get("helices", []), pas_variable)
+    if "transmetteur" in donnees:
+        _verifier_transmetteur(v, donnees["transmetteur"], pas_variable, donnees.get("helices", []))
+    if "safrans" in donnees:
+        _verifier_safrans(v, donnees["safrans"], donnees.get("helices", []), "safran_equivalent" in donnees)
     if "propulseurs" in donnees:
         _verifier_propulseurs(v, donnees["propulseurs"])
     return donnees
@@ -318,33 +366,130 @@ def noms_helices(donnees: dict) -> tuple[str, ...]:
     return tuple(str(helice["nom"]) for helice in helices)
 
 
+def noms_helices_pas_variable(donnees: dict) -> tuple[str, ...]:
+    """Noms des hélices à pas variable d'un navire lu ([[helices]] type = "CPP", 0.6.0 ; toujours nommées), dans
+    l'ordre du fichier ; () pour un navire à pas fixe."""
+    return tuple(str(helice["nom"]) for helice in donnees.get("helices", [])
+                 if isinstance(helice, dict) and helice.get("type", HELICE_PAS_FIXE) == HELICE_PAS_VARIABLE
+                 and "nom" in helice)
+
+
+def noms_safrans(donnees: dict) -> tuple[str, ...]:
+    """Noms des safrans d'un navire lu ([[safrans]] nom, 0.6.0), dans l'ordre du fichier ; () pour des safrans sans
+    nom (barre commune : seule la commande « barre » existe, comme en 0.5.0)."""
+    safrans = donnees.get("safrans", [])
+    if not safrans or not all(isinstance(safran, dict) and "nom" in safran for safran in safrans):
+        return ()
+    return tuple(str(safran["nom"]) for safran in safrans)
+
+
+def ordonnee_safran(donnees: dict, indice: int) -> float:
+    """Position transversale (m, > 0 à tribord) du safran `indice` de [[safrans]] d'un navire lu : y_R, à défaut le
+    y_P de son hélice (clé helice), à défaut 0 (plan diamétral)."""
+    safran = donnees["safrans"][indice]
+    if "y_R" in safran:
+        return float(safran["y_R"])
+    if "helice" in safran:
+        return float(donnees["helices"][int(safran["helice"])].get("y_P", 0.0))
+    return 0.0
+
+
 def noms_propulseurs(donnees: dict) -> tuple[str, ...]:
     """Noms des propulseurs latéraux d'un navire lu ([[propulseurs]] nom), dans l'ordre du fichier."""
     return tuple(str(propulseur["nom"]) for propulseur in donnees.get("propulseurs", []))
 
 
-def _verifier_noms_helices(v: _Verification, section: Any) -> None:
-    """[[helices]] : noms (0.5.0), obligatoires sur toutes les hélices dès qu'il y en a plus d'une, uniques ; y_P exigé
-    avec un nom (position publiée aux postes). Les autres clés sont vérifiées par le module hélices."""
-    helices = v.liste_tables("[[helices]]", section)
-    nommees = ["nom" in helice for helice in helices]
+def _verifier_noms(v: _Verification, section: str, pieces: list[dict], toutes_ou_aucune: str, deja: str) -> None:
+    """Noms des [[helices]] ou des [[safrans]] : toutes les pièces nommées, ou aucune ; noms au motif des
+    commandes, uniques. `deja` : motif du doublon, où {} est le nom."""
+    nommees = ["nom" in piece for piece in pieces]
     if any(nommees) and not all(nommees):
         numero = nommees.index(False) + 1
-        raise v.erreur(f"[[helices]] n° {numero} : clé « nom » absente ; toutes les hélices sont nommées, ou aucune")
-    if len(helices) > 1 and not all(nommees):
+        raise v.erreur(f"[[{section}]] n° {numero} : clé « nom » absente ; {toutes_ou_aucune}")
+    noms: set[str] = set()
+    for numero, piece in enumerate(pieces, start=1):
+        if "nom" in piece:
+            lieu = f"[[{section}]] n° {numero}"
+            nom = v.nom_equipement(f"{lieu} nom", piece["nom"])
+            if nom in noms:
+                raise v.erreur(f"{lieu} : {deja.format(nom)}")
+            noms.add(nom)
+
+
+def _verifier_helices(v: _Verification, section: Any) -> bool:
+    """[[helices]] : noms (0.5.0), obligatoires sur toutes les hélices dès qu'il y en a plus d'une, uniques ; y_P exigé
+    avec un nom (position publiée aux postes) ; type (0.6.0) et clés publiées d'une hélice à pas variable, toujours
+    nommée. Les autres clés sont vérifiées par le module hélices. Rend vrai pour un navire à pas variable (toutes ses
+    hélices le sont : pas de navire mixte)."""
+    helices = v.liste_tables("[[helices]]", section)
+    _verifier_noms(v, "helices", helices, "toutes les hélices sont nommées, ou aucune", "hélice « {} » déjà déclarée")
+    if len(helices) > 1 and not all("nom" in helice for helice in helices):
         raise v.erreur(f"[[helices]] : {len(helices)} hélices sans « nom » ; chaque ligne d'arbres doit être nommée "
                        "dès qu'il y en a plus d'une (commande regime_<nom>)")
-    noms: set[str] = set()
+    types = []
     for numero, helice in enumerate(helices, start=1):
-        if "nom" not in helice:
+        lieu = f"[[helices]] n° {numero}" + (f" ({helice['nom']})" if "nom" in helice else "")
+        if "nom" in helice:
+            v.cles(lieu, helice, ("y_P",))
+            v.nombre(f"{lieu} y_P", helice["y_P"])
+        type_helice = helice.get("type", HELICE_PAS_FIXE)
+        if type_helice not in TYPES_HELICE:
+            raise v.erreur(f"{lieu} type = {type_helice!r} : {' ou '.join(map(repr, TYPES_HELICE))} attendu")
+        types.append(type_helice)
+        if type_helice != HELICE_PAS_VARIABLE:
             continue
-        lieu = f"[[helices]] n° {numero}"
-        nom = v.nom_equipement(f"{lieu} nom", helice["nom"])
-        if nom in noms:
-            raise v.erreur(f"{lieu} : hélice « {nom} » déjà déclarée")
-        noms.add(nom)
-        v.cles(f"{lieu} ({nom})", helice, ("y_P",))
-        v.nombre(f"{lieu} ({nom}) y_P", helice["y_P"])
+        if "nom" not in helice:
+            raise v.erreur(f"{lieu} : une hélice à pas variable est nommée (clé « nom » : commandes pas_<nom> et "
+                           "drapeau_<nom>)")
+        v.cles(lieu, helice, _CLES_HELICE_PAS_VARIABLE)
+        for cle in _CLES_HELICE_PAS_VARIABLE:
+            v.nombre(f"{lieu} {cle}", helice[cle], 0.0, bas_exclu=True)
+        if "vitesse_pas_P_D_s" in helice:
+            v.nombre(f"{lieu} vitesse_pas_P_D_s", helice["vitesse_pas_P_D_s"], 0.0, bas_exclu=True)
+    if HELICE_PAS_VARIABLE in types and HELICE_PAS_FIXE in types:
+        raise v.erreur("[[helices]] : hélices à pas fixe et à pas variable sur le même navire (non pris en charge)")
+    return HELICE_PAS_VARIABLE in types
+
+
+def _verifier_machine(v: _Verification, section: Any, helices: list[dict], pas_variable: bool) -> None:
+    """[machine] (0.6.0) : machine à pas variable si et seulement si les hélices sont à pas variable ; puissance
+    maximale par ligne exigée avec le pas variable. Le type lui-même est vérifié par le module machine."""
+    v.table("[machine]", section)
+    type_machine = section.get("type")
+    if pas_variable and type_machine != MACHINE_PAS_VARIABLE:
+        raise v.erreur(f"[machine] type = {type_machine!r} : hélices à pas variable "
+                       f"(type = \"{HELICE_PAS_VARIABLE}\"), \"{MACHINE_PAS_VARIABLE}\" attendu")
+    if type_machine == MACHINE_PAS_VARIABLE:
+        if not pas_variable:
+            raise v.erreur(f"[machine] type = \"{MACHINE_PAS_VARIABLE}\" : chaque [[helices]] doit être à pas variable "
+                           f"(type = \"{HELICE_PAS_VARIABLE}\")" if helices else
+                           f"[machine] type = \"{MACHINE_PAS_VARIABLE}\" sans [[helices]]")
+        v.cles("[machine]", section, ("puissance_max_kW",))
+        v.nombre("[machine] puissance_max_kW", section["puissance_max_kW"], 0.0, bas_exclu=True)
+
+
+def _verifier_safrans(v: _Verification, section: Any, helices: Any, equivalent: bool) -> None:
+    """[[safrans]] (0.6.0) : noms, obligatoires sur tous dès qu'il y en a plusieurs sans [safran_equivalent] (safrans
+    séparés, barre_<nom>), uniques ; un safran nommé a une position transversale publiable (y_R, ou le y_P de son
+    hélice). Les autres clés sont vérifiées par le module safrans."""
+    safrans = v.liste_tables("[[safrans]]", section)
+    _verifier_noms(v, "safrans", safrans, "tous les safrans sont nommés, ou aucun", "safran « {} » déjà déclaré")
+    if len(safrans) > 1 and not equivalent and not all("nom" in safran for safran in safrans):
+        raise v.erreur(f"[[safrans]] : {len(safrans)} safrans séparés sans « nom » ; chaque safran doit être nommé "
+                       "(commande barre_<nom>) s'il n'y a pas de [safran_equivalent]")
+    for numero, safran in enumerate(safrans, start=1):
+        if "nom" not in safran:
+            continue
+        lieu = f"[[safrans]] n° {numero} ({safran['nom']})"
+        if "y_R" in safran:
+            v.nombre(f"{lieu} y_R", safran["y_R"])
+        elif "helice" in safran:
+            indice = v.entier(f"{lieu} helice", safran["helice"], 0)
+            if not isinstance(helices, list) or indice >= len(helices) or "y_P" not in helices[indice]:
+                raise v.erreur(f"{lieu} helice = {indice} : aucune [[helices]] n° {indice + 1} avec y_P (position du "
+                               "safran nommé, à défaut de y_R)")
+        else:
+            raise v.erreur(f"{lieu} : y_R (ou helice) exigé avec un nom (position publiée aux postes)")
 
 
 def _verifier_propulseurs(v: _Verification, section: Any) -> None:
@@ -376,34 +521,64 @@ def _verifier_propulseurs(v: _Verification, section: Any) -> None:
             raise v.erreur(f"{lieu} Fn = {fn} : nombres de Froude ≥ 0 strictement croissants attendus")
 
 
-def _verifier_transmetteur(v: _Verification, section: Any) -> None:
-    """[transmetteur] : positions de régime strictement croissant, en avant seulement, et régime maximal."""
+def _verifier_transmetteur(v: _Verification, section: Any, pas_variable: bool = False,
+                           helices: Any = ()) -> None:
+    """[transmetteur] : positions de régime strictement croissant, en avant seulement, et régime maximal. Navire à pas
+    variable (0.6.0) : positions de pas strictement croissant dans [ORDRE_PAS_MIN, ORDRE_PAS_MAX], régime par position
+    ou commun ([transmetteur] regime_tr_min) égal au régime constant de chaque ligne ([[helices]] regime_tr_min, déjà
+    vérifié par _verifier_helices : la machine fait tourner chaque ligne embrayée à ce régime, sans combinateur, et le
+    transmetteur le publie aux postes), régime maximal facultatif."""
     v.table("[transmetteur]", section)
-    v.cles("[transmetteur]", section, ("positions", "regime_max_tr_min"))
+    regimes_lignes: set[float] = set()
+    if pas_variable:
+        regimes_lignes = {float(helice["regime_tr_min"]) for helice in helices}
+        if len(regimes_lignes) > 1:
+            liste = ", ".join(f"{regime:g}" for regime in sorted(regimes_lignes))
+            raise v.erreur(f"[[helices]] regime_tr_min différents ({liste} tr/min) : le transmetteur publie un seul "
+                           "régime par position (pas de combinateur)")
+    v.cles("[transmetteur]", section, ("positions",) if pas_variable else ("positions", "regime_max_tr_min"))
     positions = v.liste_tables("[transmetteur] positions", section["positions"])
     if not positions:
         raise v.erreur("[transmetteur] positions : au moins une position attendue")
+    commun = None
+    if pas_variable and "regime_tr_min" in section:
+        commun = v.nombre("[transmetteur] regime_tr_min", section["regime_tr_min"], 0.0)
     identifiants: set[str] = set()
     precedent: float | None = None
+    pas_precedent: float | None = None
     for numero, position in enumerate(positions, start=1):
         lieu = f"[transmetteur] position n° {numero}"
-        v.cles(lieu, position, ("position", "libelle", "regime_tr_min"))
+        exigees = ("position", "libelle") + (("pas",) if pas_variable else ())
+        v.cles(lieu, position, exigees + (() if commun is not None else ("regime_tr_min",)))
         identifiant = v.chaine(f"{lieu} position", position["position"])
         if identifiant in identifiants:
             raise v.erreur(f"{lieu} : position « {identifiant} » déjà déclarée")
         identifiants.add(identifiant)
         v.chaine(f"{lieu} libelle", position["libelle"])
-        regime = v.nombre(f"{lieu} regime_tr_min", position["regime_tr_min"])
+        regime = v.nombre(f"{lieu} regime_tr_min", position.get("regime_tr_min", commun))
         if regime < 0.0:
             raise v.erreur(f"{lieu} : régime {regime:g} tr/min négatif ; positions en avant seulement "
                            "(marche arrière : J4)")
-        if precedent is not None and regime <= precedent:
+        if pas_variable:
+            if regimes_lignes and regime not in regimes_lignes:
+                raise v.erreur(f"{lieu} : regime_tr_min = {regime:g} tr/min, régime constant des lignes "
+                               f"([[helices]] regime_tr_min = {next(iter(regimes_lignes)):g}) attendu (pas de "
+                               "combinateur : le régime ne varie pas avec la position)")
+            pas = v.nombre(f"{lieu} pas", position["pas"], ORDRE_PAS_MIN, ORDRE_PAS_MAX)
+            if pas_precedent is not None and pas <= pas_precedent:
+                raise v.erreur(f"{lieu} : pas strictement croissants exigés ({pas_precedent:g} puis {pas:g})")
+            pas_precedent = pas
+        elif "pas" in position:
+            raise v.erreur(f"{lieu} : pas impossible, navire à pas fixe (pas d'hélice de type "
+                           f"\"{HELICE_PAS_VARIABLE}\") ; positions en régime seulement")
+        elif precedent is not None and regime <= precedent:
             raise v.erreur(f"{lieu} : régimes strictement croissants exigés ({precedent:g} puis {regime:g} tr/min)")
         precedent = regime
-    regime_max = v.nombre("[transmetteur] regime_max_tr_min", section["regime_max_tr_min"], 0.0, bas_exclu=True)
-    if regime_max < precedent:
-        raise v.erreur(f"[transmetteur] regime_max_tr_min = {regime_max:g} inférieur au régime de la dernière "
-                       f"position ({precedent:g} tr/min)")
+    if "regime_max_tr_min" in section:
+        regime_max = v.nombre("[transmetteur] regime_max_tr_min", section["regime_max_tr_min"], 0.0, bas_exclu=True)
+        if regime_max < precedent:
+            raise v.erreur(f"[transmetteur] regime_max_tr_min = {regime_max:g} inférieur au régime de la dernière "
+                           f"position ({precedent:g} tr/min)")
 
 
 # --- Zones ------------------------------------------------------------------------------------------
@@ -600,15 +775,19 @@ def lire_scenario(nom_ou_chemin: str | Path) -> dict:
         v.nombre(f"{lieu} vitesse_noeuds", navire["vitesse_noeuds"], 0.0)
         navire["barre_deg"] = v.nombre(f"{lieu} barre_deg", navire.get("barre_deg", 0.0))
         if sum(cle in navire for cle in _CLES_REGIME_SCENARIO) != 1:
-            raise v.erreur(f"{lieu} : exactement l'un de regime = \"{REGIME_AUTOPROPULSION}\", regime_tr_min ou "
-                           "regimes_tr_min est attendu")
+            raise v.erreur(f"{lieu} : exactement l'un de regime = \"{REGIME_AUTOPROPULSION}\", regime_tr_min, "
+                           "regimes_tr_min ou pas est attendu")
         if "regime" in navire and navire["regime"] != REGIME_AUTOPROPULSION:
             raise v.erreur(f"{lieu} regime = {navire['regime']!r} : seule la valeur \"{REGIME_AUTOPROPULSION}\" "
-                           "est permise (sinon regime_tr_min ou regimes_tr_min)")
+                           "est permise (sinon regime_tr_min, regimes_tr_min ou pas)")
         if "regime_tr_min" in navire:
             v.nombre(f"{lieu} regime_tr_min", navire["regime_tr_min"], 0.0)
         if "regimes_tr_min" in navire:
             _verifier_table_de_noms(v, f"{lieu} regimes_tr_min", navire["regimes_tr_min"], 0.0, None)
+        if "pas" in navire:
+            _verifier_table_de_noms(v, f"{lieu} pas", navire["pas"], ORDRE_PAS_MIN, ORDRE_PAS_MAX)
+        if "drapeaux" in navire:
+            _verifier_drapeaux(v, f"{lieu} drapeaux", navire["drapeaux"])
         if "propulseurs" in navire:
             _verifier_table_de_noms(v, f"{lieu} propulseurs", navire["propulseurs"], -ORDRE_PROPULSEUR_MAX,
                                     ORDRE_PROPULSEUR_MAX, vide_permise=True)
@@ -626,3 +805,14 @@ def _verifier_table_de_noms(v: _Verification, lieu: str, table: Any, bas: float,
     for nom, valeur in table.items():
         v.nom_equipement(f"{lieu} : clé", nom)
         v.nombre(f"{lieu}.{nom}", valeur, bas, haut)
+
+
+def _verifier_drapeaux(v: _Verification, lieu: str, table: Any) -> None:
+    """drapeaux = { <nom de ligne d'arbres> = true, false, 1 ou 0 } d'un navire du scénario (0.6.0), table vide
+    permise."""
+    v.table(lieu, table)
+    for nom, valeur in table.items():
+        v.nom_equipement(f"{lieu} : clé", nom)
+        if not (isinstance(valeur, bool) or (isinstance(valeur, (int, float)) and valeur in (0, 1))):
+            raise v.erreur(f"{lieu}.{nom} = {valeur!r} : true ou 1 (ligne débrayée, hélice en drapeau), false ou 0 "
+                           "(embrayée) attendu")

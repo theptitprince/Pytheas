@@ -26,10 +26,18 @@
 #   U, J : transmetteur tribord, de même (main droite pour tribord) ; ↑ ↓ gardent les deux lignes ensemble ;
 #   G, H : propulseur d'étrave, 10 % vers bâbord (à gauche), vers tribord (à droite) ; B, juste dessous : zéro ;
 #   Tab : pupitre vu du haut (incrustation) ; F2 : cette fenêtre de réglage (F1 reste l'aide).
+# Échelle du texte (0.6.0, socle/echelle_texte.gd) : Ctrl avec + et − (caractères, comme le zoom de la carte, qui les
+# prend sans Ctrl) ou avec + et − du pavé ; Ctrl + 0 (rangée du haut ou pavé) rend celle de l'écran. Aucune autre
+# action n'a Ctrl : pas de conflit, en AZERTY comme en QWERTY.
+# Pas variable et barres séparées (0.6.0) : actions SANS TOUCHE PAR DÉFAUT (contrat de la 0.6.0), à régler dans la
+# fenêtre : chaque safran seul (1° vers bâbord, vers tribord), mise en drapeau de chaque ligne (une touche pressée
+# par mégarde débrayerait une ligne d'arbres : aucune touche par défaut, le bouton du panneau et la case du pupitre
+# restent), chaque propulseur seul (10 % vers bâbord, vers tribord, zéro ; numérotés dans l'ordre du navire). G H B
+# agissent sur tous les propulseurs d'étrave à la fois.
 #
-# Recherche de l'action d'un appui : position exacte (modificateurs compris), puis caractère (Maj ignorée, sans Ctrl
-# ni Alt), puis position sans Maj (Maj + 1 de l'AZERTY donne l'accélération ×1). Échap n'est pas dans la table :
-# le poste la garde pour fermer l'aide et les fenêtres, la fenêtre de réglage pour annuler.
+# Recherche de l'action d'un appui : position exacte (modificateurs compris), puis caractère (Maj ignorée, Ctrl et Alt
+# comme ceux de la touche), puis position sans Maj (Maj + 1 de l'AZERTY donne l'accélération ×1). Échap n'est pas dans
+# la table : le poste la garde pour fermer l'aide et les fenêtres, la fenêtre de réglage pour annuler.
 #
 # Fichier (ConfigFile de user://, section [touches]) : seulement les actions réglées autrement que par défaut, une
 # liste de TOUCHES_PAR_ACTION places ({} : place vide), chaque touche {"genre", "touche" (nom Godot de la position
@@ -50,6 +58,7 @@ signal changee
 const FICHIER_DEFAUT := "user://touches.cfg"
 const TOUCHES_PAR_ACTION := 2
 const VERSION_FICHIER := 1
+const SANS_TOUCHE := "—"         # place d'une action sans touche dans texte_groupe(…, garder_vides)
 
 ## Genres de touche.
 const POSITION := "position"     # place sur le clavier (physical_keycode)
@@ -62,10 +71,10 @@ const LETTRE := 2                # lettre : position qui la porte dans la dispos
 const SIGNE := 3                 # signe du zoom : caractère
 
 ## Groupes de la fenêtre de réglage, dans l'ordre.
-const GROUPES: Array[String] = ["Barre", "Machine", "Propulseur", "Simulation", "Panneaux et carte", "Fenêtres"]
+const GROUPES: Array[String] = ["Barre", "Machine", "Propulseurs", "Simulation", "Panneaux et carte", "Fenêtres"]
 
 ## Actions : identifiant, intitulé (fenêtre de réglage), groupe, répétition admise (touche tenue), touches par
-## défaut [façon, code, Maj].
+## défaut [façon, code, Maj, Ctrl] (Maj et Ctrl facultatifs ; aucune touche : action à régler dans la fenêtre).
 const ACTIONS: Array[Dictionary] = [
 	{"id": "barre_babord_1", "titre": "Barre : 1° vers bâbord", "groupe": "Barre", "repetee": true,
 		"defaut": [[FIXE, KEY_LEFT]]},
@@ -77,6 +86,14 @@ const ACTIONS: Array[Dictionary] = [
 		"defaut": [[FIXE, KEY_RIGHT, true]]},
 	{"id": "barre_zero", "titre": "Barre à zéro", "groupe": "Barre", "repetee": true,
 		"defaut": [[CHIFFRE, KEY_0], [FIXE, KEY_KP_0]]},
+	{"id": "safran_babord_babord", "titre": "Safran bâbord seul : 1° vers bâbord", "groupe": "Barre", "repetee": true,
+		"defaut": []},
+	{"id": "safran_babord_tribord", "titre": "Safran bâbord seul : 1° vers tribord", "groupe": "Barre",
+		"repetee": true, "defaut": []},
+	{"id": "safran_tribord_babord", "titre": "Safran tribord seul : 1° vers bâbord", "groupe": "Barre",
+		"repetee": true, "defaut": []},
+	{"id": "safran_tribord_tribord", "titre": "Safran tribord seul : 1° vers tribord", "groupe": "Barre",
+		"repetee": true, "defaut": []},
 	{"id": "transmetteurs_plus", "titre": "Transmetteur, toutes les lignes : un cran en avant", "groupe": "Machine",
 		"repetee": false, "defaut": [[FIXE, KEY_UP]]},
 	{"id": "transmetteurs_moins", "titre": "Transmetteur, toutes les lignes : un cran en arrière",
@@ -89,12 +106,34 @@ const ACTIONS: Array[Dictionary] = [
 		"repetee": false, "defaut": [[LETTRE, KEY_U]]},
 	{"id": "transmetteur_tribord_moins", "titre": "Transmetteur tribord : un cran en arrière", "groupe": "Machine",
 		"repetee": false, "defaut": [[LETTRE, KEY_J]]},
-	{"id": "propulseur_babord", "titre": "Propulseur d'étrave : 10 % vers bâbord", "groupe": "Propulseur",
+	{"id": "drapeau_babord", "titre": "Ligne bâbord : mise en drapeau, ou embrayage", "groupe": "Machine",
+		"repetee": false, "defaut": []},
+	{"id": "drapeau_tribord", "titre": "Ligne tribord : mise en drapeau, ou embrayage", "groupe": "Machine",
+		"repetee": false, "defaut": []},
+	{"id": "propulseur_babord", "titre": "Propulseurs d'étrave, tous : 10 % vers bâbord", "groupe": "Propulseurs",
 		"repetee": true, "defaut": [[LETTRE, KEY_G]]},
-	{"id": "propulseur_tribord", "titre": "Propulseur d'étrave : 10 % vers tribord", "groupe": "Propulseur",
+	{"id": "propulseur_tribord", "titre": "Propulseurs d'étrave, tous : 10 % vers tribord", "groupe": "Propulseurs",
 		"repetee": true, "defaut": [[LETTRE, KEY_H]]},
-	{"id": "propulseur_zero", "titre": "Propulseur d'étrave à zéro", "groupe": "Propulseur", "repetee": false,
+	{"id": "propulseur_zero", "titre": "Propulseurs d'étrave, tous : zéro", "groupe": "Propulseurs", "repetee": false,
 		"defaut": [[LETTRE, KEY_B]]},
+	{"id": "propulseur_1_babord", "titre": "Propulseur 1 seul : 10 % vers bâbord", "groupe": "Propulseurs",
+		"repetee": true, "defaut": []},
+	{"id": "propulseur_1_tribord", "titre": "Propulseur 1 seul : 10 % vers tribord", "groupe": "Propulseurs",
+		"repetee": true, "defaut": []},
+	{"id": "propulseur_1_zero", "titre": "Propulseur 1 seul : zéro", "groupe": "Propulseurs", "repetee": false,
+		"defaut": []},
+	{"id": "propulseur_2_babord", "titre": "Propulseur 2 seul : 10 % vers bâbord", "groupe": "Propulseurs",
+		"repetee": true, "defaut": []},
+	{"id": "propulseur_2_tribord", "titre": "Propulseur 2 seul : 10 % vers tribord", "groupe": "Propulseurs",
+		"repetee": true, "defaut": []},
+	{"id": "propulseur_2_zero", "titre": "Propulseur 2 seul : zéro", "groupe": "Propulseurs", "repetee": false,
+		"defaut": []},
+	{"id": "propulseur_3_babord", "titre": "Propulseur 3 seul : 10 % vers bâbord", "groupe": "Propulseurs",
+		"repetee": true, "defaut": []},
+	{"id": "propulseur_3_tribord", "titre": "Propulseur 3 seul : 10 % vers tribord", "groupe": "Propulseurs",
+		"repetee": true, "defaut": []},
+	{"id": "propulseur_3_zero", "titre": "Propulseur 3 seul : zéro", "groupe": "Propulseurs", "repetee": false,
+		"defaut": []},
 	{"id": "pause", "titre": "Pause, reprise de la simulation", "groupe": "Simulation", "repetee": false,
 		"defaut": [[LETTRE, KEY_P], [FIXE, KEY_SPACE]]},
 	{"id": "acceleration_1", "titre": "Accélération ×1", "groupe": "Simulation", "repetee": false,
@@ -128,6 +167,12 @@ const ACTIONS: Array[Dictionary] = [
 		"defaut": [[FIXE, KEY_F2]]},
 	{"id": "aide", "titre": "Aide : afficher, masquer", "groupe": "Fenêtres", "repetee": false,
 		"defaut": [[FIXE, KEY_F1]]},
+	{"id": "texte_plus", "titre": "Échelle du texte : plus grande", "groupe": "Fenêtres", "repetee": false,
+		"defaut": [[SIGNE, KEY_PLUS, false, true], [FIXE, KEY_KP_ADD, false, true]]},
+	{"id": "texte_moins", "titre": "Échelle du texte : plus petite", "groupe": "Fenêtres", "repetee": false,
+		"defaut": [[SIGNE, KEY_MINUS, false, true], [FIXE, KEY_KP_SUBTRACT, false, true]]},
+	{"id": "texte_ecran", "titre": "Échelle du texte : celle de l'écran", "groupe": "Fenêtres", "repetee": false,
+		"defaut": [[CHIFFRE, KEY_0, false, true], [FIXE, KEY_KP_0, false, true]]},
 ]
 
 ## Positions du bloc alphanumérique où chercher la lettre d'une touche par défaut (hors rangée des chiffres, gardée
@@ -374,19 +419,21 @@ func enregistrer() -> void:
 		print("PHILEAS touches non enregistrées dans %s (erreur %d)" % [fichier, etat])
 
 
-## Vrai si deux touches se confondent au clavier : même position et mêmes modificateurs, même caractère, ou une
-## position (sans Ctrl ni Alt) qui porte ce caractère dans la disposition en service.
+## Vrai si deux touches se confondent au clavier : même position et mêmes modificateurs, même caractère avec les mêmes
+## Ctrl et Alt (Maj ignorée), ou une position qui porte ce caractère dans la disposition en service, avec les mêmes Ctrl
+## et Alt.
 func meme_touche(a: Touche, b: Touche) -> bool:
 	if a == null or b == null:
 		return false
 	if a.genre == POSITION and b.genre == POSITION:
 		return a.egale(b)
+	if a.ctrl != b.ctrl or a.alt != b.alt:
+		return false
 	if a.genre == CARACTERE and b.genre == CARACTERE:
 		return _porte(a.code, b.code) or _porte(b.code, a.code)
 	var position := a if a.genre == POSITION else b
 	var caractere := b if a.genre == POSITION else a
-	return not position.ctrl and not position.alt and alphanumerique(position.code) \
-			and _porte(etiquette(position.code), caractere.code)
+	return alphanumerique(position.code) and _porte(etiquette(position.code), caractere.code)
 
 
 ## Caractère (Key) que la disposition en service place à la position `position` (son nom QWERTY à défaut).
@@ -454,15 +501,26 @@ func texte_action(id: String, separateur := "  ou  ") -> String:
 
 
 ## Première touche de chaque action du groupe, séparées par deux espaces (ou `separateur`) ; un modificateur commun
-## à toutes est écrit une fois (« Maj + ←  → »). Une action sans touche est sautée.
-func texte_groupe(ids: Array, separateur := "  ") -> String:
+## à toutes est écrit une fois (« Maj + ←  → »). Une action sans touche est sautée ; avec `garder_vides`, elle est
+## écrite « — » à sa place, pour que la place de chaque touche désigne toujours la même action (aide F1 des actions
+## sans touche par défaut), et chaque touche garde alors ses modificateurs. "" si aucune action n'a de touche.
+func texte_groupe(ids: Array, separateur := "  ", garder_vides := false) -> String:
 	var premieres: Array[Touche] = []
+	var trous := 0
 	for id: String in ids:
 		var t := premiere(id)
 		if t != null:
 			premieres.append(t)
-	if premieres.is_empty():
+		elif garder_vides:
+			premieres.append(null)
+			trous += 1
+	if premieres.size() == trous:
 		return ""
+	if trous > 0:
+		var places := PackedStringArray()
+		for t in premieres:
+			places.append(SANS_TOUCHE if t == null else texte_touche(t))
+		return separateur.join(places)
 	var commun := premieres[0].copie()
 	for t in premieres:
 		commun.maj = commun.maj and t.maj
@@ -516,14 +574,13 @@ func _place_de_l_appui(appui: InputEventKey, sans_maj: bool) -> Array:
 			var t: Touche = places[place]
 			if t != null and t.genre == POSITION and t.egale(touche):
 				return [action_table["id"], place]
-	if not appui.ctrl_pressed and not appui.alt_pressed:
-		for action_table in ACTIONS:
-			var places: Array = _touches[action_table["id"]]
-			for place in places.size():
-				var t: Touche = places[place]
-				if t != null and t.genre == CARACTERE and not t.ctrl and not t.alt \
-						and (_porte(appui.keycode, t.code) or _porte(appui.key_label, t.code)):
-					return [action_table["id"], place]
+	for action_table in ACTIONS:
+		var places: Array = _touches[action_table["id"]]
+		for place in places.size():
+			var t: Touche = places[place]
+			if t != null and t.genre == CARACTERE and t.ctrl == appui.ctrl_pressed and t.alt == appui.alt_pressed \
+					and (_porte(appui.keycode, t.code) or _porte(appui.key_label, t.code)):
+				return [action_table["id"], place]
 	if sans_maj and touche.maj:
 		touche.maj = false
 		for action_table in ACTIONS:
@@ -569,25 +626,26 @@ func _resoudre_defauts() -> void:
 					continue
 				var code: Key = spec[1]
 				var maj: bool = spec.size() > 2 and spec[2]
+				var ctrl: bool = spec.size() > 3 and spec[3]
 				var touche: Touche = null
 				match facon:
 					FIXE, CHIFFRE:
-						touche = Touche.new(POSITION, code, maj)
+						touche = Touche.new(POSITION, code, maj, ctrl)
 					LETTRE:
 						var position := _position_de(code, prises, reglees, id)
 						if position == KEY_NONE:
 							position = _position_de(code, prises)   # prise par un réglage : cédée ci-dessous
 						if position != KEY_NONE:
-							touche = Touche.new(POSITION, position, maj)
+							touche = Touche.new(POSITION, position, maj, ctrl)
 					SIGNE:
-						touche = Touche.new(CARACTERE, code, maj)
+						touche = Touche.new(CARACTERE, code, maj, ctrl)
 				var reglage := _reglage_sur(touche, reglees, id)
 				if not reglage.is_empty():
 					if not _modifiees.has(id):   # (défaut d'une action réglée : hors d'usage, rien à dire)
 						cedees.append("touche par défaut « %s » de « %s » laissée à « %s »"
 								% [texte_touche(touche), _titre(id), _titre(reglage)])
 					touche = null
-				if touche != null and touche.genre == POSITION and (facon == LETTRE or not maj):
+				if touche != null and touche.genre == POSITION and (facon == LETTRE or not maj) and not ctrl:
 					prises[touche.code] = true
 				(_defauts[id] as Array)[place] = touche
 

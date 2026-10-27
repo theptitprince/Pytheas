@@ -1,0 +1,419 @@
+# ETDEL © 2026 — ferry roulier à passagers de 214,5 m de la classe E-Flexer, construit par estimation, navire joué
+# Format : pytheas/commun/bibliotheque.py. Positions dans le repère O du navire (milieu de Lpp, plan diamétral,
+# flottaison au repos ; x avant, y tribord, z bas). Angles en degrés dans ce fichier (suffixe _deg).
+# Navire ESTIMÉ (demande d'ETDEL : « on n'est pas obligé d'avoir un E-Flexer 100 % identique à la réalité ») : version
+# de 214,5 m au tirant d'eau de conception de 6,4 m, à trois propulseurs d'étrave (version de la ligne Calais–Douvres).
+# Aucune donnée de manœuvre, de formes, d'hélice ni de safran n'est publiée pour ces navires : tout ce qui n'est pas
+# marqué S (sourcé) ci-dessous est ESTIME, avec sa méthode. Fiche de construction : « ferry classe E-Flexer construit
+# par estimation » (document de travail du projet, non publié, vérifié le 26/10/2026), citée « fiche § … ».
+# Navires réels cités comme sources (dans ces commentaires seulement, jamais dans un titre) :
+#   NIF   : site d'amateur NI Ferry Site, fiche de Stena Estrid, https://www.niferry.co.uk/stena-estrid-stena-line/
+#           (relue le 27/10/2026) : Loa 214,5 m, Lpp 202,5 m, B 27,8 m (28,43 m hors tout), T 6,4 m (conception),
+#           « achieved 22.4 knots at design draft during her sea trials », 22 nœuds en service, 2 moteurs MaK 12 M43 C
+#           pour 25 200 kW, réducteurs Renk RSHL-1120, 2 hélices à pas variable « feathering » MPP 1410f,
+#           2 safrans « high lift » à volet (MM Offshore), 2 propulseurs d'étrave Wärtsilä WTT24 CP de 2 400 kW et place
+#           prévue pour un troisième ; fiche de Galicia, même site : moyeux d'hélice intégrés aux bulbes de safran.
+#   CSI   : Cruise Ship Industry, « Stena Estrid's propulsion package unveiled » (13/01/2020),
+#           https://www.cruise-ship-industry.com/stena-estrids-propulsion-package-unveiled/ (relu le 27/10/2026) :
+#           moteur MaK 12 M 43 C de 12 600 kW au plus ; essais sur deux lignes, sur une ligne avec l'autre en drapeau ;
+#           « We did 18,5 knots using only one engine ».
+#   DFDS  : DFDS, « Côte d'Opale delivered to DFDS » (17/05/2021), https://www.dfds.com/en/about/media/news/
+#           cotedopale-delivered-to-dfds (relu le 27/10/2026) : 215,9 m, 27,8 m, 6,6 m, « a third bow thruster ».
+# Coefficients sans dimension (′) au sens du MMG : efforts / (½ρ·Lpp·d·U²), moments / (½ρ·Lpp²·d·U²),
+# masses / (½ρ·Lpp²·d), inertie / (½ρ·Lpp⁴·d). Navire de référence des estimations : le ferry bi-hélice d'Hiroshima
+# (bibliotheque/navires/ferry_hiroshima, coefficients d'Okuda et al. 2021 relus contre le PDF le 27/10/2026).
+# Règle de calage (fiche § 6.7) : seuls des paramètres ESTIMÉS et nommés sont calés, chacun avec son essai cible
+# (courbe de résistance [coque.resistance] par son delta_C_A sur E1, volet_tau_eff sur E3, poussee_max_N des
+# propulseurs sur E7) ; aucune valeur publiée n'est retouchée. Calages faits : dans le commentaire de chaque paramètre,
+# avec l'essai cible et les valeurs avant et après.
+
+[identite]
+nom = "Ferry classe E-Flexer (estimé)"
+type = "ferry"
+format = 1
+
+[sources]
+mmg = "Yasukawa H., Yoshimura Y. (2015). Introduction of MMG standard method for ship maneuvering predictions. J Mar Sci Technol 20:37-52 (structure du modèle)"
+reference_bihelice = "Okuda R., Yasukawa H., Sano M., Hirata N., Furukawa Y., Matsuda A. (2021). Conf. Proc. JASNAOE 32:479-484, doi:10.14856/conf.32.0_479, tableaux 1 à 3 (ferry de référence, coefficients d'interaction et dérivées non linéaires)"
+regressions = "Kijima K., Katsuno T., Nakiri Y., Furukawa Y. (1990). J. SNAJ 168:141-148, formules lues dans Kim S.-H., Lee C.-K. (2021), J. Mar. Sci. Eng. 9:854, éq. 7 ; Clarke D., Gedling P., Hine G. (1983) et Söding H. (1982), lus dans le code MSS (Fossen), clarke83.m et addedMassSurge.m ; méthode de référence de Taimuri G. et al. (2020), Ocean Eng. 218:108103, éq. 24"
+helices = "Série B de Wageningen : Oosterveld M.W.C., van Oossanen P. (1975), International Shipbuilding Progress 22(251):251-262 (pytheas/serveur/physique/wageningen_b.py) ; Holtrop J., Mennen G.G.J. (1982, 1984), formules bi-hélice et Keller lues dans Chalfant J.S. et al., Decarbonization of the cargo shipping fleet, MIT Sea Grant"
+propulseurs = "Yasukawa H., Hirata N., Tanaka S., Ito S. (2011). J. Japan Inst. Navig. 125:209-219, doi:10.9749/jin.125.209 (réduction des efforts avec la vitesse, roue de 2,42 m)"
+vent = "Fujiwara T., Ueno M., Ikeda Y. (2005). J. Japan Soc. Naval Archit. Ocean Eng. 2:243-255, doi:10.2534/jjasnaoe.2.243, tableau 2 (catégorie Pas)"
+
+[dimensions]
+Lpp = 202.5                    # m, S (NIF ; fiche Galicia du même site : 202,5 m)
+B = 27.8                       # m, S, largeur moulée (NIF ; DFDS) ; 28,43 m hors tout (NIF)
+# S : tirant d'eau de conception (NIF), celui des 22,4 nœuds d'essais. DFDS donne 6,6 m pour la version de la ligne
+# Calais–Douvres : probablement le tirant d'eau d'été (ESTIME, hypothèse non confirmée, fiche § 3.1).
+d = 6.4                        # m
+# ESTIME (fiche § 3.1) : courbes de Townsin (0,633 à Fn = 0,254) et de Schneekluth & Bertram (0,623), qui surestiment
+# les ferries publiés (ferry de référence 0,549 ; ferry de 155 m de Yasukawa 2011 : 0,53) : 0,60 retenu ; à recaler sur
+# le déplacement si ETDEL l'obtient.
+C_b = 0.60
+# CALCULÉ : Lpp·B·d·C_b = 202,5 × 27,8 × 6,4 × 0,60 = 21 617,3 m³ (moulé ; Δ ≈ 22 158 t à 1 025 kg/m³).
+deplacement_volume = 21617.3   # m³
+# S, pour mémoire (non lu par la physique) : longueur hors tout 214,5 m (NIF ; DFDS : 215,9 m pour la version de la
+# ligne Calais–Douvres) ; creux 9,5 m (forum d'amateurs Dover Ferry Photos, fiche § 1.1).
+
+[masse]
+# ESTIME : masse volumique usuelle de l'eau de mer (~35 g/kg, ~15 °C), comme le KVLCC2 et le ferry de référence.
+masse_volumique_eau = 1025.0   # kg/m³
+# ESTIME : même x_G/Lpp que le ferry de référence (2021, tableau 1 : −2,36 m sur 100 m, soit −0,0236) :
+# −0,0236 × 202,5 = −4,78 m.
+x_G = -4.78                    # m (en arrière du milieu)
+y_G = 0.0                      # m — symétrie
+# z_G, k_xx, k_yy : inconnus (GM et KG à demander à ETDEL), inutiles en 3DDL ; à renseigner avant le roulis (J3).
+k_zz = 0.25                    # ESTIME : k_zz/Lpp du ferry de référence (2021, § 5.1, posé par les auteurs)
+
+[coque]
+modele = "MMG"
+# Masses ajoutées, ESTIME (fiche § 3.3) : méthode de référence de Taimuri et al. (2020, éq. 24),
+# C = C_formule(navire) × C_publié(référence)/C_formule(référence), avec Söding pour m′_x (A11 = 2,7·ρ·∇^(5/3)/L²) et
+# Clarke 1983 pour m′_y et J′_z (formules converties au MMG en multipliant par L/d) ; valeurs publiées de la référence :
+# 2021, tableau 3 (0,007 ; 0,134 ; 0,008). Calculs : m′_x = 0,0084 × 0,007/0,0152 = 0,0039 ; m′_y = 0,131 × 0,134/0,177
+# = 0,099 ; J′_z = 0,0082 × 0,008/0,0089 = 0,0074. Plages de la fiche : 0,004–0,008 ; 0,10–0,13 ; 0,0067–0,0082.
+m_x_prime = 0.004
+m_y_prime = 0.099
+J_z_prime = 0.0074
+# Résistance en eau calme : courbe R′(U) du tableau [coque.resistance], à la fin de cette section.
+# Dérivées linéaires, ESTIME (fiche § 3.4) : formules de Kijima (1990) converties au MMG (β = −v′), contrôlées sur le
+# KVLCC2, puis multipliées par le rapport publié / Kijima du ferry de référence (méthode de référence de Taimuri) :
+#   Y′_v = −0,215 × 1,417 ; Y′_r = 0,050 × 0,995 ; N′_v = −0,063 × 1,320 ; N′_r = −0,030 × 1,538.
+# Hors du domaine de Kijima (L/B = 7,28 > 6,9 ; B/d = 4,34 > 4,1) : extrapolation (fiche § 6, limite 2).
+Y_v_prime = -0.304
+Y_r_prime = 0.049
+N_v_prime = -0.083
+N_r_prime = -0.046
+# Termes non linéaires, ESTIME (fiche § 3.4) : coefficients sans dimension du ferry de référence repris tels quels
+# (bi-hélice, chaises d'arbres, eau profonde ; 2021, tableau 3, colonne « deep », valeurs et lectures du navire.toml
+# du ferry d'Hiroshima) :
+X_vv_prime = -0.0821
+# X′_vr : le tableau imprime le coefficient combiné mesuré « X′_vr − m′_y » = 0,097, qui vaut X′_vr + m′_y (lecture du
+# ferry d'Hiroshima) ; c'est ce coefficient hydrodynamique mesuré qui est repris tel quel, d'où le coefficient pur de
+# ce navire, CALCULÉ avec SES masses ajoutées : X′_vr = 0,097 − 0,099 = −0,002.
+X_vr_prime = -0.002
+X_rr_prime = -0.0036
+X_vvvv_prime = 0.632
+# Y′_vvv : −1,712, valeur tranchée pour le ferry de référence le 27/10/2026 (le tableau imprime −0,1712, faute de frappe
+# probable ; diagnostic dans son navire.toml).
+Y_vvv_prime = -1.712
+Y_vvr_prime = -0.801
+Y_vrr_prime = -0.632
+Y_rrr_prime = -0.0270
+N_vvv_prime = -0.378
+N_vvr_prime = -0.641
+N_vrr_prime = -0.145
+N_rrr_prime = -0.0352
+
+# Résistance en eau calme et profonde, ESTIME : courbe R′(U) = R/(½ρ·Lpp·d·U²) (sans dimension, indépendante de ρ ; U
+# vitesse relative à l'eau, √(u² + v_m²) ; interpolation linéaire, valeur tenue hors du tableau : coque_mmg.py), qui
+# remplace −R′₀ dans X′_H. Fiche § 3.4 : à Fn ≈ 0,25, la résistance de vagues fait varier R′ avec la vitesse ; un R′₀
+# constant fausse l'essai sur une ligne (E2). Méthode de Holtrop & Mennen (1982, International Shipbuilding Progress
+# 29(335):166-170 ; Holtrop 1984, ISP 31(363):272-276, facteur de forme et résistance de vagues), outil
+# pytheas/outils/holtrop.py :  python -m pytheas.outils.holtrop ferry_eflexer --de 4 --a 24 --delta-C-A 0.00054
+# Domaine de la méthode (Birk 2019, lu dans Chalfant et al.) : C_P 0,55–0,85, L/B 3,9–9,5 : C_P 0,6025, L/B 7,47 sur
+# L_WL ; Fn ≤ 0,28 sur toute la courbe. Hypothèses de la carène (S : sourcé ; E : ESTIME ; détail et méthodes dans
+# ferry_eflexer() de l'outil) :
+#   Lpp 202,5 m, B 27,8 m, d 6,4 m : S ; C_B 0,60 sur Lpp, ∇ 21 617 m³ : E (fiche § 3.1) ; sans assiette (E) ;
+#   L_WL = 1,025·Lpp = 207,56 m (rapport de l'exemple de Holtrop & Mennen 1982, arrière à tableau immergé) : E ;
+#   C_M 0,9715 (Kerlen) ; C_P 0,6025 ; C_WP 0,7299 (0,73·C_P + 0,29) ; lcb −1,09 % de L_WL (x_B = x_G) : E ;
+#   bulbe A_BT 11,02 m², h_B 2,56 m ; tableau immergé A_T 8,82 m² (rapports de l'exemple de 1982) ; C_stern 0 : E ;
+#   S 5 765 m², i_E 10,69° (formules de la méthode) ; appendices S_APP 151,6 m², (1 + k2) équivalent 2,912 (safrans
+#   66,4 m² à 2,8 ; chaises 25,4 m² à 3,0 ; arbres 59,8 m² à 3,0 ; tableau de 1982, p. 167) : E ; ailerons rentrés,
+#   tunnels des trois propulseurs d'étrave non comptés (diamètre non publié ; ΔR = ρV²·π·d²·C_BTO, 1982 p. 167, C_BTO
+#   de 0,003 à 0,012 : à 22,4 nœuds, avec d = D_B = 3,44 m ESTIME ([[propulseurs]] ci-dessous), +45,5 à +182,2 kN,
+#   soit +4,5 à +18,0 % de la résistance brute de 1 012,4 kN ; la sensibilité du lot coque, +2,4 à +9,5 %, avait
+#   été faite avec d = 2,5 m) ;
+#   1 + k1 = 1,133 (1984) ; C_A = 0,000362 (1982, appliqué à S + S_APP, lecture qui redonne l'exemple publié) ;
+#   ρ 1 025 kg/m³, ν 1,188·10⁻⁶ m²/s ; résistance de l'air exclue (module vent, [vent] ci-dessous).
+# CALAGE (fiche § 6.7 : paramètre ESTIME nommé, delta_C_A, majoration du C_A de la méthode), essai cible E1 (fiche § 5 :
+# 22,4 nœuds d'essais, NIF, à 85–90 % de 25 200 kW, plage ESTIME du doc 90 § 15) : 87,5 %, milieu de la plage, sur le
+# modèle complet de ce fichier en air calme (résistance de l'air du navire en route comprise, comme aux essais en mer et
+# à l'essai E1 du banc d'essais) :
+#   avant : courbe brute, delta_C_A = 0 : 22,4 nœuds à 70,9 % de la puissance sur ce modèle (66–70 % au point de
+#   propulsion simplifié du lot coque) ; pré-calage du lot coque, 0,0006 : 89,6 % sur ce modèle ; et, avant toute
+#   courbe, R′₀ constant provisoire 0,014317 (calé sans le module vent) : 90,3 % sur ce modèle ;
+#   après : delta_C_A = 0,00054, CALCULÉ le 27/10/2026 (banc d'essais, point d'autopropulsion sur le pas) : 22,4 nœuds
+#   à 22 077 kW (87,6 %), pas 0,942 de P_D_max (P/D 1,0736, celui du projet de l'hélice, 1,073), sans limiteur ;
+#   V(85 %) = 22,22 nœuds, V(90 %) = 22,57 nœuds ; sans le module vent : 84,9 %.
+#   η_R corrigé ensuite (revue du 27/10/2026, 0,979 → 0,975 : voir [[helices]]), delta_C_A gardé : la poussée ne
+#   dépend pas de η_R, seuls le couple et la puissance croissent de 0,4 % ; recalculé (même banc) : 22,4 nœuds à
+#   22 167 kW (88,0 %, dans la plage), même pas 0,942 ; V(85 %) = 22,19 nœuds, V(90 %) = 22,54 nœuds ; sans le module
+#   vent : 85,3 %. Un recalage au milieu de la plage (0,00053 ; pente du calage : 0,33 % de puissance pour 0,00001 de
+#   delta_C_A) déplacerait la courbe de 0,3 % et les pas du transmetteur sans changer le verdict.
+#   Puissance comparée : celle absorbée par l'hélice, 2π·n·Q, prise égale à celle du moteur (rendement de la
+#   transmission égal à 1 : voir [machine]) ; avec le rendement de la ligne d'arbres de la méthode, η_S = 0,99 (1982,
+#   p. 169), le moteur donnerait au moins 1 % de plus : au moins 88,9 % de 25 200 kW (réducteur non compté).
+# Vérification, sans autre retouche : E2 (fiche § 5 : 18 à 18,5 nœuds sur une ligne, l'autre en drapeau, sans dépasser
+# 12 600 kW ; CSI : « 18,5 knots using only one engine ») : 18,32 nœuds à 12 600 kW (limiteur de charge actif, P/D
+# 1,029), barre de route 0,39° du bord de la ligne active, dérive 0,08° (hélice en drapeau sans traînée, ESTIME : biais
+# vers le haut) ; après la correction de η_R : 18,30 nœuds (P/D 1,027), même barre et même dérive ; la ligne bornée à
+# 0,99 × 12 600 kW (η_S) donnerait 18,24 nœuds (η_R = 0,975, essai temporel de la revue ; 18,26 avec l'ancien η_R = 0,979), toujours dans la bande.
+# Ampleur du calage, à signaler à ETDEL : delta_C_A = 0,00054, plus que le C_A de la méthode (0,00036) ; à 22,4 nœuds,
+# la carène calée résiste 21,5 % de plus que la carène brute (1 229,9 kN contre 1 012,4 kN). Ce n'est pas d'abord un
+# défaut des hypothèses de forme (sensibilité ±6 à 10 %) : une partie du calage tient à des termes de la méthode non
+# comptés, en V² comme C_A (la courbe R′(U) calée n'en dépend donc pas) : les tunnels des trois propulseurs d'étrave
+# (ci-dessus : 21 à 84 % du calage selon C_BTO, ΔC_A équivalent 0,000113 à 0,000452) et, côté puissance, la
+# transmission (η_S, réducteur : environ 0,00003 de delta_C_A par 1 % de puissance). La puissance réelle aux essais de
+# vitesse, si ETDEL l'obtient, prime sur la plage 85–90 %.
+[coque.resistance]
+U_noeuds = [4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0, 18.0, 19.0, 20.0, 21.0, 22.0, 23.0, 24.0]
+R_prime = [0.014577, 0.014232, 0.013945, 0.013697, 0.013477, 0.013281, 0.013107, 0.012957, 0.012833, 0.012741, 0.012682, 0.012660, 0.012676, 0.012731, 0.012823, 0.012988, 0.013208, 0.013470, 0.013798, 0.014167, 0.014503]
+
+[machine]
+# Deux lignes d'arbres, chacune entraînée par un moteur à travers un réducteur, hélice à pas variable (NIF).
+type = "regime_constant_pas_variable"
+# S : 12 600 kW par moteur (CSI ; 25 200 kW pour les deux, NIF). Prises de force (2 alternateurs attelés de 2 600 kW,
+# NIF) hors service (ESTIME, fiche § 3.6). Pertes du réducteur et de la ligne d'arbres non modélisées : la puissance
+# bornée est celle absorbée par l'hélice, 2π·n·Q (pytheas/serveur/physique/machine.py), prise égale à celle du moteur.
+# ESTIME : rendement de la transmission égal à 1. Biais chiffré : la méthode de Holtrop & Mennen donne η_S = 0,99 pour
+# la ligne d'arbres (1982, p. 169), sans le réducteur (Renk RSHL-1120, NIF ; rendement non publié) ; avec η_S, le
+# limiteur laisserait le moteur donner au moins 12 727 kW (+1 %) quand l'hélice absorbe 12 600 kW, et la puissance des
+# moteurs aux essais E1 et E2 est sous-estimée d'au moins 1 % (E1 : au moins 88,9 % au lieu de 88,0 % ; E2 : 18,24
+# nœuds au lieu de 18,30 avec la ligne bornée à 0,99 × 12 600 kW). À reprendre avec la puissance réelle des essais.
+puissance_max_kW = 12600.0
+
+[transmetteur]
+# Transmetteur d'ordres : combinateur ESTIME (fiche § 3.6 : mode réel inconnu, « à demander à ETDEL ») : les deux lignes
+# tournent à leur régime constant, chaque position donne un pas (fraction de P_D_max) ; positions en avant seulement
+# (pas inversé : J4). Stop = pas nul (poussée nulle au point fixe). Pas CALCULÉS sur le modèle complet de ce fichier
+# (point d'autopropulsion en air calme, sans courant ; courbe R′(U) calée ; 27/10/2026) pour des vitesses choisies aux
+# mêmes fractions de la vitesse « En avant toute » que le ferry d'Hiroshima (4, 6 et 8 nœuds pour 15,6 ; son Demi en
+# avant de 8 nœuds est publié) : 0,256, 0,385 et 0,513 × 22,4 = 5,74 ; 8,62 et 11,49 nœuds ; En avant toute :
+# 22,4 nœuds, vitesse d'essais (NIF). Recalculés à l'intégration de la courbe (avant, avec R′₀ constant et sans le
+# module vent : 0,154 ; 0,262 ; 0,389 ; 0,942 ; après : 0,154 ; 0,259 ; 0,381 ; 0,942).
+regime_tr_min = 172.75
+regime_max_tr_min = 172.75
+positions = [
+    { position = "stop", libelle = "Stop", pas = 0.0 },
+    { position = "tres_lentement_avant", libelle = "Très lentement en avant", pas = 0.154 },
+    { position = "lentement_avant", libelle = "Lentement en avant", pas = 0.259 },
+    { position = "demi_avant", libelle = "Demi en avant", pas = 0.381 },
+    { position = "avant_toute", libelle = "En avant toute", pas = 0.942 },
+]
+
+# Deux hélices à pas variable à mise en drapeau (NIF ; CSI). Indice 0 : bâbord, indice 1 : tribord (ordre des leviers).
+# Aucune donnée d'hélice publiée (diamètre, pas, régime, rapport de réduction : INTROUVABLES, fiche § 1.1).
+# - D_P, ESTIME : D/T des ferries bi-hélice publiés, 0,69 (ferry de référence) et 0,72 (FSB, Taimuri 2020) : 4,6 m
+#   (plage 4,4–5,0 ; fiche § 3.5).
+# - Z = 4, ESTIME (fiche § 3.5). A_E/A_0, ESTIME : critère de Keller (Holtrop, lu dans Chalfant et al.),
+#   A_E/A_0 = (1,3 + 0,3·Z)·T/((p_0 − p_v)·D²) + k ; T = 705,4 kN (projet ci-dessous), axe à 3,8 m d'immersion
+#   (fiche), p_0 − p_v = 101 325 + 1 025 × 9,80665 × 3,8 − 1 700 = 137 822 Pa. La constante k n'est pas univoque : la
+#   source d'origine donne « K = 0 to 0.1 for twin-screw ships », sans distinguer la vitesse (Holtrop & Mennen 1982,
+#   p. 169) ; Chalfant et al. se contredisent (§ VI : k = 0,1 pour les bi-hélices rapides, de plus de 20 nœuds, et 0,0
+#   pour les lents ; § X-O : 0,1 pour les lents et 0,0 pour les rapides, valeur lue par la fiche). ESTIME : k = 0,1,
+#   haut de la plage de 1982 (marge de cavitation) : 0,7047 → 0,705 ; avec k = 0 : 0,605 (fiche : 0,61). L'écart passe
+#   dans η_0 et finit absorbé par le calage de delta_C_A (E1).
+# - Régime et pas de projet, ESTIME, CALCULÉS sur la série B (méthode du régime optimal à diamètre donné, exemple 1
+#   du livre de Kuiper repris par Helma 2020, annexe A.4) : à 22,4 nœuds et 87,5 % de la puissance (11 025 kW par
+#   ligne), V_A = U·(1 − w_P), on cherche le régime et le pas qui donnent la plus grande poussée : 172,75 tr/min et
+#   P/D = 1,073 (J = 0,762, η_0 = 0,660) ; l'optimum est plat (poussée à moins de 0,7 % de l'optimum de 155 à
+#   190 tr/min). La fiche (ordre de grandeur, à « recalculer au banc avec la série B ») donnait 150–165 tr/min et
+#   P/D 1,0–1,2.
+# - P_D_max, ESTIME : pas qui absorbe 100 % de la puissance maximale en route libre au régime constant, CALCULÉ sur ce
+#   modèle sans le module vent (23,4 nœuds, P/D = 1,1399) ; au-delà, le limiteur de charge rognerait le pas. Le pas
+#   d'essais (1,073) en est la fraction 0,941. Recalculé avec la courbe R′(U) calée (27/10/2026) : sans le module vent,
+#   23,41 nœuds et P/D 1,1401 (écart 2·10⁻⁴) ; en air calme, module vent compris, 23,22 nœuds et P/D 1,1356 (−0,4 %) :
+#   valeur gardée (le limiteur de charge borne la puissance dans tous les cas). Avec η_R = 0,975 (revue) : sans le
+#   module vent, 23,39 nœuds et P/D 1,1381 (−0,2 %) ; module vent compris, 23,19 nœuds et P/D 1,1336 : valeur gardée.
+# - vitesse_pas_P_D_s, ESTIME : vitesses « normales » de rotation des pales d'une hélice à pas variable de 0,02 à
+#   0,08 rad/s (Hawdon L., Carlton J.S., Leathard F.I. (1976), The analysis of controllable pitch propeller
+#   characteristics at off-design conditions, Trans. I. Mar. E. 88, tableau III) ; au milieu, 0,05 rad/s à 0,7 R
+#   donne d(P/D)/dt = 0,7π·θ̇/cos²θ = 0,11 à pas nul et 0,14 au pas maximal : 0,10 retenu (course complète en 11 s).
+# - eta_R, ESTIME : Holtrop & Mennen bi-hélice (lu dans Chalfant et al.), η_R = 0,9737 + 0,111·(C_P − 0,0225·lcb)
+#   − 0,06325·P/D, avec les hypothèses de carène de la courbe R′(U) ([coque] ci-dessus, ferry_eflexer() de
+#   pytheas/outils/holtrop.py) : C_P = 0,6025 et lcb = −1,09 % de L_WL (convention de la méthode : depuis ½L, en % de
+#   L, longueur à la flottaison), et le pas de projet 1,073 : 0,9754 → 0,975. Corrigé à la revue du 27/10/2026 : la
+#   valeur précédente, 0,979, prenait C_P = 0,61 (fiche § 3.4) et lcb = 100·x_G/Lpp = −2,36 % (autre convention).
+# - Sillage et succion, ESTIME (fiche § 3.5) : ceux du ferry de référence (2021, éq. 15 et tableau 3 ; sillage
+#   gaussien par bord, bord bâbord complété par symétrie comme dans le navire.toml du ferry d'Hiroshima).
+#   Contrôle (fiche) : w_P(β_P = 0) = 0,124 contre 0,118 par Holtrop bi-hélice.
+# - x_P_prime, ESTIME : FSB (Taimuri 2020, tableau 3) −104,2/216,8 = −0,481. y_P = ±5,0 m, ESTIME : y_P/B de 0,167
+#   (ferry de référence) à 0,20 (cargo bi-hélice, Yoshimura et al. 2016) ; 2·y_P/D = 2,2 (fiche § 3.5).
+# - Sens de rotation inconnu (fiche § 3.5) : sans effet sur ce modèle (eau profonde).
+[[helices]]
+nom = "babord"
+type = "CPP"
+D_P = 4.6                      # m
+Z = 4
+AE_A0 = 0.705
+P_D_max = 1.1399
+regime_tr_min = 172.75
+vitesse_pas_P_D_s = 0.10
+eta_R = 0.975
+x_P_prime = -0.48
+y_P = -5.0                     # m, bâbord
+t_P = 0.105                    # ESTIME : ferry de référence (2021, tableau 3) ; Holtrop bi-hélice : 0,13 (fiche)
+sillage = "gaussien"
+w_P_max = 0.330
+beta_P_max = -0.350            # rad, bord bâbord (symétrie)
+C_0 = -8.0
+vitesse_axiale_locale = true
+
+[[helices]]
+nom = "tribord"
+type = "CPP"
+D_P = 4.6                      # m
+Z = 4
+AE_A0 = 0.705
+P_D_max = 1.1399
+regime_tr_min = 172.75
+vitesse_pas_P_D_s = 0.10
+eta_R = 0.975
+x_P_prime = -0.48
+y_P = 5.0                      # m, tribord
+t_P = 0.105
+sillage = "gaussien"
+w_P_max = 0.330
+beta_P_max = 0.350             # rad (2021, tableau 3)
+C_0 = -8.0
+vitesse_axiale_locale = true
+
+# Deux safrans à volet (NIF), un derrière chaque hélice, moyeu d'hélice dans le bulbe du safran (fiche Galicia du même
+# site) : modèle à safrans séparés (pytheas/serveur/physique/safrans.py), y_R = y_P. Dimensions de CHAQUE safran, ESTIME
+# (fiche § 3.7) : H_R = 1,08·D (FSB 1,084 ; ferry de référence 1,081) = 5,0 m ; allongement visé 1,5 (entre 1,38 et
+# 1,59) : A_R = 16,6 m² (fiche ; H_R²/A_R = 1,506), soit A_R/(Lpp·d) = 1/78 par safran comme le FSB ; f_α par la
+# formule de Fujii 6,13·Λ/(Λ + 2,25) avec Λ = 1,5 : 2,452 (méthode du ferry de référence, 2021 tableau 2) ;
+# x′_R = −0,5 (FSB −108,4/216,8).
+# Coefficients d'interaction : ceux du ferry de référence (2021, tableau 3 profond, identifiés en ESR, mêmes valeurs et
+# mêmes lectures que le navire.toml du ferry d'Hiroshima ; relus le 27/10/2026 dans le texte extrait du PDF de 2021),
+# appliqués safran par safran (ESTIME, fiche § 4.3 b).
+# Volet (ESTIME, fiche § 4.3 c) : corde relative 0,23 (volet ≈ 23 % de la surface du safran, Okuda et al. 2024,
+# J Mar Sci Technol 29:53-74, § 2.2) ; k_F = 1,0 (45° de barre donnent 90° de volet, soit 45° par rapport au safran :
+# brochure Becker Flap Rudder, fabricant différent).
+# volet_tau_eff, ESTIME, CALÉ sur E3 (fiche § 5 et § 6.7) : la plaque mince donne au plus τ = 0,586 ; giration à 35°
+# depuis 22,4 nœuds (CALCULÉE sur ce modèle le 27/10/2026, sans vent, R′₀ constant) : τ_eff = 0 (safran classique)
+# A_D/L 3,42 et D_T/L 3,64 ; 0,10 : 3,25 et 3,36 ; 0,25 : 3,04 et 3,01 ; 0,586 : 2,71 et 2,45. Bande plausible de la
+# fiche : 3 à 3,5, tirée de ferries bi-hélice à safrans CLASSIQUES : le volet devant serrer la giration, τ_eff est pris
+# au bas de la bande (A_D/L et D_T/L ≈ 3,0) : 0,25, soit 43 % de la valeur de la plaque mince. À recaler sur la fiche
+# pilote d'ETDEL. Contrôle avec la courbe R′(U) calée (banc d'essais, modèle complet en air calme, pas 0,02 s, α_s
+# recalculé pour chaque τ_eff par la méthode ci-dessous ; 27/10/2026) : τ_eff = 0 : 3,41 et 3,66 ; 0,10 : 3,24 et
+# 3,37 ; 0,25 : 3,04 et 3,02 ; 0,586 : 2,70 et 2,46 ; critères OMI (A_D ≤ 4,5 L, D_T ≤ 5 L) respectés : 0,25 gardé.
+# alpha_decrochage_deg, ESTIME : décrochage du safran principal à 30° d'incidence (hypothèse de Taimuri et al. 2020,
+# § 3.3.1, après les éq. 15 et 16, pour un safran classique), porté en incidence efficace par le même facteur que le
+# volet en route droite (α_R ≈ δ) : 30° × (1 + τ_eff·k_F) = 37,5°. À recalculer si τ_eff change.
+# Appareil à gouverner, ESTIME (fiche § 3.7) : 2,32 °/s, moyenne exigée par SOLAS II-1/29 (65° en 28 s) ; barre
+# maximale 35° (45° si ETDEL le confirme).
+[[safrans]]
+nom = "babord"
+modele = "separes"
+helice = 0
+A_R = 16.6                     # m²
+H_R = 5.0                      # m
+vitesse_barre_deg_s = 2.32
+barre_max_deg = 35.0
+x_R_prime = -0.5
+t_R = 0.043
+variation_beta = true
+a_H0 = 0.229
+a_H_beta = -0.217
+x_H0_prime = -0.508
+x_H_beta_prime = -0.1021
+gamma_R = 0.385
+l_R_prime = -0.800
+epsilon = 0.79
+kappa = 0.72
+f_alpha = 2.452
+volet_corde = 0.23
+volet_k_F = 1.0
+volet_tau_eff = 0.25
+alpha_decrochage_deg = 37.5
+
+[[safrans]]
+nom = "tribord"
+modele = "separes"
+helice = 1
+A_R = 16.6                     # m²
+H_R = 5.0                      # m
+vitesse_barre_deg_s = 2.32
+barre_max_deg = 35.0
+x_R_prime = -0.5
+t_R = 0.043
+variation_beta = true
+a_H0 = 0.229
+a_H_beta = -0.217
+x_H0_prime = -0.508
+x_H_beta_prime = -0.1021
+gamma_R = 0.385
+l_R_prime = -0.800
+epsilon = 0.79
+kappa = 0.72
+f_alpha = 2.452
+volet_corde = 0.23
+volet_k_F = 1.0
+volet_tau_eff = 0.25
+alpha_decrochage_deg = 37.5
+
+# Trois propulseurs d'étrave (DFDS : troisième propulseur ; NIF : WTT24 CP de 2 400 kW, place prévue pour un troisième,
+# supposé identique, ESTIME). Modèle : pytheas/serveur/physique/propulseurs_lateraux.py.
+# - poussee_max_N, ESTIME (fiche § 3.8), bouton de calage sur E7 : 2 400 kW × 0,12 kN/kW = 288 kN (plage 0,10 à
+#   0,14 kN/kW relevée sur une fiche commerciale non vérifiée : 240–336 kN). Pas d'interaction entre propulseurs
+#   voisins (aucune source, fiche § 4.4).
+# - x_prime, ESTIME : 0,44 / 0,42 / 0,40 (89, 85 et 81 m) ; références 0,41 (Yasukawa 2011) et 0,443 (Okuda et al.
+#   2024 ; Takenaka et al. 2024).
+# - D_B, pour mémoire (non utilisé), ESTIME : même poussée par unité de surface de roue que le ferry de 155 m de
+#   Yasukawa 2011 (§ 2.2.3 : roue de 2,42 m au réel ; § 2.3 : 14,5 t navire stoppé, 142,2 kN) :
+#   2,42 × √(288/142,2) = 3,44 m.
+# - temps_montee_s, ESTIME : même ordre de grandeur que le ferry d'Hiroshima (5 s), faute de donnée (propulseurs à pas
+#   variable : course du pas).
+# - Courbes f_X, f_Y, f_N : celles du ferry d'Hiroshima (Yasukawa 2011 : f_y = 0,25 et f_n = 0,55 à Fn = 0,1 ;
+#   −f_x ≈ 1,0 à Fn = 0,2 ; interpolation linéaire ESTIME ; méthode détaillée dans son navire.toml). Fn = 0,1 :
+#   8,7 nœuds.
+[[propulseurs]]
+nom = "etrave_1"
+x_prime = 0.44
+D_B = 3.44
+poussee_max_N = 288000.0
+temps_montee_s = 5.0
+Fn = [0.0, 0.1, 0.2]
+f_X = [0.0, -0.5, -1.0]
+f_Y = [1.0, 0.25, 0.25]
+f_N = [1.0, 0.55, 0.55]
+
+[[propulseurs]]
+nom = "etrave_2"
+x_prime = 0.42
+D_B = 3.44
+poussee_max_N = 288000.0
+temps_montee_s = 5.0
+Fn = [0.0, 0.1, 0.2]
+f_X = [0.0, -0.5, -1.0]
+f_Y = [1.0, 0.25, 0.25]
+f_N = [1.0, 0.55, 0.55]
+
+[[propulseurs]]
+nom = "etrave_3"
+x_prime = 0.40
+D_B = 3.44
+poussee_max_N = 288000.0
+temps_montee_s = 5.0
+Fn = [0.0, 0.1, 0.2]
+f_X = [0.0, -0.5, -1.0]
+f_Y = [1.0, 0.25, 0.25]
+f_N = [1.0, 0.55, 0.55]
+
+[vent]
+# Efforts du vent : méthode de Fujiwara, Ueno et Ikeda (2005), pytheas/serveur/physique/vent.py. ESTIME (toute la
+# section) : aucune silhouette ni plan d'ensemble ouverts ; aucune hauteur de superstructure vérifiée (NIF ne donne que
+# les hauteurs libres des ponts garages, 4,8 et 5,2 m). Méthode du ferry d'Hiroshima : navire moyen de la catégorie
+# « Pas » (ferries, paquebots, transporteurs de voitures, rouliers) du tableau 2 de l'article, colonne « Ave » (rapports
+# relevés pour le ferry d'Hiroshima, non relus ici), rapportés à la longueur hors tout de ce navire, 214,5 m (S, NIF) :
+#   H_BR = 0,146 × 214,5 = 31,32 m ; H_C = 0,064 × 214,5 = 13,73 m ; C = −0,010 × 214,5 = −2,15 m ;
+#   A_L = 0,116 × 214,5² = 5 337 m² ; A_OD = 0,480 × A_L = 2 562 m² ; A_F = 0,144 × 214,5 × 27,8 = 859 m²
+#   (A_F/(B·H_BR) = 0,986 contre 0,987, autre moyenne de la catégorie).
+# Contrôle : coque émergée A_L − A_OD = 2 775 m² sur ≈ 210 m, soit ≈ 13 m de hauteur moyenne au-dessus de la flottaison,
+# au-delà du creux de 9,5 m (forum, fiche) : pour un roulier, la coque fermée monte jusqu'au pont garage supérieur.
+# Porte-à-faux avant et arrière supposés égaux : milieu de L_OA au milieu de Lpp.
+methode = "fujiwara_2005"
+L_OA = 214.5                   # m
+A_F = 859.0                    # m²
+A_L = 5337.0                   # m²
+A_OD = 2562.0                  # m²
+C = -2.15                      # m
+H_C = 13.73                    # m
+H_BR = 31.32                   # m
+x_milieu_L_OA = 0.0            # m
+
+[essais]
+# Vitesse d'essais au tirant d'eau de conception (S, NIF : 22,4 nœuds, essais en mer).
+vitesse_essai_noeuds = 22.4

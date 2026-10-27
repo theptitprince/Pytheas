@@ -55,6 +55,20 @@ Ces constantes de temps viennent de navire.toml (temps de montée, vitesse de ba
 donnerait h/τ > RAPPORT_PAS_TAU_MAX au pas de prédiction est refusé au démarrage, avec la clé à élargir
 (`verifier_stabilite`).
 
+Ferry classe E-Flexer (0.6.0, lot S ; tests/scenarios/test_eflexer.py) : hélices à pas variable (servomoteur de pas,
+actionneur « pas_<nom> », zone linéaire de constante de temps 0,57 s, h/τ = 0,88), deux safrans séparés (0,22 s,
+h/τ = 2,3), trois propulseurs d'étrave (0,25 s, h/τ = 2,0). Même mesure, 600 s depuis essai_eflexer_libre (22 nœuds),
+essai_eflexer_une_ligne (18 nœuds sur une ligne, l'autre en drapeau) et essai_eflexer_arret (stoppé), ordres figés
+et suivis tels quels (« pas_<nom> », « drapeau_<nom> », « barre_<nom> », « propulseur_<nom> ») : route droite,
+giration 35°, barre 1°, une ligne mise en drapeau, pas nul et pas maximal (limite de charge active) sur les deux
+lignes, une ligne au pas maximal avec barre 10°, propulseurs seuls à +1 et −0,3, propulseurs à −1 et une ligne au pas
+maximal, les deux lignes au pas maximal et barre 35° depuis l'arrêt. Écart au pas de 0,5 s, au plus sur toute la
+prédiction : 0,097 m (barre 1°) et 0,0040° (propulseurs à −0,3) ; le pas retenu convient. Coût d'un calcul de 600 s
+(PC de développement) : 282 à 383 ms hors de l'ouvrier ; dans l'ouvrier, 318 à 341 ms (ligne bâbord en drapeau,
+propulseur et barre 10°) et, au pire, 397 à 407 ms (limiteur de charge actif sur les deux lignes, dont la dichotomie
+tourne à chaque étage du RK4 : deux lignes au pas maximal à 22 nœuds, ou depuis l'arrêt avec barre 35°), soit
+3c ≈ 1,2 s, au-delà du budget de délai (voir HORIZON_PREDICTION_MAX).
+
 Processus séparé
 ----------------
 `Predicteur` fait tourner les prédictions dans un processus ouvrier (`ProcessPoolExecutor`, un seul ouvrier,
@@ -107,7 +121,7 @@ from pytheas.commun.systeme import BRIDAGE_VITESSE, soustraire_au_bridage
 from pytheas.commun.types import EtatNavire, ReglagesEnvironnement
 from pytheas.serveur.integrateur import ModeleNavire
 from pytheas.serveur.monde import PAS_NOMINAL, FournisseurEnvironnement, Monde
-from pytheas.serveur.physique import propulseurs_lateraux, safrans
+from pytheas.serveur.physique import machine, propulseurs_lateraux, safrans
 
 if TYPE_CHECKING:
     from pytheas.serveur.scenario.exercice import Exercice
@@ -135,8 +149,16 @@ HORIZON_PREDICTION_MIN = 120.0
 # 0,505 s, 1 % au-delà du budget dans ce pire cas théorique. Ferry bi-hélice (0.5.0, mesure du lot S dans l'ouvrier,
 # 7 calculs de 600 s, barre 20°, une ligne stoppée ou le propulseur) : 201 à 206 ms au plus court, 3c = 0,60 à
 # 0,62 s, 20 % au-delà du budget (deux hélices, safran équivalent, propulseur) : limite connue, horizon maximal
-# laissé à 600 s en attendant une décision (horizon réduit pour ce navire, ou coût d'un pas réduit). Le
-# pire cas d'un message tient dans un datagramme (voir l'en-tête et taille_pire_cas).
+# laissé à 600 s en attendant une décision (horizon réduit pour ce navire, ou coût d'un pas réduit). Ferry classe
+# E-Flexer (0.6.0, dans l'ouvrier, 5 calculs de 600 s ; série B de Wageningen à chaque évaluation, limiteur de charge
+# par dichotomie à chaque étage du RK4 quand il agit, deux safrans, trois propulseurs) : 318 à 341 ms avec une ligne
+# en drapeau, le propulseur et barre 10° (lot S, puis revue) ; pire cas mesuré à la revue, limiteur actif sur les
+# deux lignes (pas maximal à 22 nœuds, ou depuis l'arrêt avec barre 35°) : 397 à 407 ms, 3c ≈ 1,2 s, 2,4 fois le
+# budget (horizon tenant le budget sur ce pire cas : environ 250 s ; giration à 17° de barre au pas de route : 375 ms
+# en moyenne sur le vrai serveur, à ×20) : même limite connue, même attente de décision, à
+# dimensionner sur ce pire cas (horizon réduit pour ce navire, ou limiteur moins coûteux : sécante ou Newton, pas
+# limite calculé une fois par pas). Le pire cas d'un message tient dans un datagramme (voir l'en-tête et
+# taille_pire_cas).
 HORIZON_PREDICTION_MAX = 600.0
 DECIMALES_POSITION = 1          # n, e publiés au décimètre
 DECIMALES_CAP = 5               # cap grille publié à 1e-5 rad
@@ -263,8 +285,13 @@ def verifier_taille(navire: str, horizon: float, echantillon: float = ECHANTILLO
 
 def constantes_de_temps(donnees_navire: dict) -> list[tuple[str, str, float]]:
     """(organe, clé de navire.toml qui élargit la zone linéaire, τ en s) des actionneurs à zone linéaire du navire :
-    appareils à gouverner (`physique/safrans.py`) et propulseurs latéraux (`physique/propulseurs_lateraux.py`)."""
+    servomoteurs de pas des lignes à pas variable (`physique/machine.py`, 0.6.0), appareils à gouverner
+    (`physique/safrans.py`) et propulseurs latéraux (`physique/propulseurs_lateraux.py`)."""
     resultat: list[tuple[str, str, float]] = []
+    moteur = machine.creer(donnees_navire)
+    if isinstance(moteur, machine.MachinePasVariable):
+        resultat += [(f"servomoteur de pas de la ligne « {ligne.nom} »", "zone_lineaire_pas", ligne.tau)
+                     for ligne in moteur.lignes]
     gouverne = safrans.creer(donnees_navire)
     if gouverne is not None:
         organes = gouverne.appareils if isinstance(gouverne, safrans.SafranEquivalent) else gouverne.safrans
@@ -281,7 +308,7 @@ def verifier_stabilite(navire: str, donnees_navire: dict, pas: float = PAS_PREDI
 
     Sur ẋ = −x/τ, un pas de RK4 multiplie l'écart par R(−h/τ) = 1 − h/τ + (h/τ)²/2 − (h/τ)³/6 + (h/τ)⁴/24 :
     instable au-delà de h/τ = 2,785, et de plus en plus lent à rejoindre l'ordre en s'en approchant (R → 1) ; au-delà,
-    la barre ou le régime du propulseur de la prédiction se figent loin de l'ordre (propulseur à 2 s de montée,
+    la barre, le pas ou le régime du propulseur de la prédiction se figent loin de l'ordre (propulseur à 2 s de montée,
     h/τ = 5 : 95 % du régime, 90 % de la poussée). Ce pas n'est pas celui de l'exercice (20 ms) : seul le prédicteur est concerné, d'où le
     contrôle ici, au démarrage du serveur, plutôt qu'à la lecture de navire.toml (les maquettes, jamais jouées, ont
     des τ de quelques centièmes de seconde)."""

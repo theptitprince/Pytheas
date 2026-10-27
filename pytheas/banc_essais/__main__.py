@@ -1,17 +1,21 @@
 # ETDEL © 2026 — banc d'essais : point d'entrée (python -m pytheas.banc_essais)
 """Lance les essais J1 (point d'autopropulsion, giration ±35°, zig-zag ±10/10 et ±20/20, coût d'un pas) et,
-pour un navire à deux lignes d'arbres ou à propulseur latéral, les essais bi-hélice (« lignes », « propulseur »).
+pour un navire à deux lignes d'arbres ou à propulseur latéral, les essais bi-hélice (« lignes », « propulseur ») ;
+pour un navire à hélices à pas variable (ferry classe E-Flexer, 0.6.0), point d'autopropulsion sur le pas, giration
+à la barre maximale, ligne en drapeau (« lignes »), vitesse et puissance E1 et E2 (« vitesse »), propulseurs au repos
+et en route E8 (« propulseur »), évitage sur place E7 (« evitage »).
 
     python -m pytheas.banc_essais --navire kvlcc2
     python -m pytheas.banc_essais --navire kvlcc2 kvlcc2_l7 --rapport --tracer
     python -m pytheas.banc_essais --navire kvlcc2_l7 --essais giration --tracer
     python -m pytheas.banc_essais --navire ferry_hiroshima_maquette ferry_hiroshima --rapport --tracer
+    python -m pytheas.banc_essais --navire ferry_eflexer --rapport --tracer
 
 Un navire qui a des variantes de calcul publiées (references.VARIANTES : Cal.(1) et Cal.(2) du ferry
 d'Okuda et al. 2021) est essayé dans chacune.
 
-Code de sortie : 0 si tout est conforme, 1 si un écart dépasse la tolérance ou un critère OMI, 2 si un navire
-n'a pas les modules physiques nécessaires.
+Code de sortie : 0 si tout est conforme, 1 si un écart dépasse la tolérance, un critère OMI ou un critère chiffré
+des essais de plausibilité (E1, E2, E8 du ferry E-Flexer), 2 si un navire n'a pas les modules physiques nécessaires.
 """
 
 from __future__ import annotations

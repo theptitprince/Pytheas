@@ -21,14 +21,21 @@
         "barres": [
           0.0
         ],
+        "barres_ordonnees": [
+          0.0
+        ],
         "cap_grille": 4.71135189759,
         "cap_vrai": 4.71238898038,
+        "drapeaux": [],
         "e": 6400.00047207,
         "lat": 45.9945721,
         "lon": -5.9173883,
         "n": -599.999288721,
         "nom": "propre",
+        "pas": [],
+        "pas_ordonnes": [],
         "propulseurs": [],
+        "puissances": [],
         "r": 0.0,
         "regime_ordonne": 0.0,
         "regimes": [

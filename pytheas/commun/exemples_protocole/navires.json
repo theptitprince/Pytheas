@@ -21,30 +21,36 @@
         "propulseurs": [],
         "regime_max": 1.27166666667,
         "regime_min": 0.0,
+        "safrans": [],
         "titre": "KVLCC2",
         "transmetteur": [
           {
             "libelle": "Stop",
+            "pas": null,
             "position": "stop",
             "regime": 0.0
           },
           {
             "libelle": "Très lentement en avant",
+            "pas": null,
             "position": "tres_lentement_avant",
             "regime": 0.433333333333
           },
           {
             "libelle": "Lentement en avant",
+            "pas": null,
             "position": "lentement_avant",
             "regime": 0.633333333333
           },
           {
             "libelle": "Demi en avant",
+            "pas": null,
             "position": "demi_avant",
             "regime": 0.866666666667
           },
           {
             "libelle": "En avant toute",
+            "pas": null,
             "position": "avant_toute",
             "regime": 1.2285
           }

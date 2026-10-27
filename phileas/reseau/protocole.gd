@@ -16,10 +16,15 @@
 #      Règle propre au poste, que la spécification permet : un état dont un nombre est null (calcul divergent) est
 #      illisible et écarté, sauf route_fond, v_avant et v_arriere (null : sans objet, ou non publiées par un serveur
 #      0.3.0), qui deviennent NAN, comme profondeur ; les régimes ordonnés par hélice et l'ordre et le réel des
-#      propulseurs (0.5.0) sont des nombres de l'état comme les autres.
+#      propulseurs (0.5.0), les pas, les puissances et les barres ordonnées par safran (0.6.0) sont des nombres de
+#      l'état comme les autres.
 # Bi-hélice (0.5.0, ajouts compatibles) : navires.helices (hélices nommées, commandes regime_<nom>),
 # navires.propulseurs (propulseurs latéraux, commandes propulseur_<nom>), etat.regimes_ordonnes, etat.propulseurs ;
 # tous facultatifs, à leur défaut pour un serveur 0.4.0 ou un navire à une hélice.
+# Pas variable (0.6.0, ajouts compatibles) : navires.helices[i].type (« FPP », « CPP »), P_D_max et regime ;
+# navires.safrans (safrans nommés : barres séparées, commandes barre_<nom>) ; pas des positions du transmetteur ;
+# etat.pas_ordonnes, etat.pas, etat.puissances, etat.barres_ordonnees, etat.drapeaux ; commandes pas, pas_<nom>,
+# drapeau_<nom>, barre_<nom>, propulseur. Tous facultatifs : un navire à pas fixe garde les trames de la 0.5.0.
 # Le motif d'un défaut donne le chemin du champ (« navires[0].u : champ absent »).
 # Le texte JSON est lu par reseau/json_strict.gd, pas par la classe JSON de Godot : syntaxe stricte de la RFC 8259
 # et nombres arrondis au plus près, donc les mêmes doubles que Python, au bit près (la classe JSON de Godot admet
@@ -54,13 +59,29 @@ const IMBRICATION_MAX := 32             # niveaux d'objets et de tableaux d'une 
 const ACCELERATION_MAX := 20.0
 ## Ordre d'un propulseur latéral (0.5.0) : fraction de son régime maximal, bornée à ±ORDRE_PROPULSEUR_MAX.
 const ORDRE_PROPULSEUR_MAX := 1.0
+## Pas ordonné d'une hélice à pas variable (0.6.0) : fraction du pas maximal en avant P_D_max, bornée à
+## [ORDRE_PAS_MIN, ORDRE_PAS_MAX] ; pas de valeur négative avant le pas inversé (marche arrière : J4).
+const ORDRE_PAS_MIN := 0.0
+const ORDRE_PAS_MAX := 1.0
 
 ## Commandes des navires (message ordres) : regime ordonne toutes les lignes d'arbres ; regime_<nom> une ligne d'un
-## navire à hélices nommées, propulseur_<nom> un propulseur latéral (0.5.0).
+## navire à hélices nommées, propulseur_<nom> un propulseur latéral (0.5.0). Pas variable (0.6.0) : pas (fraction de
+## P_D_max) de toutes les lignes, pas_<nom> d'une ligne, drapeau_<nom> (0 ou 1 : ligne débrayée, hélice en drapeau) ;
+## barre_<nom> d'un safran nommé (barres séparées) ; propulseur, tous les propulseurs latéraux. Un ordre sans suffixe
+## est développé par le serveur pour toutes les pièces nommées.
 const COMMANDE_BARRE := "barre"
 const COMMANDE_REGIME := "regime"
+const COMMANDE_PAS := "pas"
+const COMMANDE_PROPULSEUR := "propulseur"
 const PREFIXE_REGIME := "regime_"
 const PREFIXE_PROPULSEUR := "propulseur_"
+const PREFIXE_PAS := "pas_"
+const PREFIXE_DRAPEAU := "drapeau_"
+const PREFIXE_BARRE := "barre_"
+
+## Types d'hélice (message navires, helices[i].type, 0.6.0) : pas fixe (défaut), pas variable.
+const HELICE_PAS_FIXE := "FPP"
+const HELICE_PAS_VARIABLE := "CPP"
 
 const BONJOUR := "bonjour"
 const BIENVENUE := "bienvenue"
@@ -163,12 +184,25 @@ class PositionTransmetteur:
 	var position := ""             # identifiant (« stop »)
 	var libelle := ""              # texte affiché (« Stop »)
 	var regime := 0.0              # tr/s
+	var pas := NAN                 # fraction de P_D_max (pas variable, 0.6.0) ; NAN : navire à pas fixe
 
 
 ## Hélice nommée d'un navire à plusieurs lignes d'arbres (message navires, champ helices).
 class Helice:
-	var nom := ""                  # « babord », « tribord » : commande regime_<nom>
+	var nom := ""                  # « babord », « tribord » : commande regime_<nom> (pas_<nom> à pas variable)
 	var y := 0.0                   # m, ordonnée de l'hélice (> 0 : tribord)
+	var type := HELICE_PAS_FIXE    # « FPP » (pas fixe) ou « CPP » (pas variable, 0.6.0)
+	var P_D_max := NAN             # pas maximal en avant (rapport pas/diamètre), pas variable ; NAN : sans objet
+	var regime := NAN              # tr/s, régime constant de la ligne embrayée, pas variable ; NAN : sans objet
+
+	func pas_variable() -> bool:
+		return type == HELICE_PAS_VARIABLE
+
+
+## Safran nommé (message navires, champ safrans, 0.6.0) : barres séparées, commande barre_<nom>.
+class Safran:
+	var nom := ""                  # « babord », « tribord »
+	var y := 0.0                   # m, ordonnée du safran (> 0 : tribord)
 
 
 ## Propulseur latéral (message navires, champ propulseurs).
@@ -200,6 +234,8 @@ class DescriptionNavire:
 	var helices: Array[Helice] = []
 	## Propulseurs latéraux, dans l'ordre du navire ; vide : aucun.
 	var propulseurs: Array[Propulseur] = []
+	## Safrans nommés, dans l'ordre de barres et de barres_ordonnees de l'état (0.6.0) ; vide : barre commune.
+	var safrans: Array[Safran] = []
 
 
 ## navires : tous les navires de l'exercice.
@@ -238,6 +274,14 @@ class EtatNavire:
 	## tr/s, régime ordonné de chaque hélice (défaut : regime_ordonne pour chacune de regimes).
 	var regimes_ordonnes := PackedFloat64Array()
 	var propulseurs: Array[EtatPropulseur] = []   # dans l'ordre de la description du navire
+	## Pas variable (0.6.0), par hélice dans l'ordre de regimes : pas ordonné et réel (fraction de P_D_max ; vides
+	## pour un navire à pas fixe), puissance absorbée (kW ; vide si elle n'est pas publiée), ligne en drapeau.
+	var pas_ordonnes := PackedFloat64Array()
+	var pas := PackedFloat64Array()
+	var puissances := PackedFloat64Array()
+	var drapeaux: Array[bool] = []
+	## rad, barre ordonnée de chaque safran (0.6.0 ; défaut : barre_ordonnee pour chacun de barres).
+	var barres_ordonnees := PackedFloat64Array()
 	var alertes := PackedStringArray()
 
 	## Convergence des méridiens γ = cap vrai − cap grille, ramenée dans ]−π, π].
@@ -497,6 +541,17 @@ class Lecteur:
 			resultat.append(_nombre_ou_null(elements[i], "%s%s[%d]" % [chemin, cle, i]))
 			if not valide():
 				return []
+		return resultat
+
+	## Tableau de booléens, obligatoire.
+	func booleens(source: Dictionary, cle: String, chemin := "") -> Array:
+		var resultat := []
+		var elements := tableau(source, cle, chemin)
+		for i in elements.size():
+			if typeof(elements[i]) != TYPE_BOOL:
+				echouer("%s%s[%d]" % [chemin, cle, i], "true ou false attendu")
+				return []
+			resultat.append(elements[i])
 		return resultat
 
 	## Tableau de chaînes, obligatoire.
@@ -891,20 +946,28 @@ static func _canonique_navires(m: Dictionary, l: Lecteur) -> Dictionary:
 			var position := l.texte(p, "position", chemin_position)
 			var regime := l.nombre(p, "regime", chemin_position)
 			var libelle := l.texte_facultatif(p, "libelle", position, chemin_position)
+			# Pas variable (0.6.0) : pas de la position, fraction de P_D_max, facultatif (null : pas fixe).
+			var pas: Variant = l.nombre_ou_null_facultatif(p, "pas", chemin_position)
 			if l.valide() and not transmetteur.is_empty() and regime < float(transmetteur[-1]["regime"]):
 				l.echouer(chemin + "transmetteur", "positions attendues par régime croissant")
 			if not l.valide():
 				return {}
-			transmetteur.append({"position": position, "libelle": libelle, "regime": regime})
+			transmetteur.append({"position": position, "libelle": libelle, "regime": regime, "pas": pas})
 		nv["transmetteur"] = transmetteur
 		nv["commandes"] = l.textes(o, "commandes", chemin)
-		# Bi-hélice (0.5.0) : hélices nommées et propulseurs latéraux, facultatifs (défaut : aucun).
+		# Bi-hélice (0.5.0) : hélices nommées et propulseurs latéraux, facultatifs (défaut : aucun) ; pas variable
+		# (0.6.0) : type, P_D_max et regime de chaque hélice (défauts : « FPP », null, null), safrans nommés.
 		nv["helices"] = _objets_facultatifs(o, "helices", chemin, l, func(h: Dictionary, ch: String) -> Dictionary:
-				return {"nom": l.texte(h, "nom", ch), "y": l.nombre(h, "y", ch)})
+				return {"nom": l.texte(h, "nom", ch), "y": l.nombre(h, "y", ch),
+						"type": l.texte_facultatif(h, "type", HELICE_PAS_FIXE, ch),
+						"P_D_max": l.nombre_ou_null_facultatif(h, "P_D_max", ch),
+						"regime": l.nombre_ou_null_facultatif(h, "regime", ch)})
 		nv["propulseurs"] = _objets_facultatifs(o, "propulseurs", chemin, l,
 				func(p: Dictionary, ch: String) -> Dictionary:
 					return {"nom": l.texte(p, "nom", ch), "x": l.nombre(p, "x", ch),
 							"poussee_max": l.nombre(p, "poussee_max", ch)})
+		nv["safrans"] = _objets_facultatifs(o, "safrans", chemin, l, func(s: Dictionary, ch: String) -> Dictionary:
+				return {"nom": l.texte(s, "nom", ch), "y": l.nombre(s, "y", ch)})
 		if not l.valide():
 			return {}
 		liste.append(nv)
@@ -976,6 +1039,19 @@ static func _canonique_etat(m: Dictionary, l: Lecteur) -> Dictionary:
 				func(p: Dictionary, ch: String) -> Dictionary:
 					return {"nom": l.texte(p, "nom", ch), "ordre": l.nombre_ou_null(p, "ordre", ch),
 							"reel": l.nombre_ou_null(p, "reel", ch)})
+		# Pas variable (0.6.0) : pas ordonnés et réels, puissances (défaut : [], navire à pas fixe ou serveur
+		# antérieur), drapeaux (défaut : []) ; barres ordonnées par safran (défaut : barre_ordonnee répétée autant de
+		# fois que barres).
+		for cle: String in ["pas_ordonnes", "pas", "puissances"]:
+			nv[cle] = l.nombres_ou_null(o, cle, chemin) if o.has(cle) else []
+		nv["drapeaux"] = l.booleens(o, "drapeaux", chemin) if o.has("drapeaux") else []
+		if o.has("barres_ordonnees"):
+			nv["barres_ordonnees"] = l.nombres_ou_null(o, "barres_ordonnees", chemin)
+		else:
+			var barres := []
+			for _safran in (nv["barres"] as Array).size():
+				barres.append(nv["barre_ordonnee"])
+			nv["barres_ordonnees"] = barres
 		nv["alertes"] = l.textes(o, "alertes", chemin)
 		if not l.valide():
 			return {}
@@ -1125,13 +1201,22 @@ static func lire_navires(m: Dictionary, l: Lecteur) -> Navires:
 			position.position = p["position"]
 			position.libelle = p["libelle"]
 			position.regime = p["regime"]
+			position.pas = NAN if p["pas"] == null else float(p["pas"])
 			nv.transmetteur.append(position)
 		nv.commandes = PackedStringArray(o["commandes"])
 		for h: Dictionary in o["helices"]:
 			var helice := Helice.new()
 			helice.nom = h["nom"]
 			helice.y = h["y"]
+			helice.type = h["type"]
+			helice.P_D_max = NAN if h["P_D_max"] == null else float(h["P_D_max"])
+			helice.regime = NAN if h["regime"] == null else float(h["regime"])
 			nv.helices.append(helice)
+		for s: Dictionary in o["safrans"]:
+			var safran := Safran.new()
+			safran.nom = s["nom"]
+			safran.y = s["y"]
+			nv.safrans.append(safran)
 		for p: Dictionary in o["propulseurs"]:
 			var propulseur := Propulseur.new()
 			propulseur.nom = p["nom"]
@@ -1188,6 +1273,11 @@ static func lire_etat(m: Dictionary, l: Lecteur) -> Etat:
 			ep.ordre = _fini(p, "ordre", chemin_propulseur, l)
 			ep.reel = _fini(p, "reel", chemin_propulseur, l)
 			en.propulseurs.append(ep)
+		en.pas_ordonnes = _finis(o, "pas_ordonnes", chemin, l)
+		en.pas = _finis(o, "pas", chemin, l)
+		en.puissances = _finis(o, "puissances", chemin, l)
+		en.drapeaux.assign(o["drapeaux"])
+		en.barres_ordonnees = _finis(o, "barres_ordonnees", chemin, l)
 		en.alertes = PackedStringArray(o["alertes"])
 		if not l.valide():
 			return etat

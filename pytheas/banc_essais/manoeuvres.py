@@ -12,6 +12,13 @@ dépendre du développement de « regime » fait par le serveur à la réception
 « regime » existe : ordres et résultats inchangés (banc J1 du KVLCC2 au bit près). Propulseur latéral :
 ordre `propulseur_<nom>`, fraction de −1 à +1, > 0 pousse l'étrave sur tribord.
 
+Navire à hélices à pas variable et à safrans séparés (contrat de l'étape « ferry classe E-Flexer », 0.6.0, § 2.1 et
+2.2) : chaque ligne tourne à son régime constant, le pas est commandé par `pas_<nom>` (fraction du pas maximal
+P_D_max, de 0 à 1 ; pas de valeur négative avant J4) et `drapeau_<nom>` (1 : ligne débrayée, hélice en drapeau) ;
+des safrans nommés ([[safrans]] nom) reçoivent chacun `barre_<nom>` (rad). Le banc donne là aussi les ordres
+développés lui-même (`ordres_pas`, `ordres_barre`) ; un navire à safrans sans nom garde « barre ». Le point
+d'autopropulsion d'un tel navire se cherche sur le pas, au régime constant (`point_autopropulsion_pas`).
+
 Déroulement commun (conditions de Yasukawa & Yoshimura 2015, annexe A) : eau profonde, calme ; route droite
 établie à U₀ (u = U₀, v = r = 0, barre nulle) ; régime d'hélice fixé au point d'autopropulsion puis constant ;
 l'ordre de barre est donné au pas 0 (t = 0) et appliqué au début de ce pas par le monde (§ 4.8) ; l'appareil à
@@ -76,6 +83,53 @@ def noms_helices(donnees: dict) -> tuple[str, ...]:
 def noms_propulseurs(donnees: dict) -> tuple[str, ...]:
     """Noms des propulseurs latéraux ([[propulseurs]] nom, contrat 0.5.0 § 2.1), dans l'ordre du fichier."""
     return tuple(p["nom"] for p in donnees.get("propulseurs", []))
+
+
+def noms_safrans(donnees: dict) -> tuple[str, ...]:
+    """Noms des safrans ([[safrans]] nom, contrat 0.6.0 § 2.1 : obligatoire quand ils ne sont pas équivalents), dans
+    l'ordre du fichier ; vide pour des safrans sans nom (safran unique, ou safran unique équivalent : « barre »).
+    Un nom présent sur une partie des safrans seulement est refusé."""
+    noms = [s.get("nom") for s in donnees.get("safrans", [])]
+    if all(nom is None for nom in noms):
+        return ()
+    if any(nom is None for nom in noms):
+        raise ValueError(f"[[safrans]] : nom présent sur une partie des safrans seulement ({noms})")
+    return tuple(noms)
+
+
+def a_pas_variable(donnees: dict) -> bool:
+    """Vrai si une hélice du navire est à pas variable ([[helices]] type = « CPP », contrat 0.6.0 § 2.1)."""
+    return any(h.get("type") == "CPP" for h in donnees.get("helices", []))
+
+
+def ordres_barre(safrans: Sequence[str], barre: float) -> dict[str, float]:
+    """Ordre de barre (rad) : {"barre": δ} pour des safrans sans nom ; sinon un « barre_<nom> » par safran, du même
+    angle (contrat 0.6.0 § 2.2 : développement fait ici par le banc, comme celui de « regime »)."""
+    if not safrans:
+        return {"barre": barre}
+    return {f"barre_{nom}": barre for nom in safrans}
+
+
+def ordres_pas(helices: Sequence[str], pas: float | Mapping[str, float],
+               drapeaux: Mapping[str, bool] | None = None) -> dict[str, float]:
+    """Ordres d'un navire à pas variable : « pas_<nom> » (fraction de P_D_max, de 0 à 1) et « drapeau_<nom> » (0 ou 1)
+    pour chaque ligne d'arbres nommée (contrat 0.6.0 § 2.2). `pas` : un nombre (toutes les lignes) ou {nom: pas} ;
+    `drapeaux` : {nom: vrai si la ligne est débrayée, hélice en drapeau} (lignes absentes : embrayées)."""
+    if not helices:
+        raise ValueError("ordres de pas pour un navire sans hélice nommée")
+    drapeaux = dict(drapeaux or {})
+    inconnus = (set(pas) if isinstance(pas, Mapping) else set()) | set(drapeaux)
+    inconnus -= set(helices)
+    if inconnus:
+        raise ValueError(f"lignes d'arbres inconnues : {sorted(inconnus)} (connues : {list(helices)})")
+    if isinstance(pas, Mapping) and set(helices) - set(pas):
+        raise ValueError(f"pas par ligne : manquants {sorted(set(helices) - set(pas))}")
+    ordres: dict[str, float] = {}
+    for nom in helices:
+        ordres[f"pas_{nom}"] = float(pas[nom] if isinstance(pas, Mapping) else pas)
+    for nom in helices:
+        ordres[f"drapeau_{nom}"] = 1.0 if drapeaux.get(nom, False) else 0.0
+    return ordres
 
 
 def ordres_regime(helices: Sequence[str], regime: float | Mapping[str, float]) -> dict[str, float]:
@@ -157,40 +211,58 @@ def etablir_actionneurs(modele: ModeleNavire, etat: EtatNavire, cmd: Commandes,
 # --- Point d'autopropulsion -------------------------------------------------------------------------
 @dataclass(frozen=True)
 class PointAutopropulsion:
-    regime: float                 # tr/s
-    u_point: float                # m/s², résidu de u̇ au régime trouvé
+    regime: float                 # tr/s (pas variable : régime constant des lignes embrayées, lu dans le contexte)
+    u_point: float                # m/s², résidu de u̇ au régime (ou au pas) trouvé
     v_point: float                # m/s², contrôle (nul par symétrie)
     r_point: float                # rad/s², contrôle
     iterations: int
     etat: EtatNavire              # route droite établie à U₀, actionneurs établis
     helices: tuple[str, ...] = ()  # noms des lignes d'arbres (vide : mono-hélice, ordre « regime »)
+    # Navire à pas variable (contrat 0.6.0) : pas trouvé (fraction de P_D_max) et lignes en drapeau ; None : régime.
+    pas: float | None = None
+    drapeaux: tuple[str, ...] = ()  # lignes débrayées, hélice en drapeau
+    safrans: tuple[str, ...] = ()   # safrans nommés (vide : ordre « barre »)
 
     @property
     def ordres_regime(self) -> dict[str, float]:
         """Ordres qui tiennent ce régime sur toutes les lignes d'arbres."""
         return ordres_regime(self.helices, self.regime)
 
+    @property
+    def ordres_propulsion(self) -> dict[str, float]:
+        """Ordres de la machine qui tiennent ce point : régime (pas fixe), ou pas et drapeaux (pas variable : le pas
+        trouvé sur les lignes embrayées, 0 sur celles en drapeau)."""
+        if self.pas is None:
+            return self.ordres_regime
+        pas = {nom: (0.0 if nom in self.drapeaux else self.pas) for nom in self.helices}
+        return ordres_pas(self.helices, pas, {nom: True for nom in self.drapeaux})
+
+    def ordres_barre(self, barre: float) -> dict[str, float]:
+        """Ordre de barre `barre` (rad) sur tous les safrans du navire de ce point."""
+        return ordres_barre(self.safrans, barre)
+
 
 def point_autopropulsion(modele: ModeleNavire, U0: float, regime_depart: float = 1.0,
                          env: EnvironnementLocal | None = None, dt: float = PAS_NOMINAL,
                          tolerance_regime: float = 1e-10, iterations_max: int = 200,
-                         helices: Sequence[str] = ()) -> PointAutopropulsion:
+                         helices: Sequence[str] = (), safrans: Sequence[str] = ()) -> PointAutopropulsion:
     """Régime n tel que u̇ = 0 à U₀, v = r = 0, barre nulle (effort total en cavalement nul).
 
     u̇ est lu directement sur `evaluer` (dérivée de l'état, tous modules), après établissement des actionneurs
     sous l'ordre (barre 0, regime n). La racine de f(n) = u̇(n) est d'abord encadrée (f(0) < 0 : résistance
     seule ; le régime haut est doublé jusqu'à f > 0, la poussée croissant avec n), puis resserrée par fausse
     position modifiée (méthode « Illinois ») jusqu'à un intervalle relatif inférieur à `tolerance_regime`.
-    Navire à hélices nommées (`helices`) : le même régime n est ordonné à chaque ligne d'arbres.
+    Navire à hélices nommées (`helices`) : le même régime n est ordonné à chaque ligne d'arbres ; safrans nommés
+    (`safrans`) : barre nulle ordonnée à chacun.
     """
     env = env or EnvironnementLocal()
-    helices = tuple(helices)
+    helices, safrans = tuple(helices), tuple(safrans)
     depart = modele.etat_initial(nu=(U0, 0.0, 0.0, 0.0, 0.0, 0.0))
 
     precedent = [depart]             # départ à chaud : actionneurs établis au régime essayé précédemment
 
     def f(n: float) -> tuple[float, np.ndarray, EtatNavire]:
-        cmd = Commandes({"barre": 0.0, **ordres_regime(helices, n)})
+        cmd = Commandes({**ordres_barre(safrans, 0.0), **ordres_regime(helices, n)})
         etat = etablir_actionneurs(modele, precedent[0], cmd, env, dt)
         precedent[0] = etat
         derivee, _ = evaluer(modele, etat, cmd, env)
@@ -231,7 +303,99 @@ def point_autopropulsion(modele: ModeleNavire, U0: float, regime_depart: float =
             cote = +1
     regime = n                       # dernière estimation, dans l'intervalle resserré
     u_point, derivee, etat = f(regime)
-    return PointAutopropulsion(regime, u_point, float(derivee[7]), float(derivee[11]), iterations, etat, helices)
+    return PointAutopropulsion(regime, u_point, float(derivee[7]), float(derivee[11]), iterations, etat, helices,
+                               safrans=safrans)
+
+
+class PasInsuffisant(ValueError):
+    """Le pas maximal ne suffit pas à tenir la vitesse demandée (u̇ < 0 au pas 1)."""
+
+
+# Pas de temps de l'établissement des actionneurs d'un navire à pas variable (s). Le point établi ne dépend pas de ce
+# pas (point fixe : dérivées des actionneurs nulles à 10⁻¹² près), seulement le chemin pour y aller ; 0,1 s reste stable
+# pour toute constante de temps d'actionneur d'au moins 0,05 s (RK4 : h/τ < 2,785), le prédicteur en exigeant déjà
+# 0,2 s au moins (contrat 0.5.0 ; navire.toml du ferry d'Hiroshima, temps_montee_s).
+PAS_ETABLISSEMENT = 0.1
+
+
+def point_autopropulsion_pas(modele: ModeleNavire, U0: float, helices: Sequence[str], safrans: Sequence[str] = (),
+                             env: EnvironnementLocal | None = None, dt: float = PAS_ETABLISSEMENT,
+                             drapeaux: Sequence[str] = (), tolerance_pas: float = 1e-10,
+                             iterations_max: int = 200, depart: EtatNavire | None = None,
+                             pas_estime: float | None = None) -> PointAutopropulsion:
+    """Navire à pas variable (contrat 0.6.0 § 2.1) : pas p (fraction de P_D_max, le même sur les lignes embrayées)
+    tel que u̇ = 0 à U₀, v = r = 0, barre nulle ; chaque ligne embrayée tourne à son régime constant (machine
+    « regime_constant_pas_variable ») ; les lignes de `drapeaux` sont débrayées, hélice en drapeau, pas ordonné nul.
+
+    Même méthode que `point_autopropulsion` : actionneurs (pas réel, barre réelle…) établis sous l'ordre à vitesse tenue
+    constante (pas de temps `dt` de l'établissement : PAS_ETABLISSEMENT), u̇ lu sur `evaluer` ; racine encadrée dans
+    [0, 1] (au pas nul la poussée est nulle ou négative, ESTIME du contrat : la résistance l'emporte ; au pas maximal
+    elle doit l'emporter, sinon `PasInsuffisant`), puis resserrée par fausse position modifiée (« Illinois ») jusqu'à un
+    intervalle inférieur à `tolerance_pas`. `pas_estime` : encadrement cherché d'abord autour de cette valeur (±0,02,
+    élargi par doublement), pour gagner du temps ; `depart` : état de départ des actionneurs (départ à chaud). Le
+    régime du point est la moyenne des régimes n_P publiés par le module hélices pour les lignes embrayées.
+    """
+    env = env or EnvironnementLocal()
+    helices, safrans, drapeaux = tuple(helices), tuple(safrans), tuple(drapeaux)
+    precedent = [depart if depart is not None else modele.etat_initial(nu=(U0, 0.0, 0.0, 0.0, 0.0, 0.0))]
+    nu0 = np.array([U0, 0.0, 0.0, 0.0, 0.0, 0.0])
+
+    def f(p: float) -> tuple[float, np.ndarray, EtatNavire, dict]:
+        pas = {nom: (0.0 if nom in drapeaux else p) for nom in helices}
+        cmd = Commandes({**ordres_barre(safrans, 0.0), **ordres_pas(helices, pas, {n: True for n in drapeaux})})
+        base = EtatNavire(precedent[0].eta.copy(), nu0.copy(), precedent[0].actionneurs.copy(),
+                          dict(precedent[0].discrets), precedent[0].aleas)
+        etat = etablir_actionneurs(modele, base, cmd, env, dt)
+        precedent[0] = etat
+        derivee, ctx = evaluer(modele, etat, cmd, env)
+        return float(derivee[INDICE_U]), derivee, etat, ctx
+
+    iterations = 0
+    bas, haut = 0.0, 1.0
+    f_bas = f_haut = None
+    if pas_estime is not None:
+        demi = 0.02
+        while True:
+            a, b = max(0.0, pas_estime - demi), min(1.0, pas_estime + demi)
+            fa, fb = f(a)[0], f(b)[0]
+            iterations += 2
+            if fa < 0.0 < fb:
+                bas, haut, f_bas, f_haut = a, b, fa, fb
+                break
+            if a == 0.0 and b == 1.0:
+                bas, haut, f_bas, f_haut = a, b, fa, fb
+                break
+            demi *= 2.0
+    if f_bas is None:
+        f_bas, f_haut = f(bas)[0], f(haut)[0]
+        iterations += 2
+    if f_bas >= 0.0:
+        raise ValueError(f"u̇ = {f_bas:g} m/s² ≥ 0 au pas nul : pas de résistance à vaincre, point indéfini")
+    if f_haut <= 0.0:
+        raise PasInsuffisant(f"u̇ = {f_haut:g} m/s² < 0 au pas maximal : U₀ = {U0:.4f} m/s hors d'atteinte")
+    cote, p = 0, haut
+    while iterations < iterations_max and (haut - bas) > tolerance_pas:
+        p = (bas * f_haut - haut * f_bas) / (f_haut - f_bas)
+        f_p = f(p)[0]
+        iterations += 1
+        if f_p == 0.0:
+            bas = haut = p
+            break
+        if f_p < 0.0:
+            bas, f_bas = p, f_p
+            if cote == -1:
+                f_haut *= 0.5
+            cote = -1
+        else:
+            haut, f_haut = p, f_p
+            if cote == +1:
+                f_bas *= 0.5
+            cote = +1
+    u_point, derivee, etat, ctx = f(p)
+    actives = [i for i, nom in enumerate(helices) if nom not in drapeaux]
+    regime = float(np.mean([ctx["helices"][i]["n_P"] for i in actives])) if actives else 0.0
+    return PointAutopropulsion(regime, u_point, float(derivee[7]), float(derivee[11]), iterations, etat, helices,
+                               pas=p, drapeaux=drapeaux, safrans=safrans)
 
 
 # --- Enregistrement d'une manœuvre ------------------------------------------------------------------
@@ -329,7 +493,7 @@ def simuler_giration(modele: ModeleNavire, point: PointAutopropulsion, U0: float
     monde = _monde(modele, point.etat, dt, env)
     rec = _Enregistreur(modele)
     rec.noter(monde.heure, monde.etats[NOM_NAVIRE], barre)
-    monde.recevoir(NOM_NAVIRE, {"barre": barre, **point.ordres_regime})
+    monde.recevoir(NOM_NAVIRE, {**point.ordres_barre(barre), **point.ordres_propulsion})
     psi0 = point.etat.eta[5]
     pas_max = int(math.ceil(duree_max_adim * Lpp / U0 / dt))
     debut = time.perf_counter()
@@ -360,7 +524,7 @@ def simuler_zigzag(modele: ModeleNavire, point: PointAutopropulsion, U0: float, 
     rec = _Enregistreur(modele)
     ordre = sens * barre
     rec.noter(monde.heure, monde.etats[NOM_NAVIRE], ordre)
-    monde.recevoir(NOM_NAVIRE, {"barre": ordre, **point.ordres_regime})
+    monde.recevoir(NOM_NAVIRE, {**point.ordres_barre(ordre), **point.ordres_propulsion})
     nombre_ordres = 1
     bord = sens                      # bord de la barre en cours
     psi0 = point.etat.eta[5]
@@ -378,7 +542,7 @@ def simuler_zigzag(modele: ModeleNavire, point: PointAutopropulsion, U0: float, 
                 break
             bord = -bord
             ordre = bord * barre
-            monde.recevoir(NOM_NAVIRE, {"barre": ordre})
+            monde.recevoir(NOM_NAVIRE, point.ordres_barre(ordre))
     duree = time.perf_counter() - debut
     return rec.resultat(point.regime, U0, Lpp, dt, duree, {
         "essai": "zigzag", "barre": barre, "angle_cap": angle_cap, "sens": sens,
@@ -408,7 +572,7 @@ def simuler_programme(modele: ModeleNavire, etat: EtatNavire, programme: Sequenc
         heure = monde.heure
         while k < len(a_donner) and a_donner[k][0] <= heure + 1e-9 * dt:
             ordres = a_donner[k][1]
-            barre = ordres.get("barre", barre)
+            barre = ordres.get("barre", next((v for k, v in ordres.items() if k.startswith("barre_")), barre))
             monde.recevoir(NOM_NAVIRE, ordres)
             k += 1
         rec.noter(heure, monde.etats[NOM_NAVIRE], barre)
@@ -441,7 +605,7 @@ def mesurer_cout_pas(modele: ModeleNavire, point: PointAutopropulsion, barre: fl
 
     Médiane de `series` séries de `nombre_pas` pas, après un pas d'échauffement.
     """
-    cmd = Commandes({"barre": barre, **point.ordres_regime})
+    cmd = Commandes({**point.ordres_barre(barre), **point.ordres_propulsion})
     env = env or EnvironnementLocal()
     etat = pas_rk4(modele, point.etat, cmd, env, dt)
     durees_pas, durees_eval = [], []

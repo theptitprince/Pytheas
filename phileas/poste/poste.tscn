@@ -86,12 +86,10 @@ layout_mode = 2
 theme_type_variation = &"Badge"
 text = "Retard du serveur"
 
-[node name="Pause" type="Label" parent="Disposition/Bandeau/Contenu"]
+[node name="Simulation" type="HBoxContainer" parent="Disposition/Bandeau/Contenu"]
 unique_name_in_owner = true
-visible = false
 layout_mode = 2
-theme_type_variation = &"Badge"
-text = "PAUSE"
+theme_override_constants/separation = 4
 
 [node name="Acceleration" type="Label" parent="Disposition/Bandeau/Contenu"]
 unique_name_in_owner = true
@@ -267,7 +265,7 @@ horizontal_scroll_mode = 0
 [node name="Colonne" type="VBoxContainer" parent="Disposition/Corps/Panneau/Defilement"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 14
+theme_override_constants/separation = 6
 
 [node name="Conning" type="VBoxContainer" parent="Disposition/Corps/Panneau/Defilement/Colonne"]
 unique_name_in_owner = true
@@ -295,7 +293,7 @@ theme_type_variation = &"Aide"
 
 [node name="Colonne" type="VBoxContainer" parent="Aide"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 10
 
 [node name="Titre" type="Label" parent="Aide/Colonne"]
 layout_mode = 2
@@ -306,7 +304,7 @@ text = "Phileas — commandes du poste"
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 28
-theme_override_constants/v_separation = 6
+theme_override_constants/v_separation = 2
 columns = 2
 
 [node name="Pied" type="Label" parent="Aide/Colonne"]

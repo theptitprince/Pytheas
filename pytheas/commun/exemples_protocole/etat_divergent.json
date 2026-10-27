@@ -23,14 +23,21 @@
         "barres": [
           null
         ],
+        "barres_ordonnees": [
+          0.174532925199
+        ],
         "cap_grille": null,
         "cap_vrai": null,
+        "drapeaux": [],
         "e": null,
         "lat": null,
         "lon": null,
         "n": null,
         "nom": "propre",
+        "pas": [],
+        "pas_ordonnes": [],
         "propulseurs": [],
+        "puissances": [],
         "r": null,
         "regime_ordonne": 1.2285,
         "regimes": [

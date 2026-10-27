@@ -29,17 +29,17 @@ import dataclasses
 import math
 from dataclasses import dataclass, field
 
-from pytheas.banc_essais import bihelice, grandeurs, references
+from pytheas.banc_essais import bihelice, grandeurs, pas_variable, propulseurs, references
 from pytheas.banc_essais.manoeuvres import (
-    CoutPas, Enregistrement, PointAutopropulsion, a_des_modules, environnement_essai, mesurer_cout_pas,
-    noms_helices, noms_propulseurs, point_autopropulsion, transposer_etat,
-    simuler_giration, simuler_zigzag, vitesse_essai,
+    NOEUD, CoutPas, Enregistrement, PointAutopropulsion, a_des_modules, a_pas_variable, environnement_essai,
+    mesurer_cout_pas, noms_helices, noms_propulseurs, noms_safrans, point_autopropulsion, point_autopropulsion_pas,
+    transposer_etat, simuler_giration, simuler_zigzag, vitesse_essai,
 )
 from pytheas.commun.bibliotheque import lire_navire
 from pytheas.serveur.monde import PAS_NOMINAL
 from pytheas.serveur.navire import modele_depuis_navire
 
-ESSAIS = ("autopropulsion", "giration", "zigzag", "lignes", "propulseur", "cout")
+ESSAIS = ("autopropulsion", "giration", "zigzag", "lignes", "propulseur", "vitesse", "evitage", "cout")
 BARRE_GIRATION = math.radians(35.0)
 MODULES_REQUIS = ("coque", "helices", "safrans")
 # Absents du modèle des valeurs calculées publiées (voir l'en-tête).
@@ -89,6 +89,14 @@ class Campagne:
     lignes_seules: dict[str, bihelice.LigneSeule] = field(default_factory=dict)   # par ligne stoppée
     controles_NP: list[bihelice.ControleNP] = field(default_factory=list)
     propulseurs: list[bihelice.EssaiPropulseur] = field(default_factory=list)
+    # Étape « ferry classe E-Flexer » (0.6.0) : pas variable, safrans nommés, plusieurs propulseurs latéraux
+    safrans: tuple[str, ...] = ()               # safrans nommés (vide : ordre « barre »)
+    pas_variable: bool = False                  # hélices à pas variable (point d'autopropulsion sur le pas)
+    barre_giration: float = math.radians(35.0)  # rad, barre de la giration (barre maximale d'un navire à pas variable)
+    vitesse: pas_variable.EssaisVitesse | None = None          # E1 et E2
+    propulseurs_repos: propulseurs.EffortsPropulseurs | None = None   # tous les propulseurs à +1, navire stoppé
+    reduction_propulseurs: list[propulseurs.EffortsPropulseurs] = field(default_factory=list)   # E8
+    evitage: propulseurs.Evitage | None = None  # E7
 
     @property
     def cle(self) -> str:
@@ -156,32 +164,46 @@ def executer(navire: str, essais=ESSAIS, dt: float = PAS_NOMINAL, cap_giration: 
         essais = tuple(e for e in essais if e in v.essais)
         libelle = v.libelle
     complet = modele_depuis_navire(donnees)
-    modele = modele_depuis_navire(donnees, desactives=MODULES_HORS_REFERENCE)
+    hors_reference = () if navire in references.MODELE_COMPLET else MODULES_HORS_REFERENCE
+    modele = modele_depuis_navire(donnees, desactives=hors_reference)
     verifier_modules(modele)
     conditions = references.CONDITIONS_ESSAI.get(navire)
     Lpp = donnees["dimensions"]["Lpp"]
     U0 = vitesse_essai(donnees) if conditions is None else conditions.U0
     env = environnement_essai(donnees)
-    desactives = tuple(nom for nom in MODULES_HORS_REFERENCE
+    desactives = tuple(nom for nom in hors_reference
                        if nom in {module.nom for module in complet.modules})
     c = Campagne(navire, Lpp, U0, dt, env.masse_volumique_eau, desactives)
     c.variante, c.libelle_variante = variante, libelle
     c.conditions = "" if conditions is None else conditions.source
     c.helices = noms_helices(donnees)
+    c.safrans = noms_safrans(donnees)
+    c.pas_variable = a_pas_variable(donnees)
+    if c.pas_variable:
+        # Giration à la barre maximale (MSC.137(76) : 35° ou la barre maximale permise à la vitesse d'essai).
+        c.barre_giration = math.radians(min(float(s["barre_max_deg"]) for s in donnees["safrans"]))
+    else:
+        c.barre_giration = BARRE_GIRATION
     c.regime_publie = references.REGIME_PUBLIE.get(navire)
     if navire == "ferry_hiroshima_maquette":
         f = references.DONNEES_FERRY[navire]
         c.regime_recalcule = references.regime_equilibre_publie(U0, f.Lpp, f.d, f.D_P)
 
     journal(f"[{c.cle}] point d'autopropulsion à U₀ = {U0:.4f} m/s…")
-    D_P = donnees.get("helices", [{}])[0].get("D_P", 1.0)
-    c.point = point_autopropulsion(modele, U0, regime_depart=U0 / D_P, env=env, dt=dt, helices=c.helices)
-    journal(f"[{c.cle}]   n = {c.point.regime:.6f} tr/s (u̇ résiduel {c.point.u_point:.2e} m/s²)")
+    if c.pas_variable:
+        c.point = point_autopropulsion_pas(modele, U0, c.helices, c.safrans, env)
+        journal(f"[{c.cle}]   pas = {c.point.pas:.6f} de P_D_max, n = {c.point.regime:.6f} tr/s "
+                f"(u̇ résiduel {c.point.u_point:.2e} m/s²)")
+    else:
+        D_P = donnees.get("helices", [{}])[0].get("D_P", 1.0)
+        c.point = point_autopropulsion(modele, U0, regime_depart=U0 / D_P, env=env, dt=dt, helices=c.helices,
+                                       safrans=c.safrans)
+        journal(f"[{c.cle}]   n = {c.point.regime:.6f} tr/s (u̇ résiduel {c.point.u_point:.2e} m/s²)")
 
     if "giration" in essais:
         for sens in (+1, -1):
-            journal(f"[{navire}] giration δ = {sens * 35:+d}°…")
-            rec = simuler_giration(modele, c.point, U0, Lpp, sens * BARRE_GIRATION, dt, cap_giration, env=env)
+            journal(f"[{navire}] giration δ = {sens * math.degrees(c.barre_giration):+.0f}°…")
+            rec = simuler_giration(modele, c.point, U0, Lpp, sens * c.barre_giration, dt, cap_giration, env=env)
             c.girations[sens] = rec
             c.indices[sens] = grandeurs.indices_giration(rec.t, rec.n, rec.e, rec.psi)
     if "zigzag" in essais:
@@ -209,6 +231,24 @@ def executer(navire: str, essais=ESSAIS, dt: float = PAS_NOMINAL, cap_giration: 
             c.propulseurs.append(bihelice.essai_propulseur(
                 complet, c.helices, nom, indice, references.DONNEES_FERRY[navire], Lpp, env, dt,
                 regime_par_vitesse=c.point.regime / U0))
+    if "propulseur" in essais and c.pas_variable and noms_propulseurs(donnees):
+        noms = noms_propulseurs(donnees)
+        journal(f"[{c.cle}] propulseurs {', '.join(noms)} : au repos et en route…")
+        c.propulseurs_repos = propulseurs.efforts_au_repos(complet, c.helices, c.safrans, noms, env=env)
+        vitesses = [propulseurs.vitesse_de_Froude(references.E8_FROUDE, Lpp)]
+        vitesses += [v * NOEUD for v in references.E8_VITESSES_NOEUDS]
+        c.reduction_propulseurs = propulseurs.reduction_en_route(complet, c.helices, c.safrans, noms, Lpp,
+                                                                 vitesses, env)
+    if "evitage" in essais and c.pas_variable and noms_propulseurs(donnees):
+        journal(f"[{c.cle}] évitage sur place aux propulseurs, lignes au pas nul…")
+        c.evitage = propulseurs.evitage_sur_place(complet, c.helices, c.safrans, noms_propulseurs(donnees),
+                                                  env=env, dt=dt)
+    if "vitesse" in essais and c.pas_variable and navire == "ferry_eflexer":
+        journal(f"[{c.cle}] vitesse et puissance (deux lignes, puis une ligne, l'autre en drapeau)…")
+        c.vitesse = pas_variable.essais_vitesse(
+            modele, c.helices, c.safrans, env, references.PUISSANCE_MAX_TOTALE_EFLEXER,
+            references.E1_FRACTIONS_PUISSANCE, references.E1_VITESSE_NOEUDS, references.E1_TOLERANCE_NOEUDS,
+            barre_max=c.barre_giration)
     if "cout" in essais:
         journal(f"[{navire}] coût d'un pas…")
         point_complet = dataclasses.replace(c.point, etat=transposer_etat(c.point.etat, modele, complet))
@@ -259,4 +299,47 @@ def tout_conforme(c: Campagne) -> bool:
             return False
         if ligne.critere_omi is not None and ligne.conforme_omi is not True:
             return False
-    return True
+    return all(verdict is True for _, verdict, _ in criteres_plausibilite(c))
+
+
+def criteres_plausibilite(c: Campagne) -> list[tuple[str, bool | None, str]]:
+    """Essais de plausibilité du ferry classe E-Flexer à critère chiffré (contrat 0.6.0 § 3) : (essai, verdict, détail).
+
+    E1 : V(85 %) ≤ 22,4 + 0,3 nœuds et V(90 %) ≥ 22,4 − 0,3 nœuds (la puissance requise à 22,4 nœuds tombe dans 85–90 %
+    de la puissance maximale, à la tolérance de vitesse près) ; E2 : 18 à 18,5 nœuds sur une ligne, l'autre en drapeau,
+    puissance de la ligne ≤ 12 600 kW ; E8 : Y/Y₀ = 0,25 et N/N₀ = 0,55 à Fn = 0,1, à 0,01 près. Verdict None : essai
+    non obtenu. Liste vide pour un autre navire, ou si ces essais n'ont pas été faits.
+    """
+    sortie: list[tuple[str, bool | None, str]] = []
+    if c.navire != "ferry_eflexer":
+        return sortie
+    v = c.vitesse
+    if v is not None:
+        V0, tol = references.E1_VITESSE_NOEUDS, references.E1_TOLERANCE_NOEUDS
+        f85, f90 = references.E1_FRACTIONS_PUISSANCE
+        if f85 in v.a_puissance and f90 in v.a_puissance:
+            V85, V90 = v.a_puissance[f85].noeuds, v.a_puissance[f90].noeuds
+            sortie.append(("E1", V85 <= V0 + tol and V90 >= V0 - tol,
+                           f"V(85 %) = {V85:.3f} nœuds ≤ {V0 + tol:.1f} et V(90 %) = {V90:.3f} nœuds ≥ {V0 - tol:.1f}"))
+        else:
+            sortie.append(("E1", None, "vitesses aux fractions de puissance non obtenues"))
+        bas, haut = references.E2_VITESSE_NOEUDS
+        for drapeau in c.helices:
+            eq = v.une_ligne.get(drapeau)
+            if eq is None:
+                sortie.append((f"E2 ({drapeau} en drapeau)", None, "équilibre non obtenu"))
+                continue
+            P = max(h["puissance"] for h in eq.helices.values())
+            V = eq.vitesse / NOEUD
+            sortie.append((f"E2 ({drapeau} en drapeau)",
+                           bas <= V <= haut and P <= references.PUISSANCE_MAX_LIGNE_EFLEXER * (1.0 + 1e-9),
+                           f"{V:.3f} nœuds (attendu {bas}–{haut}), {P / 1e3:.0f} kW (≤ 12 600)"))
+    if c.propulseurs_repos is not None and c.reduction_propulseurs:
+        r = c.propulseurs_repos
+        points = [e for e in c.reduction_propulseurs if abs(e.Fn - references.E8_FROUDE) < 1e-9]
+        if points:
+            e, tol = points[0], references.E8_TOLERANCE
+            fy, fn = e.Y / r.Y, e.N / r.N
+            sortie.append(("E8", abs(fy - 0.25) <= tol and abs(fn - 0.55) <= tol,
+                           f"Y/Y₀ = {fy:.3f} (0,25 ± {tol}), N/N₀ = {fn:.3f} (0,55 ± {tol}) à Fn = 0,1"))
+    return sortie

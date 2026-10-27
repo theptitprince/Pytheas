@@ -37,8 +37,10 @@ Déroulement :
    une ligne par navire toutes les PERIODE_FINE s de simulation (--chaque-pas : à chaque pas) et au dernier pas
    rejoué : état complet à 6 DDL, position WGS84 et cap vrai, actionneurs (unités SI, nom de la variable du module),
    ordres en cours (une colonne « ordre_<commande> » par commande qui peut y figurer : regime_<nom> par ligne d'arbres
-   et propulseur_<nom> compris, `commandes.commandes_appliquees`) et réglages d'environnement en vigueur. Mêmes
-   conventions que trace_etats.csv (virgule, point décimal, repr).
+   et propulseur_<nom> compris, 0.5.0 ; barre_<nom>, pas_<nom> et drapeau_<nom>, 0.6.0 ; jamais un ordre sans suffixe
+   qui se développe : `commandes.commandes_appliquees`) et vent et courant effectifs (rampe de 60 s vers la cible
+   d'un réglage comprise, 0.6.0 ; la cible est dans le journal). Mêmes conventions que
+   trace_etats.csv (virgule, point décimal, repr).
 
 Codes de sortie : 0 rejeu identique au bit près ; 1 écart ; 2 session illisible (dossier, fichiers, scénario), trace
 vide, ou erreur imprévue de l'outil (trace sur la sortie d'erreur) ; 3 rejeu identique jusqu'à l'exception de la
@@ -424,7 +426,7 @@ def rejouer(session: Session, jusqu_au_pas: int | None = None, chaque_pas: bool 
                 # Pas fatal passé sans erreur : la ligne est revue sur l'état d'avant le pas, ordres et réglages du
                 # pas appliqués (ce qu'aurait été l'état final de la session) ; l'écart est l'exception non reproduite.
                 milieu = Instantane(pas, instantane.heure, instantane.etats, dict(monde.commandes),
-                                    monde.reglages_environnement)
+                                    monde.environnement_effectif())
                 noter(pas, _comparer(attendues[pas], lignes_trace(exercice, milieu)))
             instantane = prendre_instantane(monde)
     except (KeyError, TypeError) as erreur:     # navire inconnu, champ de réglage inconnu
@@ -467,7 +469,8 @@ class _TraceFine:
         from pytheas.serveur.commandes import commandes_appliquees
 
         self._variables = list(dict.fromkeys(v for n in exercice.navires.values() for v in n.modele.variables))
-        # Commandes des ordres en cours (regime_<nom> et propulseur_<nom> compris, 0.5.0) : une colonne chacune.
+        # Commandes des ordres en cours (regime_<nom> et propulseur_<nom> compris, 0.5.0 ; barre_<nom>, pas_<nom> et
+        # drapeau_<nom>, 0.6.0) : une colonne chacune.
         self._commandes = list(dict.fromkeys(c for n in exercice.navires.values() for c in commandes_appliquees(n)))
         try:
             self._flux = open(chemin, "w", encoding="utf-8", newline="")

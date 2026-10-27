@@ -11,23 +11,44 @@ du navire.toml lu (None si le navire n'a pas cet équipement). `pytheas.serveur.
 
 Contrat (interface fixée par l'agent principal ; toute évolution passe par lui) :
 
-Commandes (`Commandes.ordres`, SI ; liste, développement et bornage : `pytheas.serveur.commandes`) :
+Commandes (`Commandes.ordres`, SI ; liste, développement et bornage : `pytheas.serveur.commandes`).
+Règle générale (0.6.0) : un ordre sans suffixe vaut pour toutes les pièces nommées de sa famille, et le serveur le
+développe dès la réception (réseau et Monde.recevoir) en un ordre suffixé par pièce (`commandes.familles_modele`) :
+les modules d'un navire à pièces nommées ne voient alors que les ordres suffixés. Un code qui fabrique ses Commandes
+sans passer par le monde (banc d'essais, point d'autopropulsion, établissement des actionneurs au départ) peut les
+développer par `commandes.developper` ; sinon, un module qui lit « <famille>_<nom> » prend à défaut l'ordre sans
+suffixe, puis 0 (comme la machine pour « regime » en 0.5.0).
     "barre"              angle de barre ordonné (rad), > 0 à tribord ; le même pour tous les safrans (safran unique
-                         équivalent compris : les deux safrans du même angle)
+                         équivalent compris : les deux safrans du même angle) ; n'existe dans les ordres en cours que
+                         pour un navire à safrans sans nom
+    "barre_<nom>"        (0.6.0) barre ordonnée (rad) du safran <nom> ([[safrans]] nom : safrans séparés, braqués un à
+                         un) ; « barre » se développe en un « barre_<nom> » par safran ; bornée à ±barre_max
     "regime"             régime d'hélice ordonné (tr/s), le même pour toutes les lignes d'arbres (J1, FPP) ; n'existe
-                         dans les ordres en cours que pour un navire sans hélice nommée
-    "regime_<nom>"       (0.5.0) régime ordonné (tr/s) de la ligne d'arbres <nom> ([[helices]] nom) ; n'existe que
-                         pour un navire à hélices nommées, où le serveur développe « regime » en un « regime_<nom> »
-                         par hélice dès la réception (réseau et Monde.recevoir) : les modules ne voient pas
-                         « regime » pour un tel navire ; un code qui fabrique ses Commandes sans passer par le monde
-                         (banc d'essais, point d'autopropulsion) les développe par `commandes.developper`
+                         dans les ordres en cours que pour un navire sans hélice nommée ; aucun « regime » pour un
+                         navire à pas variable (régime constant)
+    "regime_<nom>"       (0.5.0) régime ordonné (tr/s) de la ligne d'arbres à pas fixe <nom> ([[helices]] nom) ;
+                         « regime » se développe en un « regime_<nom> » par hélice nommée à pas fixe
+    "pas"                (0.6.0) pas ordonné de toutes les lignes à pas variable, fraction du pas maximal en avant
+                         P_D_max de chaque hélice, de 0 à 1 (borné par le serveur ; pas inversé : J4) ; toujours
+                         développé en « pas_<nom> » (une hélice à pas variable est toujours nommée)
+    "pas_<nom>"          (0.6.0) pas ordonné de la ligne à pas variable <nom> ([[helices]] type = "CPP"), même unité
+    "drapeau_<nom>"      (0.6.0) 1 : ligne <nom> débrayée (n = 0), hélice en drapeau (K_T = K_Q = 0) ; 0 : embrayée,
+                         à son régime constant ([[helices]] regime_tr_min) ; le serveur ramène toute valeur à 0 ou 1 ;
+                         pas d'ordre commun « drapeau »
+    "propulseur"         (0.6.0) ordre de tous les propulseurs latéraux, développé en « propulseur_<nom> » ; n'existe
+                         qu'à partir de deux propulseurs (un navire à un propulseur garde les commandes de la 0.5.0)
     "propulseur_<nom>"   (0.5.0) ordre du propulseur latéral <nom> ([[propulseurs]] nom), sans dimension, de −1 à +1
                          (borné par le serveur) : fraction du régime maximal du propulseur ; > 0 pousse vers tribord
                          (Y > 0 ; N > 0, abattée de l'avant sur tribord, pour un propulseur sur l'avant) ; poussée
                          proportionnelle à ordre·|ordre|
 
 Actionneurs (variables continues, intégrées par le RK4) :
-    "barre_reelle_<i>"   angle réel du safran i (rad), module safrans (appareil à gouverner)
+    "barre_reelle_<i>"   angle réel du safran i (rad), module safrans (appareil à gouverner) ; safrans séparés
+                         (0.6.0) : chacun suit son ordre « barre_<nom> »
+    "pas_<nom>"          (0.6.0) pas réel de la ligne à pas variable <nom>, module machine, même unité que l'ordre
+                         (fraction de P_D_max) : il suit l'ordre « pas_<nom> » à la vitesse de variation du pas
+                         ([[helices]] vitesse_pas_P_D_s, en P/D par seconde) ; stable au pas de prédiction
+                         (0.5.0 : le prédicteur refuse les actionneurs instables à son pas)
     "propulseur_<nom>"   (0.5.0) ordre réel du propulseur <nom> (fraction, de −1 à +1), module propulseurs_lateraux :
                          il suit l'ordre « propulseur_<nom> » avec la montée de la poussée (temps_montee_s) ; publié
                          aux postes (message etat, propulseurs[].reel)
@@ -36,26 +57,44 @@ Grandeurs publiées dans ctx (listes indexées comme [[helices]], [[safrans]] et
     ctx["nu_r"], ctx["nu_c"], ctx["actionneurs"]          posés par l'intégrateur avant les modules
     ctx["n_P"]        list[float]  régime de chaque hélice (tr/s) : ordre « regime_<nom i> » de l'hélice i pour un
                                    navire à hélices nommées (à défaut « regime », puis 0 : Commandes fabriquées
-                                   sans développement), sinon « regime » pour toutes                — machine
+                                   sans développement), sinon « regime » pour toutes ; pas variable (0.6.0) : régime
+                                   constant de la ligne embrayée, 0 en drapeau ; publié aux postes (etat,
+                                   regimes)                                              — machine
+    ctx["pas"], ctx["drapeaux"], ctx["puissance_max"]   (0.6.0, pas variable) par hélice : pas réel (actionneur
+                                   « pas_<nom> », fraction de P_D_max), ligne en drapeau (booléen), puissance maximale
+                                   de la ligne (W, [machine] puissance_max_kW)            — machine
     ctx["helices"]    list[dict]   n_P, J_P, K_T, w_P, T (N), u_P (m/s), X_P (N), beta_P (rad), hors_domaine par
-                                   hélice                                                — helices
+                                   hélice ; pas variable (0.6.0) en plus : P_D (pas effectif, rapport pas/diamètre,
+                                   celui qui entre dans K_T et K_Q, après le limiteur de charge ; publié aux postes
+                                   rapporté à P_D_max : etat, pas), pas (le même, fraction de P_D_max), K_Q,
+                                   Q (N·m), puissance (W, 2π·n·Q ; publiée aux postes en kW : etat, puissances),
+                                   pas_limite (fraction), limite_charge (booléen : pas réduit par le limiteur de
+                                   charge), drapeau                                      — helices
     ctx["safrans"]    list[dict]   delta, u_R, v_R, U_R, alpha_R, beta_R, F_N, X_R, Y_R, N_R (N, N·m), hors_domaine
                                    par safran ; avec [safran_equivalent] : barre réelle du safran, grandeurs communes
-                                   de l'ESR et la moitié de ses efforts (efforts d'un safran, éq. 17 de 2021) — safrans
+                                   de l'ESR et la moitié de ses efforts (efforts d'un safran, éq. 17 de 2021) ;
+                                   safrans séparés (0.6.0) : grandeurs et efforts propres à chaque safran, et en
+                                   plus alpha_effectif (rad, incidence du safran à volet, avant le plafond de
+                                   décrochage), decroche (booléen : |alpha_effectif| au-delà de l'angle de
+                                   décrochage), a_H et x_H_prime (interaction coque-safran au β courant) — safrans
     ctx["safran_equivalent"] dict  (0.5.0, section [safran_equivalent] seulement) safran unique équivalent : delta
                                    (moyenne des barres réelles), u_R, v_R, U_R, alpha_R, beta, beta_R, a_H, x_H_prime,
                                    F_N, X_R, Y_R, N_R, J_P, K_T, u_P, T (moyennes sur les hélices),
                                    hors_domaine                                          — safrans
-    ctx["coque"]      dict         X_H, Y_H, N_H (N, N·m), beta, r_prime                 — coque
+    ctx["coque"]      dict         X_H, Y_H, N_H (N, N·m), beta, r_prime, R_0_prime (résistance sans dimension
+                                   en vigueur : R′₀ constant, ou R′(U) de la courbe [coque] resistance, 0.6.0)
+                                                                                         — coque
     ctx["propulseurs"] list[dict]  (0.5.0) par propulseur : ordre, reel (fractions), T (N), X, Y, N (N, N·m),
                                    Fn, f_X, f_Y, f_N, hors_domaine (Fn au-delà des courbes, ou navire
                                    culant)                                               — propulseurs_lateraux
     ctx["vent"]       dict         X_W, Y_W, N_W, K_W (N, N·m), vitesse_apparente (m/s),
                                    angle_apparent (rad, > 0 vent de tribord), C_X, C_Y, C_N, C_K  — vent
 
-Noms des hélices et des propulseurs : `ModeleNavire.noms_helices` et `ModeleNavire.noms_propulseurs` (lus dans
-navire.toml par `pytheas.serveur.navire`, vérifiés par `pytheas.commun.bibliotheque`). La commande
-« propulseur_<nom> » n'est acceptée que si le module propulseurs_lateraux est présent et actif.
+Noms des pièces : `ModeleNavire.noms_helices`, `noms_helices_pas_variable` (0.6.0, type = "CPP"), `noms_safrans`
+(0.6.0) et `noms_propulseurs` (lus dans navire.toml par `pytheas.serveur.navire`, vérifiés par
+`pytheas.commun.bibliotheque`). Les commandes « barre » et « barre_<nom> » n'existent qu'avec le module safrans,
+« regime », « regime_<nom> », « pas », « pas_<nom> » et « drapeau_<nom> » qu'avec le module machine, « propulseur » et
+« propulseur_<nom> » qu'avec le module propulseurs_lateraux présent et actif.
 """
 
 from __future__ import annotations

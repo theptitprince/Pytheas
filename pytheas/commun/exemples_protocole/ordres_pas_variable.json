@@ -1,0 +1,16 @@
+{
+  "description": "ordres d'un navire à pas variable (0.6.0) : pas commun de 75 %, ligne tribord en drapeau, barre de chaque safran, tous les propulseurs à 50 % vers bâbord",
+  "trame": "{\"type\":\"ordres\",\"id\":31,\"navire\":\"propre\",\"ordres\":{\"pas\":0.75,\"drapeau_tribord\":1,\"barre_babord\":0.1,\"barre_tribord\":0.05,\"propulseur\":-0.5}}",
+  "lu": {
+    "id": 31.0,
+    "navire": "propre",
+    "ordres": {
+      "barre_babord": 0.1,
+      "barre_tribord": 0.05,
+      "drapeau_tribord": 1.0,
+      "pas": 0.75,
+      "propulseur": -0.5
+    },
+    "type": "ordres"
+  }
+}

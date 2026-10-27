@@ -38,15 +38,19 @@ cite d'un client (nom, rôle, message fautif) y entre borné et sans caractère 
 
 TCP et UDP écoutent sur une même adresse numérique : celle donnée, ou la première IPv4 du nom donné.
 
-Ordres (0.5.0, `pytheas.serveur.commandes`) : un message « ordres » est développé (« regime » en un « regime_<nom> »
-par hélice d'un navire à hélices nommées), vérifié (commandes de la liste « commandes » du navire) et borné (barre,
-régimes, propulseurs latéraux à [−1, 1]) avant d'être déposé ; l'accusé rend les valeurs retenues, développées. Le
-message « navires » vient de `commandes.message_navires` (hélices nommées, propulseurs, commandes complètes).
+Ordres (0.5.0, règle générale en 0.6.0 : `pytheas.serveur.commandes`) : un message « ordres » est développé (chaque
+ordre sans suffixe d'une famille de pièces nommées en un ordre suffixé par pièce : « regime » en « regime_<nom> »,
+« barre » en « barre_<nom> », « pas » en « pas_<nom> », « propulseur » en « propulseur_<nom> »), vérifié (commandes
+de la liste « commandes » du navire) et borné (barres, régimes, pas à [0, 1], drapeaux à 0 ou 1, propulseurs latéraux
+à [−1, 1]) avant d'être déposé ; l'accusé rend les valeurs retenues, développées. Le message « navires » vient de
+`commandes.message_navires` (hélices nommées et leur type, safrans nommés, propulseurs, commandes complètes).
 
 Environnement (0.4.0) : un message « environnement » change le vent, le courant ou les deux ; les valeurs sont
 bornées (`protocole.borner_environnement`) à partir des derniers réglages acceptés (ceux du scénario au départ),
-déposées dans le monde et rendues complètes dans l'accusé. Chaque réglage accepté est journalisé (nœuds et degrés
-vrais) et relance la prédiction s'il change quelque chose.
+déposées dans le monde et rendues complètes dans l'accusé : c'est la cible retenue. Depuis la 0.6.0, le monde y mène
+le vent et le courant effectifs en `monde.RAMPE_ENVIRONNEMENT_S` s de temps simulé (rampe, `pytheas.serveur.monde`) ;
+l'état publie les valeurs effectives. Chaque réglage accepté est journalisé (nœuds et degrés vrais, la cible) et
+relance la prédiction s'il change quelque chose ; la prédiction part de la cible retenue, sans la rampe.
 
 UDP
 ---
@@ -60,8 +64,10 @@ le réveil de la boucle suit la minuterie du système (≈ 15,6 ms), d'où une g
 
 Prédiction de manœuvre (0.4.0)
 ------------------------------
-Avec un horizon de prédiction (option --horizon-prediction du point d'entrée ; 0 : sans prédiction, bienvenue
-annonce alors « prediction » null), les prédictions du navire joué sont calculées par un `Predicteur`
+Avec un horizon de prédiction (option --horizon-prediction du point d'entrée ; absente ou 0 : sans prédiction, ni
+processus ouvrier, bienvenue annonce alors « prediction » null ; sans prédiction par défaut depuis la 0.6.0, décision
+d'ETDEL du 27/10/2026, le prédicteur dynamique étant supprimé en 0.7.0), les prédictions du navire joué sont
+calculées par un `Predicteur`
 (`pytheas.serveur.predicteur` : simulation accélérée du même modèle, dans un processus séparé) et publiées en UDP
 (message « prediction »). Une tâche asyncio les mène :
 - déclenchement : à chaque changement des ordres du navire joué ou de l'environnement accepté (tout client), et dès que
@@ -245,8 +251,9 @@ class ServeurReseau:
         self._port_udp_demande = port_udp
         self._journal = journal
         self._instantane: Instantane = instantane_initial(exercice.monde)
-        # Derniers réglages d'environnement acceptés (appliqués ou en attente) : ceux du scénario au départ.
-        self._environnement_accepte: ReglagesEnvironnement = self._instantane.environnement
+        # Derniers réglages d'environnement acceptés (cibles, appliquées ou en attente) : ceux du scénario au départ.
+        # L'instantané publie, lui, l'environnement effectif (rampe en cours comprise).
+        self._environnement_accepte: ReglagesEnvironnement = exercice.monde.reglages_retenus()
         self._lignes_description = (encoder_ligne(exercice.zone.message_zone())
                                     + encoder_ligne(message_navires(exercice)))
         self._serveur_tcp: asyncio.Server | None = None

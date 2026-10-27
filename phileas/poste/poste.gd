@@ -1,10 +1,13 @@
 # ETDEL © 2026 — scène principale de Phileas : poste 2D tout-en-un (jalon J1b, prédiction de manœuvre en 0.4.0)
 #
-# Disposition : bandeau en haut (connexion, scénario, réception des états, retard, pause, accélération,
-# heure de simulation, aide), carte à gauche (l'essentiel de l'écran), panneaux repliables de manœuvre
-# (onglet, touche M) et d'environnement (onglet, touche E : vent et courant uniformes réglés sur le serveur),
+# Disposition : bandeau en haut (connexion, scénario, réception des états, retard, boutons de la simulation : pause et
+# accélérations, placés là par les commandes en 0.6.0, heure de simulation, touches, aide), carte à gauche
+# (l'essentiel de l'écran), panneaux repliables de manœuvre (onglet, touche M ; partie « Prédiction » seulement
+# quand la session en annonce une) et d'environnement (onglet, touche E : vent et courant uniformes réglés sur le serveur),
 # panneau à droite : conning puis commandes. Indicateur du vent et du courant en vigueur dans le coin haut droit
-# de la carte. Le poste ne calcule rien (§ 3) : il affiche les états et les prédictions de manœuvre publiés par
+# de la carte ; carte étroite (0.6.0, panneaux M et E ouverts dans une petite fenêtre) : indicateur descendu sous la
+# flèche du Nord (centré si la carte est moins large que lui), mentions de source sur toute la largeur au-dessus de
+# l'échelle. Le poste ne calcule rien (§ 3) : il affiche les états et les prédictions de manœuvre publiés par
 # le serveur et lui transmet les ordres et les réglages d'environnement.
 # Silhouettes prédites sur la carte : la dernière prédiction de la session, si l'utilisateur ne l'a pas
 # coupée (touche V) et si elle n'est pas périmée (ClientPytheas.prediction_courante).
@@ -15,7 +18,13 @@
 # (lignes AIDE) donne les touches en vigueur, comme les rappels des panneaux. Échap ferme l'aide.
 # Navire à plusieurs lignes d'arbres ou à propulseur (0.5.0) : leviers par ligne et propulseur au panneau de
 # commandes, au conning et au pupitre vu du haut (incrustation sur la carte, masquée par défaut, Tab) ; un navire
-# sans hélice nommée ni propulseur garde le poste de la 0.4.0.
+# sans hélice nommée ni propulseur garde le poste de la 0.4.0. Pas variable, barres séparées, plusieurs propulseurs
+# (0.6.0) : leviers de pas et drapeaux, un safran par cadran, une rangée par propulseur ; actions de la table sans
+# touche par défaut pour chaque safran, chaque drapeau et chaque propulseur seul (G H B : tous les propulseurs
+# d'étrave) ; un navire à pas fixe sans safran nommé et à un propulseur garde le poste de la 0.5.0.
+# Canevas non étiré (0.6.0) : textes et panneaux gardent leur taille quand la fenêtre change, la carte prend la place
+# gagnée ; échelle du texte réglable (Ctrl + + et Ctrl + − par défaut, Ctrl + 0 : celle de l'écran), gardée dans
+# user://affichage.cfg (socle/echelle_texte.gd), annoncée par une notification.
 # Arguments : poste/arguments.gd (--environnement-essai : vent et courant d'essai envoyés à l'ouverture de
 # session, accusé écrit sur la sortie standard). Avec --quitter-apres S, le poste quitte après S s d'horloge en
 # écrivant sur la sortie standard la ligne de bilan (contrat J1b § 3.6, complétée en 0.4.0) :
@@ -23,7 +32,9 @@
 # suivi, sur la même ligne, de « predictions=<n> » (0.4.0).
 # --ordres-essai : barre et régime d'une position médiane (« ordres d'essai accusés … barre=… regime=… ») ; pour un
 # navire à plusieurs lignes d'arbres (0.5.0), régime de chaque ligne (positions voisines) et propulseurs à 30 %
-# vers tribord, accusés de même (« barre=… regime_babord=… regime_tribord=… propulseur_etrave=… », clés triées).
+# vers tribord, accusés de même (« barre=… regime_babord=… regime_tribord=… propulseur_etrave=… », clés triées) ;
+# à pas variable (0.6.0), pas de chaque ligne (pas_babord=… pas_tribord=…), barre commune que le serveur développe
+# pour des safrans nommés (l'accusé porte alors barre_babord=… barre_tribord=…).
 # connecte, zone, navires : session en cours au moment du bilan ; etats : états acceptés depuis le
 # démarrage ; dernier_pas : −1 sans état ; erreurs : messages illisibles, erreurs et refus du serveur ;
 # predictions : prédictions acceptées depuis le démarrage (numéros nouveaux, renvois non comptés).
@@ -47,35 +58,52 @@ const IndicateurEnvironnement := preload("res://poste/indicateur_environnement.g
 const Pupitre := preload("res://poste/pupitre.gd")
 const TableTouches := preload("res://entrees/touches.gd")
 const FenetreTouches := preload("res://entrees/fenetre_touches.gd")
+const EchelleTexte := preload("res://socle/echelle_texte.gd")
 
 ## Lignes de l'aide F1 : actions de la table des touches (touches en vigueur : toutes pour une action seule, la
-## première de chacune pour un groupe) ou geste fixe, rôle, et condition éventuelle : "une" pour un navire à une
-## ligne d'arbres, "lignes" pour plusieurs, "propulseur" avec un propulseur d'étrave commandé.
+## première de chacune pour un groupe ; « — » sans touche) ou geste fixe, rôle, et condition éventuelle : "une" pour
+## un navire à une ligne d'arbres, "lignes" pour plusieurs, "drapeaux" pour des lignes qui se mettent en drapeau,
+## "safrans" pour des safrans commandés un à un, "propulseur" avec un seul propulseur d'étrave commandé,
+## "propulseurs" avec plusieurs, "prediction" quand la session annonce une prédiction de manœuvre (0.6.0). Un
+## quatrième élément vrai (groupes d'actions sans touche par défaut, que l'utilisateur peut ne régler qu'en partie)
+## écrit « — » à la place de chaque action sans touche du groupe, au lieu de la sauter : la place d'une touche désigne
+## toujours la même action (« —  F6 » : drapeau tribord).
 const AIDE := [
 	[["barre_babord_1", "barre_tribord_1"], "Barre : 1° vers bâbord, vers tribord"],
 	[["barre_babord_5", "barre_tribord_5"], "Barre : 5°"],
 	[["barre_zero"], "Barre à zéro"],
+	[["safran_babord_babord", "safran_babord_tribord", "safran_tribord_babord", "safran_tribord_tribord"],
+		"Safran bâbord seul, tribord seul : 1° vers bâbord, vers tribord", "safrans", true],
 	[["transmetteurs_plus", "transmetteurs_moins"], "Transmetteur : position voisine", "une"],
 	[["transmetteurs_plus", "transmetteurs_moins"], "Transmetteurs, toutes les lignes : cran voisin", "lignes"],
 	[["transmetteur_babord_plus", "transmetteur_babord_moins"], "Transmetteur bâbord : un cran en avant, en arrière",
 		"lignes"],
 	[["transmetteur_tribord_plus", "transmetteur_tribord_moins"],
 		"Transmetteur tribord : un cran en avant, en arrière", "lignes"],
+	[["drapeau_babord", "drapeau_tribord"], "Ligne bâbord, tribord : mise en drapeau, ou embrayage", "drapeaux", true],
 	[["propulseur_babord", "propulseur_tribord", "propulseur_zero"],
 		"Propulseur d'étrave : 10 % vers bâbord, vers tribord ; zéro", "propulseur"],
+	[["propulseur_babord", "propulseur_tribord", "propulseur_zero"],
+		"Propulseurs d'étrave, tous : 10 % vers bâbord, vers tribord ; zéro", "propulseurs"],
+	[["propulseur_1_babord", "propulseur_1_tribord", "propulseur_1_zero", "propulseur_2_babord",
+		"propulseur_2_tribord", "propulseur_2_zero", "propulseur_3_babord", "propulseur_3_tribord", "propulseur_3_zero"],
+		"Propulseur 1, 2, 3 seul : 10 % vers bâbord, vers tribord ; zéro", "propulseurs", true],
 	[["pause"], "Pause, reprise de la simulation"],
 	[["acceleration_1", "acceleration_2", "acceleration_5", "acceleration_10", "acceleration_20"],
 		"Accélération ×1, ×2, ×5, ×10, ×20"],
 	[["panneau_manoeuvre"], "Panneau de manœuvre : ouvrir, fermer"],
-	[["silhouettes"], "Silhouettes prédites : afficher, masquer"],
+	[["silhouettes"], "Silhouettes prédites : afficher, masquer", "prediction"],
 	[["panneau_environnement"], "Panneau d'environnement (vent, courant) : ouvrir, fermer"],
 	[["pupitre"], "Pupitre vu du haut (leviers, barre) : afficher, masquer"],
 	["Molette", "Zoom autour du curseur (du navire s'il est suivi)"],
+	["Molette sur une commande", "La régler (panneau, pupitre) : vers le haut, barre et propulseur vers tribord, "
+			+ "machine en avant ; Maj : barre de 5°"],
 	[["zoom_plus", "zoom_moins"], "Zoom autour du centre de la carte"],
 	["Bouton droit ou milieu", "Glisser : déplacer la carte"],
 	[["suivre"], "Suivre le navire, ou vue libre"],
 	[["voir_zone"], "Vue de toute la zone"],
 	[["plein_ecran"], "Plein écran"],
+	[["texte_plus", "texte_moins", "texte_ecran"], "Échelle du texte : plus grande, plus petite ; celle de l'écran"],
 	[["touches"], "Réglage des touches"],
 	[["aide"], "Afficher, masquer cette aide"],
 	["Échap", "Masquer cette aide"],
@@ -100,6 +128,16 @@ const COURANT_ESSAI_NOEUDS := 1.5
 const COURANT_ESSAI_DIRECTION := 90.0   # degrés vrais, vers où il porte
 const HAUT_NOTIFICATION := 36.0         # px, notification en bas de la carte (poste.tscn)
 const BAS_NOTIFICATION := 48.0          # px du bas de la carte, sans pupitre
+## Carte étroite (0.6.0 : canevas non étiré, panneaux M et E ouverts dans une fenêtre de moins de 1 500 px de large
+## environ) : mentions de source et indicateur de vent et de courant replacés (_placer_attributions,
+## _placer_indicateur). Géométrie de la carte : carte_2d.gd (_dessiner_echelle, _dessiner_nord) et poste.tscn.
+const GAUCHE_ATTRIBUTIONS := 264.0      # px du bord gauche de la carte (poste.tscn) : à droite de l'échelle
+const MARGE_ATTRIBUTIONS := 12.0        # px du bord droit (poste.tscn), et du bord gauche sur une carte étroite
+const BAS_ATTRIBUTIONS := 8.0           # px du bas de la carte (poste.tscn)
+const LARGEUR_MIN_ATTRIBUTIONS := 200.0 # px : en dessous, mentions sur toute la largeur, au-dessus de l'échelle
+const HAUT_ECHELLE := 44.0              # px du bas de la carte : haut du fond de l'échelle graphique
+const LARGEUR_NORD := 190.0             # px du bord gauche : flèche du Nord et ses trois lignes de texte
+const BAS_NORD := 66.0                  # px du haut de la carte : sous la troisième ligne du Nord
 
 ## Faux pour les essais : aucune connexion n'est ouverte au démarrage.
 var connexion_automatique := true
@@ -119,6 +157,8 @@ var version_exportee := OS.has_feature("template")
 
 ## Table des touches du poste (relue de user://touches.cfg au démarrage).
 var touches := TableTouches.new()
+## Échelle du texte (relue de user://affichage.cfg au démarrage).
+var echelle_texte := EchelleTexte.new()
 var _arguments := ArgumentsPoste.new()
 var _interpolateur := Interpolateur.new()
 var _description: Protocole.DescriptionNavire = null
@@ -151,6 +191,9 @@ func _ready() -> void:
 		print("PHILEAS option ignorée : " + erreur)
 	get_tree().auto_accept_quit = false
 	get_window().min_size = Vector2i(960, 540)
+	echelle_texte.charger()
+	appliquer_echelle()
+	get_window().size_changed.connect(appliquer_echelle)
 	if _arguments.plein_ecran:
 		get_window().mode = Window.MODE_FULLSCREEN
 
@@ -164,6 +207,7 @@ func _ready() -> void:
 	_client.erreur_recue.connect(_sur_erreur)
 	_client.fin_recue.connect(_sur_fin)
 	_commandes.client = _client
+	_commandes.placer_simulation(%Simulation)
 	_environnement.client = _client
 	_pupitre.commandes = _commandes
 	_fenetre_touches.table = touches
@@ -188,12 +232,14 @@ func _process(_delta: float) -> void:
 	_carte.regler_prediction(_prediction_a_montrer(), _manoeuvre.intervalle(), _manoeuvre.duree())
 	if pose != null:
 		_carte.poser_navire(pose, minf(_interpolateur.heure_affichee(), _heure_pose_max))
+	_placer_indicateur()
 	if _bandeau_alerte.visible:
 		var opacite := Conning.opacite_alertes()
 		if _bandeau_alerte.modulate.a != opacite:
 			_bandeau_alerte.modulate.a = opacite
 		_placer_bandeau_alerte()
 	_placer_notification()
+	_placer_attributions()
 	if maintenant >= _prochaine_disposition_ms:
 		_prochaine_disposition_ms = maintenant + 1000
 		touches.verifier_disposition()
@@ -267,6 +313,18 @@ func executer(action: String) -> void:
 			_commandes.propulseur_de(1.0)
 		"propulseur_zero":
 			_commandes.propulseur_zero()
+		"safran_babord_babord":
+			_commandes.barre_safran_de(_commandes.safran("babord"), -1.0)
+		"safran_babord_tribord":
+			_commandes.barre_safran_de(_commandes.safran("babord"), 1.0)
+		"safran_tribord_babord":
+			_commandes.barre_safran_de(_commandes.safran("tribord"), -1.0)
+		"safran_tribord_tribord":
+			_commandes.barre_safran_de(_commandes.safran("tribord"), 1.0)
+		"drapeau_babord":
+			_commandes.basculer_drapeau(_commandes.ligne("babord"))
+		"drapeau_tribord":
+			_commandes.basculer_drapeau(_commandes.ligne("tribord"))
 		"pause":
 			_commandes.basculer_pause()
 		"panneau_manoeuvre":
@@ -289,6 +347,15 @@ func executer(action: String) -> void:
 		"plein_ecran":
 			var fenetre := get_window()
 			fenetre.mode = Window.MODE_WINDOWED if fenetre.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
+		"texte_plus":
+			echelle_texte.changer(1)
+			appliquer_echelle(true)
+		"texte_moins":
+			echelle_texte.changer(-1)
+			appliquer_echelle(true)
+		"texte_ecran":
+			echelle_texte.par_defaut()
+			appliquer_echelle(true)
 		"touches":
 			ouvrir_touches()
 		"aide":
@@ -296,6 +363,40 @@ func executer(action: String) -> void:
 		_:
 			if ACCELERATIONS.has(action):
 				_commandes.regler_acceleration(float(ACCELERATIONS[action]))
+			elif action.begins_with("propulseur_"):
+				_executer_propulseur_seul(action)
+
+
+## Action d'un propulseur seul, « propulseur_<n>_<babord|tribord|zero> » : le n-ième propulseur commandé, dans
+## l'ordre du navire.
+func _executer_propulseur_seul(action: String) -> void:
+	var parties := action.split("_")
+	if parties.size() != 3 or not parties[1].is_valid_int():
+		return
+	var indice := parties[1].to_int() - 1
+	match parties[2]:
+		"babord":
+			_commandes.propulseur_indice_de(indice, -1.0)
+		"tribord":
+			_commandes.propulseur_indice_de(indice, 1.0)
+		"zero":
+			_commandes.propulseur_a(indice, 0.0)
+
+
+## Échelle du texte appliquée au canevas de la fenêtre (voulue, réduite si la fenêtre est trop petite) ; `annoncer` :
+## notification de la nouvelle échelle.
+func appliquer_echelle(annoncer := false) -> void:
+	echelle_texte.appliquer(get_window())
+	if not annoncer:
+		return
+	var voulue := echelle_texte.voulue()
+	var appliquee := get_window().content_scale_factor
+	var texte := "Échelle du texte : " + EchelleTexte.texte(voulue)
+	if is_nan(echelle_texte.reglee):
+		texte += " (celle de l'écran)"
+	if appliquee < voulue - 1e-6:
+		texte += ", %s dans cette fenêtre trop petite" % EchelleTexte.texte(appliquee)
+	_notifier(texte)
 
 
 ## Ouvre la fenêtre de réglage des touches (l'aide se ferme).
@@ -322,7 +423,6 @@ func _sur_etat_connexion(etat: String, _message: String) -> void:
 		_indicateur.regler(null, 0.0)
 		_afficher_alertes(null)
 		(%Heure as Label).text = "--:--:--"
-		(%Pause as Control).visible = false
 		(%Retard as Control).visible = false
 		(%Acceleration as Control).visible = false
 	_rafraichir_connexion()
@@ -389,10 +489,13 @@ func _sur_etat(etat: Protocole.Etat) -> void:
 	_indicateur.regler(etat.environnement, navire.convergence() if navire != null else 0.0)
 	_afficher_alertes(navire)
 	(%Heure as Label).text = Unites.texte_heure(etat.heure)
-	(%Pause as Control).visible = etat.pause
+	# Accélération publiée hors des boutons de la simulation (réglée par un autre client) : écrite à côté d'eux.
+	var acceleration_hors_boutons := true
+	for valeur in Commandes.ACCELERATIONS:
+		acceleration_hors_boutons = acceleration_hors_boutons and not is_equal_approx(etat.acceleration, valeur)
 	(%Acceleration as Label).text = "×%s" % Unites.nombre(etat.acceleration, 0 if is_equal_approx(etat.acceleration, roundf(etat.acceleration)) else 1)
-	(%Acceleration as Label).theme_type_variation = &"BadgeDiscret" if is_equal_approx(etat.acceleration, 1.0) else &"Badge"
-	(%Acceleration as Control).visible = true
+	(%Acceleration as Label).theme_type_variation = &"Badge"
+	(%Acceleration as Control).visible = acceleration_hors_boutons
 	(%Retard as Control).visible = etat.retard > RETARD_SIGNALE
 	(%Retard as Label).text = "Retard du serveur %s s" % Unites.nombre(etat.retard, 1)
 
@@ -538,6 +641,7 @@ func _afficher_alertes(navire: Protocole.EtatNavire) -> void:
 ## HORS ZONE). Le navire est justement en difficulté : ni le bandeau ni la flèche du vent ne doivent être cachés.
 ## Recalculé à chaque image tant qu'il est visible (taille du texte, de la carte et de l'indicateur).
 func _placer_bandeau_alerte() -> void:
+	_placer_indicateur()
 	var haut := HAUT_BANDEAU_ALERTE
 	if _indicateur.visible:
 		var cadre := _indicateur.get_rect()                # dans la carte, comme le bandeau
@@ -570,6 +674,46 @@ func _placer_notification() -> void:
 		notification.offset_top = -bas - HAUT_NOTIFICATION
 
 
+## Indicateur de vent et de courant dans le coin haut droit de la carte ; carte trop étroite pour le loger à droite
+## de la flèche du Nord et de ses lignes : descendu sous elles (rien n'est caché), et centré si la carte est moins
+## large que lui et ses marges. Avant _placer_bandeau_alerte, qui en tient compte.
+func _placer_indicateur() -> void:
+	var marge := IndicateurEnvironnement.MARGE
+	var largeur := IndicateurEnvironnement.LARGEUR
+	var haut := marge
+	if _carte.size.x - marge - largeur < LARGEUR_NORD:
+		haut = BAS_NORD
+	var gauche := -marge - largeur                       # décalages depuis le bord droit (ancres en haut à droite)
+	if _carte.size.x < largeur + 2.0 * marge:
+		gauche = -0.5 * (_carte.size.x + largeur)
+	if _indicateur.offset_top != haut or _indicateur.offset_left != gauche:
+		var hauteur := _indicateur.offset_bottom - _indicateur.offset_top
+		_indicateur.offset_top = haut
+		_indicateur.offset_bottom = haut + hauteur
+		_indicateur.offset_left = gauche
+		_indicateur.offset_right = gauche + largeur
+
+
+## Mentions de source en bas à droite de la carte, à droite de l'échelle graphique ; carte étroite (moins de
+## LARGEUR_MIN_ATTRIBUTIONS px à droite de l'échelle) : sur toute la largeur de la carte, au-dessus de l'échelle et du
+## pupitre vu du haut, plutôt qu'en colonne de quelques caractères par ligne.
+func _placer_attributions() -> void:
+	var etiquette := %Attributions as Label
+	var gauche := GAUCHE_ATTRIBUTIONS
+	var bas := BAS_ATTRIBUTIONS
+	if _carte.size.x - GAUCHE_ATTRIBUTIONS - MARGE_ATTRIBUTIONS < LARGEUR_MIN_ATTRIBUTIONS:
+		gauche = MARGE_ATTRIBUTIONS
+		bas = HAUT_ECHELLE + 4.0
+		var pupitre := _pupitre.rectangle_sur_la_carte()
+		if pupitre.has_area():
+			bas = maxf(bas, _carte.size.y - pupitre.position.y + 4.0)
+	if etiquette.offset_left != gauche or etiquette.offset_bottom != -bas:
+		var hauteur := etiquette.offset_bottom - etiquette.offset_top
+		etiquette.offset_left = gauche
+		etiquette.offset_bottom = -bas
+		etiquette.offset_top = -bas - hauteur
+
+
 func _basculer_aide() -> void:
 	var aide := %Aide as Control
 	aide.visible = not aide.visible
@@ -595,19 +739,26 @@ func _remplir_aide() -> void:
 ## [touches, rôle] de chaque ligne de l'aide F1 pour le navire joué.
 func lignes_aide() -> Array:
 	var plusieurs := _commandes.nombre_lignes() > 1
-	var etrave := false
+	var etraves := 0
 	for propulseur in _commandes.propulseurs_commandes():
-		etrave = etrave or propulseur.x > 0.0
+		etraves += 1 if propulseur.x > 0.0 else 0
+	var drapeaux := false
+	for indice in _commandes.nombre_lignes():
+		drapeaux = drapeaux or _commandes.drapeau_permis(indice)
+	var conditions := {"une": not plusieurs, "lignes": plusieurs, "drapeaux": drapeaux,
+			"safrans": not _commandes.safrans_commandes().is_empty(), "propulseur": etraves == 1,
+			"propulseurs": etraves > 1,
+			"prediction": _client.bienvenue != null and _client.bienvenue.prediction != null}
 	var lignes := []
 	for ligne: Array in AIDE:
 		var condition := str(ligne[2]) if ligne.size() > 2 else ""
-		if (condition == "une" and plusieurs) or (condition == "lignes" and not plusieurs) \
-				or (condition == "propulseur" and not etrave):
+		if not condition.is_empty() and not conditions[condition]:
 			continue
 		var texte := str(ligne[0])
 		if typeof(ligne[0]) == TYPE_ARRAY:
 			var ids: Array = ligne[0]
-			texte = touches.texte_action(ids[0]) if ids.size() == 1 else touches.texte_groupe(ids)
+			var par_place := ligne.size() > 3 and bool(ligne[3])
+			texte = touches.texte_action(ids[0]) if ids.size() == 1 else touches.texte_groupe(ids, "  ", par_place)
 			if texte.is_empty():
 				texte = "—"
 		lignes.append([texte, ligne[1]])
@@ -665,8 +816,8 @@ func _appliquer_touches() -> void:
 # --- Essais et fin -----------------------------------------------------------------------------------
 
 ## --ordres-essai : une barre et un régime fixes, envoyés à l'ouverture de la session ; pour un navire à plusieurs
-## lignes d'arbres, la position médiane à la première ligne, la position au-dessous aux autres, et les propulseurs
-## commandés à PROPULSEUR_ESSAI vers tribord.
+## lignes d'arbres, la position médiane à la première ligne, la position au-dessous aux autres (leur pas pour un
+## navire à pas variable), et les propulseurs commandés à PROPULSEUR_ESSAI vers tribord.
 func _envoyer_ordres_essai() -> void:
 	if not _arguments.ordres_essai or _description == null or _id_ordres_essai >= 0:
 		return
@@ -675,7 +826,8 @@ func _envoyer_ordres_essai() -> void:
 	if not _description.transmetteur.is_empty():
 		regime = _description.transmetteur[milieu].regime
 	var barre := deg_to_rad(minf(BARRE_ESSAI, rad_to_deg(_description.barre_max)))
-	if _commandes.nombre_lignes() < 2 and _commandes.propulseurs_commandes().is_empty():
+	if _commandes.nombre_lignes() < 2 and _commandes.propulseurs_commandes().is_empty() \
+			and not _commandes.pas_variable():
 		_ordres_essai = {"barre": barre, "regime": regime}
 		_id_ordres_essai = _client.envoyer_ordres(_description.nom, _ordres_essai)
 		print("PHILEAS ordres d'essai envoyés (id %d) : barre=%.6f regime=%.6f" % [_id_ordres_essai, barre, regime])
@@ -683,8 +835,9 @@ func _envoyer_ordres_essai() -> void:
 	_ordres_essai = {"barre": barre}
 	for ligne in _commandes.nombre_lignes():
 		var position := maxi(milieu - (0 if ligne == 0 else 1), 0)
-		var regime_ligne := regime if _description.transmetteur.is_empty() else _description.transmetteur[position].regime
-		_ordres_essai[_commandes.commande_ligne(ligne)] = regime_ligne
+		var levier := regime if _description.transmetteur.is_empty() \
+				else _commandes.valeur_position(_description.transmetteur[position])
+		_ordres_essai[_commandes.commande_ligne(ligne)] = levier
 	for propulseur in _commandes.propulseurs_commandes():
 		_ordres_essai[Protocole.PREFIXE_PROPULSEUR + propulseur.nom] = PROPULSEUR_ESSAI
 	_id_ordres_essai = _client.envoyer_ordres(_description.nom, _ordres_essai)
