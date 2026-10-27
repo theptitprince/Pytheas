@@ -1,10 +1,13 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://poste/poste.gd" id="1_poste"]
 [ext_resource type="Script" path="res://reseau/client_pytheas.gd" id="2_client"]
 [ext_resource type="Script" path="res://poste/carte_2d.gd" id="3_carte"]
 [ext_resource type="Script" path="res://poste/conning.gd" id="4_conning"]
 [ext_resource type="Script" path="res://poste/commandes.gd" id="5_commandes"]
+[ext_resource type="Script" path="res://poste/manoeuvre.gd" id="6_manoeuvre"]
+[ext_resource type="Script" path="res://poste/environnement.gd" id="7_environnement"]
+[ext_resource type="Script" path="res://poste/indicateur_environnement.gd" id="8_indicateur"]
 
 [node name="Poste" type="Control"]
 layout_mode = 3
@@ -127,22 +130,36 @@ script = ExtResource("3_carte")
 [node name="Attributions" type="Label" parent="Disposition/Corps/Carte"]
 unique_name_in_owner = true
 layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
+anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -820.0
+offset_left = 264.0
 offset_top = -28.0
 offset_right = -12.0
 offset_bottom = -8.0
-grow_horizontal = 0
+grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
 theme_type_variation = &"Attribution"
 horizontal_alignment = 2
 vertical_alignment = 2
-text_overrun_behavior = 3
+autowrap_mode = 3
+
+[node name="IndicateurEnvironnement" type="Control" parent="Disposition/Corps/Carte"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -264.0
+offset_top = 12.0
+offset_right = -12.0
+offset_bottom = 90.0
+grow_horizontal = 0
+mouse_filter = 2
+script = ExtResource("8_indicateur")
 
 [node name="BandeauAlerte" type="PanelContainer" parent="Disposition/Corps/Carte"]
 unique_name_in_owner = true
@@ -212,6 +229,16 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(560, 0)
 layout_mode = 2
 autowrap_mode = 3
+
+[node name="Manoeuvre" type="HBoxContainer" parent="Disposition/Corps"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("6_manoeuvre")
+
+[node name="Environnement" type="HBoxContainer" parent="Disposition/Corps"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("7_environnement")
 
 [node name="Panneau" type="PanelContainer" parent="Disposition/Corps"]
 custom_minimum_size = Vector2(410, 0)

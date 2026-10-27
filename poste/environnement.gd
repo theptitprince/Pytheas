@@ -1,0 +1,553 @@
+# ETDEL © 2026 — panneau d'environnement du poste : vent et courant uniformes de l'exercice, réglés sur le serveur
+#
+# Onglet repliable du même style que le panneau de manœuvre, placé à sa droite, ouvert ou fermé par son bouton
+# d'onglet ou par la touche E (traitée par le poste). Ouvert, il prend sa place dans la disposition et la carte
+# se rétrécit d'autant : il ne recouvre rien. Aucun contrôle ne prend le focus : les touches commandent le navire.
+# L'état ouvert ou fermé est gardé dans fichier_reglages (ConfigFile de user://) ; les valeurs de vent et de
+# courant ne le sont jamais : elles appartiennent à l'exercice, donc au serveur.
+#
+# Réglages (J1b, § 11.1 ; protocole : message environnement, champ environnement de l'état), en convention
+# marine : vent vrai à 10 m, direction d'où il vient en degrés vrais et force en nœuds ; courant, direction vers
+# où il porte en degrés vrais et vitesse en nœuds. Boutons − et + : vent 10° et 5 nd, courant 10° et 0,5 nd ;
+# une valeur hors de cette grille (réglage du scénario, d'un autre poste) va d'abord à la valeur ronde voisine.
+# Directions sur un tour (350° + 10° → 000°) ; vitesses de 0 à la plus grande valeur de la grille sous la borne
+# du serveur (Protocole.VENT_MAX et COURANT_MAX : 95 nd et 9,5 nd). Bouton « Calme » : vent et courant nuls,
+# directions gardées.
+#
+# Le poste ne calcule rien (§ 3) : les valeurs partent au serveur, qui les applique au début du pas suivant et
+# les journalise (§ 4.8) ; le navire et la prédiction de manœuvre suivent. Envoi au plus 10 fois par seconde
+# (PERIODE_ENVOI), changements intermédiaires regroupés, seul le groupe changé (vent ou courant) part.
+# Valeurs affichées : celles voulues ici. Elles prennent les valeurs retenues de l'accusé (bornées par le
+# serveur), et reprennent les réglages publiés dans l'état à l'ouverture de session, après un refus du
+# serveur, puis dès que ce poste n'a rien changé depuis DELAI_SYNCHRONISATION s et qu'un pas a été calculé
+# depuis (mêmes règles que les commandes : en pause, l'état publie encore les anciens réglages, qui ne doivent
+# pas effacer ceux de ce poste). Rien n'est réglable avant le premier état de la session. Un serveur 0.3.0 ne publie
+# pas l'environnement (l'état se lit alors calme, défaut de la spécification) et refuse le message : le refus
+# s'écrit sous les réglages.
+class_name Environnement
+extends HBoxContainer
+
+const Protocole := preload("res://reseau/protocole.gd")
+const ClientPytheas := preload("res://reseau/client_pytheas.gd")
+const Unites := preload("res://socle/unites.gd")
+const Habillage := preload("res://poste/habillage.gd")
+const Manoeuvre := preload("res://poste/manoeuvre.gd")
+
+## Pas des boutons − et + (contrat J1b fin, lot I).
+const PAS_DIRECTION := 10.0            # degrés, vent et courant
+const PAS_VENT := 5.0                  # nœuds
+const PAS_COURANT := 0.5               # nœuds
+const PERIODE_ENVOI := 0.1             # s : 10 envois par seconde au plus, comme les ordres
+const DELAI_SYNCHRONISATION := 1.5     # s sans action locale avant de reprendre les réglages publiés
+## Écart relatif à la grille en dessous duquel une valeur est sur la grille (valeurs relues du serveur en m/s
+## et en radians, converties en nœuds et en degrés).
+const TOLERANCE_GRILLE := 1e-6
+## Écart (nœuds, degrés) au-delà duquel une valeur retenue par le serveur diffère de celle envoyée (bornage).
+const TOLERANCE_BORNAGE := 1e-3
+
+## Fichier des réglages du panneau (les essais en prennent un autre avant de monter le poste).
+static var fichier_reglages := "user://environnement.cfg"
+
+## Client réseau de la session (posé par le poste).
+var client: ClientPytheas = null
+var ouvert := false
+
+var _actif := false                    # session établie
+var _synchronise := false              # réglages publiés repris au moins une fois dans la session
+var _vent_direction := 0.0             # degrés vrais, d'où il vient, [0, 360[
+var _vent_force := 0.0                 # nœuds
+var _courant_direction := 0.0          # degrés vrais, vers où il porte, [0, 360[
+var _courant_vitesse := 0.0            # nœuds
+var _vent_a_envoyer := false
+var _courant_a_envoyer := false
+var _prochain_envoi_ms := 0
+var _derniere_action_ms := -1000000
+var _dernier_id := -1                  # dernier message environnement envoyé
+var _id_en_attente := -1               # message envoyé dont l'accusé n'est pas encore arrivé
+var _dernier_pas := -1
+var _pas_derniere_action := -1
+var _pas_pause := -1
+var _avis := ""                        # bornage ou refus du serveur, écrit sous les réglages
+var _erreur_signalee := false
+
+var _onglet: Manoeuvre.Onglet
+var _contenu: PanelContainer
+var _texte_vent_direction: Label
+var _texte_vent_force: Label
+var _texte_courant_direction: Label
+var _texte_courant_vitesse: Label
+var _boutons: Array[Button] = []
+var _bouton_calme: Button
+var _texte_statut: Label
+
+
+func _ready() -> void:
+	add_theme_constant_override("separation", 0)
+	var colonne_onglet := VBoxContainer.new()
+	add_child(colonne_onglet)
+	_onglet = Manoeuvre.Onglet.new()
+	_onglet.texte = "ENVIRONNEMENT  ·  E"
+	_onglet.focus_mode = Control.FOCUS_NONE
+	_onglet.custom_minimum_size = Vector2(30.0, 210.0)
+	_onglet.tooltip_text = "Panneau d'environnement, vent et courant : ouvrir, fermer (E)"
+	_onglet.pressed.connect(basculer)
+	colonne_onglet.add_child(_onglet)
+
+	_contenu = PanelContainer.new()
+	_contenu.theme_type_variation = &"Panneau"
+	_contenu.custom_minimum_size = Vector2(Manoeuvre.LARGEUR_CONTENU, 0.0)
+	add_child(_contenu)
+	var colonne := VBoxContainer.new()
+	colonne.add_theme_constant_override("separation", 5)
+	_contenu.add_child(colonne)
+
+	colonne.add_child(_titre("ENVIRONNEMENT", "E  fermer"))
+	colonne.add_child(_titre("VENT", ""))
+	var vent := _case(colonne)
+	_texte_vent_direction = _ligne_reglage(vent, "Du", vent_direction_suivante)
+	_texte_vent_force = _ligne_reglage(vent, "Force", vent_force_suivante)
+	vent.add_child(_etiquette("Vent vrai à 10 m, direction d'où il vient", &"Legende"))
+	colonne.add_child(_titre("COURANT", ""))
+	var courant := _case(colonne)
+	_texte_courant_direction = _ligne_reglage(courant, "Vers", courant_direction_suivante)
+	_texte_courant_vitesse = _ligne_reglage(courant, "Vitesse", courant_vitesse_suivante)
+	courant.add_child(_etiquette("Uniforme, direction vers où il porte", &"Legende"))
+	_bouton_calme = _bouton("Calme : vent et courant nuls")
+	_bouton_calme.pressed.connect(calme)
+	colonne.add_child(_bouton_calme)
+	_boutons.append(_bouton_calme)
+	_texte_statut = _etiquette("", &"Legende")
+	_texte_statut.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_texte_statut.custom_minimum_size = Vector2(Manoeuvre.LARGEUR_CONTENU - 30.0, 0.0)
+	colonne.add_child(_texte_statut)
+
+	charger_reglages()
+	effacer()
+
+
+func _process(_delta: float) -> void:
+	if (_vent_a_envoyer or _courant_a_envoyer) and Time.get_ticks_msec() >= _prochain_envoi_ms:
+		_envoyer()
+
+
+# --- Interface du poste --------------------------------------------------------------------------------
+
+## Ouvre ou ferme le panneau (bouton d'onglet, touche E) ; gardé dans les réglages.
+func basculer() -> void:
+	ouvert = not ouvert
+	_appliquer_ouverture()
+	_enregistrer()
+
+
+## Session établie (true) ou non : réglages actifs ou grisés. Une nouvelle session reprend les réglages
+## publiés au premier état.
+func activer(actif: bool) -> void:
+	_actif = actif
+	_oublier_session()
+	_rafraichir()
+
+
+## Plus de session : valeurs effacées (tirets), rien à envoyer.
+func effacer() -> void:
+	_actif = false
+	_oublier_session()
+	_rafraichir()
+
+
+## État publié : réglages en vigueur repris à l'ouverture de session, puis quand ils sont à jour des actions
+## de ce poste (_reglages_publies_a_jour).
+func afficher_etat(etat: Protocole.Etat) -> void:
+	if etat == null:
+		return
+	_dernier_pas = etat.pas
+	if etat.pause:
+		_pas_pause = etat.pas
+	if etat.environnement != null and (not _synchronise or _reglages_publies_a_jour(etat)):
+		# Réglages changés par ailleurs (autre poste, scénario) : l'avis sur le dernier envoi n'a plus d'objet ;
+		# un refus reste écrit jusqu'à la prochaine action (les réglages publiés sont alors repris).
+		if _synchronise and _reprendre(etat.environnement):
+			_avis = ""
+		else:
+			_reprendre(etat.environnement)
+		_synchronise = true
+	_rafraichir()
+
+
+## Accusé du serveur : les valeurs retenues (bornées) du dernier envoi remplacent les valeurs voulues, sauf
+## pour le groupe que ce poste a changé depuis.
+func recevoir_accuse(accuse: Protocole.Accuse) -> void:
+	if accuse.id != _dernier_id or accuse.environnement == null:
+		return
+	if accuse.id == _id_en_attente:
+		_id_en_attente = -1
+	var retenu := accuse.environnement
+	var borne := false
+	if retenu.vent != null and not _vent_a_envoyer:
+		var direction := Unites.degres_0_360(retenu.vent.direction)
+		var force := Unites.noeuds(retenu.vent.vitesse)
+		borne = borne or _ecart_angle(direction, _vent_direction) > TOLERANCE_BORNAGE \
+				or absf(force - _vent_force) > TOLERANCE_BORNAGE
+		_vent_direction = direction
+		_vent_force = force
+	if retenu.courant != null and not _courant_a_envoyer:
+		var direction := Unites.degres_0_360(retenu.courant.direction)
+		var vitesse := Unites.noeuds(retenu.courant.vitesse)
+		borne = borne or _ecart_angle(direction, _courant_direction) > TOLERANCE_BORNAGE \
+				or absf(vitesse - _courant_vitesse) > TOLERANCE_BORNAGE
+		_courant_direction = direction
+		_courant_vitesse = vitesse
+	_avis = "Valeurs bornées par le serveur." if borne else ""
+	_rafraichir()
+
+
+## Erreur du serveur : si elle répond au dernier envoi, les réglages publiés seront repris au prochain état.
+func recevoir_erreur(erreur: Protocole.ErreurServeur) -> void:
+	if erreur.id < 0 or erreur.id != _dernier_id:
+		return
+	_id_en_attente = -1
+	_synchronise = false
+	_avis = "Refusé par le serveur : " + erreur.message
+	_rafraichir()
+
+
+## Direction du vent : 10° de plus (sens > 0) ou de moins (sens < 0), sur un tour.
+func vent_direction_suivante(sens: int) -> void:
+	if not reglable():
+		return
+	_vent_direction = direction_voisine(_vent_direction, PAS_DIRECTION, sens)
+	_vent_a_envoyer = true
+	_action()
+
+
+## Force du vent : 5 nd de plus ou de moins, de 0 à vent_force_max().
+func vent_force_suivante(sens: int) -> void:
+	if not reglable():
+		return
+	var nouvelle := vitesse_voisine(_vent_force, PAS_VENT, sens, vent_force_max())
+	if nouvelle == _vent_force:
+		return
+	_vent_force = nouvelle
+	_vent_a_envoyer = true
+	_action()
+
+
+## Direction du courant : 10° de plus ou de moins, sur un tour.
+func courant_direction_suivante(sens: int) -> void:
+	if not reglable():
+		return
+	_courant_direction = direction_voisine(_courant_direction, PAS_DIRECTION, sens)
+	_courant_a_envoyer = true
+	_action()
+
+
+## Vitesse du courant : 0,5 nd de plus ou de moins, de 0 à courant_vitesse_max().
+func courant_vitesse_suivante(sens: int) -> void:
+	if not reglable():
+		return
+	var nouvelle := vitesse_voisine(_courant_vitesse, PAS_COURANT, sens, courant_vitesse_max())
+	if nouvelle == _courant_vitesse:
+		return
+	_courant_vitesse = nouvelle
+	_courant_a_envoyer = true
+	_action()
+
+
+## Vent et courant nuls (directions gardées).
+func calme() -> void:
+	if not reglable():
+		return
+	_vent_a_envoyer = _vent_a_envoyer or _vent_force != 0.0
+	_courant_a_envoyer = _courant_a_envoyer or _courant_vitesse != 0.0
+	_vent_force = 0.0
+	_courant_vitesse = 0.0
+	_action()
+
+
+## Vrai si les réglages peuvent être changés : session établie et réglages publiés connus.
+func reglable() -> bool:
+	return _actif and _synchronise and client != null
+
+
+## Relit l'état ouvert ou fermé de fichier_reglages ; un fichier absent ou une valeur invalide laisse fermé.
+func charger_reglages() -> void:
+	ouvert = false
+	var fichier := ConfigFile.new()
+	if fichier.load(fichier_reglages) == OK and fichier.has_section_key("panneau", "ouvert"):
+		var valeur: Variant = fichier.get_value("panneau", "ouvert")
+		if typeof(valeur) == TYPE_BOOL:
+			ouvert = valeur
+	_appliquer_ouverture()
+
+
+## Valeurs voulues (degrés, nœuds) : [direction du vent, force du vent, direction du courant, vitesse du courant].
+func valeurs() -> PackedFloat64Array:
+	return PackedFloat64Array([_vent_direction, _vent_force, _courant_direction, _courant_vitesse])
+
+
+# --- Grille et textes ---------------------------------------------------------------------------------------
+
+## Force du vent la plus grande proposée (nœuds) : multiple de PAS_VENT sous la borne du serveur.
+static func vent_force_max() -> float:
+	return floorf(Unites.noeuds(Protocole.VENT_MAX) / PAS_VENT + TOLERANCE_GRILLE) * PAS_VENT
+
+
+## Vitesse du courant la plus grande proposée (nœuds) : multiple de PAS_COURANT sous la borne du serveur.
+static func courant_vitesse_max() -> float:
+	return floorf(Unites.noeuds(Protocole.COURANT_MAX) / PAS_COURANT + TOLERANCE_GRILLE) * PAS_COURANT
+
+
+## Valeur suivante (sens > 0) ou précédente (sens < 0) de la grille de pas `pas` ; une valeur hors de la grille va
+## à la valeur ronde voisine dans ce sens.
+static func valeur_voisine(valeur: float, pas: float, sens: int) -> float:
+	var rang := valeur / pas
+	if sens > 0:
+		return (floorf(rang + TOLERANCE_GRILLE) + 1.0) * pas
+	if sens < 0:
+		return (ceilf(rang - TOLERANCE_GRILLE) - 1.0) * pas
+	return valeur
+
+
+## Direction voisine (degrés), ramenée dans [0, 360[.
+static func direction_voisine(degres: float, pas: float, sens: int) -> float:
+	var resultat := fposmod(valeur_voisine(degres, pas, sens), 360.0)
+	return 0.0 if resultat >= 360.0 - TOLERANCE_GRILLE else resultat
+
+
+## Vitesse voisine (nœuds) dans [0, maximum] ; au maximum ou au-delà (réglage du scénario), + ne change rien.
+static func vitesse_voisine(noeuds: float, pas: float, sens: int, maximum: float) -> float:
+	if sens > 0:
+		if noeuds >= maximum - TOLERANCE_GRILLE:
+			return noeuds
+		return minf(valeur_voisine(noeuds, pas, sens), maximum)
+	if sens < 0:
+		return clampf(valeur_voisine(noeuds, pas, sens), 0.0, maximum)
+	return noeuds
+
+
+## Direction (degrés) sur trois chiffres, au degré : « 270° », « 005° » ; NAN : « ---° ».
+static func texte_direction(degres: float) -> String:
+	if is_nan(degres) or is_inf(degres):
+		return "---°"
+	return "%03d°" % posmod(roundi(degres), 360)
+
+
+## Vitesse (nœuds) : `decimales` chiffres après la virgule ; NAN : « --- nd ».
+static func texte_noeuds(noeuds: float, decimales: int) -> String:
+	return Unites.nombre(noeuds, decimales) + " nd"
+
+
+## Vent publié (m/s, rad) : « du 270° · 20 nd », « calme » (force affichée nulle).
+static func texte_vent(vent: Protocole.Fluide) -> String:
+	var noeuds := Unites.noeuds(vent.vitesse)
+	if absf(noeuds) < 0.5:
+		return "calme"
+	return "du %s · %s" % [texte_direction(Unites.degres_0_360(vent.direction)), texte_noeuds(noeuds, 0)]
+
+
+## Courant publié (m/s, rad) : « vers 090° · 1,5 nd », « nul » (vitesse affichée nulle).
+static func texte_courant(courant: Protocole.Fluide) -> String:
+	var noeuds := Unites.noeuds(courant.vitesse)
+	if absf(noeuds) < 0.05:
+		return "nul"
+	return "vers %s · %s" % [texte_direction(Unites.degres_0_360(courant.direction)), texte_noeuds(noeuds, 1)]
+
+
+# --- Interne ----------------------------------------------------------------------------------------------
+
+func _action() -> void:
+	_derniere_action_ms = Time.get_ticks_msec()
+	_pas_derniere_action = _dernier_pas
+	_avis = ""
+	if Time.get_ticks_msec() >= _prochain_envoi_ms:
+		_envoyer()
+	_rafraichir()
+
+
+func _envoyer() -> void:
+	var vent: Protocole.Fluide = null
+	var courant: Protocole.Fluide = null
+	if _vent_a_envoyer:
+		vent = Protocole.Fluide.new(_vent_force * Unites.METRES_PAR_SECONDE_PAR_NOEUD, deg_to_rad(_vent_direction))
+	if _courant_a_envoyer:
+		courant = Protocole.Fluide.new(_courant_vitesse * Unites.METRES_PAR_SECONDE_PAR_NOEUD,
+				deg_to_rad(_courant_direction))
+	_vent_a_envoyer = false
+	_courant_a_envoyer = false
+	if client == null:
+		return
+	var id := client.regler_environnement(vent, courant)
+	if id >= 0:
+		_dernier_id = id
+		_id_en_attente = id
+		_prochain_envoi_ms = Time.get_ticks_msec() + roundi(PERIODE_ENVOI * 1000.0)
+	_rafraichir()
+
+
+## Vrai si les réglages publiés peuvent remplacer les valeurs voulues ici : rien à envoyer ni d'accusé attendu,
+## aucune action locale depuis DELAI_SYNCHRONISATION s, simulation en marche, et au moins un pas calculé depuis
+## la dernière action et depuis la dernière pause (les réglages reçus entre-temps sont alors appliqués).
+func _reglages_publies_a_jour(etat: Protocole.Etat) -> bool:
+	return not _vent_a_envoyer and not _courant_a_envoyer and _id_en_attente < 0 \
+			and Time.get_ticks_msec() - _derniere_action_ms > DELAI_SYNCHRONISATION * 1000.0 \
+			and not etat.pause and etat.pas > _pas_derniere_action and etat.pas > _pas_pause
+
+
+## Valeurs voulues remplacées par les réglages publiés ; vrai si l'une a changé de plus de TOLERANCE_BORNAGE (nœuds,
+## degrés : les conversions des m/s et des radians laissent des écarts de l'ordre de 10⁻¹³).
+func _reprendre(reglages: Protocole.ReglagesEnvironnement) -> bool:
+	var avant := valeurs()
+	if reglages.vent != null:
+		_vent_direction = Unites.degres_0_360(reglages.vent.direction)
+		_vent_force = Unites.noeuds(reglages.vent.vitesse)
+	if reglages.courant != null:
+		_courant_direction = Unites.degres_0_360(reglages.courant.direction)
+		_courant_vitesse = Unites.noeuds(reglages.courant.vitesse)
+	var apres := valeurs()
+	return _ecart_angle(apres[0], avant[0]) > TOLERANCE_BORNAGE or absf(apres[1] - avant[1]) > TOLERANCE_BORNAGE \
+			or _ecart_angle(apres[2], avant[2]) > TOLERANCE_BORNAGE or absf(apres[3] - avant[3]) > TOLERANCE_BORNAGE
+
+
+## Nouvelle session ou fin de session : rien à envoyer, réglages publiés repris au premier état ; les pas
+## retenus, propres à la session, sont oubliés.
+func _oublier_session() -> void:
+	_synchronise = false
+	_vent_a_envoyer = false
+	_courant_a_envoyer = false
+	_dernier_id = -1
+	_id_en_attente = -1
+	_dernier_pas = -1
+	_pas_derniere_action = -1
+	_pas_pause = -1
+	_avis = ""
+
+
+static func _ecart_angle(a: float, b: float) -> float:
+	return absf(fposmod(a - b + 180.0, 360.0) - 180.0)
+
+
+func _appliquer_ouverture() -> void:
+	if _contenu == null:
+		return
+	_contenu.visible = ouvert
+	_onglet.theme_type_variation = &"BoutonActif" if ouvert else &""
+	_onglet.queue_redraw()
+
+
+func _enregistrer() -> void:
+	var fichier := ConfigFile.new()
+	fichier.set_value("panneau", "ouvert", ouvert)
+	var erreur := fichier.save(fichier_reglages)
+	if erreur != OK and not _erreur_signalee:
+		_erreur_signalee = true
+		print("PHILEAS réglages du panneau d'environnement non enregistrés dans %s (erreur %d)" % [fichier_reglages, erreur])
+
+
+func _rafraichir() -> void:
+	if _texte_statut == null:
+		return
+	var connu := _actif and _synchronise
+	_ecrire(_texte_vent_direction, texte_direction(_vent_direction) if connu else "---°")
+	_ecrire(_texte_vent_force, texte_noeuds(_vent_force, 0 if _sur_grille(_vent_force, 1.0) else 1) if connu
+			else "--- nd")
+	_ecrire(_texte_courant_direction, texte_direction(_courant_direction) if connu else "---°")
+	_ecrire(_texte_courant_vitesse, texte_noeuds(_courant_vitesse, 1) if connu else "--- nd")
+	for etiquette: Label in [_texte_vent_direction, _texte_vent_force, _texte_courant_direction, _texte_courant_vitesse]:
+		_colorer(etiquette, Habillage.TEXTE_FORT if connu else Habillage.TEXTE_ATTENUE)
+	var permis := reglable()
+	for bouton in _boutons:
+		bouton.disabled = not permis
+	var texte := ""
+	var couleur := Habillage.TEXTE_ATTENUE
+	if not _actif:
+		texte = "Hors session."
+	elif _vent_a_envoyer or _courant_a_envoyer or _id_en_attente >= 0:
+		texte = "Envoi au serveur…"
+	elif not _avis.is_empty():
+		texte = _avis
+		couleur = Habillage.AVERTISSEMENT
+	elif not _synchronise:
+		texte = "En attente de l'état du serveur…"
+	else:
+		texte = "En vigueur sur le serveur : navire et prédiction en tiennent compte."
+	_ecrire(_texte_statut, texte)
+	_colorer(_texte_statut, couleur)
+
+
+static func _sur_grille(valeur: float, pas: float) -> bool:
+	var rang := valeur / pas
+	return absf(rang - roundf(rang)) < TOLERANCE_GRILLE * maxf(1.0, absf(rang))
+
+
+# --- Construction ------------------------------------------------------------------------------------------
+
+func _titre(texte: String, touches: String) -> HBoxContainer:
+	var ligne := HBoxContainer.new()
+	ligne.add_child(_etiquette(texte, &"Titre"))
+	var aide := _etiquette(touches, &"Legende")
+	aide.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	aide.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	ligne.add_child(aide)
+	return ligne
+
+
+func _case(parent: VBoxContainer) -> VBoxContainer:
+	var boite := PanelContainer.new()
+	boite.theme_type_variation = &"Case"
+	parent.add_child(boite)
+	var colonne := VBoxContainer.new()
+	colonne.add_theme_constant_override("separation", 5)
+	boite.add_child(colonne)
+	return colonne
+
+
+## Ligne « légende   −   valeur   + » ; les boutons appellent `action` avec −1 et +1 ; rend l'étiquette de la valeur.
+func _ligne_reglage(parent: VBoxContainer, legende: String, action: Callable) -> Label:
+	var ligne := HBoxContainer.new()
+	ligne.add_theme_constant_override("separation", 4)
+	parent.add_child(ligne)
+	var titre := _etiquette(legende, &"")
+	titre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ligne.add_child(titre)
+	var moins := _bouton("−")
+	moins.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	moins.custom_minimum_size = Vector2(34.0, 0.0)
+	moins.pressed.connect(action.bind(-1))
+	ligne.add_child(moins)
+	_boutons.append(moins)
+	var valeur := _etiquette("", &"ValeurMoyenne")
+	valeur.custom_minimum_size = Vector2(92.0, 0.0)
+	valeur.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ligne.add_child(valeur)
+	var plus := _bouton("+")
+	plus.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	plus.custom_minimum_size = Vector2(34.0, 0.0)
+	plus.pressed.connect(action.bind(1))
+	ligne.add_child(plus)
+	_boutons.append(plus)
+	return valeur
+
+
+func _etiquette(texte: String, variation: StringName) -> Label:
+	var etiquette := Label.new()
+	etiquette.text = texte
+	etiquette.theme_type_variation = variation
+	return etiquette
+
+
+func _bouton(texte: String) -> Button:
+	var bouton := Button.new()
+	bouton.text = texte
+	bouton.focus_mode = Control.FOCUS_NONE
+	bouton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return bouton
+
+
+## Couleur du texte d'une étiquette, changée seulement si elle diffère (chaque changement la redessine).
+static func _colorer(etiquette: Label, couleur: Color) -> void:
+	if etiquette.get_theme_color("font_color") != couleur:
+		etiquette.add_theme_color_override("font_color", couleur)
+
+
+static func _ecrire(etiquette: Label, texte: String) -> void:
+	if etiquette.text != texte:
+		etiquette.text = texte
