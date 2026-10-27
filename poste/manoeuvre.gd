@@ -1,7 +1,7 @@
 # ETDEL © 2026 — panneau de manœuvre du poste : vitesses transversales avant et arrière, réglage de la prédiction
 #
 # Onglet repliable placé entre la carte et le panneau de droite, ouvert ou fermé par son bouton d'onglet ou
-# par la touche M (traitée par le poste). Ouvert, il prend sa place dans la disposition et la carte se
+# par la touche M (traitée par le poste ; touches de la table du poste, rappelées par regler_touches). Ouvert, il prend sa place dans la disposition et la carte se
 # rétrécit d'autant : il ne recouvre rien de la carte, et le navire suivi reste au centre de ce qui en reste
 # visible. Le contenu (mesuré : 300 × 400 px environ de la fenêtre de référence, onglet de 30 px en plus)
 # tient dans le canevas étiré du poste (1600 × 900 au moins, de 960 × 540 à 2560 × 1440) : la carte garde
@@ -63,6 +63,9 @@ static var fichier_reglages := "user://manoeuvre.cfg"
 
 var ouvert := false
 var prediction_active := true
+## Touches du panneau et des silhouettes (rappels de l'onglet, des titres et du bouton), posées par le poste.
+var touche_panneau := "M"
+var touche_silhouettes := "V"
 
 var _intervalle := INTERVALLE_DEFAUT   # s, réglage voulu
 var _duree := DUREE_DEFAUT             # s, réglage voulu
@@ -72,6 +75,8 @@ var _erreur_signalee := false
 
 var _onglet: Onglet
 var _contenu: PanelContainer
+var _aide_panneau: Label
+var _aide_silhouettes: Label
 var _pictogramme: Pictogramme
 var _texte_avant: Label
 var _texte_u: Label
@@ -89,6 +94,11 @@ var _texte_statut: Label
 ## Bouton d'onglet vertical : texte tourné d'un quart de tour, lu de bas en haut.
 class Onglet extends Button:
 	var texte := ""
+
+	## Longueur (px) d'un texte d'onglet dans la police du bouton.
+	static func longueur(bouton: Button, contenu: String) -> float:
+		var police := bouton.get_theme_font("font")
+		return police.get_string_size(contenu, HORIZONTAL_ALIGNMENT_LEFT, -1, bouton.get_theme_font_size("font_size")).x
 
 	func _draw() -> void:
 		var police := get_theme_font("font")
@@ -182,10 +192,7 @@ func _ready() -> void:
 	var colonne_onglet := VBoxContainer.new()
 	add_child(colonne_onglet)
 	_onglet = Onglet.new()
-	_onglet.texte = "MANŒUVRE  ·  M"
 	_onglet.focus_mode = Control.FOCUS_NONE
-	_onglet.custom_minimum_size = Vector2(30.0, 170.0)
-	_onglet.tooltip_text = "Panneau de manœuvre : ouvrir, fermer (M)"
 	_onglet.pressed.connect(basculer)
 	colonne_onglet.add_child(_onglet)
 
@@ -198,7 +205,9 @@ func _ready() -> void:
 	_contenu.add_child(colonne)
 
 	# Vitesses : pictogramme et valeurs en regard de l'avant, du milieu et de l'arrière.
-	colonne.add_child(_titre("MANŒUVRE", "M  fermer"))
+	var titre_manoeuvre := _titre("MANŒUVRE", "")
+	_aide_panneau = titre_manoeuvre.get_child(1) as Label
+	colonne.add_child(titre_manoeuvre)
 	var vitesses := _case(colonne)
 	var ligne := HBoxContainer.new()
 	ligne.add_theme_constant_override("separation", 6)
@@ -217,7 +226,9 @@ func _ready() -> void:
 	vitesses.add_child(_etiquette("Vitesses fond, en nœuds", &"Legende"))
 
 	# Prédiction : marche ou arrêt, intervalle, durée, état.
-	colonne.add_child(_titre("PRÉDICTION", "V  afficher, masquer"))
+	var titre_prediction := _titre("PRÉDICTION", "")
+	_aide_silhouettes = titre_prediction.get_child(1) as Label
+	colonne.add_child(titre_prediction)
 	var reglages := _case(colonne)
 	_bouton_prediction = _bouton("")
 	_bouton_prediction.pressed.connect(basculer_prediction)
@@ -234,11 +245,27 @@ func _ready() -> void:
 	_texte_statut.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	reglages.add_child(_texte_statut)
 
+	regler_touches(touche_panneau, touche_silhouettes)
 	charger_reglages()
 	effacer()
 
 
 # --- Interface du poste --------------------------------------------------------------------------------
+
+## Touches en vigueur du panneau et des silhouettes ("" : sans touche).
+func regler_touches(panneau: String, silhouettes: String) -> void:
+	touche_panneau = panneau
+	touche_silhouettes = silhouettes
+	if _onglet == null:
+		return
+	_onglet.texte = "MANŒUVRE" + ("  ·  " + panneau if not panneau.is_empty() else "")
+	_onglet.custom_minimum_size = Vector2(30.0, maxf(170.0, Onglet.longueur(_onglet, _onglet.texte) + 36.0))
+	_onglet.tooltip_text = "Panneau de manœuvre : ouvrir, fermer" + (" (%s)" % panneau if not panneau.is_empty() else "")
+	_onglet.queue_redraw()
+	_ecrire(_aide_panneau, (panneau + "  fermer") if not panneau.is_empty() else "")
+	_ecrire(_aide_silhouettes, (silhouettes + "  afficher, masquer") if not silhouettes.is_empty() else "")
+	_rafraichir()
+
 
 ## Ouvre ou ferme le panneau (bouton d'onglet, touche M) ; gardé dans les réglages.
 func basculer() -> void:
@@ -435,7 +462,8 @@ func _enregistrer() -> void:
 func _rafraichir() -> void:
 	if _texte_statut == null:
 		return
-	_bouton_prediction.text = "Silhouettes affichées (V)" if prediction_active else "Silhouettes masquées (V)"
+	var rappel := " (%s)" % touche_silhouettes if not touche_silhouettes.is_empty() else ""
+	_bouton_prediction.text = ("Silhouettes affichées" if prediction_active else "Silhouettes masquées") + rappel
 	_bouton_prediction.theme_type_variation = &"BoutonActif" if prediction_active else &""
 	var valeur_intervalle := intervalle()
 	var valeur_duree := duree()
@@ -452,7 +480,8 @@ func _rafraichir() -> void:
 	var texte := ""
 	var couleur := Habillage.TEXTE_ATTENUE
 	if not prediction_active:
-		texte = "Silhouettes masquées : V pour les afficher."
+		texte = "Silhouettes masquées : %s pour les afficher." % touche_silhouettes \
+				if not touche_silhouettes.is_empty() else "Silhouettes masquées."
 	else:
 		match _statut:
 			SANS_PREDICTION:

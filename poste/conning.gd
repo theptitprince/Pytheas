@@ -6,7 +6,11 @@
 # position WGS84 en degrés et minutes. Chiffres en police à chasse fixe.
 # Alertes publiées par le serveur (À TERRE, HORS ZONE) : bandeau clignotant, rouge ou orange.
 # Les étiquettes ne sont réécrites que si leur texte change (pas de remise en page inutile).
-# Plusieurs safrans ou hélices : la jauge montre le premier, le texte les donne tous (« 7,3° Td / 7,1° Td »).
+# Plusieurs safrans ou hélices : la jauge montre le premier, le texte les donne tous (« 7,3° Td / 7,1° Td »), une
+# seule fois s'ils s'écrivent de même (deux safrans d'un modèle à safran équivalent tournent du même angle).
+# Hélices nommées (0.5.0, bi-hélice) : une rangée par ligne d'arbres (« Bd », « Td »), sa jauge, régimes ordonné et
+# réel ; propulseurs latéraux : ordre et réel en pour cent du régime maximal (« 30 % Td » : l'étrave poussée vers
+# tribord), jauge de −100 à +100 %. Un navire sans hélice nommée ni propulseur garde le conning de la 0.4.0.
 class_name Conning
 extends VBoxContainer
 
@@ -14,11 +18,13 @@ const Protocole := preload("res://reseau/protocole.gd")
 const Unites := preload("res://socle/unites.gd")
 const Habillage := preload("res://poste/habillage.gd")
 const Jauge := preload("res://poste/jauge.gd")
+const Commandes := preload("res://poste/commandes.gd")
 
 ## Échelle de l'indicateur de giration (°/min) : couvre les girations d'un navire de commerce à la
 ## barre toute (de l'ordre de 30 °/min pour un VLCC, davantage pour un ferry) ; au-delà, flèche.
 const GIRATION_ECHELLE := 60.0
 const PERIODE_CLIGNOTEMENT := 0.5      # s, alertes
+const LARGEUR_VALEUR_LIGNE := 58.0     # px, régime d'une ligne d'arbres (« 168,4 » en chasse fixe)
 
 var _titre: Label
 var _cap: Label
@@ -33,6 +39,12 @@ var _jauge_barre: Jauge
 var _regime_ordonne: Label
 var _regime_reel: Label
 var _jauge_regime: Jauge
+var _colonne_regime: VBoxContainer
+var _lignes_regime: Array[Dictionary] = []    # par ligne d'arbres : {"rangee", "ordre", "reel" : Label, "jauge"}
+var _legendes_lignes: Array[Label] = []       # « ordre », « réel » en tête de la case, plusieurs lignes
+var _cases_propulseurs: Array[PanelContainer] = []
+var _propulseurs: Array[Dictionary] = []      # par propulseur : {"nom", "ordre", "reel" : Label, "jauge"}
+var _case_position: PanelContainer
 var _position: Label
 var _alertes: HBoxContainer
 var _a_terre: PanelContainer
@@ -42,6 +54,10 @@ var _hors_zone: PanelContainer
 func _ready() -> void:
 	add_theme_constant_override("separation", 5)
 	_titre = _etiquette("CONNING", &"Titre")
+	# Un titre de navire long (« Ferry bi-hélice de 100 m (étude de l'université d'Hiroshima) ») est coupé, pas la
+	# largeur du panneau élargie ; le titre entier est dans la bulle d'aide.
+	_titre.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_titre.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(_titre)
 
 	var grille := GridContainer.new()
@@ -65,13 +81,16 @@ func _ready() -> void:
 	_jauge_barre = _jauge(barre)
 
 	var regime := _case_large("RÉGIME tr/min")
+	_colonne_regime = regime
 	_regime_ordonne = _valeur(regime, "ordre")
 	_regime_reel = _valeur(regime, "réel")
 	_jauge_regime = _jauge(regime)
 	_jauge_regime.couleur_positive = Habillage.ACCENT
 	_jauge_regime.regler(0.0, 80.0, 5.0, 10.0)   # échelle d'attente, remplacée par celle du navire
 
-	_position = _valeur(_case_large("POSITION"), "")
+	var position := _case_large("POSITION")
+	_case_position = position.get_parent() as PanelContainer
+	_position = _valeur(position, "")
 
 	_alertes = HBoxContainer.new()
 	_alertes.add_theme_constant_override("separation", 5)
@@ -85,12 +104,16 @@ func _ready() -> void:
 ## Description du navire joué : titre et échelles des indicateurs de barre et de régime.
 func afficher_navire(description: Protocole.DescriptionNavire) -> void:
 	_ecrire(_titre, "CONNING — " + description.titre.to_upper())
+	_titre.tooltip_text = description.titre
 	var barre_max := rad_to_deg(description.barre_max)
 	_jauge_barre.regler(-barre_max, barre_max, 5.0, 10.0 if barre_max <= 40.0 else 20.0)
 	var regime_max := Unites.tours_par_minute(description.regime_max)
 	var regime_min := Unites.tours_par_minute(description.regime_min)
 	var etiquette := 10.0 if regime_max <= 120.0 else 50.0
 	_jauge_regime.regler(regime_min, maxf(regime_max, regime_min + 1.0), etiquette / 2.0, etiquette)
+	_construire_lignes(description, regime_min, maxf(regime_max, regime_min + 1.0), etiquette)
+	_construire_propulseurs(description)
+	effacer()
 
 
 ## État publié du navire joué.
@@ -111,6 +134,22 @@ func afficher_etat(etat: Protocole.EtatNavire) -> void:
 	_ecrire(_regime_reel, _liste(etat.regimes, false))
 	_jauge_regime.consigne = Unites.tours_par_minute(etat.regime_ordonne)
 	_jauge_regime.valeur = Unites.tours_par_minute(etat.regimes[0]) if not etat.regimes.is_empty() else NAN
+	for i in _lignes_regime.size():
+		var ligne := _lignes_regime[i]
+		var ordre := etat.regimes_ordonnes[i] if i < etat.regimes_ordonnes.size() else NAN
+		var reel := etat.regimes[i] if i < etat.regimes.size() else NAN
+		_ecrire(ligne["ordre"], Unites.nombre(Unites.tours_par_minute(ordre), 1))
+		_ecrire(ligne["reel"], Unites.nombre(Unites.tours_par_minute(reel), 1))
+		(ligne["jauge"] as Jauge).consigne = Unites.tours_par_minute(ordre)
+		(ligne["jauge"] as Jauge).valeur = Unites.tours_par_minute(reel)
+	for propulseur in _propulseurs:
+		var publie := etat.propulseur(propulseur["nom"])
+		var ordre := publie.ordre if publie != null else NAN
+		var reel := publie.reel if publie != null else NAN
+		_ecrire(propulseur["ordre"], Unites.texte_propulseur(ordre) if not is_nan(ordre) else "--- %")
+		_ecrire(propulseur["reel"], Unites.texte_propulseur(reel) if not is_nan(reel) else "--- %")
+		(propulseur["jauge"] as Jauge).consigne = ordre * 100.0
+		(propulseur["jauge"] as Jauge).valeur = reel * 100.0
 
 	_ecrire(_position, Unites.texte_position(etat.lat, etat.lon))
 
@@ -136,6 +175,16 @@ func effacer() -> void:
 	for jauge: Jauge in [_jauge_giration, _jauge_barre, _jauge_regime]:
 		jauge.valeur = NAN
 		jauge.consigne = NAN
+	for ligne in _lignes_regime:
+		_ecrire(ligne["ordre"], "--,-")
+		_ecrire(ligne["reel"], "--,-")
+		(ligne["jauge"] as Jauge).valeur = NAN
+		(ligne["jauge"] as Jauge).consigne = NAN
+	for propulseur in _propulseurs:
+		_ecrire(propulseur["ordre"], "--- %")
+		_ecrire(propulseur["reel"], "--- %")
+		(propulseur["jauge"] as Jauge).valeur = NAN
+		(propulseur["jauge"] as Jauge).consigne = NAN
 	_alertes.visible = false
 
 
@@ -162,6 +211,80 @@ func _process(_delta: float) -> void:
 	var opacite := opacite_alertes()
 	if _alertes.modulate.a != opacite:
 		_alertes.modulate.a = opacite
+
+
+# --- Construction selon le navire --------------------------------------------------------------------
+
+## Hélices nommées (au moins deux) : une rangée par ligne d'arbres dans la case du régime (nom, jauge, ordre, réel ;
+## « ordre » et « réel » écrits une fois en tête) ; les valeurs d'ensemble de la 0.4.0 (ordre, réels séparés par
+## « / ») et leur jauge sont alors masquées.
+func _construire_lignes(description: Protocole.DescriptionNavire, bas: float, haut: float, etiquette: float) -> void:
+	for ligne in _lignes_regime:
+		(ligne["rangee"] as Control).queue_free()
+	_lignes_regime.clear()
+	for legende in _legendes_lignes:
+		legende.queue_free()
+	_legendes_lignes.clear()
+	var plusieurs := description.helices.size() >= 2
+	var tete := _colonne_regime.get_child(0) as HBoxContainer
+	for i in range(1, tete.get_child_count()):
+		(tete.get_child(i) as Control).visible = not plusieurs
+	_jauge_regime.visible = not plusieurs
+	if not plusieurs:
+		return
+	for legende: String in ["ordre", "réel"]:
+		var petite := _etiquette(legende, &"Legende")
+		petite.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		petite.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		petite.custom_minimum_size = Vector2(LARGEUR_VALEUR_LIGNE, 0.0)
+		tete.add_child(petite)
+		_legendes_lignes.append(petite)
+	for helice in description.helices:
+		var rangee := HBoxContainer.new()
+		rangee.add_theme_constant_override("separation", 6)
+		_colonne_regime.add_child(rangee)
+		var nom := _etiquette(Commandes.nom_ligne(helice.nom), &"Legende")
+		nom.custom_minimum_size = Vector2(22.0, 0.0)
+		nom.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		if helice.nom == "babord" or helice.nom == "tribord":
+			nom.add_theme_color_override("font_color", Habillage.BABORD if helice.nom == "babord" else Habillage.TRIBORD)
+		rangee.add_child(nom)
+		var jauge := Jauge.new()
+		jauge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		jauge.couleur_positive = Habillage.ACCENT
+		jauge.regler(bas, haut, etiquette / 2.0, etiquette)
+		rangee.add_child(jauge)
+		var ordre := _petite_valeur(rangee)
+		var reel := _petite_valeur(rangee)
+		_lignes_regime.append({"rangee": rangee, "ordre": ordre, "reel": reel, "jauge": jauge})
+
+
+## Propulseurs latéraux : une case par propulseur, entre le régime et la position.
+func _construire_propulseurs(description: Protocole.DescriptionNavire) -> void:
+	for boite in _cases_propulseurs:
+		boite.queue_free()
+	_cases_propulseurs.clear()
+	_propulseurs.clear()
+	for propulseur in description.propulseurs:
+		var colonne := _case_large("PROPULSEUR " + Commandes.nom_propulseur(propulseur.nom).to_upper())
+		var boite := colonne.get_parent() as PanelContainer
+		move_child(boite, _case_position.get_index())
+		_cases_propulseurs.append(boite)
+		var ordre := _valeur(colonne, "ordre")
+		var reel := _valeur(colonne, "réel")
+		var jauge := _jauge(colonne)
+		jauge.regler(-100.0, 100.0, 10.0, 50.0)
+		_propulseurs.append({"nom": propulseur.nom, "ordre": ordre, "reel": reel, "jauge": jauge})
+
+
+## Valeur d'une rangée de ligne d'arbres, alignée sous sa légende de tête.
+func _petite_valeur(rangee: HBoxContainer) -> Label:
+	var valeur := _etiquette("", &"ValeurMoyenne")
+	valeur.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	valeur.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	valeur.custom_minimum_size = Vector2(LARGEUR_VALEUR_LIGNE, 0.0)
+	rangee.add_child(valeur)
+	return valeur
 
 
 # --- Construction --------------------------------------------------------------------------------
@@ -245,11 +368,14 @@ static func _ecrire(etiquette: Label, texte: String) -> void:
 
 
 ## Barres (rad, « 7,3° Td ») de chaque safran, ou régimes (tr/s, affichés en tr/min) de chaque hélice,
-## séparés par « / » ; tirets s'il n'y en a aucun.
+## séparés par « / », chaque texte une fois (« 7,3° Td » pour deux safrans au même angle) ; tirets s'il n'y en a
+## aucun.
 static func _liste(valeurs: PackedFloat64Array, barres: bool) -> String:
 	if valeurs.is_empty():
 		return "---"
 	var textes := PackedStringArray()
 	for valeur in valeurs:
-		textes.append(Unites.texte_barre(valeur) if barres else Unites.nombre(Unites.tours_par_minute(valeur), 1))
-	return " / ".join(textes)
+		var texte := Unites.texte_barre(valeur) if barres else Unites.nombre(Unites.tours_par_minute(valeur), 1)
+		if textes.is_empty() or not textes.has(texte):
+			textes.append(texte)
+	return " / ".join(textes) if textes.size() > 1 else textes[0]

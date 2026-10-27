@@ -15,7 +15,11 @@
 #      Etat…) pour le poste. Un message non conforme est écarté en entier avec son motif, jamais appliqué à moitié.
 #      Règle propre au poste, que la spécification permet : un état dont un nombre est null (calcul divergent) est
 #      illisible et écarté, sauf route_fond, v_avant et v_arriere (null : sans objet, ou non publiées par un serveur
-#      0.3.0), qui deviennent NAN, comme profondeur.
+#      0.3.0), qui deviennent NAN, comme profondeur ; les régimes ordonnés par hélice et l'ordre et le réel des
+#      propulseurs (0.5.0) sont des nombres de l'état comme les autres.
+# Bi-hélice (0.5.0, ajouts compatibles) : navires.helices (hélices nommées, commandes regime_<nom>),
+# navires.propulseurs (propulseurs latéraux, commandes propulseur_<nom>), etat.regimes_ordonnes, etat.propulseurs ;
+# tous facultatifs, à leur défaut pour un serveur 0.4.0 ou un navire à une hélice.
 # Le motif d'un défaut donne le chemin du champ (« navires[0].u : champ absent »).
 # Le texte JSON est lu par reseau/json_strict.gd, pas par la classe JSON de Godot : syntaxe stricte de la RFC 8259
 # et nombres arrondis au plus près, donc les mêmes doubles que Python, au bit près (la classe JSON de Godot admet
@@ -48,6 +52,15 @@ const IMBRICATION_MAX := 32             # niveaux d'objets et de tableaux d'une 
 
 ## Accélération maximale acceptée par le serveur (ACCELERATION_MAX de pytheas/serveur/boucle.py).
 const ACCELERATION_MAX := 20.0
+## Ordre d'un propulseur latéral (0.5.0) : fraction de son régime maximal, bornée à ±ORDRE_PROPULSEUR_MAX.
+const ORDRE_PROPULSEUR_MAX := 1.0
+
+## Commandes des navires (message ordres) : regime ordonne toutes les lignes d'arbres ; regime_<nom> une ligne d'un
+## navire à hélices nommées, propulseur_<nom> un propulseur latéral (0.5.0).
+const COMMANDE_BARRE := "barre"
+const COMMANDE_REGIME := "regime"
+const PREFIXE_REGIME := "regime_"
+const PREFIXE_PROPULSEUR := "propulseur_"
 
 const BONJOUR := "bonjour"
 const BIENVENUE := "bienvenue"
@@ -152,6 +165,19 @@ class PositionTransmetteur:
 	var regime := 0.0              # tr/s
 
 
+## Hélice nommée d'un navire à plusieurs lignes d'arbres (message navires, champ helices).
+class Helice:
+	var nom := ""                  # « babord », « tribord » : commande regime_<nom>
+	var y := 0.0                   # m, ordonnée de l'hélice (> 0 : tribord)
+
+
+## Propulseur latéral (message navires, champ propulseurs).
+class Propulseur:
+	var nom := ""                  # « etrave » : commande propulseur_<nom>
+	var x := 0.0                   # m, abscisse (> 0 : sur l'avant du milieu)
+	var poussee_max := 0.0         # N
+
+
 ## Description d'un navire de l'exercice (une entrée du message navires).
 class DescriptionNavire:
 	var nom := ""
@@ -170,6 +196,10 @@ class DescriptionNavire:
 	var regime_max := 0.0          # tr/s
 	var transmetteur: Array[PositionTransmetteur] = []   # régime croissant
 	var commandes := PackedStringArray()
+	## Hélices nommées (bi-hélice) ; vide : une hélice sans nom, commandée par regime (serveur 0.4.0 compris).
+	var helices: Array[Helice] = []
+	## Propulseurs latéraux, dans l'ordre du navire ; vide : aucun.
+	var propulseurs: Array[Propulseur] = []
 
 
 ## navires : tous les navires de l'exercice.
@@ -203,13 +233,30 @@ class EtatNavire:
 	var v_arriere := NAN           # NAN : non publiée (serveur 0.3.0)
 	var barre_ordonnee := 0.0      # rad
 	var barres := PackedFloat64Array()     # rad, barre réelle de chaque safran
-	var regime_ordonne := 0.0      # tr/s
+	var regime_ordonne := 0.0      # tr/s (moyenne des régimes ordonnés de plusieurs hélices)
 	var regimes := PackedFloat64Array()    # tr/s, régime réel de chaque hélice
+	## tr/s, régime ordonné de chaque hélice (défaut : regime_ordonne pour chacune de regimes).
+	var regimes_ordonnes := PackedFloat64Array()
+	var propulseurs: Array[EtatPropulseur] = []   # dans l'ordre de la description du navire
 	var alertes := PackedStringArray()
 
 	## Convergence des méridiens γ = cap vrai − cap grille, ramenée dans ]−π, π].
 	func convergence() -> float:
 		return wrapf(cap_vrai - cap_grille, -PI, PI)
+
+	## État publié du propulseur `nom`, null s'il ne l'est pas.
+	func propulseur(nom: String) -> EtatPropulseur:
+		for etat in propulseurs:
+			if etat.nom == nom:
+				return etat
+		return null
+
+
+## État publié d'un propulseur latéral : fractions du régime maximal, de −1 à +1 (> 0 : l'étrave vers tribord).
+class EtatPropulseur:
+	var nom := ""
+	var ordre := 0.0               # ordonnée
+	var reel := 0.0                # réelle (montée du propulseur)
 
 
 ## Vent ou courant uniforme, en convention marine : vitesse (m/s) et direction vraie (rad) ; le vent par la
@@ -588,7 +635,8 @@ static func bonjour(version: String) -> Dictionary:
 	return {"type": BONJOUR, "protocole": PROTOCOLE, "client": CLIENT, "version": version, "role": ROLE_POSTE}
 
 
-## ordres : seules les commandes présentes changent (valeurs SI : barre en rad, régime en tr/s).
+## ordres : seules les commandes présentes changent (valeurs SI : barre en rad, régimes en tr/s, propulseurs en
+## fraction de −1 à +1).
 static func ordres(id: int, navire: String, valeurs: Dictionary) -> Dictionary:
 	return {"type": ORDRES, "id": id, "navire": navire, "ordres": valeurs}
 
@@ -850,10 +898,33 @@ static func _canonique_navires(m: Dictionary, l: Lecteur) -> Dictionary:
 			transmetteur.append({"position": position, "libelle": libelle, "regime": regime})
 		nv["transmetteur"] = transmetteur
 		nv["commandes"] = l.textes(o, "commandes", chemin)
+		# Bi-hélice (0.5.0) : hélices nommées et propulseurs latéraux, facultatifs (défaut : aucun).
+		nv["helices"] = _objets_facultatifs(o, "helices", chemin, l, func(h: Dictionary, ch: String) -> Dictionary:
+				return {"nom": l.texte(h, "nom", ch), "y": l.nombre(h, "y", ch)})
+		nv["propulseurs"] = _objets_facultatifs(o, "propulseurs", chemin, l,
+				func(p: Dictionary, ch: String) -> Dictionary:
+					return {"nom": l.texte(p, "nom", ch), "x": l.nombre(p, "x", ch),
+							"poussee_max": l.nombre(p, "poussee_max", ch)})
 		if not l.valide():
 			return {}
 		liste.append(nv)
 	return {"type": NAVIRES, "navires": liste}
+
+
+## Tableau facultatif d'objets (défaut []) : chaque élément est lu par `lire(objet, chemin de l'élément)`.
+static func _objets_facultatifs(o: Dictionary, cle: String, chemin: String, l: Lecteur, lire: Callable) -> Array:
+	var resultat := []
+	if not o.has(cle) or not l.valide():
+		return resultat
+	var elements := l.tableau(o, cle, chemin)
+	for j in elements.size():
+		var element := l.element_objet(elements, j, chemin + cle)
+		if not l.valide():
+			return []
+		resultat.append(lire.call(element, "%s%s[%d]." % [chemin, cle, j]))
+		if not l.valide():
+			return []
+	return resultat
 
 
 static func _canonique_accuse(m: Dictionary, l: Lecteur) -> Dictionary:
@@ -892,6 +963,19 @@ static func _canonique_etat(m: Dictionary, l: Lecteur) -> Dictionary:
 		nv["barres"] = l.nombres_ou_null(o, "barres", chemin)
 		nv["regime_ordonne"] = l.nombre_ou_null(o, "regime_ordonne", chemin)
 		nv["regimes"] = l.nombres_ou_null(o, "regimes", chemin)
+		# Bi-hélice (0.5.0) : régime ordonné de chaque hélice, facultatif (défaut : regime_ordonne répété autant de
+		# fois que regimes) ; propulseurs latéraux, facultatifs (défaut []).
+		if o.has("regimes_ordonnes"):
+			nv["regimes_ordonnes"] = l.nombres_ou_null(o, "regimes_ordonnes", chemin)
+		else:
+			var repetes := []
+			for _helice in (nv["regimes"] as Array).size():
+				repetes.append(nv["regime_ordonne"])
+			nv["regimes_ordonnes"] = repetes
+		nv["propulseurs"] = _objets_facultatifs(o, "propulseurs", chemin, l,
+				func(p: Dictionary, ch: String) -> Dictionary:
+					return {"nom": l.texte(p, "nom", ch), "ordre": l.nombre_ou_null(p, "ordre", ch),
+							"reel": l.nombre_ou_null(p, "reel", ch)})
 		nv["alertes"] = l.textes(o, "alertes", chemin)
 		if not l.valide():
 			return {}
@@ -1043,6 +1127,17 @@ static func lire_navires(m: Dictionary, l: Lecteur) -> Navires:
 			position.regime = p["regime"]
 			nv.transmetteur.append(position)
 		nv.commandes = PackedStringArray(o["commandes"])
+		for h: Dictionary in o["helices"]:
+			var helice := Helice.new()
+			helice.nom = h["nom"]
+			helice.y = h["y"]
+			nv.helices.append(helice)
+		for p: Dictionary in o["propulseurs"]:
+			var propulseur := Propulseur.new()
+			propulseur.nom = p["nom"]
+			propulseur.x = p["x"]
+			propulseur.poussee_max = p["poussee_max"]
+			nv.propulseurs.append(propulseur)
 		resultat.liste.append(nv)
 	return resultat
 
@@ -1083,6 +1178,16 @@ static func lire_etat(m: Dictionary, l: Lecteur) -> Etat:
 		en.barres = _finis(o, "barres", chemin, l)
 		en.regime_ordonne = _fini(o, "regime_ordonne", chemin, l)
 		en.regimes = _finis(o, "regimes", chemin, l)
+		en.regimes_ordonnes = _finis(o, "regimes_ordonnes", chemin, l)
+		var propulseurs: Array = o["propulseurs"]
+		for j in propulseurs.size():
+			var p: Dictionary = propulseurs[j]
+			var chemin_propulseur := "%spropulseurs[%d]." % [chemin, j]
+			var ep := EtatPropulseur.new()
+			ep.nom = p["nom"]
+			ep.ordre = _fini(p, "ordre", chemin_propulseur, l)
+			ep.reel = _fini(p, "reel", chemin_propulseur, l)
+			en.propulseurs.append(ep)
 		en.alertes = PackedStringArray(o["alertes"])
 		if not l.valide():
 			return etat

@@ -100,6 +100,13 @@ static func texte_regime(regime: float) -> String:
 	return nombre(tours_par_minute(regime), 1) + " tr/min"
 
 
+## Propulseur latéral (fraction du régime maximal, > 0 : l'étrave vers tribord) en pour cent : « 30 % Td »,
+## « 20 % Bd », « 0 % ».
+static func texte_propulseur(fraction: float) -> String:
+	var pour_cent := fraction * 100.0
+	return nombre(absf(pour_cent), 0) + " %" + _bord(pour_cent, 0)
+
+
 ## Distance (m) : en milles à partir d'un mille (« 1,25 M »), en encablures en dessous (« 4,6 enc »).
 static func texte_distance(distance: float) -> String:
 	if is_nan(distance) or is_inf(distance):

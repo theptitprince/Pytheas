@@ -9,13 +9,21 @@
 # Silhouettes prédites sur la carte : la dernière prédiction de la session, si l'utilisateur ne l'a pas
 # coupée (touche V) et si elle n'est pas périmée (ClientPytheas.prediction_courante).
 # Sans serveur, il le dit en clair et réessaie toutes les 2 s ; rien ne gèle.
-# Clavier : tout le poste, aucun contrôle ne prend le focus (liste dans AIDE, affichée par F1) ; les
-# lettres sont lues par keycode (sous Windows, la touche virtuelle suit la disposition : M de l'AZERTY).
+# Clavier : tout le poste, aucun contrôle ne prend le focus ; table des touches reconfigurable
+# (entrees/touches.gd, fenêtre de réglage entrees/fenetre_touches.gd ouverte par F2 ou le bouton « Touches ») :
+# lettres et chiffres à leur position sur le clavier, affichés selon sa disposition (AZERTY, QWERTY) ; l'aide F1
+# (lignes AIDE) donne les touches en vigueur, comme les rappels des panneaux. Échap ferme l'aide.
+# Navire à plusieurs lignes d'arbres ou à propulseur (0.5.0) : leviers par ligne et propulseur au panneau de
+# commandes, au conning et au pupitre vu du haut (incrustation sur la carte, masquée par défaut, Tab) ; un navire
+# sans hélice nommée ni propulseur garde le poste de la 0.4.0.
 # Arguments : poste/arguments.gd (--environnement-essai : vent et courant d'essai envoyés à l'ouverture de
 # session, accusé écrit sur la sortie standard). Avec --quitter-apres S, le poste quitte après S s d'horloge en
 # écrivant sur la sortie standard la ligne de bilan (contrat J1b § 3.6, complétée en 0.4.0) :
 #   PHILEAS bilan connecte=<true|false> etats=<n> zone=<true|false> navires=<true|false> dernier_pas=<n> erreurs=<n>
 # suivi, sur la même ligne, de « predictions=<n> » (0.4.0).
+# --ordres-essai : barre et régime d'une position médiane (« ordres d'essai accusés … barre=… regime=… ») ; pour un
+# navire à plusieurs lignes d'arbres (0.5.0), régime de chaque ligne (positions voisines) et propulseurs à 30 %
+# vers tribord, accusés de même (« barre=… regime_babord=… regime_tribord=… propulseur_etrave=… », clés triées).
 # connecte, zone, navires : session en cours au moment du bilan ; etats : états acceptés depuis le
 # démarrage ; dernier_pas : −1 sans état ; erreurs : messages illisibles, erreurs et refus du serveur ;
 # predictions : prédictions acceptées depuis le démarrage (numéros nouveaux, renvois non comptés).
@@ -36,27 +44,48 @@ const Commandes := preload("res://poste/commandes.gd")
 const Manoeuvre := preload("res://poste/manoeuvre.gd")
 const Environnement := preload("res://poste/environnement.gd")
 const IndicateurEnvironnement := preload("res://poste/indicateur_environnement.gd")
+const Pupitre := preload("res://poste/pupitre.gd")
+const TableTouches := preload("res://entrees/touches.gd")
+const FenetreTouches := preload("res://entrees/fenetre_touches.gd")
 
-## Touches du poste et leur rôle (aide F1).
+## Lignes de l'aide F1 : actions de la table des touches (touches en vigueur : toutes pour une action seule, la
+## première de chacune pour un groupe) ou geste fixe, rôle, et condition éventuelle : "une" pour un navire à une
+## ligne d'arbres, "lignes" pour plusieurs, "propulseur" avec un propulseur d'étrave commandé.
 const AIDE := [
-	["← →", "Barre : 1° vers bâbord, vers tribord"],
-	["Maj + ← →", "Barre : 5°"],
-	["0", "Barre à zéro"],
-	["↑ ↓", "Transmetteur : position voisine"],
-	["P  ou  Espace", "Pause, reprise de la simulation"],
-	["1  2  3  4  5", "Accélération ×1, ×2, ×5, ×10, ×20"],
-	["M", "Panneau de manœuvre : ouvrir, fermer"],
-	["V", "Silhouettes prédites : afficher, masquer"],
-	["E", "Panneau d'environnement (vent, courant) : ouvrir, fermer"],
+	[["barre_babord_1", "barre_tribord_1"], "Barre : 1° vers bâbord, vers tribord"],
+	[["barre_babord_5", "barre_tribord_5"], "Barre : 5°"],
+	[["barre_zero"], "Barre à zéro"],
+	[["transmetteurs_plus", "transmetteurs_moins"], "Transmetteur : position voisine", "une"],
+	[["transmetteurs_plus", "transmetteurs_moins"], "Transmetteurs, toutes les lignes : cran voisin", "lignes"],
+	[["transmetteur_babord_plus", "transmetteur_babord_moins"], "Transmetteur bâbord : un cran en avant, en arrière",
+		"lignes"],
+	[["transmetteur_tribord_plus", "transmetteur_tribord_moins"],
+		"Transmetteur tribord : un cran en avant, en arrière", "lignes"],
+	[["propulseur_babord", "propulseur_tribord", "propulseur_zero"],
+		"Propulseur d'étrave : 10 % vers bâbord, vers tribord ; zéro", "propulseur"],
+	[["pause"], "Pause, reprise de la simulation"],
+	[["acceleration_1", "acceleration_2", "acceleration_5", "acceleration_10", "acceleration_20"],
+		"Accélération ×1, ×2, ×5, ×10, ×20"],
+	[["panneau_manoeuvre"], "Panneau de manœuvre : ouvrir, fermer"],
+	[["silhouettes"], "Silhouettes prédites : afficher, masquer"],
+	[["panneau_environnement"], "Panneau d'environnement (vent, courant) : ouvrir, fermer"],
+	[["pupitre"], "Pupitre vu du haut (leviers, barre) : afficher, masquer"],
 	["Molette", "Zoom autour du curseur (du navire s'il est suivi)"],
-	["+  −", "Zoom autour du centre de la carte"],
+	[["zoom_plus", "zoom_moins"], "Zoom autour du centre de la carte"],
 	["Bouton droit ou milieu", "Glisser : déplacer la carte"],
-	["C", "Suivre le navire, ou vue libre"],
-	["Origine", "Vue de toute la zone"],
-	["F11", "Plein écran"],
-	["F1", "Afficher, masquer cette aide"],
+	[["suivre"], "Suivre le navire, ou vue libre"],
+	[["voir_zone"], "Vue de toute la zone"],
+	[["plein_ecran"], "Plein écran"],
+	[["touches"], "Réglage des touches"],
+	[["aide"], "Afficher, masquer cette aide"],
 	["Échap", "Masquer cette aide"],
 ]
+## Actions d'accélération de la table et leur facteur.
+const ACCELERATIONS := {
+	"acceleration_1": 1.0, "acceleration_2": 2.0, "acceleration_5": 5.0, "acceleration_10": 10.0,
+	"acceleration_20": 20.0,
+}
+const PROPULSEUR_ESSAI := 0.3           # fraction, propulseurs d'essai (--ordres-essai), vers tribord
 const DUREE_NOTIFICATION := 6.0        # s
 const HAUT_BANDEAU_ALERTE := 14.0      # px du haut de la carte (poste.tscn) quand il ne coupe pas l'indicateur
 const ECART_BANDEAU_ALERTE := 8.0      # px entre le bandeau d'alerte et l'indicateur de vent et de courant
@@ -69,6 +98,8 @@ const VENT_ESSAI_NOEUDS := 20.0
 const VENT_ESSAI_DIRECTION := 270.0     # degrés vrais, d'où il vient
 const COURANT_ESSAI_NOEUDS := 1.5
 const COURANT_ESSAI_DIRECTION := 90.0   # degrés vrais, vers où il porte
+const HAUT_NOTIFICATION := 36.0         # px, notification en bas de la carte (poste.tscn)
+const BAS_NOTIFICATION := 48.0          # px du bas de la carte, sans pupitre
 
 ## Faux pour les essais : aucune connexion n'est ouverte au démarrage.
 var connexion_automatique := true
@@ -83,7 +114,11 @@ var version_exportee := OS.has_feature("template")
 @onready var _environnement: Environnement = %Environnement
 @onready var _indicateur: IndicateurEnvironnement = %IndicateurEnvironnement
 @onready var _bandeau_alerte: PanelContainer = %BandeauAlerte
+@onready var _pupitre: Pupitre = %Pupitre
+@onready var _fenetre_touches: FenetreTouches = %FenetreTouches
 
+## Table des touches du poste (relue de user://touches.cfg au démarrage).
+var touches := TableTouches.new()
 var _arguments := ArgumentsPoste.new()
 var _interpolateur := Interpolateur.new()
 var _description: Protocole.DescriptionNavire = null
@@ -94,7 +129,9 @@ var _compte_etats := 0
 var _etats_par_seconde := 0
 var _fin_seconde_ms := 0
 var _id_ordres_essai := -1
+var _ordres_essai := {}                 # ordres d'essai envoyés (journal de l'accusé)
 var _id_environnement_essai := -1
+var _prochaine_disposition_ms := 0
 var _quitte := false
 ## s de simulation : l'interpolateur fige la pose à l'heure du dernier état plus EXTRAPOLATION_MAX s d'horloge
 ## (nulles en pause), alors que son heure affichée continue d'avancer ; les silhouettes prennent l'heure de la
@@ -128,8 +165,12 @@ func _ready() -> void:
 	_client.fin_recue.connect(_sur_fin)
 	_commandes.client = _client
 	_environnement.client = _client
+	_pupitre.commandes = _commandes
+	_fenetre_touches.table = touches
+	touches.changee.connect(_appliquer_touches)
 	(%BoutonAide as Button).pressed.connect(_basculer_aide)
-	_remplir_aide()
+	(%BoutonTouches as Button).pressed.connect(ouvrir_touches)
+	_appliquer_touches()
 	_commandes.activer(false)
 	_environnement.activer(false)
 	_afficher_alertes(null)
@@ -152,6 +193,10 @@ func _process(_delta: float) -> void:
 		if _bandeau_alerte.modulate.a != opacite:
 			_bandeau_alerte.modulate.a = opacite
 		_placer_bandeau_alerte()
+	_placer_notification()
+	if maintenant >= _prochaine_disposition_ms:
+		_prochaine_disposition_ms = maintenant + 1000
+		touches.verifier_disposition()
 	if maintenant >= _fin_seconde_ms:
 		_etats_par_seconde = _compte_etats
 		_compte_etats = 0
@@ -172,84 +217,91 @@ func _notification(quoi: int) -> void:
 
 # --- Clavier ---------------------------------------------------------------------------------------
 
+## Appui d'une touche : son action dans la table des touches (une touche tenue ne répète que les actions qui
+## l'admettent) ; Échap masque l'aide. La fenêtre de réglage des touches, ouverte, prend le clavier avant le poste.
 func _unhandled_key_input(event: InputEvent) -> void:
 	var touche := event as InputEventKey
 	if touche == null or not touche.pressed:
 		return
-	var traitee := true
-	match touche.keycode:
-		KEY_F1:
-			_basculer_aide()
-		KEY_ESCAPE:
-			traitee = (%Aide as Control).visible
+	if touche.keycode == KEY_ESCAPE or touche.physical_keycode == KEY_ESCAPE:
+		if (%Aide as Control).visible:
 			(%Aide as Control).visible = false
-		KEY_F11:
+			get_viewport().set_input_as_handled()
+		return
+	var action := touches.action(touche)
+	if action.is_empty():
+		return
+	get_viewport().set_input_as_handled()
+	if not touche.echo or touches.repetee(action):
+		executer(action)
+
+
+## Exécute une action de la table des touches.
+func executer(action: String) -> void:
+	match action:
+		"barre_babord_1":
+			_commandes.barre_de(-1.0)
+		"barre_tribord_1":
+			_commandes.barre_de(1.0)
+		"barre_babord_5":
+			_commandes.barre_de(-5.0)
+		"barre_tribord_5":
+			_commandes.barre_de(5.0)
+		"barre_zero":
+			_commandes.barre_a(0.0)
+		"transmetteurs_plus":
+			_commandes.transmetteur(1)
+		"transmetteurs_moins":
+			_commandes.transmetteur(-1)
+		"transmetteur_babord_plus":
+			_commandes.transmetteur_ligne(_commandes.ligne("babord"), 1)
+		"transmetteur_babord_moins":
+			_commandes.transmetteur_ligne(_commandes.ligne("babord"), -1)
+		"transmetteur_tribord_plus":
+			_commandes.transmetteur_ligne(_commandes.ligne("tribord"), 1)
+		"transmetteur_tribord_moins":
+			_commandes.transmetteur_ligne(_commandes.ligne("tribord"), -1)
+		"propulseur_babord":
+			_commandes.propulseur_de(-1.0)
+		"propulseur_tribord":
+			_commandes.propulseur_de(1.0)
+		"propulseur_zero":
+			_commandes.propulseur_zero()
+		"pause":
+			_commandes.basculer_pause()
+		"panneau_manoeuvre":
+			_manoeuvre.basculer()
+		"silhouettes":
+			_manoeuvre.basculer_prediction()
+		"panneau_environnement":
+			_environnement.basculer()
+		"pupitre":
+			_pupitre.basculer()
+			_placer_notification()
+		"suivre":
+			_carte.basculer_suivi()
+		"voir_zone":
+			_carte.voir_zone()
+		"zoom_plus":
+			_carte.zoomer(Carte2D.FACTEUR_ZOOM)
+		"zoom_moins":
+			_carte.zoomer(1.0 / Carte2D.FACTEUR_ZOOM)
+		"plein_ecran":
 			var fenetre := get_window()
 			fenetre.mode = Window.MODE_WINDOWED if fenetre.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
-		KEY_LEFT:
-			_commandes.barre_de(-5.0 if touche.shift_pressed else -1.0)
-		KEY_RIGHT:
-			_commandes.barre_de(5.0 if touche.shift_pressed else 1.0)
-		KEY_UP:
-			if not touche.echo:
-				_commandes.transmetteur(1)
-		KEY_DOWN:
-			if not touche.echo:
-				_commandes.transmetteur(-1)
-		KEY_P, KEY_SPACE:
-			if not touche.echo:
-				_commandes.basculer_pause()
-		KEY_C:
-			if not touche.echo:
-				_carte.basculer_suivi()
-		KEY_M:
-			if not touche.echo:
-				_manoeuvre.basculer()
-		KEY_V:
-			if not touche.echo:
-				_manoeuvre.basculer_prediction()
-		KEY_E:
-			if not touche.echo:
-				_environnement.basculer()
-		KEY_HOME:
-			_carte.voir_zone()
-		KEY_PLUS, KEY_EQUAL, KEY_KP_ADD:
-			_carte.zoomer(Carte2D.FACTEUR_ZOOM)
-		KEY_MINUS, KEY_KP_SUBTRACT:
-			_carte.zoomer(1.0 / Carte2D.FACTEUR_ZOOM)
+		"touches":
+			ouvrir_touches()
+		"aide":
+			_basculer_aide()
 		_:
-			# Chiffres d'abord : sous Windows, la touche 1 du tchèque porte l'étiquette KEY_PLUS. Ensuite
-			# l'AZERTY sous Windows : la touche 6/- donne keycode KEY_6, seule l'étiquette vaut KEY_MINUS.
-			traitee = _touche_chiffre(touche)
-			if not traitee:
-				if touche.key_label == KEY_MINUS:
-					_carte.zoomer(1.0 / Carte2D.FACTEUR_ZOOM)
-					traitee = true
-				elif touche.key_label == KEY_PLUS:
-					_carte.zoomer(Carte2D.FACTEUR_ZOOM)
-					traitee = true
-	if traitee:
-		get_viewport().set_input_as_handled()
+			if ACCELERATIONS.has(action):
+				_commandes.regler_acceleration(float(ACCELERATIONS[action]))
 
 
-## Chiffres : 0 barre à zéro, 1 à 5 accélération. Rangée du haut (aussi en AZERTY, par la position
-## physique de la touche) ou pavé numérique.
-func _touche_chiffre(touche: InputEventKey) -> bool:
-	var chiffre := -1
-	if touche.keycode >= KEY_0 and touche.keycode <= KEY_9:
-		chiffre = touche.keycode - KEY_0
-	elif touche.keycode >= KEY_KP_0 and touche.keycode <= KEY_KP_9:
-		chiffre = touche.keycode - KEY_KP_0
-	elif touche.physical_keycode >= KEY_0 and touche.physical_keycode <= KEY_9:
-		chiffre = touche.physical_keycode - KEY_0
-	if chiffre == 0:
-		_commandes.barre_a(0.0)
-		return true
-	if chiffre >= 1 and chiffre <= Commandes.ACCELERATIONS.size():
-		if not touche.echo:
-			_commandes.regler_acceleration(Commandes.ACCELERATIONS[chiffre - 1])
-		return true
-	return false
+## Ouvre la fenêtre de réglage des touches (l'aide se ferme).
+func ouvrir_touches() -> void:
+	(%Aide as Control).visible = false
+	_fenetre_touches.ouvrir()
 
 
 # --- Messages du client ------------------------------------------------------------------------------
@@ -266,6 +318,7 @@ func _sur_etat_connexion(etat: String, _message: String) -> void:
 		# dernière position connue du navire, sous le message de connexion).
 		_conning.effacer()
 		_manoeuvre.effacer()
+		_pupitre.afficher_etat(null)
 		_indicateur.regler(null, 0.0)
 		_afficher_alertes(null)
 		(%Heure as Label).text = "--:--:--"
@@ -284,6 +337,7 @@ func _sur_bienvenue(bienvenue: Protocole.Bienvenue) -> void:
 	_manoeuvre.regler_horizon(bienvenue.prediction.horizon if bienvenue.prediction != null else NAN)
 	_description = null
 	_id_ordres_essai = -1
+	_ordres_essai = {}
 	_id_environnement_essai = -1
 	var scenario := bienvenue.scenario_titre
 	if bienvenue.scenario_titre != bienvenue.scenario_nom:
@@ -316,6 +370,8 @@ func _sur_navires(navires: Protocole.Navires) -> void:
 	_conning.afficher_navire(_description)
 	_commandes.afficher_navire(_description)
 	_manoeuvre.afficher_navire(_description)
+	_pupitre.afficher_navire(_description)
+	_remplir_aide()
 
 
 func _sur_etat(etat: Protocole.Etat) -> void:
@@ -326,6 +382,7 @@ func _sur_etat(etat: Protocole.Etat) -> void:
 		_interpolateur.ajouter(navire, etat.heure, etat.pause, etat.acceleration, Time.get_ticks_usec() / 1e6)
 		_heure_pose_max = etat.heure + Interpolateur.EXTRAPOLATION_MAX * (0.0 if etat.pause else etat.acceleration)
 		_conning.afficher_etat(navire)
+	_pupitre.afficher_etat(navire)
 	_manoeuvre.afficher_etat(navire)
 	_commandes.afficher_etat(etat, navire)
 	_environnement.afficher_etat(etat)
@@ -348,8 +405,11 @@ func _sur_accuse(accuse: Protocole.Accuse) -> void:
 	_commandes.recevoir_accuse(accuse)
 	_environnement.recevoir_accuse(accuse)
 	if accuse.id == _id_ordres_essai:
-		print("PHILEAS ordres d'essai accusés (id %d) : barre=%.6f regime=%.6f" % [
-			accuse.id, float(accuse.ordres.get("barre", NAN)), float(accuse.ordres.get("regime", NAN))])
+		if _ordres_essai.has("regime"):
+			print("PHILEAS ordres d'essai accusés (id %d) : barre=%.6f regime=%.6f" % [
+				accuse.id, float(accuse.ordres.get("barre", NAN)), float(accuse.ordres.get("regime", NAN))])
+		else:
+			print("PHILEAS ordres d'essai accusés (id %d) : %s" % [accuse.id, _texte_ordres(accuse.ordres)])
 	if accuse.id == _id_environnement_essai and accuse.environnement != null:
 		print("PHILEAS environnement d'essai accusé (id %d) : %s" % [accuse.id, _texte_reglages(accuse.environnement)])
 
@@ -496,14 +556,33 @@ func _notifier(texte: String) -> void:
 	_fin_notification_ms = Time.get_ticks_msec() + roundi(DUREE_NOTIFICATION * 1000.0)
 
 
+## Notification en bas de la carte, remontée au-dessus du pupitre vu du haut quand il est affiché ; la carte
+## réserve la hauteur du pupitre (centre de la vue au milieu de la partie libre).
+func _placer_notification() -> void:
+	var notification := %Notification as Control
+	var bas := BAS_NOTIFICATION
+	var pupitre := _pupitre.rectangle_sur_la_carte()
+	_carte.regler_marge_basse(_carte.size.y - pupitre.position.y if pupitre.has_area() else 0.0)
+	if pupitre.has_area():
+		bas = _carte.size.y - pupitre.position.y + 8.0
+	if notification.offset_bottom != -bas:
+		notification.offset_bottom = -bas
+		notification.offset_top = -bas - HAUT_NOTIFICATION
+
+
 func _basculer_aide() -> void:
 	var aide := %Aide as Control
 	aide.visible = not aide.visible
 
 
+## Lignes de l'aide F1, avec les touches en vigueur ; celles du bi-hélice et du propulseur seulement pour un navire
+## qui en a (une seule ligne d'arbres hors session).
 func _remplir_aide() -> void:
 	var grille := %GrilleAide as GridContainer
-	for ligne: Array in AIDE:
+	for enfant in grille.get_children():
+		grille.remove_child(enfant)
+		enfant.queue_free()
+	for ligne: Array in lignes_aide():
 		var touche := Label.new()
 		touche.text = str(ligne[0])
 		touche.theme_type_variation = &"Touche"
@@ -513,18 +592,113 @@ func _remplir_aide() -> void:
 		grille.add_child(role)
 
 
+## [touches, rôle] de chaque ligne de l'aide F1 pour le navire joué.
+func lignes_aide() -> Array:
+	var plusieurs := _commandes.nombre_lignes() > 1
+	var etrave := false
+	for propulseur in _commandes.propulseurs_commandes():
+		etrave = etrave or propulseur.x > 0.0
+	var lignes := []
+	for ligne: Array in AIDE:
+		var condition := str(ligne[2]) if ligne.size() > 2 else ""
+		if (condition == "une" and plusieurs) or (condition == "lignes" and not plusieurs) \
+				or (condition == "propulseur" and not etrave):
+			continue
+		var texte := str(ligne[0])
+		if typeof(ligne[0]) == TYPE_ARRAY:
+			var ids: Array = ligne[0]
+			texte = touches.texte_action(ids[0]) if ids.size() == 1 else touches.texte_groupe(ids)
+			if texte.is_empty():
+				texte = "—"
+		lignes.append([texte, ligne[1]])
+	return lignes
+
+
+## Touches changées (réglage, retour aux défauts, disposition du clavier) : aide F1, rappels des panneaux, de la
+## carte, du pupitre et des boutons du bandeau.
+func _appliquer_touches() -> void:
+	_remplir_aide()
+	var barre_1 := touches.texte_groupe(["barre_babord_1", "barre_tribord_1"], " ")
+	var barre_5 := touches.texte_groupe(["barre_babord_5", "barre_tribord_5"], " ")
+	var avec_maj := true
+	for paire: Array in [["barre_babord_1", "barre_babord_5"], ["barre_tribord_1", "barre_tribord_5"]]:
+		var une := touches.premiere(paire[0])
+		var cinq := touches.premiere(paire[1])
+		if une == null or cinq == null:
+			avec_maj = false
+			continue
+		var attendue := une.copie()
+		attendue.maj = true
+		avec_maj = avec_maj and not une.maj and cinq.egale(attendue)
+	if avec_maj:
+		barre_5 = "Maj"
+	var vitesses := touches.texte_groupe(["acceleration_1"])
+	var derniere := touches.texte_groupe(["acceleration_20"])
+	if not vitesses.is_empty() and not derniere.is_empty():
+		vitesses = "%s à %s" % [vitesses, derniere]
+	else:
+		vitesses = touches.texte_groupe(ACCELERATIONS.keys(), " ")
+	_commandes.regler_aides({
+		"barre": "%s  1°   %s  5°   %s  zéro" % [barre_1, barre_5, touches.texte_groupe(["barre_zero"])],
+		"transmetteur": touches.texte_groupe(["transmetteurs_plus", "transmetteurs_moins"], " "),
+		"babord": touches.texte_groupe(["transmetteur_babord_plus", "transmetteur_babord_moins"], " "),
+		"tribord": touches.texte_groupe(["transmetteur_tribord_plus", "transmetteur_tribord_moins"], " "),
+		"propulseur": "%s  10 %%   %s  zéro" % [touches.texte_groupe(["propulseur_babord", "propulseur_tribord"], " "),
+				touches.texte_groupe(["propulseur_zero"])],
+		"simulation": "%s  pause   %s  ×1 à ×20" % [touches.texte_action("pause", " ou "), vitesses],
+		"pause": touches.texte_groupe(["pause"]),
+	})
+	_manoeuvre.regler_touches(touches.texte_groupe(["panneau_manoeuvre"]), touches.texte_groupe(["silhouettes"]))
+	_environnement.regler_touche(touches.texte_groupe(["panneau_environnement"]))
+	_carte.regler_touche_suivi(touches.texte_groupe(["suivre"]))
+	_pupitre.touche = touches.texte_groupe(["pupitre"])
+	var aide := touches.texte_groupe(["aide"])
+	(%BoutonAide as Button).text = "Aide" + (" (%s)" % aide if not aide.is_empty() else "")
+	(get_node("Aide/Colonne/Pied") as Label).text = "Les commandes sont actives quand la session est établie (voyant " \
+			+ "vert).  %s : fermer." % (aide + " ou Échap" if not aide.is_empty() else "Échap")
+	var reglage := touches.texte_groupe(["touches"])
+	(%BoutonTouches as Button).text = "Touches" + (" (%s)" % reglage if not reglage.is_empty() else "")
+	if _fenetre_touches.visible:
+		_fenetre_touches.rafraichir()
+
+
 # --- Essais et fin -----------------------------------------------------------------------------------
 
-## --ordres-essai : une barre et un régime fixes, envoyés à l'ouverture de la session.
+## --ordres-essai : une barre et un régime fixes, envoyés à l'ouverture de la session ; pour un navire à plusieurs
+## lignes d'arbres, la position médiane à la première ligne, la position au-dessous aux autres, et les propulseurs
+## commandés à PROPULSEUR_ESSAI vers tribord.
 func _envoyer_ordres_essai() -> void:
 	if not _arguments.ordres_essai or _description == null or _id_ordres_essai >= 0:
 		return
 	var regime := 0.5 * _description.regime_max
+	var milieu := floori(_description.transmetteur.size() / 2.0)
 	if not _description.transmetteur.is_empty():
-		regime = _description.transmetteur[floori(_description.transmetteur.size() / 2.0)].regime
+		regime = _description.transmetteur[milieu].regime
 	var barre := deg_to_rad(minf(BARRE_ESSAI, rad_to_deg(_description.barre_max)))
-	_id_ordres_essai = _client.envoyer_ordres(_description.nom, {"barre": barre, "regime": regime})
-	print("PHILEAS ordres d'essai envoyés (id %d) : barre=%.6f regime=%.6f" % [_id_ordres_essai, barre, regime])
+	if _commandes.nombre_lignes() < 2 and _commandes.propulseurs_commandes().is_empty():
+		_ordres_essai = {"barre": barre, "regime": regime}
+		_id_ordres_essai = _client.envoyer_ordres(_description.nom, _ordres_essai)
+		print("PHILEAS ordres d'essai envoyés (id %d) : barre=%.6f regime=%.6f" % [_id_ordres_essai, barre, regime])
+		return
+	_ordres_essai = {"barre": barre}
+	for ligne in _commandes.nombre_lignes():
+		var position := maxi(milieu - (0 if ligne == 0 else 1), 0)
+		var regime_ligne := regime if _description.transmetteur.is_empty() else _description.transmetteur[position].regime
+		_ordres_essai[_commandes.commande_ligne(ligne)] = regime_ligne
+	for propulseur in _commandes.propulseurs_commandes():
+		_ordres_essai[Protocole.PREFIXE_PROPULSEUR + propulseur.nom] = PROPULSEUR_ESSAI
+	_id_ordres_essai = _client.envoyer_ordres(_description.nom, _ordres_essai)
+	print("PHILEAS ordres d'essai envoyés (id %d) : %s" % [_id_ordres_essai, _texte_ordres(_ordres_essai)])
+
+
+## Ordres en SI pour le journal, clés triées : « barre=0.174533 propulseur_etrave=0.300000 regime_babord=… ».
+static func _texte_ordres(ordres: Dictionary) -> String:
+	var cles := ordres.keys()
+	cles.sort()
+	var parties := PackedStringArray()
+	for cle: Variant in cles:
+		parties.append("%s=%.6f" % [cle, float(ordres[cle])])
+	return " ".join(parties)
 
 
 ## --environnement-essai : vent et courant fixes (VENT_ESSAI_*, COURANT_ESSAI_*), envoyés à l'ouverture de la session.
