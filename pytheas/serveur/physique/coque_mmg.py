@@ -87,6 +87,20 @@ r1 = 1,0, r2 = 1,4 (ESTIME : domaine d'identification du MMG du KVLCC2, relevé 
 essais J1 ; voir RACCORD_DEFAUT). Le poids est publié dans ctx["coque"]["poids_mmg"] ; poids_raccord() et
 parametres_raccord() sont publics pour que les safrans emploient le même (ils sont évalués avant la coque).
 Clés : modele, C_D, C_rY, C_rN, k_A (obligatoires) ; beta1_deg, beta2_deg, r1_prime, r2_prime (facultatives).
+
+Effet de la gîte sur la manœuvre, facultatif (J3, 4DDL) : section [coque.gite]. Source : Okuda R., Yasukawa H.,
+Sano M., Hirata N., Matsuda A. (2019), Conf. Proc. JASNAOE 29:477-482, doi:10.14856/conf.29.0_477, éq. (9) et
+tableau 4 (dérivées estimées par les auteurs par la méthode de Yasukawa, Sakuno et Yoshimura 2019, JMST 24:1280) :
+termes en φ (rad, gîte, > 0 sur tribord) ajoutés aux polynômes du MMG (partie MMG seule, avant le raccord basse
+vitesse) :
+
+    X′_H += X′_vφ·v′·φ + X′_rφ·r′·φ + X′_φφ·φ²
+    Y′_H += Y′_φ·φ + Y′_vvφ·v′²·φ + Y′_vφφ·v′·φ² + Y′_rrφ·r′²·φ + Y′_rφφ·r′·φ²
+    N′_H += N′_φ·φ + N′_vvφ·v′²·φ + N′_vφφ·v′·φ² + N′_rrφ·r′²·φ + N′_rφφ·r′·φ²
+
+Clés (toutes facultatives, 0 si absentes ; une clé inconnue est refusée) : COEFFICIENTS_GITE. Sans la section, ou à
+φ = 0 exactement (3DDL : roulis gelé), aucun terme n'est calculé : efforts identiques au bit près à la 0.8.0. Un
+navire sans dérivées publiées n'a pas de section : l'effet de la gîte sur la manœuvre n'y est pas modélisé.
 """
 
 from __future__ import annotations
@@ -126,6 +140,13 @@ COEFFICIENTS_BASSE_VITESSE = ("C_D", "C_rY", "C_rN", "k_A")
 # r1 = 0,8 est dépassé : bornes relevées au maximum mesuré plus une marge (β1 = 25°, r1 = 1,0), transitions de la note
 # gardées (20° et 0,4) ; le poids vaut alors 1 dans tous les essais J1.
 RACCORD_DEFAUT = {"beta1_deg": 25.0, "beta2_deg": 45.0, "r1_prime": 1.0, "r2_prime": 1.4}
+
+# Dérivées en φ de la section [coque.gite] (J3) : notations de Okuda et al. 2019, éq. (9) (phi pour φ).
+COEFFICIENTS_GITE = (
+    "X_vphi_prime", "X_rphi_prime", "X_phiphi_prime",
+    "Y_phi_prime", "Y_vvphi_prime", "Y_vphiphi_prime", "Y_rrphi_prime", "Y_rphiphi_prime",
+    "N_phi_prime", "N_vvphi_prime", "N_vphiphi_prime", "N_rrphi_prime", "N_rphiphi_prime",
+)
 
 
 def lissage(x: float) -> float:
@@ -315,6 +336,28 @@ def interpoler_R_prime(U: float, U_table: tuple[float, ...], R_table: tuple[floa
     return R0 + (U - U0) / (U1 - U0) * (R_table[i] - R0)
 
 
+def lire_gite(donnees: dict) -> dict[str, float] | None:
+    """Dérivées en φ de [coque.gite] (complétées de 0), ou None sans la section."""
+    gite = donnees.get("coque", {}).get("gite")
+    if gite is None:
+        return None
+    inconnues = sorted(set(gite) - set(COEFFICIENTS_GITE))
+    if inconnues:
+        raise ValueError(f"[coque.gite] : clé(s) inconnue(s) {inconnues} (clés permises : {list(COEFFICIENTS_GITE)})")
+    return {cle: float(gite.get(cle, 0.0)) for cle in COEFFICIENTS_GITE}
+
+
+def termes_gite(g: dict[str, float], v_p: float, r_p: float, phi: float) -> tuple[float, float, float]:
+    """Termes en φ ajoutés à X′_H, Y′_H, N′_H (Okuda et al. 2019, éq. 9)."""
+    p2 = phi * phi
+    X = g["X_vphi_prime"] * v_p * phi + g["X_rphi_prime"] * r_p * phi + g["X_phiphi_prime"] * p2
+    Y = (g["Y_phi_prime"] * phi + g["Y_vvphi_prime"] * v_p * v_p * phi + g["Y_vphiphi_prime"] * v_p * p2
+         + g["Y_rrphi_prime"] * r_p * r_p * phi + g["Y_rphiphi_prime"] * r_p * p2)
+    N = (g["N_phi_prime"] * phi + g["N_vvphi_prime"] * v_p * v_p * phi + g["N_vphiphi_prime"] * v_p * p2
+         + g["N_rrphi_prime"] * r_p * r_p * phi + g["N_rphiphi_prime"] * r_p * p2)
+    return X, Y, N
+
+
 def coefficients_sans_dimension(c: dict[str, float], v_p: float, r_p: float,
                                 R_0_prime: float | None = None) -> tuple[float, float, float]:
     """X′_H, Y′_H, N′_H du polynôme de l'article, pour v′_m = v_p et r′ = r_p ; R_0_prime, s'il est donné, remplace
@@ -341,7 +384,8 @@ class CoqueMMG(ModuleBase):
                  Fn_seuil: float = FN_SEUIL_DEFAUT, R_0_prime: float | None = None,
                  courbe_resistance: tuple[tuple[float, ...], tuple[float, ...]] | None = None,
                  basse_vitesse: dict[str, float] | None = None,
-                 raccord: tuple[float, float, float, float] | None = None) -> None:
+                 raccord: tuple[float, float, float, float] | None = None,
+                 gite: dict[str, float] | None = None) -> None:
         """R_0_prime, s'il est donné, remplace celui de `coefficients` (R′₀ extrapolé au navire) ;
         courbe_resistance (U en m/s, R′), si elle est donnée, remplace R′₀ (alors ni lu ni exigé) ;
         basse_vitesse (C_D, C_rY, C_rN, k_A), s'il est donné, active le modèle unifié raccordé au MMG, avec
@@ -372,6 +416,7 @@ class CoqueMMG(ModuleBase):
                            math.tan(math.radians(RACCORD_DEFAUT["beta2_deg"])),
                            RACCORD_DEFAUT["r1_prime"], RACCORD_DEFAUT["r2_prime"])
             self.raccord = tuple(float(x) for x in raccord)
+        self.gite = None if gite is None else {cle: float(gite.get(cle, 0.0)) for cle in COEFFICIENTS_GITE}
 
     def efforts(self, etat: EtatNavire, env: EnvironnementLocal, cmd: Commandes, ctx: Contexte) -> Efforts:
         # ρ : celle de l'eau où se trouve le navire (env), comme pour tous les efforts. La masse et les masses
@@ -388,6 +433,11 @@ class CoqueMMG(ModuleBase):
         else:
             R_0 = interpoler_R_prime(math.sqrt(U2), *self.courbe_resistance)   # R′(U) de la courbe
             Xp, Yp, Np = coefficients_sans_dimension(self.coefficients, v_p, r_p, R_0)
+        if self.gite is not None:                        # J3 : effet de la gîte (φ gelé à 0 en 3DDL : sauté)
+            phi = 0.0 if etat is None else float(etat.eta[3])      # etat absent : efforts d'un navire droit
+            if phi != 0.0:
+                dX, dY, dN = termes_gite(self.gite, v_p, r_p, phi)
+                Xp, Yp, Np = Xp + dX, Yp + dY, Np + dN
         q = env.masse_volumique_eau * self._demi_L_d * U2
         X_H, Y_H, N_H = q * Xp, q * Yp, q * self.Lpp * Np
         publication = {
@@ -438,4 +488,5 @@ def creer(donnees: dict) -> CoqueMMG | None:
         courbe_resistance=courbe,
         basse_vitesse=lire_basse_vitesse(donnees),
         raccord=parametres_raccord(donnees),
+        gite=lire_gite(donnees),
     )

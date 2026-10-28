@@ -71,6 +71,12 @@ Format `navire.toml` (version 1) — toutes les positions dans le repère O du n
                  régime, > 0), Fn, f_X, f_Y, f_N : courbes de réduction des efforts avec le nombre de Froude, tableaux
                  de nombres de même longueur (au moins deux points), Fn ≥ 0 strictement croissant.
 
+    [roulis]     facultative (J3, 0.9.0 ; vérifiée ici, lue par le module roulis) : ddl (entier 3 ou 4 : degrés de
+                 liberté du navire joué ; 4 exige z_G et k_xx dans [masse]), GM (m, > 0), z_H_sur_d, z_R_sur_d,
+                 z_T_sur_d, alpha_z_sur_d (bras des efforts latéraux de coque, de safran, des propulseurs et cote de
+                 la masse ajoutée latérale, rapportés au tirant d'eau, de −2 à 2), a, b_par_deg (coefficients
+                 d'extinction de Froude, ≥ 0 ; b en 1/°), J_xx_sur_I_xx (≥ 0) ; KM (m, > 0) facultatif, pour
+                 mémoire (z_G = GM − KM + d). Sans [roulis], le navire est joué en 3DDL.
 Sections ajoutées par les agents à partir de J1 : [coque] (coefficients MMG et masses ajoutées, agent hydro),
 [helices], [machine], [safrans], [propulseurs] (agent propulsion), [fardage], [mouillage], [postes_de_vue],
 [capteurs], [feux]. Chaque valeur porte sa source en commentaire, ou la mention ESTIME avec sa méthode.
@@ -374,6 +380,8 @@ def lire_navire(nom_ou_chemin: str | Path) -> dict:
         _verifier_safrans(v, donnees["safrans"], donnees.get("helices", []), "safran_equivalent" in donnees)
     if "propulseurs" in donnees:
         _verifier_propulseurs(v, donnees["propulseurs"])
+    if "roulis" in donnees:
+        _verifier_roulis(v, donnees["roulis"], donnees["masse"])
     return donnees
 
 
@@ -512,6 +520,30 @@ def _verifier_safrans(v: _Verification, section: Any, helices: Any, equivalent: 
                                "safran nommé, à défaut de y_R)")
         else:
             raise v.erreur(f"{lieu} : y_R (ou helice) exigé avec un nom (position publiée aux postes)")
+
+
+_CLES_ROULIS = ("ddl", "GM", "z_H_sur_d", "z_R_sur_d", "z_T_sur_d", "alpha_z_sur_d", "a", "b_par_deg",
+                "J_xx_sur_I_xx")
+
+
+def _verifier_roulis(v: _Verification, section: Any, masse: dict) -> None:
+    """[roulis] (J3) : clés présentes et seules permises, ddl 3 ou 4, grandeurs dans leur domaine."""
+    roulis = v.table("[roulis]", section)
+    v.cles("[roulis]", roulis, _CLES_ROULIS)
+    v.inconnues("[roulis]", roulis, _CLES_ROULIS + ("KM",))
+    ddl = v.entier("[roulis] ddl", roulis["ddl"])
+    if ddl not in (3, 4):
+        raise v.erreur(f"[roulis] ddl = {ddl} : 3 ou 4 attendu")
+    v.nombre("[roulis] GM", roulis["GM"], 0.0, bas_exclu=True)
+    if "KM" in roulis:
+        v.nombre("[roulis] KM", roulis["KM"], 0.0, bas_exclu=True)
+    for cle in ("z_H_sur_d", "z_R_sur_d", "z_T_sur_d", "alpha_z_sur_d"):
+        v.nombre(f"[roulis] {cle}", roulis[cle], -2.0, 2.0)
+    for cle in ("a", "b_par_deg", "J_xx_sur_I_xx"):
+        v.nombre(f"[roulis] {cle}", roulis[cle], 0.0)
+    if ddl == 4:
+        v.cles("[masse] (roulis, ddl = 4)", masse, ("z_G", "k_xx"))
+        v.nombre("[masse] k_xx", masse["k_xx"], 0.0, bas_exclu=True)
 
 
 def _verifier_propulseurs(v: _Verification, section: Any) -> None:

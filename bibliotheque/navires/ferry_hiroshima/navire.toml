@@ -434,3 +434,44 @@ x_milieu_L_OA = 0.0            # m, abscisse du milieu de L_OA dans le repère O
 # Vitesse des essais captifs et des essais libres de validation (2019A, § 4.1 ; 2021, § 4.2) : 8 nœuds au réel
 # (0,713 m/s sur la maquette, régime « Half » de 9,9 tr/s), eau profonde, régime constant.
 vitesse_essai_noeuds = 8.0
+
+[roulis]
+# Roulis couplé (J3, 0.9.0) : modèle MMG à 4DDL d'Okuda et al. (2019A), éq. (5), (7), (8)
+# (pytheas/serveur/physique/roulis.py) ; note docs/recherches/j3_roulis.md. Valeurs relues contre les PDF de J-STAGE le
+# 28/10/2026 (2019A, tableaux 1, 4, 5 ; 2021, tableau 1 et tableau 4, colonne « deep »).
+ddl = 4                        # navire joué en 4DDL ; le banc J1 et J4 reste en 3DDL
+GM = 1.5                       # m, 2021, tableau 1 (2019A, tableau 1)
+KM = 9.51                      # m, 2021, tableau 1 (sert à z_G de [masse])
+# 2019A, tableau 5 : hauteur du point d'application de l'effort latéral de coque, estimée par les auteurs par la
+# méthode de Yasukawa, Sakuno et Yoshimura (2019, JMST 24:1280-1296) ; z vers le bas depuis la flottaison.
+z_H_sur_d = 0.334
+z_R_sur_d = 0.588              # 2019A, tableau 5, et 2021, § 5.1 : mi-envergure du safran
+# ESTIME : axe du tunnel du propulseur d'étrave au milieu du tirant d'eau (plan de formes non publié au droit du
+# tunnel ; effet faible : 100 kN × 2,4 m de bras, 0,2° de gîte au réel).
+z_T_sur_d = 0.5
+# ESTIME : centre de la masse ajoutée latérale m_y (α_z de 2019A, éq. 5, valeur non publiée) au point d'application
+# de l'effort latéral de coque (z_H).
+alpha_z_sur_d = 0.334
+a = 0.116                      # 2021, tableau 4, « deep » (2019A, tableau 5) : coefficients d'extinction de Froude
+b_par_deg = 0.005              # 1/°, idem
+# 0 : k_xx de [masse] (2021, tableau 4 : 0,458) vient des essais d'extinction (2021, § 5.1 ; 2019A, § 5.1) ; c'est
+# le rayon apparent, masse ajoutée comprise (interprétation, note § 2.2 : un essai d'extinction ne donne que
+# I_xx + J_xx ; les articles ne donnent pas J_xx à part).
+J_xx_sur_I_xx = 0.0
+
+[coque.gite]
+# Effet de la gîte sur les efforts de coque : 2019A, éq. (9) et tableau 4 (relu le 28/10/2026), dérivées estimées par
+# les auteurs par la méthode de Yasukawa et al. (2019) pour le jeu de coefficients A (non mesurées sur ce ferry ;
+# 2021 les remplace en eau peu profonde par celles d'un transporteur de voitures). Pas de terme en r′²·φ dans le
+# tableau (Y′_rrφ, N′_rrφ absents : 0).
+X_vphi_prime = 0.0295
+X_rphi_prime = 0.0137
+X_phiphi_prime = -0.0168
+Y_phi_prime = 0.0138
+Y_vvphi_prime = 0.123
+Y_vphiphi_prime = -0.174
+Y_rphiphi_prime = -0.139
+N_phi_prime = -0.0119
+N_vvphi_prime = -0.303
+N_vphiphi_prime = -0.0821
+N_rphiphi_prime = 0.112

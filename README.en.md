@@ -5,7 +5,7 @@
 
 **Physics first: a ship that answers like the real one, then the bridge around it.**
 
-![Version](https://img.shields.io/badge/version-0.8.0-2ea44f)
+![Version](https://img.shields.io/badge/version-0.9.0-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DOF-013243?logo=numpy&logoColor=white)
@@ -39,7 +39,7 @@ on one or several screens, on one or several PCs.
 Technical principle: **Python computes, Godot displays.** Everything goes through the network, even on a
 single PC.
 
-Current version: 0.8.0 — the release history is in [CHANGELOG.md](CHANGELOG.md) (in French).
+Current version: 0.9.0 — the release history is in [CHANGELOG.md](CHANGELOG.md) (in French).
 
 ## Contents
 
@@ -77,7 +77,8 @@ First planned area: Calais. Validation ship: KVLCC2. First played ship: E-Flexer
 | E-Flexer (ahead of J5) | Estimated E-Flexer class ferry: two controllable-pitch propellers (B-series), separate flap rudders, three bow thrusters, engines limited to 12,600 kW per shaft, Holtrop & Mennen resistance calibrated on 22.4 knots | **delivered (0.6.0)**, astern in 0.7.0; without shallow water |
 | **J4 Astern and low speed** | Four-quadrant propeller, low-speed hull blended with the MMG, dynamic engines (reversible KVLCC2 with starting air, Hiroshima ferry reversing, E-Flexer in combinator and manoeuvring modes), continuous levers; ECDIS predictor drawn by the station | **delivered (0.7.0)**, 4 deviations recorded, to be validated |
 | **J2 Full test bench** | Full report from a single command (all ships, J1 and J4 trials: trajectories, time series, compliance, references); diagnosis of the starboard turning deviation | **delivered (0.8.0)**: no non-compliance, 10 recorded deviations; cause of the starboard deviation established (propeller wake in turning), recorded as a reproduction limit |
-| J3, J5 | Roll, shallow water, E-Flexer ferry | upcoming |
+| **J3 Roll (4-DOF)** | Coupled roll (Okuda et al. 2019): heel in turns and under wind, effect of heel on manoeuvring (Hiroshima ferry), heel on the conning display; bench: roll decay, turning, beam wind | **delivered (0.9.0)**, to be validated: heel in turns on the right side, roll period consistent with GM, ferry model at −0.72° against −0.73° published |
+| J5 | Shallow water, squat, dredged channel | upcoming |
 | J6 and beyond | First complete station, environment, anchoring, sensors, replay, real Calais, radar, 3D, traffic, instructor, multi-screen, Gnomon | upcoming |
 
 Each milestone delivers a usable, tested version; the physics is validated by quantified trials before
@@ -199,6 +200,11 @@ and pitches are signed (astern side in orange on the conning display), actual ne
   law. E-Flexer: in **combinator mode**, the combinator derives shaft speed and pitch from the lever; in
   **manoeuvring mode**, the shaft speed stays constant and the lever sets the pitch (reversed pitch astern); mode
   selector on the console (Tab); feathering in 90 s; load limited by the available torque.
+
+**Roll** (0.9.0) — the played ships (KVLCC2, Hiroshima ferry, E-Flexer) roll: inward heel when the rudder is put
+over, then outward heel in a steady turn, heel under a beam wind, damped return at the ship's natural roll period. The
+conning display shows the **heel** next to the rate of turn (“gîte 3,2° Td”). Model of Okuda et al. (2019); stability
+data of the KVLCC2 (SIMMAN 2008) and of the Hiroshima ferry published, E-Flexer estimated.
 
 **ECDIS predictor** — the server simulates the real world live and computes no fast-time prediction. The station
 draws an ECDIS predictor: ship outlines extrapolated at constant ground speed, drift and rate of turn, over 3 min
@@ -365,7 +371,8 @@ the code remains protected by copyright (ETDEL, all rights reserved).
 - Fujiwara T., Ueno M., Ikeda Y. (2005). *A new estimation method of wind forces and moments acting on ships on the basis of physical component models.* J. JASNAOE 2:243–255.
 - Smogeli Ø. N. (2006). *Control of Marine Propellers: From Normal to Extreme Conditions.* PhD thesis, NTNU (four-quadrant propeller).
 - Yoshimura Y., Nakao I., Ishibashi A. (2009). *Unified mathematical model for ocean and harbour manoeuvring.* MARSIM 2009.
-- Okuda R., Yasukawa H. et al. (2019, 2021). 100 m twin-screw ferry: MMG coefficients and free-running tests (equivalent single rudder model). Conf. Proc. JASNAOE 28:511–516, 29:477–482, 32:479–484.
+- Okuda R., Yasukawa H. et al. (2019, 2021). 100 m twin-screw ferry: MMG coefficients and free-running tests (equivalent single rudder model; 4-DOF coupled roll, 29:477–482). Conf. Proc. JASNAOE 28:511–516, 29:477–482, 32:479–484.
+- SIMMAN 2008 — *MOERI Tanker KVLCC2, Geometry and Conditions* (GM, roll radius of gyration). FORCE Technology.
 - Yasukawa H., Hirata N., Tanaka S., Ito S. (2011). Manoeuvring forces of a twin-propeller twin-rudder ship with a bow thruster (in Japanese). J. Japan Inst. Navig. 125:209–219.
 - Godot Engine — documentation and official releases. https://docs.godotengine.org · https://github.com/godotengine/godot/releases
 

@@ -12,11 +12,12 @@ et en route E8 (« propulseur »), évitage sur place E7 (« evitage »).
     python -m pytheas.banc_essais --navire ferry_eflexer --rapport --tracer
     python -m pytheas.banc_essais --complet --rapport --tracer --sortie donnees/rapports/banc_j2
     python -m pytheas.banc_essais --complet --navire kvlcc2 --essais arret machine --rapport
+    python -m pytheas.banc_essais --complet --essais roulis --rapport --tracer      # J3 : roulis 4DDL seul
 
 Rapport complet (jalon J2, --complet) : tous les navires de la bibliothèque (ou ceux de --navire ; « tous » les
 désigne aussi), essais J1 et essais J4 pertinents pour chacun (« arret », « marche_arriere », « machine », « modes »,
-« evitage », « basse_vitesse ») ; un seul rapport Markdown, progression affichée. Les essais J4 demandés sans
---complet le déclenchent.
+« evitage », « basse_vitesse ») et essais J3 du roulis en 4DDL (« roulis » : extinction, gîte en giration et sous le
+vent) ; un seul rapport Markdown, progression affichée. Les essais J3 ou J4 demandés sans --complet le déclenchent.
 
 Un navire qui a des variantes de calcul publiées (references.VARIANTES : Cal.(1) et Cal.(2) du ferry
 d'Okuda et al. 2021) est essayé dans chacune.
@@ -52,21 +53,23 @@ def _nom_programme() -> str:
 
 def analyser(arguments: list[str] | None = None) -> argparse.Namespace:
     from pytheas.banc_essais.campagne import ESSAIS
+    from pytheas.banc_essais.essais_j3 import GROUPES as GROUPES_J3
     from pytheas.banc_essais.essais_j4 import GROUPES
     from pytheas.serveur.monde import PAS_NOMINAL
 
     p = argparse.ArgumentParser(prog=_nom_programme(),
                                 description="Banc d'essais Pytheas : giration et zig-zag scriptés (jalon J1), "
                                             "essais bi-hélice (lignes d'arbres, propulseur latéral) ; avec --complet, "
-                                            "tous les navires et les essais J4 en un seul rapport.")
+                                            "tous les navires et les essais J3 et J4 en un seul rapport.")
     p.add_argument("--navire", nargs="+", default=None,
                    help="navire(s) de la bibliothèque (ex. kvlcc2 kvlcc2_l7) ou « tous » ; kvlcc2 par défaut, "
                         "tous avec --complet")
-    p.add_argument("--essais", nargs="+", choices=tuple(dict.fromkeys(ESSAIS + GROUPES)), default=None,
+    p.add_argument("--essais", nargs="+", choices=tuple(dict.fromkeys(ESSAIS + GROUPES + GROUPES_J3)),
+                   default=None,
                    help="essais à faire (le point d'autopropulsion est toujours calculé) ; essais J1 par défaut, "
                         "tous avec --complet")
     p.add_argument("--complet", action="store_true",
-                   help="rapport complet (J2) : essais J1 et J4 de chaque navire, un seul rapport")
+                   help="rapport complet (J2) : essais J1, J3 et J4 de chaque navire, un seul rapport")
     p.add_argument("--pas", type=float, default=PAS_NOMINAL, help="pas d'intégration (s), 0,02 par défaut")
     p.add_argument("--cap-giration", type=float, default=360.0,
                    help="changement de cap (°) auquel la giration s'arrête (≥ 180 pour D′_T)")
@@ -132,14 +135,15 @@ def principal(arguments: list[str] | None = None) -> int:
 
 
 def _complet(args: argparse.Namespace, rc) -> int:
-    """Rapport complet (J2) : tous les navires retenus, essais J1 et J4, un seul rapport Markdown."""
+    """Rapport complet (J2) : tous les navires retenus, essais J1, J3 et J4, un seul rapport Markdown."""
     import time
 
     from pytheas.banc_essais.campagne import ESSAIS
+    from pytheas.banc_essais.essais_j3 import GROUPES as GROUPES_J3
     from pytheas.banc_essais.essais_j4 import GROUPES
 
     navires = args.navire or rc.lister_navires()
-    essais = args.essais or list(dict.fromkeys(ESSAIS + GROUPES))
+    essais = args.essais or list(dict.fromkeys(ESSAIS + GROUPES + GROUPES_J3))
     inconnus = [n for n in navires if n not in rc.lister_navires()]
     if inconnus:
         print(f"navire(s) absent(s) de la bibliothèque : {inconnus}", file=sys.stderr)

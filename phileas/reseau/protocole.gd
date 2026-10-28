@@ -30,6 +30,8 @@
 # etat.pression_air, etat.compresseurs_air, etat.alarmes_machine ; commandes mode, mode_<nom> (machine à modes : pas et
 # pas_<nom> y sont la position du levier, de −1 à +1) ; pas ordonnés négatifs (ORDRE_PAS_MIN) ; transmetteur à
 # positions en arrière (régimes ou pas négatifs).
+# J3 (0.9.0, ajouts compatibles) : etat.gite (rad, > 0 sur tribord) et etat.p (rad/s), publiés pour un navire en
+# 4DDL ; défaut 0 (navire en 3DDL, serveur antérieur).
 # Le motif d'un défaut donne le chemin du champ (« navires[0].u : champ absent »).
 # Le texte JSON est lu par reseau/json_strict.gd, pas par la classe JSON de Godot : syntaxe stricte de la RFC 8259
 # et nombres arrondis au plus près, donc les mêmes doubles que Python, au bit près (la classe JSON de Godot admet
@@ -287,6 +289,8 @@ class EtatNavire:
 	var vitesse_surface := 0.0     # m/s
 	var v_avant := NAN             # m/s, vitesse fond transversale à ±Lpp/2 (> 0 : vers tribord) ;
 	var v_arriere := NAN           # NAN : non publiée (serveur 0.3.0)
+	var gite := 0.0                # rad, > 0 sur tribord (J3, navire en 4DDL ; 0 sinon)
+	var p := 0.0                   # rad/s, vitesse de roulis (J3)
 	var barre_ordonnee := 0.0      # rad
 	var barres := PackedFloat64Array()     # rad, barre réelle de chaque safran
 	var regime_ordonne := 0.0      # tr/s (moyenne des régimes ordonnés de plusieurs hélices)
@@ -1038,6 +1042,9 @@ static func _canonique_etat(m: Dictionary, l: Lecteur) -> Dictionary:
 			nv[cle] = l.nombre_ou_null(o, cle, chemin)
 		nv["v_avant"] = l.nombre_ou_null_facultatif(o, "v_avant", chemin)
 		nv["v_arriere"] = l.nombre_ou_null_facultatif(o, "v_arriere", chemin)
+		# J3 : gîte et vitesse de roulis, facultatives (défaut 0 : navire en 3DDL ou serveur antérieur).
+		for cle: String in ["gite", "p"]:
+			nv[cle] = l.nombre_ou_null(o, cle, chemin) if o.has(cle) else 0.0
 		nv["barre_ordonnee"] = l.nombre_ou_null(o, "barre_ordonnee", chemin)
 		nv["barres"] = l.nombres_ou_null(o, "barres", chemin)
 		nv["regime_ordonne"] = l.nombre_ou_null(o, "regime_ordonne", chemin)
@@ -1259,6 +1266,8 @@ static func lire_etat(m: Dictionary, l: Lecteur) -> Etat:
 		en.vitesse_surface = _fini(o, "vitesse_surface", chemin, l)
 		en.v_avant = NAN if o["v_avant"] == null else float(o["v_avant"])
 		en.v_arriere = NAN if o["v_arriere"] == null else float(o["v_arriere"])
+		en.gite = _fini(o, "gite", chemin, l)
+		en.p = _fini(o, "p", chemin, l)
 		en.barre_ordonnee = _fini(o, "barre_ordonnee", chemin, l)
 		en.barres = _finis(o, "barres", chemin, l)
 		en.regime_ordonne = _fini(o, "regime_ordonne", chemin, l)

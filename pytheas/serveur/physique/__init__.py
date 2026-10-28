@@ -3,8 +3,9 @@
 
 L'environnement local de chaque navire est calculé par le monde avant les modules. Ensuite :
 petits fonds (facteurs de correction) → machine → hélices → safrans → coque → propulseurs latéraux
-→ vent → mouillage → contacts. Chaque module lit dans `ctx` ce que publient ceux qui le précèdent
-(le safran lit n, J_P et K_T de l'hélice ; l'hélice lit les corrections de petits fonds).
+→ vent → roulis (J3) → mouillage → contacts. Chaque module lit dans `ctx` ce que publient ceux qui le précèdent
+(le safran lit n, J_P et K_T de l'hélice ; l'hélice lit les corrections de petits fonds ; le roulis lit les efforts
+latéraux de la coque, des safrans et des propulseurs).
 
 Chaque fichier de module définit `creer(donnees: dict) -> ModuleForces | None`, qui construit le module à partir
 du navire.toml lu (None si le navire n'a pas cet équipement). `pytheas.serveur.navire` les assemble.
@@ -122,6 +123,13 @@ Grandeurs publiées dans ctx (listes indexées comme [[helices]], [[safrans]] et
                                    culant)                                               — propulseurs_lateraux
     ctx["vent"]       dict         X_W, Y_W, N_W, K_W (N, N·m), vitesse_apparente (m/s),
                                    angle_apparent (rad, > 0 vent de tribord), C_X, C_Y, C_N, C_K  — vent
+    ctx["roulis"]     dict         (J3, 4DDL seulement) phi, p (rad, rad/s), K_GZ (rappel hydrostatique),
+                                   K_amortissement, K_H, K_R, K_T (moments des efforts latéraux de coque, de
+                                   safran et des propulseurs), K (N·m, somme rendue)               — roulis
+
+Degrés de liberté (J3) : un navire est intégré en 3DDL par défaut (`navire.modele_depuis_navire`, banc J1 et J4) ; le
+jeu prend ceux de son navire.toml ([roulis] ddl, `navire.ddl_navire`). En 3DDL le module roulis est désactivé et les
+termes en φ de la coque ([coque.gite]) sont nuls (φ gelé exactement à 0) : calcul identique au bit près à la 0.8.0.
 
 Noms des pièces : `ModeleNavire.noms_helices`, `noms_helices_pas_variable` (0.6.0, type = "CPP"), `noms_safrans`
 (0.6.0) et `noms_propulseurs` (lus dans navire.toml par `pytheas.serveur.navire`, vérifiés par
@@ -145,6 +153,7 @@ ORDRE_MODULES: tuple[str, ...] = (
     "coque",
     "propulseurs_lateraux",
     "vent",
+    "roulis",
     "mouillage",
     "contacts",
 )
@@ -159,6 +168,7 @@ FICHIERS_MODULES: dict[str, str] = {
     "coque": "coque_mmg",
     "propulseurs_lateraux": "propulseurs_lateraux",
     "vent": "vent",
+    "roulis": "roulis",
     "mouillage": "mouillage",
     "contacts": "contact",
 }

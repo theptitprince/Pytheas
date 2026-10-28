@@ -16,6 +16,15 @@ il est contenu dans N′_v. Pour un courant constant dans le repère de calcul, 
 
 Les degrés de liberté gelés ont des dérivées et des valeurs exactement nulles (§ 5.1) : seules les lignes
 des degrés actifs sont résolues.
+
+Repère des vitesses en 4DDL (J3) : tant que le pilonnement et le tangage sont gelés (3DDL et 4DDL), ν est exprimé dans
+le repère navire **horizontal** (Hamamoto & Kim 1993), qui suit le cap mais pas la gîte : c'est celui du MMG à 4DDL
+d'Okuda et al. (2019, § 2.1, « 船体水面固定座標系 ») et de Yasukawa et al. (2019), dans lequel sont identifiées les
+dérivées en φ. Cinématique : ṅ = u·cos ψ_g − v·sin ψ_g, ė = u·sin ψ_g + v·cos ψ_g, φ̇ = p, ψ̇_g = r ; le courant
+est ramené dans ce repère par la seule rotation de cap. Les équations du corps rigide (C_RB, M_RB en O) redonnent
+alors exactement l'éq. (5) de 2019A, et l'invariance en courant uniforme (§ 5.2) reste exacte (en repère gîté, la
+composante verticale du courant, w_c = sin φ·(…), serait perdue par le pilonnement gelé). En 3DDL, φ = 0 : mêmes
+opérations, au bit près, qu'avant J3. Avec le pilonnement ou le tangage actifs (J13), repère navire complet (Euler zyx).
 """
 
 from __future__ import annotations
@@ -113,6 +122,7 @@ class ModeleNavire:
     _actifs: np.ndarray = field(init=False, repr=False)
     _geles: np.ndarray = field(init=False, repr=False)
     _avec_discrets: bool = field(init=False, repr=False)
+    repere_horizontal: bool = field(init=False)   # J3 : pilonnement et tangage gelés (voir l'en-tête)
 
     def __post_init__(self) -> None:
         self.noms_helices = tuple(self.noms_helices)
@@ -123,6 +133,7 @@ class ModeleNavire:
         self.ddl_geles = tuple(i for i in range(6) if i not in self.ddl_actifs)
         self._actifs = np.array(self.ddl_actifs, dtype=int)
         self._geles = np.array(self.ddl_geles, dtype=int)
+        self.repere_horizontal = PILONNEMENT not in self.ddl_actifs and TANGAGE not in self.ddl_actifs
         M = self.masses.M_RB + self.masses.M_A
         self._M_inv_actif = np.linalg.inv(M[np.ix_(self._actifs, self._actifs)])
         variables: list[str] = []
@@ -162,6 +173,14 @@ def matrice_rotation(phi: float, theta: float, psi: float) -> np.ndarray:
         [sp * ct, cp * cf + sf * st * sp, -cp * sf + st * sp * cf],
         [-st, ct * sf, ct * cf],
     ])
+
+
+def angles_repere(modele: ModeleNavire, eta: np.ndarray) -> tuple[float, float, float]:
+    """(φ, θ, ψ_g) de la rotation du repère des vitesses vers le repère de calcul : φ = 0 en repère horizontal
+    (pilonnement et tangage gelés, voir l'en-tête), sinon les angles d'Euler de l'état."""
+    if modele.repere_horizontal:
+        return 0.0, float(eta[4]), float(eta[5])
+    return float(eta[3]), float(eta[4]), float(eta[5])
 
 
 def derivee_eta(eta: np.ndarray, nu: np.ndarray) -> np.ndarray:
@@ -218,7 +237,8 @@ def evaluer(modele: ModeleNavire, etat: EtatNavire, cmd: Commandes, env: Environ
             ) -> tuple[np.ndarray, Contexte]:
     """Dérivée ẋ = (η̇, ν̇, ȧ) de l'état, et le contexte rempli par les modules."""
     eta, nu = etat.eta, etat.nu
-    R = matrice_rotation(eta[3], eta[4], eta[5])
+    angles = angles_repere(modele, eta)
+    R = matrice_rotation(*angles)
     nu_c = np.zeros(6)
     nu_c[0:3] = R.T @ env.courant_milieu          # courant (repère de calcul) exprimé dans le repère navire
     nu_r = nu - nu_c
@@ -238,7 +258,10 @@ def evaluer(modele: ModeleNavire, etat: EtatNavire, cmd: Commandes, env: Environ
             derivee_actionneurs[tranche] = module.derivees(etat, cmd, ctx)
 
     derivee = np.empty(12 + len(modele.variables))
-    derivee[0:6] = derivee_eta(eta, nu)
+    if modele.repere_horizontal and eta[3] != 0.0:   # 4DDL gîté : cinématique du repère horizontal (φ̇ = p, ψ̇ = r)
+        derivee[0:6] = derivee_eta(np.array([eta[0], eta[1], eta[2], 0.0, eta[4], eta[5]]), nu)
+    else:
+        derivee[0:6] = derivee_eta(eta, nu)
     if modele.dynamique:
         masses = modele.masses
         nu_c_point = np.zeros(6)

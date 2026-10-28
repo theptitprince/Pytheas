@@ -5,7 +5,7 @@
 
 **La physique d'abord : un navire qui répond comme le vrai, puis la passerelle autour.**
 
-![Version](https://img.shields.io/badge/version-0.8.0-2ea44f)
+![Version](https://img.shields.io/badge/version-0.9.0-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DDL-013243?logo=numpy&logoColor=white)
@@ -39,7 +39,7 @@ passerelle et transmettent les commandes, sur un ou plusieurs écrans, sur un ou
 
 Principe technique : **Python calcule, Godot affiche.** Tout passe par le réseau, même sur un seul PC.
 
-Version actuelle : 0.8.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
+Version actuelle : 0.9.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
 
 ## Sommaire
 
@@ -77,7 +77,8 @@ Première zone prévue : Calais. Navire de validation : KVLCC2. Premier navire j
 | E-Flexer (avance sur J5) | Ferry classe E-Flexer estimé : deux hélices à pas variable (série B), safrans séparés à volet, trois propulseurs d'étrave, machine limitée à 12 600 kW par ligne, résistance de Holtrop et Mennen calée sur 22,4 nœuds | **livré (0.6.0)**, marche arrière en 0.7.0 ; sans petits fonds |
 | **J4 Marche arrière et basse vitesse** | Hélice en quatre quadrants, coque de basse vitesse raccordée au MMG, machines dynamiques (KVLCC2 réversible à air de lancement, inversion du ferry d'Hiroshima, E-Flexer en modes combiné et manœuvre), leviers continus ; prédicteur ECDIS tracé par le poste | **livré (0.7.0)**, 4 écarts consignés, à valider |
 | **J2 Banc d'essais complet** | Rapport complet par une seule commande (tous navires, essais J1 et J4 : trajectoires, séries, conformité, références) ; diagnostic de l'écart de giration sur tribord | **livré (0.8.0)** : 0 non-conformité, 10 écarts consignés ; cause de l'écart tribord établie (sillage de l'hélice en giration), consignée comme limite de reproduction |
-| J3, J5 | Roulis, petits fonds, ferry E-Flexer | à venir |
+| **J3 Roulis 4DDL** | Roulis couplé (Okuda et al. 2019) : gîte en giration et sous le vent, effet de la gîte sur la manœuvre (ferry d'Hiroshima), gîte au conning ; banc : extinction, giration, vent de travers | **livré (0.9.0)**, à valider : gîte en giration du bon côté, période cohérente avec GM, maquette du ferry à −0,72° pour −0,73° publiés |
+| J5 | Petits fonds, squat, chenal dragué | à venir |
 | J6 et au-delà | Premier poste complet, environnement, mouillage, capteurs, rejeu, Calais réel, radar, 3D, trafic, instructeur, multi-écrans, Gnomon | à venir |
 
 Chaque jalon livre une version utilisable et testée ; la physique est validée par des essais chiffrés
@@ -199,6 +200,11 @@ pas sont signés (côté arrière en orange au conning), le réel à côté de l
   la loi d'Okuda. E-Flexer : en **mode combiné**, le combinateur tire du levier le régime et le pas ; en **mode
   manœuvre**, le régime de ligne reste constant et le levier donne le pas (pas inversé en arrière) ; sélecteur de
   mode au pupitre (Tab) ; drapeau en 90 s ; la charge est limitée par le couple disponible.
+
+**Roulis** (0.9.0) — les navires joués (KVLCC2, ferry d'Hiroshima, E-Flexer) roulent : gîte vers l'intérieur au
+moment de la barre puis vers l'extérieur en giration, gîte sous le vent de travers, retour amorti sur la période
+propre du navire. Le conning donne la **gîte** à côté du taux de giration (« gîte 3,2° Td »). Modèle d'Okuda et al.
+(2019) ; données de stabilité du KVLCC2 (SIMMAN 2008) et du ferry d'Hiroshima publiées, E-Flexer estimé.
 
 **Prédicteur ECDIS** — le serveur simule le monde réel en direct et ne calcule aucune prédiction en accéléré. Le
 poste trace le prédicteur d'un ECDIS : silhouettes du navire extrapolées à vitesse fond, dérive et taux de giration
@@ -364,7 +370,8 @@ La licence de Pytheas n'est pas encore choisie. En attendant, le dépôt ne cont
 - Fujiwara T., Ueno M., Ikeda Y. (2005). *A new estimation method of wind forces and moments acting on ships on the basis of physical component models.* J. JASNAOE 2:243–255.
 - Smogeli Ø. N. (2006). *Control of Marine Propellers: From Normal to Extreme Conditions.* Thèse, NTNU (hélice en quatre quadrants).
 - Yoshimura Y., Nakao I., Ishibashi A. (2009). *Unified mathematical model for ocean and harbour manoeuvring.* MARSIM 2009.
-- Okuda R., Yasukawa H. et al. (2019, 2021). Ferry bi-hélice de 100 m : coefficients MMG et essais libres (modèle à safran unique équivalent). Conf. Proc. JASNAOE 28:511–516, 29:477–482, 32:479–484.
+- Okuda R., Yasukawa H. et al. (2019, 2021). Ferry bi-hélice de 100 m : coefficients MMG et essais libres (modèle à safran unique équivalent ; roulis couplé à 4DDL, 29:477–482). Conf. Proc. JASNAOE 28:511–516, 29:477–482, 32:479–484.
+- SIMMAN 2008 — *MOERI Tanker KVLCC2, Geometry and Conditions* (GM, rayon de giration en roulis). FORCE Technology.
 - Yasukawa H., Hirata N., Tanaka S., Ito S. (2011). Efforts de manœuvre d'un navire bi-hélice bi-safran à propulseur d'étrave. J. Japan Inst. Navig. 125:209–219.
 - Godot Engine — documentation et publications officielles. https://docs.godotengine.org · https://github.com/godotengine/godot/releases
 

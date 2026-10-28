@@ -26,7 +26,14 @@ deplacement_volume = 312600.0  # m³
 masse_volumique_eau = 1025.0   # kg/m³
 x_G = 11.2                     # m, en avant du milieu
 y_G = 0.0                      # m — symétrie
-# z_G, k_xx, k_yy : non publiés dans l'article ; à renseigner avec leur source avant le roulis (J3).
+# z_G et k_xx ne servent qu'au roulis (J3, 0.9.0 ; note docs/recherches/j3_roulis.md) ; k_yy (tangage) : J13.
+# z_G CALCULÉ par z_G = GM − KM + d (même relation que le ferry d'Hiroshima, Okuda et al. 2021, éq. 1), avec GM = 5,71 m
+# (SIMMAN 2008) et KM = 23,92 m (ESTIME, [roulis]) : 5,71 − 23,92 + 20,8 = 2,59 m (G sous la flottaison, KG = 18,21 m).
+z_G = 2.59                     # m
+# SIMMAN 2008 (FORCE Technology), page « Geometry and Conditions » du KVLCC2, ligne « ixx/B » = 0.40 à toutes les
+# échelles (relu le 28/10/2026, http://www.simman2008.dk/KVLCC/KVLCC2/kvlcc2_geometry.html) : rayon de giration de la
+# masse du navire (consigne de lestage des maquettes), sans masse ajoutée (voir [roulis] J_xx_sur_I_xx).
+k_xx = 0.40                    # rayon de giration en roulis / B
 k_zz = 0.25                    # rayon de giration en lacet / Lpp
 
 [coque]
@@ -325,3 +332,38 @@ x_milieu_L_OA = 0.0            # m, abscisse du milieu de L_OA dans le repère O
 [essais]
 # Conditions des essais de l'article : eau profonde, régime constant au point d'autopropulsion (X = 0 à U₀).
 vitesse_essai_noeuds = 15.5    # U₀, échelle réelle (Fn = 0,142)
+
+[roulis]
+# Roulis couplé (J3, 0.9.0) : modèle MMG à 4DDL d'Okuda et al. (2019), Conf. Proc. JASNAOE 29:477-482,
+# doi:10.14856/conf.29.0_477, éq. (5), (7), (8) (pytheas/serveur/physique/roulis.py) ; note docs/recherches/j3_roulis.md.
+# Aucun essai de roulis ni dérivée en φ publiés pour le KVLCC2 : effet de la gîte sur la manœuvre non modélisé (pas de
+# section [coque.gite]) ; valeurs ci-dessous sourcées SIMMAN 2008 ou ESTIME.
+ddl = 4                        # navire joué en 4DDL ; le banc J1 et J4 reste en 3DDL (valeurs publiées en 3DDL)
+GM = 5.71                      # m, SIMMAN 2008, « Geometry and Conditions » du KVLCC2, ligne « GM (m) », échelle réelle
+# ESTIME (sert à z_G de [masse], non lu par la physique) : KM = KB + BM, formules de Schneekluth & Bertram (1998, Ship
+# Design for Efficiency and Economy, § 2.6) : C_WP = (1 + 2·C_b)/3 = 0,873 ; I_T = (0,1216·C_WP − 0,0410)·Lpp·B³ =
+# 4,07·10⁶ m⁴ ; BM = I_T/∇ = 13,02 m ; KB (Morrish) = d·(5/6 − C_b/(3·C_WP)) = 10,90 m ; KM = 23,92 m. Contrôle de la
+# méthode sur le ferry d'Hiroshima : 8,13 m pour 9,51 m publiés (−15 %, carène fine à flancs évasés ; une carène
+# pleine à flancs droits s'en écarte moins). Incertitude retenue : ±10 % sur KM, soit ±2,4 m sur z_G.
+KM = 23.92                     # m
+# ESTIME : effort latéral de coque appliqué au milieu du tirant d'eau (centre de la surface latérale immergée d'une
+# carène à flancs droits ; hypothèse de la formule usuelle de la gîte en giration, V²·(KG − d/2)/(g·R·GM)). Le ferry
+# d'Hiroshima (0,334, estimé par Okuda et al. par la méthode de Yasukawa et al. 2019) n'est pas transposé à une
+# carène pleine.
+z_H_sur_d = 0.5
+# ESTIME : mi-hauteur du safran, talon à la ligne de quille : (d − H_R/2)/d = (20,8 − 7,9)/20,8 = 0,620 (la même règle
+# donne 0,629 sur le ferry d'Hiroshima, qui publie 0,588).
+z_R_sur_d = 0.620
+z_T_sur_d = 0.5                # sans objet : pas de propulseur latéral
+# ESTIME : centre de la masse ajoutée latérale m_y (α_z de 2019A, éq. 5) au point d'application de l'effort latéral
+# de coque (z_H), faute de valeur publiée.
+alpha_z_sur_d = 0.5
+# ESTIME : amortissement d'une carène pleine sans quille de roulis (SIMMAN 2008 : « Bilge keels : None ») : taux
+# d'amortissement linéaire équivalent ζ ≈ 0,02, ordre de grandeur usuel sans quille (Himeno Y. 1981, Prediction of
+# ship roll damping — state of the art, Univ. of Michigan, rapport 239), d'où a = π·ζ = 0,063 ; terme quadratique
+# (tourbillons des quilles) négligé, b = 0. À recaler sur un essai d'extinction du KVLCC2 (travaux en attente).
+a = 0.063
+b_par_deg = 0.0                # 1/°
+# ESTIME : masse ajoutée en roulis rapportée à I_xx, ordre de grandeur usuel des navires de commerce (10 à 25 %),
+# milieu de fourchette ; k_xx de SIMMAN est le rayon de la masse seule.
+J_xx_sur_I_xx = 0.15

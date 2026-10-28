@@ -1,8 +1,9 @@
 # ETDEL © 2026 — banc d'essais : rapport complet (jalon J2), tous navires et tous essais en une commande
 """Rapport complet du banc d'essais : pour chaque navire de la bibliothèque, les essais J1 (campagne : point
-d'autopropulsion, giration, zig-zag, essais bi-hélice et à pas variable, coût d'un pas) et les essais J4 pertinents
+d'autopropulsion, giration, zig-zag, essais bi-hélice et à pas variable, coût d'un pas), les essais J4 pertinents
 (`essais_j4` : arrêts, marche arrière, machines, air de lancement, modes du pas variable, évitage, coque de basse
-vitesse), puis un rapport Markdown unique : synthèse, et par navire et par essai, trajectoires et séries (images),
+vitesse) et les essais J3 du roulis en 4DDL (`essais_j3` : extinction, gîte en giration et sous le vent ; groupe
+« roulis »), puis un rapport Markdown unique : synthèse, et par navire et par essai, trajectoires et séries (images),
 tableau de conformité (mesuré, référence, tolérance, verdict) et liste des références (règle 12).
 
     python -m pytheas.banc_essais --complet --rapport --tracer --sortie donnees/rapports/banc_j2
@@ -20,7 +21,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from pytheas.banc_essais import campagne as cp
-from pytheas.banc_essais import essais_j4, rapport, references
+from pytheas.banc_essais import essais_j3, essais_j4, rapport, references
 from pytheas.banc_essais.essais_j4 import Mesure, ResultatEssai, Trace
 from pytheas.commun.bibliotheque import chemin_navire
 
@@ -144,6 +145,7 @@ def executer_complet(navires: list[str], essais: list[str], dt: float, cap_girat
             for variante in references.VARIANTES.get(navire, {None: None}):
                 plan.append((navire, ("J1", variante)))
         plan += [(navire, d) for d in essais_j4.definitions(navire, essais)]
+        plan += [(navire, d) for d in essais_j3.definitions(navire, essais)]
     total, debut = len(plan), time.perf_counter()
     blocs: dict[str, BlocNavire] = {n: BlocNavire(n) for n in navires}
     j1_impossible: set[str] = set()
@@ -191,11 +193,15 @@ def _hms(s: float) -> str:
 
 # --- Graphiques des essais J4 ----------------------------------------------------------------------------------------
 def tracer_trace(trace: Trace, chemin: Path, navire: str) -> Path:
-    """Manœuvre : trajectoire, vitesses et régimes (`arriere.tracer_serie`) ; machine : régimes, pression d'air et pas."""
+    """Manœuvre : trajectoire, vitesses et régimes (`arriere.tracer_serie`) ; machine : régimes, pression d'air et pas ;
+    roulis (J3) : gîte, vitesse de roulis et de lacet, vitesse."""
     chemin.parent.mkdir(parents=True, exist_ok=True)
     Lpp = essais_j4.dimensions(navire)[0]
     if trace.genre == "manoeuvre":
         essais_j4.ar.tracer_serie(trace.serie, chemin, trace.titre, Lpp)
+        return chemin
+    if trace.genre == "roulis":
+        tracer_roulis(trace, chemin)
         return chemin
     import matplotlib
     matplotlib.use("Agg")
@@ -232,6 +238,32 @@ def tracer_trace(trace: Trace, chemin: Path, navire: str) -> Path:
     fig.savefig(chemin, dpi=110)
     plt.close(fig)
     return chemin
+
+
+def tracer_roulis(trace: Trace, chemin: Path) -> None:
+    """Essai J3 : gîte φ (°, > 0 sur tribord), vitesses de roulis p et de lacet r (°/s), vitesse fond (nœuds)."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    rec = trace.serie.rec
+    fig, axes = plt.subplots(3, 1, figsize=(10, 7.5), sharex=True)
+    axes[0].plot(rec.t, np.degrees(rec.eta[:, 3]), linewidth=1.4, color="#2a6fdb")
+    axes[0].axhline(0.0, color="#888888", linewidth=0.8)
+    axes[0].set_ylabel("gîte φ (°, > 0 Td)")
+    axes[0].set_title(trace.titre, loc="left", fontsize=10)
+    axes[1].plot(rec.t, np.degrees(rec.nu[:, 3]), linewidth=1.2, label="p (°/s)")
+    axes[1].plot(rec.t, np.degrees(rec.nu[:, 5]), linewidth=1.2, label="r (°/s)")
+    axes[1].legend(frameon=False, fontsize=8)
+    axes[2].plot(rec.t, np.hypot(rec.nu[:, 0], rec.nu[:, 1]) * 3600.0 / 1852.0, linewidth=1.2, color="#eb6834")
+    axes[2].set_ylabel("vitesse fond (nœuds)")
+    axes[2].set_xlabel("t (s)")
+    for ax in axes:
+        ax.grid(True)
+    fig.tight_layout()
+    fig.savefig(chemin, dpi=110)
+    plt.close(fig)
 
 
 # --- Markdown --------------------------------------------------------------------------------------------------------
@@ -279,7 +311,8 @@ def rapport_markdown(blocs: list[BlocNavire], commande: str = "", duree_s: float
           + (f" Commande : `{commande}`." if commande else ""), "",
           "Essais J1 : eau profonde, calme, route droite établie à U₀, régime d'hélice constant au point "
           "d'autopropulsion, ordre de barre à t = 0 ; grandeurs au milieu du navire (MSC.137(76)). Essais J4 : machine "
-          "du navire ou régime imposé selon l'essai (voir chaque section). Verdicts : « conforme », « NON CONFORME », "
+          "du navire ou régime imposé selon l'essai (voir chaque section). Essais J1 et J4 en 3DDL (valeurs publiées "
+          "en 3DDL) ; essais J3 (E3-1 à E3-3) en 4DDL, roulis couplé. Verdicts : « conforme », « NON CONFORME », "
           "« écart consigné » (écart connu, consigné à la clôture de J1 ou à la livraison de J4, sans retouche de "
           "coefficient), « relevé » (sans critère). Les écarts sont consignés, jamais corrigés.", "",
           "## Synthèse", ""]
@@ -311,11 +344,14 @@ def rapport_markdown(blocs: list[BlocNavire], commande: str = "", duree_s: float
     navires = {b.navire for b in blocs}
     ferry = any(n.startswith("ferry_hiroshima") for n in navires)
     eflexer = "ferry_eflexer" in navires
-    j4 = any(b.resultats for b in blocs)
+    j4 = any(not r.cle.startswith("E3") for b in blocs for r in b.resultats)
+    j3 = any(r.cle.startswith("E3") for b in blocs for r in b.resultats)
     utilises = (rapport.REFERENCES_UTILISEES + (rapport.REFERENCES_FERRY if ferry else ())
-                + (rapport.REFERENCES_EFLEXER if eflexer else ()) + (REFERENCES_J4 if j4 else ()))
+                + (rapport.REFERENCES_EFLEXER if eflexer else ()) + (REFERENCES_J4 if j4 else ())
+                + (essais_j3.REFERENCES_J3 if j3 else ()))
     utiles = (rapport.REFERENCES_UTILES + (rapport.REFERENCES_FERRY_UTILES if ferry else ())
-              + (rapport.REFERENCES_EFLEXER_UTILES if eflexer else ()) + (REFERENCES_J4_UTILES if j4 else ()))
+              + (rapport.REFERENCES_EFLEXER_UTILES if eflexer else ()) + (REFERENCES_J4_UTILES if j4 else ())
+              + (essais_j3.REFERENCES_J3_UTILES if j3 else ()))
     md += ["", "## Références", "", "### Documents utilisés"]
     md += [f"- {r}" for r in dict.fromkeys(utilises)]
     md += ["", "### Documents utiles"]

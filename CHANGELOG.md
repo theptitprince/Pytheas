@@ -17,6 +17,27 @@ dans `phileas/project.godot`, dans les deux README et ici.
 
 ---
 
+## 0.9.0 — 28/10/2026 — J3 : roulis 4DDL
+
+- **Roulis couplé** pour les navires joués (KVLCC2, ferry d'Hiroshima, E-Flexer ; clé `ddl = 4` de la nouvelle
+  section `[roulis]` de `navire.toml`) : modèle MMG à 4DDL d'Okuda et al. (2019, Conf. Proc. JASNAOE 29:477-482).
+  Rappel hydrostatique m·g·GM·sin φ, amortissement tiré des coefficients d'extinction a et b, moments de gîte de la
+  coque, des safrans, des propulseurs latéraux et du vent, terme centrifuge et couplages d'inertie du corps rigide,
+  masse ajoutée en roulis et couplage embardée-roulis. Vitesses exprimées dans le repère navire horizontal (qui suit le
+  cap, pas la gîte), celui du modèle publié.
+- **Effet de la gîte sur la manœuvre** : dérivées en φ publiées pour le ferry d'Hiroshima (section `[coque.gite]`) ;
+  non modélisé pour le KVLCC2 et l'E-Flexer, faute de données.
+- **Données** : ferry d'Hiroshima publiées (GM 1,5 m, k_xx 0,458 B, a 0,116, b 0,005/°, z_H 0,334 d, z_R 0,588 d) ;
+  KVLCC2 : GM 5,71 m et k_xx 0,40 B (SIMMAN 2008), KM, amortissement et masse ajoutée estimés ; E-Flexer : tout
+  estimé (GM 2,32 m, question posée à ETDEL).
+- **Banc d'essais** : essais J3 dans le rapport complet (`--essais roulis`) : extinction (période comparée à
+  2π·k·B/√(g·GM) et au modèle couplé), gîte en giration (côté, transitoire vers l'intérieur, formule de la gîte en
+  giration, maquette du ferry contre le calcul publié : −0,72° pour −0,73°), gîte sous vent de travers. Les essais J1
+  et J4 restent en 3DDL, identiques au bit près à la 0.8.0.
+- **Protocole** : `etat.gite` et `etat.p` (rad, rad/s), publiés pour un navire en 4DDL ; trames de la 0.8.0
+  inchangées en 3DDL.
+- **Poste** : gîte au conning, à côté du taux de giration (« gîte 3,2° Td »).
+
 ## 0.8.0 — 28/10/2026 — J2 : banc d'essais complet ; diagnostic de la giration sur tribord
 
 Aucun changement de physique ni de comportement au poste : les navires sont identiques au bit près à la 0.7.0.

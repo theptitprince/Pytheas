@@ -501,6 +501,9 @@ _SCHEMA_NAVIRE_ETAT = {
                    "vitesse_surface")},
     "v_avant": (_NOMBRE_OU_NULL, None),
     "v_arriere": (_NOMBRE_OU_NULL, None),
+    # J3 (0.9.0) : gîte φ (rad, > 0 sur tribord) et vitesse de roulis p (rad/s) d'un navire en 4DDL ; 0 sinon.
+    "gite": (_NOMBRE_OU_NULL, 0.0),
+    "p": (_NOMBRE_OU_NULL, 0.0),
     "barre_ordonnee": (_NOMBRE_OU_NULL, _OBLIGATOIRE),
     "barres": (_tableau(_NOMBRE_OU_NULL), _OBLIGATOIRE),
     "barres_ordonnees": (_tableau(_NOMBRE_OU_NULL), _Calcule(_barres_ordonnees_par_defaut)),

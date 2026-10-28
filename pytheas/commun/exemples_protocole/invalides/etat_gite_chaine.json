@@ -1,0 +1,5 @@
+{
+  "description": "état d'un navire en 4DDL (0.9.0) dont la gîte est une chaîne",
+  "trame": "{\"type\":\"etat\",\"pas\":1500,\"heure\":30.0,\"pause\":false,\"acceleration\":1.0,\"retard\":0.0,\"navires\":[{\"nom\":\"propre\",\"n\":-5772.3409982,\"e\":-7477.53733862,\"lat\":45.9480267949,\"lon\":-6.09643981148,\"cap_grille\":0.539414026356,\"cap_vrai\":0.538204299752,\"u\":6.87884349477,\"v\":-1.10820998566,\"r\":0.0322518867717,\"vitesse_fond\":6.96754025448,\"route_fond\":0.3784726693,\"vitesse_surface\":6.96754025448,\"v_avant\":0.504384352922,\"v_arriere\":-2.72080432425,\"gite\":\"-3,6\",\"p\":-0.000714373077726,\"barre_ordonnee\":0.610865238198,\"barres\":[0.610865238198,0.610865238198],\"regime_ordonne\":2.82327362852,\"regimes\":[2.82327362852,2.82327362852],\"regimes_ordonnes\":[2.82327362852,2.82327362852],\"propulseurs\":[{\"nom\":\"etrave\",\"ordre\":0.0,\"reel\":0.0}],\"alertes\":[]}],\"environnement\":{\"vent\":{\"vitesse\":0.0,\"direction\":0.0},\"courant\":{\"vitesse\":0.0,\"direction\":0.0}}}",
+  "motif": "navires[0].gite : nombre ou null"
+}

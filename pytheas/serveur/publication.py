@@ -19,6 +19,8 @@ Grandeurs publiées (conventions du § 4.7) :
   monde (réglages de l'instantané), exprimé dans le repère navire comme le fait l'intégrateur ; égale à la vitesse
   fond en eau calme. Le fournisseur d'environnement est une fonction pure (§ 4.5) : l'appeler ici, hors du thread
   physique, ne change rien à la simulation ;
+- gîte φ = η[3] (rad, > 0 sur tribord) et vitesse de roulis p = ν[3] (rad/s) (J3, 0.9.0) : publiées seulement pour
+  un navire intégré en 4DDL (roulis parmi `ModeleNavire.ddl_actifs`) ; un navire en 3DDL garde les trames de la 0.8.0 ;
 - vitesses transversales fond aux perpendiculaires avant et arrière (0.4.0), à ±Lpp/2 du milieu O, Lpp du navire de
   l'exercice : v_avant = v + r·Lpp/2, v_arriere = v − r·Lpp/2 (repère navire, > 0 vers tribord ; r > 0 seul :
   l'avant va sur tribord, l'arrière sur bâbord) ;
@@ -77,8 +79,9 @@ pour le navire d'essai de `tests/noyau/test_noyau_bihelice.py`, dont 148 pour «
 (nombres à 17 chiffres significatifs). ferry_hiroshima en service (mesure de revue du 27/10/2026, reproduite par
 `test_taille_de_l_etat_du_ferry_en_service` : 3 000 pas, barre 0,6 rad et propulseur à −0,7, retard à 17 chiffres
 significatifs, un état sur 50 ; relevée de nouveau le 27/10/2026 avec le propulseur de 100 kN choisi par ETDEL) :
-partie propre au navire 723 octets au plus en route à 15,6 nœuds (essai_ferry_libre ; 720 à 22 kN) et 646 stoppé
-(essai_ferry_arret ; 648 avant la coque basse vitesse de J4, 649 en 0.6.0, régime instantané), sous les 850 octets par navire de PROTOCOLE_RESEAU.md § 12 ;
+partie propre au navire 778 octets au plus en route (essai_ferry_libre ; J3, 4DDL : gîte et vitesse de roulis en
+plus ; 723 en 0.8.0) et 704 stoppé (essai_ferry_arret ; 646 en 0.8.0, 648 avant la coque basse vitesse de J4, 649 en
+0.6.0), sous les 850 octets par navire de PROTOCOLE_RESEAU.md § 12 ;
 en-tête et environnement, communs à tous les navires, 218 octets dans ces sessions au calme (jusqu'à 280 environ
 avec vent et courant réglés, mesures de 0.4.0 ci-dessus). Les états complets d'un ferry seul (936 et 867 octets ici
 ; 913 et 845 dans les sessions de l'intégration) sont des maxima observés, pas des bornes : le décompte se fait par
@@ -92,8 +95,8 @@ E-Flexer en service (mesure de l'intégration du 27/10/2026, navire et scénario
 `test_taille_de_l_etat_de_l_eflexer_en_service` : mêmes conditions que ferry_hiroshima ci-dessus, `propulseur` à
 −0,7) : partie propre au navire 1 049 octets au plus en route (essai_eflexer_libre), 983 stoppé
 (essai_eflexer_arret), 959 sur une ligne (essai_eflexer_une_ligne) en 0.6.0 ; J4 (machine à modes : « leviers » et
-« modes » en plus, mesure du 27/10/2026 sur la machine du lot propulsion du jour) : 1 136, 1 037 et 1 019, sous le
-budget de 1 200 octets. KVLCC2 (J4, air de lancement : « pression_air », « compresseurs_air », « alarmes_machine »)
+« modes » en plus, mesure du 27/10/2026 sur la machine du lot propulsion du jour) : 1 136, 1 037 et 1 019 ; J3 (4DDL,
+« gite » et « p » en plus, 28/10/2026) : 1 189, 1 095 et 1 077, sous le budget de 1 200 octets (marge de 11 octets). KVLCC2 (J4, air de lancement : « pression_air », « compresseurs_air », « alarmes_machine »)
 : environ 80 octets de plus qu'en 0.6.0. Coût : l'évaluation des modules d'un navire à pas variable (J4 : de tout
 navire à machine dynamique) ajoute environ 0,2 ms par état publié (0,24 ms pour tout le message de l'E-Flexer,
 contre un pas de 0,25 à 0,30 ms), dans le thread réseau et dans celui des journaux."""
@@ -110,12 +113,12 @@ import numpy as np
 from pytheas.commun.protocole import (
     A_TERRE, AIR_BAS, ETAT, HORS_ZONE, LANCEMENT_REFUSE, VITESSE_ROUTE_MIN, angle_0_2pi, message_reglages,
 )
-from pytheas.commun.types import Commandes, EnvironnementLocal, EtatNavire, ReglagesEnvironnement
+from pytheas.commun.types import ROULIS, Commandes, EnvironnementLocal, EtatNavire, ReglagesEnvironnement
 from pytheas.serveur.commandes import (
     MODULE_MACHINE, PASCALS_PAR_BAR, SEUIL_DRAPEAU, commande_barre, commande_drapeau, commande_pas,
     commande_propulseur, commande_regime, lignes_mode, lignes_pas_variable, propulseurs_commandables,
 )
-from pytheas.serveur.integrateur import evaluer, matrice_rotation
+from pytheas.serveur.integrateur import angles_repere, evaluer, matrice_rotation
 from pytheas.serveur.monde import Monde
 
 if TYPE_CHECKING:
@@ -208,6 +211,9 @@ def _navire(exercice: Exercice, navire: NavireExercice, nom: str, etat: EtatNavi
 
     commandes = instantane.commandes.get(nom, Commandes())
     modele = navire.modele
+    # J3 : gîte et vitesse de roulis d'un navire en 4DDL (champs absents en 3DDL : trames de la 0.8.0).
+    roulis = ({"gite": _fini(float(eta[ROULIS])), "p": _fini(float(nu[ROULIS]))}
+              if ROULIS in getattr(modele, "ddl_actifs", ()) else {})
     variables = modele.variables
     env, _ = exercice.monde.environnement(nom, etat, instantane.numero_pas, instantane.environnement)
     barres = [float(actionneurs[i]) for i in _indices_actionneurs(variables, PREFIXE_BARRE_REELLE)]
@@ -275,9 +281,10 @@ def _navire(exercice: Exercice, navire: NavireExercice, nom: str, etat: EtatNavi
         "r": _fini(r),
         "vitesse_fond": _fini(vitesse_fond),
         "route_fond": route_fond,
-        "vitesse_surface": _fini(_vitesse_surface(env, etat)),
+        "vitesse_surface": _fini(_vitesse_surface(env, etat, modele)),
         "v_avant": _fini(v + r * demi_longueur),
         "v_arriere": _fini(v - r * demi_longueur),
+        **roulis,
         "barre_ordonnee": _fini(barre_ordonnee),
         "barres": [_fini(barre) for barre in barres],
         **barres_supplements,
@@ -398,14 +405,17 @@ def _pas_variable(navire: NavireExercice, commandes: Commandes, actionneurs: np.
     return champs
 
 
-def _vitesse_surface(env: EnvironnementLocal, etat: EtatNavire) -> float:
-    """Norme de (u_r, v_r) : vitesse fond moins le courant au milieu, dans le repère navire (§ 5.2)."""
+def _vitesse_surface(env: EnvironnementLocal, etat: EtatNavire, modele: Any = None) -> float:
+    """Norme de (u_r, v_r) : vitesse fond moins le courant au milieu, dans le repère des vitesses du navire (§ 5.2 ;
+    repère horizontal en 3DDL et 4DDL, `integrateur.angles_repere`, comme l'intégrateur)."""
     courant = env.courant_milieu
     u, v = float(etat.nu[0]), float(etat.nu[1])
     if np.any(courant != 0.0):
         if not np.all(np.isfinite(etat.eta[3:6])):
             return math.nan     # calcul divergent : sans attitude, le courant n'a pas d'expression repère navire
-        nu_c = matrice_rotation(etat.eta[3], etat.eta[4], etat.eta[5]).T @ courant
+        angles = (angles_repere(modele, etat.eta) if hasattr(modele, "repere_horizontal")
+                  else (etat.eta[3], etat.eta[4], etat.eta[5]))
+        nu_c = matrice_rotation(*angles).T @ courant
         u, v = u - float(nu_c[0]), v - float(nu_c[1])
     return math.hypot(u, v)
 

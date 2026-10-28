@@ -62,7 +62,13 @@ masse_volumique_eau = 1025.0   # kg/m³
 # −0,0236 × 202,5 = −4,78 m.
 x_G = -4.78                    # m (en arrière du milieu)
 y_G = 0.0                      # m — symétrie
-# z_G, k_xx, k_yy : inconnus (GM et KG à demander à ETDEL), inutiles en 3DDL ; à renseigner avant le roulis (J3).
+# z_G et k_xx ne servent qu'au roulis (J3, 0.9.0 ; note docs/recherches/j3_roulis.md) ; k_yy (tangage) : J13.
+# GM et KG inconnus (question 21 de docs/questions_en_attente.md). z_G CALCULÉ par z_G = GM − KM + d (Okuda et al. 2021,
+# éq. 1) avec GM = 2,32 m et KM = 15,54 m, tous deux ESTIME ([roulis]) : 2,32 − 15,54 + 6,4 = −6,82 m (KG = 13,22 m).
+z_G = -6.82                    # m
+# ESTIME : k_xx/B du ferry de référence (2021, tableau 4, essais d'extinction : rayon apparent, masse ajoutée comprise),
+# même type de navire.
+k_xx = 0.458
 k_zz = 0.25                    # ESTIME : k_zz/Lpp du ferry de référence (2021, § 5.1, posé par les auteurs)
 
 [coque]
@@ -534,3 +540,27 @@ x_milieu_L_OA = 0.0            # m
 [essais]
 # Vitesse d'essais au tirant d'eau de conception (S, NIF : 22,4 nœuds, essais en mer).
 vitesse_essai_noeuds = 22.4
+
+[roulis]
+# Roulis couplé (J3, 0.9.0) : modèle MMG à 4DDL d'Okuda et al. (2019A), éq. (5), (7), (8)
+# (pytheas/serveur/physique/roulis.py) ; note docs/recherches/j3_roulis.md. Tout est ESTIME (aucune donnée de
+# stabilité publiée ; question 21 à ETDEL) ; effet de la gîte sur la manœuvre non modélisé (pas de [coque.gite] :
+# les dérivées du ferry de référence, elles-mêmes estimées, ne sont pas transposées). Ailerons stabilisateurs non
+# modélisés.
+ddl = 4                        # navire joué en 4DDL ; le banc J1 et J4 reste en 3DDL
+# ESTIME : GM/B du ferry de référence (1,5/18 = 0,0833 ; 2021, tableau 1) × 27,8 m = 2,32 m, dans la plage usuelle
+# des rouliers à passagers à leur tirant d'eau de conception. Remplacé par la valeur d'ETDEL dès qu'il la donne.
+GM = 2.32                      # m
+# ESTIME (sert à z_G de [masse]) : formules de Schneekluth & Bertram (KB de Morrish, BM par C_WP = (1 + 2·C_b)/3 =
+# 0,733 et C_I = 0,1216·C_WP − 0,0410) : KB 3,59 m + BM 9,70 m = 13,28 m, multiplié par le rapport publié / formule du
+# ferry de référence (9,51/8,13 = 1,170 : flancs évasés que la formule ignore), méthode de référence de Taimuri et al.
+# (2020) déjà appliquée aux masses ajoutées : KM = 15,54 m.
+KM = 15.54                     # m
+z_H_sur_d = 0.334              # ESTIME : ferry de référence (2019A, tableau 5), même type de carène
+z_R_sur_d = 0.588              # ESTIME : ferry de référence (2019A, tableau 5 ; mi-envergure du safran)
+z_T_sur_d = 0.5                # ESTIME : axe des tunnels au milieu du tirant d'eau
+alpha_z_sur_d = 0.334          # ESTIME : α_z = z_H, comme le ferry de référence
+# ESTIME : coefficients d'extinction du ferry de référence (2021, tableau 4, « deep »), navire à quilles de roulis.
+a = 0.116
+b_par_deg = 0.005              # 1/°
+J_xx_sur_I_xx = 0.0            # k_xx est le rayon apparent du ferry de référence (masse ajoutée comprise)

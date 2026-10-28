@@ -89,6 +89,12 @@ static func texte_giration(r: float) -> String:
 	return nombre(absf(valeur), 1) + " °/min" + _bord(valeur, 1)
 
 
+## Gîte (rad, > 0 sur tribord, J3) au dixième de degré, comme un clinomètre : « 3,2° Td », « 0,7° Bd », « 0,0° ».
+static func texte_gite(gite: float) -> String:
+	var valeur := rad_to_deg(gite)
+	return nombre(absf(valeur), 1) + "°" + _bord(valeur, 1)
+
+
 ## Angle de barre (rad) au degré, comme un axiomètre (demande d'ETDEL, 0.6.0) : « 10° Td » (δ > 0 : barre à tribord),
 ## « 10° Bd », « 0° ».
 static func texte_barre(barre: float) -> String:

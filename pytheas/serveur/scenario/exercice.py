@@ -123,7 +123,7 @@ from pytheas.serveur.boucle import ACCELERATION_MAX
 from pytheas.serveur.environnement import EnvironnementUniforme
 from pytheas.serveur.integrateur import ModeleNavire, evaluer, matrice_rotation
 from pytheas.serveur.monde import PAS_NOMINAL, FournisseurEnvironnement, Monde
-from pytheas.serveur.navire import modele_depuis_navire
+from pytheas.serveur.navire import ddl_navire, modele_depuis_navire
 from pytheas.serveur.physique.machine import avec_machine_dynamique, etablir_machine
 
 REGIME_MIN = 0.0          # tr/s : régime minimal d'un navire sans marche arrière (J4 : regime_min du transmetteur)
@@ -282,8 +282,10 @@ def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement
     donnees = lire_navire(modele_bibliotheque)
     try:
         # J4 : machine réelle du jeu ; machine à régime imposé pour chercher le point d'autopropulsion.
-        modele = modele_depuis_navire(avec_machine_dynamique(donnees))
-        modele_statique = (modele_depuis_navire(donnees) if isinstance(donnees.get("machine"), dict)
+        # J3 : degrés de liberté du navire ([roulis] ddl : 4DDL pour un navire joué qui a ses données de roulis).
+        ddl = ddl_navire(donnees)
+        modele = modele_depuis_navire(avec_machine_dynamique(donnees), ddl)
+        modele_statique = (modele_depuis_navire(donnees, ddl) if isinstance(donnees.get("machine"), dict)
                            and "dynamique" in donnees["machine"] else modele)
     except KeyError as erreur:
         raise ErreurBibliotheque(f"{lieu} : modèle physique incomplet, clé {erreur.args[0]!r} absente "

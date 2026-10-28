@@ -23,6 +23,8 @@
 # de 0 à la pression de service, repère de l'alarme, « compresseurs » quand ils tournent ; orange sous l'alarme, rouge
 # sous la pression minimale de lancement). Alarmes de la machine (AIR BAS, LANCEMENT REFUSÉ) : pastilles à droite du
 # titre comme les alertes, répétées dans le bandeau de la carte (texte_alertes).
+# Gîte (J3, 0.9.0) : à droite du taux de giration, « gîte 3,2° Td » au dixième de degré, couleur neutre ; 0,0° pour
+# un navire en 3DDL (gîte non publiée). Aucune physique ici : valeur publiée par le serveur.
 # Compact (0.6.0) : polices et marges réduites (poste/habillage.gd), cases serrées ; dans une case à plusieurs rangées
 # (safrans, lignes, propulseurs), seule la dernière jauge porte les étiquettes de l'échelle, commune aux rangées.
 class_name Conning
@@ -53,6 +55,7 @@ var _route: Label
 var _vitesse_fond: Label
 var _vitesse_surface: Label
 var _giration: Label
+var _gite: Label
 var _jauge_giration: Jauge
 var _barre_ordonnee: Label
 var _barre_reelle: Label
@@ -120,6 +123,7 @@ func _ready() -> void:
 	# Pas de consigne de giration : la jauge remonte dans la place de son triangle, sous la rangée de la valeur.
 	giration.add_theme_constant_override("separation", -RECOUVREMENT_GIRATION)
 	_giration = _valeur(giration, "")
+	_gite = _valeur(giration, "gîte")
 	_jauge_giration = _jauge(giration)
 	_jauge_giration.regler(-GIRATION_ECHELLE, GIRATION_ECHELLE, 10.0, 30.0)
 
@@ -194,6 +198,7 @@ func afficher_etat(etat: Protocole.EtatNavire) -> void:
 	_ecrire(_vitesse_fond, Unites.texte_vitesse(etat.vitesse_fond))
 	_ecrire(_vitesse_surface, Unites.texte_vitesse(etat.vitesse_surface))
 	_ecrire(_giration, Unites.texte_giration(etat.r))
+	_ecrire(_gite, Unites.texte_gite(etat.gite))
 	_jauge_giration.valeur = Unites.degres_par_minute(etat.r)
 
 	_ecrire(_barre_ordonnee, Unites.texte_barre(etat.barre_ordonnee))
@@ -268,6 +273,7 @@ func effacer() -> void:
 	for etiquette: Label in [_vitesse_fond, _vitesse_surface]:
 		_ecrire(etiquette, "--,- nd")
 	_ecrire(_giration, "--,- °/min")
+	_ecrire(_gite, "--,-°")
 	for etiquette: Label in [_barre_ordonnee, _barre_reelle]:
 		_ecrire(etiquette, "--°")
 	for etiquette: Label in [_regime_ordonne, _regime_reel]:

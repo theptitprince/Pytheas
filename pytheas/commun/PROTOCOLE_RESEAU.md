@@ -22,6 +22,7 @@ facultatif, nouveau message) garde la version.
 | 0.5.0 | Navires à plusieurs lignes d'arbres et propulseurs latéraux : `navires.helices`, `navires.propulseurs`, commandes `regime_<nom>` et `propulseur_<nom>` (développement de `regime`, bornage à ±`ORDRE_PROPULSEUR_MAX`), `etat.regimes_ordonnes`, `etat.propulseurs` ; un navire sans hélice nommée ni propulseur garde les trames de la 0.4.0 |
 | 0.6.0 | Navires à hélices à pas variable, safrans séparés et propulseurs multiples : règle générale de développement des ordres sans suffixe (`barre`, `regime`, `pas`, `propulseur`) ; commandes `barre_<nom>`, `pas`, `pas_<nom>`, `drapeau_<nom>`, `propulseur` (bornage du pas à [`ORDRE_PAS_MIN`, `ORDRE_PAS_MAX`], drapeau à 0 ou 1) ; `navires.helices[].type`, `P_D_max` et `regime`, `navires.safrans`, `navires.transmetteur[].pas` ; `etat.barres_ordonnees`, `etat.pas_ordonnes`, `etat.pas`, `etat.drapeaux`, `etat.puissances` ; un navire à pas fixe sans safran nommé garde les trames de la 0.5.0, à l'octet près ; vent et courant réglés atteints en 60 s de temps simulé (rampe, § 8) : `etat.environnement` porte les valeurs effectives, `accuse.environnement` la cible ; prédiction coupée sans `--horizon-prediction` (`bienvenue.prediction` null), messages inchangés |
 | 0.7.0 (J4) | Marche arrière et machine : régimes signés (> 0 en avant, < 0 en arrière ; `navires.regime_min` < 0 pour un navire qui a de l'arrière ; crans arrière dans `navires.transmetteur`, régimes négatifs en tête) ; pas inversé (`navires.helices[].pas_min`, `ORDRE_PAS_MIN` −1) ; machine à modes des lignes à pas variable : `pas_<nom>` y est la position du levier, de −1 à +1, commandes `mode`, `mode_<nom>` (`MODE_COMBINE` 0, `MODE_MANOEUVRE` 1) ; `navires.air_lancement` ; `etat.regimes` = régime réel de la machine (plus de régime instantané), `etat.regimes_ordonnes` et `etat.pas_ordonnes` = consignes de la machine, `etat.leviers`, `etat.modes`, `etat.pression_air`, `etat.compresseurs_air`, `etat.alarmes_machine` ; un navire en marche avant garde les trames de la 0.6.0 aux champs ajoutés près ; prédiction de manœuvre supprimée (message `prediction`, `bienvenue.prediction`, `--horizon-prediction`, constantes de la prédiction ; décision d'ETDEL du 27/10/2026) |
+| 0.9.0 (J3) | Roulis couplé (4DDL) : `etat.gite` (rad, > 0 sur tribord) et `etat.p` (rad/s, vitesse de roulis), facultatifs (défaut 0), publiés seulement pour un navire intégré en 4DDL ; un navire en 3DDL garde les trames de la 0.8.0 ; repère des vitesses horizontal en 4DDL (u, v, r, vitesse surface : repère qui suit le cap, pas la gîte) |
 
 ## 1. Transport
 
@@ -445,6 +446,12 @@ Navire réversible à air de lancement (0.7.0, KVLCC2 en inversion), champs ajou
 {..., "regime_ordonne": -0.6333, "regimes": [0.21], "pression_air": 2833000.0, "compresseurs_air": false, "alarmes_machine": [], "alertes": []}
 ```
 
+Navire en 4DDL (0.9.0, ferry d'Hiroshima en giration sur tribord), champs ajoutés à chaque navire :
+
+```
+{..., "v_avant": 0.5044, "v_arriere": -2.7208, "gite": -0.06298, "p": -0.000714, "barre_ordonnee": 0.6109, ...}
+```
+
 Navire à pas variable, machine à modes, en mode combiné (0.7.0), champs ajoutés ou complétés :
 
 ```
@@ -464,6 +471,8 @@ Chaque navire :
 | route_fond | nombre ou null | obligatoire | rad, vraie ; `null` sous `VITESSE_ROUTE_MIN` |
 | vitesse_surface | nombre ou null | obligatoire | m/s, norme de la vitesse relative à l'eau (u_r, v_r) |
 | v_avant, v_arriere | nombres ou null | facultatifs (`null`) | m/s, vitesses fond transversales (0.4.0), voir ci-dessous |
+| gite | nombre ou null | facultatif (`0.0`) | (0.9.0) rad, gîte φ, > 0 sur tribord ; publiée pour un navire en 4DDL (roulis couplé) seulement |
+| p | nombre ou null | facultatif (`0.0`) | (0.9.0) rad/s, vitesse de roulis, > 0 quand la gîte augmente sur tribord ; même navire |
 | barre_ordonnee | nombre ou null | obligatoire | rad ; navire à safrans nommés : moyenne des barres ordonnées de ses safrans |
 | barres | tableau de (nombre ou null) | obligatoire | rad, barre réelle de chaque safran |
 | barres_ordonnees | tableau de (nombre ou null) | facultatif (`barre_ordonnee` répétée autant de fois que `barres` a d'éléments) | (0.6.0) rad, barre ordonnée de chaque safran, dans l'ordre de `barres` (et de `safrans` du message `navires`) ; publié pour un navire à safrans nommés |
@@ -494,6 +503,10 @@ Chaque navire :
 - `regimes_ordonnes`, `propulseurs` (0.5.0) : le serveur ne publie `regimes_ordonnes` que pour un navire à hélices
   nommées, et `propulseurs` que pour un navire qui en a ; un navire sans hélice nommée ni propulseur publie
   exactement l'état de la 0.4.0. La forme canonique les complète toujours de leur défaut.
+- `gite`, `p` (0.9.0) : publiés seulement pour un navire intégré en 4DDL (navire.toml `[roulis] ddl = 4` : KVLCC2,
+  ferry d'Hiroshima, E-Flexer) ; un navire en 3DDL publie exactement l'état de la 0.8.0. La forme canonique les
+  complète toujours de leur défaut 0.0. En 4DDL, `u`, `v`, `r`, `v_avant`, `v_arriere` et `vitesse_surface` sont
+  exprimés dans le repère navire horizontal (qui suit le cap, pas la gîte), celui du modèle de manœuvre à 4DDL.
 - `barres_ordonnees`, `pas_ordonnes`, `pas`, `drapeaux`, `puissances` (0.6.0) : le serveur ne publie
   `barres_ordonnees` que pour un navire à safrans nommés, les quatre autres que pour un navire à pas variable
   (`puissances` seulement si le modèle physique la calcule) ; un navire à pas fixe sans safran nommé publie exactement
@@ -627,7 +640,10 @@ combiné, levier en arrière : `leviers`, `modes`, consignes du combinateur) ; r
 (champ `prediction` d'un ancien serveur, ignoré). `navires_bihelice`, `navires_pas_variable`, `etat_pas_variable` et
 `etat_pas_variable_divergent` sont régénérés avec la machine réelle (0.7.0) ; un nombre si petit que son écriture à 12
 chiffres sortirait du domaine de lecture exacte (§ 4.4) y est écrit avec moins de chiffres. Les formes canoniques des
-trames antérieures ont gagné les défauts des champs de la 0.7.0. Essais : Python,
+trames antérieures ont gagné les défauts des champs de la 0.7.0. Ajouts de la 0.9.0 : `etat_roulis` (état du serveur
+réel, scénario `essai_ferry_libre`, 30 s après un ordre de barre de 35° à tribord : `gite`, `p` ; valeurs
+d'illustration ensuite, non régénérées) et le refus `etat_gite_chaine` ; `etat_pas_variable` est régénéré (E-Flexer en
+4DDL) ; les formes canoniques des trames antérieures ont gagné les défauts `gite` et `p`. Essais : Python,
 `tests/noyau/test_exemples_protocole.py` (toutes les trames valides donnent exactement leur `lu`, toutes les
 invalides sont refusées, chaque nombre est dans le domaine de lecture exacte du § 4.4, et les messages que le
 serveur produit en service se relisent) ; GDScript, `phileas/tests/test_exemples_protocole.gd` (mêmes `lu`, nombres
