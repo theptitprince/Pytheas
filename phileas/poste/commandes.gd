@@ -27,7 +27,16 @@
 # propulseurs partent toujours sous leur nom (propulseur_<nom>), jamais en « propulseur » qui vaudrait aussi pour un
 # propulseur arrière. Un navire sans hélice nommée ni propulseur garde exactement le panneau de la 0.4.0, un navire à
 # pas fixe sans safran nommé et à un propulseur celui de la 0.5.0.
-# Marche arrière : J4 (regime_min = 0 en J1b). Simulation : pause, accélération ×1 à ×20 ; ces boutons sont placés par
+# Marche arrière (J4) : le KVLCC2 garde ses crans (positions du transmetteur, en avant et en arrière, régimes négatifs
+# en arrière ; bornes regime_min < 0 et regime_max). Les navires à plusieurs lignes d'arbres (ferries) ont des leviers
+# continus, un par ligne, de −100 % (arrière toute) à +100 % (avant toute) par pas de 1 % (boutons −1 et +1, curseur,
+# touches des transmetteurs, molette ; vers le haut : vers l'avant) : à pas fixe (ferry d'Hiroshima), le levier ordonne
+# le régime de la ligne (regime_<nom>) en fraction de regime_max en avant et de −regime_min en arrière ; à pas variable
+# (E-Flexer), machine à modes (mode_<nom> parmi les commandes) : pas_<nom> est la position du levier elle-même (de −1 à
+# +1 ; le serveur en tire le pas en mode manœuvre, régime et pas par le combinateur en mode combiné) ; machine sans mode :
+# pas_<nom> est le pas (fraction de P_D_max en avant, du pas arrière maximal pas_min en arrière). Sélecteur de mode
+# (commande mode, mode_<nom> : MODE_COMBINE, MODE_MANOEUVRE) pour toutes les lignes ; le changement de mode part avec
+# le levier de chaque ligne. Les crans du transmetteur ne servent plus aux leviers continus. Simulation : pause, accélération ×1 à ×20 ; ces boutons sont placés par
 # le poste dans son bandeau (placer_simulation, 0.6.0 : panneau de droite plus court), au bas du panneau sinon ; leurs
 # touches sont rappelées dans leur bulle d'aide.
 # Molette (0.6.0, sens validé par ETDEL) : au-dessus d'une commande, un cran la règle comme le clavier (mêmes ordres,
@@ -70,6 +79,7 @@ const TOLERANCE_BARRE := 1e-9          # degrés : safrans à la même barre
 const SEPARATION := 2                  # px entre deux rangées (0.6.0 : panneau compact)
 const LARGEUR_VALEUR := 80.0           # px, barre ou ordre voulu (« 35,0° Td », « 100 % Td » en chasse fixe de 15 px)
 const PAS_MOLETTE := 0.01              # fraction de P_D_max : un cran de molette sur un levier de pas (1 %)
+const PAS_LEVIER := 0.01               # levier continu (J4) : 1 % par appui, par cran de molette, par bouton
 const DELAI_DEFILEMENT := 0.5          # s : un défilement du panneau à la molette se poursuit sur les commandes
 const DELAI_CUMUL_MOLETTE := 1.0       # s : fractions de cran d'un pavé tactile additionnées dans ce délai
 
@@ -91,6 +101,9 @@ var _description: Protocole.DescriptionNavire = null
 var _actif := false
 var _synchronise := false
 var _pas_variable := false             # les leviers des lignes ordonnent un pas (fraction de P_D_max)
+var _continu := false                  # leviers continus de −1 à +1 (J4, navire à plusieurs lignes d'arbres)
+var _modes := PackedFloat64Array([1.0])      # mode voulu de chaque ligne à pas variable (J4) : Protocole.MODE_*
+var _modes_a_envoyer: Array[bool] = [false]
 var _barres := PackedFloat64Array([0.0])     # degrés, barre voulue de chaque safran commandé (un : barre commune)
 var _safrans_commandes: Array[Protocole.Safran] = []   # safrans commandés un à un (au moins deux), vide sinon
 var _leviers := PackedFloat64Array([0.0])    # levier voulu de chaque ligne : régime (tr/s) ou pas (fraction)
@@ -130,6 +143,11 @@ var _boutons_lignes: Array = []                 # [ligne][position] : Button
 var _boutons_positions: Array[Button] = []      # bouton central de chaque position (toutes les lignes)
 var _regimes_lignes: Array[Label] = []          # levier voulu de chaque ligne, en tête de sa colonne
 var _rangee_drapeaux: HBoxContainer            # sous la grille : drapeau de chaque ligne (pas variable)
+var _boite_leviers: VBoxContainer               # leviers continus (J4) : une rangée par ligne, puis Stop et mode
+var _rangees_leviers: Array[Dictionary] = []    # par ligne : {"curseur" : HSlider, "texte" : Label}
+var _boutons_toutes: Array[Button] = []         # −1, Stop, +1 de toutes les lignes
+var _rangee_mode: HBoxContainer
+var _boutons_mode: Array[Button] = []           # manœuvre, combiné
 var _boutons_drapeaux: Array[Button] = []       # par ligne (null si elle n'a pas de drapeau), dans l'ordre des lignes
 var _section_propulseurs: VBoxContainer
 var _aide_propulseurs: Label
@@ -207,6 +225,10 @@ func _ready() -> void:
 	_grille_lignes.add_theme_constant_override("v_separation", SEPARATION)
 	_grille_lignes.visible = false
 	case_transmetteur.add_child(_grille_lignes)
+	_boite_leviers = VBoxContainer.new()
+	_boite_leviers.add_theme_constant_override("separation", SEPARATION)
+	_boite_leviers.visible = false
+	case_transmetteur.add_child(_boite_leviers)
 	_rangee_drapeaux = HBoxContainer.new()
 	_rangee_drapeaux.add_theme_constant_override("separation", 4)
 	_rangee_drapeaux.visible = false
@@ -276,10 +298,15 @@ func afficher_navire(description: Protocole.DescriptionNavire) -> void:
 	_barres_a_envoyer.fill(false)
 	var lignes := nombre_lignes()
 	_pas_variable = a_pas_variable(description)
+	_continu = lignes > 1
 	_leviers.resize(lignes)
 	_leviers.fill(0.0)
 	_leviers_a_envoyer.resize(lignes)
 	_leviers_a_envoyer.fill(false)
+	_modes.resize(lignes)
+	_modes.fill(Protocole.MODE_MANOEUVRE)   # jusqu'au premier état (mode par défaut du navire)
+	_modes_a_envoyer.resize(lignes)
+	_modes_a_envoyer.fill(false)
 	_drapeaux.resize(lignes)
 	_drapeaux.fill(false)
 	_drapeaux_a_envoyer.resize(lignes)
@@ -336,6 +363,7 @@ func activer(actif: bool) -> void:
 		_barres_a_envoyer.fill(false)
 		_leviers_a_envoyer.fill(false)
 		_drapeaux_a_envoyer.fill(false)
+		_modes_a_envoyer.fill(false)
 		_propulseurs_a_envoyer.fill(false)
 	_rafraichir()
 
@@ -368,7 +396,13 @@ func afficher_etat(etat: Protocole.Etat, etat_navire: Protocole.EtatNavire) -> v
 					and etat_navire.barres_ordonnees.size() == safrans else etat_navire.barre_ordonnee)
 		var lignes := _leviers.size()
 		for i in lignes:
-			if _pas_variable:
+			if i < etat_navire.modes.size():
+				_modes[i] = mode_de(etat_navire.modes[i])
+			if _continu:
+				var fraction := fraction_publiee(etat_navire, i)
+				if not is_nan(fraction):
+					_leviers[i] = fraction
+			elif _pas_variable:
 				if i < etat_navire.pas_ordonnes.size():
 					_leviers[i] = etat_navire.pas_ordonnes[i]
 			else:
@@ -394,7 +428,12 @@ func recevoir_accuse(accuse: Protocole.Accuse) -> void:
 		if not _barres_a_envoyer[i] and not is_nan(valeur):
 			_barres[i] = rad_to_deg(valeur)
 	for i in _leviers.size():
+		var mode := _retenue(accuse.ordres, commande_mode(i), Protocole.COMMANDE_MODE)
+		if not _modes_a_envoyer[i] and not is_nan(mode):
+			_modes[i] = mode
 		var valeur := _retenue(accuse.ordres, commande_ligne(i), _commande_toutes_lignes())
+		if _continu:
+			valeur = _fraction_retenue(accuse.ordres, i)
 		if not _leviers_a_envoyer[i] and not is_nan(valeur):
 			_leviers[i] = valeur
 		var drapeau := _retenue(accuse.ordres, commande_drapeau(i), "")
@@ -446,6 +485,9 @@ func barre_safran_a(indice: int, degres: float) -> void:
 ## Toutes les lignes au cran voisin de celui de chacune : sens > 0 vers la marche avant la plus forte, sens < 0
 ## vers Stop. Une ligne déjà au bout ne bouge pas.
 func transmetteur(sens: int) -> void:
+	if _continu:
+		levier_de(-1, sens)
+		return
 	if not _lignes_permises() or _description.transmetteur.is_empty():
 		return
 	var change := false
@@ -461,6 +503,10 @@ func transmetteur(sens: int) -> void:
 
 ## Ligne `ligne` (0 : bâbord, 1 : tribord pour un bi-hélice) au cran voisin du sien.
 func transmetteur_ligne(ligne: int, sens: int) -> void:
+	if _continu:
+		if ligne >= 0:
+			levier_de(ligne, sens)
+		return
 	if ligne < 0 or ligne >= _leviers.size() or nombre_lignes() < 2 or not _lignes_permises() \
 			or _description.transmetteur.is_empty():
 		return
@@ -494,6 +540,9 @@ func levier_a(ligne: int, valeur: float) -> void:
 func levier_molette(ligne: int, sens: int) -> void:
 	if not _lignes_permises() or sens == 0:
 		return
+	if _continu:
+		levier_de(ligne, sens)
+		return
 	if not _pas_variable:
 		if ligne < 0 or nombre_lignes() < 2:
 			transmetteur(sens)
@@ -512,6 +561,48 @@ func levier_molette(ligne: int, sens: int) -> void:
 			change = true
 	if change:
 		_action()
+
+
+## Levier continu (J4) de la ligne `ligne` (−1 : toutes) déplacé de `sens` pour cent (PAS_LEVIER), chacun à partir du
+## pour cent entier le plus proche du sien, borné à ±1 ; sens > 0 vers l'avant.
+func levier_de(ligne: int, sens: int) -> void:
+	if not _continu or not _lignes_permises() or sens == 0:
+		return
+	var change := false
+	for i in _leviers.size():
+		if ligne >= 0 and i != ligne:
+			continue
+		var voulu := _borner_levier((roundi(_leviers[i] / PAS_LEVIER) + sens) * PAS_LEVIER)
+		if voulu != _leviers[i]:
+			_leviers[i] = voulu
+			_leviers_a_envoyer[i] = true
+			change = true
+	if change:
+		_action()
+
+
+## Mode (J4) de toutes les lignes à pas variable qui l'acceptent : Protocole.MODE_MANOEUVRE ou MODE_COMBINE ; l'ordre de
+## chaque ligne part avec lui, dans le nouveau mode.
+func regler_mode(mode: float) -> void:
+	if not modes_permis() or not _actif or client == null:
+		return
+	var change := false
+	for i in _modes.size():
+		if not commande_mode(i).is_empty() and _modes[i] != mode:
+			_modes[i] = mode
+			_modes_a_envoyer[i] = true
+			_leviers_a_envoyer[i] = true
+			change = true
+	if change:
+		_action()
+	else:
+		_rafraichir()
+
+
+## Mode suivant (combiné ↔ manœuvre) de toutes les lignes, d'après la première.
+func basculer_mode() -> void:
+	if modes_permis():
+		regler_mode(Protocole.MODE_MANOEUVRE if _modes[0] == Protocole.MODE_COMBINE else Protocole.MODE_COMBINE)
 
 
 ## Ligne `ligne` mise en drapeau (débrayée) ou embrayée, si elle accepte drapeau_<nom>.
@@ -644,7 +735,35 @@ func safrans_commandes() -> Array[Protocole.Safran]:
 	return _safrans_commandes
 
 
-## Levier voulu de la ligne `ligne` : régime (tr/s), ou pas (fraction de P_D_max) d'un navire à pas variable.
+## Vrai pour des leviers continus (J4, navire à plusieurs lignes d'arbres) : levier_voulu est une fraction de −1 à +1.
+func leviers_continus() -> bool:
+	return _continu
+
+
+## Vrai si les lignes à pas variable acceptent un mode (commande mode_<nom>, J4).
+func modes_permis() -> bool:
+	if _description == null:
+		return false
+	for i in nombre_lignes():
+		if not commande_mode(i).is_empty():
+			return true
+	return false
+
+
+## Mode voulu de la ligne `ligne` (Protocole.MODE_COMBINE ou MODE_MANOEUVRE) ; NAN hors des lignes.
+func mode_voulu(ligne: int) -> float:
+	return _modes[ligne] if ligne >= 0 and ligne < _modes.size() else NAN
+
+
+## Mode publié (« combine », « manoeuvre ») → code de l'ordre (son indice dans MODES_PAS_VARIABLE) ; un nom inconnu :
+## manœuvre.
+static func mode_de(nom: String) -> float:
+	return Protocole.MODE_COMBINE if nom == Protocole.MODES_PAS_VARIABLE[int(Protocole.MODE_COMBINE)] \
+			else Protocole.MODE_MANOEUVRE
+
+
+## Levier voulu de la ligne `ligne` : régime (tr/s), ou pas (fraction de P_D_max) d'un navire à pas variable ; levier
+## continu (J4) : fraction de −1 à +1.
 func levier_voulu(ligne: int) -> float:
 	return _leviers[ligne] if ligne >= 0 and ligne < _leviers.size() else NAN
 
@@ -689,6 +808,83 @@ func safran(nom: String) -> int:
 		if _safrans_commandes[i].nom == nom:
 			return i
 	return -1
+
+
+## Commande du mode d'une ligne à pas variable : mode_<nom> s'il est accepté (J4) ; "" sinon.
+func commande_mode(indice: int) -> String:
+	if _description == null or not _pas_variable or indice < 0 or indice >= _description.helices.size():
+		return ""
+	var commande := Protocole.PREFIXE_MODE + _description.helices[indice].nom
+	return commande if _description.commandes.has(commande) else ""
+
+
+## Vrai si la ligne `indice` est d'une machine à modes (J4 : mode_<nom> accepté) : pas_<nom> y est le levier.
+func ligne_a_modes(indice: int) -> bool:
+	return not commande_mode(indice).is_empty()
+
+
+## Ordre d'un levier continu (J4) de la ligne `indice` à la fraction `fraction` : {commande: valeur SI}. Pas fixe :
+## regime_<nom> (regime_ligne) ; pas variable : pas_<nom>, le levier lui-même pour une machine à modes, sinon le pas
+## (pas_ligne).
+func ordre_continu(indice: int, fraction: float) -> Dictionary:
+	if _pas_variable and ligne_a_modes(indice):
+		return {commande_ligne(indice): fraction}
+	if _pas_variable:
+		return {commande_ligne(indice): pas_ligne(indice, fraction)}
+	return {commande_ligne(indice): regime_ligne(fraction)}
+
+
+## Régime ordonné (tr/s) d'un levier continu à pas fixe : fraction de regime_max en avant, de −regime_min en arrière.
+func regime_ligne(fraction: float) -> float:
+	return fraction * (_description.regime_max if fraction >= 0.0 else -minf(_description.regime_min, 0.0))
+
+
+## Pas ordonné (fraction de P_D_max) d'un levier continu en mode manœuvre : fraction de ORDRE_PAS_MAX en avant, du pas
+## arrière maximal de la ligne (pas_min, 0 s'il n'est pas publié) en arrière.
+func pas_ligne(indice: int, fraction: float) -> float:
+	return fraction * (Protocole.ORDRE_PAS_MAX if fraction >= 0.0 else -_pas_min(indice))
+
+
+## Fraction d'un levier continu tirée d'un régime (tr/s) ou d'un pas : réciproques de regime_ligne et pas_ligne, bornées à
+## ±1 ; NAN si la valeur ne se ramène pas à un levier (pas arrière sans pas_min, par exemple).
+func fraction_regime(regime: float) -> float:
+	var echelle := _description.regime_max if regime >= 0.0 else -minf(_description.regime_min, 0.0)
+	return clampf(regime / echelle, -1.0, 1.0) if echelle > 0.0 else (0.0 if regime == 0.0 else NAN)
+
+
+func fraction_pas(indice: int, pas: float) -> float:
+	var echelle := Protocole.ORDRE_PAS_MAX if pas >= 0.0 else -_pas_min(indice)
+	return clampf(pas / echelle, -1.0, 1.0) if echelle > 0.0 else (0.0 if pas == 0.0 else NAN)
+
+
+## Fraction du levier continu publiée par l'état pour la ligne `indice` : levier (machine à modes), sinon tirée du pas
+## (pas variable) ou du régime ordonnés ; NAN sans valeur publiée.
+func fraction_publiee(etat_navire: Protocole.EtatNavire, indice: int) -> float:
+	if _pas_variable:
+		if ligne_a_modes(indice) and indice < etat_navire.leviers.size() and not is_nan(etat_navire.leviers[indice]):
+			return clampf(etat_navire.leviers[indice], -1.0, 1.0)
+		return fraction_pas(indice, etat_navire.pas_ordonnes[indice]) \
+				if indice < etat_navire.pas_ordonnes.size() else NAN
+	if indice < etat_navire.regimes_ordonnes.size():
+		return fraction_regime(etat_navire.regimes_ordonnes[indice])
+	return fraction_regime(etat_navire.regime_ordonne)
+
+
+## Fraction réelle d'une ligne pour le pupitre : pas réel (pas variable) ou régime réel ramenés au levier ; NAN sinon.
+func fraction_reelle(etat_navire: Protocole.EtatNavire, indice: int) -> float:
+	if etat_navire == null:
+		return NAN
+	if _pas_variable:
+		return fraction_pas(indice, etat_navire.pas[indice]) if indice < etat_navire.pas.size() else NAN
+	return fraction_regime(etat_navire.regimes[indice]) if indice < etat_navire.regimes.size() else NAN
+
+
+## Pas arrière maximal de la ligne (fraction de P_D_max, ≤ 0) ; 0 s'il n'est pas publié.
+func _pas_min(indice: int) -> float:
+	if _description == null or indice < 0 or indice >= _description.helices.size():
+		return 0.0
+	var pas_min := _description.helices[indice].pas_min
+	return minf(pas_min, 0.0) if not is_nan(pas_min) else 0.0
 
 
 ## Commande d'une ligne : regime_<nom> ou pas_<nom> pour un navire à plusieurs lignes, regime ou pas sinon.
@@ -738,11 +934,24 @@ static func nom_ligne(nom: String) -> String:
 	return nom.capitalize()
 
 
-## Texte d'un levier : régime en tr/min (« 54,0 tr/min », ou « 54,0 » sans unité), ou pas en % (« 75 % », « 75 »).
+## Texte d'un levier : régime en tr/min (« 54,0 tr/min », ou « 54,0 » sans unité), ou pas en % (« 75 % », « 75 ») ;
+## levier continu (J4) : « +45 % », « −100 % », « 0 % ».
 func texte_levier(valeur: float, avec_unite := true) -> String:
+	if _continu:
+		return texte_fraction(valeur)
 	if _pas_variable:
 		return Unites.texte_pas(valeur) if avec_unite else Unites.pour_cent(valeur)
 	return Unites.texte_regime(valeur) if avec_unite else Unites.nombre(Unites.tours_par_minute(valeur), 1)
+
+
+## Levier continu : « +45 % », « −100 % », « 0 % » ; NAN : « --- % ».
+static func texte_fraction(fraction: float) -> String:
+	if is_nan(fraction):
+		return "--- %"
+	var centiemes := roundi(fraction * 100.0)
+	if centiemes == 0:
+		return "0 %"
+	return ("+%d %%" if centiemes > 0 else "−%d %%") % absi(centiemes)
 
 
 # --- Envoi ---------------------------------------------------------------------------------------------
@@ -766,7 +975,7 @@ func _commande_toutes_lignes() -> String:
 
 func _a_envoyer() -> bool:
 	return _barres_a_envoyer.has(true) or _leviers_a_envoyer.has(true) or _drapeaux_a_envoyer.has(true) \
-			or _propulseurs_a_envoyer.has(true)
+			or _modes_a_envoyer.has(true) or _propulseurs_a_envoyer.has(true)
 
 
 ## Ordre voulu du propulseur `indice` : `fraction` bornée à ±ORDRE_PROPULSEUR_MAX, arrondie au cran (sans envoi).
@@ -788,11 +997,24 @@ func _regler_barre(indice: int, degres: float) -> void:
 
 
 ## Levier borné comme le borne le serveur : régime dans [regime_min, regime_max], pas dans [ORDRE_PAS_MIN,
-## ORDRE_PAS_MAX] (fraction de P_D_max).
+## ORDRE_PAS_MAX] (fraction de P_D_max) ; levier continu (J4) : au pour cent, dans [−1, 1].
 func _borner_levier(valeur: float) -> float:
+	if _continu:
+		return clampf(roundf(valeur / PAS_LEVIER) * PAS_LEVIER, -1.0, 1.0) + 0.0
 	if not _pas_variable:
 		return clampf(valeur, _description.regime_min, _description.regime_max)
 	return clampf(valeur, Protocole.ORDRE_PAS_MIN, Protocole.ORDRE_PAS_MAX)
+
+
+## Fraction d'un levier continu retenue par l'accusé pour la ligne `indice` (pas ou régime, suffixés ou communs) ;
+## NAN si l'accusé n'en porte pas.
+func _fraction_retenue(ordres: Dictionary, indice: int) -> float:
+	var valeur := _retenue(ordres, commande_ligne(indice), _commande_toutes_lignes())
+	if is_nan(valeur):
+		return NAN
+	if _pas_variable and ligne_a_modes(indice):
+		return clampf(valeur, -1.0, 1.0)
+	return fraction_pas(indice, valeur) if _pas_variable else fraction_regime(valeur)
 
 
 ## Valeur retenue par l'accusé pour `commande`, ou pour `commande_commune` (ordre sans suffixe) ; NAN sinon.
@@ -850,9 +1072,18 @@ func _envoyer() -> void:
 	var barres := _a_regrouper(_barres, _barres_a_envoyer, Protocole.COMMANDE_BARRE)
 	for i: int in barres:
 		ordres[Protocole.COMMANDE_BARRE if i < 0 else commande_safran(i)] = deg_to_rad(_barres[maxi(i, 0)])
-	# Lignes : « regime » (« pas ») quand toutes changent pour la même valeur, regime_<nom> (pas_<nom>) sinon.
-	for i: int in _a_regrouper(_leviers, _leviers_a_envoyer, _commande_toutes_lignes()):
-		ordres[_commande_toutes_lignes() if i < 0 else commande_ligne(i)] = _leviers[maxi(i, 0)]
+	# Lignes : « regime » (« pas ») quand toutes changent pour la même valeur, regime_<nom> (pas_<nom>) sinon ; leviers
+	# continus (J4) : l'ordre de chaque ligne changée dans son mode (ordre_continu), « mode » quand toutes changent pour
+	# le même mode, mode_<nom> sinon.
+	if _continu:
+		for i in _leviers.size():
+			if _leviers_a_envoyer[i]:
+				ordres.merge(ordre_continu(i, _leviers[i]), true)
+		for i: int in _a_regrouper(_modes, _modes_a_envoyer, Protocole.COMMANDE_MODE):
+			ordres[Protocole.COMMANDE_MODE if i < 0 else commande_mode(i)] = _modes[maxi(i, 0)]
+	else:
+		for i: int in _a_regrouper(_leviers, _leviers_a_envoyer, _commande_toutes_lignes()):
+			ordres[_commande_toutes_lignes() if i < 0 else commande_ligne(i)] = _leviers[maxi(i, 0)]
 	for i in _drapeaux.size():
 		if _drapeaux_a_envoyer[i]:
 			ordres[commande_drapeau(i)] = 1.0 if _drapeaux[i] else 0.0
@@ -862,6 +1093,7 @@ func _envoyer() -> void:
 	_barres_a_envoyer.fill(false)
 	_leviers_a_envoyer.fill(false)
 	_drapeaux_a_envoyer.fill(false)
+	_modes_a_envoyer.fill(false)
 	_propulseurs_a_envoyer.fill(false)
 	if client == null or _description == null or ordres.is_empty():
 		return
@@ -952,11 +1184,18 @@ func _construire_transmetteur() -> void:
 		enfant.queue_free()
 	_boutons_drapeaux.clear()
 	_rangee_drapeaux.visible = false
+	for enfant in _boite_leviers.get_children():
+		enfant.queue_free()
+	_rangees_leviers.clear()
+	_boutons_toutes.clear()
+	_boutons_mode.clear()
+	_rangee_mode = null
 	var lignes := nombre_lignes()
 	_boite_transmetteur.visible = lignes == 1
-	_grille_lignes.visible = lignes > 1
+	_grille_lignes.visible = lignes > 1 and not _continu
+	_boite_leviers.visible = _continu
 	_grille_lignes.columns = lignes + 1
-	_ecrire(_titre_transmetteur, "TRANSMETTEUR" if lignes == 1 else "TRANSMETTEURS")
+	_ecrire(_titre_transmetteur, "TRANSMETTEUR" if lignes == 1 else ("LEVIERS" if _continu else "TRANSMETTEURS"))
 	if lignes == 1:
 		for i in _description.transmetteur.size():
 			var position_transmetteur := _description.transmetteur[i]
@@ -966,8 +1205,17 @@ func _construire_transmetteur() -> void:
 			_boite_transmetteur.add_child(bouton)
 			_boite_transmetteur.move_child(bouton, 0)   # la position la plus forte en haut
 		return
-	# Plusieurs lignes : colonne de la première ligne, positions, puis les autres lignes (bâbord, positions,
-	# tribord pour un bi-hélice) ; en tête, le levier voulu de chaque ligne.
+	if _continu:
+		_construire_leviers_continus()
+	else:
+		_construire_grille_lignes()
+	_construire_drapeaux()
+
+
+## Plusieurs lignes à crans (navire décrit sans leviers continus) : colonne de la première ligne, positions, puis les
+## autres lignes (bâbord, positions, tribord pour un bi-hélice) ; en tête, le levier voulu de chaque ligne.
+func _construire_grille_lignes() -> void:
+	var lignes := nombre_lignes()
 	for ligne_grille in lignes:
 		_boutons_lignes.append([])
 	var colonnes := _colonnes_grille(lignes)
@@ -1008,8 +1256,94 @@ func _construire_transmetteur() -> void:
 	_boutons_positions.reverse()
 	for ligne_grille in lignes:
 		(_boutons_lignes[ligne_grille] as Array).reverse()   # même ordre que _description.transmetteur
-	# Drapeaux (pas variable) : sous la grille (sans en élargir les colonnes), un bouton par ligne qui l'accepte, dans
-	# l'ordre des colonnes de la grille.
+
+
+## Leviers continus (J4) : une rangée par ligne (nom, −1, curseur de −100 à +100 %, +1, levier voulu), puis une rangée
+## pour toutes les lignes (−1, Stop, +1) et, à pas variable avec modes, le sélecteur manœuvre ou combiné.
+func _construire_leviers_continus() -> void:
+	for i in nombre_lignes():
+		var nom := _description.helices[i].nom
+		var rangee := HBoxContainer.new()
+		rangee.add_theme_constant_override("separation", 4)
+		_boite_leviers.add_child(rangee)
+		var etiquette := _etiquette(nom_ligne(nom), &"Legende")
+		etiquette.custom_minimum_size = Vector2(22.0, 0.0)
+		etiquette.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		etiquette.add_theme_color_override("font_color", _couleur_ligne_nommee(nom))
+		rangee.add_child(etiquette)
+		var moins := _bouton_pas_levier("−1", i, -1)
+		rangee.add_child(moins)
+		var curseur := HSlider.new()
+		curseur.focus_mode = Control.FOCUS_NONE
+		curseur.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		curseur.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		curseur.min_value = -100.0
+		curseur.max_value = 100.0
+		curseur.step = PAS_LEVIER * 100.0
+		curseur.tick_count = 5
+		curseur.ticks_on_borders = true
+		curseur.tooltip_text = "Levier %s : de −100 %% (arrière toute) à +100 %% (avant toute)" % nom_ligne(nom)
+		curseur.value_changed.connect(func(valeur: float) -> void: levier_a(i, valeur / 100.0))
+		rangee.add_child(curseur)
+		rangee.add_child(_bouton_pas_levier("+1", i, 1))
+		var texte := _etiquette("", &"ValeurMoyenne")
+		texte.custom_minimum_size = Vector2(64.0, 0.0)
+		texte.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		rangee.add_child(texte)
+		_rangees_leviers.append({"curseur": curseur, "texte": texte})
+		_brancher_molette(rangee, _molette_levier.bind(i))
+		_brancher_molette(curseur, _molette_levier.bind(i))
+	var toutes := HBoxContainer.new()
+	toutes.add_theme_constant_override("separation", 4)
+	_boite_leviers.add_child(toutes)
+	var legende := _etiquette("Toutes", &"Legende")
+	legende.custom_minimum_size = Vector2(22.0, 0.0)
+	legende.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	toutes.add_child(legende)
+	var moins_toutes := _bouton_pas_levier("−1", -1, -1)
+	var stop := _bouton("Stop")
+	stop.tooltip_text = "Toutes les lignes à 0 %"
+	stop.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	stop.custom_minimum_size = Vector2(64.0, 0.0)
+	stop.pressed.connect(leviers_a.bind(0.0))
+	_brancher_molette(stop, _molette_levier.bind(-1))
+	var plus_toutes := _bouton_pas_levier("+1", -1, 1)
+	_boutons_toutes = [moins_toutes, stop, plus_toutes]
+	for bouton in _boutons_toutes:
+		toutes.add_child(bouton)
+	_brancher_molette(toutes, _molette_levier.bind(-1))
+	if not modes_permis():
+		return
+	# Sélecteur de mode sur la même rangée (panneau compact : E-Flexer sans défilement à 1600 × 900).
+	_rangee_mode = toutes
+	var separateur := VSeparator.new()
+	toutes.add_child(separateur)
+	for mode: float in [Protocole.MODE_MANOEUVRE, Protocole.MODE_COMBINE]:
+		var bouton := _bouton("Manœuvre" if mode == Protocole.MODE_MANOEUVRE else "Combiné")
+		bouton.tooltip_text = "Mode manœuvre : régime constant, le levier ordonne le pas" \
+				if mode == Protocole.MODE_MANOEUVRE else "Mode combiné : le levier ordonne régime et pas (combinateur)"
+		bouton.pressed.connect(regler_mode.bind(mode))
+		_rangee_mode.add_child(bouton)
+		_boutons_mode.append(bouton)
+
+
+## Bouton −1 ou +1 d'un levier continu (`ligne` −1 : toutes les lignes).
+func _bouton_pas_levier(texte: String, ligne: int, sens: int) -> Button:
+	var bouton := _bouton(texte)
+	bouton.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	bouton.custom_minimum_size = Vector2(34.0, 0.0)
+	bouton.tooltip_text = ("Toutes les lignes" if ligne < 0 else "Levier") + " : 1 %% vers %s" % (
+			"l'avant" if sens > 0 else "l'arrière")
+	bouton.pressed.connect(levier_de.bind(ligne, sens))
+	_brancher_molette(bouton, _molette_levier.bind(ligne))
+	return bouton
+
+
+## Drapeaux (pas variable) : sous la grille ou les leviers, un bouton par ligne qui l'accepte, dans l'ordre des
+## colonnes de la grille.
+func _construire_drapeaux() -> void:
+	var lignes := nombre_lignes()
+	var colonnes := _colonnes_grille(lignes)
 	var avec_drapeau := false
 	for ligne_grille in lignes:
 		_boutons_drapeaux.append(null)
@@ -1204,6 +1538,8 @@ func _rafraichir() -> void:
 
 	if _boite_transmetteur.visible:
 		_rafraichir_une_ligne(avec_navire, regime_permis)
+	elif _continu:
+		_rafraichir_leviers(avec_navire, regime_permis)
 	else:
 		_rafraichir_lignes(avec_navire, regime_permis)
 	_rafraichir_propulseurs(avec_navire)
@@ -1238,6 +1574,56 @@ func _rafraichir_une_ligne(avec_navire: bool, regime_permis: bool) -> void:
 	_colorer(_texte_regime, Habillage.AVERTISSEMENT if avec_navire and not sur_une_position else Habillage.TEXTE_ATTENUE)
 
 
+## Leviers continus (J4) : curseurs, leviers voulus (orange en arrière), modes, drapeaux.
+func _rafraichir_leviers(avec_navire: bool, regime_permis: bool) -> void:
+	for i in _rangees_leviers.size():
+		var curseur := _rangees_leviers[i]["curseur"] as HSlider
+		curseur.editable = regime_permis
+		curseur.set_value_no_signal(_leviers[i] * 100.0)
+		var texte := _rangees_leviers[i]["texte"] as Label
+		_ecrire(texte, texte_fraction(_leviers[i]) if avec_navire else "--- %")
+		var couleur := Habillage.TEXTE_FORT
+		if _leviers[i] < -0.0049:
+			couleur = Habillage.AVERTISSEMENT
+		_colorer(texte, couleur if avec_navire else Habillage.TEXTE_ATTENUE)
+	for bouton in _boutons_toutes:
+		bouton.disabled = not regime_permis
+	for parent: Control in _rangees_leviers.map(func(r: Dictionary) -> Control: return (r["curseur"] as Control).get_parent()):
+		for enfant in parent.get_children():
+			if enfant is Button:
+				(enfant as Button).disabled = not regime_permis
+	for k in _boutons_mode.size():
+		var mode := Protocole.MODE_MANOEUVRE if k == 0 else Protocole.MODE_COMBINE
+		var tous := avec_navire
+		for i in _modes.size():
+			tous = tous and (commande_mode(i).is_empty() or _modes[i] == mode)
+		_boutons_mode[k].disabled = not avec_navire
+		_boutons_mode[k].theme_type_variation = &"BoutonActif" if tous else &""
+	_rafraichir_drapeaux(avec_navire)
+	var rappels := PackedStringArray()
+	if not str(_aides["transmetteur"]).is_empty():
+		rappels.append(str(_aides["transmetteur"]) + " toutes")
+	for indice in _leviers.size():
+		var rappel := _texte_aide_ligne(indice)
+		if not rappel.is_empty():
+			rappels.append(rappel)
+	_ecrire(_texte_regime, "   ".join(rappels) + ("   1 %" if not rappels.is_empty() else ""))
+	_colorer(_texte_regime, Habillage.TEXTE_ATTENUE)
+
+
+## Drapeaux allumés (orange) des lignes voulues en drapeau.
+func _rafraichir_drapeaux(avec_navire: bool) -> void:
+	for indice in _boutons_drapeaux.size():
+		var drapeau := _boutons_drapeaux[indice]
+		if drapeau == null:
+			continue
+		drapeau.disabled = not avec_navire
+		var en_drapeau := avec_navire and _drapeaux[indice]
+		var nom := nom_ligne(_description.helices[indice].nom)
+		_ecrire_bouton(drapeau, ("DRAPEAU " if en_drapeau else "Drapeau ") + nom)
+		drapeau.theme_type_variation = &"BoutonPause" if en_drapeau else &""
+
+
 ## Plusieurs lignes : bouton de chaque ligne allumé à sa position, bouton central quand toutes y sont ; levier
 ## voulu de chaque ligne en tête de sa colonne (orange hors position) ; drapeaux allumés (orange) en drapeau.
 func _rafraichir_lignes(avec_navire: bool, regime_permis: bool) -> void:
@@ -1261,15 +1647,7 @@ func _rafraichir_lignes(avec_navire: bool, regime_permis: bool) -> void:
 			toutes = toutes and absf(valeur_position(_description.transmetteur[i]) - _leviers[indice]) <= TOLERANCE_LEVIER
 		_boutons_positions[i].disabled = not regime_permis
 		_boutons_positions[i].theme_type_variation = &"BoutonActif" if toutes else &""
-	for indice in _boutons_drapeaux.size():
-		var drapeau := _boutons_drapeaux[indice]
-		if drapeau == null:
-			continue
-		drapeau.disabled = not avec_navire
-		var en_drapeau := avec_navire and _drapeaux[indice]
-		var nom := nom_ligne(_description.helices[indice].nom)
-		_ecrire_bouton(drapeau, ("DRAPEAU " if en_drapeau else "Drapeau ") + nom)
-		drapeau.theme_type_variation = &"BoutonPause" if en_drapeau else &""
+	_rafraichir_drapeaux(avec_navire)
 	var rappels := PackedStringArray()
 	if not str(_aides["transmetteur"]).is_empty():
 		rappels.append(str(_aides["transmetteur"]) + " toutes")

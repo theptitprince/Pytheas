@@ -26,8 +26,9 @@ Convention de signe : celle de l'article (fig. 1 : x avant, y tribord, z bas ; r
 identique à celle de Pytheas (§ 4.7). Les coefficients des tableaux 2 (R′₀) et 3 s'emploient donc sans
 changement de signe.
 
-Domaine : le MMG standard vaut pour la marche avant à vitesse de manœuvre. Deux limites, provisoires
-jusqu'au modèle unifié basse vitesse et 360° (J4, § 5.3) :
+Domaine : le MMG standard vaut pour la marche avant à vitesse de manœuvre. Deux limites, levées par le modèle
+basse vitesse et 360° facultatif décrit plus bas (J4) ; sans lui (navire sans section [coque.basse_vitesse]), elles
+restent :
 - **U → 0** : v′ et r′ divergent. Sous la vitesse de seuil U_s = Fn_s·√(g·Lpp), v′ et r′ sont calculés
   avec U_s au lieu de U, l'adimensionnement restant en U² : les efforts restent finis, tendent vers zéro
   avec U, sont continus au seuil (identiques au MMG au-dessus) et ne produisent jamais de NaN.
@@ -59,6 +60,33 @@ ou du dernier point (aucune extrapolation). R′(U) est continue en U et en β :
 au seuil basse vitesse. Avec une courbe, la clé R_0_prime est refusée (deux résistances contradictoires) et
 ctx["coque"]["R_0_prime"] publie la valeur R′(U) du moment. Sans courbe, le calcul est celui de la 0.5.0, opération
 pour opération (KVLCC2 et ferry d'Hiroshima identiques au bit près).
+
+Modèle basse vitesse et 360°, facultatif (J4) : section [coque.basse_vitesse], modele = "yoshimura_2009".
+Source : Yoshimura Y., Nakao I., Ishibashi A. (2009), *Unified mathematical model for ocean and harbour
+manoeuvring*, MARSIM 2009, éq. 11 à 13 (forme ci-dessous ; C_rY dans Y, C_rN dans N : les éq. 7 et 9 de l'article
+portent une coquille sur l'indice). Vitesses relatives à l'eau au milieu (u, v_m, r) ; U = √(u² + v_m²) ; L = Lpp ;
+dérivées PURES du MMG du navire (X′_vr, Y′_v, Y′_r, N′_v, N′_r de [coque]) : les masses ajoutées restent dans
+l'intégrateur (chez Yoshimura, les termes croisés de masse ajoutée sont dans « m′_y + X′_vr » et « Y′_r − m′_x »).
+
+    X_U = ½ρ·L·d·X′₀(β)·u·U + ½ρ·L²·d·X′_vr·v_m·r          X′₀(β) = −R′(U)·[1 + (k_A − 1)·|β|/π]
+    Y_U = ½ρ·L·d·Y′_v·v_m·|u| + ½ρ·L²·d·Y′_r·r·u − ½ρ·d·C_D·∫ |v_m + C_rY·r·x|·(v_m + C_rY·r·x) dx
+    N_U = ½ρ·L²·d·N′_v·v_m·u + ½ρ·L³·d·N′_r·r·|u| − ½ρ·d·C_D·∫ |v_m + C_rN·r·x|·(v_m + C_rN·r·x)·x dx
+
+β = atan2(−v_m, u) sur 360° ; R′(U) = R′₀ effectif du navire, ou la courbe R′(U). Intégrales de −L/2 à +L/2, en forme
+fermée (DÉDUIT, voir integrales_flux_transversal) : aucune quadrature, aucune division par U. À u = v = 0 :
+X = Y = 0 et N = −½ρ·L⁴·d·C_D·C_rN²·r·|r|/32 (amortissement de lacet sur place).
+
+Raccord avec le MMG (ESTIME, méthode de la note de construction J4, § 3.3) : F = w·F_MMG + (1 − w)·F_U, w = w_β·w_r,
+S(x) = 3x² − 2x³ :
+    w_β = 1 si |v_m| ≤ u·tan β1 ; 0 si |v_m| ≥ u·tan β2 ou u ≤ 0 ; sinon S((u·tan β2 − |v_m|)/(u·(tan β2 − tan β1)))
+    w_r = 1 si |r|·L ≤ r1·U ;     0 si |r|·L ≥ r2·U ;            sinon S((r2·U − |r|·L)/((r2 − r1)·U))
+Les divisions n'ont lieu que dans la branche de transition, où leur dénominateur est strictement positif. Quand w = 1
+(tout le domaine d'identification du MMG), les efforts sont ceux du MMG seul, calculés par les mêmes opérations : la
+section ne change rien au bit près au-dessus du raccord (essais J1). Bornes par défaut : β1 = 25°, β2 = 45°,
+r1 = 1,0, r2 = 1,4 (ESTIME : domaine d'identification du MMG du KVLCC2, relevé au-dessus des maxima atteints dans les
+essais J1 ; voir RACCORD_DEFAUT). Le poids est publié dans ctx["coque"]["poids_mmg"] ; poids_raccord() et
+parametres_raccord() sont publics pour que les safrans emploient le même (ils sont évalués avant la coque).
+Clés : modele, C_D, C_rY, C_rN, k_A (obligatoires) ; beta1_deg, beta2_deg, r1_prime, r2_prime (facultatives).
 """
 
 from __future__ import annotations
@@ -85,6 +113,120 @@ COEFFICIENTS = (
     "Y_v_prime", "Y_r_prime", "Y_vvv_prime", "Y_vvr_prime", "Y_vrr_prime", "Y_rrr_prime",
     "N_v_prime", "N_r_prime", "N_vvv_prime", "N_vvr_prime", "N_vrr_prime", "N_rrr_prime",
 )
+
+
+# Modèle basse vitesse (section [coque.basse_vitesse]) : nom du modèle, clés obligatoires.
+MODELE_BASSE_VITESSE = "yoshimura_2009"
+COEFFICIENTS_BASSE_VITESSE = ("C_D", "C_rY", "C_rN", "k_A")
+# ESTIME (note de construction J4, § 3.3) : bornes du raccord MMG / modèle unifié. Point de départ de la note : domaine
+# d'identification du MMG du KVLCC2 (|β| ≤ 20°, |r′| ≤ 0,8 ; Yasukawa & Yoshimura 2015, § 3.3.2), transition de 20° et
+# de 0,4. Garde-fou J1 de la note appliqué (CALCULÉ le 27/10/2026, giration ±35° sur 360° et zig-zag 10/10 et 20/20,
+# toutes évaluations du RK4) : maxima de |β| et de |r|·L/U atteints : kvlcc2 18,97° et 0,838 ; kvlcc2_l7 19,03° et
+# 0,860 ; ferry_hiroshima 13,60° et 0,678 ; ferry_hiroshima_maquette 14,56° et 0,745 ; ferry_eflexer 15,89° et 0,876.
+# r1 = 0,8 est dépassé : bornes relevées au maximum mesuré plus une marge (β1 = 25°, r1 = 1,0), transitions de la note
+# gardées (20° et 0,4) ; le poids vaut alors 1 dans tous les essais J1.
+RACCORD_DEFAUT = {"beta1_deg": 25.0, "beta2_deg": 45.0, "r1_prime": 1.0, "r2_prime": 1.4}
+
+
+def lissage(x: float) -> float:
+    """S(x) = 3x² − 2x³ (pas lissé), x supposé dans [0, 1] : S(0) = 0, S(1) = 1, pentes nulles aux deux bouts."""
+    return x * x * (3.0 - 2.0 * x)
+
+
+def poids_raccord(u: float, v_m: float, r: float, Lpp: float, tan_beta1: float, tan_beta2: float,
+                  r1: float, r2: float) -> float:
+    """Poids w du MMG dans F = w·F_MMG + (1 − w)·F_U (voir l'en-tête), dans [0, 1].
+
+    Aucune division par u ni par U hors des branches de transition (dénominateur strictement positif). À u = v_m = 0 :
+    w = 0 (modèle unifié), quel que soit r.
+    """
+    a = abs(v_m)
+    if u <= 0.0 or a >= u * tan_beta2:
+        return 0.0
+    if a <= u * tan_beta1:
+        w_beta = 1.0
+    else:
+        w_beta = lissage((u * tan_beta2 - a) / (u * (tan_beta2 - tan_beta1)))
+    U = math.sqrt(u * u + v_m * v_m)
+    rL = abs(r) * Lpp
+    if rL <= r1 * U:
+        return w_beta
+    if rL >= r2 * U:
+        return 0.0
+    return w_beta * lissage((r2 * U - rL) / ((r2 - r1) * U))
+
+
+def parametres_raccord(donnees: dict) -> tuple[float, float, float, float] | None:
+    """(tan β1, tan β2, r1, r2) de [coque.basse_vitesse], valeurs par défaut comprises ; None sans section."""
+    section = donnees.get("coque", {}).get("basse_vitesse")
+    if section is None:
+        return None
+    p = {cle: float(section.get(cle, defaut)) for cle, defaut in RACCORD_DEFAUT.items()}
+    if not 0.0 < p["beta1_deg"] < p["beta2_deg"] < 90.0:
+        raise ValueError("[coque.basse_vitesse] : 0 < beta1_deg < beta2_deg < 90 exigé")
+    if not 0.0 < p["r1_prime"] < p["r2_prime"]:
+        raise ValueError("[coque.basse_vitesse] : 0 < r1_prime < r2_prime exigé")
+    return (math.tan(math.radians(p["beta1_deg"])), math.tan(math.radians(p["beta2_deg"])),
+            p["r1_prime"], p["r2_prime"])
+
+
+def integrales_flux_transversal(v: float, b: float, L: float) -> tuple[float, float]:
+    """I0 = ∫ s·|s| dx et I1 = ∫ x·s·|s| dx, s = v + b·x, x de −L/2 à +L/2, en forme fermée (DÉDUIT).
+
+    - s de signe constant sur la longueur (|b|·L/2 ≤ |v|, b = 0 compris) : s·|s| = signe(v)·s², polynôme exact,
+      I0 = signe(v)·(v²·L + b²·L³/12), I1 = signe(v)·v·b·L³/6 ; aucune soustraction de grands nombres voisins.
+    - s change de signe (|v| < |b|·L/2, donc |b| > 0 et borné loin de 0 devant v/L) : primitives
+      I0 = [s²·|s|/(3b)], I1 = [(s³·|s|/4 − v·s²·|s|/3)/b²] ; les deux bornes sont de signes opposés, les termes
+      dominants s'ajoutent au lieu de se compenser.
+    Les deux branches sont la même fonction exacte : continuité à la frontière à l'arrondi près.
+    """
+    demi = 0.5 * L
+    if abs(b) * demi <= abs(v):
+        signe = 1.0 if v >= 0.0 else -1.0
+        L3 = L * L * L
+        return signe * (v * v * L + b * b * L3 / 12.0), signe * v * b * L3 / 6.0
+    s_p, s_m = v + b * demi, v - b * demi
+    a_p, a_m = s_p * s_p * abs(s_p), s_m * s_m * abs(s_m)            # s²·|s| aux deux bornes
+    I0 = (a_p - a_m) / (3.0 * b)
+    I1 = ((s_p * a_p - s_m * a_m) / 4.0 - v * (a_p - a_m) / 3.0) / (b * b)
+    return I0, I1
+
+
+def efforts_unifies(u: float, v_m: float, r: float, rho: float, Lpp: float, d: float, c: dict[str, float],
+                    R_prime: float, C_D: float, C_rY: float, C_rN: float, k_A: float) -> tuple[float, float, float]:
+    """X_U, Y_U, N_U du modèle unifié de Yoshimura, Nakao & Ishibashi (2009), écrit en tête du module ; c : dérivées
+    pures du MMG du navire (X_vr_prime, Y_v_prime, Y_r_prime, N_v_prime, N_r_prime) ; R_prime : R′(U) du navire."""
+    U = math.sqrt(u * u + v_m * v_m)
+    beta = math.atan2(-v_m, u)
+    q = 0.5 * rho * d                                    # ½ρ·d
+    qL = q * Lpp
+    qL2 = qL * Lpp
+    X0 = -R_prime * (1.0 + (k_A - 1.0) * abs(beta) / math.pi)
+    I0, _ = integrales_flux_transversal(v_m, C_rY * r, Lpp)
+    _, I1 = integrales_flux_transversal(v_m, C_rN * r, Lpp)
+    X = qL * X0 * u * U + qL2 * c["X_vr_prime"] * v_m * r
+    Y = qL * c["Y_v_prime"] * v_m * abs(u) + qL2 * c["Y_r_prime"] * r * u - q * C_D * I0
+    N = qL2 * c["N_v_prime"] * v_m * u + qL2 * Lpp * c["N_r_prime"] * r * abs(u) - q * C_D * I1
+    return X, Y, N
+
+
+def lire_basse_vitesse(donnees: dict) -> dict[str, float] | None:
+    """Coefficients de [coque.basse_vitesse] (C_D, C_rY, C_rN, k_A), vérifiés ; None sans section."""
+    section = donnees.get("coque", {}).get("basse_vitesse")
+    if section is None:
+        return None
+    if not isinstance(section, dict) or section.get("modele") != MODELE_BASSE_VITESSE:
+        raise ValueError(f"[coque.basse_vitesse] : modele = « {MODELE_BASSE_VITESSE} » exigé")
+    manquants = [cle for cle in COEFFICIENTS_BASSE_VITESSE if cle not in section]
+    if manquants:
+        raise ValueError(f"[coque.basse_vitesse] incomplète, il manque {manquants}")
+    inconnues = sorted(set(section) - set(COEFFICIENTS_BASSE_VITESSE) - set(RACCORD_DEFAUT) - {"modele"})
+    if inconnues:
+        raise ValueError(f"[coque.basse_vitesse] : clés inconnues {inconnues}")
+    coeffs = {cle: float(section[cle]) for cle in COEFFICIENTS_BASSE_VITESSE}
+    if not (coeffs["C_D"] > 0.0 and coeffs["k_A"] > 0.0 and coeffs["C_rY"] >= 0.0 and coeffs["C_rN"] >= 0.0):
+        raise ValueError("[coque.basse_vitesse] : C_D et k_A > 0, C_rY et C_rN ≥ 0 exigés")
+    return coeffs
 
 
 def coefficient_frottement_schoenherr(Re: float) -> float:
@@ -197,9 +339,13 @@ class CoqueMMG(ModuleBase):
 
     def __init__(self, Lpp: float, d: float, coefficients: dict[str, float],
                  Fn_seuil: float = FN_SEUIL_DEFAUT, R_0_prime: float | None = None,
-                 courbe_resistance: tuple[tuple[float, ...], tuple[float, ...]] | None = None) -> None:
+                 courbe_resistance: tuple[tuple[float, ...], tuple[float, ...]] | None = None,
+                 basse_vitesse: dict[str, float] | None = None,
+                 raccord: tuple[float, float, float, float] | None = None) -> None:
         """R_0_prime, s'il est donné, remplace celui de `coefficients` (R′₀ extrapolé au navire) ;
-        courbe_resistance (U en m/s, R′), si elle est donnée, remplace R′₀ (alors ni lu ni exigé)."""
+        courbe_resistance (U en m/s, R′), si elle est donnée, remplace R′₀ (alors ni lu ni exigé) ;
+        basse_vitesse (C_D, C_rY, C_rN, k_A), s'il est donné, active le modèle unifié raccordé au MMG, avec
+        raccord = (tan β1, tan β2, r1, r2) (défauts de RACCORD_DEFAUT si absent)."""
         if Lpp <= 0.0 or d <= 0.0 or Fn_seuil <= 0.0:
             raise ValueError("coque MMG : Lpp, d et Fn_seuil doivent être strictement positifs")
         if courbe_resistance is not None and R_0_prime is not None:
@@ -217,6 +363,15 @@ class CoqueMMG(ModuleBase):
         self.U_seuil = Fn_seuil * math.sqrt(G_PESANTEUR * self.Lpp)
         # ½·Lpp·d : facteur commun des efforts, à multiplier par ρ (le moment prend un Lpp de plus).
         self._demi_L_d = 0.5 * self.Lpp * self.d
+        self.basse_vitesse = None
+        self.raccord = None
+        if basse_vitesse is not None:
+            self.basse_vitesse = {cle: float(basse_vitesse[cle]) for cle in COEFFICIENTS_BASSE_VITESSE}
+            if raccord is None:
+                raccord = (math.tan(math.radians(RACCORD_DEFAUT["beta1_deg"])),
+                           math.tan(math.radians(RACCORD_DEFAUT["beta2_deg"])),
+                           RACCORD_DEFAUT["r1_prime"], RACCORD_DEFAUT["r2_prime"])
+            self.raccord = tuple(float(x) for x in raccord)
 
     def efforts(self, etat: EtatNavire, env: EnvironnementLocal, cmd: Commandes, ctx: Contexte) -> Efforts:
         # ρ : celle de l'eau où se trouve le navire (env), comme pour tous les efforts. La masse et les masses
@@ -235,12 +390,24 @@ class CoqueMMG(ModuleBase):
             Xp, Yp, Np = coefficients_sans_dimension(self.coefficients, v_p, r_p, R_0)
         q = env.masse_volumique_eau * self._demi_L_d * U2
         X_H, Y_H, N_H = q * Xp, q * Yp, q * self.Lpp * Np
-        ctx["coque"] = {
+        publication = {
             "X_H": X_H, "Y_H": Y_H, "N_H": N_H,
             "beta": math.atan2(-v_r, u_r),               # β = atan(−v_m/u), étendu à 360° par atan2
             "r_prime": r_p,
             "R_0_prime": R_0,
         }
+        if self.basse_vitesse is not None:
+            w = poids_raccord(u_r, v_r, r, self.Lpp, *self.raccord)
+            publication["poids_mmg"] = w
+            if w < 1.0:                                  # w = 1 : MMG seul, mêmes opérations que sans la section
+                bv = self.basse_vitesse
+                X_U, Y_U, N_U = efforts_unifies(u_r, v_r, r, env.masse_volumique_eau, self.Lpp, self.d,
+                                                self.coefficients, R_0, bv["C_D"], bv["C_rY"], bv["C_rN"], bv["k_A"])
+                X_H = w * X_H + (1.0 - w) * X_U
+                Y_H = w * Y_H + (1.0 - w) * Y_U
+                N_H = w * N_H + (1.0 - w) * N_U
+                publication.update(X_H=X_H, Y_H=Y_H, N_H=N_H, X_U=X_U, Y_U=Y_U, N_U=N_U)
+        ctx["coque"] = publication
         return Efforts(X=X_H, Y=Y_H, N=N_H)
 
 
@@ -251,7 +418,8 @@ def creer(donnees: dict) -> CoqueMMG | None:
     explicitement, avec sa source ou la mention ESTIME). Clés facultatives : Fn_seuil_basse_vitesse ;
     resistance = "extrapolation_schoenherr" avec Lpp_essais_resistance, vitesse_essais_resistance,
     viscosite_essais_resistance et viscosite_eau (R′₀ alors extrapolé, voir l'en-tête du module) ;
-    ou resistance = { U_noeuds = [...], R_prime = [...] } (courbe R′(U), qui remplace R_0_prime : 16 coefficients).
+    ou resistance = { U_noeuds = [...], R_prime = [...] } (courbe R′(U), qui remplace R_0_prime : 16 coefficients) ;
+    section [coque.basse_vitesse] (modèle unifié raccordé, voir l'en-tête du module).
     """
     coque = donnees.get("coque")
     if not coque or coque.get("modele") != "MMG":
@@ -268,4 +436,6 @@ def creer(donnees: dict) -> CoqueMMG | None:
         Fn_seuil=coque.get("Fn_seuil_basse_vitesse", FN_SEUIL_DEFAUT),
         R_0_prime=R_0_prime_effectif(donnees) if courbe is None else None,
         courbe_resistance=courbe,
+        basse_vitesse=lire_basse_vitesse(donnees),
+        raccord=parametres_raccord(donnees),
     )

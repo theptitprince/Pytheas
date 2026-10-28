@@ -30,6 +30,7 @@ import math
 from dataclasses import dataclass, field
 
 from pytheas.banc_essais import bihelice, grandeurs, pas_variable, propulseurs, references
+from pytheas.banc_essais.arriere import regime_impose
 from pytheas.banc_essais.manoeuvres import (
     NOEUD, CoutPas, Enregistrement, PointAutopropulsion, a_des_modules, a_pas_variable, environnement_essai,
     mesurer_cout_pas, noms_helices, noms_propulseurs, noms_safrans, point_autopropulsion, point_autopropulsion_pas,
@@ -149,14 +150,20 @@ def appliquer_surcharges(donnees: dict, surcharges) -> dict:
 
 
 def executer(navire: str, essais=ESSAIS, dt: float = PAS_NOMINAL, cap_giration: float = 2.0 * math.pi,
-             journal=print, variante: str | None = None, donnees: dict | None = None) -> Campagne:
+             journal=print, variante: str | None = None, donnees: dict | None = None,
+             regime_constant: bool = True) -> Campagne:
     """Campagne J1 sur `navire` (nom dans la bibliothèque). Lève ModelesAbsents si la physique manque.
 
     `variante` : clé de references.VARIANTES[navire] (réglage du modèle forcé, essais restreints à ceux de la
     variante). `donnees` : données du navire déjà lues (ex. copie de travail d'un navire.toml), à la place de
     celles de la bibliothèque ; `navire` reste le nom qui donne les références et les conditions d'essai.
+    `regime_constant` (J4) : navire à pas fixe essayé à régime imposé ([machine] type = "regime_constant",
+    `arriere.regime_impose`), condition des valeurs calculées publiées (régime d'hélice constant pendant la manœuvre)
+    et du banc J1, gardée quand la machine du navire devient dynamique (note J4 § 4.1) ; sans effet à pas variable.
     """
     donnees = lire_navire(navire) if donnees is None else copy.deepcopy(donnees)
+    if regime_constant:
+        donnees = regime_impose(donnees)
     libelle = ""
     if variante is not None:
         v = references.VARIANTES[navire][variante]

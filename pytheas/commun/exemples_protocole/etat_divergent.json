@@ -16,6 +16,7 @@
     "heure": 30.0,
     "navires": [
       {
+        "alarmes_machine": [],
         "alertes": [
           "hors_zone"
         ],
@@ -28,14 +29,18 @@
         ],
         "cap_grille": null,
         "cap_vrai": null,
+        "compresseurs_air": false,
         "drapeaux": [],
         "e": null,
         "lat": null,
+        "leviers": [],
         "lon": null,
+        "modes": [],
         "n": null,
         "nom": "propre",
         "pas": [],
         "pas_ordonnes": [],
+        "pression_air": null,
         "propulseurs": [],
         "puissances": [],
         "r": null,

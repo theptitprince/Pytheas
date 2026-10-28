@@ -8,11 +8,8 @@
 #      renouvelé toutes les PERIODE_ABONNEMENT s ; états reçus en UDP. Un état dont le pas est
 #      inférieur au dernier reçu est écarté (datagramme déréglé) ; un pas égal est normal en pause ;
 #      un état illisible (un nombre null après un calcul divergent, par exemple) est écarté, et l'heure
-#      du dernier est gardée pour que le poste le distingue de l'absence d'états ;
-#      prédictions de manœuvre (0.4.0) en UDP : la session garde celle de plus grand numero (remis à zéro
-#      à chaque session) ; un numero inférieur est écarté (déréglé), un numero égal est un renvoi qui
-#      la tient à jour. Elle est périmée après PEREMPTION_PREDICTION s d'horloge sans prédiction alors
-#      que les états, lisibles ou non, continuent d'arriver (le serveur ne prédit plus) ;
+#      du dernier est gardée pour que le poste le distingue de l'absence d'états ; un datagramme d'un type
+#      inconnu (le message prediction d'un serveur de la 0.4.0 à la 0.6.0, par exemple) est ignoré ;
 #   4. ordres, réglages de la simulation et de l'environnement (vent et courant uniformes, 0.4.0), accusés
 #      (valeurs retenues par le serveur) et erreurs, en TCP ;
 #   5. au_revoir à la déconnexion ; fin envoyé par le serveur à son arrêt.
@@ -36,8 +33,6 @@ signal bienvenue_recue(bienvenue: Protocole.Bienvenue)
 signal zone_recue(zone: Protocole.Zone)
 signal navires_recus(navires: Protocole.Navires)
 signal etat_recu(etat: Protocole.Etat)
-## Nouvelle prédiction de manœuvre (numero plus grand que les précédentes de la session).
-signal prediction_recue(prediction: Protocole.Prediction)
 signal accuse_recu(accuse: Protocole.Accuse)
 signal erreur_recue(erreur: Protocole.ErreurServeur)
 signal fin_recue(message: String)
@@ -60,8 +55,6 @@ const LECTURE_MAX_TCP := 1048576       # octets lus au plus par image
 const DATAGRAMMES_MAX := 256           # datagrammes lus au plus par image
 const ENVOI_MAX_EN_ATTENTE := 1048576  # octets : au-delà, le serveur ne lit plus, la session est perdue
 const PERIODE_JOURNAL_DEFAUTS := 10.0  # s : un même message écarté n'est journalisé qu'une fois par période
-## s d'horloge sans prédiction au-delà desquelles la dernière est périmée (contrat 0.4.0 § 3.3).
-const PEREMPTION_PREDICTION := 3.0 * Protocole.PERIODE_PREDICTION
 
 ## Version du client annoncée dans bonjour (config/version de project.godot).
 var version := str(ProjectSettings.get_setting("application/config/version", "0.0.0"))
@@ -76,13 +69,10 @@ var bienvenue: Protocole.Bienvenue = null
 var zone: Protocole.Zone = null
 var navires: Protocole.Navires = null
 var dernier_etat: Protocole.Etat = null
-var derniere_prediction: Protocole.Prediction = null   # plus grand numero de la session
 
 ## Compteurs depuis le démarrage (bilan du poste).
 var etats_recus := 0
 var etats_ecartes := 0                 # datagrammes déréglés
-var predictions_recues := 0            # prédictions acceptées (numero nouveau)
-var predictions_ecartees := 0          # prédictions déréglées (numero inférieur au plus grand reçu)
 var erreurs := 0                       # messages illisibles, erreurs et refus du serveur
 var dernier_pas := -1                  # pas du dernier état accepté (−1 : aucun)
 
@@ -103,7 +93,6 @@ var _echeance_ms := 0                  # fin du délai de l'étape en cours, ou 
 var _prochain_abonnement_ms := 0
 var _dernier_etat_ms := -1
 var _dernier_illisible_ms := -1        # dernier datagramme du serveur écarté comme illisible
-var _derniere_prediction_ms := -1      # dernière prédiction reçue (renvoi compris)
 var _prochain_id := 1
 var _dernier_motif_journal := ""
 var _dernier_defaut := ""              # dernier message écarté journalisé
@@ -192,31 +181,6 @@ func age_dernier_etat_illisible() -> float:
 	return (Time.get_ticks_msec() - _dernier_illisible_ms) / 1000.0
 
 
-## Secondes d'horloge depuis la dernière prédiction reçue (renvoi compris) ; INF si aucune dans cette session.
-func age_derniere_prediction() -> float:
-	if _derniere_prediction_ms < 0:
-		return INF
-	return (Time.get_ticks_msec() - _derniere_prediction_ms) / 1000.0
-
-
-## Vrai si la dernière prédiction est périmée : plus de PEREMPTION_PREDICTION s d'horloge sans prédiction,
-## alors que des états sont arrivés plus de PERIODE_PREDICTION s après elle (le serveur publie mais ne
-## prédit plus), lisibles ou non : un calcul divergent publie des états illisibles et plus de prédiction.
-## Si tout s'est tu en même temps, la réception est en cause, signalée par ailleurs : la prédiction reste
-## celle du dernier état connu.
-func prediction_perimee() -> bool:
-	var age := age_derniere_prediction()
-	var etats := minf(age_dernier_etat(), age_dernier_etat_illisible())
-	return age > PEREMPTION_PREDICTION and etats < age - Protocole.PERIODE_PREDICTION
-
-
-## Prédiction à montrer : la dernière de la session établie, sauf si elle est périmée ; null sinon.
-func prediction_courante() -> Protocole.Prediction:
-	if not session_etablie() or derniere_prediction == null or prediction_perimee():
-		return null
-	return derniere_prediction
-
-
 ## Secondes avant le prochain essai de connexion (0 si aucun n'est prévu).
 func secondes_avant_essai() -> float:
 	if etat_connexion != HORS_LIGNE or not _reconnexion:
@@ -253,8 +217,6 @@ func recevoir_datagramme(octets: PackedByteArray) -> void:
 	match message["type"]:
 		Protocole.ETAT:
 			_recevoir_etat(message, lecteur)
-		Protocole.PREDICTION:
-			_recevoir_prediction(message, lecteur)
 		_:
 			return   # type inconnu : ajout compatible d'une version future, ignoré
 
@@ -274,33 +236,6 @@ func _recevoir_etat(message: Dictionary, lecteur: Protocole.Lecteur) -> void:
 	etats_recus += 1
 	_dernier_etat_ms = Time.get_ticks_msec()
 	etat_recu.emit(etat)
-
-
-## Prédiction de manœuvre : mal formée ou non conforme (serveur qui n'en annonce pas, autre navire que le
-## navire joué), défaut compté et journalisé ; numero inférieur au plus grand de la session, écartée ;
-## numero égal, renvoi qui la tient à jour ; plus grand, gardée et signalée.
-func _recevoir_prediction(message: Dictionary, lecteur: Protocole.Lecteur) -> void:
-	var prediction := Protocole.lire_prediction(message, lecteur)
-	if not lecteur.valide():
-		_defaut("prédiction mal formée : " + lecteur.erreur)
-		return
-	if etat_connexion != ETABLIE:
-		return   # arrivée avant la fin de la présentation : le renvoi suivant suffira
-	if bienvenue.prediction == null:
-		_defaut("prédiction reçue d'un serveur qui n'en annonce pas")
-		return
-	if prediction.navire != bienvenue.navire_joue:
-		_defaut("prédiction du navire « %s », qui n'est pas le navire joué" % prediction.navire)
-		return
-	if derniere_prediction != null and prediction.numero < derniere_prediction.numero:
-		predictions_ecartees += 1
-		return
-	_derniere_prediction_ms = Time.get_ticks_msec()
-	if derniere_prediction != null and prediction.numero == derniere_prediction.numero:
-		return
-	derniere_prediction = prediction
-	predictions_recues += 1
-	prediction_recue.emit(prediction)
 
 
 # --- Boucle ------------------------------------------------------------------------------------
@@ -627,11 +562,9 @@ func _reinitialiser_session() -> void:
 	zone = null
 	navires = null
 	dernier_etat = null
-	derniere_prediction = null
 	dernier_pas = -1
 	_dernier_etat_ms = -1
 	_dernier_illisible_ms = -1
-	_derniere_prediction_ms = -1
 
 
 func _changer_etat(etat: String, message: String) -> void:

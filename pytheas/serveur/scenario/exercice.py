@@ -31,10 +31,17 @@ propulseur, jamais « regime » tel quel :
 
 Navire à hélices à pas variable (0.6.0, ferry classe E-Flexer ; lignes que commande « pas_<nom> ») : chaque ligne
 embrayée tourne à son régime constant (navire.toml), le scénario donne le pas, fraction du pas maximal P_D_max de
-PAS_MIN à PAS_MAX (pas inversé : J4). Ordres initiaux, une valeur par pièce nommée, jamais « pas » ni « barre » tels
-quels (le serveur les développe à la réception ; ici, ils vont aussi directement au modèle pour établir les
-actionneurs) :
+pas_min de la ligne (J4 : [[helices]] pas_min, pas inversé ; 0 sans lui) à PAS_MAX. Ordres initiaux, une valeur par
+pièce nommée, jamais « pas » ni « barre » tels quels (le serveur les développe à la réception ; ici, ils vont aussi
+directement au modèle pour établir les actionneurs) :
 - pas = { babord = …, tribord = … } : pas ordonné de chaque ligne, toutes les lignes à pas variable exigées ;
+- J4, machine à modes (« mode_<nom> » parmi les commandes : « pas_<nom> » y est la position du levier, de −1 à
+  +1) : mode = "combine" ou "manoeuvre" (facultatif ; défaut : le mode par défaut de la machine, sans ordre de mode),
+  le même à toutes les lignes, ordre « mode_<nom> » de chaque ligne (MODE_COMBINE 0, MODE_MANOEUVRE 1) ; pas = { … }
+  y donne le levier de chaque ligne ; regime = "autopropulsion" : en mode manœuvre, le pas du point d'autopropulsion
+  (cherché avec la machine à régime imposé, levier = pas en avant) ; en mode combiné, le levier du point
+  d'autopropulsion, cherché par dichotomie avec la machine réelle (`_levier_autopropulsion`) ; mode refusé pour un
+  navire dont la machine n'a pas de mode ;
 - regime = "autopropulsion" : à vitesse_noeuds > 0, le pas du point d'autopropulsion (u̇ = 0, barre nulle,
   propulseurs stoppés : `point_autopropulsion_pas` du banc d'essais), le même à chaque ligne embrayée ; pas nul aux
   lignes en drapeau ; à l'arrêt, pas nul partout. Une vitesse que le pas maximal ne tient pas (limite de charge
@@ -48,11 +55,18 @@ Les pas réels (actionneurs du navire) sont établis sous les ordres au départ,
 pas différents, ne font pas un équilibre : le navire évolue dès le premier pas. Transmetteur d'un tel navire :
 positions publiées avec leur « pas » (fraction) et le régime constant (« regime », tr/s).
 
+Machine (J4) : le modèle du jeu prend la machine réelle du navire ([machine.dynamique] de navire.toml, mise à la place
+de [machine] par `machine.avec_machine_dynamique` ; transmetteur : crans arrière de [transmetteur] positions_arriere,
+publiés avant les crans avant, arrière toute en tête). Le point d'autopropulsion se cherche avec la machine à régime
+imposé ([machine], celle du banc J1 : au point d'équilibre, la machine réelle tourne au régime ordonné), sauf en
+mode combiné. Au départ, la machine est mise en service sous les ordres initiaux (`machine.etablir_machine` : régime
+réel, bouteilles d'air pleines, séquence en marche), puis les actionneurs sont établis comme avant.
+
 Environnement : le monde reçoit le fournisseur d'environnement de l'exercice (`fournisseur_environnement`, seul
 endroit qui le choisit) et les réglages initiaux de la section [environnement] du scénario (vent et courant
 uniformes, calme par défaut ; nœuds et degrés vrais du fichier → m/s et radians). Le fournisseur est un objet
-picklable : le prédicteur de manœuvre le transmet tel quel à son processus ouvrier, qui calcule donc avec le même
-environnement que le monde. C'est `EnvironnementUniforme` (`pytheas.serveur.environnement`) : le vent et le courant
+picklable (il l'était pour le processus ouvrier du prédicteur de manœuvre, supprimé en 0.7.0). C'est
+`EnvironnementUniforme` (`pytheas.serveur.environnement`) : le vent et le courant
 réglés, les mêmes partout, convertis du vrai vers le repère de calcul par la convergence à la position du navire ;
 eau profonde de la masse volumique de la zone. Une profondeur finie déclarée par la zone n'agit pas encore (petits
 fonds : J5 et au-delà). Aucun sous-système ne tire d'aléa en J1b : la graine du scénario est gardée dans l'exercice
@@ -68,21 +82,23 @@ Commandes d'un navire : « barre » s'il a un module safrans, « regime » s'il 
 commandes de `pytheas.serveur.physique`), plus « regime_<nom> » par hélice nommée et « propulseur_<nom> » par
 propulseur latéral commandable ; 0.6.0 : « barre_<nom> » par safran nommé, « pas », « pas_<nom> » et
 « drapeau_<nom> » au lieu des régimes pour un navire à pas variable, « propulseur » à partir de deux propulseurs
-(liste : `commandes.commandes_modele`). Bornes : barre à ±barre_max (le plus petit des [[safrans]]), régimes dans
-[regime_min, regime_max] avec regime_min = 0 (marche arrière : J4) et regime_max de [transmetteur] (navire à pas
-variable : son régime constant), pas dans [PAS_MIN, PAS_MAX], propulseurs dans [−1, 1]. Un navire non joué sans
-[transmetteur] a pour régime maximal son plus grand régime de départ (navire à pas variable : le régime constant de
-ses lignes).
+(liste : `commandes.commandes_modele` ; J4 : « mode », « mode_<nom> » d'une machine à modes). Bornes : barre à
+±barre_max (le plus petit des [[safrans]]), régimes dans [regime_min, regime_max] avec regime_max de [transmetteur]
+(navire à pas variable : son régime constant) et regime_min (J4, marche arrière) : [transmetteur] regime_min_tr_min,
+à défaut le plus petit régime des positions s'il est négatif, sinon 0 (navire à pas variable : 0, la marche arrière
+se fait au pas) ; pas de chaque ligne dans [`commandes.borne_basse_pas`, PAS_MAX] (−1, levier, pour une machine à
+modes), propulseurs dans [−1, 1]. Un navire non joué sans [transmetteur] a pour régime maximal son plus grand régime
+de départ (navire à pas variable : le régime constant de ses lignes) et pour régime minimal le plus petit, s'il est
+négatif.
 
 Refus (ErreurBibliotheque, message en clair) : fichier absent ou mal formé, modèle physique incomplet, navire joué
 sans [transmetteur], navire hors de l'emprise ou à terre au départ (étrave, arrière, flancs ou milieu), barre
-au-delà de barre_max, régime au-delà de regime_max, accélération hors de ]0, ACCELERATION_MAX] ; regimes_tr_min
-pour un navire sans hélice nommée, ou qui omet une ligne d'arbres ou en nomme une que le navire n'a pas ;
-propulseurs qui nomment un propulseur que le navire ne commande pas ; pas ou drapeaux pour un navire sans hélice à
-pas variable, pas qui omet une ligne, pas ou drapeau d'une ligne inconnue, regime_tr_min ou regimes_tr_min pour un
-navire à pas variable, pas et regime ensemble, autopropulsion en marche toutes lignes en drapeau ou hors d'atteinte ;
-valeurs hors de leur domaine (vérifiées aussi par `lire_scenario`).
-"""
+au-delà de barre_max, régime hors de [regime_min, regime_max], pas sous le pas_min de sa ligne, accélération hors de
+]0, ACCELERATION_MAX] ; regimes_tr_min pour un navire sans hélice nommée, ou qui omet une ligne d'arbres ou en nomme
+une que le navire n'a pas ; propulseurs qui nomment un propulseur que le navire ne commande pas ; pas ou drapeaux
+pour un navire sans hélice à pas variable, pas qui omet une ligne, pas ou drapeau d'une ligne inconnue,
+regime_tr_min ou regimes_tr_min pour un navire à pas variable, pas et regime ensemble, autopropulsion en marche
+toutes lignes en drapeau ou hors d'atteinte ; valeurs hors de leur domaine (vérifiées aussi par `lire_scenario`)."""
 
 from __future__ import annotations
 
@@ -94,22 +110,28 @@ from typing import Any, Mapping
 import numpy as np
 
 from pytheas.banc_essais.manoeuvres import (
-    NOEUD, PasInsuffisant, etablir_actionneurs, point_autopropulsion, point_autopropulsion_pas,
+    INDICE_U, NOEUD, PasInsuffisant, etablir_actionneurs, point_autopropulsion, point_autopropulsion_pas,
 )
 from pytheas.commun.bibliotheque import ErreurBibliotheque, chemin_navire, lire_navire, lire_scenario
-from pytheas.commun.protocole import ORDRE_PAS_MAX, ORDRE_PAS_MIN, ORDRE_PROPULSEUR_MAX, angle_0_2pi
+from pytheas.commun.protocole import (
+    MODE_COMBINE, MODE_MANOEUVRE, MODES_PAS_VARIABLE, ORDRE_PAS_MAX, ORDRE_PAS_MIN, ORDRE_PROPULSEUR_MAX, angle_0_2pi,
+)
 from pytheas.commun.types import Commandes, EnvironnementLocal, EtatNavire, ReglagesEnvironnement
 from pytheas.commun.zone import Zone, charger_zone
 from pytheas.serveur import commandes as commandes_serveur
 from pytheas.serveur.boucle import ACCELERATION_MAX
 from pytheas.serveur.environnement import EnvironnementUniforme
-from pytheas.serveur.integrateur import ModeleNavire, matrice_rotation
+from pytheas.serveur.integrateur import ModeleNavire, evaluer, matrice_rotation
 from pytheas.serveur.monde import PAS_NOMINAL, FournisseurEnvironnement, Monde
 from pytheas.serveur.navire import modele_depuis_navire
+from pytheas.serveur.physique.machine import avec_machine_dynamique, etablir_machine
 
-REGIME_MIN = 0.0          # tr/s : positions en avant seulement (marche arrière : J4)
-# Pas de départ d'une ligne à pas variable, fraction du pas maximal P_D_max : les bornes de l'ordre du protocole
-# (pas de valeur négative avant le pas inversé, J4).
+REGIME_MIN = 0.0          # tr/s : régime minimal d'un navire sans marche arrière (J4 : regime_min du transmetteur)
+# Pas de départ d'une ligne à pas variable, fraction du pas maximal P_D_max : les bornes de l'ordre du protocole ;
+# J4 : la borne basse de chaque ligne est `commandes.borne_basse_pas` (−1 : levier d'une machine à modes).
+# Dichotomie du levier d'autopropulsion en mode combiné (J4) : itérations, intervalle final.
+ITERATIONS_LEVIER = 40
+TOLERANCE_LEVIER = 1e-9
 PAS_MIN = ORDRE_PAS_MIN
 PAS_MAX = ORDRE_PAS_MAX
 
@@ -127,8 +149,9 @@ class NavireExercice:
     vitesse_barre: float              # rad/s
     regime_min: float                 # tr/s
     regime_max: float                 # tr/s
-    # ({"position": str, "libelle": str, "regime": tr/s}, ...), régime croissant ; navire à pas variable (0.6.0) :
-    # plus "pas" (fraction de P_D_max, croissant), "regime" étant le régime constant des lignes.
+    # ({"position": str, "libelle": str, "regime": tr/s}, ...), régime croissant (J4 : crans arrière, négatifs, en
+    # tête) ; navire à pas variable (0.6.0) : plus "pas" (fraction de P_D_max, croissant), "regime" étant le régime
+    # constant des lignes.
     transmetteur: tuple[dict, ...]
     # ("barre", "regime") ; navire à hélices nommées et propulseurs (0.5.0) : puis « regime_<nom> » par hélice et
     # « propulseur_<nom> » par propulseur commandable (`commandes.commandes_modele`).
@@ -258,7 +281,10 @@ def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement
     lieu = f"scénario « {scenario} », navire « {nom} » ({modele_bibliotheque})"
     donnees = lire_navire(modele_bibliotheque)
     try:
-        modele = modele_depuis_navire(donnees)
+        # J4 : machine réelle du jeu ; machine à régime imposé pour chercher le point d'autopropulsion.
+        modele = modele_depuis_navire(avec_machine_dynamique(donnees))
+        modele_statique = (modele_depuis_navire(donnees) if isinstance(donnees.get("machine"), dict)
+                           and "dynamique" in donnees["machine"] else modele)
     except KeyError as erreur:
         raise ErreurBibliotheque(f"{lieu} : modèle physique incomplet, clé {erreur.args[0]!r} absente "
                                  f"de {chemin_navire(modele_bibliotheque)}") from erreur
@@ -307,11 +333,11 @@ def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement
     ordres_pas: dict[str, float] = {}
     regimes: dict[str, float]
     if lignes_pas:
-        ordres_pas = _ordres_pas(lieu, description, modele, lignes_pas, lignes_drapeau, barres, vitesse,
-                                 environnement, dt)
+        ordres_pas = _ordres_pas(lieu, description, donnees, modele, modele_statique, lignes_pas, lignes_drapeau,
+                                 barres, vitesse, environnement, dt)
         regimes = {}
-    elif "pas" in description or "drapeaux" in description:
-        cle = "pas" if "pas" in description else "drapeaux"
+    elif any(cle in description for cle in ("pas", "drapeaux", "mode")):
+        cle = next(cle for cle in ("pas", "drapeaux", "mode") if cle in description)
         raise ErreurBibliotheque(f"{lieu} : {cle} impossible, le navire n'a pas d'hélice à pas variable "
                                  "([[helices]] type = \"CPP\", commande pas_<nom>)")
     # Régime de chaque ligne d'arbres ({"": régime} pour un navire sans hélice nommée), en tr/s.
@@ -319,7 +345,8 @@ def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement
         if not lignes:
             raise ErreurBibliotheque(f"{lieu} : regimes_tr_min impossible, le navire n'a pas d'hélice nommée "
                                      "([[helices]] nom) : utiliser regime_tr_min")
-        par_ligne = _table_de_noms(lieu, "regimes_tr_min", description["regimes_tr_min"], lignes, "", 0.0, math.inf)
+        par_ligne = _table_de_noms(lieu, "regimes_tr_min", description["regimes_tr_min"], lignes, "", -math.inf,
+                                   math.inf)
         manquantes = [nom for nom in lignes if nom not in par_ligne]
         if manquantes:
             raise ErreurBibliotheque(f"{lieu} : regimes_tr_min sans le régime de la ligne d'arbres "
@@ -329,25 +356,32 @@ def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement
         if "regime_tr_min" in description:
             regime = description["regime_tr_min"] / 60.0
         elif vitesse > 0.0:
-            regime = _regime_autopropulsion(lieu, modele, donnees, commandes, lignes, vitesse, environnement, dt)
+            regime = _regime_autopropulsion(lieu, modele_statique, donnees, commandes, lignes, vitesse,
+                                            environnement, dt)
         else:
             regime = 0.0
         regimes = dict.fromkeys(lignes or ("",), regime)
-    if any(regime > 0.0 for regime in regimes.values()) and "regime" not in commandes:
+    if any(regime != 0.0 for regime in regimes.values()) and "regime" not in commandes:
         raise ErreurBibliotheque(f"{lieu} : régime demandé, mais le navire n'a pas de machine")
 
     if "transmetteur" in donnees:
-        transmetteur, regime_max = _transmetteur(donnees["transmetteur"], bool(lignes_pas))
+        transmetteur, regime_min, regime_max = _transmetteur(donnees["transmetteur"], bool(lignes_pas))
     elif lignes_pas:            # régime constant des lignes à pas variable ([[helices]] regime_tr_min, tr/min)
         transmetteur = ()
+        regime_min = REGIME_MIN
         regime_max = max(float(helice["regime_tr_min"]) / 60.0 for helice in donnees["helices"])
     else:
-        transmetteur, regime_max = (), max(regimes.values())
+        transmetteur = ()
+        regime_min, regime_max = min(REGIME_MIN, *regimes.values()), max(regimes.values())
     for ligne, regime in regimes.items():
         if regime > regime_max:
             ligne = f" de la ligne d'arbres {ligne}" if ligne else ""
             raise ErreurBibliotheque(f"{lieu} : régime de départ{ligne} {regime * 60.0:.2f} tr/min au-delà du "
                                      f"régime maximal {regime_max * 60.0:.2f} tr/min de [transmetteur]")
+        if regime < regime_min:
+            ligne = f" de la ligne d'arbres {ligne}" if ligne else ""
+            raise ErreurBibliotheque(f"{lieu} : régime de départ{ligne} {regime * 60.0:.2f} tr/min en deçà du "
+                                     f"régime minimal {regime_min * 60.0:.2f} tr/min de [transmetteur] (arrière)")
 
     # Position et cap.
     lat, lon = description["lat"], description["lon"]
@@ -375,7 +409,9 @@ def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement
     nu_c = matrice_rotation(0.0, 0.0, cap_grille).T @ np.asarray(env_depart.courant_milieu, dtype=float)
     depart = modele.etat_initial(eta=eta, nu=(vitesse + float(nu_c[0]), float(nu_c[1]), float(nu_c[2]),
                                               0.0, 0.0, 0.0))
-    etat = etablir_actionneurs(modele, depart, Commandes(ordres), env_depart, dt)
+    # J4 : machine réelle en service sous les ordres initiaux, puis actionneurs établis.
+    etat = etablir_actionneurs(modele, etablir_machine(modele, depart, Commandes(ordres)), Commandes(ordres),
+                               env_depart, dt)
     navire = NavireExercice(
         nom=nom,
         modele_bibliotheque=modele_bibliotheque,
@@ -384,7 +420,7 @@ def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement
         joue=joue,
         barre_max=barre_max,
         vitesse_barre=vitesse_barre,
-        regime_min=REGIME_MIN if "regime" in commandes or lignes_pas else 0.0,
+        regime_min=regime_min if "regime" in commandes or lignes_pas else 0.0,
         regime_max=regime_max if "regime" in commandes or lignes_pas else 0.0,
         transmetteur=transmetteur,
         commandes=commandes,
@@ -413,14 +449,18 @@ def _table_de_noms(lieu: str, cle: str, table: Any, noms: tuple[str, ...], sans:
     return valeurs
 
 
-def _transmetteur(section: dict, pas_variable: bool) -> tuple[tuple[dict, ...], float]:
-    """(positions publiées, régime maximal en tr/s) de [transmetteur] (lu et vérifié par lire_navire).
+def _transmetteur(section: dict, pas_variable: bool) -> tuple[tuple[dict, ...], float, float]:
+    """(positions publiées, régime minimal et régime maximal en tr/s) de [transmetteur] (lu et vérifié par
+    lire_navire).
 
-    Navire à pas fixe : {position, libelle, regime} de chaque position, regime_max_tr_min. Navire à pas variable
-    (0.6.0) : chaque position porte en plus son « pas » (fraction de P_D_max) ; « regime » y est le régime constant
-    des lignes d'arbres (celui de la position, à défaut celui de la section)."""
+    Positions publiées (J4) : crans arrière (positions_arriere) de l'arrière toute au plus proche du Stop, puis
+    positions, dans l'ordre : régimes (et pas) croissants. Navire à pas fixe : {position, libelle, regime} de chaque
+    position, regime_max_tr_min ; régime minimal (J4) : regime_min_tr_min, à défaut le plus petit régime des crans
+    s'il est négatif, sinon REGIME_MIN (0). Navire à pas variable (0.6.0) : chaque position porte en plus son « pas »
+    (fraction de P_D_max, ou levier d'une machine à modes ; négatif en arrière) ; « regime » y est le régime constant
+    des lignes d'arbres (celui de la position, à défaut celui de la section) ; régime minimal REGIME_MIN."""
     positions = []
-    for position in section["positions"]:
+    for position in [*reversed(section.get("positions_arriere", [])), *section["positions"]]:
         publiee = {"position": position["position"], "libelle": position["libelle"]}
         if pas_variable:
             regime = position.get("regime_tr_min", section.get("regime_tr_min", 0.0))
@@ -432,14 +472,22 @@ def _transmetteur(section: dict, pas_variable: bool) -> tuple[tuple[dict, ...], 
         regime_max = section["regime_max_tr_min"] / 60.0
     else:
         regime_max = max((position["regime"] for position in positions), default=0.0)
-    return tuple(positions), regime_max
+    if pas_variable:
+        regime_min = REGIME_MIN
+    elif "regime_min_tr_min" in section:
+        regime_min = section["regime_min_tr_min"] / 60.0
+    else:
+        regime_min = min(REGIME_MIN, *(position["regime"] for position in positions))
+    return tuple(positions), regime_min, regime_max
 
 
-def _ordres_pas(lieu: str, description: dict, modele: ModeleNavire, lignes_pas: tuple[str, ...],
-                lignes_drapeau: tuple[str, ...], barres: tuple[str, ...], vitesse: float,
+def _ordres_pas(lieu: str, description: dict, donnees: dict, modele: ModeleNavire, modele_statique: ModeleNavire,
+                lignes_pas: tuple[str, ...], lignes_drapeau: tuple[str, ...], barres: tuple[str, ...], vitesse: float,
                 environnement: EnvironnementLocal, dt: float) -> dict[str, float]:
-    """Ordres de départ « pas_<nom> » et « drapeau_<nom> » d'un navire à pas variable (voir l'en-tête du module) ;
-    `barres` : safrans commandés un à un (barre_<nom>), () pour la barre commune."""
+    """Ordres de départ « pas_<nom> » et « drapeau_<nom> » d'un navire à pas variable, et J4 « mode_<nom> » d'une
+    machine à modes (voir l'en-tête du module) ; `barres` : safrans commandés un à un (barre_<nom>), () pour la barre
+    commune ; `donnees` : navire.toml lu (bornes du pas) ; `modele_statique` : machine à régime imposé (point
+    d'autopropulsion en mode manœuvre)."""
     for cle in ("regime_tr_min", "regimes_tr_min"):
         if cle in description:
             raise ErreurBibliotheque(f"{lieu} : {cle} impossible, navire à hélices à pas variable : chaque ligne "
@@ -450,6 +498,22 @@ def _ordres_pas(lieu: str, description: dict, modele: ModeleNavire, lignes_pas: 
     commande_pas = commandes_serveur.commande_pas
     drapeaux = _table_drapeaux(lieu, description.get("drapeaux", {}), lignes_drapeau)
     ordres_drapeaux = {commandes_serveur.commande_drapeau(nom): drapeaux.get(nom, 0.0) for nom in lignes_drapeau}
+    # J4 : mode de départ (machine à modes seulement) : celui du scénario, sinon celui de la machine (sans ordre).
+    lignes_mode = commandes_serveur.lignes_mode(modele)
+    if "mode" in description and not lignes_mode:
+        raise ErreurBibliotheque(f"{lieu} : mode impossible, la machine du navire n'a pas de mode (commande "
+                                 "mode_<nom>)")
+    ordres_modes: dict[str, float] = {}
+    combine = False
+    if "mode" in description:
+        mode = description["mode"]
+        if mode not in MODES_PAS_VARIABLE:
+            raise ErreurBibliotheque(f"{lieu} : mode = {mode!r} : l'un de {', '.join(MODES_PAS_VARIABLE)} attendu")
+        code = float(MODES_PAS_VARIABLE.index(mode))
+        ordres_modes = {commandes_serveur.commande_mode(nom): code for nom in lignes_mode}
+        combine = code == MODE_COMBINE
+    elif lignes_mode:
+        combine = _mode_par_defaut(modele, lignes_mode[0]) == MODES_PAS_VARIABLE[int(MODE_COMBINE)]
     if "pas" in description:
         par_ligne = _table_de_noms(lieu, "pas", description["pas"], lignes_pas, "hélice à pas variable", PAS_MIN,
                                    PAS_MAX)
@@ -457,6 +521,11 @@ def _ordres_pas(lieu: str, description: dict, modele: ModeleNavire, lignes_pas: 
         if manquantes:
             raise ErreurBibliotheque(f"{lieu} : pas sans celui de la ligne d'arbres {', '.join(manquantes)} (une "
                                      f"entrée par ligne : {', '.join(lignes_pas)})")
+        for nom in lignes_pas:
+            bas = commandes_serveur.borne_basse_pas(modele, donnees, nom)
+            if par_ligne[nom] < bas:
+                raise ErreurBibliotheque(f"{lieu} : pas.{nom} = {par_ligne[nom]:g} sous le pas arrière maximal de la "
+                                         f"ligne ({bas:g}, [[helices]] pas_arriere_max)")
         pas = {nom: par_ligne[nom] for nom in lignes_pas}
     elif description.get("regime") != "autopropulsion":
         raise ErreurBibliotheque(f"{lieu} : navire à hélices à pas variable : pas = {{ … }} ou "
@@ -469,9 +538,58 @@ def _ordres_pas(lieu: str, description: dict, modele: ModeleNavire, lignes_pas: 
                 raise ErreurBibliotheque(f"{lieu} : regime = \"autopropulsion\" impossible à "
                                          f"{vitesse / NOEUD:g} nœuds, toutes les lignes d'arbres sont en drapeau")
             drapees = tuple(nom for nom in lignes_pas if nom not in embrayees)
-            pas.update(dict.fromkeys(embrayees, _pas_autopropulsion(lieu, modele, lignes_pas, barres, drapees, vitesse,
-                                                                    environnement, dt)))
-    return {**{commande_pas(nom): pas[nom] for nom in lignes_pas}, **ordres_drapeaux}
+            if combine:
+                trouve = _levier_autopropulsion(lieu, modele, embrayees, {**ordres_modes, **ordres_drapeaux},
+                                                barres, vitesse, environnement, dt)
+            else:
+                trouve = _pas_autopropulsion(lieu, modele_statique, lignes_pas, barres, drapees, vitesse,
+                                             environnement, dt)
+            pas.update(dict.fromkeys(embrayees, trouve))
+    return {**ordres_modes, **{commande_pas(nom): pas[nom] for nom in lignes_pas}, **ordres_drapeaux}
+
+
+def _mode_par_defaut(modele: ModeleNavire, ligne: str) -> str | None:
+    """Mode d'une ligne sans ordre de mode (machine à modes, `mode` du module machine), None s'il est inconnu."""
+    for module in modele.modules:
+        if module.nom == commandes_serveur.MODULE_MACHINE and hasattr(module, "mode"):
+            return str(module.mode(Commandes(), ligne))
+    return None
+
+
+def _levier_autopropulsion(lieu: str, modele: ModeleNavire, embrayees: tuple[str, ...], autres: dict[str, float],
+                           barres: tuple[str, ...], vitesse: float, environnement: EnvironnementLocal,
+                           dt: float) -> float:
+    """Levier (de 0 à 1, le même à chaque ligne embrayée) du point d'autopropulsion à `vitesse` en mode combiné
+    (J4) : u̇ = 0 à vitesse tenue, barre nulle, avec la machine réelle mise en service sous les ordres
+    (`etablir_machine` : régime et pas aux consignes du combinateur ; les efforts n'en demandent pas plus, les
+    actionneurs du régulateur sont établis ensuite, une fois, avec ceux du départ) ; racine encadrée dans [0, 1]
+    (levier nul : poussée nulle ou négative ; levier 1 : elle doit l'emporter), resserrée par dichotomie
+    (ITERATIONS_LEVIER, TOLERANCE_LEVIER). `autres` : ordres de mode et de drapeau."""
+    nu0 = (vitesse, 0.0, 0.0, 0.0, 0.0, 0.0)
+    barre = {commandes_serveur.commande_barre(nom): 0.0 for nom in barres} if barres else {"barre": 0.0}
+    depart = modele.etat_initial(nu=nu0)
+
+    def u_point(levier: float) -> float:
+        cmd = Commandes({**barre, **autres, **{commandes_serveur.commande_pas(nom): levier for nom in embrayees}})
+        derivee, _ = evaluer(modele, etablir_machine(modele, depart, cmd), cmd, environnement)
+        return float(derivee[INDICE_U])
+
+    bas, haut = 0.0, 1.0
+    if u_point(haut) < 0.0:
+        raise ErreurBibliotheque(f"{lieu} : {vitesse / NOEUD:g} nœuds hors d'atteinte en mode combiné sur "
+                                 f"{len(embrayees)} ligne(s) d'arbres embrayée(s), même au levier avant toute ; "
+                                 "réduire vitesse_noeuds ou donner le levier (pas = { … })")
+    if u_point(bas) > 0.0:
+        return bas
+    for _ in range(ITERATIONS_LEVIER):
+        if haut - bas <= TOLERANCE_LEVIER:
+            break
+        milieu = 0.5 * (bas + haut)
+        if u_point(milieu) > 0.0:
+            haut = milieu
+        else:
+            bas = milieu
+    return 0.5 * (bas + haut)
 
 
 def _table_drapeaux(lieu: str, table: Any, lignes: tuple[str, ...]) -> dict[str, float]:

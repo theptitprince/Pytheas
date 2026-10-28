@@ -49,8 +49,7 @@ Environnement (0.4.0) : un message « environnement » change le vent, le couran
 bornées (`protocole.borner_environnement`) à partir des derniers réglages acceptés (ceux du scénario au départ),
 déposées dans le monde et rendues complètes dans l'accusé : c'est la cible retenue. Depuis la 0.6.0, le monde y mène
 le vent et le courant effectifs en `monde.RAMPE_ENVIRONNEMENT_S` s de temps simulé (rampe, `pytheas.serveur.monde`) ;
-l'état publie les valeurs effectives. Chaque réglage accepté est journalisé (nœuds et degrés vrais, la cible) et
-relance la prédiction s'il change quelque chose ; la prédiction part de la cible retenue, sans la rampe.
+l'état publie les valeurs effectives. Chaque réglage accepté est journalisé (nœuds et degrés vrais, la cible).
 
 UDP
 ---
@@ -62,37 +61,8 @@ jamais : si le tampon d'émission déborde, l'état est sauté plutôt que mis e
 Cadence : échéances absolues sur l'horloge de la boucle asyncio, sans dérive de la cadence moyenne ; sous Windows,
 le réveil de la boucle suit la minuterie du système (≈ 15,6 ms), d'où une gigue de cet ordre.
 
-Prédiction de manœuvre (0.4.0)
-------------------------------
-Avec un horizon de prédiction (option --horizon-prediction du point d'entrée ; absente ou 0 : sans prédiction, ni
-processus ouvrier, bienvenue annonce alors « prediction » null ; sans prédiction par défaut depuis la 0.6.0, décision
-d'ETDEL du 27/10/2026, le prédicteur dynamique étant supprimé en 0.7.0), les prédictions du navire joué sont
-calculées par un `Predicteur`
-(`pytheas.serveur.predicteur` : simulation accélérée du même modèle, dans un processus séparé) et publiées en UDP
-(message « prediction »). Une tâche asyncio les mène :
-- déclenchement : à chaque changement des ordres du navire joué ou de l'environnement accepté (tout client), et dès que
-  PERIODE_PREDICTION s de simulation se sont écoulées depuis l'état de départ de la précédente ; une seule à la
-  fois, une demande arrivée pendant un calcul en lance une juste après. Entre deux calculs, un repos d'horloge
-  borne la part de processeur de l'ouvrier : au moins REPOS_PREDICTION_MIN, et au moins RAPPORT_REPOS_PREDICTION
-  fois la durée du calcul qui vient de finir. Un changement d'ordres n'attend que REPOS_PREDICTION_MIN (délai de
-  l'ordre à la prédiction), sauf si le calcul qui vient de finir est lui-même parti ainsi : sous une rafale
-  d'ordres, repos courts et repos pleins alternent. En accéléré, le repos espace les prédictions de plus de
-  PERIODE_PREDICTION s de simulation (revue 0.4.0, horizon de 600 s, calcul de 136 ms : 1,2 s au plus à ×4, 5,9 s
-  au plus à ×20 ; la prédiction reçue a jusqu'à 8 s de retard sur l'état publié) ;
-- état de départ : dernier instantané (lecture atomique de la référence), avec les ordres en cours ET les ordres
-  acceptés pas encore appliqués : chaque ordre accepté est gardé (dernière valeur de chaque commande) et recouvre les
-  commandes de l'instantané. Tous les ordres passent par ce module, et un ordre appliqué ne change plus rien quand on
-  le recouvre de sa propre valeur : le résultat est exactement ce que le monde appliquera, en pause comme en marche.
-  De même, la demande emporte les derniers réglages d'environnement acceptés (appliqués ou encore en attente) ;
-- publication : le datagramme est construit et codé une fois, envoyé à chaque abonné dès qu'il est prêt (numero
-  croissant), renvoyé toutes les PERIODE_PREDICTION s d'horloge, et aussitôt à un nouvel abonné. Une prédiction
-  absente (calcul divergent) n'est pas envoyée, et la précédente n'est plus renvoyée ;
-- démarrage : `demarrer` ne rend la main qu'une fois l'ouvrier prêt (DELAI_DEMARRAGE_OUVRIER au plus) ; le point
-  d'entrée écrit PRET ensuite, et un Ctrl+C ou un Ctrl+Break reçu après PRET trouve un ouvrier qui les ignore ;
-- panne de l'ouvrier (processus mort, exception) : journalisée une fois, la prédiction est coupée pour le reste du
-  service (bienvenue l'annonce null), le serveur continue ;
-- arrêt : l'ouvrier est arrêté avec le serveur, sans processus restant (`Predicteur.arreter`).
-Mesures (budget du lot S de 0.4.0) : voir REPOS_PREDICTION_MIN.
+Prédiction : aucune depuis la 0.7.0 (décision d'ETDEL du 27/10/2026) ; le serveur est le monde réel simulé en direct,
+et le prédicteur ECDIS est tracé par le poste à partir de l'état publié.
 """
 
 from __future__ import annotations
@@ -102,7 +72,6 @@ import math
 import secrets
 import socket
 import time
-from concurrent.futures import wait as attendre_futurs
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Callable, Iterable, Mapping
 
@@ -110,16 +79,15 @@ import pytheas
 from pytheas.commun.bibliotheque import NOEUD
 from pytheas.commun.protocole import (
     ACCUSE, AU_REVOIR, BIENVENUE, BONJOUR, DUREE_ABONNEMENT, ENVIRONNEMENT, ERREUR, FIN, ORDRES, PERIODE_ETATS,
-    PERIODE_PREDICTION, PORT_TCP_DEFAUT, PORT_UDP_DEFAUT, PROTOCOLE, SIMULATION, TAILLE_MAX_DATAGRAMME,
+    PORT_TCP_DEFAUT, PORT_UDP_DEFAUT, PROTOCOLE, SIMULATION, TAILLE_MAX_DATAGRAMME,
     TAILLE_MAX_LIGNE, ErreurProtocole, borner_environnement, decoder, encoder_datagramme, encoder_ligne, erreur,
     est_nombre, lire_abonnement, lire_bonjour, lire_environnement, lire_id, lire_ordres, lire_simulation,
     message_reglages, refus,
 )
-from pytheas.commun.types import Commandes, ReglagesEnvironnement
+from pytheas.commun.types import ReglagesEnvironnement
 from pytheas.serveur.boucle import ACCELERATION_MAX, BouclePhysique
 from pytheas.serveur.commandes import borner_ordres, commandes_navire, message_navires
 from pytheas.serveur.monde import Monde
-from pytheas.serveur.predicteur import Predicteur, ResultatPrediction, message_prediction
 from pytheas.serveur.publication import Instantane, instantane_initial, message_etat, prendre_instantane
 
 if TYPE_CHECKING:
@@ -141,26 +109,6 @@ ID_MAX = 2**53 - 1          # « id » : entier que Godot relit exactement (il l
 # 512 sockets sous Windows (select) : au-delà, elle s'arrêterait sur une erreur, et le serveur avec elle.
 CONNEXIONS_MAX = 64
 
-# Prédiction : repos d'horloge entre deux calculs de durée c (part de processeur de l'ouvrier bornée à
-# 1/(1 + RAPPORT_REPOS_PREDICTION) quand les demandes périodiques se suivent sans répit, à ×20 ; sous une rafale
-# d'ordres, où repos courts et pleins alternent, à 2c/(3c + REPOS_PREDICTION_MIN)) ; scrutation de l'heure de
-# simulation et des renvois. Mesures (PC de développement, ouvrier retiré du bridage d'exécution de Windows, revue
-# 0.4.0) : horizon de 600 s, calcul de 134 à 139 ms : ouvrier à 14 % d'un cœur à ×1 et 47 % à ×20 (budget : 25 et
-# 60 %), 53 % au plus sous une rafale (borne ci-dessus) ; ordre → prédiction publiée en 141 ms (médiane), 266 ms
-# au plus sur 12 ordres à ×1 (budget : 0,5 s). Un ordre arrivé juste après le début d'un calcul périodique attend
-# la fin de ce calcul, un repos court, puis son calcul : 2c + REPOS_PREDICTION_MIN. Pire cas (revue 0.4.0) : un
-# ordre arrivé juste après le début d'un calcul lui-même parti sur un repos court (deux ordres rapprochés) attend
-# la fin de ce calcul, un repos plein, puis son calcul : 3c. Le calcul coûtait c ≈ 0,23 ms par seconde d'horizon
-# (600 s : 134 à 148 ms ; 660 s : 137 à 160 ms selon les essais), d'où l'horizon maximal de 660 s (900 s, admis
-# avant, menait à 0,62 s). Avec le module vent (J1b) : 157 ms à 600 s en air calme (3c = 0,47 s), 168 ms avec vent
-# et courant réglés (3c = 0,505 s), 172 ms à 660 s (3c = 0,52 s) : HORIZON_PREDICTION_MAX ramené à 600 s
-# (pytheas.serveur.predicteur).
-REPOS_PREDICTION_MIN = 0.1         # s
-RAPPORT_REPOS_PREDICTION = 1.0
-SCRUTATION_PREDICTION = 0.05       # s
-# Attente de l'ouvrier prêt par demarrer, avant la ligne PRET (mesure : 0,06 à 0,22 s, construction figée comprise ;
-# plusieurs secondes sur un PC chargé). Au-delà, le service démarre sans l'attendre.
-DELAI_DEMARRAGE_OUVRIER = 10.0     # s
 
 # Caractères de commande (C0, DEL, C1) d'un texte venu d'un client, échappés avant d'entrer dans le journal : un nom
 # de client ou un type de message ne peut ni couper une ligne du journal ni en forger une (la ligne PRET, que le
@@ -184,14 +132,6 @@ class StatistiquesReseau:
     duree_etat_moyenne: float = 0.0  # s, construction et codage d'un message « etat »
     duree_etat_max: float = 0.0
     taille_etat_max: int = 0        # octets
-    predictions: int = 0            # prédictions calculées par l'ouvrier (absentes comprises)
-    predictions_absentes: int = 0   # calcul divergent : rien d'envoyé
-    datagrammes_prediction: int = 0  # datagrammes « prediction » envoyés (premiers envois et renvois)
-    pannes_prediction: int = 0      # pannes de l'ouvrier (la prédiction est alors coupée)
-    duree_prediction_moyenne: float = 0.0  # s d'horloge d'un calcul, dans l'ouvrier
-    duree_prediction_max: float = 0.0
-    cpu_prediction: float = 0.0     # s de processeur de l'ouvrier depuis son initialisation (dernier relevé)
-    taille_prediction_max: int = 0  # octets
 
 
 @dataclass(eq=False)
@@ -227,21 +167,14 @@ class ServeurReseau:
 
     def __init__(self, exercice: Exercice, boucle: BouclePhysique, ecoute: str = "127.0.0.1",
                  port_tcp: int = PORT_TCP_DEFAUT, port_udp: int = PORT_UDP_DEFAUT,
-                 periode_etats: float = PERIODE_ETATS, journal: Callable[[str], None] = print,
-                 horizon_prediction: float = 0.0) -> None:
+                 periode_etats: float = PERIODE_ETATS, journal: Callable[[str], None] = print) -> None:
         """À construire avant le démarrage de la boucle physique : l'état initial est lu directement dans le monde.
 
         Les messages « zone » et « navires », qui ne changent pas, sont codés ici une fois pour toutes :
-        ErreurProtocole si l'un d'eux dépasse TAILLE_MAX_LIGNE. horizon_prediction : s de simulation couvertes par
-        chaque prédiction du navire joué, 0 sans prédiction ; ValueError si ce n'est pas un multiple de
-        l'échantillon ou si le pire cas d'un message « prediction » ne tient pas dans un datagramme.
+        ErreurProtocole si l'un d'eux dépasse TAILLE_MAX_LIGNE.
         """
         if not (est_nombre(periode_etats) and periode_etats > 0.0):
             raise ValueError(f"période de publication des états invalide : {periode_etats!r}")
-        if not (est_nombre(horizon_prediction) and horizon_prediction >= 0.0):
-            raise ValueError(f"horizon de prédiction invalide : {horizon_prediction!r}")
-        self._predicteur: Predicteur | None = (Predicteur.pour_exercice(exercice, horizon_prediction)
-                                               if horizon_prediction > 0.0 else None)
         self.exercice = exercice
         self.boucle = boucle
         self.periode_etats = float(periode_etats)
@@ -266,25 +199,13 @@ class ServeurReseau:
         self._connexions = 0
         self._arrete = False
         self._derniere_erreur_publication = ""
-        # Prédiction (tout est lu et écrit dans la boucle asyncio, sauf l'instantané).
-        self._tache_prediction: asyncio.Task | None = None
-        self._reveil_prediction = asyncio.Event()
-        self._prediction_demandee = False
-        self._heure_prediction: float | None = None   # heure de l'état de départ de la dernière prédiction lancée
-        self._ordres_acceptes: dict[str, float] = {}   # navire joué : dernière valeur acceptée de chaque commande
-        self._numero_prediction = 0
-        self._prediction: bytes | None = None          # dernier datagramme « prediction » à renvoyer
-        self._envoi_prediction = 0.0                   # horloge asyncio du dernier envoi à tous les abonnés
-        self._prediction_absente = False               # calcul divergent signalé (journal : une fois par série)
-        self._arret_ouvrier: asyncio.Future | None = None   # arrêt de l'ouvrier en cours (thread)
 
     # --- Cycle de vie --------------------------------------------------------------------------------
     async def demarrer(self) -> None:
         """Ouvre TCP et UDP (port 0 : éphémère) et lance la publication des états ; ne démarre pas la boucle.
 
         OSError si un port ne peut pas être ouvert (déjà pris, adresse d'écoute inconnue) ; rien ne reste ouvert.
-        TCP et UDP écoutent sur une seule et même adresse numérique (`_adresse_ecoute`). Avec la prédiction, rend la
-        main une fois l'ouvrier prêt (DELAI_DEMARRAGE_OUVRIER s au plus).
+        TCP et UDP écoutent sur une seule et même adresse numérique (`_adresse_ecoute`).
         """
         if self._serveur_tcp is not None:
             raise RuntimeError("serveur réseau déjà démarré")
@@ -305,24 +226,6 @@ class ServeurReseau:
         nom = self._ecoute if self._ecoute == adresse else f"{self._ecoute} ({adresse})"
         self._journal(f"écoute sur {nom} : TCP {self.port_tcp}, UDP {self.port_udp} ; "
                       f"états toutes les {self.periode_etats:g} s")
-        predicteur = self._predicteur
-        if predicteur is not None:
-            self._journal(f"prédiction de manœuvre de « {predicteur.navire} » : {predicteur.horizon:g} s, un point "
-                          f"toutes les {predicteur.echantillon:g} s, pas d'intégration {predicteur.pas:g} s, "
-                          "processus séparé")
-            try:
-                predicteur.demarrer()
-            except Exception as panne:      # processus impossible à créer : le serveur sert sans prédiction
-                self._couper_prediction(panne)
-            else:
-                # L'ouvrier partage la console du serveur ; il n'ignore Ctrl+C et Ctrl+Break qu'une fois son
-                # initialiseur passé, et un signal reçu avant le tuerait en plein démarrage de Python (erreur fatale
-                # sur la sortie d'erreur, ou panne journalisée). La main n'est donc rendue (et la ligne PRET écrite,
-                # après laquelle le lanceur peut envoyer Ctrl+Break) qu'une fois l'ouvrier prêt, ou au bout de
-                # DELAI_DEMARRAGE_OUVRIER : attente dans un thread, une panne se lit ensuite dans la tâche.
-                await asyncio.get_running_loop().run_in_executor(
-                    None, attendre_futurs, [predicteur.pret], DELAI_DEMARRAGE_OUVRIER)
-                self._tache_prediction = asyncio.create_task(self._predire_en_continu(), name="prediction")
 
     @property
     def port_tcp(self) -> int:
@@ -342,11 +245,6 @@ class ServeurReseau:
     def abonnements(self) -> int:
         """Sessions dont l'abonnement UDP est vivant."""
         return sum(1 for session in self._sessions.values() if session.adresse_udp is not None)
-
-    @property
-    def predicteur(self) -> Predicteur | None:
-        """Prédicteur en service ; None sans prédiction ou après une panne de l'ouvrier."""
-        return self._predicteur
 
     @property
     def dernier_instantane(self) -> Instantane:
@@ -374,13 +272,9 @@ class ServeurReseau:
         if self._arrete:
             return
         self._arrete = True
-        for tache in (self._tache_publication, self._tache_prediction):
-            if tache is not None:
-                tache.cancel()
-                await asyncio.wait({tache})
-        if self._predicteur is not None:
-            # L'ouvrier s'arrête dans un thread, pendant que les clients reçoivent « fin ».
-            self._arret_ouvrier = asyncio.get_running_loop().run_in_executor(None, self._predicteur.arreter)
+        if self._tache_publication is not None:
+            self._tache_publication.cancel()
+            await asyncio.wait({self._tache_publication})
         if self._serveur_tcp is not None:
             self._serveur_tcp.close()          # plus aucune connexion acceptée
         sessions = list(self._sessions.values())
@@ -402,8 +296,6 @@ class ServeurReseau:
                 await asyncio.wait_for(self._serveur_tcp.wait_closed(), DELAI_ARRET)
             except TimeoutError:
                 pass
-        if self._arret_ouvrier is not None:
-            await self._arret_ouvrier
         self._journal(f"serveur réseau arrêté : « fin » envoyé à {len(sessions)} client(s)")
 
     async def _terminer(self, session: _Session, ligne_fin: bytes) -> None:
@@ -519,11 +411,7 @@ class ServeurReseau:
             "periode_etats": self.periode_etats,
             "scenario": {"nom": exercice.nom, "titre": exercice.titre},
             "navire_joue": exercice.navire_joue,
-            "prediction": None,
         }
-        predicteur = self._predicteur
-        if predicteur is not None:
-            bienvenue["prediction"] = {"horizon": predicteur.horizon, "echantillon": predicteur.echantillon}
         return encoder_ligne(bienvenue) + self._lignes_description
 
     async def _dialoguer(self, session: _Session, lecteur: asyncio.StreamReader, tampon: bytearray) -> str:
@@ -604,12 +492,6 @@ class ServeurReseau:
         retenus = {commande: float(valeur) for commande, valeur in retenus.items()}
         self.boucle.envoyer(nom, retenus)
         self.statistiques.ordres += 1
-        if nom == self.exercice.navire_joue:
-            precedents = self._ordres_prediction(self._instantane)
-            self._ordres_acceptes.update(retenus)
-            if self._predicteur is not None and any(precedents.get(c) != v for c, v in retenus.items()):
-                self._prediction_demandee = True
-                self._reveil_prediction.set()
         return {"type": ACCUSE, "id": id_message, "ordres": retenus}
 
     def _simulation(self, session: _Session, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:
@@ -630,15 +512,11 @@ class ServeurReseau:
     def _environnement(self, session: _Session, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:
         """Vent et courant bornés, déposés pour le pas suivant ; accusé avec les réglages retenus, complets."""
         vent, courant = lire_environnement(message)
-        precedents = self._environnement_accepte
-        retenus = borner_environnement(precedents, vent, courant)
+        retenus = borner_environnement(self._environnement_accepte, vent, courant)
         self.boucle.monde.regler_environnement(retenus)
         self._environnement_accepte = retenus
         self.statistiques.environnements += 1
         self._journal(f"{session.nom} : environnement : {_decrire_environnement(retenus)}")
-        if self._predicteur is not None and retenus != precedents:
-            self._prediction_demandee = True
-            self._reveil_prediction.set()
         return {"type": ACCUSE, "id": id_message, "environnement": message_reglages(retenus)}
 
     async def _lire_ligne(self, lecteur: asyncio.StreamReader, tampon: bytearray) -> bytes | None:
@@ -717,7 +595,6 @@ class ServeurReseau:
         if nouvelle:
             self._journal(f"{session.nom} : abonnement UDP depuis {_adresse_texte(adresse)}")
             self._publier((adresse,))          # premier état sans attendre la prochaine échéance
-            self._envoyer_prediction((adresse,))    # et dernière prédiction, s'il y en a une
 
     async def _publier_periodiquement(self) -> None:
         """Publication des états toutes les `periode_etats` s d'horloge, à échéances absolues."""
@@ -774,126 +651,6 @@ class ServeurReseau:
         if texte != self._derniere_erreur_publication:
             self._derniere_erreur_publication = texte
             self._journal(f"publication des états impossible : {_abreger(texte)}")
-
-    # --- Prédiction de manœuvre --------------------------------------------------------------------------------
-    def _destinataires(self) -> set[tuple]:
-        """Adresses des abonnements UDP vivants."""
-        return {session.adresse_udp for session in self._sessions.values() if session.adresse_udp is not None}
-
-    def _ordres_prediction(self, instantane: Instantane) -> dict[str, float]:
-        """Ordres du navire joué à tenir constants : ceux de l'instantané, recouverts des ordres acceptés (appliqués
-        ou encore en attente dans la boucle physique)."""
-        commandes = instantane.commandes.get(self.exercice.navire_joue, Commandes())
-        return {**commandes.ordres, **self._ordres_acceptes}
-
-    async def _predire_en_continu(self) -> None:
-        """Tâche de la prédiction : calculs à la demande et périodiques, un seul à la fois, publication et renvois."""
-        boucle_asyncio = asyncio.get_running_loop()
-        predicteur = self._predicteur
-        if predicteur is None or predicteur.pret is None:
-            return
-        try:
-            processus, initialisation = await asyncio.wrap_future(predicteur.pret)
-        except Exception as panne:            # ouvrier mort au démarrage, initialiseur en erreur
-            self._couper_prediction(panne)
-            return
-        self._journal(f"prédiction : ouvrier prêt (processus {processus}, modèle chargé en {initialisation:.2f} s)")
-        # Horloge à partir de laquelle un calcul peut partir : après le repos plein (permis), ou après le repos court
-        # (permis_court) pour un changement d'ordres, si le calcul qui vient de finir n'est pas lui-même parti sur un
-        # repos court (court_admis).
-        permis = permis_court = boucle_asyncio.time()
-        court_admis = True
-        while True:
-            maintenant = boucle_asyncio.time()
-            if self._prediction is not None and maintenant - self._envoi_prediction >= PERIODE_PREDICTION:
-                self._envoyer_prediction(self._destinataires(), a_tous=True)
-            instantane = self._instantane      # lecture atomique de la référence
-            ordres_changes = self._prediction_demandee
-            due = (ordres_changes or self._heure_prediction is None
-                   or instantane.heure - self._heure_prediction >= PERIODE_PREDICTION)
-            limite = permis_court if ordres_changes and court_admis else permis
-            if due and maintenant >= limite:
-                self._prediction_demandee = False
-                try:
-                    await self._calculer_prediction(predicteur, instantane)
-                except Exception as panne:     # ouvrier mort (BrokenProcessPool), exception dans l'ouvrier
-                    self._couper_prediction(panne)
-                    return
-                fin = boucle_asyncio.time()
-                court_admis = maintenant >= permis           # parti sur un repos plein : le suivant peut être court
-                permis_court = fin + REPOS_PREDICTION_MIN
-                permis = fin + max(REPOS_PREDICTION_MIN, RAPPORT_REPOS_PREDICTION * (fin - maintenant))
-                continue
-            echeance = maintenant + SCRUTATION_PREDICTION      # heure de simulation scrutée
-            if due:
-                echeance = min(echeance, limite)
-            if self._prediction is not None:
-                echeance = min(echeance, self._envoi_prediction + PERIODE_PREDICTION)
-            try:
-                await asyncio.wait_for(self._reveil_prediction.wait(), max(echeance - maintenant, 0.0))
-            except TimeoutError:
-                pass
-            self._reveil_prediction.clear()
-
-    async def _calculer_prediction(self, predicteur: Predicteur, instantane: Instantane) -> None:
-        """Une prédiction depuis l'instantané, puis sa publication ; absente (calcul divergent) : rien n'est envoyé."""
-        nom = self.exercice.navire_joue
-        self._heure_prediction = instantane.heure
-        resultat: ResultatPrediction = await predicteur.demander(
-            instantane.etats[nom], self._ordres_prediction(instantane), instantane.numero_pas,
-            self._environnement_accepte)
-        s = self.statistiques
-        s.predictions += 1
-        s.duree_prediction_moyenne += (resultat.duree - s.duree_prediction_moyenne) / s.predictions
-        s.duree_prediction_max = max(s.duree_prediction_max, resultat.duree)
-        s.cpu_prediction = resultat.cpu
-        donnees, motif = None, "calcul divergent"
-        if resultat.points is not None:
-            message = message_prediction(self._numero_prediction + 1, instantane.numero_pas, instantane.heure, nom,
-                                         predicteur.echantillon, resultat.points)
-            try:
-                donnees = encoder_datagramme(message)
-            except ErreurProtocole as panne:     # positions démesurées, au-delà du pire cas prévu
-                motif = str(panne)
-        if donnees is None:
-            s.predictions_absentes += 1
-            self._prediction = None
-            if not self._prediction_absente:
-                self._prediction_absente = True
-                self._journal(f"prédiction absente : {_abreger(motif)} (rien n'est envoyé tant que cela dure)")
-            return
-        if self._prediction_absente:
-            self._prediction_absente = False
-            self._journal("prédiction rétablie")
-        self._numero_prediction += 1
-        self._prediction = donnees
-        s.taille_prediction_max = max(s.taille_prediction_max, len(donnees))
-        self._envoyer_prediction(self._destinataires(), a_tous=True)
-
-    def _envoyer_prediction(self, destinataires: Iterable[tuple], a_tous: bool = False) -> None:
-        """Envoie la dernière prédiction ; a_tous : envoi à tous les abonnés, qui fait courir le délai de renvoi."""
-        donnees, transport = self._prediction, self._transport_udp
-        if donnees is None or transport is None or transport.is_closing():
-            return
-        if a_tous and self._boucle_asyncio is not None:
-            self._envoi_prediction = self._boucle_asyncio.time()
-        for adresse in destinataires:
-            if transport.get_write_buffer_size() > TAMPON_UDP_MAX:
-                continue                       # tampon plein : renvoyée au plus tard dans PERIODE_PREDICTION s
-            transport.sendto(donnees, adresse)
-            self.statistiques.datagrammes_prediction += 1
-
-    def _couper_prediction(self, panne: BaseException) -> None:
-        """Panne de l'ouvrier : journalisée une fois, prédiction coupée, ouvrier arrêté ; le service continue."""
-        predicteur, self._predicteur = self._predicteur, None
-        self._prediction = None
-        if predicteur is None:
-            return
-        self.statistiques.pannes_prediction += 1
-        texte = f"{panne.__class__.__name__} : {panne}" if str(panne) else panne.__class__.__name__
-        self._journal(f"prédiction coupée, panne de l'ouvrier ({_abreger(texte)}) ; le service continue sans "
-                      "prédiction")
-        self._arret_ouvrier = asyncio.get_running_loop().run_in_executor(None, predicteur.arreter)
 
 
 class _ProtocoleAbonnements(asyncio.DatagramProtocol):

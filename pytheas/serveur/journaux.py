@@ -16,8 +16,8 @@ Fichiers (UTF-8, fins de ligne LF) :
 - `session.json` : versions de Pytheas, de Python et de numpy, plateforme, ligne de commande, empreinte du code
   (« code » : `empreinte_code`, que le rejeu compare, car le code change en cours de jalon sans changer de version ;
   et `git describe --always --dirty` du dépôt quand il est disponible, pour information), scénario (chemin,
-  empreinte SHA-256 et nom de sa copie dans le dossier), zone et navires (chemins et empreintes), graine, dt, horizon
-  de prédiction, réglages de départ, heure de début. Complété à l'arrêt par « fin » (heure, pas, motif, code de sortie,
+  empreinte SHA-256 et nom de sa copie dans le dossier), zone et navires (chemins et empreintes), graine, dt, réglages
+  de départ, heure de début. Complété à l'arrêt par « fin » (heure, pas, motif, code de sortie,
   lignes écrites, pertes, erreurs d'écriture) ; réécrit en entier (fichier temporaire, puis remplacement).
 - `<scenario>.toml` : copie du scénario servi, que le rejeu recharge.
 - `journal_ordres.jsonl` : un objet JSON par ligne, dans l'ordre d'application, chacun avec le numéro du pas au début
@@ -73,7 +73,7 @@ seul fichier en cause (signalée une fois au journal du serveur) ; le service co
 
 Coût (PC de développement, essai_libre) : `apres_pas` 0,24 µs par pas en moyenne dans le thread physique (dépôt tous
 les dix pas compris), pour un pas de 120 µs ; dans le thread d'écriture, examen d'un instantané (message « etat »)
-97 µs, ligne de trace 109 µs, empreinte 3 µs. À ×20, 6 s d'horloge, sans prédiction, 3 essais : calcul moyen d'un pas
+97 µs, ligne de trace 109 µs, empreinte 3 µs. À ×20, 6 s d'horloge, 3 essais : calcul moyen d'un pas
 159 à 162 µs avec les journaux, 156 à 162 µs sans ; aucun écart mesurable.
 
 Anomalies (`anomalies.jsonl`)
@@ -81,7 +81,7 @@ Anomalies (`anomalies.jsonl`)
 calcul_non_fini (examen des instantanés : premier nombre non fini de l'état de chaque navire), exception_physique
 (exception qui arrête la boucle physique, avec sa trace), exception_serveur (exception imprévue du serveur, avec sa
 trace), erreur_reseau (exception d'une tâche asyncio, erreur interne du serveur réseau), retard_debut et retard_fin,
-panne_prediction, prediction_absente et prediction_retablie (calcul divergent du prédicteur), message_refuse (message
+message_refuse (message
 d'un client refusé, connexion refusée à la présentation), alerte_entree et alerte_sortie (alertes du message « etat »,
 examinées tous les PERIODE_EXAMEN s de simulation), journaux_pertes, erreur_journaux.
 Celles du serveur réseau sont tirées de son journal (`classer_ligne_journal`, motifs de `pytheas.serveur.reseau`) :
@@ -139,7 +139,7 @@ DELAI_GIT = 5.0              # s d'horloge accordées à git describe (empreinte
 PERIODE_SURVEILLANCE = 0.05  # s d'horloge entre deux relevés de la surveillance du temps réel
 # s de simulation : dix pas de 20 ms. Choix d'exploitation : cette surveillance mesure en service normal un retard
 # maximal de 19 à 21 ms à ×1 (un pas : l'heure due avance continûment, l'heure atteinte par pas entiers) et de 32 à
-# 38 ms à ×20 (PC de développement, essai_libre, prédiction en service, 6 s d'horloge, 3 essais par accélération) ;
+# 38 ms à ×20 (PC de développement, essai_libre, prédiction de la 0.4.0 en service, 6 s d'horloge, 3 essais par accélération) ;
 # un retard de dix pas est un incident, pas une gigue.
 SEUIL_RETARD = 0.2
 
@@ -152,7 +152,7 @@ COLONNES_NON_REJOUEES = ("retard_s",)     # mesures d'horloge : seule différenc
 
 GENRES_ANOMALIES = (
     "calcul_non_fini", "exception_physique", "exception_serveur", "erreur_reseau", "retard_debut", "retard_fin",
-    "panne_prediction", "prediction_absente", "prediction_retablie", "message_refuse", "alerte_entree",
+    "message_refuse", "alerte_entree",
     "alerte_sortie", "journaux_pertes", "erreur_journaux",
 )
 
@@ -162,9 +162,6 @@ _CLASSEMENT: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"^publication des états impossible : "), "erreur_reseau"),
     (re.compile(r"^session \d+ \(.*\) : erreur : "), "message_refuse"),
     (re.compile(r"^connexion \d+ \(.*\) refusée : "), "message_refuse"),
-    (re.compile(r"^prédiction coupée, panne de l'ouvrier"), "panne_prediction"),
-    (re.compile(r"^prédiction absente : "), "prediction_absente"),
-    (re.compile(r"^prédiction rétablie"), "prediction_retablie"),
 )
 
 _MOTIF_SESSION = re.compile(r"\d{4}-\d{2}-\d{2}_\d{6}_.+")

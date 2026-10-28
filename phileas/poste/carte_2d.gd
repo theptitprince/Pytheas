@@ -7,10 +7,10 @@
 # Dessin en deux couches, chacune redessinée seulement quand il le faut :
 #   - fond : eau, hors emprise, quadrillage, terres, emprise, balises, échelle graphique, flèche du
 #     Nord ; redessiné quand la vue change (zoom, déplacement, suivi du navire, taille, zone) ;
-#   - dessus : sillage, autres navires, silhouettes prédites, ligne de cap, vecteur vitesse fond, navire,
-#     relèvement et distance du curseur ; redessiné quand le navire ou une silhouette bouge d'au moins
-#     SEUIL_REDESSIN px à l'écran, quand le curseur bouge, ou quand un état ou une prédiction apporte un
-#     changement visible.
+#   - dessus : sillage, autres navires, silhouettes prédites, ligne de cap, vecteurs vitesse fond (droit et
+#     courbe), navire, relèvement et distance du curseur ; redessiné quand le navire, une silhouette ou le bout du
+#     vecteur courbe bouge d'au moins SEUIL_REDESSIN px à l'écran, quand le curseur bouge, ou quand un état ou un
+#     réglage du prédicteur apporte un changement visible.
 # Les terres sont triangulées une fois, à la réception de la zone, dans un seul maillage dessiné
 # d'un appel avec la transformation de la vue ; les contours de côte sont transformés en bloc.
 # Les éléments qui croisent toute la vue (bords d'emprise, quadrillage) sont limités à la vue avant
@@ -20,12 +20,13 @@
 # LONGUEUR_NAVIRE_MIN px, symbole de cette longueur (proportions gardées, largeur minimale
 # LARGEUR_NAVIRE_MIN px). Ligne de cap jusqu'au bord de la vue, vecteur vitesse fond de 6 min gradué
 # par minute, sillage d'un point toutes les PERIODE_SILLAGE s de simulation.
-# Silhouettes prédites (0.4.0) : la prédiction de manœuvre du serveur (simulation accélérée du même modèle
-# physique, § 3 : le poste ne calcule rien) donne des poses toutes les `echantillon` s ; pour k = 1 à
-# ⌊durée/intervalle⌋, la silhouette k est la pose à t = (heure affichée − heure de la prédiction) + k·intervalle,
-# n et e interpolés linéairement entre deux points, cap par le plus court arc. Même forme et même taille
-# minimale que le navire, contour seul, couleur Habillage.PREDICTION ; rien au-delà du dernier point (aucune
-# extrapolation). Le poste décide s'il y a une prédiction à montrer (absente, périmée, coupée : aucune).
+# Prédicteur ECDIS (J4 ; socle/predicteur_ecdis.gd, formule fermée à vitesses fond u, v et taux de giration r
+# constants) : symbole cinématique d'affichage tracé ici, comme le vecteur droit, à chaque image depuis la pose
+# interpolée (n, e, cap grille) avec u, v et r du dernier état reçu. Silhouettes : pour k = 1 à ⌊durée/intervalle⌋,
+# la pose à k·intervalle ; même forme et même taille minimale que le navire, contour seul, couleur
+# Habillage.PREDICTION. Vecteur courbe (CEI 62388, en option, éteint par défaut) : trace du milieu du navire sur
+# DUREE_VECTEUR, en trait fin à tirets longs, point à chaque minute, en plus du vecteur droit (inchangé).
+# Pas de seuil de vitesse : navire stoppé, silhouettes superposées au navire (sauf giration sur place).
 # Balises : symboles AISM région A dessinés à taille constante (corps et voyants), nom à côté (à
 # gauche près du bord droit de la vue) quand il ne chevauche pas un nom déjà placé ; le noir est
 # bordé de gris clair pour rester visible de nuit.
@@ -41,6 +42,7 @@ const Repere := preload("res://socle/repere.gd")
 const Unites := preload("res://socle/unites.gd")
 const Habillage := preload("res://poste/habillage.gd")
 const Interpolateur := preload("res://poste/interpolateur.gd")
+const PredicteurEcdis := preload("res://socle/predicteur_ecdis.gd")
 
 ## Largeur visible de la carte (m).
 const LARGEUR_MIN := 50.0
@@ -56,8 +58,11 @@ const LARGEUR_NAVIRE_MIN := 8.0        # px
 const ECART_QUADRILLAGE_MIN := 90.0    # px entre deux lignes du quadrillage, au moins
 const SEUIL_REDESSIN := 0.25           # px
 ## Silhouettes prédites au plus : borne de sûreté (intervalle de 10 s sur la durée la plus longue du panneau
-## de manœuvre, 9 min : DUREE_MAX_REGLAGE de manoeuvre.gd ; 10 min tiendraient encore).
+## de manœuvre, 6 min : DUREE_MAX de manoeuvre.gd, soit 36).
 const SILHOUETTES_MAX := 60
+const PAS_VECTEUR_COURBE := 5.0        # s entre deux points du vecteur courbe (73 points sur 6 min)
+const TIRET_VECTEUR_COURBE := 14.0     # px : tirets longs (CEI 62388, vecteur courbe)
+const BLANC_VECTEUR_COURBE := 7.0      # px
 
 ## Pas du quadrillage (m), du plus fin au plus large, et leur nom.
 const PAS_QUADRILLAGE: Array[float] = [
@@ -103,9 +108,10 @@ var _pose: Interpolateur.Pose = null
 var _sillage := PackedVector2Array()   # points de la carte
 var _heure_sillage := -INF
 var _heure := NAN                      # s de simulation de la pose affichée
-var _prediction: Protocole.Prediction = null
-var _intervalle_prediction := 60.0     # s de simulation entre deux silhouettes
-var _duree_prediction := 360.0         # s de simulation couvertes par les silhouettes
+var _silhouettes_actives := true
+var _intervalle_prediction := 30.0     # s de simulation entre deux silhouettes
+var _duree_prediction := 180.0         # s de simulation couvertes par les silhouettes
+var _vecteur_courbe := false
 
 # Précalculs de la zone.
 var _maillage_terres: ArrayMesh = null
@@ -119,6 +125,7 @@ var _ecran_dessine := Vector2(INF, INF)
 var _cap_dessine := INF
 var _vecteur_dessine := Vector2(INF, INF)
 var _silhouettes_dessinees := PackedVector3Array()   # (x, y à l'écran, cap grille) de chaque silhouette
+var _fin_courbe_dessinee := Vector2(INF, INF)          # bout du vecteur courbe à l'écran (INF : pas dessiné)
 
 
 func _ready() -> void:
@@ -155,7 +162,7 @@ func afficher_navires(navires: Protocole.Navires, navire_joue: String) -> void:
 	_dessus.queue_redraw()
 
 
-## Nouvelle session : le sillage, les poses et la prédiction de la session précédente sont oubliés.
+## Nouvelle session : le sillage et les poses de la session précédente sont oubliés.
 func nouvelle_session(navire_joue: String) -> void:
 	_navire_joue = navire_joue
 	_sillage.clear()
@@ -164,24 +171,50 @@ func nouvelle_session(navire_joue: String) -> void:
 	_autres.clear()
 	_pose = null
 	_heure = NAN
-	_prediction = null
 	_dessus.queue_redraw()
 
 
-## Prédiction à montrer (null : aucune), intervalle et durée des silhouettes (s de simulation) ; redessin
-## seulement si l'un d'eux change.
-func regler_prediction(prediction: Protocole.Prediction, intervalle: float, duree: float) -> void:
-	if prediction == _prediction and intervalle == _intervalle_prediction and duree == _duree_prediction:
+## Plus d'état publié (hors ligne) : le navire reste à sa dernière position connue, sans vecteurs ni silhouettes,
+## qui ne doivent pas paraître actuels.
+func oublier_etat() -> void:
+	_etat_joue = null
+	_autres.clear()
+	_dessus.queue_redraw()
+
+
+## Réglages du prédicteur (panneau de manœuvre) : silhouettes montrées, intervalle et durée (s de simulation),
+## vecteur courbe ; redessin seulement si l'un d'eux change.
+func regler_predicteur(silhouettes_actives: bool, intervalle: float, duree: float, vecteur_courbe: bool) -> void:
+	if silhouettes_actives == _silhouettes_actives and intervalle == _intervalle_prediction \
+			and duree == _duree_prediction and vecteur_courbe == _vecteur_courbe:
 		return
-	_prediction = prediction
+	_silhouettes_actives = silhouettes_actives
 	_intervalle_prediction = intervalle
 	_duree_prediction = duree
+	_vecteur_courbe = vecteur_courbe
 	_dessus.queue_redraw()
 
 
-## Poses des silhouettes prédites à l'heure de la pose affichée (vide sans prédiction à montrer).
+## Vrai si le vecteur courbe est montré.
+func vecteur_courbe_actif() -> bool:
+	return _vecteur_courbe
+
+
+## Poses des silhouettes prédites depuis la pose affichée (vide : silhouettes masquées, ou sans pose ni état).
 func silhouettes() -> Array[Interpolateur.Pose]:
-	return poses_silhouettes(_prediction, _heure, _intervalle_prediction, _duree_prediction)
+	if not _silhouettes_actives:
+		var aucune: Array[Interpolateur.Pose] = []
+		return aucune
+	return poses_silhouettes(_pose, _etat_joue, _intervalle_prediction, _duree_prediction)
+
+
+## Trace du vecteur courbe depuis la pose affichée, points (n, e) du plan dans des Vector2 (x = n, y = e) ; vide si
+## le vecteur courbe est éteint, ou sans pose ni état.
+func trace_vecteur_courbe() -> PackedVector2Array:
+	if not _vecteur_courbe or _pose == null or _etat_joue == null:
+		return PackedVector2Array()
+	return PredicteurEcdis.trace(_pose.n, _pose.e, _pose.cap_grille, _etat_joue.u, _etat_joue.v, _etat_joue.r,
+			DUREE_VECTEUR, PAS_VECTEUR_COURBE)
 
 
 ## État reçu : sillage, autres navires, vecteur vitesse fond et convergence du navire joué.
@@ -206,7 +239,8 @@ func recevoir_etat(etat: Protocole.Etat) -> void:
 			_heure_sillage = etat.heure
 			redessiner = true
 		var vecteur := _vecteur_fond_ecran(_etat_joue, _etat_joue.cap_grille)
-		redessiner = redessiner or vecteur.distance_to(_vecteur_dessine) >= SEUIL_REDESSIN
+		redessiner = redessiner or vecteur.distance_to(_vecteur_dessine) >= SEUIL_REDESSIN \
+				or _predicteur_deplace()
 	if redessiner:
 		_dessus.queue_redraw()
 
@@ -233,7 +267,7 @@ func poser_navire(pose: Interpolateur.Pose, heure := NAN) -> void:
 	var rotation_ecran := absf(angle_difference(_cap_dessine, pose.cap_grille)) * maxf(_longueur_ecran() * 0.5, 12.0) \
 			if is_finite(_cap_dessine) else INF
 	if ecran.distance_to(_ecran_dessine) >= SEUIL_REDESSIN or rotation_ecran >= SEUIL_REDESSIN \
-			or _silhouettes_deplacees():
+			or _predicteur_deplace():
 		_dessus.queue_redraw()
 
 
@@ -654,6 +688,7 @@ func _dessiner_dessus() -> void:
 		_dessiner_coque(c, vue, _navires.navire(autre.nom) if _navires != null else null,
 				autre.n, autre.e, autre.cap_grille, Habillage.AUTRE_NAVIRE, Color(Habillage.AUTRE_NAVIRE, 0.15))
 	_silhouettes_dessinees.clear()
+	_fin_courbe_dessinee = Vector2(INF, INF)
 	if _pose == null:
 		_ecran_dessine = Vector2(INF, INF)
 		_cap_dessine = INF
@@ -668,6 +703,7 @@ func _dessiner_dessus() -> void:
 	if _etat_joue != null:
 		_vecteur_dessine = _vecteur_fond_ecran(_etat_joue, _pose.cap_grille)
 		_dessiner_vecteur(c, o, _vecteur_dessine)
+		_dessiner_vecteur_courbe(c, vue)
 	_dessiner_coque(c, vue, description, _pose.n, _pose.e, _pose.cap_grille, Habillage.NAVIRE, Habillage.NAVIRE_REMPLISSAGE)
 	c.draw_circle(o, 1.8, Habillage.NAVIRE)
 	_ecran_dessine = o
@@ -737,41 +773,22 @@ func _points_coque(vue: Transform2D, description: Protocole.DescriptionNavire, n
 	return points
 
 
-# --- Silhouettes prédites -----------------------------------------------------------------------------
+# --- Prédicteur ECDIS --------------------------------------------------------------------------------------
 
-## Pose prédite `t` s de simulation après l'heure de la prédiction : n et e linéaires entre deux points, cap
-## par le plus court arc (passage par 0/2π) ; null avant le premier point et après le dernier.
-static func pose_predite(prediction: Protocole.Prediction, t: float) -> Interpolateur.Pose:
-	var dernier := prediction.n.size() - 1
-	if dernier < 0 or is_nan(t) or t < 0.0 or t > dernier * prediction.echantillon:
-		return null
-	var resultat := Interpolateur.Pose.new()
-	if dernier == 0:
-		resultat.n = prediction.n[0]
-		resultat.e = prediction.e[0]
-		resultat.cap_grille = fposmod(prediction.cap_grille[0], TAU)
-		return resultat
-	var rang := t / prediction.echantillon
-	var k := mini(floori(rang), dernier - 1)
-	var f := rang - k
-	resultat.n = lerpf(prediction.n[k], prediction.n[k + 1], f)
-	resultat.e = lerpf(prediction.e[k], prediction.e[k + 1], f)
-	resultat.cap_grille = fposmod(lerp_angle(prediction.cap_grille[k], prediction.cap_grille[k + 1], f), TAU)
-	return resultat
-
-
-## Poses des silhouettes k = 1 à ⌊duree/intervalle⌋ (SILHOUETTES_MAX au plus), aux instants
-## (heure − heure de la prédiction) + k·intervalle ; celles qui tombent hors de la prédiction sont omises.
-static func poses_silhouettes(prediction: Protocole.Prediction, heure: float, intervalle: float,
+## Poses des silhouettes k = 1 à ⌊duree/intervalle⌋ (SILHOUETTES_MAX au plus), aux instants k·intervalle après la
+## pose `pose`, à u, v et r de l'état `etat` tenus constants (socle/predicteur_ecdis.gd) ; vide sans pose ni état.
+static func poses_silhouettes(pose: Interpolateur.Pose, etat: Protocole.EtatNavire, intervalle: float,
 		duree: float) -> Array[Interpolateur.Pose]:
 	var poses: Array[Interpolateur.Pose] = []
-	if prediction == null or is_nan(heure) or not intervalle > 0.0:
+	if pose == null or etat == null:
 		return poses
-	var compte := mini(floori(duree / intervalle + 1e-9), SILHOUETTES_MAX)
-	for k in range(1, compte + 1):
-		var pose := pose_predite(prediction, heure - prediction.heure + k * intervalle)
-		if pose != null:
-			poses.append(pose)
+	for p in PredicteurEcdis.silhouettes(pose.n, pose.e, pose.cap_grille, etat.u, etat.v, etat.r, intervalle,
+			duree, SILHOUETTES_MAX):
+		var resultat := Interpolateur.Pose.new()
+		resultat.n = p.x
+		resultat.e = p.y
+		resultat.cap_grille = p.z
+		poses.append(resultat)
 	return poses
 
 
@@ -784,11 +801,66 @@ func _dessiner_silhouettes(c: CanvasItem, vue: Transform2D, description: Protoco
 		_silhouettes_dessinees.append(Vector3(centre.x, centre.y, pose.cap_grille))
 
 
-## Vrai si les silhouettes à montrer diffèrent de celles dessinées (nombre, ou déplacement d'au moins
-## SEUIL_REDESSIN px à l'écran, rotation comprise).
-func _silhouettes_deplacees() -> bool:
-	if _prediction == null and _silhouettes_dessinees.is_empty():
-		return false
+## Vecteur courbe : trace du milieu du navire sur DUREE_VECTEUR, trait fin à tirets longs, point à chaque minute ;
+## rien sous 3 px de long, comme le vecteur droit.
+func _dessiner_vecteur_courbe(c: CanvasItem, vue: Transform2D) -> void:
+	var trace := trace_vecteur_courbe()
+	if trace.size() < 2:
+		return
+	var ecran := PackedVector2Array()
+	for point in trace:
+		ecran.append(vue * Repere.point_carte(point.x, point.y))
+	_fin_courbe_dessinee = ecran[ecran.size() - 1]
+	var longueur := 0.0
+	for i in range(1, ecran.size()):
+		longueur += ecran[i].distance_to(ecran[i - 1])
+	if longueur < 3.0:
+		return
+	_polyligne_tiretee(c, ecran, Habillage.VECTEUR, 1.25, TIRET_VECTEUR_COURBE, BLANC_VECTEUR_COURBE)
+	if longueur >= 30.0:
+		var par_minute := roundi(60.0 / PAS_VECTEUR_COURBE)
+		for i in range(par_minute, ecran.size(), par_minute):
+			c.draw_circle(ecran[i], 2.0, Habillage.VECTEUR)
+
+
+## Polyligne en tirets de `tiret` px séparés de `blanc` px, le motif continuant d'un segment à l'autre.
+static func _polyligne_tiretee(c: CanvasItem, points: PackedVector2Array, couleur: Color, largeur: float,
+		tiret: float, blanc: float) -> void:
+	var periode := tiret + blanc
+	var phase := 0.0                       # px du motif déjà parcourus au début du segment
+	var segments := PackedVector2Array()
+	for i in range(1, points.size()):
+		var a := points[i - 1]
+		var b := points[i]
+		var longueur := a.distance_to(b)
+		if longueur <= 0.0:
+			continue
+		var direction := (b - a) / longueur
+		var parcouru := 0.0
+		while parcouru < longueur:
+			var dans_motif := fmod(phase + parcouru, periode)
+			var reste := (tiret - dans_motif) if dans_motif < tiret else (periode - dans_motif)
+			var fin := minf(parcouru + maxf(reste, 1e-6), longueur)
+			if dans_motif < tiret:
+				segments.append(a + direction * parcouru)
+				segments.append(a + direction * fin)
+			parcouru = fin
+		phase = fmod(phase + longueur, periode)
+	if not segments.is_empty():
+		c.draw_multiline(segments, couleur, largeur, true)
+
+
+## Vrai si le prédicteur à montrer diffère de celui dessiné : silhouettes (nombre, ou déplacement d'au moins
+## SEUIL_REDESSIN px à l'écran, rotation comprise) ou bout du vecteur courbe.
+func _predicteur_deplace() -> bool:
+	var trace := trace_vecteur_courbe()
+	if trace.size() < 2:
+		if not is_inf(_fin_courbe_dessinee.x):
+			return true
+	else:
+		var fin := trace[trace.size() - 1]
+		if (_vue() * Repere.point_carte(fin.x, fin.y)).distance_to(_fin_courbe_dessinee) >= SEUIL_REDESSIN:
+			return true
 	var poses := silhouettes()
 	if poses.size() != _silhouettes_dessinees.size():
 		return true

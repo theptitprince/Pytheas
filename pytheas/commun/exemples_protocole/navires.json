@@ -6,6 +6,7 @@
       {
         "B": 58.0,
         "Lpp": 320.0,
+        "air_lancement": null,
         "barre_max": 0.610865238198,
         "commandes": [
           "barre",

@@ -126,6 +126,35 @@ Clés de chaque [[safrans]] séparé : modele = "separes", nom (ordre « barre_<
 x_R_prime, t_R, variation_beta, a_H0, a_H_beta, x_H0_prime, x_H_beta_prime, gamma_R, l_R_prime, epsilon, kappa,
 f_alpha, eta (facultatif : D_P/H_R). Actionneurs « barre_reelle_<i> » ; publie ctx["safrans"] (par safran : delta,
 u_R, v_R, U_R, alpha_R, alpha_effectif, beta_R, a_H, x_H_prime, F_N, X_R, Y_R, N_R, decroche, hors_domaine).
+
+QUATRE QUADRANTS ET GRANDE DÉRIVE (J4, note `docs/recherches/j4_arriere_basse_vitesse.md` § 2.7 et § 3.5)
+--------------------------------------------------------------------------------------------------------
+Activés par les clés facultatives k_xPR, un_moins_w_R_avant, un_moins_w_R_culant (toutes trois ; dans [[safrans]]
+pour le modèle par safran et les safrans séparés, dans [safran_equivalent] pour l'ESR). Sans elles : J1 inchangé.
+- Vitesse d'entrée longitudinale, hélice en avant (n ≥ 0) : éq. (25) prolongée au navire culant (u_P < 0), l'eau
+  arrivant de l'arrière et le jet de l'hélice de l'avant :
+      A = u_P + κ·(√(u_P² + 8T/(πρD²)) − |u_P|) ;  S = η·(εA)·|εA| + (1 − η)·(εu_P)·|εu_P| ;  u_R = signe(S)·√|S|
+  identique à l'éq. (25) pour u_P ≥ 0 (mêmes opérations : banc J1 au bit près).
+- Hélice en arrière (n < 0) : Kitagawa & Tsukada (2024), éq. 7 à 11 (LU) :
+      u_R1 = k_xPR·signe(n)·√(8|T|/(πρD²))  (+ u·(1 − w_R,culant) si u ≤ 0) ;  u_R2 = u·(1 − w_R)
+      S = η·u_R1·|u_R1| + (1 − η)·u_R2·|u_R2| ;  u_R = signe(S)·√|S|
+  (k_xPR·n·D·√(8|K_T|/π) écrit avec T, défini en n = 0). Passage d'un modèle à l'autre linéaire en |β_g| de 90 à
+  100°, β_g = atan2(u_P, 0,7π·n·D) (ESTIME, note § 2.7 ; `helices.poids_transition_arriere`).
+- Effort normal en quatre quadrants : F_N = ½ρ·A_R·U_R²·f_α·sin α_R, α_R = δ − atan2(v_R, u_R). C'est la forme de
+  Takashina (éq. 33) : U_R²·sin α_R = U_R·(u_R·sin δ − v_R·cos δ), soit u_R·|u_R|·sin δ pour v_R = 0 ; l'eau venant
+  de l'arrière (u_R < 0), l'effort change de sens à barre égale.
+- Plafond de décrochage (Kitagawa 2015, éq. 5) : f_α·sin α tant que l'incidence vue du courant (α ramené dans
+  [−90°, 90°] quand l'eau vient de l'arrière) ne dépasse pas α_s, puis constant (`sinus_borne`). Clé
+  alpha_decrochage_deg (35° pour le KVLCC2 : NON TROUVÉ, ESTIME, borne des essais MMG ; safrans séparés : déjà la clé
+  du volet). Volet : son gain n'est appliqué qu'à l'eau venant de l'avant (u_R ≥ 0, ESTIME).
+- Grande dérive (note § 3.5) : v_R = w·v_R,MMG + (1 − w)·γ_R·(−v_m − ℓ′_R·r·Lpp) (U·sin β = −v_m, Okuda et al. 2023),
+  w = `coque_mmg.poids_raccord` avec les paramètres de [coque.basse_vitesse] (le même poids que la coque) ; sans cette
+  section, w = 1 et a_H inchangé (grande dérive active avec le modèle basse vitesse seulement). Avec elle, a_H est
+  constant jusqu'à 60° de dérive (β sur 360°, atan2(−v_m, u)), linéaire jusqu'à 0 à 90°, nul au-delà (Okuda 2023).
+- Interactions hélice en arrière (modèle par safran, KVLCC2, clés facultatives t_R_arriere, a_H_arriere,
+  x_H_prime_arriere : Kitagawa et al. 2015, KVLCC1, J_P < −1, LU) : nulles pour −1 ≤ J_P ≤ 0 et pleines dès
+  J_P ≤ −2, linéaires entre les deux (ESTIME, note § 2.7), mélangées avec celles de marche avant par le même poids λ.
+Publie en plus : poids_mmg (w), lambda_arriere (λ), decroche (modèle par safran et ESR).
 """
 
 from __future__ import annotations
@@ -136,7 +165,9 @@ from dataclasses import dataclass
 import numpy as np
 
 from pytheas.commun.types import Commandes, Contexte, Efforts, EnvironnementLocal, EtatNavire, ModuleBase
-from pytheas.serveur.physique.helices import MOTIF_NOM, angle_derive
+from pytheas.serveur.physique import coque_mmg
+from pytheas.serveur.physique.helices import MOTIF_NOM, angle_derive, poids_transition_arriere
+from pytheas.serveur.physique.quatre_quadrants import FACTEUR_07PI
 
 # ESTIME : largeur de la zone linéaire de l'appareil à gouverner, non publiée dans l'article (qui ne donne que la
 # vitesse de barre). Choisie de l'ordre de la précision de recopie usuelle d'un appareil à gouverner (≈ 0,5°) :
@@ -149,6 +180,109 @@ ZONE_LINEAIRE_BARRE_DEG = 0.5
 # captifs en dérive de la coque en eau profonde (Okuda et al. 2019, Conf. Proc. JASNAOE 29:477–482, § 4.1 ; 2021,
 # fig. 5 a), les lissages de a_H et x′_H n'ayant été mesurés que sur |β| ≤ 10° (2021, fig. 4).
 BETA_MAX_INTERACTIONS_DEG = 20.0
+
+# J4 : a_H en grande dérive (Okuda et al. 2023, diaporama du 01/06/2023, p. 15, LU dans la note J4 § 3.5) : constant
+# jusqu'à 60° de dérive, nul à 90° et au-delà, linéaire entre les deux.
+BETA_A_H_CONSTANT = math.radians(60.0)
+BETA_A_H_NUL = math.radians(90.0)
+CLES_ARRIERE = ("k_xPR", "un_moins_w_R_avant", "un_moins_w_R_culant")
+CLES_INTERACTIONS_ARRIERE = ("t_R_arriere", "a_H_arriere", "x_H_prime_arriere")
+
+
+@dataclass(frozen=True)
+class SafranArriere:
+    """Vitesse d'entrée hélice en arrière (Kitagawa & Tsukada 2024) et interactions éventuelles (voir l'en-tête)."""
+
+    k_xPR: float
+    un_moins_w_R_avant: float
+    un_moins_w_R_culant: float
+    t_R: float | None = None          # interactions hélice en arrière, J_P ≤ −2 (KVLCC1, Kitagawa 2015)
+    a_H: float | None = None
+    x_H: float | None = None          # m
+
+    @classmethod
+    def depuis_toml(cls, section: dict, Lpp: float, lieu: str) -> SafranArriere | None:
+        presentes = [cle in section for cle in CLES_ARRIERE]
+        if not any(presentes):
+            if any(cle in section for cle in CLES_INTERACTIONS_ARRIERE):
+                raise ValueError(f"{lieu} : {CLES_INTERACTIONS_ARRIERE} sans {CLES_ARRIERE}")
+            return None
+        if not all(presentes):
+            raise ValueError(f"{lieu} : {CLES_ARRIERE} vont ensemble")
+        valeurs = [float(section[cle]) for cle in CLES_ARRIERE]
+        if not all(v > 0.0 for v in valeurs):
+            raise ValueError(f"{lieu} : {CLES_ARRIERE} > 0 attendus")
+        interactions = [cle in section for cle in CLES_INTERACTIONS_ARRIERE]
+        if any(interactions) and not all(interactions):
+            raise ValueError(f"{lieu} : {CLES_INTERACTIONS_ARRIERE} vont ensemble")
+        if all(interactions):
+            return cls(*valeurs, t_R=float(section["t_R_arriere"]), a_H=float(section["a_H_arriere"]),
+                       x_H=float(section["x_H_prime_arriere"]) * Lpp)
+        return cls(*valeurs)
+
+
+def sinus_borne(alpha: float, alpha_s: float) -> float:
+    """sin α avec plafond de décrochage : l'incidence vue du courant (α, ou α ∓ π quand cos α < 0, eau venant de
+    l'arrière du profil) est bornée à ±α_s. Pour cos α ≥ 0 et |α| ≤ α_s : math.sin(α) exactement."""
+    if math.cos(alpha) >= 0.0:
+        if abs(alpha) <= alpha_s:
+            return math.sin(alpha)
+        return math.sin(math.copysign(alpha_s, alpha))
+    incidence = alpha - math.copysign(math.pi, alpha)       # dans ]−π/2, π/2[ ; sin α = −sin(incidence)
+    return -math.sin(math.copysign(min(abs(incidence), alpha_s), incidence))
+
+
+def facteur_a_H(u: float, v_m: float) -> float:
+    """Facteur de a_H en grande dérive (voir BETA_A_H_CONSTANT), β = atan2(−v_m, u) sur 360°."""
+    beta = abs(math.atan2(-v_m, u))
+    if beta <= BETA_A_H_CONSTANT:
+        return 1.0
+    if beta >= BETA_A_H_NUL:
+        return 0.0
+    return (BETA_A_H_NUL - beta) / (BETA_A_H_NUL - BETA_A_H_CONSTANT)
+
+
+def vitesse_entree_quatre_quadrants(p, arriere: SafranArriere, u_P: float, T: float, n: float, u: float,
+                                    rho: float) -> tuple[float, float]:
+    """(u_R, λ) en quatre quadrants (voir l'en-tête) ; p : epsilon, kappa, eta, D_P."""
+    lam = poids_transition_arriere(u_P, n * p.D_P)
+    if lam == 0.0 and u_P >= 0.0:
+        return vitesse_entree_longitudinale(p, u_P, T, rho), 0.0
+    jet2 = 8.0 * T / (math.pi * rho * p.D_P**2)
+    u_av = 0.0
+    if lam < 1.0:
+        A = u_P + p.kappa * (math.sqrt(max(u_P * u_P + jet2, 0.0)) - abs(u_P))
+        a, b = p.epsilon * A, p.epsilon * u_P
+        S = p.eta * a * abs(a) + (1.0 - p.eta) * b * abs(b)
+        u_av = math.copysign(math.sqrt(abs(S)), S)
+    u_ar = 0.0
+    if lam > 0.0:
+        jet = arriere.k_xPR * math.copysign(math.sqrt(abs(jet2)), n)
+        if u > 0.0:
+            u_R1, u_R2 = jet, u * arriere.un_moins_w_R_avant
+        else:
+            u_R1 = u * arriere.un_moins_w_R_culant + jet
+            u_R2 = u * arriere.un_moins_w_R_culant
+        S = p.eta * u_R1 * abs(u_R1) + (1.0 - p.eta) * u_R2 * abs(u_R2)
+        u_ar = math.copysign(math.sqrt(abs(S)), S)
+    return (1.0 - lam) * u_av + lam * u_ar, lam
+
+
+def poids_mmg(raccord, u: float, v_m: float, r: float, Lpp: float) -> float:
+    """Poids w du MMG (coque_mmg.poids_raccord) ; 1 sans [coque.basse_vitesse]."""
+    if raccord is None:
+        return 1.0
+    return coque_mmg.poids_raccord(u, v_m, r, Lpp, *raccord)
+
+
+def vitesse_transversale_grande_derive(v_R: float, w: float, gamma_positif: float, gamma_negatif: float,
+                                       v_m: float, r: float, l_R_prime: float, Lpp: float) -> float:
+    """v_R = w·v_R,MMG + (1 − w)·γ_R·(−v_m − ℓ′_R·r·Lpp) ; v_R,MMG inchangé si w = 1."""
+    if w == 1.0:
+        return v_R
+    v_U = -v_m - l_R_prime * r * Lpp
+    gamma = gamma_positif if v_U > 0.0 else gamma_negatif
+    return w * v_R + (1.0 - w) * gamma * v_U
 
 
 @dataclass(frozen=True)
@@ -175,6 +309,8 @@ class ParametresSafran:
     barre_max: float         # δ_max (rad)
     tau: float               # constante de temps de la zone linéaire (s)
     nom: str | None = None   # 0.6.0 : ordre « barre_<nom> » (à défaut « barre ») ; None : ordre « barre »
+    arriere: SafranArriere | None = None    # J4 (voir l'en-tête)
+    alpha_decrochage: float = math.inf      # J4 : α_s (rad)
 
     @classmethod
     def depuis_toml(cls, section: dict, donnees: dict) -> ParametresSafran:
@@ -206,8 +342,19 @@ class ParametresSafran:
             l_R_prime=float(section["l_R_prime"]),
             epsilon=float(section["epsilon"]), kappa=float(section["kappa"]), f_alpha=float(section["f_alpha"]),
             vitesse_barre=vitesse, barre_max=math.radians(float(section["barre_max_deg"])), tau=zone / vitesse,
-            nom=nom,
+            nom=nom, arriere=SafranArriere.depuis_toml(section, Lpp, "[[safrans]]"),
+            alpha_decrochage=lire_decrochage(section, "[[safrans]]"),
         )
+
+
+def lire_decrochage(section: dict, lieu: str) -> float:
+    """α_s (rad) de la clé alpha_decrochage_deg, +∞ sans elle."""
+    if "alpha_decrochage_deg" not in section:
+        return math.inf
+    alpha_s = math.radians(float(section["alpha_decrochage_deg"]))
+    if not 0.0 < alpha_s <= 0.5 * math.pi:
+        raise ValueError(f"{lieu} alpha_decrochage_deg dans ]0, 90] attendu")
+    return alpha_s
 
 
 def vitesse_barre(p: ParametresSafran, ordre: float, delta: float) -> float:
@@ -230,9 +377,10 @@ class Safrans(ModuleBase):
     nom = "safrans"
     a_des_discrets = False
 
-    def __init__(self, safrans: tuple[ParametresSafran, ...], Lpp: float) -> None:
+    def __init__(self, safrans: tuple[ParametresSafran, ...], Lpp: float, raccord=None) -> None:
         self.safrans = safrans
         self.Lpp = Lpp
+        self.raccord = raccord     # J4 : (tan β1, tan β2, r1, r2) de coque_mmg.parametres_raccord, ou None
         self.variables = tuple(f"barre_reelle_{i}" for i in range(len(safrans)))
 
     def derivees(self, etat: EtatNavire, cmd: Commandes, ctx: Contexte) -> np.ndarray:
@@ -256,20 +404,38 @@ class Safrans(ModuleBase):
 
         publication = []
         X = Y = N = 0.0
+        w = poids_mmg(self.raccord, u, v_m, r, self.Lpp)
+        f_aH = facteur_a_H(u, v_m) if self.raccord is not None else 1.0
         for p, nom in zip(self.safrans, self.variables):
             delta = actionneurs[nom]
             helice = helices[p.helice]
-            u_R = vitesse_entree_longitudinale(p, helice["u_P"], helice["T"], rho)
+            lam = 0.0
+            if p.arriere is None:
+                u_R = vitesse_entree_longitudinale(p, helice["u_P"], helice["T"], rho)
+            else:
+                u_R, lam = vitesse_entree_quatre_quadrants(p, p.arriere, helice["u_P"], helice["T"], helice["n_P"],
+                                                           u, rho)
             beta_R_U = beta * U - p.l_R_prime * r * self.Lpp                 # β_R·U (éq. 24 × U)
             gamma_R = p.gamma_R_positif if beta_R_U > 0.0 else p.gamma_R_negatif
             v_R = gamma_R * beta_R_U                                          # éq. 23
-            alpha_R = delta - math.atan2(v_R, u_R)                            # éq. 21 (atan2 : u_R ≥ 0)
+            v_R = vitesse_transversale_grande_derive(v_R, w, p.gamma_R_positif, p.gamma_R_negatif, v_m, r,
+                                                     p.l_R_prime, self.Lpp)
+            alpha_R = delta - math.atan2(v_R, u_R)                            # éq. 21 (atan2 : 4 quadrants)
             U_R2 = u_R * u_R + v_R * v_R                                      # éq. 20
-            F_N = 0.5 * rho * p.A_R * U_R2 * p.f_alpha * math.sin(alpha_R)   # éq. 19
+            sinus = sinus_borne(alpha_R, p.alpha_decrochage)
+            F_N = 0.5 * rho * p.A_R * U_R2 * p.f_alpha * sinus               # éq. 19
             sin_d, cos_d = math.sin(delta), math.cos(delta)
-            X_R = -(1.0 - p.t_R) * F_N * sin_d                                # éq. 18
-            Y_R = -(1.0 + p.a_H) * F_N * cos_d
-            N_R = -(p.x_R + p.a_H * p.x_H) * F_N * cos_d - p.y_R * X_R        # + moment de X_R hors de l'axe
+            t_R, a_H, x_H = p.t_R, p.a_H, p.x_H
+            if lam > 0.0 and p.arriere is not None and p.arriere.t_R is not None:
+                g = lam * min(max(-helice["J_P"] - 1.0, 0.0), 1.0) if math.isfinite(helice["J_P"]) else 0.0
+                t_R = (1.0 - lam) * t_R + g * p.arriere.t_R
+                a_H = (1.0 - lam) * a_H + g * p.arriere.a_H
+                x_H = (1.0 - lam) * x_H + g * p.arriere.x_H
+            if f_aH != 1.0:
+                a_H = f_aH * a_H
+            X_R = -(1.0 - t_R) * F_N * sin_d                                  # éq. 18
+            Y_R = -(1.0 + a_H) * F_N * cos_d
+            N_R = -(p.x_R + a_H * x_H) * F_N * cos_d - p.y_R * X_R            # + moment de X_R hors de l'axe
             X += X_R
             Y += Y_R
             N += N_R
@@ -280,7 +446,8 @@ class Safrans(ModuleBase):
             publication.append({
                 "delta": delta, "u_R": u_R, "v_R": v_R, "U_R": math.sqrt(U_R2), "alpha_R": alpha_R,
                 "beta_R": beta_R, "F_N": F_N, "X_R": X_R, "Y_R": Y_R, "N_R": N_R,
-                "hors_domaine": u <= 0.0 or helice["hors_domaine"],
+                "hors_domaine": u <= 0.0 or helice["hors_domaine"] or w < 1.0,
+                "poids_mmg": w, "lambda_arriere": lam, "decroche": sinus != math.sin(alpha_R),
             })
         ctx["safrans"] = publication
         return Efforts(X=X, Y=Y, N=N)
@@ -291,7 +458,7 @@ CLES_INTERACTION_SAFRAN = ("x_R_prime", "t_R", "a_H", "x_H_prime", "gamma_R_beta
                            "gamma_R_beta_R_positif", "l_R_prime", "epsilon", "kappa", "f_alpha")
 CLES_ESR = ("x_R_prime", "t_R", "variation_beta", "a_H0", "a_H_beta", "x_H0_prime", "x_H_beta_prime",
             "gamma_R", "l_R_prime", "epsilon", "kappa", "f_alpha")
-CLES_ESR_FACULTATIVES = ("eta",)
+CLES_ESR_FACULTATIVES = ("eta", "alpha_decrochage_deg") + CLES_ARRIERE
 CLES_VOLET = ("volet_corde", "volet_k_F", "volet_tau_eff", "alpha_decrochage_deg")
 COMMANDE_BARRE = "barre"
 PREFIXE_BARRE = "barre_"
@@ -354,6 +521,8 @@ class ParametresSafranEquivalent:
     epsilon: float
     kappa: float
     f_alpha: float
+    arriere: SafranArriere | None = None    # J4 (voir l'en-tête)
+    alpha_decrochage: float = math.inf      # J4 : α_s (rad)
 
     @classmethod
     def depuis_toml(cls, section: dict, appareils: tuple[AppareilGouverner, ...], donnees: dict
@@ -392,6 +561,8 @@ class ParametresSafranEquivalent:
             x_H0=float(section["x_H0_prime"]) * Lpp, x_H_beta=float(section["x_H_beta_prime"]) * Lpp,
             gamma_R=float(section["gamma_R"]), l_R_prime=float(section["l_R_prime"]),
             epsilon=float(section["epsilon"]), kappa=float(section["kappa"]), f_alpha=float(section["f_alpha"]),
+            arriere=SafranArriere.depuis_toml(section, Lpp, "[safran_equivalent]"),
+            alpha_decrochage=lire_decrochage(section, "[safran_equivalent]"),
         )
 
     def interactions(self, beta: float) -> tuple[float, float]:
@@ -410,10 +581,11 @@ class SafranEquivalent(ModuleBase):
     a_des_discrets = False
 
     def __init__(self, appareils: tuple[AppareilGouverner, ...], esr: ParametresSafranEquivalent,
-                 Lpp: float) -> None:
+                 Lpp: float, raccord=None) -> None:
         self.appareils = appareils
         self.esr = esr
         self.Lpp = Lpp
+        self.raccord = raccord     # J4 : coque_mmg.parametres_raccord, ou None
         self.variables = tuple(f"barre_reelle_{i}" for i in range(len(appareils)))
 
     def derivees(self, etat: EtatNavire, cmd: Commandes, ctx: Contexte) -> np.ndarray:
@@ -439,13 +611,24 @@ class SafranEquivalent(ModuleBase):
         nombre = len(helices)
         u_P = sum(h["u_P"] for h in helices) / nombre
         T = sum(h["T"] for h in helices) / nombre
-        u_R = vitesse_entree_longitudinale(p, u_P, T, rho)                    # éq. (20), voir l'en-tête
+        lam = 0.0
+        if p.arriere is None:
+            u_R = vitesse_entree_longitudinale(p, u_P, T, rho)                # éq. (20), voir l'en-tête
+        else:
+            n_moyen = sum(h["n_P"] for h in helices) / nombre
+            u_R, lam = vitesse_entree_quatre_quadrants(p, p.arriere, u_P, T, n_moyen, u, rho)
+        w = poids_mmg(self.raccord, u, v_m, r, self.Lpp)
         beta_R_U = beta * U - p.l_R_prime * r * self.Lpp                       # β_R·U
         v_R = p.gamma_R * beta_R_U                                             # éq. (19)
-        alpha_R = delta - math.atan2(v_R, u_R)                                 # éq. (18) (atan2 : u_R ≥ 0)
+        v_R = vitesse_transversale_grande_derive(v_R, w, p.gamma_R, p.gamma_R, v_m, r, p.l_R_prime, self.Lpp)
+        alpha_R = delta - math.atan2(v_R, u_R)                                 # éq. (18) (atan2 : 4 quadrants)
         U_R2 = u_R * u_R + v_R * v_R
-        F_N = 0.5 * rho * p.A_R_total * U_R2 * p.f_alpha * math.sin(alpha_R)  # éq. (17)
+        sinus = sinus_borne(alpha_R, p.alpha_decrochage)
+        F_N = 0.5 * rho * p.A_R_total * U_R2 * p.f_alpha * sinus              # éq. (17)
         a_H, x_H = p.interactions(beta)                                        # éq. (21), (22)
+        f_aH = facteur_a_H(u, v_m) if self.raccord is not None else 1.0
+        if f_aH != 1.0:
+            a_H = f_aH * a_H
         sin_d, cos_d = math.sin(delta), math.cos(delta)
         X_R = -(1.0 - p.t_R) * F_N * sin_d                                     # éq. (16)
         Y_R = -(1.0 + a_H) * F_N * cos_d
@@ -454,7 +637,7 @@ class SafranEquivalent(ModuleBase):
             beta_R = beta_R_U / U
         else:
             beta_R = math.copysign(math.inf, beta_R_U) if beta_R_U != 0.0 else 0.0
-        hors_domaine = (u <= 0.0 or any(h["hors_domaine"] for h in helices)
+        hors_domaine = (u <= 0.0 or any(h["hors_domaine"] for h in helices) or w < 1.0
                         or (p.variation_beta and abs(beta) > math.radians(BETA_MAX_INTERACTIONS_DEG)))
         U_R = math.sqrt(U_R2)
         part = 1.0 / len(self.appareils)
@@ -468,6 +651,7 @@ class SafranEquivalent(ModuleBase):
             "delta": delta, "u_R": u_R, "v_R": v_R, "U_R": U_R, "alpha_R": alpha_R, "beta": beta, "beta_R": beta_R,
             "a_H": a_H, "x_H_prime": x_H / self.Lpp, "F_N": F_N, "X_R": X_R, "Y_R": Y_R, "N_R": N_R,
             "J_P": sum(J_P) / nombre, "K_T": sum(K_T) / nombre, "u_P": u_P, "T": T, "hors_domaine": hors_domaine,
+            "poids_mmg": w, "lambda_arriere": lam, "decroche": sinus != math.sin(alpha_R),
         }
         return Efforts(X=X_R, Y=Y_R, N=N_R)
 
@@ -475,7 +659,7 @@ class SafranEquivalent(ModuleBase):
 # --- Safrans séparés (0.6.0) ------------------------------------------------------------------------------
 MODELE_SEPARES = "separes"
 CLES_SEPARES = ("nom", "helice", "A_R", "H_R", "vitesse_barre_deg_s", "barre_max_deg") + CLES_ESR
-CLES_SEPARES_FACULTATIVES = ("modele", "y_R", "eta", "zone_lineaire_barre_deg") + CLES_VOLET
+CLES_SEPARES_FACULTATIVES = ("modele", "y_R", "eta", "zone_lineaire_barre_deg") + CLES_VOLET + CLES_ARRIERE
 # Écart admis entre y_R et le y_P de l'hélice du safran (arrondis d'écriture du navire.toml), en mètres.
 TOLERANCE_ALIGNEMENT_M = 1e-6
 
@@ -515,6 +699,7 @@ class ParametresSafranSepare:
     tau: float
     gain_volet: float        # τ_eff·k_F (0 sans volet)
     alpha_decrochage: float  # α_s (rad) ; +∞ sans borne
+    arriere: SafranArriere | None = None    # J4 (voir l'en-tête)
 
     @classmethod
     def depuis_toml(cls, section: dict, donnees: dict) -> ParametresSafranSepare:
@@ -578,6 +763,7 @@ class ParametresSafranSepare:
             kappa=float(section["kappa"]), f_alpha=float(section["f_alpha"]),
             vitesse_barre=vitesse, barre_max=math.radians(float(section["barre_max_deg"])), tau=zone / vitesse,
             gain_volet=gain, alpha_decrochage=alpha_s,
+            arriere=SafranArriere.depuis_toml(section, Lpp, f"[[safrans]] {nom}"),
         )
 
     def interactions(self, beta: float) -> tuple[float, float]:
@@ -594,12 +780,13 @@ class SafransSepares(ModuleBase):
     nom = "safrans"
     a_des_discrets = False
 
-    def __init__(self, safrans: tuple[ParametresSafranSepare, ...], Lpp: float) -> None:
+    def __init__(self, safrans: tuple[ParametresSafranSepare, ...], Lpp: float, raccord=None) -> None:
         noms = [p.nom for p in safrans]
         if len(set(noms)) != len(noms):
             raise ValueError(f"[[safrans]] : noms en double {noms}")
         self.safrans = safrans
         self.Lpp = Lpp
+        self.raccord = raccord     # J4 : coque_mmg.parametres_raccord, ou None
         self.noms_safrans = tuple(noms)
         self.variables = tuple(f"barre_reelle_{i}" for i in range(len(safrans)))
 
@@ -619,22 +806,38 @@ class SafransSepares(ModuleBase):
         beta = angle_derive(u, v_m)
         rho = env.masse_volumique_eau
         beta_hors_domaine = abs(beta) > math.radians(BETA_MAX_INTERACTIONS_DEG)
+        w = poids_mmg(self.raccord, u, v_m, r, self.Lpp)
+        f_aH = facteur_a_H(u, v_m) if self.raccord is not None else 1.0
 
         publication = []
         X = Y = N = 0.0
         for p, nom in zip(self.safrans, self.variables):
             delta = actionneurs[nom]
             helice = helices[p.helice]
-            u_R = vitesse_entree_longitudinale(p, helice["u_P"], helice["T"], rho)   # éq. (20), hélice du safran
+            lam = 0.0
+            if p.arriere is None:
+                u_R = vitesse_entree_longitudinale(p, helice["u_P"], helice["T"], rho)  # éq. (20), hélice du safran
+            else:
+                u_R, lam = vitesse_entree_quatre_quadrants(p, p.arriere, helice["u_P"], helice["T"], helice["n_P"],
+                                                           u, rho)
             beta_R_U = beta * U - p.l_R_prime * r * self.Lpp                       # β_R·U
             v_R = p.gamma_R * beta_R_U                                             # éq. (19)
-            alpha_R = delta - math.atan2(v_R, u_R)                                 # éq. (18) (atan2 : u_R ≥ 0)
-            alpha_eff = alpha_R + p.gain_volet * delta                             # volet (ESTIME)
-            decroche = abs(alpha_eff) > p.alpha_decrochage
-            alpha_borne = math.copysign(p.alpha_decrochage, alpha_eff) if decroche else alpha_eff
+            v_R = vitesse_transversale_grande_derive(v_R, w, p.gamma_R, p.gamma_R, v_m, r, p.l_R_prime, self.Lpp)
+            alpha_R = delta - math.atan2(v_R, u_R)                                 # éq. (18) (atan2 : 4 quadrants)
+            # Volet (ESTIME) : appliqué à l'eau venant de l'avant seulement (J4, voir l'en-tête).
+            alpha_eff = alpha_R + p.gain_volet * delta if u_R >= 0.0 else alpha_R
+            if math.cos(alpha_eff) >= 0.0:
+                decroche = abs(alpha_eff) > p.alpha_decrochage
+                alpha_borne = math.copysign(p.alpha_decrochage, alpha_eff) if decroche else alpha_eff
+                sinus = math.sin(alpha_borne)
+            else:
+                sinus = sinus_borne(alpha_eff, p.alpha_decrochage)
+                decroche = sinus != math.sin(alpha_eff)
             U_R2 = u_R * u_R + v_R * v_R
-            F_N = 0.5 * rho * p.A_R * U_R2 * p.f_alpha * math.sin(alpha_borne)    # éq. (17), un safran
+            F_N = 0.5 * rho * p.A_R * U_R2 * p.f_alpha * sinus                    # éq. (17), un safran
             a_H, x_H = p.interactions(beta)                                        # éq. (21), (22)
+            if f_aH != 1.0:
+                a_H = f_aH * a_H
             sin_d, cos_d = math.sin(delta), math.cos(delta)
             X_R = -(1.0 - p.t_R) * F_N * sin_d                                     # éq. (16), safran par safran
             Y_R = -(1.0 + a_H) * F_N * cos_d
@@ -650,7 +853,9 @@ class SafransSepares(ModuleBase):
                 "delta": delta, "u_R": u_R, "v_R": v_R, "U_R": math.sqrt(U_R2), "alpha_R": alpha_R,
                 "alpha_effectif": alpha_eff, "beta_R": beta_R, "a_H": a_H, "x_H_prime": x_H / self.Lpp,
                 "F_N": F_N, "X_R": X_R, "Y_R": Y_R, "N_R": N_R, "decroche": decroche,
-                "hors_domaine": u <= 0.0 or helice["hors_domaine"] or (p.variation_beta and beta_hors_domaine),
+                "hors_domaine": (u <= 0.0 or helice["hors_domaine"] or (p.variation_beta and beta_hors_domaine)
+                                 or w < 1.0),
+                "poids_mmg": w, "lambda_arriere": lam,
             })
         ctx["safrans"] = publication
         return Efforts(X=X, Y=Y, N=N)
@@ -676,7 +881,8 @@ def creer(donnees: dict) -> Safrans | SafranEquivalent | SafransSepares | None:
         if "safran_equivalent" in donnees:
             raise ValueError(f"[[safrans]] modele « {MODELE_SEPARES} » : coefficients dans chaque [[safrans]], sans "
                              "[safran_equivalent]")
-        return SafransSepares(tuple(ParametresSafranSepare.depuis_toml(s, donnees) for s in sections), Lpp)
+        return SafransSepares(tuple(ParametresSafranSepare.depuis_toml(s, donnees) for s in sections), Lpp,
+                              coque_mmg.parametres_raccord(donnees))
     inconnus = modeles - {None}
     if inconnus:
         raise ValueError(f"[[safrans]] modele = {sorted(map(str, inconnus))} inconnu (attendu : « {MODELE_SEPARES} » "
@@ -684,5 +890,6 @@ def creer(donnees: dict) -> Safrans | SafranEquivalent | SafransSepares | None:
     if "safran_equivalent" in donnees:
         appareils = tuple(AppareilGouverner.depuis_toml(s) for s in sections)
         esr = ParametresSafranEquivalent.depuis_toml(donnees["safran_equivalent"], appareils, donnees)
-        return SafranEquivalent(appareils, esr, Lpp)
-    return Safrans(tuple(ParametresSafran.depuis_toml(s, donnees) for s in sections), Lpp)
+        return SafranEquivalent(appareils, esr, Lpp, coque_mmg.parametres_raccord(donnees))
+    return Safrans(tuple(ParametresSafran.depuis_toml(s, donnees) for s in sections), Lpp,
+                   coque_mmg.parametres_raccord(donnees))

@@ -1,5 +1,5 @@
 # ETDEL © 2026 — commandes des navires de l'exercice : noms, développement des ordres sans suffixe, bornage, description
-"""Commandes qu'un poste peut donner à un navire de l'exercice, et description du navire pour les postes (0.6.0).
+"""Commandes qu'un poste peut donner à un navire de l'exercice, et description du navire pour les postes (0.6.0, J4).
 
 Noms des commandes (`Commandes.ordres`, SI ; contrat du registre `pytheas.serveur.physique` ; protocole § 5), dans
 l'ordre de la liste d'un navire (`commandes_modele`) :
@@ -10,7 +10,10 @@ l'ordre de la liste d'un navire (`commandes_modele`) :
 - module machine, hélices à pas variable (0.6.0, `ModeleNavire.noms_helices_pas_variable`, toujours nommées) :
   « pas » (fraction du pas maximal en avant P_D_max), puis « pas_<nom> » par ligne d'arbres, puis « drapeau_<nom> »
   par ligne (0 ou 1 ; 1 : ligne débrayée, hélice en drapeau) ; pas de « regime » : chaque ligne embrayée tourne à
-  son régime constant (navire.toml) ;
+  son régime constant (navire.toml) ou à celui du combinateur ; J4, machine à modes (« mode_<nom> » parmi les
+  `commandes` du module machine, `pytheas.serveur.physique.machine`, pas variable dynamique) : « pas_<nom> » y est la
+  position du levier de la ligne, de −1 à +1, puis « mode » et « mode_<nom> » par ligne (MODE_COMBINE 0,
+  MODE_MANOEUVRE 1) ;
 - module propulseurs_lateraux : « propulseur » (0.6.0) dès qu'il y a au moins ORDRE_COMMUN_PROPULSEURS propulseurs
   commandables, puis « propulseur_<nom> » par propulseur ([[propulseurs]] nom : `propulseurs_commandables`), fraction
   du régime maximal du propulseur ; > 0 : poussée vers tribord (l'avant abat sur tribord pour un propulseur d'étrave).
@@ -21,25 +24,30 @@ Développement, règle générale (0.6.0 ; « regime » seul en 0.5.0) : un ordr
 nommées de sa famille (`familles_modele`) ; dès la réception (serveur réseau et `Monde.recevoir`), `developper` le
 remplace, à sa place, par un ordre suffixé par pièce, de même valeur ; un ordre suffixé présent dans le même message
 l'emporte sur ce développement. Familles : « barre » → « barre_<nom> » (safrans nommés) ; « regime » →
-« regime_<nom> » (hélices nommées à pas fixe) ; « pas » → « pas_<nom> » (hélices à pas variable) ; « propulseur » →
-« propulseur_<nom> » (au moins ORDRE_COMMUN_PROPULSEURS propulseurs). Les ordres en cours, le journal, l'accusé et le
+« regime_<nom> » (hélices nommées à pas fixe) ; « pas » → « pas_<nom> » (hélices à pas variable) ; J4 : « mode » →
+« mode_<nom> » (machine à modes) ; « propulseur » → « propulseur_<nom> » (au moins ORDRE_COMMUN_PROPULSEURS
+propulseurs). Les ordres en cours, le journal, l'accusé et le
 rejeu ne portent donc, pour ces familles, que des ordres suffixés (`commandes_appliquees`). « drapeau_<nom> » n'a pas
 d'ordre commun. Un navire sans pièce nommée garde « barre » et « regime » (0.4.0) ; un navire à un seul propulseur
 n'a que « propulseur_<nom> » : ses trames sont celles de la 0.5.0, à l'octet près (ferry_hiroshima).
 
-Bornage (`borner_ordres`, serveur réseau) : barres (« barre », « barre_<nom> ») à ±barre_max, régimes à
-[regime_min, regime_max], pas à [ORDRE_PAS_MIN, ORDRE_PAS_MAX] (pas inversé : J4), propulseurs à
-±ORDRE_PROPULSEUR_MAX ; un drapeau est ramené à 0 ou 1 (borné à [0, 1], puis 1 dès SEUIL_DRAPEAU). L'accusé rend les
-valeurs retenues après développement et bornage.
+Bornage (`borner_ordres`, serveur réseau) : barres (« barre », « barre_<nom> ») à ±barre_max, régimes à [regime_min,
+regime_max] (J4 : regime_min < 0 pour un navire qui a de l'arrière), pas de chaque ligne à [`borne_basse_pas`,
+ORDRE_PAS_MAX] (J4 : −1, levier, pour une machine à modes ; sinon [[helices]] pas_arriere_max, pas inversé d'une
+machine sans mode, 0 s'il n'est pas donné), propulseurs à ±ORDRE_PROPULSEUR_MAX ; un drapeau et un mode sont ramenés
+à 0 ou 1 (bornés à [0, 1], puis 1 dès SEUIL_DRAPEAU). L'accusé rend les valeurs retenues après développement et
+bornage.
 
 Description (`description_navire`, `message_navires`) : l'entrée du message « navires » de l'exercice
 (`NavireExercice.description`), dont la liste des commandes est remplacée par `commandes_navire`, complétée s'il y a
 lieu des hélices nommées (« helices » : nom, y en m, dans l'ordre de [[helices]] ; hélice à pas variable, 0.6.0 :
-type « CPP », P_D_max, regime en tr/s), des safrans nommés (« safrans » : nom, y en m, dans l'ordre de [[safrans]],
-0.6.0), des propulseurs commandables (« propulseurs » : nom, x en m, poussée maximale en N) et, pour un navire à pas
-variable, du pas de chaque position du transmetteur (« pas », fraction de P_D_max, si l'exercice ne l'y a pas déjà
-mis). Un navire à pas fixe sans safran nommé ni pièce de la 0.6.0 a exactement la description de la 0.5.0 (mêmes
-champs, même ordre, mêmes octets).
+type « CPP », P_D_max, regime en tr/s ; J4 : pas_min, pas arrière maximal, s'il y en a un : `pas_min_ligne`), des
+safrans nommés (« safrans » : nom, y en m, dans l'ordre de [[safrans]], 0.6.0), des propulseurs commandables
+(« propulseurs » : nom, x en m, poussée maximale en N) et, pour un navire à pas variable, du pas de chaque position
+du transmetteur (« pas », fraction de P_D_max, si l'exercice ne l'y a pas déjà mis) et, J4, de l'air de lancement
+(« air_lancement » : pressions maximale, minimale de lancement et d'alarme, converties en Pa, que publie le module
+machine en bar dans ctx["machine"]["air"]). Un navire à pas fixe sans safran nommé ni pièce de la 0.6.0 ni air de
+lancement a exactement la description de la 0.5.0 (mêmes champs, même ordre, mêmes octets).
 
 Les fonctions qui prennent un `navire` lisent ses attributs `modele` (ModeleNavire), `commandes`, `barre_max`,
 `regime_min`, `regime_max`, `donnees` (navire.toml lu) et sa méthode `description()` (NavireExercice).
@@ -52,9 +60,9 @@ from typing import TYPE_CHECKING, Any, Mapping, Sequence
 
 from pytheas.commun.bibliotheque import ordonnee_safran
 from pytheas.commun.protocole import (
-    COMMANDE_BARRE, COMMANDE_PAS, COMMANDE_PROPULSEUR, COMMANDE_REGIME, HELICE_PAS_VARIABLE, NAVIRES, ORDRE_PAS_MAX,
-    ORDRE_PAS_MIN, ORDRE_PROPULSEUR_MAX, PREFIXE_BARRE, PREFIXE_DRAPEAU, PREFIXE_PAS, PREFIXE_PROPULSEUR,
-    PREFIXE_REGIME,
+    COMMANDE_BARRE, COMMANDE_MODE, COMMANDE_PAS, COMMANDE_PROPULSEUR, COMMANDE_REGIME, HELICE_PAS_VARIABLE, NAVIRES,
+    ORDRE_PAS_MAX, ORDRE_PAS_MIN, ORDRE_PROPULSEUR_MAX, PREFIXE_BARRE, PREFIXE_DRAPEAU, PREFIXE_MODE, PREFIXE_PAS,
+    PREFIXE_PROPULSEUR, PREFIXE_REGIME,
 )
 
 if TYPE_CHECKING:
@@ -70,8 +78,11 @@ COMMANDES_MODULES = ((COMMANDE_BARRE, MODULE_SAFRANS), (COMMANDE_REGIME, MODULE_
 # qu'un autre nom de « propulseur_<nom> », et la liste des commandes de la 0.5.0 (ferry_hiroshima) changerait.
 ORDRE_COMMUN_PROPULSEURS = 2
 # Drapeau ordonné : 0 (embrayée) ou 1 (débrayée, hélice en drapeau) ; une valeur reçue est bornée à [0, 1], puis
-# vaut 1 dès SEUIL_DRAPEAU (arrondi au plus proche, 0,5 vers 1).
+# vaut 1 dès SEUIL_DRAPEAU (arrondi au plus proche, 0,5 vers 1). Même règle pour le mode (J4) : 0 combiné, 1 manœuvre.
+# Unité de la pression d'air publiée par le module machine (bar) → Pa du protocole.
+PASCALS_PAR_BAR = 1.0e5
 SEUIL_DRAPEAU = 0.5
+FAMILLE_DRAPEAU = "drapeau"
 
 
 def commande_regime(nom_helice: str) -> str:
@@ -87,6 +98,11 @@ def commande_pas(nom_helice: str) -> str:
 def commande_drapeau(nom_helice: str) -> str:
     """« drapeau_<nom> » (0.6.0) : 1 pour la ligne d'arbres <nom> débrayée, hélice en drapeau ; 0 embrayée."""
     return PREFIXE_DRAPEAU + nom_helice
+
+
+def commande_mode(nom_helice: str) -> str:
+    """« mode_<nom> » (J4) : mode de la ligne à pas variable <nom> (MODE_COMBINE 0, MODE_MANOEUVRE 1)."""
+    return PREFIXE_MODE + nom_helice
 
 
 def commande_barre(nom_safran: str) -> str:
@@ -112,6 +128,21 @@ def lignes_pas_variable(modele: ModeleNavire) -> tuple[str, ...]:
     return tuple(getattr(modele, "noms_helices_pas_variable", ()))
 
 
+def _commandes_machine(modele: ModeleNavire) -> frozenset[str]:
+    """Commandes que déclare le module machine du modèle (attribut `commandes`) ; vide sans module machine."""
+    for module in getattr(modele, "modules", ()):
+        if module.nom == MODULE_MACHINE:
+            return frozenset(getattr(module, "commandes", ()))
+    return frozenset()
+
+
+def lignes_mode(modele: ModeleNavire) -> tuple[str, ...]:
+    """Lignes à pas variable dont la machine lit le mode « mode_<nom> » (J4, machine à modes : « pas_<nom> » y est le
+    levier de la ligne), dans l'ordre de [[helices]]."""
+    lues = _commandes_machine(modele)
+    return tuple(nom for nom in lignes_pas_variable(modele) if commande_mode(nom) in lues)
+
+
 def lignes_pas_fixe(modele: ModeleNavire) -> tuple[str, ...]:
     """Noms des lignes d'arbres nommées à pas fixe du modèle, dans l'ordre de [[helices]] ; () sans hélice nommée."""
     variables = set(lignes_pas_variable(modele))
@@ -120,7 +151,8 @@ def lignes_pas_fixe(modele: ModeleNavire) -> tuple[str, ...]:
 
 def commandes_modele(modele: ModeleNavire) -> tuple[str, ...]:
     """Commandes lues par les modules du modèle (voir l'en-tête du module) : barre et barre_<nom> (safrans) ; regime et
-    regime_<nom>, ou pas, pas_<nom> et drapeau_<nom> (machine) ; propulseur et propulseur_<nom> (propulseurs)."""
+    regime_<nom>, ou pas, pas_<nom>, drapeau_<nom>, mode et mode_<nom> (machine) ; propulseur et propulseur_<nom>
+    (propulseurs)."""
     modules = {module.nom for module in modele.modules}
     commandes: list[str] = []
     if MODULE_SAFRANS in modules:
@@ -136,6 +168,10 @@ def commandes_modele(modele: ModeleNavire) -> tuple[str, ...]:
             commandes.append(COMMANDE_PAS)
             commandes.extend(commande_pas(nom) for nom in variables)
             commandes.extend(commande_drapeau(nom) for nom in variables)
+            modes = lignes_mode(modele)
+            if modes:
+                commandes.append(COMMANDE_MODE)
+                commandes.extend(commande_mode(nom) for nom in modes)
     propulseurs = propulseurs_commandables(modele)
     if len(propulseurs) >= ORDRE_COMMUN_PROPULSEURS:
         commandes.append(COMMANDE_PROPULSEUR)
@@ -158,6 +194,9 @@ def familles_modele(modele: ModeleNavire) -> dict[str, tuple[str, ...]]:
     variables = lignes_pas_variable(modele)
     if variables:
         familles[COMMANDE_PAS] = tuple(commande_pas(nom) for nom in variables)
+    modes = lignes_mode(modele)
+    if modes:
+        familles[COMMANDE_MODE] = tuple(commande_mode(nom) for nom in modes)
     propulseurs = tuple(getattr(modele, "noms_propulseurs", ()))
     if len(propulseurs) >= ORDRE_COMMUN_PROPULSEURS:
         familles[COMMANDE_PROPULSEUR] = tuple(commande_propulseur(nom) for nom in propulseurs)
@@ -202,37 +241,68 @@ def developper(ordres: Mapping[str, float],
 
 
 def famille_commande(commande: str) -> str | None:
-    """Famille d'une commande (« barre », « regime », « pas », « drapeau », « propulseur »), qui fixe ses bornes ;
-    None pour une commande d'une autre famille."""
+    """Famille d'une commande (« barre », « regime », « pas », « drapeau », « mode », « propulseur »), qui fixe ses
+    bornes ; None pour une commande d'une autre famille."""
     for famille, prefixe in ((COMMANDE_BARRE, PREFIXE_BARRE), (COMMANDE_REGIME, PREFIXE_REGIME),
-                             (COMMANDE_PAS, PREFIXE_PAS), (COMMANDE_PROPULSEUR, PREFIXE_PROPULSEUR)):
+                             (COMMANDE_PAS, PREFIXE_PAS), (COMMANDE_PROPULSEUR, PREFIXE_PROPULSEUR),
+                             (COMMANDE_MODE, PREFIXE_MODE)):
         if commande == famille or commande.startswith(prefixe):
             return famille
-    return "drapeau" if commande.startswith(PREFIXE_DRAPEAU) else None
+    return FAMILLE_DRAPEAU if commande.startswith(PREFIXE_DRAPEAU) else None
+
+
+def pas_min_ligne(modele: ModeleNavire, donnees: Mapping[str, Any], nom: str) -> float | None:
+    """Pas arrière maximal de la ligne à pas variable <nom> (fraction de P_D_max, < 0), publié aux postes
+    (navires.helices[].pas_min, J4) : machine à modes, pas au levier −1 en mode manœuvre ([machine.dynamique]
+    pas_arriere_levier) ; sinon [[helices]] pas_arriere_max ; None sans pas inversé. `donnees` : navire.toml lu."""
+    if nom in lignes_mode(modele):
+        dynamique = donnees.get("machine", {}).get("dynamique", {})
+        if "pas_arriere_levier" in dynamique:
+            return float(dynamique["pas_arriere_levier"])
+    for helice in donnees.get("helices", ()):
+        if helice.get("nom") == nom and "pas_arriere_max" in helice:
+            return float(helice["pas_arriere_max"])
+    return None
+
+
+def borne_basse_pas(modele: ModeleNavire, donnees: Mapping[str, Any], nom: str) -> float:
+    """Borne basse de l'ordre « pas_<nom> » (J4) : ORDRE_PAS_MIN (−1, levier) pour une ligne d'une machine à modes ;
+    sinon le pas arrière maximal de la ligne ([[helices]] pas_arriere_max), 0 sans pas inversé (0.6.0)."""
+    if nom in lignes_mode(modele):
+        return ORDRE_PAS_MIN
+    for helice in donnees.get("helices", ()):
+        if helice.get("nom") == nom:
+            return float(helice.get("pas_arriere_max", 0.0))
+    return 0.0
 
 
 def bornes_commandes(navire: NavireExercice) -> dict[str, tuple[float, float]]:
     """Intervalle permis de chaque commande que le navire accepte (SI). Une commande d'une autre famille que barre,
-    regime, pas, drapeau et propulseur n'a pas de bornes connues : elle n'y figure pas, et borner_ordres la refuse
-    comme inconnue (aucune n'existe en 0.6.0)."""
+    regime, pas, drapeau, mode et propulseur n'a pas de bornes connues : elle n'y figure pas, et borner_ordres
+    la refuse comme inconnue. Pas : [`borne_basse_pas` de la ligne, ORDRE_PAS_MAX] (J4) ; « pas » sans suffixe, qui se
+    développe toujours, a les bornes de l'interface [ORDRE_PAS_MIN, ORDRE_PAS_MAX]."""
     par_famille = {
         COMMANDE_BARRE: (-navire.barre_max, navire.barre_max),
         COMMANDE_REGIME: (navire.regime_min, navire.regime_max),
         COMMANDE_PAS: (ORDRE_PAS_MIN, ORDRE_PAS_MAX),
-        "drapeau": (0.0, 1.0),
+        FAMILLE_DRAPEAU: (0.0, 1.0),
+        COMMANDE_MODE: (0.0, 1.0),
         COMMANDE_PROPULSEUR: (-ORDRE_PROPULSEUR_MAX, ORDRE_PROPULSEUR_MAX),
     }
     bornes: dict[str, tuple[float, float]] = {}
     for commande in commandes_navire(navire):
         famille = famille_commande(commande)
-        if famille is not None:
+        if famille == COMMANDE_PAS and commande.startswith(PREFIXE_PAS):
+            bornes[commande] = (borne_basse_pas(navire.modele, navire.donnees, commande[len(PREFIXE_PAS):]),
+                                ORDRE_PAS_MAX)
+        elif famille is not None:
             bornes[commande] = par_famille[famille]
     return bornes
 
 
 def borner_ordres(navire: NavireExercice, ordres: Mapping[str, float]) -> dict[str, float]:
     """Ordres développés (`developper`, familles du modèle), puis ramenés dans leurs bornes (`bornes_commandes`) ; un
-    drapeau ramené à 0 ou 1.
+    drapeau et un mode (J4) ramenés à 0 ou 1.
 
     KeyError (argument : nom de la commande) pour une commande que le navire n'a pas ; ValueError pour une valeur
     qui n'est pas un nombre fini. Rien n'est retenu si un seul ordre est refusé.
@@ -247,7 +317,7 @@ def borner_ordres(navire: NavireExercice, ordres: Mapping[str, float]) -> dict[s
             raise ValueError(f"ordre « {commande} » : {valeur} n'est pas un nombre fini")
         bas, haut = bornes[commande]
         valeur = min(max(valeur, bas), haut)
-        if commande.startswith(PREFIXE_DRAPEAU):
+        if commande.startswith((PREFIXE_DRAPEAU, PREFIXE_MODE)):
             valeur = 1.0 if valeur >= SEUIL_DRAPEAU else 0.0
         retenus[commande] = valeur
     return retenus
@@ -268,6 +338,9 @@ def description_navire(navire: NavireExercice) -> dict[str, Any]:
             if entree["nom"] in variables:
                 entree.update(type=HELICE_PAS_VARIABLE, P_D_max=float(helice["P_D_max"]),
                               regime=float(helice["regime_tr_min"]) / 60.0)
+                pas_min = pas_min_ligne(modele, donnees, entree["nom"])
+                if pas_min is not None:          # J4 : pas inversé
+                    entree["pas_min"] = pas_min
             helices.append(entree)
         description["helices"] = helices
     safrans = tuple(getattr(modele, "noms_safrans", ()))
@@ -287,7 +360,37 @@ def description_navire(navire: NavireExercice) -> dict[str, Any]:
         for position in description["transmetteur"]:
             if "pas" not in position and position.get("position") in pas:
                 position["pas"] = pas[position["position"]]
+    air = air_lancement(navire)
+    if air is not None:                  # J4 : air de lancement
+        description["air_lancement"] = air
     return description
+
+
+def air_lancement(navire: NavireExercice) -> dict[str, float] | None:
+    """Pressions de l'air de lancement du navire (Pa) : {pression_max, pression_min, pression_alarme}, tirées de
+    ctx["machine"]["air"] que publie le module machine (bar : pression_max_bar, pression_min_bar, alarme_bar ;
+    registre, J4), évalué une fois sur l'état initial du modèle ; None sans air de lancement (ou si l'évaluation
+    échoue)."""
+    from pytheas.serveur.integrateur import evaluer
+    from pytheas.commun.types import Commandes, EnvironnementLocal
+
+    modele = navire.modele
+    if not any(module.nom == MODULE_MACHINE for module in modele.modules):
+        return None
+    try:
+        _, ctx = evaluer(modele, modele.etat_initial(), Commandes(),
+                         EnvironnementLocal(masse_volumique_eau=float(navire.donnees["masse"]["masse_volumique_eau"])))
+    except Exception:       # une évaluation impossible ne doit pas empêcher la description du navire
+        return None
+    air = ctx.get("machine", {}).get("air") if isinstance(ctx.get("machine"), dict) else None
+    if not isinstance(air, Mapping):
+        return None
+    try:
+        return {cle: float(air[source]) * PASCALS_PAR_BAR for cle, source in (
+            ("pression_max", "pression_max_bar"), ("pression_min", "pression_min_bar"),
+            ("pression_alarme", "alarme_bar"))}
+    except (KeyError, TypeError, ValueError):
+        return None
 
 
 def message_navires(exercice: Exercice) -> dict[str, Any]:

@@ -25,13 +25,24 @@ suffixe, puis 0 (comme la machine pour « regime » en 0.5.0).
                          un) ; « barre » se développe en un « barre_<nom> » par safran ; bornée à ±barre_max
     "regime"             régime d'hélice ordonné (tr/s), le même pour toutes les lignes d'arbres (J1, FPP) ; n'existe
                          dans les ordres en cours que pour un navire sans hélice nommée ; aucun « regime » pour un
-                         navire à pas variable (régime constant)
-    "regime_<nom>"       (0.5.0) régime ordonné (tr/s) de la ligne d'arbres à pas fixe <nom> ([[helices]] nom) ;
-                         « regime » se développe en un « regime_<nom> » par hélice nommée à pas fixe
-    "pas"                (0.6.0) pas ordonné de toutes les lignes à pas variable, fraction du pas maximal en avant
-                         P_D_max de chaque hélice, de 0 à 1 (borné par le serveur ; pas inversé : J4) ; toujours
-                         développé en « pas_<nom> » (une hélice à pas variable est toujours nommée)
-    "pas_<nom>"          (0.6.0) pas ordonné de la ligne à pas variable <nom> ([[helices]] type = "CPP"), même unité
+                         navire à pas variable. J4 : signé, > 0 en avant, < 0 en arrière, borné par le serveur à
+                         [regime_min, regime_max] du navire ([transmetteur] regime_min_tr_min, crans arrière
+                         positions_arriere) ; machine dynamique : c'est la consigne, que le régime réel suit
+    "regime_<nom>"       (0.5.0) régime ordonné (tr/s, signé en J4) de la ligne d'arbres à pas fixe <nom>
+                         ([[helices]] nom) ; « regime » se développe en un « regime_<nom> » par hélice nommée à pas fixe
+    "pas"                (0.6.0) ordre de toutes les lignes à pas variable ; toujours développé en « pas_<nom> » (une
+                         hélice à pas variable est toujours nommée)
+    "pas_<nom>"          (0.6.0) pas ordonné de la ligne à pas variable <nom> ([[helices]] type = "CPP"), fraction du
+                         pas maximal en avant P_D_max, de 0 à 1. J4 : machine à régime constant à pas inversé, de
+                         [[helices]] pas_arriere_max (< 0) à 1 ; machine à modes (pas variable dynamique, « mode_<nom> »
+                         parmi ses commandes), POSITION DU LEVIER de la ligne, de −1 (arrière toute) à +1 (avant
+                         toute) : mode manœuvre, pas = levier en avant (comme en 0.6.0), levier·|pas_arriere_levier| en
+                         arrière ; mode combiné, entrée du combinateur ; borné par le serveur
+                         (`commandes.borne_basse_pas`)
+    "mode"               (J4) mode de toutes les lignes d'une machine à modes, développé en « mode_<nom> »
+    "mode_<nom>"         (J4) mode de la ligne <nom> d'une machine à modes : 0 combiné (MODE_COMBINE), 1 manœuvre
+                         (MODE_MANOEUVRE) ; sans ordre, le mode par défaut de la machine ([machine.dynamique]
+                         mode_defaut) ; le serveur ramène toute valeur à 0 ou 1 (1 dès 0,5)
     "drapeau_<nom>"      (0.6.0) 1 : ligne <nom> débrayée (n = 0), hélice en drapeau (K_T = K_Q = 0) ; 0 : embrayée,
                          à son régime constant ([[helices]] regime_tr_min) ; le serveur ramène toute valeur à 0 ou 1 ;
                          pas d'ordre commun « drapeau »
@@ -47,22 +58,44 @@ Actionneurs (variables continues, intégrées par le RK4) :
                          (0.6.0) : chacun suit son ordre « barre_<nom> »
     "pas_<nom>"          (0.6.0) pas réel de la ligne à pas variable <nom>, module machine, même unité que l'ordre
                          (fraction de P_D_max) : il suit l'ordre « pas_<nom> » à la vitesse de variation du pas
-                         ([[helices]] vitesse_pas_P_D_s, en P/D par seconde) ; stable au pas de prédiction
-                         (0.5.0 : le prédicteur refuse les actionneurs instables à son pas)
+                         ([[helices]] vitesse_pas_P_D_s, en P/D par seconde) ; J4, machine à modes : il suit la
+                         consigne de pas ctx["pas_consigne"]. (Le prédicteur dynamique, qui exigeait la stabilité des
+                         actionneurs à son pas de 0,5 s, est supprimé en 0.7.0.)
     "propulseur_<nom>"   (0.5.0) ordre réel du propulseur <nom> (fraction, de −1 à +1), module propulseurs_lateraux :
                          il suit l'ordre « propulseur_<nom> » avec la montée de la poussée (temps_montee_s) ; publié
                          aux postes (message etat, propulseurs[].reel)
+    machine dynamique (J4, `pytheas.serveur.physique.machine`, [machine.dynamique] mise à la place de [machine] par
+                         `avec_machine_dynamique`, ce que fait l'exercice ; [machine] garde la machine à régime imposé
+                         du banc J1) : « regime_reel_<i> » (tr/s, signé, publié aux postes : etat.regimes),
+                         « consigne_<i> », « charge_<i> », « pression_air » (bar, deux-temps : etat.pression_air en
+                         Pa), « charge_admise_<i> » (pas variable), « horloge_machine » ; au départ d'un exercice,
+                         `etablir_machine` puis `etablir_actionneurs`
+États discrets (J4) : EtatNavire.discrets["machine"] du module machine dynamique (phase de la séquence d'inversion,
+tentatives, lancement refusé, compresseurs, embrayage et drapeau…), sérialisables en JSON (empreinte, journaux,
+instantané du monde).
 
 Grandeurs publiées dans ctx (listes indexées comme [[helices]], [[safrans]] et [[propulseurs]] de navire.toml) :
     ctx["nu_r"], ctx["nu_c"], ctx["actionneurs"]          posés par l'intégrateur avant les modules
     ctx["n_P"]        list[float]  régime de chaque hélice (tr/s) : ordre « regime_<nom i> » de l'hélice i pour un
                                    navire à hélices nommées (à défaut « regime », puis 0 : Commandes fabriquées
                                    sans développement), sinon « regime » pour toutes ; pas variable (0.6.0) : régime
-                                   constant de la ligne embrayée, 0 en drapeau ; publié aux postes (etat,
-                                   regimes)                                              — machine
+                                   constant de la ligne embrayée, 0 en drapeau ; J4, machine dynamique : régime réel
+                                   (signé) ; publié aux postes (etat, regimes)           — machine
     ctx["pas"], ctx["drapeaux"], ctx["puissance_max"]   (0.6.0, pas variable) par hélice : pas réel (actionneur
                                    « pas_<nom> », fraction de P_D_max), ligne en drapeau (booléen), puissance maximale
                                    de la ligne (W, [machine] puissance_max_kW)            — machine
+    ctx["pas_consigne"] list[float] (J4, machine à modes) consigne de pas de chaque ligne (fraction de P_D_max,
+                                   signée : mode manœuvre ou combinateur) → etat.pas_ordonnes  — machine
+    ctx["machine"]    dict         (J4, machine dynamique ; absent d'une machine à régime imposé) : "type" ;
+                                   "lignes" (par ligne de [[helices]] : regime, regime_consigne, regime_vise (consigne
+                                   du mode ou du combinateur → etat.regimes_ordonnes d'une machine à modes, 0 en
+                                   drapeau), regime_ordonne, phase, mode (« combine », « manoeuvre » → etat.modes),
+                                   pas_consigne, levier, embrayage, urgence…) ; deux-temps : "air" (pression_bar,
+                                   compresseurs, alarme_basse_pression, lancement_refuse, pression_min_bar,
+                                   alarme_bar, pression_max_bar → etat.pression_air et compresseurs_air,
+                                   etat.alarmes_machine « air_bas » et « lancement_refuse », navires.air_lancement en
+                                   Pa ; lu par `pytheas.serveur.publication` et `pytheas.serveur.commandes`)
+                                                                                         — machine
     ctx["helices"]    list[dict]   n_P, J_P, K_T, w_P, T (N), u_P (m/s), X_P (N), beta_P (rad), hors_domaine par
                                    hélice ; pas variable (0.6.0) en plus : P_D (pas effectif, rapport pas/diamètre,
                                    celui qui entre dans K_T et K_Q, après le limiteur de charge ; publié aux postes
@@ -93,8 +126,9 @@ Grandeurs publiées dans ctx (listes indexées comme [[helices]], [[safrans]] et
 Noms des pièces : `ModeleNavire.noms_helices`, `noms_helices_pas_variable` (0.6.0, type = "CPP"), `noms_safrans`
 (0.6.0) et `noms_propulseurs` (lus dans navire.toml par `pytheas.serveur.navire`, vérifiés par
 `pytheas.commun.bibliotheque`). Les commandes « barre » et « barre_<nom> » n'existent qu'avec le module safrans,
-« regime », « regime_<nom> », « pas », « pas_<nom> » et « drapeau_<nom> » qu'avec le module machine, « propulseur » et
-« propulseur_<nom> » qu'avec le module propulseurs_lateraux présent et actif.
+« regime », « regime_<nom> », « pas », « pas_<nom> », « drapeau_<nom> », « mode » et « mode_<nom> » qu'avec le module
+machine (mode : machine à modes seulement, d'après ses `commandes`), « propulseur » et « propulseur_<nom> » qu'avec le
+module propulseurs_lateraux présent et actif.
 """
 
 from __future__ import annotations

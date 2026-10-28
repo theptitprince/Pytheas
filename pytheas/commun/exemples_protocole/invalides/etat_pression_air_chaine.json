@@ -1,0 +1,5 @@
+{
+  "description": "pression d'air en chaîne",
+  "trame": "{\"type\":\"etat\",\"pas\":1501,\"heure\":30.02,\"pause\":false,\"acceleration\":1.0,\"retard\":0.0,\"navires\":[{\"nom\":\"propre\",\"n\":-5884.22361115,\"e\":-7499.86301271,\"lat\":45.9470199644,\"lon\":-6.09672600051,\"cap_grille\":0.0012144116572,\"cap_vrai\":1.11576357181e-06,\"u\":3.83826158214,\"v\":-2.88337935771e-05,\"r\":7.38028140095e-07,\"vitesse_fond\":3.83826158225,\"route_fond\":6.28317891074,\"vitesse_surface\":3.83826158225,\"v_avant\":8.92507088381e-05,\"v_arriere\":-0.000146918295992,\"barre_ordonnee\":0.0,\"barres\":[0.0],\"regime_ordonne\":-0.866666666667,\"regimes\":[-0.133255892955],\"pression_air\":\"30 bar\",\"compresseurs_air\":true,\"alarmes_machine\":[],\"alertes\":[]}],\"environnement\":{\"vent\":{\"vitesse\":0.0,\"direction\":0.0},\"courant\":{\"vitesse\":0.0,\"direction\":0.0}}}",
+  "motif": "navires[0].pression_air : nombre ou null"
+}

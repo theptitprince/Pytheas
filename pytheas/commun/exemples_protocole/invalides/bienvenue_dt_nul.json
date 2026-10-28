@@ -1,5 +1,5 @@
 {
   "description": "pas de simulation nul",
-  "trame": "{\"type\":\"bienvenue\",\"protocole\":0,\"serveur\":\"pytheas\",\"version\":\"0.4.0\",\"session\":\"5c0e6b1f9a2d4e8b7c3f0a1d6e9b2c4f\",\"port_udp\":47301,\"dt\":0.0,\"periode_etats\":0.1,\"scenario\":{\"nom\":\"essai_libre\",\"titre\":\"Essai libre — KVLCC2 à 7,5 nœuds, En avant toute\"},\"navire_joue\":\"propre\",\"prediction\":{\"horizon\":600.0,\"echantillon\":5.0}}",
+  "trame": "{\"type\":\"bienvenue\",\"protocole\":0,\"serveur\":\"pytheas\",\"version\":\"0.4.0\",\"session\":\"5c0e6b1f9a2d4e8b7c3f0a1d6e9b2c4f\",\"port_udp\":47301,\"dt\":0.0,\"periode_etats\":0.1,\"scenario\":{\"nom\":\"essai_libre\",\"titre\":\"Essai libre — KVLCC2 à 7,5 nœuds, En avant toute\"},\"navire_joue\":\"propre\"}",
   "motif": "dt : nombre > 0"
 }

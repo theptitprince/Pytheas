@@ -427,3 +427,128 @@ SERIE_B_MIT_2006 = {
 }
 SERIE_B_TOLERANCE_RELATIVE = 0.01      # contrat § 3 : « à 1 % près »
 SERIE_B_TOLERANCE_DEUX_DECIMALES = 0.005 + 1e-9   # valeur imprimée à deux décimales : arrondi
+
+
+# --- Jalon J4 : marche arrière, quatre quadrants, basse vitesse, machine (essais E4-1 à E4-12) ----------------------
+# Source de travail : note de construction du jalon (document non publié, « note J4 » ci-dessous), § 4 à 7, qui cite et
+# date ses sources ; les valeurs reprises ici sont celles que la note a LUES ou DÉDUITES de sources ouvertes (page,
+# tableau ou figure rappelés), et les tolérances qu'elle propose. Les valeurs ESTIMÉES par la note sont marquées ESTIME.
+#
+# Critère OMI (MSC.137(76), § 5.2.3) : course de l'arrêt « en arrière toute » (track reach) au plus 15 L ;
+# l'Administration peut l'étendre pour un navire de grand déplacement, sans jamais dépasser 20 L.
+COURSE_ARRET_MAX_L = 15.0
+COURSE_ARRET_MAX_GRAND_DEPLACEMENT_L = 20.0
+# MSC/Circ.1053, appendice 3 : course S/L = A·ln(1 + B) + C ; A (tableau A3-1) : ferry 8 à 9, VLCC 14 à 16 ; B
+# (tableau A3-2), diesel : 0,6 à 1,0 ; C = V·t/(2L), moitié de la distance parcourue pendant l'établissement de la
+# poussée arrière (définition retrouvée par la note J4, § 1.2 : elle redonne le tableau A3-3, 2,31 / 1,16 / 0,77).
+CIRC1053_A = {"ferry": (8.0, 9.0), "vlcc": (14.0, 16.0)}
+CIRC1053_B_DIESEL = (0.6, 1.0)
+
+
+def fourchette_circ1053(type_navire: str, V: float, t: float, L: float) -> tuple[float, float]:
+    """Course d'arrêt indicative (en L) de MSC/Circ.1053, appendice 3, pour une vitesse d'approche V (m/s) et un délai
+    d'établissement de la poussée arrière t (s)."""
+    C = V * t / (2.0 * L)
+    (a_bas, a_haut), (b_bas, b_haut) = CIRC1053_A[type_navire], CIRC1053_B_DIESEL
+    return a_bas * math.log(1.0 + b_bas) + C, a_haut * math.log(1.0 + b_haut) + C
+
+
+# E4-4 : arrêt en crash du ferry de 100 m, maquette 1/33,333 en eau profonde h/d = 23,3, barre 0 (Okuda et al. 2019S,
+# Tableau 6 et Fig. 6, p. 515). Rotation extérieure : approche 1,39 m/s à 19,0 tr/s, hélices à −15,2 tr/s (80 %) ;
+# x_s/L = 5,28 ; y_s/L = −0,07 ; t_s = 18,7 s. Rotation intérieure (information : le modèle n'en a pas de variante) :
+# 1,44 m/s ; 5,93 ; −0,21 ; 20,1 s. Loi de régime lue sur la Fig. 6 (note J4 § 4.3) : régime constant jusqu'à 0,7 s,
+# puis décroissance linéaire de 2,5 tr/s par seconde jusqu'à −15,2 tr/s (zéro vers 8,3 s, −15,2 vers 14,5 s ; lecture
+# ±0,3 s). Tolérances (note J4 § 7, ESTIME) : ±10 % sur x_s et t_s, |y_s/L| ≤ 0,3.
+E4_4_APPROCHE = 1.39            # m/s
+E4_4_REGIME_AVANT = 19.0        # tr/s
+E4_4_REGIME_ARRIERE = -15.2     # tr/s
+E4_4_DELAI = 0.7                # s
+E4_4_PENTE = -2.5               # tr/s par seconde
+E4_4_CIBLES = {"x_s/L": 5.28, "y_s/L": -0.07, "t_s": 18.7}
+E4_4_CIBLES_INTERIEURE = {"approche": 1.44, "x_s/L": 5.93, "y_s/L": -0.21, "t_s": 20.1}
+E4_4_TOLERANCE = 0.10
+E4_4_Y_MAX = 0.3
+
+
+def regime_okuda(t: float, n_avant: float = E4_4_REGIME_AVANT, n_arriere: float = E4_4_REGIME_ARRIERE,
+                 delai: float = E4_4_DELAI, pente: float = E4_4_PENTE) -> float:
+    """Régime d'hélice (tr/s) de l'essai d'arrêt d'Okuda et al. 2019S (Fig. 6), t en s depuis l'ordre."""
+    if t <= delai:
+        return n_avant
+    return max(n_arriere, n_avant + pente * (t - delai))
+
+
+# E4-5 : arrêt d'urgence du KVLCC2 au réel depuis 15,5 nœuds (vitesse d'essai de l'annexe A), barre 0, ordre « En arrière
+# toute » : 68,7 tr/min (note J4 § 4.2, DÉDUIT : 90 % du régime MCR spécifié de 76,3 tr/min, MAN fig. 16.01.08a).
+# Abattée sur tribord en arrière (hélice à droite : Tanaka et Hori 2015, Wang et al. 2018, Kitagawa et al. 2015).
+E4_5_VITESSE_NOEUDS = 15.5
+KVLCC2_REGIME_MCR_TR_MIN = 76.3           # ESTIME (navire.toml du KVLCC2, repris par la note J4 § 4.2)
+KVLCC2_ARRIERE_TOUTE_TR_MIN = 68.7        # DÉDUIT, note J4 § 4.2 et § 6.1
+KVLCC2_CRANS_ARRIERE_TR_MIN = (26.0, 38.0, 52.0, 68.7)   # ESTIME, note J4 § 6.1 (défaut de la question 2)
+# Délai t de la formule de Circ.1053 : temps de l'ordre jusqu'à ce que le régime réel atteigne cette fraction du régime
+# arrière ordonné (convention du banc, ESTIME : poussée arrière « établie »).
+FRACTION_ARRIERE_ETABLIE = 0.9
+
+# E4-6 : arrêt de la maquette du KVLCC2 (essai libre du NMRI, Tsukada et al. 2017, repris par Wang et al. 2018, figure
+# de trajectoire lue par la note J4 § 7) : maquette de 2,91 m, 0,4905 m/s, hélice à −10,36 tr/s : X/L ≈ 4,05,
+# Y/L ≈ +0,70. Transposé à la maquette L7 en similitude de Froude (0,761 m/s, −6,68 tr/s pour 7 m). Tolérance ±15 %
+# (lecture de figure ; effet d'échelle de la résistance non corrigé). Inversion du régime immédiate (ESTIME du banc :
+# loi de régime de l'essai libre non publiée dans la note).
+E4_6_LONGUEUR_ESSAI = 2.91
+E4_6_VITESSE_ESSAI = 0.4905
+E4_6_REGIME_ESSAI = -10.36
+E4_6_CIBLES = {"X/L": 4.05, "Y/L": 0.70}
+E4_6_TOLERANCE = 0.15
+
+# E4-7 : arrêt d'urgence de l'E-Flexer, pas tout en arrière : −0,62 × P_D_max (note J4 § 5.4, ESTIME : défaut de la
+# question 8), depuis la vitesse d'essai ; fourchette Circ.1053 « ferry ».
+EFLEXER_PAS_ARRIERE = -0.62
+E4_7_Y_MAX = 0.3                # |y_s|/L, ESTIME du banc (symétrie : déviation faible), même borne que E4-4
+
+# E4-8 : machine du KVLCC2 (note J4 § 4.2 et § 7). Tolérance ±10 % sur les durées.
+E4_8_TOLERANCE = 0.10
+E4_8_CHUTE_MOULINET_S = 6.0     # ESTIME (6S70MC de Mournianakis 2015 : 91 → 43 tr/min en 6 s environ)
+E4_8_FRACTION_CHUTE = 0.9       # convention du banc : 90 % de la chute du régime vers le moulinet
+E4_8_MOULINET_TR_MIN = 37.0     # DÉDUIT (note J4 § 1.2 : K_Q = 0 vers J = 0,85 à 15,5 nœuds)
+E4_8_LANCEMENTS_MIN = 12        # IACS UR M61 Rev.3, § M61.1.5 (moteur réversible), alternés avant et arrière
+E4_8_PRESSION_MAX_BAR = 30.0    # LU : MAN S80MC-C8.2, § 6.03
+E4_8_PRESSION_MIN_BAR = 10.0    # ESTIME (note J4 § 4.2) : lancement refusé dessous
+E4_8_ALARME_BAR = 15.0          # ESTIME (note J4 § 4.2)
+E4_8_COMPRESSEURS_BAR = (25.0, 30.0)   # ESTIME : marche, arrêt
+E4_8_RECHARGE_S = {2: 30.0 * 60.0, 1: 60.0 * 60.0}   # DÉDUIT : 15 → 30 bar, 720 m³/h pour 24 m³ (deux, un)
+E4_8_ARRIERE_MIN_TR_MIN = 0.70 * KVLCC2_REGIME_MCR_TR_MIN   # IACS UR M25 Rev.3 : 53,4 tr/min
+E4_8_MONTEE_90_100_S = 30.0 * 60.0     # LU : MAN fig. 16.01.08a, environ 30 min de 90 à 100 % du régime
+E4_8_FRACTION_MONTEE = 0.995           # convention du banc : 100 % « atteint » à 0,5 % près
+E4_8_REGIME_LANCEMENT_TR_MIN = 26.0    # cran le plus lent (note J4 § 6.1, symétrique des crans avant)
+
+# E4-10 : pas variable de l'E-Flexer (note J4 § 5.4, ESTIME). Tolérance ±10 %.
+E4_10_BUTEE_A_BUTEE_S = 23.0           # DÉDUIT : course 1,846 P/D à 0,08 P/D/s
+E4_10_DECHARGE_MIN_S = 15.0            # ESTIME (Wärtsilä 46F, § 2.2.1)
+E4_10_REGIME_MIN_COMBINE = 0.70        # LU : MaK VM 43 C, § 4
+E4_10_ECART_MANOEUVRE = 0.10           # IACS UR M3, prise comme cible de réglage (note J4 § 4.2)
+E4_10_RETOUR_MANOEUVRE_S = 5.0
+E4_10_TOLERANCE = 0.10
+
+# E4-11 : marche arrière en route libre ; ferry d'Hiroshima en arrière toute : 80 % d'En avant toute (168,37 tr/min),
+# soit 134,7 tr/min (note J4 § 4.3 et § 6.2, DÉDUIT du protocole d'Okuda et al. 2019S).
+FERRY_ARRIERE_TOUTE_TR_MIN = 134.7
+
+# E4-3 : navire stoppé dans un courant de travers (KVLCC2) : coque seule, 1 nœud, au plus 5° en 10 min (modèle unifié :
+# 0,37 à 0,45 °/min, +2,9 à +3,6° ; note J4 § 3.1 et § 7, DÉDUIT de la recherche « coque ») ; avec x_G = 0, rotation
+# nulle (symétrie). Courants de 1, 2 et 3 nœuds.
+E4_3_COURANTS_NOEUDS = (1.0, 2.0, 3.0)
+E4_3_DUREE_S = 600.0
+E4_3_ECART_CAP_MAX_DEG = 5.0
+E4_3_TAUX_COQUE_DEG_MIN = (0.37, 0.45)
+
+# E4-12 : KVLCC2 au repos (u = v = 0) tournant à 10 °/min, coque seule : N = −8,2 MN·m ; vitesse de giration divisée
+# par deux en 20 min environ (note J4 § 3.4, DÉDUIT : N = −½ρ·L⁴·d·C_D·C_rN²·r·|r|/32, inertie 3,32E12 kg·m²).
+# Tolérance ±20 %.
+E4_12_TAUX_DEG_MIN = 10.0
+E4_12_MOMENT = -8.2e6
+E4_12_DEMI_VIE_S = 20.0 * 60.0
+E4_12_TOLERANCE = 0.20
+
+# E4-9 : évitage sur place ; critère de non-divergence du banc (ESTIME) : la vitesse de giration se stabilise (écart
+# relatif sur la dernière minute au plus 5 %).
+E4_9_STABILITE = 0.05

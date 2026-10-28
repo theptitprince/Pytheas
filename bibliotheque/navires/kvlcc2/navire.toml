@@ -68,8 +68,103 @@ N_vvr_prime = -0.294
 N_vrr_prime = 0.055
 N_rrr_prime = -0.013
 
+# Modèle basse vitesse et 360° (J4), ESTIME : aucune mesure du KVLCC2 au-delà de 30° de dérive.
+[coque.basse_vitesse]
+modele = "yoshimura_2009"
+# ESTIME : Esso Osaka mesuré (VLCC voisin) × rapport des régressions KVLCC2 / Esso Osaka (L/B 5,517, L/d 15,38 ;
+# régression KVLCC2 0,939 / 1,807 / 0,845, Esso 0,967 / 2,127 / 0,810) : C_D = 0,879 × 0,939/0,967 = 0,854 ;
+# C_rY = 2,058 × 1,807/2,127 = 1,749. Méthode de la note, § 3.4.
+C_D = 0.854
+C_rY = 1.749
+# ESTIME : même transposition (0,543 × 0,845/0,810 = 0,566), recoupée par le N′_rrr du MMG (−0,013) : moindres carrés
+# de −C_D·C_rN²·r′|r′|/32 sur N′_rrr·r′³ pour r′ de 0 à 0,8, C_D·C_rN²/32 = (5/6)·0,8·|N′_rrr|, C_rN = 0,570.
+C_rN = 0.566
+# ESTIME : k_A = X′₀(arrière)/X′₀(avant), mesuré sur le KVLCC1 (Kitagawa et Tsukada 2024, tableau 2), même carène.
+k_A = 1.316
+# ESTIME : bornes du raccord (voir RACCORD_DEFAUT dans coque_mmg.py) : domaine d'identification du MMG relevé au-dessus
+# des maxima atteints aux essais J1 (18,97° et r′ 0,838 ; maquette L7 : 19,03° et 0,860), transitions de 20° et 0,4.
+beta1_deg = 25.0
+beta2_deg = 45.0
+r1_prime = 1.0
+r2_prime = 1.4
+
 [machine]
-type = "regime_constant"       # J1 : régime d'hélice imposé par l'ordre « regime » (tr/s)
+type = "regime_constant"       # J1 : régime d'hélice imposé par l'ordre « regime » (tr/s) ; essais publiés et banc
+
+# Machine réelle du jeu (J4) : pytheas/serveur/physique/machine.py, avec_machine_dynamique. Note de construction
+# docs/recherches/j4_arriere_basse_vitesse.md (« note J4 »), § 4.1 et § 4.2. Le moteur du KVLCC2 n'est pas publié :
+# 6S80MC-C8.2 plausible (MAN Diesel & Turbo (2014), S80MC-C8.2-TII Project Guide), déclassé (note § 1.2, DÉDUIT :
+# puissance absorbée 21,0 MW à 15,5 nœuds et 73,71 tr/min ; 15,5 nœuds à 90 % de la puissance → 23,4 MW à 76,3 tr/min).
+[machine.dynamique]
+type = "deux_temps_reversible"
+puissance_MCR_kW = 23400.0          # DÉDUIT, note § 1.2 (couple MCR 2,93 MN·m)
+regime_MCR_tr_min = 76.3            # ESTIME, MCR spécifié ([transmetteur] regime_max_tr_min)
+regime_nominal_tr_min = 78.0        # LU : L1 du S80MC-C8.2 (référence des pourcentages MAN ci-dessous)
+regime_min_tr_min = 18.0            # ESTIME : 20 à 25 % du nominal pour un MC à régulateur électronique (MAN), bas
+regime_arriere_max_tr_min = 68.7    # DÉDUIT : 90 % du régime MCR spécifié (MAN, fig. 16.01.08a) ; ≥ 70 % (UR M25)
+# Séquence d'inversion (MAN, § 16.01, fig. 16.01.08a, LU) : air de freinage admis sous 15 à 30 % du régime nominal,
+# combustible au-delà de 8 à 12 %, stabilisation de 6 à 8 s. Valeurs retenues (ESTIME dans les plages LUES) : 30 %
+# (haut de la plage ; question 1 à ETDEL, réponse par défaut), 10 % (milieu), 7 s (milieu).
+fraction_air_freinage = 0.30
+fraction_combustible = 0.10
+duree_stabilisation_s = 7.0
+# Plage de manœuvre : consigne filtrée au 1er ordre, ESTIME : constante de temps du pétrolier de MSS (Fossen, MSS,
+# tanker.m, d'après Van Berlekom & Goddard 1972) ; rien de chiffré chez MAN.
+constante_temps_consigne_s = 50.0
+# Programme de charge au-dessus de 90 % du régime MCR : environ 30 min jusqu'à 100 % (MAN, fig. 16.01.08a, LU) ; il ne
+# joue qu'au-delà de l'arrière maximal (68,7 tr/min) : question 3, réponse par défaut.
+fraction_debut_programme = 0.90
+duree_programme_charge_s = 1800.0
+# Inertie totale ramenée à l'arbre (moteur, arbre, hélice, eau entraînée), ESTIME : note § 4.2, calée pour une chute
+# au moulinet en 6 s environ (6S70MC, Mournianakis 2015, § 7.4).
+inertie_kg_m2 = 3.0e6
+# Frottement mécanique, fraction du couple MCR, ESTIME (voir le commentaire de l'air de lancement).
+frottement_fraction_MCR = 0.03
+# Régulateur PI de régime, ESTIME : boucle fermée de pulsation 1 rad/s et d'amortissement 0,8 (retour au régime en
+# moins de 5 s après une prise de charge, cible de réglage d'UR M3 prise pour les moteurs d'alternateur, note § 4.2).
+regulateur_pulsation_rad_s = 1.0
+regulateur_amortissement = 0.8
+# Limiteur de couple Q_lim/Q_MCR = min(1 ; 0,4 + 0,6·n/n_MCR), ESTIME (forme) : au moins 1,1 fois le couple de
+# l'hélice au point fixe sous 60 % du régime (marge exigée pour franchir une plage critique, note § 4.1) : à 60 %,
+# 0,76 Q_MCR contre 0,58 Q_MCR (K_Q0 = 0,0307 NMRI, CALCULÉ).
+limiteur_couple = [0.4, 0.6]
+
+# Air de lancement (note § 4.2). Bouteilles : 2 × 12,0 m³ à 30 bar (MAN S80MC-C8.2, § 6.03, LU, 6S et 7S), traitées
+# comme une seule capacité (bouteilles en parallèle, ESTIME). Compresseurs : 720 m³/h au total (LU), partagés en deux
+# (UR M61.1.3, ESTIME) : +0,25 bar/min chacun (DÉDUIT : 360 m³/h pour 24 m³). Marche à 25 bar, arrêt à 30 bar
+# (ESTIME, question 5). Lancement refusé sous 10 bar, alarme à 15 bar (ESTIME, question 5 ; 6S70MC : succès dès 9 bar,
+# échec à 7 bar ; 48/60CR et MaK : démarrage jusqu'à 10 bar ; 48/60CR : alarme à 15 bar).
+# Couple de l'air, ESTIME, CALÉ : proportionnel à (p − 1) (forme de la note § 4.2) ; 0,3 × Q_MCR à 30 bar, plus petit
+# dixième de Q_MCR avec lequel la séquence MAN aboutit : air de freinage admis à 30 % du régime nominal (le navire
+# file alors 11 nœuds, l'eau entraîne l'hélice bloquée vers l'avant avec environ 0,1 Q_MCR), lancement en arrière
+# réussi au premier essai en 18 s. La note proposait 0,2 × Q_MCR (lancement de l'arrêt en 5 s avec un frottement
+# de 8 %) : le lancement en arrière y échoue trois fois et le navire ne s'arrête pas. Lancement de l'arrêt à 30 bar :
+# 3,3 s (palier de 5 s du diagramme MAN : durée d'admission de l'air, borne haute). Essai :
+# tests/propulsion/test_propulsion_machine.py.
+# Frottement ([machine.dynamique] frottement_fraction_MCR), ESTIME : 3 % du couple MCR, gardé faible pour que l'hélice en
+# moulinet tourne vers 37 tr/min à 15,5 nœuds (K_Q = 0 vers J = 0,85, note § 1.2, DÉDUIT sans frottement ; E4-8) ; la
+# note proposait 8 % (valeur d'un propulseur chez Smogeli 2006).
+# Consommation, ESTIME, CALÉE sur la règle (UR M61.1.5, LU) : débit proportionnel à la pression, vanne ouverte
+# (dp/dt = −k·p) ; 12 lancements consécutifs alternés avant et arrière depuis 30 bar, compresseurs arrêtés, le 13e
+# refusé (pression sous pression_min_bar ; une tentative entreprise va à son terme) : k = 0,0165 par seconde (1,6 bar
+# pour le premier lancement, 2,3 bar vers 11 bar).
+# La valeur de la note (0,01146 : 1,67 bar pour 5 s à 30 bar) suppose des lancements de 5 s à toute pression.
+[machine.dynamique.air_lancement]
+pression_max_bar = 30.0
+pression_min_bar = 10.0
+alarme_bar = 15.0
+marche_compresseurs_bar = 25.0
+arret_compresseurs_bar = 30.0
+recharge_bar_min_par_compresseur = 0.25
+compresseurs_en_service = 2
+consommation_par_s = 0.0165
+couple_air_fraction_MCR = 0.3
+# ESTIME : échec d'un lancement qui n'atteint pas le niveau combustible en 30 s (le lancement en arrière à 11 nœuds
+# en demande 18 à 30 bar) ; relance après 3 s ; refus après
+# 3 tentatives jusqu'à un nouvel ordre (surveillance usuelle d'un système de commande à distance, valeurs non publiées).
+duree_max_lancement_s = 30.0
+pause_relance_s = 3.0
+tentatives_max = 3
 
 [transmetteur]
 # Transmetteur d'ordres de la machine du poste (J1b) : positions en avant seulement (marche arrière : J4).
@@ -94,6 +189,15 @@ positions = [
 # ESTIME : vitesse de service (15,5 nœuds) prise à 90 % de la puissance maximale continue, proportion usuelle
 #   pour un moteur lent (85 à 90 %) ; loi d'hélice P ∝ n³ : n_max = 73,71 / 0,9^(1/3) = 76,3 tr/min.
 regime_max_tr_min = 76.3
+# J4 : crans arrière (ESTIME, note § 6.1, question 2 : symétriques des crans avant ; En arrière toute 68,7 tr/min,
+# 90 % du régime MCR spécifié, MAN). Ordre « regime » négatif (tr/s) ; machine réelle : [machine.dynamique].
+positions_arriere = [
+    { position = "tres_lentement_arriere", libelle = "Très lentement en arrière", regime_tr_min = -26.0 },
+    { position = "lentement_arriere", libelle = "Lentement en arrière", regime_tr_min = -38.0 },
+    { position = "demi_arriere", libelle = "Demi en arrière", regime_tr_min = -52.0 },
+    { position = "arriere_toute", libelle = "En arrière toute", regime_tr_min = -68.7 },
+]
+regime_min_tr_min = -68.7
 
 [[helices]]
 type = "FPP"
@@ -108,6 +212,33 @@ k_2 = -0.1385
 C_1 = 2.0                      # correction du sillage en giration
 C_2_beta_P_positif = 1.6
 C_2_beta_P_negatif = 1.1
+
+# Hélice en quatre quadrants (J4, note § 2.3 à 2.6 et § 6.1 ; pytheas/serveur/physique/helices.py et quatre_quadrants.py).
+# Hélice (SIMMAN 2008, géométrie du KVLCC2, LU) : D 9,86 m, P/D 0,721, A_E/A_0 0,431, Z = 4, à droite.
+# Forme : B4-70 à P/D 0,8 (Mournianakis 2015, tableau 7.5, d'après Roddy et al. 2006), la plus proche de P/D 0,721.
+# Ancres de poussée s_T (ESTIME, note § 2.3, script kvlcc2_table.py) : ±180° 0,70 (point fixe arrière K_T0r = −0,179,
+# entre Kitagawa 2015, 0,173, et Tanaka 2015, 0,19) ; ±90° 0,62 (hélice bloquée : A_E/A_0 0,431/0,70) ; 140 à 160° :
+# points du 2e quadrant de Tanaka et Kitagawa convertis en C_T. s(0) = 0,847 et s(β_lim) = 0,873 sont calculés par
+# continuité avec le polynôme MMG ci-dessus (k_0, k_1, k_2). Écart aux mesures du 2e quadrant : 0,031 et 0,042 au plus.
+# Couple : K_Q au 1er quadrant, ajustement des essais en eau libre NMRI (SIMMAN 2008, KVLCC_POT_NMRI.txt, DÉDUIT, écart
+# ≤ 0,0003 de J = 0 à 0,80) ; ancres s_Q (ESTIME, note § 2.3) : ±180° 0,45, ±90° 0,62, 140° 0,86, interpolées
+# linéairement de 140 à 180° (0,809 ; 0,758 ; 0,706 ; 0,655) ; s_Q(0) = 0,715 calculé. Couple arrière incertain (lecture
+# qualitative de Tanaka : « 10K_Q très proche de K_T »), note § 8.1.
+# Succion et sillage hélice en arrière : Kitagawa & Tsukada (2024), tableaux 3 à 5 (KVLCC1, même hélice), LU.
+# Efforts déséquilibrés en arrière (hélice à droite : force vers bâbord, abattée sur tribord), ESTIME : moyennes des
+# lectures de Tanaka & Hori (2015), Y* = −0,032 et N* = +0,019 (note § 2.6).
+[helices.quatre_quadrants]
+serie_P_D = 0.8
+J_lim = 0.80                   # LU : fin des essais NMRI
+ancres_beta_deg = [-180.0, -90.0, 90.0, 140.0, 145.0, 150.0, 155.0, 160.0, 180.0]
+ancres_s_T = [0.70, 0.62, 0.62, 1.00, 0.95, 0.87, 0.78, 0.75, 0.70]
+K_Q = [0.03071, -0.01856, -0.02045]
+ancres_s_Q = [0.45, 0.62, 0.62, 0.86, 0.809, 0.758, 0.706, 0.655, 0.45]
+succion = "kitagawa_2024"
+P_D = 0.721                    # LU, SIMMAN 2008
+main = "droite"                # LU, SIMMAN 2008
+Y_etoile_arriere = -0.032
+N_etoile_arriere = 0.019
 
 [[safrans]]
 helice = 0                     # indice de l'hélice qui souffle sur ce safran
@@ -140,6 +271,17 @@ f_alpha = 2.747                # valeur du tableau ; ne pas utiliser la formule 
 #   comme pour le KCS : http://web.archive.org/web/2009id_/http://www.simman2008.dk/PDF/instructions_systems_based_all_ships_rev1.2.pdf
 vitesse_barre_deg_s = 2.34
 barre_max_deg = 35.0
+# J4 (note § 2.7) : vitesse d'entrée hélice en arrière, Kitagawa & Tsukada (2024), éq. 7 à 11. k_xPR, ESTIME : 0,15,
+# entre 0,125 (Kitagawa 2015) et environ 0,20 (lecture de 2024) ; 1 − w_R : 0,46 navire avançant, 0,80 culant
+# (lectures de 2024, ESTIME). Interactions hélice en arrière pour J_P < −1 (Kitagawa et al. 2015, KVLCC1, LU) :
+# t_R 0,274, a_H 1,213, x′_H −0,480. Décrochage : NON TROUVÉ, ESTIME 35° (borne des essais MMG).
+k_xPR = 0.15
+un_moins_w_R_avant = 0.46
+un_moins_w_R_culant = 0.80
+t_R_arriere = 0.274
+a_H_arriere = 1.213
+x_H_prime_arriere = -0.480
+alpha_decrochage_deg = 35.0
 
 [vent]
 # Efforts du vent : méthode de Fujiwara, Ueno et Ikeda (2005), J. Japan Soc. Naval Archit. Ocean Eng. 2:243-255,

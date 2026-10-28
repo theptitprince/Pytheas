@@ -75,8 +75,42 @@ N_vvr_prime = -0.641
 N_vrr_prime = -0.145
 N_rrr_prime = -0.0352
 
+# Mêmes coefficients sans dimension que le navire au réel (mêmes formes).
+# Modèle basse vitesse et 360° (J4), ESTIME : aucune mesure de ce ferry au-delà de 20° de dérive.
+[coque.basse_vitesse]
+modele = "yoshimura_2009"
+# ESTIME : PCC mesuré (carène fine bi-hélice) × rapport des régressions ferry / PCC (L/B 5,556, L/d 20,62, dans le
+# domaine des régressions ; ferry 0,629 / 1,827 / 1,233, PCC 0,551 / 1,845 / 1,331) : C_D = 0,648 × 0,629/0,551 = 0,74 ;
+# C_rY = 1,735 × 1,827/1,845 = 1,72. Méthode de la note, § 3.4.
+C_D = 0.74
+C_rY = 1.72
+# ESTIME : calé sur le N′_rrr du MMG (−0,0352) pour la continuité : moindres carrés sur r′ de 0 à 0,8,
+# C_D·C_rN²/32 = (5/6)·0,8·|N′_rrr| d'où C_rN = 1,007 ; fourchette 1,01 (calage) à 1,21–1,23 (transposition du PCC,
+# régression seule).
+C_rN = 1.01
+# ESTIME : moyenne des carènes fines de Kitagawa et Tsukada 2024 (tableau 2).
+k_A = 1.09
+# ESTIME : mêmes bornes que le KVLCC2 (maxima J1 : 13,60° et r′ 0,678 ; maquette : 14,56° et 0,745).
+beta1_deg = 25.0
+beta2_deg = 45.0
+r1_prime = 1.0
+r2_prime = 1.4
+
 [machine]
 type = "regime_constant"       # essais libres à régime d'hélice constant (2021, § 4.3)
+
+# Machine dynamique (J4, essai d'arrêt E4-4) : loi d'inversion LUE sur la fig. 6 d'Okuda et al. (2019S), à l'échelle de
+# la maquette : régime constant jusqu'à 0,7 s, puis 2,48 tr/s par seconde (13,05 % de 19,0 tr/s par seconde), zéro vers
+# 8,3 s, −15,2 tr/s vers 14,5 s (voir le navire.toml du ferry réel). Régime maximal : rapport 177,7/168,37 du ferry
+# réel appliqué à 19,0 tr/s (ESTIME) ; arrière : 80 % de 19,0 tr/s (protocole de l'essai).
+[machine.dynamique]
+type = "loi_inversion"
+delai_s = 0.7
+regime_reference_tr_min = 1140.0   # 19,0 tr/s, régime d'approche de l'essai d'arrêt (2019S, tableau 6 et fig. 6)
+pente_fraction_s = 0.1305
+zone_lineaire_fraction = 0.01      # ESTIME, comme le ferry réel
+regime_max_tr_min = 1203.0
+regime_arriere_max_tr_min = 912.0  # 15,2 tr/s
 
 # Hélices : 2021 et 2019A, tableau 1 ; entraxe 180 mm (2021, § 3 : y_P = 90 mm). Indice 0 bâbord, 1 tribord.
 [[helices]]
@@ -95,6 +129,28 @@ beta_P_max = -0.350            # rad, ESTIME : bord bâbord complété par symé
 C_0 = -8.0                     # 2021, tableau 3
 vitesse_axiale_locale = true   # 2021, éq. (14)
 
+# Hélice en quatre quadrants (J4, note docs/recherches/j4_arriere_basse_vitesse.md § 2.3 à 2.6 et § 6.2 ;
+# pytheas/serveur/physique/helices.py). Forme : B4-70 interpolée à P/D 0,9 (moyenne des jeux à P/D 0,8 et 1,0, ESTIME),
+# rapport de pas de l'hélice 0,9 (2021 et 2019A, tableau 1). Ancres s_T, ESTIME (note § 6.2) : s(0) calculé par
+# continuité avec K_T ci-dessus (k_0/K_T0 de la série à P/D 0,9 = 0,396 : 1,073 bâbord, 1,047 tribord) ; ±180° :
+# point fixe arrière K_T0r = 0,60 × k_0 (mesure du KVLCC1, Kitagawa 2015 ; α_k de Takashina 2024), soit
+# 0,60 × k_0/0,3011 ; ±90° (hélice bloquée) : moyenne des deux (A_E/A_0 NON TROUVÉ). J_lim 0,90, ESTIME : sous le zéro
+# de poussée du polynôme (0,954 bâbord, 0,940 tribord). Couple : pas de K_Q publié ; facteurs de la poussée (ESTIME).
+# Succion et sillage hors du 1er quadrant : forme simple de Takashina (ESTIME, faute de mesure bi-hélice). Efforts
+# déséquilibrés en arrière : moyennes de Kitagawa & Tsukada 2024, Y* = −0,048 et N* = +0,0166 pour une hélice à
+# droite (ESTIME) ; rotation vers l'extérieur (2021, § 3) : hélice tribord à droite, bâbord à gauche ; les deux efforts
+# s'annulent à régimes égaux, cohérent avec y_s/L = −0,07 (Okuda 2019S, note § 2.6).
+[helices.quatre_quadrants]
+serie_P_D = 0.9
+J_lim = 0.90
+ancres_beta_deg = [-180.0, -90.0, 90.0, 180.0]
+ancres_s_T = [0.8457, 0.9593, 0.9593, 0.8457]
+succion = "takashina"
+P_D = 0.9
+main = "gauche"
+Y_etoile_arriere = -0.048
+N_etoile_arriere = 0.0166
+
 [[helices]]
 nom = "tribord"
 type = "FPP"
@@ -110,6 +166,17 @@ w_P_max = 0.330
 beta_P_max = 0.350             # rad, 2021, tableau 3 et éq. (15)
 C_0 = -8.0
 vitesse_axiale_locale = true
+
+[helices.quatre_quadrants]
+serie_P_D = 0.9
+J_lim = 0.90
+ancres_beta_deg = [-180.0, -90.0, 90.0, 180.0]
+ancres_s_T = [0.825, 0.9358, 0.9358, 0.825]
+succion = "takashina"
+P_D = 0.9
+main = "droite"
+Y_etoile_arriere = -0.048
+N_etoile_arriere = 0.0166
 
 # Safrans : 2021, tableau 2, colonne « Model » (corne comprise) : H_R = 0,1082 m, A_R = 0,00849 m² chacun.
 # Vitesse de barre : 13,35 °/s (2019S, § 3.2, essais libres à 15,6 nœuds ; ESTIME pour les essais de 2021 à 8 nœuds,
@@ -151,6 +218,13 @@ epsilon = 0.79
 kappa = 0.72
 f_alpha = 2.33                 # 2021, tableau 2
 eta = 0.92                     # 2019A, tableau 2 (0,100/0,1082 = 0,924)
+# J4 (note § 2.7) : vitesse d'entrée hélice en arrière, Kitagawa & Tsukada (2024), éq. 7 à 11 ; valeurs du KVLCC2
+# faute de mesure bi-hélice (ESTIME) : k_xPR 0,15 ; 1 − w_R 0,46 navire avançant, 0,80 culant. Décrochage : NON TROUVÉ,
+# ESTIME 35° (borne des essais MMG), comme le KVLCC2.
+k_xPR = 0.15
+un_moins_w_R_avant = 0.46
+un_moins_w_R_culant = 0.80
+alpha_decrochage_deg = 35.0
 
 [[propulseurs]]
 # Propulseur d'étrave de la maquette (2019S, § 2.2) : roue de 39,0 mm à 4 pales à S.S.9. Détail : échelle réelle.

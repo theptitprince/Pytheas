@@ -81,3 +81,27 @@ def empreinte_condensee(c) -> dict[str, str]:
     assez court pour être écrit dans un essai, assez fin pour dire quelle rubrique a changé."""
     return {cle: hashlib.sha256(json.dumps(valeur, sort_keys=True, ensure_ascii=True).encode("ascii")).hexdigest()[:16]
             for cle, valeur in empreinte_campagne(c).items()}
+
+
+def empreinte_trajectoires(c) -> dict[str, str]:
+    """Empreinte condensée d'une campagne J1 sans les séries d'actionneurs ni l'état établi des actionneurs (J4) : point
+    d'autopropulsion (régime, résidus, itérations, η et ν), séries t, η, ν, barre ordonnée et réelle de chaque giration
+    et zig-zag, instants des ordres du zig-zag, grandeurs du tableau de conformité. Sert à la non-régression du banc J1
+    quand la machine ou les hélices déclarent de nouveaux actionneurs sans changer les manœuvres (essai E4-2)."""
+    d: dict = {"Lpp": _hex(c.Lpp), "U0": _hex(c.U0)}
+    if c.point is not None:
+        p = c.point
+        d["point"] = [_hex(p.regime), _hex(p.u_point), _hex(p.v_point), _hex(p.r_point), p.iterations,
+                      condenser(np.concatenate((p.etat.eta, p.etat.nu)))]
+
+    def series(rec) -> list[str]:
+        return [condenser(rec.t), condenser(rec.eta), condenser(rec.nu), condenser(rec.barre_ordonnee),
+                condenser(rec.barre_reelle)]
+
+    for sens, rec in sorted(c.girations.items()):
+        d[f"giration{sens:+d}"] = series(rec)
+    for (barre, sens), rec in sorted(c.zigzags.items()):
+        d[f"zigzag{barre}{sens:+d}"] = series(rec) + [_hex(x) for x in rec.info.get("instants_ordres", ())]
+    d["lignes"] = [[l.grandeur, l.sens, _hex(l.valeur)] for l in c.lignes]
+    return {cle: hashlib.sha256(json.dumps(valeur, sort_keys=True, ensure_ascii=True).encode("ascii")).hexdigest()[:16]
+            for cle, valeur in d.items()}

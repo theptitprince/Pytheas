@@ -1,0 +1,15 @@
+{
+  "description": "accusé des ordres de ordres_mode par le serveur (0.7.0, ferry classe E-Flexer) : « mode » et « pas » développés par ligne",
+  "trame": "{\"type\":\"accuse\",\"id\":40,\"ordres\":{\"mode_babord\":0.0,\"mode_tribord\":0.0,\"pas_babord\":-0.6,\"pas_tribord\":-0.6}}",
+  "lu": {
+    "environnement": null,
+    "id": 40.0,
+    "ordres": {
+      "mode_babord": 0.0,
+      "mode_tribord": 0.0,
+      "pas_babord": -0.6,
+      "pas_tribord": -0.6
+    },
+    "type": "accuse"
+  }
+}

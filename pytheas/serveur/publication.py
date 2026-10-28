@@ -45,6 +45,17 @@ Grandeurs publiées (conventions du § 4.7) :
   ordres de l'instantané, avec l'environnement du monde : sans effet sur la simulation ; une panne de cette
   évaluation (calcul divergent) laisse les replis ci-dessus et retire « puissances ». Champs absents pour un navire
   à pas fixe ;
+- machine (J4, machine dynamique de `pytheas.serveur.physique.machine` : ctx["n_P"], ctx["pas_consigne"],
+  ctx["drapeaux"] et ctx["machine"] = {"lignes": [...], "air": {...}}), grandeurs calculées par une évaluation des
+  modules comme pour le pas variable : régime réel de chaque ligne (actionneurs « regime_reel_<i> », signé,
+  « regimes ») ; machine à modes (pas variable dynamique) : consigne de régime de chaque ligne (« regimes_ordonnes » :
+  ctx["machine"]["lignes"][i]["regime_vise"], 0 pour une ligne en drapeau ; pas fixe : l'ordre, comme avant),
+  consigne de pas (« pas_ordonnes » : ctx["pas_consigne"]), levier (« leviers » : ordre « pas_<nom> », position du
+  levier) et mode (« modes » : ctx["machine"]["lignes"][i]["mode"]) de chaque ligne ; air de lancement
+  (ctx["machine"]["air"], en bar) : pression des bouteilles (« pression_air », convertie en Pa), compresseurs en
+  marche (« compresseurs_air ») et alarmes de la machine (« alarmes_machine » : AIR_BAS si alarme_basse_pression,
+  LANCEMENT_REFUSE si lancement_refuse). Champs absents d'un navire dont la machine ne publie rien de cela (machine à
+  régime imposé de J1 : trames de la 0.6.0) ;
 - alertes : A_TERRE si l'étrave, l'arrière, les flancs au milieu ou le milieu (points (±Lpp/2, 0), (0, ±B/2),
   (0, 0) du repère navire) sont dans une terre de la zone ; HORS_ZONE si le milieu sort de l'emprise. Pas
   d'échouement physique en J1b : petits fonds et contacts viendront avec leurs jalons ;
@@ -66,23 +77,26 @@ pour le navire d'essai de `tests/noyau/test_noyau_bihelice.py`, dont 148 pour «
 (nombres à 17 chiffres significatifs). ferry_hiroshima en service (mesure de revue du 27/10/2026, reproduite par
 `test_taille_de_l_etat_du_ferry_en_service` : 3 000 pas, barre 0,6 rad et propulseur à −0,7, retard à 17 chiffres
 significatifs, un état sur 50 ; relevée de nouveau le 27/10/2026 avec le propulseur de 100 kN choisi par ETDEL) :
-partie propre au navire 723 octets au plus en route à 15,6 nœuds (essai_ferry_libre ; 720 à 22 kN)
-et 649 stoppé (essai_ferry_arret), sous les 850 octets par navire de PROTOCOLE_RESEAU.md § 12 ; en-tête et
-environnement, communs à tous les navires, 218 octets dans ces sessions au calme (jusqu'à 280 environ avec vent et
-courant réglés, mesures de 0.4.0 ci-dessus). Les états complets d'un ferry seul (936 et 867 octets ici ; 913 et 845
-dans les sessions de l'intégration) sont des maxima observés, pas des bornes : le décompte se fait par navire. Avec
-280 octets d'en-tête et 850 par navire (plus la virgule qui les sépare), neuf navires de ce genre tiennent dans un
-datagramme (7 938 octets, 254 de marge). Un navire à deux lignes à pas variable, deux safrans séparés et trois
-propulseurs (0.6.0) : 1 074 octets pour le navire d'essai de `tests/noyau/test_noyau_pas_variable.py`, dont 234 pour
-« barres_ordonnees », « pas_ordonnes », « pas », « drapeaux » et « puissances » (nombres à 17 chiffres significatifs) ;
-budget de 1 200 octets par navire de ce genre (PROTOCOLE_RESEAU.md § 12) : avec 280 octets d'en-tête, six tiennent
-dans un datagramme (7 486 octets). Ferry classe E-Flexer en service (mesure de l'intégration du 27/10/2026, navire
-et scénarios de la bibliothèque, reproduite par `test_taille_de_l_etat_de_l_eflexer_en_service` : mêmes conditions
-que ferry_hiroshima ci-dessus, `propulseur` à −0,7) : partie propre au navire 1 049 octets au plus en route
-(essai_eflexer_libre), 983 stoppé (essai_eflexer_arret), 959 sur une ligne (essai_eflexer_une_ligne).
-Coût : l'évaluation des modules d'un navire à pas variable ajoute environ 0,2 ms par état publié (0,24 ms pour tout
-le message de l'E-Flexer, contre un pas de 0,25 à 0,30 ms), dans le thread réseau et dans celui des journaux.
-"""
+partie propre au navire 723 octets au plus en route à 15,6 nœuds (essai_ferry_libre ; 720 à 22 kN) et 646 stoppé
+(essai_ferry_arret ; 648 avant la coque basse vitesse de J4, 649 en 0.6.0, régime instantané), sous les 850 octets par navire de PROTOCOLE_RESEAU.md § 12 ;
+en-tête et environnement, communs à tous les navires, 218 octets dans ces sessions au calme (jusqu'à 280 environ
+avec vent et courant réglés, mesures de 0.4.0 ci-dessus). Les états complets d'un ferry seul (936 et 867 octets ici
+; 913 et 845 dans les sessions de l'intégration) sont des maxima observés, pas des bornes : le décompte se fait par
+navire. Avec 280 octets d'en-tête et 850 par navire (plus la virgule qui les sépare), neuf navires de ce genre
+tiennent dans un datagramme (7 938 octets, 254 de marge). Un navire à deux lignes à pas variable, deux safrans
+séparés et trois propulseurs (0.6.0) : 1 074 octets pour le navire d'essai de
+`tests/noyau/test_noyau_pas_variable.py`, dont 234 pour « barres_ordonnees », « pas_ordonnes », « pas »,
+« drapeaux » et « puissances » (nombres à 17 chiffres significatifs) ; budget de 1 200 octets par navire de ce genre
+(PROTOCOLE_RESEAU.md § 12) : avec 280 octets d'en-tête, six tiennent dans un datagramme (7 486 octets). Ferry classe
+E-Flexer en service (mesure de l'intégration du 27/10/2026, navire et scénarios de la bibliothèque, reproduite par
+`test_taille_de_l_etat_de_l_eflexer_en_service` : mêmes conditions que ferry_hiroshima ci-dessus, `propulseur` à
+−0,7) : partie propre au navire 1 049 octets au plus en route (essai_eflexer_libre), 983 stoppé
+(essai_eflexer_arret), 959 sur une ligne (essai_eflexer_une_ligne) en 0.6.0 ; J4 (machine à modes : « leviers » et
+« modes » en plus, mesure du 27/10/2026 sur la machine du lot propulsion du jour) : 1 136, 1 037 et 1 019, sous le
+budget de 1 200 octets. KVLCC2 (J4, air de lancement : « pression_air », « compresseurs_air », « alarmes_machine »)
+: environ 80 octets de plus qu'en 0.6.0. Coût : l'évaluation des modules d'un navire à pas variable (J4 : de tout
+navire à machine dynamique) ajoute environ 0,2 ms par état publié (0,24 ms pour tout le message de l'E-Flexer,
+contre un pas de 0,25 à 0,30 ms), dans le thread réseau et dans celui des journaux."""
 
 from __future__ import annotations
 
@@ -93,11 +107,13 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
-from pytheas.commun.protocole import A_TERRE, ETAT, HORS_ZONE, VITESSE_ROUTE_MIN, angle_0_2pi, message_reglages
+from pytheas.commun.protocole import (
+    A_TERRE, AIR_BAS, ETAT, HORS_ZONE, LANCEMENT_REFUSE, VITESSE_ROUTE_MIN, angle_0_2pi, message_reglages,
+)
 from pytheas.commun.types import Commandes, EnvironnementLocal, EtatNavire, ReglagesEnvironnement
 from pytheas.serveur.commandes import (
-    SEUIL_DRAPEAU, commande_barre, commande_drapeau, commande_pas, commande_propulseur, commande_regime,
-    lignes_pas_variable, propulseurs_commandables,
+    MODULE_MACHINE, PASCALS_PAR_BAR, SEUIL_DRAPEAU, commande_barre, commande_drapeau, commande_pas,
+    commande_propulseur, commande_regime, lignes_mode, lignes_pas_variable, propulseurs_commandables,
 )
 from pytheas.serveur.integrateur import evaluer, matrice_rotation
 from pytheas.serveur.monde import Monde
@@ -205,26 +221,37 @@ def _navire(exercice: Exercice, navire: NavireExercice, nom: str, etat: EtatNavi
         barre_ordonnee = commandes.valeur("barre")
     noms_helices = getattr(modele, "noms_helices", ())
     lignes_pas = lignes_pas_variable(modele)
-    # Hélices à pas variable (0.6.0) : grandeurs calculées par les modules (pas effectif, régime, puissance).
-    ctx = _contexte(modele, etat, commandes, env) if lignes_pas else None
+    # Hélices à pas variable (0.6.0) et machine dynamique (J4) : grandeurs calculées par les modules (pas effectif,
+    # régime réel, puissance, ctx["machine"]).
+    ctx = _contexte(modele, etat, commandes, env) if lignes_pas or _machine_dynamique(modele) else None
+    machine = ctx.get("machine") if ctx is not None and isinstance(ctx.get("machine"), dict) else {}
     supplements: dict[str, Any] = {}
+    nombre = len(navire.donnees.get("helices", ()))
+    modes = lignes_mode(modele)
+    consignes = _consignes_regime(machine, ctx, commandes, noms_helices) if modes else None
     if noms_helices:        # hélices nommées (0.5.0) : un ordre par ligne d'arbres, regime_ordonne en est la moyenne
-        regimes_ordonnes = [_regime_ordonne(navire, commandes, indice, helice, lignes_pas)
-                            for indice, helice in enumerate(noms_helices)]
+        regimes_ordonnes = (consignes if consignes is not None else
+                            [_regime_ordonne(navire, commandes, indice, helice, lignes_pas)
+                             for indice, helice in enumerate(noms_helices)])
         regime_ordonne = sum(regimes_ordonnes) / len(regimes_ordonnes)
         supplements["regimes_ordonnes"] = [_fini(regime) for regime in regimes_ordonnes]
     else:
         regime_ordonne = float(commandes.valeur("regime"))
-        regimes_ordonnes = [regime_ordonne] * len(navire.donnees.get("helices", ()))
+        regimes_ordonnes = [regime_ordonne] * nombre
     indices_regimes = _indices_actionneurs(variables, PREFIXE_REGIME_REEL)
     if indices_regimes:
         regimes = [float(actionneurs[i]) for i in indices_regimes]
     elif ctx is not None and len(ctx.get("n_P", ())) == len(regimes_ordonnes):
-        regimes = [float(n_P) for n_P in ctx["n_P"]]           # pas variable : régime de la machine (drapeau : 0)
+        # Pas variable : régime de la machine (drapeau : 0) ; J4 : régime réel de la machine dynamique.
+        regimes = [float(n_P) for n_P in ctx["n_P"]]
     else:   # machine à régime constant (J1) : chaque ligne d'arbres tourne au régime ordonné
         regimes = regimes_ordonnes
     if lignes_pas:
         supplements.update(_pas_variable(navire, commandes, actionneurs, variables, noms_helices, lignes_pas, ctx))
+        consignes_pas = _liste(ctx.get("pas_consigne") if ctx is not None and modes else None, nombre)
+        if consignes_pas is not None:          # J4 : consigne de pas de la machine (mode manœuvre ou combinateur)
+            supplements["pas_ordonnes"] = [_fini(consignes_pas[noms_helices.index(ligne)]) for ligne in lignes_pas]
+    supplements.update(_machine(commandes, noms_helices, modes, machine))
     propulseurs = propulseurs_commandables(modele) if hasattr(modele, "noms_propulseurs") else ()
     if propulseurs:         # propulseurs latéraux (0.5.0) : ordre et ordre réel (montée de la poussée)
         supplements["propulseurs"] = []
@@ -259,6 +286,63 @@ def _navire(exercice: Exercice, navire: NavireExercice, nom: str, etat: EtatNavi
         **supplements,
         "alertes": _alertes(exercice, navire, n, e, psi_g),
     }
+
+
+def _machine_dynamique(modele: Any) -> bool:
+    """Vrai si le module machine du modèle a des actionneurs (machine dynamique, J4) : l'état publié se calcule alors
+    sur une évaluation des modules."""
+    return any(module.nom == MODULE_MACHINE and getattr(module, "variables", ())
+               for module in getattr(modele, "modules", ()))
+
+
+def _liste(valeur: Any, nombre: int) -> list[float] | None:
+    """Liste de `nombre` nombres publiée par un module (ctx), sinon None (repli de l'appelant)."""
+    if isinstance(valeur, (list, tuple)) and len(valeur) == nombre and nombre:
+        try:
+            return [float(element) for element in valeur]
+        except (TypeError, ValueError):
+            return None
+    return None
+
+
+def _consignes_regime(machine: dict, ctx: dict | None, commandes: Commandes,
+                      noms_helices: tuple[str, ...]) -> list[float] | None:
+    """Consigne de régime de chaque ligne d'une machine à modes (J4) : regime_vise de ctx["machine"]["lignes"], 0 pour
+    une ligne dont le drapeau est ordonné (comme en 0.6.0, « drapeaux » de l'état) ou qui est en drapeau
+    (ctx["drapeaux"]) ; None si le module ne la publie pas."""
+    nombre = len(noms_helices)
+    lignes = machine.get("lignes")
+    if not isinstance(lignes, (list, tuple)) or len(lignes) != nombre or ctx is None:
+        return None
+    consignes = _liste([ligne.get("regime_vise") if isinstance(ligne, dict) else None for ligne in lignes], nombre)
+    if consignes is None:
+        return None
+    drapeaux = ctx.get("drapeaux")
+    if not (isinstance(drapeaux, (list, tuple)) and len(drapeaux) == nombre):
+        drapeaux = [False] * nombre
+    return [0.0 if drapeau or commandes.valeur(commande_drapeau(nom)) >= SEUIL_DRAPEAU else consigne
+            for consigne, drapeau, nom in zip(consignes, drapeaux, noms_helices)]
+
+
+def _machine(commandes: Commandes, noms_helices: tuple[str, ...], modes: tuple[str, ...],
+             machine: dict) -> dict[str, Any]:
+    """Champs « leviers », « modes », « pression_air », « compresseurs_air » et « alarmes_machine » (J4, voir l'en-tête
+    du module), dans cet ordre ; chacun absent s'il est sans objet pour ce navire. `modes` : lignes d'une machine à
+    modes (`commandes.lignes_mode`)."""
+    champs: dict[str, Any] = {}
+    if modes:
+        champs["leviers"] = [_fini(float(commandes.valeur(commande_pas(ligne)))) for ligne in modes]
+        lignes = machine.get("lignes")
+        if isinstance(lignes, (list, tuple)) and len(lignes) == len(noms_helices):
+            champs["modes"] = [str(lignes[noms_helices.index(ligne)].get("mode", "")) for ligne in modes]
+    air = machine.get("air")
+    if isinstance(air, dict) and air.get("pression_bar") is not None:
+        champs["pression_air"] = _fini(float(air["pression_bar"]) * PASCALS_PAR_BAR)
+        champs["compresseurs_air"] = bool(air.get("compresseurs", False))
+        champs["alarmes_machine"] = [alarme for alarme, active in ((AIR_BAS, air.get("alarme_basse_pression")),
+                                                                    (LANCEMENT_REFUSE, air.get("lancement_refuse")))
+                                     if active]
+    return champs
 
 
 def _regime_ordonne(navire: NavireExercice, commandes: Commandes, indice: int, helice: str,

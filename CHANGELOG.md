@@ -17,6 +17,52 @@ dans `phileas/project.godot`, dans les deux README et ici.
 
 ---
 
+## 0.7.0 — 28/10/2026 — J4 : marche arrière, quatre quadrants, coque basse vitesse, machines dynamiques ; prédicteur ECDIS du poste
+
+Les trois navires battent en arrière, culent et manœuvrent à l'arrêt. Le KVLCC2 est identique au bit près en marche
+avant (banc J1 : 18/20, mêmes écarts) ; le ferry d'Hiroshima est inchangé en avant. Construction et sources : note
+`docs/recherches/j4_arriere_basse_vitesse.md` (non publiée) et commentaires des fichiers `navire.toml`.
+
+- **Hélice en quatre quadrants** (`pytheas/serveur/physique/quatre_quadrants.py`) : angle d'avance β et coefficients
+  C_T(β), C_Q(β) de Smogeli (2006), formes de la série B4-70 de Wageningen, ancrées sur l'hélice de chaque navire
+  (ESTIME, méthode écrite) ; au premier quadrant, le polynôme MMG exact du navire pour J ≤ J_lim. Pas inversé des
+  hélices à pas variable.
+- **Coque de basse vitesse** : modèle unifié de Yoshimura, Nakao et Ishibashi (2009), traînée transversale et
+  amortissement de lacet à vitesse nulle, raccordé continûment au MMG de route (bornes β 25–45°, r′ 1,0–1,4 ;
+  E-Flexer 1,4–1,8) ; coefficients ESTIME par navire. Safran à grande dérive et navire culant.
+- **Machines dynamiques** (`machine.py`), variation réaliste du régime pour tous les navires :
+  - **KVLCC2** : deux-temps lent réversible à prise directe ; inversion par Stop, moulinet, **air de freinage** sous
+    30 % du régime nominal, lancement dans l'autre sens ; **air de lancement** (pression en bar, 12 lancements depuis
+    les bouteilles pleines, UR M61 de l'IACS), compresseurs et recharge ; alarmes `air_bas` et `lancement_refuse`
+    (lancement refusé sous la pression minimale) ; programme de montée en charge ;
+  - **ferry d'Hiroshima** : loi d'inversion d'Okuda ;
+  - **E-Flexer** : pas variable dynamique, **mode combiné** (0, combinateur : régime et pas tirés du levier) et **mode
+    manœuvre** (1, régime de ligne constant, le levier donne le pas) ; drapeau en 90 s ; régulation de charge par le
+    couple disponible (au point fixe, levier avant toute : régime 100 %, pas réduit à 0,66) ; safran à volet porté à 45°.
+- **Leviers continus** des ferries, au pour cent, de −100 à +100 % (touches tenues, molette, curseur, boutons ±1 %) ;
+  sélecteur de mode au pupitre pour l'E-Flexer. Le transmetteur à crans du KVLCC2 gagne ses crans arrière.
+- **Conning** : régimes et pas signés (côté arrière en orange), régime réel et ordonné, mode de chaque ligne ; case
+  **air de lancement** (pression en bar, repère d'alarme, compresseurs) ; alarmes de la machine en pastilles et dans le
+  bandeau de la carte.
+- **Prédicteur dynamique du serveur supprimé** (option `--horizon-prediction`, message `prediction`, ouvrier et trames ;
+  décision d'ETDEL : le serveur est le monde réel en direct). **Prédicteur ECDIS tracé par le poste**
+  (`phileas/socle/predicteur_ecdis.gd`) à vitesse fond, dérive et taux de giration constants : silhouettes sur 3 min
+  toutes les 30 s par défaut, réglables au panneau de manœuvre (M), touche V ; **vecteur courbe** en option, coupé par
+  défaut ; vecteur fond droit de 6 min inchangé.
+- **Mesures** : propulseur du ferry d'Hiroshima à 100 kN, avec la coque basse vitesse, cap +14,4° en 30 s et +47,4° en
+  60 s ; navire stoppé pris par un courant traversier : −4 à −6° en 10 min (19,5° avant) ; E-Flexer en arrière toute :
+  −13,3 nœuds.
+- **Écarts consignés**, non réglés à l'œil (essais marqués « échec attendu », stricts) :
+  - E4-4, arrêt du ferry d'Hiroshima : t_s +15 % ;
+  - E4-5, arrêt en urgence du KVLCC2 : 18,4 L contre 15 L (seuil d'air de freinage) ;
+  - E4-6, maquette L7 : X/L 4,67, Y/L 0,99 ;
+  - E4-8, inversion du KVLCC2 : chute au moulinet en 13,7 s contre 6 s ; 5 lancements sur 12 en inversant une machine
+    qui tourne (12/12 depuis l'arrêt) ; montée en charge plafonnée à 72,1 tr/min (désaccord entre hélice et MCR).
+- **Protocole** : régimes signés, pas inversé, modes, leviers, air de lancement et alarmes de la machine ; détail à la
+  ligne 0.7.0 de l'historique de `pytheas/commun/PROTOCOLE_RESEAU.md`.
+
+---
+
 ## 0.6.0 — 27/10/2026 — Ferry classe E-Flexer estimé ; prédicteur dynamique coupé, rampe du vent et du courant, poste plus compact
 
 Troisième navire, construit par estimation à la demande d'ETDEL, en avance sur J5 (sans petits fonds ni marche

@@ -68,6 +68,27 @@ N_vvr_prime = -0.294
 N_vrr_prime = 0.055
 N_rrr_prime = -0.013
 
+# Mêmes coefficients sans dimension que le navire au réel (mêmes formes).
+# Modèle basse vitesse et 360° (J4), ESTIME : aucune mesure du KVLCC2 au-delà de 30° de dérive.
+[coque.basse_vitesse]
+modele = "yoshimura_2009"
+# ESTIME : Esso Osaka mesuré (VLCC voisin) × rapport des régressions KVLCC2 / Esso Osaka (L/B 5,517, L/d 15,38 ;
+# régression KVLCC2 0,939 / 1,807 / 0,845, Esso 0,967 / 2,127 / 0,810) : C_D = 0,879 × 0,939/0,967 = 0,854 ;
+# C_rY = 2,058 × 1,807/2,127 = 1,749. Méthode de la note, § 3.4.
+C_D = 0.854
+C_rY = 1.749
+# ESTIME : même transposition (0,543 × 0,845/0,810 = 0,566), recoupée par le N′_rrr du MMG (−0,013) : moindres carrés
+# de −C_D·C_rN²·r′|r′|/32 sur N′_rrr·r′³ pour r′ de 0 à 0,8, C_D·C_rN²/32 = (5/6)·0,8·|N′_rrr|, C_rN = 0,570.
+C_rN = 0.566
+# ESTIME : k_A = X′₀(arrière)/X′₀(avant), mesuré sur le KVLCC1 (Kitagawa et Tsukada 2024, tableau 2), même carène.
+k_A = 1.316
+# ESTIME : bornes du raccord (voir RACCORD_DEFAUT dans coque_mmg.py) : domaine d'identification du MMG relevé au-dessus
+# des maxima atteints aux essais J1 (18,97° et r′ 0,838 ; maquette L7 : 19,03° et 0,860), transitions de 20° et 0,4.
+beta1_deg = 25.0
+beta2_deg = 45.0
+r1_prime = 1.0
+r2_prime = 1.4
+
 [machine]
 type = "regime_constant"       # J1 : régime d'hélice imposé par l'ordre « regime » (tr/s)
 
@@ -84,6 +105,35 @@ k_2 = -0.1385
 C_1 = 2.0                      # correction du sillage en giration
 C_2_beta_P_positif = 1.6
 C_2_beta_P_negatif = 1.1
+
+# Maquette L7 : mêmes forme, ancres et succion que le navire au réel (grandeurs sans dimension ; même polynôme
+# K_T ci-dessus), recopiées de bibliotheque/navires/kvlcc2/navire.toml.
+# Hélice en quatre quadrants (J4, note § 2.3 à 2.6 et § 6.1 ; pytheas/serveur/physique/helices.py et quatre_quadrants.py).
+# Hélice (SIMMAN 2008, géométrie du KVLCC2, LU) : D 9,86 m, P/D 0,721, A_E/A_0 0,431, Z = 4, à droite.
+# Forme : B4-70 à P/D 0,8 (Mournianakis 2015, tableau 7.5, d'après Roddy et al. 2006), la plus proche de P/D 0,721.
+# Ancres de poussée s_T (ESTIME, note § 2.3, script kvlcc2_table.py) : ±180° 0,70 (point fixe arrière K_T0r = −0,179,
+# entre Kitagawa 2015, 0,173, et Tanaka 2015, 0,19) ; ±90° 0,62 (hélice bloquée : A_E/A_0 0,431/0,70) ; 140 à 160° :
+# points du 2e quadrant de Tanaka et Kitagawa convertis en C_T. s(0) = 0,847 et s(β_lim) = 0,873 sont calculés par
+# continuité avec le polynôme MMG ci-dessus (k_0, k_1, k_2). Écart aux mesures du 2e quadrant : 0,031 et 0,042 au plus.
+# Couple : K_Q au 1er quadrant, ajustement des essais en eau libre NMRI (SIMMAN 2008, KVLCC_POT_NMRI.txt, DÉDUIT, écart
+# ≤ 0,0003 de J = 0 à 0,80) ; ancres s_Q (ESTIME, note § 2.3) : ±180° 0,45, ±90° 0,62, 140° 0,86, interpolées
+# linéairement de 140 à 180° (0,809 ; 0,758 ; 0,706 ; 0,655) ; s_Q(0) = 0,715 calculé. Couple arrière incertain (lecture
+# qualitative de Tanaka : « 10K_Q très proche de K_T »), note § 8.1.
+# Succion et sillage hélice en arrière : Kitagawa & Tsukada (2024), tableaux 3 à 5 (KVLCC1, même hélice), LU.
+# Efforts déséquilibrés en arrière (hélice à droite : force vers bâbord, abattée sur tribord), ESTIME : moyennes des
+# lectures de Tanaka & Hori (2015), Y* = −0,032 et N* = +0,019 (note § 2.6).
+[helices.quatre_quadrants]
+serie_P_D = 0.8
+J_lim = 0.80                   # LU : fin des essais NMRI
+ancres_beta_deg = [-180.0, -90.0, 90.0, 140.0, 145.0, 150.0, 155.0, 160.0, 180.0]
+ancres_s_T = [0.70, 0.62, 0.62, 1.00, 0.95, 0.87, 0.78, 0.75, 0.70]
+K_Q = [0.03071, -0.01856, -0.02045]
+ancres_s_Q = [0.45, 0.62, 0.62, 0.86, 0.809, 0.758, 0.706, 0.655, 0.45]
+succion = "kitagawa_2024"
+P_D = 0.721                    # LU, SIMMAN 2008
+main = "droite"                # LU, SIMMAN 2008
+Y_etoile_arriere = -0.032
+N_etoile_arriere = 0.019
 
 [[safrans]]
 helice = 0                     # indice de l'hélice qui souffle sur ce safran
@@ -103,6 +153,18 @@ f_alpha = 2.747                # valeur du tableau ; ne pas utiliser la formule 
 # et 17 ; le texte (§ 5.1) ne donne que 1,76 °/s à l'échelle réelle.
 vitesse_barre_deg_s = 15.8
 barre_max_deg = 35.0
+# Maquette L7 : mêmes valeurs sans dimension que le navire au réel.
+# J4 (note § 2.7) : vitesse d'entrée hélice en arrière, Kitagawa & Tsukada (2024), éq. 7 à 11. k_xPR, ESTIME : 0,15,
+# entre 0,125 (Kitagawa 2015) et environ 0,20 (lecture de 2024) ; 1 − w_R : 0,46 navire avançant, 0,80 culant
+# (lectures de 2024, ESTIME). Interactions hélice en arrière pour J_P < −1 (Kitagawa et al. 2015, KVLCC1, LU) :
+# t_R 0,274, a_H 1,213, x′_H −0,480. Décrochage : NON TROUVÉ, ESTIME 35° (borne des essais MMG).
+k_xPR = 0.15
+un_moins_w_R_avant = 0.46
+un_moins_w_R_culant = 0.80
+t_R_arriere = 0.274
+a_H_arriere = 1.213
+x_H_prime_arriere = -0.480
+alpha_decrochage_deg = 35.0
 
 [essais]
 # Conditions des essais de l'article : eau profonde, régime constant au point d'autopropulsion (X = 0 à U₀).

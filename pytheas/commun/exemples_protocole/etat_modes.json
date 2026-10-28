@@ -1,0 +1,104 @@
+{
+  "description": "état publié par le serveur (0.7.0, scénario essai_eflexer_libre) 20 s après les ordres de ordres_mode : leviers −0,6, modes « combine », consignes de régime et de pas du combinateur (regimes_ordonnes, pas_ordonnes), pas réel en cours d'inversion ; nombres à 12 chiffres significatifs",
+  "trame": "{\"type\":\"etat\",\"pas\":1001,\"heure\":20.02,\"pause\":false,\"acceleration\":1.0,\"retard\":0.0,\"navires\":[{\"nom\":\"propre\",\"n\":-5787.54403958,\"e\":-7499.74567528,\"lat\":45.9478897739,\"lon\":-6.09672600005,\"cap_grille\":0.00121327454612,\"cap_vrai\":6.28318526802,\"u\":9.49004106871,\"v\":0.0,\"r\":0.0,\"vitesse_fond\":9.49004106871,\"route_fond\":6.28318526802,\"vitesse_surface\":9.49004106871,\"v_avant\":0.0,\"v_arriere\":0.0,\"barre_ordonnee\":0.0,\"barres\":[0.0,0.0],\"barres_ordonnees\":[0.0,0.0],\"regime_ordonne\":2.30333333333,\"regimes\":[2.18434044856,2.18434044856],\"regimes_ordonnes\":[2.30333333333,2.30333333333],\"pas_ordonnes\":[-0.62,-0.62],\"pas\":[-0.424963409319,-0.424963409319],\"drapeaux\":[false,false],\"puissances\":[4545.10404187,4545.10404187],\"leviers\":[-0.6,-0.6],\"modes\":[\"combine\",\"combine\"],\"propulseurs\":[{\"nom\":\"etrave_1\",\"ordre\":0.0,\"reel\":0.0},{\"nom\":\"etrave_2\",\"ordre\":0.0,\"reel\":0.0},{\"nom\":\"etrave_3\",\"ordre\":0.0,\"reel\":0.0}],\"alertes\":[]}],\"environnement\":{\"vent\":{\"vitesse\":0.0,\"direction\":0.0},\"courant\":{\"vitesse\":0.0,\"direction\":0.0}}}",
+  "lu": {
+    "acceleration": 1.0,
+    "environnement": {
+      "courant": {
+        "direction": 0.0,
+        "vitesse": 0.0
+      },
+      "vent": {
+        "direction": 0.0,
+        "vitesse": 0.0
+      }
+    },
+    "heure": 20.02,
+    "navires": [
+      {
+        "alarmes_machine": [],
+        "alertes": [],
+        "barre_ordonnee": 0.0,
+        "barres": [
+          0.0,
+          0.0
+        ],
+        "barres_ordonnees": [
+          0.0,
+          0.0
+        ],
+        "cap_grille": 0.00121327454612,
+        "cap_vrai": 6.28318526802,
+        "compresseurs_air": false,
+        "drapeaux": [
+          false,
+          false
+        ],
+        "e": -7499.74567528,
+        "lat": 45.9478897739,
+        "leviers": [
+          -0.6,
+          -0.6
+        ],
+        "lon": -6.09672600005,
+        "modes": [
+          "combine",
+          "combine"
+        ],
+        "n": -5787.54403958,
+        "nom": "propre",
+        "pas": [
+          -0.424963409319,
+          -0.424963409319
+        ],
+        "pas_ordonnes": [
+          -0.62,
+          -0.62
+        ],
+        "pression_air": null,
+        "propulseurs": [
+          {
+            "nom": "etrave_1",
+            "ordre": 0.0,
+            "reel": 0.0
+          },
+          {
+            "nom": "etrave_2",
+            "ordre": 0.0,
+            "reel": 0.0
+          },
+          {
+            "nom": "etrave_3",
+            "ordre": 0.0,
+            "reel": 0.0
+          }
+        ],
+        "puissances": [
+          4545.10404187,
+          4545.10404187
+        ],
+        "r": 0.0,
+        "regime_ordonne": 2.30333333333,
+        "regimes": [
+          2.18434044856,
+          2.18434044856
+        ],
+        "regimes_ordonnes": [
+          2.30333333333,
+          2.30333333333
+        ],
+        "route_fond": 6.28318526802,
+        "u": 9.49004106871,
+        "v": 0.0,
+        "v_arriere": 0.0,
+        "v_avant": 0.0,
+        "vitesse_fond": 9.49004106871,
+        "vitesse_surface": 9.49004106871
+      }
+    ],
+    "pas": 1001.0,
+    "pause": false,
+    "retard": 0.0,
+    "type": "etat"
+  }
+}

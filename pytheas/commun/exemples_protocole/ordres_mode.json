@@ -1,0 +1,13 @@
+{
+  "description": "ordres d'une machine à modes (0.7.0) : mode combiné (0) et levier à 60 % en arrière sur toutes les lignes à pas variable",
+  "trame": "{\"type\":\"ordres\",\"id\":40,\"navire\":\"propre\",\"ordres\":{\"mode\":0,\"pas\":-0.6}}",
+  "lu": {
+    "id": 40.0,
+    "navire": "propre",
+    "ordres": {
+      "mode": 0.0,
+      "pas": -0.6
+    },
+    "type": "ordres"
+  }
+}

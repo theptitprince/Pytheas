@@ -10,8 +10,6 @@ levant son bit dans ControlMask avec un StateMask nul (SetProcessInformation, cl
 n'est plus bridé, quoi que décide le système. Le réglage est propre au processus : un sous-processus ne l'hérite pas.
 
 - Serveur (`pytheas.serveur.__main__`, au démarrage) : BRIDAGE_SERVEUR, vitesse et minuterie.
-- Ouvrier de la prédiction (`pytheas.serveur.predicteur`, dans son initialiseur) : BRIDAGE_VITESSE au moins ;
-  bridé, un calcul de 600 s y passait de 128 à 350 ms environ à ×1 (revue 0.4.0).
 
 Un Windows qui ne connaît pas un bit refuse tout le réglage (ERROR_INVALID_PARAMETER) : `soustraire_au_bridage`
 réessaie alors avec BRIDAGE_VITESSE seul, puis renonce sans autre effet (Windows antérieur à 10 version 1709).

@@ -13,7 +13,8 @@ fichier ; le jeu de trames d'exemple commun à Python et à GDScript est dans `e
 - le bornage des réglages d'environnement et leur forme publiée (`borner_environnement`, `message_reglages`) ;
 - les noms des commandes des navires (0.5.0 : `regime_<nom>` par ligne d'arbres, `propulseur_<nom>` par propulseur
   latéral ; 0.6.0 : `pas`, `pas_<nom>` et `drapeau_<nom>` des lignes à pas variable, `barre_<nom>` des safrans
-  nommés, `propulseur` de tous les propulseurs) et les types d'hélice ; leur liste, leur développement et leur
+  nommés, `propulseur` de tous les propulseurs ; J4 : `mode` et `mode_<nom>` des lignes à pas variable), les types
+  d'hélice, les modes des lignes à pas variable et les alarmes de la machine ; leur liste, leur développement et leur
   bornage sont faits par le serveur (`pytheas.serveur.commandes`).
 """
 
@@ -39,18 +40,18 @@ PERIODE_ETATS = 0.1              # s d'horloge entre deux états publiés (10 Hz
 PERIODE_ABONNEMENT = 1.0         # s, renouvellement de l'abonnement UDP par le client
 DUREE_ABONNEMENT = 5.0           # s sans renouvellement avant expiration
 VITESSE_ROUTE_MIN = 0.01         # m/s : en dessous, la route fond n'a pas de sens (null)
-HORIZON_PREDICTION_DEFAUT = 600.0  # s de simulation couvertes par une prédiction de manœuvre (bienvenue)
-ECHANTILLON_PREDICTION = 5.0     # s de simulation entre deux points d'une prédiction
-PERIODE_PREDICTION = 1.0         # s : nouvelle prédiction dès qu'autant de simulation s'est écoulée ; renvoi
 # Bornes d'interface des réglages d'environnement (spécification § 8) : choix du protocole, pas des grandeurs
 # physiques ; une valeur au-delà est ramenée dans ses bornes et l'accusé rend la valeur retenue.
 VENT_MAX = 50.0                  # m/s, vent vrai moyen à 10 m
 COURANT_MAX = 5.0                # m/s
 # Ordre d'un propulseur latéral (0.5.0) : fraction du régime maximal du propulseur, bornée à ±ORDRE_PROPULSEUR_MAX.
 ORDRE_PROPULSEUR_MAX = 1.0
-# Pas ordonné d'une hélice à pas variable (0.6.0) : fraction du pas maximal en avant P_D_max, bornée à
-# [ORDRE_PAS_MIN, ORDRE_PAS_MAX]. Pas de valeur négative avant le pas inversé (marche arrière : J4).
-ORDRE_PAS_MIN = 0.0
+# Ordre « pas » d'une hélice à pas variable, borné à [ORDRE_PAS_MIN, ORDRE_PAS_MAX]. 0.6.0 : pas ordonné, fraction du
+# pas maximal en avant P_D_max, de 0 à 1. J4 : machine à modes, POSITION DU LEVIER de la ligne, de −1 (arrière
+# toute) à +1 (avant toute) : en mode manœuvre, pas = levier en avant (comme en 0.6.0) et levier·|pas_min| en
+# arrière ; en mode combiné, entrée du combinateur. Machine sans mode à pas inversé : pas ordonné, borné à [pas_min,
+# 1] (navires.helices[].pas_min). ORDRE_PAS_MIN valait 0.0 en 0.6.0.
+ORDRE_PAS_MIN = -1.0
 ORDRE_PAS_MAX = 1.0
 ENTIER_MAX = 2**53 - 1           # plus grand entier du protocole : Godot lit les nombres JSON en flottant double
 # Niveaux d'objets et de tableaux d'un message, l'objet du message compris (spécification § 4.2). Les messages en
@@ -73,11 +74,10 @@ AU_REVOIR = "au_revoir"
 FIN = "fin"
 ABONNEMENT = "abonnement"
 ETAT = "etat"
-PREDICTION = "prediction"
 
 TYPES_CLIENT_TCP = (BONJOUR, ORDRES, SIMULATION, ENVIRONNEMENT, AU_REVOIR)
 TYPES_SERVEUR_TCP = (BIENVENUE, REFUS, ZONE, NAVIRES, ACCUSE, ERREUR, FIN)
-TYPES_UDP = (ABONNEMENT, ETAT, PREDICTION)
+TYPES_UDP = (ABONNEMENT, ETAT)
 
 # Commandes des navires (message ordres, spécification § 5). Un ordre sans suffixe vaut pour toutes les pièces
 # nommées de sa famille, et le serveur le développe dès la réception en un ordre suffixé par pièce : « regime » en
@@ -94,6 +94,17 @@ PREFIXE_PROPULSEUR = "propulseur_"
 PREFIXE_PAS = "pas_"
 PREFIXE_DRAPEAU = "drapeau_"
 PREFIXE_BARRE = "barre_"
+# J4 : mode des lignes à pas variable.
+COMMANDE_MODE = "mode"
+PREFIXE_MODE = "mode_"
+
+# Modes d'une ligne à pas variable (J4, `pytheas.serveur.physique.machine`) : code de l'ordre « mode_<nom> » (indice
+# dans MODES_PAS_VARIABLE) et nom publié dans etat.modes. Combiné (0) : le combinateur tire régime et pas du levier ;
+# manœuvre (1) : régime constant, le levier donne le pas (comportement de la 0.6.0 en avant). Sans ordre, le mode par
+# défaut du navire (navire.toml).
+MODE_COMBINE = 0.0
+MODE_MANOEUVRE = 1.0
+MODES_PAS_VARIABLE = ("combine", "manoeuvre")
 
 # Types d'hélice (message navires, helices[i].type, 0.6.0) : pas fixe (défaut), pas variable.
 HELICE_PAS_FIXE = "FPP"
@@ -110,6 +121,10 @@ GENRES_BALISES = (
 A_TERRE = "a_terre"        # un point de la carène est dans un polygone de terre (pas d'échouement physique en J1b)
 HORS_ZONE = "hors_zone"    # le milieu du navire est hors de l'emprise de la zone
 ALERTES = (A_TERRE, HORS_ZONE)
+# Alarmes de la machine d'un navire dans l'état publié (J4, alarmes_machine).
+AIR_BAS = "air_bas"                       # pression d'air de lancement sous le seuil d'alarme
+LANCEMENT_REFUSE = "lancement_refuse"     # lancement refusé (pression sous le minimum) ou échoué
+ALARMES_MACHINE = (AIR_BAS, LANCEMENT_REFUSE)
 
 
 _LONGUEUR_CITATION = 40   # caractères d'une valeur du client citée dans un motif d'erreur
@@ -392,7 +407,7 @@ def _tableau(lire: Lecteur, minimum: int = 0) -> Lecteur:
 
 
 def _uplet_de_nombres(taille: int) -> Lecteur:
-    """Tableau d'exactement `taille` nombres (point [n, e], point de prédiction [n, e, cap])."""
+    """Tableau d'exactement `taille` nombres (point [n, e] d'une terre)."""
     def lire(valeur: Any, lieu: str) -> list[float]:
         if not isinstance(valeur, list) or len(valeur) != taille:
             raise _defaut(lieu, f"tableau de {taille} nombres attendu")
@@ -441,6 +456,11 @@ def _au_moins_un(*cles: str) -> Callable[[dict[str, Any], str], None]:
 def _rectangle(lus: dict[str, Any], lieu: str) -> None:
     if not (lus["n_min"] < lus["n_max"] and lus["e_min"] < lus["e_max"]):
         raise _defaut(lieu, "rectangle vide (n_min < n_max et e_min < e_max attendus)")
+
+
+def _pressions_ordonnees(lus: dict[str, Any], lieu: str) -> None:
+    if not lus["pression_min"] <= lus["pression_alarme"] <= lus["pression_max"]:
+        raise _defaut(lieu, "pression_min ≤ pression_alarme ≤ pression_max attendu")
 
 
 def _navire_coherent(lus: dict[str, Any], lieu: str) -> None:
@@ -493,6 +513,13 @@ _SCHEMA_NAVIRE_ETAT = {
     "puissances": (_tableau(_NOMBRE_OU_NULL), []),
     "propulseurs": (_tableau(_objet({"nom": (_chaine, _OBLIGATOIRE), "ordre": (_NOMBRE_OU_NULL, _OBLIGATOIRE),
                                      "reel": (_NOMBRE_OU_NULL, _OBLIGATOIRE)})), []),
+    # J4 : leviers (ordres « pas_<nom> » d'une machine à modes) et modes des lignes à pas variable, air de lancement
+    # et alarmes de la machine.
+    "leviers": (_tableau(_NOMBRE_OU_NULL), []),
+    "modes": (_tableau(_chaine), []),
+    "pression_air": (_NOMBRE_OU_NULL, None),
+    "compresseurs_air": (_booleen, False),
+    "alarmes_machine": (_tableau(_chaine), []),
     "alertes": (_tableau(_chaine), _OBLIGATOIRE),
 }
 
@@ -517,10 +544,14 @@ _SCHEMA_DESCRIPTION_NAVIRE = {
     "commandes": (_tableau(_chaine), _OBLIGATOIRE),
     "helices": (_tableau(_objet({"nom": (_chaine, _OBLIGATOIRE), "y": (_nombre, _OBLIGATOIRE),
                                  "type": (_chaine, HELICE_PAS_FIXE), "P_D_max": (_NOMBRE_OU_NULL, None),
-                                 "regime": (_NOMBRE_OU_NULL, None)})), []),
+                                 "regime": (_NOMBRE_OU_NULL, None), "pas_min": (_NOMBRE_OU_NULL, None)})), []),
     "safrans": (_tableau(_objet({"nom": (_chaine, _OBLIGATOIRE), "y": (_nombre, _OBLIGATOIRE)})), []),
     "propulseurs": (_tableau(_objet({"nom": (_chaine, _OBLIGATOIRE), "x": (_nombre, _OBLIGATOIRE),
                                      "poussee_max": (_nombre, _OBLIGATOIRE)})), []),
+    # J4 : air de lancement (null : pas d'air de lancement modélisé).
+    "air_lancement": (_ou_null(_objet({cle: (_nombre_positif, _OBLIGATOIRE)
+                                       for cle in ("pression_max", "pression_min", "pression_alarme")},
+                                      _pressions_ordonnees)), None),
 }
 
 # Schéma de chaque type de message (hors "type") et contraintes entre ses champs.
@@ -544,8 +575,6 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
         "periode_etats": (_nombre_positif, _OBLIGATOIRE),
         "scenario": (_objet({"nom": (_chaine, _OBLIGATOIRE), "titre": (_chaine, _Comme("nom"))}), _OBLIGATOIRE),
         "navire_joue": (_chaine, _OBLIGATOIRE),
-        "prediction": (_ou_null(_objet({"horizon": (_nombre_positif, _OBLIGATOIRE),
-                                        "echantillon": (_nombre_positif, _OBLIGATOIRE)})), None),
     }, None),
     REFUS: ({"message": (_chaine, "")}, None),
     ZONE: ({
@@ -578,14 +607,6 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
         "retard": (_nombre, _OBLIGATOIRE),
         "navires": (_tableau(_objet(_SCHEMA_NAVIRE_ETAT)), _OBLIGATOIRE),
         "environnement": (_REGLAGES, _CALME),
-    }, None),
-    PREDICTION: ({
-        "numero": (_entier, _OBLIGATOIRE),
-        "pas": (_entier, _OBLIGATOIRE),
-        "heure": (_nombre, _OBLIGATOIRE),
-        "navire": (_chaine, _OBLIGATOIRE),
-        "echantillon": (_nombre_positif, _OBLIGATOIRE),
-        "points": (_tableau(_uplet_de_nombres(3), minimum=1), _OBLIGATOIRE),
     }, None),
 }
 

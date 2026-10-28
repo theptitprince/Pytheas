@@ -1,16 +1,16 @@
-# ETDEL © 2026 — scène principale de Phileas : poste 2D tout-en-un (jalon J1b, prédiction de manœuvre en 0.4.0)
+# ETDEL © 2026 — scène principale de Phileas : poste 2D tout-en-un (jalon J1b, marche arrière et prédicteur ECDIS en J4)
 #
 # Disposition : bandeau en haut (connexion, scénario, réception des états, retard, boutons de la simulation : pause et
 # accélérations, placés là par les commandes en 0.6.0, heure de simulation, touches, aide), carte à gauche
-# (l'essentiel de l'écran), panneaux repliables de manœuvre (onglet, touche M ; partie « Prédiction » seulement
-# quand la session en annonce une) et d'environnement (onglet, touche E : vent et courant uniformes réglés sur le serveur),
+# (l'essentiel de l'écran), panneaux repliables de manœuvre (onglet, touche M ; vitesses et réglages du prédicteur)
+# et d'environnement (onglet, touche E : vent et courant uniformes réglés sur le serveur),
 # panneau à droite : conning puis commandes. Indicateur du vent et du courant en vigueur dans le coin haut droit
 # de la carte ; carte étroite (0.6.0, panneaux M et E ouverts dans une petite fenêtre) : indicateur descendu sous la
 # flèche du Nord (centré si la carte est moins large que lui), mentions de source sur toute la largeur au-dessus de
-# l'échelle. Le poste ne calcule rien (§ 3) : il affiche les états et les prédictions de manœuvre publiés par
-# le serveur et lui transmet les ordres et les réglages d'environnement.
-# Silhouettes prédites sur la carte : la dernière prédiction de la session, si l'utilisateur ne l'a pas
-# coupée (touche V) et si elle n'est pas périmée (ClientPytheas.prediction_courante).
+# l'échelle. Le poste ne calcule rien (§ 3) : il affiche les états publiés par le serveur et lui transmet les ordres
+# et les réglages d'environnement. Seule exception (J4, décision d'ETDEL) : le prédicteur ECDIS, symbole cinématique
+# d'affichage tracé par la carte (silhouettes et vecteur courbe à vitesse fond, dérive et ROT constants, réglés au
+# panneau de manœuvre ; touche V pour les silhouettes).
 # Sans serveur, il le dit en clair et réessaie toutes les 2 s ; rien ne gèle.
 # Clavier : tout le poste, aucun contrôle ne prend le focus ; table des touches reconfigurable
 # (entrees/touches.gd, fenêtre de réglage entrees/fenetre_touches.gd ouverte par F2 ou le bouton « Touches ») :
@@ -29,15 +29,14 @@
 # session, accusé écrit sur la sortie standard). Avec --quitter-apres S, le poste quitte après S s d'horloge en
 # écrivant sur la sortie standard la ligne de bilan (contrat J1b § 3.6, complétée en 0.4.0) :
 #   PHILEAS bilan connecte=<true|false> etats=<n> zone=<true|false> navires=<true|false> dernier_pas=<n> erreurs=<n>
-# suivi, sur la même ligne, de « predictions=<n> » (0.4.0).
+# (« predictions=<n> », de la 0.4.0 à la 0.6.0, a disparu avec le message prediction en J4).
 # --ordres-essai : barre et régime d'une position médiane (« ordres d'essai accusés … barre=… regime=… ») ; pour un
 # navire à plusieurs lignes d'arbres (0.5.0), régime de chaque ligne (positions voisines) et propulseurs à 30 %
 # vers tribord, accusés de même (« barre=… regime_babord=… regime_tribord=… propulseur_etrave=… », clés triées) ;
 # à pas variable (0.6.0), pas de chaque ligne (pas_babord=… pas_tribord=…), barre commune que le serveur développe
 # pour des safrans nommés (l'accusé porte alors barre_babord=… barre_tribord=…).
 # connecte, zone, navires : session en cours au moment du bilan ; etats : états acceptés depuis le
-# démarrage ; dernier_pas : −1 sans état ; erreurs : messages illisibles, erreurs et refus du serveur ;
-# predictions : prédictions acceptées depuis le démarrage (numéros nouveaux, renvois non comptés).
+# démarrage ; dernier_pas : −1 sans état ; erreurs : messages illisibles, erreurs et refus du serveur.
 # Le journal du poste (sortie standard) préfixe chaque ligne par « PHILEAS ».
 class_name Poste
 extends Control
@@ -64,7 +63,7 @@ const EchelleTexte := preload("res://socle/echelle_texte.gd")
 ## première de chacune pour un groupe ; « — » sans touche) ou geste fixe, rôle, et condition éventuelle : "une" pour
 ## un navire à une ligne d'arbres, "lignes" pour plusieurs, "drapeaux" pour des lignes qui se mettent en drapeau,
 ## "safrans" pour des safrans commandés un à un, "propulseur" avec un seul propulseur d'étrave commandé,
-## "propulseurs" avec plusieurs, "prediction" quand la session annonce une prédiction de manœuvre (0.6.0). Un
+## "propulseurs" avec plusieurs. Un
 ## quatrième élément vrai (groupes d'actions sans touche par défaut, que l'utilisateur peut ne régler qu'en partie)
 ## écrit « — » à la place de chaque action sans touche du groupe, au lieu de la sauter : la place d'une touche désigne
 ## toujours la même action (« —  F6 » : drapeau tribord).
@@ -75,11 +74,11 @@ const AIDE := [
 	[["safran_babord_babord", "safran_babord_tribord", "safran_tribord_babord", "safran_tribord_tribord"],
 		"Safran bâbord seul, tribord seul : 1° vers bâbord, vers tribord", "safrans", true],
 	[["transmetteurs_plus", "transmetteurs_moins"], "Transmetteur : position voisine", "une"],
-	[["transmetteurs_plus", "transmetteurs_moins"], "Transmetteurs, toutes les lignes : cran voisin", "lignes"],
-	[["transmetteur_babord_plus", "transmetteur_babord_moins"], "Transmetteur bâbord : un cran en avant, en arrière",
+	[["transmetteurs_plus", "transmetteurs_moins"], "Leviers, toutes les lignes : 1 % en avant, en arrière (tenir)",
 		"lignes"],
-	[["transmetteur_tribord_plus", "transmetteur_tribord_moins"],
-		"Transmetteur tribord : un cran en avant, en arrière", "lignes"],
+	[["transmetteur_babord_plus", "transmetteur_babord_moins"], "Levier bâbord : 1 % en avant, en arrière", "lignes"],
+	[["transmetteur_tribord_plus", "transmetteur_tribord_moins"], "Levier tribord : 1 % en avant, en arrière",
+		"lignes"],
 	[["drapeau_babord", "drapeau_tribord"], "Ligne bâbord, tribord : mise en drapeau, ou embrayage", "drapeaux", true],
 	[["propulseur_babord", "propulseur_tribord", "propulseur_zero"],
 		"Propulseur d'étrave : 10 % vers bâbord, vers tribord ; zéro", "propulseur"],
@@ -92,12 +91,12 @@ const AIDE := [
 	[["acceleration_1", "acceleration_2", "acceleration_5", "acceleration_10", "acceleration_20"],
 		"Accélération ×1, ×2, ×5, ×10, ×20"],
 	[["panneau_manoeuvre"], "Panneau de manœuvre : ouvrir, fermer"],
-	[["silhouettes"], "Silhouettes prédites : afficher, masquer", "prediction"],
+	[["silhouettes"], "Silhouettes du prédicteur : afficher, masquer"],
 	[["panneau_environnement"], "Panneau d'environnement (vent, courant) : ouvrir, fermer"],
 	[["pupitre"], "Pupitre vu du haut (leviers, barre) : afficher, masquer"],
 	["Molette", "Zoom autour du curseur (du navire s'il est suivi)"],
 	["Molette sur une commande", "La régler (panneau, pupitre) : vers le haut, barre et propulseur vers tribord, "
-			+ "machine en avant ; Maj : barre de 5°"],
+			+ "machine en avant (levier d'un ferry : 1 %) ; Maj : barre de 5°"],
 	[["zoom_plus", "zoom_moins"], "Zoom autour du centre de la carte"],
 	["Bouton droit ou milieu", "Glisser : déplacer la carte"],
 	[["suivre"], "Suivre le navire, ou vue libre"],
@@ -202,7 +201,6 @@ func _ready() -> void:
 	_client.zone_recue.connect(_sur_zone)
 	_client.navires_recus.connect(_sur_navires)
 	_client.etat_recu.connect(_sur_etat)
-	_client.prediction_recue.connect(_sur_prediction)
 	_client.accuse_recu.connect(_sur_accuse)
 	_client.erreur_recue.connect(_sur_erreur)
 	_client.fin_recue.connect(_sur_fin)
@@ -229,7 +227,8 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	var maintenant := Time.get_ticks_msec()
 	var pose := _interpolateur.pose(Time.get_ticks_usec() / 1e6)
-	_carte.regler_prediction(_prediction_a_montrer(), _manoeuvre.intervalle(), _manoeuvre.duree())
+	_carte.regler_predicteur(_manoeuvre.prediction_active, _manoeuvre.intervalle(), _manoeuvre.duree(),
+			_manoeuvre.vecteur_courbe)
 	if pose != null:
 		_carte.poser_navire(pose, minf(_interpolateur.heure_affichee(), _heure_pose_max))
 	_placer_indicateur()
@@ -250,7 +249,6 @@ func _process(_delta: float) -> void:
 	if maintenant >= _prochaine_maj_ms:
 		_prochaine_maj_ms = maintenant + 250
 		_rafraichir_connexion()
-		_manoeuvre.regler_statut(_statut_prediction())
 		(%Notification as Control).visible = maintenant < _fin_notification_ms
 	if _arguments.quitter_apres > 0.0 and maintenant - _debut_ms >= _arguments.quitter_apres * 1000.0:
 		_quitter(true)
@@ -278,7 +276,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if action.is_empty():
 		return
 	get_viewport().set_input_as_handled()
-	if not touche.echo or touches.repetee(action):
+	# Leviers continus (J4, ferries) : les touches des transmetteurs, d'un pour cent par appui, se répètent tenues.
+	var continu := action.begins_with("transmetteur") and _commandes.leviers_continus()
+	if not touche.echo or touches.repetee(action) or continu:
 		executer(action)
 
 
@@ -418,6 +418,7 @@ func _sur_etat_connexion(etat: String, _message: String) -> void:
 		# Plus d'état publié : rien de l'ancienne session ne doit paraître actuel (la carte garde la
 		# dernière position connue du navire, sous le message de connexion).
 		_conning.effacer()
+		_carte.oublier_etat()
 		_manoeuvre.effacer()
 		_pupitre.afficher_etat(null)
 		_indicateur.regler(null, 0.0)
@@ -426,7 +427,6 @@ func _sur_etat_connexion(etat: String, _message: String) -> void:
 		(%Retard as Control).visible = false
 		(%Acceleration as Control).visible = false
 	_rafraichir_connexion()
-	_manoeuvre.regler_statut(_statut_prediction())
 
 
 func _sur_bienvenue(bienvenue: Protocole.Bienvenue) -> void:
@@ -434,7 +434,6 @@ func _sur_bienvenue(bienvenue: Protocole.Bienvenue) -> void:
 	_interpolateur.periode_etats = bienvenue.periode_etats
 	_heure_pose_max = INF
 	_carte.nouvelle_session(bienvenue.navire_joue)
-	_manoeuvre.regler_horizon(bienvenue.prediction.horizon if bienvenue.prediction != null else NAN)
 	_description = null
 	_id_ordres_essai = -1
 	_ordres_essai = {}
@@ -498,10 +497,6 @@ func _sur_etat(etat: Protocole.Etat) -> void:
 	(%Acceleration as Control).visible = acceleration_hors_boutons
 	(%Retard as Control).visible = etat.retard > RETARD_SIGNALE
 	(%Retard as Label).text = "Retard du serveur %s s" % Unites.nombre(etat.retard, 1)
-
-
-func _sur_prediction(_prediction: Protocole.Prediction) -> void:
-	_manoeuvre.regler_statut(_statut_prediction())
 
 
 func _sur_accuse(accuse: Protocole.Accuse) -> void:
@@ -594,24 +589,6 @@ func _rafraichir_connexion() -> void:
 				else "lancer_pytheas.bat (serveur et poste),\nou python -m pytheas.serveur --scenario essai_libre")
 		detail.text = "%s.\n%s ; essais toutes les %d s%s.\n\nPour démarrer un exercice : %s" % [
 				_majuscule(echec), essai, roundi(ClientPytheas.DELAI_RECONNEXION), compte, demarrer]
-
-
-## Prédiction à dessiner : celle du client (session établie, non périmée), si l'utilisateur ne l'a pas coupée.
-func _prediction_a_montrer() -> Protocole.Prediction:
-	return _client.prediction_courante() if _manoeuvre.prediction_active else null
-
-
-## État de la prédiction pour le panneau de manœuvre.
-func _statut_prediction() -> int:
-	if not _client.session_etablie():
-		return Manoeuvre.HORS_SESSION
-	if _client.bienvenue.prediction == null:
-		return Manoeuvre.SANS_PREDICTION
-	if _client.derniere_prediction == null:
-		return Manoeuvre.ATTENTE
-	if _client.prediction_perimee():
-		return Manoeuvre.PERIMEE
-	return Manoeuvre.A_JOUR
 
 
 ## s sans état au-delà desquelles la réception est signalée : ETATS_ABSENTS, ou 3 périodes de
@@ -747,8 +724,7 @@ func lignes_aide() -> Array:
 		drapeaux = drapeaux or _commandes.drapeau_permis(indice)
 	var conditions := {"une": not plusieurs, "lignes": plusieurs, "drapeaux": drapeaux,
 			"safrans": not _commandes.safrans_commandes().is_empty(), "propulseur": etraves == 1,
-			"propulseurs": etraves > 1,
-			"prediction": _client.bienvenue != null and _client.bienvenue.prediction != null}
+			"propulseurs": etraves > 1}
 	var lignes := []
 	for ligne: Array in AIDE:
 		var condition := str(ligne[2]) if ligne.size() > 2 else ""
@@ -882,9 +858,9 @@ func _quitter(avec_bilan: bool) -> void:
 		return
 	_quitte = true
 	if avec_bilan:
-		print("PHILEAS bilan connecte=%s etats=%d zone=%s navires=%s dernier_pas=%d erreurs=%d predictions=%d" % [
+		print("PHILEAS bilan connecte=%s etats=%d zone=%s navires=%s dernier_pas=%d erreurs=%d" % [
 			str(_client.session_etablie()), _client.etats_recus, str(_client.zone != null),
-			str(_client.navires != null), _client.dernier_pas, _client.erreurs, _client.predictions_recues])
+			str(_client.navires != null), _client.dernier_pas, _client.erreurs])
 	_client.deconnecter()
 	get_tree().quit(0)
 

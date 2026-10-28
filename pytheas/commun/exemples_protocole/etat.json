@@ -16,6 +16,7 @@
     "heure": 30.0,
     "navires": [
       {
+        "alarmes_machine": [],
         "alertes": [],
         "barre_ordonnee": 0.174532925199,
         "barres": [
@@ -26,14 +27,18 @@
         ],
         "cap_grille": 0.01833984158,
         "cap_vrai": 0.0171264868105,
+        "compresseurs_air": false,
         "drapeaux": [],
         "e": -7500.22056792,
         "lat": 45.94704436,
+        "leviers": [],
         "lon": -6.09673065435,
+        "modes": [],
         "n": -5881.51160304,
         "nom": "propre",
         "pas": [],
         "pas_ordonnes": [],
+        "pression_air": null,
         "propulseurs": [],
         "puissances": [],
         "r": 0.00112615417928,

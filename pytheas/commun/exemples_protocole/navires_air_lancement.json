@@ -1,0 +1,93 @@
+{
+  "description": "description du KVLCC2 (0.7.0, message du serveur pour le scénario essai_libre) : crans arrière en tête du transmetteur (régimes négatifs), regime_min négatif (En arrière toute), air_lancement en Pa ; nombres à 12 chiffres significatifs",
+  "trame": "{\"type\":\"navires\",\"navires\":[{\"nom\":\"propre\",\"modele\":\"kvlcc2\",\"titre\":\"KVLCC2\",\"type_navire\":\"Pétrolier VLCC, navire de validation du modèle MMG\",\"joue\":true,\"Lpp\":320.0,\"B\":58.0,\"d\":20.8,\"nombre_safrans\":1,\"barre_max\":0.610865238198,\"vitesse_barre\":0.0408407044967,\"nombre_helices\":1,\"regime_min\":-1.145,\"regime_max\":1.27166666667,\"transmetteur\":[{\"position\":\"arriere_toute\",\"libelle\":\"En arrière toute\",\"regime\":-1.145},{\"position\":\"demi_arriere\",\"libelle\":\"Demi en arrière\",\"regime\":-0.866666666667},{\"position\":\"lentement_arriere\",\"libelle\":\"Lentement en arrière\",\"regime\":-0.633333333333},{\"position\":\"tres_lentement_arriere\",\"libelle\":\"Très lentement en arrière\",\"regime\":-0.433333333333},{\"position\":\"stop\",\"libelle\":\"Stop\",\"regime\":0.0},{\"position\":\"tres_lentement_avant\",\"libelle\":\"Très lentement en avant\",\"regime\":0.433333333333},{\"position\":\"lentement_avant\",\"libelle\":\"Lentement en avant\",\"regime\":0.633333333333},{\"position\":\"demi_avant\",\"libelle\":\"Demi en avant\",\"regime\":0.866666666667},{\"position\":\"avant_toute\",\"libelle\":\"En avant toute\",\"regime\":1.2285}],\"commandes\":[\"barre\",\"regime\"],\"air_lancement\":{\"pression_max\":3000000.0,\"pression_min\":1000000.0,\"pression_alarme\":1500000.0}}]}",
+  "lu": {
+    "navires": [
+      {
+        "B": 58.0,
+        "Lpp": 320.0,
+        "air_lancement": {
+          "pression_alarme": 1500000.0,
+          "pression_max": 3000000.0,
+          "pression_min": 1000000.0
+        },
+        "barre_max": 0.610865238198,
+        "commandes": [
+          "barre",
+          "regime"
+        ],
+        "d": 20.8,
+        "helices": [],
+        "joue": true,
+        "modele": "kvlcc2",
+        "nom": "propre",
+        "nombre_helices": 1.0,
+        "nombre_safrans": 1.0,
+        "propulseurs": [],
+        "regime_max": 1.27166666667,
+        "regime_min": -1.145,
+        "safrans": [],
+        "titre": "KVLCC2",
+        "transmetteur": [
+          {
+            "libelle": "En arrière toute",
+            "pas": null,
+            "position": "arriere_toute",
+            "regime": -1.145
+          },
+          {
+            "libelle": "Demi en arrière",
+            "pas": null,
+            "position": "demi_arriere",
+            "regime": -0.866666666667
+          },
+          {
+            "libelle": "Lentement en arrière",
+            "pas": null,
+            "position": "lentement_arriere",
+            "regime": -0.633333333333
+          },
+          {
+            "libelle": "Très lentement en arrière",
+            "pas": null,
+            "position": "tres_lentement_arriere",
+            "regime": -0.433333333333
+          },
+          {
+            "libelle": "Stop",
+            "pas": null,
+            "position": "stop",
+            "regime": 0.0
+          },
+          {
+            "libelle": "Très lentement en avant",
+            "pas": null,
+            "position": "tres_lentement_avant",
+            "regime": 0.433333333333
+          },
+          {
+            "libelle": "Lentement en avant",
+            "pas": null,
+            "position": "lentement_avant",
+            "regime": 0.633333333333
+          },
+          {
+            "libelle": "Demi en avant",
+            "pas": null,
+            "position": "demi_avant",
+            "regime": 0.866666666667
+          },
+          {
+            "libelle": "En avant toute",
+            "pas": null,
+            "position": "avant_toute",
+            "regime": 1.2285
+          }
+        ],
+        "type_navire": "Pétrolier VLCC, navire de validation du modèle MMG",
+        "vitesse_barre": 0.0408407044967
+      }
+    ],
+    "type": "navires"
+  }
+}

@@ -1,15 +1,11 @@
 {
-  "description": "bienvenue d'un serveur qui prédit (horizon 600 s, un point toutes les 5 s)",
+  "description": "bienvenue d'un serveur 0.4.0 à 0.6.0 qui prédisait (horizon 600 s) : le champ « prediction », retiré en 0.7.0, est un champ inconnu, ignoré",
   "trame": "{\"type\":\"bienvenue\",\"protocole\":0,\"serveur\":\"pytheas\",\"version\":\"0.4.0\",\"session\":\"5c0e6b1f9a2d4e8b7c3f0a1d6e9b2c4f\",\"port_udp\":47301,\"dt\":0.02,\"periode_etats\":0.1,\"scenario\":{\"nom\":\"essai_libre\",\"titre\":\"Essai libre — KVLCC2 à 7,5 nœuds, En avant toute\"},\"navire_joue\":\"propre\",\"prediction\":{\"horizon\":600.0,\"echantillon\":5.0}}",
   "lu": {
     "dt": 0.02,
     "navire_joue": "propre",
     "periode_etats": 0.1,
     "port_udp": 47301.0,
-    "prediction": {
-      "echantillon": 5.0,
-      "horizon": 600.0
-    },
     "protocole": 0.0,
     "scenario": {
       "nom": "essai_libre",

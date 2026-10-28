@@ -4,7 +4,6 @@
     python -m pytheas.serveur --scenario essai_libre
     python -m pytheas.serveur --scenario essai_chenal --acceleration 5 --pause
     python -m pytheas.serveur --scenario bibliotheque/scenarios/essai_libre.toml --port-tcp 0 --port-udp 0 --duree 60
-    python -m pytheas.serveur --scenario essai_libre --horizon-prediction 300      (avec prédiction de manœuvre)
     python -m pytheas.serveur --duree 10          (sans scénario : essai J0 de la boucle sur un corps libre)
 
 Avec --scenario (jalon J1b) : charge l'exercice (zone, navires, état initial), ouvre TCP et UDP, écrit sur la
@@ -27,12 +26,9 @@ Ports : option absente → configuration locale (`config_locale.toml`, où 0 dé
 protocole) ; option 0 → port éphémère choisi par le système. Windows demande à la première ouverture
 l'autorisation du pare-feu.
 
-Prédiction de manœuvre (0.4.0) : --horizon-prediction S, s de simulation couvertes par chaque prédiction du navire
-joué (de HORIZON_PREDICTION_MIN à HORIZON_PREDICTION_MAX, multiple de l'échantillon ; 0 : sans prédiction). Depuis la
-0.6.0, sans l'option, le serveur ne prédit pas (HORIZON_PREDICTION_SERVEUR = 0 : aucun processus ouvrier, bienvenue
-annonce « prediction » null ; décision d'ETDEL du 27/10/2026, le prédicteur dynamique est supprimé en 0.7.0) ; le
-lanceur ne l'active pas. Avec l'option, les prédictions sont calculées dans un processus ouvrier
-(`pytheas.serveur.predicteur`), arrêté avec le serveur ; le journal donne son numéro de processus quand il est prêt.
+Prédiction : aucune depuis la 0.7.0 (décision d'ETDEL du 27/10/2026 : le serveur est le monde réel simulé en
+direct ; le prédicteur ECDIS est tracé par le poste). L'option --horizon-prediction de la 0.4.0 à la 0.6.0 n'existe
+plus : donnée, elle est refusée comme toute option inconnue.
 
 Sous Windows, le serveur se retire dès son démarrage du bridage d'exécution que le système impose aux processus
 d'arrière-plan (EcoQoS : vitesse d'exécution et résolution de minuterie ; `pytheas.commun.systeme`, mesures dans
@@ -69,13 +65,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import pytheas  # fixe OPENBLAS_NUM_THREADS avant l'import de numpy (§ 4.8)
-from pytheas.commun.protocole import ECHANTILLON_PREDICTION, HORIZON_PREDICTION_DEFAUT, PERIODE_ETATS
+from pytheas.commun.protocole import PERIODE_ETATS
 from pytheas.commun.systeme import BRIDAGE_SERVEUR, soustraire_au_bridage
 from pytheas.serveur.boucle import ACCELERATION_MAX, BouclePhysique
 from pytheas.serveur.integrateur import MassesNavire, ModeleNavire
 from pytheas.serveur.journaux import DELAI_FERMETURE, LIGNE_SESSION, JournauxSession
 from pytheas.serveur.monde import Monde
-from pytheas.serveur.predicteur import HORIZON_PREDICTION_MAX, HORIZON_PREDICTION_MIN, nombre_points
 
 import numpy as np
 
@@ -89,13 +84,10 @@ PERIODE_ETATS_MAX = 10.0     # s
 SURVEILLANCE = 0.5           # s d'horloge entre deux contrôles de la boucle physique
 PORT_MAX = 65535
 LIGNES_JOURNAL_MAX = 1000    # lignes en attente d'écriture ; au-delà (sortie non lue), les suivantes sont perdues
-# s : horizon de prédiction sans --horizon-prediction ; 0 : sans prédiction (décision d'ETDEL du 27/10/2026 : le
-# serveur est le monde réel en direct ; prédicteur dynamique supprimé en 0.7.0, l'option reste pour la 0.6.0).
-HORIZON_PREDICTION_SERVEUR = 0.0
 
 # Options propres au service d'un scénario (refusées par l'essai J0).
-_OPTIONS_SCENARIO = ("zone", "ecoute", "port_tcp", "port_udp", "pause", "periode_etats", "horizon_prediction",
-                     "enregistrements", "sans_journaux")
+_OPTIONS_SCENARIO = ("zone", "ecoute", "port_tcp", "port_udp", "pause", "periode_etats", "enregistrements",
+                     "sans_journaux")
 
 
 def _nom_programme() -> str:
@@ -122,11 +114,6 @@ def _arguments(argv: list[str] | None) -> argparse.Namespace:
                                 f"(essai J0 : {DUREE_ESSAI_J0:g} s par défaut)")
     analyseur.add_argument("--periode-etats", type=float,
                            help=f"période de publication des états en s d'horloge ({PERIODE_ETATS:g} par défaut)")
-    analyseur.add_argument("--horizon-prediction", type=float,
-                           help="s de simulation couvertes par la prédiction de manœuvre du navire joué, de "
-                                f"{HORIZON_PREDICTION_MIN:g} à {HORIZON_PREDICTION_MAX:g}, multiple de "
-                                f"{ECHANTILLON_PREDICTION:g} (ex. {HORIZON_PREDICTION_DEFAUT:g}) ; absent ou 0 : "
-                                "sans prédiction (par défaut ; prédicteur supprimé en 0.7.0)")
     analyseur.add_argument("--enregistrements", metavar="DOSSIER",
                            help="dossier des enregistrements, où sont créés les dossiers de session (sessions/) ; "
                                 "absent : [chemins] enregistrements de config_locale.toml")
@@ -184,13 +171,12 @@ def _servir(args: argparse.Namespace, arguments: list[str]) -> int:
     pause = args.pause or exercice.pause
     duree = args.duree or 0.0
     periode_etats = PERIODE_ETATS if args.periode_etats is None else args.periode_etats
-    horizon = HORIZON_PREDICTION_SERVEUR if args.horizon_prediction is None else args.horizon_prediction
 
     session = None
     if enregistrements is not None:
         session = _creer_session(enregistrements, exercice, args, arguments, {
             "acceleration": acceleration, "pause": pause, "duree": duree, "periode_etats": periode_etats,
-            "horizon_prediction": horizon, "ecoute": args.ecoute or "127.0.0.1", "port_tcp": port_tcp,
+            "ecoute": args.ecoute or "127.0.0.1", "port_tcp": port_tcp,
             "port_udp": port_udp})
     try:
         # Boucle Selector, aussi sous Windows : la boucle Proactor y ferme pour toujours la socket d'écoute TCP dès
@@ -198,7 +184,7 @@ def _servir(args: argparse.Namespace, arguments: list[str]) -> int:
         return asyncio.run(_executer(
             exercice, ecoute=args.ecoute or "127.0.0.1", port_tcp=port_tcp, port_udp=port_udp,
             acceleration=acceleration, pause=pause, duree=duree, periode_etats=periode_etats,
-            horizon_prediction=horizon, session=session),
+            session=session),
             loop_factory=asyncio.SelectorEventLoop)
     finally:
         if session is not None:      # déjà fermée par _executer, sauf si la boucle asyncio n'a pas pu tourner
@@ -276,16 +262,6 @@ def _verifier_options(args: argparse.Namespace) -> str:
     if args.periode_etats is not None and not PERIODE_ETATS_MIN <= args.periode_etats <= PERIODE_ETATS_MAX:
         return (f"--periode-etats {args.periode_etats:g} : de {PERIODE_ETATS_MIN:g} à {PERIODE_ETATS_MAX:g} s "
                 "attendu")
-    horizon = args.horizon_prediction
-    if horizon is not None and horizon != 0.0:
-        attendu = (f"--horizon-prediction {horizon:g} : 0 (sans prédiction) ou de {HORIZON_PREDICTION_MIN:g} à "
-                   f"{HORIZON_PREDICTION_MAX:g} s, multiple de {ECHANTILLON_PREDICTION:g} s, attendu")
-        if not HORIZON_PREDICTION_MIN <= horizon <= HORIZON_PREDICTION_MAX:      # NaN compris
-            return attendu
-        try:
-            nombre_points(horizon, ECHANTILLON_PREDICTION)
-        except ValueError:
-            return attendu
     return ""
 
 
@@ -301,7 +277,7 @@ def _ports(args: argparse.Namespace) -> tuple[int, int]:
 
 
 async def _executer(exercice: Exercice, ecoute: str, port_tcp: int, port_udp: int, acceleration: float,
-                    pause: bool, duree: float, periode_etats: float, horizon_prediction: float,
+                    pause: bool, duree: float, periode_etats: float,
                     session: JournauxSession | None = None) -> int:
     """Boucle physique dans son thread, serveur réseau dans la boucle asyncio ; rend le code de sortie.
 
@@ -337,10 +313,9 @@ async def _executer(exercice: Exercice, ecoute: str, port_tcp: int, port_udp: in
     motif, code = "arrêt inattendu", 1
     try:
         try:
-            serveur = ServeurReseau(exercice, boucle, ecoute, port_tcp, port_udp, periode_etats, journal,
-                                    horizon_prediction)
+            serveur = ServeurReseau(exercice, boucle, ecoute, port_tcp, port_udp, periode_etats, journal)
             await serveur.demarrer()
-        except (OSError, ValueError) as panne:   # port pris, adresse inconnue ; zone ou prédiction trop grandes
+        except (OSError, ValueError) as panne:   # port pris, adresse inconnue ; zone trop grande
             motif, code = f"serveur réseau impossible à ouvrir ({ecoute}, TCP {port_tcp}, UDP {port_udp}) : {panne}", 2
             _sortie(motif, session, erreur=True)
             return 2
@@ -556,12 +531,6 @@ def _bilan(monde: Monde, boucle: BouclePhysique, serveur: ServeurReseau, ecoule:
         publication = "aucun état publié"
     _sortie(f"Réseau : {r.sessions} session(s), {r.refus} refus ; {r.ordres} ordres acceptés, {r.erreurs} erreurs ; "
             f"{publication}", session)
-    if r.predictions or r.pannes_prediction:
-        _sortie(f"Prédiction : {r.predictions} calculées ({r.predictions_absentes} absentes), {r.pannes_prediction} "
-                f"panne(s) de l'ouvrier ; calcul moyen {r.duree_prediction_moyenne * 1000:.0f} ms, "
-                f"max {r.duree_prediction_max * 1000:.0f} ms ; processeur de l'ouvrier {r.cpu_prediction:.2f} s "
-                f"({100.0 * r.cpu_prediction / ecoule if ecoule > 0.0 else 0.0:.0f} % d'un cœur) ; "
-                f"{r.datagrammes_prediction} datagrammes, {r.taille_prediction_max} octets au plus", session)
 
 
 # --- Essai J0 ----------------------------------------------------------------------------------------------

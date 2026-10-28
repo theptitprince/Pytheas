@@ -21,16 +21,17 @@ facultatif, nouveau message) garde la version.
 | 0.4.0 | Prédiction de manœuvre (`bienvenue.prediction`, `v_avant`, `v_arriere`, message `prediction`) ; vent et courant uniformes (message `environnement`, `accuse.environnement`, `etat.environnement`) ; forme canonique et trames d'exemple |
 | 0.5.0 | Navires à plusieurs lignes d'arbres et propulseurs latéraux : `navires.helices`, `navires.propulseurs`, commandes `regime_<nom>` et `propulseur_<nom>` (développement de `regime`, bornage à ±`ORDRE_PROPULSEUR_MAX`), `etat.regimes_ordonnes`, `etat.propulseurs` ; un navire sans hélice nommée ni propulseur garde les trames de la 0.4.0 |
 | 0.6.0 | Navires à hélices à pas variable, safrans séparés et propulseurs multiples : règle générale de développement des ordres sans suffixe (`barre`, `regime`, `pas`, `propulseur`) ; commandes `barre_<nom>`, `pas`, `pas_<nom>`, `drapeau_<nom>`, `propulseur` (bornage du pas à [`ORDRE_PAS_MIN`, `ORDRE_PAS_MAX`], drapeau à 0 ou 1) ; `navires.helices[].type`, `P_D_max` et `regime`, `navires.safrans`, `navires.transmetteur[].pas` ; `etat.barres_ordonnees`, `etat.pas_ordonnes`, `etat.pas`, `etat.drapeaux`, `etat.puissances` ; un navire à pas fixe sans safran nommé garde les trames de la 0.5.0, à l'octet près ; vent et courant réglés atteints en 60 s de temps simulé (rampe, § 8) : `etat.environnement` porte les valeurs effectives, `accuse.environnement` la cible ; prédiction coupée sans `--horizon-prediction` (`bienvenue.prediction` null), messages inchangés |
+| 0.7.0 (J4) | Marche arrière et machine : régimes signés (> 0 en avant, < 0 en arrière ; `navires.regime_min` < 0 pour un navire qui a de l'arrière ; crans arrière dans `navires.transmetteur`, régimes négatifs en tête) ; pas inversé (`navires.helices[].pas_min`, `ORDRE_PAS_MIN` −1) ; machine à modes des lignes à pas variable : `pas_<nom>` y est la position du levier, de −1 à +1, commandes `mode`, `mode_<nom>` (`MODE_COMBINE` 0, `MODE_MANOEUVRE` 1) ; `navires.air_lancement` ; `etat.regimes` = régime réel de la machine (plus de régime instantané), `etat.regimes_ordonnes` et `etat.pas_ordonnes` = consignes de la machine, `etat.leviers`, `etat.modes`, `etat.pression_air`, `etat.compresseurs_air`, `etat.alarmes_machine` ; un navire en marche avant garde les trames de la 0.6.0 aux champs ajoutés près ; prédiction de manœuvre supprimée (message `prediction`, `bienvenue.prediction`, `--horizon-prediction`, constantes de la prédiction ; décision d'ETDEL du 27/10/2026) |
 
 ## 1. Transport
 
 - **TCP**, port `PORT_TCP_DEFAUT` du serveur : une session par client. Messages fiables et ordonnés dans les deux
   sens : présentation, description du monde, ordres, réglages de la simulation et de l'environnement, accusés et
   erreurs.
-- **UDP**, port `PORT_UDP_DEFAUT` du serveur : états publiés toutes les `periode_etats` secondes d'horloge et
-  prédictions de manœuvre (perte tolérée, rien n'est renvoyé à la demande). Le client s'abonne en envoyant depuis sa
-  socket UDP un datagramme `abonnement` qui porte son jeton de session, vers le port UDP du serveur ; le serveur
-  envoie états et prédictions à l'adresse source de ce datagramme. Le client renouvelle l'abonnement toutes les
+- **UDP**, port `PORT_UDP_DEFAUT` du serveur : états publiés toutes les `periode_etats` secondes d'horloge (perte
+  tolérée, rien n'est renvoyé à la demande). Le client s'abonne en envoyant depuis sa socket UDP un datagramme
+  `abonnement` qui porte son jeton de session, vers le port UDP du serveur ; le serveur envoie les états à l'adresse
+  source de ce datagramme. Le client renouvelle l'abonnement toutes les
   `PERIODE_ABONNEMENT` secondes ; sans renouvellement pendant `DUREE_ABONNEMENT` secondes, il expire. Il prend fin
   avec la session TCP.
 - **Horloge** : une seule heure de simulation, celle du serveur (`heure` = `pas` × `dt`).
@@ -48,8 +49,9 @@ facultatif, nouveau message) garde la version.
   2⁵³ : Godot lit tous les nombres JSON en flottant double.
 - Unités SI ; angles en radians ; caps, routes et directions publiés dans [0, 2π[ ; positions dans le plan de calcul
   de la zone (`n` vers le Nord grille, `e` vers l'Est, en m ; cahier § 4.7) et en WGS84 (`lat`, `lon` en degrés
-  décimaux, positifs au Nord et à l'Est). Régimes en tr/s ; pas des hélices à pas variable en fraction de leur pas
-  maximal `P_D_max` ; puissances en kW (0.6.0). L'affichage marin (nœuds, degrés et minutes, tr/min, pas en %) est
+  décimaux, positifs au Nord et à l'Est). Régimes en tr/s, signés (0.7.0 : > 0 en avant, < 0 en arrière) ; pas des
+  hélices à pas variable en fraction de leur pas maximal `P_D_max` (négatif en pas inversé, 0.7.0) ; puissances en kW
+  (0.6.0) ; pressions en Pa (0.7.0). L'affichage marin (nœuds, degrés et minutes, tr/min, pas en %) est
   fait par les clients.
 - Objets et tableaux imbriqués sur `IMBRICATION_MAX` niveaux au plus.
 - Un champ inconnu est ignoré (ajout compatible) ; un `"type"` inconnu reçu par le serveur vaut une erreur.
@@ -60,8 +62,7 @@ facultatif, nouveau message) garde la version.
 1. client → serveur, TCP   bonjour
 2. serveur → client, TCP   bienvenue, puis zone, puis navires        (ou refus, puis fermeture)
 3. client → serveur, UDP   abonnement, puis toutes les PERIODE_ABONNEMENT s
-   serveur → client, UDP   etat, toutes les periode_etats s, tant que l'abonnement vit ;
-                           prediction, à chaque nouvelle prédiction et au moins toutes les PERIODE_PREDICTION s
+   serveur → client, UDP   etat, toutes les periode_etats s, tant que l'abonnement vit
 4. client → serveur, TCP   ordres, simulation, environnement
    serveur → client, TCP   accuse ou erreur, un par message, dans l'ordre
 5. client → serveur, TCP   au_revoir, ou simple fermeture ; à son arrêt, le serveur envoie fin à chaque client.
@@ -106,8 +107,9 @@ moitié.
    (marque d'ordre des octets), écrit `\ufeff` ou en octets `EF BB BF`, en tête d'une chaîne ou d'une clé en fait
    partie (`"\ufefftype"` n'est pas la clé `"type"`).
 2. Taille de la trame, sans fin de ligne finale : au plus `TAILLE_MAX_LIGNE` − 1 octets pour un message TCP, au plus
-   `TAILLE_MAX_DATAGRAMME` octets pour un message UDP (`abonnement`, `etat`, `prediction`).
-3. `"type"` présent : l'une des quinze chaînes des § 5 à 7.
+   `TAILLE_MAX_DATAGRAMME` octets pour un message UDP (`abonnement`, `etat`).
+3. `"type"` présent : l'une des quatorze chaînes des § 5 à 7 (`prediction`, retiré en 0.7.0, est un type
+   inconnu).
 4. Chaque champ **obligatoire** est présent ; chaque champ présent, obligatoire ou facultatif, a le type documenté ;
    `null` n'est admis que pour un champ « ou null » ; les contraintes documentées sont tenues.
 5. Les champs inconnus, à tout niveau d'un objet documenté, sont ignorés.
@@ -170,6 +172,7 @@ fermeture.
 ```json
 {"type": "ordres", "id": 12, "navire": "propre", "ordres": {"barre": 0.17, "regime": 1.2}}
 {"type": "ordres", "id": 31, "navire": "propre", "ordres": {"pas": 0.75, "drapeau_tribord": 1, "barre_babord": 0.1, "barre_tribord": 0.05, "propulseur": -0.5}}
+{"type": "ordres", "id": 40, "navire": "propre", "ordres": {"mode": 0, "pas": -0.6}}
 ```
 
 | Champ | Type | Présence (défaut) | Sens |
@@ -184,11 +187,13 @@ Commandes connues : celles de la liste `commandes` du navire (message `navires`)
 |---|---|---|
 | `"barre"` | rad | barre ordonnée, > 0 à tribord ; tous les safrans du même angle |
 | `"barre_<nom>"` | rad | (0.6.0) barre ordonnée du seul safran `<nom>` ; n'existe que pour un navire à safrans nommés (`safrans` du message `navires` : safrans séparés, braqués un à un) |
-| `"regime"` | tr/s | régime ordonné de toutes les lignes d'arbres à pas fixe ; un navire à pas variable n'en a pas (chaque ligne embrayée tourne à son régime constant) |
-| `"regime_<nom>"` | tr/s | (0.5.0) régime ordonné de la seule ligne d'arbres `<nom>` ; n'existe que pour un navire à hélices nommées à pas fixe (`helices` du message `navires`) |
-| `"pas"` | fraction de `P_D_max`, de 0 à 1 | (0.6.0) pas ordonné de toutes les lignes à pas variable (`helices` du message `navires`, `type` `"CPP"`) : fraction du pas maximal en avant `P_D_max` de chaque hélice ; pas de valeur négative avant le pas inversé (marche arrière : J4) |
-| `"pas_<nom>"` | fraction de `P_D_max`, de 0 à 1 | (0.6.0) pas ordonné de la seule ligne à pas variable `<nom>` |
+| `"regime"` | tr/s, signé | régime ordonné de toutes les lignes d'arbres à pas fixe ; (0.7.0) > 0 en avant, < 0 en arrière, de `regime_min` à `regime_max` (message `navires`) ; c'est la consigne de la machine, que le régime réel (`etat.regimes`) suit avec sa dynamique (inversion, air de lancement, programme de charge) ; un navire à pas variable n'en a pas |
+| `"regime_<nom>"` | tr/s, signé | (0.5.0) régime ordonné de la seule ligne d'arbres `<nom>` ; n'existe que pour un navire à hélices nommées à pas fixe (`helices` du message `navires`) |
+| `"pas"` | fraction de `P_D_max`, ou levier | (0.6.0) pas ordonné de toutes les lignes à pas variable (`helices` du message `navires`, `type` `"CPP"`) : fraction du pas maximal en avant `P_D_max` de chaque hélice, de 0 à 1 ; (0.7.0) machine à modes (`mode_<nom>` parmi les `commandes`) : position du levier de chaque ligne, de −1 (arrière toute) à +1 (avant toute), voir `pas_<nom>` ; machine sans mode à pas inversé : négatif jusqu'au `pas_min` de la ligne |
+| `"pas_<nom>"` | fraction de `P_D_max`, ou levier | (0.6.0) pas ordonné de la seule ligne à pas variable `<nom>`, de 0 à 1 ; (0.7.0) machine à modes : **position du levier** de la ligne, de −1 à +1 : en mode manœuvre, le pas ordonné vaut le levier en avant (comme en 0.6.0) et levier·\|`pas_min`\| en arrière, au régime constant ; en mode combiné, le combinateur de la machine tire du levier la consigne de régime et de pas ; machine sans mode : pas ordonné, de `pas_min` (0 sans pas inversé) à 1 |
 | `"drapeau_<nom>"` | 0 ou 1 | (0.6.0) 1 : ligne à pas variable `<nom>` débrayée, hélice en drapeau ; 0 : embrayée, à son régime constant ; sans ordre commun (aucun `"drapeau"`) |
+| `"mode"` | 0 ou 1 | (0.7.0) mode de toutes les lignes d'une machine à modes (`mode_<nom>` parmi les `commandes`) |
+| `"mode_<nom>"` | 0 ou 1 | (0.7.0) mode de commande de la ligne à pas variable `<nom>` : `MODE_COMBINE` (0 : combinateur, régime et pas tirés du levier) ou `MODE_MANOEUVRE` (1 : régime constant, le levier donne le pas) ; sans ordre, le mode par défaut de la machine du navire (publié dans `etat.modes`) ; le levier `pas_<nom>` garde sa position d'un mode à l'autre |
 | `"propulseur"` | sans dimension, de −1 à +1 | (0.6.0) ordre de tous les propulseurs latéraux ; n'existe que pour un navire à deux propulseurs ou plus |
 | `"propulseur_<nom>"` | sans dimension, de −1 à +1 | (0.5.0) ordre du propulseur latéral `<nom>` (`propulseurs` du message `navires`) : fraction de son régime maximal ; > 0 pousse vers tribord (pour un propulseur sur l'avant, l'avant abat sur tribord) ; la poussée suit ordre·\|ordre\| |
 
@@ -198,13 +203,15 @@ toutes les pièces nommées de sa famille, et le serveur le **développe** dès 
 pièce, de même valeur ; un ordre suffixé présent dans le même message l'emporte sur ce développement
 (`{"regime": 1.5, "regime_tribord": 0.0}` donne `regime_babord` 1,5 et `regime_tribord` 0). Familles : `barre` en
 `barre_<nom>` (safrans nommés), `regime` en `regime_<nom>` (hélices nommées à pas fixe), `pas` en `pas_<nom>` (hélices
-à pas variable), `propulseur` en `propulseur_<nom>` (deux propulseurs ou plus). Les ordres en cours, l'accusé, le
+à pas variable), `mode` en `mode_<nom>` (0.7.0, machine à modes),
+`propulseur` en `propulseur_<nom>` (deux propulseurs ou plus). Les ordres en cours, l'accusé, le
 journal et le rejeu ne portent alors que des ordres suffixés pour ces familles. Un navire sans pièce nommée n'a que
 `barre` et `regime` (comportement de la 0.4.0) ; un navire à un seul propulseur n'a que `propulseur_<nom>` (0.5.0).
 **Bornage** : une valeur hors limites est bornée (barres, `barre` comme `barre_<nom>`, à ±`barre_max` ; régimes,
-`regime` comme `regime_<nom>`, à [`regime_min`, `regime_max`] ; pas à [`ORDRE_PAS_MIN`, `ORDRE_PAS_MAX`] ; propulseurs
-à ±`ORDRE_PROPULSEUR_MAX`) ; un drapeau est ramené à 0 ou 1 (borné à [0, 1], puis 1 dès 0,5) ; l'accusé rend les
-valeurs retenues, après développement et bornage. Appliqués au début du pas suivant et journalisés avec son numéro
+`regime` comme `regime_<nom>`, à [`regime_min`, `regime_max`] ; pas de chaque ligne à [`ORDRE_PAS_MIN`,
+`ORDRE_PAS_MAX`] pour une machine à modes (levier, 0.7.0), sinon à [`pas_min` de la ligne, `ORDRE_PAS_MAX`] ([0, 1]
+sans pas inversé) ; propulseurs à ±`ORDRE_PROPULSEUR_MAX`) ; un drapeau ou un mode est ramené à 0 ou 1 (borné à [0, 1], puis 1 dès 0,5) ; l'accusé rend
+les valeurs retenues, après développement et bornage. Appliqués au début du pas suivant et journalisés avec son numéro
 (cahier § 4.8).
 
 ### simulation
@@ -257,7 +264,7 @@ ferme la session, sans réponse.
 ### bienvenue
 
 ```json
-{"type": "bienvenue", "protocole": 0, "serveur": "pytheas", "version": "0.4.0", "session": "<32 chiffres hexadécimaux>", "port_udp": 47301, "dt": 0.02, "periode_etats": 0.1, "scenario": {"nom": "essai_libre", "titre": "..."}, "navire_joue": "propre", "prediction": {"horizon": 600.0, "echantillon": 5.0}}
+{"type": "bienvenue", "protocole": 0, "serveur": "pytheas", "version": "0.4.0", "session": "<32 chiffres hexadécimaux>", "port_udp": 47301, "dt": 0.02, "periode_etats": 0.1, "scenario": {"nom": "essai_libre", "titre": "..."}, "navire_joue": "propre"}
 ```
 
 | Champ | Type | Présence (défaut) | Sens |
@@ -271,7 +278,10 @@ ferme la session, sans réponse.
 | periode_etats | nombre > 0 | obligatoire | s d'horloge entre deux états publiés |
 | scenario | objet `{nom, titre}` | obligatoire | `nom` : chaîne, obligatoire ; `titre` : chaîne, facultatif (défaut : la valeur de `nom`) |
 | navire_joue | chaîne | obligatoire | navire commandé par le poste |
-| prediction | objet `{horizon, echantillon}` ou null | facultatif (`null`) | `null` : le serveur ne prédit pas (cas par défaut depuis la 0.6.0 : il ne prédit que lancé avec `--horizon-prediction`, comme dans l'exemple ci-dessus, `--horizon-prediction 600`) ; sinon `horizon` (nombre > 0, s de simulation couvertes par chaque prédiction) et `echantillon` (nombre > 0, s entre deux points) ; un poste ne montre pas de prédiction au-delà de l'horizon |
+
+Le champ `prediction` (objet `{horizon, echantillon}` ou null) des serveurs 0.4.0 à 0.6.0 est retiré en 0.7.0 avec le
+prédicteur dynamique (décision d'ETDEL du 27/10/2026 : le serveur est le monde réel simulé en direct ; le prédicteur
+ECDIS est tracé par le poste à partir de l'état) : d'un ancien serveur, c'est un champ inconnu, ignoré (règle 5).
 
 ### refus
 
@@ -315,10 +325,17 @@ Navire à deux lignes d'arbres nommées et un propulseur d'étrave (0.5.0), cham
 ```
 
 Navire à deux lignes à pas variable, deux safrans séparés et trois propulseurs d'étrave (0.6.0), champs ajoutés ou
-complétés :
+complétés (0.7.0 : `pas_min` des hélices, `mode`, `mode_<nom>` parmi les commandes, crans arrière du
+transmetteur en levier négatif) :
 
 ```
 {..., "transmetteur": [{"position": "stop", "libelle": "Stop", "regime": 2.5, "pas": 0.0}, {"position": "demi_avant", "libelle": "Demi en avant", "regime": 2.5, "pas": 0.5}, ...], "commandes": ["barre", "barre_babord", "barre_tribord", "pas", "pas_babord", "pas_tribord", "drapeau_babord", "drapeau_tribord", "propulseur", "propulseur_etrave_1", "propulseur_etrave_2", "propulseur_etrave_3"], "helices": [{"nom": "babord", "y": -5.0, "type": "CPP", "P_D_max": 1.2, "regime": 2.5}, {"nom": "tribord", "y": 5.0, "type": "CPP", "P_D_max": 1.2, "regime": 2.5}], "safrans": [{"nom": "babord", "y": -5.0}, {"nom": "tribord", "y": 5.0}], "propulseurs": [{"nom": "etrave_1", "x": 88.0, "poussee_max": 288000.0}, ...]}
+```
+
+Navire réversible à crans arrière et air de lancement (0.7.0, KVLCC2), champs ajoutés ou complétés :
+
+```
+{..., "regime_min": -1.145, "regime_max": 1.2717, "transmetteur": [{"position": "arriere_toute", "libelle": "En arrière toute", "regime": -1.145}, ..., {"position": "stop", "libelle": "Stop", "regime": 0.0}, ...], "air_lancement": {"pression_max": 3000000.0, "pression_min": 1000000.0, "pression_alarme": 1500000.0}}
 ```
 
 `navires` : tableau d'objets, un par navire de l'exercice, dans l'ordre du scénario.
@@ -335,14 +352,16 @@ complétés :
 | nombre_safrans, nombre_helices | entiers | obligatoires | |
 | barre_max | nombre ≥ 0 | obligatoire | rad |
 | vitesse_barre | nombre | obligatoire | rad/s |
-| regime_min, regime_max | nombres, `regime_min` ≤ `regime_max` | obligatoires | tr/s ; `regime_min` vaut 0 en J1b (marche arrière : J4) ; un navire à pas variable n'a pas d'ordre `regime` : ces bornes encadrent alors le régime constant de ses lignes |
-| transmetteur | tableau d'objets `{position, libelle, regime, pas}`, régimes non décroissants | obligatoire | positions du transmetteur d'ordres, communes à toutes les lignes d'arbres ; `position` : chaîne, obligatoire ; `libelle` : chaîne, facultatif (la valeur de `position`) ; `regime` : nombre (tr/s), obligatoire ; `pas` : nombre ou null, facultatif (`null`) : (0.6.0) navire à pas variable, pas de la position, fraction de `P_D_max`, `regime` y étant le régime constant des lignes ; `null` : navire à pas fixe |
+| regime_min, regime_max | nombres, `regime_min` ≤ `regime_max` | obligatoires | tr/s, bornes des ordres de régime ; `regime_min` vaut 0 sans marche arrière (J1b à 0.6.0) et est négatif (0.7.0) pour un navire qui a de l'arrière (régime d'En arrière toute, ou fin de course du levier en arrière) ; un navire à pas variable n'a pas d'ordre `regime` : ces bornes encadrent alors le régime constant de ses lignes (`regime_min` 0, la marche arrière se faisant au pas) |
+| transmetteur | tableau d'objets `{position, libelle, regime, pas}`, régimes non décroissants | obligatoire | positions du transmetteur d'ordres, communes à toutes les lignes d'arbres ; `position` : chaîne, obligatoire ; `libelle` : chaîne, facultatif (la valeur de `position`) ; `regime` : nombre (tr/s), obligatoire ; `pas` : nombre ou null, facultatif (`null`) : (0.6.0) navire à pas variable, valeur de l'ordre `pas` à la position (pas, fraction de `P_D_max` ; levier d'une machine à modes, 0.7.0), `regime` y étant le régime constant des lignes ; `null` : navire à pas fixe. (0.7.0) Crans arrière : régimes négatifs (pas fixe) ou pas négatifs (pas variable), avant le Stop, l'arrière toute en tête |
 | commandes | tableau de chaînes | obligatoire | commandes que le navire accepte dans `ordres` (§ 5) |
-| helices | tableau d'objets `{nom, y, type, P_D_max, regime}` | facultatif (`[]`) | (0.5.0) lignes d'arbres nommées, dans l'ordre des tableaux de régimes de l'état : `nom` (chaîne, obligatoire) donne la commande `regime_<nom>` (`pas_<nom>` et `drapeau_<nom>` à pas variable) ; `y` (nombre, obligatoire) : m, position transversale de l'hélice, > 0 à tribord ; (0.6.0) `type` (chaîne, facultatif, `"FPP"`) : `"FPP"` (`HELICE_PAS_FIXE`) ou `"CPP"` (`HELICE_PAS_VARIABLE`), un autre type étant lu tel quel ; `P_D_max` (nombre ou null, facultatif, `null`) : pas maximal en avant d'une hélice à pas variable (rapport pas/diamètre), unité des ordres de pas ; `regime` (nombre ou null, facultatif, `null`) : tr/s, régime constant de la ligne embrayée d'une hélice à pas variable. `[]` : hélice(s) sans nom, commandées par `regime` seulement |
+| helices | tableau d'objets `{nom, y, type, P_D_max, regime, pas_min}` | facultatif (`[]`) | (0.5.0) lignes d'arbres nommées, dans l'ordre des tableaux de régimes de l'état : `nom` (chaîne, obligatoire) donne la commande `regime_<nom>` (`pas_<nom>` et `drapeau_<nom>` à pas variable) ; `y` (nombre, obligatoire) : m, position transversale de l'hélice, > 0 à tribord ; (0.6.0) `type` (chaîne, facultatif, `"FPP"`) : `"FPP"` (`HELICE_PAS_FIXE`) ou `"CPP"` (`HELICE_PAS_VARIABLE`), un autre type étant lu tel quel ; `P_D_max` (nombre ou null, facultatif, `null`) : pas maximal en avant d'une hélice à pas variable (rapport pas/diamètre), unité des ordres de pas ; `regime` (nombre ou null, facultatif, `null`) : tr/s, régime constant de la ligne embrayée d'une hélice à pas variable (mode manœuvre) ; (0.7.0) `pas_min` (nombre ou null, facultatif, `null`) : pas arrière maximal d'une hélice à pas variable, fraction de `P_D_max`, de `ORDRE_PAS_MIN` à 0 : pas au levier −1 en mode manœuvre (machine à modes), sinon borne basse de ses ordres de pas (`null` : pas inversé impossible). `[]` : hélice(s) sans nom, commandées par `regime` seulement |
 | safrans | tableau d'objets `{nom, y}` | facultatif (`[]`) | (0.6.0) safrans nommés (séparés, braqués un à un), dans l'ordre de `barres` et de `barres_ordonnees` de l'état : `nom` (chaîne, obligatoire) donne la commande `barre_<nom>` ; `y` (nombre, obligatoire) : m, position transversale du safran, > 0 à tribord. `[]` : barre commune, commandée par `barre` seulement |
 | propulseurs | tableau d'objets `{nom, x, poussee_max}` | facultatif (`[]`) | (0.5.0) propulseurs latéraux commandables : `nom` (chaîne, obligatoire) donne la commande `propulseur_<nom>` ; `x` (nombre, obligatoire) : m, position longitudinale depuis le milieu de Lpp, > 0 vers l'avant ; `poussee_max` (nombre, obligatoire) : N, poussée à l'ordre ±1, navire stoppé |
+| air_lancement | objet `{pression_max, pression_min, pression_alarme}` ou null | facultatif (`null`) | (0.7.0) bouteilles d'air de lancement de la machine : trois nombres > 0, Pa, `pression_min` ≤ `pression_alarme` ≤ `pression_max` : pression des bouteilles pleines, pression sous laquelle un lancement est refusé, seuil de l'alarme de basse pression ; `null` : pas d'air de lancement modélisé (etat.pression_air toujours null) |
 
-Un navire sans hélice nommée ni propulseur est décrit sans les champs `helices` et `propulseurs` : sa description
+Les ajouts de la 0.7.0 (`pas_min`, `air_lancement`) ne sont publiés que pour un navire qui en a ; les crans arrière
+changent les valeurs de `regime_min` et de `transmetteur`, pas la forme. Un navire sans hélice nommée ni propulseur est décrit sans les champs `helices` et `propulseurs` : sa description
 est celle de la 0.4.0. Un navire à pas fixe sans safran nommé est décrit sans les ajouts de la 0.6.0 (`type`,
 `P_D_max` et `regime` de ses hélices, `safrans`, `pas` de son transmetteur) : sa description est celle de la 0.5.0, à
 l'octet près.
@@ -420,6 +439,18 @@ navire (ligne tribord en drapeau) :
 {..., "barre_ordonnee": 0.075, "barres": [0.07, 0.05], "barres_ordonnees": [0.1, 0.05], "regime_ordonne": 1.25, "regimes": [2.5, 0.0], "regimes_ordonnes": [2.5, 0.0], "pas_ordonnes": [0.75, 0.75], "pas": [0.72, 0.75], "drapeaux": [false, true], "puissances": [9500.0, 0.0], "propulseurs": [...], "alertes": []}
 ```
 
+Navire réversible à air de lancement (0.7.0, KVLCC2 en inversion), champs ajoutés à chaque navire :
+
+```
+{..., "regime_ordonne": -0.6333, "regimes": [0.21], "pression_air": 2833000.0, "compresseurs_air": false, "alarmes_machine": [], "alertes": []}
+```
+
+Navire à pas variable, machine à modes, en mode combiné (0.7.0), champs ajoutés ou complétés :
+
+```
+{..., "regimes_ordonnes": [2.0154, 2.0154], "regimes": [1.98, 2.01], "pas_ordonnes": [-0.62, -0.62], "pas": [-0.4, -0.41], "leviers": [-0.6, -0.6], "modes": ["combine", "combine"], "alertes": []}
+```
+
 Chaque navire :
 
 | Champ | Type | Présence (défaut) | Sens |
@@ -437,12 +468,17 @@ Chaque navire :
 | barres | tableau de (nombre ou null) | obligatoire | rad, barre réelle de chaque safran |
 | barres_ordonnees | tableau de (nombre ou null) | facultatif (`barre_ordonnee` répétée autant de fois que `barres` a d'éléments) | (0.6.0) rad, barre ordonnée de chaque safran, dans l'ordre de `barres` (et de `safrans` du message `navires`) ; publié pour un navire à safrans nommés |
 | regime_ordonne | nombre ou null | obligatoire | tr/s ; navire à hélices nommées : moyenne des régimes ordonnés de ses lignes d'arbres |
-| regimes | tableau de (nombre ou null) | obligatoire | tr/s, régime réel de chaque hélice |
-| regimes_ordonnes | tableau de (nombre ou null) | facultatif (`regime_ordonne` répété autant de fois que `regimes` a d'éléments) | (0.5.0) tr/s, régime ordonné de chaque hélice, dans l'ordre de `regimes` (et de `helices` du message `navires`) ; publié pour un navire à hélices nommées ; à pas variable (0.6.0) : régime constant de la ligne embrayée, 0 pour une ligne en drapeau |
-| pas_ordonnes, pas | tableaux de (nombre ou null) | facultatifs (`[]`) | (0.6.0) navire à pas variable, par hélice dans l'ordre de `regimes` : pas ordonné et pas réel, fractions de `P_D_max` (le pas réel est le pas effectif, réduit au besoin par le limiteur de charge de la machine) |
+| regimes | tableau de (nombre ou null) | obligatoire | tr/s, régime réel de chaque hélice ; (0.7.0) signé, > 0 en avant, < 0 en arrière ; celui de la machine dynamique, qui suit la consigne (plus de régime instantané) |
+| regimes_ordonnes | tableau de (nombre ou null) | facultatif (`regime_ordonne` répété autant de fois que `regimes` a d'éléments) | (0.5.0) tr/s, régime ordonné de chaque hélice, dans l'ordre de `regimes` (et de `helices` du message `navires`) ; publié pour un navire à hélices nommées ; à pas variable (0.6.0) : régime constant de la ligne embrayée, 0 pour une ligne en drapeau ; (0.7.0) consigne de régime de la machine : l'ordre (pas fixe), le régime constant (mode manœuvre) ou celui du combinateur (mode combiné) |
+| pas_ordonnes, pas | tableaux de (nombre ou null) | facultatifs (`[]`) | (0.6.0) navire à pas variable, par hélice dans l'ordre de `regimes` : pas ordonné et pas réel, fractions de `P_D_max` (le pas réel est le pas effectif, réduit au besoin par le limiteur de charge de la machine) ; (0.7.0) négatifs en pas inversé ; machine à modes : le pas ordonné est la consigne de pas de la machine (tirée du levier par le mode manœuvre ou par le combinateur), le levier étant publié dans `leviers` |
 | drapeaux | tableau de booléens | facultatif (`[]`) | (0.6.0) navire à pas variable, par hélice dans l'ordre de `regimes` : `true` pour une ligne débrayée, hélice en drapeau (ordre `drapeau_<nom>`) |
 | puissances | tableau de (nombre ou null) | facultatif (`[]`) | (0.6.0) navire à pas variable, par hélice dans l'ordre de `regimes` : kW, puissance absorbée par l'hélice (2π·n·Q) ; absent si le modèle ne la calcule pas |
 | propulseurs | tableau d'objets `{nom, ordre, reel}` | facultatif (`[]`) | (0.5.0) propulseurs latéraux, dans l'ordre de `propulseurs` du message `navires` : `nom` (chaîne, obligatoire) ; `ordre` (nombre ou null, obligatoire) : ordre en cours, de −1 à +1 ; `reel` (nombre ou null, obligatoire) : ordre réel, qui suit l'ordre avec la montée de la poussée |
+| leviers | tableau de (nombre ou null) | facultatif (`[]`) | (0.7.0) navire à pas variable à machine à modes, par ligne dans l'ordre des lignes qui ont un mode (`mode_<nom>` parmi les commandes, ordre de `helices`) : position du levier (ordre `pas_<nom>`), de −1 à +1 |
+| modes | tableau de chaînes | facultatif (`[]`) | (0.7.0) même navire, mêmes lignes : mode en vigueur, parmi `MODES_PAS_VARIABLE` (`"combine"`, `"manoeuvre"`) ; un autre mode est lu tel quel |
+| pression_air | nombre ou null | facultatif (`null`) | (0.7.0) Pa, pression des bouteilles d'air de lancement ; `null` : pas d'air de lancement modélisé (`navires.air_lancement` null) |
+| compresseurs_air | booléen | facultatif (`false`) | (0.7.0) compresseurs d'air de lancement en marche |
+| alarmes_machine | tableau de chaînes | facultatif (`[]`) | (0.7.0) alarmes de la machine en cours, parmi `ALARMES_MACHINE` (`"air_bas"` : pression d'air sous `pression_alarme` ; `"lancement_refuse"` : lancement refusé, pression sous `pression_min`, ou échoué) ; une autre alarme est lue telle quelle ; vide en temps normal |
 | alertes | tableau de chaînes | obligatoire | parmi `ALERTES` ; vide en temps normal |
 
 - Le client écarte un état dont le pas est inférieur au dernier reçu (datagrammes déréglés) ; un pas égal est normal
@@ -462,35 +498,20 @@ Chaque navire :
   `barres_ordonnees` que pour un navire à safrans nommés, les quatre autres que pour un navire à pas variable
   (`puissances` seulement si le modèle physique la calcule) ; un navire à pas fixe sans safran nommé publie exactement
   l'état de la 0.5.0. La forme canonique les complète toujours de leur défaut.
+- `leviers`, `modes`, `pression_air`, `compresseurs_air`, `alarmes_machine` (0.7.0) : le serveur ne publie `leviers`
+  et `modes` que pour un navire à pas variable dont la machine a des modes, `pression_air`, `compresseurs_air` et
+  `alarmes_machine` que pour un navire à air de lancement ; un navire en
+  marche avant garde l'état de la 0.6.0 aux champs ajoutés près (les régimes réels suivent maintenant la dynamique de
+  la machine). La forme canonique les complète toujours de leur défaut.
 
-### prediction (serveur → client)
+### prediction (retiré en 0.7.0)
 
-```
-{"type": "prediction", "numero": 57, "pas": 1234, "heure": 24.68, "navire": "propre", "echantillon": 5.0, "points": [[n, e, cap_grille], ...]}
-```
-
-| Champ | Type | Présence (défaut) | Sens |
-|---|---|---|---|
-| numero | entier | obligatoire | croît à chaque nouvelle prédiction de la session |
-| pas | entier | obligatoire | pas de l'état de départ |
-| heure | nombre | obligatoire | s de simulation de l'état de départ |
-| navire | chaîne | obligatoire | navire joué |
-| echantillon | nombre > 0 | obligatoire | s de simulation entre deux points |
-| points | tableau non vide de `[n, e, cap_grille]`, trois nombres chacun (jamais null) | obligatoire | m, m, rad (plan de calcul) ; le cap peut sortir de [0, 2π[ d'un arrondi |
-
-Prédiction de manœuvre (0.4.0) du navire joué, seulement si le serveur est lancé avec `--horizon-prediction`
-(0.6.0 : coupée par défaut, décision d'ETDEL du 27/10/2026 ; le prédicteur dynamique est supprimé en 0.7.0) :
-simulation accélérée, avec le modèle physique de l'exercice, depuis l'état du pas `pas`, les ordres et les réglages
-d'environnement en cours tenus constants (ordres et réglages acceptés et pas encore appliqués compris, en pause
-notamment ; pour l'environnement, la cible retenue dès l'état de départ, sans la rampe de 60 s du § 8). `points[k]` est la position prédite à `heure` +
-k·`echantillon` (`points[0]` : l'état de départ), jusqu'à l'horizon annoncé par `bienvenue`. Le client garde la
-prédiction de plus grand `numero` (un pas égal est normal : ordres changés en pause). Envoyée à chaque abonné dès
-qu'elle est prête, la dernière renvoyée toutes les `PERIODE_PREDICTION` s d'horloge, et aussitôt à un nouvel abonné.
-Une nouvelle prédiction part à chaque changement d'ordres ou d'environnement accepté, et dès que
-`PERIODE_PREDICTION` s de simulation se sont écoulées ; le serveur espace ses calculs d'un repos d'horloge au moins
-égal à leur durée, d'où un écart plus long en accéléré, qui dépend du navire et de ses ordres (à ×20 sur le PC de
-développement : environ 6,5 s de simulation pour le KVLCC2, environ 15 s pour le ferry classe E-Flexer, dont chaque
-calcul dure plus du double). Un point non fini (calcul divergent) rend toute la prédiction absente : rien n'est envoyé.
+Le message UDP `prediction` (prédiction de manœuvre du navire joué, calculée par simulation accélérée dans un
+processus ouvrier du serveur lancé avec `--horizon-prediction`, de la 0.4.0 à la 0.6.0) est retiré en 0.7.0, avec
+l'option, le champ `bienvenue.prediction` et les constantes `HORIZON_PREDICTION_DEFAUT`, `ECHANTILLON_PREDICTION` et
+`PERIODE_PREDICTION` (décision d'ETDEL du 27/10/2026). Reçu d'un ancien serveur, c'est un type inconnu : la trame est
+refusée et le datagramme ignoré (§ 10). Le prédicteur ECDIS (arc à vitesse et taux de giration constants) est tracé
+par le poste à partir de `u`, `v`, `r` et du cap de l'état.
 
 ## 8. Environnement : vent et courant uniformes
 
@@ -539,24 +560,25 @@ calcul dure plus du double). Un point non fini (calcul divergent) rend toute la 
 | PERIODE_ETATS | 0.1 | s d'horloge entre deux états (10 Hz) |
 | PERIODE_ABONNEMENT, DUREE_ABONNEMENT | 1.0, 5.0 | s : renouvellement, expiration de l'abonnement UDP |
 | VITESSE_ROUTE_MIN | 0.01 | m/s : en dessous, la route fond vaut `null` |
-| HORIZON_PREDICTION_DEFAUT | 600.0 | s de simulation couvertes par une prédiction (horizon de référence ; depuis la 0.6.0, le serveur ne prédit que lancé avec `--horizon-prediction`) |
-| ECHANTILLON_PREDICTION | 5.0 | s de simulation entre deux points d'une prédiction |
-| PERIODE_PREDICTION | 1.0 | s : nouvelle prédiction dès qu'autant de simulation s'est écoulée ; renvoi |
 | VENT_MAX | 50.0 | m/s, vitesse maximale du vent réglé |
 | COURANT_MAX | 5.0 | m/s, vitesse maximale du courant réglé |
 | ORDRE_PROPULSEUR_MAX | 1.0 | ordre d'un propulseur latéral (fraction de son régime maximal), borné à ±ORDRE_PROPULSEUR_MAX (0.5.0) |
-| ORDRE_PAS_MIN, ORDRE_PAS_MAX | 0.0, 1.0 | pas ordonné d'une hélice à pas variable (fraction de `P_D_max`), borné à [ORDRE_PAS_MIN, ORDRE_PAS_MAX] (0.6.0 ; pas inversé : J4) |
+| ORDRE_PAS_MIN, ORDRE_PAS_MAX | -1.0, 1.0 | bornes de l'ordre `pas` d'une hélice à pas variable : levier d'une machine à modes ; sinon pas ordonné (fraction de `P_D_max`), borné à [`pas_min`, ORDRE_PAS_MAX], `pas_min` dans [ORDRE_PAS_MIN, 0] (0.7.0 ; ORDRE_PAS_MIN valait 0.0 en 0.6.0) |
+| MODE_COMBINE, MODE_MANOEUVRE | 0.0, 1.0 | codes de l'ordre `mode_<nom>` (0.7.0) |
+| MODES_PAS_VARIABLE | `combine`, `manoeuvre` | noms des modes (`etat.modes`), dans l'ordre de leur code (0.7.0) |
 | HELICE_PAS_FIXE, HELICE_PAS_VARIABLE | `FPP`, `CPP` | types d'hélice (`helices[].type` du message `navires`, 0.6.0) |
 | ENTIER_MAX | 9007199254740991 | 2⁵³ − 1 : plus grand entier du protocole |
 | IMBRICATION_MAX | 32 | niveaux d'objets et de tableaux d'une trame, l'objet du message compris (les messages en emploient 5 au plus ; Godot 4.7.2 refuse au-delà d'environ 1 000, Python lit jusqu'à environ 10⁴) |
 | GENRES_BALISES | `laterale_babord`, `laterale_tribord`, `cardinale_nord`, `cardinale_est`, `cardinale_sud`, `cardinale_ouest`, `danger_isole`, `eaux_saines`, `speciale` | balisage AISM, région A |
 | ALERTES | `a_terre`, `hors_zone` | un point de la carène est dans une terre ; le milieu est hors de l'emprise |
+| ALARMES_MACHINE | `air_bas`, `lancement_refuse` | pression d'air de lancement sous le seuil d'alarme ; lancement refusé ou échoué (0.7.0) |
 
 ## 10. Bornes et contrôles du serveur
 
 Ce que vérifie le serveur au-delà de la lecture (§ 4.2) : nom de navire et commandes connus (`ordres`, après le
 développement des ordres sans suffixe pour un navire à pièces nommées), accélération au plus 20 (`simulation`),
-bornage des valeurs (`ordres` : barres, régimes, pas, drapeaux, propulseurs ; `environnement`), jeton connu
+bornage des valeurs (`ordres` : barres, régimes, pas, drapeaux, modes, propulseurs ; `environnement`), jeton
+connu
 (`abonnement`). Une trame
 invalide ou refusée par ces contrôles vaut `erreur` (avec l'`id` du message s'il est lisible), et la session
 continue ; une ligne trop longue vaut `erreur` puis fermeture (la suite du flux ne se resynchronise pas) ; un
@@ -572,8 +594,8 @@ Dossier `pytheas/commun/exemples_protocole/` (versionné) : un fichier JSON par 
   "..."}` ; les deux mises en œuvre doivent les refuser (le motif décrit la règle enfreinte ; le texte exact de
   l'erreur est libre).
 
-Chaque type de message y figure au moins une fois. Les trames tirées du serveur (état, prédiction, description du
-navire) y ont leurs nombres arrondis à 12 chiffres significatifs (§ 4.4). Les ajouts de la 0.5.0 ont les leurs.
+Chaque type de message y figure au moins une fois. Les trames tirées du serveur (état, description du navire) y ont
+leurs nombres arrondis à 12 chiffres significatifs (§ 4.4). Les ajouts de la 0.5.0 ont les leurs.
 `navires_bihelice` est le message `navires` du serveur pour le scénario `essai_ferry_libre` (navire
 `ferry_hiroshima`), au champ inconnu `sens` près, à 12 chiffres significatifs : il est à régénérer à chaque
 changement de `bibliotheque/navires/ferry_hiroshima/navire.toml` qui touche la description du navire (dimensions,
@@ -594,7 +616,18 @@ chaque changement de `bibliotheque/navires/ferry_eflexer/navire.toml` ou de sa p
 `etat_puissances_booleen`, `etat_barres_ordonnees_null` en dérivent (une seule règle enfreinte chacun) : à
 régénérer avec eux pour rester lisibles, leur refus n'en dépend pas. Les formes canoniques des
 trames antérieures ont gagné les défauts des champs de la 0.6.0 (§ 4.3) : leurs `lu` sont complétés, leurs trames
-n'ont pas changé. Essais : Python,
+n'ont pas changé. Ajouts de la 0.7.0 (valeurs du serveur réel au moment de leur création, de
+l'illustration ensuite : elles ne sont pas régénérées par les essais) : `navires_air_lancement` (KVLCC2 : crans arrière,
+`regime_min` négatif, `air_lancement`), `etat_machine` (KVLCC2 en inversion : régime réel négatif, `pression_air`,
+`compresseurs_air`, `alarmes_machine`), `ordres_mode`, `accuse_ordres_mode` et `etat_modes` (E-Flexer en mode
+combiné, levier en arrière : `leviers`, `modes`, consignes du combinateur) ; refus `etat_pression_air_chaine`,
+`etat_compresseurs_air_nombre`, `etat_alarmes_machine_objet`, `etat_modes_nombre`, `etat_leviers_booleen`,
+`navires_air_lancement_ordre`, `navires_air_lancement_sans_pression_min`, `navires_helice_pas_min_chaine` ;
+`prediction_type_retire` (message `prediction` d'un ancien serveur, refusé) ; `bienvenue_serveur_avec_prediction`
+(champ `prediction` d'un ancien serveur, ignoré). `navires_bihelice`, `navires_pas_variable`, `etat_pas_variable` et
+`etat_pas_variable_divergent` sont régénérés avec la machine réelle (0.7.0) ; un nombre si petit que son écriture à 12
+chiffres sortirait du domaine de lecture exacte (§ 4.4) y est écrit avec moins de chiffres. Les formes canoniques des
+trames antérieures ont gagné les défauts des champs de la 0.7.0. Essais : Python,
 `tests/noyau/test_exemples_protocole.py` (toutes les trames valides donnent exactement leur `lu`, toutes les
 invalides sont refusées, chaque nombre est dans le domaine de lecture exacte du § 4.4, et les messages que le
 serveur produit en service se relisent) ; GDScript, `phileas/tests/test_exemples_protocole.gd` (mêmes `lu`, nombres
@@ -608,9 +641,9 @@ rien relire par `json_strict.gd` — chaînes en octets UTF-8, nombres en motifs
 
 | Cahier (§ 4.4) | Protocole 0 | Suite |
 |---|---|---|
-| UDP en paquets binaires (`struct`) à 20–50 Hz | UDP en JSON à 10 Hz (`PERIODE_ETATS`) : un seul codage, lisible et testé des deux côtés par les mêmes trames ; le poste 2D interpole entre deux états. Un état fait environ 650 octets par navire (850 au plus pour un navire à deux lignes d'arbres et un propulseur, 0.5.0 ; 1 200 au plus pour un navire à deux lignes à pas variable, deux safrans séparés et trois propulseurs, 0.6.0) : au-delà d'une douzaine de navires (six de ces derniers), il ne tient plus dans un datagramme | choix de la version 0, à revoir avec le protocole enrichi du jalon J6 |
+| UDP en paquets binaires (`struct`) à 20–50 Hz | UDP en JSON à 10 Hz (`PERIODE_ETATS`) : un seul codage, lisible et testé des deux côtés par les mêmes trames ; le poste 2D interpole entre deux états. Un état fait environ 650 octets par navire (850 au plus pour un navire à deux lignes d'arbres et un propulseur, 0.5.0 ; 1 200 au plus pour un navire à deux lignes à pas variable, deux safrans séparés et trois propulseurs, 0.6.0 ; 0.7.0 : environ 80 octets de plus pour l'air de lancement et les alarmes, 90 pour les leviers et les modes de deux lignes) : au-delà d'une douzaine de navires (six de ces derniers), il ne tient plus dans un datagramme | choix de la version 0, à revoir avec le protocole enrichi du jalon J6 |
 | Empreinte du paquet de zone vérifiée pour chaque client | Pas de paquet de zone en J1b : la zone synthétique est décrite en entier par le message `zone` | avec le premier paquet de zone (Calais) |
-| Description du navire : dimensions, postes de vue, feux | Dimensions, commandes et transmetteur seulement ; hélices nommées et propulseurs latéraux (0.5.0) ; type et pas des hélices, safrans nommés (0.6.0) | postes de vue et feux avec la vue 3D |
+| Description du navire : dimensions, postes de vue, feux | Dimensions, commandes et transmetteur seulement ; hélices nommées et propulseurs latéraux (0.5.0) ; type et pas des hélices, safrans nommés (0.6.0) ; pas inversé, air de lancement (0.7.0) | postes de vue et feux avec la vue 3D |
 | Rôles : passerelle (un navire), instructeur (tous droits), observateur | Tout client commande tout navire et règle l'environnement | avec la station instructeur |
 | Mesures des capteurs, vidéo radar | Absentes : le poste affiche la vérité (avant J8) | jalons J8 et suivants |
 | Diffusion de présence sur le réseau local (option) | Absente : adresse dans `config_locale.toml` | option non planifiée |
@@ -631,6 +664,9 @@ rien relire par `json_strict.gd` — chaînes en octets UTF-8, nombres en motifs
 - Godot Engine — classe `JSON` (nombres lus en flottants). https://docs.godotengine.org/en/stable/classes/class_json.html
 - Clinger W. D. (1990). *How to Read Floating Point Numbers Accurately*. Proceedings of the ACM SIGPLAN Conference on
   Programming Language Design and Implementation (PLDI '90), p. 92–101.
+- Note de construction du jalon J4 (ETDEL, 27/10/2026, `docs/recherches/j4_arriere_basse_vitesse.md`) : machine,
+  séquence d'inversion et air de lancement (§ 4), modes et pas inversé (§ 5), valeurs par navire (§ 6) ; réponses
+  d'ETDEL du 27/10/2026 : leviers des ferries continus de −100 à +100 %.
 - Décisions d'ETDEL du 27/10/2026 (0.6.0) : réglages d'environnement atteints en 60 s de temps simulé par une rampe
   des vecteurs (§ 8) ; prédicteur dynamique coupé par défaut, supprimé en 0.7.0 (`bienvenue.prediction`).
 - Mesures faites pour Pytheas 0.4.0 : lecture de 24 000 nombres tirés au hasard (6 à 17 chiffres significatifs, de

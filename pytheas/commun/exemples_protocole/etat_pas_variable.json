@@ -1,6 +1,6 @@
 {
-  "description": "état publié par le serveur (0.6.0, scénario essai_eflexer_libre, ferry classe E-Flexer) 30 s après les ordres de ordres_pas_variable : barres ordonnées par safran (barre_ordonnee : leur moyenne), pas ordonné 75 %, ligne tribord en drapeau (régime et puissance nuls), bâbord seule au pas de 75 %, trois propulseurs à 50 % vers bâbord ; nombres à 12 chiffres significatifs",
-  "trame": "{\"type\":\"etat\",\"pas\":1501,\"heure\":30.02,\"pause\":false,\"acceleration\":1.0,\"retard\":0.0,\"navires\":[{\"nom\":\"propre\",\"n\":-5679.81662034,\"e\":-7497.39599176,\"lat\":45.948859003,\"lon\":-6.09669738095,\"cap_grille\":0.0558113030682,\"cap_vrai\":0.0545983285032,\"u\":10.0634397949,\"v\":-0.250773199323,\"r\":0.00295179913575,\"vitesse_fond\":10.0665638478,\"route_fond\":0.0296842517687,\"vitesse_surface\":10.0665638478,\"v_avant\":0.0480964631717,\"v_arriere\":-0.549642861818,\"barre_ordonnee\":0.075,\"barres\":[0.1,0.05],\"barres_ordonnees\":[0.1,0.05],\"regime_ordonne\":1.43958333333,\"regimes\":[2.87916666667,0.0],\"regimes_ordonnes\":[2.87916666667,0.0],\"pas_ordonnes\":[0.75,0.75],\"pas\":[0.75,0.75],\"drapeaux\":[false,true],\"puissances\":[5857.09039587,0.0],\"propulseurs\":[{\"nom\":\"etrave_1\",\"ordre\":-0.5,\"reel\":-0.5},{\"nom\":\"etrave_2\",\"ordre\":-0.5,\"reel\":-0.5},{\"nom\":\"etrave_3\",\"ordre\":-0.5,\"reel\":-0.5}],\"alertes\":[]}],\"environnement\":{\"vent\":{\"vitesse\":0.0,\"direction\":0.0},\"courant\":{\"vitesse\":0.0,\"direction\":0.0}}}",
+  "description": "état publié par le serveur (0.6.0, régénéré en 0.7.0 : machine à modes, mode manœuvre par défaut ; scénario essai_eflexer_libre, ferry classe E-Flexer) 30 s après les ordres de ordres_pas_variable : barres ordonnées par safran (barre_ordonnee : leur moyenne), levier 75 % des deux lignes (leviers, modes), ligne tribord qui se met en drapeau en 90 s (consignes de régime et de pas nulles, arbre débrayé qui ralentit, pas réel résiduel, puissance presque nulle), bâbord au pas de 75 %, trois propulseurs à 50 % vers bâbord ; nombres à 12 chiffres significatifs (moins pour le pas résiduel, domaine de lecture exacte du § 4.4)",
+  "trame": "{\"type\":\"etat\",\"pas\":1501,\"heure\":30.02,\"pause\":false,\"acceleration\":1.0,\"retard\":0.0,\"navires\":[{\"nom\":\"propre\",\"n\":-5680.49479772,\"e\":-7497.29373439,\"lat\":45.9488529027,\"lon\":-6.09669605148,\"cap_grille\":0.0563882694951,\"cap_vrai\":0.0551753117319,\"u\":10.0197405142,\"v\":-0.250243649959,\"r\":0.00294495502075,\"vitesse_fond\":10.0228649525,\"route_fond\":0.0302054396152,\"vitesse_surface\":10.0228649525,\"v_avant\":0.0479330458919,\"v_arriere\":-0.54842034581,\"barre_ordonnee\":0.075,\"barres\":[0.1,0.05],\"barres_ordonnees\":[0.1,0.05],\"regime_ordonne\":1.43958333333,\"regimes\":[2.8777722194,0.14363622908],\"regimes_ordonnes\":[2.87916666667,0.0],\"pas_ordonnes\":[0.75,0.0],\"pas\":[0.75,2.1375681905e-12],\"drapeaux\":[false,true],\"puissances\":[5897.23548252,-0.951764157008],\"leviers\":[0.75,0.75],\"modes\":[\"manoeuvre\",\"manoeuvre\"],\"propulseurs\":[{\"nom\":\"etrave_1\",\"ordre\":-0.5,\"reel\":-0.5},{\"nom\":\"etrave_2\",\"ordre\":-0.5,\"reel\":-0.5},{\"nom\":\"etrave_3\",\"ordre\":-0.5,\"reel\":-0.5}],\"alertes\":[]}],\"environnement\":{\"vent\":{\"vitesse\":0.0,\"direction\":0.0},\"courant\":{\"vitesse\":0.0,\"direction\":0.0}}}",
   "lu": {
     "acceleration": 1.0,
     "environnement": {
@@ -16,6 +16,7 @@
     "heure": 30.02,
     "navires": [
       {
+        "alarmes_machine": [],
         "alertes": [],
         "barre_ordonnee": 0.075,
         "barres": [
@@ -26,25 +27,35 @@
           0.1,
           0.05
         ],
-        "cap_grille": 0.0558113030682,
-        "cap_vrai": 0.0545983285032,
+        "cap_grille": 0.0563882694951,
+        "cap_vrai": 0.0551753117319,
+        "compresseurs_air": false,
         "drapeaux": [
           false,
           true
         ],
-        "e": -7497.39599176,
-        "lat": 45.948859003,
-        "lon": -6.09669738095,
-        "n": -5679.81662034,
+        "e": -7497.29373439,
+        "lat": 45.9488529027,
+        "leviers": [
+          0.75,
+          0.75
+        ],
+        "lon": -6.09669605148,
+        "modes": [
+          "manoeuvre",
+          "manoeuvre"
+        ],
+        "n": -5680.49479772,
         "nom": "propre",
         "pas": [
           0.75,
-          0.75
+          2.1375681905e-12
         ],
         "pas_ordonnes": [
           0.75,
-          0.75
+          0.0
         ],
+        "pression_air": null,
         "propulseurs": [
           {
             "nom": "etrave_1",
@@ -63,26 +74,26 @@
           }
         ],
         "puissances": [
-          5857.09039587,
-          0.0
+          5897.23548252,
+          -0.951764157008
         ],
-        "r": 0.00295179913575,
+        "r": 0.00294495502075,
         "regime_ordonne": 1.43958333333,
         "regimes": [
-          2.87916666667,
-          0.0
+          2.8777722194,
+          0.14363622908
         ],
         "regimes_ordonnes": [
           2.87916666667,
           0.0
         ],
-        "route_fond": 0.0296842517687,
-        "u": 10.0634397949,
-        "v": -0.250773199323,
-        "v_arriere": -0.549642861818,
-        "v_avant": 0.0480964631717,
-        "vitesse_fond": 10.0665638478,
-        "vitesse_surface": 10.0665638478
+        "route_fond": 0.0302054396152,
+        "u": 10.0197405142,
+        "v": -0.250243649959,
+        "v_arriere": -0.54842034581,
+        "v_avant": 0.0479330458919,
+        "vitesse_fond": 10.0228649525,
+        "vitesse_surface": 10.0228649525
       }
     ],
     "pas": 1501.0,
