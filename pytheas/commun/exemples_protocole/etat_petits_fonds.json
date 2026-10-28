@@ -11,7 +11,8 @@
       "vent": {
         "direction": 0.0,
         "vitesse": 0.0
-      }
+      },
+      "visibilite": 18520.0
     },
     "heure": 30.0,
     "navires": [
@@ -66,6 +67,7 @@
     "pas": 1500.0,
     "pause": false,
     "retard": 0.0,
+    "soleil": null,
     "type": "etat"
   }
 }

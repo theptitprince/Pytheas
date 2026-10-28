@@ -36,6 +36,7 @@
       "lat": 46.0,
       "lon": -6.0
     },
+    "decor": null,
     "emprise": {
       "e_max": 12000.0,
       "e_min": -12000.0,
@@ -47,6 +48,8 @@
     "synthetique": true,
     "terres": [
       {
+        "altitude": 10.0,
+        "genre": "",
         "nom": "Roche du Sud",
         "points": [
           [

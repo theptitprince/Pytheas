@@ -1,0 +1,5 @@
+{
+  "description": "J12a : ni vent, ni courant, ni visibilité",
+  "trame": "{\"type\":\"environnement\",\"vent\":null,\"courant\":null,\"visibilite\":null}",
+  "motif": "au moins l'un de vent, courant, visibilite"
+}

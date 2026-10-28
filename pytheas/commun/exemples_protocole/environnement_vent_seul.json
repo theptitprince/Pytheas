@@ -8,6 +8,7 @@
     "vent": {
       "direction": 0.785398163397,
       "vitesse": 15.0
-    }
+    },
+    "visibilite": null
   }
 }

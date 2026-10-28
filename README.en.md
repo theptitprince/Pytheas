@@ -5,7 +5,7 @@
 
 **Physics first: a ship that answers like the real one, then the bridge around it.**
 
-![Version](https://img.shields.io/badge/version-0.10.0-2ea44f)
+![Version](https://img.shields.io/badge/version-0.11.0-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DOF-013243?logo=numpy&logoColor=white)
@@ -39,7 +39,7 @@ on one or several screens, on one or several PCs.
 Technical principle: **Python computes, Godot displays.** Everything goes through the network, even on a
 single PC.
 
-Current version: 0.10.0 — the release history is in [CHANGELOG.md](CHANGELOG.md) (in French).
+Current version: 0.11.0 — the release history is in [CHANGELOG.md](CHANGELOG.md) (in French).
 
 ## Contents
 
@@ -79,6 +79,7 @@ First planned area: Calais. Validation ship: KVLCC2. First played ship: E-Flexer
 | **J2 Full test bench** | Full report from a single command (all ships, J1 and J4 trials: trajectories, time series, compliance, references); diagnosis of the starboard turning deviation | **delivered (0.8.0)**: no non-compliance, 10 recorded deviations; cause of the starboard deviation established (propeller wake in turning), recorded as a reproduction limit |
 | **J3 Roll (4-DOF)** | Coupled roll (Okuda et al. 2019): heel in turns and under wind, effect of heel on manoeuvring (Hiroshima ferry), heel on the conning display; bench: roll decay, turning, beam wind | **delivered (0.9.0)**, to be validated: heel in turns on the right side, roll period consistent with GM, ferry model at −0.72° against −0.73° published |
 | **J5 Shallow water** | Shallow-water (h/d) corrections of hull, wake, thrust deduction and resistance (Kijima, Ankudinov, Amin & Hasegawa, Lackenby), Barrass squat; test area: buoyed dredged channel and shoals; depth, under-keel clearance and squat on the conning display, depth contours and soundings on the chart | **delivered (0.10.0)**, to be validated: KVLCC2 more course-stable with its tactical diameter doubled at h/T = 1.2, Hiroshima ferry turning in shallow water within ±10 % of the published computation; deviation recorded on the speed loss |
+| **J12a 3D bridge (test area)** | 3D view from the wheelhouse and bridge wings, 360° look-around, day, twilight, night, fog; lights with their character and range, buoys, landmarks, leading lights; fictitious port in the test area; mini-chart and console overlays | **delivered (0.11.0)**, to be validated |
 | J6 and beyond | First complete station, environment, anchoring, sensors, replay, real Calais, radar, 3D, traffic, instructor, multi-screen, Gnomon | upcoming |
 
 Each milestone delivers a usable, tested version; the physics is validated by quantified trials before
@@ -209,6 +210,15 @@ conning display shows the **heel** next to the rate of turn (“gîte 3,2° Td�
 data of the KVLCC2 (SIMMAN 2008) and of the Hiroshima ferry published, E-Flexer estimated.
 
 **Shallow water** (0.10.0) — in shallow water the ship keeps her course better and turns less readily: hull derivatives, wake, thrust deduction and resistance are corrected for the water depth under the hull (formulas of Kijima, Ankudinov, Amin & Hasegawa and Lackenby), below four draughts; deeper, nothing changes. Squat follows Barrass's formula. The conning display shows the **depth**, the **under-keel clearance** (orange below the alarm threshold, 10 % of the draught and at least 1 m, set with `--seuil-hsq`) and the **squat**; a negative clearance raises the `ÉCHOUAGE` alert. The chart tints the shoals and draws depth contours, the dredged channel and soundings. The test area now has an entirely fictitious bathymetry: 18 m bar across the entrance, Chenal de la Rade dredged to 30 m, 32 m roadstead, banks and shoals for each ship.
+
+**3D bridge** (0.11.0) — F3 switches from the chart to the bridge of the played ship: fixed viewpoints in the
+wheelhouse and on both bridge wings (F5, F6, F7), 360° look-around with the mouse or the keyboard, mouse wheel for
+binoculars. The wheelhouse is glazed (mullions, console), the wings are open; the bow is readable through the windows
+(forecastle, foremast, deck). Sea, sky and sun follow the exercise time (day, twilight, night), fog follows the
+visibility set in the environment panel; buoy, pierhead, leading and lighthouse lights flash with their character and
+are seen only within their range. A mini-chart (the 2D chart, F4) and the top-view console (Tab) open as overlays; the
+conning display stays on the right. The test area has a fictitious port (basin, quays, fenders, leading lights).
+Launcher option `--rendu compatibilite` for modest graphics cards.
 
 **ECDIS predictor** — the server simulates the real world live and computes no fast-time prediction. The station
 draws an ECDIS predictor: ship outlines extrapolated at constant ground speed, drift and rate of turn, over 3 min

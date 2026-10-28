@@ -25,7 +25,7 @@ import json
 import math
 from typing import Any, Callable, Mapping
 
-from pytheas.commun.types import ReglagesEnvironnement
+from pytheas.commun.types import VISIBILITE_DEFAUT, ReglagesEnvironnement
 
 # --- Constantes -----------------------------------------------------------------------------------
 PROTOCOLE = 0
@@ -44,6 +44,9 @@ VITESSE_ROUTE_MIN = 0.01         # m/s : en dessous, la route fond n'a pas de se
 # physiques ; une valeur au-delà est ramenée dans ses bornes et l'accusé rend la valeur retenue.
 VENT_MAX = 50.0                  # m/s, vent vrai moyen à 10 m
 COURANT_MAX = 5.0                # m/s
+# J12a (0.11.0) : visibilité météorologique (m), bornes d'interface ; VISIBILITE_DEFAUT (types.py) : 10 milles.
+VISIBILITE_MIN = 50.0            # m : brume très épaisse
+VISIBILITE_MAX = 92600.0         # m : 50 milles, au-delà de l'horizon de toute passerelle
 # Ordre d'un propulseur latéral (0.5.0) : fraction du régime maximal du propulseur, bornée à ±ORDRE_PROPULSEUR_MAX.
 ORDRE_PROPULSEUR_MAX = 1.0
 # Ordre « pas » d'une hélice à pas variable, borné à [ORDRE_PAS_MIN, ORDRE_PAS_MAX]. 0.6.0 : pas ordonné, fraction du
@@ -116,6 +119,14 @@ GENRES_BALISES = (
     "cardinale_nord", "cardinale_est", "cardinale_sud", "cardinale_ouest",
     "danger_isole", "eaux_saines", "speciale",
 )
+
+# Zone, décor de la vue 3D (J12a, 0.11.0). Couleurs des feux (un nom inconnu est lu tel quel : feu blanc) ; altitude
+# par défaut d'une terre sans altitude déclarée (m au-dessus du zéro hydrographique ; ESTIME, choix de conception :
+# relief bas, visible de la passerelle).
+COULEURS_FEUX = ("blanc", "rouge", "vert", "jaune")
+ALTITUDE_TERRE_DEFAUT = 10.0
+# Décimales de la hauteur et de l'azimut du soleil dans l'état (rad ; 1e-4 rad ≈ 0,006°).
+DECIMALES_SOLEIL = 4
 
 # Alertes d'un navire dans l'état publié.
 A_TERRE = "a_terre"        # un point de la carène est dans un polygone de terre (pas d'échouement physique en J1b)
@@ -452,8 +463,19 @@ def _port(valeur: Any, lieu: str) -> float:
 def _au_moins_un(*cles: str) -> Callable[[dict[str, Any], str], None]:
     def verifier(lus: dict[str, Any], lieu: str) -> None:
         if all(lus[cle] is None for cle in cles):
-            raise _defaut(lieu, f"ni « {cles[0]} » ni « {cles[1]} »")
+            raise _defaut(lieu, "ni " + " ni ".join(f"« {cle} »" for cle in cles))
     return verifier
+
+
+def _visibilite(valeur: Any, lieu: str) -> float:
+    return _nombre_positif(valeur, lieu)
+
+
+def _phases_paires(lus: dict[str, Any], lieu: str) -> None:
+    """Phases d'un feu (J12a) : vide (feu fixe) ou un nombre pair de durées, lumière puis obscurité."""
+    if len(lus["phases"]) % 2:
+        raise _defaut((f"{lieu}." if lieu else "") + "phases",
+                      "nombre pair de durées attendu (lumière, obscurité, …), ou aucune (feu fixe)")
 
 
 def _rectangle(lus: dict[str, Any], lieu: str) -> None:
@@ -490,9 +512,54 @@ def _navire_coherent(lus: dict[str, Any], lieu: str) -> None:
 # Objets communs à plusieurs messages.
 _ID = (_ou_null(_entier), None)
 _VECTEUR = _objet({"vitesse": (_nombre, _OBLIGATOIRE), "direction": (_nombre, _OBLIGATOIRE)})
-_REGLAGES = _objet({"vent": (_VECTEUR, _OBLIGATOIRE), "courant": (_VECTEUR, _OBLIGATOIRE)})
-_CALME = {"vent": {"vitesse": 0.0, "direction": 0.0}, "courant": {"vitesse": 0.0, "direction": 0.0}}
+_REGLAGES = _objet({"vent": (_VECTEUR, _OBLIGATOIRE), "courant": (_VECTEUR, _OBLIGATOIRE),
+                    "visibilite": (_visibilite, VISIBILITE_DEFAUT)})
+_CALME = {"vent": {"vitesse": 0.0, "direction": 0.0}, "courant": {"vitesse": 0.0, "direction": 0.0},
+          "visibilite": VISIBILITE_DEFAUT}
 _NOMBRE_OU_NULL = _ou_null(_nombre)
+_POINTS_2 = _tableau(_uplet_de_nombres(2), minimum=2)
+_POINTS_3 = _tableau(_uplet_de_nombres(2), minimum=3)
+# J12a (0.11.0) : décor de la zone (vue 3D et carte).
+_FEU = _objet({
+    "nom": (_chaine, _OBLIGATOIRE),
+    "n": (_nombre, _OBLIGATOIRE),
+    "e": (_nombre, _OBLIGATOIRE),
+    "hauteur": (_nombre, _OBLIGATOIRE),
+    "caractere": (_chaine, ""),
+    "couleur": (_chaine, _OBLIGATOIRE),
+    "phases": (_tableau(_nombre_positif), []),
+    "portee": (_nombre_positif, _OBLIGATOIRE),
+    "secteurs": (_tableau(_objet({"debut": (_nombre, _OBLIGATOIRE), "fin": (_nombre, _OBLIGATOIRE),
+                                  "couleur": (_chaine, _OBLIGATOIRE)})), []),
+    "support": (_chaine, ""),
+    "balise": (_chaine, ""),
+}, _phases_paires)
+_DECOR = _objet({
+    "feux": (_tableau(_FEU), []),
+    "amers": (_tableau(_objet({"nom": (_chaine, _OBLIGATOIRE), "genre": (_chaine, _OBLIGATOIRE),
+                               "n": (_nombre, _OBLIGATOIRE), "e": (_nombre, _OBLIGATOIRE),
+                               "base": (_nombre, 0.0), "hauteur": (_nombre_positif, _OBLIGATOIRE)})), []),
+    "batiments": (_tableau(_objet({"nom": (_chaine, ""), "genre": (_chaine, ""), "base": (_nombre, 0.0),
+                                   "hauteur": (_nombre_positif, _OBLIGATOIRE), "points": (_POINTS_3, _OBLIGATOIRE)})),
+                  []),
+    "ouvrages": (_tableau(_objet({"nom": (_chaine, ""), "genre": (_chaine, _OBLIGATOIRE), "base": (_nombre, 0.0),
+                                  "hauteur": (_nombre_positif, _OBLIGATOIRE),
+                                  "largeur": (_nombre_positif, _OBLIGATOIRE), "points": (_POINTS_2, _OBLIGATOIRE)})),
+                 []),
+    "alignements": (_tableau(_objet({"nom": (_chaine, _OBLIGATOIRE), "avant": (_chaine, _OBLIGATOIRE),
+                                     "arriere": (_chaine, _OBLIGATOIRE), "direction": (_nombre, _OBLIGATOIRE)})), []),
+})
+# J12a : passerelle et silhouette du navire (vue 3D), m, repère navire (x avant depuis le milieu de Lpp).
+_PASSERELLE = _objet({
+    "x": (_nombre, _OBLIGATOIRE),
+    "y_aileron": (_nombre, _OBLIGATOIRE),
+    "hauteur_oeil": (_nombre, _OBLIGATOIRE),
+    "L_OA": (_nombre_positif, _OBLIGATOIRE),
+    "franc_bord": (_nombre_positif, _OBLIGATOIRE),
+    "chateau_arriere": (_nombre, _OBLIGATOIRE),
+    "chateau_avant": (_nombre, _OBLIGATOIRE),
+    "chateau_hauteur": (_nombre_positif, _OBLIGATOIRE),
+})
 
 
 def _regimes_ordonnes_par_defaut(lus: dict[str, Any]) -> list[float | None]:
@@ -570,6 +637,8 @@ _SCHEMA_DESCRIPTION_NAVIRE = {
     "air_lancement": (_ou_null(_objet({cle: (_nombre_positif, _OBLIGATOIRE)
                                        for cle in ("pression_max", "pression_min", "pression_alarme")},
                                       _pressions_ordonnees)), None),
+    # J12a : passerelle et silhouette (null : non déclarées dans navire.toml).
+    "passerelle": (_ou_null(_PASSERELLE), None),
 }
 
 # Schéma de chaque type de message (hors "type") et contraintes entre ses champs.
@@ -580,8 +649,9 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
               "ordres": (_table_de_nombres(non_vide=True), _OBLIGATOIRE)}, None),
     SIMULATION: ({"id": _ID, "pause": (_ou_null(_booleen), None), "acceleration": (_ou_null(_nombre_positif), None)},
                  _au_moins_un("pause", "acceleration")),
-    ENVIRONNEMENT: ({"id": _ID, "vent": (_ou_null(_VECTEUR), None), "courant": (_ou_null(_VECTEUR), None)},
-                    _au_moins_un("vent", "courant")),
+    ENVIRONNEMENT: ({"id": _ID, "vent": (_ou_null(_VECTEUR), None), "courant": (_ou_null(_VECTEUR), None),
+                     "visibilite": (_ou_null(_visibilite), None)},
+                    _au_moins_un("vent", "courant", "visibilite")),
     AU_REVOIR: ({}, None),
     BIENVENUE: ({
         "protocole": (_protocole, _OBLIGATOIRE),
@@ -616,12 +686,16 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
             "isobathes": (_tableau(_nombre), []),
         })), None),
         "terres": (_tableau(_objet({"nom": (_chaine, ""),
-                                    "points": (_tableau(_uplet_de_nombres(2), minimum=3), _OBLIGATOIRE)})),
+                                    "points": (_tableau(_uplet_de_nombres(2), minimum=3), _OBLIGATOIRE),
+                                    # J12a : genre (côte, île, jetée…) et altitude du relief (m au-dessus du ZH).
+                                    "genre": (_chaine, ""), "altitude": (_nombre, ALTITUDE_TERRE_DEFAUT)})),
                    _OBLIGATOIRE),
         "balises": (_tableau(_objet({"nom": (_chaine, _OBLIGATOIRE), "genre": (_chaine, _OBLIGATOIRE),
                                      **{cle: (_nombre, _OBLIGATOIRE) for cle in ("n", "e", "lat", "lon")}})),
                     _OBLIGATOIRE),
         "attributions": (_tableau(_chaine), []),
+        # J12a : décor (feux, amers, bâtiments, ouvrages, alignements) ; null : aucun.
+        "decor": (_ou_null(_DECOR), None),
     }, None),
     NAVIRES: ({"navires": (_tableau(_objet(_SCHEMA_DESCRIPTION_NAVIRE, _navire_coherent)), _OBLIGATOIRE)}, None),
     ACCUSE: ({"id": _ID, "ordres": (_ou_null(_table_de_nombres(non_vide=False)), None),
@@ -637,6 +711,8 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
         "retard": (_nombre, _OBLIGATOIRE),
         "navires": (_tableau(_objet(_SCHEMA_NAVIRE_ETAT)), _OBLIGATOIRE),
         "environnement": (_REGLAGES, _CALME),
+        # J12a : hauteur et azimut vrais du soleil au centre de la zone (rad) ; null : non publiés.
+        "soleil": (_ou_null(_objet({"hauteur": (_nombre, _OBLIGATOIRE), "azimut": (_nombre, _OBLIGATOIRE)})), None),
     }, None),
 }
 
@@ -705,13 +781,13 @@ def lire_simulation(message: Mapping[str, Any]) -> tuple[bool | None, float | No
 Vecteur = tuple[float, float]      # (vitesse en m/s, direction vraie en rad)
 
 
-def lire_environnement(message: Mapping[str, Any]) -> tuple[Vecteur | None, Vecteur | None]:
-    """(vent, courant) d'un message environnement, chacun (vitesse, direction) ou None (inchangé) ; valeurs telles
-    que reçues, à borner par `borner_environnement`."""
+def lire_environnement(message: Mapping[str, Any]) -> tuple[Vecteur | None, Vecteur | None, float | None]:
+    """(vent, courant, visibilité) d'un message environnement : vent et courant (vitesse, direction), visibilité (m,
+    J12a), chacun None s'il est inchangé ; valeurs telles que reçues, à borner par `borner_environnement`."""
     lu = _lire_client(message, ENVIRONNEMENT)
     vent, courant = lu["vent"], lu["courant"]
     return (None if vent is None else (vent["vitesse"], vent["direction"]),
-            None if courant is None else (courant["vitesse"], courant["direction"]))
+            None if courant is None else (courant["vitesse"], courant["direction"]), lu["visibilite"])
 
 
 def lire_abonnement(message: Mapping[str, Any]) -> str:
@@ -741,16 +817,20 @@ def _abreger(texte: str) -> str:
 
 # --- Environnement (spécification § 8) ----------------------------------------------------------------------
 def borner_environnement(precedents: ReglagesEnvironnement, vent: Vecteur | None,
-                         courant: Vecteur | None) -> ReglagesEnvironnement:
-    """Réglages retenus : `precedents` où le vent et le courant donnés (non None) remplacent les leurs, vitesses
-    ramenées dans [0, VENT_MAX] et [0, COURANT_MAX], directions dans [0, 2π[."""
+                         courant: Vecteur | None, visibilite: float | None = None) -> ReglagesEnvironnement:
+    """Réglages retenus : `precedents` où le vent, le courant et la visibilité donnés (non None) remplacent les leurs,
+    vitesses ramenées dans [0, VENT_MAX] et [0, COURANT_MAX], directions dans [0, 2π[, visibilité dans
+    [VISIBILITE_MIN, VISIBILITE_MAX] (J12a)."""
     vent_vitesse, vent_direction = precedents.vent_vitesse, precedents.vent_direction
     courant_vitesse, courant_direction = precedents.courant_vitesse, precedents.courant_direction
     if vent is not None:
         vent_vitesse, vent_direction = _borner(vent[0], VENT_MAX), _direction(vent[1])
     if courant is not None:
         courant_vitesse, courant_direction = _borner(courant[0], COURANT_MAX), _direction(courant[1])
-    return ReglagesEnvironnement(vent_vitesse, vent_direction, courant_vitesse, courant_direction)
+    retenue = precedents.visibilite
+    if visibilite is not None:
+        retenue = min(max(float(visibilite), VISIBILITE_MIN), VISIBILITE_MAX)
+    return ReglagesEnvironnement(vent_vitesse, vent_direction, courant_vitesse, courant_direction, retenue)
 
 
 def _borner(vitesse: float, maximum: float) -> float:
@@ -761,10 +841,12 @@ def _direction(direction: float) -> float:
     return angle_0_2pi(float(direction)) + 0.0
 
 
-def message_reglages(reglages: ReglagesEnvironnement) -> dict[str, dict[str, float]]:
-    """Forme publiée des réglages (accusé, état) : {"vent": {vitesse, direction}, "courant": {vitesse, direction}}."""
+def message_reglages(reglages: ReglagesEnvironnement) -> dict[str, Any]:
+    """Forme publiée des réglages (accusé, état) : {"vent": {vitesse, direction}, "courant": {vitesse, direction},
+    "visibilite": m} (visibilité : J12a, 0.11.0)."""
     return {"vent": {"vitesse": float(reglages.vent_vitesse), "direction": float(reglages.vent_direction)},
-            "courant": {"vitesse": float(reglages.courant_vitesse), "direction": float(reglages.courant_direction)}}
+            "courant": {"vitesse": float(reglages.courant_vitesse), "direction": float(reglages.courant_direction)},
+            "visibilite": float(reglages.visibilite)}
 
 
 # --- Aides à la construction des messages du serveur ------------------------------------------------

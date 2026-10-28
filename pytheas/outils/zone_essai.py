@@ -40,6 +40,28 @@ les trois navires joués : KVLCC2 d = 20,8 m, ferry classe E-Flexer 6,4 m, ferry
 - petits fonds : KVLCC2 h/T ≈ 1,2, 1,5, 2 (25, 31, 42 m) dans le large ; ferries dans la rade : 7,7 m (E-Flexer 1,2,
   Hiroshima 1,59), 9,6 m (1,5 et 1,98), 12,8 m (2,0 et 2,64), 5,8 m (Hiroshima 1,2 ; l'E-Flexer y échoue) ; plateau
   rocheux de la passe à 4 m et basse de la Roche du Sud à 6 m.
+
+Port de la Rade et décor de la passerelle 3D (J12a, 0.11.0), entièrement fictifs, toutes valeurs ESTIME (choix de
+conception, aucune donnée réelle ; justification des rythmes : note docs/recherches/j12a_passerelle_3d.md) :
+- au fond de l'anse de la Côte Est, à plus de 3,5 km du départ des scénarios « arrêt » dans la rade (essais des
+  scénarios : rien à terre à moins de 3,5 km), un port à bassin unique creusé dans la côte : terre-plein en U, jetées
+  Nord et Sud, entrée de 250 m ouverte à l'Ouest ; bassin de 450 m × 650 m dragué à 10 m (« Bassin du Port », chenal
+  dragué de la section [bathymetrie] prolongé de 500 m vers l'Ouest), assez grand pour l'E-Flexer (214,5 m, T 6,4 m :
+  h/T 1,56 ; cercle d'évitage de plus de deux longueurs) et le ferry d'Hiroshima (100 m) ; poste à quai « Poste 1 » de
+  380 m sur la face sud du terre-plein nord, « Quai du Fond » de 450 m au fond du bassin, défenses tous les 20 et
+  25 m ; le chenal de la Rade et ses bouées sont inchangés ;
+- alignement lumineux d'entrée au 090 grille (n = −300 m) : feu avant Iso 4s sur le terre-plein est (14 m), feu
+  arrière Oc 4s sur la Côte Est 610 m derrière (32 m), secteur de visibilité de ±6° autour de l'axe ; feux de musoir
+  Fl(2) R 6s (jetée Nord, à bâbord en entrant) et Fl(2) G 6s (jetée Sud), AISM région A ;
+- phare de l'Île du Large, Fl(3) 15s, 55 m, 20 milles, face à l'atterrissage ;
+- feux des bouées selon l'AISM (région A) : latérales Fl R 4s et Fl G 4s, cardinales Q, Q(3) 10s, Q(6)+LFl 15s,
+  Q(9) 15s, danger isolé Fl(2) 5s, eaux saines LFl 10s, spéciale Fl Y 5s ;
+- amers : château d'eau, clocher, cheminée de centrale, deux grues ; bâtiments simples du port et du bourg ;
+- relief simple : altitude de chaque terre (Côte Est 10 m, Île du Large 30 m, Île Plate 6 m, roches 1,5 et 2 m,
+  terre-plein 5 m, jetées 6 m) ; « Hauteurs de l'Est » (45 m), à l'intérieur de la Côte Est derrière le port.
+Le port ajoute trois terres et une encoche à la Côte Est (talus côtier de la bathymétrie autour d'elles) et le bassin
+dragué : seuls changent les fonds à moins de 1,5 km du port, loin des départs des scénarios et des petits fonds de
+conception (essais de la zone et des scénarios).
 """
 
 from __future__ import annotations
@@ -66,8 +88,8 @@ DECIMALES_DEGRES = 7              # 1e-7 degré ≈ 1,1 cm en latitude
 
 TITRE = "Zone d'essai"
 DESCRIPTION = ("Zone fictive au large, dans le golfe de Gascogne, pour l'entraînement à la manœuvre d'un VLCC : "
-               "passe balisée de 800 m, rade, îles, plateau rocheux marqué par des cardinales, danger isolé. "
-               "Aucune donnée réelle.")
+               "passe balisée de 800 m, rade, îles, plateau rocheux marqué par des cardinales, danger isolé ; "
+               "port à bassin dragué pour les ferries, alignement lumineux, phare et amers. Aucune donnée réelle.")
 ATTRIBUTIONS = ("Zone fictive (ETDEL) : ne pas utiliser pour la navigation",)
 
 # --- Passe de la Rade -----------------------------------------------------------------------------
@@ -88,6 +110,87 @@ PREFIXE_LATERALES = "Passe"
 # --- Autres marques -------------------------------------------------------------------------------
 ROCHE_DU_SUD = (-6500.0, 3000.0)     # (n, e) m : roche et tourelle de danger isolé bâtie dessus
 EMISSAIRE = (-3300.0, 7900.0)        # (n, e) m : bout de l'émissaire, marque spéciale
+
+# --- Port de la Rade et décor (J12a) : ESTIME, voir l'en-tête ; positions (n, e) en m ---------------------------------
+AXE_PORT = -300.0                  # n de l'alignement d'entrée (090 grille)
+# Encoche du port dans la Côte Est : de n = PORT_SUD à PORT_NORD, du rivage jusqu'à e = PORT_FOND (terre-plein).
+PORT_NORD = 50.0
+PORT_SUD = -650.0
+PORT_FOND = 10780.0
+# Altitudes des terres (m au-dessus du ZH), par nom ; défaut ALTITUDE_TERRE.
+ALTITUDE_TERRE = 10.0
+ALTITUDES = {"Hauteurs de l'Est": 45.0, "Île du Large": 30.0, "Île Plate": 6.0, "Plateau de la Passe": 1.5,
+             "Roche du Sud": 2.0, "Terre-plein du Port": 5.0, "Jetée Nord": 6.0, "Jetée Sud": 6.0}
+GENRES_TERRES = {"Hauteurs de l'Est": "colline", "Côte Est": "cote", "Île du Large": "ile", "Île Plate": "ile",
+                 "Plateau de la Passe": "roche", "Roche du Sud": "roche", "Terre-plein du Port": "terre_plein", "Jetée Nord": "jetee",
+                 "Jetée Sud": "jetee"}
+# Bassin : n de −600 à −150, de l'entrée (e ≈ 10 000) au Quai du Fond (e = 10 650) ; terre-plein en U autour.
+TERRES_PORT = (
+    ("Terre-plein du Port", ((PORT_NORD, 10260.0), (PORT_NORD, PORT_FOND), (PORT_SUD, PORT_FOND), (PORT_SUD, 10130.0),
+                             (-600.0, 10130.0), (-600.0, 10650.0), (-150.0, 10650.0), (-150.0, 10260.0))),
+    ("Jetée Nord", ((-100.0, 9990.0), (-100.0, 10270.0), (-150.0, 10270.0), (-150.0, 9990.0))),
+    ("Jetée Sud", ((-600.0, 10150.0), (-650.0, 10150.0), (-440.0, 9985.0), (-400.0, 10015.0))),
+)
+COTE_QUAI = 5.0                    # m au-dessus du ZH : arête des quais (altitude du terre-plein)
+# Feux des balises selon leur genre (AISM, région A) : (caractère, couleur, phases en s, hauteur du foyer en m, portée
+# nominale en milles). Durées des éclats : ESTIME (0,3 s pour les feux rapides, 0,5 s pour les éclats, 2 s pour l'éclat
+# long, durée minimale de la recommandation AISM E-110) ; rythmes : ceux que l'AISM prescrit à chaque genre.
+_Q = [0.3, 0.7]
+FEUX_BALISES = {
+    "laterale_babord": ("Fl R 4s", "rouge", [0.5, 3.5], 4.0, 3.0),
+    "laterale_tribord": ("Fl G 4s", "vert", [0.5, 3.5], 4.0, 3.0),
+    "cardinale_nord": ("Q", "blanc", list(_Q), 5.0, 5.0),
+    "cardinale_est": ("Q(3) 10s", "blanc", _Q * 2 + [0.3, 7.7], 5.0, 5.0),
+    "cardinale_sud": ("Q(6)+LFl 15s", "blanc", _Q * 6 + [2.0, 7.0], 5.0, 5.0),
+    "cardinale_ouest": ("Q(9) 15s", "blanc", _Q * 8 + [0.3, 6.7], 5.0, 5.0),
+    "danger_isole": ("Fl(2) 5s", "blanc", [0.5, 1.0, 0.5, 3.0], 8.0, 5.0),
+    "eaux_saines": ("LFl 10s", "blanc", [2.0, 8.0], 5.0, 5.0),
+    "speciale": ("Fl Y 5s", "jaune", [0.5, 4.5], 4.0, 3.0),
+}
+# Feux à terre : (nom, (n, e), support, caractère, couleur, phases, hauteur, portée en milles, secteurs en degrés).
+SECTEUR_ALIGNEMENT = 6.0          # degrés de part et d'autre de l'axe
+FEUX = (
+    ("Phare de l'Île du Large", (2200.0, -1200.0), "phare", "Fl(3) 15s", "blanc",
+     [0.5, 1.5, 0.5, 1.5, 0.5, 10.5], 55.0, 20.0, ()),
+    ("Musoir Nord", (-125.0, 10000.0), "tourelle", "Fl(2) R 6s", "rouge", [0.5, 1.0, 0.5, 4.0], 12.0, 6.0, ()),
+    ("Musoir Sud", (-420.0, 10000.0), "tourelle", "Fl(2) G 6s", "vert", [0.5, 1.0, 0.5, 4.0], 12.0, 6.0, ()),
+    ("Alignement du Port, feu avant", (AXE_PORT, 10690.0), "mat", "Iso 4s", "blanc", [2.0, 2.0], 14.0, 10.0,
+     ((90.0 - SECTEUR_ALIGNEMENT, 90.0 + SECTEUR_ALIGNEMENT, "blanc"),)),
+    ("Alignement du Port, feu arrière", (AXE_PORT, 11300.0), "tourelle", "Oc 4s", "blanc", [3.0, 1.0], 32.0, 12.0,
+     ((90.0 - SECTEUR_ALIGNEMENT, 90.0 + SECTEUR_ALIGNEMENT, "blanc"),)),
+)
+ALIGNEMENTS = (("Alignement du Port", "Alignement du Port, feu avant", "Alignement du Port, feu arrière"),)
+# Amers : (nom, genre, (n, e), base, hauteur).
+AMERS = (
+    ("Château d'eau de la Pointe", "chateau_eau", (2500.0, 10300.0), ALTITUDE_TERRE, 40.0),
+    ("Clocher du Bourg", "clocher", (-1500.0, 10900.0), ALTITUDE_TERRE, 45.0),
+    ("Cheminée de la Centrale", "cheminee", (-2600.0, 10700.0), ALTITUDE_TERRE, 90.0),
+    ("Grue 1", "grue", (-560.0, 10668.0), COTE_QUAI, 40.0),
+    ("Grue 2", "grue", (-470.0, 10668.0), COTE_QUAI, 40.0),
+)
+# Bâtiments : (nom, genre, base, hauteur, (n_min, n_max, e_min, e_max)).
+BATIMENTS = (
+    ("Gare maritime", "terminal", COTE_QUAI, 14.0, (-90.0, -30.0, 10300.0, 10400.0)),
+    ("Capitainerie", "bureau", COTE_QUAI, 16.0, (10.0, 40.0, 10280.0, 10310.0)),
+    ("Hangar Nord", "hangar", COTE_QUAI, 12.0, (-100.0, -20.0, 10450.0, 10600.0)),
+    ("Hangar Est", "hangar", COTE_QUAI, 12.0, (-560.0, -420.0, 10700.0, 10760.0)),
+    ("Halle du Bourg", "bourg", ALTITUDE_TERRE, 8.0, (-1460.0, -1420.0, 10840.0, 10900.0)),
+    ("Maisons du Bourg", "bourg", ALTITUDE_TERRE, 7.0, (-1580.0, -1540.0, 10860.0, 10950.0)),
+    ("Centrale", "industrie", ALTITUDE_TERRE, 25.0, (-2660.0, -2560.0, 10760.0, 10900.0)),
+)
+# Quais (arêtes) et défenses : (nom, points (n, e)).
+QUAIS = (
+    ("Poste 1", ((-150.0, 10270.0), (-150.0, 10650.0))),
+    ("Quai du Fond", ((-150.0, 10650.0), (-600.0, 10650.0))),
+)
+DEFENSES = (           # (quai, abscisses le long de la face, n ou e fixe de la face, côté de l'eau)
+    ("Poste 1", tuple(range(10290, 10650, 20)), "n", -150.0, -1.0),
+    ("Quai du Fond", tuple(range(-175, -600, -25)), "e", 10650.0, -1.0),
+)
+DEFENSE_LONGUEUR = 3.0           # m, le long du quai
+DEFENSE_LARGEUR = 1.0            # m, saillie vers l'eau
+DEFENSE_BASE = 1.0               # m au-dessus du ZH
+DEFENSE_HAUTEUR = 3.5            # m
 
 # --- Bathymétrie (J5) : cotes au ZH en m, positives vers le bas ; ESTIME, voir l'en-tête -----------------------
 FOND_LARGE = 100.0
@@ -111,6 +214,8 @@ PLATEAUX = (
 # (nom, (n, e) début, (n, e) fin, largeur au plafond, cote de dragage, pente du talus)
 CHENAUX = (
     ("Chenal de la Rade", (0.0, -6000.0), (0.0, 4500.0), 700.0, 30.0, 0.25),
+    # J12a : avant-port et bassin du Port de la Rade, dragués à 10 m (E-Flexer h/T 1,56).
+    ("Bassin du Port", (-375.0, 9500.0), (-375.0, 10650.0), 450.0, 10.0, 0.25),
 )
 
 
@@ -172,10 +277,23 @@ def rivage_cote_est(n: np.ndarray) -> np.ndarray:
     return 9400.0 + anse - pointe + decoupures
 
 
+def hauteurs_est() -> np.ndarray:
+    """Relief de l'arrière-pays (J12a) : polygone à l'intérieur de la Côte Est (sans effet sur la bathymétrie ni sur le
+    test « à terre »), toile de fond des amers et de l'alignement vu du large."""
+    n = np.arange(-4500.0, 4501.0, 500.0)
+    ouest = np.column_stack((n, 11500.0 + 150.0 * np.sin(n / 900.0)))
+    return np.vstack((ouest, [[4500.0, 11900.0], [-4500.0, 11900.0]]))
+
+
 def cote_est() -> np.ndarray:
-    """Polygone de la Côte Est : rivage du Nord au Sud, puis le bord Est de l'emprise."""
+    """Polygone de la Côte Est : rivage du Nord au Sud, puis le bord Est de l'emprise ; J12a : encoche du Port de la
+    Rade (de PORT_NORD à PORT_SUD, du rivage à PORT_FOND), occupée par le terre-plein et le bassin."""
     n = np.arange(EMPRISE["n_max"], EMPRISE["n_min"] - 1.0, -250.0)
-    rivage = np.column_stack((n, rivage_cote_est(n)))
+    nord, sud = n[n > PORT_NORD], n[n < PORT_SUD]
+    encoche = np.array([[PORT_NORD, float(rivage_cote_est(np.array([PORT_NORD]))[0])], [PORT_NORD, PORT_FOND],
+                        [PORT_SUD, PORT_FOND], [PORT_SUD, float(rivage_cote_est(np.array([PORT_SUD]))[0])]])
+    rivage = np.vstack((np.column_stack((nord, rivage_cote_est(nord))), encoche,
+                        np.column_stack((sud, rivage_cote_est(sud)))))
     bord = np.array([[EMPRISE["n_min"], EMPRISE["e_max"]], [EMPRISE["n_max"], EMPRISE["e_max"]]])
     return np.vstack((rivage, bord))
 
@@ -209,6 +327,8 @@ def geographie() -> tuple[list[tuple[str, np.ndarray]], list[tuple[str, str, flo
         ("Plateau de la Passe", plateau),
         ("Roche du Sud", contour(ROCHE_DU_SUD, 45.0, 55.0, 30.0, ((3, 0.12, 0.5),), 12)),
     ]
+    terres.extend((nom, np.array(points, dtype=float)) for nom, points in TERRES_PORT)
+    terres.append(("Hauteurs de l'Est", hauteurs_est()))
 
     balises: list[tuple[str, str, float, float]] = []
     for k, (babord, tribord) in enumerate(portes_passe()):
@@ -261,6 +381,13 @@ def donnees_zone() -> dict:
     for nom, genre, n, e in balises:
         lat, lon = plan.vers_wgs84(n, e)
         donnees_balises.append({"nom": nom, "genre": genre, "lat": _degres(lat), "lon": _degres(lon)})
+    for terre in donnees_terres:
+        terre["genre"] = GENRES_TERRES[terre["nom"]]
+        terre["altitude"] = ALTITUDES.get(terre["nom"], ALTITUDE_TERRE)
+    for balise in donnees_balises:
+        caractere, couleur, phases, hauteur, portee = FEUX_BALISES[balise["genre"]]
+        balise["feu"] = {"hauteur": hauteur, "caractere": caractere, "couleur": couleur, "phases": list(phases),
+                         "portee_milles": portee}
     return {
         "identite": {"nom": TITRE, "format": FORMAT_ZONE, "synthetique": True, "description": DESCRIPTION},
         "centre": {"lat": _degres(CENTRE_LAT), "lon": _degres(CENTRE_LON)},
@@ -270,7 +397,49 @@ def donnees_zone() -> dict:
         "attributions": {"liste": list(ATTRIBUTIONS)},
         "terres": donnees_terres,
         "balises": donnees_balises,
+        **donnees_decor(plan),
     }
+
+
+def _rectangle(n_min: float, n_max: float, e_min: float, e_max: float) -> tuple[tuple[float, float], ...]:
+    return ((n_min, e_min), (n_min, e_max), (n_max, e_max), (n_max, e_min))
+
+
+def ouvrages_port() -> list[tuple[str, str, float, float, float, tuple[tuple[float, float], ...]]]:
+    """Quais (arêtes) et défenses du port : (nom, genre, base, hauteur, largeur, points (n, e))."""
+    ouvrages = [(nom, "quai", COTE_QUAI - 0.3, 0.3, 1.0, points) for nom, points in QUAIS]
+    for quai, abscisses, axe, face, cote_eau in DEFENSES:
+        for numero, s in enumerate(abscisses, start=1):
+            decalage = face + cote_eau * 0.5 * DEFENSE_LARGEUR
+            a, b = s - 0.5 * DEFENSE_LONGUEUR, s + 0.5 * DEFENSE_LONGUEUR
+            points = ((decalage, a), (decalage, b)) if axe == "n" else ((a, decalage), (b, decalage))
+            ouvrages.append((f"{quai}, défense {numero}", "defense", DEFENSE_BASE, DEFENSE_HAUTEUR, DEFENSE_LARGEUR,
+                             points))
+    return ouvrages
+
+
+def donnees_decor(plan: PlanCalcul) -> dict:
+    """Sections du décor (J12a) : [[feux]], [[amers]], [[batiments]], [[ouvrages]], [[alignements]]."""
+    feux = []
+    for nom, (n, e), support, caractere, couleur, phases, hauteur, portee, secteurs in FEUX:
+        lat, lon = _point(plan, n, e)
+        feu = {"nom": nom, "lat": lat, "lon": lon, "support": support, "hauteur": hauteur, "caractere": caractere,
+               "couleur": couleur, "phases": list(phases), "portee_milles": portee}
+        if secteurs:
+            feu["secteurs"] = [{"debut_deg": debut, "fin_deg": fin, "couleur": c} for debut, fin, c in secteurs]
+        feux.append(feu)
+    amers = []
+    for nom, genre, (n, e), base, hauteur in AMERS:
+        lat, lon = _point(plan, n, e)
+        amers.append({"nom": nom, "genre": genre, "lat": lat, "lon": lon, "base": base, "hauteur": hauteur})
+    batiments = [{"nom": nom, "genre": genre, "base": base, "hauteur": hauteur,
+                  "points": [_point(plan, n, e) for n, e in _rectangle(*cadre)]}
+                 for nom, genre, base, hauteur, cadre in BATIMENTS]
+    ouvrages = [{"nom": nom, "genre": genre, "base": base, "hauteur": hauteur, "largeur": largeur,
+                 "points": [_point(plan, n, e) for n, e in points]}
+                for nom, genre, base, hauteur, largeur, points in ouvrages_port()]
+    alignements = [{"nom": nom, "avant": avant, "arriere": arriere} for nom, avant, arriere in ALIGNEMENTS]
+    return {"feux": feux, "amers": amers, "batiments": batiments, "ouvrages": ouvrages, "alignements": alignements}
 
 
 def _valeur(cle: str, valeur) -> str:
@@ -280,6 +449,19 @@ def _valeur(cle: str, valeur) -> str:
 
 def _degres_texte(valeur: float) -> str:
     return f"{valeur:.{DECIMALES_DEGRES}f}"
+
+
+def _valeur_ligne(cle: str, valeur) -> str:
+    """« cle = valeur » sur une ligne, sans fin de ligne : listes de nombres écrites « [0.5, 3.5] », le reste par
+    tomli-w."""
+    if isinstance(valeur, list) and all(isinstance(x, float) for x in valeur):
+        return f"{cle} = [" + ", ".join(repr(x) for x in valeur) + "]"
+    return _valeur(cle, valeur).rstrip("\n")
+
+
+def _table_en_ligne(table: dict) -> str:
+    """Table TOML en ligne « { cle = valeur, … } »."""
+    return "{ " + ", ".join(_valeur_ligne(cle, valeur) for cle, valeur in table.items()) + " }"
 
 
 def texte_zone() -> str:
@@ -329,11 +511,39 @@ def texte_zone() -> str:
     morceaux.append("\n[attributions]\n" + _valeur("liste", donnees["attributions"]["liste"]))
     for terre in donnees["terres"]:
         lignes = "".join(f"    [{_degres_texte(lat)}, {_degres_texte(lon)}],\n" for lat, lon in terre["points"])
-        morceaux.append("\n[[terres]]\n" + _valeur("nom", terre["nom"]) + "points = [\n" + lignes + "]\n")
+        morceaux.append("\n[[terres]]\n" + _valeur("nom", terre["nom"]) + _valeur("genre", terre["genre"])
+                        + _valeur("altitude", terre["altitude"]) + "points = [\n" + lignes + "]\n")
     for balise in donnees["balises"]:
         morceaux.append(
             "\n[[balises]]\n" + _valeur("nom", balise["nom"]) + _valeur("genre", balise["genre"])
-            + f"lat = {_degres_texte(balise['lat'])}\nlon = {_degres_texte(balise['lon'])}\n")
+            + f"lat = {_degres_texte(balise['lat'])}\nlon = {_degres_texte(balise['lon'])}\n"
+            + "feu = " + _table_en_ligne(balise["feu"]) + "\n")
+    morceaux.append(
+        "\n# J12a : décor de la passerelle 3D et de la carte (feux à terre, amers, bâtiments, ouvrages,\n"
+        "# alignements) ;\n"
+        "# hauteurs en m au-dessus du zéro hydrographique ; phases des feux en s (lumière, obscurité, …).\n")
+    for feu in donnees["feux"]:
+        morceaux.append(
+            "\n[[feux]]\n" + _valeur("nom", feu["nom"])
+            + f"lat = {_degres_texte(feu['lat'])}\nlon = {_degres_texte(feu['lon'])}\n"
+            + "".join(_valeur_ligne(cle, feu[cle]) + "\n" for cle in ("support", "hauteur", "caractere", "couleur",
+                                                                      "phases", "portee_milles"))
+            + ("secteurs = [" + ", ".join(_table_en_ligne(s) for s in feu["secteurs"]) + "]\n"
+               if "secteurs" in feu else ""))
+    for amer in donnees["amers"]:
+        morceaux.append(
+            "\n[[amers]]\n" + _valeur("nom", amer["nom"]) + _valeur("genre", amer["genre"])
+            + f"lat = {_degres_texte(amer['lat'])}\nlon = {_degres_texte(amer['lon'])}\n"
+            + _valeur("base", amer["base"]) + _valeur("hauteur", amer["hauteur"]))
+    for section in ("batiments", "ouvrages"):
+        for objet in donnees[section]:
+            cles = ("nom", "genre", "base", "hauteur") + (("largeur",) if section == "ouvrages" else ())
+            points = ", ".join(f"[{_degres_texte(lat)}, {_degres_texte(lon)}]" for lat, lon in objet["points"])
+            morceaux.append(f"\n[[{section}]]\n" + "".join(_valeur(cle, objet[cle]) for cle in cles)
+                            + f"points = [{points}]\n")
+    for alignement in donnees["alignements"]:
+        morceaux.append("\n[[alignements]]\n" + "".join(_valeur(cle, alignement[cle])
+                                                         for cle in ("nom", "avant", "arriere")))
     texte = "".join(morceaux)
     if tomllib.loads(texte) != donnees:
         raise RuntimeError("zone.toml produit : la relecture par tomllib ne rend pas les données écrites")

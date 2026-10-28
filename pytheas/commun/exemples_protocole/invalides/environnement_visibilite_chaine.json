@@ -1,0 +1,5 @@
+{
+  "description": "J12a : visibilité en texte",
+  "trame": "{\"type\":\"environnement\",\"visibilite\":\"500\"}",
+  "motif": "visibilite : nombre > 0"
+}

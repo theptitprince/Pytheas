@@ -11,6 +11,11 @@ avec numpy sur tous les côtés d'un polygone à la fois après un tri par boît
 le contour peut être compté dedans ou dehors : sans conséquence pour une alerte. Profondeur : eau profonde partout,
 valeur unique, ou (J5) bathymétrie paramétrique de la section [bathymetrie] (`pytheas.commun.bathymetrie`) : cotes au
 zéro hydrographique, marée nulle (hauteur d'eau = cote) ; la marée viendra avec les zones réelles.
+
+Décor (J12a, 0.11.0) : genre et altitude des terres (relief simple de la vue 3D), feux (des balises et à terre :
+caractère, couleur, phases, portée nominale, secteurs), amers, bâtiments, ouvrages (défenses, quais) et alignements,
+projetés dans le plan et publiés dans le message « zone » (`decor`) pour la vue 3D et la carte. Sans effet sur la
+physique : seules les terres comptent pour le test « à terre » et le talus côtier de la bathymétrie.
 """
 
 from __future__ import annotations
@@ -26,7 +31,7 @@ from pytheas.commun.bibliotheque import (
     PROFONDEUR_BATHYMETRIE, PROFONDEUR_INFINIE, ErreurBibliotheque, chemin_zone, lire_zone,
 )
 from pytheas.commun.geo import PlanCalcul
-from pytheas.commun.protocole import ZONE, ErreurProtocole, encoder_ligne
+from pytheas.commun.protocole import ALTITUDE_TERRE_DEFAUT, ZONE, ErreurProtocole, angle_0_2pi, encoder_ligne
 
 # Positions n, e du message « zone » arrondies au centimètre : la donnée source (1e-7 degré) n'est pas plus fine,
 # et le message tient dans une ligne TCP (TAILLE_MAX_LIGNE du protocole).
@@ -39,6 +44,8 @@ class Terre:
 
     nom: str
     points: np.ndarray
+    genre: str = ""               # J12a : « cote », « ile », « jetee »…
+    altitude: float = ALTITUDE_TERRE_DEFAUT   # J12a : m au-dessus du zéro hydrographique (relief de la vue 3D)
     _boite: tuple[float, float, float, float] = field(init=False, repr=False)   # n_min, n_max, e_min, e_max
     _cotes: tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray] = field(init=False, repr=False)
 
@@ -79,6 +86,18 @@ class Balise:
     lon: float
 
 
+def _message_feu(feu: dict, n: float, e: float, nom: str, balise: str = "", support: str = "") -> dict:
+    """Feu du message « zone » (J12a) depuis une table de feu lue par lire_zone : angles en radians, portée en m."""
+    return {
+        "nom": nom, "n": round(n, DECIMALES_MESSAGE), "e": round(e, DECIMALES_MESSAGE),
+        "hauteur": float(feu["hauteur"]), "caractere": feu["caractere"], "couleur": feu["couleur"],
+        "phases": [float(x) for x in feu["phases"]], "portee": float(feu["portee_milles"]) * 1852.0,
+        "secteurs": [{"debut": math.radians(float(s["debut_deg"])), "fin": math.radians(float(s["fin_deg"])),
+                      "couleur": s["couleur"]} for s in feu["secteurs"]],
+        "support": support, "balise": balise,
+    }
+
+
 @dataclass(frozen=True, eq=False)
 class Zone:
     """Zone de navigation : plan de calcul, emprise, eau, terres, balises et mentions d'attribution."""
@@ -97,6 +116,8 @@ class Zone:
     balises: tuple[Balise, ...] = field(repr=False)
     attributions: tuple[str, ...]
     bathymetrie: Bathymetrie | None = field(default=None, repr=False)   # J5 : cotes au ZH, marée nulle
+    # J12a : décor du message « zone » (feux, amers, bâtiments, ouvrages, alignements), positions (n, e) ; None : aucun.
+    decor: dict | None = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "terres", tuple(self.terres))
@@ -135,11 +156,12 @@ class Zone:
             "emprise": {"n_min": self.n_min, "n_max": self.n_max, "e_min": self.e_min, "e_max": self.e_max},
             "profondeur": self.profondeur,
             **({} if self.bathymetrie is None else {"bathymetrie": self.bathymetrie.message()}),
-            "terres": [{"nom": terre.nom, "points": np.round(terre.points, DECIMALES_MESSAGE).tolist()}
-                       for terre in self.terres],
+            "terres": [{"nom": terre.nom, "points": np.round(terre.points, DECIMALES_MESSAGE).tolist(),
+                        "genre": terre.genre, "altitude": terre.altitude} for terre in self.terres],
             "balises": [{"nom": b.nom, "genre": b.genre, "n": round(b.n, DECIMALES_MESSAGE),
                          "e": round(b.e, DECIMALES_MESSAGE), "lat": b.lat, "lon": b.lon} for b in self.balises],
             "attributions": list(self.attributions),
+            **({} if self.decor is None else {"decor": self.decor}),
         }
 
 
@@ -159,12 +181,17 @@ def charger_zone(nom_ou_chemin: str | Path) -> Zone:
     for terre in donnees["terres"]:
         latitudes, longitudes = np.array(terre["points"], dtype=float).T
         n, e = plan.vers_plan(latitudes, longitudes)
-        terres.append(Terre(terre["nom"], np.column_stack((n, e))))
+        terres.append(Terre(terre["nom"], np.column_stack((n, e)), terre["genre"], float(terre["altitude"])))
     balises = []
+    feux_balises = []
     for balise in donnees["balises"]:
         lat, lon = float(balise["lat"]), float(balise["lon"])
         n, e = plan.vers_plan(lat, lon)
         balises.append(Balise(balise["nom"], balise["genre"], n, e, lat, lon))
+        if "feu" in balise:
+            feux_balises.append(_message_feu(balise["feu"], float(n), float(e), balise["nom"], balise=balise["nom"],
+                                             support="balise"))
+    decor = _decor(donnees, plan, feux_balises)
 
     emprise, eau = donnees["emprise"], donnees["eau"]
     profondeur = (None if eau["profondeur"] in (PROFONDEUR_INFINIE, PROFONDEUR_BATHYMETRIE)
@@ -185,6 +212,7 @@ def charger_zone(nom_ou_chemin: str | Path) -> Zone:
         balises=tuple(balises),
         attributions=tuple(donnees["attributions"]["liste"]),
         bathymetrie=bathymetrie,
+        decor=decor,
     )
     try:
         encoder_ligne(zone.message_zone())
@@ -192,6 +220,46 @@ def charger_zone(nom_ou_chemin: str | Path) -> Zone:
         raise ErreurBibliotheque(f"{chemin} : zone trop détaillée pour le message « zone » du protocole ({erreur})"
                                  ) from erreur
     return zone
+
+
+def _points_plan(plan: PlanCalcul, points: list) -> list[list[float]]:
+    latitudes, longitudes = np.array(points, dtype=float).T
+    n, e = plan.vers_plan(latitudes, longitudes)
+    return np.round(np.column_stack((n, e)), DECIMALES_MESSAGE).tolist()
+
+
+def _decor(donnees: dict, plan: PlanCalcul, feux_balises: list[dict]) -> dict | None:
+    """Partie « decor » du message zone (J12a) ; None si la zone n'a ni feu, ni amer, ni bâtiment, ni ouvrage."""
+    feux = list(feux_balises)
+    positions: dict[str, tuple[float, float]] = {}
+    for feu in donnees["feux"]:
+        n, e = plan.vers_plan(float(feu["lat"]), float(feu["lon"]))
+        positions[feu["nom"]] = (float(n), float(e))
+        feux.append(_message_feu(feu, float(n), float(e), feu["nom"], support=feu["support"]))
+    amers = []
+    for amer in donnees["amers"]:
+        n, e = plan.vers_plan(float(amer["lat"]), float(amer["lon"]))
+        amers.append({"nom": amer["nom"], "genre": amer["genre"], "n": round(float(n), DECIMALES_MESSAGE),
+                      "e": round(float(e), DECIMALES_MESSAGE), "base": float(amer["base"]),
+                      "hauteur": float(amer["hauteur"])})
+    batiments = [{"nom": b["nom"], "genre": b["genre"], "base": float(b["base"]), "hauteur": float(b["hauteur"]),
+                  "points": _points_plan(plan, b["points"])} for b in donnees["batiments"]]
+    ouvrages = [{"nom": o["nom"], "genre": o["genre"], "base": float(o["base"]), "hauteur": float(o["hauteur"]),
+                 "largeur": float(o["largeur"]), "points": _points_plan(plan, o["points"])}
+                for o in donnees["ouvrages"]]
+    alignements = []
+    for alignement in donnees["alignements"]:
+        (n1, e1), (n2, e2) = positions[alignement["avant"]], positions[alignement["arriere"]]
+        lat, lon = plan.vers_wgs84(n1, e1)
+        gamma = math.radians(float(plan.convergence(lat, lon)))
+        # Relèvement vrai de l'arrière depuis l'avant (= route dans l'alignement en allant vers les feux) :
+        # relèvement grille + γ (ψ = ψ_g + γ, § 4.7).
+        direction = angle_0_2pi(math.atan2(e2 - e1, n2 - n1) + gamma)
+        alignements.append({"nom": alignement["nom"], "avant": alignement["avant"], "arriere": alignement["arriere"],
+                            "direction": direction})
+    if not (feux or amers or batiments or ouvrages):
+        return None
+    return {"feux": feux, "amers": amers, "batiments": batiments, "ouvrages": ouvrages, "alignements": alignements}
 
 
 def _bathymetrie(section: dict, plan: PlanCalcul, terres: list[Terre], emprise: dict) -> Bathymetrie:

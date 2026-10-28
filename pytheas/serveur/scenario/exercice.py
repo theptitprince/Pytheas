@@ -105,7 +105,8 @@ toutes lignes en drapeau ou hors d'atteinte ; valeurs hors de leur domaine (vér
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Mapping
 
@@ -114,11 +115,12 @@ import numpy as np
 from pytheas.banc_essais.manoeuvres import (
     INDICE_U, NOEUD, PasInsuffisant, etablir_actionneurs, point_autopropulsion, point_autopropulsion_pas,
 )
-from pytheas.commun.bibliotheque import ErreurBibliotheque, chemin_navire, lire_navire, lire_scenario
+from pytheas.commun.bibliotheque import DEBUT_DEFAUT, ErreurBibliotheque, chemin_navire, lire_navire, lire_scenario
+from pytheas.commun.soleil import lire_date
 from pytheas.commun.protocole import (
     MODE_COMBINE, MODE_MANOEUVRE, MODES_PAS_VARIABLE, ORDRE_PAS_MAX, ORDRE_PAS_MIN, ORDRE_PROPULSEUR_MAX, angle_0_2pi,
 )
-from pytheas.commun.types import Commandes, EnvironnementLocal, EtatNavire, ReglagesEnvironnement
+from pytheas.commun.types import VISIBILITE_DEFAUT, Commandes, EnvironnementLocal, EtatNavire, ReglagesEnvironnement
 from pytheas.commun.zone import Zone, charger_zone
 from pytheas.serveur import commandes as commandes_serveur
 from pytheas.serveur.boucle import ACCELERATION_MAX
@@ -197,6 +199,16 @@ class NavireExercice:
             "commandes": list(self.commandes),
         }
 
+    def passerelle(self) -> dict | None:
+        """Passerelle et silhouette du navire (J12a, `passerelle` du message « navires ») ; None sans
+        [postes_de_vue] ni [silhouette] dans navire.toml."""
+        vue, silhouette = self.donnees.get("postes_de_vue"), self.donnees.get("silhouette")
+        if vue is None or silhouette is None:
+            return None
+        return {"x": float(vue["x"]), "y_aileron": float(vue["y_aileron"]), "hauteur_oeil": float(vue["hauteur_oeil"]),
+                **{cle: float(silhouette[cle]) for cle in ("L_OA", "franc_bord", "chateau_arriere", "chateau_avant",
+                                                          "chateau_hauteur")}}
+
 
 @dataclass
 class Exercice:
@@ -211,6 +223,8 @@ class Exercice:
     monde: Monde
     navires: dict[str, NavireExercice]    # dans l'ordre du scénario
     navire_joue: str
+    # J12a : date et heure UTC du pas 0 (éclairage des vues : position du soleil publiée dans l'état).
+    debut: datetime = field(default_factory=lambda: lire_date(DEBUT_DEFAUT))
 
     def message_navires(self) -> dict:
         """Message « navires » complet, celui que publie le serveur réseau (`commandes.message_navires` : hélices
@@ -230,6 +244,7 @@ def reglages_scenario(section: Mapping[str, float]) -> ReglagesEnvironnement:
         vent_direction=math.radians(section["vent_direction_deg"]),
         courant_vitesse=section["courant_noeuds"] * NOEUD,
         courant_direction=math.radians(section["courant_direction_deg"]),
+        visibilite=section.get("visibilite_milles", VISIBILITE_DEFAUT / 1852.0) * 1852.0,
     )
 
 
@@ -269,6 +284,7 @@ def charger_exercice(scenario: str | Path, zone: str | Path | None = None) -> Ex
         monde=monde,
         navires=navires,
         navire_joue=navire_joue,
+        debut=lire_date(simulation.get("debut", DEBUT_DEFAUT)),
     )
 
 

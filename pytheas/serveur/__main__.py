@@ -109,6 +109,9 @@ def _arguments(argv: list[str] | None) -> argparse.Namespace:
                            help=f"accélération initiale, dans ]0, {ACCELERATION_MAX:g}] "
                                 "(absent : celle du scénario ; 1 pour l'essai J0)")
     analyseur.add_argument("--pause", action="store_true", help="démarre en pause")
+    analyseur.add_argument("--debut", metavar="DATE",
+                           help="date et heure du début de l'exercice, ISO 8601 avec fuseau (ex. 2026-10-28T19:00Z) : "
+                                "remplace [simulation] debut du scénario (éclairage des vues : jour, crépuscule, nuit)")
     analyseur.add_argument("--duree", type=float,
                            help="durée de fonctionnement en secondes d'horloge ; 0 ou absent : jusqu'à l'arrêt "
                                 f"(essai J0 : {DUREE_ESSAI_J0:g} s par défaut)")
@@ -164,6 +167,13 @@ def _servir(args: argparse.Namespace, arguments: list[str]) -> int:
         # Le message de la bibliothèque nomme déjà le fichier, le scénario ou le navire en cause.
         print(f"exercice impossible à charger : {panne}", file=sys.stderr)
         return 2
+    if args.debut is not None:
+        from pytheas.commun.soleil import lire_date
+        try:
+            exercice.debut = lire_date(args.debut)
+        except ValueError as panne:
+            print(f"--debut {args.debut!r} : date ISO 8601 avec fuseau attendue ({panne})", file=sys.stderr)
+            return 2
     acceleration = exercice.acceleration if args.acceleration is None else args.acceleration
     if not 0.0 < acceleration <= ACCELERATION_MAX:
         print(f"accélération {acceleration:g} hors de ]0, {ACCELERATION_MAX:g}]", file=sys.stderr)

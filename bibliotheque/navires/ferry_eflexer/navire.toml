@@ -564,3 +564,26 @@ alpha_z_sur_d = 0.334          # ESTIME : α_z = z_H, comme le ferry de référe
 a = 0.116
 b_par_deg = 0.005              # 1/°
 J_xx_sur_I_xx = 0.0            # k_xx est le rayon apparent du ferry de référence (masse ajoutée comprise)
+
+[postes_de_vue]
+# J12a : yeux de l'officier sur la passerelle, vue 3D. ESTIME (tout le contenu de cette section et de [silhouette]) :
+# aucun plan d'ensemble ouvert. Hypothèses : timonerie à l'avant des superstructures, elles-mêmes sur la moitié avant
+# du navire (disposition courante des rouliers à passagers ; position exacte sur la classe E-Flexer à vérifier par
+# ETDEL) ; sommet de la timonerie H_BR = 31,32 m (section [vent]).
+# - yeux à H_BR − 2,8 m (un niveau) + 1,80 m (hauteur d'œil d'un officier debout, référence OMI MSC/Circ.982 ;
+#   ESTIME pour la personne réelle) : 30,3 m ;
+# - x : façade à +80 m du milieu de Lpp, yeux 4 m en arrière : +76 m ;
+# - ailerons jusqu'au bordé hors tout : y = 28,43/2 = 14,2 m (NIF : 28,43 m hors tout).
+x = 76.0                       # m
+y_aileron = 14.2               # m
+hauteur_oeil = 30.3            # m au-dessus de la flottaison
+
+[silhouette]
+# J12a : forme simple de la vue 3D (ESTIME, voir [postes_de_vue]).
+L_OA = 214.5                   # m, S (NIF)
+# Coque fermée jusqu'au pont garage supérieur (section [vent]) : creux 9,5 m − T 6,4 m + hauteurs libres des ponts
+# garages 4,8 + 5,2 m (NIF) + 0,7 m de structure par pont ≈ 14,0 m.
+franc_bord = 14.0              # m
+chateau_arriere = -10.0        # m : superstructures de 90 m, de −10 à +80 m
+chateau_avant = 80.0           # m
+chateau_hauteur = 17.3         # m au-dessus de la coque (H_BR − franc-bord)

@@ -1,0 +1,28 @@
+{
+  "description": "J12a : état de nuit (soleil à −18,6°) dans la brume (400 m), valeurs d'illustration",
+  "trame": "{\"type\":\"etat\",\"pas\":90000,\"heure\":1800.0,\"pause\":false,\"acceleration\":1.0,\"retard\":0.0,\"navires\":[],\"environnement\":{\"vent\":{\"vitesse\":3.0,\"direction\":4.0},\"courant\":{\"vitesse\":0.0,\"direction\":0.0},\"visibilite\":400.0},\"soleil\":{\"hauteur\":-0.3241,\"azimut\":4.7106}}",
+  "lu": {
+    "acceleration": 1.0,
+    "environnement": {
+      "courant": {
+        "direction": 0.0,
+        "vitesse": 0.0
+      },
+      "vent": {
+        "direction": 4.0,
+        "vitesse": 3.0
+      },
+      "visibilite": 400.0
+    },
+    "heure": 1800.0,
+    "navires": [],
+    "pas": 90000.0,
+    "pause": false,
+    "retard": 0.0,
+    "soleil": {
+      "azimut": 4.7106,
+      "hauteur": -0.3241
+    },
+    "type": "etat"
+  }
+}

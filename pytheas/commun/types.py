@@ -138,6 +138,12 @@ class EnvironnementLocal:
         return self.courant[POINTS_COURANT.index("milieu")]
 
 
+# Visibilité météorologique par défaut d'un exercice (J12a), m : 10 milles, la visibilité de référence de la portée
+# nominale des feux (AISM, recommandation E-200-2 ; portée nominale : portée lumineuse par visibilité météorologique de
+# 10 milles). Choix de conception (bonne visibilité), à confirmer par ETDEL (docs/questions_en_attente.md).
+VISIBILITE_DEFAUT = 18520.0
+
+
 @dataclass(frozen=True)
 class ReglagesEnvironnement:
     """Vent et courant uniformes de l'exercice (J1b, § 11.1), réglés par les postes : appliqués au début d'un pas
@@ -146,12 +152,17 @@ class ReglagesEnvironnement:
     Convention marine, directions vraies en radians dans [0, 2π[ : le vent par la direction d'où il vient, le courant
     par la direction vers où il porte. Vitesses en m/s ; vent vrai moyen à 10 m. Le fournisseur d'environnement en
     tire les vecteurs du repère de calcul d'EnvironnementLocal (sens « vers où va le fluide », convergence appliquée).
+
+    Visibilité (J12a, 0.11.0) : visibilité météorologique uniforme (m, portée optique météorologique de l'OMM, seuil
+    de contraste de 5 %), sans effet sur la physique : elle sert aux vues (brume de la passerelle 3D, portée des
+    feux). Défaut VISIBILITE_DEFAUT.
     """
 
     vent_vitesse: float = 0.0
     vent_direction: float = 0.0
     courant_vitesse: float = 0.0
     courant_direction: float = 0.0
+    visibilite: float = VISIBILITE_DEFAUT
 
 
 # --- Contrat des modules de forces --------------------------------------------------------------

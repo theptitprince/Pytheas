@@ -157,13 +157,15 @@ func regler_simulation(pause: Variant = null, acceleration: Variant = null) -> i
 ## Règle le vent et le courant uniformes de l'exercice (Protocole.Fluide : vitesse en m/s, direction vraie en
 ## rad ; null pour ne pas changer) ; rend l'id du message, ou −1 s'il n'est pas envoyé (hors session, rien à
 ## régler, valeur non finie ou vitesse négative). Le serveur borne et rend les valeurs retenues dans l'accusé.
-func regler_environnement(vent: Protocole.Fluide, courant: Protocole.Fluide) -> int:
-	if not session_etablie() or (vent == null and courant == null):
+func regler_environnement(vent: Protocole.Fluide, courant: Protocole.Fluide, visibilite := NAN) -> int:
+	if not session_etablie() or (vent == null and courant == null and is_nan(visibilite)):
 		return -1
 	for fluide: Protocole.Fluide in [vent, courant]:
 		if fluide != null and (not is_finite(fluide.vitesse) or not is_finite(fluide.direction) or fluide.vitesse < 0.0):
 			return -1
-	return _envoyer_avec_id(Protocole.environnement(_prochain_id, vent, courant))
+	if not is_nan(visibilite) and (not is_finite(visibilite) or visibilite <= 0.0):
+		return -1
+	return _envoyer_avec_id(Protocole.environnement(_prochain_id, vent, courant, visibilite))
 
 
 ## Secondes d'horloge depuis le dernier état accepté ; INF si aucun dans cette session.

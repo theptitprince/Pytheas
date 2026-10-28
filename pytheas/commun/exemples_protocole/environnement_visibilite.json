@@ -1,0 +1,11 @@
+{
+  "description": "J12a : visibilité seule, un demi-mille (brume), vent et courant inchangés",
+  "trame": "{\"type\":\"environnement\",\"id\":21,\"visibilite\":926.0}",
+  "lu": {
+    "courant": null,
+    "id": 21.0,
+    "type": "environnement",
+    "vent": null,
+    "visibilite": 926.0
+  }
+}

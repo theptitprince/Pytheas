@@ -9,6 +9,7 @@
       "lat": 46.0,
       "lon": -6.0
     },
+    "decor": null,
     "emprise": {
       "e_max": 800.5,
       "e_min": -800.5,
@@ -20,6 +21,8 @@
     "synthetique": true,
     "terres": [
       {
+        "altitude": 10.0,
+        "genre": "",
         "nom": "",
         "points": [
           [

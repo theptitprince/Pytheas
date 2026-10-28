@@ -42,6 +42,13 @@ dépôt l'emportant ; les ordres en cours, le journal et donc le rejeu ne porten
 familles. Un navire sans pièce nommée garde « barre » et « regime ». Le monde ne borne pas les ordres : c'est le
 serveur réseau qui le fait, avant de les déposer.
 
+Visibilité (J12a, 0.11.0) : troisième grandeur des réglages (`ReglagesEnvironnement.visibilite`, m), sans effet sur
+la physique (elle n'est lue que par les vues). Même rampe de RAMPE_ENVIRONNEMENT_S s, sur le coefficient d'extinction
+de l'atmosphère, proportionnel à 1/V (loi de Koschmieder : σ = −ln 0,05 / V) : la brume s'épaissit ou se lève comme
+s'ajoutent ou se retirent des particules, au lieu de ne s'installer qu'en fin de rampe (une rampe linéaire sur V
+passerait 10 milles → 200 m presque toute la rampe au-dessus d'un mille). Rampe propre (`RampeVisibilite`), comme le
+vent et le courant ; sans réglage de visibilité, rien ne change.
+
 L'heure de simulation vaut numero_pas × dt : elle ne dérive pas par accumulation d'arrondis.
 Contacts entre navires, trafic et vectorisation multi-navires viendront avec leurs jalons.
 """
@@ -132,6 +139,29 @@ class Rampe:
         return vitesse, angle_0_2pi(math.atan2(e, n))
 
 
+@dataclass(frozen=True)
+class RampeVisibilite:
+    """Rampe de la visibilité (J12a) : 1/V linéaire de `depart` au pas `pas_debut` à `cible` au pas
+    `pas_debut + nombre_pas` (m, visibilités > 0). Immuable."""
+
+    pas_debut: int
+    nombre_pas: int
+    depart: float
+    cible: float
+
+    def finie(self, numero_pas: int) -> bool:
+        return numero_pas - self.pas_debut >= self.nombre_pas
+
+    def valeur(self, numero_pas: int) -> float:
+        k = numero_pas - self.pas_debut
+        if k <= 0:
+            return self.depart
+        if k >= self.nombre_pas:
+            return self.cible
+        f = k / self.nombre_pas
+        return 1.0 / (1.0 / self.depart + (1.0 / self.cible - 1.0 / self.depart) * f)
+
+
 def _vent(reglages: ReglagesEnvironnement) -> tuple[float, float]:
     return reglages.vent_vitesse, reglages.vent_direction
 
@@ -141,15 +171,16 @@ def _courant(reglages: ReglagesEnvironnement) -> tuple[float, float]:
 
 
 def reglages_effectifs(cible: ReglagesEnvironnement, rampe_vent: Rampe | None, rampe_courant: Rampe | None,
-                       numero_pas: int) -> ReglagesEnvironnement:
-    """Vent et courant effectifs au pas `numero_pas` : la cible elle-même (même objet) sans rampe en cours à ce pas,
-    sinon la valeur de chaque rampe (la cible pour une grandeur sans rampe)."""
+                       numero_pas: int, rampe_visibilite: RampeVisibilite | None = None) -> ReglagesEnvironnement:
+    """Vent, courant et visibilité effectifs au pas `numero_pas` : la cible elle-même (même objet) sans rampe en cours
+    à ce pas, sinon la valeur de chaque rampe (la cible pour une grandeur sans rampe)."""
     if (rampe_vent is None or rampe_vent.finie(numero_pas)) and (rampe_courant is None
-                                                                 or rampe_courant.finie(numero_pas)):
+                                                                 or rampe_courant.finie(numero_pas))             and (rampe_visibilite is None or rampe_visibilite.finie(numero_pas)):
         return cible
     vent = _vent(cible) if rampe_vent is None else rampe_vent.valeur(numero_pas)
     courant = _courant(cible) if rampe_courant is None else rampe_courant.valeur(numero_pas)
-    return ReglagesEnvironnement(vent[0], vent[1], courant[0], courant[1])
+    visibilite = cible.visibilite if rampe_visibilite is None else rampe_visibilite.valeur(numero_pas)
+    return ReglagesEnvironnement(vent[0], vent[1], courant[0], courant[1], visibilite)
 
 
 @dataclass
@@ -168,6 +199,7 @@ class Monde:
     # Rampes en cours du vent et du courant effectifs vers leur cible (None : effectif = cible), immuables.
     rampe_vent: Rampe | None = None
     rampe_courant: Rampe | None = None
+    rampe_visibilite: RampeVisibilite | None = None          # J12a
     _en_attente: list[tuple[str, dict]] = field(default_factory=list, repr=False)
     _environnement_en_attente: list[ReglagesEnvironnement] = field(default_factory=list, repr=False)
     _verrou_environnement: threading.Lock = field(default_factory=threading.Lock, repr=False, compare=False)
@@ -213,7 +245,8 @@ class Monde:
 
         À appeler dans le thread qui fait avancer le monde (ou quand il est arrêté)."""
         pas = self.numero_pas if numero_pas is None else numero_pas
-        return reglages_effectifs(self.reglages_environnement, self.rampe_vent, self.rampe_courant, pas)
+        return reglages_effectifs(self.reglages_environnement, self.rampe_vent, self.rampe_courant, pas,
+                                  self.rampe_visibilite)
 
     def reglages_retenus(self) -> ReglagesEnvironnement:
         """Cible retenue : le dernier réglage déposé (accepté au prochain pas) s'il y en a, sinon la cible en
@@ -235,6 +268,10 @@ class Monde:
             depart = lire(effectifs)
             rampe = None if depart == nouvelle else Rampe(pas, self.nombre_pas_rampe, depart, nouvelle)
             setattr(self, f"rampe_{grandeur}", rampe)
+        if cible.visibilite != en_vigueur.visibilite:
+            depart = effectifs.visibilite
+            self.rampe_visibilite = (None if depart == cible.visibilite
+                                     else RampeVisibilite(pas, self.nombre_pas_rampe, depart, cible.visibilite))
         self.reglages_environnement = cible
 
     def _clore_rampes(self, pas: int) -> None:
@@ -243,6 +280,8 @@ class Monde:
             self.rampe_vent = None
         if self.rampe_courant is not None and self.rampe_courant.finie(pas):
             self.rampe_courant = None
+        if self.rampe_visibilite is not None and self.rampe_visibilite.finie(pas):
+            self.rampe_visibilite = None
 
     def avancer(self) -> None:
         """Un pas de simulation pour tous les navires."""
@@ -279,6 +318,7 @@ class Monde:
             "reglages_environnement": self.reglages_environnement,       # immuable
             "rampe_vent": self.rampe_vent,                               # immuables
             "rampe_courant": self.rampe_courant,
+            "rampe_visibilite": self.rampe_visibilite,
             "environnement_en_attente": environnement_en_attente,
         }
 
@@ -290,6 +330,7 @@ class Monde:
         self.reglages_environnement = instantane["reglages_environnement"]
         self.rampe_vent = instantane["rampe_vent"]
         self.rampe_courant = instantane["rampe_courant"]
+        self.rampe_visibilite = instantane.get("rampe_visibilite")
         with self._verrou_environnement:
             self._environnement_en_attente = list(instantane["environnement_en_attente"])
         self.journal = [entree for entree in self.journal if entree.numero_pas < self.numero_pas]

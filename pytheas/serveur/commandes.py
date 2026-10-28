@@ -363,6 +363,9 @@ def description_navire(navire: NavireExercice) -> dict[str, Any]:
     air = air_lancement(navire)
     if air is not None:                  # J4 : air de lancement
         description["air_lancement"] = air
+    passerelle = navire.passerelle()
+    if passerelle is not None:           # J12a : passerelle et silhouette (vue 3D)
+        description["passerelle"] = passerelle
     return description
 
 

@@ -3,6 +3,7 @@
 
     python -m pytheas.lanceur [--scenario essai_libre] [--sans-poste] [--godot CHEMIN] [--attente 120]
                               [--port-tcp N] [--port-udp N] [--liste] [--sans-journaux]
+                              [--rendu forward_plus|compatibilite]   (J12a : moteur de rendu du poste)
     python -m pytheas [options]          même chose (point d'entrée unique)
     lancer_pytheas.bat [options]         double-clic, à la racine du dépôt
     Pytheas.exe [options]                exécutable construit (installation/construire.bat)
@@ -64,7 +65,7 @@ import sys
 import threading
 import time
 import traceback
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import IO, Callable, Mapping, Sequence, TextIO
 
@@ -90,6 +91,9 @@ DELAI_FIN_RELAIS = 2.0           # s pour relayer les dernières lignes du serve
 PERIODE_SURVEILLANCE = 0.1       # s entre deux coups d'œil sur le serveur et le poste
 ECOUTE_DEFAUT = "127.0.0.1"      # adresse d'écoute par défaut du serveur (option --ecoute)
 VARIABLE_GODOT = "GODOT_PYTHEAS"            # posée par installation/installer_godot.ps1 (exécutable console)
+# J12a : moteurs de rendu du poste (option --rendu) et nom de chacun pour l'option --rendering-method de Godot.
+RENDU_COMPATIBILITE = "compatibilite"
+METHODES_RENDU = {"forward_plus": "forward_plus", RENDU_COMPATIBILITE: "gl_compatibility"}
 PHILEAS_EXPORTE = "Phileas.exe"             # poste exporté, à côté de Pytheas.exe (installation/construire.ps1)
 PROJET_PHILEAS = "phileas"                  # projet Godot, à la racine du dépôt
 AIDE_INSTALLER_GODOT = r"installation\installer_godot.bat"
@@ -171,13 +175,17 @@ class Poste:
     executable: Path
     projet: Path | None
     origine: str            # d'où vient l'exécutable (« Phileas.exe exporté », « variable GODOT_PYTHEAS »…)
+    # J12a : moteur de rendu de Godot ; "" : celui du projet (Forward+), RENDU_COMPATIBILITE : compatibilité (OpenGL 3.3)
+    rendu: str = field(default="", kw_only=True)
 
     def commande(self, adresse: str, port_tcp: int, port_udp: int) -> list[str]:
-        """Ligne de commande ; les arguments de Phileas suivent « -- » (OS.get_cmdline_user_args)."""
+        """Ligne de commande ; les arguments de Phileas suivent « -- » (OS.get_cmdline_user_args) ; l'option de Godot
+        --rendering-method, avant « -- », choisit le moteur de rendu (J12a)."""
         arguments = ["--", "--serveur", adresse, "--port-tcp", str(port_tcp), "--port-udp", str(port_udp)]
+        rendu = ["--rendering-method", METHODES_RENDU[self.rendu]] if self.rendu else []
         if self.projet is None:
-            return [str(self.executable), *arguments]
-        return [str(self.executable), "--path", str(self.projet), *arguments]
+            return [str(self.executable), *rendu, *arguments]
+        return [str(self.executable), "--path", str(self.projet), *rendu, *arguments]
 
     def description(self) -> str:
         if self.projet is None:
@@ -845,6 +853,8 @@ def executer(args: argparse.Namespace, journal: Journal) -> int:
     if not args.sans_poste:
         try:
             poste = trouver_poste(args.godot, config.godot, chemins.RACINE)
+            if args.rendu:
+                poste = replace(poste, rendu=args.rendu)
         except PosteIntrouvable as erreur:
             journal.erreur(str(erreur))
             return SORTIE_POSTE
@@ -907,6 +917,9 @@ def analyser(arguments: Sequence[str] | None = None) -> argparse.Namespace:
                    help="port TCP du serveur (défaut : configuration locale ; 0 : port libre choisi par le système)")
     p.add_argument("--port-udp", type=_port, metavar="N",
                    help="port UDP du serveur (défaut : configuration locale ; 0 : port libre choisi par le système)")
+    p.add_argument("--rendu", choices=sorted(METHODES_RENDU), default="",
+                   help="moteur de rendu du poste (J12a) : forward_plus (défaut du projet, Vulkan ou Direct3D 12) ou "
+                        "compatibilite (OpenGL 3.3, cartes graphiques modestes)")
     p.add_argument("--liste", action="store_true", help="affiche les scénarios de la bibliothèque et s'arrête")
     p.add_argument("--sans-journaux", action="store_true",
                    help="sans dossier de session : ni le serveur ni le lanceur n'écrivent de journaux sur disque")

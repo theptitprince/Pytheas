@@ -367,3 +367,25 @@ b_par_deg = 0.0                # 1/°
 # ESTIME : masse ajoutée en roulis rapportée à I_xx, ordre de grandeur usuel des navires de commerce (10 à 25 %),
 # milieu de fourchette ; k_xx de SIMMAN est le rayon de la masse seule.
 J_xx_sur_I_xx = 0.15
+
+[postes_de_vue]
+# J12a : yeux de l'officier sur la passerelle, vue 3D. ESTIME (tout le contenu de cette section et de [silhouette]) :
+# le KVLCC2 est une carène d'étude, sans superstructure publiée ; mêmes hypothèses que la section [vent] : château
+# arrière de 7 niveaux de 2,8 m au-dessus du pont, façade (ailerons) à 79,0 m de l'arrière de L_OA (carnet « VLCC 2 »
+# cité dans [vent]), 26 m de long, 44 m de large ; franc-bord 9,2 m (SIMMAN 2008 : D 30,0 m, T 20,8 m).
+# - timonerie au 7e niveau : plancher à 9,2 + 6 × 2,8 = 26,0 m de la flottaison, yeux à 1,80 m du plancher (hauteur
+#   d'œil d'un officier debout prise comme référence des règles de visibilité de la passerelle, OMI MSC/Circ.982 ;
+#   ESTIME pour la personne réelle) : 27,8 m ;
+# - x : façade à −166,5 + 79,0 = −87,5 m du milieu de Lpp (L_OA centrée sur Lpp), yeux 3 m en arrière : −90,5 m ;
+# - ailerons jusqu'au bordé : y = B/2 − 1 m = 28,0 m.
+x = -90.5                      # m
+y_aileron = 28.0               # m
+hauteur_oeil = 27.8            # m au-dessus de la flottaison
+
+[silhouette]
+# J12a : forme simple de la vue 3D (ESTIME, voir [postes_de_vue] et [vent]).
+L_OA = 333.0                   # m, comme [vent]
+franc_bord = 9.2               # m, D − T (SIMMAN 2008)
+chateau_arriere = -113.5       # m, façade − 26 m
+chateau_avant = -87.5          # m
+chateau_hauteur = 19.6         # m au-dessus du pont (7 niveaux de 2,8 m)

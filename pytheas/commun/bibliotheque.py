@@ -77,6 +77,13 @@ Format `navire.toml` (version 1) — toutes les positions dans le repère O du n
                  la masse ajoutée latérale, rapportés au tirant d'eau, de −2 à 2), a, b_par_deg (coefficients
                  d'extinction de Froude, ≥ 0 ; b en 1/°), J_xx_sur_I_xx (≥ 0) ; KM (m, > 0) facultatif, pour
                  mémoire (z_G = GM − KM + d). Sans [roulis], le navire est joué en 3DDL.
+    [postes_de_vue] facultative (J12a, 0.11.0), exige [silhouette] : yeux de l'officier sur la passerelle (vue 3D) :
+                 x (m, position longitudinale de la timonerie depuis le milieu de Lpp, > 0 vers l'avant),
+                 y_aileron (m, ≥ 0, demi-distance entre les postes des ailerons bâbord et tribord), hauteur_oeil (m,
+                 > 0, hauteur des yeux au-dessus de la flottaison au tirant d'eau d'essai).
+    [silhouette] facultative (J12a), exige [postes_de_vue] : forme simple du navire pour la vue 3D (m) : L_OA (> 0),
+                 franc_bord (> 0, du pont au-dessus de la flottaison), chateau_arriere < chateau_avant (abscisses du
+                 château depuis le milieu de Lpp), chateau_hauteur (> 0, sommet du château au-dessus du pont).
 Sections ajoutées par les agents à partir de J1 : [coque] (coefficients MMG et masses ajoutées, agent hydro),
 [helices], [machine], [safrans], [propulseurs] (agent propulsion), [fardage], [mouillage], [postes_de_vue],
 [capteurs], [feux]. Chaque valeur porte sa source en commentaire, ou la mention ESTIME avec sa méthode.
@@ -103,7 +110,26 @@ Format `zone.toml` (version 1) — zone de navigation (§ 7), dans `zones/<nom>/
     [[terres]]     nom, points = [[lat, lon], ...] : polygone simple d'au moins 3 points, fermé implicitement
                    (le premier point n'est pas répété), sens quelconque ; section facultative
     [[balises]]    nom (unique), genre (un de protocole.GENRES_BALISES : balisage AISM, région A), lat, lon ;
+                   feu (J12a, facultatif) : table de feu (ci-dessous), sans nom ni position (ceux de la balise) ;
                    section facultative
+    Terres (J12a, clés facultatives) : genre (chaîne : "cote", "ile", "roche", "jetee", "terre_plein"…, défaut "") et
+                   altitude (m au-dessus du zéro hydrographique, ≥ 0, défaut protocole.ALTITUDE_TERRE_DEFAUT) : relief
+                   simple de la vue 3D (prisme du contour à cette hauteur).
+    Décor (J12a, sections facultatives, vue 3D et carte ; hauteurs en m au-dessus du zéro hydrographique) :
+    [[feux]]       feux à terre (phares, feux de jetée, d'alignement) : nom (unique parmi feux et balises), lat, lon,
+                   puis la table de feu ; support (facultatif : "phare", "tourelle", "mat", défaut "mat")
+                   Table de feu : hauteur (élévation du foyer, ≥ 0), caractere (texte du Livre des feux, ex.
+                   "Fl(2) R 6s"), couleur (un de protocole.COULEURS_FEUX), phases (s : durées alternées lumière,
+                   obscurité, …, nombre pair, chacune > 0 ; [] ou absente : feu fixe), portee_milles (portée
+                   nominale, > 0), secteurs (facultatif : [{debut_deg, fin_deg, couleur}], relèvements vrais du feu
+                   depuis le large, dans le sens des aiguilles d'une montre de debut à fin ; hors secteur : feu
+                   invisible ; absent : feu visible sur tout l'horizon dans sa couleur)
+    [[amers]]      nom, genre ("chateau_eau", "clocher", "cheminee", "grue"…), lat, lon, base (≥ 0, pied), hauteur (> 0)
+    [[batiments]]  nom, genre (facultatif), base (≥ 0), hauteur (> 0), points = [[lat, lon], ...] (polygone simple)
+    [[ouvrages]]   nom, genre ("defense", "quai", "duc_albe"…), base (≥ 0), hauteur (> 0), largeur (> 0),
+                   points = [[lat, lon], ...] (ligne d'au moins 2 points : défense le long du quai, arête d'un quai)
+    [[alignements]] nom, avant, arriere : noms de deux [[feux]] ; la direction (relèvement vrai de l'arrière depuis
+                   l'avant, route d'approche dans l'alignement) est calculée au chargement de la zone
     [attributions] liste = ["..."] : mentions de source à afficher (§ 9), vide pour une zone synthétique
 Les sections inconnues sont ignorées (ajouts compatibles des jalons suivants).
 
@@ -111,13 +137,16 @@ Format `scenario.toml` (version 1) — exercice au départ (§ 10.1), dans `scen
 
     [identite]     nom (titre lisible), format = 1, description (facultative)
     [simulation]   zone (nom d'une zone de la bibliothèque), graine (entier ≥ 0, § 4.8),
-                   acceleration (> 0, au plus ACCELERATION_MAX du serveur ; défaut 1.0), pause (défaut false)
+                   acceleration (> 0, au plus ACCELERATION_MAX du serveur ; défaut 1.0), pause (défaut false),
+                   debut (J12a, facultatif : date et heure du début de l'exercice, ISO 8601 avec fuseau, défaut
+                   DEBUT_DEFAUT ; éclairage des vues : jour, crépuscule, nuit)
     [environnement] facultative (défaut : calme) : vent et courant uniformes au départ de l'exercice (§ 11.1),
                    modifiables ensuite depuis les postes (message « environnement » du protocole) :
                    vent_noeuds (vent vrai moyen à 10 m, [0, VENT_MAX] du protocole, soit 97,19 nœuds au plus),
                    vent_direction_deg (direction vraie d'où il vient, [0, 360[),
                    courant_noeuds ([0, COURANT_MAX] du protocole, soit 9,72 nœuds au plus),
-                   courant_direction_deg (direction vraie vers où il porte, [0, 360[) ; chaque clé vaut 0.0 par défaut
+                   courant_direction_deg (direction vraie vers où il porte, [0, 360[) ; chaque clé vaut 0.0 par défaut ;
+                   visibilite_milles (J12a : visibilité météorologique, milles, bornes du protocole, défaut 10)
     [[navires]]    au moins un, exactement un navire joué (J1b) :
                    nom (identifiant unique dans l'exercice), modele (navire de la bibliothèque), joue (booléen),
                    lat, lon (degrés), cap_vrai_deg ([0, 360[), vitesse_noeuds (≥ 0 : route droite établie à cette
@@ -156,9 +185,11 @@ import numpy as np
 
 from pytheas.commun.chemins import RACINE_BIBLIOTHEQUE   # nom réexporté : bibliotheque.RACINE_BIBLIOTHEQUE
 from pytheas.commun.protocole import (
-    COURANT_MAX, GENRES_BALISES, HELICE_PAS_FIXE, HELICE_PAS_VARIABLE, MODES_PAS_VARIABLE, ORDRE_PAS_MAX,
-    ORDRE_PAS_MIN, ORDRE_PROPULSEUR_MAX, VENT_MAX,
+    ALTITUDE_TERRE_DEFAUT, COULEURS_FEUX, COURANT_MAX, GENRES_BALISES, HELICE_PAS_FIXE, HELICE_PAS_VARIABLE,
+    MODES_PAS_VARIABLE, ORDRE_PAS_MAX, ORDRE_PAS_MIN, ORDRE_PROPULSEUR_MAX, VENT_MAX, VISIBILITE_MAX, VISIBILITE_MIN,
 )
+from pytheas.commun.soleil import lire_date
+from pytheas.commun.types import VISIBILITE_DEFAUT
 
 FORMAT_NAVIRE = 1
 FORMAT_ZONE = 1
@@ -192,7 +223,15 @@ _OBLIGATOIRES_SCENARIO = {
     "identite": ("nom", "format"),
     "simulation": ("zone", "graine"),
 }
-_CLES_SIMULATION = ("zone", "graine", "acceleration", "pause")
+_CLES_SIMULATION = ("zone", "graine", "acceleration", "pause", "debut")
+# J12a : date et heure UTC du début d'un exercice sans [simulation] debut (éclairage des vues : jour, crépuscule, nuit).
+# ESTIME, choix de conception : matinée d'été, soleil haut (21/06/2026, 10 h UTC ; question ouverte à ETDEL).
+DEBUT_DEFAUT = "2026-06-21T10:00:00Z"
+# J12a : [environnement] visibilite_milles, bornes du protocole (VISIBILITE_MIN, VISIBILITE_MAX), défaut
+# types.VISIBILITE_DEFAUT (10 milles).
+_CLES_POSTES_DE_VUE = ("x", "y_aileron", "hauteur_oeil")
+_CLES_SILHOUETTE = ("L_OA", "franc_bord", "chateau_arriere", "chateau_avant", "chateau_hauteur")
+_CLES_FEU = ("hauteur", "caractere", "couleur", "phases", "portee_milles", "secteurs")
 # [environnement] : clé → vitesse maximale en nœuds (bornes du protocole), None pour une direction en degrés.
 _CLES_ENVIRONNEMENT = {"vent_noeuds": VENT_MAX / NOEUD, "vent_direction_deg": None,
                        "courant_noeuds": COURANT_MAX / NOEUD, "courant_direction_deg": None}
@@ -395,7 +434,27 @@ def lire_navire(nom_ou_chemin: str | Path) -> dict:
         _verifier_propulseurs(v, donnees["propulseurs"])
     if "roulis" in donnees:
         _verifier_roulis(v, donnees["roulis"], donnees["masse"])
+    if "postes_de_vue" in donnees or "silhouette" in donnees:
+        _verifier_passerelle(v, donnees)
     return donnees
+
+
+def _verifier_passerelle(v: _Verification, donnees: dict) -> None:
+    """Sections [postes_de_vue] et [silhouette] (J12a), l'une n'allant pas sans l'autre."""
+    for section, cles in (("postes_de_vue", _CLES_POSTES_DE_VUE), ("silhouette", _CLES_SILHOUETTE)):
+        if section not in donnees:
+            raise v.erreur(f"[{section}] absente : [postes_de_vue] et [silhouette] vont ensemble")
+        table = v.table(f"[{section}]", donnees[section])
+        v.cles(f"[{section}]", table, cles)
+        v.inconnues(f"[{section}]", table, cles)
+    vue, silhouette = donnees["postes_de_vue"], donnees["silhouette"]
+    v.nombre("[postes_de_vue] x", vue["x"])
+    v.nombre("[postes_de_vue] y_aileron", vue["y_aileron"], 0.0)
+    v.nombre("[postes_de_vue] hauteur_oeil", vue["hauteur_oeil"], 0.0, bas_exclu=True)
+    for cle in ("L_OA", "franc_bord", "chateau_hauteur"):
+        v.nombre(f"[silhouette] {cle}", silhouette[cle], 0.0, bas_exclu=True)
+    arriere = v.nombre("[silhouette] chateau_arriere", silhouette["chateau_arriere"])
+    v.nombre("[silhouette] chateau_avant", silhouette["chateau_avant"], arriere, bas_exclu=True)
 
 
 def noms_helices(donnees: dict) -> tuple[str, ...]:
@@ -739,7 +798,102 @@ def lire_zone(nom_ou_chemin: str | Path) -> dict:
             raise v.erreur(f"{lieu} ({nom}) : genre {balise['genre']!r} inconnu (genres : {list(GENRES_BALISES)})")
         v.latitude(f"{lieu} ({nom}) lat", balise["lat"])
         v.longitude(f"{lieu} ({nom}) lon", balise["lon"])
+        if "feu" in balise:
+            _verifier_feu(v, f"{lieu} ({nom}) feu", balise["feu"])
+    _verifier_decor(v, donnees, noms)
     return donnees
+
+
+def _verifier_feu(v: _Verification, lieu: str, feu: Any) -> dict:
+    """Table de feu (J12a) vérifiée et complétée : caractere "", phases [], secteurs []."""
+    feu = v.table(lieu, feu)
+    v.cles(lieu, feu, ("hauteur", "couleur", "portee_milles"))
+    v.nombre(f"{lieu} hauteur", feu["hauteur"], 0.0)
+    v.nombre(f"{lieu} portee_milles", feu["portee_milles"], 0.0, bas_exclu=True)
+    feu["caractere"] = v.chaine(f"{lieu} caractere", feu.get("caractere", ""), vide_permise=True)
+    for lieu_couleur, couleur in [(f"{lieu} couleur", feu["couleur"])] + [
+            (f"{lieu} secteurs[{i}] couleur", s.get("couleur") if isinstance(s, dict) else None)
+            for i, s in enumerate(feu.get("secteurs", []) if isinstance(feu.get("secteurs", []), list) else [])]:
+        if couleur not in COULEURS_FEUX:
+            raise v.erreur(f"{lieu_couleur} = {couleur!r} : une de {list(COULEURS_FEUX)} attendue")
+    phases = feu.get("phases", [])
+    if not isinstance(phases, list) or len(phases) % 2:
+        raise v.erreur(f"{lieu} phases : liste d'un nombre pair de durées (s) attendue (lumière, obscurité, …)")
+    for i, duree in enumerate(phases):
+        v.nombre(f"{lieu} phases[{i}]", duree, 0.0, bas_exclu=True)
+    feu["phases"] = phases
+    secteurs = v.liste_tables(f"{lieu} secteurs", feu.get("secteurs", []))
+    for i, secteur in enumerate(secteurs):
+        v.cles(f"{lieu} secteurs[{i}]", secteur, ("debut_deg", "fin_deg", "couleur"))
+        v.inconnues(f"{lieu} secteurs[{i}]", secteur, ("debut_deg", "fin_deg", "couleur"))
+        for cle in ("debut_deg", "fin_deg"):
+            v.nombre(f"{lieu} secteurs[{i}] {cle}", secteur[cle], 0.0, 360.0, haut_exclu=True)
+    feu["secteurs"] = secteurs
+    return feu
+
+
+def _verifier_points(v: _Verification, lieu: str, points: Any, minimum: int) -> None:
+    if not isinstance(points, list) or len(points) < minimum:
+        raise v.erreur(f"{lieu} points : au moins {minimum} points [lat, lon] attendus")
+    for indice, point in enumerate(points):
+        if not isinstance(point, list) or len(point) != 2:
+            raise v.erreur(f"{lieu} point {indice} : paire [lat, lon] attendue (lu : {point!r})")
+        v.latitude(f"{lieu} point {indice}", point[0])
+        v.longitude(f"{lieu} point {indice}", point[1])
+
+
+def _verifier_decor(v: _Verification, donnees: dict, noms_balises: set[str]) -> None:
+    """Sections du décor (J12a) : [[feux]], [[amers]], [[batiments]], [[ouvrages]], [[alignements]]."""
+    noms_feux: set[str] = set()
+    donnees["feux"] = v.liste_tables("[[feux]]", donnees.get("feux", []))
+    for numero, feu in enumerate(donnees["feux"], start=1):
+        lieu = f"[[feux]] n° {numero}"
+        v.cles(lieu, feu, ("nom", "lat", "lon"))
+        nom = v.chaine(f"{lieu} nom", feu["nom"])
+        if nom in noms_feux or nom in noms_balises:
+            raise v.erreur(f"{lieu} : nom « {nom} » déjà employé (feux et balises)")
+        noms_feux.add(nom)
+        v.latitude(f"{lieu} ({nom}) lat", feu["lat"])
+        v.longitude(f"{lieu} ({nom}) lon", feu["lon"])
+        feu["support"] = v.chaine(f"{lieu} ({nom}) support", feu.get("support", "mat"))
+        _verifier_feu(v, f"{lieu} ({nom})", feu)
+        v.inconnues(lieu, feu, ("nom", "lat", "lon", "support") + _CLES_FEU)
+    donnees["amers"] = v.liste_tables("[[amers]]", donnees.get("amers", []))
+    for numero, amer in enumerate(donnees["amers"], start=1):
+        lieu = f"[[amers]] n° {numero}"
+        v.cles(lieu, amer, ("nom", "genre", "lat", "lon", "hauteur"))
+        v.inconnues(lieu, amer, ("nom", "genre", "lat", "lon", "base", "hauteur"))
+        v.chaine(f"{lieu} nom", amer["nom"])
+        v.chaine(f"{lieu} genre", amer["genre"])
+        v.latitude(f"{lieu} lat", amer["lat"])
+        v.longitude(f"{lieu} lon", amer["lon"])
+        amer["base"] = v.nombre(f"{lieu} base", amer.get("base", 0.0), 0.0)
+        v.nombre(f"{lieu} hauteur", amer["hauteur"], 0.0, bas_exclu=True)
+    for section, minimum, cles in (("batiments", 3, ("nom", "genre", "base", "hauteur", "points")),
+                                   ("ouvrages", 2, ("nom", "genre", "base", "hauteur", "largeur", "points"))):
+        donnees[section] = v.liste_tables(f"[[{section}]]", donnees.get(section, []))
+        for numero, objet in enumerate(donnees[section], start=1):
+            lieu = f"[[{section}]] n° {numero}"
+            v.cles(lieu, objet, ("nom", "hauteur", "points") + (("genre", "largeur") if section == "ouvrages" else ()))
+            v.inconnues(lieu, objet, cles)
+            v.chaine(f"{lieu} nom", objet["nom"], vide_permise=True)
+            objet["genre"] = v.chaine(f"{lieu} genre", objet.get("genre", ""), vide_permise=section == "batiments")
+            objet["base"] = v.nombre(f"{lieu} base", objet.get("base", 0.0), 0.0)
+            v.nombre(f"{lieu} hauteur", objet["hauteur"], 0.0, bas_exclu=True)
+            if section == "ouvrages":
+                v.nombre(f"{lieu} largeur", objet["largeur"], 0.0, bas_exclu=True)
+            _verifier_points(v, lieu, objet["points"], minimum)
+    donnees["alignements"] = v.liste_tables("[[alignements]]", donnees.get("alignements", []))
+    for numero, alignement in enumerate(donnees["alignements"], start=1):
+        lieu = f"[[alignements]] n° {numero}"
+        v.cles(lieu, alignement, ("nom", "avant", "arriere"))
+        v.inconnues(lieu, alignement, ("nom", "avant", "arriere"))
+        v.chaine(f"{lieu} nom", alignement["nom"])
+        for cle in ("avant", "arriere"):
+            if alignement[cle] not in noms_feux:
+                raise v.erreur(f"{lieu} {cle} = {alignement[cle]!r} : nom d'un [[feux]] attendu")
+        if alignement["avant"] == alignement["arriere"]:
+            raise v.erreur(f"{lieu} : feux avant et arrière confondus")
 
 
 def _verifier_bathymetrie(v: _Verification, section: Any) -> dict:
@@ -798,10 +952,13 @@ def _verifier_bathymetrie(v: _Verification, section: Any) -> dict:
 
 
 def _verifier_terre(v: _Verification, lieu: str, terre: dict) -> None:
-    """Polygone de terre : au moins 3 points [lat, lon], sans point répété, d'aire non nulle, simple."""
+    """Polygone de terre : au moins 3 points [lat, lon], sans point répété, d'aire non nulle, simple ; genre et
+    altitude (J12a) complétés de leur défaut."""
     v.cles(lieu, terre, ("nom", "points"))
     nom = v.chaine(f"{lieu} nom", terre["nom"])
     lieu = f"{lieu} ({nom})"
+    terre["genre"] = v.chaine(f"{lieu} genre", terre.get("genre", ""), vide_permise=True)
+    terre["altitude"] = v.nombre(f"{lieu} altitude", terre.get("altitude", ALTITUDE_TERRE_DEFAUT), 0.0)
     points = terre["points"]
     if not isinstance(points, list) or len(points) < 3:
         raise v.erreur(f"{lieu} points : polygone d'au moins 3 points [lat, lon] attendu")
@@ -896,15 +1053,25 @@ def lire_scenario(nom_ou_chemin: str | Path) -> dict:
     simulation["acceleration"] = v.nombre("[simulation] acceleration", simulation.get("acceleration", 1.0),
                                           0.0, bas_exclu=True)
     simulation["pause"] = v.booleen("[simulation] pause", simulation.get("pause", False))
+    debut = simulation.get("debut", DEBUT_DEFAUT)
+    try:
+        lire_date(debut)
+    except ValueError as erreur:
+        raise v.erreur(f"[simulation] debut = {debut!r} : date ISO 8601 avec fuseau attendue, ex. "
+                       f"\"{DEBUT_DEFAUT}\" ({erreur})") from erreur
+    simulation["debut"] = debut
 
     environnement = v.table("[environnement]", donnees.get("environnement", {}))
-    v.inconnues("[environnement]", environnement, tuple(_CLES_ENVIRONNEMENT))
+    v.inconnues("[environnement]", environnement, tuple(_CLES_ENVIRONNEMENT) + ("visibilite_milles",))
     for cle, maximum in _CLES_ENVIRONNEMENT.items():
         lieu = f"[environnement] {cle}"
         if maximum is None:
             environnement[cle] = v.nombre(lieu, environnement.get(cle, 0.0), 0.0, 360.0, haut_exclu=True)
         else:
             environnement[cle] = v.nombre(lieu, environnement.get(cle, 0.0), 0.0, maximum)
+    environnement["visibilite_milles"] = v.nombre(
+        "[environnement] visibilite_milles", environnement.get("visibilite_milles", VISIBILITE_DEFAUT / 1852.0),
+        VISIBILITE_MIN / 1852.0, VISIBILITE_MAX / 1852.0)
     donnees["environnement"] = environnement
 
     if "navires" not in donnees:

@@ -510,9 +510,10 @@ class ServeurReseau:
         return {"type": ACCUSE, "id": id_message}
 
     def _environnement(self, session: _Session, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:
-        """Vent et courant bornés, déposés pour le pas suivant ; accusé avec les réglages retenus, complets."""
-        vent, courant = lire_environnement(message)
-        retenus = borner_environnement(self._environnement_accepte, vent, courant)
+        """Vent, courant et visibilité (J12a) bornés, déposés pour le pas suivant ; accusé avec les réglages retenus,
+        complets."""
+        vent, courant, visibilite = lire_environnement(message)
+        retenus = borner_environnement(self._environnement_accepte, vent, courant, visibilite)
         self.boucle.monde.regler_environnement(retenus)
         self._environnement_accepte = retenus
         self.statistiques.environnements += 1
@@ -715,7 +716,8 @@ def _decrire_environnement(reglages: ReglagesEnvironnement) -> str:
         return round(math.degrees(direction)) % 360
 
     return (f"vent {reglages.vent_vitesse / NOEUD:.1f} nœuds du {degres(reglages.vent_direction):03d}°, "
-            f"courant {reglages.courant_vitesse / NOEUD:.1f} nœuds au {degres(reglages.courant_direction):03d}°")
+            f"courant {reglages.courant_vitesse / NOEUD:.1f} nœuds au {degres(reglages.courant_direction):03d}°, "
+            f"visibilité {reglages.visibilite / 1852.0:.2f} M")
 
 
 def _adresse_texte(adresse: Any) -> str:

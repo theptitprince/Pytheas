@@ -17,6 +17,37 @@ dans `phileas/project.godot`, dans les deux README et ici.
 
 ---
 
+## 0.11.0 — 28/10/2026 — J12a : passerelle 3D sur la zone d'essai
+
+- **Passerelle 3D** dans le poste (touche F3, réglable par F2) : vues fixes de la timonerie, de l'aileron bâbord et de
+  l'aileron tribord (F5 F6 F7), arrière de la passerelle (F8), regard orientable sur 360° et en site (bouton droit
+  tenu, touches Suppr, Pg suiv, Pg préc, Inser, Fin), molette pour le champ (jumelles). Origine flottante (le navire joué reste à l'origine de la scène), courbure de
+  la Terre et réfraction (horizon de la passerelle), mer à petites vagues, ciel, soleil, **jour, crépuscule et nuit**
+  selon l'heure de l'exercice, **brume** selon la visibilité (loi de Koschmieder), sillage simple.
+- **Navire propre** à l'échelle de navire.toml (nouvelles sections `[postes_de_vue]` et `[silhouette]`, ESTIME) :
+  coque, gaillard (mât avant du seul pétrolier), pont de pétrolier (tuyauteries, manifold) ou de ferry (brise-lames, apparaux), château,
+  **timonerie intérieure** (vitres de façade inclinées et montants, allège, pupitre, plafond sombre la nuit,
+  sans essuie-glaces) et **ailerons ouverts** avec pavois et main courante ; gîte appliquée à la vue.
+- **Plan des points de vue** toujours affiché dans un coin (silhouette du navire, points cliquables : timonerie,
+  ailerons, arrière de la passerelle), touches F5 à F8 et Ctrl + ← → ; **regard mémorisé par point de vue**, relatif au
+  navire ; Fin : droit devant ; Maj + Fin : champ par défaut.
+- **Feux** selon leur rythme, leurs secteurs et leur portée (loi d'Allard, AISM E-200-2) : visibles ou non selon la
+  visibilité et le jour ; bouées AISM région A en forme et couleurs ; amers, bâtiments, quais et défenses ; relief des
+  terres extrudé depuis le trait de côte.
+- **Mini-carte ECDIS** en incrustation (F4, fermée par défaut) : la carte 2D elle-même ; pupitre vu du haut (Tab) et
+  conning inchangés. La carte dessine aussi le décor (feux, amers, bâtiments, quais, alignements).
+- **Zone d'essai enrichie** : Port de la Rade (bassin dragué à 10 m, jetées, terre-plein, Poste 1 et Quai du Fond avec
+  défenses), alignement lumineux d'entrée, musoirs, phare, feux de toutes les bouées, amers et bâtiments, Hauteurs de
+  l'Est ; aucune donnée réelle. Passe, bouées et petits fonds de la 0.10.0 inchangés.
+- **Serveur** : visibilité météorologique dans l'environnement (scénario `[environnement] visibilite_milles`, message
+  `environnement`, rampe de 60 s sur 1/V, sans effet sur la physique) ; position du soleil publiée dans l'état
+  (`soleil`, algorithme de la NOAA) à partir de la date de début (`[simulation] debut`, option `--debut`).
+- **Protocole** (version 0, ajouts compatibles) : `environnement.visibilite`, `etat.soleil`, `zone.decor`,
+  `terres[].genre` et `altitude`, `navires[].passerelle` ; budget d'en-tête de l'état porté à 380 octets.
+- Lanceur : option `--rendu compatibilite` (OpenGL 3.3) ; Forward+ reste le défaut.
+- Mesures sur le PC de développement (RTX 3050, 1600 × 900, sans synchronisation verticale) : 800 à 1 400 images par
+  seconde en Forward+, plus de 1 000 en compatibilité.
+
 ## 0.10.0 — 28/10/2026 — J5 : petits fonds, squat, chenal dragué
 
 - **Petits fonds** : nouveau module `petits_fonds` (premier du registre), corrections selon la hauteur d'eau sous la

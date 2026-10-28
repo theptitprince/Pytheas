@@ -1,0 +1,20 @@
+{
+  "description": "J12a : accusé d'un réglage de visibilité, réglages retenus complets",
+  "trame": "{\"type\":\"accuse\",\"id\":21,\"environnement\":{\"vent\":{\"vitesse\":0.0,\"direction\":0.0},\"courant\":{\"vitesse\":0.0,\"direction\":0.0},\"visibilite\":926.0}}",
+  "lu": {
+    "environnement": {
+      "courant": {
+        "direction": 0.0,
+        "vitesse": 0.0
+      },
+      "vent": {
+        "direction": 0.0,
+        "vitesse": 0.0
+      },
+      "visibilite": 926.0
+    },
+    "id": 21.0,
+    "ordres": null,
+    "type": "accuse"
+  }
+}

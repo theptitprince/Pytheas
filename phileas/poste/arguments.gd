@@ -9,6 +9,17 @@
 #   --environnement-essai  essais automatiques : envoie un vent et un courant fixes à l'ouverture de session
 #   --seuil-hsq M          seuil d'alarme de la hauteur sous quille, en mètres (J5 ; défaut : 10 % du tirant d'eau,
 #                          au moins 1 m, conning.gd)
+#   --passerelle           (J12a) démarre sur la passerelle 3D au lieu de la carte
+#   --vue POSTE            (J12a) poste de vue de la passerelle : timonerie (défaut), babord, tribord, arriere
+#   --regard DEG           (J12a) relèvement relatif du regard au départ (degrés, > 0 sur tribord ; défaut : celui du poste)
+#   --site DEG             (J12a) site du regard au départ (degrés, > 0 vers le haut ; défaut 0)
+#   --mini-carte           (J12a) mini-carte ouverte au départ
+#   --capture FICHIER.png  (J12a) essais : image de la fenêtre écrite à --capture-apres s d'horloge (défaut 8)
+#   --capture-apres S      (J12a) essais : instant de la capture
+#   --capture-heure H      (J12a) essais : capture à la première image dont l'heure de simulation affichée atteint H s
+#                          (rythme des feux) ; remplace --capture-apres
+#   --mesure-ips           (J12a) essais : images par seconde (moyenne, minimum par seconde) dans la ligne de bilan
+#   --sans-pupitre         (J12a) essais : pupitre vu du haut masqué au départ, sans changer le réglage gardé
 # Forme « --option=valeur » acceptée. Une option inconnue ou mal formée est signalée et ignorée : le
 # poste démarre toujours, avec les valeurs par défaut pour ce qui n'a pas pu être lu.
 class_name ArgumentsPoste
@@ -24,6 +35,16 @@ var quitter_apres := 0.0               # s d'horloge ; 0 : jamais
 var ordres_essai := false
 var environnement_essai := false
 var seuil_hsq := NAN                   # m ; NAN : seuil par défaut du conning
+var passerelle := false                # J12a
+var vue := "timonerie"                 # J12a : timonerie, babord, tribord
+var regard := NAN                      # degrés ; NAN : regard par défaut du poste de vue
+var site := 0.0                        # degrés
+var mini_carte := false
+var capture := ""                      # chemin du PNG ; "" : aucune capture
+var capture_apres := 8.0               # s d'horloge
+var capture_heure := NAN               # s de simulation ; NAN : capture à capture_apres
+var mesure_ips := false
+var sans_pupitre := false
 ## Défauts rencontrés, en clair.
 var erreurs := PackedStringArray()
 
@@ -48,7 +69,16 @@ func lire(arguments: PackedStringArray) -> void:
 				ordres_essai = true
 			"--environnement-essai":
 				environnement_essai = true
-			"--serveur", "--port-tcp", "--port-udp", "--quitter-apres", "--seuil-hsq":
+			"--passerelle":
+				passerelle = true
+			"--mini-carte":
+				mini_carte = true
+			"--mesure-ips":
+				mesure_ips = true
+			"--sans-pupitre":
+				sans_pupitre = true
+			"--serveur", "--port-tcp", "--port-udp", "--quitter-apres", "--seuil-hsq", "--vue", "--regard", "--site", \
+					"--capture", "--capture-apres", "--capture-heure":
 				if not valeur_jointe:
 					if i >= arguments.size() or arguments[i].begins_with("--"):
 						erreurs.append("%s : valeur manquante" % option)
@@ -79,6 +109,33 @@ func _appliquer(option: String, valeur: String) -> void:
 				erreurs.append("--seuil-hsq : hauteur positive en mètres attendue (reçu « %s »)" % valeur)
 			else:
 				seuil_hsq = valeur.to_float()
+		"--vue":
+			if valeur not in ["timonerie", "babord", "tribord", "arriere"]:
+				erreurs.append("--vue : timonerie, babord, tribord ou arriere attendu (reçu « %s »)" % valeur)
+			else:
+				vue = valeur
+		"--regard", "--site":
+			if not valeur.is_valid_float():
+				erreurs.append("%s : angle en degrés attendu (reçu « %s »)" % [option, valeur])
+			elif option == "--regard":
+				regard = valeur.to_float()
+			else:
+				site = valeur.to_float()
+		"--capture":
+			if not valeur.to_lower().ends_with(".png"):
+				erreurs.append("--capture : fichier .png attendu (reçu « %s »)" % valeur)
+			else:
+				capture = valeur
+		"--capture-heure":
+			if not valeur.is_valid_float() or valeur.to_float() < 0.0:
+				erreurs.append("--capture-heure : heure de simulation en secondes attendue (reçu « %s »)" % valeur)
+			else:
+				capture_heure = valeur.to_float()
+		"--capture-apres":
+			if not valeur.is_valid_float() or valeur.to_float() <= 0.0:
+				erreurs.append("--capture-apres : durée positive en secondes attendue (reçu « %s »)" % valeur)
+			else:
+				capture_apres = valeur.to_float()
 		"--quitter-apres":
 			if not valeur.is_valid_float() or valeur.to_float() <= 0.0:
 				erreurs.append("--quitter-apres : durée positive en secondes attendue (reçu « %s »)" % valeur)

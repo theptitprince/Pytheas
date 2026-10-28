@@ -475,3 +475,23 @@ N_phi_prime = -0.0119
 N_vvphi_prime = -0.303
 N_vphiphi_prime = -0.0821
 N_rphiphi_prime = 0.112
+
+[postes_de_vue]
+# J12a : yeux de l'officier sur la passerelle, vue 3D. ESTIME (tout le contenu de cette section et de [silhouette]),
+# mêmes hypothèses que la section [vent] : franc-bord ≈ 6,8 m, superstructures de ≈ 9 m de haut sur ≈ 72 m, de toute la
+# largeur, centre de A_L 1,08 m en arrière du milieu (C), sommet de la timonerie H_BR = 15,77 m.
+# - timonerie à l'avant des superstructures : yeux 3 m en arrière de la façade, x = +29 m ;
+# - yeux à H_BR − 2,8 m (un niveau) + 1,80 m (hauteur d'œil d'un officier debout, référence OMI MSC/Circ.982 ;
+#   ESTIME pour la personne réelle) : 14,8 m ;
+# - ailerons jusqu'au bordé : y = B/2 = 9,0 m.
+x = 29.0                       # m
+y_aileron = 9.0                # m
+hauteur_oeil = 14.8            # m au-dessus de la flottaison
+
+[silhouette]
+# J12a : forme simple de la vue 3D (ESTIME, voir [postes_de_vue] et [vent]).
+L_OA = 108.0                   # m, comme [vent]
+franc_bord = 6.8               # m
+chateau_arriere = -40.0        # m : 72 m de superstructures, de −40 à +32 m (centre −4 m, ≈ C)
+chateau_avant = 32.0           # m
+chateau_hauteur = 9.0          # m au-dessus du pont (H_BR − franc-bord)

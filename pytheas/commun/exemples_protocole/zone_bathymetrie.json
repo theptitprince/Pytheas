@@ -58,6 +58,7 @@
       "lat": 46.0,
       "lon": -6.0
     },
+    "decor": null,
     "emprise": {
       "e_max": 500.0,
       "e_min": -500.0,

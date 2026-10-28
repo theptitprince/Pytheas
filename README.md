@@ -5,7 +5,7 @@
 
 **La physique d'abord : un navire qui répond comme le vrai, puis la passerelle autour.**
 
-![Version](https://img.shields.io/badge/version-0.10.0-2ea44f)
+![Version](https://img.shields.io/badge/version-0.11.0-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DDL-013243?logo=numpy&logoColor=white)
@@ -39,7 +39,7 @@ passerelle et transmettent les commandes, sur un ou plusieurs écrans, sur un ou
 
 Principe technique : **Python calcule, Godot affiche.** Tout passe par le réseau, même sur un seul PC.
 
-Version actuelle : 0.10.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
+Version actuelle : 0.11.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
 
 ## Sommaire
 
@@ -79,6 +79,7 @@ Première zone prévue : Calais. Navire de validation : KVLCC2. Premier navire j
 | **J2 Banc d'essais complet** | Rapport complet par une seule commande (tous navires, essais J1 et J4 : trajectoires, séries, conformité, références) ; diagnostic de l'écart de giration sur tribord | **livré (0.8.0)** : 0 non-conformité, 10 écarts consignés ; cause de l'écart tribord établie (sillage de l'hélice en giration), consignée comme limite de reproduction |
 | **J3 Roulis 4DDL** | Roulis couplé (Okuda et al. 2019) : gîte en giration et sous le vent, effet de la gîte sur la manœuvre (ferry d'Hiroshima), gîte au conning ; banc : extinction, giration, vent de travers | **livré (0.9.0)**, à valider : gîte en giration du bon côté, période cohérente avec GM, maquette du ferry à −0,72° pour −0,73° publiés |
 | **J5 Petits fonds** | Corrections h/d de la coque, du sillage, de la succion et de la résistance (Kijima, Ankudinov, Amin et Hasegawa, Lackenby), squat de Barrass ; zone d'essai : chenal dragué balisé et petits fonds ; sonde, hauteur sous quille et squat au conning, isobathes et sondes sur la carte | **livré (0.10.0)**, à valider : KVLCC2 plus stable de route et au diamètre tactique doublé à h/T = 1,2, giration du ferry d'Hiroshima en petits fonds à ±10 % du calcul publié ; écart consigné sur la perte de vitesse |
+| **J12a Passerelle 3D (zone d'essai)** | Vue 3D de la timonerie et des ailerons, regard sur 360°, jour, crépuscule, nuit, brume ; feux selon leur rythme et leur portée, bouées, amers, alignement ; port fictif de la zone d'essai ; mini-carte et pupitre en incrustation | **livré (0.11.0)**, à valider |
 | J6 et au-delà | Premier poste complet, environnement, mouillage, capteurs, rejeu, Calais réel, radar, 3D, trafic, instructeur, multi-écrans, Gnomon | à venir |
 
 Chaque jalon livre une version utilisable et testée ; la physique est validée par des essais chiffrés
@@ -209,6 +210,15 @@ propre du navire. Le conning donne la **gîte** à côté du taux de giration (�
 (2019) ; données de stabilité du KVLCC2 (SIMMAN 2008) et du ferry d'Hiroshima publiées, E-Flexer estimé.
 
 **Petits fonds** (0.10.0) — en petits fonds, le navire tient mieux sa route et tourne plus difficilement : dérivées de coque, sillage, succion et résistance sont corrigés selon la hauteur d'eau sous la coque (formules de Kijima, d'Ankudinov, d'Amin et Hasegawa et de Lackenby), à partir de quatre tirants d'eau ; au-delà, rien ne change. Le squat est calculé par la formule de Barrass. Le conning montre la **sonde**, la **hauteur sous quille** (orange sous le seuil d'alarme, 10 % du tirant d'eau et au moins 1 m, réglable par `--seuil-hsq`) et le **squat** ; une hauteur sous quille négative déclenche l'alerte `ÉCHOUAGE`. La carte teinte les petits fonds, trace les isobathes, le chenal dragué et les sondes. La zone d'essai a maintenant une bathymétrie entièrement fictive : seuil de la passe à 18 m, Chenal de la Rade dragué à 30 m, rade à 32 m, bancs et basses pour chaque navire.
+
+**Passerelle 3D** (0.11.0) — F3 passe de la carte à la passerelle du navire joué : vues fixes de la timonerie et des
+deux ailerons (F5, F6, F7), regard orientable sur 360° à la souris ou au clavier, molette pour les jumelles. La
+timonerie est vitrée (montants, pupitre), les ailerons ouverts ; l'avant du navire se lit par les vitres (gaillard,
+mât, pont). Mer, ciel et soleil suivent l'heure de l'exercice (jour, crépuscule, nuit), la brume suit la visibilité
+réglée au panneau d'environnement ; les feux des bouées, des jetées, de l'alignement et du phare clignotent selon leur
+caractère et ne sont vus qu'à leur portée. Une mini-carte (la carte 2D, F4) et le pupitre vu du haut (Tab) s'ouvrent
+en incrustation ; le conning reste à droite. La zone d'essai a un port fictif (bassin, quais, défenses, alignement
+d'entrée). Option `--rendu compatibilite` du lanceur pour une carte graphique modeste.
 
 **Prédicteur ECDIS** — le serveur simule le monde réel en direct et ne calcule aucune prédiction en accéléré. Le
 poste trace le prédicteur d'un ECDIS : silhouettes du navire extrapolées à vitesse fond, dérive et taux de giration

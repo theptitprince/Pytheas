@@ -90,7 +90,8 @@ significatifs, un état sur 50 ; relevée de nouveau le 27/10/2026 avec le propu
 partie propre au navire 778 octets au plus en route (essai_ferry_libre ; J3, 4DDL : gîte et vitesse de roulis en
 plus ; 723 en 0.8.0) et 704 stoppé (essai_ferry_arret ; 646 en 0.8.0, 648 avant la coque basse vitesse de J4, 649 en
 0.6.0), sous les 850 octets par navire de PROTOCOLE_RESEAU.md § 12 ;
-en-tête et environnement, communs à tous les navires, 218 octets dans ces sessions au calme (jusqu'à 280 environ
+en-tête et environnement, communs à tous les navires, 283 octets dans ces sessions au calme (J12a : visibilité et
+soleil compris ; 218 en 0.10.0 ; jusqu'à 280 environ
 avec vent et courant réglés, mesures de 0.4.0 ci-dessus). Les états complets d'un ferry seul (936 et 867 octets ici
 ; 913 et 845 dans les sessions de l'intégration) sont des maxima observés, pas des bornes : le décompte se fait par
 navire. Avec 280 octets d'en-tête et 850 par navire (plus la virgule qui les sépare), neuf navires de ce genre
@@ -110,21 +111,30 @@ octets au plus dans essai_eflexer_petits_fonds (`test_taille_de_l_etat_de_l_efle
 1 250 octets par navire (PROTOCOLE_RESEAU.md § 12 : six navires de ce genre tiennent toujours dans un datagramme). KVLCC2 (J4, air de lancement : « pression_air », « compresseurs_air », « alarmes_machine »)
 : environ 80 octets de plus qu'en 0.6.0. Coût : l'évaluation des modules d'un navire à pas variable (J4 : de tout
 navire à machine dynamique) ajoute environ 0,2 ms par état publié (0,24 ms pour tout le message de l'E-Flexer,
-contre un pas de 0,25 à 0,30 ms), dans le thread réseau et dans celui des journaux."""
+contre un pas de 0,25 à 0,30 ms), dans le thread réseau et dans celui des journaux.
+
+J12a (0.11.0) : visibilité dans l'environnement (`visibilite`, m) et position du soleil au centre de la zone (champ de
+premier niveau « soleil » : hauteur et azimut vrais, rad, arrondis à DECIMALES_SOLEIL ; `pytheas.commun.soleil`, à la
+date du début de l'exercice plus l'heure de simulation ; null pour un exercice sans date). Communs à tous les navires,
+ils ne pèsent que sur l'en-tête : 65 octets environ, 366 octets au plus pour l'en-tête avec vent, courant et
+visibilité à 17 chiffres significatifs ; budget d'en-tête porté à 380 octets (PROTOCOLE_RESEAU.md § 12 : neuf ferries
+de 850 octets, 8 039 octets, ou six navires de 1 250 octets, 7 886 octets, tiennent toujours dans un datagramme)."""
 
 from __future__ import annotations
 
 import functools
 import math
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
 from pytheas.commun.protocole import (
-    A_TERRE, AIR_BAS, DECIMALES_FOND, ECHOUAGE, ETAT, HORS_ZONE, LANCEMENT_REFUSE, VITESSE_ROUTE_MIN, angle_0_2pi,
-    message_reglages,
+    A_TERRE, AIR_BAS, DECIMALES_FOND, DECIMALES_SOLEIL, ECHOUAGE, ETAT, HORS_ZONE, LANCEMENT_REFUSE, VITESSE_ROUTE_MIN,
+    angle_0_2pi, message_reglages,
 )
+from pytheas.commun.soleil import position_soleil
 from pytheas.commun.types import ROULIS, Commandes, EnvironnementLocal, EtatNavire, ReglagesEnvironnement
 from pytheas.serveur.commandes import (
     MODULE_MACHINE, PASCALS_PAR_BAR, SEUIL_DRAPEAU, commande_barre, commande_drapeau, commande_pas,
@@ -206,7 +216,21 @@ def message_etat(exercice: Exercice, instantane: Instantane, pause: bool, accele
         "retard": _fini(retard),
         "navires": navires,
         "environnement": message_reglages(instantane.environnement),
+        "soleil": message_soleil(exercice, instantane.heure),
     }
+
+
+def message_soleil(exercice: Exercice, heure: float) -> dict[str, float] | None:
+    """Hauteur et azimut vrais du soleil (rad, DECIMALES_SOLEIL) au centre de la zone, à la date du début de
+    l'exercice plus `heure` s de simulation (J12a) ; None si l'heure n'est pas finie ou si l'exercice n'a pas de date
+    de début (exercices fabriqués par les essais)."""
+    debut = getattr(exercice, "debut", None)
+    if debut is None or not math.isfinite(heure):
+        return None
+    date = debut + timedelta(seconds=float(heure))
+    hauteur, azimut = position_soleil(date, float(exercice.zone.plan.lat0), float(exercice.zone.plan.lon0))
+    azimut = round(azimut, DECIMALES_SOLEIL)
+    return {"hauteur": round(hauteur, DECIMALES_SOLEIL), "azimut": 0.0 if azimut >= 2.0 * math.pi else azimut}
 
 
 # --- Un navire ---------------------------------------------------------------------------------------

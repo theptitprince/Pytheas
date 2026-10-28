@@ -11,6 +11,7 @@
     "vent": {
       "direction": 4.71238898038,
       "vitesse": 10.2888888889
-    }
+    },
+    "visibilite": null
   }
 }
