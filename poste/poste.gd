@@ -38,6 +38,14 @@
 # connecte, zone, navires : session en cours au moment du bilan ; etats : états acceptés depuis le
 # démarrage ; dernier_pas : −1 sans état ; erreurs : messages illisibles, erreurs et refus du serveur.
 # Le journal du poste (sortie standard) préfixe chaque ligne par « PHILEAS ».
+# Passerelle 3D (J12a, poste/passerelle_3d.gd) : touche F3 par défaut (table des touches, réglable par F2), la vue
+# de la passerelle prend la place de la carte, sous les mêmes incrustations (indicateur du vent, bandeau d'alerte,
+# notifications, mentions de source, pupitre vu du haut par Tab, masqué par défaut) ; mini-carte ECDIS en
+# incrustation (F4) : une seconde carte_2d, la même que la vue 2D, fermée par défaut ; postes de vue F5 (aileron
+# bâbord), F6 (timonerie), F7 (aileron tribord) ; regard : Suppr et Pg suiv (gauche, droite), Pg préc et Inser (haut,
+# bas), Fin (direction par défaut du poste), souris (glisser), molette (jumelles). Le conning et les panneaux restent.
+# Options --passerelle, --vue, --regard, --site, --mini-carte (arguments.gd) ; --capture FICHIER.png écrit l'image de
+# la fenêtre à --capture-apres s (vérifications visuelles) ; --mesure-ips écrit les images par seconde au départ.
 class_name Poste
 extends Control
 
@@ -58,6 +66,8 @@ const Pupitre := preload("res://poste/pupitre.gd")
 const TableTouches := preload("res://entrees/touches.gd")
 const FenetreTouches := preload("res://entrees/fenetre_touches.gd")
 const EchelleTexte := preload("res://socle/echelle_texte.gd")
+const Passerelle3D := preload("res://poste/passerelle_3d.gd")
+const PlanPostes := preload("res://poste/plan_postes.gd")
 
 ## Lignes de l'aide F1 : actions de la table des touches (touches en vigueur : toutes pour une action seule, la
 ## première de chacune pour un groupe ; « — » sans touche) ou geste fixe, rôle, et condition éventuelle : "une" pour
@@ -94,6 +104,16 @@ const AIDE := [
 	[["silhouettes"], "Silhouettes du prédicteur : afficher, masquer"],
 	[["panneau_environnement"], "Panneau d'environnement (vent, courant) : ouvrir, fermer"],
 	[["pupitre"], "Pupitre vu du haut (leviers, barre) : afficher, masquer"],
+	[["passerelle"], "Passerelle 3D ou carte"],
+	[["mini_carte"], "Passerelle 3D : mini-carte en incrustation, ouvrir, fermer"],
+	[["poste_babord", "poste_timonerie", "poste_tribord", "poste_arriere"],
+		"Passerelle 3D : aileron bâbord, timonerie, aileron tribord, arrière de la passerelle"],
+	[["poste_suivant", "poste_precedent"], "Passerelle 3D : point de vue suivant, précédent (regard gardé par point)"],
+	[["regard_gauche", "regard_droite", "regard_haut", "regard_bas", "regard_defaut"],
+		"Passerelle 3D : regard à gauche, à droite, en haut, en bas ; droit devant"],
+	[["champ_defaut"], "Passerelle 3D : champ de vision par défaut"],
+	["Clic sur le plan des points de vue", "Passerelle 3D : se placer à ce point (plan toujours affiché, en bas à gauche)"],
+	["Bouton droit tenu, molette (passerelle 3D)", "Tourner le regard ; jumelles (champ de vision)"],
 	["Molette", "Zoom autour du curseur (du navire s'il est suivi)"],
 	["Molette sur une commande", "La régler (panneau, pupitre) : vers le haut, barre et propulseur vers tribord, "
 			+ "machine en avant (levier d'un ferry : 1 %) ; Maj : barre de 5°"],
@@ -176,6 +196,19 @@ var _quitte := false
 ## (nulles en pause), alors que son heure affichée continue d'avancer ; les silhouettes prennent l'heure de la
 ## pose, bornée de même, pour ne pas dériver devant un navire figé quand les états cessent d'arriver.
 var _heure_pose_max := INF
+## J12a : passerelle 3D, mini-carte (seconde carte_2d en incrustation), captures et images par seconde.
+var _passerelle: Passerelle3D
+var _mini_carte: Carte2D
+var _cadre_mini: Panel
+var _plan_postes: PlanPostes
+var mode_passerelle := false
+var mini_carte_ouverte := false
+var _capture_faite := false
+var _ips_images := 0
+var _ips_debut_ms := 0
+var _ips_min := INF
+var _ips_fin_seconde_ms := 0
+var _ips_seconde := 0
 
 
 func _enter_tree() -> void:
@@ -186,6 +219,9 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	_debut_ms = Time.get_ticks_msec()
 	_arguments.lire(OS.get_cmdline_user_args())
+	if not _arguments.capture.is_empty():
+		# Vérification visuelle automatique : la fenêtre ne prend pas le clavier (frappes destinées à un autre programme).
+		get_window().set_flag(Window.FLAG_NO_FOCUS, true)
 	_conning.seuil_hsq = _arguments.seuil_hsq
 	for erreur in _arguments.erreurs:
 		print("PHILEAS option ignorée : " + erreur)
@@ -213,6 +249,7 @@ func _ready() -> void:
 	touches.changee.connect(_appliquer_touches)
 	(%BoutonAide as Button).pressed.connect(_basculer_aide)
 	(%BoutonTouches as Button).pressed.connect(ouvrir_touches)
+	_creer_passerelle()
 	_appliquer_touches()
 	_commandes.activer(false)
 	_environnement.activer(false)
@@ -230,8 +267,20 @@ func _process(_delta: float) -> void:
 	var pose := _interpolateur.pose(Time.get_ticks_usec() / 1e6)
 	_carte.regler_predicteur(_manoeuvre.prediction_active, _manoeuvre.intervalle(), _manoeuvre.duree(),
 			_manoeuvre.vecteur_courbe)
+	_mini_carte.regler_predicteur(_manoeuvre.prediction_active, _manoeuvre.intervalle(), _manoeuvre.duree(),
+			_manoeuvre.vecteur_courbe)
 	if pose != null:
-		_carte.poser_navire(pose, minf(_interpolateur.heure_affichee(), _heure_pose_max))
+		var heure := minf(_interpolateur.heure_affichee(), _heure_pose_max)
+		_carte.poser_navire(pose, heure)
+		_mini_carte.poser_navire(pose, heure)
+		_passerelle.poser(pose, _interpolateur.heure_affichee())
+	_compter_images(maintenant)
+	var instant_capture := maintenant - _debut_ms >= _arguments.capture_apres * 1000.0
+	if not is_nan(_arguments.capture_heure):
+		instant_capture = pose != null and _interpolateur.heure_affichee() >= _arguments.capture_heure
+	if not _arguments.capture.is_empty() and not _capture_faite and instant_capture:
+		_capture_faite = true
+		_capturer(_arguments.capture)
 	_placer_indicateur()
 	if _bandeau_alerte.visible:
 		var opacite := Conning.opacite_alertes()
@@ -337,14 +386,44 @@ func executer(action: String) -> void:
 		"pupitre":
 			_pupitre.basculer()
 			_placer_notification()
+		"passerelle":
+			basculer_passerelle(not mode_passerelle)
+		"mini_carte":
+			basculer_mini_carte(not mini_carte_ouverte)
+		"poste_babord":
+			_choisir_poste(Passerelle3D.AILERON_BABORD)
+		"poste_timonerie":
+			_choisir_poste(Passerelle3D.TIMONERIE)
+		"poste_tribord":
+			_choisir_poste(Passerelle3D.AILERON_TRIBORD)
+		"poste_arriere":
+			_choisir_poste(Passerelle3D.ARRIERE)
+		"poste_suivant":
+			_passerelle.poste_suivant(1)
+			_choisir_poste(_passerelle.poste)
+		"poste_precedent":
+			_passerelle.poste_suivant(-1)
+			_choisir_poste(_passerelle.poste)
+		"champ_defaut":
+			_passerelle.champ_defaut()
+		"regard_gauche":
+			_passerelle.tourner(-Passerelle3D.PAS_REGARD, 0.0)
+		"regard_droite":
+			_passerelle.tourner(Passerelle3D.PAS_REGARD, 0.0)
+		"regard_haut":
+			_passerelle.tourner(0.0, Passerelle3D.PAS_REGARD)
+		"regard_bas":
+			_passerelle.tourner(0.0, -Passerelle3D.PAS_REGARD)
+		"regard_defaut":
+			_passerelle.regard_defaut()
 		"suivre":
-			_carte.basculer_suivi()
+			_carte_active().basculer_suivi()
 		"voir_zone":
-			_carte.voir_zone()
+			_carte_active().voir_zone()
 		"zoom_plus":
-			_carte.zoomer(Carte2D.FACTEUR_ZOOM)
+			_carte_active().zoomer(Carte2D.FACTEUR_ZOOM)
 		"zoom_moins":
-			_carte.zoomer(1.0 / Carte2D.FACTEUR_ZOOM)
+			_carte_active().zoomer(1.0 / Carte2D.FACTEUR_ZOOM)
 		"plein_ecran":
 			var fenetre := get_window()
 			fenetre.mode = Window.MODE_WINDOWED if fenetre.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
@@ -420,6 +499,7 @@ func _sur_etat_connexion(etat: String, _message: String) -> void:
 		# dernière position connue du navire, sous le message de connexion).
 		_conning.effacer()
 		_carte.oublier_etat()
+		_mini_carte.oublier_etat()
 		_manoeuvre.effacer()
 		_pupitre.afficher_etat(null)
 		_indicateur.regler(null, 0.0)
@@ -435,6 +515,8 @@ func _sur_bienvenue(bienvenue: Protocole.Bienvenue) -> void:
 	_interpolateur.periode_etats = bienvenue.periode_etats
 	_heure_pose_max = INF
 	_carte.nouvelle_session(bienvenue.navire_joue)
+	_mini_carte.nouvelle_session(bienvenue.navire_joue)
+	_passerelle.nouvelle_session()
 	_description = null
 	_id_ordres_essai = -1
 	_ordres_essai = {}
@@ -452,6 +534,8 @@ func _sur_bienvenue(bienvenue: Protocole.Bienvenue) -> void:
 
 func _sur_zone(zone: Protocole.Zone) -> void:
 	_carte.afficher_zone(zone)
+	_mini_carte.afficher_zone(zone)
+	_passerelle.afficher_zone(zone)
 	var mentions := PackedStringArray()
 	if zone.synthetique:
 		mentions.append("Zone synthétique « %s »" % zone.titre)
@@ -462,6 +546,9 @@ func _sur_zone(zone: Protocole.Zone) -> void:
 func _sur_navires(navires: Protocole.Navires) -> void:
 	var navire_joue := _client.bienvenue.navire_joue if _client.bienvenue != null else ""
 	_carte.afficher_navires(navires, navire_joue)
+	_mini_carte.afficher_navires(navires, navire_joue)
+	_passerelle.afficher_navires(navires, navire_joue)
+	_plan_postes.afficher_navire(navires.navire(navire_joue))
 	_description = navires.navire(navire_joue)
 	if _description == null:
 		_notifier("Navire joué « %s » absent de la description des navires" % navire_joue)
@@ -471,12 +558,16 @@ func _sur_navires(navires: Protocole.Navires) -> void:
 	_commandes.afficher_navire(_description)
 	_manoeuvre.afficher_navire(_description)
 	_pupitre.afficher_navire(_description)
+	if _passerelle.passerelle_estimee():
+		print("PHILEAS passerelle de « %s » non déclarée dans navire.toml : vue 3D estimée" % _description.modele)
 	_remplir_aide()
 
 
 func _sur_etat(etat: Protocole.Etat) -> void:
 	_compte_etats += 1
 	_carte.recevoir_etat(etat)
+	_mini_carte.recevoir_etat(etat)
+	_passerelle.recevoir_etat(etat)
 	var navire := etat.navire(_client.bienvenue.navire_joue) if _client.bienvenue != null else null
 	if navire != null:
 		_interpolateur.ajouter(navire, etat.heure, etat.pause, etat.acceleration, Time.get_ticks_usec() / 1e6)
@@ -779,6 +870,7 @@ func _appliquer_touches() -> void:
 	_manoeuvre.regler_touches(touches.texte_groupe(["panneau_manoeuvre"]), touches.texte_groupe(["silhouettes"]))
 	_environnement.regler_touche(touches.texte_groupe(["panneau_environnement"]))
 	_carte.regler_touche_suivi(touches.texte_groupe(["suivre"]))
+	_mini_carte.regler_touche_suivi(touches.texte_groupe(["suivre"]))
 	_pupitre.touche = touches.texte_groupe(["pupitre"])
 	var aide := touches.texte_groupe(["aide"])
 	(%BoutonAide as Button).text = "Aide" + (" (%s)" % aide if not aide.is_empty() else "")
@@ -858,12 +950,145 @@ func _quitter(avec_bilan: bool) -> void:
 	if _quitte:
 		return
 	_quitte = true
+	if _arguments.mesure_ips and _ips_images > 0:
+		var duree := (Time.get_ticks_msec() - _ips_debut_ms) / 1000.0
+		print("PHILEAS images par seconde : moyenne %.1f, minimum sur une seconde %d (%d images en %.1f s, %s, %s)" % [
+				_ips_images / maxf(duree, 0.001), int(_ips_min) if is_finite(_ips_min) else 0, _ips_images, duree,
+				"passerelle 3D" if mode_passerelle else "carte 2D",
+				RenderingServer.get_current_rendering_method()])
 	if avec_bilan:
 		print("PHILEAS bilan connecte=%s etats=%d zone=%s navires=%s dernier_pas=%d erreurs=%d" % [
 			str(_client.session_etablie()), _client.etats_recus, str(_client.zone != null),
 			str(_client.navires != null), _client.dernier_pas, _client.erreurs])
 	_client.deconnecter()
 	get_tree().quit(0)
+
+
+# --- Passerelle 3D (J12a) -------------------------------------------------------------------------------
+
+## Vue 3D sous les incrustations de la carte, et mini-carte (seconde carte_2d) dans un cadre en haut à gauche.
+func _creer_passerelle() -> void:
+	_passerelle = Passerelle3D.new()
+	_passerelle.name = "Passerelle3D"
+	_passerelle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_passerelle.visible = false
+	_carte.add_child(_passerelle)
+	_carte.move_child(_passerelle, 0)
+	_cadre_mini = Panel.new()
+	_cadre_mini.name = "CadreMiniCarte"
+	_cadre_mini.theme_type_variation = &"Panneau"
+	_cadre_mini.visible = false
+	_cadre_mini.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_carte.add_child(_cadre_mini)
+	_carte.move_child(_cadre_mini, 1)
+	_mini_carte = Carte2D.new()
+	_mini_carte.name = "MiniCarte"
+	_mini_carte.clip_contents = true
+	_mini_carte.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_mini_carte.offset_left = 3.0
+	_mini_carte.offset_top = 3.0
+	_mini_carte.offset_right = -3.0
+	_mini_carte.offset_bottom = -3.0
+	_cadre_mini.add_child(_mini_carte)
+	# Plan des points de vue : enfant de la passerelle (visible avec elle), en bas à gauche.
+	_plan_postes = PlanPostes.new()
+	_plan_postes.name = "PlanPostes"
+	_plan_postes.passerelle = _passerelle
+	_passerelle.add_child(_plan_postes)
+	_plan_postes.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_plan_postes.poste_choisi.connect(_choisir_poste)
+	_placer_mini_carte()
+	_carte.resized.connect(_placer_mini_carte)
+	if _arguments.mesure_ips:
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	if _arguments.sans_pupitre:
+		_pupitre.affiche = false          # sans l'enregistrer : le réglage gardé de l'utilisateur ne change pas
+		_pupitre.visible = false
+	if _arguments.passerelle:
+		basculer_passerelle(true)
+	_passerelle.choisir_poste(_arguments.vue)
+	if not is_nan(_arguments.regard) or _arguments.site != 0.0:
+		_passerelle.regler_regard(_arguments.regard if not is_nan(_arguments.regard) else _passerelle.lacet,
+				_arguments.site)
+	if _arguments.mini_carte:
+		basculer_mini_carte(true)
+
+
+## Passerelle 3D (vrai) ou carte 2D : la carte garde ses incrustations ; son dessin est masqué sous la vue 3D.
+func basculer_passerelle(passerelle: bool) -> void:
+	mode_passerelle = passerelle
+	_passerelle.visible = passerelle
+	_carte.regler_dessin(not passerelle)
+	_cadre_mini.visible = passerelle and mini_carte_ouverte
+	_notifier("Passerelle 3D — %s" % _texte_poste() if passerelle else "Carte")
+
+
+## Mini-carte en incrustation sur la passerelle 3D (ouverte : vrai) ; gardée pour le prochain passage en 3D.
+func basculer_mini_carte(ouverte: bool) -> void:
+	mini_carte_ouverte = ouverte
+	_cadre_mini.visible = mode_passerelle and ouverte
+
+
+func _choisir_poste(nom: String) -> void:
+	_passerelle.choisir_poste(nom)
+	if mode_passerelle:
+		_notifier("Passerelle 3D — " + _texte_poste())
+
+
+func _texte_poste() -> String:
+	match _passerelle.poste:
+		Passerelle3D.AILERON_BABORD:
+			return "aileron bâbord"
+		Passerelle3D.AILERON_TRIBORD:
+			return "aileron tribord"
+		Passerelle3D.ARRIERE:
+			return "arrière de la passerelle"
+	return "timonerie"
+
+
+## Carte que commandent les touches de la carte : la mini-carte sur la passerelle, la carte sinon.
+func _carte_active() -> Carte2D:
+	return _mini_carte if mode_passerelle else _carte
+
+
+## Mini-carte : 38 % de la largeur et 45 % de la hauteur de la zone de la carte, en haut à gauche.
+func _placer_mini_carte() -> void:
+	var taille := Vector2(maxf(_carte.size.x * 0.38, 260.0), maxf(_carte.size.y * 0.45, 200.0))
+	_cadre_mini.position = Vector2(12.0, 12.0)
+	_cadre_mini.size = taille
+	if _plan_postes != null:
+		_plan_postes.size = PlanPostes.TAILLE
+		_plan_postes.position = Vector2(12.0, _carte.size.y - PlanPostes.TAILLE.y - 60.0)
+
+
+## Images par seconde (moyenne et minimum sur une seconde), pour --mesure-ips.
+func _compter_images(maintenant: int) -> void:
+	if not _arguments.mesure_ips:
+		return
+	if _ips_debut_ms == 0:
+		_ips_debut_ms = maintenant
+		_ips_fin_seconde_ms = maintenant + 1000
+		return
+	_ips_images += 1
+	_ips_seconde += 1
+	if maintenant >= _ips_fin_seconde_ms:
+		# La première seconde (chargement, compilation des shaders) n'entre pas dans le minimum.
+		if maintenant - _ips_debut_ms > 2000:
+			_ips_min = minf(_ips_min, _ips_seconde)
+		_ips_seconde = 0
+		_ips_fin_seconde_ms = maintenant + 1000
+
+
+## Image de la fenêtre écrite en PNG (vérifications visuelles), après le dessin de l'image courante.
+func _capturer(chemin: String) -> void:
+	await RenderingServer.frame_post_draw
+	var image := get_viewport().get_texture().get_image()
+	var dossier := chemin.get_base_dir()
+	if not dossier.is_empty():
+		DirAccess.make_dir_recursive_absolute(dossier)
+	var erreur := image.save_png(chemin)
+	print("PHILEAS capture %s : %s (%d × %d)" % ["écrite" if erreur == OK else "non écrite (erreur %d)" % erreur,
+			chemin, image.get_width(), image.get_height()])
 
 
 ## Couleur du texte d'une étiquette, changée seulement si elle diffère (chaque changement la redessine).

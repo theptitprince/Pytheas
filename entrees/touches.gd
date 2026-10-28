@@ -26,6 +26,11 @@
 #   U, J : transmetteur tribord, de même (main droite pour tribord) ; ↑ ↓ gardent les deux lignes ensemble ;
 #   G, H : propulseur d'étrave, 10 % vers bâbord (à gauche), vers tribord (à droite) ; B, juste dessous : zéro ;
 #   Tab : pupitre vu du haut (incrustation) ; F2 : cette fenêtre de réglage (F1 reste l'aide).
+# Passerelle 3D (J12a) : touches sans caractère, libres jusque-là : F3 passerelle ou carte, F4 mini-carte, F5 F6 F7
+# postes de vue (aileron bâbord, timonerie, aileron tribord, de gauche à droite), Suppr et Pg suiv regard à gauche et
+# à droite, Pg préc et Inser en haut et en bas, Fin regard droit devant, Maj + Fin champ par défaut (bloc de six touches
+# au-dessus des flèches) ; F8 arrière de la passerelle, Ctrl + → et Ctrl + ← poste suivant et précédent (Ctrl avec les
+# flèches : libre, la barre prend les flèches seules et avec Maj).
 # Échelle du texte (0.6.0, socle/echelle_texte.gd) : Ctrl avec + et − (caractères, comme le zoom de la carte, qui les
 # prend sans Ctrl) ou avec + et − du pavé ; Ctrl + 0 (rangée du haut ou pavé) rend celle de l'écran. Aucune autre
 # action n'a Ctrl : pas de conflit, en AZERTY comme en QWERTY.
@@ -71,7 +76,8 @@ const LETTRE := 2                # lettre : position qui la porte dans la dispos
 const SIGNE := 3                 # signe du zoom : caractère
 
 ## Groupes de la fenêtre de réglage, dans l'ordre.
-const GROUPES: Array[String] = ["Barre", "Machine", "Propulseurs", "Simulation", "Panneaux et carte", "Fenêtres"]
+const GROUPES: Array[String] = ["Barre", "Machine", "Propulseurs", "Simulation", "Panneaux et carte", "Passerelle 3D",
+		"Fenêtres"]
 
 ## Actions : identifiant, intitulé (fenêtre de réglage), groupe, répétition admise (touche tenue), touches par
 ## défaut [façon, code, Maj, Ctrl] (Maj et Ctrl facultatifs ; aucune touche : action à régler dans la fenêtre).
@@ -162,6 +168,35 @@ const ACTIONS: Array[Dictionary] = [
 		"repetee": true, "defaut": [[SIGNE, KEY_PLUS], [FIXE, KEY_KP_ADD]]},
 	{"id": "zoom_moins", "titre": "Zoom arrière, autour du centre de la carte", "groupe": "Panneaux et carte",
 		"repetee": true, "defaut": [[SIGNE, KEY_MINUS], [FIXE, KEY_KP_SUBTRACT]]},
+	# J12a : passerelle 3D (touches sans caractère, libres jusque-là : F3 à F7, bloc Inser Suppr Fin Pg préc Pg suiv).
+	{"id": "passerelle", "titre": "Passerelle 3D ou carte", "groupe": "Passerelle 3D", "repetee": false,
+		"defaut": [[FIXE, KEY_F3]]},
+	{"id": "mini_carte", "titre": "Mini-carte en incrustation : ouvrir, fermer", "groupe": "Passerelle 3D",
+		"repetee": false, "defaut": [[FIXE, KEY_F4]]},
+	{"id": "poste_babord", "titre": "Poste de vue : aileron bâbord", "groupe": "Passerelle 3D", "repetee": false,
+		"defaut": [[FIXE, KEY_F5]]},
+	{"id": "poste_timonerie", "titre": "Poste de vue : timonerie", "groupe": "Passerelle 3D", "repetee": false,
+		"defaut": [[FIXE, KEY_F6]]},
+	{"id": "poste_tribord", "titre": "Poste de vue : aileron tribord", "groupe": "Passerelle 3D", "repetee": false,
+		"defaut": [[FIXE, KEY_F7]]},
+	{"id": "regard_gauche", "titre": "Regard vers la gauche", "groupe": "Passerelle 3D", "repetee": true,
+		"defaut": [[FIXE, KEY_DELETE]]},
+	{"id": "regard_droite", "titre": "Regard vers la droite", "groupe": "Passerelle 3D", "repetee": true,
+		"defaut": [[FIXE, KEY_PAGEDOWN]]},
+	{"id": "regard_haut", "titre": "Regard vers le haut", "groupe": "Passerelle 3D", "repetee": true,
+		"defaut": [[FIXE, KEY_PAGEUP]]},
+	{"id": "regard_bas", "titre": "Regard vers le bas", "groupe": "Passerelle 3D", "repetee": true,
+		"defaut": [[FIXE, KEY_INSERT]]},
+	{"id": "poste_arriere", "titre": "Poste de vue : arrière de la passerelle", "groupe": "Passerelle 3D",
+		"repetee": false, "defaut": [[FIXE, KEY_F8]]},
+	{"id": "poste_suivant", "titre": "Poste de vue suivant", "groupe": "Passerelle 3D", "repetee": false,
+		"defaut": [[FIXE, KEY_RIGHT, false, true]]},
+	{"id": "poste_precedent", "titre": "Poste de vue précédent", "groupe": "Passerelle 3D", "repetee": false,
+		"defaut": [[FIXE, KEY_LEFT, false, true]]},
+	{"id": "regard_defaut", "titre": "Regard droit devant", "groupe": "Passerelle 3D",
+		"repetee": false, "defaut": [[FIXE, KEY_END]]},
+	{"id": "champ_defaut", "titre": "Champ de vision par défaut (fin des jumelles)", "groupe": "Passerelle 3D",
+		"repetee": false, "defaut": [[FIXE, KEY_END, true]]},
 	{"id": "plein_ecran", "titre": "Plein écran", "groupe": "Fenêtres", "repetee": false, "defaut": [[FIXE, KEY_F11]]},
 	{"id": "touches", "titre": "Réglage des touches (cette fenêtre)", "groupe": "Fenêtres", "repetee": false,
 		"defaut": [[FIXE, KEY_F2]]},

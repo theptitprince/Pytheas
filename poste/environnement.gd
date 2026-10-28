@@ -29,6 +29,9 @@
 # ne reprennent donc les réglages publiés que lorsqu'ils ne changent plus (deux états de suite, simulation en
 # marche) : jamais une valeur de mi-rampe ; le texte sous les réglages dit la rampe en cours, l'indicateur de la carte
 # montre les valeurs atteintes.
+# Visibilité (J12a, 0.11.0) : visibilité météorologique en milles, réglée par − et + sur la grille VISIBILITES_MILLES
+# (de la brume très épaisse à 50 milles), envoyée seule (champ visibilite du message) ; même rampe de 60 s sur le
+# serveur ; elle ne sert qu'aux vues (passerelle 3D : brume, portée des feux).
 class_name Environnement
 extends HBoxContainer
 
@@ -49,6 +52,8 @@ const DELAI_SYNCHRONISATION := 1.5     # s sans action locale avant de reprendre
 const TOLERANCE_GRILLE := 1e-6
 ## Écart (nœuds, degrés) au-delà duquel une valeur retenue par le serveur diffère de celle envoyée (bornage).
 const TOLERANCE_BORNAGE := 1e-3
+## J12a : grille des visibilités proposées (milles), dans les bornes du serveur (Protocole.VISIBILITE_MIN et MAX).
+const VISIBILITES_MILLES: Array[float] = [0.05, 0.1, 0.25, 0.5, 1.0, 2.0, 3.0, 5.0, 10.0, 20.0, 50.0]
 
 ## Fichier des réglages du panneau (les essais en prennent un autre avant de monter le poste).
 static var fichier_reglages := "user://environnement.cfg"
@@ -65,8 +70,10 @@ var _vent_direction := 0.0             # degrés vrais, d'où il vient, [0, 360[
 var _vent_force := 0.0                 # nœuds
 var _courant_direction := 0.0          # degrés vrais, vers où il porte, [0, 360[
 var _courant_vitesse := 0.0            # nœuds
+var _visibilite := Protocole.VISIBILITE_DEFAUT / Unites.METRES_PAR_MILLE   # milles (J12a)
 var _vent_a_envoyer := false
 var _courant_a_envoyer := false
+var _visibilite_a_envoyer := false
 var _prochain_envoi_ms := 0
 var _derniere_action_ms := -1000000
 var _dernier_id := -1                  # dernier message environnement envoyé
@@ -86,6 +93,7 @@ var _texte_vent_direction: Label
 var _texte_vent_force: Label
 var _texte_courant_direction: Label
 var _texte_courant_vitesse: Label
+var _texte_visibilite: Label
 var _boutons: Array[Button] = []
 var _bouton_calme: Button
 var _texte_statut: Label
@@ -121,6 +129,10 @@ func _ready() -> void:
 	_texte_courant_direction = _ligne_reglage(courant, "Vers", courant_direction_suivante)
 	_texte_courant_vitesse = _ligne_reglage(courant, "Vitesse", courant_vitesse_suivante)
 	courant.add_child(_etiquette("Uniforme, direction vers où il porte", &"Legende"))
+	colonne.add_child(_titre("VISIBILITÉ", ""))
+	var visibilite := _case(colonne)
+	_texte_visibilite = _ligne_reglage(visibilite, "Portée", visibilite_suivante)
+	visibilite.add_child(_etiquette("Météorologique, brume de la passerelle 3D", &"Legende"))
 	_bouton_calme = _bouton("Calme : vent et courant nuls")
 	_bouton_calme.pressed.connect(calme)
 	colonne.add_child(_bouton_calme)
@@ -136,7 +148,7 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	if (_vent_a_envoyer or _courant_a_envoyer) and Time.get_ticks_msec() >= _prochain_envoi_ms:
+	if (_vent_a_envoyer or _courant_a_envoyer or _visibilite_a_envoyer) and Time.get_ticks_msec() >= _prochain_envoi_ms:
 		_envoyer()
 
 
@@ -225,6 +237,10 @@ func recevoir_accuse(accuse: Protocole.Accuse) -> void:
 				or absf(vitesse - _courant_vitesse) > TOLERANCE_BORNAGE
 		_courant_direction = direction
 		_courant_vitesse = vitesse
+	if not is_nan(retenu.visibilite) and not _visibilite_a_envoyer:
+		var milles := retenu.visibilite / Unites.METRES_PAR_MILLE
+		borne = borne or absf(milles - _visibilite) > TOLERANCE_BORNAGE
+		_visibilite = milles
 	_avis = "Valeurs bornées par le serveur." if borne else ""
 	_rafraichir()
 
@@ -281,6 +297,40 @@ func courant_vitesse_suivante(sens: int) -> void:
 	_action()
 
 
+## Visibilité : valeur suivante (sens > 0) ou précédente (sens < 0) de VISIBILITES_MILLES (J12a).
+func visibilite_suivante(sens: int) -> void:
+	if not reglable():
+		return
+	var nouvelle := visibilite_voisine(_visibilite, sens)
+	if nouvelle == _visibilite:
+		return
+	_visibilite = nouvelle
+	_visibilite_a_envoyer = true
+	_action()
+
+
+## Visibilité voisine (milles) sur la grille VISIBILITES_MILLES ; une valeur hors grille va à la voisine dans ce sens.
+static func visibilite_voisine(milles: float, sens: int) -> float:
+	if sens > 0:
+		for valeur in VISIBILITES_MILLES:
+			if valeur > milles * (1.0 + TOLERANCE_GRILLE):
+				return valeur
+		return milles
+	if sens < 0:
+		for k in range(VISIBILITES_MILLES.size() - 1, -1, -1):
+			if VISIBILITES_MILLES[k] < milles * (1.0 - TOLERANCE_GRILLE):
+				return VISIBILITES_MILLES[k]
+		return milles
+	return milles
+
+
+## Visibilité (milles) en clair : « 10 M », « 0,5 M (926 m) » sous 1 mille.
+static func texte_visibilite(milles: float) -> String:
+	if milles >= 1.0:
+		return "%s M" % Unites.nombre(milles, 0 if is_equal_approx(milles, roundf(milles)) else 1)
+	return "%s M (%d m)" % [Unites.nombre(milles, 2), roundi(milles * Unites.METRES_PAR_MILLE)]
+
+
 ## Vent et courant nuls (directions gardées).
 func calme() -> void:
 	if not reglable():
@@ -308,9 +358,10 @@ func charger_reglages() -> void:
 	_appliquer_ouverture()
 
 
-## Valeurs voulues (degrés, nœuds) : [direction du vent, force du vent, direction du courant, vitesse du courant].
+## Valeurs voulues (degrés, nœuds, milles) : [direction du vent, force du vent, direction du courant, vitesse du
+## courant, visibilité].
 func valeurs() -> PackedFloat64Array:
-	return PackedFloat64Array([_vent_direction, _vent_force, _courant_direction, _courant_vitesse])
+	return PackedFloat64Array([_vent_direction, _vent_force, _courant_direction, _courant_vitesse, _visibilite])
 
 
 # --- Grille et textes ---------------------------------------------------------------------------------------
@@ -400,11 +451,13 @@ func _envoyer() -> void:
 	if _courant_a_envoyer:
 		courant = Protocole.Fluide.new(_courant_vitesse * Unites.METRES_PAR_SECONDE_PAR_NOEUD,
 				deg_to_rad(_courant_direction))
+	var visibilite := _visibilite * Unites.METRES_PAR_MILLE if _visibilite_a_envoyer else NAN
 	_vent_a_envoyer = false
 	_courant_a_envoyer = false
+	_visibilite_a_envoyer = false
 	if client == null:
 		return
-	var id := client.regler_environnement(vent, courant)
+	var id := client.regler_environnement(vent, courant, visibilite)
 	if id >= 0:
 		_dernier_id = id
 		_id_en_attente = id
@@ -416,7 +469,7 @@ func _envoyer() -> void:
 ## aucune action locale depuis DELAI_SYNCHRONISATION s, simulation en marche, et au moins un pas calculé depuis
 ## la dernière action et depuis la dernière pause (les réglages reçus entre-temps sont alors appliqués).
 func _reglages_publies_a_jour(etat: Protocole.Etat) -> bool:
-	return not _vent_a_envoyer and not _courant_a_envoyer and _id_en_attente < 0 \
+	return not _vent_a_envoyer and not _courant_a_envoyer and not _visibilite_a_envoyer and _id_en_attente < 0 \
 			and Time.get_ticks_msec() - _derniere_action_ms > DELAI_SYNCHRONISATION * 1000.0 \
 			and not etat.pause and etat.pas > _pas_derniere_action and etat.pas > _pas_pause
 
@@ -428,6 +481,7 @@ static func _valeurs_publiees(reglages: Protocole.ReglagesEnvironnement) -> Pack
 	var valeurs := PackedFloat64Array()
 	for fluide: Protocole.Fluide in [reglages.vent, reglages.courant]:
 		valeurs.append_array([fluide.vitesse, fluide.direction] if fluide != null else [NAN, NAN])
+	valeurs.append(reglages.visibilite)
 	return valeurs
 
 
@@ -441,9 +495,12 @@ func _reprendre(reglages: Protocole.ReglagesEnvironnement) -> bool:
 	if reglages.courant != null:
 		_courant_direction = Unites.degres_0_360(reglages.courant.direction)
 		_courant_vitesse = Unites.noeuds(reglages.courant.vitesse)
+	if not is_nan(reglages.visibilite):
+		_visibilite = reglages.visibilite / Unites.METRES_PAR_MILLE
 	var apres := valeurs()
 	return _ecart_angle(apres[0], avant[0]) > TOLERANCE_BORNAGE or absf(apres[1] - avant[1]) > TOLERANCE_BORNAGE \
-			or _ecart_angle(apres[2], avant[2]) > TOLERANCE_BORNAGE or absf(apres[3] - avant[3]) > TOLERANCE_BORNAGE
+			or _ecart_angle(apres[2], avant[2]) > TOLERANCE_BORNAGE or absf(apres[3] - avant[3]) > TOLERANCE_BORNAGE \
+			or absf(apres[4] - avant[4]) > TOLERANCE_BORNAGE
 
 
 ## Nouvelle session ou fin de session : rien à envoyer, réglages publiés repris au premier état ; les pas
@@ -452,6 +509,7 @@ func _oublier_session() -> void:
 	_synchronise = false
 	_vent_a_envoyer = false
 	_courant_a_envoyer = false
+	_visibilite_a_envoyer = false
 	_dernier_id = -1
 	_id_en_attente = -1
 	_dernier_pas = -1
@@ -492,7 +550,9 @@ func _rafraichir() -> void:
 			else "--- nd")
 	_ecrire(_texte_courant_direction, texte_direction(_courant_direction) if connu else "---°")
 	_ecrire(_texte_courant_vitesse, texte_noeuds(_courant_vitesse, 1) if connu else "--- nd")
-	for etiquette: Label in [_texte_vent_direction, _texte_vent_force, _texte_courant_direction, _texte_courant_vitesse]:
+	_ecrire(_texte_visibilite, texte_visibilite(_visibilite) if connu else "--- M")
+	for etiquette: Label in [_texte_vent_direction, _texte_vent_force, _texte_courant_direction, _texte_courant_vitesse,
+			_texte_visibilite]:
 		_colorer(etiquette, Habillage.TEXTE_FORT if connu else Habillage.TEXTE_ATTENUE)
 	var permis := reglable()
 	for bouton in _boutons:
@@ -501,7 +561,7 @@ func _rafraichir() -> void:
 	var couleur := Habillage.TEXTE_ATTENUE
 	if not _actif:
 		texte = "Hors session."
-	elif _vent_a_envoyer or _courant_a_envoyer or _id_en_attente >= 0:
+	elif _vent_a_envoyer or _courant_a_envoyer or _visibilite_a_envoyer or _id_en_attente >= 0:
 		texte = "Envoi au serveur…"
 	elif not _avis.is_empty():
 		texte = _avis

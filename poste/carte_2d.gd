@@ -37,6 +37,11 @@
 # Bathymétrie (J5, 0.10.0 ; poste/bathymetrie_carte.gd) : teintes des tranches d'eau, isobathes, contour des chenaux
 # dragués et sondes (quand la vue les sépare assez) sur la couche du fond, sous les terres ; précalculées à la
 # réception de la zone. Zone sans bathymétrie : carte de la 0.9.0.
+# Décor (J12a, 0.11.0 : zone.decor) sur la couche du fond, au-dessus des terres : bâtiments (aplats), quais et
+# défenses (traits), amers (symbole et nom), feux (éclat magenta et caractère, comme sur les cartes marines, en
+# inspiration de la symbologie S-52 sans la copier), alignements (trait discontinu de la route, du feu avant vers le
+# large sur 3 milles). La même carte sert de mini-carte en incrustation sur la passerelle 3D (poste.gd) ; sous la
+# passerelle, la carte principale ne se dessine plus (regler_dessin), ses incrustations restent.
 class_name Carte2D
 extends Control
 
@@ -48,6 +53,12 @@ const Interpolateur := preload("res://poste/interpolateur.gd")
 const PredicteurEcdis := preload("res://socle/predicteur_ecdis.gd")
 const BathymetrieCarte := preload("res://poste/bathymetrie_carte.gd")
 
+## Couleurs et tailles du décor (J12a).
+const COULEUR_FEU := Color("d34fd1")
+const COULEUR_BATIMENT := Color("4a4535")
+const COULEUR_OUVRAGE := Color("c9c2a5")
+const COULEUR_AMER := Color("d8d0b0")
+const LONGUEUR_ALIGNEMENT := 5556.0    # m : 3 milles de route tracés depuis le feu avant
 ## Largeur visible de la carte (m).
 const LARGEUR_MIN := 50.0
 const LARGEUR_MAX := 40000.0
@@ -124,6 +135,8 @@ var _points_balises := PackedVector2Array()
 var _maillage_teintes: ArrayMesh = null           # J5 : teintes des tranches d'eau
 var _isobathes := PackedVector2Array()            # J5 : segments de toutes les isobathes
 var _contours_chenaux: Array[PackedVector2Array] = []
+var _batiments: Array[PackedVector2Array] = []   # J12a : polygones (points de la carte)
+var _ouvrages: Array[PackedVector2Array] = []    # J12a : lignes
 
 # Couches et dernier dessin du navire.
 var _fond := Control.new()
@@ -150,6 +163,13 @@ func _ready() -> void:
 
 
 # --- Interface ---------------------------------------------------------------------------------------
+
+## Dessin de la carte (couches du fond et du dessus) affiché ou masqué (sous la passerelle 3D, J12a) ; les enfants
+## ajoutés par le poste (incrustations) restent affichés.
+func regler_dessin(visible_dessin: bool) -> void:
+	_fond.visible = visible_dessin
+	_dessus.visible = visible_dessin
+
 
 ## Nouvelle zone : maillage des terres, contours, balises ; la vue montre toute la zone si elle change.
 func afficher_zone(zone: Protocole.Zone) -> void:
@@ -468,6 +488,19 @@ func _preparer_zone() -> void:
 	_points_balises.clear()
 	for balise in _zone.balises:
 		_points_balises.append(Repere.point_carte(balise.n, balise.e))
+	_batiments.clear()
+	_ouvrages.clear()
+	if _zone.decor != null:
+		for volume in _zone.decor.batiments:
+			var polygone := PackedVector2Array()
+			for i in volume.n.size():
+				polygone.append(Repere.point_carte(volume.n[i], volume.e[i]))
+			_batiments.append(polygone)
+		for volume in _zone.decor.ouvrages:
+			var ligne := PackedVector2Array()
+			for i in volume.n.size():
+				ligne.append(Repere.point_carte(volume.n[i], volume.e[i]))
+			_ouvrages.append(ligne)
 	_maillage_teintes = null
 	_isobathes = PackedVector2Array()
 	_contours_chenaux.clear()
@@ -504,6 +537,7 @@ func _dessiner_fond() -> void:
 	for contour in _contours_terres:
 		c.draw_polyline(vue * contour, Habillage.COTE, 1.5, true)
 	_dessiner_bord_emprise(c, emprise)
+	_dessiner_decor(c, vue)
 	_dessiner_balises(c, vue)
 	_dessiner_echelle(c)
 	_dessiner_nord(c)
@@ -619,6 +653,47 @@ func _dessiner_balises(c: CanvasItem, vue: Transform2D) -> void:
 			c.draw_string(police, Vector2(cadre.position.x, cadre.position.y + taille.y * 0.8), nom,
 					HORIZONTAL_ALIGNMENT_LEFT, -1, Habillage.TAILLE_CARTE, Habillage.TEXTE_CARTE)
 			places.append(cadre)
+
+
+## Décor (J12a) : bâtiments, ouvrages, alignements, amers, feux (éclat et caractère quand la vue est assez proche).
+func _dessiner_decor(c: CanvasItem, vue: Transform2D) -> void:
+	var decor := _zone.decor
+	if decor == null:
+		return
+	var proche := largeur_visible() <= 8000.0
+	for polygone in _batiments:
+		var points := vue * polygone
+		if Geometry2D.triangulate_polygon(points).size() > 0:
+			c.draw_colored_polygon(points, COULEUR_BATIMENT)
+	for ligne in _ouvrages:
+		if ligne.size() >= 2:
+			c.draw_polyline(vue * ligne, COULEUR_OUVRAGE, 1.5 if proche else 1.0)
+	for alignement in decor.alignements:
+		var avant := decor.feu(alignement.avant)
+		if avant == null:
+			continue
+		# Route vers les feux au relèvement vrai `direction` : on trace vers le large (direction opposée), en grille.
+		var grille := alignement.direction - (_etat_joue.convergence() if _etat_joue != null else 0.0)
+		var depart := Repere.point_carte(avant.n, avant.e)
+		var bout := Repere.point_carte(avant.n - LONGUEUR_ALIGNEMENT * cos(grille), avant.e - LONGUEUR_ALIGNEMENT * sin(grille))
+		c.draw_dashed_line(vue * depart, vue * bout, COULEUR_FEU, 1.2, 10.0)
+	var police := get_theme_default_font()
+	for amer in decor.amers:
+		var p := vue * Repere.point_carte(amer.n, amer.e)
+		c.draw_circle(p, 3.5, COULEUR_AMER, false, 1.5)
+		c.draw_circle(p, 1.2, COULEUR_AMER)
+		if proche:
+			c.draw_string(police, p + Vector2(6.0, -4.0), amer.nom, HORIZONTAL_ALIGNMENT_LEFT, -1,
+					Habillage.TAILLE_CARTE - 1, COULEUR_AMER)
+	for feu in decor.feux:
+		var p := vue * Repere.point_carte(feu.n, feu.e)
+		# Éclat : goutte magenta issue du feu, inclinée comme sur les cartes marines.
+		var pointe := p + Vector2(10.0, -14.0)
+		c.draw_colored_polygon(PackedVector2Array([p, p + Vector2(7.0, -15.0), pointe, p + Vector2(12.0, -8.0)]),
+				Color(COULEUR_FEU, 0.85))
+		if proche and feu.balise.is_empty() and not feu.caractere.is_empty():
+			c.draw_string(police, p + Vector2(14.0, 6.0), feu.caractere, HORIZONTAL_ALIGNMENT_LEFT, -1,
+					Habillage.TAILLE_CARTE - 1, COULEUR_FEU)
 
 
 ## Symbole AISM (région A) d'une balise dont le pied est en `p` (px).

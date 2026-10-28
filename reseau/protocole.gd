@@ -58,6 +58,15 @@ const DUREE_ABONNEMENT := 5.0           # s sans renouvellement avant expiration
 const VITESSE_ROUTE_MIN := 0.01         # m/s : en dessous, la route fond vaut null
 const VENT_MAX := 50.0                  # m/s, vitesse maximale du vent réglé (message environnement)
 const COURANT_MAX := 5.0                # m/s, vitesse maximale du courant réglé (message environnement)
+## J12a (0.11.0) : visibilité météorologique (m) ; défaut d'un état ou d'un accusé qui ne la donne pas : 10 milles.
+const VISIBILITE_DEFAUT := 18520.0
+const VISIBILITE_MIN := 50.0
+const VISIBILITE_MAX := 92600.0
+## J12a : couleurs des feux, altitude d'une terre sans altitude (m au-dessus du zéro hydrographique), décimales du
+## soleil dans l'état.
+const COULEURS_FEUX: Array[String] = ["blanc", "rouge", "vert", "jaune"]
+const ALTITUDE_TERRE_DEFAUT := 10.0
+const DECIMALES_SOLEIL := 4
 const ENTIER_MAX := 9007199254740991    # 2⁵³ − 1 : plus grand entier du protocole (entier : un littéral
                                         # flottant de GDScript n'est pas lu au plus près)
 const IMBRICATION_MAX := 32             # niveaux d'objets et de tableaux d'une trame, l'objet du message compris
@@ -167,6 +176,67 @@ class Terre:
 	var nom := ""
 	var n := PackedFloat64Array()  # m, Nord grille
 	var e := PackedFloat64Array()  # m, Est
+	var genre := ""                # (J12a) « cote », « ile », « roche », « jetee », « terre_plein »…
+	var altitude := ALTITUDE_TERRE_DEFAUT   # (J12a) m au-dessus du zéro hydrographique : relief de la vue 3D
+
+
+## Feu de navigation (J12a, zone.decor.feux) : d'une balise ou à terre.
+class Feu:
+	var nom := ""
+	var n := 0.0
+	var e := 0.0
+	var hauteur := 0.0             # m au-dessus du zéro hydrographique (foyer)
+	var caractere := ""            # texte du Livre des feux (« Fl(2) R 6s »)
+	var couleur := ""              # un de COULEURS_FEUX
+	var phases := PackedFloat64Array()   # s : lumière, obscurité, … ; vide : feu fixe
+	var portee := 0.0              # m, portée nominale
+	var secteurs: Array = []       # [debut, fin, couleur] : relèvements vrais depuis le large (rad) ; vide : tout l'horizon
+	var support := ""              # « balise », « phare », « tourelle », « mat », ou ""
+	var balise := ""               # nom de la balise qui le porte, ou ""
+
+
+## Amer (J12a, zone.decor.amers) : château d'eau, clocher, cheminée, grue…
+class Amer:
+	var nom := ""
+	var genre := ""
+	var n := 0.0
+	var e := 0.0
+	var base := 0.0                # m au-dessus du ZH (pied)
+	var hauteur := 0.0             # m
+
+
+## Bâtiment ou ouvrage (J12a, zone.decor.batiments et ouvrages) : polygone (bâtiment) ou ligne (ouvrage).
+class Volume:
+	var nom := ""
+	var genre := ""
+	var base := 0.0                # m au-dessus du ZH
+	var hauteur := 0.0             # m
+	var largeur := 0.0             # m (ouvrage) ; 0 pour un bâtiment
+	var n := PackedFloat64Array()
+	var e := PackedFloat64Array()
+
+
+## Alignement (J12a) : deux feux et la route d'approche (relèvement vrai de l'arrière depuis l'avant, rad).
+class Alignement:
+	var nom := ""
+	var avant := ""
+	var arriere := ""
+	var direction := 0.0
+
+
+## Décor de la zone (J12a) : vue 3D et carte.
+class Decor:
+	var feux: Array[Feu] = []
+	var amers: Array[Amer] = []
+	var batiments: Array[Volume] = []
+	var ouvrages: Array[Volume] = []
+	var alignements: Array[Alignement] = []
+
+	func feu(nom: String) -> Feu:
+		for f in feux:
+			if f.nom == nom:
+				return f
+		return null
 
 
 ## Marque de balisage.
@@ -195,6 +265,7 @@ class Zone:
 	var terres: Array[Terre] = []
 	var balises: Array[Balise] = []
 	var attributions := PackedStringArray()
+	var decor: Decor = null        # (J12a) null : aucun décor
 
 
 ## Chenal dragué (zone.bathymetrie.chenaux, 0.10.0) : contour du plafond dans le plan de calcul.
@@ -281,6 +352,20 @@ class DescriptionNavire:
 	var safrans: Array[Safran] = []
 	## Air de lancement (J4) ; null : non modélisé.
 	var air_lancement: AirLancement = null
+	## Passerelle et silhouette (J12a) ; null : non déclarées (la vue 3D les estime).
+	var passerelle: Passerelle = null
+
+
+## Passerelle et silhouette d'un navire (J12a, message navires) : m, repère navire.
+class Passerelle:
+	var x := 0.0                   # timonerie, depuis le milieu de Lpp, > 0 vers l'avant
+	var y_aileron := 0.0           # postes des ailerons à ±y_aileron
+	var hauteur_oeil := 0.0        # au-dessus de la flottaison
+	var L_OA := 0.0
+	var franc_bord := 0.0
+	var chateau_arriere := 0.0
+	var chateau_avant := 0.0
+	var chateau_hauteur := 0.0     # au-dessus du pont
 
 
 ## Air de lancement d'un navire (message navires, J4) : pressions en Pa.
@@ -388,21 +473,26 @@ class Fluide:
 
 
 ## Réglages d'environnement : vent et courant uniformes de l'exercice (J1b), tous deux présents dans l'état et
-## dans un accusé ; l'un ou l'autre (null : inchangé) dans un message environnement.
+## dans un accusé ; l'un ou l'autre (null : inchangé) dans un message environnement. Visibilité (J12a, m) : toujours
+## présente dans l'état et un accusé ; NAN : inchangée (message environnement).
 class ReglagesEnvironnement:
 	var vent: Fluide = null
 	var courant: Fluide = null
+	var visibilite := VISIBILITE_DEFAUT
 
-	func _init(vent_reglage: Fluide = null, courant_reglage: Fluide = null) -> void:
+	func _init(vent_reglage: Fluide = null, courant_reglage: Fluide = null,
+			visibilite_reglage := VISIBILITE_DEFAUT) -> void:
 		vent = vent_reglage
 		courant = courant_reglage
+		visibilite = visibilite_reglage
 
 	func egal(autre: ReglagesEnvironnement) -> bool:
 		if autre == null:
 			return false
 		var vents_egaux := vent.egal(autre.vent) if vent != null else autre.vent == null
 		var courants_egaux := courant.egal(autre.courant) if courant != null else autre.courant == null
-		return vents_egaux and courants_egaux
+		var visibilites_egales := visibilite == autre.visibilite or (is_nan(visibilite) and is_nan(autre.visibilite))
+		return vents_egaux and courants_egaux and visibilites_egales
 
 
 ## etat : état de la simulation publié en UDP.
@@ -415,6 +505,9 @@ class Etat:
 	var navires: Array[EtatNavire] = []
 	## Vent et courant en vigueur au pas publié (calmes si un serveur antérieur ne les publie pas).
 	var environnement := ReglagesEnvironnement.new(Fluide.new(), Fluide.new())
+	## (J12a) hauteur et azimut vrais du soleil au centre de la zone (rad) ; NAN : non publiés.
+	var soleil_hauteur := NAN
+	var soleil_azimut := NAN
 
 	## État du navire `nom`, null s'il n'est pas publié.
 	func navire(nom: String) -> EtatNavire:
@@ -633,11 +726,14 @@ class Lecteur:
 			return null
 		return vecteur(source, cle, chemin)
 
-	## Réglages {"vent": vecteur, "courant": vecteur}, obligatoires dans `source`.
+	## Réglages {"vent": vecteur, "courant": vecteur, "visibilite": nombre > 0 (J12a, facultatif, VISIBILITE_DEFAUT)},
+	## obligatoires dans `source`.
 	func reglages(source: Dictionary, cle: String, chemin := "") -> Dictionary:
 		var objet_lu := objet(source, cle, chemin)
 		var sous_chemin := chemin + cle + "."
-		return {"vent": vecteur(objet_lu, "vent", sous_chemin), "courant": vecteur(objet_lu, "courant", sous_chemin)}
+		return {"vent": vecteur(objet_lu, "vent", sous_chemin), "courant": vecteur(objet_lu, "courant", sous_chemin),
+				"visibilite": nombre_positif(objet_lu, "visibilite", sous_chemin) if objet_lu.has("visibilite")
+						else VISIBILITE_DEFAUT}
 
 
 ## Découpe du flux TCP en lignes (un message par ligne, "\n" final, TAILLE_MAX_LIGNE octets au plus).
@@ -756,13 +852,16 @@ static func simulation(id: int, pause: Variant, acceleration: Variant) -> Dictio
 
 
 ## environnement : vent et courant uniformes de l'exercice (vitesses en m/s, directions vraies en rad, le vent
-## d'où il vient, le courant vers où il porte) ; null pour ne pas changer l'un des deux (au moins un présent).
-static func environnement(id: int, vent: Fluide, courant: Fluide) -> Dictionary:
+## d'où il vient, le courant vers où il porte) ; null pour ne pas changer l'un des deux ; visibilité (J12a, m), NAN
+## pour ne pas la changer (au moins un des trois présent).
+static func environnement(id: int, vent: Fluide, courant: Fluide, visibilite := NAN) -> Dictionary:
 	var message := {"type": ENVIRONNEMENT, "id": id}
 	if vent != null:
 		message["vent"] = vent.message()
 	if courant != null:
 		message["courant"] = courant.message()
+	if not is_nan(visibilite):
+		message["visibilite"] = visibilite
 	return message
 
 
@@ -870,9 +969,13 @@ static func _canonique_environnement(m: Dictionary, l: Lecteur) -> Dictionary:
 	var id: Variant = l.entier_ou_null_facultatif(m, "id")
 	var vent: Variant = l.vecteur_ou_null_facultatif(m, "vent")
 	var courant: Variant = l.vecteur_ou_null_facultatif(m, "courant")
-	if l.valide() and vent == null and courant == null:
-		l.echouer("environnement", "ni « vent » ni « courant »")
-	return {"type": ENVIRONNEMENT, "id": id, "vent": vent, "courant": courant}
+	# J12a : visibilité (m), nombre > 0 ou null, facultative.
+	var visibilite: Variant = l.nombre_ou_null_facultatif(m, "visibilite")
+	if l.valide() and visibilite != null and float(visibilite) <= 0.0:
+		l.echouer("visibilite", "nombre > 0, ou null, attendu")
+	if l.valide() and vent == null and courant == null and visibilite == null:
+		l.echouer("environnement", "ni « vent » ni « courant » ni « visibilite »")
+	return {"type": ENVIRONNEMENT, "id": id, "vent": vent, "courant": courant, "visibilite": visibilite}
 
 
 static func _canonique_bienvenue(m: Dictionary, l: Lecteur) -> Dictionary:
@@ -928,6 +1031,8 @@ static func _canonique_zone(m: Dictionary, l: Lecteur) -> Dictionary:
 		var chemin := "terres[%d]" % i
 		var t := l.element_objet(elements, i, "terres")
 		var nom_terre := l.texte_facultatif(t, "nom", "", chemin + ".")
+		var genre_terre := l.texte_facultatif(t, "genre", "", chemin + ".")
+		var altitude: float = l.nombre(t, "altitude", chemin + ".") if t.has("altitude") else ALTITUDE_TERRE_DEFAUT
 		var points := l.tableau(t, "points", chemin + ".")
 		if l.valide() and points.size() < 3:
 			l.echouer(chemin + ".points", "au moins 3 sommets attendus")
@@ -943,7 +1048,7 @@ static func _canonique_zone(m: Dictionary, l: Lecteur) -> Dictionary:
 			sommets.append([Lecteur.nombre_canonique(point[0]), Lecteur.nombre_canonique(point[1])])
 		if not l.valide():
 			return {}
-		terres.append({"nom": nom_terre, "points": sommets})
+		terres.append({"nom": nom_terre, "points": sommets, "genre": genre_terre, "altitude": altitude})
 	c["terres"] = terres
 	var balises := []
 	elements = l.tableau(m, "balises")
@@ -957,7 +1062,77 @@ static func _canonique_zone(m: Dictionary, l: Lecteur) -> Dictionary:
 			return {}
 	c["balises"] = balises
 	c["attributions"] = l.textes(m, "attributions") if m.has("attributions") else []
+	# J12a : décor, facultatif (défaut null).
+	c["decor"] = null
+	if l.valide() and m.get("decor") != null:
+		c["decor"] = _canonique_decor(l.objet(m, "decor"), l)
+		if not l.valide():
+			return {}
 	return c
+
+
+## Points [[n, e], …] d'un objet du décor (au moins `minimum`), canoniques ; défaut consigné dans le lecteur.
+static func _points(o: Dictionary, chemin: String, minimum: int, l: Lecteur) -> Array:
+	var points := l.tableau(o, "points", chemin)
+	if l.valide() and points.size() < minimum:
+		l.echouer(chemin + "points", "au moins %d points attendus" % minimum)
+	var sommets := []
+	for j in points.size():
+		var point: Variant = points[j]
+		if not l.valide():
+			break
+		if typeof(point) != TYPE_ARRAY or (point as Array).size() != 2 \
+				or not est_nombre(point[0]) or not est_nombre(point[1]):
+			l.echouer("%spoints[%d]" % [chemin, j], "[n, e] attendu (deux nombres finis)")
+			break
+		sommets.append([Lecteur.nombre_canonique(point[0]), Lecteur.nombre_canonique(point[1])])
+	return sommets
+
+
+## Décor de la zone (J12a) sous sa forme canonique.
+static func _canonique_decor(d: Dictionary, l: Lecteur) -> Dictionary:
+	var ch := "decor."
+	var feux := _objets_facultatifs(d, "feux", ch, l, func(f: Dictionary, chemin: String) -> Dictionary:
+			var lu := {"nom": l.texte(f, "nom", chemin), "n": l.nombre(f, "n", chemin), "e": l.nombre(f, "e", chemin),
+					"hauteur": l.nombre(f, "hauteur", chemin),
+					"caractere": l.texte_facultatif(f, "caractere", "", chemin),
+					"couleur": l.texte(f, "couleur", chemin)}
+			var phases := []
+			if f.has("phases"):
+				var valeurs := l.tableau(f, "phases", chemin)
+				for i in valeurs.size():
+					if not est_nombre(valeurs[i]) or float(valeurs[i]) <= 0.0:
+						l.echouer("%sphases[%d]" % [chemin, i], "nombre > 0 attendu")
+						break
+					phases.append(Lecteur.nombre_canonique(valeurs[i]))
+			if l.valide() and phases.size() % 2 == 1:
+				l.echouer(chemin + "phases", "nombre pair de durées attendu (lumière, obscurité, …), ou aucune")
+			lu["phases"] = phases
+			lu["portee"] = l.nombre_positif(f, "portee", chemin)
+			lu["secteurs"] = _objets_facultatifs(f, "secteurs", chemin, l, func(s: Dictionary, cs: String) -> Dictionary:
+					return {"debut": l.nombre(s, "debut", cs), "fin": l.nombre(s, "fin", cs),
+							"couleur": l.texte(s, "couleur", cs)})
+			lu["support"] = l.texte_facultatif(f, "support", "", chemin)
+			lu["balise"] = l.texte_facultatif(f, "balise", "", chemin)
+			return lu)
+	var amers := _objets_facultatifs(d, "amers", ch, l, func(a: Dictionary, chemin: String) -> Dictionary:
+			return {"nom": l.texte(a, "nom", chemin), "genre": l.texte(a, "genre", chemin),
+					"n": l.nombre(a, "n", chemin), "e": l.nombre(a, "e", chemin),
+					"base": l.nombre(a, "base", chemin) if a.has("base") else 0.0,
+					"hauteur": l.nombre_positif(a, "hauteur", chemin)})
+	var batiments := _objets_facultatifs(d, "batiments", ch, l, func(b: Dictionary, chemin: String) -> Dictionary:
+			return {"nom": l.texte_facultatif(b, "nom", "", chemin), "genre": l.texte_facultatif(b, "genre", "", chemin),
+					"base": l.nombre(b, "base", chemin) if b.has("base") else 0.0,
+					"hauteur": l.nombre_positif(b, "hauteur", chemin), "points": _points(b, chemin, 3, l)})
+	var ouvrages := _objets_facultatifs(d, "ouvrages", ch, l, func(o: Dictionary, chemin: String) -> Dictionary:
+			return {"nom": l.texte_facultatif(o, "nom", "", chemin), "genre": l.texte(o, "genre", chemin),
+					"base": l.nombre(o, "base", chemin) if o.has("base") else 0.0,
+					"hauteur": l.nombre_positif(o, "hauteur", chemin), "largeur": l.nombre_positif(o, "largeur", chemin),
+					"points": _points(o, chemin, 2, l)})
+	var alignements := _objets_facultatifs(d, "alignements", ch, l, func(a: Dictionary, chemin: String) -> Dictionary:
+			return {"nom": l.texte(a, "nom", chemin), "avant": l.texte(a, "avant", chemin),
+					"arriere": l.texte(a, "arriere", chemin), "direction": l.nombre(a, "direction", chemin)})
+	return {"feux": feux, "amers": amers, "batiments": batiments, "ouvrages": ouvrages, "alignements": alignements}
 
 
 static func _canonique_bathymetrie(b: Dictionary, l: Lecteur) -> Dictionary:
@@ -1076,6 +1251,17 @@ static func _canonique_navires(m: Dictionary, l: Lecteur) -> Dictionary:
 					and float(lu["pression_alarme"]) <= float(lu["pression_max"])):
 				l.echouer(chemin + "air_lancement", "pression_min ≤ pression_alarme ≤ pression_max attendu")
 			nv["air_lancement"] = lu
+		# J12a : passerelle et silhouette, facultatives (défaut null).
+		nv["passerelle"] = null
+		if l.valide() and o.get("passerelle") != null:
+			var p := l.objet(o, "passerelle", chemin)
+			var ch_p := chemin + "passerelle."
+			var lue := {}
+			for cle: String in ["x", "y_aileron", "hauteur_oeil", "chateau_arriere", "chateau_avant"]:
+				lue[cle] = l.nombre(p, cle, ch_p)
+			for cle: String in ["L_OA", "franc_bord", "chateau_hauteur"]:
+				lue[cle] = l.nombre_positif(p, cle, ch_p)
+			nv["passerelle"] = lue
 		if not l.valide():
 			return {}
 		liste.append(nv)
@@ -1181,7 +1367,13 @@ static func _canonique_etat(m: Dictionary, l: Lecteur) -> Dictionary:
 	if m.has("environnement"):
 		c["environnement"] = l.reglages(m, "environnement")
 	else:
-		c["environnement"] = {"vent": {"vitesse": 0.0, "direction": 0.0}, "courant": {"vitesse": 0.0, "direction": 0.0}}
+		c["environnement"] = {"vent": {"vitesse": 0.0, "direction": 0.0}, "courant": {"vitesse": 0.0, "direction": 0.0},
+				"visibilite": VISIBILITE_DEFAUT}
+	# J12a : soleil, facultatif (défaut null).
+	c["soleil"] = null
+	if l.valide() and m.get("soleil") != null:
+		var s := l.objet(m, "soleil")
+		c["soleil"] = {"hauteur": l.nombre(s, "hauteur", "soleil."), "azimut": l.nombre(s, "azimut", "soleil.")}
 	return c
 
 
@@ -1269,6 +1461,8 @@ static func lire_zone(m: Dictionary, l: Lecteur) -> Zone:
 	for t: Dictionary in c["terres"]:
 		var terre := Terre.new()
 		terre.nom = t["nom"]
+		terre.genre = t["genre"]
+		terre.altitude = t["altitude"]
 		for point: Array in t["points"]:
 			terre.n.append(point[0])
 			terre.e.append(point[1])
@@ -1283,7 +1477,42 @@ static func lire_zone(m: Dictionary, l: Lecteur) -> Zone:
 		balise.lon = b["lon"]
 		z.balises.append(balise)
 	z.attributions = PackedStringArray(c["attributions"])
+	if c["decor"] != null:
+		z.decor = _lire_decor(c["decor"])
 	return z
+
+
+static func _lire_decor(d: Dictionary) -> Decor:
+	var decor := Decor.new()
+	for f: Dictionary in d["feux"]:
+		var feu := Feu.new()
+		for cle: String in ["nom", "n", "e", "hauteur", "caractere", "couleur", "portee", "support", "balise"]:
+			feu.set(cle, f[cle])
+		feu.phases = PackedFloat64Array(f["phases"])
+		for s: Dictionary in f["secteurs"]:
+			feu.secteurs.append([float(s["debut"]), float(s["fin"]), str(s["couleur"])])
+		decor.feux.append(feu)
+	for a: Dictionary in d["amers"]:
+		var amer := Amer.new()
+		for cle: String in ["nom", "genre", "n", "e", "base", "hauteur"]:
+			amer.set(cle, a[cle])
+		decor.amers.append(amer)
+	for section: String in ["batiments", "ouvrages"]:
+		for o: Dictionary in d[section]:
+			var volume := Volume.new()
+			for cle: String in ["nom", "genre", "base", "hauteur"]:
+				volume.set(cle, o[cle])
+			volume.largeur = float(o.get("largeur", 0.0))
+			for point: Array in o["points"]:
+				volume.n.append(point[0])
+				volume.e.append(point[1])
+			(decor.batiments if section == "batiments" else decor.ouvrages).append(volume)
+	for a: Dictionary in d["alignements"]:
+		var alignement := Alignement.new()
+		for cle: String in ["nom", "avant", "arriere", "direction"]:
+			alignement.set(cle, a[cle])
+		decor.alignements.append(alignement)
+	return decor
 
 
 ## navires → Navires ; défaut consigné dans le lecteur.
@@ -1341,6 +1570,12 @@ static func lire_navires(m: Dictionary, l: Lecteur) -> Navires:
 			nv.air_lancement.pression_max = o["air_lancement"]["pression_max"]
 			nv.air_lancement.pression_min = o["air_lancement"]["pression_min"]
 			nv.air_lancement.pression_alarme = o["air_lancement"]["pression_alarme"]
+		if o["passerelle"] != null:
+			var p: Dictionary = o["passerelle"]
+			nv.passerelle = Passerelle.new()
+			for cle: String in ["x", "y_aileron", "hauteur_oeil", "L_OA", "franc_bord", "chateau_arriere",
+					"chateau_avant", "chateau_hauteur"]:
+				nv.passerelle.set(cle, float(p[cle]))
 		resultat.liste.append(nv)
 	return resultat
 
@@ -1413,6 +1648,9 @@ static func lire_etat(m: Dictionary, l: Lecteur) -> Etat:
 			return etat
 		etat.navires.append(en)
 	etat.environnement = _reglages(c["environnement"])
+	if c["soleil"] != null:
+		etat.soleil_hauteur = c["soleil"]["hauteur"]
+		etat.soleil_azimut = c["soleil"]["azimut"]
 	return etat
 
 
@@ -1469,7 +1707,7 @@ static func _finis(o: Dictionary, cle: String, chemin: String, l: Lecteur) -> Pa
 ## Réglages canoniques {"vent": {vitesse, direction}, "courant": {…}} → ReglagesEnvironnement.
 static func _reglages(c: Dictionary) -> ReglagesEnvironnement:
 	return ReglagesEnvironnement.new(Fluide.new(c["vent"]["vitesse"], c["vent"]["direction"]),
-			Fluide.new(c["courant"]["vitesse"], c["courant"]["direction"]))
+			Fluide.new(c["courant"]["vitesse"], c["courant"]["direction"]), float(c.get("visibilite", VISIBILITE_DEFAUT)))
 
 
 # --- Aides ---------------------------------------------------------------------------------------
