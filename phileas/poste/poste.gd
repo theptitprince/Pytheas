@@ -1,10 +1,20 @@
-# ETDEL © 2026 — scène principale de Phileas : poste 2D tout-en-un (jalon J1b, marche arrière et prédicteur ECDIS en J4)
+# ETDEL © 2026 — scène principale de Phileas : fenêtre de cabine élève (tout-en-un, ECDIS, conning ou vue 3D)
 #
-# Disposition : bandeau en haut (connexion, scénario, réception des états, retard, boutons de la simulation : pause et
-# accélérations, placés là par les commandes en 0.6.0, heure de simulation, touches, aide), carte à gauche
-# (l'essentiel de l'écran), panneaux repliables de manœuvre (onglet, touche M ; vitesses et réglages du prédicteur)
-# et d'environnement (onglet, touche E : vent et courant uniformes réglés sur le serveur),
-# panneau à droite : conning puis commandes. Indicateur du vent et du courant en vigueur dans le coin haut droit
+# J6a (0.13.0) : Phileas est la cabine élève seulement : conduite (barre, machines, propulseurs) et affichage. La
+# pause, l'accélération, l'environnement et la préparation de l'exercice appartiennent au poste instructeur
+# (instructeur/instructeur.tscn), ouvert par le serveur ; le panneau E et le choix du scénario sont retirés.
+# Rôle de la fenêtre (--role ; écran d'accueil sans option) : tout_en_un (défaut, disposition ci-dessous), ecdis
+# (carte et panneau de manœuvre, sans commandes ni conning : la fenêtre ne donne aucun ordre), conning (conning et
+# commandes sur toute la fenêtre), vue3d (passerelle 3D, pupitre vu du haut par Tab, mini-carte F4) ; radar : rôle à
+# venir, non disponible. Le navire suivi est celui que le serveur attribue à la session (bienvenue, salle, accusé
+# d'un message cabine) : --navire, sinon le premier navire attribué à une cabine ; plusieurs fenêtres peuvent suivre
+# le même navire (le serveur applique leurs ordres dans l'ordre d'arrivée). Bandeau : état de l'exercice
+# (préparation, en cours, pause) ; commandes actives seulement exercice en cours, navire non figé ; navire figé :
+# bandeau rouge avec la cause, jusqu'à sa libération par l'instructeur ; aucun navire attribué : message d'attente.
+#
+# Disposition tout-en-un : bandeau en haut (connexion, exercice, réception des états, retard, heure de simulation,
+# touches, aide), carte à gauche (l'essentiel de l'écran), panneau repliable de manœuvre (onglet, touche M ; vitesses
+# et réglages du prédicteur), panneau à droite : conning puis commandes. Indicateur du vent et du courant en vigueur dans le coin haut droit
 # de la carte ; carte étroite (0.6.0, panneaux M et E ouverts dans une petite fenêtre) : indicateur descendu sous la
 # flèche du Nord (centré si la carte est moins large que lui), mentions de source sur toute la largeur au-dessus de
 # l'échelle. Le poste ne calcule rien (§ 3) : il affiche les états publiés par le serveur et lui transmet les ordres
@@ -19,14 +29,13 @@
 # Navire à plusieurs lignes d'arbres ou à propulseur (0.5.0) : leviers par ligne et propulseur au panneau de
 # commandes, au conning et au pupitre vu du haut (incrustation sur la carte, masquée par défaut, Tab) ; un navire
 # sans hélice nommée ni propulseur garde le poste de la 0.4.0. Pas variable, barres séparées, plusieurs propulseurs
-# (0.6.0) : leviers de pas et drapeaux, un safran par cadran, une rangée par propulseur ; actions de la table sans
-# touche par défaut pour chaque safran, chaque drapeau et chaque propulseur seul (G H B : tous les propulseurs
-# d'étrave) ; un navire à pas fixe sans safran nommé et à un propulseur garde le poste de la 0.5.0.
+# (0.6.0) : leviers de pas et drapeaux, un safran par cadran ; actions de la table sans touche par défaut pour chaque
+# safran et chaque drapeau. J6a (demande d'ETDEL) : propulseurs d'étrave à commande commune (G H B : ordre commun ;
+# N : nombre de propulseurs en service), plus aucune commande d'un propulseur seul.
 # Canevas non étiré (0.6.0) : textes et panneaux gardent leur taille quand la fenêtre change, la carte prend la place
 # gagnée ; échelle du texte réglable (Ctrl + + et Ctrl + − par défaut, Ctrl + 0 : celle de l'écran), gardée dans
 # user://affichage.cfg (socle/echelle_texte.gd), annoncée par une notification.
-# Arguments : poste/arguments.gd (--environnement-essai : vent et courant d'essai envoyés à l'ouverture de
-# session, accusé écrit sur la sortie standard). Avec --quitter-apres S, le poste quitte après S s d'horloge en
+# Arguments : poste/arguments.gd. Avec --quitter-apres S, le poste quitte après S s d'horloge en
 # écrivant sur la sortie standard la ligne de bilan (contrat J1b § 3.6, complétée en 0.4.0) :
 #   PHILEAS bilan connecte=<true|false> etats=<n> zone=<true|false> navires=<true|false> dernier_pas=<n> erreurs=<n>
 # (« predictions=<n> », de la 0.4.0 à la 0.6.0, a disparu avec le message prediction en J4).
@@ -60,7 +69,8 @@ const Carte2D := preload("res://poste/carte_2d.gd")
 const Conning := preload("res://poste/conning.gd")
 const Commandes := preload("res://poste/commandes.gd")
 const Manoeuvre := preload("res://poste/manoeuvre.gd")
-const Environnement := preload("res://poste/environnement.gd")
+const Accueil := preload("res://poste/accueil.gd")
+const ReglagesLocaux := preload("res://socle/reglages_locaux.gd")
 const IndicateurEnvironnement := preload("res://poste/indicateur_environnement.gd")
 const Pupitre := preload("res://poste/pupitre.gd")
 const TableTouches := preload("res://entrees/touches.gd")
@@ -93,16 +103,10 @@ const AIDE := [
 	[["propulseur_babord", "propulseur_tribord", "propulseur_zero"],
 		"Propulseur d'étrave : 10 % vers bâbord, vers tribord ; zéro", "propulseur"],
 	[["propulseur_babord", "propulseur_tribord", "propulseur_zero"],
-		"Propulseurs d'étrave, tous : 10 % vers bâbord, vers tribord ; zéro", "propulseurs"],
-	[["propulseur_1_babord", "propulseur_1_tribord", "propulseur_1_zero", "propulseur_2_babord",
-		"propulseur_2_tribord", "propulseur_2_zero", "propulseur_3_babord", "propulseur_3_tribord", "propulseur_3_zero"],
-		"Propulseur 1, 2, 3 seul : 10 % vers bâbord, vers tribord ; zéro", "propulseurs", true],
-	[["pause"], "Pause, reprise de la simulation"],
-	[["acceleration_1", "acceleration_2", "acceleration_5", "acceleration_10", "acceleration_20"],
-		"Accélération ×1, ×2, ×5, ×10, ×20"],
+		"Propulseurs d'étrave (ordre commun) : 10 % vers bâbord, vers tribord ; zéro", "propulseurs"],
+	[["propulseurs_en_service"], "Propulseurs d'étrave en service : un de plus (1, 2, 3, puis 1)", "propulseurs"],
 	[["panneau_manoeuvre"], "Panneau de manœuvre : ouvrir, fermer"],
 	[["silhouettes"], "Silhouettes du prédicteur : afficher, masquer"],
-	[["panneau_environnement"], "Panneau d'environnement (vent, courant) : ouvrir, fermer"],
 	[["pupitre"], "Pupitre vu du haut (leviers, barre) : afficher, masquer"],
 	[["passerelle"], "Passerelle 3D ou carte"],
 	[["mini_carte"], "Passerelle 3D : mini-carte en incrustation, ouvrir, fermer"],
@@ -127,11 +131,8 @@ const AIDE := [
 	[["aide"], "Afficher, masquer cette aide"],
 	["Échap", "Masquer cette aide"],
 ]
-## Actions d'accélération de la table et leur facteur.
-const ACCELERATIONS := {
-	"acceleration_1": 1.0, "acceleration_2": 2.0, "acceleration_5": 5.0, "acceleration_10": 10.0,
-	"acceleration_20": 20.0,
-}
+## J6a : actions de la table qui donnent un ordre au navire (sans effet dans une fenêtre ECDIS).
+const PREFIXES_ORDRES: Array[String] = ["barre_", "transmetteur", "propulseur", "safran_", "drapeau_"]
 const PROPULSEUR_ESSAI := 0.3           # fraction, propulseurs d'essai (--ordres-essai), vers tribord
 const DUREE_NOTIFICATION := 6.0        # s
 const HAUT_BANDEAU_ALERTE := 14.0      # px du haut de la carte (poste.tscn) quand il ne coupe pas l'indicateur
@@ -139,12 +140,6 @@ const ECART_BANDEAU_ALERTE := 8.0      # px entre le bandeau d'alerte et l'indic
 const ETATS_ABSENTS := 2.0             # s sans état en session (au moins 3 périodes de publication) : signalé
 const RETARD_SIGNALE := 0.5            # s de simulation de retard du serveur : signalé dans le bandeau
 const BARRE_ESSAI := 10.0              # degrés, ordre d'essai (--ordres-essai)
-## Vent et courant d'essai (--environnement-essai), valeurs d'essai sans source : vent du 270° à 20 nd (10,29 m/s),
-## courant portant au 090° à 1,5 nd (0,77 m/s).
-const VENT_ESSAI_NOEUDS := 20.0
-const VENT_ESSAI_DIRECTION := 270.0     # degrés vrais, d'où il vient
-const COURANT_ESSAI_NOEUDS := 1.5
-const COURANT_ESSAI_DIRECTION := 90.0   # degrés vrais, vers où il porte
 const HAUT_NOTIFICATION := 36.0         # px, notification en bas de la carte (poste.tscn)
 const BAS_NOTIFICATION := 48.0          # px du bas de la carte, sans pupitre
 ## Carte étroite (0.6.0 : canevas non étiré, panneaux M et E ouverts dans une fenêtre de moins de 1 500 px de large
@@ -168,7 +163,6 @@ var version_exportee := OS.has_feature("template")
 @onready var _conning: Conning = %Conning
 @onready var _commandes: Commandes = %Commandes
 @onready var _manoeuvre: Manoeuvre = %Manoeuvre
-@onready var _environnement: Environnement = %Environnement
 @onready var _indicateur: IndicateurEnvironnement = %IndicateurEnvironnement
 @onready var _bandeau_alerte: PanelContainer = %BandeauAlerte
 @onready var _pupitre: Pupitre = %Pupitre
@@ -189,7 +183,16 @@ var _etats_par_seconde := 0
 var _fin_seconde_ms := 0
 var _id_ordres_essai := -1
 var _ordres_essai := {}                 # ordres d'essai envoyés (journal de l'accusé)
-var _id_environnement_essai := -1
+## J6a : salle (état de l'exercice), navire suivi par cette fenêtre, rôle de la fenêtre, écran d'accueil.
+var _salle: Protocole.Salle = null
+var _navire_lie := "-"                  # "-" : aucun encore lié ; "" : aucun navire attribué à la session
+var _choix_envoye := ""                 # navire demandé par un message cabine pas encore accusé
+var role := Protocole.FENETRE_TOUT_EN_UN
+var _accueil: Accueil = null
+var _etat_exercice: Label
+var _pause_publiee := false
+var _commandes_figees := false
+var _texte_fige := ""                   # bandeau d'un navire figé, repris dans le bandeau du haut (toutes fenêtres)
 var _prochaine_disposition_ms := 0
 var _quitte := false
 ## s de simulation : l'interpolateur fige la pose à l'heure du dernier état plus EXTRAPOLATION_MAX s d'horloge
@@ -222,6 +225,8 @@ func _ready() -> void:
 	if not _arguments.capture.is_empty():
 		# Vérification visuelle automatique : la fenêtre ne prend pas le clavier (frappes destinées à un autre programme).
 		get_window().set_flag(Window.FLAG_NO_FOCUS, true)
+	ReglagesLocaux.ecriture = not _arguments.sans_reglages
+	role = _arguments.role
 	_conning.seuil_hsq = _arguments.seuil_hsq
 	for erreur in _arguments.erreurs:
 		print("PHILEAS option ignorée : " + erreur)
@@ -241,9 +246,15 @@ func _ready() -> void:
 	_client.accuse_recu.connect(_sur_accuse)
 	_client.erreur_recue.connect(_sur_erreur)
 	_client.fin_recue.connect(_sur_fin)
+	_client.salle_recue.connect(_sur_salle)
+	_client.role = Protocole.ROLE_CABINE
+	_client.navire_demande = _arguments.navire
+	_client.fenetre = role
 	_commandes.client = _client
-	_commandes.placer_simulation(%Simulation)
-	_environnement.client = _client
+	_etat_exercice = Label.new()
+	_etat_exercice.name = "EtatExercice"
+	_etat_exercice.theme_type_variation = &"BadgeDiscret"
+	(%Simulation as Container).add_child(_etat_exercice)
 	_pupitre.commandes = _commandes
 	_fenetre_touches.table = touches
 	touches.changee.connect(_appliquer_touches)
@@ -252,12 +263,16 @@ func _ready() -> void:
 	_creer_passerelle()
 	_appliquer_touches()
 	_commandes.activer(false)
-	_environnement.activer(false)
 	_afficher_alertes(null)
+	appliquer_role(role)
 
-	print("PHILEAS %s — serveur %s, port TCP %d" % [
-		ProjectSettings.get_setting("application/config/version", ""), _arguments.serveur, _arguments.port_tcp])
-	if connexion_automatique:
+	print("PHILEAS %s — cabine, fenêtre %s ; serveur %s, port TCP %d" % [
+		ProjectSettings.get_setting("application/config/version", ""), role, _arguments.serveur, _arguments.port_tcp])
+	if role == Protocole.FENETRE_RADAR:
+		print("PHILEAS rôle radar : à venir (client radar des jalons J8 et suivants), pas encore disponible")
+	elif connexion_automatique and (_arguments.aucune_option or _arguments.accueil):
+		ouvrir_accueil()
+	elif connexion_automatique:
 		_client.connecter(_arguments.serveur, _arguments.port_tcp)
 	_rafraichir_connexion()
 
@@ -299,6 +314,7 @@ func _process(_delta: float) -> void:
 	if maintenant >= _prochaine_maj_ms:
 		_prochaine_maj_ms = maintenant + 250
 		_rafraichir_connexion()
+		_process_accueil()
 		(%Notification as Control).visible = maintenant < _fin_notification_ms
 	if _arguments.quitter_apres > 0.0 and maintenant - _debut_ms >= _arguments.quitter_apres * 1000.0:
 		_quitter(true)
@@ -332,8 +348,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		executer(action)
 
 
-## Exécute une action de la table des touches.
+## Exécute une action de la table des touches ; une fenêtre ECDIS ne donne aucun ordre au navire.
 func executer(action: String) -> void:
+	if role == Protocole.FENETRE_ECDIS and est_ordre(action):
+		return
 	match action:
 		"barre_babord_1":
 			_commandes.barre_de(-1.0)
@@ -363,6 +381,8 @@ func executer(action: String) -> void:
 			_commandes.propulseur_de(1.0)
 		"propulseur_zero":
 			_commandes.propulseur_zero()
+		"propulseurs_en_service":
+			_commandes.en_service_suivant()
 		"safran_babord_babord":
 			_commandes.barre_safran_de(_commandes.safran("babord"), -1.0)
 		"safran_babord_tribord":
@@ -375,19 +395,16 @@ func executer(action: String) -> void:
 			_commandes.basculer_drapeau(_commandes.ligne("babord"))
 		"drapeau_tribord":
 			_commandes.basculer_drapeau(_commandes.ligne("tribord"))
-		"pause":
-			_commandes.basculer_pause()
 		"panneau_manoeuvre":
 			_manoeuvre.basculer()
 		"silhouettes":
 			_manoeuvre.basculer_prediction()
-		"panneau_environnement":
-			_environnement.basculer()
 		"pupitre":
 			_pupitre.basculer()
 			_placer_notification()
 		"passerelle":
-			basculer_passerelle(not mode_passerelle)
+			if role == Protocole.FENETRE_TOUT_EN_UN:
+				basculer_passerelle(not mode_passerelle)
 		"mini_carte":
 			basculer_mini_carte(not mini_carte_ouverte)
 		"poste_babord":
@@ -440,27 +457,14 @@ func executer(action: String) -> void:
 			ouvrir_touches()
 		"aide":
 			_basculer_aide()
-		_:
-			if ACCELERATIONS.has(action):
-				_commandes.regler_acceleration(float(ACCELERATIONS[action]))
-			elif action.begins_with("propulseur_"):
-				_executer_propulseur_seul(action)
 
 
-## Action d'un propulseur seul, « propulseur_<n>_<babord|tribord|zero> » : le n-ième propulseur commandé, dans
-## l'ordre du navire.
-func _executer_propulseur_seul(action: String) -> void:
-	var parties := action.split("_")
-	if parties.size() != 3 or not parties[1].is_valid_int():
-		return
-	var indice := parties[1].to_int() - 1
-	match parties[2]:
-		"babord":
-			_commandes.propulseur_indice_de(indice, -1.0)
-		"tribord":
-			_commandes.propulseur_indice_de(indice, 1.0)
-		"zero":
-			_commandes.propulseur_a(indice, 0.0)
+## Vrai si l'action de la table donne un ordre au navire (barre, machine, propulseurs).
+static func est_ordre(action: String) -> bool:
+	for prefixe in PREFIXES_ORDRES:
+		if action.begins_with(prefixe):
+			return true
+	return false
 
 
 ## Échelle du texte appliquée au canevas de la fenêtre (voulue, réduite si la fenêtre est trop petite) ; `annoncer` :
@@ -489,11 +493,9 @@ func ouvrir_touches() -> void:
 
 func _sur_etat_connexion(etat: String, _message: String) -> void:
 	var etablie := etat == ClientPytheas.ETABLIE
-	_commandes.activer(etablie)
-	_environnement.activer(etablie)
+	_activer_commandes()
 	if etablie:
 		_envoyer_ordres_essai()
-		_envoyer_environnement_essai()
 	elif etat == ClientPytheas.HORS_LIGNE:
 		# Plus d'état publié : rien de l'ancienne session ne doit paraître actuel (la carte garde la
 		# dernière position connue du navire, sous le message de connexion).
@@ -507,20 +509,19 @@ func _sur_etat_connexion(etat: String, _message: String) -> void:
 		(%Heure as Label).text = "--:--:--"
 		(%Retard as Control).visible = false
 		(%Acceleration as Control).visible = false
+		_salle = null
+		_rafraichir_exercice()
 	_rafraichir_connexion()
 
 
 func _sur_bienvenue(bienvenue: Protocole.Bienvenue) -> void:
-	_interpolateur.vider()
 	_interpolateur.periode_etats = bienvenue.periode_etats
-	_heure_pose_max = INF
-	_carte.nouvelle_session(bienvenue.navire_joue)
-	_mini_carte.nouvelle_session(bienvenue.navire_joue)
-	_passerelle.nouvelle_session()
-	_description = null
+	_navire_lie = "-"
+	_choix_envoye = ""
+	_salle = null
+	_lier_navire()
 	_id_ordres_essai = -1
 	_ordres_essai = {}
-	_id_environnement_essai = -1
 	var scenario := bienvenue.scenario_titre
 	if bienvenue.scenario_titre != bienvenue.scenario_nom:
 		scenario += "  (%s)" % bienvenue.scenario_nom
@@ -544,12 +545,15 @@ func _sur_zone(zone: Protocole.Zone) -> void:
 
 
 func _sur_navires(navires: Protocole.Navires) -> void:
-	var navire_joue := _client.bienvenue.navire_joue if _client.bienvenue != null else ""
+	var navire_joue := _client.navire_conduit
 	_carte.afficher_navires(navires, navire_joue)
 	_mini_carte.afficher_navires(navires, navire_joue)
 	_passerelle.afficher_navires(navires, navire_joue)
 	_plan_postes.afficher_navire(navires.navire(navire_joue))
 	_description = navires.navire(navire_joue)
+	if navire_joue.is_empty():
+		_activer_commandes()
+		return
 	if _description == null:
 		_notifier("Navire joué « %s » absent de la description des navires" % navire_joue)
 		print("PHILEAS navire joué « %s » absent du message navires" % navire_joue)
@@ -558,6 +562,7 @@ func _sur_navires(navires: Protocole.Navires) -> void:
 	_commandes.afficher_navire(_description)
 	_manoeuvre.afficher_navire(_description)
 	_pupitre.afficher_navire(_description)
+	_activer_commandes()
 	if _passerelle.passerelle_estimee():
 		print("PHILEAS passerelle de « %s » non déclarée dans navire.toml : vue 3D estimée" % _description.modele)
 	_remplir_aide()
@@ -568,7 +573,7 @@ func _sur_etat(etat: Protocole.Etat) -> void:
 	_carte.recevoir_etat(etat)
 	_mini_carte.recevoir_etat(etat)
 	_passerelle.recevoir_etat(etat)
-	var navire := etat.navire(_client.bienvenue.navire_joue) if _client.bienvenue != null else null
+	var navire := etat.navire(_client.navire_conduit) if not _client.navire_conduit.is_empty() else null
 	if navire != null:
 		_interpolateur.ajouter(navire, etat.heure, etat.pause, etat.acceleration, Time.get_ticks_usec() / 1e6)
 		_heure_pose_max = etat.heure + Interpolateur.EXTRAPOLATION_MAX * (0.0 if etat.pause else etat.acceleration)
@@ -576,36 +581,38 @@ func _sur_etat(etat: Protocole.Etat) -> void:
 	_pupitre.afficher_etat(navire)
 	_manoeuvre.afficher_etat(navire)
 	_commandes.afficher_etat(etat, navire)
-	_environnement.afficher_etat(etat)
+	if _pause_publiee != etat.pause or (navire != null and navire.fige()) != _commandes_figees:
+		_pause_publiee = etat.pause
+		_commandes_figees = navire != null and navire.fige()
+		_texte_fige = texte_figeage(navire) if _commandes_figees else ""
+		_rafraichir_exercice()
+		_activer_commandes()
 	_indicateur.regler(etat.environnement, navire.convergence() if navire != null else 0.0)
 	_afficher_alertes(navire)
 	(%Heure as Label).text = Unites.texte_heure(etat.heure)
-	# Accélération publiée hors des boutons de la simulation (réglée par un autre client) : écrite à côté d'eux.
-	var acceleration_hors_boutons := true
-	for valeur in Commandes.ACCELERATIONS:
-		acceleration_hors_boutons = acceleration_hors_boutons and not is_equal_approx(etat.acceleration, valeur)
+	# Accélération réglée par l'instructeur, écrite quand elle n'est pas ×1.
 	(%Acceleration as Label).text = "×%s" % Unites.nombre(etat.acceleration, 0 if is_equal_approx(etat.acceleration, roundf(etat.acceleration)) else 1)
 	(%Acceleration as Label).theme_type_variation = &"Badge"
-	(%Acceleration as Control).visible = acceleration_hors_boutons
+	(%Acceleration as Control).visible = not is_equal_approx(etat.acceleration, 1.0)
 	(%Retard as Control).visible = etat.retard > RETARD_SIGNALE
 	(%Retard as Label).text = "Retard du serveur %s s" % Unites.nombre(etat.retard, 1)
 
 
 func _sur_accuse(accuse: Protocole.Accuse) -> void:
 	_commandes.recevoir_accuse(accuse)
-	_environnement.recevoir_accuse(accuse)
+	if not accuse.navire.is_empty():
+		_choix_envoye = ""
+		_lier_navire()
 	if accuse.id == _id_ordres_essai:
 		if _ordres_essai.has("regime"):
 			print("PHILEAS ordres d'essai accusés (id %d) : barre=%.6f regime=%.6f" % [
 				accuse.id, float(accuse.ordres.get("barre", NAN)), float(accuse.ordres.get("regime", NAN))])
 		else:
 			print("PHILEAS ordres d'essai accusés (id %d) : %s" % [accuse.id, _texte_ordres(accuse.ordres)])
-	if accuse.id == _id_environnement_essai and accuse.environnement != null:
-		print("PHILEAS environnement d'essai accusé (id %d) : %s" % [accuse.id, _texte_reglages(accuse.environnement)])
 
 
 func _sur_erreur(erreur: Protocole.ErreurServeur) -> void:
-	_environnement.recevoir_erreur(erreur)
+	_choix_envoye = ""
 	_notifier("Message refusé par le serveur : " + erreur.message)
 
 
@@ -652,11 +659,23 @@ func _rafraichir_connexion() -> void:
 			reception.text = "%d états/s" % _etats_par_seconde
 			_colorer(reception, Habillage.TEXTE_ATTENUE)
 
-	message.visible = etat != ClientPytheas.ETABLIE and not _quitte
+	var attente_navire := etat == ClientPytheas.ETABLIE and _client.navire_conduit.is_empty() \
+			and _accueil == null
+	message.visible = (etat != ClientPytheas.ETABLIE or attente_navire or role == Protocole.FENETRE_RADAR) \
+			and not _quitte and (_accueil == null or not _accueil.visible)
 	if not message.visible:
 		return
 	var titre := %TitreMessage as Label
 	var detail := %DetailMessage as Label
+	if role == Protocole.FENETRE_RADAR:
+		titre.text = "Rôle radar : à venir"
+		detail.text = ("Le client radar (vidéo brute calculée par le serveur, ARPA) viendra avec les jalons J8 et " +
+				"suivants.\nRôles disponibles : tout_en_un, ecdis, conning, vue3d (option --role).")
+		return
+	if attente_navire:
+		titre.text = "En attente d'un navire"
+		detail.text = texte_attente_navire(_salle, _client.navire_demande)
+		return
 	var echec := _client.dernier_echec
 	if etat == ClientPytheas.PRESENTATION:
 		titre.text = "Ouverture de la session…"
@@ -676,9 +695,9 @@ func _rafraichir_connexion() -> void:
 		if etat == ClientPytheas.HORS_LIGNE and attente > 0:
 			essai = "Nouvel essai dans %d s" % attente
 		var compte := "" if _client.echecs_consecutifs < 2 else " (%d essais sans réponse)" % _client.echecs_consecutifs
-		var demarrer := ("Pytheas.exe (serveur et poste),\nou Pytheas.exe serveur --scenario essai_libre"
+		var demarrer := ("Pytheas.exe sur le poste de l'instructeur (serveur et poste instructeur)"
 				if version_exportee
-				else "lancer_pytheas.bat (serveur et poste),\nou python -m pytheas.serveur --scenario essai_libre")
+				else "lancer_pytheas.bat (serveur et poste instructeur),\nou python -m pytheas.serveur --scenario essai_libre")
 		detail.text = "%s.\n%s ; essais toutes les %d s%s.\n\nPour démarrer un exercice : %s" % [
 				_majuscule(echec), essai, roundi(ClientPytheas.DELAI_RECONNEXION), compte, demarrer]
 
@@ -694,10 +713,13 @@ func _seuil_etats_absents() -> float:
 func _afficher_alertes(navire: Protocole.EtatNavire) -> void:
 	var bandeau := %BandeauAlerte as PanelContainer
 	var texte := Conning.texte_alertes(navire) if navire != null else ""
+	if navire != null and navire.fige():
+		var figeage := texte_figeage(navire)
+		texte = figeage if texte.is_empty() else figeage + "  ·  " + texte
 	bandeau.visible = not texte.is_empty()
 	if texte.is_empty():
 		return
-	var a_terre := navire.alertes.has(Protocole.A_TERRE)
+	var a_terre := navire.alertes.has(Protocole.A_TERRE) or navire.fige()
 	bandeau.theme_type_variation = &"AlerteRouge" if a_terre else &"AlerteOrange"
 	var etiquette := %TexteAlerte as Label
 	etiquette.text = texte
@@ -851,12 +873,6 @@ func _appliquer_touches() -> void:
 		avec_maj = avec_maj and not une.maj and cinq.egale(attendue)
 	if avec_maj:
 		barre_5 = "Maj"
-	var vitesses := touches.texte_groupe(["acceleration_1"])
-	var derniere := touches.texte_groupe(["acceleration_20"])
-	if not vitesses.is_empty() and not derniere.is_empty():
-		vitesses = "%s à %s" % [vitesses, derniere]
-	else:
-		vitesses = touches.texte_groupe(ACCELERATIONS.keys(), " ")
 	_commandes.regler_aides({
 		"barre": "%s  1°   %s  5°   %s  zéro" % [barre_1, barre_5, touches.texte_groupe(["barre_zero"])],
 		"transmetteur": touches.texte_groupe(["transmetteurs_plus", "transmetteurs_moins"], " "),
@@ -864,11 +880,9 @@ func _appliquer_touches() -> void:
 		"tribord": touches.texte_groupe(["transmetteur_tribord_plus", "transmetteur_tribord_moins"], " "),
 		"propulseur": "%s  10 %%   %s  zéro" % [touches.texte_groupe(["propulseur_babord", "propulseur_tribord"], " "),
 				touches.texte_groupe(["propulseur_zero"])],
-		"simulation": "%s  pause   %s  ×1 à ×20" % [touches.texte_action("pause", " ou "), vitesses],
-		"pause": touches.texte_groupe(["pause"]),
+		"en_service": touches.texte_groupe(["propulseurs_en_service"]),
 	})
 	_manoeuvre.regler_touches(touches.texte_groupe(["panneau_manoeuvre"]), touches.texte_groupe(["silhouettes"]))
-	_environnement.regler_touche(touches.texte_groupe(["panneau_environnement"]))
 	_carte.regler_touche_suivi(touches.texte_groupe(["suivre"]))
 	_mini_carte.regler_touche_suivi(touches.texte_groupe(["suivre"]))
 	_pupitre.touche = touches.texte_groupe(["pupitre"])
@@ -907,8 +921,11 @@ func _envoyer_ordres_essai() -> void:
 		var levier := regime if _description.transmetteur.is_empty() \
 				else _commandes.valeur_position(_description.transmetteur[position])
 		_ordres_essai[_commandes.commande_ligne(ligne)] = levier
-	for propulseur in _commandes.propulseurs_commandes():
-		_ordres_essai[Protocole.PREFIXE_PROPULSEUR + propulseur.nom] = PROPULSEUR_ESSAI
+	var propulseurs := _commandes.propulseurs_commandes()
+	if propulseurs.size() == 1:
+		_ordres_essai[Protocole.PREFIXE_PROPULSEUR + propulseurs[0].nom] = PROPULSEUR_ESSAI
+	elif propulseurs.size() > 1:
+		_ordres_essai[Protocole.COMMANDE_PROPULSEUR] = PROPULSEUR_ESSAI      # J6a : ordre commun
 	_id_ordres_essai = _client.envoyer_ordres(_description.nom, _ordres_essai)
 	print("PHILEAS ordres d'essai envoyés (id %d) : %s" % [_id_ordres_essai, _texte_ordres(_ordres_essai)])
 
@@ -920,29 +937,6 @@ static func _texte_ordres(ordres: Dictionary) -> String:
 	var parties := PackedStringArray()
 	for cle: Variant in cles:
 		parties.append("%s=%.6f" % [cle, float(ordres[cle])])
-	return " ".join(parties)
-
-
-## --environnement-essai : vent et courant fixes (VENT_ESSAI_*, COURANT_ESSAI_*), envoyés à l'ouverture de la session.
-func _envoyer_environnement_essai() -> void:
-	if not _arguments.environnement_essai or _id_environnement_essai >= 0:
-		return
-	var reglages := Protocole.ReglagesEnvironnement.new(
-			Protocole.Fluide.new(VENT_ESSAI_NOEUDS * Unites.METRES_PAR_SECONDE_PAR_NOEUD, deg_to_rad(VENT_ESSAI_DIRECTION)),
-			Protocole.Fluide.new(COURANT_ESSAI_NOEUDS * Unites.METRES_PAR_SECONDE_PAR_NOEUD,
-					deg_to_rad(COURANT_ESSAI_DIRECTION)))
-	_id_environnement_essai = _client.regler_environnement(reglages.vent, reglages.courant)
-	print("PHILEAS environnement d'essai envoyé (id %d) : %s" % [_id_environnement_essai, _texte_reglages(reglages)])
-
-
-## Réglages d'environnement en SI pour le journal : « vent=10.288889/4.712389 courant=0.771667/1.570796 »
-## (vitesse en m/s / direction en rad).
-static func _texte_reglages(reglages: Protocole.ReglagesEnvironnement) -> String:
-	var parties := PackedStringArray()
-	if reglages.vent != null:
-		parties.append("vent=%.6f/%.6f" % [reglages.vent.vitesse, reglages.vent.direction])
-	if reglages.courant != null:
-		parties.append("courant=%.6f/%.6f" % [reglages.courant.vitesse, reglages.courant.direction])
 	return " ".join(parties)
 
 
@@ -962,6 +956,191 @@ func _quitter(avec_bilan: bool) -> void:
 			str(_client.navires != null), _client.dernier_pas, _client.erreurs])
 	_client.deconnecter()
 	get_tree().quit(0)
+
+
+# --- Cabine (J6a) : salle, navire suivi, rôle de la fenêtre, écran d'accueil -----------------------------------
+
+## Salle reçue : état de l'exercice, navire attribué à la session ; sans navire, choix automatique (--navire, sinon le
+## premier navire attribué), ou liste de l'écran d'accueil.
+func _sur_salle(salle: Protocole.Salle) -> void:
+	_salle = salle
+	_lier_navire()
+	if _accueil != null and _accueil.visible:
+		_accueil.afficher_salle(salle)
+	elif _client.navire_conduit.is_empty() and _choix_envoye.is_empty():
+		var voulu := navire_automatique(salle, _client.navire_demande)
+		if not voulu.is_empty():
+			_choix_envoye = voulu
+			_client.choisir_navire(voulu)
+	_rafraichir_exercice()
+	_activer_commandes()
+	_rafraichir_connexion()
+
+
+## Navire à demander sans écran d'accueil : `demande` s'il est attribué à une cabine, sinon le premier navire attribué
+## si aucun n'est demandé ; "" sinon (attente).
+static func navire_automatique(salle: Protocole.Salle, demande: String) -> String:
+	if salle == null:
+		return ""
+	if not demande.is_empty():
+		return demande if salle.cabine(demande) != null else ""
+	return salle.cabines[0].navire if not salle.cabines.is_empty() else ""
+
+
+## Navire suivi par la fenêtre : celui que le serveur attribue à la session (client.navire_conduit) ; un changement
+## repart d'une vue neuve (sillage, interpolation, panneaux) et reprend la description du navire.
+func _lier_navire() -> void:
+	var nom := _client.navire_conduit
+	if nom == _navire_lie:
+		return
+	_navire_lie = nom
+	_commandes_figees = false
+	_texte_fige = ""
+	_interpolateur.vider()
+	_heure_pose_max = INF
+	_carte.nouvelle_session(nom)
+	_mini_carte.nouvelle_session(nom)
+	_passerelle.nouvelle_session()
+	_description = null
+	_conning.effacer()
+	_manoeuvre.effacer()
+	_pupitre.afficher_etat(null)
+	_afficher_alertes(null)
+	if _client.navires != null:
+		_sur_navires(_client.navires)
+	if not nom.is_empty():
+		print("PHILEAS navire suivi : %s (fenêtre %s)" % [nom, role])
+		_notifier("Navire « %s » — %s" % [nom, texte_role(role)])
+	_rafraichir_exercice()
+
+
+## Commandes actives : session établie, navire décrit, exercice en cours (salle ; un serveur sans salle compte comme
+## en cours) et navire non figé ; jamais dans une fenêtre ECDIS.
+func _activer_commandes() -> void:
+	var en_cours := _salle == null or _salle.en_cours()
+	_commandes.activer(_client.session_etablie() and _description != null and en_cours and not _commandes_figees
+			and role != Protocole.FENETRE_ECDIS)
+
+
+## État de l'exercice dans le bandeau : préparation, en cours, pause ; navire suivi et sa cabine.
+func _rafraichir_exercice() -> void:
+	if _etat_exercice == null:
+		return
+	_etat_exercice.text = texte_exercice(_salle, _pause_publiee, _client.navire_conduit)
+	if not _texte_fige.is_empty():
+		_etat_exercice.text = _texte_fige        # visible aussi sans carte (fenêtre conning)
+	_etat_exercice.visible = _client.session_etablie()
+	_etat_exercice.theme_type_variation = &"Badge" if not _texte_fige.is_empty() or (_salle != null
+			and (not _salle.en_cours() or _pause_publiee)) else &"BadgeDiscret"
+
+
+## Texte de l'état de l'exercice pour le bandeau.
+static func texte_exercice(salle: Protocole.Salle, pause: bool, navire: String) -> String:
+	var texte := "Exercice en cours"
+	if salle != null and not salle.en_cours():
+		texte = "Exercice en préparation"
+	elif pause:
+		texte = "Exercice en PAUSE"
+	if not navire.is_empty():
+		var cabine := salle.cabine(navire) if salle != null else null
+		texte += " — " + navire + (" (%s)" % cabine.cabine if cabine != null and not cabine.cabine.is_empty() else "")
+	return texte
+
+
+## Message d'attente d'une fenêtre sans navire.
+static func texte_attente_navire(salle: Protocole.Salle, demande: String) -> String:
+	if salle == null:
+		return "Le serveur n'a pas encore décrit l'exercice."
+	if not demande.is_empty() and salle.cabine(demande) == null:
+		return ("Le navire « %s » n'est attribué à aucune cabine (ou a été retiré de l'exercice).\n" % demande +
+				"L'instructeur l'attribue depuis son poste ; la fenêtre le prendra aussitôt.")
+	if salle.cabines.is_empty():
+		return ("L'instructeur n'a encore attribué aucun navire à une cabine.\n" +
+				"La fenêtre prendra le premier navire attribué.")
+	return "Choix du navire en cours…"
+
+
+## Bandeau d'un navire figé : cause et objet touché.
+static func texte_figeage(navire: Protocole.EtatNavire) -> String:
+	var causes := {"echouage": "échouage", "abordage": "abordage", "defense": "défense écrasée au-delà de son énergie",
+			"ouvrage": "choc sur un ouvrage"}
+	var cause: String = causes.get(navire.fige_cause, navire.fige_cause)
+	var objet := "" if navire.fige_objet.is_empty() else " (%s)" % navire.fige_objet
+	return "NAVIRE FIGÉ — %s%s : en attente de l'instructeur" % [cause, objet]
+
+
+static func texte_role(nom_role: String) -> String:
+	match nom_role:
+		Protocole.FENETRE_ECDIS:
+			return "ECDIS"
+		Protocole.FENETRE_CONNING:
+			return "conning"
+		Protocole.FENETRE_VUE3D:
+			return "vue 3D"
+		Protocole.FENETRE_RADAR:
+			return "radar (à venir)"
+	return "tout-en-un"
+
+
+## Disposition selon le rôle de la fenêtre : tout_en_un (tout), ecdis (carte et panneau de manœuvre), conning
+## (conning et commandes sur toute la fenêtre), vue3d (passerelle 3D seule, pupitre par Tab, mini-carte par F4).
+func appliquer_role(nom_role: String) -> void:
+	role = nom_role
+	_client.fenetre = nom_role
+	var panneau := get_node("Disposition/Corps/Panneau") as Control
+	var carte_visible := nom_role != Protocole.FENETRE_CONNING
+	_carte.visible = carte_visible
+	_manoeuvre.visible = nom_role == Protocole.FENETRE_TOUT_EN_UN or nom_role == Protocole.FENETRE_ECDIS
+	panneau.visible = nom_role == Protocole.FENETRE_TOUT_EN_UN or nom_role == Protocole.FENETRE_CONNING
+	panneau.size_flags_horizontal = Control.SIZE_EXPAND_FILL if nom_role == Protocole.FENETRE_CONNING \
+			else Control.SIZE_FILL
+	if nom_role == Protocole.FENETRE_VUE3D and not mode_passerelle:
+		basculer_passerelle(true)
+	elif nom_role != Protocole.FENETRE_VUE3D and nom_role != Protocole.FENETRE_TOUT_EN_UN and mode_passerelle:
+		basculer_passerelle(false)
+	_carte.etiquettes_navires = true
+	_mini_carte.etiquettes_navires = true
+	get_window().title = "Phileas — %s" % texte_role(nom_role)
+	_activer_commandes()
+
+
+## Écran d'accueil (Phileas lancé sans option) : adresse du serveur, puis navire et rôle.
+func ouvrir_accueil() -> void:
+	if _accueil == null:
+		_accueil = Accueil.new()
+		_accueil.name = "Accueil"
+		add_child(_accueil)
+		_accueil.connexion_demandee.connect(_sur_connexion_demandee)
+		_accueil.embarquement_demande.connect(_sur_embarquement)
+	_accueil.ouvrir(_arguments.serveur, _arguments.port_tcp, _arguments.accueil)
+	if _arguments.accueil and connexion_automatique:
+		_sur_connexion_demandee(_arguments.serveur, _arguments.port_tcp)    # --accueil : connecté d'office (essais)
+	_rafraichir_connexion()
+
+
+func _sur_connexion_demandee(adresse: String, port: int) -> void:
+	_arguments.serveur = adresse
+	_arguments.port_tcp = port
+	_client.connecter(adresse, port)
+
+
+func _sur_embarquement(navire: String, nom_role: String) -> void:
+	appliquer_role(nom_role)
+	_accueil.visible = false
+	_accueil.queue_free()
+	_accueil = null
+	if navire.is_empty():
+		return
+	_client.navire_demande = navire
+	if navire != _client.navire_conduit:
+		_choix_envoye = navire
+		_client.choisir_navire(navire)
+	_rafraichir_connexion()
+
+
+func _process_accueil() -> void:
+	if _accueil != null and _accueil.visible:
+		_accueil.afficher_connexion(_client.etat_connexion, _client.message_connexion, _client.dernier_echec)
 
 
 # --- Passerelle 3D (J12a) -------------------------------------------------------------------------------
@@ -1004,6 +1183,9 @@ func _creer_passerelle() -> void:
 	if _arguments.sans_pupitre:
 		_pupitre.affiche = false          # sans l'enregistrer : le réglage gardé de l'utilisateur ne change pas
 		_pupitre.visible = false
+	if _arguments.pupitre:
+		_pupitre.affiche = true           # sans l'enregistrer (essais)
+		_pupitre.visible = true
 	if _arguments.passerelle:
 		basculer_passerelle(true)
 	_passerelle.choisir_poste(_arguments.vue)

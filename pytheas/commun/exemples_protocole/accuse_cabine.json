@@ -1,0 +1,11 @@
+{
+  "description": "J6a : accusé du choix du navire d'une cabine",
+  "trame": "{\"type\":\"accuse\",\"id\":3,\"navire\":\"eflexer\"}",
+  "lu": {
+    "environnement": null,
+    "id": 3.0,
+    "navire": "eflexer",
+    "ordres": null,
+    "type": "accuse"
+  }
+}

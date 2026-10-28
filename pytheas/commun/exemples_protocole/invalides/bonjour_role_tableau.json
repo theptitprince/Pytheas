@@ -1,5 +1,5 @@
 {
   "description": "role qui n'est pas une chaîne",
-  "trame": "{\"type\":\"bonjour\",\"protocole\":0,\"role\":[\"poste\"]}",
+  "trame": "{\"type\":\"bonjour\",\"protocole\":1,\"role\":[\"poste\"]}",
   "motif": "role : chaîne attendue"
 }

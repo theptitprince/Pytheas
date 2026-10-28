@@ -16,7 +16,17 @@ l'ordre de la liste d'un navire (`commandes_modele`) :
   MODE_MANOEUVRE 1) ;
 - module propulseurs_lateraux : « propulseur » (0.6.0) dès qu'il y a au moins ORDRE_COMMUN_PROPULSEURS propulseurs
   commandables, puis « propulseur_<nom> » par propulseur ([[propulseurs]] nom : `propulseurs_commandables`), fraction
-  du régime maximal du propulseur ; > 0 : poussée vers tribord (l'avant abat sur tribord pour un propulseur d'étrave).
+  du régime maximal du propulseur ; > 0 : poussée vers tribord (l'avant abat sur tribord pour un propulseur d'étrave) ;
+  J6a (0.13.0, commande commune des propulseurs d'étrave, demande d'ETDEL) : « propulseurs_en_service »
+  (COMMANDE_EN_SERVICE), nombre de propulseurs en service, de 1 au nombre de propulseurs, dès qu'il y en a au moins
+  ORDRE_COMMUN_PROPULSEURS.
+Commande commune des propulseurs (J6a) : on ne commande jamais un propulseur indépendamment des autres. Une cabine
+donne l'ordre commun « propulseur » (développé, comme en 0.6.0, en « propulseur_<nom> » de même valeur) et le nombre
+de propulseurs en service k ; le monde, à chaque dépôt d'ordres (`regrouper_propulseurs`, appliqué par
+`Monde.avancer` après la fusion des ordres), donne aux k premiers propulseurs ([[propulseurs]], dans l'ordre de
+navire.toml) l'ordre du premier et ramène les autres à 0 : un propulseur hors service ne pousse pas. Tant qu'aucun
+« propulseurs_en_service » n'a été donné, rien n'est regroupé (ordres de la 0.12.0 inchangés ; tous en service). Le
+regroupement ne dépend que des ordres déposés : déterministe, retrouvé au rejeu, qui redépose les mêmes ordres.
 La liste d'un navire de l'exercice (`commandes_navire`) est celle de l'exercice (`NavireExercice.commandes`),
 complétée de celles que ses modules lisent (`commandes_modele`).
 
@@ -60,7 +70,7 @@ from typing import TYPE_CHECKING, Any, Mapping, Sequence
 
 from pytheas.commun.bibliotheque import ordonnee_safran
 from pytheas.commun.protocole import (
-    COMMANDE_BARRE, COMMANDE_MODE, COMMANDE_PAS, COMMANDE_PROPULSEUR, COMMANDE_REGIME, HELICE_PAS_VARIABLE, NAVIRES,
+    COMMANDE_BARRE, COMMANDE_EN_SERVICE, COMMANDE_MODE, COMMANDE_PAS, COMMANDE_PROPULSEUR, COMMANDE_REGIME, HELICE_PAS_VARIABLE, NAVIRES,
     ORDRE_PAS_MAX, ORDRE_PAS_MIN, ORDRE_PROPULSEUR_MAX, PREFIXE_BARRE, PREFIXE_DRAPEAU, PREFIXE_MODE, PREFIXE_PAS,
     PREFIXE_PROPULSEUR, PREFIXE_REGIME,
 )
@@ -176,7 +186,37 @@ def commandes_modele(modele: ModeleNavire) -> tuple[str, ...]:
     if len(propulseurs) >= ORDRE_COMMUN_PROPULSEURS:
         commandes.append(COMMANDE_PROPULSEUR)
     commandes.extend(commande_propulseur(nom) for nom in propulseurs)
+    if len(propulseurs) >= ORDRE_COMMUN_PROPULSEURS:
+        commandes.append(COMMANDE_EN_SERVICE)        # J6a : nombre de propulseurs en service
     return tuple(commandes)
+
+
+def nombre_en_service(modele: ModeleNavire, ordres: Mapping[str, float]) -> int | None:
+    """Nombre de propulseurs en service d'après les ordres en cours (J6a) : tous tant qu'aucun ordre
+    « propulseurs_en_service » n'a été donné ; None pour un navire à moins de ORDRE_COMMUN_PROPULSEURS propulseurs."""
+    propulseurs = propulseurs_commandables(modele)
+    if len(propulseurs) < ORDRE_COMMUN_PROPULSEURS:
+        return None
+    if COMMANDE_EN_SERVICE not in ordres:
+        return len(propulseurs)
+    return int(min(max(round(float(ordres[COMMANDE_EN_SERVICE])), 1), len(propulseurs)))
+
+
+def regrouper_propulseurs(modele: ModeleNavire, ordres: Mapping[str, float]) -> Mapping[str, float]:
+    """Ordres en cours où les propulseurs suivent la commande commune (J6a, en-tête) : avec un ordre
+    « propulseurs_en_service » k, les k premiers propulseurs reçoivent l'ordre du premier, les autres 0 ; sans lui,
+    ou pour un navire à moins de ORDRE_COMMUN_PROPULSEURS propulseurs, les ordres tels quels (même objet)."""
+    if COMMANDE_EN_SERVICE not in ordres:
+        return ordres
+    propulseurs = propulseurs_commandables(modele)
+    if len(propulseurs) < ORDRE_COMMUN_PROPULSEURS:
+        return ordres
+    k = nombre_en_service(modele, ordres)
+    commun = float(ordres.get(commande_propulseur(propulseurs[0]), 0.0))
+    regroupes = dict(ordres)
+    for indice, nom in enumerate(propulseurs):
+        regroupes[commande_propulseur(nom)] = commun if indice < k else 0.0
+    return regroupes
 
 
 def familles_modele(modele: ModeleNavire) -> dict[str, tuple[str, ...]]:
@@ -243,6 +283,8 @@ def developper(ordres: Mapping[str, float],
 def famille_commande(commande: str) -> str | None:
     """Famille d'une commande (« barre », « regime », « pas », « drapeau », « mode », « propulseur »), qui fixe ses
     bornes ; None pour une commande d'une autre famille."""
+    if commande == COMMANDE_EN_SERVICE:
+        return COMMANDE_EN_SERVICE
     for famille, prefixe in ((COMMANDE_BARRE, PREFIXE_BARRE), (COMMANDE_REGIME, PREFIXE_REGIME),
                              (COMMANDE_PAS, PREFIXE_PAS), (COMMANDE_PROPULSEUR, PREFIXE_PROPULSEUR),
                              (COMMANDE_MODE, PREFIXE_MODE)):
@@ -288,6 +330,7 @@ def bornes_commandes(navire: NavireExercice) -> dict[str, tuple[float, float]]:
         FAMILLE_DRAPEAU: (0.0, 1.0),
         COMMANDE_MODE: (0.0, 1.0),
         COMMANDE_PROPULSEUR: (-ORDRE_PROPULSEUR_MAX, ORDRE_PROPULSEUR_MAX),
+        COMMANDE_EN_SERVICE: (1.0, float(max(1, len(propulseurs_commandables(navire.modele))))),
     }
     bornes: dict[str, tuple[float, float]] = {}
     for commande in commandes_navire(navire):
@@ -319,6 +362,8 @@ def borner_ordres(navire: NavireExercice, ordres: Mapping[str, float]) -> dict[s
         valeur = min(max(valeur, bas), haut)
         if commande.startswith((PREFIXE_DRAPEAU, PREFIXE_MODE)):
             valeur = 1.0 if valeur >= SEUIL_DRAPEAU else 0.0
+        elif commande == COMMANDE_EN_SERVICE:
+            valeur = float(round(valeur))            # J6a : nombre entier de propulseurs en service
         retenus[commande] = valeur
     return retenus
 

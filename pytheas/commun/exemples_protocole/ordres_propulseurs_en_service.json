@@ -1,0 +1,13 @@
+{
+  "description": "J6a : commande commune des propulseurs d'étrave : ordre commun et deux propulseurs en service sur trois",
+  "trame": "{\"type\":\"ordres\",\"id\":26,\"navire\":\"eflexer\",\"ordres\":{\"propulseur\":-0.4,\"propulseurs_en_service\":2}}",
+  "lu": {
+    "id": 26.0,
+    "navire": "eflexer",
+    "ordres": {
+      "propulseur": -0.4,
+      "propulseurs_en_service": 2.0
+    },
+    "type": "ordres"
+  }
+}

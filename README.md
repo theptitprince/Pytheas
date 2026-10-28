@@ -5,7 +5,7 @@
 
 **La physique d'abord : un navire qui répond comme le vrai, puis la passerelle autour.**
 
-![Version](https://img.shields.io/badge/version-0.12.0-2ea44f)
+![Version](https://img.shields.io/badge/version-0.13.0-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DDL-013243?logo=numpy&logoColor=white)
@@ -39,7 +39,7 @@ passerelle et transmettent les commandes, sur un ou plusieurs écrans, sur un ou
 
 Principe technique : **Python calcule, Godot affiche.** Tout passe par le réseau, même sur un seul PC.
 
-Version actuelle : 0.12.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
+Version actuelle : 0.13.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
 
 | Carte 2D et conning (KVLCC2 dans le chenal dragué) | Passerelle 3D et mini-carte ECDIS (ferry E-Flexer) |
 |---|---|
@@ -90,7 +90,8 @@ Première zone prévue : Calais. Navire de validation : KVLCC2. Premier navire j
 | **J5 Petits fonds** | Corrections h/d de la coque, du sillage, de la succion et de la résistance (Kijima, Ankudinov, Amin et Hasegawa, Lackenby), squat de Barrass ; zone d'essai : chenal dragué balisé et petits fonds ; sonde, hauteur sous quille et squat au conning, isobathes et sondes sur la carte | **livré (0.10.0)**, à valider : KVLCC2 plus stable de route et au diamètre tactique doublé à h/T = 1,2, giration du ferry d'Hiroshima en petits fonds à ±10 % du calcul publié ; écart consigné sur la perte de vitesse |
 | **J12a Passerelle 3D (zone d'essai)** | Vue 3D de la timonerie et des ailerons, regard sur 360°, jour, crépuscule, nuit, brume ; feux selon leur rythme et leur portée, bouées, amers, alignement ; port fictif de la zone d'essai ; mini-carte et pupitre en incrustation | **livré (0.11.0)**, à valider |
 | **J5b Fiches des navires** | Une fiche PDF de manœuvre par navire joué (KVLCC2, ferry d'Hiroshima, E-Flexer), générée par le banc d'essais : résumé façon affiche de timonerie, puis livret de manœuvre (vitesses par position, machine, girations, arrêts, zig-zags, petits fonds, squat) ; valeurs du simulateur, estimations marquées | **livré (0.12.0)**, à valider ; vent de travers limite non calculé |
-| J6 et au-delà | Premier poste complet, environnement, mouillage, capteurs, rejeu, Calais réel, radar, 3D, trafic, instructeur, multi-écrans, Gnomon | à venir |
+| **J6a Poste instructeur et cabines** | Pytheas (serveur et poste instructeur qu'il ouvre lui-même, avec une clé secrète) séparé de Phileas (cabine élève) ; l'instructeur choisit la zone, place les navires d'un clic sur la carte, les attribue aux cabines, règle l'environnement et l'heure de début, lance, met en pause, arrête, enregistre ou charge un scénario ; plusieurs navires joués, une cabine par navire, plusieurs fenêtres par cabine (tout-en-un, ECDIS, conning, vue 3D) ; contacts : échouage, abordage, défense surchargée ou ouvrage heurté figent le navire, libéré par l'instructeur ; défenses physiques, ducs-d'Albe et bassin d'évitage au Port de la Rade ; propulseurs d'étrave à commande commune ; construction en deux dossiers | **livré (0.13.0)**, à valider |
+| J6b et au-delà | Calais schématique, manettes aux cabines, champs façon Windy, mouillage, capteurs, radar, 3D améliorée, trafic, station instructeur complète, multi-écrans, Gnomon | à venir |
 
 Chaque jalon livre une version utilisable et testée ; la physique est validée par des essais chiffrés
 avant toute évolution de l'affichage.
@@ -142,22 +143,51 @@ installation\installer_godot.bat modeles
 installation\construire.bat
 ```
 
-`construire.bat` produit `dist\Pytheas\` : `Pytheas.exe` (serveur, lanceur et banc d'essais, construit par
-PyInstaller), la bibliothèque copiée à côté et, si les modèles d'export de Godot sont installés,
-`Phileas.exe`. Ce dossier se copie tel quel sur un autre PC Windows, sans Python ni Godot. Un
-`config_locale.toml` et un dossier `enregistrements\` déjà présents dans `dist\Pytheas\` sont gardés d'une
-construction à l'autre.
+`construire.bat` produit **deux dossiers**, chacun autonome et copiable tel quel sur un autre PC Windows, sans Python
+ni Godot :
+- `dist\Pytheas\` (PC de l'instructeur) : `Pytheas.exe` (lanceur, serveur, banc d'essais et rejeu, construit par
+  PyInstaller), `Pytheas-Instructeur.exe` (poste instructeur, exporté par Godot), la bibliothèque et les fiches des
+  navires ; un `config_locale.toml` et un dossier `enregistrements\` déjà présents y sont gardés d'une construction à
+  l'autre ;
+- `dist\Phileas\` (une cabine par PC, ou le même PC) : `Phileas.exe`, la cabine élève, et sa notice.
+Les deux exécutables Godot demandent les modèles d'export de Godot (`installer_godot.bat modeles`).
 
 ## 5. Utilisation
 
-**Conduire le navire** — double-cliquer sur `lancer_pytheas.bat` (ou `dist\Pytheas\Pytheas.exe`) : le serveur
-démarre, puis le poste Phileas s'ouvre sur le scénario `essai_libre`. Fermer le poste arrête le serveur.
+**Préparer l'exercice : le poste instructeur** (0.13.0) — double-cliquer sur `lancer_pytheas.bat` (ou
+`dist\Pytheas\Pytheas.exe`) : le serveur démarre et ouvre lui-même le **poste instructeur**, qui reçoit de lui une
+clé secrète (aucune autre fenêtre ne peut prendre ce rôle). L'instructeur paramètre et suit l'exercice, en vérité
+(tous les navires) ; il ne conduit aucun navire :
+- **zone** ; **navires** de la bibliothèque ajoutés, placés **d'un clic sur la carte**, cap et vitesse initiale,
+  **attribués à une cabine** (Cabine 1 à 4) ou laissés sans cabine ; retirés ;
+- **environnement** (vent, courant, visibilité) et **date et heure de début** (UTC, réglées avant le lancement) ;
+- **Lancer**, **Pause**, accélération ×1 à ×20, **Arrêter** (retour à la situation de départ) ; vent, courant et
+  visibilité se règlent aussi à chaud pendant l'exercice ;
+- **charger** un scénario de la bibliothèque, **enregistrer** la préparation comme scénario ;
+- **libérer** un navire figé (voir Contacts) ; liste des cabines et de leurs fenêtres connectées.
+Fermer le poste instructeur arrête le serveur.
 
 ```powershell
-lancer_pytheas.bat --liste
-lancer_pytheas.bat --scenario essai_chenal
-python -m pytheas --scenario essai_arret
+lancer_pytheas.bat --scenario accostage_rade      préparation de départ : le scénario d'accostage, pas encore lancé
+lancer_pytheas.bat --liste                        scénarios de la bibliothèque
+lancer_pytheas.bat --cabine                       essai sur un seul PC : ouvre aussi une cabine tout-en-un
 ```
+
+**Conduire un navire : les cabines** — chaque élève lance `Phileas.exe` (dossier `dist\Phileas`, sur ce PC ou un
+autre). Sans option, un écran d'accueil demande l'adresse du serveur (127.0.0.1 sur le même PC) et son port, puis le
+**navire** (parmi ceux que l'instructeur a attribués aux cabines) et le **rôle de la fenêtre** : **tout-en-un**
+(carte, conning, commandes, passerelle 3D par F3), **ECDIS** (carte seule, sans commande), **conning** (conning et
+commandes), **vue 3D** (passerelle seule, pupitre par Tab) ; radar : à venir. En ligne de commande :
+
+```powershell
+Phileas.exe -- --serveur 192.168.1.10 --navire eflexer --role vue3d
+godot --path phileas -- --navire eflexer --role ecdis        (développement)
+```
+
+Plusieurs fenêtres peuvent suivre le même navire (vue 3D sur un écran, ECDIS sur un autre) : toutes peuvent donner
+des ordres, le dernier reçu l'emporte. Chaque cabine voit les autres navires (carte et vue 3D). Les ordres ne sont
+acceptés qu'une fois l'exercice lancé ; la pause, l'accélération et l'environnement ne se règlent plus depuis une
+cabine.
 
 | Scénario | Situation |
 |---|---|
@@ -171,18 +201,17 @@ python -m pytheas --scenario essai_arret
 | `essai_eflexer_une_ligne` | Ferry classe E-Flexer sur une ligne d'arbres, l'autre hélice en drapeau |
 | `essai_chenal_petits_fonds` | KVLCC2 à 8 nœuds dans le chenal dragué à 30 m (h/T = 1,44), 1,5 km avant la passe ; échoué hors du chenal |
 | `essai_eflexer_petits_fonds` | Ferry classe E-Flexer à 12 nœuds dans la rade, en route sur la Basse de la Rade (7,7 m : h/T = 1,2) |
+| `accostage_rade` | Accostage au Port de la Rade (0.13.0) : E-Flexer (Cabine 1) et ferry de 100 m (Cabine 2) à 6 nœuds dans l'alignement d'entrée au 090, pour le Poste 1 et le Poste 2 sur ducs-d'Albe |
 
 | Touche | Effet |
 |---|---|
 | ← → (Maj : par 5°), 0 | Barre par 1° vers bâbord ou tribord, barre à zéro |
 | ↑ ↓ | KVLCC2 : transmetteur, position voisine (En arrière toute à En avant toute) ; ferries : leviers de toutes les lignes, 1 % par appui, répété touche tenue |
 | R F ; U J | Levier bâbord seul ; tribord seul (ferries) |
-| G H ; B | Propulseur d'étrave : 10 % vers bâbord ou tribord ; à zéro |
-| P ou Espace | Pause, reprise |
-| 1 à 5 | Accélération ×1, ×2, ×5, ×10, ×20 (rangée du haut, AZERTY compris) |
+| G H ; B | Propulseurs d'étrave, commande commune : 10 % vers bâbord ou tribord ; à zéro |
+| N | Nombre de propulseurs d'étrave en service (E-Flexer : 1, 2 ou 3, en boucle) |
 | M | Panneau de manœuvre : vitesses transversales à l'avant et à l'arrière, réglages du prédicteur ECDIS |
 | V | Silhouettes du prédicteur : afficher, masquer |
-| E | Panneau d'environnement : vent et courant uniformes |
 | Tab | Pupitre vu du haut : leviers, barre, propulseurs et sélecteur de mode de l'E-Flexer, à la souris aussi (masqué par défaut) |
 | F2 | Réglage des touches |
 | Ctrl + + − 0 | Taille du texte : plus grand, plus petit, taille par défaut |
@@ -193,7 +222,20 @@ python -m pytheas --scenario essai_arret
 | F11, F1 | Plein écran ; aide |
 
 La zone d'essai est fictive (46° N, 6° W) : passe balisée au 090 en région A, îles, côte, plateau rocheux et
-ses cardinales, chenal dragué et petits fonds (0.10.0). Le poste signale `À TERRE`, `HORS ZONE` et `ÉCHOUAGE` ; il n'y a pas encore de contact physique avec le fond.
+ses cardinales, chenal dragué et petits fonds (0.10.0), Port de la Rade avec quais, défenses, ducs-d'Albe et bassin
+d'évitage (0.13.0). Le poste signale `À TERRE`, `HORS ZONE` et `ÉCHOUAGE`.
+
+**Contacts** (0.13.0) — un contact qui abîmerait réellement le navire le **fige**, comme on arrête l'exercice sur un
+vrai simulateur : échouage (un point de carène sous le fond, squat et gîte compris, à toute vitesse), abordage
+entre deux navires (les deux sont figés), défense chargée au-delà de son énergie nominale, quai nu, musoir ou
+duc-d'Albe sans défense heurté. Le navire figé garde sa position et son cap, ses ordres sont refusés, sa cabine
+affiche la cause ; le reste du monde continue. L'instructeur le **libère** (il repart de sa position, vitesses
+nulles). Les défenses sont physiques (réaction élastique et amortie, frottement) : un accostage normal les écrase sans
+dommage. Une bouée heurtée est seulement journalisée. Pas de modèle d'avarie.
+
+**Propulseurs d'étrave** (0.13.0) — une seule commande pour tous les propulseurs **en service** (−100 à +100 %, au
+pour cent), et un sélecteur du nombre en service (E-Flexer : 1, 2 ou 3 ; ferry de 100 m : 1) ; ceux hors service ne
+poussent pas. Le conning affiche l'ordre commun, le nombre en service et la poussée totale.
 
 **Touches reconfigurables** — F2 ouvre la table des touches : choisir une action (souris, ou ↑ ↓ ← → et Entrée),
 presser la nouvelle touche ; un conflit est signalé ; Ctrl + Retour arrière deux fois remet les touches par défaut.
@@ -237,7 +279,7 @@ règlent dans le panneau de manœuvre (M), la touche V montre ou masque les silh
 voit un ordre de barre ou de machine qu'une fois que le navire y répond. La carte garde le vecteur fond droit de
 6 min ; le panneau de manœuvre donne aussi les vitesses transversales à l'avant et à l'arrière.
 
-**Vent et courant** — uniformes sur la zone, réglés à chaud dans le panneau d'environnement (E) ou dès le
+**Vent et courant** — uniformes sur la zone, réglés à chaud au poste instructeur (panneau d'environnement) ou dès le
 départ par la section `[environnement]` du scénario : vent par la direction d'où il vient, courant par la
 direction vers où il porte, directions vraies. Un changement fait au poste s'applique progressivement, sur 60 s
 de temps simulé (on entre dans un courant, il n'apparaît pas d'un coup) ; l'indicateur en haut à droite de la
@@ -254,23 +296,26 @@ rejoue au bit près, et le moindre écart est situé :
 python -m pytheas.outils.rejouer derniere
 ```
 
-**Serveur seul** — pour un poste sur un autre PC, ou pour les essais :
+**Serveur seul** — pour les essais, ou un poste instructeur ouvert à la main :
 
 ```powershell
-python -m pytheas.serveur --scenario essai_chenal
+python -m pytheas.serveur --preparation accostage_rade --instructeur     ce que fait le lanceur
+python -m pytheas.serveur --scenario essai_chenal                        exercice lancé d'office, sans instructeur
 python -m pytheas.serveur --scenario essai_libre --port-tcp 0 --port-udp 0 --acceleration 5 --pause
 ```
 
 Le serveur écrit `PRET tcp=<port> udp=<port>` quand il accepte les postes (ports 47300 et 47301 par défaut,
 0 : port libre) et s'arrête par Ctrl+C. Codes de sortie : 0 normal, 1 boucle physique en erreur, 2 options,
-scénario ou port invalides. Sans `--scenario`, il garde le mode du jalon J0 (monde d'essai et tenue du pas).
+scénario ou port invalides. `--preparation [scénario]` : exercice en préparation, que le poste instructeur prépare et
+lance ; `--instructeur` : le serveur ouvre le poste instructeur avec sa clé et s'arrête quand il se ferme. Sans
+`--scenario`, `--preparation` ni `--instructeur`, il garde le mode du jalon J0 (monde d'essai et tenue du pas).
 `--sans-journaux` n'écrit aucun dossier de session.
 Il n'écoute que ce PC (127.0.0.1) ; pour des postes sur le réseau, `--ecoute 0.0.0.0`, et Windows demande
 alors l'autorisation d'ouvrir ces ports dans son pare-feu. Le poste se lance à part :
 
 ```powershell
-python -m pytheas.serveur --scenario essai_libre --ecoute 0.0.0.0
-godot --path phileas -- --serveur 192.168.1.20
+python -m pytheas.serveur --preparation --instructeur --ecoute 0.0.0.0
+godot --path phileas -- --serveur 192.168.1.20 --navire eflexer
 ```
 
 L'adresse du serveur et les ports par défaut de chaque PC se règlent dans `config_locale.toml` (copie de

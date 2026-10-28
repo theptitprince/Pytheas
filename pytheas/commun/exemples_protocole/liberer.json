@@ -1,0 +1,9 @@
+{
+  "description": "J6a : l'instructeur libère un navire figé",
+  "trame": "{\"type\":\"liberer\",\"id\":23,\"navire\":\"ferry_100m\"}",
+  "lu": {
+    "id": 23.0,
+    "navire": "ferry_100m",
+    "type": "liberer"
+  }
+}

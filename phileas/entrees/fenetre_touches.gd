@@ -26,7 +26,7 @@ const Habillage := preload("res://poste/habillage.gd")
 signal fermee
 
 ## Groupes de chaque colonne de la fenêtre.
-const COLONNES: Array[Array] = [["Barre", "Machine", "Simulation", "Passerelle 3D"],
+const COLONNES: Array[Array] = [["Barre", "Machine", "Passerelle 3D"],
 		["Propulseurs", "Panneaux et carte", "Fenêtres"]]
 const LARGEUR_TOUCHE := 120.0          # px, bouton d'une touche (« Ctrl + Pavé − »)
 const MARGE_ECRAN := 16.0              # px entre la fenêtre et le bord de l'écran, en haut et en bas

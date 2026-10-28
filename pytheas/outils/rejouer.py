@@ -19,7 +19,7 @@ Déroulement :
 3. exercice reconstruit à partir de la copie du scénario (avec la zone de l'option --zone de la session s'il y en
    avait une), puis monde avancé pas à pas, hors temps réel : chaque ordre et chaque réglage d'environnement du
    journal est redéposé juste avant le pas où il a été appliqué, et s'applique donc au début de ce pas, comme dans
-   la session. Les ordres initiaux du scénario, que le journal contient aussi (pas 0), sont redéposés après ceux de
+   la session ; de même (J6a) chaque libération d'un navire figé ; les contacts et les figeages se recalculent. Les ordres initiaux du scénario, que le journal contient aussi (pas 0), sont redéposés après ceux de
    l'exercice : redonner les mêmes valeurs ne change rien ;
 4. à chaque ligne de trace_etats.csv (état de départ, chaque seconde, état final), l'état rejoué est mis en ligne de
    la même façon (`journaux.lignes_trace`) et comparé colonne à colonne, empreinte SHA-256 de l'état complet comprise,
@@ -181,9 +181,15 @@ def _lire_journal(chemin: Path, avertissements: list[str]) -> list[dict[str, Any
         try:
             entree = json.loads(ligne)
             pas = entree["pas"]
-            if not (isinstance(pas, int) and pas >= 0) or entree["genre"] not in ("ordres", "environnement"):
+            if not (isinstance(pas, int) and pas >= 0) or entree["genre"] not in ("ordres", "environnement",
+                                                                                  "liberation"):
                 raise ValueError("pas ou genre invalide")
-            corps = (entree["navire"], entree["ordres"]) if entree["genre"] == "ordres" else ("", entree["reglages"])
+            if entree["genre"] == "ordres":
+                corps = (entree["navire"], entree["ordres"])
+            elif entree["genre"] == "liberation":          # J6a : libération d'un navire figé
+                corps = (entree["navire"], {})
+            else:
+                corps = ("", entree["reglages"])
             if not (isinstance(corps[0], str) and isinstance(corps[1], dict)):
                 raise ValueError("navire, ordres ou réglages invalides")
         except (ValueError, KeyError, TypeError) as erreur:
@@ -409,6 +415,8 @@ def rejouer(session: Session, jusqu_au_pas: int | None = None, chaque_pas: bool 
             for entree in par_pas.get(pas, ()):
                 if entree["genre"] == "ordres":
                     monde.recevoir(entree["navire"], entree["ordres"])
+                elif entree["genre"] == "liberation":
+                    monde.liberer(entree["navire"])
                 else:
                     monde.regler_environnement(ReglagesEnvironnement(**entree["reglages"]))
             try:

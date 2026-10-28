@@ -1,5 +1,0 @@
-{
-  "description": "bonjour d'un client du protocole 1",
-  "trame": "{\"type\":\"bonjour\",\"protocole\":1}",
-  "motif": "protocole différent de PROTOCOLE"
-}

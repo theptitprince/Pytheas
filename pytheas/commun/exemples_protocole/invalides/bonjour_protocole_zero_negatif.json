@@ -1,0 +1,5 @@
+{
+  "description": "zéro négatif écrit -0.0 dans le champ protocole : protocole 0, refusé depuis le protocole 1 (J6a)",
+  "trame": "{\"type\":\"bonjour\",\"protocole\":-0.0}",
+  "motif": "protocole différent de PROTOCOLE"
+}

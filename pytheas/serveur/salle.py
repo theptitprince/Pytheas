@@ -1,0 +1,577 @@
+# ETDEL © 2026 — direction de l'exercice (J6a) : préparation par le poste instructeur, lancement, arrêt, scénarios
+"""Direction de l'exercice (J6a, poste instructeur ; protocole 1, `PROTOCOLE_RESEAU.md` § 5 et § 6).
+
+Le serveur ne sert plus un scénario figé au lancement : le poste instructeur prépare l'exercice, le lance, le met en
+pause, l'arrête, et les cabines (Phileas) conduisent les navires qui leur sont attribués. La `Salle` tient :
+- la **préparation** (situation de départ) : nom et titre, zone, date et heure de début, environnement de départ
+  (vent, courant, visibilité), navires (modèle de la bibliothèque, cabine attribuée, position, cap vrai, vitesse), sous
+  la forme du champ `preparation` du message salle (unités SI, angles en radians) ;
+- l'**exercice** construit à partir d'elle (`pytheas.serveur.scenario.exercice`) : un aperçu pendant la préparation
+  (`charger_exercice(..., apercu=True)` : positions, caps et vitesses de départ, sans recherche du point
+  d'autopropulsion, quelques centièmes de seconde ; il ne tourne jamais), l'exercice complet au lancement (plusieurs
+  secondes pour l'E-Flexer : à appeler hors de la boucle asyncio) ;
+- la **boucle physique** (`BouclePhysique`, lancée seulement quand l'exercice est en cours ; `BoucleArretee` pendant
+  la préparation) et les **journaux de session** (un dossier de session par lancement, `pytheas.serveur.journaux`).
+
+La préparation est écrite en scénario TOML (format de la bibliothèque, `scenario_toml`) dans un dossier temporaire
+propre à la salle : l'exercice est chargé de ce fichier, que le dossier de session copie comme tout scénario. Le
+rejeu (`pytheas.outils.rejouer`) reste donc celui de la 0.12.0, au bit près.
+
+États : `preparation` (aucune physique ; l'état publié montre les navires à leur position de départ, en pause) et
+`en_cours` (boucle physique lancée ; la pause est celle de la boucle). `lancer` : préparation → en cours ; `arreter` :
+en cours → préparation, navires ramenés à leur position de départ.
+
+Un lancement par `--scenario` (essais, sous-commande serveur) construit la salle déjà en cours sur le scénario donné :
+le dossier de session copie alors ce fichier-là, comme en 0.12.0.
+
+Fils d'exécution : les méthodes sont appelées une à la fois (le serveur réseau les sérialise) ; `construire_*` et
+`lancer` peuvent prendre plusieurs secondes et sont appelées hors de la boucle asyncio (`asyncio.to_thread`).
+"""
+
+from __future__ import annotations
+
+import math
+import re
+import shutil
+import sys
+import tempfile
+import threading
+import tomllib
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Callable, Mapping, Sequence
+
+from pytheas.commun.bibliotheque import (
+    DEBUT_DEFAUT, NOEUD, REGIME_AUTOPROPULSION, RACINE_BIBLIOTHEQUE, ErreurBibliotheque, chemin_scenario,
+    lire_scenario, lister_scenarios,
+)
+from pytheas.commun.protocole import (
+    COURANT_MAX, EXERCICE_EN_COURS, EXERCICE_PREPARATION, VENT_MAX, VISIBILITE_MAX, VISIBILITE_MIN, angle_0_2pi,
+    message_reglages,
+)
+from pytheas.commun.soleil import lire_date
+from pytheas.commun.types import ReglagesEnvironnement
+from pytheas.serveur.boucle import Statistiques
+from pytheas.serveur.monde import PAS_NOMINAL, Monde
+
+GRAINE_DEFAUT = 20261028          # graine d'une préparation qui ne vient pas d'un scénario (§ 4.8)
+ZONE_DEFAUT = "essai"
+NOM_PREPARATION_DEFAUT = "preparation"
+LONGUEUR_NOM_MAX = 40
+# Nom d'un navire de la préparation (il entre dans les journaux et les messages) et d'un scénario enregistré.
+MOTIF_NOM_NAVIRE = re.compile(r"[A-Za-z0-9_\-]{1,40}")
+MOTIF_NOM_SCENARIO = re.compile(r"[a-z0-9_]{1,60}")
+# Clés d'un navire de scénario que la préparation ne montre pas mais garde tant que le navire n'est pas changé
+# (barre, régime ou pas imposés, drapeaux, propulseurs, mode) ; perdues si sa vitesse change (autopropulsion).
+_CLES_GARDEES = ("barre_deg", "regime_tr_min", "regimes_tr_min", "pas", "drapeaux", "propulseurs", "mode")
+
+
+class ErreurPreparation(ValueError):
+    """Préparation refusée (navire inconnu, position hors de la zone, nom invalide…) : motif pour l'instructeur."""
+
+
+class BoucleArretee:
+    """Boucle physique d'un exercice en préparation : rien ne tourne ; pause et accélération sont gardées pour le
+    lancement, les ordres refusés (le serveur réseau ne les dépose pas en préparation)."""
+
+    def __init__(self, monde: Monde, acceleration: float = 1.0) -> None:
+        self.monde = monde
+        self.acceleration = float(acceleration)
+        self.en_pause = True
+        self.stats = Statistiques()
+
+    def regler_acceleration(self, acceleration: float) -> None:
+        self.acceleration = float(acceleration)
+
+    def pause(self, en_pause: bool = True) -> None:
+        """En préparation, la pause n'a pas de sens : l'exercice démarre hors pause au lancement."""
+
+    def envoyer(self, navire: str, ordres: Mapping[str, float]) -> None:
+        raise RuntimeError("exercice en préparation : aucun ordre n'est déposé")
+
+    def is_alive(self) -> bool:
+        return False
+
+    def arreter(self, attente: float | None = None) -> None:
+        pass
+
+
+# --- Bibliothèque ------------------------------------------------------------------------------------------
+def bibliotheque_salle() -> dict[str, list[dict[str, str]]]:
+    """Zones, navires et scénarios de la bibliothèque, pour le poste instructeur (champ `bibliotheque` de salle)."""
+    def titre(chemin: Path, *section: str) -> str:
+        try:
+            donnees = tomllib.loads(chemin.read_text(encoding="utf-8"))
+            for cle in section:
+                donnees = donnees[cle]
+            return str(donnees)
+        except (OSError, ValueError, KeyError, TypeError):
+            return ""
+
+    zones, navires = [], []
+    for dossier, liste, cle in ((RACINE_BIBLIOTHEQUE / "zones", zones, "nom"),
+                                (RACINE_BIBLIOTHEQUE / "navires", navires, "modele")):
+        if not dossier.is_dir():
+            continue
+        fichier = "zone.toml" if cle == "nom" else "navire.toml"
+        for sous in sorted(dossier.iterdir()):
+            chemin = sous / fichier
+            if chemin.is_file():
+                liste.append({cle: sous.name, "titre": titre(chemin, "identite", "nom") or sous.name})
+    scenarios = [{"nom": nom, "titre": titre(chemin_scenario(nom), "identite", "nom") or nom}
+                 for nom in lister_scenarios()]
+    return {"zones": zones, "navires": navires, "scenarios": scenarios}
+
+
+# --- Préparation ↔ scénario --------------------------------------------------------------------------------
+def _environnement_scenario(section: Mapping[str, float]) -> dict[str, Any]:
+    """Section [environnement] lue par lire_scenario (nœuds, degrés) → réglages du protocole (SI, radians)."""
+    reglages = ReglagesEnvironnement(
+        section["vent_noeuds"] * NOEUD, math.radians(section["vent_direction_deg"]),
+        section["courant_noeuds"] * NOEUD, math.radians(section["courant_direction_deg"]),
+        section.get("visibilite_milles", 10.0) * 1852.0)
+    return message_reglages(reglages)
+
+
+def preparation_depuis_scenario(scenario: str | Path) -> dict[str, Any]:
+    """Préparation (forme de salle.preparation) d'un scénario de la bibliothèque (nom) ou d'un fichier .toml ;
+    ErreurBibliotheque s'il est illisible. Les clés de départ que la préparation ne montre pas (barre, régime ou pas
+    imposés…) sont gardées à part (`_gardees`) pour être réécrites si le navire n'est pas changé."""
+    from pytheas.commun.zone import charger_zone
+
+    chemin = Path(scenario)
+    nom = chemin.stem if chemin.suffix == ".toml" else str(scenario)
+    donnees = lire_scenario(scenario)
+    simulation = donnees["simulation"]
+    zone = charger_zone(simulation["zone"])
+    navires = []
+    rang = 0
+    for description in donnees["navires"]:
+        lat, lon = float(description["lat"]), float(description["lon"])
+        n, e = (float(valeur) for valeur in zone.plan.vers_plan(lat, lon))
+        cabine = ""
+        if description["joue"]:
+            rang += 1
+            cabine = str(description.get("cabine") or f"Cabine {rang}")
+        navires.append({
+            "nom": description["nom"], "modele": description["modele"], "titre": description["modele"],
+            "cabine": cabine, "lat": lat, "lon": lon, "n": n, "e": e,
+            "cap": angle_0_2pi(math.radians(float(description["cap_vrai_deg"]))),
+            "vitesse": float(description["vitesse_noeuds"]) * NOEUD,
+            "_gardees": {cle: description[cle] for cle in _CLES_GARDEES if cle in description},
+            "_vitesse_noeuds": float(description["vitesse_noeuds"]),
+            "_cap_deg": float(description["cap_vrai_deg"]),
+        })
+    return {"nom": nom, "titre": donnees["identite"]["nom"], "zone": simulation["zone"],
+            "debut": str(simulation.get("debut", DEBUT_DEFAUT)),
+            "environnement": _environnement_scenario(donnees["environnement"]), "navires": navires,
+            "_graine": int(simulation["graine"]), "_description": donnees["identite"].get("description", "")}
+
+
+def preparation_vide(zone: str = ZONE_DEFAUT) -> dict[str, Any]:
+    """Préparation de départ d'un serveur lancé sans scénario : zone d'essai, calme, aucun navire."""
+    return {"nom": NOM_PREPARATION_DEFAUT, "titre": "Exercice en préparation", "zone": zone, "debut": DEBUT_DEFAUT,
+            "environnement": message_reglages(ReglagesEnvironnement()), "navires": [], "_graine": GRAINE_DEFAUT,
+            "_description": ""}
+
+
+def preparation_publiee(preparation: Mapping[str, Any]) -> dict[str, Any]:
+    """Préparation sans ses clés internes (préfixe « _ »), telle qu'elle part dans le message salle."""
+    return {**{cle: valeur for cle, valeur in preparation.items() if not cle.startswith("_") and cle != "navires"},
+            "navires": [{cle: valeur for cle, valeur in navire.items() if not cle.startswith("_")}
+                        for navire in preparation["navires"]]}
+
+
+def lire_preparation(recue: Mapping[str, Any], precedente: Mapping[str, Any] | None,
+                     zones: Sequence[str], modeles: Mapping[str, str]) -> dict[str, Any]:
+    """Préparation de l'instructeur (forme canonique du message preparation) vérifiée et complétée : position dans le
+    plan de calcul et en WGS84 (l'une tirée de l'autre par le plan de la zone), noms et cabines contrôlés, clés gardées
+    des navires inchangés de la préparation précédente. ErreurPreparation (motif) sinon."""
+    from pytheas.commun.zone import charger_zone
+
+    zone_nom = recue["zone"]
+    if zone_nom not in zones:
+        raise ErreurPreparation(f"zone inconnue : « {zone_nom} » (zones : {', '.join(zones)})")
+    try:
+        lire_date(recue["debut"])
+    except ValueError as erreur:
+        raise ErreurPreparation(f"début « {recue['debut']} » : date ISO 8601 avec fuseau attendue, "
+                                f"ex. {DEBUT_DEFAUT} ({erreur})") from erreur
+    if not recue["nom"] or not MOTIF_NOM_SCENARIO.fullmatch(recue["nom"]):
+        raise ErreurPreparation(f"nom de préparation « {recue['nom']} » : lettres minuscules, chiffres et _ attendus")
+    zone = charger_zone(zone_nom)
+    anciens = {navire["nom"]: navire for navire in (precedente or {}).get("navires", ())}
+    noms: set[str] = set()
+    cabines: dict[str, str] = {}
+    navires = []
+    for navire in recue["navires"]:
+        nom = navire["nom"]
+        if not MOTIF_NOM_NAVIRE.fullmatch(nom):
+            raise ErreurPreparation(f"nom de navire « {nom} » : de 1 à {LONGUEUR_NOM_MAX} lettres sans accent, "
+                                    "chiffres, _ ou - attendus")
+        if nom in noms:
+            raise ErreurPreparation(f"navire « {nom} » donné deux fois")
+        noms.add(nom)
+        if navire["modele"] not in modeles:
+            raise ErreurPreparation(f"navire « {nom} » : modèle inconnu « {navire['modele']} » "
+                                    f"(bibliothèque : {', '.join(modeles)})")
+        cabine = navire["cabine"].strip()
+        if len(cabine) > LONGUEUR_NOM_MAX:
+            raise ErreurPreparation(f"navire « {nom} » : nom de cabine de plus de {LONGUEUR_NOM_MAX} caractères")
+        if cabine and cabine in cabines:
+            raise ErreurPreparation(f"cabine « {cabine} » attribuée à deux navires ({cabines[cabine]} et {nom}) : "
+                                    "une cabine conduit un seul navire")
+        if cabine:
+            cabines[cabine] = nom
+        if navire["n"] is not None and navire["e"] is not None:
+            n, e = float(navire["n"]), float(navire["e"])
+            lat, lon = (float(valeur) for valeur in zone.plan.vers_wgs84(n, e))
+        else:
+            lat, lon = float(navire["lat"]), float(navire["lon"])
+            n, e = (float(valeur) for valeur in zone.plan.vers_plan(lat, lon))
+        if not zone.dans_emprise(n, e):
+            raise ErreurPreparation(f"navire « {nom} » hors de l'emprise de la zone « {zone_nom} » "
+                                    f"(n = {n:.0f} m, e = {e:.0f} m)")
+        vitesse = float(navire["vitesse"])
+        if not 0.0 <= vitesse <= 30.0 * NOEUD:
+            raise ErreurPreparation(f"navire « {nom} » : vitesse de départ de 0 à 30 nœuds attendue")
+        nouveau = {"nom": nom, "modele": navire["modele"], "titre": modeles[navire["modele"]], "cabine": cabine,
+                   "lat": lat, "lon": lon, "n": n, "e": e, "cap": angle_0_2pi(float(navire["cap"])),
+                   "vitesse": vitesse}
+        ancien = anciens.get(nom)
+        if ancien is not None and ancien["modele"] == nouveau["modele"] and ancien["vitesse"] == vitesse:
+            nouveau["_gardees"] = dict(ancien.get("_gardees", {}))
+        navires.append(nouveau)
+    reglages = recue["environnement"]
+    return {"nom": recue["nom"], "titre": recue["titre"] or recue["nom"], "zone": zone_nom, "debut": recue["debut"],
+            "environnement": {"vent": dict(reglages["vent"]), "courant": dict(reglages["courant"]),
+                              "visibilite": float(reglages["visibilite"])},
+            "navires": navires, "_graine": (precedente or {}).get("_graine", GRAINE_DEFAUT),
+            "_description": (precedente or {}).get("_description", "")}
+
+
+def _degres(angle: float) -> float:
+    """Angle (rad) en degrés dans [0, 360[, à 1e-6 ° près."""
+    degres = round(math.degrees(angle_0_2pi(angle)), 6)
+    return 0.0 if degres >= 360.0 else degres
+
+
+def scenario_toml(preparation: Mapping[str, Any]) -> dict[str, Any]:
+    """Préparation → contenu d'un scenario.toml (format 1 de `pytheas.commun.bibliotheque`), prêt pour tomli_w."""
+    env = preparation["environnement"]
+    environnement = {
+        "vent_noeuds": round(min(env["vent"]["vitesse"], VENT_MAX) / NOEUD, 6),
+        "vent_direction_deg": _degres(env["vent"]["direction"]),
+        "courant_noeuds": round(min(env["courant"]["vitesse"], COURANT_MAX) / NOEUD, 6),
+        "courant_direction_deg": _degres(env["courant"]["direction"]),
+        "visibilite_milles": round(min(max(env["visibilite"], VISIBILITE_MIN), VISIBILITE_MAX) / 1852.0, 6),
+    }
+    environnement["vent_noeuds"] = min(environnement["vent_noeuds"], VENT_MAX / NOEUD)
+    environnement["courant_noeuds"] = min(environnement["courant_noeuds"], COURANT_MAX / NOEUD)
+    navires = []
+    for navire in preparation["navires"]:
+        entree: dict[str, Any] = {"nom": navire["nom"], "modele": navire["modele"], "joue": bool(navire["cabine"])}
+        if navire["cabine"]:
+            entree["cabine"] = navire["cabine"]
+        entree["lat"] = round(float(navire["lat"]), 9)
+        entree["lon"] = round(float(navire["lon"]), 9)
+        # Cap et vitesse lus d'un scénario : réécrits tels quels (pas d'arrondi qui changerait l'exercice).
+        entree["cap_vrai_deg"] = (navire["_cap_deg"] if "_cap_deg" in navire
+                                  and math.isclose(math.radians(navire["_cap_deg"]) % (2 * math.pi), navire["cap"],
+                                                   abs_tol=1e-12) else _degres(navire["cap"]))
+        entree["vitesse_noeuds"] = (navire["_vitesse_noeuds"] if "_vitesse_noeuds" in navire
+                                    and math.isclose(navire["_vitesse_noeuds"] * NOEUD, navire["vitesse"],
+                                                     abs_tol=1e-12) else round(navire["vitesse"] / NOEUD, 6))
+        gardees = dict(navire.get("_gardees", {}))
+        if not any(cle in gardees for cle in ("regime_tr_min", "regimes_tr_min", "pas")):
+            entree["regime"] = REGIME_AUTOPROPULSION
+        entree.update(gardees)
+        navires.append(entree)
+    identite = {"nom": preparation["titre"] or preparation["nom"], "format": 1}
+    if preparation.get("_description"):
+        identite["description"] = preparation["_description"]
+    return {"identite": identite,
+            "simulation": {"zone": preparation["zone"], "graine": int(preparation.get("_graine", GRAINE_DEFAUT)),
+                           "acceleration": 1.0, "pause": False, "debut": preparation["debut"]},
+            "environnement": environnement, "navires": navires}
+
+
+def ecrire_scenario(preparation: Mapping[str, Any], chemin: Path, entete: str = "") -> None:
+    """Écrit la préparation en scenario.toml (tomli_w), précédé d'un en-tête de commentaires."""
+    import tomli_w
+
+    texte = tomli_w.dumps(scenario_toml(preparation))
+    chemin.parent.mkdir(parents=True, exist_ok=True)
+    chemin.write_text(entete + texte, encoding="utf-8", newline="\n")
+
+
+# --- Exercices ---------------------------------------------------------------------------------------------
+def exercice_vide(preparation: Mapping[str, Any]):
+    """Exercice sans navire (préparation qui n'en a pas encore) : la zone et un monde vide, pour la carte."""
+    from pytheas.commun.zone import charger_zone
+    from pytheas.serveur.scenario.exercice import Exercice, fournisseur_environnement
+
+    zone = charger_zone(preparation["zone"])
+    env = preparation["environnement"]
+    reglages = ReglagesEnvironnement(env["vent"]["vitesse"], env["vent"]["direction"], env["courant"]["vitesse"],
+                                     env["courant"]["direction"], env["visibilite"])
+    monde = Monde(dt=PAS_NOMINAL, environnement=fournisseur_environnement(zone), reglages_environnement=reglages)
+    return Exercice(nom=preparation["nom"], titre=preparation["titre"], graine=int(preparation.get("_graine", 0)),
+                    acceleration=1.0, pause=False, zone=zone, monde=monde, navires={}, navire_joue="",
+                    debut=lire_date(preparation["debut"]))
+
+
+@dataclass
+class Salle:
+    """Direction de l'exercice (voir l'en-tête du module)."""
+
+    preparation: dict[str, Any]
+    exercice: Any                                     # Exercice : aperçu en préparation, complet en cours
+    boucle: Any                                       # BouclePhysique en cours, BoucleArretee en préparation
+    etat: str = EXERCICE_PREPARATION
+    # Journaux de session : dossier des enregistrements (None : aucun journal), ligne de commande et réglages notés.
+    enregistrements: Path | None = None
+    ligne_de_commande: Sequence[str] = ()
+    reglages_session: Mapping[str, Any] = field(default_factory=dict)
+    acceleration: float = 1.0
+    session: Any = None                               # JournauxSession du lancement en cours
+    scenario_source: Path | None = None               # fichier du scénario servi tel quel (--scenario)
+    zone_option: str | None = None
+    # Rappels après chaque pas (serveur réseau) et messages (journal du serveur, sorties).
+    rappels_apres_pas: list[Callable[[Monde], None]] = field(default_factory=list)
+    # Appelés avec (exercice, boucle) quand l'exercice servi change (serveur réseau : `ServeurReseau.installer`).
+    installations: list[Callable[[Any, Any], None]] = field(default_factory=list)
+    journal: Callable[[str], None] = print
+    sortie: Callable[[str], None] = print
+    lire_instantane: Callable[[], Any] | None = None
+    lancements: int = 0
+    _dossier: tempfile.TemporaryDirectory | None = None
+    _verrou: threading.Lock = field(default_factory=threading.Lock)
+
+    # --- Construction --------------------------------------------------------------------------------
+    @classmethod
+    def en_preparation(cls, preparation: Mapping[str, Any], **options: Any) -> Salle:
+        """Salle en préparation, aperçu construit (ErreurBibliotheque, ErreurPreparation si la préparation est
+        impossible)."""
+        salle = cls(dict(preparation), None, None, **options)
+        salle.exercice = salle.construire(apercu=True)
+        salle.boucle = BoucleArretee(salle.exercice.monde, salle.acceleration)
+        return salle
+
+    @classmethod
+    def depuis_exercice(cls, exercice: Any, boucle: Any, preparation: Mapping[str, Any] | None = None,
+                        **options: Any) -> Salle:
+        """Salle d'un exercice déjà construit et dont la boucle est fournie (--scenario, essais) : en cours."""
+        if preparation is None:
+            preparation = preparation_depuis_exercice(exercice)
+        return cls(dict(preparation), exercice, boucle, etat=EXERCICE_EN_COURS, **options)
+
+    @property
+    def dossier_temporaire(self) -> Path:
+        if self._dossier is None:
+            self._dossier = tempfile.TemporaryDirectory(prefix="pytheas_salle_")
+        return Path(self._dossier.name)
+
+    def ecrire_preparation(self) -> Path:
+        """Préparation écrite en scénario dans le dossier temporaire de la salle ; rend le chemin du fichier."""
+        chemin = self.dossier_temporaire / f"{self.preparation['nom']}.toml"
+        ecrire_scenario(self.preparation, chemin,
+                        "# ETDEL © 2026 — préparation du poste instructeur, écrite par le serveur (J6a)\n")
+        return chemin
+
+    def construire(self, apercu: bool) -> Any:
+        """Exercice de la préparation (aperçu ou complet) ; ErreurBibliotheque si la bibliothèque le refuse."""
+        from pytheas.serveur.scenario.exercice import charger_exercice
+
+        if not self.preparation["navires"]:
+            return exercice_vide(self.preparation)
+        if self.scenario_source is not None and not apercu:
+            return charger_exercice(self.scenario_source, zone=self.zone_option)
+        return charger_exercice(self.ecrire_preparation(), apercu=apercu)
+
+    # --- Préparation ---------------------------------------------------------------------------------
+    def preparer(self, preparation: Mapping[str, Any]) -> None:
+        """Nouvelle préparation (déjà vérifiée par `lire_preparation`) : aperçu reconstruit. ErreurPreparation et
+        ErreurBibliotheque (rien ne change) si elle est impossible ; RuntimeError pendant un exercice en cours."""
+        if self.etat != EXERCICE_PREPARATION:
+            raise RuntimeError("exercice en cours : l'arrêter avant de changer la préparation")
+        ancienne, ancienne_source = self.preparation, self.scenario_source
+        self.preparation, self.scenario_source = dict(preparation), None
+        try:
+            exercice = self.construire(apercu=True)
+        except Exception:
+            self.preparation, self.scenario_source = ancienne, ancienne_source
+            raise
+        self.exercice = exercice
+        self.boucle = BoucleArretee(exercice.monde, self.boucle.acceleration if self.boucle else self.acceleration)
+        for installer in self.installations:
+            installer(exercice, self.boucle)
+
+    def charger(self, nom: str) -> None:
+        """Scénario de la bibliothèque chargé dans la préparation (en préparation seulement)."""
+        if self.etat != EXERCICE_PREPARATION:
+            raise RuntimeError("exercice en cours : l'arrêter avant de charger un scénario")
+        if nom not in lister_scenarios():
+            raise ErreurPreparation(f"scénario inconnu : « {nom} »")
+        self.preparer(preparation_depuis_scenario(nom))
+
+    def enregistrer(self, nom: str, titre: str, remplacer: bool) -> Path:
+        """Préparation enregistrée dans bibliotheque/scenarios/<nom>.toml ; rend le chemin."""
+        if not MOTIF_NOM_SCENARIO.fullmatch(nom):
+            raise ErreurPreparation(f"nom de scénario « {nom} » : lettres minuscules sans accent, chiffres et _")
+        if not self.preparation["navires"]:
+            raise ErreurPreparation("préparation sans navire : rien à enregistrer")
+        chemin = RACINE_BIBLIOTHEQUE / "scenarios" / f"{nom}.toml"
+        if chemin.exists() and not remplacer:
+            raise ErreurPreparation(f"le scénario « {nom} » existe déjà (cocher « remplacer » pour l'écraser)")
+        preparation = {**self.preparation, "titre": titre or self.preparation["titre"]}
+        temporaire = self.dossier_temporaire / f"enregistrement_{nom}.toml"
+        ecrire_scenario(preparation, temporaire,
+                        f"# ETDEL © 2026 — scénario « {nom} » enregistré depuis le poste instructeur (J6a)\n"
+                        "# Format : pytheas/commun/bibliotheque.py (scenario.toml, version 1). Positions WGS84 en "
+                        "degrés décimaux.\n\n")
+        lire_scenario(temporaire)             # relu avant de remplacer quoi que ce soit (ErreurBibliotheque)
+        chemin.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(temporaire, chemin)
+        return chemin
+
+    # --- Lancement et arrêt ----------------------------------------------------------------------------
+    def lancer(self, exercice_complet: Any | None = None, pause: bool = False) -> None:
+        """Préparation → en cours : exercice complet construit (sauf s'il est donné), journaux de session ouverts,
+        boucle physique démarrée hors pause. ErreurBibliotheque si l'exercice ne peut pas être construit."""
+        from pytheas.serveur.boucle import BouclePhysique
+        from pytheas.serveur.publication import instantane_initial
+
+        if self.etat == EXERCICE_EN_COURS:
+            raise RuntimeError("exercice déjà en cours")
+        if not self.preparation["navires"]:
+            raise ErreurPreparation("aucun navire dans la préparation : rien à lancer")
+        acceleration = self.boucle.acceleration if self.boucle is not None else self.acceleration
+        exercice = self.construire(apercu=False) if exercice_complet is None else exercice_complet
+        self.exercice = exercice
+        self.session = self._ouvrir_session(exercice, acceleration, pause)
+        boucle = BouclePhysique(exercice.monde, acceleration=acceleration, apres_pas=self._apres_pas)
+        boucle.pause(pause)
+        self.boucle = boucle
+        for installer in self.installations:       # instantané initial publié avant le premier pas
+            installer(exercice, boucle)
+        if self.session is not None:
+            self.session.etat_initial(instantane_initial(exercice.monde))
+        self.etat = EXERCICE_EN_COURS
+        self.lancements += 1
+        boucle.start()
+        if self.session is not None and self.lire_instantane is not None:
+            self.session.suivre(boucle, self.lire_instantane)
+        self.journal(f"exercice lancé : « {exercice.nom} » ({exercice.titre}), "
+                     f"{len(exercice.navires)} navire(s), accélération ×{acceleration:g}")
+
+    def arreter(self, motif: str = "arrêt par l'instructeur", code: int = 0) -> None:
+        """En cours → préparation : boucle arrêtée, journaux fermés, aperçu reconstruit (navires à leur départ)."""
+        if self.etat != EXERCICE_EN_COURS:
+            raise RuntimeError("aucun exercice en cours")
+        self.terminer(motif, code)
+        exercice = self.construire(apercu=True)
+        self.exercice = exercice
+        self.boucle = BoucleArretee(exercice.monde, self.acceleration)
+        self.etat = EXERCICE_PREPARATION
+        for installer in self.installations:
+            installer(exercice, self.boucle)
+        self.journal(f"exercice arrêté ({motif}) : retour en préparation")
+
+    def terminer(self, motif: str, code: int) -> None:
+        """Boucle arrêtée et journaux fermés (arrêt de l'exercice ou du serveur) ; l'état ne change pas."""
+        boucle = self.boucle
+        if boucle is not None:
+            if hasattr(boucle, "acceleration"):
+                self.acceleration = float(boucle.acceleration)
+            boucle.arreter()
+        if self.session is not None:
+            fermer_session(self.session, self.exercice.monde, boucle, motif, code)
+            self.session = None
+
+    def liberer(self, nom: str) -> None:
+        """Navire figé libéré au début du pas suivant (journalisé) ; ErreurPreparation sinon."""
+        if self.etat != EXERCICE_EN_COURS:
+            raise ErreurPreparation("aucun exercice en cours")
+        monde = self.exercice.monde
+        if nom not in monde.etats:
+            raise ErreurPreparation(f"navire inconnu : « {nom} »")
+        if "fige" not in monde.etats[nom].discrets:
+            raise ErreurPreparation(f"le navire « {nom} » n'est pas figé")
+        monde.liberer(nom)
+        self.journal(f"navire « {nom} » libéré par l'instructeur")
+
+    # --- Interne ------------------------------------------------------------------------------------
+    def _apres_pas(self, monde: Monde) -> None:
+        for rappel in self.rappels_apres_pas:
+            rappel(monde)
+        session = self.session
+        if session is not None:
+            session.apres_pas(monde)
+
+    def _ouvrir_session(self, exercice: Any, acceleration: float, pause: bool = False) -> Any:
+        """Dossier de session du lancement (annoncé par la ligne SESSION) ; None sans enregistrements ou s'il ne
+        peut pas être créé (message, et l'exercice continue sans journaux)."""
+        from pytheas.serveur.journaux import LIGNE_SESSION, JournauxSession
+
+        if self.enregistrements is None:
+            return None
+        scenario = self.scenario_source if self.scenario_source is not None else self.ecrire_preparation()
+        try:
+            session = JournauxSession.creer(self.enregistrements, exercice, scenario, self.zone_option,
+                                            list(self.ligne_de_commande),
+                                            {**self.reglages_session, "acceleration": acceleration, "pause": pause,
+                                             "lancement": self.lancements + 1},
+                                            signaler=lambda texte: print(texte, file=sys.stderr, flush=True))
+        except OSError as panne:
+            print(f"journaux de session impossibles dans {self.enregistrements} ({panne}) : l'exercice "
+                  "continue sans journaux", file=sys.stderr, flush=True)
+            return None
+        self.sortie(f"{LIGNE_SESSION}{session.dossier}")
+        return session
+
+    def fermer(self) -> None:
+        """Dossier temporaire supprimé (arrêt du serveur)."""
+        if self._dossier is not None:
+            self._dossier.cleanup()
+            self._dossier = None
+
+
+def preparation_depuis_exercice(exercice: Any) -> dict[str, Any]:
+    """Préparation tirée d'un exercice construit (navires à leur état courant) : salle d'un exercice servi par
+    --scenario sans fichier connu (essais)."""
+    plan = exercice.zone.plan
+    navires = []
+    rang = 0
+    for nom, navire in exercice.navires.items():
+        etat = exercice.monde.etats[nom]
+        n, e, psi_g = float(etat.eta[0]), float(etat.eta[1]), float(etat.eta[5])
+        lat, lon = (float(valeur) for valeur in plan.vers_wgs84(n, e))
+        cabine = ""
+        if navire.joue:
+            rang += 1
+            cabine = getattr(navire, "cabine", "") or f"Cabine {rang}"
+        navires.append({"nom": nom, "modele": navire.modele_bibliotheque,
+                        "titre": navire.donnees["identite"]["nom"], "cabine": cabine, "lat": lat, "lon": lon,
+                        "n": n, "e": e, "cap": angle_0_2pi(psi_g + float(plan.convergence(lat, lon))),
+                        "vitesse": float(math.hypot(etat.nu[0], etat.nu[1]))})
+    reglages = exercice.monde.reglages_environnement
+    return {"nom": exercice.nom, "titre": exercice.titre, "zone": exercice.zone.nom,
+            "debut": exercice.debut.isoformat().replace("+00:00", "Z"), "environnement": message_reglages(reglages),
+            "navires": navires, "_graine": exercice.graine, "_description": ""}
+
+
+def fermer_session(session: Any, monde: Monde, boucle: Any, motif: str, code: int) -> None:
+    """Ferme les journaux de session : derniers ordres et réglages relevés (boucle arrêtée), état final, « fin »."""
+    from pytheas.serveur.journaux import DELAI_FERMETURE
+    from pytheas.serveur.publication import prendre_instantane
+
+    if session.ferme:
+        return
+    au_repos = boucle is None or not boucle.is_alive()
+    if au_repos:
+        session.relever(monde)
+    final = prendre_instantane(monde) if au_repos else None
+    if not session.fermer({"pas": monde.numero_pas, "heure": monde.heure, "motif": motif, "code": code}, final):
+        print(f"journaux de session : écriture inachevée en {DELAI_FERMETURE:g} s (sortie bloquée ?), "
+              f"abandonnée : {session.dossier}", file=sys.stderr, flush=True)

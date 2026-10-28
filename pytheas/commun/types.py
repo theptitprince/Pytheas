@@ -130,6 +130,9 @@ class EnvironnementLocal:
     # Distances (m) aux berges et ouvrages proches, par nom de point ; rempli à partir de J7.
     distances_berges: dict = field(default_factory=dict)
     nature_fond: str = "inconnue"
+    # J6a : obstacles proches (défenses, faces d'ouvrages, bouées : `pytheas.serveur.physique.contact.Obstacle`),
+    # fournis par l'environnement de la zone ; () loin du port : le module contacts ne fait alors rien.
+    obstacles: tuple = ()
     # ESTIME : ordre de grandeur usuel de l'eau de mer (salinité ~35 g/kg, ~15 °C) ; la zone fournira sa valeur (J7).
     masse_volumique_eau: float = 1025.0
 
@@ -137,6 +140,11 @@ class EnvironnementLocal:
     def courant_milieu(self) -> np.ndarray:
         return self.courant[POINTS_COURANT.index("milieu")]
 
+
+# Contacts (J6a, § 5.10) : causes du figeage d'un navire (EtatNavire.discrets["fige"]["cause"]) : échouage (hauteur sous
+# quille négative), abordage (contact entre deux navires), défense écrasée au-delà de son énergie nominale, ouvrage sans
+# défense heurté au-dessus d'une faible vitesse normale (`pytheas.serveur.contacts`).
+CAUSES_FIGEAGE = ("echouage", "abordage", "defense", "ouvrage")
 
 # Visibilité météorologique par défaut d'un exercice (J12a), m : 10 milles, la visibilité de référence de la portée
 # nominale des feux (AISM, recommandation E-200-2 ; portée nominale : portée lumineuse par visibilité météorologique de

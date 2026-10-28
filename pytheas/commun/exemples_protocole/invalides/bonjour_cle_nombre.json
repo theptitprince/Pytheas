@@ -1,0 +1,5 @@
+{
+  "description": "J6a : clé de l'instructeur qui n'est pas une chaîne",
+  "trame": "{\"type\":\"bonjour\",\"protocole\":1,\"role\":\"instructeur\",\"cle\":12}",
+  "motif": "chaîne ou null attendue"
+}

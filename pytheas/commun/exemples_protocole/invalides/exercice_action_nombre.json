@@ -1,0 +1,5 @@
+{
+  "description": "J6a : action de l'exercice qui n'est pas une chaîne",
+  "trame": "{\"type\":\"exercice\",\"action\":1}",
+  "motif": "chaîne attendue"
+}

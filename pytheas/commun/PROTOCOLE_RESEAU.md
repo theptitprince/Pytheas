@@ -1,8 +1,8 @@
-<!-- ETDEL © 2026 — protocole réseau de Pytheas, version 0 : spécification normative des messages -->
-# Protocole réseau de Pytheas — version 0
+<!-- ETDEL © 2026 — protocole réseau de Pytheas, version 1 : spécification normative des messages -->
+# Protocole réseau de Pytheas — version 1
 
 Ce document est la **spécification normative** du protocole entre le serveur de simulation Pytheas et ses clients
-(poste Phileas, outils Python) : transport, codage, déroulement d'une session, messages, règles de lecture et forme
+(cabines Phileas, poste instructeur, outils Python) : transport, codage, déroulement d'une session, messages, règles de lecture et forme
 canonique. Les deux mises en œuvre le suivent à la lettre :
 
 - Python : `pytheas/commun/protocole.py` (constantes, codage, `lire_message`), `pytheas/serveur/reseau.py` (serveur) ;
@@ -15,7 +15,7 @@ Python calcule, Godot affiche : tout passe par le réseau, même sur un seul PC.
 l'agent principal ; PROTOCOLE augmente dès qu'un message existant ne se relit plus. Un ajout compatible (champ
 facultatif, nouveau message) garde la version.
 
-| Version de Pytheas | Contenu du protocole 0 |
+| Version de Pytheas | Contenu du protocole (0 jusqu'à la 0.12.0, 1 depuis la 0.13.0) |
 |---|---|
 | 0.3.0 (J1b) | Session, description du monde, ordres, simulation, états |
 | 0.4.0 | Prédiction de manœuvre (`bienvenue.prediction`, `v_avant`, `v_arriere`, message `prediction`) ; vent et courant uniformes (message `environnement`, `accuse.environnement`, `etat.environnement`) ; forme canonique et trames d'exemple |
@@ -25,6 +25,8 @@ facultatif, nouveau message) garde la version.
 | 0.9.0 (J3) | Roulis couplé (4DDL) : `etat.gite` (rad, > 0 sur tribord) et `etat.p` (rad/s, vitesse de roulis), facultatifs (défaut 0), publiés seulement pour un navire intégré en 4DDL ; un navire en 3DDL garde les trames de la 0.8.0 ; repère des vitesses horizontal en 4DDL (u, v, r, vitesse surface : repère qui suit le cap, pas la gîte) |
 | 0.10.0 (J5) | Petits fonds : `zone.bathymetrie` (grille de cotes au zéro hydrographique, chenaux dragués, isobathes ; facultatif, `null` sans bathymétrie) ; `etat.sonde`, `etat.hsq` et `etat.squat` (m, arrondis au centimètre ; facultatifs, `null` ; absents en eau profonde, `squat` absent quand il est nul) ; alerte `echouage` (hauteur sous quille négative) ; un navire dans une zone sans bathymétrie garde les trames de la 0.9.0 ; budget par navire porté à 1 250 octets (§ 12) |
 | 0.11.0 (J12a) | Passerelle 3D, ajouts compatibles (PROTOCOLE reste 0 : un champ facultatif ne change pas la version) : `environnement.visibilite` (m, visibilité météorologique, facultative, `null` : inchangée ; au moins l'un de `vent`, `courant`, `visibilite`), `visibilite` dans les réglages de `accuse.environnement` et `etat.environnement` (défaut `VISIBILITE_DEFAUT`) ; `etat.soleil` (`{hauteur, azimut}` vrais en rad, ou `null`) ; `zone.decor` (feux, amers, bâtiments, ouvrages, alignements ; `null` : aucun) ; `zone.terres[].genre` et `altitude` ; `navires[].passerelle` (postes de vue et silhouette ; `null`) ; budget d'en-tête de l'état porté à 380 octets (§ 12) |
+
+| 0.13.0 (J6a) | **Protocole 1** (incompatible : PROTOCOLE passe à 1, un client ou un serveur du protocole 0 est refusé) : rôles des sessions, `cabine` ou `instructeur` (`bonjour.role`), clé secrète du poste instructeur (`bonjour.cle`), navire demandé et rôle de la fenêtre d'une cabine (`bonjour.navire`, `bonjour.fenetre`), rôle accordé (`bienvenue.role`), `bienvenue.navire_joue` vide pour l'instructeur ou une cabine sans navire ; messages de l'instructeur `preparation`, `exercice`, `liberer`, `scenario` (et `simulation`, `environnement`, désormais réservés à lui) ; message `cabine` (choix du navire d'une cabine) et `accuse.navire` ; message `salle` du serveur (état de l'exercice, préparation, cabines, bibliothèque) ; refus des messages d'instructeur aux cabines et des ordres au poste instructeur (§ 3.1) ; `etat.navires[].fige` (navire figé par un contact : cause et objet) ; commande commune des propulseurs d'étrave : commande `propulseurs_en_service` et `etat.navires[].en_service` (§ 5, ordres) |
 
 ## 1. Transport
 
@@ -62,17 +64,48 @@ facultatif, nouveau message) garde la version.
 ## 3. Déroulement d'une session
 
 ```
-1. client → serveur, TCP   bonjour
-2. serveur → client, TCP   bienvenue, puis zone, puis navires        (ou refus, puis fermeture)
+1. client → serveur, TCP   bonjour (rôle : cabine, ou instructeur avec la clé)
+2. serveur → client, TCP   bienvenue, puis zone, puis navires, puis salle        (ou refus, puis fermeture)
 3. client → serveur, UDP   abonnement, puis toutes les PERIODE_ABONNEMENT s
    serveur → client, UDP   etat, toutes les periode_etats s, tant que l'abonnement vit
-4. client → serveur, TCP   ordres, simulation, environnement
-   serveur → client, TCP   accuse ou erreur, un par message, dans l'ordre
+4. cabine → serveur, TCP   ordres, cabine
+   instructeur → serveur   simulation, environnement, preparation, exercice, liberer, scenario
+   serveur → client, TCP   accuse ou erreur, un par message, dans l'ordre ; à chaque changement de la salle
+                           (préparation, lancement, arrêt, fenêtre de cabine qui arrive ou part), salle à toutes les
+                           sessions, précédé de zone et navires quand l'exercice servi change
 5. client → serveur, TCP   au_revoir, ou simple fermeture ; à son arrêt, le serveur envoie fin à chaque client.
 ```
 
-`"id"` : entier ≥ 0 choisi par le client dans `ordres`, `simulation` et `environnement`, rendu dans l'accusé ou
-l'erreur (`null` si le message n'en avait pas).
+`"id"` : entier ≥ 0 choisi par le client dans `ordres`, `simulation`, `environnement`, `cabine`, `preparation`,
+`exercice`, `liberer` et `scenario`, rendu dans l'accusé ou l'erreur (`null` si le message n'en avait pas). Un message
+salle, zone ou navires envoyé par le serveur entre deux peut précéder l'accusé : le client le lit comme tout message.
+
+### 3.1 Rôles (J6a, protocole 1)
+
+- **Poste instructeur** (`instructeur`) : ouvert par le serveur lui-même, qui tire à son démarrage une clé secrète
+  (`LONGUEUR_CLE` chiffres hexadécimaux, 128 bits), l'écrit dans un fichier local (dossier temporaire privé, ou
+  option `--cle-fichier`) et lance le poste avec `--cle-fichier <chemin>` ; le poste la présente dans son bonjour
+  (`cle`). Clé absente ou fausse (comparée en temps constant), ou serveur qui n'a prévu aucun poste instructeur :
+  `refus`. Aucune fenêtre Phileas ne peut prendre ce rôle : elle n'a pas la clé. La clé ne circule que dans le
+  bonjour, sur la connexion locale. Le poste instructeur règle la simulation et l'environnement, prépare, lance,
+  met en pause et arrête l'exercice, libère un navire figé, charge et enregistre les scénarios ; **il ne conduit
+  aucun navire** : ses ordres sont refusés (`erreur` « le poste instructeur ne conduit aucun navire »).
+- **Cabine** (`cabine`, défaut) : une fenêtre de Phileas qui conduit un navire **attribué à une cabine** par
+  l'instructeur (`salle.cabines`) : celui demandé au bonjour (`navire`) ou par le message `cabine`, sinon (`navire`
+  null) le premier attribué. Un navire demandé qui n'est pas attribué n'est pas refusé : `navire_joue` vaut `""` et la
+  cabine attend (le serveur la lie au navire dès qu'il est attribué, et le dit dans `salle.navire`). Plusieurs
+  fenêtres peuvent suivre le même navire (une par rôle de fenêtre, ou plusieurs PC) : **toutes peuvent donner des
+  ordres, appliqués dans l'ordre d'arrivée, le dernier reçu l'emportant commande par commande** (une seule commande
+  effective, comme deux barreurs sur une même barre). Refus (`erreur`) : `simulation`, `environnement`,
+  `preparation`, `exercice`, `liberer` et `scenario` (« réservé au poste instructeur ») ; ordres pour un autre navire
+  que le sien, ordres pendant la préparation (« exercice en préparation »), ordres pour un navire figé (« navire figé
+  (<cause>) : ordres ignorés jusqu'à sa libération »).
+- **Exercice** : `preparation` (aucune physique ; l'état publié montre les navires de la préparation à leur
+  position de départ, `pause` vrai, vitesses de départ, régimes nuls : un aperçu) ou `en_cours` (physique en marche ;
+  la pause est celle de la simulation). `exercice` `lancer` : de la préparation à l'exercice en cours (navires
+  établis à leur vitesse, journaux de session ouverts, simulation hors pause) ; `arreter` : retour en préparation,
+  navires ramenés à leur position de départ. Le serveur lancé avec un scénario (`--scenario`, essais) démarre en
+  cours ; lancé pour le poste instructeur (`--instructeur`, `--preparation`), en préparation.
 
 ## 4. Lecture des messages et forme canonique
 
@@ -111,7 +144,7 @@ moitié.
    partie (`"\ufefftype"` n'est pas la clé `"type"`).
 2. Taille de la trame, sans fin de ligne finale : au plus `TAILLE_MAX_LIGNE` − 1 octets pour un message TCP, au plus
    `TAILLE_MAX_DATAGRAMME` octets pour un message UDP (`abonnement`, `etat`).
-3. `"type"` présent : l'une des quatorze chaînes des § 5 à 7 (`prediction`, retiré en 0.7.0, est un type
+3. `"type"` présent : l'une des vingt chaînes des § 5 à 7 (quatorze jusqu'à la 0.12.0) (`prediction`, retiré en 0.7.0, est un type
    inconnu).
 4. Chaque champ **obligatoire** est présent ; chaque champ présent, obligatoire ou facultatif, a le type documenté ;
    `null` n'est admis que pour un champ « ou null » ; les contraintes documentées sont tenues.
@@ -157,7 +190,8 @@ des flottants des trames invalides.
 ### bonjour
 
 ```json
-{"type": "bonjour", "protocole": 0, "client": "phileas", "version": "0.4.0", "role": "poste"}
+{"type": "bonjour", "protocole": 1, "client": "phileas", "version": "0.13.0", "role": "cabine", "navire": "eflexer", "fenetre": "ecdis"}
+{"type": "bonjour", "protocole": 1, "client": "phileas", "version": "0.13.0", "role": "instructeur", "cle": "<32 chiffres hexadécimaux>"}
 ```
 
 Premier message obligatoire. Un autre premier message, ou une version de protocole différente, vaut `refus` puis
@@ -168,7 +202,10 @@ fermeture.
 | protocole | entier, égal à `PROTOCOLE` | obligatoire | version du protocole parlée par le client |
 | client | chaîne | facultatif (`""`) | nom du programme client |
 | version | chaîne | facultatif (`""`) | version du programme client |
-| role | chaîne | facultatif (`"poste"`) | `"poste"` en J1b (instructeur, supervision, gnomon plus tard) |
+| role | chaîne | facultatif (`"cabine"`) | (J6a) rôle demandé, l'un de `ROLES` : `"cabine"` ou `"instructeur"` ; tout autre rôle vaut `refus` (§ 3.1) ; `"poste"` jusqu'à la 0.12.0 |
+| cle | chaîne ou null | facultatif (`null`) | (J6a) poste instructeur : la clé secrète du serveur ; absente ou fausse : `refus` |
+| navire | chaîne ou null | facultatif (`null`) | (J6a) cabine : navire demandé ; `null` : le premier navire attribué à une cabine |
+| fenetre | chaîne | facultatif (`FENETRE_DEFAUT`) | (J6a) rôle de la fenêtre d'une cabine, l'un de `FENETRES` (`radar` : à venir), informatif (journal, `salle.cabines[].fenetres`) |
 
 ### ordres
 
@@ -198,6 +235,7 @@ Commandes connues : celles de la liste `commandes` du navire (message `navires`)
 | `"mode"` | 0 ou 1 | (0.7.0) mode de toutes les lignes d'une machine à modes (`mode_<nom>` parmi les `commandes`) |
 | `"mode_<nom>"` | 0 ou 1 | (0.7.0) mode de commande de la ligne à pas variable `<nom>` : `MODE_COMBINE` (0 : combinateur, régime et pas tirés du levier) ou `MODE_MANOEUVRE` (1 : régime constant, le levier donne le pas) ; sans ordre, le mode par défaut de la machine du navire (publié dans `etat.modes`) ; le levier `pas_<nom>` garde sa position d'un mode à l'autre |
 | `"propulseur"` | sans dimension, de −1 à +1 | (0.6.0) ordre de tous les propulseurs latéraux ; n'existe que pour un navire à deux propulseurs ou plus |
+| `"propulseurs_en_service"` | entier, de 1 au nombre de propulseurs | (J6a, demande d'ETDEL) **commande commune des propulseurs d'étrave** d'un navire à deux propulseurs ou plus (`ORDRE_COMMUN_PROPULSEURS`) : nombre de propulseurs en service, borné puis arrondi à l'entier ; avec lui, le serveur (le monde, au début du pas où l'ordre s'applique, de façon déterministe et donc rejouée) donne aux k premiers propulseurs (ordre de `propulseurs` du message `navires`) l'ordre du premier, c'est-à-dire l'ordre commun `propulseur`, et ramène les autres à 0 : un propulseur hors service ne pousse pas ; publié dans `etat.navires[].en_service`. Tant qu'il n'a pas été donné, tous les propulseurs sont en service et les ordres de la 0.12.0 s'appliquent tels quels. Une cabine ne commande jamais un propulseur seul : elle envoie `propulseur` (ou `propulseur_<nom>` pour un navire à un seul propulseur) et `propulseurs_en_service` ; l'accusé rend l'ordre commun développé par propulseur, avant le regroupement |
 | `"propulseur_<nom>"` | sans dimension, de −1 à +1 | (0.5.0) ordre du propulseur latéral `<nom>` (`propulseurs` du message `navires`) : fraction de son régime maximal ; > 0 pousse vers tribord (pour un propulseur sur l'avant, l'avant abat sur tribord) ; la poussée suit ordre·\|ordre\| |
 
 Un nom de navire ou de commande inconnu fait refuser tout le message par le serveur (`erreur`, rien n'est
@@ -217,6 +255,9 @@ sans pas inversé) ; propulseurs à ±`ORDRE_PROPULSEUR_MAX`) ; un drapeau ou un
 les valeurs retenues, après développement et bornage. Appliqués au début du pas suivant et journalisés avec son numéro
 (cahier § 4.8).
 
+J6a : accepté d'une cabine seulement, pour le navire qu'elle conduit (`bienvenue.navire_joue`, `salle.navire`),
+exercice en cours et navire non figé (§ 3.1) ; jamais du poste instructeur.
+
 ### simulation
 
 ```json
@@ -230,7 +271,8 @@ les valeurs retenues, après développement et bornage. Appliqués au début du 
 | acceleration | nombre > 0, ou null | facultatif (`null` : inchangée) | facteur d'accélération du temps réel |
 
 Au moins l'un de `pause` et `acceleration` n'est pas `null`. Le serveur refuse (`erreur`) une accélération
-au-delà de son maximum (20, ×1 à ×20 au cahier § 3).
+au-delà de son maximum (20, ×1 à ×20 au cahier § 3). J6a : réservé au poste instructeur ; en préparation,
+l'accélération est gardée pour le lancement, la pause est sans objet (l'exercice démarre hors pause).
 
 ### environnement
 
@@ -238,7 +280,8 @@ au-delà de son maximum (20, ×1 à ×20 au cahier § 3).
 {"type": "environnement", "id": 14, "vent": {"vitesse": 10.0, "direction": 4.712389}, "courant": {"vitesse": 0.5, "direction": 1.570796}}
 ```
 
-Vent et courant uniformes de l'exercice (0.4.0), voir § 8.
+Vent et courant uniformes de l'exercice (0.4.0), voir § 8. J6a : réservé au poste instructeur ; en préparation, le
+réglage devient l'environnement de départ de la préparation (sans rampe au lancement), à chaud en cours d'exercice.
 
 | Champ | Type | Présence (défaut) | Sens |
 |---|---|---|---|
@@ -254,6 +297,97 @@ Accepté au début du pas suivant et journalisé (la cible) avec son numéro, co
 n'est plus un échelon : le vent et le courant effectifs vont de leur valeur à ce pas vers la cible en 60 s de temps
 simulé (rampe, § 8) ; l'accusé rend la cible retenue, l'état publie les valeurs effectives.
 
+### cabine
+
+```json
+{"type": "cabine", "id": 3, "navire": "eflexer"}
+```
+
+(J6a) Une cabine choisit le navire qu'elle conduit, parmi ceux attribués à une cabine (`salle.cabines`) ; accusé
+`{"type": "accuse", "id": 3, "navire": "eflexer"}`, puis salle à toutes les sessions (une fenêtre de plus).
+
+| Champ | Type | Présence (défaut) | Sens |
+|---|---|---|---|
+| id | entier ou null | facultatif (`null`) | rendu dans l'accusé ou l'erreur |
+| navire | chaîne non vide | obligatoire | navire à conduire ; non attribué : `erreur` |
+
+### preparation
+
+```json
+{"type": "preparation", "id": 21, "preparation": {"nom": "accostage_rade", "titre": "Accostage", "zone": "essai", "debut": "2026-10-28T19:00:00Z", "environnement": {"vent": {...}, "courant": {...}, "visibilite": 18520.0}, "navires": [{"nom": "eflexer", "modele": "ferry_eflexer", "cabine": "Cabine 1", "n": -300.0, "e": 8300.0, "cap": 1.5708, "vitesse": 3.0867}]}}
+```
+
+(J6a, instructeur) Préparation complète de l'exercice (situation de départ) : remplace la précédente, exercice en
+préparation seulement (sinon `erreur`). Le serveur la vérifie (zone et modèles de la bibliothèque, noms, une cabine
+par navire, position dans l'emprise, pas à terre, pas échoué, aucun contact au départ), construit l'aperçu, accuse
+(`{"type": "accuse", "id": 21}`), puis envoie à toutes les sessions zone, navires et salle.
+
+| Champ | Type | Présence (défaut) | Sens |
+|---|---|---|---|
+| id | entier ou null | facultatif (`null`) | rendu dans l'accusé ou l'erreur |
+| preparation | objet (ci-dessous) | obligatoire | situation de départ |
+
+Objet `preparation` (le même dans `salle.preparation`, où les quatre coordonnées sont toujours données) :
+
+| Champ | Type | Présence (défaut) | Sens |
+|---|---|---|---|
+| nom | chaîne | obligatoire | nom de la préparation (lettres minuscules, chiffres et `_`), celui du scénario écrit |
+| titre | chaîne | facultatif (la valeur de `nom`) | titre lisible |
+| zone | chaîne | obligatoire | zone de la bibliothèque (`salle.bibliotheque.zones`) |
+| debut | chaîne | obligatoire | date et heure UTC du début de l'exercice, ISO 8601 avec fuseau (éclairage des vues) ; réglée en préparation seulement, l'exercice en cours n'en change pas |
+| environnement | réglages | obligatoire | vent, courant et visibilité de départ (§ 8) |
+| navires | tableau d'objets `{nom, modele, titre, cabine, lat, lon, n, e, cap, vitesse}` | obligatoire | `nom` : chaîne non vide (1 à 40 lettres sans accent, chiffres, `_` ou `-`) ; `modele` : navire de la bibliothèque ; `titre` : chaîne, facultatif (la valeur de `modele`) ; `cabine` : chaîne, facultatif (`""` : navire non joué), au plus une cabine par navire et un navire par cabine ; `lat`, `lon` (degrés WGS84) et `n`, `e` (m, plan de calcul) : nombres ou null, facultatifs (`null`) dans ce message, l'une des deux paires au moins (l'autre est calculée par le serveur ; les deux données : `n`, `e` font foi) ; `cap` : nombre, cap vrai (rad) ; `vitesse` : nombre, vitesse de départ (m/s, de 0 à 30 nœuds), le navire étant établi en route droite au lancement |
+
+### exercice
+
+```json
+{"type": "exercice", "id": 22, "action": "lancer"}
+```
+
+(J6a, instructeur) `action` (chaîne, obligatoire) : `lancer` (préparation → en cours ; préparation sans navire :
+`erreur`) ou `arreter` (en cours → préparation) ; autre valeur : `erreur`. Accusé, puis zone, navires et salle à toutes
+les sessions. Le lancement établit les navires à leur vitesse (quelques secondes pour l'E-Flexer, pendant lesquelles
+le serveur continue de servir).
+
+| Champ | Type | Présence (défaut) | Sens |
+|---|---|---|---|
+| id | entier ou null | facultatif (`null`) | rendu dans l'accusé ou l'erreur |
+| action | chaîne | obligatoire | l'une de `ACTIONS_EXERCICE` |
+
+### liberer
+
+```json
+{"type": "liberer", "id": 23, "navire": "ferry_100m"}
+```
+
+(J6a, instructeur) Libère un navire figé par un contact (`etat.navires[].fige`) : la libération s'applique au début du
+pas suivant et est journalisée avec son numéro (rejeu au bit près) ; le navire repart de sa position, vitesses
+nulles, avec les ordres en cours ; un contact déjà présent ne le refige pas tant qu'il dure (dégagement, docs/10
+§ 5.10). Navire inconnu, non figé, ou exercice en préparation : `erreur`.
+
+| Champ | Type | Présence (défaut) | Sens |
+|---|---|---|---|
+| id | entier ou null | facultatif (`null`) | rendu dans l'accusé ou l'erreur |
+| navire | chaîne non vide | obligatoire | navire à libérer |
+
+### scenario
+
+```json
+{"type": "scenario", "id": 25, "action": "enregistrer", "nom": "mon_accostage", "titre": "Mon accostage", "remplacer": true}
+```
+
+(J6a, instructeur) `charger` : le scénario `nom` de la bibliothèque devient la préparation (en préparation
+seulement) ; `enregistrer` : la préparation est écrite dans `bibliotheque/scenarios/<nom>.toml` (format des scénarios ;
+un scénario existant n'est remplacé qu'avec `remplacer`), relue avant d'être enregistrée.
+
+| Champ | Type | Présence (défaut) | Sens |
+|---|---|---|---|
+| id | entier ou null | facultatif (`null`) | rendu dans l'accusé ou l'erreur |
+| action | chaîne | obligatoire | l'une de `ACTIONS_SCENARIO` |
+| nom | chaîne non vide | obligatoire | nom du scénario (lettres minuscules sans accent, chiffres, `_`) |
+| titre | chaîne | facultatif (`""`) | titre du scénario enregistré (`""` : celui de la préparation) |
+| remplacer | booléen | facultatif (`false`) | remplacer un scénario existant |
+
 ### au_revoir
 
 ```json
@@ -268,7 +402,7 @@ ferme la session, sans réponse.
 ### bienvenue
 
 ```json
-{"type": "bienvenue", "protocole": 0, "serveur": "pytheas", "version": "0.4.0", "session": "<32 chiffres hexadécimaux>", "port_udp": 47301, "dt": 0.02, "periode_etats": 0.1, "scenario": {"nom": "essai_libre", "titre": "..."}, "navire_joue": "propre"}
+{"type": "bienvenue", "protocole": 1, "serveur": "pytheas", "version": "0.13.0", "session": "<32 chiffres hexadécimaux>", "port_udp": 47301, "dt": 0.02, "periode_etats": 0.1, "scenario": {"nom": "essai_libre", "titre": "..."}, "navire_joue": "propre", "role": "cabine"}
 ```
 
 | Champ | Type | Présence (défaut) | Sens |
@@ -281,7 +415,10 @@ ferme la session, sans réponse.
 | dt | nombre > 0 | obligatoire | s, pas de la simulation |
 | periode_etats | nombre > 0 | obligatoire | s d'horloge entre deux états publiés |
 | scenario | objet `{nom, titre}` | obligatoire | `nom` : chaîne, obligatoire ; `titre` : chaîne, facultatif (défaut : la valeur de `nom`) |
-| navire_joue | chaîne | obligatoire | navire commandé par le poste |
+| navire_joue | chaîne | obligatoire | navire commandé par la session ; (J6a) `""` : aucun (poste instructeur, ou cabine sans navire attribué) |
+| role | chaîne | obligatoire | (J6a) rôle accordé (`cabine` ou `instructeur`) |
+
+J6a : `scenario` donne le nom et le titre de la préparation ou de l'exercice en cours.
 
 Le champ `prediction` (objet `{horizon, echantillon}` ou null) des serveurs 0.4.0 à 0.6.0 est retiré en 0.7.0 avec le
 prédicteur dynamique (décision d'ETDEL du 27/10/2026 : le serveur est le monde réel simulé en direct ; le prédicteur
@@ -373,6 +510,23 @@ est celle de la 0.4.0. Un navire à pas fixe sans safran nommé est décrit sans
 `P_D_max` et `regime` de ses hélices, `safrans`, `pas` de son transmetteur) : sa description est celle de la 0.5.0, à
 l'octet près.
 
+### salle
+
+```json
+{"type": "salle", "etat": "preparation", "navire": "eflexer", "preparation": {...}, "cabines": [{"navire": "eflexer", "cabine": "Cabine 1", "fenetres": 2}], "bibliotheque": {"zones": [{"nom": "essai", "titre": "..."}], "navires": [{"modele": "ferry_eflexer", "titre": "..."}], "scenarios": [{"nom": "accostage_rade", "titre": "..."}]}}
+```
+
+(J6a) État de la salle, vu par la session qui le reçoit : à l'ouverture (après navires), puis à toutes les sessions à
+chaque changement (préparation, scénario chargé, lancement, arrêt, choix ou départ d'une fenêtre de cabine).
+
+| Champ | Type | Présence (défaut) | Sens |
+|---|---|---|---|
+| etat | chaîne | obligatoire | état de l'exercice, l'un de `ETATS_EXERCICE` (`preparation`, `en_cours`) |
+| navire | chaîne | facultatif (`""`) | navire conduit par cette session (cabine) ; `""` : aucun |
+| preparation | objet (voir le message `preparation`, les quatre coordonnées obligatoires) | obligatoire | préparation en vigueur : situation de départ de l'exercice en préparation ou en cours |
+| cabines | tableau d'objets `{navire, cabine, fenetres}` | facultatif (`[]`) | navires attribués à une cabine, dans l'ordre de la préparation : `navire`, `cabine` (chaînes, obligatoires), `fenetres` (entier, obligatoire : fenêtres de cabine connectées qui le suivent) |
+| bibliotheque | objet `{zones, navires, scenarios}` | facultatif (trois tableaux vides) | pour le poste instructeur : `zones` et `scenarios` : `{nom, titre}` (`titre` facultatif, la valeur de `nom`) ; `navires` : `{modele, titre}` (`titre` facultatif, la valeur de `modele`) ; chaque tableau facultatif (`[]`) |
+
 ### accuse
 
 ```json
@@ -385,6 +539,9 @@ l'octet près.
 | id | entier ou null | facultatif (`null`) | id du message accepté |
 | ordres | objet (nom de commande → nombre) ou null | facultatif (`null`) | en réponse à `ordres` : valeurs retenues après développement des ordres sans suffixe (navire à pièces nommées : § 5) et bornage, telles qu'elles s'appliqueront |
 | environnement | réglages ou null | facultatif (`null`) | en réponse à `environnement` : vent et courant retenus après bornage, tous deux : la cible, que les valeurs effectives de l'état atteignent en 60 s de temps simulé (0.6.0, § 8) |
+| navire | chaîne ou null | facultatif (`null`) | (J6a) en réponse à `cabine` : le navire désormais conduit |
+
+J6a : `preparation`, `exercice`, `liberer` et `scenario` sont accusés par `{"type": "accuse", "id": …}` seul.
 
 ### erreur
 
@@ -505,6 +662,8 @@ Chaque navire :
 | hsq | nombre ou null | facultatif (`null`) | (0.10.0) m, hauteur sous quille : plus petite hauteur d'eau aux cinq points de carène (avant, milieu, arrière, flancs) moins le tirant d'eau du navire et le squat ; négative : navire échoué (alerte `echouage`) ; au centimètre ; absent en eau profonde |
 | squat | nombre ou null | facultatif (`null`) | (0.10.0) m, enfoncement de squat (Barrass), au centimètre ; absent en eau profonde et quand il est nul à cette précision |
 | alertes | tableau de chaînes | obligatoire | parmi `ALERTES` ; vide en temps normal |
+| fige | objet `{cause, objet}` ou null | facultatif (`null`) | (J6a) navire figé par un contact (docs/10 § 5.10) : `cause` (chaîne, l'une de `CAUSES_FIGEAGE` : `echouage`, `abordage`, `defense` (défense chargée au-delà de son énergie nominale), `ouvrage` (ouvrage sans défense heurté) ; une autre cause est lue telle quelle), `objet` (chaîne : navire, défense ou ouvrage touché) ; publié seulement pour un navire figé, qui garde sa position et son cap, vitesses nulles, ordres refusés, jusqu'à sa libération par l'instructeur |
+| en_service | entier ou null | facultatif (`null`) | (J6a) nombre de propulseurs d'étrave en service (commande commune `propulseurs_en_service`) ; publié pour un navire à deux propulseurs ou plus seulement (tous en service tant qu'aucun ordre n'a été donné) |
 
 - Le client écarte un état dont le pas est inférieur au dernier reçu (datagrammes déréglés) ; un pas égal est normal
   en pause.
@@ -581,13 +740,22 @@ par le poste à partir de `u`, `v`, `r` et du cap de l'état.
 - Déterminisme : la rampe ne dépend que du numéro de pas, de la valeur de départ et de la cible ; le rejeu, qui
   redépose les cibles du journal avant leur pas, la retrouve au bit près, et l'instantané du monde (sauvegarde,
   retour arrière) porte les rampes en cours.
-- Tout client peut régler l'environnement en J1b (droits par rôle avec la station instructeur).
+- J6a (protocole 1) : seul le poste instructeur règle l'environnement (§ 3.1) ; en préparation, son réglage devient
+  l'environnement de départ (sans rampe au lancement).
 
 ## 9. Constantes
 
 | Nom | Valeur | Sens |
 |---|---|---|
-| PROTOCOLE | 0 | version du protocole |
+| PROTOCOLE | 1 | version du protocole (0 jusqu'à la 0.12.0) |
+| ROLES | `cabine`, `instructeur` | rôles d'une session (J6a, `ROLE_CABINE`, `ROLE_INSTRUCTEUR`) |
+| FENETRES, FENETRE_DEFAUT | `tout_en_un`, `ecdis`, `conning`, `vue3d`, `radar` ; `tout_en_un` | rôles de la fenêtre d'une cabine (J6a ; `radar` à venir) |
+| ETATS_EXERCICE | `preparation`, `en_cours` | état de l'exercice (`salle.etat`, J6a) |
+| ACTIONS_EXERCICE, ACTIONS_SCENARIO | `lancer`, `arreter` ; `charger`, `enregistrer` | actions de l'instructeur (J6a) |
+| CAUSES_FIGEAGE | `echouage`, `abordage`, `defense`, `ouvrage` | causes du figeage d'un navire (`etat.navires[].fige.cause`, J6a) |
+| LONGUEUR_CLE | 32 | chiffres hexadécimaux de la clé du poste instructeur (J6a) |
+| COMMANDE_EN_SERVICE | `propulseurs_en_service` | commande commune des propulseurs d'étrave : nombre en service (J6a) |
+| TYPES_INSTRUCTEUR | `simulation`, `environnement`, `preparation`, `exercice`, `liberer`, `scenario` | messages réservés au poste instructeur (J6a) |
 | PORT_TCP_DEFAUT, PORT_UDP_DEFAUT | 47300, 47301 | ports par défaut du serveur |
 | TAILLE_MAX_LIGNE | 65536 | octets d'une ligne TCP, `"\n"` compris |
 | TAILLE_MAX_DATAGRAMME | 8192 | octets d'un datagramme |
@@ -614,7 +782,10 @@ par le poste à partir de `u`, `v`, `r` et du cap de l'état.
 
 ## 10. Bornes et contrôles du serveur
 
-Ce que vérifie le serveur au-delà de la lecture (§ 4.2) : nom de navire et commandes connus (`ordres`, après le
+Ce que vérifie le serveur au-delà de la lecture (§ 4.2) : rôle et clé (bonjour, § 3.1 : `refus`), droits du rôle
+(messages d'instructeur, ordres d'une cabine pour son seul navire, exercice en cours, navire non figé : `erreur`),
+préparation (zone et modèles connus, noms, cabines, position, départ sans contact : `erreur`), nom de navire et
+commandes connus (`ordres`, après le
 développement des ordres sans suffixe pour un navire à pièces nommées), accélération au plus 20 (`simulation`),
 bornage des valeurs (`ordres` : barres, régimes, pas, drapeaux, modes, propulseurs ; `environnement`), jeton
 connu
@@ -674,7 +845,18 @@ d'illustration ensuite, non régénérées) et le refus `etat_gite_chaine` ; `et
 d'illustration ensuite), `etat_echouage` (alerte `echouage`, `hsq` négative, sans `squat` : valeurs d'illustration),
 `zone_bathymetrie` (zone d'illustration à grille de 3 × 3, un chenal) ; refus `etat_sonde_chaine`,
 `zone_bathymetrie_cotes_incompletes`, `zone_bathymetrie_grille_chaine` ; les formes canoniques des trames antérieures
-ont gagné les défauts `sonde`, `hsq`, `squat` (null) et `bathymetrie` (null). Essais : Python,
+ont gagné les défauts `sonde`, `hsq`, `squat` (null) et `bathymetrie` (null). Protocole 1 (0.13.0, J6a) : toutes les
+trames de `bonjour` et de `bienvenue` passent au protocole 1 (`bienvenue` avec `role`), `bonjour_protocole_0` et
+`bienvenue_protocole_0` (anciens clients et serveurs) et `bonjour_protocole_zero_negatif` (protocole 0 écrit −0.0)
+deviennent des refus ; ajouts valides `bonjour_instructeur`, `bonjour_cabine`, `bienvenue_instructeur`, `salle`,
+`salle_minimale`, `cabine`, `accuse_cabine`, `preparation`, `exercice_lancer`, `exercice_arreter`, `liberer`,
+`scenario_charger`, `scenario_enregistrer`, `ordres_propulseurs_en_service`, `etat_fige` (valeurs d'illustration) ;
+refus `preparation_navire_sans_position`, `salle_sans_preparation`, `salle_navire_sans_position`,
+`salle_fenetres_negatif`, `cabine_navire_vide`, `scenario_sans_nom`, `exercice_action_nombre`, `liberer_sans_navire`,
+`bonjour_cle_nombre`, `bienvenue_sans_role`, `etat_fige_sans_cause`, `etat_en_service_non_entier` ;
+`navires_pas_variable` et `etat_pas_variable` régénérés (commande `propulseurs_en_service`, champ `en_service`) ; les
+formes canoniques des trames antérieures ont gagné les défauts `accuse.navire`, `etat.navires[].fige` et `en_service`
+(null), et ceux de `bonjour` (`cle`, `navire`, `fenetre`). Essais : Python,
 `tests/noyau/test_exemples_protocole.py` (toutes les trames valides donnent exactement leur `lu`, toutes les
 invalides sont refusées, chaque nombre est dans le domaine de lecture exacte du § 4.4, et les messages que le
 serveur produit en service se relisent) ; GDScript, `phileas/tests/test_exemples_protocole.gd` (mêmes `lu`, nombres
@@ -691,13 +873,18 @@ rien relire par `json_strict.gd` — chaînes en octets UTF-8, nombres en motifs
 | UDP en paquets binaires (`struct`) à 20–50 Hz | UDP en JSON à 10 Hz (`PERIODE_ETATS`) : un seul codage, lisible et testé des deux côtés par les mêmes trames ; le poste 2D interpole entre deux états. Un état fait environ 650 octets par navire (850 au plus pour un navire à deux lignes d'arbres et un propulseur, 0.5.0 ; 1 200 au plus pour un navire à deux lignes à pas variable, deux safrans séparés et trois propulseurs, 0.6.0 ; 0.7.0 : environ 80 octets de plus pour l'air de lancement et les alarmes, 90 pour les leviers et les modes de deux lignes ; 0.10.0 : 38 octets au plus pour `sonde`, `hsq` et `squat`, arrondis au centimètre pour cela, `squat` omis quand il est nul ; le ferry classe E-Flexer, à 1 189 octets en 0.9.0, atteint 1 216 octets en petits fonds : budget porté à 1 250 octets par navire, six navires de ce genre tiennent toujours dans un datagramme, 280 + 6 × 1 251 = 7 786 octets ; 0.11.0 : visibilité et soleil dans l'en-tête, 366 octets au plus mesurés, budget d'en-tête porté à 380 octets : 380 + 6 × 1 251 = 7 886 octets) : au-delà d'une douzaine de navires (six de ces derniers), il ne tient plus dans un datagramme | choix de la version 0, à revoir avec le protocole enrichi du jalon J6 |
 | Empreinte du paquet de zone vérifiée pour chaque client | Pas de paquet de zone en J1b : la zone synthétique est décrite en entier par le message `zone` | avec le premier paquet de zone (Calais) |
 | Description du navire : dimensions, postes de vue, feux | Dimensions, commandes et transmetteur seulement ; hélices nommées et propulseurs latéraux (0.5.0) ; type et pas des hélices, safrans nommés (0.6.0) ; pas inversé, air de lancement (0.7.0) | postes de vue et feux avec la vue 3D |
-| Rôles : passerelle (un navire), instructeur (tous droits), observateur | Tout client commande tout navire et règle l'environnement | avec la station instructeur |
+| Rôles : passerelle (un navire), instructeur (tous droits), observateur | J6a (protocole 1) : cabine (un navire attribué par l'instructeur, plusieurs fenêtres possibles), poste instructeur ouvert par le serveur avec sa clé (paramètre et suit l'exercice, ne conduit aucun navire) ; pas encore d'observateur (supervision) | observateur avec la console de supervision |
 | Mesures des capteurs, vidéo radar | Absentes : le poste affiche la vérité (avant J8) | jalons J8 et suivants |
 | Diffusion de présence sur le réseau local (option) | Absente : adresse dans `config_locale.toml` | option non planifiée |
 
 ## Références
 
 ### Documents utilisés
+- Décisions d'ETDEL du 28/10/2026 (contenu de J6a) : séparation de Pytheas (serveur et poste instructeur ouvert par le
+  serveur, avec une clé secrète) et de Phileas (cabines élèves), plusieurs navires joués, contacts qui figent un
+  navire et libération par l'instructeur, commande commune des propulseurs d'étrave avec sélecteur du nombre en
+  service, heure de début réglée au poste instructeur pendant la préparation seulement.
+- Python — module `secrets` (clé et jetons, `compare_digest`). https://docs.python.org/3/library/secrets.html
 
 - Cahier des charges de Pytheas (ETDEL, 2026) : § 3 (contraintes), § 4.4 (réseau et protocole), § 4.7 (conventions,
   repères et signes), § 4.8 (déterminisme), § 5.2 (courant), § 5.4 (plusieurs lignes d'arbres, hélices à pas

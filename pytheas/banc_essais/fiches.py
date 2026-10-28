@@ -542,6 +542,10 @@ def calculer_gouverne(f: Fiche) -> None:
         Ligne("Propulseurs d'étrave", f"{len(props)} × {nombre(float(props[0]['poussee_max_N']) / 1000, 0)} kN "
                                       f"(total {nombre(total / 1000, 0)} kN), montée en "
                                       f"{nombre(float(props[0]['temps_montee_s']), 0)} s", True),
+        # J6a (demande d'ETDEL) : commande commune des propulseurs d'étrave, nombre en service choisi au pupitre.
+        Ligne("Commande", ("ordre commun à tous les propulseurs en service, de 1 à "
+                           f"{len(props)} en service (sélecteur au pupitre)") if len(props) > 1
+              else "un levier, de −100 à +100 %"),
         Ligne("Efficacité en route", "réduite à 25 % (effort latéral) dès Fn = 0,1, soit "
                                      f"{nombre(0.1 * math.sqrt(9.80665 * f.dimensions['Lpp']) / NOEUD, 1)} nœuds",
               f.estime),

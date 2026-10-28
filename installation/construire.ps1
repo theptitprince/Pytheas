@@ -1,15 +1,26 @@
-﻿# ETDEL © 2026 — construction des exécutables : Pytheas.exe (PyInstaller) et Phileas.exe (export Godot)
+﻿# ETDEL © 2026 — construction en deux dossiers : dist\Pytheas (serveur, instructeur) et dist\Phileas (cabine)
 #
 # Lancé par construire.bat (double-clic), ou directement, depuis n'importe quel dossier :
 #   powershell -NoProfile -ExecutionPolicy Bypass -File installation\construire.ps1 [-SansFiches]
 #
-# Résultat dans dist\Pytheas\ (ignoré par git), dossier autonome à copier tel quel :
-#   Pytheas.exe                  lanceur, serveur et banc d'essais (mêmes sous-commandes que python -m pytheas)
+# Résultat en deux dossiers (ignorés par git), chacun autonome et copiable tel quel sur un autre PC (J6a, demande
+# d'ETDEL du 28/10/2026) :
+# dist\Pytheas\ : le serveur et le poste instructeur (PC de l'instructeur)
+#   Pytheas.exe                  lanceur (serveur et poste instructeur), serveur, banc d'essais et rejeu (mêmes
+#                                sous-commandes que python -m pytheas) ; Pytheas.exe sans argument démarre le serveur
+#                                en préparation, qui ouvre le poste instructeur
+#   Pytheas-Instructeur.exe      poste instructeur exporté par Godot (même projet que Phileas, préréglage
+#                                « Pytheas Instructeur », scène instructeur/instructeur.tscn), ouvert par le serveur
 #   _internal\                   Python et les bibliothèques (PyInstaller, mode onedir)
 #   bibliotheque\                navires, scénarios et zone.toml de chaque zone (jamais paquet\ : données tierces)
 #   config_locale.exemple.toml   à copier en config_locale.toml pour régler ce poste
-#   Phileas.exe                  poste exporté par Godot, si ses modèles d'export sont installés
 #   fiches\                      fiches PDF de manœuvre des navires joués (J5b), sauf avec -SansFiches
+# dist\Phileas\ : la cabine élève seule (un PC par cabine, ou le même PC)
+#   Phileas.exe                  cabine exportée par Godot (préréglage « Windows Desktop ») : écran d'accueil (adresse du
+#                                serveur, navire, rôle de la fenêtre) ou options --serveur, --navire, --role
+#   LISEZMOI.txt                 lancement et options de la cabine
+# Les deux exportations Godot demandent ses modèles d'export de la même version ; sans eux, seul dist\Pytheas\ est
+# construit, sans son poste instructeur (le bilan dit comment y remédier).
 # PyInstaller recrée dist\Pytheas\ à chaque construction ; un config_locale.toml et un dossier enregistrements\
 # (rapports du banc d'essais de Pytheas.exe) qu'on y a posés sont gardés.
 #
@@ -22,11 +33,13 @@
 #   4. contrôle : dist\Pytheas\Pytheas.exe --version ;
 #   4 bis. fiches des navires (jalon J5b) : dist\Pytheas\Pytheas.exe banc_essais --fiches --sortie dist\Pytheas\fiches,
 #      valeurs recalculées par l'exécutable construit (quelques minutes ; -SansFiches pour s'en passer) ;
-#   5. export de Phileas, si Godot et ses modèles d'export de la même version sont installés : Godot est cherché
-#      comme le fait le lanceur ([chemins] godot de config_locale.toml, variable GODOT_PYTHEAS, « godot » du
-#      PATH) ; installation\export_presets.modele.cfg est copié en phileas\export_presets.cfg, puis
-#      godot --headless --path phileas --import (première importation des ressources), puis
-#      godot --headless --path phileas --export-debug "Windows Desktop" dist\Pytheas\Phileas.exe.
+#   5. export du poste instructeur et de la cabine, si Godot et ses modèles d'export de la même version sont
+#      installés : Godot est cherché comme le fait le lanceur ([chemins] godot de config_locale.toml, variable
+#      GODOT_PYTHEAS, « godot » du PATH) ; installation\export_presets.modele.cfg est copié en
+#      phileas\export_presets.cfg, puis godot --headless --path phileas --import (première importation des
+#      ressources), puis godot --headless --path phileas --export-debug "Pytheas Instructeur"
+#      dist\Pytheas\Pytheas-Instructeur.exe, et --export-debug "Windows Desktop" dist\Phileas\Phileas.exe
+#      (dist\Phileas\ vidé avant).
 #      Export de débogage, pas de publication : seul le modèle de débogage signale les erreurs de script GDScript
 #      (SCRIPT ERROR et pile d'appels sur la sortie d'erreur, donc dans poste.log par le lanceur, et dans
 #      user://logs/godot.log) et interrompt la fonction fautive ; le modèle de publication les tait toutes et
@@ -49,7 +62,9 @@ $dist = Join-Path $racine 'dist'
 $sortie = Join-Path $dist 'Pytheas'
 $pytheasExe = Join-Path $sortie 'Pytheas.exe'
 $phileas = Join-Path $racine 'phileas'
-$phileasExe = Join-Path $sortie 'Phileas.exe'
+$sortiePhileas = Join-Path $dist 'Phileas'
+$phileasExe = Join-Path $sortiePhileas 'Phileas.exe'
+$instructeurExe = Join-Path $sortie 'Pytheas-Instructeur.exe'
 $entree = Join-Path $PSScriptRoot 'pytheas_exe.py'
 $modelePreset = Join-Path $PSScriptRoot 'export_presets.modele.cfg'
 $aideDependances = 'installation\installer_dependances.bat'
@@ -124,9 +139,24 @@ function CopierBibliotheque {
     return "$navires navire(s), $scenarios scénario(s), $zones zone(s), config_locale.exemple.toml"
 }
 
+function ExporterGodot([string]$godot, [string]$preset, [string]$cible) {
+    # Exporte un préréglage du projet phileas vers $cible ; rend $null si c'est fait, sinon le motif de l'échec.
+    Write-Host "Export de $cible ($preset)..."
+    $code = Executer $godot @('--headless', '--path', $phileas, '--export-debug', $preset, $cible)
+    if ($code -ne 0 -or -not (Test-Path -LiteralPath $cible -PathType Leaf)) {
+        # Un export raté peut laisser un exécutable incomplet, et les données en cours d'intégration (.tmp).
+        foreach ($extension in '.exe', '.pck', '.tmp') {
+            Remove-Item -LiteralPath ([IO.Path]::ChangeExtension($cible, $extension)) -Force -ErrorAction SilentlyContinue
+        }
+        return "échec de l'export « $preset » par Godot (code $code) : voir les messages ci-dessus."
+    }
+    return $null
+}
+
 function ExporterPhileas {
-    # Exporte Phileas.exe à côté de Pytheas.exe. Rend @{ Etat = texte du bilan ; Echec = $true si l'export a été
-    # tenté et a échoué }. Godot ou modèles d'export absents : pas d'échec, l'état dit comment y remédier.
+    # Exporte Pytheas-Instructeur.exe (dist\Pytheas) et Phileas.exe (dist\Phileas). Rend @{ Etat = texte du bilan ;
+    # Echec = $true si l'export a été tenté et a échoué }. Godot ou modèles d'export absents : pas d'échec, l'état dit
+    # comment y remédier.
     Write-Host "Recherche de Godot, comme le lanceur..."
     $godot = LireLigne $python @('-c', 'from pytheas.lanceur import afficher_godot; raise SystemExit(afficher_godot())')
     if (-not $godot) {
@@ -156,17 +186,15 @@ function ExporterPhileas {
     if ($code -ne 0) {
         return @{ Echec = $true; Etat = "échec de l'importation des ressources par Godot (code $code) : voir les messages ci-dessus." }
     }
-    Write-Host "Export de Phileas.exe..."
-    $code = Executer $godot @('--headless', '--path', $phileas, '--export-debug', 'Windows Desktop', $phileasExe)
-    if ($code -ne 0 -or -not (Test-Path -LiteralPath $phileasExe -PathType Leaf)) {
-        # Un export raté peut laisser un Phileas.exe incomplet, que le lanceur prendrait pour le poste, et les données
-        # en cours d'intégration (Phileas.tmp).
-        foreach ($extension in '.exe', '.pck', '.tmp') {
-            Remove-Item -LiteralPath ([IO.Path]::ChangeExtension($phileasExe, $extension)) -Force -ErrorAction SilentlyContinue
-        }
-        return @{ Echec = $true; Etat = "échec de l'export par Godot (code $code) : voir les messages ci-dessus." }
-    }
-    return @{ Echec = $false; Etat = "construit : $phileasExe" }
+    $motif = ExporterGodot $godot 'Pytheas Instructeur' $instructeurExe
+    if ($motif) { return @{ Echec = $true; Etat = "poste instructeur : $motif" } }
+    # dist\Phileas : recréé à chaque construction (une cabine autonome, rien d'autre que son exécutable et sa notice).
+    if (Test-Path -LiteralPath $sortiePhileas) { Remove-Item -LiteralPath $sortiePhileas -Recurse -Force }
+    New-Item -ItemType Directory -Force -Path $sortiePhileas | Out-Null
+    $motif = ExporterGodot $godot 'Windows Desktop' $phileasExe
+    if ($motif) { return @{ Echec = $true; Etat = "cabine : $motif" } }
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'LISEZMOI_PHILEAS.txt') -Destination (Join-Path $sortiePhileas 'LISEZMOI.txt') -Force
+    return @{ Echec = $false; Etat = "construits : $instructeurExe et $phileasExe" }
 }
 
 Write-Host "=== Pytheas : construction des exécutables ===`n"
@@ -252,19 +280,19 @@ try {
     }
 
     # --- 5. Phileas.exe -----------------------------------------------------------------------
-    Write-Host "`nExport de Phileas..."
+    Write-Host "`nExport du poste instructeur et de la cabine Phileas..."
     $phileasResultat = ExporterPhileas
 
     Write-Host "`n=== Bilan ==="
     Write-Host "  Pytheas.exe  : construit : $pytheasExe ($versionPytheas)"
     Write-Host "  Bibliothèque : $bibliotheque"
     Write-Host "  Fiches       : $fichesEtat"
-    Write-Host "  Phileas.exe  : $($phileasResultat.Etat)"
-    Write-Host "`nDossier autonome, à copier tel quel : $sortie"
-    if (Test-Path -LiteralPath $phileasExe -PathType Leaf) {
-        Write-Host "Lancer : Pytheas.exe (serveur puis poste) ; Pytheas.exe --liste (scénarios)."
-    } else {
-        Write-Host "Sans Phileas.exe, Pytheas.exe ne lance que le serveur seul : Pytheas.exe --sans-poste."
+    Write-Host "  Godot        : $($phileasResultat.Etat)"
+    Write-Host "`nDeux dossiers autonomes, à copier tels quels :"
+    Write-Host "  $sortie : serveur et poste instructeur ; lancer Pytheas.exe (le serveur ouvre le poste instructeur)."
+    Write-Host "  $sortiePhileas : cabine élève ; lancer Phileas.exe (sur ce PC ou un autre), qui se connecte au serveur."
+    if (-not (Test-Path -LiteralPath $instructeurExe -PathType Leaf)) {
+        Write-Host "Sans Pytheas-Instructeur.exe, Pytheas.exe ne lance que le serveur seul : Pytheas.exe --sans-instructeur."
     }
     if ($phileasResultat.Echec -or $fichesEchec) { exit 1 }
     exit 0

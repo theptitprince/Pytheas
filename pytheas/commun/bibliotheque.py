@@ -232,12 +232,17 @@ DEBUT_DEFAUT = "2026-06-21T10:00:00Z"
 _CLES_POSTES_DE_VUE = ("x", "y_aileron", "hauteur_oeil")
 _CLES_SILHOUETTE = ("L_OA", "franc_bord", "chateau_arriere", "chateau_avant", "chateau_hauteur")
 _CLES_FEU = ("hauteur", "caractere", "couleur", "phases", "portee_milles", "secteurs")
+# J6a : fiche physique d'une défense dans [[ouvrages]] (genre = "defense") : énergie nominale (kJ), écrasement nominal
+# (m, au plus la largeur de la défense), coefficient de frottement ; facultatives (défauts : physique/contact.py).
+_CLES_DEFENSE_PHYSIQUE = ("energie_kJ", "ecrasement_m", "frottement")
 # [environnement] : clé → vitesse maximale en nœuds (bornes du protocole), None pour une direction en degrés.
 _CLES_ENVIRONNEMENT = {"vent_noeuds": VENT_MAX / NOEUD, "vent_direction_deg": None,
                        "courant_noeuds": COURANT_MAX / NOEUD, "courant_direction_deg": None}
 _CLES_NAVIRE_SCENARIO = ("nom", "modele", "joue", "lat", "lon", "cap_vrai_deg", "vitesse_noeuds")
 _CLES_NAVIRE_SCENARIO_FACULTATIVES = ("barre_deg", "regime", "regime_tr_min", "regimes_tr_min", "pas", "drapeaux",
-                                      "propulseurs", "mode")
+                                      "propulseurs", "mode", "cabine")
+# J6a : cabine par défaut d'un navire joué sans clé cabine : « Cabine <i> », i rang parmi les navires joués (1, 2…).
+PREFIXE_CABINE = "Cabine"
 _CLES_REGIME_SCENARIO = ("regime", "regime_tr_min", "regimes_tr_min", "pas")     # exactement l'une des quatre
 
 # Nom d'une hélice, d'un safran ou d'un propulseur latéral (0.5.0, safrans 0.6.0) : il entre dans le nom d'une
@@ -870,7 +875,8 @@ def _verifier_decor(v: _Verification, donnees: dict, noms_balises: set[str]) -> 
         amer["base"] = v.nombre(f"{lieu} base", amer.get("base", 0.0), 0.0)
         v.nombre(f"{lieu} hauteur", amer["hauteur"], 0.0, bas_exclu=True)
     for section, minimum, cles in (("batiments", 3, ("nom", "genre", "base", "hauteur", "points")),
-                                   ("ouvrages", 2, ("nom", "genre", "base", "hauteur", "largeur", "points"))):
+                                   ("ouvrages", 2, ("nom", "genre", "base", "hauteur", "largeur", "points")
+                                    + _CLES_DEFENSE_PHYSIQUE)):
         donnees[section] = v.liste_tables(f"[[{section}]]", donnees.get(section, []))
         for numero, objet in enumerate(donnees[section], start=1):
             lieu = f"[[{section}]] n° {numero}"
@@ -882,6 +888,15 @@ def _verifier_decor(v: _Verification, donnees: dict, noms_balises: set[str]) -> 
             v.nombre(f"{lieu} hauteur", objet["hauteur"], 0.0, bas_exclu=True)
             if section == "ouvrages":
                 v.nombre(f"{lieu} largeur", objet["largeur"], 0.0, bas_exclu=True)
+                # J6a : fiche physique d'une défense (facultative ; défauts ESTIME de physique/contact.py).
+                for cle in _CLES_DEFENSE_PHYSIQUE:
+                    if cle in objet:
+                        if objet["genre"] != "defense":
+                            raise v.erreur(f"{lieu} {cle} : réservé aux défenses (genre = \"defense\")")
+                        v.nombre(f"{lieu} {cle}", objet[cle], 0.0, bas_exclu=cle != "frottement")
+                if "ecrasement_m" in objet and objet["ecrasement_m"] > objet["largeur"]:
+                    raise v.erreur(f"{lieu} ecrasement_m = {objet['ecrasement_m']!r} : au plus la largeur "
+                                   f"({objet['largeur']!r} m) de la défense")
             _verifier_points(v, lieu, objet["points"], minimum)
     donnees["alignements"] = v.liste_tables("[[alignements]]", donnees.get("alignements", []))
     for numero, alignement in enumerate(donnees["alignements"], start=1):
@@ -1034,7 +1049,9 @@ def lire_scenario(nom_ou_chemin: str | Path) -> dict:
     """Données d'un scénario, par son nom (fichier de `scenarios/` sans extension) ou par son chemin.
 
     Rend les données complétées : [identite] description (""), [simulation] acceleration (1.0) et pause (false),
-    [environnement] (chaque clé à 0.0, section absente comprise), barre_deg (0.0) de chaque navire.
+    [environnement] (chaque clé à 0.0, section absente comprise), barre_deg (0.0) de chaque navire ; J6a : cabine de
+    chaque navire (« Cabine <rang parmi les joués> » pour un navire joué sans cabine, "" pour un navire non joué).
+    Nombre de navires joués : zéro ou plus (J6a ; un seul avant).
     """
     chemin = _resoudre(nom_ou_chemin, chemin_scenario)
     donnees = _lire_toml(chemin, "scénario")
@@ -1093,6 +1110,12 @@ def lire_scenario(nom_ou_chemin: str | Path) -> dict:
         v.chaine(f"{lieu} modele", navire["modele"])
         if v.booleen(f"{lieu} joue", navire["joue"]):
             joues.append(nom)
+            # J6a : cabine du navire joué (« Cabine <rang> » par défaut).
+            navire["cabine"] = v.chaine(f"{lieu} cabine", navire.get("cabine", f"{PREFIXE_CABINE} {len(joues)}"))
+        elif navire.get("cabine", "") != "":
+            raise v.erreur(f"{lieu} cabine = {navire['cabine']!r} : seul un navire joué (joue = true) a une cabine")
+        else:
+            navire["cabine"] = ""
         v.latitude(f"{lieu} lat", navire["lat"])
         v.longitude(f"{lieu} lon", navire["lon"])
         v.nombre(f"{lieu} cap_vrai_deg", navire["cap_vrai_deg"], 0.0, 360.0, haut_exclu=True)
@@ -1119,8 +1142,11 @@ def lire_scenario(nom_ou_chemin: str | Path) -> dict:
         if "propulseurs" in navire:
             _verifier_table_de_noms(v, f"{lieu} propulseurs", navire["propulseurs"], -ORDRE_PROPULSEUR_MAX,
                                     ORDRE_PROPULSEUR_MAX, vide_permise=True)
-    if len(joues) != 1:
-        raise v.erreur(f"exactement un navire joué attendu (joue = true) ; lus : {joues or 'aucun'}")
+    # J6a : plusieurs navires joués (une cabine chacun), ou aucun ; deux navires ne partagent pas une cabine.
+    cabines = [navire["cabine"] for navire in navires if navire["joue"]]
+    doubles = sorted({cabine for cabine in cabines if cabines.count(cabine) > 1})
+    if doubles:
+        raise v.erreur(f"cabine attribuée à plusieurs navires : {', '.join(doubles)}")
     return donnees
 
 

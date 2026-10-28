@@ -1,0 +1,5 @@
+{
+  "description": "J6a : nombre de fenêtres négatif",
+  "trame": "{\"type\":\"salle\",\"etat\":\"en_cours\",\"preparation\":{\"nom\":\"x\",\"zone\":\"essai\",\"debut\":\"d\",\"environnement\":{\"vent\":{\"vitesse\":10.2888888889,\"direction\":4.71238898038},\"courant\":{\"vitesse\":0.5,\"direction\":1.57079632679},\"visibilite\":18520},\"navires\":[]},\"cabines\":[{\"navire\":\"a\",\"cabine\":\"Cabine 1\",\"fenetres\":-1}]}",
+  "motif": "entier de 0 à ENTIER_MAX attendu"
+}

@@ -1,4 +1,4 @@
-# ETDEL © 2026 — protocole réseau v0 côté Phileas : constantes, messages du client, lecture contrôlée des messages
+# ETDEL © 2026 — protocole réseau v1 côté Phileas : constantes, messages du client, lecture contrôlée des messages
 #
 # Pendant GDScript de pytheas/commun/protocole.py. La spécification normative est
 # pytheas/commun/PROTOCOLE_RESEAU.md (transport, codage, déroulement, champs, unités, règles de lecture, forme
@@ -41,13 +41,16 @@
 # plus que la RFC et lit une part des nombres à quelques unités du dernier rang du double le plus proche : mesures
 # dans json_strict.gd). Tous les nombres sont des flottants : les entiers du protocole (pas, id, numéros, ports)
 # sont vérifiés entiers de 0 à ENTIER_MAX, puis convertis.
+# J6a (0.13.0, protocole 1, incompatible) : rôles (cabine, instructeur avec sa clé secrète), navire demandé et rôle
+# de la fenêtre dans bonjour ; bienvenue.role ; messages cabine, preparation, exercice, liberer, scenario (client) et
+# salle (serveur) ; accuse.navire ; etat.navires[].fige (navire figé par un contact : cause et objet touché).
 # Un type de message inconnu reçu par le client est ignoré (ajout compatible d'un serveur plus récent).
 # Unités : SI, radians, tr/s ; positions (n, e) du plan de calcul en m, WGS84 en degrés.
 class_name Protocole
 extends RefCounted
 
 # --- Constantes (mêmes noms et valeurs que pytheas/commun/protocole.py) ----------------------
-const PROTOCOLE := 0
+const PROTOCOLE := 1
 const PORT_TCP_DEFAUT := 47300
 const PORT_UDP_DEFAUT := 47301
 const TAILLE_MAX_LIGNE := 65536         # octets, ligne TCP avec son "\n"
@@ -91,6 +94,9 @@ const COMMANDE_BARRE := "barre"
 const COMMANDE_REGIME := "regime"
 const COMMANDE_PAS := "pas"
 const COMMANDE_PROPULSEUR := "propulseur"
+## J6a : commande commune des propulseurs d'étrave : nombre de propulseurs en service (entier, navire à deux
+## propulseurs ou plus) ; l'ordre commun « propulseur » va aux k premiers, les autres restent à 0.
+const COMMANDE_EN_SERVICE := "propulseurs_en_service"
 const PREFIXE_REGIME := "regime_"
 const PREFIXE_PROPULSEUR := "propulseur_"
 const PREFIXE_PAS := "pas_"
@@ -125,10 +131,18 @@ const AU_REVOIR := "au_revoir"
 const FIN := "fin"
 const ABONNEMENT := "abonnement"
 const ETAT := "etat"
+## J6a (protocole 1).
+const CABINE := "cabine"
+const PREPARATION := "preparation"
+const EXERCICE := "exercice"
+const LIBERER := "liberer"
+const SCENARIO := "scenario"
+const SALLE := "salle"
 
 ## Types de messages selon leur transport (spécification § 5 à 7).
-const TYPES_CLIENT_TCP: Array[String] = [BONJOUR, ORDRES, SIMULATION, ENVIRONNEMENT, AU_REVOIR]
-const TYPES_SERVEUR_TCP: Array[String] = [BIENVENUE, REFUS, ZONE, NAVIRES, ACCUSE, ERREUR, FIN]
+const TYPES_CLIENT_TCP: Array[String] = [BONJOUR, ORDRES, SIMULATION, ENVIRONNEMENT, AU_REVOIR, CABINE, PREPARATION,
+		EXERCICE, LIBERER, SCENARIO]
+const TYPES_SERVEUR_TCP: Array[String] = [BIENVENUE, REFUS, ZONE, NAVIRES, SALLE, ACCUSE, ERREUR, FIN]
 const TYPES_UDP: Array[String] = [ABONNEMENT, ETAT]
 
 ## Balisage AISM, région A (§ 7).
@@ -150,7 +164,29 @@ const ALARMES_MACHINE: Array[String] = [AIR_BAS, LANCEMENT_REFUSE]
 
 ## Identité de ce client dans le message bonjour.
 const CLIENT := "phileas"
-const ROLE_POSTE := "poste"
+## J6a : rôles d'une session (bonjour.role) ; le poste instructeur présente la clé secrète du serveur.
+const ROLE_CABINE := "cabine"
+const ROLE_INSTRUCTEUR := "instructeur"
+const ROLES: Array[String] = [ROLE_CABINE, ROLE_INSTRUCTEUR]
+## J6a : rôles d'une fenêtre de cabine (bonjour.fenetre) ; radar : rôle à venir, pas encore disponible.
+const FENETRE_TOUT_EN_UN := "tout_en_un"
+const FENETRE_ECDIS := "ecdis"
+const FENETRE_CONNING := "conning"
+const FENETRE_VUE3D := "vue3d"
+const FENETRE_RADAR := "radar"
+const FENETRES: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_ECDIS, FENETRE_CONNING, FENETRE_VUE3D, FENETRE_RADAR]
+const FENETRE_DEFAUT := FENETRE_TOUT_EN_UN
+## J6a : état de l'exercice (salle.etat), actions de l'instructeur, causes du figeage d'un navire.
+const EXERCICE_PREPARATION := "preparation"
+const EXERCICE_EN_COURS := "en_cours"
+const ETATS_EXERCICE: Array[String] = [EXERCICE_PREPARATION, EXERCICE_EN_COURS]
+const ACTION_LANCER := "lancer"
+const ACTION_ARRETER := "arreter"
+const ACTIONS_EXERCICE: Array[String] = [ACTION_LANCER, ACTION_ARRETER]
+const ACTION_CHARGER := "charger"
+const ACTION_ENREGISTRER := "enregistrer"
+const ACTIONS_SCENARIO: Array[String] = [ACTION_CHARGER, ACTION_ENREGISTRER]
+const CAUSES_FIGEAGE: Array[String] = ["echouage", "abordage", "defense", "ouvrage"]
 
 const JsonStrict := preload("res://reseau/json_strict.gd")
 
@@ -168,7 +204,8 @@ class Bienvenue:
 	var periode_etats := 0.0       # s d'horloge entre deux états publiés
 	var scenario_nom := ""
 	var scenario_titre := ""
-	var navire_joue := ""
+	var navire_joue := ""          # navire conduit par la session ; "" : aucun (instructeur, cabine en attente)
+	var role := ROLE_CABINE        # J6a : rôle accordé par le serveur
 
 
 ## Polygone de terre simple, fermé implicitement, sens quelconque.
@@ -434,6 +471,16 @@ class EtatNavire:
 	var hsq := NAN
 	var squat := NAN
 	var alertes := PackedStringArray()
+	## J6a : navire figé par un contact (échouage, abordage, défense, ouvrage) ; "" : il ne l'est pas.
+	var fige_cause := ""
+	var fige_objet := ""
+	## J6a : nombre de propulseurs latéraux en service (commande commune) ; −1 : non publié (navire à moins de deux
+	## propulseurs, serveur antérieur).
+	var en_service := -1
+
+	## Vrai si le navire est figé (contact qui l'a arrêté, en attente de sa libération par l'instructeur).
+	func fige() -> bool:
+		return not fige_cause.is_empty()
 
 	## Convergence des méridiens γ = cap vrai − cap grille, ramenée dans ]−π, π].
 	func convergence() -> float:
@@ -523,6 +570,67 @@ class Accuse:
 	var ordres := {}               # nom de commande → valeur retenue ; vide hors réponse à ordres
 	## Vent et courant retenus (après bornage) en réponse à un message environnement ; null sinon.
 	var environnement: ReglagesEnvironnement = null
+	## J6a : navire retenu en réponse à un message cabine ; "" sinon.
+	var navire := ""
+
+
+## J6a : navire de la préparation de l'exercice (salle.preparation.navires) : position de départ (WGS84 et plan de
+## calcul), cap vrai (rad), vitesse (m/s), cabine attribuée ("" : navire non joué).
+class NavirePrepare:
+	var nom := ""
+	var modele := ""
+	var titre := ""
+	var cabine := ""
+	var lat := 0.0
+	var lon := 0.0
+	var n := 0.0
+	var e := 0.0
+	var cap := 0.0
+	var vitesse := 0.0
+
+
+## J6a : préparation de l'exercice (situation de départ) telle que la tient le serveur.
+class Preparation:
+	var nom := ""
+	var titre := ""
+	var zone := ""
+	var debut := ""                 # ISO 8601
+	var environnement := ReglagesEnvironnement.new(Fluide.new(), Fluide.new())
+	var navires: Array[NavirePrepare] = []
+
+	func navire(nom_navire: String) -> NavirePrepare:
+		for prepare in navires:
+			if prepare.nom == nom_navire:
+				return prepare
+		return null
+
+
+## J6a : navire attribué à une cabine, et nombre de fenêtres connectées qui le suivent.
+class CabineSalle:
+	var navire := ""
+	var cabine := ""
+	var fenetres := 0
+
+
+## J6a : salle : état de l'exercice, préparation, cabines, bibliothèque ; `navire` : celui de cette session.
+class Salle:
+	var etat := EXERCICE_PREPARATION
+	var navire := ""
+	var preparation := Preparation.new()
+	var cabines: Array[CabineSalle] = []
+	var zones: Array[Dictionary] = []          # {"nom", "titre"}
+	var modeles: Array[Dictionary] = []        # {"modele", "titre"}
+	var scenarios: Array[Dictionary] = []      # {"nom", "titre"}
+
+	func en_cours() -> bool:
+		return etat == EXERCICE_EN_COURS
+
+	## Cabine attribuée au navire `nom`, null s'il n'est pas attribué.
+	func cabine(nom: String) -> CabineSalle:
+		for c in cabines:
+			if c.navire == nom:
+				return c
+		return null
 
 
 ## erreur : message refusé par le serveur.
@@ -830,9 +938,40 @@ static func decoder(octets: PackedByteArray, lecteur: Lecteur) -> Dictionary:
 
 # --- Messages du client ------------------------------------------------------------------------
 
-## bonjour : premier message de la session.
-static func bonjour(version: String) -> Dictionary:
-	return {"type": BONJOUR, "protocole": PROTOCOLE, "client": CLIENT, "version": version, "role": ROLE_POSTE}
+## bonjour : premier message de la session (J6a : rôle, clé de l'instructeur, navire demandé, rôle de la fenêtre).
+static func bonjour(version: String, role := ROLE_CABINE, cle := "", navire := "", fenetre := FENETRE_DEFAUT) -> Dictionary:
+	var message := {"type": BONJOUR, "protocole": PROTOCOLE, "client": CLIENT, "version": version, "role": role,
+			"fenetre": fenetre}
+	if not cle.is_empty():
+		message["cle"] = cle
+	if not navire.is_empty():
+		message["navire"] = navire
+	return message
+
+
+## J6a, cabine : la session conduit désormais le navire `navire` (attribué à une cabine).
+static func cabine(id: int, navire: String) -> Dictionary:
+	return {"type": CABINE, "id": id, "navire": navire}
+
+
+## J6a, instructeur : préparation de l'exercice (objet de salle.preparation ; navires par lat et lon, ou n et e).
+static func preparation(id: int, contenu: Dictionary) -> Dictionary:
+	return {"type": PREPARATION, "id": id, "preparation": contenu}
+
+
+## J6a, instructeur : lancer ou arrêter l'exercice (ACTIONS_EXERCICE).
+static func exercice(id: int, action: String) -> Dictionary:
+	return {"type": EXERCICE, "id": id, "action": action}
+
+
+## J6a, instructeur : libérer un navire figé.
+static func liberer(id: int, navire: String) -> Dictionary:
+	return {"type": LIBERER, "id": id, "navire": navire}
+
+
+## J6a, instructeur : charger un scénario de la bibliothèque, ou y enregistrer la préparation (ACTIONS_SCENARIO).
+static func scenario(id: int, action: String, nom: String, titre := "", remplacer := false) -> Dictionary:
+	return {"type": SCENARIO, "id": id, "action": action, "nom": nom, "titre": titre, "remplacer": remplacer}
 
 
 ## ordres : seules les commandes présentes changent (valeurs SI : barre en rad, régimes en tr/s, propulseurs en
@@ -930,6 +1069,22 @@ static func forme_canonique(m: Dictionary, l: Lecteur) -> Dictionary:
 			resultat = {"type": ABONNEMENT, "session": l.texte(m, "session")}
 		ETAT:
 			resultat = _canonique_etat(m, l)
+		CABINE:
+			resultat = {"type": CABINE, "id": l.entier_ou_null_facultatif(m, "id"),
+					"navire": _texte_non_vide(m, "navire", l)}
+		PREPARATION:
+			var id_preparation: Variant = l.entier_ou_null_facultatif(m, "id")
+			resultat = {"type": PREPARATION, "id": id_preparation,
+					"preparation": _canonique_preparation(l.objet(m, "preparation"), "preparation.", false, l)}
+		EXERCICE:
+			resultat = {"type": EXERCICE, "id": l.entier_ou_null_facultatif(m, "id"), "action": l.texte(m, "action")}
+		LIBERER:
+			resultat = {"type": LIBERER, "id": l.entier_ou_null_facultatif(m, "id"),
+					"navire": _texte_non_vide(m, "navire", l)}
+		SCENARIO:
+			resultat = _canonique_scenario(m, l)
+		SALLE:
+			resultat = _canonique_salle(m, l)
 		_:
 			l.echouer("type", "type de message inconnu : « %s »" % str(m.get("type")))
 	return resultat if l.valide() else {}
@@ -940,7 +1095,104 @@ static func _canonique_bonjour(m: Dictionary, l: Lecteur) -> Dictionary:
 	if l.valide() and protocole != PROTOCOLE:
 		l.echouer("protocole", "protocole %d non pris en charge (protocole %d attendu)" % [protocole, PROTOCOLE])
 	return {"type": BONJOUR, "protocole": float(protocole), "client": l.texte_facultatif(m, "client", ""),
-			"version": l.texte_facultatif(m, "version", ""), "role": l.texte_facultatif(m, "role", ROLE_POSTE)}
+			"version": l.texte_facultatif(m, "version", ""), "role": l.texte_facultatif(m, "role", ROLE_CABINE),
+			"cle": _texte_ou_null(m, "cle", l), "navire": _texte_ou_null(m, "navire", l),
+			"fenetre": l.texte_facultatif(m, "fenetre", FENETRE_DEFAUT)}
+
+
+## Chaîne ou null, facultative (défaut null).
+static func _texte_ou_null(m: Dictionary, cle: String, l: Lecteur, chemin := "") -> Variant:
+	var valeur: Variant = m.get(cle)
+	if valeur == null:
+		return null
+	if typeof(valeur) != TYPE_STRING:
+		l.echouer(chemin + cle, "chaîne ou null attendue")
+		return null
+	return valeur
+
+
+## Chaîne non vide, obligatoire.
+static func _texte_non_vide(m: Dictionary, cle: String, l: Lecteur, chemin := "") -> String:
+	var texte := l.texte(m, cle, chemin)
+	if l.valide() and texte.is_empty():
+		l.echouer(chemin + cle, "chaîne non vide attendue")
+	return texte
+
+
+static func _canonique_scenario(m: Dictionary, l: Lecteur) -> Dictionary:
+	var c := {"type": SCENARIO, "id": l.entier_ou_null_facultatif(m, "id"), "action": l.texte(m, "action"),
+			"nom": _texte_non_vide(m, "nom", l), "titre": l.texte_facultatif(m, "titre", "")}
+	c["remplacer"] = l.booleen(m, "remplacer") if m.has("remplacer") else false
+	return c
+
+
+## Préparation (J6a) : celle de salle (`serveur` vrai : positions complètes) ou celle du message preparation de
+## l'instructeur (chaque navire par lat et lon, ou par n et e ; l'autre paire null).
+static func _canonique_preparation(p: Dictionary, chemin: String, serveur: bool, l: Lecteur) -> Dictionary:
+	var c := {}
+	if not l.valide():
+		return c
+	var nom := l.texte(p, "nom", chemin)
+	c["nom"] = nom
+	c["titre"] = l.texte_facultatif(p, "titre", nom, chemin)
+	c["zone"] = l.texte(p, "zone", chemin)
+	c["debut"] = l.texte(p, "debut", chemin)
+	c["environnement"] = l.reglages(p, "environnement", chemin)
+	var navires := []
+	var elements := l.tableau(p, "navires", chemin)
+	for i in elements.size():
+		var ch := "%snavires[%d]." % [chemin, i]
+		var o := l.element_objet(elements, i, chemin + "navires")
+		if not l.valide():
+			return {}
+		var nv := {}
+		nv["nom"] = _texte_non_vide(o, "nom", l, ch)
+		var modele := l.texte(o, "modele", ch)
+		nv["modele"] = modele
+		nv["titre"] = l.texte_facultatif(o, "titre", modele, ch)
+		nv["cabine"] = l.texte_facultatif(o, "cabine", "", ch)
+		if serveur:
+			for cle: String in ["lat", "lon", "n", "e"]:
+				nv[cle] = l.nombre(o, cle, ch)
+		else:
+			for cle: String in ["lat", "lon", "n", "e"]:
+				nv[cle] = l.nombre_ou_null_facultatif(o, cle, ch)
+			var wgs: bool = nv["lat"] != null and nv["lon"] != null
+			var plan: bool = nv["n"] != null and nv["e"] != null
+			if l.valide() and not wgs and not plan:
+				l.echouer(ch + "lat", "position attendue : lat et lon, ou n et e")
+		nv["cap"] = l.nombre(o, "cap", ch)
+		nv["vitesse"] = l.nombre(o, "vitesse", ch)
+		if not l.valide():
+			return {}
+		navires.append(nv)
+	c["navires"] = navires
+	return c
+
+
+static func _canonique_salle(m: Dictionary, l: Lecteur) -> Dictionary:
+	var c := {"type": SALLE, "etat": l.texte(m, "etat"), "navire": l.texte_facultatif(m, "navire", "")}
+	c["preparation"] = _canonique_preparation(l.objet(m, "preparation"), "preparation.", true, l)
+	c["cabines"] = _objets_facultatifs(m, "cabines", "", l, func(o: Dictionary, ch: String) -> Dictionary:
+			return {"navire": l.texte(o, "navire", ch), "cabine": l.texte(o, "cabine", ch),
+					"fenetres": float(l.entier(o, "fenetres", ch))})
+	var bibliotheque := {"zones": [], "navires": [], "scenarios": []}
+	if l.valide() and m.has("bibliotheque"):
+		var b := l.objet(m, "bibliotheque")
+		bibliotheque["zones"] = _objets_facultatifs(b, "zones", "bibliotheque.", l,
+				func(o: Dictionary, ch: String) -> Dictionary:
+					var nom := l.texte(o, "nom", ch)
+					return {"nom": nom, "titre": l.texte_facultatif(o, "titre", nom, ch)})
+		bibliotheque["navires"] = _objets_facultatifs(b, "navires", "bibliotheque.", l,
+				func(o: Dictionary, ch: String) -> Dictionary:
+					var modele := l.texte(o, "modele", ch)
+					return {"modele": modele, "titre": l.texte_facultatif(o, "titre", modele, ch)})
+		bibliotheque["scenarios"] = _objets_facultatifs(b, "scenarios", "bibliotheque.", l,
+				func(o: Dictionary, ch: String) -> Dictionary:
+					var nom := l.texte(o, "nom", ch)
+					return {"nom": nom, "titre": l.texte_facultatif(o, "titre", nom, ch)})
+	c["bibliotheque"] = bibliotheque
+	return c
 
 
 static func _canonique_ordres(m: Dictionary, l: Lecteur) -> Dictionary:
@@ -1000,6 +1252,7 @@ static func _canonique_bienvenue(m: Dictionary, l: Lecteur) -> Dictionary:
 	var nom := l.texte(scenario, "nom", "scenario.")
 	c["scenario"] = {"nom": nom, "titre": l.texte_facultatif(scenario, "titre", nom, "scenario.")}
 	c["navire_joue"] = l.texte(m, "navire_joue")
+	c["role"] = l.texte(m, "role")
 	return c
 
 
@@ -1285,11 +1538,14 @@ static func _objets_facultatifs(o: Dictionary, cle: String, chemin: String, l: L
 
 
 static func _canonique_accuse(m: Dictionary, l: Lecteur) -> Dictionary:
-	var c := {"type": ACCUSE, "id": l.entier_ou_null_facultatif(m, "id"), "ordres": null, "environnement": null}
+	var c := {"type": ACCUSE, "id": l.entier_ou_null_facultatif(m, "id"), "ordres": null, "environnement": null,
+			"navire": null}
 	if l.valide() and m.get("ordres") != null:
 		c["ordres"] = _table_nombres(l.objet(m, "ordres"), "ordres.", l)
 	if l.valide() and m.get("environnement") != null:
 		c["environnement"] = l.reglages(m, "environnement")
+	if l.valide():
+		c["navire"] = _texte_ou_null(m, "navire", l)
 	return c
 
 
@@ -1360,6 +1616,12 @@ static func _canonique_etat(m: Dictionary, l: Lecteur) -> Dictionary:
 		for cle: String in ["sonde", "hsq", "squat"]:
 			nv[cle] = l.nombre_ou_null_facultatif(o, cle, chemin)
 		nv["alertes"] = l.textes(o, "alertes", chemin)
+		# J6a : propulseurs latéraux en service (entier ou null, défaut null) ; navire figé par un contact (défaut null).
+		nv["en_service"] = l.entier_ou_null_facultatif(o, "en_service", chemin)
+		nv["fige"] = null
+		if l.valide() and o.get("fige") != null:
+			var f := l.objet(o, "fige", chemin)
+			nv["fige"] = {"cause": l.texte(f, "cause", chemin + "fige."), "objet": l.texte(f, "objet", chemin + "fige.")}
 		if not l.valide():
 			return {}
 		navires.append(nv)
@@ -1418,6 +1680,7 @@ static func lire_bienvenue(m: Dictionary, l: Lecteur) -> Bienvenue:
 	b.periode_etats = c["periode_etats"]
 	b.scenario_nom = c["scenario"]["nom"]
 	b.scenario_titre = c["scenario"]["titre"]
+	b.role = c["role"]
 	b.navire_joue = c["navire_joue"]
 	return b
 
@@ -1644,6 +1907,10 @@ static func lire_etat(m: Dictionary, l: Lecteur) -> Etat:
 		en.hsq = NAN if o["hsq"] == null else float(o["hsq"])
 		en.squat = NAN if o["squat"] == null else float(o["squat"])
 		en.alertes = PackedStringArray(o["alertes"])
+		en.en_service = -1 if o["en_service"] == null else int(o["en_service"])
+		if o["fige"] != null:
+			en.fige_cause = o["fige"]["cause"]
+			en.fige_objet = o["fige"]["objet"]
 		if not l.valide():
 			return etat
 		etat.navires.append(en)
@@ -1665,7 +1932,48 @@ static func lire_accuse(m: Dictionary, l: Lecteur) -> Accuse:
 		accuse.ordres = c["ordres"]
 	if c["environnement"] != null:
 		accuse.environnement = _reglages(c["environnement"])
+	if c["navire"] != null:
+		accuse.navire = c["navire"]
 	return accuse
+
+
+## J6a : salle → Salle ; défaut consigné dans le lecteur.
+static func lire_salle(m: Dictionary, l: Lecteur) -> Salle:
+	var salle := Salle.new()
+	var c := _canonique_salle(m, l)
+	if not l.valide():
+		return salle
+	salle.etat = c["etat"]
+	salle.navire = c["navire"]
+	var p: Dictionary = c["preparation"]
+	salle.preparation.nom = p["nom"]
+	salle.preparation.titre = p["titre"]
+	salle.preparation.zone = p["zone"]
+	salle.preparation.debut = p["debut"]
+	salle.preparation.environnement = _reglages(p["environnement"])
+	for o: Dictionary in p["navires"]:
+		var np := NavirePrepare.new()
+		np.nom = o["nom"]
+		np.modele = o["modele"]
+		np.titre = o["titre"]
+		np.cabine = o["cabine"]
+		np.lat = o["lat"]
+		np.lon = o["lon"]
+		np.n = o["n"]
+		np.e = o["e"]
+		np.cap = o["cap"]
+		np.vitesse = o["vitesse"]
+		salle.preparation.navires.append(np)
+	for o: Dictionary in c["cabines"]:
+		var cs := CabineSalle.new()
+		cs.navire = o["navire"]
+		cs.cabine = o["cabine"]
+		cs.fenetres = int(o["fenetres"])
+		salle.cabines.append(cs)
+	salle.zones.assign(c["bibliotheque"]["zones"])
+	salle.modeles.assign(c["bibliotheque"]["navires"])
+	salle.scenarios.assign(c["bibliotheque"]["scenarios"])
+	return salle
 
 
 ## erreur → ErreurServeur ; défaut consigné dans le lecteur.

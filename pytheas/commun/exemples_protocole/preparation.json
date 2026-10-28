@@ -1,0 +1,51 @@
+{
+  "description": "J6a : préparation de l'instructeur, un navire placé d'un clic (n, e), l'autre en WGS84",
+  "trame": "{\"type\":\"preparation\",\"id\":21,\"preparation\":{\"nom\":\"accostage_rade\",\"titre\":\"Accostage\",\"zone\":\"essai\",\"debut\":\"2026-10-28T19:00:00Z\",\"environnement\":{\"vent\":{\"vitesse\":10.2888888889,\"direction\":4.71238898038},\"courant\":{\"vitesse\":0.5,\"direction\":1.57079632679},\"visibilite\":18520},\"navires\":[{\"nom\":\"eflexer\",\"modele\":\"ferry_eflexer\",\"cabine\":\"Cabine 1\",\"n\":-300,\"e\":8300,\"cap\":1.5707963,\"vitesse\":3.0866667},{\"nom\":\"ferry_100m\",\"modele\":\"ferry_hiroshima\",\"cabine\":\"Cabine 2\",\"lat\":45.9972621,\"lon\":-5.9057665,\"cap\":1.57,\"vitesse\":0}]}}",
+  "lu": {
+    "id": 21.0,
+    "preparation": {
+      "debut": "2026-10-28T19:00:00Z",
+      "environnement": {
+        "courant": {
+          "direction": 1.57079632679,
+          "vitesse": 0.5
+        },
+        "vent": {
+          "direction": 4.71238898038,
+          "vitesse": 10.2888888889
+        },
+        "visibilite": 18520.0
+      },
+      "navires": [
+        {
+          "cabine": "Cabine 1",
+          "cap": 1.5707963,
+          "e": 8300.0,
+          "lat": null,
+          "lon": null,
+          "modele": "ferry_eflexer",
+          "n": -300.0,
+          "nom": "eflexer",
+          "titre": "ferry_eflexer",
+          "vitesse": 3.0866667
+        },
+        {
+          "cabine": "Cabine 2",
+          "cap": 1.57,
+          "e": null,
+          "lat": 45.9972621,
+          "lon": -5.9057665,
+          "modele": "ferry_hiroshima",
+          "n": null,
+          "nom": "ferry_100m",
+          "titre": "ferry_hiroshima",
+          "vitesse": 0.0
+        }
+      ],
+      "nom": "accostage_rade",
+      "titre": "Accostage",
+      "zone": "essai"
+    },
+    "type": "preparation"
+  }
+}

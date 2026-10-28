@@ -1,0 +1,5 @@
+{
+  "description": "J6a : salle sans préparation",
+  "trame": "{\"type\":\"salle\",\"etat\":\"preparation\"}",
+  "motif": "champ obligatoire absent"
+}

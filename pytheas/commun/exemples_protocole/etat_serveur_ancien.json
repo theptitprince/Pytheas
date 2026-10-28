@@ -31,6 +31,8 @@
         "compresseurs_air": false,
         "drapeaux": [],
         "e": 6400.00047207,
+        "en_service": null,
+        "fige": null,
         "gite": 0.0,
         "hsq": null,
         "lat": 45.9945721,

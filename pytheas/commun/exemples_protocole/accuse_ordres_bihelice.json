@@ -4,6 +4,7 @@
   "lu": {
     "environnement": null,
     "id": 22.0,
+    "navire": null,
     "ordres": {
       "propulseur_etrave": 1.0,
       "regime_babord": 1.5,

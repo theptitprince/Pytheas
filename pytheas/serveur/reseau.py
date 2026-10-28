@@ -1,4 +1,4 @@
-# ETDEL © 2026 — serveur réseau : sessions TCP, abonnements UDP et publication des états (protocole v0)
+# ETDEL © 2026 — serveur réseau : sessions TCP, rôles, abonnements UDP et publication des états (protocole v1)
 """Serveur réseau de Pytheas (jalon J1b) : sert un exercice à ses clients selon le protocole v0.
 
 Les messages, leurs champs, leurs unités et le déroulement d'une session sont spécifiés dans
@@ -61,6 +61,23 @@ jamais : si le tampon d'émission déborde, l'état est sauté plutôt que mis e
 Cadence : échéances absolues sur l'horloge de la boucle asyncio, sans dérive de la cadence moyenne ; sous Windows,
 le réveil de la boucle suit la minuterie du système (≈ 15,6 ms), d'où une gigue de cet ordre.
 
+Rôles (J6a, protocole 1 ; `pytheas.serveur.salle`) : une session est une **cabine** ou le **poste instructeur**.
+- Le poste instructeur présente dans son bonjour la clé secrète que le serveur a tirée à son démarrage (`cle_instructeur`,
+  comparée en temps constant) ; sans elle, ou avec une fausse clé, refus. Aucune cabine ne peut prendre ce rôle. Il seul
+  règle la simulation (pause, accélération), l'environnement, la préparation, le lancement et l'arrêt de l'exercice,
+  la libération d'un navire figé et les scénarios ; il ne conduit aucun navire (ordres refusés).
+- Une cabine conduit le navire qu'elle a choisi (bonjour.navire, ou message cabine), parmi ceux qu'a attribués
+  l'instructeur ; sans choix, le premier navire attribué. Plusieurs fenêtres peuvent suivre le même navire : toutes
+  peuvent donner des ordres, appliqués dans l'ordre d'arrivée (le dernier reçu l'emporte, commande par commande). Ses
+  messages d'instructeur sont refusés (erreur « réservé au poste instructeur »), ses ordres aussi quand l'exercice est
+  en préparation, pour un autre navire que le sien, ou pour un navire figé.
+- Message salle (état de l'exercice, préparation, cabines, bibliothèque) envoyé à chaque session à l'ouverture, puis à
+  toutes à chaque changement (préparation, lancement, arrêt, choix d'un navire par une cabine, départ d'une cabine) ;
+  quand la préparation change, zone et navires sont renvoyés avant lui.
+Les commandes de l'instructeur qui reconstruisent l'exercice (préparation, scénario, lancement, arrêt) passent une à
+une (verrou asyncio) et s'exécutent hors de la boucle asyncio (`asyncio.to_thread`) : l'exercice complet de l'E-Flexer
+prend plusieurs secondes à construire, pendant lesquelles le réseau et la publication continuent.
+
 Prédiction : aucune depuis la 0.7.0 (décision d'ETDEL du 27/10/2026) ; le serveur est le monde réel simulé en direct,
 et le prédicteur ECDIS est tracé par le poste à partir de l'état publié.
 """
@@ -78,10 +95,12 @@ from typing import TYPE_CHECKING, Any, Callable, Iterable, Mapping
 import pytheas
 from pytheas.commun.bibliotheque import NOEUD
 from pytheas.commun.protocole import (
-    ACCUSE, AU_REVOIR, BIENVENUE, BONJOUR, DUREE_ABONNEMENT, ENVIRONNEMENT, ERREUR, FIN, ORDRES, PERIODE_ETATS,
-    PORT_TCP_DEFAUT, PORT_UDP_DEFAUT, PROTOCOLE, SIMULATION, TAILLE_MAX_DATAGRAMME,
-    TAILLE_MAX_LIGNE, ErreurProtocole, borner_environnement, decoder, encoder_datagramme, encoder_ligne, erreur,
-    est_nombre, lire_abonnement, lire_bonjour, lire_environnement, lire_id, lire_ordres, lire_simulation,
+    ACCUSE, ACTION_ARRETER, ACTION_CHARGER, ACTION_ENREGISTRER, ACTION_LANCER, ACTIONS_EXERCICE, ACTIONS_SCENARIO,
+    AU_REVOIR, BIENVENUE, BONJOUR, CABINE, DUREE_ABONNEMENT, ENVIRONNEMENT, ERREUR, EXERCICE, EXERCICE_EN_COURS, FIN,
+    LIBERER, ORDRES, PERIODE_ETATS, PORT_TCP_DEFAUT, PORT_UDP_DEFAUT, PREPARATION, PROTOCOLE, ROLE_CABINE,
+    ROLE_INSTRUCTEUR, ROLES, SALLE, SCENARIO, SIMULATION, TAILLE_MAX_DATAGRAMME, TAILLE_MAX_LIGNE, TYPES_INSTRUCTEUR,
+    ErreurProtocole, borner_environnement, decoder, encoder_datagramme, encoder_ligne, erreur, est_nombre,
+    lire_abonnement, lire_bonjour_complet, lire_client, lire_environnement, lire_id, lire_ordres, lire_simulation,
     message_reglages, refus,
 )
 from pytheas.commun.types import ReglagesEnvironnement
@@ -89,6 +108,9 @@ from pytheas.serveur.boucle import ACCELERATION_MAX, BouclePhysique
 from pytheas.serveur.commandes import borner_ordres, commandes_navire, message_navires
 from pytheas.serveur.monde import Monde
 from pytheas.serveur.publication import Instantane, instantane_initial, message_etat, prendre_instantane
+from pytheas.serveur.salle import (
+    ErreurPreparation, Salle, bibliotheque_salle, lire_preparation, preparation_publiee,
+)
 
 if TYPE_CHECKING:
     from pytheas.serveur.scenario.exercice import Exercice
@@ -144,6 +166,9 @@ class _Session:
     ecrivain: asyncio.StreamWriter
     client: str
     role: str
+    fenetre: str = ""                  # J6a : rôle de la fenêtre d'une cabine (informatif)
+    navire: str = ""                   # J6a : navire conduit par la cabine ; "" : aucun
+    navire_demande: str | None = None  # J6a : navire demandé au bonjour (None : le premier attribué)
     adresse_udp: tuple | None = None   # adresse source du dernier abonnement ; None : pas d'abonnement vivant
     renouvellement: float = 0.0        # horloge asyncio du dernier abonnement reçu
     terminee: bool = False             # « fin » envoyé : la session ne répond plus
@@ -167,7 +192,8 @@ class ServeurReseau:
 
     def __init__(self, exercice: Exercice, boucle: BouclePhysique, ecoute: str = "127.0.0.1",
                  port_tcp: int = PORT_TCP_DEFAUT, port_udp: int = PORT_UDP_DEFAUT,
-                 periode_etats: float = PERIODE_ETATS, journal: Callable[[str], None] = print) -> None:
+                 periode_etats: float = PERIODE_ETATS, journal: Callable[[str], None] = print, *,
+                 salle: Salle | None = None, cle_instructeur: str | None = None) -> None:
         """À construire avant le démarrage de la boucle physique : l'état initial est lu directement dans le monde.
 
         Les messages « zone » et « navires », qui ne changent pas, sont codés ici une fois pour toutes :
@@ -199,6 +225,25 @@ class ServeurReseau:
         self._connexions = 0
         self._arrete = False
         self._derniere_erreur_publication = ""
+        # J6a : direction de l'exercice et clé du poste instructeur (None : aucun poste instructeur admis).
+        self.salle = salle if salle is not None else Salle.depuis_exercice(exercice, boucle, journal=journal)
+        self.salle.installations.append(self.installer)
+        self.salle.rappels_apres_pas.append(self.rappel_apres_pas)
+        self.salle.lire_instantane = lambda: self._instantane
+        self._cle_instructeur = cle_instructeur
+        self._verrou_direction: asyncio.Lock | None = None
+        self._bibliotheque: dict | None = None
+
+    def installer(self, exercice: Exercice, boucle: Any) -> None:
+        """J6a : nouvel exercice servi (préparation changée, lancement, arrêt) : description recodée, instantané initial
+        et réglages d'environnement repris de son monde. Appelé par la salle, avant le démarrage de la boucle."""
+        lignes = encoder_ligne(exercice.zone.message_zone()) + encoder_ligne(message_navires(exercice))
+        self._zone_nom = exercice.zone.nom
+        self.exercice = exercice
+        self.boucle = boucle
+        self._instantane = instantane_initial(exercice.monde)
+        self._environnement_accepte = exercice.monde.reglages_retenus()
+        self._lignes_description = lignes
 
     # --- Cycle de vie --------------------------------------------------------------------------------
     async def demarrer(self) -> None:
@@ -257,6 +302,10 @@ class ServeurReseau:
     def environnement_accepte(self) -> ReglagesEnvironnement:
         """Derniers réglages d'environnement acceptés (appliqués, ou en attente du pas suivant)."""
         return self._environnement_accepte
+
+    @property
+    def cle_instructeur(self) -> str | None:
+        return self._cle_instructeur
 
     def _ports_ouverts(self) -> tuple[int, int]:
         if self._ports is None:
@@ -335,7 +384,7 @@ class ServeurReseau:
         try:
             presentation = await self._presenter(numero, pair, lecteur, ecrivain, tampon)
             if presentation is not None:
-                session = self._ouvrir_session(numero, pair, ecrivain, *presentation)
+                session = self._ouvrir_session(numero, pair, ecrivain, presentation)
                 motif = await self._dialoguer(session, lecteur, tampon)
         except asyncio.CancelledError:
             motif, en_douceur = "arrêt du serveur, client muet après « fin »", False
@@ -350,6 +399,8 @@ class ServeurReseau:
             if session is not None:
                 self._sessions.pop(session.jeton, None)
                 self._journal(f"{session.nom} fermée : {_abreger(motif)}")
+                if session.role == ROLE_CABINE and session.navire and not self._arrete:
+                    asyncio.get_running_loop().create_task(self.diffuser_salle())   # une fenêtre de moins
             elif incident:
                 self._journal(f"connexion {numero} ({pair}) fermée avant la session : {_abreger(motif)}")
             await self._fermer(lecteur, ecrivain, en_douceur)
@@ -357,8 +408,9 @@ class ServeurReseau:
                 self._taches_clients.discard(tache)
 
     async def _presenter(self, numero: int, pair: str, lecteur: asyncio.StreamReader,
-                         ecrivain: asyncio.StreamWriter, tampon: bytearray) -> tuple[str, str, str] | None:
-        """(client, role, version) d'un bonjour conforme ; sinon refus envoyé, et None."""
+                         ecrivain: asyncio.StreamWriter, tampon: bytearray) -> dict[str, Any] | None:
+        """Bonjour conforme (forme canonique : client, version, role, cle, navire, fenetre) d'un client admis dans
+        son rôle ; sinon refus envoyé, et None."""
         try:
             ligne = await asyncio.wait_for(self._lire_ligne(lecteur, tampon), DELAI_PRESENTATION)
         except TimeoutError:
@@ -371,31 +423,96 @@ class ServeurReseau:
                 return None
             try:
                 message = decoder(ligne)
-                client, role = lire_bonjour(message)
+                bonjour = lire_bonjour_complet(message)
             except (ValueError, OverflowError) as panne:     # ErreurProtocole, nombres démesurés
                 motif = str(panne)
             except RecursionError:                           # valeur trop imbriquée pour être parcourue
                 motif = "message trop imbriqué"
             else:
-                if not self._arrete:
-                    version = message.get("version")
-                    return client, role, version if isinstance(version, str) else ""
-                motif = "serveur en cours d'arrêt"
+                motif = self._motif_refus_role(bonjour)
+                if not motif and not self._arrete:
+                    return bonjour
+                motif = motif or "serveur en cours d'arrêt"
         self.statistiques.refus += 1
         self._journal(f"connexion {numero} ({pair}) refusée : {_abreger(motif)}")
         await self._envoyer(ecrivain, encoder_ligne(refus(_abreger(motif))))
         return None
 
-    def _ouvrir_session(self, numero: int, pair: str, ecrivain: asyncio.StreamWriter, client: str, role: str,
-                        version: str) -> _Session:
-        """Crée et enregistre la session d'un client qui s'est présenté."""
-        session = _Session(numero, secrets.token_hex(16), pair, ecrivain, client, role)
+    def _motif_refus_role(self, bonjour: Mapping[str, Any]) -> str:
+        """J6a : motif du refus d'un rôle (rôle inconnu, clé d'instructeur absente ou fausse), "" s'il est admis."""
+        role = bonjour["role"]
+        if role not in ROLES:
+            return f"rôle « {_abreger(role, LONGUEUR_MAX_NOM)} » inconnu (rôles : {', '.join(ROLES)})"
+        if role == ROLE_INSTRUCTEUR:
+            cle = bonjour["cle"]
+            if self._cle_instructeur is None:
+                return "aucun poste instructeur n'est prévu par ce serveur"
+            if not isinstance(cle, str) or not secrets.compare_digest(cle.encode("utf-8"),
+                                                                       self._cle_instructeur.encode("utf-8")):
+                return "clé du poste instructeur absente ou fausse : seul le poste ouvert par le serveur a ce rôle"
+        return ""
+
+    def _ouvrir_session(self, numero: int, pair: str, ecrivain: asyncio.StreamWriter,
+                        bonjour: Mapping[str, Any]) -> _Session:
+        """Crée et enregistre la session d'un client qui s'est présenté (J6a : rôle, navire, fenêtre)."""
+        client, role, version = bonjour["client"], bonjour["role"], bonjour["version"]
+        session = _Session(numero, secrets.token_hex(16), pair, ecrivain, client, role,
+                           fenetre=bonjour["fenetre"] if role == ROLE_CABINE else "",
+                           navire_demande=bonjour["navire"] if role == ROLE_CABINE else None)
+        if role == ROLE_CABINE:
+            session.navire = self._navire_attribue(session.navire_demande)
         # Enregistrée avant l'envoi de bienvenue : l'abonnement UDP du client peut arriver dès qu'il l'a lu.
         self._sessions[session.jeton] = session
         self.statistiques.sessions += 1
+        navire = f", navire « {session.navire} »" if session.navire else ""
+        fenetre = f", fenêtre {_abreger(session.fenetre, LONGUEUR_MAX_NOM)}" if session.fenetre else ""
         self._journal(f"{session.nom} ouverte : version {_abreger(version, LONGUEUR_MAX_NOM) or '?'}, "
-                      f"rôle {_abreger(role, LONGUEUR_MAX_NOM) or '?'}, depuis {pair}")
+                      f"rôle {_abreger(role, LONGUEUR_MAX_NOM) or '?'}{fenetre}{navire}, depuis {pair}")
         return session
+
+    # --- Salle (J6a) ---------------------------------------------------------------------------------
+    def _attribues(self) -> dict[str, str]:
+        """Navires attribués à une cabine dans la préparation : nom → cabine, dans l'ordre de la préparation."""
+        return {navire["nom"]: navire["cabine"] for navire in self.salle.preparation["navires"] if navire["cabine"]}
+
+    def _navire_attribue(self, demande: str | None) -> str:
+        """Navire d'une cabine : celui demandé s'il est attribué, sinon (demande None) le premier attribué ; ""."""
+        attribues = self._attribues()
+        if demande is None:
+            return next(iter(attribues), "")
+        return demande if demande in attribues else ""
+
+    def message_salle(self, session: _Session | None = None) -> dict[str, Any]:
+        """Message salle (J6a) vu par `session` (son navire), avec le nombre de fenêtres de chaque cabine."""
+        if self._bibliotheque is None:
+            self._bibliotheque = bibliotheque_salle()
+        fenetres: dict[str, int] = {}
+        for autre in self._sessions.values():
+            if autre.role == ROLE_CABINE and autre.navire and not autre.terminee:
+                fenetres[autre.navire] = fenetres.get(autre.navire, 0) + 1
+        return {
+            "type": SALLE,
+            "etat": self.salle.etat,
+            "navire": "" if session is None else session.navire,
+            "preparation": preparation_publiee(self.salle.preparation),
+            "cabines": [{"navire": nom, "cabine": cabine, "fenetres": fenetres.get(nom, 0)}
+                        for nom, cabine in self._attribues().items()],
+            "bibliotheque": self._bibliotheque,
+        }
+
+    async def diffuser_salle(self, description: bool = False, sauf: _Session | None = None) -> None:
+        """Salle (précédée de zone et navires si `description`) envoyée à chaque session ouverte ; les cabines dont
+        le navire n'est plus attribué le perdent, celles qui en attendaient un le reçoivent."""
+        sessions = [session for session in self._sessions.values() if not session.terminee and session is not sauf]
+        for session in sessions:
+            if session.role == ROLE_CABINE:
+                session.navire = self._navire_attribue(session.navire_demande)
+        for session in sessions:
+            donnees = (self._lignes_description if description else b"") + encoder_ligne(self.message_salle(session))
+            try:
+                await self._envoyer(session.ecrivain, donnees)
+            except (_ClientAbandonne, OSError, RuntimeError):
+                pass       # sa tâche s'en apercevra à la lecture suivante
 
     def _bienvenue(self, session: _Session) -> bytes:
         """Lignes bienvenue, zone et navires d'une nouvelle session."""
@@ -409,14 +526,18 @@ class ServeurReseau:
             "port_udp": self.port_udp,
             "dt": float(exercice.monde.dt),
             "periode_etats": self.periode_etats,
-            "scenario": {"nom": exercice.nom, "titre": exercice.titre},
-            "navire_joue": exercice.navire_joue,
+            "scenario": {"nom": self.salle.preparation["nom"], "titre": self.salle.preparation["titre"]},
+            "navire_joue": session.navire,
+            "role": session.role,
         }
-        return encoder_ligne(bienvenue) + self._lignes_description
+        return (encoder_ligne(bienvenue) + self._lignes_description
+                + encoder_ligne(self.message_salle(session)))
 
     async def _dialoguer(self, session: _Session, lecteur: asyncio.StreamReader, tampon: bytearray) -> str:
         """Bienvenue, puis messages du client jusqu'à la fermeture ; rend le motif de la fin de session."""
         await self._envoyer(session.ecrivain, self._bienvenue(session))
+        if session.role == ROLE_CABINE:
+            await self.diffuser_salle(sauf=session)     # une fenêtre de plus sur ce navire (elle l'a déjà)
         while True:
             try:
                 ligne = await self._lire_ligne(lecteur, tampon)
@@ -429,7 +550,7 @@ class ServeurReseau:
                 return "connexion fermée par le client"
             if session.terminee:
                 continue          # « fin » envoyé : on lit sans répondre jusqu'à ce que le client ferme
-            reponse = self._traiter(session, ligne)
+            reponse = await self._traiter(session, ligne)
             if reponse is None:
                 return "au revoir du client"
             if reponse["type"] == ERREUR:
@@ -447,7 +568,7 @@ class ServeurReseau:
             suite = " (les suivantes ne sont plus journalisées)" if session.erreurs == ERREURS_JOURNALISEES else ""
             self._journal(f"{session.nom} : erreur : {texte}{suite}")
 
-    def _traiter(self, session: _Session, ligne: bytes) -> dict[str, Any] | None:
+    async def _traiter(self, session: _Session, ligne: bytes) -> dict[str, Any] | None:
         """Réponse (accusé ou erreur) à une ligne du client ; None pour au_revoir."""
         id_message: int | None = None
         type_message = "?"
@@ -459,12 +580,18 @@ class ServeurReseau:
                 # ignoré (§ 2, § 4.2 règle 5) ; la session se ferme.
                 return None
             id_message = _lire_id(message)
+            if type_message in TYPES_INSTRUCTEUR and session.role != ROLE_INSTRUCTEUR:
+                raise ErreurProtocole(f"{type_message} : réservé au poste instructeur")
             if type_message == ORDRES:
-                return self._ordres(message, id_message)
+                return self._ordres(session, message, id_message)
             if type_message == SIMULATION:
                 return self._simulation(session, message, id_message)
             if type_message == ENVIRONNEMENT:
                 return self._environnement(session, message, id_message)
+            if type_message == CABINE:
+                return await self._cabine(session, message, id_message)
+            if type_message in (PREPARATION, EXERCICE, LIBERER, SCENARIO):
+                return await self._direction(session, type_message, message, id_message)
             if type_message == BONJOUR:
                 raise ErreurProtocole(f"{BONJOUR} déjà reçu : session ouverte")
             raise ErreurProtocole(f"type de message inconnu : « {type_message} »")
@@ -477,12 +604,26 @@ class ServeurReseau:
             self._journal(f"{session.nom} : {_abreger(texte)} : {_abreger(repr(panne))}")
         return erreur(_abreger(texte), id_message)
 
-    def _ordres(self, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:
-        """Ordres développés, validés, bornés, déposés pour le pas suivant ; accusé avec les valeurs retenues."""
+    def _ordres(self, session: _Session, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:
+        """Ordres développés, validés, bornés, déposés pour le pas suivant ; accusé avec les valeurs retenues.
+
+        J6a : seulement d'une cabine, pour son navire, exercice en cours, navire non figé."""
         nom, ordres = lire_ordres(message)
+        if session.role != ROLE_CABINE:
+            raise ErreurProtocole("ordres : le poste instructeur ne conduit aucun navire")
         navire = self.exercice.navires.get(nom)
         if navire is None:
             raise ErreurProtocole(f"navire inconnu : « {nom} » (navires : {', '.join(self.exercice.navires)})")
+        if nom != session.navire:
+            propre = f"« {session.navire} »" if session.navire else "aucun navire (attente d'une attribution)"
+            raise ErreurProtocole(f"ordres pour « {nom} » refusés : cette cabine conduit {propre}")
+        if self.salle.etat != EXERCICE_EN_COURS:
+            raise ErreurProtocole("exercice en préparation : ordres refusés jusqu'à son lancement")
+        fige = self._instantane.etats.get(nom)
+        fige = None if fige is None else fige.discrets.get("fige")
+        if fige is not None:
+            raise ErreurProtocole(f"navire figé ({fige.get('cause', '?')}) : ordres ignorés jusqu'à sa libération "
+                                  "par l'instructeur")
         try:
             retenus = borner_ordres(navire, ordres)
         except KeyError as panne:
@@ -514,11 +655,92 @@ class ServeurReseau:
         complets."""
         vent, courant, visibilite = lire_environnement(message)
         retenus = borner_environnement(self._environnement_accepte, vent, courant, visibilite)
-        self.boucle.monde.regler_environnement(retenus)
+        if self.salle.etat == EXERCICE_EN_COURS:
+            self.boucle.monde.regler_environnement(retenus)
+        else:
+            # J6a, préparation : environnement de départ de la préparation (sans rampe au lancement), et aperçu.
+            self.salle.preparation["environnement"] = message_reglages(retenus)
+            self.exercice.monde.reglages_environnement = retenus
+            self._instantane = instantane_initial(self.exercice.monde)
+            asyncio.get_running_loop().create_task(self.diffuser_salle())
         self._environnement_accepte = retenus
         self.statistiques.environnements += 1
         self._journal(f"{session.nom} : environnement : {_decrire_environnement(retenus)}")
         return {"type": ACCUSE, "id": id_message, "environnement": message_reglages(retenus)}
+
+    async def _cabine(self, session: _Session, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:
+        """J6a : une cabine choisit le navire qu'elle conduit (attribué par l'instructeur)."""
+        nom = lire_client(message, CABINE)["navire"]
+        if session.role != ROLE_CABINE:
+            raise ErreurProtocole("cabine : le poste instructeur ne conduit aucun navire")
+        attribues = self._attribues()
+        if nom not in attribues:
+            raise ErreurProtocole(f"navire « {nom} » non attribué à une cabine "
+                                  f"(attribués : {', '.join(attribues) or 'aucun'})")
+        session.navire_demande = nom
+        session.navire = nom
+        self._journal(f"{session.nom} : conduit « {nom} » ({attribues[nom]})")
+        asyncio.get_running_loop().create_task(self.diffuser_salle())
+        return {"type": ACCUSE, "id": id_message, "navire": nom}
+
+    async def _direction(self, session: _Session, type_message: str, message: Mapping[str, Any],
+                         id_message: int | None) -> dict[str, Any]:
+        """J6a : messages de l'instructeur qui touchent à l'exercice (préparation, lancement et arrêt, libération,
+        scénarios), un à la fois ; les plus longs hors de la boucle asyncio. Accusé, puis salle diffusée."""
+        lu = lire_client(message, type_message)
+        if self._verrou_direction is None:
+            self._verrou_direction = asyncio.Lock()
+        async with self._verrou_direction:
+            description = True
+            try:
+                if type_message == PREPARATION:
+                    preparation = lire_preparation(lu["preparation"], self.salle.preparation,
+                                                   [zone["nom"] for zone in self._biblio()["zones"]],
+                                                   {navire["modele"]: navire["titre"]
+                                                    for navire in self._biblio()["navires"]})
+                    await asyncio.to_thread(self.salle.preparer, preparation)
+                    texte = f"préparation « {preparation['nom']} » : {len(preparation['navires'])} navire(s)"
+                elif type_message == EXERCICE:
+                    action = lu["action"]
+                    if action not in ACTIONS_EXERCICE:
+                        raise ErreurProtocole(f"exercice : action « {_abreger(action, LONGUEUR_MAX_NOM)} » inconnue "
+                                              f"({', '.join(ACTIONS_EXERCICE)})")
+                    if action == ACTION_LANCER:
+                        self._journal("lancement de l'exercice : construction des navires…")
+                        await asyncio.to_thread(self.salle.lancer)
+                    else:
+                        await asyncio.to_thread(self.salle.arreter)
+                    texte = f"exercice : {action}"
+                elif type_message == LIBERER:
+                    self.salle.liberer(lu["navire"])
+                    texte, description = f"libération de « {lu['navire']} »", False
+                else:
+                    action = lu["action"]
+                    if action == ACTION_CHARGER:
+                        await asyncio.to_thread(self.salle.charger, lu["nom"])
+                        texte = f"scénario « {lu['nom']} » chargé dans la préparation"
+                    elif action == ACTION_ENREGISTRER:
+                        chemin = await asyncio.to_thread(self.salle.enregistrer, lu["nom"], lu["titre"],
+                                                         lu["remplacer"])
+                        self._bibliotheque = None          # liste des scénarios à relire
+                        texte, description = f"préparation enregistrée : {chemin}", False
+                    else:
+                        raise ErreurProtocole(f"scenario : action « {_abreger(action, LONGUEUR_MAX_NOM)} » inconnue "
+                                              f"({', '.join(ACTIONS_SCENARIO)})")
+            except (ErreurPreparation, RuntimeError) as panne:
+                raise ErreurProtocole(str(panne)) from panne
+            except ValueError as panne:          # ErreurBibliotheque : préparation impossible (à terre, contact…)
+                if isinstance(panne, ErreurProtocole):
+                    raise
+                raise ErreurProtocole(f"préparation impossible : {panne}") from panne
+            self._journal(f"{session.nom} : {texte}")
+            await self.diffuser_salle(description=description)
+        return {"type": ACCUSE, "id": id_message}
+
+    def _biblio(self) -> dict:
+        if self._bibliotheque is None:
+            self._bibliotheque = bibliotheque_salle()
+        return self._bibliotheque
 
     async def _lire_ligne(self, lecteur: asyncio.StreamReader, tampon: bytearray) -> bytes | None:
         """Ligne complète, fin de ligne comprise ; None à la fermeture (une ligne inachevée est ignorée).

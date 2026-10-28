@@ -62,21 +62,21 @@ import sys
 import threading
 import time
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Callable
 
 import pytheas  # fixe OPENBLAS_NUM_THREADS avant l'import de numpy (§ 4.8)
 from pytheas.commun.protocole import PERIODE_ETATS
 from pytheas.commun.systeme import BRIDAGE_SERVEUR, soustraire_au_bridage
 from pytheas.serveur.boucle import ACCELERATION_MAX, BouclePhysique
 from pytheas.serveur.integrateur import MassesNavire, ModeleNavire
-from pytheas.serveur.journaux import DELAI_FERMETURE, LIGNE_SESSION, JournauxSession
+from pytheas.serveur.journaux import JournauxSession
 from pytheas.serveur.monde import Monde
 
 import numpy as np
 
 if TYPE_CHECKING:
     from pytheas.serveur.reseau import ServeurReseau
-    from pytheas.serveur.scenario.exercice import Exercice
+    from pytheas.serveur.salle import Salle
 
 DUREE_ESSAI_J0 = 5.0         # s d'horloge, essai J0 sans --duree
 PERIODE_ETATS_MIN = 0.01     # s : au-delà de 100 Hz, la publication prendrait sur le temps du thread physique
@@ -87,7 +87,7 @@ LIGNES_JOURNAL_MAX = 1000    # lignes en attente d'écriture ; au-delà (sortie 
 
 # Options propres au service d'un scénario (refusées par l'essai J0).
 _OPTIONS_SCENARIO = ("zone", "ecoute", "port_tcp", "port_udp", "pause", "periode_etats", "enregistrements",
-                     "sans_journaux")
+                     "sans_journaux", "cle_fichier", "godot", "rendu")
 
 
 def _nom_programme() -> str:
@@ -101,6 +101,19 @@ def _arguments(argv: list[str] | None) -> argparse.Namespace:
     analyseur.add_argument("--scenario",
                            help="scénario à servir : nom dans bibliotheque/scenarios ou chemin d'un .toml ; "
                                 "absent : essai J0 de la boucle sur un corps libre")
+    analyseur.add_argument("--preparation", nargs="?", const="", metavar="SCENARIO",
+                           help="J6a : exercice en préparation, que prépare et lance le poste instructeur ; départ "
+                                "du scénario donné (sans le lancer), sinon d'une préparation vide de la zone d'essai")
+    analyseur.add_argument("--instructeur", action="store_true",
+                           help="J6a : ouvre le poste instructeur (Pytheas-Instructeur.exe, ou Godot et le projet "
+                                "phileas/) avec la clé secrète du serveur ; le serveur s'arrête quand il se ferme. "
+                                "Sans --scenario : exercice en préparation")
+    analyseur.add_argument("--cle-fichier", metavar="FICHIER",
+                           help="J6a : fichier où écrire la clé secrète du poste instructeur (essais ; sinon un "
+                                "dossier temporaire privé avec --instructeur) ; supprimé à l'arrêt")
+    analyseur.add_argument("--godot", metavar="CHEMIN", help="J6a : Godot qui ouvre le poste instructeur (développement)")
+    analyseur.add_argument("--rendu", choices=("forward_plus", "compatibilite"),
+                           help="J6a : moteur de rendu du poste instructeur")
     analyseur.add_argument("--zone", help="zone qui remplace celle du scénario")
     analyseur.add_argument("--ecoute", help="adresse d'écoute (127.0.0.1 par défaut ; 0.0.0.0 : toutes les interfaces)")
     analyseur.add_argument("--port-tcp", type=int, help="port TCP (0 : éphémère ; absent : configuration locale)")
@@ -141,14 +154,16 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     # Windows : hors du bridage d'exécution (EcoQoS) avant le premier pas ; sans effet ailleurs, échec ignoré.
     soustraire_au_bridage(BRIDAGE_SERVEUR)
-    if args.scenario is None:
+    if args.scenario is None and args.preparation is None and not args.instructeur:
         return _essai_j0(args)
     return _servir(args, arguments)
 
 
 # --- Service d'un scénario (J1b) ------------------------------------------------------------------------
 def _servir(args: argparse.Namespace, arguments: list[str]) -> int:
-    """Options vérifiées, exercice chargé, dossier de session créé, puis service en réseau jusqu'à l'arrêt."""
+    """Options vérifiées, salle préparée (exercice du --scenario chargé, ou préparation), puis service en réseau
+    jusqu'à l'arrêt."""
+    from pytheas.serveur.salle import Salle, preparation_depuis_exercice, preparation_depuis_scenario, preparation_vide
     from pytheas.serveur.scenario.exercice import charger_exercice
 
     erreur = _verifier_options(args)
@@ -161,44 +176,68 @@ def _servir(args: argparse.Namespace, arguments: list[str]) -> int:
     except ValueError as panne:           # ErreurConfig
         print(f"configuration locale : {panne}", file=sys.stderr)
         return 2
+    debut = None
+    if args.debut is not None:
+        from pytheas.commun.soleil import lire_date
+        try:
+            debut = lire_date(args.debut)
+        except ValueError as panne:
+            print(f"--debut {args.debut!r} : date ISO 8601 avec fuseau attendue ({panne})", file=sys.stderr)
+            return 2
+    exercice = None
     try:
-        exercice = charger_exercice(args.scenario, zone=args.zone)
+        if args.scenario is not None:
+            exercice = charger_exercice(args.scenario, zone=args.zone)
+            if debut is not None:
+                exercice.debut = debut
+            try:
+                preparation = preparation_depuis_scenario(args.scenario)
+            except ValueError:
+                preparation = preparation_depuis_exercice(exercice)
+            if args.zone is not None:
+                preparation = preparation_depuis_exercice(exercice)
+            acceleration = exercice.acceleration if args.acceleration is None else args.acceleration
+            pause = args.pause or exercice.pause
+        else:
+            preparation = (preparation_depuis_scenario(args.preparation) if args.preparation
+                           else preparation_vide(args.zone or "essai"))
+            acceleration = 1.0 if args.acceleration is None else args.acceleration
+            pause = False
+        if debut is not None:
+            preparation["debut"] = args.debut
     except ValueError as panne:           # ErreurBibliotheque, données de navire ou de zone incohérentes
         # Le message de la bibliothèque nomme déjà le fichier, le scénario ou le navire en cause.
         print(f"exercice impossible à charger : {panne}", file=sys.stderr)
         return 2
-    if args.debut is not None:
-        from pytheas.commun.soleil import lire_date
-        try:
-            exercice.debut = lire_date(args.debut)
-        except ValueError as panne:
-            print(f"--debut {args.debut!r} : date ISO 8601 avec fuseau attendue ({panne})", file=sys.stderr)
-            return 2
-    acceleration = exercice.acceleration if args.acceleration is None else args.acceleration
     if not 0.0 < acceleration <= ACCELERATION_MAX:
         print(f"accélération {acceleration:g} hors de ]0, {ACCELERATION_MAX:g}]", file=sys.stderr)
         return 2
-    pause = args.pause or exercice.pause
     duree = args.duree or 0.0
     periode_etats = PERIODE_ETATS if args.periode_etats is None else args.periode_etats
-
-    session = None
-    if enregistrements is not None:
-        session = _creer_session(enregistrements, exercice, args, arguments, {
-            "acceleration": acceleration, "pause": pause, "duree": duree, "periode_etats": periode_etats,
-            "ecoute": args.ecoute or "127.0.0.1", "port_tcp": port_tcp,
-            "port_udp": port_udp})
+    ecoute = args.ecoute or "127.0.0.1"
+    options = dict(enregistrements=enregistrements, acceleration=acceleration,
+                   ligne_de_commande=list(getattr(sys, "orig_argv", sys.argv)),
+                   reglages_session={"options": arguments, "duree": duree, "periode_etats": periode_etats,
+                                     "ecoute": ecoute, "port_tcp": port_tcp, "port_udp": port_udp})
+    try:
+        if exercice is not None:
+            salle = Salle(preparation, exercice, None, scenario_source=args.scenario, zone_option=args.zone,
+                          **options)
+        else:
+            salle = Salle.en_preparation(preparation, **options)
+    except ValueError as panne:
+        print(f"préparation impossible : {panne}", file=sys.stderr)
+        return 2
     try:
         # Boucle Selector, aussi sous Windows : la boucle Proactor y ferme pour toujours la socket d'écoute TCP dès
         # qu'une connexion est remise à zéro avant d'être acceptée.
-        return asyncio.run(_executer(
-            exercice, ecoute=args.ecoute or "127.0.0.1", port_tcp=port_tcp, port_udp=port_udp,
-            acceleration=acceleration, pause=pause, duree=duree, periode_etats=periode_etats,
-            session=session),
-            loop_factory=asyncio.SelectorEventLoop)
+        return asyncio.run(_executer(salle, args, ecoute=ecoute, port_tcp=port_tcp, port_udp=port_udp,
+                                     lancer=exercice is not None, pause=pause, duree=duree,
+                                     periode_etats=periode_etats),
+                           loop_factory=asyncio.SelectorEventLoop)
     finally:
-        if session is not None:      # déjà fermée par _executer, sauf si la boucle asyncio n'a pas pu tourner
-            _fermer_session(session, exercice.monde, None, "arrêt avant le service", 1)
+        salle.terminer("arrêt avant le service", 1)      # sans effet si _executer a déjà tout fermé
+        salle.fermer()
 
 
 def _enregistrements(args: argparse.Namespace) -> Path:
@@ -208,21 +247,6 @@ def _enregistrements(args: argparse.Namespace) -> Path:
     from pytheas.commun.config import lire_config_locale
 
     return lire_config_locale().enregistrements
-
-
-def _creer_session(enregistrements: Path, exercice: Exercice, args: argparse.Namespace, arguments: list[str],
-                   reglages: dict[str, Any]) -> JournauxSession | None:
-    """Dossier de session créé et annoncé (ligne SESSION) ; None, avec un message, s'il ne peut pas l'être."""
-    try:
-        session = JournauxSession.creer(enregistrements, exercice, args.scenario, args.zone,
-                                        list(getattr(sys, "orig_argv", sys.argv)),
-                                        {"options": arguments, **reglages}, signaler=_signaler_journaux)
-    except OSError as panne:
-        print(f"journaux de session impossibles dans {enregistrements} ({panne}) : le service continue sans "
-              "journaux", file=sys.stderr)
-        return None
-    _sortie(f"{LIGNE_SESSION}{session.dossier}", session)
-    return session
 
 
 def _signaler_journaux(texte: str) -> None:
@@ -238,27 +262,6 @@ def _sortie(texte: str, session: JournauxSession | None, erreur: bool = False) -
         session.ligne(texte)
 
 
-def _fermer_session(session: JournauxSession, monde: Monde, boucle: BouclePhysique | None, motif: str,
-                    code: int) -> None:
-    """Ferme les journaux de session : derniers ordres et réglages relevés, état final (boucle arrêtée seulement),
-    « fin » de session.json.
-
-    Boucle arrêtée, le monde est au repos : le dernier relevé de ses journaux (`JournauxSession.relever`) écrit les
-    ordres et réglages appliqués au début d'un pas que la physique n'a pas fini (exception), que l'état final, pris
-    au milieu de ce pas, montre déjà ; le rejeu peut ainsi rejouer ce pas et reproduire l'exception."""
-    from pytheas.serveur.publication import prendre_instantane
-
-    if session.ferme:
-        return
-    au_repos = boucle is None or not boucle.is_alive()
-    if au_repos:
-        session.relever(monde)
-    final = prendre_instantane(monde) if au_repos else None
-    if not session.fermer({"pas": monde.numero_pas, "heure": monde.heure, "motif": motif, "code": code}, final):
-        _ecrire_ligne(f"journaux de session : écriture inachevée en {DELAI_FERMETURE:g} s (sortie bloquée ?), "
-                      f"abandonnée : {session.dossier}", sys.stderr)
-
-
 def _verifier_options(args: argparse.Namespace) -> str:
     """Message d'erreur des options numériques, ou chaîne vide."""
     for option in ("port_tcp", "port_udp"):
@@ -272,6 +275,8 @@ def _verifier_options(args: argparse.Namespace) -> str:
     if args.periode_etats is not None and not PERIODE_ETATS_MIN <= args.periode_etats <= PERIODE_ETATS_MAX:
         return (f"--periode-etats {args.periode_etats:g} : de {PERIODE_ETATS_MIN:g} à {PERIODE_ETATS_MAX:g} s "
                 "attendu")
+    if args.scenario is not None and args.preparation is not None:
+        return "--scenario et --preparation s'excluent (--scenario : exercice lancé ; --preparation : à préparer)"
     return ""
 
 
@@ -286,84 +291,115 @@ def _ports(args: argparse.Namespace) -> tuple[int, int]:
             config.port_udp if args.port_udp is None else args.port_udp)
 
 
-async def _executer(exercice: Exercice, ecoute: str, port_tcp: int, port_udp: int, acceleration: float,
-                    pause: bool, duree: float, periode_etats: float,
-                    session: JournauxSession | None = None) -> int:
-    """Boucle physique dans son thread, serveur réseau dans la boucle asyncio ; rend le code de sortie.
+async def _executer(salle: Salle, args: argparse.Namespace, ecoute: str, port_tcp: int, port_udp: int,
+                    lancer: bool, pause: bool, duree: float, periode_etats: float) -> int:
+    """Serveur réseau dans la boucle asyncio, exercice lancé (--scenario) ou en préparation (poste instructeur),
+    poste instructeur ouvert (--instructeur) ; rend le code de sortie.
 
-    Avec `session`, tout est aussi consigné dans le dossier de session : journal, sorties, état de départ et trace,
-    ordres et réglages relevés après chaque pas, exception qui arrêterait la boucle physique (crochet des threads),
-    exception d'une tâche asyncio, exception imprévue du serveur ; la session est fermée en sortant.
+    Les journaux de session (un dossier par lancement de l'exercice) consignent tout : journal, sorties, état de
+    départ et trace, ordres et réglages, exception de la boucle physique (crochet des threads), exception d'une tâche
+    asyncio, exception imprévue du serveur ; la session en cours est fermée en sortant.
     """
-    from pytheas.serveur.publication import instantane_initial
+    from pytheas.serveur.poste_instructeur import FichierCle, PosteInstructeur, commande_instructeur, tirer_cle
     from pytheas.serveur.reseau import ServeurReseau
+    from pytheas.serveur.salle import BoucleArretee
 
-    monde = exercice.monde
-    journal = _Journal(monde, session)
-    _sortie(f"Pytheas {pytheas.__version__} — serveur de simulation : scénario « {exercice.nom} » "
-            f"({exercice.titre}), zone « {exercice.zone.nom} », navire joué « {exercice.navire_joue} » ; "
-            f"pas {monde.dt * 1000:g} ms, accélération ×{acceleration:g}{', en pause' if pause else ''}", session)
-
-    serveur: ServeurReseau
-
-    def apres_pas(monde_physique: Monde) -> None:
-        serveur.rappel_apres_pas(monde_physique)     # `serveur` existe avant le démarrage de la boucle
-        if session is not None:
-            session.apres_pas(monde_physique)        # dépôts sans attente, jamais d'exception
-
-    boucle = BouclePhysique(monde, acceleration=acceleration, apres_pas=apres_pas)
-    boucle.pause(pause)
+    exercice = salle.exercice
+    journal = _Journal(lambda: salle.exercice.monde, lambda: salle.session)
+    salle.journal = journal
+    salle.sortie = lambda texte: _sortie(texte, salle.session)
+    if lancer:
+        _sortie(f"Pytheas {pytheas.__version__} — serveur de simulation : scénario « {exercice.nom} » "
+                f"({exercice.titre}), zone « {exercice.zone.nom} », navire joué « {exercice.navire_joue} » ; "
+                f"pas {exercice.monde.dt * 1000:g} ms, accélération ×{salle.acceleration:g}"
+                f"{', en pause' if pause else ''}", None)
+    else:
+        _sortie(f"Pytheas {pytheas.__version__} — serveur de simulation : exercice en préparation "
+                f"(« {salle.preparation['nom']} », zone « {salle.preparation['zone']} », "
+                f"{len(salle.preparation['navires'])} navire(s)) ; le poste instructeur le prépare et le lance", None)
+    salle.boucle = BoucleArretee(exercice.monde, salle.acceleration) if salle.boucle is None else salle.boucle
+    cle = tirer_cle()
     # Signaux pris avant la ligne PRET : le lanceur peut demander l'arrêt dès qu'il l'a lue.
     demande = _DemandeArret(asyncio.get_running_loop())
     demande.installer()
     crochet_precedent = threading.excepthook
-    if session is not None:
-        threading.excepthook = _crochet_threads(session, boucle, crochet_precedent)
-        asyncio.get_running_loop().set_exception_handler(_gestionnaire_asyncio(session))
+    threading.excepthook = _crochet_threads(salle, crochet_precedent)
+    asyncio.get_running_loop().set_exception_handler(_gestionnaire_asyncio(salle))
     motif, code = "arrêt inattendu", 1
+    fichier_cle: FichierCle | None = None
+    instructeur: PosteInstructeur | None = None
+    serveur: ServeurReseau | None = None
+    debut = time.perf_counter()
     try:
         try:
-            serveur = ServeurReseau(exercice, boucle, ecoute, port_tcp, port_udp, periode_etats, journal)
+            serveur = ServeurReseau(exercice, salle.boucle, ecoute, port_tcp, port_udp, periode_etats, journal,
+                                    salle=salle, cle_instructeur=cle)
             await serveur.demarrer()
         except (OSError, ValueError) as panne:   # port pris, adresse inconnue ; zone trop grande
             motif, code = f"serveur réseau impossible à ouvrir ({ecoute}, TCP {port_tcp}, UDP {port_udp}) : {panne}", 2
-            _sortie(motif, session, erreur=True)
+            _sortie(motif, salle.session, erreur=True)
             return 2
-        if session is not None:
-            session.etat_initial(instantane_initial(monde))
-        _sortie(f"PRET tcp={serveur.port_tcp} udp={serveur.port_udp}", session)
+        if lancer:
+            salle.lancer(exercice_complet=exercice, pause=pause)     # dossier de session annoncé (ligne SESSION)
+        if args.cle_fichier is not None or args.instructeur:
+            try:
+                fichier_cle = FichierCle(cle, args.cle_fichier)
+            except OSError as panne:
+                _sortie(f"clé du poste instructeur impossible à écrire ({panne}) : aucun poste instructeur",
+                        salle.session, erreur=True)
+        _sortie(f"PRET tcp={serveur.port_tcp} udp={serveur.port_udp}", salle.session)
         journal.ouvrir()
         debut = time.perf_counter()
-        boucle.start()
-        if session is not None:
-            session.suivre(boucle, lambda: serveur.dernier_instantane)
-        try:
-            motif, code = await _attendre_arret(demande, boucle, duree)
-        finally:
-            journal(f"arrêt : {motif}")
-            await serveur.arreter(f"arrêt du serveur : {motif}")
-            boucle.arreter()
-            journal.fermer()
-        _bilan(monde, boucle, serveur, time.perf_counter() - debut, session)
+        if args.instructeur and fichier_cle is not None:
+            try:
+                commande = commande_instructeur(args.godot, args.rendu or "", ecoute, serveur.port_tcp,
+                                                serveur.port_udp, fichier_cle.chemin)
+                instructeur = PosteInstructeur(commande, journal)
+                journal(f"ouverture du poste instructeur : {_ligne_de_commande(commande)}")
+                instructeur.demarrer()
+            except Exception as panne:            # PosteIntrouvable, OSError, configuration locale
+                motif, code = f"poste instructeur impossible à ouvrir : {panne}", 2
+                journal(motif)
+                instructeur = None
+        if code != 2:
+            motif, code = await _attendre_arret(demande, salle, duree, instructeur)
+        journal(f"arrêt : {motif}")
+        await serveur.arreter(f"arrêt du serveur : {motif}")
+        if instructeur is not None:
+            instructeur.fermer()
+        salle.boucle.arreter()
+        journal.fermer()
+        _bilan(salle.exercice.monde, salle.boucle, serveur, time.perf_counter() - debut, salle.session)
         return code
     except BaseException as panne:
-        if session is not None and not isinstance(panne, (KeyboardInterrupt, SystemExit, asyncio.CancelledError)):
-            session.exception("exception_serveur", type(panne), panne, panne.__traceback__)
+        if salle.session is not None and not isinstance(panne, (KeyboardInterrupt, SystemExit,
+                                                                asyncio.CancelledError)):
+            salle.session.exception("exception_serveur", type(panne), panne, panne.__traceback__)
         motif = f"exception imprévue du serveur : {panne!r}"
         raise
     finally:
         demande.retirer()
         threading.excepthook = crochet_precedent
-        if session is not None:
-            _fermer_session(session, monde, boucle, motif, code)
+        if instructeur is not None and instructeur.code() is None:
+            instructeur.fermer()
+        salle.terminer(motif, code)
+        if fichier_cle is not None:
+            fichier_cle.supprimer()
 
 
-def _crochet_threads(session: JournauxSession, boucle: BouclePhysique, precedent: Any) -> Any:
-    """Crochet des exceptions non rattrapées d'un thread : anomalie avec sa trace (« exception_physique » pour la
-    boucle physique), puis le crochet précédent (trace sur la sortie d'erreur, comme avant)."""
+def _ligne_de_commande(commande: list[str]) -> str:
+    from pytheas.lanceur import ligne_de_commande
+
+    return ligne_de_commande(commande)
+
+
+def _crochet_threads(salle: Salle, precedent: Any) -> Any:
+    """Crochet des exceptions non rattrapées d'un thread : anomalie avec sa trace dans la session en cours
+    (« exception_physique » pour la boucle physique), puis le crochet précédent (trace sur la sortie d'erreur)."""
     def crochet(args: threading.ExceptHookArgs) -> None:
-        if args.exc_type is not SystemExit:
-            genre = "exception_physique" if args.thread is boucle else "exception_serveur"
+        session = salle.session
+        if session is not None and args.exc_type is not SystemExit:
+            genre = "exception_physique" if args.thread is salle.boucle else "exception_serveur"
             session.exception(genre, args.exc_type, args.exc_value, args.exc_traceback,
                               thread=None if args.thread is None else args.thread.name)
         precedent(args)
@@ -371,27 +407,38 @@ def _crochet_threads(session: JournauxSession, boucle: BouclePhysique, precedent
     return crochet
 
 
-def _gestionnaire_asyncio(session: JournauxSession) -> Any:
+def _gestionnaire_asyncio(salle: Salle) -> Any:
     """Gestionnaire des exceptions de la boucle asyncio (tâche du réseau en erreur) : anomalie « erreur_reseau »
-    avec sa trace, puis le gestionnaire par défaut (message sur la sortie d'erreur)."""
+    avec sa trace dans la session en cours, puis le gestionnaire par défaut (message sur la sortie d'erreur)."""
     def gerer(boucle_asyncio: asyncio.AbstractEventLoop, contexte: dict[str, Any]) -> None:
         panne = contexte.get("exception")
-        session.exception("erreur_reseau", None if panne is None else type(panne), panne,
-                          None if panne is None else panne.__traceback__, contexte=str(contexte.get("message", "")))
+        session = salle.session
+        if session is not None:
+            session.exception("erreur_reseau", None if panne is None else type(panne), panne,
+                              None if panne is None else panne.__traceback__,
+                              contexte=str(contexte.get("message", "")))
         boucle_asyncio.default_exception_handler(contexte)
 
     return gerer
 
 
-async def _attendre_arret(demande: _DemandeArret, boucle: BouclePhysique, duree: float) -> tuple[str, int]:
-    """Attend un signal d'arrêt, la fin de `duree` (0 : sans limite) ou la mort de la boucle physique.
+async def _attendre_arret(demande: _DemandeArret, salle: Salle, duree: float,
+                          instructeur: Any = None) -> tuple[str, int]:
+    """Attend un signal d'arrêt, la fin de `duree` (0 : sans limite), la mort de la boucle physique d'un exercice en
+    cours (exception) ou la fermeture du poste instructeur que le serveur a ouvert.
 
     Rend (motif, code de sortie).
     """
     echeance = time.monotonic() + duree if duree > 0.0 else math.inf
     while True:
-        if not boucle.is_alive():
+        boucle = salle.boucle
+        arretee = getattr(boucle, "_arret", None)
+        if isinstance(boucle, BouclePhysique) and not boucle.is_alive() and arretee is not None \
+                and not arretee.is_set() and boucle.ident is not None:
             return "boucle physique arrêtée sur une erreur (voir ci-dessus)", 1
+        if instructeur is not None and instructeur.code() is not None:
+            code = instructeur.code()
+            return f"poste instructeur fermé (code {code})", 0
         reste = echeance - time.monotonic()
         if reste <= 0.0:
             return f"durée de {duree:g} s écoulée", 0
@@ -453,18 +500,23 @@ class _Journal:
     en est une : `JournauxSession.ligne_journal`), qu'elle passe ou non sur la sortie standard.
     """
 
-    def __init__(self, monde: Monde, session: JournauxSession | None = None) -> None:
-        self._monde = monde
-        self._session = session
+    def __init__(self, monde: Callable[[], Monde], session: Callable[[], JournauxSession | None]) -> None:
+        self._monde_courant = monde              # J6a : monde et session de l'exercice servi, qui changent
+        self._session_courante = session
         self._file: queue.Queue[tuple[str, int, str | None]] = queue.Queue(LIGNES_JOURNAL_MAX)
         self._verrou = threading.Lock()
         self._perdues = 0                              # lignes perdues depuis le dernier dépôt réussi
         self._thread: threading.Thread | None = None   # None : écriture directe
 
+    @property
+    def _monde(self) -> Monde:
+        return self._monde_courant()
+
     def __call__(self, texte: str) -> None:
         heure = _heure(self._monde.heure)
-        if self._session is not None:
-            self._session.ligne_journal(heure, texte)
+        session = self._session_courante()
+        if session is not None:
+            session.ligne_journal(heure, texte)
         if self._thread is None:
             _ecrire_ligne(f"[{heure}] {texte}")
         else:

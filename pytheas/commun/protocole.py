@@ -1,5 +1,5 @@
-# ETDEL © 2026 — protocole réseau v0 : constantes, codage et lecture des messages du serveur et de ses clients
-"""Protocole réseau v0 de Pytheas : mise en œuvre Python.
+# ETDEL © 2026 — protocole réseau v1 : constantes, codage et lecture des messages du serveur et de ses clients
+"""Protocole réseau v1 de Pytheas : mise en œuvre Python (v0 jusqu'à la 0.12.0 ; v1 : J6a, 0.13.0).
 
 La spécification normative (transport, codage, déroulement d'une session, champs et unités de chaque message,
 règles de lecture, forme canonique, environnement, écarts au cahier) est `PROTOCOLE_RESEAU.md`, à côté de ce
@@ -11,6 +11,9 @@ fichier ; le jeu de trames d'exemple commun à Python et à GDScript est dans `e
 - les lecteurs des messages des clients dont se sert le serveur (`lire_bonjour`, `lire_ordres`, `lire_simulation`,
   `lire_environnement`, `lire_abonnement`), qui appliquent exactement les mêmes règles que `lire_message` ;
 - le bornage des réglages d'environnement et leur forme publiée (`borner_environnement`, `message_reglages`) ;
+- J6a (protocole 1) : rôles des sessions (cabine, instructeur avec sa clé), rôle de la fenêtre d'une cabine, messages
+  de l'instructeur (preparation, exercice, liberer, scenario) et de la cabine (cabine), message salle du serveur,
+  navire figé (etat.navires[].fige), propulseurs en service (commande commune des propulseurs d'étrave) ;
 - les noms des commandes des navires (0.5.0 : `regime_<nom>` par ligne d'arbres, `propulseur_<nom>` par propulseur
   latéral ; 0.6.0 : `pas`, `pas_<nom>` et `drapeau_<nom>` des lignes à pas variable, `barre_<nom>` des safrans
   nommés, `propulseur` de tous les propulseurs ; J4 : `mode` et `mode_<nom>` des lignes à pas variable), les types
@@ -28,7 +31,7 @@ from typing import Any, Callable, Mapping
 from pytheas.commun.types import VISIBILITE_DEFAUT, ReglagesEnvironnement
 
 # --- Constantes -----------------------------------------------------------------------------------
-PROTOCOLE = 0
+PROTOCOLE = 1      # J6a (0.13.0) ; 0 jusqu'à la 0.12.0
 
 # Ports par défaut du serveur (0 dans config_locale.toml : ces valeurs). Hors des ports enregistrés courants.
 PORT_TCP_DEFAUT = 47300
@@ -77,9 +80,42 @@ AU_REVOIR = "au_revoir"
 FIN = "fin"
 ABONNEMENT = "abonnement"
 ETAT = "etat"
+# J6a (protocole 1).
+CABINE = "cabine"
+PREPARATION = "preparation"
+EXERCICE = "exercice"
+LIBERER = "liberer"
+SCENARIO = "scenario"
+SALLE = "salle"
 
-TYPES_CLIENT_TCP = (BONJOUR, ORDRES, SIMULATION, ENVIRONNEMENT, AU_REVOIR)
-TYPES_SERVEUR_TCP = (BIENVENUE, REFUS, ZONE, NAVIRES, ACCUSE, ERREUR, FIN)
+TYPES_CLIENT_TCP = (BONJOUR, ORDRES, SIMULATION, ENVIRONNEMENT, AU_REVOIR, CABINE, PREPARATION, EXERCICE, LIBERER,
+                    SCENARIO)
+TYPES_SERVEUR_TCP = (BIENVENUE, REFUS, ZONE, NAVIRES, SALLE, ACCUSE, ERREUR, FIN)
+# Messages réservés au poste instructeur (J6a) : refusés à une cabine.
+TYPES_INSTRUCTEUR = (SIMULATION, ENVIRONNEMENT, PREPARATION, EXERCICE, LIBERER, SCENARIO)
+
+# Rôles d'une session (J6a, bonjour.role) : une cabine conduit un navire ; le poste instructeur, ouvert par le serveur
+# avec sa clé secrète, prépare et suit l'exercice sans conduire aucun navire.
+ROLE_CABINE = "cabine"
+ROLE_INSTRUCTEUR = "instructeur"
+ROLES = (ROLE_CABINE, ROLE_INSTRUCTEUR)
+# Rôle d'une fenêtre de cabine (bonjour.fenetre), informatif ; radar : rôle à venir, pas encore disponible.
+FENETRES = ("tout_en_un", "ecdis", "conning", "vue3d", "radar")
+FENETRE_DEFAUT = "tout_en_un"
+# État de l'exercice (salle.etat), actions de l'instructeur (exercice.action, scenario.action).
+EXERCICE_PREPARATION = "preparation"
+EXERCICE_EN_COURS = "en_cours"
+ETATS_EXERCICE = (EXERCICE_PREPARATION, EXERCICE_EN_COURS)
+ACTION_LANCER = "lancer"
+ACTION_ARRETER = "arreter"
+ACTIONS_EXERCICE = (ACTION_LANCER, ACTION_ARRETER)
+ACTION_CHARGER = "charger"
+ACTION_ENREGISTRER = "enregistrer"
+ACTIONS_SCENARIO = (ACTION_CHARGER, ACTION_ENREGISTRER)
+# Causes du figeage d'un navire par un contact (etat.navires[].fige.cause ; docs/10 § 5.10).
+CAUSES_FIGEAGE = ("echouage", "abordage", "defense", "ouvrage")
+# Longueur d'une clé d'instructeur : 32 chiffres hexadécimaux (128 bits), comme un jeton de session.
+LONGUEUR_CLE = 32
 TYPES_UDP = (ABONNEMENT, ETAT)
 
 # Commandes des navires (message ordres, spécification § 5). Un ordre sans suffixe vaut pour toutes les pièces
@@ -100,6 +136,10 @@ PREFIXE_BARRE = "barre_"
 # J4 : mode des lignes à pas variable.
 COMMANDE_MODE = "mode"
 PREFIXE_MODE = "mode_"
+# J6a : commande commune des propulseurs d'étrave (demande d'ETDEL) : nombre de propulseurs en service (entier, de 1
+# au nombre de propulseurs ; navire à deux propulseurs ou plus). L'ordre commun « propulseur » s'applique aux k premiers
+# propulseurs, les autres sont ramenés à 0 (`pytheas.serveur.commandes.regrouper_propulseurs`, appliqué par le monde).
+COMMANDE_EN_SERVICE = "propulseurs_en_service"
 
 # Modes d'une ligne à pas variable (J4, `pytheas.serveur.physique.machine`) : code de l'ordre « mode_<nom> » (indice
 # dans MODES_PAS_VARIABLE) et nom publié dans etat.modes. Combiné (0) : le combinateur tire régime et pas du levier ;
@@ -561,6 +601,39 @@ _PASSERELLE = _objet({
     "chateau_hauteur": (_nombre_positif, _OBLIGATOIRE),
 })
 
+# J6a : préparation de l'exercice (salle.preparation, message preparation de l'instructeur).
+_CHAINE_OU_NULL = _ou_null(_chaine)
+
+
+def _position_complete(lus: dict[str, Any], lieu: str) -> None:
+    """Navire du message preparation : lat et lon, ou n et e, donnés (l'autre paire est calculée par le serveur)."""
+    if not ((lus["lat"] is not None and lus["lon"] is not None) or (lus["n"] is not None and lus["e"] is not None)):
+        raise _defaut((f"{lieu}." if lieu else "") + "lat", "position attendue : lat et lon, ou n et e")
+
+
+def _schema_navire_prepare(serveur: bool) -> dict[str, tuple[Lecteur, Any]]:
+    position = {cle: ((_nombre, _OBLIGATOIRE) if serveur else (_NOMBRE_OU_NULL, None))
+                for cle in ("lat", "lon", "n", "e")}
+    return {"nom": (_chaine_non_vide, _OBLIGATOIRE), "modele": (_chaine, _OBLIGATOIRE),
+            "titre": (_chaine, _Comme("modele")), "cabine": (_chaine, ""), **position,
+            "cap": (_nombre, _OBLIGATOIRE), "vitesse": (_nombre, _OBLIGATOIRE)}
+
+
+def _schema_preparation(serveur: bool) -> dict[str, tuple[Lecteur, Any]]:
+    navire = _objet(_schema_navire_prepare(serveur), None if serveur else _position_complete)
+    return {"nom": (_chaine, _OBLIGATOIRE), "titre": (_chaine, _Comme("nom")), "zone": (_chaine, _OBLIGATOIRE),
+            "debut": (_chaine, _OBLIGATOIRE), "environnement": (_REGLAGES, _OBLIGATOIRE),
+            "navires": (_tableau(navire), _OBLIGATOIRE)}
+
+
+_PREPARATION_CLIENT = _objet(_schema_preparation(serveur=False))
+_PREPARATION_SERVEUR = _objet(_schema_preparation(serveur=True))
+_NOM_TITRE = _objet({"nom": (_chaine, _OBLIGATOIRE), "titre": (_chaine, _Comme("nom"))})
+_BIBLIOTHEQUE = _objet({"zones": (_tableau(_NOM_TITRE), []),
+                        "navires": (_tableau(_objet({"modele": (_chaine, _OBLIGATOIRE),
+                                                     "titre": (_chaine, _Comme("modele"))})), []),
+                        "scenarios": (_tableau(_NOM_TITRE), [])})
+
 
 def _regimes_ordonnes_par_defaut(lus: dict[str, Any]) -> list[float | None]:
     """regimes_ordonnes absent (mono-hélice, serveur antérieur à 0.5.0) : regime_ordonne pour chaque hélice."""
@@ -606,6 +679,9 @@ _SCHEMA_NAVIRE_ETAT = {
     "hsq": (_NOMBRE_OU_NULL, None),
     "squat": (_NOMBRE_OU_NULL, None),
     "alertes": (_tableau(_chaine), _OBLIGATOIRE),
+    # J6a : navire figé par un contact (cause, objet touché) ; propulseurs d'étrave en service (commande commune).
+    "fige": (_ou_null(_objet({"cause": (_chaine, _OBLIGATOIRE), "objet": (_chaine, _OBLIGATOIRE)})), None),
+    "en_service": (_ou_null(_entier), None),
 }
 
 _SCHEMA_DESCRIPTION_NAVIRE = {
@@ -644,7 +720,19 @@ _SCHEMA_DESCRIPTION_NAVIRE = {
 # Schéma de chaque type de message (hors "type") et contraintes entre ses champs.
 _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, Any], str], None] | None]] = {
     BONJOUR: ({"protocole": (_protocole, _OBLIGATOIRE), "client": (_chaine, ""), "version": (_chaine, ""),
-               "role": (_chaine, "poste")}, None),
+               "role": (_chaine, ROLE_CABINE), "cle": (_CHAINE_OU_NULL, None), "navire": (_CHAINE_OU_NULL, None),
+               "fenetre": (_chaine, FENETRE_DEFAUT)}, None),
+    CABINE: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE)}, None),
+    PREPARATION: ({"id": _ID, "preparation": (_PREPARATION_CLIENT, _OBLIGATOIRE)}, None),
+    EXERCICE: ({"id": _ID, "action": (_chaine, _OBLIGATOIRE)}, None),
+    LIBERER: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE)}, None),
+    SCENARIO: ({"id": _ID, "action": (_chaine, _OBLIGATOIRE), "nom": (_chaine_non_vide, _OBLIGATOIRE),
+                "titre": (_chaine, ""), "remplacer": (_booleen, False)}, None),
+    SALLE: ({"etat": (_chaine, _OBLIGATOIRE), "navire": (_chaine, ""),
+             "preparation": (_PREPARATION_SERVEUR, _OBLIGATOIRE),
+             "cabines": (_tableau(_objet({"navire": (_chaine, _OBLIGATOIRE), "cabine": (_chaine, _OBLIGATOIRE),
+                                          "fenetres": (_entier, _OBLIGATOIRE)})), []),
+             "bibliotheque": (_BIBLIOTHEQUE, {"zones": [], "navires": [], "scenarios": []})}, None),
     ORDRES: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE),
               "ordres": (_table_de_nombres(non_vide=True), _OBLIGATOIRE)}, None),
     SIMULATION: ({"id": _ID, "pause": (_ou_null(_booleen), None), "acceleration": (_ou_null(_nombre_positif), None)},
@@ -663,6 +751,7 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
         "periode_etats": (_nombre_positif, _OBLIGATOIRE),
         "scenario": (_objet({"nom": (_chaine, _OBLIGATOIRE), "titre": (_chaine, _Comme("nom"))}), _OBLIGATOIRE),
         "navire_joue": (_chaine, _OBLIGATOIRE),
+        "role": (_chaine, _OBLIGATOIRE),
     }, None),
     REFUS: ({"message": (_chaine, "")}, None),
     ZONE: ({
@@ -699,7 +788,7 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
     }, None),
     NAVIRES: ({"navires": (_tableau(_objet(_SCHEMA_DESCRIPTION_NAVIRE, _navire_coherent)), _OBLIGATOIRE)}, None),
     ACCUSE: ({"id": _ID, "ordres": (_ou_null(_table_de_nombres(non_vide=False)), None),
-              "environnement": (_ou_null(_REGLAGES), None)}, None),
+              "environnement": (_ou_null(_REGLAGES), None), "navire": (_CHAINE_OU_NULL, None)}, None),
     ERREUR: ({"id": _ID, "message": (_chaine, _OBLIGATOIRE)}, None),
     FIN: ({"message": (_chaine, "")}, None),
     ABONNEMENT: ({"session": (_chaine, _OBLIGATOIRE)}, None),
@@ -759,10 +848,21 @@ def _lire_client(message: Mapping[str, Any], type_message: str) -> dict[str, Any
 
 def lire_bonjour(message: Mapping[str, Any]) -> tuple[str, str]:
     """(client, role) d'un bonjour conforme ; ErreurProtocole (motif du refus) sinon."""
+    lu = lire_bonjour_complet(message)
+    return lu["client"], lu["role"]
+
+
+def lire_bonjour_complet(message: Mapping[str, Any]) -> dict[str, Any]:
+    """Forme canonique d'un bonjour conforme (J6a : role, cle, navire, fenetre) ; ErreurProtocole sinon."""
     if message.get("type") != BONJOUR:
         raise ErreurProtocole(f"premier message attendu : {BONJOUR}")
-    lu = _lire_client(message, BONJOUR)
-    return lu["client"], lu["role"]
+    return _lire_client(message, BONJOUR)
+
+
+def lire_client(message: Mapping[str, Any], type_message: str) -> dict[str, Any]:
+    """Message client décodé du type donné (J6a : cabine, preparation, exercice, liberer, scenario), forme canonique
+    sans le champ type ; ErreurProtocole sinon."""
+    return _lire_client(message, type_message)
 
 
 def lire_ordres(message: Mapping[str, Any]) -> tuple[str, dict[str, float]]:

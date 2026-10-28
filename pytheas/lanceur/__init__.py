@@ -1,12 +1,23 @@
-# ETDEL © 2026 — lanceur : démarre le serveur de simulation, attend qu'il soit prêt, puis ouvre le poste Phileas
-"""Lanceur de Pytheas (jalon J1b) : un double-clic pour s'exercer sur un seul PC.
+# ETDEL © 2026 — lanceur : démarre le serveur de simulation, qui ouvre le poste instructeur (et une cabine en essai)
+r"""Lanceur de Pytheas : un double-clic pour démarrer le serveur et son poste instructeur.
 
-    python -m pytheas.lanceur [--scenario essai_libre] [--sans-poste] [--godot CHEMIN] [--attente 120]
-                              [--port-tcp N] [--port-udp N] [--liste] [--sans-journaux]
-                              [--rendu forward_plus|compatibilite]   (J12a : moteur de rendu du poste)
+    python -m pytheas.lanceur [--scenario accostage_rade] [--cabine] [--sans-instructeur] [--godot CHEMIN]
+                              [--attente 120] [--port-tcp N] [--port-udp N] [--liste] [--sans-journaux]
+                              [--rendu forward_plus|compatibilite]
     python -m pytheas [options]          même chose (point d'entrée unique)
     lancer_pytheas.bat [options]         double-clic, à la racine du dépôt
-    Pytheas.exe [options]                exécutable construit (installation/construire.bat)
+    Pytheas.exe [options]                exécutable construit (installation/construire.bat), dans dist\Pytheas
+
+J6a (0.13.0, séparation de Pytheas et de Phileas, décision d'ETDEL du 28/10/2026) : le lanceur démarre le serveur
+**en préparation** (`--preparation`), et c'est le serveur lui-même qui ouvre le **poste instructeur** avec sa clé
+secrète (`--instructeur`, `pytheas.serveur.poste_instructeur`) : l'instructeur choisit la zone, place et attribue les
+navires, règle l'environnement et l'heure de début, puis lance l'exercice. Les cabines (Phileas.exe, dossier
+dist\Phileas, éventuellement sur d'autres PC) se lancent à part et se connectent au serveur. Fermer le poste
+instructeur arrête le serveur, et le lanceur avec lui. `--scenario` ne lance plus rien : il donne la préparation de
+départ (le scénario de la bibliothèque, chargé sans être lancé) ; sans lui, préparation vide de la zone d'essai.
+`--cabine` (essais sur un seul PC) ouvre en plus une cabine Phileas tout-en-un : c'est le « poste » des étapes
+ci-dessous, et sa fermeture arrête le serveur comme avant. `--sans-instructeur` (ou `--sans-poste`) : serveur seul,
+jusqu'à Ctrl+C.
 
 Déroulement :
 1. lit la configuration locale (`config_locale.toml` à la racine ; absent : valeurs par défaut) ;
@@ -83,7 +94,7 @@ SORTIE_POSTE = 3       # poste introuvable, impossible à démarrer, ou fermé e
 SORTIE_DELAI = 4       # pas de ligne PRET dans le délai --attente
 
 # --- Réglages -------------------------------------------------------------------------------------
-SCENARIO_DEFAUT = "essai_libre"
+SCENARIO_DEFAUT = "essai_libre"       # scénario marqué « par défaut » dans --liste (le lanceur n'en impose plus)
 ATTENTE_DEFAUT = 120.0           # s : chargement de l'exercice (point d'autopropulsion compris) et ouverture des sockets
 DELAI_ARRET = 10.0               # s laissées au serveur pour s'arrêter proprement après Ctrl+Break
 DELAI_FERMETURE_POSTE = 5.0      # s laissées au poste pour fermer sa fenêtre avant l'arrêt forcé
@@ -94,7 +105,10 @@ VARIABLE_GODOT = "GODOT_PYTHEAS"            # posée par installation/installer_
 # J12a : moteurs de rendu du poste (option --rendu) et nom de chacun pour l'option --rendering-method de Godot.
 RENDU_COMPATIBILITE = "compatibilite"
 METHODES_RENDU = {"forward_plus": "forward_plus", RENDU_COMPATIBILITE: "gl_compatibility"}
-PHILEAS_EXPORTE = "Phileas.exe"             # poste exporté, à côté de Pytheas.exe (installation/construire.ps1)
+PHILEAS_EXPORTE = "Phileas.exe"             # cabine exportée (dist\Phileas ; à côté de Pytheas.exe en développement)
+# J6a : poste instructeur, exporté à côté de Pytheas.exe (dist\Pytheas), ou scène du projet phileas/ ouverte par Godot.
+INSTRUCTEUR_EXPORTE = "Pytheas-Instructeur.exe"
+SCENE_INSTRUCTEUR = "res://instructeur/instructeur.tscn"
 PROJET_PHILEAS = "phileas"                  # projet Godot, à la racine du dépôt
 AIDE_INSTALLER_GODOT = r"installation\installer_godot.bat"
 LANCEUR_LOG = "lanceur.log"                 # dans le dossier de session annoncé par le serveur
@@ -119,17 +133,27 @@ def est_fige() -> bool:
     return bool(getattr(sys, "frozen", False))
 
 
-def commande_serveur(scenario: str, port_tcp: int, port_udp: int, adresse: str = ECOUTE_DEFAUT,
-                     executable: str | None = None, fige: bool | None = None, sans_journaux: bool = False) -> list[str]:
+def commande_serveur(scenario: str | None, port_tcp: int, port_udp: int, adresse: str = ECOUTE_DEFAUT,
+                     executable: str | None = None, fige: bool | None = None, sans_journaux: bool = False,
+                     instructeur: bool = True, godot: str | None = None, rendu: str = "") -> list[str]:
     """Ligne de commande du serveur : `python -m pytheas.serveur ...`, ou `Pytheas.exe serveur ...` une fois figé.
 
-    `adresse` est celle que le poste utilisera : le serveur n'en reçoit l'option --ecoute que si elle diffère de
-    son adresse d'écoute par défaut (127.0.0.1), pour écouter là où le poste viendra le chercher.
+    J6a : exercice en préparation (`--preparation [scenario]`), poste instructeur ouvert par le serveur
+    (`--instructeur`, avec `--godot` et `--rendu` s'ils sont donnés) sauf `instructeur` faux.
+    `adresse` est celle que les postes utiliseront : le serveur n'en reçoit l'option --ecoute que si elle diffère de
+    son adresse d'écoute par défaut (127.0.0.1), pour écouter là où les postes viendront le chercher.
     """
     executable = sys.executable if executable is None else executable
     fige = est_fige() if fige is None else fige
     debut = [executable, "serveur"] if fige else [executable, "-m", "pytheas.serveur"]
-    commande = [*debut, "--scenario", scenario, "--port-tcp", str(port_tcp), "--port-udp", str(port_udp)]
+    commande = [*debut, "--preparation", *([scenario] if scenario else []), "--port-tcp", str(port_tcp),
+                "--port-udp", str(port_udp)]
+    if instructeur:
+        commande.append("--instructeur")
+        if godot:
+            commande += ["--godot", godot]
+        if rendu:
+            commande += ["--rendu", rendu]
     if adresse != ECOUTE_DEFAUT:
         commande += ["--ecoute", adresse]
     if sans_journaux:
@@ -177,15 +201,20 @@ class Poste:
     origine: str            # d'où vient l'exécutable (« Phileas.exe exporté », « variable GODOT_PYTHEAS »…)
     # J12a : moteur de rendu de Godot ; "" : celui du projet (Forward+), RENDU_COMPATIBILITE : compatibilité (OpenGL 3.3)
     rendu: str = field(default="", kw_only=True)
+    # J6a : scène ouverte par Godot avec le projet (poste instructeur : SCENE_INSTRUCTEUR) ; "" : scène principale.
+    scene: str = field(default="", kw_only=True)
 
-    def commande(self, adresse: str, port_tcp: int, port_udp: int) -> list[str]:
+    def commande(self, adresse: str, port_tcp: int, port_udp: int, supplements: Sequence[str] = ()) -> list[str]:
         """Ligne de commande ; les arguments de Phileas suivent « -- » (OS.get_cmdline_user_args) ; l'option de Godot
-        --rendering-method, avant « -- », choisit le moteur de rendu (J12a)."""
-        arguments = ["--", "--serveur", adresse, "--port-tcp", str(port_tcp), "--port-udp", str(port_udp)]
+        --rendering-method, avant « -- », choisit le moteur de rendu (J12a) ; `supplements` : arguments ajoutés
+        après les siens (J6a : --cle-fichier du poste instructeur, --role d'une cabine)."""
+        arguments = ["--", "--serveur", adresse, "--port-tcp", str(port_tcp), "--port-udp", str(port_udp),
+                     *supplements]
         rendu = ["--rendering-method", METHODES_RENDU[self.rendu]] if self.rendu else []
         if self.projet is None:
             return [str(self.executable), *rendu, *arguments]
-        return [str(self.executable), "--path", str(self.projet), *rendu, *arguments]
+        scene = [self.scene] if self.scene else []
+        return [str(self.executable), "--path", str(self.projet), *rendu, *scene, *arguments]
 
     def description(self) -> str:
         if self.projet is None:
@@ -302,13 +331,14 @@ def afficher_godot() -> int:
 def trouver_poste(explicite: str | None, config_godot: str, racine: Path,
                   variables: Mapping[str, str] | None = None,
                   chercher: Callable[[str], str | None] = shutil.which) -> Poste:
-    """Poste à démarrer : Phileas.exe exporté s'il est dans `racine` (dossier de Pytheas.exe une fois construit),
-    sinon Godot avec le projet `racine`/phileas. Une option --godot explicite l'emporte sur Phileas.exe.
+    """Poste à démarrer : Phileas.exe exporté s'il est dans `racine` (dossier de Pytheas.exe une fois construit) ou dans
+    le dossier Phileas voisin (J6a), sinon Godot avec le projet `racine`/phileas. Une option --godot explicite l'emporte sur Phileas.exe.
     """
     if not explicite:
-        exporte = racine / PHILEAS_EXPORTE
-        if exporte.is_file():
-            return Poste(exporte, None, "Phileas.exe exporté")
+        # J6a : construction en deux dossiers, Phileas.exe est dans le dossier Phileas voisin de celui de Pytheas.exe.
+        for exporte in (racine / PHILEAS_EXPORTE, racine.parent / "Phileas" / PHILEAS_EXPORTE):
+            if exporte.is_file():
+                return Poste(exporte, None, "Phileas.exe exporté")
     projet = racine / PROJET_PHILEAS
     if not (projet / "project.godot").is_file():
         if explicite:
@@ -320,6 +350,27 @@ def trouver_poste(explicite: str | None, config_godot: str, racine: Path,
             rf"{AIDE_INSTALLER_GODOT} modeles, puis installation\construire.bat. Serveur seul : --sans-poste.")
     godot, origine = trouver_godot(explicite, config_godot, racine, variables, chercher)
     return Poste(godot, projet, origine)
+
+
+def trouver_instructeur(explicite: str | None, config_godot: str, racine: Path,
+                        variables: Mapping[str, str] | None = None,
+                        chercher: Callable[[str], str | None] = shutil.which) -> Poste:
+    """J6a : poste instructeur à ouvrir : Pytheas-Instructeur.exe exporté dans `racine` (dossier de Pytheas.exe une
+    fois construit), sinon Godot avec le projet `racine`/phileas et la scène du poste instructeur. Une option --godot
+    explicite l'emporte sur l'exécutable exporté. PosteIntrouvable si rien ne convient."""
+    if not explicite:
+        exporte = racine / INSTRUCTEUR_EXPORTE
+        if exporte.is_file():
+            return Poste(exporte, None, f"{INSTRUCTEUR_EXPORTE} exporté")
+    projet = racine / PROJET_PHILEAS
+    if not (projet / "project.godot").is_file():
+        raise PosteIntrouvable(
+            f"ni {INSTRUCTEUR_EXPORTE} ni projet Godot {PROJET_PHILEAS}/ dans {racine}. Pour l'exporter : "
+            rf"{AIDE_INSTALLER_GODOT} modeles, puis installation\construire.bat. Serveur seul : --sans-instructeur.")
+    godot, origine = trouver_godot(explicite, config_godot, racine, variables, chercher,
+                                   aide_chemin="option --godot, ou [chemins] godot dans config_locale.toml. "
+                                               "Serveur seul : --sans-instructeur")
+    return Poste(godot, projet, origine, scene=SCENE_INSTRUCTEUR)
 
 
 # --- Journal --------------------------------------------------------------------------------------
@@ -741,14 +792,17 @@ def afficher_scenarios(sortie: TextIO | None = None) -> int:
 class Lancement:
     """Un lancement : le serveur, puis le poste (sauf --sans-poste) ; `nettoyer` arrête ce qui tourne encore."""
 
-    def __init__(self, scenario: str, config: ConfigLocale, port_tcp: int, port_udp: int, poste: Poste | None,
-                 attente: float, journal: Journal, sans_journaux: bool = False) -> None:
+    def __init__(self, scenario: str | None, config: ConfigLocale, port_tcp: int, port_udp: int,
+                 poste: Poste | None, attente: float, journal: Journal, sans_journaux: bool = False,
+                 instructeur: bool = True, godot: str | None = None, rendu: str = "") -> None:
         self.config = config
         self.poste = poste
         self.attente = attente
         self.journal = journal
+        self.instructeur = instructeur
         self.serveur = ProcessusServeur(commande_serveur(scenario, port_tcp, port_udp, config.adresse,
-                                                         sans_journaux=sans_journaux), journal)
+                                                         sans_journaux=sans_journaux, instructeur=instructeur,
+                                                         godot=godot, rendu=rendu), journal)
         self.processus_poste: subprocess.Popen | None = None
         self._relais_poste: list[threading.Thread] = []
 
@@ -776,12 +830,22 @@ class Lancement:
             j.lanceur(f"Journaux de session : {self.serveur.dossier_session}")
 
         if self.poste is None:
-            j.lanceur("Serveur seul (--sans-poste) : Ctrl+C pour l'arrêter.")
+            if not self.instructeur:
+                j.lanceur("Serveur seul (--sans-instructeur) : Ctrl+C pour l'arrêter.")
+                code = self.serveur.attendre_fin()
+                j.erreur(f"le serveur s'est arrêté de lui-même (code {code}).")
+                return SORTIE_SERVEUR
+            # J6a : le serveur a ouvert le poste instructeur ; sa fermeture arrête le serveur.
+            j.lanceur("Poste instructeur ouvert par le serveur : le fermer arrête le serveur (Ctrl+C aussi). "
+                      f"Cabines : Phileas.exe, serveur {self.config.adresse}, port TCP {port_tcp}.")
             code = self.serveur.attendre_fin()
-            j.erreur(f"le serveur s'est arrêté de lui-même (code {code}).")
+            if code == 0:
+                j.lanceur("Serveur arrêté (poste instructeur fermé).")
+                return SORTIE_NORMALE
+            j.erreur(f"le serveur s'est arrêté en erreur (code {code}) : voir ses messages ci-dessus.")
             return SORTIE_SERVEUR
 
-        commande = self.poste.commande(self.config.adresse, port_tcp, port_udp)
+        commande = self.poste.commande(self.config.adresse, port_tcp, port_udp)       # cabine d'essai (--cabine)
         j.lanceur(f"Démarrage du poste : {ligne_de_commande(commande)}")
         try:
             self.processus_poste = demarrer_poste(commande)
@@ -842,15 +906,19 @@ def executer(args: argparse.Namespace, journal: Journal) -> int:
         journal.erreur(f"configuration locale : {erreur}")
         return SORTIE_OPTIONS
 
-    journal.lanceur(f"Pytheas {pytheas.__version__} — scénario {args.scenario}"
+    depart = f"préparation du scénario {args.scenario}" if args.scenario else "préparation vide"
+    journal.lanceur(f"Pytheas {pytheas.__version__} — {depart}"
                     + (f", configuration {config.chemin}" if config.chemin else ""))
-    try:
-        scenario = verifier_scenario(args.scenario)
-    except ValueError as erreur:
-        journal.erreur(str(erreur))
-        return SORTIE_OPTIONS
+    scenario = None
+    if args.scenario:
+        try:
+            scenario = verifier_scenario(args.scenario)
+        except ValueError as erreur:
+            journal.erreur(str(erreur))
+            return SORTIE_OPTIONS
+    instructeur = not args.sans_poste
     poste = None
-    if not args.sans_poste:
+    if args.cabine and instructeur:
         try:
             poste = trouver_poste(args.godot, config.godot, chemins.RACINE)
             if args.rendu:
@@ -858,12 +926,13 @@ def executer(args: argparse.Namespace, journal: Journal) -> int:
         except PosteIntrouvable as erreur:
             journal.erreur(str(erreur))
             return SORTIE_POSTE
-        journal.lanceur(f"Poste : {poste.description()}")
+        journal.lanceur(f"Cabine d'essai : {poste.description()}")
 
     port_tcp = config.port_tcp if args.port_tcp is None else args.port_tcp
     port_udp = config.port_udp if args.port_udp is None else args.port_udp
     lancement = Lancement(scenario, config, port_tcp, port_udp, poste, args.attente, journal,
-                          sans_journaux=args.sans_journaux)
+                          sans_journaux=args.sans_journaux, instructeur=instructeur, godot=args.godot,
+                          rendu=args.rendu)
     try:
         code = lancement.derouler()
     except KeyboardInterrupt:
@@ -903,11 +972,17 @@ def _port(texte: str) -> int:
 def analyser(arguments: Sequence[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(
         prog="Pytheas.exe" if est_fige() else "python -m pytheas.lanceur",
-        description="Lanceur Pytheas : démarre le serveur de simulation, puis le poste Phileas ; "
-                    "à la fermeture du poste, arrête le serveur.")
-    p.add_argument("--scenario", default=SCENARIO_DEFAUT,
-                   help="scénario de la bibliothèque (nom) ou fichier .toml (défaut : %(default)s)")
-    p.add_argument("--sans-poste", action="store_true", help="serveur seul, jusqu'à Ctrl+C")
+        description="Lanceur Pytheas : démarre le serveur de simulation, qui ouvre le poste instructeur ; "
+                    "à la fermeture du poste instructeur, le serveur s'arrête. Les cabines (Phileas.exe) se "
+                    "lancent à part.")
+    p.add_argument("--scenario", default=None,
+                   help="préparation de départ : scénario de la bibliothèque (nom) ou fichier .toml, chargé sans "
+                        "être lancé (défaut : préparation vide de la zone d'essai)")
+    p.add_argument("--sans-poste", "--sans-instructeur", dest="sans_poste", action="store_true",
+                   help="serveur seul, sans poste instructeur, jusqu'à Ctrl+C")
+    p.add_argument("--cabine", action="store_true",
+                   help="essais sur un seul PC : ouvre aussi une cabine Phileas tout-en-un ; sa fermeture arrête "
+                        "le serveur")
     p.add_argument("--godot", metavar="CHEMIN",
                    help="exécutable de Godot qui ouvre le projet phileas/ (sinon : [chemins] godot de "
                         f"config_locale.toml, variable {VARIABLE_GODOT}, puis « godot » du PATH)")

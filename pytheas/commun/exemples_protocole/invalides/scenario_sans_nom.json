@@ -1,0 +1,5 @@
+{
+  "description": "J6a : scénario sans nom",
+  "trame": "{\"type\":\"scenario\",\"action\":\"charger\"}",
+  "motif": "champ obligatoire absent"
+}

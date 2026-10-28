@@ -42,6 +42,10 @@
 # inspiration de la symbologie S-52 sans la copier), alignements (trait discontinu de la route, du feu avant vers le
 # large sur 3 milles). La même carte sert de mini-carte en incrustation sur la passerelle 3D (poste.gd) ; sous la
 # passerelle, la carte principale ne se dessine plus (regler_dessin), ses incrustations restent.
+# J6a : la même carte sert au poste instructeur, en vérité, sans navire joué (tous les navires sont « autres ») :
+# noms des navires (etiquettes_navires), navire choisi entouré (navire_choisi), navires figés en rouge ; un clic gauche
+# sans glisser émet clic_carte(n, e), position du plan de calcul (placement d'un navire de la préparation). Côté
+# cabine, les autres navires portent aussi leur nom quand etiquettes_navires est vrai, et un navire figé est rouge.
 class_name Carte2D
 extends Control
 
@@ -52,6 +56,9 @@ const Habillage := preload("res://poste/habillage.gd")
 const Interpolateur := preload("res://poste/interpolateur.gd")
 const PredicteurEcdis := preload("res://socle/predicteur_ecdis.gd")
 const BathymetrieCarte := preload("res://poste/bathymetrie_carte.gd")
+
+## J6a : clic gauche sur la carte, sans glisser : point (n, e) du plan de calcul, en m.
+signal clic_carte(n: float, e: float)
 
 ## Couleurs et tailles du décor (J12a).
 const COULEUR_FEU := Color("d34fd1")
@@ -100,6 +107,13 @@ const FORME_COQUE: Array[Vector2] = [
 
 ## Touche du suivi du navire (rappel sous la flèche du Nord), posée par le poste.
 var touche_suivi := "C"
+## J6a : noms des autres navires écrits à côté d'eux (poste instructeur, cabines).
+var etiquettes_navires := false
+## J6a : navire entouré (poste instructeur : navire choisi dans la préparation) ; "" : aucun.
+var navire_choisi := "":
+	set(valeur):
+		navire_choisi = valeur
+		_dessus.queue_redraw()
 
 # Vue.
 var _centre := Vector2.ZERO            # point de la carte au centre de la vue (m) : voir _point_central
@@ -298,6 +312,16 @@ func poser_navire(pose: Interpolateur.Pose, heure := NAN) -> void:
 		_dessus.queue_redraw()
 
 
+## J6a : point (n, e) du plan de calcul au centre de la vue, en m (rendu dans un Vector2 : x = n, y = e).
+func centre_plan() -> Vector2:
+	return Repere.plan_depuis_carte(_centre)
+
+
+## J6a : point (n, e) du plan sous un point de l'écran (px du contrôle), rendu dans un Vector2 (x = n, y = e).
+func plan_depuis_ecran(ecran: Vector2) -> Vector2:
+	return Repere.plan_depuis_carte(_carte_depuis_ecran(ecran))
+
+
 ## Vrai si la vue suit le navire.
 func est_suivi() -> bool:
 	return _suivi
@@ -379,6 +403,10 @@ func _gui_input(event: InputEvent) -> void:
 					var crans := bouton.factor if bouton.factor > 0.0 else 1.0
 					var sens := 1.0 if bouton.button_index == MOUSE_BUTTON_WHEEL_UP else -1.0
 					_zoomer_autour(pow(FACTEUR_ZOOM, sens * crans), bouton.position)
+			MOUSE_BUTTON_LEFT:
+				if bouton.pressed:
+					var point := Repere.plan_depuis_carte(_carte_depuis_ecran(bouton.position))
+					clic_carte.emit(point.x, point.y)
 			MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE:
 				_glisser = bouton.pressed
 				_dernier_glisser = bouton.position
@@ -816,8 +844,10 @@ func _dessiner_dessus() -> void:
 	var c := _dessus
 	var vue := _vue()
 	for autre in _autres:
-		_dessiner_coque(c, vue, _navires.navire(autre.nom) if _navires != null else null,
-				autre.n, autre.e, autre.cap_grille, Habillage.AUTRE_NAVIRE, Color(Habillage.AUTRE_NAVIRE, 0.15))
+		var couleur := Habillage.ALERTE if autre.fige() else Habillage.AUTRE_NAVIRE
+		var description_autre := _navires.navire(autre.nom) if _navires != null else null
+		_dessiner_coque(c, vue, description_autre, autre.n, autre.e, autre.cap_grille, couleur, Color(couleur, 0.15))
+		_dessiner_marques(c, vue, autre, description_autre)
 	_silhouettes_dessinees.clear()
 	_fin_courbe_dessinee = Vector2(INF, INF)
 	if _pose == null:
@@ -878,6 +908,26 @@ func _dessiner_vecteur(c: CanvasItem, o: Vector2, vecteur: Vector2) -> void:
 			c.draw_line(repere_minute - travers * 3.5, repere_minute + travers * 3.5, Habillage.VECTEUR, 1.5, true)
 	var pointe := PackedVector2Array([fin, fin - direction * 9.0 + travers * 4.0, fin - direction * 9.0 - travers * 4.0])
 	c.draw_colored_polygon(pointe, Habillage.VECTEUR)
+
+
+## J6a : nom d'un autre navire (etiquettes_navires), cercle autour du navire choisi, vecteur vitesse fond des autres
+## navires sur la carte de l'instructeur (navire choisi ou étiquettes).
+func _dessiner_marques(c: CanvasItem, vue: Transform2D, etat: Protocole.EtatNavire,
+		description: Protocole.DescriptionNavire) -> void:
+	var o := vue * Repere.point_carte(etat.n, etat.e)
+	if etat.nom == navire_choisi:
+		var rayon := maxf(16.0, 0.6 * (description.Lpp if description != null else 100.0) * _echelle)
+		c.draw_arc(o, rayon, 0.0, TAU, 48, Habillage.AVERTISSEMENT, 2.0, true)
+	if etiquettes_navires:
+		_dessiner_vecteur(c, o, _vecteur_fond_ecran(etat, etat.cap_grille))
+		var police := get_theme_default_font()
+		var texte := etat.nom
+		if description != null and not description.titre.is_empty() and description.titre != etat.nom:
+			texte += " — " + description.titre
+		if etat.fige():
+			texte += "  (FIGÉ : %s)" % etat.fige_cause
+		c.draw_string(police, o + Vector2(14.0, -10.0), texte, HORIZONTAL_ALIGNMENT_LEFT, -1, 13,
+				Habillage.ALERTE if etat.fige() else Habillage.TEXTE_CARTE)
 
 
 ## Coque à l'échelle (ou symbole de taille minimale) ; sans description, symbole d'un navire de 100 × 20 m.

@@ -1,0 +1,20 @@
+{
+  "description": "J6a : bienvenue du poste instructeur (aucun navire conduit)",
+  "trame": "{\"type\":\"bienvenue\",\"protocole\":1,\"serveur\":\"pytheas\",\"version\":\"0.13.0\",\"session\":\"5c0e6b1f9a2d4e8b7c3f0a1d6e9b2c4f\",\"port_udp\":47301,\"dt\":0.02,\"periode_etats\":0.1,\"scenario\":{\"nom\":\"accostage_rade\",\"titre\":\"Accostage au Port de la Rade\"},\"navire_joue\":\"\",\"role\":\"instructeur\"}",
+  "lu": {
+    "dt": 0.02,
+    "navire_joue": "",
+    "periode_etats": 0.1,
+    "port_udp": 47301.0,
+    "protocole": 1.0,
+    "role": "instructeur",
+    "scenario": {
+      "nom": "accostage_rade",
+      "titre": "Accostage au Port de la Rade"
+    },
+    "serveur": "pytheas",
+    "session": "5c0e6b1f9a2d4e8b7c3f0a1d6e9b2c4f",
+    "type": "bienvenue",
+    "version": "0.13.0"
+  }
+}

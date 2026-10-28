@@ -1,0 +1,83 @@
+{
+  "description": "J6a : salle vue par une cabine qui conduit eflexer (préparation de deux navires, un attribué)",
+  "trame": "{\"type\":\"salle\",\"etat\":\"preparation\",\"navire\":\"eflexer\",\"preparation\":{\"nom\":\"accostage_rade\",\"titre\":\"Accostage au Port de la Rade\",\"zone\":\"essai\",\"debut\":\"2026-06-21T10:00:00Z\",\"environnement\":{\"vent\":{\"vitesse\":10.2888888889,\"direction\":4.71238898038},\"courant\":{\"vitesse\":0.5,\"direction\":1.57079632679},\"visibilite\":18520},\"navires\":[{\"nom\":\"eflexer\",\"modele\":\"ferry_eflexer\",\"titre\":\"Ferry classe E-Flexer (estimé)\",\"cabine\":\"Cabine 1\",\"lat\":45.9972508,\"lon\":-5.8928578,\"n\":-300.0,\"e\":8300.0,\"cap\":1.57219,\"vitesse\":3.08666666667},{\"nom\":\"ferry_100m\",\"modele\":\"ferry_hiroshima\",\"cabine\":\"\",\"lat\":45.9972621,\"lon\":-5.9057665,\"n\":-300.0,\"e\":7300.0,\"cap\":1.5720,\"vitesse\":0}]},\"cabines\":[{\"navire\":\"eflexer\",\"cabine\":\"Cabine 1\",\"fenetres\":2}],\"bibliotheque\":{\"zones\":[{\"nom\":\"essai\",\"titre\":\"Zone d'essai synthétique\"}],\"navires\":[{\"modele\":\"ferry_eflexer\",\"titre\":\"Ferry classe E-Flexer (estimé)\"},{\"modele\":\"kvlcc2\"}],\"scenarios\":[{\"nom\":\"accostage_rade\",\"titre\":\"Accostage au Port de la Rade\"}]}}",
+  "lu": {
+    "bibliotheque": {
+      "navires": [
+        {
+          "modele": "ferry_eflexer",
+          "titre": "Ferry classe E-Flexer (estimé)"
+        },
+        {
+          "modele": "kvlcc2",
+          "titre": "kvlcc2"
+        }
+      ],
+      "scenarios": [
+        {
+          "nom": "accostage_rade",
+          "titre": "Accostage au Port de la Rade"
+        }
+      ],
+      "zones": [
+        {
+          "nom": "essai",
+          "titre": "Zone d'essai synthétique"
+        }
+      ]
+    },
+    "cabines": [
+      {
+        "cabine": "Cabine 1",
+        "fenetres": 2.0,
+        "navire": "eflexer"
+      }
+    ],
+    "etat": "preparation",
+    "navire": "eflexer",
+    "preparation": {
+      "debut": "2026-06-21T10:00:00Z",
+      "environnement": {
+        "courant": {
+          "direction": 1.57079632679,
+          "vitesse": 0.5
+        },
+        "vent": {
+          "direction": 4.71238898038,
+          "vitesse": 10.2888888889
+        },
+        "visibilite": 18520.0
+      },
+      "navires": [
+        {
+          "cabine": "Cabine 1",
+          "cap": 1.57219,
+          "e": 8300.0,
+          "lat": 45.9972508,
+          "lon": -5.8928578,
+          "modele": "ferry_eflexer",
+          "n": -300.0,
+          "nom": "eflexer",
+          "titre": "Ferry classe E-Flexer (estimé)",
+          "vitesse": 3.08666666667
+        },
+        {
+          "cabine": "",
+          "cap": 1.572,
+          "e": 7300.0,
+          "lat": 45.9972621,
+          "lon": -5.9057665,
+          "modele": "ferry_hiroshima",
+          "n": -300.0,
+          "nom": "ferry_100m",
+          "titre": "ferry_hiroshima",
+          "vitesse": 0.0
+        }
+      ],
+      "nom": "accostage_rade",
+      "titre": "Accostage au Port de la Rade",
+      "zone": "essai"
+    },
+    "type": "salle"
+  }
+}

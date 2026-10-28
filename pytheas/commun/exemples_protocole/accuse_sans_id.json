@@ -4,6 +4,7 @@
   "lu": {
     "environnement": null,
     "id": null,
+    "navire": null,
     "ordres": {
       "barre": -0.5
     },

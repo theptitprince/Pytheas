@@ -1,0 +1,5 @@
+{
+  "description": "bonjour d'un client du protocole 0 (Pytheas 0.12.0 et avant)",
+  "trame": "{\"type\":\"bonjour\",\"protocole\":0}",
+  "motif": "protocole différent de PROTOCOLE"
+}

@@ -1,6 +1,6 @@
 # ETDEL © 2026 — client réseau de Phileas : session TCP, abonnement UDP aux états, reconnexion automatique
 #
-# Suit la spécification pytheas/commun/PROTOCOLE_RESEAU.md (protocole v0) ; les messages sont construits et lus
+# Suit la spécification pytheas/commun/PROTOCOLE_RESEAU.md (protocole 1, J6a) ; les messages sont construits et lus
 # par reseau/protocole.gd. Déroulement d'une session :
 #   1. connexion TCP, puis bonjour ;
 #   2. bienvenue, zone, navires : la session est établie quand les trois sont reçus ;
@@ -13,6 +13,12 @@
 #   4. ordres, réglages de la simulation et de l'environnement (vent et courant uniformes, 0.4.0), accusés
 #      (valeurs retenues par le serveur) et erreurs, en TCP ;
 #   5. au_revoir à la déconnexion ; fin envoyé par le serveur à son arrêt.
+# J6a (protocole 1) : le client se présente avec un rôle (role : cabine par défaut, ou instructeur avec la clé secrète
+# du serveur, cle), le navire demandé (navire) et le rôle de sa fenêtre (fenetre). Après navires, le serveur envoie
+# salle (état de l'exercice, préparation, cabines) ; quand la préparation change, il renvoie zone, navires et salle en
+# cours de session : ils sont acceptés et réémis (zone_recue, navires_recus, salle_recue). Une cabine change de navire
+# par choisir_navire (message cabine ; l'accusé porte le navire retenu, navire_conduit le suit) ; l'instructeur envoie
+# preparation, exercice, liberer, scenario.
 #
 # Rien n'est bloquant (§ 4.8 : l'affichage ne gèle jamais) : sockets non bloquantes interrogées dans
 # _process, envois TCP par un tampon vidé au rythme que la socket accepte, lecture bornée par image,
@@ -36,6 +42,8 @@ signal etat_recu(etat: Protocole.Etat)
 signal accuse_recu(accuse: Protocole.Accuse)
 signal erreur_recue(erreur: Protocole.ErreurServeur)
 signal fin_recue(message: String)
+## J6a : salle reçue (à l'ouverture, puis à chaque changement de l'exercice).
+signal salle_recue(salle: Protocole.Salle)
 
 ## États de la connexion.
 const HORS_LIGNE := "hors_ligne"       # pas de session : en attente du prochain essai, ou déconnecté
@@ -69,6 +77,17 @@ var bienvenue: Protocole.Bienvenue = null
 var zone: Protocole.Zone = null
 var navires: Protocole.Navires = null
 var dernier_etat: Protocole.Etat = null
+var salle: Protocole.Salle = null
+
+## J6a : présentation de la session (à régler avant connecter) : rôle, clé de l'instructeur, navire demandé, rôle de la
+## fenêtre.
+var role := Protocole.ROLE_CABINE
+var cle := ""
+var navire_demande := ""
+var fenetre := Protocole.FENETRE_DEFAUT
+## J6a : navire conduit par cette session (bienvenue.navire_joue, puis salle.navire et l'accusé d'un message cabine) ;
+## "" : aucun.
+var navire_conduit := ""
 
 ## Compteurs depuis le démarrage (bilan du poste).
 var etats_recus := 0
@@ -137,6 +156,42 @@ func envoyer_ordres(navire: String, ordres: Dictionary) -> int:
 	if not session_etablie() or ordres.is_empty():
 		return -1
 	return _envoyer_avec_id(Protocole.ordres(_prochain_id, navire, ordres))
+
+
+## J6a, cabine : demande à conduire le navire `navire` ; rend l'id du message, ou −1 s'il n'est pas envoyé.
+func choisir_navire(navire: String) -> int:
+	if not session_etablie() or navire.is_empty():
+		return -1
+	navire_demande = navire
+	return _envoyer_avec_id(Protocole.cabine(_prochain_id, navire))
+
+
+## J6a, instructeur : préparation de l'exercice ; rend l'id du message, ou −1.
+func envoyer_preparation(contenu: Dictionary) -> int:
+	if not session_etablie():
+		return -1
+	return _envoyer_avec_id(Protocole.preparation(_prochain_id, contenu))
+
+
+## J6a, instructeur : lancer ou arrêter l'exercice (Protocole.ACTIONS_EXERCICE) ; rend l'id, ou −1.
+func commander_exercice(action: String) -> int:
+	if not session_etablie() or not Protocole.ACTIONS_EXERCICE.has(action):
+		return -1
+	return _envoyer_avec_id(Protocole.exercice(_prochain_id, action))
+
+
+## J6a, instructeur : libère un navire figé ; rend l'id, ou −1.
+func liberer(navire: String) -> int:
+	if not session_etablie() or navire.is_empty():
+		return -1
+	return _envoyer_avec_id(Protocole.liberer(_prochain_id, navire))
+
+
+## J6a, instructeur : charge un scénario de la bibliothèque, ou y enregistre la préparation ; rend l'id, ou −1.
+func commander_scenario(action: String, nom: String, titre := "", remplacer := false) -> int:
+	if not session_etablie() or nom.is_empty() or not Protocole.ACTIONS_SCENARIO.has(action):
+		return -1
+	return _envoyer_avec_id(Protocole.scenario(_prochain_id, action, nom, titre, remplacer))
 
 
 ## Règle la simulation : pause (bool) et accélération (]0, ACCELERATION_MAX]), null pour ne pas
@@ -325,7 +380,7 @@ func _commencer_presentation() -> void:
 	_reinitialiser_session()
 	_echeance_ms = Time.get_ticks_msec() + roundi(DELAI_PRESENTATION * 1000.0)
 	_changer_etat(PRESENTATION, "présentation à %s…" % _cible())
-	_a_envoyer.append_array(Protocole.encoder_ligne(Protocole.bonjour(version)))
+	_a_envoyer.append_array(Protocole.encoder_ligne(Protocole.bonjour(version, role, cle, navire_demande, fenetre)))
 	_vider_envoi()
 
 
@@ -385,9 +440,17 @@ func _traiter_ligne(ligne: PackedByteArray) -> void:
 				navires = nouveaux_navires
 				navires_recus.emit(navires)
 				_verifier_session()
+		Protocole.SALLE:
+			var nouvelle_salle := Protocole.lire_salle(message, lecteur)
+			if lecteur.valide():
+				salle = nouvelle_salle
+				navire_conduit = salle.navire
+				salle_recue.emit(salle)
 		Protocole.ACCUSE:
 			var accuse := Protocole.lire_accuse(message, lecteur)
 			if lecteur.valide():
+				if not accuse.navire.is_empty():
+					navire_conduit = accuse.navire
 				accuse_recu.emit(accuse)
 		Protocole.ERREUR:
 			var erreur := Protocole.lire_erreur(message, lecteur)
@@ -420,6 +483,7 @@ func _recevoir_bienvenue(message: Dictionary, lecteur: Protocole.Lecteur) -> voi
 		_perte("présentation refusée : " + lecteur.erreur)
 		return
 	bienvenue = recu
+	navire_conduit = recu.navire_joue
 	if not _ip.is_empty() and not _ouvrir_udp():
 		return
 	_envoyer_abonnement()
@@ -563,6 +627,8 @@ func _reinitialiser_session() -> void:
 	bienvenue = null
 	zone = null
 	navires = null
+	salle = null
+	navire_conduit = ""
 	dernier_etat = null
 	dernier_pas = -1
 	_dernier_etat_ms = -1

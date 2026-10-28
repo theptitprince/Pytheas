@@ -1,0 +1,9 @@
+{
+  "description": "J6a : l'instructeur arrête l'exercice (retour en préparation)",
+  "trame": "{\"type\":\"exercice\",\"action\":\"arreter\"}",
+  "lu": {
+    "action": "arreter",
+    "id": null,
+    "type": "exercice"
+  }
+}

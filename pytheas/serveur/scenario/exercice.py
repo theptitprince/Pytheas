@@ -93,6 +93,11 @@ modes), propulseurs dans [−1, 1]. Un navire non joué sans [transmetteur] a po
 de départ (navire à pas variable : le régime constant de ses lignes) et pour régime minimal le plus petit, s'il est
 négatif.
 
+Cabines et contacts (J6a) : chaque navire joué a sa cabine (`NavireExercice.cabine`, [[navires]] cabine du scénario,
+« Cabine <i> » par défaut : `lire_scenario`) ; un exercice peut n'avoir aucun navire joué (`navire_joue` ""). Le monde
+reçoit l'examinateur des contacts (`pytheas.serveur.contacts`, géométrie de chaque navire) ; un exercice dont un navire
+serait au contact dès le départ (coques qui se coupent, ouvrage ou défense touchés) est refusé.
+
 Refus (ErreurBibliotheque, message en clair) : fichier absent ou mal formé, modèle physique incomplet, navire joué
 sans [transmetteur], navire hors de l'emprise ou à terre au départ (étrave, arrière, flancs ou milieu), barre
 au-delà de barre_max, régime hors de [regime_min, regime_max], pas sous le pas_min de sa ligne, accélération hors de
@@ -124,11 +129,13 @@ from pytheas.commun.types import VISIBILITE_DEFAUT, Commandes, EnvironnementLoca
 from pytheas.commun.zone import Zone, charger_zone
 from pytheas.serveur import commandes as commandes_serveur
 from pytheas.serveur.boucle import ACCELERATION_MAX
+from pytheas.serveur.contacts import ControleurContacts, GeometrieNavire
 from pytheas.serveur.environnement import EnvironnementUniforme
 from pytheas.serveur.environnement.uniforme import points_carene
 from pytheas.serveur.integrateur import ModeleNavire, evaluer, matrice_rotation
 from pytheas.serveur.monde import PAS_NOMINAL, FournisseurEnvironnement, Monde
 from pytheas.serveur.navire import ddl_navire, modele_depuis_navire
+from pytheas.serveur.physique.contact import dimensions_contour
 from pytheas.serveur.physique.machine import avec_machine_dynamique, etablir_machine
 
 REGIME_MIN = 0.0          # tr/s : régime minimal d'un navire sans marche arrière (J4 : regime_min du transmetteur)
@@ -161,6 +168,8 @@ class NavireExercice:
     # ("barre", "regime") ; navire à hélices nommées et propulseurs (0.5.0) : puis « regime_<nom> » par hélice et
     # « propulseur_<nom> » par propulseur commandable (`commandes.commandes_modele`).
     commandes: tuple[str, ...]
+    # J6a : cabine à laquelle le navire est attribué (« Cabine 1 »…) ; "" pour un navire non joué.
+    cabine: str = ""
 
     def bornes(self) -> dict[str, tuple[float, float]]:
         """Intervalle permis de chaque commande du navire (SI ; propulseurs : fraction de −1 à +1) :
@@ -222,7 +231,7 @@ class Exercice:
     zone: Zone
     monde: Monde
     navires: dict[str, NavireExercice]    # dans l'ordre du scénario
-    navire_joue: str
+    navire_joue: str                      # premier navire joué ; "" s'il n'y en a pas (J6a)
     # J12a : date et heure UTC du pas 0 (éclairage des vues : position du soleil publiée dans l'état).
     debut: datetime = field(default_factory=lambda: lire_date(DEBUT_DEFAUT))
 
@@ -248,11 +257,16 @@ def reglages_scenario(section: Mapping[str, float]) -> ReglagesEnvironnement:
     )
 
 
-def charger_exercice(scenario: str | Path, zone: str | Path | None = None) -> Exercice:
+def charger_exercice(scenario: str | Path, zone: str | Path | None = None, apercu: bool = False) -> Exercice:
     """Exercice du scénario `scenario` (nom dans la bibliothèque ou chemin d'un .toml).
 
     `zone` (nom ou chemin) remplace la zone du scénario. ErreurBibliotheque si un fichier est absent ou si le
     scénario est incohérent avec la zone ou les navires.
+
+    `apercu` (J6a, préparation au poste instructeur) : mêmes contrôles et mêmes positions, caps et vitesses de départ,
+    mais sans la recherche du point d'autopropulsion ni l'établissement des actionneurs (régimes et pas nuls) : quelques
+    centièmes de seconde au lieu de plusieurs secondes pour l'E-Flexer. Un aperçu sert à montrer la situation de départ
+    pendant la préparation ; il ne tourne jamais (le lancement reconstruit l'exercice complet).
     """
     chemin = Path(scenario)
     nom = chemin.stem if chemin.suffix == ".toml" else str(scenario)
@@ -268,12 +282,16 @@ def charger_exercice(scenario: str | Path, zone: str | Path | None = None) -> Ex
 
     navires: dict[str, NavireExercice] = {}
     for description in donnees["navires"]:
-        navire, etat, ordres = _preparer_navire(nom, description, zone_exercice, environnement, monde)
+        navire, etat, ordres = _preparer_navire(nom, description, zone_exercice, environnement, monde, apercu)
         monde.ajouter_navire(navire.nom, navire.modele, etat)
         if ordres:
             monde.recevoir(navire.nom, ordres)
         navires[navire.nom] = navire
-    navire_joue = next(nom_navire for nom_navire, navire in navires.items() if navire.joue)
+    navire_joue = next((nom_navire for nom_navire, navire in navires.items() if navire.joue), "")
+    # J6a : contacts (§ 5.10) ; aucun contact qui fige au départ (navires qui se touchent, sur un ouvrage, échoués).
+    monde.contacts = ControleurContacts({nom_navire: GeometrieNavire.depuis_navire(navire.donnees)
+                                         for nom_navire, navire in navires.items()})
+    _verifier_contacts_depart(nom, monde)
     return Exercice(
         nom=nom,
         titre=donnees["identite"]["nom"],
@@ -288,8 +306,22 @@ def charger_exercice(scenario: str | Path, zone: str | Path | None = None) -> Ex
     )
 
 
+def _verifier_contacts_depart(scenario: str, monde: Monde) -> None:
+    """ErreurBibliotheque si un navire est au contact au pas 0 (J6a) : coques qui se coupent, défense ou ouvrage
+    touchés, échoué (aussi refusé navire par navire) ; une bouée touchée est admise."""
+    envs = {nom: monde.environnement(nom, etat, monde.numero_pas, monde.reglages_environnement)[0]
+            for nom, etat in monde.etats.items()}
+    _, presents, _, _, appuis = monde.contacts.releves(monde.etats, envs)
+    for nom in presents:
+        contacts = [f"{detail['cause']} : {detail['objet']}" for detail in presents[nom].values()]
+        contacts += [f"défense : {defense}" for defense in appuis[nom]]
+        if contacts:
+            raise ErreurBibliotheque(f"scénario « {scenario} », navire « {nom} » : contact au départ "
+                                     f"({' ; '.join(sorted(set(contacts)))})")
+
+
 def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement: EnvironnementLocal,
-                     monde: Monde) -> tuple[NavireExercice, EtatNavire, dict[str, float]]:
+                     monde: Monde, apercu: bool = False) -> tuple[NavireExercice, EtatNavire, dict[str, float]]:
     """(navire de l'exercice, état initial, ordres initiaux) d'une entrée [[navires]] du scénario.
 
     `environnement` : eau calme de la zone, où se cherche le point d'autopropulsion (mouvement relatif à l'eau) ;
@@ -376,8 +408,9 @@ def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement
     ordres_pas: dict[str, float] = {}
     regimes: dict[str, float]
     if lignes_pas:
-        ordres_pas = _ordres_pas(lieu, description, donnees, modele, modele_statique, lignes_pas, lignes_drapeau,
-                                 barres, vitesse, environnement, dt)
+        ordres_pas = ({commandes_serveur.commande_pas(ligne): 0.0 for ligne in lignes_pas} if apercu else
+                      _ordres_pas(lieu, description, donnees, modele, modele_statique, lignes_pas, lignes_drapeau,
+                                  barres, vitesse, environnement, dt))
         regimes = {}
     elif any(cle in description for cle in ("pas", "drapeaux", "mode")):
         cle = next(cle for cle in ("pas", "drapeaux", "mode") if cle in description)
@@ -398,7 +431,7 @@ def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement
     else:
         if "regime_tr_min" in description:
             regime = description["regime_tr_min"] / 60.0
-        elif vitesse > 0.0:
+        elif vitesse > 0.0 and not apercu:
             regime = _regime_autopropulsion(lieu, modele_statique, donnees, commandes, lignes, vitesse,
                                             environnement, dt)
         else:
@@ -436,15 +469,16 @@ def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement
     # Vitesse fond : vitesse relative à l'eau de la route droite établie, plus le courant au milieu (repère navire).
     dans_l_eau = modele.etat_initial(eta=eta, nu=(vitesse, 0.0, 0.0, 0.0, 0.0, 0.0))
     declarer = getattr(monde.environnement, "declarer_navire", None)
-    if declarer is not None:            # J5 : points de carène du navire pour les hauteurs d'eau
-        declarer(nom, dimensions["Lpp"], dimensions["B"])
+    if declarer is not None:            # J5 : points de carène du navire pour les hauteurs d'eau ; J6a : obstacles
+        declarer(nom, dimensions["Lpp"], dimensions["B"], dimensions_contour(donnees)[0])
     env_depart, _ = monde.environnement(nom, dans_l_eau, monde.numero_pas, monde.reglages_environnement)
     nu_c = matrice_rotation(0.0, 0.0, cap_grille).T @ np.asarray(env_depart.courant_milieu, dtype=float)
     depart = modele.etat_initial(eta=eta, nu=(vitesse + float(nu_c[0]), float(nu_c[1]), float(nu_c[2]),
                                               0.0, 0.0, 0.0))
     # J4 : machine réelle en service sous les ordres initiaux, puis actionneurs établis.
-    etat = etablir_actionneurs(modele, etablir_machine(modele, depart, Commandes(ordres)), Commandes(ordres),
-                               env_depart, dt)
+    etat = etablir_machine(modele, depart, Commandes(ordres))
+    if not apercu:
+        etat = etablir_actionneurs(modele, etat, Commandes(ordres), env_depart, dt)
     navire = NavireExercice(
         nom=nom,
         modele_bibliotheque=modele_bibliotheque,
@@ -457,6 +491,7 @@ def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement
         regime_max=regime_max if "regime" in commandes or lignes_pas else 0.0,
         transmetteur=transmetteur,
         commandes=commandes,
+        cabine=description.get("cabine", "") if joue else "",
     )
     return navire, etat, ordres
 

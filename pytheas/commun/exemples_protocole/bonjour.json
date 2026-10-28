@@ -1,10 +1,13 @@
 {
   "description": "bonjour de Phileas (premier message d'une session)",
-  "trame": "{\"type\":\"bonjour\",\"protocole\":0,\"client\":\"phileas\",\"version\":\"0.4.0\",\"role\":\"poste\"}",
+  "trame": "{\"type\":\"bonjour\",\"protocole\":1,\"client\":\"phileas\",\"version\":\"0.4.0\",\"role\":\"cabine\",\"fenetre\":\"tout_en_un\"}",
   "lu": {
+    "cle": null,
     "client": "phileas",
-    "protocole": 0.0,
-    "role": "poste",
+    "fenetre": "tout_en_un",
+    "navire": null,
+    "protocole": 1.0,
+    "role": "cabine",
     "type": "bonjour",
     "version": "0.4.0"
   }

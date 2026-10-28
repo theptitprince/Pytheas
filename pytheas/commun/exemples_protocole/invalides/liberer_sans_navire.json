@@ -1,0 +1,5 @@
+{
+  "description": "J6a : libération sans navire",
+  "trame": "{\"type\":\"liberer\",\"id\":1}",
+  "motif": "champ obligatoire absent"
+}

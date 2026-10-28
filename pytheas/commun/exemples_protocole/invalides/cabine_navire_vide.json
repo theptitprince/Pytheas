@@ -1,0 +1,5 @@
+{
+  "description": "J6a : cabine sans nom de navire",
+  "trame": "{\"type\":\"cabine\",\"navire\":\"\"}",
+  "motif": "chaîne non vide attendue"
+}

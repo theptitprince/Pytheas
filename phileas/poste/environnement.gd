@@ -35,6 +35,8 @@
 class_name Environnement
 extends HBoxContainer
 
+const ReglagesLocaux := preload("res://socle/reglages_locaux.gd")
+
 const Protocole := preload("res://reseau/protocole.gd")
 const ClientPytheas := preload("res://reseau/client_pytheas.gd")
 const Unites := preload("res://socle/unites.gd")
@@ -533,6 +535,8 @@ func _appliquer_ouverture() -> void:
 
 
 func _enregistrer() -> void:
+	if not ReglagesLocaux.ecriture_permise():
+		return
 	var fichier := ConfigFile.new()
 	fichier.set_value("panneau", "ouvert", ouvert)
 	var erreur := fichier.save(fichier_reglages)

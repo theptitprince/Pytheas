@@ -162,6 +162,14 @@ largeur = 450.0
 cote = 10.0
 pente_talus = 0.25
 
+[[bathymetrie.chenaux]]
+nom = "Bassin d'évitage"
+debut = [45.9965618, -5.8786597]
+fin = [45.9965548, -5.8722055]
+largeur = 500.0
+cote = 10.0
+pente_talus = 0.25
+
 [attributions]
 liste = [
     "Zone fictive (ETDEL) : ne pas utiliser pour la navigation",
@@ -822,6 +830,8 @@ genre = "defense"
 base = 1.0
 hauteur = 3.5
 largeur = 1.0
+energie_kJ = 400.0
+ecrasement_m = 0.7
 points = [[45.9985688, -5.8671857], [45.9985688, -5.8671470]]
 
 [[ouvrages]]
@@ -830,6 +840,8 @@ genre = "defense"
 base = 1.0
 hauteur = 3.5
 largeur = 1.0
+energie_kJ = 400.0
+ecrasement_m = 0.7
 points = [[45.9985685, -5.8669275], [45.9985685, -5.8668888]]
 
 [[ouvrages]]
@@ -838,6 +850,8 @@ genre = "defense"
 base = 1.0
 hauteur = 3.5
 largeur = 1.0
+energie_kJ = 400.0
+ecrasement_m = 0.7
 points = [[45.9985682, -5.8666693], [45.9985682, -5.8666306]]
 
 [[ouvrages]]
@@ -846,6 +860,8 @@ genre = "defense"
 base = 1.0
 hauteur = 3.5
 largeur = 1.0
+energie_kJ = 400.0
+ecrasement_m = 0.7
 points = [[45.9985679, -5.8664111], [45.9985679, -5.8663724]]
 
 [[ouvrages]]
@@ -854,6 +870,8 @@ genre = "defense"
 base = 1.0
 hauteur = 3.5
 largeur = 1.0
+energie_kJ = 400.0
+ecrasement_m = 0.7
 points = [[45.9985676, -5.8661530], [45.9985676, -5.8661142]]
 
 [[ouvrages]]
@@ -862,6 +880,8 @@ genre = "defense"
 base = 1.0
 hauteur = 3.5
 largeur = 1.0
+energie_kJ = 400.0
+ecrasement_m = 0.7
 points = [[45.9985673, -5.8658948], [45.9985673, -5.8658561]]
 
 [[ouvrages]]
@@ -870,6 +890,8 @@ genre = "defense"
 base = 1.0
 hauteur = 3.5
 largeur = 1.0
+energie_kJ = 400.0
+ecrasement_m = 0.7
 points = [[45.9985670, -5.8656366], [45.9985670, -5.8655979]]
 
 [[ouvrages]]
@@ -878,6 +900,8 @@ genre = "defense"
 base = 1.0
 hauteur = 3.5
 largeur = 1.0
+energie_kJ = 400.0
+ecrasement_m = 0.7
 points = [[45.9985667, -5.8653784], [45.9985667, -5.8653397]]
 
 [[ouvrages]]
@@ -886,6 +910,8 @@ genre = "defense"
 base = 1.0
 hauteur = 3.5
 largeur = 1.0
+energie_kJ = 400.0
+ecrasement_m = 0.7
 points = [[45.9985664, -5.8651202], [45.9985664, -5.8650815]]
 
 [[ouvrages]]
@@ -894,6 +920,8 @@ genre = "defense"
 base = 1.0
 hauteur = 3.5
 largeur = 1.0
+energie_kJ = 400.0
+ecrasement_m = 0.7
 points = [[45.9985661, -5.8648621], [45.9985660, -5.8648233]]
 
 [[ouvrages]]
@@ -902,6 +930,8 @@ genre = "defense"
 base = 1.0
 hauteur = 3.5
 largeur = 1.0
+energie_kJ = 400.0
+ecrasement_m = 0.7
 points = [[45.9985658, -5.8646039], [45.9985657, -5.8645652]]
 
 [[ouvrages]]
@@ -910,6 +940,8 @@ genre = "defense"
 base = 1.0
 hauteur = 3.5
 largeur = 1.0
+energie_kJ = 400.0
+ecrasement_m = 0.7
 points = [[45.9985655, -5.8643457], [45.9985654, -5.8643070]]
 
 [[ouvrages]]
@@ -918,6 +950,8 @@ genre = "defense"
 base = 1.0
 hauteur = 3.5
 largeur = 1.0
+energie_kJ = 400.0
+ecrasement_m = 0.7
 points = [[45.9985652, -5.8640875], [45.9985651, -5.8640488]]
 
 [[ouvrages]]
@@ -926,6 +960,8 @@ genre = "defense"
 base = 1.0
 hauteur = 3.5
 largeur = 1.0
+energie_kJ = 400.0
+ecrasement_m = 0.7
 points = [[45.9985649, -5.8638294], [45.9985648, -5.8637906]]
 
 [[ouvrages]]
@@ -934,6 +970,8 @@ genre = "defense"
 base = 1.0
 hauteur = 3.5
 largeur = 1.0
+energie_kJ = 400.0
+ecrasement_m = 0.7
 points = [[45.9985646, -5.8635712], [45.9985645, -5.8635324]]
 
 [[ouvrages]]
@@ -942,6 +980,8 @@ genre = "defense"
 base = 1.0
 hauteur = 3.5
 largeur = 1.0
+energie_kJ = 400.0
+ecrasement_m = 0.7
 points = [[45.9985643, -5.8633130], [45.9985642, -5.8632743]]
 
 [[ouvrages]]
@@ -950,6 +990,8 @@ genre = "defense"
 base = 1.0
 hauteur = 3.5
 largeur = 1.0
+energie_kJ = 400.0
+ecrasement_m = 0.7
 points = [[45.9985639, -5.8630548], [45.9985639, -5.8630161]]
 
 [[ouvrages]]
@@ -958,6 +1000,8 @@ genre = "defense"
 base = 1.0
 hauteur = 3.5
 largeur = 1.0
+energie_kJ = 400.0
+ecrasement_m = 0.7
 points = [[45.9985636, -5.8627966], [45.9985636, -5.8627579]]
 
 [[ouvrages]]
@@ -966,6 +1010,8 @@ genre = "defense"
 base = 1.0
 hauteur = 3.5
 largeur = 1.0
+energie_kJ = 400.0
+ecrasement_m = 0.7
 points = [[45.9983294, -5.8625261], [45.9983564, -5.8625261]]
 
 [[ouvrages]]
@@ -974,6 +1020,8 @@ genre = "defense"
 base = 1.0
 hauteur = 3.5
 largeur = 1.0
+energie_kJ = 400.0
+ecrasement_m = 0.7
 points = [[45.9981045, -5.8625267], [45.9981315, -5.8625266]]
 
 [[ouvrages]]
@@ -982,6 +1030,8 @@ genre = "defense"
 base = 1.0
 hauteur = 3.5
 largeur = 1.0
+energie_kJ = 400.0
+ecrasement_m = 0.7
 points = [[45.9978796, -5.8625272], [45.9979065, -5.8625272]]
 
 [[ouvrages]]
@@ -990,6 +1040,8 @@ genre = "defense"
 base = 1.0
 hauteur = 3.5
 largeur = 1.0
+energie_kJ = 400.0
+ecrasement_m = 0.7
 points = [[45.9976546, -5.8625278], [45.9976816, -5.8625277]]
 
 [[ouvrages]]
@@ -998,6 +1050,8 @@ genre = "defense"
 base = 1.0
 hauteur = 3.5
 largeur = 1.0
+energie_kJ = 400.0
+ecrasement_m = 0.7
 points = [[45.9974297, -5.8625284], [45.9974567, -5.8625283]]
 
 [[ouvrages]]
@@ -1006,6 +1060,8 @@ genre = "defense"
 base = 1.0
 hauteur = 3.5
 largeur = 1.0
+energie_kJ = 400.0
+ecrasement_m = 0.7
 points = [[45.9972048, -5.8625289], [45.9972318, -5.8625288]]
 
 [[ouvrages]]
@@ -1014,6 +1070,8 @@ genre = "defense"
 base = 1.0
 hauteur = 3.5
 largeur = 1.0
+energie_kJ = 400.0
+ecrasement_m = 0.7
 points = [[45.9969799, -5.8625295], [45.9970069, -5.8625294]]
 
 [[ouvrages]]
@@ -1022,6 +1080,8 @@ genre = "defense"
 base = 1.0
 hauteur = 3.5
 largeur = 1.0
+energie_kJ = 400.0
+ecrasement_m = 0.7
 points = [[45.9967550, -5.8625300], [45.9967820, -5.8625300]]
 
 [[ouvrages]]
@@ -1030,6 +1090,8 @@ genre = "defense"
 base = 1.0
 hauteur = 3.5
 largeur = 1.0
+energie_kJ = 400.0
+ecrasement_m = 0.7
 points = [[45.9965300, -5.8625306], [45.9965570, -5.8625305]]
 
 [[ouvrages]]
@@ -1038,6 +1100,8 @@ genre = "defense"
 base = 1.0
 hauteur = 3.5
 largeur = 1.0
+energie_kJ = 400.0
+ecrasement_m = 0.7
 points = [[45.9963051, -5.8625311], [45.9963321, -5.8625311]]
 
 [[ouvrages]]
@@ -1046,6 +1110,8 @@ genre = "defense"
 base = 1.0
 hauteur = 3.5
 largeur = 1.0
+energie_kJ = 400.0
+ecrasement_m = 0.7
 points = [[45.9960802, -5.8625317], [45.9961072, -5.8625316]]
 
 [[ouvrages]]
@@ -1054,6 +1120,8 @@ genre = "defense"
 base = 1.0
 hauteur = 3.5
 largeur = 1.0
+energie_kJ = 400.0
+ecrasement_m = 0.7
 points = [[45.9958553, -5.8625323], [45.9958823, -5.8625322]]
 
 [[ouvrages]]
@@ -1062,6 +1130,8 @@ genre = "defense"
 base = 1.0
 hauteur = 3.5
 largeur = 1.0
+energie_kJ = 400.0
+ecrasement_m = 0.7
 points = [[45.9956304, -5.8625328], [45.9956574, -5.8625327]]
 
 [[ouvrages]]
@@ -1070,6 +1140,8 @@ genre = "defense"
 base = 1.0
 hauteur = 3.5
 largeur = 1.0
+energie_kJ = 400.0
+ecrasement_m = 0.7
 points = [[45.9954055, -5.8625334], [45.9954324, -5.8625333]]
 
 [[ouvrages]]
@@ -1078,6 +1150,8 @@ genre = "defense"
 base = 1.0
 hauteur = 3.5
 largeur = 1.0
+energie_kJ = 400.0
+ecrasement_m = 0.7
 points = [[45.9951805, -5.8625339], [45.9952075, -5.8625339]]
 
 [[ouvrages]]
@@ -1086,6 +1160,8 @@ genre = "defense"
 base = 1.0
 hauteur = 3.5
 largeur = 1.0
+energie_kJ = 400.0
+ecrasement_m = 0.7
 points = [[45.9949556, -5.8625345], [45.9949826, -5.8625344]]
 
 [[ouvrages]]
@@ -1094,7 +1170,61 @@ genre = "defense"
 base = 1.0
 hauteur = 3.5
 largeur = 1.0
+energie_kJ = 400.0
+ecrasement_m = 0.7
 points = [[45.9947307, -5.8625350], [45.9947577, -5.8625350]]
+
+[[ouvrages]]
+nom = "Poste 2, duc-d'Albe d'accostage Ouest"
+genre = "duc_d_albe"
+base = 0.0
+hauteur = 6.0
+largeur = 1.0
+points = [[45.9947664, -5.8660524], [45.9947663, -5.8659750], [45.9948203, -5.8659748], [45.9948203, -5.8660523], [45.9947664, -5.8660524]]
+
+[[ouvrages]]
+nom = "Poste 2, duc-d'Albe d'accostage Ouest, défense"
+genre = "defense"
+base = 1.0
+hauteur = 3.5
+largeur = 1.0
+energie_kJ = 150.0
+ecrasement_m = 0.7
+points = [[45.9948248, -5.8660329], [45.9948248, -5.8659942]]
+
+[[ouvrages]]
+nom = "Poste 2, duc-d'Albe d'accostage Est"
+genre = "duc_d_albe"
+base = 0.0
+hauteur = 6.0
+largeur = 1.0
+points = [[45.9947658, -5.8655361], [45.9947657, -5.8654586], [45.9948197, -5.8654585], [45.9948197, -5.8655360], [45.9947658, -5.8655361]]
+
+[[ouvrages]]
+nom = "Poste 2, duc-d'Albe d'accostage Est, défense"
+genre = "defense"
+base = 1.0
+hauteur = 3.5
+largeur = 1.0
+energie_kJ = 150.0
+ecrasement_m = 0.7
+points = [[45.9948242, -5.8655166], [45.9948242, -5.8654779]]
+
+[[ouvrages]]
+nom = "Poste 2, duc-d'Albe d'amarrage Ouest"
+genre = "duc_d_albe"
+base = 0.0
+hauteur = 6.0
+largeur = 1.0
+points = [[45.9946818, -5.8668206], [45.9946817, -5.8667561], [45.9947267, -5.8667560], [45.9947268, -5.8668205], [45.9946818, -5.8668206]]
+
+[[ouvrages]]
+nom = "Poste 2, duc-d'Albe d'amarrage Est"
+genre = "duc_d_albe"
+base = 0.0
+hauteur = 6.0
+largeur = 1.0
+points = [[45.9946794, -5.8647554], [45.9946793, -5.8646908], [45.9947243, -5.8646907], [45.9947244, -5.8647552], [45.9946794, -5.8647554]]
 
 [[alignements]]
 nom = "Alignement du Port"

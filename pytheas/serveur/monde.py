@@ -50,7 +50,18 @@ passerait 10 milles → 200 m presque toute la rampe au-dessus d'un mille). Ramp
 vent et le courant ; sans réglage de visibilité, rien ne change.
 
 L'heure de simulation vaut numero_pas × dt : elle ne dérive pas par accumulation d'arrondis.
-Contacts entre navires, trafic et vectorisation multi-navires viendront avec leurs jalons.
+
+Contacts (J6a, § 5.10 ; `pytheas.serveur.contacts`) : avec un examinateur de contacts (`contacts`, posé par l'exercice),
+chaque pas, après les libérations et les ordres du pas et le calcul de l'environnement local de chaque navire, examine
+les contacts de tous les navires sur leur état de début de pas (échouage, abordage, défense surchargée, ouvrage heurté,
+bouée) ; un navire **figé** (`EtatNavire.discrets["fige"]`) garde sa position et son cap, ses vitesses sont nulles, il
+n'est plus intégré et ses ordres sont ignorés (ni appliqués ni journalisés) ; le reste du monde continue. Les
+événements de contact vont dans `evenements`. `liberer` (instructeur, tout thread) dépose une libération, appliquée au
+début du pas suivant (avant les ordres du pas) et journalisée dans `journal_liberations` avec son numéro, comme un
+ordre : le rejeu la redépose avant son pas. Sans examinateur (banc d'essais, essais du noyau) ou sans contact, le
+monde calcule exactement comme en 0.12.0 (l'environnement de chaque navire est calculé avant toute intégration, dans le
+même ordre ; il ne dépend que de l'état de début de pas).
+Trafic et vectorisation multi-navires viendront avec leurs jalons.
 """
 
 from __future__ import annotations
@@ -59,11 +70,11 @@ import copy
 import math
 import threading
 from dataclasses import dataclass, field
-from typing import Callable, Mapping
+from typing import Any, Callable, Mapping
 
 from pytheas.commun.protocole import angle_0_2pi
 from pytheas.commun.types import Commandes, EnvironnementLocal, EtatNavire, ReglagesEnvironnement
-from pytheas.serveur.commandes import developper, familles_modele
+from pytheas.serveur.commandes import developper, familles_modele, regrouper_propulseurs
 from pytheas.serveur.integrateur import ModeleNavire, pas_rk4
 
 PAS_NOMINAL = 0.02  # s : pas fixe de 20 ms (§ 4.8)
@@ -200,6 +211,12 @@ class Monde:
     rampe_vent: Rampe | None = None
     rampe_courant: Rampe | None = None
     rampe_visibilite: RampeVisibilite | None = None          # J12a
+    # J6a : examinateur des contacts (`contacts.ControleurContacts`, None : aucun), événements de contact, libérations
+    # journalisées (pas, navire) et en attente du pas suivant.
+    contacts: Any = None
+    evenements: list[dict] = field(default_factory=list)
+    journal_liberations: list[tuple[int, str]] = field(default_factory=list)
+    _liberations_en_attente: list[str] = field(default_factory=list, repr=False)
     _en_attente: list[tuple[str, dict]] = field(default_factory=list, repr=False)
     _environnement_en_attente: list[ReglagesEnvironnement] = field(default_factory=list, repr=False)
     _verrou_environnement: threading.Lock = field(default_factory=threading.Lock, repr=False, compare=False)
@@ -232,6 +249,20 @@ class Monde:
             raise TypeError(f"ReglagesEnvironnement attendu, reçu {type(reglages).__name__}")
         with self._verrou_environnement:
             self._environnement_en_attente.append(reglages)
+
+    def liberer(self, navire: str) -> None:
+        """Libère un navire figé (instructeur, J6a) au début du prochain pas ; journalisée avec son numéro.
+
+        Appelable depuis un autre thread ; KeyError pour un navire inconnu. Sans effet (mais journalisée) sur un navire
+        qui n'est pas figé à ce pas."""
+        if navire not in self.modeles:
+            raise KeyError(f"navire inconnu : {navire}")
+        with self._verrou_environnement:
+            self._liberations_en_attente.append(navire)
+
+    def fige(self, navire: str) -> dict | None:
+        """État figé du navire (cause, objet…), None s'il ne l'est pas (lecture dans le thread du monde)."""
+        return self.etats[navire].discrets.get("fige")
 
     @property
     def nombre_pas_rampe(self) -> int:
@@ -285,8 +316,25 @@ class Monde:
 
     def avancer(self) -> None:
         """Un pas de simulation pour tous les navires."""
+        with self._verrou_environnement:
+            liberations, self._liberations_en_attente = self._liberations_en_attente, []
+        liberes: set[str] = set()
+        for navire in liberations:
+            self.journal_liberations.append((self.numero_pas, navire))
+            etat = self.etats[navire]
+            if "fige" in etat.discrets:
+                discrets = {cle: valeur for cle, valeur in etat.discrets.items() if cle != "fige"}
+                self.etats[navire] = EtatNavire(etat.eta, etat.nu, etat.actionneurs, discrets, etat.aleas)
+                liberes.add(navire)
+                self.evenements.append({"pas": self.numero_pas, "navire": navire, "genre": "liberation",
+                                        "cause": etat.discrets["fige"].get("cause", "")})
         for navire, ordres in self._en_attente:
-            self.commandes[navire] = self.commandes[navire].avec(ordres)
+            if "fige" in self.etats[navire].discrets:
+                continue                      # navire figé : ordres ignorés, ni appliqués ni journalisés (J6a)
+            commandes = self.commandes[navire].avec(ordres)
+            # J6a : commande commune des propulseurs d'étrave (propulseurs hors service ramenés à 0).
+            regroupes = regrouper_propulseurs(self.modeles[navire], commandes.ordres)
+            self.commandes[navire] = commandes if regroupes is commandes.ordres else Commandes(regroupes)
             self.journal.append(EntreeJournal(self.numero_pas, navire, ordres))
         self._en_attente.clear()
         with self._verrou_environnement:
@@ -297,12 +345,22 @@ class Monde:
 
         self._clore_rampes(self.numero_pas)
         reglages = self.environnement_effectif()
-        for nom, modele in self.modeles.items():
+        envs: dict[str, EnvironnementLocal] = {}
+        for nom in self.modeles:
             etat = self.etats[nom]
             env, aleas = self.environnement(nom, etat, self.numero_pas, reglages)
             if aleas is not etat.aleas:
-                etat = EtatNavire(etat.eta, etat.nu, etat.actionneurs, etat.discrets, aleas)
-            self.etats[nom] = pas_rk4(modele, etat, self.commandes[nom], env, self.dt)
+                self.etats[nom] = EtatNavire(etat.eta, etat.nu, etat.actionneurs, etat.discrets, aleas)
+            envs[nom] = env
+        if self.contacts is not None:
+            nouveaux, evenements = self.contacts.examiner(self.numero_pas, self.etats, envs, liberes)
+            self.etats.update(nouveaux)
+            self.evenements.extend(evenements)
+        for nom, modele in self.modeles.items():
+            etat = self.etats[nom]
+            if "fige" in etat.discrets:
+                continue                      # navire figé : ni mouvement ni actionneurs (J6a)
+            self.etats[nom] = pas_rk4(modele, etat, self.commandes[nom], envs[nom], self.dt)
         self.numero_pas += 1
 
     # --- Sauvegarde et restauration (retour arrière, prédicteur) ------------------------------
@@ -310,7 +368,9 @@ class Monde:
         """Copie indépendante de tout ce qui évolue : suffit pour repartir au bit près."""
         with self._verrou_environnement:
             environnement_en_attente = list(self._environnement_en_attente)
+            liberations_en_attente = list(self._liberations_en_attente)
         return {
+            "liberations_en_attente": liberations_en_attente,
             "numero_pas": self.numero_pas,
             "etats": {nom: etat.copie() for nom, etat in self.etats.items()},
             "commandes": dict(self.commandes),
@@ -333,6 +393,9 @@ class Monde:
         self.rampe_visibilite = instantane.get("rampe_visibilite")
         with self._verrou_environnement:
             self._environnement_en_attente = list(instantane["environnement_en_attente"])
+            self._liberations_en_attente = list(instantane.get("liberations_en_attente", ()))
         self.journal = [entree for entree in self.journal if entree.numero_pas < self.numero_pas]
+        self.journal_liberations = [entree for entree in self.journal_liberations if entree[0] < self.numero_pas]
+        self.evenements = [evenement for evenement in self.evenements if evenement["pas"] < self.numero_pas]
         self.journal_environnement = [entree for entree in self.journal_environnement
                                       if entree[0] < self.numero_pas]

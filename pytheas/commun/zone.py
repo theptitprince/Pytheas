@@ -16,6 +16,10 @@ Décor (J12a, 0.11.0) : genre et altitude des terres (relief simple de la vue 3D
 caractère, couleur, phases, portée nominale, secteurs), amers, bâtiments, ouvrages (défenses, quais) et alignements,
 projetés dans le plan et publiés dans le message « zone » (`decor`) pour la vue 3D et la carte. Sans effet sur la
 physique : seules les terres comptent pour le test « à terre » et le talus côtier de la bathymétrie.
+
+Ouvrages physiques (J6a) : les [[ouvrages]] (défenses, quais, ducs-d'Albe) sont aussi gardés, projetés sans arrondi,
+dans `Zone.ouvrages`, avec la fiche physique facultative des défenses (energie_kJ, ecrasement_m, frottement) : ce sont
+les obstacles des contacts (`pytheas.serveur.physique.contact`, `pytheas.serveur.contacts`).
 """
 
 from __future__ import annotations
@@ -99,6 +103,23 @@ def _message_feu(feu: dict, n: float, e: float, nom: str, balise: str = "", supp
 
 
 @dataclass(frozen=True, eq=False)
+class Ouvrage:
+    """Ouvrage du port (J6a : défense, quai, duc-d'Albe), dans le plan de calcul : points (k, 2) en (n, e), non
+    arrondis ; largeur (m) ; fiche physique d'une défense (énergie nominale en J, écrasement nominal en m, frottement),
+    None quand zone.toml ne la donne pas (défauts ESTIME de `pytheas.serveur.physique.contact`)."""
+
+    nom: str
+    genre: str
+    points: np.ndarray
+    largeur: float
+    base: float = 0.0
+    hauteur: float = 0.0
+    energie: float | None = None
+    ecrasement: float | None = None
+    frottement: float | None = None
+
+
+@dataclass(frozen=True, eq=False)
 class Zone:
     """Zone de navigation : plan de calcul, emprise, eau, terres, balises et mentions d'attribution."""
 
@@ -118,8 +139,11 @@ class Zone:
     bathymetrie: Bathymetrie | None = field(default=None, repr=False)   # J5 : cotes au ZH, marée nulle
     # J12a : décor du message « zone » (feux, amers, bâtiments, ouvrages, alignements), positions (n, e) ; None : aucun.
     decor: dict | None = field(default=None, repr=False)
+    # J6a : ouvrages physiques (défenses, quais, ducs-d'Albe) pour les contacts (`pytheas.serveur.contacts`).
+    ouvrages: tuple[Ouvrage, ...] = field(default=(), repr=False)
 
     def __post_init__(self) -> None:
+        object.__setattr__(self, "ouvrages", tuple(self.ouvrages))
         object.__setattr__(self, "terres", tuple(self.terres))
         object.__setattr__(self, "balises", tuple(self.balises))
         object.__setattr__(self, "attributions", tuple(self.attributions))
@@ -213,6 +237,7 @@ def charger_zone(nom_ou_chemin: str | Path) -> Zone:
         attributions=tuple(donnees["attributions"]["liste"]),
         bathymetrie=bathymetrie,
         decor=decor,
+        ouvrages=tuple(_ouvrage(o, plan) for o in donnees["ouvrages"]),
     )
     try:
         encoder_ligne(zone.message_zone())
@@ -220,6 +245,18 @@ def charger_zone(nom_ou_chemin: str | Path) -> Zone:
         raise ErreurBibliotheque(f"{chemin} : zone trop détaillée pour le message « zone » du protocole ({erreur})"
                                  ) from erreur
     return zone
+
+
+def _ouvrage(ouvrage: dict, plan: PlanCalcul) -> Ouvrage:
+    """Ouvrage physique (J6a) d'une table [[ouvrages]] lue par lire_zone : points projetés sans arrondi."""
+    latitudes, longitudes = np.array(ouvrage["points"], dtype=float).T
+    n, e = plan.vers_plan(latitudes, longitudes)
+    energie = ouvrage.get("energie_kJ")
+    return Ouvrage(ouvrage["nom"], ouvrage["genre"], np.column_stack((np.atleast_1d(n), np.atleast_1d(e))),
+                   float(ouvrage["largeur"]), float(ouvrage["base"]), float(ouvrage["hauteur"]),
+                   None if energie is None else float(energie) * 1000.0,
+                   None if ouvrage.get("ecrasement_m") is None else float(ouvrage["ecrasement_m"]),
+                   None if ouvrage.get("frottement") is None else float(ouvrage["frottement"]))
 
 
 def _points_plan(plan: PlanCalcul, points: list) -> list[list[float]]:

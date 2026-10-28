@@ -1,10 +1,13 @@
 {
   "description": "bonjour réduit au seul champ obligatoire : client, version et role prennent leur défaut",
-  "trame": "{\"type\":\"bonjour\",\"protocole\":0.0}",
+  "trame": "{\"type\":\"bonjour\",\"protocole\":1.0}",
   "lu": {
+    "cle": null,
     "client": "",
-    "protocole": 0.0,
-    "role": "poste",
+    "fenetre": "tout_en_un",
+    "navire": null,
+    "protocole": 1.0,
+    "role": "cabine",
     "type": "bonjour",
     "version": ""
   }

@@ -4,6 +4,7 @@
   "lu": {
     "environnement": null,
     "id": 31.0,
+    "navire": null,
     "ordres": {
       "barre_babord": 0.1,
       "barre_tribord": 0.05,

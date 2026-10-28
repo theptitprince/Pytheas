@@ -1,0 +1,207 @@
+# ETDEL © 2026 — écran d'accueil de Phileas (J6a) : adresse du serveur, puis navire et rôle de la fenêtre
+#
+# Ouvert par le poste quand Phileas est lancé sans aucune option (double-clic sur Phileas.exe). Étape 1 : adresse et
+# port TCP du serveur (défaut 127.0.0.1 et le port du protocole ; dernière adresse gardée dans fichier_reglages, sauf
+# --sans-reglages), bouton « Se connecter ». Étape 2, session établie : navires attribués à une cabine par l'instructeur
+# (salle.cabines, avec le nombre de fenêtres qui les suivent déjà), rôle de la fenêtre (tout-en-un, ECDIS, conning,
+# vue 3D ; radar : à venir, grisé), bouton « Embarquer ». Sans navire attribué, l'écran le dit et attend la salle
+# suivante. Rien n'est calculé ici : le poste se connecte (connexion_demandee) et demande le navire (embarquement_demande).
+class_name Accueil
+extends Control
+
+const Protocole := preload("res://reseau/protocole.gd")
+const ClientPytheas := preload("res://reseau/client_pytheas.gd")
+const Habillage := preload("res://poste/habillage.gd")
+const ReglagesLocaux := preload("res://socle/reglages_locaux.gd")
+
+## Adresse et port choisis : le poste ouvre la session.
+signal connexion_demandee(adresse: String, port: int)
+## Navire et rôle choisis : le poste demande le navire et prend la disposition du rôle.
+signal embarquement_demande(navire: String, role: String)
+
+## Rôles proposés, dans l'ordre (radar : à venir, non disponible).
+const ROLES: Array[Array] = [
+	[Protocole.FENETRE_TOUT_EN_UN, "Tout-en-un (carte, conning, commandes ; F3 : passerelle 3D)"],
+	[Protocole.FENETRE_ECDIS, "ECDIS (carte seule, sans commandes)"],
+	[Protocole.FENETRE_CONNING, "Conning et commandes"],
+	[Protocole.FENETRE_VUE3D, "Vue 3D (passerelle ; Tab : pupitre)"],
+	[Protocole.FENETRE_RADAR, "Radar (à venir)"],
+]
+
+static var fichier_reglages := "user://accueil.cfg"
+
+var _adresse: LineEdit
+var _port: SpinBox
+var _bouton_connexion: Button
+var _statut: Label
+var _etape_navire: VBoxContainer
+var _liste: ItemList
+var _roles: OptionButton
+var _bouton_embarquer: Button
+var _navires: Array[String] = []
+
+
+func _ready() -> void:
+	# Toute la fenêtre : fond assombri qui prend la souris, cadre centré.
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	var voile := ColorRect.new()
+	voile.color = Color(Habillage.FOND, 0.92)
+	voile.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(voile)
+	var centre := CenterContainer.new()
+	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(centre)
+	var cadre := PanelContainer.new()
+	cadre.theme_type_variation = &"Panneau"
+	cadre.custom_minimum_size = Vector2(620, 0)
+	centre.add_child(cadre)
+	var colonne := VBoxContainer.new()
+	colonne.add_theme_constant_override("separation", 10)
+	cadre.add_child(colonne)
+	var titre := Label.new()
+	titre.text = "Phileas — cabine élève"
+	titre.add_theme_font_size_override("font_size", 22)
+	colonne.add_child(titre)
+	var aide := Label.new()
+	aide.text = "Serveur de simulation Pytheas (poste de l'instructeur) :"
+	aide.add_theme_color_override("font_color", Habillage.TEXTE_ATTENUE)
+	colonne.add_child(aide)
+	var ligne := HBoxContainer.new()
+	colonne.add_child(ligne)
+	_adresse = LineEdit.new()
+	_adresse.placeholder_text = "adresse du serveur"
+	_adresse.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ligne.add_child(_adresse)
+	_port = SpinBox.new()
+	_port.min_value = 1
+	_port.max_value = 65535
+	_port.step = 1
+	_port.prefix = "TCP"
+	_port.custom_minimum_size = Vector2(150, 0)
+	ligne.add_child(_port)
+	_bouton_connexion = Button.new()
+	_bouton_connexion.text = "Se connecter"
+	_bouton_connexion.pressed.connect(_connecter)
+	ligne.add_child(_bouton_connexion)
+	_statut = Label.new()
+	_statut.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_statut.add_theme_color_override("font_color", Habillage.TEXTE_ATTENUE)
+	colonne.add_child(_statut)
+
+	_etape_navire = VBoxContainer.new()
+	_etape_navire.add_theme_constant_override("separation", 8)
+	_etape_navire.visible = false
+	colonne.add_child(_etape_navire)
+	var titre_navire := Label.new()
+	titre_navire.text = "Navire (attribué à une cabine par l'instructeur) :"
+	_etape_navire.add_child(titre_navire)
+	_liste = ItemList.new()
+	_liste.custom_minimum_size = Vector2(0, 140)
+	_liste.item_selected.connect(func(_i: int) -> void: _rafraichir_bouton())
+	_etape_navire.add_child(_liste)
+	var titre_role := Label.new()
+	titre_role.text = "Rôle de cette fenêtre :"
+	_etape_navire.add_child(titre_role)
+	_roles = OptionButton.new()
+	for i in ROLES.size():
+		_roles.add_item(ROLES[i][1], i)
+		_roles.set_item_disabled(i, ROLES[i][0] == Protocole.FENETRE_RADAR)
+	_etape_navire.add_child(_roles)
+	_bouton_embarquer = Button.new()
+	_bouton_embarquer.text = "Embarquer"
+	_bouton_embarquer.pressed.connect(_embarquer)
+	_etape_navire.add_child(_bouton_embarquer)
+	_rafraichir_bouton()
+
+
+## Ouvre l'écran : dernière adresse gardée, sinon `adresse` et `port` (arguments du poste) ; `imposee` : celle des
+## arguments (--accueil avec --serveur, essais).
+func ouvrir(adresse: String, port: int, imposee := false) -> void:
+	var fichier := ConfigFile.new()
+	if not imposee and fichier.load(fichier_reglages) == OK:
+		adresse = str(fichier.get_value("serveur", "adresse", adresse))
+		port = int(fichier.get_value("serveur", "port_tcp", port))
+	_adresse.text = adresse
+	_port.value = port
+	_etape_navire.visible = false
+	visible = true
+	_statut.text = "Adresse par défaut : ce PC (127.0.0.1), port %d." % Protocole.PORT_TCP_DEFAUT
+
+
+## Étape 2 : navires attribués de la salle.
+func afficher_salle(salle: Protocole.Salle) -> void:
+	_etape_navire.visible = true
+	var choisi := ""
+	if _liste.get_selected_items().size() > 0:
+		choisi = _navires[_liste.get_selected_items()[0]]
+	_liste.clear()
+	_navires.clear()
+	for cabine in salle.cabines:
+		var prepare := salle.preparation.navire(cabine.navire)
+		var titre := prepare.titre if prepare != null else cabine.navire
+		var fenetres := "" if cabine.fenetres == 0 else "  — %d fenêtre(s) déjà" % cabine.fenetres
+		_liste.add_item("%s : %s (%s)%s" % [cabine.cabine, cabine.navire, titre, fenetres])
+		_navires.append(cabine.navire)
+		if cabine.navire == choisi or (choisi.is_empty() and _navires.size() == 1):
+			_liste.select(_navires.size() - 1)
+	if _navires.is_empty():
+		_statut.text = "Connecté. L'instructeur n'a encore attribué aucun navire à une cabine : en attente…"
+	else:
+		_statut.text = "Connecté. Exercice %s." % ("en cours" if salle.en_cours() else "en préparation")
+	_rafraichir_bouton()
+
+
+## État de la connexion (appelé par le poste plusieurs fois par seconde).
+func afficher_connexion(etat: String, message: String, echec: String) -> void:
+	if etat == ClientPytheas.ETABLIE:
+		return
+	_etape_navire.visible = false
+	if etat == ClientPytheas.HORS_LIGNE and not echec.is_empty():
+		_statut.text = "Pas de réponse : %s. Nouvel essai automatique." % echec
+	elif etat != ClientPytheas.HORS_LIGNE:
+		_statut.text = "Connexion : %s…" % message
+
+
+## Navire choisi dans la liste ("" : aucun).
+func navire_choisi() -> String:
+	var choix := _liste.get_selected_items()
+	return _navires[choix[0]] if choix.size() > 0 else ""
+
+
+## Rôle choisi.
+func role_choisi() -> String:
+	return ROLES[maxi(_roles.selected, 0)][0]
+
+
+## Choisit un rôle par son nom (essais).
+func choisir_role(nom: String) -> void:
+	for i in ROLES.size():
+		if ROLES[i][0] == nom:
+			_roles.select(i)
+
+
+func _connecter() -> void:
+	var adresse := _adresse.text.strip_edges()
+	if adresse.is_empty():
+		_statut.text = "Adresse du serveur vide."
+		return
+	if ReglagesLocaux.ecriture_permise():
+		var fichier := ConfigFile.new()
+		fichier.set_value("serveur", "adresse", adresse)
+		fichier.set_value("serveur", "port_tcp", int(_port.value))
+		fichier.save(fichier_reglages)
+	_statut.text = "Connexion à %s:%d…" % [adresse, int(_port.value)]
+	connexion_demandee.emit(adresse, int(_port.value))
+
+
+func _embarquer() -> void:
+	var navire := navire_choisi()
+	if navire.is_empty():
+		return
+	embarquement_demande.emit(navire, role_choisi())
+
+
+func _rafraichir_bouton() -> void:
+	if _bouton_embarquer != null:
+		_bouton_embarquer.disabled = navire_choisi().is_empty()

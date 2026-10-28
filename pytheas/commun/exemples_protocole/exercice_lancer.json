@@ -1,0 +1,9 @@
+{
+  "description": "J6a : l'instructeur lance l'exercice",
+  "trame": "{\"type\":\"exercice\",\"id\":22,\"action\":\"lancer\"}",
+  "lu": {
+    "action": "lancer",
+    "id": 22.0,
+    "type": "exercice"
+  }
+}

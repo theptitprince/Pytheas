@@ -1,0 +1,799 @@
+# ETDEL © 2026 — poste instructeur de Pytheas (J6a) : préparation et suivi de l'exercice, en vérité, sans conduite
+#
+# Application à part (scène instructeur/instructeur.tscn du projet phileas, exportée en Pytheas-Instructeur.exe),
+# ouverte par le serveur lui-même au démarrage : il lui remet sa clé secrète par un fichier local (--cle-fichier), et
+# seul le client qui la présente obtient le rôle instructeur. Le poste instructeur paramètre et suit l'exercice ; il ne
+# conduit jamais un navire (aucune commande de barre, de machine ni de propulseur ; le serveur refuserait ses ordres).
+#
+# Disposition : bandeau en haut (connexion, état de l'exercice, heure de simulation, Lancer, Pause ou Reprise,
+# accélération, Arrêter) ; carte 2D en vérité à gauche (poste/carte_2d.gd, la même que celle de Phileas : tous les
+# navires avec leur nom et leur vecteur, navire choisi entouré, navires figés en rouge) ; panneau d'environnement
+# (poste/environnement.gd, celui de Phileas jusqu'en 0.12.0 : vent, courant, visibilité, réglables aussi à chaud ;
+# en dessous, date et heure de début de l'exercice, réglées pendant la préparation seulement, demande d'ETDEL) ;
+# panneau de droite : exercice (zone, scénario à charger, enregistrement de la préparation), navires de la préparation
+# (ajout depuis la bibliothèque, retrait, cap et vitesse initiale, cabine attribuée ; un clic gauche sur la carte place
+# le navire choisi pendant la préparation), navires figés (Libérer) et cabines connectées.
+#
+# Python calcule, Godot affiche : le poste ne tient qu'une copie de la préparation du serveur (salle.preparation) ;
+# chaque changement part en entier dans un message preparation (positions par n et e : le serveur calcule lat et lon) et
+# la salle renvoyée par le serveur fait foi. Pendant la préparation, le serveur publie les navires à leur position de
+# départ (état en pause) : la carte les montre comme pendant l'exercice.
+#
+# Arguments (poste/arguments.gd) : --serveur, --port-tcp, --port-udp, --cle-fichier, --capture, --capture-apres,
+# --quitter-apres, --sans-reglages (impliqué par --capture : aucun réglage de l'utilisateur écrit dans user://),
+# --environnement-essai (essais : vent du 270° à 20 nd et courant portant au 090° à 1,5 nd, valeurs d'essai sans source,
+# envoyés à l'ouverture de la session ; accusé écrit sur la sortie standard).
+# Journal (sortie standard) : lignes préfixées par « INSTRUCTEUR ». Avec --quitter-apres S, ligne de bilan :
+#   INSTRUCTEUR bilan connecte=<true|false> etats=<n> zone=<true|false> navires=<true|false> dernier_pas=<n>
+#   erreurs=<n> salle=<true|false>
+class_name PosteInstructeur
+extends Control
+
+const Protocole := preload("res://reseau/protocole.gd")
+const ClientPytheas := preload("res://reseau/client_pytheas.gd")
+const ArgumentsPoste := preload("res://poste/arguments.gd")
+const Habillage := preload("res://poste/habillage.gd")
+const Unites := preload("res://socle/unites.gd")
+const Carte2D := preload("res://poste/carte_2d.gd")
+const Environnement := preload("res://poste/environnement.gd")
+const Manoeuvre := preload("res://poste/manoeuvre.gd")
+const ReglagesLocaux := preload("res://socle/reglages_locaux.gd")
+const EchelleTexte := preload("res://socle/echelle_texte.gd")
+
+## Cabines proposées à l'attribution (rang 0 : aucune, navire non joué).
+const CABINES: Array[String] = ["", "Cabine 1", "Cabine 2", "Cabine 3", "Cabine 4"]
+const ACCELERATIONS: Array[float] = [1.0, 2.0, 5.0, 10.0, 20.0]
+const LARGEUR_PANNEAU := 430.0
+const DUREE_NOTIFICATION := 6.0
+## --environnement-essai (valeurs d'essai sans source, les mêmes que Phileas jusqu'en 0.12.0).
+const VENT_ESSAI_NOEUDS := 20.0
+const VENT_ESSAI_DIRECTION := 270.0     # degrés vrais, d'où il vient
+const COURANT_ESSAI_NOEUDS := 1.5
+const COURANT_ESSAI_DIRECTION := 90.0   # degrés vrais, vers où il porte
+
+## Faux pour les essais : aucune connexion n'est ouverte au démarrage.
+var connexion_automatique := true
+
+var client: ClientPytheas
+var carte: Carte2D
+var environnement: Environnement
+var arguments := ArgumentsPoste.new()
+var echelle_texte := EchelleTexte.new()
+## Copie de travail de la préparation (forme du message preparation) et navire choisi.
+var preparation := {}
+var navire_choisi := ""
+var salle: Protocole.Salle = null
+var dernier_etat: Protocole.Etat = null
+
+var _debut_ms := 0
+var _capture_faite := false
+var _quitte := false
+var _fin_notification_ms := 0
+var _voyant: Label
+var _connexion: Label
+var _etat_exercice: Label
+var _heure: Label
+var _bouton_lancer: Button
+var _bouton_pause: Button
+var _bouton_arreter: Button
+var _accelerations: OptionButton
+var _zones: OptionButton
+var _scenarios: OptionButton
+var _bouton_charger: Button
+var _nom_scenario: LineEdit
+var _titre_scenario: LineEdit
+var _remplacer: CheckBox
+var _bouton_enregistrer: Button
+var _modeles: OptionButton
+var _bouton_ajouter: Button
+var _liste_navires: ItemList
+var _cap: SpinBox
+var _vitesse: SpinBox
+var _cabine: OptionButton
+var _bouton_retirer: Button
+var _aide_placement: Label
+var _debut: LineEdit
+var _bouton_debut: Button
+var _figes: VBoxContainer
+var _cabines: Label
+var _texte_notification: Label
+var _id_environnement_essai := -1
+var _maj_en_cours := false             # remplissage des contrôles depuis la salle : leurs signaux ne renvoient rien
+
+
+func _enter_tree() -> void:
+	if theme == null:
+		theme = Habillage.creer_theme()
+
+
+func _ready() -> void:
+	_debut_ms = Time.get_ticks_msec()
+	arguments.lire(OS.get_cmdline_user_args())
+	ReglagesLocaux.ecriture = not arguments.sans_reglages
+	if not arguments.capture.is_empty():
+		get_window().set_flag(Window.FLAG_NO_FOCUS, true)
+	get_tree().auto_accept_quit = false
+	get_window().min_size = Vector2i(1100, 620)
+	get_window().title = "Pytheas — poste instructeur"
+	echelle_texte.charger()
+	echelle_texte.appliquer(get_window())
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_construire()
+	client = ClientPytheas.new()
+	client.name = "Client"
+	add_child(client)
+	client.role = Protocole.ROLE_INSTRUCTEUR
+	client.fenetre = Protocole.FENETRE_DEFAUT
+	client.etat_connexion_change.connect(_sur_etat_connexion)
+	client.zone_recue.connect(carte.afficher_zone)
+	client.navires_recus.connect(func(n: Protocole.Navires) -> void: carte.afficher_navires(n, ""))
+	client.etat_recu.connect(_sur_etat)
+	client.salle_recue.connect(_sur_salle)
+	client.accuse_recu.connect(_sur_accuse)
+	client.erreur_recue.connect(_sur_erreur)
+	client.fin_recue.connect(func(m: String) -> void: notifier("Serveur arrêté" + ("" if m.is_empty() else " : " + m)))
+	environnement.client = client
+	if connexion_automatique:
+		client.cle = arguments.lire_cle()
+	for erreur in arguments.erreurs:
+		print("INSTRUCTEUR option ignorée : " + erreur)
+	print("INSTRUCTEUR %s — serveur %s, port TCP %d" % [
+		ProjectSettings.get_setting("application/config/version", ""), arguments.serveur, arguments.port_tcp])
+	if connexion_automatique:
+		client.connecter(arguments.serveur, arguments.port_tcp)
+	_rafraichir()
+
+
+func _process(_delta: float) -> void:
+	var maintenant := Time.get_ticks_msec()
+	_rafraichir_connexion()
+	_texte_notification.visible = maintenant < _fin_notification_ms
+	if not arguments.capture.is_empty() and not _capture_faite \
+			and maintenant - _debut_ms >= arguments.capture_apres * 1000.0:
+		_capture_faite = true
+		_capturer(arguments.capture)
+	if arguments.quitter_apres > 0.0 and maintenant - _debut_ms >= arguments.quitter_apres * 1000.0:
+		_quitter()
+
+
+func _notification(quoi: int) -> void:
+	if quoi == NOTIFICATION_WM_CLOSE_REQUEST:
+		_quitter()
+
+
+# --- Construction de l'interface ---------------------------------------------------------------------------
+
+func _construire() -> void:
+	var fond := Panel.new()
+	fond.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(fond)
+	var disposition := VBoxContainer.new()
+	disposition.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	disposition.add_theme_constant_override("separation", 0)
+	add_child(disposition)
+
+	# Bandeau.
+	var bandeau := PanelContainer.new()
+	bandeau.theme_type_variation = &"Bandeau"
+	disposition.add_child(bandeau)
+	var ligne := HBoxContainer.new()
+	ligne.add_theme_constant_override("separation", 10)
+	bandeau.add_child(ligne)
+	_voyant = _etiquette("●")
+	ligne.add_child(_voyant)
+	_connexion = _etiquette("Connexion…")
+	ligne.add_child(_connexion)
+	var titre := _etiquette("POSTE INSTRUCTEUR — vue en vérité")
+	titre.add_theme_color_override("font_color", Habillage.ACCENT)
+	ligne.add_child(titre)
+	_etat_exercice = _etiquette("")
+	_etat_exercice.theme_type_variation = &"Badge"
+	_etat_exercice.clip_text = true            # titre long : coupé, jamais les boutons hors de la fenêtre
+	_etat_exercice.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_etat_exercice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_etat_exercice.custom_minimum_size = Vector2(120.0, 0.0)
+	ligne.add_child(_etat_exercice)
+	_bouton_lancer = _bouton("Lancer l'exercice", func() -> void: _commander(Protocole.ACTION_LANCER))
+	ligne.add_child(_bouton_lancer)
+	_bouton_pause = _bouton("Pause", _basculer_pause)
+	ligne.add_child(_bouton_pause)
+	_accelerations = OptionButton.new()
+	_accelerations.focus_mode = Control.FOCUS_NONE
+	for valeur in ACCELERATIONS:
+		_accelerations.add_item("×%d" % roundi(valeur))
+	_accelerations.item_selected.connect(_choisir_acceleration)
+	_accelerations.tooltip_text = "Accélération de la simulation"
+	ligne.add_child(_accelerations)
+	_bouton_arreter = _bouton("Arrêter", func() -> void: _commander(Protocole.ACTION_ARRETER))
+	_bouton_arreter.tooltip_text = "Arrêter l'exercice : retour en préparation, navires à leur position de départ"
+	ligne.add_child(_bouton_arreter)
+	_heure = _etiquette("--:--:--")
+	_heure.add_theme_font_size_override("font_size", 20)
+	ligne.add_child(_heure)
+
+	# Corps : carte, environnement, panneau.
+	var corps := HBoxContainer.new()
+	corps.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	corps.add_theme_constant_override("separation", 0)
+	disposition.add_child(corps)
+	carte = Carte2D.new()
+	carte.name = "Carte"
+	carte.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	carte.etiquettes_navires = true
+	carte.clic_carte.connect(placer_navire)
+	corps.add_child(carte)
+	_texte_notification = _etiquette("")
+	_texte_notification.theme_type_variation = &"Badge"
+	_texte_notification.visible = false
+	carte.add_child(_texte_notification)
+	_texte_notification.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_texte_notification.position.y -= 60.0
+	environnement = Environnement.new()
+	environnement.name = "Environnement"
+	environnement.touche_panneau = ""
+	corps.add_child(environnement)
+	environnement.ouvert = true
+	environnement._appliquer_ouverture()
+
+	var panneau := PanelContainer.new()
+	panneau.theme_type_variation = &"Panneau"
+	panneau.custom_minimum_size = Vector2(LARGEUR_PANNEAU, 0.0)
+	corps.add_child(panneau)
+	var defilement := ScrollContainer.new()
+	defilement.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	panneau.add_child(defilement)
+	var colonne := VBoxContainer.new()
+	colonne.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	colonne.add_theme_constant_override("separation", 6)
+	defilement.add_child(colonne)
+
+	colonne.add_child(_titre("EXERCICE"))
+	var ligne_zone := HBoxContainer.new()
+	ligne_zone.add_child(_etiquette("Zone"))
+	_zones = _liste_deroulante()
+	_zones.item_selected.connect(func(_i: int) -> void: _changer_zone())
+	ligne_zone.add_child(_zones)
+	colonne.add_child(ligne_zone)
+	var ligne_scenario := HBoxContainer.new()
+	_scenarios = _liste_deroulante()
+	ligne_scenario.add_child(_scenarios)
+	_bouton_charger = _bouton("Charger", _charger_scenario)
+	_bouton_charger.tooltip_text = "Partir d'un scénario de la bibliothèque (remplace la préparation)"
+	ligne_scenario.add_child(_bouton_charger)
+	colonne.add_child(ligne_scenario)
+	var ligne_enregistrer := HBoxContainer.new()
+	_nom_scenario = LineEdit.new()
+	_nom_scenario.placeholder_text = "nom_du_scenario"
+	_nom_scenario.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ligne_enregistrer.add_child(_nom_scenario)
+	_remplacer = CheckBox.new()
+	_remplacer.text = "remplacer"
+	_remplacer.focus_mode = Control.FOCUS_NONE
+	ligne_enregistrer.add_child(_remplacer)
+	_bouton_enregistrer = _bouton("Enregistrer", _enregistrer_scenario)
+	_bouton_enregistrer.tooltip_text = "Enregistrer la situation de départ comme scénario (bibliotheque/scenarios)"
+	ligne_enregistrer.add_child(_bouton_enregistrer)
+	colonne.add_child(ligne_enregistrer)
+	_titre_scenario = LineEdit.new()
+	_titre_scenario.placeholder_text = "Titre du scénario"
+	colonne.add_child(_titre_scenario)
+	_construire_debut()
+
+	colonne.add_child(_titre("NAVIRES"))
+	var ligne_ajout := HBoxContainer.new()
+	_modeles = _liste_deroulante()
+	ligne_ajout.add_child(_modeles)
+	_bouton_ajouter = _bouton("Ajouter", ajouter_navire)
+	_bouton_ajouter.tooltip_text = "Ajouter un navire de la bibliothèque au centre de la carte"
+	ligne_ajout.add_child(_bouton_ajouter)
+	colonne.add_child(ligne_ajout)
+	_liste_navires = ItemList.new()
+	_liste_navires.custom_minimum_size = Vector2(0, 130)
+	_liste_navires.focus_mode = Control.FOCUS_NONE
+	_liste_navires.item_selected.connect(func(i: int) -> void: choisir_navire(_nom_de_ligne(i)))
+	colonne.add_child(_liste_navires)
+	_aide_placement = _etiquette("Clic gauche sur la carte : place le navire choisi (préparation).")
+	_aide_placement.theme_type_variation = &"Legende"
+	_aide_placement.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	colonne.add_child(_aide_placement)
+	var grille := GridContainer.new()
+	grille.columns = 2
+	colonne.add_child(grille)
+	grille.add_child(_etiquette("Cap vrai (°)"))
+	_cap = _spin(0.0, 359.0, 1.0)
+	_cap.value_changed.connect(func(_v: float) -> void: _changer_navire())
+	grille.add_child(_cap)
+	grille.add_child(_etiquette("Vitesse (nd)"))
+	_vitesse = _spin(0.0, 30.0, 0.5)
+	_vitesse.value_changed.connect(func(_v: float) -> void: _changer_navire())
+	grille.add_child(_vitesse)
+	grille.add_child(_etiquette("Cabine"))
+	_cabine = OptionButton.new()
+	for cabine in CABINES:
+		_cabine.add_item("Aucune (non joué)" if cabine.is_empty() else cabine)
+	_cabine.item_selected.connect(func(_i: int) -> void: _changer_navire())
+	grille.add_child(_cabine)
+	_bouton_retirer = _bouton("Retirer le navire", retirer_navire)
+	colonne.add_child(_bouton_retirer)
+
+	colonne.add_child(_titre("NAVIRES FIGÉS"))
+	_figes = VBoxContainer.new()
+	colonne.add_child(_figes)
+	colonne.add_child(_titre("CABINES"))
+	_cabines = _etiquette("—")
+	_cabines.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	colonne.add_child(_cabines)
+
+
+## Date et heure de début de l'exercice (demande d'ETDEL) : dans le panneau d'environnement, réglées pendant la
+## préparation seulement (grisées pendant l'exercice : l'heure n'y change pas).
+func _construire_debut() -> void:
+	var colonne_env := environnement._contenu.get_child(0) as VBoxContainer
+	colonne_env.add_child(_titre("DÉBUT DE L'EXERCICE (UTC)"))
+	var ligne_debut := HBoxContainer.new()
+	_debut = LineEdit.new()
+	_debut.placeholder_text = "2026-06-21T10:00:00Z"
+	_debut.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_debut.text_submitted.connect(func(_t: String) -> void: _changer_debut())
+	ligne_debut.add_child(_debut)
+	_bouton_debut = _bouton("Appliquer", _changer_debut)
+	ligne_debut.add_child(_bouton_debut)
+	colonne_env.add_child(ligne_debut)
+	var legende := _etiquette("Date et heure UTC, ISO 8601 ; réglées avant le lancement, fixes pendant l'exercice")
+	legende.theme_type_variation = &"Legende"
+	legende.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	legende.custom_minimum_size = Vector2(Manoeuvre.LARGEUR_CONTENU - 30.0, 0.0)
+	colonne_env.add_child(legende)
+
+
+## Liste déroulante qui tient dans le panneau : texte coupé, largeur indépendante des éléments.
+func _liste_deroulante() -> OptionButton:
+	var liste := OptionButton.new()
+	liste.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	liste.clip_text = true
+	liste.fit_to_longest_item = false
+	liste.custom_minimum_size = Vector2(80.0, 0.0)
+	return liste
+
+
+func _titre(texte: String) -> Label:
+	var etiquette := _etiquette(texte)
+	etiquette.add_theme_color_override("font_color", Habillage.ACCENT)
+	return etiquette
+
+
+func _etiquette(texte: String) -> Label:
+	var etiquette := Label.new()
+	etiquette.text = texte
+	return etiquette
+
+
+func _bouton(texte: String, action: Callable) -> Button:
+	var bouton := Button.new()
+	bouton.text = texte
+	bouton.focus_mode = Control.FOCUS_NONE
+	bouton.pressed.connect(action)
+	return bouton
+
+
+func _spin(minimum: float, maximum: float, pas: float) -> SpinBox:
+	var spin := SpinBox.new()
+	spin.min_value = minimum
+	spin.max_value = maximum
+	spin.step = pas
+	spin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return spin
+
+
+# --- Messages du serveur ----------------------------------------------------------------------------------
+
+func _sur_etat_connexion(etat: String, _message: String) -> void:
+	environnement.activer(etat == ClientPytheas.ETABLIE)
+	if etat == ClientPytheas.ETABLIE and arguments.environnement_essai and _id_environnement_essai < 0:
+		var noeud := Unites.METRES_PAR_SECONDE_PAR_NOEUD
+		_id_environnement_essai = client.regler_environnement(
+				Protocole.Fluide.new(VENT_ESSAI_NOEUDS * noeud, deg_to_rad(VENT_ESSAI_DIRECTION)),
+				Protocole.Fluide.new(COURANT_ESSAI_NOEUDS * noeud, deg_to_rad(COURANT_ESSAI_DIRECTION)))
+		print("INSTRUCTEUR environnement d'essai envoyé (id %d)" % _id_environnement_essai)
+	if etat == ClientPytheas.HORS_LIGNE:
+		salle = null
+		carte.oublier_etat()
+	_rafraichir()
+
+
+func _sur_etat(etat: Protocole.Etat) -> void:
+	dernier_etat = etat
+	carte.recevoir_etat(etat)
+	environnement.afficher_etat(etat)
+	_heure.text = Unites.texte_heure(etat.heure)
+	_rafraichir_figes()
+	_rafraichir_boutons()
+
+
+## Salle reçue : la préparation du serveur fait foi (copie de travail remplacée), listes et contrôles remplis.
+func _sur_salle(nouvelle: Protocole.Salle) -> void:
+	salle = nouvelle
+	preparation = preparation_depuis_salle(nouvelle)
+	if nouvelle.preparation.navire(navire_choisi) == null:
+		navire_choisi = nouvelle.preparation.navires[0].nom if not nouvelle.preparation.navires.is_empty() else ""
+	_rafraichir()
+
+
+func _sur_accuse(accuse: Protocole.Accuse) -> void:
+	environnement.recevoir_accuse(accuse)
+	if accuse.id == _id_environnement_essai and accuse.environnement != null:
+		var r := accuse.environnement
+		print("INSTRUCTEUR environnement d'essai accusé (id %d) : vent=%.6f/%.6f courant=%.6f/%.6f" % [accuse.id,
+				r.vent.vitesse, r.vent.direction, r.courant.vitesse, r.courant.direction])
+
+
+func _sur_erreur(erreur: Protocole.ErreurServeur) -> void:
+	environnement.recevoir_erreur(erreur)
+	notifier("Refusé par le serveur : " + erreur.message)
+	print("INSTRUCTEUR refusé par le serveur : " + erreur.message)
+
+
+# --- Préparation ------------------------------------------------------------------------------------------
+
+## Copie de travail de la préparation, sous la forme du message preparation (positions par n et e).
+static func preparation_depuis_salle(s: Protocole.Salle) -> Dictionary:
+	var p := s.preparation
+	var navires := []
+	for nv in p.navires:
+		navires.append({"nom": nv.nom, "modele": nv.modele, "titre": nv.titre, "cabine": nv.cabine, "n": nv.n,
+				"e": nv.e, "cap": nv.cap, "vitesse": nv.vitesse})
+	var reglages := p.environnement
+	return {"nom": p.nom, "titre": p.titre, "zone": p.zone, "debut": p.debut,
+			"environnement": {"vent": reglages.vent.message(), "courant": reglages.courant.message(),
+					"visibilite": reglages.visibilite},
+			"navires": navires}
+
+
+## Vrai si la préparation peut être changée : session établie, salle reçue, exercice en préparation.
+func preparation_modifiable() -> bool:
+	return client != null and client.session_etablie() and salle != null and not salle.en_cours()
+
+
+## Navire de la copie de travail par son nom ({} s'il n'y est pas).
+func navire_prepare(nom: String) -> Dictionary:
+	for nv: Dictionary in preparation.get("navires", []):
+		if nv["nom"] == nom:
+			return nv
+	return {}
+
+
+## Envoie la copie de travail au serveur ; rend l'id du message, ou −1.
+func envoyer_preparation() -> int:
+	if not preparation_modifiable():
+		return -1
+	var id := client.envoyer_preparation(preparation)
+	print("INSTRUCTEUR préparation envoyée (id %d) : %d navire(s)" % [id, (preparation["navires"] as Array).size()])
+	return id
+
+
+## Nom libre pour un nouveau navire du modèle `modele` : « modele_1 », « modele_2 »…
+func nom_libre(modele: String) -> String:
+	var k := 1
+	while not navire_prepare("%s_%d" % [modele, k]).is_empty():
+		k += 1
+	return "%s_%d" % [modele, k]
+
+
+## Première cabine libre (aucun navire de la préparation ne l'a), "" s'il n'y en a plus.
+func cabine_libre() -> String:
+	for cabine in CABINES:
+		if cabine.is_empty():
+			continue
+		var prise := false
+		for nv: Dictionary in preparation.get("navires", []):
+			prise = prise or nv["cabine"] == cabine
+		if not prise:
+			return cabine
+	return ""
+
+
+## Ajoute le navire de la bibliothèque choisi (ou `modele`), au centre de la carte, cap 000, stoppé, à la première
+## cabine libre ; rend son nom ("" si rien n'est envoyé).
+func ajouter_navire(modele := "") -> String:
+	if not preparation_modifiable():
+		return ""
+	if modele.is_empty():
+		if _modeles.selected < 0 or salle.modeles.is_empty():
+			return ""
+		modele = str(salle.modeles[_modeles.selected]["modele"])
+	var titre := modele
+	for m: Dictionary in salle.modeles:
+		if m["modele"] == modele:
+			titre = m["titre"]
+	var centre := carte.centre_plan()
+	var nom := nom_libre(modele)
+	(preparation["navires"] as Array).append({"nom": nom, "modele": modele, "titre": titre, "cabine": cabine_libre(),
+			"n": centre.x, "e": centre.y, "cap": 0.0, "vitesse": 0.0})
+	navire_choisi = nom
+	envoyer_preparation()
+	_rafraichir()
+	return nom
+
+
+## Retire le navire choisi de la préparation.
+func retirer_navire() -> void:
+	if not preparation_modifiable() or navire_choisi.is_empty():
+		return
+	var navires: Array = preparation["navires"]
+	for i in navires.size():
+		if navires[i]["nom"] == navire_choisi:
+			navires.remove_at(i)
+			break
+	navire_choisi = navires[0]["nom"] if not navires.is_empty() else ""
+	envoyer_preparation()
+	_rafraichir()
+
+
+## Clic gauche sur la carte (n, e en m) : pendant la préparation, place le navire choisi à ce point.
+func placer_navire(n: float, e: float) -> void:
+	if not preparation_modifiable() or navire_choisi.is_empty():
+		return
+	var nv := navire_prepare(navire_choisi)
+	if nv.is_empty():
+		return
+	nv["n"] = n
+	nv["e"] = e
+	print("INSTRUCTEUR navire %s placé en n=%.1f e=%.1f" % [navire_choisi, n, e])
+	envoyer_preparation()
+
+
+func choisir_navire(nom: String) -> void:
+	navire_choisi = nom
+	_rafraichir()
+
+
+## Cap, vitesse et cabine du navire choisi, depuis les contrôles.
+func _changer_navire() -> void:
+	if _maj_en_cours or not preparation_modifiable():
+		return
+	var nv := navire_prepare(navire_choisi)
+	if nv.is_empty():
+		return
+	nv["cap"] = deg_to_rad(_cap.value)
+	nv["vitesse"] = _vitesse.value * Unites.METRES_PAR_SECONDE_PAR_NOEUD
+	var cabine := CABINES[maxi(_cabine.selected, 0)]
+	# Une cabine ne conduit qu'un navire : celui qui l'avait la perd.
+	if not cabine.is_empty():
+		for autre: Dictionary in preparation["navires"]:
+			if autre["nom"] != navire_choisi and autre["cabine"] == cabine:
+				autre["cabine"] = ""
+	nv["cabine"] = cabine
+	envoyer_preparation()
+
+
+func _changer_zone() -> void:
+	if _maj_en_cours or not preparation_modifiable() or _zones.selected < 0:
+		return
+	preparation["zone"] = str(salle.zones[_zones.selected]["nom"])
+	envoyer_preparation()
+
+
+func _changer_debut() -> void:
+	if not preparation_modifiable():
+		return
+	preparation["debut"] = _debut.text.strip_edges()
+	envoyer_preparation()
+
+
+func _charger_scenario() -> void:
+	if not preparation_modifiable() or _scenarios.selected < 0:
+		return
+	var nom := str(salle.scenarios[_scenarios.selected]["nom"])
+	client.commander_scenario(Protocole.ACTION_CHARGER, nom)
+	print("INSTRUCTEUR scénario %s chargé" % nom)
+
+
+func _enregistrer_scenario() -> void:
+	var nom := _nom_scenario.text.strip_edges()
+	if nom.is_empty() or salle == null:
+		notifier("Nom du scénario à enregistrer : lettres minuscules, chiffres et _")
+		return
+	client.commander_scenario(Protocole.ACTION_ENREGISTRER, nom, _titre_scenario.text.strip_edges(),
+			_remplacer.button_pressed)
+	print("INSTRUCTEUR préparation enregistrée comme scénario %s" % nom)
+
+
+# --- Exercice ---------------------------------------------------------------------------------------------
+
+func _commander(action: String) -> void:
+	if client.commander_exercice(action) >= 0:
+		print("INSTRUCTEUR exercice : %s" % action)
+
+
+func _basculer_pause() -> void:
+	var en_pause := dernier_etat != null and dernier_etat.pause
+	client.regler_simulation(not en_pause)
+
+
+func _choisir_acceleration(indice: int) -> void:
+	if _maj_en_cours:
+		return
+	client.regler_simulation(null, ACCELERATIONS[indice])
+
+
+## Libère un navire figé.
+func liberer(nom: String) -> void:
+	if client.liberer(nom) >= 0:
+		print("INSTRUCTEUR navire %s libéré" % nom)
+
+
+## Navires figés du dernier état publié : nom → cause.
+func navires_figes() -> Dictionary:
+	var figes := {}
+	if dernier_etat != null:
+		for nv in dernier_etat.navires:
+			if nv.fige():
+				figes[nv.nom] = nv.fige_cause + ("" if nv.fige_objet.is_empty() else " (%s)" % nv.fige_objet)
+	return figes
+
+
+# --- Affichage -------------------------------------------------------------------------------------------
+
+func _rafraichir() -> void:
+	_maj_en_cours = true
+	var modifiable := preparation_modifiable()
+	# Listes de la bibliothèque.
+	if salle != null:
+		_remplir(_zones, salle.zones, "nom", "titre", str(preparation.get("zone", "")))
+		_remplir(_scenarios, salle.scenarios, "nom", "titre", str(preparation.get("nom", "")))
+		_remplir(_modeles, salle.modeles, "modele", "titre", _modeles.get_item_text(_modeles.selected)
+				if _modeles.selected >= 0 else "")
+		if not _debut.has_focus():
+			_debut.text = str(preparation.get("debut", ""))
+		if _titre_scenario.text.is_empty():
+			_titre_scenario.text = str(preparation.get("titre", ""))
+	# Navires de la préparation.
+	_liste_navires.clear()
+	for nv: Dictionary in preparation.get("navires", []):
+		var cabine := str(nv["cabine"])
+		_liste_navires.add_item("%s — %s%s  ·  %03d°  %s nd" % [nv["nom"], nv["titre"],
+				"  [%s]" % cabine if not cabine.is_empty() else "  [non joué]",
+				roundi(rad_to_deg(float(nv["cap"]))) % 360,
+				Unites.nombre(float(nv["vitesse"]) / Unites.METRES_PAR_SECONDE_PAR_NOEUD, 1)])
+		if nv["nom"] == navire_choisi:
+			_liste_navires.select(_liste_navires.item_count - 1)
+	var choisi := navire_prepare(navire_choisi)
+	if not choisi.is_empty():
+		_cap.value = fposmod(roundf(rad_to_deg(float(choisi["cap"]))), 360.0)
+		_vitesse.value = float(choisi["vitesse"]) / Unites.METRES_PAR_SECONDE_PAR_NOEUD
+		_cabine.select(maxi(CABINES.find(str(choisi["cabine"])), 0))
+	carte.navire_choisi = navire_choisi
+	for controle: Control in [_zones, _scenarios, _bouton_charger, _modeles, _bouton_ajouter, _cap, _vitesse,
+			_cabine, _bouton_retirer, _debut, _bouton_debut]:
+		_activer(controle, modifiable)
+	_activer(_bouton_enregistrer, salle != null and client.session_etablie())
+	_aide_placement.text = ("Clic gauche sur la carte : place le navire choisi." if modifiable
+			else "Exercice en cours : la préparation est figée (Arrêter pour la changer).")
+	# Cabines.
+	var lignes := PackedStringArray()
+	if salle != null:
+		for c in salle.cabines:
+			lignes.append("%s : %s — %d fenêtre(s) connectée(s)" % [c.cabine, c.navire, c.fenetres])
+	_cabines.text = "\n".join(lignes) if not lignes.is_empty() else "Aucun navire attribué à une cabine."
+	_maj_en_cours = false
+	_rafraichir_boutons()
+	_rafraichir_figes()
+
+
+func _rafraichir_boutons() -> void:
+	var etablie := client != null and client.session_etablie() and salle != null
+	var en_cours := etablie and salle.en_cours()
+	var pause := dernier_etat != null and dernier_etat.pause
+	_bouton_lancer.disabled = not etablie or en_cours or (preparation.get("navires", []) as Array).is_empty()
+	_bouton_arreter.disabled = not en_cours
+	_bouton_pause.disabled = not en_cours
+	_bouton_pause.text = "Reprendre" if en_cours and pause else "Pause"
+	_bouton_pause.theme_type_variation = &"BoutonPause" if en_cours and pause else &""
+	_accelerations.disabled = not en_cours
+	if dernier_etat != null:
+		var indice := ACCELERATIONS.find(dernier_etat.acceleration)
+		if indice >= 0 and _accelerations.selected != indice:
+			_maj_en_cours = true
+			_accelerations.select(indice)
+			_maj_en_cours = false
+	var texte := "Hors ligne"
+	if etablie:
+		texte = "EN COURS" if en_cours else "EN PRÉPARATION"
+		if en_cours and pause:
+			texte = "EN PAUSE"
+		texte += " — " + str(preparation.get("titre", ""))
+	_etat_exercice.text = texte
+
+
+func _rafraichir_figes() -> void:
+	var figes := navires_figes()
+	var noms := figes.keys()
+	noms.sort()
+	var signature := ",".join(PackedStringArray(noms))
+	if _figes.get_meta("signature", "-") == signature:
+		return
+	_figes.set_meta("signature", signature)
+	for enfant in _figes.get_children():
+		enfant.queue_free()
+	if figes.is_empty():
+		_figes.add_child(_etiquette("Aucun navire figé."))
+		return
+	for nom: String in noms:
+		var ligne := HBoxContainer.new()
+		var texte := _etiquette("%s : %s" % [nom, figes[nom]])
+		texte.add_theme_color_override("font_color", Habillage.ALERTE)
+		texte.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		texte.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ligne.add_child(texte)
+		ligne.add_child(_bouton("Libérer", liberer.bind(nom)))
+		_figes.add_child(ligne)
+
+
+func _rafraichir_connexion() -> void:
+	if client == null:
+		return
+	var cible := "%s:%d" % [arguments.serveur, arguments.port_tcp]
+	if client.etat_connexion == ClientPytheas.ETABLIE:
+		_voyant.add_theme_color_override("font_color", Habillage.SUCCES)
+		_connexion.text = "Connecté — " + cible
+	elif client.dernier_echec.is_empty():
+		_voyant.add_theme_color_override("font_color", Habillage.AVERTISSEMENT)
+		_connexion.text = "Connexion — " + cible
+	else:
+		_voyant.add_theme_color_override("font_color", Habillage.ALERTE)
+		_connexion.text = "Hors ligne — " + client.dernier_echec
+
+
+static func _remplir(liste: OptionButton, elements: Array[Dictionary], cle: String, cle_titre: String,
+		choisi: String) -> void:
+	liste.clear()
+	for i in elements.size():
+		var element := elements[i]
+		var titre := str(element.get(cle_titre, element[cle]))
+		liste.add_item(titre if titre == str(element[cle]) else "%s (%s)" % [titre, element[cle]])
+		if str(element[cle]) == choisi or liste.get_item_text(i) == choisi:
+			liste.select(i)
+	if liste.selected < 0 and liste.item_count > 0:
+		liste.select(0)
+
+
+static func _activer(controle: Control, actif: bool) -> void:
+	if controle is BaseButton:
+		(controle as BaseButton).disabled = not actif
+	elif controle is LineEdit:
+		(controle as LineEdit).editable = actif
+	elif controle is SpinBox:
+		(controle as SpinBox).editable = actif
+
+
+func _nom_de_ligne(indice: int) -> String:
+	var navires: Array = preparation.get("navires", [])
+	return str(navires[indice]["nom"]) if indice >= 0 and indice < navires.size() else ""
+
+
+func notifier(texte: String) -> void:
+	_texte_notification.text = "  %s  " % texte
+	_texte_notification.visible = true
+	_fin_notification_ms = Time.get_ticks_msec() + roundi(DUREE_NOTIFICATION * 1000.0)
+
+
+func _capturer(chemin: String) -> void:
+	await RenderingServer.frame_post_draw
+	var image := get_viewport().get_texture().get_image()
+	var dossier := chemin.get_base_dir()
+	if not dossier.is_empty():
+		DirAccess.make_dir_recursive_absolute(dossier)
+	var erreur := image.save_png(chemin)
+	print("INSTRUCTEUR capture %s : %s (%d × %d)" % ["écrite" if erreur == OK else "non écrite (erreur %d)" % erreur,
+			chemin, image.get_width(), image.get_height()])
+
+
+func _quitter() -> void:
+	if _quitte:
+		return
+	_quitte = true
+	print("INSTRUCTEUR bilan connecte=%s etats=%d zone=%s navires=%s dernier_pas=%d erreurs=%d salle=%s" % [
+			str(client.session_etablie()), client.etats_recus, str(client.zone != null), str(client.navires != null),
+			client.dernier_pas, client.erreurs, str(salle != null)])
+	client.deconnecter()
+	get_tree().quit(0)

@@ -26,7 +26,8 @@ Fichiers (UTF-8, fins de ligne LF) :
   propulseur_<nom> compris, 0.5.0, barre_<nom>, pas_<nom> et drapeau_<nom>, 0.6.0 : les ordres sans suffixe y sont
   déjà développés par pièce nommée, `commandes.familles_modele`) et réglages d'environnement
   `{"pas", "genre": "environnement", "reglages": {champ: valeur}}` (`Monde.journal_environnement`, champs de
-  `ReglagesEnvironnement`). Nombres écrits par repr : relus exactement.
+  `ReglagesEnvironnement`) ; J6a : libérations d'un navire figé `{"pas", "genre": "liberation", "navire"}`
+  (`Monde.journal_liberations`), redéposées par le rejeu. Nombres écrits par repr : relus exactement.
 - `trace_etats.csv` : une ligne par navire et par seconde de simulation (pas multiples de PERIODE_TRACE / dt), plus
   l'état de départ (pas 0) et l'état final ; colonnes COLONNES_TRACE (unités dans leur nom). Séparateur virgule, point
   décimal, nombres écrits par repr (relus exactement) ; valeur non finie : champ vide ; plusieurs safrans, hélices ou
@@ -82,7 +83,9 @@ calcul_non_fini (examen des instantanés : premier nombre non fini de l'état de
 (exception qui arrête la boucle physique, avec sa trace), exception_serveur (exception imprévue du serveur, avec sa
 trace), erreur_reseau (exception d'une tâche asyncio, erreur interne du serveur réseau), retard_debut et retard_fin,
 message_refuse (message
-d'un client refusé, connexion refusée à la présentation), alerte_entree et alerte_sortie (alertes du message « etat »,
+d'un client refusé, connexion refusée à la présentation), contact (J6a : événement de contact du monde,
+`Monde.evenements` relevés après chaque pas par le thread physique : figeage, bouée touchée, appui sur une défense,
+libération ; champs de l'événement, `pytheas.serveur.contacts`), alerte_entree et alerte_sortie (alertes du message « etat »,
 examinées tous les PERIODE_EXAMEN s de simulation), journaux_pertes, erreur_journaux.
 Celles du serveur réseau sont tirées de son journal (`classer_ligne_journal`, motifs de `pytheas.serveur.reseau`) :
 un changement de ces messages se voit dans les essais (`tests/noyau/test_journaux.py`).
@@ -153,7 +156,7 @@ COLONNES_NON_REJOUEES = ("retard_s",)     # mesures d'horloge : seule différenc
 GENRES_ANOMALIES = (
     "calcul_non_fini", "exception_physique", "exception_serveur", "erreur_reseau", "retard_debut", "retard_fin",
     "message_refuse", "alerte_entree",
-    "alerte_sortie", "journaux_pertes", "erreur_journaux",
+    "alerte_sortie", "journaux_pertes", "erreur_journaux", "contact",
 )
 
 # Lignes du journal du serveur réseau qui sont des anomalies (`pytheas.serveur.reseau`) : motif, genre.
@@ -638,6 +641,8 @@ class JournauxSession:
         # Thread physique :
         self._vus_ordres = 0
         self._vus_environnement = 0
+        self._vus_liberations = 0
+        self._vus_evenements = 0
         self._pannes_releve: set[str] = set()
         # Thread d'écriture :
         self._alertes: dict[str, frozenset[str]] = {}
@@ -750,6 +755,27 @@ class JournauxSession:
                 self._vus_environnement = len(reglages)
         except Exception as panne:
             self._panne_releve("relevé des réglages d'environnement", panne)
+        try:            # J6a : libérations (journal des ordres) et événements de contact (anomalies)
+            liberations = getattr(monde, "journal_liberations", ())
+            if len(liberations) != self._vus_liberations:
+                debut = self._vus_liberations if len(liberations) > self._vus_liberations else len(liberations)
+                for pas, navire in liberations[debut:]:
+                    self._ecrivain.ecrire(ORDRES, json_ligne({"pas": int(pas), "genre": "liberation",
+                                                              "navire": navire}))
+                self._vus_liberations = len(liberations)
+            evenements = getattr(monde, "evenements", ())
+            if len(evenements) != self._vus_evenements:
+                debut = self._vus_evenements if len(evenements) > self._vus_evenements else len(evenements)
+                for evenement in evenements[debut:]:
+                    pas = int(evenement["pas"])
+                    details = {cle: valeur for cle, valeur in evenement.items() if cle not in ("pas", "genre")}
+                    self._ecrivain.ecrire(ANOMALIES, json_ligne({"horloge": horloge_iso(), "pas": pas,
+                                                                 "heure": pas * self._dt, "genre": "contact",
+                                                                 "evenement": evenement["genre"], **details}),
+                                          urgent=True)
+                self._vus_evenements = len(evenements)
+        except Exception as panne:
+            self._panne_releve("relevé des libérations et des contacts", panne)
 
     def _panne_releve(self, lieu: str, panne: Exception) -> None:
         if lieu in self._pannes_releve:

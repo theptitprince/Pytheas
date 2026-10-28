@@ -1,15 +1,16 @@
 @echo off
-rem ETDEL (c) 2026 - lancement de Pytheas : serveur de simulation, puis poste Phileas (double-clic)
+rem ETDEL (c) 2026 - lancement de Pytheas : serveur de simulation et poste instructeur (double-clic)
 rem
-rem Usage : lancer_pytheas.bat                            scenario par defaut (essai_libre)
-rem         lancer_pytheas.bat --scenario essai_chenal    autre scenario de la bibliotheque
+rem Usage : lancer_pytheas.bat                            preparation vide, poste instructeur ouvert par le serveur
+rem         lancer_pytheas.bat --scenario accostage_rade  preparation de depart : ce scenario (pas encore lance)
+rem         lancer_pytheas.bat --cabine                   essai sur un PC : ouvre aussi une cabine Phileas
 rem         lancer_pytheas.bat --liste                    scenarios disponibles
-rem         lancer_pytheas.bat --sans-poste               serveur seul, jusqu'a Ctrl+C
+rem         lancer_pytheas.bat --sans-instructeur         serveur seul, jusqu'a Ctrl+C
 rem Toutes les options sont celles de "python -m pytheas.lanceur --help".
 rem
 rem Python : .venv\Scripts\python.exe s'il existe (installation\installer_dependances.bat le cree),
 rem sinon "py -3", avec ce depot dans PYTHONPATH.
-rem Fermer le poste arrete le serveur. En cas d'erreur, la fenetre attend une touche pour laisser
+rem Fermer le poste instructeur arrete le serveur. Les cabines : Phileas.exe, lance a part. En cas d'erreur, la fenetre attend une touche pour laisser
 rem lire le message (double-clic).
 rem Fichier en ASCII pur : cmd lit mal un .bat accentue.
 setlocal

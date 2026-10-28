@@ -17,6 +17,47 @@ dans `phileas/project.godot`, dans les deux README et ici.
 
 ---
 
+## 0.13.0 — 28/10/2026 — J6a : poste instructeur, cabines, contacts, accostage
+
+- **Pytheas et Phileas séparés** (décision d'ETDEL du 28/10/2026). Pytheas = le serveur et le **poste instructeur**,
+  une application Godot distincte (même projet que Phileas, scène et préréglage d'export à part :
+  `Pytheas-Instructeur.exe`) que **le serveur ouvre lui-même** (`--instructeur`) en lui remettant une **clé secrète**
+  tirée à son démarrage (fichier local temporaire) : seul ce poste a le rôle d'instructeur, aucune fenêtre Phileas ne
+  peut le prendre. Phileas = la **cabine élève** seulement.
+- **Poste instructeur** : carte 2D en vérité (tous les navires), zone, navires de la bibliothèque ajoutés, placés
+  d'un clic sur la carte, cap et vitesse initiale, attribués à une cabine ; environnement (vent, courant, visibilité)
+  et date et heure de début, réglées pendant la préparation ; lancer, pause, accélération, arrêter (retour à la
+  situation de départ) ; environnement à chaud ; charger un scénario, enregistrer la préparation comme scénario ;
+  libérer un navire figé ; cabines et fenêtres connectées. Il ne conduit aucun navire.
+- **Cabines** : option `--role tout_en_un|ecdis|conning|vue3d` (`radar` à venir), `--navire`, écran d'accueil sans
+  option (adresse, port, navire parmi ceux attribués, rôle) ; plusieurs fenêtres sur un même navire, toutes peuvent
+  donner des ordres (le dernier reçu l'emporte) ; plusieurs navires joués, une cabine par navire ; chaque cabine voit
+  les autres. Retirés de Phileas : panneau d'environnement (E), pause et accélération, choix du scénario.
+  `--sans-reglages` (impliqué par `--capture`) : aucune écriture des réglages de l'utilisateur.
+- **Protocole 1** (incompatible avec la 0.12.0) : rôles `cabine` et `instructeur` (clé), navire demandé et rôle de la
+  fenêtre dans `bonjour`, `bienvenue.role` ; messages `cabine`, `preparation`, `exercice`, `liberer`, `scenario` et
+  `salle` ; `accuse.navire` ; `etat.navires[].fige` et `en_service` ; refus explicites (messages d'instructeur aux
+  cabines, ordres de l'instructeur, ordres hors de son navire, en préparation ou d'un navire figé). Trames d'exemple
+  et lecteurs Python et GDScript à jour.
+- **Contacts** (docs/10 § 5.10) : échouage (à toute vitesse, squat et gîte compris), abordage, défense chargée
+  au-delà de son énergie nominale, ouvrage sans défense heurté **figent le navire touché** (état publié `fige`, cause
+  et objet), le reste du monde continue ; libération par l'instructeur, journalisée et rejouée ; bouée heurtée
+  journalisée. Défenses physiques (ressort-amortisseur équivalent en énergie, frottement ; valeurs ESTIME d'après
+  PIANC 2002). Rejeu au bit près d'une session à deux navires joués avec un contact et une libération.
+- **Port de la Rade** : ducs-d'Albe (Poste 2) et bassin d'évitage de 500 m dragué à 10 m ; scénario
+  `accostage_rade` (E-Flexer en Cabine 1, ferry de 100 m en Cabine 2). Essais existants inchangés.
+- **Propulseurs d'étrave à commande commune** (demande d'ETDEL) : un seul ordre de −100 à +100 % pour tous les
+  propulseurs en service et un sélecteur du nombre en service (E-Flexer 1 à 3, touche N) ; nouvelle commande
+  `propulseurs_en_service`, appliquée par le monde (déterministe) ; conning : ordre commun, nombre en service, poussée
+  totale ; fiche de l'E-Flexer complétée.
+- **Lancement et construction en deux dossiers** : `Pytheas.exe` démarre le serveur en préparation, qui ouvre le
+  poste instructeur (fermer celui-ci arrête tout) ; `--scenario` donne la préparation de départ, `--cabine` ouvre en
+  plus une cabine (essais), `--sans-instructeur` le serveur seul. `installation\construire.bat` produit
+  `dist\Pytheas\` (serveur, poste instructeur, bibliothèque, fiches, banc, rejeu) et `dist\Phileas\` (la cabine,
+  autonome). Serveur : `--preparation [scénario]`, `--instructeur`, `--cle-fichier`, `--godot`, `--rendu`.
+- Construction de l'exercice en aperçu pendant la préparation (positions et vitesses de départ, sans recherche du
+  point d'autopropulsion : quelques centièmes de seconde) ; l'exercice complet est construit au lancement.
+
 ## 0.12.0 — 28/10/2026 — J5b : fiches des navires
 
 - **Fiches des navires** en PDF, une par navire joué (KVLCC2, ferry d'Hiroshima, ferry classe E-Flexer), générées par

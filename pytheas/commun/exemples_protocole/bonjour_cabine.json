@@ -1,0 +1,14 @@
+{
+  "description": "J6a : bonjour d'une fenêtre ECDIS de cabine qui demande le navire eflexer",
+  "trame": "{\"type\":\"bonjour\",\"protocole\":1,\"client\":\"phileas\",\"version\":\"0.13.0\",\"role\":\"cabine\",\"navire\":\"eflexer\",\"fenetre\":\"ecdis\"}",
+  "lu": {
+    "cle": null,
+    "client": "phileas",
+    "fenetre": "ecdis",
+    "navire": "eflexer",
+    "protocole": 1.0,
+    "role": "cabine",
+    "type": "bonjour",
+    "version": "0.13.0"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "description": "J6a : l'instructeur charge un scénario de la bibliothèque dans la préparation",
+  "trame": "{\"type\":\"scenario\",\"id\":24,\"action\":\"charger\",\"nom\":\"accostage_rade\"}",
+  "lu": {
+    "action": "charger",
+    "id": 24.0,
+    "nom": "accostage_rade",
+    "remplacer": false,
+    "titre": "",
+    "type": "scenario"
+  }
+}

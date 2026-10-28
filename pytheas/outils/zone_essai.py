@@ -59,6 +59,12 @@ conception, aucune donnée réelle ; justification des rythmes : note docs/reche
 - amers : château d'eau, clocher, cheminée de centrale, deux grues ; bâtiments simples du port et du bourg ;
 - relief simple : altitude de chaque terre (Côte Est 10 m, Île du Large 30 m, Île Plate 6 m, roches 1,5 et 2 m,
   terre-plein 5 m, jetées 6 m) ; « Hauteurs de l'Est » (45 m), à l'intérieur de la Côte Est derrière le port.
+Accostage (J6a), toutes valeurs ESTIME (note docs/recherches/j6a_contacts_accostage.md) : défenses physiques (fiche
+energie_kJ et ecrasement_m de chaque défense : 400 kJ aux quais, pour l'E-Flexer ; 150 kJ au Poste 2, pour le ferry de
+100 m ; écrasement nominal 0,7 m) ; « Poste 2 » sur ducs-d'Albe le long du côté sud du bassin (deux ducs-d'Albe
+d'accostage de 6 m avec défense, deux d'amarrage de 5 m sans défense, en retrait) ; bassin d'évitage de 500 m dragué à
+10 m dans l'avant-port, devant l'entrée (chenal dragué « Bassin d'évitage ») : seuls changent les fonds de l'avant-port
+(plus profonds), les terres, la passe et les bouées étant inchangées.
 Le port ajoute trois terres et une encoche à la Côte Est (talus côtier de la bathymétrie autour d'elles) et le bassin
 dragué : seuls changent les fonds à moins de 1,5 km du port, loin des départs des scénarios et des petits fonds de
 conception (essais de la zone et des scénarios).
@@ -191,6 +197,23 @@ DEFENSE_LONGUEUR = 3.0           # m, le long du quai
 DEFENSE_LARGEUR = 1.0            # m, saillie vers l'eau
 DEFENSE_BASE = 1.0               # m au-dessus du ZH
 DEFENSE_HAUTEUR = 3.5            # m
+# J6a : fiche physique des défenses (zone.toml energie_kJ, ecrasement_m ; ESTIME, PIANC 2002, note
+# docs/recherches/j6a_contacts_accostage.md) : quais du port dimensionnés pour l'E-Flexer (énergie normale ≈ 180 kJ à
+# 0,15 m/s, facteur d'accostage anormal 2 des ferries : 400 kJ) ; ducs-d'Albe du Poste 2 pour le ferry de 100 m
+# (≈ 43 kJ, × 2 : 150 kJ) ; écrasement nominal 70 % de la saillie (défenses à cône ou à cellule).
+DEFENSE_ENERGIE_QUAI_KJ = 400.0
+DEFENSE_ENERGIE_DUC_KJ = 150.0
+DEFENSE_ECRASEMENT = 0.7         # m
+# J6a : Poste 2, sur ducs-d'Albe, le long du côté sud du bassin (ferry de 100 m) : deux ducs-d'Albe d'accostage
+# (6 × 6 m, une défense sur la face nord) espacés de 40 m (≈ 0,37 L_OA du ferry de 100 m), et deux ducs-d'Albe
+# d'amarrage sans défense (5 × 5 m), 10 m en retrait de la ligne d'accostage. (nom, (n, e) du centre, côté, défense).
+DUCS_D_ALBE = (
+    ("Poste 2, duc-d'Albe d'accostage Ouest", (-570.0, 10380.0), 6.0, True),
+    ("Poste 2, duc-d'Albe d'accostage Est", (-570.0, 10420.0), 6.0, True),
+    ("Poste 2, duc-d'Albe d'amarrage Ouest", (-580.0, 10320.0), 5.0, False),
+    ("Poste 2, duc-d'Albe d'amarrage Est", (-580.0, 10480.0), 5.0, False),
+)
+DUC_D_ALBE_HAUTEUR = 6.0         # m au-dessus du ZH (tête du duc-d'Albe)
 
 # --- Bathymétrie (J5) : cotes au ZH en m, positives vers le bas ; ESTIME, voir l'en-tête -----------------------
 FOND_LARGE = 100.0
@@ -216,6 +239,9 @@ CHENAUX = (
     ("Chenal de la Rade", (0.0, -6000.0), (0.0, 4500.0), 700.0, 30.0, 0.25),
     # J12a : avant-port et bassin du Port de la Rade, dragués à 10 m (E-Flexer h/T 1,56).
     ("Bassin du Port", (-375.0, 9500.0), (-375.0, 10650.0), 450.0, 10.0, 0.25),
+    # J6a : bassin d'évitage de l'avant-port, devant l'entrée, dragué à 10 m : carré de 500 m (plus de deux longueurs
+    # hors tout de l'E-Flexer, 2 × 214,5 m : règle usuelle d'évitage sans remorqueur ; ESTIME).
+    ("Bassin d'évitage", (-375.0, 9400.0), (-375.0, 9900.0), 500.0, 10.0, 0.25),
 )
 
 
@@ -405,16 +431,28 @@ def _rectangle(n_min: float, n_max: float, e_min: float, e_max: float) -> tuple[
     return ((n_min, e_min), (n_min, e_max), (n_max, e_max), (n_max, e_min))
 
 
-def ouvrages_port() -> list[tuple[str, str, float, float, float, tuple[tuple[float, float], ...]]]:
-    """Quais (arêtes) et défenses du port : (nom, genre, base, hauteur, largeur, points (n, e))."""
-    ouvrages = [(nom, "quai", COTE_QUAI - 0.3, 0.3, 1.0, points) for nom, points in QUAIS]
+def ouvrages_port() -> list[tuple[str, str, float, float, float, tuple[tuple[float, float], ...], dict]]:
+    """Quais (arêtes), défenses et ducs-d'Albe du port : (nom, genre, base, hauteur, largeur, points (n, e), fiche
+    physique d'une défense : {energie_kJ, ecrasement_m} ; {} pour un autre ouvrage). Un duc-d'Albe est un contour
+    fermé (premier point répété)."""
+    fiche_quai = {"energie_kJ": DEFENSE_ENERGIE_QUAI_KJ, "ecrasement_m": DEFENSE_ECRASEMENT}
+    ouvrages = [(nom, "quai", COTE_QUAI - 0.3, 0.3, 1.0, points, {}) for nom, points in QUAIS]
     for quai, abscisses, axe, face, cote_eau in DEFENSES:
         for numero, s in enumerate(abscisses, start=1):
             decalage = face + cote_eau * 0.5 * DEFENSE_LARGEUR
             a, b = s - 0.5 * DEFENSE_LONGUEUR, s + 0.5 * DEFENSE_LONGUEUR
             points = ((decalage, a), (decalage, b)) if axe == "n" else ((a, decalage), (b, decalage))
             ouvrages.append((f"{quai}, défense {numero}", "defense", DEFENSE_BASE, DEFENSE_HAUTEUR, DEFENSE_LARGEUR,
-                             points))
+                             points, dict(fiche_quai)))
+    for nom, (n, e), cote, avec_defense in DUCS_D_ALBE:
+        h = 0.5 * cote
+        contour = ((n - h, e - h), (n - h, e + h), (n + h, e + h), (n + h, e - h), (n - h, e - h))
+        ouvrages.append((nom, "duc_d_albe", 0.0, DUC_D_ALBE_HAUTEUR, 1.0, contour, {}))
+        if avec_defense:            # défense sur la face nord (côté du bassin), saillie vers le Nord
+            axe = n + h + 0.5 * DEFENSE_LARGEUR
+            ouvrages.append((f"{nom}, défense", "defense", DEFENSE_BASE, DEFENSE_HAUTEUR, DEFENSE_LARGEUR,
+                             ((axe, e - 0.5 * DEFENSE_LONGUEUR), (axe, e + 0.5 * DEFENSE_LONGUEUR)),
+                             {"energie_kJ": DEFENSE_ENERGIE_DUC_KJ, "ecrasement_m": DEFENSE_ECRASEMENT}))
     return ouvrages
 
 
@@ -436,8 +474,8 @@ def donnees_decor(plan: PlanCalcul) -> dict:
                   "points": [_point(plan, n, e) for n, e in _rectangle(*cadre)]}
                  for nom, genre, base, hauteur, cadre in BATIMENTS]
     ouvrages = [{"nom": nom, "genre": genre, "base": base, "hauteur": hauteur, "largeur": largeur,
-                 "points": [_point(plan, n, e) for n, e in points]}
-                for nom, genre, base, hauteur, largeur, points in ouvrages_port()]
+                 "points": [_point(plan, n, e) for n, e in points], **fiche}
+                for nom, genre, base, hauteur, largeur, points, fiche in ouvrages_port()]
     alignements = [{"nom": nom, "avant": avant, "arriere": arriere} for nom, avant, arriere in ALIGNEMENTS]
     return {"feux": feux, "amers": amers, "batiments": batiments, "ouvrages": ouvrages, "alignements": alignements}
 
@@ -538,6 +576,7 @@ def texte_zone() -> str:
     for section in ("batiments", "ouvrages"):
         for objet in donnees[section]:
             cles = ("nom", "genre", "base", "hauteur") + (("largeur",) if section == "ouvrages" else ())
+            cles += tuple(cle for cle in ("energie_kJ", "ecrasement_m", "frottement") if cle in objet)
             points = ", ".join(f"[{_degres_texte(lat)}, {_degres_texte(lon)}]" for lat, lon in objet["points"])
             morceaux.append(f"\n[[{section}]]\n" + "".join(_valeur(cle, objet[cle]) for cle in cles)
                             + f"points = [{points}]\n")

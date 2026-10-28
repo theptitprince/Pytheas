@@ -14,6 +14,8 @@
 class_name EchelleTexte
 extends RefCounted
 
+const ReglagesLocaux := preload("res://socle/reglages_locaux.gd")
+
 ## Crans proposés (facteurs du canevas).
 const ECHELLES: Array[float] = [0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0]
 ## Densité de l'écran à 100 % sous Windows (Microsoft Learn, « High DPI Desktop Application Development on Windows » :
@@ -113,6 +115,8 @@ static func _cran(valeur: float) -> int:
 
 
 func _enregistrer() -> void:
+	if not ReglagesLocaux.ecriture_permise():
+		return
 	var fichier := ConfigFile.new()
 	fichier.load(fichier_reglages)   # garde les autres réglages éventuels de la section
 	if is_nan(reglee):

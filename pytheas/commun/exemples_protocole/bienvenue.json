@@ -1,12 +1,13 @@
 {
   "description": "bienvenue du serveur (0.7.0 : sans prédiction de manœuvre)",
-  "trame": "{\"type\":\"bienvenue\",\"protocole\":0,\"serveur\":\"pytheas\",\"version\":\"0.4.0\",\"session\":\"5c0e6b1f9a2d4e8b7c3f0a1d6e9b2c4f\",\"port_udp\":47301,\"dt\":0.02,\"periode_etats\":0.1,\"scenario\":{\"nom\":\"essai_libre\",\"titre\":\"Essai libre — KVLCC2 à 7,5 nœuds, En avant toute\"},\"navire_joue\":\"propre\"}",
+  "trame": "{\"type\":\"bienvenue\",\"protocole\":1,\"serveur\":\"pytheas\",\"version\":\"0.4.0\",\"session\":\"5c0e6b1f9a2d4e8b7c3f0a1d6e9b2c4f\",\"port_udp\":47301,\"dt\":0.02,\"periode_etats\":0.1,\"scenario\":{\"nom\":\"essai_libre\",\"titre\":\"Essai libre — KVLCC2 à 7,5 nœuds, En avant toute\"},\"navire_joue\":\"propre\",\"role\":\"cabine\"}",
   "lu": {
     "dt": 0.02,
     "navire_joue": "propre",
     "periode_etats": 0.1,
     "port_udp": 47301.0,
-    "protocole": 0.0,
+    "protocole": 1.0,
+    "role": "cabine",
     "scenario": {
       "nom": "essai_libre",
       "titre": "Essai libre — KVLCC2 à 7,5 nœuds, En avant toute"

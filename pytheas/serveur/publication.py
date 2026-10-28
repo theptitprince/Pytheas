@@ -67,8 +67,10 @@ Grandeurs publiées (conventions du § 4.7) :
   n'apparaît au poste qu'à moins de quatre tirants d'eau) : un navire en eau profonde garde les trames de la 0.9.0 ;
 - alertes : A_TERRE si l'étrave, l'arrière, les flancs au milieu ou le milieu (points (±Lpp/2, 0), (0, ±B/2),
   (0, 0) du repère navire) sont dans une terre de la zone ; HORS_ZONE si le milieu sort de l'emprise ; ECHOUAGE
-  (0.10.0) si la hauteur sous quille est négative. Pas de contact physique avant J7 : le navire échoué continue sur son
-  erre, seule l'alerte le signale ;
+  (0.10.0) si la hauteur sous quille est négative ; depuis J6a, le navire échoué est figé (champ « fige ») ;
+- navire figé (J6a, § 5.10 ; `pytheas.serveur.contacts`) : « fige » = {"cause", "objet"} du contact qui l'a figé
+  (cause parmi CAUSES_FIGEAGE de `pytheas.commun.types`), absent sinon : un navire non figé garde les trames de la
+  0.12.0 ; un navire figé publie sa position et son cap gardés et des vitesses nulles ;
 - environnement (0.4.0, champ de premier niveau) : vent et courant effectifs au pas publié
   (`Monde.environnement_effectif`, recopié dans l'instantané), sous la forme de `protocole.message_reglages` ; depuis
   la 0.6.0, après un réglage, ils vont vers la cible en `monde.RAMPE_ENVIRONNEMENT_S` s de temps simulé (la cible
@@ -138,7 +140,8 @@ from pytheas.commun.soleil import position_soleil
 from pytheas.commun.types import ROULIS, Commandes, EnvironnementLocal, EtatNavire, ReglagesEnvironnement
 from pytheas.serveur.commandes import (
     MODULE_MACHINE, PASCALS_PAR_BAR, SEUIL_DRAPEAU, commande_barre, commande_drapeau, commande_pas,
-    commande_propulseur, commande_regime, lignes_mode, lignes_pas_variable, propulseurs_commandables,
+    commande_propulseur, commande_regime, lignes_mode, lignes_pas_variable, nombre_en_service,
+    propulseurs_commandables,
 )
 from pytheas.serveur.integrateur import angles_repere, evaluer, matrice_rotation
 from pytheas.serveur.monde import Monde
@@ -304,6 +307,9 @@ def _navire(exercice: Exercice, navire: NavireExercice, nom: str, etat: EtatNavi
             indice = _indice_actionneur(variables, commande)
             reel = ordre if indice is None else float(actionneurs[indice])
             supplements["propulseurs"].append({"nom": propulseur, "ordre": _fini(ordre), "reel": _fini(reel)})
+        en_service = nombre_en_service(modele, commandes.ordres)
+        if en_service is not None:      # J6a : propulseurs en service (commande commune, deux propulseurs ou plus)
+            supplements["en_service"] = en_service
 
     vitesse_surface = _vitesse_surface(env, etat, modele)
     dimensions = navire.donnees["dimensions"]
@@ -333,9 +339,19 @@ def _navire(exercice: Exercice, navire: NavireExercice, nom: str, etat: EtatNavi
         "regimes": [_fini(regime) for regime in regimes],
         **supplements,
         **_fond(fond),
+        **_fige(etat),
         "alertes": _alertes(exercice, navire, n, e, psi_g) + ([ECHOUAGE] if fond is not None and fond["echouage"]
                                                               else []),
     }
+
+
+def _fige(etat: EtatNavire) -> dict[str, Any]:
+    """Champ « fige » (J6a) : cause et objet du contact qui a figé le navire ; absent pour un navire qui ne l'est pas
+    (trames de la 0.12.0 inchangées)."""
+    fige = etat.discrets.get("fige")
+    if not isinstance(fige, dict):
+        return {}
+    return {"fige": {"cause": str(fige.get("cause", "")), "objet": str(fige.get("objet", ""))}}
 
 
 def _fond(fond: dict | None) -> dict[str, Any]:

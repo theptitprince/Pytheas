@@ -1,0 +1,5 @@
+{
+  "description": "J6a : navire de la préparation sans lat et lon ni n et e",
+  "trame": "{\"type\":\"preparation\",\"preparation\":{\"nom\":\"x\",\"zone\":\"essai\",\"debut\":\"2026-06-21T10:00:00Z\",\"environnement\":{\"vent\":{\"vitesse\":10.2888888889,\"direction\":4.71238898038},\"courant\":{\"vitesse\":0.5,\"direction\":1.57079632679},\"visibilite\":18520},\"navires\":[{\"nom\":\"a\",\"modele\":\"kvlcc2\",\"n\":1,\"cap\":0,\"vitesse\":0}]}}",
+  "motif": "position attendue : lat et lon, ou n et e"
+}

@@ -1,0 +1,33 @@
+{
+  "description": "J6a : salle d'un exercice en cours sans navire attribué, champs facultatifs absents",
+  "trame": "{\"type\":\"salle\",\"etat\":\"en_cours\",\"preparation\":{\"nom\":\"preparation\",\"zone\":\"essai\",\"debut\":\"2026-06-21T10:00:00Z\",\"environnement\":{\"vent\":{\"vitesse\":10.2888888889,\"direction\":4.71238898038},\"courant\":{\"vitesse\":0.5,\"direction\":1.57079632679},\"visibilite\":18520},\"navires\":[]}}",
+  "lu": {
+    "bibliotheque": {
+      "navires": [],
+      "scenarios": [],
+      "zones": []
+    },
+    "cabines": [],
+    "etat": "en_cours",
+    "navire": "",
+    "preparation": {
+      "debut": "2026-06-21T10:00:00Z",
+      "environnement": {
+        "courant": {
+          "direction": 1.57079632679,
+          "vitesse": 0.5
+        },
+        "vent": {
+          "direction": 4.71238898038,
+          "vitesse": 10.2888888889
+        },
+        "visibilite": 18520.0
+      },
+      "navires": [],
+      "nom": "preparation",
+      "titre": "preparation",
+      "zone": "essai"
+    },
+    "type": "salle"
+  }
+}

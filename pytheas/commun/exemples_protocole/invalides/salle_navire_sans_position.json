@@ -1,0 +1,5 @@
+{
+  "description": "J6a : navire de la préparation de salle sans n ni e (le serveur donne toujours les deux paires)",
+  "trame": "{\"type\":\"salle\",\"etat\":\"preparation\",\"preparation\":{\"nom\":\"x\",\"zone\":\"essai\",\"debut\":\"d\",\"environnement\":{\"vent\":{\"vitesse\":10.2888888889,\"direction\":4.71238898038},\"courant\":{\"vitesse\":0.5,\"direction\":1.57079632679},\"visibilite\":18520},\"navires\":[{\"nom\":\"a\",\"modele\":\"kvlcc2\",\"lat\":46,\"lon\":-6,\"cap\":0,\"vitesse\":0}]}}",
+  "motif": "champ obligatoire absent"
+}

@@ -1,4 +1,4 @@
-# ETDEL © 2026 — arguments du poste, après « -- » sur la ligne de commande de Godot (contrat J1b § 3.6)
+# ETDEL © 2026 — arguments de Phileas et du poste instructeur, après « -- » sur la ligne de commande de Godot
 #
 #   --serveur ADRESSE      adresse du serveur de simulation (127.0.0.1)
 #   --port-tcp N           port TCP du serveur (47300)
@@ -6,7 +6,15 @@
 #   --plein-ecran          démarre en plein écran
 #   --quitter-apres S      essais automatiques : quitte après S s d'horloge, avec une ligne de bilan
 #   --ordres-essai         essais automatiques : envoie une barre et un régime fixes à l'ouverture de session
-#   --environnement-essai  essais automatiques : envoie un vent et un courant fixes à l'ouverture de session
+#   --role ROLE            (J6a) rôle de la fenêtre de cabine : tout_en_un (défaut), ecdis, conning, vue3d ; radar :
+#                          rôle à venir, pas encore disponible
+#   --navire NOM           (J6a) navire demandé au serveur (parmi ceux que l'instructeur a attribués à une cabine)
+#   --pupitre              (J6a) essais : pupitre vu du haut affiché au départ, sans changer le réglage gardé
+#   --accueil              (J6a) écran d'accueil même avec d'autres options (essais, captures)
+#   --sans-reglages        (J6a) aucun réglage de l'utilisateur écrit dans user:// (impliqué par --capture)
+#   --cle-fichier FICHIER  (J6a, poste instructeur) fichier où le serveur a écrit la clé secrète (première ligne)
+#   --environnement-essai  (poste instructeur, essais automatiques) envoie un vent et un courant fixes à l'ouverture
+#                          de la session (J6a : la cabine ne règle plus l'environnement)
 #   --seuil-hsq M          seuil d'alarme de la hauteur sous quille, en mètres (J5 ; défaut : 10 % du tirant d'eau,
 #                          au moins 1 m, conning.gd)
 #   --passerelle           (J12a) démarre sur la passerelle 3D au lieu de la carte
@@ -20,6 +28,7 @@
 #                          (rythme des feux) ; remplace --capture-apres
 #   --mesure-ips           (J12a) essais : images par seconde (moyenne, minimum par seconde) dans la ligne de bilan
 #   --sans-pupitre         (J12a) essais : pupitre vu du haut masqué au départ, sans changer le réglage gardé
+# Sans aucun argument, Phileas ouvre son écran d'accueil (adresse du serveur, navire, rôle) : `aucune_option`.
 # Forme « --option=valeur » acceptée. Une option inconnue ou mal formée est signalée et ignorée : le
 # poste démarre toujours, avec les valeurs par défaut pour ce qui n'a pas pu être lu.
 class_name ArgumentsPoste
@@ -33,7 +42,15 @@ var port_udp := Protocole.PORT_UDP_DEFAUT
 var plein_ecran := false
 var quitter_apres := 0.0               # s d'horloge ; 0 : jamais
 var ordres_essai := false
-var environnement_essai := false
+var role := Protocole.FENETRE_DEFAUT    # J6a
+var navire := ""                       # J6a : "" : le premier navire attribué
+var sans_reglages := false             # J6a
+var accueil := false                   # J6a
+var pupitre := false                   # J6a
+var cle_fichier := ""                  # J6a, poste instructeur
+var environnement_essai := false       # poste instructeur (essais)
+## J6a : vrai si la ligne de commande ne porte aucun argument (écran d'accueil de Phileas).
+var aucune_option := true
 var seuil_hsq := NAN                   # m ; NAN : seuil par défaut du conning
 var passerelle := false                # J12a
 var vue := "timonerie"                 # J12a : timonerie, babord, tribord
@@ -51,6 +68,7 @@ var erreurs := PackedStringArray()
 
 ## Lit les arguments utilisateur (OS.get_cmdline_user_args()).
 func lire(arguments: PackedStringArray) -> void:
+	aucune_option = arguments.is_empty()
 	var i := 0
 	while i < arguments.size():
 		var option := arguments[i]
@@ -67,8 +85,14 @@ func lire(arguments: PackedStringArray) -> void:
 				plein_ecran = true
 			"--ordres-essai":
 				ordres_essai = true
+			"--sans-reglages":
+				sans_reglages = true
 			"--environnement-essai":
 				environnement_essai = true
+			"--accueil":
+				accueil = true
+			"--pupitre":
+				pupitre = true
 			"--passerelle":
 				passerelle = true
 			"--mini-carte":
@@ -78,7 +102,7 @@ func lire(arguments: PackedStringArray) -> void:
 			"--sans-pupitre":
 				sans_pupitre = true
 			"--serveur", "--port-tcp", "--port-udp", "--quitter-apres", "--seuil-hsq", "--vue", "--regard", "--site", \
-					"--capture", "--capture-apres", "--capture-heure":
+					"--capture", "--capture-apres", "--capture-heure", "--role", "--navire", "--cle-fichier":
 				if not valeur_jointe:
 					if i >= arguments.size() or arguments[i].begins_with("--"):
 						erreurs.append("%s : valeur manquante" % option)
@@ -126,6 +150,22 @@ func _appliquer(option: String, valeur: String) -> void:
 				erreurs.append("--capture : fichier .png attendu (reçu « %s »)" % valeur)
 			else:
 				capture = valeur
+				sans_reglages = true
+		"--role":
+			if not Protocole.FENETRES.has(valeur):
+				erreurs.append("--role : %s attendu (reçu « %s »)" % [", ".join(Protocole.FENETRES), valeur])
+			else:
+				role = valeur
+		"--navire":
+			if valeur.is_empty():
+				erreurs.append("--navire : nom vide")
+			else:
+				navire = valeur
+		"--cle-fichier":
+			if valeur.is_empty():
+				erreurs.append("--cle-fichier : chemin vide")
+			else:
+				cle_fichier = valeur
 		"--capture-heure":
 			if not valeur.is_valid_float() or valeur.to_float() < 0.0:
 				erreurs.append("--capture-heure : heure de simulation en secondes attendue (reçu « %s »)" % valeur)
@@ -141,3 +181,19 @@ func _appliquer(option: String, valeur: String) -> void:
 				erreurs.append("--quitter-apres : durée positive en secondes attendue (reçu « %s »)" % valeur)
 			else:
 				quitter_apres = valeur.to_float()
+
+
+## J6a : clé secrète de l'instructeur, première ligne du fichier --cle-fichier (espaces retirés) ; "" si elle n'a pas
+## pu être lue (le motif est ajouté aux erreurs).
+func lire_cle() -> String:
+	if cle_fichier.is_empty():
+		erreurs.append("--cle-fichier absent : le serveur refusera le rôle instructeur")
+		return ""
+	var fichier := FileAccess.open(cle_fichier, FileAccess.READ)
+	if fichier == null:
+		erreurs.append("--cle-fichier %s illisible (erreur %d)" % [cle_fichier, FileAccess.get_open_error()])
+		return ""
+	var cle := fichier.get_line().strip_edges()
+	if cle.is_empty():
+		erreurs.append("--cle-fichier %s : clé vide" % cle_fichier)
+	return cle

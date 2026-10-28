@@ -28,6 +28,10 @@ navire non déclaré a ses cinq points au milieu). Zone sans profondeur ni bathy
 hauteurs infinies (eau profonde), comme avant J5. Aucun aléa : la rafale est nulle (rafales : J7) et le vent fourni
 est le vent moyen, sans tirage ; l'état des générateurs du navire est rendu tel quel.
 
+Obstacles (J6a) : les défenses, faces d'ouvrages et bouées de la zone (`physique.contact.obstacles_zone`, calculés une
+fois) dont la boîte est à moins de la demi-longueur hors tout du navire plus 50 m de son milieu sont fournis dans
+`EnvironnementLocal.obstacles` (module « contacts », figeage de `pytheas.serveur.contacts`) ; loin du port : ().
+
 Fonction pure (§ 4.5), sans état : un objet figé et picklable (le prédicteur le transmet à son processus ouvrier).
 Sans vent ni courant, aucun calcul géodésique n'est fait. Elle ne lève jamais pour un état divergent (position non
 finie ou démesurée) : la convergence y vaut NaN, et le vent et le courant fournis aussi (`convergence_navire`).
@@ -122,6 +126,10 @@ class EnvironnementUniforme:
     # J5 : la zone (hauteurs d'eau) et les dimensions (Lpp, B) de chaque navire, par nom.
     zone: Any = None
     dimensions: dict = field(default_factory=dict)
+    # J6a : obstacles physiques de la zone (défenses, faces d'ouvrages, bouées : `physique.contact.obstacles_zone`)
+    # et rayon de recherche de chaque navire (demi-longueur hors tout plus MARGE_RECHERCHE), par nom.
+    obstacles: Any = ()
+    rayons: dict = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         if not self.masse_volumique_eau > 0.0:
@@ -131,11 +139,24 @@ class EnvironnementUniforme:
     @classmethod
     def depuis_zone(cls, zone) -> EnvironnementUniforme:
         """Fournisseur de la zone (`pytheas.commun.zone.Zone`) : son plan de calcul et sa masse volumique de l'eau."""
-        return cls(zone.plan, float(zone.masse_volumique_eau), zone)
+        from pytheas.serveur.physique.contact import IndexObstacles, obstacles_zone
 
-    def declarer_navire(self, nom: str, Lpp: float, B: float) -> None:
-        """Dimensions du navire `nom` pour placer ses points de carène (J5)."""
+        return cls(zone.plan, float(zone.masse_volumique_eau), zone, obstacles=IndexObstacles(obstacles_zone(zone)))
+
+    def declarer_navire(self, nom: str, Lpp: float, B: float, longueur_hors_tout: float | None = None) -> None:
+        """Dimensions du navire `nom` pour placer ses points de carène (J5) ; J6a : sa longueur hors tout (Lpp à
+        défaut) pour chercher les obstacles proches."""
         self.dimensions[nom] = (float(Lpp), float(B))
+        from pytheas.serveur.physique.contact import MARGE_RECHERCHE
+
+        longueur = float(Lpp) if longueur_hors_tout is None else float(longueur_hors_tout)
+        self.rayons[nom] = 0.5 * longueur + MARGE_RECHERCHE
+
+    def obstacles_proches(self, nom: str, etat: EtatNavire) -> tuple:
+        """Obstacles de la zone à portée du navire (J6a) ; () sans obstacle, ou navire non déclaré."""
+        if not self.obstacles or nom not in self.rayons:
+            return ()
+        return self.obstacles.proches(float(etat.eta[0]), float(etat.eta[1]), self.rayons[nom])
 
     def hauteurs(self, nom: str, etat: EtatNavire) -> np.ndarray | None:
         """Hauteurs d'eau aux points de carène ; None en eau profonde (zone sans fond, position non finie)."""
@@ -152,6 +173,9 @@ class EnvironnementUniforme:
                  reglages: ReglagesEnvironnement) -> tuple[EnvironnementLocal, dict]:
         hauteurs = self.hauteurs(nom, etat)
         fond = {} if hauteurs is None else {"hauteurs_eau": hauteurs}
+        obstacles = self.obstacles_proches(nom, etat)
+        if obstacles:
+            fond["obstacles"] = obstacles
         if reglages.vent_vitesse == 0.0 and reglages.courant_vitesse == 0.0:
             return EnvironnementLocal(masse_volumique_eau=self.masse_volumique_eau, **fond), etat.aleas
         gamma = convergence_navire(self.plan, float(etat.eta[0]), float(etat.eta[1]))

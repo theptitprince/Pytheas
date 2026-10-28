@@ -1,0 +1,46 @@
+# ETDEL © 2026 — scénario d'accostage (J6a) : E-Flexer et ferry de 100 m en approche du Port de la Rade (zone d'essai)
+# Format : pytheas/commun/bibliotheque.py (scenario.toml, version 1). Positions WGS84 en degrés décimaux.
+# Situation de départ seulement (pas de mission) : l'instructeur la charge au poste instructeur, règle au besoin le vent,
+# le courant et l'heure, et lance l'exercice ; chaque navire se conduit depuis sa cabine.
+
+[identite]
+nom = "Accostage au Port de la Rade — E-Flexer et ferry de 100 m"
+format = 1
+description = "Deux ferries dans l'alignement d'entrée du Port de la Rade (090, n = −300 m), à 6 nœuds, en eau libre de la rade (32 m) : l'E-Flexer (Cabine 1) à 1,7 km de l'entrée, pour le Poste 1 (face sud du terre-plein nord) ; le ferry de 100 m (Cabine 2) 1 km derrière lui, pour le Poste 2 sur ducs-d'Albe (côté sud du bassin). Bassin d'évitage de 500 m dragué à 10 m devant l'entrée ; bassin à 10 m ; défenses physiques (au-delà de leur énergie nominale, le navire est figé)."
+
+[simulation]
+zone = "essai"
+graine = 20261028
+acceleration = 1.0
+pause = false
+
+[environnement]
+vent_noeuds = 0.0
+vent_direction_deg = 0.0
+courant_noeuds = 0.0
+courant_direction_deg = 0.0
+
+[[navires]]
+nom = "eflexer"
+modele = "ferry_eflexer"
+joue = true
+cabine = "Cabine 1"
+# n = −300 m, e = 8 300 m dans le plan de calcul de la zone d'essai : dans l'alignement du port, 1,7 km avant
+# l'entrée (musoirs à e ≈ 10 000 m), par 32 m d'eau. Cap vrai : 090 grille plus la convergence (0,077°).
+lat = 45.9972508
+lon = -5.8928578
+cap_vrai_deg = 90.08
+vitesse_noeuds = 6.0
+regime = "autopropulsion"
+
+[[navires]]
+nom = "ferry_100m"
+modele = "ferry_hiroshima"
+joue = true
+cabine = "Cabine 2"
+# n = −300 m, e = 7 300 m : même alignement, 1 km derrière l'E-Flexer. Cap vrai : 090 grille plus 0,068°.
+lat = 45.9972621
+lon = -5.9057665
+cap_vrai_deg = 90.07
+vitesse_noeuds = 6.0
+regime = "autopropulsion"

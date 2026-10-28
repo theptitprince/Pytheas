@@ -1,0 +1,12 @@
+{
+  "description": "J6a : l'instructeur enregistre la préparation comme scénario, en remplaçant",
+  "trame": "{\"type\":\"scenario\",\"id\":25,\"action\":\"enregistrer\",\"nom\":\"mon_accostage\",\"titre\":\"Mon accostage\",\"remplacer\":true}",
+  "lu": {
+    "action": "enregistrer",
+    "id": 25.0,
+    "nom": "mon_accostage",
+    "remplacer": true,
+    "titre": "Mon accostage",
+    "type": "scenario"
+  }
+}
