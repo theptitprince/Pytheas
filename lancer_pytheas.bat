@@ -10,7 +10,7 @@ rem Toutes les options sont celles de "python -m pytheas.lanceur --help".
 rem
 rem Python : .venv\Scripts\python.exe s'il existe (installation\installer_dependances.bat le cree),
 rem sinon "py -3", avec ce depot dans PYTHONPATH.
-rem Fermer le poste instructeur arrete le serveur. Les cabines : Phileas.exe, lance a part. En cas d'erreur, la fenetre attend une touche pour laisser
+rem Fermer le poste instructeur n'arrete pas le serveur (Entree dans la console le rouvre). Les cabines : Phileas.exe, lance a part. En cas d'erreur, la fenetre attend une touche pour laisser
 rem lire le message (double-clic).
 rem Fichier en ASCII pur : cmd lit mal un .bat accentue.
 setlocal

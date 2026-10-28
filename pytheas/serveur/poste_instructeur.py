@@ -9,8 +9,9 @@ circule jamais ailleurs. Aucune fenêtre Phileas ne peut prendre ce rôle : elle
 
 Programme : `Pytheas-Instructeur.exe` exporté à côté de Pytheas.exe (dist\\Pytheas), sinon Godot avec le projet
 phileas/ et la scène du poste instructeur (`pytheas.lanceur.trouver_instructeur`). Ses sorties sont relayées dans le
-journal du serveur, préfixées « [instructeur] » ; quand il se ferme, le serveur s'arrête (motif « poste instructeur
-fermé »).
+journal du serveur, préfixées « [instructeur] ». 0.13.2 (décision d'ETDEL) : sa fermeture n'arrête plus le serveur ;
+le point d'entrée du serveur (`pytheas.serveur.__main__`, gardien du poste) le dit dans la console et le rouvre sur
+Entrée, avec une nouvelle clé (nouveau fichier de clé). Un seul poste instructeur est connecté à la fois.
 """
 
 from __future__ import annotations

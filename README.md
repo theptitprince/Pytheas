@@ -5,7 +5,7 @@
 
 **La physique d'abord : un navire qui répond comme le vrai, puis la passerelle autour.**
 
-![Version](https://img.shields.io/badge/version-0.13.1-2ea44f)
+![Version](https://img.shields.io/badge/version-0.13.2-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DDL-013243?logo=numpy&logoColor=white)
@@ -39,7 +39,7 @@ passerelle et transmettent les commandes, sur un ou plusieurs écrans, sur un ou
 
 Principe technique : **Python calcule, Godot affiche.** Tout passe par le réseau, même sur un seul PC.
 
-Version actuelle : 0.13.1 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
+Version actuelle : 0.13.2 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
 
 | Poste instructeur : préparation de l'exercice | Cabine tout-en-un : carte, pupitre et conning (E-Flexer à l'approche du port) |
 |---|---|
@@ -93,7 +93,7 @@ Première zone prévue : Calais. Navire de validation : KVLCC2. Premier navire j
 | **J12a Passerelle 3D (zone d'essai)** | Vue 3D de la timonerie et des ailerons, regard sur 360°, jour, crépuscule, nuit, brume ; feux selon leur rythme et leur portée, bouées, amers, alignement ; port fictif de la zone d'essai ; mini-carte et pupitre en incrustation | **livré (0.11.0)**, à valider |
 | **J5b Fiches des navires** | Une fiche PDF de manœuvre par navire joué (KVLCC2, ferry d'Hiroshima, E-Flexer), générée par le banc d'essais : résumé façon affiche de timonerie, puis livret de manœuvre (vitesses par position, machine, girations, arrêts, zig-zags, petits fonds, squat) ; valeurs du simulateur, estimations marquées | **livré (0.12.0)**, à valider ; vent de travers limite non calculé |
 | **J6a Poste instructeur et cabines** | Pytheas (serveur et poste instructeur qu'il ouvre lui-même, avec une clé secrète) séparé de Phileas (cabine élève) ; l'instructeur choisit la zone, place les navires d'un clic sur la carte, les attribue aux cabines, règle l'environnement et l'heure de début, lance, met en pause, arrête, enregistre ou charge un scénario ; plusieurs navires joués, une cabine par navire, plusieurs fenêtres par cabine (tout-en-un, conning, vue 3D ; ECDIS et radar à venir) ; contacts : échouage, abordage, défense surchargée ou ouvrage heurté figent le navire, libéré par l'instructeur ; défenses physiques, ducs-d'Albe et bassin d'évitage au Port de la Rade ; propulseurs d'étrave à commande commune ; construction en deux dossiers | **livré (0.13.0)**, à valider |
-| J6b et au-delà | Calais schématique, manettes aux cabines, champs façon Windy, mouillage, capteurs, radar, 3D améliorée, trafic, station instructeur complète, multi-écrans, Gnomon | à venir |
+| J7 et au-delà | Dans l'ordre : J7 conning et onglets (sondeur, feux, signaux sonores, vue) ; J8 navires réalistes et vue 3D améliorée ; J9 cabine multi-écran, multi-PC et Android ; J10 navires PNJ à trajectoires ; J11 Calais schématique ; J12 environnement (marée, courants, rafales, effet de berge, affichage façon Windy) ; J13 mouillage ; J14 amarrage ; J15 capteurs ; J16 rejeu complet ; J17 Calais réel et ECDIS ; J18 radar ; J19 vue 3D de Calais ; J20 houle ; J21 trafic ; J22 station instructeur complète ; J23 bibliothèques ; J24 évaluation ; J25 joysticks | à venir |
 
 Chaque jalon livre une version utilisable et testée ; la physique est validée par des essais chiffrés
 avant toute évolution de l'affichage.
@@ -165,9 +165,14 @@ clé secrète (aucune autre fenêtre ne peut prendre ce rôle). L'instructeur pa
 - **environnement** (vent, courant, visibilité) et **date et heure de début** (UTC, réglées avant le lancement) ;
 - **Lancer**, **Pause**, accélération ×1 à ×20, **Arrêter** (retour à la situation de départ) ; vent, courant et
   visibilité se règlent aussi à chaud pendant l'exercice ;
-- **charger** un scénario de la bibliothèque, **enregistrer** la préparation comme scénario ;
-- **libérer** un navire figé (voir Contacts) ; liste des cabines et de leurs fenêtres connectées.
-Fermer le poste instructeur arrête le serveur.
+- **charger** un scénario (bibliothèque, ou scénarios enregistrés dans `enregistrements\scenarios`), **enregistrer**
+  la préparation comme scénario ;
+- **libérer** un navire figé (voir Contacts) : il repart à Stop, barre et propulseurs à zéro ; liste des cabines et de
+  leurs fenêtres connectées.
+
+Un seul poste instructeur à la fois. Le fermer n'arrête pas le serveur : l'exercice continue, et **Entrée** dans la
+console de Pytheas le rouvre. Pour tout arrêter : bouton **Arrêter le serveur** du poste instructeur, ou Ctrl+C dans la
+console.
 
 ```powershell
 lancer_pytheas.bat --scenario accostage_rade      préparation de départ : le scénario d'accostage, pas encore lancé

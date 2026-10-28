@@ -133,7 +133,8 @@ Format `zone.toml` (version 1) — zone de navigation (§ 7), dans `zones/<nom>/
     [attributions] liste = ["..."] : mentions de source à afficher (§ 9), vide pour une zone synthétique
 Les sections inconnues sont ignorées (ajouts compatibles des jalons suivants).
 
-Format `scenario.toml` (version 1) — exercice au départ (§ 10.1), dans `scenarios/<nom>.toml` :
+Format `scenario.toml` (version 1) — exercice au départ (§ 10.1), dans `scenarios/<nom>.toml` (0.13.2 : ou parmi les
+scénarios enregistrés par l'instructeur, `<enregistrements>/scenarios/<nom>.toml`, voir `chemin_scenario`) :
 
     [identite]     nom (titre lisible), format = 1, description (facultative)
     [simulation]   zone (nom d'une zone de la bibliothèque), graine (entier ≥ 0, § 4.8),
@@ -183,7 +184,7 @@ from typing import Any
 
 import numpy as np
 
-from pytheas.commun.chemins import RACINE_BIBLIOTHEQUE   # nom réexporté : bibliotheque.RACINE_BIBLIOTHEQUE
+from pytheas.commun.chemins import DOSSIER_SCENARIOS_ENREGISTRES, RACINE, RACINE_BIBLIOTHEQUE   # réexportés
 from pytheas.commun.protocole import (
     ALTITUDE_TERRE_DEFAUT, COULEURS_FEUX, COURANT_MAX, GENRES_BALISES, HELICE_PAS_FIXE, HELICE_PAS_VARIABLE,
     MODES_PAS_VARIABLE, ORDRE_PAS_MAX, ORDRE_PAS_MIN, ORDRE_PROPULSEUR_MAX, VENT_MAX, VISIBILITE_MAX, VISIBILITE_MIN,
@@ -272,16 +273,70 @@ def chemin_zone(nom: str) -> Path:
     return RACINE_BIBLIOTHEQUE / "zones" / nom / "zone.toml"
 
 
-def chemin_scenario(nom: str) -> Path:
-    return RACINE_BIBLIOTHEQUE / "scenarios" / f"{nom}.toml"
+# 0.13.2 : scénarios enregistrés par l'instructeur, dans <enregistrements>/scenarios (jamais dans
+# bibliotheque/scenarios, que remplace une mise à jour du dossier de Pytheas). Dossier des enregistrements : celui
+# donné au serveur (`regler_enregistrements`, option --enregistrements), sinon [chemins] enregistrements de
+# config_locale.toml. Un nom se cherche d'abord dans la bibliothèque, puis parmi les scénarios enregistrés : un nom en
+# double désigne celui de la bibliothèque (`scenarios_en_double` le signale).
+_enregistrements: Path | None = None
 
 
-def lister_scenarios() -> list[str]:
-    """Noms (sans extension) des scénarios de la bibliothèque, triés ; liste vide si le dossier manque."""
-    dossier = RACINE_BIBLIOTHEQUE / "scenarios"
+def regler_enregistrements(dossier: str | Path | None) -> None:
+    """Dossier des enregistrements où chercher et écrire les scénarios enregistrés (None : configuration locale)."""
+    global _enregistrements
+    _enregistrements = None if dossier is None else Path(dossier).resolve()
+
+
+def dossier_scenarios_enregistres() -> Path:
+    """<enregistrements>/scenarios : `regler_enregistrements`, sinon config_locale.toml (illisible : défaut)."""
+    if _enregistrements is not None:
+        return _enregistrements / DOSSIER_SCENARIOS_ENREGISTRES
+    from pytheas.commun.config import ENREGISTREMENTS_DEFAUT, lire_config_locale
+
+    try:
+        enregistrements = lire_config_locale().enregistrements
+    except ValueError:                          # ErreurConfig : le serveur et le lanceur la signalent eux-mêmes
+        enregistrements = RACINE / ENREGISTREMENTS_DEFAUT
+    return enregistrements / DOSSIER_SCENARIOS_ENREGISTRES
+
+
+def _noms_scenarios(dossier: Path) -> list[str]:
     if not dossier.is_dir():
         return []
     return sorted(chemin.stem for chemin in dossier.glob("*.toml") if chemin.is_file())
+
+
+def chemin_scenario(nom: str) -> Path:
+    """Fichier du scénario `nom` : celui de la bibliothèque s'il existe, sinon celui des scénarios enregistrés s'il
+    existe, sinon celui (absent) de la bibliothèque."""
+    chemin = RACINE_BIBLIOTHEQUE / "scenarios" / f"{nom}.toml"
+    if not chemin.is_file():
+        enregistre = dossier_scenarios_enregistres() / f"{nom}.toml"
+        if enregistre.is_file():
+            return enregistre
+    return chemin
+
+
+def lister_scenarios_bibliotheque() -> list[str]:
+    """Noms (sans extension) des scénarios livrés dans bibliotheque/scenarios, triés ; liste vide sans dossier."""
+    return _noms_scenarios(RACINE_BIBLIOTHEQUE / "scenarios")
+
+
+def lister_scenarios_enregistres() -> list[str]:
+    """Noms des scénarios enregistrés par l'instructeur (<enregistrements>/scenarios), triés."""
+    return _noms_scenarios(dossier_scenarios_enregistres())
+
+
+def lister_scenarios() -> list[str]:
+    """Noms (sans extension) des scénarios de la bibliothèque et des scénarios enregistrés, triés, sans doublon ;
+    liste vide si aucun dossier n'existe."""
+    return sorted({*lister_scenarios_bibliotheque(), *lister_scenarios_enregistres()})
+
+
+def scenarios_en_double() -> list[str]:
+    """Noms à la fois dans la bibliothèque et parmi les scénarios enregistrés (c'est celui de la bibliothèque qui
+    est pris)."""
+    return sorted(set(lister_scenarios_bibliotheque()) & set(lister_scenarios_enregistres()))
 
 
 def _resoudre(nom_ou_chemin: str | Path, chemin_par_nom) -> Path:

@@ -1,0 +1,5 @@
+{
+  "description": "0.13.2 : arret_serveur dont l'id est une chaîne",
+  "trame": "{\"type\":\"arret_serveur\",\"id\":\"1\"}",
+  "motif": "champ du mauvais type"
+}

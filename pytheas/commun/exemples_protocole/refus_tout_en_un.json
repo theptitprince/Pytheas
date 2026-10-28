@@ -1,0 +1,8 @@
+{
+  "description": "0.13.2 : refus d'une fenêtre tout-en-un sur un navire déjà suivi (tout-en-un exclusive)",
+  "trame": "{\"type\":\"refus\",\"message\":\"fenêtre tout-en-un refusée : le navire « eflexer » est déjà suivi par 1 autre(s) fenêtre(s) (conning) ; une fenêtre tout-en-un doit être seule sur son navire\"}",
+  "lu": {
+    "message": "fenêtre tout-en-un refusée : le navire « eflexer » est déjà suivi par 1 autre(s) fenêtre(s) (conning) ; une fenêtre tout-en-un doit être seule sur son navire",
+    "type": "refus"
+  }
+}

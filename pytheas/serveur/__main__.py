@@ -34,6 +34,13 @@ Sous Windows, le serveur se retire dès son démarrage du bridage d'exécution q
 d'arrière-plan (EcoQoS : vitesse d'exécution et résolution de minuterie ; `pytheas.commun.systeme`, mesures dans
 `soustraire_au_bridage`) ; un refus du système (Windows ancien) est sans conséquence.
 
+Poste instructeur (--instructeur, 0.13.2, décision d'ETDEL) : le fermer n'arrête plus le serveur ; l'exercice
+continue, et la console affiche « Poste instructeur fermé : Entrée pour le rouvrir, Ctrl+C pour arrêter le serveur ».
+Entrée (une ligne lue sur l'entrée standard, par un thread qui lit le descripteur 0 sans tampon Python) rouvre le poste
+avec une nouvelle clé (l'ancienne ne vaut plus) ; entrée standard fermée (tube vide, lanceur sans console) : le poste
+ne peut plus être rouvert, le serveur continue jusqu'à Ctrl+C. Le poste instructeur peut demander l'arrêt du serveur
+(message arret_serveur, bouton « Arrêter le serveur ») : arrêt normal, code 0.
+
 Arrêt : à la fin de --duree (secondes d'horloge ; 0 ou absent : sans limite), sur Ctrl+C (SIGINT), sur Ctrl+Break
 (SIGBREAK sous Windows : c'est ainsi que le lanceur arrête un serveur démarré dans un nouveau groupe de
 processus), sur SIGTERM ailleurs. Chaque client reçoit « fin », les sockets sont fermées, puis le journal en
@@ -56,6 +63,7 @@ import argparse
 import asyncio
 import math
 import multiprocessing
+import os
 import queue
 import signal
 import sys
@@ -106,8 +114,8 @@ def _arguments(argv: list[str] | None) -> argparse.Namespace:
                                 "du scénario donné (sans le lancer), sinon d'une préparation vide de la zone d'essai")
     analyseur.add_argument("--instructeur", action="store_true",
                            help="J6a : ouvre le poste instructeur (Pytheas-Instructeur.exe, ou Godot et le projet "
-                                "phileas/) avec la clé secrète du serveur ; le serveur s'arrête quand il se ferme. "
-                                "Sans --scenario : exercice en préparation")
+                                "phileas/) avec la clé secrète du serveur ; fermé, il se rouvre par Entrée dans la "
+                                "console (0.13.2), le serveur continuant. Sans --scenario : exercice en préparation")
     analyseur.add_argument("--cle-fichier", metavar="FICHIER",
                            help="J6a : fichier où écrire la clé secrète du poste instructeur (essais ; sinon un "
                                 "dossier temporaire privé avec --instructeur) ; supprimé à l'arrêt")
@@ -176,6 +184,14 @@ def _servir(args: argparse.Namespace, arguments: list[str]) -> int:
     except ValueError as panne:           # ErreurConfig
         print(f"configuration locale : {panne}", file=sys.stderr)
         return 2
+    from pytheas.commun.bibliotheque import regler_enregistrements, scenarios_en_double
+
+    # 0.13.2 : scénarios enregistrés par l'instructeur, dans <enregistrements>/scenarios (lus et écrits).
+    regler_enregistrements(None if args.enregistrements is None else Path(args.enregistrements))
+    for nom in (args.scenario, args.preparation):
+        if nom and Path(nom).suffix != ".toml" and nom in scenarios_en_double():
+            print(f"scénario « {nom} » : présent dans la bibliothèque et parmi les scénarios enregistrés ; celui de "
+                  "la bibliothèque est pris (renommer le scénario enregistré pour le charger)", file=sys.stderr)
     debut = None
     if args.debut is not None:
         from pytheas.commun.soleil import lire_date
@@ -300,7 +316,7 @@ async def _executer(salle: Salle, args: argparse.Namespace, ecoute: str, port_tc
     départ et trace, ordres et réglages, exception de la boucle physique (crochet des threads), exception d'une tâche
     asyncio, exception imprévue du serveur ; la session en cours est fermée en sortant.
     """
-    from pytheas.serveur.poste_instructeur import FichierCle, PosteInstructeur, commande_instructeur, tirer_cle
+    from pytheas.serveur.poste_instructeur import FichierCle, tirer_cle
     from pytheas.serveur.reseau import ServeurReseau
     from pytheas.serveur.salle import BoucleArretee
 
@@ -327,13 +343,14 @@ async def _executer(salle: Salle, args: argparse.Namespace, ecoute: str, port_tc
     asyncio.get_running_loop().set_exception_handler(_gestionnaire_asyncio(salle))
     motif, code = "arrêt inattendu", 1
     fichier_cle: FichierCle | None = None
-    instructeur: PosteInstructeur | None = None
+    instructeur: _GardienInstructeur | None = None
     serveur: ServeurReseau | None = None
     debut = time.perf_counter()
     try:
         try:
             serveur = ServeurReseau(exercice, salle.boucle, ecoute, port_tcp, port_udp, periode_etats, journal,
                                     salle=salle, cle_instructeur=cle)
+            serveur.demande_arret = demande.demander         # 0.13.2 : bouton « Arrêter le serveur »
             await serveur.demarrer()
         except (OSError, ValueError) as panne:   # port pris, adresse inconnue ; zone trop grande
             motif, code = f"serveur réseau impossible à ouvrir ({ecoute}, TCP {port_tcp}, UDP {port_udp}) : {panne}", 2
@@ -351,14 +368,10 @@ async def _executer(salle: Salle, args: argparse.Namespace, ecoute: str, port_tc
         journal.ouvrir()
         debut = time.perf_counter()
         if args.instructeur and fichier_cle is not None:
-            try:
-                commande = commande_instructeur(args.godot, args.rendu or "", ecoute, serveur.port_tcp,
-                                                serveur.port_udp, fichier_cle.chemin)
-                instructeur = PosteInstructeur(commande, journal)
-                journal(f"ouverture du poste instructeur : {_ligne_de_commande(commande)}")
-                instructeur.demarrer()
-            except Exception as panne:            # PosteIntrouvable, OSError, configuration locale
-                motif, code = f"poste instructeur impossible à ouvrir : {panne}", 2
+            instructeur = _GardienInstructeur(args, ecoute, serveur, journal, fichier_cle)
+            erreur_ouverture = instructeur.ouvrir(nouvelle_cle=False)
+            if erreur_ouverture:
+                motif, code = f"poste instructeur impossible à ouvrir : {erreur_ouverture}", 2
                 journal(motif)
                 instructeur = None
         if code != 2:
@@ -367,6 +380,7 @@ async def _executer(salle: Salle, args: argparse.Namespace, ecoute: str, port_tc
         await serveur.arreter(f"arrêt du serveur : {motif}")
         if instructeur is not None:
             instructeur.fermer()
+            fichier_cle = instructeur.fichier_cle
         salle.boucle.arreter()
         journal.fermer()
         _bilan(salle.exercice.monde, salle.boucle, serveur, time.perf_counter() - debut, salle.session)
@@ -380,8 +394,9 @@ async def _executer(salle: Salle, args: argparse.Namespace, ecoute: str, port_tc
     finally:
         demande.retirer()
         threading.excepthook = crochet_precedent
-        if instructeur is not None and instructeur.code() is None:
+        if instructeur is not None:
             instructeur.fermer()
+            fichier_cle = instructeur.fichier_cle
         salle.terminer(motif, code)
         if fichier_cle is not None:
             fichier_cle.supprimer()
@@ -424,8 +439,9 @@ def _gestionnaire_asyncio(salle: Salle) -> Any:
 
 async def _attendre_arret(demande: _DemandeArret, salle: Salle, duree: float,
                           instructeur: Any = None) -> tuple[str, int]:
-    """Attend un signal d'arrêt, la fin de `duree` (0 : sans limite), la mort de la boucle physique d'un exercice en
-    cours (exception) ou la fermeture du poste instructeur que le serveur a ouvert.
+    """Attend un signal d'arrêt (ou la demande du poste instructeur), la fin de `duree` (0 : sans limite) ou la mort
+    de la boucle physique d'un exercice en cours (exception). 0.13.2 : la fermeture du poste instructeur n'arrête plus
+    le serveur ; `instructeur` (gardien du poste) est surveillé à chaque tour : message, puis réouverture sur Entrée.
 
     Rend (motif, code de sortie).
     """
@@ -436,9 +452,8 @@ async def _attendre_arret(demande: _DemandeArret, salle: Salle, duree: float,
         if isinstance(boucle, BouclePhysique) and not boucle.is_alive() and arretee is not None \
                 and not arretee.is_set() and boucle.ident is not None:
             return "boucle physique arrêtée sur une erreur (voir ci-dessus)", 1
-        if instructeur is not None and instructeur.code() is not None:
-            code = instructeur.code()
-            return f"poste instructeur fermé (code {code})", 0
+        if instructeur is not None:
+            instructeur.surveiller()
         reste = echeance - time.monotonic()
         if reste <= 0.0:
             return f"durée de {duree:g} s écoulée", 0
@@ -464,6 +479,7 @@ class _DemandeArret:
         self.evenement = asyncio.Event()
         self._boucle_asyncio = boucle_asyncio
         self._recu: int | None = None
+        self._motif_demande = ""
         self._precedents: dict[int, object] = {}
 
     def installer(self) -> None:
@@ -479,14 +495,136 @@ class _DemandeArret:
 
     def motif(self) -> str:
         if self._recu is None:
-            return "demande d'arrêt"
+            return self._motif_demande or "demande d'arrêt"
         nom = signal.Signals(self._recu).name
         return self.NOMS.get(nom, nom)
+
+    def demander(self, motif: str) -> None:
+        """0.13.2 : arrêt demandé par le poste instructeur (dans la boucle asyncio)."""
+        if self._recu is None and not self._motif_demande:
+            self._motif_demande = motif
+        self.evenement.set()
 
     def _signal(self, numero: int, cadre: object) -> None:
         if self._recu is None:
             self._recu = numero
         self._boucle_asyncio.call_soon_threadsafe(self.evenement.set)
+
+
+MESSAGE_INSTRUCTEUR_FERME = "Poste instructeur fermé : Entrée pour le rouvrir, Ctrl+C pour arrêter le serveur"
+
+
+class _LecteurEntree:
+    """Lignes tapées dans la console du serveur (0.13.2 : Entrée rouvre le poste instructeur).
+
+    Un thread lit le descripteur 0 par `os.read`, sans passer par `sys.stdin` : un thread démon bloqué dans la lecture
+    tamponnée de sys.stdin tiendrait son verrou à la fin de l'interpréteur (erreur fatale) ; os.read n'a pas de verrou.
+    Démarré dès l'ouverture du poste, il consomme aussi les lignes tapées pendant que le poste est ouvert : seules
+    comptent celles qui arrivent après sa fermeture (`prendre_ligne` les efface avant d'attendre). Entrée fermée
+    (DEVNULL, tube fermé) ou illisible : `fermee` devient vrai.
+    """
+
+    def __init__(self) -> None:
+        self._ligne = threading.Event()
+        self.fermee = False
+        self._thread: threading.Thread | None = None
+
+    def demarrer(self) -> None:
+        if self._thread is None:
+            self._thread = threading.Thread(target=self._lire, name="entree-console", daemon=True)
+            self._thread.start()
+
+    def _lire(self) -> None:
+        try:
+            while True:
+                morceau = os.read(0, 4096)
+                if not morceau:
+                    break
+                if b"\n" in morceau or b"\r" in morceau:
+                    self._ligne.set()
+        except (OSError, ValueError):
+            pass
+        self.fermee = True
+
+    def oublier(self) -> None:
+        """Lignes tapées jusqu'ici oubliées."""
+        self._ligne.clear()
+
+    def prendre_ligne(self) -> bool:
+        """Vrai (une fois) si une ligne est arrivée depuis le dernier appel ou `oublier`."""
+        if self._ligne.is_set():
+            self._ligne.clear()
+            return True
+        return False
+
+
+class _GardienInstructeur:
+    """Poste instructeur ouvert par le serveur (0.13.2) : ouverture avec une clé neuve, surveillance de sa fermeture
+    (message dans la console, sans arrêter le serveur) et réouverture sur Entrée."""
+
+    def __init__(self, args: argparse.Namespace, ecoute: str, serveur: ServeurReseau, journal: _Journal,
+                 fichier_cle: Any) -> None:
+        self._args = args
+        self._ecoute = ecoute
+        self._serveur = serveur
+        self._journal = journal
+        self.fichier_cle = fichier_cle
+        self.poste: Any = None
+        self._ferme_signale = False
+        self._entree = _LecteurEntree()
+        self.ouvertures = 0
+
+    def ouvrir(self, nouvelle_cle: bool = True) -> str:
+        """Ouvre le poste (avec une nouvelle clé si `nouvelle_cle`) ; motif de l'échec, "" s'il est ouvert."""
+        from pytheas.serveur.poste_instructeur import FichierCle, PosteInstructeur, commande_instructeur, tirer_cle
+
+        try:
+            if nouvelle_cle:
+                cle = tirer_cle()
+                ancien, self.fichier_cle = self.fichier_cle, None
+                if ancien is not None:
+                    ancien.supprimer()
+                self.fichier_cle = FichierCle(cle, self._args.cle_fichier)
+                self._serveur.changer_cle(cle)
+            commande = commande_instructeur(self._args.godot, self._args.rendu or "", self._ecoute,
+                                            self._serveur.port_tcp, self._serveur.port_udp, self.fichier_cle.chemin)
+            poste = PosteInstructeur(commande, self._journal)
+            self._journal(f"ouverture du poste instructeur : {_ligne_de_commande(commande)}")
+            poste.demarrer()
+        except Exception as panne:            # PosteIntrouvable, OSError, configuration locale
+            return str(panne) or panne.__class__.__name__
+        self.poste = poste
+        self.ouvertures += 1
+        self._ferme_signale = False
+        self._entree.demarrer()
+        return ""
+
+    def surveiller(self) -> None:
+        """Poste fermé : message (une fois), puis réouverture dès qu'une ligne est tapée dans la console."""
+        poste = self.poste
+        if poste is not None and poste.code() is None:
+            return
+        if not self._ferme_signale:
+            self._ferme_signale = True
+            code = None if poste is None else poste.code()
+            if poste is not None:
+                poste.fermer()                # dernières lignes relayées
+                self._journal(f"poste instructeur fermé (code {code}) : l'exercice continue")
+            self._entree.oublier()
+            _sortie(MESSAGE_INSTRUCTEUR_FERME, None)
+            if self._entree.fermee:
+                _sortie("Entrée standard fermée : le poste instructeur ne peut pas être rouvert d'ici ; Ctrl+C pour "
+                        "arrêter le serveur", None)
+            return
+        if self._entree.prendre_ligne():
+            erreur = self.ouvrir()
+            if erreur:
+                self._journal(f"poste instructeur impossible à rouvrir : {erreur}")
+                _sortie(MESSAGE_INSTRUCTEUR_FERME, None)
+
+    def fermer(self) -> None:
+        if self.poste is not None and self.poste.code() is None:
+            self.poste.fermer()
 
 
 class _Journal:

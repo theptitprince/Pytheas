@@ -17,6 +17,24 @@ dans `phileas/project.godot`, dans les deux README et ici.
 
 ---
 
+## 0.13.2 — 28/10/2026 — Corrections de J6a
+
+- **Fenêtres qui conduisent** : seules les fenêtres conning et tout-en-un donnent des ordres ; la vue 3D affiche
+  seulement (pupitre en lecture seule, « AFFICHAGE ») ; refus explicite du serveur pour les autres fenêtres. Rôle de
+  fenêtre `sondeur` (à venir, J7).
+- **Tout-en-un exclusive** : une fenêtre tout-en-un est seule sur son navire ; le refus est dit en clair. L'écran
+  d'accueil n'occupe aucun navire avant l'embarquement et envoie navire et rôle ensemble.
+- **Navire libéré** : ordres remis à zéro (Stop, barre, pas et propulseurs à zéro ; nombre en service, mode et
+  drapeaux gardés), journalisés et rejoués au bit près.
+- **Poste instructeur** : le fermer n'arrête plus le serveur ; Entrée dans la console le rouvre, avec une nouvelle clé ;
+  bouton « Arrêter le serveur » avec confirmation ; un seul poste instructeur à la fois.
+- **Scénarios de l'instructeur** enregistrés dans `enregistrements/scenarios`, jamais dans la bibliothèque (un nom de
+  la bibliothèque est refusé ; en cas de doublon, la bibliothèque l'emporte et c'est signalé).
+- **Sonde et hauteur sous quille** publiées à toute profondeur dès que la zone a des fonds (budget de 1 250 octets
+  par navire tenu) ; la case FOND du conning reste limitée à moins de 4 tirants d'eau.
+- **Feuille de route** renumérotée : jalons à venir J7 à J26 dans l'ordre où ils seront faits (README, § 2).
+- Protocole 1, ajouts compatibles : message `arret_serveur`, champ `cabine.fenetre`.
+
 ## 0.13.1 — 28/10/2026 — E-Flexer : lignes d'arbres en mode manœuvre
 
 - **Pas symétrique en mode manœuvre** (observation ETDEL) : levier −x → pas arrière x % de P_D_max, de 0 à 100 % dans

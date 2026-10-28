@@ -67,10 +67,16 @@ Rôles (J6a, protocole 1 ; `pytheas.serveur.salle`) : une session est une **cabi
   règle la simulation (pause, accélération), l'environnement, la préparation, le lancement et l'arrêt de l'exercice,
   la libération d'un navire figé et les scénarios ; il ne conduit aucun navire (ordres refusés).
 - Une cabine conduit le navire qu'elle a choisi (bonjour.navire, ou message cabine), parmi ceux qu'a attribués
-  l'instructeur ; sans choix, le premier navire attribué. Plusieurs fenêtres peuvent suivre le même navire : toutes
-  peuvent donner des ordres, appliqués dans l'ordre d'arrivée (le dernier reçu l'emporte, commande par commande). Ses
-  messages d'instructeur sont refusés (erreur « réservé au poste instructeur »), ses ordres aussi quand l'exercice est
-  en préparation, pour un autre navire que le sien, ou pour un navire figé.
+  l'instructeur ; sans choix, le premier navire attribué. Plusieurs fenêtres peuvent suivre le même navire ; 0.13.2
+  (décision d'ETDEL) : seules les fenêtres tout-en-un et conning (FENETRES_CONDUITE) donnent des ordres, appliqués
+  dans l'ordre d'arrivée (le dernier reçu l'emporte, commande par commande) ; vue 3D, ECDIS, radar et sondeur
+  affichent seulement (ordres refusés). Une fenêtre tout-en-un suit seule son navire : refusée (bonjour : refus ;
+  message cabine : erreur) si une autre fenêtre le suit déjà, et toute autre fenêtre est refusée sur un navire que
+  suit une tout-en-un. Ses messages d'instructeur sont refusés (erreur « réservé au poste instructeur »), ses ordres
+  aussi quand l'exercice est en préparation, pour un autre navire que le sien, ou pour un navire figé.
+- 0.13.2 : un seul poste instructeur connecté à la fois (un second est refusé, même avec la clé) ; la clé change à
+  chaque ouverture du poste (`changer_cle`) ; le message arret_serveur du poste instructeur demande l'arrêt du serveur
+  (`demande_arret`, posé par le point d'entrée).
 - Message salle (état de l'exercice, préparation, cabines, bibliothèque) envoyé à chaque session à l'ouverture, puis à
   toutes à chaque changement (préparation, lancement, arrêt, choix d'un navire par une cabine, départ d'une cabine) ;
   quand la préparation change, zone et navires sont renvoyés avant lui.
@@ -96,8 +102,8 @@ import pytheas
 from pytheas.commun.bibliotheque import NOEUD
 from pytheas.commun.protocole import (
     ACCUSE, ACTION_ARRETER, ACTION_CHARGER, ACTION_ENREGISTRER, ACTION_LANCER, ACTIONS_EXERCICE, ACTIONS_SCENARIO,
-    AU_REVOIR, BIENVENUE, BONJOUR, CABINE, DUREE_ABONNEMENT, ENVIRONNEMENT, ERREUR, EXERCICE, EXERCICE_EN_COURS, FIN,
-    LIBERER, ORDRES, PERIODE_ETATS, PORT_TCP_DEFAUT, PORT_UDP_DEFAUT, PREPARATION, PROTOCOLE, ROLE_CABINE,
+    ARRET_SERVEUR, AU_REVOIR, BIENVENUE, BONJOUR, CABINE, DUREE_ABONNEMENT, ENVIRONNEMENT, ERREUR, EXERCICE,
+    EXERCICE_EN_COURS, FENETRE_TOUT_EN_UN, FENETRES_CONDUITE, FIN, LIBERER, ORDRES, PERIODE_ETATS, PORT_TCP_DEFAUT, PORT_UDP_DEFAUT, PREPARATION, PROTOCOLE, ROLE_CABINE,
     ROLE_INSTRUCTEUR, ROLES, SALLE, SCENARIO, SIMULATION, TAILLE_MAX_DATAGRAMME, TAILLE_MAX_LIGNE, TYPES_INSTRUCTEUR,
     ErreurProtocole, borner_environnement, decoder, encoder_datagramme, encoder_ligne, erreur, est_nombre,
     lire_abonnement, lire_bonjour_complet, lire_client, lire_environnement, lire_id, lire_ordres, lire_simulation,
@@ -233,6 +239,9 @@ class ServeurReseau:
         self._cle_instructeur = cle_instructeur
         self._verrou_direction: asyncio.Lock | None = None
         self._bibliotheque: dict | None = None
+        # 0.13.2 : appelé (dans la boucle asyncio, après l'accusé) quand le poste instructeur demande l'arrêt du
+        # serveur, avec le motif ; None : demande refusée (serveur sans point d'entrée qui sache s'arrêter).
+        self.demande_arret: Callable[[str], None] | None = None
 
     def installer(self, exercice: Exercice, boucle: Any) -> None:
         """J6a : nouvel exercice servi (préparation changée, lancement, arrêt) : description recodée, instantané initial
@@ -306,6 +315,16 @@ class ServeurReseau:
     @property
     def cle_instructeur(self) -> str | None:
         return self._cle_instructeur
+
+    def changer_cle(self, cle: str | None) -> None:
+        """0.13.2 : nouvelle clé du poste instructeur (réouverture du poste) ; l'ancienne ne vaut plus pour un bonjour.
+        Une session d'instructeur déjà ouverte n'est pas coupée."""
+        self._cle_instructeur = cle
+
+    @property
+    def instructeur_connecte(self) -> bool:
+        """0.13.2 : vrai si une session d'instructeur est ouverte."""
+        return any(session.role == ROLE_INSTRUCTEUR and not session.terminee for session in self._sessions.values())
 
     def _ports_ouverts(self) -> tuple[int, int]:
         if self._ports is None:
@@ -450,7 +469,12 @@ class ServeurReseau:
             if not isinstance(cle, str) or not secrets.compare_digest(cle.encode("utf-8"),
                                                                        self._cle_instructeur.encode("utf-8")):
                 return "clé du poste instructeur absente ou fausse : seul le poste ouvert par le serveur a ce rôle"
-        return ""
+            if self.instructeur_connecte:
+                return "un poste instructeur est déjà connecté à ce serveur : un seul à la fois"
+            return ""
+        # Cabine (0.13.2) : fenêtre tout-en-un exclusive sur son navire.
+        _, motif = self._choisir_navire(bonjour["navire"], bonjour["fenetre"], None)
+        return motif
 
     def _ouvrir_session(self, numero: int, pair: str, ecrivain: asyncio.StreamWriter,
                         bonjour: Mapping[str, Any]) -> _Session:
@@ -460,7 +484,7 @@ class ServeurReseau:
                            fenetre=bonjour["fenetre"] if role == ROLE_CABINE else "",
                            navire_demande=bonjour["navire"] if role == ROLE_CABINE else None)
         if role == ROLE_CABINE:
-            session.navire = self._navire_attribue(session.navire_demande)
+            session.navire, _ = self._choisir_navire(session.navire_demande, session.fenetre, session)
         # Enregistrée avant l'envoi de bienvenue : l'abonnement UDP du client peut arriver dès qu'il l'a lu.
         self._sessions[session.jeton] = session
         self.statistiques.sessions += 1
@@ -475,12 +499,34 @@ class ServeurReseau:
         """Navires attribués à une cabine dans la préparation : nom → cabine, dans l'ordre de la préparation."""
         return {navire["nom"]: navire["cabine"] for navire in self.salle.preparation["navires"] if navire["cabine"]}
 
-    def _navire_attribue(self, demande: str | None) -> str:
-        """Navire d'une cabine : celui demandé s'il est attribué, sinon (demande None) le premier attribué ; ""."""
+    def _motif_exclusivite(self, navire: str, fenetre: str, sauf: _Session | None) -> str:
+        """0.13.2 : motif du refus d'une fenêtre `fenetre` sur `navire` (fenêtre tout-en-un exclusive), "" si elle
+        peut le suivre ; les sessions de cabine liées à ce navire comptent, sauf `sauf`."""
+        autres = [autre for autre in self._sessions.values() if autre is not sauf and autre.role == ROLE_CABINE
+                  and not autre.terminee and autre.navire == navire]
+        if not autres:
+            return ""
+        if fenetre == FENETRE_TOUT_EN_UN:
+            roles = ", ".join(sorted({_abreger(autre.fenetre, LONGUEUR_MAX_NOM) or "?" for autre in autres}))
+            return (f"fenêtre tout-en-un refusée : le navire « {navire} » est déjà suivi par {len(autres)} autre(s) "
+                    f"fenêtre(s) ({roles}) ; une fenêtre tout-en-un doit être seule sur son navire")
+        if any(autre.fenetre == FENETRE_TOUT_EN_UN for autre in autres):
+            return (f"fenêtre {_abreger(fenetre, LONGUEUR_MAX_NOM)} refusée : le navire « {navire} » est suivi par "
+                    "une fenêtre tout-en-un, qui doit rester seule sur son navire (la fermer d'abord)")
+        return ""
+
+    def _choisir_navire(self, demande: str | None, fenetre: str, sauf: _Session | None) -> tuple[str, str]:
+        """(navire, motif de refus) d'une fenêtre de cabine : le navire demandé s'il est attribué, sinon (demande None)
+        le premier attribué qu'elle peut suivre ; "" si elle attend une attribution. Un navire attribué qu'elle ne
+        peut pas suivre (fenêtre tout-en-un exclusive) donne le motif du refus."""
         attribues = self._attribues()
-        if demande is None:
-            return next(iter(attribues), "")
-        return demande if demande in attribues else ""
+        candidats = list(attribues) if demande is None else [demande] if demande in attribues else []
+        motif = ""
+        for navire in candidats:
+            motif = self._motif_exclusivite(navire, fenetre, sauf)
+            if not motif:
+                return navire, ""
+        return "", motif
 
     def message_salle(self, session: _Session | None = None) -> dict[str, Any]:
         """Message salle (J6a) vu par `session` (son navire), avec le nombre de fenêtres de chaque cabine."""
@@ -504,9 +550,14 @@ class ServeurReseau:
         """Salle (précédée de zone et navires si `description`) envoyée à chaque session ouverte ; les cabines dont
         le navire n'est plus attribué le perdent, celles qui en attendaient un le reçoivent."""
         sessions = [session for session in self._sessions.values() if not session.terminee and session is not sauf]
-        for session in sessions:
-            if session.role == ROLE_CABINE:
-                session.navire = self._navire_attribue(session.navire_demande)
+        # Navires des cabines recalculés dans l'ordre d'arrivée des fenêtres (0.13.2 : tout-en-un exclusive ; la plus
+        # ancienne garde son navire, une suivante en conflit attend qu'il se libère).
+        cabines = sorted((session for session in self._sessions.values()
+                          if session.role == ROLE_CABINE and not session.terminee), key=lambda s: s.numero)
+        for session in cabines:
+            session.navire = ""
+        for session in cabines:
+            session.navire, _ = self._choisir_navire(session.navire_demande, session.fenetre, session)
         for session in sessions:
             donnees = (self._lignes_description if description else b"") + encoder_ligne(self.message_salle(session))
             try:
@@ -590,6 +641,8 @@ class ServeurReseau:
                 return self._environnement(session, message, id_message)
             if type_message == CABINE:
                 return await self._cabine(session, message, id_message)
+            if type_message == ARRET_SERVEUR:
+                return self._arret_serveur(session, message, id_message)
             if type_message in (PREPARATION, EXERCICE, LIBERER, SCENARIO):
                 return await self._direction(session, type_message, message, id_message)
             if type_message == BONJOUR:
@@ -607,10 +660,14 @@ class ServeurReseau:
     def _ordres(self, session: _Session, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:
         """Ordres développés, validés, bornés, déposés pour le pas suivant ; accusé avec les valeurs retenues.
 
-        J6a : seulement d'une cabine, pour son navire, exercice en cours, navire non figé."""
+        J6a : seulement d'une cabine, pour son navire, exercice en cours, navire non figé ; 0.13.2 : seulement d'une
+        fenêtre tout-en-un ou conning."""
         nom, ordres = lire_ordres(message)
         if session.role != ROLE_CABINE:
             raise ErreurProtocole("ordres : le poste instructeur ne conduit aucun navire")
+        if session.fenetre not in FENETRES_CONDUITE:
+            raise ErreurProtocole(f"ordres refusés : la fenêtre « {_abreger(session.fenetre, LONGUEUR_MAX_NOM)} » "
+                                  "affiche seulement (seules les fenêtres tout-en-un et conning donnent des ordres)")
         navire = self.exercice.navires.get(nom)
         if navire is None:
             raise ErreurProtocole(f"navire inconnu : « {nom} » (navires : {', '.join(self.exercice.navires)})")
@@ -669,19 +726,36 @@ class ServeurReseau:
         return {"type": ACCUSE, "id": id_message, "environnement": message_reglages(retenus)}
 
     async def _cabine(self, session: _Session, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:
-        """J6a : une cabine choisit le navire qu'elle conduit (attribué par l'instructeur)."""
-        nom = lire_client(message, CABINE)["navire"]
+        """J6a : une cabine choisit le navire qu'elle conduit (attribué par l'instructeur) ; 0.13.2 : et, s'il est donné,
+        le rôle de sa fenêtre (écran d'accueil), sous la règle de la fenêtre tout-en-un exclusive."""
+        lu = lire_client(message, CABINE)
+        nom, fenetre = lu["navire"], lu["fenetre"]
         if session.role != ROLE_CABINE:
             raise ErreurProtocole("cabine : le poste instructeur ne conduit aucun navire")
         attribues = self._attribues()
         if nom not in attribues:
             raise ErreurProtocole(f"navire « {nom} » non attribué à une cabine "
                                   f"(attribués : {', '.join(attribues) or 'aucun'})")
+        fenetre = session.fenetre if fenetre is None else fenetre
+        motif = self._motif_exclusivite(nom, fenetre, session)
+        if motif:
+            raise ErreurProtocole(motif)
+        changement = "" if fenetre == session.fenetre else f", fenêtre {_abreger(fenetre, LONGUEUR_MAX_NOM)}"
         session.navire_demande = nom
         session.navire = nom
-        self._journal(f"{session.nom} : conduit « {nom} » ({attribues[nom]})")
+        session.fenetre = fenetre
+        self._journal(f"{session.nom} : conduit « {nom} » ({attribues[nom]}){changement}")
         asyncio.get_running_loop().create_task(self.diffuser_salle())
         return {"type": ACCUSE, "id": id_message, "navire": nom}
+
+    def _arret_serveur(self, session: _Session, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:
+        """0.13.2 : le poste instructeur demande l'arrêt du serveur ; accusé, puis arrêt (chaque client reçoit fin)."""
+        lire_client(message, ARRET_SERVEUR)
+        if self.demande_arret is None:
+            raise ErreurProtocole("arret_serveur : ce serveur ne peut pas être arrêté depuis le poste instructeur")
+        self._journal(f"{session.nom} : arrêt du serveur demandé par le poste instructeur")
+        asyncio.get_running_loop().call_soon(self.demande_arret, "arrêt demandé par le poste instructeur")
+        return {"type": ACCUSE, "id": id_message}
 
     async def _direction(self, session: _Session, type_message: str, message: Mapping[str, Any],
                          id_message: int | None) -> dict[str, Any]:

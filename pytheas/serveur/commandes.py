@@ -219,6 +219,21 @@ def regrouper_propulseurs(modele: ModeleNavire, ordres: Mapping[str, float]) -> 
     return regroupes
 
 
+# 0.13.2 (décision d'ETDEL) : familles d'ordres remises à zéro quand l'instructeur libère un navire figé : barre et
+# safrans, transmetteur (régime : Stop ; levier ou pas : 0), propulseurs. Nombre de propulseurs en service, mode et
+# drapeaux restent tels quels.
+FAMILLES_REMISES_A_ZERO = (COMMANDE_BARRE, COMMANDE_REGIME, COMMANDE_PAS, COMMANDE_PROPULSEUR)
+
+
+def ordres_a_zero(modele: ModeleNavire) -> dict[str, float]:
+    """Ordres d'un navire libéré (0.13.2) : chaque commande appliquée du modèle des familles FAMILLES_REMISES_A_ZERO
+    (ordres suffixés pour les familles de pièces nommées, comme le journal), à 0.0 ; ni drapeau, ni mode, ni nombre de
+    propulseurs en service."""
+    familles = familles_modele(modele)
+    return {commande: 0.0 for commande in commandes_modele(modele)
+            if commande not in familles and famille_commande(commande) in FAMILLES_REMISES_A_ZERO}
+
+
 def familles_modele(modele: ModeleNavire) -> dict[str, tuple[str, ...]]:
     """Ordre sans suffixe → ordres suffixés en lesquels il se développe, pour chaque famille de pièces nommées du
     modèle (voir l'en-tête du module) ; une famille sans pièce nommée n'y figure pas. Tirée des noms de navire.toml

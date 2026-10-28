@@ -1,0 +1,9 @@
+{
+  "description": "0.13.2 : ordres d'une fenêtre qui affiche seulement, refusés",
+  "trame": "{\"type\":\"erreur\",\"id\":12,\"message\":\"ordres refusés : la fenêtre « vue3d » affiche seulement (seules les fenêtres tout-en-un et conning donnent des ordres)\"}",
+  "lu": {
+    "id": 12.0,
+    "message": "ordres refusés : la fenêtre « vue3d » affiche seulement (seules les fenêtres tout-en-un et conning donnent des ordres)",
+    "type": "erreur"
+  }
+}

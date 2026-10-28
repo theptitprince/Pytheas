@@ -12,8 +12,9 @@ fichier ; le jeu de trames d'exemple commun à Python et à GDScript est dans `e
   `lire_environnement`, `lire_abonnement`), qui appliquent exactement les mêmes règles que `lire_message` ;
 - le bornage des réglages d'environnement et leur forme publiée (`borner_environnement`, `message_reglages`) ;
 - J6a (protocole 1) : rôles des sessions (cabine, instructeur avec sa clé), rôle de la fenêtre d'une cabine, messages
-  de l'instructeur (preparation, exercice, liberer, scenario) et de la cabine (cabine), message salle du serveur,
-  navire figé (etat.navires[].fige), propulseurs en service (commande commune des propulseurs d'étrave) ;
+  de l'instructeur (preparation, exercice, liberer, scenario ; 0.13.2 : arret_serveur) et de la cabine (cabine),
+  message salle du serveur, navire figé (etat.navires[].fige), propulseurs en service (commande commune des
+  propulseurs d'étrave) ; 0.13.2 : fenêtres qui conduisent (FENETRES_CONDUITE), fenêtre sondeur ;
 - les noms des commandes des navires (0.5.0 : `regime_<nom>` par ligne d'arbres, `propulseur_<nom>` par propulseur
   latéral ; 0.6.0 : `pas`, `pas_<nom>` et `drapeau_<nom>` des lignes à pas variable, `barre_<nom>` des safrans
   nommés, `propulseur` de tous les propulseurs ; J4 : `mode` et `mode_<nom>` des lignes à pas variable), les types
@@ -87,21 +88,29 @@ EXERCICE = "exercice"
 LIBERER = "liberer"
 SCENARIO = "scenario"
 SALLE = "salle"
+# 0.13.2 : le poste instructeur demande l'arrêt du serveur (bouton « Arrêter le serveur »).
+ARRET_SERVEUR = "arret_serveur"
 
 TYPES_CLIENT_TCP = (BONJOUR, ORDRES, SIMULATION, ENVIRONNEMENT, AU_REVOIR, CABINE, PREPARATION, EXERCICE, LIBERER,
-                    SCENARIO)
+                    SCENARIO, ARRET_SERVEUR)
 TYPES_SERVEUR_TCP = (BIENVENUE, REFUS, ZONE, NAVIRES, SALLE, ACCUSE, ERREUR, FIN)
 # Messages réservés au poste instructeur (J6a) : refusés à une cabine.
-TYPES_INSTRUCTEUR = (SIMULATION, ENVIRONNEMENT, PREPARATION, EXERCICE, LIBERER, SCENARIO)
+TYPES_INSTRUCTEUR = (SIMULATION, ENVIRONNEMENT, PREPARATION, EXERCICE, LIBERER, SCENARIO, ARRET_SERVEUR)
 
 # Rôles d'une session (J6a, bonjour.role) : une cabine conduit un navire ; le poste instructeur, ouvert par le serveur
 # avec sa clé secrète, prépare et suit l'exercice sans conduire aucun navire.
 ROLE_CABINE = "cabine"
 ROLE_INSTRUCTEUR = "instructeur"
 ROLES = (ROLE_CABINE, ROLE_INSTRUCTEUR)
-# Rôle d'une fenêtre de cabine (bonjour.fenetre), informatif ; radar : rôle à venir, pas encore disponible.
-FENETRES = ("tout_en_un", "ecdis", "conning", "vue3d", "radar")
-FENETRE_DEFAUT = "tout_en_un"
+# Rôle d'une fenêtre de cabine (bonjour.fenetre) ; radar : rôle à venir, pas encore disponible ; sondeur (0.13.2) :
+# affichage seul, à venir (J7).
+FENETRE_TOUT_EN_UN = "tout_en_un"
+FENETRE_CONNING = "conning"
+FENETRES = (FENETRE_TOUT_EN_UN, "ecdis", FENETRE_CONNING, "vue3d", "radar", "sondeur")
+FENETRE_DEFAUT = FENETRE_TOUT_EN_UN
+# 0.13.2 (décision d'ETDEL) : seules ces fenêtres donnent des ordres ; les autres (vue 3D, ECDIS, radar, sondeur) ne
+# font qu'afficher. Une fenêtre tout-en-un suit seule son navire (exclusive).
+FENETRES_CONDUITE = (FENETRE_TOUT_EN_UN, FENETRE_CONNING)
 # État de l'exercice (salle.etat), actions de l'instructeur (exercice.action, scenario.action).
 EXERCICE_PREPARATION = "preparation"
 EXERCICE_EN_COURS = "en_cours"
@@ -722,12 +731,14 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
     BONJOUR: ({"protocole": (_protocole, _OBLIGATOIRE), "client": (_chaine, ""), "version": (_chaine, ""),
                "role": (_chaine, ROLE_CABINE), "cle": (_CHAINE_OU_NULL, None), "navire": (_CHAINE_OU_NULL, None),
                "fenetre": (_chaine, FENETRE_DEFAUT)}, None),
-    CABINE: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE)}, None),
+    # 0.13.2 : fenetre (null : inchangée) : rôle de la fenêtre choisi après le bonjour (écran d'accueil de Phileas).
+    CABINE: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "fenetre": (_CHAINE_OU_NULL, None)}, None),
     PREPARATION: ({"id": _ID, "preparation": (_PREPARATION_CLIENT, _OBLIGATOIRE)}, None),
     EXERCICE: ({"id": _ID, "action": (_chaine, _OBLIGATOIRE)}, None),
     LIBERER: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE)}, None),
     SCENARIO: ({"id": _ID, "action": (_chaine, _OBLIGATOIRE), "nom": (_chaine_non_vide, _OBLIGATOIRE),
                 "titre": (_chaine, ""), "remplacer": (_booleen, False)}, None),
+    ARRET_SERVEUR: ({"id": _ID}, None),
     SALLE: ({"etat": (_chaine, _OBLIGATOIRE), "navire": (_chaine, ""),
              "preparation": (_PREPARATION_SERVEUR, _OBLIGATOIRE),
              "cabines": (_tableau(_objet({"navire": (_chaine, _OBLIGATOIRE), "cabine": (_chaine, _OBLIGATOIRE),

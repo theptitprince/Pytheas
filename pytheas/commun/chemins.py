@@ -22,3 +22,8 @@ def racine_installation() -> Path:
 
 RACINE: Path = racine_installation()
 RACINE_BIBLIOTHEQUE: Path = RACINE / "bibliotheque"
+# 0.13.2 : sous-dossiers du dossier des enregistrements ([chemins] enregistrements de config_locale.toml, option
+# --enregistrements du serveur) : dossiers de session, scénarios enregistrés par l'instructeur. Les scénarios de
+# l'instructeur ne vont jamais dans bibliotheque/scenarios, que remplace chaque mise à jour du dossier de Pytheas.
+DOSSIER_SESSIONS = "sessions"
+DOSSIER_SCENARIOS_ENREGISTRES = "scenarios"

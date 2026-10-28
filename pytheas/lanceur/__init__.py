@@ -12,11 +12,16 @@ J6a (0.13.0, séparation de Pytheas et de Phileas, décision d'ETDEL du 28/10/20
 **en préparation** (`--preparation`), et c'est le serveur lui-même qui ouvre le **poste instructeur** avec sa clé
 secrète (`--instructeur`, `pytheas.serveur.poste_instructeur`) : l'instructeur choisit la zone, place et attribue les
 navires, règle l'environnement et l'heure de début, puis lance l'exercice. Les cabines (Phileas.exe, dossier
-dist\Phileas, éventuellement sur d'autres PC) se lancent à part et se connectent au serveur. Fermer le poste
-instructeur arrête le serveur, et le lanceur avec lui. `--scenario` ne lance plus rien : il donne la préparation de
+dist\Phileas, éventuellement sur d'autres PC) se lancent à part et se connectent au serveur. 0.13.2 (décision
+d'ETDEL) : fermer le poste instructeur n'arrête plus le serveur ; l'exercice continue et la console affiche « Poste
+instructeur fermé : Entrée pour le rouvrir, Ctrl+C pour arrêter le serveur » (le serveur hérite de la console du
+lanceur et y lit Entrée ; voir `pytheas.serveur.__main__`) ; le bouton « Arrêter le serveur » du poste instructeur
+arrête le serveur, et le lanceur avec lui. `--scenario` ne lance plus rien : il donne la préparation de
 départ (le scénario de la bibliothèque, chargé sans être lancé) ; sans lui, préparation vide de la zone d'essai.
 `--cabine` (essais sur un seul PC) ouvre en plus une cabine Phileas tout-en-un : c'est le « poste » des étapes
-ci-dessous, et sa fermeture arrête le serveur comme avant. `--sans-instructeur` (ou `--sans-poste`) : serveur seul,
+ci-dessous, et sa fermeture arrête le serveur comme avant. 0.13.2 : un scénario enregistré par l'instructeur
+(`<enregistrements>/scenarios`) se donne à `--scenario` par son nom, comme ceux de la bibliothèque (`--liste` montre
+les deux ; un nom en double désigne celui de la bibliothèque). `--sans-instructeur` (ou `--sans-poste`) : serveur seul,
 jusqu'à Ctrl+C.
 
 Déroulement :
@@ -583,7 +588,9 @@ class ProcessusServeur:
         # Sortie du serveur en UTF-8 et sans tampon : relayée au fil de l'eau. (Une fois figé, c'est
         # pytheas.__main__ qui règle ses sorties ; ces variables y sont sans effet et sans danger.)
         environnement = dict(os.environ, PYTHONUNBUFFERED="1", PYTHONIOENCODING="utf-8")
-        self._processus = subprocess.Popen(self.commande, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+        # 0.13.2 : entrée standard héritée (la console du lanceur) : le serveur y lit Entrée pour rouvrir le poste
+        # instructeur ; le lanceur ne lit pas sa console pendant ce temps.
+        self._processus = subprocess.Popen(self.commande, stdin=None, stdout=subprocess.PIPE,
                                            stderr=subprocess.STDOUT, env=environnement, **_options_groupe())
         self._lecteur = threading.Thread(target=self._relayer, name="relais-serveur", daemon=True)
         self._lecteur.start()
@@ -752,8 +759,8 @@ def _taskkill(processus: subprocess.Popen, force: bool) -> None:
 
 # --- Scénarios ------------------------------------------------------------------------------------
 def verifier_scenario(scenario: str) -> str:
-    """Valeur de --scenario prête pour le serveur : nom d'un scénario de la bibliothèque, ou chemin absolu d'un
-    fichier .toml. ValueError, avec un message lisible, si le scénario n'existe pas."""
+    """Valeur de --scenario prête pour le serveur : nom d'un scénario de la bibliothèque ou d'un scénario enregistré
+    (0.13.2), ou chemin absolu d'un fichier .toml. ValueError, avec un message lisible, si le scénario n'existe pas."""
     if Path(scenario).suffix == ".toml":
         chemin = Path(scenario).expanduser()
         if not chemin.is_file():
@@ -767,16 +774,24 @@ def verifier_scenario(scenario: str) -> str:
 
 
 def afficher_scenarios(sortie: TextIO | None = None) -> int:
-    """Liste des scénarios de la bibliothèque, avec leur titre et leur description (--liste)."""
+    """Liste des scénarios de la bibliothèque et des scénarios enregistrés par l'instructeur (0.13.2), avec leur titre
+    et leur description (--liste)."""
+    from pytheas.commun.bibliotheque import dossier_scenarios_enregistres, lister_scenarios_enregistres
+
     sortie = sortie or sys.stdout
     dossier = chemins.RACINE_BIBLIOTHEQUE / "scenarios"
     noms = lister_scenarios()
     if not noms:
         print(f"Aucun scénario dans {dossier}.", file=sortie)
         return SORTIE_OPTIONS
-    print(f"Scénarios de la bibliothèque ({dossier}) :", file=sortie)
+    enregistres = set(lister_scenarios_enregistres())
+    print(f"Scénarios de la bibliothèque ({dossier}) et enregistrés ({dossier_scenarios_enregistres()}) :",
+          file=sortie)
     for nom in noms:
         marque = "   (par défaut)" if nom == SCENARIO_DEFAUT else ""
+        if nom in enregistres:
+            marque += ("   (enregistré ; masqué par celui de la bibliothèque, du même nom)"
+                       if (dossier / f"{nom}.toml").is_file() else "   (enregistré)")
         try:
             identite = lire_scenario(nom)["identite"]
         except ErreurBibliotheque as erreur:
@@ -835,12 +850,13 @@ class Lancement:
                 code = self.serveur.attendre_fin()
                 j.erreur(f"le serveur s'est arrêté de lui-même (code {code}).")
                 return SORTIE_SERVEUR
-            # J6a : le serveur a ouvert le poste instructeur ; sa fermeture arrête le serveur.
-            j.lanceur("Poste instructeur ouvert par le serveur : le fermer arrête le serveur (Ctrl+C aussi). "
-                      f"Cabines : Phileas.exe, serveur {self.config.adresse}, port TCP {port_tcp}.")
+            # J6a : le serveur a ouvert le poste instructeur ; 0.13.2 : le fermer n'arrête plus le serveur.
+            j.lanceur("Poste instructeur ouvert par le serveur : le fermer n'arrête pas le serveur (Entrée dans "
+                      "cette console le rouvre) ; Ctrl+C, ou le bouton « Arrêter le serveur » du poste instructeur, "
+                      f"arrête le serveur. Cabines : Phileas.exe, serveur {self.config.adresse}, port TCP {port_tcp}.")
             code = self.serveur.attendre_fin()
             if code == 0:
-                j.lanceur("Serveur arrêté (poste instructeur fermé).")
+                j.lanceur("Serveur arrêté.")
                 return SORTIE_NORMALE
             j.erreur(f"le serveur s'est arrêté en erreur (code {code}) : voir ses messages ci-dessus.")
             return SORTIE_SERVEUR

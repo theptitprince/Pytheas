@@ -1,0 +1,5 @@
+{
+  "description": "0.13.2 : message cabine dont la fenêtre est un nombre",
+  "trame": "{\"type\":\"cabine\",\"id\":4,\"navire\":\"eflexer\",\"fenetre\":3}",
+  "motif": "champ du mauvais type"
+}

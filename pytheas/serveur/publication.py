@@ -62,9 +62,10 @@ Grandeurs publiées (conventions du § 4.7) :
   hauteur d'eau aux cinq points de carène, moins le tirant d'eau d de navire.toml et le squat) et « squat » (squat de
   Barrass, m), tirés des hauteurs d'eau de l'environnement du monde et de la vitesse surface
   (`petits_fonds.grandeurs_fond`, sans évaluation des modules) ; arrondis au centimètre (DECIMALES_FOND) ; « squat »
-  omis quand il est nul à cette précision ; les trois absents en eau profonde, c'est-à-dire hauteurs infinies (zone
-  sans bathymétrie) ou h/T ≥ `petits_fonds.H_T_PROFOND` (4 : aucune correction de petits fonds ni squat, la sonde
-  n'apparaît au poste qu'à moins de quatre tirants d'eau) : un navire en eau profonde garde les trames de la 0.9.0 ;
+  omis quand il est nul à cette précision ; les trois absents d'une zone sans bathymétrie ni profondeur (hauteurs
+  infinies) : un tel navire garde les trames de la 0.9.0. 0.13.2 (décision d'ETDEL) : publiés à toute profondeur dès
+  que la zone a des fonds (jusqu'à la 0.13.1, absents à h/T ≥ `petits_fonds.H_T_PROFOND`, 4) ; le sondeur des
+  cabines (J7) lit la sonde partout. Le calcul (squat de Barrass compris) est inchangé ;
 - alertes : A_TERRE si l'étrave, l'arrière, les flancs au milieu ou le milieu (points (±Lpp/2, 0), (0, ±B/2),
   (0, 0) du repère navire) sont dans une terre de la zone ; HORS_ZONE si le milieu sort de l'emprise ; ECHOUAGE
   (0.10.0) si la hauteur sous quille est négative ; depuis J6a, le navire échoué est figé (champ « fige ») ;
@@ -89,9 +90,10 @@ pour le navire d'essai de `tests/noyau/test_noyau_bihelice.py`, dont 148 pour «
 (nombres à 17 chiffres significatifs). ferry_hiroshima en service (mesure de revue du 27/10/2026, reproduite par
 `test_taille_de_l_etat_du_ferry_en_service` : 3 000 pas, barre 0,6 rad et propulseur à −0,7, retard à 17 chiffres
 significatifs, un état sur 50 ; relevée de nouveau le 27/10/2026 avec le propulseur de 100 kN choisi par ETDEL) :
-partie propre au navire 778 octets au plus en route (essai_ferry_libre ; J3, 4DDL : gîte et vitesse de roulis en
-plus ; 723 en 0.8.0) et 704 stoppé (essai_ferry_arret ; 646 en 0.8.0, 648 avant la coque basse vitesse de J4, 649 en
-0.6.0), sous les 850 octets par navire de PROTOCOLE_RESEAU.md § 12 ;
+partie propre au navire 804 octets au plus en route (essai_ferry_libre ; 0.13.2 : « sonde » et « hsq » publiées à toute
+profondeur dans la zone d'essai, 778 en 0.13.1 ; J3, 4DDL : gîte et vitesse de roulis en plus ; 723 en 0.8.0) et 729
+stoppé (essai_ferry_arret ; 704 en 0.13.1 ; 646 en 0.8.0, 648 avant la coque basse vitesse de J4, 649 en 0.6.0), sous
+les 850 octets par navire de PROTOCOLE_RESEAU.md § 12 ;
 en-tête et environnement, communs à tous les navires, 283 octets dans ces sessions au calme (J12a : visibilité et
 soleil compris ; 218 en 0.10.0 ; jusqu'à 280 environ
 avec vent et courant réglés, mesures de 0.4.0 ci-dessus). Les états complets d'un ferry seul (936 et 867 octets ici
@@ -110,7 +112,10 @@ E-Flexer en service (mesure de l'intégration du 27/10/2026, navire et scénario
 « gite » et « p » en plus, 28/10/2026) : 1 189, 1 095 et 1 077, sous le budget de 1 200 octets (marge de 11 octets). J5
 (0.10.0, petits fonds : « sonde », « hsq » et « squat » au centimètre, 38 octets au plus, absents à h/T ≥ 4) : 1 216
 octets au plus dans essai_eflexer_petits_fonds (`test_taille_de_l_etat_de_l_eflexer_en_petits_fonds`) ; budget porté à
-1 250 octets par navire (PROTOCOLE_RESEAU.md § 12 : six navires de ce genre tiennent toujours dans un datagramme). KVLCC2 (J4, air de lancement : « pression_air », « compresseurs_air », « alarmes_machine »)
+1 250 octets par navire (PROTOCOLE_RESEAU.md § 12 : six navires de ce genre tiennent toujours dans un datagramme).
+0.13.2 (sonde et hauteur sous quille publiées à toute profondeur, mesure du 28/10/2026 par les mêmes essais) : 1 229,
+1 134 et 1 117 octets en eau profonde de la zone d'essai, 1 231 au plus en petits fonds : budget de 1 250 octets tenu
+(marge de 19 octets). KVLCC2 (J4, air de lancement : « pression_air », « compresseurs_air », « alarmes_machine »)
 : environ 80 octets de plus qu'en 0.6.0. Coût : l'évaluation des modules d'un navire à pas variable (J4 : de tout
 navire à machine dynamique) ajoute environ 0,2 ms par état publié (0,24 ms pour tout le message de l'E-Flexer,
 contre un pas de 0,25 à 0,30 ms), dans le thread réseau et dans celui des journaux.
@@ -145,7 +150,7 @@ from pytheas.serveur.commandes import (
 )
 from pytheas.serveur.integrateur import angles_repere, evaluer, matrice_rotation
 from pytheas.serveur.monde import Monde
-from pytheas.serveur.physique.petits_fonds import H_T_PROFOND, coefficient_bloc, grandeurs_fond
+from pytheas.serveur.physique.petits_fonds import coefficient_bloc, grandeurs_fond
 
 if TYPE_CHECKING:
     from pytheas.serveur.scenario.exercice import Exercice, NavireExercice
@@ -355,8 +360,9 @@ def _fige(etat: EtatNavire) -> dict[str, Any]:
 
 
 def _fond(fond: dict | None) -> dict[str, Any]:
-    """Champs « sonde », « hsq » et « squat » (J5, voir l'en-tête du module) ; vide en eau profonde."""
-    if fond is None or fond["h_T"] >= H_T_PROFOND:
+    """Champs « sonde », « hsq » et « squat » (J5, voir l'en-tête du module) ; vide sans fond (zone sans bathymétrie
+    ni profondeur). 0.13.2 : publiés à toute profondeur."""
+    if fond is None:
         return {}
     champs = {"sonde": _fini(round(fond["sonde"], DECIMALES_FOND)), "hsq": _fini(round(fond["hsq"], DECIMALES_FOND))}
     squat = round(fond["squat"], DECIMALES_FOND)

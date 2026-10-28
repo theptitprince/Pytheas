@@ -2,6 +2,7 @@
   "description": "J6a : une cabine choisit le navire qu'elle conduit",
   "trame": "{\"type\":\"cabine\",\"id\":3,\"navire\":\"eflexer\"}",
   "lu": {
+    "fenetre": null,
     "id": 3.0,
     "navire": "eflexer",
     "type": "cabine"

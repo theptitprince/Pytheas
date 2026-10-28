@@ -1,0 +1,8 @@
+{
+  "description": "0.13.2 : le poste instructeur demande l'arrêt du serveur (bouton « Arrêter le serveur »)",
+  "trame": "{\"type\":\"arret_serveur\",\"id\":30}",
+  "lu": {
+    "id": 30.0,
+    "type": "arret_serveur"
+  }
+}

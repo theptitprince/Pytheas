@@ -58,7 +58,12 @@ bouée) ; un navire **figé** (`EtatNavire.discrets["fige"]`) garde sa position 
 n'est plus intégré et ses ordres sont ignorés (ni appliqués ni journalisés) ; le reste du monde continue. Les
 événements de contact vont dans `evenements`. `liberer` (instructeur, tout thread) dépose une libération, appliquée au
 début du pas suivant (avant les ordres du pas) et journalisée dans `journal_liberations` avec son numéro, comme un
-ordre : le rejeu la redépose avant son pas. Sans examinateur (banc d'essais, essais du noyau) ou sans contact, le
+ordre : le rejeu la redépose avant son pas. 0.13.2 (décision d'ETDEL) : au même pas, les ordres du navire libéré sont
+remis à zéro (`commandes.ordres_a_zero` : barre et safrans à 0, régime au Stop, levier ou pas à 0, propulseurs à 0 ;
+nombre de propulseurs en service, mode et drapeaux inchangés), et ces ordres entrent dans `journal` avec le numéro du
+pas, avant les ordres déposés pour ce pas : le journal des ordres les porte, et le rejeu les redépose comme tout
+ordre. Le rejeu pose `remise_a_zero_liberation` à faux (il ne remet pas à zéro de lui-même) : une session de la
+0.13.0 ou de la 0.13.1, sans ces ordres, se rejoue telle qu'elle a été jouée. Sans examinateur (banc d'essais, essais du noyau) ou sans contact, le
 monde calcule exactement comme en 0.12.0 (l'environnement de chaque navire est calculé avant toute intégration, dans le
 même ordre ; il ne dépend que de l'état de début de pas).
 Trafic et vectorisation multi-navires viendront avec leurs jalons.
@@ -74,7 +79,7 @@ from typing import Any, Callable, Mapping
 
 from pytheas.commun.protocole import angle_0_2pi
 from pytheas.commun.types import Commandes, EnvironnementLocal, EtatNavire, ReglagesEnvironnement
-from pytheas.serveur.commandes import developper, familles_modele, regrouper_propulseurs
+from pytheas.serveur.commandes import developper, familles_modele, ordres_a_zero, regrouper_propulseurs
 from pytheas.serveur.integrateur import ModeleNavire, pas_rk4
 
 PAS_NOMINAL = 0.02  # s : pas fixe de 20 ms (§ 4.8)
@@ -216,6 +221,8 @@ class Monde:
     contacts: Any = None
     evenements: list[dict] = field(default_factory=list)
     journal_liberations: list[tuple[int, str]] = field(default_factory=list)
+    # 0.13.2 : ordres remis à zéro à la libération (et journalisés) ; faux au rejeu, qui redépose ceux du journal.
+    remise_a_zero_liberation: bool = True
     _liberations_en_attente: list[str] = field(default_factory=list, repr=False)
     _en_attente: list[tuple[str, dict]] = field(default_factory=list, repr=False)
     _environnement_en_attente: list[ReglagesEnvironnement] = field(default_factory=list, repr=False)
@@ -328,14 +335,12 @@ class Monde:
                 liberes.add(navire)
                 self.evenements.append({"pas": self.numero_pas, "navire": navire, "genre": "liberation",
                                         "cause": etat.discrets["fige"].get("cause", "")})
+                if self.remise_a_zero_liberation:
+                    self._appliquer(navire, ordres_a_zero(self.modeles[navire]))
         for navire, ordres in self._en_attente:
             if "fige" in self.etats[navire].discrets:
                 continue                      # navire figé : ordres ignorés, ni appliqués ni journalisés (J6a)
-            commandes = self.commandes[navire].avec(ordres)
-            # J6a : commande commune des propulseurs d'étrave (propulseurs hors service ramenés à 0).
-            regroupes = regrouper_propulseurs(self.modeles[navire], commandes.ordres)
-            self.commandes[navire] = commandes if regroupes is commandes.ordres else Commandes(regroupes)
-            self.journal.append(EntreeJournal(self.numero_pas, navire, ordres))
+            self._appliquer(navire, ordres)
         self._en_attente.clear()
         with self._verrou_environnement:
             deposes, self._environnement_en_attente = self._environnement_en_attente, []
@@ -362,6 +367,14 @@ class Monde:
                 continue                      # navire figé : ni mouvement ni actionneurs (J6a)
             self.etats[nom] = pas_rk4(modele, etat, self.commandes[nom], envs[nom], self.dt)
         self.numero_pas += 1
+
+    def _appliquer(self, navire: str, ordres: Mapping[str, float]) -> None:
+        """Ordres appliqués au pas courant (fusionnés avec ceux en cours, propulseurs regroupés) et journalisés."""
+        commandes = self.commandes[navire].avec(ordres)
+        # J6a : commande commune des propulseurs d'étrave (propulseurs hors service ramenés à 0).
+        regroupes = regrouper_propulseurs(self.modeles[navire], commandes.ordres)
+        self.commandes[navire] = commandes if regroupes is commandes.ordres else Commandes(regroupes)
+        self.journal.append(EntreeJournal(self.numero_pas, navire, ordres))
 
     # --- Sauvegarde et restauration (retour arrière, prédicteur) ------------------------------
     def instantane(self) -> dict:

@@ -361,6 +361,9 @@ def rejouer(session: Session, jusqu_au_pas: int | None = None, chaque_pas: bool 
     except ValueError as erreur:            # ErreurBibliotheque
         raise ErreurRejeu(f"exercice impossible à reconstruire : {erreur}") from erreur
     monde = exercice.monde
+    # 0.13.2 : les ordres remis à zéro à une libération sont dans le journal, redéposés comme les autres ; le monde ne
+    # les remet pas à zéro de lui-même (une session de la 0.13.0 ou de la 0.13.1 n'en a pas, et se rejoue telle quelle).
+    monde.remise_a_zero_liberation = False
     if monde.dt != float(d["dt"]):
         raise ErreurRejeu(f"pas de la session {d['dt']} s, pas de l'exercice reconstruit {monde.dt} s")
 

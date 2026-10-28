@@ -21,6 +21,11 @@ rejeu (`pytheas.outils.rejouer`) reste donc celui de la 0.12.0, au bit près.
 `en_cours` (boucle physique lancée ; la pause est celle de la boucle). `lancer` : préparation → en cours ; `arreter` :
 en cours → préparation, navires ramenés à leur position de départ.
 
+Scénarios (0.13.2) : la préparation s'enregistre dans `<enregistrements>/scenarios/<nom>.toml`
+(`bibliotheque.dossier_scenarios_enregistres`), jamais dans `bibliotheque/scenarios` (qu'une mise à jour du dossier de
+Pytheas remplace) ; un nom de la bibliothèque est refusé (jamais écrasé). La liste de chargement réunit les deux
+dossiers (`lister_scenarios` : un nom en double désigne le scénario de la bibliothèque).
+
 Un lancement par `--scenario` (essais, sous-commande serveur) construit la salle déjà en cours sur le scénario donné :
 le dossier de session copie alors ce fichier-là, comme en 0.12.0.
 
@@ -43,7 +48,7 @@ from typing import Any, Callable, Mapping, Sequence
 
 from pytheas.commun.bibliotheque import (
     DEBUT_DEFAUT, NOEUD, REGIME_AUTOPROPULSION, RACINE_BIBLIOTHEQUE, ErreurBibliotheque, chemin_scenario,
-    lire_scenario, lister_scenarios,
+    dossier_scenarios_enregistres, lire_scenario, lister_scenarios, lister_scenarios_bibliotheque,
 )
 from pytheas.commun.protocole import (
     COURANT_MAX, EXERCICE_EN_COURS, EXERCICE_PREPARATION, VENT_MAX, VISIBILITE_MAX, VISIBILITE_MIN, angle_0_2pi,
@@ -416,12 +421,16 @@ class Salle:
         self.preparer(preparation_depuis_scenario(nom))
 
     def enregistrer(self, nom: str, titre: str, remplacer: bool) -> Path:
-        """Préparation enregistrée dans bibliotheque/scenarios/<nom>.toml ; rend le chemin."""
+        """Préparation enregistrée dans <enregistrements>/scenarios/<nom>.toml (0.13.2 ; jamais dans la bibliothèque,
+        dont un nom est refusé) ; rend le chemin."""
         if not MOTIF_NOM_SCENARIO.fullmatch(nom):
             raise ErreurPreparation(f"nom de scénario « {nom} » : lettres minuscules sans accent, chiffres et _")
         if not self.preparation["navires"]:
             raise ErreurPreparation("préparation sans navire : rien à enregistrer")
-        chemin = RACINE_BIBLIOTHEQUE / "scenarios" / f"{nom}.toml"
+        if nom in lister_scenarios_bibliotheque():
+            raise ErreurPreparation(f"« {nom} » est un scénario de la bibliothèque, qui n'est jamais remplacé : "
+                                    "choisir un autre nom")
+        chemin = dossier_scenarios_enregistres() / f"{nom}.toml"
         if chemin.exists() and not remplacer:
             raise ErreurPreparation(f"le scénario « {nom} » existe déjà (cocher « remplacer » pour l'écraser)")
         preparation = {**self.preparation, "titre": titre or self.preparation["titre"]}

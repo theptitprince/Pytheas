@@ -35,6 +35,9 @@
 # ouverts). Redessiné seulement quand une valeur montrée change.
 # Fenêtre conning (0.13.1, demande d'ETDEL : « la fenêtre conning devrait ressembler au pupitre ») : le poste place le
 # pupitre dans sa console (`plein`) ; il y est toujours affiché, centré et agrandi pour la remplir, sans rappel de Tab.
+# Lecture seule (0.13.2, fenêtre vue 3D : seules les fenêtres tout-en-un et conning donnent des ordres) : le pupitre
+# montre les ordres en cours (publiés par le serveur) et les valeurs réelles, titre « PUPITRE — AFFICHAGE » ; clics et
+# molette sur les organes sont sans effet (la molette ne passe pas non plus à la vue), curseur ordinaire.
 class_name Pupitre
 extends Control
 
@@ -80,6 +83,13 @@ var touche := "Tab"
 var affiche := false
 ## Fenêtre conning : pupitre seul dans sa console, centré, agrandi pour la remplir, toujours affiché (Tab sans effet).
 var plein := false
+## 0.13.2 : fenêtre qui affiche seulement (vue 3D) : ordres en cours montrés, aucun ordre donné (posé par le poste).
+var lecture_seule := false:
+	set(valeur):
+		lecture_seule = valeur
+		mouse_default_cursor_shape = Control.CURSOR_ARROW if valeur else Control.CURSOR_POINTING_HAND
+		_dessine = []
+		queue_redraw()
 
 var _description: Protocole.DescriptionNavire = null
 var _etat: Protocole.EtatNavire = null
@@ -196,7 +206,7 @@ func _gui_input(event: InputEvent) -> void:
 	if bouton == null or bouton.button_index != MOUSE_BUTTON_LEFT:
 		return   # bouton droit, glissé : à la carte
 	accept_event()
-	if not bouton.pressed or commandes == null or not commandes.actif():
+	if not bouton.pressed or lecture_seule or commandes == null or not commandes.actif():
 		return
 	_dernier_clic = bouton.position
 	for cible in _cibles:
@@ -212,7 +222,7 @@ func _molette(bouton: InputEventMouseButton) -> void:
 	for zone in _zones_molette:
 		if (zone["rect"] as Rect2).has_point(bouton.position):
 			accept_event()
-			if bouton.pressed and commandes != null and commandes.actif():
+			if bouton.pressed and not lecture_seule and commandes != null and commandes.actif():
 				var crans := commandes.crans_molette(bouton)
 				for i in absi(crans):
 					(zone["action"] as Callable).call(signi(crans), bouton.shift_pressed)
@@ -229,7 +239,8 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, taille), Color(Habillage.FOND_ETIQUETTE, 0.9))
 	draw_rect(Rect2(Vector2.ZERO, taille), Habillage.BORDURE, false, 1.0)
 	var police := get_theme_default_font()
-	_texte(police, Vector2(MARGE, MARGE + 13.0), "PUPITRE", 13, Habillage.ACCENT)
+	_texte(police, Vector2(MARGE, MARGE + 13.0), "PUPITRE — AFFICHAGE" if lecture_seule else "PUPITRE", 13,
+			Habillage.ACCENT)
 	if not touche.is_empty() and not plein:
 		var rappel := "%s  masquer" % touche
 		var largeur := police.get_string_size(rappel, HORIZONTAL_ALIGNMENT_LEFT, -1, Habillage.TAILLE_LEGENDE).x
@@ -645,8 +656,9 @@ func _dessiner_en_service(police: Font, x: float, y: float, nombre: int) -> void
 
 # --- Aides -------------------------------------------------------------------------------------------------
 
+## Valeurs voulues montrées : commandes actives, ou lecture seule (ordres en cours publiés par le serveur).
 func _actif() -> bool:
-	return commandes != null and commandes.actif()
+	return commandes != null and (commandes.actif() or lecture_seule)
 
 
 func _pas_variable() -> bool:
@@ -827,7 +839,7 @@ func _valeurs_centrees(police: Font, milieu: float, y: float, voulue: String, re
 
 ## Valeurs montrées : le pupitre n'est redessiné que si l'une change.
 func _valeurs() -> Array:
-	var valeurs := [_description, _actif(), touche, size, plein]
+	var valeurs := [_description, _actif(), touche, size, plein, lecture_seule]
 	if _actif():
 		valeurs.append(commandes.barre_voulue())
 		for i in _safrans().size():

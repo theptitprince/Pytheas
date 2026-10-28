@@ -18,7 +18,9 @@
 # salle (état de l'exercice, préparation, cabines) ; quand la préparation change, il renvoie zone, navires et salle en
 # cours de session : ils sont acceptés et réémis (zone_recue, navires_recus, salle_recue). Une cabine change de navire
 # par choisir_navire (message cabine ; l'accusé porte le navire retenu, navire_conduit le suit) ; l'instructeur envoie
-# preparation, exercice, liberer, scenario.
+# preparation, exercice, liberer, scenario ; 0.13.2 : arret_serveur ; écran d'accueil d'une cabine : bonjour sans navire
+# (sans_navire), puis navire et rôle de la fenêtre par le message cabine. Un refus (fenêtre tout-en-un exclusive, poste
+# instructeur déjà connecté) ferme la session avec son motif (dernier_echec), que le poste affiche.
 #
 # Rien n'est bloquant (§ 4.8 : l'affichage ne gèle jamais) : sockets non bloquantes interrogées dans
 # _process, envois TCP par un tampon vidé au rythme que la socket accepte, lecture bornée par image,
@@ -85,6 +87,9 @@ var role := Protocole.ROLE_CABINE
 var cle := ""
 var navire_demande := ""
 var fenetre := Protocole.FENETRE_DEFAUT
+## 0.13.2 : écran d'accueil ouvert : le bonjour demande « aucun navire » (navire "") et la fenêtre choisit ensuite son
+## navire et son rôle par le message cabine ; la session n'occupe ainsi aucun navire avant l'embarquement.
+var sans_navire := false
 ## J6a : navire conduit par cette session (bienvenue.navire_joue, puis salle.navire et l'accusé d'un message cabine) ;
 ## "" : aucun.
 var navire_conduit := ""
@@ -158,12 +163,23 @@ func envoyer_ordres(navire: String, ordres: Dictionary) -> int:
 	return _envoyer_avec_id(Protocole.ordres(_prochain_id, navire, ordres))
 
 
-## J6a, cabine : demande à conduire le navire `navire` ; rend l'id du message, ou −1 s'il n'est pas envoyé.
-func choisir_navire(navire: String) -> int:
+## J6a, cabine : demande à conduire le navire `navire` ; 0.13.2 : avec le rôle de la fenêtre `nouvelle_fenetre` s'il
+## est donné (écran d'accueil ; il devient celui du bonjour d'une reconnexion) ; rend l'id du message, ou −1.
+func choisir_navire(navire: String, nouvelle_fenetre := "") -> int:
 	if not session_etablie() or navire.is_empty():
 		return -1
 	navire_demande = navire
-	return _envoyer_avec_id(Protocole.cabine(_prochain_id, navire))
+	if not nouvelle_fenetre.is_empty():
+		fenetre = nouvelle_fenetre
+	sans_navire = false
+	return _envoyer_avec_id(Protocole.cabine(_prochain_id, navire, nouvelle_fenetre))
+
+
+## 0.13.2, instructeur : demande l'arrêt du serveur ; rend l'id, ou −1.
+func arreter_serveur() -> int:
+	if not session_etablie():
+		return -1
+	return _envoyer_avec_id(Protocole.arret_serveur(_prochain_id))
 
 
 ## J6a, instructeur : préparation de l'exercice ; rend l'id du message, ou −1.
@@ -380,7 +396,8 @@ func _commencer_presentation() -> void:
 	_reinitialiser_session()
 	_echeance_ms = Time.get_ticks_msec() + roundi(DELAI_PRESENTATION * 1000.0)
 	_changer_etat(PRESENTATION, "présentation à %s…" % _cible())
-	_a_envoyer.append_array(Protocole.encoder_ligne(Protocole.bonjour(version, role, cle, navire_demande, fenetre)))
+	_a_envoyer.append_array(Protocole.encoder_ligne(Protocole.bonjour(version, role, cle, navire_demande, fenetre,
+			sans_navire)))
 	_vider_envoi()
 
 

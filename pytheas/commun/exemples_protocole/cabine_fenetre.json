@@ -1,0 +1,10 @@
+{
+  "description": "0.13.2 : une fenêtre embarque depuis l'écran d'accueil : navire et rôle de la fenêtre",
+  "trame": "{\"type\":\"cabine\",\"id\":4,\"navire\":\"eflexer\",\"fenetre\":\"conning\"}",
+  "lu": {
+    "fenetre": "conning",
+    "id": 4.0,
+    "navire": "eflexer",
+    "type": "cabine"
+  }
+}

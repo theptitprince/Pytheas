@@ -8,7 +8,14 @@
 # (passerelle 3D, pupitre vu du haut par Tab, mini-carte F4) ; ecdis et radar : rôles à venir (0.13.1 : l'ECDIS de la
 # 0.13.0, simple carte, n'en était pas un), la fenêtre le dit et ne donne aucun ordre. Le navire suivi est celui que le serveur attribue à la session (bienvenue, salle, accusé
 # d'un message cabine) : --navire, sinon le premier navire attribué à une cabine ; plusieurs fenêtres peuvent suivre
-# le même navire (le serveur applique leurs ordres dans l'ordre d'arrivée). Bandeau : état de l'exercice
+# le même navire (le serveur applique leurs ordres dans l'ordre d'arrivée).
+# 0.13.2 (décisions d'ETDEL) : seules les fenêtres tout-en-un et conning donnent des ordres (role_conduit) ; la vue 3D
+# affiche seulement : touches de conduite sans effet, pupitre (Tab) en lecture seule, marqué « AFFICHAGE », clics et
+# molette sans effet ; sondeur : rôle à venir (J7), comme l'ECDIS et le radar. Une fenêtre tout-en-un est seule sur
+# son navire : un refus du serveur (bonjour, ou message cabine de l'écran d'accueil) est affiché en clair, sur le
+# message de connexion ou sur l'écran d'accueil rouvert. L'écran d'accueil se présente sans navire (la session n'en
+# occupe aucun) et envoie navire et rôle par le message cabine. Navire libéré par l'instructeur : le serveur remet ses
+# ordres à zéro, et les valeurs voulues de la fenêtre aussi, au même état publié (pas de saut au premier ordre). Bandeau : état de l'exercice
 # (préparation, en cours, pause) ; commandes actives seulement exercice en cours, navire non figé ; navire figé :
 # bandeau rouge avec la cause, jusqu'à sa libération par l'instructeur ; aucun navire attribué : message d'attente.
 #
@@ -131,7 +138,8 @@ const AIDE := [
 	[["aide"], "Afficher, masquer cette aide"],
 	["Échap", "Masquer cette aide"],
 ]
-## J6a : actions de la table qui donnent un ordre au navire (sans effet dans une fenêtre ECDIS).
+## J6a : actions de la table qui donnent un ordre au navire (0.13.2 : sans effet hors des fenêtres tout-en-un et
+## conning).
 const PREFIXES_ORDRES: Array[String] = ["barre_", "transmetteur", "propulseur", "safran_", "drapeau_"]
 const PROPULSEUR_ESSAI := 0.3           # fraction, propulseurs d'essai (--ordres-essai), vers tribord
 const DUREE_NOTIFICATION := 6.0        # s
@@ -189,6 +197,9 @@ var _ordres_essai := {}                 # ordres d'essai envoyés (journal de l'
 var _salle: Protocole.Salle = null
 var _navire_lie := "-"                  # "-" : aucun encore lié ; "" : aucun navire attribué à la session
 var _choix_envoye := ""                 # navire demandé par un message cabine pas encore accusé
+var _navire_refuse := ""                # 0.13.2 : navire dont le choix automatique a été refusé (pas redemandé)
+var _motif_refus := ""                  # 0.13.2 : motif du dernier refus d'un choix de navire (message d'attente)
+var _par_accueil := false               # 0.13.2 : fenêtre embarquée par l'écran d'accueil (rouvert sur un refus)
 var role := Protocole.FENETRE_TOUT_EN_UN
 var _accueil: Accueil = null
 var _etat_exercice: Label
@@ -271,7 +282,7 @@ func _ready() -> void:
 	print("PHILEAS %s — cabine, fenêtre %s ; serveur %s, port TCP %d" % [
 		ProjectSettings.get_setting("application/config/version", ""), role, _arguments.serveur, _arguments.port_tcp])
 	if role == Protocole.FENETRE_RADAR:
-		print("PHILEAS rôle radar : à venir (client radar des jalons J8 et suivants), pas encore disponible")
+		print("PHILEAS rôle radar : à venir (client radar du jalon J18), pas encore disponible")
 	elif connexion_automatique and (_arguments.aucune_option or _arguments.accueil):
 		ouvrir_accueil()
 	elif connexion_automatique:
@@ -350,9 +361,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		executer(action)
 
 
-## Exécute une action de la table des touches ; une fenêtre d'un rôle à venir (ECDIS, radar) ne donne aucun ordre.
+## Exécute une action de la table des touches ; 0.13.2 : seules les fenêtres tout-en-un et conning donnent des ordres
+## (vue 3D, et rôles à venir : ECDIS, radar, sondeur).
 func executer(action: String) -> void:
-	if role_a_venir(role) and est_ordre(action):
+	if not role_conduit(role) and est_ordre(action):
 		return
 	match action:
 		"barre_babord_1":
@@ -583,6 +595,10 @@ func _sur_etat(etat: Protocole.Etat) -> void:
 	_pupitre.afficher_etat(navire)
 	_manoeuvre.afficher_etat(navire)
 	_commandes.afficher_etat(etat, navire)
+	if navire != null and _commandes_figees and not navire.fige():
+		# 0.13.2 : navire libéré par l'instructeur : ordres remis à zéro par le serveur, valeurs voulues ici aussi.
+		_commandes.remettre_a_zero()
+		_notifier("Navire libéré par l'instructeur : ordres remis à zéro (Stop, barre et propulseurs à zéro)")
 	if _pause_publiee != etat.pause or (navire != null and navire.fige()) != _commandes_figees:
 		_pause_publiee = etat.pause
 		_commandes_figees = navire != null and navire.fige()
@@ -614,7 +630,17 @@ func _sur_accuse(accuse: Protocole.Accuse) -> void:
 
 
 func _sur_erreur(erreur: Protocole.ErreurServeur) -> void:
-	_choix_envoye = ""
+	if not _choix_envoye.is_empty():
+		# 0.13.2 : choix du navire refusé (fenêtre tout-en-un exclusive…) : dit en clair, jamais redemandé tout seul.
+		_navire_refuse = _choix_envoye
+		_motif_refus = erreur.message
+		_choix_envoye = ""
+		if _par_accueil:
+			_client.sans_navire = true             # une reconnexion se présente sans navire, comme l'accueil
+			_client.navire_demande = ""
+			ouvrir_accueil()
+			_accueil.afficher_refus(erreur.message)
+		_rafraichir_connexion()
 	_notifier("Message refusé par le serveur : " + erreur.message)
 
 
@@ -671,13 +697,21 @@ func _rafraichir_connexion() -> void:
 	var detail := %DetailMessage as Label
 	if role_a_venir(role):
 		titre.text = "Rôle %s : à venir" % texte_role(role).trim_suffix(" (à venir)")
-		detail.text = ("Le client radar (vidéo brute calculée par le serveur, ARPA) viendra avec les jalons J8 et " +
-				"suivants." if role == Protocole.FENETRE_RADAR else "La fenêtre ECDIS (carte électronique et ses " +
-				"fonctions) viendra dans un jalon ultérieur.") + "\nRôles disponibles : tout_en_un, conning, vue3d."
+		var prevu := "La fenêtre ECDIS (carte électronique et ses fonctions) viendra dans un jalon ultérieur."
+		if role == Protocole.FENETRE_RADAR:
+			prevu = "Le client radar (vidéo brute calculée par le serveur, ARPA) viendra avec le jalon J18."
+		elif role == Protocole.FENETRE_SONDEUR:
+			prevu = ("Le sondeur (profondeur, historique du fond, alarmes réglées par l'élève) viendra avec le jalon " +
+					"J7 ; en attendant, la case FOND du conning donne la sonde sous quatre tirants d'eau.")
+		detail.text = prevu + "\nRôles disponibles : tout_en_un, conning (ils conduisent), vue3d (affichage)."
 		return
 	if attente_navire:
-		titre.text = "En attente d'un navire"
+		titre.text = "En attente d'un navire" if _motif_refus.is_empty() else "Navire refusé par le serveur"
 		detail.text = texte_attente_navire(_salle, _client.navire_demande)
+		if not _motif_refus.is_empty():
+			detail.text = "%s.
+
+%s" % [_majuscule(_motif_refus), conseil_refus(_motif_refus)]
 		return
 	var echec := _client.dernier_echec
 	if etat == ClientPytheas.PRESENTATION:
@@ -697,12 +731,28 @@ func _rafraichir_connexion() -> void:
 		var attente := ceili(_client.secondes_avant_essai())
 		if etat == ClientPytheas.HORS_LIGNE and attente > 0:
 			essai = "Nouvel essai dans %d s" % attente
+		if echec.begins_with("refusé"):
+			# 0.13.2 : refus du serveur (fenêtre tout-en-un exclusive…) : le motif en clair, et que faire.
+			detail.text = "%s.
+
+%s
+%s ; essais toutes les %d s." % [_majuscule(echec), conseil_refus(echec), essai,
+					roundi(ClientPytheas.DELAI_RECONNEXION)]
+			return
 		var compte := "" if _client.echecs_consecutifs < 2 else " (%d essais sans réponse)" % _client.echecs_consecutifs
 		var demarrer := ("Pytheas.exe sur le poste de l'instructeur (serveur et poste instructeur)"
 				if version_exportee
 				else "lancer_pytheas.bat (serveur et poste instructeur),\nou python -m pytheas.serveur --scenario essai_libre")
 		detail.text = "%s.\n%s ; essais toutes les %d s%s.\n\nPour démarrer un exercice : %s" % [
 				_majuscule(echec), essai, roundi(ClientPytheas.DELAI_RECONNEXION), compte, demarrer]
+
+
+## 0.13.2 : que faire après un refus du serveur (motif du refus).
+static func conseil_refus(motif: String) -> String:
+	if motif.contains("tout-en-un"):
+		return ("Une fenêtre tout-en-un est seule sur son navire : fermer l'autre fenêtre, ou ouvrir celle-ci dans un " +
+				"autre rôle (conning, vue 3D) ou sur un autre navire.")
+	return "Voir le poste de l'instructeur."
 
 
 ## s sans état au-delà desquelles la réception est signalée : ETATS_ABSENTS, ou 3 périodes de
@@ -972,7 +1022,7 @@ func _sur_salle(salle: Protocole.Salle) -> void:
 		_accueil.afficher_salle(salle)
 	elif _client.navire_conduit.is_empty() and _choix_envoye.is_empty():
 		var voulu := navire_automatique(salle, _client.navire_demande)
-		if not voulu.is_empty():
+		if not voulu.is_empty() and voulu != _navire_refuse and not _client.sans_navire:
 			_choix_envoye = voulu
 			_client.choisir_navire(voulu)
 	_rafraichir_exercice()
@@ -997,6 +1047,9 @@ func _lier_navire() -> void:
 	if nom == _navire_lie:
 		return
 	_navire_lie = nom
+	if not nom.is_empty():
+		_motif_refus = ""
+		_navire_refuse = ""
 	_commandes_figees = false
 	_texte_fige = ""
 	_interpolateur.vider()
@@ -1018,11 +1071,11 @@ func _lier_navire() -> void:
 
 
 ## Commandes actives : session établie, navire décrit, exercice en cours (salle ; un serveur sans salle compte comme
-## en cours) et navire non figé ; jamais dans une fenêtre d'un rôle à venir (ECDIS, radar).
+## en cours) et navire non figé ; 0.13.2 : seulement dans une fenêtre qui conduit (tout-en-un, conning).
 func _activer_commandes() -> void:
 	var en_cours := _salle == null or _salle.en_cours()
 	_commandes.activer(_client.session_etablie() and _description != null and en_cours and not _commandes_figees
-			and not role_a_venir(role))
+			and role_conduit(role))
 
 
 ## État de l'exercice dans le bandeau : préparation, en cours, pause ; navire suivi et sa cabine.
@@ -1082,12 +1135,22 @@ static func texte_role(nom_role: String) -> String:
 			return "vue 3D"
 		Protocole.FENETRE_RADAR:
 			return "radar (à venir)"
+		Protocole.FENETRE_SONDEUR:
+			return "sondeur (à venir)"
 	return "tout-en-un"
 
 
-## Rôles à venir (0.13.1) : ECDIS et radar ; la fenêtre affiche un message et ne donne aucun ordre.
+## Rôles à venir (0.13.1) : ECDIS et radar ; 0.13.2 : sondeur (J7) ; la fenêtre affiche un message et ne donne aucun
+## ordre.
 static func role_a_venir(nom_role: String) -> bool:
-	return nom_role == Protocole.FENETRE_ECDIS or nom_role == Protocole.FENETRE_RADAR
+	return nom_role == Protocole.FENETRE_ECDIS or nom_role == Protocole.FENETRE_RADAR \
+			or nom_role == Protocole.FENETRE_SONDEUR
+
+
+## 0.13.2 (décision d'ETDEL) : vrai pour une fenêtre qui donne des ordres (tout-en-un, conning) ; les autres
+## affichent seulement.
+static func role_conduit(nom_role: String) -> bool:
+	return Protocole.FENETRES_CONDUITE.has(nom_role)
 
 
 ## Disposition selon le rôle de la fenêtre : tout_en_un (tout), conning (pupitre en grand dans la console, conning à
@@ -1104,6 +1167,7 @@ func appliquer_role(nom_role: String) -> void:
 	_manoeuvre.visible = nom_role == Protocole.FENETRE_TOUT_EN_UN
 	panneau.visible = nom_role == Protocole.FENETRE_TOUT_EN_UN or conning
 	_commandes.visible = not conning
+	_pupitre.lecture_seule = not role_conduit(nom_role)
 	_placer_pupitre(conning, a_venir)
 	if nom_role == Protocole.FENETRE_VUE3D and not mode_passerelle:
 		basculer_passerelle(true)
@@ -1156,6 +1220,7 @@ func _placer_pupitre(conning: bool, a_venir: bool) -> void:
 
 ## Écran d'accueil (Phileas lancé sans option) : adresse du serveur, puis navire et rôle.
 func ouvrir_accueil() -> void:
+	_par_accueil = true
 	if _accueil == null:
 		_accueil = Accueil.new()
 		_accueil.name = "Accueil"
@@ -1163,8 +1228,17 @@ func ouvrir_accueil() -> void:
 		_accueil.connexion_demandee.connect(_sur_connexion_demandee)
 		_accueil.embarquement_demande.connect(_sur_embarquement)
 	_accueil.ouvrir(_arguments.serveur, _arguments.port_tcp, _arguments.accueil)
-	if _arguments.accueil and connexion_automatique:
-		_sur_connexion_demandee(_arguments.serveur, _arguments.port_tcp)    # --accueil : connecté d'office (essais)
+	_accueil.choisir_role(role)
+	if _client.session_etablie():
+		# Rouvert après un refus : session ouverte, étape du navire et du rôle directement.
+		if _salle != null:
+			_accueil.afficher_salle(_salle)
+	else:
+		# 0.13.2 : session sans navire jusqu'à l'embarquement (aucun navire occupé, aucun refus à l'arrivée).
+		_client.sans_navire = true
+		_client.navire_demande = ""
+		if _arguments.accueil and connexion_automatique:
+			_sur_connexion_demandee(_arguments.serveur, _arguments.port_tcp)    # --accueil : connecté d'office (essais)
 	_rafraichir_connexion()
 
 
@@ -1181,10 +1255,12 @@ func _sur_embarquement(navire: String, nom_role: String) -> void:
 	_accueil = null
 	if navire.is_empty():
 		return
-	_client.navire_demande = navire
-	if navire != _client.navire_conduit:
-		_choix_envoye = navire
-		_client.choisir_navire(navire)
+	_motif_refus = ""
+	_navire_refuse = ""
+	# 0.13.2 : navire et rôle de la fenêtre partent ensemble (message cabine) ; le serveur applique la règle de la
+	# fenêtre tout-en-un exclusive et peut refuser (écran d'accueil rouvert, avec le motif).
+	_choix_envoye = navire
+	_client.choisir_navire(navire, nom_role)
 	_rafraichir_connexion()
 
 
