@@ -41,6 +41,15 @@ Principe technique : **Python calcule, Godot affiche.** Tout passe par le résea
 
 Version actuelle : 0.11.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
 
+| Carte 2D et conning (KVLCC2 dans le chenal dragué) | Passerelle 3D et mini-carte ECDIS (ferry E-Flexer) |
+|---|---|
+| ![Carte 2D, sondes, isobathes et conning](illustrations/carte_2d_conning.png) | ![Passerelle 3D, port fictif de la zone d'essai, mini-carte et plan des points de vue](illustrations/passerelle_3d_mini_carte.png) |
+
+![Vue de l'aileron tribord, timonerie sommaire](illustrations/passerelle_3d_aileron.png)
+
+*Captures de la version 0.11.0 sur la zone d'essai, entièrement fictive. La vue 3D est encore volontairement simple :
+elle sera reprise dans un prochain jalon.*
+
 ## Sommaire
 
 - [1. Les composants](#1-les-composants)

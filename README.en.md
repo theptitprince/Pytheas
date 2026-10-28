@@ -41,6 +41,15 @@ single PC.
 
 Current version: 0.11.0 — the release history is in [CHANGELOG.md](CHANGELOG.md) (in French).
 
+| 2D chart and conning (KVLCC2 in the dredged channel) | 3D bridge and ECDIS mini-chart (E-Flexer ferry) |
+|---|---|
+| ![2D chart, soundings, depth contours and conning](illustrations/carte_2d_conning.png) | ![3D bridge, fictitious port of the test area, mini-chart and viewpoint plan](illustrations/passerelle_3d_mini_carte.png) |
+
+![View from the starboard bridge wing, basic wheelhouse](illustrations/passerelle_3d_aileron.png)
+
+*Screenshots of version 0.11.0 on the test area, which is entirely fictitious. The 3D view is deliberately simple for
+now; a later milestone will improve it.*
+
 ## Contents
 
 - [1. Components](#1-components)
