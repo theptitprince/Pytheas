@@ -59,7 +59,8 @@
 # puis dès que ce poste n'a rien changé depuis DELAI_SYNCHRONISATION s (ordres d'un autre poste,
 # bornage du serveur), à condition qu'un pas ait été calculé depuis : le serveur applique les ordres
 # au début du pas suivant (§ 4.8) ; en pause il les garde, et l'état publié montre encore les anciens,
-# qui ne doivent pas effacer ceux de ce poste. Tout est désactivé tant que la session n'est pas établie.
+# qui ne doivent pas effacer ceux de ce poste. Tout est désactivé tant que la session n'est pas établie. 0.13.2 : navire
+# libéré par l'instructeur : valeurs voulues remises à zéro (remettre_a_zero), comme les ordres par le serveur.
 class_name Commandes
 extends VBoxContainer
 
@@ -347,6 +348,20 @@ func activer(actif: bool) -> void:
 		_modes_a_envoyer.fill(false)
 		_propulseur_a_envoyer = false
 		_en_service_a_envoyer = false
+	_rafraichir()
+
+
+## 0.13.2 (décision d'ETDEL) : navire libéré par l'instructeur : le serveur a remis ses ordres à zéro au pas de la
+## libération ; les valeurs voulues de ce poste aussi, sans rien envoyer (pas de saut au premier ordre suivant) :
+## barre et safrans à 0, leviers à 0 (Stop, levier ou pas nul), propulseurs à 0 ; mode, drapeaux et nombre de
+## propulseurs en service inchangés.
+func remettre_a_zero() -> void:
+	_barres.fill(0.0)
+	_leviers.fill(0.0)
+	_propulseur = 0.0
+	_barres_a_envoyer.fill(false)
+	_leviers_a_envoyer.fill(false)
+	_propulseur_a_envoyer = false
 	_rafraichir()
 
 

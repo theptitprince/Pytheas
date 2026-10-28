@@ -13,6 +13,11 @@
 # panneau de droite : exercice (zone, scénario à charger, enregistrement de la préparation), navires de la préparation
 # (ajout depuis la bibliothèque, retrait, cap et vitesse initiale, cabine attribuée ; un clic gauche sur la carte place
 # le navire choisi pendant la préparation), navires figés (Libérer) et cabines connectées.
+# 0.13.2 (décisions d'ETDEL) : fermer ce poste n'arrête plus le serveur (l'exercice continue ; le serveur le rouvre sur
+# Entrée dans sa console, avec une nouvelle clé) ; le bouton « Arrêter le serveur » (bandeau, à droite), après
+# confirmation, demande l'arrêt du serveur (message arret_serveur) ; le poste se ferme quand le serveur s'arrête à sa
+# demande. Un seul poste instructeur à la fois : un second est refusé par le serveur, et le bandeau le dit. Les
+# scénarios enregistrés vont dans enregistrements/scenarios (jamais dans la bibliothèque, qu'une mise à jour remplace).
 #
 # Python calcule, Godot affiche : le poste ne tient qu'une copie de la préparation du serveur (salle.preparation) ;
 # chaque changement part en entier dans un message preparation (positions par n et e : le serveur calcule lat et lon) et
@@ -76,6 +81,10 @@ var _heure: Label
 var _bouton_lancer: Button
 var _bouton_pause: Button
 var _bouton_arreter: Button
+var _bouton_arreter_serveur: Button        # 0.13.2
+var _confirmation_arret: ConfirmationDialog
+var _id_arret_serveur := -1
+var arret_serveur_accepte := false
 var _accelerations: OptionButton
 var _zones: OptionButton
 var _scenarios: OptionButton
@@ -97,6 +106,7 @@ var _bouton_debut: Button
 var _figes: VBoxContainer
 var _cabines: Label
 var _texte_notification: Label
+var _message_refus: Label                  # 0.13.2 : refus du serveur (second poste instructeur), sur la carte
 var _id_environnement_essai := -1
 var _maj_en_cours := false             # remplissage des contrôles depuis la salle : leurs signaux ne renvoient rien
 
@@ -131,7 +141,7 @@ func _ready() -> void:
 	client.salle_recue.connect(_sur_salle)
 	client.accuse_recu.connect(_sur_accuse)
 	client.erreur_recue.connect(_sur_erreur)
-	client.fin_recue.connect(func(m: String) -> void: notifier("Serveur arrêté" + ("" if m.is_empty() else " : " + m)))
+	client.fin_recue.connect(_sur_fin)
 	environnement.client = client
 	if connexion_automatique:
 		client.cle = arguments.lire_cle()
@@ -182,6 +192,11 @@ func _construire() -> void:
 	_voyant = _etiquette("●")
 	ligne.add_child(_voyant)
 	_connexion = _etiquette("Connexion…")
+	# 0.13.2 : un motif long (refus) ne pousse pas les boutons hors de la fenêtre ; il est en entier sur la carte.
+	_connexion.clip_text = true
+	_connexion.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_connexion.custom_minimum_size = Vector2(200.0, 0.0)
+	_connexion.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	ligne.add_child(_connexion)
 	var titre := _etiquette("POSTE INSTRUCTEUR — vue en vérité")
 	titre.add_theme_color_override("font_color", Habillage.ACCENT)
@@ -210,6 +225,19 @@ func _construire() -> void:
 	_heure = _etiquette("--:--:--")
 	_heure.add_theme_font_size_override("font_size", 20)
 	ligne.add_child(_heure)
+	_bouton_arreter_serveur = _bouton("Arrêter le serveur", demander_arret_serveur)
+	_bouton_arreter_serveur.tooltip_text = ("Arrêter le serveur de simulation (après confirmation). Fermer ce poste, lui, " +
+			"n'arrête pas le serveur : Entrée dans la console du serveur le rouvre.")
+	ligne.add_child(_bouton_arreter_serveur)
+	_confirmation_arret = ConfirmationDialog.new()
+	_confirmation_arret.name = "ConfirmationArret"
+	_confirmation_arret.title = "Arrêter le serveur"
+	_confirmation_arret.dialog_text = ("Arrêter le serveur de simulation ?\nL'exercice en cours s'arrête et toutes les " +
+			"cabines sont déconnectées.")
+	_confirmation_arret.ok_button_text = "Arrêter le serveur"
+	_confirmation_arret.cancel_button_text = "Annuler"
+	_confirmation_arret.confirmed.connect(confirmer_arret_serveur)
+	add_child(_confirmation_arret)
 
 	# Corps : carte, environnement, panneau.
 	var corps := HBoxContainer.new()
@@ -227,6 +255,17 @@ func _construire() -> void:
 	_texte_notification.visible = false
 	carte.add_child(_texte_notification)
 	_texte_notification.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_message_refus = _etiquette("")
+	_message_refus.name = "MessageRefus"
+	_message_refus.theme_type_variation = &"Badge"
+	_message_refus.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_message_refus.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_message_refus.visible = false
+	carte.add_child(_message_refus)
+	_message_refus.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_message_refus.offset_left = 24.0
+	_message_refus.offset_right = -24.0
+	_message_refus.offset_top = 120.0
 	_texte_notification.position.y -= 60.0
 	environnement = Environnement.new()
 	environnement.name = "Environnement"
@@ -271,7 +310,8 @@ func _construire() -> void:
 	_remplacer.focus_mode = Control.FOCUS_NONE
 	ligne_enregistrer.add_child(_remplacer)
 	_bouton_enregistrer = _bouton("Enregistrer", _enregistrer_scenario)
-	_bouton_enregistrer.tooltip_text = "Enregistrer la situation de départ comme scénario (bibliotheque/scenarios)"
+	_bouton_enregistrer.tooltip_text = ("Enregistrer la situation de départ comme scénario (enregistrements/scenarios ; " +
+			"jamais dans la bibliothèque, dont les noms sont refusés)")
 	ligne_enregistrer.add_child(_bouton_enregistrer)
 	colonne.add_child(ligne_enregistrer)
 	_titre_scenario = LineEdit.new()
@@ -421,6 +461,8 @@ func _sur_salle(nouvelle: Protocole.Salle) -> void:
 
 func _sur_accuse(accuse: Protocole.Accuse) -> void:
 	environnement.recevoir_accuse(accuse)
+	if accuse.id == _id_arret_serveur and _id_arret_serveur >= 0:
+		arret_serveur_accepte = true
 	if accuse.id == _id_environnement_essai and accuse.environnement != null:
 		var r := accuse.environnement
 		print("INSTRUCTEUR environnement d'essai accusé (id %d) : vent=%.6f/%.6f courant=%.6f/%.6f" % [accuse.id,
@@ -598,6 +640,30 @@ func _enregistrer_scenario() -> void:
 	print("INSTRUCTEUR préparation enregistrée comme scénario %s" % nom)
 
 
+# --- Arrêt du serveur (0.13.2) -------------------------------------------------------------------------------
+
+## Bouton « Arrêter le serveur » : demande de confirmation.
+func demander_arret_serveur() -> void:
+	if not client.session_etablie():
+		return
+	_confirmation_arret.popup_centered()
+
+
+## Confirmé : le serveur est prié de s'arrêter (accusé, puis fin à tous les clients).
+func confirmer_arret_serveur() -> void:
+	_id_arret_serveur = client.arreter_serveur()
+	if _id_arret_serveur >= 0:
+		print("INSTRUCTEUR arrêt du serveur demandé")
+		notifier("Arrêt du serveur demandé…")
+
+
+func _sur_fin(motif: String) -> void:
+	notifier("Serveur arrêté" + ("" if motif.is_empty() else " : " + motif))
+	if arret_serveur_accepte:
+		print("INSTRUCTEUR serveur arrêté à la demande du poste : fermeture")
+		_quitter()
+
+
 # --- Exercice ---------------------------------------------------------------------------------------------
 
 func _commander(action: String) -> void:
@@ -667,6 +733,7 @@ func _rafraichir() -> void:
 			_cabine, _bouton_retirer, _debut, _bouton_debut]:
 		_activer(controle, modifiable)
 	_activer(_bouton_enregistrer, salle != null and client.session_etablie())
+	_activer(_bouton_arreter_serveur, client.session_etablie())
 	_aide_placement.text = ("Clic gauche sur la carte : place le navire choisi." if modifiable
 			else "Exercice en cours : la préparation est figée (Arrêter pour la changer).")
 	# Cabines.
@@ -742,6 +809,15 @@ func _rafraichir_connexion() -> void:
 	else:
 		_voyant.add_theme_color_override("font_color", Habillage.ALERTE)
 		_connexion.text = "Hors ligne — " + client.dernier_echec
+	_connexion.tooltip_text = _connexion.text
+	var refuse := client.etat_connexion != ClientPytheas.ETABLIE and client.dernier_echec.begins_with("refusé")
+	_message_refus.visible = refuse
+	if refuse:
+		_message_refus.text = "Poste instructeur %s." % client.dernier_echec
+		if client.dernier_echec.contains("déjà connecté"):
+			_message_refus.text += ("
+Un seul poste instructeur à la fois : fermer l'autre poste ; celui-ci se " +
+					"connectera dès qu'il sera libre.")
 
 
 static func _remplir(liste: OptionButton, elements: Array[Dictionary], cle: String, cle_titre: String,

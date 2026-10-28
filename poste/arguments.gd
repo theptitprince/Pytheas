@@ -6,8 +6,9 @@
 #   --plein-ecran          démarre en plein écran
 #   --quitter-apres S      essais automatiques : quitte après S s d'horloge, avec une ligne de bilan
 #   --ordres-essai         essais automatiques : envoie une barre et un régime fixes à l'ouverture de session
-#   --role ROLE            (J6a) rôle de la fenêtre de cabine : tout_en_un (défaut), conning, vue3d ; ecdis et
-#                          radar : rôles à venir (0.13.1), pas encore disponibles
+#   --role ROLE            (J6a) rôle de la fenêtre de cabine : tout_en_un (défaut), conning, vue3d ; ecdis,
+#                          radar et (0.13.2) sondeur : rôles à venir ; 0.13.2 : seuls tout_en_un et conning
+#                          conduisent, vue3d affiche seulement ; tout_en_un est seule sur son navire
 #   --navire NOM           (J6a) navire demandé au serveur (parmi ceux que l'instructeur a attribués à une cabine)
 #   --pupitre              (J6a) essais : pupitre vu du haut affiché au départ, sans changer le réglage gardé
 #   --accueil              (J6a) écran d'accueil même avec d'autres options (essais, captures)

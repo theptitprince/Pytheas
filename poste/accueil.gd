@@ -6,6 +6,9 @@
 # (salle.cabines, avec le nombre de fenêtres qui les suivent déjà), rôle de la fenêtre (tout-en-un, conning, vue 3D ;
 # ECDIS et radar : à venir, grisés), bouton « Embarquer ». Sans navire attribué, l'écran le dit et attend la salle
 # suivante. Rien n'est calculé ici : le poste se connecte (connexion_demandee) et demande le navire (embarquement_demande).
+# 0.13.2 : la session de l'écran d'accueil n'occupe aucun navire ; navire et rôle partent ensemble à l'embarquement.
+# Rôles : tout-en-un (seule sur son navire) et conning conduisent ; vue 3D affiche ; ECDIS, radar et sondeur : à venir.
+# Un refus du serveur (fenêtre tout-en-un exclusive) rouvre cet écran avec le motif en clair (afficher_refus).
 class_name Accueil
 extends Control
 
@@ -19,13 +22,14 @@ signal connexion_demandee(adresse: String, port: int)
 ## Navire et rôle choisis : le poste demande le navire et prend la disposition du rôle.
 signal embarquement_demande(navire: String, role: String)
 
-## Rôles proposés, dans l'ordre (ECDIS et radar : à venir, non disponibles).
+## Rôles proposés, dans l'ordre (ECDIS, radar et sondeur : à venir, non disponibles).
 const ROLES: Array[Array] = [
-	[Protocole.FENETRE_TOUT_EN_UN, "Tout-en-un (carte, conning, commandes ; F3 : passerelle 3D)"],
+	[Protocole.FENETRE_TOUT_EN_UN, "Tout-en-un (carte, conning, commandes ; F3 : passerelle 3D) — seule sur son navire"],
 	[Protocole.FENETRE_ECDIS, "ECDIS (à venir)"],
-	[Protocole.FENETRE_CONNING, "Conning (pupitre et indicateurs)"],
-	[Protocole.FENETRE_VUE3D, "Vue 3D (passerelle ; Tab : pupitre)"],
+	[Protocole.FENETRE_CONNING, "Conning (pupitre et indicateurs) — conduit"],
+	[Protocole.FENETRE_VUE3D, "Vue 3D (passerelle ; Tab : pupitre) — affichage seul"],
 	[Protocole.FENETRE_RADAR, "Radar (à venir)"],
+	[Protocole.FENETRE_SONDEUR, "Sondeur (à venir)"],
 ]
 
 static var fichier_reglages := "user://accueil.cfg"
@@ -34,6 +38,7 @@ var _adresse: LineEdit
 var _port: SpinBox
 var _bouton_connexion: Button
 var _statut: Label
+var _refus: Label                     # 0.13.2 : motif du dernier refus du serveur (en rouge)
 var _etape_navire: VBoxContainer
 var _liste: ItemList
 var _roles: OptionButton
@@ -106,8 +111,15 @@ func _ready() -> void:
 	_roles = OptionButton.new()
 	for i in ROLES.size():
 		_roles.add_item(ROLES[i][1], i)
-		_roles.set_item_disabled(i, ROLES[i][0] == Protocole.FENETRE_RADAR or ROLES[i][0] == Protocole.FENETRE_ECDIS)
+		_roles.set_item_disabled(i, ROLES[i][0] in [Protocole.FENETRE_RADAR, Protocole.FENETRE_ECDIS,
+				Protocole.FENETRE_SONDEUR])
 	_etape_navire.add_child(_roles)
+	_refus = Label.new()
+	_refus.name = "Refus"
+	_refus.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_refus.add_theme_color_override("font_color", Habillage.ALERTE)
+	_refus.visible = false
+	_etape_navire.add_child(_refus)
 	_bouton_embarquer = Button.new()
 	_bouton_embarquer.text = "Embarquer"
 	_bouton_embarquer.pressed.connect(_embarquer)
@@ -150,6 +162,19 @@ func afficher_salle(salle: Protocole.Salle) -> void:
 	else:
 		_statut.text = "Connecté. Exercice %s." % ("en cours" if salle.en_cours() else "en préparation")
 	_rafraichir_bouton()
+
+
+## 0.13.2 : refus du serveur (choix du navire et du rôle) : motif en clair, au-dessus du bouton « Embarquer ».
+func afficher_refus(motif: String) -> void:
+	_refus.text = "Refusé par le serveur : %s." % motif
+	if motif.contains("tout-en-un"):
+		_refus.text += "\nUne fenêtre tout-en-un est seule sur son navire : choisir un autre rôle ou un autre navire."
+	_refus.visible = true
+
+
+## Texte du refus affiché ("" : aucun).
+func texte_refus() -> String:
+	return _refus.text if _refus.visible else ""
 
 
 ## État de la connexion (appelé par le poste plusieurs fois par seconde).
@@ -199,6 +224,7 @@ func _embarquer() -> void:
 	var navire := navire_choisi()
 	if navire.is_empty():
 		return
+	_refus.visible = false
 	embarquement_demande.emit(navire, role_choisi())
 
 

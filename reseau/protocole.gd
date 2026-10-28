@@ -138,10 +138,12 @@ const EXERCICE := "exercice"
 const LIBERER := "liberer"
 const SCENARIO := "scenario"
 const SALLE := "salle"
+## 0.13.2 : le poste instructeur demande l'arrêt du serveur (bouton « Arrêter le serveur »).
+const ARRET_SERVEUR := "arret_serveur"
 
 ## Types de messages selon leur transport (spécification § 5 à 7).
 const TYPES_CLIENT_TCP: Array[String] = [BONJOUR, ORDRES, SIMULATION, ENVIRONNEMENT, AU_REVOIR, CABINE, PREPARATION,
-		EXERCICE, LIBERER, SCENARIO]
+		EXERCICE, LIBERER, SCENARIO, ARRET_SERVEUR]
 const TYPES_SERVEUR_TCP: Array[String] = [BIENVENUE, REFUS, ZONE, NAVIRES, SALLE, ACCUSE, ERREUR, FIN]
 const TYPES_UDP: Array[String] = [ABONNEMENT, ETAT]
 
@@ -168,14 +170,18 @@ const CLIENT := "phileas"
 const ROLE_CABINE := "cabine"
 const ROLE_INSTRUCTEUR := "instructeur"
 const ROLES: Array[String] = [ROLE_CABINE, ROLE_INSTRUCTEUR]
-## J6a : rôles d'une fenêtre de cabine (bonjour.fenetre) ; radar : rôle à venir, pas encore disponible.
+## J6a : rôles d'une fenêtre de cabine (bonjour.fenetre) ; radar : rôle à venir, pas encore disponible ; sondeur
+## (0.13.2) : affichage seul, à venir (J7).
 const FENETRE_TOUT_EN_UN := "tout_en_un"
 const FENETRE_ECDIS := "ecdis"
 const FENETRE_CONNING := "conning"
 const FENETRE_VUE3D := "vue3d"
 const FENETRE_RADAR := "radar"
-const FENETRES: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_ECDIS, FENETRE_CONNING, FENETRE_VUE3D, FENETRE_RADAR]
+const FENETRE_SONDEUR := "sondeur"
+const FENETRES: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_ECDIS, FENETRE_CONNING, FENETRE_VUE3D, FENETRE_RADAR, FENETRE_SONDEUR]
 const FENETRE_DEFAUT := FENETRE_TOUT_EN_UN
+## 0.13.2 (décision d'ETDEL) : seules ces fenêtres donnent des ordres ; la tout-en-un est exclusive sur son navire.
+const FENETRES_CONDUITE: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING]
 ## J6a : état de l'exercice (salle.etat), actions de l'instructeur, causes du figeage d'un navire.
 const EXERCICE_PREPARATION := "preparation"
 const EXERCICE_EN_COURS := "en_cours"
@@ -938,20 +944,33 @@ static func decoder(octets: PackedByteArray, lecteur: Lecteur) -> Dictionary:
 
 # --- Messages du client ------------------------------------------------------------------------
 
-## bonjour : premier message de la session (J6a : rôle, clé de l'instructeur, navire demandé, rôle de la fenêtre).
-static func bonjour(version: String, role := ROLE_CABINE, cle := "", navire := "", fenetre := FENETRE_DEFAUT) -> Dictionary:
+## bonjour : premier message de la session (J6a : rôle, clé de l'instructeur, navire demandé, rôle de la fenêtre) ;
+## 0.13.2 : `sans_navire` envoie navire "" (écran d'accueil : aucun navire avant le choix par le message cabine).
+static func bonjour(version: String, role := ROLE_CABINE, cle := "", navire := "", fenetre := FENETRE_DEFAUT,
+		sans_navire := false) -> Dictionary:
 	var message := {"type": BONJOUR, "protocole": PROTOCOLE, "client": CLIENT, "version": version, "role": role,
 			"fenetre": fenetre}
 	if not cle.is_empty():
 		message["cle"] = cle
 	if not navire.is_empty():
 		message["navire"] = navire
+	elif sans_navire:
+		message["navire"] = ""
 	return message
 
 
-## J6a, cabine : la session conduit désormais le navire `navire` (attribué à une cabine).
-static func cabine(id: int, navire: String) -> Dictionary:
-	return {"type": CABINE, "id": id, "navire": navire}
+## J6a, cabine : la session conduit désormais le navire `navire` (attribué à une cabine) ; 0.13.2 : avec le rôle de
+## la fenêtre s'il est donné (écran d'accueil).
+static func cabine(id: int, navire: String, fenetre := "") -> Dictionary:
+	var message := {"type": CABINE, "id": id, "navire": navire}
+	if not fenetre.is_empty():
+		message["fenetre"] = fenetre
+	return message
+
+
+## 0.13.2, instructeur : demande l'arrêt du serveur.
+static func arret_serveur(id: int) -> Dictionary:
+	return {"type": ARRET_SERVEUR, "id": id}
 
 
 ## J6a, instructeur : préparation de l'exercice (objet de salle.preparation ; navires par lat et lon, ou n et e).
@@ -1071,7 +1090,9 @@ static func forme_canonique(m: Dictionary, l: Lecteur) -> Dictionary:
 			resultat = _canonique_etat(m, l)
 		CABINE:
 			resultat = {"type": CABINE, "id": l.entier_ou_null_facultatif(m, "id"),
-					"navire": _texte_non_vide(m, "navire", l)}
+					"navire": _texte_non_vide(m, "navire", l), "fenetre": _texte_ou_null(m, "fenetre", l)}
+		ARRET_SERVEUR:
+			resultat = {"type": ARRET_SERVEUR, "id": l.entier_ou_null_facultatif(m, "id")}
 		PREPARATION:
 			var id_preparation: Variant = l.entier_ou_null_facultatif(m, "id")
 			resultat = {"type": PREPARATION, "id": id_preparation,

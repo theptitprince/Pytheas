@@ -30,7 +30,9 @@
 # (hauteur d'eau au milieu) et hauteur sous quille au décimètre, squat au centimètre (0,00 quand il n'est pas publié,
 # nul) ; hauteur sous quille en orange sous le seuil d'alarme (seuil_hsq, réglable par --seuil-hsq ; défaut ESTIME
 # seuil_hsq_defaut : 10 % du tirant d'eau, au moins 1 m), en rouge négative ; pastilles « SOUS QUILLE » (orange) et
-# « ÉCHOUAGE » (rouge, alerte du serveur). Aucune physique ici : valeurs publiées par le serveur.
+# « ÉCHOUAGE » (rouge, alerte du serveur). Aucune physique ici : valeurs publiées par le serveur. 0.13.2 : le serveur
+# publie la sonde à toute profondeur dès que la zone a des fonds (pour le sondeur de J7) ; la case FOND reste
+# affichée seulement sous H_T_FOND tirants d'eau (sonde / tirant d'eau de navires), comme jusqu'à la 0.13.1.
 # Compact (0.6.0) : polices et marges réduites (poste/habillage.gd), cases serrées ; dans une case à plusieurs rangées
 # (safrans, lignes, propulseurs), seule la dernière jauge porte les étiquettes de l'échelle, commune aux rangées.
 class_name Conning
@@ -58,6 +60,9 @@ const PASCALS_PAR_BAR := 1e5
 ## d'eau, avec un plancher en mètres (le plus grand des deux).
 const SEUIL_HSQ_FRACTION := 0.10
 const SEUIL_HSQ_MIN := 1.0
+## 0.13.2 : la case FOND ne s'affiche que sous ce nombre de tirants d'eau (h/T < 4 : seuil des petits fonds du serveur,
+## pytheas.serveur.physique.petits_fonds.H_T_PROFOND, où la sonde était seule publiée jusqu'à la 0.13.1).
+const H_T_FOND := 4.0
 
 var _titre: Label
 var _cap: Label
@@ -289,9 +294,10 @@ func afficher_etat(etat: Protocole.EtatNavire) -> void:
 	_alertes.visible = a_terre or hors_zone or echouage or sous_quille or air_bas or refuse
 
 
-## Case du fond (J5) : rend le niveau d'alarme de la hauteur sous quille (niveau_hsq) ; case masquée en eau profonde.
+## Case du fond (J5) : rend le niveau d'alarme de la hauteur sous quille (niveau_hsq) ; case masquée en eau profonde
+## (sonde non publiée, ou 0.13.2 : à H_T_FOND tirants d'eau ou plus).
 func _afficher_fond(etat: Protocole.EtatNavire) -> int:
-	if is_nan(etat.sonde):
+	if not fond_affiche(etat.sonde, _tirant_eau):
 		_case_fond.visible = false
 		return 0
 	_case_fond.visible = true
@@ -302,6 +308,13 @@ func _afficher_fond(etat: Protocole.EtatNavire) -> int:
 	var niveau := niveau_hsq(etat.hsq, seuil)
 	_colorer(_hsq, [Habillage.TEXTE_FORT, Habillage.AVERTISSEMENT, Habillage.ALERTE][niveau])
 	return niveau
+
+
+## 0.13.2 : vrai si la case FOND s'affiche : sonde publiée et, tirant d'eau connu, sous H_T_FOND tirants d'eau.
+static func fond_affiche(sonde: float, tirant_eau: float) -> bool:
+	if is_nan(sonde):
+		return false
+	return is_nan(tirant_eau) or tirant_eau <= 0.0 or sonde < H_T_FOND * tirant_eau
 
 
 ## Seuil d'alarme par défaut de la hauteur sous quille (m) : SEUIL_HSQ_FRACTION du tirant d'eau, au moins
