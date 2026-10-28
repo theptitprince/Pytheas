@@ -17,6 +17,32 @@ dans `phileas/project.godot`, dans les deux README et ici.
 
 ---
 
+## 0.12.0 — 28/10/2026 — J5b : fiches des navires
+
+- **Fiches des navires** en PDF, une par navire joué (KVLCC2, ferry d'Hiroshima, ferry classe E-Flexer), générées par
+  le banc d'essais : `python -m pytheas.banc_essais --fiches [--navire X|tous] --sortie DOSSIER` (aussi
+  `Pytheas.exe banc_essais --fiches` ; `--apercus DOSSIER` écrit chaque page en PNG). Quatre pages A4 en français,
+  dans l'esprit des documents de manœuvrabilité de l'OMI (Rés. A.601(15)) sans en reprendre la mise en page :
+  page 1 en résumé façon affiche de timonerie, puis livret de manœuvre.
+- **Contenu** : dimensions, déplacement, hauteur d'œil, silhouettes de profil et de dessus tirées de `navire.toml`,
+  zone masquée sur l'avant de l'étrave (comparée à SOLAS V/22) ; machine et hélices ; vitesses par position du
+  transmetteur (KVLCC2) ou du levier (ferries ; E-Flexer en modes manœuvre et combiné), avec régime, pas et puissance ;
+  temps de réponse et d'inversion, air de lancement du KVLCC2 ; safrans, propulseurs d'étrave et évitage sur place ;
+  girations barre toute à la vitesse de service et de manœuvre (avance, transfert, diamètre tactique, tracés) ; arrêt
+  d'urgence et arrêt en erre (course, écart, temps, tracés) ; zig-zags 10°/10° et 20°/20° ; petits fonds (vitesse et
+  giration à régime constant, h/T = 2 ; 1,5 ; 1,2) ; squat de Barrass du simulateur selon la vitesse et h/T ;
+  conditions, notes sur les écarts consignés dont dépend une valeur, références.
+- **Toutes les valeurs viennent du simulateur** à chaque génération (campagne J1, essais J4 et J5 du banc, mêmes
+  fonctions) ; estimations marquées ESTIME, fiche de l'E-Flexer marquée en entier ; chaque page porte la version, la
+  date et « ne pas utiliser pour la navigation ». Vent de travers limite non calculé (question à ETDEL).
+- **Construction** : `installation\construire.bat` produit les fiches dans `dist\Pytheas\fiches\` avec l'exécutable
+  construit (environ 8 minutes de calcul ; `construire.ps1 -SansFiches` pour s'en passer).
+- **Correction** : l'hélice en quatre quadrants divisait par zéro quand le régime d'une ligne tend vers zéro sans
+  l'atteindre (ordre Stop du ferry d'Hiroshima, fin de rampe arrondie de la loi d'inversion) : le calcul s'arrêtait
+  sur une erreur au bout de quelques minutes (trouvé par l'arrêt en erre des fiches ; seules les valeurs publiées
+  K_T et K_Q de ce cas changent).
+- Matplotlib seul pour les PDF (extra « banc » existant), aucune dépendance nouvelle.
+
 ## 0.11.0 — 28/10/2026 — J12a : passerelle 3D sur la zone d'essai
 
 - **Passerelle 3D** dans le poste (touche F3, réglable par F2) : vues fixes de la timonerie, de l'aileron bâbord et de

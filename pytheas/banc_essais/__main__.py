@@ -14,6 +14,11 @@ et en route E8 (« propulseur »), évitage sur place E7 (« evitage »).
     python -m pytheas.banc_essais --complet --navire kvlcc2 --essais arret machine --rapport
     python -m pytheas.banc_essais --complet --essais roulis --rapport --tracer      # J3 : roulis 4DDL seul
     python -m pytheas.banc_essais --complet --essais petits_fonds --rapport --tracer   # J5 : petits fonds seuls
+    python -m pytheas.banc_essais --fiches [--navire kvlcc2|ferry_hiroshima|ferry_eflexer|tous] --sortie DOSSIER
+
+Fiches des navires (jalon J5b, --fiches) : une fiche PDF de manœuvre par navire joué (KVLCC2, ferry d'Hiroshima, ferry
+classe E-Flexer ; « tous » par défaut), toutes les valeurs calculées par le simulateur à la génération (module
+`fiches`, mise en page `fiches_pdf`) ; fichiers fiche_<navire>.pdf dans --sortie (enregistrements/fiches par défaut).
 
 Rapport complet (jalon J2, --complet) : tous les navires de la bibliothèque (ou ceux de --navire ; « tous » les
 désigne aussi), essais J1 et essais J4 pertinents pour chacun (« arret », « marche_arriere », « machine », « modes »,
@@ -80,8 +85,14 @@ def analyser(arguments: list[str] | None = None) -> argparse.Namespace:
                    help="changement de cap (°) auquel la giration s'arrête (≥ 180 pour D′_T)")
     p.add_argument("--rapport", action="store_true", help="écrit le rapport Markdown dans --sortie")
     p.add_argument("--tracer", action="store_true", help="trace trajectoires et séries (matplotlib) dans --sortie")
-    p.add_argument("--sortie", type=Path, default=RACINE / "enregistrements" / "banc_essais",
-                   help="dossier du rapport et des graphiques (hors git)")
+    p.add_argument("--fiches", action="store_true",
+                   help="fiches PDF des navires joués (J5b) : kvlcc2, ferry_hiroshima, ferry_eflexer, ou ceux de "
+                        "--navire")
+    p.add_argument("--apercus", type=Path, default=None,
+                   help="avec --fiches : écrit aussi chaque page en PNG dans ce dossier (contrôle de la mise en page)")
+    p.add_argument("--sortie", type=Path, default=None,
+                   help="dossier du rapport et des graphiques, ou des fiches (hors git) ; enregistrements/banc_essais "
+                        "par défaut, enregistrements/fiches avec --fiches")
     return p.parse_args(arguments)
 
 
@@ -91,6 +102,10 @@ def principal(arguments: list[str] | None = None) -> int:
     for flux in (sys.stdout, sys.stderr):
         if hasattr(flux, "reconfigure"):
             flux.reconfigure(encoding="utf-8", errors="replace")
+    if args.fiches:
+        return _fiches(args)
+    if args.sortie is None:
+        args.sortie = RACINE / "enregistrements" / "banc_essais"
     from pytheas.banc_essais import campagne as cp
     from pytheas.banc_essais import rapport
 
@@ -137,6 +152,26 @@ def principal(arguments: list[str] | None = None) -> int:
     if code == 1:
         print("Au moins une grandeur hors tolérance ou hors critère : écart consigné, sans correction.")
     return code
+
+
+def _fiches(args: argparse.Namespace) -> int:
+    """Fiches des navires (J5b) : une fiche PDF par navire joué, valeurs calculées par le simulateur."""
+    import time
+
+    from pytheas.banc_essais import fiches
+
+    navires = list(fiches.NAVIRES_FICHES) if args.navire is None or "tous" in args.navire else args.navire
+    inconnus = [n for n in navires if n not in fiches.NAVIRES_FICHES]
+    if inconnus:
+        print(f"pas de fiche pour {inconnus} : navires joués {', '.join(fiches.NAVIRES_FICHES)}", file=sys.stderr)
+        return 2
+    sortie = args.sortie or RACINE / "enregistrements" / "fiches"
+    debut = time.perf_counter()
+    produits = fiches.generer(navires, sortie, journal=lambda texte: print(texte, flush=True), apercus=args.apercus)
+    for _, chemin, resultat in produits:
+        print(f"{chemin} : {resultat.pages} pages")
+    print(f"durée totale : {time.perf_counter() - debut:.0f} s")
+    return 0
 
 
 def _complet(args: argparse.Namespace, rc) -> int:

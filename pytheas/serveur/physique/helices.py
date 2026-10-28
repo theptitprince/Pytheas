@@ -560,7 +560,9 @@ def helice_quatre_quadrants(p: ParametresHelice, rho: float, n_P: float, u: floa
         pression = 0.5 * rho * V2 * 0.25 * math.pi * D2
         T = q.courbe_T.valeur(beta_4q) * pression
         Q = q.courbe_Q.valeur(beta_4q) * pression * p.D_P
-        if nD != 0.0:
+        # nD·nD et non nD : un régime qui tend vers zéro sans l'atteindre (fin de rampe arrondie de la loi
+        # d'inversion, ordre Stop) finit par un nD de l'ordre de 1e−170, dont le carré est nul (ZeroDivisionError).
+        if nD * nD != 0.0:
             J_P = u_P / nD
             K_T = T / (rho * nD * nD * D2)
             K_Q = Q / (rho * nD * nD * D2 * p.D_P)

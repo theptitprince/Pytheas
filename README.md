@@ -5,7 +5,7 @@
 
 **La physique d'abord : un navire qui répond comme le vrai, puis la passerelle autour.**
 
-![Version](https://img.shields.io/badge/version-0.11.0-2ea44f)
+![Version](https://img.shields.io/badge/version-0.12.0-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DDL-013243?logo=numpy&logoColor=white)
@@ -39,7 +39,7 @@ passerelle et transmettent les commandes, sur un ou plusieurs écrans, sur un ou
 
 Principe technique : **Python calcule, Godot affiche.** Tout passe par le réseau, même sur un seul PC.
 
-Version actuelle : 0.11.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
+Version actuelle : 0.12.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
 
 | Carte 2D et conning (KVLCC2 dans le chenal dragué) | Passerelle 3D et mini-carte ECDIS (ferry E-Flexer) |
 |---|---|
@@ -89,6 +89,7 @@ Première zone prévue : Calais. Navire de validation : KVLCC2. Premier navire j
 | **J3 Roulis 4DDL** | Roulis couplé (Okuda et al. 2019) : gîte en giration et sous le vent, effet de la gîte sur la manœuvre (ferry d'Hiroshima), gîte au conning ; banc : extinction, giration, vent de travers | **livré (0.9.0)**, à valider : gîte en giration du bon côté, période cohérente avec GM, maquette du ferry à −0,72° pour −0,73° publiés |
 | **J5 Petits fonds** | Corrections h/d de la coque, du sillage, de la succion et de la résistance (Kijima, Ankudinov, Amin et Hasegawa, Lackenby), squat de Barrass ; zone d'essai : chenal dragué balisé et petits fonds ; sonde, hauteur sous quille et squat au conning, isobathes et sondes sur la carte | **livré (0.10.0)**, à valider : KVLCC2 plus stable de route et au diamètre tactique doublé à h/T = 1,2, giration du ferry d'Hiroshima en petits fonds à ±10 % du calcul publié ; écart consigné sur la perte de vitesse |
 | **J12a Passerelle 3D (zone d'essai)** | Vue 3D de la timonerie et des ailerons, regard sur 360°, jour, crépuscule, nuit, brume ; feux selon leur rythme et leur portée, bouées, amers, alignement ; port fictif de la zone d'essai ; mini-carte et pupitre en incrustation | **livré (0.11.0)**, à valider |
+| **J5b Fiches des navires** | Une fiche PDF de manœuvre par navire joué (KVLCC2, ferry d'Hiroshima, E-Flexer), générée par le banc d'essais : résumé façon affiche de timonerie, puis livret de manœuvre (vitesses par position, machine, girations, arrêts, zig-zags, petits fonds, squat) ; valeurs du simulateur, estimations marquées | **livré (0.12.0)**, à valider ; vent de travers limite non calculé |
 | J6 et au-delà | Premier poste complet, environnement, mouillage, capteurs, rejeu, Calais réel, radar, 3D, trafic, instructeur, multi-écrans, Gnomon | à venir |
 
 Chaque jalon livre une version utilisable et testée ; la physique est validée par des essais chiffrés
@@ -291,6 +292,22 @@ Markdown (synthèse, tableaux de conformité, trajectoires et séries, référen
 python -m pytheas.banc_essais --complet --rapport --tracer --sortie donnees/rapports/banc_j2
 ```
 
+**Fiches des navires** (0.12.0) — une fiche PDF de manœuvre de quatre pages A4 par navire joué, dans l'esprit des
+documents de manœuvrabilité de l'OMI (fiche du pilote, affiche de timonerie, livret de manœuvre, Rés. A.601(15)) :
+page 1 en résumé (dimensions, silhouettes et zone masquée sur l'avant, vitesses, girations, arrêts), puis vitesses
+par position du transmetteur ou du levier, temps de réponse et d'inversion de la machine, air de lancement, safrans
+et propulseurs, girations à la vitesse de service et de manœuvre, arrêt d'urgence et arrêt en erre, zig-zags 10°/10°
+et 20°/20°, petits fonds (h/T = 2 ; 1,5 ; 1,2) et squat. Toutes les valeurs sont recalculées par le simulateur à
+chaque génération ; les estimations sont marquées ESTIME, et la fiche du ferry E-Flexer l'est en entier. Valeurs du
+simulateur, zone fictive : **ne pas utiliser pour la navigation**. Fichiers `fiche_<navire>.pdf` (quelques minutes
+de calcul pour les trois navires) ; `installation\construire.bat` les produit aussi dans `dist\Pytheas\fiches\` :
+
+```powershell
+python -m pytheas.banc_essais --fiches --sortie enregistrements/fiches             # les trois navires
+python -m pytheas.banc_essais --fiches --navire ferry_eflexer --sortie enregistrements/fiches
+Pytheas.exe banc_essais --fiches                                                     # depuis l'exécutable
+```
+
 ## 6. Architecture
 
 ```
@@ -311,7 +328,7 @@ python -m pytheas.banc_essais --complet --rapport --tracer --sortie donnees/rapp
 | `pytheas/serveur/` | Intégrateur RK4, monde, boucle temps réel, réseau (`reseau.py`) et publication des états, journaux de session (`journaux.py`) ; `physique/` : registre et modules de forces (dont `machine.py`, hélice en quatre quadrants `quatre_quadrants.py`, `vent.py`) ; `environnement/` : vent et courant uniformes ; `scenario/` : exercice chargé depuis un scénario |
 | `pytheas/serveur/navire.py` | Assemblage d'un navire (masses, masses ajoutées, modules) à partir de `navire.toml` |
 | `pytheas/lanceur/` | Lanceur : serveur, puis poste ; `python -m pytheas` aiguille vers lanceur, serveur ou banc |
-| `pytheas/banc_essais/` | Manœuvres scriptées (giration, zig-zag ; arrêts, marche arrière, basse vitesse et air de lancement du jalon J4, `arriere.py`), grandeurs OMI, rapport, rapport complet (`rapport_complet.py`, `essais_j4.py`) |
+| `pytheas/banc_essais/` | Manœuvres scriptées (giration, zig-zag ; arrêts, marche arrière, basse vitesse et air de lancement du jalon J4, `arriere.py`), grandeurs OMI, rapport, rapport complet (`rapport_complet.py`, `essais_j4.py`), fiches des navires en PDF (`fiches.py`, `fiches_pdf.py`) |
 | `pytheas/outils/`, `pytheas/passerelle_gnomon/` | Atelier de zones (générateur de la zone d'essai), rejeu d'une session (`rejouer.py`), passerelle du pupitre (à venir) |
 | `phileas/` | Projet Godot 4.7 : `socle/` (`repere.gd`, seule conversion de repère ; `unites.gd` ; prédicteur ECDIS `predicteur_ecdis.gd`), `reseau/` (client du protocole, lecteur JSON strict `json_strict.gd`), `poste/` (carte 2D, conning, commandes, panneaux de manœuvre et d'environnement) |
 | `bibliotheque/` | Navires (`navires/<navire>/navire.toml`), zones (`zones/<zone>/zone.toml`), scénarios, postes |

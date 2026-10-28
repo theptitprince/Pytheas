@@ -421,7 +421,10 @@ def essai_E4_6():
 
 
 # --- E4-7 : arrêt d'urgence de l'E-Flexer -------------------------------------------------------------------------------
-def essai_E4_7():
+@functools.cache
+def arret_eflexer():
+    """Arrêt d'urgence de l'E-Flexer depuis 22,4 nœuds (pas tout en arrière) : série, arrêt, délai du pas arrière
+    établi (90 %), course indicative de Circ.1053 (aussi repris par les fiches des navires)."""
     p = point_eflexer()
     m = modele(EFLEXER)
     Lpp, _ = dimensions(EFLEXER)
@@ -431,6 +434,11 @@ def essai_E4_7():
     pas = np.mean([serie.rec.actionneur(f"pas_{h}") for h in helices(EFLEXER)], axis=0)
     t = ar.instant_premier(serie.t, pas <= ref.FRACTION_ARRIERE_ETABLIE * ref.EFLEXER_PAS_ARRIERE)
     fourchette = None if t is None else ref.fourchette_circ1053("ferry", float(p.etat.nu[0]), t, Lpp)
+    return serie, a, t, fourchette
+
+
+def essai_E4_7():
+    serie, a, t, fourchette = arret_eflexer()
     mesures = [
         Mesure("course d'arrêt (track reach)", _texte_arret(a), f"≤ {_n(ref.COURSE_ARRET_MAX_L, 0)} L",
                "MSC.137(76) § 5.2", a.arrete and a.en_L(a.course) <= ref.COURSE_ARRET_MAX_L),
@@ -563,7 +571,10 @@ def essai_E4_8_montee():
 
 
 # --- E4-9 : évitage sur place --------------------------------------------------------------------------------------------
-def essai_E4_9(cas: str):
+@functools.cache
+def evitage_cas(cas: str) -> tuple[ar.EvitageJ4, str]:
+    """Évitage sur place E4-9 (« ferry_propulseur », « eflexer_propulseurs », « eflexer_helices_opposees ») et son
+    titre (aussi repris par les fiches des navires)."""
     if cas == "ferry_propulseur":
         m = modele(FERRY)
         ordres = {**ordres_fpp(FERRY, 0.0), **{f"propulseur_{p}": 1.0 for p in propulseurs(FERRY)}}
@@ -580,6 +591,11 @@ def essai_E4_9(cas: str):
                       **{f"propulseur_{p}": 1.0 for p in propulseurs(EFLEXER)}}
             titre = "E-Flexer : évitage aux propulseurs et hélices opposées (±0,3)"
         e = ar.evitage(m, etat, ordres, 600.0, env(EFLEXER))
+    return e, titre
+
+
+def essai_E4_9(cas: str):
+    e, titre = evitage_cas(cas)
     mesures = [
         Mesure("états finis", "oui" if e.fini else "non", "finis", "—", e.fini),
         Mesure("vitesse de giration finale (abattée sur tribord)", f"{_s(e.r_fin_deg_min, 1)} °/min", "> 0", "—",

@@ -1,7 +1,7 @@
 ﻿# ETDEL © 2026 — construction des exécutables : Pytheas.exe (PyInstaller) et Phileas.exe (export Godot)
 #
 # Lancé par construire.bat (double-clic), ou directement, depuis n'importe quel dossier :
-#   powershell -NoProfile -ExecutionPolicy Bypass -File installation\construire.ps1
+#   powershell -NoProfile -ExecutionPolicy Bypass -File installation\construire.ps1 [-SansFiches]
 #
 # Résultat dans dist\Pytheas\ (ignoré par git), dossier autonome à copier tel quel :
 #   Pytheas.exe                  lanceur, serveur et banc d'essais (mêmes sous-commandes que python -m pytheas)
@@ -9,6 +9,7 @@
 #   bibliotheque\                navires, scénarios et zone.toml de chaque zone (jamais paquet\ : données tierces)
 #   config_locale.exemple.toml   à copier en config_locale.toml pour régler ce poste
 #   Phileas.exe                  poste exporté par Godot, si ses modèles d'export sont installés
+#   fiches\                      fiches PDF de manœuvre des navires joués (J5b), sauf avec -SansFiches
 # PyInstaller recrée dist\Pytheas\ à chaque construction ; un config_locale.toml et un dossier enregistrements\
 # (rapports du banc d'essais de Pytheas.exe) qu'on y a posés sont gardés.
 #
@@ -19,6 +20,8 @@
 #      des imports), fichiers de travail dans build\ ;
 #   3. copie de la bibliothèque et du modèle de configuration locale à côté de l'exécutable ;
 #   4. contrôle : dist\Pytheas\Pytheas.exe --version ;
+#   4 bis. fiches des navires (jalon J5b) : dist\Pytheas\Pytheas.exe banc_essais --fiches --sortie dist\Pytheas\fiches,
+#      valeurs recalculées par l'exécutable construit (quelques minutes ; -SansFiches pour s'en passer) ;
 #   5. export de Phileas, si Godot et ses modèles d'export de la même version sont installés : Godot est cherché
 #      comme le fait le lanceur ([chemins] godot de config_locale.toml, variable GODOT_PYTHEAS, « godot » du
 #      PATH) ; installation\export_presets.modele.cfg est copié en phileas\export_presets.cfg, puis
@@ -31,11 +34,11 @@
 #      sans console (préréglage : debug/export_console_wrapper=0).
 #      Sans Godot ou sans ses modèles d'export, Phileas.exe n'est pas construit et le bilan dit comment y remédier.
 #
-# Code de sortie : 0 si Pytheas.exe est construit et que Phileas.exe l'est aussi, ou que son absence est
-# expliquée (Godot ou modèles d'export absents) ; 1 en cas d'échec.
+# Code de sortie : 0 si Pytheas.exe est construit, les fiches produites (sauf -SansFiches) et que Phileas.exe l'est
+# aussi, ou que son absence est expliquée (Godot ou modèles d'export absents) ; 1 en cas d'échec.
 # Fichier en UTF-8 avec BOM : Windows PowerShell 5.1 lirait sinon mal les accents.
 
-param()
+param([switch]$SansFiches)
 
 $ErrorActionPreference = 'Stop'
 
@@ -232,6 +235,22 @@ try {
     $versionPytheas = LireLigne $pytheasExe @('--version')
     if (-not $versionPytheas) { throw "$pytheasExe ne démarre pas : voir les messages ci-dessus." }
 
+    # --- 4 bis. Fiches des navires -------------------------------------------------------------
+    $fichesEtat = 'non produites (-SansFiches)'
+    $fichesEchec = $false
+    if (-not $SansFiches) {
+        Write-Host "`nFiches des navires (calculées par Pytheas.exe, quelques minutes)..."
+        $dossierFiches = Join-Path $sortie 'fiches'
+        $code = Executer $pytheasExe @('banc_essais', '--fiches', '--sortie', $dossierFiches)
+        $pdf = @(Get-ChildItem -LiteralPath $dossierFiches -Filter 'fiche_*.pdf' -File -ErrorAction SilentlyContinue)
+        if ($code -eq 0 -and $pdf.Count -gt 0) {
+            $fichesEtat = "$($pdf.Count) fiche(s) PDF dans $dossierFiches"
+        } else {
+            $fichesEchec = $true
+            $fichesEtat = "échec (code $code) : voir les messages ci-dessus."
+        }
+    }
+
     # --- 5. Phileas.exe -----------------------------------------------------------------------
     Write-Host "`nExport de Phileas..."
     $phileasResultat = ExporterPhileas
@@ -239,6 +258,7 @@ try {
     Write-Host "`n=== Bilan ==="
     Write-Host "  Pytheas.exe  : construit : $pytheasExe ($versionPytheas)"
     Write-Host "  Bibliothèque : $bibliotheque"
+    Write-Host "  Fiches       : $fichesEtat"
     Write-Host "  Phileas.exe  : $($phileasResultat.Etat)"
     Write-Host "`nDossier autonome, à copier tel quel : $sortie"
     if (Test-Path -LiteralPath $phileasExe -PathType Leaf) {
@@ -246,7 +266,7 @@ try {
     } else {
         Write-Host "Sans Phileas.exe, Pytheas.exe ne lance que le serveur seul : Pytheas.exe --sans-poste."
     }
-    if ($phileasResultat.Echec) { exit 1 }
+    if ($phileasResultat.Echec -or $fichesEchec) { exit 1 }
     exit 0
 } catch {
     Write-Host "`nERREUR : $($_.Exception.Message)" -ForegroundColor Red
