@@ -5,7 +5,7 @@
 
 **La physique d'abord : un navire qui répond comme le vrai, puis la passerelle autour.**
 
-![Version](https://img.shields.io/badge/version-0.7.0-2ea44f)
+![Version](https://img.shields.io/badge/version-0.8.0-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DDL-013243?logo=numpy&logoColor=white)
@@ -39,7 +39,7 @@ passerelle et transmettent les commandes, sur un ou plusieurs écrans, sur un ou
 
 Principe technique : **Python calcule, Godot affiche.** Tout passe par le réseau, même sur un seul PC.
 
-Version actuelle : 0.7.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
+Version actuelle : 0.8.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
 
 ## Sommaire
 
@@ -76,7 +76,8 @@ Première zone prévue : Calais. Navire de validation : KVLCC2. Premier navire j
 | Bi-hélice (hors jalon) | Ferry bi-hélice de 100 m (Okuda et al., université d'Hiroshima) : deux lignes d'arbres, safran équivalent, propulseur d'étrave ; touches reconfigurables, pupitre vu du haut | **livré (0.5.0)** : giration et zig-zags conformes au calcul publié |
 | E-Flexer (avance sur J5) | Ferry classe E-Flexer estimé : deux hélices à pas variable (série B), safrans séparés à volet, trois propulseurs d'étrave, machine limitée à 12 600 kW par ligne, résistance de Holtrop et Mennen calée sur 22,4 nœuds | **livré (0.6.0)**, marche arrière en 0.7.0 ; sans petits fonds |
 | **J4 Marche arrière et basse vitesse** | Hélice en quatre quadrants, coque de basse vitesse raccordée au MMG, machines dynamiques (KVLCC2 réversible à air de lancement, inversion du ferry d'Hiroshima, E-Flexer en modes combiné et manœuvre), leviers continus ; prédicteur ECDIS tracé par le poste | **livré (0.7.0)**, 4 écarts consignés, à valider |
-| J2, J3, J5 | Banc d'essais complet, roulis, petits fonds, ferry E-Flexer | à venir |
+| **J2 Banc d'essais complet** | Rapport complet par une seule commande (tous navires, essais J1 et J4 : trajectoires, séries, conformité, références) ; diagnostic de l'écart de giration sur tribord | **livré (0.8.0)** : 0 non-conformité, 10 écarts consignés ; cause de l'écart tribord établie (sillage de l'hélice en giration), consignée comme limite de reproduction |
+| J3, J5 | Roulis, petits fonds, ferry E-Flexer | à venir |
 | J6 et au-delà | Premier poste complet, environnement, mouillage, capteurs, rejeu, Calais réel, radar, 3D, trafic, instructeur, multi-écrans, Gnomon | à venir |
 
 Chaque jalon livre une version utilisable et testée ; la physique est validée par des essais chiffrés
@@ -252,6 +253,15 @@ publiées et aux critères OMI, avec un rapport et ses graphiques dans `enregist
 python -m pytheas.banc_essais --navire kvlcc2 kvlcc2_l7 --rapport --tracer
 ```
 
+Rapport complet : tous les navires de la bibliothèque, essais de manœuvre et essais du jalon J4 (arrêts,
+marche arrière, machines et air de lancement, modes du pas variable, évitage, basse vitesse), en un seul rapport
+Markdown (synthèse, tableaux de conformité, trajectoires et séries, références). La progression s'affiche ;
+`--navire` et `--essais` restreignent la campagne (ex. `--navire kvlcc2 --essais arret machine`) :
+
+```powershell
+python -m pytheas.banc_essais --complet --rapport --tracer --sortie donnees/rapports/banc_j2
+```
+
 ## 6. Architecture
 
 ```
@@ -272,7 +282,7 @@ python -m pytheas.banc_essais --navire kvlcc2 kvlcc2_l7 --rapport --tracer
 | `pytheas/serveur/` | Intégrateur RK4, monde, boucle temps réel, réseau (`reseau.py`) et publication des états, journaux de session (`journaux.py`) ; `physique/` : registre et modules de forces (dont `machine.py`, hélice en quatre quadrants `quatre_quadrants.py`, `vent.py`) ; `environnement/` : vent et courant uniformes ; `scenario/` : exercice chargé depuis un scénario |
 | `pytheas/serveur/navire.py` | Assemblage d'un navire (masses, masses ajoutées, modules) à partir de `navire.toml` |
 | `pytheas/lanceur/` | Lanceur : serveur, puis poste ; `python -m pytheas` aiguille vers lanceur, serveur ou banc |
-| `pytheas/banc_essais/` | Manœuvres scriptées (giration, zig-zag ; arrêts, marche arrière, basse vitesse et air de lancement du jalon J4, `arriere.py`), grandeurs OMI, rapport |
+| `pytheas/banc_essais/` | Manœuvres scriptées (giration, zig-zag ; arrêts, marche arrière, basse vitesse et air de lancement du jalon J4, `arriere.py`), grandeurs OMI, rapport, rapport complet (`rapport_complet.py`, `essais_j4.py`) |
 | `pytheas/outils/`, `pytheas/passerelle_gnomon/` | Atelier de zones (générateur de la zone d'essai), rejeu d'une session (`rejouer.py`), passerelle du pupitre (à venir) |
 | `phileas/` | Projet Godot 4.7 : `socle/` (`repere.gd`, seule conversion de repère ; `unites.gd` ; prédicteur ECDIS `predicteur_ecdis.gd`), `reseau/` (client du protocole, lecteur JSON strict `json_strict.gd`), `poste/` (carte 2D, conning, commandes, panneaux de manœuvre et d'environnement) |
 | `bibliotheque/` | Navires (`navires/<navire>/navire.toml`), zones (`zones/<zone>/zone.toml`), scénarios, postes |

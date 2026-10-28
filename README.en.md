@@ -5,7 +5,7 @@
 
 **Physics first: a ship that answers like the real one, then the bridge around it.**
 
-![Version](https://img.shields.io/badge/version-0.7.0-2ea44f)
+![Version](https://img.shields.io/badge/version-0.8.0-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DOF-013243?logo=numpy&logoColor=white)
@@ -39,7 +39,7 @@ on one or several screens, on one or several PCs.
 Technical principle: **Python computes, Godot displays.** Everything goes through the network, even on a
 single PC.
 
-Current version: 0.7.0 — the release history is in [CHANGELOG.md](CHANGELOG.md) (in French).
+Current version: 0.8.0 — the release history is in [CHANGELOG.md](CHANGELOG.md) (in French).
 
 ## Contents
 
@@ -76,7 +76,8 @@ First planned area: Calais. Validation ship: KVLCC2. First played ship: E-Flexer
 | Twin-screw (outside the milestones) | 100 m twin-screw ferry (Okuda et al., Hiroshima University): two shaft lines, equivalent rudder, bow thruster; configurable keys, top-down console | **delivered (0.5.0)**: turning and zig-zags match the published computation |
 | E-Flexer (ahead of J5) | Estimated E-Flexer class ferry: two controllable-pitch propellers (B-series), separate flap rudders, three bow thrusters, engines limited to 12,600 kW per shaft, Holtrop & Mennen resistance calibrated on 22.4 knots | **delivered (0.6.0)**, astern in 0.7.0; without shallow water |
 | **J4 Astern and low speed** | Four-quadrant propeller, low-speed hull blended with the MMG, dynamic engines (reversible KVLCC2 with starting air, Hiroshima ferry reversing, E-Flexer in combinator and manoeuvring modes), continuous levers; ECDIS predictor drawn by the station | **delivered (0.7.0)**, 4 deviations recorded, to be validated |
-| J2, J3, J5 | Full test bench, roll, shallow water, E-Flexer ferry | upcoming |
+| **J2 Full test bench** | Full report from a single command (all ships, J1 and J4 trials: trajectories, time series, compliance, references); diagnosis of the starboard turning deviation | **delivered (0.8.0)**: no non-compliance, 10 recorded deviations; cause of the starboard deviation established (propeller wake in turning), recorded as a reproduction limit |
+| J3, J5 | Roll, shallow water, E-Flexer ferry | upcoming |
 | J6 and beyond | First complete station, environment, anchoring, sensors, replay, real Calais, radar, 3D, traffic, instructor, multi-screen, Gnomon | upcoming |
 
 Each milestone delivers a usable, tested version; the physics is validated by quantified trials before
@@ -252,6 +253,15 @@ values and the IMO criteria, with a report and its charts in `enregistrements/ba
 python -m pytheas.banc_essais --navire kvlcc2 kvlcc2_l7 --rapport --tracer
 ```
 
+Full report: every ship of the library, manoeuvring trials and milestone J4 trials (stopping, astern,
+engines and starting air, controllable-pitch modes, turning on the spot, low speed), in a single Markdown report
+(summary, compliance tables, trajectories and time series, references). Progress is displayed; `--navire` and
+`--essais` narrow the campaign (e.g. `--navire kvlcc2 --essais arret machine`):
+
+```powershell
+python -m pytheas.banc_essais --complet --rapport --tracer --sortie donnees/rapports/banc_j2
+```
+
 ## 6. Architecture
 
 ```
@@ -272,7 +282,7 @@ python -m pytheas.banc_essais --navire kvlcc2 kvlcc2_l7 --rapport --tracer
 | `pytheas/serveur/` | RK4 integrator, world, real-time loop, networking (`reseau.py`) and state publication, session logs (`journaux.py`); `physique/`: registry and force modules (including `machine.py`, four-quadrant propeller `quatre_quadrants.py`, `vent.py`); `environnement/`: uniform wind and current; `scenario/`: exercise loaded from a scenario |
 | `pytheas/serveur/navire.py` | Ship assembly (masses, added masses, modules) from `navire.toml` |
 | `pytheas/lanceur/` | Launcher: server, then station; `python -m pytheas` dispatches to launcher, server or bench |
-| `pytheas/banc_essais/` | Scripted manoeuvres (turning, zig-zag; milestone J4 stopping, astern, low-speed and starting-air trials, `arriere.py`), IMO quantities, report |
+| `pytheas/banc_essais/` | Scripted manoeuvres (turning, zig-zag; milestone J4 stopping, astern, low-speed and starting-air trials, `arriere.py`), IMO quantities, report, full report (`rapport_complet.py`, `essais_j4.py`) |
 | `pytheas/outils/`, `pytheas/passerelle_gnomon/` | Area workshop (test area generator), session replay (`rejouer.py`), console gateway (upcoming) |
 | `phileas/` | Godot 4.7 project: `socle/` (`repere.gd`, the only frame conversion; `unites.gd`; ECDIS predictor `predicteur_ecdis.gd`), `reseau/` (protocol client, strict JSON reader `json_strict.gd`), `poste/` (2D chart, conning, controls, manoeuvring and environment panels) |
 | `bibliotheque/` | Ships (`navires/<ship>/navire.toml`), areas (`zones/<area>/zone.toml`), scenarios, stations |

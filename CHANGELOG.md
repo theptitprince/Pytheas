@@ -17,6 +17,26 @@ dans `phileas/project.godot`, dans les deux README et ici.
 
 ---
 
+## 0.8.0 — 28/10/2026 — J2 : banc d'essais complet ; diagnostic de la giration sur tribord
+
+Aucun changement de physique ni de comportement au poste : les navires sont identiques au bit près à la 0.7.0.
+
+- **Rapport complet par une seule commande** : `python -m pytheas.banc_essais --complet --rapport --tracer --sortie
+  donnees/rapports/banc_j2` passe les cinq navires de la bibliothèque et tous les essais J1 et J4 (giration,
+  zig-zag, autopropulsion, lignes d'arbres, propulseurs, vitesse, évitage ; arrêts, marche arrière, machine et air de
+  lancement, modes combiné et manœuvre, coque de basse vitesse) et écrit un rapport Markdown unique : synthèse, par
+  navire et par essai trajectoires et séries, tableau de conformité (mesuré, référence, tolérance, verdict), écarts
+  consignés, références. Progression affichée ; `--navire` et `--essais` restreignent comme avant ; nouveaux groupes
+  `arret`, `marche_arriere`, `machine`, `modes`, `basse_vitesse`. Passage complet : 25 essais, 183 mesures, 0 non
+  conforme, 10 écarts consignés (les deux de J1 et ceux de J4), en 9 min environ.
+- **Écart de giration sur tribord du KVLCC2 (ouvert depuis J1)** : cause établie au niveau du terme. C'est la
+  correction de sillage de l'hélice en giration sur la branche β_P > 0 (C₁ = 2,0, C₂ = 1,6, Yasukawa et Yoshimura
+  2015) : en giration établie sur tribord, (1 − w_P)/(1 − w_P0) atteint 1,43 (1,07 sur bâbord) et accroît surtout la
+  vitesse d'entrée au safran. L'écart existe aussi sur la maquette L7, sous la tolérance ; il ne vient ni de l'échelle,
+  ni de la coque de basse vitesse, ni de l'hélice quatre quadrants. Les données publiées ne permettent pas de dire
+  quelle valeur diffère chez les auteurs : l'écart est consigné comme limite de reproduction de la publication,
+  **aucun coefficient n'est retouché**.
+
 ## 0.7.0 — 28/10/2026 — J4 : marche arrière, quatre quadrants, coque basse vitesse, machines dynamiques ; prédicteur ECDIS du poste
 
 Les trois navires battent en arrière, culent et manœuvrent à l'arrêt. Le KVLCC2 est identique au bit près en marche

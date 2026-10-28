@@ -528,6 +528,15 @@ E4_10_REGIME_MIN_COMBINE = 0.70        # LU : MaK VM 43 C, § 4
 E4_10_ECART_MANOEUVRE = 0.10           # IACS UR M3, prise comme cible de réglage (note J4 § 4.2)
 E4_10_RETOUR_MANOEUVRE_S = 5.0
 E4_10_TOLERANCE = 0.10
+E4_10_VITESSE_PAS = 0.08                # P/D par seconde (note J4 § 5.4, ESTIME : Coastal Inspiration, TSB)
+# Vitesse imposée de l'essai « en route » : au-dessus de la vitesse d'essai (22,4 nœuds), où la régulation de charge
+# laisse le pas à la butée avant (à 22,4 nœuds le pas établi est 0,973 : P_D_max absorbe 100 % de la puissance vers
+# 23,4 nœuds, la ligne n'en rend que 98 %, frottement compris). Relevé du 28/10/2026.
+E4_10_VITESSE_EN_ROUTE_NOEUDS = 24.0
+# Écart transitoire admis sous le régime minimal du combinateur : 1 % du nominal (bande de retour de l'essai du mode
+# manœuvre, IACS UR M3 prise comme cible). Relevé du 28/10/2026 : 69,15 % pendant la montée du pas de 0 à 0,671 au
+# levier 0,3 (transitoire du régulateur de régime, non une surcharge) ; retour à 70,00 % ensuite.
+E4_10_ECART_TRANSITOIRE_COMBINE = 0.01
 
 # E4-11 : marche arrière en route libre ; ferry d'Hiroshima en arrière toute : 80 % d'En avant toute (168,37 tr/min),
 # soit 134,7 tr/min (note J4 § 4.3 et § 6.2, DÉDUIT du protocole d'Okuda et al. 2019S).

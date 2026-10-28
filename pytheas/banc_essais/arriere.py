@@ -505,7 +505,8 @@ def tracer_serie(serie: Serie, chemin, titre: str, Lpp: float) -> None:
     for i in range(serie.n_P.shape[1]):
         axes[2].plot(rec.t, serie.n_P[:, i] / TR_MIN, label=f"n hélice {i} (tr/min)")
     axes[2].set_xlabel("t (s)")
-    axes[2].legend()
+    if serie.n_P.shape[1]:          # coque seule : aucune hélice
+        axes[2].legend()
     axes[2].grid(True)
     fig.suptitle(titre)
     fig.tight_layout()

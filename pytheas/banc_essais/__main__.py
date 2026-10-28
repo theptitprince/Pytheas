@@ -10,12 +10,20 @@ et en route E8 (« propulseur »), évitage sur place E7 (« evitage »).
     python -m pytheas.banc_essais --navire kvlcc2_l7 --essais giration --tracer
     python -m pytheas.banc_essais --navire ferry_hiroshima_maquette ferry_hiroshima --rapport --tracer
     python -m pytheas.banc_essais --navire ferry_eflexer --rapport --tracer
+    python -m pytheas.banc_essais --complet --rapport --tracer --sortie donnees/rapports/banc_j2
+    python -m pytheas.banc_essais --complet --navire kvlcc2 --essais arret machine --rapport
+
+Rapport complet (jalon J2, --complet) : tous les navires de la bibliothèque (ou ceux de --navire ; « tous » les
+désigne aussi), essais J1 et essais J4 pertinents pour chacun (« arret », « marche_arriere », « machine », « modes »,
+« evitage », « basse_vitesse ») ; un seul rapport Markdown, progression affichée. Les essais J4 demandés sans
+--complet le déclenchent.
 
 Un navire qui a des variantes de calcul publiées (references.VARIANTES : Cal.(1) et Cal.(2) du ferry
 d'Okuda et al. 2021) est essayé dans chacune.
 
 Code de sortie : 0 si tout est conforme, 1 si un écart dépasse la tolérance, un critère OMI ou un critère chiffré
 des essais de plausibilité (E1, E2, E8 du ferry E-Flexer), 2 si un navire n'a pas les modules physiques nécessaires.
+Avec --complet : 1 seulement s'il reste une mesure NON CONFORME (les écarts consignés de J1 et J4 n'y comptent pas).
 """
 
 from __future__ import annotations
@@ -44,15 +52,21 @@ def _nom_programme() -> str:
 
 def analyser(arguments: list[str] | None = None) -> argparse.Namespace:
     from pytheas.banc_essais.campagne import ESSAIS
+    from pytheas.banc_essais.essais_j4 import GROUPES
     from pytheas.serveur.monde import PAS_NOMINAL
 
     p = argparse.ArgumentParser(prog=_nom_programme(),
                                 description="Banc d'essais Pytheas : giration et zig-zag scriptés (jalon J1), "
-                                            "essais bi-hélice (lignes d'arbres, propulseur latéral).")
-    p.add_argument("--navire", nargs="+", default=["kvlcc2"],
-                   help="navire(s) de la bibliothèque (ex. kvlcc2 kvlcc2_l7)")
-    p.add_argument("--essais", nargs="+", choices=ESSAIS, default=list(ESSAIS),
-                   help="essais à faire (le point d'autopropulsion est toujours calculé)")
+                                            "essais bi-hélice (lignes d'arbres, propulseur latéral) ; avec --complet, "
+                                            "tous les navires et les essais J4 en un seul rapport.")
+    p.add_argument("--navire", nargs="+", default=None,
+                   help="navire(s) de la bibliothèque (ex. kvlcc2 kvlcc2_l7) ou « tous » ; kvlcc2 par défaut, "
+                        "tous avec --complet")
+    p.add_argument("--essais", nargs="+", choices=tuple(dict.fromkeys(ESSAIS + GROUPES)), default=None,
+                   help="essais à faire (le point d'autopropulsion est toujours calculé) ; essais J1 par défaut, "
+                        "tous avec --complet")
+    p.add_argument("--complet", action="store_true",
+                   help="rapport complet (J2) : essais J1 et J4 de chaque navire, un seul rapport")
     p.add_argument("--pas", type=float, default=PAS_NOMINAL, help="pas d'intégration (s), 0,02 par défaut")
     p.add_argument("--cap-giration", type=float, default=360.0,
                    help="changement de cap (°) auquel la giration s'arrête (≥ 180 pour D′_T)")
@@ -75,7 +89,17 @@ def principal(arguments: list[str] | None = None) -> int:
     if args.cap_giration < 180.0:
         print("--cap-giration doit valoir au moins 180° (diamètre tactique)", file=sys.stderr)
         return 2
+    from pytheas.banc_essais import rapport_complet as rc
     from pytheas.banc_essais import references
+
+    if args.essais is not None and any(e not in cp.ESSAIS for e in args.essais):
+        args.complet = True              # essais J4 demandés : rapport complet
+    if args.navire is not None and "tous" in args.navire:
+        args.navire = rc.lister_navires()
+    if args.complet:
+        return _complet(args, rc)
+    args.navire = args.navire or ["kvlcc2"]
+    args.essais = args.essais or list(cp.ESSAIS)
 
     campagnes, images, code = [], {}, 0
     for navire in args.navire:
@@ -105,6 +129,46 @@ def principal(arguments: list[str] | None = None) -> int:
     if code == 1:
         print("Au moins une grandeur hors tolérance ou hors critère : écart consigné, sans correction.")
     return code
+
+
+def _complet(args: argparse.Namespace, rc) -> int:
+    """Rapport complet (J2) : tous les navires retenus, essais J1 et J4, un seul rapport Markdown."""
+    import time
+
+    from pytheas.banc_essais.campagne import ESSAIS
+    from pytheas.banc_essais.essais_j4 import GROUPES
+
+    navires = args.navire or rc.lister_navires()
+    essais = args.essais or list(dict.fromkeys(ESSAIS + GROUPES))
+    inconnus = [n for n in navires if n not in rc.lister_navires()]
+    if inconnus:
+        print(f"navire(s) absent(s) de la bibliothèque : {inconnus}", file=sys.stderr)
+        return 2
+    print(f"Rapport complet : {len(navires)} navire(s) ({', '.join(navires)}) ; essais {', '.join(essais)}")
+    debut = time.perf_counter()
+    blocs = rc.executer_complet(navires, essais, args.pas, math.radians(args.cap_giration), args.sortie,
+                                tracer=args.tracer, journal=lambda texte: print(texte, flush=True))
+    duree = time.perf_counter() - debut
+    lignes = rc.synthese(blocs)
+    largeurs = [max(len(l[i]) for l in lignes) for i in range(len(lignes[0]))]
+    print()
+    for l in lignes:
+        print("  ".join(c.replace("*", "").ljust(largeurs[i]) for i, c in enumerate(l)).rstrip())
+    if args.rapport:
+        args.sortie.mkdir(parents=True, exist_ok=True)
+        chemin = args.sortie / rc.nom_rapport(navires)
+        try:   # dossier de sortie relatif au dépôt : aucun chemin personnel dans le rapport
+            sortie = args.sortie.resolve().relative_to(RACINE.resolve()).as_posix()
+        except ValueError:
+            sortie = args.sortie.name
+        commande = (f"python -m pytheas.banc_essais --complet --navire {' '.join(navires)} --essais "
+                    f"{' '.join(essais)} --rapport{' --tracer' if args.tracer else ''} --sortie {sortie}")
+        chemin.write_text(rc.rapport_markdown(blocs, commande, duree), encoding="utf-8")
+        print(f"rapport : {chemin}")
+    print(f"durée totale : {duree:.0f} s")
+    if any(b.erreurs for b in blocs):
+        return 2
+    return 0 if rc.tout_conforme(blocs) else 1
 
 
 if __name__ == "__main__":
