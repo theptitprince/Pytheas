@@ -41,14 +41,16 @@ Principe technique : **Python calcule, Godot affiche.** Tout passe par le résea
 
 Version actuelle : 0.13.1 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
 
-| Carte 2D et conning (KVLCC2 dans le chenal dragué) | Passerelle 3D et mini-carte ECDIS (ferry E-Flexer) |
+| Poste instructeur : préparation de l'exercice | Cabine tout-en-un : carte, pupitre et conning (E-Flexer à l'approche du port) |
 |---|---|
-| ![Carte 2D, sondes, isobathes et conning](illustrations/carte_2d_conning.png) | ![Passerelle 3D, port fictif de la zone d'essai, mini-carte et plan des points de vue](illustrations/passerelle_3d_mini_carte.png) |
+| ![Poste instructeur : environnement, heure de début, navires placés et attribués aux cabines](illustrations/poste_instructeur.png) | ![Cabine tout-en-un : carte 2D, pupitre vu du haut, conning et commandes](illustrations/cabine_tout_en_un.png) |
 
-![Vue de l'aileron tribord, timonerie sommaire](illustrations/passerelle_3d_aileron.png)
+| Cabine conning : pupitre et indicateurs | Passerelle 3D et mini-carte ECDIS |
+|---|---|
+| ![Fenêtre conning : leviers, safrans, propulseurs d'étrave et conning](illustrations/cabine_conning.png) | ![Passerelle 3D, port fictif de la zone d'essai, mini-carte et plan des points de vue](illustrations/passerelle_3d_mini_carte.png) |
 
-*Captures de la version 0.11.0 sur la zone d'essai, entièrement fictive. La vue 3D est encore volontairement simple :
-elle sera reprise dans un prochain jalon.*
+*Captures de la version 0.13.1 sur la zone d'essai, entièrement fictive (scénario d'accostage au Port de la Rade).
+La vue 3D et le conning sont encore volontairement simples : ils seront repris dans les prochains jalons.*
 
 ## Sommaire
 

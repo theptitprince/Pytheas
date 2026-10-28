@@ -41,14 +41,16 @@ single PC.
 
 Current version: 0.13.1 — the release history is in [CHANGELOG.md](CHANGELOG.md) (in French).
 
-| 2D chart and conning (KVLCC2 in the dredged channel) | 3D bridge and ECDIS mini-chart (E-Flexer ferry) |
+| Instructor station: exercise preparation | All-in-one cabin: chart, console and conning (E-Flexer approaching the port) |
 |---|---|
-| ![2D chart, soundings, depth contours and conning](illustrations/carte_2d_conning.png) | ![3D bridge, fictitious port of the test area, mini-chart and viewpoint plan](illustrations/passerelle_3d_mini_carte.png) |
+| ![Instructor station: environment, start time, ships placed and assigned to cabins](illustrations/poste_instructeur.png) | ![All-in-one cabin: 2D chart, top-down console, conning and controls](illustrations/cabine_tout_en_un.png) |
 
-![View from the starboard bridge wing, basic wheelhouse](illustrations/passerelle_3d_aileron.png)
+| Conning cabin: console and indicators | 3D bridge and ECDIS mini-chart |
+|---|---|
+| ![Conning window: levers, rudders, bow thrusters and conning](illustrations/cabine_conning.png) | ![3D bridge, fictitious port of the test area, mini-chart and viewpoint plan](illustrations/passerelle_3d_mini_carte.png) |
 
-*Screenshots of version 0.11.0 on the test area, which is entirely fictitious. The 3D view is deliberately simple for
-now; a later milestone will improve it.*
+*Screenshots of version 0.13.1 on the test area, which is entirely fictitious (berthing scenario at the Port de la
+Rade). The 3D view and the conning are deliberately simple for now; the next milestones will improve them.*
 
 ## Contents
 
