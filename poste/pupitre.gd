@@ -33,6 +33,8 @@
 # Dessin à la main à une taille de référence (taille_reference) ; placé en bas au centre de la carte, au-dessus de
 # l'échelle graphique et des mentions de source, réduit par `scale` quand la carte est trop étroite (panneaux
 # ouverts). Redessiné seulement quand une valeur montrée change.
+# Fenêtre conning (0.13.1, demande d'ETDEL : « la fenêtre conning devrait ressembler au pupitre ») : le poste place le
+# pupitre dans sa console (`plein`) ; il y est toujours affiché, centré et agrandi pour la remplir, sans rappel de Tab.
 class_name Pupitre
 extends Control
 
@@ -76,6 +78,8 @@ var commandes: Commandes = null
 ## Touche qui montre et masque le pupitre (rappel du titre, posé par le poste).
 var touche := "Tab"
 var affiche := false
+## Fenêtre conning : pupitre seul dans sa console, centré, agrandi pour la remplir, toujours affiché (Tab sans effet).
+var plein := false
 
 var _description: Protocole.DescriptionNavire = null
 var _etat: Protocole.EtatNavire = null
@@ -112,6 +116,8 @@ func _process(_delta: float) -> void:
 
 ## Montre ou masque le pupitre (touche) ; gardé dans les réglages.
 func basculer() -> void:
+	if plein:
+		return
 	affiche = not affiche
 	visible = affiche
 	placer()
@@ -161,6 +167,11 @@ func placer() -> void:
 		return
 	var reference := taille_reference()
 	size = reference
+	if plein:
+		var echelle := clampf(minf((carte.size.x - 24.0) / reference.x, (carte.size.y - 24.0) / reference.y), 0.3, 2.5)
+		scale = Vector2(echelle, echelle)
+		position = ((carte.size - reference * echelle) * 0.5).round()
+		return
 	var facteur := minf(1.0, minf((carte.size.x - 24.0) / reference.x, (carte.size.y * 0.5) / reference.y))
 	facteur = maxf(facteur, 0.3)
 	scale = Vector2(facteur, facteur)
@@ -170,7 +181,7 @@ func placer() -> void:
 
 ## Rectangle occupé sur la carte (coordonnées de la carte), vide s'il est masqué.
 func rectangle_sur_la_carte() -> Rect2:
-	if not visible:
+	if not visible or plein:
 		return Rect2()
 	return Rect2(position, size * scale)
 
@@ -219,7 +230,7 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, taille), Habillage.BORDURE, false, 1.0)
 	var police := get_theme_default_font()
 	_texte(police, Vector2(MARGE, MARGE + 13.0), "PUPITRE", 13, Habillage.ACCENT)
-	if not touche.is_empty():
+	if not touche.is_empty() and not plein:
 		var rappel := "%s  masquer" % touche
 		var largeur := police.get_string_size(rappel, HORIZONTAL_ALIGNMENT_LEFT, -1, Habillage.TAILLE_LEGENDE).x
 		_texte(police, Vector2(taille.x - MARGE - largeur, MARGE + 13.0), rappel, Habillage.TAILLE_LEGENDE,
@@ -816,7 +827,7 @@ func _valeurs_centrees(police: Font, milieu: float, y: float, voulue: String, re
 
 ## Valeurs montrées : le pupitre n'est redessiné que si l'une change.
 func _valeurs() -> Array:
-	var valeurs := [_description, _actif(), touche, size]
+	var valeurs := [_description, _actif(), touche, size, plein]
 	if _actif():
 		valeurs.append(commandes.barre_voulue())
 		for i in _safrans().size():
