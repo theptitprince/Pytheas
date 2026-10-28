@@ -25,6 +25,11 @@
 # titre comme les alertes, répétées dans le bandeau de la carte (texte_alertes).
 # Gîte (J3, 0.9.0) : à droite du taux de giration, « gîte 3,2° Td » au dixième de degré, couleur neutre ; 0,0° pour
 # un navire en 3DDL (gîte non publiée). Aucune physique ici : valeur publiée par le serveur.
+# Petits fonds (J5, 0.10.0) : case « FOND m », visible quand le serveur publie la sonde (zone à bathymétrie) : sonde
+# (hauteur d'eau au milieu) et hauteur sous quille au décimètre, squat au centimètre (0,00 quand il n'est pas publié,
+# nul) ; hauteur sous quille en orange sous le seuil d'alarme (seuil_hsq, réglable par --seuil-hsq ; défaut ESTIME
+# seuil_hsq_defaut : 10 % du tirant d'eau, au moins 1 m), en rouge négative ; pastilles « SOUS QUILLE » (orange) et
+# « ÉCHOUAGE » (rouge, alerte du serveur). Aucune physique ici : valeurs publiées par le serveur.
 # Compact (0.6.0) : polices et marges réduites (poste/habillage.gd), cases serrées ; dans une case à plusieurs rangées
 # (safrans, lignes, propulseurs), seule la dernière jauge porte les étiquettes de l'échelle, commune aux rangées.
 class_name Conning
@@ -48,6 +53,10 @@ const RECOUVREMENT_LEGENDE := 6
 const RECOUVREMENT_GIRATION := 6       # px : la jauge de giration (sans consigne) remonte sous la valeur
 const ECART_TETE_JAUGE := 2            # px : sous la valeur d'une case à une jauge, le triangle de la consigne
 const PASCALS_PAR_BAR := 1e5
+## ESTIME (J5, choix de conception, à valider par ETDEL) : seuil d'alarme de la hauteur sous quille, fraction du tirant
+## d'eau, avec un plancher en mètres (le plus grand des deux).
+const SEUIL_HSQ_FRACTION := 0.10
+const SEUIL_HSQ_MIN := 1.0
 
 var _titre: Label
 var _cap: Label
@@ -78,6 +87,15 @@ var _position: Label
 var _alertes: HBoxContainer
 var _a_terre: Label
 var _hors_zone: Label
+var _echouage: Label
+var _sous_quille: Label
+var _case_fond: PanelContainer
+var _sonde: Label
+var _hsq: Label
+var _squat: Label
+var _tirant_eau := NAN
+## Seuil d'alarme de la hauteur sous quille (m) ; NAN : seuil_hsq_defaut du tirant d'eau du navire.
+var seuil_hsq := NAN
 var _air_bas: Label
 var _lancement_refuse: Label
 var _case_air: PanelContainer
@@ -106,6 +124,8 @@ func _ready() -> void:
 	tete.add_child(_alertes)
 	_a_terre = _alerte("À TERRE", &"PastilleRouge")
 	_hors_zone = _alerte("HORS ZONE", &"PastilleOrange")
+	_echouage = _alerte("ÉCHOUAGE", &"PastilleRouge")
+	_sous_quille = _alerte("SOUS QUILLE", &"PastilleOrange")
 	_air_bas = _alerte("AIR BAS", &"PastilleOrange")
 	_lancement_refuse = _alerte("LANCEMENT REFUSÉ", &"PastilleRouge")
 
@@ -156,6 +176,13 @@ func _ready() -> void:
 	_jauge_air.etiquettes = false   # panneau compact : graduations seules (pression écrite à côté)
 	_case_air.visible = false
 
+	var fond := _case_large("FOND m")
+	_case_fond = fond.get_parent() as PanelContainer
+	_sonde = _valeur(fond, "sonde")
+	_hsq = _valeur(fond, "sous quille")
+	_squat = _valeur(fond, "squat")
+	_case_fond.visible = false
+
 	var position := _case_large("POSITION")
 	_case_position = position.get_parent() as PanelContainer
 	_position = _valeur(position, "")
@@ -165,6 +192,7 @@ func _ready() -> void:
 ## Description du navire joué : titre et échelles des indicateurs de barre et de régime.
 func afficher_navire(description: Protocole.DescriptionNavire) -> void:
 	_ecrire(_titre, "CONNING — " + description.titre.to_upper())
+	_tirant_eau = description.d
 	_titre.tooltip_text = description.titre
 	var barre_max := rad_to_deg(description.barre_max)
 	_jauge_barre.regler(-barre_max, barre_max, 5.0, 10.0 if barre_max <= 40.0 else 20.0)
@@ -241,15 +269,53 @@ func afficher_etat(etat: Protocole.EtatNavire) -> void:
 	if _description_air != null:
 		_afficher_air(etat)
 
+	var niveau := _afficher_fond(etat)
+
 	var a_terre := etat.alertes.has(Protocole.A_TERRE)
 	var hors_zone := etat.alertes.has(Protocole.HORS_ZONE)
+	var echouage := etat.alertes.has(Protocole.ECHOUAGE)
+	var sous_quille := niveau == 1 and not echouage
 	var air_bas := etat.alarmes_machine.has(Protocole.AIR_BAS)
 	var refuse := etat.alarmes_machine.has(Protocole.LANCEMENT_REFUSE)
 	_a_terre.visible = a_terre
 	_hors_zone.visible = hors_zone
+	_echouage.visible = echouage
+	_sous_quille.visible = sous_quille
 	_air_bas.visible = air_bas
 	_lancement_refuse.visible = refuse
-	_alertes.visible = a_terre or hors_zone or air_bas or refuse
+	_alertes.visible = a_terre or hors_zone or echouage or sous_quille or air_bas or refuse
+
+
+## Case du fond (J5) : rend le niveau d'alarme de la hauteur sous quille (niveau_hsq) ; case masquée en eau profonde.
+func _afficher_fond(etat: Protocole.EtatNavire) -> int:
+	if is_nan(etat.sonde):
+		_case_fond.visible = false
+		return 0
+	_case_fond.visible = true
+	_ecrire(_sonde, Unites.nombre(etat.sonde, 1))
+	_ecrire(_hsq, Unites.nombre(etat.hsq, 1))
+	_ecrire(_squat, Unites.nombre(0.0 if is_nan(etat.squat) else etat.squat, 2))
+	var seuil := seuil_hsq if not is_nan(seuil_hsq) else seuil_hsq_defaut(_tirant_eau)
+	var niveau := niveau_hsq(etat.hsq, seuil)
+	_colorer(_hsq, [Habillage.TEXTE_FORT, Habillage.AVERTISSEMENT, Habillage.ALERTE][niveau])
+	return niveau
+
+
+## Seuil d'alarme par défaut de la hauteur sous quille (m) : SEUIL_HSQ_FRACTION du tirant d'eau, au moins
+## SEUIL_HSQ_MIN (tirant d'eau inconnu : SEUIL_HSQ_MIN).
+static func seuil_hsq_defaut(tirant_eau: float) -> float:
+	if is_nan(tirant_eau):
+		return SEUIL_HSQ_MIN
+	return maxf(SEUIL_HSQ_FRACTION * tirant_eau, SEUIL_HSQ_MIN)
+
+
+## Niveau d'alarme de la hauteur sous quille : 0 normal (ou inconnue), 1 sous le seuil, 2 négative (échoué).
+static func niveau_hsq(hsq: float, seuil: float) -> int:
+	if is_nan(hsq):
+		return 0
+	if hsq < 0.0:
+		return 2
+	return 1 if hsq < seuil else 0
 
 
 ## Air de lancement : pression (bar), jauge (repère de l'alarme en consigne), compresseurs ; orange sous l'alarme,
@@ -279,6 +345,7 @@ func effacer() -> void:
 	for etiquette: Label in [_regime_ordonne, _regime_reel]:
 		_ecrire(etiquette, "--,-")
 	_ecrire(_position, "--°--,---'- ---°--,---'-")
+	_case_fond.visible = false
 	_ecrire(_air, "--,- bar")
 	_colorer(_air, Habillage.TEXTE_FORT)
 	_ecrire(_detail_air, "")
@@ -313,6 +380,8 @@ static func texte_alertes(etat: Protocole.EtatNavire) -> String:
 		textes.append("À TERRE")
 	if etat.alertes.has(Protocole.HORS_ZONE):
 		textes.append("HORS ZONE")
+	if etat.alertes.has(Protocole.ECHOUAGE):
+		textes.append("ÉCHOUAGE")
 	for alarme in etat.alarmes_machine:
 		textes.append(texte_alarme(alarme))
 	return "   ·   ".join(textes)

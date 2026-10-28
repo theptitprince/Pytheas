@@ -186,6 +186,7 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	_debut_ms = Time.get_ticks_msec()
 	_arguments.lire(OS.get_cmdline_user_args())
+	_conning.seuil_hsq = _arguments.seuil_hsq
 	for erreur in _arguments.erreurs:
 		print("PHILEAS option ignorée : " + erreur)
 	get_tree().auto_accept_quit = false
