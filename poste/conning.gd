@@ -14,9 +14,10 @@
 # tribord), jauge de −100 à +100 %. Un navire sans hélice nommée ni propulseur garde le conning de la 0.4.0.
 # Pas variable (0.6.0) : la case « PAS % » donne par ligne le pas ordonné et réel (en % de P_D_max) et sa jauge, puis
 # dessous le régime réel et la puissance absorbée, ou « EN DRAPEAU » (ligne débrayée). Safrans nommés (barres
-# séparées) : une rangée par safran dans la case de la barre (jauge, ordre, réelle). Plusieurs propulseurs : une
-# seule case, une rangée par propulseur. Un navire à pas fixe sans safran nommé et à un propulseur garde le conning
-# de la 0.5.0.
+# séparées) : une rangée par safran dans la case de la barre (jauge, ordre, réelle). J6a (demande d'ETDEL :
+# propulseurs d'étrave à commande commune) : une seule case, ordre commun et réel (celui du premier propulseur,
+# toujours en service), jauge, et dessous le nombre de propulseurs en service et la poussée réelle totale (somme des
+# poussee_max·réel·|réel| des propulseurs, la poussée suivant ordre·|ordre|), en kN, avec son bord.
 # Marche arrière (J4) : régimes et pas négatifs en arrière, jauges de regime_min (ou du pas arrière maximal) à
 # regime_max (ou 100 %), côté arrière en orange. Pas variable : sous chaque ligne, régime réel et ordonné, puissance et
 # mode (manœuvre, combiné). Air de lancement (navire qui le publie) : case « AIR DE LANCEMENT » (pression en bar, jauge
@@ -81,7 +82,7 @@ var _colonne_barre: VBoxContainer
 var _safrans: Array[Dictionary] = []          # par safran nommé : {"rangee", "ordre", "reel" : Label, "jauge"}
 var _legendes_safrans: Array[Label] = []
 var _cases_propulseurs: Array[PanelContainer] = []
-var _propulseurs: Array[Dictionary] = []      # par propulseur : {"nom", "ordre", "reel" : Label, "jauge"}
+var _propulseurs: Array[Dictionary] = []      # J6a : une case, {"noms", "poussees", "ordre", "reel", "detail", "jauge"}
 var _case_position: PanelContainer
 var _position: Label
 var _alertes: HBoxContainer
@@ -257,13 +258,15 @@ func afficher_etat(etat: Protocole.EtatNavire) -> void:
 		(_safrans[i]["jauge"] as Jauge).consigne = rad_to_deg(ordre)
 		(_safrans[i]["jauge"] as Jauge).valeur = rad_to_deg(reelle)
 	for propulseur in _propulseurs:
-		var publie := etat.propulseur(propulseur["nom"])
-		var ordre := publie.ordre if publie != null else NAN
-		var reel := publie.reel if publie != null else NAN
+		var noms: PackedStringArray = propulseur["noms"]
+		var premier := etat.propulseur(noms[0])
+		var ordre := premier.ordre if premier != null else NAN
+		var reel := premier.reel if premier != null else NAN
 		_ecrire(propulseur["ordre"], Unites.texte_propulseur(ordre) if not is_nan(ordre) else "--- %")
 		_ecrire(propulseur["reel"], Unites.texte_propulseur(reel) if not is_nan(reel) else "--- %")
 		(propulseur["jauge"] as Jauge).consigne = ordre * 100.0
 		(propulseur["jauge"] as Jauge).valeur = reel * 100.0
+		_ecrire(propulseur["detail"], texte_propulseurs(etat, noms, propulseur["poussees"]))
 
 	_ecrire(_position, Unites.texte_position(etat.lat, etat.lon))
 	if _description_air != null:
@@ -368,6 +371,7 @@ func effacer() -> void:
 	for propulseur in _propulseurs:
 		_ecrire(propulseur["ordre"], "--- %")
 		_ecrire(propulseur["reel"], "--- %")
+		_ecrire(propulseur["detail"], "")
 		(propulseur["jauge"] as Jauge).valeur = NAN
 		(propulseur["jauge"] as Jauge).consigne = NAN
 	_alertes.visible = false
@@ -480,43 +484,53 @@ func _construire_safrans(description: Protocole.DescriptionNavire, barre_max: fl
 	_etiqueter_derniere(_safrans)
 
 
-## Propulseurs latéraux, entre le régime et la position : un seul, sa case (0.5.0) ; plusieurs, une case et une
-## rangée par propulseur (nom court, jauge de −100 à +100 %, ordre, réel).
+## Propulseurs latéraux (J6a : commande commune), entre le régime et la position : une case, ordre commun, réel,
+## jauge de −100 à +100 %, et dessous le nombre en service et la poussée réelle totale.
 func _construire_propulseurs(description: Protocole.DescriptionNavire) -> void:
 	for boite in _cases_propulseurs:
 		boite.queue_free()
 	_cases_propulseurs.clear()
 	_propulseurs.clear()
-	if description.propulseurs.size() > 1:
-		var tous_d_etrave := true
-		for propulseur in description.propulseurs:
-			tous_d_etrave = tous_d_etrave and propulseur.x > 0.0
-		var colonne_commune := _case_large("PROPULSEURS D'ÉTRAVE" if tous_d_etrave else "PROPULSEURS")
-		var boite_commune := colonne_commune.get_parent() as PanelContainer
-		move_child(boite_commune, _case_position.get_index())
-		_cases_propulseurs.append(boite_commune)
-		_legendes(colonne_commune.get_child(0) as HBoxContainer, ["ordre", "réel"], LARGEUR_VALEUR_LARGE, [])
-		for propulseur in description.propulseurs:
-			var rangee := _rangee(colonne_commune, "", -100.0, 100.0, 10.0, 50.0, LARGEUR_VALEUR_LARGE)
-			var nom := (rangee["rangee"] as HBoxContainer).get_child(0) as Label
-			nom.text = Commandes.nom_court_propulseur(propulseur.nom)
-			nom.tooltip_text = "Propulseur " + Commandes.nom_propulseur(propulseur.nom)
-			nom.mouse_filter = Control.MOUSE_FILTER_PASS
-			rangee["nom"] = propulseur.nom
-			_propulseurs.append(rangee)
-		_etiqueter_derniere(_propulseurs)
+	if description.propulseurs.is_empty():
 		return
+	var plusieurs := description.propulseurs.size() > 1
+	var tous_d_etrave := true
+	var noms := PackedStringArray()
+	var poussees := PackedFloat64Array()
 	for propulseur in description.propulseurs:
-		var colonne := _case_large("PROPULSEUR " + Commandes.nom_propulseur(propulseur.nom).to_upper())
-		colonne.add_theme_constant_override("separation", ECART_TETE_JAUGE)
-		var boite := colonne.get_parent() as PanelContainer
-		move_child(boite, _case_position.get_index())
-		_cases_propulseurs.append(boite)
-		var ordre := _valeur(colonne, "ordre")
-		var reel := _valeur(colonne, "réel")
-		var jauge := _jauge(colonne)
-		jauge.regler(-100.0, 100.0, 10.0, 50.0)
-		_propulseurs.append({"nom": propulseur.nom, "ordre": ordre, "reel": reel, "jauge": jauge})
+		tous_d_etrave = tous_d_etrave and propulseur.x > 0.0
+		noms.append(propulseur.nom)
+		poussees.append(propulseur.poussee_max)
+	var titre := ("PROPULSEURS D'ÉTRAVE" if tous_d_etrave else "PROPULSEURS") if plusieurs \
+			else "PROPULSEUR " + Commandes.nom_propulseur(description.propulseurs[0].nom).to_upper()
+	var colonne := _case_large(titre)
+	colonne.add_theme_constant_override("separation", ECART_TETE_JAUGE)
+	var boite := colonne.get_parent() as PanelContainer
+	move_child(boite, _case_position.get_index())
+	_cases_propulseurs.append(boite)
+	var ordre := _valeur(colonne, "ordre")
+	var reel := _valeur(colonne, "réel")
+	var jauge := _jauge(colonne)
+	jauge.regler(-100.0, 100.0, 10.0, 50.0)
+	var detail := _etiquette("", &"Legende")
+	colonne.add_child(detail)
+	_propulseurs.append({"noms": noms, "poussees": poussees, "ordre": ordre, "reel": reel, "jauge": jauge,
+			"detail": detail})
+
+
+## J6a : « 2 en service sur 3 — poussée 310 kN Td » ; un seul propulseur : « 1 en service — poussée … ». Poussée
+## réelle : somme des poussee_max·réel·|réel| (N), bord de l'étrave poussée.
+static func texte_propulseurs(etat: Protocole.EtatNavire, noms: PackedStringArray, poussees: PackedFloat64Array) -> String:
+	var total := 0.0
+	for i in noms.size():
+		var publie := etat.propulseur(noms[i])
+		if publie != null:
+			total += poussees[i] * publie.reel * absf(publie.reel)
+	var en_service := etat.en_service if etat.en_service >= 1 else noms.size()
+	var texte := "%d en service" % en_service + (" sur %d" % noms.size() if noms.size() > 1 else "")
+	var kilonewtons := absf(total) / 1000.0
+	var bord := "" if kilonewtons < 0.5 else (" Td" if total > 0.0 else " Bd")
+	return "%s — poussée %s kN%s" % [texte, Unites.nombre(kilonewtons, 0), bord]
 
 
 ## Pas ordonné et réel d'une ligne (en % de P_D_max), puis régime réel et ordonné, puissance et mode, ou « EN DRAPEAU ».

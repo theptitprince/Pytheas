@@ -23,6 +23,8 @@
 class_name Manoeuvre
 extends HBoxContainer
 
+const ReglagesLocaux := preload("res://socle/reglages_locaux.gd")
+
 const Protocole := preload("res://reseau/protocole.gd")
 const Unites := preload("res://socle/unites.gd")
 const Habillage := preload("res://poste/habillage.gd")
@@ -421,6 +423,8 @@ func _appliquer_ouverture() -> void:
 
 
 func _enregistrer() -> void:
+	if not ReglagesLocaux.ecriture_permise():
+		return
 	var fichier := ConfigFile.new()
 	fichier.set_value("panneau", "ouvert", ouvert)
 	fichier.set_value("predicteur", "silhouettes", prediction_active)

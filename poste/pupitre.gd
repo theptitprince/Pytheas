@@ -11,9 +11,10 @@
 #     « drapeau » cliquable (orange, « DRAPEAU », quand la ligne est voulue débrayée) ;
 #   - l'indicateur de barre : cadran de ±barre_max, triangle bleu à la barre voulue, aiguille à la barre réelle
 #     (indicateur seulement) ; safrans commandés un à un (barres séparées, 0.6.0) : un cadran par safran ;
-#   - un levier par propulseur latéral : crans de 10 %, bâbord à gauche, tribord à droite (> 0 : l'étrave poussée
-#     vers tribord) ; poignée à l'ordre voulu, triangle blanc au réel ; plusieurs propulseurs (0.6.0) : leviers plus
-#     serrés, l'un sous l'autre dans l'ordre du navire, valeurs sur une ligne sous chacun.
+#   - le levier des propulseurs d'étrave (J6a, demande d'ETDEL : commande commune, jamais un propulseur seul) :
+#     crans de 10 %, bâbord à gauche, tribord à droite (> 0 : l'étrave poussée vers tribord) ; poignée à l'ordre
+#     commun voulu, triangle blanc au réel ; plusieurs propulseurs : cases « EN SERVICE » 1, 2, 3… cliquables (la case
+#     du nombre voulu en surbrillance), molette sur elles : un de plus, un de moins.
 # Marche arrière (J4) : les crans du KVLCC2 vont d'En arrière toute (en bas) à En avant toute (en haut), Stop entre les
 # deux. Leviers continus des ferries : glissière de −100 % (en bas, arrière toute) à +100 % (en haut), graduée tous les
 # 10 % (échelle au milieu : AV 100, 50, Stop, 50, AR 100), un clic sur un levier lui donne le pour cent du point
@@ -35,6 +36,8 @@
 class_name Pupitre
 extends Control
 
+const ReglagesLocaux := preload("res://socle/reglages_locaux.gd")
+
 const Protocole := preload("res://reseau/protocole.gd")
 const Unites := preload("res://socle/unites.gd")
 const Habillage := preload("res://poste/habillage.gd")
@@ -54,6 +57,7 @@ const LARGEUR_CADRAN_SAFRAN := 168.0   # px, indicateur d'un safran (barres sép
 const RAYON_CADRAN_SAFRAN := 72.0      # px
 const ECART_CADRANS := 8.0             # px entre deux cadrans de safran
 const LARGEUR_PROPULSEUR := 236.0      # px, levier d'un propulseur
+const HAUT_EN_SERVICE := 34.0          # px, cases du nombre de propulseurs en service (J6a)
 const HAUT_VALEURS := 36.0             # px, valeurs voulue et réelle sous un organe
 const HAUT_VALEURS_PAS := 50.0         # px de plus sous un levier de pas : régime, puissance, case du drapeau
 const ECART := 20.0                    # px entre deux organes
@@ -239,11 +243,8 @@ func _draw() -> void:
 	if _air() != null:
 		_dessiner_manometre(police, x, haut)
 		x += LARGEUR_MANOMETRE + ECART
-	var propulseurs := _propulseurs()
-	var hauteur_totale := taille.y - MARGE - haut
-	for i in propulseurs.size():
-		var hauteur := hauteur_totale / propulseurs.size()
-		_dessiner_propulseur(police, i, propulseurs[i], x, haut + i * hauteur, hauteur, propulseurs.size() > 1)
+	if not _propulseurs().is_empty():
+		_dessiner_propulseur(police, x, haut, taille.y - MARGE - haut)
 
 
 ## Leviers du transmetteur : colonnes des lignes (la première à gauche des positions, les autres à droite).
@@ -542,21 +543,26 @@ func _dessiner_barre(police: Font, x: float, haut: float, safran: int, titre: St
 			"réelle " + (Unites.texte_barre(deg_to_rad(reelle)) if not is_nan(reelle) else "--°"))
 
 
-## Levier d'un propulseur latéral : glissière horizontale, crans de 10 %, poignée (voulu), triangle (réel). Serré
-## (plusieurs propulseurs) : poignée plus courte, valeurs voulue et réelle sur une ligne sous la glissière.
-func _dessiner_propulseur(police: Font, indice: int, propulseur: Protocole.Propulseur, x: float, haut: float,
-		hauteur: float, serre: bool) -> void:
-	_texte(police, Vector2(x, haut + 12.0), "PROPULSEUR " + Commandes.nom_propulseur(propulseur.nom).to_upper(),
+## Levier commun des propulseurs (J6a) : glissière horizontale, crans de 10 %, poignée (ordre commun voulu), triangle
+## (réel du premier propulseur, toujours en service) ; plusieurs propulseurs : cases du nombre en service.
+func _dessiner_propulseur(police: Font, x: float, haut: float, hauteur: float) -> void:
+	var propulseurs := _propulseurs()
+	var propulseur := propulseurs[0]
+	var plusieurs := propulseurs.size() > 1
+	_texte(police, Vector2(x, haut + 12.0), "PROPULSEURS D'ÉTRAVE" if plusieurs
+			else "PROPULSEUR " + Commandes.nom_propulseur(propulseur.nom).to_upper(),
 			Habillage.TAILLE_LEGENDE, Habillage.TEXTE_ATTENUE)
-	_zone_molette(Rect2(x, haut, LARGEUR_PROPULSEUR, hauteur), _molette_propulseur.bind(indice))
-	var y := haut + (34.0 if serre else maxf(HAUT_SECTION + HAUT_NOMS + 30.0, hauteur * 0.45))
-	var demi_poignee := 11.0 if serre else 15.0
+	var hauteur_levier := hauteur - (HAUT_EN_SERVICE if commandes.en_service_commande() else 0.0)
+	_zone_molette(Rect2(x, haut, LARGEUR_PROPULSEUR, hauteur_levier), _molette_propulseur)
+	var serre := false
+	var y := haut + maxf(HAUT_SECTION + HAUT_NOMS + 30.0, hauteur_levier * 0.45)
+	var demi_poignee := 15.0
 	var gauche := x + 18.0
 	var droite := x + LARGEUR_PROPULSEUR - 18.0
 	draw_rect(Rect2(gauche - 6.0, y - 4.0, droite - gauche + 12.0, 8.0), Habillage.FOND)
 	draw_rect(Rect2(gauche - 6.0, y - 4.0, droite - gauche + 12.0, 8.0), Habillage.BORDURE, false, 1.0)
 	var actif := _actif()
-	var voulu := commandes.propulseur_voulu(indice) if actif else NAN
+	var voulu := commandes.propulseur_voulu() if actif else NAN
 	var pas := (droite - gauche) / (CRANS_PROPULSEUR - 1)
 	for k in CRANS_PROPULSEUR:
 		var fraction := (k - (CRANS_PROPULSEUR - 1) * 0.5) * Commandes.PAS_PROPULSEUR
@@ -566,7 +572,7 @@ func _dessiner_propulseur(police: Font, indice: int, propulseur: Protocole.Propu
 		var couleur := Habillage.ACCENT if sur else Habillage.TEXTE_ATTENUE
 		draw_line(Vector2(xc, y - (12.0 if majeur else 8.0)), Vector2(xc, y - 5.0), couleur, 2.0 if sur else 1.0)
 		_cible(Rect2(xc - pas * 0.5, y - (16.0 if serre else 24.0), pas, 32.0 if serre else 44.0),
-				_regler_propulseur.bind(indice, fraction))
+				_regler_propulseur.bind(fraction))
 	var publie := _etat.propulseur(propulseur.nom) if _etat != null else null
 	var reel := publie.reel if publie != null else NAN
 	if not is_nan(reel):
@@ -587,6 +593,8 @@ func _dessiner_propulseur(police: Font, indice: int, propulseur: Protocole.Propu
 		_texte(police, Vector2((gauche + droite) * 0.5 - 3.0, y + 30.0), "0", Habillage.TAILLE_LEGENDE,
 				Habillage.TEXTE_ATTENUE)
 		_valeurs_centrees(police, (gauche + droite) * 0.5, y + 52.0, texte_voulu, texte_reel)
+		if commandes.en_service_commande():
+			_dessiner_en_service(police, x, maxf(y + 80.0, haut + hauteur - HAUT_EN_SERVICE), propulseurs.size())
 		return
 	# Serré : « Bd   40 % Td   réel 38 % Td   Td » sur une ligne, sous la glissière.
 	var y_texte := y + 30.0
@@ -600,6 +608,28 @@ func _dessiner_propulseur(police: Font, indice: int, propulseur: Protocole.Propu
 			Habillage.TEXTE_FORT if actif else Habillage.TEXTE_ATTENUE)
 	_texte(police, Vector2(debut + largeur_voulu + 10.0, y_texte), texte_reel, Habillage.TAILLE_LEGENDE,
 			Habillage.TEXTE_ATTENUE)
+
+
+## J6a : cases « EN SERVICE » 1 à n (nombre de propulseurs en service), cliquables, molette : un de plus ou de moins.
+func _dessiner_en_service(police: Font, x: float, y: float, nombre: int) -> void:
+	_texte(police, Vector2(x, y + 15.0), "EN SERVICE", Habillage.TAILLE_LEGENDE, Habillage.TEXTE_ATTENUE)
+	var voulu := commandes.en_service_voulu() if _actif() else 0
+	var publie := _etat.en_service if _etat != null else -1
+	var gauche := x + 82.0
+	var largeur := minf(34.0, (LARGEUR_PROPULSEUR - 86.0) / nombre - 4.0)
+	_zone_molette(Rect2(x, y, LARGEUR_PROPULSEUR, HAUT_EN_SERVICE), _molette_en_service)
+	for k in range(1, nombre + 1):
+		var case_k := Rect2(gauche + (k - 1) * (largeur + 4.0), y, largeur, 22.0)
+		var choisie := k == voulu
+		draw_rect(case_k, Color("1d4566") if choisie else Habillage.FOND)
+		draw_rect(case_k, Habillage.ACCENT if choisie else Habillage.BORDURE, false, 2.0 if choisie else 1.0)
+		_texte(police, case_k.position + Vector2(largeur * 0.5 - 4.0, 16.0), str(k), 14,
+				Habillage.TEXTE_FORT if choisie else Habillage.TEXTE_ATTENUE)
+		if k == publie:
+			draw_colored_polygon(PackedVector2Array([Vector2(case_k.get_center().x, case_k.end.y + 1.0),
+					Vector2(case_k.get_center().x - 5.0, case_k.end.y + 8.0),
+					Vector2(case_k.get_center().x + 5.0, case_k.end.y + 8.0)]), Habillage.NAVIRE)
+		_cible(case_k, _regler_en_service.bind(k))
 
 
 # --- Aides -------------------------------------------------------------------------------------------------
@@ -727,8 +757,16 @@ func _molette_barre(sens: int, maj: bool, safran: int) -> void:
 		commandes.barre_safran_de(safran, sens * (5.0 if maj else 1.0))
 
 
-func _molette_propulseur(sens: int, _maj: bool, indice: int) -> void:
-	commandes.propulseur_indice_de(indice, sens)
+func _molette_propulseur(sens: int, _maj: bool) -> void:
+	commandes.propulseur_de(sens)
+
+
+func _molette_en_service(sens: int, _maj: bool) -> void:
+	commandes.regler_en_service(commandes.en_service_voulu() + sens)
+
+
+func _regler_en_service(nombre: int) -> void:
+	commandes.regler_en_service(nombre)
 
 
 func _regler_toutes(valeur: float) -> void:
@@ -758,8 +796,8 @@ func _regler_toutes_au_point(y_haut: float) -> void:
 	commandes.leviers_a(_fraction_au_point(_dernier_clic.y, y_haut))
 
 
-func _regler_propulseur(indice: int, fraction: float) -> void:
-	commandes.propulseur_a(indice, fraction)
+func _regler_propulseur(fraction: float) -> void:
+	commandes.propulseur_a(fraction)
 
 
 func _texte(police: Font, ou: Vector2, texte: String, taille: int, couleur: Color) -> void:
@@ -787,8 +825,8 @@ func _valeurs() -> Array:
 			valeurs.append(commandes.levier_voulu(ligne))
 			valeurs.append(commandes.drapeau_voulu(ligne))
 			valeurs.append(commandes.mode_voulu(ligne))
-		for i in _propulseurs().size():
-			valeurs.append(commandes.propulseur_voulu(i))
+		valeurs.append(commandes.propulseur_voulu())
+		valeurs.append(commandes.en_service_voulu())
 	if _etat != null:
 		valeurs.append(_etat.barres)
 		valeurs.append(_etat.regimes)
@@ -800,10 +838,13 @@ func _valeurs() -> Array:
 		valeurs.append(_etat.alarmes_machine)
 		for propulseur in _etat.propulseurs:
 			valeurs.append(propulseur.reel)
+		valeurs.append(_etat.en_service)
 	return valeurs
 
 
 func _enregistrer() -> void:
+	if not ReglagesLocaux.ecriture_permise():
+		return
 	var fichier := ConfigFile.new()
 	fichier.set_value("pupitre", "affiche", affiche)
 	var erreur := fichier.save(fichier_reglages)

@@ -1,7 +1,8 @@
 # ETDEL © 2026 — table des touches du poste : actions, touches par défaut, réglage, mémoire dans user://touches.cfg
 #
-# Chaque action du clavier (barre, transmetteurs, propulseur, simulation, panneaux, carte, fenêtres) a au plus
-# TOUCHES_PAR_ACTION touches, réglables dans la fenêtre des touches (entrees/fenetre_touches.gd). Le poste demande
+# Chaque action du clavier (barre, transmetteurs, propulseur, panneaux, carte, fenêtres ; J6a : plus de pause ni
+# d'accélération, réservées au poste instructeur) a au plus TOUCHES_PAR_ACTION touches, réglables dans la fenêtre
+# des touches (entrees/fenetre_touches.gd). Le poste demande
 # à la table l'action d'une touche pressée (action) et lui demande le texte des touches en vigueur pour l'aide F1
 # et les rappels des panneaux (texte_action, texte_groupe).
 #
@@ -25,6 +26,7 @@
 #   R, F : transmetteur bâbord, un cran en avant, en arrière (main gauche pour bâbord, rangée du haut pour l'avant) ;
 #   U, J : transmetteur tribord, de même (main droite pour tribord) ; ↑ ↓ gardent les deux lignes ensemble ;
 #   G, H : propulseur d'étrave, 10 % vers bâbord (à gauche), vers tribord (à droite) ; B, juste dessous : zéro ;
+#   N (J6a, à côté de B, même place en AZERTY et en QWERTY) : propulseurs d'étrave en service, un de plus en boucle ;
 #   Tab : pupitre vu du haut (incrustation) ; F2 : cette fenêtre de réglage (F1 reste l'aide).
 # Passerelle 3D (J12a) : touches sans caractère, libres jusque-là : F3 passerelle ou carte, F4 mini-carte, F5 F6 F7
 # postes de vue (aileron bâbord, timonerie, aileron tribord, de gauche à droite), Suppr et Pg suiv regard à gauche et
@@ -37,8 +39,8 @@
 # Pas variable et barres séparées (0.6.0) : actions SANS TOUCHE PAR DÉFAUT (contrat de la 0.6.0), à régler dans la
 # fenêtre : chaque safran seul (1° vers bâbord, vers tribord), mise en drapeau de chaque ligne (une touche pressée
 # par mégarde débrayerait une ligne d'arbres : aucune touche par défaut, le bouton du panneau et la case du pupitre
-# restent), chaque propulseur seul (10 % vers bâbord, vers tribord, zéro ; numérotés dans l'ordre du navire). G H B
-# agissent sur tous les propulseurs d'étrave à la fois.
+# restent). J6a (demande d'ETDEL) : plus aucune commande d'un propulseur seul ; G H B règlent l'ordre commun des
+# propulseurs d'étrave, N le nombre de propulseurs en service.
 #
 # Recherche de l'action d'un appui : position exacte (modificateurs compris), puis caractère (Maj ignorée, Ctrl et Alt
 # comme ceux de la touche), puis position sans Maj (Maj + 1 de l'AZERTY donne l'accélération ×1). Échap n'est pas dans
@@ -56,6 +58,8 @@
 # réglage). Deux actions n'ont ainsi jamais la même touche.
 class_name TableTouches
 extends RefCounted
+
+const ReglagesLocaux := preload("res://socle/reglages_locaux.gd")
 
 ## Touches modifiées : réglage, retour aux défauts, changement de disposition du clavier.
 signal changee
@@ -76,7 +80,7 @@ const LETTRE := 2                # lettre : position qui la porte dans la dispos
 const SIGNE := 3                 # signe du zoom : caractère
 
 ## Groupes de la fenêtre de réglage, dans l'ordre.
-const GROUPES: Array[String] = ["Barre", "Machine", "Propulseurs", "Simulation", "Panneaux et carte", "Passerelle 3D",
+const GROUPES: Array[String] = ["Barre", "Machine", "Propulseurs", "Panneaux et carte", "Passerelle 3D",
 		"Fenêtres"]
 
 ## Actions : identifiant, intitulé (fenêtre de réglage), groupe, répétition admise (touche tenue), touches par
@@ -116,48 +120,18 @@ const ACTIONS: Array[Dictionary] = [
 		"repetee": false, "defaut": []},
 	{"id": "drapeau_tribord", "titre": "Ligne tribord : mise en drapeau, ou embrayage", "groupe": "Machine",
 		"repetee": false, "defaut": []},
-	{"id": "propulseur_babord", "titre": "Propulseurs d'étrave, tous : 10 % vers bâbord", "groupe": "Propulseurs",
+	{"id": "propulseur_babord", "titre": "Propulseurs d'étrave (ordre commun) : 10 % vers bâbord", "groupe": "Propulseurs",
 		"repetee": true, "defaut": [[LETTRE, KEY_G]]},
-	{"id": "propulseur_tribord", "titre": "Propulseurs d'étrave, tous : 10 % vers tribord", "groupe": "Propulseurs",
+	{"id": "propulseur_tribord", "titre": "Propulseurs d'étrave (ordre commun) : 10 % vers tribord", "groupe": "Propulseurs",
 		"repetee": true, "defaut": [[LETTRE, KEY_H]]},
-	{"id": "propulseur_zero", "titre": "Propulseurs d'étrave, tous : zéro", "groupe": "Propulseurs", "repetee": false,
-		"defaut": [[LETTRE, KEY_B]]},
-	{"id": "propulseur_1_babord", "titre": "Propulseur 1 seul : 10 % vers bâbord", "groupe": "Propulseurs",
-		"repetee": true, "defaut": []},
-	{"id": "propulseur_1_tribord", "titre": "Propulseur 1 seul : 10 % vers tribord", "groupe": "Propulseurs",
-		"repetee": true, "defaut": []},
-	{"id": "propulseur_1_zero", "titre": "Propulseur 1 seul : zéro", "groupe": "Propulseurs", "repetee": false,
-		"defaut": []},
-	{"id": "propulseur_2_babord", "titre": "Propulseur 2 seul : 10 % vers bâbord", "groupe": "Propulseurs",
-		"repetee": true, "defaut": []},
-	{"id": "propulseur_2_tribord", "titre": "Propulseur 2 seul : 10 % vers tribord", "groupe": "Propulseurs",
-		"repetee": true, "defaut": []},
-	{"id": "propulseur_2_zero", "titre": "Propulseur 2 seul : zéro", "groupe": "Propulseurs", "repetee": false,
-		"defaut": []},
-	{"id": "propulseur_3_babord", "titre": "Propulseur 3 seul : 10 % vers bâbord", "groupe": "Propulseurs",
-		"repetee": true, "defaut": []},
-	{"id": "propulseur_3_tribord", "titre": "Propulseur 3 seul : 10 % vers tribord", "groupe": "Propulseurs",
-		"repetee": true, "defaut": []},
-	{"id": "propulseur_3_zero", "titre": "Propulseur 3 seul : zéro", "groupe": "Propulseurs", "repetee": false,
-		"defaut": []},
-	{"id": "pause", "titre": "Pause, reprise de la simulation", "groupe": "Simulation", "repetee": false,
-		"defaut": [[LETTRE, KEY_P], [FIXE, KEY_SPACE]]},
-	{"id": "acceleration_1", "titre": "Accélération ×1", "groupe": "Simulation", "repetee": false,
-		"defaut": [[CHIFFRE, KEY_1], [FIXE, KEY_KP_1]]},
-	{"id": "acceleration_2", "titre": "Accélération ×2", "groupe": "Simulation", "repetee": false,
-		"defaut": [[CHIFFRE, KEY_2], [FIXE, KEY_KP_2]]},
-	{"id": "acceleration_5", "titre": "Accélération ×5", "groupe": "Simulation", "repetee": false,
-		"defaut": [[CHIFFRE, KEY_3], [FIXE, KEY_KP_3]]},
-	{"id": "acceleration_10", "titre": "Accélération ×10", "groupe": "Simulation", "repetee": false,
-		"defaut": [[CHIFFRE, KEY_4], [FIXE, KEY_KP_4]]},
-	{"id": "acceleration_20", "titre": "Accélération ×20", "groupe": "Simulation", "repetee": false,
-		"defaut": [[CHIFFRE, KEY_5], [FIXE, KEY_KP_5]]},
+	{"id": "propulseur_zero", "titre": "Propulseurs d'étrave (ordre commun) : zéro", "groupe": "Propulseurs",
+		"repetee": false, "defaut": [[LETTRE, KEY_B]]},
+	{"id": "propulseurs_en_service", "titre": "Propulseurs d'étrave en service : un de plus (1, 2, 3, puis 1)",
+		"groupe": "Propulseurs", "repetee": false, "defaut": [[LETTRE, KEY_N]]},
 	{"id": "panneau_manoeuvre", "titre": "Panneau de manœuvre : ouvrir, fermer", "groupe": "Panneaux et carte",
 		"repetee": false, "defaut": [[LETTRE, KEY_M]]},
 	{"id": "silhouettes", "titre": "Silhouettes prédites : afficher, masquer", "groupe": "Panneaux et carte",
 		"repetee": false, "defaut": [[LETTRE, KEY_V]]},
-	{"id": "panneau_environnement", "titre": "Panneau d'environnement : ouvrir, fermer", "groupe": "Panneaux et carte",
-		"repetee": false, "defaut": [[LETTRE, KEY_E]]},
 	{"id": "pupitre", "titre": "Pupitre vu du haut : afficher, masquer", "groupe": "Panneaux et carte",
 		"repetee": false, "defaut": [[FIXE, KEY_TAB]]},
 	{"id": "suivre", "titre": "Suivre le navire, ou vue libre", "groupe": "Panneaux et carte", "repetee": false,
@@ -438,6 +412,8 @@ func retour_aux_defauts() -> void:
 
 ## Écrit les actions réglées autrement que par défaut dans le fichier.
 func enregistrer() -> void:
+	if not ReglagesLocaux.ecriture_permise():
+		return
 	var sortie := ConfigFile.new()
 	sortie.set_value("fichier", "version", VERSION_FICHIER)
 	for action_table in ACTIONS:
