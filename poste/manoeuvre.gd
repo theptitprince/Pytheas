@@ -1,4 +1,4 @@
-# ETDEL © 2026 — panneau de manœuvre du poste : vitesses transversales avant et arrière, réglage de la prédiction
+# ETDEL © 2026 — panneau de manœuvre du poste : vitesses transversales avant et arrière, réglages du prédicteur ECDIS
 #
 # Onglet repliable placé entre la carte et le panneau de droite, ouvert ou fermé par son bouton d'onglet ou
 # par la touche M (traitée par le poste ; touches de la table du poste, rappelées par regler_touches). Ouvert, il prend sa place dans la disposition et la carte se
@@ -12,14 +12,14 @@
 # un pictogramme du navire vu du dessus (avant en haut, tribord à droite) ; vitesse longitudinale fond u
 # (« AV », « AR »). Un serveur 0.3.0 ne publie pas v_avant ni v_arriere : « --- ».
 #
-# Prédiction (silhouettes de la carte), partie montrée seulement quand la session en annonce une (0.6.0 : le serveur
-# ne la lance plus par défaut ; ATTENTE, PERIMEE ou A_JOUR) : marche ou arrêt (touche V), intervalle entre deux silhouettes
-# (INTERVALLES, 60 s par défaut), durée couverte (de 1 min à l'horizon annoncé par le serveur moins
-# MARGE_HORIZON, par minute, 6 min par défaut, jamais moins que l'intervalle). Les réglages voulus sont
-# gardés tels quels dans fichier_reglages (ConfigFile de user://) à chaque changement et relus au
-# démarrage, une valeur invalide du fichier est ignorée (défaut à sa place) ; les valeurs appliquées,
-# intervalle() et duree(), sont bornées par l'horizon de la session (HORIZON_PREDICTION_DEFAUT hors
-# session).
+# Prédicteur ECDIS (J4 : tracé par la carte, socle/predicteur_ecdis.gd ; vitesse fond, dérive et ROT constants) :
+# silhouettes montrées ou masquées (touche V), intervalle entre deux silhouettes (INTERVALLES, 30 s par défaut), durée
+# couverte (de DUREE_MIN à DUREE_MAX par PAS_DUREE, 3 min par défaut, jamais moins que l'intervalle), vecteur courbe
+# (éteint par défaut). Défauts : choix d'ETDEL pour J4 (3 min toutes les 30 s) ; bornes ESTIME : 6 min, durée du
+# vecteur droit (MSC.1/Circ.1609) et demi-tour à 30 °/min ; intervalles de 10 à 120 s. Les réglages voulus sont gardés
+# dans fichier_reglages (ConfigFile de user://, section « predicteur » : les réglages « prediction » des versions
+# antérieures, autres défauts et autres bornes, sont ignorés) à chaque changement et relus au démarrage ; une valeur
+# invalide du fichier est ignorée (défaut à sa place).
 class_name Manoeuvre
 extends HBoxContainer
 
@@ -29,21 +29,12 @@ const Habillage := preload("res://poste/habillage.gd")
 const Carte2D := preload("res://poste/carte_2d.gd")
 
 ## Intervalles proposés entre deux silhouettes (s de simulation).
-const INTERVALLES: Array[float] = [10.0, 15.0, 20.0, 30.0, 60.0, 120.0, 180.0, 300.0]
-const INTERVALLE_DEFAUT := 60.0
-const DUREE_DEFAUT := 360.0            # s : 6 min
-const PAS_DUREE := 60.0                # s : la durée se règle par minute
-## Plus longue durée acceptée du fichier : la plus longue que permet le serveur, son horizon maximal admis
-## (HORIZON_PREDICTION_MAX de pytheas/serveur/predicteur.py, 600 s) moins MARGE_HORIZON, soit 9 min.
-const DUREE_MAX_REGLAGE := 540.0
-## s de simulation retranchées de l'horizon pour la durée la plus longue : âge que peut prendre la dernière
-## prédiction reçue devant l'heure affichée. Les silhouettes partent de l'heure affichée et rien n'est
-## dessiné au-delà du dernier point : avec une durée égale à l'horizon, la dernière n'existait que juste
-## après l'arrivée de chaque prédiction et clignotait (mesure de 0.4.0 : dessinée sur 15 % des images à ×1).
-## Le serveur espace ses calculs d'un repos au moins égal à leur durée c : à ×20, l'âge monte à 20·3c
-## environ, moins le retard d'affichage. Mesures de la revue 0.4.0 : 6 s au plus (c = 137 ms), 23 s pour un
-## calcul de 437 ms (PC lent ou chargé) ; une minute couvre un calcul de 1 s.
-const MARGE_HORIZON := 60.0
+const INTERVALLES: Array[float] = [10.0, 15.0, 20.0, 30.0, 60.0, 120.0]
+const INTERVALLE_DEFAUT := 30.0
+const DUREE_DEFAUT := 180.0            # s : 3 min
+const PAS_DUREE := 30.0                # s : la durée se règle par demi-minute
+const DUREE_MIN := 30.0
+const DUREE_MAX := 360.0               # s : 6 min (6 min à 30 °/min font un demi-tour)
 ## Vitesse transversale (nœuds) d'une flèche de longueur maximale. Échelle en racine carrée pour que les
 ## faibles vitesses d'un accostage se voient. Ordre de grandeur : 2,7 nœuds à l'avant d'un VLCC qui gire à
 ## 30 °/min (ESTIME : r·Lpp/2, Lpp 320 m).
@@ -52,26 +43,18 @@ const ECHELLE_FLECHE := 3.0
 const ECHELLE_FLECHE_U := 16.0
 const LARGEUR_CONTENU := 270.0         # px de la fenêtre de référence
 
-## État de la prédiction, écrit sous ses réglages (regler_statut).
-const HORS_SESSION := 0
-const SANS_PREDICTION := 1             # le serveur n'en publie pas (--horizon-prediction 0, serveur 0.3.0)
-const ATTENTE := 2                     # aucune reçue dans la session
-const PERIMEE := 3                     # des états arrivent, plus de prédiction
-const A_JOUR := 4
-
 ## Fichier des réglages (les essais en prennent un autre avant de monter le poste).
 static var fichier_reglages := "user://manoeuvre.cfg"
 
 var ouvert := false
 var prediction_active := true
+var vecteur_courbe := false
 ## Touches du panneau et des silhouettes (rappels de l'onglet, des titres et du bouton), posées par le poste.
 var touche_panneau := "M"
 var touche_silhouettes := "V"
 
 var _intervalle := INTERVALLE_DEFAUT   # s, réglage voulu
 var _duree := DUREE_DEFAUT             # s, réglage voulu
-var _horizon := NAN                    # s, annoncé par le serveur ; NAN : inconnu ou sans prédiction
-var _statut := HORS_SESSION
 var _erreur_signalee := false
 
 var _onglet: Onglet
@@ -82,8 +65,8 @@ var _pictogramme: Pictogramme
 var _texte_avant: Label
 var _texte_u: Label
 var _texte_arriere: Label
-var _partie_prediction: Array[Control] = []   # titre et case de la prédiction
 var _bouton_prediction: Button
+var _bouton_courbe: Button
 var _texte_intervalle: Label
 var _texte_duree: Label
 var _bouton_intervalle_moins: Button
@@ -227,12 +210,11 @@ func _ready() -> void:
 	_texte_arriere = _valeur(valeurs, "TRANSVERSALE ARRIÈRE")
 	vitesses.add_child(_etiquette("Vitesses fond, en nœuds", &"Legende"))
 
-	# Prédiction : marche ou arrêt, intervalle, durée, état.
-	var titre_prediction := _titre("PRÉDICTION", "")
+	# Prédicteur : silhouettes (marche ou arrêt, intervalle, durée), vecteur courbe, principe.
+	var titre_prediction := _titre("PRÉDICTEUR", "")
 	_aide_silhouettes = titre_prediction.get_child(1) as Label
 	colonne.add_child(titre_prediction)
 	var reglages := _case(colonne)
-	_partie_prediction = [titre_prediction, reglages.get_parent() as Control]
 	_bouton_prediction = _bouton("")
 	_bouton_prediction.pressed.connect(basculer_prediction)
 	reglages.add_child(_bouton_prediction)
@@ -244,6 +226,10 @@ func _ready() -> void:
 	_bouton_duree_moins = ligne_duree.get_child(1) as Button
 	_texte_duree = ligne_duree.get_child(2) as Label
 	_bouton_duree_plus = ligne_duree.get_child(3) as Button
+	_bouton_courbe = _bouton("")
+	_bouton_courbe.tooltip_text = "Vecteur vitesse fond courbe de 6 min, au taux de giration actuel"
+	_bouton_courbe.pressed.connect(basculer_vecteur_courbe)
+	reglages.add_child(_bouton_courbe)
 	_texte_statut = _etiquette("", &"Legende")
 	_texte_statut.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	reglages.add_child(_texte_statut)
@@ -284,14 +270,21 @@ func basculer_prediction() -> void:
 	_enregistrer()
 
 
-## Intervalle proposé suivant (sens > 0) ou précédent (sens < 0), dans la durée maximale ; la durée voulue est
-## portée à l'intervalle s'il la dépasse.
+## Vecteur courbe montré ou masqué ; gardé dans les réglages.
+func basculer_vecteur_courbe() -> void:
+	vecteur_courbe = not vecteur_courbe
+	_rafraichir()
+	_enregistrer()
+
+
+## Intervalle proposé suivant (sens > 0) ou précédent (sens < 0) ; la durée voulue est portée à l'intervalle s'il la
+## dépasse.
 func intervalle_suivant(sens: int) -> void:
 	var actuel := intervalle()
 	var choisi := actuel
 	if sens > 0:
 		for valeur in INTERVALLES:
-			if valeur > actuel and valeur <= _duree_max():
+			if valeur > actuel:
 				choisi = valeur
 				break
 	elif sens < 0:
@@ -307,49 +300,24 @@ func intervalle_suivant(sens: int) -> void:
 	_enregistrer()
 
 
-## Durée allongée (sens > 0) ou raccourcie (sens < 0) d'une minute, entre l'intervalle et la durée maximale.
+## Durée allongée (sens > 0) ou raccourcie (sens < 0) de PAS_DUREE, entre l'intervalle et DUREE_MAX.
 func duree_suivante(sens: int) -> void:
 	var nouvelle := duree() + signf(sens) * PAS_DUREE
-	if sens == 0 or nouvelle < _duree_min(intervalle()) or nouvelle > _duree_max():
+	if sens == 0 or nouvelle < _duree_min(intervalle()) or nouvelle > DUREE_MAX:
 		return
 	_duree = nouvelle
 	_rafraichir()
 	_enregistrer()
 
 
-## Intervalle appliqué (s) : le réglage, ou le plus grand intervalle proposé qui tient dans la durée maximale.
+## Intervalle appliqué (s).
 func intervalle() -> float:
-	var maximum := _duree_max()
-	if _intervalle <= maximum:
-		return _intervalle
-	var resultat := INTERVALLES[0]
-	for valeur in INTERVALLES:
-		if valeur <= maximum:
-			resultat = valeur
-	return resultat
+	return _intervalle
 
 
-## Durée appliquée (s) : le réglage, au moins l'intervalle (en minutes entières), au plus la durée maximale.
+## Durée appliquée (s) : le réglage, au moins l'intervalle (arrondi à PAS_DUREE au-dessus), au plus DUREE_MAX.
 func duree() -> float:
-	return clampf(_duree, _duree_min(intervalle()), _duree_max())
-
-
-## Horizon des prédictions annoncé par bienvenue (s) ; NAN : serveur sans prédiction.
-func regler_horizon(horizon: float) -> void:
-	_horizon = horizon
-	_rafraichir()
-
-
-## Vrai si la partie « Prédiction » est montrée : la session annonce une prédiction.
-func prediction_annoncee() -> bool:
-	return _statut in [ATTENTE, PERIMEE, A_JOUR]
-
-
-## État de la prédiction (HORS_SESSION, SANS_PREDICTION, ATTENTE, PERIMEE, A_JOUR).
-func regler_statut(statut: int) -> void:
-	if statut != _statut:
-		_statut = statut
-		_rafraichir()
+	return clampf(_duree, _duree_min(intervalle()), DUREE_MAX)
 
 
 ## Description du navire joué : proportions du pictogramme.
@@ -379,11 +347,12 @@ func effacer() -> void:
 
 
 ## Relit les réglages de fichier_reglages ; un fichier absent ou illisible, ou une valeur invalide (type,
-## intervalle hors de INTERVALLES, durée hors des minutes entières de 1 min à DUREE_MAX_REGLAGE), laisse
+## intervalle hors de INTERVALLES, durée hors des multiples de PAS_DUREE de DUREE_MIN à DUREE_MAX), laisse
 ## le défaut.
 func charger_reglages() -> void:
 	ouvert = false
 	prediction_active = true
+	vecteur_courbe = false
 	_intervalle = INTERVALLE_DEFAUT
 	_duree = DUREE_DEFAUT
 	var fichier := ConfigFile.new()
@@ -391,14 +360,17 @@ func charger_reglages() -> void:
 		var valeur: Variant = _lire(fichier, "panneau", "ouvert")
 		if typeof(valeur) == TYPE_BOOL:
 			ouvert = valeur
-		valeur = _lire(fichier, "prediction", "active")
+		valeur = _lire(fichier, "predicteur", "silhouettes")
 		if typeof(valeur) == TYPE_BOOL:
 			prediction_active = valeur
-		valeur = _lire(fichier, "prediction", "intervalle")
+		valeur = _lire(fichier, "predicteur", "vecteur_courbe")
+		if typeof(valeur) == TYPE_BOOL:
+			vecteur_courbe = valeur
+		valeur = _lire(fichier, "predicteur", "intervalle")
 		if Protocole.est_nombre(valeur) and INTERVALLES.has(float(valeur)):
 			_intervalle = float(valeur)
-		valeur = _lire(fichier, "prediction", "duree")
-		if Protocole.est_nombre(valeur) and float(valeur) >= PAS_DUREE and float(valeur) <= DUREE_MAX_REGLAGE \
+		valeur = _lire(fichier, "predicteur", "duree")
+		if Protocole.est_nombre(valeur) and float(valeur) >= DUREE_MIN and float(valeur) <= DUREE_MAX \
 				and fmod(float(valeur), PAS_DUREE) == 0.0:
 			_duree = float(valeur)
 	_appliquer_ouverture()
@@ -435,16 +407,9 @@ static func texte_duree(secondes: float) -> String:
 
 # --- Interne --------------------------------------------------------------------------------------------
 
-## s : durée maximale, horizon annoncé moins MARGE_HORIZON, arrondi à la minute inférieure (1 min au
-## moins) : 9 min pour l'horizon de 10 min, par défaut et maximal.
-func _duree_max() -> float:
-	var horizon := _horizon if not is_nan(_horizon) else Protocole.HORIZON_PREDICTION_DEFAUT
-	return maxf(PAS_DUREE, floorf((horizon - MARGE_HORIZON) / PAS_DUREE + 1e-9) * PAS_DUREE)
-
-
-## s : durée minimale pour un intervalle, en minutes entières (1 min au moins).
+## s : durée minimale pour un intervalle, multiple de PAS_DUREE (DUREE_MIN au moins).
 static func _duree_min(valeur: float) -> float:
-	return maxf(PAS_DUREE, ceilf(valeur / PAS_DUREE - 1e-9) * PAS_DUREE)
+	return maxf(DUREE_MIN, ceilf(valeur / PAS_DUREE - 1e-9) * PAS_DUREE)
 
 
 func _appliquer_ouverture() -> void:
@@ -458,9 +423,10 @@ func _appliquer_ouverture() -> void:
 func _enregistrer() -> void:
 	var fichier := ConfigFile.new()
 	fichier.set_value("panneau", "ouvert", ouvert)
-	fichier.set_value("prediction", "active", prediction_active)
-	fichier.set_value("prediction", "intervalle", roundi(_intervalle))
-	fichier.set_value("prediction", "duree", roundi(_duree))
+	fichier.set_value("predicteur", "silhouettes", prediction_active)
+	fichier.set_value("predicteur", "vecteur_courbe", vecteur_courbe)
+	fichier.set_value("predicteur", "intervalle", roundi(_intervalle))
+	fichier.set_value("predicteur", "duree", roundi(_duree))
 	var erreur := fichier.save(fichier_reglages)
 	if erreur != OK and not _erreur_signalee:
 		_erreur_signalee = true
@@ -470,44 +436,21 @@ func _enregistrer() -> void:
 func _rafraichir() -> void:
 	if _texte_statut == null:
 		return
-	for partie in _partie_prediction:
-		partie.visible = prediction_annoncee()
 	var rappel := " (%s)" % touche_silhouettes if not touche_silhouettes.is_empty() else ""
 	_bouton_prediction.text = ("Silhouettes affichées" if prediction_active else "Silhouettes masquées") + rappel
 	_bouton_prediction.theme_type_variation = &"BoutonActif" if prediction_active else &""
+	_bouton_courbe.text = "Vecteur courbe affiché" if vecteur_courbe else "Vecteur courbe masqué"
+	_bouton_courbe.theme_type_variation = &"BoutonActif" if vecteur_courbe else &""
 	var valeur_intervalle := intervalle()
 	var valeur_duree := duree()
 	_ecrire(_texte_intervalle, texte_duree(valeur_intervalle))
 	_ecrire(_texte_duree, texte_duree(valeur_duree))
-	var suivant_possible := false
-	for valeur in INTERVALLES:
-		suivant_possible = suivant_possible or (valeur > valeur_intervalle and valeur <= _duree_max())
 	_bouton_intervalle_moins.disabled = valeur_intervalle <= INTERVALLES[0]
-	_bouton_intervalle_plus.disabled = not suivant_possible
+	_bouton_intervalle_plus.disabled = valeur_intervalle >= INTERVALLES[-1]
 	_bouton_duree_moins.disabled = valeur_duree - PAS_DUREE < _duree_min(valeur_intervalle)
-	_bouton_duree_plus.disabled = valeur_duree + PAS_DUREE > _duree_max()
-
-	var texte := ""
-	var couleur := Habillage.TEXTE_ATTENUE
-	if not prediction_active:
-		texte = "Silhouettes masquées : %s pour les afficher." % touche_silhouettes \
-				if not touche_silhouettes.is_empty() else "Silhouettes masquées."
-	else:
-		match _statut:
-			SANS_PREDICTION:
-				texte = "Ce serveur ne publie pas de prédiction."
-			ATTENTE:
-				texte = "En attente de la première prédiction…"
-			PERIMEE:
-				texte = "Prédiction interrompue : le serveur n'en publie plus."
-				couleur = Habillage.AVERTISSEMENT
-			A_JOUR:
-				texte = "Simulation du serveur" \
-						+ ("." if is_nan(_horizon) else ", horizon %s." % texte_duree(_horizon))
-			_:
-				texte = "Hors session."
-	_ecrire(_texte_statut, texte)
-	_colorer(_texte_statut, couleur)
+	_bouton_duree_plus.disabled = valeur_duree + PAS_DUREE > DUREE_MAX
+	_ecrire(_texte_statut, "Vitesse fond, dérive et taux de giration actuels tenus constants.")
+	_colorer(_texte_statut, Habillage.TEXTE_ATTENUE)
 
 
 func _afficher_transversale(etiquette: Label, vitesse: float) -> void:

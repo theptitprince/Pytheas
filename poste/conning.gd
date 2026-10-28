@@ -17,6 +17,12 @@
 # séparées) : une rangée par safran dans la case de la barre (jauge, ordre, réelle). Plusieurs propulseurs : une
 # seule case, une rangée par propulseur. Un navire à pas fixe sans safran nommé et à un propulseur garde le conning
 # de la 0.5.0.
+# Marche arrière (J4) : régimes et pas négatifs en arrière, jauges de regime_min (ou du pas arrière maximal) à
+# regime_max (ou 100 %), côté arrière en orange. Pas variable : sous chaque ligne, régime réel et ordonné, puissance et
+# mode (manœuvre, combiné). Air de lancement (navire qui le publie) : case « AIR DE LANCEMENT » (pression en bar, jauge
+# de 0 à la pression de service, repère de l'alarme, « compresseurs » quand ils tournent ; orange sous l'alarme, rouge
+# sous la pression minimale de lancement). Alarmes de la machine (AIR BAS, LANCEMENT REFUSÉ) : pastilles à droite du
+# titre comme les alertes, répétées dans le bandeau de la carte (texte_alertes).
 # Compact (0.6.0) : polices et marges réduites (poste/habillage.gd), cases serrées ; dans une case à plusieurs rangées
 # (safrans, lignes, propulseurs), seule la dernière jauge porte les étiquettes de l'échelle, commune aux rangées.
 class_name Conning
@@ -39,6 +45,7 @@ const SEPARATION := 2                  # px entre deux cases
 const RECOUVREMENT_LEGENDE := 6
 const RECOUVREMENT_GIRATION := 6       # px : la jauge de giration (sans consigne) remonte sous la valeur
 const ECART_TETE_JAUGE := 2            # px : sous la valeur d'une case à une jauge, le triangle de la consigne
+const PASCALS_PAR_BAR := 1e5
 
 var _titre: Label
 var _cap: Label
@@ -68,6 +75,13 @@ var _position: Label
 var _alertes: HBoxContainer
 var _a_terre: Label
 var _hors_zone: Label
+var _air_bas: Label
+var _lancement_refuse: Label
+var _case_air: PanelContainer
+var _air: Label
+var _detail_air: Label
+var _jauge_air: Jauge
+var _description_air: Protocole.AirLancement = null
 
 
 func _ready() -> void:
@@ -89,6 +103,8 @@ func _ready() -> void:
 	tete.add_child(_alertes)
 	_a_terre = _alerte("À TERRE", &"PastilleRouge")
 	_hors_zone = _alerte("HORS ZONE", &"PastilleOrange")
+	_air_bas = _alerte("AIR BAS", &"PastilleOrange")
+	_lancement_refuse = _alerte("LANCEMENT REFUSÉ", &"PastilleRouge")
 
 	var grille := GridContainer.new()
 	grille.columns = 2
@@ -121,7 +137,20 @@ func _ready() -> void:
 	_regime_reel = _valeur(regime, "réel")
 	_jauge_regime = _jauge(regime)
 	_jauge_regime.couleur_positive = Habillage.ACCENT
+	_jauge_regime.couleur_negative = Habillage.AVERTISSEMENT
 	_jauge_regime.regler(0.0, 80.0, 5.0, 10.0)   # échelle d'attente, remplacée par celle du navire
+
+	var air := _case_large("AIR DE LANCEMENT")
+	air.add_theme_constant_override("separation", ECART_TETE_JAUGE)
+	_case_air = air.get_parent() as PanelContainer
+	_detail_air = _etiquette("", &"Legende")
+	_detail_air.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	(air.get_child(0) as HBoxContainer).add_child(_detail_air)
+	_air = _valeur(air, "")
+	_jauge_air = _jauge(air)
+	_jauge_air.couleur_positive = Habillage.ACCENT
+	_jauge_air.etiquettes = false   # panneau compact : graduations seules (pression écrite à côté)
+	_case_air.visible = false
 
 	var position := _case_large("POSITION")
 	_case_position = position.get_parent() as PanelContainer
@@ -140,8 +169,17 @@ func afficher_navire(description: Protocole.DescriptionNavire) -> void:
 	var etiquette := 10.0 if regime_max <= 120.0 else 50.0
 	_jauge_regime.regler(regime_min, maxf(regime_max, regime_min + 1.0), etiquette / 2.0, etiquette)
 	_pas_variable = Commandes.a_pas_variable(description)
+	_description_air = description.air_lancement
+	_case_air.visible = _description_air != null
+	if _description_air != null:
+		var maximum := _description_air.pression_max / PASCALS_PAR_BAR
+		_jauge_air.regler(0.0, maximum, 1.0 if maximum <= 40.0 else 5.0, 5.0 if maximum <= 40.0 else 10.0)
 	if _pas_variable:
-		_construire_lignes(description, Protocole.ORDRE_PAS_MIN * 100.0, Protocole.ORDRE_PAS_MAX * 100.0, 10.0, 50.0)
+		var pas_min := 0.0
+		for helice in description.helices:
+			if not is_nan(helice.pas_min):
+				pas_min = minf(pas_min, helice.pas_min)
+		_construire_lignes(description, pas_min * 100.0, Protocole.ORDRE_PAS_MAX * 100.0, 10.0, 50.0)
 	else:
 		_construire_lignes(description, regime_min, maxf(regime_max, regime_min + 1.0), etiquette / 2.0, etiquette)
 	_construire_safrans(description, barre_max)
@@ -195,12 +233,32 @@ func afficher_etat(etat: Protocole.EtatNavire) -> void:
 		(propulseur["jauge"] as Jauge).valeur = reel * 100.0
 
 	_ecrire(_position, Unites.texte_position(etat.lat, etat.lon))
+	if _description_air != null:
+		_afficher_air(etat)
 
 	var a_terre := etat.alertes.has(Protocole.A_TERRE)
 	var hors_zone := etat.alertes.has(Protocole.HORS_ZONE)
+	var air_bas := etat.alarmes_machine.has(Protocole.AIR_BAS)
+	var refuse := etat.alarmes_machine.has(Protocole.LANCEMENT_REFUSE)
 	_a_terre.visible = a_terre
 	_hors_zone.visible = hors_zone
-	_alertes.visible = a_terre or hors_zone
+	_air_bas.visible = air_bas
+	_lancement_refuse.visible = refuse
+	_alertes.visible = a_terre or hors_zone or air_bas or refuse
+
+
+## Air de lancement : pression (bar), jauge (repère de l'alarme en consigne), compresseurs ; orange sous l'alarme,
+## rouge sous la pression minimale de lancement.
+func _afficher_air(etat: Protocole.EtatNavire) -> void:
+	var pression := etat.pression_air / PASCALS_PAR_BAR
+	_ecrire(_air, Unites.nombre(pression, 1) + " bar")
+	_jauge_air.valeur = pression
+	_jauge_air.consigne = _description_air.pression_alarme / PASCALS_PAR_BAR
+	var couleur := Habillage.TEXTE_FORT
+	if not is_nan(etat.pression_air) and etat.pression_air < _description_air.pression_alarme:
+		couleur = Habillage.ALERTE if etat.pression_air < _description_air.pression_min else Habillage.AVERTISSEMENT
+	_colorer(_air, couleur)
+	_ecrire(_detail_air, "compresseurs" if etat.compresseurs_air else "")
 
 
 ## Plus d'état : tirets partout, alertes masquées.
@@ -215,7 +273,10 @@ func effacer() -> void:
 	for etiquette: Label in [_regime_ordonne, _regime_reel]:
 		_ecrire(etiquette, "--,-")
 	_ecrire(_position, "--°--,---'- ---°--,---'-")
-	for jauge: Jauge in [_jauge_giration, _jauge_barre, _jauge_regime]:
+	_ecrire(_air, "--,- bar")
+	_colorer(_air, Habillage.TEXTE_FORT)
+	_ecrire(_detail_air, "")
+	for jauge: Jauge in [_jauge_giration, _jauge_barre, _jauge_regime, _jauge_air]:
 		jauge.valeur = NAN
 		jauge.consigne = NAN
 	for ligne in _lignes_regime:
@@ -239,14 +300,26 @@ func effacer() -> void:
 	_alertes.visible = false
 
 
-## Texte des alertes présentes, pour le bandeau d'alerte de la carte ("" : aucune).
+## Texte des alertes et des alarmes de la machine présentes, pour le bandeau d'alerte de la carte ("" : aucune).
 static func texte_alertes(etat: Protocole.EtatNavire) -> String:
 	var textes := PackedStringArray()
 	if etat.alertes.has(Protocole.A_TERRE):
 		textes.append("À TERRE")
 	if etat.alertes.has(Protocole.HORS_ZONE):
 		textes.append("HORS ZONE")
+	for alarme in etat.alarmes_machine:
+		textes.append(texte_alarme(alarme))
 	return "   ·   ".join(textes)
+
+
+## Texte d'une alarme de la machine (J4) ; une alarme inconnue (version future du protocole) : son code en majuscules.
+static func texte_alarme(alarme: String) -> String:
+	match alarme:
+		Protocole.AIR_BAS:
+			return "AIR BAS"
+		Protocole.LANCEMENT_REFUSE:
+			return "LANCEMENT REFUSÉ"
+	return alarme.replace("_", " ").to_upper()
 
 
 ## Opacité des alertes à cet instant : clignotement de période 2 × PERIODE_CLIGNOTEMENT, en phase sur
@@ -298,6 +371,7 @@ func _construire_lignes(description: Protocole.DescriptionNavire, bas: float, ha
 	for nom_helice in noms:
 		var ligne := _rangee(_colonne_regime, nom_helice, bas, haut, graduation, etiquette, LARGEUR_VALEUR_LIGNE)
 		(ligne["jauge"] as Jauge).couleur_positive = Habillage.ACCENT
+		(ligne["jauge"] as Jauge).couleur_negative = Habillage.AVERTISSEMENT
 		if _pas_variable:
 			var detail := _etiquette("", &"Legende")
 			detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -370,7 +444,7 @@ func _construire_propulseurs(description: Protocole.DescriptionNavire) -> void:
 		_propulseurs.append({"nom": propulseur.nom, "ordre": ordre, "reel": reel, "jauge": jauge})
 
 
-## Pas ordonné et réel d'une ligne (en % de P_D_max), puis régime réel et puissance, ou « EN DRAPEAU ».
+## Pas ordonné et réel d'une ligne (en % de P_D_max), puis régime réel et ordonné, puissance et mode, ou « EN DRAPEAU ».
 func _afficher_pas(ligne: Dictionary, etat: Protocole.EtatNavire, i: int) -> void:
 	var ordre := etat.pas_ordonnes[i] if i < etat.pas_ordonnes.size() else NAN
 	var reel := etat.pas[i] if i < etat.pas.size() else NAN
@@ -379,8 +453,14 @@ func _afficher_pas(ligne: Dictionary, etat: Protocole.EtatNavire, i: int) -> voi
 	(ligne["jauge"] as Jauge).consigne = ordre * 100.0
 	(ligne["jauge"] as Jauge).valeur = reel * 100.0
 	var regime := etat.regimes[i] if i < etat.regimes.size() else NAN
+	var regime_ordonne := etat.regimes_ordonnes[i] if i < etat.regimes_ordonnes.size() else NAN
 	var puissance := etat.puissances[i] if i < etat.puissances.size() else NAN
-	var texte := Unites.texte_regime(regime) + "   " + Unites.texte_puissance(puissance)
+	var texte := Unites.texte_regime(regime)
+	if not is_nan(regime_ordonne) and absf(Unites.tours_par_minute(regime_ordonne - regime)) >= 0.05:
+		texte += " (ordre %s)" % Unites.nombre(Unites.tours_par_minute(regime_ordonne), 1)
+	texte += "   " + Unites.texte_puissance(puissance)
+	if i < etat.modes.size():
+		texte += "   " + ("combiné" if Commandes.mode_de(etat.modes[i]) == Protocole.MODE_COMBINE else "manœuvre")
 	var en_drapeau := i < etat.drapeaux.size() and etat.drapeaux[i]
 	_ecrire(ligne["detail"], ("EN DRAPEAU (débrayée)   " if en_drapeau else "") + texte)
 	_colorer(ligne["detail"], Habillage.AVERTISSEMENT if en_drapeau else Habillage.TEXTE_ATTENUE)

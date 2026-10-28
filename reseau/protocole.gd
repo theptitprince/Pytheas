@@ -7,7 +7,7 @@
 #
 # Lecture, en deux niveaux :
 #   1. lire_message(trame) : la trame est validée selon le § 4 de la spécification (JSON strict en UTF-8, taille,
-#      type parmi les quinze, champs obligatoires, types et contraintes, champs inconnus ignorés) puis rendue sous
+#      type parmi les quatorze, champs obligatoires, types et contraintes, champs inconnus ignorés) puis rendue sous
 #      sa forme canonique (champs documentés seulement, facultatifs absents à leur défaut, nombres en flottants,
 #      zéro négatif ramené à +0.0, null conservé), la même que lire_message de Python : le jeu de trames d'exemple
 #      pytheas/commun/exemples_protocole/ le vérifie (phileas/tests/test_exemples_protocole.gd).
@@ -25,6 +25,11 @@
 # navires.safrans (safrans nommés : barres séparées, commandes barre_<nom>) ; pas des positions du transmetteur ;
 # etat.pas_ordonnes, etat.pas, etat.puissances, etat.barres_ordonnees, etat.drapeaux ; commandes pas, pas_<nom>,
 # drapeau_<nom>, barre_<nom>, propulseur. Tous facultatifs : un navire à pas fixe garde les trames de la 0.5.0.
+# J4 (marche arrière, ajouts compatibles) : navires.helices[i].pas_min (pas arrière maximal), navires.air_lancement
+# (pressions maximale, minimale de lancement et d'alarme) ; etat.leviers, etat.modes (« manoeuvre », « combine »),
+# etat.pression_air, etat.compresseurs_air, etat.alarmes_machine ; commandes mode, mode_<nom> (machine à modes : pas et
+# pas_<nom> y sont la position du levier, de −1 à +1) ; pas ordonnés négatifs (ORDRE_PAS_MIN) ; transmetteur à
+# positions en arrière (régimes ou pas négatifs).
 # Le motif d'un défaut donne le chemin du champ (« navires[0].u : champ absent »).
 # Le texte JSON est lu par reseau/json_strict.gd, pas par la classe JSON de Godot : syntaxe stricte de la RFC 8259
 # et nombres arrondis au plus près, donc les mêmes doubles que Python, au bit près (la classe JSON de Godot admet
@@ -46,9 +51,6 @@ const PERIODE_ETATS := 0.1              # s d'horloge entre deux états publiés
 const PERIODE_ABONNEMENT := 1.0         # s, renouvellement de l'abonnement UDP par le client
 const DUREE_ABONNEMENT := 5.0           # s sans renouvellement avant expiration
 const VITESSE_ROUTE_MIN := 0.01         # m/s : en dessous, la route fond vaut null
-const HORIZON_PREDICTION_DEFAUT := 600.0  # s de simulation couvertes par une prédiction de manœuvre (bienvenue)
-const ECHANTILLON_PREDICTION := 5.0     # s de simulation entre deux points d'une prédiction
-const PERIODE_PREDICTION := 1.0         # s : nouvelle prédiction dès qu'autant de simulation s'est écoulée ; renvoi
 const VENT_MAX := 50.0                  # m/s, vitesse maximale du vent réglé (message environnement)
 const COURANT_MAX := 5.0                # m/s, vitesse maximale du courant réglé (message environnement)
 const ENTIER_MAX := 9007199254740991    # 2⁵³ − 1 : plus grand entier du protocole (entier : un littéral
@@ -59,9 +61,11 @@ const IMBRICATION_MAX := 32             # niveaux d'objets et de tableaux d'une 
 const ACCELERATION_MAX := 20.0
 ## Ordre d'un propulseur latéral (0.5.0) : fraction de son régime maximal, bornée à ±ORDRE_PROPULSEUR_MAX.
 const ORDRE_PROPULSEUR_MAX := 1.0
-## Pas ordonné d'une hélice à pas variable (0.6.0) : fraction du pas maximal en avant P_D_max, bornée à
-## [ORDRE_PAS_MIN, ORDRE_PAS_MAX] ; pas de valeur négative avant le pas inversé (marche arrière : J4).
-const ORDRE_PAS_MIN := 0.0
+## Ordre « pas » d'une hélice à pas variable, borné à [ORDRE_PAS_MIN, ORDRE_PAS_MAX]. 0.6.0 : pas ordonné, fraction
+## du pas maximal en avant P_D_max, de 0 à 1. J4, machine à modes (mode_<nom> parmi les commandes) : position du
+## levier de la ligne, de −1 (arrière toute) à +1 (avant toute) ; machine sans mode à pas inversé : pas ordonné, de
+## navires.helices[].pas_min à 1.
+const ORDRE_PAS_MIN := -1.0
 const ORDRE_PAS_MAX := 1.0
 
 ## Commandes des navires (message ordres) : regime ordonne toutes les lignes d'arbres ; regime_<nom> une ligne d'un
@@ -78,6 +82,16 @@ const PREFIXE_PROPULSEUR := "propulseur_"
 const PREFIXE_PAS := "pas_"
 const PREFIXE_DRAPEAU := "drapeau_"
 const PREFIXE_BARRE := "barre_"
+## J4 : mode des lignes à pas variable.
+const COMMANDE_MODE := "mode"
+const PREFIXE_MODE := "mode_"
+
+## Modes d'une ligne à pas variable (J4) : code de l'ordre mode_<nom> (indice dans MODES_PAS_VARIABLE) et nom publié
+## dans etat.modes. Combiné : le combinateur tire régime et pas du levier ; manœuvre : régime constant, le levier donne
+## le pas.
+const MODE_COMBINE := 0.0
+const MODE_MANOEUVRE := 1.0
+const MODES_PAS_VARIABLE: Array[String] = ["combine", "manoeuvre"]
 
 ## Types d'hélice (message navires, helices[i].type, 0.6.0) : pas fixe (défaut), pas variable.
 const HELICE_PAS_FIXE := "FPP"
@@ -97,12 +111,11 @@ const AU_REVOIR := "au_revoir"
 const FIN := "fin"
 const ABONNEMENT := "abonnement"
 const ETAT := "etat"
-const PREDICTION := "prediction"
 
 ## Types de messages selon leur transport (spécification § 5 à 7).
 const TYPES_CLIENT_TCP: Array[String] = [BONJOUR, ORDRES, SIMULATION, ENVIRONNEMENT, AU_REVOIR]
 const TYPES_SERVEUR_TCP: Array[String] = [BIENVENUE, REFUS, ZONE, NAVIRES, ACCUSE, ERREUR, FIN]
-const TYPES_UDP: Array[String] = [ABONNEMENT, ETAT, PREDICTION]
+const TYPES_UDP: Array[String] = [ABONNEMENT, ETAT]
 
 ## Balisage AISM, région A (§ 7).
 const GENRES_BALISES: Array[String] = [
@@ -114,6 +127,10 @@ const GENRES_BALISES: Array[String] = [
 const A_TERRE := "a_terre"       # un point de la carène est dans un polygone de terre
 const HORS_ZONE := "hors_zone"   # le milieu du navire est hors de l'emprise de la zone
 const ALERTES: Array[String] = [A_TERRE, HORS_ZONE]
+## Alarmes de la machine (J4, etat.alarmes_machine).
+const AIR_BAS := "air_bas"                       # pression d'air de lancement sous le seuil d'alarme
+const LANCEMENT_REFUSE := "lancement_refuse"     # lancement refusé (pression sous le minimum) ou échoué
+const ALARMES_MACHINE: Array[String] = [AIR_BAS, LANCEMENT_REFUSE]
 
 ## Identité de ce client dans le message bonjour.
 const CLIENT := "phileas"
@@ -123,12 +140,6 @@ const JsonStrict := preload("res://reseau/json_strict.gd")
 
 
 # --- Messages lus ----------------------------------------------------------------------------
-
-## Prédiction de manœuvre annoncée par bienvenue (0.4.0).
-class ParametresPrediction:
-	var horizon := 0.0             # s de simulation couvertes par chaque prédiction
-	var echantillon := 0.0         # s de simulation entre deux points
-
 
 ## bienvenue : ouverture de session.
 class Bienvenue:
@@ -142,7 +153,6 @@ class Bienvenue:
 	var scenario_nom := ""
 	var scenario_titre := ""
 	var navire_joue := ""
-	var prediction: ParametresPrediction = null   # null : le serveur ne prédit pas (ou serveur 0.3.0)
 
 
 ## Polygone de terre simple, fermé implicitement, sens quelconque.
@@ -194,6 +204,7 @@ class Helice:
 	var type := HELICE_PAS_FIXE    # « FPP » (pas fixe) ou « CPP » (pas variable, 0.6.0)
 	var P_D_max := NAN             # pas maximal en avant (rapport pas/diamètre), pas variable ; NAN : sans objet
 	var regime := NAN              # tr/s, régime constant de la ligne embrayée, pas variable ; NAN : sans objet
+	var pas_min := NAN             # pas arrière maximal (fraction de P_D_max, ≤ 0), pas variable (J4) ; NAN : inconnu
 
 	func pas_variable() -> bool:
 		return type == HELICE_PAS_VARIABLE
@@ -236,6 +247,15 @@ class DescriptionNavire:
 	var propulseurs: Array[Propulseur] = []
 	## Safrans nommés, dans l'ordre de barres et de barres_ordonnees de l'état (0.6.0) ; vide : barre commune.
 	var safrans: Array[Safran] = []
+	## Air de lancement (J4) ; null : non modélisé.
+	var air_lancement: AirLancement = null
+
+
+## Air de lancement d'un navire (message navires, J4) : pressions en Pa.
+class AirLancement:
+	var pression_max := 0.0        # pression de service des bouteilles
+	var pression_min := 0.0        # au-dessous, lancement refusé
+	var pression_alarme := 0.0     # au-dessous, alarme de basse pression
 
 
 ## navires : tous les navires de l'exercice.
@@ -282,6 +302,13 @@ class EtatNavire:
 	var drapeaux: Array[bool] = []
 	## rad, barre ordonnée de chaque safran (0.6.0 ; défaut : barre_ordonnee pour chacun de barres).
 	var barres_ordonnees := PackedFloat64Array()
+	## J4, par hélice dans l'ordre de regimes : levier ordonné (ordre pas_<nom> d'une machine à modes, −1 à +1 ; NAN :
+	## sans objet) et mode (« combine », « manoeuvre ») des lignes à pas variable ; vides sans objet.
+	var leviers := PackedFloat64Array()
+	var modes := PackedStringArray()
+	var pression_air := NAN        # Pa, air de lancement (J4) ; NAN : non modélisé
+	var compresseurs_air := false  # compresseurs d'air en marche
+	var alarmes_machine := PackedStringArray()
 	var alertes := PackedStringArray()
 
 	## Convergence des méridiens γ = cap vrai − cap grille, ramenée dans ]−π, π].
@@ -356,23 +383,6 @@ class Etat:
 			if etat.nom == nom:
 				return etat
 		return null
-
-
-## prediction : prédiction de manœuvre du navire joué (0.4.0), en UDP. Le point k est la pose prédite à
-## heure + k·echantillon ; le point 0 est l'état de départ.
-class Prediction:
-	var numero := 0                # croît à chaque nouvelle prédiction de la session
-	var pas := 0                   # pas de l'état de départ
-	var heure := 0.0               # s de simulation de l'état de départ
-	var navire := ""
-	var echantillon := 0.0         # s de simulation entre deux points
-	var n := PackedFloat64Array()  # m, Nord grille
-	var e := PackedFloat64Array()  # m, Est
-	var cap_grille := PackedFloat64Array()   # rad
-
-	## s de simulation couvertes après l'état de départ (instant du dernier point).
-	func duree() -> float:
-		return maxi(n.size() - 1, 0) * echantillon
 
 
 ## accuse : réponse à un message ordres, simulation ou environnement.
@@ -782,8 +792,6 @@ static func forme_canonique(m: Dictionary, l: Lecteur) -> Dictionary:
 			resultat = {"type": ABONNEMENT, "session": l.texte(m, "session")}
 		ETAT:
 			resultat = _canonique_etat(m, l)
-		PREDICTION:
-			resultat = _canonique_prediction(m, l)
 		_:
 			l.echouer("type", "type de message inconnu : « %s »" % str(m.get("type")))
 	return resultat if l.valide() else {}
@@ -850,11 +858,6 @@ static func _canonique_bienvenue(m: Dictionary, l: Lecteur) -> Dictionary:
 	var nom := l.texte(scenario, "nom", "scenario.")
 	c["scenario"] = {"nom": nom, "titre": l.texte_facultatif(scenario, "titre", nom, "scenario.")}
 	c["navire_joue"] = l.texte(m, "navire_joue")
-	c["prediction"] = null
-	if l.valide() and m.get("prediction") != null:
-		var parametres := l.objet(m, "prediction")
-		c["prediction"] = {"horizon": l.nombre_positif(parametres, "horizon", "prediction."),
-				"echantillon": l.nombre_positif(parametres, "echantillon", "prediction.")}
 	return c
 
 
@@ -961,13 +964,26 @@ static func _canonique_navires(m: Dictionary, l: Lecteur) -> Dictionary:
 				return {"nom": l.texte(h, "nom", ch), "y": l.nombre(h, "y", ch),
 						"type": l.texte_facultatif(h, "type", HELICE_PAS_FIXE, ch),
 						"P_D_max": l.nombre_ou_null_facultatif(h, "P_D_max", ch),
-						"regime": l.nombre_ou_null_facultatif(h, "regime", ch)})
+						"regime": l.nombre_ou_null_facultatif(h, "regime", ch),
+						"pas_min": l.nombre_ou_null_facultatif(h, "pas_min", ch)})
 		nv["propulseurs"] = _objets_facultatifs(o, "propulseurs", chemin, l,
 				func(p: Dictionary, ch: String) -> Dictionary:
 					return {"nom": l.texte(p, "nom", ch), "x": l.nombre(p, "x", ch),
 							"poussee_max": l.nombre(p, "poussee_max", ch)})
 		nv["safrans"] = _objets_facultatifs(o, "safrans", chemin, l, func(s: Dictionary, ch: String) -> Dictionary:
 				return {"nom": l.texte(s, "nom", ch), "y": l.nombre(s, "y", ch)})
+		# J4 : air de lancement, facultatif (défaut null : non modélisé).
+		nv["air_lancement"] = null
+		if l.valide() and o.get("air_lancement") != null:
+			var air := l.objet(o, "air_lancement", chemin)
+			var ch_air := chemin + "air_lancement."
+			var lu := {}
+			for cle: String in ["pression_max", "pression_min", "pression_alarme"]:
+				lu[cle] = l.nombre_positif(air, cle, ch_air)
+			if l.valide() and not (float(lu["pression_min"]) <= float(lu["pression_alarme"])
+					and float(lu["pression_alarme"]) <= float(lu["pression_max"])):
+				l.echouer(chemin + "air_lancement", "pression_min ≤ pression_alarme ≤ pression_max attendu")
+			nv["air_lancement"] = lu
 		if not l.valide():
 			return {}
 		liste.append(nv)
@@ -1052,6 +1068,13 @@ static func _canonique_etat(m: Dictionary, l: Lecteur) -> Dictionary:
 			for _safran in (nv["barres"] as Array).size():
 				barres.append(nv["barre_ordonnee"])
 			nv["barres_ordonnees"] = barres
+		# J4 : leviers et modes des lignes à pas variable, air de lancement et alarmes de la machine (défauts : [],
+		# [], null, false, []).
+		nv["leviers"] = l.nombres_ou_null(o, "leviers", chemin) if o.has("leviers") else []
+		nv["modes"] = l.textes(o, "modes", chemin) if o.has("modes") else []
+		nv["pression_air"] = l.nombre_ou_null_facultatif(o, "pression_air", chemin)
+		nv["compresseurs_air"] = l.booleen(o, "compresseurs_air", chemin) if o.has("compresseurs_air") else false
+		nv["alarmes_machine"] = l.textes(o, "alarmes_machine", chemin) if o.has("alarmes_machine") else []
 		nv["alertes"] = l.textes(o, "alertes", chemin)
 		if not l.valide():
 			return {}
@@ -1061,31 +1084,6 @@ static func _canonique_etat(m: Dictionary, l: Lecteur) -> Dictionary:
 		c["environnement"] = l.reglages(m, "environnement")
 	else:
 		c["environnement"] = {"vent": {"vitesse": 0.0, "direction": 0.0}, "courant": {"vitesse": 0.0, "direction": 0.0}}
-	return c
-
-
-static func _canonique_prediction(m: Dictionary, l: Lecteur) -> Dictionary:
-	var c := {"type": PREDICTION}
-	c["numero"] = float(l.entier(m, "numero"))
-	c["pas"] = float(l.entier(m, "pas"))
-	c["heure"] = l.nombre(m, "heure")
-	c["navire"] = l.texte(m, "navire")
-	c["echantillon"] = l.nombre_positif(m, "echantillon")
-	var points := l.tableau(m, "points")
-	if l.valide() and points.is_empty():
-		l.echouer("points", "au moins un point attendu")
-	var lus := []
-	for k in points.size():
-		if not l.valide():
-			break
-		var point: Variant = points[k]
-		if typeof(point) != TYPE_ARRAY or (point as Array).size() != 3 or not est_nombre(point[0]) \
-				or not est_nombre(point[1]) or not est_nombre(point[2]):
-			l.echouer("points[%d]" % k, "[n, e, cap_grille] attendu (trois nombres finis)")
-			break
-		lus.append([Lecteur.nombre_canonique(point[0]), Lecteur.nombre_canonique(point[1]),
-				Lecteur.nombre_canonique(point[2])])
-	c["points"] = lus
 	return c
 
 
@@ -1131,10 +1129,6 @@ static func lire_bienvenue(m: Dictionary, l: Lecteur) -> Bienvenue:
 	b.scenario_nom = c["scenario"]["nom"]
 	b.scenario_titre = c["scenario"]["titre"]
 	b.navire_joue = c["navire_joue"]
-	if c["prediction"] != null:
-		b.prediction = ParametresPrediction.new()
-		b.prediction.horizon = c["prediction"]["horizon"]
-		b.prediction.echantillon = c["prediction"]["echantillon"]
 	return b
 
 
@@ -1211,6 +1205,7 @@ static func lire_navires(m: Dictionary, l: Lecteur) -> Navires:
 			helice.type = h["type"]
 			helice.P_D_max = NAN if h["P_D_max"] == null else float(h["P_D_max"])
 			helice.regime = NAN if h["regime"] == null else float(h["regime"])
+			helice.pas_min = NAN if h["pas_min"] == null else float(h["pas_min"])
 			nv.helices.append(helice)
 		for s: Dictionary in o["safrans"]:
 			var safran := Safran.new()
@@ -1223,6 +1218,11 @@ static func lire_navires(m: Dictionary, l: Lecteur) -> Navires:
 			propulseur.x = p["x"]
 			propulseur.poussee_max = p["poussee_max"]
 			nv.propulseurs.append(propulseur)
+		if o["air_lancement"] != null:
+			nv.air_lancement = AirLancement.new()
+			nv.air_lancement.pression_max = o["air_lancement"]["pression_max"]
+			nv.air_lancement.pression_min = o["air_lancement"]["pression_min"]
+			nv.air_lancement.pression_alarme = o["air_lancement"]["pression_alarme"]
 		resultat.liste.append(nv)
 	return resultat
 
@@ -1278,35 +1278,19 @@ static func lire_etat(m: Dictionary, l: Lecteur) -> Etat:
 		en.puissances = _finis(o, "puissances", chemin, l)
 		en.drapeaux.assign(o["drapeaux"])
 		en.barres_ordonnees = _finis(o, "barres_ordonnees", chemin, l)
+		# Leviers (J4) : null d'une ligne qui n'en a pas (mode manœuvre, ligne en drapeau) → NAN ; pression null → NAN.
+		for levier: Variant in o["leviers"]:
+			en.leviers.append(NAN if levier == null else float(levier))
+		en.modes = PackedStringArray(o["modes"])
+		en.pression_air = NAN if o["pression_air"] == null else float(o["pression_air"])
+		en.compresseurs_air = o["compresseurs_air"]
+		en.alarmes_machine = PackedStringArray(o["alarmes_machine"])
 		en.alertes = PackedStringArray(o["alertes"])
 		if not l.valide():
 			return etat
 		etat.navires.append(en)
 	etat.environnement = _reglages(c["environnement"])
 	return etat
-
-
-## prediction → Prediction ; défaut consigné dans le lecteur. Points : liste non vide de [n, e, cap_grille],
-## trois nombres finis chacun (le cap n'est pas borné à [0, 2π[ : l'arrondi du serveur peut l'y faire sortir).
-static func lire_prediction(m: Dictionary, l: Lecteur) -> Prediction:
-	var p := Prediction.new()
-	var c := _canonique_prediction(m, l)
-	if not l.valide():
-		return p
-	p.numero = int(c["numero"])
-	p.pas = int(c["pas"])
-	p.heure = c["heure"]
-	p.navire = c["navire"]
-	p.echantillon = c["echantillon"]
-	var points: Array = c["points"]
-	p.n.resize(points.size())
-	p.e.resize(points.size())
-	p.cap_grille.resize(points.size())
-	for k in points.size():
-		p.n[k] = points[k][0]
-		p.e[k] = points[k][1]
-		p.cap_grille[k] = points[k][2]
-	return p
 
 
 ## accuse → Accuse ; défaut consigné dans le lecteur.
