@@ -7,6 +7,8 @@
 #   --quitter-apres S      essais automatiques : quitte après S s d'horloge, avec une ligne de bilan
 #   --ordres-essai         essais automatiques : envoie une barre et un régime fixes à l'ouverture de session
 #   --environnement-essai  essais automatiques : envoie un vent et un courant fixes à l'ouverture de session
+#   --seuil-hsq M          seuil d'alarme de la hauteur sous quille, en mètres (J5 ; défaut : 10 % du tirant d'eau,
+#                          au moins 1 m, conning.gd)
 # Forme « --option=valeur » acceptée. Une option inconnue ou mal formée est signalée et ignorée : le
 # poste démarre toujours, avec les valeurs par défaut pour ce qui n'a pas pu être lu.
 class_name ArgumentsPoste
@@ -21,6 +23,7 @@ var plein_ecran := false
 var quitter_apres := 0.0               # s d'horloge ; 0 : jamais
 var ordres_essai := false
 var environnement_essai := false
+var seuil_hsq := NAN                   # m ; NAN : seuil par défaut du conning
 ## Défauts rencontrés, en clair.
 var erreurs := PackedStringArray()
 
@@ -45,7 +48,7 @@ func lire(arguments: PackedStringArray) -> void:
 				ordres_essai = true
 			"--environnement-essai":
 				environnement_essai = true
-			"--serveur", "--port-tcp", "--port-udp", "--quitter-apres":
+			"--serveur", "--port-tcp", "--port-udp", "--quitter-apres", "--seuil-hsq":
 				if not valeur_jointe:
 					if i >= arguments.size() or arguments[i].begins_with("--"):
 						erreurs.append("%s : valeur manquante" % option)
@@ -71,6 +74,11 @@ func _appliquer(option: String, valeur: String) -> void:
 				port_tcp = valeur.to_int()
 			else:
 				port_udp = valeur.to_int()
+		"--seuil-hsq":
+			if not valeur.is_valid_float() or valeur.to_float() <= 0.0:
+				erreurs.append("--seuil-hsq : hauteur positive en mètres attendue (reçu « %s »)" % valeur)
+			else:
+				seuil_hsq = valeur.to_float()
 		"--quitter-apres":
 			if not valeur.is_valid_float() or valeur.to_float() <= 0.0:
 				erreurs.append("--quitter-apres : durée positive en secondes attendue (reçu « %s »)" % valeur)

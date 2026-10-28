@@ -89,8 +89,17 @@ Format `zone.toml` (version 1) — zone de navigation (§ 7), dans `zones/<nom>/
     [identite]     nom (titre lisible), format = 1, synthetique (booléen), description (facultative)
     [centre]       lat, lon : origine du plan de calcul de la zone (transverse de Mercator locale, § 4.7)
     [emprise]      n_min, n_max, e_min, e_max (m) : rectangle du plan de calcul couvert par la zone
-    [eau]          profondeur = "infinie" (eau profonde partout) ou nombre > 0 (m) ;
+    [eau]          profondeur = "infinie" (eau profonde partout), nombre > 0 (m, la même partout) ou
+                   "bathymetrie" (J5 : cotes de la section [bathymetrie], alors exigée) ;
                    masse_volumique (kg/m³, avec sa source ou ESTIME)
+    [bathymetrie]  (J5, avec profondeur = "bathymetrie" seulement ; `pytheas.commun.bathymetrie`) cotes au zéro
+                   hydrographique, m, positives vers le bas : fond (> 0), pente_cotiere (m/m, ≥ 0, défaut 0 : talus
+                   vers les terres), pas_grille_message (m, > 0, défaut 300 : grille publiée aux postes), isobathes
+                   (liste de cotes > 0 croissantes, défaut []) ;
+                   [[bathymetrie.plateaux]] nom, lat, lon (centre), demi_axe, demi_largeur (m, > 0), orientation_deg
+                   ([0, 360[, cap grille de l'axe), cote (m, ≥ 0, au sommet, au plus fond), talus (m, > 0) ;
+                   [[bathymetrie.chenaux]] nom, debut = [lat, lon], fin = [lat, lon] (axe), largeur (m, > 0, au
+                   plafond), cote (m, > 0, de dragage), pente_talus (m/m, > 0)
     [[terres]]     nom, points = [[lat, lon], ...] : polygone simple d'au moins 3 points, fermé implicitement
                    (le premier point n'est pas répété), sens quelconque ; section facultative
     [[balises]]    nom (unique), genre (un de protocole.GENRES_BALISES : balisage AISM, région A), lat, lon ;
@@ -158,6 +167,10 @@ FORMAT_SCENARIO = 1
 NOEUD = 1852.0 / 3600.0      # m/s, exact (mille marin international : 1 852 m)
 
 PROFONDEUR_INFINIE = "infinie"
+PROFONDEUR_BATHYMETRIE = "bathymetrie"     # J5 : cotes de la section [bathymetrie]
+_CLES_BATHYMETRIE = ("fond", "pente_cotiere", "pas_grille_message", "isobathes", "plateaux", "chenaux")
+_CLES_PLATEAU = ("nom", "lat", "lon", "demi_axe", "demi_largeur", "orientation_deg", "cote", "talus")
+_CLES_CHENAL = ("nom", "debut", "fin", "largeur", "cote", "pente_talus")
 REGIME_AUTOPROPULSION = "autopropulsion"
 # Plage plausible de la masse volumique d'une eau naturelle (kg/m³) : écarte une erreur d'unité (1.025 en t/m³).
 MASSE_VOLUMIQUE_MIN = 950.0
@@ -691,10 +704,18 @@ def lire_zone(nom_ou_chemin: str | Path) -> dict:
                            f"({emprise[f'{axe}_min']!r} ≥ {emprise[f'{axe}_max']!r})")
 
     eau = donnees["eau"]
-    if eau["profondeur"] != PROFONDEUR_INFINIE:
+    if eau["profondeur"] not in (PROFONDEUR_INFINIE, PROFONDEUR_BATHYMETRIE):
         if isinstance(eau["profondeur"], str):
-            raise v.erreur(f"[eau] profondeur = {eau['profondeur']!r} : \"{PROFONDEUR_INFINIE}\" ou un nombre (m)")
+            raise v.erreur(f"[eau] profondeur = {eau['profondeur']!r} : \"{PROFONDEUR_INFINIE}\", "
+                           f"\"{PROFONDEUR_BATHYMETRIE}\" ou un nombre (m)")
         v.nombre("[eau] profondeur", eau["profondeur"], 0.0, bas_exclu=True)
+    if eau["profondeur"] == PROFONDEUR_BATHYMETRIE:
+        if "bathymetrie" not in donnees:
+            raise v.erreur(f"[eau] profondeur = \"{PROFONDEUR_BATHYMETRIE}\" sans section [bathymetrie]")
+        donnees["bathymetrie"] = _verifier_bathymetrie(v, donnees["bathymetrie"])
+    elif "bathymetrie" in donnees:
+        raise v.erreur(f"section [bathymetrie] avec [eau] profondeur = {eau['profondeur']!r} : "
+                       f"profondeur = \"{PROFONDEUR_BATHYMETRIE}\" attendue")
     v.nombre("[eau] masse_volumique", eau["masse_volumique"], MASSE_VOLUMIQUE_MIN, MASSE_VOLUMIQUE_MAX)
 
     liste = donnees["attributions"]["liste"]
@@ -719,6 +740,61 @@ def lire_zone(nom_ou_chemin: str | Path) -> dict:
         v.latitude(f"{lieu} ({nom}) lat", balise["lat"])
         v.longitude(f"{lieu} ({nom}) lon", balise["lon"])
     return donnees
+
+
+def _verifier_bathymetrie(v: _Verification, section: Any) -> dict:
+    """Section [bathymetrie] (J5) vérifiée et complétée de ses valeurs par défaut."""
+    section = v.table("[bathymetrie]", section)
+    v.cles("[bathymetrie]", section, ("fond",))
+    v.inconnues("[bathymetrie]", section, _CLES_BATHYMETRIE)
+    v.nombre("[bathymetrie] fond", section["fond"], 0.0, bas_exclu=True)
+    section["pente_cotiere"] = v.nombre("[bathymetrie] pente_cotiere", section.get("pente_cotiere", 0.0), 0.0)
+    section["pas_grille_message"] = v.nombre("[bathymetrie] pas_grille_message",
+                                             section.get("pas_grille_message", 300.0), 0.0, bas_exclu=True)
+    isobathes = section.get("isobathes", [])
+    if not isinstance(isobathes, list):
+        raise v.erreur("[bathymetrie] isobathes doit être une liste de cotes")
+    for indice, cote in enumerate(isobathes):
+        v.nombre(f"[bathymetrie] isobathes[{indice}]", cote, 0.0, bas_exclu=True)
+    if any(b <= a for a, b in zip(isobathes, isobathes[1:])):
+        raise v.erreur("[bathymetrie] isobathes : cotes strictement croissantes attendues")
+    section["isobathes"] = isobathes
+    noms: set[str] = set()
+    section["plateaux"] = v.liste_tables("[[bathymetrie.plateaux]]", section.get("plateaux", []))
+    for numero, plateau in enumerate(section["plateaux"], start=1):
+        lieu = f"[[bathymetrie.plateaux]] n° {numero}"
+        v.cles(lieu, plateau, _CLES_PLATEAU)
+        v.inconnues(lieu, plateau, _CLES_PLATEAU)
+        nom = v.chaine(f"{lieu} nom", plateau["nom"])
+        if nom in noms:
+            raise v.erreur(f"{lieu} : nom « {nom} » déjà employé dans [bathymetrie]")
+        noms.add(nom)
+        v.latitude(f"{lieu} lat", plateau["lat"])
+        v.longitude(f"{lieu} lon", plateau["lon"])
+        for cle in ("demi_axe", "demi_largeur", "talus"):
+            v.nombre(f"{lieu} {cle}", plateau[cle], 0.0, bas_exclu=True)
+        v.nombre(f"{lieu} orientation_deg", plateau["orientation_deg"], 0.0, 360.0, haut_exclu=True)
+        v.nombre(f"{lieu} cote", plateau["cote"], 0.0, section["fond"])
+    section["chenaux"] = v.liste_tables("[[bathymetrie.chenaux]]", section.get("chenaux", []))
+    for numero, chenal in enumerate(section["chenaux"], start=1):
+        lieu = f"[[bathymetrie.chenaux]] n° {numero}"
+        v.cles(lieu, chenal, _CLES_CHENAL)
+        v.inconnues(lieu, chenal, _CLES_CHENAL)
+        nom = v.chaine(f"{lieu} nom", chenal["nom"])
+        if nom in noms:
+            raise v.erreur(f"{lieu} : nom « {nom} » déjà employé dans [bathymetrie]")
+        noms.add(nom)
+        for bout in ("debut", "fin"):
+            point = chenal[bout]
+            if not isinstance(point, list) or len(point) != 2:
+                raise v.erreur(f"{lieu} {bout} : paire [lat, lon] attendue (lu : {point!r})")
+            v.latitude(f"{lieu} {bout}", point[0])
+            v.longitude(f"{lieu} {bout}", point[1])
+        if chenal["debut"] == chenal["fin"]:
+            raise v.erreur(f"{lieu} : debut et fin confondus")
+        for cle in ("largeur", "cote", "pente_talus"):
+            v.nombre(f"{lieu} {cle}", chenal[cle], 0.0, bas_exclu=True)
+    return section
 
 
 def _verifier_terre(v: _Verification, lieu: str, terre: dict) -> None:

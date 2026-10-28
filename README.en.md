@@ -5,7 +5,7 @@
 
 **Physics first: a ship that answers like the real one, then the bridge around it.**
 
-![Version](https://img.shields.io/badge/version-0.9.0-2ea44f)
+![Version](https://img.shields.io/badge/version-0.10.0-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DOF-013243?logo=numpy&logoColor=white)
@@ -39,7 +39,7 @@ on one or several screens, on one or several PCs.
 Technical principle: **Python computes, Godot displays.** Everything goes through the network, even on a
 single PC.
 
-Current version: 0.9.0 — the release history is in [CHANGELOG.md](CHANGELOG.md) (in French).
+Current version: 0.10.0 — the release history is in [CHANGELOG.md](CHANGELOG.md) (in French).
 
 ## Contents
 
@@ -78,7 +78,7 @@ First planned area: Calais. Validation ship: KVLCC2. First played ship: E-Flexer
 | **J4 Astern and low speed** | Four-quadrant propeller, low-speed hull blended with the MMG, dynamic engines (reversible KVLCC2 with starting air, Hiroshima ferry reversing, E-Flexer in combinator and manoeuvring modes), continuous levers; ECDIS predictor drawn by the station | **delivered (0.7.0)**, 4 deviations recorded, to be validated |
 | **J2 Full test bench** | Full report from a single command (all ships, J1 and J4 trials: trajectories, time series, compliance, references); diagnosis of the starboard turning deviation | **delivered (0.8.0)**: no non-compliance, 10 recorded deviations; cause of the starboard deviation established (propeller wake in turning), recorded as a reproduction limit |
 | **J3 Roll (4-DOF)** | Coupled roll (Okuda et al. 2019): heel in turns and under wind, effect of heel on manoeuvring (Hiroshima ferry), heel on the conning display; bench: roll decay, turning, beam wind | **delivered (0.9.0)**, to be validated: heel in turns on the right side, roll period consistent with GM, ferry model at −0.72° against −0.73° published |
-| J5 | Shallow water, squat, dredged channel | upcoming |
+| **J5 Shallow water** | Shallow-water (h/d) corrections of hull, wake, thrust deduction and resistance (Kijima, Ankudinov, Amin & Hasegawa, Lackenby), Barrass squat; test area: buoyed dredged channel and shoals; depth, under-keel clearance and squat on the conning display, depth contours and soundings on the chart | **delivered (0.10.0)**, to be validated: KVLCC2 more course-stable with its tactical diameter doubled at h/T = 1.2, Hiroshima ferry turning in shallow water within ±10 % of the published computation; deviation recorded on the speed loss |
 | J6 and beyond | First complete station, environment, anchoring, sensors, replay, real Calais, radar, 3D, traffic, instructor, multi-screen, Gnomon | upcoming |
 
 Each milestone delivers a usable, tested version; the physics is validated by quantified trials before
@@ -157,6 +157,8 @@ python -m pytheas --scenario essai_arret
 | `essai_eflexer_libre` | E-Flexer class ferry at 22 knots heading 000, in open water |
 | `essai_eflexer_arret` | E-Flexer class ferry stopped in the roadstead, zero pitch: three bow thrusters |
 | `essai_eflexer_une_ligne` | E-Flexer class ferry on one shaft line, the other propeller feathered |
+| `essai_chenal_petits_fonds` | KVLCC2 at 8 knots in the channel dredged to 30 m (h/T = 1.44), 1.5 km before the gates; aground outside the channel |
+| `essai_eflexer_petits_fonds` | E-Flexer class ferry at 12 knots in the roadstead, heading for the Basse de la Rade shoal (7.7 m: h/T = 1.2) |
 
 | Key | Effect |
 |---|---|
@@ -179,8 +181,8 @@ python -m pytheas --scenario essai_arret
 | F11, F1 | Full screen; help |
 
 The test area is fictitious (46° N, 6° W): a channel buoyed in region A on 090, islands, a coast, a rocky
-shoal with its cardinal marks. The station shows `À TERRE` (aground) and `HORS ZONE` (out of area); there is
-no physical grounding yet.
+shoal with its cardinal marks. Dredged channel and shoals since 0.10.0. The station shows `À TERRE` (on land), `HORS ZONE` (out of area) and
+`ÉCHOUAGE` (aground); there is no physical contact with the bottom yet.
 
 **Configurable keys** — F2 opens the key table: pick an action (mouse, or ↑ ↓ ← → and Enter), press the new
 key; a conflict is reported; Ctrl + Backspace twice restores the defaults. Letters are taken by their place on the
@@ -205,6 +207,8 @@ and pitches are signed (astern side in orange on the conning display), actual ne
 over, then outward heel in a steady turn, heel under a beam wind, damped return at the ship's natural roll period. The
 conning display shows the **heel** next to the rate of turn (“gîte 3,2° Td”). Model of Okuda et al. (2019); stability
 data of the KVLCC2 (SIMMAN 2008) and of the Hiroshima ferry published, E-Flexer estimated.
+
+**Shallow water** (0.10.0) — in shallow water the ship keeps her course better and turns less readily: hull derivatives, wake, thrust deduction and resistance are corrected for the water depth under the hull (formulas of Kijima, Ankudinov, Amin & Hasegawa and Lackenby), below four draughts; deeper, nothing changes. Squat follows Barrass's formula. The conning display shows the **depth**, the **under-keel clearance** (orange below the alarm threshold, 10 % of the draught and at least 1 m, set with `--seuil-hsq`) and the **squat**; a negative clearance raises the `ÉCHOUAGE` alert. The chart tints the shoals and draws depth contours, the dredged channel and soundings. The test area now has an entirely fictitious bathymetry: 18 m bar across the entrance, Chenal de la Rade dredged to 30 m, 32 m roadstead, banks and shoals for each ship.
 
 **ECDIS predictor** — the server simulates the real world live and computes no fast-time prediction. The station
 draws an ECDIS predictor: ship outlines extrapolated at constant ground speed, drift and rate of turn, over 3 min
@@ -374,6 +378,10 @@ the code remains protected by copyright (ETDEL, all rights reserved).
 - Okuda R., Yasukawa H. et al. (2019, 2021). 100 m twin-screw ferry: MMG coefficients and free-running tests (equivalent single rudder model; 4-DOF coupled roll, 29:477–482). Conf. Proc. JASNAOE 28:511–516, 29:477–482, 32:479–484.
 - SIMMAN 2008 — *MOERI Tanker KVLCC2, Geometry and Conditions* (GM, roll radius of gyration). FORCE Technology.
 - Yasukawa H., Hirata N., Tanaka S., Ito S. (2011). Manoeuvring forces of a twin-propeller twin-rudder ship with a bow thruster (in Japanese). J. Japan Inst. Navig. 125:209–219.
+- Kijima K., Nakiri Y., Tsutsui Y., Matsunaga M. (1990). *Prediction method of ship manoeuvrability in deep and shallow waters.* MARSIM & ICSM 90; Ankudinov V. et al. (1990), same conference; Amin O. M., Hasegawa K. (2010), JASNAOE (shallow-water corrections).
+- Taimuri G., Matusiak J., Mikkola T., Kujala P., Hirdaris S. (2020). *A 6-DoF maneuvering model for the rapid estimation of hydrodynamic actions in deep and shallow waters.* Ocean Engineering 218, 108103.
+- Barrass C. B. (2004). *Ship Squat and Interaction*; Serban P. S., Panaitescu V. N. (2016), *Comparison between formulas of maximum ship squat*, Scientific Bulletin of Naval Academy XIX(1):105–111.
+- Lackenby H. (1963). *The effect of shallow water on ship speed.* Shipbuilder and Marine Engine-Builder 70 (in the form of the ITTC procedures).
 - Godot Engine — documentation and official releases. https://docs.godotengine.org · https://github.com/godotengine/godot/releases
 
 ### Useful documents

@@ -5,7 +5,7 @@
 
 **La physique d'abord : un navire qui répond comme le vrai, puis la passerelle autour.**
 
-![Version](https://img.shields.io/badge/version-0.9.0-2ea44f)
+![Version](https://img.shields.io/badge/version-0.10.0-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DDL-013243?logo=numpy&logoColor=white)
@@ -39,7 +39,7 @@ passerelle et transmettent les commandes, sur un ou plusieurs écrans, sur un ou
 
 Principe technique : **Python calcule, Godot affiche.** Tout passe par le réseau, même sur un seul PC.
 
-Version actuelle : 0.9.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
+Version actuelle : 0.10.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
 
 ## Sommaire
 
@@ -78,7 +78,7 @@ Première zone prévue : Calais. Navire de validation : KVLCC2. Premier navire j
 | **J4 Marche arrière et basse vitesse** | Hélice en quatre quadrants, coque de basse vitesse raccordée au MMG, machines dynamiques (KVLCC2 réversible à air de lancement, inversion du ferry d'Hiroshima, E-Flexer en modes combiné et manœuvre), leviers continus ; prédicteur ECDIS tracé par le poste | **livré (0.7.0)**, 4 écarts consignés, à valider |
 | **J2 Banc d'essais complet** | Rapport complet par une seule commande (tous navires, essais J1 et J4 : trajectoires, séries, conformité, références) ; diagnostic de l'écart de giration sur tribord | **livré (0.8.0)** : 0 non-conformité, 10 écarts consignés ; cause de l'écart tribord établie (sillage de l'hélice en giration), consignée comme limite de reproduction |
 | **J3 Roulis 4DDL** | Roulis couplé (Okuda et al. 2019) : gîte en giration et sous le vent, effet de la gîte sur la manœuvre (ferry d'Hiroshima), gîte au conning ; banc : extinction, giration, vent de travers | **livré (0.9.0)**, à valider : gîte en giration du bon côté, période cohérente avec GM, maquette du ferry à −0,72° pour −0,73° publiés |
-| J5 | Petits fonds, squat, chenal dragué | à venir |
+| **J5 Petits fonds** | Corrections h/d de la coque, du sillage, de la succion et de la résistance (Kijima, Ankudinov, Amin et Hasegawa, Lackenby), squat de Barrass ; zone d'essai : chenal dragué balisé et petits fonds ; sonde, hauteur sous quille et squat au conning, isobathes et sondes sur la carte | **livré (0.10.0)**, à valider : KVLCC2 plus stable de route et au diamètre tactique doublé à h/T = 1,2, giration du ferry d'Hiroshima en petits fonds à ±10 % du calcul publié ; écart consigné sur la perte de vitesse |
 | J6 et au-delà | Premier poste complet, environnement, mouillage, capteurs, rejeu, Calais réel, radar, 3D, trafic, instructeur, multi-écrans, Gnomon | à venir |
 
 Chaque jalon livre une version utilisable et testée ; la physique est validée par des essais chiffrés
@@ -158,6 +158,8 @@ python -m pytheas --scenario essai_arret
 | `essai_eflexer_libre` | Ferry classe E-Flexer à 22 nœuds au 000, en eau libre |
 | `essai_eflexer_arret` | Ferry classe E-Flexer stoppé dans la rade, pas nul : trois propulseurs d'étrave |
 | `essai_eflexer_une_ligne` | Ferry classe E-Flexer sur une ligne d'arbres, l'autre hélice en drapeau |
+| `essai_chenal_petits_fonds` | KVLCC2 à 8 nœuds dans le chenal dragué à 30 m (h/T = 1,44), 1,5 km avant la passe ; échoué hors du chenal |
+| `essai_eflexer_petits_fonds` | Ferry classe E-Flexer à 12 nœuds dans la rade, en route sur la Basse de la Rade (7,7 m : h/T = 1,2) |
 
 | Touche | Effet |
 |---|---|
@@ -180,7 +182,7 @@ python -m pytheas --scenario essai_arret
 | F11, F1 | Plein écran ; aide |
 
 La zone d'essai est fictive (46° N, 6° W) : passe balisée au 090 en région A, îles, côte, plateau rocheux et
-ses cardinales. Le poste signale `À TERRE` et `HORS ZONE` ; il n'y a pas encore d'échouage physique.
+ses cardinales, chenal dragué et petits fonds (0.10.0). Le poste signale `À TERRE`, `HORS ZONE` et `ÉCHOUAGE` ; il n'y a pas encore de contact physique avec le fond.
 
 **Touches reconfigurables** — F2 ouvre la table des touches : choisir une action (souris, ou ↑ ↓ ← → et Entrée),
 presser la nouvelle touche ; un conflit est signalé ; Ctrl + Retour arrière deux fois remet les touches par défaut.
@@ -205,6 +207,8 @@ pas sont signés (côté arrière en orange au conning), le réel à côté de l
 moment de la barre puis vers l'extérieur en giration, gîte sous le vent de travers, retour amorti sur la période
 propre du navire. Le conning donne la **gîte** à côté du taux de giration (« gîte 3,2° Td »). Modèle d'Okuda et al.
 (2019) ; données de stabilité du KVLCC2 (SIMMAN 2008) et du ferry d'Hiroshima publiées, E-Flexer estimé.
+
+**Petits fonds** (0.10.0) — en petits fonds, le navire tient mieux sa route et tourne plus difficilement : dérivées de coque, sillage, succion et résistance sont corrigés selon la hauteur d'eau sous la coque (formules de Kijima, d'Ankudinov, d'Amin et Hasegawa et de Lackenby), à partir de quatre tirants d'eau ; au-delà, rien ne change. Le squat est calculé par la formule de Barrass. Le conning montre la **sonde**, la **hauteur sous quille** (orange sous le seuil d'alarme, 10 % du tirant d'eau et au moins 1 m, réglable par `--seuil-hsq`) et le **squat** ; une hauteur sous quille négative déclenche l'alerte `ÉCHOUAGE`. La carte teinte les petits fonds, trace les isobathes, le chenal dragué et les sondes. La zone d'essai a maintenant une bathymétrie entièrement fictive : seuil de la passe à 18 m, Chenal de la Rade dragué à 30 m, rade à 32 m, bancs et basses pour chaque navire.
 
 **Prédicteur ECDIS** — le serveur simule le monde réel en direct et ne calcule aucune prédiction en accéléré. Le
 poste trace le prédicteur d'un ECDIS : silhouettes du navire extrapolées à vitesse fond, dérive et taux de giration
@@ -373,6 +377,10 @@ La licence de Pytheas n'est pas encore choisie. En attendant, le dépôt ne cont
 - Okuda R., Yasukawa H. et al. (2019, 2021). Ferry bi-hélice de 100 m : coefficients MMG et essais libres (modèle à safran unique équivalent ; roulis couplé à 4DDL, 29:477–482). Conf. Proc. JASNAOE 28:511–516, 29:477–482, 32:479–484.
 - SIMMAN 2008 — *MOERI Tanker KVLCC2, Geometry and Conditions* (GM, rayon de giration en roulis). FORCE Technology.
 - Yasukawa H., Hirata N., Tanaka S., Ito S. (2011). Efforts de manœuvre d'un navire bi-hélice bi-safran à propulseur d'étrave. J. Japan Inst. Navig. 125:209–219.
+- Kijima K., Nakiri Y., Tsutsui Y., Matsunaga M. (1990). *Prediction method of ship manoeuvrability in deep and shallow waters.* MARSIM & ICSM 90 ; Ankudinov V. et al. (1990), même congrès ; Amin O. M., Hasegawa K. (2010), JASNAOE (corrections de petits fonds).
+- Taimuri G., Matusiak J., Mikkola T., Kujala P., Hirdaris S. (2020). *A 6-DoF maneuvering model for the rapid estimation of hydrodynamic actions in deep and shallow waters.* Ocean Engineering 218, 108103.
+- Barrass C. B. (2004). *Ship Squat and Interaction* ; Serban P. S., Panaitescu V. N. (2016), *Comparison between formulas of maximum ship squat*, Scientific Bulletin of Naval Academy XIX(1):105–111.
+- Lackenby H. (1963). *The effect of shallow water on ship speed.* Shipbuilder and Marine Engine-Builder 70 (forme des procédures de l'ITTC).
 - Godot Engine — documentation et publications officielles. https://docs.godotengine.org · https://github.com/godotengine/godot/releases
 
 ### Documents utiles

@@ -58,9 +58,17 @@ Grandeurs publiées (conventions du § 4.7) :
   marche (« compresseurs_air ») et alarmes de la machine (« alarmes_machine » : AIR_BAS si alarme_basse_pression,
   LANCEMENT_REFUSE si lancement_refuse). Champs absents d'un navire dont la machine ne publie rien de cela (machine à
   régime imposé de J1 : trames de la 0.6.0) ;
+- petits fonds (J5, 0.10.0) : « sonde » (hauteur d'eau au milieu, m), « hsq » (hauteur sous quille : plus petite
+  hauteur d'eau aux cinq points de carène, moins le tirant d'eau d de navire.toml et le squat) et « squat » (squat de
+  Barrass, m), tirés des hauteurs d'eau de l'environnement du monde et de la vitesse surface
+  (`petits_fonds.grandeurs_fond`, sans évaluation des modules) ; arrondis au centimètre (DECIMALES_FOND) ; « squat »
+  omis quand il est nul à cette précision ; les trois absents en eau profonde, c'est-à-dire hauteurs infinies (zone
+  sans bathymétrie) ou h/T ≥ `petits_fonds.H_T_PROFOND` (4 : aucune correction de petits fonds ni squat, la sonde
+  n'apparaît au poste qu'à moins de quatre tirants d'eau) : un navire en eau profonde garde les trames de la 0.9.0 ;
 - alertes : A_TERRE si l'étrave, l'arrière, les flancs au milieu ou le milieu (points (±Lpp/2, 0), (0, ±B/2),
-  (0, 0) du repère navire) sont dans une terre de la zone ; HORS_ZONE si le milieu sort de l'emprise. Pas
-  d'échouement physique en J1b : petits fonds et contacts viendront avec leurs jalons ;
+  (0, 0) du repère navire) sont dans une terre de la zone ; HORS_ZONE si le milieu sort de l'emprise ; ECHOUAGE
+  (0.10.0) si la hauteur sous quille est négative. Pas de contact physique avant J7 : le navire échoué continue sur son
+  erre, seule l'alerte le signale ;
 - environnement (0.4.0, champ de premier niveau) : vent et courant effectifs au pas publié
   (`Monde.environnement_effectif`, recopié dans l'instantané), sous la forme de `protocole.message_reglages` ; depuis
   la 0.6.0, après un réglage, ils vont vers la cible en `monde.RAMPE_ENVIRONNEMENT_S` s de temps simulé (la cible
@@ -96,7 +104,10 @@ E-Flexer en service (mesure de l'intégration du 27/10/2026, navire et scénario
 −0,7) : partie propre au navire 1 049 octets au plus en route (essai_eflexer_libre), 983 stoppé
 (essai_eflexer_arret), 959 sur une ligne (essai_eflexer_une_ligne) en 0.6.0 ; J4 (machine à modes : « leviers » et
 « modes » en plus, mesure du 27/10/2026 sur la machine du lot propulsion du jour) : 1 136, 1 037 et 1 019 ; J3 (4DDL,
-« gite » et « p » en plus, 28/10/2026) : 1 189, 1 095 et 1 077, sous le budget de 1 200 octets (marge de 11 octets). KVLCC2 (J4, air de lancement : « pression_air », « compresseurs_air », « alarmes_machine »)
+« gite » et « p » en plus, 28/10/2026) : 1 189, 1 095 et 1 077, sous le budget de 1 200 octets (marge de 11 octets). J5
+(0.10.0, petits fonds : « sonde », « hsq » et « squat » au centimètre, 38 octets au plus, absents à h/T ≥ 4) : 1 216
+octets au plus dans essai_eflexer_petits_fonds (`test_taille_de_l_etat_de_l_eflexer_en_petits_fonds`) ; budget porté à
+1 250 octets par navire (PROTOCOLE_RESEAU.md § 12 : six navires de ce genre tiennent toujours dans un datagramme). KVLCC2 (J4, air de lancement : « pression_air », « compresseurs_air », « alarmes_machine »)
 : environ 80 octets de plus qu'en 0.6.0. Coût : l'évaluation des modules d'un navire à pas variable (J4 : de tout
 navire à machine dynamique) ajoute environ 0,2 ms par état publié (0,24 ms pour tout le message de l'E-Flexer,
 contre un pas de 0,25 à 0,30 ms), dans le thread réseau et dans celui des journaux."""
@@ -111,7 +122,8 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 from pytheas.commun.protocole import (
-    A_TERRE, AIR_BAS, ETAT, HORS_ZONE, LANCEMENT_REFUSE, VITESSE_ROUTE_MIN, angle_0_2pi, message_reglages,
+    A_TERRE, AIR_BAS, DECIMALES_FOND, ECHOUAGE, ETAT, HORS_ZONE, LANCEMENT_REFUSE, VITESSE_ROUTE_MIN, angle_0_2pi,
+    message_reglages,
 )
 from pytheas.commun.types import ROULIS, Commandes, EnvironnementLocal, EtatNavire, ReglagesEnvironnement
 from pytheas.serveur.commandes import (
@@ -120,6 +132,7 @@ from pytheas.serveur.commandes import (
 )
 from pytheas.serveur.integrateur import angles_repere, evaluer, matrice_rotation
 from pytheas.serveur.monde import Monde
+from pytheas.serveur.physique.petits_fonds import H_T_PROFOND, coefficient_bloc, grandeurs_fond
 
 if TYPE_CHECKING:
     from pytheas.serveur.scenario.exercice import Exercice, NavireExercice
@@ -268,6 +281,10 @@ def _navire(exercice: Exercice, navire: NavireExercice, nom: str, etat: EtatNavi
             reel = ordre if indice is None else float(actionneurs[indice])
             supplements["propulseurs"].append({"nom": propulseur, "ordre": _fini(ordre), "reel": _fini(reel)})
 
+    vitesse_surface = _vitesse_surface(env, etat, modele)
+    dimensions = navire.donnees["dimensions"]
+    fond = grandeurs_fond(env.hauteurs_eau, vitesse_surface, 0.0, float(dimensions["d"]),
+                          coefficient_bloc(navire.donnees)) if math.isfinite(vitesse_surface) else None
     return {
         "nom": nom,
         "n": _fini(n),
@@ -281,7 +298,7 @@ def _navire(exercice: Exercice, navire: NavireExercice, nom: str, etat: EtatNavi
         "r": _fini(r),
         "vitesse_fond": _fini(vitesse_fond),
         "route_fond": route_fond,
-        "vitesse_surface": _fini(_vitesse_surface(env, etat, modele)),
+        "vitesse_surface": _fini(vitesse_surface),
         "v_avant": _fini(v + r * demi_longueur),
         "v_arriere": _fini(v - r * demi_longueur),
         **roulis,
@@ -291,8 +308,21 @@ def _navire(exercice: Exercice, navire: NavireExercice, nom: str, etat: EtatNavi
         "regime_ordonne": _fini(regime_ordonne),
         "regimes": [_fini(regime) for regime in regimes],
         **supplements,
-        "alertes": _alertes(exercice, navire, n, e, psi_g),
+        **_fond(fond),
+        "alertes": _alertes(exercice, navire, n, e, psi_g) + ([ECHOUAGE] if fond is not None and fond["echouage"]
+                                                              else []),
     }
+
+
+def _fond(fond: dict | None) -> dict[str, Any]:
+    """Champs « sonde », « hsq » et « squat » (J5, voir l'en-tête du module) ; vide en eau profonde."""
+    if fond is None or fond["h_T"] >= H_T_PROFOND:
+        return {}
+    champs = {"sonde": _fini(round(fond["sonde"], DECIMALES_FOND)), "hsq": _fini(round(fond["hsq"], DECIMALES_FOND))}
+    squat = round(fond["squat"], DECIMALES_FOND)
+    if squat != 0.0:
+        champs["squat"] = _fini(squat)
+    return champs
 
 
 def _machine_dynamique(modele: Any) -> bool:

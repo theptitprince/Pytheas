@@ -27,6 +27,19 @@ Dimensionnement pour un VLCC (KVLCC2 : Lpp 320 m, B 58 m, diamètre tactique ≈
 - quart Sud-Ouest en eau libre (environ 9 × 11 km) pour la giration et le zig-zag.
 Ces clairances sont vérifiées par les essais de la zone : couloir de la passe et rade libres de terre, balises à
 flot (sauf la tourelle du danger isolé, sur sa roche), cardinales du bon côté du plateau.
+
+Bathymétrie (J5, § 7.5 ; section [bathymetrie], `pytheas.commun.bathymetrie`), entièrement synthétique, cotes au zéro
+hydrographique, marée nulle ; toutes les valeurs ci-dessous sont ESTIME (choix de conception de la zone d'essai, pour
+les trois navires joués : KVLCC2 d = 20,8 m, ferry classe E-Flexer 6,4 m, ferry d'Hiroshima 4,85 m) :
+- fond du large 100 m (KVLCC2 h/T = 4,8 : eau profonde pour les corrections, le large et le quart Sud-Ouest restent
+  ceux de la 0.9.0) ; talus côtier de 3 % vers toutes les terres (30 m à 1 km du rivage) ;
+- seuil de la passe à 18 m, chenal dragué « Chenal de la Rade » à 30 m dans l'axe de la passe (700 m au plafond,
+  talus à 1/4 : arête à environ 400 m de l'axe, au droit des bouées latérales), du large jusqu'à 1 km dans la rade ;
+  KVLCC2 h/T = 1,44 dans le chenal (hauteur sous quille 9,2 m sans squat) ; il échoue hors du chenal sur le seuil ;
+- rade à 32 m (KVLCC2 h/T = 1,54) ;
+- petits fonds : KVLCC2 h/T ≈ 1,2, 1,5, 2 (25, 31, 42 m) dans le large ; ferries dans la rade : 7,7 m (E-Flexer 1,2,
+  Hiroshima 1,59), 9,6 m (1,5 et 1,98), 12,8 m (2,0 et 2,64), 5,8 m (Hiroshima 1,2 ; l'E-Flexer y échoue) ; plateau
+  rocheux de la passe à 4 m et basse de la Roche du Sud à 6 m.
 """
 
 from __future__ import annotations
@@ -40,7 +53,7 @@ from pathlib import Path
 import numpy as np
 import tomli_w
 
-from pytheas.commun.bibliotheque import FORMAT_ZONE, PROFONDEUR_INFINIE, chemin_zone
+from pytheas.commun.bibliotheque import FORMAT_ZONE, PROFONDEUR_BATHYMETRIE, chemin_zone
 from pytheas.commun.geo import PlanCalcul
 
 NOM_ZONE = "essai"
@@ -66,7 +79,7 @@ NOMBRE_PORTES = 5
 DISTANCE_ATTERRISSAGE = 4000.0    # m, bouée d'eaux saines dans l'axe, en amont de l'entrée
 
 # --- Plateau de la Passe et ses cardinales ----------------------------------------------------------
-CENTRE_PLATEAU = (-1750.0, 1300.0)   # (n, e) m ; plateau allongé du Nord-Ouest au Sud-Est
+CENTRE_PLATEAU = (-1750.0, 1300.0)   # (n, e) m ; plateau allongé du Nord-Ouest au Sud-Est (grand axe au 120)
 DISTANCE_CARDINALES = 300.0          # m, de l'extrémité du plateau à la cardinale, vers l'eau saine
 
 # Préfixe des bouées latérales : « Passe 1 » (tribord, verte), « Passe 2 » (bâbord, rouge), …
@@ -75,6 +88,31 @@ PREFIXE_LATERALES = "Passe"
 # --- Autres marques -------------------------------------------------------------------------------
 ROCHE_DU_SUD = (-6500.0, 3000.0)     # (n, e) m : roche et tourelle de danger isolé bâtie dessus
 EMISSAIRE = (-3300.0, 7900.0)        # (n, e) m : bout de l'émissaire, marque spéciale
+
+# --- Bathymétrie (J5) : cotes au ZH en m, positives vers le bas ; ESTIME, voir l'en-tête -----------------------
+FOND_LARGE = 100.0
+PENTE_COTIERE = 0.03              # m/m
+PAS_GRILLE_MESSAGE = 300.0        # m, grille publiée aux postes
+ISOBATHES = (5.0, 10.0, 20.0, 30.0, 50.0)
+# (nom, (n, e) du centre, demi-axe, demi-largeur, orientation en degrés (cap grille de l'axe), cote, talus)
+PLATEAUX = (
+    ("Seuil de la Passe", (0.0, -500.0), 4000.0, 1500.0, 90.0, 18.0, 1500.0),
+    ("Fond de la Rade", (-500.0, 6500.0), 6000.0, 3000.0, 0.0, 32.0, 2000.0),
+    ("Plateau rocheux de la Passe", CENTRE_PLATEAU, 1250.0, 650.0, 120.0, 4.0, 600.0),
+    ("Banc du Nord-Ouest", (7000.0, -7000.0), 2000.0, 1200.0, 60.0, 25.0, 1500.0),
+    ("Plateau de l'Ouest", (8500.0, -1500.0), 1500.0, 1000.0, 90.0, 31.0, 1500.0),
+    ("Banc du Large", (10000.0, -10500.0), 1000.0, 800.0, 45.0, 42.0, 1000.0),
+    ("Basse de la Rade", (2500.0, 6300.0), 700.0, 500.0, 30.0, 7.7, 800.0),
+    ("Haut-fond de l'Émissaire", (-3800.0, 6200.0), 600.0, 600.0, 0.0, 9.6, 800.0),
+    ("Banc de l'Île Plate", (5800.0, 6000.0), 600.0, 600.0, 0.0, 12.8, 800.0),
+    ("Banc des Caboteurs", (1200.0, 7600.0), 500.0, 400.0, 0.0, 5.8, 700.0),
+    ("Basse de la Roche du Sud", ROCHE_DU_SUD, 300.0, 300.0, 0.0, 6.0, 900.0),
+)
+# (nom, (n, e) début, (n, e) fin, largeur au plafond, cote de dragage, pente du talus)
+CHENAUX = (
+    ("Chenal de la Rade", (0.0, -6000.0), (0.0, 4500.0), 700.0, 30.0, 0.25),
+)
+
 
 EN_TETE = """\
 # ETDEL © 2026 — zone d'essai synthétique : passe balisée, rade, îles et dangers fictifs pour un VLCC
@@ -192,6 +230,24 @@ def _degres(valeur: float) -> float:
     return round(float(valeur), DECIMALES_DEGRES)
 
 
+def _point(plan: PlanCalcul, n: float, e: float) -> list[float]:
+    lat, lon = plan.vers_wgs84(n, e)
+    return [_degres(lat), _degres(lon)]
+
+
+def donnees_bathymetrie(plan: PlanCalcul) -> dict:
+    """Section [bathymetrie] (positions WGS84 arrondies)."""
+    plateaux = []
+    for nom, (n, e), demi_axe, demi_largeur, orientation, cote, talus in PLATEAUX:
+        lat, lon = _point(plan, n, e)
+        plateaux.append({"nom": nom, "lat": lat, "lon": lon, "demi_axe": demi_axe, "demi_largeur": demi_largeur,
+                         "orientation_deg": orientation, "cote": cote, "talus": talus})
+    chenaux = [{"nom": nom, "debut": _point(plan, *debut), "fin": _point(plan, *fin), "largeur": largeur,
+                "cote": cote, "pente_talus": pente} for nom, debut, fin, largeur, cote, pente in CHENAUX]
+    return {"fond": FOND_LARGE, "pente_cotiere": PENTE_COTIERE, "pas_grille_message": PAS_GRILLE_MESSAGE,
+            "isobathes": list(ISOBATHES), "plateaux": plateaux, "chenaux": chenaux}
+
+
 def donnees_zone() -> dict:
     """Contenu du zone.toml (positions WGS84 arrondies), tel que tomllib le relira."""
     plan = plan_calcul()
@@ -209,7 +265,8 @@ def donnees_zone() -> dict:
         "identite": {"nom": TITRE, "format": FORMAT_ZONE, "synthetique": True, "description": DESCRIPTION},
         "centre": {"lat": _degres(CENTRE_LAT), "lon": _degres(CENTRE_LON)},
         "emprise": dict(EMPRISE),
-        "eau": {"profondeur": PROFONDEUR_INFINIE, "masse_volumique": MASSE_VOLUMIQUE_EAU},
+        "eau": {"profondeur": PROFONDEUR_BATHYMETRIE, "masse_volumique": MASSE_VOLUMIQUE_EAU},
+        "bathymetrie": donnees_bathymetrie(plan),
         "attributions": {"liste": list(ATTRIBUTIONS)},
         "terres": donnees_terres,
         "balises": donnees_balises,
@@ -246,10 +303,29 @@ def texte_zone() -> str:
         + "".join(_valeur(cle, valeur) for cle, valeur in donnees["emprise"].items()))
     morceaux.append(
         "\n[eau]\n"
-        "# Eau profonde partout (J1b).\n"
+        "# J5 : cotes de la section [bathymetrie] (avant J5 : eau profonde partout).\n"
         + _valeur("profondeur", donnees["eau"]["profondeur"])
         + "# ESTIME : masse volumique usuelle de l'eau de mer (~35 g/kg, ~15 °C), en kg/m³.\n"
         + _valeur("masse_volumique", donnees["eau"]["masse_volumique"]))
+    bathymetrie = donnees["bathymetrie"]
+    morceaux.append(
+        "\n[bathymetrie]\n"
+        "# J5 : bathymétrie synthétique (ESTIME, choix de conception : pytheas/outils/zone_essai.py), cotes au zéro\n"
+        "# hydrographique en m, positives vers le bas, marée nulle ; pentes en m/m, distances en m.\n"
+        + "".join(_valeur(cle, bathymetrie[cle]) for cle in ("fond", "pente_cotiere", "pas_grille_message"))
+        + "isobathes = [" + ", ".join(repr(float(x)) for x in bathymetrie["isobathes"]) + "]\n")
+    for plateau in bathymetrie["plateaux"]:
+        morceaux.append(
+            "\n[[bathymetrie.plateaux]]\n" + _valeur("nom", plateau["nom"])
+            + f"lat = {_degres_texte(plateau['lat'])}\nlon = {_degres_texte(plateau['lon'])}\n"
+            + "".join(_valeur(cle, plateau[cle]) for cle in ("demi_axe", "demi_largeur", "orientation_deg", "cote",
+                                                              "talus")))
+    for chenal in bathymetrie["chenaux"]:
+        morceaux.append(
+            "\n[[bathymetrie.chenaux]]\n" + _valeur("nom", chenal["nom"])
+            + "".join(f"{bout} = [{_degres_texte(chenal[bout][0])}, {_degres_texte(chenal[bout][1])}]\n"
+                      for bout in ("debut", "fin"))
+            + "".join(_valeur(cle, chenal[cle]) for cle in ("largeur", "cote", "pente_talus")))
     morceaux.append("\n[attributions]\n" + _valeur("liste", donnees["attributions"]["liste"]))
     for terre in donnees["terres"]:
         lignes = "".join(f"    [{_degres_texte(lat)}, {_degres_texte(lon)}],\n" for lat, lon in terre["points"])

@@ -33,6 +33,7 @@
         "drapeaux": [],
         "e": 3000.0,
         "gite": 0.0,
+        "hsq": null,
         "lat": 45.9415143051,
         "leviers": [],
         "lon": -5.96131272343,
@@ -54,6 +55,8 @@
           1.2285
         ],
         "route_fond": null,
+        "sonde": null,
+        "squat": null,
         "u": 0.0,
         "v": 0.0,
         "v_arriere": 0.0,

@@ -32,6 +32,9 @@
 # positions en arrière (régimes ou pas négatifs).
 # J3 (0.9.0, ajouts compatibles) : etat.gite (rad, > 0 sur tribord) et etat.p (rad/s), publiés pour un navire en
 # 4DDL ; défaut 0 (navire en 3DDL, serveur antérieur).
+# J5 (0.10.0, ajouts compatibles) : zone.bathymetrie (grille de cotes au zéro hydrographique, chenaux dragués,
+# isobathes ; défaut null) ; etat.sonde, etat.hsq, etat.squat (m ; défaut null, NAN pour le poste : eau profonde) ;
+# alerte « echouage ».
 # Le motif d'un défaut donne le chemin du champ (« navires[0].u : champ absent »).
 # Le texte JSON est lu par reseau/json_strict.gd, pas par la classe JSON de Godot : syntaxe stricte de la RFC 8259
 # et nombres arrondis au plus près, donc les mêmes doubles que Python, au bit près (la classe JSON de Godot admet
@@ -128,7 +131,9 @@ const GENRES_BALISES: Array[String] = [
 
 const A_TERRE := "a_terre"       # un point de la carène est dans un polygone de terre
 const HORS_ZONE := "hors_zone"   # le milieu du navire est hors de l'emprise de la zone
-const ALERTES: Array[String] = [A_TERRE, HORS_ZONE]
+const ECHOUAGE := "echouage"     # (0.10.0) hauteur sous quille négative, squat compris
+const ALERTES: Array[String] = [A_TERRE, HORS_ZONE, ECHOUAGE]
+const DECIMALES_FOND := 2        # (0.10.0) décimales de sonde, hsq et squat dans l'état
 ## Alarmes de la machine (J4, etat.alarmes_machine).
 const AIR_BAS := "air_bas"                       # pression d'air de lancement sous le seuil d'alarme
 const LANCEMENT_REFUSE := "lancement_refuse"     # lancement refusé (pression sous le minimum) ou échoué
@@ -185,10 +190,35 @@ class Zone:
 	var n_max := 0.0
 	var e_min := 0.0
 	var e_max := 0.0
-	var profondeur := NAN          # m ; NAN : eau profonde partout
+	var profondeur := NAN          # m ; NAN : eau profonde partout, ou bathymétrie
+	var bathymetrie: Bathymetrie = null    # (0.10.0) null : pas de bathymétrie
 	var terres: Array[Terre] = []
 	var balises: Array[Balise] = []
 	var attributions := PackedStringArray()
+
+
+## Chenal dragué (zone.bathymetrie.chenaux, 0.10.0) : contour du plafond dans le plan de calcul.
+class Chenal:
+	var nom := ""
+	var cote := 0.0                # m, cote de dragage au zéro hydrographique
+	var largeur := 0.0             # m, au plafond
+	var n := PackedFloat64Array()  # m
+	var e := PackedFloat64Array()  # m
+
+
+## Bathymétrie de la zone (0.10.0) : grille de cotes (m, positives vers le bas, zéro hydrographique), pour l'affichage.
+class Bathymetrie:
+	var n_min := 0.0
+	var e_min := 0.0
+	var pas := 0.0                 # m
+	var lignes := 0                # selon n
+	var colonnes := 0              # selon e
+	var cotes := PackedFloat64Array()      # cotes[i·colonnes + j] au point (n_min + i·pas, e_min + j·pas)
+	var chenaux: Array[Chenal] = []
+	var isobathes := PackedFloat64Array()  # cotes des isobathes à tracer, croissantes
+
+	func cote(i: int, j: int) -> float:
+		return cotes[i * colonnes + j]
 
 
 ## Position du transmetteur d'ordres.
@@ -313,6 +343,11 @@ class EtatNavire:
 	var pression_air := NAN        # Pa, air de lancement (J4) ; NAN : non modélisé
 	var compresseurs_air := false  # compresseurs d'air en marche
 	var alarmes_machine := PackedStringArray()
+	## Petits fonds (0.10.0), m : hauteur d'eau au milieu, hauteur sous quille (squat compris), squat ; NAN : eau
+	## profonde (champ absent) ; squat NAN aussi quand il est nul (champ omis : le poste affiche 0 avec une sonde).
+	var sonde := NAN
+	var hsq := NAN
+	var squat := NAN
 	var alertes := PackedStringArray()
 
 	## Convergence des méridiens γ = cap vrai − cap grille, ramenée dans ]−π, π].
@@ -881,6 +916,12 @@ static func _canonique_zone(m: Dictionary, l: Lecteur) -> Dictionary:
 		l.echouer("emprise", "rectangle vide (n_min < n_max et e_min < e_max attendus)")
 	c["emprise"] = cadre
 	c["profondeur"] = l.nombre_ou_null(m, "profondeur")
+	# J5 (0.10.0) : bathymétrie, facultative (défaut null).
+	c["bathymetrie"] = null
+	if m.get("bathymetrie") != null:
+		c["bathymetrie"] = _canonique_bathymetrie(l.objet(m, "bathymetrie"), l)
+		if not l.valide():
+			return {}
 	var terres := []
 	var elements := l.tableau(m, "terres")
 	for i in elements.size():
@@ -917,6 +958,53 @@ static func _canonique_zone(m: Dictionary, l: Lecteur) -> Dictionary:
 	c["balises"] = balises
 	c["attributions"] = l.textes(m, "attributions") if m.has("attributions") else []
 	return c
+
+
+static func _canonique_bathymetrie(b: Dictionary, l: Lecteur) -> Dictionary:
+	var g := l.objet(b, "grille", "bathymetrie.")
+	var ch := "bathymetrie.grille."
+	var grille := {"n_min": l.nombre(g, "n_min", ch), "e_min": l.nombre(g, "e_min", ch),
+			"pas": l.nombre_positif(g, "pas", ch), "lignes": float(l.entier(g, "lignes", ch)),
+			"colonnes": float(l.entier(g, "colonnes", ch))}
+	var cotes := []
+	var elements := l.tableau(g, "cotes", ch)
+	for i in elements.size():
+		if not l.valide():
+			break
+		if not est_nombre(elements[i]):
+			l.echouer("%scotes[%d]" % [ch, i], "nombre fini attendu")
+			break
+		cotes.append(Lecteur.nombre_canonique(elements[i]))
+	if l.valide() and (float(grille["lignes"]) < 2.0 or float(grille["colonnes"]) < 2.0):
+		l.echouer(ch + "lignes", "au moins 2 lignes et 2 colonnes attendues")
+	if l.valide() and cotes.size() != int(grille["lignes"]) * int(grille["colonnes"]):
+		l.echouer(ch + "cotes", "lignes × colonnes cotes attendues")
+	grille["cotes"] = cotes
+	var chenaux := _objets_facultatifs(b, "chenaux", "bathymetrie.", l, func(o: Dictionary, chemin: String) -> Dictionary:
+			var points := l.tableau(o, "points", chemin)
+			if l.valide() and points.size() < 3:
+				l.echouer(chemin + "points", "au moins 3 sommets attendus")
+			var sommets := []
+			for j in points.size():
+				var point: Variant = points[j]
+				if not l.valide():
+					break
+				if typeof(point) != TYPE_ARRAY or (point as Array).size() != 2 \
+						or not est_nombre(point[0]) or not est_nombre(point[1]):
+					l.echouer("%spoints[%d]" % [chemin, j], "[n, e] attendu (deux nombres finis)")
+					break
+				sommets.append([Lecteur.nombre_canonique(point[0]), Lecteur.nombre_canonique(point[1])])
+			return {"nom": l.texte_facultatif(o, "nom", "", chemin), "cote": l.nombre(o, "cote", chemin),
+					"largeur": l.nombre(o, "largeur", chemin), "points": sommets})
+	var isobathes := []
+	if b.has("isobathes"):
+		var valeurs := l.tableau(b, "isobathes", "bathymetrie.")
+		for i in valeurs.size():
+			if not est_nombre(valeurs[i]):
+				l.echouer("bathymetrie.isobathes[%d]" % i, "nombre fini attendu")
+				break
+			isobathes.append(Lecteur.nombre_canonique(valeurs[i]))
+	return {"grille": grille, "chenaux": chenaux, "isobathes": isobathes}
 
 
 static func _canonique_navires(m: Dictionary, l: Lecteur) -> Dictionary:
@@ -1082,6 +1170,9 @@ static func _canonique_etat(m: Dictionary, l: Lecteur) -> Dictionary:
 		nv["pression_air"] = l.nombre_ou_null_facultatif(o, "pression_air", chemin)
 		nv["compresseurs_air"] = l.booleen(o, "compresseurs_air", chemin) if o.has("compresseurs_air") else false
 		nv["alarmes_machine"] = l.textes(o, "alarmes_machine", chemin) if o.has("alarmes_machine") else []
+		# J5 : petits fonds (défaut null : eau profonde, serveur antérieur).
+		for cle: String in ["sonde", "hsq", "squat"]:
+			nv[cle] = l.nombre_ou_null_facultatif(o, cle, chemin)
 		nv["alertes"] = l.textes(o, "alertes", chemin)
 		if not l.valide():
 			return {}
@@ -1155,6 +1246,26 @@ static func lire_zone(m: Dictionary, l: Lecteur) -> Zone:
 	z.e_min = c["emprise"]["e_min"]
 	z.e_max = c["emprise"]["e_max"]
 	z.profondeur = NAN if c["profondeur"] == null else float(c["profondeur"])
+	if c["bathymetrie"] != null:
+		var b: Dictionary = c["bathymetrie"]
+		var bathymetrie := Bathymetrie.new()
+		bathymetrie.n_min = b["grille"]["n_min"]
+		bathymetrie.e_min = b["grille"]["e_min"]
+		bathymetrie.pas = b["grille"]["pas"]
+		bathymetrie.lignes = int(b["grille"]["lignes"])
+		bathymetrie.colonnes = int(b["grille"]["colonnes"])
+		bathymetrie.cotes = PackedFloat64Array(b["grille"]["cotes"])
+		for o: Dictionary in b["chenaux"]:
+			var chenal := Chenal.new()
+			chenal.nom = o["nom"]
+			chenal.cote = o["cote"]
+			chenal.largeur = o["largeur"]
+			for point: Array in o["points"]:
+				chenal.n.append(point[0])
+				chenal.e.append(point[1])
+			bathymetrie.chenaux.append(chenal)
+		bathymetrie.isobathes = PackedFloat64Array(b["isobathes"])
+		z.bathymetrie = bathymetrie
 	for t: Dictionary in c["terres"]:
 		var terre := Terre.new()
 		terre.nom = t["nom"]
@@ -1294,6 +1405,9 @@ static func lire_etat(m: Dictionary, l: Lecteur) -> Etat:
 		en.pression_air = NAN if o["pression_air"] == null else float(o["pression_air"])
 		en.compresseurs_air = o["compresseurs_air"]
 		en.alarmes_machine = PackedStringArray(o["alarmes_machine"])
+		en.sonde = NAN if o["sonde"] == null else float(o["sonde"])
+		en.hsq = NAN if o["hsq"] == null else float(o["hsq"])
+		en.squat = NAN if o["squat"] == null else float(o["squat"])
 		en.alertes = PackedStringArray(o["alertes"])
 		if not l.valide():
 			return etat

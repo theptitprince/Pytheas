@@ -120,7 +120,10 @@ GENRES_BALISES = (
 # Alertes d'un navire dans l'état publié.
 A_TERRE = "a_terre"        # un point de la carène est dans un polygone de terre (pas d'échouement physique en J1b)
 HORS_ZONE = "hors_zone"    # le milieu du navire est hors de l'emprise de la zone
-ALERTES = (A_TERRE, HORS_ZONE)
+ECHOUAGE = "echouage"      # (0.10.0) hauteur sous quille négative (squat compris) ; pas de contact physique avant J7
+ALERTES = (A_TERRE, HORS_ZONE, ECHOUAGE)
+# État publié en petits fonds (0.10.0) : sonde, hauteur sous quille et squat arrondis au centimètre (budget de trame).
+DECIMALES_FOND = 2
 # Alarmes de la machine d'un navire dans l'état publié (J4, alarmes_machine).
 AIR_BAS = "air_bas"                       # pression d'air de lancement sous le seuil d'alarme
 LANCEMENT_REFUSE = "lancement_refuse"     # lancement refusé (pression sous le minimum) ou échoué
@@ -458,6 +461,14 @@ def _rectangle(lus: dict[str, Any], lieu: str) -> None:
         raise _defaut(lieu, "rectangle vide (n_min < n_max et e_min < e_max attendus)")
 
 
+def _grille_complete(lus: dict[str, Any], lieu: str) -> None:
+    prefixe = f"{lieu}." if lieu else ""
+    if lus["lignes"] < 2 or lus["colonnes"] < 2:
+        raise _defaut(prefixe + "lignes", "au moins 2 lignes et 2 colonnes attendues")
+    if len(lus["cotes"]) != lus["lignes"] * lus["colonnes"]:
+        raise _defaut(prefixe + "cotes", "lignes × colonnes cotes attendues")
+
+
 def _pressions_ordonnees(lus: dict[str, Any], lieu: str) -> None:
     if not lus["pression_min"] <= lus["pression_alarme"] <= lus["pression_max"]:
         raise _defaut(lieu, "pression_min ≤ pression_alarme ≤ pression_max attendu")
@@ -523,6 +534,10 @@ _SCHEMA_NAVIRE_ETAT = {
     "pression_air": (_NOMBRE_OU_NULL, None),
     "compresseurs_air": (_booleen, False),
     "alarmes_machine": (_tableau(_chaine), []),
+    # J5 (0.10.0) : petits fonds (m) ; absents en eau profonde.
+    "sonde": (_NOMBRE_OU_NULL, None),
+    "hsq": (_NOMBRE_OU_NULL, None),
+    "squat": (_NOMBRE_OU_NULL, None),
     "alertes": (_tableau(_chaine), _OBLIGATOIRE),
 }
 
@@ -588,6 +603,18 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
         "emprise": (_objet({cle: (_nombre, _OBLIGATOIRE) for cle in ("n_min", "n_max", "e_min", "e_max")},
                            _rectangle), _OBLIGATOIRE),
         "profondeur": (_NOMBRE_OU_NULL, _OBLIGATOIRE),
+        # J5 (0.10.0) : bathymétrie (cotes au zéro hydrographique), pour l'affichage.
+        "bathymetrie": (_ou_null(_objet({
+            "grille": (_objet({"n_min": (_nombre, _OBLIGATOIRE), "e_min": (_nombre, _OBLIGATOIRE),
+                               "pas": (_nombre_positif, _OBLIGATOIRE), "lignes": (_entier, _OBLIGATOIRE),
+                               "colonnes": (_entier, _OBLIGATOIRE), "cotes": (_tableau(_nombre), _OBLIGATOIRE)},
+                              _grille_complete), _OBLIGATOIRE),
+            "chenaux": (_tableau(_objet({"nom": (_chaine, ""), "cote": (_nombre, _OBLIGATOIRE),
+                                         "largeur": (_nombre, _OBLIGATOIRE),
+                                         "points": (_tableau(_uplet_de_nombres(2), minimum=3), _OBLIGATOIRE)})),
+                        []),
+            "isobathes": (_tableau(_nombre), []),
+        })), None),
         "terres": (_tableau(_objet({"nom": (_chaine, ""),
                                     "points": (_tableau(_uplet_de_nombres(2), minimum=3), _OBLIGATOIRE)})),
                    _OBLIGATOIRE),

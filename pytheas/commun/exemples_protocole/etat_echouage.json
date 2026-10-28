@@ -1,0 +1,73 @@
+{
+  "description": "état d'illustration (0.10.0) : KVLCC2 hors du chenal, sur le seuil de la passe, hauteur sous quille négative (alerte echouage ; navire stoppé, squat nul donc absent)",
+  "trame": "{\"type\":\"etat\",\"pas\":1500,\"heure\":30.0,\"pause\":false,\"acceleration\":1.0,\"retard\":0.0,\"navires\":[{\"nom\":\"propre\",\"n\":0.00227798948698,\"e\":-3876.52977329,\"lat\":45.9999890644,\"lon\":-6.05004342793,\"cap_grille\":1.5707464935,\"cap_vrai\":1.57011820591,\"u\":4.11555555556,\"v\":0.0,\"r\":0.0,\"vitesse_fond\":4.11555555556,\"route_fond\":1.57011820591,\"vitesse_surface\":4.11555555556,\"v_avant\":0.0,\"v_arriere\":0.0,\"gite\":0.0,\"p\":0.0,\"barre_ordonnee\":0.0,\"barres\":[0.0],\"regime_ordonne\":0.599014423431,\"regimes\":[0.599014423431],\"pression_air\":3000000.0,\"compresseurs_air\":false,\"alarmes_machine\":[],\"sonde\":20.4,\"hsq\":-0.92,\"alertes\":[\"echouage\"]}],\"environnement\":{\"vent\":{\"vitesse\":0.0,\"direction\":0.0},\"courant\":{\"vitesse\":0.0,\"direction\":0.0}}}",
+  "lu": {
+    "acceleration": 1.0,
+    "environnement": {
+      "courant": {
+        "direction": 0.0,
+        "vitesse": 0.0
+      },
+      "vent": {
+        "direction": 0.0,
+        "vitesse": 0.0
+      }
+    },
+    "heure": 30.0,
+    "navires": [
+      {
+        "alarmes_machine": [],
+        "alertes": [
+          "echouage"
+        ],
+        "barre_ordonnee": 0.0,
+        "barres": [
+          0.0
+        ],
+        "barres_ordonnees": [
+          0.0
+        ],
+        "cap_grille": 1.5707464935,
+        "cap_vrai": 1.57011820591,
+        "compresseurs_air": false,
+        "drapeaux": [],
+        "e": -3876.52977329,
+        "gite": 0.0,
+        "hsq": -0.92,
+        "lat": 45.9999890644,
+        "leviers": [],
+        "lon": -6.05004342793,
+        "modes": [],
+        "n": 0.00227798948698,
+        "nom": "propre",
+        "p": 0.0,
+        "pas": [],
+        "pas_ordonnes": [],
+        "pression_air": 3000000.0,
+        "propulseurs": [],
+        "puissances": [],
+        "r": 0.0,
+        "regime_ordonne": 0.599014423431,
+        "regimes": [
+          0.599014423431
+        ],
+        "regimes_ordonnes": [
+          0.599014423431
+        ],
+        "route_fond": 1.57011820591,
+        "sonde": 20.4,
+        "squat": null,
+        "u": 4.11555555556,
+        "v": 0.0,
+        "v_arriere": 0.0,
+        "v_avant": 0.0,
+        "vitesse_fond": 4.11555555556,
+        "vitesse_surface": 4.11555555556
+      }
+    ],
+    "pas": 1500.0,
+    "pause": false,
+    "retard": 0.0,
+    "type": "etat"
+  }
+}

@@ -20,8 +20,12 @@ repère de calcul tant que le navire ne se déplace pas en Est ; quand il se dé
 relatif à l'eau identique à celui sans courant) est exacte pour un courant constant dans le repère de calcul ; ici
 elle l'est à cette rotation près (essai : écart de 4·10⁻⁵ m/s sur une giration de 5 min par 2 nœuds de courant).
 
-Masse volumique de l'eau : celle de la zone. Eau profonde partout (hauteurs d'eau infinies) : les petits fonds
-viendront avec les zones réelles (J5 et au-delà). Aucun aléa : la rafale est nulle (rafales : J7) et le vent fourni
+Masse volumique de l'eau : celle de la zone. Hauteurs d'eau (J5) : celles de la zone (`Zone.hauteurs_eau` :
+bathymétrie au zéro hydrographique, marée nulle, ou profondeur unique) aux cinq points de carène POINTS_CARENE (avant
+et arrière à ±Lpp/2 sur l'axe, milieu, flancs bâbord et tribord à ±B/2 au milieu), placés par la position et le cap
+grille du navire ; dimensions de chaque navire déclarées par `declarer_navire` (l'exercice le fait pour chacun ; un
+navire non déclaré a ses cinq points au milieu). Zone sans profondeur ni bathymétrie, ou position non finie :
+hauteurs infinies (eau profonde), comme avant J5. Aucun aléa : la rafale est nulle (rafales : J7) et le vent fourni
 est le vent moyen, sans tirage ; l'état des générateurs du navire est rendu tel quel.
 
 Fonction pure (§ 4.5), sans état : un objet figé et picklable (le prédicteur le transmet à son processus ouvrier).
@@ -32,12 +36,28 @@ finie ou démesurée) : la convergence y vaut NaN, et le vent et le courant four
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Any
 
 import numpy as np
 
 from pytheas.commun.geo import PlanCalcul
-from pytheas.commun.types import POINTS_COURANT, EnvironnementLocal, EtatNavire, ReglagesEnvironnement
+from pytheas.commun.types import (
+    POINTS_CARENE, POINTS_COURANT, EnvironnementLocal, EtatNavire, ReglagesEnvironnement,
+)
+
+# Points de carène dans le repère navire, en demi-longueur et demi-largeur (ordre de POINTS_CARENE).
+_POINTS_REPERE = {"avant": (1.0, 0.0), "milieu": (0.0, 0.0), "arriere": (-1.0, 0.0), "babord": (0.0, -1.0),
+                  "tribord": (0.0, 1.0)}
+_X_CARENE = np.array([_POINTS_REPERE[point][0] for point in POINTS_CARENE])
+_Y_CARENE = np.array([_POINTS_REPERE[point][1] for point in POINTS_CARENE])
+
+
+def points_carene(n: float, e: float, cap_grille: float, Lpp: float, B: float) -> tuple[np.ndarray, np.ndarray]:
+    """(n, e) des cinq points de carène POINTS_CARENE d'un navire au milieu (n, e), cap grille donné."""
+    x, y = 0.5 * Lpp * _X_CARENE, 0.5 * B * _Y_CARENE
+    c, s = math.cos(cap_grille), math.sin(cap_grille)
+    return n + x * c - y * s, e + x * s + y * c
 
 
 def convergence_navire(plan: PlanCalcul, n: float, e: float) -> float:
@@ -99,6 +119,9 @@ class EnvironnementUniforme:
 
     plan: PlanCalcul
     masse_volumique_eau: float
+    # J5 : la zone (hauteurs d'eau) et les dimensions (Lpp, B) de chaque navire, par nom.
+    zone: Any = None
+    dimensions: dict = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         if not self.masse_volumique_eau > 0.0:
@@ -108,14 +131,31 @@ class EnvironnementUniforme:
     @classmethod
     def depuis_zone(cls, zone) -> EnvironnementUniforme:
         """Fournisseur de la zone (`pytheas.commun.zone.Zone`) : son plan de calcul et sa masse volumique de l'eau."""
-        return cls(zone.plan, float(zone.masse_volumique_eau))
+        return cls(zone.plan, float(zone.masse_volumique_eau), zone)
+
+    def declarer_navire(self, nom: str, Lpp: float, B: float) -> None:
+        """Dimensions du navire `nom` pour placer ses points de carène (J5)."""
+        self.dimensions[nom] = (float(Lpp), float(B))
+
+    def hauteurs(self, nom: str, etat: EtatNavire) -> np.ndarray | None:
+        """Hauteurs d'eau aux points de carène ; None en eau profonde (zone sans fond, position non finie)."""
+        zone = self.zone
+        if zone is None or zone.eau_profonde:
+            return None
+        n, e, psi = float(etat.eta[0]), float(etat.eta[1]), float(etat.eta[5])
+        if not (math.isfinite(n) and math.isfinite(e) and math.isfinite(psi)):
+            return None
+        Lpp, B = self.dimensions.get(nom, (0.0, 0.0))
+        return zone.hauteurs_eau(*points_carene(n, e, psi, Lpp, B))
 
     def __call__(self, nom: str, etat: EtatNavire, numero_pas: int,
                  reglages: ReglagesEnvironnement) -> tuple[EnvironnementLocal, dict]:
+        hauteurs = self.hauteurs(nom, etat)
+        fond = {} if hauteurs is None else {"hauteurs_eau": hauteurs}
         if reglages.vent_vitesse == 0.0 and reglages.courant_vitesse == 0.0:
-            return EnvironnementLocal(masse_volumique_eau=self.masse_volumique_eau), etat.aleas
+            return EnvironnementLocal(masse_volumique_eau=self.masse_volumique_eau, **fond), etat.aleas
         gamma = convergence_navire(self.plan, float(etat.eta[0]), float(etat.eta[1]))
         courant = np.tile(vecteur_courant(reglages, gamma), (len(POINTS_COURANT), 1))
         environnement = EnvironnementLocal(courant=courant, vent_vrai_10m=vecteur_vent(reglages, gamma),
-                                           masse_volumique_eau=self.masse_volumique_eau)
+                                           masse_volumique_eau=self.masse_volumique_eau, **fond)
         return environnement, etat.aleas

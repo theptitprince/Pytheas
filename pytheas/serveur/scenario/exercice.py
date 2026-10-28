@@ -68,8 +68,10 @@ uniformes, calme par défaut ; nœuds et degrés vrais du fichier → m/s et rad
 picklable (il l'était pour le processus ouvrier du prédicteur de manœuvre, supprimé en 0.7.0). C'est
 `EnvironnementUniforme` (`pytheas.serveur.environnement`) : le vent et le courant
 réglés, les mêmes partout, convertis du vrai vers le repère de calcul par la convergence à la position du navire ;
-eau profonde de la masse volumique de la zone. Une profondeur finie déclarée par la zone n'agit pas encore (petits
-fonds : J5 et au-delà). Aucun sous-système ne tire d'aléa en J1b : la graine du scénario est gardée dans l'exercice
+masse volumique de la zone ; J5 : hauteurs d'eau de la zone (bathymétrie ou profondeur unique) aux points de carène de
+chaque navire, déclaré au fournisseur (`declarer_navire`) ; un navire dont un point de carène a moins d'eau que son
+tirant d'eau au départ est refusé (échoué) ; le point d'autopropulsion se cherche dans l'eau calme du départ, avec
+ses hauteurs d'eau (petits fonds compris). Aucun sous-système ne tire d'aléa en J1b : la graine du scénario est gardée dans l'exercice
 pour les générateurs de l'environnement (§ 4.8), à partir de J7 (rafales).
 
 Courant au départ : vitesse_noeuds est une vitesse surface. Le navire part en équilibre dans la masse d'eau (§ 5.2 :
@@ -121,6 +123,7 @@ from pytheas.commun.zone import Zone, charger_zone
 from pytheas.serveur import commandes as commandes_serveur
 from pytheas.serveur.boucle import ACCELERATION_MAX
 from pytheas.serveur.environnement import EnvironnementUniforme
+from pytheas.serveur.environnement.uniforme import points_carene
 from pytheas.serveur.integrateur import ModeleNavire, evaluer, matrice_rotation
 from pytheas.serveur.monde import PAS_NOMINAL, FournisseurEnvironnement, Monde
 from pytheas.serveur.navire import ddl_navire, modele_depuis_navire
@@ -313,6 +316,28 @@ def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement
     # Safrans commandés un à un (0.6.0, « barre_<nom> ») : la barre de départ va à chacun.
     barres = tuple(nom for nom in modele.noms_safrans if commandes_serveur.commande_barre(nom) in commandes)
 
+    # Position et cap.
+    lat, lon = description["lat"], description["lon"]
+    n, e = zone.plan.vers_plan(lat, lon)
+    cap_grille = angle_0_2pi(math.radians(description["cap_vrai_deg"] - float(zone.plan.convergence(lat, lon))))
+    position = f"{lat:.7f}, {lon:.7f}"
+    if not zone.dans_emprise(n, e):
+        raise ErreurBibliotheque(f"{lieu} : position de départ ({position}) hors de l'emprise de la zone "
+                                 f"« {zone.nom} » (n = {n:.0f} m, e = {e:.0f} m)")
+    dimensions = donnees["dimensions"]
+    for point, (n_point, e_point) in _points_carene(n, e, cap_grille, dimensions["Lpp"], dimensions["B"]).items():
+        if zone.a_terre(n_point, e_point):
+            raise ErreurBibliotheque(f"{lieu} : {point} à terre au départ ({position}, zone « {zone.nom} »)")
+    # J5 : hauteurs d'eau au départ ; le point d'autopropulsion se cherche dans cette eau (calme, même fond).
+    hauteurs = zone.hauteurs_eau(*points_carene(n, e, cap_grille, dimensions["Lpp"], dimensions["B"]))
+    if not zone.eau_profonde:
+        if float(np.min(hauteurs)) < float(dimensions["d"]):
+            raise ErreurBibliotheque(f"{lieu} : échoué au départ ({position}, zone « {zone.nom} » : "
+                                     f"{float(np.min(hauteurs)):.1f} m d'eau pour un tirant d'eau de "
+                                     f"{float(dimensions['d']):.1f} m)")
+        environnement = EnvironnementLocal(hauteurs_eau=hauteurs,
+                                           masse_volumique_eau=environnement.masse_volumique_eau)
+
     # Ordres initiaux.
     barre = math.radians(description["barre_deg"])
     if abs(barre) > barre_max:
@@ -385,19 +410,6 @@ def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement
             raise ErreurBibliotheque(f"{lieu} : régime de départ{ligne} {regime * 60.0:.2f} tr/min en deçà du "
                                      f"régime minimal {regime_min * 60.0:.2f} tr/min de [transmetteur] (arrière)")
 
-    # Position et cap.
-    lat, lon = description["lat"], description["lon"]
-    n, e = zone.plan.vers_plan(lat, lon)
-    cap_grille = angle_0_2pi(math.radians(description["cap_vrai_deg"] - float(zone.plan.convergence(lat, lon))))
-    position = f"{lat:.7f}, {lon:.7f}"
-    if not zone.dans_emprise(n, e):
-        raise ErreurBibliotheque(f"{lieu} : position de départ ({position}) hors de l'emprise de la zone "
-                                 f"« {zone.nom} » (n = {n:.0f} m, e = {e:.0f} m)")
-    dimensions = donnees["dimensions"]
-    for point, (n_point, e_point) in _points_carene(n, e, cap_grille, dimensions["Lpp"], dimensions["B"]).items():
-        if zone.a_terre(n_point, e_point):
-            raise ErreurBibliotheque(f"{lieu} : {point} à terre au départ ({position}, zone « {zone.nom} »)")
-
     ordres = dict(ordres_barre)
     if regimes and "regime" in commandes:   # hélices nommées : un ordre par ligne, jamais « regime » tel quel
         ordres.update({commandes_serveur.commande_regime(nom): regimes[nom] for nom in lignes} if lignes
@@ -407,6 +419,9 @@ def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement
     eta = (n, e, 0.0, 0.0, 0.0, cap_grille)
     # Vitesse fond : vitesse relative à l'eau de la route droite établie, plus le courant au milieu (repère navire).
     dans_l_eau = modele.etat_initial(eta=eta, nu=(vitesse, 0.0, 0.0, 0.0, 0.0, 0.0))
+    declarer = getattr(monde.environnement, "declarer_navire", None)
+    if declarer is not None:            # J5 : points de carène du navire pour les hauteurs d'eau
+        declarer(nom, dimensions["Lpp"], dimensions["B"])
     env_depart, _ = monde.environnement(nom, dans_l_eau, monde.numero_pas, monde.reglages_environnement)
     nu_c = matrice_rotation(0.0, 0.0, cap_grille).T @ np.asarray(env_depart.courant_milieu, dtype=float)
     depart = modele.etat_initial(eta=eta, nu=(vitesse + float(nu_c[0]), float(nu_c[1]), float(nu_c[2]),

@@ -101,6 +101,11 @@ vitesse) :
 Clés (toutes facultatives, 0 si absentes ; une clé inconnue est refusée) : COEFFICIENTS_GITE. Sans la section, ou à
 φ = 0 exactement (3DDL : roulis gelé), aucun terme n'est calculé : efforts identiques au bit près à la 0.8.0. Un
 navire sans dérivées publiées n'a pas de section : l'effet de la gîte sur la manœuvre n'y est pas modélisé.
+
+Petits fonds (J5, 0.10.0) : quand le module petits_fonds publie des facteurs (ctx["petits_fonds"]["coque"], poids > 0),
+les dérivées du polynôme sont multipliées par leur facteur, R′₀ (ou R′(U)) par le facteur de résistance
+(ctx["petits_fonds"]["resistance"], Lackenby), et C_D du modèle basse vitesse par celui de Y′_v (méthode et sources : `pytheas.serveur.physique.petits_fonds`, note `docs/recherches/j5_petits_fonds_squat.md`).
+Les termes en φ ne sont pas corrigés. Sans facteur (eau profonde), le calcul est celui de la 0.9.0, au bit près.
 """
 
 from __future__ import annotations
@@ -373,6 +378,17 @@ def coefficients_sans_dimension(c: dict[str, float], v_p: float, r_p: float,
     return X, Y, N
 
 
+def corriger_petits_fonds(coefficients: dict[str, float], petits_fonds: dict | None
+                          ) -> tuple[dict[str, float], float | None]:
+    """(dérivées corrigées, facteur de C_D) d'après ctx["petits_fonds"] (J5, module petits_fonds) ; sans correction
+    (eau profonde, poids nul) : le dictionnaire lui-même et None, aucune opération."""
+    if petits_fonds is None or "coque" not in petits_fonds:
+        return coefficients, None
+    facteurs = petits_fonds["coque"]
+    return ({cle: valeur * facteurs[cle] if cle in facteurs else valeur for cle, valeur in coefficients.items()},
+            facteurs["C_D"])
+
+
 class CoqueMMG(ModuleBase):
     """Module « coque » : efforts X_H, Y_H, N_H du MMG standard. Paramètres seulement dans `self` (§ 4.5)."""
 
@@ -427,12 +443,22 @@ class CoqueMMG(ModuleBase):
         U_ref = max(math.sqrt(U2), self.U_seuil)       # = U au-dessus du seuil basse vitesse
         v_p = v_r / U_ref
         r_p = r * self.Lpp / U_ref
+        # J5 : petits fonds (facteurs publiés par le module petits_fonds, poids > 0 seulement) ; sinon les coefficients
+        # eux-mêmes, mêmes opérations qu'en 0.9.0.
+        petits_fonds = ctx.get("petits_fonds")
+        coefficients, facteur_C_D = corriger_petits_fonds(self.coefficients, petits_fonds)
         if self.courbe_resistance is None:
             R_0 = self.coefficients["R_0_prime"]          # R′₀ effectif du navire (après extrapolation)
-            Xp, Yp, Np = coefficients_sans_dimension(self.coefficients, v_p, r_p)
+            if facteur_C_D is None:
+                Xp, Yp, Np = coefficients_sans_dimension(coefficients, v_p, r_p)
+            else:                                        # J5 : résistance en petits fonds (Lackenby)
+                R_0 = R_0 * petits_fonds["resistance"]
+                Xp, Yp, Np = coefficients_sans_dimension(coefficients, v_p, r_p, R_0)
         else:
             R_0 = interpoler_R_prime(math.sqrt(U2), *self.courbe_resistance)   # R′(U) de la courbe
-            Xp, Yp, Np = coefficients_sans_dimension(self.coefficients, v_p, r_p, R_0)
+            if facteur_C_D is not None:
+                R_0 = R_0 * petits_fonds["resistance"]
+            Xp, Yp, Np = coefficients_sans_dimension(coefficients, v_p, r_p, R_0)
         if self.gite is not None:                        # J3 : effet de la gîte (φ gelé à 0 en 3DDL : sauté)
             phi = 0.0 if etat is None else float(etat.eta[3])      # etat absent : efforts d'un navire droit
             if phi != 0.0:
@@ -451,8 +477,9 @@ class CoqueMMG(ModuleBase):
             publication["poids_mmg"] = w
             if w < 1.0:                                  # w = 1 : MMG seul, mêmes opérations que sans la section
                 bv = self.basse_vitesse
+                C_D = bv["C_D"] if facteur_C_D is None else bv["C_D"] * facteur_C_D
                 X_U, Y_U, N_U = efforts_unifies(u_r, v_r, r, env.masse_volumique_eau, self.Lpp, self.d,
-                                                self.coefficients, R_0, bv["C_D"], bv["C_rY"], bv["C_rN"], bv["k_A"])
+                                                coefficients, R_0, C_D, bv["C_rY"], bv["C_rN"], bv["k_A"])
                 X_H = w * X_H + (1.0 - w) * X_U
                 Y_H = w * Y_H + (1.0 - w) * Y_U
                 N_H = w * N_H + (1.0 - w) * N_U

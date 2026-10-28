@@ -160,6 +160,11 @@ N_etoile_arriere (comme ci-dessus), fraction_puissance_arriere (charge maximale 
   fraction_puissance_arriere × la puissance admise.
 - Pas consigne : ctx["pas_consigne"][i] s'il existe (machine dynamique : combinateur), sinon l'ordre « pas_<nom> »
   (0.6.0). Publie en plus pas_limite_arriere, Y_P, N_P.
+
+Petits fonds (J5, 0.10.0) : quand le module petits_fonds publie ses facteurs (ctx["petits_fonds"]["facteurs"], poids
+> 0), le sillage w_P de chaque hélice (après la correction de giration ou le modèle gaussien) est multiplié par le
+facteur « sillage » et 1 − t_P (marche avant comme quatre quadrants) par le facteur « succion » (Amin & Hasegawa 2010 ;
+`pytheas.serveur.physique.petits_fonds`). Sans facteur (eau profonde), le calcul est celui de la 0.9.0, au bit près.
 """
 
 from __future__ import annotations
@@ -427,6 +432,16 @@ def sillage_gaussien(p: ParametresHelice, beta_P: float) -> float:
     return p.w_P_min + (p.w_P_max - p.w_P_min) * math.exp(p.C_0 * ecart * ecart)
 
 
+def facteurs_petits_fonds(ctx: Contexte) -> tuple[float | None, float | None]:
+    """(facteur du sillage w_P, facteur de 1 − t_P) publiés par le module petits_fonds (J5) ; (None, None) en eau
+    profonde ou sans correction (poids nul) : calcul de la 0.9.0, au bit près."""
+    petits_fonds = ctx.get("petits_fonds")
+    if petits_fonds is None or "facteurs" not in petits_fonds:
+        return None, None
+    facteurs = petits_fonds["facteurs"]
+    return facteurs["sillage"], facteurs["succion"]
+
+
 class HelicesFPP(ModuleBase):
     """Hélices FPP du MMG ; lit ctx["n_P"] (machine), publie ctx["helices"]."""
 
@@ -453,6 +468,7 @@ class HelicesFPP(ModuleBase):
         beta = angle_derive(u, v_m)
         rho = env.masse_volumique_eau
 
+        f_w, c_t = facteurs_petits_fonds(ctx)
         publication = []
         X = N = 0.0
         Y = 0.0
@@ -463,8 +479,10 @@ class HelicesFPP(ModuleBase):
             else:
                 beta_P = angle_helice(p, beta, U, r, self.Lpp)
                 w_P = sillage_gaussien(p, beta_P)
+            if f_w is not None:                          # J5 : sillage en petits fonds
+                w_P = w_P * f_w
             if p.quatre_q is not None:
-                entree = helice_quatre_quadrants(p, rho, n_P, u, r, w_P, beta_P, self.Lpp)
+                entree = helice_quatre_quadrants(p, rho, n_P, u, r, w_P, beta_P, self.Lpp, c_t)
                 X += entree["X_P"]
                 Y += entree["Y_P"]
                 N += entree.pop("N_total")
@@ -485,7 +503,10 @@ class HelicesFPP(ModuleBase):
                 J_P, K_T = math.inf, math.copysign(math.inf, p.k_2)
             else:
                 J_P, K_T = 0.0, p.k_0
-            X_P = (1.0 - p.t_P) * T
+            un_moins_t = 1.0 - p.t_P
+            if c_t is not None:                          # J5 : succion en petits fonds
+                un_moins_t = un_moins_t * c_t
+            X_P = un_moins_t * T
             X += X_P
             N += -p.y_P * X_P
             publication.append({
@@ -499,8 +520,9 @@ class HelicesFPP(ModuleBase):
 
 
 def helice_quatre_quadrants(p: ParametresHelice, rho: float, n_P: float, u: float, r: float, w_P: float,
-                            beta_P: float, Lpp: float) -> dict:
-    """Efforts et publication d'une hélice FPP en quatre quadrants (voir l'en-tête) ; « N_total » : moment en O."""
+                            beta_P: float, Lpp: float, c_t: float | None = None) -> dict:
+    """Efforts et publication d'une hélice FPP en quatre quadrants (voir l'en-tête) ; « N_total » : moment en O.
+    c_t (J5) : facteur de petits fonds de 1 − t_P (None : aucun)."""
     q = p.quatre_q
     u_ax = (u - p.y_P * r) if p.vitesse_axiale_locale else u
     nD = n_P * p.D_P
@@ -513,6 +535,8 @@ def helice_quatre_quadrants(p: ParametresHelice, rho: float, n_P: float, u: floa
     else:
         facteur = f_avant
         un_moins_t = 1.0 - p.t_P
+    if c_t is not None:
+        un_moins_t = un_moins_t * c_t
     u_P = u_ax * facteur
     w_publie = w_P if (lam == 0.0 and u_ax >= 0.0) else 1.0 - facteur
     D2 = p.D_P * p.D_P
@@ -719,14 +743,18 @@ class ParametresHeliceCPP:
         return T0 + f * (T_AR - T0), Q0 + f * (Q_AR - Q0)
 
 
-def vitesse_axiale_helice(p, u: float, beta: float, U: float, r: float, Lpp: float) -> tuple[float, float, float]:
-    """(w_P, β_P, u_P) d'une hélice, comme dans HelicesFPP.efforts (même modèle de sillage, même vitesse axiale)."""
+def vitesse_axiale_helice(p, u: float, beta: float, U: float, r: float, Lpp: float,
+                          f_w: float | None = None) -> tuple[float, float, float]:
+    """(w_P, β_P, u_P) d'une hélice, comme dans HelicesFPP.efforts (même modèle de sillage, même vitesse axiale) ;
+    f_w (J5) : facteur de petits fonds du sillage (None : aucun)."""
     if p.sillage == SILLAGE_MMG:
         rapport, beta_P = rapport_sillage(p, beta, U, r, Lpp)
         w_P = 1.0 - (1.0 - p.w_P0) * rapport
     else:
         beta_P = angle_helice(p, beta, U, r, Lpp)
         w_P = sillage_gaussien(p, beta_P)
+    if f_w is not None:
+        w_P = w_P * f_w
     if p.vitesse_axiale_locale:
         u_P = (u - p.y_P * r) * (1.0 - w_P)                       # Okuda et al. (2021), éq. (14)
     else:
@@ -759,15 +787,16 @@ class HelicesCPP(ModuleBase):
         beta = angle_derive(u, v_m)
         rho = env.masse_volumique_eau
 
+        f_w, c_t = facteurs_petits_fonds(ctx)
         publication = []
         X = Y = N = 0.0
         consignes = ctx.get("pas_consigne")
         for i, (p, n_P, pas_reel, drapeau, P_max) in enumerate(zip(self.helices, ctx["n_P"], ctx["pas"],
                                                                    ctx["drapeaux"], ctx["puissance_max"])):
-            w_P, beta_P, u_P = vitesse_axiale_helice(p, u, beta, U, r, self.Lpp)
+            w_P, beta_P, u_P = vitesse_axiale_helice(p, u, beta, U, r, self.Lpp, f_w)
             ordre = consignes[i] if consignes is not None else ordre_pas(cmd, p.nom)
             if p.pas_arriere < 0.0 and not drapeau and n_P > 0.0 and (pas_reel < 0.0 or ordre < 0.0 or u_P < 0.0):
-                entree = self._quatre_quadrants(p, rho, n_P, pas_reel, ordre, P_max, u, r, w_P, beta_P)
+                entree = self._quatre_quadrants(p, rho, n_P, pas_reel, ordre, P_max, u, r, w_P, beta_P, c_t)
                 X += entree["X_P"]
                 Y += entree["Y_P"]
                 N += entree.pop("N_total")
@@ -794,7 +823,10 @@ class HelicesCPP(ModuleBase):
                 T = rho * n_P * n_P * p.D_P**4 * K_T
                 Q = rho * n_P * n_P * p.D_P**5 * K_Q / p.eta_R
                 hors_domaine = u_P < 0.0 or J_P > J_MAX_SERIE
-            X_P = (1.0 - p.t_P) * T
+            un_moins_t = 1.0 - p.t_P
+            if c_t is not None:                          # J5 : succion en petits fonds
+                un_moins_t = un_moins_t * c_t
+            X_P = un_moins_t * T
             X += X_P
             N += -p.y_P * X_P
             publication.append({
@@ -810,7 +842,8 @@ class HelicesCPP(ModuleBase):
         return Efforts(X=X, Y=Y, N=N)
 
     def _quatre_quadrants(self, p: ParametresHeliceCPP, rho: float, n_P: float, pas_reel: float, ordre: float,
-                          P_max: float, u: float, r: float, w_P: float, beta_P: float) -> dict:
+                          P_max: float, u: float, r: float, w_P: float, beta_P: float,
+                          c_t: float | None = None) -> dict:
         """Hélice à pas variable hors du 1er quadrant de la 0.6.0 : pas inversé ou navire culant (voir l'en-tête)."""
         u_ax = (u - p.y_P * r) if p.vitesse_axiale_locale else u
         u_P = u_ax * (1.0 - w_P) if u_ax >= 0.0 else u_ax        # 1 − w_P = 1 en culant (Takashina 2024)
@@ -834,7 +867,7 @@ class HelicesCPP(ModuleBase):
         K_T, K_Q = p.coefficients(J_P, pas)
         T = rho * n_P * n_P * p.D_P**4 * K_T
         Q = rho * n_P * n_P * p.D_P**5 * K_Q / p.eta_R
-        X_P = (1.0 - p.t_P) * T
+        X_P = (1.0 - p.t_P) * T if c_t is None else (1.0 - p.t_P) * c_t * T
         Y_P = N_P = 0.0
         if pas < 0.0:
             echelle = rho * n_P * n_P * p.D_P**4 * p.main * (pas / p.pas_arriere) ** 2

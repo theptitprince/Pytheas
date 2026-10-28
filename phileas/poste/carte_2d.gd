@@ -34,6 +34,9 @@
 # bouton droit ou du milieu, déplacer la vue (le suivi s'arrête) ; pavé tactile : pincer, zoomer.
 # Incrustation en bas de la carte (pupitre vu du haut, 0.5.0) : sa hauteur est réservée par le poste
 # (regler_marge_basse) ; le centre de la vue, où se tient le navire suivi, passe au milieu de la partie libre.
+# Bathymétrie (J5, 0.10.0 ; poste/bathymetrie_carte.gd) : teintes des tranches d'eau, isobathes, contour des chenaux
+# dragués et sondes (quand la vue les sépare assez) sur la couche du fond, sous les terres ; précalculées à la
+# réception de la zone. Zone sans bathymétrie : carte de la 0.9.0.
 class_name Carte2D
 extends Control
 
@@ -43,6 +46,7 @@ const Unites := preload("res://socle/unites.gd")
 const Habillage := preload("res://poste/habillage.gd")
 const Interpolateur := preload("res://poste/interpolateur.gd")
 const PredicteurEcdis := preload("res://socle/predicteur_ecdis.gd")
+const BathymetrieCarte := preload("res://poste/bathymetrie_carte.gd")
 
 ## Largeur visible de la carte (m).
 const LARGEUR_MIN := 50.0
@@ -117,6 +121,9 @@ var _vecteur_courbe := false
 var _maillage_terres: ArrayMesh = null
 var _contours_terres: Array[PackedVector2Array] = []
 var _points_balises := PackedVector2Array()
+var _maillage_teintes: ArrayMesh = null           # J5 : teintes des tranches d'eau
+var _isobathes := PackedVector2Array()            # J5 : segments de toutes les isobathes
+var _contours_chenaux: Array[PackedVector2Array] = []
 
 # Couches et dernier dessin du navire.
 var _fond := Control.new()
@@ -461,6 +468,16 @@ func _preparer_zone() -> void:
 	_points_balises.clear()
 	for balise in _zone.balises:
 		_points_balises.append(Repere.point_carte(balise.n, balise.e))
+	_maillage_teintes = null
+	_isobathes = PackedVector2Array()
+	_contours_chenaux.clear()
+	var b := _zone.bathymetrie
+	if b != null:
+		_maillage_teintes = BathymetrieCarte.maillage_teintes(b)
+		for niveau in b.isobathes:
+			_isobathes.append_array(BathymetrieCarte.isobathe(b, niveau))
+		for chenal in b.chenaux:
+			_contours_chenaux.append(BathymetrieCarte.contour_chenal(chenal))
 
 
 # --- Couche du fond ----------------------------------------------------------------------------------
@@ -480,6 +497,7 @@ func _dessiner_fond() -> void:
 	var eau := emprise.intersection(ecran.grow(2.0))
 	if eau.has_area():
 		c.draw_rect(eau, Habillage.EAU)
+	_dessiner_bathymetrie(c, vue)
 	_dessiner_quadrillage(c, vue)
 	if _maillage_terres != null:
 		c.draw_mesh(_maillage_terres, null, vue, Habillage.TERRE)
@@ -489,6 +507,44 @@ func _dessiner_fond() -> void:
 	_dessiner_balises(c, vue)
 	_dessiner_echelle(c)
 	_dessiner_nord(c)
+
+
+## Bathymétrie (J5) : teintes, isobathes, chenaux, sondes ; rien pour une zone sans bathymétrie.
+func _dessiner_bathymetrie(c: CanvasItem, vue: Transform2D) -> void:
+	var b := _zone.bathymetrie
+	if b == null:
+		return
+	if _maillage_teintes != null:
+		c.draw_mesh(_maillage_teintes, null, vue)
+	if not _isobathes.is_empty():
+		c.draw_multiline(vue * _isobathes, BathymetrieCarte.COULEUR_ISOBATHE, 1.0)
+	for contour in _contours_chenaux:
+		c.draw_polyline(vue * contour, BathymetrieCarte.COULEUR_CHENAL, 1.0, true)
+	_dessiner_sondes(c, vue, b)
+
+
+## Sondes de la grille visibles, une toutes les `pas_sondes` mailles (au moins ECART_SONDES px d'écart).
+func _dessiner_sondes(c: CanvasItem, vue: Transform2D, b: Protocole.Bathymetrie) -> void:
+	var pas := BathymetrieCarte.pas_sondes(b, _echelle)
+	var haut_gauche := _carte_depuis_ecran(Vector2.ZERO)     # (e, −n) du coin haut gauche
+	var bas_droite := _carte_depuis_ecran(size)
+	var i_min := maxi(0, floori((-bas_droite.y - b.n_min) / b.pas))
+	var i_max := mini(b.lignes - 1, ceili((-haut_gauche.y - b.n_min) / b.pas))
+	var j_min := maxi(0, floori((haut_gauche.x - b.e_min) / b.pas))
+	var j_max := mini(b.colonnes - 1, ceili((bas_droite.x - b.e_min) / b.pas))
+	if (i_max - i_min) / pas * (j_max - j_min) / pas > 2000:
+		return   # trop de sondes pour la vue (sécurité ; ECART_SONDES l'empêche déjà)
+	var police := get_theme_default_font()
+	var taille := Habillage.TAILLE_CARTE - 1
+	for i in range(i_min - i_min % pas, i_max + 1, pas):
+		for j in range(j_min - j_min % pas, j_max + 1, pas):
+			if i < 0 or j < 0:
+				continue
+			var texte := BathymetrieCarte.texte_sonde(b.cote(i, j))
+			var p := vue * Repere.point_carte(b.n_min + i * b.pas, b.e_min + j * b.pas)
+			var largeur := police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, taille).x
+			c.draw_string(police, Vector2(p.x - largeur * 0.5, p.y + taille * 0.35), texte, HORIZONTAL_ALIGNMENT_LEFT,
+					-1, taille, BathymetrieCarte.COULEUR_SONDE)
 
 
 func _pas_quadrillage() -> int:

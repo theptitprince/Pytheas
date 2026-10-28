@@ -17,6 +17,34 @@ dans `phileas/project.godot`, dans les deux README et ici.
 
 ---
 
+## 0.10.0 — 28/10/2026 — J5 : petits fonds, squat, chenal dragué
+
+- **Petits fonds** : nouveau module `petits_fonds` (premier du registre), corrections selon la hauteur d'eau sous la
+  coque (moyenne aux cinq points de carène) rapportée au tirant d'eau, pour les trois navires joués : Y′_v et N′_r de
+  Kijima et Nakiri (1990), N′_v, Y′_r et dérivées non linéaires d'Ankudinov et al. (1990) (compilation de Taimuri et
+  al. 2020), sillage et succion d'Amin et Hasegawa (2010), résistance par la perte de vitesse de Lackenby, traînée
+  transversale de la coque basse vitesse. Facteurs tenus sous h/T = 1,2, raccord vers l'eau profonde de h/T = 3 à 4 ;
+  **en eau profonde, calcul identique au bit près à la 0.9.0** (essais J1 à J4 inchangés).
+- **Squat de Barrass** (K·C_b·V²/100, coefficient de blocage, avant ou arrière selon C_b) et hauteur sous quille ;
+  alerte `echouage` quand elle devient négative (pas de contact physique avant J7).
+- **Zone d'essai** : bathymétrie paramétrique fictive (section `[bathymetrie]` de `zone.toml`, `[eau] profondeur =
+  "bathymetrie"`) : large à 100 m, seuil de la passe à 18 m, Chenal de la Rade dragué à 30 m dans l'axe de la passe
+  balisée, rade à 32 m, petits fonds de h/T ≈ 1,2 à 2 pour chaque navire joué, plateau rocheux, talus côtier. Un
+  navire échoué au départ est refusé ; le point d'autopropulsion du départ se cherche dans l'eau du départ.
+- **Scénarios** : `essai_chenal_petits_fonds` (KVLCC2 dans le chenal dragué), `essai_eflexer_petits_fonds` (E-Flexer
+  vers la Basse de la Rade).
+- **Banc d'essais** : essais J5 dans le rapport complet (`--essais petits_fonds`) : giration et zig-zag 20°/5° du
+  KVLCC2 dans les conditions de SIMMAN en petits fonds (diamètre tactique croissant quand h/T diminue, dépassement
+  plus petit à h/T = 1,2), squat de Barrass des trois navires, passage en chenal, maquette du ferry d'Hiroshima contre
+  Okuda et al. (2021) à h/d = 1,5 et 1,2 (giration à ±10 % du calcul publié). **Écart consigné** : vitesse à régime
+  constant en petits fonds trop basse (résistance de Lackenby), sans réglage.
+- **Protocole** : `zone.bathymetrie` (grille de cotes, chenaux, isobathes), `etat.sonde`, `etat.hsq`, `etat.squat`
+  (au centimètre, absents à h/T ≥ 4 : un navire en eau profonde garde les trames de la 0.9.0), alerte `echouage` ;
+  budget d'un navire dans la trame d'état porté à 1 250 octets.
+- **Poste** : case FOND du conning (sonde, hauteur sous quille, squat), alarme de hauteur sous quille (seuil réglable
+  par `--seuil-hsq`, défaut 10 % du tirant d'eau et au moins 1 m), pastilles `SOUS QUILLE` et `ÉCHOUAGE` ; carte :
+  teintes des petits fonds, isobathes, chenal dragué et sondes.
+
 ## 0.9.0 — 28/10/2026 — J3 : roulis 4DDL
 
 - **Roulis couplé** pour les navires joués (KVLCC2, ferry d'Hiroshima, E-Flexer ; clé `ddl = 4` de la nouvelle

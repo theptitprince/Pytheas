@@ -1,0 +1,219 @@
+# ETDEL © 2026 — bathymétrie paramétrique d'une zone : fond, plateaux, talus côtier, chenaux dragués (J5, § 7.5)
+"""Bathymétrie d'une zone, décrite par des paramètres dans la section [bathymetrie] de zone.toml (format dans
+`pytheas.commun.bibliotheque`), entièrement synthétique pour la zone d'essai (§ 7.5).
+
+Cotes au zéro hydrographique (§ 4.7), en mètres, positives vers le bas : hauteur d'eau = sonde + hauteur de marée ;
+marée nulle en J5, la hauteur d'eau est donc la cote. Construction, dans le plan de calcul de la zone (n, e) :
+
+1. fond naturel = min(fond, plateaux, talus côtier) :
+   - fond : cote générale de la zone ;
+   - plateau : ellipse (demi-axes a selon son axe, b en travers, orientation comme un cap grille), cote constante au
+     sommet, puis talus linéaire jusqu'au fond sur la largeur `talus`, mesurée le long du rayon issu du centre
+     (distance hors de l'ellipse = |p|·(1 − 1/ρ), ρ rayon normalisé : exacte sur ce rayon) ;
+   - talus côtier : cote = pente_cotiere × distance à la terre la plus proche, nulle dans une terre ;
+2. chenal dragué : rectangle (axe de `debut` à `fin`, largeur au plafond `largeur`), cote de dragage au plafond, talus
+   de pente `pente_talus` (m/m) au-delà, selon la distance au rectangle ; la cote retenue est la plus profonde du fond
+   naturel et du chenal (un chenal ne remblaie jamais).
+
+Évaluation rapide et déterministe (numpy pur, aucun aléa) : le fond naturel est calculé une fois au chargement sur une
+grille régulière de pas PAS_GRILLE m couvrant l'emprise, interpolé bilinéairement ; la distance à la terre est calculée
+sur une grille de pas PAS_GRILLE_COTE puis rééchantillonnée (champ lisse) ; le chenal, à bords vifs, est évalué
+analytiquement. Hors de l'emprise, la grille est tenue à sa valeur de bord. La grille publiée aux postes (message
+« zone ») est l'échantillonnage du champ complet (chenaux compris) au pas `pas_grille_message`, cotes arrondies au
+décimètre.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import math
+from dataclasses import dataclass, field
+
+import numpy as np
+
+PAS_GRILLE = 50.0            # m : grille du fond naturel (talus de plateaux de 600 m au moins dans la zone d'essai)
+PAS_GRILLE_COTE = 200.0      # m : grille de la distance à la terre (champ lisse, rééchantillonné à PAS_GRILLE)
+DECIMALES_COTES = 1          # cotes publiées au décimètre
+_BLOC = 4096                 # points traités à la fois (mémoire bornée)
+
+
+@dataclass(frozen=True)
+class Plateau:
+    nom: str
+    n: float
+    e: float
+    demi_axe: float           # m, selon l'orientation
+    demi_largeur: float       # m, en travers
+    orientation: float        # rad, cap grille de l'axe
+    cote: float               # m au sommet
+    talus: float              # m, largeur du talus jusqu'au fond
+
+
+@dataclass(frozen=True)
+class Chenal:
+    nom: str
+    n_debut: float
+    e_debut: float
+    n_fin: float
+    e_fin: float
+    largeur: float            # m, au plafond
+    cote: float               # m, cote de dragage
+    pente_talus: float        # m/m
+
+    @property
+    def longueur(self) -> float:
+        return math.hypot(self.n_fin - self.n_debut, self.e_fin - self.e_debut)
+
+    def contour(self) -> list[list[float]]:
+        """Les quatre coins du plafond (n, e), dans l'ordre du tour."""
+        L = self.longueur
+        un, ue = (self.n_fin - self.n_debut) / L, (self.e_fin - self.e_debut) / L
+        tn, te = -ue * 0.5 * self.largeur, un * 0.5 * self.largeur          # demi-largeur, vers la droite de l'axe
+        return [[self.n_debut - tn, self.e_debut - te], [self.n_fin - tn, self.e_fin - te],
+                [self.n_fin + tn, self.e_fin + te], [self.n_debut + tn, self.e_debut + te]]
+
+
+def _plateau_cote(p: Plateau, fond: float, n: np.ndarray, e: np.ndarray) -> np.ndarray:
+    dn, de = n - p.n, e - p.e
+    c, s = math.cos(p.orientation), math.sin(p.orientation)
+    x = dn * c + de * s                  # le long de l'axe
+    y = -dn * s + de * c                 # en travers
+    rho = np.sqrt((x / p.demi_axe) ** 2 + (y / p.demi_largeur) ** 2)
+    rayon = np.hypot(x, y)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        dehors = np.where(rho > 1.0, rayon * (1.0 - 1.0 / rho), 0.0)
+    return p.cote + (fond - p.cote) * np.clip(dehors / p.talus, 0.0, 1.0)
+
+
+def _distance_aux_terres(terres: tuple[np.ndarray, ...], n: np.ndarray, e: np.ndarray) -> np.ndarray:
+    """Distance (m) de chaque point à la terre la plus proche, 0 dans une terre (règle pair-impair)."""
+    distance = np.full(n.shape, np.inf)
+    dedans = np.zeros(n.shape, dtype=bool)
+    for points in terres:
+        n1, e1 = points[:, 0], points[:, 1]
+        n2, e2 = np.roll(n1, -1), np.roll(e1, -1)
+        dn, de = n2 - n1, e2 - e1
+        longueur2 = dn * dn + de * de
+        for debut in range(0, n.size, _BLOC):
+            pn, pe = n[debut:debut + _BLOC, None], e[debut:debut + _BLOC, None]
+            t = np.clip(((pn - n1) * dn + (pe - e1) * de) / longueur2, 0.0, 1.0)
+            d = np.hypot(pn - (n1 + t * dn), pe - (e1 + t * de)).min(axis=1)
+            distance[debut:debut + _BLOC] = np.minimum(distance[debut:debut + _BLOC], d)
+            coupes = (n1 > pn) != (n2 > pn)
+            with np.errstate(divide="ignore", invalid="ignore"):
+                e_croisement = e1 + (pn - n1) * (e2 - e1) / (n2 - n1)
+            impair = (np.count_nonzero(coupes & (pe < e_croisement), axis=1) % 2).astype(bool)
+            dedans[debut:debut + _BLOC] |= impair
+    distance[dedans] = 0.0
+    return distance
+
+
+def _bilineaire(grille: np.ndarray, n0: float, e0: float, pas: float, n: np.ndarray, e: np.ndarray) -> np.ndarray:
+    lignes, colonnes = grille.shape
+    i = np.clip((n - n0) / pas, 0.0, lignes - 1.0)
+    j = np.clip((e - e0) / pas, 0.0, colonnes - 1.0)
+    i0 = np.minimum(np.floor(i).astype(int), lignes - 2)
+    j0 = np.minimum(np.floor(j).astype(int), colonnes - 2)
+    fi, fj = i - i0, j - j0
+    return ((1.0 - fi) * ((1.0 - fj) * grille[i0, j0] + fj * grille[i0, j0 + 1])
+            + fi * ((1.0 - fj) * grille[i0 + 1, j0] + fj * grille[i0 + 1, j0 + 1]))
+
+
+_CACHE_GRILLES: dict[str, np.ndarray] = {}
+
+
+@dataclass(frozen=True, eq=False)
+class Bathymetrie:
+    """Champ de cotes d'une zone (voir l'en-tête) ; terres en (n, e) pour le talus côtier."""
+
+    fond: float
+    pente_cotiere: float
+    plateaux: tuple[Plateau, ...]
+    chenaux: tuple[Chenal, ...]
+    terres: tuple[np.ndarray, ...] = field(repr=False)
+    n_min: float
+    n_max: float
+    e_min: float
+    e_max: float
+    pas_grille_message: float
+    isobathes: tuple[float, ...]
+    _grille: np.ndarray = field(init=False, repr=False)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "plateaux", tuple(self.plateaux))
+        object.__setattr__(self, "chenaux", tuple(self.chenaux))
+        object.__setattr__(self, "terres", tuple(np.asarray(t, dtype=float) for t in self.terres))
+        object.__setattr__(self, "isobathes", tuple(float(x) for x in self.isobathes))
+        object.__setattr__(self, "_grille", self._grille_naturelle())
+
+    # --- Construction de la grille du fond naturel ---------------------------------------------------
+    def _axes(self, pas: float) -> tuple[np.ndarray, np.ndarray]:
+        lignes = int(math.ceil((self.n_max - self.n_min) / pas)) + 1
+        colonnes = int(math.ceil((self.e_max - self.e_min) / pas)) + 1
+        return self.n_min + pas * np.arange(lignes), self.e_min + pas * np.arange(colonnes)
+
+    def _cle(self) -> str:
+        h = hashlib.sha256()
+        h.update(repr((self.fond, self.pente_cotiere, self.plateaux, self.n_min, self.n_max, self.e_min,
+                       self.e_max, PAS_GRILLE, PAS_GRILLE_COTE)).encode())
+        for terre in self.terres:
+            h.update(np.ascontiguousarray(terre).tobytes())
+        return h.hexdigest()
+
+    def _grille_naturelle(self) -> np.ndarray:
+        cle = self._cle()
+        if cle in _CACHE_GRILLES:
+            return _CACHE_GRILLES[cle]
+        axe_n, axe_e = self._axes(PAS_GRILLE)
+        N, E = np.meshgrid(axe_n, axe_e, indexing="ij")
+        cotes = np.full(N.shape, float(self.fond))
+        for plateau in self.plateaux:
+            cotes = np.minimum(cotes, _plateau_cote(plateau, self.fond, N, E))
+        if self.terres and self.pente_cotiere > 0.0:
+            cote_n, cote_e = self._axes(PAS_GRILLE_COTE)
+            Nc, Ec = np.meshgrid(cote_n, cote_e, indexing="ij")
+            distance = _distance_aux_terres(self.terres, Nc.ravel(), Ec.ravel()).reshape(Nc.shape)
+            distance = _bilineaire(distance, self.n_min, self.e_min, PAS_GRILLE_COTE, N.ravel(), E.ravel())
+            cotes = np.minimum(cotes, self.pente_cotiere * distance.reshape(N.shape))
+        cotes.setflags(write=False)
+        _CACHE_GRILLES[cle] = cotes
+        return cotes
+
+    # --- Évaluation ---------------------------------------------------------------------------------------
+    def cotes(self, n, e) -> np.ndarray:
+        """Cote (m, ZH, positive vers le bas) aux points (n, e) du plan (tableaux de même forme)."""
+        n = np.asarray(n, dtype=float)
+        e = np.asarray(e, dtype=float)
+        cotes = _bilineaire(self._grille, self.n_min, self.e_min, PAS_GRILLE, n, e)
+        for chenal in self.chenaux:
+            cotes = np.maximum(cotes, self._cote_chenal(chenal, n, e))
+        return cotes
+
+    @staticmethod
+    def _cote_chenal(c: Chenal, n: np.ndarray, e: np.ndarray) -> np.ndarray:
+        L = c.longueur
+        un, ue = (c.n_fin - c.n_debut) / L, (c.e_fin - c.e_debut) / L
+        dn, de = n - c.n_debut, e - c.e_debut
+        s = dn * un + de * ue
+        t = -dn * ue + de * un
+        hors_long = np.maximum(np.maximum(-s, s - L), 0.0)
+        hors_large = np.maximum(np.abs(t) - 0.5 * c.largeur, 0.0)
+        return c.cote - c.pente_talus * np.hypot(hors_long, hors_large)
+
+    def cote(self, n: float, e: float) -> float:
+        return float(self.cotes(np.array([n]), np.array([e]))[0])
+
+    # --- Message aux postes -------------------------------------------------------------------------------
+    def message(self) -> dict:
+        """Partie « bathymetrie » du message « zone » : grille échantillonnée, chenaux, isobathes."""
+        axe_n, axe_e = self._axes(self.pas_grille_message)
+        N, E = np.meshgrid(axe_n, axe_e, indexing="ij")
+        cotes = np.round(self.cotes(N, E), DECIMALES_COTES)
+        return {
+            "grille": {"n_min": self.n_min, "e_min": self.e_min, "pas": self.pas_grille_message,
+                       "lignes": int(N.shape[0]), "colonnes": int(N.shape[1]),
+                       "cotes": [float(x) for x in cotes.ravel()]},
+            "chenaux": [{"nom": c.nom, "cote": c.cote, "largeur": c.largeur,
+                         "points": [[round(x, 2) for x in point] for point in c.contour()]} for c in self.chenaux],
+            "isobathes": list(self.isobathes),
+        }

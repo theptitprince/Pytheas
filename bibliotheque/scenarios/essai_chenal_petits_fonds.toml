@@ -1,0 +1,27 @@
+# ETDEL © 2026 — scénario d'essai J5 : KVLCC2 à 8 nœuds dans le chenal dragué de la zone d'essai (h/T = 1,44)
+# Format : pytheas/commun/bibliotheque.py (scenario.toml, version 1). Positions WGS84 en degrés décimaux.
+
+[identite]
+nom = "Essai petits fonds — KVLCC2 dans le chenal dragué"
+format = 1
+description = "KVLCC2 à 8 nœuds dans l'axe du Chenal de la Rade, dragué à 30 m (h/T = 1,44, hauteur sous quille de 9,2 m moins le squat), 1,5 km avant la première porte de la passe : le navire tient mieux sa route et tourne plus difficilement qu'en eau profonde ; de part et d'autre du chenal, le seuil de la passe à 18 m (échouage hors du chenal) ; la rade, à 32 m, au bout."
+
+[simulation]
+zone = "essai"
+graine = 20261028
+acceleration = 1.0
+pause = false
+
+[[navires]]
+nom = "propre"
+modele = "kvlcc2"
+joue = true
+# n = 0 m, e = −4 000 m : dans le chenal dragué, sur son axe, 1 500 m avant la porte d'entrée de la passe (e = −2 500 m).
+lat = 45.9999883
+lon = -6.0516373
+# Cap grille 090,0 (axe du chenal) : cap vrai = cap grille + γ, γ = −0,037° en ce point.
+cap_vrai_deg = 89.96
+vitesse_noeuds = 8.0
+barre_deg = 0.0
+# Point d'autopropulsion à 8 nœuds cherché dans l'eau du départ (petits fonds compris, J5).
+regime = "autopropulsion"

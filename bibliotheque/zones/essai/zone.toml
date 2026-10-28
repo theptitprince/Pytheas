@@ -23,10 +23,136 @@ e_min = -12000.0
 e_max = 12000.0
 
 [eau]
-# Eau profonde partout (J1b).
-profondeur = "infinie"
+# J5 : cotes de la section [bathymetrie] (avant J5 : eau profonde partout).
+profondeur = "bathymetrie"
 # ESTIME : masse volumique usuelle de l'eau de mer (~35 g/kg, ~15 °C), en kg/m³.
 masse_volumique = 1025.0
+
+[bathymetrie]
+# J5 : bathymétrie synthétique (ESTIME, choix de conception : pytheas/outils/zone_essai.py), cotes au zéro
+# hydrographique en m, positives vers le bas, marée nulle ; pentes en m/m, distances en m.
+fond = 100.0
+pente_cotiere = 0.03
+pas_grille_message = 300.0
+isobathes = [5.0, 10.0, 20.0, 30.0, 50.0]
+
+[[bathymetrie.plateaux]]
+nom = "Seuil de la Passe"
+lat = 45.9999998
+lon = -6.0064547
+demi_axe = 4000.0
+demi_largeur = 1500.0
+orientation_deg = 90.0
+cote = 18.0
+talus = 1500.0
+
+[[bathymetrie.plateaux]]
+nom = "Fond de la Rade"
+lat = 45.9954708
+lon = -5.9160961
+demi_axe = 6000.0
+demi_largeur = 3000.0
+orientation_deg = 0.0
+cote = 32.0
+talus = 2000.0
+
+[[bathymetrie.plateaux]]
+nom = "Plateau rocheux de la Passe"
+lat = 45.9842544
+lon = -5.9832226
+demi_axe = 1250.0
+demi_largeur = 650.0
+orientation_deg = 120.0
+cote = 4.0
+talus = 600.0
+
+[[bathymetrie.plateaux]]
+nom = "Banc du Nord-Ouest"
+lat = 46.0629411
+lon = -6.0904680
+demi_axe = 2000.0
+demi_largeur = 1200.0
+orientation_deg = 60.0
+cote = 25.0
+talus = 1500.0
+
+[[bathymetrie.plateaux]]
+nom = "Plateau de l'Ouest"
+lat = 46.0764702
+lon = -6.0193907
+demi_axe = 1500.0
+demi_largeur = 1000.0
+orientation_deg = 90.0
+cote = 31.0
+talus = 1500.0
+
+[[bathymetrie.plateaux]]
+nom = "Banc du Large"
+lat = 46.0898861
+lon = -6.1357681
+demi_axe = 1000.0
+demi_largeur = 800.0
+orientation_deg = 45.0
+cote = 42.0
+talus = 1000.0
+
+[[bathymetrie.plateaux]]
+nom = "Basse de la Rade"
+lat = 46.0224629
+lon = -5.9186382
+demi_axe = 700.0
+demi_largeur = 500.0
+orientation_deg = 30.0
+cote = 7.7
+talus = 800.0
+
+[[bathymetrie.plateaux]]
+nom = "Haut-fond de l'Émissaire"
+lat = 45.9657843
+lon = -5.9200114
+demi_axe = 600.0
+demi_largeur = 600.0
+orientation_deg = 0.0
+cote = 9.6
+talus = 800.0
+
+[[bathymetrie.plateaux]]
+nom = "Banc de l'Île Plate"
+lat = 46.0521546
+lon = -5.9224711
+demi_axe = 600.0
+demi_largeur = 600.0
+orientation_deg = 0.0
+cote = 12.8
+talus = 800.0
+
+[[bathymetrie.plateaux]]
+nom = "Banc des Caboteurs"
+lat = 46.0107540
+lon = -5.9018700
+demi_axe = 500.0
+demi_largeur = 400.0
+orientation_deg = 0.0
+cote = 5.8
+talus = 700.0
+
+[[bathymetrie.plateaux]]
+nom = "Basse de la Roche du Sud"
+lat = 45.9415143
+lon = -5.9613127
+demi_axe = 300.0
+demi_largeur = 300.0
+orientation_deg = 0.0
+cote = 6.0
+talus = 900.0
+
+[[bathymetrie.chenaux]]
+nom = "Chenal de la Rade"
+debut = [45.9999738, -6.0774560]
+fin = [45.9999852, -5.9419080]
+largeur = 700.0
+cote = 30.0
+pente_talus = 0.25
 
 [attributions]
 liste = [

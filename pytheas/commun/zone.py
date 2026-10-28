@@ -8,19 +8,22 @@ calcule dans ce plan ; les clients reçoivent les deux (message « zone » du pr
 Terres : polygones simples, fermés implicitement, de sens quelconque. Un point est à terre s'il est dans l'un
 d'eux, selon la règle pair-impair (nombre de côtés coupés par une demi-droite issue du point vers l'Est), calculée
 avec numpy sur tous les côtés d'un polygone à la fois après un tri par boîte englobante. Un point exactement sur
-le contour peut être compté dedans ou dehors : sans conséquence pour une alerte. Profondeur : eau profonde partout
-ou valeur unique en J1b ; les sondes et la marée viennent avec les zones réelles (§ 7 ; Calais, J6 et au-delà).
+le contour peut être compté dedans ou dehors : sans conséquence pour une alerte. Profondeur : eau profonde partout,
+valeur unique, ou (J5) bathymétrie paramétrique de la section [bathymetrie] (`pytheas.commun.bathymetrie`) : cotes au
+zéro hydrographique, marée nulle (hauteur d'eau = cote) ; la marée viendra avec les zones réelles.
 """
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
 
+from pytheas.commun.bathymetrie import Bathymetrie, Chenal, Plateau
 from pytheas.commun.bibliotheque import (
-    PROFONDEUR_INFINIE, ErreurBibliotheque, chemin_zone, lire_zone,
+    PROFONDEUR_BATHYMETRIE, PROFONDEUR_INFINIE, ErreurBibliotheque, chemin_zone, lire_zone,
 )
 from pytheas.commun.geo import PlanCalcul
 from pytheas.commun.protocole import ZONE, ErreurProtocole, encoder_ligne
@@ -88,11 +91,12 @@ class Zone:
     n_max: float
     e_min: float
     e_max: float
-    profondeur: float | None      # m ; None : eau profonde partout
+    profondeur: float | None      # m ; None : eau profonde partout, ou bathymétrie (J5)
     masse_volumique_eau: float    # kg/m³
     terres: tuple[Terre, ...] = field(repr=False)      # hors de repr : des centaines de points
     balises: tuple[Balise, ...] = field(repr=False)
     attributions: tuple[str, ...]
+    bathymetrie: Bathymetrie | None = field(default=None, repr=False)   # J5 : cotes au ZH, marée nulle
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "terres", tuple(self.terres))
@@ -107,6 +111,19 @@ class Zone:
         """Point (n, e) dans l'un des polygones de terre."""
         return any(terre.contient(n, e) for terre in self.terres)
 
+    @property
+    def eau_profonde(self) -> bool:
+        """Vrai sans profondeur ni bathymétrie : hauteurs d'eau infinies partout (comportement d'avant J5)."""
+        return self.bathymetrie is None and self.profondeur is None
+
+    def hauteurs_eau(self, n, e) -> np.ndarray:
+        """Hauteur d'eau (m) aux points (n, e) : cote de la bathymétrie (marée nulle, J5 ; au moins 0), sinon la
+        profondeur unique de la zone, sinon l'infini (eau profonde)."""
+        n = np.asarray(n, dtype=float)
+        if self.bathymetrie is not None:
+            return np.maximum(self.bathymetrie.cotes(n, e), 0.0)
+        return np.full(n.shape, math.inf if self.profondeur is None else self.profondeur)
+
     def message_zone(self) -> dict:
         """Message « zone » complet du protocole v0 (avec "type"), positions n, e arrondies au centimètre."""
         return {
@@ -117,6 +134,7 @@ class Zone:
             "centre": {"lat": float(self.plan.lat0), "lon": float(self.plan.lon0)},
             "emprise": {"n_min": self.n_min, "n_max": self.n_max, "e_min": self.e_min, "e_max": self.e_max},
             "profondeur": self.profondeur,
+            **({} if self.bathymetrie is None else {"bathymetrie": self.bathymetrie.message()}),
             "terres": [{"nom": terre.nom, "points": np.round(terre.points, DECIMALES_MESSAGE).tolist()}
                        for terre in self.terres],
             "balises": [{"nom": b.nom, "genre": b.genre, "n": round(b.n, DECIMALES_MESSAGE),
@@ -149,7 +167,11 @@ def charger_zone(nom_ou_chemin: str | Path) -> Zone:
         balises.append(Balise(balise["nom"], balise["genre"], n, e, lat, lon))
 
     emprise, eau = donnees["emprise"], donnees["eau"]
-    profondeur = None if eau["profondeur"] == PROFONDEUR_INFINIE else float(eau["profondeur"])
+    profondeur = (None if eau["profondeur"] in (PROFONDEUR_INFINIE, PROFONDEUR_BATHYMETRIE)
+                  else float(eau["profondeur"]))
+    bathymetrie = None
+    if eau["profondeur"] == PROFONDEUR_BATHYMETRIE:
+        bathymetrie = _bathymetrie(donnees["bathymetrie"], plan, terres, emprise)
     zone = Zone(
         nom=chemin.absolute().parent.name,     # absolu : « zone.toml » relatif a pour dossier « . », sans nom
         titre=donnees["identite"]["nom"],
@@ -162,6 +184,7 @@ def charger_zone(nom_ou_chemin: str | Path) -> Zone:
         terres=tuple(terres),
         balises=tuple(balises),
         attributions=tuple(donnees["attributions"]["liste"]),
+        bathymetrie=bathymetrie,
     )
     try:
         encoder_ligne(zone.message_zone())
@@ -169,3 +192,25 @@ def charger_zone(nom_ou_chemin: str | Path) -> Zone:
         raise ErreurBibliotheque(f"{chemin} : zone trop détaillée pour le message « zone » du protocole ({erreur})"
                                  ) from erreur
     return zone
+
+
+def _bathymetrie(section: dict, plan: PlanCalcul, terres: list[Terre], emprise: dict) -> Bathymetrie:
+    """Bathymétrie de la section [bathymetrie] lue par lire_zone : positions WGS84 projetées dans le plan."""
+    plateaux = []
+    for plateau in section["plateaux"]:
+        n, e = plan.vers_plan(float(plateau["lat"]), float(plateau["lon"]))
+        plateaux.append(Plateau(plateau["nom"], float(n), float(e), float(plateau["demi_axe"]),
+                                float(plateau["demi_largeur"]), math.radians(float(plateau["orientation_deg"])),
+                                float(plateau["cote"]), float(plateau["talus"])))
+    chenaux = []
+    for chenal in section["chenaux"]:
+        n1, e1 = plan.vers_plan(*(float(x) for x in chenal["debut"]))
+        n2, e2 = plan.vers_plan(*(float(x) for x in chenal["fin"]))
+        chenaux.append(Chenal(chenal["nom"], float(n1), float(e1), float(n2), float(e2), float(chenal["largeur"]),
+                              float(chenal["cote"]), float(chenal["pente_talus"])))
+    return Bathymetrie(
+        fond=float(section["fond"]), pente_cotiere=float(section["pente_cotiere"]), plateaux=tuple(plateaux),
+        chenaux=tuple(chenaux), terres=tuple(terre.points for terre in terres),
+        n_min=float(emprise["n_min"]), n_max=float(emprise["n_max"]),
+        e_min=float(emprise["e_min"]), e_max=float(emprise["e_max"]),
+        pas_grille_message=float(section["pas_grille_message"]), isobathes=tuple(section["isobathes"]))

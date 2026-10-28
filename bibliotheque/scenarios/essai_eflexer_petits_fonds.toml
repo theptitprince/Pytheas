@@ -1,0 +1,27 @@
+# ETDEL © 2026 — scénario d'essai J5 : ferry classe E-Flexer à 12 nœuds dans la rade, vers la Basse de la Rade (7,7 m)
+# Format : pytheas/commun/bibliotheque.py (scenario.toml, version 1). Positions WGS84 en degrés décimaux.
+
+[identite]
+nom = "Essai petits fonds — ferry classe E-Flexer vers la Basse de la Rade"
+format = 1
+description = "Ferry classe E-Flexer (estimé) à 12 nœuds au 090 dans la rade de la zone d'essai, à 32 m d'eau, faisant route sur la Basse de la Rade (7,7 m : h/T = 1,2, hauteur sous quille d'environ 0,4 m à cette vitesse, squat compris) qu'il atteint après 1,6 km : sonde, hauteur sous quille et squat au panneau d'état ; réduire l'allure ou venir sur bâbord pour passer au Sud de la basse."
+
+[simulation]
+zone = "essai"
+graine = 20261028
+acceleration = 1.0
+pause = false
+
+[[navires]]
+nom = "propre"
+modele = "ferry_eflexer"
+joue = true
+# n = 2 500 m, e = 4 000 m dans le plan de calcul de la zone d'essai ; Basse de la Rade centrée en (2 500, 6 300).
+lat = 46.0224801
+lon = -5.9483417
+# Cap grille 090,0 : cap vrai = cap grille + γ, γ = +0,037° en ce point.
+cap_vrai_deg = 90.04
+vitesse_noeuds = 12.0
+barre_deg = 0.0
+# Pas du point d'autopropulsion à 12 nœuds, cherché dans l'eau du départ (J5), les deux lignes embrayées.
+regime = "autopropulsion"

@@ -23,6 +23,7 @@ facultatif, nouveau message) garde la version.
 | 0.6.0 | Navires à hélices à pas variable, safrans séparés et propulseurs multiples : règle générale de développement des ordres sans suffixe (`barre`, `regime`, `pas`, `propulseur`) ; commandes `barre_<nom>`, `pas`, `pas_<nom>`, `drapeau_<nom>`, `propulseur` (bornage du pas à [`ORDRE_PAS_MIN`, `ORDRE_PAS_MAX`], drapeau à 0 ou 1) ; `navires.helices[].type`, `P_D_max` et `regime`, `navires.safrans`, `navires.transmetteur[].pas` ; `etat.barres_ordonnees`, `etat.pas_ordonnes`, `etat.pas`, `etat.drapeaux`, `etat.puissances` ; un navire à pas fixe sans safran nommé garde les trames de la 0.5.0, à l'octet près ; vent et courant réglés atteints en 60 s de temps simulé (rampe, § 8) : `etat.environnement` porte les valeurs effectives, `accuse.environnement` la cible ; prédiction coupée sans `--horizon-prediction` (`bienvenue.prediction` null), messages inchangés |
 | 0.7.0 (J4) | Marche arrière et machine : régimes signés (> 0 en avant, < 0 en arrière ; `navires.regime_min` < 0 pour un navire qui a de l'arrière ; crans arrière dans `navires.transmetteur`, régimes négatifs en tête) ; pas inversé (`navires.helices[].pas_min`, `ORDRE_PAS_MIN` −1) ; machine à modes des lignes à pas variable : `pas_<nom>` y est la position du levier, de −1 à +1, commandes `mode`, `mode_<nom>` (`MODE_COMBINE` 0, `MODE_MANOEUVRE` 1) ; `navires.air_lancement` ; `etat.regimes` = régime réel de la machine (plus de régime instantané), `etat.regimes_ordonnes` et `etat.pas_ordonnes` = consignes de la machine, `etat.leviers`, `etat.modes`, `etat.pression_air`, `etat.compresseurs_air`, `etat.alarmes_machine` ; un navire en marche avant garde les trames de la 0.6.0 aux champs ajoutés près ; prédiction de manœuvre supprimée (message `prediction`, `bienvenue.prediction`, `--horizon-prediction`, constantes de la prédiction ; décision d'ETDEL du 27/10/2026) |
 | 0.9.0 (J3) | Roulis couplé (4DDL) : `etat.gite` (rad, > 0 sur tribord) et `etat.p` (rad/s, vitesse de roulis), facultatifs (défaut 0), publiés seulement pour un navire intégré en 4DDL ; un navire en 3DDL garde les trames de la 0.8.0 ; repère des vitesses horizontal en 4DDL (u, v, r, vitesse surface : repère qui suit le cap, pas la gîte) |
+| 0.10.0 (J5) | Petits fonds : `zone.bathymetrie` (grille de cotes au zéro hydrographique, chenaux dragués, isobathes ; facultatif, `null` sans bathymétrie) ; `etat.sonde`, `etat.hsq` et `etat.squat` (m, arrondis au centimètre ; facultatifs, `null` ; absents en eau profonde, `squat` absent quand il est nul) ; alerte `echouage` (hauteur sous quille négative) ; un navire dans une zone sans bathymétrie garde les trames de la 0.9.0 ; budget par navire porté à 1 250 octets (§ 12) |
 
 ## 1. Transport
 
@@ -298,7 +299,7 @@ Envoyé pour une version de protocole différente, ou un premier message qui n'e
 ### zone
 
 ```
-{"type": "zone", "nom": "essai", "titre": "...", "synthetique": true, "centre": {"lat": deg, "lon": deg}, "emprise": {"n_min": m, "n_max": m, "e_min": m, "e_max": m}, "profondeur": null, "terres": [{"nom": "...", "points": [[n, e], ...]}], "balises": [{"nom": "...", "genre": "cardinale_nord", "n": m, "e": m, "lat": deg, "lon": deg}], "attributions": ["..."]}
+{"type": "zone", "nom": "essai", "titre": "...", "synthetique": true, "centre": {"lat": deg, "lon": deg}, "emprise": {"n_min": m, "n_max": m, "e_min": m, "e_max": m}, "profondeur": null, "bathymetrie": {"grille": {"n_min": m, "e_min": m, "pas": m, "lignes": 81, "colonnes": 81, "cotes": [m, ...]}, "chenaux": [{"nom": "...", "cote": m, "largeur": m, "points": [[n, e], ...]}], "isobathes": [m, ...]}, "terres": [{"nom": "...", "points": [[n, e], ...]}], "balises": [{"nom": "...", "genre": "cardinale_nord", "n": m, "e": m, "lat": deg, "lon": deg}], "attributions": ["..."]}
 ```
 
 | Champ | Type | Présence (défaut) | Sens |
@@ -308,7 +309,8 @@ Envoyé pour une version de protocole différente, ou un premier message qui n'e
 | synthetique | booléen | obligatoire | zone fictive (aucune donnée tierce) |
 | centre | objet `{lat, lon}`, deux nombres | obligatoire | origine du plan de calcul (degrés WGS84) |
 | emprise | objet `{n_min, n_max, e_min, e_max}`, quatre nombres, `n_min` < `n_max` et `e_min` < `e_max` | obligatoire | rectangle du plan de calcul couvert (m) |
-| profondeur | nombre ou null | obligatoire | m ; `null` : eau profonde partout (J1b) |
+| profondeur | nombre ou null | obligatoire | m ; `null` : eau profonde partout (J1b), ou bathymétrie (0.10.0) |
+| bathymetrie | objet `{grille, chenaux, isobathes}` ou null | facultatif (`null`) | (0.10.0) cotes au zéro hydrographique, m, positives vers le bas (marée nulle : hauteur d'eau = cote) ; `grille` : objet `{n_min, e_min, pas, lignes, colonnes, cotes}`, nombres, `lignes` et `colonnes` entiers ≥ 2, `cotes` tableau de `lignes` × `colonnes` nombres, ligne par ligne (n croissant), colonne par colonne (e croissant), au décimètre : cote au point (n_min + i·pas, e_min + j·pas) = `cotes[i·colonnes + j]` ; échantillonnage du champ du serveur, pour l'affichage seulement (isobathes, teintes, sondes) ; `chenaux` : tableau d'objets `{nom, cote, largeur, points}` (chenaux dragués : cote de dragage et largeur au plafond en m, contour du plafond `[[n, e], ...]`, `nom` facultatif `""`) ; `isobathes` : tableau de cotes (m) à tracer, croissantes |
 | terres | tableau d'objets `{nom, points}` | obligatoire | polygones simples, fermés implicitement, sens quelconque ; `nom` : chaîne, facultatif (`""`) ; `points` : tableau d'au moins 3 points `[n, e]` (tableaux de exactement deux nombres) |
 | balises | tableau d'objets `{nom, genre, n, e, lat, lon}` | obligatoire | `nom`, `genre` : chaînes ; `n`, `e` (m), `lat`, `lon` (degrés) : nombres ; `genre` : l'un de `GENRES_BALISES` (balisage AISM, région A) ; un genre inconnu est lu tel quel (symbole générique) |
 | attributions | tableau de chaînes | facultatif (`[]`) | mentions de source à afficher |
@@ -452,6 +454,12 @@ Navire en 4DDL (0.9.0, ferry d'Hiroshima en giration sur tribord), champs ajout�
 {..., "v_avant": 0.5044, "v_arriere": -2.7208, "gite": -0.06298, "p": -0.000714, "barre_ordonnee": 0.6109, ...}
 ```
 
+Navire en petits fonds (0.10.0, KVLCC2 dans le chenal dragué de la zone d'essai), champs ajoutés à chaque navire :
+
+```
+{..., "regimes": [0.599], "sonde": 30.0, "hsq": 8.68, "squat": 0.52, "alertes": []}
+```
+
 Navire à pas variable, machine à modes, en mode combiné (0.7.0), champs ajoutés ou complétés :
 
 ```
@@ -488,6 +496,9 @@ Chaque navire :
 | pression_air | nombre ou null | facultatif (`null`) | (0.7.0) Pa, pression des bouteilles d'air de lancement ; `null` : pas d'air de lancement modélisé (`navires.air_lancement` null) |
 | compresseurs_air | booléen | facultatif (`false`) | (0.7.0) compresseurs d'air de lancement en marche |
 | alarmes_machine | tableau de chaînes | facultatif (`[]`) | (0.7.0) alarmes de la machine en cours, parmi `ALARMES_MACHINE` (`"air_bas"` : pression d'air sous `pression_alarme` ; `"lancement_refuse"` : lancement refusé, pression sous `pression_min`, ou échoué) ; une autre alarme est lue telle quelle ; vide en temps normal |
+| sonde | nombre ou null | facultatif (`null`) | (0.10.0) m, hauteur d'eau au milieu du navire (sonde + marée ; marée nulle en 0.10.0), au centimètre ; absent en eau profonde (zone sans bathymétrie) |
+| hsq | nombre ou null | facultatif (`null`) | (0.10.0) m, hauteur sous quille : plus petite hauteur d'eau aux cinq points de carène (avant, milieu, arrière, flancs) moins le tirant d'eau du navire et le squat ; négative : navire échoué (alerte `echouage`) ; au centimètre ; absent en eau profonde |
+| squat | nombre ou null | facultatif (`null`) | (0.10.0) m, enfoncement de squat (Barrass), au centimètre ; absent en eau profonde et quand il est nul à cette précision |
 | alertes | tableau de chaînes | obligatoire | parmi `ALERTES` ; vide en temps normal |
 
 - Le client écarte un état dont le pas est inférieur au dernier reçu (datagrammes déréglés) ; un pas égal est normal
@@ -503,6 +514,11 @@ Chaque navire :
 - `regimes_ordonnes`, `propulseurs` (0.5.0) : le serveur ne publie `regimes_ordonnes` que pour un navire à hélices
   nommées, et `propulseurs` que pour un navire qui en a ; un navire sans hélice nommée ni propulseur publie
   exactement l'état de la 0.4.0. La forme canonique les complète toujours de leur défaut.
+- `sonde`, `hsq`, `squat` (0.10.0) : publiés seulement pour un navire dans une zone qui a une profondeur ou une
+  bathymétrie (hauteurs d'eau finies) ; un navire dans une zone sans fond publie exactement l'état de la 0.9.0. Le
+  squat est une grandeur calculée (formule de Barrass), sans pilonnement réel avant J13 ; un navire échoué (`hsq` < 0,
+  alerte `echouage`) n'est pas arrêté physiquement avant le modèle de contact (J7). La forme canonique les complète de
+  leur défaut `null`.
 - `gite`, `p` (0.9.0) : publiés seulement pour un navire intégré en 4DDL (navire.toml `[roulis] ddl = 4` : KVLCC2,
   ferry d'Hiroshima, E-Flexer) ; un navire en 3DDL publie exactement l'état de la 0.8.0. La forme canonique les
   complète toujours de leur défaut 0.0. En 4DDL, `u`, `v`, `r`, `v_avant`, `v_arriere` et `vitesse_surface` sont
@@ -583,7 +599,8 @@ par le poste à partir de `u`, `v`, `r` et du cap de l'état.
 | ENTIER_MAX | 9007199254740991 | 2⁵³ − 1 : plus grand entier du protocole |
 | IMBRICATION_MAX | 32 | niveaux d'objets et de tableaux d'une trame, l'objet du message compris (les messages en emploient 5 au plus ; Godot 4.7.2 refuse au-delà d'environ 1 000, Python lit jusqu'à environ 10⁴) |
 | GENRES_BALISES | `laterale_babord`, `laterale_tribord`, `cardinale_nord`, `cardinale_est`, `cardinale_sud`, `cardinale_ouest`, `danger_isole`, `eaux_saines`, `speciale` | balisage AISM, région A |
-| ALERTES | `a_terre`, `hors_zone` | un point de la carène est dans une terre ; le milieu est hors de l'emprise |
+| ALERTES | `a_terre`, `hors_zone`, `echouage` | un point de la carène est dans une terre ; le milieu est hors de l'emprise ; hauteur sous quille négative (0.10.0) |
+| DECIMALES_FOND | 2 | décimales de `sonde`, `hsq` et `squat` dans l'état (0.10.0) |
 | ALARMES_MACHINE | `air_bas`, `lancement_refuse` | pression d'air de lancement sous le seuil d'alarme ; lancement refusé ou échoué (0.7.0) |
 
 ## 10. Bornes et contrôles du serveur
@@ -643,7 +660,12 @@ chiffres sortirait du domaine de lecture exacte (§ 4.4) y est écrit avec moins
 trames antérieures ont gagné les défauts des champs de la 0.7.0. Ajouts de la 0.9.0 : `etat_roulis` (état du serveur
 réel, scénario `essai_ferry_libre`, 30 s après un ordre de barre de 35° à tribord : `gite`, `p` ; valeurs
 d'illustration ensuite, non régénérées) et le refus `etat_gite_chaine` ; `etat_pas_variable` est régénéré (E-Flexer en
-4DDL) ; les formes canoniques des trames antérieures ont gagné les défauts `gite` et `p`. Essais : Python,
+4DDL) ; les formes canoniques des trames antérieures ont gagné les défauts `gite` et `p`. Ajouts de la 0.10.0 :
+`etat_petits_fonds` (état du serveur réel, scénario `essai_chenal_petits_fonds` : `sonde`, `hsq`, `squat` ; valeurs
+d'illustration ensuite), `etat_echouage` (alerte `echouage`, `hsq` négative, sans `squat` : valeurs d'illustration),
+`zone_bathymetrie` (zone d'illustration à grille de 3 × 3, un chenal) ; refus `etat_sonde_chaine`,
+`zone_bathymetrie_cotes_incompletes`, `zone_bathymetrie_grille_chaine` ; les formes canoniques des trames antérieures
+ont gagné les défauts `sonde`, `hsq`, `squat` (null) et `bathymetrie` (null). Essais : Python,
 `tests/noyau/test_exemples_protocole.py` (toutes les trames valides donnent exactement leur `lu`, toutes les
 invalides sont refusées, chaque nombre est dans le domaine de lecture exacte du § 4.4, et les messages que le
 serveur produit en service se relisent) ; GDScript, `phileas/tests/test_exemples_protocole.gd` (mêmes `lu`, nombres
@@ -657,7 +679,7 @@ rien relire par `json_strict.gd` — chaînes en octets UTF-8, nombres en motifs
 
 | Cahier (§ 4.4) | Protocole 0 | Suite |
 |---|---|---|
-| UDP en paquets binaires (`struct`) à 20–50 Hz | UDP en JSON à 10 Hz (`PERIODE_ETATS`) : un seul codage, lisible et testé des deux côtés par les mêmes trames ; le poste 2D interpole entre deux états. Un état fait environ 650 octets par navire (850 au plus pour un navire à deux lignes d'arbres et un propulseur, 0.5.0 ; 1 200 au plus pour un navire à deux lignes à pas variable, deux safrans séparés et trois propulseurs, 0.6.0 ; 0.7.0 : environ 80 octets de plus pour l'air de lancement et les alarmes, 90 pour les leviers et les modes de deux lignes) : au-delà d'une douzaine de navires (six de ces derniers), il ne tient plus dans un datagramme | choix de la version 0, à revoir avec le protocole enrichi du jalon J6 |
+| UDP en paquets binaires (`struct`) à 20–50 Hz | UDP en JSON à 10 Hz (`PERIODE_ETATS`) : un seul codage, lisible et testé des deux côtés par les mêmes trames ; le poste 2D interpole entre deux états. Un état fait environ 650 octets par navire (850 au plus pour un navire à deux lignes d'arbres et un propulseur, 0.5.0 ; 1 200 au plus pour un navire à deux lignes à pas variable, deux safrans séparés et trois propulseurs, 0.6.0 ; 0.7.0 : environ 80 octets de plus pour l'air de lancement et les alarmes, 90 pour les leviers et les modes de deux lignes ; 0.10.0 : 38 octets au plus pour `sonde`, `hsq` et `squat`, arrondis au centimètre pour cela, `squat` omis quand il est nul ; le ferry classe E-Flexer, à 1 189 octets en 0.9.0, atteint 1 216 octets en petits fonds : budget porté à 1 250 octets par navire, six navires de ce genre tiennent toujours dans un datagramme, 280 + 6 × 1 251 = 7 786 octets) : au-delà d'une douzaine de navires (six de ces derniers), il ne tient plus dans un datagramme | choix de la version 0, à revoir avec le protocole enrichi du jalon J6 |
 | Empreinte du paquet de zone vérifiée pour chaque client | Pas de paquet de zone en J1b : la zone synthétique est décrite en entier par le message `zone` | avec le premier paquet de zone (Calais) |
 | Description du navire : dimensions, postes de vue, feux | Dimensions, commandes et transmetteur seulement ; hélices nommées et propulseurs latéraux (0.5.0) ; type et pas des hélices, safrans nommés (0.6.0) ; pas inversé, air de lancement (0.7.0) | postes de vue et feux avec la vue 3D |
 | Rôles : passerelle (un navire), instructeur (tous droits), observateur | Tout client commande tout navire et règle l'environnement | avec la station instructeur |
