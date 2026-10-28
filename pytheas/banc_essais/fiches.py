@@ -563,6 +563,15 @@ def calculer_evitage(f: Fiche, journal=print) -> None:
                                f"{nombre(e.r_fin_deg_min, 1)} °/min établis ; 90° en {duree(e.temps_90)}, 180° en "
                                f"{duree(e.temps_180)}", True))
     f.valeurs["evitage_r_deg_min"] = e.r_fin_deg_min
+    if f.navire == EFLEXER:          # 0.13.1 : crabe en lignes opposées (E4-13, observation ETDEL)
+        journal("    crabe en lignes opposées…")
+        for x in (0.2, 1.0):
+            c = j4.crabe_eflexer(x, -x)
+            f.propulseurs.append(Ligne(f"Lignes opposées, bâbord +{nombre(100 * x, 0)} %, tribord "
+                                       f"−{nombre(100 * x, 0)} %, propulseurs à 0",
+                                       f"erre {nombre(c.u, 2)} nœud, {nombre(c.r, 1)} °/min à "
+                                       f"{nombre(ref.E4_13_DUREE_S / 60, 0)} min", True))
+            f.valeurs[f"crabe_{round(100 * x)}_u_noeuds"] = c.u
 
 
 # --- Girations et zig-zags -----------------------------------------------------------------------------------------------
@@ -729,7 +738,7 @@ def calculer_arrets(f: Fiche, journal=print) -> None:
     navire, Lpp = f.navire, f.dimensions["Lpp"]
     journal("    arrêt d'urgence (En avant toute → En arrière toute)…")
     serie, t_inv = arret_urgence(navire)
-    ordre = ("En arrière toute (levier −100 %, pas −62 %)" if navire == EFLEXER else
+    ordre = (f"En arrière toute (levier −100 %, pas {nombre(100 * ref.EFLEXER_PAS_ARRIERE, 0)} %)" if navire == EFLEXER else
              f"En arrière toute ({nombre(-(ref.KVLCC2_ARRIERE_TOUTE_TR_MIN if navire == KVLCC2 else ref.FERRY_ARRIERE_TOUTE_TR_MIN), 1)} tr/min)")
     a = _arret_depuis(serie, "Arrêt d'urgence (crash stop)", ordre, Lpp)
     f.arrets.append(a)

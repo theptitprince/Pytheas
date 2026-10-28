@@ -5,7 +5,7 @@
 
 **La physique d'abord : un navire qui répond comme le vrai, puis la passerelle autour.**
 
-![Version](https://img.shields.io/badge/version-0.13.0-2ea44f)
+![Version](https://img.shields.io/badge/version-0.13.1-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DDL-013243?logo=numpy&logoColor=white)
@@ -39,7 +39,7 @@ passerelle et transmettent les commandes, sur un ou plusieurs écrans, sur un ou
 
 Principe technique : **Python calcule, Godot affiche.** Tout passe par le réseau, même sur un seul PC.
 
-Version actuelle : 0.13.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
+Version actuelle : 0.13.1 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
 
 | Carte 2D et conning (KVLCC2 dans le chenal dragué) | Passerelle 3D et mini-carte ECDIS (ferry E-Flexer) |
 |---|---|
@@ -90,7 +90,7 @@ Première zone prévue : Calais. Navire de validation : KVLCC2. Premier navire j
 | **J5 Petits fonds** | Corrections h/d de la coque, du sillage, de la succion et de la résistance (Kijima, Ankudinov, Amin et Hasegawa, Lackenby), squat de Barrass ; zone d'essai : chenal dragué balisé et petits fonds ; sonde, hauteur sous quille et squat au conning, isobathes et sondes sur la carte | **livré (0.10.0)**, à valider : KVLCC2 plus stable de route et au diamètre tactique doublé à h/T = 1,2, giration du ferry d'Hiroshima en petits fonds à ±10 % du calcul publié ; écart consigné sur la perte de vitesse |
 | **J12a Passerelle 3D (zone d'essai)** | Vue 3D de la timonerie et des ailerons, regard sur 360°, jour, crépuscule, nuit, brume ; feux selon leur rythme et leur portée, bouées, amers, alignement ; port fictif de la zone d'essai ; mini-carte et pupitre en incrustation | **livré (0.11.0)**, à valider |
 | **J5b Fiches des navires** | Une fiche PDF de manœuvre par navire joué (KVLCC2, ferry d'Hiroshima, E-Flexer), générée par le banc d'essais : résumé façon affiche de timonerie, puis livret de manœuvre (vitesses par position, machine, girations, arrêts, zig-zags, petits fonds, squat) ; valeurs du simulateur, estimations marquées | **livré (0.12.0)**, à valider ; vent de travers limite non calculé |
-| **J6a Poste instructeur et cabines** | Pytheas (serveur et poste instructeur qu'il ouvre lui-même, avec une clé secrète) séparé de Phileas (cabine élève) ; l'instructeur choisit la zone, place les navires d'un clic sur la carte, les attribue aux cabines, règle l'environnement et l'heure de début, lance, met en pause, arrête, enregistre ou charge un scénario ; plusieurs navires joués, une cabine par navire, plusieurs fenêtres par cabine (tout-en-un, ECDIS, conning, vue 3D) ; contacts : échouage, abordage, défense surchargée ou ouvrage heurté figent le navire, libéré par l'instructeur ; défenses physiques, ducs-d'Albe et bassin d'évitage au Port de la Rade ; propulseurs d'étrave à commande commune ; construction en deux dossiers | **livré (0.13.0)**, à valider |
+| **J6a Poste instructeur et cabines** | Pytheas (serveur et poste instructeur qu'il ouvre lui-même, avec une clé secrète) séparé de Phileas (cabine élève) ; l'instructeur choisit la zone, place les navires d'un clic sur la carte, les attribue aux cabines, règle l'environnement et l'heure de début, lance, met en pause, arrête, enregistre ou charge un scénario ; plusieurs navires joués, une cabine par navire, plusieurs fenêtres par cabine (tout-en-un, conning, vue 3D ; ECDIS et radar à venir) ; contacts : échouage, abordage, défense surchargée ou ouvrage heurté figent le navire, libéré par l'instructeur ; défenses physiques, ducs-d'Albe et bassin d'évitage au Port de la Rade ; propulseurs d'étrave à commande commune ; construction en deux dossiers | **livré (0.13.0)**, à valider |
 | J6b et au-delà | Calais schématique, manettes aux cabines, champs façon Windy, mouillage, capteurs, radar, 3D améliorée, trafic, station instructeur complète, multi-écrans, Gnomon | à venir |
 
 Chaque jalon livre une version utilisable et testée ; la physique est validée par des essais chiffrés
@@ -181,7 +181,7 @@ commandes), **vue 3D** (passerelle seule, pupitre par Tab) ; radar : à venir. E
 
 ```powershell
 Phileas.exe -- --serveur 192.168.1.10 --navire eflexer --role vue3d
-godot --path phileas -- --navire eflexer --role ecdis        (développement)
+godot --path phileas -- --navire eflexer --role conning      (développement)
 ```
 
 Plusieurs fenêtres peuvent suivre le même navire (vue 3D sur un écran, ECDIS sur un autre) : toutes peuvent donner

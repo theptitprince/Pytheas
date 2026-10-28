@@ -7,7 +7,7 @@ attendues viennent des publications et de la note (`references`, bloc « Jalon J
 testés. Interfaces dont se sert ce module :
 
 - ordres « regime » / « regime_<nom> » en tr/s, **négatifs en arrière** (hélices à pas fixe) ; « pas_<nom> » en
-  fraction de P_D_max, **négatif en pas inversé** jusqu'à −0,62 (E-Flexer) ; « barre », « barre_<nom> »,
+  fraction de P_D_max, **négatif en pas inversé** jusqu'à −1,0 (E-Flexer, 0.13.1) ; « barre », « barre_<nom> »,
   « propulseur_<nom> » (registre 0.6.0) ; mode de l'E-Flexer : ordre « mode_<nom> » (registre J4 : 0 combiné,
   1 manœuvre, codes `protocole.MODE_COMBINE` et `MODE_MANOEUVRE`), cherché dans les commandes du modèle (`ordres_mode`) ;
 - régime réel de chaque hélice : `ctx["helices"][i]["n_P"]` (tr/s, signé) ; poussée `T` ; pas réel : actionneur

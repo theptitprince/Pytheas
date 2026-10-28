@@ -53,6 +53,7 @@ ECARTS_CONSIGNES_J4 = frozenset({
     "test_E4_8_chute_au_moulinet",                # chute au moulinet en 13,7 s
     "test_E4_8_douze_lancements_alternes",        # 5 lancements sur 12 en inversant une machine qui tourne
     "test_E4_8_montee_en_charge_90_100",          # montée en charge plafonnée à 72,1 tr/min
+    "test_E4_10_regime_tenu_en_arriere_toute_a_24_noeuds",   # 0.13.1 : régime à 89,3 % (poussée arrière 1:1)
 })
 
 
@@ -611,6 +612,62 @@ def essai_E4_9(cas: str):
     return mesures, [Trace(f"evitage_{cas}", e.serie, "manoeuvre", titre)]
 
 
+# --- E4-13 : crabe de l'E-Flexer en lignes opposées (0.13.1, observation ETDEL) ---------------------------------------
+@dataclass(frozen=True)
+class Crabe:
+    """Relevé d'un essai de crabe : leviers (mode manœuvre), série, vitesses (nœuds) et taux de giration (°/min) à la
+    fin, |u| maximal de E4_13_DEBUT_S à la fin (nœuds), poussées par ligne (kN) à la fin."""
+
+    babord: float
+    tribord: float
+    serie: ar.Serie
+    u: float
+    v: float
+    r: float
+    u_max_etabli: float
+    poussees: tuple[float, ...]
+
+
+@functools.cache
+def crabe_eflexer(babord: float, tribord: float) -> Crabe:
+    """E-Flexer stoppé (pas nul établi, `eflexer_au_repos`), leviers `babord` et `tribord` du mode manœuvre donnés à
+    t = 0, barre 0, propulseurs à 0, tenus E4_13_DUREE_S (eau profonde, sans vent ni courant)."""
+    etat, _ = eflexer_au_repos(None, 0.0)
+    ordres = ordres_cpp(EFLEXER, {"babord": babord, "tribord": tribord})
+    serie = ar.simuler(modele(EFLEXER), ar.avec_vitesses(etat, 0.0), [(0.0, ordres)], ref.E4_13_DUREE_S, env(EFLEXER),
+                       sonder_tous=50, essai="crabe E-Flexer")
+    nu = serie.rec.nu
+    etabli = serie.t >= ref.E4_13_DEBUT_S
+    return Crabe(babord, tribord, serie, float(nu[-1, 0]) / NOEUD, float(nu[-1, 1]) / NOEUD,
+                 math.degrees(float(nu[-1, 5])) * 60.0, float(np.max(np.abs(nu[etabli, 0]))) / NOEUD,
+                 tuple(float(x) / 1000.0 for x in serie.T[-1]))
+
+
+def essai_E4_13():
+    mesures, traces = [], []
+    seuil = ref.E4_13_U_MAX_NOEUDS
+    for x in ref.E4_13_LEVIERS:
+        for babord, tribord in ((x, -x), (-x, x)):
+            c = crabe_eflexer(babord, tribord)
+            cas = f"bâbord {_s(100 * babord, 0)} %, tribord {_s(100 * tribord, 0)} %"
+            mesures += [
+                Mesure(f"{cas} : |u| maximal de {_n(ref.E4_13_DEBUT_S / 60, 0)} à {_n(ref.E4_13_DUREE_S / 60, 0)} min",
+                       f"{_n(c.u_max_etabli)} nœud", f"< {_n(seuil, 1)} nœud", "observation ETDEL",
+                       c.u_max_etabli < seuil),
+                Mesure(f"{cas} : v ; r ; poussées à {_n(ref.E4_13_DUREE_S / 60, 0)} min",
+                       f"{_s(c.v)} nœud ; {_s(c.r, 1)} °/min ; " + " / ".join(f"{_s(T, 0)}" for T in c.poussees)
+                       + " kN"),
+            ]
+            if babord > 0.0:
+                traces.append(Trace(f"crabe_{round(100 * x)}", c.serie, "manoeuvre",
+                                    f"E-Flexer : crabe, bâbord +{round(100 * x)} %, tribord −{round(100 * x)} %"))
+    seule = crabe_eflexer(0.2, 0.0)
+    mesures.append(Mesure("bâbord +20 % seul : u à la fin", f"{_s(seule.u)} nœuds",
+                          f"> {_n(ref.E4_13_U_MIN_LIGNE_SEULE_NOEUDS, 1)} nœud", "observation ETDEL",
+                          seule.u > ref.E4_13_U_MIN_LIGNE_SEULE_NOEUDS))
+    return mesures, traces
+
+
 # --- E4-10 : pas variable et modes de l'E-Flexer ---------------------------------------------------------------------
 def p_d_max() -> float:
     return float(donnees(EFLEXER)["helices"][0]["P_D_max"])
@@ -668,7 +725,8 @@ def essai_E4_10_avant_arriere():
                    _pc(tol), dans(vitesse, ref.E4_10_VITESSE_PAS, tol)),
             Mesure(f"{cas} : régime de ligne minimal", f"{_n(100 * n_min, 1)} %",
                    f"≥ {_n(100 * (1 - ref.E4_10_ECART_MANOEUVRE), 0)} %", "IACS UR M3 (cible)",
-                   n_min >= 1.0 - ref.E4_10_ECART_MANOEUVRE),
+                   n_min >= 1.0 - ref.E4_10_ECART_MANOEUVRE,
+                   "test_E4_10_regime_tenu_en_arriere_toute_a_24_noeuds" if noeuds > 0.0 else None),
         ]
         if noeuds > 0.0:
             attendu = p_d_max() / ref.E4_10_VITESSE_PAS
@@ -700,7 +758,7 @@ def essai_E4_10_modes():
         ]
     # Combinateur : paliers de levier, régime minimal de 70 %.
     etat, ordres = eflexer_au_repos("combine", 0.0)
-    paliers = (0.0, 0.3, 0.6, 1.0, 0.0, -0.3, -0.62, 0.0)
+    paliers = (0.0, 0.3, 0.6, 1.0, 0.0, -0.3, ref.EFLEXER_PAS_ARRIERE, 0.0)
     programme = [(90.0 * k, {**ordres, **ordres_levier(EFLEXER, p)}) for k, p in enumerate(paliers)]
     serie = ar.simuler(modele(EFLEXER), etat, programme, 720.0, env(EFLEXER), cinematique=True, sonder_tous=5)
     n = np.min(serie.n_P, axis=1) / regime_nominal()
@@ -772,7 +830,7 @@ def essai_E4_11(navire: str):
         ordres, duree, texte = ordres_fpp(FERRY, -ref.FERRY_ARRIERE_TOUTE_TR_MIN * TR_MIN), 1200.0, "−134,7 tr/min"
     else:
         etat = ar.preparer(m, m.etat_initial(), ordres_levier(EFLEXER, 0.0), 300.0, e)
-        ordres, duree, texte = ordres_levier(EFLEXER, ref.EFLEXER_PAS_ARRIERE), 1200.0, "pas −0,62"
+        ordres, duree, texte = ordres_levier(EFLEXER, ref.EFLEXER_PAS_ARRIERE), 1200.0, "pas −1,0"
     s = ar.simuler(m, etat, [(0.0, ordres)], duree, e, sonder_tous=10, essai="marche arrière")
     rec = s.rec
     u = rec.nu[:, 0]
@@ -866,7 +924,7 @@ DEFINITIONS: tuple[DefinitionEssai, ...] = (
                     _S_NOTE, lambda: essai_E4_11(FERRY)),
     DefinitionEssai(EFLEXER, "E4-7", "arret", "Arrêt d'urgence depuis 22,4 nœuds, pas tout en arrière",
                     _S_OMI + " ; " + _S_NOTE, essai_E4_7),
-    DefinitionEssai(EFLEXER, "E4-11", "marche_arriere", "Marche arrière établie (pas −0,62 depuis l'arrêt)",
+    DefinitionEssai(EFLEXER, "E4-11", "marche_arriere", "Marche arrière établie (pas −1,0 depuis l'arrêt)",
                     _S_NOTE, lambda: essai_E4_11(EFLEXER)),
     DefinitionEssai(EFLEXER, "E4-10", "modes", "Pas variable : En avant toute → En arrière toute",
                     "IACS UR M3 ; " + _S_NOTE, essai_E4_10_avant_arriere),
@@ -876,6 +934,8 @@ DEFINITIONS: tuple[DefinitionEssai, ...] = (
                     _S_NOTE, lambda: essai_E4_9("eflexer_propulseurs")),
     DefinitionEssai(EFLEXER, "E4-9", "evitage", "Évitage sur place, propulseurs et hélices opposées",
                     _S_NOTE, lambda: essai_E4_9("eflexer_helices_opposees")),
+    DefinitionEssai(EFLEXER, "E4-13", "crabe", "Crabe en lignes opposées (±20, ±50, ±100 %), mode manœuvre",
+                    "observation ETDEL du 28/10/2026 ; " + _S_NOTE, essai_E4_13),
 )
 GROUPES = tuple(dict.fromkeys(d.groupe for d in DEFINITIONS))
 

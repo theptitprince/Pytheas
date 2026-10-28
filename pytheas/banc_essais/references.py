@@ -500,9 +500,9 @@ E4_6_REGIME_ESSAI = -10.36
 E4_6_CIBLES = {"X/L": 4.05, "Y/L": 0.70}
 E4_6_TOLERANCE = 0.15
 
-# E4-7 : arrêt d'urgence de l'E-Flexer, pas tout en arrière : −0,62 × P_D_max (note J4 § 5.4, ESTIME : défaut de la
-# question 8), depuis la vitesse d'essai ; fourchette Circ.1053 « ferry ».
-EFLEXER_PAS_ARRIERE = -0.62
+# E4-7 : arrêt d'urgence de l'E-Flexer, pas tout en arrière : −1,0 × P_D_max (0.13.1, observation ETDEL : pas de 0 à
+# 100 % dans les deux sens en mode manœuvre ; −0,62 en J4), depuis la vitesse d'essai ; fourchette Circ.1053 « ferry ».
+EFLEXER_PAS_ARRIERE = -1.0
 E4_7_Y_MAX = 0.3                # |y_s|/L, ESTIME du banc (symétrie : déviation faible), même borne que E4-4
 
 # E4-8 : machine du KVLCC2 (note J4 § 4.2 et § 7). Tolérance ±10 % sur les durées.
@@ -557,6 +557,19 @@ E4_12_TAUX_DEG_MIN = 10.0
 E4_12_MOMENT = -8.2e6
 E4_12_DEMI_VIE_S = 20.0 * 60.0
 E4_12_TOLERANCE = 0.20
+
+# E4-13 : crabe de l'E-Flexer en lignes opposées (0.13.1, observation ETDEL du 28/10/2026, mode manœuvre : « mettre 20%
+# en avant fait avancer. Mais si sur l'autre ligne d'arbre on met 20% en arrière, on avance pas, juste on fait
+# craber »). Navire stoppé en eau profonde, sans vent ni courant, barre 0, propulseurs à 0, ordres donnés à t = 0.
+# Critère (ESTIME du banc, chiffré pour l'observation d'ETDEL) : |u| < 0,3 nœud de 3 à 10 min après l'ordre. 0,3 nœud
+# = 0,15 m/s, soit 28 m en 3 min (0,13 L) : sous le dixième de l'erre d'une ligne seule à +20 % (4 nœuds), au niveau de
+# la résolution d'un loch Doppler en manœuvre (0,1 nœud) multipliée par trois. Une ligne seule à +20 % doit avancer :
+# u > 1 nœud à 10 min (ESTIME, net au loch).
+E4_13_LEVIERS = (0.2, 0.5, 1.0)
+E4_13_U_MAX_NOEUDS = 0.3
+E4_13_DEBUT_S = 180.0
+E4_13_DUREE_S = 600.0
+E4_13_U_MIN_LIGNE_SEULE_NOEUDS = 1.0
 
 # E4-9 : évitage sur place ; critère de non-divergence du banc (ESTIME) : la vitesse de giration se stabilise (écart
 # relatif sur la dernière minute au plus 5 %).

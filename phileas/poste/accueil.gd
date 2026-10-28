@@ -3,8 +3,8 @@
 # Ouvert par le poste quand Phileas est lancé sans aucune option (double-clic sur Phileas.exe). Étape 1 : adresse et
 # port TCP du serveur (défaut 127.0.0.1 et le port du protocole ; dernière adresse gardée dans fichier_reglages, sauf
 # --sans-reglages), bouton « Se connecter ». Étape 2, session établie : navires attribués à une cabine par l'instructeur
-# (salle.cabines, avec le nombre de fenêtres qui les suivent déjà), rôle de la fenêtre (tout-en-un, ECDIS, conning,
-# vue 3D ; radar : à venir, grisé), bouton « Embarquer ». Sans navire attribué, l'écran le dit et attend la salle
+# (salle.cabines, avec le nombre de fenêtres qui les suivent déjà), rôle de la fenêtre (tout-en-un, conning, vue 3D ;
+# ECDIS et radar : à venir, grisés), bouton « Embarquer ». Sans navire attribué, l'écran le dit et attend la salle
 # suivante. Rien n'est calculé ici : le poste se connecte (connexion_demandee) et demande le navire (embarquement_demande).
 class_name Accueil
 extends Control
@@ -19,11 +19,11 @@ signal connexion_demandee(adresse: String, port: int)
 ## Navire et rôle choisis : le poste demande le navire et prend la disposition du rôle.
 signal embarquement_demande(navire: String, role: String)
 
-## Rôles proposés, dans l'ordre (radar : à venir, non disponible).
+## Rôles proposés, dans l'ordre (ECDIS et radar : à venir, non disponibles).
 const ROLES: Array[Array] = [
 	[Protocole.FENETRE_TOUT_EN_UN, "Tout-en-un (carte, conning, commandes ; F3 : passerelle 3D)"],
-	[Protocole.FENETRE_ECDIS, "ECDIS (carte seule, sans commandes)"],
-	[Protocole.FENETRE_CONNING, "Conning et commandes"],
+	[Protocole.FENETRE_ECDIS, "ECDIS (à venir)"],
+	[Protocole.FENETRE_CONNING, "Conning (pupitre et indicateurs)"],
 	[Protocole.FENETRE_VUE3D, "Vue 3D (passerelle ; Tab : pupitre)"],
 	[Protocole.FENETRE_RADAR, "Radar (à venir)"],
 ]
@@ -106,7 +106,7 @@ func _ready() -> void:
 	_roles = OptionButton.new()
 	for i in ROLES.size():
 		_roles.add_item(ROLES[i][1], i)
-		_roles.set_item_disabled(i, ROLES[i][0] == Protocole.FENETRE_RADAR)
+		_roles.set_item_disabled(i, ROLES[i][0] == Protocole.FENETRE_RADAR or ROLES[i][0] == Protocole.FENETRE_ECDIS)
 	_etape_navire.add_child(_roles)
 	_bouton_embarquer = Button.new()
 	_bouton_embarquer.text = "Embarquer"

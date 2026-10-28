@@ -17,6 +17,21 @@ dans `phileas/project.godot`, dans les deux README et ici.
 
 ---
 
+## 0.13.1 — 28/10/2026 — E-Flexer : lignes d'arbres en mode manœuvre
+
+- **Pas symétrique en mode manœuvre** (observation ETDEL) : levier −x → pas arrière x % de P_D_max, de 0 à 100 % dans
+  les deux sens (au lieu de 62 % au plus en arrière). Le mode combiné garde sa table.
+- **Poussée arrière à l'égal de l'avant** (ESTIME, calé sur l'observation ETDEL : rapport avant/arrière « quasi 1:1 »
+  en manœuvre) : nouvelle loi du pas inversé par symétrie à chaque pas (`loi_pas_arriere = "symetrie"`, clé de
+  `[[helices]]`), sans pénalité de profil, charge en arrière bornée comme en avant. Propre à l'E-Flexer ; les autres
+  navires sont inchangés au bit près. Une ligne à +20 % et l'autre à −20 % font maintenant craber le navire sans erre
+  (0,03 nœud en avant au lieu de 2,5) ; idem à ±50 et ±100 %. Une ligne seule à +20 % fait toujours avancer.
+- Propulseurs d'étrave inchangés. Fiche de manœuvre de l'E-Flexer régénérée.
+- **Fenêtre conning** (remarque d'ETDEL) : le pupitre en grand au centre, le conning à droite ; le panneau de
+  commandes en texte n'y est plus.
+- **Rôle ECDIS « à venir »**, comme le radar : la fenêtre ECDIS de la 0.13.0 n'était qu'une carte (avec le pupitre) ;
+  le vrai ECDIS viendra dans un jalon ultérieur. Rôles disponibles : tout-en-un, conning, vue 3D.
+
 ## 0.13.0 — 28/10/2026 — J6a : poste instructeur, cabines, contacts, accostage
 
 - **Pytheas et Phileas séparés** (décision d'ETDEL du 28/10/2026). Pytheas = le serveur et le **poste instructeur**,

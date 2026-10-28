@@ -3,10 +3,10 @@
 # J6a (0.13.0) : Phileas est la cabine élève seulement : conduite (barre, machines, propulseurs) et affichage. La
 # pause, l'accélération, l'environnement et la préparation de l'exercice appartiennent au poste instructeur
 # (instructeur/instructeur.tscn), ouvert par le serveur ; le panneau E et le choix du scénario sont retirés.
-# Rôle de la fenêtre (--role ; écran d'accueil sans option) : tout_en_un (défaut, disposition ci-dessous), ecdis
-# (carte et panneau de manœuvre, sans commandes ni conning : la fenêtre ne donne aucun ordre), conning (conning et
-# commandes sur toute la fenêtre), vue3d (passerelle 3D, pupitre vu du haut par Tab, mini-carte F4) ; radar : rôle à
-# venir, non disponible. Le navire suivi est celui que le serveur attribue à la session (bienvenue, salle, accusé
+# Rôle de la fenêtre (--role ; écran d'accueil sans option) : tout_en_un (défaut, disposition ci-dessous), conning
+# (0.13.1, demande d'ETDEL : le pupitre en grand au centre, le conning à droite, sans le panneau de commandes), vue3d
+# (passerelle 3D, pupitre vu du haut par Tab, mini-carte F4) ; ecdis et radar : rôles à venir (0.13.1 : l'ECDIS de la
+# 0.13.0, simple carte, n'en était pas un), la fenêtre le dit et ne donne aucun ordre. Le navire suivi est celui que le serveur attribue à la session (bienvenue, salle, accusé
 # d'un message cabine) : --navire, sinon le premier navire attribué à une cabine ; plusieurs fenêtres peuvent suivre
 # le même navire (le serveur applique leurs ordres dans l'ordre d'arrivée). Bandeau : état de l'exercice
 # (préparation, en cours, pause) ; commandes actives seulement exercice en cours, navire non figé ; navire figé :
@@ -166,6 +166,8 @@ var version_exportee := OS.has_feature("template")
 @onready var _indicateur: IndicateurEnvironnement = %IndicateurEnvironnement
 @onready var _bandeau_alerte: PanelContainer = %BandeauAlerte
 @onready var _pupitre: Pupitre = %Pupitre
+var _console: Control = null          # fenêtre conning : console où le pupitre est agrandi (créée au besoin)
+var _couverture: ColorRect = null     # rôles à venir : fond uni sur la carte (créé au besoin)
 @onready var _fenetre_touches: FenetreTouches = %FenetreTouches
 
 ## Table des touches du poste (relue de user://touches.cfg au démarrage).
@@ -348,9 +350,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		executer(action)
 
 
-## Exécute une action de la table des touches ; une fenêtre ECDIS ne donne aucun ordre au navire.
+## Exécute une action de la table des touches ; une fenêtre d'un rôle à venir (ECDIS, radar) ne donne aucun ordre.
 func executer(action: String) -> void:
-	if role == Protocole.FENETRE_ECDIS and est_ordre(action):
+	if role_a_venir(role) and est_ordre(action):
 		return
 	match action:
 		"barre_babord_1":
@@ -661,16 +663,17 @@ func _rafraichir_connexion() -> void:
 
 	var attente_navire := etat == ClientPytheas.ETABLIE and _client.navire_conduit.is_empty() \
 			and _accueil == null
-	message.visible = (etat != ClientPytheas.ETABLIE or attente_navire or role == Protocole.FENETRE_RADAR) \
+	message.visible = (etat != ClientPytheas.ETABLIE or attente_navire or role_a_venir(role)) \
 			and not _quitte and (_accueil == null or not _accueil.visible)
 	if not message.visible:
 		return
 	var titre := %TitreMessage as Label
 	var detail := %DetailMessage as Label
-	if role == Protocole.FENETRE_RADAR:
-		titre.text = "Rôle radar : à venir"
+	if role_a_venir(role):
+		titre.text = "Rôle %s : à venir" % texte_role(role).trim_suffix(" (à venir)")
 		detail.text = ("Le client radar (vidéo brute calculée par le serveur, ARPA) viendra avec les jalons J8 et " +
-				"suivants.\nRôles disponibles : tout_en_un, ecdis, conning, vue3d (option --role).")
+				"suivants." if role == Protocole.FENETRE_RADAR else "La fenêtre ECDIS (carte électronique et ses " +
+				"fonctions) viendra dans un jalon ultérieur.") + "\nRôles disponibles : tout_en_un, conning, vue3d."
 		return
 	if attente_navire:
 		titre.text = "En attente d'un navire"
@@ -1015,11 +1018,11 @@ func _lier_navire() -> void:
 
 
 ## Commandes actives : session établie, navire décrit, exercice en cours (salle ; un serveur sans salle compte comme
-## en cours) et navire non figé ; jamais dans une fenêtre ECDIS.
+## en cours) et navire non figé ; jamais dans une fenêtre d'un rôle à venir (ECDIS, radar).
 func _activer_commandes() -> void:
 	var en_cours := _salle == null or _salle.en_cours()
 	_commandes.activer(_client.session_etablie() and _description != null and en_cours and not _commandes_figees
-			and role != Protocole.FENETRE_ECDIS)
+			and not role_a_venir(role))
 
 
 ## État de l'exercice dans le bandeau : préparation, en cours, pause ; navire suivi et sa cabine.
@@ -1072,7 +1075,7 @@ static func texte_figeage(navire: Protocole.EtatNavire) -> String:
 static func texte_role(nom_role: String) -> String:
 	match nom_role:
 		Protocole.FENETRE_ECDIS:
-			return "ECDIS"
+			return "ECDIS (à venir)"
 		Protocole.FENETRE_CONNING:
 			return "conning"
 		Protocole.FENETRE_VUE3D:
@@ -1082,18 +1085,26 @@ static func texte_role(nom_role: String) -> String:
 	return "tout-en-un"
 
 
-## Disposition selon le rôle de la fenêtre : tout_en_un (tout), ecdis (carte et panneau de manœuvre), conning
-## (conning et commandes sur toute la fenêtre), vue3d (passerelle 3D seule, pupitre par Tab, mini-carte par F4).
+## Rôles à venir (0.13.1) : ECDIS et radar ; la fenêtre affiche un message et ne donne aucun ordre.
+static func role_a_venir(nom_role: String) -> bool:
+	return nom_role == Protocole.FENETRE_ECDIS or nom_role == Protocole.FENETRE_RADAR
+
+
+## Disposition selon le rôle de la fenêtre : tout_en_un (tout), conning (pupitre en grand dans la console, conning à
+## droite, sans panneau de commandes), vue3d (passerelle 3D seule, pupitre par Tab, mini-carte par F4) ; ecdis et
+## radar, à venir : message seul (carte non dessinée, sans pupitre ni panneaux).
 func appliquer_role(nom_role: String) -> void:
 	role = nom_role
 	_client.fenetre = nom_role
 	var panneau := get_node("Disposition/Corps/Panneau") as Control
-	var carte_visible := nom_role != Protocole.FENETRE_CONNING
-	_carte.visible = carte_visible
-	_manoeuvre.visible = nom_role == Protocole.FENETRE_TOUT_EN_UN or nom_role == Protocole.FENETRE_ECDIS
-	panneau.visible = nom_role == Protocole.FENETRE_TOUT_EN_UN or nom_role == Protocole.FENETRE_CONNING
-	panneau.size_flags_horizontal = Control.SIZE_EXPAND_FILL if nom_role == Protocole.FENETRE_CONNING \
-			else Control.SIZE_FILL
+	var conning := nom_role == Protocole.FENETRE_CONNING
+	var a_venir := role_a_venir(nom_role)
+	_carte.visible = not conning
+	_couvrir_carte(a_venir)
+	_manoeuvre.visible = nom_role == Protocole.FENETRE_TOUT_EN_UN
+	panneau.visible = nom_role == Protocole.FENETRE_TOUT_EN_UN or conning
+	_commandes.visible = not conning
+	_placer_pupitre(conning, a_venir)
 	if nom_role == Protocole.FENETRE_VUE3D and not mode_passerelle:
 		basculer_passerelle(true)
 	elif nom_role != Protocole.FENETRE_VUE3D and nom_role != Protocole.FENETRE_TOUT_EN_UN and mode_passerelle:
@@ -1102,6 +1113,45 @@ func appliquer_role(nom_role: String) -> void:
 	_mini_carte.etiquettes_navires = true
 	get_window().title = "Phileas — %s" % texte_role(nom_role)
 	_activer_commandes()
+
+
+## Rôles à venir : un fond uni couvre la carte et ses incrustations ; le bandeau d'alerte, les notifications et le
+## message restent au-dessus.
+func _couvrir_carte(couvrir: bool) -> void:
+	if couvrir and _couverture == null:
+		_couverture = ColorRect.new()
+		_couverture.name = "Couverture"
+		_couverture.color = Habillage.FOND
+		_couverture.mouse_filter = Control.MOUSE_FILTER_STOP
+		_couverture.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_carte.add_child(_couverture)
+		_carte.move_child(_couverture, (%BandeauAlerte as Control).get_index())
+	if _couverture != null:
+		_couverture.visible = couvrir
+
+
+## Pupitre : dans la console de la fenêtre conning (agrandi, toujours affiché), sinon sur la carte (Tab) ; masqué
+## pour les rôles à venir.
+func _placer_pupitre(conning: bool, a_venir: bool) -> void:
+	if conning and _console == null:
+		_console = Control.new()
+		_console.name = "Console"
+		_console.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_console.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_console.clip_contents = true
+		var corps := get_node("Disposition/Corps")
+		corps.add_child(_console)
+		corps.move_child(_console, 0)
+		_console.resized.connect(_pupitre.placer)
+	if _console != null:
+		_console.visible = conning
+	var parent: Control = _console if conning else _carte
+	if _pupitre.get_parent() != parent:
+		_pupitre.reparent(parent, false)
+	_pupitre.plein = conning
+	_pupitre.visible = conning or (_pupitre.affiche and not a_venir)
+	_pupitre.placer()
+	_placer_notification()
 
 
 ## Écran d'accueil (Phileas lancé sans option) : adresse du serveur, puis navire et rôle.

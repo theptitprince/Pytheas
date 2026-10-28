@@ -6,10 +6,10 @@ serveur (Pytheas.exe, dossier Pytheas). Ce dossier se copie tel quel sur un autr
 Lancement
 - Double-clic sur Phileas.exe : ecran d'accueil. Donner l'adresse du serveur (127.0.0.1 sur le meme PC) et son
   port TCP (47300 par defaut), puis choisir un navire parmi ceux que l'instructeur a attribues aux cabines, et le
-  role de la fenetre : tout-en-un, ECDIS, conning ou vue 3D (radar : a venir).
+  role de la fenetre : tout-en-un, conning (pupitre et indicateurs) ou vue 3D (ECDIS et radar : a venir).
 - En ligne de commande :
     Phileas.exe -- --serveur 192.168.1.10 --port-tcp 47300 --navire eflexer --role vue3d
-  Plusieurs fenetres peuvent suivre le meme navire (par exemple une vue 3D et un ECDIS sur deux ecrans) : toutes
+  Plusieurs fenetres peuvent suivre le meme navire (par exemple une vue 3D et un conning sur deux ecrans) : toutes
   peuvent donner des ordres, le dernier recu l'emporte.
 
 Pare-feu : le PC du serveur doit laisser passer les ports TCP et UDP du serveur (47300 et 47301 par defaut).

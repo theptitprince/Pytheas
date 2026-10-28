@@ -226,11 +226,13 @@ limiteur_couple = [0.2, 0.8]
 # du MAN 48/60CR, moteur de même classe, note § 4.4).
 pente_regime_fraction_s = 0.02
 # Modes (note § 5.1 à 5.3, question 7, réponses par défaut) : mode manœuvre au port à 100 % du régime (CRPM de Berg,
-# Coastal Inspiration), le levier ne commande que le pas (x en avant, 0,62·x en arrière) ; mode combiné en route.
+# Coastal Inspiration), le levier ne commande que le pas (x en avant, x en arrière, 0.13.1) ; mode combiné en route.
 # Ordre « mode_<nom> » : 0 combiné, 1 manœuvre ; mode_defaut faute d'ordre.
 regime_manoeuvre_fraction = 1.0
 mode_defaut = "manoeuvre"
-pas_arriere_levier = -0.62     # ESTIME, note § 5.4 (pas arrière maximal, fraction de P_D_max)
+# Pas symétrique (0.13.1, observation ETDEL du 28/10/2026 : « en vrai, le pas va de 0 a 100 en manoeuvre ») : levier
+# −x → pas −x·P_D_max ; remplace −0,62 (ESTIME, note J4 § 5.4). Note docs/recherches/eflexer_pas_symetrique.md.
+pas_arriere_levier = -1.0      # observation ETDEL (pas arrière maximal en mode manœuvre, fraction de P_D_max)
 # Combinateur (ESTIME, note § 5.2) : levier de −1 à +1 ; régime d'arbre (fraction) et pas (fraction de P_D_max).
 #   0 : 70 % (régime minimal MaK en combinateur, LU), pas nul (Stop : poussée nulle au point fixe) ;
 #   0 → 0,3 : 70 %, « pas d'abord » (Isle of Arran, MAIB 13/2010) jusqu'au pas qui absorbe 14,3 % de la puissance à 70 %
@@ -238,6 +240,8 @@ pas_arriere_levier = -0.62     # ESTIME, note § 5.4 (pas arrière maximal, frac
 #   0,3 → 0,9 : 70 → 100 %, puissance visée selon la courbe MAN 48/60CR (tableau 21) : 27,9 % à 80 %, 50,2 % à 90 %,
 #     65,8 % à 95 %, 76,8 % à 98 %, 85 % à 100 % ; 0,9 → 1 : 100 %, pas jusqu'à 100 % de la puissance (P_D_max) ;
 #   0 → −0,4 : 70 %, pas 0 → −0,62 ; −0,4 → −1 : 70 → 100 %, pas −0,62, puissance bornée à 70 % (MAN 48/60CR).
+#   0.13.1 : table inchangée ; la borne de 70 % en arrière n'est plus appliquée (fraction_puissance_arriere = 1 dans
+#   [[helices]], clé par hélice et non par mode : voir ci-dessous et la question 58).
 # Pas de chaque point CALCULÉS sur ce modèle en route libre (modèle complet en air calme, point d'autopropulsion où la
 # puissance absorbée vaut la cible, script du lot N du 27/10/2026) : voir les valeurs ci-dessous.
 combinateur_levier = [-1.0, -0.4, 0.0, 0.3, 0.5, 0.7, 0.8, 0.86, 0.9, 1.0]
@@ -323,10 +327,26 @@ positions = [
 # J4 (note J4 § 2.8, § 5.4 et § 6.3, pytheas/serveur/physique/helices.py) :
 # - vitesse_pas_P_D_s, ESTIME : 0,08 P/D par seconde (1,8 °/s mesuré sur Coastal Inspiration, TSB M11W0211 : 0,069 à
 #   0,088 P/D/s selon le pas) ; remplace 0,10 (Hawdon 1976, tableau III) ; butée avant → butée arrière en 23 s.
-# - pas_arriere_max, ESTIME : −0,62 × P_D_max (P/D −0,706 ; −17,8° à 0,7 R : 0,65 × l'angle avant maximal ; sources de
-#   0,51 à 0,78, TSB, Lips, Nautical Institute ; question 8). Pas inversé : interpolation linéaire vers la courbe au pas
-#   arrière maximal, −α_T·K_T(−J, P_eff/D), α_T = 0,74, α_Q = 0,92 (B4-70 P/D 0,8), P_eff/D = 0,93·0,62·P_D_max = 0,657
-#   (Yabuki 1999, DÉDUIT) : valeurs par défaut du module. Navire culant : 4e quadrant de la B4-70.
+# - pas_arriere_max (0.13.1) : −1,0 × P_D_max, observation ETDEL (pas de 0 à 100 % dans les deux sens en manœuvre) ;
+#   remplace −0,62 (ESTIME de J4 : 0,65 × l'angle avant maximal, sources de 0,51 à 0,78, question 8). Navire culant :
+#   4e quadrant de la B4-70.
+# - Pas inversé (0.13.1), ESTIME calé sur l'observation ETDEL (« si sur l'autre ligne d'arbre on met 20% en arrière, on
+#   avance pas, juste on fait craber » ; rapport avant/arrière « quasi 1:1 » en manœuvre), note
+#   docs/recherches/eflexer_pas_symetrique.md :
+#   - loi_pas_arriere = "symetrie" : principe de symétrie de la note J4 § 2.8 (1) appliqué à chaque pas inversé
+#     (pytheas/serveur/physique/helices.py) ; la loi linéaire de J4, tirée jusqu'à −1,0, surestime le couple aux pas
+#     intermédiaires (corde d'une courbe convexe) et bride la poussée arrière par le limiteur.
+#   - alpha_T_arriere = alpha_Q_arriere = 1,0 et rapport_pas_effectif = 1,0 : pale inversée équivalente à la pale en
+#     avant, sans pénalité de profil ni de pas effectif. MÉTHODE : symétrie complète (une hypothèse simple plutôt
+#     qu'un réglage fin) vérifiée au banc de crabe, critère d'ETDEL |u| établi < 0,3 nœud à +20/−20, +50/−50 et
+#     +100/−100 ; avec les valeurs de J4 (0,74 ; 0,92 ; 0,93), +20/−20 donne 1,5 nœud d'erre en avant, et le
+#     critère demande au moins α_T ≈ 0,95 avec un pas effectif de 1 (calcul de la note). ÉCART À LA LITTÉRATURE, écrit franchement : au point fixe, la poussée arrière d'une
+#     hélice à pas variable vaut d'ordinaire 60 à 75 % de l'avant à pas égal (B4-70 P/D 0,8 : 0,74 ; Yabuki 1999) ;
+#     ce fichier prend 100 % (question 58).
+#   - fraction_puissance_arriere = 1,0 : en mode manœuvre, la régulation de charge borne la charge du moteur dans les
+#     deux sens (Berg, W46F, note J4 § 5.1) ; la borne de 70 % (MAN 48/60CR, ESTIME de J4), combinée à l'enveloppe du
+#     programme de charge qui suit la charge réelle, plafonnait l'arrière à 42 % de la puissance (+50/−50 : 4,9 nœuds
+#     d'erre en avant). Effet aussi en mode combiné (clé par hélice) : question 58.
 # - Effort latéral en pas inversé (Koike et al. 2024, forme en (θ − θ0)²), ESTIME : Y* = −0,048 et N* = +0,0166 au pas
 #   arrière maximal (Kitagawa & Tsukada 2024) pour une hélice à droite. Rotation vers l'extérieur (ESTIME, comme le
 #   ferry de référence ; question 9) : tribord à droite, bâbord à gauche.
@@ -340,7 +360,12 @@ P_D_max = 1.1399
 regime_tr_min = 172.75
 vitesse_pas_P_D_s = 0.08
 eta_R = 0.975
-pas_arriere_max = -0.62
+pas_arriere_max = -1.0         # observation ETDEL (0.13.1), voir ci-dessus
+loi_pas_arriere = "symetrie"   # ESTIME (0.13.1), calé sur l'observation ETDEL, voir ci-dessus
+alpha_T_arriere = 1.0          # ESTIME (0.13.1), calé sur l'observation ETDEL (littérature : 0,6 à 0,75)
+alpha_Q_arriere = 1.0          # ESTIME (0.13.1), idem
+rapport_pas_effectif = 1.0     # ESTIME (0.13.1), idem (Yabuki 1999 : 0,93)
+fraction_puissance_arriere = 1.0   # ESTIME (0.13.1), régulation de charge identique dans les deux sens
 main = "gauche"
 Y_etoile_arriere = -0.048
 N_etoile_arriere = 0.0166
@@ -363,7 +388,12 @@ P_D_max = 1.1399
 regime_tr_min = 172.75
 vitesse_pas_P_D_s = 0.08
 eta_R = 0.975
-pas_arriere_max = -0.62
+pas_arriere_max = -1.0         # observation ETDEL (0.13.1), voir ci-dessus
+loi_pas_arriere = "symetrie"   # ESTIME (0.13.1), calé sur l'observation ETDEL, voir ci-dessus
+alpha_T_arriere = 1.0          # ESTIME (0.13.1), calé sur l'observation ETDEL (littérature : 0,6 à 0,75)
+alpha_Q_arriere = 1.0          # ESTIME (0.13.1), idem
+rapport_pas_effectif = 1.0     # ESTIME (0.13.1), idem (Yabuki 1999 : 0,93)
+fraction_puissance_arriere = 1.0   # ESTIME (0.13.1), régulation de charge identique dans les deux sens
 main = "droite"
 Y_etoile_arriere = -0.048
 N_etoile_arriere = 0.0166

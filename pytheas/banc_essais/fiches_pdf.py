@@ -355,7 +355,7 @@ def rangees_vitesses(f: Fiche, puissance: bool) -> tuple[list[str], list[list[st
 
 
 def _largeurs(entetes: list[str], total: float) -> list[float]:
-    poids = {"Mode": 0.9, "Position": 1.6, "Ordre": 1.2, "Régime atteint": 1.15, "Pas": 0.75, "Vitesse": 0.85,
+    poids = {"Mode": 0.9, "Position": 1.4, "Ordre": 1.2, "Régime atteint": 1.15, "Pas": 0.95, "Vitesse": 0.85,
              "Puissance": 0.95}
     s = sum(poids[e] for e in entetes)
     return [total * poids[e] / s for e in entetes]

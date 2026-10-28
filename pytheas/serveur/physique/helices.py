@@ -153,6 +153,15 @@ N_etoile_arriere (comme ci-dessus), fraction_puissance_arriere (charge maximale 
   nul prolongée par symétrie (K_T impair, K_Q pair en J).
 - Pas inversé (p_AR ≤ p < 0) : K(J, p) = K(J, 0) + (p/p_AR)·[K_AR(J) − K(J, 0)],
   K_T,AR(J) = −α_T·K_T(−J, P_eff/D), K_Q,AR(J) = α_Q·K_Q(−J, P_eff/D), P_eff/D = 0,93·|p_AR|·P_D_max.
+- Loi du pas inversé, clé facultative loi_pas_arriere (0.13.1) : « lineaire » (défaut, ci-dessus, J4) ou « symetrie »
+  (E-Flexer, note `docs/recherches/eflexer_pas_symetrique.md`) : le principe de symétrie de la note J4 § 2.8 (1) est
+  appliqué à CHAQUE pas inversé, pas seulement au pas arrière maximal :
+      K_T(J, p) = K_T(J, 0) + α_T·[−K_T,av(−J, r·|p|·P_D_max) − K_T(J, 0)]
+      K_Q(J, p) = K_Q(J, 0) + α_Q·[K_Q,av(−J, r·|p|·P_D_max) − K_Q(J, 0)]          (p_AR ≤ p < 0)
+  K_av : courbes du pas avant (série B, 4e quadrant de la B4-70 en J < 0, linéaires sous P/D 0,6) ; r :
+  rapport_pas_effectif. Continue en p = 0 ; avec α_T = α_Q = r = 1, K(J, −p) = (−K_T,av(−J, p), K_Q,av(−J, p))
+  exactement. Corrige le défaut de la loi linéaire quand |p_AR| est grand : la corde de 0 à p_AR surestime le couple
+  aux pas intermédiaires (K_Q convexe en pas). Limiteur de charge en arrière : dichotomie (comme en avant).
 - Effort latéral en pas inversé : ρ·n²·D⁴·Y*·(p/p_AR)² (et N), signe de la main (forme de Koike et al. 2024).
 - Sillage : 1 − w_P = 1 quand la vitesse axiale est négative (Takashina) ; succion constante.
 - Limiteur de charge en arrière : K_Q est linéaire en p sur [p_AR, 0] : le pas le plus arrière admissible
@@ -171,6 +180,7 @@ from __future__ import annotations
 
 import math
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from pytheas.commun.types import Commandes, Contexte, Efforts, EnvironnementLocal, EtatNavire, ModuleBase
@@ -219,6 +229,10 @@ RAPPORT_PAS_EFFECTIF = 0.93       # Yabuki 1999 : −0,661 contre −0,715 à �
 ALPHA_T_ARRIERE = 0.74            # B4-70 P/D 0,8 : point fixe arrière / avant (poussée)
 ALPHA_Q_ARRIERE = 0.92            # idem (couple)
 FRACTION_PUISSANCE_ARRIERE = 0.70  # charge maximale en arrière (MAN 48/60CR, fig. 16, ESTIME)
+# Loi du pas inversé (clé loi_pas_arriere, 0.13.1) : « lineaire » (J4, défaut) ou « symetrie » (voir l'en-tête).
+LOI_ARRIERE_LINEAIRE = "lineaire"
+LOI_ARRIERE_SYMETRIE = "symetrie"
+LOIS_ARRIERE = (LOI_ARRIERE_LINEAIRE, LOI_ARRIERE_SYMETRIE)
 
 
 def poids_transition_arriere(u_ax: float, nD: float) -> float:
@@ -652,6 +666,30 @@ class CourbesCPP:
         f = P_D / wageningen_b.P_D_MIN
         return T0 + f * (T6 - T0), Q0 + f * (Q6 - Q0)
 
+    def K_Q_pas_avant_a_J(self, J: float) -> Callable[[float], float]:
+        """P_D ↦ K_Q de `pas_avant(J, P_D)` à J fixé, les parties qui ne dépendent que de J calculées une seule fois
+        (limiteur de charge de la loi « symetrie » : dichotomie en pas). Mêmes formules que pas_avant ; l'interpolation
+        de la B4-70 entre P/D 0,8 et 1,0 est développée (w·K_0,8 + (1 − w)·K_1,0), égale à 10⁻¹⁵ près."""
+        if J >= 0.0:
+            _, c_Q = self.en_pas(min(J, J_MAX_SERIE))
+            return lambda P_D: self.K_Q(c_Q, P_D)
+        _, c_Q0 = self.en_pas(0.0)
+        b08, b10 = qq.SerieB4_70(qq.P_D_SERIE_MIN), qq.SerieB4_70(qq.P_D_SERIE_MAX)
+        q08, q10, q08_0, q10_0 = b08.K_Q(J), b10.K_Q(J), b08.K_Q(0.0), b10.K_Q(0.0)
+
+        def culant(P_D: float) -> float:
+            w = qq.SerieB4_70(P_D).poids_08
+            return (w * q08 + (1.0 - w) * q10) * self.K_Q(c_Q0, P_D) / (w * q08_0 + (1.0 - w) * q10_0)
+
+        Q_nul = self.pas_nul(J)[1]
+        Q_06 = culant(wageningen_b.P_D_MIN)
+
+        def K_Q(P_D: float) -> float:
+            if P_D >= wageningen_b.P_D_MIN:
+                return culant(P_D)
+            return Q_nul + P_D / wageningen_b.P_D_MIN * (Q_06 - Q_nul)
+        return K_Q
+
     def arriere(self, J: float, P_eff_D: float, alpha_T: float, alpha_Q: float) -> tuple[float, float]:
         """(K_T, K_Q) au pas arrière maximal : −α_T·K_T(−J, P_eff/D), α_Q·K_Q(−J, P_eff/D)."""
         K_T, K_Q = self.pas_avant(-J, P_eff_D)
@@ -692,6 +730,8 @@ class ParametresHeliceCPP:
     Y_etoile: float = 0.0
     N_etoile: float = 0.0
     fraction_puissance_arriere: float = FRACTION_PUISSANCE_ARRIERE
+    rapport_pas: float = RAPPORT_PAS_EFFECTIF        # loi « symetrie » : pas effectif / pas géométrique
+    loi_arriere: str = LOI_ARRIERE_LINEAIRE
 
     @classmethod
     def depuis_toml(cls, section: dict, Lpp: float) -> ParametresHeliceCPP:
@@ -724,7 +764,12 @@ class ParametresHeliceCPP:
             fraction = float(section.get("fraction_puissance_arriere", FRACTION_PUISSANCE_ARRIERE))
             if not (0.0 < rapport <= 1.0 and 0.0 < fraction <= 1.0):
                 raise ValueError(f"{lieu} : rapport_pas_effectif et fraction_puissance_arriere dans ]0, 1] attendus")
-            arriere = dict(
+            loi = section.get("loi_pas_arriere", LOI_ARRIERE_LINEAIRE)
+            if loi not in LOIS_ARRIERE:
+                raise ValueError(f"{lieu} loi_pas_arriere = {loi!r} : {' ou '.join(map(repr, LOIS_ARRIERE))} attendu")
+            if loi == LOI_ARRIERE_SYMETRIE:   # champs propres à la loi : absents (défauts) avec la loi linéaire
+                arriere.update(rapport_pas=rapport, loi_arriere=loi)
+            arriere.update(
                 pas_arriere=p_AR, P_eff_D=rapport * abs(p_AR) * P_D_max,
                 alpha_T=float(section.get("alpha_T_arriere", ALPHA_T_ARRIERE)),
                 alpha_Q=float(section.get("alpha_Q_arriere", ALPHA_Q_ARRIERE)),
@@ -740,6 +785,9 @@ class ParametresHeliceCPP:
         if pas >= 0.0:
             return c.pas_avant(J, pas * self.P_D_max)
         T0, Q0 = c.pas_nul(J)
+        if self.loi_arriere == LOI_ARRIERE_SYMETRIE:      # symétrie à chaque pas (voir l'en-tête)
+            T_m, Q_m = c.pas_avant(-J, -pas * self.rapport_pas * self.P_D_max)
+            return T0 + self.alpha_T * (-T_m - T0), Q0 + self.alpha_Q * (Q_m - Q0)
         T_AR, Q_AR = c.arriere(J, self.P_eff_D, self.alpha_T, self.alpha_Q)
         f = pas / self.pas_arriere
         return T0 + f * (T_AR - T0), Q0 + f * (Q_AR - Q0)
@@ -862,7 +910,14 @@ class HelicesCPP(ModuleBase):
         _, K_Q0 = p.courbes.pas_nul(J_P)
         _, K_Q_AR = p.coefficients(J_P, p.pas_arriere)
         K_Q_max_AR = p.fraction_puissance_arriere * K_Q_max
-        if K_Q_AR > K_Q_max_AR and K_Q_AR > K_Q0:
+        if p.loi_arriere == LOI_ARRIERE_SYMETRIE:
+            # K_Q non linéaire en p : plus grand |p| de [0, |p_AR|] où K_Q ≤ K_Q,max(arrière), par dichotomie.
+            if K_Q_AR > K_Q_max_AR:
+                K_Q_miroir = p.courbes.K_Q_pas_avant_a_J(-J_P)
+                echelle = p.rapport_pas * p.P_D_max
+                pas_limite_arriere = -pas_limite_charge(
+                    lambda x: K_Q0 + p.alpha_Q * (K_Q_miroir(x * echelle) - K_Q0), K_Q_max_AR, -p.pas_arriere)
+        elif K_Q_AR > K_Q_max_AR and K_Q_AR > K_Q0:
             pas_limite_arriere = p.pas_arriere * max(K_Q_max_AR - K_Q0, 0.0) / (K_Q_AR - K_Q0)
         pas = min(max(pas_reel, pas_limite_arriere), pas_limite)
         limite = pas_limite < haut or pas_limite_arriere > bas
