@@ -3,6 +3,7 @@
   "trame": "{\"type\":\"accuse\",\"id\":31,\"ordres\":{\"barre_babord\":0.1,\"barre_tribord\":0.05,\"drapeau_tribord\":1.0,\"pas_babord\":0.75,\"pas_tribord\":0.75,\"propulseur_etrave_1\":-0.5,\"propulseur_etrave_2\":-0.5,\"propulseur_etrave_3\":-0.5}}",
   "lu": {
     "environnement": null,
+    "feux": null,
     "id": 31.0,
     "navire": null,
     "ordres": {

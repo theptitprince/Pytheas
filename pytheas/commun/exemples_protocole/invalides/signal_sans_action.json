@@ -1,0 +1,5 @@
+{
+  "description": "J7 : signal sans action",
+  "trame": "{\"type\":\"signal\",\"id\":2,\"navire\":\"eflexer\"}",
+  "motif": "champ obligatoire absent"
+}

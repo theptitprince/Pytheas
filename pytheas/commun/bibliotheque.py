@@ -80,7 +80,9 @@ Format `navire.toml` (version 1) — toutes les positions dans le repère O du n
     [postes_de_vue] facultative (J12a, 0.11.0), exige [silhouette] : yeux de l'officier sur la passerelle (vue 3D) :
                  x (m, position longitudinale de la timonerie depuis le milieu de Lpp, > 0 vers l'avant),
                  y_aileron (m, ≥ 0, demi-distance entre les postes des ailerons bâbord et tribord), hauteur_oeil (m,
-                 > 0, hauteur des yeux au-dessus de la flottaison au tirant d'eau d'essai).
+                 > 0, hauteur des yeux au-dessus de la flottaison au tirant d'eau d'essai) ; J7 (0.14.0),
+                 facultatives deux à deux : x_plage_avant et hauteur_plage_avant, x_plage_arriere et
+                 hauteur_plage_arriere (m : yeux sur les plages de manœuvre avant et arrière, hauteur > 0).
     [silhouette] facultative (J12a), exige [postes_de_vue] : forme simple du navire pour la vue 3D (m) : L_OA (> 0),
                  franc_bord (> 0, du pont au-dessus de la flottaison), chateau_arriere < chateau_avant (abscisses du
                  château depuis le milieu de Lpp), chateau_hauteur (> 0, sommet du château au-dessus du pont).
@@ -231,6 +233,8 @@ DEBUT_DEFAUT = "2026-06-21T10:00:00Z"
 # J12a : [environnement] visibilite_milles, bornes du protocole (VISIBILITE_MIN, VISIBILITE_MAX), défaut
 # types.VISIBILITE_DEFAUT (10 milles).
 _CLES_POSTES_DE_VUE = ("x", "y_aileron", "hauteur_oeil")
+# J7 : plages de manœuvre avant et arrière, facultatives (par paire : abscisse, hauteur des yeux).
+_CLES_PLAGES = ("x_plage_avant", "hauteur_plage_avant", "x_plage_arriere", "hauteur_plage_arriere")
 _CLES_SILHOUETTE = ("L_OA", "franc_bord", "chateau_arriere", "chateau_avant", "chateau_hauteur")
 _CLES_FEU = ("hauteur", "caractere", "couleur", "phases", "portee_milles", "secteurs")
 # J6a : fiche physique d'une défense dans [[ouvrages]] (genre = "defense") : énergie nominale (kJ), écrasement nominal
@@ -506,11 +510,18 @@ def _verifier_passerelle(v: _Verification, donnees: dict) -> None:
             raise v.erreur(f"[{section}] absente : [postes_de_vue] et [silhouette] vont ensemble")
         table = v.table(f"[{section}]", donnees[section])
         v.cles(f"[{section}]", table, cles)
-        v.inconnues(f"[{section}]", table, cles)
+        v.inconnues(f"[{section}]", table, cles + (_CLES_PLAGES if section == "postes_de_vue" else ()))
     vue, silhouette = donnees["postes_de_vue"], donnees["silhouette"]
     v.nombre("[postes_de_vue] x", vue["x"])
     v.nombre("[postes_de_vue] y_aileron", vue["y_aileron"], 0.0)
     v.nombre("[postes_de_vue] hauteur_oeil", vue["hauteur_oeil"], 0.0, bas_exclu=True)
+    for plage in ("plage_avant", "plage_arriere"):     # J7 : abscisse et hauteur des yeux, l'une avec l'autre
+        x, hauteur = f"x_{plage}", f"hauteur_{plage}"
+        if (x in vue) != (hauteur in vue):
+            raise v.erreur(f"[postes_de_vue] : {x} et {hauteur} vont ensemble")
+        if x in vue:
+            v.nombre(f"[postes_de_vue] {x}", vue[x])
+            v.nombre(f"[postes_de_vue] {hauteur}", vue[hauteur], 0.0, bas_exclu=True)
     for cle in ("L_OA", "franc_bord", "chateau_hauteur"):
         v.nombre(f"[silhouette] {cle}", silhouette[cle], 0.0, bas_exclu=True)
     arriere = v.nombre("[silhouette] chateau_arriere", silhouette["chateau_arriere"])

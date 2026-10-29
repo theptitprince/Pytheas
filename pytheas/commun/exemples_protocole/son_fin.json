@@ -1,0 +1,15 @@
+{
+  "description": "J7 : fin d'un sifflet tenu, relayée (motif absent : [])",
+  "trame": "{\"type\":\"son\",\"navire\":\"ferry_100m\",\"action\":\"fin\",\"n\":-1250.5,\"e\":7420.25,\"frequence\":213.0,\"portee\":2778.0,\"heure\":61.2}",
+  "lu": {
+    "action": "fin",
+    "e": 7420.25,
+    "frequence": 213.0,
+    "heure": 61.2,
+    "motif": [],
+    "n": -1250.5,
+    "navire": "ferry_100m",
+    "portee": 2778.0,
+    "type": "son"
+  }
+}

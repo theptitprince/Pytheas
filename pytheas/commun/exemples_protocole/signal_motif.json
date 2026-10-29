@@ -1,0 +1,13 @@
+{
+  "description": "J7 : signal sonore « un son bref » (je viens sur tribord, règle 34 a) : durées alternées son, silence, en s",
+  "trame": "{\"type\":\"signal\",\"id\":41,\"navire\":\"eflexer\",\"action\":\"motif\",\"motif\":[1]}",
+  "lu": {
+    "action": "motif",
+    "id": 41.0,
+    "motif": [
+      1.0
+    ],
+    "navire": "eflexer",
+    "type": "signal"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "description": "J7 : accusé d'un message feux, valeurs retenues (0 ou 1)",
+  "trame": "{\"type\":\"accuse\",\"id\":40,\"feux\":{\"mat_avant\":1.0,\"cote_babord\":1.0,\"mouillage_avant\":0.0}}",
+  "lu": {
+    "environnement": null,
+    "feux": {
+      "cote_babord": 1.0,
+      "mat_avant": 1.0,
+      "mouillage_avant": 0.0
+    },
+    "id": 40.0,
+    "navire": null,
+    "ordres": null,
+    "type": "accuse"
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "description": "J7 : feu dont la valeur est une chaîne",
+  "trame": "{\"type\":\"feux\",\"id\":1,\"navire\":\"eflexer\",\"feux\":{\"poupe\":\"oui\"}}",
+  "motif": "champ du mauvais type"
+}

@@ -1,0 +1,5 @@
+{
+  "description": "J7 : message feux sans aucun feu",
+  "trame": "{\"type\":\"feux\",\"id\":1,\"navire\":\"eflexer\",\"feux\":{}}",
+  "motif": "contrainte non tenue (objet non vide)"
+}

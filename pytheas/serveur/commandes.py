@@ -57,7 +57,9 @@ safrans nommés (« safrans » : nom, y en m, dans l'ordre de [[safrans]], 0.6.0
 du transmetteur (« pas », fraction de P_D_max, si l'exercice ne l'y a pas déjà mis) et, J4, de l'air de lancement
 (« air_lancement » : pressions maximale, minimale de lancement et d'alarme, converties en Pa, que publie le module
 machine en bar dans ctx["machine"]["air"]). Un navire à pas fixe sans safran nommé ni pièce de la 0.6.0 ni air de
-lancement a exactement la description de la 0.5.0 (mêmes champs, même ordre, mêmes octets).
+lancement a exactement la description de la 0.5.0 (mêmes champs, même ordre, mêmes octets), aux ajouts de J4, J12a et
+J7 près (J7 : « feux », feux de navigation d'un navire à passerelle déclarée, et « sifflet » de tout navire :
+`pytheas.serveur.feux_navire`).
 
 Les fonctions qui prennent un `navire` lisent ses attributs `modele` (ModeleNavire), `commandes`, `barre_max`,
 `regime_min`, `regime_max`, `donnees` (navire.toml lu) et sa méthode `description()` (NavireExercice).
@@ -69,6 +71,7 @@ import math
 from typing import TYPE_CHECKING, Any, Mapping, Sequence
 
 from pytheas.commun.bibliotheque import ordonnee_safran
+from pytheas.serveur.feux_navire import NOMS_FEUX, feux_navire, sifflet_navire
 from pytheas.commun.protocole import (
     COMMANDE_BARRE, COMMANDE_EN_SERVICE, COMMANDE_MODE, COMMANDE_PAS, COMMANDE_PROPULSEUR, COMMANDE_REGIME, HELICE_PAS_VARIABLE, NAVIRES,
     ORDRE_PAS_MAX, ORDRE_PAS_MIN, ORDRE_PROPULSEUR_MAX, PREFIXE_BARRE, PREFIXE_DRAPEAU, PREFIXE_MODE, PREFIXE_PAS,
@@ -426,7 +429,38 @@ def description_navire(navire: NavireExercice) -> dict[str, Any]:
     passerelle = navire.passerelle()
     if passerelle is not None:           # J12a : passerelle et silhouette (vue 3D)
         description["passerelle"] = passerelle
+    # J7 : feux de navigation (navire à passerelle déclarée) et sifflet (annexes I et III du RIPAM, `feux_navire`).
+    feux = feux_navire(passerelle, float(donnees["dimensions"]["B"]))
+    if feux:
+        description["feux"] = feux
+    description["sifflet"] = sifflet_navire(longueur_navire(navire))
+    puissance = puissance_max_ligne(donnees)
+    if puissance is not None:            # J7 : jauge de charge du conning
+        description["puissance_max"] = puissance
     return description
+
+
+def puissance_max_ligne(donnees: Mapping[str, Any]) -> float | None:
+    """J7 : puissance maximale d'une ligne d'arbres (kW), de [machine.dynamique] (puissance_max_kW, sinon
+    puissance_MCR_kW) ; None si navire.toml ne la donne pas."""
+    dynamique = donnees.get("machine", {}).get("dynamique", {}) if isinstance(donnees.get("machine"), Mapping) else {}
+    for cle in ("puissance_max_kW", "puissance_MCR_kW"):
+        if isinstance(dynamique, Mapping) and cle in dynamique:
+            return float(dynamique[cle])
+    return None
+
+
+def noms_feux(navire: NavireExercice) -> tuple[str, ...]:
+    """J7 : noms des feux de navigation du navire, dans l'ordre des bits de l'état ; () sans passerelle déclarée."""
+    return NOMS_FEUX if navire.passerelle() is not None else ()
+
+
+def longueur_navire(navire: NavireExercice) -> float:
+    """J7 : longueur hors tout ([silhouette] L_OA), sinon Lpp (m) : classe du sifflet (annexe III du RIPAM)."""
+    silhouette = navire.donnees.get("silhouette")
+    if isinstance(silhouette, Mapping) and "L_OA" in silhouette:
+        return float(silhouette["L_OA"])
+    return float(navire.donnees["dimensions"]["Lpp"])
 
 
 def air_lancement(navire: NavireExercice) -> dict[str, float] | None:

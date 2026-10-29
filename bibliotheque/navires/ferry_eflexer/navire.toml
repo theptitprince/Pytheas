@@ -607,6 +607,16 @@ J_xx_sur_I_xx = 0.0            # k_xx est le rayon apparent du ferry de référe
 x = 76.0                       # m
 y_aileron = 14.2               # m
 hauteur_oeil = 30.3            # m au-dessus de la flottaison
+# J7 (0.14.0) : plages de manœuvre avant et arrière (vue extérieure, onglet Vue du conning). ESTIME : aucun plan
+# d'ensemble ouvert ; disposition courante des rouliers à passagers : postes d'amarrage à l'avant et à l'arrière, au
+# niveau du pont garage supérieur fermé (franc-bord de [silhouette], 14,0 m), yeux à 1,80 m du pont (référence OMI
+# MSC/Circ.982, comme la timonerie) : 15,8 m ;
+# - avant : 12 m en arrière de l'étrave (L_OA/2 = 107,25 m, coque centrée sur Lpp) : x = +95 m ;
+# - arrière : 10 m en avant du tableau, au-dessus des portes arrière : x = −97 m.
+x_plage_avant = 95.0           # m
+hauteur_plage_avant = 15.8     # m au-dessus de la flottaison
+x_plage_arriere = -97.0        # m
+hauteur_plage_arriere = 15.8   # m au-dessus de la flottaison
 
 [silhouette]
 # J12a : forme simple de la vue 3D (ESTIME, voir [postes_de_vue]).

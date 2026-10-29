@@ -487,6 +487,15 @@ N_rphiphi_prime = 0.112
 x = 29.0                       # m
 y_aileron = 9.0                # m
 hauteur_oeil = 14.8            # m au-dessus de la flottaison
+# J7 (0.14.0) : plages de manœuvre avant et arrière (vue extérieure, onglet Vue du conning). ESTIME : postes
+# d'amarrage sur le pont supérieur, à l'avant et à l'arrière des superstructures (franc-bord de [silhouette], 6,8 m),
+# yeux à 1,80 m du pont (référence OMI MSC/Circ.982) : 8,6 m ;
+# - avant : 7 m en arrière de l'étrave (L_OA/2 = 54 m, coque centrée sur Lpp) : x = +47 m ;
+# - arrière : 6 m en avant du tableau : x = −48 m.
+x_plage_avant = 47.0           # m
+hauteur_plage_avant = 8.6      # m au-dessus de la flottaison
+x_plage_arriere = -48.0        # m
+hauteur_plage_arriere = 8.6    # m au-dessus de la flottaison
 
 [silhouette]
 # J12a : forme simple de la vue 3D (ESTIME, voir [postes_de_vue] et [vent]).

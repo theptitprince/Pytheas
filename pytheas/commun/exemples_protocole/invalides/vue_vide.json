@@ -1,0 +1,5 @@
+{
+  "description": "J7 : vue sans poste, azimut, site ni champ",
+  "trame": "{\"type\":\"vue\",\"id\":3,\"navire\":\"eflexer\"}",
+  "motif": "contrainte non tenue (au moins un champ)"
+}

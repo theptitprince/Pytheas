@@ -1,0 +1,14 @@
+{
+  "description": "J7 : fenêtre qui regroupe les rôles sondeur et feux (onglets)",
+  "trame": "{\"type\":\"bonjour\",\"protocole\":1,\"client\":\"phileas\",\"version\":\"0.14.0\",\"role\":\"cabine\",\"navire\":\"eflexer\",\"fenetre\":\"sondeur,feux\"}",
+  "lu": {
+    "cle": null,
+    "client": "phileas",
+    "fenetre": "sondeur,feux",
+    "navire": "eflexer",
+    "protocole": 1.0,
+    "role": "cabine",
+    "type": "bonjour",
+    "version": "0.14.0"
+  }
+}

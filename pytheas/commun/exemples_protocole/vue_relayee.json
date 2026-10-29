@@ -1,0 +1,13 @@
+{
+  "description": "J7 : vue relayée par le serveur aux autres fenêtres du navire (id null) : travers tribord, jumelles (champ de 7°)",
+  "trame": "{\"type\":\"vue\",\"id\":null,\"navire\":\"eflexer\",\"poste\":null,\"azimut\":1.5707963268,\"site\":-0.05,\"champ\":0.1221730476}",
+  "lu": {
+    "azimut": 1.5707963268,
+    "champ": 0.1221730476,
+    "id": null,
+    "navire": "eflexer",
+    "poste": null,
+    "site": -0.05,
+    "type": "vue"
+  }
+}

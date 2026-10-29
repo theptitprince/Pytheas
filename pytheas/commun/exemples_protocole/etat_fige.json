@@ -37,6 +37,7 @@
         ],
         "e": -7497.28938649,
         "en_service": 2.0,
+        "feux": 0.0,
         "fige": {
           "cause": "defense",
           "objet": "Poste 1, défense 3"

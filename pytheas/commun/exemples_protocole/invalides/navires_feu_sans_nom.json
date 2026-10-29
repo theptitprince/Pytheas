@@ -1,0 +1,5 @@
+{
+  "description": "J7 : feu de navigation d'un navire sans nom",
+  "trame": "{\"type\":\"navires\",\"navires\":[{\"nom\":\"p\",\"joue\":true,\"Lpp\":100.0,\"B\":18.0,\"d\":4.85,\"nombre_safrans\":1,\"barre_max\":0.61,\"vitesse_barre\":0.04,\"nombre_helices\":1,\"regime_min\":0.0,\"regime_max\":3.0,\"transmetteur\":[],\"commandes\":[\"barre\",\"regime\"],\"feux\":[{\"couleur\":\"blanc\",\"x\":0.0,\"y\":0.0,\"z\":10.0}]}]}",
+  "motif": "champ obligatoire absent"
+}

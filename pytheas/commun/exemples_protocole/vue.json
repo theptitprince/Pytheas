@@ -1,0 +1,13 @@
+{
+  "description": "J7 : onglet Vue : la vue extérieure passe à la plage avant, regard droit devant",
+  "trame": "{\"type\":\"vue\",\"id\":43,\"navire\":\"eflexer\",\"poste\":\"plage_avant\",\"azimut\":0.0,\"site\":0.0}",
+  "lu": {
+    "azimut": 0.0,
+    "champ": null,
+    "id": 43.0,
+    "navire": "eflexer",
+    "poste": "plage_avant",
+    "site": 0.0,
+    "type": "vue"
+  }
+}

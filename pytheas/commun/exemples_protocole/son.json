@@ -1,0 +1,21 @@
+{
+  "description": "J7 : son relayé par le serveur à toutes les cabines : trois sons brefs (machine en arrière), position du navire, fréquence et portée de son sifflet (annexe III du RIPAM), heure de simulation (valeurs d'illustration)",
+  "trame": "{\"type\":\"son\",\"navire\":\"eflexer\",\"action\":\"motif\",\"motif\":[1.0,1.0,1.0,1.0,1.0],\"n\":-300.0,\"e\":8300.0,\"frequence\":118.0,\"portee\":3704.0,\"heure\":125.4}",
+  "lu": {
+    "action": "motif",
+    "e": 8300.0,
+    "frequence": 118.0,
+    "heure": 125.4,
+    "motif": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "n": -300.0,
+    "navire": "eflexer",
+    "portee": 3704.0,
+    "type": "son"
+  }
+}

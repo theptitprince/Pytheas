@@ -3,6 +3,7 @@
   "trame": "{\"type\":\"accuse\",\"id\":3,\"navire\":\"eflexer\"}",
   "lu": {
     "environnement": null,
+    "feux": null,
     "id": 3.0,
     "navire": "eflexer",
     "ordres": null,

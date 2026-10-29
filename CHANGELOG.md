@@ -17,6 +17,35 @@ dans `phileas/project.godot`, dans les deux README et ici.
 
 ---
 
+## 0.14.0 — 29/10/2026 — J7 : conning et onglets
+
+- **Conning compact à onglets** (Conduite, Sondeur, Feux, Signaux, Vue ; Mouillage et Amarrage à venir), dessiné à la
+  taille de sa fenêtre, cibles tactiles ; thème sombre par défaut et thème clair de jour, gardés dans les réglages
+  locaux.
+- **Conduite** : rangée de voyants d'état et d'alarme (mode, drapeau, propulseurs en service, feux, sous quille,
+  échouage, à terre, hors zone, air bas, lancement refusé, navire figé, pause) ; cadrans ronds du cap (rose qui tourne,
+  route fond), de la giration, du régime et du pas de chaque ligne ; jauge de charge verticale par ligne (puissance
+  sur la puissance maximale ; régime en % pour un navire qui ne publie pas sa puissance) ; vitesses et fond ; leviers,
+  barre ou safrans, propulseurs avec le nombre en service (mêmes ordres qu'avant).
+- **Sondeur** : hauteur sous quille et sonde, historique du fond défilant, alarmes de hauteur sous quille et de
+  profondeur réglées par l'élève (voyant clignotant, bip, acquittement), réglages gardés par navire.
+- **Feux de navigation** du navire propre : feux de route, mouillage et éclairage des ponts, colonne de signalisation
+  (non maître de sa manœuvre, capacité de manœuvre restreinte, tirant d'eau, échoué), feu de manœuvre ; combinaisons
+  du RIPAM ; état publié par le serveur, journalisé et rejoué au bit près ; positions décrites pour la 3D de J8.
+- **Signaux sonores** : sifflet tenu, sons bref et prolongé, signaux du RIPAM et signaux de brume automatiques ; le
+  serveur relaie le son à toutes les cabines avec la position du navire ; chaque fenêtre le joue atténué et retardé
+  selon la distance (son généré par le code, fréquence du sifflet selon l'annexe III du RIPAM).
+- **Vue** : point de vue (passerelle, ailerons, arrière, plages de manœuvre avant et arrière), regard par secteurs de
+  45°, site, jumelles ; pilote les vues 3D du navire, même sur un autre PC ; leur clavier et leur souris restent
+  utilisables.
+- **Rôles de fenêtre** `sondeur`, `feux`, `signaux`, `vue`, et plusieurs onglets dans une fenêtre (`--role
+  sondeur,feux`, cases à cocher de l'écran d'accueil) ; droits par organe vérifiés par le serveur. La tout-en-un garde
+  son panneau (le conning en texte y reste lisible sans défilement) : barre d'onglets en tête, onglets ouverts sur la
+  carte.
+- **Plages de manœuvre** avant et arrière des trois navires (positions estimées, navire.toml).
+- Protocole 1, ajouts compatibles : messages `feux`, `signal`, `vue` (cabine), `son` et `vue` (serveur) ; champs
+  `navires[].feux`, `sifflet`, `puissance_max`, plages de la passerelle, `etat.navires[].feux`, `accuse.feux`.
+
 ## 0.13.2 — 28/10/2026 — Corrections de J6a
 
 - **Fenêtres qui conduisent** : seules les fenêtres conning et tout-en-un donnent des ordres ; la vue 3D affiche

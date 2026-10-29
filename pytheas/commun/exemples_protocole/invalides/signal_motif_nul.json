@@ -1,0 +1,5 @@
+{
+  "description": "J7 : motif d'un signal avec une durée nulle",
+  "trame": "{\"type\":\"signal\",\"id\":2,\"navire\":\"eflexer\",\"action\":\"motif\",\"motif\":[1,0]}",
+  "motif": "contrainte non tenue (> 0)"
+}

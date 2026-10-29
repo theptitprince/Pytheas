@@ -1,0 +1,5 @@
+{
+  "description": "J7 : champ de vision négatif",
+  "trame": "{\"type\":\"vue\",\"id\":3,\"navire\":\"eflexer\",\"champ\":-0.5}",
+  "motif": "contrainte non tenue (> 0)"
+}

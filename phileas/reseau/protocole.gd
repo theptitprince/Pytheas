@@ -44,6 +44,10 @@
 # J6a (0.13.0, protocole 1, incompatible) : rôles (cabine, instructeur avec sa clé secrète), navire demandé et rôle
 # de la fenêtre dans bonjour ; bienvenue.role ; messages cabine, preparation, exercice, liberer, scenario (client) et
 # salle (serveur) ; accuse.navire ; etat.navires[].fige (navire figé par un contact : cause et objet touché).
+# J7 (0.14.0, ajouts compatibles) : rôles de fenêtre des onglets du conning (sondeur, feux, signaux, vue), regroupables
+# (« sondeur,feux » : roles_fenetre, motif_fenetre, fenetre_admise) ; messages feux, signal et vue de la cabine, son
+# et vue relayés par le serveur ; accuse.feux ; navires[].feux (feux décrits), navires[].sifflet, plages de manœuvre
+# de la passerelle ; etat.navires[].feux (feux allumés, entier : bit i = feu i).
 # Un type de message inconnu reçu par le client est ignoré (ajout compatible d'un serveur plus récent).
 # Unités : SI, radians, tr/s ; positions (n, e) du plan de calcul en m, WGS84 en degrés.
 class_name Protocole
@@ -140,11 +144,16 @@ const SCENARIO := "scenario"
 const SALLE := "salle"
 ## 0.13.2 : le poste instructeur demande l'arrêt du serveur (bouton « Arrêter le serveur »).
 const ARRET_SERVEUR := "arret_serveur"
+# J7 : feux de navigation, signaux sonores, point de vue de la vue extérieure (vue : client et serveur).
+const FEUX := "feux"
+const SIGNAL := "signal"
+const SON := "son"
+const VUE := "vue"
 
 ## Types de messages selon leur transport (spécification § 5 à 7).
 const TYPES_CLIENT_TCP: Array[String] = [BONJOUR, ORDRES, SIMULATION, ENVIRONNEMENT, AU_REVOIR, CABINE, PREPARATION,
-		EXERCICE, LIBERER, SCENARIO, ARRET_SERVEUR]
-const TYPES_SERVEUR_TCP: Array[String] = [BIENVENUE, REFUS, ZONE, NAVIRES, SALLE, ACCUSE, ERREUR, FIN]
+		EXERCICE, LIBERER, SCENARIO, ARRET_SERVEUR, FEUX, SIGNAL, VUE]
+const TYPES_SERVEUR_TCP: Array[String] = [BIENVENUE, REFUS, ZONE, NAVIRES, SALLE, ACCUSE, ERREUR, FIN, SON, VUE]
 const TYPES_UDP: Array[String] = [ABONNEMENT, ETAT]
 
 ## Balisage AISM, région A (§ 7).
@@ -178,7 +187,32 @@ const FENETRE_CONNING := "conning"
 const FENETRE_VUE3D := "vue3d"
 const FENETRE_RADAR := "radar"
 const FENETRE_SONDEUR := "sondeur"
-const FENETRES: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_ECDIS, FENETRE_CONNING, FENETRE_VUE3D, FENETRE_RADAR, FENETRE_SONDEUR]
+const FENETRE_FEUX := "feux"
+const FENETRE_SIGNAUX := "signaux"
+const FENETRE_VUE := "vue"
+const FENETRES: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_ECDIS, FENETRE_CONNING, FENETRE_VUE3D, FENETRE_RADAR, FENETRE_SONDEUR, FENETRE_FEUX, FENETRE_SIGNAUX, FENETRE_VUE]
+## J7 : rôles qu'une fenêtre peut regrouper en onglets, séparés par SEPARATEUR_FENETRES (« sondeur,feux »).
+const FENETRES_ONGLETS: Array[String] = [FENETRE_CONNING, FENETRE_SONDEUR, FENETRE_FEUX, FENETRE_SIGNAUX, FENETRE_VUE]
+const SEPARATEUR_FENETRES := ","
+## J7 : fenêtres admises pour les messages feux, signal et vue.
+const FENETRES_FEUX: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_FEUX]
+const FENETRES_SIGNAUX: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_SIGNAUX]
+const FENETRES_VUE: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE]
+## J7 : signal sonore : motif (durées alternées son, silence… en s), sifflet tenu (début, fin) ; bornes d'interface.
+const ACTION_MOTIF := "motif"
+const ACTION_DEBUT := "debut"
+const ACTION_FIN := "fin"
+const ACTIONS_SIGNAL: Array[String] = [ACTION_MOTIF, ACTION_DEBUT, ACTION_FIN]
+const MOTIF_SIGNAL_MAX := 20
+const DUREE_SIGNAL_MAX := 30.0
+const SIFFLET_TENU_MAX := 30.0
+## J7 : points de vue de la vue extérieure (message vue), champ de vision borné (rad : 5° à 90°).
+const POSTES_VUE: Array[String] = ["timonerie", "aileron_babord", "aileron_tribord", "arriere", "plage_avant",
+		"plage_arriere"]
+const CHAMP_MIN := 0.0872664626
+const CHAMP_MAX := 1.5707963268
+## J7 : couleurs des feux de navigation d'un navire (« projecteur » : éclairage des ponts).
+const COULEURS_FEUX_NAVIRE: Array[String] = ["blanc", "rouge", "vert", "projecteur"]
 const FENETRE_DEFAUT := FENETRE_TOUT_EN_UN
 ## 0.13.2 (décision d'ETDEL) : seules ces fenêtres donnent des ordres ; la tout-en-un est exclusive sur son navire.
 const FENETRES_CONDUITE: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING]
@@ -397,6 +431,35 @@ class DescriptionNavire:
 	var air_lancement: AirLancement = null
 	## Passerelle et silhouette (J12a) ; null : non déclarées (la vue 3D les estime).
 	var passerelle: Passerelle = null
+	## (J7) feux de navigation, dans l'ordre des bits de EtatNavire.feux ; vide : navire sans feux décrits.
+	var feux: Array[FeuNavire] = []
+	## (J7) sifflet : fréquence fondamentale (Hz) et portée d'audibilité (m) ; NAN : non décrit.
+	var sifflet_frequence := NAN
+	var sifflet_portee := NAN
+	## (J7) puissance maximale d'une ligne d'arbres (kW) ; NAN : non donnée.
+	var puissance_max := NAN
+
+	## Indice du feu `nom` (bit de EtatNavire.feux), −1 s'il n'existe pas.
+	func indice_feu(nom_feu: String) -> int:
+		for i in feux.size():
+			if feux[i].nom == nom_feu:
+				return i
+		return -1
+
+
+## (J7) Feu de navigation d'un navire : position (m, repère navire : x avant depuis le milieu de Lpp, y tribord, z
+## au-dessus de la flottaison), secteur relatif à l'avant (rad, de debut à fin dans le sens des aiguilles d'une
+## montre ; debut = fin : tout l'horizon), portée (m ; 0 : projecteur).
+class FeuNavire:
+	var nom := ""
+	var libelle := ""
+	var couleur := ""
+	var x := 0.0
+	var y := 0.0
+	var z := 0.0
+	var debut := 0.0
+	var fin := 0.0
+	var portee := 0.0
 
 
 ## Passerelle et silhouette d'un navire (J12a, message navires) : m, repère navire.
@@ -409,6 +472,11 @@ class Passerelle:
 	var chateau_arriere := 0.0
 	var chateau_avant := 0.0
 	var chateau_hauteur := 0.0     # au-dessus du pont
+	## (J7) plages de manœuvre avant et arrière (yeux dans l'axe) ; NAN : non déclarées (le poste les estime).
+	var plage_avant_x := NAN
+	var plage_avant_hauteur := NAN
+	var plage_arriere_x := NAN
+	var plage_arriere_hauteur := NAN
 
 
 ## Air de lancement d'un navire (message navires, J4) : pressions en Pa.
@@ -483,6 +551,8 @@ class EtatNavire:
 	## J6a : nombre de propulseurs latéraux en service (commande commune) ; −1 : non publié (navire à moins de deux
 	## propulseurs, serveur antérieur).
 	var en_service := -1
+	## (J7) feux de navigation allumés : bit i = feu i de DescriptionNavire.feux ; 0 : tous éteints.
+	var feux := 0
 
 	## Vrai si le navire est figé (contact qui l'a arrêté, en attente de sa libération par l'instructeur).
 	func fige() -> bool:
@@ -578,6 +648,29 @@ class Accuse:
 	var environnement: ReglagesEnvironnement = null
 	## J6a : navire retenu en réponse à un message cabine ; "" sinon.
 	var navire := ""
+	## J7 : feux retenus (nom → 0.0 ou 1.0) en réponse à un message feux ; vide sinon.
+	var feux := {}
+
+
+## J7, son : signal sonore d'un navire relayé par le serveur à toutes les cabines.
+class Son:
+	var navire := ""
+	var action := ""
+	var motif := PackedFloat64Array()   # s, durées alternées son, silence…
+	var n := 0.0                         # m, position de la source (plan de calcul)
+	var e := 0.0
+	var frequence := 0.0                 # Hz
+	var portee := 0.0                    # m, portée d'audibilité
+	var heure := 0.0                     # s de simulation
+
+
+## J7, vue : point de vue de la vue extérieure relayé par le serveur (NAN ou "" : inchangé).
+class Vue:
+	var navire := ""
+	var poste := ""
+	var azimut := NAN                    # rad, relatif à l'avant, > 0 vers tribord
+	var site := NAN                      # rad
+	var champ := NAN                     # rad
 
 
 ## J6a : navire de la préparation de l'exercice (salle.preparation.navires) : position de départ (WGS84 et plan de
@@ -968,6 +1061,63 @@ static func cabine(id: int, navire: String, fenetre := "") -> Dictionary:
 	return message
 
 
+## J7 : feux de navigation (nom du feu → 0 ou 1).
+static func feux(id: int, navire: String, valeurs: Dictionary) -> Dictionary:
+	return {"type": FEUX, "id": id, "navire": navire, "feux": valeurs}
+
+
+## J7 : signal sonore (motif : durées alternées son, silence… en s ; sans motif : sifflet tenu, debut ou fin).
+static func signal_sonore(id: int, navire: String, action: String, motif := PackedFloat64Array()) -> Dictionary:
+	var message := {"type": SIGNAL, "id": id, "navire": navire, "action": action}
+	if action == ACTION_MOTIF:
+		message["motif"] = Array(motif)
+	return message
+
+
+## J7 : point de vue de la vue extérieure (poste "" et nombres NAN : inchangés).
+static func vue(id: int, navire: String, poste := "", azimut := NAN, site := NAN, champ := NAN) -> Dictionary:
+	var message := {"type": VUE, "id": id, "navire": navire}
+	if not poste.is_empty():
+		message["poste"] = poste
+	if not is_nan(azimut):
+		message["azimut"] = azimut
+	if not is_nan(site):
+		message["site"] = site
+	if not is_nan(champ):
+		message["champ"] = champ
+	return message
+
+
+## J7 : rôles d'une fenêtre : un rôle, ou plusieurs rôles d'onglets séparés par SEPARATEUR_FENETRES ; un rôle répété
+## ne compte qu'une fois (ordre gardé).
+static func roles_fenetre(fenetre_cabine: String) -> PackedStringArray:
+	var roles := PackedStringArray()
+	for role_fenetre in fenetre_cabine.split(SEPARATEUR_FENETRES):
+		if not roles.has(role_fenetre):
+			roles.append(role_fenetre)
+	return roles
+
+
+## J7 : motif du refus d'un regroupement de rôles ("" s'il est admis) : seuls FENETRES_ONGLETS se regroupent.
+static func motif_fenetre(fenetre_cabine: String) -> String:
+	var roles := roles_fenetre(fenetre_cabine)
+	if roles.size() <= 1:
+		return ""
+	for role_fenetre in roles:
+		if not FENETRES_ONGLETS.has(role_fenetre):
+			return "rôle de fenêtre « %s » refusé : seuls %s se regroupent dans une fenêtre (onglets)" % [
+					fenetre_cabine, ", ".join(FENETRES_ONGLETS)]
+	return ""
+
+
+## J7 : vrai si l'un des rôles de la fenêtre est parmi `admises`.
+static func fenetre_admise(fenetre_cabine: String, admises: Array[String]) -> bool:
+	for role_fenetre in roles_fenetre(fenetre_cabine):
+		if admises.has(role_fenetre):
+			return true
+	return false
+
+
 ## 0.13.2, instructeur : demande l'arrêt du serveur.
 static func arret_serveur(id: int) -> Dictionary:
 	return {"type": ARRET_SERVEUR, "id": id}
@@ -1106,6 +1256,24 @@ static func forme_canonique(m: Dictionary, l: Lecteur) -> Dictionary:
 			resultat = _canonique_scenario(m, l)
 		SALLE:
 			resultat = _canonique_salle(m, l)
+		FEUX:
+			var id_feux: Variant = l.entier_ou_null_facultatif(m, "id")
+			var navire_feux := _texte_non_vide(m, "navire", l)
+			var valeurs := l.objet(m, "feux")
+			if l.valide() and valeurs.is_empty():
+				l.echouer("feux", "objet non vide attendu")
+			resultat = {"type": FEUX, "id": id_feux, "navire": navire_feux, "feux": _table_nombres(valeurs, "feux.", l)}
+		SIGNAL:
+			resultat = {"type": SIGNAL, "id": l.entier_ou_null_facultatif(m, "id"),
+					"navire": _texte_non_vide(m, "navire", l), "action": l.texte(m, "action"),
+					"motif": _positifs_facultatifs(m, "motif", l)}
+		VUE:
+			resultat = _canonique_vue(m, l)
+		SON:
+			resultat = {"type": SON, "navire": _texte_non_vide(m, "navire", l), "action": l.texte(m, "action"),
+					"motif": _positifs_facultatifs(m, "motif", l), "n": l.nombre(m, "n"), "e": l.nombre(m, "e"),
+					"frequence": l.nombre_positif(m, "frequence"), "portee": l.nombre_positif(m, "portee"),
+					"heure": l.nombre(m, "heure")}
 		_:
 			l.echouer("type", "type de message inconnu : « %s »" % str(m.get("type")))
 	return resultat if l.valide() else {}
@@ -1119,6 +1287,32 @@ static func _canonique_bonjour(m: Dictionary, l: Lecteur) -> Dictionary:
 			"version": l.texte_facultatif(m, "version", ""), "role": l.texte_facultatif(m, "role", ROLE_CABINE),
 			"cle": _texte_ou_null(m, "cle", l), "navire": _texte_ou_null(m, "navire", l),
 			"fenetre": l.texte_facultatif(m, "fenetre", FENETRE_DEFAUT)}
+
+
+## J7 : tableau facultatif (défaut []) de nombres > 0 (motif d'un signal).
+static func _positifs_facultatifs(m: Dictionary, cle: String, l: Lecteur) -> Array:
+	var resultat := []
+	if not m.has(cle) or not l.valide():
+		return resultat
+	var elements := l.tableau(m, cle)
+	for i in elements.size():
+		if not Lecteur.est_nombre(elements[i]) or float(elements[i]) <= 0.0:
+			l.echouer("%s[%d]" % [cle, i], "nombre > 0 attendu")
+			return []
+		resultat.append(Lecteur.nombre_canonique(elements[i]))
+	return resultat
+
+
+## J7 : message vue (client, ou relayé par le serveur) ; au moins l'un de poste, azimut, site, champ.
+static func _canonique_vue(m: Dictionary, l: Lecteur) -> Dictionary:
+	var c := {"type": VUE, "id": l.entier_ou_null_facultatif(m, "id"), "navire": _texte_non_vide(m, "navire", l),
+			"poste": _texte_ou_null(m, "poste", l), "azimut": l.nombre_ou_null_facultatif(m, "azimut"),
+			"site": l.nombre_ou_null_facultatif(m, "site"), "champ": l.nombre_ou_null_facultatif(m, "champ")}
+	if l.valide() and c["champ"] != null and float(c["champ"]) <= 0.0:
+		l.echouer("champ", "nombre > 0 attendu")
+	if l.valide() and c["poste"] == null and c["azimut"] == null and c["site"] == null and c["champ"] == null:
+		l.echouer("vue", "ni « poste » ni « azimut » ni « site » ni « champ »")
+	return c
 
 
 ## Chaîne ou null, facultative (défaut null).
@@ -1535,7 +1729,31 @@ static func _canonique_navires(m: Dictionary, l: Lecteur) -> Dictionary:
 				lue[cle] = l.nombre(p, cle, ch_p)
 			for cle: String in ["L_OA", "franc_bord", "chateau_hauteur"]:
 				lue[cle] = l.nombre_positif(p, cle, ch_p)
+			# J7 : plages de manœuvre avant et arrière, facultatives (défaut null).
+			for plage: String in ["plage_avant", "plage_arriere"]:
+				lue[plage] = null
+				if l.valide() and p.get(plage) != null:
+					var o_plage := l.objet(p, plage, ch_p)
+					lue[plage] = {"x": l.nombre(o_plage, "x", ch_p + plage + "."),
+							"hauteur_oeil": l.nombre_positif(o_plage, "hauteur_oeil", ch_p + plage + ".")}
 			nv["passerelle"] = lue
+		# J7 : feux de navigation (défaut []) et sifflet (défaut null).
+		nv["feux"] = _objets_facultatifs(o, "feux", chemin, l, func(f: Dictionary, ch: String) -> Dictionary:
+				var nom_feu := _texte_non_vide(f, "nom", l, ch)
+				return {"nom": nom_feu, "libelle": l.texte_facultatif(f, "libelle", nom_feu, ch),
+						"couleur": l.texte(f, "couleur", ch), "x": l.nombre(f, "x", ch), "y": l.nombre(f, "y", ch),
+						"z": l.nombre(f, "z", ch),
+						"debut": l.nombre(f, "debut", ch) if f.has("debut") else 0.0,
+						"fin": l.nombre(f, "fin", ch) if f.has("fin") else 0.0,
+						"portee": l.nombre(f, "portee", ch) if f.has("portee") else 0.0})
+		nv["puissance_max"] = null
+		if l.valide() and o.get("puissance_max") != null:
+			nv["puissance_max"] = l.nombre_positif(o, "puissance_max", chemin)
+		nv["sifflet"] = null
+		if l.valide() and o.get("sifflet") != null:
+			var s := l.objet(o, "sifflet", chemin)
+			nv["sifflet"] = {"frequence": l.nombre_positif(s, "frequence", chemin + "sifflet."),
+					"portee": l.nombre_positif(s, "portee", chemin + "sifflet.")}
 		if not l.valide():
 			return {}
 		liste.append(nv)
@@ -1560,13 +1778,15 @@ static func _objets_facultatifs(o: Dictionary, cle: String, chemin: String, l: L
 
 static func _canonique_accuse(m: Dictionary, l: Lecteur) -> Dictionary:
 	var c := {"type": ACCUSE, "id": l.entier_ou_null_facultatif(m, "id"), "ordres": null, "environnement": null,
-			"navire": null}
+			"navire": null, "feux": null}
 	if l.valide() and m.get("ordres") != null:
 		c["ordres"] = _table_nombres(l.objet(m, "ordres"), "ordres.", l)
 	if l.valide() and m.get("environnement") != null:
 		c["environnement"] = l.reglages(m, "environnement")
 	if l.valide():
 		c["navire"] = _texte_ou_null(m, "navire", l)
+	if l.valide() and m.get("feux") != null:
+		c["feux"] = _table_nombres(l.objet(m, "feux"), "feux.", l)
 	return c
 
 
@@ -1643,6 +1863,8 @@ static func _canonique_etat(m: Dictionary, l: Lecteur) -> Dictionary:
 		if l.valide() and o.get("fige") != null:
 			var f := l.objet(o, "fige", chemin)
 			nv["fige"] = {"cause": l.texte(f, "cause", chemin + "fige."), "objet": l.texte(f, "objet", chemin + "fige.")}
+		# J7 : feux allumés (entier, défaut 0).
+		nv["feux"] = float(l.entier(o, "feux", chemin)) if o.has("feux") else 0.0
 		if not l.valide():
 			return {}
 		navires.append(nv)
@@ -1860,6 +2082,23 @@ static func lire_navires(m: Dictionary, l: Lecteur) -> Navires:
 			for cle: String in ["x", "y_aileron", "hauteur_oeil", "L_OA", "franc_bord", "chateau_arriere",
 					"chateau_avant", "chateau_hauteur"]:
 				nv.passerelle.set(cle, float(p[cle]))
+			if p["plage_avant"] != null:
+				nv.passerelle.plage_avant_x = p["plage_avant"]["x"]
+				nv.passerelle.plage_avant_hauteur = p["plage_avant"]["hauteur_oeil"]
+			if p["plage_arriere"] != null:
+				nv.passerelle.plage_arriere_x = p["plage_arriere"]["x"]
+				nv.passerelle.plage_arriere_hauteur = p["plage_arriere"]["hauteur_oeil"]
+		for f: Dictionary in o["feux"]:
+			var feu := FeuNavire.new()
+			for cle: String in ["nom", "libelle", "couleur"]:
+				feu.set(cle, str(f[cle]))
+			for cle: String in ["x", "y", "z", "debut", "fin", "portee"]:
+				feu.set(cle, float(f[cle]))
+			nv.feux.append(feu)
+		nv.puissance_max = NAN if o["puissance_max"] == null else float(o["puissance_max"])
+		if o["sifflet"] != null:
+			nv.sifflet_frequence = o["sifflet"]["frequence"]
+			nv.sifflet_portee = o["sifflet"]["portee"]
 		resultat.liste.append(nv)
 	return resultat
 
@@ -1929,6 +2168,7 @@ static func lire_etat(m: Dictionary, l: Lecteur) -> Etat:
 		en.squat = NAN if o["squat"] == null else float(o["squat"])
 		en.alertes = PackedStringArray(o["alertes"])
 		en.en_service = -1 if o["en_service"] == null else int(o["en_service"])
+		en.feux = int(o["feux"])
 		if o["fige"] != null:
 			en.fige_cause = o["fige"]["cause"]
 			en.fige_objet = o["fige"]["objet"]
@@ -1955,7 +2195,44 @@ static func lire_accuse(m: Dictionary, l: Lecteur) -> Accuse:
 		accuse.environnement = _reglages(c["environnement"])
 	if c["navire"] != null:
 		accuse.navire = c["navire"]
+	if c["feux"] != null:
+		accuse.feux = c["feux"]
 	return accuse
+
+
+## J7 : son → Son ; défaut consigné dans le lecteur.
+static func lire_son(m: Dictionary, l: Lecteur) -> Son:
+	var son := Son.new()
+	var c := forme_canonique(m, l)
+	if not l.valide() or c.get("type") != SON:
+		if l.valide():
+			l.echouer("type", "son attendu")
+		return son
+	son.navire = c["navire"]
+	son.action = c["action"]
+	son.motif = PackedFloat64Array(c["motif"])
+	son.n = c["n"]
+	son.e = c["e"]
+	son.frequence = c["frequence"]
+	son.portee = c["portee"]
+	son.heure = c["heure"]
+	return son
+
+
+## J7 : vue (relayée par le serveur) → Vue ; défaut consigné dans le lecteur.
+static func lire_vue(m: Dictionary, l: Lecteur) -> Vue:
+	var vue_lue := Vue.new()
+	var c := forme_canonique(m, l)
+	if not l.valide() or c.get("type") != VUE:
+		if l.valide():
+			l.echouer("type", "vue attendue")
+		return vue_lue
+	vue_lue.navire = c["navire"]
+	vue_lue.poste = "" if c["poste"] == null else str(c["poste"])
+	vue_lue.azimut = NAN if c["azimut"] == null else float(c["azimut"])
+	vue_lue.site = NAN if c["site"] == null else float(c["site"])
+	vue_lue.champ = NAN if c["champ"] == null else float(c["champ"])
+	return vue_lue
 
 
 ## J6a : salle → Salle ; défaut consigné dans le lecteur.

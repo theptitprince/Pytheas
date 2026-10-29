@@ -71,6 +71,10 @@ PERIODE_FINE = 0.1                 # s de simulation entre deux lignes de la tra
 TRACE_FINE = "trace_fine.csv"
 DERNIERE = "derniere"              # désigne la session la plus récente
 COLONNES_AFFICHEES = 8             # colonnes en écart détaillées au plus dans le compte rendu
+# Genres des lignes de journal_ordres.jsonl ; J7 : feux (redéposés), signal et vue (événements des cabines, lus sans
+# effet sur le monde).
+GENRES_CABINES = ("signal", "vue")
+GENRES_JOURNAL = ("ordres", "environnement", "liberation", "feux", *GENRES_CABINES)
 
 IDENTIQUE, ECART, ILLISIBLE, EXCEPTION_REPRODUITE = 0, 1, 2, 3
 
@@ -181,12 +185,15 @@ def _lire_journal(chemin: Path, avertissements: list[str]) -> list[dict[str, Any
         try:
             entree = json.loads(ligne)
             pas = entree["pas"]
-            if not (isinstance(pas, int) and pas >= 0) or entree["genre"] not in ("ordres", "environnement",
-                                                                                  "liberation"):
+            if not (isinstance(pas, int) and pas >= 0) or entree["genre"] not in GENRES_JOURNAL:
                 raise ValueError("pas ou genre invalide")
             if entree["genre"] == "ordres":
                 corps = (entree["navire"], entree["ordres"])
             elif entree["genre"] == "liberation":          # J6a : libération d'un navire figé
+                corps = (entree["navire"], {})
+            elif entree["genre"] == "feux":                # J7 : feux de navigation, redéposés
+                corps = (entree["navire"], entree["feux"])
+            elif entree["genre"] in GENRES_CABINES:        # J7 : signal, vue : lus, sans effet sur le monde
                 corps = (entree["navire"], {})
             else:
                 corps = ("", entree["reglages"])
@@ -349,6 +356,7 @@ def rejouer(session: Session, jusqu_au_pas: int | None = None, chaque_pas: bool 
     """Rejoue la session (voir la docstring du module) ; ErreurRejeu si l'exercice ne peut pas être reconstruit."""
     from pytheas.commun.types import ReglagesEnvironnement
     from pytheas.serveur.publication import Instantane, instantane_initial, prendre_instantane
+    from pytheas.serveur.commandes import noms_feux
     from pytheas.serveur.scenario.exercice import charger_exercice
 
     debut = time.perf_counter()
@@ -420,6 +428,10 @@ def rejouer(session: Session, jusqu_au_pas: int | None = None, chaque_pas: bool 
                     monde.recevoir(entree["navire"], entree["ordres"])
                 elif entree["genre"] == "liberation":
                     monde.liberer(entree["navire"])
+                elif entree["genre"] == "feux":
+                    monde.regler_feux(entree["navire"], entree["feux"], noms_feux(exercice.navires[entree["navire"]]))
+                elif entree["genre"] in GENRES_CABINES:
+                    pass
                 else:
                     monde.regler_environnement(ReglagesEnvironnement(**entree["reglages"]))
             try:

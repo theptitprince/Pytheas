@@ -37,13 +37,26 @@ const TIMONERIE := "timonerie"
 const AILERON_BABORD := "babord"
 const AILERON_TRIBORD := "tribord"
 const ARRIERE := "arriere"
-## Postes de vue, dans l'ordre du passage au suivant (sens des aiguilles d'une montre, vu du dessus).
-const POSTES: Array[String] = [TIMONERIE, AILERON_TRIBORD, ARRIERE, AILERON_BABORD]
+## J7 : plages de manœuvre avant et arrière (navire.toml [postes_de_vue], sinon estimées : PLAGE_ESTIMEE_*).
+const PLAGE_AVANT := "plage_avant"
+const PLAGE_ARRIERE := "plage_arriere"
+## Postes de vue, dans l'ordre du passage au suivant : ceux de la passerelle dans le sens des aiguilles d'une montre
+## (vu du dessus), puis les plages de manœuvre (J7).
+const POSTES: Array[String] = [TIMONERIE, AILERON_TRIBORD, ARRIERE, AILERON_BABORD, PLAGE_AVANT, PLAGE_ARRIERE]
+## J7 : noms des postes dans le protocole (message vue, POSTES_VUE) : les ailerons y sont « aileron_babord » et
+## « aileron_tribord ».
+const POSTES_PROTOCOLE := {TIMONERIE: "timonerie", AILERON_BABORD: "aileron_babord", AILERON_TRIBORD: "aileron_tribord",
+		ARRIERE: "arriere", PLAGE_AVANT: "plage_avant", PLAGE_ARRIERE: "plage_arriere"}
+## J7 : plage non déclarée (ESTIME, choix d'affichage) : à 6 % de L_OA de l'étrave ou du tableau, yeux à 1,80 m
+## au-dessus du pont (franc-bord).
+const PLAGE_ESTIMEE_RECUL := 0.06
+const HAUTEUR_YEUX := 1.8
 ## Arrière de la passerelle : yeux 4 m en arrière de ceux de la timonerie, dans l'axe (ESTIME).
 const RECUL_ARRIERE := 4.0
 ## Regard par défaut de chaque poste (relèvement relatif, degrés) : droit devant ; des ailerons, le long du bord
 ## vers l'arrière n'est qu'un choix parmi d'autres : vers l'extérieur, perpendiculaire à l'axe (accostage).
-const REGARD_DEFAUT := {TIMONERIE: 0.0, AILERON_BABORD: -90.0, AILERON_TRIBORD: 90.0, ARRIERE: 180.0}
+const REGARD_DEFAUT := {TIMONERIE: 0.0, AILERON_BABORD: -90.0, AILERON_TRIBORD: 90.0, ARRIERE: 180.0, PLAGE_AVANT: 0.0,
+		PLAGE_ARRIERE: 180.0}
 const CHAMP_DEFAUT := 40.0             # degrés, champ vertical de la vue normale (choix d'affichage, proche de la vue
                                        # naturelle sur un écran de bureau : question ouverte à ETDEL)
 const CHAMP_MIN := 7.0                 # degrés : jumelles 7 × 50 environ (champ de 7° à 7,5°)
@@ -337,7 +350,29 @@ static func position_poste(p: Protocole.Passerelle, nom: String) -> Vector3:
 			return Vector3(p.x, p.y_aileron, p.hauteur_oeil)
 		ARRIERE:
 			return Vector3(p.x - RECUL_ARRIERE, 0.0, p.hauteur_oeil)
+		PLAGE_AVANT:
+			if not is_nan(p.plage_avant_x):
+				return Vector3(p.plage_avant_x, 0.0, p.plage_avant_hauteur)
+			return Vector3(p.L_OA * (0.5 - PLAGE_ESTIMEE_RECUL), 0.0, p.franc_bord + HAUTEUR_YEUX)
+		PLAGE_ARRIERE:
+			if not is_nan(p.plage_arriere_x):
+				return Vector3(p.plage_arriere_x, 0.0, p.plage_arriere_hauteur)
+			return Vector3(-p.L_OA * (0.5 - PLAGE_ESTIMEE_RECUL), 0.0, p.franc_bord + HAUTEUR_YEUX)
 	return Vector3(p.x, 0.0, p.hauteur_oeil)
+
+
+## J7 : poste de la passerelle 3D d'un nom du protocole (message vue) ; "" s'il est inconnu.
+static func poste_du_protocole(nom: String) -> String:
+	for poste_vue: String in POSTES_PROTOCOLE:
+		if POSTES_PROTOCOLE[poste_vue] == nom:
+			return poste_vue
+	return ""
+
+
+## J7 : champ de vision (degrés) borné à celui de la passerelle (jumelles à CHAMP_MIN).
+func regler_champ(degres: float) -> void:
+	champ = clampf(degres, CHAMP_MIN, CHAMP_MAX)
+	_camera.fov = champ
 
 
 func passerelle_estimee() -> bool:

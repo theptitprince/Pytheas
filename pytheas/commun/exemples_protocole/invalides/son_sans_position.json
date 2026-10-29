@@ -1,0 +1,5 @@
+{
+  "description": "J7 : son sans position de la source",
+  "trame": "{\"type\":\"son\",\"navire\":\"eflexer\",\"action\":\"debut\",\"frequence\":118.0,\"portee\":3704.0,\"heure\":1.0}",
+  "motif": "champ obligatoire absent"
+}

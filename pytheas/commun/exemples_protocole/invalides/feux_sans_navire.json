@@ -1,0 +1,5 @@
+{
+  "description": "J7 : message feux sans navire",
+  "trame": "{\"type\":\"feux\",\"id\":1,\"feux\":{\"poupe\":1}}",
+  "motif": "champ obligatoire absent"
+}

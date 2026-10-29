@@ -7,7 +7,9 @@
 # ECDIS et radar : à venir, grisés), bouton « Embarquer ». Sans navire attribué, l'écran le dit et attend la salle
 # suivante. Rien n'est calculé ici : le poste se connecte (connexion_demandee) et demande le navire (embarquement_demande).
 # 0.13.2 : la session de l'écran d'accueil n'occupe aucun navire ; navire et rôle partent ensemble à l'embarquement.
-# Rôles : tout-en-un (seule sur son navire) et conning conduisent ; vue 3D affiche ; ECDIS, radar et sondeur : à venir.
+# Rôles : tout-en-un (seule sur son navire) et conning conduisent ; vue 3D affiche ; ECDIS et radar : à venir. J7 :
+# sondeur, feux, signaux, vue (onglets du conning), et « plusieurs onglets » : cases à cocher (conning, sondeur, feux,
+# signaux, vue), regroupés dans une fenêtre (« sondeur,feux »).
 # Un refus du serveur (fenêtre tout-en-un exclusive) rouvre cet écran avec le motif en clair (afficher_refus).
 class_name Accueil
 extends Control
@@ -22,15 +24,23 @@ signal connexion_demandee(adresse: String, port: int)
 ## Navire et rôle choisis : le poste demande le navire et prend la disposition du rôle.
 signal embarquement_demande(navire: String, role: String)
 
-## Rôles proposés, dans l'ordre (ECDIS, radar et sondeur : à venir, non disponibles).
+## Rôles proposés, dans l'ordre (ECDIS et radar : à venir, non disponibles) ; ROLE_ONGLETS : cases à cocher.
+const ROLE_ONGLETS := "onglets"
 const ROLES: Array[Array] = [
 	[Protocole.FENETRE_TOUT_EN_UN, "Tout-en-un (carte, conning, commandes ; F3 : passerelle 3D) — seule sur son navire"],
-	[Protocole.FENETRE_ECDIS, "ECDIS (à venir)"],
-	[Protocole.FENETRE_CONNING, "Conning (pupitre et indicateurs) — conduit"],
+	[Protocole.FENETRE_CONNING, "Conning (tous les onglets : conduite, sondeur, feux, signaux, vue) — conduit"],
 	[Protocole.FENETRE_VUE3D, "Vue 3D (passerelle ; Tab : pupitre) — affichage seul"],
+	[Protocole.FENETRE_SONDEUR, "Sondeur"],
+	[Protocole.FENETRE_FEUX, "Feux de navigation"],
+	[Protocole.FENETRE_SIGNAUX, "Signaux sonores"],
+	[Protocole.FENETRE_VUE, "Vue (pilote la vue 3D du navire)"],
+	[ROLE_ONGLETS, "Plusieurs onglets dans cette fenêtre (cocher ci-dessous)"],
+	[Protocole.FENETRE_ECDIS, "ECDIS (à venir)"],
 	[Protocole.FENETRE_RADAR, "Radar (à venir)"],
-	[Protocole.FENETRE_SONDEUR, "Sondeur (à venir)"],
 ]
+## Rôles regroupables proposés en cases à cocher (Protocole.FENETRES_ONGLETS).
+const ROLES_COCHES: Array[Array] = [[Protocole.FENETRE_CONNING, "Conning"], [Protocole.FENETRE_SONDEUR, "Sondeur"],
+		[Protocole.FENETRE_FEUX, "Feux"], [Protocole.FENETRE_SIGNAUX, "Signaux"], [Protocole.FENETRE_VUE, "Vue"]]
 
 static var fichier_reglages := "user://accueil.cfg"
 
@@ -42,6 +52,8 @@ var _refus: Label                     # 0.13.2 : motif du dernier refus du serve
 var _etape_navire: VBoxContainer
 var _liste: ItemList
 var _roles: OptionButton
+var _cases: Array[CheckBox] = []
+var _ligne_cases: HBoxContainer
 var _bouton_embarquer: Button
 var _navires: Array[String] = []
 
@@ -111,9 +123,18 @@ func _ready() -> void:
 	_roles = OptionButton.new()
 	for i in ROLES.size():
 		_roles.add_item(ROLES[i][1], i)
-		_roles.set_item_disabled(i, ROLES[i][0] in [Protocole.FENETRE_RADAR, Protocole.FENETRE_ECDIS,
-				Protocole.FENETRE_SONDEUR])
+		_roles.set_item_disabled(i, ROLES[i][0] in [Protocole.FENETRE_RADAR, Protocole.FENETRE_ECDIS])
+	_roles.item_selected.connect(func(_i: int) -> void: _rafraichir_bouton())
 	_etape_navire.add_child(_roles)
+	_ligne_cases = HBoxContainer.new()
+	_ligne_cases.add_theme_constant_override("separation", 12)
+	for role_coche: Array in ROLES_COCHES:
+		var case := CheckBox.new()
+		case.text = str(role_coche[1])
+		case.toggled.connect(func(_coche: bool) -> void: _rafraichir_bouton())
+		_ligne_cases.add_child(case)
+		_cases.append(case)
+	_etape_navire.add_child(_ligne_cases)
 	_refus = Label.new()
 	_refus.name = "Refus"
 	_refus.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -194,16 +215,28 @@ func navire_choisi() -> String:
 	return _navires[choix[0]] if choix.size() > 0 else ""
 
 
-## Rôle choisi.
+## Rôle choisi ; « plusieurs onglets » : les rôles cochés, séparés par Protocole.SEPARATEUR_FENETRES ("" : aucun).
 func role_choisi() -> String:
-	return ROLES[maxi(_roles.selected, 0)][0]
+	var role := str(ROLES[maxi(_roles.selected, 0)][0])
+	if role != ROLE_ONGLETS:
+		return role
+	var coches := PackedStringArray()
+	for i in _cases.size():
+		if _cases[i].button_pressed:
+			coches.append(str(ROLES_COCHES[i][0]))
+	return Protocole.SEPARATEUR_FENETRES.join(coches)
 
 
-## Choisit un rôle par son nom (essais).
+## Choisit un rôle par son nom (essais) ; plusieurs rôles d'onglets : « plusieurs onglets » et les cases cochées.
 func choisir_role(nom: String) -> void:
+	var roles := Protocole.roles_fenetre(nom)
+	var cible := nom if roles.size() <= 1 else ROLE_ONGLETS
 	for i in ROLES.size():
-		if ROLES[i][0] == nom:
+		if ROLES[i][0] == cible:
 			_roles.select(i)
+	for i in _cases.size():
+		_cases[i].button_pressed = roles.size() > 1 and roles.has(str(ROLES_COCHES[i][0]))
+	_rafraichir_bouton()
 
 
 func _connecter() -> void:
@@ -229,5 +262,7 @@ func _embarquer() -> void:
 
 
 func _rafraichir_bouton() -> void:
+	if _ligne_cases != null and _roles != null:
+		_ligne_cases.visible = str(ROLES[maxi(_roles.selected, 0)][0]) == ROLE_ONGLETS
 	if _bouton_embarquer != null:
-		_bouton_embarquer.disabled = navire_choisi().is_empty()
+		_bouton_embarquer.disabled = navire_choisi().is_empty() or role_choisi().is_empty()

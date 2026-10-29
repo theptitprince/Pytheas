@@ -1,0 +1,11 @@
+{
+  "description": "J7 : sifflet tenu (bouton enfoncé) ; motif absent : [] ; champ inconnu ignoré",
+  "trame": "{\"type\":\"signal\",\"id\":42,\"navire\":\"eflexer\",\"action\":\"debut\",\"bouton\":\"gauche\"}",
+  "lu": {
+    "action": "debut",
+    "id": 42.0,
+    "motif": [],
+    "navire": "eflexer",
+    "type": "signal"
+  }
+}

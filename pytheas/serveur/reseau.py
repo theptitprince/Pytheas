@@ -84,6 +84,21 @@ Les commandes de l'instructeur qui reconstruisent l'exercice (préparation, scé
 une (verrou asyncio) et s'exécutent hors de la boucle asyncio (`asyncio.to_thread`) : l'exercice complet de l'E-Flexer
 prend plusieurs secondes à construire, pendant lesquelles le réseau et la publication continuent.
 
+Onglets du conning (J7, 0.14.0) : une fenêtre de cabine peut regrouper plusieurs rôles d'onglets (« sondeur,feux » :
+`protocole.roles_fenetre` ; un regroupement qui contient un autre rôle est refusé, `protocole.motif_fenetre`). Droits
+par organe (`protocole.fenetre_admise`) : ordres de conduite des fenêtres tout-en-un et conning (FENETRES_CONDUITE) ;
+feux de navigation (message feux) des fenêtres tout-en-un, conning et feux ; signaux sonores (message signal) des
+fenêtres tout-en-un, conning et signaux ; point de vue de la vue extérieure (message vue) des fenêtres tout-en-un,
+conning et vue ; refus explicites (erreur). Feux : noms vérifiés (`commandes.noms_feux`), valeurs ramenées à 0 ou 1,
+déposés dans le monde (`Monde.regler_feux` : appliqués au début du pas suivant, journalisés, rejoués), accusés
+(`accuse.feux`), exercice en cours seulement. Signal : action et motif vérifiés (ACTIONS_SIGNAL, MOTIF_SIGNAL_MAX,
+DUREE_SIGNAL_MAX), relayé aussitôt à toutes les fenêtres de cabine (message son : position du navire au dernier
+instantané, fréquence et portée de son sifflet, heure de simulation), noté dans le monde (`Monde.noter_cabine`,
+journalisé au pas suivant), exercice en cours seulement ; un sifflet tenu dont la fenêtre se ferme est coupé (son
+« fin »). Vue : poste vérifié (POSTES_VUE), azimut ramené dans [0, 2π[, site borné à ±π/2, champ borné à [CHAMP_MIN,
+CHAMP_MAX] ; relayée aussitôt (même message, id null) aux autres fenêtres du même navire, notée dans le monde en cours
+d'exercice ; le dernier ordre de vue reçu l'emporte (le clavier et la souris d'une vue 3D restent utilisables).
+
 Prédiction : aucune depuis la 0.7.0 (décision d'ETDEL du 27/10/2026) ; le serveur est le monde réel simulé en direct,
 et le prédicteur ECDIS est tracé par le poste à partir de l'état publié.
 """
@@ -105,13 +120,16 @@ from pytheas.commun.protocole import (
     ARRET_SERVEUR, AU_REVOIR, BIENVENUE, BONJOUR, CABINE, DUREE_ABONNEMENT, ENVIRONNEMENT, ERREUR, EXERCICE,
     EXERCICE_EN_COURS, FENETRE_TOUT_EN_UN, FENETRES_CONDUITE, FIN, LIBERER, ORDRES, PERIODE_ETATS, PORT_TCP_DEFAUT, PORT_UDP_DEFAUT, PREPARATION, PROTOCOLE, ROLE_CABINE,
     ROLE_INSTRUCTEUR, ROLES, SALLE, SCENARIO, SIMULATION, TAILLE_MAX_DATAGRAMME, TAILLE_MAX_LIGNE, TYPES_INSTRUCTEUR,
-    ErreurProtocole, borner_environnement, decoder, encoder_datagramme, encoder_ligne, erreur, est_nombre,
-    lire_abonnement, lire_bonjour_complet, lire_client, lire_environnement, lire_id, lire_ordres, lire_simulation,
-    message_reglages, refus,
+    ACTION_DEBUT, ACTION_FIN, ACTION_MOTIF, ACTIONS_SIGNAL, CHAMP_MAX, CHAMP_MIN, DUREE_SIGNAL_MAX, FENETRES_FEUX,
+    FENETRES_SIGNAUX, FENETRES_VUE, FEUX, MOTIF_SIGNAL_MAX, POSTES_VUE, SIGNAL, SON, VUE,
+    ErreurProtocole, angle_0_2pi, borner_environnement, decoder, encoder_datagramme, encoder_ligne, erreur, est_nombre,
+    fenetre_admise, lire_abonnement, lire_bonjour_complet, lire_client, lire_environnement, lire_id, lire_ordres,
+    lire_simulation, message_reglages, motif_fenetre, refus,
 )
 from pytheas.commun.types import ReglagesEnvironnement
 from pytheas.serveur.boucle import ACCELERATION_MAX, BouclePhysique
-from pytheas.serveur.commandes import borner_ordres, commandes_navire, message_navires
+from pytheas.serveur.commandes import borner_ordres, commandes_navire, longueur_navire, message_navires, noms_feux
+from pytheas.serveur.feux_navire import sifflet_navire
 from pytheas.serveur.monde import Monde
 from pytheas.serveur.publication import Instantane, instantane_initial, message_etat, prendre_instantane
 from pytheas.serveur.salle import (
@@ -179,6 +197,7 @@ class _Session:
     renouvellement: float = 0.0        # horloge asyncio du dernier abonnement reçu
     terminee: bool = False             # « fin » envoyé : la session ne répond plus
     erreurs: int = 0                   # messages « erreur » envoyés à ce client
+    sifflet_tenu: bool = False         # J7 : sifflet tenu (signal « debut » sans « fin ») : coupé à la fermeture
 
     @property
     def nom(self) -> str:
@@ -418,6 +437,8 @@ class ServeurReseau:
             if session is not None:
                 self._sessions.pop(session.jeton, None)
                 self._journal(f"{session.nom} fermée : {_abreger(motif)}")
+                if session.sifflet_tenu and not self._arrete:
+                    self._couper_sifflet(session)        # J7 : sifflet tenu d'une fenêtre perdue
                 if session.role == ROLE_CABINE and session.navire and not self._arrete:
                     asyncio.get_running_loop().create_task(self.diffuser_salle())   # une fenêtre de moins
             elif incident:
@@ -472,6 +493,10 @@ class ServeurReseau:
             if self.instructeur_connecte:
                 return "un poste instructeur est déjà connecté à ce serveur : un seul à la fois"
             return ""
+        # J7 : rôles regroupés en onglets (sondeur, feux, signaux, vue, conning) seulement.
+        motif = motif_fenetre(bonjour["fenetre"])
+        if motif:
+            return motif
         # Cabine (0.13.2) : fenêtre tout-en-un exclusive sur son navire.
         _, motif = self._choisir_navire(bonjour["navire"], bonjour["fenetre"], None)
         return motif
@@ -643,6 +668,12 @@ class ServeurReseau:
                 return await self._cabine(session, message, id_message)
             if type_message == ARRET_SERVEUR:
                 return self._arret_serveur(session, message, id_message)
+            if type_message == FEUX:
+                return self._feux(session, message, id_message)
+            if type_message == SIGNAL:
+                return self._signal(session, message, id_message)
+            if type_message == VUE:
+                return self._vue(session, message, id_message)
             if type_message in (PREPARATION, EXERCICE, LIBERER, SCENARIO):
                 return await self._direction(session, type_message, message, id_message)
             if type_message == BONJOUR:
@@ -665,7 +696,7 @@ class ServeurReseau:
         nom, ordres = lire_ordres(message)
         if session.role != ROLE_CABINE:
             raise ErreurProtocole("ordres : le poste instructeur ne conduit aucun navire")
-        if session.fenetre not in FENETRES_CONDUITE:
+        if not fenetre_admise(session.fenetre, FENETRES_CONDUITE):
             raise ErreurProtocole(f"ordres refusés : la fenêtre « {_abreger(session.fenetre, LONGUEUR_MAX_NOM)} » "
                                   "affiche seulement (seules les fenêtres tout-en-un et conning donnent des ordres)")
         navire = self.exercice.navires.get(nom)
@@ -737,7 +768,7 @@ class ServeurReseau:
             raise ErreurProtocole(f"navire « {nom} » non attribué à une cabine "
                                   f"(attribués : {', '.join(attribues) or 'aucun'})")
         fenetre = session.fenetre if fenetre is None else fenetre
-        motif = self._motif_exclusivite(nom, fenetre, session)
+        motif = motif_fenetre(fenetre) or self._motif_exclusivite(nom, fenetre, session)
         if motif:
             raise ErreurProtocole(motif)
         changement = "" if fenetre == session.fenetre else f", fenêtre {_abreger(fenetre, LONGUEUR_MAX_NOM)}"
@@ -747,6 +778,124 @@ class ServeurReseau:
         self._journal(f"{session.nom} : conduit « {nom} » ({attribues[nom]}){changement}")
         asyncio.get_running_loop().create_task(self.diffuser_salle())
         return {"type": ACCUSE, "id": id_message, "navire": nom}
+
+    # --- Onglets du conning (J7) : feux, signaux sonores, point de vue ---------------------------------------
+    def _navire_cabine(self, session: _Session, nom: str, type_message: str, admises: tuple[str, ...],
+                       organe: str) -> str:
+        """Navire d'un message feux, signal ou vue : celui de la cabine, d'une fenêtre admise pour cet organe."""
+        if session.role != ROLE_CABINE:
+            raise ErreurProtocole(f"{type_message} : le poste instructeur ne conduit aucun navire")
+        if not fenetre_admise(session.fenetre, admises):
+            raise ErreurProtocole(f"{type_message} refusé : la fenêtre « {_abreger(session.fenetre, LONGUEUR_MAX_NOM)} »"
+                                  f" n'a pas {organe} (fenêtres admises : {', '.join(admises)})")
+        if nom not in self.exercice.navires:
+            raise ErreurProtocole(f"navire inconnu : « {nom} » (navires : {', '.join(self.exercice.navires)})")
+        if nom != session.navire:
+            propre = f"« {session.navire} »" if session.navire else "aucun navire (attente d'une attribution)"
+            raise ErreurProtocole(f"{type_message} pour « {nom} » refusé : cette cabine suit {propre}")
+        return nom
+
+    def _feux(self, session: _Session, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:
+        """J7 : feux de navigation du navire de la cabine (nom → 0 ou 1), appliqués au début du pas suivant,
+        journalisés et rejoués ; accusé avec les valeurs retenues."""
+        lu = lire_client(message, FEUX)
+        nom = self._navire_cabine(session, lu["navire"], FEUX, FENETRES_FEUX, "le tableau des feux")
+        if self.salle.etat != EXERCICE_EN_COURS:
+            raise ErreurProtocole("exercice en préparation : feux refusés jusqu'à son lancement")
+        noms = noms_feux(self.exercice.navires[nom])
+        retenus: dict[str, float] = {}
+        for feu, valeur in lu["feux"].items():
+            if feu not in noms:
+                connus = ", ".join(noms) or "aucun : navire sans feux décrits"
+                raise ErreurProtocole(f"feu inconnu pour « {nom} » : « {_abreger(feu, LONGUEUR_MAX_NOM)} » "
+                                      f"(feux : {connus})")
+            retenus[feu] = 1.0 if valeur >= 0.5 else 0.0
+        self.boucle.monde.regler_feux(nom, retenus, noms)
+        allumes = ", ".join(feu for feu, valeur in retenus.items() if valeur) or "aucun"
+        eteints = ", ".join(feu for feu, valeur in retenus.items() if not valeur) or "aucun"
+        self._journal(f"{session.nom} : feux de « {nom} » : allumés {allumes} ; éteints {eteints}")
+        return {"type": ACCUSE, "id": id_message, "feux": retenus}
+
+    def _signal(self, session: _Session, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:
+        """J7 : signal sonore du navire de la cabine (motif, ou sifflet tenu : début, fin), relayé à toutes les
+        fenêtres de cabine (message son) et journalisé."""
+        lu = lire_client(message, SIGNAL)
+        nom = self._navire_cabine(session, lu["navire"], SIGNAL, FENETRES_SIGNAUX, "les signaux sonores")
+        action, motif = lu["action"], [float(duree) for duree in lu["motif"]]
+        if action not in ACTIONS_SIGNAL:
+            raise ErreurProtocole(f"signal : action « {_abreger(action, LONGUEUR_MAX_NOM)} » inconnue "
+                                  f"({', '.join(ACTIONS_SIGNAL)})")
+        if action == ACTION_MOTIF:
+            if not 1 <= len(motif) <= MOTIF_SIGNAL_MAX:
+                raise ErreurProtocole(f"signal : motif de 1 à {MOTIF_SIGNAL_MAX} durées attendu")
+            if any(duree > DUREE_SIGNAL_MAX for duree in motif):
+                raise ErreurProtocole(f"signal : durée de plus de {DUREE_SIGNAL_MAX:g} s dans le motif")
+        else:
+            motif = []
+        if self.salle.etat != EXERCICE_EN_COURS:
+            raise ErreurProtocole("exercice en préparation : signaux refusés jusqu'à son lancement")
+        session.sifflet_tenu = action == ACTION_DEBUT
+        self._diffuser_son(nom, action, motif)
+        self.boucle.monde.noter_cabine({"genre": "signal", "navire": nom, "action": action, "motif": motif,
+                                        "fenetre": session.fenetre})
+        texte = " ".join(f"{duree:g}" for duree in motif) + " s" if motif else action
+        self._journal(f"{session.nom} : signal sonore de « {nom} » : {texte}")
+        return {"type": ACCUSE, "id": id_message}
+
+    def _diffuser_son(self, nom: str, action: str, motif: list[float]) -> None:
+        """Message son (J7) envoyé à toutes les fenêtres de cabine : position du navire au dernier instantané,
+        fréquence et portée de son sifflet, heure de simulation."""
+        instantane = self._instantane
+        etat = instantane.etats.get(nom)
+        n, e = (float(etat.eta[0]), float(etat.eta[1])) if etat is not None else (0.0, 0.0)
+        sifflet = sifflet_navire(longueur_navire(self.exercice.navires[nom]))
+        son = {"type": SON, "navire": nom, "action": action, "motif": motif,
+               "n": n if math.isfinite(n) else 0.0, "e": e if math.isfinite(e) else 0.0,
+               "frequence": sifflet["frequence"], "portee": sifflet["portee"], "heure": float(instantane.heure)}
+        cabines = [autre for autre in self._sessions.values() if autre.role == ROLE_CABINE and not autre.terminee]
+        asyncio.get_running_loop().create_task(self._envoyer_a(cabines, encoder_ligne(son)))
+
+    def _couper_sifflet(self, session: _Session) -> None:
+        """J7 : sifflet tenu d'une fenêtre qui se ferme : son « fin » relayé et journalisé."""
+        session.sifflet_tenu = False
+        if session.navire in self.exercice.navires:
+            self._diffuser_son(session.navire, ACTION_FIN, [])
+            if self.salle.etat == EXERCICE_EN_COURS:
+                self.boucle.monde.noter_cabine({"genre": "signal", "navire": session.navire, "action": ACTION_FIN,
+                                                "motif": [], "fenetre": session.fenetre})
+            self._journal(f"{session.nom} : sifflet tenu coupé (fenêtre fermée)")
+
+    def _vue(self, session: _Session, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:
+        """J7 : point de vue de la vue extérieure du navire de la cabine, relayé aux autres fenêtres du navire (vue
+        3D) et journalisé en cours d'exercice ; accusé."""
+        lu = lire_client(message, VUE)
+        nom = self._navire_cabine(session, lu["navire"], VUE, FENETRES_VUE, "l'onglet Vue")
+        poste, azimut, site, champ = lu["poste"], lu["azimut"], lu["site"], lu["champ"]
+        if poste is not None and poste not in POSTES_VUE:
+            raise ErreurProtocole(f"vue : poste « {_abreger(poste, LONGUEUR_MAX_NOM)} » inconnu "
+                                  f"({', '.join(POSTES_VUE)})")
+        relais = {"type": VUE, "id": None, "navire": nom, "poste": poste,
+                  "azimut": None if azimut is None else angle_0_2pi(azimut) + 0.0,
+                  "site": None if site is None else min(max(site, -0.5 * math.pi), 0.5 * math.pi) + 0.0,
+                  "champ": None if champ is None else min(max(champ, CHAMP_MIN), CHAMP_MAX)}
+        autres = [autre for autre in self._sessions.values() if autre is not session and autre.role == ROLE_CABINE
+                  and not autre.terminee and autre.navire == nom]
+        asyncio.get_running_loop().create_task(self._envoyer_a(autres, encoder_ligne(relais)))
+        if self.salle.etat == EXERCICE_EN_COURS:
+            self.boucle.monde.noter_cabine({"genre": "vue", "navire": nom, "poste": poste, "azimut": relais["azimut"],
+                                            "site": relais["site"], "champ": relais["champ"],
+                                            "fenetre": session.fenetre})
+        return {"type": ACCUSE, "id": id_message}
+
+    async def _envoyer_a(self, sessions: list[_Session], ligne: bytes) -> None:
+        """Une ligne envoyée à plusieurs sessions ; un client qui ne lit plus est laissé à sa tâche."""
+        for session in sessions:
+            if session.terminee:
+                continue
+            try:
+                await self._envoyer(session.ecrivain, ligne)
+            except (_ClientAbandonne, OSError, RuntimeError):
+                pass       # sa tâche s'en apercevra à la lecture suivante
 
     def _arret_serveur(self, session: _Session, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:
         """0.13.2 : le poste instructeur demande l'arrêt du serveur ; accusé, puis arrêt (chaque client reçoit fin)."""

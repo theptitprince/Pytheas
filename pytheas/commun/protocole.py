@@ -15,6 +15,11 @@ fichier ; le jeu de trames d'exemple commun à Python et à GDScript est dans `e
   de l'instructeur (preparation, exercice, liberer, scenario ; 0.13.2 : arret_serveur) et de la cabine (cabine),
   message salle du serveur, navire figé (etat.navires[].fige), propulseurs en service (commande commune des
   propulseurs d'étrave) ; 0.13.2 : fenêtres qui conduisent (FENETRES_CONDUITE), fenêtre sondeur ;
+- J7 (0.14.0) : rôles de fenêtre des onglets du conning (sondeur, feux, signaux, vue), regroupables dans une fenêtre
+  (`roles_fenetre`, `motif_fenetre`) ; droits par organe (FENETRES_FEUX, FENETRES_SIGNAUX, FENETRES_VUE) ; messages
+  feux (feux de navigation du navire propre), signal (sifflet) et vue (point de vue de la vue extérieure) des
+  cabines, son et vue relayés par le serveur ; feux décrits et allumés (navires[].feux, etat.navires[].feux),
+  sifflet décrit (navires[].sifflet), plages de manœuvre avant et arrière (navires[].passerelle) ;
 - les noms des commandes des navires (0.5.0 : `regime_<nom>` par ligne d'arbres, `propulseur_<nom>` par propulseur
   latéral ; 0.6.0 : `pas`, `pas_<nom>` et `drapeau_<nom>` des lignes à pas variable, `barre_<nom>` des safrans
   nommés, `propulseur` de tous les propulseurs ; J4 : `mode` et `mode_<nom>` des lignes à pas variable), les types
@@ -94,6 +99,13 @@ ARRET_SERVEUR = "arret_serveur"
 TYPES_CLIENT_TCP = (BONJOUR, ORDRES, SIMULATION, ENVIRONNEMENT, AU_REVOIR, CABINE, PREPARATION, EXERCICE, LIBERER,
                     SCENARIO, ARRET_SERVEUR)
 TYPES_SERVEUR_TCP = (BIENVENUE, REFUS, ZONE, NAVIRES, SALLE, ACCUSE, ERREUR, FIN)
+# J7 (0.14.0) : feux de navigation du navire propre, signaux sonores (sifflet) et point de vue de la vue extérieure.
+FEUX = "feux"
+SIGNAL = "signal"
+SON = "son"
+VUE = "vue"
+TYPES_CLIENT_TCP = (*TYPES_CLIENT_TCP, FEUX, SIGNAL, VUE)
+TYPES_SERVEUR_TCP = (*TYPES_SERVEUR_TCP, SON, VUE)
 # Messages réservés au poste instructeur (J6a) : refusés à une cabine.
 TYPES_INSTRUCTEUR = (SIMULATION, ENVIRONNEMENT, PREPARATION, EXERCICE, LIBERER, SCENARIO, ARRET_SERVEUR)
 
@@ -102,15 +114,42 @@ TYPES_INSTRUCTEUR = (SIMULATION, ENVIRONNEMENT, PREPARATION, EXERCICE, LIBERER, 
 ROLE_CABINE = "cabine"
 ROLE_INSTRUCTEUR = "instructeur"
 ROLES = (ROLE_CABINE, ROLE_INSTRUCTEUR)
-# Rôle d'une fenêtre de cabine (bonjour.fenetre) ; radar : rôle à venir, pas encore disponible ; sondeur (0.13.2) :
-# affichage seul, à venir (J7).
+# Rôle d'une fenêtre de cabine (bonjour.fenetre) ; radar : rôle à venir, pas encore disponible ; sondeur (0.13.2,
+# livré en J7). J7 (0.14.0) : rôles des onglets du conning (sondeur, feux, signaux, vue), qu'une fenêtre peut
+# regrouper (« sondeur,feux » : FENETRES_ONGLETS séparés par SEPARATEUR_FENETRES) ; la tout-en-un, la vue 3D (affichage
+# pur), l'ECDIS et le radar restent seuls.
 FENETRE_TOUT_EN_UN = "tout_en_un"
 FENETRE_CONNING = "conning"
-FENETRES = (FENETRE_TOUT_EN_UN, "ecdis", FENETRE_CONNING, "vue3d", "radar", "sondeur")
+FENETRE_SONDEUR = "sondeur"
+FENETRE_FEUX = "feux"
+FENETRE_SIGNAUX = "signaux"
+FENETRE_VUE = "vue"
+FENETRES = (FENETRE_TOUT_EN_UN, "ecdis", FENETRE_CONNING, "vue3d", "radar", FENETRE_SONDEUR, FENETRE_FEUX,
+            FENETRE_SIGNAUX, FENETRE_VUE)
 FENETRE_DEFAUT = FENETRE_TOUT_EN_UN
+FENETRES_ONGLETS = (FENETRE_CONNING, FENETRE_SONDEUR, FENETRE_FEUX, FENETRE_SIGNAUX, FENETRE_VUE)
+SEPARATEUR_FENETRES = ","
 # 0.13.2 (décision d'ETDEL) : seules ces fenêtres donnent des ordres ; les autres (vue 3D, ECDIS, radar, sondeur) ne
 # font qu'afficher. Une fenêtre tout-en-un suit seule son navire (exclusive).
 FENETRES_CONDUITE = (FENETRE_TOUT_EN_UN, FENETRE_CONNING)
+# J7 : fenêtres admises pour chaque organe (le serveur refuse les autres : erreur).
+FENETRES_FEUX = (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_FEUX)
+FENETRES_SIGNAUX = (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_SIGNAUX)
+FENETRES_VUE = (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE)
+# J7 : actions d'un signal sonore (message signal) : un motif (durées alternées son, silence, son… en s) ; sifflet
+# tenu (debut, puis fin au relâchement). Bornes d'interface : MOTIF_SIGNAL_MAX durées au plus, chacune dans
+# ]0, DUREE_SIGNAL_MAX] s ; un sifflet tenu se coupe de lui-même après SIFFLET_TENU_MAX s sans fin (fenêtre perdue).
+ACTION_MOTIF = "motif"
+ACTION_DEBUT = "debut"
+ACTION_FIN = "fin"
+ACTIONS_SIGNAL = (ACTION_MOTIF, ACTION_DEBUT, ACTION_FIN)
+MOTIF_SIGNAL_MAX = 20
+DUREE_SIGNAL_MAX = 30.0
+SIFFLET_TENU_MAX = 30.0
+# J7 : points de vue de la vue extérieure (message vue) ; champ de vision borné (5° à 90°, en rad).
+POSTES_VUE = ("timonerie", "aileron_babord", "aileron_tribord", "arriere", "plage_avant", "plage_arriere")
+CHAMP_MIN = 0.0872664626               # rad, 5°
+CHAMP_MAX = 1.5707963268               # rad, 90°
 # État de l'exercice (salle.etat), actions de l'instructeur (exercice.action, scenario.action).
 EXERCICE_PREPARATION = "preparation"
 EXERCICE_EN_COURS = "en_cours"
@@ -126,6 +165,9 @@ CAUSES_FIGEAGE = ("echouage", "abordage", "defense", "ouvrage")
 # Longueur d'une clé d'instructeur : 32 chiffres hexadécimaux (128 bits), comme un jeton de session.
 LONGUEUR_CLE = 32
 TYPES_UDP = (ABONNEMENT, ETAT)
+# J7 : couleurs des feux de navigation d'un navire (navires[].feux[].couleur) ; « projecteur » : éclairage des ponts
+# (RIPAM, règle 30 c), sans secteur ni portée.
+COULEURS_FEUX_NAVIRE = ("blanc", "rouge", "vert", "projecteur")
 
 # Commandes des navires (message ordres, spécification § 5). Un ordre sans suffixe vaut pour toutes les pièces
 # nommées de sa famille, et le serveur le développe dès la réception en un ordre suffixé par pièce : « regime » en
@@ -516,6 +558,12 @@ def _au_moins_un(*cles: str) -> Callable[[dict[str, Any], str], None]:
     return verifier
 
 
+def _vue_complete(lus: dict[str, Any], lieu: str) -> None:
+    """Message vue (J7) : au moins l'un de poste, azimut, site, champ."""
+    if all(lus[cle] is None for cle in ("poste", "azimut", "site", "champ")):
+        raise _defaut(lieu, "ni « poste » ni « azimut » ni « site » ni « champ »")
+
+
 def _visibilite(valeur: Any, lieu: str) -> float:
     return _nombre_positif(valeur, lieu)
 
@@ -608,6 +656,26 @@ _PASSERELLE = _objet({
     "chateau_arriere": (_nombre, _OBLIGATOIRE),
     "chateau_avant": (_nombre, _OBLIGATOIRE),
     "chateau_hauteur": (_nombre_positif, _OBLIGATOIRE),
+    # J7 : plages de manœuvre avant et arrière (yeux : x depuis le milieu de Lpp, hauteur au-dessus de la flottaison ;
+    # null : non déclarées, le poste les estime).
+    "plage_avant": (_ou_null(_objet({"x": (_nombre, _OBLIGATOIRE), "hauteur_oeil": (_nombre_positif, _OBLIGATOIRE)})),
+                    None),
+    "plage_arriere": (_ou_null(_objet({"x": (_nombre, _OBLIGATOIRE),
+                                       "hauteur_oeil": (_nombre_positif, _OBLIGATOIRE)})), None),
+})
+# J7 : feu de navigation d'un navire (navires[].feux) : position (m, repère navire : x avant depuis le milieu de Lpp,
+# y tribord, z au-dessus de la flottaison), secteur relatif à l'avant (rad, de debut à fin dans le sens des aiguilles
+# d'une montre ; debut = fin : tout l'horizon), portée (m ; 0 pour un projecteur).
+_FEU_NAVIRE = _objet({
+    "nom": (_chaine_non_vide, _OBLIGATOIRE),
+    "libelle": (_chaine, _Comme("nom")),
+    "couleur": (_chaine, _OBLIGATOIRE),
+    "x": (_nombre, _OBLIGATOIRE),
+    "y": (_nombre, _OBLIGATOIRE),
+    "z": (_nombre, _OBLIGATOIRE),
+    "debut": (_nombre, 0.0),
+    "fin": (_nombre, 0.0),
+    "portee": (_nombre, 0.0),
 })
 
 # J6a : préparation de l'exercice (salle.preparation, message preparation de l'instructeur).
@@ -691,6 +759,8 @@ _SCHEMA_NAVIRE_ETAT = {
     # J6a : navire figé par un contact (cause, objet touché) ; propulseurs d'étrave en service (commande commune).
     "fige": (_ou_null(_objet({"cause": (_chaine, _OBLIGATOIRE), "objet": (_chaine, _OBLIGATOIRE)})), None),
     "en_service": (_ou_null(_entier), None),
+    # J7 : feux de navigation allumés (bit i : feu i de navires[].feux) ; 0 : tous éteints.
+    "feux": (_entier, 0.0),
 }
 
 _SCHEMA_DESCRIPTION_NAVIRE = {
@@ -724,6 +794,12 @@ _SCHEMA_DESCRIPTION_NAVIRE = {
                                       _pressions_ordonnees)), None),
     # J12a : passerelle et silhouette (null : non déclarées dans navire.toml).
     "passerelle": (_ou_null(_PASSERELLE), None),
+    # J7 : feux de navigation du navire (ordre des bits de etat.navires[].feux) et sifflet (null : non décrit).
+    "feux": (_tableau(_FEU_NAVIRE), []),
+    "sifflet": (_ou_null(_objet({"frequence": (_nombre_positif, _OBLIGATOIRE),
+                                 "portee": (_nombre_positif, _OBLIGATOIRE)})), None),
+    # J7 : puissance maximale d'une ligne d'arbres (kW ; null : non donnée), jauge de charge du conning.
+    "puissance_max": (_ou_null(_nombre_positif), None),
 }
 
 # Schéma de chaque type de message (hors "type") et contraintes entre ses champs.
@@ -739,6 +815,19 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
     SCENARIO: ({"id": _ID, "action": (_chaine, _OBLIGATOIRE), "nom": (_chaine_non_vide, _OBLIGATOIRE),
                 "titre": (_chaine, ""), "remplacer": (_booleen, False)}, None),
     ARRET_SERVEUR: ({"id": _ID}, None),
+    # J7 : feux de navigation (nom du feu → 0 éteint, 1 allumé), signal sonore, point de vue de la vue extérieure (le
+    # même message, id null, relayé par le serveur aux fenêtres du navire), son relayé à toutes les cabines.
+    FEUX: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE),
+            "feux": (_table_de_nombres(non_vide=True), _OBLIGATOIRE)}, None),
+    SIGNAL: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "action": (_chaine, _OBLIGATOIRE),
+              "motif": (_tableau(_nombre_positif), [])}, None),
+    VUE: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "poste": (_CHAINE_OU_NULL, None),
+           "azimut": (_NOMBRE_OU_NULL, None), "site": (_NOMBRE_OU_NULL, None),
+           "champ": (_ou_null(_nombre_positif), None)}, _vue_complete),
+    SON: ({"navire": (_chaine_non_vide, _OBLIGATOIRE), "action": (_chaine, _OBLIGATOIRE),
+           "motif": (_tableau(_nombre_positif), []), "n": (_nombre, _OBLIGATOIRE), "e": (_nombre, _OBLIGATOIRE),
+           "frequence": (_nombre_positif, _OBLIGATOIRE), "portee": (_nombre_positif, _OBLIGATOIRE),
+           "heure": (_nombre, _OBLIGATOIRE)}, None),
     SALLE: ({"etat": (_chaine, _OBLIGATOIRE), "navire": (_chaine, ""),
              "preparation": (_PREPARATION_SERVEUR, _OBLIGATOIRE),
              "cabines": (_tableau(_objet({"navire": (_chaine, _OBLIGATOIRE), "cabine": (_chaine, _OBLIGATOIRE),
@@ -799,7 +888,8 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
     }, None),
     NAVIRES: ({"navires": (_tableau(_objet(_SCHEMA_DESCRIPTION_NAVIRE, _navire_coherent)), _OBLIGATOIRE)}, None),
     ACCUSE: ({"id": _ID, "ordres": (_ou_null(_table_de_nombres(non_vide=False)), None),
-              "environnement": (_ou_null(_REGLAGES), None), "navire": (_CHAINE_OU_NULL, None)}, None),
+              "environnement": (_ou_null(_REGLAGES), None), "navire": (_CHAINE_OU_NULL, None),
+              "feux": (_ou_null(_table_de_nombres(non_vide=False)), None)}, None),
     ERREUR: ({"id": _ID, "message": (_chaine, _OBLIGATOIRE)}, None),
     FIN: ({"message": (_chaine, "")}, None),
     ABONNEMENT: ({"session": (_chaine, _OBLIGATOIRE)}, None),
@@ -907,6 +997,37 @@ def lire_abonnement(message: Mapping[str, Any]) -> str:
     if message.get("type") != ABONNEMENT or not isinstance(session, str):
         raise ErreurProtocole("abonnement attendu, avec son jeton « session »")
     return session
+
+
+def roles_fenetre(fenetre: str) -> tuple[str, ...]:
+    """J7 : rôles d'une fenêtre de cabine (bonjour.fenetre, cabine.fenetre) : un rôle seul (« conning »), ou plusieurs
+    rôles d'onglets séparés par SEPARATEUR_FENETRES (« sondeur,feux »), sans blancs ; un rôle répété ne compte qu'une
+    fois. L'ordre est gardé (ordre des onglets)."""
+    roles: list[str] = []
+    for role in fenetre.split(SEPARATEUR_FENETRES):
+        if role not in roles:
+            roles.append(role)
+    return tuple(roles)
+
+
+def motif_fenetre(fenetre: str) -> str:
+    """J7 : motif du refus d'un rôle de fenêtre regroupé, "" s'il est admis. Un rôle seul est toujours admis (un rôle
+    inconnu est lu tel quel et n'affiche que, comme en 0.13.2) ; plusieurs rôles ne se regroupent que parmi
+    FENETRES_ONGLETS (ni la tout-en-un, ni la vue 3D, affichage pur, ni l'ECDIS, ni le radar)."""
+    roles = roles_fenetre(fenetre)
+    if len(roles) <= 1:
+        return ""
+    autres = [role for role in roles if role not in FENETRES_ONGLETS]
+    if autres:
+        return (f"rôle de fenêtre « {_abreger(fenetre)} » refusé : seuls {', '.join(FENETRES_ONGLETS)} se regroupent "
+                "dans une fenêtre (onglets)")
+    return ""
+
+
+def fenetre_admise(fenetre: str, admises: tuple[str, ...]) -> bool:
+    """J7 : vrai si l'un des rôles de la fenêtre est parmi `admises` (droits par organe : FENETRES_CONDUITE,
+    FENETRES_FEUX, FENETRES_SIGNAUX, FENETRES_VUE)."""
+    return any(role in admises for role in roles_fenetre(fenetre))
 
 
 def _citer(valeur: Any) -> str:

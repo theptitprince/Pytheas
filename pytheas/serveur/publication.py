@@ -72,6 +72,10 @@ Grandeurs publiées (conventions du § 4.7) :
 - navire figé (J6a, § 5.10 ; `pytheas.serveur.contacts`) : « fige » = {"cause", "objet"} du contact qui l'a figé
   (cause parmi CAUSES_FIGEAGE de `pytheas.commun.types`), absent sinon : un navire non figé garde les trames de la
   0.12.0 ; un navire figé publie sa position et son cap gardés et des vitesses nulles ;
+- feux de navigation (J7, 0.14.0 ; `pytheas.serveur.feux_navire`) : « feux » = entier dont le bit i vaut 1 quand le
+  feu i de la description du navire (message « navires », champ « feux ») est allumé (EtatNavire.discrets["feux"]),
+  absent quand tous sont éteints : un navire aux feux éteints garde les trames de la 0.13.2 ; 12 octets au plus
+  (« ,"feux":8191 ») : l'E-Flexer, à 1 231 octets au plus en 0.13.2, en fait au plus 1 243, sous le budget de 1 250 ;
 - environnement (0.4.0, champ de premier niveau) : vent et courant effectifs au pas publié
   (`Monde.environnement_effectif`, recopié dans l'instantané), sous la forme de `protocole.message_reglages` ; depuis
   la 0.6.0, après un réglage, ils vont vers la cible en `monde.RAMPE_ENVIRONNEMENT_S` s de temps simulé (la cible
@@ -345,9 +349,17 @@ def _navire(exercice: Exercice, navire: NavireExercice, nom: str, etat: EtatNavi
         **supplements,
         **_fond(fond),
         **_fige(etat),
+        **_feux(etat),
         "alertes": _alertes(exercice, navire, n, e, psi_g) + ([ECHOUAGE] if fond is not None and fond["echouage"]
                                                               else []),
     }
+
+
+def _feux(etat: EtatNavire) -> dict[str, Any]:
+    """Champ « feux » (J7) : feux de navigation allumés (entier, bit i : feu i de la description du navire), publié
+    seulement s'il n'est pas nul (trames de la 0.13.2 inchangées, 12 octets au plus : budget de trame)."""
+    feux = int(etat.discrets.get("feux", 0))
+    return {"feux": feux} if feux else {}
 
 
 def _fige(etat: EtatNavire) -> dict[str, Any]:

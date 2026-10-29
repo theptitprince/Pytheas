@@ -1,0 +1,5 @@
+{
+  "description": "J7 : accusé dont les feux sont une chaîne",
+  "trame": "{\"type\":\"accuse\",\"id\":40,\"feux\":\"mat_avant\"}",
+  "motif": "champ du mauvais type"
+}

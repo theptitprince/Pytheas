@@ -1,0 +1,5 @@
+{
+  "description": "J7 : plage avant de la passerelle donnée en chaîne",
+  "trame": "{\"type\":\"navires\",\"navires\":[{\"nom\":\"p\",\"joue\":true,\"Lpp\":100.0,\"B\":18.0,\"d\":4.85,\"nombre_safrans\":1,\"barre_max\":0.61,\"vitesse_barre\":0.04,\"nombre_helices\":1,\"regime_min\":0.0,\"regime_max\":3.0,\"transmetteur\":[],\"commandes\":[\"barre\",\"regime\"],\"passerelle\":{\"x\":29.0,\"y_aileron\":9.0,\"hauteur_oeil\":14.8,\"L_OA\":108.0,\"franc_bord\":6.8,\"chateau_arriere\":-40.0,\"chateau_avant\":32.0,\"chateau_hauteur\":9.0,\"plage_avant\":\"gaillard\"}}]}",
+  "motif": "champ du mauvais type"
+}

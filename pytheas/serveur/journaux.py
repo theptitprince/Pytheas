@@ -27,7 +27,12 @@ Fichiers (UTF-8, fins de ligne LF) :
   déjà développés par pièce nommée, `commandes.familles_modele`) et réglages d'environnement
   `{"pas", "genre": "environnement", "reglages": {champ: valeur}}` (`Monde.journal_environnement`, champs de
   `ReglagesEnvironnement`) ; J6a : libérations d'un navire figé `{"pas", "genre": "liberation", "navire"}`
-  (`Monde.journal_liberations`), redéposées par le rejeu. Nombres écrits par repr : relus exactement.
+  (`Monde.journal_liberations`), redéposées par le rejeu ; J7 : ordres de feux de navigation
+  `{"pas", "genre": "feux", "navire", "feux": {nom: 0 ou 1}}` (`Monde.journal_feux`), redéposés par le rejeu, et
+  événements des cabines (`Monde.journal_cabines`, sans effet sur le monde, que le rejeu lit sans les redéposer) :
+  signaux sonores `{"pas", "genre": "signal", "navire", "action", "motif", "fenetre"}` et points de vue de la vue
+  extérieure `{"pas", "genre": "vue", "navire", "poste", "azimut", "site", "champ", "fenetre"}`. Nombres écrits par
+  repr : relus exactement.
 - `trace_etats.csv` : une ligne par navire et par seconde de simulation (pas multiples de PERIODE_TRACE / dt), plus
   l'état de départ (pas 0) et l'état final ; colonnes COLONNES_TRACE (unités dans leur nom). Séparateur virgule, point
   décimal, nombres écrits par repr (relus exactement) ; valeur non finie : champ vide ; plusieurs safrans, hélices ou
@@ -643,6 +648,8 @@ class JournauxSession:
         self._vus_environnement = 0
         self._vus_liberations = 0
         self._vus_evenements = 0
+        self._vus_feux = 0
+        self._vus_cabines = 0
         self._pannes_releve: set[str] = set()
         # Thread d'écriture :
         self._alertes: dict[str, frozenset[str]] = {}
@@ -776,6 +783,22 @@ class JournauxSession:
                 self._vus_evenements = len(evenements)
         except Exception as panne:
             self._panne_releve("relevé des libérations et des contacts", panne)
+        try:            # J7 : feux de navigation (redéposés par le rejeu) et événements des cabines (lus seulement)
+            feux = getattr(monde, "journal_feux", ())
+            if len(feux) != self._vus_feux:
+                debut = self._vus_feux if len(feux) > self._vus_feux else len(feux)
+                for pas, navire, ordre in feux[debut:]:
+                    self._ecrivain.ecrire(ORDRES, json_ligne({"pas": int(pas), "genre": "feux", "navire": navire,
+                                                              "feux": {nom: float(v) for nom, v in ordre.items()}}))
+                self._vus_feux = len(feux)
+            cabines = getattr(monde, "journal_cabines", ())
+            if len(cabines) != self._vus_cabines:
+                debut = self._vus_cabines if len(cabines) > self._vus_cabines else len(cabines)
+                for pas, evenement in cabines[debut:]:
+                    self._ecrivain.ecrire(ORDRES, json_ligne({"pas": int(pas), **evenement}))
+                self._vus_cabines = len(cabines)
+        except Exception as panne:
+            self._panne_releve("relevé des feux et des événements des cabines", panne)
 
     def _panne_releve(self, lieu: str, panne: Exception) -> None:
         if lieu in self._pannes_releve:

@@ -1,0 +1,17 @@
+{
+  "description": "J7 : feux de route allumés par l'onglet Feux du conning (nom du feu → 0 ou 1)",
+  "trame": "{\"type\":\"feux\",\"id\":40,\"navire\":\"eflexer\",\"feux\":{\"mat_avant\":1,\"mat_arriere\":1,\"cote_babord\":1,\"cote_tribord\":1,\"poupe\":1,\"mouillage_avant\":0}}",
+  "lu": {
+    "feux": {
+      "cote_babord": 1.0,
+      "cote_tribord": 1.0,
+      "mat_arriere": 1.0,
+      "mat_avant": 1.0,
+      "mouillage_avant": 0.0,
+      "poupe": 1.0
+    },
+    "id": 40.0,
+    "navire": "eflexer",
+    "type": "feux"
+  }
+}

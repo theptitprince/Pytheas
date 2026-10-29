@@ -54,6 +54,16 @@
 # connecte, zone, navires : session en cours au moment du bilan ; etats : états acceptés depuis le
 # démarrage ; dernier_pas : −1 sans état ; erreurs : messages illisibles, erreurs et refus du serveur.
 # Le journal du poste (sortie standard) préfixe chaque ligne par « PHILEAS ».
+# J7 (0.14.0) : conning à onglets (poste/conning/conning_onglets.gd : Conduite, Sondeur, Feux, Signaux, Vue,
+# Mouillage et Amarrage à venir), thème sombre ou clair. Fenêtre conning : le conning occupe toute la fenêtre (le
+# pupitre dans l'onglet Conduite) ; rôles d'onglets (sondeur, feux, signaux, vue) seuls ou regroupés (« sondeur,feux ») :
+# leurs onglets, en pleine fenêtre ; tout-en-un : carte et panneau gardés (le panneau ne défile pas à 1 600 × 900 :
+# des cadrans n'y seraient pas lisibles), une barre d'onglets compacte en tête du panneau, au-dessus du conning en
+# texte, et l'onglet choisi s'ouvre en grand en incrustation sur la carte (Conduite sans pupitre : les commandes restent
+# dans le panneau, le pupitre par Tab) ; un second appui sur l'onglet referme l'incrustation. Sons
+# (poste/conning/sons.gd) : sifflets relayés par le serveur (message son), joués atténués selon la distance, et bip
+# d'alarme du sondeur. Vue 3D : le message vue relayé par le serveur (onglet Vue d'une autre fenêtre du navire) change
+# son point de vue, son regard et son champ ; dans la tout-en-un, l'onglet Vue pilote sa propre passerelle 3D.
 # Passerelle 3D (J12a, poste/passerelle_3d.gd) : touche F3 par défaut (table des touches, réglable par F2), la vue
 # de la passerelle prend la place de la carte, sous les mêmes incrustations (indicateur du vent, bandeau d'alerte,
 # notifications, mentions de source, pupitre vu du haut par Tab, masqué par défaut) ; mini-carte ECDIS en
@@ -85,6 +95,10 @@ const FenetreTouches := preload("res://entrees/fenetre_touches.gd")
 const EchelleTexte := preload("res://socle/echelle_texte.gd")
 const Passerelle3D := preload("res://poste/passerelle_3d.gd")
 const PlanPostes := preload("res://poste/plan_postes.gd")
+const ConningOnglets := preload("res://poste/conning/conning_onglets.gd")
+const Sons := preload("res://poste/conning/sons.gd")
+const Palette := preload("res://poste/conning/palette.gd")
+const OngletSignaux := preload("res://poste/conning/onglet_signaux.gd")
 
 ## Lignes de l'aide F1 : actions de la table des touches (touches en vigueur : toutes pour une action seule, la
 ## première de chacune pour un groupe ; « — » sans touche) ou geste fixe, rôle, et condition éventuelle : "une" pour
@@ -174,7 +188,12 @@ var version_exportee := OS.has_feature("template")
 @onready var _indicateur: IndicateurEnvironnement = %IndicateurEnvironnement
 @onready var _bandeau_alerte: PanelContainer = %BandeauAlerte
 @onready var _pupitre: Pupitre = %Pupitre
-var _console: Control = null          # fenêtre conning : console où le pupitre est agrandi (créée au besoin)
+## J7 : conning à onglets (créé au besoin), incrustation des onglets sur la carte (tout-en-un), sons de la cabine.
+var _onglets: ConningOnglets = null
+var _incrustation: ColorRect = null
+var _sons: Sons = null
+var _feux_essai_envoyes := false
+var _vue_essai_envoyee := false
 var _couverture: ColorRect = null     # rôles à venir : fond uni sur la carte (créé au besoin)
 @onready var _fenetre_touches: FenetreTouches = %FenetreTouches
 
@@ -260,6 +279,11 @@ func _ready() -> void:
 	_client.erreur_recue.connect(_sur_erreur)
 	_client.fin_recue.connect(_sur_fin)
 	_client.salle_recue.connect(_sur_salle)
+	_client.son_recu.connect(_sur_son)
+	_client.vue_recue.connect(_sur_vue)
+	_sons = Sons.new()
+	_sons.name = "Sons"
+	add_child(_sons)
 	_client.role = Protocole.ROLE_CABINE
 	_client.navire_demande = _arguments.navire
 	_client.fenetre = role
@@ -331,6 +355,7 @@ func _process(_delta: float) -> void:
 		(%Notification as Control).visible = maintenant < _fin_notification_ms
 	if _arguments.quitter_apres > 0.0 and maintenant - _debut_ms >= _arguments.quitter_apres * 1000.0:
 		_quitter(true)
+	_sons.bip = _onglets != null and _onglets.sondeur != null and _onglets.sondeur.alarme_sonore()
 
 
 func _notification(quoi: int) -> void:
@@ -573,6 +598,8 @@ func _sur_navires(navires: Protocole.Navires) -> void:
 		print("PHILEAS navire joué « %s » absent du message navires" % navire_joue)
 		return
 	_conning.afficher_navire(_description)
+	if _onglets != null:
+		_onglets.afficher_navire(_description)
 	_commandes.afficher_navire(_description)
 	_manoeuvre.afficher_navire(_description)
 	_pupitre.afficher_navire(_description)
@@ -592,8 +619,24 @@ func _sur_etat(etat: Protocole.Etat) -> void:
 		_interpolateur.ajouter(navire, etat.heure, etat.pause, etat.acceleration, Time.get_ticks_usec() / 1e6)
 		_heure_pose_max = etat.heure + Interpolateur.EXTRAPOLATION_MAX * (0.0 if etat.pause else etat.acceleration)
 		_conning.afficher_etat(navire)
+		_sons.position_propre = Vector2(navire.n, navire.e)
+	if _onglets != null:
+		_onglets.afficher_etat(etat, navire)
 	_pupitre.afficher_etat(navire)
 	_manoeuvre.afficher_etat(navire)
+	if _arguments.feux_essai and not _feux_essai_envoyes and navire != null and _description != null 			and _salle != null and _salle.en_cours() and not _description.feux.is_empty():
+		_feux_essai_envoyes = true          # J7, essais : feux de route
+		var route := {}
+		for nom: String in ["mat_avant", "mat_arriere", "cote_babord", "cote_tribord", "poupe"]:
+			route[nom] = 1
+		print("PHILEAS feux d'essai envoyés (id %d)" % _client.envoyer_feux(navire.nom, route))
+	if not _arguments.vue_essai.is_empty() and not _vue_essai_envoyee and navire != null and _onglets != null 			and _onglets.vue != null and _onglets.vue.actif:
+		_vue_essai_envoyee = true           # J7, essais : point de vue (et relèvement) envoyé par l'onglet Vue
+		var parties := _arguments.vue_essai.split(":")
+		_onglets.vue.choisir_poste(parties[0])
+		if parties.size() > 1:
+			_onglets.vue.orienter(parties[1].to_float())
+		print("PHILEAS vue d'essai envoyée : %s" % _arguments.vue_essai)
 	_commandes.afficher_etat(etat, navire)
 	if navire != null and _commandes_figees and not navire.fige():
 		# 0.13.2 : navire libéré par l'instructeur : ordres remis à zéro par le serveur, valeurs voulues ici aussi.
@@ -700,10 +743,8 @@ func _rafraichir_connexion() -> void:
 		var prevu := "La fenêtre ECDIS (carte électronique et ses fonctions) viendra dans un jalon ultérieur."
 		if role == Protocole.FENETRE_RADAR:
 			prevu = "Le client radar (vidéo brute calculée par le serveur, ARPA) viendra avec le jalon J18."
-		elif role == Protocole.FENETRE_SONDEUR:
-			prevu = ("Le sondeur (profondeur, historique du fond, alarmes réglées par l'élève) viendra avec le jalon " +
-					"J7 ; en attendant, la case FOND du conning donne la sonde sous quatre tirants d'eau.")
-		detail.text = prevu + "\nRôles disponibles : tout_en_un, conning (ils conduisent), vue3d (affichage)."
+		detail.text = prevu + ("\nRôles disponibles : tout_en_un, conning (ils conduisent), vue3d (affichage), " +
+				"sondeur, feux, signaux, vue (onglets du conning, regroupables : « sondeur,feux »).")
 		return
 	if attente_navire:
 		titre.text = "En attente d'un navire" if _motif_refus.is_empty() else "Navire refusé par le serveur"
@@ -1008,6 +1049,7 @@ func _quitter(avec_bilan: bool) -> void:
 			str(_client.session_etablie()), _client.etats_recus, str(_client.zone != null),
 			str(_client.navires != null), _client.dernier_pas, _client.erreurs])
 	_client.deconnecter()
+	_sons.arreter()
 	get_tree().quit(0)
 
 
@@ -1061,6 +1103,10 @@ func _lier_navire() -> void:
 	_conning.effacer()
 	_manoeuvre.effacer()
 	_pupitre.afficher_etat(null)
+	if _onglets != null:
+		_onglets.afficher_navire(null)
+		_onglets.afficher_etat(null, null)
+	_sons.position_propre = Vector2(NAN, NAN)
 	_afficher_alertes(null)
 	if _client.navires != null:
 		_sur_navires(_client.navires)
@@ -1076,6 +1122,10 @@ func _activer_commandes() -> void:
 	var en_cours := _salle == null or _salle.en_cours()
 	_commandes.activer(_client.session_etablie() and _description != null and en_cours and not _commandes_figees
 			and role_conduit(role))
+	if _onglets != null:
+		# J7 : feux et signaux exercice en cours (navire figé compris : feux d'un navire échoué) ; vue en session.
+		var session := _client.session_etablie() and _description != null
+		_onglets.activer(session and en_cours, session, _salle != null and not _salle.en_cours())
 
 
 ## État de l'exercice dans le bandeau : préparation, en cours, pause ; navire suivi et sa cabine.
@@ -1126,6 +1176,11 @@ static func texte_figeage(navire: Protocole.EtatNavire) -> String:
 
 
 static func texte_role(nom_role: String) -> String:
+	if Protocole.roles_fenetre(nom_role).size() > 1:
+		var parties := PackedStringArray()
+		for partie in Protocole.roles_fenetre(nom_role):
+			parties.append(texte_role(partie))
+		return " + ".join(parties)
 	match nom_role:
 		Protocole.FENETRE_ECDIS:
 			return "ECDIS (à venir)"
@@ -1136,21 +1191,26 @@ static func texte_role(nom_role: String) -> String:
 		Protocole.FENETRE_RADAR:
 			return "radar (à venir)"
 		Protocole.FENETRE_SONDEUR:
-			return "sondeur (à venir)"
+			return "sondeur"
+		Protocole.FENETRE_FEUX:
+			return "feux"
+		Protocole.FENETRE_SIGNAUX:
+			return "signaux sonores"
+		Protocole.FENETRE_VUE:
+			return "vue (pilote de la vue 3D)"
 	return "tout-en-un"
 
 
-## Rôles à venir (0.13.1) : ECDIS et radar ; 0.13.2 : sondeur (J7) ; la fenêtre affiche un message et ne donne aucun
-## ordre.
+## Rôles à venir (0.13.1) : ECDIS et radar (le sondeur, à venir en 0.13.2, est livré en J7) ; la fenêtre affiche un
+## message et ne donne aucun ordre.
 static func role_a_venir(nom_role: String) -> bool:
-	return nom_role == Protocole.FENETRE_ECDIS or nom_role == Protocole.FENETRE_RADAR \
-			or nom_role == Protocole.FENETRE_SONDEUR
+	return nom_role == Protocole.FENETRE_ECDIS or nom_role == Protocole.FENETRE_RADAR
 
 
 ## 0.13.2 (décision d'ETDEL) : vrai pour une fenêtre qui donne des ordres (tout-en-un, conning) ; les autres
 ## affichent seulement.
 static func role_conduit(nom_role: String) -> bool:
-	return Protocole.FENETRES_CONDUITE.has(nom_role)
+	return Protocole.fenetre_admise(nom_role, Protocole.FENETRES_CONDUITE)
 
 
 ## Disposition selon le rôle de la fenêtre : tout_en_un (tout), conning (pupitre en grand dans la console, conning à
@@ -1160,15 +1220,20 @@ func appliquer_role(nom_role: String) -> void:
 	role = nom_role
 	_client.fenetre = nom_role
 	var panneau := get_node("Disposition/Corps/Panneau") as Control
-	var conning := nom_role == Protocole.FENETRE_CONNING
+	var tout_en_un := nom_role == Protocole.FENETRE_TOUT_EN_UN
+	# J7 : conning et rôles d'onglets (seuls ou regroupés) : le conning à onglets occupe toute la fenêtre.
+	var pleine := not tout_en_un and not ConningOnglets.onglets_des_roles(nom_role).is_empty()
 	var a_venir := role_a_venir(nom_role)
-	_carte.visible = not conning
+	_carte.visible = not pleine
 	_couvrir_carte(a_venir)
-	_manoeuvre.visible = nom_role == Protocole.FENETRE_TOUT_EN_UN
-	panneau.visible = nom_role == Protocole.FENETRE_TOUT_EN_UN or conning
-	_commandes.visible = not conning
+	_manoeuvre.visible = tout_en_un
+	panneau.visible = tout_en_un
+	_conning.visible = tout_en_un          # J7 : conning en texte de la tout-en-un (fenêtre conning : à onglets)
+	_commandes.visible = tout_en_un
 	_pupitre.lecture_seule = not role_conduit(nom_role)
-	_placer_pupitre(conning, a_venir)
+	_installer_onglets(nom_role, tout_en_un, pleine)
+	_placer_pupitre(pleine, a_venir)
+	_charger_son(nom_role)
 	if nom_role == Protocole.FENETRE_VUE3D and not mode_passerelle:
 		basculer_passerelle(true)
 	elif nom_role != Protocole.FENETRE_VUE3D and nom_role != Protocole.FENETRE_TOUT_EN_UN and mode_passerelle:
@@ -1194,28 +1259,140 @@ func _couvrir_carte(couvrir: bool) -> void:
 		_couverture.visible = couvrir
 
 
-## Pupitre : dans la console de la fenêtre conning (agrandi, toujours affiché), sinon sur la carte (Tab) ; masqué
-## pour les rôles à venir.
-func _placer_pupitre(conning: bool, a_venir: bool) -> void:
-	if conning and _console == null:
-		_console = Control.new()
-		_console.name = "Console"
-		_console.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_console.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		_console.clip_contents = true
-		var corps := get_node("Disposition/Corps")
-		corps.add_child(_console)
-		corps.move_child(_console, 0)
-		_console.resized.connect(_pupitre.placer)
-	if _console != null:
-		_console.visible = conning
-	var parent: Control = _console if conning else _carte
-	if _pupitre.get_parent() != parent:
-		_pupitre.reparent(parent, false)
-	_pupitre.plein = conning
-	_pupitre.visible = conning or (_pupitre.affiche and not a_venir)
-	_pupitre.placer()
+## Pupitre : dans l'onglet Conduite du conning à onglets (fenêtre conning : placé et mis à l'échelle par l'onglet,
+## aux couleurs du conning), sinon sur la carte (Tab, thème sombre) ; masqué pour les rôles à venir et les fenêtres
+## d'onglets sans conduite.
+func _placer_pupitre(pleine: bool, a_venir: bool) -> void:
+	var conduite := _onglets.conduite if _onglets != null and pleine else null
+	if conduite != null and conduite.pupitre == _pupitre:
+		if _pupitre.get_parent() != conduite:
+			_pupitre.reparent(conduite, false)
+		_pupitre.place_par_parent = true
+		_pupitre.plein = false
+		_pupitre.titre = "COMMANDES"
+		_pupitre.palette = _onglets.palette
+		_pupitre.visible = _onglets.onglet_choisi() == ConningOnglets.CONDUITE
+		conduite.placer_pupitre()
+	else:
+		if _pupitre.get_parent() != _carte:
+			_pupitre.reparent(_carte, false)
+		_pupitre.place_par_parent = false
+		_pupitre.plein = false
+		_pupitre.titre = "PUPITRE"
+		_pupitre.palette = Palette.new()
+		_pupitre.visible = _pupitre.affiche and not a_venir and not pleine
+		_pupitre.placer()
 	_placer_notification()
+
+
+## J7 : conning à onglets selon le rôle : barre compacte en tête du panneau de la tout-en-un (onglets en incrustation
+## sur la carte), en pleine fenêtre pour le conning et les rôles d'onglets, absent sinon.
+func _installer_onglets(nom_role: String, tout_en_un: bool, pleine: bool) -> void:
+	if not tout_en_un and not pleine:
+		if _onglets != null:
+			_onglets.visible = false
+		if _incrustation != null:
+			_incrustation.visible = false
+		return
+	if _onglets == null:
+		_onglets = ConningOnglets.new()
+		_onglets.name = "ConningOnglets"
+	if tout_en_un and _incrustation == null:
+		_incrustation = ColorRect.new()
+		_incrustation.name = "IncrustationOnglets"
+		_incrustation.mouse_filter = Control.MOUSE_FILTER_STOP
+		_incrustation.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_incrustation.offset_left = 12.0
+		_incrustation.offset_top = 12.0
+		_incrustation.offset_right = -12.0
+		_incrustation.offset_bottom = -56.0
+		_incrustation.visible = false
+		_carte.add_child(_incrustation)
+		_carte.move_child(_incrustation, (%BandeauAlerte as Control).get_index())
+	var parent: Node = get_node("Disposition/Corps/Panneau/Defilement/Colonne") if tout_en_un \
+			else get_node("Disposition/Corps")
+	if _onglets.get_parent() != parent:
+		if _onglets.get_parent() != null:
+			_onglets.get_parent().remove_child(_onglets)
+		parent.add_child(_onglets)
+		parent.move_child(_onglets, 0)
+	_onglets.visible = true
+	_onglets.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_onglets.size_flags_vertical = Control.SIZE_FILL if tout_en_un else Control.SIZE_EXPAND_FILL
+	_onglets.custom_minimum_size = Vector2.ZERO
+	_onglets.incrustation = _incrustation if tout_en_un else null
+	_onglets.configurer(nom_role, tout_en_un, _pupitre if pleine else null, _commandes, _sons)
+	if _onglets.sondeur != null:
+		_onglets.sondeur.seuil_option = _arguments.seuil_hsq
+	if _onglets.feux != null:
+		_onglets.feux.envoyer = func(ordre: Dictionary) -> int:
+			return _client.envoyer_feux(_client.navire_conduit, ordre)
+	if _onglets.signaux != null:
+		_onglets.signaux.cle_son = "actif_" + nom_role
+		_onglets.signaux.envoyer = func(action: String, motif: PackedFloat64Array) -> int:
+			return _client.envoyer_signal(_client.navire_conduit, action, motif)
+	if _onglets.vue != null:
+		_onglets.vue.envoyer = _envoyer_vue
+	if not _arguments.onglet.is_empty():
+		_onglets.choisir_onglet(_arguments.onglet)
+	if not _arguments.theme.is_empty():
+		_onglets.regler_theme(_arguments.theme == "clair", false)
+	if _description != null:
+		_onglets.afficher_navire(_description)
+	_activer_commandes()
+
+
+## J7 : ordre de l'onglet Vue (poste du protocole, degrés ; "" et NAN : inchangés) : envoyé au serveur, qui le relaie
+## aux fenêtres vue 3D du navire ; dans la tout-en-un, appliqué aussi à sa propre passerelle 3D.
+func _envoyer_vue(poste_vue: String, azimut: float, site: float, champ: float) -> int:
+	if role == Protocole.FENETRE_TOUT_EN_UN:
+		if not mode_passerelle:
+			basculer_passerelle(true)
+		appliquer_vue(poste_vue, azimut, site, champ)
+	return _client.envoyer_vue(_client.navire_conduit, poste_vue, NAN if is_nan(azimut) else deg_to_rad(azimut),
+			NAN if is_nan(site) else deg_to_rad(site), NAN if is_nan(champ) else deg_to_rad(champ))
+
+
+## J7 : point de vue appliqué à la passerelle 3D (poste du protocole, degrés ; "" et NAN : inchangés).
+func appliquer_vue(poste_vue: String, azimut: float, site: float, champ: float) -> void:
+	var interne := Passerelle3D.poste_du_protocole(poste_vue)
+	if not interne.is_empty():
+		_choisir_poste(interne)
+	if not is_nan(azimut) or not is_nan(site):
+		_passerelle.regler_regard(_passerelle.lacet if is_nan(azimut) else azimut,
+				_passerelle.site if is_nan(site) else site)
+	if not is_nan(champ):
+		_passerelle.regler_champ(champ)
+
+
+## J7 : point de vue relayé par le serveur (onglet Vue d'une autre fenêtre du navire) : appliqué par une vue 3D (et une
+## tout-en-un sur sa passerelle) ; le dernier ordre reçu l'emporte sur le clavier et la souris.
+func _sur_vue(vue: Protocole.Vue) -> void:
+	if vue.navire != _client.navire_conduit or not mode_passerelle:
+		return
+	appliquer_vue(vue.poste, NAN if is_nan(vue.azimut) else rad_to_deg(vue.azimut),
+			NAN if is_nan(vue.site) else rad_to_deg(vue.site), NAN if is_nan(vue.champ) else rad_to_deg(vue.champ))
+	_notifier("Vue pilotée par l'onglet Vue — " + _texte_poste())
+
+
+## J7 : signal sonore d'un navire relayé par le serveur : joué atténué selon la distance (sons.gd).
+func _sur_son(son: Protocole.Son) -> void:
+	_sons.jouer(son)
+
+
+## J7 : son de cette fenêtre (réglage local par rôle, user://signaux.cfg) ; défaut : en service pour les fenêtres qui
+## voient ou conduisent le navire (tout-en-un, vue 3D, conning, signaux), coupé pour les autres.
+func _charger_son(nom_role: String) -> void:
+	var defaut := false
+	for partie in Protocole.roles_fenetre(nom_role):
+		defaut = defaut or partie in [Protocole.FENETRE_TOUT_EN_UN, Protocole.FENETRE_VUE3D, Protocole.FENETRE_CONNING,
+				Protocole.FENETRE_SIGNAUX]
+	_sons.actif = defaut
+	var fichier := ConfigFile.new()
+	if fichier.load(OngletSignaux.fichier_reglages) == OK:
+		var valeur: Variant = fichier.get_value("son", "actif_" + nom_role, defaut)
+		if typeof(valeur) == TYPE_BOOL:
+			_sons.actif = valeur
 
 
 ## Écran d'accueil (Phileas lancé sans option) : adresse du serveur, puis navire et rôle.
@@ -1351,6 +1528,10 @@ func _texte_poste() -> String:
 			return "aileron tribord"
 		Passerelle3D.ARRIERE:
 			return "arrière de la passerelle"
+		Passerelle3D.PLAGE_AVANT:
+			return "plage avant"
+		Passerelle3D.PLAGE_ARRIERE:
+			return "plage arrière"
 	return "timonerie"
 
 

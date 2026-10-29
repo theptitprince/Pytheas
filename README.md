@@ -5,7 +5,7 @@
 
 **La physique d'abord : un navire qui répond comme le vrai, puis la passerelle autour.**
 
-![Version](https://img.shields.io/badge/version-0.13.2-2ea44f)
+![Version](https://img.shields.io/badge/version-0.14.0-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DDL-013243?logo=numpy&logoColor=white)
@@ -39,7 +39,7 @@ passerelle et transmettent les commandes, sur un ou plusieurs écrans, sur un ou
 
 Principe technique : **Python calcule, Godot affiche.** Tout passe par le réseau, même sur un seul PC.
 
-Version actuelle : 0.13.2 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
+Version actuelle : 0.14.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
 
 | Poste instructeur : préparation de l'exercice | Cabine tout-en-un : carte, pupitre et conning (E-Flexer à l'approche du port) |
 |---|---|
@@ -93,7 +93,8 @@ Première zone prévue : Calais. Navire de validation : KVLCC2. Premier navire j
 | **J12a Passerelle 3D (zone d'essai)** | Vue 3D de la timonerie et des ailerons, regard sur 360°, jour, crépuscule, nuit, brume ; feux selon leur rythme et leur portée, bouées, amers, alignement ; port fictif de la zone d'essai ; mini-carte et pupitre en incrustation | **livré (0.11.0)**, à valider |
 | **J5b Fiches des navires** | Une fiche PDF de manœuvre par navire joué (KVLCC2, ferry d'Hiroshima, E-Flexer), générée par le banc d'essais : résumé façon affiche de timonerie, puis livret de manœuvre (vitesses par position, machine, girations, arrêts, zig-zags, petits fonds, squat) ; valeurs du simulateur, estimations marquées | **livré (0.12.0)**, à valider ; vent de travers limite non calculé |
 | **J6a Poste instructeur et cabines** | Pytheas (serveur et poste instructeur qu'il ouvre lui-même, avec une clé secrète) séparé de Phileas (cabine élève) ; l'instructeur choisit la zone, place les navires d'un clic sur la carte, les attribue aux cabines, règle l'environnement et l'heure de début, lance, met en pause, arrête, enregistre ou charge un scénario ; plusieurs navires joués, une cabine par navire, plusieurs fenêtres par cabine (tout-en-un, conning, vue 3D ; ECDIS et radar à venir) ; contacts : échouage, abordage, défense surchargée ou ouvrage heurté figent le navire, libéré par l'instructeur ; défenses physiques, ducs-d'Albe et bassin d'évitage au Port de la Rade ; propulseurs d'étrave à commande commune ; construction en deux dossiers | **livré (0.13.0)**, à valider |
-| J7 et au-delà | Dans l'ordre : J7 conning et onglets (sondeur, feux, signaux sonores, vue) ; J8 navires réalistes et vue 3D améliorée ; J9 cabine multi-écran, multi-PC et Android ; J10 navires PNJ à trajectoires ; J11 Calais schématique ; J12 environnement (marée, courants, rafales, effet de berge, affichage façon Windy) ; J13 mouillage ; J14 amarrage ; J15 capteurs ; J16 rejeu complet ; J17 Calais réel et ECDIS ; J18 radar ; J19 vue 3D de Calais ; J20 houle ; J21 trafic ; J22 station instructeur complète ; J23 bibliothèques ; J24 évaluation ; J25 joysticks | à venir |
+| **J7 Conning et onglets** | Conning compact à cadrans ronds (cap sur rose, giration, régime et pas de chaque ligne, jauge de charge), rangée d'états et d'alarmes et commandes du pupitre, thème sombre et thème clair ; onglets Sondeur (profondeurs, historique du fond, alarmes réglées par l'élève), Feux (tableau des feux de navigation, état publié par le serveur), Signaux (sifflet et signaux du RIPAM, entendus par toutes les cabines selon la distance), Vue (point de vue et regard de la vue 3D, même sur un autre PC), Mouillage et Amarrage à venir ; chaque onglet est aussi une fenêtre, et une fenêtre peut en regrouper plusieurs ; plages de manœuvre avant et arrière | **livré (0.14.0)**, à valider |
+| J8 et au-delà | Dans l'ordre : J8 navires réalistes et vue 3D améliorée ; J9 cabine multi-écran, multi-PC et Android ; J10 navires PNJ à trajectoires ; J11 Calais schématique ; J12 environnement (marée, courants, rafales, effet de berge, affichage façon Windy) ; J13 mouillage ; J14 amarrage ; J15 capteurs ; J16 rejeu complet ; J17 Calais réel et ECDIS ; J18 vue 3D de Calais ; J19 radar ; J20 houle ; J21 trafic ; J22 station instructeur complète ; J23 bibliothèques ; J24 évaluation ; J25 joysticks | à venir |
 
 Chaque jalon livre une version utilisable et testée ; la physique est validée par des essais chiffrés
 avant toute évolution de l'affichage.
@@ -183,16 +184,32 @@ lancer_pytheas.bat --cabine                       essai sur un seul PC : ouvre a
 **Conduire un navire : les cabines** — chaque élève lance `Phileas.exe` (dossier `dist\Phileas`, sur ce PC ou un
 autre). Sans option, un écran d'accueil demande l'adresse du serveur (127.0.0.1 sur le même PC) et son port, puis le
 **navire** (parmi ceux que l'instructeur a attribués aux cabines) et le **rôle de la fenêtre** : **tout-en-un**
-(carte, conning, commandes, passerelle 3D par F3), **ECDIS** (carte seule, sans commande), **conning** (conning et
-commandes), **vue 3D** (passerelle seule, pupitre par Tab) ; radar : à venir. En ligne de commande :
+(carte, conning, commandes, passerelle 3D par F3 ; barre des onglets en tête du panneau, onglets ouverts sur la
+carte), **conning** (conning à onglets : Conduite, Sondeur, Feux, Signaux, Vue ; il conduit), **vue 3D** (passerelle
+seule, pupitre par Tab ; pilotée par l'onglet Vue), **sondeur**, **feux**, **signaux**, **vue** (un onglet chacun),
+ou plusieurs de ces onglets dans une fenêtre (« Plusieurs onglets », `--role sondeur,feux`) ; ECDIS et radar : à
+venir. Seules les fenêtres tout-en-un et conning conduisent ; les feux se commandent aussi depuis une fenêtre feux,
+les signaux depuis une fenêtre signaux, la vue 3D depuis une fenêtre vue. En ligne de commande :
 
 ```powershell
 Phileas.exe -- --serveur 192.168.1.10 --navire eflexer --role vue3d
+Phileas.exe -- --serveur 192.168.1.10 --navire eflexer --role sondeur,feux
 godot --path phileas -- --navire eflexer --role conning      (développement)
 ```
 
-Plusieurs fenêtres peuvent suivre le même navire (vue 3D sur un écran, ECDIS sur un autre) : toutes peuvent donner
-des ordres, le dernier reçu l'emporte. Chaque cabine voit les autres navires (carte et vue 3D). Les ordres ne sont
+**Conning et onglets** (0.14.0) — le conning se dessine à la taille de sa fenêtre (cibles tactiles), en thème
+sombre ou clair (bouton en haut à droite). **Conduite** : voyants d'état et d'alarme, cadrans du cap, de la giration,
+du régime et du pas de chaque ligne, jauges de charge, vitesses et fond, puis les leviers, la barre et les
+propulseurs. **Sondeur** : hauteur sous quille et sonde, historique du fond (2, 5 ou 10 min), alarmes de hauteur sous
+quille et de profondeur réglées par l'élève, avec bip et acquittement. **Feux** : un interrupteur par feu (feux de
+route, mouillage, colonne de signalisation, feu de manœuvre), combinaisons du RIPAM en un appui ; la lampe s'allume
+quand le serveur publie le feu allumé. **Signaux** : sifflet (bouton tenu), sons bref et prolongé, signaux du RIPAM et
+signaux de brume automatiques ; chaque cabine entend le sifflet des autres navires, atténué et retardé selon la
+distance. **Vue** : point de vue (passerelle, ailerons, plages de manœuvre avant et arrière), regard (secteurs de
+45°, site), jumelles, pour les vues 3D du navire, même sur un autre PC.
+
+Plusieurs fenêtres peuvent suivre le même navire (vue 3D sur un écran, conning sur un autre) : celles qui conduisent
+donnent des ordres, le dernier reçu l'emporte. Chaque cabine voit les autres navires (carte et vue 3D). Les ordres ne sont
 acceptés qu'une fois l'exercice lancé ; la pause, l'accélération et l'environnement ne se règlent plus depuis une
 cabine.
 

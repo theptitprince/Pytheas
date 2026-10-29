@@ -381,6 +381,16 @@ J_xx_sur_I_xx = 0.15
 x = -90.5                      # m
 y_aileron = 28.0               # m
 hauteur_oeil = 27.8            # m au-dessus de la flottaison
+# J7 (0.14.0) : plages de manœuvre avant et arrière (vue extérieure, onglet Vue du conning). ESTIME : disposition
+# courante des pétroliers (VLCC) : postes d'amarrage sur le gaillard avant et sur la dunette, chacun à un niveau
+# (2,8 m, comme les niveaux du château) au-dessus du pont principal (franc-bord 9,2 m, SIMMAN 2008) ; yeux à 1,80 m
+# du pont (référence OMI MSC/Circ.982) : 13,8 m ;
+# - avant : 15 m en arrière de l'étrave (L_OA/2 = 166,5 m, coque centrée sur Lpp) : x = +151,5 m ;
+# - arrière : 12 m en avant du tableau : x = −154,5 m.
+x_plage_avant = 151.5          # m
+hauteur_plage_avant = 13.8     # m au-dessus de la flottaison
+x_plage_arriere = -154.5       # m
+hauteur_plage_arriere = 13.8   # m au-dessus de la flottaison
 
 [silhouette]
 # J12a : forme simple de la vue 3D (ESTIME, voir [postes_de_vue] et [vent]).

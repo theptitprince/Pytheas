@@ -66,6 +66,15 @@ ordre. Le rejeu pose `remise_a_zero_liberation` à faux (il ne remet pas à zér
 0.13.0 ou de la 0.13.1, sans ces ordres, se rejoue telle qu'elle a été jouée. Sans examinateur (banc d'essais, essais du noyau) ou sans contact, le
 monde calcule exactement comme en 0.12.0 (l'environnement de chaque navire est calculé avant toute intégration, dans le
 même ordre ; il ne dépend que de l'état de début de pas).
+Feux de navigation (J7, 0.14.0 ; `pytheas.serveur.feux_navire`) : `regler_feux` (serveur réseau, tout thread) dépose
+un ordre de feux (nom du feu → 0 ou 1, avec la liste des feux du navire), appliqué au début du pas suivant, après les
+libérations et avant les ordres du pas : l'état des feux (entier, bit i : feu i) est écrit dans
+`EtatNavire.discrets["feux"]` (absent tant qu'aucun ordre n'a été donné : tous éteints), et l'ordre entre dans
+`journal_feux` (pas, navire, feux) ; le rejeu le redépose avant son pas. Aucun effet sur la physique ; un navire figé
+garde ses feux et en reçoit les ordres (feux d'un navire échoué). Événements des cabines (J7) : `noter_cabine`
+(signal sonore, point de vue de la vue extérieure, relayés par le serveur réseau) dépose un événement, journalisé au
+début du pas suivant dans `journal_cabines` (pas, événement), dans l'ordre des autres journaux ; sans effet sur le
+monde, le rejeu ne le redépose pas.
 Trafic et vectorisation multi-navires viendront avec leurs jalons.
 """
 
@@ -80,6 +89,7 @@ from typing import Any, Callable, Mapping
 from pytheas.commun.protocole import angle_0_2pi
 from pytheas.commun.types import Commandes, EnvironnementLocal, EtatNavire, ReglagesEnvironnement
 from pytheas.serveur.commandes import developper, familles_modele, ordres_a_zero, regrouper_propulseurs
+from pytheas.serveur.feux_navire import appliquer_feux
 from pytheas.serveur.integrateur import ModeleNavire, pas_rk4
 
 PAS_NOMINAL = 0.02  # s : pas fixe de 20 ms (§ 4.8)
@@ -224,6 +234,12 @@ class Monde:
     # 0.13.2 : ordres remis à zéro à la libération (et journalisés) ; faux au rejeu, qui redépose ceux du journal.
     remise_a_zero_liberation: bool = True
     _liberations_en_attente: list[str] = field(default_factory=list, repr=False)
+    # J7 : ordres de feux journalisés (pas, navire, feux) et en attente (navire, feux, noms des feux du navire) ;
+    # événements des cabines (signal, vue) journalisés (pas, événement) et en attente.
+    journal_feux: list[tuple[int, str, dict]] = field(default_factory=list)
+    journal_cabines: list[tuple[int, dict]] = field(default_factory=list)
+    _feux_en_attente: list[tuple[str, dict, tuple]] = field(default_factory=list, repr=False)
+    _cabines_en_attente: list[dict] = field(default_factory=list, repr=False)
     _en_attente: list[tuple[str, dict]] = field(default_factory=list, repr=False)
     _environnement_en_attente: list[ReglagesEnvironnement] = field(default_factory=list, repr=False)
     _verrou_environnement: threading.Lock = field(default_factory=threading.Lock, repr=False, compare=False)
@@ -266,6 +282,26 @@ class Monde:
             raise KeyError(f"navire inconnu : {navire}")
         with self._verrou_environnement:
             self._liberations_en_attente.append(navire)
+
+    def regler_feux(self, navire: str, feux: Mapping[str, float], noms: tuple[str, ...]) -> None:
+        """J7 : ordre de feux de navigation (nom → 0 ou 1) du navire, dont les feux sont `noms` (ordre des bits),
+        appliqué au début du prochain pas et journalisé avec son numéro. Appelable depuis un autre thread ; KeyError
+        pour un navire inconnu ou un feu qu'il n'a pas."""
+        if navire not in self.modeles:
+            raise KeyError(f"navire inconnu : {navire}")
+        appliquer_feux(0, feux, tuple(noms))            # KeyError pour un feu inconnu, avant tout dépôt
+        with self._verrou_environnement:
+            self._feux_en_attente.append((navire, {nom: float(valeur) for nom, valeur in feux.items()}, tuple(noms)))
+
+    def noter_cabine(self, evenement: Mapping[str, Any]) -> None:
+        """J7 : événement d'une cabine (signal sonore, point de vue), journalisé au début du prochain pas ; sans effet
+        sur le monde. Appelable depuis un autre thread."""
+        with self._verrou_environnement:
+            self._cabines_en_attente.append(dict(evenement))
+
+    def feux(self, navire: str) -> int:
+        """J7 : état des feux du navire (entier, bit i : feu i), 0 tant qu'aucun ordre n'a été donné."""
+        return int(self.etats[navire].discrets.get("feux", 0))
 
     def fige(self, navire: str) -> dict | None:
         """État figé du navire (cause, objet…), None s'il ne l'est pas (lecture dans le thread du monde)."""
@@ -337,6 +373,17 @@ class Monde:
                                         "cause": etat.discrets["fige"].get("cause", "")})
                 if self.remise_a_zero_liberation:
                     self._appliquer(navire, ordres_a_zero(self.modeles[navire]))
+        with self._verrou_environnement:
+            feux, self._feux_en_attente = self._feux_en_attente, []
+            cabines, self._cabines_en_attente = self._cabines_en_attente, []
+        for navire, ordre, noms in feux:              # J7 : feux de navigation, figé ou non
+            etat = self.etats[navire]
+            discrets = dict(etat.discrets)
+            discrets["feux"] = appliquer_feux(int(discrets.get("feux", 0)), ordre, noms)
+            self.etats[navire] = EtatNavire(etat.eta, etat.nu, etat.actionneurs, discrets, etat.aleas)
+            self.journal_feux.append((self.numero_pas, navire, ordre))
+        for evenement in cabines:
+            self.journal_cabines.append((self.numero_pas, evenement))
         for navire, ordres in self._en_attente:
             if "fige" in self.etats[navire].discrets:
                 continue                      # navire figé : ordres ignorés, ni appliqués ni journalisés (J6a)
@@ -382,8 +429,11 @@ class Monde:
         with self._verrou_environnement:
             environnement_en_attente = list(self._environnement_en_attente)
             liberations_en_attente = list(self._liberations_en_attente)
+        with self._verrou_environnement:
+            feux_en_attente = copy.deepcopy(self._feux_en_attente)
         return {
             "liberations_en_attente": liberations_en_attente,
+            "feux_en_attente": feux_en_attente,
             "numero_pas": self.numero_pas,
             "etats": {nom: etat.copie() for nom, etat in self.etats.items()},
             "commandes": dict(self.commandes),
@@ -407,6 +457,9 @@ class Monde:
         with self._verrou_environnement:
             self._environnement_en_attente = list(instantane["environnement_en_attente"])
             self._liberations_en_attente = list(instantane.get("liberations_en_attente", ()))
+            self._feux_en_attente = copy.deepcopy(list(instantane.get("feux_en_attente", ())))
+        self.journal_feux = [entree for entree in self.journal_feux if entree[0] < self.numero_pas]
+        self.journal_cabines = [entree for entree in self.journal_cabines if entree[0] < self.numero_pas]
         self.journal = [entree for entree in self.journal if entree.numero_pas < self.numero_pas]
         self.journal_liberations = [entree for entree in self.journal_liberations if entree[0] < self.numero_pas]
         self.evenements = [evenement for evenement in self.evenements if evenement["pas"] < self.numero_pas]

@@ -214,9 +214,14 @@ class NavireExercice:
         vue, silhouette = self.donnees.get("postes_de_vue"), self.donnees.get("silhouette")
         if vue is None or silhouette is None:
             return None
-        return {"x": float(vue["x"]), "y_aileron": float(vue["y_aileron"]), "hauteur_oeil": float(vue["hauteur_oeil"]),
-                **{cle: float(silhouette[cle]) for cle in ("L_OA", "franc_bord", "chateau_arriere", "chateau_avant",
-                                                          "chateau_hauteur")}}
+        passerelle = {"x": float(vue["x"]), "y_aileron": float(vue["y_aileron"]),
+                      "hauteur_oeil": float(vue["hauteur_oeil"]),
+                      **{cle: float(silhouette[cle]) for cle in ("L_OA", "franc_bord", "chateau_arriere",
+                                                                "chateau_avant", "chateau_hauteur")}}
+        for plage in ("plage_avant", "plage_arriere"):      # J7 : plages de manœuvre, si navire.toml les déclare
+            if f"x_{plage}" in vue:
+                passerelle[plage] = {"x": float(vue[f"x_{plage}"]), "hauteur_oeil": float(vue[f"hauteur_{plage}"])}
+        return passerelle
 
 
 @dataclass

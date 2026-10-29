@@ -17,6 +17,7 @@
           "regime"
         ],
         "d": 20.8,
+        "feux": [],
         "helices": [],
         "joue": true,
         "modele": "kvlcc2",
@@ -25,9 +26,11 @@
         "nombre_safrans": 1.0,
         "passerelle": null,
         "propulseurs": [],
+        "puissance_max": null,
         "regime_max": 1.27166666667,
         "regime_min": -1.145,
         "safrans": [],
+        "sifflet": null,
         "titre": "KVLCC2",
         "transmetteur": [
           {
