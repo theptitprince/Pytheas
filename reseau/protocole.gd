@@ -438,6 +438,9 @@ class DescriptionNavire:
 	var sifflet_portee := NAN
 	## (J7) puissance maximale d'une ligne d'arbres (kW) ; NAN : non donnée.
 	var puissance_max := NAN
+	## (J8) apparence du modèle 3D (section [apparence] de navire.toml : gabarit, livrée, nom peint…), chaînes et
+	## nombres ; {} : livrée neutre du gabarit (phileas/navires3d/livree.gd).
+	var apparence := {}
 
 	## Indice du feu `nom` (bit de EtatNavire.feux), −1 s'il n'existe pas.
 	func indice_feu(nom_feu: String) -> int:
@@ -1754,6 +1757,10 @@ static func _canonique_navires(m: Dictionary, l: Lecteur) -> Dictionary:
 			var s := l.objet(o, "sifflet", chemin)
 			nv["sifflet"] = {"frequence": l.nombre_positif(s, "frequence", chemin + "sifflet."),
 					"portee": l.nombre_positif(s, "portee", chemin + "sifflet.")}
+		# J8 : apparence du modèle 3D, table de chaînes et de nombres (défaut {}).
+		nv["apparence"] = {}
+		if l.valide() and o.has("apparence"):
+			nv["apparence"] = _table_chaines_nombres(l.objet(o, "apparence", chemin), chemin + "apparence.", l)
 		if not l.valide():
 			return {}
 		liste.append(nv)
@@ -1883,6 +1890,21 @@ static func _canonique_etat(m: Dictionary, l: Lecteur) -> Dictionary:
 
 
 ## Table libre nom → nombre (ordres) : toutes les entrées, valeurs en flottants.
+## J8 : table libre nom → chaîne ou nombre fini (navires[].apparence), nombres sous leur forme canonique.
+static func _table_chaines_nombres(valeurs: Dictionary, chemin: String, l: Lecteur) -> Dictionary:
+	var resultat := {}
+	for nom: Variant in valeurs:
+		var valeur: Variant = valeurs[nom]
+		if typeof(valeur) == TYPE_STRING:
+			resultat[nom] = valeur
+		elif est_nombre(valeur):
+			resultat[nom] = Lecteur.nombre_canonique(valeur)
+		else:
+			l.echouer(chemin + str(nom), "chaîne ou nombre fini attendu")
+			return {}
+	return resultat
+
+
 static func _table_nombres(valeurs: Dictionary, chemin: String, l: Lecteur) -> Dictionary:
 	var resultat := {}
 	for nom: Variant in valeurs:
@@ -2096,6 +2118,7 @@ static func lire_navires(m: Dictionary, l: Lecteur) -> Navires:
 				feu.set(cle, float(f[cle]))
 			nv.feux.append(feu)
 		nv.puissance_max = NAN if o["puissance_max"] == null else float(o["puissance_max"])
+		nv.apparence = (o["apparence"] as Dictionary).duplicate()
 		if o["sifflet"] != null:
 			nv.sifflet_frequence = o["sifflet"]["frequence"]
 			nv.sifflet_portee = o["sifflet"]["portee"]

@@ -18,6 +18,20 @@
 # Feux : point lumineux de taille constante à l'écran, allumé selon ses phases à l'heure de simulation affichée, de la
 # couleur de son secteur, avec l'éclat de l'éclairement reçu (loi d'Allard par la visibilité publiée) ; invisible sous
 # le seuil de perception (jour ou nuit).
+# J8 (vue 3D améliorée, demande d'ETDEL : « sans aller dans le réaliste réaliste, faire un peu mieux ») : trois niveaux
+# de rendu (socle/rendu.gd : compatibilite par défaut, standard, eleve ; ombres, lueur, reflets à l'écran, occlusion
+# ambiante, détail de la mer et des nuages selon le niveau) ; mer refaite (vue3d/mer.gdshader : vagues et rides,
+# reflets du ciel, teinte des petits fonds d'après la bathymétrie publiée) ; écume du sillage des navires et des ondes
+# de l'étrave (vue3d/sillages.gd, d'après la vitesse surface publiée) et du ressac ; ciel à nuages, lune et sa phase
+# (socle/ciel.gd, d'après la date de l'exercice et l'heure de simulation), lumière de la lune la nuit ; terres en
+# pente, port, bâtiments, amers et balisage AISM détaillés (vue3d/decor_zone.gd), lampadaires et feux d'obstacle la
+# nuit ; timonerie un peu plus riche avec éclairage de nuit discret (vue3d/timonerie.gd) ; icône des jumelles et
+# masque des oculaires (vue3d/jumelles.gd). Note : docs/recherches/j8_scene_3d.md.
+# J8 (navires réalistes, 0.15.0) : les navires sont les modèles de navires3d/ (Navire3D : coque paramétrique,
+# superstructures, livrée de navires[].apparence, feux de navigation publiés, niveaux de détail ; le navire joué vu de
+# sa timonerie, à laquelle vue3d/timonerie.gd n'ajoute que le mobilier) ; feux des navires réglés à chaque état
+# (etat.navires[].feux), animés à chaque image depuis l'œil, feu de manœuvre allumé pendant les sons du sifflet
+# (message son). Note : docs/recherches/j8_navires_3d.md.
 class_name Passerelle3D
 extends SubViewportContainer
 
@@ -30,7 +44,16 @@ const SHADER_DECOR := preload("res://poste/vue3d/decor.gdshader")
 const SHADER_MER := preload("res://poste/vue3d/mer.gdshader")
 const SHADER_FEU := preload("res://poste/vue3d/feu.gdshader")
 const SHADER_CIEL := preload("res://poste/vue3d/ciel.gdshader")
-const SHADER_VITRE := preload("res://poste/vue3d/vitre.gdshader")
+const Rendu := preload("res://socle/rendu.gd")
+const Geometrie := preload("res://poste/vue3d/geometrie.gd")
+const DecorZone := preload("res://poste/vue3d/decor_zone.gd")
+const Sillages := preload("res://poste/vue3d/sillages.gd")
+const Timonerie := preload("res://poste/vue3d/timonerie.gd")
+const Jumelles := preload("res://poste/vue3d/jumelles.gd")
+## Préchargé (et non par son class_name) : le poste démarre aussi sans cache des classes (projet copié, exporté).
+const Navire3D := preload("res://navires3d/navire_3d.gd")
+const ModeleNavire3D := preload("res://navires3d/modele_navire_3d.gd")
+const Sons := preload("res://poste/conning/sons.gd")
 
 ## Postes de vue.
 const TIMONERIE := "timonerie"
@@ -60,6 +83,7 @@ const REGARD_DEFAUT := {TIMONERIE: 0.0, AILERON_BABORD: -90.0, AILERON_TRIBORD: 
 const CHAMP_DEFAUT := 40.0             # degrés, champ vertical de la vue normale (choix d'affichage, proche de la vue
                                        # naturelle sur un écran de bureau : question ouverte à ETDEL)
 const CHAMP_MIN := 7.0                 # degrés : jumelles 7 × 50 environ (champ de 7° à 7,5°)
+const CHAMP_JUMELLES := 7.5            # degrés : à ce champ ou en dessous, masque des oculaires (J8)
 const CHAMP_MAX := 75.0
 const SITE_MAX := 80.0                 # degrés
 const PAS_REGARD := 2.0                # degrés par appui (touche tenue : répétée)
@@ -68,25 +92,15 @@ const PORTEE_VUE := 60000.0            # m : plan lointain de la caméra
 const RAYON_MER := 60000.0             # m : la mer couvre au-delà de l'horizon des passerelles (< 25 km)
 const LISSAGE_GITE := 4.0              # 1/s : la gîte publiée à 10 Hz est lissée pour la caméra
 const TAILLE_FEU_PX := 9.0             # px : diamètre apparent d'un feu
-## Estimation d'une passerelle non déclarée dans navire.toml (ESTIME, choix d'affichage : timonerie au tiers arrière,
-## yeux à 1,5·B au-dessus de la flottaison, ailerons au bordé) ; le poste le signale.
-const PASSERELLE_ESTIMEE_X := -0.3
-const PASSERELLE_ESTIMEE_HAUTEUR := 1.5
-
-## Couleurs du décor (choix de rendu ; aucune livrée réelle).
-const COULEURS_TERRES := {
-	"cote": Color(0.36, 0.38, 0.28), "ile": Color(0.38, 0.39, 0.29), "roche": Color(0.3, 0.29, 0.27),
-	"jetee": Color(0.56, 0.55, 0.52), "terre_plein": Color(0.5, 0.49, 0.46), "colline": Color(0.24, 0.3, 0.2),
-}
-const COULEURS_BATIMENTS := {
-	"terminal": Color(0.82, 0.8, 0.74), "bureau": Color(0.85, 0.83, 0.78), "hangar": Color(0.55, 0.6, 0.66),
-	"bourg": Color(0.8, 0.74, 0.62), "industrie": Color(0.62, 0.6, 0.58),
-}
-const ROUGE := Color(0.7, 0.08, 0.06)
-const VERT := Color(0.05, 0.45, 0.15)
-const NOIR := Color(0.04, 0.04, 0.04)
-const JAUNE := Color(0.9, 0.72, 0.05)
-const BLANC := Color(0.9, 0.9, 0.88)
+## J8 : couverture nuageuse (fraction du ciel) faute de donnée publiée (ESTIME ; à régler par l'instructeur avec
+## l'environnement, J12) ; dérive des nuages : vent publié × FACTEUR_VENT_NUAGES (vent plus fort en altitude, ESTIME),
+## au moins 3 m/s d'Ouest.
+const COUVERTURE_NUAGES := 0.42
+const FACTEUR_VENT_NUAGES := 1.8
+## J8 : part de la lumière du ciel en lumière ambiante (choix de rendu : sans elle, les terres et le béton éclairés
+## par le soleil et le ciel bleu saturent au blanc).
+const FACTEUR_AMBIANT := 0.55
+const PERIODE_NUAGES := 0.5            # s d'horloge entre deux déplacements des nuages (carte de rayonnement du ciel)
 
 ## Statistiques des images par seconde (mesure de --mesure-ips).
 var images := 0
@@ -95,18 +109,27 @@ var _vue: SubViewport
 var _monde: Node3D                     # décor, autres navires, feux : déplacé de −position du navire joué
 var _decor: Node3D
 var _navire: Node3D                    # navire joué, à l'origine
-var _modele: Node3D
+var _modele: ModeleNavire3D            # modèle du navire joué (navires3d/, vu de sa timonerie)
 var _tete: Node3D                      # yeux de l'officier (poste de vue), enfant du navire
 var _camera: Camera3D
 var _mer: MeshInstance3D
 var _materiau_mer: ShaderMaterial
-var _sillage: MeshInstance3D
-var _materiau_sillage: StandardMaterial3D
+var _sillages: Sillages
+var _decor_zone: DecorZone
+var _interieur: Timonerie
+var _jumelles: Jumelles
+var _masque: ColorRect
+var _champ_avant_jumelles := CHAMP_DEFAUT
+var _texture_fonds: ImageTexture
 var _soleil: DirectionalLight3D
 var _environnement: Environment
 var _materiau_ciel: ShaderMaterial
 var _feux: Array[Dictionary] = []      # {feu: Protocole.Feu, noeud, materiau, intensite}
-var _autres := {}                      # nom → Node3D
+var _autres := {}                      # nom → ModeleNavire3D
+## Sifflets en cours (message son, J7) : nom du navire → plages [début, fin] en s d'horloge ; le feu de manœuvre
+## s'allume pendant chaque son (Navire3D.signal_sonore).
+var _sifflets := {}
+var _sifflet_actif := {}               # nom → bool, dernier état donné au modèle
 
 var _description: Protocole.DescriptionNavire = null
 var _descriptions := {}                # nom → DescriptionNavire
@@ -124,6 +147,17 @@ var _visibilite := Protocole.VISIBILITE_DEFAUT
 var _soleil_hauteur := deg_to_rad(40.0)
 var _soleil_azimut := PI
 var _pose_connue := false
+## J8 : date du début de l'exercice (s Unix, NAN : inconnue) et centre de la zone (degrés) : lune.
+var _debut_unix := NAN
+var _centre_lat := 46.0
+var _centre_lon := -6.0
+var _lune := Vector2(-1.0, 0.0)        # hauteur, azimut vrai (rad)
+var _fraction_lune := 0.0
+var _vent := Vector2(0.0, 3.0)         # m/s vers (e, n) : dérive des nuages
+var _derive := Vector2.ZERO
+var _prochaine_derive := 0.0
+var _cache_ciel := {}
+var _nuit := 0.0
 
 var poste := TIMONERIE
 var lacet := 0.0                       # degrés, relèvement relatif du regard (> 0 sur tribord)
@@ -138,13 +172,22 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_NONE
 	_vue = SubViewport.new()
-	_vue.msaa_3d = Viewport.MSAA_4X
 	_vue.positional_shadow_atlas_size = 0
 	_vue.handle_input_locally = false
 	add_child(_vue)
 	_construire_scene()
+	appliquer_rendu()
 	_appliquer_eclairage()
 	lacet = REGARD_DEFAUT[poste]
+	_masque = Jumelles.creer_masque()
+	add_child(_masque)
+	_masque.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_jumelles = Jumelles.new()
+	_jumelles.name = "Jumelles"
+	add_child(_jumelles)
+	_jumelles.basculee.connect(basculer_jumelles)
+	resized.connect(placer_jumelles)
+	placer_jumelles()
 
 
 func _construire_scene() -> void:
@@ -154,11 +197,12 @@ func _construire_scene() -> void:
 	_materiau_ciel = ShaderMaterial.new()
 	_materiau_ciel.shader = SHADER_CIEL
 	ciel.sky_material = _materiau_ciel
-	ciel.radiance_size = Sky.RADIANCE_SIZE_128
 	_environnement.sky = ciel
 	_environnement.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	_environnement.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	_environnement.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	# J8 : ACES (contraste et couleurs plus francs que Filmic), lumière ambiante du ciel modérée (FACTEUR_AMBIANT).
+	_environnement.tonemap_mode = Environment.TONE_MAPPER_ACES
+	_environnement.tonemap_exposure = 1.0
 	_environnement.fog_enabled = true
 	_environnement.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	var monde_env := WorldEnvironment.new()
@@ -166,15 +210,13 @@ func _construire_scene() -> void:
 	_vue.add_child(monde_env)
 
 	_soleil = DirectionalLight3D.new()
-	_soleil.shadow_enabled = true
-	_soleil.directional_shadow_max_distance = 600.0
-	_soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	_vue.add_child(_soleil)
 
 	_monde = Node3D.new()
 	_vue.add_child(_monde)
 	_decor = Node3D.new()
 	_monde.add_child(_decor)
+	_sillages = Sillages.new(_monde)
 
 	_mer = MeshInstance3D.new()
 	_mer.mesh = _maillage_mer()
@@ -198,27 +240,82 @@ func _construire_scene() -> void:
 
 # --- Données de la session -------------------------------------------------------------------------------------
 
-## Nouvelle zone : décor reconstruit.
+## Nouvelle zone : décor reconstruit (vue3d/decor_zone.gd), feux, profondeurs de la mer (petits fonds).
 func afficher_zone(zone: Protocole.Zone) -> void:
 	for enfant in _decor.get_children():
 		_decor.remove_child(enfant)
 		enfant.queue_free()
 	_feux.clear()
+	_decor_zone = null
+	_materiau_mer.set_shader_parameter("avec_fonds", 0.0)
 	if zone == null:
 		return
-	for terre in zone.terres:
-		_ajouter_terre(terre)
-	for balise in zone.balises:
-		_ajouter_balise(balise)
+	_centre_lat = zone.centre_lat
+	_centre_lon = zone.centre_lon
+	_decor_zone = DecorZone.new(_decor)
+	_decor_zone.construire(zone)
 	if zone.decor != null:
-		for volume in zone.decor.batiments:
-			_ajouter_batiment(volume)
-		for volume in zone.decor.ouvrages:
-			_ajouter_ouvrage(volume)
-		for amer in zone.decor.amers:
-			_ajouter_amer(amer)
 		for feu in zone.decor.feux:
 			_ajouter_feu(feu)
+	_regler_fonds(zone.bathymetrie)
+	_nuit = -1.0                           # fenêtres et lampes réglées à la prochaine image
+
+
+## J8 : texture des profondeurs de la mer (cotes de la grille publiée, m) pour la teinte des petits fonds.
+func _regler_fonds(b: Protocole.Bathymetrie) -> void:
+	if b == null or b.lignes < 2 or b.colonnes < 2 or b.cotes.size() != b.lignes * b.colonnes:
+		return
+	var image := Image.create(b.colonnes, b.lignes, false, Image.FORMAT_RF)
+	for i in b.lignes:
+		for j in b.colonnes:
+			image.set_pixel(j, i, Color(b.cotes[i * b.colonnes + j], 0.0, 0.0))
+	_texture_fonds = ImageTexture.create_from_image(image)
+	_materiau_mer.set_shader_parameter("profondeurs", _texture_fonds)
+	_materiau_mer.set_shader_parameter("origine_fonds", Vector2(b.e_min - 0.5 * b.pas, b.n_min - 0.5 * b.pas))
+	_materiau_mer.set_shader_parameter("taille_fonds", Vector2(b.colonnes * b.pas, b.lignes * b.pas))
+	_materiau_mer.set_shader_parameter("avec_fonds", 1.0)
+
+
+## J8 : date du début de l'exercice (ISO 8601 avec fuseau, message salle) : position et phase de la lune.
+func regler_debut(debut: String) -> void:
+	_debut_unix = Ciel.secondes_unix(debut)
+
+
+## J8 : niveau de rendu (Rendu.niveau) appliqué à la vue : anticrénelage, ombres, effets, détail de la mer et du ciel.
+func appliquer_rendu() -> void:
+	var r := Rendu.parametres(Rendu.niveau)
+	_vue.msaa_3d = r["msaa"]
+	var cascades: int = r["ombres"]
+	_soleil.shadow_enabled = cascades > 0
+	_soleil.directional_shadow_max_distance = float(r["distance_ombres"])
+	_soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if cascades <= 1 else (
+			DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if cascades == 2 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS)
+	_soleil.shadow_blur = 1.5 if Rendu.niveau == Rendu.ELEVE else 1.0
+	var ciel := _environnement.sky
+	ciel.radiance_size = r["rayonnement"]
+	ciel.process_mode = Sky.PROCESS_MODE_AUTOMATIC if Rendu.niveau == Rendu.COMPATIBILITE \
+			else Sky.PROCESS_MODE_INCREMENTAL
+	# Effets de Forward+ seulement sous ce moteur (Compatibility signale une erreur pour SSR ; le projet y est par
+	# défaut depuis la 0.15.0 : un niveau imposé sans relance, essais compris, ne les demande pas).
+	var forward := RenderingServer.get_current_rendering_method() == Rendu.METHODE_FORWARD
+	_environnement.glow_enabled = r["lueur"]
+	_environnement.glow_intensity = 0.35
+	_environnement.glow_bloom = 0.02
+	_environnement.glow_hdr_threshold = 1.2
+	_environnement.ssr_enabled = r["ssr"] and forward
+	_environnement.ssr_max_steps = 48
+	_environnement.ssr_fade_in = 0.1
+	_environnement.ssr_fade_out = 3.0
+	_environnement.ssr_depth_tolerance = 0.5
+	_environnement.ssao_enabled = r["ssao"] and forward
+	_environnement.ssao_radius = 1.5
+	_environnement.ssao_intensity = 1.2
+	_materiau_mer.set_shader_parameter("nombre_vagues", int(r["vagues"]))
+	_materiau_mer.set_shader_parameter("nombre_rides", int(r["vagues"]) if int(r["details_mer"]) > 1 else
+			int(r["vagues"]) / 2 + 2)
+	_materiau_mer.set_shader_parameter("octaves_clapot", int(r["details_mer"]))
+	_materiau_ciel.set_shader_parameter("octaves_nuages", int(r["nuages"]))
+	_cache_ciel.clear()
 
 
 ## Navires de l'exercice : navire joué reconstruit à l'échelle de sa description, autres navires de même.
@@ -238,9 +335,14 @@ func afficher_navires(navires: Protocole.Navires, navire_joue: String) -> void:
 		_modele = null
 	if _description != null:
 		_passerelle_estimee = _description.passerelle == null
-		_modele = construire_navire(_description, true)
+		# J8 : modèle réaliste (navires3d/), vu de sa timonerie (faces intérieures, plafond, montants, ailerons) ;
+		# le mobilier de la timonerie est ajouté aux cotes de la timonerie du modèle (vue3d/timonerie.gd).
+		_modele = Navire3D.construire(_description, Navire3D.niveau_rendu(Rendu.niveau), _description.apparence,
+				{"interieur": true})
 		_navire.add_child(_modele)
-		_construire_sillage()
+		_interieur = Timonerie.new(_modele.timonerie)
+		_modele.add_child(_interieur.racine)
+		_interieur.regler_nuit(maxf(_nuit, 0.0))
 		_placer_tete()                      # poste et regard gardés (nouveau navire, même session)
 
 
@@ -249,6 +351,12 @@ func recevoir_etat(etat: Protocole.Etat) -> void:
 	if etat == null:
 		return
 	_visibilite = etat.environnement.visibilite if etat.environnement != null else Protocole.VISIBILITE_DEFAUT
+	if etat.environnement != null and etat.environnement.vent != null:
+		# Le vent publié vient de `direction` : les nuages vont vers l'opposé.
+		var vent := etat.environnement.vent
+		_vent = -Vector2(sin(vent.direction), cos(vent.direction)) * vent.vitesse * FACTEUR_VENT_NUAGES
+		if _vent.length() < 3.0:
+			_vent = Vector2(3.0, 0.0)
 	if not is_nan(etat.soleil_hauteur):
 		_soleil_hauteur = etat.soleil_hauteur
 		_soleil_azimut = etat.soleil_azimut
@@ -257,8 +365,16 @@ func recevoir_etat(etat: Protocole.Etat) -> void:
 			_gite_cible = navire.gite
 			_vitesse = navire.vitesse_surface
 			_convergence = navire.convergence()
+			if _modele != null:
+				Navire3D.regler_feux(_modele, navire.feux)
 			continue
 		_poser_autre(navire)
+		if _autres.has(navire.nom):
+			Navire3D.regler_feux(_autres[navire.nom], navire.feux)
+		var description: Protocole.DescriptionNavire = _descriptions.get(navire.nom)
+		if description != null:
+			_sillages.suivre(navire.nom, navire.n, navire.e, navire.cap_grille, navire.vitesse_surface, etat.heure,
+					passerelle_de(description).L_OA, description.B)
 	_appliquer_eclairage()
 
 
@@ -279,6 +395,65 @@ func nouvelle_session() -> void:
 	for nom: String in _autres:
 		(_autres[nom] as Node3D).queue_free()
 	_autres.clear()
+	_sillages.vider()
+	_sifflets.clear()
+	_sifflet_actif.clear()
+
+
+## J8 : signal sonore relayé par le serveur (message son) : le feu de manœuvre du navire qui siffle s'allume pendant
+## chaque son (s'il est en service), à l'arrivée du message (la lumière n'attend pas le son) ; sifflet tenu : de
+## « debut » à « fin » (SIFFLET_TENU_MAX s au plus).
+func recevoir_son(son: Protocole.Son) -> void:
+	if son == null:
+		return
+	var maintenant := Time.get_ticks_msec() / 1000.0
+	match son.action:
+		Protocole.ACTION_MOTIF:
+			var plages := []
+			for plage: Array in Sons.plages(son.motif):
+				plages.append([maintenant + float(plage[0]), maintenant + float(plage[1])])
+			_sifflets[son.navire] = plages
+		Protocole.ACTION_DEBUT:
+			_sifflets[son.navire] = [[maintenant, maintenant + Protocole.SIFFLET_TENU_MAX]]
+		Protocole.ACTION_FIN:
+			_sifflets.erase(son.navire)
+	_regler_sifflets()
+
+
+## Feu de manœuvre de chaque navire selon ses plages de son en cours (début et fin de chaque son).
+func _regler_sifflets() -> void:
+	var maintenant := Time.get_ticks_msec() / 1000.0
+	for nom: String in _sifflets.keys():
+		var actif := false
+		var fini := true
+		for plage: Array in _sifflets[nom]:
+			if maintenant < float(plage[1]):
+				fini = false
+				if maintenant >= float(plage[0]):
+					actif = true
+		if fini:
+			_sifflets.erase(nom)
+		_donner_sifflet(nom, actif)
+	for nom: String in _sifflet_actif.keys():
+		if not _sifflets.has(nom):
+			_donner_sifflet(nom, false)
+			_sifflet_actif.erase(nom)
+
+
+func _donner_sifflet(nom: String, actif: bool) -> void:
+	if _sifflet_actif.has(nom) and bool(_sifflet_actif[nom]) == actif:
+		return
+	_sifflet_actif[nom] = actif
+	var modele := modele_navire(nom)
+	if modele != null:
+		Navire3D.signal_sonore(modele, actif)
+
+
+## J8 : modèle 3D d'un navire de l'exercice (le navire joué ou un autre déjà posé) ; null s'il n'y en a pas.
+func modele_navire(nom: String) -> ModeleNavire3D:
+	if nom == _navire_joue:
+		return _modele
+	return _autres.get(nom) as ModeleNavire3D
 
 
 # --- Regard ---------------------------------------------------------------------------------------------------
@@ -320,6 +495,7 @@ func regard_defaut() -> void:
 func champ_defaut() -> void:
 	champ = CHAMP_DEFAUT
 	_camera.fov = champ
+	_regler_masque()
 
 
 func regler_regard(relevement_relatif: float, site_regard: float) -> void:
@@ -331,6 +507,40 @@ func regler_regard(relevement_relatif: float, site_regard: float) -> void:
 func zoomer(facteur: float) -> void:
 	champ = clampf(champ / facteur, CHAMP_MIN, CHAMP_MAX)
 	_camera.fov = champ
+	_regler_masque()
+
+
+## J8 : jumelles (icône) : champ des jumelles, ou retour au champ d'avant.
+func basculer_jumelles() -> void:
+	if champ > CHAMP_JUMELLES:
+		_champ_avant_jumelles = champ
+		regler_champ(CHAMP_MIN)
+	else:
+		regler_champ(_champ_avant_jumelles if _champ_avant_jumelles > CHAMP_JUMELLES else CHAMP_DEFAUT)
+
+
+func jumelles_actives() -> bool:
+	return champ <= CHAMP_JUMELLES
+
+
+func _regler_masque() -> void:
+	if _masque == null:
+		return
+	_masque.visible = jumelles_actives()
+	if _masque.visible:
+		(_masque.material as ShaderMaterial).set_shader_parameter("taille", size)
+	if _jumelles != null:
+		_jumelles.actif = jumelles_actives()
+
+
+## Icône des jumelles : à gauche, au-dessus du plan des points de vue.
+func placer_jumelles() -> void:
+	if _jumelles == null:
+		return
+	var plan := get_node_or_null("PlanPostes") as Control
+	var y := (plan.position.y if plan != null else size.y - 260.0) - Jumelles.TAILLE.y - 8.0
+	_jumelles.position = Vector2(12.0, maxf(y, 40.0))
+	_regler_masque()
 
 
 ## Position des yeux (repère navire : x avant, y tribord, hauteur au-dessus de la flottaison), selon le poste.
@@ -373,6 +583,7 @@ static func poste_du_protocole(nom: String) -> String:
 func regler_champ(degres: float) -> void:
 	champ = clampf(degres, CHAMP_MIN, CHAMP_MAX)
 	_camera.fov = champ
+	_regler_masque()
 
 
 func passerelle_estimee() -> bool:
@@ -422,13 +633,31 @@ func _process(delta: float) -> void:
 	# Origine flottante : le navire joué reste à l'origine ; le monde est déplacé (calcul en double précision).
 	_monde.position = Vector3(-_e, 0.0, _n)
 	_navire.basis = Repere.basis_godot(_cap_grille, 0.0, _gite)
-	_materiau_mer.set_shader_parameter("decalage", Vector2(fposmod(_e, 1000.0), fposmod(-_n, 1000.0)))
+	var decalage := Vector2(fposmod(_e, 1000.0), fposmod(-_n, 1000.0))
+	_materiau_mer.set_shader_parameter("decalage", decalage)
 	_materiau_mer.set_shader_parameter("temps", fposmod(_heure, 100000.0))
-	if _materiau_sillage != null:
-		var force := clampf(_vitesse / 8.0, 0.0, 1.0)
-		_materiau_sillage.albedo_color = Color(0.92, 0.95, 0.97, 0.55 * force)
-		_sillage.visible = force > 0.02
+	_materiau_mer.set_shader_parameter("position_navire", Vector2(_e, _n))
+	# Sillages : trace du navire joué (pose interpolée) et des autres (états publiés), rubans reconstruits.
+	if _description != null and _pose_connue:
+		_sillages.suivre(_navire_joue, _n, _e, _cap_grille, _vitesse, _heure, passerelle_de(_description).L_OA,
+				_description.B)
+	var lumiere := clampf(float(Ciel.eclairage(_soleil_hauteur)["ciel"]) * 1.2 + 0.1, 0.1, 1.0)
+	_sillages.construire(_heure, lumiere)
+	if _decor_zone != null:
+		for m in _decor_zone.materiaux_ecume:
+			m.set_shader_parameter("temps", fposmod(_heure, 10000.0))
+			m.set_shader_parameter("lumiere", lumiere)
+	# J8 : feux de navigation des navires (secteurs vus depuis l'œil, éclat), fenêtres de nuit, projecteurs.
+	var oeil := _camera.global_position
+	if _modele != null:
+		Navire3D.animer(_modele, oeil, _soleil_hauteur, _visibilite)
+	for nom: String in _autres:
+		Navire3D.animer(_autres[nom], oeil, _soleil_hauteur, _visibilite)
+	if not _sifflets.is_empty() or not _sifflet_actif.is_empty():
+		_regler_sifflets()
 	_animer_feux()
+	_animer_lampes()
+	_deriver_nuages(delta)
 
 
 ## Feux : allumé ou éteint selon les phases, couleur du secteur où se trouve l'œil, éclat selon l'éclairement.
@@ -458,25 +687,113 @@ func _animer_feux() -> void:
 			materiau.set_shader_parameter("eclat", eclat)
 
 
-## Ciel, soleil, lumière ambiante et brume selon la hauteur du soleil et la visibilité publiées.
+## Points lumineux du décor (lampadaires, feux d'obstacle) : la nuit seulement, éclat décroissant avec la distance
+## jusqu'à leur portée et avec la visibilité (choix de rendu ; ce ne sont pas des feux de navigation).
+func _animer_lampes() -> void:
+	var nuit := clampf((-rad_to_deg(_soleil_hauteur) - 1.0) / 6.0, 0.0, 1.0)
+	if absf(nuit - _nuit) > 0.01:
+		_nuit = nuit
+		if _decor_zone != null:
+			for m in _decor_zone.materiaux_fenetres:
+				m.set_shader_parameter("nuit", nuit)
+		if _interieur != null:
+			_interieur.regler_nuit(nuit)
+	if _decor_zone == null:
+		return
+	var oeil := _tete.global_position
+	var attenuation := Ciel.densite_brume(_visibilite)
+	for lampe in _decor_zone.lampes:
+		var noeud: MeshInstance3D = lampe["noeud"]
+		if nuit <= 0.0:
+			noeud.visible = false
+			continue
+		var distance := (noeud.global_position - oeil).length()
+		var portee: float = lampe["portee"]
+		var eclat := nuit * clampf(1.0 - distance / portee, 0.0, 1.0) * exp(-attenuation * distance)
+		noeud.visible = eclat > 0.02
+		if noeud.visible:
+			(lampe["materiau"] as ShaderMaterial).set_shader_parameter("eclat", eclat)
+
+
+## Dérive des nuages (vent publié), appliquée au ciel toutes les PERIODE_NUAGES s (la carte de rayonnement suit).
+func _deriver_nuages(delta: float) -> void:
+	_derive += _vent * delta
+	_prochaine_derive -= delta
+	if _prochaine_derive <= 0.0:
+		_prochaine_derive = PERIODE_NUAGES
+		# Nuages vers l'Est : X ; vers le Nord : −Z (repère Godot).
+		_regler_ciel("derive", Vector2(fposmod(-_derive.x, 100000.0), fposmod(_derive.y, 100000.0)))
+
+
+## Paramètre du ciel changé seulement s'il diffère (chaque changement recalcule la carte de rayonnement).
+func _regler_ciel(nom: String, valeur: Variant) -> void:
+	if _cache_ciel.has(nom) and _cache_ciel[nom] == valeur:
+		return
+	_cache_ciel[nom] = valeur
+	_materiau_ciel.set_shader_parameter(nom, valeur)
+
+
+## Lune (J8) : hauteur, azimut et fraction éclairée à la date de l'exercice plus l'heure de simulation affichée.
+func _calculer_lune() -> void:
+	if is_nan(_debut_unix):
+		_lune = Vector2(-1.0, 0.0)
+		_fraction_lune = 0.0
+		return
+	var jd := Ciel.jour_julien(_debut_unix + _heure)
+	_lune = Ciel.position_lune(jd, _centre_lat, _centre_lon)
+	_fraction_lune = Ciel.fraction_eclairee_lune(jd)
+
+
+## Ciel, soleil (ou lune la nuit), lumière ambiante, nuages et brume selon la hauteur du soleil et la visibilité
+## publiées, et la lune calculée (J8).
 func _appliquer_eclairage() -> void:
 	var lumiere := Ciel.eclairage(_soleil_hauteur)
 	var direction := Ciel.direction_soleil(_soleil_hauteur, _soleil_azimut - _convergence)
-	_soleil.light_energy = float(lumiere["soleil"])
-	_soleil.light_color = lumiere["couleur_soleil"]
-	_soleil.visible = float(lumiere["soleil"]) > 0.001
-	if _soleil.visible:
-		var haut := Vector3.UP if absf(direction.y) < 0.999 else Vector3.FORWARD
-		_soleil.basis = Basis.looking_at(-direction, haut)
-	_materiau_ciel.set_shader_parameter("zenith", lumiere["zenith"])
-	_materiau_ciel.set_shader_parameter("horizon", lumiere["horizon"])
-	_materiau_ciel.set_shader_parameter("lueur", lumiere["lueur"])
-	_materiau_ciel.set_shader_parameter("couleur_soleil", lumiere["couleur_soleil"])
-	_materiau_ciel.set_shader_parameter("direction_soleil", direction)
-	_materiau_ciel.set_shader_parameter("etoiles", clampf(-rad_to_deg(_soleil_hauteur) / 12.0 - 0.3, 0.0, 1.0))
-	_environnement.ambient_light_energy = float(lumiere["ciel"])
+	_calculer_lune()
+	var direction_lune := Ciel.direction_soleil(_lune.x, _lune.y - _convergence)
+	var clair_de_lune := Ciel.lumiere_lune(_lune.x, _fraction_lune)
+	var energie_soleil := float(lumiere["soleil"])
+	var nuit := clampf(-rad_to_deg(_soleil_hauteur) / 12.0, 0.0, 1.0)
+	if energie_soleil > 0.001:
+		_soleil.light_energy = energie_soleil
+		_soleil.light_color = lumiere["couleur_soleil"]
+		_soleil.visible = true
+		_orienter_lumiere(direction)
+	elif clair_de_lune > 0.001 and nuit > 0.5:
+		# Nuit : la lumière directionnelle devient celle de la lune (bleutée, faible ; ESTIME, choix de rendu).
+		_soleil.light_energy = 0.22 * clair_de_lune * nuit
+		_soleil.light_color = Color(0.72, 0.8, 1.0)
+		_soleil.visible = true
+		_orienter_lumiere(direction_lune)
+	else:
+		_soleil.visible = false
+	_regler_ciel("zenith", lumiere["zenith"])
+	_regler_ciel("horizon", lumiere["horizon"])
+	_regler_ciel("lueur", lumiere["lueur"])
+	_regler_ciel("couleur_soleil", lumiere["couleur_soleil"])
+	_regler_ciel("direction_soleil", direction)
+	_regler_ciel("etoiles", clampf(-rad_to_deg(_soleil_hauteur) / 12.0 - 0.3, 0.0, 1.0) * (1.0 - 0.6 * clair_de_lune))
+	_regler_ciel("direction_lune", direction_lune)
+	# Disque de la lune : plein la nuit, pâle de jour (le ciel clair le noie), invisible sous l'horizon.
+	var lune_visible := 0.0
+	if _lune.x > -0.01:
+		lune_visible = lerpf(0.35, 1.0, clampf(-rad_to_deg(_soleil_hauteur) / 6.0 + 0.3, 0.0, 1.0))
+	_regler_ciel("lune", snappedf(lune_visible, 0.01))
+	_regler_ciel("couverture", COUVERTURE_NUAGES)
+	# Nuages : blancs le jour, rosés au crépuscule (couleur du soleil), gris sombre la nuit (un peu de lune).
+	var zenith: Color = lumiere["zenith"]
+	var clair := Color(1.0, 1.0, 1.0).lerp(lumiere["couleur_soleil"], 0.35) * clampf(energie_soleil * 0.9 + 0.1, 0.0, 1.0)
+	clair = clair.lerp(zenith * 2.2 + Color(0.03, 0.03, 0.04) * clair_de_lune, nuit)
+	_regler_ciel("nuages_clair", clair)
+	_regler_ciel("nuages_sombre", (clair * 0.58).lerp(zenith * 1.4, nuit))
+	_regler_ciel("pollution", nuit)
+	_environnement.ambient_light_energy = FACTEUR_AMBIANT * float(lumiere["ciel"]) + 0.1 * clair_de_lune * nuit
 	_environnement.background_energy_multiplier = 1.0
-	_materiau_mer.set_shader_parameter("couleur_profonde", lumiere["mer"])
+	var mer: Color = lumiere["mer"]
+	_materiau_mer.set_shader_parameter("couleur_profonde", mer)
+	var eclairement := clampf(float(lumiere["ciel"]), 0.03, 1.0)
+	_materiau_mer.set_shader_parameter("couleur_peu_profonde", Color(0.04, 0.2, 0.2) * eclairement)
+	_materiau_mer.set_shader_parameter("couleur_sable", Color(0.25, 0.27, 0.2) * eclairement)
 	# Brume : extinction de Koschmieder ; couleur de l'horizon, grisée par la brume épaisse.
 	var densite := Ciel.densite_brume(_visibilite)
 	_environnement.fog_density = densite
@@ -486,6 +803,11 @@ func _appliquer_eclairage() -> void:
 	_environnement.fog_light_color = horizon.lerp(gris * 0.85, epaisseur)
 	_environnement.fog_sky_affect = epaisseur
 	_environnement.fog_light_energy = 1.0
+
+
+func _orienter_lumiere(direction: Vector3) -> void:
+	var haut := Vector3.UP if absf(direction.y) < 0.999 else Vector3.FORWARD
+	_soleil.basis = Basis.looking_at(-direction, haut)
 
 
 # --- Construction du décor -----------------------------------------------------------------------------------------
@@ -503,150 +825,8 @@ static func point_scene(n: float, e: float, h: float) -> Vector3:
 	return Repere.position_godot(n, e, -h)
 
 
-func _instance(maillage: Mesh, couleur: Color, position := Vector3.ZERO, parent: Node3D = null) -> MeshInstance3D:
-	var instance := MeshInstance3D.new()
-	instance.mesh = maillage
-	instance.material_override = materiau(couleur)
-	instance.position = position
-	(_decor if parent == null else parent).add_child(instance)
-	return instance
-
-
-func _ajouter_terre(terre: Protocole.Terre) -> void:
-	var contour := PackedVector2Array()
-	for i in terre.n.size():
-		contour.append(Vector2(terre.e[i], -terre.n[i]))     # plan horizontal de la scène : (X, Z)
-	var maillage := prisme(contour, -3.0, terre.altitude)
-	if maillage == null:
-		return
-	var couleur: Color = COULEURS_TERRES.get(terre.genre, COULEURS_TERRES["cote"])
-	_instance(maillage, couleur)
-
-
-func _ajouter_batiment(volume: Protocole.Volume) -> void:
-	var contour := PackedVector2Array()
-	for i in volume.n.size():
-		contour.append(Vector2(volume.e[i], -volume.n[i]))
-	var maillage := prisme(contour, volume.base - 0.5, volume.base + volume.hauteur)
-	if maillage != null:
-		_instance(maillage, COULEURS_BATIMENTS.get(volume.genre, Color(0.75, 0.73, 0.68)))
-
-
-func _ajouter_ouvrage(volume: Protocole.Volume) -> void:
-	var couleur := NOIR if volume.genre == "defense" else Color(0.82, 0.8, 0.72)
-	for i in range(volume.n.size() - 1):
-		var a := point_scene(volume.n[i], volume.e[i], volume.base)
-		var b := point_scene(volume.n[i + 1], volume.e[i + 1], volume.base)
-		var longueur := Vector2(b.x - a.x, b.z - a.z).length()
-		if longueur <= 0.0:
-			continue
-		var boite := BoxMesh.new()
-		boite.size = Vector3(volume.largeur, volume.hauteur, longueur)
-		var instance := _instance(boite, couleur, (a + b) * 0.5 + Vector3(0.0, volume.hauteur * 0.5, 0.0))
-		instance.rotation.y = atan2(b.x - a.x, b.z - a.z)
-
-
-func _ajouter_amer(amer: Protocole.Amer) -> void:
-	var racine := Node3D.new()
-	racine.position = point_scene(amer.n, amer.e, amer.base)
-	_decor.add_child(racine)
-	var h := amer.hauteur
-	match amer.genre:
-		"chateau_eau":
-			_instance(cylindre(1.6, 1.6, 0.0, h * 0.7), BLANC, Vector3.ZERO, racine)
-			_instance(cylindre(4.0, 7.0, h * 0.7, h), Color(0.82, 0.82, 0.8), Vector3.ZERO, racine)
-		"clocher":
-			_instance(boite(5.0, 5.0, h * 0.6), Color(0.72, 0.68, 0.58), Vector3(0.0, h * 0.3, 0.0), racine)
-			_instance(cylindre(3.4, 0.01, h * 0.6, h, 4), Color(0.25, 0.27, 0.3), Vector3.ZERO, racine)
-		"cheminee":
-			var bandes := 7
-			for k in bandes:
-				var couleur := ROUGE if k % 2 == 0 else BLANC
-				_instance(cylindre(2.6 - 0.8 * k / bandes, 2.6 - 0.8 * (k + 1) / bandes, h * k / bandes,
-						h * (k + 1) / bandes), couleur, Vector3.ZERO, racine)
-		"grue":
-			_instance(boite(2.0, 2.0, h * 0.75), JAUNE, Vector3(0.0, h * 0.375, 0.0), racine)
-			_instance(boite(1.5, 1.5, 38.0), JAUNE, Vector3(0.0, h * 0.75, -14.0), racine)
-			_instance(boite(6.0, 8.0, 4.0), Color(0.3, 0.3, 0.3), Vector3(0.0, h * 0.75 - 2.0, 3.0), racine)
-		_:
-			_instance(boite(4.0, 4.0, h), Color(0.7, 0.7, 0.7), Vector3(0.0, h * 0.5, 0.0), racine)
-
-
-## Bouée AISM, région A : forme et couleurs du genre (latérales : cylindrique rouge et conique verte ; cardinales,
-## danger isolé, eaux saines, spéciale : bouées à espar, bandes et voyants de leur genre).
-func _ajouter_balise(balise: Protocole.Balise) -> void:
-	var racine := Node3D.new()
-	racine.position = point_scene(balise.n, balise.e, 0.0)
-	racine.name = "Balise_" + balise.nom.validate_node_name()
-	_decor.add_child(racine)
-	match balise.genre:
-		"laterale_babord":
-			_instance(cylindre(1.2, 1.2, -0.5, 2.6), ROUGE, Vector3.ZERO, racine)
-			_instance(cylindre(0.12, 0.12, 2.6, 3.6), ROUGE, Vector3.ZERO, racine)
-			_instance(cylindre(0.4, 0.4, 3.6, 4.3), ROUGE, Vector3.ZERO, racine)
-		"laterale_tribord":
-			_instance(cylindre(1.25, 0.05, -0.5, 3.2), VERT, Vector3.ZERO, racine)
-			_instance(cylindre(0.1, 0.1, 3.2, 3.6), VERT, Vector3.ZERO, racine)
-			_instance(cylindre(0.45, 0.0, 3.6, 4.3), VERT, Vector3.ZERO, racine)
-		"danger_isole":
-			_espar(racine, [NOIR, ROUGE, NOIR], 7.0)
-			_instance(sphere(0.35), NOIR, Vector3(0.0, 7.6, 0.0), racine)
-			_instance(sphere(0.35), NOIR, Vector3(0.0, 8.4, 0.0), racine)
-		"eaux_saines":
-			var flotteur := _instance(cylindre(1.2, 0.5, -0.5, 4.5, 16), ROUGE, Vector3.ZERO, racine)
-			var rayures := flotteur.material_override as ShaderMaterial
-			rayures.set_shader_parameter("couleur2", BLANC)
-			rayures.set_shader_parameter("rayures", 8.0)
-			_instance(sphere(0.4), ROUGE, Vector3(0.0, 5.0, 0.0), racine)
-		"speciale":
-			_espar(racine, [JAUNE], 4.0)
-			for angle: float in [PI / 4.0, -PI / 4.0]:
-				var branche := _instance(boite(0.12, 0.12, 1.0), JAUNE, Vector3(0.0, 4.5, 0.0), racine)
-				branche.rotation.z = angle
-		_:
-			if balise.genre.begins_with("cardinale_"):
-				var bandes := {"cardinale_nord": [JAUNE, NOIR], "cardinale_sud": [NOIR, JAUNE],
-						"cardinale_est": [NOIR, JAUNE, NOIR], "cardinale_ouest": [JAUNE, NOIR, JAUNE]}
-				_espar(racine, bandes[balise.genre], 5.5)
-				# Voyants : deux cônes noirs ; N pointes en haut, S en bas, E opposés par la base, W par la pointe.
-				var pointes := {"cardinale_nord": [true, true], "cardinale_sud": [false, false],
-						"cardinale_est": [true, false], "cardinale_ouest": [false, true]}
-				var sens: Array = pointes[balise.genre]
-				for k in 2:
-					var bas := 6.0 + 0.85 * (1 - k)
-					var en_haut: bool = sens[k]
-					_instance(cylindre(0.4 if en_haut else 0.0, 0.0 if en_haut else 0.4, bas, bas + 0.7), NOIR,
-							Vector3.ZERO, racine)
-			else:
-				_espar(racine, [Color(0.6, 0.6, 0.6)], 4.0)
-
-
-## Bouée à espar : flotteur et fût de bandes horizontales (de bas en haut), hauteur `haut` au-dessus de l'eau.
-func _espar(racine: Node3D, bandes: Array, haut: float) -> void:
-	_instance(cylindre(1.2, 1.2, -0.5, 1.0), bandes[0], Vector3.ZERO, racine)
-	var bas := 1.0
-	var pas := (haut - bas) / bandes.size()
-	for k in bandes.size():
-		_instance(cylindre(0.45, 0.4, bas + pas * k, bas + pas * (k + 1)), bandes[k], Vector3.ZERO, racine)
-
-
+## Feu (point lumineux animé par _animer_feux) ; son support (phare, tourelle, mât) est construit par le décor.
 func _ajouter_feu(feu: Protocole.Feu) -> void:
-	# Support à terre (phare, tourelle, mât) du niveau de la mer au foyer ; la partie dans le relief est cachée.
-	if feu.support in ["phare", "tourelle", "mat"]:
-		var racine := Node3D.new()
-		racine.position = point_scene(feu.n, feu.e, 0.0)
-		_decor.add_child(racine)
-		var haut := maxf(feu.hauteur - 1.0, 1.0)
-		match feu.support:
-			"phare":
-				_instance(cylindre(3.0, 2.2, 0.0, haut - 2.5), BLANC, Vector3.ZERO, racine)
-				_instance(cylindre(1.6, 1.6, haut - 2.5, haut + 1.0), Color(0.15, 0.15, 0.15), Vector3.ZERO, racine)
-			"tourelle":
-				_instance(cylindre(1.3, 1.0, 0.0, haut), BLANC if feu.couleur == "blanc" else (
-						ROUGE if feu.couleur == "rouge" else VERT), Vector3.ZERO, racine)
-			"mat":
-				_instance(cylindre(0.15, 0.15, 0.0, haut), Color(0.85, 0.85, 0.85), Vector3.ZERO, racine)
-				_instance(boite(2.0, 0.1, 1.5), BLANC, Vector3(0.0, haut - 0.6, 0.0), racine)
 	var quad := QuadMesh.new()
 	quad.size = Vector2(1.0, 1.0)
 	var noeud := MeshInstance3D.new()
@@ -667,7 +847,7 @@ func _poser_autre(etat: Protocole.EtatNavire) -> void:
 		var description: Protocole.DescriptionNavire = _descriptions.get(etat.nom)
 		if description == null:
 			return
-		var modele := construire_navire(description, false)
+		var modele := Navire3D.construire(description, Navire3D.niveau_rendu(Rendu.niveau), description.apparence)
 		_monde.add_child(modele)
 		_autres[etat.nom] = modele
 	var noeud: Node3D = _autres[etat.nom]
@@ -676,370 +856,34 @@ func _poser_autre(etat: Protocole.EtatNavire) -> void:
 
 # --- Navires ---------------------------------------------------------------------------------------------------
 
-## Passerelle d'une description ; estimée (constantes PASSERELLE_ESTIMEE_*) si le navire n'en déclare pas.
+## Passerelle d'une description ; celle du modèle 3D si le navire n'en déclare pas (Navire3D.passerelle_de : passerelle
+## du navire réel de son gabarit, à l'échelle de Lpp pour une maquette) : les postes de vue tombent dans la timonerie
+## et sur les plages dessinées.
 static func passerelle_de(description: Protocole.DescriptionNavire) -> Protocole.Passerelle:
 	if description == null:
 		return null
-	if description.passerelle != null:
-		return description.passerelle
-	var p := Protocole.Passerelle.new()
-	p.x = PASSERELLE_ESTIMEE_X * description.Lpp
-	p.y_aileron = 0.5 * description.B
-	p.hauteur_oeil = PASSERELLE_ESTIMEE_HAUTEUR * description.B
-	p.L_OA = 1.04 * description.Lpp
-	p.franc_bord = maxf(0.5 * description.d, 0.05 * description.Lpp)
-	p.chateau_arriere = p.x - 0.06 * description.Lpp
-	p.chateau_avant = p.x + 0.02 * description.Lpp
-	p.chateau_hauteur = maxf(p.hauteur_oeil - p.franc_bord + 1.0, 1.0)
-	return p
-
-
-## Modèle simple d'un navire, à l'échelle de sa description (repère local : avant −Z, tribord +X, haut +Y, origine au
-## milieu de Lpp à la flottaison) : coque à étrave pointue, pavois de l'avant, gaillard (mât avant du pétrolier), pont selon le type
-## (pétrolier : tuyauteries longitudinales et manifold au milieu ; ferry : brise-lames et apparaux de mouillage),
-## château jusqu'au pont de la passerelle, timonerie vitrée (montants, vitres de façade inclinées vers l'avant,
-## allège, pupitre, plafond, plancher), ailerons ouverts avec pavois et main courante. Formes et dimensions : ESTIME,
-## tirées de la description (Lpp, B, d) et de sa passerelle (navire.toml [postes_de_vue] et [silhouette]).
-static func construire_navire(description: Protocole.DescriptionNavire, joue: bool) -> Node3D:
-	var p := passerelle_de(description)
-	var racine := Node3D.new()
-	var L := p.L_OA
-	var B := description.B
-	var demi := 0.5 * B
-	var avant := 0.5 * L
-	var arriere := -0.5 * L
-	var epaule := avant - 0.18 * L
-	var fb := p.franc_bord
-	# Contour du pont (x avant, y tribord) → plan de la scène locale (X = y, Z = −x).
-	var contour := PackedVector2Array([
-		Vector2(-demi * 0.92, -arriere), Vector2(demi * 0.92, -arriere), Vector2(demi, -(arriere + 0.08 * L)),
-		Vector2(demi, -epaule), Vector2(demi * 0.55, -(avant - 0.05 * L)), Vector2(0.0, -avant),
-		Vector2(-demi * 0.55, -(avant - 0.05 * L)), Vector2(-demi, -epaule), Vector2(-demi, -(arriere + 0.08 * L)),
-	])
-	_piece(racine, prisme(contour, -description.d, fb), COQUE_COULEUR, 0.7)
-	_piece(racine, prisme(contour, fb, fb + 0.05), PONT_COULEUR, 0.85)
-	# Pavois de l'avant, de l'épaule à l'étrave : arête claire qui dessine l'avant vu de la passerelle.
-	for i: int in [3, 4, 5, 6]:
-		var a := contour[i]
-		var b := contour[i + 1]
-		_poutre(racine, Vector3(a.x, fb + 0.6, a.y), Vector3(b.x, fb + 0.6, b.y), 0.25, 1.2, BLANC)
-	# Gaillard : pont surélevé de 2,5 m sur l'avant (12 % de L_OA), mât avant.
-	var debut_gaillard := avant - 0.12 * L
-	var w0 := demi * (1.0 - 0.45 * (0.18 - 0.12) / 0.13)
-	var gaillard := PackedVector2Array([Vector2(-w0, -debut_gaillard), Vector2(w0, -debut_gaillard),
-			Vector2(demi * 0.55, -(avant - 0.05 * L)), Vector2(0.0, -avant), Vector2(-demi * 0.55, -(avant - 0.05 * L))])
-	_piece(racine, prisme(gaillard, fb, fb + 2.5), COQUE_COULEUR, 0.7)
-	_piece(racine, prisme(gaillard, fb + 2.5, fb + 2.55), PONT_COULEUR, 0.85)
-	# Treuils de mouillage sur le gaillard.
-	for cote: float in [-1.0, 1.0]:
-		_piece(racine, boite(1.6, 2.4, 1.3), Color(0.15, 0.25, 0.4), 0.7,
-				Vector3(cote * 0.3 * w0, fb + 2.55 + 0.65, -(debut_gaillard + 0.03 * L)))
-	var petrolier := description.type_navire.to_lower().contains("trolier")
-	if petrolier:
-		# Mât avant, seulement sur le pétrolier (passerelle à l'arrière : loin, il reste fin). Sur les ferries, passerelle
-		# à l'avant, il masquait l'axe devant l'officier (remarque d'ETDEL) : pas de mât avant.
-		var hauteur_mat := clampf(0.06 * L, 8.0, 20.0)
-		_piece(racine, cylindre(0.35, 0.25, fb + 2.5, fb + 2.5 + hauteur_mat, 8), BLANC, 0.6,
-				Vector3(0.0, 0.0, -(avant - 0.07 * L)))
-		# Tuyauteries de cargaison dans l'axe, du château au gaillard, et manifold transversal au milieu.
-		var depart := p.chateau_avant + 3.0
-		for y: float in [-1.5, 0.0, 1.5]:
-			_poutre(racine, Vector3(y, fb + 1.0, -depart), Vector3(y, fb + 1.0, -debut_gaillard), 0.5, 0.5,
-					Color(0.75, 0.75, 0.72))
-		_poutre(racine, Vector3(-demi * 0.85, fb + 1.6, 0.0), Vector3(demi * 0.85, fb + 1.6, 0.0), 0.6, 0.6,
-				Color(0.75, 0.75, 0.72))
-		for cote: float in [-1.0, 1.0]:
-			for k in 4:
-				_piece(racine, cylindre(0.3, 0.3, fb, fb + 1.6, 8), Color(0.75, 0.75, 0.72), 0.6,
-						Vector3(cote * demi * (0.55 + 0.08 * k), 0.0, 0.0))
-		# Passerelle de circulation (catwalk) au-dessus des tuyauteries.
-		_poutre(racine, Vector3(3.5, fb + 2.4, -depart), Vector3(3.5, fb + 2.4, -debut_gaillard), 1.0, 0.15,
-				Color(0.6, 0.6, 0.58))
-	else:
-		# Ferry : brise-lames en V devant le château, pont garage fermé (coque haute).
-		var pointe := Vector3(0.0, fb + 3.4, -(debut_gaillard + 0.5 * (avant - debut_gaillard)))
-		for cote: float in [-1.0, 1.0]:
-			_poutre(racine, pointe, Vector3(cote * w0 * 0.85, fb + 3.4, -(debut_gaillard + 2.0)), 0.3, 1.8, BLANC)
-	# Château, jusqu'au pont de la passerelle (la timonerie est construite à part, au-dessus).
-	var largeur_chateau := B * 0.92
-	var plancher := p.hauteur_oeil - 1.8
-	# Le château s'arrête à la façade de la timonerie (timonerie à l'avant du château, navire.toml) : l'avant du navire
-	# reste visible par les vitres de façade.
-	var chateau_avant := minf(p.chateau_avant, p.x + 1.2)
-	var longueur_chateau := maxf(chateau_avant - p.chateau_arriere, 1.0)
-	var haut_chateau := maxf(plancher, fb + 2.0)
-	_piece(racine, boite(largeur_chateau, longueur_chateau, haut_chateau - fb), Color(0.88, 0.88, 0.85), 0.6,
-			Vector3(0.0, 0.5 * (fb + haut_chateau), -(p.chateau_arriere + 0.5 * longueur_chateau)))
-	racine.add_child(_timonerie(p, largeur_chateau, joue))
-	racine.add_child(_ailerons(p, largeur_chateau))
-	return racine
-
-
-const COQUE_COULEUR := Color(0.16, 0.19, 0.23)
-const PONT_COULEUR := Color(0.33, 0.36, 0.32)
-const INTERIEUR := Color(0.62, 0.63, 0.62)
-const PLAFOND := Color(0.16, 0.17, 0.18)
-const PUPITRE := Color(0.09, 0.1, 0.11)
-const MONTANT := Color(0.12, 0.13, 0.14)
-## Inclinaison des vitres de façade vers l'avant (haut en avant) : 15°, valeur courante des passerelles (ESTIME ;
-## l'inclinaison évite les reflets intérieurs).
-const INCLINAISON_VITRES := 0.2617993877991494
-const LARGEUR_VITRE := 1.6            # m entre montants (ESTIME)
-const LARGEUR_MONTANT := 0.09         # m (ESTIME)
-
-
-## Pièce de décor du navire : maillage, couleur, position locale.
-static func _piece(parent: Node3D, maillage: Mesh, couleur: Color, rugosite: float,
-		position := Vector3.ZERO) -> MeshInstance3D:
-	var instance := MeshInstance3D.new()
-	instance.mesh = maillage
-	instance.material_override = materiau(couleur, rugosite)
-	instance.position = position
-	parent.add_child(instance)
-	return instance
-
-
-## Poutre (boîte) de section largeur × hauteur entre deux points du plan horizontal (même hauteur).
-static func _poutre(parent: Node3D, a: Vector3, b: Vector3, largeur: float, hauteur: float, couleur: Color) -> void:
-	var longueur := Vector2(b.x - a.x, b.z - a.z).length()
-	if longueur <= 0.0:
-		return
-	var instance := _piece(parent, boite(largeur, longueur, hauteur), couleur, 0.7, (a + b) * 0.5)
-	instance.rotation.y = atan2(b.x - a.x, b.z - a.z)
-
-
-## Timonerie : plancher, plafond, toit, allège et linteau, montants (vrais secteurs aveugles), vitres de façade
-## inclinées vers l'avant, vitres latérales et arrière, pupitre sous les vitres de façade, sans essuie-glaces. Les
-## vitres n'ont qu'une face, tournée vers le dehors : invisibles de l'intérieur. Plancher 1,80 m sous les yeux, allège à
-## 1,0 m, haut des vitres à 2,45 m (au-dessus des 2,0 m de la règle de visibilité, OMI MSC/Circ.982), plafond à 2,65 m ;
-## façade 1,2 m devant les yeux, fond 5 m derrière (ESTIME, choix d'affichage).
-static func _timonerie(p: Protocole.Passerelle, largeur: float, interieur: bool) -> Node3D:
-	var racine := Node3D.new()
-	var plancher := p.hauteur_oeil - 1.8
-	var allege := plancher + 1.0
-	var linteau := plancher + 2.45
-	var plafond := plancher + 2.65
-	var avant := -(p.x + 1.2)
-	var arriere := -(p.x - 5.0)
-	var profondeur := arriere - avant
-	var milieu := 0.5 * (avant + arriere)
-	var demi := 0.5 * largeur
-	var recul := tan(INCLINAISON_VITRES) * (linteau - allege)     # le haut des vitres avance d'autant
-	var murs := Color(0.55, 0.56, 0.55)
-	# Plancher, plafond (sombre : pas d'éblouissement la nuit), toit.
-	_piece(racine, boite(largeur, profondeur, 0.1), PUPITRE, 0.9, Vector3(0.0, plancher - 0.05, milieu))
-	_piece(racine, boite(largeur, profondeur + recul, 0.05), PLAFOND, 0.95, Vector3(0.0, plafond, milieu - 0.5 * recul))
-	_piece(racine, boite(largeur + 0.6, profondeur + recul + 0.6, 0.15), murs, 0.6,
-			Vector3(0.0, plafond + 0.12, milieu - 0.5 * recul))
-	# Allège (sous les vitres) et linteau (au-dessus) sur les quatre faces.
-	for face: Array in [[Vector3(largeur, 0.0, 0.15), avant, 0.0], [Vector3(largeur, 0.0, 0.15), arriere, 0.0]]:
-		var taille: Vector3 = face[0]
-		_piece(racine, boite(taille.x, taille.z, allege - plancher), murs, 0.6,
-				Vector3(0.0, 0.5 * (plancher + allege), float(face[1])))
-	_piece(racine, boite(largeur, 0.15, plafond - linteau), murs, 0.6,
-			Vector3(0.0, 0.5 * (linteau + plafond), avant - recul))
-	_piece(racine, boite(largeur, 0.15, plafond - linteau), murs, 0.6, Vector3(0.0, 0.5 * (linteau + plafond), arriere))
-	for cote: float in [-1.0, 1.0]:
-		_piece(racine, boite(0.15, profondeur, allege - plancher), murs, 0.6,
-				Vector3(cote * demi, 0.5 * (plancher + allege), milieu))
-		_piece(racine, boite(0.15, profondeur + recul, plafond - linteau), murs, 0.6,
-				Vector3(cote * demi, 0.5 * (linteau + plafond), milieu - 0.5 * recul))
-	# Montants de façade, inclinés comme les vitres.
-	# Nombre impair de vitres de façade : une vitre, pas un montant, dans l'axe devant l'officier.
-	var nombre := maxi(roundi(largeur / LARGEUR_VITRE), 3)
-	if nombre % 2 == 0:
-		nombre += 1
-	for k in nombre + 1:
-		var x := -demi + largeur * k / nombre
-		var montant := _piece(racine, boite(LARGEUR_MONTANT, 0.12, (linteau - allege) / cos(INCLINAISON_VITRES)), MONTANT, 0.7,
-				Vector3(x, 0.5 * (allege + linteau), avant - 0.5 * recul))
-		montant.rotation.x = -INCLINAISON_VITRES
-	# Montants latéraux et arrière (vitres droites).
-	var nombre_cote := maxi(roundi(profondeur / LARGEUR_VITRE), 2)
-	for cote: float in [-1.0, 1.0]:
-		for k in range(1, nombre_cote):
-			_piece(racine, boite(LARGEUR_MONTANT, LARGEUR_MONTANT, linteau - allege), MONTANT, 0.7,
-					Vector3(cote * demi, 0.5 * (allege + linteau), avant + profondeur * k / nombre_cote))
-	for k in range(1, nombre):
-		_piece(racine, boite(LARGEUR_MONTANT, LARGEUR_MONTANT, linteau - allege), MONTANT, 0.7,
-				Vector3(-demi + largeur * k / nombre, 0.5 * (allege + linteau), arriere))
-	# Vitres (une face vers le dehors).
-	var vitre_face := _vitre(racine, Vector2(largeur, (linteau - allege) / cos(INCLINAISON_VITRES)),
-			Vector3(0.0, 0.5 * (allege + linteau), avant - 0.5 * recul - 0.02))
-	vitre_face.rotation = Vector3(INCLINAISON_VITRES, PI, 0.0)    # ordre YXZ : demi-tour, puis inclinaison
-	var vitre_arriere := _vitre(racine, Vector2(largeur, linteau - allege), Vector3(0.0, 0.5 * (allege + linteau),
-			arriere + 0.02))
-	vitre_arriere.rotation = Vector3.ZERO
-	for cote: float in [-1.0, 1.0]:
-		var vitre := _vitre(racine, Vector2(profondeur, linteau - allege),
-				Vector3(cote * (demi + 0.02), 0.5 * (allege + linteau), milieu))
-		vitre.rotation.y = cote * PI / 2.0
-	if interieur:
-		# Pupitre sous les vitres de façade (rebord de 0,9 m), sobre : les écrans restent en incrustation 2D.
-		_piece(racine, boite(largeur * 0.7, 0.9, allege - 0.05 - plancher), PUPITRE, 0.8,
-				Vector3(0.0, 0.5 * (plancher + allege - 0.05), avant + 0.45))
-		_piece(racine, boite(largeur * 0.7, 0.95, 0.04), Color(0.2, 0.21, 0.22), 0.5,
-				Vector3(0.0, allege - 0.03, avant + 0.47))
-	return racine
-
-
-static func _vitre(parent: Node3D, taille: Vector2, position: Vector3) -> MeshInstance3D:
-	var quad := QuadMesh.new()
-	quad.size = taille
-	var instance := MeshInstance3D.new()
-	instance.mesh = quad
-	var m := ShaderMaterial.new()
-	m.shader = SHADER_VITRE
-	instance.material_override = m
-	instance.position = position
-	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(instance)
-	return instance
-
-
-## Ailerons ouverts : plancher au niveau de la timonerie, du château jusqu'à y_aileron + 0,5 m, pavois de 1,1 m et main
-## courante sur l'avant, le bout et l'arrière (ESTIME).
-static func _ailerons(p: Protocole.Passerelle, largeur_chateau: float) -> Node3D:
-	var racine := Node3D.new()
-	var plancher := p.hauteur_oeil - 1.8
-	var avant := -(p.x + 1.75)
-	var arriere := -(p.x - 1.75)
-	var couleur := Color(0.86, 0.86, 0.83)
-	for cote: float in [-1.0, 1.0]:
-		var interieur := 0.5 * largeur_chateau
-		var exterieur := maxf(p.y_aileron + 0.5, interieur + 0.5)
-		var largeur := exterieur - interieur
-		var centre: float = cote * 0.5 * (interieur + exterieur)
-		_piece(racine, boite(largeur, arriere - avant, 0.25), couleur, 0.6,
-				Vector3(centre, plancher - 0.125, 0.5 * (avant + arriere)))
-		for bord: float in [avant, arriere]:
-			_piece(racine, boite(largeur, 0.08, 1.1), couleur, 0.6, Vector3(centre, plancher + 0.55, bord))
-			_piece(racine, boite(largeur, 0.18, 0.08), Color(0.55, 0.4, 0.25), 0.5, Vector3(centre, plancher + 1.12, bord))
-		_piece(racine, boite(0.08, arriere - avant, 1.1), couleur, 0.6,
-				Vector3(cote * exterieur, plancher + 0.55, 0.5 * (avant + arriere)))
-		_piece(racine, boite(0.18, arriere - avant, 0.08), Color(0.55, 0.4, 0.25), 0.5,
-				Vector3(cote * exterieur, plancher + 1.12, 0.5 * (avant + arriere)))
-	return racine
-
-
-func _construire_sillage() -> void:
-	if _sillage != null:
-		_sillage.queue_free()
-	var p := passerelle_de(_description)
-	var longueur := 2.5 * p.L_OA
-	var surface := SurfaceTool.new()
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var debut := 0.5 * p.L_OA                # Z local de l'arrière (avant vers −Z)
-	var largeur_debut := 0.45 * _description.B
-	var largeur_fin := 1.6 * _description.B
-	var tranches := 16
-	for k in tranches:
-		var z0 := debut + longueur * k / tranches
-		var z1 := debut + longueur * (k + 1) / tranches
-		var w0 := lerpf(largeur_debut, largeur_fin, float(k) / tranches)
-		var w1 := lerpf(largeur_debut, largeur_fin, float(k + 1) / tranches)
-		var a0 := 1.0 - float(k) / tranches
-		var a1 := 1.0 - float(k + 1) / tranches
-		var points := [Vector3(-w0, 0.05, z0), Vector3(w0, 0.05, z0), Vector3(w1, 0.05, z1), Vector3(-w1, 0.05, z1)]
-		var alphas := [a0, a0, a1, a1]
-		for i: int in [0, 2, 1, 0, 3, 2]:
-			surface.set_color(Color(1.0, 1.0, 1.0, alphas[i]))
-			surface.set_normal(Vector3.UP)
-			surface.add_vertex(points[i])
-	_sillage = MeshInstance3D.new()
-	_sillage.mesh = surface.commit()
-	_materiau_sillage = StandardMaterial3D.new()
-	_materiau_sillage.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_materiau_sillage.vertex_color_use_as_albedo = true
-	_materiau_sillage.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_materiau_sillage.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	_materiau_sillage.roughness = 0.9
-	_sillage.material_override = _materiau_sillage
-	_sillage.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_navire.add_child(_sillage)
+	return Navire3D.passerelle_de(description, description.apparence)
 
 
 # --- Géométrie --------------------------------------------------------------------------------------------------
 
 ## Prisme droit d'un polygone simple du plan horizontal (points (X, Z) de la scène), de `bas` à `haut` (Y) : dessus
-## triangulé et parois ; null si le polygone n'est pas triangulable.
+## triangulé et parois ; null si le polygone n'est pas triangulable (vue3d/geometrie.gd).
 static func prisme(contour: PackedVector2Array, bas: float, haut: float) -> ArrayMesh:
-	var triangles := Geometry2D.triangulate_polygon(contour)
-	if triangles.is_empty():
-		return null
-	var surface := SurfaceTool.new()
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for k in range(0, triangles.size(), 3):
-		var a := contour[triangles[k]]
-		var b := contour[triangles[k + 1]]
-		var c := contour[triangles[k + 2]]
-		_triangle(surface, Vector3(a.x, haut, a.y), Vector3(b.x, haut, b.y), Vector3(c.x, haut, c.y), Vector3.UP)
-	var nombre := contour.size()
-	for i in nombre:
-		var a := contour[i]
-		var b := contour[(i + 1) % nombre]
-		var arete := b - a
-		if arete.length() <= 0.0:
-			continue
-		var normale := Vector2(arete.y, -arete.x).normalized()
-		var milieu := (a + b) * 0.5
-		if Geometry2D.is_point_in_polygon(milieu + normale * minf(0.01 * arete.length(), 0.05), contour):
-			normale = -normale
-		var n3 := Vector3(normale.x, 0.0, normale.y)
-		var a_bas := Vector3(a.x, bas, a.y)
-		var b_bas := Vector3(b.x, bas, b.y)
-		var a_haut := Vector3(a.x, haut, a.y)
-		var b_haut := Vector3(b.x, haut, b.y)
-		_triangle(surface, a_bas, b_bas, b_haut, n3)
-		_triangle(surface, a_bas, b_haut, a_haut, n3)
-	return surface.commit()
-
-
-## Triangle ajouté avec la normale `normale`, dans l'ordre qui le rend visible de ce côté (Godot : faces avant dans le
-## sens des aiguilles d'une montre vues de face).
-static func _triangle(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, normale: Vector3) -> void:
-	if (b - a).cross(c - a).dot(normale) > 0.0:
-		var t := b
-		b = c
-		c = t
-	for sommet: Vector3 in [a, b, c]:
-		surface.set_normal(normale)
-		surface.add_vertex(sommet)
+	return Geometrie.prisme(contour, bas, haut)
 
 
 ## Tronc de cône vertical (rayons en bas et en haut), de `bas` à `haut`.
 static func cylindre(rayon_bas: float, rayon_haut: float, bas: float, haut: float, segments := 12) -> ArrayMesh:
-	var maillage := CylinderMesh.new()
-	maillage.bottom_radius = rayon_bas
-	maillage.top_radius = rayon_haut
-	maillage.height = maxf(haut - bas, 0.01)
-	maillage.radial_segments = segments
-	maillage.rings = 1
-	# CylinderMesh est centré sur son origine : sommets remontés pour aller de `bas` à `haut`.
-	var resultat := ArrayMesh.new()
-	var tableaux := maillage.get_mesh_arrays()
-	var sommets: PackedVector3Array = tableaux[Mesh.ARRAY_VERTEX]
-	var decalage := Vector3(0.0, 0.5 * (bas + haut), 0.0)
-	for i in sommets.size():
-		sommets[i] = sommets[i] + decalage
-	tableaux[Mesh.ARRAY_VERTEX] = sommets
-	resultat.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tableaux)
-	return resultat
+	return Geometrie.cylindre(rayon_bas, rayon_haut, bas, haut, segments)
 
 
 static func boite(x: float, z: float, y: float) -> BoxMesh:
-	var maillage := BoxMesh.new()
-	maillage.size = Vector3(x, y, z)
-	return maillage
+	return Geometrie.boite(x, z, y)
 
 
 static func sphere(rayon: float) -> SphereMesh:
-	var maillage := SphereMesh.new()
-	maillage.radius = rayon
-	maillage.height = 2.0 * rayon
-	maillage.radial_segments = 12
-	maillage.rings = 6
-	return maillage
+	return Geometrie.sphere(rayon)
 
 
 ## Mer : disque de RAYON_MER m en anneaux de plus en plus larges (la courbure abaisse chaque sommet).
@@ -1061,7 +905,7 @@ static func _maillage_mer() -> ArrayMesh:
 			var p01 := Vector3(rayons[k] * cos(a1), 0.0, rayons[k] * sin(a1))
 			var p10 := Vector3(rayons[k + 1] * cos(a0), 0.0, rayons[k + 1] * sin(a0))
 			var p11 := Vector3(rayons[k + 1] * cos(a1), 0.0, rayons[k + 1] * sin(a1))
-			_triangle(surface, p00, p10, p11, Vector3.UP)
+			Geometrie._triangle(surface, p00, p10, p11, Vector3.UP)
 			if k > 0:
-				_triangle(surface, p00, p11, p01, Vector3.UP)
+				Geometrie._triangle(surface, p00, p11, p01, Vector3.UP)
 	return surface.commit()
