@@ -2,7 +2,7 @@
 #
 # Petite incrustation dans un coin de la passerelle 3D (choix d'ETDEL du 28/10/2026) : la silhouette du navire joué,
 # la même que sur la carte 2D (Carte2D.FORME_COQUE, à l'échelle de Lpp et B), l'avant en haut, et un point par poste de
-# vue (timonerie, ailerons bâbord et tribord, arrière de la passerelle) à sa place dans le navire (navire.toml,
+# vue (timonerie, ailerons bâbord et tribord, arrière de la passerelle ; J7 : plages de manœuvre avant et arrière) à sa place dans le navire (navire.toml,
 # [postes_de_vue]) ; le point actif en surbrillance, avec la direction du regard. Un clic choisit le poste. Aucune
 # physique : simple dessin. Toujours affiché, en petit, dans le coin bas gauche de la passerelle (décision d'ETDEL).
 class_name PlanPostes
@@ -19,7 +19,8 @@ const TAILLE := Vector2(132.0, 236.0)    # px
 const MARGE := 12.0                      # px
 const RAYON_POINT := 7.0                 # px
 const LONGUEUR_REGARD := 22.0            # px
-const NOMS := {"timonerie": "Timonerie", "babord": "Aileron Bd", "tribord": "Aileron Td", "arriere": "Arrière"}
+const NOMS := {"timonerie": "Timonerie", "babord": "Aileron Bd", "tribord": "Aileron Td", "arriere": "Arrière",
+		"plage_avant": "Plage avant", "plage_arriere": "Plage arrière"}
 
 var passerelle: Passerelle3D = null
 var _description: Protocole.DescriptionNavire = null

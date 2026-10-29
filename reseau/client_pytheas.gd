@@ -46,6 +46,9 @@ signal erreur_recue(erreur: Protocole.ErreurServeur)
 signal fin_recue(message: String)
 ## J6a : salle reçue (à l'ouverture, puis à chaque changement de l'exercice).
 signal salle_recue(salle: Protocole.Salle)
+## J7 : signal sonore d'un navire relayé par le serveur (toutes les cabines) ; point de vue relayé (fenêtres du navire).
+signal son_recu(son: Protocole.Son)
+signal vue_recue(vue: Protocole.Vue)
 
 ## États de la connexion.
 const HORS_LIGNE := "hors_ligne"       # pas de session : en attente du prochain essai, ou déconnecté
@@ -173,6 +176,31 @@ func choisir_navire(navire: String, nouvelle_fenetre := "") -> int:
 		fenetre = nouvelle_fenetre
 	sans_navire = false
 	return _envoyer_avec_id(Protocole.cabine(_prochain_id, navire, nouvelle_fenetre))
+
+
+## J7 : feux de navigation du navire suivi (nom du feu → 0 ou 1) ; rend l'id, ou −1.
+func envoyer_feux(navire: String, valeurs: Dictionary) -> int:
+	if not session_etablie() or navire.is_empty() or valeurs.is_empty():
+		return -1
+	return _envoyer_avec_id(Protocole.feux(_prochain_id, navire, valeurs))
+
+
+## J7 : signal sonore (Protocole.ACTIONS_SIGNAL ; motif en s pour ACTION_MOTIF) ; rend l'id, ou −1.
+func envoyer_signal(navire: String, action: String, motif := PackedFloat64Array()) -> int:
+	if not session_etablie() or navire.is_empty() or not Protocole.ACTIONS_SIGNAL.has(action):
+		return -1
+	if action == Protocole.ACTION_MOTIF and (motif.is_empty() or motif.size() > Protocole.MOTIF_SIGNAL_MAX):
+		return -1
+	return _envoyer_avec_id(Protocole.signal_sonore(_prochain_id, navire, action, motif))
+
+
+## J7 : point de vue de la vue extérieure (poste "" et nombres NAN : inchangés) ; rend l'id, ou −1.
+func envoyer_vue(navire: String, poste := "", azimut := NAN, site := NAN, champ := NAN) -> int:
+	if not session_etablie() or navire.is_empty():
+		return -1
+	if poste.is_empty() and is_nan(azimut) and is_nan(site) and is_nan(champ):
+		return -1
+	return _envoyer_avec_id(Protocole.vue(_prochain_id, navire, poste, azimut, site, champ))
 
 
 ## 0.13.2, instructeur : demande l'arrêt du serveur ; rend l'id, ou −1.
@@ -475,6 +503,14 @@ func _traiter_ligne(ligne: PackedByteArray) -> void:
 				erreurs += 1
 				_journal("erreur du serveur (message %d) : %s" % [erreur.id, erreur.message])
 				erreur_recue.emit(erreur)
+		Protocole.SON:
+			var son := Protocole.lire_son(message, lecteur)
+			if lecteur.valide():
+				son_recu.emit(son)
+		Protocole.VUE:
+			var vue := Protocole.lire_vue(message, lecteur)
+			if lecteur.valide():
+				vue_recue.emit(vue)
 		Protocole.REFUS:
 			erreurs += 1
 			_perte("refusé par le serveur : " + Protocole.lire_motif(message, lecteur))

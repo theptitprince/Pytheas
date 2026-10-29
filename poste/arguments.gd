@@ -6,9 +6,10 @@
 #   --plein-ecran          démarre en plein écran
 #   --quitter-apres S      essais automatiques : quitte après S s d'horloge, avec une ligne de bilan
 #   --ordres-essai         essais automatiques : envoie une barre et un régime fixes à l'ouverture de session
-#   --role ROLE            (J6a) rôle de la fenêtre de cabine : tout_en_un (défaut), conning, vue3d ; ecdis,
-#                          radar et (0.13.2) sondeur : rôles à venir ; 0.13.2 : seuls tout_en_un et conning
-#                          conduisent, vue3d affiche seulement ; tout_en_un est seule sur son navire
+#   --role ROLE            (J6a) rôle de la fenêtre de cabine : tout_en_un (défaut), conning, vue3d ; ecdis et
+#                          radar : rôles à venir ; 0.13.2 : seuls tout_en_un et conning conduisent, vue3d affiche
+#                          seulement ; tout_en_un est seule sur son navire ; J7 : sondeur, feux, signaux, vue (onglets
+#                          du conning), regroupables en une fenêtre : --role sondeur,feux
 #   --navire NOM           (J6a) navire demandé au serveur (parmi ceux que l'instructeur a attribués à une cabine)
 #   --pupitre              (J6a) essais : pupitre vu du haut affiché au départ, sans changer le réglage gardé
 #   --accueil              (J6a) écran d'accueil même avec d'autres options (essais, captures)
@@ -28,6 +29,10 @@
 #   --capture-heure H      (J12a) essais : capture à la première image dont l'heure de simulation affichée atteint H s
 #                          (rythme des feux) ; remplace --capture-apres
 #   --mesure-ips           (J12a) essais : images par seconde (moyenne, minimum par seconde) dans la ligne de bilan
+#   --onglet NOM           (J7) onglet du conning au départ : conduite, sondeur, feux, signaux, vue, mouillage, amarrage
+#   --theme clair|sombre   (J7) thème du conning au départ, sans changer le réglage gardé (captures)
+#   --feux-essai           (J7) essais : feux de route allumés à l'ouverture de la session (message feux)
+#   --vue-essai POSTE[:DEG] (J7) essais : l'onglet Vue envoie ce point de vue (et ce relèvement relatif) au départ
 #   --sans-pupitre         (J12a) essais : pupitre vu du haut masqué au départ, sans changer le réglage gardé
 # Sans aucun argument, Phileas ouvre son écran d'accueil (adresse du serveur, navire, rôle) : `aucune_option`.
 # Forme « --option=valeur » acceptée. Une option inconnue ou mal formée est signalée et ignorée : le
@@ -63,6 +68,10 @@ var capture_apres := 8.0               # s d'horloge
 var capture_heure := NAN               # s de simulation ; NAN : capture à capture_apres
 var mesure_ips := false
 var sans_pupitre := false
+var onglet := ""                       # J7 : onglet du conning au départ ("" : le dernier gardé)
+var theme := ""                        # J7 : « clair », « sombre », "" : le réglage gardé
+var feux_essai := false                # J7
+var vue_essai := ""                    # J7 : « plage_avant » ou « plage_avant:30 » ; "" : aucun
 ## Défauts rencontrés, en clair.
 var erreurs := PackedStringArray()
 
@@ -102,8 +111,10 @@ func lire(arguments: PackedStringArray) -> void:
 				mesure_ips = true
 			"--sans-pupitre":
 				sans_pupitre = true
+			"--feux-essai":
+				feux_essai = true
 			"--serveur", "--port-tcp", "--port-udp", "--quitter-apres", "--seuil-hsq", "--vue", "--regard", "--site", \
-					"--capture", "--capture-apres", "--capture-heure", "--role", "--navire", "--cle-fichier":
+					"--capture", "--capture-apres", "--capture-heure", "--role", "--navire", "--cle-fichier", "--onglet", "--theme", 					"--vue-essai":
 				if not valeur_jointe:
 					if i >= arguments.size() or arguments[i].begins_with("--"):
 						erreurs.append("%s : valeur manquante" % option)
@@ -153,10 +164,25 @@ func _appliquer(option: String, valeur: String) -> void:
 				capture = valeur
 				sans_reglages = true
 		"--role":
-			if not Protocole.FENETRES.has(valeur):
-				erreurs.append("--role : %s attendu (reçu « %s »)" % [", ".join(Protocole.FENETRES), valeur])
+			var connus := true
+			for partie in Protocole.roles_fenetre(valeur):
+				connus = connus and Protocole.FENETRES.has(partie)
+			if not connus or valeur.is_empty():
+				erreurs.append("--role : %s attendu, ou des rôles d'onglets séparés par « , » (reçu « %s »)" % [
+						", ".join(Protocole.FENETRES), valeur])
+			elif not Protocole.motif_fenetre(valeur).is_empty():
+				erreurs.append("--role : " + Protocole.motif_fenetre(valeur))
 			else:
 				role = valeur
+		"--onglet":
+			onglet = valeur
+		"--vue-essai":
+			vue_essai = valeur
+		"--theme":
+			if valeur != "clair" and valeur != "sombre":
+				erreurs.append("--theme : clair ou sombre attendu (reçu « %s »)" % valeur)
+			else:
+				theme = valeur
 		"--navire":
 			if valeur.is_empty():
 				erreurs.append("--navire : nom vide")
