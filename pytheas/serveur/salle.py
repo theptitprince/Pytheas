@@ -51,11 +51,12 @@ from pytheas.commun.bibliotheque import (
     dossier_scenarios_enregistres, lire_scenario, lister_scenarios, lister_scenarios_bibliotheque,
 )
 from pytheas.commun.protocole import (
+    DECIMALES_METEO,
     COURANT_MAX, EXERCICE_EN_COURS, EXERCICE_PREPARATION, VENT_MAX, VISIBILITE_MAX, VISIBILITE_MIN, angle_0_2pi,
     message_reglages,
 )
 from pytheas.commun.soleil import lire_date
-from pytheas.commun.types import ReglagesEnvironnement
+from pytheas.commun.types import NUAGES_DEFAUT, PLUIE_DEFAUT, ReglagesEnvironnement
 from pytheas.serveur.boucle import Statistiques
 from pytheas.serveur.monde import PAS_NOMINAL, Monde
 
@@ -134,8 +135,20 @@ def _environnement_scenario(section: Mapping[str, float]) -> dict[str, Any]:
     reglages = ReglagesEnvironnement(
         section["vent_noeuds"] * NOEUD, math.radians(section["vent_direction_deg"]),
         section["courant_noeuds"] * NOEUD, math.radians(section["courant_direction_deg"]),
-        section.get("visibilite_milles", 10.0) * 1852.0)
+        section.get("visibilite_milles", 10.0) * 1852.0, section.get("nuages", NUAGES_DEFAUT),
+        section.get("pluie", PLUIE_DEFAUT))
     return message_reglages(reglages)
+
+
+def _meteo_preparation(reglages: Mapping[str, Any]) -> dict[str, float]:
+    """0.15.1 : nuages et pluie d'un environnement reçu (forme canonique), bornés à [0, 1] et arrondis à
+    DECIMALES_METEO décimales, seulement ceux qui diffèrent de leur défaut (comme `message_reglages`)."""
+    meteo = {}
+    for cle, defaut in (("nuages", NUAGES_DEFAUT), ("pluie", PLUIE_DEFAUT)):
+        valeur = round(min(max(float(reglages.get(cle, defaut)), 0.0), 1.0), DECIMALES_METEO) + 0.0
+        if valeur != defaut:
+            meteo[cle] = valeur
+    return meteo
 
 
 def preparation_depuis_scenario(scenario: str | Path) -> dict[str, Any]:
@@ -250,7 +263,7 @@ def lire_preparation(recue: Mapping[str, Any], precedente: Mapping[str, Any] | N
     reglages = recue["environnement"]
     return {"nom": recue["nom"], "titre": recue["titre"] or recue["nom"], "zone": zone_nom, "debut": recue["debut"],
             "environnement": {"vent": dict(reglages["vent"]), "courant": dict(reglages["courant"]),
-                              "visibilite": float(reglages["visibilite"])},
+                              "visibilite": float(reglages["visibilite"]), **_meteo_preparation(reglages)},
             "navires": navires, "_graine": (precedente or {}).get("_graine", GRAINE_DEFAUT),
             "_description": (precedente or {}).get("_description", "")}
 
@@ -271,6 +284,7 @@ def scenario_toml(preparation: Mapping[str, Any]) -> dict[str, Any]:
         "courant_direction_deg": _degres(env["courant"]["direction"]),
         "visibilite_milles": round(min(max(env["visibilite"], VISIBILITE_MIN), VISIBILITE_MAX) / 1852.0, 6),
     }
+    environnement.update(_meteo_preparation(env))         # 0.15.1 : écrites seulement hors défaut
     environnement["vent_noeuds"] = min(environnement["vent_noeuds"], VENT_MAX / NOEUD)
     environnement["courant_noeuds"] = min(environnement["courant_noeuds"], COURANT_MAX / NOEUD)
     navires = []
@@ -319,7 +333,8 @@ def exercice_vide(preparation: Mapping[str, Any]):
     zone = charger_zone(preparation["zone"])
     env = preparation["environnement"]
     reglages = ReglagesEnvironnement(env["vent"]["vitesse"], env["vent"]["direction"], env["courant"]["vitesse"],
-                                     env["courant"]["direction"], env["visibilite"])
+                                     env["courant"]["direction"], env["visibilite"],
+                                     env.get("nuages", NUAGES_DEFAUT), env.get("pluie", PLUIE_DEFAUT))
     monde = Monde(dt=PAS_NOMINAL, environnement=fournisseur_environnement(zone), reglages_environnement=reglages)
     return Exercice(nom=preparation["nom"], titre=preparation["titre"], graine=int(preparation.get("_graine", 0)),
                     acceleration=1.0, pause=False, zone=zone, monde=monde, navires={}, navire_joue="",

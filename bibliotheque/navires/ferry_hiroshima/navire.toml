@@ -476,6 +476,13 @@ N_vvphi_prime = -0.303
 N_vphiphi_prime = -0.0821
 N_rphiphi_prime = 0.112
 
+[sondeur]
+# 0.15.1 : transducteurs du sondeur (onglet Sondeur du conning : profondeur à l'avant et à l'arrière). ESTIME, faute du
+# plan d'installation : au quart avant et au quart arrière de Lpp (±Lpp/4), dans le plan diamétral, au ras de la
+# quille (le sondeur mesure la distance du transducteur au fond). m depuis le milieu de Lpp, > 0 vers l'avant.
+x_avant = 25.0
+x_arriere = -25.0
+
 [postes_de_vue]
 # J12a : yeux de l'officier sur la passerelle, vue 3D. ESTIME (tout le contenu de cette section et de [silhouette]),
 # mêmes hypothèses que la section [vent] : franc-bord ≈ 6,8 m, superstructures de ≈ 9 m de haut sur ≈ 72 m, de toute la
@@ -496,6 +503,16 @@ x_plage_avant = 47.0           # m
 hauteur_plage_avant = 8.6      # m au-dessus de la flottaison
 x_plage_arriere = -48.0        # m
 hauteur_plage_arriere = 8.6    # m au-dessus de la flottaison
+# 0.15.1 (demande d'ETDEL) : points de vue au bordé des plages, bâbord et tribord, à la place du point dans
+# l'axe : homme debout contre le pavois, à l'écart des apparaux. ESTIME : yeux 0,3 m en dedans du bordé (pavois et
+# sa lisse, homme appuyé ; choix d'affichage), à la demi-largeur au livet de la coque du modèle 3D (Phileas,
+# navires3d/coque.gd) : 4,93 m à x = 42,0 m, 8,57 m à x = −48,0 m.
+# Avant : guindeau de x = 45,3 à 47,6 m jusqu'à 0,4 m du bordé, bittes de x = 37,9 à 39,3 m : point au bordé entre les
+# deux, x = 42,0 m.
+x_borde_plage_avant = 42.0     # m
+y_borde_plage_avant = 4.6      # m, bâbord à −y, tribord à +y
+x_borde_plage_arriere = -48.0  # m
+y_borde_plage_arriere = 8.3    # m
 
 [silhouette]
 # J12a : forme simple de la vue 3D (ESTIME, voir [postes_de_vue] et [vent]).
@@ -506,31 +523,24 @@ chateau_avant = 32.0           # m
 chateau_hauteur = 9.0          # m au-dessus du pont (H_BR − franc-bord)
 
 [apparence]
-# J8 (0.15.0) : livrée du modèle 3D (phileas/navires3d), sans effet sur la physique. Même compagnie inventée que le
-# ferry classe E-Flexer (voir son [apparence]) ; nom INVENTÉ (recherche du 29/10/2026 : « Ondelia » ne désigne aucun
-# navire connu). Couleurs en « #rrggbb » ; hauteurs en m au-dessus de la flottaison. Clés : phileas/navires3d/livree.gd.
+# Livrée du modèle 3D (phileas/navires3d, docs/recherches/j8_navires_3d.md § 4), sans effet sur la physique. Même
+# compagnie INVENTÉE que le ferry classe E-Flexer (voir son [apparence]) ; 0.15.1 : aucun nom ni logo. Couleurs en
+# « #rrggbb » ; hauteurs en m au-dessus de la flottaison. Clés : phileas/navires3d/livree.gd.
 gabarit = "ferry_hiroshima"
-nom_peint = "ONDELIA"
-port_attache = "DUNKERQUE"
-compagnie = "Aubemer Ferries"
-inscription_coque = "AUBEMER"
-logo = "soleil_vagues"
 couleur_coque = "#16264a"
-couleur_haut_coque = "#f3f3ef"
-couleur_carene = "#7d2620"
-ligne_carene = 0.3
+couleur_haut_coque = "#f2f1ec"
+couleur_carene = "#9a2b22"
+ligne_carene = 0.4
+couleur_liseret = "#f2f1ec"
+liseret = 0.15
 limite_coque_ar = 3.9
 limite_coque_av = 5.0
 couleur_bande = "#1c9bb0"
 bande_epaisseur = 0.5
-couleur_superstructure = "#f3f3ef"
-couleur_toit = "#a7adac"
-couleur_pont = "#5b676b"
-couleur_cheminee = "#16264a"
-couleur_cheminee_bande = "#f3f3ef"
+couleur_superstructure = "#efeee8"
+couleur_toit = "#2f58a3"
+couleur_pont = "#4b585e"
+couleur_cheminee = "#1c9bb0"
+couleur_cheminee_bande = "#16264a"
 couleur_cheminee_haut = "#141414"
-couleur_logo_fond = "#f3f3ef"
-couleur_logo_1 = "#f08a1c"
-couleur_logo_2 = "#1c9bb0"
-couleur_nom = "#16264a"
-couleur_inscription = "#16264a"
+salissure = 0.5

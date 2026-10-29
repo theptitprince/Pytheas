@@ -4,6 +4,8 @@
   "lu": {
     "courant": null,
     "id": 21.0,
+    "nuages": null,
+    "pluie": null,
     "type": "environnement",
     "vent": null,
     "visibilite": 926.0

@@ -4,7 +4,9 @@
 # taille de référence (`reference`, px), mise à l'échelle uniformément pour tenir dans la place donnée et centrée :
 # conning compact, lisible à 1 600 × 900 comme dans un panneau plus petit. Les boutons sont des zones dessinées
 # (`bouton`), de 40 px de haut au moins à l'échelle 1 (écran tactile) : un appui exécute l'action ; un bouton
-# « tenu » (sifflet) a une action d'appui et une de relâchement. Le texte suit la palette (thème sombre ou clair).
+# « tenu » (sifflet) a une action d'appui et une de relâchement. Le texte suit la palette (thème sombre).
+# 0.15.1 (ETDEL : « "allumé" ou "éteint", ça n'existe pas sur de vrais boutons ») : les fonctions en service ou coupées
+# se montrent par des boutons lumineux (`bouton_lumineux`), éclairés ou sombres, sans mot d'état.
 # Redessiné au plus REDESSINS_PAR_SECONDE fois par seconde tant qu'il est visible (clignotement des alarmes, valeurs
 # reçues à 10 Hz). Aucun calcul de physique : les onglets affichent l'état publié et envoient des ordres.
 extends Control
@@ -14,9 +16,10 @@ const Habillage := preload("res://poste/habillage.gd")
 
 const REDESSINS_PAR_SECONDE := 15.0
 const PERIODE_CLIGNOTEMENT := 0.5          # s, alarmes
+const PERIODE_ATTENTE := 0.1               # s, clignotement rapide d'un ordre envoyé pas encore publié
 const HAUT_BOUTON := 40.0                  # px à l'échelle 1 : cible tactile
 
-## Couleurs (posées par le conning ; thème sombre par défaut).
+## Couleurs (posées par le conning ; thème sombre).
 var palette := Palette.new()
 ## Taille de référence du dessin (px), posée par l'onglet selon sa disposition.
 var reference := Vector2(800.0, 500.0)
@@ -210,6 +213,37 @@ func bouton(rect: Rect2, libelle: String, action: Callable, etat := "", taille :
 				lignes[i], taille, couleur)
 	if etat != "inactif":
 		cible(rect, action, relache)
+
+
+## Bouton lumineux d'un pupitre (0.15.1, demande d'ETDEL : pas de mot d'état sur un bouton) : éclairé de sa couleur
+## quand la fonction est en service (`allume`), sombre et non éclairé sinon, avec un filet discret de sa couleur pour
+## l'identifier ; le libellé ne dit que la fonction. `attente` : ordre envoyé pas encore publié, bord qui clignote vite
+## (signe non textuel, bref : l'état publié fait foi). Sans `actif`, l'état reste affiché mais l'appui est sans effet.
+func bouton_lumineux(rect: Rect2, libelle: String, action: Callable, allume: bool, couleur: Color, attente := false,
+		taille := 13, actif := true) -> void:
+	if allume:
+		boite(rect.grow(3.0), Color(couleur, 0.22), Color(couleur, 0.0), 0.0, 9.0)
+		boite(rect, couleur, couleur.lightened(0.35), 1.0, 6.0)
+	else:
+		boite(rect, palette.case, palette.bordure, 1.0, 6.0)
+		draw_rect(Rect2(rect.position.x + 6.0, rect.end.y - 6.0, rect.size.x - 12.0, 2.0), Color(couleur, 0.55))
+	if attente and clignotement_rapide():
+		boite(rect.grow(2.0), Color(0.0, 0.0, 0.0, 0.0), palette.accent, 3.0, 8.0)
+	var encre := palette.texte if actif else palette.texte_attenue
+	if allume:
+		encre = Color("101418") if couleur.get_luminance() > 0.45 else Color.WHITE
+	var lignes := libelle.split("\n")
+	var hauteur := lignes.size() * (taille + 3.0)
+	for i in lignes.size():
+		texte_centre(rect.get_center().x, rect.get_center().y - hauteur * 0.5 + (i + 1) * (taille + 3.0) - 4.0,
+				lignes[i], taille, encre)
+	if actif:
+		cible(rect, action)
+
+
+## Phase du clignotement rapide d'un ordre en attente de publication (vrai : signe visible).
+static func clignotement_rapide() -> bool:
+	return fmod(Time.get_ticks_msec() / 1000.0, 2.0 * PERIODE_ATTENTE) < PERIODE_ATTENTE
 
 
 ## Voyant d'état ou d'alarme : éteint (gris), ou allumé dans sa couleur ; clignotant si `clignote`.

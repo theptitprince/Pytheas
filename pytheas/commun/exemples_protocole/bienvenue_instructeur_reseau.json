@@ -1,0 +1,28 @@
+{
+  "description": "0.15.1 : bienvenue du poste instructeur avec l'accès des cabines (reseau : adresses IPv4 de réseau local du serveur, la principale d'abord, port TCP ; valeurs d'illustration)",
+  "trame": "{\"type\":\"bienvenue\",\"protocole\":1,\"serveur\":\"pytheas\",\"version\":\"0.15.1\",\"session\":\"5c0e6b1f9a2d4e8b7c3f0a1d6e9b2c4f\",\"port_udp\":47301,\"dt\":0.02,\"periode_etats\":0.1,\"scenario\":{\"nom\":\"accostage_rade\",\"titre\":\"Accostage au Port de la Rade\"},\"navire_joue\":\"\",\"role\":\"instructeur\",\"reseau\":{\"adresses\":[\"192.168.1.10\",\"10.0.0.5\"],\"port_tcp\":47300,\"local\":false}}",
+  "lu": {
+    "dt": 0.02,
+    "navire_joue": "",
+    "periode_etats": 0.1,
+    "port_udp": 47301.0,
+    "protocole": 1.0,
+    "reseau": {
+      "adresses": [
+        "192.168.1.10",
+        "10.0.0.5"
+      ],
+      "local": false,
+      "port_tcp": 47300.0
+    },
+    "role": "instructeur",
+    "scenario": {
+      "nom": "accostage_rade",
+      "titre": "Accostage au Port de la Rade"
+    },
+    "serveur": "pytheas",
+    "session": "5c0e6b1f9a2d4e8b7c3f0a1d6e9b2c4f",
+    "type": "bienvenue",
+    "version": "0.15.1"
+  }
+}

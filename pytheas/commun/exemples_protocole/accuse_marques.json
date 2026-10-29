@@ -1,0 +1,14 @@
+{
+  "description": "0.15.1 : accusé d'un message marques, marques retenues",
+  "trame": "{\"type\":\"accuse\",\"id\":41,\"marques\":\"BLB\"}",
+  "lu": {
+    "environnement": null,
+    "feux": null,
+    "id": 41.0,
+    "marques": "BLB",
+    "navire": null,
+    "ordres": null,
+    "pilote": null,
+    "type": "accuse"
+  }
+}

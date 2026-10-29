@@ -99,6 +99,22 @@ journalisé au pas suivant), exercice en cours seulement ; un sifflet tenu dont 
 CHAMP_MAX] ; relayée aussitôt (même message, id null) aux autres fenêtres du même navire, notée dans le monde en cours
 d'exercice ; le dernier ordre de vue reçu l'emporte (le clavier et la souris d'une vue 3D restent utilisables).
 
+Marques de jour et pilote automatique (0.15.1) : message marques (fenêtres tout-en-un, conning et feux : lettres de
+haut en bas vérifiées par le protocole, déposées dans le monde par `Monde.regler_marques`, appliquées au début du pas
+suivant, journalisées, rejouées, publiées dans l'état ; accusé `marques`) ; message pilote (fenêtres tout-en-un,
+conning et pilote, FENETRES_PILOTE : réglages bornés par `pilote.borner_reglage`, déposés par `Monde.regler_pilote`,
+journalisés, rejoués ; accusé `pilote` : état prévu après le réglage) ; exercice en cours et navire non figé
+seulement. État du pilote : message etat_pilote (état public complet, `pilote.etat_public`) envoyé aux fenêtres du
+navire à l'embarquement (bienvenue, message cabine) s'il a déjà été réglé, puis à chaque changement relevé à la publication des états
+(réglage appliqué, reprise en manuel par un ordre de barre, fin d'un virage, alarme d'écart de cap). Météo visuelle :
+nuages et pluie du message environnement, bornés à [0, 1] (`protocole.borner_environnement`), rampe de 60 s comme la
+visibilité, journalisés.
+
+Accès des cabines (0.15.1, demande d'ETDEL) : à l'ouverture des sockets, le serveur établit ses adresses de réseau
+local (`pytheas.serveur.adresses` : IPv4 hors boucle et liaison locales, la principale d'abord ; aucune en écoute
+locale), les écrit dans son journal (« Cabines : 192.168.1.10 — port 47300 ») et les publie au poste instructeur
+seulement, dans son bienvenue (`reseau` : adresses, port TCP, écoute locale).
+
 Prédiction : aucune depuis la 0.7.0 (décision d'ETDEL du 27/10/2026) ; le serveur est le monde réel simulé en direct,
 et le prédicteur ECDIS est tracé par le poste à partir de l'état publié.
 """
@@ -121,16 +137,19 @@ from pytheas.commun.protocole import (
     EXERCICE_EN_COURS, FENETRE_TOUT_EN_UN, FENETRES_CONDUITE, FIN, LIBERER, ORDRES, PERIODE_ETATS, PORT_TCP_DEFAUT, PORT_UDP_DEFAUT, PREPARATION, PROTOCOLE, ROLE_CABINE,
     ROLE_INSTRUCTEUR, ROLES, SALLE, SCENARIO, SIMULATION, TAILLE_MAX_DATAGRAMME, TAILLE_MAX_LIGNE, TYPES_INSTRUCTEUR,
     ACTION_DEBUT, ACTION_FIN, ACTION_MOTIF, ACTIONS_SIGNAL, CHAMP_MAX, CHAMP_MIN, DUREE_SIGNAL_MAX, FENETRES_FEUX,
-    FENETRES_SIGNAUX, FENETRES_VUE, FEUX, MOTIF_SIGNAL_MAX, POSTES_VUE, SIGNAL, SON, VUE,
+    FENETRE_VUE3D, FENETRES_SIGNAUX, FENETRES_VUE, FEUX, MOTIF_SIGNAL_MAX, POSTES_VUE, SIGNAL, SON, VUE,
+    CHAMPS_PILOTE, ETAT_PILOTE, FENETRES_MARQUES, FENETRES_PILOTE, MARQUES, PILOTE, lire_meteo,
     ErreurProtocole, angle_0_2pi, borner_environnement, decoder, encoder_datagramme, encoder_ligne, erreur, est_nombre,
     fenetre_admise, lire_abonnement, lire_bonjour_complet, lire_client, lire_environnement, lire_id, lire_ordres,
-    lire_simulation, message_reglages, motif_fenetre, refus,
+    lire_simulation, message_reglages, motif_fenetre, refus, roles_fenetre,
 )
 from pytheas.commun.types import ReglagesEnvironnement
+from pytheas.serveur.adresses import acces_cabines, ecoute_locale, texte_cabines
 from pytheas.serveur.boucle import ACCELERATION_MAX, BouclePhysique
 from pytheas.serveur.commandes import borner_ordres, commandes_navire, longueur_navire, message_navires, noms_feux
 from pytheas.serveur.feux_navire import sifflet_navire
 from pytheas.serveur.monde import Monde
+from pytheas.serveur.pilote import borner_reglage, etat_public, pilote_initial, regler as regler_pilote
 from pytheas.serveur.publication import Instantane, instantane_initial, message_etat, prendre_instantane
 from pytheas.serveur.salle import (
     ErreurPreparation, Salle, bibliotheque_salle, lire_preparation, preparation_publiee,
@@ -261,6 +280,11 @@ class ServeurReseau:
         # 0.13.2 : appelé (dans la boucle asyncio, après l'accusé) quand le poste instructeur demande l'arrêt du
         # serveur, avec le motif ; None : demande refusée (serveur sans point d'entrée qui sache s'arrêter).
         self.demande_arret: Callable[[str], None] | None = None
+        # 0.15.1 : dernier état public du pilote envoyé pour chaque navire (etat_pilote à chaque changement).
+        self._pilotes_publies: dict[str, dict[str, Any]] = {}
+        # 0.15.1 (demande d'ETDEL) : accès des cabines (adresses de réseau local, port TCP, écoute locale), établi à
+        # l'ouverture des sockets et publié au poste instructeur (bienvenue.reseau) ; None avant.
+        self.acces: dict[str, Any] | None = None
 
     def installer(self, exercice: Exercice, boucle: Any) -> None:
         """J6a : nouvel exercice servi (préparation changée, lancement, arrêt) : description recodée, instantané initial
@@ -272,6 +296,7 @@ class ServeurReseau:
         self._instantane = instantane_initial(exercice.monde)
         self._environnement_accepte = exercice.monde.reglages_retenus()
         self._lignes_description = lignes
+        self._pilotes_publies = {}
 
     # --- Cycle de vie --------------------------------------------------------------------------------
     async def demarrer(self) -> None:
@@ -299,6 +324,13 @@ class ServeurReseau:
         nom = self._ecoute if self._ecoute == adresse else f"{self._ecoute} ({adresse})"
         self._journal(f"écoute sur {nom} : TCP {self.port_tcp}, UDP {self.port_udp} ; "
                       f"états toutes les {self.periode_etats:g} s")
+        # 0.15.1 : adresses des cabines (nom du PC résolu hors de la boucle asyncio : il peut attendre le réseau).
+        if ecoute_locale(self._ecoute) or ecoute_locale(adresse):
+            self.acces = acces_cabines(self._ecoute, adresse, self.port_tcp)
+        else:
+            self.acces = await self._boucle_asyncio.run_in_executor(
+                None, acces_cabines, self._ecoute, adresse, self.port_tcp)
+        self._journal(texte_cabines(self.acces))
 
     @property
     def port_tcp(self) -> int:
@@ -606,6 +638,8 @@ class ServeurReseau:
             "navire_joue": session.navire,
             "role": session.role,
         }
+        if session.role == ROLE_INSTRUCTEUR and self.acces is not None:
+            bienvenue["reseau"] = dict(self.acces)        # 0.15.1 : accès des cabines, au poste instructeur seulement
         return (encoder_ligne(bienvenue) + self._lignes_description
                 + encoder_ligne(self.message_salle(session)))
 
@@ -614,6 +648,7 @@ class ServeurReseau:
         await self._envoyer(session.ecrivain, self._bienvenue(session))
         if session.role == ROLE_CABINE:
             await self.diffuser_salle(sauf=session)     # une fenêtre de plus sur ce navire (elle l'a déjà)
+            self._envoyer_pilote(session)               # 0.15.1 : état du pilote de son navire
         while True:
             try:
                 ligne = await self._lire_ligne(lecteur, tampon)
@@ -674,6 +709,10 @@ class ServeurReseau:
                 return self._signal(session, message, id_message)
             if type_message == VUE:
                 return self._vue(session, message, id_message)
+            if type_message == MARQUES:
+                return self._marques(session, message, id_message)
+            if type_message == PILOTE:
+                return self._pilote(session, message, id_message)
             if type_message in (PREPARATION, EXERCICE, LIBERER, SCENARIO):
                 return await self._direction(session, type_message, message, id_message)
             if type_message == BONJOUR:
@@ -742,7 +781,8 @@ class ServeurReseau:
         """Vent, courant et visibilité (J12a) bornés, déposés pour le pas suivant ; accusé avec les réglages retenus,
         complets."""
         vent, courant, visibilite = lire_environnement(message)
-        retenus = borner_environnement(self._environnement_accepte, vent, courant, visibilite)
+        nuages, pluie = lire_meteo(message)                 # 0.15.1
+        retenus = borner_environnement(self._environnement_accepte, vent, courant, visibilite, nuages, pluie)
         if self.salle.etat == EXERCICE_EN_COURS:
             self.boucle.monde.regler_environnement(retenus)
         else:
@@ -777,7 +817,90 @@ class ServeurReseau:
         session.fenetre = fenetre
         self._journal(f"{session.nom} : conduit « {nom} » ({attribues[nom]}){changement}")
         asyncio.get_running_loop().create_task(self.diffuser_salle())
+        self._envoyer_pilote(session)                     # 0.15.1 : état du pilote du navire choisi
         return {"type": ACCUSE, "id": id_message, "navire": nom}
+
+    # --- Marques de jour et pilote automatique (0.15.1) --------------------------------------------------------
+    def _marques(self, session: _Session, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:
+        """Marques de jour du navire de la cabine (lettres de haut en bas, "" : aucune), appliquées au début du pas
+        suivant, journalisées et rejouées ; accusé avec les marques retenues."""
+        lu = lire_client(message, MARQUES)
+        nom = self._navire_cabine(session, lu["navire"], MARQUES, FENETRES_MARQUES, "les marques de jour")
+        if self.salle.etat != EXERCICE_EN_COURS:
+            raise ErreurProtocole("exercice en préparation : marques refusées jusqu'à son lancement")
+        self.boucle.monde.regler_marques(nom, lu["marques"])
+        self._journal(f"{session.nom} : marques de jour de « {nom} » : {lu['marques'] or 'aucune'}")
+        return {"type": ACCUSE, "id": id_message, "marques": lu["marques"]}
+
+    def _pilote(self, session: _Session, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:
+        """Réglage du pilote automatique du navire de la cabine, borné, appliqué au début du pas suivant, journalisé
+        et rejoué ; accusé avec l'état prévu du pilote après ce réglage."""
+        lu = lire_client(message, PILOTE)
+        nom = self._navire_cabine(session, lu["navire"], PILOTE, FENETRES_PILOTE, "le pilote automatique")
+        if self.salle.etat != EXERCICE_EN_COURS:
+            raise ErreurProtocole("exercice en préparation : pilote refusé jusqu'à son lancement")
+        monde = self.boucle.monde
+        parametres = monde.parametres_pilote.get(nom)
+        if parametres is None:
+            raise ErreurProtocole(f"navire « {nom} » sans pilote automatique")
+        etat = self._instantane.etats.get(nom)
+        fige = None if etat is None else etat.discrets.get("fige")
+        if fige is not None:
+            raise ErreurProtocole(f"navire figé ({fige.get('cause', '?')}) : pilote refusé jusqu'à sa libération "
+                                  "par l'instructeur")
+        retenu = borner_reglage({cle: lu[cle] for cle in CHAMPS_PILOTE}, parametres)
+        monde.regler_pilote(nom, retenu)
+        actuel = None if etat is None else etat.discrets.get("pilote")
+        prevu = (regler_pilote(actuel if actuel is not None else pilote_initial(parametres), retenu,
+                        monde.mesures_pilote(nom, etat)) if etat is not None else pilote_initial(parametres))
+        texte = ", ".join(f"{cle} {valeur}" if isinstance(valeur, str) else f"{cle} {valeur:.4g}"
+                          for cle, valeur in retenu.items())
+        self._journal(f"{session.nom} : pilote de « {nom} » : {texte}")
+        return {"type": ACCUSE, "id": id_message, "pilote": etat_public(prevu)}
+
+    def _etat_pilote(self, nom: str) -> dict[str, Any] | None:
+        """Message etat_pilote du navire `nom` au dernier instantané (réglages par défaut s'il n'a jamais été réglé) ;
+        None pour un navire inconnu ou sans paramètres de pilote."""
+        parametres = self.exercice.monde.parametres_pilote.get(nom)
+        etat = self._instantane.etats.get(nom)
+        if parametres is None or etat is None:
+            return None
+        pilote = etat.discrets.get("pilote")
+        return {"type": ETAT_PILOTE, "navire": nom,
+                "pilote": etat_public(pilote if pilote is not None else pilote_initial(parametres))}
+
+    def _envoyer_pilote(self, session: _Session) -> None:
+        """État du pilote du navire de la session (embarquement), envoyé sans attendre la boucle de publication,
+        seulement s'il a déjà été réglé (sinon : manuel aux réglages par défaut, et les échanges d'une cabine restent
+        ceux de la 0.15.0)."""
+        if session.role != ROLE_CABINE or not session.navire:
+            return
+        etat = self._instantane.etats.get(session.navire)
+        if etat is None or "pilote" not in etat.discrets:
+            return
+        message = self._etat_pilote(session.navire)
+        if message is not None:
+            asyncio.get_running_loop().create_task(self._envoyer_a([session], encoder_ligne(message)))
+
+    def _diffuser_pilotes(self) -> None:
+        """etat_pilote envoyé aux fenêtres de chaque navire dont l'état public du pilote a changé depuis le dernier
+        envoi (relevé à chaque publication des états) ; jamais d'exception."""
+        try:
+            for nom, etat in self._instantane.etats.items():
+                pilote = etat.discrets.get("pilote")
+                if pilote is None:
+                    continue
+                public = etat_public(pilote)
+                if self._pilotes_publies.get(nom) == public:
+                    continue
+                self._pilotes_publies[nom] = public
+                sessions = [session for session in self._sessions.values() if session.role == ROLE_CABINE
+                            and not session.terminee and session.navire == nom]
+                if sessions:
+                    ligne = encoder_ligne({"type": ETAT_PILOTE, "navire": nom, "pilote": public})
+                    asyncio.get_running_loop().create_task(self._envoyer_a(sessions, ligne))
+        except Exception as panne:
+            self._signaler_panne_publication(panne)
 
     # --- Onglets du conning (J7) : feux, signaux sonores, point de vue ---------------------------------------
     def _navire_cabine(self, session: _Session, nom: str, type_message: str, admises: tuple[str, ...],
@@ -867,9 +990,11 @@ class ServeurReseau:
 
     def _vue(self, session: _Session, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:
         """J7 : point de vue de la vue extérieure du navire de la cabine, relayé aux autres fenêtres du navire (vue
-        3D) et journalisé en cours d'exercice ; accusé."""
+        3D) et journalisé en cours d'exercice ; accusé. 0.15.1 : le point de vue publié par une fenêtre vue 3D (changé
+        à son clavier ou à sa souris) va aux autres fenêtres du navire sauf aux vues 3D (onglet Vue, qui le montre) :
+        deux vues 3D d'un même navire ne se recopient pas."""
         lu = lire_client(message, VUE)
-        nom = self._navire_cabine(session, lu["navire"], VUE, FENETRES_VUE, "l'onglet Vue")
+        nom = self._navire_cabine(session, lu["navire"], VUE, FENETRES_VUE, "la vue extérieure")
         poste, azimut, site, champ = lu["poste"], lu["azimut"], lu["site"], lu["champ"]
         if poste is not None and poste not in POSTES_VUE:
             raise ErreurProtocole(f"vue : poste « {_abreger(poste, LONGUEUR_MAX_NOM)} » inconnu "
@@ -878,8 +1003,10 @@ class ServeurReseau:
                   "azimut": None if azimut is None else angle_0_2pi(azimut) + 0.0,
                   "site": None if site is None else min(max(site, -0.5 * math.pi), 0.5 * math.pi) + 0.0,
                   "champ": None if champ is None else min(max(champ, CHAMP_MIN), CHAMP_MAX)}
+        depuis_vue3d = FENETRE_VUE3D in roles_fenetre(session.fenetre)
         autres = [autre for autre in self._sessions.values() if autre is not session and autre.role == ROLE_CABINE
-                  and not autre.terminee and autre.navire == nom]
+                  and not autre.terminee and autre.navire == nom
+                  and not (depuis_vue3d and FENETRE_VUE3D in roles_fenetre(autre.fenetre))]
         asyncio.get_running_loop().create_task(self._envoyer_a(autres, encoder_ligne(relais)))
         if self.salle.etat == EXERCICE_EN_COURS:
             self.boucle.monde.noter_cabine({"genre": "vue", "navire": nom, "poste": poste, "azimut": relais["azimut"],
@@ -1052,6 +1179,7 @@ class ServeurReseau:
                 echeance = boucle_asyncio.time()    # boucle retenue plus d'une période : recalage, sans rafale
             await asyncio.sleep(max(echeance - boucle_asyncio.time(), 0.0))
             self._expirer(boucle_asyncio.time())
+            self._diffuser_pilotes()                    # 0.15.1 : état du pilote à chaque changement (TCP)
             destinataires = {s.adresse_udp for s in self._sessions.values() if s.adresse_udp is not None}
             if destinataires:
                 self._publier(destinataires)
@@ -1162,7 +1290,7 @@ def _decrire_environnement(reglages: ReglagesEnvironnement) -> str:
 
     return (f"vent {reglages.vent_vitesse / NOEUD:.1f} nœuds du {degres(reglages.vent_direction):03d}°, "
             f"courant {reglages.courant_vitesse / NOEUD:.1f} nœuds au {degres(reglages.courant_direction):03d}°, "
-            f"visibilité {reglages.visibilite / 1852.0:.2f} M")
+            f"visibilité {reglages.visibilite / 1852.0:.2f} M, nuages {reglages.nuages:.2f}, pluie {reglages.pluie:.2f}")
 
 
 def _adresse_texte(adresse: Any) -> str:

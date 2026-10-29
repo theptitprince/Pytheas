@@ -5,8 +5,10 @@
     "environnement": null,
     "feux": null,
     "id": 0.0,
+    "marques": null,
     "navire": null,
     "ordres": null,
+    "pilote": null,
     "type": "accuse"
   }
 }

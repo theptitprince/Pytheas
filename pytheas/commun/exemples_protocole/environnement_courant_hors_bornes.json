@@ -7,6 +7,8 @@
       "vitesse": 12.5
     },
     "id": 19.0,
+    "nuages": null,
+    "pluie": null,
     "type": "environnement",
     "vent": null,
     "visibilite": null

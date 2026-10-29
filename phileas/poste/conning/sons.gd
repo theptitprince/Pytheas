@@ -11,7 +11,8 @@
 #   et coupé au-delà de PORTEE_MUETTE fois cette portée (la loi en 1/r seule donnerait −42 dB à 2 milles, inaudible
 #   sur des haut-parleurs de PC) ; question posée à ETDEL ;
 # - motif : durées alternées son, silence (s) ; sifflet tenu : de « debut » à « fin », SIFFLET_TENU_MAX s au plus.
-# Bip d'alarme (sondeur) : FREQUENCE_BIP Hz, BIP_SON s de son puis BIP_SILENCE s de silence, tant qu'il est demandé.
+# Buzzer d'alarme (0.15.1 : toute alarme d'un onglet du conning pas encore acquittée, conning_onglets.gd) :
+# FREQUENCE_BIP Hz, BIP_SON s de son puis BIP_SILENCE s de silence, tant qu'il est demandé.
 # Le son de la fenêtre peut être coupé (onglet Signaux, réglages locaux) ; en mode sans affichage (essais), le pilote
 # audio factice ne demande aucun échantillon et rien n'est calculé. Aucune physique : pur rendu.
 extends Node
@@ -35,7 +36,7 @@ const ARRET_APRES_SILENCE := 1.0        # s d'horloge : générateur arrêté ap
 
 ## Son de la fenêtre (onglet Signaux) ; coupé : rien n'est joué (les sons relayés sont oubliés).
 var actif := true
-## Bip d'alarme demandé (sondeur).
+## Buzzer d'alarme demandé (alarme d'un onglet du conning pas encore acquittée).
 var bip := false
 ## Position (plan de calcul, m) du navire de la fenêtre ; NAN : inconnue (sons joués au plein volume).
 var position_propre := Vector2(NAN, NAN)

@@ -19,7 +19,10 @@ Déroulement :
 3. exercice reconstruit à partir de la copie du scénario (avec la zone de l'option --zone de la session s'il y en
    avait une), puis monde avancé pas à pas, hors temps réel : chaque ordre et chaque réglage d'environnement du
    journal est redéposé juste avant le pas où il a été appliqué, et s'applique donc au début de ce pas, comme dans
-   la session ; de même (J6a) chaque libération d'un navire figé ; les contacts et les figeages se recalculent. Les ordres initiaux du scénario, que le journal contient aussi (pas 0), sont redéposés après ceux de
+   la session ; de même (J6a) chaque libération d'un navire figé ; les contacts et les figeages se recalculent. Une
+   session antérieure à la 0.15.1 (version notée dans session.json) se rejoue sans la règle des propulseurs alimentés
+   seulement dans le mode requis de la machine (`propulseurs_lateraux.ignorer_mode_requis`), absente alors ; ses
+   ordres « propulseurs_en_service » (nombre en service, J6a) sont relus par le monde. Les ordres initiaux du scénario, que le journal contient aussi (pas 0), sont redéposés après ceux de
    l'exercice : redonner les mêmes valeurs ne change rien ;
 4. à chaque ligne de trace_etats.csv (état de départ, chaque seconde, état final), l'état rejoué est mis en ligne de
    la même façon (`journaux.lignes_trace`) et comparé colonne à colonne, empreinte SHA-256 de l'état complet comprise,
@@ -62,6 +65,7 @@ from pathlib import Path
 from typing import Any, Iterable, Sequence
 
 import pytheas  # fixe OPENBLAS_NUM_THREADS avant l'import de numpy (§ 4.8)
+from pytheas.serveur.physique.propulseurs_lateraux import ignorer_mode_requis
 from pytheas.serveur.journaux import (
     ANOMALIES, COLONNES_NON_REJOUEES, COLONNES_TRACE, DOSSIER_SESSIONS, ORDRES, SESSION, TRACE, empreinte_code,
     empreinte_fichier, lignes_trace,
@@ -72,11 +76,26 @@ TRACE_FINE = "trace_fine.csv"
 DERNIERE = "derniere"              # désigne la session la plus récente
 COLONNES_AFFICHEES = 8             # colonnes en écart détaillées au plus dans le compte rendu
 # Genres des lignes de journal_ordres.jsonl ; J7 : feux (redéposés), signal et vue (événements des cabines, lus sans
-# effet sur le monde).
+# effet sur le monde) ; 0.15.1 : marques de jour et réglages du pilote automatique (redéposés).
 GENRES_CABINES = ("signal", "vue")
-GENRES_JOURNAL = ("ordres", "environnement", "liberation", "feux", *GENRES_CABINES)
+GENRES_JOURNAL = ("ordres", "environnement", "liberation", "feux", *GENRES_CABINES, "marques", "pilote")
 
 IDENTIQUE, ECART, ILLISIBLE, EXCEPTION_REPRODUITE = 0, 1, 2, 3
+# 0.15.1 : première version où les propulseurs n'ont de puissance que dans le mode requis de la machine.
+VERSION_MODE_REQUIS = (0, 15, 1)
+
+
+def version_avant(version: Any, reference: tuple[int, ...]) -> bool:
+    """Vrai si `version` (« 0.15.0 », version de Pytheas notée dans session.json) précède `reference`. Une version
+    absente ou illisible n'est pas réputée antérieure : le rejeu suit alors le code courant (et le signale déjà par
+    ses avertissements de version)."""
+    if not isinstance(version, str):
+        return False
+    try:
+        numeros = tuple(int(partie) for partie in version.split("+")[0].split(".")[:3])
+    except ValueError:
+        return False
+    return numeros < reference
 
 
 class ErreurRejeu(Exception):
@@ -195,6 +214,12 @@ def _lire_journal(chemin: Path, avertissements: list[str]) -> list[dict[str, Any
                 corps = (entree["navire"], entree["feux"])
             elif entree["genre"] in GENRES_CABINES:        # J7 : signal, vue : lus, sans effet sur le monde
                 corps = (entree["navire"], {})
+            elif entree["genre"] == "marques":             # 0.15.1 : marques de jour, redéposées
+                corps = (entree["navire"], {"marques": entree["marques"]})
+                if not isinstance(entree["marques"], str):
+                    raise ValueError("marques invalides")
+            elif entree["genre"] == "pilote":              # 0.15.1 : réglages du pilote, redéposés
+                corps = (entree["navire"], entree["reglage"])
             else:
                 corps = ("", entree["reglages"])
             if not (isinstance(corps[0], str) and isinstance(corps[1], dict)):
@@ -372,6 +397,12 @@ def rejouer(session: Session, jusqu_au_pas: int | None = None, chaque_pas: bool 
     # 0.13.2 : les ordres remis à zéro à une libération sont dans le journal, redéposés comme les autres ; le monde ne
     # les remet pas à zéro de lui-même (une session de la 0.13.0 ou de la 0.13.1 n'en a pas, et se rejoue telle quelle).
     monde.remise_a_zero_liberation = False
+    # 0.15.1 : propulseurs alimentés seulement dans le mode requis de la machine (E-Flexer : mode manœuvre) ; une
+    # session enregistrée avant (version de Pytheas notée dans session.json) l'a été sans cette règle, et se rejoue
+    # sans elle.
+    if version_avant(d.get("pytheas"), VERSION_MODE_REQUIS):
+        for navire in exercice.navires.values():
+            ignorer_mode_requis(navire.modele)
     if monde.dt != float(d["dt"]):
         raise ErreurRejeu(f"pas de la session {d['dt']} s, pas de l'exercice reconstruit {monde.dt} s")
 
@@ -432,6 +463,10 @@ def rejouer(session: Session, jusqu_au_pas: int | None = None, chaque_pas: bool 
                     monde.regler_feux(entree["navire"], entree["feux"], noms_feux(exercice.navires[entree["navire"]]))
                 elif entree["genre"] in GENRES_CABINES:
                     pass
+                elif entree["genre"] == "marques":
+                    monde.regler_marques(entree["navire"], entree["marques"])
+                elif entree["genre"] == "pilote":
+                    monde.regler_pilote(entree["navire"], entree["reglage"])
                 else:
                     monde.regler_environnement(ReglagesEnvironnement(**entree["reglages"]))
             try:

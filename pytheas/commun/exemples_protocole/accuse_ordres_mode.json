@@ -5,6 +5,7 @@
     "environnement": null,
     "feux": null,
     "id": 40.0,
+    "marques": null,
     "navire": null,
     "ordres": {
       "mode_babord": 0.0,
@@ -12,6 +13,7 @@
       "pas_babord": -0.6,
       "pas_tribord": -0.6
     },
+    "pilote": null,
     "type": "accuse"
   }
 }

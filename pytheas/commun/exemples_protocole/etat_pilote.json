@@ -1,0 +1,19 @@
+{
+  "description": "0.15.1 : état du pilote envoyé par le serveur aux fenêtres du navire (virage en cours vers le 030)",
+  "trame": "{\"type\":\"etat_pilote\",\"navire\":\"eflexer\",\"pilote\":{\"mode\":\"cap\",\"cap\":0.5236,\"gain\":1.5,\"contre_barre\":3.0,\"limite\":0.349066,\"taux_max\":0.008727,\"ecart_alarme\":0.174533,\"alarme\":false,\"virage\":true}}",
+  "lu": {
+    "navire": "eflexer",
+    "pilote": {
+      "alarme": false,
+      "cap": 0.5236,
+      "contre_barre": 3.0,
+      "ecart_alarme": 0.174533,
+      "gain": 1.5,
+      "limite": 0.349066,
+      "mode": "cap",
+      "taux_max": 0.008727,
+      "virage": true
+    },
+    "type": "etat_pilote"
+  }
+}

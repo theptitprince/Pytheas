@@ -233,7 +233,10 @@ def essai_E5_3(navire: str):
 
 # --- E5-4 : passage en chenal dans la zone d'essai ------------------------------------------------------------------------
 def _derouler(scenario: str, duree: float):
-    from pytheas.serveur.publication import message_etat, prendre_instantane
+    """Relevés de l'état publié toutes les secondes ; 0.15.1 : la sonde au milieu et le squat ne sont plus publiés
+    (sondeur à deux transducteurs, « sondes ») : ils sont ajoutés aux relevés tels que le serveur les calcule
+    (`petits_fonds.grandeurs_fond`, même appel que la publication), au centimètre, clés « sonde » et « squat »."""
+    from pytheas.serveur.publication import _vitesse_surface, message_etat, prendre_instantane
     from pytheas.serveur.scenario.exercice import charger_exercice
 
     exercice = charger_exercice(scenario)
@@ -243,7 +246,19 @@ def _derouler(scenario: str, duree: float):
     for k in range(pas):
         monde.avancer()
         if k % 50 == 49:
-            releves.append(message_etat(exercice, prendre_instantane(monde), False, 1.0, 0.0)["navires"][0])
+            instantane = prendre_instantane(monde)
+            releve = dict(message_etat(exercice, instantane, False, 1.0, 0.0)["navires"][0])
+            nom = releve["nom"]
+            navire = exercice.navires[nom]
+            etat = instantane.etats[nom]
+            env, _ = monde.environnement(nom, etat, instantane.numero_pas, instantane.environnement)
+            vitesse = _vitesse_surface(env, etat, navire.modele)
+            fond = pf.grandeurs_fond(env.hauteurs_eau, vitesse, 0.0, float(navire.donnees["dimensions"]["d"]),
+                                     pf.coefficient_bloc(navire.donnees))
+            releve["sonde"] = round(fond["sonde"], 2)
+            if round(fond["squat"], 2) != 0.0:
+                releve["squat"] = round(fond["squat"], 2)
+            releves.append(releve)
     return exercice, releves
 
 
@@ -264,10 +279,10 @@ def essai_E5_4():
         Mesure(f"KVLCC2 dans le chenal dragué, {_n(DUREE_CHENAL / 60.0, 0)} min barre à zéro : écart à l'axe maximal",
                f"{_n(n_max, 1)} m", f"< {_n(demi_largeur, 0)} m (demi-largeur au plafond)", "reste dans le chenal",
                n_max < demi_largeur),
-        Mesure("sonde publiée (min ; max)", f"{_n(min(sondes), 2)} ; {_n(max(sondes), 2)} m",
+        Mesure("sonde au milieu (min ; max)", f"{_n(min(sondes), 2)} ; {_n(max(sondes), 2)} m",
                f"{_n(chenal.cote, 1)} m (cote de dragage)", "±0,01 m",
                all(abs(s - chenal.cote) <= 0.01 for s in sondes)),
-        Mesure(f"squat publié à {_n(V, 2)} nœuds", f"{_n(dernier.get('squat'), 2)} m", f"{_n(attendu, 2)} m (Barrass)",
+        Mesure(f"squat calculé par le serveur à {_n(V, 2)} nœuds", f"{_n(dernier.get('squat'), 2)} m", f"{_n(attendu, 2)} m (Barrass)",
                "au centimètre", dernier.get("squat") == attendu),
         Mesure("plus petite hauteur sous quille publiée", f"{_n(hsq_min, 2)} m", "> 0", "pas d'échouage",
                hsq_min > 0.0),

@@ -5,12 +5,14 @@
     "environnement": null,
     "feux": null,
     "id": 22.0,
+    "marques": null,
     "navire": null,
     "ordres": {
       "propulseur_etrave": 1.0,
       "regime_babord": 1.5,
       "regime_tribord": 0.0
     },
+    "pilote": null,
     "type": "accuse"
   }
 }

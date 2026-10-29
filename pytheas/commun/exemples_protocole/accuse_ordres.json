@@ -5,11 +5,13 @@
     "environnement": null,
     "feux": null,
     "id": 12.0,
+    "marques": null,
     "navire": null,
     "ordres": {
       "barre": 0.610865238198,
       "regime": 1.2285
     },
+    "pilote": null,
     "type": "accuse"
   }
 }

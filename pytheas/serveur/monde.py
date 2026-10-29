@@ -48,6 +48,8 @@ de l'atmosphère, proportionnel à 1/V (loi de Koschmieder : σ = −ln 0,05 / V
 s'ajoutent ou se retirent des particules, au lieu de ne s'installer qu'en fin de rampe (une rampe linéaire sur V
 passerait 10 milles → 200 m presque toute la rampe au-dessus d'un mille). Rampe propre (`RampeVisibilite`), comme le
 vent et le courant ; sans réglage de visibilité, rien ne change.
+Météo visuelle (0.15.1) : couverture du ciel et pluie (`ReglagesEnvironnement.nuages`, `pluie`, 0 à 1), sans effet sur
+la physique ; rampe linéaire de RAMPE_ENVIRONNEMENT_S s chacune (`RampeScalaire`), comme la visibilité.
 
 L'heure de simulation vaut numero_pas × dt : elle ne dérive pas par accumulation d'arrondis.
 
@@ -75,6 +77,23 @@ garde ses feux et en reçoit les ordres (feux d'un navire échoué). Événement
 (signal sonore, point de vue de la vue extérieure, relayés par le serveur réseau) dépose un événement, journalisé au
 début du pas suivant dans `journal_cabines` (pas, événement), dans l'ordre des autres journaux ; sans effet sur le
 monde, le rejeu ne le redépose pas.
+Marques de jour (0.15.1) : `regler_marques` dépose les marques hissées (chaîne de lettres, de haut en bas, "" : aucune),
+appliquées au début du pas suivant comme les feux (après eux) : `EtatNavire.discrets["marques"]` (absent : aucune),
+`journal_marques` (pas, navire, marques), redéposées par le rejeu ; aucun effet sur la physique.
+Pilote automatique (0.15.1 ; `pytheas.serveur.pilote`) : `regler_pilote` dépose un réglage retenu (borné par
+`pilote.borner_reglage`), appliqué au début du pas suivant, après les marques et avant les ordres du pas, et journalisé
+dans `journal_pilote` (pas, navire, réglage), redéposé par le rejeu. L'état du pilote vit dans
+`EtatNavire.discrets["pilote"]` (absent tant qu'aucun réglage n'a été donné : manuel). Un ordre de barre (« barre » ou
+« barre_<nom> ») appliqué au navire, y compris la remise à zéro d'une libération, remet le pilote en manuel. Puis, pour
+chaque navire non figé dont le pilote n'est pas en manuel, la barre du pilote (`pilote.pas_pilote`, sur l'état de début
+de pas, cap vrai par la convergence `convergence(n, e)` posée par l'exercice) devient l'ordre de barre du navire
+(développé par safran nommé), sans entrer dans `journal` : le rejeu la recalcule. Sans réglage du pilote, le monde
+calcule exactement comme en 0.15.0.
+Propulseurs d'étrave (0.15.1, demandes d'ETDEL) : `_appliquer` garde un seul des deux ordres de propulseurs en service,
+le dernier reçu : « propulseurs_choisis » (masque, au choix) ou « propulseurs_en_service » (nombre, J6a, relu des
+journaux anciens) ; le regroupement est celui de `commandes.regrouper_propulseurs`. L'alimentation des propulseurs dans
+le seul mode requis de la machine (E-Flexer : mode manœuvre) est une règle du module propulseurs_lateraux, fonction des
+ordres en cours : rien de plus dans le monde ; le rejeu la lève pour une session antérieure à la 0.15.1.
 Trafic et vectorisation multi-navires viendront avec leurs jalons.
 """
 
@@ -86,11 +105,15 @@ import threading
 from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping
 
-from pytheas.commun.protocole import angle_0_2pi
+from pytheas.commun.protocole import COMMANDE_CHOIX_PROPULSEURS, COMMANDE_EN_SERVICE, PREFIXE_BARRE, angle_0_2pi
 from pytheas.commun.types import Commandes, EnvironnementLocal, EtatNavire, ReglagesEnvironnement
 from pytheas.serveur.commandes import developper, familles_modele, ordres_a_zero, regrouper_propulseurs
 from pytheas.serveur.feux_navire import appliquer_feux
 from pytheas.serveur.integrateur import ModeleNavire, pas_rk4
+from pytheas.serveur.pilote import (
+    MODE_PILOTE_MANUEL, Mesures, ParametresPilote, pas_pilote, pilote_initial, regler as regler_pilote_etat,
+    reprendre_manuel,
+)
 
 PAS_NOMINAL = 0.02  # s : pas fixe de 20 ms (§ 4.8)
 # s de temps simulé : durée de la rampe d'un réglage d'environnement accepté (choix d'ETDEL du 27/10/2026).
@@ -188,6 +211,28 @@ class RampeVisibilite:
         return 1.0 / (1.0 / self.depart + (1.0 / self.cible - 1.0 / self.depart) * f)
 
 
+@dataclass(frozen=True)
+class RampeScalaire:
+    """Rampe linéaire d'une grandeur sans effet physique (0.15.1 : nuages, pluie), de `depart` au pas `pas_debut` à
+    `cible` au pas `pas_debut + nombre_pas`. Immuable."""
+
+    pas_debut: int
+    nombre_pas: int
+    depart: float
+    cible: float
+
+    def finie(self, numero_pas: int) -> bool:
+        return numero_pas - self.pas_debut >= self.nombre_pas
+
+    def valeur(self, numero_pas: int) -> float:
+        k = numero_pas - self.pas_debut
+        if k <= 0:
+            return self.depart
+        if k >= self.nombre_pas:
+            return self.cible
+        return self.depart + (self.cible - self.depart) * (k / self.nombre_pas)
+
+
 def _vent(reglages: ReglagesEnvironnement) -> tuple[float, float]:
     return reglages.vent_vitesse, reglages.vent_direction
 
@@ -197,16 +242,20 @@ def _courant(reglages: ReglagesEnvironnement) -> tuple[float, float]:
 
 
 def reglages_effectifs(cible: ReglagesEnvironnement, rampe_vent: Rampe | None, rampe_courant: Rampe | None,
-                       numero_pas: int, rampe_visibilite: RampeVisibilite | None = None) -> ReglagesEnvironnement:
-    """Vent, courant et visibilité effectifs au pas `numero_pas` : la cible elle-même (même objet) sans rampe en cours
-    à ce pas, sinon la valeur de chaque rampe (la cible pour une grandeur sans rampe)."""
-    if (rampe_vent is None or rampe_vent.finie(numero_pas)) and (rampe_courant is None
-                                                                 or rampe_courant.finie(numero_pas))             and (rampe_visibilite is None or rampe_visibilite.finie(numero_pas)):
+                       numero_pas: int, rampe_visibilite: RampeVisibilite | None = None,
+                       rampe_nuages: RampeScalaire | None = None,
+                       rampe_pluie: RampeScalaire | None = None) -> ReglagesEnvironnement:
+    """Vent, courant, visibilité, nuages et pluie effectifs au pas `numero_pas` : la cible elle-même (même objet) sans
+    rampe en cours à ce pas, sinon la valeur de chaque rampe (la cible pour une grandeur sans rampe)."""
+    rampes = (rampe_vent, rampe_courant, rampe_visibilite, rampe_nuages, rampe_pluie)
+    if all(rampe is None or rampe.finie(numero_pas) for rampe in rampes):
         return cible
     vent = _vent(cible) if rampe_vent is None else rampe_vent.valeur(numero_pas)
     courant = _courant(cible) if rampe_courant is None else rampe_courant.valeur(numero_pas)
     visibilite = cible.visibilite if rampe_visibilite is None else rampe_visibilite.valeur(numero_pas)
-    return ReglagesEnvironnement(vent[0], vent[1], courant[0], courant[1], visibilite)
+    nuages = cible.nuages if rampe_nuages is None else rampe_nuages.valeur(numero_pas)
+    pluie = cible.pluie if rampe_pluie is None else rampe_pluie.valeur(numero_pas)
+    return ReglagesEnvironnement(vent[0], vent[1], courant[0], courant[1], visibilite, nuages, pluie)
 
 
 @dataclass
@@ -226,6 +275,8 @@ class Monde:
     rampe_vent: Rampe | None = None
     rampe_courant: Rampe | None = None
     rampe_visibilite: RampeVisibilite | None = None          # J12a
+    rampe_nuages: RampeScalaire | None = None                # 0.15.1
+    rampe_pluie: RampeScalaire | None = None
     # J6a : examinateur des contacts (`contacts.ControleurContacts`, None : aucun), événements de contact, libérations
     # journalisées (pas, navire) et en attente du pas suivant.
     contacts: Any = None
@@ -239,6 +290,15 @@ class Monde:
     journal_feux: list[tuple[int, str, dict]] = field(default_factory=list)
     journal_cabines: list[tuple[int, dict]] = field(default_factory=list)
     _feux_en_attente: list[tuple[str, dict, tuple]] = field(default_factory=list, repr=False)
+    # 0.15.1 : marques de jour journalisées (pas, navire, marques) et en attente (navire, marques) ; réglages du pilote
+    # journalisés (pas, navire, réglage) et en attente ; paramètres du pilote de chaque navire et convergence des
+    # méridiens γ(n, e) (rad, posées par l'exercice ; None : 0).
+    journal_marques: list[tuple[int, str, str]] = field(default_factory=list)
+    journal_pilote: list[tuple[int, str, dict]] = field(default_factory=list)
+    parametres_pilote: dict[str, ParametresPilote] = field(default_factory=dict)
+    convergence: Callable[[float, float], float] | None = None
+    _marques_en_attente: list[tuple[str, str]] = field(default_factory=list, repr=False)
+    _pilote_en_attente: list[tuple[str, dict]] = field(default_factory=list, repr=False)
     _cabines_en_attente: list[dict] = field(default_factory=list, repr=False)
     _en_attente: list[tuple[str, dict]] = field(default_factory=list, repr=False)
     _environnement_en_attente: list[ReglagesEnvironnement] = field(default_factory=list, repr=False)
@@ -293,6 +353,54 @@ class Monde:
         with self._verrou_environnement:
             self._feux_en_attente.append((navire, {nom: float(valeur) for nom, valeur in feux.items()}, tuple(noms)))
 
+    def regler_marques(self, navire: str, marques: str) -> None:
+        """0.15.1 : marques de jour hissées (lettres de haut en bas, "" : aucune ; vérifiées par le serveur réseau),
+        appliquées au début du prochain pas et journalisées avec son numéro. Appelable depuis un autre thread ;
+        KeyError pour un navire inconnu."""
+        if navire not in self.modeles:
+            raise KeyError(f"navire inconnu : {navire}")
+        with self._verrou_environnement:
+            self._marques_en_attente.append((navire, str(marques)))
+
+    def marques(self, navire: str) -> str:
+        """0.15.1 : marques de jour hissées ("" : aucune)."""
+        return str(self.etats[navire].discrets.get("marques", ""))
+
+    def regler_pilote(self, navire: str, reglage: Mapping[str, Any]) -> None:
+        """0.15.1 : réglage retenu du pilote automatique (`pilote.borner_reglage`), appliqué au début du prochain pas et
+        journalisé avec son numéro. Appelable depuis un autre thread ; KeyError pour un navire inconnu ou sans
+        paramètres de pilote."""
+        if navire not in self.modeles or navire not in self.parametres_pilote:
+            raise KeyError(f"navire inconnu ou sans pilote : {navire}")
+        with self._verrou_environnement:
+            self._pilote_en_attente.append((navire, dict(reglage)))
+
+    def pilote(self, navire: str) -> dict:
+        """0.15.1 : état du pilote du navire (manuel, réglages par défaut, tant qu'aucun réglage n'a été donné)."""
+        etat = self.etats[navire].discrets.get("pilote")
+        return dict(etat) if etat is not None else pilote_initial(self.parametres_pilote[navire])
+
+    def mesures_pilote(self, navire: str, etat: EtatNavire | None = None) -> Mesures:
+        """0.15.1 : mesures du pilote sur l'état `etat` (par défaut l'état courant) : cap vrai (cap grille + γ), r, u,
+        barre réelle moyenne des safrans."""
+        etat = self.etats[navire] if etat is None else etat
+        n, e, psi_g = float(etat.eta[0]), float(etat.eta[1]), float(etat.eta[5])
+        gamma = 0.0 if self.convergence is None else float(self.convergence(n, e))
+        variables = self.modeles[navire].variables
+        barres = [float(etat.actionneurs[i]) for i, nom in enumerate(variables) if nom.startswith("barre_reelle_")]
+        barre = sum(barres) / len(barres) if barres else 0.0
+        return Mesures(angle_0_2pi(psi_g + gamma), float(etat.nu[5]), float(etat.nu[0]), barre)
+
+    def _ecrire_discret(self, navire: str, cle: str, valeur: Any) -> None:
+        """Un état discret du navire remplacé (None : retiré), dans un nouvel EtatNavire."""
+        etat = self.etats[navire]
+        discrets = dict(etat.discrets)
+        if valeur is None:
+            discrets.pop(cle, None)
+        else:
+            discrets[cle] = valeur
+        self.etats[navire] = EtatNavire(etat.eta, etat.nu, etat.actionneurs, discrets, etat.aleas)
+
     def noter_cabine(self, evenement: Mapping[str, Any]) -> None:
         """J7 : événement d'une cabine (signal sonore, point de vue), journalisé au début du prochain pas ; sans effet
         sur le monde. Appelable depuis un autre thread."""
@@ -320,7 +428,7 @@ class Monde:
         À appeler dans le thread qui fait avancer le monde (ou quand il est arrêté)."""
         pas = self.numero_pas if numero_pas is None else numero_pas
         return reglages_effectifs(self.reglages_environnement, self.rampe_vent, self.rampe_courant, pas,
-                                  self.rampe_visibilite)
+                                  self.rampe_visibilite, self.rampe_nuages, self.rampe_pluie)
 
     def reglages_retenus(self) -> ReglagesEnvironnement:
         """Cible retenue : le dernier réglage déposé (accepté au prochain pas) s'il y en a, sinon la cible en
@@ -346,6 +454,12 @@ class Monde:
             depart = effectifs.visibilite
             self.rampe_visibilite = (None if depart == cible.visibilite
                                      else RampeVisibilite(pas, self.nombre_pas_rampe, depart, cible.visibilite))
+        for grandeur in ("nuages", "pluie"):          # 0.15.1
+            nouvelle = getattr(cible, grandeur)
+            if nouvelle != getattr(en_vigueur, grandeur):
+                depart = getattr(effectifs, grandeur)
+                setattr(self, f"rampe_{grandeur}", None if depart == nouvelle
+                        else RampeScalaire(pas, self.nombre_pas_rampe, depart, nouvelle))
         self.reglages_environnement = cible
 
     def _clore_rampes(self, pas: int) -> None:
@@ -356,6 +470,10 @@ class Monde:
             self.rampe_courant = None
         if self.rampe_visibilite is not None and self.rampe_visibilite.finie(pas):
             self.rampe_visibilite = None
+        for grandeur in ("nuages", "pluie"):
+            rampe = getattr(self, f"rampe_{grandeur}")
+            if rampe is not None and rampe.finie(pas):
+                setattr(self, f"rampe_{grandeur}", None)
 
     def avancer(self) -> None:
         """Un pas de simulation pour tous les navires."""
@@ -376,6 +494,8 @@ class Monde:
         with self._verrou_environnement:
             feux, self._feux_en_attente = self._feux_en_attente, []
             cabines, self._cabines_en_attente = self._cabines_en_attente, []
+            marques, self._marques_en_attente = self._marques_en_attente, []
+            pilotes, self._pilote_en_attente = self._pilote_en_attente, []
         for navire, ordre, noms in feux:              # J7 : feux de navigation, figé ou non
             etat = self.etats[navire]
             discrets = dict(etat.discrets)
@@ -384,11 +504,19 @@ class Monde:
             self.journal_feux.append((self.numero_pas, navire, ordre))
         for evenement in cabines:
             self.journal_cabines.append((self.numero_pas, evenement))
+        for navire, hissees in marques:              # 0.15.1 : marques de jour, figé ou non
+            self._ecrire_discret(navire, "marques", hissees or None)
+            self.journal_marques.append((self.numero_pas, navire, hissees))
+        for navire, reglage in pilotes:              # 0.15.1 : réglages du pilote automatique
+            nouveau = regler_pilote_etat(self.pilote(navire), reglage, self.mesures_pilote(navire))
+            self._ecrire_discret(navire, "pilote", nouveau)
+            self.journal_pilote.append((self.numero_pas, navire, dict(reglage)))
         for navire, ordres in self._en_attente:
             if "fige" in self.etats[navire].discrets:
                 continue                      # navire figé : ordres ignorés, ni appliqués ni journalisés (J6a)
             self._appliquer(navire, ordres)
         self._en_attente.clear()
+        self._piloter()
         with self._verrou_environnement:
             deposes, self._environnement_en_attente = self._environnement_en_attente, []
         for reglages in deposes:
@@ -416,12 +544,38 @@ class Monde:
         self.numero_pas += 1
 
     def _appliquer(self, navire: str, ordres: Mapping[str, float]) -> None:
-        """Ordres appliqués au pas courant (fusionnés avec ceux en cours, propulseurs regroupés) et journalisés."""
+        """Ordres appliqués au pas courant (fusionnés avec ceux en cours, propulseurs regroupés) et journalisés ;
+        0.15.1 : un ordre de barre remet le pilote automatique en manuel."""
         commandes = self.commandes[navire].avec(ordres)
+        # 0.15.1 : choix des propulseurs en service (masque) ou nombre en service (J6a, journaux anciens) : le dernier
+        # reçu l'emporte, l'autre est retiré des ordres en cours.
+        for recue, retiree in ((COMMANDE_CHOIX_PROPULSEURS, COMMANDE_EN_SERVICE),
+                               (COMMANDE_EN_SERVICE, COMMANDE_CHOIX_PROPULSEURS)):
+            if recue in ordres and retiree in commandes.ordres:
+                commandes = Commandes({c: v for c, v in commandes.ordres.items() if c != retiree})
         # J6a : commande commune des propulseurs d'étrave (propulseurs hors service ramenés à 0).
         regroupes = regrouper_propulseurs(self.modeles[navire], commandes.ordres)
         self.commandes[navire] = commandes if regroupes is commandes.ordres else Commandes(regroupes)
         self.journal.append(EntreeJournal(self.numero_pas, navire, ordres))
+        pilote = self.etats[navire].discrets.get("pilote")
+        if pilote is not None and pilote["mode"] != MODE_PILOTE_MANUEL and any(
+                commande == "barre" or commande.startswith(PREFIXE_BARRE) for commande in ordres):
+            self._ecrire_discret(navire, "pilote", reprendre_manuel(pilote))
+
+    def _piloter(self) -> None:
+        """0.15.1 : barre du pilote automatique de chaque navire non figé qui n'est pas en manuel, posée comme ordre de
+        barre (non journalisé : recalculé au rejeu) ; nouvel état du pilote."""
+        for navire in self.modeles:
+            etat = self.etats[navire]
+            pilote = etat.discrets.get("pilote")
+            if pilote is None or pilote["mode"] == MODE_PILOTE_MANUEL or "fige" in etat.discrets:
+                continue
+            barre, nouveau = pas_pilote(pilote, self.parametres_pilote[navire], self.mesures_pilote(navire, etat),
+                                        self.dt)
+            self._ecrire_discret(navire, "pilote", nouveau)
+            if barre is not None:
+                ordres = developper({"barre": float(barre)}, familles_modele(self.modeles[navire]))
+                self.commandes[navire] = self.commandes[navire].avec(ordres)
 
     # --- Sauvegarde et restauration (retour arrière, prédicteur) ------------------------------
     def instantane(self) -> dict:
@@ -431,9 +585,13 @@ class Monde:
             liberations_en_attente = list(self._liberations_en_attente)
         with self._verrou_environnement:
             feux_en_attente = copy.deepcopy(self._feux_en_attente)
+            marques_en_attente = list(self._marques_en_attente)
+            pilote_en_attente = copy.deepcopy(self._pilote_en_attente)
         return {
             "liberations_en_attente": liberations_en_attente,
             "feux_en_attente": feux_en_attente,
+            "marques_en_attente": marques_en_attente,
+            "pilote_en_attente": pilote_en_attente,
             "numero_pas": self.numero_pas,
             "etats": {nom: etat.copie() for nom, etat in self.etats.items()},
             "commandes": dict(self.commandes),
@@ -442,6 +600,8 @@ class Monde:
             "rampe_vent": self.rampe_vent,                               # immuables
             "rampe_courant": self.rampe_courant,
             "rampe_visibilite": self.rampe_visibilite,
+            "rampe_nuages": self.rampe_nuages,
+            "rampe_pluie": self.rampe_pluie,
             "environnement_en_attente": environnement_en_attente,
         }
 
@@ -454,11 +614,17 @@ class Monde:
         self.rampe_vent = instantane["rampe_vent"]
         self.rampe_courant = instantane["rampe_courant"]
         self.rampe_visibilite = instantane.get("rampe_visibilite")
+        self.rampe_nuages = instantane.get("rampe_nuages")
+        self.rampe_pluie = instantane.get("rampe_pluie")
         with self._verrou_environnement:
             self._environnement_en_attente = list(instantane["environnement_en_attente"])
             self._liberations_en_attente = list(instantane.get("liberations_en_attente", ()))
             self._feux_en_attente = copy.deepcopy(list(instantane.get("feux_en_attente", ())))
+            self._marques_en_attente = list(instantane.get("marques_en_attente", ()))
+            self._pilote_en_attente = copy.deepcopy(list(instantane.get("pilote_en_attente", ())))
         self.journal_feux = [entree for entree in self.journal_feux if entree[0] < self.numero_pas]
+        self.journal_marques = [entree for entree in self.journal_marques if entree[0] < self.numero_pas]
+        self.journal_pilote = [entree for entree in self.journal_pilote if entree[0] < self.numero_pas]
         self.journal_cabines = [entree for entree in self.journal_cabines if entree[0] < self.numero_pas]
         self.journal = [entree for entree in self.journal if entree.numero_pas < self.numero_pas]
         self.journal_liberations = [entree for entree in self.journal_liberations if entree[0] < self.numero_pas]

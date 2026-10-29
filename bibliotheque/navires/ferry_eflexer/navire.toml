@@ -233,6 +233,12 @@ mode_defaut = "manoeuvre"
 # Pas symétrique (0.13.1, observation ETDEL du 28/10/2026 : « en vrai, le pas va de 0 a 100 en manoeuvre ») : levier
 # −x → pas −x·P_D_max ; remplace −0,62 (ESTIME, note J4 § 5.4). Note docs/recherches/eflexer_pas_symetrique.md.
 pas_arriere_levier = -1.0      # observation ETDEL (pas arrière maximal en mode manœuvre, fraction de P_D_max)
+# 0.15.1, observation ETDEL : « les propulseurs ne peuvent pas fonctionner si on n'est pas en mode manœuvre (production
+# d'électricité en mode manœuvre) ». Les propulseurs d'étrave sont alimentés par les générateurs attelés, qui ne
+# produisent qu'au régime constant du mode manœuvre ; ESTIME pour ce navire (installation électrique non publiée) :
+# propulseurs alimentés seulement quand toutes les lignes sont en mode manœuvre ; en mode combiné, poussée ramenée à zéro
+# (montée temps_montee_s de [[propulseurs]]), l'ordre commun restant enregistré. Module propulseurs_lateraux.
+propulseurs_mode_requis = "manoeuvre"
 # Combinateur (ESTIME, note § 5.2) : levier de −1 à +1 ; régime d'arbre (fraction) et pas (fraction de P_D_max).
 #   0 : 70 % (régime minimal MaK en combinateur, LU), pas nul (Stop : poussée nulle au point fixe) ;
 #   0 → 0,3 : 70 %, « pas d'abord » (Isle of Arran, MAIB 13/2010) jusqu'au pas qui absorbe 14,3 % de la puissance à 70 %
@@ -595,6 +601,13 @@ a = 0.116
 b_par_deg = 0.005              # 1/°
 J_xx_sur_I_xx = 0.0            # k_xx est le rayon apparent du ferry de référence (masse ajoutée comprise)
 
+[sondeur]
+# 0.15.1 : transducteurs du sondeur (onglet Sondeur du conning : profondeur à l'avant et à l'arrière). ESTIME, faute du
+# plan d'installation : au quart avant et au quart arrière de Lpp (±Lpp/4), dans le plan diamétral, au ras de la
+# quille (le sondeur mesure la distance du transducteur au fond). m depuis le milieu de Lpp, > 0 vers l'avant.
+x_avant = 50.625
+x_arriere = -50.625
+
 [postes_de_vue]
 # J12a : yeux de l'officier sur la passerelle, vue 3D. ESTIME (tout le contenu de cette section et de [silhouette]) :
 # aucun plan d'ensemble ouvert. Hypothèses : timonerie à l'avant des superstructures, elles-mêmes sur la moitié avant
@@ -617,6 +630,15 @@ x_plage_avant = 95.0           # m
 hauteur_plage_avant = 15.8     # m au-dessus de la flottaison
 x_plage_arriere = -97.0        # m
 hauteur_plage_arriere = 15.8   # m au-dessus de la flottaison
+# 0.15.1 (demande d'ETDEL) : points de vue au bordé des plages, bâbord et tribord, à la place du point dans
+# l'axe : homme debout contre le pavois, à l'écart des apparaux. ESTIME : yeux 0,3 m en dedans du bordé (pavois et
+# sa lisse, homme appuyé ; choix d'affichage), à la demi-largeur au livet de la coque du modèle 3D (Phileas,
+# navires3d/coque.gd) : 11,49 m à x = 91,5 m, 13,20 m à x = −97,0 m.
+# Avant : chaumard du pavois de x = 93,0 à 94,7 m : point au bordé 1,5 m sur son arrière, x = 91,5 m.
+x_borde_plage_avant = 91.5     # m
+y_borde_plage_avant = 11.2     # m, bâbord à −y, tribord à +y
+x_borde_plage_arriere = -97.0  # m
+y_borde_plage_arriere = 12.9   # m
 
 [silhouette]
 # J12a : forme simple de la vue 3D (ESTIME, voir [postes_de_vue]).
@@ -629,33 +651,51 @@ chateau_avant = 80.0           # m
 chateau_hauteur = 17.3         # m au-dessus de la coque (H_BR − franc-bord)
 
 [apparence]
-# J8 (0.15.0) : livrée du modèle 3D (phileas/navires3d), sans effet sur la physique. Compagnie et nom INVENTÉS (règle 10
-# du cahier : aucun nom, logo ni livrée de compagnie réelle ; recherche du 29/10/2026 : ni « Aubemer » ni « Alcyane »
-# ne désignent une compagnie ou un navire connus). Couleurs : choix de livrée, voisine de celles des rouliers de la
-# Manche (coque bleu nuit, superstructures blanches), avec la bande turquoise et le soleil orange de la compagnie
-# inventée. Couleurs en « #rrggbb » ; hauteurs en m au-dessus de la flottaison. Clés : phileas/navires3d/livree.gd.
+# Livrée du modèle 3D (phileas/navires3d, docs/recherches/j8_navires_3d.md § 4), sans effet sur la physique.
+# 0.15.1 (demandes d'ETDEL) : aucun nom de navire ni de compagnie, aucun port d'attache, aucun logo, aucun texte ; « on
+# rajoute des bandes de couleur ondulées sur l'E-Flexer qui rappellent Stena, pour remplacer le texte Stena » et « du
+# vert, du bleu, du rouge, sur une plus grande partie du bordé » : coque blanche, bas de coque bleu sous un filet blanc
+# et un filet rouge, antisalissure rouge ; grandes formes ondulées bleues au milieu et vers l'arrière (à peu près la
+# place et la masse du texte réel), longues vagues vertes à l'avant et à l'arrière jusqu'à la courbe arrière (dessin
+# propre, vagues_livree.gdshaderinc, sans copier le tracé réel) ; toit bleu (aire d'hélitreuillage verte) ; cheminée
+# rouge et bleue ; salissures légères (règle 10 du cahier : rien qui reproduise une marque). Couleurs en « #rrggbb » ;
+# hauteurs en m au-dessus de la flottaison, abscisses en m depuis le milieu de Lpp (avant positif). Clés :
+# phileas/navires3d/livree.gd.
 gabarit = "ferry_eflexer"
-nom_peint = "ALCYANE"
-port_attache = "DUNKERQUE"
-compagnie = "Aubemer Ferries"
-inscription_coque = "AUBEMER"
-logo = "soleil_vagues"
-couleur_coque = "#16264a"
-couleur_haut_coque = "#f3f3ef"
-couleur_carene = "#7d2620"
-ligne_carene = 0.4
-limite_coque_ar = 8.4
-limite_coque_av = 10.6
-couleur_bande = "#1c9bb0"
-bande_epaisseur = 0.9
-couleur_superstructure = "#f3f3ef"
-couleur_toit = "#a7adac"
-couleur_pont = "#5b676b"
-couleur_cheminee = "#16264a"
-couleur_cheminee_bande = "#f3f3ef"
-couleur_cheminee_haut = "#141414"
-couleur_logo_fond = "#f3f3ef"
-couleur_logo_1 = "#f08a1c"
-couleur_logo_2 = "#1c9bb0"
-couleur_nom = "#16264a"
-couleur_inscription = "#16264a"
+couleur_coque = "#1f3c8c"
+couleur_haut_coque = "#f4f3ee"
+couleur_carene = "#a12a22"
+ligne_carene = 0.7
+limite_coque_ar = 2.6
+limite_coque_av = 2.6
+couleur_bande = "#c42127"
+bande_epaisseur = 0.35
+couleur_superstructure = "#f2f1ec"
+couleur_toit = "#2f58a3"
+couleur_pont = "#4b585e"
+couleur_cheminee = "#c42127"
+couleur_cheminee_bande = "#1f3c8c"
+couleur_cheminee_haut = "#16264a"
+vagues = 1
+vagues_a_debut = -24.0
+vagues_a_fin = -104.0
+vagues_a_bas = 6.0
+vagues_a_haut = 21.0
+vagues_a_epaisseur = 1.3
+vagues_b_debut = 74.0
+vagues_b_fin = 18.0
+vagues_b_bas = 11.0
+vagues_b_haut = 19.5
+vagues_b_epaisseur = 1.0
+vagues_c_debut = 40.0
+vagues_c_fin = -46.0
+vagues_c_bas = 6.5
+vagues_c_haut = 10.0
+vagues_c_epaisseur = 1.7
+couleur_vague_1 = "#4caf3f"
+couleur_vague_2 = "#237a33"
+couleur_vague_3 = "#8cc63f"
+couleur_vague_c_1 = "#1f3c8c"
+couleur_vague_c_2 = "#16264a"
+couleur_vague_c_3 = "#2a55a8"
+salissure = 0.5

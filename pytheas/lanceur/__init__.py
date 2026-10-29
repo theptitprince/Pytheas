@@ -3,7 +3,7 @@ r"""Lanceur de Pytheas : un double-clic pour démarrer le serveur et son poste i
 
     python -m pytheas.lanceur [--scenario accostage_rade] [--cabine] [--sans-instructeur] [--godot CHEMIN]
                               [--attente 120] [--port-tcp N] [--port-udp N] [--liste] [--sans-journaux]
-                              [--rendu compatibilite|standard|eleve]
+                              [--rendu compatibilite|standard|eleve] [--ecoute ADRESSE]
     python -m pytheas [options]          même chose (point d'entrée unique)
     lancer_pytheas.bat [options]         double-clic, à la racine du dépôt
     Pytheas.exe [options]                exécutable construit (installation/construire.bat), dans dist\Pytheas
@@ -33,7 +33,10 @@ Déroulement :
 4. attend sa ligne `PRET tcp=<port> udp=<port>` (--attente secondes au plus), puis démarre le poste sur ces ports ;
 5. quand le poste se ferme, arrête le serveur par Ctrl+Break (CTRL_BREAK_EVENT, traité par le serveur comme
    Ctrl+C), puis le termine de force au-delà de DELAI_ARRET secondes. Si le serveur s'arrête de lui-même, le
-   lanceur le dit, ferme le poste et s'arrête.
+   lanceur le dit, ferme le poste et s'arrête. 0.15.1 : une cabine qui se relance elle-même (niveau de rendu choisi
+   par son bouton « Réglages », code de sortie CODE_POSTE_RELANCE) n'arrête pas le serveur : le lanceur suit la
+   nouvelle fenêtre (numéro de processus lu dans la ligne RELANCE_POSTE de sa sortie) et arrête le serveur à sa
+   fermeture ; sans ce numéro, il attend l'arrêt du serveur (Ctrl+C).
 
 Serveur et poste ont chacun leur groupe de processus : le Ctrl+C de la console n'atteint que le lanceur, qui ferme le
 poste (demande de fermeture de sa fenêtre, puis arrêt forcé) et arrête le serveur, dans cet ordre. Un second Ctrl+C
@@ -48,6 +51,14 @@ Pytheas.exe), il attend une touche avant de la fermer quand il s'arrête en erre
 Les ports viennent de la configuration locale (où 0 vaut le port par défaut du protocole) ; les options --port-tcp
 et --port-udp les remplacent, et 0 y demande un port libre choisi par le système (essais). Le poste reçoit les ports
 réellement ouverts, lus sur la ligne PRET.
+
+Écoute (0.15.1, demande d'ETDEL) : le serveur démarré par le lanceur écoute sur toutes les interfaces (0.0.0.0,
+ECOUTE_DEFAUT), pour que les cabines des autres PC s'y connectent ; `--ecoute 127.0.0.1` (ou `[serveur] ecoute` de
+config_locale.toml) le garde sur ce PC seulement. La console donne les adresses des cabines (« Cabines :
+192.168.1.10 — port 47300 », `pytheas.serveur.adresses`), affichées aussi dans le bandeau du poste instructeur ; au
+premier lancement en écoute non locale, elle prévient que Windows peut demander d'autoriser Pytheas dans son
+pare-feu (repère FICHIER_PARE_FEU dans le dossier des enregistrements). Le poste instructeur et la cabine d'essai de ce
+PC se connectent par la boucle locale (127.0.0.1) quand l'écoute est générale.
 
 Journaux : le serveur crée un dossier de session et l'annonce avant PRET (ligne « SESSION dossier=<chemin> »,
 `pytheas.serveur.journaux`). Le lanceur y écrit, par un thread à part (une écriture lente ne retient jamais le relais
@@ -89,6 +100,7 @@ import pytheas
 from pytheas.commun import chemins
 from pytheas.commun.bibliotheque import ErreurBibliotheque, lire_scenario, lister_scenarios
 from pytheas.commun.config import ConfigLocale, ErreurConfig, lire_config_locale
+from pytheas.serveur.adresses import acces_cabines, adresse_de_connexion, texte_cabines
 from pytheas.serveur.journaux import DELAI_FERMETURE, LIGNE_SESSION, Ecrivain, horodatage
 
 # --- Codes de sortie ------------------------------------------------------------------------------
@@ -97,6 +109,11 @@ SORTIE_SERVEUR = 1     # serveur impossible à démarrer, arrêté de lui-même 
 SORTIE_OPTIONS = 2     # options, configuration locale ou scénario inconnu
 SORTIE_POSTE = 3       # poste introuvable, impossible à démarrer, ou fermé en erreur
 SORTIE_DELAI = 4       # pas de ligne PRET dans le délai --attente
+# 0.15.1 : code de sortie d'une cabine Phileas qui s'est relancée elle-même avec un autre moteur de rendu (bouton
+# « Réglages » de la cabine ; phileas/socle/rendu.gd, Rendu.CODE_SORTIE_RELANCE) : le serveur reste ouvert.
+CODE_POSTE_RELANCE = 75
+# Ligne écrite par la cabine qui se relance (phileas/socle/rendu.gd, _lancer) : numéro du nouveau processus.
+RELANCE_POSTE = re.compile(r"^PHILEAS rendu \S+ : relance avec le moteur \S+ \(processus (\d+)\)")
 
 # --- Réglages -------------------------------------------------------------------------------------
 SCENARIO_DEFAUT = "essai_libre"       # scénario marqué « par défaut » dans --liste (le lanceur n'en impose plus)
@@ -105,7 +122,10 @@ DELAI_ARRET = 10.0               # s laissées au serveur pour s'arrêter propre
 DELAI_FERMETURE_POSTE = 5.0      # s laissées au poste pour fermer sa fenêtre avant l'arrêt forcé
 DELAI_FIN_RELAIS = 2.0           # s pour relayer les dernières lignes du serveur après sa fin
 PERIODE_SURVEILLANCE = 0.1       # s entre deux coups d'œil sur le serveur et le poste
-ECOUTE_DEFAUT = "127.0.0.1"      # adresse d'écoute par défaut du serveur (option --ecoute)
+ECOUTE_SERVEUR = "127.0.0.1"     # adresse d'écoute par défaut de `python -m pytheas.serveur` lancé seul
+ECOUTE_DEFAUT = "0.0.0.0"        # 0.15.1 : écoute du serveur du lanceur (toutes les interfaces ; option --ecoute)
+# 0.15.1 : repère du premier lancement en écoute non locale (message du pare-feu), dans le dossier des enregistrements.
+FICHIER_PARE_FEU = ".pare_feu_signale"
 VARIABLE_GODOT = "GODOT_PYTHEAS"            # posée par installation/installer_godot.ps1 (exécutable console)
 # J12a : moteurs de rendu du poste (option --rendu) et nom de chacun pour l'option --rendering-method de Godot.
 # J8 : trois niveaux de rendu de la vue 3D, mêmes noms que Phileas (phileas/socle/rendu.gd, Rendu.NIVEAUX) :
@@ -159,8 +179,8 @@ def commande_serveur(scenario: str | None, port_tcp: int, port_udp: int, adresse
 
     J6a : exercice en préparation (`--preparation [scenario]`), poste instructeur ouvert par le serveur
     (`--instructeur`, avec `--godot` et `--rendu` s'ils sont donnés) sauf `instructeur` faux.
-    `adresse` est celle que les postes utiliseront : le serveur n'en reçoit l'option --ecoute que si elle diffère de
-    son adresse d'écoute par défaut (127.0.0.1), pour écouter là où les postes viendront le chercher.
+    `adresse` : adresse d'écoute (0.15.1 : ECOUTE_DEFAUT, toutes les interfaces) ; le serveur n'en reçoit l'option
+    --ecoute que si elle diffère de son adresse d'écoute par défaut (ECOUTE_SERVEUR, 127.0.0.1).
     """
     executable = sys.executable if executable is None else executable
     fige = est_fige() if fige is None else fige
@@ -173,7 +193,7 @@ def commande_serveur(scenario: str | None, port_tcp: int, port_udp: int, adresse
             commande += ["--godot", godot]
         if rendu:
             commande += ["--rendu", rendu]
-    if adresse != ECOUTE_DEFAUT:
+    if adresse != ECOUTE_SERVEUR:
         commande += ["--ecoute", adresse]
     if sans_journaux:
         commande.append("--sans-journaux")
@@ -713,28 +733,58 @@ def demarrer_poste(commande: Sequence[str]) -> subprocess.Popen:
                             **_options_groupe())
 
 
-def relayer_poste(processus: subprocess.Popen, journal: Journal) -> list[threading.Thread]:
+def relayer_poste(processus: subprocess.Popen, journal: Journal,
+                  relances: list[int] | None = None) -> list[threading.Thread]:
     """Un thread par sortie du poste (si elle est en tube) : chaque ligne relayée au journal (console, lanceur.log,
-    poste.log), tube vidé jusqu'au bout pour que le poste ne soit jamais bloqué en écriture."""
+    poste.log), tube vidé jusqu'au bout pour que le poste ne soit jamais bloqué en écriture ; 0.15.1 : numéro du
+    processus de chaque ligne RELANCE_POSTE ajouté à `relances`."""
     threads = []
     for flux, erreur in ((processus.stdout, False), (processus.stderr, True)):
         if flux is None:
             continue
-        thread = threading.Thread(target=_relayer_flux, args=(flux, journal, erreur), daemon=True,
+        thread = threading.Thread(target=_relayer_flux, args=(flux, journal, erreur, relances), daemon=True,
                                   name=f"relais-poste-{'erreurs' if erreur else 'sortie'}")
         thread.start()
         threads.append(thread)
     return threads
 
 
-def _relayer_flux(flux: IO[bytes], journal: Journal, erreur: bool) -> None:
+def _relayer_flux(flux: IO[bytes], journal: Journal, erreur: bool, relances: list[int] | None = None) -> None:
     try:
         for brut in iter(flux.readline, b""):
-            journal.poste(_COULEURS.sub("", brut.decode("utf-8", errors="replace").rstrip("\r\n")), erreur)
+            ligne = _COULEURS.sub("", brut.decode("utf-8", errors="replace").rstrip("\r\n"))
+            journal.poste(ligne, erreur)
+            relance = RELANCE_POSTE.match(ligne) if relances is not None else None
+            if relance:
+                relances.append(int(relance.group(1)))
     except (OSError, ValueError):
         pass
     finally:
         flux.close()
+
+
+def processus_en_vie(pid: int) -> bool:
+    """0.15.1 : vrai si le processus `pid` (qui n'est pas forcément un enfant du lanceur) tourne encore."""
+    if os.name != "nt":
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            return True
+        return True
+    import ctypes
+    noyau = ctypes.WinDLL("kernel32", use_last_error=True)
+    noyau.OpenProcess.restype = ctypes.c_void_p
+    noyau.WaitForSingleObject.argtypes = (ctypes.c_void_p, ctypes.c_uint32)
+    noyau.CloseHandle.argtypes = (ctypes.c_void_p,)
+    poignee = noyau.OpenProcess(0x00100000 | 0x1000, False, pid)   # SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION
+    if not poignee:
+        return False
+    try:
+        return noyau.WaitForSingleObject(poignee, 0) == 0x102                 # WAIT_TIMEOUT : pas encore terminé
+    finally:
+        noyau.CloseHandle(poignee)
 
 
 def fermer_poste(processus: subprocess.Popen, journal: Journal, delai: float | None = None) -> None:
@@ -826,17 +876,23 @@ class Lancement:
 
     def __init__(self, scenario: str | None, config: ConfigLocale, port_tcp: int, port_udp: int,
                  poste: Poste | None, attente: float, journal: Journal, sans_journaux: bool = False,
-                 instructeur: bool = True, godot: str | None = None, rendu: str = "") -> None:
+                 instructeur: bool = True, godot: str | None = None, rendu: str = "",
+                 ecoute: str | None = None) -> None:
         self.config = config
         self.poste = poste
         self.attente = attente
         self.journal = journal
         self.instructeur = instructeur
-        self.serveur = ProcessusServeur(commande_serveur(scenario, port_tcp, port_udp, config.adresse,
+        # 0.15.1 : écoute du serveur (option --ecoute, sinon config_locale.toml) ; les postes de ce PC s'y
+        # connectent par la boucle locale si l'écoute est générale.
+        self.ecoute = config.ecoute if ecoute is None else ecoute
+        self.adresse_locale = adresse_de_connexion(self.ecoute)
+        self.serveur = ProcessusServeur(commande_serveur(scenario, port_tcp, port_udp, self.ecoute,
                                                          sans_journaux=sans_journaux, instructeur=instructeur,
                                                          godot=godot, rendu=rendu), journal)
         self.processus_poste: subprocess.Popen | None = None
         self._relais_poste: list[threading.Thread] = []
+        self._relances_poste: list[int] = []       # 0.15.1 : processus des fenêtres relancées par la cabine
 
     def derouler(self) -> int:
         """Démarre le serveur, attend PRET, démarre le poste et attend la fin de l'un des deux ; rend le code de
@@ -860,6 +916,7 @@ class Lancement:
         j.lanceur(f"Serveur prêt : TCP {port_tcp}, UDP {port_udp}.")
         if self.serveur.dossier_session is not None:
             j.lanceur(f"Journaux de session : {self.serveur.dossier_session}")
+        self.annoncer_acces(port_tcp)
 
         if self.poste is None:
             if not self.instructeur:
@@ -870,7 +927,7 @@ class Lancement:
             # J6a : le serveur a ouvert le poste instructeur ; 0.13.2 : le fermer n'arrête plus le serveur.
             j.lanceur("Poste instructeur ouvert par le serveur : le fermer n'arrête pas le serveur (Entrée dans "
                       "cette console le rouvre) ; Ctrl+C, ou le bouton « Arrêter le serveur » du poste instructeur, "
-                      f"arrête le serveur. Cabines : Phileas.exe, serveur {self.config.adresse}, port TCP {port_tcp}.")
+                      "arrête le serveur.")
             code = self.serveur.attendre_fin()
             if code == 0:
                 j.lanceur("Serveur arrêté.")
@@ -878,16 +935,18 @@ class Lancement:
             j.erreur(f"le serveur s'est arrêté en erreur (code {code}) : voir ses messages ci-dessus.")
             return SORTIE_SERVEUR
 
-        commande = self.poste.commande(self.config.adresse, port_tcp, port_udp)       # cabine d'essai (--cabine)
+        commande = self.poste.commande(self.adresse_locale, port_tcp, port_udp)       # cabine d'essai (--cabine)
         j.lanceur(f"Démarrage du poste : {ligne_de_commande(commande)}")
         try:
             self.processus_poste = demarrer_poste(commande)
         except OSError as erreur:
             j.erreur(f"poste impossible à démarrer : {erreur}")
             return SORTIE_POSTE
-        self._relais_poste = relayer_poste(self.processus_poste, j)
+        self._relais_poste = relayer_poste(self.processus_poste, j, self._relances_poste)
         while True:
             code_poste = self.processus_poste.poll()
+            if code_poste == CODE_POSTE_RELANCE:
+                return self._suivre_relance()
             if code_poste is not None:
                 if code_poste != 0:
                     j.erreur(f"le poste s'est fermé en erreur (code {code_poste}).")
@@ -898,6 +957,55 @@ class Lancement:
                 j.erreur(f"le serveur s'est arrêté de lui-même (code {self.serveur.code}) : fermeture du poste.")
                 return SORTIE_SERVEUR
             time.sleep(PERIODE_SURVEILLANCE)
+
+    def annoncer_acces(self, port_tcp: int) -> None:
+        """0.15.1 : adresses des cabines dans la console (« Cabines : 192.168.1.10 — port 47300 ») ; au premier
+        lancement en écoute non locale, mention du pare-feu de Windows (repère FICHIER_PARE_FEU)."""
+        j = self.journal
+        acces = acces_cabines(self.ecoute, self.ecoute, port_tcp)
+        j.lanceur(texte_cabines(acces) + (" (option --ecoute, ou [serveur] ecoute de config_locale.toml)"
+                                          if acces["local"] else " (Phileas.exe sur chaque PC de cabine)"))
+        if acces["local"]:
+            return
+        repere = self.config.enregistrements / FICHIER_PARE_FEU
+        if repere.exists():
+            return
+        j.lanceur("Premier lancement : Windows peut demander d'autoriser Pytheas dans son pare-feu ; l'accepter "
+                  "(réseaux privés) pour que les cabines des autres PC se connectent.")
+        try:
+            repere.parent.mkdir(parents=True, exist_ok=True)
+            repere.write_text(f"{horodatage()} : message du pare-feu affiché\n", encoding="utf-8", newline="\n")
+        except OSError:
+            pass                        # repère impossible : le message reviendra au prochain lancement
+
+    def _suivre_relance(self) -> int:
+        """0.15.1 : la cabine s'est relancée elle-même (CODE_POSTE_RELANCE) : la nouvelle fenêtre prend le relais,
+        suivie jusqu'à sa fermeture ; rend le code de sortie du lanceur. Sous Godot en développement, l'enveloppe
+        console ne rend la main qu'avec la nouvelle fenêtre fermée : le processus relancé est alors déjà terminé."""
+        j = self.journal
+        fin = time.monotonic() + DELAI_FIN_RELAIS
+        while not self._relances_poste and time.monotonic() < fin:   # ligne RELANCE_POSTE pas encore relayée
+            time.sleep(0.05)
+        if not self._relances_poste:
+            j.lanceur("La cabine s'est relancée elle-même (niveau de rendu choisi dans ses réglages) : le serveur "
+                      "reste ouvert ; Ctrl+C l'arrête.")
+            code = self.serveur.attendre_fin()
+            if code == 0:
+                j.lanceur("Serveur arrêté.")
+                return SORTIE_NORMALE
+            j.erreur(f"le serveur s'est arrêté en erreur (code {code}) : voir ses messages ci-dessus.")
+            return SORTIE_SERVEUR
+        pid = self._relances_poste[-1]
+        if processus_en_vie(pid):
+            j.lanceur(f"La cabine s'est relancée elle-même (niveau de rendu choisi dans ses réglages, processus "
+                      f"{pid}) : le serveur reste ouvert jusqu'à sa fermeture.")
+            while processus_en_vie(pid):
+                if not self.serveur.en_vie():
+                    j.erreur(f"le serveur s'est arrêté de lui-même (code {self.serveur.code}).")
+                    return SORTIE_SERVEUR
+                time.sleep(PERIODE_SURVEILLANCE)
+        j.lanceur("Poste fermé.")
+        return SORTIE_NORMALE
 
     def nettoyer(self) -> int | None:
         """Ferme le poste puis arrête le serveur s'ils tournent encore ; rend le code de sortie du serveur s'il a
@@ -965,7 +1073,7 @@ def executer(args: argparse.Namespace, journal: Journal) -> int:
     port_udp = config.port_udp if args.port_udp is None else args.port_udp
     lancement = Lancement(scenario, config, port_tcp, port_udp, poste, args.attente, journal,
                           sans_journaux=args.sans_journaux, instructeur=instructeur, godot=args.godot,
-                          rendu=args.rendu)
+                          rendu=args.rendu, ecoute=args.ecoute)
     try:
         code = lancement.derouler()
     except KeyboardInterrupt:
@@ -1029,6 +1137,10 @@ def analyser(arguments: Sequence[str] | None = None) -> argparse.Namespace:
                    help="niveau de rendu des postes (J8) : compatibilite (défaut de la cabine d'essai, OpenGL 3.3, "
                         "tout PC), standard ou eleve (Forward+, Vulkan ou Direct3D 12 : ombres, reflets) ; "
                         "forward_plus vaut standard")
+    p.add_argument("--ecoute", metavar="ADRESSE",
+                   help="adresse d'écoute du serveur (défaut : [serveur] ecoute de config_locale.toml, sinon "
+                        f"{ECOUTE_DEFAUT} : toutes les interfaces, cabines des autres PC ; 127.0.0.1 : ce PC "
+                        "seulement)")
     p.add_argument("--liste", action="store_true", help="affiche les scénarios de la bibliothèque et s'arrête")
     p.add_argument("--sans-journaux", action="store_true",
                    help="sans dossier de session : ni le serveur ni le lanceur n'écrivent de journaux sur disque")

@@ -1,0 +1,5 @@
+{
+  "description": "0.15.1 : cinq marques",
+  "trame": "{\"type\":\"marques\",\"navire\":\"eflexer\",\"marques\":\"BBBBB\"}",
+  "motif": "contrainte non tenue (4 marques au plus)"
+}

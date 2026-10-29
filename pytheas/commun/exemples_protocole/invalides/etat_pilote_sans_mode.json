@@ -1,0 +1,5 @@
+{
+  "description": "0.15.1 : état du pilote sans mode",
+  "trame": "{\"type\":\"etat_pilote\",\"navire\":\"eflexer\",\"pilote\":{\"cap\":0.5236,\"gain\":1.5,\"contre_barre\":3.0,\"limite\":0.349066,\"taux_max\":0.008727,\"ecart_alarme\":0.174533,\"alarme\":false,\"virage\":true}}",
+  "motif": "champ obligatoire absent"
+}

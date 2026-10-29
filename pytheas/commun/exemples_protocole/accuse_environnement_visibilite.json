@@ -7,6 +7,8 @@
         "direction": 0.0,
         "vitesse": 0.0
       },
+      "nuages": 0.4,
+      "pluie": 0.0,
       "vent": {
         "direction": 0.0,
         "vitesse": 0.0
@@ -15,8 +17,10 @@
     },
     "feux": null,
     "id": 21.0,
+    "marques": null,
     "navire": null,
     "ordres": null,
+    "pilote": null,
     "type": "accuse"
   }
 }

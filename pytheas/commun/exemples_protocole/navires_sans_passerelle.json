@@ -69,6 +69,7 @@
             "x": 81.0
           }
         ],
+        "propulseurs_mode_requis": "",
         "puissance_max": null,
         "regime_max": 2.87916666667,
         "regime_min": 0.0,
@@ -83,6 +84,7 @@
           }
         ],
         "sifflet": null,
+        "tirants": [],
         "titre": "Ferry classe E-Flexer (estimé)",
         "transmetteur": [
           {

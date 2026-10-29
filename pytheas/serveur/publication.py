@@ -33,6 +33,11 @@ Grandeurs publiées (conventions du § 4.7) :
 - propulseurs latéraux commandables (0.5.0, `commandes.propulseurs_commandables`) : ordre « propulseur_<nom> » et
   ordre réel (actionneur « propulseur_<nom> » du module propulseurs_lateraux, qui suit l'ordre avec la montée de la
   poussée ; l'ordre lui-même si le module n'a pas cet actionneur) ; champ absent pour un navire sans propulseur ;
+  propulseurs en service (J6a, deux propulseurs ou plus) : « en_service », nombre, jusqu'à la 0.15.0 ; 0.15.1 :
+  « choisis », masque (bit i : propulseur i ; `commandes.masque_en_service`), 12 octets au plus (« ,"choisis":7 »),
+  3 de moins que « en_service » ; un propulseur sans puissance (mode requis, `propulseurs_lateraux`) garde son ordre
+  publié, son réel redescend : rien n'est ajouté à l'état (le poste le déduit de « modes » et de
+  navires[].propulseurs_mode_requis) ;
 - safrans nommés (0.6.0, `ModeleNavire.noms_safrans`, safrans séparés) : barre ordonnée de chaque safran (ordres
   « barre_<nom> », « barres_ordonnees », dans l'ordre de [[safrans]]), « barre_ordonnee » en étant la moyenne ;
   champ absent pour des safrans sans nom (barre commune, trame de la 0.5.0) ;
@@ -65,7 +70,16 @@ Grandeurs publiées (conventions du § 4.7) :
   omis quand il est nul à cette précision ; les trois absents d'une zone sans bathymétrie ni profondeur (hauteurs
   infinies) : un tel navire garde les trames de la 0.9.0. 0.13.2 (décision d'ETDEL) : publiés à toute profondeur dès
   que la zone a des fonds (jusqu'à la 0.13.1, absents à h/T ≥ `petits_fonds.H_T_PROFOND`, 4) ; le sondeur des
-  cabines (J7) lit la sonde partout. Le calcul (squat de Barrass compris) est inchangé ;
+  cabines (J7) lit la sonde partout. Le calcul (squat de Barrass compris) est inchangé. 0.15.1 (« on joue le vrai » :
+  sondeur à deux transducteurs) : « sonde » et « squat » ne sont plus publiés (vérités sans instrument à bord) ;
+  « sondes » = [avant, arrière] : distance de chaque transducteur au fond (m, au centimètre), hauteur d'eau de la zone
+  au transducteur ([sondeur] de navire.toml, `bibliotheque.positions_sondeur`, dans le plan diamétral) moins
+  l'enfoncement du transducteur, posé au ras de la quille : tirant d'eau d plus le squat de Barrass, le même aux deux
+  (ESTIME : enfoncement uniforme, sans assiette ni pilonnement avant J13 ; gîte négligée, transducteurs sur l'axe) ;
+  négative sur un fond plus haut que la quille ; null si elle n'est pas finie. « hsq » reste publiée (alerte
+  `echouage`, poste instructeur). 26 octets au plus (« ,"sondes":[123.45,123.45] ») contre 28 pour « sonde » et
+  « squat » ; 11 octets de plus que « sonde » seule quand le squat est nul (ferry de 100 m : 813 octets au plus en
+  route au lieu de 804, ci-dessous) ;
 - alertes : A_TERRE si l'étrave, l'arrière, les flancs au milieu ou le milieu (points (±Lpp/2, 0), (0, ±B/2),
   (0, 0) du repère navire) sont dans une terre de la zone ; HORS_ZONE si le milieu sort de l'emprise ; ECHOUAGE
   (0.10.0) si la hauteur sous quille est négative ; depuis J6a, le navire échoué est figé (champ « fige ») ;
@@ -76,6 +90,13 @@ Grandeurs publiées (conventions du § 4.7) :
   feu i de la description du navire (message « navires », champ « feux ») est allumé (EtatNavire.discrets["feux"]),
   absent quand tous sont éteints : un navire aux feux éteints garde les trames de la 0.13.2 ; 12 octets au plus
   (« ,"feux":8191 ») : l'E-Flexer, à 1 231 octets au plus en 0.13.2, en fait au plus 1 243, sous le budget de 1 250 ;
+- marques de jour (0.15.1) : « marques » = lettres des marques hissées, de haut en bas (EtatNavire.discrets["marques"],
+  `protocole.LETTRES_MARQUES`), absent sans marque ; 17 octets au plus (« ,"marques":"BLBV" ») : l'E-Flexer en fait
+  au plus 1 260 avec tous ses feux allumés (mesure du 29/10/2026, `tests/noyau/test_marques_pilote.py` ; 1 252 avec
+  « choisis » et « sondes » ; en eau profonde de la zone d'essai, `test_taille_de_l_etat_de_l_eflexer_en_service` :
+  1 233, 1 139 et 1 121 octets) ; budget porté
+  à 1 280 octets par navire (PROTOCOLE_RESEAU.md § 12 : six navires de ce genre tiennent toujours dans un datagramme,
+  avec l'en-tête de 400 octets). Le pilote automatique n'ajoute rien à l'état : son état part en TCP (etat_pilote) ;
 - environnement (0.4.0, champ de premier niveau) : vent et courant effectifs au pas publié
   (`Monde.environnement_effectif`, recopié dans l'instantané), sous la forme de `protocole.message_reglages` ; depuis
   la 0.6.0, après un réglage, ils vont vers la cible en `monde.RAMPE_ENVIRONNEMENT_S` s de temps simulé (la cible
@@ -94,10 +115,11 @@ pour le navire d'essai de `tests/noyau/test_noyau_bihelice.py`, dont 148 pour «
 (nombres à 17 chiffres significatifs). ferry_hiroshima en service (mesure de revue du 27/10/2026, reproduite par
 `test_taille_de_l_etat_du_ferry_en_service` : 3 000 pas, barre 0,6 rad et propulseur à −0,7, retard à 17 chiffres
 significatifs, un état sur 50 ; relevée de nouveau le 27/10/2026 avec le propulseur de 100 kN choisi par ETDEL) :
-partie propre au navire 804 octets au plus en route (essai_ferry_libre ; 0.13.2 : « sonde » et « hsq » publiées à toute
-profondeur dans la zone d'essai, 778 en 0.13.1 ; J3, 4DDL : gîte et vitesse de roulis en plus ; 723 en 0.8.0) et 729
-stoppé (essai_ferry_arret ; 704 en 0.13.1 ; 646 en 0.8.0, 648 avant la coque basse vitesse de J4, 649 en 0.6.0), sous
-les 850 octets par navire de PROTOCOLE_RESEAU.md § 12 ;
+partie propre au navire 813 octets au plus en route (essai_ferry_libre ; 0.15.1 : « sondes » à la place de « sonde »,
+804 en 0.15.0 ; 0.13.2 : « sonde » et « hsq » publiées à toute profondeur dans la zone d'essai, 778 en 0.13.1 ; J3,
+4DDL : gîte et vitesse de roulis en plus ; 723 en 0.8.0) et 739 stoppé (essai_ferry_arret ; 729 en 0.15.0, 704 en
+0.13.1 ; 646 en 0.8.0, 648 avant la coque basse vitesse de J4, 649 en 0.6.0), sous les 850 octets par navire de
+PROTOCOLE_RESEAU.md § 12 ;
 en-tête et environnement, communs à tous les navires, 283 octets dans ces sessions au calme (J12a : visibilité et
 soleil compris ; 218 en 0.10.0 ; jusqu'à 280 environ
 avec vent et courant réglés, mesures de 0.4.0 ci-dessus). Les états complets d'un ferry seul (936 et 867 octets ici
@@ -129,7 +151,10 @@ premier niveau « soleil » : hauteur et azimut vrais, rad, arrondis à DECIMALE
 date du début de l'exercice plus l'heure de simulation ; null pour un exercice sans date). Communs à tous les navires,
 ils ne pèsent que sur l'en-tête : 65 octets environ, 366 octets au plus pour l'en-tête avec vent, courant et
 visibilité à 17 chiffres significatifs ; budget d'en-tête porté à 380 octets (PROTOCOLE_RESEAU.md § 12 : neuf ferries
-de 850 octets, 8 039 octets, ou six navires de 1 250 octets, 7 886 octets, tiennent toujours dans un datagramme)."""
+de 850 octets, 8 039 octets, ou six navires de 1 250 octets, 7 886 octets, tiennent toujours dans un datagramme).
+0.15.1 : météo visuelle (« nuages » et « pluie », 0 à 1 au millième, absents à leur défaut) dans l'environnement :
+29 octets au plus de plus ; budget d'en-tête porté à 400 octets (PROTOCOLE_RESEAU.md § 12 : six navires de 1 280
+octets avec cet en-tête, 8 086 octets, tiennent dans un datagramme)."""
 
 from __future__ import annotations
 
@@ -145,11 +170,12 @@ from pytheas.commun.protocole import (
     A_TERRE, AIR_BAS, DECIMALES_FOND, DECIMALES_SOLEIL, ECHOUAGE, ETAT, HORS_ZONE, LANCEMENT_REFUSE, VITESSE_ROUTE_MIN,
     angle_0_2pi, message_reglages,
 )
+from pytheas.commun.bibliotheque import positions_sondeur
 from pytheas.commun.soleil import position_soleil
 from pytheas.commun.types import ROULIS, Commandes, EnvironnementLocal, EtatNavire, ReglagesEnvironnement
 from pytheas.serveur.commandes import (
     MODULE_MACHINE, PASCALS_PAR_BAR, SEUIL_DRAPEAU, commande_barre, commande_drapeau, commande_pas,
-    commande_propulseur, commande_regime, lignes_mode, lignes_pas_variable, nombre_en_service,
+    commande_propulseur, commande_regime, lignes_mode, lignes_pas_variable, masque_en_service,
     propulseurs_commandables,
 )
 from pytheas.serveur.integrateur import angles_repere, evaluer, matrice_rotation
@@ -316,9 +342,9 @@ def _navire(exercice: Exercice, navire: NavireExercice, nom: str, etat: EtatNavi
             indice = _indice_actionneur(variables, commande)
             reel = ordre if indice is None else float(actionneurs[indice])
             supplements["propulseurs"].append({"nom": propulseur, "ordre": _fini(ordre), "reel": _fini(reel)})
-        en_service = nombre_en_service(modele, commandes.ordres)
-        if en_service is not None:      # J6a : propulseurs en service (commande commune, deux propulseurs ou plus)
-            supplements["en_service"] = en_service
+        choisis = masque_en_service(modele, commandes.ordres)
+        if choisis is not None:         # 0.15.1 : propulseurs en service, au choix (deux propulseurs ou plus)
+            supplements["choisis"] = choisis
 
     vitesse_surface = _vitesse_surface(env, etat, modele)
     dimensions = navire.donnees["dimensions"]
@@ -347,9 +373,10 @@ def _navire(exercice: Exercice, navire: NavireExercice, nom: str, etat: EtatNavi
         "regime_ordonne": _fini(regime_ordonne),
         "regimes": [_fini(regime) for regime in regimes],
         **supplements,
-        **_fond(fond),
+        **_fond(fond, _sondes(exercice, navire, n, e, psi_g, fond)),
         **_fige(etat),
         **_feux(etat),
+        **_marques(etat),
         "alertes": _alertes(exercice, navire, n, e, psi_g) + ([ECHOUAGE] if fond is not None and fond["echouage"]
                                                               else []),
     }
@@ -362,6 +389,13 @@ def _feux(etat: EtatNavire) -> dict[str, Any]:
     return {"feux": feux} if feux else {}
 
 
+def _marques(etat: EtatNavire) -> dict[str, Any]:
+    """Champ « marques » (0.15.1) : marques de jour hissées, de haut en bas ; absent sans marque (trames de la 0.15.0
+    inchangées)."""
+    marques = str(etat.discrets.get("marques", ""))
+    return {"marques": marques} if marques else {}
+
+
 def _fige(etat: EtatNavire) -> dict[str, Any]:
     """Champ « fige » (J6a) : cause et objet du contact qui a figé le navire ; absent pour un navire qui ne l'est pas
     (trames de la 0.12.0 inchangées)."""
@@ -371,16 +405,25 @@ def _fige(etat: EtatNavire) -> dict[str, Any]:
     return {"fige": {"cause": str(fige.get("cause", "")), "objet": str(fige.get("objet", ""))}}
 
 
-def _fond(fond: dict | None) -> dict[str, Any]:
-    """Champs « sonde », « hsq » et « squat » (J5, voir l'en-tête du module) ; vide sans fond (zone sans bathymétrie
-    ni profondeur). 0.13.2 : publiés à toute profondeur."""
+def _fond(fond: dict | None, sondes: list[float | None]) -> dict[str, Any]:
+    """Champs « hsq » (J5) et « sondes » (0.15.1), voir l'en-tête du module ; vide sans fond (zone sans bathymétrie
+    ni profondeur). 0.13.2 : publiés à toute profondeur. « sonde » et « squat » ne sont plus publiés (0.15.1)."""
     if fond is None:
         return {}
-    champs = {"sonde": _fini(round(fond["sonde"], DECIMALES_FOND)), "hsq": _fini(round(fond["hsq"], DECIMALES_FOND))}
-    squat = round(fond["squat"], DECIMALES_FOND)
-    if squat != 0.0:
-        champs["squat"] = _fini(squat)
-    return champs
+    return {"hsq": _fini(round(fond["hsq"], DECIMALES_FOND)), "sondes": sondes}
+
+
+def _sondes(exercice: Exercice, navire: NavireExercice, n: float, e: float, psi_g: float,
+            fond: dict | None) -> list[float | None]:
+    """Distance de chaque transducteur du sondeur (avant, arrière) au fond, au centimètre (0.15.1, voir l'en-tête du
+    module) ; [] sans fond."""
+    if fond is None:
+        return []
+    enfoncement = float(navire.donnees["dimensions"]["d"]) + float(fond["squat"])
+    abscisses = np.array(positions_sondeur(navire.donnees))
+    with np.errstate(invalid="ignore", over="ignore"):
+        hauteurs = exercice.zone.hauteurs_eau(n + abscisses * math.cos(psi_g), e + abscisses * math.sin(psi_g))
+    return [_fini(round(float(h) - enfoncement, DECIMALES_FOND)) for h in hauteurs]
 
 
 def _machine_dynamique(modele: Any) -> bool:

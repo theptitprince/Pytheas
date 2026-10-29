@@ -8,6 +8,8 @@
         "direction": 0.0,
         "vitesse": 0.0
       },
+      "nuages": 0.4,
+      "pluie": 0.0,
       "vent": {
         "direction": 0.0,
         "vitesse": 0.0
@@ -28,6 +30,7 @@
         ],
         "cap_grille": 0.0012144116572,
         "cap_vrai": 1.11576357181e-06,
+        "choisis": null,
         "compresseurs_air": true,
         "drapeaux": [],
         "e": -7499.86301271,
@@ -39,6 +42,7 @@
         "lat": 45.9470199644,
         "leviers": [],
         "lon": -6.09672600051,
+        "marques": "",
         "modes": [],
         "n": -5884.22361115,
         "nom": "propre",
@@ -58,6 +62,7 @@
         ],
         "route_fond": 6.28317891074,
         "sonde": null,
+        "sondes": [],
         "squat": null,
         "u": 3.83826158214,
         "v": -2.88337935771e-05,

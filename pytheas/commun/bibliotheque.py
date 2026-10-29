@@ -58,7 +58,9 @@ Format `navire.toml` (version 1) — toutes les positions dans le repère O du n
                      basse des ordres de pas (vérifié aussi par le module machine).
     [machine.dynamique] (J4, facultative : machine réelle du jeu, que le serveur met à la place de [machine], module
                  machine `avec_machine_dynamique` ; [machine] garde la machine à régime imposé du banc J1) : vérifiée
-                 par le module machine.
+                 par le module machine ; 0.15.1 : propulseurs_mode_requis (facultatif, vérifié ici : « manoeuvre » ou
+                 « combine », machine à modes type = "pas_variable_dynamique" et [[propulseurs]] exigés) : mode sans
+                 lequel les propulseurs latéraux n'ont pas de puissance (module propulseurs_lateraux).
     [[safrans]]  (vérifié ici : nom et position publiée, 0.6.0 ; le reste par le module safrans)
                  nom : même règle que pour les hélices, unique ; obligatoire dès qu'il y a plusieurs safrans sans
                      [safran_equivalent] (safrans séparés, braqués un à un : commande barre_<nom>), et alors sur
@@ -82,10 +84,16 @@ Format `navire.toml` (version 1) — toutes les positions dans le repère O du n
                  y_aileron (m, ≥ 0, demi-distance entre les postes des ailerons bâbord et tribord), hauteur_oeil (m,
                  > 0, hauteur des yeux au-dessus de la flottaison au tirant d'eau d'essai) ; J7 (0.14.0),
                  facultatives deux à deux : x_plage_avant et hauteur_plage_avant, x_plage_arriere et
-                 hauteur_plage_arriere (m : yeux sur les plages de manœuvre avant et arrière, hauteur > 0).
+                 hauteur_plage_arriere (m : yeux sur les plages de manœuvre avant et arrière, hauteur > 0) ;
+                 0.15.1, facultatives deux à deux, chaque paire avec sa plage : x_borde_plage_avant et
+                 y_borde_plage_avant, x_borde_plage_arriere et y_borde_plage_arriere (m : yeux des points de vue au
+                 bordé de la plage, bâbord à −y et tribord à +y ; y ≥ 0).
     [silhouette] facultative (J12a), exige [postes_de_vue] : forme simple du navire pour la vue 3D (m) : L_OA (> 0),
                  franc_bord (> 0, du pont au-dessus de la flottaison), chateau_arriere < chateau_avant (abscisses du
                  château depuis le milieu de Lpp), chateau_hauteur (> 0, sommet du château au-dessus du pont).
+    [sondeur]    facultative (0.15.1, vérifiée ici) : x_avant, x_arriere (m, abscisses des transducteurs avant et
+                 arrière du sondeur depuis le milieu de Lpp, dans le plan diamétral, au ras de la quille ; dans
+                 [−Lpp/2, Lpp/2], x_avant > x_arriere) ; défaut : ±Lpp/4 (`positions_sondeur`).
 Sections ajoutées par les agents à partir de J1 : [coque] (coefficients MMG et masses ajoutées, agent hydro),
 [helices], [machine], [safrans], [propulseurs] (agent propulsion), [fardage], [mouillage], [postes_de_vue],
 [capteurs], [feux]. Chaque valeur porte sa source en commentaire, ou la mention ESTIME avec sa méthode.
@@ -149,7 +157,9 @@ scénarios enregistrés par l'instructeur, `<enregistrements>/scenarios/<nom>.to
                    vent_direction_deg (direction vraie d'où il vient, [0, 360[),
                    courant_noeuds ([0, COURANT_MAX] du protocole, soit 9,72 nœuds au plus),
                    courant_direction_deg (direction vraie vers où il porte, [0, 360[) ; chaque clé vaut 0.0 par défaut ;
-                   visibilite_milles (J12a : visibilité météorologique, milles, bornes du protocole, défaut 10)
+                   visibilite_milles (J12a : visibilité météorologique, milles, bornes du protocole, défaut 10) ;
+                   nuages, pluie (0.15.1 : météo visuelle, de 0 à 1, défauts 0,4 et 0 ; affichage seul, clés gardées
+                   seulement quand elles sont écrites)
     [[navires]]    au moins un, exactement un navire joué (J1b) :
                    nom (identifiant unique dans l'exercice), modele (navire de la bibliothèque), joue (booléen),
                    lat, lon (degrés), cap_vrai_deg ([0, 360[), vitesse_noeuds (≥ 0 : route droite établie à cette
@@ -234,8 +244,14 @@ DEBUT_DEFAUT = "2026-06-21T10:00:00Z"
 # types.VISIBILITE_DEFAUT (10 milles).
 _CLES_POSTES_DE_VUE = ("x", "y_aileron", "hauteur_oeil")
 # J7 : plages de manœuvre avant et arrière, facultatives (par paire : abscisse, hauteur des yeux).
-_CLES_PLAGES = ("x_plage_avant", "hauteur_plage_avant", "x_plage_arriere", "hauteur_plage_arriere")
+_CLES_PLAGES = ("x_plage_avant", "hauteur_plage_avant", "x_plage_arriere", "hauteur_plage_arriere",
+                # 0.15.1 : points de vue au bordé (abscisse et distance des yeux au plan diamétral), avec leur plage.
+                "x_borde_plage_avant", "y_borde_plage_avant", "x_borde_plage_arriere", "y_borde_plage_arriere")
 _CLES_SILHOUETTE = ("L_OA", "franc_bord", "chateau_arriere", "chateau_avant", "chateau_hauteur")
+_CLES_SONDEUR = ("x_avant", "x_arriere")           # 0.15.1 : transducteurs du sondeur
+# 0.15.1 : machine du jeu ([machine.dynamique]) dont les propulseurs n'ont de puissance que dans un mode.
+CLE_PROPULSEURS_MODE_REQUIS = "propulseurs_mode_requis"
+MACHINE_A_MODES = "pas_variable_dynamique"
 _CLES_FEU = ("hauteur", "caractere", "couleur", "phases", "portee_milles", "secteurs")
 # J6a : fiche physique d'une défense dans [[ouvrages]] (genre = "defense") : énergie nominale (kJ), écrasement nominal
 # (m, au plus la largeur de la défense), coefficient de frottement ; facultatives (défauts : physique/contact.py).
@@ -488,6 +504,7 @@ def lire_navire(nom_ou_chemin: str | Path) -> dict:
         pas_variable = _verifier_helices(v, donnees["helices"])
     if "machine" in donnees:
         _verifier_machine(v, donnees["machine"], donnees.get("helices", []), pas_variable)
+        _verifier_mode_requis(v, donnees["machine"], "propulseurs" in donnees)
     if "transmetteur" in donnees:
         machine = donnees.get("machine")
         dynamique = isinstance(machine, dict) and isinstance(machine.get("dynamique"), dict)
@@ -500,7 +517,52 @@ def lire_navire(nom_ou_chemin: str | Path) -> dict:
         _verifier_roulis(v, donnees["roulis"], donnees["masse"])
     if "postes_de_vue" in donnees or "silhouette" in donnees:
         _verifier_passerelle(v, donnees)
+    if "sondeur" in donnees:
+        _verifier_sondeur(v, donnees["sondeur"], float(donnees["dimensions"]["Lpp"]))
     return donnees
+
+
+def _verifier_mode_requis(v: _Verification, machine: Any, propulseurs: bool) -> None:
+    """0.15.1 : propulseurs_mode_requis, seulement dans [machine.dynamique] d'une machine à modes, avec des
+    [[propulseurs]] ; « manoeuvre » ou « combine »."""
+    if not isinstance(machine, dict):
+        return
+    if CLE_PROPULSEURS_MODE_REQUIS in machine:
+        raise v.erreur(f"[machine] {CLE_PROPULSEURS_MODE_REQUIS} : à mettre dans [machine.dynamique] (machine à "
+                       "modes du jeu)")
+    dynamique = machine.get("dynamique")
+    if not isinstance(dynamique, dict) or CLE_PROPULSEURS_MODE_REQUIS not in dynamique:
+        return
+    lieu = f"[machine.dynamique] {CLE_PROPULSEURS_MODE_REQUIS}"
+    mode = dynamique[CLE_PROPULSEURS_MODE_REQUIS]
+    if mode not in MODES_PAS_VARIABLE:
+        raise v.erreur(f"{lieu} = {mode!r} : l'un de {MODES_PAS_VARIABLE} attendu")
+    if dynamique.get("type") != MACHINE_A_MODES:
+        raise v.erreur(f"{lieu} : machine à modes (type = \"{MACHINE_A_MODES}\") exigée")
+    if not propulseurs:
+        raise v.erreur(f"{lieu} sans [[propulseurs]]")
+
+
+def _verifier_sondeur(v: _Verification, section: Any, Lpp: float) -> None:
+    """[sondeur] (0.15.1) : abscisses des deux transducteurs, sur la longueur du navire, l'avant devant l'arrière."""
+    sondeur = v.table("[sondeur]", section)
+    v.cles("[sondeur]", sondeur, _CLES_SONDEUR)
+    v.inconnues("[sondeur]", sondeur, _CLES_SONDEUR)
+    avant = v.nombre("[sondeur] x_avant", sondeur["x_avant"], -0.5 * Lpp, 0.5 * Lpp)
+    arriere = v.nombre("[sondeur] x_arriere", sondeur["x_arriere"], -0.5 * Lpp, 0.5 * Lpp)
+    if not avant > arriere:
+        raise v.erreur(f"[sondeur] x_avant = {avant:g} m : en avant de x_arriere = {arriere:g} m attendu")
+
+
+def positions_sondeur(donnees: dict) -> tuple[float, float]:
+    """(x_avant, x_arriere) des transducteurs du sondeur (m depuis le milieu de Lpp, 0.15.1) : [sondeur] de
+    navire.toml, à défaut ±Lpp/4 (ESTIME, même méthode que les navires de la bibliothèque : quart avant et quart
+    arrière de Lpp, sur l'axe)."""
+    sondeur = donnees.get("sondeur")
+    if isinstance(sondeur, dict) and all(cle in sondeur for cle in _CLES_SONDEUR):
+        return float(sondeur["x_avant"]), float(sondeur["x_arriere"])
+    quart = 0.25 * float(donnees["dimensions"]["Lpp"])
+    return quart, -quart
 
 
 def _verifier_passerelle(v: _Verification, donnees: dict) -> None:
@@ -522,6 +584,14 @@ def _verifier_passerelle(v: _Verification, donnees: dict) -> None:
         if x in vue:
             v.nombre(f"[postes_de_vue] {x}", vue[x])
             v.nombre(f"[postes_de_vue] {hauteur}", vue[hauteur], 0.0, bas_exclu=True)
+        x_borde, y_borde = f"x_borde_{plage}", f"y_borde_{plage}"     # 0.15.1 : yeux au bordé, avec leur plage
+        if (x_borde in vue) != (y_borde in vue):
+            raise v.erreur(f"[postes_de_vue] : {x_borde} et {y_borde} vont ensemble")
+        if x_borde in vue:
+            if x not in vue:
+                raise v.erreur(f"[postes_de_vue] : {x_borde} et {y_borde} exigent {x} et {hauteur}")
+            v.nombre(f"[postes_de_vue] {x_borde}", vue[x_borde])
+            v.nombre(f"[postes_de_vue] {y_borde}", vue[y_borde], 0.0)
     for cle in ("L_OA", "franc_bord", "chateau_hauteur"):
         v.nombre(f"[silhouette] {cle}", silhouette[cle], 0.0, bas_exclu=True)
     arriere = v.nombre("[silhouette] chateau_arriere", silhouette["chateau_arriere"])
@@ -1145,7 +1215,7 @@ def lire_scenario(nom_ou_chemin: str | Path) -> dict:
     simulation["debut"] = debut
 
     environnement = v.table("[environnement]", donnees.get("environnement", {}))
-    v.inconnues("[environnement]", environnement, tuple(_CLES_ENVIRONNEMENT) + ("visibilite_milles",))
+    v.inconnues("[environnement]", environnement, tuple(_CLES_ENVIRONNEMENT) + ("visibilite_milles", "nuages", "pluie"))
     for cle, maximum in _CLES_ENVIRONNEMENT.items():
         lieu = f"[environnement] {cle}"
         if maximum is None:
@@ -1155,6 +1225,9 @@ def lire_scenario(nom_ou_chemin: str | Path) -> dict:
     environnement["visibilite_milles"] = v.nombre(
         "[environnement] visibilite_milles", environnement.get("visibilite_milles", VISIBILITE_DEFAUT / 1852.0),
         VISIBILITE_MIN / 1852.0, VISIBILITE_MAX / 1852.0)
+    for cle in ("nuages", "pluie"):            # 0.15.1 : météo visuelle, gardée seulement si elle est écrite
+        if cle in environnement:
+            environnement[cle] = v.nombre(f"[environnement] {cle}", environnement[cle], 0.0, 1.0)
     donnees["environnement"] = environnement
 
     if "navires" not in donnees:

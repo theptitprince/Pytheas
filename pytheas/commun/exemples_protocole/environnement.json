@@ -7,6 +7,8 @@
       "vitesse": 0.771666666667
     },
     "id": 17.0,
+    "nuages": null,
+    "pluie": null,
     "type": "environnement",
     "vent": {
       "direction": 4.71238898038,

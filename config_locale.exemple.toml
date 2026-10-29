@@ -5,7 +5,10 @@
 # Pytheas.exe une fois construit).
 
 [serveur]
-adresse = "127.0.0.1"        # adresse du serveur de simulation vue par ce poste
+adresse = "127.0.0.1"        # adresse du serveur de simulation vue par ce poste (cabine d'un autre PC : l'adresse
+                             # affichée au poste instructeur, « Cabines : 192.168.x.y — port 47300 »)
+ecoute = "0.0.0.0"           # PC du serveur : adresse d'écoute du serveur démarré par Pytheas.exe ; "0.0.0.0" : toutes
+                             # les interfaces (cabines des autres PC) ; "127.0.0.1" : ce PC seulement
 port_tcp = 0                 # 0 : port par défaut du protocole, 47300 (session : ordres, description du monde)
 port_udp = 0                 # 0 : port par défaut du protocole, 47301 (états publiés)
 

@@ -1,0 +1,5 @@
+{
+  "description": "0.15.1 : adresse des cabines qui n'est pas une chaîne",
+  "trame": "{\"type\":\"bienvenue\",\"protocole\":1,\"serveur\":\"pytheas\",\"version\":\"0.15.1\",\"session\":\"5c0e6b1f9a2d4e8b7c3f0a1d6e9b2c4f\",\"port_udp\":47301,\"dt\":0.02,\"periode_etats\":0.1,\"scenario\":{\"nom\":\"accostage_rade\",\"titre\":\"Accostage au Port de la Rade\"},\"navire_joue\":\"\",\"role\":\"instructeur\",\"reseau\":{\"adresses\":[192],\"port_tcp\":47300}}",
+  "motif": "bienvenue.reseau.adresses : chaînes non vides attendues"
+}

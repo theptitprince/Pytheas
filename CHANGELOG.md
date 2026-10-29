@@ -17,6 +17,71 @@ dans `phileas/project.godot`, dans les deux README et ici.
 
 ---
 
+## 0.15.1 — 29/10/2026 — Retouches de J7 et J8
+
+- **Ferry classe E-Flexer refait d'après la classe réelle** (profils, vues de trois quarts et de dessus) : étrave
+  droite inclinée sans tonture avant, pont d'amarrage avant plat enfermé par le bordé, superstructures affleurant le
+  bordé, niche des embarcations sur deux ponts, courbe arrière en gradins, cheminée longue et basse à deux groupes de
+  trois tuyaux, mât radar en treillis ; **ailerons fermés et couverts**, vitrés presque jusqu'au sol, avec une petite
+  fenêtre au plancher ; livrée à bandes ondulées bleues et vertes dessinée pour l'occasion (sans copier un tracé
+  réel), cheminée rouge et bleue, toit bleu ; salissures légères sur les trois navires.
+- **Noms et logos retirés** : plus aucun nom de navire, port d'attache, nom de compagnie, logo ni texte sur les
+  modèles ; seules les couleurs restent (`[apparence]` de navire.toml) ; livrées nommées préparées pour les navires
+  non joués (J10).
+- **Cohérence des modèles 3D** revue pièce par pièce (essai de contact de toutes les pièces) : montants de la
+  timonerie posés sur l'allège jusqu'au linteau, allège continue, lanternes d'une seule pièce, supports d'ailerons du
+  ferry de 100 m jusqu'à la structure, mâts, grues, bossoirs, tuyautages et passerelle du KVLCC2 raccordés ; même
+  vitrage pour le modèle et la timonerie meublée ; pavois des plages à 1,2 m.
+- **Marques de jour** en 3D (boule, losange, cylindre, cônes ; dimensions de l'annexe I du RIPAM), hissées à une
+  drisse de la mâture avant d'après l'état publié.
+- **Eau** : mer du vent par spectre (JONSWAP limité par le fetch, hauteur de la table de Beaufort de l'OMM), océan
+  FFT aux niveaux standard et élevé (extension libre GodotOceanWaves, MIT), vagues de Gerstner du même spectre en
+  compatibilité, avec des moutons épars et des traînées fines ; effet du courant (vent contre courant : mer plus
+  courte et plus creuse) ; abri des bassins et des jetées ; moutons dosés d'après Monahan, traînées d'écume dans le
+  lit du vent à partir de la force 7 ; mer aplanie dans les coques (pas encore de mouvements du navire) ; remous des
+  hélices d'après les régimes publiés. Correction : la mer prenait le fetch de l'origine de la zone avant de
+  connaître la position du navire (mer trop faible au départ par vent de terre).
+- **Temps** : couleur du ciel, de la lumière et de la mer selon la couverture nuageuse et la pluie (ciel couvert gris,
+  lumière diffuse, mer grise) ; **pluie** dans la scène, inclinée par le vent apparent, rien sur les vitres.
+- **Conning en synoptique** : boutons lumineux (éclairés en service, sombres coupés, sans mot d'état), titres d'un ou
+  deux mots, aucun texte d'aide ; rangée de voyants de la Conduite supprimée, pause au bandeau ; une alarme fait
+  clignoter le titre de son onglet et sonner un buzzer jusqu'à l'acquittement ; compas sans route fond (route fond
+  au bloc des vitesses).
+- **Onglet Feux** refait : navire vu de dessus avec chaque feu et son secteur, mât de signalisation, boutons
+  lumineux qui suivent l'état publié, programmes qui hissent aussi les marques de jour ; composition des **marques
+  de jour** (publiées, journalisées et rejouées).
+- **Pilote automatique** de base (onglet Pilote auto, rôle de fenêtre `pilote`) : modes MANUEL et CAP, cap à suivre
+  (±1, ±10, ENTRÉE), changement de cap au plus court à taux de giration limité, alarme d'écart de cap, réglages de
+  gouverne ; tout ordre de barre reprend la main.
+- **Propulseurs d'étrave au choix** : un bouton lumineux par propulseur sur un plan de l'avant (pupitre, onglet
+  Conduite, panneau de la tout-en-un), ordre commun ; la touche N passe à la combinaison suivante. **E-Flexer** : les
+  propulseurs n'ont de puissance qu'en mode manœuvre (générateurs attelés, observation ETDEL) ; en mode combiné leur
+  poussée retombe à zéro, boutons et levier grisés ; les sessions antérieures se rejouent sans cette règle.
+- **Safrans couplés ou découplés** (SYNCHRO) sur les navires à deux safrans commandés séparément ; couplés par
+  défaut, réglage gardé par fenêtre.
+- **Sondeur** refait : profondeur à l'avant et à l'arrière (deux transducteurs), sous la quille ou sous la surface
+  (tirants d'eau mesurés), un seul seuil d'alarme avec acquittement, alimentation.
+- **ECDIS provisoire** : la fenêtre ECDIS montre la carte 2D du navire propre seul (position, vecteur, prédicteur,
+  fonds, balisage), le panneau de manœuvre et un répétiteur d'anémomètre ; ni autres navires, ni courant, ni ordres.
+- **Points de vue au bordé** des plages de manœuvre avant et arrière, bâbord et tribord (homme contre le pavois qui se
+  penche : bordé, eau le long du bord, quai et défenses) ; plan des points de vue en schéma élargi.
+- **Onglet Vue** : cercle à 360° autour du navire avec un arc épais qui montre le champ réellement vu (plus étroit aux
+  jumelles), qu'on fait glisser au doigt ou à la souris (plus finement en s'éloignant du centre, molette ±1°) ; il
+  suit aussi la vue changée dans la fenêtre vue 3D, qui publie désormais son point de vue.
+- **Jumelles à mire** : réticule gradué en millièmes (estimer distances et hauteurs) et relèvement gyro de l'axe de
+  visée au dixième de degré (cap du gyro plus azimut du regard).
+- **Réglages dans la cabine** : bouton Réglages du bandeau (tout-en-un, vue 3D) pour le niveau de rendu, gardé ; un
+  changement de moteur relance la fenêtre d'elle-même au même rôle et sur le même navire.
+- **Poste instructeur** : nuages et pluie réglés avec le vent, le courant et la visibilité (préparation et à chaud,
+  rampe de 60 s, scénarios), sans effet physique ; adresse du serveur pour les cabines affichée au bandeau
+  (« Cabines : 192.168.x.y — port 47300 ») ; le lanceur écoute sur toutes les interfaces (`--ecoute 127.0.0.1` pour
+  rester local) et prévient pour le pare-feu de Windows.
+- **Thème sombre seul** dans le conning ; **vue 3D sans pupitre** (Tab sans effet dans une fenêtre vue 3D).
+- Protocole 1, ajouts compatibles : messages `marques` et `pilote`, `etat_pilote`, `etat.navires[].marques`, `nuages`
+  et `pluie` des réglages d'environnement, commande `propulseurs_choisis` et `etat.navires[].choisis`,
+  `etat.navires[].sondes`, `navires[].tirants`, `passerelle.plage_*.borde`, `bienvenue.reseau` ; budgets de trame portés à 1 280 octets
+  par navire et 400 octets d'en-tête.
+
 ## 0.15.0 — 29/10/2026 — J8 : navires réalistes et vue 3D améliorée
 
 - **Navires réalistes**, générés par le code à l'échelle de leur description (aucun modèle tiers, aucune texture

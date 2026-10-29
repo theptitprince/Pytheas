@@ -1,0 +1,16 @@
+{
+  "description": "0.15.1 : pilote en tenue de cap, cap à suivre au 030 (rad vrai), les autres réglages inchangés",
+  "trame": "{\"type\":\"pilote\",\"id\":43,\"navire\":\"eflexer\",\"mode\":\"cap\",\"cap\":0.5236}",
+  "lu": {
+    "cap": 0.5236,
+    "contre_barre": null,
+    "ecart_alarme": null,
+    "gain": null,
+    "id": 43.0,
+    "limite": null,
+    "mode": "cap",
+    "navire": "eflexer",
+    "taux_max": null,
+    "type": "pilote"
+  }
+}

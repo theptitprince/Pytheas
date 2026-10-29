@@ -1,0 +1,13 @@
+{
+  "description": "0.15.1 : onglet Vue : point de vue au bordé de la plage avant, côté bâbord, regard au travers bâbord, 45° vers le bas (valeurs d'illustration)",
+  "trame": "{\"type\":\"vue\",\"id\":44,\"navire\":\"eflexer\",\"poste\":\"plage_avant_babord\",\"azimut\":4.71238898,\"site\":-0.785398163}",
+  "lu": {
+    "azimut": 4.71238898,
+    "champ": null,
+    "id": 44.0,
+    "navire": "eflexer",
+    "poste": "plage_avant_babord",
+    "site": -0.785398163,
+    "type": "vue"
+  }
+}

@@ -26,13 +26,13 @@
 # titre comme les alertes, répétées dans le bandeau de la carte (texte_alertes).
 # Gîte (J3, 0.9.0) : à droite du taux de giration, « gîte 3,2° Td » au dixième de degré, couleur neutre ; 0,0° pour
 # un navire en 3DDL (gîte non publiée). Aucune physique ici : valeur publiée par le serveur.
-# Petits fonds (J5, 0.10.0) : case « FOND m », visible quand le serveur publie la sonde (zone à bathymétrie) : sonde
-# (hauteur d'eau au milieu) et hauteur sous quille au décimètre, squat au centimètre (0,00 quand il n'est pas publié,
-# nul) ; hauteur sous quille en orange sous le seuil d'alarme (seuil_hsq, réglable par --seuil-hsq ; défaut ESTIME
-# seuil_hsq_defaut : 10 % du tirant d'eau, au moins 1 m), en rouge négative ; pastilles « SOUS QUILLE » (orange) et
-# « ÉCHOUAGE » (rouge, alerte du serveur). Aucune physique ici : valeurs publiées par le serveur. 0.13.2 : le serveur
-# publie la sonde à toute profondeur dès que la zone a des fonds (pour le sondeur de J7) ; la case FOND reste
-# affichée seulement sous H_T_FOND tirants d'eau (sonde / tirant d'eau de navires), comme jusqu'à la 0.13.1.
+# Petits fonds : pastille « ÉCHOUAGE » (rouge, alerte du serveur). 0.15.1 (principe d'ETDEL, « on joue le vrai » :
+# chaque instrument montre ce qu'il montrerait à bord, rien de plus) : la case FOND de la 0.10.0 (sonde au milieu,
+# hauteur sous quille, squat : valeurs vraies sans instrument) et la pastille SOUS QUILLE sont retirées ; la profondeur
+# se lit au sondeur (onglet Sondeur). La route fond reste une valeur du GPS, dans sa case, jamais sur le cap. Le seuil
+# par défaut de l'alarme du sondeur (seuil_hsq_defaut : 10 % du tirant d'eau du navire, au moins 1 m, ESTIME) reste
+# ici. Propulseurs d'étrave au choix (0.15.1, etat.navires[].choisis : masque des propulseurs en service) : nombre en
+# service, et ordre commun lu sur le premier propulseur en service dont l'ordre n'est pas nul.
 # Compact (0.6.0) : polices et marges réduites (poste/habillage.gd), cases serrées ; dans une case à plusieurs rangées
 # (safrans, lignes, propulseurs), seule la dernière jauge porte les étiquettes de l'échelle, commune aux rangées.
 class_name Conning
@@ -60,9 +60,6 @@ const PASCALS_PAR_BAR := 1e5
 ## d'eau, avec un plancher en mètres (le plus grand des deux).
 const SEUIL_HSQ_FRACTION := 0.10
 const SEUIL_HSQ_MIN := 1.0
-## 0.13.2 : la case FOND ne s'affiche que sous ce nombre de tirants d'eau (h/T < 4 : seuil des petits fonds du serveur,
-## pytheas.serveur.physique.petits_fonds.H_T_PROFOND, où la sonde était seule publiée jusqu'à la 0.13.1).
-const H_T_FOND := 4.0
 
 var _titre: Label
 var _cap: Label
@@ -94,14 +91,6 @@ var _alertes: HBoxContainer
 var _a_terre: Label
 var _hors_zone: Label
 var _echouage: Label
-var _sous_quille: Label
-var _case_fond: PanelContainer
-var _sonde: Label
-var _hsq: Label
-var _squat: Label
-var _tirant_eau := NAN
-## Seuil d'alarme de la hauteur sous quille (m) ; NAN : seuil_hsq_defaut du tirant d'eau du navire.
-var seuil_hsq := NAN
 var _air_bas: Label
 var _lancement_refuse: Label
 var _case_air: PanelContainer
@@ -131,7 +120,6 @@ func _ready() -> void:
 	_a_terre = _alerte("À TERRE", &"PastilleRouge")
 	_hors_zone = _alerte("HORS ZONE", &"PastilleOrange")
 	_echouage = _alerte("ÉCHOUAGE", &"PastilleRouge")
-	_sous_quille = _alerte("SOUS QUILLE", &"PastilleOrange")
 	_air_bas = _alerte("AIR BAS", &"PastilleOrange")
 	_lancement_refuse = _alerte("LANCEMENT REFUSÉ", &"PastilleRouge")
 
@@ -182,13 +170,6 @@ func _ready() -> void:
 	_jauge_air.etiquettes = false   # panneau compact : graduations seules (pression écrite à côté)
 	_case_air.visible = false
 
-	var fond := _case_large("FOND m")
-	_case_fond = fond.get_parent() as PanelContainer
-	_sonde = _valeur(fond, "sonde")
-	_hsq = _valeur(fond, "sous quille")
-	_squat = _valeur(fond, "squat")
-	_case_fond.visible = false
-
 	var position := _case_large("POSITION")
 	_case_position = position.get_parent() as PanelContainer
 	_position = _valeur(position, "")
@@ -198,7 +179,6 @@ func _ready() -> void:
 ## Description du navire joué : titre et échelles des indicateurs de barre et de régime.
 func afficher_navire(description: Protocole.DescriptionNavire) -> void:
 	_ecrire(_titre, "CONNING — " + description.titre.to_upper())
-	_tirant_eau = description.d
 	_titre.tooltip_text = description.titre
 	var barre_max := rad_to_deg(description.barre_max)
 	_jauge_barre.regler(-barre_max, barre_max, 5.0, 10.0 if barre_max <= 40.0 else 20.0)
@@ -264,7 +244,7 @@ func afficher_etat(etat: Protocole.EtatNavire) -> void:
 		(_safrans[i]["jauge"] as Jauge).valeur = rad_to_deg(reelle)
 	for propulseur in _propulseurs:
 		var noms: PackedStringArray = propulseur["noms"]
-		var premier := etat.propulseur(noms[0])
+		var premier := propulseur_de_l_ordre(etat, noms)
 		var ordre := premier.ordre if premier != null else NAN
 		var reel := premier.reel if premier != null else NAN
 		_ecrire(propulseur["ordre"], Unites.texte_propulseur(ordre) if not is_nan(ordre) else "--- %")
@@ -277,44 +257,17 @@ func afficher_etat(etat: Protocole.EtatNavire) -> void:
 	if _description_air != null:
 		_afficher_air(etat)
 
-	var niveau := _afficher_fond(etat)
-
 	var a_terre := etat.alertes.has(Protocole.A_TERRE)
 	var hors_zone := etat.alertes.has(Protocole.HORS_ZONE)
 	var echouage := etat.alertes.has(Protocole.ECHOUAGE)
-	var sous_quille := niveau == 1 and not echouage
 	var air_bas := etat.alarmes_machine.has(Protocole.AIR_BAS)
 	var refuse := etat.alarmes_machine.has(Protocole.LANCEMENT_REFUSE)
 	_a_terre.visible = a_terre
 	_hors_zone.visible = hors_zone
 	_echouage.visible = echouage
-	_sous_quille.visible = sous_quille
 	_air_bas.visible = air_bas
 	_lancement_refuse.visible = refuse
-	_alertes.visible = a_terre or hors_zone or echouage or sous_quille or air_bas or refuse
-
-
-## Case du fond (J5) : rend le niveau d'alarme de la hauteur sous quille (niveau_hsq) ; case masquée en eau profonde
-## (sonde non publiée, ou 0.13.2 : à H_T_FOND tirants d'eau ou plus).
-func _afficher_fond(etat: Protocole.EtatNavire) -> int:
-	if not fond_affiche(etat.sonde, _tirant_eau):
-		_case_fond.visible = false
-		return 0
-	_case_fond.visible = true
-	_ecrire(_sonde, Unites.nombre(etat.sonde, 1))
-	_ecrire(_hsq, Unites.nombre(etat.hsq, 1))
-	_ecrire(_squat, Unites.nombre(0.0 if is_nan(etat.squat) else etat.squat, 2))
-	var seuil := seuil_hsq if not is_nan(seuil_hsq) else seuil_hsq_defaut(_tirant_eau)
-	var niveau := niveau_hsq(etat.hsq, seuil)
-	_colorer(_hsq, [Habillage.TEXTE_FORT, Habillage.AVERTISSEMENT, Habillage.ALERTE][niveau])
-	return niveau
-
-
-## 0.13.2 : vrai si la case FOND s'affiche : sonde publiée et, tirant d'eau connu, sous H_T_FOND tirants d'eau.
-static func fond_affiche(sonde: float, tirant_eau: float) -> bool:
-	if is_nan(sonde):
-		return false
-	return is_nan(tirant_eau) or tirant_eau <= 0.0 or sonde < H_T_FOND * tirant_eau
+	_alertes.visible = a_terre or hors_zone or echouage or air_bas or refuse
 
 
 ## Seuil d'alarme par défaut de la hauteur sous quille (m) : SEUIL_HSQ_FRACTION du tirant d'eau, au moins
@@ -323,15 +276,6 @@ static func seuil_hsq_defaut(tirant_eau: float) -> float:
 	if is_nan(tirant_eau):
 		return SEUIL_HSQ_MIN
 	return maxf(SEUIL_HSQ_FRACTION * tirant_eau, SEUIL_HSQ_MIN)
-
-
-## Niveau d'alarme de la hauteur sous quille : 0 normal (ou inconnue), 1 sous le seuil, 2 négative (échoué).
-static func niveau_hsq(hsq: float, seuil: float) -> int:
-	if is_nan(hsq):
-		return 0
-	if hsq < 0.0:
-		return 2
-	return 1 if hsq < seuil else 0
 
 
 ## Air de lancement : pression (bar), jauge (repère de l'alarme en consigne), compresseurs ; orange sous l'alarme,
@@ -361,7 +305,6 @@ func effacer() -> void:
 	for etiquette: Label in [_regime_ordonne, _regime_reel]:
 		_ecrire(etiquette, "--,-")
 	_ecrire(_position, "--°--,---'- ---°--,---'-")
-	_case_fond.visible = false
 	_ecrire(_air, "--,- bar")
 	_colorer(_air, Habillage.TEXTE_FORT)
 	_ecrire(_detail_air, "")
@@ -539,11 +482,40 @@ static func texte_propulseurs(etat: Protocole.EtatNavire, noms: PackedStringArra
 		var publie := etat.propulseur(noms[i])
 		if publie != null:
 			total += poussees[i] * publie.reel * absf(publie.reel)
-	var en_service := etat.en_service if etat.en_service >= 1 else noms.size()
+	var en_service := nombre_en_service(etat, noms.size())
 	var texte := "%d en service" % en_service + (" sur %d" % noms.size() if noms.size() > 1 else "")
 	var kilonewtons := absf(total) / 1000.0
 	var bord := "" if kilonewtons < 0.5 else (" Td" if total > 0.0 else " Bd")
 	return "%s — poussée %s kN%s" % [texte, Unites.nombre(kilonewtons, 0), bord]
+
+
+## 0.15.1 : nombre de propulseurs en service : bits à 1 du masque `choisis` s'il est publié, sinon `en_service`
+## (serveur antérieur), sinon tous (`nombre`).
+static func nombre_en_service(etat: Protocole.EtatNavire, nombre: int) -> int:
+	if etat.choisis >= 0:
+		var compte := 0
+		for i in nombre:
+			compte += 1 if etat.choisis & (1 << i) else 0
+		return compte
+	return etat.en_service if etat.en_service >= 1 else nombre
+
+
+## 0.15.1 : propulseur dont on lit l'ordre commun : le premier en service (masque `choisis`, sinon les `en_service`
+## premiers) dont l'ordre n'est pas nul, sinon le premier en service, sinon le premier ; null s'il n'est pas publié.
+static func propulseur_de_l_ordre(etat: Protocole.EtatNavire, noms: PackedStringArray) -> Protocole.EtatPropulseur:
+	var en_service: Array[Protocole.EtatPropulseur] = []
+	for i in noms.size():
+		var servi := (etat.choisis & (1 << i)) != 0 if etat.choisis >= 0 \
+				else (etat.en_service < 1 or i < etat.en_service)
+		var publie := etat.propulseur(noms[i])
+		if servi and publie != null:
+			en_service.append(publie)
+	for publie in en_service:
+		if not is_nan(publie.ordre) and publie.ordre != 0.0:
+			return publie
+	if not en_service.is_empty():
+		return en_service[0]
+	return etat.propulseur(noms[0]) if not noms.is_empty() else null
 
 
 ## Pas ordonné et réel d'une ligne (en % de P_D_max), puis régime réel et ordonné, puissance et mode, ou « EN DRAPEAU ».

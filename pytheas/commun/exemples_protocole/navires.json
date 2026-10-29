@@ -23,11 +23,13 @@
         "nombre_safrans": 1.0,
         "passerelle": null,
         "propulseurs": [],
+        "propulseurs_mode_requis": "",
         "puissance_max": null,
         "regime_max": 1.27166666667,
         "regime_min": 0.0,
         "safrans": [],
         "sifflet": null,
+        "tirants": [],
         "titre": "KVLCC2",
         "transmetteur": [
           {

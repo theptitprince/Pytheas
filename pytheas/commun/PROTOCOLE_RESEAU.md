@@ -29,6 +29,7 @@ facultatif, nouveau message) garde la version.
 | 0.13.0 (J6a) | **Protocole 1** (incompatible : PROTOCOLE passe à 1, un client ou un serveur du protocole 0 est refusé) : rôles des sessions, `cabine` ou `instructeur` (`bonjour.role`), clé secrète du poste instructeur (`bonjour.cle`), navire demandé et rôle de la fenêtre d'une cabine (`bonjour.navire`, `bonjour.fenetre`), rôle accordé (`bienvenue.role`), `bienvenue.navire_joue` vide pour l'instructeur ou une cabine sans navire ; messages de l'instructeur `preparation`, `exercice`, `liberer`, `scenario` (et `simulation`, `environnement`, désormais réservés à lui) ; message `cabine` (choix du navire d'une cabine) et `accuse.navire` ; message `salle` du serveur (état de l'exercice, préparation, cabines, bibliothèque) ; refus des messages d'instructeur aux cabines et des ordres au poste instructeur (§ 3.1) ; `etat.navires[].fige` (navire figé par un contact : cause et objet) ; commande commune des propulseurs d'étrave : commande `propulseurs_en_service` et `etat.navires[].en_service` (§ 5, ordres) |
 | 0.13.2 | Corrections de J6a (décisions d'ETDEL), ajouts compatibles (PROTOCOLE reste 1) : rôle de fenêtre `sondeur` (affichage seul, à venir) ; **seules les fenêtres `tout_en_un` et `conning` donnent des ordres** (`FENETRES_CONDUITE` ; les autres : `erreur`) ; **fenêtre tout-en-un exclusive** sur son navire (`refus` au bonjour, `erreur` au message `cabine`) ; **un seul poste instructeur** connecté à la fois ; clé renouvelée à chaque réouverture du poste instructeur ; message `arret_serveur` ; `cabine.fenetre` (rôle choisi après le bonjour) et `bonjour.navire` `""` (aucun navire avant le choix) (le poste instructeur demande l'arrêt du serveur) ; navire libéré : ordres remis à zéro, journalisés ; scénarios enregistrés dans `<enregistrements>/scenarios` ; `etat.sonde`, `hsq`, `squat` publiés à toute profondeur dès que la zone a des fonds |
 | 0.14.0 (J7) | Conning et onglets, ajouts compatibles (PROTOCOLE reste 1) : rôles de fenêtre `sondeur` (livré), `feux`, `signaux`, `vue`, regroupables en onglets dans une fenêtre (`fenetre` « sondeur,feux » : `FENETRES_ONGLETS` séparés par `SEPARATEUR_FENETRES` ; autre regroupement : `refus` ou `erreur`) ; droits par organe (`FENETRES_FEUX`, `FENETRES_SIGNAUX`, `FENETRES_VUE`) ; messages `feux` (feux de navigation du navire propre), `signal` (sifflet : motif, ou tenu), `vue` (point de vue de la vue extérieure) des cabines ; `son` (signal relayé à toutes les cabines, avec la position de la source) et `vue` (relayée aux fenêtres du navire) du serveur ; `accuse.feux` ; `navires[].feux` (feux décrits : position, secteur, portée), `navires[].sifflet` (fréquence, portée), `navires[].passerelle.plage_avant` et `plage_arriere` ; `etat.navires[].feux` (feux allumés, entier, absent quand tous sont éteints) |
+| 0.15.1 | Feux, marques de jour, pilote automatique et météo visuelle, ajouts compatibles (PROTOCOLE reste 1) : message `marques` de la cabine (marques de jour, lettres de haut en bas, `LETTRES_MARQUES`), `accuse.marques`, `etat.navires[].marques` (absent sans marque) ; rôle de fenêtre `pilote` (onglet Pilote auto, regroupable) ; message `pilote` de la cabine (réglages du pilote automatique, `FENETRES_PILOTE`), `accuse.pilote` (état prévu), message `etat_pilote` du serveur (état du pilote, aux fenêtres du navire, à chaque changement) ; `environnement.nuages` et `pluie` (0 à 1, facultatifs, `null` : inchangés ; au moins l'un des cinq réglages) et dans les réglages de `accuse.environnement`, `etat.environnement`, `salle.preparation.environnement` (défauts `NUAGES_DEFAUT` 0,4 et `PLUIE_DEFAUT` 0 ; publiés seulement hors défaut, au millième) ; budgets portés à 1 280 octets par navire et 400 octets d'en-tête (§ 12) ; propulseurs d'étrave en service au choix (demande d'ETDEL) : commande `propulseurs_choisis` (masque, `COMMANDE_CHOIX_PROPULSEURS`) à la place de `propulseurs_en_service` (refusée aux cabines, relue au rejeu des sessions antérieures), `etat.navires[].choisis` à la place de `en_service` (lu encore) ; `navires[].propulseurs_mode_requis` (propulseurs sans puissance hors de ce mode de la machine : E-Flexer, mode manœuvre ; règle de la physique, absente au rejeu d'une session antérieure) ; sondeur à deux transducteurs : `etat.navires[].sondes` (avant, arrière : distance de chaque transducteur au fond) et `navires[].tirants` (tirants d'eau avant et arrière mesurés) ; `sonde` et `squat` ne sont plus publiés (lus encore) ; points de vue au bordé des plages de manœuvre (demande d'ETDEL) : `POSTES_VUE` `plage_avant_babord`, `plage_avant_tribord`, `plage_arriere_babord`, `plage_arriere_tribord` à la place des points dans l'axe (`plage_avant`, `plage_arriere` lus encore, `POSTES_VUE_ANCIENS` : bordé tribord), `navires[].passerelle.plage_avant.borde` et `plage_arriere.borde` (yeux au bordé ; `null` : le poste les place au droit de la plage, au bordé de la coque) ; accès des cabines au poste instructeur (demande d'ETDEL) : `bienvenue.reseau` (adresses IPv4 de réseau local du serveur, port TCP, écoute locale) ; fenêtre `vue3d` admise pour le message `vue` (`FENETRES_VUE`) : elle publie son point de vue quand on le change à son clavier ou à sa souris (au plus quatre fois par seconde, rien s'il est inchangé), relayé aux autres fenêtres du navire sauf aux `vue3d` (l'onglet Vue le suit) |
 | 0.15.0 (J8) | Navires réalistes et scène 3D, ajout compatible (PROTOCOLE reste 1) : `navires[].apparence` (section `[apparence]` de navire.toml publiée telle quelle : gabarit du modèle 3D, livrée, nom peint, port d'attache, compagnie ; objet de chaînes et de nombres, facultatif, `{}` ; publié seulement pour un navire qui en a une) ; message `navires` seulement (TCP), la trame d'état n'a pas changé |
 
 ## 1. Transport
@@ -44,6 +45,10 @@ facultatif, nouveau message) garde la version.
   avec la session TCP.
 - **Horloge** : une seule heure de simulation, celle du serveur (`heure` = `pas` × `dt`).
 - Les ports par défaut valent 0 dans `config_locale.toml` ; le pare-feu de Windows doit laisser passer les deux.
+- Écoute (0.15.1) : TCP et UDP sur une même adresse numérique (`--ecoute`) ; `python -m pytheas.serveur` seul écoute
+  sur 127.0.0.1 (ce PC seulement), le lanceur (Pytheas.exe) sur 0.0.0.0 (toutes les interfaces : cabines des autres
+  PC ; `--ecoute 127.0.0.1` ou `[serveur] ecoute` de `config_locale.toml` pour rester local). Le poste instructeur
+  reçoit les adresses où les cabines trouvent le serveur (`bienvenue.reseau`).
 
 ## 2. Codage
 
@@ -71,17 +76,19 @@ facultatif, nouveau message) garde la version.
 2. serveur → client, TCP   bienvenue, puis zone, puis navires, puis salle        (ou refus, puis fermeture)
 3. client → serveur, UDP   abonnement, puis toutes les PERIODE_ABONNEMENT s
    serveur → client, UDP   etat, toutes les periode_etats s, tant que l'abonnement vit
-4. cabine → serveur, TCP   ordres, cabine ; (J7) feux, signal, vue
+4. cabine → serveur, TCP   ordres, cabine ; (J7) feux, signal, vue ; (0.15.1) marques, pilote
    instructeur → serveur   simulation, environnement, preparation, exercice, liberer, scenario, arret_serveur
    serveur → client, TCP   accuse ou erreur, un par message, dans l'ordre ; à chaque changement de la salle
                            (préparation, lancement, arrêt, fenêtre de cabine qui arrive ou part), salle à toutes les
                            sessions, précédé de zone et navires quand l'exercice servi change ; (J7) son à toutes les
-                           cabines à chaque signal sonore, vue aux autres fenêtres du navire à chaque ordre de vue
+                           cabines à chaque signal sonore, vue aux autres fenêtres du navire à chaque ordre de vue ;
+                           (0.15.1) etat_pilote aux fenêtres du navire à chaque changement de son pilote
 5. client → serveur, TCP   au_revoir, ou simple fermeture ; à son arrêt, le serveur envoie fin à chaque client.
 ```
 
 `"id"` : entier ≥ 0 choisi par le client dans `ordres`, `simulation`, `environnement`, `cabine`, `preparation`,
-`exercice`, `liberer`, `scenario`, `arret_serveur` et (J7) `feux`, `signal`, `vue`, rendu dans l'accusé ou l'erreur (`null` si le message n'en avait pas). Un message
+`exercice`, `liberer`, `scenario`, `arret_serveur`, (J7) `feux`, `signal`, `vue` et (0.15.1) `marques`, `pilote`,
+rendu dans l'accusé ou l'erreur (`null` si le message n'en avait pas). Un message
 salle, zone ou navires envoyé par le serveur entre deux peut précéder l'accusé : le client le lit comme tout message.
 
 ### 3.1 Rôles (J6a, protocole 1)
@@ -129,9 +136,12 @@ salle, zone ou navires envoyé par le serveur entre deux peut précéder l'accus
   chacun de ses rôles ; ordres de conduite (`ordres`) : `tout_en_un`, `conning` (`FENETRES_CONDUITE`) ; feux de
   navigation (`feux`) : `tout_en_un`, `conning`, `feux` (`FENETRES_FEUX`) ; signaux sonores (`signal`) :
   `tout_en_un`, `conning`, `signaux` (`FENETRES_SIGNAUX`) ; point de vue de la vue extérieure (`vue`) : `tout_en_un`,
-  `conning`, `vue` (`FENETRES_VUE`) ; toute autre fenêtre reçoit `erreur` (« feux refusé : la fenêtre « sondeur »
-  n'a pas le tableau des feux (fenêtres admises : tout_en_un, conning, feux) »). La règle de la tout-en-un exclusive
-  (0.13.2) reste.
+  `conning`, `vue`, et (0.15.1) `vue3d` qui publie son propre point de vue (`FENETRES_VUE`) ; toute autre fenêtre
+  reçoit `erreur` (« feux refusé : la fenêtre « sondeur » n'a pas le tableau des feux (fenêtres admises : tout_en_un, conning, feux) »). La règle de la tout-en-un exclusive
+  (0.13.2) reste. 0.15.1 : rôle `pilote` (onglet Pilote auto, regroupable comme les autres) ; marques de jour
+  (`marques`) : `tout_en_un`, `conning`, `feux` (`FENETRES_MARQUES`, celles des feux) ; pilote automatique (`pilote`) :
+  `tout_en_un`, `conning`, `pilote` (`FENETRES_PILOTE`). Une fenêtre `pilote` règle le pilote mais ne donne pas
+  d'ordres de conduite (`ordres` : `FENETRES_CONDUITE` seulement).
 - **Exercice** : `preparation` (aucune physique ; l'état publié montre les navires de la préparation à leur
   position de départ, `pause` vrai, vitesses de départ, régimes nuls : un aperçu) ou `en_cours` (physique en marche ;
   la pause est celle de la simulation). `exercice` `lancer` : de la préparation à l'exercice en cours (navires
@@ -155,7 +165,7 @@ la valider selon ce document puis la rendre sous sa **forme canonique**, la mêm
 | chaîne | chaîne JSON (UTF-8) |
 | booléen | `true` ou `false` |
 | objet, tableau | objet JSON, tableau JSON |
-| réglages | objet `{"vent": vecteur, "courant": vecteur, "visibilite": nombre > 0}`, `vent` et `courant` obligatoires, `visibilite` facultative (défaut `VISIBILITE_DEFAUT`, 0.11.0) |
+| réglages | objet `{"vent": vecteur, "courant": vecteur, "visibilite": nombre > 0, "nuages": nombre, "pluie": nombre}`, `vent` et `courant` obligatoires, `visibilite` facultative (défaut `VISIBILITE_DEFAUT`, 0.11.0), `nuages` et `pluie` facultatifs, de 0 à 1 (défauts `NUAGES_DEFAUT`, `PLUIE_DEFAUT`, 0.15.1) |
 | vecteur | objet `{"vitesse": nombre, "direction": nombre}`, les deux obligatoires |
 | X ou null | X, ou `null` |
 
@@ -176,8 +186,9 @@ moitié.
    partie (`"\ufefftype"` n'est pas la clé `"type"`).
 2. Taille de la trame, sans fin de ligne finale : au plus `TAILLE_MAX_LIGNE` − 1 octets pour un message TCP, au plus
    `TAILLE_MAX_DATAGRAMME` octets pour un message UDP (`abonnement`, `etat`).
-3. `"type"` présent : l'une des vingt-cinq chaînes des § 5 à 7 (quatorze jusqu'à la 0.12.0, vingt en 0.13.0 et
-   0.13.1, vingt et une en 0.13.2 ; J7 : `feux`, `signal`, `son`, `vue`, ce dernier envoyé dans les deux sens)
+3. `"type"` présent : l'une des vingt-huit chaînes des § 5 à 7 (quatorze jusqu'à la 0.12.0, vingt en 0.13.0 et
+   0.13.1, vingt et une en 0.13.2 ; J7 : `feux`, `signal`, `son`, `vue`, ce dernier envoyé dans les deux sens ;
+   0.15.1 : `marques`, `pilote`, `etat_pilote`)
    (`prediction`, retiré en 0.7.0, est un type inconnu).
 4. Chaque champ **obligatoire** est présent ; chaque champ présent, obligatoire ou facultatif, a le type documenté ;
    `null` n'est admis que pour un champ « ou null » ; les contraintes documentées sont tenues.
@@ -268,7 +279,8 @@ Commandes connues : celles de la liste `commandes` du navire (message `navires`)
 | `"mode"` | 0 ou 1 | (0.7.0) mode de toutes les lignes d'une machine à modes (`mode_<nom>` parmi les `commandes`) |
 | `"mode_<nom>"` | 0 ou 1 | (0.7.0) mode de commande de la ligne à pas variable `<nom>` : `MODE_COMBINE` (0 : combinateur, régime et pas tirés du levier) ou `MODE_MANOEUVRE` (1 : régime constant, le levier donne le pas) ; sans ordre, le mode par défaut de la machine du navire (publié dans `etat.modes`) ; le levier `pas_<nom>` garde sa position d'un mode à l'autre |
 | `"propulseur"` | sans dimension, de −1 à +1 | (0.6.0) ordre de tous les propulseurs latéraux ; n'existe que pour un navire à deux propulseurs ou plus |
-| `"propulseurs_en_service"` | entier, de 1 au nombre de propulseurs | (J6a, demande d'ETDEL) **commande commune des propulseurs d'étrave** d'un navire à deux propulseurs ou plus (`ORDRE_COMMUN_PROPULSEURS`) : nombre de propulseurs en service, borné puis arrondi à l'entier ; avec lui, le serveur (le monde, au début du pas où l'ordre s'applique, de façon déterministe et donc rejouée) donne aux k premiers propulseurs (ordre de `propulseurs` du message `navires`) l'ordre du premier, c'est-à-dire l'ordre commun `propulseur`, et ramène les autres à 0 : un propulseur hors service ne pousse pas ; publié dans `etat.navires[].en_service`. Tant qu'il n'a pas été donné, tous les propulseurs sont en service et les ordres de la 0.12.0 s'appliquent tels quels. Une cabine ne commande jamais un propulseur seul : elle envoie `propulseur` (ou `propulseur_<nom>` pour un navire à un seul propulseur) et `propulseurs_en_service` ; l'accusé rend l'ordre commun développé par propulseur, avant le regroupement |
+| `"propulseurs_choisis"` | entier, masque de bits, de 0 à 2^n − 1 | (0.15.1, demande d'ETDEL : « on devrait pouvoir choisir lesquels on veut (ils n'ont pas le même effet vu qu'ils ne sont pas placés au même endroit) ») **propulseurs d'étrave en service, au choix**, navire à deux propulseurs ou plus (`COMMANDE_CHOIX_PROPULSEURS`) : le bit i (valeur 2^i) vaut 1 quand le propulseur i (ordre de `propulseurs` du message `navires`) est en service ; borné à [0, 2^n − 1] puis arrondi à l'entier ; 0 : aucun. L'ordre reste **commun** à tous les propulseurs en service (règle d'ETDEL inchangée) : le monde, au début du pas où l'ordre s'applique, donne l'ordre commun aux propulseurs choisis et ramène les autres à 0 ; l'ordre commun est le premier ordre non nul des propulseurs (après un regroupement, chacun vaut l'ordre commun ou 0 ; un `propulseur` du même message les met tous à sa valeur), 0 s'il n'y en a pas : une cabine envoie donc `propulseur` avec chaque changement de choix. Publié dans `etat.navires[].choisis`. Tant qu'aucun choix n'a été donné, tous sont en service. Remplace `propulseurs_en_service` : le dernier reçu des deux l'emporte |
+| `"propulseurs_en_service"` | entier, de 1 au nombre de propulseurs | (J6a à 0.15.0 ; **plus accepté des cabines depuis la 0.15.1**, `propulseurs_choisis` le remplace ; le monde le lit encore pour rejouer au bit près les journaux de la 0.13.0 à la 0.15.0) **commande commune des propulseurs d'étrave** d'un navire à deux propulseurs ou plus (`ORDRE_COMMUN_PROPULSEURS`) : nombre de propulseurs en service, borné puis arrondi à l'entier ; avec lui, le serveur (le monde, au début du pas où l'ordre s'applique, de façon déterministe et donc rejouée) donne aux k premiers propulseurs (ordre de `propulseurs` du message `navires`) l'ordre du premier, c'est-à-dire l'ordre commun `propulseur`, et ramène les autres à 0 : un propulseur hors service ne pousse pas ; publié dans `etat.navires[].en_service`. Tant qu'il n'a pas été donné, tous les propulseurs sont en service et les ordres de la 0.12.0 s'appliquent tels quels. Une cabine ne commande jamais un propulseur seul : elle envoie `propulseur` (ou `propulseur_<nom>` pour un navire à un seul propulseur) et `propulseurs_en_service` ; l'accusé rend l'ordre commun développé par propulseur, avant le regroupement |
 | `"propulseur_<nom>"` | sans dimension, de −1 à +1 | (0.5.0) ordre du propulseur latéral `<nom>` (`propulseurs` du message `navires`) : fraction de son régime maximal ; > 0 pousse vers tribord (pour un propulseur sur l'avant, l'avant abat sur tribord) ; la poussée suit ordre·\|ordre\| |
 
 Un nom de navire ou de commande inconnu fait refuser tout le message par le serveur (`erreur`, rien n'est
@@ -323,8 +335,14 @@ réglage devient l'environnement de départ de la préparation (sans rampe au la
 | vent | vecteur ou null | facultatif (`null` : inchangé) | vent vrai moyen à 10 m : vitesse (m/s), direction vraie **d'où il vient** (rad) |
 | courant | vecteur ou null | facultatif (`null` : inchangé) | courant : vitesse (m/s), direction vraie **vers où il porte** (rad) |
 | visibilite | nombre > 0 ou null | facultatif (`null` : inchangée) | (0.11.0) visibilité météorologique (m) ; bornée à [`VISIBILITE_MIN`, `VISIBILITE_MAX`] ; rampe de 60 s sur 1/V (§ 8) ; sans effet sur la physique |
+| nuages | nombre ou null | facultatif (`null` : inchangé) | (0.15.1) couverture du ciel, de 0 (clair) à 1 (couvert) ; bornée à [0, 1] et arrondie au millième (`DECIMALES_METEO`) ; rampe linéaire de 60 s ; affichage seul |
+| pluie | nombre ou null | facultatif (`null` : inchangée) | (0.15.1) intensité de la pluie : 0 aucune, 0,3 faible, 0,6 modérée, 1 forte ; mêmes bornes, arrondi et rampe ; affichage seul (la pluie ne réduit pas la visibilité d'elle-même : l'instructeur règle les deux) |
 
-Au moins l'un de `vent`, `courant` et `visibilite` n'est pas `null` ; un vecteur présent remplace à la fois la vitesse et la
+```json
+{"type": "environnement", "id": 47, "nuages": 0.875, "pluie": 0.6}
+```
+
+Au moins l'un de `vent`, `courant`, `visibilite`, `nuages` et `pluie` n'est pas `null` ; un vecteur présent remplace à la fois la vitesse et la
 direction. Hors bornes, une valeur est ramenée dans ses bornes et l'accusé rend les valeurs retenues : vitesse du
 vent dans [0, `VENT_MAX`], du courant dans [0, `COURANT_MAX`], direction quelconque ramenée dans [0, 2π[.
 Accepté au début du pas suivant et journalisé (la cible) avec son numéro, comme les ordres. Depuis la 0.6.0, ce
@@ -498,14 +516,19 @@ préparation, action hors de `ACTIONS_SIGNAL`, motif vide ou de plus de `MOTIF_S
 ```
 
 (J7, cabine) Point de vue de la vue extérieure du navire (onglet Vue du conning) : poste parmi `POSTES_VUE`
-(timonerie, ailerons, arrière de la passerelle, plages de manœuvre avant et arrière), azimut du regard relatif à
+(timonerie, ailerons, arrière de la passerelle ; 0.15.1 : plages de manœuvre avant et arrière au bordé, bâbord et
+tribord, à la place des points dans l'axe des plages ; les anciens noms `plage_avant` et `plage_arriere` restent
+acceptés et relayés tels quels, et le poste les place au bordé tribord, `POSTES_VUE_ANCIENS`), azimut du regard relatif à
 l'avant (rad, > 0 vers tribord), site (rad, > 0 vers le haut), champ de vision horizontal (rad ; jumelles : environ
 7°) ; un champ `null` ne change pas. Le serveur borne (azimut ramené dans [0, 2π[, site à ±π/2, champ à [`CHAMP_MIN`,
 `CHAMP_MAX`]), **relaie** aussitôt le message (même type, `id` null, valeurs bornées) aux autres fenêtres de cabine du
 même navire, le journalise en cours d'exercice (événement des cabines, comme `signal`) et accuse (`{"type": "accuse",
 "id": 43}`). Une fenêtre `vue3d` qui le reçoit prend ce point de vue ; son clavier et sa souris restent utilisables :
-le dernier ordre de vue reçu l'emporte. Accepté aussi en préparation (non journalisé). Refus (`erreur`) : fenêtre
-hors de `FENETRES_VUE`, autre navire, poste inconnu.
+le dernier ordre de vue reçu l'emporte. 0.15.1 : une fenêtre `vue3d` publie elle-même son point de vue quand on le
+change à son clavier ou à sa souris (au plus quatre fois par seconde, le dernier état à la fin du geste, rien s'il est
+inchangé ; une vue reçue n'est pas renvoyée) ; le serveur le relaie aux autres fenêtres du navire **sauf aux `vue3d`**
+(deux vues 3D d'un même navire ne se recopient pas) : l'onglet Vue le montre. Accepté aussi en préparation (non
+journalisé). Refus (`erreur`) : fenêtre hors de `FENETRES_VUE`, autre navire, poste inconnu.
 
 | Champ | Type | Présence (défaut) | Sens |
 |---|---|---|---|
@@ -514,9 +537,66 @@ hors de `FENETRES_VUE`, autre navire, poste inconnu.
 | poste | chaîne ou null | facultatif (`null` : inchangé) | l'un de `POSTES_VUE` |
 | azimut | nombre ou null | facultatif (`null` : inchangé) | rad, relèvement relatif du regard |
 | site | nombre ou null | facultatif (`null` : inchangé) | rad, site du regard |
-| champ | nombre > 0 ou null | facultatif (`null` : inchangé) | rad, champ de vision horizontal |
+| champ | nombre > 0 ou null | facultatif (`null` : inchangé) | rad, champ de vision vertical de la caméra de la vue 3D (0.15.1 : texte corrigé, c'est ce que Phileas envoie et applique depuis J7 ; 7° : jumelles) |
 
 Au moins l'un de `poste`, `azimut`, `site` et `champ` n'est pas `null`.
+
+### marques
+
+```json
+{"type": "marques", "id": 41, "navire": "eflexer", "marques": "BLB"}
+```
+
+(0.15.1, cabine) Marques de jour hissées par le navire de la cabine (onglet Feux), de haut en bas, une lettre par
+marque (`LETTRES_MARQUES`, RIPAM annexe I § 6) : `B` boule, `L` losange (deux cônes base contre base), `C` cylindre,
+`H` cône pointe en haut, `V` cône pointe en bas ; `""` : toutes amenées. Exemples : non maître de sa manœuvre « BB »,
+capacité de manœuvre restreinte « BLB », mouillage « B », échoué « BBB », handicapé par son tirant d'eau « C », pêche
+« VH » (deux cônes réunis par la pointe). Le serveur dépose les marques dans le monde (`Monde.regler_marques`) :
+appliquées au début du pas suivant, journalisées avec le numéro de ce pas et rejouées au bit près ; aucun effet
+physique. Accusé `{"type": "accuse", "id": 41, "marques": "BLB"}` ; l'état publie ensuite `etat.navires[].marques`.
+Refus (`erreur`) : fenêtre hors de `FENETRES_MARQUES`, autre navire que le sien, exercice en préparation ; une chaîne
+de plus de `MARQUES_MAX` lettres ou une autre lettre est un message non conforme.
+
+| Champ | Type | Présence (défaut) | Sens |
+|---|---|---|---|
+| id | entier ou null | facultatif (`null`) | rendu dans l'accusé ou l'erreur |
+| navire | chaîne non vide | obligatoire | navire de la cabine |
+| marques | chaîne de 0 à `MARQUES_MAX` lettres parmi `LETTRES_MARQUES` | obligatoire | de haut en bas ; `""` : aucune |
+
+### pilote
+
+```json
+{"type": "pilote", "id": 43, "navire": "eflexer", "mode": "cap", "cap": 0.5236}
+{"type": "pilote", "id": 45, "navire": "eflexer", "mode": "manuel"}
+```
+
+(0.15.1, cabine) Réglages du pilote automatique du navire de la cabine (onglet Pilote auto). Le pilote est calculé
+par le serveur (`pytheas/serveur/pilote.py`) : un régulateur de cap (gain, contre-barre, intégrale bornée, limite de
+barre) qui suit un cap de référence produit par un générateur de consigne (changement de cap toujours au plus court
+— à 180° pile, par tribord —, au taux de giration limite, avec une accélération angulaire limitée) ; pilote basique
+(décision d'ETDEL du 29/10/2026) : deux modes, `manuel` et `cap`, ni taux ou rayon fixe, ni barre par impulsions,
+ni suivi de route ; sa barre devient l'ordre de barre du navire
+(développé par safran nommé), non journalisée (recalculée au rejeu). Chaque champ `null` ou absent est inchangé ; au
+moins un réglage. Le serveur borne (`pilote.borner_reglage`), dépose le réglage dans le monde
+(`Monde.regler_pilote` : appliqué au début du pas suivant, avant les ordres du pas, journalisé, rejoué au bit près) et
+accuse avec l'état prévu du pilote après ce réglage (`accuse.pilote`, forme de `etat_pilote.pilote`). **Tout ordre
+de barre** (`barre`, `barre_<nom>`) appliqué au navire, d'une fenêtre de conduite ou de la remise à zéro d'une
+libération, **remet le pilote en manuel**. Passage en mode `cap` depuis le manuel : cap à suivre = `cap` s'il est
+donné, sinon le cap vrai mesuré ; en manuel, un `cap` donné est retenu pour l'engagement suivant. Refus (`erreur`) :
+fenêtre hors de `FENETRES_PILOTE`, autre navire, exercice en préparation, navire figé, mode inconnu (`taux`,
+`rayon`, `nfu`, `route` compris), réglage inconnu (un champ non documenté est ignoré par la lecture, règle 5).
+
+| Champ | Type | Présence (défaut) | Sens |
+|---|---|---|---|
+| id | entier ou null | facultatif (`null`) | rendu dans l'accusé ou l'erreur |
+| navire | chaîne non vide | obligatoire | navire de la cabine |
+| mode | chaîne ou null | facultatif (`null` : inchangé) | l'un de `MODES_PILOTE` : `manuel`, `cap` |
+| cap | nombre ou null | facultatif | cap à suivre (rad, vrai), ramené dans [0, 2π[ |
+| gain | nombre ou null | facultatif | barre par écart de cap (sans dimension), borné à [0,1, 10] |
+| contre_barre | nombre ou null | facultatif | contre-barre (sans dimension : T_d / T, T = L/U), bornée à [0, 10] |
+| limite | nombre ou null | facultatif | rad, barre maximale du pilote, bornée à [1°, barre maximale du navire] |
+| taux_max | nombre ou null | facultatif | rad/s, taux de giration limite des changements de cap, borné à [1, 300] °/min |
+| ecart_alarme | nombre ou null | facultatif | rad, écart de cap (au cap de référence) qui déclenche l'alarme, borné à [1°, 90°] |
 
 ### au_revoir
 
@@ -547,8 +627,18 @@ ferme la session, sans réponse.
 | scenario | objet `{nom, titre}` | obligatoire | `nom` : chaîne, obligatoire ; `titre` : chaîne, facultatif (défaut : la valeur de `nom`) |
 | navire_joue | chaîne | obligatoire | navire commandé par la session ; (J6a) `""` : aucun (poste instructeur, ou cabine sans navire attribué) |
 | role | chaîne | obligatoire | (J6a) rôle accordé (`cabine` ou `instructeur`) |
+| reseau | objet `{adresses, port_tcp, local}` ou null | facultatif (`null`) | (0.15.1) accès des cabines au serveur, au poste instructeur seulement : `adresses` (tableau de chaînes non vides, facultatif, `[]`) : adresses IPv4 du serveur sur le réseau local (hors boucle locale 127.0.0.0/8 et liaison locale 169.254.0.0/16), la principale d'abord ; `[]` : aucune (écoute locale, ou PC sans réseau) ; `port_tcp` (entier dans [1, 65535], obligatoire) : port TCP ouvert ; `local` (booléen, facultatif, `false`) : le serveur n'écoute que sur la boucle locale (cabines de ce PC seulement) ; `null` : non publié (cabine, serveur antérieur) |
 
 J6a : `scenario` donne le nom et le titre de la préparation ou de l'exercice en cours.
+
+0.15.1 (demande d'ETDEL : « le poste instructeur devrait indiquer sa véritable IP ») : le serveur établit ses
+adresses à l'ouverture des sockets (bibliothèque standard : adresse source de la route par défaut, par une socket UDP
+« connectée » sans envoi, puis adresses du nom du PC) et ne les publie qu'au poste instructeur, qui les affiche dans
+son bandeau (« Cabines : 192.168.1.10 — port 47300 », ou « Cabines : local seulement — port 47300 »).
+
+```json
+{"type": "bienvenue", "protocole": 1, "serveur": "pytheas", "version": "0.15.1", "session": "<32 chiffres hexadécimaux>", "port_udp": 47301, "dt": 0.02, "periode_etats": 0.1, "scenario": {"nom": "accostage_rade", "titre": "..."}, "navire_joue": "", "role": "instructeur", "reseau": {"adresses": ["192.168.1.10"], "port_tcp": 47300, "local": false}}
+```
 
 Le champ `prediction` (objet `{horizon, echantillon}` ou null) des serveurs 0.4.0 à 0.6.0 est retiré en 0.7.0 avec le
 prédicteur dynamique (décision d'ETDEL du 27/10/2026 : le serveur est le monde réel simulé en direct ; le prédicteur
@@ -633,11 +723,13 @@ Navire réversible à crans arrière et air de lancement (0.7.0, KVLCC2), champs
 | helices | tableau d'objets `{nom, y, type, P_D_max, regime, pas_min}` | facultatif (`[]`) | (0.5.0) lignes d'arbres nommées, dans l'ordre des tableaux de régimes de l'état : `nom` (chaîne, obligatoire) donne la commande `regime_<nom>` (`pas_<nom>` et `drapeau_<nom>` à pas variable) ; `y` (nombre, obligatoire) : m, position transversale de l'hélice, > 0 à tribord ; (0.6.0) `type` (chaîne, facultatif, `"FPP"`) : `"FPP"` (`HELICE_PAS_FIXE`) ou `"CPP"` (`HELICE_PAS_VARIABLE`), un autre type étant lu tel quel ; `P_D_max` (nombre ou null, facultatif, `null`) : pas maximal en avant d'une hélice à pas variable (rapport pas/diamètre), unité des ordres de pas ; `regime` (nombre ou null, facultatif, `null`) : tr/s, régime constant de la ligne embrayée d'une hélice à pas variable (mode manœuvre) ; (0.7.0) `pas_min` (nombre ou null, facultatif, `null`) : pas arrière maximal d'une hélice à pas variable, fraction de `P_D_max`, de `ORDRE_PAS_MIN` à 0 : pas au levier −1 en mode manœuvre (machine à modes), sinon borne basse de ses ordres de pas (`null` : pas inversé impossible). `[]` : hélice(s) sans nom, commandées par `regime` seulement |
 | safrans | tableau d'objets `{nom, y}` | facultatif (`[]`) | (0.6.0) safrans nommés (séparés, braqués un à un), dans l'ordre de `barres` et de `barres_ordonnees` de l'état : `nom` (chaîne, obligatoire) donne la commande `barre_<nom>` ; `y` (nombre, obligatoire) : m, position transversale du safran, > 0 à tribord. `[]` : barre commune, commandée par `barre` seulement |
 | propulseurs | tableau d'objets `{nom, x, poussee_max}` | facultatif (`[]`) | (0.5.0) propulseurs latéraux commandables : `nom` (chaîne, obligatoire) donne la commande `propulseur_<nom>` ; `x` (nombre, obligatoire) : m, position longitudinale depuis le milieu de Lpp, > 0 vers l'avant ; `poussee_max` (nombre, obligatoire) : N, poussée à l'ordre ±1, navire stoppé |
-| passerelle | objet `{x, y_aileron, hauteur_oeil, L_OA, franc_bord, chateau_arriere, chateau_avant, chateau_hauteur, plage_avant, plage_arriere}` ou null | facultatif (`null`) | (0.11.0) postes de vue et silhouette du navire pour la vue 3D (m, repère navire) : yeux en timonerie à `x` du milieu de Lpp, ailerons à ±`y_aileron`, `hauteur_oeil` au-dessus de la flottaison ; `L_OA`, `franc_bord`, `chateau_hauteur` > 0 ; abscisses du château ; `null` : non déclarés (le poste les estime) ; (J7) `plage_avant`, `plage_arriere` : objets `{x, hauteur_oeil}` (`hauteur_oeil` > 0) ou null, facultatifs (`null` : non déclarées, le poste les estime) : yeux sur les plages de manœuvre avant et arrière, dans l'axe |
+| tirants | tableau de nombres | facultatif (`[]`) | (0.15.1, correction d'ETDEL : « les tirants d'eau sont connus par le bateau lui-même (il y a des sondes qui les mesurent) ») m, tirants d'eau avant et arrière mesurés par les capteurs de tirant d'eau du navire : le tirant d'eau `d` de navire.toml aux deux tant que le navire n'a ni assiette ni chargement variable (squat non compris : tirant d'eau statique) ; constants pendant un exercice, donc publiés ici et non dans l'état ; le sondeur des cabines s'en sert pour passer de la profondeur sous la quille à la profondeur sous la surface ; `[]` (serveur antérieur) : le poste prend `d` aux deux |
+| propulseurs_mode_requis | chaîne | facultatif (`""`) | (0.15.1, observation d'ETDEL : production d'électricité en mode manœuvre) mode de la machine, l'un de `MODES_PAS_VARIABLE`, sans lequel les propulseurs n'ont pas de puissance : hors de ce mode (une ligne de `etat.modes` au moins dans un autre), leur poussée redescend à zéro avec leur temps de montée, leur ordre reste en cours (publié tel quel) et reprend son effet au retour ; `""` : alimentés en tout mode. Publié seulement quand il y en a un (E-Flexer : `"manoeuvre"`) |
+| passerelle | objet `{x, y_aileron, hauteur_oeil, L_OA, franc_bord, chateau_arriere, chateau_avant, chateau_hauteur, plage_avant, plage_arriere}` ou null | facultatif (`null`) | (0.11.0) postes de vue et silhouette du navire pour la vue 3D (m, repère navire) : yeux en timonerie à `x` du milieu de Lpp, ailerons à ±`y_aileron`, `hauteur_oeil` au-dessus de la flottaison ; `L_OA`, `franc_bord`, `chateau_hauteur` > 0 ; abscisses du château ; `null` : non déclarés (le poste les estime) ; (J7) `plage_avant`, `plage_arriere` : objets `{x, hauteur_oeil, borde}` (`hauteur_oeil` > 0) ou null, facultatifs (`null` : non déclarées, le poste les estime) : yeux sur les plages de manœuvre avant et arrière ; (0.15.1) `borde` : objet `{x, y}` (deux nombres, `y` ≥ 0) ou null, facultatif (`null`) : yeux des points de vue au bordé de la plage, à `x` du milieu de Lpp, bâbord à −`y` et tribord à +`y` (à l'écart des apparaux de la plage ; navire.toml `x_borde_plage_avant`, `y_borde_plage_avant`, `x_borde_plage_arriere`, `y_borde_plage_arriere`, ESTIME : 0,3 m en dedans du bordé) ; `null` (serveur antérieur, navire qui ne les déclare pas) : le poste les place au droit de la plage, 0,3 m en dedans du livet de la coque de son modèle 3D |
 | feux | tableau d'objets `{nom, libelle, couleur, x, y, z, debut, fin, portee}` | facultatif (`[]`) | (J7) feux de navigation du navire, dans l'ordre des bits de `etat.navires[].feux` : `nom` (chaîne non vide, nom des ordres `feux`), `libelle` (chaîne, facultatif : la valeur de `nom`), `couleur` (chaîne, l'une de `COULEURS_FEUX_NAVIRE` ; « projecteur » : éclairage des ponts ; une autre est lue telle quelle), position `x`, `y`, `z` (m, repère navire, `z` au-dessus de la flottaison), secteur relatif à l'avant de `debut` à `fin` (rad, sens des aiguilles d'une montre ; facultatifs, 0 ; `debut` = `fin` : tout l'horizon), `portee` (m, facultative, 0 : projecteur) ; positions ESTIME d'après l'annexe I du RIPAM (`pytheas/serveur/feux_navire.py`) ; `[]` : navire sans passerelle déclarée, sans feux |
 | puissance_max | nombre > 0 ou null | facultatif (`null`) | (J7) kW, puissance maximale d'une ligne d'arbres (navire.toml [machine.dynamique], puissance_max_kW ou puissance_MCR_kW) : jauge de charge du conning |
 | sifflet | objet `{frequence, portee}` ou null | facultatif (`null`) | (J7) sifflet du navire : fréquence fondamentale (Hz) et portée d'audibilité (m), annexe III du RIPAM selon la longueur (fréquence ESTIME) |
-| apparence | objet de chaînes et de nombres | facultatif (`{}`) | (J8) apparence du modèle 3D du navire : section `[apparence]` de navire.toml, publiée telle quelle (clés lues par `phileas/navires3d/livree.gd` : `gabarit` — `petrolier_vlcc`, `ferry_eflexer`, `ferry_hiroshima` —, `nom_peint`, `port_attache`, `compagnie`, `inscription_coque`, `logo`, couleurs `couleur_*` en « #rrggbb », hauteurs en m `limite_coque_ar`, `limite_coque_av`, `ligne_carene`, `bande_epaisseur`) ; chaque valeur est une chaîne ou un nombre fini (un autre type est refusé), une clé inconnue est gardée telle quelle ; `{}` : livrée neutre du gabarit déduit de `modele` et de `type_navire`. Sans effet sur la physique ; message TCP envoyé une fois par exercice (environ 1 ko par navire) |
+| apparence | objet de chaînes et de nombres | facultatif (`{}`) | (J8) apparence du modèle 3D du navire : section `[apparence]` de navire.toml, publiée telle quelle (clés lues par `phileas/navires3d/livree.gd` : `gabarit` — `petrolier_vlcc`, `ferry_eflexer`, `ferry_hiroshima` —, couleurs `couleur_*` en « #rrggbb », hauteurs en m `limite_coque_ar`, `limite_coque_av`, `ligne_carene`, `bande_epaisseur`, `liseret`, rubans `vagues*`, `salissure` ; depuis la 0.15.1, aucun nom, port, compagnie ni logo : les clés `nom_peint`, `port_attache`, `compagnie`, `inscription_coque`, `logo` de la 0.15.0 sont ignorées par le poste) ; chaque valeur est une chaîne ou un nombre fini (un autre type est refusé), une clé inconnue est gardée telle quelle ; `{}` : livrée neutre du gabarit déduit de `modele` et de `type_navire`. Sans effet sur la physique ; message TCP envoyé une fois par exercice (environ 1 ko par navire) |
 | air_lancement | objet `{pression_max, pression_min, pression_alarme}` ou null | facultatif (`null`) | (0.7.0) bouteilles d'air de lancement de la machine : trois nombres > 0, Pa, `pression_min` ≤ `pression_alarme` ≤ `pression_max` : pression des bouteilles pleines, pression sous laquelle un lancement est refusé, seuil de l'alarme de basse pression ; `null` : pas d'air de lancement modélisé (etat.pression_air toujours null) |
 
 Les ajouts de la 0.7.0 (`pas_min`, `air_lancement`) ne sont publiés que pour un navire qui en a ; les crans arrière
@@ -677,6 +769,8 @@ chaque changement (préparation, scénario chargé, lancement, arrêt, choix ou 
 | environnement | réglages ou null | facultatif (`null`) | en réponse à `environnement` : vent et courant retenus après bornage, tous deux : la cible, que les valeurs effectives de l'état atteignent en 60 s de temps simulé (0.6.0, § 8) |
 | navire | chaîne ou null | facultatif (`null`) | (J6a) en réponse à `cabine` : le navire désormais conduit |
 | feux | objet (nom du feu → nombre) ou null | facultatif (`null`) | (J7) en réponse à `feux` : valeurs retenues (0.0 ou 1.0) |
+| marques | chaîne (marques) ou null | facultatif (`null`) | (0.15.1) en réponse à `marques` : marques retenues |
+| pilote | objet (état du pilote, comme `etat_pilote.pilote`) ou null | facultatif (`null`) | (0.15.1) en réponse à `pilote` : état prévu du pilote après le réglage (le réglage s'applique au pas suivant ; `etat_pilote` confirme) |
 
 J6a : `preparation`, `exercice`, `liberer`, `scenario` (et, 0.13.2, `arret_serveur` ; J7 : `signal`, `vue`) sont
 accusés par `{"type": "accuse", "id": …}` seul.
@@ -703,6 +797,24 @@ sifflet tenu (`debut`) dure jusqu'à la `fin` relayée, `SIFFLET_TENU_MAX` s au 
 | heure | nombre | obligatoire | s de simulation du dernier état (`etat.heure`) |
 
 Le serveur relaie aussi le message `vue` (§ 5) aux autres fenêtres du navire, sous la même forme, `id` null.
+
+### etat_pilote
+
+```json
+{"type": "etat_pilote", "navire": "eflexer", "pilote": {"mode": "cap", "cap": 0.5236, "gain": 1.5, "contre_barre": 3.0, "limite": 0.349066, "taux_max": 0.008727, "ecart_alarme": 0.174533, "alarme": false, "virage": true}}
+```
+
+(0.15.1) État du pilote automatique d'un navire, envoyé à ses fenêtres de cabine à l'embarquement (après bienvenue, ou
+après un message `cabine`) s'il a déjà été réglé, puis à chaque changement de cet état relevé à la publication des
+états (réglage appliqué, reprise en manuel par un ordre de barre, fin d'un virage, alarme d'écart de cap). Un navire
+dont le pilote n'a jamais été réglé est en manuel, aux réglages par défaut du serveur (les échanges d'une cabine qui
+ne touche pas au pilote sont ceux de la 0.15.0). Le cap de référence et la barre du pilote ne sont pas publiés ici : la
+barre est la barre ordonnée de l'état (`etat.navires[].barre_ordonnee`, `barres_ordonnees`).
+
+| Champ | Type | Présence (défaut) | Sens |
+|---|---|---|---|
+| navire | chaîne non vide | obligatoire | navire |
+| pilote | objet | obligatoire | `mode` (chaîne, obligatoire, l'un de `MODES_PILOTE`) ; `cap` (nombre, obligatoire : cap à suivre, rad vrai) ; `gain`, `limite`, `taux_max`, `ecart_alarme` (nombres > 0, obligatoires) ; `contre_barre` (nombre, obligatoire) ; `alarme` (booléen, facultatif, false : écart de cap au-delà de l'écart d'alarme, hystérésis à 80 %) ; `virage` (booléen, facultatif, false : changement de cap en cours) ; unités du message `pilote` |
 
 ### erreur
 
@@ -749,7 +861,7 @@ Le serveur relaie aussi le message `vue` (§ 5) aux autres fenêtres du navire, 
 | acceleration | nombre | obligatoire | |
 | retard | nombre | obligatoire | s de simulation en retard sur l'horloge |
 | navires | tableau d'objets (ci-dessous) | obligatoire | navires de l'exercice, dans l'ordre du scénario |
-| environnement | réglages | facultatif (calme : les quatre nombres à 0.0) | vent et courant **effectifs au pas publié** (0.4.0 ; depuis la 0.6.0, en rampe vers la cible du dernier réglage, § 8 ; absent d'un serveur antérieur) ; (0.11.0) avec la visibilité effective |
+| environnement | réglages | facultatif (calme : les quatre nombres à 0.0) | vent et courant **effectifs au pas publié** (0.4.0 ; depuis la 0.6.0, en rampe vers la cible du dernier réglage, § 8 ; absent d'un serveur antérieur) ; (0.11.0) avec la visibilité effective ; (0.15.1) avec `nuages` et `pluie` effectifs, au millième, publiés seulement hors de leur défaut (§ 8) |
 | soleil | objet `{hauteur, azimut}` ou null | facultatif (`null`) | (0.11.0) hauteur (géométrique) et azimut vrais du soleil au centre de la zone, rad, à `DECIMALES_SOLEIL` décimales : date de début de l'exercice plus l'heure de simulation (algorithme de la NOAA) ; éclairage des vues |
 
 Navire à deux lignes d'arbres nommées et un propulseur d'étrave (0.5.0), champs ajoutés à chaque navire :
@@ -819,13 +931,16 @@ Chaque navire :
 | pression_air | nombre ou null | facultatif (`null`) | (0.7.0) Pa, pression des bouteilles d'air de lancement ; `null` : pas d'air de lancement modélisé (`navires.air_lancement` null) |
 | compresseurs_air | booléen | facultatif (`false`) | (0.7.0) compresseurs d'air de lancement en marche |
 | alarmes_machine | tableau de chaînes | facultatif (`[]`) | (0.7.0) alarmes de la machine en cours, parmi `ALARMES_MACHINE` (`"air_bas"` : pression d'air sous `pression_alarme` ; `"lancement_refuse"` : lancement refusé, pression sous `pression_min`, ou échoué) ; une autre alarme est lue telle quelle ; vide en temps normal |
-| sonde | nombre ou null | facultatif (`null`) | (0.10.0) m, hauteur d'eau au milieu du navire (sonde + marée ; marée nulle en 0.10.0), au centimètre ; absent dans une zone sans bathymétrie ni profondeur ; 0.13.2 : publié à toute profondeur dès que la zone a des fonds |
+| sonde | nombre ou null | facultatif (`null`) | (0.10.0 à 0.15.0) m, hauteur d'eau au milieu du navire (sonde + marée ; marée nulle en 0.10.0), au centimètre ; absent dans une zone sans bathymétrie ni profondeur ; 0.13.2 : publié à toute profondeur dès que la zone a des fonds ; **plus publié depuis la 0.15.1** (lu encore) |
 | hsq | nombre ou null | facultatif (`null`) | (0.10.0) m, hauteur sous quille : plus petite hauteur d'eau aux cinq points de carène (avant, milieu, arrière, flancs) moins le tirant d'eau du navire et le squat ; négative : navire échoué (alerte `echouage`) ; au centimètre ; absent dans une zone sans fonds (comme `sonde`) |
-| squat | nombre ou null | facultatif (`null`) | (0.10.0) m, enfoncement de squat (Barrass), au centimètre ; absent dans une zone sans fonds et quand il est nul à cette précision |
+| squat | nombre ou null | facultatif (`null`) | (0.10.0 à 0.15.0) m, enfoncement de squat (Barrass), au centimètre ; absent dans une zone sans fonds et quand il est nul à cette précision ; **plus publié depuis la 0.15.1** (lu encore) |
+| sondes | tableau de (nombre ou null) | facultatif (`[]`) | (0.15.1, sondeur à deux transducteurs, « on joue le vrai ») m, au centimètre : distance du transducteur avant, puis arrière, au fond, c'est-à-dire la profondeur sous la quille mesurée à chaque transducteur (navire.toml `[sondeur]` : `x_avant`, `x_arriere`, dans le plan diamétral, au ras de la quille) : hauteur d'eau de la zone au transducteur moins le tirant d'eau et le squat ; négative sur un fond plus haut que la quille ; `null` si elle n'est pas finie ; publié comme `hsq` (zone qui a des fonds). Le poste en tire l'affichage sous la surface en y ajoutant le tirant d'eau mesuré (`navires[].tirants`) |
 | alertes | tableau de chaînes | obligatoire | parmi `ALERTES` ; vide en temps normal |
 | fige | objet `{cause, objet}` ou null | facultatif (`null`) | (J6a) navire figé par un contact (docs/10 § 5.10) : `cause` (chaîne, l'une de `CAUSES_FIGEAGE` : `echouage`, `abordage`, `defense` (défense chargée au-delà de son énergie nominale), `ouvrage` (ouvrage sans défense heurté) ; une autre cause est lue telle quelle), `objet` (chaîne : navire, défense ou ouvrage touché) ; publié seulement pour un navire figé, qui garde sa position et son cap, vitesses nulles, ordres refusés, jusqu'à sa libération par l'instructeur |
-| en_service | entier ou null | facultatif (`null`) | (J6a) nombre de propulseurs d'étrave en service (commande commune `propulseurs_en_service`) ; publié pour un navire à deux propulseurs ou plus seulement (tous en service tant qu'aucun ordre n'a été donné) |
+| en_service | entier ou null | facultatif (`null`) | (J6a à 0.15.0) nombre de propulseurs d'étrave en service (commande commune `propulseurs_en_service`) ; publié pour un navire à deux propulseurs ou plus seulement (tous en service tant qu'aucun ordre n'a été donné) ; **remplacé par `choisis` en 0.15.1** (lu encore) |
+| choisis | entier ou null | facultatif (`null`) | (0.15.1) propulseurs d'étrave en service, masque de `propulseurs_choisis` (bit i : propulseur i de `navires[].propulseurs`) ; tous tant qu'aucun choix n'a été donné ; publié pour un navire à deux propulseurs ou plus seulement (12 octets au plus, « ,"choisis":7 ») |
 | feux | entier | facultatif (`0`) | (J7) feux de navigation allumés : le bit i (valeur 2^i) vaut 1 quand le feu i de `navires[].feux` est allumé ; publié seulement quand il n'est pas nul (12 octets au plus, « ,"feux":8191 ») |
+| marques | chaîne de 0 à `MARQUES_MAX` lettres parmi `LETTRES_MARQUES` | facultatif (`""`) | (0.15.1) marques de jour hissées, de haut en bas (message `marques`) ; publié seulement quand il y en a (17 octets au plus, « ,"marques":"BLBV" ») |
 
 - Le client écarte un état dont le pas est inférieur au dernier reçu (datagrammes déréglés) ; un pas égal est normal
   en pause.
@@ -846,7 +961,9 @@ Chaque navire :
   sondeur des cabines, J7) : à toute profondeur, calcul inchangé (squat de Barrass compris). Le
   squat est une grandeur calculée (formule de Barrass), sans pilonnement réel avant J13 ; un navire échoué (`hsq` < 0,
   alerte `echouage`) n'est pas arrêté physiquement avant le modèle de contact (J7). La forme canonique les complète de
-  leur défaut `null`.
+  leur défaut `null`. 0.15.1 (« on joue le vrai » : aucune vérité affichée en cabine, le sondeur ne mesure que sous
+  ses transducteurs) : `sonde` et `squat` ne sont plus publiés, `sondes` (avant, arrière) l'est dans les mêmes
+  conditions que `hsq`, gardée pour l'alerte `echouage` et le poste instructeur.
 - `gite`, `p` (0.9.0) : publiés seulement pour un navire intégré en 4DDL (navire.toml `[roulis] ddl = 4` : KVLCC2,
   ferry d'Hiroshima, E-Flexer) ; un navire en 3DDL publie exactement l'état de la 0.8.0. La forme canonique les
   complète toujours de leur défaut 0.0. En 4DDL, `u`, `v`, `r`, `v_avant`, `v_arriere` et `vitesse_surface` sont
@@ -906,6 +1023,14 @@ par le poste à partir de `u`, `v`, `r` et du cap de l'état.
   retour arrière) porte les rampes en cours.
 - J6a (protocole 1) : seul le poste instructeur règle l'environnement (§ 3.1) ; en préparation, son réglage devient
   l'environnement de départ (sans rampe au lancement).
+- **Météo visuelle** (0.15.1) : couverture du ciel `nuages` (0 clair à 1 couvert, défaut `NUAGES_DEFAUT` 0,4) et
+  intensité de la pluie `pluie` (0 aucune, 0,3 faible, 0,6 modérée, 1 forte ; défaut `PLUIE_DEFAUT` 0), réglées avec le
+  vent, le courant et la visibilité (message `environnement`, section `[environnement]` du scénario : clés `nuages` et
+  `pluie`, de 0 à 1), bornées à [0, 1] et arrondies au millième (`DECIMALES_METEO`) ; rampe linéaire de 60 s de temps
+  simulé chacune, comme la visibilité ; journalisées (hors défaut seulement : un journal sous le temps par défaut
+  garde les lignes de la 0.15.0) et rejouées. **Aucun effet physique** (rendu du ciel, de la mer et de la pluie par
+  les vues) ; la pluie ne réduit pas la visibilité d'elle-même : l'instructeur règle les deux. Publiées (état, accusé,
+  préparation) seulement quand elles diffèrent de leur défaut ; un lecteur rend leur défaut quand elles sont absentes.
 
 ## 9. Constantes
 
@@ -913,20 +1038,27 @@ par le poste à partir de `u`, `v`, `r` et du cap de l'état.
 |---|---|---|
 | PROTOCOLE | 1 | version du protocole (0 jusqu'à la 0.12.0) |
 | ROLES | `cabine`, `instructeur` | rôles d'une session (J6a, `ROLE_CABINE`, `ROLE_INSTRUCTEUR`) |
-| FENETRES, FENETRE_DEFAUT | `tout_en_un`, `ecdis`, `conning`, `vue3d`, `radar`, `sondeur`, `feux`, `signaux`, `vue` ; `tout_en_un` | rôles de la fenêtre d'une cabine (J6a ; `radar` à venir ; `sondeur` 0.13.2, livré en J7 ; `feux`, `signaux`, `vue` : J7) |
+| FENETRES, FENETRE_DEFAUT | `tout_en_un`, `ecdis`, `conning`, `vue3d`, `radar`, `sondeur`, `feux`, `signaux`, `vue`, `pilote` ; `tout_en_un` | rôles de la fenêtre d'une cabine (J6a ; `radar` à venir ; `sondeur` 0.13.2, livré en J7 ; `feux`, `signaux`, `vue` : J7 ; `pilote` : 0.15.1) |
 | FENETRES_CONDUITE | `tout_en_un`, `conning` | fenêtres qui donnent des ordres (0.13.2) ; `tout_en_un` est exclusive sur son navire |
-| FENETRES_ONGLETS, SEPARATEUR_FENETRES | `conning`, `sondeur`, `feux`, `signaux`, `vue` ; `,` | (J7) rôles qu'une fenêtre peut regrouper en onglets, et leur séparateur dans `fenetre` |
-| FENETRES_FEUX, FENETRES_SIGNAUX, FENETRES_VUE | `tout_en_un`, `conning`, `feux` ; `tout_en_un`, `conning`, `signaux` ; `tout_en_un`, `conning`, `vue` | (J7) fenêtres admises pour les messages `feux`, `signal` et `vue` |
+| FENETRES_ONGLETS, SEPARATEUR_FENETRES | `conning`, `sondeur`, `feux`, `signaux`, `vue`, `pilote` ; `,` | (J7) rôles qu'une fenêtre peut regrouper en onglets, et leur séparateur dans `fenetre` (`pilote` : 0.15.1) |
+| FENETRES_MARQUES, FENETRES_PILOTE | `tout_en_un`, `conning`, `feux` ; `tout_en_un`, `conning`, `pilote` | (0.15.1) fenêtres admises pour les messages `marques` et `pilote` |
+| LETTRES_MARQUES, MARQUES_MAX | `BLCHV` ; 4 | (0.15.1) marques de jour : boule, losange, cylindre, cône pointe en haut, cône pointe en bas ; marques au plus |
+| MODES_PILOTE | `manuel`, `cap` | (0.15.1) modes du pilote automatique (pilote basique, décision d'ETDEL) |
+| CHAMPS_PILOTE | `mode`, `cap`, `gain`, `contre_barre`, `limite`, `taux_max`, `ecart_alarme` | (0.15.1) réglages d'un message `pilote` |
+| NUAGES_DEFAUT, PLUIE_DEFAUT, DECIMALES_METEO | 0.4, 0.0 ; 3 | (0.15.1) météo visuelle par défaut, décimales publiées |
+| FENETRES_FEUX, FENETRES_SIGNAUX, FENETRES_VUE | `tout_en_un`, `conning`, `feux` ; `tout_en_un`, `conning`, `signaux` ; `tout_en_un`, `conning`, `vue`, `vue3d` | (J7) fenêtres admises pour les messages `feux`, `signal` et `vue` (0.15.1 : `vue3d`, son propre point de vue) |
 | ACTIONS_SIGNAL | `motif`, `debut`, `fin` | (J7) actions d'un signal sonore |
 | MOTIF_SIGNAL_MAX, DUREE_SIGNAL_MAX, SIFFLET_TENU_MAX | 20 ; 30.0 ; 30.0 | (J7) durées d'un motif au plus ; s, durée maximale de chacune ; s, durée maximale d'un sifflet tenu sans `fin` |
-| POSTES_VUE | `timonerie`, `aileron_babord`, `aileron_tribord`, `arriere`, `plage_avant`, `plage_arriere` | (J7) points de vue de la vue extérieure (message `vue`) |
+| POSTES_VUE | `timonerie`, `aileron_babord`, `aileron_tribord`, `arriere`, `plage_avant_babord`, `plage_avant_tribord`, `plage_arriere_babord`, `plage_arriere_tribord`, `plage_avant`, `plage_arriere` | (J7) points de vue de la vue extérieure (message `vue`) ; 0.15.1 : quatre points au bordé des plages, les deux derniers noms (0.14.0 à 0.15.0, points dans l'axe) lus encore |
+| POSTES_VUE_ANCIENS | `plage_avant` → `plage_avant_tribord`, `plage_arriere` → `plage_arriere_tribord` | (0.15.1) point au bordé où le poste place un ancien nom |
 | CHAMP_MIN, CHAMP_MAX | 0.0872664626, 1.5707963268 | (J7) rad, bornes du champ de vision (5° et 90°) |
 | COULEURS_FEUX_NAVIRE | `blanc`, `rouge`, `vert`, `projecteur` | (J7) couleurs des feux de navigation d'un navire |
 | ETATS_EXERCICE | `preparation`, `en_cours` | état de l'exercice (`salle.etat`, J6a) |
 | ACTIONS_EXERCICE, ACTIONS_SCENARIO | `lancer`, `arreter` ; `charger`, `enregistrer` | actions de l'instructeur (J6a) |
 | CAUSES_FIGEAGE | `echouage`, `abordage`, `defense`, `ouvrage` | causes du figeage d'un navire (`etat.navires[].fige.cause`, J6a) |
 | LONGUEUR_CLE | 32 | chiffres hexadécimaux de la clé du poste instructeur (J6a) |
-| COMMANDE_EN_SERVICE | `propulseurs_en_service` | commande commune des propulseurs d'étrave : nombre en service (J6a) |
+| COMMANDE_EN_SERVICE | `propulseurs_en_service` | commande commune des propulseurs d'étrave : nombre en service (J6a ; refusée aux cabines depuis la 0.15.1, relue au rejeu) |
+| COMMANDE_CHOIX_PROPULSEURS | `propulseurs_choisis` | (0.15.1) propulseurs d'étrave en service, au choix : masque de bits |
 | TYPES_INSTRUCTEUR | `simulation`, `environnement`, `preparation`, `exercice`, `liberer`, `scenario`, `arret_serveur` | messages réservés au poste instructeur (J6a ; `arret_serveur` : 0.13.2) |
 | PORT_TCP_DEFAUT, PORT_UDP_DEFAUT | 47300, 47301 | ports par défaut du serveur |
 | TAILLE_MAX_LIGNE | 65536 | octets d'une ligne TCP, `"\n"` compris |
@@ -958,7 +1090,9 @@ Ce que vérifie le serveur au-delà de la lecture (§ 4.2) : rôle et clé (bonj
 unique et fenêtre tout-en-un exclusive (0.13.2 : `refus` au bonjour, `erreur` au message `cabine`), rôles regroupés
 (J7 : onglets seulement), droits par organe (J7 : `feux`, `signal`, `vue` : fenêtre admise, navire de la cabine ;
 feux connus du navire et ramenés à 0 ou 1 ; action et motif d'un signal ; poste, azimut, site et champ d'une vue
-bornés ; feux et signaux en cours d'exercice seulement), droits du rôle
+bornés ; feux et signaux en cours d'exercice seulement ; 0.15.1 : `marques` et `pilote` : fenêtre admise, navire
+de la cabine, exercice en cours, navire non figé pour le pilote ; réglages du pilote bornés, mode connu et disponible),
+droits du rôle
 (messages d'instructeur, ordres d'une cabine pour son seul navire, d'une fenêtre qui conduit (0.13.2), exercice en
 cours, navire non figé : `erreur`),
 préparation (zone et modèles connus, noms, cabines, position, départ sans contact : `erreur`), nom de navire et
@@ -1047,6 +1181,29 @@ régénérées en 0.14.0 (feux, sifflet, plages de manœuvre, puissance maximale
 `etat.navires[].feux` (0). 0.15.0 (J8) : `navires_bihelice` et `navires_pas_variable` régénérés (`apparence` des
 navire.toml du ferry de 100 m et de l'E-Flexer) ; refus `navires_apparence_tableau` et `navires_apparence_booleen` (dérivés
 de `navires_pas_variable`) ; les formes canoniques des autres trames `navires` ont gagné le défaut `apparence` (`{}`).
+0.15.1 : ajouts valides `marques`, `marques_aucune`, `accuse_marques`, `pilote`, `pilote_reglages`, `pilote_manuel`,
+`etat_pilote`, `etat_pilote_minimal`, `accuse_pilote`, `etat_marques_meteo`,
+`environnement_meteo`, `bonjour_pilote` (valeurs d'illustration) ; refus `marques_lettre_inconnue`,
+`marques_trop_longues`, `marques_absentes`, `pilote_sans_reglage`, `pilote_cap_chaine`, `etat_pilote_sans_mode`,
+`etat_marques_nombre`, `etat_nuages_hors_bornes`, `environnement_pluie_chaine` ; les formes canoniques des trames
+antérieures ont gagné les défauts `accuse.marques` et `accuse.pilote` (null), `etat.navires[].marques` (`""`),
+`nuages` et `pluie` des réglages (0.4 et 0.0), et `environnement.nuages`, `environnement.pluie` (null). Trames tirées
+du serveur : `navires_bihelice` et `navires_pas_variable` régénérées en 0.15.1 (`[apparence]` sans nom ni logo) ; refus
+`navires_apparence_booleen` et `navires_apparence_tableau` dérivés de la nouvelle `navires_pas_variable`. Propulseurs
+et sondeur (0.15.1) : ajout valide `ordres_propulseurs_choisis` (valeurs d'illustration) ; `navires_pas_variable`
+(commande `propulseurs_choisis`, `propulseurs_mode_requis`) et `etat_pas_variable` (`choisis`, `sondes`, sans `sonde`
+ni `squat`) régénérées du serveur réel ; refus `etat_choisis_non_entier`, `etat_choisis_negatif`,
+`etat_sondes_chaine`, `etat_sondes_chaine_element` (dérivés de `etat_pas_variable`) et `navires_mode_requis_nombre`
+(dérivé de `navires_pas_variable`) ; les formes canoniques des trames antérieures ont gagné les défauts
+`etat.navires[].choisis` (null), `sondes` (`[]`), `navires[].propulseurs_mode_requis` (`""`) et `navires[].tirants`
+(`[]`). Les trames tirées du serveur `navires_pas_variable` et `navires_bihelice` portent en plus `tirants` (tirants
+d'eau mesurés, 0.15.1).
+Points de vue au bordé et accès des cabines (0.15.1) : ajouts valides `vue_plage_borde`,
+`bienvenue_instructeur_reseau`, `bienvenue_instructeur_local` (valeurs choisies pour l'exemple). Trames tirées du
+serveur `navires_bihelice` et `navires_pas_variable` régénérées en 0.15.1 (`borde` des plages) ; refus `bienvenue_reseau_port_nul`,
+`bienvenue_reseau_adresse_nombre` (dérivés de `bienvenue_instructeur_reseau`) et `navires_plage_borde_y_negatif`
+(dérivé de `navires_pas_variable`) ; les formes canoniques des trames antérieures ont gagné les défauts
+`bienvenue.reseau` (null) et `passerelle.plage_avant.borde`, `plage_arriere.borde` (null). `vue` garde l'ancien nom `plage_avant` (lu encore).
 Essais : Python,
 `tests/noyau/test_exemples_protocole.py` (toutes les trames valides donnent exactement leur `lu`, toutes les
 invalides sont refusées, chaque nombre est dans le domaine de lecture exacte du § 4.4, et les messages que le
@@ -1061,7 +1218,15 @@ rien relire par `json_strict.gd` — chaînes en octets UTF-8, nombres en motifs
 
 | Cahier (§ 4.4) | Protocole 0 | Suite |
 |---|---|---|
-| UDP en paquets binaires (`struct`) à 20–50 Hz | UDP en JSON à 10 Hz (`PERIODE_ETATS`) : un seul codage, lisible et testé des deux côtés par les mêmes trames ; le poste 2D interpole entre deux états. Un état fait environ 650 octets par navire (850 au plus pour un navire à deux lignes d'arbres et un propulseur, 0.5.0 ; 1 200 au plus pour un navire à deux lignes à pas variable, deux safrans séparés et trois propulseurs, 0.6.0 ; 0.7.0 : environ 80 octets de plus pour l'air de lancement et les alarmes, 90 pour les leviers et les modes de deux lignes ; 0.10.0 : 38 octets au plus pour `sonde`, `hsq` et `squat`, arrondis au centimètre pour cela, `squat` omis quand il est nul ; le ferry classe E-Flexer, à 1 189 octets en 0.9.0, atteint 1 216 octets en petits fonds : budget porté à 1 250 octets par navire, six navires de ce genre tiennent toujours dans un datagramme, 280 + 6 × 1 251 = 7 786 octets ; 0.11.0 : visibilité et soleil dans l'en-tête, 366 octets au plus mesurés, budget d'en-tête porté à 380 octets : 380 + 6 × 1 251 = 7 886 octets ; 0.14.0 : feux allumés, 12 octets au plus, publiés seulement quand il y en a : l'E-Flexer, à 1 231 octets au plus en 0.13.2, en fait 1 243 au plus, sous le budget de 1 250) : au-delà d'une douzaine de navires (six de ces derniers), il ne tient plus dans un datagramme | choix de la version 0, à revoir avec le protocole enrichi du jalon J6 |
+| UDP en paquets binaires (`struct`) à 20–50 Hz | UDP en JSON à 10 Hz (`PERIODE_ETATS`) : un seul codage, lisible et testé des deux côtés par les mêmes trames ; le poste 2D interpole entre deux états. Un état fait environ 650 octets par navire (850 au plus pour un navire à deux lignes d'arbres et un propulseur, 0.5.0 ; 1 200 au plus pour un navire à deux lignes à pas variable, deux safrans séparés et trois propulseurs, 0.6.0 ; 0.7.0 : environ 80 octets de plus pour l'air de lancement et les alarmes, 90 pour les leviers et les modes de deux lignes ; 0.10.0 : 38 octets au plus pour `sonde`, `hsq` et `squat`, arrondis au centimètre pour cela, `squat` omis quand il est nul ; le ferry classe E-Flexer, à 1 189 octets en 0.9.0, atteint 1 216 octets en petits fonds : budget porté à 1 250 octets par navire, six navires de ce genre tiennent toujours dans un datagramme, 280 + 6 × 1 251 = 7 786 octets ; 0.11.0 : visibilité et soleil dans l'en-tête, 366 octets au plus mesurés, budget d'en-tête porté à 380 octets : 380 + 6 × 1 251 = 7 886 octets ; 0.14.0 : feux allumés, 12 octets au plus, publiés seulement quand il y en a : l'E-Flexer, à 1 231 octets au plus en 0.13.2, en fait 1 243 au plus, sous le budget de 1 250 ; 0.15.1 : marques de jour, 17 octets au plus, publiées seulement quand il y en a : l'E-Flexer
+en petits fonds, tous feux allumés et quatre marques hissées, fait 1 260 octets au plus : budget porté à 1 280 octets
+par navire ; nuages et pluie dans l'en-tête, 29 octets au plus, publiés hors défaut seulement : budget d'en-tête porté à
+400 octets ; 400 + 6 × 1 281 = 8 086 octets : six navires de ce genre tiennent toujours dans un datagramme ; le pilote
+automatique n'ajoute rien à l'état : son état part en TCP, message `etat_pilote` ; 0.15.1, propulseurs et sondeur :
+`choisis` (12 octets au plus) remplace `en_service` (15), `sondes` (26 octets au plus) remplace `sonde` et `squat`
+(28 au plus ; 11 de plus que `sonde` seule quand le squat est nul) : l'E-Flexer en petits fonds, tous feux allumés et
+quatre marques hissées, fait 1 252 octets au plus, sous le budget de 1 280) : au-delà d'une douzaine de navires
+(six de ces derniers), il ne tient plus dans un datagramme | choix de la version 0, à revoir avec le protocole enrichi du jalon J6 |
 | Empreinte du paquet de zone vérifiée pour chaque client | Pas de paquet de zone en J1b : la zone synthétique est décrite en entier par le message `zone` | avec le premier paquet de zone (Calais) |
 | Description du navire : dimensions, postes de vue, feux | Dimensions, commandes et transmetteur seulement ; hélices nommées et propulseurs latéraux (0.5.0) ; type et pas des hélices, safrans nommés (0.6.0) ; pas inversé, air de lancement (0.7.0) | postes de vue et feux avec la vue 3D |
 | Rôles : passerelle (un navire), instructeur (tous droits), observateur | J6a (protocole 1) : cabine (un navire attribué par l'instructeur, plusieurs fenêtres possibles), poste instructeur ouvert par le serveur avec sa clé (paramètre et suit l'exercice, ne conduit aucun navire) ; pas encore d'observateur (supervision) | observateur avec la console de supervision |
@@ -1071,11 +1236,28 @@ rien relire par `json_strict.gd` — chaînes en octets UTF-8, nombres en motifs
 ## Références
 
 ### Documents utilisés
+- Demandes d'ETDEL du 29/10/2026 (0.15.1) : points de vue sur les côtés des plages de manœuvre plutôt qu'au centre ;
+  adresse réelle du serveur au poste instructeur. Note `docs/recherches/0151_plages_adresse.md`.
+- Python — modules `socket` (`getaddrinfo`, `gethostname`, socket UDP « connectée ») et `ipaddress`.
+  https://docs.python.org/3/library/socket.html ; https://docs.python.org/3/library/ipaddress.html
+- IETF — RFC 5737, *IPv4 Address Blocks Reserved for Documentation*, 2010 (adresse de sonde) ; RFC 3927,
+  *Dynamic Configuration of IPv4 Link-Local Addresses*, 2005 (169.254.0.0/16 exclues).
+  https://www.rfc-editor.org/rfc/rfc5737 ; https://www.rfc-editor.org/rfc/rfc3927
 - Décisions d'ETDEL du 28/10/2026 (contenu de J6a) : séparation de Pytheas (serveur et poste instructeur ouvert par le
   serveur, avec une clé secrète) et de Phileas (cabines élèves), plusieurs navires joués, contacts qui figent un
   navire et libération par l'instructeur, commande commune des propulseurs d'étrave avec sélecteur du nombre en
   service, heure de début réglée au poste instructeur pendant la préparation seulement.
 - Python — module `secrets` (clé et jetons, `compare_digest`). https://docs.python.org/3/library/secrets.html
+- Demandes d'ETDEL du 29/10/2026 (0.15.1) : propulseurs d'étrave en service au choix (« ils n'ont pas le même effet vu
+  qu'ils ne sont pas placés au même endroit »), propulseurs seulement en mode manœuvre (production d'électricité),
+  sondeur réduit à ce que donne un vrai sondeur (deux transducteurs). Note `docs/recherches/0151_propulseurs_sondeur.md`.
+- Retour d'ETDEL du 29/10/2026 (0.15.1) : onglet Feux avec la forme du navire et le mât de signalisation, marques de
+  jour, pilote automatique oublié ; références visuelles d'un tableau de feux et d'un panneau de barre (inspiration).
+- RIPAM (COLREG 1972), règles 26 à 30 et annexe I § 6 (marques : boule, losange, cylindre, cône ; dimensions et
+  écart) : marques de jour (0.15.1).
+- IMO, résolution MSC.64(67), annexe 3, *Performance standards for heading control systems* (pilotes de cap : réglages
+  de gouverne, limite de barre, alarme d'écart de cap), et ISO 11674 (heading control systems) : pilote automatique
+  (0.15.1).
 - Convention sur le règlement international pour prévenir les abordages en mer (COLREG 1972, RIPAM), règles 21 à 23,
   27, 28, 30, 32 à 35, annexes I (position des feux) et III (sifflets) : feux, signaux sonores et sifflet (J7).
 - Demande d'ETDEL du 28/10/2026 (J7, conning et onglets) : onglets Sondeur, Feux, Signaux, Vue, chacun aussi fenêtre

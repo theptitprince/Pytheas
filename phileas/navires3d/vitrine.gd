@@ -1,16 +1,19 @@
 # ETDEL © 2026 — vitrine des navires 3D (outil hors jeu) : chaque navire de profil, de trois quarts avant et arrière,
-# de jour et de nuit avec ses feux, capturé en images
+# de jour et de nuit avec ses feux, ses marques de jour (0.15.1), capturé en images
 #
 # Lancement (avec une fenêtre : le rendu n'existe pas en --headless) :
 #   godot --path phileas res://navires3d/vitrine.tscn -- --sortie <dossier> [--navire kvlcc2] [--plan profil_jour]
-#         [--rendu standard]
-# Sans --sortie, la vitrine reste ouverte sur le premier plan (Espace : plan suivant).
+#         [--prefixe coherence_] [--rendu standard]
+# Sans --sortie, la vitrine reste ouverte sur le premier plan (Espace : plan suivant). `--prefixe` : plans dont le nom
+# commence ainsi ; les plans « coherence_* » (audit de cohérence géométrique de la 0.15.1) font le tour de chaque
+# navire de près et regardent depuis la timonerie et les ailerons meublés (vue3d/timonerie.gd).
 # Les descriptions des navires sont celles que le serveur publierait (message navires des scénarios d'essai :
 # passerelle, feux) et l'apparence vient de la section [apparence] de leur navire.toml, lues par l'interpréteur Python du projet
 # (.venv) : la vitrine montre les navires tels que la vue 3D les recevra.
 extends Node3D
 
 const Protocole := preload("res://reseau/protocole.gd")
+const Timonerie := preload("res://poste/vue3d/timonerie.gd")
 
 const SCENARIOS: Array[String] = ["essai_libre", "essai_eflexer_libre", "essai_ferry_libre"]
 const SCRIPT_PYTHON := """
@@ -57,6 +60,7 @@ var _apparences := {}
 var _sortie := ""
 var _filtre_navire := ""
 var _filtre_plan := ""
+var _prefixe := ""
 var _rendu := Navire3D.RENDU_STANDARD
 var _camera: Camera3D
 var _soleil: DirectionalLight3D
@@ -92,6 +96,8 @@ func _lire_arguments() -> void:
 				_filtre_navire = suivant
 			"--plan":
 				_filtre_plan = suivant
+			"--prefixe":
+				_prefixe = suivant
 			"--rendu":
 				_rendu = Navire3D.niveau_rendu(suivant)
 
@@ -170,7 +176,9 @@ func _charger_navires() -> bool:
 
 
 ## Plans de chaque navire : {navire, nom, azimut (degrés depuis l'avant, > 0 tribord), site (degrés), distance
-## (fraction de L_OA), cible (repère navire), heure (« jour », « nuit », « crepuscule »), feux (noms), mer, interieur}.
+## (fraction de L_OA) ou distance_m (m), cible (repère navire) ou vers_marques (drisse des marques de jour), heure
+## (« jour », « nuit », « crepuscule »), feux (noms), marques (lettres hissées), mer, interieur}. Les plans
+## « photo_* » reprennent l'angle des photographies de comparaison (docs/recherches/j8_navires_3d.md § 3.2.1).
 func _preparer_plans() -> void:
 	var route := ["mat_avant", "mat_arriere", "cote_babord", "cote_tribord", "poupe"]
 	var mouillage := ["mouillage_avant", "mouillage_arriere", "ponts"]
@@ -201,12 +209,135 @@ func _preparer_plans() -> void:
 				"feux": mouillage},
 			{"nom": "crepuscule", "azimut": 60.0, "site": 4.0, "distance": 1.6, "cible": milieu,
 				"heure": "crepuscule", "feux": route},
+			{"nom": "photo_profil", "azimut": -90.0, "site": 1.0, "distance": 1.25, "cible": milieu, "heure": "jour"},
+			{"nom": "photo_aerien_avant", "azimut": 36.0, "site": 17.0, "distance": 0.95, "cible": milieu,
+				"heure": "jour"},
+			{"nom": "photo_quai_avant", "azimut": 30.0, "site": 2.0, "distance": 1.1, "cible": milieu, "heure": "jour"},
+			{"nom": "photo_dessus", "azimut": -150.0, "site": 72.0, "distance": 1.15, "cible": milieu,
+				"heure": "jour"},
+			{"nom": "photo_arriere", "azimut": -150.0, "site": 4.0, "distance": 0.75, "cible": milieu,
+				"heure": "jour"},
 		]
+		# Ailerons (0.15.1) : de près, de dessous (fenêtre au plancher), et vus de l'aileron tribord vers l'arrière le long
+		# du bord et vers le bas à travers la fenêtre du plancher.
+		var aileron := Vector3(p.x - 2.0, p.y_aileron, p.hauteur_oeil - 1.0)
+		liste.append({"nom": "aileron_proche", "azimut": 40.0, "site": 6.0, "distance_m": 38.0, "cible": aileron,
+				"heure": "jour"})
+		liste.append({"nom": "aileron_dessous", "azimut": 75.0, "site": -22.0, "distance_m": 22.0,
+				"cible": Vector3(p.x - 0.7, p.y_aileron, p.hauteur_oeil - 2.2), "heure": "jour"})
+		liste.append({"nom": "vue_aileron_arriere", "oeil": Vector3(p.x, p.y_aileron, p.hauteur_oeil),
+				"regard": Vector3(-1.0, 0.1, -0.32), "heure": "jour", "interieur": true})
+		liste.append({"nom": "vue_aileron_bas", "oeil": Vector3(p.x, p.y_aileron, p.hauteur_oeil),
+				"regard": Vector3(-0.22, 0.0, -1.0), "heure": "jour", "interieur": true})
+		for marques: String in ["BLB", "BB", "B", "C"]:
+			liste.append({"nom": "marques_" + marques, "azimut": 50.0, "site": 4.0, "distance_m": 42.0,
+					"vers_marques": true, "heure": "jour", "marques": marques})
+		liste.append({"nom": "marques_BLB_loin", "azimut": 60.0, "site": 2.0, "distance": 0.9, "cible": milieu,
+				"heure": "jour", "marques": "BLB"})
+		liste.append_array(_plans_coherence(d, p))
 		for plan: Dictionary in liste:
 			if not _filtre_plan.is_empty() and plan["nom"] != _filtre_plan:
 				continue
+			if not _prefixe.is_empty() and not String(plan["nom"]).begins_with(_prefixe):
+				continue
 			plan["navire"] = d
 			_plans.append(plan)
+
+
+## Plans de l'audit de cohérence géométrique (0.15.1) : tour du navire de près (étrave, pont avant, passerelle et
+## ailerons, mâts, cheminée, embarcations, arrière, ponts et rambardes), puis regards depuis la timonerie meublée et
+## les ailerons (avant, travers, arrière), et depuis le bordé des plages de manœuvre (homme debout, œil 0,3 m en
+## dedans du bordé : hauteur des pavois et des lisses). Cibles en fractions de la passerelle publiée (ESTIME).
+func _plans_coherence(d: Protocole.DescriptionNavire, p: Protocole.Passerelle) -> Array:
+	var L := p.L_OA
+	var fb := p.franc_bord
+	var av := 0.5 * L
+	var ar := -0.5 * L
+	var plancher := p.hauteur_oeil - 1.8
+	var toit := plancher + 2.8
+	var x_mat_ar := p.chateau_arriere
+	var z_mat_ar := toit + 6.0
+	var i_ar := d.indice_feu("mat_arriere")
+	if i_ar >= 0:
+		x_mat_ar = d.feux[i_ar].x
+		z_mat_ar = d.feux[i_ar].z - 4.0
+	# Embarcations : niche de l'E-Flexer, surplomb du ferry de 100 m, flanc du château du pétrolier (gabarits.gd).
+	var x_emb := p.chateau_arriere + 6.0
+	var y_emb := 0.42 * d.B
+	var z_emb := fb + 4.0
+	match Navire3D.gabarit_de(d, _apparences.get(d.nom, {})):
+		"ferry_eflexer":
+			x_emb = av - 0.407 * L
+			y_emb = 0.5 * d.B
+			z_emb = plancher - 5.0
+		"ferry_hiroshima":
+			x_emb = p.chateau_avant - 0.46 * (p.chateau_avant - p.chateau_arriere)
+			y_emb = 0.5 * d.B
+			z_emb = fb + 2.0
+	var plans := [
+		{"nom": "coherence_etrave", "azimut": 25.0, "site": 8.0, "distance_m": 45.0,
+			"cible": Vector3(av - 8.0, 0.0, fb + 2.0)},
+		{"nom": "coherence_etrave_dessus", "azimut": 20.0, "site": 38.0, "distance_m": 45.0,
+			"cible": Vector3(av - 14.0, 0.0, fb + 1.0)},
+		{"nom": "coherence_pont_avant", "azimut": 70.0, "site": 28.0, "distance_m": 60.0,
+			"cible": Vector3(av - 0.12 * L, 0.0, fb + 1.0)},
+		{"nom": "coherence_passerelle_face", "azimut": 4.0, "site": 6.0, "distance_m": 70.0,
+			"cible": Vector3(p.x, 0.0, plancher + 1.0)},
+		{"nom": "coherence_aileron_tribord", "azimut": 55.0, "site": 6.0, "distance_m": 24.0,
+			"cible": Vector3(p.x - 1.0, p.y_aileron - 1.0, plancher)},
+		{"nom": "coherence_aileron_dessous", "azimut": 100.0, "site": -14.0, "distance_m": 22.0,
+			"cible": Vector3(p.x - 1.0, p.y_aileron - 2.5, plancher - 2.0)},
+		{"nom": "coherence_aileron_arriere", "azimut": 150.0, "site": 10.0, "distance_m": 26.0,
+			"cible": Vector3(p.x - 2.0, p.y_aileron - 1.0, plancher)},
+		{"nom": "coherence_mat_radar", "azimut": 40.0, "site": 12.0, "distance_m": 34.0,
+			"cible": Vector3(p.x - 2.0, 0.0, toit + 5.0)},
+		{"nom": "coherence_toit_passerelle", "azimut": 140.0, "site": 30.0, "distance_m": 40.0,
+			"cible": Vector3(p.x - 3.0, 0.0, toit)},
+		{"nom": "coherence_cheminee_mat_arriere", "azimut": 110.0, "site": 12.0, "distance_m": 55.0,
+			"cible": Vector3(x_mat_ar - 10.0, 0.0, z_mat_ar - 2.0)},
+		{"nom": "coherence_embarcations", "azimut": 80.0, "site": 6.0, "distance_m": 38.0,
+			"cible": Vector3(x_emb, y_emb, z_emb)},
+		{"nom": "coherence_embarcations_dessus", "azimut": 70.0, "site": 35.0, "distance_m": 34.0,
+			"cible": Vector3(x_emb, y_emb - 2.0, z_emb)},
+		{"nom": "coherence_arriere", "azimut": 155.0, "site": 12.0, "distance_m": 55.0,
+			"cible": Vector3(ar + 10.0, 0.0, fb)},
+		{"nom": "coherence_arriere_dessus", "azimut": 175.0, "site": 35.0, "distance_m": 45.0,
+			"cible": Vector3(ar + 12.0, 0.0, fb)},
+		{"nom": "coherence_tableau", "azimut": 178.0, "site": 3.0, "distance_m": 45.0,
+			"cible": Vector3(ar, 0.0, 0.5 * fb)},
+		{"nom": "coherence_ponts_milieu", "azimut": 60.0, "site": 30.0, "distance_m": 90.0,
+			"cible": Vector3(0.0, 0.0, fb + 4.0)},
+	]
+	# Regards de l'intérieur (timonerie meublée, ailerons) : regard = (avant, tribord, haut) du navire.
+	var oeil := Vector3(p.x, 0.0, p.hauteur_oeil)
+	var aileron := Vector3(p.x, p.y_aileron, p.hauteur_oeil)
+	var babord := Vector3(p.x, -p.y_aileron, p.hauteur_oeil)
+	for regard: Array in [["timonerie_avant", oeil, Vector3(1.0, 0.0, -0.18)],
+			["timonerie_avant_bas", oeil, Vector3(1.0, 0.0, -0.47)],
+			["timonerie_avant_tribord", oeil, Vector3(1.0, 1.0, -0.2)],
+			["timonerie_avant_babord", oeil, Vector3(1.0, -1.0, -0.2)],
+			["timonerie_travers_tribord", oeil, Vector3(0.0, 1.0, -0.15)],
+			["timonerie_travers_babord", oeil, Vector3(0.0, -1.0, -0.15)],
+			["timonerie_arriere", oeil + Vector3(-1.0, 0.0, 0.0), Vector3(-1.0, 0.0, -0.1)],
+			["timonerie_plafond", oeil, Vector3(1.0, 0.3, 0.6)],
+			["aileron_avant", aileron, Vector3(1.0, 0.0, -0.15)],
+			["aileron_avant_bas", aileron, Vector3(1.0, 0.25, -0.6)],
+			["aileron_travers", aileron, Vector3(0.0, 1.0, -0.2)],
+			["aileron_arriere", aileron, Vector3(-1.0, 0.1, -0.2)],
+			["aileron_vers_timonerie", aileron, Vector3(0.1, -1.0, -0.15)],
+			["aileron_babord_avant", babord, Vector3(1.0, 0.0, -0.15)]]:
+		plans.append({"nom": "coherence_vue_" + str(regard[0]), "oeil": regard[1], "regard": regard[2],
+				"interieur": true, "mobilier": true})
+	# Plages de manœuvre : homme debout au bordé (œil 1,7 m au-dessus du pont, 0,3 m en dedans du livet), vers le bord
+	# et vers l'avant ou l'arrière.
+	for plage: Array in [["plage_avant", p.plage_avant_x, 1.0], ["plage_arriere", p.plage_arriere_x, -1.0]]:
+		var x := float(plage[1])
+		if is_nan(x):
+			continue
+		plans.append({"nom": "coherence_bord_" + str(plage[0]), "plage": x, "sens": float(plage[2])})
+	for plan: Dictionary in plans:
+		plan["heure"] = "jour"
+	return plans
 
 
 func _montrer(i: int) -> void:
@@ -219,17 +350,36 @@ func _montrer(i: int) -> void:
 	_modele = Navire3D.construire(d, _rendu, _apparences.get(d.nom, {}), options)
 	add_child(_modele)
 	var p := Navire3D.passerelle_de(d, _apparences.get(d.nom, {}))
-	if plan.has("oeil"):
+	_camera.near = 0.05 if plan.has("oeil") or plan.has("plage") else 0.5
+	if bool(plan.get("mobilier", false)):
+		var mobilier := Timonerie.new(_modele.get("timonerie"))
+		_modele.add_child(mobilier.racine)
+	if plan.has("plage"):
+		# Homme debout au bordé de la plage : œil 1,7 m au-dessus du pont, 0,3 m en dedans du livet, regard vers le bord
+		# et un peu vers l'avant (plage avant) ou l'arrière (plage arrière), vers le bas.
+		var coque: RefCounted = _modele.get("coque")
+		var x := float(plan["plage"])
+		var pont: float = coque.call("hauteur_pont", x)
+		var bord: float = coque.call("demi_largeur", x, pont - 0.05)
+		var oeil := Vector3(x, bord - 0.3, pont + 1.7)
+		var regard := Vector3(0.5 * float(plan["sens"]), 1.0, -0.8)
+		_camera.fov = 70.0
+		_camera.position = Vector3(oeil.y, oeil.z, -oeil.x)
+		_camera.look_at(_camera.position + Vector3(regard.y, regard.z, -regard.x), Vector3.UP)
+	elif plan.has("oeil"):
 		var oeil: Vector3 = plan["oeil"]
 		var regard: Vector3 = plan["regard"]
 		_camera.fov = 55.0
 		_camera.position = Vector3(oeil.y, oeil.z, -oeil.x)
 		_camera.look_at(_camera.position + Vector3(regard.y, regard.z, -regard.x), Vector3.UP)
 	else:
-		var cible: Vector3 = plan["cible"]
+		var cible: Vector3 = plan.get("cible", Vector3.ZERO)
+		var drisse: Dictionary = _modele.get("drisse_marques")
+		if plan.get("vers_marques", false) and not drisse.is_empty():
+			cible = Vector3(float(drisse["x"]), float(drisse["y"]), float(drisse["haut"]) - 2.5)
 		var azimut := deg_to_rad(float(plan["azimut"]))
 		var site := deg_to_rad(float(plan["site"]))
-		var distance := float(plan["distance"]) * p.L_OA
+		var distance := float(plan.get("distance_m", float(plan.get("distance", 1.0)) * p.L_OA))
 		# Repère navire → Godot : (x, y, z) → (y, z, −x).
 		var depuis := Vector3(cible.x + distance * cos(azimut) * cos(site),
 				cible.y + distance * sin(azimut) * cos(site),
@@ -245,6 +395,7 @@ func _montrer(i: int) -> void:
 		if indice >= 0:
 			masque |= 1 << indice
 	Navire3D.regler_feux(_modele, masque)
+	Navire3D.regler_marques(_modele, str(plan.get("marques", "")))
 	Navire3D.animer(_modele, _camera.global_position, hauteur_soleil)
 
 

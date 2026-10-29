@@ -31,8 +31,11 @@ Fichiers (UTF-8, fins de ligne LF) :
   `{"pas", "genre": "feux", "navire", "feux": {nom: 0 ou 1}}` (`Monde.journal_feux`), redéposés par le rejeu, et
   événements des cabines (`Monde.journal_cabines`, sans effet sur le monde, que le rejeu lit sans les redéposer) :
   signaux sonores `{"pas", "genre": "signal", "navire", "action", "motif", "fenetre"}` et points de vue de la vue
-  extérieure `{"pas", "genre": "vue", "navire", "poste", "azimut", "site", "champ", "fenetre"}`. Nombres écrits par
-  repr : relus exactement.
+  extérieure `{"pas", "genre": "vue", "navire", "poste", "azimut", "site", "champ", "fenetre"}` ; 0.15.1 : marques de
+  jour `{"pas", "genre": "marques", "navire", "marques"}` (`Monde.journal_marques`) et réglages du pilote automatique
+  `{"pas", "genre": "pilote", "navire", "reglage": {champ: valeur}}` (`Monde.journal_pilote`, réglages retenus),
+  redéposés par le rejeu ; réglages d'environnement : nuages et pluie écrits seulement hors de leur défaut (lignes de
+  la 0.15.0 inchangées sous le temps par défaut). Nombres écrits par repr : relus exactement.
 - `trace_etats.csv` : une ligne par navire et par seconde de simulation (pas multiples de PERIODE_TRACE / dt), plus
   l'état de départ (pas 0) et l'état final ; colonnes COLONNES_TRACE (unités dans leur nom). Séparateur virgule, point
   décimal, nombres écrits par repr (relus exactement) ; valeur non finie : champ vide ; plusieurs safrans, hélices ou
@@ -117,6 +120,8 @@ from dataclasses import asdict, is_dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Iterable, Mapping, Sequence
+
+from pytheas.commun.types import NUAGES_DEFAUT, PLUIE_DEFAUT
 
 if TYPE_CHECKING:
     from pytheas.serveur.boucle import BouclePhysique
@@ -650,6 +655,8 @@ class JournauxSession:
         self._vus_evenements = 0
         self._vus_feux = 0
         self._vus_cabines = 0
+        self._vus_marques = 0
+        self._vus_pilote = 0
         self._pannes_releve: set[str] = set()
         # Thread d'écriture :
         self._alertes: dict[str, frozenset[str]] = {}
@@ -799,6 +806,23 @@ class JournauxSession:
                 self._vus_cabines = len(cabines)
         except Exception as panne:
             self._panne_releve("relevé des feux et des événements des cabines", panne)
+        try:            # 0.15.1 : marques de jour et réglages du pilote automatique (redéposés par le rejeu)
+            marques = getattr(monde, "journal_marques", ())
+            if len(marques) != self._vus_marques:
+                debut = self._vus_marques if len(marques) > self._vus_marques else len(marques)
+                for pas, navire, hissees in marques[debut:]:
+                    self._ecrivain.ecrire(ORDRES, json_ligne({"pas": int(pas), "genre": "marques", "navire": navire,
+                                                              "marques": str(hissees)}))
+                self._vus_marques = len(marques)
+            pilote = getattr(monde, "journal_pilote", ())
+            if len(pilote) != self._vus_pilote:
+                debut = self._vus_pilote if len(pilote) > self._vus_pilote else len(pilote)
+                for pas, navire, reglage in pilote[debut:]:
+                    self._ecrivain.ecrire(ORDRES, json_ligne({"pas": int(pas), "genre": "pilote", "navire": navire,
+                                                              "reglage": dict(reglage)}))
+                self._vus_pilote = len(pilote)
+        except Exception as panne:
+            self._panne_releve("relevé des marques et du pilote", panne)
 
     def _panne_releve(self, lieu: str, panne: Exception) -> None:
         if lieu in self._pannes_releve:
@@ -816,6 +840,9 @@ class JournauxSession:
     def _ecrire_reglage(self, pas: int, reglage: Any) -> None:
         self.reglages += 1
         champs = asdict(reglage) if is_dataclass(reglage) else dict(reglage)
+        for cle, defaut in (("nuages", NUAGES_DEFAUT), ("pluie", PLUIE_DEFAUT)):    # 0.15.1 : hors défaut seulement
+            if champs.get(cle) == defaut:
+                champs.pop(cle)
         self._ecrivain.ajouter(ORDRES, json_ligne({"pas": int(pas), "genre": "environnement",
                                                    "reglages": {c: float(v) for c, v in champs.items()}}))
 

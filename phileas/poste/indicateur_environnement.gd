@@ -1,4 +1,5 @@
-# ETDEL © 2026 — indicateur de vent et de courant dans le coin haut droit de la carte : flèches et valeurs
+# ETDEL © 2026 — indicateur de vent et de courant dans le coin haut droit de la carte : flèches et valeurs ;
+# répétiteur d'anémomètre de la fenêtre ECDIS (0.15.1)
 #
 # Réglages en vigueur publiés par le serveur dans l'état (vent et courant uniformes de l'exercice, J1b) :
 #   VENT     du 270° · 20 nd       (direction d'où il vient, degrés vrais ; force en nœuds)
@@ -9,6 +10,16 @@
 # Masqué hors session ; un serveur 0.3.0, qui ne publie pas l'environnement, montre le calme (défaut de la
 # spécification). Redessiné seulement si une valeur change. Ne capte pas la souris : la carte se glisse et se
 # zoome au travers.
+# 0.15.1, répétiteur d'anémomètre (fenêtre ECDIS provisoire, demande d'ETDEL : « on a souvent un répétiteur
+# d'anémo » ; règle 4 : un instrument, pas la vérité ; ni courant) : regler_anemometre. Deux lignes :
+#   APPARENT  035° Td · 12 nd   (gisement d'où vient le vent apparent, depuis l'avant, Bd ou Td ; force en nœuds)
+#   VRAI      du 270° · 10 nd   (vent vrai calculé par l'appareil)
+# Le vent publié par le serveur est la vérité de l'exercice (vent uniforme, sur le fond) : on en tire d'abord ce que
+# mesure l'anémomètre, le vent apparent (vent vrai moins la vitesse fond du navire, u et v publiés, au cap vrai) ;
+# puis l'appareil calcule le vent vrai comme un anémomètre de bord, à partir de ce seul vent apparent, du cap (compas)
+# et de la vitesse longitudinale u (loch) : la dérive du navire (v) n'entre pas dans ce calcul, si bien que le vent
+# vrai affiché s'écarte du vent de l'exercice quand le navire dérive ou crabe, comme sur un vrai navire (choix de
+# modèle ; capteurs bruités : J16).
 class_name IndicateurEnvironnement
 extends Control
 
@@ -26,6 +37,9 @@ const INTERIEUR := 7.0                 # px, marge intérieure
 
 var _reglages: Protocole.ReglagesEnvironnement = null
 var _gamma := 0.0                      # rad, convergence au navire joué
+## 0.15.1 : vrai : répétiteur d'anémomètre (regler_anemometre) au lieu du vent et du courant de l'exercice.
+var anemometre := false
+var _mesure := {}                      # 0.15.1 : sortie de mesure_anemometre ; {} : pas de mesure
 
 
 func _ready() -> void:
@@ -41,6 +55,7 @@ func _ready() -> void:
 
 ## Réglages en vigueur (null : inconnus, indicateur masqué) et convergence γ (rad) au navire joué.
 func regler(reglages: Protocole.ReglagesEnvironnement, gamma: float) -> void:
+	anemometre = false
 	if reglages == null:
 		_reglages = null
 		visible = false
@@ -51,6 +66,63 @@ func regler(reglages: Protocole.ReglagesEnvironnement, gamma: float) -> void:
 	_gamma = gamma
 	visible = true
 	queue_redraw()
+
+
+## 0.15.1 : répétiteur d'anémomètre du navire `navire` (état publié) sous le vent publié par `reglages` (null :
+## masqué) ; voir l'en-tête.
+func regler_anemometre(reglages: Protocole.ReglagesEnvironnement, navire: Protocole.EtatNavire, gamma: float) -> void:
+	anemometre = true
+	if reglages == null or reglages.vent == null or navire == null:
+		_mesure = {}
+		visible = false
+		return
+	var mesure := mesure_anemometre(reglages.vent, navire.cap_vrai, navire.u, navire.v)
+	var meme := visible and not _mesure.is_empty() and absf(gamma - _gamma) < 1e-6 \
+			and texte_apparent(mesure) == texte_apparent(_mesure) and texte_vrai(mesure) == texte_vrai(_mesure) \
+			and absf(angle_difference(float(mesure["apparent_vers"]), float(_mesure["apparent_vers"]))) < 0.01
+	if meme:
+		return
+	_mesure = mesure
+	_gamma = gamma
+	visible = true
+	queue_redraw()
+
+
+## 0.15.1 : anémomètre de bord sous le vent `vent` (vérité publiée : m/s, rad vrai d'où il vient), au cap vrai `cap`
+## (rad) et aux vitesses fond `u`, `v` (m/s, repère navire, v > 0 vers tribord). Rend :
+##   apparent_vitesse (m/s), apparent_gisement (rad, d'où vient le vent apparent depuis l'avant, ]−π, π], > 0 tribord),
+##   apparent_vers (rad vrai, vers où souffle le vent apparent : flèche),
+##   vrai_vitesse (m/s), vrai_de (rad vrai, d'où vient le vent vrai calculé par l'appareil, [0, 2π[).
+## Mesure : vent apparent = vent vrai − vitesse fond (u, v) ; calcul de l'appareil : vent vrai = vent apparent +
+## vitesse du loch u portée au cap (sans la dérive v).
+static func mesure_anemometre(vent: Protocole.Fluide, cap: float, u: float, v: float) -> Dictionary:
+	# Vecteurs (Nord, Est) « vers où va l'air ».
+	var air := -vent.vitesse * Vector2(cos(vent.direction), sin(vent.direction))
+	var avant := Vector2(cos(cap), sin(cap))
+	var tribord := Vector2(-sin(cap), cos(cap))
+	var apparent := air - (u * avant + v * tribord)          # ce que mesure l'anémomètre
+	var gisement := atan2(-apparent.dot(tribord), -apparent.dot(avant))
+	# Calcul de l'appareil : depuis le seul vent apparent (gisement, force), le cap et la vitesse du loch.
+	var mesure_apparent := -apparent.length() * Vector2(cos(cap + gisement), sin(cap + gisement))
+	var vrai := mesure_apparent + u * avant
+	return {"apparent_vitesse": apparent.length(), "apparent_gisement": gisement,
+		"apparent_vers": atan2(mesure_apparent.y, mesure_apparent.x),
+		"vrai_vitesse": vrai.length(), "vrai_de": fposmod(atan2(-vrai.y, -vrai.x), TAU)}
+
+
+## 0.15.1 : « 035° Td · 12 nd », « 120° Bd · 8 nd », « calme ».
+static func texte_apparent(mesure: Dictionary) -> String:
+	var noeuds := Unites.noeuds(float(mesure["apparent_vitesse"]))
+	if noeuds < 0.5:
+		return "calme"
+	var gisement := rad_to_deg(float(mesure["apparent_gisement"]))
+	var cote := "" if roundi(absf(gisement)) % 180 == 0 else (" Td" if gisement > 0.0 else " Bd")
+	return "%03d°%s · %s" % [roundi(absf(gisement)), cote, Environnement.texte_noeuds(noeuds, 0)]
+
+
+## 0.15.1 : « du 270° · 10 nd », « calme ».
+static func texte_vrai(mesure: Dictionary) -> String:
+	return Environnement.texte_vent(Protocole.Fluide.new(float(mesure["vrai_vitesse"]), float(mesure["vrai_de"])))
 
 
 ## Texte de la ligne du vent ou du courant (« du 270° · 20 nd », « calme ») ; "" sans réglages.
@@ -69,6 +141,16 @@ static func direction_ecran(vers: float, gamma: float) -> Vector2:
 
 
 func _draw() -> void:
+	if anemometre:
+		if _mesure.is_empty():
+			return
+		draw_rect(Rect2(Vector2.ZERO, size), Habillage.FOND_ETIQUETTE)
+		draw_rect(Rect2(Vector2.ZERO, size), Habillage.BORDURE, false, 1.0)
+		_ligne(0, "APPARENT", texte_apparent(_mesure), float(_mesure["apparent_vers"]),
+				Unites.noeuds(float(_mesure["apparent_vitesse"])) >= 0.5, Habillage.VENT)
+		_ligne(1, "VRAI", texte_vrai(_mesure), float(_mesure["vrai_de"]) + PI,
+				Unites.noeuds(float(_mesure["vrai_vitesse"])) >= 0.5, Habillage.VENT)
+		return
 	if _reglages == null:
 		return
 	var cadre := Rect2(Vector2.ZERO, size)

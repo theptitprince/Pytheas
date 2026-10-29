@@ -4,12 +4,17 @@
 # est construit ici ; le volume de la timonerie vue du dedans (faces intérieures, plafond, plancher, montants, vitres
 # ouvertes) et les ailerons viennent du modèle du navire (navires3d/, option « interieur »). Repère du navire (avant
 # −Z, tribord +X, haut +Y, origine au milieu de Lpp à la flottaison), aux cotes de la timonerie du modèle
-# (`modele.timonerie` : x_avant, x_arriere, plancher, plafond, toit, demi_largeur ; plancher 1,80 m sous les yeux,
-# allège à 1,0 m, façade 1,2 m devant les yeux, fond 5,0 m derrière ; murs de EPAISSEUR_MURS).
+# (`modele.timonerie` : x_avant, x_arriere, plancher, allege, linteau, plafond, toit, demi_largeur, epaisseur_murs,
+# cloisons_laterales ; plancher 1,80 m sous les yeux, façade 1,2 m devant les yeux, fond 5,0 m derrière) : les cotes de
+# vitrage sont celles du modèle (audit 0.15.1 : le mobilier supposait une allège à 1,0 m ; à défaut de cote publiée,
+# plancher + 1,0 m et murs de EPAISSEUR_MURS).
 # Contenu (ESTIME, choix d'affichage ; références : OMI MSC/Circ.982 pour la disposition générale d'une passerelle) :
-# pupitre de façade en deux pans (plan de travail incliné, écrans sombres : les instruments restent en incrustation
-# 2D), console centrale de conduite, deux fauteuils de pilotage, table à cartes à l'arrière, portes vers les ailerons,
-# répétiteurs suspendus au plafond devant les vitres (cap, angle de barre, vitesse de giration, vent), plafonniers.
+# pupitre de façade contre l'allège, plan de travail incliné qui part de l'appui de l'allège (aucune pièce ne dépasse
+# l'appui : les montants des vitres restent vus posés dessus, remarque d'ETDEL), écrans sombres encastrés dans le plan
+# (les instruments restent en incrustation 2D), console centrale de conduite, deux fauteuils de pilotage, table à
+# cartes à l'arrière, portes vers les ailerons quand la timonerie a des cloisons latérales (ailerons fermés de
+# l'E-Flexer : ouverte sur eux), répétiteurs suspendus au plafond devant les vitres (cap, angle de barre, vitesse de
+# giration, vent), plafonniers.
 # Nuit discrète : plafonniers et rétroéclairage des écrans en rouge sombre (préservation de la vision nocturne,
 # pratique courante), d'intensité réglée par `regler_nuit` ; lumière rouge très faible dans la timonerie au niveau
 # standard et élevé (aucune lumière ajoutée en compatibilité).
@@ -25,45 +30,54 @@ const ECRAN := Color(0.02, 0.025, 0.03)
 const SIEGE := Color(0.15, 0.15, 0.16)
 const MURS := Color(0.55, 0.56, 0.55)
 const ROUGE_NUIT := Color(0.9, 0.08, 0.04)
-## m : épaisseur des murs de la timonerie du modèle (navires3d/gabarits.gd, _coque_timonerie) : le mobilier s'appuie
-## sur leurs faces intérieures.
+## m : épaisseur des murs de la timonerie du modèle (navires3d/gabarits.gd, _coque_timonerie), à défaut de la cote
+## publiée `epaisseur_murs` : le mobilier s'appuie sur leurs faces intérieures.
 const EPAISSEUR_MURS := 0.12
+## Plan de travail du pupitre de façade : profondeur (m) et pente vers l'officier (ESTIME, pupitres usuels).
+const PROFONDEUR_PUPITRE := 0.8
+const PENTE_PUPITRE := 0.3490658503988659       # 20°
 
 var racine: Node3D
+## m (repère navire) : allège retenue (cote publiée du modèle), pour les essais de cohérence.
+var allege := 0.0
 var _ecrans: Array[ShaderMaterial] = []
 var _plafonniers: Array[ShaderMaterial] = []
 var _lumiere: OmniLight3D
 
 
-## Mobilier de la timonerie aux cotes `cotes` (repère navire, m) : {x_avant, x_arriere, plancher, plafond, demi_largeur}
-## (`modele.timonerie` d'un navire construit par Navire3D).
+## Mobilier de la timonerie aux cotes `cotes` (repère navire, m) : {x_avant, x_arriere, plancher, allege, plafond,
+## demi_largeur, epaisseur_murs, cloisons_laterales, porte_laterale} (`modele.timonerie` d'un navire construit par
+## Navire3D).
 func _init(cotes: Dictionary) -> void:
 	racine = Node3D.new()
 	racine.name = "Timonerie"
 	var plancher := float(cotes["plancher"])
-	var allege := plancher + 1.0
+	allege = float(cotes.get("allege", plancher + 1.0))
 	var plafond := float(cotes["plafond"])
-	var avant := -float(cotes["x_avant"]) + EPAISSEUR_MURS      # faces intérieures des murs (Z = −x)
-	var arriere := -float(cotes["x_arriere"]) - EPAISSEUR_MURS
-	var demi := float(cotes["demi_largeur"]) - EPAISSEUR_MURS
+	var e := float(cotes.get("epaisseur_murs", EPAISSEUR_MURS))
+	var avant := -float(cotes["x_avant"]) + e      # faces intérieures des murs (Z = −x)
+	var arriere := -float(cotes["x_arriere"]) - e
+	var demi := float(cotes["demi_largeur"]) - e
 	var largeur := 2.0 * demi
 	var largeur_pupitre := minf(largeur * 0.78, 14.0)
-	# Pupitre de façade : caisson sous l'allège, plan de travail incliné de 20° vers l'officier.
-	_piece(Geometrie.boite(largeur_pupitre, 0.8, allege - 0.1 - plancher), _mat(PUPITRE),
-			Vector3(0.0, 0.5 * (plancher + allege - 0.1), avant + 0.45))
-	var plan := _piece(Geometrie.boite(largeur_pupitre, 0.75, 0.05), _mat(PLAN, 0.5),
-			Vector3(0.0, allege - 0.05, avant + 0.5))
-	plan.rotation.x = deg_to_rad(-20.0)
-	# Écrans éteints (sombres) sur le plan incliné, de part et d'autre de l'axe.
+	# Pupitre de façade contre l'allège : plan de travail qui part de l'appui de l'allège et descend de 20° vers
+	# l'officier ; écrans encastrés dans le plan (sous la ligne de l'appui).
+	var chute := PROFONDEUR_PUPITRE * tan(PENTE_PUPITRE)
+	_piece(_pupitre(largeur_pupitre, PROFONDEUR_PUPITRE, allege - plancher, allege - plancher - chute), _mat(PUPITRE),
+			Vector3(0.0, plancher, avant))
 	var nombre := clampi(int(largeur_pupitre / 1.6), 2, 8)
+	var milieu_pente := Vector3(0.0, allege - 0.5 * chute, avant + 0.5 * PROFONDEUR_PUPITRE)
+	var normale_pente := Vector3(0.0, cos(PENTE_PUPITRE), sin(PENTE_PUPITRE))
 	for k in nombre:
 		var x := -0.5 * largeur_pupitre + (k + 0.5) * largeur_pupitre / nombre
 		if absf(x) < 0.5:
 			continue
-		_piece(Geometrie.boite(0.82, 0.05, 0.52), _mat(Color(0.05, 0.05, 0.06), 0.6), Vector3(x, allege - 0.005,
-				avant + 0.4)).rotation.x = deg_to_rad(-20.0)
-		var ecran := _piece(Geometrie.boite(0.72, 0.03, 0.42), _ecran(), Vector3(x, allege + 0.02, avant + 0.4))
-		ecran.rotation.x = deg_to_rad(-20.0)
+		var cadre := _piece(Geometrie.boite(0.82, 0.52, 0.02), _mat(Color(0.05, 0.05, 0.06), 0.6),
+				milieu_pente + Vector3(x, 0.0, 0.0) + normale_pente * 0.01)
+		cadre.rotation.x = PENTE_PUPITRE
+		var ecran := _piece(Geometrie.boite(0.72, 0.42, 0.01), _ecran(),
+				milieu_pente + Vector3(x, 0.0, 0.0) + normale_pente * 0.025)
+		ecran.rotation.x = PENTE_PUPITRE
 	# Console centrale de conduite, derrière l'officier (barre et transmetteurs : pupitre vu du haut en incrustation).
 	_piece(Geometrie.boite(1.4, 0.7, 1.0), _mat(PUPITRE), Vector3(0.0, plancher + 0.5, avant + 2.0))
 	_piece(Geometrie.boite(1.4, 0.7, 0.04), _mat(PLAN, 0.5), Vector3(0.0, plancher + 1.02, avant + 2.0))
@@ -81,10 +95,13 @@ func _init(cotes: Dictionary) -> void:
 	_piece(Geometrie.boite(2.6, 1.2, 0.04), _mat(Color(0.5, 0.47, 0.4), 0.6),
 			Vector3(-1.8, plancher + 0.97, arriere - 0.6))
 	_piece(Geometrie.boite(3.0, 0.5, 1.8), _mat(Color(0.42, 0.43, 0.44)), Vector3(2.2, plancher + 0.9, arriere - 0.3))
-	# Portes vers les ailerons (panneaux sombres contre les cloisons latérales, vers l'arrière).
-	for cote: float in [-1.0, 1.0]:
-		_piece(Geometrie.boite(0.06, 0.9, 2.0), _mat(Color(0.3, 0.32, 0.33)),
-				Vector3(cote * (demi - 0.04), plancher + 1.0, arriere - 1.2))
+	# Portes vers les ailerons (panneaux sombres contre les cloisons latérales, vers l'arrière), à la place publiée par
+	# le modèle (`porte_laterale` : entre deux montants, jusqu'au linteau) ; sans cloisons (ailerons fermés), la
+	# timonerie est ouverte sur eux.
+	var porte: Array = cotes.get("porte_laterale", [-float(arriere) + 1.2, 0.9, 2.0])
+	for cote: float in ([-1.0, 1.0] if bool(cotes.get("cloisons_laterales", true)) else []):
+		_piece(Geometrie.boite(0.06, float(porte[1]), float(porte[2])), _mat(Color(0.3, 0.32, 0.33)),
+				Vector3(cote * (demi - 0.03), plancher + 0.5 * float(porte[2]), -float(porte[0])))
 	# Répétiteurs suspendus devant les vitres (cap, barre, giration, vent) et leur rail.
 	var largeur_rail := minf(largeur * 0.4, 5.0)
 	_piece(Geometrie.boite(largeur_rail, 0.08, 0.06), _mat(PUPITRE), Vector3(0.0, plafond - 0.05, avant + 0.35))
@@ -110,6 +127,36 @@ func _init(cotes: Dictionary) -> void:
 		_lumiere.light_energy = 0.0
 		_lumiere.position = Vector3(0.0, plafond - 0.3, avant + 2.0)
 		racine.add_child(_lumiere)
+
+
+## Caisson du pupitre de façade : largeur selon X (centré), de la face du mur (Z = 0) vers l'officier (Z = profondeur),
+## du plancher (Y = 0) au plan de travail, haut de `haut_mur` contre le mur et de `haut_avant` côté officier.
+static func _pupitre(largeur: float, profondeur: float, haut_mur: float, haut_avant: float) -> ArrayMesh:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var w := 0.5 * largeur
+	var profil: Array[Vector2] = [Vector2(0.0, 0.0), Vector2(profondeur, 0.0), Vector2(profondeur, haut_avant),
+			Vector2(0.0, haut_mur)]
+	var centre := Vector2(0.5 * profondeur, 0.25 * (haut_mur + haut_avant))
+	# Faces du profil (Z, Y) extrudé selon X : dessous, devant, plan incliné, dos ; puis les deux joues.
+	for i in 4:
+		var a := profil[i]
+		var b := profil[(i + 1) % 4]
+		var arete := b - a
+		var n2 := Vector2(arete.y, -arete.x).normalized()
+		if n2.dot(0.5 * (a + b) - centre) < 0.0:
+			n2 = -n2
+		var n := Vector3(0.0, n2.y, n2.x)
+		Geometrie._triangle(surface, Vector3(-w, a.y, a.x), Vector3(w, a.y, a.x), Vector3(w, b.y, b.x), n)
+		Geometrie._triangle(surface, Vector3(-w, a.y, a.x), Vector3(w, b.y, b.x), Vector3(-w, b.y, b.x), n)
+	for s: float in [-1.0, 1.0]:
+		var n := Vector3(s, 0.0, 0.0)
+		var q: Array[Vector3] = []
+		for pt in profil:
+			q.append(Vector3(s * w, pt.y, pt.x))
+		Geometrie._triangle(surface, q[0], q[1], q[2], n)
+		Geometrie._triangle(surface, q[0], q[2], q[3], n)
+	return surface.commit()
 
 
 func _mat(couleur: Color, rugosite := 0.85) -> ShaderMaterial:

@@ -1,0 +1,5 @@
+{
+  "description": "0.15.1 : pluie en chaîne",
+  "trame": "{\"type\":\"environnement\",\"pluie\":\"forte\"}",
+  "motif": "champ du mauvais type"
+}

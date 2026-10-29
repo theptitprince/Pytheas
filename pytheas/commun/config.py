@@ -6,6 +6,8 @@ valeurs par défaut. Toutes les clés sont facultatives ; une section ou une cl�
 frappe), comme une valeur du mauvais type ou un fichier qui n'est pas en UTF-8 :
 
     [serveur]  adresse          adresse du serveur vue par ce poste (défaut "127.0.0.1")
+               ecoute           (0.15.1) adresse d'écoute du serveur démarré par le lanceur de ce PC : "0.0.0.0"
+                                (défaut, toutes les interfaces : cabines des autres PC), "127.0.0.1" (ce PC seulement)
                port_tcp         0 ou absent : PORT_TCP_DEFAUT du protocole (47300) ; sinon 1 à 65535
                port_udp         0 ou absent : PORT_UDP_DEFAUT du protocole (47301) ; sinon 1 à 65535
     [chemins]  paquets_zones    dossier des paquets de zone (défaut "bibliotheque/zones")
@@ -28,13 +30,14 @@ from pytheas.commun.protocole import PORT_TCP_DEFAUT, PORT_UDP_DEFAUT
 
 FICHIER_CONFIG_LOCALE = "config_locale.toml"
 ADRESSE_DEFAUT = "127.0.0.1"
+ECOUTE_DEFAUT = "0.0.0.0"        # 0.15.1 : le serveur du lanceur écoute sur toutes les interfaces
 PAQUETS_ZONES_DEFAUT = "bibliotheque/zones"
 ENREGISTREMENTS_DEFAUT = "enregistrements"
 PORT_MAX = 65535
 
 # Clés reconnues, par section.
 _CLES: dict[str, tuple[str, ...]] = {
-    "serveur": ("adresse", "port_tcp", "port_udp"),
+    "serveur": ("adresse", "ecoute", "port_tcp", "port_udp"),
     "chemins": ("paquets_zones", "enregistrements", "godot"),
 }
 
@@ -48,6 +51,7 @@ class ConfigLocale:
     """Configuration locale d'un poste, valeurs par défaut appliquées et chemins résolus."""
 
     adresse: str = ADRESSE_DEFAUT                              # adresse du serveur vue par ce poste
+    ecoute: str = ECOUTE_DEFAUT                                # 0.15.1 : adresse d'écoute du serveur du lanceur
     port_tcp: int = PORT_TCP_DEFAUT                            # port TCP du serveur
     port_udp: int = PORT_UDP_DEFAUT                            # port UDP du serveur
     paquets_zones: Path = RACINE / PAQUETS_ZONES_DEFAUT        # absolu
@@ -96,6 +100,7 @@ def lire_config_locale(chemin: Path | None = None) -> ConfigLocale:
     serveur, chemins = sections["serveur"], sections["chemins"]
     return ConfigLocale(
         adresse=_adresse(chemin, serveur.get("adresse", ADRESSE_DEFAUT)),
+        ecoute=_adresse(chemin, serveur.get("ecoute", ECOUTE_DEFAUT), "[serveur] ecoute"),
         port_tcp=_port(chemin, "port_tcp", serveur.get("port_tcp", 0), PORT_TCP_DEFAUT),
         port_udp=_port(chemin, "port_udp", serveur.get("port_udp", 0), PORT_UDP_DEFAUT),
         paquets_zones=_dossier(chemin, "paquets_zones", chemins.get("paquets_zones", PAQUETS_ZONES_DEFAUT)),
@@ -111,11 +116,11 @@ def _texte(chemin: Path, lieu: str, valeur: Any) -> str:
     return valeur
 
 
-def _adresse(chemin: Path, valeur: Any) -> str:
+def _adresse(chemin: Path, valeur: Any, lieu: str = "[serveur] adresse") -> str:
     """Adresse sans les espaces qui l'entourent (une espace finale ferait échouer la connexion du poste)."""
-    adresse = _texte(chemin, "[serveur] adresse", valeur).strip()
+    adresse = _texte(chemin, lieu, valeur).strip()
     if not adresse:
-        raise ErreurConfig(f"{chemin} : [serveur] adresse vide")
+        raise ErreurConfig(f"{chemin} : {lieu} vide")
     return adresse
 
 

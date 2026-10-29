@@ -8,6 +8,8 @@
         "direction": 0.0,
         "vitesse": 0.0
       },
+      "nuages": 0.4,
+      "pluie": 0.0,
       "vent": {
         "direction": 4.0,
         "vitesse": 3.0

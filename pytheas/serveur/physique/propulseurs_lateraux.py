@@ -45,8 +45,20 @@ Clés de chaque [[propulseurs]] de navire.toml (vérifiées aussi par `pytheas.c
 D_B (m, pour mémoire : non utilisé par ce modèle), poussee_max_N, temps_montee_s, Fn, f_X, f_Y, f_N (tableaux de
 même longueur, Fn ≥ 0 strictement croissant) ; zone_lineaire (facultative, ZONE_LINEAIRE par défaut).
 
-Publie ctx["propulseurs"] : liste indexée comme [[propulseurs]], avec ordre (borné), reel (ν), T (N), X, Y, N
-(N, N·m), Fn, f_X, f_Y, f_N, hors_domaine (Fn au-delà du dernier point des courbes, ou navire culant).
+Alimentation (0.15.1, observation ETDEL : « les propulseurs ne peuvent pas fonctionner si on n'est pas en mode
+manœuvre (production d'électricité en mode manœuvre) ») : avec [machine] propulseurs_mode_requis (navire.toml,
+section de la machine du jeu, [machine.dynamique] ; l'un des modes de la machine, « manoeuvre » ou « combine »), les
+propulseurs n'ont de puissance que si toutes les lignes d'une machine à modes sont dans ce mode (mode publié par le
+module machine, qui le précède dans le registre : ctx["machine"]["lignes"][i]["mode"]) ; sinon leur ordre effectif
+est nul : le régime réel ν redescend vers 0 avec sa montée habituelle (temps_montee_s), l'ordre reste enregistré
+(publié tel quel) et reprend son effet au retour dans le mode requis. Fonction pure des ordres en cours (le mode est
+un ordre, comme pour la machine) : aucun état de plus, rien de changé pour un navire sans cette clé, pour une machine
+sans modes (machine à régime imposé du banc J1 : rien n'est publié), ni au mode requis. Le rejeu d'une session
+antérieure à la 0.15.1 lève la règle (`ignorer_mode_requis`), absente quand elle a été jouée.
+
+Publie ctx["propulseurs"] : liste indexée comme [[propulseurs]], avec ordre (borné, l'ordre en cours même sans
+puissance), reel (ν), T (N), X, Y, N (N, N·m), Fn, f_X, f_Y, f_N, hors_domaine (Fn au-delà du dernier point des
+courbes, ou navire culant), alimente (0.15.1 : faux quand le mode requis n'est pas en vigueur).
 """
 
 from __future__ import annotations
@@ -76,6 +88,10 @@ MOTIF_NOM = re.compile(r"[a-z_][a-z0-9_]*")
 # (Δ ≥ 0,2 s / t_m) : sinon le serveur le refuse au démarrage (`predicteur.verifier_stabilite`). Les maquettes,
 # jamais jouées, ne sont intégrées qu'au pas de 20 ms (ferry au 1/33,333 : t_m = 0,866 s, τ = 0,043 s).
 ZONE_LINEAIRE = 0.05
+# 0.15.1 : clé de la section [machine] du jeu ([machine.dynamique] de navire.toml) : mode sans lequel les propulseurs
+# n'ont pas de puissance (voir l'en-tête) ; modes de la machine à pas variable (`machine.MODE_COMBINE`, MODE_MANOEUVRE).
+CLE_MODE_REQUIS = "propulseurs_mode_requis"
+MODES_REQUIS = ("combine", "manoeuvre")
 
 
 @dataclass(frozen=True)
@@ -161,18 +177,34 @@ class PropulseursLateraux(ModuleBase):
     nom = "propulseurs_lateraux"
     a_des_discrets = False
 
-    def __init__(self, propulseurs: tuple[ParametresPropulseur, ...], Lpp: float) -> None:
+    def __init__(self, propulseurs: tuple[ParametresPropulseur, ...], Lpp: float,
+                 mode_requis: str | None = None) -> None:
         noms = [p.nom for p in propulseurs]
         if len(set(noms)) != len(noms):
             raise ValueError(f"[[propulseurs]] : noms en double {noms}")
+        if mode_requis is not None and mode_requis not in MODES_REQUIS:
+            raise ValueError(f"[machine] {CLE_MODE_REQUIS} = {mode_requis!r} : l'un de {MODES_REQUIS} attendu")
         self.propulseurs = propulseurs
         self.Lpp = Lpp
         self.racine_gL = math.sqrt(G_PESANTEUR * Lpp)
         self.variables = tuple(p.variable for p in propulseurs)
+        # 0.15.1 : mode de la machine sans lequel les propulseurs n'ont pas de puissance (None : toujours alimentés).
+        self.mode_requis = mode_requis
+
+    def alimentes(self, ctx: Contexte) -> bool:
+        """Vrai si les propulseurs ont leur puissance (0.15.1, voir l'en-tête) : pas de mode requis, machine sans modes
+        publiés, ou toutes les lignes dans le mode requis."""
+        if self.mode_requis is None:
+            return True
+        machine = ctx.get("machine")
+        lignes = machine.get("lignes") if isinstance(machine, dict) else None
+        modes = [ligne["mode"] for ligne in lignes or () if isinstance(ligne, dict) and "mode" in ligne]
+        return all(mode == self.mode_requis for mode in modes)
 
     def derivees(self, etat: EtatNavire, cmd: Commandes, ctx: Contexte) -> np.ndarray:
         actionneurs = ctx["actionneurs"]
-        return np.array([vitesse_regime(p, ordre_propulseur(cmd, p), actionneurs[p.variable])
+        alimentes = self.alimentes(ctx)
+        return np.array([vitesse_regime(p, ordre_propulseur(cmd, p) if alimentes else 0.0, actionneurs[p.variable])
                          for p in self.propulseurs])
 
     def efforts(self, etat: EtatNavire, env: EnvironnementLocal, cmd: Commandes, ctx: Contexte) -> Efforts:
@@ -182,6 +214,7 @@ class PropulseursLateraux(ModuleBase):
         U = math.hypot(u, v)
         Fn = U / self.racine_gL
         cos_derive = u / U if U > 0.0 else 0.0
+        alimentes = self.alimentes(ctx)
         publication = []
         X = Y = N = 0.0
         for p in self.propulseurs:
@@ -199,15 +232,28 @@ class PropulseursLateraux(ModuleBase):
             publication.append({
                 "ordre": borner(ordre_propulseur(cmd, p)), "reel": reel, "T": T, "X": X_B, "Y": Y_B, "N": N_B,
                 "Fn": Fn, "f_X": f_X, "f_Y": f_Y, "f_N": f_N, "hors_domaine": Fn > p.Fn[-1] or u < 0.0,
+                "alimente": alimentes,
             })
         ctx["propulseurs"] = publication
         return Efforts(X=X, Y=Y, N=N)
 
 
 def creer(donnees: dict) -> PropulseursLateraux | None:
-    """Module des propulseurs latéraux, ou None si navire.toml n'a pas de [[propulseurs]]."""
+    """Module des propulseurs latéraux, ou None si navire.toml n'a pas de [[propulseurs]] ; 0.15.1 : mode requis lu
+    dans la section [machine] des données (celle du jeu, [machine.dynamique], après `machine.avec_machine_dynamique` ;
+    la machine à régime imposé du banc J1 n'en a pas)."""
     sections = donnees.get("propulseurs")
     if not sections:
         return None
     Lpp = float(donnees["dimensions"]["Lpp"])
-    return PropulseursLateraux(tuple(ParametresPropulseur.depuis_toml(s, Lpp) for s in sections), Lpp)
+    machine = donnees.get("machine")
+    mode_requis = machine.get(CLE_MODE_REQUIS) if isinstance(machine, dict) else None
+    return PropulseursLateraux(tuple(ParametresPropulseur.depuis_toml(s, Lpp) for s in sections), Lpp, mode_requis)
+
+
+def ignorer_mode_requis(modele) -> None:
+    """Rejeu d'une session enregistrée avant la 0.15.1 (`pytheas.outils.rejouer`) : propulseurs du modèle alimentés en
+    tout mode, comme quand elle a été jouée. Réglage de configuration du module, posé avant le premier pas."""
+    for module in getattr(modele, "modules", ()):
+        if isinstance(module, PropulseursLateraux):
+            module.mode_requis = None

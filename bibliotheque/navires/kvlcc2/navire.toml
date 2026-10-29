@@ -368,6 +368,13 @@ b_par_deg = 0.0                # 1/°
 # milieu de fourchette ; k_xx de SIMMAN est le rayon de la masse seule.
 J_xx_sur_I_xx = 0.15
 
+[sondeur]
+# 0.15.1 : transducteurs du sondeur (onglet Sondeur du conning : profondeur à l'avant et à l'arrière). ESTIME, faute du
+# plan d'installation : au quart avant et au quart arrière de Lpp (±Lpp/4), dans le plan diamétral, au ras de la
+# quille (le sondeur mesure la distance du transducteur au fond). m depuis le milieu de Lpp, > 0 vers l'avant.
+x_avant = 80.0
+x_arriere = -80.0
+
 [postes_de_vue]
 # J12a : yeux de l'officier sur la passerelle, vue 3D. ESTIME (tout le contenu de cette section et de [silhouette]) :
 # le KVLCC2 est une carène d'étude, sans superstructure publiée ; mêmes hypothèses que la section [vent] : château
@@ -391,6 +398,14 @@ x_plage_avant = 151.5          # m
 hauteur_plage_avant = 13.8     # m au-dessus de la flottaison
 x_plage_arriere = -154.5       # m
 hauteur_plage_arriere = 13.8   # m au-dessus de la flottaison
+# 0.15.1 (demande d'ETDEL) : points de vue au bordé des plages, bâbord et tribord, à la place du point dans
+# l'axe : homme debout contre le pavois, à l'écart des apparaux. ESTIME : yeux 0,3 m en dedans du bordé (pavois et
+# sa lisse, homme appuyé ; choix d'affichage), à la demi-largeur au livet de la coque du modèle 3D (Phileas,
+# navires3d/coque.gd) : 16,18 m à x = 151,5 m, 20,32 m à x = −154,5 m.
+x_borde_plage_avant = 151.5    # m
+y_borde_plage_avant = 15.9     # m, bâbord à −y, tribord à +y
+x_borde_plage_arriere = -154.5 # m
+y_borde_plage_arriere = 20.0   # m
 
 [silhouette]
 # J12a : forme simple de la vue 3D (ESTIME, voir [postes_de_vue] et [vent]).
@@ -401,16 +416,11 @@ chateau_avant = -87.5          # m
 chateau_hauteur = 19.6         # m au-dessus du pont (7 niveaux de 2,8 m)
 
 [apparence]
-# J8 (0.15.0) : livrée du modèle 3D (phileas/navires3d), sans effet sur la physique. Compagnie et nom INVENTÉS (règle 10
-# du cahier : aucun nom, logo ni livrée de compagnie réelle ; recherche du 29/10/2026 : ni « Cassitérides » ni
-# « Cassiteris » ne désignent une compagnie ou un navire connus). Cassitérides : les « îles de l'étain » du voyage de
-# Pythéas. Couleurs : choix de livrée (coque noire, carène rouge, pont vert, château blanc : livrée la plus courante des
-# VLCC). Couleurs en « #rrggbb » ; hauteurs en m au-dessus de la flottaison. Clés : phileas/navires3d/livree.gd.
+# Livrée du modèle 3D (phileas/navires3d, docs/recherches/j8_navires_3d.md § 4), sans effet sur la physique. Couleurs :
+# choix de livrée (coque noire, carène rouge, pont vert, château blanc : livrée la plus courante des VLCC), cheminée
+# d'une compagnie INVENTÉE (règle 10 du cahier) ; 0.15.1 : aucun nom ni logo. Couleurs en « #rrggbb » ; hauteurs en m
+# au-dessus de la flottaison. Clés : phileas/navires3d/livree.gd.
 gabarit = "petrolier_vlcc"
-nom_peint = "CASSITERIS"
-port_attache = "MARSEILLE"
-compagnie = "Cassitérides Maritime"
-logo = "anneau_iles"
 couleur_coque = "#1c1e21"
 couleur_carene = "#8a2a22"
 ligne_carene = 0.6
@@ -420,7 +430,4 @@ couleur_superstructure = "#f1f1ec"
 couleur_cheminee = "#2e5a6b"
 couleur_cheminee_bande = "#f1f1ec"
 couleur_cheminee_haut = "#151515"
-couleur_logo_fond = "#f1f1ec"
-couleur_logo_1 = "#2e5a6b"
-couleur_logo_2 = "#c06a2b"
-couleur_nom = "#f1f1ec"
+salissure = 0.5

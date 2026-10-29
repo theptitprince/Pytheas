@@ -1,0 +1,5 @@
+{
+  "description": "0.15.1 : port TCP nul dans l'accès des cabines",
+  "trame": "{\"type\":\"bienvenue\",\"protocole\":1,\"serveur\":\"pytheas\",\"version\":\"0.15.1\",\"session\":\"5c0e6b1f9a2d4e8b7c3f0a1d6e9b2c4f\",\"port_udp\":47301,\"dt\":0.02,\"periode_etats\":0.1,\"scenario\":{\"nom\":\"accostage_rade\",\"titre\":\"Accostage au Port de la Rade\"},\"navire_joue\":\"\",\"role\":\"instructeur\",\"reseau\":{\"adresses\":[\"192.168.1.10\"],\"port_tcp\":0}}",
+  "motif": "bienvenue.reseau.port_tcp hors de [1, 65535]"
+}

@@ -1,0 +1,16 @@
+{
+  "description": "0.15.1 : réglages de gouverne du pilote (gain, contre-barre, limite de barre, taux limite, écart d'alarme), mode inchangé ; null : inchangé",
+  "trame": "{\"type\":\"pilote\",\"id\":44,\"navire\":\"eflexer\",\"mode\":null,\"gain\":2.0,\"contre_barre\":1.0,\"limite\":0.261799,\"taux_max\":0.005236,\"ecart_alarme\":0.087266}",
+  "lu": {
+    "cap": null,
+    "contre_barre": 1.0,
+    "ecart_alarme": 0.087266,
+    "gain": 2.0,
+    "id": 44.0,
+    "limite": 0.261799,
+    "mode": null,
+    "navire": "eflexer",
+    "taux_max": 0.005236,
+    "type": "pilote"
+  }
+}

@@ -1,6 +1,6 @@
 {
-  "description": "description d'un navire à deux lignes d'arbres nommées et un propulseur d'étrave (0.5.0, régénérée en 0.7.0 : régime minimal négatif, levier continu de la marche arrière) : helices, propulseurs, commandes regime_<nom> et propulseur_<nom> ; champ inconnu d'une hélice (sens) ignoré ; message du serveur pour le scénario essai_ferry_libre (navire ferry_hiroshima), nombres à 12 chiffres significatifs ; régénérée en 0.14.0 (J7 : feux, sifflet, puissance maximale, plages de manœuvre)",
-  "trame": "{\"type\":\"navires\",\"navires\":[{\"nom\":\"propre\",\"modele\":\"ferry_hiroshima\",\"titre\":\"Ferry bi-hélice de 100 m (étude de l'université d'Hiroshima)\",\"type_navire\":\"ferry\",\"joue\":true,\"Lpp\":100.0,\"B\":18.0,\"d\":4.85,\"nombre_safrans\":2,\"barre_max\":0.610865238198,\"vitesse_barre\":0.0403520123061,\"nombre_helices\":2,\"regime_min\":-2.245,\"regime_max\":2.96166666667,\"transmetteur\":[{\"position\":\"stop\",\"libelle\":\"Stop\",\"regime\":0.0},{\"position\":\"tres_lentement_avant\",\"libelle\":\"Très lentement en avant\",\"regime\":0.716666666667},{\"position\":\"lentement_avant\",\"libelle\":\"Lentement en avant\",\"regime\":1.08333333333},{\"position\":\"demi_avant\",\"libelle\":\"Demi en avant\",\"regime\":1.439},{\"position\":\"avant_toute\",\"libelle\":\"En avant toute\",\"regime\":2.80616666667}],\"commandes\":[\"barre\",\"regime\",\"regime_babord\",\"regime_tribord\",\"propulseur_etrave\"],\"helices\":[{\"nom\":\"babord\",\"y\":-3.0,\"sens\":\"exterieur\"},{\"nom\":\"tribord\",\"y\":3.0}],\"propulseurs\":[{\"nom\":\"etrave\",\"x\":40.0,\"poussee_max\":100000.0}],\"passerelle\":{\"x\":29.0,\"y_aileron\":9.0,\"hauteur_oeil\":14.8,\"L_OA\":108.0,\"franc_bord\":6.8,\"chateau_arriere\":-40.0,\"chateau_avant\":32.0,\"chateau_hauteur\":9.0,\"plage_avant\":{\"x\":47.0,\"hauteur_oeil\":8.6},\"plage_arriere\":{\"x\":-48.0,\"hauteur_oeil\":8.6}},\"feux\":[{\"nom\":\"mat_avant\",\"libelle\":\"Feu de mât avant\",\"couleur\":\"blanc\",\"x\":29.0,\"y\":0.0,\"z\":19.8,\"debut\":4.31968989869,\"fin\":1.96349540849,\"portee\":11112.0},{\"nom\":\"mat_arriere\",\"libelle\":\"Feu de mât arrière\",\"couleur\":\"blanc\",\"x\":-25.0,\"y\":0.0,\"z\":24.3,\"debut\":4.31968989869,\"fin\":1.96349540849,\"portee\":11112.0},{\"nom\":\"cote_babord\",\"libelle\":\"Feu de côté bâbord\",\"couleur\":\"rouge\",\"x\":29.0,\"y\":-9.0,\"z\":14.8,\"debut\":4.31968989869,\"fin\":0.0,\"portee\":5556.0},{\"nom\":\"cote_tribord\",\"libelle\":\"Feu de côté tribord\",\"couleur\":\"vert\",\"x\":29.0,\"y\":9.0,\"z\":14.8,\"debut\":0.0,\"fin\":1.96349540849,\"portee\":5556.0},{\"nom\":\"poupe\",\"libelle\":\"Feu de poupe\",\"couleur\":\"blanc\",\"x\":-53.0,\"y\":0.0,\"z\":8.3,\"debut\":1.96349540849,\"fin\":4.31968989869,\"portee\":5556.0},{\"nom\":\"mouillage_avant\",\"libelle\":\"Feu de mouillage avant\",\"couleur\":\"blanc\",\"x\":51.0,\"y\":0.0,\"z\":13.3,\"debut\":0.0,\"fin\":0.0,\"portee\":5556.0},{\"nom\":\"mouillage_arriere\",\"libelle\":\"Feu de mouillage arrière\",\"couleur\":\"blanc\",\"x\":-51.0,\"y\":0.0,\"z\":8.8,\"debut\":0.0,\"fin\":0.0,\"portee\":5556.0},{\"nom\":\"rouge_1\",\"libelle\":\"Rouge 1 (haut)\",\"couleur\":\"rouge\",\"x\":27.0,\"y\":0.0,\"z\":25.8,\"debut\":0.0,\"fin\":0.0,\"portee\":5556.0},{\"nom\":\"blanc_2\",\"libelle\":\"Blanc 2\",\"couleur\":\"blanc\",\"x\":27.0,\"y\":0.0,\"z\":23.8,\"debut\":0.0,\"fin\":0.0,\"portee\":5556.0},{\"nom\":\"rouge_3\",\"libelle\":\"Rouge 3\",\"couleur\":\"rouge\",\"x\":27.0,\"y\":0.0,\"z\":21.8,\"debut\":0.0,\"fin\":0.0,\"portee\":5556.0},{\"nom\":\"rouge_4\",\"libelle\":\"Rouge 4 (bas)\",\"couleur\":\"rouge\",\"x\":27.0,\"y\":0.0,\"z\":19.8,\"debut\":0.0,\"fin\":0.0,\"portee\":5556.0},{\"nom\":\"manoeuvre\",\"libelle\":\"Feu de manœuvre (couplé au sifflet)\",\"couleur\":\"blanc\",\"x\":29.0,\"y\":0.0,\"z\":21.8,\"debut\":0.0,\"fin\":0.0,\"portee\":9260.0},{\"nom\":\"ponts\",\"libelle\":\"Éclairage des ponts\",\"couleur\":\"projecteur\",\"x\":0.0,\"y\":0.0,\"z\":14.8,\"debut\":0.0,\"fin\":0.0,\"portee\":0.0}],\"sifflet\":{\"frequence\":213.0,\"portee\":2778.0},\"apparence\":{\"gabarit\":\"ferry_hiroshima\",\"nom_peint\":\"ONDELIA\",\"port_attache\":\"DUNKERQUE\",\"compagnie\":\"Aubemer Ferries\",\"inscription_coque\":\"AUBEMER\",\"logo\":\"soleil_vagues\",\"couleur_coque\":\"#16264a\",\"couleur_haut_coque\":\"#f3f3ef\",\"couleur_carene\":\"#7d2620\",\"ligne_carene\":0.3,\"limite_coque_ar\":3.9,\"limite_coque_av\":5.0,\"couleur_bande\":\"#1c9bb0\",\"bande_epaisseur\":0.5,\"couleur_superstructure\":\"#f3f3ef\",\"couleur_toit\":\"#a7adac\",\"couleur_pont\":\"#5b676b\",\"couleur_cheminee\":\"#16264a\",\"couleur_cheminee_bande\":\"#f3f3ef\",\"couleur_cheminee_haut\":\"#141414\",\"couleur_logo_fond\":\"#f3f3ef\",\"couleur_logo_1\":\"#f08a1c\",\"couleur_logo_2\":\"#1c9bb0\",\"couleur_nom\":\"#16264a\",\"couleur_inscription\":\"#16264a\"}}]}",
+  "description": "description d'un navire à deux lignes d'arbres nommées et un propulseur d'étrave (0.5.0, régénérée en 0.7.0 : régime minimal négatif, levier continu de la marche arrière) : helices, propulseurs, commandes regime_<nom> et propulseur_<nom> ; champ inconnu d'une hélice (sens) ignoré ; message du serveur pour le scénario essai_ferry_libre (navire ferry_hiroshima), nombres à 12 chiffres significatifs ; régénérée en 0.14.0 (J7 : feux, sifflet, puissance maximale, plages de manœuvre) ; régénérée en 0.15.0 et en 0.15.1 (J8 : apparence ; 0.15.1 : [apparence] sans nom ni logo, propulseurs choisis et mode requis de l'E-Flexer, borde des plages : points de vue au bordé) ; 0.15.1 : tirants d'eau mesurés (tirants)",
+  "trame": "{\"type\":\"navires\",\"navires\":[{\"nom\":\"propre\",\"modele\":\"ferry_hiroshima\",\"titre\":\"Ferry bi-hélice de 100 m (étude de l'université d'Hiroshima)\",\"type_navire\":\"ferry\",\"joue\":true,\"Lpp\":100.0,\"B\":18.0,\"d\":4.85,\"nombre_safrans\":2,\"barre_max\":0.610865238198,\"vitesse_barre\":0.0403520123061,\"nombre_helices\":2,\"regime_min\":-2.245,\"regime_max\":2.96166666667,\"transmetteur\":[{\"position\":\"stop\",\"libelle\":\"Stop\",\"regime\":0.0},{\"position\":\"tres_lentement_avant\",\"libelle\":\"Très lentement en avant\",\"regime\":0.716666666667},{\"position\":\"lentement_avant\",\"libelle\":\"Lentement en avant\",\"regime\":1.08333333333},{\"position\":\"demi_avant\",\"libelle\":\"Demi en avant\",\"regime\":1.439},{\"position\":\"avant_toute\",\"libelle\":\"En avant toute\",\"regime\":2.80616666667}],\"commandes\":[\"barre\",\"regime\",\"regime_babord\",\"regime_tribord\",\"propulseur_etrave\"],\"helices\":[{\"nom\":\"babord\",\"y\":-3.0,\"sens\":\"exterieur\"},{\"nom\":\"tribord\",\"y\":3.0}],\"propulseurs\":[{\"nom\":\"etrave\",\"x\":40.0,\"poussee_max\":100000.0}],\"passerelle\":{\"x\":29.0,\"y_aileron\":9.0,\"hauteur_oeil\":14.8,\"L_OA\":108.0,\"franc_bord\":6.8,\"chateau_arriere\":-40.0,\"chateau_avant\":32.0,\"chateau_hauteur\":9.0,\"plage_avant\":{\"x\":47.0,\"hauteur_oeil\":8.6,\"borde\":{\"x\":42.0,\"y\":4.6}},\"plage_arriere\":{\"x\":-48.0,\"hauteur_oeil\":8.6,\"borde\":{\"x\":-48.0,\"y\":8.3}}},\"feux\":[{\"nom\":\"mat_avant\",\"libelle\":\"Feu de mât avant\",\"couleur\":\"blanc\",\"x\":29.0,\"y\":0.0,\"z\":19.8,\"debut\":4.31968989869,\"fin\":1.96349540849,\"portee\":11112.0},{\"nom\":\"mat_arriere\",\"libelle\":\"Feu de mât arrière\",\"couleur\":\"blanc\",\"x\":-25.0,\"y\":0.0,\"z\":24.3,\"debut\":4.31968989869,\"fin\":1.96349540849,\"portee\":11112.0},{\"nom\":\"cote_babord\",\"libelle\":\"Feu de côté bâbord\",\"couleur\":\"rouge\",\"x\":29.0,\"y\":-9.0,\"z\":14.8,\"debut\":4.31968989869,\"fin\":0.0,\"portee\":5556.0},{\"nom\":\"cote_tribord\",\"libelle\":\"Feu de côté tribord\",\"couleur\":\"vert\",\"x\":29.0,\"y\":9.0,\"z\":14.8,\"debut\":0.0,\"fin\":1.96349540849,\"portee\":5556.0},{\"nom\":\"poupe\",\"libelle\":\"Feu de poupe\",\"couleur\":\"blanc\",\"x\":-53.0,\"y\":0.0,\"z\":8.3,\"debut\":1.96349540849,\"fin\":4.31968989869,\"portee\":5556.0},{\"nom\":\"mouillage_avant\",\"libelle\":\"Feu de mouillage avant\",\"couleur\":\"blanc\",\"x\":51.0,\"y\":0.0,\"z\":13.3,\"debut\":0.0,\"fin\":0.0,\"portee\":5556.0},{\"nom\":\"mouillage_arriere\",\"libelle\":\"Feu de mouillage arrière\",\"couleur\":\"blanc\",\"x\":-51.0,\"y\":0.0,\"z\":8.8,\"debut\":0.0,\"fin\":0.0,\"portee\":5556.0},{\"nom\":\"rouge_1\",\"libelle\":\"Rouge 1 (haut)\",\"couleur\":\"rouge\",\"x\":27.0,\"y\":0.0,\"z\":25.8,\"debut\":0.0,\"fin\":0.0,\"portee\":5556.0},{\"nom\":\"blanc_2\",\"libelle\":\"Blanc 2\",\"couleur\":\"blanc\",\"x\":27.0,\"y\":0.0,\"z\":23.8,\"debut\":0.0,\"fin\":0.0,\"portee\":5556.0},{\"nom\":\"rouge_3\",\"libelle\":\"Rouge 3\",\"couleur\":\"rouge\",\"x\":27.0,\"y\":0.0,\"z\":21.8,\"debut\":0.0,\"fin\":0.0,\"portee\":5556.0},{\"nom\":\"rouge_4\",\"libelle\":\"Rouge 4 (bas)\",\"couleur\":\"rouge\",\"x\":27.0,\"y\":0.0,\"z\":19.8,\"debut\":0.0,\"fin\":0.0,\"portee\":5556.0},{\"nom\":\"manoeuvre\",\"libelle\":\"Feu de manœuvre (couplé au sifflet)\",\"couleur\":\"blanc\",\"x\":29.0,\"y\":0.0,\"z\":21.8,\"debut\":0.0,\"fin\":0.0,\"portee\":9260.0},{\"nom\":\"ponts\",\"libelle\":\"Éclairage des ponts\",\"couleur\":\"projecteur\",\"x\":0.0,\"y\":0.0,\"z\":14.8,\"debut\":0.0,\"fin\":0.0,\"portee\":0.0}],\"sifflet\":{\"frequence\":213.0,\"portee\":2778.0},\"apparence\":{\"gabarit\":\"ferry_hiroshima\",\"couleur_coque\":\"#16264a\",\"couleur_haut_coque\":\"#f2f1ec\",\"couleur_carene\":\"#9a2b22\",\"ligne_carene\":0.4,\"couleur_liseret\":\"#f2f1ec\",\"liseret\":0.15,\"limite_coque_ar\":3.9,\"limite_coque_av\":5.0,\"couleur_bande\":\"#1c9bb0\",\"bande_epaisseur\":0.5,\"couleur_superstructure\":\"#efeee8\",\"couleur_toit\":\"#2f58a3\",\"couleur_pont\":\"#4b585e\",\"couleur_cheminee\":\"#1c9bb0\",\"couleur_cheminee_bande\":\"#16264a\",\"couleur_cheminee_haut\":\"#141414\",\"salissure\":0.5},\"tirants\":[4.85,4.85]}]}",
   "lu": {
     "navires": [
       {
@@ -9,30 +9,23 @@
         "air_lancement": null,
         "apparence": {
           "bande_epaisseur": 0.5,
-          "compagnie": "Aubemer Ferries",
           "couleur_bande": "#1c9bb0",
-          "couleur_carene": "#7d2620",
-          "couleur_cheminee": "#16264a",
-          "couleur_cheminee_bande": "#f3f3ef",
+          "couleur_carene": "#9a2b22",
+          "couleur_cheminee": "#1c9bb0",
+          "couleur_cheminee_bande": "#16264a",
           "couleur_cheminee_haut": "#141414",
           "couleur_coque": "#16264a",
-          "couleur_haut_coque": "#f3f3ef",
-          "couleur_inscription": "#16264a",
-          "couleur_logo_1": "#f08a1c",
-          "couleur_logo_2": "#1c9bb0",
-          "couleur_logo_fond": "#f3f3ef",
-          "couleur_nom": "#16264a",
-          "couleur_pont": "#5b676b",
-          "couleur_superstructure": "#f3f3ef",
-          "couleur_toit": "#a7adac",
+          "couleur_haut_coque": "#f2f1ec",
+          "couleur_liseret": "#f2f1ec",
+          "couleur_pont": "#4b585e",
+          "couleur_superstructure": "#efeee8",
+          "couleur_toit": "#2f58a3",
           "gabarit": "ferry_hiroshima",
-          "inscription_coque": "AUBEMER",
-          "ligne_carene": 0.3,
+          "ligne_carene": 0.4,
           "limite_coque_ar": 3.9,
           "limite_coque_av": 5.0,
-          "logo": "soleil_vagues",
-          "nom_peint": "ONDELIA",
-          "port_attache": "DUNKERQUE"
+          "liseret": 0.15,
+          "salissure": 0.5
         },
         "barre_max": 0.610865238198,
         "commandes": [
@@ -219,10 +212,18 @@
           "franc_bord": 6.8,
           "hauteur_oeil": 14.8,
           "plage_arriere": {
+            "borde": {
+              "x": -48.0,
+              "y": 8.3
+            },
             "hauteur_oeil": 8.6,
             "x": -48.0
           },
           "plage_avant": {
+            "borde": {
+              "x": 42.0,
+              "y": 4.6
+            },
             "hauteur_oeil": 8.6,
             "x": 47.0
           },
@@ -236,6 +237,7 @@
             "x": 40.0
           }
         ],
+        "propulseurs_mode_requis": "",
         "puissance_max": null,
         "regime_max": 2.96166666667,
         "regime_min": -2.245,
@@ -244,6 +246,10 @@
           "frequence": 213.0,
           "portee": 2778.0
         },
+        "tirants": [
+          4.85,
+          4.85
+        ],
         "titre": "Ferry bi-hélice de 100 m (étude de l'université d'Hiroshima)",
         "transmetteur": [
           {

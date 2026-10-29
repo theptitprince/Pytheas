@@ -7,6 +7,8 @@
 // bruit.gdshaderinc), couverture et décalage (dérive) donnés par le poste, éclairés du côté du soleil, gris dessous,
 // fondus dans la brume de l'horizon ; ils cachent étoiles, lune et soleil. Passe de la carte de rayonnement
 // (AT_CUBEMAP_PASS) : nuages à trois octaves, sans étoiles ni disques (reflets et lumière ambiante seulement).
+// 0.15.1 : couverture publiée (nuages) ; voile (ciel couvert, stratus) : couche basse uniforme et grise, à peine
+// modelée, qui cache le soleil et les astres ; plafond plus bas sous un ciel couvert (`altitude_nuages`).
 shader_type sky;
 
 #include "res://poste/vue3d/bruit.gdshaderinc"
@@ -26,13 +28,15 @@ uniform int octaves_nuages = 5;
 uniform vec3 nuages_clair : source_color = vec3(1.0, 1.0, 1.0);
 uniform vec3 nuages_sombre : source_color = vec3(0.55, 0.58, 0.63);
 uniform float pollution = 0.0;                         // lueur des villes à l'horizon la nuit (0 à 1)
+uniform float voile = 0.0;                             // 0.15.1 : ciel couvert (couche uniforme), 0 à 1
+uniform vec3 couleur_voile : source_color = vec3(0.5, 0.52, 0.55);
+uniform float altitude_nuages = 1500.0;                // m (0.15.1 : plus bas sous un ciel couvert)
 
-const float ALTITUDE_NUAGES = 1500.0;                  // m
 const float ECHELLE_NUAGES = 2600.0;                   // m par unité de bruit
 
 // Densité des nuages dans la direction d (d.y > 0), 0 à 1.
 float nuages(vec3 d, int octaves) {
-	vec2 p = d.xz * (ALTITUDE_NUAGES / max(d.y, 0.03)) + derive;
+	vec2 p = d.xz * (altitude_nuages / max(d.y, 0.03)) + derive;
 	float n = somme_octaves(p / ECHELLE_NUAGES, octaves);
 	float seuil = mix(0.75, 0.25, couverture);
 	return smoothstep(seuil, seuil + 0.22, n);
@@ -53,6 +57,9 @@ void sky() {
 	if (d.y > 0.0) {
 		couvert = nuages(d, AT_CUBEMAP_PASS ? 3 : octaves_nuages) * smoothstep(0.0, 0.08, d.y);
 	}
+	// Voile : cache les astres comme un nuage épais.
+	float masque_voile = voile * smoothstep(-0.05, 0.12, d.y);
+	couvert = max(couvert, masque_voile);
 	if (!AT_CUBEMAP_PASS) {
 		if (etoiles > 0.0 && d.y > 0.0) {
 			// Étoiles : une cellule sur 600 environ (cellules de 0,06°), un point au centre de la cellule, de la taille
@@ -98,8 +105,18 @@ void sky() {
 		teinte = mix(horizon, teinte, smoothstep(0.0, 0.25, d.y));
 		c = mix(c, teinte, couvert * 0.92);
 	}
+	if (voile > 0.0) {
+		// Ciel couvert : gris uniforme modelé de bandes plus sombres (bruit étiré, qui dérive avec les nuages).
+		vec2 pv = d.xz * (altitude_nuages * 0.6 / max(d.y, 0.05)) + derive * 0.8;
+		float modele = somme_octaves(pv / vec2(1800.0, 900.0), AT_CUBEMAP_PASS ? 2 : 3);
+		vec3 gris = couleur_voile * (0.82 + 0.3 * modele) * mix(0.92, 1.0, smoothstep(0.0, 0.4, d.y));
+		gris = mix(horizon, gris, smoothstep(-0.02, 0.2, d.y));
+		c = mix(c, gris, masque_voile);
+	}
 	if (d.y < 0.0) {
-		c = horizon * 0.85;
+		// Sous l'horizon géométrique (entre lui et l'horizon de la mer, abaissé par la courbure) : couleur de
+		// l'horizon, à peine plus sombre par beau temps (0.15.1 : pas de liseré sombre sous un ciel couvert).
+		c = horizon * mix(0.85, 1.0, voile);
 	}
 	COLOR = c;
 }

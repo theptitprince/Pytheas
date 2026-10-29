@@ -1,0 +1,10 @@
+{
+  "description": "0.15.1 : marques amenées (chaîne vide)",
+  "trame": "{\"type\":\"marques\",\"id\":42,\"navire\":\"eflexer\",\"marques\":\"\"}",
+  "lu": {
+    "id": 42.0,
+    "marques": "",
+    "navire": "eflexer",
+    "type": "marques"
+  }
+}

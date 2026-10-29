@@ -5,8 +5,10 @@
     "environnement": null,
     "feux": null,
     "id": 3.0,
+    "marques": null,
     "navire": "eflexer",
     "ordres": null,
+    "pilote": null,
     "type": "accuse"
   }
 }

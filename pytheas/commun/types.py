@@ -150,6 +150,11 @@ CAUSES_FIGEAGE = ("echouage", "abordage", "defense", "ouvrage")
 # nominale des feux (AISM, recommandation E-200-2 ; portée nominale : portée lumineuse par visibilité météorologique de
 # 10 milles). Choix de conception (bonne visibilité), à confirmer par ETDEL (docs/questions_en_attente.md).
 VISIBILITE_DEFAUT = 18520.0
+# Météo visuelle (0.15.1) : couverture du ciel (0 à 1) et intensité de la pluie (0 aucune, 0,3 faible, 0,6 modérée,
+# 1 forte), pour l'affichage seulement ; la pluie ne change pas la visibilité d'elle-même (l'instructeur règle les
+# deux). Défauts, choix de conception : ciel à 0,4 (partiellement nuageux), pas de pluie.
+NUAGES_DEFAUT = 0.4
+PLUIE_DEFAUT = 0.0
 
 
 @dataclass(frozen=True)
@@ -164,6 +169,10 @@ class ReglagesEnvironnement:
     Visibilité (J12a, 0.11.0) : visibilité météorologique uniforme (m, portée optique météorologique de l'OMM, seuil
     de contraste de 5 %), sans effet sur la physique : elle sert aux vues (brume de la passerelle 3D, portée des
     feux). Défaut VISIBILITE_DEFAUT.
+
+    Météo visuelle (0.15.1) : couverture du ciel `nuages` et intensité de la pluie `pluie` (0 à 1), sans effet sur la
+    physique ni sur la visibilité (rendu du ciel, de la mer et de la pluie par les vues). Défauts NUAGES_DEFAUT et
+    PLUIE_DEFAUT.
     """
 
     vent_vitesse: float = 0.0
@@ -171,6 +180,8 @@ class ReglagesEnvironnement:
     courant_vitesse: float = 0.0
     courant_direction: float = 0.0
     visibilite: float = VISIBILITE_DEFAUT
+    nuages: float = NUAGES_DEFAUT
+    pluie: float = PLUIE_DEFAUT
 
 
 # --- Contrat des modules de forces --------------------------------------------------------------

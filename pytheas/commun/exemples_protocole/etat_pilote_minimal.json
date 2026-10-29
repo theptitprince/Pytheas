@@ -1,0 +1,19 @@
+{
+  "description": "0.15.1 : état du pilote sans alarme ni virage (défauts false, false)",
+  "trame": "{\"type\":\"etat_pilote\",\"navire\":\"eflexer\",\"pilote\":{\"mode\":\"manuel\",\"cap\":0.0,\"gain\":1.5,\"contre_barre\":3.0,\"limite\":0.349066,\"taux_max\":0.005454,\"ecart_alarme\":0.174533}}",
+  "lu": {
+    "navire": "eflexer",
+    "pilote": {
+      "alarme": false,
+      "cap": 0.0,
+      "contre_barre": 3.0,
+      "ecart_alarme": 0.174533,
+      "gain": 1.5,
+      "limite": 0.349066,
+      "mode": "manuel",
+      "taux_max": 0.005454,
+      "virage": false
+    },
+    "type": "etat_pilote"
+  }
+}

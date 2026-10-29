@@ -125,7 +125,10 @@ from pytheas.commun.soleil import lire_date
 from pytheas.commun.protocole import (
     MODE_COMBINE, MODE_MANOEUVRE, MODES_PAS_VARIABLE, ORDRE_PAS_MAX, ORDRE_PAS_MIN, ORDRE_PROPULSEUR_MAX, angle_0_2pi,
 )
-from pytheas.commun.types import VISIBILITE_DEFAUT, Commandes, EnvironnementLocal, EtatNavire, ReglagesEnvironnement
+from pytheas.commun.types import (
+    NUAGES_DEFAUT, PLUIE_DEFAUT, VISIBILITE_DEFAUT, Commandes, EnvironnementLocal, EtatNavire, ReglagesEnvironnement,
+)
+from pytheas.commun.geo import PlanCalcul
 from pytheas.commun.zone import Zone, charger_zone
 from pytheas.serveur import commandes as commandes_serveur
 from pytheas.serveur.boucle import ACCELERATION_MAX
@@ -135,6 +138,7 @@ from pytheas.serveur.environnement.uniforme import points_carene
 from pytheas.serveur.integrateur import ModeleNavire, evaluer, matrice_rotation
 from pytheas.serveur.monde import PAS_NOMINAL, FournisseurEnvironnement, Monde
 from pytheas.serveur.navire import ddl_navire, modele_depuis_navire
+from pytheas.serveur.pilote import ParametresPilote
 from pytheas.serveur.physique.contact import dimensions_contour
 from pytheas.serveur.physique.machine import avec_machine_dynamique, etablir_machine
 
@@ -221,6 +225,9 @@ class NavireExercice:
         for plage in ("plage_avant", "plage_arriere"):      # J7 : plages de manœuvre, si navire.toml les déclare
             if f"x_{plage}" in vue:
                 passerelle[plage] = {"x": float(vue[f"x_{plage}"]), "hauteur_oeil": float(vue[f"hauteur_{plage}"])}
+                if f"x_borde_{plage}" in vue:               # 0.15.1 : points de vue au bordé
+                    passerelle[plage]["borde"] = {"x": float(vue[f"x_borde_{plage}"]),
+                                                  "y": float(vue[f"y_borde_{plage}"])}
         return passerelle
 
 
@@ -246,6 +253,18 @@ class Exercice:
         return commandes_serveur.message_navires(self)
 
 
+@dataclass(frozen=True)
+class ConvergenceZone:
+    """0.15.1 : convergence des méridiens γ (rad) au point (n, e) du plan de calcul de la zone : cap vrai = cap grille
+    + γ (§ 4.7), mesure du compas du pilote automatique. Objet figé et picklable, fonction pure."""
+
+    plan: PlanCalcul
+
+    def __call__(self, n: float, e: float) -> float:
+        lat, lon = self.plan.vers_wgs84(n, e)
+        return float(np.radians(np.ravel(self.plan.convergence(lat, lon))[0]))
+
+
 def fournisseur_environnement(zone: Zone) -> FournisseurEnvironnement:
     """Fournisseur d'environnement d'un exercice dans cette zone (picklable, voir l'en-tête du module)."""
     return EnvironnementUniforme.depuis_zone(zone)
@@ -259,6 +278,8 @@ def reglages_scenario(section: Mapping[str, float]) -> ReglagesEnvironnement:
         courant_vitesse=section["courant_noeuds"] * NOEUD,
         courant_direction=math.radians(section["courant_direction_deg"]),
         visibilite=section.get("visibilite_milles", VISIBILITE_DEFAUT / 1852.0) * 1852.0,
+        nuages=section.get("nuages", NUAGES_DEFAUT),
+        pluie=section.get("pluie", PLUIE_DEFAUT),
     )
 
 
@@ -289,6 +310,9 @@ def charger_exercice(scenario: str | Path, zone: str | Path | None = None, aperc
     for description in donnees["navires"]:
         navire, etat, ordres = _preparer_navire(nom, description, zone_exercice, environnement, monde, apercu)
         monde.ajouter_navire(navire.nom, navire.modele, etat)
+        # 0.15.1 : pilote automatique (longueur entre perpendiculaires, barre maximale du navire).
+        monde.parametres_pilote[navire.nom] = ParametresPilote(float(navire.donnees["dimensions"]["Lpp"]),
+                                                               float(navire.barre_max))
         if ordres:
             monde.recevoir(navire.nom, ordres)
         navires[navire.nom] = navire
@@ -296,6 +320,7 @@ def charger_exercice(scenario: str | Path, zone: str | Path | None = None, aperc
     # J6a : contacts (§ 5.10) ; aucun contact qui fige au départ (navires qui se touchent, sur un ouvrage, échoués).
     monde.contacts = ControleurContacts({nom_navire: GeometrieNavire.depuis_navire(navire.donnees)
                                          for nom_navire, navire in navires.items()})
+    monde.convergence = ConvergenceZone(zone_exercice.plan)          # 0.15.1 : compas du pilote automatique
     _verifier_contacts_depart(nom, monde)
     return Exercice(
         nom=nom,

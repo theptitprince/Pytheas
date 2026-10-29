@@ -542,10 +542,16 @@ def calculer_gouverne(f: Fiche) -> None:
         Ligne("Propulseurs d'étrave", f"{len(props)} × {nombre(float(props[0]['poussee_max_N']) / 1000, 0)} kN "
                                       f"(total {nombre(total / 1000, 0)} kN), montée en "
                                       f"{nombre(float(props[0]['temps_montee_s']), 0)} s", True),
-        # J6a (demande d'ETDEL) : commande commune des propulseurs d'étrave, nombre en service choisi au pupitre.
-        Ligne("Commande", ("ordre commun à tous les propulseurs en service, de 1 à "
-                           f"{len(props)} en service (sélecteur au pupitre)") if len(props) > 1
-              else "un levier, de −100 à +100 %"),
+        # J6a (demande d'ETDEL) : commande commune des propulseurs d'étrave ; 0.15.1 (demande d'ETDEL) : propulseurs en
+        # service choisis un à un au pupitre (boutons lumineux sur le plan de l'avant).
+        Ligne("Commande", "ordre commun à tous les propulseurs en service, choisis un à un au pupitre"
+              if len(props) > 1 else "un levier, de −100 à +100 %"),
+    ]
+    mode = ((d.get("machine") or {}).get("dynamique") or {}).get("propulseurs_mode_requis")
+    if mode:            # 0.15.1, observation ETDEL : alimentation par les générateurs attelés (E-Flexer)
+        f.propulseurs.append(Ligne("Alimentation", "en mode manœuvre seulement (générateurs attelés) ; sans puissance "
+                                   "en mode combiné" if mode == "manoeuvre" else f"en mode {mode} seulement", True))
+    f.propulseurs += [
         Ligne("Efficacité en route", "réduite à 25 % (effort latéral) dès Fn = 0,1, soit "
                                      f"{nombre(0.1 * math.sqrt(9.80665 * f.dimensions['Lpp']) / NOEUD, 1)} nœuds",
               f.estime),
@@ -559,7 +565,8 @@ def calculer_evitage(f: Fiche, journal=print) -> None:
         return
     journal("    évitage sur place aux propulseurs…")
     e, _ = j4.evitage_cas(cas)
-    f.propulseurs.append(Ligne("Évitage sur place, propulseurs à fond, hélices stoppées",
+    f.propulseurs.append(Ligne("Évitage sur place, propulseurs à fond, hélices stoppées"
+                               + (" (mode manœuvre)" if f.navire == EFLEXER else ""),
                                f"{nombre(e.r_fin_deg_min, 1)} °/min établis ; 90° en {duree(e.temps_90)}, 180° en "
                                f"{duree(e.temps_180)}", True))
     f.valeurs["evitage_r_deg_min"] = e.r_fin_deg_min

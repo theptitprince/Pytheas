@@ -20,14 +20,31 @@
 # chaque safran du même pas ; une rangée par safran (curseur et valeur) le règle seul ; « séparées » s'affiche quand
 # ils diffèrent. Un ordre qui donne la même barre à tous part en « barre » (développé par le serveur), sinon en
 # barre_<nom> pour les safrans changés.
+# Couplage des safrans (0.15.1, demande d'ETDEL : « on devrait pouvoir les synchroniser (une action sur l'un est
+# reproduite sur l'autre) ou les désynchroniser (pour la manœuvre, les dissocier) ») : bouton lumineux SYNCHRO (ici,
+# au pupitre et dans l'onglet Conduite), éclairé quand les safrans sont couplés, défaut : couplés. Couplés, tout ordre
+# sur un safran (clavier, molette, clic, curseur, cadran) donne le même angle à tous ; au couplage rien ne part, et le
+# premier ordre aligne : sur un safran, les autres prennent l'angle de celui qu'on touche ; par la barre commune (← →,
+# boutons, curseur commun), tous partent de la barre commune (moyenne des safrans) au degré entier. Découplés : chacun
+# se commande seul (0.6.0). Serveur inchangé (« barre » ou barre_<nom>) ; le pilote automatique commande toujours les
+# safrans ensemble. Réglage gardé par fenêtre (cle_couplage, posée par le conning) dans fichier_reglages, jamais écrit
+# avec --sans-reglages ou --capture (ReglagesLocaux).
 # Propulseurs d'étrave (J6a, demande d'ETDEL : commande commune, jamais un propulseur seul) : un seul ordre, fraction
 # du régime maximal de −1 à +1 au pour cent (> 0 pousse l'étrave sur tribord) ; curseur au pour cent entre les boutons
 # −10 et +10, bouton 0 ; propulseur_de déplace l'ordre de 10 % (touches G H, molette, boutons) à partir de la dizaine
 # la plus proche. Un navire à un propulseur l'envoie sous son nom (propulseur_<nom>) ; à deux propulseurs ou plus, en
-# « propulseur » (ordre commun, que le serveur développe), avec le nombre de propulseurs en service
-# (propulseurs_en_service, de 1 au nombre de propulseurs ; boutons 1, 2, 3… sous le curseur, touche N : un de plus,
-# en boucle) : l'ordre commun va aux k premiers, les autres restent à 0. Un navire sans hélice nommée ni propulseur garde exactement le panneau de la 0.4.0, un navire à
-# pas fixe sans safran nommé et à un propulseur celui de la 0.5.0.
+# « propulseur » (ordre commun, que le serveur développe). 0.15.1 (demande d'ETDEL : « on devrait pouvoir choisir
+# lesquels on veut (ils n'ont pas le même effet vu qu'ils ne sont pas placés au même endroit) ») : propulseurs en service
+# au choix (propulseurs_choisis, masque de bits, à la place du nombre en service de J6a) : un bouton lumineux par
+# propulseur, placé sur un petit plan de l'avant du navire (vu du dessus, étrave à droite, le plus avancé à droite ;
+# éclairé : en service, sombre : arrêté ; pas de mot d'état), qui le met en service ou l'arrête ; touche N : combinaison
+# suivante
+# (masque + 1, en boucle de 0, aucun, à tous). L'ordre reste commun aux propulseurs en service ; il part avec chaque
+# changement de choix (le serveur le reprend du premier propulseur en service, et le perd quand aucun ne l'est). Hors
+# du mode de la machine qui les alimente (navires[].propulseurs_mode_requis : E-Flexer, mode manœuvre, générateurs
+# attelés), boutons sombres et sans effet, curseur grisé (l'ordre commun reste réglable et enregistré, sans effet tant
+# que la machine n'est pas dans ce mode). Un navire sans hélice nommée ni propulseur garde exactement le panneau de la
+# 0.4.0, un navire à pas fixe sans safran nommé et à un propulseur celui de la 0.5.0.
 # Marche arrière (J4) : le KVLCC2 garde ses crans (positions du transmetteur, en avant et en arrière, régimes négatifs
 # en arrière ; bornes regime_min < 0 et regime_max). Les navires à plusieurs lignes d'arbres (ferries) ont des leviers
 # continus, un par ligne, de −100 % (arrière toute) à +100 % (avant toute) par pas de 1 % (boutons −1 et +1, curseur,
@@ -49,7 +66,8 @@
 # défilement en cours (dernier cran depuis moins de DELAI_DEFILEMENT, crans en butée compris) se poursuit quand une
 # commande passe sous le pointeur, qui ne donne alors aucun ordre.
 # Le clavier est traité par le poste, qui appelle barre_de, barre_a, barre_safran_de, transmetteur,
-# transmetteur_ligne, basculer_drapeau, propulseur_de, propulseur_zero et en_service_suivant ; aucun contrôle ne
+# transmetteur_ligne, basculer_drapeau, propulseur_de, propulseur_zero et en_service_suivant (0.15.1 : combinaison
+# suivante des propulseurs en service) ; aucun contrôle ne
 # prend le focus. Les rappels de touches des titres sont ceux de la table des
 # touches (regler_aides, posés par le poste).
 #
@@ -68,6 +86,7 @@ const Protocole := preload("res://reseau/protocole.gd")
 const ClientPytheas := preload("res://reseau/client_pytheas.gd")
 const Unites := preload("res://socle/unites.gd")
 const Habillage := preload("res://poste/habillage.gd")
+const ReglagesLocaux := preload("res://socle/reglages_locaux.gd")
 
 const PERIODE_ENVOI := 0.1             # s : 10 envois d'ordres par seconde au plus (contrat J1b § 3.6)
 const DELAI_SYNCHRONISATION := 1.5     # s sans action locale avant de reprendre les ordres publiés
@@ -94,6 +113,9 @@ const AIDES_DEFAUT := {
 	"en_service": "N",
 }
 
+## Fichier des réglages locaux (couplage des safrans) ; les essais en prennent un autre.
+static var fichier_reglages := "user://commandes.cfg"
+
 ## Client réseau de la session (posé par le poste).
 var client: ClientPytheas = null
 
@@ -110,13 +132,14 @@ var _leviers := PackedFloat64Array([0.0])    # levier voulu de chaque ligne : r�
 var _drapeaux: Array[bool] = [false]         # ligne voulue en drapeau (débrayée)
 var _propulseur := 0.0                       # J6a : ordre commun voulu des propulseurs (fraction de −1 à +1)
 var _propulseurs_commandes: Array[Protocole.Propulseur] = []
-var _en_service := 0                         # J6a : propulseurs en service voulus (0 : sans objet, un seul)
-var _en_service_commande := false            # J6a : le navire a la commande propulseurs_en_service
+var _choisis := 0                            # 0.15.1 : propulseurs en service voulus (masque, bit i : propulseur i)
+var _choix_commande := false                 # 0.15.1 : le navire a la commande propulseurs_choisis
+var _etat_navire: Protocole.EtatNavire = null    # 0.15.1 : dernier état publié (alimentation des propulseurs)
 var _barres_a_envoyer: Array[bool] = [false]
 var _leviers_a_envoyer: Array[bool] = [false]
 var _drapeaux_a_envoyer: Array[bool] = [false]
 var _propulseur_a_envoyer := false
-var _en_service_a_envoyer := false
+var _choisis_a_envoyer := false
 var _prochain_envoi_ms := 0
 var _derniere_action_ms := -1000000
 var _dernier_id := -1
@@ -132,6 +155,9 @@ var _curseur_barre: HSlider
 var _boutons_barre: Array[Button] = []
 var _case_barre: VBoxContainer
 var _rangees_safrans: Array[Dictionary] = []    # par safran séparé : {"rangee", "curseur" : HSlider, "texte" : Label}
+var _couples := true                   # 0.15.1 : safrans couplés (défaut)
+var _cle_couplage := ""                # clé du réglage gardé (par fenêtre) ; vide : non gardé
+var _bouton_couplage: Button = null
 var _titre_transmetteur: Label
 var _boite_transmetteur: VBoxContainer
 var _boutons_transmetteur: Array[Button] = []   # même ordre que _description.transmetteur
@@ -152,7 +178,8 @@ var _aide_propulseurs: Label
 var _curseurs_propulseurs: Array[HSlider] = []  # J6a : un seul, l'ordre commun
 var _textes_propulseurs: Array[Label] = []
 var _boutons_propulseurs: Array[Button] = []    # −10, 0, +10
-var _boutons_en_service: Array[Button] = []     # J6a : 1, 2, 3… propulseurs en service
+var _plan_propulseurs: PlanPropulseurs = null    # 0.15.1 : boutons lumineux des propulseurs sur le plan de l'avant
+var _rangee_propulseurs: HBoxContainer = null   # curseur et boutons de l'ordre commun (grisés sans puissance)
 var _dernier_defilement_ms := -1000000
 var _defilement: ScrollContainer = null         # panneau qui contient les commandes
 var _cumul_molette := 0.0                       # fractions de cran pas encore données (pavé tactile)
@@ -298,9 +325,10 @@ func afficher_navire(description: Protocole.DescriptionNavire) -> void:
 			_propulseurs_commandes.append(propulseur)
 	_propulseur = 0.0
 	_propulseur_a_envoyer = false
-	_en_service_commande = description.commandes.has(Protocole.COMMANDE_EN_SERVICE)
-	_en_service = _propulseurs_commandes.size() if _en_service_commande else 0
-	_en_service_a_envoyer = false
+	_choix_commande = description.commandes.has(Protocole.COMMANDE_CHOIX_PROPULSEURS)
+	_choisis = masque_tous(_propulseurs_commandes.size()) if _choix_commande else 0
+	_choisis_a_envoyer = false
+	_etat_navire = null
 	_construire_safrans()
 	_construire_transmetteur()
 	_construire_propulseurs()
@@ -347,14 +375,14 @@ func activer(actif: bool) -> void:
 		_drapeaux_a_envoyer.fill(false)
 		_modes_a_envoyer.fill(false)
 		_propulseur_a_envoyer = false
-		_en_service_a_envoyer = false
+		_choisis_a_envoyer = false
 	_rafraichir()
 
 
 ## 0.13.2 (décision d'ETDEL) : navire libéré par l'instructeur : le serveur a remis ses ordres à zéro au pas de la
 ## libération ; les valeurs voulues de ce poste aussi, sans rien envoyer (pas de saut au premier ordre suivant) :
-## barre et safrans à 0, leviers à 0 (Stop, levier ou pas nul), propulseurs à 0 ; mode, drapeaux et nombre de
-## propulseurs en service inchangés.
+## barre et safrans à 0, leviers à 0 (Stop, levier ou pas nul), propulseurs à 0 ; mode, drapeaux et propulseurs en
+## service inchangés.
 func remettre_a_zero() -> void:
 	_barres.fill(0.0)
 	_leviers.fill(0.0)
@@ -382,6 +410,7 @@ func regler_aides(aides: Dictionary) -> void:
 func afficher_etat(etat: Protocole.Etat, etat_navire: Protocole.EtatNavire) -> void:
 	_pause = etat.pause
 	_dernier_pas = etat.pas
+	_etat_navire = etat_navire
 	if etat.pause:
 		_pas_pause = etat.pas
 	if etat_navire != null and (not _synchronise or _ordres_publies_a_jour(etat)):
@@ -406,12 +435,12 @@ func afficher_etat(etat: Protocole.Etat, etat_navire: Protocole.EtatNavire) -> v
 			if etat_navire.drapeaux.size() == lignes:
 				_drapeaux[i] = etat_navire.drapeaux[i]
 		if not _propulseurs_commandes.is_empty():
-			# Ordre commun : celui du premier propulseur, toujours en service.
-			var publie := etat_navire.propulseur(_propulseurs_commandes[0].nom)
-			if publie != null:
-				_propulseur = publie.ordre
-			if _en_service_commande:
-				_en_service = etat_navire.en_service if etat_navire.en_service >= 1 else _propulseurs_commandes.size()
+			# Ordre commun : celui du premier propulseur dont l'ordre n'est pas nul (comme le serveur, 0.15.1), 0 sinon ;
+			# un seul propulseur : le sien.
+			_propulseur = ordre_commun_publie(etat_navire)
+			if _choix_commande:
+				_choisis = etat_navire.choisis if etat_navire.choisis >= 0 \
+						else masque_tous(_propulseurs_commandes.size())
 		_synchronise = true
 	_rafraichir()
 
@@ -442,19 +471,21 @@ func recevoir_accuse(accuse: Protocole.Accuse) -> void:
 				Protocole.COMMANDE_PROPULSEUR)
 		if not _propulseur_a_envoyer and not is_nan(valeur):
 			_propulseur = valeur
-		var en_service := _retenue(accuse.ordres, Protocole.COMMANDE_EN_SERVICE, "")
-		if _en_service_commande and not _en_service_a_envoyer and not is_nan(en_service):
-			_en_service = roundi(en_service)
+		var choisis := _retenue(accuse.ordres, Protocole.COMMANDE_CHOIX_PROPULSEURS, "")
+		if _choix_commande and not _choisis_a_envoyer and not is_nan(choisis):
+			_choisis = roundi(choisis)
 	_rafraichir()
 
 
-## Barre changée de `pas` degrés (> 0 : vers tribord), chaque safran à partir du degré entier le plus proche du sien.
+## Barre changée de `pas` degrés (> 0 : vers tribord), chaque safran à partir du degré entier le plus proche du sien ;
+## safrans couplés et barres différentes : tous à partir de la barre commune (moyenne).
 func barre_de(pas: float) -> void:
 	if not _barre_permise():
 		_rafraichir()
 		return
+	var commune := roundf(barre_voulue()) + pas
 	for i in _barres.size():
-		_regler_barre(i, roundf(_barres[i]) + pas)
+		_regler_barre(i, commune if _couples and barres_separees() else roundf(_barres[i]) + pas)
 	_action()
 
 
@@ -474,13 +505,62 @@ func barre_safran_de(indice: int, pas: float) -> void:
 		barre_safran_a(indice, roundf(_barres[indice]) + pas)
 
 
-## Safran `indice` (barres séparées) seul à `degres`, borné à ±barre_max.
+## Safran `indice` (barres séparées) seul à `degres`, borné à ±barre_max ; couplés : tous les safrans à `degres`.
 func barre_safran_a(indice: int, degres: float) -> void:
 	if indice < 0 or indice >= _barres.size() or _safrans_commandes.is_empty() or not _barre_permise():
 		_rafraichir()
 		return
-	_regler_barre(indice, degres)
+	if _couples:
+		for i in _barres.size():
+			_regler_barre(i, degres)
+	else:
+		_regler_barre(indice, degres)
 	_action()
+
+
+## Vrai si les safrans commandés un à un sont couplés (un ordre sur l'un vaut pour tous) ; défaut : couplés.
+func safrans_couples() -> bool:
+	return _couples
+
+
+## Vrai si le navire a des safrans commandés un à un (bouton de couplage) ; un safran ou une barre commune : faux.
+func couplage_permis() -> bool:
+	return not _safrans_commandes.is_empty()
+
+
+## Couple ou découple les safrans (réglage local, gardé pour la fenêtre) ; aucun ordre ne part.
+func coupler_safrans(couples: bool) -> void:
+	_couples = couples
+	_enregistrer_couplage()
+	_rafraichir()
+
+
+## Bouton SYNCHRO, touche : couplés ↔ découplés (sans effet pour un navire sans safrans commandés un à un).
+func basculer_couplage() -> void:
+	if couplage_permis():
+		coupler_safrans(not _couples)
+
+
+## Réglage gardé de la fenêtre (`cle`, une par rôle de fenêtre), relu de fichier_reglages ; absent : couplés.
+func charger_couplage(cle: String) -> void:
+	_cle_couplage = cle
+	_couples = true
+	var fichier := ConfigFile.new()
+	if not cle.is_empty() and fichier.load(fichier_reglages) == OK:
+		var valeur: Variant = fichier.get_value("safrans", cle, true)
+		if typeof(valeur) == TYPE_BOOL:
+			_couples = valeur
+	_rafraichir()
+
+
+func _enregistrer_couplage() -> void:
+	if _cle_couplage.is_empty() or not ReglagesLocaux.ecriture_permise():
+		return
+	var fichier := ConfigFile.new()
+	fichier.load(fichier_reglages)
+	fichier.set_value("safrans", _cle_couplage, _couples)
+	if fichier.save(fichier_reglages) != OK:
+		print("PHILEAS couplage des safrans non enregistré dans %s" % fichier_reglages)
 
 
 ## Toutes les lignes au cran voisin de celui de chacune : sens > 0 vers la marche avant la plus forte, sens < 0
@@ -639,30 +719,108 @@ func propulseur_a(fraction: float) -> void:
 	_action()
 
 
-## J6a : nombre de propulseurs en service (de 1 au nombre de propulseurs), navire à deux propulseurs ou plus.
-func regler_en_service(nombre: int) -> void:
-	if not _en_service_commande or not _actif or client == null:
+## 0.15.1 : propulseurs en service voulus, masque (bit i : propulseur i de propulseurs_commandes), navire à deux
+## propulseurs ou plus ; borné de 0 (aucun) à tous. L'ordre commun part avec (le serveur le reprend du premier
+## propulseur en service). Sans effet hors du mode qui alimente les propulseurs (boutons sombres).
+func regler_choisis(masque: int) -> void:
+	if not _choix_commande or not _actif or client == null or not propulseurs_alimentes():
 		_rafraichir()
 		return
-	_en_service = clampi(nombre, 1, _propulseurs_commandes.size())
-	_en_service_a_envoyer = true
+	_choisis = clampi(masque, 0, masque_tous(_propulseurs_commandes.size()))
+	_choisis_a_envoyer = true
+	_propulseur_a_envoyer = true
 	_action()
 
 
-## J6a : un propulseur de plus en service, après le dernier on revient à un (touche N).
+## 0.15.1 : met en service ou arrête le propulseur `indice` (bouton lumineux).
+func basculer_propulseur(indice: int) -> void:
+	if indice >= 0 and indice < _propulseurs_commandes.size():
+		regler_choisis(_choisis ^ (1 << indice))
+
+
+## 0.15.1 : combinaison suivante des propulseurs en service (touche N) : masque + 1, de tous on revient à aucun.
 func en_service_suivant() -> void:
-	if _en_service_commande:
-		regler_en_service(_en_service % _propulseurs_commandes.size() + 1)
+	if _choix_commande:
+		regler_choisis((_choisis + 1) % (masque_tous(_propulseurs_commandes.size()) + 1))
 
 
-## J6a : propulseurs en service voulus (0 : sans objet, navire à moins de deux propulseurs).
-func en_service_voulu() -> int:
-	return _en_service if _en_service_commande else 0
+## 0.15.1 : propulseurs en service voulus (masque) ; −1 : sans objet (navire à moins de deux propulseurs).
+func choisis_voulus() -> int:
+	return _choisis if _choix_commande else -1
 
 
-## J6a : vrai si le navire a la commande du nombre de propulseurs en service.
-func en_service_commande() -> bool:
-	return _en_service_commande
+## 0.15.1 : vrai si le propulseur `indice` est voulu en service (toujours pour un navire sans choix).
+func propulseur_choisi(indice: int) -> bool:
+	return not _choix_commande or (_choisis >> indice) & 1 == 1
+
+
+## 0.15.1 : vrai si le navire a la commande des propulseurs en service (deux propulseurs ou plus).
+func choix_commande() -> bool:
+	return _choix_commande
+
+
+## 0.15.1 : vrai si les propulseurs ont leur puissance d'après le dernier état publié (mode requis de la machine).
+func propulseurs_alimentes() -> bool:
+	return _description == null or _description.propulseurs_alimentes(_etat_navire)
+
+
+## Masque de `nombre` propulseurs tous en service.
+static func masque_tous(nombre: int) -> int:
+	return (1 << nombre) - 1
+
+
+## 0.15.1 : ordre commun publié : celui du premier propulseur dont l'ordre n'est pas nul, 0 sinon (règle du serveur).
+func ordre_commun_publie(etat_navire: Protocole.EtatNavire) -> float:
+	if etat_navire == null:
+		return 0.0
+	for propulseur in _propulseurs_commandes:
+		var publie := etat_navire.propulseur(propulseur.nom)
+		if publie != null and publie.ordre != 0.0:
+			return publie.ordre
+	return 0.0
+
+
+## 0.15.1 : indice du propulseur dont le pupitre montre le régime réel : le premier en service, sinon le premier.
+func propulseur_montre() -> int:
+	for i in _propulseurs_commandes.size():
+		if propulseur_choisi(i):
+			return i
+	return 0
+
+
+## 0.15.1 : boutons des propulseurs sur le plan de l'avant (vu du dessus, étrave à droite, comme un plan de navire)
+## dans le cadre `cadre` : rectangles dans l'ordre de `propulseurs`, sur l'axe, rangés de droite à gauche du plus
+## avancé (x le plus grand) au moins avancé ; même place au panneau et au pupitre. Plan schématique : l'ordre est
+## celui du navire, les écarts ne sont pas à l'échelle (trois propulseurs en 8 m sur l'E-Flexer).
+static func rectangles_plan(propulseurs: Array[Protocole.Propulseur], cadre: Rect2) -> Array[Rect2]:
+	var rangs := range(propulseurs.size())
+	rangs.sort_custom(func(a: int, b: int) -> bool: return propulseurs[a].x > propulseurs[b].x)
+	var nombre := maxi(propulseurs.size(), 1)
+	var ecart := 6.0
+	var droite := cadre.position.x + cadre.size.x * 0.74
+	var gauche := cadre.position.x + 8.0
+	var largeur := minf(58.0, (droite - gauche - (nombre - 1) * ecart) / nombre)
+	var hauteur := minf(30.0, cadre.size.y * 0.66)
+	var y := cadre.get_center().y - hauteur * 0.5
+	var rects: Array[Rect2] = []
+	rects.resize(propulseurs.size())
+	for rang in rangs.size():
+		var i: int = rangs[rang]
+		rects[i] = Rect2(droite - (rang + 1) * largeur - rang * ecart, y, largeur, hauteur)
+	return rects
+
+
+## 0.15.1 : contour de l'avant du navire vu du dessus (étrave à droite), ouvert vers l'arrière (à gauche), dans
+## `cadre` : premier et dernier points sur la coupe arrière.
+static func contour_plan(cadre: Rect2) -> PackedVector2Array:
+	var points := PackedVector2Array([Vector2(cadre.position.x, cadre.position.y)])
+	var epaule := cadre.position.x + cadre.size.x * 0.58
+	var demi := cadre.size.y * 0.5
+	for k in range(-8, 9):
+		var t := k / 8.0                       # −1 bâbord (en haut), +1 tribord (en bas)
+		points.append(Vector2(epaule + (cadre.size.x * 0.42) * (1.0 - t * t), cadre.get_center().y + demi * t))
+	points.append(Vector2(cadre.position.x, cadre.end.y))
+	return points
 
 
 # --- Valeurs voulues (pupitre vu du haut) --------------------------------------------------------------
@@ -938,7 +1096,7 @@ func _commande_toutes_lignes() -> String:
 
 func _a_envoyer() -> bool:
 	return _barres_a_envoyer.has(true) or _leviers_a_envoyer.has(true) or _drapeaux_a_envoyer.has(true) \
-			or _modes_a_envoyer.has(true) or _propulseur_a_envoyer or _en_service_a_envoyer
+			or _modes_a_envoyer.has(true) or _propulseur_a_envoyer or _choisis_a_envoyer
 
 
 func _regler_barre(indice: int, degres: float) -> void:
@@ -1042,14 +1200,14 @@ func _envoyer() -> void:
 		var commande := Protocole.COMMANDE_PROPULSEUR if _propulseurs_commandes.size() > 1 \
 				else Protocole.PREFIXE_PROPULSEUR + _propulseurs_commandes[0].nom
 		ordres[commande] = _propulseur
-	if _en_service_a_envoyer and _en_service_commande:
-		ordres[Protocole.COMMANDE_EN_SERVICE] = float(_en_service)
+	if _choisis_a_envoyer and _choix_commande:
+		ordres[Protocole.COMMANDE_CHOIX_PROPULSEURS] = float(_choisis)
 	_barres_a_envoyer.fill(false)
 	_leviers_a_envoyer.fill(false)
 	_drapeaux_a_envoyer.fill(false)
 	_modes_a_envoyer.fill(false)
 	_propulseur_a_envoyer = false
-	_en_service_a_envoyer = false
+	_choisis_a_envoyer = false
 	if client == null or _description == null or ordres.is_empty():
 		return
 	var id := client.envoyer_ordres(_description.nom, ordres)
@@ -1082,6 +1240,14 @@ func _construire_safrans() -> void:
 	for rangee in _rangees_safrans:
 		(rangee["rangee"] as Control).queue_free()
 	_rangees_safrans.clear()
+	if _bouton_couplage == null:
+		# 0.15.1 : bouton lumineux du couplage des safrans (éclairé : couplés), au bout des boutons de la barre (le
+		# panneau ne grandit pas).
+		_bouton_couplage = _bouton("SYNCHRO")
+		_bouton_couplage.size_flags_stretch_ratio = 2.0
+		_bouton_couplage.pressed.connect(basculer_couplage)
+		_boutons_barre[0].get_parent().add_child(_bouton_couplage)
+	_bouton_couplage.visible = not _safrans_commandes.is_empty()
 	for i in _safrans_commandes.size():
 		var nom := _safrans_commandes[i].nom
 		var rangee := HBoxContainer.new()
@@ -1341,15 +1507,16 @@ func _bouton_position(position_transmetteur: Protocole.PositionTransmetteur, ave
 
 
 ## Propulseurs commandés (J6a : commande commune) : une section, titre « PROPULSEUR D'ÉTRAVE » (un seul) ou
-## « PROPULSEURS D'ÉTRAVE » (plusieurs) ; curseur au pour cent, boutons −10, 0, +10, ordre voulu ; plusieurs : rangée
-## « En service » de boutons 1 à n (nombre de propulseurs en service).
+## « PROPULSEURS D'ÉTRAVE » (plusieurs) ; curseur au pour cent, boutons −10, 0, +10, ordre voulu ; plusieurs (0.15.1) :
+## plan de l'avant du navire et un bouton lumineux par propulseur (en service ou arrêté, au choix).
 func _construire_propulseurs() -> void:
 	for enfant in _section_propulseurs.get_children():
 		enfant.queue_free()
 	_curseurs_propulseurs.clear()
 	_textes_propulseurs.clear()
 	_boutons_propulseurs.clear()
-	_boutons_en_service.clear()
+	_plan_propulseurs = null
+	_rangee_propulseurs = null
 	_aide_propulseurs = null
 	_section_propulseurs.visible = not _propulseurs_commandes.is_empty()
 	if _propulseurs_commandes.is_empty():
@@ -1372,6 +1539,7 @@ func _construire_propulseurs() -> void:
 	var glissiere := HBoxContainer.new()
 	glissiere.add_theme_constant_override("separation", 6)
 	colonne.add_child(glissiere)
+	_rangee_propulseurs = glissiere
 	var boutons := {}
 	for pas: float in [-1.0, 0.0, 1.0]:
 		var bouton := _bouton("0" if pas == 0.0 else ("−10" if pas < 0.0 else "+10"))
@@ -1408,22 +1576,12 @@ func _construire_propulseurs() -> void:
 	_textes_propulseurs.append(texte)
 	_brancher_molette(glissiere, _molette_propulseur)
 	_brancher_molette(curseur, _molette_propulseur)
-	if not _en_service_commande:
+	if not _choix_commande:
 		return
-	var rangee := HBoxContainer.new()
-	rangee.add_theme_constant_override("separation", 6)
-	colonne.add_child(rangee)
-	var legende := _etiquette("En service", &"Legende")
-	legende.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	rangee.add_child(legende)
-	for nombre in range(1, _propulseurs_commandes.size() + 1):
-		var bouton := _bouton(str(nombre))
-		bouton.custom_minimum_size = Vector2(40.0, 0.0)
-		bouton.tooltip_text = "%d propulseur%s en service (les %s de l'avant)" % [nombre, "s" if nombre > 1 else "",
-				"premiers" if nombre > 1 else "premier"]
-		bouton.pressed.connect(regler_en_service.bind(nombre))
-		rangee.add_child(bouton)
-		_boutons_en_service.append(bouton)
+	_plan_propulseurs = PlanPropulseurs.new()
+	_plan_propulseurs.commandes = self
+	_plan_propulseurs.custom_minimum_size = Vector2(0.0, 44.0)
+	colonne.add_child(_plan_propulseurs)
 
 
 ## Rappel des touches de la ligne : « R F Bd » (touches de la table pour babord et tribord).
@@ -1465,6 +1623,8 @@ func _rafraichir() -> void:
 		if absf(barre) >= 0.05:
 			couleur_barre = Habillage.TRIBORD if barre > 0.0 else Habillage.BABORD
 		_colorer(_texte_barre, couleur_barre if avec_navire else Habillage.TEXTE_ATTENUE)
+	if _bouton_couplage != null:
+		_bouton_couplage.theme_type_variation = &"BoutonActif" if _couples else &""
 	for i in _rangees_safrans.size():
 		var curseur := _rangees_safrans[i]["curseur"] as HSlider
 		curseur.editable = barre_permise
@@ -1548,7 +1708,8 @@ func _rafraichir_drapeaux(avec_navire: bool) -> void:
 		drapeau.disabled = not avec_navire
 		var en_drapeau := avec_navire and _drapeaux[indice]
 		var nom := nom_ligne(_description.helices[indice].nom)
-		_ecrire_bouton(drapeau, ("DRAPEAU " if en_drapeau else "Drapeau ") + nom)
+		# 0.15.1 : libellé fixe ; l'état se lit au bouton éclairé (orange), pas à un mot.
+		_ecrire_bouton(drapeau, "Drapeau " + nom)
 		drapeau.theme_type_variation = &"BoutonPause" if en_drapeau else &""
 
 
@@ -1598,9 +1759,13 @@ func _rafraichir_propulseurs(avec_navire: bool) -> void:
 		_colorer(_textes_propulseurs[i], couleur if avec_navire else Habillage.TEXTE_ATTENUE)
 	for bouton in _boutons_propulseurs:
 		bouton.disabled = not avec_navire
-	for i in _boutons_en_service.size():
-		_boutons_en_service[i].disabled = not avec_navire
-		_boutons_en_service[i].theme_type_variation = &"BoutonActif" if avec_navire and i + 1 == _en_service else &""
+	# 0.15.1 : sans puissance (mode requis de la machine), curseur et boutons grisés, plan sombre.
+	if _rangee_propulseurs != null:
+		var grise := Color(1.0, 1.0, 1.0, 0.4) if avec_navire and not propulseurs_alimentes() else Color.WHITE
+		if _rangee_propulseurs.modulate != grise:
+			_rangee_propulseurs.modulate = grise
+	if _plan_propulseurs != null:
+		_plan_propulseurs.queue_redraw()
 
 
 # --- Molette --------------------------------------------------------------------------------------------
@@ -1680,7 +1845,7 @@ func _molette_levier(sens: int, _maj: bool, ligne: int) -> void:
 func _texte_aide_propulseurs() -> String:
 	var texte := str(_aides["propulseur"])
 	var en_service := str(_aides.get("en_service", ""))
-	if _en_service_commande and not en_service.is_empty():
+	if _choix_commande and not en_service.is_empty():
 		texte += "   %s  en service" % en_service
 	return texte
 
@@ -1716,6 +1881,71 @@ func _etiquette(texte: String, variation: StringName) -> Label:
 	etiquette.text = texte
 	etiquette.theme_type_variation = variation
 	return etiquette
+
+
+## 0.15.1 : plan de l'avant du navire (étrave à droite) et boutons lumineux des propulseurs, dessinés dans les couleurs
+## du poste : éclairé (accent) quand le propulseur est voulu en service, sombre sinon ; sans puissance ou hors session,
+## tous sombres et sans effet. Un clic sur un bouton le bascule (Commandes.basculer_propulseur).
+class PlanPropulseurs extends Control:
+	const HabillagePlan := preload("res://poste/habillage.gd")
+	# Fonctions statiques du plan, par le fichier (pas par le class_name : démarrage sans cache des classes).
+	const _Plan := preload("res://poste/commandes.gd")
+	var commandes: Commandes = null
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		focus_mode = Control.FOCUS_NONE
+
+	func _cadre() -> Rect2:
+		var largeur := minf(size.x - 4.0, 250.0)
+		return Rect2((size.x - largeur) * 0.5, 2.0, largeur, size.y - 4.0)
+
+	func _actif() -> bool:
+		return commandes != null and commandes.actif() and commandes.propulseurs_alimentes()
+
+	func _draw() -> void:
+		if commandes == null:
+			return
+		var cadre := _cadre()
+		var contour := _Plan.contour_plan(cadre)
+		draw_colored_polygon(contour, HabillagePlan.CASE)
+		draw_polyline(contour, HabillagePlan.BORDURE, 1.5, true)
+		draw_dashed_line(contour[0], contour[-1], HabillagePlan.BORDURE, 1.0, 4.0)
+		var propulseurs := commandes.propulseurs_commandes()
+		var rects := _Plan.rectangles_plan(propulseurs, cadre)
+		var actif := _actif()
+		var police := get_theme_default_font()
+		for i in rects.size():
+			var allume := actif and commandes.propulseur_choisi(i)
+			var rect := rects[i]
+			var style := StyleBoxFlat.new()
+			style.set_corner_radius_all(5)
+			style.set_border_width_all(1)
+			style.bg_color = HabillagePlan.ACCENT if allume else HabillagePlan.FOND
+			style.border_color = HabillagePlan.ACCENT.lightened(0.35) if allume else HabillagePlan.BORDURE
+			draw_style_box(style, rect)
+			if not allume:
+				draw_rect(Rect2(rect.position.x + 5.0, rect.end.y - 5.0, rect.size.x - 10.0, 2.0),
+						Color(HabillagePlan.ACCENT, 0.45 if actif else 0.2))
+			var libelle := _Plan.nom_court_propulseur(propulseurs[i].nom)
+			var largeur := police.get_string_size(libelle, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+			draw_string(police, Vector2(rect.get_center().x - largeur * 0.5, rect.get_center().y + 5.0), libelle,
+					HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("101418") if allume
+					else (HabillagePlan.TEXTE if actif else HabillagePlan.TEXTE_ATTENUE))
+
+	func _gui_input(event: InputEvent) -> void:
+		var bouton := event as InputEventMouseButton
+		if bouton == null or bouton.button_index != MOUSE_BUTTON_LEFT or not bouton.pressed:
+			return
+		accept_event()
+		if not _actif():
+			return
+		var rects := _Plan.rectangles_plan(commandes.propulseurs_commandes(), _cadre())
+		for i in rects.size():
+			if rects[i].grow(2.0).has_point(bouton.position):
+				commandes.basculer_propulseur(i)
+				queue_redraw()
+				return
 
 
 func _bouton(texte: String) -> Button:

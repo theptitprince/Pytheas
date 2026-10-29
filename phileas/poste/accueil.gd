@@ -4,10 +4,10 @@
 # port TCP du serveur (défaut 127.0.0.1 et le port du protocole ; dernière adresse gardée dans fichier_reglages, sauf
 # --sans-reglages), bouton « Se connecter ». Étape 2, session établie : navires attribués à une cabine par l'instructeur
 # (salle.cabines, avec le nombre de fenêtres qui les suivent déjà), rôle de la fenêtre (tout-en-un, conning, vue 3D ;
-# ECDIS et radar : à venir, grisés), bouton « Embarquer ». Sans navire attribué, l'écran le dit et attend la salle
+# ECDIS provisoire depuis la 0.15.1 ; radar : à venir, grisé), bouton « Embarquer ». Sans navire attribué, l'écran le dit et attend la salle
 # suivante. Rien n'est calculé ici : le poste se connecte (connexion_demandee) et demande le navire (embarquement_demande).
 # 0.13.2 : la session de l'écran d'accueil n'occupe aucun navire ; navire et rôle partent ensemble à l'embarquement.
-# Rôles : tout-en-un (seule sur son navire) et conning conduisent ; vue 3D affiche ; ECDIS et radar : à venir. J7 :
+# Rôles : tout-en-un (seule sur son navire) et conning conduisent ; vue 3D et ECDIS affichent ; radar : à venir. J7 :
 # sondeur, feux, signaux, vue (onglets du conning), et « plusieurs onglets » : cases à cocher (conning, sondeur, feux,
 # signaux, vue), regroupés dans une fenêtre (« sondeur,feux »).
 # Un refus du serveur (fenêtre tout-en-un exclusive) rouvre cet écran avec le motif en clair (afficher_refus).
@@ -29,23 +29,26 @@ signal embarquement_demande(navire: String, role: String)
 ## J8 : niveau de rendu changé sans changer de moteur (standard ↔ élevé) : le poste l'applique à la vue 3D.
 signal rendu_change(niveau: String)
 
-## Rôles proposés, dans l'ordre (ECDIS et radar : à venir, non disponibles) ; ROLE_ONGLETS : cases à cocher.
+## Rôles proposés, dans l'ordre (radar : à venir, non disponible ; 0.15.1 : ECDIS provisoire, carte 2D en attendant
+## l'ECDIS de J18) ; ROLE_ONGLETS : cases à cocher.
 const ROLE_ONGLETS := "onglets"
 const ROLES: Array[Array] = [
 	[Protocole.FENETRE_TOUT_EN_UN, "Tout-en-un (carte, conning, commandes ; F3 : passerelle 3D) — seule sur son navire"],
-	[Protocole.FENETRE_CONNING, "Conning (tous les onglets : conduite, sondeur, feux, signaux, vue) — conduit"],
+	[Protocole.FENETRE_CONNING, "Conning (tous les onglets : conduite, sondeur, feux, signaux, vue, pilote) — conduit"],
 	[Protocole.FENETRE_VUE3D, "Vue 3D (passerelle ; Tab : pupitre) — affichage seul"],
 	[Protocole.FENETRE_SONDEUR, "Sondeur"],
 	[Protocole.FENETRE_FEUX, "Feux de navigation"],
 	[Protocole.FENETRE_SIGNAUX, "Signaux sonores"],
 	[Protocole.FENETRE_VUE, "Vue (pilote la vue 3D du navire)"],
+	[Protocole.FENETRE_PILOTE, "Pilote automatique"],
 	[ROLE_ONGLETS, "Plusieurs onglets dans cette fenêtre (cocher ci-dessous)"],
-	[Protocole.FENETRE_ECDIS, "ECDIS (à venir)"],
+	[Protocole.FENETRE_ECDIS, "ECDIS provisoire (carte 2D, navire propre seul) — affichage seul"],
 	[Protocole.FENETRE_RADAR, "Radar (à venir)"],
 ]
 ## Rôles regroupables proposés en cases à cocher (Protocole.FENETRES_ONGLETS).
 const ROLES_COCHES: Array[Array] = [[Protocole.FENETRE_CONNING, "Conning"], [Protocole.FENETRE_SONDEUR, "Sondeur"],
-		[Protocole.FENETRE_FEUX, "Feux"], [Protocole.FENETRE_SIGNAUX, "Signaux"], [Protocole.FENETRE_VUE, "Vue"]]
+		[Protocole.FENETRE_FEUX, "Feux"], [Protocole.FENETRE_SIGNAUX, "Signaux"], [Protocole.FENETRE_VUE, "Vue"],
+		[Protocole.FENETRE_PILOTE, "Pilote auto"]]
 
 static var fichier_reglages := "user://accueil.cfg"
 
@@ -143,7 +146,7 @@ func _ready() -> void:
 	_roles = OptionButton.new()
 	for i in ROLES.size():
 		_roles.add_item(ROLES[i][1], i)
-		_roles.set_item_disabled(i, ROLES[i][0] in [Protocole.FENETRE_RADAR, Protocole.FENETRE_ECDIS])
+		_roles.set_item_disabled(i, ROLES[i][0] == Protocole.FENETRE_RADAR)
 	_roles.item_selected.connect(func(_i: int) -> void: _rafraichir_bouton())
 	_etape_navire.add_child(_roles)
 	_ligne_cases = HBoxContainer.new()

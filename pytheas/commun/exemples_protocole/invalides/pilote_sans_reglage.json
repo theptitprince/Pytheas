@@ -1,0 +1,5 @@
+{
+  "description": "0.15.1 : message pilote sans aucun réglage",
+  "trame": "{\"type\":\"pilote\",\"navire\":\"eflexer\"}",
+  "motif": "contrainte non tenue (au moins un réglage)"
+}

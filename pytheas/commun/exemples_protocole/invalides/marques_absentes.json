@@ -1,0 +1,5 @@
+{
+  "description": "0.15.1 : message marques sans marques",
+  "trame": "{\"type\":\"marques\",\"navire\":\"eflexer\"}",
+  "motif": "champ obligatoire absent"
+}

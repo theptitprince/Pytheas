@@ -26,6 +26,12 @@ Ports : option absente → configuration locale (`config_locale.toml`, où 0 dé
 protocole) ; option 0 → port éphémère choisi par le système. Windows demande à la première ouverture
 l'autorisation du pare-feu.
 
+Écoute (--ecoute) : 127.0.0.1 par défaut pour `python -m pytheas.serveur` lancé seul (essais, développement : aucun
+accès depuis le réseau, aucune demande du pare-feu) ; le lanceur (Pytheas.exe), lui, demande toutes les interfaces
+(0.0.0.0, 0.15.1) pour que les cabines des autres PC se connectent. Le journal donne alors les adresses des cabines
+(« Cabines : 192.168.1.10 — port 47300 », `pytheas.serveur.adresses`), publiées aussi au poste instructeur ; le poste
+instructeur ouvert par le serveur se connecte, lui, par la boucle locale (127.0.0.1) quand l'écoute est générale.
+
 Prédiction : aucune depuis la 0.7.0 (décision d'ETDEL du 27/10/2026 : le serveur est le monde réel simulé en
 direct ; le prédicteur ECDIS est tracé par le poste). L'option --horizon-prediction de la 0.4.0 à la 0.6.0 n'existe
 plus : donnée, elle est refusée comme toute option inconnue.
@@ -124,7 +130,8 @@ def _arguments(argv: list[str] | None) -> argparse.Namespace:
                            help="J6a : moteur de rendu du poste instructeur (J8 : niveaux de rendu de Phileas, "
                                 "pytheas.lanceur.NIVEAUX_RENDU ; forward_plus vaut standard)")
     analyseur.add_argument("--zone", help="zone qui remplace celle du scénario")
-    analyseur.add_argument("--ecoute", help="adresse d'écoute (127.0.0.1 par défaut ; 0.0.0.0 : toutes les interfaces)")
+    analyseur.add_argument("--ecoute", help="adresse d'écoute (127.0.0.1 par défaut : ce PC seulement ; 0.0.0.0 : "
+                                            "toutes les interfaces, cabines des autres PC)")
     analyseur.add_argument("--port-tcp", type=int, help="port TCP (0 : éphémère ; absent : configuration locale)")
     analyseur.add_argument("--port-udp", type=int, help="port UDP (0 : éphémère ; absent : configuration locale)")
     analyseur.add_argument("--acceleration", type=float,
@@ -577,6 +584,7 @@ class _GardienInstructeur:
 
     def ouvrir(self, nouvelle_cle: bool = True) -> str:
         """Ouvre le poste (avec une nouvelle clé si `nouvelle_cle`) ; motif de l'échec, "" s'il est ouvert."""
+        from pytheas.serveur.adresses import adresse_de_connexion
         from pytheas.serveur.poste_instructeur import FichierCle, PosteInstructeur, commande_instructeur, tirer_cle
 
         try:
@@ -587,8 +595,9 @@ class _GardienInstructeur:
                     ancien.supprimer()
                 self.fichier_cle = FichierCle(cle, self._args.cle_fichier)
                 self._serveur.changer_cle(cle)
-            commande = commande_instructeur(self._args.godot, self._args.rendu or "", self._ecoute,
-                                            self._serveur.port_tcp, self._serveur.port_udp, self.fichier_cle.chemin)
+            commande = commande_instructeur(self._args.godot, self._args.rendu or "",
+                                            adresse_de_connexion(self._ecoute), self._serveur.port_tcp,
+                                            self._serveur.port_udp, self.fichier_cle.chemin)
             poste = PosteInstructeur(commande, self._journal)
             self._journal(f"ouverture du poste instructeur : {_ligne_de_commande(commande)}")
             poste.demarrer()

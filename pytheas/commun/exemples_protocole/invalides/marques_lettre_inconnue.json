@@ -1,0 +1,5 @@
+{
+  "description": "0.15.1 : marque X inconnue",
+  "trame": "{\"type\":\"marques\",\"navire\":\"eflexer\",\"marques\":\"BXB\"}",
+  "motif": "contrainte non tenue (lettres parmi B, L, C, H, V)"
+}

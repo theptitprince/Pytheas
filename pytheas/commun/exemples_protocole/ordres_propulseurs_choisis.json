@@ -1,0 +1,13 @@
+{
+  "description": "0.15.1 : propulseurs d'étrave en service au choix (demande d'ETDEL) : ordre commun et masque 5 (bits 0 et 2 : premier et troisième propulseurs en service, le deuxième arrêté)",
+  "trame": "{\"type\":\"ordres\",\"id\":27,\"navire\":\"eflexer\",\"ordres\":{\"propulseur\":-0.4,\"propulseurs_choisis\":5}}",
+  "lu": {
+    "id": 27.0,
+    "navire": "eflexer",
+    "ordres": {
+      "propulseur": -0.4,
+      "propulseurs_choisis": 5.0
+    },
+    "type": "ordres"
+  }
+}

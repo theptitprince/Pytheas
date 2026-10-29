@@ -5,6 +5,7 @@
     "environnement": null,
     "feux": null,
     "id": 31.0,
+    "marques": null,
     "navire": null,
     "ordres": {
       "barre_babord": 0.1,
@@ -16,6 +17,7 @@
       "propulseur_etrave_2": -0.5,
       "propulseur_etrave_3": -0.5
     },
+    "pilote": null,
     "type": "accuse"
   }
 }

@@ -6,6 +6,7 @@ shader_type spatial;
 render_mode cull_back;
 
 #include "res://navires3d/courbure_navire.gdshaderinc"
+#include "res://navires3d/vagues_livree.gdshaderinc"
 
 uniform vec4 couleur_carene : source_color = vec4(0.45, 0.1, 0.08, 1.0);
 uniform float ligne_carene = 0.4;
@@ -21,6 +22,14 @@ uniform float bande_epaisseur = 0.0;
 uniform vec4 couleur_liseret : source_color = vec4(1.0);
 uniform float liseret = 0.0;          // épaisseur d'un liseré (m) au-dessus de la ligne de carène ; 0 : aucun
 uniform float rugosite = 0.55;
+// 0.15.1 : salissures légères (0 à 1) : traînées verticales sur les hauts, voile sombre au-dessus de la flottaison
+// (choix d'affichage, ESTIME, comme facade.gdshader).
+uniform float salissure = 0.0;
+uniform float graine = 0.0;
+
+float hachage(vec3 p) {
+	return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+}
 
 varying vec3 local;
 
@@ -47,6 +56,16 @@ void fragment() {
 	if (liseret > 0.0) {
 		float dans = marche(z, ligne_carene) * (1.0 - marche(z, ligne_carene + liseret));
 		c = mix(c, couleur_liseret.rgb, dans);
+	}
+	vec4 ruban = vagues_livree(x, z);
+	c = mix(c, ruban.rgb, ruban.a * step(ligne_carene + 0.5, z));
+	if (salissure > 0.0) {
+		float loin = clamp(fwidth(x) * 2.0 - 0.5, 0.0, 1.0);
+		float trainee = step(0.9, hachage(vec3(floor(x * 1.3), sign(local.x), graine)))
+				* clamp(1.0 - (limite + 2.0 - z) / 5.0, 0.0, 1.0) * (1.0 - loin);
+		float voile = (1.0 - smoothstep(ligne_carene, ligne_carene + 1.2, z));
+		float taches = hachage(vec3(floor(x * 0.25), floor(z * 0.6), graine + 5.0));
+		c *= 1.0 - salissure * (0.1 * trainee + 0.18 * voile + 0.05 * taches);
 	}
 	c = mix(couleur_carene.rgb, c, marche(z, ligne_carene));
 	ALBEDO = c;

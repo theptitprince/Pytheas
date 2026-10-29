@@ -20,6 +20,13 @@ fichier ; le jeu de trames d'exemple commun à Python et à GDScript est dans `e
   feux (feux de navigation du navire propre), signal (sifflet) et vue (point de vue de la vue extérieure) des
   cabines, son et vue relayés par le serveur ; feux décrits et allumés (navires[].feux, etat.navires[].feux),
   sifflet décrit (navires[].sifflet), plages de manœuvre avant et arrière (navires[].passerelle) ;
+- 0.15.1 : marques de jour (message marques, etat.navires[].marques, accuse.marques) ; pilote automatique (message
+  pilote de la cabine, etat_pilote du serveur, accuse.pilote ; rôle de fenêtre pilote, FENETRES_PILOTE) ; météo
+  visuelle (nuages et pluie des réglages d'environnement, `lire_meteo`) ; propulseurs d'étrave en service au choix
+  (COMMANDE_CHOIX_PROPULSEURS, etat.navires[].choisis), navires[].propulseurs_mode_requis, sondeur à deux transducteurs
+  (etat.navires[].sondes ; sonde, squat et en_service plus publiés, lus encore) ; points de vue au bordé des plages de
+  manœuvre (POSTES_VUE, navires[].passerelle.plage_avant.borde et plage_arriere.borde) ; adresses du serveur pour les
+  cabines, publiées au poste instructeur (bienvenue.reseau) ;
 - les noms des commandes des navires (0.5.0 : `regime_<nom>` par ligne d'arbres, `propulseur_<nom>` par propulseur
   latéral ; 0.6.0 : `pas`, `pas_<nom>` et `drapeau_<nom>` des lignes à pas variable, `barre_<nom>` des safrans
   nommés, `propulseur` de tous les propulseurs ; J4 : `mode` et `mode_<nom>` des lignes à pas variable), les types
@@ -34,7 +41,7 @@ import json
 import math
 from typing import Any, Callable, Mapping
 
-from pytheas.commun.types import VISIBILITE_DEFAUT, ReglagesEnvironnement
+from pytheas.commun.types import NUAGES_DEFAUT, PLUIE_DEFAUT, VISIBILITE_DEFAUT, ReglagesEnvironnement
 
 # --- Constantes -----------------------------------------------------------------------------------
 PROTOCOLE = 1      # J6a (0.13.0) ; 0 jusqu'à la 0.12.0
@@ -56,6 +63,9 @@ COURANT_MAX = 5.0                # m/s
 # J12a (0.11.0) : visibilité météorologique (m), bornes d'interface ; VISIBILITE_DEFAUT (types.py) : 10 milles.
 VISIBILITE_MIN = 50.0            # m : brume très épaisse
 VISIBILITE_MAX = 92600.0         # m : 50 milles, au-delà de l'horizon de toute passerelle
+# 0.15.1 : météo visuelle (nuages, pluie), de 0 à 1, arrondies à DECIMALES_METEO décimales (réglage et publication :
+# affichage seul, budget de l'en-tête de l'état) ; publiées seulement quand elles diffèrent de leur défaut.
+DECIMALES_METEO = 3
 # Ordre d'un propulseur latéral (0.5.0) : fraction du régime maximal du propulseur, bornée à ±ORDRE_PROPULSEUR_MAX.
 ORDRE_PROPULSEUR_MAX = 1.0
 # Ordre « pas » d'une hélice à pas variable, borné à [ORDRE_PAS_MIN, ORDRE_PAS_MAX]. 0.6.0 : pas ordonné, fraction du
@@ -106,6 +116,13 @@ SON = "son"
 VUE = "vue"
 TYPES_CLIENT_TCP = (*TYPES_CLIENT_TCP, FEUX, SIGNAL, VUE)
 TYPES_SERVEUR_TCP = (*TYPES_SERVEUR_TCP, SON, VUE)
+# 0.15.1 : marques de jour du navire propre (cabine), réglages du pilote automatique (cabine) et état du pilote
+# (serveur, à chaque changement, aux fenêtres du navire).
+MARQUES = "marques"
+PILOTE = "pilote"
+ETAT_PILOTE = "etat_pilote"
+TYPES_CLIENT_TCP = (*TYPES_CLIENT_TCP, MARQUES, PILOTE)
+TYPES_SERVEUR_TCP = (*TYPES_SERVEUR_TCP, ETAT_PILOTE)
 # Messages réservés au poste instructeur (J6a) : refusés à une cabine.
 TYPES_INSTRUCTEUR = (SIMULATION, ENVIRONNEMENT, PREPARATION, EXERCICE, LIBERER, SCENARIO, ARRET_SERVEUR)
 
@@ -124,10 +141,13 @@ FENETRE_SONDEUR = "sondeur"
 FENETRE_FEUX = "feux"
 FENETRE_SIGNAUX = "signaux"
 FENETRE_VUE = "vue"
-FENETRES = (FENETRE_TOUT_EN_UN, "ecdis", FENETRE_CONNING, "vue3d", "radar", FENETRE_SONDEUR, FENETRE_FEUX,
-            FENETRE_SIGNAUX, FENETRE_VUE)
+# 0.15.1 : onglet Pilote auto du conning, rôle de fenêtre regroupable comme les autres onglets.
+FENETRE_PILOTE = "pilote"
+FENETRE_VUE3D = "vue3d"
+FENETRES = (FENETRE_TOUT_EN_UN, "ecdis", FENETRE_CONNING, FENETRE_VUE3D, "radar", FENETRE_SONDEUR, FENETRE_FEUX,
+            FENETRE_SIGNAUX, FENETRE_VUE, FENETRE_PILOTE)
 FENETRE_DEFAUT = FENETRE_TOUT_EN_UN
-FENETRES_ONGLETS = (FENETRE_CONNING, FENETRE_SONDEUR, FENETRE_FEUX, FENETRE_SIGNAUX, FENETRE_VUE)
+FENETRES_ONGLETS = (FENETRE_CONNING, FENETRE_SONDEUR, FENETRE_FEUX, FENETRE_SIGNAUX, FENETRE_VUE, FENETRE_PILOTE)
 SEPARATEUR_FENETRES = ","
 # 0.13.2 (décision d'ETDEL) : seules ces fenêtres donnent des ordres ; les autres (vue 3D, ECDIS, radar, sondeur) ne
 # font qu'afficher. Une fenêtre tout-en-un suit seule son navire (exclusive).
@@ -135,7 +155,23 @@ FENETRES_CONDUITE = (FENETRE_TOUT_EN_UN, FENETRE_CONNING)
 # J7 : fenêtres admises pour chaque organe (le serveur refuse les autres : erreur).
 FENETRES_FEUX = (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_FEUX)
 FENETRES_SIGNAUX = (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_SIGNAUX)
-FENETRES_VUE = (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE)
+# 0.15.1 (demande d'ETDEL : l'arc de l'onglet Vue suit la vue) : la fenêtre vue 3D publie son point de vue changé à son
+# clavier ou à sa souris (message vue ; relayé aux seules fenêtres du navire qui ne sont pas des vues 3D).
+FENETRES_VUE = (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE, FENETRE_VUE3D)
+# 0.15.1 : marques de jour (mêmes fenêtres que les feux) ; pilote automatique (organe de conduite : tout-en-un, conning
+# et fenêtre pilote).
+FENETRES_MARQUES = FENETRES_FEUX
+FENETRES_PILOTE = (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_PILOTE)
+# 0.15.1 : marques de jour (RIPAM, annexe I § 6 ; etat.navires[].marques) : de 1 à MARQUES_MAX lettres, de haut en bas,
+# absent sans marque. B boule, L losange (bicône), C cylindre, H cône pointe en haut, V cône pointe en bas.
+LETTRES_MARQUES = "BLCHV"
+MARQUES_MAX = 4
+# 0.15.1 : modes du pilote automatique (`pytheas.serveur.pilote`) : manuel (barre à la main), cap (tenue de cap,
+# changement de cap au plus court à taux de giration limité). Décision d'ETDEL (29/10/2026) : pilote basique, ni taux
+# fixe, ni rayon fixe, ni barre par impulsions, ni suivi de route.
+MODE_PILOTE_MANUEL = "manuel"
+MODE_PILOTE_CAP = "cap"
+MODES_PILOTE = (MODE_PILOTE_MANUEL, MODE_PILOTE_CAP)
 # J7 : actions d'un signal sonore (message signal) : un motif (durées alternées son, silence, son… en s) ; sifflet
 # tenu (debut, puis fin au relâchement). Bornes d'interface : MOTIF_SIGNAL_MAX durées au plus, chacune dans
 # ]0, DUREE_SIGNAL_MAX] s ; un sifflet tenu se coupe de lui-même après SIFFLET_TENU_MAX s sans fin (fenêtre perdue).
@@ -146,8 +182,12 @@ ACTIONS_SIGNAL = (ACTION_MOTIF, ACTION_DEBUT, ACTION_FIN)
 MOTIF_SIGNAL_MAX = 20
 DUREE_SIGNAL_MAX = 30.0
 SIFFLET_TENU_MAX = 30.0
-# J7 : points de vue de la vue extérieure (message vue) ; champ de vision borné (5° à 90°, en rad).
-POSTES_VUE = ("timonerie", "aileron_babord", "aileron_tribord", "arriere", "plage_avant", "plage_arriere")
+# J7 : points de vue de la vue extérieure (message vue) ; champ de vision borné (5° à 90°, en rad). 0.15.1 (demande
+# d'ETDEL) : quatre points au bordé des plages de manœuvre à la place des deux points dans l'axe ; « plage_avant » et
+# « plage_arriere » (0.14.0 à 0.15.0) restent lus (POSTES_VUE_ANCIENS) : le poste les place au bordé tribord.
+POSTES_VUE = ("timonerie", "aileron_babord", "aileron_tribord", "arriere", "plage_avant_babord", "plage_avant_tribord",
+              "plage_arriere_babord", "plage_arriere_tribord", "plage_avant", "plage_arriere")
+POSTES_VUE_ANCIENS = {"plage_avant": "plage_avant_tribord", "plage_arriere": "plage_arriere_tribord"}
 CHAMP_MIN = 0.0872664626               # rad, 5°
 CHAMP_MAX = 1.5707963268               # rad, 90°
 # État de l'exercice (salle.etat), actions de l'instructeur (exercice.action, scenario.action).
@@ -191,6 +231,13 @@ PREFIXE_MODE = "mode_"
 # au nombre de propulseurs ; navire à deux propulseurs ou plus). L'ordre commun « propulseur » s'applique aux k premiers
 # propulseurs, les autres sont ramenés à 0 (`pytheas.serveur.commandes.regrouper_propulseurs`, appliqué par le monde).
 COMMANDE_EN_SERVICE = "propulseurs_en_service"
+# 0.15.1 (demande d'ETDEL : « on devrait pouvoir choisir lesquels on veut (ils n'ont pas le même effet vu qu'ils ne
+# sont pas placés au même endroit) ») : propulseurs d'étrave en service au choix, masque de bits (entier : le bit i,
+# valeur 2^i, vaut 1 quand le propulseur i de navires[].propulseurs est en service ; de 0, aucun, à 2^n − 1, tous).
+# L'ordre commun « propulseur » va aux propulseurs choisis, les autres sont ramenés à 0. Remplace
+# COMMANDE_EN_SERVICE, que le serveur ne prend plus des cabines ; le monde la lit encore (k premiers propulseurs) pour
+# rejouer au bit près les sessions de la 0.13.0 à la 0.15.0.
+COMMANDE_CHOIX_PROPULSEURS = "propulseurs_choisis"
 
 # Modes d'une ligne à pas variable (J4, `pytheas.serveur.physique.machine`) : code de l'ordre « mode_<nom> » (indice
 # dans MODES_PAS_VARIABLE) et nom publié dans etat.modes. Combiné (0) : le combinateur tire régime et pas du levier ;
@@ -470,6 +517,13 @@ def _nombre_positif(valeur: Any, lieu: str) -> float:
     return nombre
 
 
+def _nombre_non_negatif(valeur: Any, lieu: str) -> float:
+    nombre = _nombre(valeur, lieu)
+    if nombre < 0.0:
+        raise _defaut(lieu, "nombre ≥ 0 attendu")
+    return nombre
+
+
 def _entier(valeur: Any, lieu: str) -> float:
     # Comparaison exacte à ENTIER_MAX : un entier Python est comparé sans arrondi, un flottant l'est exactement.
     if not (est_nombre(valeur) and float(valeur).is_integer() and 0 <= valeur <= ENTIER_MAX):
@@ -584,6 +638,28 @@ def _visibilite(valeur: Any, lieu: str) -> float:
     return _nombre_positif(valeur, lieu)
 
 
+def _fraction(valeur: Any, lieu: str) -> float:
+    """0.15.1 : nombre de 0 à 1 (nuages, pluie publiés)."""
+    nombre = _nombre(valeur, lieu)
+    if not 0.0 <= nombre <= 1.0:
+        raise _defaut(lieu, "nombre de 0 à 1 attendu")
+    return nombre
+
+
+def _marques(valeur: Any, lieu: str) -> str:
+    """0.15.1 : marques de jour, de 0 à MARQUES_MAX lettres parmi LETTRES_MARQUES ("" : aucune)."""
+    texte = _chaine(valeur, lieu)
+    if len(texte) > MARQUES_MAX or any(lettre not in LETTRES_MARQUES for lettre in texte):
+        raise _defaut(lieu, f"de 0 à {MARQUES_MAX} lettres parmi {LETTRES_MARQUES} attendues")
+    return texte
+
+
+def _pilote_complet(lus: dict[str, Any], lieu: str) -> None:
+    """Message pilote (0.15.1) : au moins un réglage."""
+    if all(lus[cle] is None for cle in CHAMPS_PILOTE):
+        raise _defaut(lieu, "aucun réglage du pilote (" + ", ".join(CHAMPS_PILOTE) + ")")
+
+
 def _phases_paires(lus: dict[str, Any], lieu: str) -> None:
     """Phases d'un feu (J12a) : vide (feu fixe) ou un nombre pair de durées, lumière puis obscurité."""
     if len(lus["phases"]) % 2:
@@ -626,9 +702,11 @@ def _navire_coherent(lus: dict[str, Any], lieu: str) -> None:
 _ID = (_ou_null(_entier), None)
 _VECTEUR = _objet({"vitesse": (_nombre, _OBLIGATOIRE), "direction": (_nombre, _OBLIGATOIRE)})
 _REGLAGES = _objet({"vent": (_VECTEUR, _OBLIGATOIRE), "courant": (_VECTEUR, _OBLIGATOIRE),
-                    "visibilite": (_visibilite, VISIBILITE_DEFAUT)})
+                    "visibilite": (_visibilite, VISIBILITE_DEFAUT),
+                    # 0.15.1 : météo visuelle (0 à 1), facultative.
+                    "nuages": (_fraction, NUAGES_DEFAUT), "pluie": (_fraction, PLUIE_DEFAUT)})
 _CALME = {"vent": {"vitesse": 0.0, "direction": 0.0}, "courant": {"vitesse": 0.0, "direction": 0.0},
-          "visibilite": VISIBILITE_DEFAUT}
+          "visibilite": VISIBILITE_DEFAUT, "nuages": NUAGES_DEFAUT, "pluie": PLUIE_DEFAUT}
 _NOMBRE_OU_NULL = _ou_null(_nombre)
 _POINTS_2 = _tableau(_uplet_de_nombres(2), minimum=2)
 _POINTS_3 = _tableau(_uplet_de_nombres(2), minimum=3)
@@ -662,6 +740,10 @@ _DECOR = _objet({
     "alignements": (_tableau(_objet({"nom": (_chaine, _OBLIGATOIRE), "avant": (_chaine, _OBLIGATOIRE),
                                      "arriere": (_chaine, _OBLIGATOIRE), "direction": (_nombre, _OBLIGATOIRE)})), []),
 })
+# J7 : plage de manœuvre (m) ; 0.15.1 : borde, yeux des points de vue au bordé.
+_PLAGE = _objet({"x": (_nombre, _OBLIGATOIRE), "hauteur_oeil": (_nombre_positif, _OBLIGATOIRE),
+                 "borde": (_ou_null(_objet({"x": (_nombre, _OBLIGATOIRE), "y": (_nombre_non_negatif, _OBLIGATOIRE)})),
+                           None)})
 # J12a : passerelle et silhouette du navire (vue 3D), m, repère navire (x avant depuis le milieu de Lpp).
 _PASSERELLE = _objet({
     "x": (_nombre, _OBLIGATOIRE),
@@ -673,11 +755,11 @@ _PASSERELLE = _objet({
     "chateau_avant": (_nombre, _OBLIGATOIRE),
     "chateau_hauteur": (_nombre_positif, _OBLIGATOIRE),
     # J7 : plages de manœuvre avant et arrière (yeux : x depuis le milieu de Lpp, hauteur au-dessus de la flottaison ;
-    # null : non déclarées, le poste les estime).
-    "plage_avant": (_ou_null(_objet({"x": (_nombre, _OBLIGATOIRE), "hauteur_oeil": (_nombre_positif, _OBLIGATOIRE)})),
-                    None),
-    "plage_arriere": (_ou_null(_objet({"x": (_nombre, _OBLIGATOIRE),
-                                       "hauteur_oeil": (_nombre_positif, _OBLIGATOIRE)})), None),
+    # null : non déclarées, le poste les estime). 0.15.1 : borde, yeux des points de vue au bordé (x depuis le milieu
+    # de Lpp ; y ≥ 0, bâbord à −y, tribord à +y ; null : non déclarés, le poste les place au droit de la plage, à la
+    # demi-largeur de la coque de son modèle 3D).
+    "plage_avant": (_ou_null(_PLAGE), None),
+    "plage_arriere": (_ou_null(_PLAGE), None),
 })
 # J7 : feu de navigation d'un navire (navires[].feux) : position (m, repère navire : x avant depuis le milieu de Lpp,
 # y tribord, z au-dessus de la flottaison), secteur relatif à l'avant (rad, de debut à fin dans le sens des aiguilles
@@ -693,6 +775,22 @@ _FEU_NAVIRE = _objet({
     "fin": (_nombre, 0.0),
     "portee": (_nombre, 0.0),
 })
+
+# 0.15.1 : état complet du pilote automatique (etat_pilote du serveur, accuse.pilote) ; cap vrai, limite et écart
+# d'alarme en rad, taux limite en rad/s ; alarme d'écart de cap ; virage : changement de cap en cours.
+_PILOTE = _objet({
+    "mode": (_chaine, _OBLIGATOIRE),
+    "cap": (_nombre, _OBLIGATOIRE),
+    "gain": (_nombre_positif, _OBLIGATOIRE),
+    "contre_barre": (_nombre, _OBLIGATOIRE),
+    "limite": (_nombre_positif, _OBLIGATOIRE),
+    "taux_max": (_nombre_positif, _OBLIGATOIRE),
+    "ecart_alarme": (_nombre_positif, _OBLIGATOIRE),
+    "alarme": (_booleen, False),
+    "virage": (_booleen, False),
+})
+# Réglages d'un message pilote de la cabine (null ou absent : inchangé).
+CHAMPS_PILOTE = ("mode", "cap", "gain", "contre_barre", "limite", "taux_max", "ecart_alarme")
 
 # J6a : préparation de l'exercice (salle.preparation, message preparation de l'instructeur).
 _CHAINE_OU_NULL = _ou_null(_chaine)
@@ -767,16 +865,23 @@ _SCHEMA_NAVIRE_ETAT = {
     "pression_air": (_NOMBRE_OU_NULL, None),
     "compresseurs_air": (_booleen, False),
     "alarmes_machine": (_tableau(_chaine), []),
-    # J5 (0.10.0) : petits fonds (m) ; absents en eau profonde.
+    # J5 (0.10.0) : petits fonds (m) ; absents en eau profonde. 0.15.1 : « sonde » et « squat » ne sont plus publiés
+    # (lus encore) ; « sondes » : distance du transducteur avant, puis arrière, au fond (sondeur à deux transducteurs).
     "sonde": (_NOMBRE_OU_NULL, None),
     "hsq": (_NOMBRE_OU_NULL, None),
     "squat": (_NOMBRE_OU_NULL, None),
+    "sondes": (_tableau(_NOMBRE_OU_NULL), []),
     "alertes": (_tableau(_chaine), _OBLIGATOIRE),
     # J6a : navire figé par un contact (cause, objet touché) ; propulseurs d'étrave en service (commande commune).
     "fige": (_ou_null(_objet({"cause": (_chaine, _OBLIGATOIRE), "objet": (_chaine, _OBLIGATOIRE)})), None),
     "en_service": (_ou_null(_entier), None),
+    # 0.15.1 : propulseurs d'étrave choisis en service (masque, bit i : propulseur i ; remplace « en_service », lu
+    # encore).
+    "choisis": (_ou_null(_entier), None),
     # J7 : feux de navigation allumés (bit i : feu i de navires[].feux) ; 0 : tous éteints.
     "feux": (_entier, 0.0),
+    # 0.15.1 : marques de jour hissées, de haut en bas ("" : aucune).
+    "marques": (_marques, ""),
 }
 
 _SCHEMA_DESCRIPTION_NAVIRE = {
@@ -804,6 +909,11 @@ _SCHEMA_DESCRIPTION_NAVIRE = {
     "safrans": (_tableau(_objet({"nom": (_chaine, _OBLIGATOIRE), "y": (_nombre, _OBLIGATOIRE)})), []),
     "propulseurs": (_tableau(_objet({"nom": (_chaine, _OBLIGATOIRE), "x": (_nombre, _OBLIGATOIRE),
                                      "poussee_max": (_nombre, _OBLIGATOIRE)})), []),
+    # 0.15.1 : mode de la machine sans lequel les propulseurs d'étrave n'ont pas de puissance (l'un de
+    # MODES_PAS_VARIABLE ; "" : propulseurs alimentés en tout mode).
+    "propulseurs_mode_requis": (_chaine, ""),
+    # 0.15.1 : tirants d'eau avant et arrière mesurés par les capteurs du navire (m ; [] : non publiés).
+    "tirants": (_tableau(_nombre), []),
     # J4 : air de lancement (null : pas d'air de lancement modélisé).
     "air_lancement": (_ou_null(_objet({cle: (_nombre_positif, _OBLIGATOIRE)
                                        for cle in ("pression_max", "pression_min", "pression_alarme")},
@@ -842,6 +952,12 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
     VUE: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "poste": (_CHAINE_OU_NULL, None),
            "azimut": (_NOMBRE_OU_NULL, None), "site": (_NOMBRE_OU_NULL, None),
            "champ": (_ou_null(_nombre_positif), None)}, _vue_complete),
+    # 0.15.1 : marques de jour ("" : aucune) ; réglages du pilote automatique (null : inchangé) ; état du pilote,
+    # envoyé par le serveur aux fenêtres du navire à chaque changement.
+    MARQUES: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "marques": (_marques, _OBLIGATOIRE)}, None),
+    PILOTE: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "mode": (_CHAINE_OU_NULL, None),
+              **{cle: (_NOMBRE_OU_NULL, None) for cle in CHAMPS_PILOTE[1:]}}, _pilote_complet),
+    ETAT_PILOTE: ({"navire": (_chaine_non_vide, _OBLIGATOIRE), "pilote": (_PILOTE, _OBLIGATOIRE)}, None),
     SON: ({"navire": (_chaine_non_vide, _OBLIGATOIRE), "action": (_chaine, _OBLIGATOIRE),
            "motif": (_tableau(_nombre_positif), []), "n": (_nombre, _OBLIGATOIRE), "e": (_nombre, _OBLIGATOIRE),
            "frequence": (_nombre_positif, _OBLIGATOIRE), "portee": (_nombre_positif, _OBLIGATOIRE),
@@ -856,8 +972,10 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
     SIMULATION: ({"id": _ID, "pause": (_ou_null(_booleen), None), "acceleration": (_ou_null(_nombre_positif), None)},
                  _au_moins_un("pause", "acceleration")),
     ENVIRONNEMENT: ({"id": _ID, "vent": (_ou_null(_VECTEUR), None), "courant": (_ou_null(_VECTEUR), None),
-                     "visibilite": (_ou_null(_visibilite), None)},
-                    _au_moins_un("vent", "courant", "visibilite")),
+                     "visibilite": (_ou_null(_visibilite), None),
+                     # 0.15.1 : météo visuelle (nombres, bornés par le serveur à [0, 1]).
+                     "nuages": (_NOMBRE_OU_NULL, None), "pluie": (_NOMBRE_OU_NULL, None)},
+                    _au_moins_un("vent", "courant", "visibilite", "nuages", "pluie")),
     AU_REVOIR: ({}, None),
     BIENVENUE: ({
         "protocole": (_protocole, _OBLIGATOIRE),
@@ -870,6 +988,9 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
         "scenario": (_objet({"nom": (_chaine, _OBLIGATOIRE), "titre": (_chaine, _Comme("nom"))}), _OBLIGATOIRE),
         "navire_joue": (_chaine, _OBLIGATOIRE),
         "role": (_chaine, _OBLIGATOIRE),
+        # 0.15.1 (demande d'ETDEL) : accès des cabines au serveur, publié au poste instructeur seulement.
+        "reseau": (_ou_null(_objet({"adresses": (_tableau(_chaine_non_vide), []), "port_tcp": (_port, _OBLIGATOIRE),
+                                    "local": (_booleen, False)})), None),
     }, None),
     REFUS: ({"message": (_chaine, "")}, None),
     ZONE: ({
@@ -907,7 +1028,9 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
     NAVIRES: ({"navires": (_tableau(_objet(_SCHEMA_DESCRIPTION_NAVIRE, _navire_coherent)), _OBLIGATOIRE)}, None),
     ACCUSE: ({"id": _ID, "ordres": (_ou_null(_table_de_nombres(non_vide=False)), None),
               "environnement": (_ou_null(_REGLAGES), None), "navire": (_CHAINE_OU_NULL, None),
-              "feux": (_ou_null(_table_de_nombres(non_vide=False)), None)}, None),
+              "feux": (_ou_null(_table_de_nombres(non_vide=False)), None),
+              # 0.15.1 : marques retenues (réponse à marques), réglages retenus du pilote (réponse à pilote).
+              "marques": (_ou_null(_marques), None), "pilote": (_ou_null(_PILOTE), None)}, None),
     ERREUR: ({"id": _ID, "message": (_chaine, _OBLIGATOIRE)}, None),
     FIN: ({"message": (_chaine, "")}, None),
     ABONNEMENT: ({"session": (_chaine, _OBLIGATOIRE)}, None),
@@ -1009,6 +1132,13 @@ def lire_environnement(message: Mapping[str, Any]) -> tuple[Vecteur | None, Vect
             None if courant is None else (courant["vitesse"], courant["direction"]), lu["visibilite"])
 
 
+def lire_meteo(message: Mapping[str, Any]) -> tuple[float | None, float | None]:
+    """0.15.1 : (nuages, pluie) d'un message environnement, None pour un champ absent ou null ; valeurs telles que
+    reçues, à borner par `borner_environnement`."""
+    lu = _lire_client(message, ENVIRONNEMENT)
+    return lu["nuages"], lu["pluie"]
+
+
 def lire_abonnement(message: Mapping[str, Any]) -> str:
     """Jeton de session d'un datagramme d'abonnement."""
     session = message.get("session")
@@ -1067,10 +1197,12 @@ def _abreger(texte: str) -> str:
 
 # --- Environnement (spécification § 8) ----------------------------------------------------------------------
 def borner_environnement(precedents: ReglagesEnvironnement, vent: Vecteur | None,
-                         courant: Vecteur | None, visibilite: float | None = None) -> ReglagesEnvironnement:
+                         courant: Vecteur | None, visibilite: float | None = None, nuages: float | None = None,
+                         pluie: float | None = None) -> ReglagesEnvironnement:
     """Réglages retenus : `precedents` où le vent, le courant et la visibilité donnés (non None) remplacent les leurs,
     vitesses ramenées dans [0, VENT_MAX] et [0, COURANT_MAX], directions dans [0, 2π[, visibilité dans
-    [VISIBILITE_MIN, VISIBILITE_MAX] (J12a)."""
+    [VISIBILITE_MIN, VISIBILITE_MAX] (J12a) ; 0.15.1 : nuages et pluie ramenés dans [0, 1] et arrondis à
+    DECIMALES_METEO décimales."""
     vent_vitesse, vent_direction = precedents.vent_vitesse, precedents.vent_direction
     courant_vitesse, courant_direction = precedents.courant_vitesse, precedents.courant_direction
     if vent is not None:
@@ -1080,7 +1212,12 @@ def borner_environnement(precedents: ReglagesEnvironnement, vent: Vecteur | None
     retenue = precedents.visibilite
     if visibilite is not None:
         retenue = min(max(float(visibilite), VISIBILITE_MIN), VISIBILITE_MAX)
-    return ReglagesEnvironnement(vent_vitesse, vent_direction, courant_vitesse, courant_direction, retenue)
+    meteo = {"nuages": precedents.nuages, "pluie": precedents.pluie}
+    for cle, valeur in (("nuages", nuages), ("pluie", pluie)):
+        if valeur is not None:
+            meteo[cle] = round(min(max(float(valeur), 0.0), 1.0), DECIMALES_METEO) + 0.0
+    return ReglagesEnvironnement(vent_vitesse, vent_direction, courant_vitesse, courant_direction, retenue,
+                                 meteo["nuages"], meteo["pluie"])
 
 
 def _borner(vitesse: float, maximum: float) -> float:
@@ -1093,10 +1230,24 @@ def _direction(direction: float) -> float:
 
 def message_reglages(reglages: ReglagesEnvironnement) -> dict[str, Any]:
     """Forme publiée des réglages (accusé, état) : {"vent": {vitesse, direction}, "courant": {vitesse, direction},
-    "visibilite": m} (visibilité : J12a, 0.11.0)."""
-    return {"vent": {"vitesse": float(reglages.vent_vitesse), "direction": float(reglages.vent_direction)},
-            "courant": {"vitesse": float(reglages.courant_vitesse), "direction": float(reglages.courant_direction)},
-            "visibilite": float(reglages.visibilite)}
+    "visibilite": m} (visibilité : J12a, 0.11.0) ; 0.15.1 : "nuages" et "pluie" (0 à 1, DECIMALES_METEO décimales)
+    seulement quand ils diffèrent de leur défaut (trames de la 0.15.0 inchangées sous le temps par défaut)."""
+    message = {"vent": {"vitesse": float(reglages.vent_vitesse), "direction": float(reglages.vent_direction)},
+               "courant": {"vitesse": float(reglages.courant_vitesse),
+                           "direction": float(reglages.courant_direction)},
+               "visibilite": float(reglages.visibilite)}
+    message.update(champs_meteo(reglages))
+    return message
+
+
+def champs_meteo(reglages: ReglagesEnvironnement) -> dict[str, float]:
+    """0.15.1 : nuages et pluie arrondis à DECIMALES_METEO décimales, seulement ceux qui diffèrent de leur défaut."""
+    champs = {}
+    for cle, defaut in (("nuages", NUAGES_DEFAUT), ("pluie", PLUIE_DEFAUT)):
+        valeur = round(min(max(float(getattr(reglages, cle)), 0.0), 1.0), DECIMALES_METEO) + 0.0
+        if valeur != defaut:
+            champs[cle] = valeur
+    return champs
 
 
 # --- Aides à la construction des messages du serveur ------------------------------------------------

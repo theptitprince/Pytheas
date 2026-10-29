@@ -16,6 +16,14 @@
 #
 # Ordre des sommets : Godot dessine la face avant d'un triangle dont les sommets tournent dans le sens des aiguilles
 # d'une montre vus de face ; chaque triangle est remis dans cet ordre d'après la normale voulue (`_tri`).
+#
+# Registre des pièces (essais de cohérence géométrique seulement, `registre_actif`, éteint en service : aucun coût) :
+# chaque appel de premier niveau d'une primitive (boite, cylindre, ellipsoide, prisme, plancher, barre, tube,
+# garde_corps) et chaque quad ou tri brut appelé directement devient une pièce {nom, primitive, min, max, materiau,
+# detail, sommets (ses triangles, repère navire ; pas pour la coque), bouts (barre, cylindre, boîte : [bas de l'axe,
+# haut de l'axe, demi-section ; boîte : tournée ou inclinée])} (boîte englobante de ses sommets, repère navire) ; les appels imbriqués (la barre
+# d'un garde-corps) restent dans la pièce de leur appelant. `debut_piece(nom)` … `fin_piece()` regroupent tout ce qui est dessiné entre les deux
+# (la coque maillée, par exemple) en une seule pièce. `etiquette` préfixe le nom des pièces suivantes.
 extends RefCounted
 
 const DETAIL_TOUJOURS := 0
@@ -43,6 +51,12 @@ var uv := Vector2.ZERO               # paramètres des fenêtres (facade) : pas 
 var uv2 := Vector2.ZERO              # étendue des fenêtres le long du mur
 var segments_min := 6                # segments d'un cylindre au niveau de rendu le plus bas
 var finesse := 1.0                   # multiplicateur du nombre de segments (niveau de rendu)
+var etiquette := ""                  # nom des pièces suivantes (registre)
+var registre_actif := false          # essais seulement : registre des pièces
+var pieces: Array[Dictionary] = []   # registre : {nom, primitive, min, max, materiau, detail, sommets, bouts}
+var _profondeur := 0                 # registre : profondeur d'appel (seul le premier niveau est une pièce)
+var _piece_ouverte := ""             # registre : nom de la pièce ouverte par debut_piece
+var _depart := {}                    # registre : nombre de sommets de chaque lot au début de la pièce en cours
 
 
 ## Point du repère navire (x avant, y tribord, z haut) dans le repère local Godot du modèle.
@@ -73,10 +87,80 @@ func segments(n: int) -> int:
 	return maxi(roundi(n * finesse), segments_min)
 
 
+# --- Registre des pièces (essais) -------------------------------------------------------------------------------
+
+## Entrée d'une primitive : vrai si elle ouvre une pièce (premier niveau, registre actif).
+func _entrer() -> bool:
+	if not registre_actif:
+		return false
+	_profondeur += 1
+	if _profondeur > 1:
+		return false
+	_depart.clear()
+	for cle: String in lots:
+		_depart[cle] = (lots[cle] as Lot).sommets.size()
+	return true
+
+
+## Sortie d'une primitive : enregistre la pièce qu'elle avait ouverte ; `bouts` : axe de la primitive (registre).
+func _sortir(ouverte: bool, primitive: String, bouts := []) -> void:
+	if not registre_actif:
+		return
+	_profondeur -= 1
+	if ouverte:
+		_enregistrer(etiquette if not etiquette.is_empty() else primitive, primitive, bouts)
+
+
+func _enregistrer(nom: String, primitive: String, bouts := []) -> void:
+	var bas := Vector3(INF, INF, INF)
+	var haut := -bas
+	var cle_piece := ""
+	var triangles := PackedVector3Array()
+	for cle: String in lots:
+		var sommets := (lots[cle] as Lot).sommets
+		for i in range(int(_depart.get(cle, 0)), sommets.size()):
+			var q := sommets[i]
+			var navire := Vector3(-q.z, q.x, q.y)          # local Godot → navire (inverse de p)
+			bas = bas.min(navire)
+			haut = haut.max(navire)
+			cle_piece = cle
+			if nom != "coque":
+				triangles.append(navire)
+	if bas.x == INF:
+		return
+	var parties := cle_piece.split("|")
+	pieces.append({"nom": nom, "primitive": primitive, "min": bas, "max": haut, "materiau": parties[0],
+			"detail": int(parties[1]), "sommets": triangles, "bouts": bouts})
+
+
+## Ouvre une pièce nommée : tout ce qui est dessiné jusqu'à fin_piece() en fait partie (registre).
+func debut_piece(nom: String) -> void:
+	if not registre_actif:
+		return
+	_piece_ouverte = nom
+	_entrer()
+
+
+func fin_piece() -> void:
+	if not registre_actif:
+		return
+	_profondeur -= 1
+	if _profondeur == 0:
+		_enregistrer(_piece_ouverte, "piece")
+	_piece_ouverte = ""
+
+
 # --- Triangles (repère local Godot) ---------------------------------------------------------------------------------
 
 ## Triangle de normales par sommet (lisse) ; l'ordre est réglé sur la moyenne des normales.
 func tri_lisse(a: Vector3, b: Vector3, c: Vector3, na: Vector3, nb: Vector3, nc: Vector3) -> void:
+	var ouverte := registre_actif and _entrer()
+	_tri_lisse(a, b, c, na, nb, nc)
+	if registre_actif:
+		_sortir(ouverte, "tri_lisse")
+
+
+func _tri_lisse(a: Vector3, b: Vector3, c: Vector3, na: Vector3, nb: Vector3, nc: Vector3) -> void:
 	var lot := _lot()
 	var face := (b - a).cross(c - a)
 	if face.dot(na + nb + nc) > 0.0:
@@ -96,6 +180,13 @@ func tri_lisse(a: Vector3, b: Vector3, c: Vector3, na: Vector3, nb: Vector3, nc:
 
 ## Triangle plat, visible du côté de `normale` (repère local Godot) ; normale nulle : celle de l'ordre a, b, c.
 func tri(a: Vector3, b: Vector3, c: Vector3, normale := Vector3.ZERO) -> void:
+	var ouverte := registre_actif and _entrer()
+	_tri(a, b, c, normale)
+	if registre_actif:
+		_sortir(ouverte, "tri")
+
+
+func _tri(a: Vector3, b: Vector3, c: Vector3, normale := Vector3.ZERO) -> void:
 	var n := (b - a).cross(c - a)
 	if n.length_squared() < 1e-12:
 		return
@@ -103,15 +194,22 @@ func tri(a: Vector3, b: Vector3, c: Vector3, normale := Vector3.ZERO) -> void:
 	if normale != Vector3.ZERO and n.dot(normale) < 0.0:
 		n = -n
 	# Godot : face avant dans le sens des aiguilles d'une montre vue de face : (b − a) × (c − a) opposé à la normale.
-	tri_lisse(a, b, c, n, n, n)
+	_tri_lisse(a, b, c, n, n, n)
 
 
 ## Quadrilatère plat a, b, c, d (dans l'ordre du tour), visible du côté de `normale`.
 func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, normale := Vector3.ZERO) -> void:
+	var ouverte := registre_actif and _entrer()
+	_quad(a, b, c, d, normale)
+	if registre_actif:
+		_sortir(ouverte, "quad")
+
+
+func _quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, normale := Vector3.ZERO) -> void:
 	if normale == Vector3.ZERO:
 		normale = (b - a).cross(c - a) + (c - a).cross(d - a)
-	tri(a, b, c, normale)
-	tri(a, c, d, normale)
+	_tri(a, b, c, normale)
+	_tri(a, c, d, normale)
 
 
 # --- Primitives (repère navire) ---------------------------------------------------------------------------------
@@ -119,6 +217,15 @@ func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, normale := Vector3.ZER
 ## Boîte de centre (x, y, z), de dimensions (longueur selon x, largeur selon y, hauteur selon z), tournée de `cap`
 ## (rad, autour de la verticale, > 0 vers tribord) et inclinée de `assiette` (rad, autour de y, > 0 l'avant monte).
 func boite(centre: Vector3, taille: Vector3, cap := 0.0, assiette := 0.0, dessous := true) -> void:
+	var ouverte := registre_actif and _entrer()
+	_boite(centre, taille, cap, assiette, dessous)
+	if registre_actif:
+		var axe := Vector3(-sin(assiette) * cos(cap), -sin(assiette) * sin(cap), cos(assiette)) * 0.5 * taille.z
+		_sortir(ouverte, "boite", [centre - axe, centre + axe, 0.5 * minf(taille.x, taille.y),
+				absf(cap) > 1e-6 or absf(assiette) > 1e-6])
+
+
+func _boite(centre: Vector3, taille: Vector3, cap := 0.0, assiette := 0.0, dessous := true) -> void:
 	var base := Basis(Vector3.UP, -cap) * Basis(Vector3.RIGHT, assiette)
 	var c := p(centre.x, centre.y, centre.z)
 	var demi := Vector3(taille.y, taille.z, taille.x) * 0.5          # (X, Y, Z) locaux
@@ -131,11 +238,18 @@ func boite(centre: Vector3, taille: Vector3, cap := 0.0, assiette := 0.0, dessou
 			var u: Vector3 = axes[(k + 1) % 3]
 			var w: Vector3 = axes[(k + 2) % 3]
 			var o := c + n
-			quad(o - u - w, o + u - w, o + u + w, o - u + w, n)
+			_quad(o - u - w, o + u - w, o + u + w, o - u + w, n)
 
 
 ## Cylindre (tronc de cône) de l'axe a → b (repère navire), rayons ra en a et rb en b ; bouchons plats.
 func cylindre(a: Vector3, b: Vector3, ra: float, rb: float, n: int = 12, bouchons := true) -> void:
+	var ouverte := registre_actif and _entrer()
+	_cylindre(a, b, ra, rb, n, bouchons)
+	if registre_actif:
+		_sortir(ouverte, "cylindre", [a, b, maxf(ra, rb)])
+
+
+func _cylindre(a: Vector3, b: Vector3, ra: float, rb: float, n: int = 12, bouchons := true) -> void:
 	var pa := p(a.x, a.y, a.z)
 	var pb := p(b.x, b.y, b.z)
 	var axe := pb - pa
@@ -153,18 +267,26 @@ func cylindre(a: Vector3, b: Vector3, ra: float, rb: float, n: int = 12, bouchon
 		var d1 := x * cos(t1) + y * sin(t1)
 		var n0 := (d0 + z * pente).normalized()
 		var n1 := (d1 + z * pente).normalized()
-		tri_lisse(pa + d0 * ra, pb + d0 * rb, pb + d1 * rb, n0, n0, n1)
-		tri_lisse(pa + d0 * ra, pb + d1 * rb, pa + d1 * ra, n0, n1, n1)
+		_tri_lisse(pa + d0 * ra, pb + d0 * rb, pb + d1 * rb, n0, n0, n1)
+		_tri_lisse(pa + d0 * ra, pb + d1 * rb, pa + d1 * ra, n0, n1, n1)
 		if bouchons:
 			if rb > 0.0:
-				tri(pb, pb + d0 * rb, pb + d1 * rb, z)
+				_tri(pb, pb + d0 * rb, pb + d1 * rb, z)
 			if ra > 0.0:
-				tri(pa, pa + d1 * ra, pa + d0 * ra, -z)
+				_tri(pa, pa + d1 * ra, pa + d0 * ra, -z)
 
 
 ## Ellipsoïde de centre c et de demi-axes (selon x, y, z du navire), incliné de `assiette` (rad, > 0 l'avant monte) ;
 ## `z_min` (relatif au centre, avant inclinaison) coupe le bas : coque d'embarcation.
 func ellipsoide(c: Vector3, demi: Vector3, n: int = 12, anneaux: int = 6, assiette := 0.0,
+		z_min := -INF) -> void:
+	var ouverte := registre_actif and _entrer()
+	_ellipsoide(c, demi, n, anneaux, assiette, z_min)
+	if registre_actif:
+		_sortir(ouverte, "ellipsoide")
+
+
+func _ellipsoide(c: Vector3, demi: Vector3, n: int = 12, anneaux: int = 6, assiette := 0.0,
 		z_min := -INF) -> void:
 	var m := segments(n)
 	var r := maxi(roundi(anneaux * finesse), 3)
@@ -188,13 +310,20 @@ func ellipsoide(c: Vector3, demi: Vector3, n: int = 12, anneaux: int = 6, assiet
 				g = Vector3(g.x * ca - g.z * sa, g.y, g.x * sa + g.z * ca)
 				pts.append(p(c.x + q.x, c.y + q.y, c.z + q.z))
 				nrm.append(v(g.x, g.y, g.z).normalized())
-			tri_lisse(pts[0], pts[1], pts[2], nrm[0], nrm[1], nrm[2])
-			tri_lisse(pts[0], pts[2], pts[3], nrm[0], nrm[2], nrm[3])
+			_tri_lisse(pts[0], pts[1], pts[2], nrm[0], nrm[1], nrm[2])
+			_tri_lisse(pts[0], pts[2], pts[3], nrm[0], nrm[2], nrm[3])
 
 
 ## Prisme vertical d'un contour (points (x, y) du navire, polygone simple), de z = bas à z = haut ; dessus et dessous
 ## facultatifs. Murs plats (une normale par face).
 func prisme(contour: PackedVector2Array, bas: float, haut: float, dessus := true, dessous := false) -> void:
+	var ouverte := registre_actif and _entrer()
+	_prisme(contour, bas, haut, dessus, dessous)
+	if registre_actif:
+		_sortir(ouverte, "prisme")
+
+
+func _prisme(contour: PackedVector2Array, bas: float, haut: float, dessus := true, dessous := false) -> void:
 	var nombre := contour.size()
 	if nombre < 3:
 		return
@@ -206,7 +335,7 @@ func prisme(contour: PackedVector2Array, bas: float, haut: float, dessus := true
 		if arete.length() < 1e-4:
 			continue
 		var normale := Vector2(arete.y, -arete.x).normalized() * sens
-		quad(p(a.x, a.y, bas), p(b.x, b.y, bas), p(b.x, b.y, haut), p(a.x, a.y, haut), v(normale.x, normale.y, 0.0))
+		_quad(p(a.x, a.y, bas), p(b.x, b.y, bas), p(b.x, b.y, haut), p(a.x, a.y, haut), v(normale.x, normale.y, 0.0))
 	if dessus or dessous:
 		var triangles := Geometry2D.triangulate_polygon(contour)
 		for k in range(0, triangles.size(), 3):
@@ -214,19 +343,26 @@ func prisme(contour: PackedVector2Array, bas: float, haut: float, dessus := true
 			var b := contour[triangles[k + 1]]
 			var c := contour[triangles[k + 2]]
 			if dessus:
-				tri(p(a.x, a.y, haut), p(b.x, b.y, haut), p(c.x, c.y, haut), Vector3.UP)
+				_tri(p(a.x, a.y, haut), p(b.x, b.y, haut), p(c.x, c.y, haut), Vector3.UP)
 			if dessous:
-				tri(p(a.x, a.y, bas), p(b.x, b.y, bas), p(c.x, c.y, bas), Vector3.DOWN)
+				_tri(p(a.x, a.y, bas), p(b.x, b.y, bas), p(c.x, c.y, bas), Vector3.DOWN)
 
 
 ## Dessus seul d'un contour, à la hauteur z.
 func plancher(contour: PackedVector2Array, z: float, vers_le_haut := true) -> void:
+	var ouverte := registre_actif and _entrer()
+	_plancher(contour, z, vers_le_haut)
+	if registre_actif:
+		_sortir(ouverte, "plancher")
+
+
+func _plancher(contour: PackedVector2Array, z: float, vers_le_haut := true) -> void:
 	var triangles := Geometry2D.triangulate_polygon(contour)
 	for k in range(0, triangles.size(), 3):
 		var a := contour[triangles[k]]
 		var b := contour[triangles[k + 1]]
 		var c := contour[triangles[k + 2]]
-		tri(p(a.x, a.y, z), p(b.x, b.y, z), p(c.x, c.y, z), Vector3.UP if vers_le_haut else Vector3.DOWN)
+		_tri(p(a.x, a.y, z), p(b.x, b.y, z), p(c.x, c.y, z), Vector3.UP if vers_le_haut else Vector3.DOWN)
 
 
 ## +1 si le contour (x, y) tourne de façon que la normale (arête.y, −arête.x) soit extérieure, −1 sinon.
@@ -241,6 +377,13 @@ static func _sens(contour: PackedVector2Array) -> float:
 
 ## Poutre de section carrée (côté `section`) de a à b (repère navire).
 func barre(a: Vector3, b: Vector3, section: float) -> void:
+	var ouverte := registre_actif and _entrer()
+	_barre(a, b, section)
+	if registre_actif:
+		_sortir(ouverte, "barre", [a, b, 0.5 * section])
+
+
+func _barre(a: Vector3, b: Vector3, section: float) -> void:
 	var d := b - a
 	var longueur := d.length()
 	if longueur < 1e-4:
@@ -248,32 +391,46 @@ func barre(a: Vector3, b: Vector3, section: float) -> void:
 	var horizontale := Vector2(d.x, d.y).length()
 	var cap := atan2(d.y, d.x)
 	var assiette := atan2(d.z, horizontale)
-	boite((a + b) * 0.5, Vector3(longueur, section, section), cap, assiette)
+	_boite((a + b) * 0.5, Vector3(longueur, section, section), cap, assiette)
 
 
 ## Tube de rayon r le long d'une polyligne (repère navire).
 func tube(points: Array, r: float, n: int = 8) -> void:
+	var ouverte := registre_actif and _entrer()
+	_tube(points, r, n)
+	if registre_actif:
+		_sortir(ouverte, "tube")
+
+
+func _tube(points: Array, r: float, n: int = 8) -> void:
 	for i in range(points.size() - 1):
-		cylindre(points[i], points[i + 1], r, r, n, i == 0 or i == points.size() - 2)
+		_cylindre(points[i], points[i + 1], r, r, n, i == 0 or i == points.size() - 2)
 
 
 ## Garde-corps le long d'une polyligne posée au niveau du pont (repère navire) : main courante, lisse intermédiaire
 ## et montants tous les `pas` m ; hauteur 1,0 m (ESTIME, valeur usuelle des garde-corps de navire, SOLAS II-1/3-2 et
 ## ILLC 1966 règle 25 : au moins 1 m).
 func garde_corps(points: Array, hauteur := 1.0, pas := 1.5) -> void:
+	var ouverte := registre_actif and _entrer()
+	_garde_corps(points, hauteur, pas)
+	if registre_actif:
+		_sortir(ouverte, "garde_corps")
+
+
+func _garde_corps(points: Array, hauteur := 1.0, pas := 1.5) -> void:
 	for i in range(points.size() - 1):
 		var a: Vector3 = points[i]
 		var b: Vector3 = points[i + 1]
-		barre(a + Vector3(0.0, 0.0, hauteur), b + Vector3(0.0, 0.0, hauteur), 0.06)
-		barre(a + Vector3(0.0, 0.0, hauteur * 0.5), b + Vector3(0.0, 0.0, hauteur * 0.5), 0.035)
+		_barre(a + Vector3(0.0, 0.0, hauteur), b + Vector3(0.0, 0.0, hauteur), 0.06)
+		_barre(a + Vector3(0.0, 0.0, hauteur * 0.5), b + Vector3(0.0, 0.0, hauteur * 0.5), 0.035)
 		var longueur := a.distance_to(b)
 		var nombre := maxi(int(longueur / pas), 1)
 		for k in nombre:
 			var q := a.lerp(b, float(k) / nombre)
-			barre(q, q + Vector3(0.0, 0.0, hauteur), 0.045)
+			_barre(q, q + Vector3(0.0, 0.0, hauteur), 0.045)
 	if not points.is_empty():
 		var fin: Vector3 = points[points.size() - 1]
-		barre(fin, fin + Vector3(0.0, 0.0, hauteur), 0.045)
+		_barre(fin, fin + Vector3(0.0, 0.0, hauteur), 0.045)
 
 
 ## Contour (x, y) d'un rectangle à coins arrondis côté avant et arrière : de x_ar à x_av, demi-largeur `demi`,

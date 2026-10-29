@@ -1,0 +1,10 @@
+{
+  "description": "0.15.1 : marques de jour d'un navire à capacité de manœuvre restreinte (boule, losange, boule)",
+  "trame": "{\"type\":\"marques\",\"id\":41,\"navire\":\"eflexer\",\"marques\":\"BLB\"}",
+  "lu": {
+    "id": 41.0,
+    "marques": "BLB",
+    "navire": "eflexer",
+    "type": "marques"
+  }
+}

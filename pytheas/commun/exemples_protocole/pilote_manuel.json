@@ -1,0 +1,16 @@
+{
+  "description": "0.15.1 : retour en manuel par l'onglet Pilote auto (barre à la main)",
+  "trame": "{\"type\":\"pilote\",\"id\":45,\"navire\":\"eflexer\",\"mode\":\"manuel\"}",
+  "lu": {
+    "cap": null,
+    "contre_barre": null,
+    "ecart_alarme": null,
+    "gain": null,
+    "id": 45.0,
+    "limite": null,
+    "mode": "manuel",
+    "navire": "eflexer",
+    "taux_max": null,
+    "type": "pilote"
+  }
+}

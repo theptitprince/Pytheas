@@ -8,6 +8,8 @@
         "direction": 0.0,
         "vitesse": 0.0
       },
+      "nuages": 0.4,
+      "pluie": 0.0,
       "vent": {
         "direction": 0.0,
         "vitesse": 0.0
@@ -30,6 +32,7 @@
         ],
         "cap_grille": 0.00121327454612,
         "cap_vrai": 6.28318526802,
+        "choisis": null,
         "compresseurs_air": false,
         "drapeaux": [
           false,
@@ -47,6 +50,7 @@
           -0.6
         ],
         "lon": -6.09672600005,
+        "marques": "",
         "modes": [
           "combine",
           "combine"
@@ -96,6 +100,7 @@
         ],
         "route_fond": 6.28318526802,
         "sonde": null,
+        "sondes": [],
         "squat": null,
         "u": 9.49004106871,
         "v": 0.0,

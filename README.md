@@ -5,7 +5,7 @@
 
 **La physique d'abord : un navire qui répond comme le vrai, puis la passerelle autour.**
 
-![Version](https://img.shields.io/badge/version-0.15.0-2ea44f)
+![Version](https://img.shields.io/badge/version-0.15.1-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DDL-013243?logo=numpy&logoColor=white)
@@ -39,18 +39,25 @@ passerelle et transmettent les commandes, sur un ou plusieurs écrans, sur un ou
 
 Principe technique : **Python calcule, Godot affiche.** Tout passe par le réseau, même sur un seul PC.
 
-Version actuelle : 0.15.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
+Version actuelle : 0.15.1 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
 
-| Poste instructeur : préparation de l'exercice | Cabine tout-en-un : carte, pupitre et conning (E-Flexer à l'approche du port) |
+| Passerelle 3D de l'E-Flexer, force 3, ferry et pétrolier en vue | Force 7, ciel couvert et pluie |
 |---|---|
-| ![Poste instructeur : environnement, heure de début, navires placés et attribués aux cabines](illustrations/poste_instructeur.png) | ![Cabine tout-en-un : carte 2D, pupitre vu du haut, conning et commandes](illustrations/cabine_tout_en_un.png) |
+| ![Vue de la timonerie de l'E-Flexer par force 3, un ferry et le KVLCC2 au loin](illustrations/passerelle_jour.png) | ![Vue de la timonerie par force 7 sous la pluie, moutons et traînées d'écume](illustrations/passerelle_force7_pluie.png) |
 
-| Cabine conning : pupitre et indicateurs | Passerelle 3D et mini-carte ECDIS |
+| Nuit : feux de route vus de l'aileron | Ferry classe E-Flexer (modèle 3D du simulateur) |
 |---|---|
-| ![Fenêtre conning : leviers, safrans, propulseurs d'étrave et conning](illustrations/cabine_conning.png) | ![Passerelle 3D, port fictif de la zone d'essai, mini-carte et plan des points de vue](illustrations/passerelle_3d_mini_carte.png) |
+| ![Vue de nuit depuis l'aileron bâbord, feux de route des autres navires](illustrations/passerelle_nuit_feux.png) | ![Ferry classe E-Flexer vu de trois quarts avant](illustrations/eflexer.png) |
 
-*Captures de la version 0.13.1 sur la zone d'essai, entièrement fictive (scénario d'accostage au Port de la Rade).
-La vue 3D et le conning sont encore volontairement simples : ils seront repris dans les prochains jalons.*
+| Conning : onglet Conduite | Conning : onglet Feux et marques de jour |
+|---|---|
+| ![Conning : cap, giration, vitesses, régimes et pas, leviers, safrans et propulseurs d'étrave](illustrations/conning_conduite.png) | ![Conning : feux sur le navire vu de dessus, mât de signalisation, programmes et marques de jour](illustrations/conning_feux.png) |
+
+| Poste instructeur : préparation de l'exercice | |
+|---|---|
+| ![Poste instructeur : environnement, heure de début, navires placés et attribués aux cabines](illustrations/poste_instructeur.png) | |
+
+*Captures de la version 0.15.1 sur la zone d'essai, entièrement fictive (Port de la Rade), niveau de rendu standard.*
 
 ## Sommaire
 
@@ -94,8 +101,9 @@ Première zone prévue : Calais. Navire de validation : KVLCC2. Premier navire j
 | **J5b Fiches des navires** | Une fiche PDF de manœuvre par navire joué (KVLCC2, ferry d'Hiroshima, E-Flexer), générée par le banc d'essais : résumé façon affiche de timonerie, puis livret de manœuvre (vitesses par position, machine, girations, arrêts, zig-zags, petits fonds, squat) ; valeurs du simulateur, estimations marquées | **livré (0.12.0)**, à valider ; vent de travers limite non calculé |
 | **J6a Poste instructeur et cabines** | Pytheas (serveur et poste instructeur qu'il ouvre lui-même, avec une clé secrète) séparé de Phileas (cabine élève) ; l'instructeur choisit la zone, place les navires d'un clic sur la carte, les attribue aux cabines, règle l'environnement et l'heure de début, lance, met en pause, arrête, enregistre ou charge un scénario ; plusieurs navires joués, une cabine par navire, plusieurs fenêtres par cabine (tout-en-un, conning, vue 3D ; ECDIS et radar à venir) ; contacts : échouage, abordage, défense surchargée ou ouvrage heurté figent le navire, libéré par l'instructeur ; défenses physiques, ducs-d'Albe et bassin d'évitage au Port de la Rade ; propulseurs d'étrave à commande commune ; construction en deux dossiers | **livré (0.13.0)**, à valider |
 | **J7 Conning et onglets** | Conning compact à cadrans ronds (cap sur rose, giration, régime et pas de chaque ligne, jauge de charge), rangée d'états et d'alarmes et commandes du pupitre, thème sombre et thème clair ; onglets Sondeur (profondeurs, historique du fond, alarmes réglées par l'élève), Feux (tableau des feux de navigation, état publié par le serveur), Signaux (sifflet et signaux du RIPAM, entendus par toutes les cabines selon la distance), Vue (point de vue et regard de la vue 3D, même sur un autre PC), Mouillage et Amarrage à venir ; chaque onglet est aussi une fenêtre, et une fenêtre peut en regrouper plusieurs ; plages de manœuvre avant et arrière | **livré (0.14.0)**, à valider |
-| **J8 Navires réalistes et vue 3D améliorée** | Navires générés à l'échelle de leur description (coque à formes réelles, superstructures, cheminées, mâts, apparaux, fenêtres) : E-Flexer, KVLCC2, ferry de 100 m, aux livrées de compagnies inventées (Aubemer Ferries, Cassitérides Maritime) ; feux de navigation des navires en 3D (secteurs, portée, feu de manœuvre avec le sifflet) ; trois niveaux de rendu (compatibilité par défaut, standard, élevé) ; mer refaite, sillage, ciel à nuages, lune et étoiles ; relief, quais, bâtiments et amers détaillés ; balisage AISM à taille réelle ; jumelles ; mini-carte déplaçable ; timonerie meublée | **livré (0.15.0)**, à valider |
-| J9 et au-delà | Dans l'ordre : J9 cabine multi-écran, multi-PC et Android ; J10 navires PNJ à trajectoires ; J11 Calais schématique ; J12 environnement (marée, courants, rafales, effet de berge, affichage façon Windy) ; J13 mouillage ; J14 amarrage ; J15 capteurs ; J16 rejeu complet ; J17 Calais réel et ECDIS ; J18 vue 3D de Calais ; J19 radar ; J20 houle ; J21 trafic ; J22 station instructeur complète ; J23 bibliothèques ; J24 évaluation ; J25 joysticks | à venir |
+| **J8 Navires réalistes et vue 3D améliorée** | Navires générés à l'échelle de leur description (coque à formes réelles, superstructures, cheminées, mâts, apparaux, fenêtres) : E-Flexer, KVLCC2, ferry de 100 m, aux couleurs de livrées sans nom ni logo ; feux de navigation des navires en 3D (secteurs, portée, feu de manœuvre avec le sifflet) ; trois niveaux de rendu (compatibilité par défaut, standard, élevé) ; mer refaite, sillage, ciel à nuages, lune et étoiles ; relief, quais, bâtiments et amers détaillés ; balisage AISM à taille réelle ; jumelles ; mini-carte déplaçable ; timonerie meublée | **livré (0.15.0)**, à valider |
+| Retouches de J7 et J8 | Ferry classe E-Flexer refait d'après la classe réelle (ailerons fermés), noms et logos retirés des navires, marques de jour en 3D, cohérence des modèles revue pièce par pièce ; eau par spectre selon le vent et le courant (océan FFT aux niveaux standard et élevé), moutons, écume, couleur selon le temps, pluie ; conning en synoptique (boutons lumineux sans texte, alarmes par onglet), onglet Feux refait, pilote automatique, propulseurs d'étrave au choix (en mode manœuvre seulement sur l'E-Flexer), safrans couplés ou découplés, sondeur avant et arrière ; ECDIS provisoire (carte 2D du navire propre) ; points de vue au bordé des plages de manœuvre ; réglages de rendu dans la cabine ; adresse du serveur au poste instructeur | **livré (0.15.1)**, à valider |
+| J9 et au-delà | Dans l'ordre : J9 cabine multi-écran, multi-PC et Android ; J10 navires PNJ ; J11 Calais schématique ; J12 environnement (marée, courants, rafales, effet de berge, affichage façon Windy) ; J13 houle, tangage et pilonnement ; J14 mouillage ; J15 amarrage ; J16 capteurs ; J17 rejeu complet ; J18 Calais réel et ECDIS ; J19 vue 3D de Calais ; J20 radar ; J21 trafic ; J22 station instructeur complète ; J23 bibliothèques ; J24 évaluation ; J25 joysticks | à venir |
 
 Chaque jalon livre une version utilisable et testée ; la physique est validée par des essais chiffrés
 avant toute évolution de l'affichage.
@@ -187,9 +195,10 @@ autre). Sans option, un écran d'accueil demande l'adresse du serveur (127.0.0.1
 **navire** (parmi ceux que l'instructeur a attribués aux cabines) et le **rôle de la fenêtre** : **tout-en-un**
 (carte, conning, commandes, passerelle 3D par F3 ; barre des onglets en tête du panneau, onglets ouverts sur la
 carte), **conning** (conning à onglets : Conduite, Sondeur, Feux, Signaux, Vue ; il conduit), **vue 3D** (passerelle
-seule, pupitre par Tab ; pilotée par l'onglet Vue), **sondeur**, **feux**, **signaux**, **vue** (un onglet chacun),
-ou plusieurs de ces onglets dans une fenêtre (« Plusieurs onglets », `--role sondeur,feux`) ; ECDIS et radar : à
-venir. Seules les fenêtres tout-en-un et conning conduisent ; les feux se commandent aussi depuis une fenêtre feux,
+seule, pilotée par l'onglet Vue ; niveau de rendu par le bouton Réglages du bandeau), **ECDIS** (provisoire : carte
+2D du navire propre seul, panneau de manœuvre et répétiteur d'anémomètre, en attendant le vrai ECDIS en J18),
+**sondeur**, **feux**, **signaux**, **pilote**, **vue** (un onglet chacun), ou plusieurs de ces onglets dans une
+fenêtre (« Plusieurs onglets », `--role sondeur,feux`) ; radar : à venir. Seules les fenêtres tout-en-un et conning conduisent ; les feux se commandent aussi depuis une fenêtre feux,
 les signaux depuis une fenêtre signaux, la vue 3D depuis une fenêtre vue. En ligne de commande :
 
 ```powershell
@@ -198,15 +207,21 @@ Phileas.exe -- --serveur 192.168.1.10 --navire eflexer --role sondeur,feux
 godot --path phileas -- --navire eflexer --role conning      (développement)
 ```
 
-**Conning et onglets** (0.14.0) — le conning se dessine à la taille de sa fenêtre (cibles tactiles), en thème
-sombre ou clair (bouton en haut à droite). **Conduite** : voyants d'état et d'alarme, cadrans du cap, de la giration,
-du régime et du pas de chaque ligne, jauges de charge, vitesses et fond, puis les leviers, la barre et les
-propulseurs. **Sondeur** : hauteur sous quille et sonde, historique du fond (2, 5 ou 10 min), alarmes de hauteur sous
-quille et de profondeur réglées par l'élève, avec bip et acquittement. **Feux** : un interrupteur par feu (feux de
-route, mouillage, colonne de signalisation, feu de manœuvre), combinaisons du RIPAM en un appui ; la lampe s'allume
-quand le serveur publie le feu allumé. **Signaux** : sifflet (bouton tenu), sons bref et prolongé, signaux du RIPAM et
+En développement, sur un clone neuf, importer une fois les ressources de Godot (shaders de l'océan FFT compris) :
+`godot --headless --path phileas --import` ; `construire.bat` le fait de lui-même.
+
+**Conning et onglets** (0.14.0, revu en 0.15.1) — le conning se dessine à la taille de sa fenêtre (cibles tactiles),
+en thème sombre, comme le synoptique d'un équipement réel : boutons lumineux (éclairés en service, sombres coupés,
+sans mot d'état), titres d'un mot, aucun texte d'aide ; une alarme fait clignoter le titre de son onglet et sonner un
+buzzer jusqu'à l'acquittement. **Conduite** : cadrans du cap (cap seul), de la giration, du régime et du pas de
+chaque ligne, jauges de charge, vitesses, puis les leviers, la barre (safrans couplés ou découplés : SYNCHRO) et les
+propulseurs d'étrave, choisis un par un sur un plan de l'avant (ordre commun). **Sondeur** : profondeur à l'avant et
+à l'arrière, sous la quille ou sous la surface, un seuil d'alarme, alimentation. **Feux** : le navire vu de dessus avec
+chaque feu et son secteur, le mât de signalisation, un bouton lumineux par feu, programmes en un appui, marques de
+jour. **Pilote** : modes MANUEL et CAP, cap à suivre (±1, ±10, ENTRÉE), réglages de gouverne. **Signaux** : sifflet (bouton tenu), sons bref et prolongé, signaux du RIPAM et
 signaux de brume automatiques ; chaque cabine entend le sifflet des autres navires, atténué et retardé selon la
-distance. **Vue** : point de vue (passerelle, ailerons, plages de manœuvre avant et arrière), regard (secteurs de
+distance. **Vue** : point de vue (passerelle, ailerons, plages de manœuvre avant et arrière au bordé, bâbord et
+tribord), regard (secteurs de
 45°, site), jumelles, pour les vues 3D du navire, même sur un autre PC.
 
 Plusieurs fenêtres peuvent suivre le même navire (vue 3D sur un écran, conning sur un autre) : celles qui conduisent
@@ -299,8 +314,8 @@ d'entrée). Option `--rendu compatibilite` du lanceur pour une carte graphique m
 
 **Navires réalistes et vue 3D améliorée** (0.15.0) — les navires sont générés par le code à l'échelle de leur
 description (aucun modèle tiers) : coque à formes réelles, superstructures, cheminée, mâts, embarcations, apparaux et
-fenêtres ; ferry classe E-Flexer, pétrolier KVLCC2 et ferry de 100 m, aux couleurs de compagnies inventées (Aubemer
-Ferries, Cassitérides Maritime), réglées dans la section `[apparence]` de leur navire.toml. Leurs feux de navigation
+fenêtres ; ferry classe E-Flexer, pétrolier KVLCC2 et ferry de 100 m, aux couleurs de livrées sans nom de navire, de
+compagnie ni logo (0.15.1), réglées dans la section `[apparence]` de leur navire.toml. Leurs feux de navigation
 s'allument selon l'état publié, vus dans leur secteur et à leur portée ; le feu de manœuvre s'allume avec le sifflet.
 Trois niveaux de rendu au choix sur l'écran d'accueil ou par `--rendu` : `compatibilite` (défaut, tout PC), `standard`
 et `eleve` (ombres, reflets ; Phileas se relance alors une fois avec le moteur Forward+). Mer refaite (vagues,
@@ -466,6 +481,10 @@ clients.
 
 Les caractéristiques de navire ont toutes une source citée dans leur fichier ; une valeur non publiée est
 marquée `ESTIME` avec sa méthode.
+
+Mer (océan FFT) : extension GodotOceanWaves d'Ethan Truong (2Retr0), licence MIT,
+https://github.com/2Retr0/GodotOceanWaves — reprise et adaptée dans `phileas/addons/godot_ocean_waves` (avec la FFT
+de Stockham d'OTFFT, Takuya Okahisa, licence MIT).
 
 La zone d'essai (`bibliotheque/zones/essai/`) est entièrement fictive, produite par
 `python -m pytheas.outils.zone_essai` : elle ne représente aucun lieu réel et ne sert pas à la navigation.

@@ -1,4 +1,4 @@
-# ETDEL © 2026 — onglets du conning à venir (Mouillage en J13, Amarrage en J14) : cadre et annonce
+# ETDEL © 2026 — onglets du conning à venir (Mouillage en J14, Amarrage en J15) : cadre et annonce
 extends "res://poste/conning/panneau_dessine.gd"
 
 var titre := ""

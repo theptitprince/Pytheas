@@ -129,8 +129,11 @@ Grandeurs publiées dans ctx (listes indexées comme [[helices]], [[safrans]] et
     ctx["contacts"]   list[dict]   (J6a, seulement au contact d'une défense ou d'un ouvrage proche) par obstacle
                                    touché : nom, genre, delta (m, écrasement), F_n (N, réaction normale) — contacts
 Commande commune des propulseurs d'étrave (J6a) : « propulseurs_en_service » (nombre en service, de 1 au nombre de
-propulseurs) est gardée dans les ordres en cours, que le monde regroupe (`commandes.regrouper_propulseurs`) : le
-module propulseurs_lateraux ne voit que des « propulseur_<nom> », 0 pour un propulseur hors service.
+propulseurs ; 0.15.1 : « propulseurs_choisis », masque des propulseurs en service, au choix) est gardée dans les
+ordres en cours, que le monde regroupe (`commandes.regrouper_propulseurs`) : le module propulseurs_lateraux ne voit
+que des « propulseur_<nom> », 0 pour un propulseur hors service. 0.15.1 : il lit aussi le mode publié par le module
+machine (ctx["machine"]["lignes"][i]["mode"]) quand ses propulseurs n'ont de puissance que dans un mode
+([machine.dynamique] propulseurs_mode_requis).
 
 Degrés de liberté (J3) : un navire est intégré en 3DDL par défaut (`navire.modele_depuis_navire`, banc J1 et J4) ; le
 jeu prend ceux de son navire.toml ([roulis] ddl, `navire.ddl_navire`). En 3DDL le module roulis est désactivé et les

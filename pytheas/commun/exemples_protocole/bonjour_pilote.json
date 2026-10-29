@@ -1,0 +1,14 @@
+{
+  "description": "0.15.1 : fenêtre qui regroupe les onglets Pilote auto et Feux",
+  "trame": "{\"type\":\"bonjour\",\"protocole\":1,\"client\":\"phileas\",\"version\":\"0.15.1\",\"role\":\"cabine\",\"navire\":\"eflexer\",\"fenetre\":\"pilote,feux\"}",
+  "lu": {
+    "cle": null,
+    "client": "phileas",
+    "fenetre": "pilote,feux",
+    "navire": "eflexer",
+    "protocole": 1.0,
+    "role": "cabine",
+    "type": "bonjour",
+    "version": "0.15.1"
+  }
+}

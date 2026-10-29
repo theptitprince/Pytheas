@@ -9,8 +9,10 @@
       "mouillage_avant": 0.0
     },
     "id": 40.0,
+    "marques": null,
     "navire": null,
     "ordres": null,
+    "pilote": null,
     "type": "accuse"
   }
 }
