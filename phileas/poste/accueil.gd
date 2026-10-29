@@ -11,6 +11,8 @@
 # sondeur, feux, signaux, vue (onglets du conning), et « plusieurs onglets » : cases à cocher (conning, sondeur, feux,
 # signaux, vue), regroupés dans une fenêtre (« sondeur,feux »).
 # Un refus du serveur (fenêtre tout-en-un exclusive) rouvre cet écran avec le motif en clair (afficher_refus).
+# J8 : niveau de rendu de la vue 3D (compatibilité, standard, élevé ; socle/rendu.gd), gardé ; un changement de moteur
+# de Godot relance Phileas (même écran d'accueil), un changement sans changement de moteur s'applique tout de suite.
 class_name Accueil
 extends Control
 
@@ -18,11 +20,14 @@ const Protocole := preload("res://reseau/protocole.gd")
 const ClientPytheas := preload("res://reseau/client_pytheas.gd")
 const Habillage := preload("res://poste/habillage.gd")
 const ReglagesLocaux := preload("res://socle/reglages_locaux.gd")
+const Rendu := preload("res://socle/rendu.gd")
 
 ## Adresse et port choisis : le poste ouvre la session.
 signal connexion_demandee(adresse: String, port: int)
 ## Navire et rôle choisis : le poste demande le navire et prend la disposition du rôle.
 signal embarquement_demande(navire: String, role: String)
+## J8 : niveau de rendu changé sans changer de moteur (standard ↔ élevé) : le poste l'applique à la vue 3D.
+signal rendu_change(niveau: String)
 
 ## Rôles proposés, dans l'ordre (ECDIS et radar : à venir, non disponibles) ; ROLE_ONGLETS : cases à cocher.
 const ROLE_ONGLETS := "onglets"
@@ -56,6 +61,7 @@ var _cases: Array[CheckBox] = []
 var _ligne_cases: HBoxContainer
 var _bouton_embarquer: Button
 var _navires: Array[String] = []
+var _rendu: OptionButton
 
 
 func _ready() -> void:
@@ -105,6 +111,20 @@ func _ready() -> void:
 	_statut.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_statut.add_theme_color_override("font_color", Habillage.TEXTE_ATTENUE)
 	colonne.add_child(_statut)
+	# J8 : niveau de rendu de la vue 3D.
+	var ligne_rendu := HBoxContainer.new()
+	colonne.add_child(ligne_rendu)
+	var titre_rendu := Label.new()
+	titre_rendu.text = "Rendu de la vue 3D :"
+	ligne_rendu.add_child(titre_rendu)
+	_rendu = OptionButton.new()
+	_rendu.name = "Rendu"
+	_rendu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for i in Rendu.NIVEAUX.size():
+		_rendu.add_item(str(Rendu.LIBELLES[Rendu.NIVEAUX[i]]), i)
+	_rendu.select(maxi(Rendu.NIVEAUX.find(Rendu.niveau), 0))
+	_rendu.item_selected.connect(func(i: int) -> void: choisir_rendu(Rendu.NIVEAUX[i]))
+	ligne_rendu.add_child(_rendu)
 
 	_etape_navire = VBoxContainer.new()
 	_etape_navire.add_theme_constant_override("separation", 8)
@@ -237,6 +257,24 @@ func choisir_role(nom: String) -> void:
 	for i in _cases.size():
 		_cases[i].button_pressed = roles.size() > 1 and roles.has(str(ROLES_COCHES[i][0]))
 	_rafraichir_bouton()
+
+
+## J8 : niveau de rendu choisi : gardé ; relance de Phileas si le moteur de Godot change (vrai : relance partie).
+func choisir_rendu(nom: String) -> bool:
+	if not Rendu.est_niveau(nom):
+		return false
+	Rendu.garder(nom)
+	var moteur := RenderingServer.get_current_rendering_method()
+	if Rendu.methode(nom) != moteur:
+		if Rendu.relance_permise(PackedStringArray()) and Rendu.relancer(nom):
+			_statut.text = "Phileas redémarre avec le rendu « %s »…" % Rendu.LIBELLES[nom]
+			get_tree().quit()
+			return true
+		_statut.text = "Rendu « %s » : pris en compte au prochain démarrage." % Rendu.LIBELLES[nom]
+		return false
+	Rendu.niveau = nom
+	rendu_change.emit(nom)
+	return false
 
 
 func _connecter() -> void:

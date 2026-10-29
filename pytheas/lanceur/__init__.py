@@ -3,7 +3,7 @@ r"""Lanceur de Pytheas : un double-clic pour démarrer le serveur et son poste i
 
     python -m pytheas.lanceur [--scenario accostage_rade] [--cabine] [--sans-instructeur] [--godot CHEMIN]
                               [--attente 120] [--port-tcp N] [--port-udp N] [--liste] [--sans-journaux]
-                              [--rendu forward_plus|compatibilite]
+                              [--rendu compatibilite|standard|eleve]
     python -m pytheas [options]          même chose (point d'entrée unique)
     lancer_pytheas.bat [options]         double-clic, à la racine du dépôt
     Pytheas.exe [options]                exécutable construit (installation/construire.bat), dans dist\Pytheas
@@ -108,8 +108,22 @@ PERIODE_SURVEILLANCE = 0.1       # s entre deux coups d'œil sur le serveur et l
 ECOUTE_DEFAUT = "127.0.0.1"      # adresse d'écoute par défaut du serveur (option --ecoute)
 VARIABLE_GODOT = "GODOT_PYTHEAS"            # posée par installation/installer_godot.ps1 (exécutable console)
 # J12a : moteurs de rendu du poste (option --rendu) et nom de chacun pour l'option --rendering-method de Godot.
+# J8 : trois niveaux de rendu de la vue 3D, mêmes noms que Phileas (phileas/socle/rendu.gd, Rendu.NIVEAUX) :
+# compatibilite (défaut, moteur Compatibility, OpenGL 3.3), standard et eleve (moteur Forward+) ; « forward_plus »
+# (J12a) reste accepté et vaut « standard ». Le niveau passe aussi à Phileas (--rendu après « -- ») : la cabine ne
+# se relance pas et règle sa vue 3D sur ce niveau.
 RENDU_COMPATIBILITE = "compatibilite"
-METHODES_RENDU = {"forward_plus": "forward_plus", RENDU_COMPATIBILITE: "gl_compatibility"}
+RENDU_STANDARD = "standard"
+RENDU_ELEVE = "eleve"
+NIVEAUX_RENDU = (RENDU_COMPATIBILITE, RENDU_STANDARD, RENDU_ELEVE)
+RENDU_DEFAUT = RENDU_COMPATIBILITE
+METHODES_RENDU = {RENDU_COMPATIBILITE: "gl_compatibility", RENDU_STANDARD: "forward_plus", RENDU_ELEVE: "forward_plus",
+                  "forward_plus": "forward_plus"}
+
+
+def niveau_rendu(rendu: str) -> str:
+    """Niveau de rendu de Phileas d'une valeur de --rendu (« forward_plus » de J12a : « standard »)."""
+    return RENDU_STANDARD if rendu == "forward_plus" else rendu
 PHILEAS_EXPORTE = "Phileas.exe"             # cabine exportée (dist\Phileas ; à côté de Pytheas.exe en développement)
 # J6a : poste instructeur, exporté à côté de Pytheas.exe (dist\Pytheas), ou scène du projet phileas/ ouverte par Godot.
 INSTRUCTEUR_EXPORTE = "Pytheas-Instructeur.exe"
@@ -204,7 +218,8 @@ class Poste:
     executable: Path
     projet: Path | None
     origine: str            # d'où vient l'exécutable (« Phileas.exe exporté », « variable GODOT_PYTHEAS »…)
-    # J12a : moteur de rendu de Godot ; "" : celui du projet (Forward+), RENDU_COMPATIBILITE : compatibilité (OpenGL 3.3)
+    # J12a : moteur de rendu de Godot ; "" : celui du projet (Compatibility depuis la 0.15.0), RENDU_COMPATIBILITE :
+    # compatibilité (OpenGL 3.3) ; J8 : niveau de rendu (NIVEAUX_RENDU), passé aussi à Phileas par --rendu
     rendu: str = field(default="", kw_only=True)
     # J6a : scène ouverte par Godot avec le projet (poste instructeur : SCENE_INSTRUCTEUR) ; "" : scène principale.
     scene: str = field(default="", kw_only=True)
@@ -216,6 +231,8 @@ class Poste:
         arguments = ["--", "--serveur", adresse, "--port-tcp", str(port_tcp), "--port-udp", str(port_udp),
                      *supplements]
         rendu = ["--rendering-method", METHODES_RENDU[self.rendu]] if self.rendu else []
+        if self.rendu:
+            arguments += ["--rendu", niveau_rendu(self.rendu)]
         if self.projet is None:
             return [str(self.executable), *rendu, *arguments]
         scene = [self.scene] if self.scene else []
@@ -937,8 +954,8 @@ def executer(args: argparse.Namespace, journal: Journal) -> int:
     if args.cabine and instructeur:
         try:
             poste = trouver_poste(args.godot, config.godot, chemins.RACINE)
-            if args.rendu:
-                poste = replace(poste, rendu=args.rendu)
+            # J8 : la cabine d'essai reçoit toujours un niveau (défaut : compatibilité) et ne se relance pas.
+            poste = replace(poste, rendu=args.rendu or RENDU_DEFAUT)
         except PosteIntrouvable as erreur:
             journal.erreur(str(erreur))
             return SORTIE_POSTE
@@ -1009,8 +1026,9 @@ def analyser(arguments: Sequence[str] | None = None) -> argparse.Namespace:
     p.add_argument("--port-udp", type=_port, metavar="N",
                    help="port UDP du serveur (défaut : configuration locale ; 0 : port libre choisi par le système)")
     p.add_argument("--rendu", choices=sorted(METHODES_RENDU), default="",
-                   help="moteur de rendu du poste (J12a) : forward_plus (défaut du projet, Vulkan ou Direct3D 12) ou "
-                        "compatibilite (OpenGL 3.3, cartes graphiques modestes)")
+                   help="niveau de rendu des postes (J8) : compatibilite (défaut de la cabine d'essai, OpenGL 3.3, "
+                        "tout PC), standard ou eleve (Forward+, Vulkan ou Direct3D 12 : ombres, reflets) ; "
+                        "forward_plus vaut standard")
     p.add_argument("--liste", action="store_true", help="affiche les scénarios de la bibliothèque et s'arrête")
     p.add_argument("--sans-journaux", action="store_true",
                    help="sans dossier de session : ni le serveur ni le lanceur n'écrivent de journaux sur disque")

@@ -5,7 +5,7 @@
 
 **La physique d'abord : un navire qui répond comme le vrai, puis la passerelle autour.**
 
-![Version](https://img.shields.io/badge/version-0.14.0-2ea44f)
+![Version](https://img.shields.io/badge/version-0.15.0-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DDL-013243?logo=numpy&logoColor=white)
@@ -39,7 +39,7 @@ passerelle et transmettent les commandes, sur un ou plusieurs écrans, sur un ou
 
 Principe technique : **Python calcule, Godot affiche.** Tout passe par le réseau, même sur un seul PC.
 
-Version actuelle : 0.14.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
+Version actuelle : 0.15.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
 
 | Poste instructeur : préparation de l'exercice | Cabine tout-en-un : carte, pupitre et conning (E-Flexer à l'approche du port) |
 |---|---|
@@ -94,7 +94,8 @@ Première zone prévue : Calais. Navire de validation : KVLCC2. Premier navire j
 | **J5b Fiches des navires** | Une fiche PDF de manœuvre par navire joué (KVLCC2, ferry d'Hiroshima, E-Flexer), générée par le banc d'essais : résumé façon affiche de timonerie, puis livret de manœuvre (vitesses par position, machine, girations, arrêts, zig-zags, petits fonds, squat) ; valeurs du simulateur, estimations marquées | **livré (0.12.0)**, à valider ; vent de travers limite non calculé |
 | **J6a Poste instructeur et cabines** | Pytheas (serveur et poste instructeur qu'il ouvre lui-même, avec une clé secrète) séparé de Phileas (cabine élève) ; l'instructeur choisit la zone, place les navires d'un clic sur la carte, les attribue aux cabines, règle l'environnement et l'heure de début, lance, met en pause, arrête, enregistre ou charge un scénario ; plusieurs navires joués, une cabine par navire, plusieurs fenêtres par cabine (tout-en-un, conning, vue 3D ; ECDIS et radar à venir) ; contacts : échouage, abordage, défense surchargée ou ouvrage heurté figent le navire, libéré par l'instructeur ; défenses physiques, ducs-d'Albe et bassin d'évitage au Port de la Rade ; propulseurs d'étrave à commande commune ; construction en deux dossiers | **livré (0.13.0)**, à valider |
 | **J7 Conning et onglets** | Conning compact à cadrans ronds (cap sur rose, giration, régime et pas de chaque ligne, jauge de charge), rangée d'états et d'alarmes et commandes du pupitre, thème sombre et thème clair ; onglets Sondeur (profondeurs, historique du fond, alarmes réglées par l'élève), Feux (tableau des feux de navigation, état publié par le serveur), Signaux (sifflet et signaux du RIPAM, entendus par toutes les cabines selon la distance), Vue (point de vue et regard de la vue 3D, même sur un autre PC), Mouillage et Amarrage à venir ; chaque onglet est aussi une fenêtre, et une fenêtre peut en regrouper plusieurs ; plages de manœuvre avant et arrière | **livré (0.14.0)**, à valider |
-| J8 et au-delà | Dans l'ordre : J8 navires réalistes et vue 3D améliorée ; J9 cabine multi-écran, multi-PC et Android ; J10 navires PNJ à trajectoires ; J11 Calais schématique ; J12 environnement (marée, courants, rafales, effet de berge, affichage façon Windy) ; J13 mouillage ; J14 amarrage ; J15 capteurs ; J16 rejeu complet ; J17 Calais réel et ECDIS ; J18 vue 3D de Calais ; J19 radar ; J20 houle ; J21 trafic ; J22 station instructeur complète ; J23 bibliothèques ; J24 évaluation ; J25 joysticks | à venir |
+| **J8 Navires réalistes et vue 3D améliorée** | Navires générés à l'échelle de leur description (coque à formes réelles, superstructures, cheminées, mâts, apparaux, fenêtres) : E-Flexer, KVLCC2, ferry de 100 m, aux livrées de compagnies inventées (Aubemer Ferries, Cassitérides Maritime) ; feux de navigation des navires en 3D (secteurs, portée, feu de manœuvre avec le sifflet) ; trois niveaux de rendu (compatibilité par défaut, standard, élevé) ; mer refaite, sillage, ciel à nuages, lune et étoiles ; relief, quais, bâtiments et amers détaillés ; balisage AISM à taille réelle ; jumelles ; mini-carte déplaçable ; timonerie meublée | **livré (0.15.0)**, à valider |
+| J9 et au-delà | Dans l'ordre : J9 cabine multi-écran, multi-PC et Android ; J10 navires PNJ à trajectoires ; J11 Calais schématique ; J12 environnement (marée, courants, rafales, effet de berge, affichage façon Windy) ; J13 mouillage ; J14 amarrage ; J15 capteurs ; J16 rejeu complet ; J17 Calais réel et ECDIS ; J18 vue 3D de Calais ; J19 radar ; J20 houle ; J21 trafic ; J22 station instructeur complète ; J23 bibliothèques ; J24 évaluation ; J25 joysticks | à venir |
 
 Chaque jalon livre une version utilisable et testée ; la physique est validée par des essais chiffrés
 avant toute évolution de l'affichage.
@@ -295,6 +296,17 @@ réglée au panneau d'environnement ; les feux des bouées, des jetées, de l'al
 caractère et ne sont vus qu'à leur portée. Une mini-carte (la carte 2D, F4) et le pupitre vu du haut (Tab) s'ouvrent
 en incrustation ; le conning reste à droite. La zone d'essai a un port fictif (bassin, quais, défenses, alignement
 d'entrée). Option `--rendu compatibilite` du lanceur pour une carte graphique modeste.
+
+**Navires réalistes et vue 3D améliorée** (0.15.0) — les navires sont générés par le code à l'échelle de leur
+description (aucun modèle tiers) : coque à formes réelles, superstructures, cheminée, mâts, embarcations, apparaux et
+fenêtres ; ferry classe E-Flexer, pétrolier KVLCC2 et ferry de 100 m, aux couleurs de compagnies inventées (Aubemer
+Ferries, Cassitérides Maritime), réglées dans la section `[apparence]` de leur navire.toml. Leurs feux de navigation
+s'allument selon l'état publié, vus dans leur secteur et à leur portée ; le feu de manœuvre s'allume avec le sifflet.
+Trois niveaux de rendu au choix sur l'écran d'accueil ou par `--rendu` : `compatibilite` (défaut, tout PC), `standard`
+et `eleve` (ombres, reflets ; Phileas se relance alors une fois avec le moteur Forward+). Mer refaite (vagues,
+reflets, petits fonds), écume du sillage, ciel à nuages, lune à sa phase et étoiles ; relief, jetées, quais, bâtiments
+et amers détaillés ; bouées AISM à leur taille réelle ; icône des jumelles ; mini-carte déplaçable et
+redimensionnable ; timonerie meublée, éclairée en rouge la nuit.
 
 **Prédicteur ECDIS** — le serveur simule le monde réel en direct et ne calcule aucune prédiction en accéléré. Le
 poste trace le prédicteur d'un ECDIS : silhouettes du navire extrapolées à vitesse fond, dérive et taux de giration

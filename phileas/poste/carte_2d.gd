@@ -109,6 +109,8 @@ const FORME_COQUE: Array[Vector2] = [
 var touche_suivi := "C"
 ## J6a : noms des autres navires écrits à côté d'eux (poste instructeur, cabines).
 var etiquettes_navires := false
+## J8 : le bouton gauche glisse aussi le fond (mini-carte de la passerelle 3D), au lieu d'émettre clic_carte.
+var glisser_gauche := false
 ## J6a : navire entouré (poste instructeur : navire choisi dans la préparation) ; "" : aucun.
 var navire_choisi := "":
 	set(valeur):
@@ -403,6 +405,10 @@ func _gui_input(event: InputEvent) -> void:
 					var crans := bouton.factor if bouton.factor > 0.0 else 1.0
 					var sens := 1.0 if bouton.button_index == MOUSE_BUTTON_WHEEL_UP else -1.0
 					_zoomer_autour(pow(FACTEUR_ZOOM, sens * crans), bouton.position)
+			MOUSE_BUTTON_LEFT when glisser_gauche:
+				_glisser = bouton.pressed
+				_dernier_glisser = bouton.position
+				mouse_default_cursor_shape = Control.CURSOR_DRAG if _glisser else Control.CURSOR_CROSS
 			MOUSE_BUTTON_LEFT:
 				if bouton.pressed:
 					var point := Repere.plan_depuis_carte(_carte_depuis_ecran(bouton.position))

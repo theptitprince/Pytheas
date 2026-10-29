@@ -20,7 +20,8 @@
 #   --seuil-hsq M          seuil d'alarme de la hauteur sous quille, en mètres (J5 ; défaut : 10 % du tirant d'eau,
 #                          au moins 1 m, conning.gd)
 #   --passerelle           (J12a) démarre sur la passerelle 3D au lieu de la carte
-#   --vue POSTE            (J12a) poste de vue de la passerelle : timonerie (défaut), babord, tribord, arriere
+#   --vue POSTE            (J12a) poste de vue de la passerelle : timonerie (défaut), babord, tribord, arriere ;
+#                          J8 : plage_avant, plage_arriere
 #   --regard DEG           (J12a) relèvement relatif du regard au départ (degrés, > 0 sur tribord ; défaut : celui du poste)
 #   --site DEG             (J12a) site du regard au départ (degrés, > 0 vers le haut ; défaut 0)
 #   --mini-carte           (J12a) mini-carte ouverte au départ
@@ -34,6 +35,10 @@
 #   --feux-essai           (J7) essais : feux de route allumés à l'ouverture de la session (message feux)
 #   --vue-essai POSTE[:DEG] (J7) essais : l'onglet Vue envoie ce point de vue (et ce relèvement relatif) au départ
 #   --sans-pupitre         (J12a) essais : pupitre vu du haut masqué au départ, sans changer le réglage gardé
+#   --rendu NIVEAU         (J8) niveau de rendu de la vue 3D : compatibilite, standard, eleve (socle/rendu.gd), sans
+#                          changer le réglage gardé ; Phileas se relance avec le moteur de Godot du niveau au besoin
+#   --relance              (J8) posée par Phileas sur la ligne de commande d'une relance (pas de seconde relance)
+#   --champ DEG            (J8) essais : champ de vision de la passerelle au départ (7 : jumelles)
 # Sans aucun argument, Phileas ouvre son écran d'accueil (adresse du serveur, navire, rôle) : `aucune_option`.
 # Forme « --option=valeur » acceptée. Une option inconnue ou mal formée est signalée et ignorée : le
 # poste démarre toujours, avec les valeurs par défaut pour ce qui n'a pas pu être lu.
@@ -72,13 +77,26 @@ var onglet := ""                       # J7 : onglet du conning au départ ("" :
 var theme := ""                        # J7 : « clair », « sombre », "" : le réglage gardé
 var feux_essai := false                # J7
 var vue_essai := ""                    # J7 : « plage_avant » ou « plage_avant:30 » ; "" : aucun
+var rendu := ""                        # J8 : niveau de rendu demandé ("" : le réglage gardé)
+var relance := false                   # J8
+var champ := NAN                       # J8 : degrés ; NAN : champ par défaut
 ## Défauts rencontrés, en clair.
 var erreurs := PackedStringArray()
 
 
 ## Lit les arguments utilisateur (OS.get_cmdline_user_args()).
 func lire(arguments: PackedStringArray) -> void:
-	aucune_option = arguments.is_empty()
+	# J8 : --rendu et --relance (posés par une relance de Phileas) ne comptent pas : l'écran d'accueil reste ouvert.
+	aucune_option = true
+	var k := 0
+	while k < arguments.size():
+		if arguments[k] == "--relance" or arguments[k].begins_with("--rendu="):
+			k += 1
+		elif arguments[k] == "--rendu":
+			k += 2
+		else:
+			aucune_option = false
+			break
 	var i := 0
 	while i < arguments.size():
 		var option := arguments[i]
@@ -113,8 +131,10 @@ func lire(arguments: PackedStringArray) -> void:
 				sans_pupitre = true
 			"--feux-essai":
 				feux_essai = true
+			"--relance":
+				relance = true
 			"--serveur", "--port-tcp", "--port-udp", "--quitter-apres", "--seuil-hsq", "--vue", "--regard", "--site", \
-					"--capture", "--capture-apres", "--capture-heure", "--role", "--navire", "--cle-fichier", "--onglet", "--theme", 					"--vue-essai":
+					"--capture", "--capture-apres", "--capture-heure", "--role", "--navire", "--cle-fichier", "--onglet", "--theme", 					"--vue-essai", "--rendu", "--champ":
 				if not valeur_jointe:
 					if i >= arguments.size() or arguments[i].begins_with("--"):
 						erreurs.append("%s : valeur manquante" % option)
@@ -146,8 +166,9 @@ func _appliquer(option: String, valeur: String) -> void:
 			else:
 				seuil_hsq = valeur.to_float()
 		"--vue":
-			if valeur not in ["timonerie", "babord", "tribord", "arriere"]:
-				erreurs.append("--vue : timonerie, babord, tribord ou arriere attendu (reçu « %s »)" % valeur)
+			if valeur not in ["timonerie", "babord", "tribord", "arriere", "plage_avant", "plage_arriere"]:
+				erreurs.append("--vue : timonerie, babord, tribord, arriere, plage_avant ou plage_arriere attendu "
+						+ "(reçu « %s »)" % valeur)
 			else:
 				vue = valeur
 		"--regard", "--site":
@@ -178,6 +199,16 @@ func _appliquer(option: String, valeur: String) -> void:
 			onglet = valeur
 		"--vue-essai":
 			vue_essai = valeur
+		"--champ":
+			if not valeur.is_valid_float() or valeur.to_float() <= 0.0:
+				erreurs.append("--champ : angle positif en degrés attendu (reçu « %s »)" % valeur)
+			else:
+				champ = valeur.to_float()
+		"--rendu":
+			if valeur not in ["compatibilite", "standard", "eleve", "forward_plus"]:
+				erreurs.append("--rendu : compatibilite, standard ou eleve attendu (reçu « %s »)" % valeur)
+			else:
+				rendu = "standard" if valeur == "forward_plus" else valeur
 		"--theme":
 			if valeur != "clair" and valeur != "sombre":
 				erreurs.append("--theme : clair ou sombre attendu (reçu « %s »)" % valeur)

@@ -17,6 +17,38 @@ dans `phileas/project.godot`, dans les deux README et ici.
 
 ---
 
+## 0.15.0 — 29/10/2026 — J8 : navires réalistes et vue 3D améliorée
+
+- **Navires réalistes**, générés par le code à l'échelle de leur description (aucun modèle tiers, aucune texture
+  versionnée) : coque paramétrique à formes réelles (étrave, bulbe, bouchain, voûte ou tableau, tonture, gaillard et
+  dunette), superstructures à fenêtres, timonerie et ailerons aux cotes de navire.toml, cheminée, mâts, embarcations,
+  radeaux, grues, tuyautages et apparaux ; niveaux de détail selon la distance. **Ferry classe E-Flexer** (ponts à
+  salons et garage arrière fermé, timonerie à l'avant, cheminée à l'arrière), **pétrolier KVLCC2** d'après un VLCC
+  (pont vert à tuyautages et manifold, château de sept niveaux, mât avant), **ferry de 100 m** (deux cheminées) ;
+  maquettes de bassin à l'échelle de leur Lpp.
+- **Compagnies inventées** : Aubemer Ferries (ALCYANE et ONDELIA, port d'attache Dunkerque, logo soleil levant sur
+  trois vagues), Cassitérides Maritime (CASSITERIS, Marseille, logo anneau et trois îles) ; noms peints, inscription
+  de coque, logos dessinés par le code ; livrées réglées dans la section `[apparence]` de navire.toml, sans effet sur
+  la physique.
+- **Feux de navigation en 3D** : lanterne à la position publiée de chaque feu, allumée selon l'état publié, vue dans
+  son secteur et à sa portée (loi d'Allard, visibilité) ; feu de manœuvre allumé pendant chaque son du sifflet ;
+  éclairage des ponts et fenêtres éclairées la nuit. Le feu de poupe et les feux de mouillage du KVLCC2 sont placés
+  au-dessus de sa dunette (ils tombaient dessous).
+- **Trois niveaux de rendu** : `compatibilite` (défaut, moteur Compatibility, tout PC), `standard` et `eleve` (Forward+ :
+  ombres, lueur, reflets à l'écran, occlusion ambiante) ; option `--rendu` de Phileas, du lanceur et du serveur,
+  choix gardé sur l'écran d'accueil ; le projet est désormais en Compatibility : Phileas.exe ne se relance qu'aux
+  niveaux `standard` et `eleve`.
+- **Mer** refaite (vagues, rides et clapot, reflets du ciel, teinte des petits fonds), **sillage** (écume derrière le
+  tableau et ondes divergentes de l'étrave, selon la vitesse publiée), ressac.
+- **Ciel et lune** : nuages qui dérivent avec le vent, lune à sa phase et à sa place (date de l'exercice), étoiles,
+  clair de lune.
+- **Décor** de la zone d'essai : terres en pente, jetées en enrochements, quais équipés, bâtiments et amers détaillés,
+  lampadaires et feux d'obstacle la nuit ; **balisage AISM** à taille réelle, formes, couleurs et voyants
+  réglementaires.
+- **Jumelles** (icône et masque des oculaires), **mini-carte** déplaçable et redimensionnable, **timonerie** meublée
+  (pupitre à écrans éteints, console, fauteuils, table à cartes, répétiteurs), éclairage rouge discret la nuit.
+- Protocole 1, ajout compatible : `navires[].apparence` (message `navires`) ; la trame d'état n'a pas changé.
+
 ## 0.14.0 — 29/10/2026 — J7 : conning et onglets
 
 - **Conning compact à onglets** (Conduite, Sondeur, Feux, Signaux, Vue ; Mouillage et Amarrage à venir), dessiné à la

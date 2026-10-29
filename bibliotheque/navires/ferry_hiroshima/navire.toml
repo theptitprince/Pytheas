@@ -504,3 +504,33 @@ franc_bord = 6.8               # m
 chateau_arriere = -40.0        # m : 72 m de superstructures, de −40 à +32 m (centre −4 m, ≈ C)
 chateau_avant = 32.0           # m
 chateau_hauteur = 9.0          # m au-dessus du pont (H_BR − franc-bord)
+
+[apparence]
+# J8 (0.15.0) : livrée du modèle 3D (phileas/navires3d), sans effet sur la physique. Même compagnie inventée que le
+# ferry classe E-Flexer (voir son [apparence]) ; nom INVENTÉ (recherche du 29/10/2026 : « Ondelia » ne désigne aucun
+# navire connu). Couleurs en « #rrggbb » ; hauteurs en m au-dessus de la flottaison. Clés : phileas/navires3d/livree.gd.
+gabarit = "ferry_hiroshima"
+nom_peint = "ONDELIA"
+port_attache = "DUNKERQUE"
+compagnie = "Aubemer Ferries"
+inscription_coque = "AUBEMER"
+logo = "soleil_vagues"
+couleur_coque = "#16264a"
+couleur_haut_coque = "#f3f3ef"
+couleur_carene = "#7d2620"
+ligne_carene = 0.3
+limite_coque_ar = 3.9
+limite_coque_av = 5.0
+couleur_bande = "#1c9bb0"
+bande_epaisseur = 0.5
+couleur_superstructure = "#f3f3ef"
+couleur_toit = "#a7adac"
+couleur_pont = "#5b676b"
+couleur_cheminee = "#16264a"
+couleur_cheminee_bande = "#f3f3ef"
+couleur_cheminee_haut = "#141414"
+couleur_logo_fond = "#f3f3ef"
+couleur_logo_1 = "#f08a1c"
+couleur_logo_2 = "#1c9bb0"
+couleur_nom = "#16264a"
+couleur_inscription = "#16264a"

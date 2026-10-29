@@ -3,7 +3,8 @@
 # Logique d'affichage pure (aucun calcul du monde) : la hauteur et l'azimut vrais du soleil et la visibilité
 # météorologique sont publiés par le serveur (état). Seuils des périodes : crépuscule civil jusqu'à −6°, nautique
 # jusqu'à −12° (définitions astronomiques usuelles, Bureau des longitudes) ; « jour » à partir de 0°.
-# Couleurs et énergies : ESTIME, choix de rendu (réglés à l'œil sur les captures, docs/recherches/j12a_passerelle_3d.md),
+# Couleurs et énergies : ESTIME, choix de rendu (réglés à l'œil sur les captures, docs/recherches/j12a_passerelle_3d.md ;
+# J8 : horizon de la nuit un peu plus clair que le zénith, pour la silhouette des terres, docs/recherches/j8_scene_3d.md),
 # sans prétention photométrique : seule la visibilité des feux (socle/feux.gd) suit une loi physique.
 # Brume : densité de brouillard exponentiel de Godot (quantité 1 − exp(−densité·distance)) prise égale au coefficient
 # d'extinction de Koschmieder σ = −ln 0,05 / V : à la distance V, le contraste d'un objet tombe à 5 % (OMM).
@@ -11,6 +12,13 @@
 # apparent de la Terre avec la réfraction terrestre (k = 0,13 : coefficient de réfraction usuel du rayon lumineux
 # en atmosphère standard) ; l'horizon d'une passerelle de hauteur h est alors à √(2·R_e·h) (≈ 2,07·√h milles, proche
 # de la formule usuelle 2,08·√h des tables). Même formule dans les shaders (poste/vue3d/courbure.gdshaderinc).
+# J8 : lune (position et phase approximatives d'après la date de l'exercice et l'heure de simulation, pour le décor du
+# ciel et la lumière de la nuit ; aucun effet sur le monde) : formules de faible précision de l'Astronomical Almanac
+# (section D, « low-precision formulae for the Moon's coordinates », précision de 0,3° en longitude et 0,2° en latitude
+# écliptiques ; parallaxe horizontale de même), temps sidéral moyen de Greenwich (Meeus 1991, chap. 12) ; fraction
+# éclairée (1 − cos ψ)/2, ψ l'élongation Lune-Soleil (Meeus 1991, chap. 48, approximation de l'angle de phase par
+# 180° − ψ) ; Soleil de faible précision (Astronomical Almanac, section C) pour l'élongation. La hauteur et l'azimut du
+# Soleil restent ceux du serveur ; à reprendre côté serveur avec la marée (J12), qui demande la Lune.
 class_name Ciel
 extends RefCounted
 
@@ -67,8 +75,8 @@ static func eclairage(hauteur_soleil: float) -> Dictionary:
 	var h := rad_to_deg(hauteur_soleil)
 	# États repères (degrés de hauteur du soleil) ; ESTIME, choix de rendu.
 	var reperes := [
-		{"h": -18.0, "soleil": 0.0, "ciel": 0.035, "zenith": Color(0.004, 0.006, 0.016), "horizon": Color(0.012, 0.016, 0.03),
-			"lueur": Color(0.012, 0.016, 0.03), "couleur_soleil": Color(1.0, 0.5, 0.3), "mer": Color(0.003, 0.006, 0.01)},
+		{"h": -18.0, "soleil": 0.0, "ciel": 0.05, "zenith": Color(0.004, 0.006, 0.016), "horizon": Color(0.028, 0.034, 0.05),
+			"lueur": Color(0.028, 0.034, 0.05), "couleur_soleil": Color(1.0, 0.5, 0.3), "mer": Color(0.003, 0.006, 0.01)},
 		{"h": -9.0, "soleil": 0.0, "ciel": 0.08, "zenith": Color(0.02, 0.035, 0.09), "horizon": Color(0.06, 0.07, 0.12),
 			"lueur": Color(0.25, 0.14, 0.12), "couleur_soleil": Color(1.0, 0.45, 0.25), "mer": Color(0.01, 0.02, 0.035)},
 		{"h": -3.0, "soleil": 0.0, "ciel": 0.25, "zenith": Color(0.08, 0.14, 0.3), "horizon": Color(0.42, 0.33, 0.35),
@@ -97,3 +105,115 @@ static func eclairage(hauteur_soleil: float) -> Dictionary:
 					resultat[cle] = lerpf(float(a[cle]), float(b[cle]), f)
 			return resultat
 	return (reperes[-1] as Dictionary).duplicate()
+
+
+# --- Lune (J8) ----------------------------------------------------------------------------------------------------
+
+const JOUR_JULIEN_UNIX := 2440587.5    # jour julien du 1er janvier 1970 à 0 h UTC
+const J2000 := 2451545.0
+## Demi-diamètre apparent moyen de la Lune (rad) : 15,5′ (Meeus 1991, chap. 47 : 358 473 400 / (Δ km) secondes).
+const DEMI_DIAMETRE_LUNE := 0.004509
+
+
+## Secondes Unix d'une date ISO 8601 avec fuseau (« 2026-06-21T10:00:00Z », « …+02:00 ») ; NAN si elle est illisible
+## ou sans fuseau (même règle que le serveur, pytheas.commun.soleil.lire_date).
+static func secondes_unix(texte: String) -> float:
+	var t := texte.strip_edges()
+	var decalage := 0.0
+	if t.ends_with("Z") or t.ends_with("z"):
+		t = t.substr(0, t.length() - 1)
+	elif t.length() > 6 and (t[t.length() - 6] == "+" or t[t.length() - 6] == "-") and t[t.length() - 3] == ":":
+		var heures := t.substr(t.length() - 5, 2)
+		var minutes := t.substr(t.length() - 2, 2)
+		if not heures.is_valid_int() or not minutes.is_valid_int():
+			return NAN
+		decalage = (heures.to_int() * 3600.0 + minutes.to_int() * 60.0) * (1.0 if t[t.length() - 6] == "+" else -1.0)
+		t = t.substr(0, t.length() - 6)
+	else:
+		return NAN
+	var morceaux := t.split("T")
+	if morceaux.size() != 2:
+		return NAN
+	var date := morceaux[0].split("-")
+	var heure := morceaux[1].split(":")
+	if date.size() != 3 or heure.size() < 2 or heure.size() > 3:
+		return NAN
+	for champ: String in [date[0], date[1], date[2], heure[0], heure[1]]:
+		if not champ.is_valid_int():
+			return NAN
+	var secondes := 0.0
+	if heure.size() == 3:
+		if not heure[2].is_valid_float():
+			return NAN
+		secondes = heure[2].to_float()
+	var jour := {"year": date[0].to_int(), "month": date[1].to_int(), "day": date[2].to_int(),
+			"hour": heure[0].to_int(), "minute": heure[1].to_int(), "second": 0}
+	if jour["month"] < 1 or jour["month"] > 12 or jour["day"] < 1 or jour["day"] > 31 or jour["hour"] > 23 			or jour["minute"] > 59 or secondes >= 61.0:
+		return NAN
+	return float(Time.get_unix_time_from_datetime_dict(jour)) + secondes - decalage
+
+
+## Jour julien (UTC) de secondes Unix.
+static func jour_julien(secondes: float) -> float:
+	return secondes / 86400.0 + JOUR_JULIEN_UNIX
+
+
+## Coordonnées écliptiques géocentriques de la Lune (rad) : Vector3(longitude, latitude, parallaxe horizontale).
+static func ecliptique_lune(jd: float) -> Vector3:
+	var t := (jd - J2000) / 36525.0
+	var lam := 218.32 + 481267.881 * t 			+ 6.29 * _sin_d(135.0 + 477198.87 * t) - 1.27 * _sin_d(259.3 - 413335.36 * t) 			+ 0.66 * _sin_d(235.7 + 890534.22 * t) + 0.21 * _sin_d(269.9 + 954397.74 * t) 			- 0.19 * _sin_d(357.5 + 35999.05 * t) - 0.11 * _sin_d(186.5 + 966404.03 * t)
+	var beta := 5.13 * _sin_d(93.3 + 483202.02 * t) + 0.28 * _sin_d(228.2 + 960400.89 * t) 			- 0.28 * _sin_d(318.3 + 6003.15 * t) - 0.17 * _sin_d(217.6 - 407332.21 * t)
+	var parallaxe := 0.9508 + 0.0518 * _cos_d(135.0 + 477198.87 * t) + 0.0095 * _cos_d(259.3 - 413335.36 * t) 			+ 0.0078 * _cos_d(235.7 + 890534.22 * t) + 0.0028 * _cos_d(269.9 + 954397.74 * t)
+	return Vector3(deg_to_rad(fposmod(lam, 360.0)), deg_to_rad(beta), deg_to_rad(parallaxe))
+
+
+## Longitude écliptique apparente du Soleil (rad), faible précision (0,01°).
+static func longitude_soleil(jd: float) -> float:
+	var n := jd - J2000
+	var l := 280.460 + 0.9856474 * n
+	var g := 357.528 + 0.9856003 * n
+	return deg_to_rad(fposmod(l + 1.915 * _sin_d(g) + 0.020 * _sin_d(2.0 * g), 360.0))
+
+
+## Fraction éclairée du disque de la Lune (0 : nouvelle lune, 1 : pleine lune).
+static func fraction_eclairee_lune(jd: float) -> float:
+	var lune := ecliptique_lune(jd)
+	var cos_elongation := cos(lune.y) * cos(lune.x - longitude_soleil(jd))
+	return 0.5 * (1.0 - cos_elongation)
+
+
+## Hauteur (topocentrique, parallaxe comprise, sans réfraction) et azimut vrai (compté du Nord vers l'Est) de la Lune
+## (rad), en un lieu (degrés, longitude positive à l'Est) : Vector2(hauteur, azimut).
+static func position_lune(jd: float, lat_deg: float, lon_deg: float) -> Vector2:
+	var lune := ecliptique_lune(jd)
+	var t := (jd - J2000) / 36525.0
+	var obliquite := deg_to_rad(23.439291 - 0.0130042 * t)
+	var l := cos(lune.y) * cos(lune.x)
+	var m := cos(obliquite) * cos(lune.y) * sin(lune.x) - sin(obliquite) * sin(lune.y)
+	var n := sin(obliquite) * cos(lune.y) * sin(lune.x) + cos(obliquite) * sin(lune.y)
+	var ascension := atan2(m, l)
+	var declinaison := asin(clampf(n, -1.0, 1.0))
+	var sideral := deg_to_rad(fposmod(280.46061837 + 360.98564736629 * (jd - J2000) + lon_deg, 360.0))
+	var angle_horaire := sideral - ascension
+	var phi := deg_to_rad(lat_deg)
+	var sin_h := sin(phi) * sin(declinaison) + cos(phi) * cos(declinaison) * cos(angle_horaire)
+	var hauteur := asin(clampf(sin_h, -1.0, 1.0))
+	var azimut := atan2(-cos(declinaison) * sin(angle_horaire),
+			sin(declinaison) * cos(phi) - cos(declinaison) * sin(phi) * cos(angle_horaire))
+	return Vector2(hauteur - lune.z * cos(hauteur), fposmod(azimut, TAU))
+
+
+## Éclairement relatif de la lumière de la Lune (0 à 1 : pleine lune haute), pour la nuit de la vue 3D : fraction
+## éclairée (loi de phase simplifiée, la pleine lune domine : puissance 1,5, ESTIME) et hauteur (masse d'air).
+static func lumiere_lune(hauteur: float, fraction: float) -> float:
+	if hauteur <= 0.0:
+		return 0.0
+	return pow(clampf(fraction, 0.0, 1.0), 1.5) * clampf(sin(hauteur) * 2.5, 0.0, 1.0)
+
+
+static func _sin_d(degres: float) -> float:
+	return sin(deg_to_rad(degres))
+
+
+static func _cos_d(degres: float) -> float:
+	return cos(deg_to_rad(degres))

@@ -11,6 +11,7 @@
           "pression_max": 3000000.0,
           "pression_min": 1000000.0
         },
+        "apparence": {},
         "barre_max": 0.610865238198,
         "commandes": [
           "barre",

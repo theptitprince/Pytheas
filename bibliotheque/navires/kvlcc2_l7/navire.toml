@@ -170,3 +170,8 @@ alpha_decrochage_deg = 35.0
 # Conditions des essais de l'article : eau profonde, régime constant au point d'autopropulsion (X = 0 à U₀).
 # Fn du navire réel à 15,5 nœuds (§ 5.1), soit 7,9739 / √(9,80665 × 320) ; l'article l'arrondit à 0,142.
 nombre_de_Froude = 0.1423426   # U₀ = Fn·√(g·Lpp) = 1,17935 m/s
+
+[apparence]
+# J8 (0.15.0) : modèle 3D (phileas/navires3d) : gabarit du navire en vraie grandeur, à l'échelle de cette maquette
+# (passerelle estimée à l'échelle de Lpp) ; livrée neutre de bassin d'essais, sans nom ni compagnie.
+gabarit = "petrolier_vlcc"

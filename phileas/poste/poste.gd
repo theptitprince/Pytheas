@@ -88,6 +88,7 @@ const Commandes := preload("res://poste/commandes.gd")
 const Manoeuvre := preload("res://poste/manoeuvre.gd")
 const Accueil := preload("res://poste/accueil.gd")
 const ReglagesLocaux := preload("res://socle/reglages_locaux.gd")
+const Rendu := preload("res://socle/rendu.gd")
 const IndicateurEnvironnement := preload("res://poste/indicateur_environnement.gd")
 const Pupitre := preload("res://poste/pupitre.gd")
 const TableTouches := preload("res://entrees/touches.gd")
@@ -95,6 +96,7 @@ const FenetreTouches := preload("res://entrees/fenetre_touches.gd")
 const EchelleTexte := preload("res://socle/echelle_texte.gd")
 const Passerelle3D := preload("res://poste/passerelle_3d.gd")
 const PlanPostes := preload("res://poste/plan_postes.gd")
+const CadreMiniCarte := preload("res://poste/vue3d/cadre_mini_carte.gd")
 const ConningOnglets := preload("res://poste/conning/conning_onglets.gd")
 const Sons := preload("res://poste/conning/sons.gd")
 const Palette := preload("res://poste/conning/palette.gd")
@@ -234,7 +236,7 @@ var _heure_pose_max := INF
 ## J12a : passerelle 3D, mini-carte (seconde carte_2d en incrustation), captures et images par seconde.
 var _passerelle: Passerelle3D
 var _mini_carte: Carte2D
-var _cadre_mini: Panel
+var _cadre_mini: CadreMiniCarte
 var _plan_postes: PlanPostes
 var mode_passerelle := false
 var mini_carte_ouverte := false
@@ -258,6 +260,15 @@ func _ready() -> void:
 		# Vérification visuelle automatique : la fenêtre ne prend pas le clavier (frappes destinées à un autre programme).
 		get_window().set_flag(Window.FLAG_NO_FOCUS, true)
 	ReglagesLocaux.ecriture = not _arguments.sans_reglages
+	# J8 : niveau de rendu de la vue 3D (option --rendu, sinon le réglage gardé) ; si le moteur de Godot en cours ne
+	# lui convient pas, Phileas se relance avec le bon (socle/rendu.gd) et cette instance s'arrête.
+	var demande := _arguments.rendu if not _arguments.rendu.is_empty() else Rendu.niveau_garde()
+	var moteur := RenderingServer.get_current_rendering_method()
+	if Rendu.methode(demande) != moteur and Rendu.relance_permise(OS.get_cmdline_user_args()) 			and Rendu.relancer(demande):
+		set_process(false)
+		get_tree().quit()
+		return
+	Rendu.niveau = Rendu.niveau_effectif(demande, moteur)
 	role = _arguments.role
 	_conning.seuil_hsq = _arguments.seuil_hsq
 	for erreur in _arguments.erreurs:
@@ -303,8 +314,9 @@ func _ready() -> void:
 	_afficher_alertes(null)
 	appliquer_role(role)
 
-	print("PHILEAS %s — cabine, fenêtre %s ; serveur %s, port TCP %d" % [
-		ProjectSettings.get_setting("application/config/version", ""), role, _arguments.serveur, _arguments.port_tcp])
+	print("PHILEAS %s — cabine, fenêtre %s ; serveur %s, port TCP %d ; rendu %s (%s)" % [
+		ProjectSettings.get_setting("application/config/version", ""), role, _arguments.serveur, _arguments.port_tcp,
+		Rendu.niveau, RenderingServer.get_current_rendering_method()])
 	if role == Protocole.FENETRE_RADAR:
 		print("PHILEAS rôle radar : à venir (client radar du jalon J18), pas encore disponible")
 	elif connexion_automatique and (_arguments.aucune_option or _arguments.accueil):
@@ -1059,6 +1071,7 @@ func _quitter(avec_bilan: bool) -> void:
 ## premier navire attribué), ou liste de l'écran d'accueil.
 func _sur_salle(salle: Protocole.Salle) -> void:
 	_salle = salle
+	_passerelle.regler_debut(salle.preparation.debut)       # J8 : lune de la vue 3D
 	_lier_navire()
 	if _accueil != null and _accueil.visible:
 		_accueil.afficher_salle(salle)
@@ -1375,9 +1388,11 @@ func _sur_vue(vue: Protocole.Vue) -> void:
 	_notifier("Vue pilotée par l'onglet Vue — " + _texte_poste())
 
 
-## J7 : signal sonore d'un navire relayé par le serveur : joué atténué selon la distance (sons.gd).
+## J7 : signal sonore d'un navire relayé par le serveur : joué atténué selon la distance (sons.gd) ; J8 : feu de
+## manœuvre de la vue 3D.
 func _sur_son(son: Protocole.Son) -> void:
 	_sons.jouer(son)
+	_passerelle.recevoir_son(son)      # J8 : feu de manœuvre allumé pendant chaque son
 
 
 ## J7 : son de cette fenêtre (réglage local par rôle, user://signaux.cfg) ; défaut : en service pour les fenêtres qui
@@ -1404,6 +1419,7 @@ func ouvrir_accueil() -> void:
 		add_child(_accueil)
 		_accueil.connexion_demandee.connect(_sur_connexion_demandee)
 		_accueil.embarquement_demande.connect(_sur_embarquement)
+		_accueil.rendu_change.connect(func(_niveau: String) -> void: _passerelle.appliquer_rendu())
 	_accueil.ouvrir(_arguments.serveur, _arguments.port_tcp, _arguments.accueil)
 	_accueil.choisir_role(role)
 	if _client.session_etablie():
@@ -1456,22 +1472,21 @@ func _creer_passerelle() -> void:
 	_passerelle.visible = false
 	_carte.add_child(_passerelle)
 	_carte.move_child(_passerelle, 0)
-	_cadre_mini = Panel.new()
+	# J8 : cadre déplaçable et redimensionnable (vue3d/cadre_mini_carte.gd), place gardée ; la mini-carte y glisse
+	# aussi au bouton gauche (le fond se déplace, la vue 3D ne tourne pas).
+	_cadre_mini = CadreMiniCarte.new()
 	_cadre_mini.name = "CadreMiniCarte"
-	_cadre_mini.theme_type_variation = &"Panneau"
 	_cadre_mini.visible = false
-	_cadre_mini.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_carte.add_child(_cadre_mini)
 	_carte.move_child(_cadre_mini, 1)
 	_mini_carte = Carte2D.new()
 	_mini_carte.name = "MiniCarte"
 	_mini_carte.clip_contents = true
-	_mini_carte.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_mini_carte.offset_left = 3.0
-	_mini_carte.offset_top = 3.0
-	_mini_carte.offset_right = -3.0
-	_mini_carte.offset_bottom = -3.0
-	_cadre_mini.add_child(_mini_carte)
+	_mini_carte.glisser_gauche = true
+	_cadre_mini.porter(_mini_carte)
+	_cadre_mini.bouton_suivre.pressed.connect(func() -> void:
+		if not _mini_carte.est_suivi():
+			_mini_carte.basculer_suivi())
 	# Plan des points de vue : enfant de la passerelle (visible avec elle), en bas à gauche.
 	_plan_postes = PlanPostes.new()
 	_plan_postes.name = "PlanPostes"
@@ -1497,6 +1512,8 @@ func _creer_passerelle() -> void:
 				_arguments.site)
 	if _arguments.mini_carte:
 		basculer_mini_carte(true)
+	if not is_nan(_arguments.champ):
+		_passerelle.regler_champ(_arguments.champ)
 
 
 ## Passerelle 3D (vrai) ou carte 2D : la carte garde ses incrustations ; son dessin est masqué sous la vue 3D.
@@ -1540,14 +1557,14 @@ func _carte_active() -> Carte2D:
 	return _mini_carte if mode_passerelle else _carte
 
 
-## Mini-carte : 38 % de la largeur et 45 % de la hauteur de la zone de la carte, en haut à gauche.
+## Mini-carte : place gardée (J8 ; défaut : 38 % de la largeur et 45 % de la hauteur de la zone de la carte, en haut
+## à gauche) ; plan des points de vue en bas à gauche.
 func _placer_mini_carte() -> void:
-	var taille := Vector2(maxf(_carte.size.x * 0.38, 260.0), maxf(_carte.size.y * 0.45, 200.0))
-	_cadre_mini.position = Vector2(12.0, 12.0)
-	_cadre_mini.size = taille
+	_cadre_mini.placer(_carte.size)
 	if _plan_postes != null:
 		_plan_postes.size = PlanPostes.TAILLE
 		_plan_postes.position = Vector2(12.0, _carte.size.y - PlanPostes.TAILLE.y - 60.0)
+		_passerelle.placer_jumelles()
 
 
 ## Images par seconde (moyenne et minimum sur une seconde), pour --mesure-ips.

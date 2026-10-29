@@ -293,3 +293,8 @@ N_phi_prime = -0.0119
 N_vvphi_prime = -0.303
 N_vphiphi_prime = -0.0821
 N_rphiphi_prime = 0.112
+
+[apparence]
+# J8 (0.15.0) : modèle 3D (phileas/navires3d) : gabarit du navire en vraie grandeur, à l'échelle de cette maquette
+# (passerelle estimée à l'échelle de Lpp) ; livrée neutre de bassin d'essais, sans nom ni compagnie.
+gabarit = "ferry_hiroshima"

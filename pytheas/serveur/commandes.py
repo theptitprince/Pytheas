@@ -59,7 +59,8 @@ du transmetteur (« pas », fraction de P_D_max, si l'exercice ne l'y a pas déj
 machine en bar dans ctx["machine"]["air"]). Un navire à pas fixe sans safran nommé ni pièce de la 0.6.0 ni air de
 lancement a exactement la description de la 0.5.0 (mêmes champs, même ordre, mêmes octets), aux ajouts de J4, J12a et
 J7 près (J7 : « feux », feux de navigation d'un navire à passerelle déclarée, et « sifflet » de tout navire :
-`pytheas.serveur.feux_navire`).
+`pytheas.serveur.feux_navire` ; J8 : « apparence », section [apparence] de navire.toml telle quelle, publiée seulement
+quand elle existe : `apparence_navire`).
 
 Les fonctions qui prennent un `navire` lisent ses attributs `modele` (ModeleNavire), `commandes`, `barre_max`,
 `regime_min`, `regime_max`, `donnees` (navire.toml lu) et sa méthode `description()` (NavireExercice).
@@ -437,7 +438,26 @@ def description_navire(navire: NavireExercice) -> dict[str, Any]:
     puissance = puissance_max_ligne(donnees)
     if puissance is not None:            # J7 : jauge de charge du conning
         description["puissance_max"] = puissance
+    apparence = apparence_navire(donnees)
+    if apparence:                        # J8 : livrée du modèle 3D ([apparence] de navire.toml)
+        description["apparence"] = apparence
     return description
+
+
+def apparence_navire(donnees: Mapping[str, Any]) -> dict[str, str | float]:
+    """J8 : section [apparence] de navire.toml, publiée telle quelle dans navires[].apparence (gabarit, livrée, nom
+    peint, compagnie… ; clés lues par phileas/navires3d/livree.gd) : seules les chaînes et les nombres finis sont
+    publiés (le protocole n'en accepte pas d'autres) ; {} sans section."""
+    section = donnees.get("apparence")
+    if not isinstance(section, Mapping):
+        return {}
+    apparence: dict[str, str | float] = {}
+    for cle, valeur in section.items():
+        if isinstance(valeur, str):
+            apparence[str(cle)] = valeur
+        elif isinstance(valeur, (int, float)) and not isinstance(valeur, bool) and math.isfinite(valeur):
+            apparence[str(cle)] = float(valeur)
+    return apparence
 
 
 def puissance_max_ligne(donnees: Mapping[str, Any]) -> float | None:

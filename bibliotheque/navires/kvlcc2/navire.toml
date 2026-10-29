@@ -399,3 +399,28 @@ franc_bord = 9.2               # m, D − T (SIMMAN 2008)
 chateau_arriere = -113.5       # m, façade − 26 m
 chateau_avant = -87.5          # m
 chateau_hauteur = 19.6         # m au-dessus du pont (7 niveaux de 2,8 m)
+
+[apparence]
+# J8 (0.15.0) : livrée du modèle 3D (phileas/navires3d), sans effet sur la physique. Compagnie et nom INVENTÉS (règle 10
+# du cahier : aucun nom, logo ni livrée de compagnie réelle ; recherche du 29/10/2026 : ni « Cassitérides » ni
+# « Cassiteris » ne désignent une compagnie ou un navire connus). Cassitérides : les « îles de l'étain » du voyage de
+# Pythéas. Couleurs : choix de livrée (coque noire, carène rouge, pont vert, château blanc : livrée la plus courante des
+# VLCC). Couleurs en « #rrggbb » ; hauteurs en m au-dessus de la flottaison. Clés : phileas/navires3d/livree.gd.
+gabarit = "petrolier_vlcc"
+nom_peint = "CASSITERIS"
+port_attache = "MARSEILLE"
+compagnie = "Cassitérides Maritime"
+logo = "anneau_iles"
+couleur_coque = "#1c1e21"
+couleur_carene = "#8a2a22"
+ligne_carene = 0.6
+couleur_pont = "#3f6b4a"
+couleur_toit = "#3f6b4a"
+couleur_superstructure = "#f1f1ec"
+couleur_cheminee = "#2e5a6b"
+couleur_cheminee_bande = "#f1f1ec"
+couleur_cheminee_haut = "#151515"
+couleur_logo_fond = "#f1f1ec"
+couleur_logo_1 = "#2e5a6b"
+couleur_logo_2 = "#c06a2b"
+couleur_nom = "#f1f1ec"

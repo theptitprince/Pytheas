@@ -32,9 +32,13 @@ J12a ; coque hors tout centrée sur Lpp, comme la vue 3D) :
   lui (3 a) ; passerelle arrière : sur le mât de la timonerie, 5 m au-dessus du château ;
 - feux de côté aux ailerons (±y_aileron), à la hauteur des yeux de la timonerie (sous les trois quarts de la hauteur
   du feu de mât avant au-dessus de la coque, 2 g) ;
-- feu de poupe à 1 m du tableau, 1,5 m au-dessus du pont ;
-- feu de mouillage avant à 3 m de l'étrave, 6,5 m au-dessus de la coque (au moins 6 m, 2 k) ; arrière à 3 m du
-  tableau, 4,5 m plus bas (2 k), au moins 1 m au-dessus du pont ;
+- feu de poupe à 1 m du tableau, 1,5 m au-dessus du pont arrière ;
+- feu de mouillage avant à 3 m de l'étrave, 6,5 m au-dessus de la coque (au moins 6 m, 2 k) et au moins 1 m au-dessus
+  du pont avant ; arrière à 3 m du tableau, 4,5 m plus bas (2 k), au moins 1 m au-dessus du pont arrière (l'avant est
+  remonté d'autant s'il le faut) ;
+- ponts avant et arrière (J8, 0.15.0) : ceux des plages de manœuvre déclarées, 1,80 m sous leurs yeux (dunette et
+  gaillard du pétrolier, 2,8 m au-dessus de la coque), sinon la coque (franc-bord) ; avant la 0.15.0, le feu de poupe
+  et le feu de mouillage arrière du KVLCC2 tombaient sous sa dunette (question 79) ;
 - colonne de signalisation sur le mât de la timonerie, 2 m en arrière des yeux : le plus bas à 4 m au-dessus du sommet
   du château (au moins 4 m au-dessus de la coque, 2 i ii), 2 m d'écart (2 i ii) ;
 - feu de manœuvre 2 m au-dessus du feu de mât avant (annexe I 12) ;
@@ -57,6 +61,7 @@ import math
 from typing import Any, Mapping
 
 MILLE = 1852.0                 # m
+HAUTEUR_YEUX = 1.8             # m au-dessus du pont (OMI MSC/Circ.982), comme la vue 3D (passerelle_3d.gd)
 
 # Feux, dans l'ordre des bits de l'état : (nom, libellé, couleur, secteur relatif (degrés, de début à fin dans le
 # sens des aiguilles d'une montre ; None : tout l'horizon), portée (milles)). Règles 21 et 22 b (navire de 50 m ou
@@ -98,16 +103,19 @@ def feux_navire(passerelle: Mapping[str, Any] | None, B: float) -> list[dict[str
     else:                                                               # passerelle arrière (pétrolier)
         mat_avant = (etrave - 0.08 * L_OA, hauteur_mini)
         mat_arriere = (chateau_avant - 3.0, max(sommet + 5.0, hauteur_mini + 4.5))
-    mouillage_avant = franc_bord + 6.5
+    # J8 : ponts des plages de manœuvre (yeux à HAUTEUR_YEUX au-dessus du pont), sinon la coque.
+    pont_avant, pont_arriere = (_pont_plage(passerelle.get("plage_avant"), franc_bord),
+                                _pont_plage(passerelle.get("plage_arriere"), franc_bord))
+    mouillage_avant = max(franc_bord + 6.5, pont_avant + 1.0, pont_arriere + 1.0 + 4.5)
     colonne = sommet + 4.0
     positions = {
         "mat_avant": (mat_avant[0], 0.0, mat_avant[1]),
         "mat_arriere": (mat_arriere[0], 0.0, mat_arriere[1]),
         "cote_babord": (x_oeil, -y_aileron, oeil),
         "cote_tribord": (x_oeil, y_aileron, oeil),
-        "poupe": (tableau + 1.0, 0.0, franc_bord + 1.5),
+        "poupe": (tableau + 1.0, 0.0, pont_arriere + 1.5),
         "mouillage_avant": (etrave - 3.0, 0.0, mouillage_avant),
-        "mouillage_arriere": (tableau + 3.0, 0.0, max(mouillage_avant - 4.5, franc_bord + 1.0)),
+        "mouillage_arriere": (tableau + 3.0, 0.0, max(mouillage_avant - 4.5, pont_arriere + 1.0)),
         "rouge_1": (x_oeil - 2.0, 0.0, colonne + 6.0),
         "blanc_2": (x_oeil - 2.0, 0.0, colonne + 4.0),
         "rouge_3": (x_oeil - 2.0, 0.0, colonne + 2.0),
@@ -124,6 +132,14 @@ def feux_navire(passerelle: Mapping[str, Any] | None, B: float) -> list[dict[str
                             "z": round(z, 2), "debut": debut, "fin": debut if secteur is None else fin,
                             "portee": portee * MILLE})
     return description
+
+
+def _pont_plage(plage: Mapping[str, Any] | None, franc_bord: float) -> float:
+    """J8 : hauteur (m au-dessus de la flottaison) du pont d'une plage de manœuvre déclarée (yeux HAUTEUR_YEUX
+    au-dessus), au moins le franc-bord ; le franc-bord sans plage déclarée."""
+    if not isinstance(plage, Mapping):
+        return franc_bord
+    return max(float(plage["hauteur_oeil"]) - HAUTEUR_YEUX, franc_bord)
 
 
 def appliquer_feux(masque: int, feux: Mapping[str, float], noms: tuple[str, ...]) -> int:

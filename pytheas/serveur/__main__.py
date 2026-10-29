@@ -120,8 +120,9 @@ def _arguments(argv: list[str] | None) -> argparse.Namespace:
                            help="J6a : fichier où écrire la clé secrète du poste instructeur (essais ; sinon un "
                                 "dossier temporaire privé avec --instructeur) ; supprimé à l'arrêt")
     analyseur.add_argument("--godot", metavar="CHEMIN", help="J6a : Godot qui ouvre le poste instructeur (développement)")
-    analyseur.add_argument("--rendu", choices=("forward_plus", "compatibilite"),
-                           help="J6a : moteur de rendu du poste instructeur")
+    analyseur.add_argument("--rendu", choices=("compatibilite", "eleve", "forward_plus", "standard"),
+                           help="J6a : moteur de rendu du poste instructeur (J8 : niveaux de rendu de Phileas, "
+                                "pytheas.lanceur.NIVEAUX_RENDU ; forward_plus vaut standard)")
     analyseur.add_argument("--zone", help="zone qui remplace celle du scénario")
     analyseur.add_argument("--ecoute", help="adresse d'écoute (127.0.0.1 par défaut ; 0.0.0.0 : toutes les interfaces)")
     analyseur.add_argument("--port-tcp", type=int, help="port TCP (0 : éphémère ; absent : configuration locale)")

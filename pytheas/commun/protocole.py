@@ -531,6 +531,22 @@ def _table_de_nombres(non_vide: bool) -> Lecteur:
     return lire
 
 
+def _apparence(valeur: Any, lieu: str) -> dict[str, str | float]:
+    """J8 : table libre nom → chaîne ou nombre fini (navires[].apparence) : toutes les entrées sont gardées, les nombres
+    sous leur forme canonique."""
+    if not isinstance(valeur, dict):
+        raise _defaut(lieu, "objet attendu")
+    lus: dict[str, str | float] = {}
+    for nom, element in valeur.items():
+        if isinstance(element, str):
+            lus[nom] = element
+        elif est_nombre(element):
+            lus[nom] = _flottant(element)
+        else:
+            raise _defaut(f"{lieu}.{nom}", "chaîne ou nombre fini attendu")
+    return lus
+
+
 def _protocole(valeur: Any, lieu: str) -> float:
     # Motif repris dans le refus du serveur : la valeur du client y est citée sans être parcourue (_citer).
     if not est_nombre(valeur) or valeur != PROTOCOLE:
@@ -800,6 +816,8 @@ _SCHEMA_DESCRIPTION_NAVIRE = {
                                  "portee": (_nombre_positif, _OBLIGATOIRE)})), None),
     # J7 : puissance maximale d'une ligne d'arbres (kW ; null : non donnée), jauge de charge du conning.
     "puissance_max": (_ou_null(_nombre_positif), None),
+    # J8 : apparence du modèle 3D (section [apparence] de navire.toml, telle quelle : gabarit, livrée, nom peint…).
+    "apparence": (_apparence, {}),
 }
 
 # Schéma de chaque type de message (hors "type") et contraintes entre ses champs.
