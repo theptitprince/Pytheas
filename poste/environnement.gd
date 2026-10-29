@@ -32,6 +32,9 @@
 # Visibilité (J12a, 0.11.0) : visibilité météorologique en milles, réglée par − et + sur la grille VISIBILITES_MILLES
 # (de la brume très épaisse à 50 milles), envoyée seule (champ visibilite du message) ; même rampe de 60 s sur le
 # serveur ; elle ne sert qu'aux vues (passerelle 3D : brume, portée des feux).
+# Météo visuelle (0.15.1) : couverture du ciel en octas (− et + d'un octa, 0 à 8/8) et pluie (aucune, faible, modérée,
+# forte : 0, 0,3, 0,6, 1), envoyées ensemble (champs nuages et pluie du message environnement, 0 à 1) ; même rampe de
+# 60 s ; affichage seul (ciel, mer, pluie des vues), la pluie ne réduit pas la visibilité d'elle-même.
 class_name Environnement
 extends HBoxContainer
 
@@ -56,6 +59,10 @@ const TOLERANCE_GRILLE := 1e-6
 const TOLERANCE_BORNAGE := 1e-3
 ## J12a : grille des visibilités proposées (milles), dans les bornes du serveur (Protocole.VISIBILITE_MIN et MAX).
 const VISIBILITES_MILLES: Array[float] = [0.05, 0.1, 0.25, 0.5, 1.0, 2.0, 3.0, 5.0, 10.0, 20.0, 50.0]
+## 0.15.1 : intensités de pluie proposées (contrat de la 0.15.1) et leurs noms ; octas de la couverture du ciel.
+const PLUIES: Array[float] = [0.0, 0.3, 0.6, 1.0]
+const NOMS_PLUIES: Array[String] = ["aucune", "faible", "modérée", "forte"]
+const OCTAS := 8.0
 
 ## Fichier des réglages du panneau (les essais en prennent un autre avant de monter le poste).
 static var fichier_reglages := "user://environnement.cfg"
@@ -73,9 +80,12 @@ var _vent_force := 0.0                 # nœuds
 var _courant_direction := 0.0          # degrés vrais, vers où il porte, [0, 360[
 var _courant_vitesse := 0.0            # nœuds
 var _visibilite := Protocole.VISIBILITE_DEFAUT / Unites.METRES_PAR_MILLE   # milles (J12a)
+var _nuages := Protocole.NUAGES_DEFAUT  # 0.15.1 : couverture du ciel (0 à 1)
+var _pluie := Protocole.PLUIE_DEFAUT    # 0.15.1 : intensité de la pluie (0 à 1)
 var _vent_a_envoyer := false
 var _courant_a_envoyer := false
 var _visibilite_a_envoyer := false
+var _meteo_a_envoyer := false
 var _prochain_envoi_ms := 0
 var _derniere_action_ms := -1000000
 var _dernier_id := -1                  # dernier message environnement envoyé
@@ -96,6 +106,8 @@ var _texte_vent_force: Label
 var _texte_courant_direction: Label
 var _texte_courant_vitesse: Label
 var _texte_visibilite: Label
+var _texte_nuages: Label
+var _texte_pluie: Label
 var _boutons: Array[Button] = []
 var _bouton_calme: Button
 var _texte_statut: Label
@@ -135,6 +147,11 @@ func _ready() -> void:
 	var visibilite := _case(colonne)
 	_texte_visibilite = _ligne_reglage(visibilite, "Portée", visibilite_suivante)
 	visibilite.add_child(_etiquette("Météorologique, brume de la passerelle 3D", &"Legende"))
+	colonne.add_child(_titre("MÉTÉO", ""))
+	var meteo := _case(colonne)
+	_texte_nuages = _ligne_reglage(meteo, "Nuages", nuages_suivants)
+	_texte_pluie = _ligne_reglage(meteo, "Pluie", pluie_suivante)
+	meteo.add_child(_etiquette("Ciel et pluie des vues (affichage seul)", &"Legende"))
 	_bouton_calme = _bouton("Calme : vent et courant nuls")
 	_bouton_calme.pressed.connect(calme)
 	colonne.add_child(_bouton_calme)
@@ -150,7 +167,7 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	if (_vent_a_envoyer or _courant_a_envoyer or _visibilite_a_envoyer) and Time.get_ticks_msec() >= _prochain_envoi_ms:
+	if _a_envoyer() and Time.get_ticks_msec() >= _prochain_envoi_ms:
 		_envoyer()
 
 
@@ -243,6 +260,9 @@ func recevoir_accuse(accuse: Protocole.Accuse) -> void:
 		var milles := retenu.visibilite / Unites.METRES_PAR_MILLE
 		borne = borne or absf(milles - _visibilite) > TOLERANCE_BORNAGE
 		_visibilite = milles
+	if not _meteo_a_envoyer:
+		_nuages = retenu.nuages
+		_pluie = retenu.pluie
 	_avis = "Valeurs bornées par le serveur." if borne else ""
 	_rafraichir()
 
@@ -311,6 +331,55 @@ func visibilite_suivante(sens: int) -> void:
 	_action()
 
 
+## 0.15.1 : couverture du ciel, un octa de plus (sens > 0) ou de moins, de 0 à 8/8.
+func nuages_suivants(sens: int) -> void:
+	if not reglable():
+		return
+	var octas := clampf(valeur_voisine(_nuages * OCTAS, 1.0, sens), 0.0, OCTAS)
+	if octas / OCTAS == _nuages:
+		return
+	_nuages = octas / OCTAS
+	_meteo_a_envoyer = true
+	_action()
+
+
+## 0.15.1 : pluie, intensité suivante (sens > 0) ou précédente de PLUIES.
+func pluie_suivante(sens: int) -> void:
+	if not reglable():
+		return
+	var nouvelle := _pluie
+	if sens > 0:
+		for valeur in PLUIES:
+			if valeur > _pluie + TOLERANCE_GRILLE:
+				nouvelle = valeur
+				break
+	elif sens < 0:
+		for k in range(PLUIES.size() - 1, -1, -1):
+			if PLUIES[k] < _pluie - TOLERANCE_GRILLE:
+				nouvelle = PLUIES[k]
+				break
+	if nouvelle == _pluie:
+		return
+	_pluie = nouvelle
+	_meteo_a_envoyer = true
+	_action()
+
+
+## 0.15.1 : couverture du ciel en clair : « 3/8 », « 3,2/8 » hors de la grille des octas.
+static func texte_nuages(nuages: float) -> String:
+	var octas := nuages * OCTAS
+	return "%s/8" % Unites.nombre(octas, 0 if is_equal_approx(octas, roundf(octas)) else 1)
+
+
+## 0.15.1 : pluie en clair : nom de l'intensité la plus proche de PLUIES.
+static func texte_pluie(pluie: float) -> String:
+	var meilleur := 0
+	for k in PLUIES.size():
+		if absf(PLUIES[k] - pluie) < absf(PLUIES[meilleur] - pluie):
+			meilleur = k
+	return NOMS_PLUIES[meilleur]
+
+
 ## Visibilité voisine (milles) sur la grille VISIBILITES_MILLES ; une valeur hors grille va à la voisine dans ce sens.
 static func visibilite_voisine(milles: float, sens: int) -> float:
 	if sens > 0:
@@ -360,10 +429,11 @@ func charger_reglages() -> void:
 	_appliquer_ouverture()
 
 
-## Valeurs voulues (degrés, nœuds, milles) : [direction du vent, force du vent, direction du courant, vitesse du
-## courant, visibilité].
+## Valeurs voulues (degrés, nœuds, milles, 0 à 1) : [direction du vent, force du vent, direction du courant, vitesse
+## du courant, visibilité, nuages, pluie].
 func valeurs() -> PackedFloat64Array:
-	return PackedFloat64Array([_vent_direction, _vent_force, _courant_direction, _courant_vitesse, _visibilite])
+	return PackedFloat64Array([_vent_direction, _vent_force, _courant_direction, _courant_vitesse, _visibilite,
+			_nuages, _pluie])
 
 
 # --- Grille et textes ---------------------------------------------------------------------------------------
@@ -454,12 +524,15 @@ func _envoyer() -> void:
 		courant = Protocole.Fluide.new(_courant_vitesse * Unites.METRES_PAR_SECONDE_PAR_NOEUD,
 				deg_to_rad(_courant_direction))
 	var visibilite := _visibilite * Unites.METRES_PAR_MILLE if _visibilite_a_envoyer else NAN
+	var nuages := _nuages if _meteo_a_envoyer else NAN
+	var pluie := _pluie if _meteo_a_envoyer else NAN
 	_vent_a_envoyer = false
 	_courant_a_envoyer = false
 	_visibilite_a_envoyer = false
+	_meteo_a_envoyer = false
 	if client == null:
 		return
-	var id := client.regler_environnement(vent, courant, visibilite)
+	var id := client.regler_environnement(vent, courant, visibilite, nuages, pluie)
 	if id >= 0:
 		_dernier_id = id
 		_id_en_attente = id
@@ -471,7 +544,7 @@ func _envoyer() -> void:
 ## aucune action locale depuis DELAI_SYNCHRONISATION s, simulation en marche, et au moins un pas calculé depuis
 ## la dernière action et depuis la dernière pause (les réglages reçus entre-temps sont alors appliqués).
 func _reglages_publies_a_jour(etat: Protocole.Etat) -> bool:
-	return not _vent_a_envoyer and not _courant_a_envoyer and not _visibilite_a_envoyer and _id_en_attente < 0 \
+	return not _a_envoyer() and _id_en_attente < 0 \
 			and Time.get_ticks_msec() - _derniere_action_ms > DELAI_SYNCHRONISATION * 1000.0 \
 			and not etat.pause and etat.pas > _pas_derniere_action and etat.pas > _pas_pause
 
@@ -484,6 +557,7 @@ static func _valeurs_publiees(reglages: Protocole.ReglagesEnvironnement) -> Pack
 	for fluide: Protocole.Fluide in [reglages.vent, reglages.courant]:
 		valeurs.append_array([fluide.vitesse, fluide.direction] if fluide != null else [NAN, NAN])
 	valeurs.append(reglages.visibilite)
+	valeurs.append_array([reglages.nuages, reglages.pluie])
 	return valeurs
 
 
@@ -499,10 +573,20 @@ func _reprendre(reglages: Protocole.ReglagesEnvironnement) -> bool:
 		_courant_vitesse = Unites.noeuds(reglages.courant.vitesse)
 	if not is_nan(reglages.visibilite):
 		_visibilite = reglages.visibilite / Unites.METRES_PAR_MILLE
+	if not is_nan(reglages.nuages):
+		_nuages = reglages.nuages
+	if not is_nan(reglages.pluie):
+		_pluie = reglages.pluie
 	var apres := valeurs()
 	return _ecart_angle(apres[0], avant[0]) > TOLERANCE_BORNAGE or absf(apres[1] - avant[1]) > TOLERANCE_BORNAGE \
 			or _ecart_angle(apres[2], avant[2]) > TOLERANCE_BORNAGE or absf(apres[3] - avant[3]) > TOLERANCE_BORNAGE \
-			or absf(apres[4] - avant[4]) > TOLERANCE_BORNAGE
+			or absf(apres[4] - avant[4]) > TOLERANCE_BORNAGE or absf(apres[5] - avant[5]) > TOLERANCE_BORNAGE \
+			or absf(apres[6] - avant[6]) > TOLERANCE_BORNAGE
+
+
+## 0.15.1 : un réglage attend d'être envoyé.
+func _a_envoyer() -> bool:
+	return _vent_a_envoyer or _courant_a_envoyer or _visibilite_a_envoyer or _meteo_a_envoyer
 
 
 ## Nouvelle session ou fin de session : rien à envoyer, réglages publiés repris au premier état ; les pas
@@ -512,6 +596,7 @@ func _oublier_session() -> void:
 	_vent_a_envoyer = false
 	_courant_a_envoyer = false
 	_visibilite_a_envoyer = false
+	_meteo_a_envoyer = false
 	_dernier_id = -1
 	_id_en_attente = -1
 	_dernier_pas = -1
@@ -555,8 +640,10 @@ func _rafraichir() -> void:
 	_ecrire(_texte_courant_direction, texte_direction(_courant_direction) if connu else "---°")
 	_ecrire(_texte_courant_vitesse, texte_noeuds(_courant_vitesse, 1) if connu else "--- nd")
 	_ecrire(_texte_visibilite, texte_visibilite(_visibilite) if connu else "--- M")
+	_ecrire(_texte_nuages, texte_nuages(_nuages) if connu else "---")
+	_ecrire(_texte_pluie, texte_pluie(_pluie) if connu else "---")
 	for etiquette: Label in [_texte_vent_direction, _texte_vent_force, _texte_courant_direction, _texte_courant_vitesse,
-			_texte_visibilite]:
+			_texte_visibilite, _texte_nuages, _texte_pluie]:
 		_colorer(etiquette, Habillage.TEXTE_FORT if connu else Habillage.TEXTE_ATTENUE)
 	var permis := reglable()
 	for bouton in _boutons:
@@ -565,7 +652,7 @@ func _rafraichir() -> void:
 	var couleur := Habillage.TEXTE_ATTENUE
 	if not _actif:
 		texte = "Hors session."
-	elif _vent_a_envoyer or _courant_a_envoyer or _visibilite_a_envoyer or _id_en_attente >= 0:
+	elif _a_envoyer() or _id_en_attente >= 0:
 		texte = "Envoi au serveur…"
 	elif not _avis.is_empty():
 		texte = _avis

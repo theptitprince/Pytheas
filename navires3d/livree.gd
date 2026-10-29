@@ -1,55 +1,83 @@
-# ETDEL © 2026 — livrée d'un navire 3D : couleurs, nom peint, port d'attache, compagnie et logo (dessiné par le code)
+# ETDEL © 2026 — livrée d'un navire 3D : couleurs de la coque, des superstructures, des ponts et de la cheminée
 #
 # L'apparence vient de la section [apparence] de navire.toml, transmise par le serveur (message navires, champ
 # `apparence`, objet de chaînes et de nombres ; voir docs/recherches/j8_navires_3d.md § 4). Sans apparence, une livrée
-# neutre du gabarit, sans nom ni compagnie. Compagnies et noms : inventés, sans rapport avec une marque réelle (règle 10
-# du cahier) ; couleurs : choix de livrée, pas des données.
+# neutre du gabarit. Aucun nom de navire ni de compagnie, aucun port d'attache, aucun logo (0.15.1, demande d'ETDEL :
+# « ça ne rend pas bien ») : seules les couleurs restent ; la cheminée est peinte aux couleurs de la livrée, sans dessin.
+# Couleurs : choix de livrée, pas des données (règle 10 du cahier : aucune livrée de compagnie réelle).
 #
-# Clés reconnues (toutes facultatives) : gabarit, nom_peint, port_attache, compagnie, inscription_coque, logo
-# (« soleil_vagues », « anneau_iles », "" : aucun), couleur_coque, couleur_carene, couleur_haut_coque, couleur_bande,
-# couleur_superstructure, couleur_toit, couleur_pont, couleur_cheminee, couleur_cheminee_haut, couleur_cheminee_bande,
-# couleur_logo_fond, couleur_logo_1, couleur_logo_2, couleur_nom, couleur_inscription (« #rrggbb »), limite_coque_ar,
-# limite_coque_av, ligne_carene, bande_epaisseur (m). Une clé inconnue est ignorée ; une couleur illisible garde le
-# défaut.
+# Clés reconnues (toutes facultatives) : gabarit, couleur_coque, couleur_carene, couleur_haut_coque, couleur_bande,
+# couleur_liseret, couleur_superstructure, couleur_bandeau, couleur_toit, couleur_pont, couleur_cheminee,
+# couleur_cheminee_haut, couleur_cheminee_bande (« #rrggbb »), limite_coque_ar, limite_coque_av, ligne_carene,
+# bande_epaisseur, liseret (filet au-dessus de l'antisalissure), bandeau_bas, bandeau_haut (bandeau des superstructures,
+# vitrages compris) (m), salissure (0 à 1 : salissures légères des bordés et des murs ; défaut 0,5), vagues (1 : rubans
+# ondulés sur les flancs, vagues_livree.gdshaderinc), vagues_a_debut, vagues_a_fin, vagues_a_bas, vagues_a_haut, et de
+# même pour les groupes b et c (m), vagues_a_epaisseur, vagues_b_epaisseur, vagues_c_epaisseur (multiplicateurs),
+# couleur_vague_1 à 3 (groupes a et b), couleur_vague_c_1 à 3 (groupe c). Une clé inconnue
+# est ignorée (les clés de la 0.15.0 — nom_peint, port_attache, compagnie, inscription_coque, logo, couleur_logo_*, couleur_nom,
+# couleur_inscription — le sont donc aussi) ; une couleur illisible garde le défaut.
 extends RefCounted
 
-const LOGOS: Array[String] = ["soleil_vagues", "anneau_iles"]
-const TAILLE_LOGO := 256
-
 var gabarit := ""
-var nom_peint := ""
-var port_attache := ""
-var compagnie := ""
-var inscription_coque := ""
-var logo := ""
 var coque := Color(0.09, 0.09, 0.1)
 var carene := Color(0.48, 0.12, 0.09)
 var haut_coque := Color(0.09, 0.09, 0.1)
 var bande := Color(0.1, 0.55, 0.62)
+var liseret_couleur := Color(0.95, 0.95, 0.93)
+var bandeau := Color(0.09, 0.15, 0.29)
 var superstructure := Color(0.93, 0.93, 0.9)
 var toit := Color(0.62, 0.63, 0.6)
 var pont := Color(0.42, 0.44, 0.42)
 var cheminee := Color(0.85, 0.85, 0.82)
 var cheminee_haut := Color(0.08, 0.08, 0.08)
 var cheminee_bande := Color(0.85, 0.85, 0.82)
-var logo_fond := Color(0.97, 0.97, 0.95)
-var logo_1 := Color(0.9, 0.45, 0.1)
-var logo_2 := Color(0.1, 0.55, 0.62)
-var nom := Color(0.97, 0.97, 0.95)
-var inscription := Color(0.97, 0.97, 0.95)
 var limite_coque_ar := 1000.0     # m au-dessus de la flottaison : haut de la couleur de coque (1000 : tout le bordé)
 var limite_coque_av := 1000.0
 var ligne_carene := 0.5           # m au-dessus de la flottaison : haut de l'antisalissure
 var bande_epaisseur := 0.0        # m ; 0 : pas de bande
+var liseret := 0.0                # m ; 0 : pas de filet au-dessus de l'antisalissure
+var bandeau_bas := -1.0           # m au-dessus de la flottaison ; bandeau_haut <= bandeau_bas : pas de bandeau
+var bandeau_haut := -1.0
+var salissure := 0.5
+var vagues := 0.0
+var vagues_x := Vector4.ZERO      # début et fin du groupe A, puis du groupe B (m, x navire)
+var vagues_z := Vector4.ZERO      # bas et haut du groupe A, puis du groupe B (m au-dessus de la flottaison)
+var couleur_vague_1 := Color(0.36, 0.72, 0.28)
+var couleur_vague_2 := Color(0.18, 0.55, 0.24)
+var couleur_vague_3 := Color(0.62, 0.8, 0.35)
+var vagues_c := Vector4.ZERO      # groupe C : début, fin, bas, haut (m)
+var vagues_epaisseur := Vector3.ONE
+var couleur_vague_c_1 := Color(0.1, 0.24, 0.6)
+var couleur_vague_c_2 := Color(0.06, 0.15, 0.4)
+var couleur_vague_c_3 := Color(0.2, 0.42, 0.78)
 
 
-## Livrée neutre d'un gabarit (aucun nom, aucune compagnie), puis l'apparence publiée par-dessus.
-static func depuis(apparence: Dictionary, gabarit_navire: String) -> RefCounted:
+## Livrée neutre d'un gabarit, puis l'apparence publiée par-dessus.
+## Livrées nommées (0.15.1, préparé pour les navires non joués d'un même modèle) : les clés de [apparence] forment la
+## livrée par défaut ; une table [apparence.livrees.<nom>] de navire.toml ne porte que les clés qui en diffèrent, et
+## nom_livree l'applique par-dessus (nom inconnu ou "" : livrée par défaut). Aucune livrée nommée n'est encore
+## déclarée ; le message navires ne transmet pas encore les tables imbriquées (à ouvrir au protocole le jour où elles
+## serviront).
+static func depuis(apparence: Dictionary, gabarit_navire: String, nom_livree := "") -> RefCounted:
 	var l: RefCounted = load("res://navires3d/livree.gd").new()
 	l.gabarit = gabarit_navire
 	l._defauts(gabarit_navire)
 	l._appliquer(apparence)
+	var livrees: Variant = apparence.get("livrees", {})
+	if not nom_livree.is_empty() and livrees is Dictionary and (livrees as Dictionary).get(nom_livree) is Dictionary:
+		l._appliquer((livrees as Dictionary)[nom_livree])
 	return l
+
+
+## Noms des livrées nommées de l'apparence (sans la livrée par défaut).
+static func noms_livrees(apparence: Dictionary) -> PackedStringArray:
+	var noms := PackedStringArray()
+	var livrees: Variant = apparence.get("livrees", {})
+	if livrees is Dictionary:
+		for nom: Variant in (livrees as Dictionary):
+			if (livrees as Dictionary)[nom] is Dictionary:
+				noms.append(str(nom))
+	return noms
 
 
 func _defauts(g: String) -> void:
@@ -72,86 +100,37 @@ func _defauts(g: String) -> void:
 
 
 func _appliquer(a: Dictionary) -> void:
-	for cle: String in ["gabarit", "nom_peint", "port_attache", "compagnie", "inscription_coque", "logo"]:
-		if a.has(cle) and a[cle] is String:
-			set(cle, a[cle])
+	if a.has("gabarit") and a["gabarit"] is String:
+		gabarit = a["gabarit"]
 	var couleurs := {"couleur_coque": "coque", "couleur_carene": "carene", "couleur_haut_coque": "haut_coque",
 			"couleur_bande": "bande", "couleur_superstructure": "superstructure", "couleur_toit": "toit",
 			"couleur_pont": "pont", "couleur_cheminee": "cheminee", "couleur_cheminee_haut": "cheminee_haut",
-			"couleur_cheminee_bande": "cheminee_bande", "couleur_logo_fond": "logo_fond", "couleur_logo_1": "logo_1",
-			"couleur_logo_2": "logo_2", "couleur_nom": "nom", "couleur_inscription": "inscription"}
+			"couleur_cheminee_bande": "cheminee_bande", "couleur_liseret": "liseret_couleur",
+			"couleur_bandeau": "bandeau", "couleur_vague_1": "couleur_vague_1",
+			"couleur_vague_2": "couleur_vague_2", "couleur_vague_3": "couleur_vague_3",
+			"couleur_vague_c_1": "couleur_vague_c_1", "couleur_vague_c_2": "couleur_vague_c_2",
+			"couleur_vague_c_3": "couleur_vague_c_3"}
 	for cle: String in couleurs:
 		if a.has(cle) and a[cle] is String and Color.html_is_valid(a[cle]):
 			set(couleurs[cle], Color.html(a[cle]))
-	for cle: String in ["limite_coque_ar", "limite_coque_av", "ligne_carene", "bande_epaisseur"]:
+	for cle: String in ["limite_coque_ar", "limite_coque_av", "ligne_carene", "bande_epaisseur", "liseret",
+			"bandeau_bas", "bandeau_haut", "salissure"]:
 		if a.has(cle) and (a[cle] is float or a[cle] is int):
 			set(cle, float(a[cle]))
-
-
-# --- Logos -------------------------------------------------------------------------------------------------------
-
-## Image du logo (TAILLE_LOGO² pixels, fond transparent hors du disque) ; null sans logo connu.
-func image_logo() -> Image:
-	if not LOGOS.has(logo):
-		return null
-	var image := Image.create(TAILLE_LOGO, TAILLE_LOGO, false, Image.FORMAT_RGBA8)
-	var n := TAILLE_LOGO
-	for j in n:
-		for i in n:
-			# Suréchantillonnage 2 × 2 : bords nets sans escalier.
-			var somme := Color(0.0, 0.0, 0.0, 0.0)
-			for k in 4:
-				var u := (i + 0.25 + 0.5 * (k % 2)) / n
-				var w := (j + 0.25 + 0.5 * (k / 2)) / n
-				var c := _logo_point(u, w)
-				somme += Color(c.r * c.a, c.g * c.a, c.b * c.a, c.a)
-			if somme.a > 0.0:
-				image.set_pixel(i, j, Color(somme.r / somme.a, somme.g / somme.a, somme.b / somme.a, somme.a / 4.0))
-	image.generate_mipmaps()
-	return image
-
-
-## Couleur du logo au point (u, w) de [0, 1]² (w vers le bas) ; alpha nul hors du disque.
-func _logo_point(u: float, w: float) -> Color:
-	var x := u - 0.5
-	var y := w - 0.5
-	var r := sqrt(x * x + y * y)
-	if r > 0.48:
-		return Color(0, 0, 0, 0)
-	if r > 0.445:
-		return logo_2                                    # liseré du disque
-	match logo:
-		"soleil_vagues":
-			# Soleil levant (demi-disque) au-dessus de trois vagues.
-			var ondulation := 0.022 * sin((u - 0.5) * TAU * 2.5)
-			for k in 3:
-				var centre := 0.62 + 0.095 * k + ondulation
-				if absf(w - centre) < 0.028:
-					return logo_2
-			var sx := x
-			var sy := w - 0.585
-			var rs := sqrt(sx * sx + sy * sy)
-			if sy < 0.0 and rs < 0.22:
-				return logo_1
-			# Rayons : secteurs autour du soleil.
-			if sy < -0.01 and rs > 0.25 and rs < 0.34:
-				var angle := atan2(-sy, sx)
-				if fposmod(angle * 9.0 / PI + 0.5, 2.0) < 0.85:
-					return logo_1
-			return logo_fond
-		"anneau_iles":
-			# Anneau ouvert vers l'avant (un « C »), trois îles dans l'ouverture.
-			var angle := atan2(y, x)
-			if r > 0.25 and r < 0.36 and absf(angle) > 0.75:
-				return logo_1
-			for centre: Vector2 in [Vector2(0.16, -0.1), Vector2(0.27, 0.02), Vector2(0.15, 0.12)]:
-				if Vector2(x, y).distance_to(centre) < 0.052:
-					return logo_2
-			return logo_fond
-	return logo_fond
-
-
-## Texture du logo (null sans logo).
-func texture_logo() -> Texture2D:
-	var image := image_logo()
-	return ImageTexture.create_from_image(image) if image != null else null
+	if a.get("vagues") is float or a.get("vagues") is int:
+		vagues = float(a["vagues"])
+	var cles_x := ["vagues_a_debut", "vagues_a_fin", "vagues_b_debut", "vagues_b_fin"]
+	var cles_z := ["vagues_a_bas", "vagues_a_haut", "vagues_b_bas", "vagues_b_haut"]
+	for i in 4:
+		if a.get(cles_x[i]) is float or a.get(cles_x[i]) is int:
+			vagues_x[i] = float(a[cles_x[i]])
+		if a.get(cles_z[i]) is float or a.get(cles_z[i]) is int:
+			vagues_z[i] = float(a[cles_z[i]])
+	var cles_c := ["vagues_c_debut", "vagues_c_fin", "vagues_c_bas", "vagues_c_haut"]
+	for i in 4:
+		if a.get(cles_c[i]) is float or a.get(cles_c[i]) is int:
+			vagues_c[i] = float(a[cles_c[i]])
+	var cles_e := ["vagues_a_epaisseur", "vagues_b_epaisseur", "vagues_c_epaisseur"]
+	for i in 3:
+		if a.get(cles_e[i]) is float or a.get(cles_e[i]) is int:
+			vagues_epaisseur[i] = float(a[cles_e[i]])

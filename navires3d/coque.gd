@@ -8,8 +8,8 @@
 # Demi-largeur :
 # - corps parallèle entre x_epaule_ar et x_epaule_av : B/2 ; bouchain circulaire de rayon `rayon_bouchain` ;
 # - entrée (vers l'avant) : facteur (1 − t^p)^q, t de l'épaule (0) à l'étrave (1) ; p croît avec la hauteur (lignes
-#   d'eau fines en bas, pleines et évasées au livet), q règle la finesse (0,5 : ellipse, avant de pétrolier ; 1 : avant
-#   fin) ;
+#   d'eau fines en bas, pleines et évasées au livet ; linéairement, ou comme une puissance `exposant_hauteur` de la
+#   hauteur relative), q règle la finesse (0,5 : ellipse, avant de pétrolier ; 1 : avant fin) ;
 # - sortie (vers l'arrière) : facteur 1 → fraction du tableau, en t^p_ar ; sous le tableau, la carène se resserre vers
 #   l'étambot (voûte) ;
 # - le bouchain s'ouvre vers les extrémités (rayon croissant) : sections en V à l'avant et à l'arrière ;
@@ -46,6 +46,7 @@ var x_tonture_ar := 0.0
 var gaillard := {}               # {x, dh} : pont relevé de dh à l'avant de x
 var dunette := {}                # {x, dh} : pont relevé de dh à l'arrière de x
 var evasement := 0.0             # m : largeur gagnée au livet à l'avant (dévers des ferries), en plus de B/2·f
+var exposant_hauteur := 1.0      # variation de p_av avec la hauteur relative h/creux (1 : linéaire ; 2 : en carré)
 
 
 func _init(forme: Dictionary) -> void:
@@ -111,7 +112,7 @@ func demi_largeur_quille(x: float, h: float) -> float:
 	var bout := 0.0                       # 0 au corps parallèle, 1 aux extrémités
 	if x > x_epaule_av:
 		var t := clampf((x - x_epaule_av) / maxf(xs - x_epaule_av, 0.1), 0.0, 1.0)
-		var pv := lerpf(p_av_bas, p_av_haut, clampf(h / profondeur, 0.0, 1.0))
+		var pv := lerpf(p_av_bas, p_av_haut, pow(clampf(h / profondeur, 0.0, 1.0), exposant_hauteur))
 		f = pow(maxf(1.0 - pow(t, pv), 0.0), q_av)
 		bout = t
 		# Dévers : au-dessus de la flottaison, la coque s'évase vers le livet sur l'avant.

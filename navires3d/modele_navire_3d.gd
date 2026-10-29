@@ -7,11 +7,18 @@
 # des aiguilles d'une montre) est lu depuis l'œil, dans le repère du navire.
 # Feu de manœuvre (RIPAM, règle 34 b) : allumé seulement pendant les sons du sifflet quand son interrupteur (bit) est
 # mis : `signal_sonore(true/false)` au début et à la fin de chaque son.
+# Marques de jour (RIPAM, annexe I § 6 ; 0.15.1) : `regler_marques("BLB")`, lettres de haut en bas (B boule, L losange
+# ou bicône, C cylindre, H cône pointe en haut, V cône pointe en bas ; autre lettre ignorée), formes noires hissées en
+# ligne verticale sur la drisse du mât avant (navire_3d.gd, _drisse_marques) : boule et cônes de 0,6 m de diamètre,
+# cônes aussi hauts que larges, cylindre deux fois plus haut que large, losange de deux cônes base contre base ; 1,5 m
+# entre deux marques, sauf les deux cônes de la pêche (« VH ») réunis par la pointe (règle 26) ; minimums
+# réglementaires pour un navire de 20 m et plus.
 extends Node3D
 
 const Feux := preload("res://socle/feux.gd")
 const Protocole := preload("res://reseau/protocole.gd")
 const Coque := preload("res://navires3d/coque.gd")
+const Atelier := preload("res://navires3d/atelier.gd")
 
 const TAILLE_FEU_PX := 9.0              # px, comme les feux du décor (passerelle_3d.gd)
 ## m : œil plus près d'un feu que cette distance (feu de côté vu de son aileron) : point lumineux masqué.
@@ -20,6 +27,8 @@ const DISTANCE_MASQUE := 3.0
 ## mouillage se voit de quelques milles par nuit claire).
 const PORTEE_PROJECTEUR := 3704.0
 const COULEUR_PROJECTEUR := Color(1.0, 0.88, 0.66)
+const LETTRES_MARQUES := "BLCHV"
+const COULEUR_MARQUES := Color(0.03, 0.03, 0.03)    # noir (RIPAM, annexe I § 6 a)
 
 var gabarit := ""
 var description: Protocole.DescriptionNavire = null
@@ -38,6 +47,17 @@ var feux: Array[Dictionary] = []
 var materiaux := {}
 var projecteurs: Array[OmniLight3D] = []
 var triangles := 0
+## Drisse des marques de jour (repère navire) : {x, y, haut (haut de la première marque), z_vergue, diametre, ecart,
+## x_mat, y_mat} ; {} : pas de mât, pas de marques.
+var drisse_marques := {}
+## Marques hissées (chaîne publiée, lettres retenues) et leur place : {lettre, centre (Vector3, repère navire), haut, bas,
+## diametre}, de haut en bas.
+var marques := ""
+var marques_posees: Array[Dictionary] = []
+## Registre des pièces de l'atelier (option « registre » de Navire3D.construire, essais de cohérence seulement ; vide en
+## service) : {nom, primitive, min, max (repère navire), materiau, detail} (atelier.gd).
+var pieces: Array[Dictionary] = []
+var _noeud_marques: Node3D = null
 
 
 ## Feux allumés (entier de l'état : bit i = feu i de la description).
@@ -124,3 +144,60 @@ func position_locale_feu(i: int) -> Vector3:
 ## m au-dessus de la flottaison : pont exposé à l'abscisse x (livet, gaillard et dunette compris).
 func hauteur_pont(x: float) -> float:
 	return coque.hauteur_pont(x) if coque != null else 0.0
+
+
+## Marques de jour hissées (chaîne publiée ; "" : aucune). Reconstruit les formes seulement si la chaîne change.
+func regler_marques(chaine: String) -> void:
+	var retenues := ""
+	for lettre in chaine.to_upper():
+		if LETTRES_MARQUES.contains(lettre):
+			retenues += lettre
+	if retenues == marques and (_noeud_marques != null or retenues.is_empty()):
+		return
+	marques = retenues
+	marques_posees.clear()
+	if _noeud_marques != null:
+		remove_child(_noeud_marques)
+		_noeud_marques.free()
+		_noeud_marques = null
+	if marques.is_empty() or drisse_marques.is_empty():
+		return
+	var d := float(drisse_marques["diametre"])
+	var r := 0.5 * d
+	var x := float(drisse_marques["x"])
+	var y := float(drisse_marques["y"])
+	var z := float(drisse_marques["haut"])
+	var a := Atelier.new()
+	a.finesse = [0.5, 1.0, 1.5][clampi(niveau_rendu, 0, 2)]
+	a.regler(COULEUR_MARQUES, "peinture", Atelier.DETAIL_MOYEN)
+	var precedente := ""
+	for lettre in marques:
+		if not precedente.is_empty():
+			# Deux cônes de la pêche réunis par la pointe (règle 26) ; sinon 1,5 m entre deux marques.
+			z -= 0.0 if (precedente == "V" and lettre == "H") else float(drisse_marques["ecart"])
+		var h := 2.0 * d if lettre in ["C", "L"] else d
+		var haut := z
+		var bas := z - h
+		match lettre:
+			"B":
+				a.ellipsoide(Vector3(x, y, bas + r), Vector3(r, r, r), 16, 8)
+			"C":
+				a.cylindre(Vector3(x, y, bas), Vector3(x, y, haut), r, r, 16)
+			"H":
+				a.cylindre(Vector3(x, y, bas), Vector3(x, y, haut), r, 0.0, 16)
+			"V":
+				a.cylindre(Vector3(x, y, haut), Vector3(x, y, bas), r, 0.0, 16)
+			"L":
+				a.cylindre(Vector3(x, y, bas + d), Vector3(x, y, haut), r, 0.0, 16)
+				a.cylindre(Vector3(x, y, bas + d), Vector3(x, y, bas), r, 0.0, 16)
+		marques_posees.append({"lettre": lettre, "centre": Vector3(x, y, 0.5 * (haut + bas)), "haut": haut, "bas": bas,
+				"diametre": d})
+		z = bas
+		precedente = lettre
+	# Drisse : de la vergue à la dernière marque.
+	a.regler(Color(0.2, 0.2, 0.2), "peinture", Atelier.DETAIL_MOYEN)
+	a.barre(Vector3(x, y, float(drisse_marques["z_vergue"])), Vector3(x, y, z), 0.025 * d / 0.6)
+	_noeud_marques = Node3D.new()
+	_noeud_marques.name = "Marques"
+	add_child(_noeud_marques)
+	a.construire(_noeud_marques, {"peinture": materiaux.get("peinture")}, niveau_rendu != 0)

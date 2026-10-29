@@ -19,12 +19,20 @@
 # éclairée (1 − cos ψ)/2, ψ l'élongation Lune-Soleil (Meeus 1991, chap. 48, approximation de l'angle de phase par
 # 180° − ψ) ; Soleil de faible précision (Astronomical Almanac, section C) pour l'élongation. La hauteur et l'azimut du
 # Soleil restent ceux du serveur ; à reprendre côté serveur avec la marée (J12), qui demande la Lune.
+# 0.15.1 (remarque d'ETDEL : la mer « change de couleur si c'est nuageux et venteux ») : météo visuelle publiée par le
+# serveur (couverture nuageuse `nuages` de 0 à 1, défaut NUAGES_DEFAUT ; pluie `pluie` de 0 à 1) : `meteo()` grise et
+# assombrit le ciel, la lumière directe du soleil passe en lumière diffuse sous un ciel couvert, la mer devient grise.
+# Affichage seul ; choix de rendu (ESTIME, réglés sur les captures, docs/recherches/0151_eau_meteo.md).
 class_name Ciel
 extends RefCounted
 
 const RAYON_TERRE := 6371000.0         # m, rayon moyen (UGGI)
 const REFRACTION := 0.13               # coefficient de réfraction terrestre (atmosphère standard)
 const KOSCHMIEDER := 2.995732273553991 # −ln 0,05
+
+## 0.15.1 : couverture nuageuse et pluie par défaut (contrat de la météo visuelle : nuages 0,4, pluie 0).
+const NUAGES_DEFAUT := 0.4
+const PLUIE_DEFAUT := 0.0
 
 ## Périodes de la journée.
 const JOUR := "jour"
@@ -105,6 +113,36 @@ static func eclairage(hauteur_soleil: float) -> Dictionary:
 					resultat[cle] = lerpf(float(a[cle]), float(b[cle]), f)
 			return resultat
 	return (reperes[-1] as Dictionary).duplicate()
+
+
+## 0.15.1 : éclairage `lumiere` (eclairage()) modifié par la météo : couverture `nuages` (0 à 1) et `pluie` (0 à 1).
+## - `voile` : part du ciel couvert d'une couche uniforme (stratus, 0 à 1), dès 55 % de couverture ou sous la pluie ;
+## - soleil : la lumière directe s'efface derrière le voile (diffuse sous un ciel couvert) ;
+## - ciel et horizon gris, plus sombres sous la pluie ; mer grise et sombre ; lumière ambiante un peu plus faible.
+## Résultat : copie de `lumiere` avec ces valeurs changées, plus `voile`.
+static func meteo(lumiere: Dictionary, nuages: float, pluie: float) -> Dictionary:
+	var r := lumiere.duplicate()
+	var n := clampf(nuages, 0.0, 1.0)
+	var p := clampf(pluie, 0.0, 1.0)
+	var voile := clampf(maxf(smoothstep(0.55, 0.95, n), p * 0.9), 0.0, 1.0)
+	r["voile"] = voile
+	r["soleil"] = float(lumiere["soleil"]) * (1.0 - 0.88 * voile) * (1.0 - 0.15 * smoothstep(0.3, 0.6, n) * (1.0 - voile))
+	r["ciel"] = float(lumiere["ciel"]) * (1.0 - 0.3 * voile - 0.25 * p)
+	var sombre := 1.0 - 0.25 * voile - 0.35 * p
+	for cle: String in ["zenith", "horizon", "lueur"]:
+		var c: Color = lumiere[cle]
+		var l := c.get_luminance()
+		# Ciel couvert : gris uniforme, le zénith à peine plus sombre que l'horizon.
+		var gris := Color(l, l, l * 1.04) * sombre
+		if cle == "zenith":
+			var h: Color = lumiere["horizon"]
+			var lh := h.get_luminance()
+			gris = Color(lh, lh, lh * 1.04) * sombre * 0.82
+		r[cle] = c.lerp(gris, voile)
+	var mer: Color = lumiere["mer"]
+	var lm := mer.get_luminance()
+	r["mer"] = mer.lerp(Color(lm * 0.75, lm * 0.95, lm * 0.95) * (1.0 - 0.3 * p), voile)
+	return r
 
 
 # --- Lune (J8) ----------------------------------------------------------------------------------------------------

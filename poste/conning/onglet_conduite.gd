@@ -1,58 +1,71 @@
-# ETDEL © 2026 — onglet Conduite du conning : rangée d'états et d'alarmes, cadrans ronds, commandes du pupitre
+# ETDEL © 2026 — onglet Conduite du conning : cadrans ronds, vitesses, machines, commandes du pupitre, alarmes
 #
 # J7 (0.14.0, cible visuelle d'ETDEL : conning à cadrans ronds de la référence wartsila_conning_cadrans_ecdis.png,
 # inspiration seulement ; mélange avec le pupitre vu du haut de la 0.13.1) :
-# - rangée d'états et d'alarmes (voyants) : mode de la machine (manœuvre, combiné), drapeau par ligne, propulseurs en
-#   service, feux allumés, sous quille, échouage, à terre, hors zone, air bas, lancement refusé, navire figé, pause ;
-#   un voyant d'alarme allumé clignote ;
-# - cadrans : cap vrai sur une rose qui tourne (cap en haut, ligne de foi, repère de la route fond), taux de giration
-#   (±GIRATION_ECHELLE °/min, bâbord en rouge, tribord en vert), bloc des vitesses (fond, surface, route fond, vitesses
-#   transversales à l'avant et à l'arrière, sonde et hauteur sous quille), et par ligne d'arbres : régime (réel en
-#   aiguille, consigne en triangle), pas pour une ligne à pas variable (réel et ordonné, de −100 à +100 %), jauge de
-#   charge verticale (puissance absorbée sur la puissance maximale de la ligne, navires[].puissance_max ; un navire
-#   qui ne publie pas sa puissance montre le régime en % du régime maximal, ainsi titré) ;
-# - commandes : le pupitre (poste/pupitre.gd : leviers, barre ou safrans à cadran, propulseurs avec le nombre en
-#   service, air de lancement), mêmes ordres et mêmes valeurs voulues que le panneau de commandes (commandes.gd).
-# Disposition : alarmes, cadrans, puis le pupitre (fenêtre conning) ; sans pupitre dans l'incrustation de la tout-en-un
-# (ses commandes restent dans son panneau, et le pupitre par Tab). Rien n'est calculé : valeurs publiées par le serveur.
+# - cadrans : cap vrai sur une rose qui tourne (cap en haut, sous la ligne de foi), taux de giration
+#   (±GIRATION_ECHELLE °/min, bâbord en rouge, tribord en vert), bloc des vitesses (fond, surface, route fond du GPS,
+#   vitesses transversales à l'avant et à l'arrière), et par ligne d'arbres : régime (réel en aiguille, consigne en
+#   triangle), pas pour une ligne à pas variable (réel et ordonné, de −100 à +100 %), jauge de charge verticale
+#   (puissance absorbée sur la puissance maximale de la ligne, navires[].puissance_max ; un navire qui ne publie pas sa
+#   puissance montre le régime en % du régime maximal, ainsi titré) ;
+# - commandes : le pupitre (poste/pupitre.gd : leviers et mode de la machine, drapeaux, barre ou safrans à cadran,
+#   propulseurs et leurs boutons lumineux sur le plan de l'avant, air de lancement), mêmes ordres et mêmes valeurs
+#   voulues que le panneau de commandes (commandes.gd).
+# 0.15.1 (demandes d'ETDEL) : la rangée de voyants (mode, drapeaux, propulseurs, feux, sous quille, échouage, à terre,
+# hors zone, navire figé, pause) est supprimée (« pas pertinente, elle se supprime totalement ») : le mode et les
+# drapeaux se voient sur les leviers qui les commandent, la pause au bandeau du poste ; « un compas ne montre jamais
+# la route fond, juste le cap » : le cadran du cap n'a plus que la ligne de foi et le cap, la route fond est une valeur
+# du GPS dans le bloc des vitesses ; la hauteur sous quille et la sonde (vérités sans instrument) sont retirées des
+# vitesses (le sondeur a son onglet). Alarmes de conduite publiées par le serveur (alertes : échouage, à terre, hors
+# zone ; alarmes de la machine : air bas, lancement refusé ; navire figé) : interface commune des onglets
+# (alarme_active, alarme_a_acquitter, acquitter_alarmes : le cadre fait clignoter le titre de l'onglet et sonner le
+# buzzer jusqu'à l'acquittement) et bouton lumineux ACQUITTER sous les vitesses (rouge clignotant tant qu'une alarme
+# n'est pas acquittée, fixe tant qu'une alarme acquittée dure, sombre sinon). Une alarme acquittée qui cesse puis
+# revient est une nouvelle alarme.
+# Disposition : cadrans, puis le pupitre (fenêtre conning) ; sans pupitre dans l'incrustation de la tout-en-un (ses
+# commandes restent dans son panneau, et le pupitre par Tab). Rien n'est calculé : valeurs publiées par le serveur.
 extends "res://poste/conning/panneau_dessine.gd"
 
 const Protocole := preload("res://reseau/protocole.gd")
 const Unites := preload("res://socle/unites.gd")
 const Pupitre := preload("res://poste/pupitre.gd")
 const Commandes := preload("res://poste/commandes.gd")
-const ConningTexte := preload("res://poste/conning.gd")
 
 const GIRATION_ECHELLE := 60.0         # °/min, comme le conning de la 0.6.0
 const LARGEUR_PAYSAGE := 1180.0        # px, dessin de référence de la fenêtre conning
-const HAUT_ALARMES := 36.0
 const HAUT_CADRANS := 300.0
 const KILOWATTS_PAR_WATT := 0.001
 
-var description: Protocole.DescriptionNavire = null
-var etat: Protocole.EtatNavire = null
+## Navire suivi ; un autre navire oublie les alarmes du précédent.
+var description: Protocole.DescriptionNavire = null:
+	set(valeur):
+		if valeur != description:
+			_acquittees.clear()
+			_a_acquitter.clear()
+		description = valeur
+## État publié du navire suivi : les alarmes apparues y sont relevées (alarme_a_acquitter).
+var etat: Protocole.EtatNavire = null:
+	set(valeur):
+		etat = valeur
+		_relever_alarmes()
 var commandes: Commandes = null
 ## Pupitre des commandes (celui du poste), placé sous les cadrans ; null : aucun (tout-en-un).
 var pupitre: Pupitre = null
-## Seuil de la hauteur sous quille (m) : alarme du sondeur (réglée par l'élève), NAN : défaut.
-var seuil_hsq := NAN
-var pause := false
-var preparation := false
+
+var _acquittees := {}                  # alarmes présentes et acquittées (code → vrai)
+var _a_acquitter := {}                 # alarmes apparues, présentes ou passées, pas encore acquittées
 
 
 func calculer_reference() -> void:
-	var y := _hauteur_alarmes() + 8.0
 	var hauteur_pupitre := 0.0
 	if pupitre != null and description != null:
 		var taille := pupitre.taille_reference()
 		hauteur_pupitre = taille.y * minf(1.0, LARGEUR_PAYSAGE / maxf(taille.x, 1.0))
-	reference = Vector2(LARGEUR_PAYSAGE, y + HAUT_CADRANS + 10.0 + hauteur_pupitre)
+	reference = Vector2(LARGEUR_PAYSAGE, HAUT_CADRANS + 10.0 + hauteur_pupitre)
 
 
 func dessiner() -> void:
-	var voyants := _voyants()
-	_dessiner_voyants(voyants, Rect2(0.0, 0.0, LARGEUR_PAYSAGE, _hauteur_alarmes()), voyants.size())
-	_dessiner_paysage(_hauteur_alarmes() + 8.0)
+	_dessiner_paysage(0.0)
 
 
 ## Pupitre placé sous les cadrans, à l'échelle de l'onglet.
@@ -64,7 +77,7 @@ func placer_pupitre() -> void:
 		return
 	ajuster()
 	var taille := pupitre.taille_reference()
-	var y_haut := _hauteur_alarmes() + 8.0 + HAUT_CADRANS + 10.0
+	var y_haut := HAUT_CADRANS + 10.0
 	var facteur := minf(1.0, LARGEUR_PAYSAGE / maxf(taille.x, 1.0))
 	var x := (LARGEUR_PAYSAGE - taille.x * facteur) * 0.5
 	pupitre.position = decalage() + Vector2(x, y_haut) * echelle()
@@ -77,72 +90,50 @@ func _process(delta: float) -> void:
 	placer_pupitre()
 
 
-func _hauteur_alarmes() -> float:
-	return HAUT_ALARMES + 6.0
+# --- Alarmes (interface commune des onglets, 0.15.1) ----------------------------------------------------------------
+
+## Alarmes de conduite présentes dans l'état publié : alertes du serveur (échouage, à terre, hors zone), alarmes de la
+## machine (air bas, lancement refusé), navire figé ; codes « genre:nom ».
+func codes_alarmes() -> PackedStringArray:
+	var codes := PackedStringArray()
+	if etat == null:
+		return codes
+	for alerte in etat.alertes:
+		codes.append("alerte:" + alerte)
+	for alarme in etat.alarmes_machine:
+		codes.append("machine:" + alarme)
+	if etat.fige():
+		codes.append("fige:" + etat.fige_cause)
+	return codes
 
 
-# --- Voyants ----------------------------------------------------------------------------------------------------
-
-## Voyants : [libellé, allumé, couleur, clignotant] ; ceux qui n'ont pas d'objet pour le navire sont omis.
-func _voyants() -> Array:
-	var liste := []
-	var e := etat
-	if description != null and commandes != null and commandes.modes_permis():
-		var mode := e.modes[0] if e != null and not e.modes.is_empty() else ""
-		liste.append(["MANŒUVRE" if mode != "combine" else "COMBINÉ", e != null, palette.accent, false])
-	if description != null and commandes != null:
-		for ligne in commandes.nombre_lignes():
-			if commandes.drapeau_permis(ligne):
-				var nom := Commandes.nom_ligne(description.helices[ligne].nom)
-				var en_drapeau := e != null and ligne < e.drapeaux.size() and e.drapeaux[ligne]
-				liste.append(["DRAPEAU " + nom, en_drapeau, palette.avertissement, false])
-		if commandes.en_service_commande():
-			var nombre := commandes.propulseurs_commandes().size()
-			var en_service := e.en_service if e != null and e.en_service >= 0 else nombre
-			liste.append(["PROPULS. %d/%d" % [en_service, nombre], e != null, palette.accent, false])
-	if description != null and not description.feux.is_empty():
-		var allumes := 0
-		if e != null:
-			for i in description.feux.size():
-				allumes += 1 if e.feux & (1 << i) else 0
-		liste.append(["FEUX %d" % allumes if allumes > 0 else "FEUX", allumes > 0, palette.succes, false])
-	var niveau := ConningTexte.niveau_hsq(e.hsq if e != null else NAN, _seuil())
-	liste.append(["SOUS QUILLE", niveau == 1, palette.avertissement, niveau == 1])
-	var echoue := e != null and e.alertes.has(Protocole.ECHOUAGE)
-	liste.append(["ÉCHOUAGE", echoue, palette.alerte, echoue])
-	var a_terre := e != null and e.alertes.has(Protocole.A_TERRE)
-	liste.append(["À TERRE", a_terre, palette.alerte, a_terre])
-	var hors_zone := e != null and e.alertes.has(Protocole.HORS_ZONE)
-	liste.append(["HORS ZONE", hors_zone, palette.avertissement, hors_zone])
-	if description != null and description.air_lancement != null:
-		var air_bas := e != null and e.alarmes_machine.has(Protocole.AIR_BAS)
-		var refuse := e != null and e.alarmes_machine.has(Protocole.LANCEMENT_REFUSE)
-		liste.append(["AIR BAS", air_bas, palette.avertissement, air_bas])
-		liste.append(["LANC. REFUSÉ", refuse, palette.alerte, refuse])
-	var fige := e != null and e.fige()
-	liste.append(["NAVIRE FIGÉ", fige, palette.alerte, fige])
-	liste.append(["PRÉPARATION" if preparation else "PAUSE", pause or preparation, palette.avertissement, false])
-	return liste
+## Vrai si une alarme de conduite est présente.
+func alarme_active() -> bool:
+	return not codes_alarmes().is_empty()
 
 
-func _dessiner_voyants(voyants: Array, cadre: Rect2, par_rangee: int) -> void:
-	var ecart := 6.0
-	var largeur_voyant := minf((cadre.size.x - (par_rangee - 1) * ecart) / maxi(par_rangee, 1), 150.0)
-	var total := par_rangee * largeur_voyant + (par_rangee - 1) * ecart
-	var x0 := cadre.position.x + (cadre.size.x - total) * 0.5
-	for i in voyants.size():
-		var v: Array = voyants[i]
-		var colonne := i % par_rangee
-		var rangee := floori(i / float(par_rangee))
-		var rect := Rect2(x0 + colonne * (largeur_voyant + ecart), cadre.position.y + rangee * (HAUT_ALARMES + ecart),
-				largeur_voyant, HAUT_ALARMES)
-		voyant(rect, str(v[0]), bool(v[1]), v[2] as Color, bool(v[3]))
+## Vrai si une alarme, présente ou passée, n'a pas été acquittée.
+func alarme_a_acquitter() -> bool:
+	return not _a_acquitter.is_empty()
 
 
-func _seuil() -> float:
-	if not is_nan(seuil_hsq):
-		return seuil_hsq
-	return ConningTexte.seuil_hsq_defaut(description.d if description != null else NAN)
+## Acquitte les alarmes : celles qui durent restent acquittées tant qu'elles durent, les passées sont oubliées.
+func acquitter_alarmes() -> void:
+	var presentes := codes_alarmes()
+	for code: String in _a_acquitter:
+		if presentes.has(code):
+			_acquittees[code] = true
+	_a_acquitter.clear()
+
+
+func _relever_alarmes() -> void:
+	var presentes := codes_alarmes()
+	for code: String in _acquittees.keys():
+		if not presentes.has(code):
+			_acquittees.erase(code)          # une alarme acquittée qui cesse se réarme
+	for code in presentes:
+		if not _acquittees.has(code):
+			_a_acquitter[code] = true
 
 
 # --- Dispositions -----------------------------------------------------------------------------------------------
@@ -158,7 +149,8 @@ func _dessiner_paysage(y: float) -> void:
 # --- Cadrans ----------------------------------------------------------------------------------------------------
 
 ## Cap vrai : rose qui tourne (cap en haut, sous la ligne de foi), graduée tous les 5°, chiffrée tous les 30° (points
-## cardinaux en lettres) ; repère de la route fond (accent) ; cap en chiffres au centre.
+## cardinaux en lettres) ; cap en chiffres au centre. 0.15.1 : ni repère ni texte de la route fond (un compas ne montre
+## que le cap).
 func _cadran_cap(centre: Vector2, rayon: float) -> void:
 	face_cadran(centre, rayon, "")
 	texte(Vector2(centre.x - rayon - 2.0, centre.y - rayon + 2.0), "CAP VRAI", 12, palette.texte_attenue)
@@ -182,13 +174,9 @@ func _cadran_cap(centre: Vector2, rayon: float) -> void:
 	var haut := centre + Vector2(0.0, -rayon - 2.0)
 	draw_colored_polygon(PackedVector2Array([haut, haut + Vector2(-9.0, -14.0), haut + Vector2(9.0, -14.0)]),
 			palette.avertissement)
-	if etat != null and not is_nan(etat.route_fond) and not is_nan(cap):
-		consigne(centre, deg_to_rad(rad_to_deg(etat.route_fond) - cap) - PI / 2.0, rayon, palette.accent)
 	boite(Rect2(centre.x - 58.0, centre.y - 22.0, 116.0, 40.0), palette.case, palette.bordure, 1.0, 4.0)
 	texte_centre(centre.x, centre.y + 9.0, Unites.texte_cap(etat.cap_vrai) if etat != null else "---,-°", 24,
 			palette.texte_fort, true)
-	if etat != null:
-		texte_centre(centre.x, centre.y + 42.0, "route fond " + Unites.texte_cap(etat.route_fond), 12, palette.accent)
 
 
 ## Taux de giration : arc de 240° (bâbord à gauche en rouge, tribord à droite en vert), aiguille, valeur et gîte.
@@ -213,18 +201,17 @@ func _cadran_giration(centre: Vector2, rayon: float) -> void:
 				palette.texte_attenue)
 
 
-## Vitesses et fond : grandes valeurs en chasse fixe, flèches des vitesses transversales.
+## Vitesses : grandes valeurs en chasse fixe, route fond du GPS, flèches des vitesses transversales ; dessous, le
+## bouton lumineux ACQUITTER des alarmes de conduite.
 func _bloc_vitesses(cadre: Rect2) -> void:
-	groupe(cadre, "VITESSES ET FOND")
+	groupe(cadre, "VITESSES")
 	var e := etat
 	var lignes := [
 		["FOND", Unites.texte_vitesse(e.vitesse_fond) if e != null else "--- nd", palette.texte_fort],
 		["SURFACE", Unites.texte_vitesse(e.vitesse_surface) if e != null else "--- nd", palette.texte_fort],
+		["ROUTE FOND", Unites.texte_cap(e.route_fond) if e != null else "---,-°", palette.texte_fort],
 		["TRANSV. AV", _texte_transversal(e.v_avant if e != null else NAN), palette.texte],
 		["TRANSV. AR", _texte_transversal(e.v_arriere if e != null else NAN), palette.texte],
-		["SOUS QUILLE", Unites.nombre(e.hsq, 1) + " m" if e != null and not is_nan(e.hsq) else "--- m",
-				_couleur_hsq()],
-		["SONDE", Unites.nombre(e.sonde, 1) + " m" if e != null and not is_nan(e.sonde) else "--- m", palette.texte],
 	]
 	var largeur_colonne := cadre.size.x - 24.0
 	for i in lignes.size():
@@ -233,6 +220,14 @@ func _bloc_vitesses(cadre: Rect2) -> void:
 		var y := cadre.position.y + 40.0 + i * 43.0
 		texte(Vector2(x, y), str(ligne[0]), 11, palette.texte_attenue)
 		texte_droite(x + largeur_colonne - 4.0, y + 22.0, str(ligne[1]), 20, ligne[2] as Color, true)
+	var a_acquitter := alarme_a_acquitter()
+	var etat_bouton := "inactif"
+	if a_acquitter:
+		etat_bouton = "alerte" if allumage_clignotant() else ""
+	elif alarme_active():
+		etat_bouton = "alerte"
+	bouton(Rect2(cadre.position.x + 12.0, cadre.end.y - 56.0, cadre.size.x - 24.0, 44.0), "ACQUITTER",
+			acquitter_alarmes, etat_bouton, 15)
 
 
 func _texte_transversal(vitesse: float) -> String:
@@ -241,11 +236,6 @@ func _texte_transversal(vitesse: float) -> String:
 	var noeuds := Unites.noeuds(vitesse)
 	var fleche := "→ " if noeuds > 0.05 else ("← " if noeuds < -0.05 else "")
 	return fleche + Unites.nombre(absf(noeuds), 2) + " nd"
-
-
-func _couleur_hsq() -> Color:
-	var niveau := ConningTexte.niveau_hsq(etat.hsq if etat != null else NAN, _seuil())
-	return palette.alerte if niveau == 2 else (palette.avertissement if niveau == 1 else palette.texte_fort)
 
 
 ## Machines : par ligne d'arbres, cadran du régime, cadran du pas (pas variable), jauge de charge.

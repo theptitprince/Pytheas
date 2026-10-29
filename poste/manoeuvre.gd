@@ -10,7 +10,8 @@
 # Vitesses (état publié, 10 Hz) : vitesses fond transversales aux perpendiculaires avant et arrière
 # (v_avant, v_arriere ; > 0 vers tribord, « Td », sinon « Bd »), en nœuds à 2 décimales, avec une flèche sur
 # un pictogramme du navire vu du dessus (avant en haut, tribord à droite) ; vitesse longitudinale fond u
-# (« AV », « AR »). Un serveur 0.3.0 ne publie pas v_avant ni v_arriere : « --- ».
+# (« AV », « AR »). Un serveur 0.3.0 ne publie pas v_avant ni v_arriere : « --- ». 0.15.1 (demande d'ETDEL, fenêtre
+# ECDIS) : vitesse fond (vitesse_fond publiée, en nœuds à 2 décimales) sous les trois vitesses.
 #
 # Prédicteur ECDIS (J4 : tracé par la carte, socle/predicteur_ecdis.gd ; vitesse fond, dérive et ROT constants) :
 # silhouettes montrées ou masquées (touche V), intervalle entre deux silhouettes (INTERVALLES, 30 s par défaut), durée
@@ -67,6 +68,7 @@ var _pictogramme: Pictogramme
 var _texte_avant: Label
 var _texte_u: Label
 var _texte_arriere: Label
+var _texte_fond: Label                  # 0.15.1 : vitesse fond
 var _bouton_prediction: Button
 var _bouton_courbe: Button
 var _texte_intervalle: Label
@@ -210,6 +212,7 @@ func _ready() -> void:
 	_texte_u = _valeur(valeurs, "LONGITUDINALE")
 	valeurs.add_child(_ressort())
 	_texte_arriere = _valeur(valeurs, "TRANSVERSALE ARRIÈRE")
+	_texte_fond = _valeur(vitesses, "VITESSE FOND")
 	vitesses.add_child(_etiquette("Vitesses fond, en nœuds", &"Legende"))
 
 	# Prédicteur : silhouettes (marche ou arrêt, intervalle, durée), vecteur courbe, principe.
@@ -337,12 +340,14 @@ func afficher_etat(etat: Protocole.EtatNavire) -> void:
 	_afficher_transversale(_texte_arriere, etat.v_arriere)
 	_ecrire(_texte_u, texte_longitudinale(etat.u))
 	_colorer(_texte_u, Habillage.TEXTE_FORT)
+	_ecrire(_texte_fond, texte_vitesse_fond(etat.vitesse_fond))
+	_colorer(_texte_fond, Habillage.TEXTE_FORT)
 	_pictogramme.regler(etat.v_avant, etat.v_arriere, etat.u)
 
 
 ## Plus d'état : tirets, pictogramme sans flèche.
 func effacer() -> void:
-	for etiquette: Label in [_texte_avant, _texte_u, _texte_arriere]:
+	for etiquette: Label in [_texte_avant, _texte_u, _texte_arriere, _texte_fond]:
 		_ecrire(etiquette, "---")
 		_colorer(etiquette, Habillage.TEXTE_ATTENUE)
 	_pictogramme.regler(NAN, NAN, NAN)
@@ -395,6 +400,13 @@ static func texte_longitudinale(vitesse: float) -> String:
 		return "---"
 	var noeuds := Unites.noeuds(vitesse)
 	return Unites.nombre(absf(noeuds), 2) + " nd" + _sens(noeuds, " AV", " AR")
+
+
+## 0.15.1 : vitesse fond (m/s) : « 6,02 nd » ; NAN : « --- ».
+static func texte_vitesse_fond(vitesse: float) -> String:
+	if is_nan(vitesse):
+		return "---"
+	return Unites.nombre(Unites.noeuds(vitesse), 2) + " nd"
 
 
 ## Durée (s) : « 15 s », « 6 min », « 9 min 50 s ».

@@ -46,6 +46,8 @@
 # noms des navires (etiquettes_navires), navire choisi entouré (navire_choisi), navires figés en rouge ; un clic gauche
 # sans glisser émet clic_carte(n, e), position du plan de calcul (placement d'un navire de la préparation). Côté
 # cabine, les autres navires portent aussi leur nom quand etiquettes_navires est vrai, et un navire figé est rouge.
+# 0.15.1 (fenêtre ECDIS provisoire, règle 4) : autres_navires faux, la carte ne garde ni ne dessine aucun autre navire
+# (un ECDIS ne les voit que par l'AIS ou le radar).
 class_name Carte2D
 extends Control
 
@@ -109,6 +111,13 @@ const FORME_COQUE: Array[Vector2] = [
 var touche_suivi := "C"
 ## J6a : noms des autres navires écrits à côté d'eux (poste instructeur, cabines).
 var etiquettes_navires := false
+## 0.15.1 : faux : aucun autre navire n'est gardé ni dessiné (fenêtre ECDIS provisoire : navire propre seul).
+var autres_navires := true:
+	set(valeur):
+		autres_navires = valeur
+		if not valeur:
+			_autres.clear()
+		_dessus.queue_redraw()
 ## J8 : le bouton gauche glisse aussi le fond (mini-carte de la passerelle 3D), au lieu d'émettre clic_carte.
 var glisser_gauche := false
 ## J6a : navire entouré (poste instructeur : navire choisi dans la préparation) ; "" : aucun.
@@ -238,6 +247,11 @@ func regler_predicteur(silhouettes_actives: bool, intervalle: float, duree: floa
 	_dessus.queue_redraw()
 
 
+## 0.15.1 : nombre d'autres navires dessinés (0 si autres_navires est faux).
+func nombre_autres_navires() -> int:
+	return _autres.size()
+
+
 ## Vrai si le vecteur courbe est montré.
 func vecteur_courbe_actif() -> bool:
 	return _vecteur_courbe
@@ -268,7 +282,7 @@ func recevoir_etat(etat: Protocole.Etat) -> void:
 	for etat_navire in etat.navires:
 		if etat_navire.nom == _navire_joue:
 			_etat_joue = etat_navire
-		else:
+		elif autres_navires:
 			_autres.append(etat_navire)
 	redessiner = redessiner or not _autres.is_empty()
 	if _etat_joue != null:

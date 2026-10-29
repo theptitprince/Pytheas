@@ -8,13 +8,19 @@
 #     droite du bi-hélice), crans aux positions du transmetteur (communes aux lignes, Stop en bas, nom au milieu) ;
 #     poignée au levier voulu, triangle blanc au réel ; navire à pas variable (0.6.0) : levier de pas (crans au pas
 #     des positions), sous chaque levier le pas voulu et réel en %, le régime et la puissance de la ligne, et une case
-#     « drapeau » cliquable (orange, « DRAPEAU », quand la ligne est voulue débrayée) ;
+#     DRAPEAU cliquable (éclairée en orange quand la ligne est voulue débrayée ; libellé fixe depuis la 0.15.1) ;
 #   - l'indicateur de barre : cadran de ±barre_max, triangle bleu à la barre voulue, aiguille à la barre réelle
-#     (indicateur seulement) ; safrans commandés un à un (barres séparées, 0.6.0) : un cadran par safran ;
+#     (indicateur seulement) ; safrans commandés un à un (barres séparées, 0.6.0) : un cadran par safran, et sous
+#     eux le bouton lumineux SYNCHRO (0.15.1, couplage des safrans, commandes.gd : éclairé quand ils sont couplés) ;
 #   - le levier des propulseurs d'étrave (J6a, demande d'ETDEL : commande commune, jamais un propulseur seul) :
 #     crans de 10 %, bâbord à gauche, tribord à droite (> 0 : l'étrave poussée vers tribord) ; poignée à l'ordre
-#     commun voulu, triangle blanc au réel ; plusieurs propulseurs : cases « EN SERVICE » 1, 2, 3… cliquables (la case
-#     du nombre voulu en surbrillance), molette sur elles : un de plus, un de moins.
+#     commun voulu, triangle blanc au réel (du premier propulseur en service) ; plusieurs propulseurs (0.15.1, demande
+#     d'ETDEL : choisir lesquels sont en service) : sous le levier, plan de l'avant du navire (vu du dessus, étrave à
+#     droite) avec un bouton lumineux par propulseur sur l'axe, le plus avancé à droite (éclairé : en service ; sombre :
+#     arrêté ; pas de mot d'état), un clic le met en service ou l'arrête ; molette sur le plan : combinaison suivante
+#     ou précédente. Hors du
+#     mode de la machine qui alimente les propulseurs (navires[].propulseurs_mode_requis : E-Flexer, mode manœuvre),
+#     levier grisé et boutons sombres, sans effet (l'ordre commun reste réglable et enregistré, sans effet).
 # Marche arrière (J4) : les crans du KVLCC2 vont d'En arrière toute (en bas) à En avant toute (en haut), Stop entre les
 # deux. Leviers continus des ferries : glissière de −100 % (en bas, arrière toute) à +100 % (en haut), graduée tous les
 # 10 % (échelle au milieu : AV 100, 50, Stop, 50, AR 100), un clic sur un levier lui donne le pour cent du point
@@ -62,8 +68,12 @@ const RAYON_CADRAN := 92.0             # px
 const LARGEUR_CADRAN_SAFRAN := 168.0   # px, indicateur d'un safran (barres séparées, un cadran par safran)
 const RAYON_CADRAN_SAFRAN := 72.0      # px
 const ECART_CADRANS := 8.0             # px entre deux cadrans de safran
+const LARGEUR_COUPLAGE := 124.0        # px, bouton SYNCHRO (couplage des safrans, 0.15.1)
+const HAUT_COUPLAGE := 30.0            # px
+const ECART_COUPLAGE := 56.0           # px du centre des cadrans de safran au haut du bouton SYNCHRO
 const LARGEUR_PROPULSEUR := 236.0      # px, levier d'un propulseur
-const HAUT_EN_SERVICE := 34.0          # px, cases du nombre de propulseurs en service (J6a)
+const HAUT_PLAN_PROPULSEURS := 52.0    # px, plan de l'avant et boutons des propulseurs en service (0.15.1)
+const Y_LEVIER_PROPULSEUR := 62.0      # px sous le haut des organes : glissière du levier des propulseurs
 const HAUT_VALEURS := 36.0             # px, valeurs voulue et réelle sous un organe
 const HAUT_VALEURS_PAS := 50.0         # px de plus sous un levier de pas : régime, puissance, case du drapeau
 const ECART := 20.0                    # px entre deux organes
@@ -84,7 +94,7 @@ var touche := "Tab"
 var affiche := false
 ## Fenêtre conning : pupitre seul dans sa console, centré, agrandi pour la remplir, toujours affiché (Tab sans effet).
 var plein := false
-## J7 : couleurs (thème sombre par défaut ; le conning à onglets donne la sienne, sombre ou clair).
+## J7 : couleurs (thème sombre ; le conning à onglets donne la sienne, la même depuis la 0.15.1).
 var palette := Palette.new()
 ## J7 : titre du pupitre (« COMMANDES » dans l'onglet Conduite du conning).
 var titre := "PUPITRE"
@@ -173,8 +183,16 @@ func taille_reference() -> Vector2:
 		largeur += ECART + LARGEUR_MANOMETRE
 	if not _propulseurs().is_empty():
 		largeur += ECART + LARGEUR_PROPULSEUR
-	return Vector2(largeur, MARGE + HAUT_TITRE + HAUT_SECTION + HAUT_NOMS + COURSE + 22.0 + HAUT_VALEURS
-			+ (HAUT_VALEURS_PAS if _pas_variable() else 0.0) + MARGE)
+	var hauteur := MARGE + HAUT_TITRE + HAUT_SECTION + HAUT_NOMS + COURSE + 22.0 + HAUT_VALEURS \
+			+ (HAUT_VALEURS_PAS if _pas_variable() else 0.0) + MARGE
+	if not _propulseurs().is_empty() and commandes.choix_commande():
+		# 0.15.1 : plan des propulseurs sous leur levier.
+		hauteur = maxf(hauteur, MARGE + HAUT_TITRE + Y_LEVIER_PROPULSEUR + 72.0 + HAUT_PLAN_PROPULSEURS + MARGE)
+	if _safrans().size() >= 2:
+		# Bouton SYNCHRO sous les cadrans des safrans.
+		hauteur = maxf(hauteur, MARGE + HAUT_TITRE + HAUT_SECTION + HAUT_NOMS + COURSE - 4.0 + ECART_COUPLAGE
+				+ HAUT_COUPLAGE + MARGE)
+	return Vector2(largeur, hauteur)
 
 
 ## En bas au centre de la carte, réduit si elle est trop étroite ou trop basse.
@@ -270,6 +288,9 @@ func _draw() -> void:
 		for i in safrans.size():
 			_dessiner_barre(police, x + i * (LARGEUR_CADRAN_SAFRAN + ECART_CADRANS), haut, i,
 					"SAFRAN " + _nom_bord(safrans[i].nom).to_upper(), LARGEUR_CADRAN_SAFRAN, RAYON_CADRAN_SAFRAN)
+		if safrans.size() >= 2:
+			_dessiner_couplage(police, x + _largeur_barres() * 0.5,
+					haut + HAUT_SECTION + HAUT_NOMS + COURSE - 4.0 + ECART_COUPLAGE)
 	x += _largeur_barres() + ECART
 	if _air() != null:
 		_dessiner_manometre(police, x, haut)
@@ -456,7 +477,7 @@ func _details_pas(police: Font, ligne: int, milieu: float, y_valeurs: float) -> 
 			draw_rect(case_drapeau, palette.avertissement)
 		draw_rect(case_drapeau, palette.avertissement if voulu_drapeau or reel_drapeau else palette.bordure, false,
 				2.0 if reel_drapeau else 1.0)
-		var texte := "DRAPEAU" if voulu_drapeau else "drapeau"
+		var texte := "DRAPEAU"           # 0.15.1 : libellé fixe, l'état se lit à la case éclairée (orange)
 		var largeur := police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 		_texte(police, Vector2(milieu - largeur * 0.5, case_drapeau.position.y + 13.0), texte, 11,
 				palette.fond if voulu_drapeau else palette.texte_attenue)
@@ -574,19 +595,52 @@ func _dessiner_barre(police: Font, x: float, haut: float, safran: int, titre: St
 			"réelle " + (Unites.texte_barre(deg_to_rad(reelle)) if not is_nan(reelle) else "--°"))
 
 
+## Bouton lumineux SYNCHRO (0.15.1) : éclairé quand les safrans sont couplés, sombre (filet de sa couleur) découplés ;
+## pas de mot d'état. Un clic couple ou découple (commandes.basculer_couplage).
+func _dessiner_couplage(police: Font, milieu: float, y: float) -> void:
+	var rect := Rect2(milieu - LARGEUR_COUPLAGE * 0.5, y, LARGEUR_COUPLAGE, HAUT_COUPLAGE)
+	var couples := commandes.safrans_couples()
+	var style := StyleBoxFlat.new()
+	style.set_corner_radius_all(5)
+	style.set_border_width_all(1)
+	style.anti_aliasing = true
+	if couples:
+		var halo := StyleBoxFlat.new()
+		halo.bg_color = Color(palette.accent, 0.22)
+		halo.set_corner_radius_all(8)
+		draw_style_box(halo, rect.grow(3.0))
+		style.bg_color = palette.accent
+		style.border_color = palette.accent.lightened(0.35)
+	else:
+		style.bg_color = palette.case
+		style.border_color = palette.bordure
+	draw_style_box(style, rect)
+	if not couples:
+		draw_rect(Rect2(rect.position.x + 6.0, rect.end.y - 5.0, rect.size.x - 12.0, 2.0), Color(palette.accent, 0.55))
+	var libelle := "SYNCHRO"
+	var largeur := police.get_string_size(libelle, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	_texte(police, Vector2(milieu - largeur * 0.5, y + HAUT_COUPLAGE * 0.5 + 5.0), libelle, 13,
+			Color("101418") if couples else palette.texte)
+	if not lecture_seule:
+		_cible(rect, commandes.basculer_couplage)
+
+
 ## Levier commun des propulseurs (J6a) : glissière horizontale, crans de 10 %, poignée (ordre commun voulu), triangle
-## (réel du premier propulseur, toujours en service) ; plusieurs propulseurs : cases du nombre en service.
+## (réel du premier propulseur en service) ; plusieurs propulseurs (0.15.1) : plan de l'avant et boutons lumineux des
+## propulseurs en service. Sans puissance (mode requis de la machine) : levier grisé, boutons sombres.
 func _dessiner_propulseur(police: Font, x: float, haut: float, hauteur: float) -> void:
 	var propulseurs := _propulseurs()
-	var propulseur := propulseurs[0]
+	var montre := commandes.propulseur_montre()
+	var propulseur := propulseurs[montre]
 	var plusieurs := propulseurs.size() > 1
+	var alimentes := commandes.propulseurs_alimentes()
 	_texte(police, Vector2(x, haut + 12.0), "PROPULSEURS D'ÉTRAVE" if plusieurs
 			else "PROPULSEUR " + Commandes.nom_propulseur(propulseur.nom).to_upper(),
 			Habillage.TAILLE_LEGENDE, palette.texte_attenue)
-	var hauteur_levier := hauteur - (HAUT_EN_SERVICE if commandes.en_service_commande() else 0.0)
-	_zone_molette(Rect2(x, haut, LARGEUR_PROPULSEUR, hauteur_levier), _molette_propulseur)
+	var avec_plan := commandes.choix_commande()
+	var y := haut + Y_LEVIER_PROPULSEUR if avec_plan else haut + maxf(HAUT_SECTION + HAUT_NOMS + 30.0, hauteur * 0.45)
+	_zone_molette(Rect2(x, haut, LARGEUR_PROPULSEUR, y + 60.0 - haut), _molette_propulseur)
 	var serre := false
-	var y := haut + maxf(HAUT_SECTION + HAUT_NOMS + 30.0, hauteur_levier * 0.45)
 	var demi_poignee := 15.0
 	var gauche := x + 18.0
 	var droite := x + LARGEUR_PROPULSEUR - 18.0
@@ -594,13 +648,15 @@ func _dessiner_propulseur(police: Font, x: float, haut: float, hauteur: float) -
 	draw_rect(Rect2(gauche - 6.0, y - 4.0, droite - gauche + 12.0, 8.0), palette.bordure, false, 1.0)
 	var actif := _actif()
 	var voulu := commandes.propulseur_voulu() if actif else NAN
+	# 0.15.1 : levier grisé sans puissance (couleurs éteintes, poignée sans éclairage).
+	var vif := palette.accent if alimentes else palette.texte_attenue
 	var pas := (droite - gauche) / (CRANS_PROPULSEUR - 1)
 	for k in CRANS_PROPULSEUR:
 		var fraction := (k - (CRANS_PROPULSEUR - 1) * 0.5) * Commandes.PAS_PROPULSEUR
 		var xc := gauche + k * pas
 		var majeur := k % 5 == 0
 		var sur := absf(voulu - fraction) <= Commandes.TOLERANCE_PROPULSEUR
-		var couleur := palette.accent if sur else palette.texte_attenue
+		var couleur := vif if sur else (palette.texte_attenue if alimentes else palette.bordure)
 		draw_line(Vector2(xc, y - (12.0 if majeur else 8.0)), Vector2(xc, y - 5.0), couleur, 2.0 if sur else 1.0)
 		_cible(Rect2(xc - pas * 0.5, y - (16.0 if serre else 24.0), pas, 32.0 if serre else 44.0),
 				_regler_propulseur.bind(fraction))
@@ -609,13 +665,14 @@ func _dessiner_propulseur(police: Font, x: float, haut: float, hauteur: float) -
 	if not is_nan(reel):
 		var xr := _x_fraction(reel, gauche, droite)
 		draw_colored_polygon(PackedVector2Array([Vector2(xr, y + 6.0), Vector2(xr - 6.0, y + 15.0),
-				Vector2(xr + 6.0, y + 15.0)]), palette.navire)
+				Vector2(xr + 6.0, y + 15.0)]), palette.navire if alimentes else palette.texte_attenue)
 	if not is_nan(voulu):
 		var xv := _x_fraction(voulu, gauche, droite)
 		var poignee := Rect2(xv - 7.0, y - demi_poignee, 14.0, 2.0 * demi_poignee)
-		draw_rect(poignee, palette.poignee)
-		draw_rect(poignee, palette.accent, false, 2.0)
-		draw_line(Vector2(xv, y - demi_poignee + 6.0), Vector2(xv, y + demi_poignee - 6.0), palette.texte_fort, 1.0)
+		draw_rect(poignee, palette.poignee if alimentes else palette.case)
+		draw_rect(poignee, vif, false, 2.0)
+		draw_line(Vector2(xv, y - demi_poignee + 6.0), Vector2(xv, y + demi_poignee - 6.0),
+				palette.texte_fort if alimentes else palette.texte_attenue, 1.0)
 	var texte_voulu := Unites.texte_propulseur(voulu) if not is_nan(voulu) else "--- %"
 	var texte_reel := "réel " + (Unites.texte_propulseur(reel) if not is_nan(reel) else "--- %")
 	if not serre:
@@ -623,9 +680,10 @@ func _dessiner_propulseur(police: Font, x: float, haut: float, hauteur: float) -
 		_texte(police, Vector2(droite - 2.0, y + 30.0), "Td", Habillage.TAILLE_LEGENDE, palette.tribord)
 		_texte(police, Vector2((gauche + droite) * 0.5 - 3.0, y + 30.0), "0", Habillage.TAILLE_LEGENDE,
 				palette.texte_attenue)
-		_valeurs_centrees(police, (gauche + droite) * 0.5, y + 52.0, texte_voulu, texte_reel)
-		if commandes.en_service_commande():
-			_dessiner_en_service(police, x, maxf(y + 80.0, haut + hauteur - HAUT_EN_SERVICE), propulseurs.size())
+		_valeurs_centrees(police, (gauche + droite) * 0.5, y + 52.0, texte_voulu, texte_reel, alimentes)
+		if avec_plan:
+			_dessiner_plan_propulseurs(police, Rect2(x + 8.0, y + 72.0, LARGEUR_PROPULSEUR - 16.0,
+					HAUT_PLAN_PROPULSEURS), alimentes)
 		return
 	# Serré : « Bd   40 % Td   réel 38 % Td   Td » sur une ligne, sous la glissière.
 	var y_texte := y + 30.0
@@ -641,26 +699,38 @@ func _dessiner_propulseur(police: Font, x: float, haut: float, hauteur: float) -
 			palette.texte_attenue)
 
 
-## J6a : cases « EN SERVICE » 1 à n (nombre de propulseurs en service), cliquables, molette : un de plus ou de moins.
-func _dessiner_en_service(police: Font, x: float, y: float, nombre: int) -> void:
-	_texte(police, Vector2(x, y + 15.0), "EN SERVICE", Habillage.TAILLE_LEGENDE, palette.texte_attenue)
-	var voulu := commandes.en_service_voulu() if _actif() else 0
-	var publie := _etat.en_service if _etat != null else -1
-	var gauche := x + 82.0
-	var largeur := minf(34.0, (LARGEUR_PROPULSEUR - 86.0) / nombre - 4.0)
-	_zone_molette(Rect2(x, y, LARGEUR_PROPULSEUR, HAUT_EN_SERVICE), _molette_en_service)
-	for k in range(1, nombre + 1):
-		var case_k := Rect2(gauche + (k - 1) * (largeur + 4.0), y, largeur, 22.0)
-		var choisie := k == voulu
-		draw_rect(case_k, palette.poignee if choisie else palette.fond)
-		draw_rect(case_k, palette.accent if choisie else palette.bordure, false, 2.0 if choisie else 1.0)
-		_texte(police, case_k.position + Vector2(largeur * 0.5 - 4.0, 16.0), str(k), 14,
-				palette.texte_fort if choisie else palette.texte_attenue)
-		if k == publie:
-			draw_colored_polygon(PackedVector2Array([Vector2(case_k.get_center().x, case_k.end.y + 1.0),
-					Vector2(case_k.get_center().x - 5.0, case_k.end.y + 8.0),
-					Vector2(case_k.get_center().x + 5.0, case_k.end.y + 8.0)]), palette.navire)
-		_cible(case_k, _regler_en_service.bind(k))
+## 0.15.1 : plan de l'avant du navire (étrave à droite, `Commandes.contour_plan`) et un bouton lumineux par propulseur
+## (`Commandes.rectangles_plan` : le plus avancé à droite) : éclairé quand il est en service (voulu ici, ou publié en
+## lecture seule), sombre sinon, sans mot d'état ; libellé : son numéro. Sans puissance, tous sombres et sans effet.
+## Clic : le propulseur mis en service ou arrêté ; molette sur le plan : combinaison suivante ou précédente.
+func _dessiner_plan_propulseurs(police: Font, cadre: Rect2, alimentes: bool) -> void:
+	var contour := Commandes.contour_plan(cadre)
+	draw_colored_polygon(contour, palette.case)
+	draw_polyline(contour, palette.bordure, 1.5, true)
+	draw_dashed_line(contour[0], contour[-1], palette.bordure, 1.0, 4.0)
+	var propulseurs := _propulseurs()
+	var rects := Commandes.rectangles_plan(propulseurs, cadre)
+	var actif := _actif() and alimentes
+	if actif:
+		_zone_molette(cadre, _molette_choisis)
+	for i in rects.size():
+		var allume := actif and commandes.propulseur_choisi(i)
+		var rect := rects[i]
+		if allume:
+			draw_rect(rect.grow(2.0), Color(palette.accent, 0.22))
+			draw_rect(rect, palette.accent)
+			draw_rect(rect, palette.accent.lightened(0.35), false, 1.0)
+		else:
+			draw_rect(rect, palette.fond)
+			draw_rect(rect, palette.bordure, false, 1.0)
+			draw_rect(Rect2(rect.position.x + 5.0, rect.end.y - 5.0, rect.size.x - 10.0, 2.0),
+					Color(palette.accent, 0.45 if actif else 0.2))
+		var libelle := Commandes.nom_court_propulseur(propulseurs[i].nom)
+		var largeur := police.get_string_size(libelle, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		_texte(police, Vector2(rect.get_center().x - largeur * 0.5, rect.get_center().y + 5.0), libelle, 14,
+				Color("101418") if allume else (palette.texte if actif else palette.texte_attenue))
+		if actif:
+			_cible(rect.grow(2.0), _basculer_propulseur.bind(i))
 
 
 # --- Aides -------------------------------------------------------------------------------------------------
@@ -793,12 +863,13 @@ func _molette_propulseur(sens: int, _maj: bool) -> void:
 	commandes.propulseur_de(sens)
 
 
-func _molette_en_service(sens: int, _maj: bool) -> void:
-	commandes.regler_en_service(commandes.en_service_voulu() + sens)
+func _molette_choisis(sens: int, _maj: bool) -> void:
+	var nombre := Commandes.masque_tous(_propulseurs().size()) + 1
+	commandes.regler_choisis(posmod(commandes.choisis_voulus() + sens, nombre))
 
 
-func _regler_en_service(nombre: int) -> void:
-	commandes.regler_en_service(nombre)
+func _basculer_propulseur(indice: int) -> void:
+	commandes.basculer_propulseur(indice)
 
 
 func _regler_toutes(valeur: float) -> void:
@@ -837,18 +908,20 @@ func _texte(police: Font, ou: Vector2, texte: String, taille: int, couleur: Colo
 
 
 ## Valeur voulue (chasse fixe, claire) puis réelle (atténuée), centrées sous un organe.
-func _valeurs_centrees(police: Font, milieu: float, y: float, voulue: String, reelle: String) -> void:
+func _valeurs_centrees(police: Font, milieu: float, y: float, voulue: String, reelle: String, vive := true) -> void:
 	var fixe := Habillage.police_chasse_fixe()
 	var largeur := fixe.get_string_size(voulue, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 	draw_string(fixe, Vector2(milieu - largeur * 0.5, y), voulue, HORIZONTAL_ALIGNMENT_LEFT, -1, 14,
-			palette.texte_fort if _actif() else palette.texte_attenue)
+			palette.texte_fort if _actif() and vive else palette.texte_attenue)
 	largeur = police.get_string_size(reelle, HORIZONTAL_ALIGNMENT_LEFT, -1, Habillage.TAILLE_LEGENDE).x
 	_texte(police, Vector2(milieu - largeur * 0.5, y + 16.0), reelle, Habillage.TAILLE_LEGENDE, palette.texte_attenue)
 
 
 ## Valeurs montrées : le pupitre n'est redessiné que si l'une change.
 func _valeurs() -> Array:
-	var valeurs := [_description, _actif(), touche, size, plein, lecture_seule, palette.clair, titre]
+	var valeurs := [_description, _actif(), touche, size, plein, lecture_seule, palette, titre]
+	if commandes != null:
+		valeurs.append(commandes.safrans_couples())
 	if _actif():
 		valeurs.append(commandes.barre_voulue())
 		for i in _safrans().size():
@@ -858,7 +931,7 @@ func _valeurs() -> Array:
 			valeurs.append(commandes.drapeau_voulu(ligne))
 			valeurs.append(commandes.mode_voulu(ligne))
 		valeurs.append(commandes.propulseur_voulu())
-		valeurs.append(commandes.en_service_voulu())
+		valeurs.append(commandes.choisis_voulus())
 	if _etat != null:
 		valeurs.append(_etat.barres)
 		valeurs.append(_etat.regimes)
@@ -870,7 +943,8 @@ func _valeurs() -> Array:
 		valeurs.append(_etat.alarmes_machine)
 		for propulseur in _etat.propulseurs:
 			valeurs.append(propulseur.reel)
-		valeurs.append(_etat.en_service)
+		valeurs.append(_etat.choisis)
+		valeurs.append(_etat.modes)
 	return valeurs
 
 

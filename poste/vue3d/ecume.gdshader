@@ -5,13 +5,15 @@
 // seuil qui monte quand l'intensité baisse (l'écume se défait en taches avant de disparaître), bords adoucis.
 // Ressac (ressac > 0) : bandes d'écume qui avancent vers le rivage (UV.x = 0 au rivage). Choix de rendu (ESTIME).
 // Bruit : poste/vue3d/bruit.gdshaderinc (hachage « Hash without Sine » de David Hoskins, licence MIT).
+// 0.15.1 : l'écume suit les vagues de la mer du vent (vue3d/vagues.gdshaderinc, mêmes paramètres que la mer).
 shader_type spatial;
 render_mode world_vertex_coords, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 
 #include "res://poste/vue3d/courbure.gdshaderinc"
 #include "res://poste/vue3d/bruit.gdshaderinc"
+#include "res://poste/vue3d/vagues.gdshaderinc"
 
-uniform float temps = 0.0;          // s
+uniform float hs = 0.0;             // m, hauteur significative de la mer établie
 uniform float ressac = 0.0;         // 1 : rubans du rivage
 uniform float lumiere = 1.0;        // éclairement de la scène (nuit : l'écume reste visible mais sombre)
 uniform vec4 couleur : source_color = vec4(0.93, 0.96, 0.98, 1.0);
@@ -20,6 +22,10 @@ varying float intensite;
 
 void vertex() {
 	intensite = COLOR.a;
+	vec2 position_mer = VERTEX.xz + decalage;
+	vec2 position_absolue = vec2(VERTEX.x + position_navire.x, -VERTEX.z + position_navire.y);
+	VERTEX += deplacement_vagues(position_mer, length(VERTEX.xz))
+			* facteur_vagues(position_absolue, VERTEX.xz, hs);
 	VERTEX.y -= abaissement(VERTEX);
 	// Rapprochée de l'œil de 0,4 % le long de son rayon de vue (même place à l'écran) : au loin, la précision du
 	// tampon de profondeur ne sépare plus les quelques centimètres entre l'écume et la mer.

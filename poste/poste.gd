@@ -5,10 +5,14 @@
 # (instructeur/instructeur.tscn), ouvert par le serveur ; le panneau E et le choix du scénario sont retirés.
 # Rôle de la fenêtre (--role ; écran d'accueil sans option) : tout_en_un (défaut, disposition ci-dessous), conning
 # (0.13.1, demande d'ETDEL : le pupitre en grand au centre, le conning à droite, sans le panneau de commandes), vue3d
-# (passerelle 3D, pupitre vu du haut par Tab, mini-carte F4) ; ecdis et radar : rôles à venir (0.13.1 : l'ECDIS de la
-# 0.13.0, simple carte, n'en était pas un), la fenêtre le dit et ne donne aucun ordre. Le navire suivi est celui que le serveur attribue à la session (bienvenue, salle, accusé
+# (passerelle 3D, pupitre vu du haut par Tab, mini-carte F4) ; radar : rôle à venir, la fenêtre le dit et ne donne aucun
+# ordre ; ecdis (0.15.1, demande d'ETDEL : « pour l'instant on peut le remplacer par juste la 2D ») : carte 2D provisoire
+# en attendant l'ECDIS de J18, voir plus bas. Le navire suivi est celui que le serveur attribue à la session (bienvenue, salle, accusé
 # d'un message cabine) : --navire, sinon le premier navire attribué à une cabine ; plusieurs fenêtres peuvent suivre
 # le même navire (le serveur applique leurs ordres dans l'ordre d'arrivée).
+# 0.15.1 (décision d'ETDEL : « dans la vue passerelle, Tab n'a aucun intérêt ») : la fenêtre vue 3D n'a plus de
+# pupitre (Tab sans effet, pupitre jamais affiché, retiré de l'aide F1 et de la table des touches F2 de ce rôle) ; la
+# tout-en-un garde le sien.
 # 0.13.2 (décisions d'ETDEL) : seules les fenêtres tout-en-un et conning donnent des ordres (role_conduit) ; la vue 3D
 # affiche seulement : touches de conduite sans effet, pupitre (Tab) en lecture seule, marqué « AFFICHAGE », clics et
 # molette sans effet ; sondeur : rôle à venir (J7), comme l'ECDIS et le radar. Une fenêtre tout-en-un est seule sur
@@ -55,7 +59,7 @@
 # démarrage ; dernier_pas : −1 sans état ; erreurs : messages illisibles, erreurs et refus du serveur.
 # Le journal du poste (sortie standard) préfixe chaque ligne par « PHILEAS ».
 # J7 (0.14.0) : conning à onglets (poste/conning/conning_onglets.gd : Conduite, Sondeur, Feux, Signaux, Vue,
-# Mouillage et Amarrage à venir), thème sombre ou clair. Fenêtre conning : le conning occupe toute la fenêtre (le
+# Mouillage et Amarrage à venir), thème sombre (0.15.1 : seul thème, décision d'ETDEL). Fenêtre conning : le conning occupe toute la fenêtre (le
 # pupitre dans l'onglet Conduite) ; rôles d'onglets (sondeur, feux, signaux, vue) seuls ou regroupés (« sondeur,feux ») :
 # leurs onglets, en pleine fenêtre ; tout-en-un : carte et panneau gardés (le panneau ne défile pas à 1 600 × 900 :
 # des cadrans n'y seraient pas lisibles), une barre d'onglets compacte en tête du panneau, au-dessus du conning en
@@ -64,6 +68,25 @@
 # (poste/conning/sons.gd) : sifflets relayés par le serveur (message son), joués atténués selon la distance, et bip
 # d'alarme du sondeur. Vue 3D : le message vue relayé par le serveur (onglet Vue d'une autre fenêtre du navire) change
 # son point de vue, son regard et son champ ; dans la tout-en-un, l'onglet Vue pilote sa propre passerelle 3D.
+# 0.15.1 : onglet Pilote auto (rôle de fenêtre pilote, regroupable ; message pilote, état du pilote reçu par
+# etat_pilote ou l'accusé) ; marques de jour envoyées par l'onglet Feux (message marques) ; essais : --marques-essai,
+# --pilote-essai.
+# 0.15.1, fenêtre ECDIS provisoire (règle 4 : la cabine lit le monde comme un vrai navire) : la carte 2D en pleine
+# fenêtre avec le navire propre (position publiée, comme un ECDIS alimenté par le GPS), son vecteur, le prédicteur et
+# le sillage, les fonds, le balisage et le décor ; ni les autres navires (un ECDIS ne les voit que par l'AIS ou le
+# radar, à venir), ni l'indicateur du vent et du courant de l'exercice ; zoom et déplacement libres ; aucun ordre, ni
+# pupitre ni panneau de droite ; petit bandeau « ECDIS provisoire » sous l'anémomètre. ECDIS « a minima » (demande
+# d'ETDEL) : panneau de manœuvre (M : vitesses transversales avant et arrière, longitudinale, fond ; réglages du
+# prédicteur) et répétiteur d'anémomètre discret dans le coin haut droit (vent apparent mesuré, vent vrai calculé par
+# l'appareil : indicateur_environnement.gd, regler_anemometre).
+# 0.15.1 (demande d'ETDEL) : la pause publiée s'affiche dans le bandeau du haut de toutes les fenêtres de cabine, par
+# un badge « PAUSE » à côté de l'état de l'exercice (navire figé compris).
+# 0.15.1, réglages de la cabine (demande d'ETDEL : « je n'ai pas vu dans la cabine où régler le niveau de détail ») :
+# bouton « Réglages » du bandeau (fenêtres à vue 3D : tout-en-un, vue 3D), menu du niveau de rendu de la vue 3D
+# (socle/rendu.gd), gardé dans user://rendu.cfg sauf --sans-reglages ; même moteur (standard ↔ élevé) : appliqué tout
+# de suite ; autre moteur (Compatibility ↔ Forward+) : la fenêtre le dit, se relance au même rôle, sur le même navire,
+# au même serveur et aux mêmes ports (Rendu.arguments_cabine), et quitte avec Rendu.CODE_SORTIE_RELANCE ; option
+# d'essai --reglages-essai[=NIVEAU] (menu ouvert au départ ; NIVEAU choisi au premier état du navire suivi).
 # Passerelle 3D (J12a, poste/passerelle_3d.gd) : touche F3 par défaut (table des touches, réglable par F2), la vue
 # de la passerelle prend la place de la carte, sous les mêmes incrustations (indicateur du vent, bandeau d'alerte,
 # notifications, mentions de source, pupitre vu du haut par Tab, masqué par défaut) ; mini-carte ECDIS en
@@ -95,6 +118,7 @@ const TableTouches := preload("res://entrees/touches.gd")
 const FenetreTouches := preload("res://entrees/fenetre_touches.gd")
 const EchelleTexte := preload("res://socle/echelle_texte.gd")
 const Passerelle3D := preload("res://poste/passerelle_3d.gd")
+const PERIODE_VUE_PUBLIEE := 0.25            # s : 0.15.1, point de vue publié au plus 4 fois par seconde
 const PlanPostes := preload("res://poste/plan_postes.gd")
 const CadreMiniCarte := preload("res://poste/vue3d/cadre_mini_carte.gd")
 const ConningOnglets := preload("res://poste/conning/conning_onglets.gd")
@@ -116,6 +140,7 @@ const AIDE := [
 	[["barre_zero"], "Barre à zéro"],
 	[["safran_babord_babord", "safran_babord_tribord", "safran_tribord_babord", "safran_tribord_tribord"],
 		"Safran bâbord seul, tribord seul : 1° vers bâbord, vers tribord", "safrans", true],
+	[["safrans_synchro"], "Safrans couplés ou découplés (SYNCHRO)", "safrans", true],
 	[["transmetteurs_plus", "transmetteurs_moins"], "Transmetteur : position voisine", "une"],
 	[["transmetteurs_plus", "transmetteurs_moins"], "Leviers, toutes les lignes : 1 % en avant, en arrière (tenir)",
 		"lignes"],
@@ -127,7 +152,7 @@ const AIDE := [
 		"Propulseur d'étrave : 10 % vers bâbord, vers tribord ; zéro", "propulseur"],
 	[["propulseur_babord", "propulseur_tribord", "propulseur_zero"],
 		"Propulseurs d'étrave (ordre commun) : 10 % vers bâbord, vers tribord ; zéro", "propulseurs"],
-	[["propulseurs_en_service"], "Propulseurs d'étrave en service : un de plus (1, 2, 3, puis 1)", "propulseurs"],
+	[["propulseurs_en_service"], "Propulseurs d'étrave en service : combinaison suivante", "propulseurs"],
 	[["panneau_manoeuvre"], "Panneau de manœuvre : ouvrir, fermer"],
 	[["silhouettes"], "Silhouettes du prédicteur : afficher, masquer"],
 	[["pupitre"], "Pupitre vu du haut (leviers, barre) : afficher, masquer"],
@@ -150,6 +175,8 @@ const AIDE := [
 	[["voir_zone"], "Vue de toute la zone"],
 	[["plein_ecran"], "Plein écran"],
 	[["texte_plus", "texte_moins", "texte_ecran"], "Échelle du texte : plus grande, plus petite ; celle de l'écran"],
+	["Bouton « Réglages » du bandeau", "Rendu de la vue 3D : compatibilité, standard, élevé (la fenêtre redémarre "
+			+ "d'elle-même si le moteur de rendu change)", "rendu"],
 	[["touches"], "Réglage des touches"],
 	[["aide"], "Afficher, masquer cette aide"],
 	["Échap", "Masquer cette aide"],
@@ -196,7 +223,20 @@ var _incrustation: ColorRect = null
 var _sons: Sons = null
 var _feux_essai_envoyes := false
 var _vue_essai_envoyee := false
+var _marques_essai_envoyees := false     # 0.15.1
+var _pilote_essai_envoye := false
 var _couverture: ColorRect = null     # rôles à venir : fond uni sur la carte (créé au besoin)
+var _badge_ecdis: Label = null        # 0.15.1 : « ECDIS provisoire » (créé au besoin)
+var _badge_pause: Label                # 0.15.1 : « PAUSE » dans le bandeau
+## 0.15.1 : bouton « Réglages » du bandeau et son menu (niveau de rendu de la vue 3D).
+var _bouton_reglages: MenuButton
+## 0.15.1, essais : faux : une relance choisie dans « Réglages » est seulement notée (derniere_relance), sans nouveau
+## processus ni fin de la fenêtre ; permission_relance : relance permise (défaut : Rendu.relance_cabine_permise).
+var relance_effective := true
+var permission_relance := func() -> bool: return Rendu.relance_cabine_permise(OS.get_cmdline_user_args())
+## 0.15.1 : arguments de Phileas de la dernière relance demandée par « Réglages » (vide : aucune).
+var derniere_relance := PackedStringArray()
+var _reglages_essai_choisi := false
 @onready var _fenetre_touches: FenetreTouches = %FenetreTouches
 
 ## Table des touches du poste (relue de user://touches.cfg au démarrage).
@@ -222,6 +262,11 @@ var _navire_refuse := ""                # 0.13.2 : navire dont le choix automati
 var _motif_refus := ""                  # 0.13.2 : motif du dernier refus d'un choix de navire (message d'attente)
 var _par_accueil := false               # 0.13.2 : fenêtre embarquée par l'écran d'accueil (rouvert sur un refus)
 var role := Protocole.FENETRE_TOUT_EN_UN
+## 0.15.1 : point de vue de la passerelle 3D publié (ou reçu) en dernier : [poste du protocole, regard, site, champ en
+## degrés au dixième] ; vide : pas encore relevé. La fenêtre vue 3D (et la tout-en-un sur sa passerelle) publie son
+## point de vue quand on le change à son clavier ou à sa souris, au plus toutes les PERIODE_VUE_PUBLIEE s.
+var _vue_connue := []
+var _prochaine_vue_ms := 0
 var _accueil: Accueil = null
 var _etat_exercice: Label
 var _pause_publiee := false
@@ -270,7 +315,8 @@ func _ready() -> void:
 		return
 	Rendu.niveau = Rendu.niveau_effectif(demande, moteur)
 	role = _arguments.role
-	_conning.seuil_hsq = _arguments.seuil_hsq
+	if "seuil_hsq" in _conning:              # 0.15.1 : retiré du conning (« on joue le vrai ») : poste compilable avec ou sans
+		_conning.set("seuil_hsq", _arguments.seuil_hsq)
 	for erreur in _arguments.erreurs:
 		print("PHILEAS option ignorée : " + erreur)
 	get_tree().auto_accept_quit = false
@@ -292,6 +338,7 @@ func _ready() -> void:
 	_client.salle_recue.connect(_sur_salle)
 	_client.son_recu.connect(_sur_son)
 	_client.vue_recue.connect(_sur_vue)
+	_client.pilote_recu.connect(_sur_pilote)
 	_sons = Sons.new()
 	_sons.name = "Sons"
 	add_child(_sons)
@@ -303,22 +350,34 @@ func _ready() -> void:
 	_etat_exercice.name = "EtatExercice"
 	_etat_exercice.theme_type_variation = &"BadgeDiscret"
 	(%Simulation as Container).add_child(_etat_exercice)
+	_badge_pause = Label.new()
+	_badge_pause.name = "BadgePause"
+	_badge_pause.theme_type_variation = &"Badge"
+	_badge_pause.text = "PAUSE"
+	_badge_pause.tooltip_text = "Exercice mis en pause par l'instructeur"
+	_badge_pause.visible = false
+	var simulation := %Simulation as Control
+	simulation.get_parent().add_child(_badge_pause)
+	simulation.get_parent().move_child(_badge_pause, simulation.get_index())
 	_pupitre.commandes = _commandes
 	_fenetre_touches.table = touches
 	touches.changee.connect(_appliquer_touches)
 	(%BoutonAide as Button).pressed.connect(_basculer_aide)
 	(%BoutonTouches as Button).pressed.connect(ouvrir_touches)
+	_creer_reglages()
 	_creer_passerelle()
 	_appliquer_touches()
 	_commandes.activer(false)
 	_afficher_alertes(null)
 	appliquer_role(role)
+	if _arguments.reglages_essai and _bouton_reglages.visible:
+		ouvrir_reglages.call_deferred()
 
 	print("PHILEAS %s — cabine, fenêtre %s ; serveur %s, port TCP %d ; rendu %s (%s)" % [
 		ProjectSettings.get_setting("application/config/version", ""), role, _arguments.serveur, _arguments.port_tcp,
 		Rendu.niveau, RenderingServer.get_current_rendering_method()])
 	if role == Protocole.FENETRE_RADAR:
-		print("PHILEAS rôle radar : à venir (client radar du jalon J18), pas encore disponible")
+		print("PHILEAS rôle radar : à venir (client radar du jalon J20), pas encore disponible")
 	elif connexion_automatique and (_arguments.aucune_option or _arguments.accueil):
 		ouvrir_accueil()
 	elif connexion_automatique:
@@ -367,7 +426,44 @@ func _process(_delta: float) -> void:
 		(%Notification as Control).visible = maintenant < _fin_notification_ms
 	if _arguments.quitter_apres > 0.0 and maintenant - _debut_ms >= _arguments.quitter_apres * 1000.0:
 		_quitter(true)
-	_sons.bip = _onglets != null and _onglets.sondeur != null and _onglets.sondeur.alarme_sonore()
+	_sons.bip = _onglets != null and _onglets.alarme_a_acquitter()
+	_publier_vue(maintenant)
+
+
+## 0.15.1 (demande d'ETDEL : l'arc de l'onglet Vue suit la vue) : la fenêtre vue 3D, et la tout-en-un sur sa
+## passerelle, publient leur point de vue (message vue, relayé par le serveur aux autres fenêtres du navire) quand il
+## change au clavier ou à la souris : au plus toutes les PERIODE_VUE_PUBLIEE s, le dernier état à la fin du geste, rien
+## s'il est inchangé ; une vue reçue ou ordonnée par l'onglet de la fenêtre n'est pas renvoyée (_vue_connue). La
+## tout-en-un montre aussi le sien dans son onglet Vue.
+func _publier_vue(maintenant: int) -> void:
+	if not mode_passerelle or (role != Protocole.FENETRE_VUE3D and role != Protocole.FENETRE_TOUT_EN_UN) \
+			or not _client.session_etablie() or _client.navire_conduit.is_empty():
+		return
+	var actuelle := vue_passerelle()
+	if _vue_connue.is_empty():
+		_vue_connue = actuelle
+		return
+	if actuelle == _vue_connue or maintenant < _prochaine_vue_ms:
+		return
+	var nouveau_poste: String = actuelle[0] if actuelle[0] != _vue_connue[0] else ""
+	_vue_connue = actuelle
+	_prochaine_vue_ms = maintenant + roundi(PERIODE_VUE_PUBLIEE * 1000.0)
+	_client.envoyer_vue(_client.navire_conduit, nouveau_poste, deg_to_rad(actuelle[1]), deg_to_rad(actuelle[2]),
+			deg_to_rad(actuelle[3]))
+	if _onglets != null:
+		var propre := Protocole.Vue.new()
+		propre.navire = _client.navire_conduit
+		propre.poste = nouveau_poste
+		propre.azimut = deg_to_rad(actuelle[1])
+		propre.site = deg_to_rad(actuelle[2])
+		propre.champ = deg_to_rad(actuelle[3])
+		_onglets.afficher_vue(propre)
+
+
+## 0.15.1 : point de vue de la passerelle 3D : [poste du protocole, regard, site, champ en degrés au dixième].
+func vue_passerelle() -> Array:
+	return [str(Passerelle3D.POSTES_PROTOCOLE.get(_passerelle.poste, "")), snappedf(_passerelle.lacet, 0.1),
+			snappedf(_passerelle.site, 0.1), snappedf(_passerelle.champ, 0.1)]
 
 
 func _notification(quoi: int) -> void:
@@ -398,8 +494,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		executer(action)
 
 
+## 0.15.1 : alarme sonore de l'onglet Sondeur (bip), tant que l'onglet la propose (conning en cours de refonte :
+## appel dynamique, poste compilable avec ou sans elle).
 ## Exécute une action de la table des touches ; 0.13.2 : seules les fenêtres tout-en-un et conning donnent des ordres
-## (vue 3D, et rôles à venir : ECDIS, radar, sondeur).
+## (vue 3D, ECDIS provisoire, onglets sans conduite, radar à venir).
 func executer(action: String) -> void:
 	if not role_conduit(role) and est_ordre(action):
 		return
@@ -442,6 +540,8 @@ func executer(action: String) -> void:
 			_commandes.barre_safran_de(_commandes.safran("tribord"), -1.0)
 		"safran_tribord_tribord":
 			_commandes.barre_safran_de(_commandes.safran("tribord"), 1.0)
+		"safrans_synchro":
+			_commandes.basculer_couplage()
 		"drapeau_babord":
 			_commandes.basculer_drapeau(_commandes.ligne("babord"))
 		"drapeau_tribord":
@@ -451,6 +551,8 @@ func executer(action: String) -> void:
 		"silhouettes":
 			_manoeuvre.basculer_prediction()
 		"pupitre":
+			if not role_avec_pupitre(role):
+				return                      # 0.15.1 : pas de pupitre en vue 3D (décision d'ETDEL)
 			_pupitre.basculer()
 			_placer_notification()
 		"passerelle":
@@ -649,6 +751,25 @@ func _sur_etat(etat: Protocole.Etat) -> void:
 		if parties.size() > 1:
 			_onglets.vue.orienter(parties[1].to_float())
 		print("PHILEAS vue d'essai envoyée : %s" % _arguments.vue_essai)
+	if not _arguments.marques_essai.is_empty() and not _marques_essai_envoyees and navire != null and _salle != null \
+			and _salle.en_cours():
+		_marques_essai_envoyees = true      # 0.15.1, essais : marques de jour
+		print("PHILEAS marques d'essai envoyées (id %d)" % _client.envoyer_marques(navire.nom,
+				"" if _arguments.marques_essai == "aucune" else _arguments.marques_essai))
+	if not _arguments.pilote_essai.is_empty() and not _pilote_essai_envoye and navire != null and _salle != null \
+			and _salle.en_cours():
+		_pilote_essai_envoye = true         # 0.15.1, essais : « cap:030 » (mode et cap à suivre) ou « manuel »
+		var morceaux := _arguments.pilote_essai.split(":")
+		var reglages := {"mode": morceaux[0]}
+		if morceaux.size() > 1:
+			reglages["cap"] = deg_to_rad(morceaux[1].to_float())
+		print("PHILEAS pilote d'essai envoyé (id %d) : %s" % [_client.envoyer_pilote(navire.nom, reglages),
+				_arguments.pilote_essai])
+	if not _arguments.reglages_essai_niveau.is_empty() and not _reglages_essai_choisi and navire != null \
+			and _bouton_reglages.visible:
+		_reglages_essai_choisi = true       # 0.15.1, essais : niveau de rendu choisi comme par le menu « Réglages »
+		print("PHILEAS réglages d'essai : rendu %s choisi (%s)" % [_arguments.reglages_essai_niveau,
+				choisir_rendu(_arguments.reglages_essai_niveau)])
 	_commandes.afficher_etat(etat, navire)
 	if navire != null and _commandes_figees and not navire.fige():
 		# 0.13.2 : navire libéré par l'instructeur : ordres remis à zéro par le serveur, valeurs voulues ici aussi.
@@ -660,7 +781,11 @@ func _sur_etat(etat: Protocole.Etat) -> void:
 		_texte_fige = texte_figeage(navire) if _commandes_figees else ""
 		_rafraichir_exercice()
 		_activer_commandes()
-	_indicateur.regler(etat.environnement, navire.convergence() if navire != null else 0.0)
+	# 0.15.1 : ECDIS provisoire : répétiteur d'anémomètre (mesure) au lieu du vent et du courant de l'exercice (règle 4).
+	if role_avec_environnement(role):
+		_indicateur.regler(etat.environnement, navire.convergence() if navire != null else 0.0)
+	else:
+		_indicateur.regler_anemometre(etat.environnement, navire, navire.convergence() if navire != null else 0.0)
 	_afficher_alertes(navire)
 	(%Heure as Label).text = Unites.texte_heure(etat.heure)
 	# Accélération réglée par l'instructeur, écrite quand elle n'est pas ×1.
@@ -673,6 +798,8 @@ func _sur_etat(etat: Protocole.Etat) -> void:
 
 func _sur_accuse(accuse: Protocole.Accuse) -> void:
 	_commandes.recevoir_accuse(accuse)
+	if accuse.pilote != null and _onglets != null:          # 0.15.1 : état prévu du pilote après un réglage
+		_onglets.afficher_pilote(accuse.pilote)
 	if not accuse.navire.is_empty():
 		_choix_envoye = ""
 		_lier_navire()
@@ -752,11 +879,10 @@ func _rafraichir_connexion() -> void:
 	var detail := %DetailMessage as Label
 	if role_a_venir(role):
 		titre.text = "Rôle %s : à venir" % texte_role(role).trim_suffix(" (à venir)")
-		var prevu := "La fenêtre ECDIS (carte électronique et ses fonctions) viendra dans un jalon ultérieur."
-		if role == Protocole.FENETRE_RADAR:
-			prevu = "Le client radar (vidéo brute calculée par le serveur, ARPA) viendra avec le jalon J18."
-		detail.text = prevu + ("\nRôles disponibles : tout_en_un, conning (ils conduisent), vue3d (affichage), " +
-				"sondeur, feux, signaux, vue (onglets du conning, regroupables : « sondeur,feux »).")
+		var prevu := "Le client radar (vidéo brute calculée par le serveur, ARPA) viendra dans un jalon ultérieur."
+		detail.text = prevu + ("\nRôles disponibles : tout_en_un, conning (ils conduisent), vue3d, ecdis (carte 2D " +
+				"provisoire) (affichage), sondeur, feux, signaux, vue, pilote (onglets du conning, regroupables : " +
+				"« sondeur,feux »).")
 		return
 	if attente_navire:
 		titre.text = "En attente d'un navire" if _motif_refus.is_empty() else "Navire refusé par le serveur"
@@ -889,6 +1015,12 @@ func _placer_indicateur() -> void:
 		_indicateur.offset_bottom = haut + hauteur
 		_indicateur.offset_left = gauche
 		_indicateur.offset_right = gauche + largeur
+	if _badge_ecdis != null and _badge_ecdis.visible:
+		# 0.15.1 : bandeau « ECDIS provisoire » sous l'anémomètre (au coin haut droit sans lui).
+		var sous := _indicateur.offset_bottom + 8.0 if _indicateur.visible else marge
+		if _badge_ecdis.offset_top != sous:
+			_badge_ecdis.offset_top = sous
+			_badge_ecdis.offset_bottom = sous
 
 
 ## Mentions de source en bas à droite de la carte, à droite de l'échelle graphique ; carte étroite (moins de
@@ -944,12 +1076,16 @@ func lignes_aide() -> Array:
 		drapeaux = drapeaux or _commandes.drapeau_permis(indice)
 	var conditions := {"une": not plusieurs, "lignes": plusieurs, "drapeaux": drapeaux,
 			"safrans": not _commandes.safrans_commandes().is_empty(), "propulseur": etraves == 1,
-			"propulseurs": etraves > 1}
+			"propulseurs": etraves > 1, "rendu": role_avec_3d(role)}
 	var lignes := []
 	for ligne: Array in AIDE:
 		var condition := str(ligne[2]) if ligne.size() > 2 else ""
 		if not condition.is_empty() and not conditions[condition]:
 			continue
+		if ligne[0] is Array and (ligne[0] as Array).has("pupitre") and not role_avec_pupitre(role):
+			continue                        # 0.15.1 : pas de pupitre en vue 3D
+		if role == Protocole.FENETRE_ECDIS and not ligne_aide_ecdis(ligne):
+			continue                        # 0.15.1 : ECDIS provisoire, carte seule
 		var texte := str(ligne[0])
 		if typeof(ligne[0]) == TYPE_ARRAY:
 			var ids: Array = ligne[0]
@@ -959,6 +1095,18 @@ func lignes_aide() -> Array:
 				texte = "—"
 		lignes.append([texte, ligne[1]])
 	return lignes
+
+
+## 0.15.1 : vrai si la ligne de l'aide vaut pour l'ECDIS provisoire : ni ordre au navire, ni pupitre, ni passerelle 3D
+## (le panneau de manœuvre, M, y est).
+static func ligne_aide_ecdis(ligne: Array) -> bool:
+	if ligne[0] is Array:
+		for action: String in ligne[0]:
+			if est_ordre(action) or action == "pupitre":
+				return false
+	var geste := str(ligne[0])
+	return not str(ligne[1]).begins_with("Passerelle 3D") and not geste.begins_with("Molette sur une commande") \
+			and not geste.begins_with("Bouton droit tenu")
 
 
 ## Touches changées (réglage, retour aux défauts, disposition du clavier) : aide F1, rappels des panneaux, de la
@@ -1145,12 +1293,14 @@ func _activer_commandes() -> void:
 func _rafraichir_exercice() -> void:
 	if _etat_exercice == null:
 		return
-	_etat_exercice.text = texte_exercice(_salle, _pause_publiee, _client.navire_conduit)
+	# 0.15.1 : la pause a son propre badge (« PAUSE »), visible aussi navire figé.
+	_etat_exercice.text = texte_exercice(_salle, false, _client.navire_conduit)
 	if not _texte_fige.is_empty():
 		_etat_exercice.text = _texte_fige        # visible aussi sans carte (fenêtre conning)
 	_etat_exercice.visible = _client.session_etablie()
 	_etat_exercice.theme_type_variation = &"Badge" if not _texte_fige.is_empty() or (_salle != null
-			and (not _salle.en_cours() or _pause_publiee)) else &"BadgeDiscret"
+			and not _salle.en_cours()) else &"BadgeDiscret"
+	_badge_pause.visible = _client.session_etablie() and _pause_publiee
 
 
 ## Texte de l'état de l'exercice pour le bandeau.
@@ -1196,7 +1346,7 @@ static func texte_role(nom_role: String) -> String:
 		return " + ".join(parties)
 	match nom_role:
 		Protocole.FENETRE_ECDIS:
-			return "ECDIS (à venir)"
+			return "ECDIS provisoire (carte 2D)"
 		Protocole.FENETRE_CONNING:
 			return "conning"
 		Protocole.FENETRE_VUE3D:
@@ -1211,13 +1361,32 @@ static func texte_role(nom_role: String) -> String:
 			return "signaux sonores"
 		Protocole.FENETRE_VUE:
 			return "vue (pilote de la vue 3D)"
+		Protocole.FENETRE_PILOTE:
+			return "pilote automatique"
 	return "tout-en-un"
 
 
-## Rôles à venir (0.13.1) : ECDIS et radar (le sondeur, à venir en 0.13.2, est livré en J7) ; la fenêtre affiche un
-## message et ne donne aucun ordre.
+## Rôles à venir : le radar (le sondeur, à venir en 0.13.2, est livré en J7 ; l'ECDIS, à venir en 0.13.1, est une
+## carte 2D provisoire depuis la 0.15.1) ; la fenêtre affiche un message et ne donne aucun ordre.
 static func role_a_venir(nom_role: String) -> bool:
-	return nom_role == Protocole.FENETRE_ECDIS or nom_role == Protocole.FENETRE_RADAR
+	return nom_role == Protocole.FENETRE_RADAR
+
+
+## 0.15.1 (décision d'ETDEL) : faux pour la fenêtre vue 3D, qui n'a pas de pupitre (Tab sans effet), et pour l'ECDIS
+## provisoire (aucun ordre, ni pupitre ni panneaux) ; la tout-en-un et les autres rôles le gardent.
+static func role_avec_pupitre(nom_role: String) -> bool:
+	return nom_role != Protocole.FENETRE_VUE3D and nom_role != Protocole.FENETRE_ECDIS
+
+
+## 0.15.1 : vrai pour les fenêtres qui affichent la vue 3D (tout-en-un, vue 3D) : bouton « Réglages » (niveau de rendu).
+static func role_avec_3d(nom_role: String) -> bool:
+	return nom_role == Protocole.FENETRE_TOUT_EN_UN or nom_role == Protocole.FENETRE_VUE3D
+
+
+## 0.15.1 (règle 4) : faux pour l'ECDIS provisoire, sans indicateur du vent et du courant de l'exercice (vent et
+## courant ne se lisent qu'aux instruments) : répétiteur d'anémomètre à la place.
+static func role_avec_environnement(nom_role: String) -> bool:
+	return nom_role != Protocole.FENETRE_ECDIS
 
 
 ## 0.13.2 (décision d'ETDEL) : vrai pour une fenêtre qui donne des ordres (tout-en-un, conning) ; les autres
@@ -1227,8 +1396,9 @@ static func role_conduit(nom_role: String) -> bool:
 
 
 ## Disposition selon le rôle de la fenêtre : tout_en_un (tout), conning (pupitre en grand dans la console, conning à
-## droite, sans panneau de commandes), vue3d (passerelle 3D seule, pupitre par Tab, mini-carte par F4) ; ecdis et
-## radar, à venir : message seul (carte non dessinée, sans pupitre ni panneaux).
+## droite, sans panneau de commandes), vue3d (passerelle 3D seule, mini-carte par F4) ; ecdis (0.15.1) : carte 2D seule,
+## navire propre seul, sans indicateur du vent ni pupitre ni panneaux ; radar, à venir : message seul (carte non
+## dessinée, sans pupitre ni panneaux).
 func appliquer_role(nom_role: String) -> void:
 	role = nom_role
 	_client.fenetre = nom_role
@@ -1239,13 +1409,15 @@ func appliquer_role(nom_role: String) -> void:
 	var a_venir := role_a_venir(nom_role)
 	_carte.visible = not pleine
 	_couvrir_carte(a_venir)
-	_manoeuvre.visible = tout_en_un
+	_manoeuvre.visible = tout_en_un or nom_role == Protocole.FENETRE_ECDIS     # 0.15.1 : ECDIS « a minima »
 	panneau.visible = tout_en_un
 	_conning.visible = tout_en_un          # J7 : conning en texte de la tout-en-un (fenêtre conning : à onglets)
 	_commandes.visible = tout_en_un
 	_pupitre.lecture_seule = not role_conduit(nom_role)
 	_installer_onglets(nom_role, tout_en_un, pleine)
-	_placer_pupitre(pleine, a_venir)
+	_placer_pupitre(pleine, a_venir or not role_avec_pupitre(nom_role))
+	_fenetre_touches.masquees = [] if role_avec_pupitre(nom_role) else ["pupitre"]
+	_remplir_aide()
 	_charger_son(nom_role)
 	if nom_role == Protocole.FENETRE_VUE3D and not mode_passerelle:
 		basculer_passerelle(true)
@@ -1253,8 +1425,37 @@ func appliquer_role(nom_role: String) -> void:
 		basculer_passerelle(false)
 	_carte.etiquettes_navires = true
 	_mini_carte.etiquettes_navires = true
+	# 0.15.1 : ECDIS provisoire : navire propre seul, anémomètre au lieu du vent et du courant, petit bandeau.
+	var ecdis := nom_role == Protocole.FENETRE_ECDIS
+	_carte.autres_navires = not ecdis
+	if not role_avec_environnement(nom_role):
+		_indicateur.regler(null, 0.0)
+	_marquer_ecdis(ecdis)
+	_bouton_reglages.visible = role_avec_3d(nom_role)
 	get_window().title = "Phileas — %s" % texte_role(nom_role)
 	_activer_commandes()
+
+
+## 0.15.1 : petit bandeau « ECDIS provisoire » dans le coin haut droit de la carte, sous le répétiteur d'anémomètre
+## (_placer_indicateur).
+func _marquer_ecdis(marquer: bool) -> void:
+	if marquer and _badge_ecdis == null:
+		_badge_ecdis = Label.new()
+		_badge_ecdis.name = "BadgeEcdis"
+		_badge_ecdis.theme_type_variation = &"BadgeDiscret"
+		_badge_ecdis.text = "ECDIS provisoire — carte 2D"
+		_badge_ecdis.tooltip_text = "En attendant l'ECDIS (jalon J18) : navire propre, fonds, balisage ; ni AIS ni radar."
+		_badge_ecdis.mouse_filter = Control.MOUSE_FILTER_PASS
+		_badge_ecdis.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		_badge_ecdis.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		_badge_ecdis.offset_left = -12.0
+		_badge_ecdis.offset_right = -12.0
+		_badge_ecdis.offset_top = 12.0
+		_badge_ecdis.offset_bottom = 12.0
+		_carte.add_child(_badge_ecdis)
+		_carte.move_child(_badge_ecdis, (%BandeauAlerte as Control).get_index())
+	if _badge_ecdis != null:
+		_badge_ecdis.visible = marquer
 
 
 ## Rôles à venir : un fond uni couvre la carte et ses incrustations ; le bandeau d'alerte, les notifications et le
@@ -1335,11 +1536,17 @@ func _installer_onglets(nom_role: String, tout_en_un: bool, pleine: bool) -> voi
 	_onglets.custom_minimum_size = Vector2.ZERO
 	_onglets.incrustation = _incrustation if tout_en_un else null
 	_onglets.configurer(nom_role, tout_en_un, _pupitre if pleine else null, _commandes, _sons)
-	if _onglets.sondeur != null:
-		_onglets.sondeur.seuil_option = _arguments.seuil_hsq
+	var sondeur: Object = _onglets.get("sondeur")
+	if sondeur != null and "seuil_option" in sondeur:
+		sondeur.set("seuil_option", _arguments.seuil_hsq)       # 0.15.1 : tant que l'onglet Sondeur l'a
 	if _onglets.feux != null:
 		_onglets.feux.envoyer = func(ordre: Dictionary) -> int:
 			return _client.envoyer_feux(_client.navire_conduit, ordre)
+		_onglets.feux.envoyer_marques = func(lettres: String) -> int:
+			return _client.envoyer_marques(_client.navire_conduit, lettres)
+	if _onglets.pilote != null:
+		_onglets.pilote.envoyer = func(reglages: Dictionary) -> int:
+			return _client.envoyer_pilote(_client.navire_conduit, reglages)
 	if _onglets.signaux != null:
 		_onglets.signaux.cle_son = "actif_" + nom_role
 		_onglets.signaux.envoyer = func(action: String, motif: PackedFloat64Array) -> int:
@@ -1348,8 +1555,6 @@ func _installer_onglets(nom_role: String, tout_en_un: bool, pleine: bool) -> voi
 		_onglets.vue.envoyer = _envoyer_vue
 	if not _arguments.onglet.is_empty():
 		_onglets.choisir_onglet(_arguments.onglet)
-	if not _arguments.theme.is_empty():
-		_onglets.regler_theme(_arguments.theme == "clair", false)
 	if _description != null:
 		_onglets.afficher_navire(_description)
 	_activer_commandes()
@@ -1362,6 +1567,7 @@ func _envoyer_vue(poste_vue: String, azimut: float, site: float, champ: float) -
 		if not mode_passerelle:
 			basculer_passerelle(true)
 		appliquer_vue(poste_vue, azimut, site, champ)
+		_vue_connue = vue_passerelle()      # 0.15.1 : ordre de l'onglet, pas un changement à republier
 	return _client.envoyer_vue(_client.navire_conduit, poste_vue, NAN if is_nan(azimut) else deg_to_rad(azimut),
 			NAN if is_nan(site) else deg_to_rad(site), NAN if is_nan(champ) else deg_to_rad(champ))
 
@@ -1378,13 +1584,23 @@ func appliquer_vue(poste_vue: String, azimut: float, site: float, champ: float) 
 		_passerelle.regler_champ(champ)
 
 
+## 0.15.1 : état du pilote automatique d'un navire (serveur) : affiché par l'onglet Pilote auto s'il s'agit du navire
+## suivi.
+func _sur_pilote(etat_pilote: Protocole.EtatPilote) -> void:
+	if _onglets != null and etat_pilote.navire == _client.navire_conduit:
+		_onglets.afficher_pilote(etat_pilote)
+
+
 ## J7 : point de vue relayé par le serveur (onglet Vue d'une autre fenêtre du navire) : appliqué par une vue 3D (et une
 ## tout-en-un sur sa passerelle) ; le dernier ordre reçu l'emporte sur le clavier et la souris.
 func _sur_vue(vue: Protocole.Vue) -> void:
+	if _onglets != null and vue.navire == _client.navire_conduit:
+		_onglets.afficher_vue(vue)
 	if vue.navire != _client.navire_conduit or not mode_passerelle:
 		return
 	appliquer_vue(vue.poste, NAN if is_nan(vue.azimut) else rad_to_deg(vue.azimut),
 			NAN if is_nan(vue.site) else rad_to_deg(vue.site), NAN if is_nan(vue.champ) else rad_to_deg(vue.champ))
+	_vue_connue = vue_passerelle()          # 0.15.1 : vue reçue, pas renvoyée
 	_notifier("Vue pilotée par l'onglet Vue — " + _texte_poste())
 
 
@@ -1408,6 +1624,100 @@ func _charger_son(nom_role: String) -> void:
 		var valeur: Variant = fichier.get_value("son", "actif_" + nom_role, defaut)
 		if typeof(valeur) == TYPE_BOOL:
 			_sons.actif = valeur
+
+
+# --- Réglages de la cabine (0.15.1) : niveau de rendu de la vue 3D ---------------------------------------------
+
+## Bouton « Réglages » du bandeau, avant « Touches » : menu du niveau de rendu de la vue 3D (fenêtres à vue 3D).
+func _creer_reglages() -> void:
+	_bouton_reglages = MenuButton.new()
+	_bouton_reglages.name = "BoutonReglages"
+	_bouton_reglages.text = "Réglages"
+	_bouton_reglages.flat = false
+	_bouton_reglages.focus_mode = Control.FOCUS_NONE
+	_bouton_reglages.tooltip_text = "Niveau de rendu de la vue 3D"
+	var touches_bouton := %BoutonTouches as Control
+	touches_bouton.get_parent().add_child(_bouton_reglages)
+	touches_bouton.get_parent().move_child(_bouton_reglages, touches_bouton.get_index())
+	var menu := _bouton_reglages.get_popup()
+	menu.name = "MenuReglages"
+	menu.id_pressed.connect(func(id: int) -> void:
+		if id >= 0 and id < Rendu.NIVEAUX.size():
+			choisir_rendu(Rendu.NIVEAUX[id]))
+	_bouton_reglages.about_to_popup.connect(_rafraichir_reglages)
+	_rafraichir_reglages()
+
+
+## Menu « Réglages » : niveau en vigueur coché, moteur de rendu en cours, ce qu'un changement de moteur entraîne.
+func _rafraichir_reglages() -> void:
+	var menu := _bouton_reglages.get_popup()
+	menu.clear()
+	menu.add_separator("Rendu de la vue 3D")
+	for i in Rendu.NIVEAUX.size():
+		menu.add_radio_check_item(str(Rendu.LIBELLES[Rendu.NIVEAUX[i]]), i)
+		menu.set_item_checked(menu.get_item_index(i), Rendu.NIVEAUX[i] == Rendu.niveau)
+	menu.add_separator()
+	var moteur := RenderingServer.get_current_rendering_method()
+	menu.add_item("Moteur en cours : " + Rendu.texte_moteur(
+			Rendu.COMPATIBILITE if moteur == Rendu.METHODE_COMPATIBILITE else Rendu.STANDARD), 100)
+	menu.set_item_disabled(menu.get_item_index(100), true)
+	menu.add_item("Autre moteur : la fenêtre redémarre (même rôle, même navire)", 101)
+	menu.set_item_disabled(menu.get_item_index(101), true)
+	if not ReglagesLocaux.ecriture_permise():
+		menu.add_item("Choix non gardé (--sans-reglages)", 102)
+		menu.set_item_disabled(menu.get_item_index(102), true)
+
+
+## Ouvre le menu « Réglages » (--reglages-essai).
+func ouvrir_reglages() -> void:
+	if _bouton_reglages.visible:
+		_bouton_reglages.show_popup()
+
+
+## Niveau de rendu choisi dans « Réglages » : gardé (sauf --sans-reglages) ; même moteur : appliqué à la vue 3D tout de
+## suite (« a_chaud ») ; autre moteur : relance de la fenêtre au même rôle et sur le même navire (« relance »), ou, si
+## elle n'est pas permise (capture, essai automatique), au prochain démarrage (« prochain_demarrage ») ; "" : niveau
+## inconnu ou inchangé.
+func choisir_rendu(nom: String) -> String:
+	if not Rendu.est_niveau(nom) or nom == Rendu.niveau:
+		return ""
+	Rendu.garder(nom)
+	if Rendu.methode(nom) == RenderingServer.get_current_rendering_method():
+		Rendu.niveau = nom
+		_passerelle.appliquer_rendu()
+		_rafraichir_reglages()
+		_notifier("Rendu de la vue 3D : %s" % Rendu.LIBELLES[nom])
+		return "a_chaud"
+	derniere_relance = arguments_relance_cabine(nom)
+	if not permission_relance.call():
+		_notifier("Rendu « %s » : pris en compte au prochain démarrage." % Rendu.LIBELLES[nom])
+		return "prochain_demarrage"
+	_notifier("Rendu « %s » : la fenêtre redémarre avec le moteur %s (même rôle, même navire)…" % [
+			Rendu.LIBELLES[nom], Rendu.texte_moteur(nom)])
+	print("PHILEAS rendu %s choisi dans la cabine : relance de la fenêtre %s" % [nom, " ".join(derniere_relance)])
+	if relance_effective:
+		get_tree().create_timer(1.5).timeout.connect(_relancer.bind(nom, derniere_relance))
+	return "relance"
+
+
+## Arguments de Phileas d'une relance au niveau `nom` : même rôle, même navire, même serveur et mêmes ports (le port
+## UDP annoncé par le serveur fait foi).
+func arguments_relance_cabine(nom: String) -> PackedStringArray:
+	var port_udp := _client.bienvenue.port_udp if _client.bienvenue != null else _arguments.port_udp
+	return Rendu.arguments_cabine(OS.get_cmdline_user_args(), nom, _arguments.serveur, _arguments.port_tcp, port_udp,
+			_client.navire_conduit, role, _par_accueil)
+
+
+func _relancer(nom: String, arguments: PackedStringArray) -> void:
+	if _quitte:
+		return
+	if not Rendu.relancer_cabine(nom, arguments):
+		_notifier("Relance impossible : rendu « %s » pris en compte au prochain démarrage." % Rendu.LIBELLES[nom])
+		return
+	_quitte = true
+	_client.deconnecter()
+	_sons.arreter()
+	get_tree().quit(Rendu.CODE_SORTIE_RELANCE)
 
 
 ## Écran d'accueil (Phileas lancé sans option) : adresse du serveur, puis navire et rôle.
@@ -1501,7 +1811,7 @@ func _creer_passerelle() -> void:
 	if _arguments.sans_pupitre:
 		_pupitre.affiche = false          # sans l'enregistrer : le réglage gardé de l'utilisateur ne change pas
 		_pupitre.visible = false
-	if _arguments.pupitre:
+	if _arguments.pupitre and role_avec_pupitre(role):
 		_pupitre.affiche = true           # sans l'enregistrer (essais)
 		_pupitre.visible = true
 	if _arguments.passerelle:
@@ -1538,18 +1848,7 @@ func _choisir_poste(nom: String) -> void:
 
 
 func _texte_poste() -> String:
-	match _passerelle.poste:
-		Passerelle3D.AILERON_BABORD:
-			return "aileron bâbord"
-		Passerelle3D.AILERON_TRIBORD:
-			return "aileron tribord"
-		Passerelle3D.ARRIERE:
-			return "arrière de la passerelle"
-		Passerelle3D.PLAGE_AVANT:
-			return "plage avant"
-		Passerelle3D.PLAGE_ARRIERE:
-			return "plage arrière"
-	return "timonerie"
+	return str(Passerelle3D.NOMS_POSTES.get(_passerelle.poste, "timonerie"))
 
 
 ## Carte que commandent les touches de la carte : la mini-carte sur la passerelle, la carte sinon.

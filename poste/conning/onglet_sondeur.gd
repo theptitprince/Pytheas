@@ -1,19 +1,27 @@
-# ETDEL © 2026 — onglet Sondeur du conning : profondeurs, historique du fond, alarmes réglées par l'élève
+# ETDEL © 2026 — onglet Sondeur du conning : profondeur à l'avant et à l'arrière, comme un sondeur réel
 #
-# J7 (0.14.0) : valeurs publiées par le serveur (PROTOCOLE_RESEAU.md, etat.navires[]) : `hsq`, hauteur sous quille
-# (plus petite hauteur d'eau aux cinq points de carène moins le tirant d'eau et le squat) et `sonde`, hauteur d'eau au
-# milieu du navire (profondeur sous la surface), publiées à toute profondeur dès que la zone a des fonds (0.13.2) ;
-# tirant d'eau (navires[].d) et squat. Avant J15 (capteurs), ce sont des valeurs vraies, pas des mesures d'un sondeur.
-# - Historique du fond défilant : sonde (fond au milieu, sous la surface) et quille (tirant d'eau + squat ; la hauteur
-#   sous quille publiée, prise au point le plus haut des cinq points de carène, peut être plus petite) sur les DUREES
-#   dernières minutes de simulation (2, 5 ou 10 ; défaut 5), un point par seconde de simulation, effacé quand le
-#   navire change ou que l'heure recule (nouvel exercice).
-# - Alarmes réglées par l'élève : hauteur sous quille minimale (défaut : 10 % du tirant d'eau, au moins 1 m, comme le
-#   conning de J5, ou --seuil-hsq) et profondeur minimale (défaut : 1,5 tirant d'eau, ESTIME, coupée), chacune en
-#   service ou non ; boutons − et + (0,5 m et 1 m). Alarme : voyant clignotant et bip sonore (sons.gd) jusqu'à
-#   l'acquittement ; acquittée, le voyant reste allumé fixe tant que la condition dure ; une nouvelle alarme se
-#   rearme quand la condition a cessé. Réglages gardés par navire de la bibliothèque dans les réglages locaux de
-#   Phileas (user://sondeur.cfg).
+# 0.15.1 (demande d'ETDEL : « on joue le vrai », sondeur plus simple) : l'onglet ne donne que ce que donne un sondeur de
+# passerelle à deux transducteurs.
+# - Profondeur à l'avant (AV) et à l'arrière (AR), au décimètre : `sondes` publiées par le serveur
+#   (PROTOCOLE_RESEAU.md, etat.navires[].sondes : distance de chaque transducteur au fond, transducteurs au quart avant
+#   et au quart arrière de Lpp, au ras de la quille), sous la QUILLE ou sous la SURFACE au choix (deux boutons
+#   lumineux) ; sous la surface, le sondeur ajoute à chaque mesure le tirant d'eau mesuré par les capteurs de tirant
+#   d'eau du navire (correction d'ETDEL : « les tirants d'eau sont connus par le bateau lui-même (il y a des sondes qui
+#   les mesurent) » ; navires[].tirants, avant et arrière, affichés TE AV et TE AR, en lecture seule). Un transducteur ne
+#   mesure pas de distance négative : une mesure négative (fond plus haut que la quille, navire échoué) s'affiche 0,0.
+# - Un seul seuil d'alarme (SEUIL, sur la valeur affichée, la plus petite des deux), en service ou non (bouton
+#   lumineux ALARME) ; sous le seuil, la valeur passe au rouge ; interface commune des onglets (alarme_active,
+#   alarme_a_acquitter, acquitter_alarmes : le cadre fait clignoter le titre de l'onglet et sonner le buzzer jusqu'à
+#   l'acquittement) et bouton ACQUITTER (rouge clignotant tant que l'alarme n'est pas acquittée, fixe tant qu'elle dure
+#   acquittée, sombre sinon). Une alarme acquittée qui cesse puis revient est une nouvelle alarme.
+# - ALIMENTATION : appareil sous tension (bouton éclairé) ou hors tension : écran noir, rien d'autre que ce bouton,
+#   pas d'alarme.
+# Retirés (0.14.0) : historique du fond, seconde alarme, squat, tirant d'eau vrai, sonde au milieu. Écran sobre, sans
+# texte d'aide : titres d'un ou deux mots, boutons lumineux sans mot d'état.
+# Réglages (marche, référence, seuil, alarme) gardés par navire de la bibliothèque dans les réglages locaux de Phileas
+# (fichier_reglages, jamais écrit avec --sans-reglages ou --capture). Défauts : en marche, sous la quille, seuil de
+# 10 % du tirant d'eau, au moins 1 m (ESTIME, conning.gd, comme en J5 ; ou --seuil-hsq), alarme en service.
+# Essais (captures) : --sondeur-essai=quille|surface|eteint règle l'appareil au départ, sans l'enregistrer.
 extends "res://poste/conning/panneau_dessine.gd"
 
 const Protocole := preload("res://reseau/protocole.gd")
@@ -21,43 +29,38 @@ const Unites := preload("res://socle/unites.gd")
 const ReglagesLocaux := preload("res://socle/reglages_locaux.gd")
 const ConningTexte := preload("res://poste/conning.gd")
 
-const DUREES: Array[float] = [120.0, 300.0, 600.0]    # s de simulation affichées
-const DUREE_DEFAUT := 300.0
-const DUREE_MAX := 600.0
-const PAS_HISTORIQUE := 1.0           # s de simulation entre deux points
-const PAS_HSQ := 0.5                  # m, réglage de l'alarme sous quille
-const PAS_PROFONDEUR := 1.0           # m, réglage de l'alarme de profondeur
-const PROFONDEUR_DEFAUT := 1.5        # × tirant d'eau (ESTIME, choix d'interface)
+const QUILLE := "quille"
+const SURFACE := "surface"
+const PAS_SEUIL := 0.5                # m, réglage du seuil
+const SEUIL_MAX := 100.0              # m
+const OPTION_ESSAI := "--sondeur-essai="
 
 ## Fichier des réglages (les essais en prennent un autre).
 static var fichier_reglages := "user://sondeur.cfg"
 
-signal seuil_change(seuil: float)
-
 var description: Protocole.DescriptionNavire = null
 var etat: Protocole.EtatNavire = null
 var heure := 0.0
-## Défaut du seuil sous quille donné par --seuil-hsq (NAN : défaut du tirant d'eau).
+## Défaut du seuil donné par --seuil-hsq (NAN : défaut du tirant d'eau).
 var seuil_option := NAN
-var seuil_hsq := NAN
-var alarme_hsq := true
-var profondeur_min := NAN
-var alarme_profondeur := false
-var duree := DUREE_DEFAUT
-var acquittee := false
-var _historique: Array[Vector3] = []   # (heure, sonde, squat) ; squat NAN : non publié (nul)
+var marche := true
+var reference_mesure := QUILLE
+var seuil := NAN
+var alarme := true
 var _modele := ""
+var _a_acquitter := false             # alarme apparue, présente ou passée, pas encore acquittée
+var _acquittee := false               # alarme présente et acquittée
 
 
 func calculer_reference() -> void:
-	reference = Vector2(1180.0, 640.0)
+	reference = Vector2(960.0, 540.0)
 
 
-## Navire suivi : réglages de son modèle relus, historique effacé.
+## Navire suivi : réglages de son modèle relus, alarme oubliée.
 func afficher_navire(nouvelle: Protocole.DescriptionNavire) -> void:
 	description = nouvelle
-	_historique.clear()
-	acquittee = false
+	_a_acquitter = false
+	_acquittee = false
 	_modele = nouvelle.modele if nouvelle != null else ""
 	charger_reglages()
 
@@ -65,46 +68,73 @@ func afficher_navire(nouvelle: Protocole.DescriptionNavire) -> void:
 ## État publié du navire suivi et heure de simulation.
 func afficher_etat(etat_navire: Protocole.EtatNavire, heure_simulation: float) -> void:
 	etat = etat_navire
-	if etat_navire == null:
-		return
-	if not _historique.is_empty() and heure_simulation < _historique[-1].x - 1e-6:
-		_historique.clear()
 	heure = heure_simulation
-	if _historique.is_empty() or heure_simulation - _historique[-1].x >= PAS_HISTORIQUE - 1e-6:
-		_historique.append(Vector3(heure_simulation, etat_navire.sonde, etat_navire.squat))
-		while not _historique.is_empty() and heure_simulation - _historique[0].x > DUREE_MAX + PAS_HISTORIQUE:
-			_historique.pop_front()
-	if not alarme_active():
-		acquittee = false
+	_relever_alarme()
 
 
-## Points de l'historique (essais).
-func historique() -> Array[Vector3]:
-	return _historique
+# --- Mesures -----------------------------------------------------------------------------------------------------
+
+## Mesure du transducteur (0 : avant, 1 : arrière), m sous la quille ; NAN sans mesure (appareil arrêté, pas de fond
+## publié). Une distance négative (fond plus haut que la quille) se lit 0.
+func mesure(transducteur: int) -> float:
+	if not marche or etat == null or transducteur >= etat.sondes.size():
+		return NAN
+	var valeur := etat.sondes[transducteur]
+	return NAN if is_nan(valeur) else maxf(valeur, 0.0)
 
 
-## Vrai si une alarme réglée est déclenchée.
+## Tirant d'eau mesuré à l'avant (0) ou à l'arrière (1), m (navires[].tirants) ; NAN sans navire.
+func tirant_eau(transducteur: int) -> float:
+	return description.tirant_eau_mesure(transducteur) if description != null else NAN
+
+
+## Valeur affichée du transducteur : sous la quille, ou sous la surface avec le tirant d'eau mesuré.
+func valeur_affichee(transducteur: int) -> float:
+	var valeur := mesure(transducteur)
+	if is_nan(valeur) or reference_mesure == QUILLE:
+		return valeur
+	var tirant := tirant_eau(transducteur)
+	return valeur + (0.0 if is_nan(tirant) else tirant)
+
+
+## Plus petite valeur affichée (celle que surveille l'alarme) ; NAN sans mesure.
+func valeur_surveillee() -> float:
+	var avant := valeur_affichee(0)
+	var arriere := valeur_affichee(1)
+	if is_nan(avant):
+		return arriere
+	return avant if is_nan(arriere) else minf(avant, arriere)
+
+
+# --- Alarme (interface commune des onglets, 0.15.1) ---------------------------------------------------------------
+
+## Vrai si l'alarme est présente : appareil en marche, alarme en service, valeur affichée sous le seuil.
 func alarme_active() -> bool:
-	return alarme_hsq_active() or alarme_profondeur_active()
+	var valeur := valeur_surveillee()
+	return marche and alarme and not is_nan(valeur) and not is_nan(seuil) and valeur < seuil
 
 
-func alarme_hsq_active() -> bool:
-	return alarme_hsq and etat != null and not is_nan(etat.hsq) and not is_nan(seuil_hsq) and etat.hsq < seuil_hsq
+## Vrai si l'alarme, présente ou passée, n'a pas été acquittée.
+func alarme_a_acquitter() -> bool:
+	return _a_acquitter
 
 
-func alarme_profondeur_active() -> bool:
-	return alarme_profondeur and etat != null and not is_nan(etat.sonde) and not is_nan(profondeur_min) \
-			and etat.sonde < profondeur_min
+## Acquitte l'alarme : elle reste acquittée tant qu'elle dure ; une alarme passée est oubliée.
+func acquitter_alarmes() -> void:
+	_a_acquitter = false
+	_acquittee = alarme_active()
 
 
-## Alarme qui sonne (déclenchée, pas encore acquittée).
-func alarme_sonore() -> bool:
-	return alarme_active() and not acquittee
-
-
-func acquitter() -> void:
+func _relever_alarme() -> void:
+	if not marche:
+		_a_acquitter = false
+		_acquittee = false
+		return
 	if alarme_active():
-		acquittee = true
+		if not _acquittee:
+			_a_acquitter = true
+	else:
+		_acquittee = false                   # une alarme acquittée qui cesse se réarme
 
 
 # --- Réglages ----------------------------------------------------------------------------------------------------
@@ -114,35 +144,46 @@ func _tirant_eau() -> float:
 
 
 func charger_reglages() -> void:
-	seuil_hsq = seuil_option if not is_nan(seuil_option) else ConningTexte.seuil_hsq_defaut(_tirant_eau())
-	alarme_hsq = true
-	profondeur_min = ceilf(PROFONDEUR_DEFAUT * _tirant_eau()) if not is_nan(_tirant_eau()) else 10.0
-	alarme_profondeur = false
-	duree = DUREE_DEFAUT
+	var tirant := _tirant_eau()
+	marche = true
+	reference_mesure = QUILLE
+	seuil = seuil_option if not is_nan(seuil_option) else ConningTexte.seuil_hsq_defaut(tirant)
+	alarme = true
 	var fichier := ConfigFile.new()
-	if _modele.is_empty() or fichier.load(fichier_reglages) != OK:
-		seuil_change.emit(seuil_hsq)
-		return
-	seuil_hsq = _nombre(fichier.get_value(_modele, "hsq_min", seuil_hsq), seuil_hsq)
-	profondeur_min = _nombre(fichier.get_value(_modele, "profondeur_min", profondeur_min), profondeur_min)
-	alarme_hsq = _booleen(fichier.get_value(_modele, "alarme_hsq", alarme_hsq), alarme_hsq)
-	alarme_profondeur = _booleen(fichier.get_value(_modele, "alarme_profondeur", alarme_profondeur), alarme_profondeur)
-	var lue := _nombre(fichier.get_value("affichage", "duree", duree), duree)
-	duree = lue if DUREES.has(lue) else DUREE_DEFAUT
-	seuil_change.emit(seuil_hsq)
+	if not _modele.is_empty() and fichier.load(fichier_reglages) == OK:
+		marche = _booleen(fichier.get_value(_modele, "marche", marche), marche)
+		var lue := str(fichier.get_value(_modele, "reference", reference_mesure))
+		reference_mesure = lue if lue in [QUILLE, SURFACE] else QUILLE
+		seuil = _nombre(fichier.get_value(_modele, "seuil", seuil), seuil)
+		alarme = _booleen(fichier.get_value(_modele, "alarme", alarme), alarme)
+	_appliquer_essai()
+	_relever_alarme()
+
+
+## --sondeur-essai=quille|surface|eteint (captures) : réglages du départ, jamais enregistrés.
+func _appliquer_essai() -> void:
+	for argument in OS.get_cmdline_user_args():
+		if not argument.begins_with(OPTION_ESSAI):
+			continue
+		var parties := argument.substr(OPTION_ESSAI.length()).split(":")
+		match parties[0]:
+			"eteint":
+				marche = false
+			QUILLE, SURFACE:
+				marche = true
+				reference_mesure = parties[0]
 
 
 func _enregistrer() -> void:
-	seuil_change.emit(seuil_hsq)
+	_relever_alarme()
 	if not ReglagesLocaux.ecriture_permise() or _modele.is_empty():
 		return
 	var fichier := ConfigFile.new()
 	fichier.load(fichier_reglages)
-	fichier.set_value(_modele, "hsq_min", seuil_hsq)
-	fichier.set_value(_modele, "profondeur_min", profondeur_min)
-	fichier.set_value(_modele, "alarme_hsq", alarme_hsq)
-	fichier.set_value(_modele, "alarme_profondeur", alarme_profondeur)
-	fichier.set_value("affichage", "duree", duree)
+	fichier.set_value(_modele, "marche", marche)
+	fichier.set_value(_modele, "reference", reference_mesure)
+	fichier.set_value(_modele, "seuil", seuil)
+	fichier.set_value(_modele, "alarme", alarme)
 	fichier.save(fichier_reglages)
 
 
@@ -156,162 +197,89 @@ static func _booleen(valeur: Variant, defaut: bool) -> bool:
 	return valeur if typeof(valeur) == TYPE_BOOL else defaut
 
 
-func regler_seuil_hsq(valeur: float) -> void:
-	seuil_hsq = clampf(snappedf(valeur, 0.1), 0.0, 50.0)
+func basculer_marche() -> void:
+	marche = not marche
 	_enregistrer()
 
 
-func regler_profondeur_min(valeur: float) -> void:
-	profondeur_min = clampf(snappedf(valeur, 0.1), 0.0, 500.0)
+func choisir_reference(choix: String) -> void:
+	if choix in [QUILLE, SURFACE]:
+		reference_mesure = choix
+		_enregistrer()
+
+
+func regler_seuil(valeur: float) -> void:
+	seuil = clampf(snappedf(valeur, 0.1), 0.0, SEUIL_MAX)
 	_enregistrer()
 
 
-func basculer_alarme_hsq() -> void:
-	alarme_hsq = not alarme_hsq
-	_enregistrer()
-
-
-func basculer_alarme_profondeur() -> void:
-	alarme_profondeur = not alarme_profondeur
-	_enregistrer()
-
-
-func regler_duree(secondes: float) -> void:
-	duree = secondes
+func basculer_alarme() -> void:
+	alarme = not alarme
 	_enregistrer()
 
 
 # --- Dessin ------------------------------------------------------------------------------------------------------
 
 func dessiner() -> void:
-	var e := etat
-	# Colonne des valeurs.
-	groupe(Rect2(0.0, 0.0, 360.0, 300.0), "PROFONDEURS")
-	var hsq := e.hsq if e != null else NAN
-	var niveau := ConningTexte.niveau_hsq(hsq, seuil_hsq)
-	var couleur_hsq := palette.alerte if niveau == 2 else (palette.avertissement if niveau == 1 else palette.texte_fort)
-	texte(Vector2(16.0, 52.0), "SOUS LA QUILLE", 13, palette.texte_attenue)
-	texte_droite(344.0, 104.0, _metres(hsq), 46, couleur_hsq, true)
-	texte(Vector2(16.0, 140.0), "SOUS LA SURFACE (SONDE)", 13, palette.texte_attenue)
-	texte_droite(344.0, 184.0, _metres(e.sonde if e != null else NAN), 36, palette.texte_fort, true)
-	texte(Vector2(16.0, 222.0), "TIRANT D'EAU", 12, palette.texte_attenue)
-	texte_droite(344.0, 222.0, _metres(_tirant_eau()), 16, palette.texte, true)
-	texte(Vector2(16.0, 248.0), "SQUAT", 12, palette.texte_attenue)
-	texte_droite(344.0, 248.0, Unites.nombre(e.squat if e != null and not is_nan(e.squat) else 0.0, 2) + " m"
-			if e != null and not is_nan(e.hsq) else "--- m", 16, palette.texte, true)
-	if e != null and is_nan(e.sonde):
-		texte(Vector2(16.0, 282.0), "Zone sans fonds publiés", 12, palette.texte_attenue)
-	elif e == null:
-		texte(Vector2(16.0, 282.0), "Aucun état reçu", 12, palette.texte_attenue)
-	# Alarmes.
-	groupe(Rect2(0.0, 312.0, 360.0, 328.0), "ALARMES (RÉGLÉES PAR L'ÉLÈVE)")
-	_reglage(Rect2(12.0, 346.0, 336.0, 96.0), "Hauteur sous quille mini", seuil_hsq, PAS_HSQ, alarme_hsq,
-			regler_seuil_hsq, basculer_alarme_hsq, alarme_hsq_active())
-	_reglage(Rect2(12.0, 452.0, 336.0, 96.0), "Profondeur mini (sous la surface)", profondeur_min, PAS_PROFONDEUR,
-			alarme_profondeur, regler_profondeur_min, basculer_alarme_profondeur, alarme_profondeur_active())
-	var sonne := alarme_sonore()
-	var etat_bouton := "alerte" if sonne and allumage_clignotant() else ("" if alarme_active() else "inactif")
-	bouton(Rect2(12.0, 566.0, 336.0, 58.0), "ACQUITTER" if alarme_active() else "Aucune alarme", acquitter,
-			etat_bouton, 18)
-	# Historique.
-	_historique_dessin(Rect2(372.0, 0.0, 808.0, 640.0))
+	if not marche:
+		boite(Rect2(Vector2.ZERO, reference), Color.BLACK, Color.BLACK, 0.0, 8.0)
+		bouton_lumineux(Rect2(700.0, 16.0, 244.0, 52.0), "ALIMENTATION", basculer_marche, false, palette.succes, false, 16)
+		return
+	# Écran : les deux profondeurs.
+	var ecran := Rect2(0.0, 0.0, 668.0, 540.0)
+	boite(ecran, palette.cadran, palette.cadran_bord, 1.0, 8.0)
+	texte_centre(ecran.get_center().x, 34.0, "QUILLE" if reference_mesure == QUILLE else "SURFACE", 16,
+			palette.texte_attenue)
+	_profondeur(Rect2(16.0, 52.0, 636.0, 228.0), "AV", 0)
+	_profondeur(Rect2(16.0, 296.0, 636.0, 228.0), "AR", 1)
+	# Commandes de l'appareil.
+	var x := 700.0
+	var largeur := 244.0
+	bouton_lumineux(Rect2(x, 16.0, largeur, 52.0), "ALIMENTATION", basculer_marche, true, palette.succes, false, 16)
+	var demi := (largeur - 8.0) * 0.5
+	bouton_lumineux(Rect2(x, 84.0, demi, 52.0), "QUILLE", choisir_reference.bind(QUILLE),
+			reference_mesure == QUILLE, palette.accent, false, 15)
+	bouton_lumineux(Rect2(x + demi + 8.0, 84.0, demi, 52.0), "SURFACE", choisir_reference.bind(SURFACE),
+			reference_mesure == SURFACE, palette.accent, false, 15)
+	_valeur(Rect2(x, 152.0, demi, 84.0), "TE AV", tirant_eau(0))
+	_valeur(Rect2(x + demi + 8.0, 152.0, demi, 84.0), "TE AR", tirant_eau(1))
+	_reglage(Rect2(x, 252.0, largeur, 84.0), "SEUIL", seuil, PAS_SEUIL, regler_seuil)
+	var bas := 352.0
+	bouton_lumineux(Rect2(x, bas, demi, 52.0), "ALARME", basculer_alarme, alarme, palette.avertissement, false, 14)
+	var etat_bouton := "inactif"
+	if _a_acquitter:
+		etat_bouton = "alerte" if allumage_clignotant() else ""
+	elif alarme_active():
+		etat_bouton = "alerte"
+	bouton(Rect2(x + demi + 8.0, bas, demi, 52.0), "ACQUITTER", acquitter_alarmes, etat_bouton, 14)
 
 
-## Réglage d'une alarme : libellé, valeur, − et +, bouton « EN SERVICE » / « COUPÉE », voyant de déclenchement.
-func _reglage(rect: Rect2, libelle: String, valeur: float, pas: float, en_service: bool, regler: Callable,
-		basculer: Callable, declenchee: bool) -> void:
-	boite(rect, palette.case, palette.alerte if declenchee else palette.bordure, 2.0 if declenchee else 1.0, 6.0)
-	texte(rect.position + Vector2(10.0, 20.0), libelle, 13, palette.texte_attenue)
-	var y := rect.position.y + 32.0
-	bouton(Rect2(rect.position.x + 8.0, y, 52.0, 52.0), "−", regler.bind(valeur - pas), "", 26)
-	texte_centre(rect.position.x + 120.0, y + 36.0, _metres(valeur), 26, palette.texte_fort, true)
-	bouton(Rect2(rect.position.x + 180.0, y, 52.0, 52.0), "+", regler.bind(valeur + pas), "", 26)
-	bouton(Rect2(rect.position.x + 242.0, y, 86.0, 52.0), "EN\nSERVICE" if en_service else "COUPÉE", basculer,
-			"choisi" if en_service else "", 12)
+## Une profondeur : titre (AV, AR), grande valeur au décimètre, rouge sous le seuil d'une alarme en service.
+func _profondeur(cadre: Rect2, titre: String, transducteur: int) -> void:
+	boite(cadre, Color(palette.fond, 0.6), palette.cadran_bord, 1.0, 6.0)
+	texte(cadre.position + Vector2(16.0, 36.0), titre, 26, palette.texte_attenue)
+	var valeur := valeur_affichee(transducteur)
+	var sous_seuil := alarme and not is_nan(valeur) and not is_nan(seuil) and valeur < seuil
+	var couleur := palette.alerte if sous_seuil else palette.texte_fort
+	texte_droite(cadre.end.x - 70.0, cadre.end.y - 46.0, Unites.nombre(valeur, 1), 132, couleur, true)
+	texte(Vector2(cadre.end.x - 56.0, cadre.end.y - 50.0), "m", 30, palette.texte_attenue)
 
 
-## Historique du fond : profondeur vers le bas, temps vers la droite (maintenant au bord droit).
-func _historique_dessin(cadre: Rect2) -> void:
-	groupe(cadre, "HISTORIQUE DU FOND")
-	for i in DUREES.size():
-		var minutes := roundi(DUREES[i] / 60.0)
-		bouton(Rect2(cadre.end.x - 3.0 * 76.0 + i * 76.0 - 8.0, cadre.position.y + 6.0, 70.0, 40.0),
-				"%d min" % minutes, regler_duree.bind(DUREES[i]), "choisi" if is_equal_approx(duree, DUREES[i]) else "")
-	var trace := Rect2(cadre.position.x + 64.0, cadre.position.y + 58.0, cadre.size.x - 84.0, cadre.size.y - 96.0)
-	boite(trace, palette.cadran, palette.cadran_bord, 1.0, 2.0)
-	var tirant := _tirant_eau()
-	var profondeur_max := maxf(tirant * 2.0 if not is_nan(tirant) else 10.0, 10.0)
-	for point in _historique:
-		if heure - point.x <= duree and not is_nan(point.y):
-			profondeur_max = maxf(profondeur_max, point.y * 1.15)
-	if alarme_profondeur and not is_nan(profondeur_min):
-		profondeur_max = maxf(profondeur_max, profondeur_min * 1.15)
-	if alarme_hsq and not is_nan(seuil_hsq) and not is_nan(tirant):
-		profondeur_max = maxf(profondeur_max, (tirant + seuil_hsq) * 1.15)
-	var pas := _pas_axe(profondeur_max)
-	profondeur_max = ceilf(profondeur_max / pas) * pas
-	var y_de := func(profondeur: float) -> float:
-		return trace.position.y + trace.size.y * clampf(profondeur / profondeur_max, 0.0, 1.0)
-	var x_de := func(instant: float) -> float:
-		return trace.end.x - trace.size.x * clampf((heure - instant) / duree, 0.0, 1.0)
-	# Graduations de profondeur et de temps.
-	var k := 0
-	while k * pas <= profondeur_max + 1e-6:
-		var y: float = y_de.call(k * pas)
-		draw_line(Vector2(trace.position.x, y), Vector2(trace.end.x, y), Color(palette.bordure, 0.6), 1.0)
-		texte_droite(trace.position.x - 8.0, y + 5.0, "%d m" % roundi(k * pas), 12, palette.texte_attenue)
-		k += 1
-	var minute := 0.0
-	while minute <= duree + 1e-6:
-		var x: float = x_de.call(heure - minute)
-		draw_line(Vector2(x, trace.position.y), Vector2(x, trace.end.y), Color(palette.bordure, 0.4), 1.0)
-		texte_centre(x, trace.end.y + 18.0, "−%d min" % roundi(minute / 60.0) if minute > 0.0 else "maintenant", 11,
-				palette.texte_attenue)
-		minute += 60.0 if duree <= 300.0 else 120.0
-	# Fond : surface pleine sous la sonde.
-	var fond := PackedVector2Array()
-	var quille := PackedVector2Array()
-	for point in _historique:
-		if heure - point.x > duree or is_nan(point.y):
-			continue
-		var x: float = x_de.call(point.x)
-		fond.append(Vector2(x, y_de.call(point.y)))
-		if not is_nan(tirant):
-			quille.append(Vector2(x, y_de.call(tirant + (0.0 if is_nan(point.z) else point.z))))
-	if fond.size() >= 2:
-		var surface := fond.duplicate()
-		surface.append(Vector2(fond[-1].x, trace.end.y))
-		surface.append(Vector2(fond[0].x, trace.end.y))
-		draw_colored_polygon(surface, Color("8a7a4a") if not palette.clair else Color("c9b88a"))
-		draw_polyline(fond, Color("d9c27a") if not palette.clair else Color("6b5a2a"), 2.0, true)
-	if quille.size() >= 2:
-		draw_polyline(quille, palette.accent, 2.0, true)
-	# Lignes d'alarme.
-	if alarme_profondeur and not is_nan(profondeur_min):
-		var y: float = y_de.call(profondeur_min)
-		_tirets(Vector2(trace.position.x, y), Vector2(trace.end.x, y), palette.alerte)
-		texte(Vector2(trace.position.x + 6.0, y - 4.0), "profondeur mini", 11, palette.alerte)
-	if alarme_hsq and not is_nan(seuil_hsq) and not is_nan(tirant):
-		var squat := etat.squat if etat != null and not is_nan(etat.squat) else 0.0
-		var y: float = y_de.call(tirant + squat + seuil_hsq)
-		_tirets(Vector2(trace.position.x, y), Vector2(trace.end.x, y), palette.avertissement)
-		texte(Vector2(trace.position.x + 6.0, y - 4.0), "quille + sous quille mini", 11, palette.avertissement)
-	texte(Vector2(trace.position.x, trace.end.y + 36.0), "Fond (sonde)", 11, Color("d9c27a") if not palette.clair
-			else Color("6b5a2a"))
-	texte(Vector2(trace.position.x + 110.0, trace.end.y + 36.0), "Quille (tirant d'eau + squat)", 11, palette.accent)
-	if _historique.is_empty() or is_nan(_historique[-1].y):
-		texte_centre(trace.get_center().x, trace.get_center().y, "Pas de fond publié", 16, palette.texte_attenue)
+## Valeur mesurée, en lecture seule : titre et valeur (m, au décimètre).
+func _valeur(cadre: Rect2, titre: String, valeur: float) -> void:
+	boite(cadre, palette.case, palette.bordure, 1.0, 6.0)
+	texte(cadre.position + Vector2(10.0, 20.0), titre, 13, palette.texte_attenue)
+	texte_centre(cadre.get_center().x, cadre.position.y + 62.0, _metres(valeur), 24, palette.texte_fort, true)
 
 
-func _tirets(a: Vector2, b: Vector2, couleur: Color) -> void:
-	draw_dashed_line(a, b, couleur, 2.0, 10.0, true, true)
-
-
-static func _pas_axe(maximum: float) -> float:
-	for pas: float in [2.0, 5.0, 10.0, 20.0, 50.0, 100.0]:
-		if maximum / pas <= 8.0:
-			return pas
-	return 200.0
+## Réglage d'une valeur : titre, − et + de part et d'autre de la valeur (m, au décimètre).
+func _reglage(cadre: Rect2, titre: String, valeur: float, pas: float, regler: Callable) -> void:
+	boite(cadre, palette.case, palette.bordure, 1.0, 6.0)
+	texte(cadre.position + Vector2(10.0, 20.0), titre, 13, palette.texte_attenue)
+	var y := cadre.position.y + 28.0
+	bouton(Rect2(cadre.position.x + 8.0, y, 48.0, 48.0), "−", func() -> void: regler.call(valeur - pas), "", 26)
+	texte_centre(cadre.get_center().x, y + 34.0, _metres(valeur), 24, palette.texte_fort, true)
+	bouton(Rect2(cadre.end.x - 56.0, y, 48.0, 48.0), "+", func() -> void: regler.call(valeur + pas), "", 26)
 
 
 static func _metres(valeur: float) -> String:

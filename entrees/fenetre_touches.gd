@@ -34,6 +34,8 @@ const HAUTEUR_LISTE_MIN := 160.0       # px, liste des actions sur un écran tr�
 
 ## Table réglée (posée par le poste avant la première ouverture).
 var table: TableTouches = null
+## 0.15.1 : actions masquées pour le rôle de la fenêtre (vue 3D : « pupitre », sans effet) ; lignes cachées.
+var masquees: Array = []
 
 var _boutons := {}                     # id → Array[Button], une place par bouton
 var _intitules := {}                   # id → Label
@@ -214,6 +216,11 @@ func rafraichir() -> void:
 		var touches := table.touches(id)
 		var boutons: Array[Button] = []
 		boutons.assign(_boutons[id])
+		var montree := not masquees.has(id)
+		if _intitules.has(id):
+			(_intitules[id] as Label).visible = montree
+		for bouton_ligne: Button in boutons:
+			bouton_ligne.visible = montree
 		for place in boutons.size():
 			var bouton := boutons[place]
 			if id == _capture_id and place == _capture_place:

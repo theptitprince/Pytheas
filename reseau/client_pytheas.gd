@@ -49,6 +49,8 @@ signal salle_recue(salle: Protocole.Salle)
 ## J7 : signal sonore d'un navire relayé par le serveur (toutes les cabines) ; point de vue relayé (fenêtres du navire).
 signal son_recu(son: Protocole.Son)
 signal vue_recue(vue: Protocole.Vue)
+## 0.15.1 : état du pilote automatique d'un navire (à l'embarquement, puis à chaque changement).
+signal pilote_recu(pilote: Protocole.EtatPilote)
 
 ## États de la connexion.
 const HORS_LIGNE := "hors_ligne"       # pas de session : en attente du prochain essai, ou déconnecté
@@ -185,6 +187,23 @@ func envoyer_feux(navire: String, valeurs: Dictionary) -> int:
 	return _envoyer_avec_id(Protocole.feux(_prochain_id, navire, valeurs))
 
 
+## 0.15.1 : marques de jour du navire suivi (lettres de haut en bas, "" : aucune) ; rend l'id, ou −1.
+func envoyer_marques(navire: String, lettres: String) -> int:
+	if not session_etablie() or navire.is_empty() or not Protocole.marques_valides(lettres):
+		return -1
+	return _envoyer_avec_id(Protocole.marques(_prochain_id, navire, lettres))
+
+
+## 0.15.1 : réglages du pilote automatique (clés de Protocole.CHAMPS_PILOTE) ; rend l'id, ou −1.
+func envoyer_pilote(navire: String, reglages: Dictionary) -> int:
+	if not session_etablie() or navire.is_empty() or reglages.is_empty():
+		return -1
+	for cle: String in reglages:
+		if not Protocole.CHAMPS_PILOTE.has(cle):
+			return -1
+	return _envoyer_avec_id(Protocole.pilote(_prochain_id, navire, reglages))
+
+
 ## J7 : signal sonore (Protocole.ACTIONS_SIGNAL ; motif en s pour ACTION_MOTIF) ; rend l'id, ou −1.
 func envoyer_signal(navire: String, action: String, motif := PackedFloat64Array()) -> int:
 	if not session_etablie() or navire.is_empty() or not Protocole.ACTIONS_SIGNAL.has(action):
@@ -256,15 +275,21 @@ func regler_simulation(pause: Variant = null, acceleration: Variant = null) -> i
 ## Règle le vent et le courant uniformes de l'exercice (Protocole.Fluide : vitesse en m/s, direction vraie en
 ## rad ; null pour ne pas changer) ; rend l'id du message, ou −1 s'il n'est pas envoyé (hors session, rien à
 ## régler, valeur non finie ou vitesse négative). Le serveur borne et rend les valeurs retenues dans l'accusé.
-func regler_environnement(vent: Protocole.Fluide, courant: Protocole.Fluide, visibilite := NAN) -> int:
-	if not session_etablie() or (vent == null and courant == null and is_nan(visibilite)):
+func regler_environnement(vent: Protocole.Fluide, courant: Protocole.Fluide, visibilite := NAN, nuages := NAN,
+		pluie := NAN) -> int:
+	if not session_etablie() or (vent == null and courant == null and is_nan(visibilite) and is_nan(nuages)
+			and is_nan(pluie)):
 		return -1
+	# 0.15.1 : nuages et pluie (0 à 1 ; NAN : inchangés).
+	for fraction: float in [nuages, pluie]:
+		if not is_nan(fraction) and (not is_finite(fraction) or fraction < 0.0 or fraction > 1.0):
+			return -1
 	for fluide: Protocole.Fluide in [vent, courant]:
 		if fluide != null and (not is_finite(fluide.vitesse) or not is_finite(fluide.direction) or fluide.vitesse < 0.0):
 			return -1
 	if not is_nan(visibilite) and (not is_finite(visibilite) or visibilite <= 0.0):
 		return -1
-	return _envoyer_avec_id(Protocole.environnement(_prochain_id, vent, courant, visibilite))
+	return _envoyer_avec_id(Protocole.environnement(_prochain_id, vent, courant, visibilite, nuages, pluie))
 
 
 ## Secondes d'horloge depuis le dernier état accepté ; INF si aucun dans cette session.
@@ -511,6 +536,10 @@ func _traiter_ligne(ligne: PackedByteArray) -> void:
 			var vue := Protocole.lire_vue(message, lecteur)
 			if lecteur.valide():
 				vue_recue.emit(vue)
+		Protocole.ETAT_PILOTE:
+			var pilote := Protocole.lire_etat_pilote(message, lecteur)
+			if lecteur.valide():
+				pilote_recu.emit(pilote)
 		Protocole.REFUS:
 			erreurs += 1
 			_perte("refusé par le serveur : " + Protocole.lire_motif(message, lecteur))

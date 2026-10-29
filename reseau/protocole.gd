@@ -48,6 +48,16 @@
 # (« sondeur,feux » : roles_fenetre, motif_fenetre, fenetre_admise) ; messages feux, signal et vue de la cabine, son
 # et vue relayés par le serveur ; accuse.feux ; navires[].feux (feux décrits), navires[].sifflet, plages de manœuvre
 # de la passerelle ; etat.navires[].feux (feux allumés, entier : bit i = feu i).
+# 0.15.1 (ajouts compatibles) : marques de jour (message marques, etat.navires[].marques, accuse.marques) ; pilote
+# automatique (message pilote de la cabine, etat_pilote du serveur, accuse.pilote ; rôle de fenêtre pilote) ; météo
+# visuelle (nuages et pluie des réglages d'environnement, facultatifs : défauts 0,4 et 0) ; propulseurs d'étrave en
+# service au choix (commande propulseurs_choisis, masque ; etat.navires[].choisis, défaut null) ;
+# navires[].propulseurs_mode_requis (défaut "") ; sondeur à deux transducteurs (etat.navires[].sondes, défaut []) ;
+# tirants d'eau mesurés (navires[].tirants, défaut []) ;
+# sonde, squat et en_service ne sont plus publiés (lus encore).
+# 0.15.1 (ajouts compatibles) : points de vue au bordé des plages (POSTES_VUE, POSTES_VUE_ANCIENS ;
+# navires[].passerelle.plage_avant.borde et plage_arriere.borde, défaut null) ; accès des cabines au poste instructeur
+# (bienvenue.reseau, défaut null).
 # Un type de message inconnu reçu par le client est ignoré (ajout compatible d'un serveur plus récent).
 # Unités : SI, radians, tr/s ; positions (n, e) du plan de calcul en m, WGS84 en degrés.
 class_name Protocole
@@ -69,6 +79,11 @@ const COURANT_MAX := 5.0                # m/s, vitesse maximale du courant régl
 const VISIBILITE_DEFAUT := 18520.0
 const VISIBILITE_MIN := 50.0
 const VISIBILITE_MAX := 92600.0
+## 0.15.1 : météo visuelle (couverture du ciel et pluie, 0 à 1 ; défauts d'un état ou d'un accusé qui ne les donne
+## pas), arrondie au millième par le serveur.
+const NUAGES_DEFAUT := 0.4
+const PLUIE_DEFAUT := 0.0
+const DECIMALES_METEO := 3
 ## J12a : couleurs des feux, altitude d'une terre sans altitude (m au-dessus du zéro hydrographique), décimales du
 ## soleil dans l'état.
 const COULEURS_FEUX: Array[String] = ["blanc", "rouge", "vert", "jaune"]
@@ -101,6 +116,10 @@ const COMMANDE_PROPULSEUR := "propulseur"
 ## J6a : commande commune des propulseurs d'étrave : nombre de propulseurs en service (entier, navire à deux
 ## propulseurs ou plus) ; l'ordre commun « propulseur » va aux k premiers, les autres restent à 0.
 const COMMANDE_EN_SERVICE := "propulseurs_en_service"
+## 0.15.1 (demande d'ETDEL : choisir lesquels) : propulseurs d'étrave en service au choix, masque de bits (bit i :
+## propulseur i de DescriptionNavire.propulseurs ; de 0 à 2^n − 1) ; remplace COMMANDE_EN_SERVICE (refusée par le
+## serveur depuis la 0.15.1). L'ordre reste commun aux propulseurs en service.
+const COMMANDE_CHOIX_PROPULSEURS := "propulseurs_choisis"
 const PREFIXE_REGIME := "regime_"
 const PREFIXE_PROPULSEUR := "propulseur_"
 const PREFIXE_PAS := "pas_"
@@ -151,9 +170,14 @@ const SON := "son"
 const VUE := "vue"
 
 ## Types de messages selon leur transport (spécification § 5 à 7).
+# 0.15.1 : marques de jour, réglages du pilote automatique (cabine), état du pilote (serveur).
+const MARQUES := "marques"
+const PILOTE := "pilote"
+const ETAT_PILOTE := "etat_pilote"
 const TYPES_CLIENT_TCP: Array[String] = [BONJOUR, ORDRES, SIMULATION, ENVIRONNEMENT, AU_REVOIR, CABINE, PREPARATION,
-		EXERCICE, LIBERER, SCENARIO, ARRET_SERVEUR, FEUX, SIGNAL, VUE]
-const TYPES_SERVEUR_TCP: Array[String] = [BIENVENUE, REFUS, ZONE, NAVIRES, SALLE, ACCUSE, ERREUR, FIN, SON, VUE]
+		EXERCICE, LIBERER, SCENARIO, ARRET_SERVEUR, FEUX, SIGNAL, VUE, MARQUES, PILOTE]
+const TYPES_SERVEUR_TCP: Array[String] = [BIENVENUE, REFUS, ZONE, NAVIRES, SALLE, ACCUSE, ERREUR, FIN, SON, VUE,
+		ETAT_PILOTE]
 const TYPES_UDP: Array[String] = [ABONNEMENT, ETAT]
 
 ## Balisage AISM, région A (§ 7).
@@ -190,14 +214,32 @@ const FENETRE_SONDEUR := "sondeur"
 const FENETRE_FEUX := "feux"
 const FENETRE_SIGNAUX := "signaux"
 const FENETRE_VUE := "vue"
-const FENETRES: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_ECDIS, FENETRE_CONNING, FENETRE_VUE3D, FENETRE_RADAR, FENETRE_SONDEUR, FENETRE_FEUX, FENETRE_SIGNAUX, FENETRE_VUE]
+## 0.15.1 : onglet Pilote auto du conning.
+const FENETRE_PILOTE := "pilote"
+const FENETRES: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_ECDIS, FENETRE_CONNING, FENETRE_VUE3D, FENETRE_RADAR, FENETRE_SONDEUR, FENETRE_FEUX, FENETRE_SIGNAUX, FENETRE_VUE, FENETRE_PILOTE]
 ## J7 : rôles qu'une fenêtre peut regrouper en onglets, séparés par SEPARATEUR_FENETRES (« sondeur,feux »).
-const FENETRES_ONGLETS: Array[String] = [FENETRE_CONNING, FENETRE_SONDEUR, FENETRE_FEUX, FENETRE_SIGNAUX, FENETRE_VUE]
+const FENETRES_ONGLETS: Array[String] = [FENETRE_CONNING, FENETRE_SONDEUR, FENETRE_FEUX, FENETRE_SIGNAUX, FENETRE_VUE,
+		FENETRE_PILOTE]
 const SEPARATEUR_FENETRES := ","
 ## J7 : fenêtres admises pour les messages feux, signal et vue.
 const FENETRES_FEUX: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_FEUX]
 const FENETRES_SIGNAUX: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_SIGNAUX]
-const FENETRES_VUE: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE]
+## 0.15.1 : la fenêtre vue 3D publie son point de vue changé à son clavier ou à sa souris (relayé aux fenêtres du
+## navire qui ne sont pas des vues 3D).
+const FENETRES_VUE: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE, FENETRE_VUE3D]
+## 0.15.1 : fenêtres admises pour les marques de jour (celles des feux) et le pilote automatique.
+const FENETRES_MARQUES: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_FEUX]
+const FENETRES_PILOTE: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_PILOTE]
+## 0.15.1 : marques de jour (RIPAM, annexe I § 6) : de 0 à MARQUES_MAX lettres, de haut en bas : B boule, L losange
+## (bicône), C cylindre, H cône pointe en haut, V cône pointe en bas.
+const LETTRES_MARQUES := "BLCHV"
+const MARQUES_MAX := 4
+## 0.15.1 : modes du pilote automatique (décision d'ETDEL : pilote basique, manuel et tenue de cap seulement).
+const MODE_PILOTE_MANUEL := "manuel"
+const MODE_PILOTE_CAP := "cap"
+const MODES_PILOTE: Array[String] = [MODE_PILOTE_MANUEL, MODE_PILOTE_CAP]
+## Réglages d'un message pilote (null ou absent : inchangé), dans l'ordre de la spécification.
+const CHAMPS_PILOTE: Array[String] = ["mode", "cap", "gain", "contre_barre", "limite", "taux_max", "ecart_alarme"]
 ## J7 : signal sonore : motif (durées alternées son, silence… en s), sifflet tenu (début, fin) ; bornes d'interface.
 const ACTION_MOTIF := "motif"
 const ACTION_DEBUT := "debut"
@@ -206,9 +248,12 @@ const ACTIONS_SIGNAL: Array[String] = [ACTION_MOTIF, ACTION_DEBUT, ACTION_FIN]
 const MOTIF_SIGNAL_MAX := 20
 const DUREE_SIGNAL_MAX := 30.0
 const SIFFLET_TENU_MAX := 30.0
-## J7 : points de vue de la vue extérieure (message vue), champ de vision borné (rad : 5° à 90°).
-const POSTES_VUE: Array[String] = ["timonerie", "aileron_babord", "aileron_tribord", "arriere", "plage_avant",
-		"plage_arriere"]
+## J7 : points de vue de la vue extérieure (message vue), champ de vision borné (rad : 5° à 90°). 0.15.1 (demande
+## d'ETDEL) : quatre points au bordé des plages de manœuvre à la place des deux points dans l'axe ; « plage_avant » et
+## « plage_arriere » (0.14.0 à 0.15.0) restent lus : le poste les place au bordé tribord (POSTES_VUE_ANCIENS).
+const POSTES_VUE: Array[String] = ["timonerie", "aileron_babord", "aileron_tribord", "arriere", "plage_avant_babord",
+		"plage_avant_tribord", "plage_arriere_babord", "plage_arriere_tribord", "plage_avant", "plage_arriere"]
+const POSTES_VUE_ANCIENS := {"plage_avant": "plage_avant_tribord", "plage_arriere": "plage_arriere_tribord"}
 const CHAMP_MIN := 0.0872664626
 const CHAMP_MAX := 1.5707963268
 ## J7 : couleurs des feux de navigation d'un navire (« projecteur » : éclairage des ponts).
@@ -246,6 +291,11 @@ class Bienvenue:
 	var scenario_titre := ""
 	var navire_joue := ""          # navire conduit par la session ; "" : aucun (instructeur, cabine en attente)
 	var role := ROLE_CABINE        # J6a : rôle accordé par le serveur
+	## 0.15.1 : accès des cabines au serveur (poste instructeur seulement) ; reseau_publie faux : non publié.
+	var reseau_publie := false
+	var reseau_adresses: Array[String] = []   # IPv4 de réseau local du serveur, la principale d'abord
+	var reseau_port_tcp := 0
+	var reseau_local := false                 # le serveur n'écoute que sur la boucle locale
 
 
 ## Polygone de terre simple, fermé implicitement, sens quelconque.
@@ -441,6 +491,26 @@ class DescriptionNavire:
 	## (J8) apparence du modèle 3D (section [apparence] de navire.toml : gabarit, livrée, nom peint…), chaînes et
 	## nombres ; {} : livrée neutre du gabarit (phileas/navires3d/livree.gd).
 	var apparence := {}
+	## (0.15.1) mode de la machine (MODES_PAS_VARIABLE) sans lequel les propulseurs n'ont pas de puissance ; "" :
+	## alimentés en tout mode.
+	var propulseurs_mode_requis := ""
+	## (0.15.1) tirants d'eau avant et arrière mesurés par les capteurs du navire (m) ; vide : non publiés (le poste
+	## prend alors `d` aux deux, tirant_eau_mesure).
+	var tirants := PackedFloat64Array()
+
+	## (0.15.1) Tirant d'eau mesuré à l'avant (0) ou à l'arrière (1), m ; `d` s'il n'est pas publié.
+	func tirant_eau_mesure(indice: int) -> float:
+		return tirants[indice] if indice < tirants.size() else d
+
+	## (0.15.1) Vrai si les propulseurs ont leur puissance d'après l'état publié : pas de mode requis, ou toutes les
+	## lignes publiées (EtatNavire.modes) dans ce mode (règle de la physique du serveur, rappelée pour l'affichage).
+	func propulseurs_alimentes(etat: EtatNavire) -> bool:
+		if propulseurs_mode_requis.is_empty() or etat == null:
+			return true
+		for mode in etat.modes:
+			if mode != propulseurs_mode_requis:
+				return false
+		return true
 
 	## Indice du feu `nom` (bit de EtatNavire.feux), −1 s'il n'existe pas.
 	func indice_feu(nom_feu: String) -> int:
@@ -475,11 +545,18 @@ class Passerelle:
 	var chateau_arriere := 0.0
 	var chateau_avant := 0.0
 	var chateau_hauteur := 0.0     # au-dessus du pont
-	## (J7) plages de manœuvre avant et arrière (yeux dans l'axe) ; NAN : non déclarées (le poste les estime).
+	## (J7) plages de manœuvre avant et arrière ; NAN : non déclarées (le poste les estime).
 	var plage_avant_x := NAN
 	var plage_avant_hauteur := NAN
 	var plage_arriere_x := NAN
 	var plage_arriere_hauteur := NAN
+	## (0.15.1) yeux des points de vue au bordé des plages : x depuis le milieu de Lpp, y ≥ 0 (bâbord à −y, tribord à
+	## +y) ; NAN : non publiés (serveur antérieur, navire qui ne les déclare pas) : au droit de la plage, à la
+	## demi-largeur de la coque du modèle 3D.
+	var plage_avant_borde_x := NAN
+	var plage_avant_borde_y := NAN
+	var plage_arriere_borde_x := NAN
+	var plage_arriere_borde_y := NAN
 
 
 ## Air de lancement d'un navire (message navires, J4) : pressions en Pa.
@@ -544,9 +621,13 @@ class EtatNavire:
 	var alarmes_machine := PackedStringArray()
 	## Petits fonds (0.10.0), m : hauteur d'eau au milieu, hauteur sous quille (squat compris), squat ; NAN : eau
 	## profonde (champ absent) ; squat NAN aussi quand il est nul (champ omis : le poste affiche 0 avec une sonde).
+	## 0.15.1 : sonde et squat ne sont plus publiés (NAN).
 	var sonde := NAN
 	var hsq := NAN
 	var squat := NAN
+	## (0.15.1) sondeur : distance du transducteur avant, puis arrière, au fond (m, profondeur sous la quille) ; vide :
+	## non publiée (eau profonde, serveur antérieur) ; NAN : valeur non finie.
+	var sondes := PackedFloat64Array()
 	var alertes := PackedStringArray()
 	## J6a : navire figé par un contact (échouage, abordage, défense, ouvrage) ; "" : il ne l'est pas.
 	var fige_cause := ""
@@ -554,8 +635,13 @@ class EtatNavire:
 	## J6a : nombre de propulseurs latéraux en service (commande commune) ; −1 : non publié (navire à moins de deux
 	## propulseurs, serveur antérieur).
 	var en_service := -1
+	## (0.15.1) propulseurs d'étrave en service, au choix : masque (bit i : propulseur i) ; −1 : non publié (navire à
+	## moins de deux propulseurs, serveur antérieur, qui publiait en_service).
+	var choisis := -1
 	## (J7) feux de navigation allumés : bit i = feu i de DescriptionNavire.feux ; 0 : tous éteints.
 	var feux := 0
+	## (0.15.1) marques de jour hissées, de haut en bas (LETTRES_MARQUES) ; "" : aucune.
+	var marques := ""
 
 	## Vrai si le navire est figé (contact qui l'a arrêté, en attente de sa libération par l'instructeur).
 	func fige() -> bool:
@@ -605,12 +691,18 @@ class ReglagesEnvironnement:
 	var vent: Fluide = null
 	var courant: Fluide = null
 	var visibilite := VISIBILITE_DEFAUT
+	## 0.15.1 : météo visuelle (0 à 1) ; NAN : inchangée (message environnement).
+	var nuages := NUAGES_DEFAUT
+	var pluie := PLUIE_DEFAUT
 
 	func _init(vent_reglage: Fluide = null, courant_reglage: Fluide = null,
-			visibilite_reglage := VISIBILITE_DEFAUT) -> void:
+			visibilite_reglage := VISIBILITE_DEFAUT, nuages_reglage := NUAGES_DEFAUT,
+			pluie_reglage := PLUIE_DEFAUT) -> void:
 		vent = vent_reglage
 		courant = courant_reglage
 		visibilite = visibilite_reglage
+		nuages = nuages_reglage
+		pluie = pluie_reglage
 
 	func egal(autre: ReglagesEnvironnement) -> bool:
 		if autre == null:
@@ -618,7 +710,9 @@ class ReglagesEnvironnement:
 		var vents_egaux := vent.egal(autre.vent) if vent != null else autre.vent == null
 		var courants_egaux := courant.egal(autre.courant) if courant != null else autre.courant == null
 		var visibilites_egales := visibilite == autre.visibilite or (is_nan(visibilite) and is_nan(autre.visibilite))
-		return vents_egaux and courants_egaux and visibilites_egales
+		var nuages_egaux := nuages == autre.nuages or (is_nan(nuages) and is_nan(autre.nuages))
+		var pluies_egales := pluie == autre.pluie or (is_nan(pluie) and is_nan(autre.pluie))
+		return vents_egaux and courants_egaux and visibilites_egales and nuages_egaux and pluies_egales
 
 
 ## etat : état de la simulation publié en UDP.
@@ -653,6 +747,44 @@ class Accuse:
 	var navire := ""
 	## J7 : feux retenus (nom → 0.0 ou 1.0) en réponse à un message feux ; vide sinon.
 	var feux := {}
+	## 0.15.1 : marques retenues en réponse à un message marques (null : sans objet) ; état prévu du pilote en
+	## réponse à un message pilote (null sinon).
+	var marques: Variant = null
+	var pilote: EtatPilote = null
+
+
+## 0.15.1 : état du pilote automatique d'un navire (etat_pilote du serveur, accuse.pilote) : mode, cap à suivre (rad
+## vrai), gain, contre-barre, limite de barre et écart d'alarme (rad), taux limite (rad/s), alarme d'écart de cap,
+## changement de cap en cours.
+class EtatPilote:
+	var navire := ""
+	var mode := MODE_PILOTE_MANUEL
+	var cap := 0.0
+	var gain := 0.0
+	var contre_barre := 0.0
+	var limite := 0.0
+	var taux_max := 0.0
+	var ecart_alarme := 0.0
+	var alarme := false
+	var virage := false
+
+	## Vrai si le pilote tient un cap.
+	func en_tenue() -> bool:
+		return mode == MODE_PILOTE_CAP
+
+	static func depuis(c: Dictionary, nom_navire := "") -> EtatPilote:
+		var p := EtatPilote.new()
+		p.navire = nom_navire
+		p.mode = c["mode"]
+		p.cap = c["cap"]
+		p.gain = c["gain"]
+		p.contre_barre = c["contre_barre"]
+		p.limite = c["limite"]
+		p.taux_max = c["taux_max"]
+		p.ecart_alarme = c["ecart_alarme"]
+		p.alarme = c["alarme"]
+		p.virage = c["virage"]
+		return p
 
 
 ## J7, son : signal sonore d'un navire relayé par le serveur à toutes les cabines.
@@ -941,9 +1073,44 @@ class Lecteur:
 	func reglages(source: Dictionary, cle: String, chemin := "") -> Dictionary:
 		var objet_lu := objet(source, cle, chemin)
 		var sous_chemin := chemin + cle + "."
-		return {"vent": vecteur(objet_lu, "vent", sous_chemin), "courant": vecteur(objet_lu, "courant", sous_chemin),
+		var lus := {"vent": vecteur(objet_lu, "vent", sous_chemin), "courant": vecteur(objet_lu, "courant", sous_chemin),
 				"visibilite": nombre_positif(objet_lu, "visibilite", sous_chemin) if objet_lu.has("visibilite")
 						else VISIBILITE_DEFAUT}
+		# 0.15.1 : nuages et pluie, de 0 à 1, facultatifs.
+		for cle_meteo: String in ["nuages", "pluie"]:
+			var defaut := NUAGES_DEFAUT if cle_meteo == "nuages" else PLUIE_DEFAUT
+			lus[cle_meteo] = fraction(objet_lu, cle_meteo, sous_chemin) if objet_lu.has(cle_meteo) else defaut
+		return lus
+
+	## 0.15.1 : nombre de 0 à 1.
+	func fraction(source: Dictionary, cle: String, chemin := "") -> float:
+		var valeur := nombre(source, cle, chemin)
+		if valide() and (valeur < 0.0 or valeur > 1.0):
+			echouer(chemin + cle, "nombre de 0 à 1 attendu")
+		return valeur
+
+	## 0.15.1 : marques de jour, de 0 à MARQUES_MAX lettres parmi LETTRES_MARQUES.
+	func marques(source: Dictionary, cle: String, chemin := "") -> String:
+		var texte_lu := texte(source, cle, chemin)
+		# Même règle que marques_valides() (pas de renvoi au class_name : démarrage sans cache des classes).
+		var lettres_admises := texte_lu.length() <= MARQUES_MAX
+		for lettre in texte_lu:
+			lettres_admises = lettres_admises and LETTRES_MARQUES.contains(lettre)
+		if valide() and not lettres_admises:
+			echouer(chemin + cle, "de 0 à %d lettres parmi %s attendues" % [MARQUES_MAX, LETTRES_MARQUES])
+		return texte_lu
+
+	## 0.15.1 : état complet du pilote (forme canonique).
+	func pilote(source: Dictionary, cle: String, chemin := "") -> Dictionary:
+		var o := objet(source, cle, chemin)
+		var ch := chemin + cle + "."
+		var c := {"mode": texte(o, "mode", ch), "cap": nombre(o, "cap", ch), "gain": nombre_positif(o, "gain", ch)}
+		c["contre_barre"] = nombre(o, "contre_barre", ch)
+		for champ: String in ["limite", "taux_max", "ecart_alarme"]:
+			c[champ] = nombre_positif(o, champ, ch)
+		c["alarme"] = booleen(o, "alarme", ch) if o.has("alarme") else false
+		c["virage"] = booleen(o, "virage", ch) if o.has("virage") else false
+		return c
 
 
 ## Découpe du flux TCP en lignes (un message par ligne, "\n" final, TAILLE_MAX_LIGNE octets au plus).
@@ -1069,6 +1236,19 @@ static func feux(id: int, navire: String, valeurs: Dictionary) -> Dictionary:
 	return {"type": FEUX, "id": id, "navire": navire, "feux": valeurs}
 
 
+## 0.15.1 : marques de jour (lettres de haut en bas ; "" : aucune).
+static func marques(id: int, navire: String, lettres: String) -> Dictionary:
+	return {"type": MARQUES, "id": id, "navire": navire, "marques": lettres}
+
+
+## 0.15.1 : réglages du pilote automatique (clés parmi CHAMPS_PILOTE ; absentes : inchangées).
+static func pilote(id: int, navire: String, reglages: Dictionary) -> Dictionary:
+	var message := {"type": PILOTE, "id": id, "navire": navire}
+	for cle: String in reglages:
+		message[cle] = reglages[cle]
+	return message
+
+
 ## J7 : signal sonore (motif : durées alternées son, silence… en s ; sans motif : sifflet tenu, debut ou fin).
 static func signal_sonore(id: int, navire: String, action: String, motif := PackedFloat64Array()) -> Dictionary:
 	var message := {"type": SIGNAL, "id": id, "navire": navire, "action": action}
@@ -1165,7 +1345,8 @@ static func simulation(id: int, pause: Variant, acceleration: Variant) -> Dictio
 ## environnement : vent et courant uniformes de l'exercice (vitesses en m/s, directions vraies en rad, le vent
 ## d'où il vient, le courant vers où il porte) ; null pour ne pas changer l'un des deux ; visibilité (J12a, m), NAN
 ## pour ne pas la changer (au moins un des trois présent).
-static func environnement(id: int, vent: Fluide, courant: Fluide, visibilite := NAN) -> Dictionary:
+static func environnement(id: int, vent: Fluide, courant: Fluide, visibilite := NAN, nuages := NAN,
+		pluie := NAN) -> Dictionary:
 	var message := {"type": ENVIRONNEMENT, "id": id}
 	if vent != null:
 		message["vent"] = vent.message()
@@ -1173,6 +1354,11 @@ static func environnement(id: int, vent: Fluide, courant: Fluide, visibilite := 
 		message["courant"] = courant.message()
 	if not is_nan(visibilite):
 		message["visibilite"] = visibilite
+	# 0.15.1 : météo visuelle (NAN : inchangée).
+	if not is_nan(nuages):
+		message["nuages"] = nuages
+	if not is_nan(pluie):
+		message["pluie"] = pluie
 	return message
 
 
@@ -1272,6 +1458,13 @@ static func forme_canonique(m: Dictionary, l: Lecteur) -> Dictionary:
 					"motif": _positifs_facultatifs(m, "motif", l)}
 		VUE:
 			resultat = _canonique_vue(m, l)
+		MARQUES:
+			resultat = {"type": MARQUES, "id": l.entier_ou_null_facultatif(m, "id"),
+					"navire": _texte_non_vide(m, "navire", l), "marques": l.marques(m, "marques")}
+		PILOTE:
+			resultat = _canonique_pilote(m, l)
+		ETAT_PILOTE:
+			resultat = {"type": ETAT_PILOTE, "navire": _texte_non_vide(m, "navire", l), "pilote": l.pilote(m, "pilote")}
 		SON:
 			resultat = {"type": SON, "navire": _texte_non_vide(m, "navire", l), "action": l.texte(m, "action"),
 					"motif": _positifs_facultatifs(m, "motif", l), "n": l.nombre(m, "n"), "e": l.nombre(m, "e"),
@@ -1307,6 +1500,31 @@ static func _positifs_facultatifs(m: Dictionary, cle: String, l: Lecteur) -> Arr
 
 
 ## J7 : message vue (client, ou relayé par le serveur) ; au moins l'un de poste, azimut, site, champ.
+## 0.15.1 : réglages du pilote (chaque champ : null ou absent, inchangé ; au moins un).
+static func _canonique_pilote(m: Dictionary, l: Lecteur) -> Dictionary:
+	var c := {"type": PILOTE, "id": l.entier_ou_null_facultatif(m, "id"), "navire": _texte_non_vide(m, "navire", l),
+			"mode": _texte_ou_null(m, "mode", l)}
+	var present := c["mode"] != null
+	for champ: String in CHAMPS_PILOTE:
+		if champ == "mode":
+			continue
+		c[champ] = l.nombre_ou_null_facultatif(m, champ)
+		present = present or c[champ] != null
+	if l.valide() and not present:
+		l.echouer("pilote", "aucun réglage du pilote (" + ", ".join(CHAMPS_PILOTE) + ")")
+	return c
+
+
+## 0.15.1 : marques de jour valides (de 0 à MARQUES_MAX lettres parmi LETTRES_MARQUES).
+static func marques_valides(texte_marques: String) -> bool:
+	if texte_marques.length() > MARQUES_MAX:
+		return false
+	for lettre in texte_marques:
+		if not LETTRES_MARQUES.contains(lettre):
+			return false
+	return true
+
+
 static func _canonique_vue(m: Dictionary, l: Lecteur) -> Dictionary:
 	var c := {"type": VUE, "id": l.entier_ou_null_facultatif(m, "id"), "navire": _texte_non_vide(m, "navire", l),
 			"poste": _texte_ou_null(m, "poste", l), "azimut": l.nombre_ou_null_facultatif(m, "azimut"),
@@ -1443,9 +1661,13 @@ static func _canonique_environnement(m: Dictionary, l: Lecteur) -> Dictionary:
 	var visibilite: Variant = l.nombre_ou_null_facultatif(m, "visibilite")
 	if l.valide() and visibilite != null and float(visibilite) <= 0.0:
 		l.echouer("visibilite", "nombre > 0, ou null, attendu")
-	if l.valide() and vent == null and courant == null and visibilite == null:
-		l.echouer("environnement", "ni « vent » ni « courant » ni « visibilite »")
-	return {"type": ENVIRONNEMENT, "id": id, "vent": vent, "courant": courant, "visibilite": visibilite}
+	# 0.15.1 : nuages et pluie (nombres ou null, bornés par le serveur).
+	var nuages: Variant = l.nombre_ou_null_facultatif(m, "nuages")
+	var pluie: Variant = l.nombre_ou_null_facultatif(m, "pluie")
+	if l.valide() and vent == null and courant == null and visibilite == null and nuages == null and pluie == null:
+		l.echouer("environnement", "ni « vent » ni « courant » ni « visibilite » ni « nuages » ni « pluie »")
+	return {"type": ENVIRONNEMENT, "id": id, "vent": vent, "courant": courant, "visibilite": visibilite,
+			"nuages": nuages, "pluie": pluie}
 
 
 static func _canonique_bienvenue(m: Dictionary, l: Lecteur) -> Dictionary:
@@ -1471,6 +1693,21 @@ static func _canonique_bienvenue(m: Dictionary, l: Lecteur) -> Dictionary:
 	c["scenario"] = {"nom": nom, "titre": l.texte_facultatif(scenario, "titre", nom, "scenario.")}
 	c["navire_joue"] = l.texte(m, "navire_joue")
 	c["role"] = l.texte(m, "role")
+	# 0.15.1 : accès des cabines (poste instructeur seulement), facultatif (défaut null).
+	c["reseau"] = null
+	if l.valide() and m.get("reseau") != null:
+		var r := l.objet(m, "reseau")
+		var adresses := []
+		if r.has("adresses"):
+			adresses = l.textes(r, "adresses", "reseau.")
+			for i in adresses.size():
+				if l.valide() and str(adresses[i]).is_empty():
+					l.echouer("reseau.adresses[%d]" % i, "chaîne non vide attendue")
+		var port_tcp := l.entier(r, "port_tcp", "reseau.")
+		if l.valide() and (port_tcp < 1 or port_tcp > 65535):
+			l.echouer("reseau.port_tcp", "port %d hors de [1, 65535]" % port_tcp)
+		var local := l.booleen(r, "local", "reseau.") if r.has("local") else false
+		c["reseau"] = {"adresses": adresses, "port_tcp": float(port_tcp), "local": local}
 	return c
 
 
@@ -1708,6 +1945,11 @@ static func _canonique_navires(m: Dictionary, l: Lecteur) -> Dictionary:
 				func(p: Dictionary, ch: String) -> Dictionary:
 					return {"nom": l.texte(p, "nom", ch), "x": l.nombre(p, "x", ch),
 							"poussee_max": l.nombre(p, "poussee_max", ch)})
+		# 0.15.1 : mode requis des propulseurs (chaîne, défaut "") ; tirants d'eau mesurés (nombres, défaut []).
+		nv["propulseurs_mode_requis"] = l.texte_facultatif(o, "propulseurs_mode_requis", "", chemin)
+		nv["tirants"] = l.nombres_ou_null(o, "tirants", chemin) if o.has("tirants") else []
+		if l.valide() and (nv["tirants"] as Array).has(null):
+			l.echouer(chemin + "tirants", "nombres attendus")
 		nv["safrans"] = _objets_facultatifs(o, "safrans", chemin, l, func(s: Dictionary, ch: String) -> Dictionary:
 				return {"nom": l.texte(s, "nom", ch), "y": l.nombre(s, "y", ch)})
 		# J4 : air de lancement, facultatif (défaut null : non modélisé).
@@ -1737,8 +1979,18 @@ static func _canonique_navires(m: Dictionary, l: Lecteur) -> Dictionary:
 				lue[plage] = null
 				if l.valide() and p.get(plage) != null:
 					var o_plage := l.objet(p, plage, ch_p)
-					lue[plage] = {"x": l.nombre(o_plage, "x", ch_p + plage + "."),
-							"hauteur_oeil": l.nombre_positif(o_plage, "hauteur_oeil", ch_p + plage + ".")}
+					var ch_plage := ch_p + plage + "."
+					lue[plage] = {"x": l.nombre(o_plage, "x", ch_plage),
+							"hauteur_oeil": l.nombre_positif(o_plage, "hauteur_oeil", ch_plage),
+							"borde": null}
+					# 0.15.1 : yeux des points de vue au bordé (objet {x, y}, y ≥ 0, ou null ; défaut null).
+					if l.valide() and o_plage.get("borde") != null:
+						var o_borde := l.objet(o_plage, "borde", ch_plage)
+						var borde := {"x": l.nombre(o_borde, "x", ch_plage + "borde."),
+								"y": l.nombre(o_borde, "y", ch_plage + "borde.")}
+						if l.valide() and float(borde["y"]) < 0.0:
+							l.echouer(ch_plage + "borde.y", "nombre ≥ 0 attendu")
+						lue[plage]["borde"] = borde
 			nv["passerelle"] = lue
 		# J7 : feux de navigation (défaut []) et sifflet (défaut null).
 		nv["feux"] = _objets_facultatifs(o, "feux", chemin, l, func(f: Dictionary, ch: String) -> Dictionary:
@@ -1785,7 +2037,7 @@ static func _objets_facultatifs(o: Dictionary, cle: String, chemin: String, l: L
 
 static func _canonique_accuse(m: Dictionary, l: Lecteur) -> Dictionary:
 	var c := {"type": ACCUSE, "id": l.entier_ou_null_facultatif(m, "id"), "ordres": null, "environnement": null,
-			"navire": null, "feux": null}
+			"navire": null, "feux": null, "marques": null, "pilote": null}
 	if l.valide() and m.get("ordres") != null:
 		c["ordres"] = _table_nombres(l.objet(m, "ordres"), "ordres.", l)
 	if l.valide() and m.get("environnement") != null:
@@ -1794,6 +2046,10 @@ static func _canonique_accuse(m: Dictionary, l: Lecteur) -> Dictionary:
 		c["navire"] = _texte_ou_null(m, "navire", l)
 	if l.valide() and m.get("feux") != null:
 		c["feux"] = _table_nombres(l.objet(m, "feux"), "feux.", l)
+	if l.valide() and m.get("marques") != null:
+		c["marques"] = l.marques(m, "marques")
+	if l.valide() and m.get("pilote") != null:
+		c["pilote"] = l.pilote(m, "pilote")
 	return c
 
 
@@ -1863,15 +2119,21 @@ static func _canonique_etat(m: Dictionary, l: Lecteur) -> Dictionary:
 		# J5 : petits fonds (défaut null : eau profonde, serveur antérieur).
 		for cle: String in ["sonde", "hsq", "squat"]:
 			nv[cle] = l.nombre_ou_null_facultatif(o, cle, chemin)
+		# 0.15.1 : sondes des deux transducteurs (défaut []).
+		nv["sondes"] = l.nombres_ou_null(o, "sondes", chemin) if o.has("sondes") else []
 		nv["alertes"] = l.textes(o, "alertes", chemin)
 		# J6a : propulseurs latéraux en service (entier ou null, défaut null) ; navire figé par un contact (défaut null).
 		nv["en_service"] = l.entier_ou_null_facultatif(o, "en_service", chemin)
+		# 0.15.1 : propulseurs choisis en service (masque, entier ou null, défaut null).
+		nv["choisis"] = l.entier_ou_null_facultatif(o, "choisis", chemin)
 		nv["fige"] = null
 		if l.valide() and o.get("fige") != null:
 			var f := l.objet(o, "fige", chemin)
 			nv["fige"] = {"cause": l.texte(f, "cause", chemin + "fige."), "objet": l.texte(f, "objet", chemin + "fige.")}
 		# J7 : feux allumés (entier, défaut 0).
 		nv["feux"] = float(l.entier(o, "feux", chemin)) if o.has("feux") else 0.0
+		# 0.15.1 : marques de jour (défaut "").
+		nv["marques"] = l.marques(o, "marques", chemin) if o.has("marques") else ""
 		if not l.valide():
 			return {}
 		navires.append(nv)
@@ -1880,7 +2142,7 @@ static func _canonique_etat(m: Dictionary, l: Lecteur) -> Dictionary:
 		c["environnement"] = l.reglages(m, "environnement")
 	else:
 		c["environnement"] = {"vent": {"vitesse": 0.0, "direction": 0.0}, "courant": {"vitesse": 0.0, "direction": 0.0},
-				"visibilite": VISIBILITE_DEFAUT}
+				"visibilite": VISIBILITE_DEFAUT, "nuages": NUAGES_DEFAUT, "pluie": PLUIE_DEFAUT}
 	# J12a : soleil, facultatif (défaut null).
 	c["soleil"] = null
 	if l.valide() and m.get("soleil") != null:
@@ -1947,6 +2209,12 @@ static func lire_bienvenue(m: Dictionary, l: Lecteur) -> Bienvenue:
 	b.scenario_titre = c["scenario"]["titre"]
 	b.role = c["role"]
 	b.navire_joue = c["navire_joue"]
+	if c["reseau"] != null:
+		b.reseau_publie = true
+		for adresse: Variant in c["reseau"]["adresses"]:
+			b.reseau_adresses.append(str(adresse))
+		b.reseau_port_tcp = int(c["reseau"]["port_tcp"])
+		b.reseau_local = c["reseau"]["local"]
 	return b
 
 
@@ -2093,6 +2361,8 @@ static func lire_navires(m: Dictionary, l: Lecteur) -> Navires:
 			propulseur.x = p["x"]
 			propulseur.poussee_max = p["poussee_max"]
 			nv.propulseurs.append(propulseur)
+		nv.propulseurs_mode_requis = o["propulseurs_mode_requis"]
+		nv.tirants = PackedFloat64Array(o["tirants"])
 		if o["air_lancement"] != null:
 			nv.air_lancement = AirLancement.new()
 			nv.air_lancement.pression_max = o["air_lancement"]["pression_max"]
@@ -2107,9 +2377,15 @@ static func lire_navires(m: Dictionary, l: Lecteur) -> Navires:
 			if p["plage_avant"] != null:
 				nv.passerelle.plage_avant_x = p["plage_avant"]["x"]
 				nv.passerelle.plage_avant_hauteur = p["plage_avant"]["hauteur_oeil"]
+				if p["plage_avant"]["borde"] != null:
+					nv.passerelle.plage_avant_borde_x = p["plage_avant"]["borde"]["x"]
+					nv.passerelle.plage_avant_borde_y = p["plage_avant"]["borde"]["y"]
 			if p["plage_arriere"] != null:
 				nv.passerelle.plage_arriere_x = p["plage_arriere"]["x"]
 				nv.passerelle.plage_arriere_hauteur = p["plage_arriere"]["hauteur_oeil"]
+				if p["plage_arriere"]["borde"] != null:
+					nv.passerelle.plage_arriere_borde_x = p["plage_arriere"]["borde"]["x"]
+					nv.passerelle.plage_arriere_borde_y = p["plage_arriere"]["borde"]["y"]
 		for f: Dictionary in o["feux"]:
 			var feu := FeuNavire.new()
 			for cle: String in ["nom", "libelle", "couleur"]:
@@ -2189,9 +2465,13 @@ static func lire_etat(m: Dictionary, l: Lecteur) -> Etat:
 		en.sonde = NAN if o["sonde"] == null else float(o["sonde"])
 		en.hsq = NAN if o["hsq"] == null else float(o["hsq"])
 		en.squat = NAN if o["squat"] == null else float(o["squat"])
+		for sonde: Variant in o["sondes"]:
+			en.sondes.append(NAN if sonde == null else float(sonde))
 		en.alertes = PackedStringArray(o["alertes"])
 		en.en_service = -1 if o["en_service"] == null else int(o["en_service"])
+		en.choisis = -1 if o["choisis"] == null else int(o["choisis"])
 		en.feux = int(o["feux"])
+		en.marques = o["marques"]
 		if o["fige"] != null:
 			en.fige_cause = o["fige"]["cause"]
 			en.fige_objet = o["fige"]["objet"]
@@ -2220,7 +2500,20 @@ static func lire_accuse(m: Dictionary, l: Lecteur) -> Accuse:
 		accuse.navire = c["navire"]
 	if c["feux"] != null:
 		accuse.feux = c["feux"]
+	accuse.marques = c["marques"]
+	if c["pilote"] != null:
+		accuse.pilote = EtatPilote.depuis(c["pilote"])
 	return accuse
+
+
+## 0.15.1 : etat_pilote → EtatPilote (navire compris) ; défaut consigné dans le lecteur.
+static func lire_etat_pilote(m: Dictionary, l: Lecteur) -> EtatPilote:
+	var c := forme_canonique(m, l)
+	if not l.valide() or c.get("type") != ETAT_PILOTE:
+		if l.valide():
+			l.echouer("type", "etat_pilote attendu")
+		return EtatPilote.new()
+	return EtatPilote.depuis(c["pilote"], c["navire"])
 
 
 ## J7 : son → Son ; défaut consigné dans le lecteur.
@@ -2336,7 +2629,8 @@ static func _finis(o: Dictionary, cle: String, chemin: String, l: Lecteur) -> Pa
 ## Réglages canoniques {"vent": {vitesse, direction}, "courant": {…}} → ReglagesEnvironnement.
 static func _reglages(c: Dictionary) -> ReglagesEnvironnement:
 	return ReglagesEnvironnement.new(Fluide.new(c["vent"]["vitesse"], c["vent"]["direction"]),
-			Fluide.new(c["courant"]["vitesse"], c["courant"]["direction"]), float(c.get("visibilite", VISIBILITE_DEFAUT)))
+			Fluide.new(c["courant"]["vitesse"], c["courant"]["direction"]), float(c.get("visibilite", VISIBILITE_DEFAUT)),
+			float(c.get("nuages", NUAGES_DEFAUT)), float(c.get("pluie", PLUIE_DEFAUT)))
 
 
 # --- Aides ---------------------------------------------------------------------------------------

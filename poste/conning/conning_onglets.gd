@@ -1,13 +1,21 @@
-# ETDEL © 2026 — conning à onglets (J7) : Conduite, Sondeur, Feux, Signaux, Vue, Mouillage et Amarrage à venir
+# ETDEL © 2026 — conning à onglets (J7) : Conduite, Sondeur, Feux, Signaux, Vue, Pilote auto, Mouillage et Amarrage
 #
+# 0.15.1 : onglet Pilote auto (pilote automatique calculé par le serveur ; rôle de fenêtre pilote, regroupable) ;
+# onglet Feux refait (navire vu de dessus, mât de signalisation, marques de jour).
 # J7 (0.14.0, demande d'ETDEL du 28/10/2026) : panneau compact, pas forcément plein écran, mélange du pupitre vu du
 # haut et des conning des simulateurs professionnels (inspiration seulement). Une barre d'onglets en haut (cibles
-# tactiles), la bascule du thème (sombre par défaut, clair de jour ; gardée dans les réglages locaux,
-# user://conning.cfg), puis l'onglet choisi, dessiné à la main et mis à l'échelle de la place (panneau_dessine.gd).
+# tactiles ; 0.15.1 : thème sombre seulement, décision d'ETDEL), puis l'onglet choisi (gardé dans les réglages
+# locaux, user://conning.cfg), dessiné à la main et mis à l'échelle de la place (panneau_dessine.gd).
 # Onglets selon les rôles de la fenêtre (Protocole.roles_fenetre) : conning et tout-en-un, tous ; sondeur, feux,
 # signaux, vue, le leur ; plusieurs rôles regroupés (« sondeur,feux ») : leurs onglets, dans cet ordre. Le conning ne
 # calcule rien : il montre l'état publié par le serveur et envoie les ordres par les fonctions que lui donne le poste
 # (commandes.gd et le pupitre pour la conduite ; messages feux, signal et vue du protocole).
+# Alarmes (0.15.1, demande d'ETDEL : « s'il y a une alarme quelconque, l'onglet en question clignote et un buzzer
+# sonne ») : chaque onglet qui surveille quelque chose expose alarme_active(), alarme_a_acquitter() et
+# acquitter_alarmes() (Conduite : alarmes publiées par le serveur ; Sondeur : seuil ; Pilote auto : écart de cap). Tant
+# qu'une alarme d'un onglet n'est pas acquittée, son titre clignote dans la barre (normale ou compacte de la
+# tout-en-un) et le buzzer sonne (alarme_a_acquitter : le poste en donne le bip à sons.gd) ; acquittée (dans l'onglet)
+# et toujours présente, le titre reste éclairé fixe.
 # Tout-en-un (`compact`) : son panneau de droite garde l'ancien conning en texte et les commandes (il ne défile pas à
 # 1 600 × 900 : les cadrans n'y seraient pas lisibles) ; le conning à onglets n'y met qu'une barre compacte, et
 # l'onglet choisi s'ouvre en grand dans `incrustation`, cadre posé sur la carte par le poste (Conduite sans pupitre :
@@ -23,6 +31,7 @@ const OngletSondeur := preload("res://poste/conning/onglet_sondeur.gd")
 const OngletFeux := preload("res://poste/conning/onglet_feux.gd")
 const OngletSignaux := preload("res://poste/conning/onglet_signaux.gd")
 const OngletVue := preload("res://poste/conning/onglet_vue.gd")
+const OngletPilote := preload("res://poste/conning/onglet_pilote.gd")
 const OngletAVenir := preload("res://poste/conning/onglet_a_venir.gd")
 const Pupitre := preload("res://poste/pupitre.gd")
 const Commandes := preload("res://poste/commandes.gd")
@@ -33,11 +42,12 @@ const SONDEUR := "sondeur"
 const FEUX := "feux"
 const SIGNAUX := "signaux"
 const VUE := "vue"
+const PILOTE := "pilote"
 const MOUILLAGE := "mouillage"
 const AMARRAGE := "amarrage"
 const TITRES := {CONDUITE: "Conduite", SONDEUR: "Sondeur", FEUX: "Feux", SIGNAUX: "Signaux", VUE: "Vue",
-		MOUILLAGE: "Mouillage", AMARRAGE: "Amarrage"}
-const TOUS: Array[String] = [CONDUITE, SONDEUR, FEUX, SIGNAUX, VUE, MOUILLAGE, AMARRAGE]
+		PILOTE: "Pilote auto", MOUILLAGE: "Mouillage", AMARRAGE: "Amarrage"}
+const TOUS: Array[String] = [CONDUITE, SONDEUR, FEUX, SIGNAUX, VUE, PILOTE, MOUILLAGE, AMARRAGE]
 
 ## Fichier des réglages (thème, onglet) ; les essais en prennent un autre.
 static var fichier_reglages := "user://conning.cfg"
@@ -51,6 +61,7 @@ var sondeur: OngletSondeur = null
 var feux: OngletFeux = null
 var signaux: OngletSignaux = null
 var vue: OngletVue = null
+var pilote: OngletPilote = null
 var _panneaux := {}                     # onglet → Control
 var _contenu: Control
 ## Tout-en-un : barre compacte dans le panneau, onglets ouverts dans `incrustation` (cadre posé sur la carte).
@@ -73,6 +84,8 @@ static func onglets_des_roles(fenetre: String) -> Array[String]:
 			ajout = [SIGNAUX]
 		elif role == Protocole.FENETRE_VUE:
 			ajout = [VUE]
+		elif role == Protocole.FENETRE_PILOTE:
+			ajout = [PILOTE]
 		for onglet in ajout:
 			if not resultat.has(onglet):
 				resultat.append(onglet)
@@ -85,7 +98,6 @@ func _init() -> void:
 	barre.name = "Barre"
 	add_child(barre)
 	barre.onglet_choisi.connect(choisir)
-	barre.theme_bascule.connect(basculer_theme)
 	_contenu = Control.new()
 	_contenu.name = "Contenu"
 	_contenu.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -104,8 +116,12 @@ func configurer(fenetre: String, en_tete: bool, pupitre: Pupitre, commandes: Com
 	feux = null
 	signaux = null
 	vue = null
+	pilote = null
 	onglets = onglets_des_roles(fenetre)
 	compact = en_tete and incrustation != null
+	if commandes != null and onglets.has(CONDUITE):
+		# 0.15.1 : couplage des safrans gardé par fenêtre (conning, tout-en-un), couplés par défaut.
+		commandes.charger_couplage("couples_" + fenetre.replace(",", "_"))
 	barre.compacte = compact
 	for onglet in onglets:
 		var panneau: Control
@@ -118,7 +134,6 @@ func configurer(fenetre: String, en_tete: bool, pupitre: Pupitre, commandes: Com
 				panneau = conduite
 			SONDEUR:
 				sondeur = OngletSondeur.new()
-				sondeur.seuil_change.connect(_sur_seuil)
 				panneau = sondeur
 			FEUX:
 				feux = OngletFeux.new()
@@ -130,10 +145,13 @@ func configurer(fenetre: String, en_tete: bool, pupitre: Pupitre, commandes: Com
 			VUE:
 				vue = OngletVue.new()
 				panneau = vue
+			PILOTE:
+				pilote = OngletPilote.new()
+				panneau = pilote
 			_:
 				var a_venir := OngletAVenir.new()
 				a_venir.titre = TITRES[onglet]
-				a_venir.jalon = "jalon J13" if onglet == MOUILLAGE else "jalon J14"
+				a_venir.jalon = "jalon J14" if onglet == MOUILLAGE else "jalon J15"
 				a_venir.detail = ("Ancres, chaîne, guindeau, tenue selon la nature du fond, évitage." if onglet == MOUILLAGE
 						else "Amarres, treuils, bollards des quais, efforts sur le navire amarré.")
 				panneau = a_venir
@@ -180,18 +198,6 @@ func onglet_choisi() -> String:
 	return onglets[choisi] if choisi >= 0 and choisi < onglets.size() else ""
 
 
-func basculer_theme() -> void:
-	regler_theme(not palette.clair)
-
-
-## Thème clair (vrai) ou sombre ; `enregistrer` : gardé dans les réglages locaux.
-func regler_theme(clair: bool, enregistrer := true) -> void:
-	palette.appliquer(clair)
-	_appliquer_palette()
-	if enregistrer:
-		_enregistrer()
-
-
 func _appliquer_palette() -> void:
 	barre.palette = palette
 	if incrustation is ColorRect:
@@ -227,15 +233,44 @@ func _disposer() -> void:
 
 
 func _process(_delta: float) -> void:
-	if sondeur != null:
-		barre.alarmes = {onglets.find(SONDEUR): sondeur.alarme_sonore()}
+	barre.alarmes = etats_alarmes()
 	if incrustation != null and incrustation.visible:
 		_disposer()
 
 
-func _sur_seuil(seuil: float) -> void:
-	if conduite != null:
-		conduite.seuil_hsq = seuil
+# --- Alarmes des onglets (0.15.1) ---------------------------------------------------------------------------------
+
+## Onglets de la fenêtre qui exposent l'interface commune des alarmes : {indice dans `onglets` : panneau}.
+func _onglets_a_alarmes() -> Dictionary:
+	var resultat := {}
+	for i in onglets.size():
+		var panneau: Control = _panneaux.get(onglets[i])
+		if panneau != null and panneau.has_method("alarme_a_acquitter"):
+			resultat[i] = panneau
+	return resultat
+
+
+## État d'alarme de chaque onglet : {indice : ALARME_A_ACQUITTER (titre clignotant) ou ALARME_ACQUITTEE (titre éclairé
+## fixe)} ; un onglet sans alarme n'y est pas.
+func etats_alarmes() -> Dictionary:
+	var etats := {}
+	var panneaux := _onglets_a_alarmes()
+	for i: int in panneaux:
+		var panneau: Control = panneaux[i]
+		if bool(panneau.call("alarme_a_acquitter")):
+			etats[i] = BarreOnglets.ALARME_A_ACQUITTER
+		elif bool(panneau.call("alarme_active")):
+			etats[i] = BarreOnglets.ALARME_ACQUITTEE
+	return etats
+
+
+## Vrai si une alarme d'un onglet n'est pas acquittée : le buzzer sonne (le poste le donne à sons.gd).
+func alarme_a_acquitter() -> bool:
+	var panneaux := _onglets_a_alarmes()
+	for i: int in panneaux:
+		if bool((panneaux[i] as Control).call("alarme_a_acquitter")):
+			return true
+	return false
 
 
 # --- Données du poste ---------------------------------------------------------------------------------------------
@@ -251,24 +286,38 @@ func afficher_navire(description: Protocole.DescriptionNavire) -> void:
 		signaux.description = description
 	if vue != null:
 		vue.description = description
+	if pilote != null:
+		pilote.afficher_navire(description)
 	_disposer()
 
 
 func afficher_etat(etat: Protocole.Etat, etat_navire: Protocole.EtatNavire) -> void:
 	if conduite != null:
 		conduite.etat = etat_navire
-		conduite.pause = etat != null and etat.pause
 	if sondeur != null:
 		sondeur.afficher_etat(etat_navire, etat.heure if etat != null else 0.0)
 	if feux != null:
-		feux.afficher_etat(etat_navire)
+		feux.afficher_etat(etat_navire, etat.soleil_hauteur if etat != null else NAN)
+	if pilote != null:
+		pilote.afficher_etat(etat_navire)
+
+
+## 0.15.1 : point de vue relayé par le serveur pour le navire suivi (ordre d'une autre fenêtre, état de la fenêtre de
+## vue) : l'arc du regard de l'onglet Vue le suit.
+func afficher_vue(relayee: Protocole.Vue) -> void:
+	if vue != null:
+		vue.afficher_vue(relayee)
+
+
+## 0.15.1 : état du pilote automatique du navire suivi (etat_pilote, accusé d'un message pilote).
+func afficher_pilote(etat_pilote: Protocole.EtatPilote) -> void:
+	if pilote != null:
+		pilote.afficher_pilote(etat_pilote)
 
 
 ## Activité des organes : session établie, navire suivi, exercice en cours (feux, signaux) ; la vue l'est en
 ## préparation aussi.
-func activer(en_cours: bool, session: bool, preparation: bool) -> void:
-	if conduite != null:
-		conduite.preparation = preparation
+func activer(en_cours: bool, session: bool, _preparation: bool) -> void:
 	if feux != null:
 		feux.actif = en_cours
 	if signaux != null:
@@ -277,20 +326,18 @@ func activer(en_cours: bool, session: bool, preparation: bool) -> void:
 			signaux.relacher_sifflet()
 	if vue != null:
 		vue.actif = session
+	if pilote != null:
+		pilote.actif = en_cours
 
 
 # --- Réglages locaux ----------------------------------------------------------------------------------------------
 
 func charger_reglages() -> void:
 	var fichier := ConfigFile.new()
-	var clair := false
 	var onglet := ""
 	if fichier.load(fichier_reglages) == OK:
-		var valeur: Variant = fichier.get_value("affichage", "theme_clair", false)
-		clair = valeur if typeof(valeur) == TYPE_BOOL else false
 		var lu: Variant = fichier.get_value("affichage", "onglet_" + _cle_fenetre(), "")
 		onglet = lu if typeof(lu) == TYPE_STRING else ""
-	palette.appliquer(clair)
 	var indice := onglets.find(onglet)
 	choisi = -2                             # aucun : le choix qui suit n'est pas une fermeture
 	if not onglets.is_empty():
@@ -306,7 +353,8 @@ func _enregistrer() -> void:
 		return
 	var fichier := ConfigFile.new()
 	fichier.load(fichier_reglages)
-	fichier.set_value("affichage", "theme_clair", palette.clair)
+	if fichier.has_section_key("affichage", "theme_clair"):
+		fichier.erase_section_key("affichage", "theme_clair")      # 0.15.1 : thème clair retiré
 	if choisi >= 0:
 		fichier.set_value("affichage", "onglet_" + _cle_fenetre(), onglets[choisi])
 	fichier.save(fichier_reglages)

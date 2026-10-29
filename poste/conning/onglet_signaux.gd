@@ -9,6 +9,7 @@
 #   du signal de doute, ESTIME) ;
 # - signaux de brume (règle 35) : à la demande, ou automatiques (« AUTO ») : le motif est renvoyé toutes les
 #   PERIODE_BRUME s par cette fenêtre (intervalle de 2 min au plus) tant que l'automatique est en service ;
+# - boutons lumineux (0.15.1, sans mot d'état) : éclairés quand la fonction est en service (AUTO, son) ;
 # - son de cette fenêtre : en service ou coupé (plusieurs fenêtres d'une cabine sur un même PC jouent chacune le son :
 #   n'en garder qu'une), gardé dans les réglages locaux ; dernier son entendu (navire, distance).
 # Le feu de manœuvre (onglet Feux), couplé au sifflet, s'allume avec chaque son dans la vue 3D (J8).
@@ -24,23 +25,23 @@ const PROLONGE := 5.0                   # s, son prolongé (règle 32 c : 4 à 6
 const INTERVALLE := 1.0                 # s entre deux sons (règle 34 a : environ une seconde)
 const INTERVALLE_RAPIDE := 0.5          # s, sons brefs et rapides du signal de doute (ESTIME)
 const PERIODE_BRUME := 110.0            # s : « à des intervalles ne dépassant pas 2 minutes » (règle 35), marge de 10 s
-## Signaux : [libellé, règle, notation (• bref, — prolongé), motif (s), brume].
+## Signaux : [libellé court (affiché), règle (source, non affichée), notation (• bref, — prolongé), motif (s), brume].
 const SIGNAUX := [
-	["Je viens sur tribord", "34 a", "•", [BREF], false],
-	["Je viens sur bâbord", "34 a", "• •", [BREF, INTERVALLE, BREF], false],
-	["Je bats en arrière", "34 a", "• • •", [BREF, INTERVALLE, BREF, INTERVALLE, BREF], false],
-	["Doute (5 brefs rapides)", "34 d", "• • • • •", [BREF, INTERVALLE_RAPIDE, BREF, INTERVALLE_RAPIDE, BREF,
+	["Tribord", "34 a", "•", [BREF], false],
+	["Bâbord", "34 a", "• •", [BREF, INTERVALLE, BREF], false],
+	["Arrière", "34 a", "• • •", [BREF, INTERVALLE, BREF, INTERVALLE, BREF], false],
+	["Doute", "34 d", "• • • • •", [BREF, INTERVALLE_RAPIDE, BREF, INTERVALLE_RAPIDE, BREF,
 			INTERVALLE_RAPIDE, BREF, INTERVALLE_RAPIDE, BREF], false],
-	["Coude, obstruction", "34 e", "—", [PROLONGE], false],
-	["Dépasser sur tribord", "34 c i", "— — •", [PROLONGE, INTERVALLE, PROLONGE, INTERVALLE, BREF], false],
-	["Dépasser sur bâbord", "34 c i", "— — • •", [PROLONGE, INTERVALLE, PROLONGE, INTERVALLE, BREF, INTERVALLE, BREF],
+	["Coude", "34 e", "—", [PROLONGE], false],
+	["Dépassement Td", "34 c i", "— — •", [PROLONGE, INTERVALLE, PROLONGE, INTERVALLE, BREF], false],
+	["Dépassement Bd", "34 c i", "— — • •", [PROLONGE, INTERVALLE, PROLONGE, INTERVALLE, BREF, INTERVALLE, BREF],
 			false],
-	["Accord (dépassement)", "34 c ii", "— • — •", [PROLONGE, INTERVALLE, BREF, INTERVALLE, PROLONGE, INTERVALLE,
+	["Accord", "34 c ii", "— • — •", [PROLONGE, INTERVALLE, BREF, INTERVALLE, PROLONGE, INTERVALLE,
 			BREF], false],
-	["Brume : en route", "35 a", "—", [PROLONGE], true],
-	["Brume : stoppé", "35 b", "— —", [PROLONGE, 2.0, PROLONGE], true],
-	["Brume : NUC, RAM, tirant d'eau", "35 c", "— • •", [PROLONGE, INTERVALLE, BREF, INTERVALLE, BREF], true],
-	["Mouillé : avertissement", "35 g", "• — •", [BREF, INTERVALLE, PROLONGE, INTERVALLE, BREF], false],
+	["Brume route", "35 a", "—", [PROLONGE], true],
+	["Brume stoppé", "35 b", "— —", [PROLONGE, 2.0, PROLONGE], true],
+	["Brume NUC RAM", "35 c", "— • •", [PROLONGE, INTERVALLE, BREF, INTERVALLE, BREF], true],
+	["Mouillé", "35 g", "• — •", [BREF, INTERVALLE, PROLONGE, INTERVALLE, BREF], false],
 ]
 
 ## Fichier des réglages locaux (son de la fenêtre).
@@ -115,31 +116,28 @@ func dessiner() -> void:
 	# Sifflet.
 	groupe(Rect2(0.0, 0.0, 330.0, 640.0), "SIFFLET")
 	var etat_sifflet := "tenu" if tenu else ("" if actif else "inactif")
-	bouton(Rect2(20.0, 40.0, 290.0, 200.0), "SIFFLET\n(tenir)", appuyer_sifflet, etat_sifflet, 26, relacher_sifflet)
-	bouton(Rect2(20.0, 256.0, 140.0, 64.0), "Son bref\n•  1 s", _envoyer_motif.bind([BREF]), "" if actif else "inactif",
+	bouton(Rect2(20.0, 40.0, 290.0, 200.0), "SIFFLET", appuyer_sifflet, etat_sifflet, 26, relacher_sifflet)
+	bouton(Rect2(20.0, 256.0, 140.0, 64.0), "BREF\n•", _envoyer_motif.bind([BREF]), "" if actif else "inactif",
 			14)
-	bouton(Rect2(170.0, 256.0, 140.0, 64.0), "Son prolongé\n—  5 s", _envoyer_motif.bind([PROLONGE]),
+	bouton(Rect2(170.0, 256.0, 140.0, 64.0), "PROLONGÉ\n—", _envoyer_motif.bind([PROLONGE]),
 			"" if actif else "inactif", 14)
-	if description != null and not is_nan(description.sifflet_frequence):
-		texte(Vector2(20.0, 352.0), "Sifflet : %d Hz, audible à %s M" % [roundi(description.sifflet_frequence),
-				Unites.nombre(description.sifflet_portee / Unites.METRES_PAR_MILLE, 1)], 13, palette.texte_attenue)
 	var son_actif := sons != null and sons.actif
-	bouton(Rect2(20.0, 380.0, 290.0, 56.0), "Son de cette fenêtre : " + ("EN SERVICE" if son_actif else "COUPÉ"),
-			basculer_son, "choisi" if son_actif else "", 14)
-	texte(Vector2(20.0, 470.0), "DERNIER SON ENTENDU", 12, palette.texte_attenue)
+	bouton_lumineux(Rect2(20.0, 380.0, 290.0, 56.0), "HAUT-PARLEUR", basculer_son, son_actif, palette.accent,
+			false, 14)
+	texte(Vector2(20.0, 470.0), "DERNIER SON", 12, palette.texte_attenue)
 	if sons != null and not sons.dernier.is_empty():
 		var distance := float(sons.dernier[1])
 		var age := (Time.get_ticks_msec() - int(sons.dernier[2])) / 1000.0
 		var ou := "ici" if is_nan(distance) or distance < 100.0 else "à %s M" % Unites.nombre(
 				distance / Unites.METRES_PAR_MILLE, 2)
 		texte(Vector2(20.0, 496.0), "%s, %s" % [str(sons.dernier[0]), ou], 15, palette.texte_fort)
-		texte(Vector2(20.0, 518.0), "il y a %d s" % roundi(age), 12, palette.texte_attenue)
+		texte(Vector2(20.0, 518.0), "%d s" % roundi(age), 12, palette.texte_attenue)
 	else:
-		texte(Vector2(20.0, 496.0), "aucun", 15, palette.texte_attenue)
+		texte(Vector2(20.0, 496.0), "—", 15, palette.texte_attenue)
 	if not actif:
-		texte(Vector2(20.0, 620.0), "Signaux : exercice en cours seulement", 12, palette.texte_attenue)
+		texte(Vector2(20.0, 620.0), "Hors exercice", 12, palette.texte_attenue)
 	# Signaux du RIPAM.
-	groupe(Rect2(342.0, 0.0, 838.0, 640.0), "SIGNAUX DU RIPAM (UN APPUI : TOUT LE SIGNAL)")
+	groupe(Rect2(342.0, 0.0, 838.0, 640.0), "SIGNAUX")
 	for i in SIGNAUX.size():
 		var signal_ripam: Array = SIGNAUX[i]
 		var colonne := i % 2
@@ -148,11 +146,10 @@ func dessiner() -> void:
 				90.0)
 		var etat_bouton := "" if actif else "inactif"
 		boite(rect, palette.case, palette.bordure, 1.0, 6.0)
-		texte(rect.position + Vector2(12.0, 26.0), str(signal_ripam[0]), 15, palette.texte_fort)
-		texte(rect.position + Vector2(12.0, 48.0), "règle " + str(signal_ripam[1]), 11, palette.texte_attenue)
-		texte(rect.position + Vector2(12.0, 80.0), str(signal_ripam[2]), 24, palette.accent, true)
+		texte(rect.position + Vector2(12.0, 30.0), str(signal_ripam[0]), 16, palette.texte_fort)
+		texte(rect.position + Vector2(12.0, 74.0), str(signal_ripam[2]), 26, palette.accent, true)
 		if actif:
 			cible(rect, signal_manuel.bind(i))
 		if bool(signal_ripam[4]):
 			var auto := Rect2(rect.end.x + 6.0, rect.position.y, 84.0, 90.0)
-			bouton(auto, "AUTO\n2 min", basculer_brume.bind(i), "choisi" if brume == i else etat_bouton, 13)
+			bouton_lumineux(auto, "AUTO", basculer_brume.bind(i), brume == i, palette.accent, false, 13, actif)

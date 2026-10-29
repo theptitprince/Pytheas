@@ -6,10 +6,11 @@
 #   --plein-ecran          démarre en plein écran
 #   --quitter-apres S      essais automatiques : quitte après S s d'horloge, avec une ligne de bilan
 #   --ordres-essai         essais automatiques : envoie une barre et un régime fixes à l'ouverture de session
-#   --role ROLE            (J6a) rôle de la fenêtre de cabine : tout_en_un (défaut), conning, vue3d ; ecdis et
-#                          radar : rôles à venir ; 0.13.2 : seuls tout_en_un et conning conduisent, vue3d affiche
-#                          seulement ; tout_en_un est seule sur son navire ; J7 : sondeur, feux, signaux, vue (onglets
-#                          du conning), regroupables en une fenêtre : --role sondeur,feux
+#   --role ROLE            (J6a) rôle de la fenêtre de cabine : tout_en_un (défaut), conning, vue3d ; radar : rôle à
+#                          venir ; 0.13.2 : seuls tout_en_un et conning conduisent, vue3d affiche seulement ;
+#                          tout_en_un est seule sur son navire ; J7 : sondeur, feux, signaux, vue (onglets du conning),
+#                          regroupables en une fenêtre : --role sondeur,feux ; 0.15.1 : ecdis, carte 2D provisoire
+#                          (navire propre seul, sans ordre) en attendant l'ECDIS de J18
 #   --navire NOM           (J6a) navire demandé au serveur (parmi ceux que l'instructeur a attribués à une cabine)
 #   --pupitre              (J6a) essais : pupitre vu du haut affiché au départ, sans changer le réglage gardé
 #   --accueil              (J6a) écran d'accueil même avec d'autres options (essais, captures)
@@ -17,11 +18,14 @@
 #   --cle-fichier FICHIER  (J6a, poste instructeur) fichier où le serveur a écrit la clé secrète (première ligne)
 #   --environnement-essai  (poste instructeur, essais automatiques) envoie un vent et un courant fixes à l'ouverture
 #                          de la session (J6a : la cabine ne règle plus l'environnement)
+#   --meteo-essai[=N,P]    (0.15.1, essais) poste instructeur : envoie nuages N et pluie P (0 à 1 ; défaut 0,875 et
+#                          0,6) à l'ouverture ; passerelle 3D de la cabine (chantier B) : remplace la météo publiée
 #   --seuil-hsq M          seuil d'alarme de la hauteur sous quille, en mètres (J5 ; défaut : 10 % du tirant d'eau,
 #                          au moins 1 m, conning.gd)
 #   --passerelle           (J12a) démarre sur la passerelle 3D au lieu de la carte
 #   --vue POSTE            (J12a) poste de vue de la passerelle : timonerie (défaut), babord, tribord, arriere ;
-#                          J8 : plage_avant, plage_arriere
+#                          0.15.1 : plage_avant_babord, plage_avant_tribord, plage_arriere_babord,
+#                          plage_arriere_tribord (au bordé ; plage_avant et plage_arriere de J8 : bordé tribord)
 #   --regard DEG           (J12a) relèvement relatif du regard au départ (degrés, > 0 sur tribord ; défaut : celui du poste)
 #   --site DEG             (J12a) site du regard au départ (degrés, > 0 vers le haut ; défaut 0)
 #   --mini-carte           (J12a) mini-carte ouverte au départ
@@ -31,14 +35,20 @@
 #                          (rythme des feux) ; remplace --capture-apres
 #   --mesure-ips           (J12a) essais : images par seconde (moyenne, minimum par seconde) dans la ligne de bilan
 #   --onglet NOM           (J7) onglet du conning au départ : conduite, sondeur, feux, signaux, vue, mouillage, amarrage
-#   --theme clair|sombre   (J7) thème du conning au départ, sans changer le réglage gardé (captures)
 #   --feux-essai           (J7) essais : feux de route allumés à l'ouverture de la session (message feux)
 #   --vue-essai POSTE[:DEG] (J7) essais : l'onglet Vue envoie ce point de vue (et ce relèvement relatif) au départ
+#   --marques-essai LETTRES (0.15.1) essais : marques de jour hissées à l'ouverture de la session (« aucune » : amenées)
+#   --pilote-essai MODE[:CAP] (0.15.1) essais : pilote réglé à l'ouverture (« cap:030 », « manuel »)
 #   --sans-pupitre         (J12a) essais : pupitre vu du haut masqué au départ, sans changer le réglage gardé
 #   --rendu NIVEAU         (J8) niveau de rendu de la vue 3D : compatibilite, standard, eleve (socle/rendu.gd), sans
 #                          changer le réglage gardé ; Phileas se relance avec le moteur de Godot du niveau au besoin
 #   --relance              (J8) posée par Phileas sur la ligne de commande d'une relance (pas de seconde relance)
+#   --reglages-essai[=NIVEAU] (0.15.1) essais : menu « Réglages » du bandeau ouvert au départ (fenêtres à vue 3D) ;
+#                          NIVEAU (compatibilite, standard, eleve) : choisi comme par le menu au premier état du navire
 #   --champ DEG            (J8) essais : champ de vision de la passerelle au départ (7 : jumelles)
+#   --sondeur-essai=VALEUR (0.15.1) essais : sondeur réglé au départ, sans l'enregistrer : quille, surface ou eteint
+#                          (les tirants d'eau sont mesurés par le navire, publiés par le serveur) ; forme « = »
+#                          seulement (lue aussi par poste/conning/onglet_sondeur.gd)
 # Sans aucun argument, Phileas ouvre son écran d'accueil (adresse du serveur, navire, rôle) : `aucune_option`.
 # Forme « --option=valeur » acceptée. Une option inconnue ou mal formée est signalée et ignorée : le
 # poste démarre toujours, avec les valeurs par défaut pour ce qui n'a pas pu être lu.
@@ -46,6 +56,9 @@ class_name ArgumentsPoste
 extends RefCounted
 
 const Protocole := preload("res://reseau/protocole.gd")
+## Postes de vue de --vue (noms de Passerelle3D.POSTES ; la passerelle n'est pas préchargée ici : poste instructeur).
+const POSTES_VUE_ESSAI: Array[String] = ["timonerie", "babord", "tribord", "arriere", "plage_avant_babord",
+		"plage_avant_tribord", "plage_arriere_babord", "plage_arriere_tribord"]
 
 var serveur := "127.0.0.1"
 var port_tcp := Protocole.PORT_TCP_DEFAUT
@@ -60,11 +73,13 @@ var accueil := false                   # J6a
 var pupitre := false                   # J6a
 var cle_fichier := ""                  # J6a, poste instructeur
 var environnement_essai := false       # poste instructeur (essais)
+var meteo_essai := false               # 0.15.1 : essais : nuages et pluie
+var meteo_essai_valeurs := ""          # 0.15.1 : « N,P » de --meteo-essai=N,P ; "" : valeurs par défaut
 ## J6a : vrai si la ligne de commande ne porte aucun argument (écran d'accueil de Phileas).
 var aucune_option := true
 var seuil_hsq := NAN                   # m ; NAN : seuil par défaut du conning
 var passerelle := false                # J12a
-var vue := "timonerie"                 # J12a : timonerie, babord, tribord
+var vue := "timonerie"                 # J12a : timonerie, babord, tribord… (Passerelle3D.POSTES)
 var regard := NAN                      # degrés ; NAN : regard par défaut du poste de vue
 var site := 0.0                        # degrés
 var mini_carte := false
@@ -74,12 +89,16 @@ var capture_heure := NAN               # s de simulation ; NAN : capture à capt
 var mesure_ips := false
 var sans_pupitre := false
 var onglet := ""                       # J7 : onglet du conning au départ ("" : le dernier gardé)
-var theme := ""                        # J7 : « clair », « sombre », "" : le réglage gardé
 var feux_essai := false                # J7
 var vue_essai := ""                    # J7 : « plage_avant » ou « plage_avant:30 » ; "" : aucun
+var marques_essai := ""                # 0.15.1 : « BLB », « aucune » ; "" : aucune marque envoyée
+var pilote_essai := ""                 # 0.15.1 : « cap:030 » ; "" : pilote non réglé
 var rendu := ""                        # J8 : niveau de rendu demandé ("" : le réglage gardé)
 var relance := false                   # J8
+var reglages_essai := false            # 0.15.1
+var reglages_essai_niveau := ""        # 0.15.1 : niveau de --reglages-essai=NIVEAU ; "" : aucun choix
 var champ := NAN                       # J8 : degrés ; NAN : champ par défaut
+var sondeur_essai := ""                # 0.15.1 : « quille », « surface », « eteint » ; "" : aucun réglage
 ## Défauts rencontrés, en clair.
 var erreurs := PackedStringArray()
 
@@ -117,6 +136,9 @@ func lire(arguments: PackedStringArray) -> void:
 				sans_reglages = true
 			"--environnement-essai":
 				environnement_essai = true
+			"--meteo-essai":
+				meteo_essai = true
+				meteo_essai_valeurs = valeur
 			"--accueil":
 				accueil = true
 			"--pupitre":
@@ -133,8 +155,22 @@ func lire(arguments: PackedStringArray) -> void:
 				feux_essai = true
 			"--relance":
 				relance = true
+			"--sondeur-essai":
+				if not valeur_jointe:
+					erreurs.append("--sondeur-essai : forme --sondeur-essai=quille|surface|eteint attendue")
+				elif not sondeur_essai_valide(valeur):
+					erreurs.append("--sondeur-essai : quille, surface ou eteint attendu (reçu « %s »)"
+							% valeur)
+				else:
+					sondeur_essai = valeur
+			"--reglages-essai":
+				reglages_essai = true
+				if not valeur.is_empty() and valeur not in ["compatibilite", "standard", "eleve"]:
+					erreurs.append("--reglages-essai : compatibilite, standard ou eleve attendu (reçu « %s »)" % valeur)
+				else:
+					reglages_essai_niveau = valeur
 			"--serveur", "--port-tcp", "--port-udp", "--quitter-apres", "--seuil-hsq", "--vue", "--regard", "--site", \
-					"--capture", "--capture-apres", "--capture-heure", "--role", "--navire", "--cle-fichier", "--onglet", "--theme", 					"--vue-essai", "--rendu", "--champ":
+					"--capture", "--capture-apres", "--capture-heure", "--role", "--navire", "--cle-fichier", "--onglet", 					"--vue-essai", "--rendu", "--champ", "--marques-essai", "--pilote-essai":
 				if not valeur_jointe:
 					if i >= arguments.size() or arguments[i].begins_with("--"):
 						erreurs.append("%s : valeur manquante" % option)
@@ -166,11 +202,12 @@ func _appliquer(option: String, valeur: String) -> void:
 			else:
 				seuil_hsq = valeur.to_float()
 		"--vue":
-			if valeur not in ["timonerie", "babord", "tribord", "arriere", "plage_avant", "plage_arriere"]:
-				erreurs.append("--vue : timonerie, babord, tribord, arriere, plage_avant ou plage_arriere attendu "
-						+ "(reçu « %s »)" % valeur)
+			# 0.15.1 : points au bordé des plages ; les anciens points dans l'axe donnent le bordé tribord.
+			var nom: String = Protocole.POSTES_VUE_ANCIENS.get(valeur, valeur)
+			if nom not in POSTES_VUE_ESSAI:
+				erreurs.append("--vue : %s attendu (reçu « %s »)" % [", ".join(POSTES_VUE_ESSAI), valeur])
 			else:
-				vue = valeur
+				vue = nom
 		"--regard", "--site":
 			if not valeur.is_valid_float():
 				erreurs.append("%s : angle en degrés attendu (reçu « %s »)" % [option, valeur])
@@ -199,6 +236,18 @@ func _appliquer(option: String, valeur: String) -> void:
 			onglet = valeur
 		"--vue-essai":
 			vue_essai = valeur
+		"--marques-essai":
+			if valeur != "aucune" and (valeur.is_empty() or not Protocole.marques_valides(valeur)):
+				erreurs.append("--marques-essai : lettres parmi %s (%d au plus) ou « aucune » attendues (reçu « %s »)"
+						% [Protocole.LETTRES_MARQUES, Protocole.MARQUES_MAX, valeur])
+			else:
+				marques_essai = valeur
+		"--pilote-essai":
+			if not Protocole.MODES_PILOTE.has(valeur.split(":")[0]):
+				erreurs.append("--pilote-essai : %s attendu, suivi de « :CAP » (reçu « %s »)" % [
+						", ".join(Protocole.MODES_PILOTE), valeur])
+			else:
+				pilote_essai = valeur
 		"--champ":
 			if not valeur.is_valid_float() or valeur.to_float() <= 0.0:
 				erreurs.append("--champ : angle positif en degrés attendu (reçu « %s »)" % valeur)
@@ -209,11 +258,6 @@ func _appliquer(option: String, valeur: String) -> void:
 				erreurs.append("--rendu : compatibilite, standard ou eleve attendu (reçu « %s »)" % valeur)
 			else:
 				rendu = "standard" if valeur == "forward_plus" else valeur
-		"--theme":
-			if valeur != "clair" and valeur != "sombre":
-				erreurs.append("--theme : clair ou sombre attendu (reçu « %s »)" % valeur)
-			else:
-				theme = valeur
 		"--navire":
 			if valeur.is_empty():
 				erreurs.append("--navire : nom vide")
@@ -239,6 +283,12 @@ func _appliquer(option: String, valeur: String) -> void:
 				erreurs.append("--quitter-apres : durée positive en secondes attendue (reçu « %s »)" % valeur)
 			else:
 				quitter_apres = valeur.to_float()
+
+
+## 0.15.1 : valeur de --sondeur-essai : « quille », « surface » ou « eteint » (plus de tirant d'eau saisi : il est
+## mesuré par le navire et publié par le serveur, navires[].tirants).
+static func sondeur_essai_valide(valeur: String) -> bool:
+	return valeur in ["quille", "eteint", "surface"]
 
 
 ## J6a : clé secrète de l'instructeur, première ligne du fichier --cle-fichier (espaces retirés) ; "" si elle n'a pas

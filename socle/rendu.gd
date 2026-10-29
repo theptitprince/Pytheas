@@ -13,6 +13,9 @@
 # sans affichage (essais), pour une capture ou un essai automatique (--capture, --quitter-apres), ni après une relance :
 # le niveau effectif est alors celui que permet le moteur en cours (niveau_effectif). Passer de standard à eleve (même
 # moteur) s'applique sans relance.
+# 0.15.1 (demande d'ETDEL) : le niveau se choisit aussi dans la cabine (bouton « Réglages » du bandeau, poste.gd) ; un
+# changement de moteur y relance la fenêtre au même rôle, sur le même navire, au même serveur et aux mêmes ports
+# (arguments_cabine, relancer_cabine), et elle quitte avec CODE_SORTIE_RELANCE.
 # `Rendu.niveau` est le niveau effectif de la fenêtre, fixé au démarrage du poste : les constructions de la vue 3D
 # (mer, ciel, décor, navires) s'y règlent. Constante partagée : Rendu.NIVEAUX (et COMPATIBILITE, STANDARD, ELEVE).
 # Côté Python, le lanceur a les mêmes noms (pytheas.lanceur.NIVEAUX_RENDU).
@@ -35,6 +38,9 @@ const METHODE_FORWARD := "forward_plus"
 const METHODES := {COMPATIBILITE: METHODE_COMPATIBILITE, STANDARD: METHODE_FORWARD, ELEVE: METHODE_FORWARD}
 ## Argument ajouté à la ligne de commande d'une relance (pas de seconde relance).
 const OPTION_RELANCE := "--relance"
+## 0.15.1 : code de sortie d'une fenêtre de cabine qui s'est relancée elle-même (niveau choisi par « Réglages ») : le
+## lanceur (python -m pytheas --cabine, pytheas.lanceur.CODE_POSTE_RELANCE) n'arrête pas le serveur pour autant.
+const CODE_SORTIE_RELANCE := 75
 
 static var fichier_reglages := "user://rendu.cfg"
 ## Niveau effectif de cette fenêtre (fixé par le poste au démarrage, ou par le choix de l'écran d'accueil).
@@ -117,25 +123,81 @@ static func relance_permise(utilisateur: PackedStringArray) -> bool:
 ## Relance Phileas avec le moteur du niveau `nom` et les mêmes arguments (le niveau est passé par --rendu) ; vrai si le
 ## nouveau processus est parti (l'appelant quitte alors).
 static func relancer(nom: String) -> bool:
-	var utilisateur := PackedStringArray()
-	var args := OS.get_cmdline_user_args()
+	var utilisateur := sans_options(OS.get_cmdline_user_args(), ["--rendu"], [])
+	utilisateur.append_array(["--rendu", nom])
+	return _lancer(nom, utilisateur)
+
+
+## 0.15.1 : `arguments` sans les options `a_valeur` (« --option valeur » ou « --option=valeur ») ni les options
+## `sans_valeur` (« --option » ou « --option=valeur »).
+static func sans_options(arguments: PackedStringArray, a_valeur: Array, sans_valeur: Array) -> PackedStringArray:
+	var resultat := PackedStringArray()
 	var i := 0
-	while i < args.size():
-		if args[i] == "--rendu":
-			i += 2
+	while i < arguments.size():
+		var option := arguments[i].get_slice("=", 0) if arguments[i].begins_with("--") else arguments[i]
+		if a_valeur.has(option):
+			i += 1 if arguments[i].contains("=") else 2
 			continue
-		if args[i].begins_with("--rendu="):
+		if sans_valeur.has(option):
 			i += 1
 			continue
-		utilisateur.append(args[i])
+		resultat.append(arguments[i])
 		i += 1
-	utilisateur.append_array(["--rendu", nom])
+	return resultat
+
+
+## 0.15.1 (demande d'ETDEL : le niveau de rendu se règle aussi dans la cabine, bouton « Réglages » du bandeau) :
+## arguments de Phileas pour relancer une fenêtre de cabine au niveau `nom`, au même rôle, sur le même navire, au même
+## serveur et aux mêmes ports : ceux de la ligne de commande `utilisateur` sans --serveur, --port-tcp, --port-udp,
+## --navire, --role, --rendu, --accueil, --relance ni --reglages-essai, puis ceux de la fenêtre en cours ; `navire`
+## vide : aucun navire encore suivi (--accueil si `accueil` : l'écran d'accueil se rouvre, connecté à ce serveur).
+## OPTION_RELANCE est ajoutée par arguments_relance.
+static func arguments_cabine(utilisateur: PackedStringArray, nom: String, serveur: String, port_tcp: int,
+		port_udp: int, navire: String, role: String, accueil := false) -> PackedStringArray:
+	var resultat := sans_options(utilisateur, ["--serveur", "--port-tcp", "--port-udp", "--navire", "--role", "--rendu"],
+			["--accueil", OPTION_RELANCE, "--reglages-essai"])
+	resultat.append_array(["--serveur", serveur, "--port-tcp", str(port_tcp), "--port-udp", str(port_udp)])
+	if not navire.is_empty():
+		resultat.append_array(["--navire", navire])
+	elif accueil:
+		resultat.append("--accueil")
+	resultat.append_array(["--role", role, "--rendu", nom])
+	return resultat
+
+
+## 0.15.1 : relance choisie dans la cabine permise : fenêtre affichée, ni capture ni essai automatique (une fenêtre
+## déjà relancée peut l'être de nouveau : c'est l'utilisateur qui le demande).
+static func relance_cabine_permise(utilisateur: PackedStringArray) -> bool:
+	if DisplayServer.get_name() == "headless":
+		return false
+	for a in utilisateur:
+		if a.begins_with("--capture") or a.begins_with("--quitter-apres"):
+			return false
+	return true
+
+
+## 0.15.1 : relance une fenêtre de cabine au niveau `nom` avec les arguments de Phileas `utilisateur`
+## (arguments_cabine) ; vrai si le nouveau processus est parti (la fenêtre quitte alors avec CODE_SORTIE_RELANCE).
+static func relancer_cabine(nom: String, utilisateur: PackedStringArray) -> bool:
+	return _lancer(nom, utilisateur)
+
+
+## Ligne de commande complète d'une relance au niveau `nom` (moteur, projet, « -- », arguments de Phileas).
+static func ligne_relance(nom: String, utilisateur: PackedStringArray) -> PackedStringArray:
 	var projet := "" if OS.has_feature("template") else ProjectSettings.globalize_path("res://")
-	var ligne := arguments_relance(methode(nom), OS.get_cmdline_args(), utilisateur, projet)
-	var pid := OS.create_process(OS.get_executable_path(), ligne)
+	return arguments_relance(methode(nom), OS.get_cmdline_args(), utilisateur, projet)
+
+
+static func _lancer(nom: String, utilisateur: PackedStringArray) -> bool:
+	var pid := OS.create_process(OS.get_executable_path(), ligne_relance(nom, utilisateur))
 	print("PHILEAS rendu %s : relance avec le moteur %s (%s)" % [nom, methode(nom),
 			"processus %d" % pid if pid > 0 else "échec"])
 	return pid > 0
+
+
+## 0.15.1 : nom du moteur de rendu de Godot d'un niveau, pour l'utilisateur.
+static func texte_moteur(nom: String) -> String:
+	return "Compatibility (OpenGL 3.3)" if methode(nom) == METHODE_COMPATIBILITE else "Forward+ (Vulkan, Direct3D 12)"
 
 
 ## Réglages d'affichage d'un niveau (choix de rendu, ESTIME : réglés sur les captures et les images par seconde

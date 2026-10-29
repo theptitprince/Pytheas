@@ -18,6 +18,11 @@
 # confirmation, demande l'arrêt du serveur (message arret_serveur) ; le poste se ferme quand le serveur s'arrête à sa
 # demande. Un seul poste instructeur à la fois : un second est refusé par le serveur, et le bandeau le dit. Les
 # scénarios enregistrés vont dans enregistrements/scenarios (jamais dans la bibliothèque, qu'une mise à jour remplace).
+# 0.15.1 (demande d'ETDEL : « le poste instructeur devrait indiquer sa véritable IP, ce qui faciliterait la connexion
+# des cabines ») : une fois connecté, le bandeau donne, bien en vue à côté du voyant, à la place de l'adresse de
+# connexion du poste (127.0.0.1, gardée en infobulle), l'adresse où les cabines trouvent le serveur, publiée par le
+# serveur (bienvenue.reseau) : « Cabines : 192.168.1.10 — port 47300 » (plusieurs adresses séparées par des virgules,
+# la principale d'abord), ou « Cabines : local seulement — port 47300 » si le serveur n'écoute que sur ce PC.
 #
 # Python calcule, Godot affiche : le poste ne tient qu'une copie de la préparation du serveur (salle.preparation) ;
 # chaque changement part en entier dans un message preparation (positions par n et e : le serveur calcule lat et lon) et
@@ -27,7 +32,8 @@
 # Arguments (poste/arguments.gd) : --serveur, --port-tcp, --port-udp, --cle-fichier, --capture, --capture-apres,
 # --quitter-apres, --sans-reglages (impliqué par --capture : aucun réglage de l'utilisateur écrit dans user://),
 # --environnement-essai (essais : vent du 270° à 20 nd et courant portant au 090° à 1,5 nd, valeurs d'essai sans source,
-# envoyés à l'ouverture de la session ; accusé écrit sur la sortie standard).
+# envoyés à l'ouverture de la session ; accusé écrit sur la sortie standard) ; 0.15.1 : --meteo-essai (ciel à 7/8 et
+# pluie modérée). Panneau d'environnement : vent, courant, visibilité et (0.15.1) météo visuelle (nuages, pluie).
 # Journal (sortie standard) : lignes préfixées par « INSTRUCTEUR ». Avec --quitter-apres S, ligne de bilan :
 #   INSTRUCTEUR bilan connecte=<true|false> etats=<n> zone=<true|false> navires=<true|false> dernier_pas=<n>
 #   erreurs=<n> salle=<true|false>
@@ -49,6 +55,7 @@ const EchelleTexte := preload("res://socle/echelle_texte.gd")
 const CABINES: Array[String] = ["", "Cabine 1", "Cabine 2", "Cabine 3", "Cabine 4"]
 const ACCELERATIONS: Array[float] = [1.0, 2.0, 5.0, 10.0, 20.0]
 const LARGEUR_PANNEAU := 430.0
+const TAILLE_ACCES := 17               # px : adresse des cabines dans le bandeau (0.15.1)
 const DUREE_NOTIFICATION := 6.0
 ## --environnement-essai (valeurs d'essai sans source, les mêmes que Phileas jusqu'en 0.12.0).
 const VENT_ESSAI_NOEUDS := 20.0
@@ -76,6 +83,7 @@ var _quitte := false
 var _fin_notification_ms := 0
 var _voyant: Label
 var _connexion: Label
+var _texte_connexion := ""             # 0.15.1 : dernier texte du libellé de connexion (largeur recalculée au changement)
 var _etat_exercice: Label
 var _heure: Label
 var _bouton_lancer: Button
@@ -108,6 +116,7 @@ var _cabines: Label
 var _texte_notification: Label
 var _message_refus: Label                  # 0.13.2 : refus du serveur (second poste instructeur), sur la carte
 var _id_environnement_essai := -1
+var _id_meteo_essai := -1
 var _maj_en_cours := false             # remplissage des contrôles depuis la salle : leurs signaux ne renvoient rien
 
 
@@ -198,7 +207,8 @@ func _construire() -> void:
 	_connexion.custom_minimum_size = Vector2(200.0, 0.0)
 	_connexion.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	ligne.add_child(_connexion)
-	var titre := _etiquette("POSTE INSTRUCTEUR — vue en vérité")
+	# 0.15.1 : titre raccourci (« vue en vérité » → « vérité ») pour laisser la place à l'adresse des cabines.
+	var titre := _etiquette("POSTE INSTRUCTEUR — vérité")
 	titre.add_theme_color_override("font_color", Habillage.ACCENT)
 	ligne.add_child(titre)
 	_etat_exercice = _etiquette("")
@@ -206,7 +216,7 @@ func _construire() -> void:
 	_etat_exercice.clip_text = true            # titre long : coupé, jamais les boutons hors de la fenêtre
 	_etat_exercice.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_etat_exercice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_etat_exercice.custom_minimum_size = Vector2(120.0, 0.0)
+	_etat_exercice.custom_minimum_size = Vector2(90.0, 0.0)
 	ligne.add_child(_etat_exercice)
 	_bouton_lancer = _bouton("Lancer l'exercice", func() -> void: _commander(Protocole.ACTION_LANCER))
 	ligne.add_child(_bouton_lancer)
@@ -402,6 +412,18 @@ func _titre(texte: String) -> Label:
 	return etiquette
 
 
+## 0.15.1 : texte de l'accès des cabines (bienvenue.reseau) : « Cabines : 192.168.1.10 — port 47300 » ; "" si le
+## serveur ne le publie pas (serveur antérieur). Même texte que la console du serveur (pytheas/serveur/adresses.py).
+static func texte_acces(bienvenue: Protocole.Bienvenue) -> String:
+	if bienvenue == null or not bienvenue.reseau_publie:
+		return ""
+	if bienvenue.reseau_local:
+		return "Cabines : local seulement — port %d" % bienvenue.reseau_port_tcp
+	var adresses := ", ".join(bienvenue.reseau_adresses) if not bienvenue.reseau_adresses.is_empty() \
+			else "aucune adresse réseau"
+	return "Cabines : %s — port %d" % [adresses, bienvenue.reseau_port_tcp]
+
+
 func _etiquette(texte: String) -> Label:
 	var etiquette := Label.new()
 	etiquette.text = texte
@@ -435,6 +457,13 @@ func _sur_etat_connexion(etat: String, _message: String) -> void:
 				Protocole.Fluide.new(VENT_ESSAI_NOEUDS * noeud, deg_to_rad(VENT_ESSAI_DIRECTION)),
 				Protocole.Fluide.new(COURANT_ESSAI_NOEUDS * noeud, deg_to_rad(COURANT_ESSAI_DIRECTION)))
 		print("INSTRUCTEUR environnement d'essai envoyé (id %d)" % _id_environnement_essai)
+	if etat == ClientPytheas.ETABLIE and arguments.meteo_essai and _id_meteo_essai < 0:
+		# 0.15.1, essais : ciel couvert à 7/8, pluie modérée (valeurs d'essai sans source).
+		var meteo := arguments.meteo_essai_valeurs.split(",")
+		var nuages := clampf(meteo[0].to_float(), 0.0, 1.0) if meteo.size() == 2 else 0.875
+		var pluie := clampf(meteo[1].to_float(), 0.0, 1.0) if meteo.size() == 2 else 0.6
+		_id_meteo_essai = client.regler_environnement(null, null, NAN, nuages, pluie)
+		print("INSTRUCTEUR météo d'essai envoyée (id %d)" % _id_meteo_essai)
 	if etat == ClientPytheas.HORS_LIGNE:
 		salle = null
 		carte.oublier_etat()
@@ -487,7 +516,7 @@ static func preparation_depuis_salle(s: Protocole.Salle) -> Dictionary:
 	var reglages := p.environnement
 	return {"nom": p.nom, "titre": p.titre, "zone": p.zone, "debut": p.debut,
 			"environnement": {"vent": reglages.vent.message(), "courant": reglages.courant.message(),
-					"visibilite": reglages.visibilite},
+					"visibilite": reglages.visibilite, "nuages": reglages.nuages, "pluie": reglages.pluie},
 			"navires": navires}
 
 
@@ -800,9 +829,11 @@ func _rafraichir_connexion() -> void:
 	if client == null:
 		return
 	var cible := "%s:%d" % [arguments.serveur, arguments.port_tcp]
+	var acces := ""
 	if client.etat_connexion == ClientPytheas.ETABLIE:
 		_voyant.add_theme_color_override("font_color", Habillage.SUCCES)
 		_connexion.text = "Connecté — " + cible
+		acces = texte_acces(client.bienvenue)        # 0.15.1 : adresse pour les cabines, à la place
 	elif client.dernier_echec.is_empty():
 		_voyant.add_theme_color_override("font_color", Habillage.AVERTISSEMENT)
 		_connexion.text = "Connexion — " + cible
@@ -810,6 +841,23 @@ func _rafraichir_connexion() -> void:
 		_voyant.add_theme_color_override("font_color", Habillage.ALERTE)
 		_connexion.text = "Hors ligne — " + client.dernier_echec
 	_connexion.tooltip_text = _connexion.text
+	if not acces.is_empty():
+		_connexion.text = acces
+		_connexion.tooltip_text = acces + "
+" + _connexion.tooltip_text
+	if _connexion.text != _texte_connexion:
+		_texte_connexion = _connexion.text
+		# 0.15.1 : l'adresse des cabines s'écrit en clair, plus grande ; la largeur suit le texte (de 200 à 400 px :
+		# au-delà, plusieurs adresses, coupée, en entier dans l'infobulle).
+		if acces.is_empty():
+			_connexion.remove_theme_font_size_override("font_size")
+			_connexion.remove_theme_color_override("font_color")
+		else:
+			_connexion.add_theme_font_size_override("font_size", TAILLE_ACCES)
+			_connexion.add_theme_color_override("font_color", Habillage.TEXTE_FORT)
+		var largeur := _connexion.get_theme_font("font").get_string_size(_connexion.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+				_connexion.get_theme_font_size("font_size")).x
+		_connexion.custom_minimum_size.x = clampf(largeur + 8.0, 200.0, 400.0)
 	var refuse := client.etat_connexion != ClientPytheas.ETABLIE and client.dernier_echec.begins_with("refusé")
 	_message_refus.visible = refuse
 	if refuse:

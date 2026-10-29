@@ -26,20 +26,26 @@
 #   R, F : transmetteur bâbord, un cran en avant, en arrière (main gauche pour bâbord, rangée du haut pour l'avant) ;
 #   U, J : transmetteur tribord, de même (main droite pour tribord) ; ↑ ↓ gardent les deux lignes ensemble ;
 #   G, H : propulseur d'étrave, 10 % vers bâbord (à gauche), vers tribord (à droite) ; B, juste dessous : zéro ;
-#   N (J6a, à côté de B, même place en AZERTY et en QWERTY) : propulseurs d'étrave en service, un de plus en boucle ;
+#   N (J6a, à côté de B, même place en AZERTY et en QWERTY) : propulseurs d'étrave en service ; 0.15.1 (propulseurs
+#     au choix) : combinaison suivante (aucun, 1, 2, 1 et 2, 3… tous, en boucle ; les boutons lumineux du plan de l'avant
+#     les choisissent un à un) ;
 #   Tab : pupitre vu du haut (incrustation) ; F2 : cette fenêtre de réglage (F1 reste l'aide).
 # Passerelle 3D (J12a) : touches sans caractère, libres jusque-là : F3 passerelle ou carte, F4 mini-carte, F5 F6 F7
 # postes de vue (aileron bâbord, timonerie, aileron tribord, de gauche à droite), Suppr et Pg suiv regard à gauche et
 # à droite, Pg préc et Inser en haut et en bas, Fin regard droit devant, Maj + Fin champ par défaut (bloc de six touches
 # au-dessus des flèches) ; F8 arrière de la passerelle, Ctrl + → et Ctrl + ← poste suivant et précédent (Ctrl avec les
 # flèches : libre, la barre prend les flèches seules et avec Maj).
+# 0.15.1 : Ctrl + → et Ctrl + ← parcourent aussi les quatre points au bordé des plages de manœuvre (après les postes
+# de la passerelle : plage avant tribord, arrière tribord, arrière bâbord, avant bâbord ; Passerelle3D.POSTES), qui
+# se choisissent aussi d'un clic sur le plan des points de vue ou dans l'onglet Vue du conning.
 # Échelle du texte (0.6.0, socle/echelle_texte.gd) : Ctrl avec + et − (caractères, comme le zoom de la carte, qui les
 # prend sans Ctrl) ou avec + et − du pavé ; Ctrl + 0 (rangée du haut ou pavé) rend celle de l'écran. Aucune autre
 # action n'a Ctrl : pas de conflit, en AZERTY comme en QWERTY.
 # Pas variable et barres séparées (0.6.0) : actions SANS TOUCHE PAR DÉFAUT (contrat de la 0.6.0), à régler dans la
 # fenêtre : chaque safran seul (1° vers bâbord, vers tribord), mise en drapeau de chaque ligne (une touche pressée
 # par mégarde débrayerait une ligne d'arbres : aucune touche par défaut, le bouton du panneau et la case du pupitre
-# restent). J6a (demande d'ETDEL) : plus aucune commande d'un propulseur seul ; G H B règlent l'ordre commun des
+# restent). 0.15.1 : couplage des safrans (SYNCHRO), action sans touche par défaut comme les safrans seuls.
+# J6a (demande d'ETDEL) : plus aucune commande d'un propulseur seul ; G H B règlent l'ordre commun des
 # propulseurs d'étrave, N le nombre de propulseurs en service.
 #
 # Recherche de l'action d'un appui : position exacte (modificateurs compris), puis caractère (Maj ignorée, Ctrl et Alt
@@ -104,6 +110,8 @@ const ACTIONS: Array[Dictionary] = [
 		"repetee": true, "defaut": []},
 	{"id": "safran_tribord_tribord", "titre": "Safran tribord seul : 1° vers tribord", "groupe": "Barre",
 		"repetee": true, "defaut": []},
+	{"id": "safrans_synchro", "titre": "Safrans : couplés ou découplés (SYNCHRO)", "groupe": "Barre",
+		"repetee": false, "defaut": []},
 	{"id": "transmetteurs_plus", "titre": "Transmetteur, toutes les lignes : un cran en avant", "groupe": "Machine",
 		"repetee": false, "defaut": [[FIXE, KEY_UP]]},
 	{"id": "transmetteurs_moins", "titre": "Transmetteur, toutes les lignes : un cran en arrière",
@@ -126,7 +134,7 @@ const ACTIONS: Array[Dictionary] = [
 		"repetee": true, "defaut": [[LETTRE, KEY_H]]},
 	{"id": "propulseur_zero", "titre": "Propulseurs d'étrave (ordre commun) : zéro", "groupe": "Propulseurs",
 		"repetee": false, "defaut": [[LETTRE, KEY_B]]},
-	{"id": "propulseurs_en_service", "titre": "Propulseurs d'étrave en service : un de plus (1, 2, 3, puis 1)",
+	{"id": "propulseurs_en_service", "titre": "Propulseurs d'étrave en service : combinaison suivante",
 		"groupe": "Propulseurs", "repetee": false, "defaut": [[LETTRE, KEY_N]]},
 	{"id": "panneau_manoeuvre", "titre": "Panneau de manœuvre : ouvrir, fermer", "groupe": "Panneaux et carte",
 		"repetee": false, "defaut": [[LETTRE, KEY_M]]},
