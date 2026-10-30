@@ -1,5 +1,13 @@
-# ETDEL © 2026 — conning à onglets (J7) : Conduite, Sondeur, Feux, Signaux, Vue, Pilote auto, Mouillage et Amarrage
+# ETDEL © 2026 — conning à onglets (J7) : Conduite, Pilote, Sondeur, instruments, Feux, Signaux, Vue, Mouillage, Amarrage
 #
+# 0.16.0 (J9a, « on joue le vrai ») : un onglet par instrument (GPS, Gyro, Compas, Loch, Anémo, Clino, AIS), qui
+# instancie phileas/poste/instruments/instrument_<nom>.gd (contrat du chantier des instruments : afficher_navire,
+# afficher_etat, Callables envoyer_afficheur et envoyer_ais, interface commune des alarmes) ; rôles de fenêtre
+# Protocole.FENETRES_INSTRUMENTS (regroupables : « gps,loch ») ; la tout-en-un (vérité, outil d'essai) n'a pas ces
+# onglets. Les Callables du poste (envoyer_afficheur, envoyer_ais, prendre_commande) sont posées ici et transmises aux
+# onglets. Prise de commande : bouton lumineux COMMANDE dans la barre des fenêtres qui peuvent conduire (pas la
+# tout-en-un, exclusive sur son navire) ; fenêtre spectatrice (etat.aux_commandes faux) : commandes de la Conduite et du
+# Pilote affichées mais inactives ; feux, signaux, vue, instruments, afficheurs et AIS restent utilisables.
 # 0.15.1 : onglet Pilote auto (pilote automatique calculé par le serveur ; rôle de fenêtre pilote, regroupable) ;
 # onglet Feux refait (navire vu de dessus, mât de signalisation, marques de jour).
 # J7 (0.14.0, demande d'ETDEL du 28/10/2026) : panneau compact, pas forcément plein écran, mélange du pupitre vu du
@@ -24,6 +32,9 @@
 # 1 600 × 900 : les cadrans n'y seraient pas lisibles) ; le conning à onglets n'y met qu'une barre compacte, et
 # l'onglet choisi s'ouvre en grand dans `incrustation`, cadre posé sur la carte par le poste (Conduite sans pupitre :
 # les commandes restent à droite, et le pupitre par Tab) ; un second appui sur l'onglet ouvert le referme.
+# 0.16.0, bande de vue_conning (`bande`, posé par le poste avant configurer ; remarque d'ETDEL : bande illisible à
+# 1 600 × 900) : barre d'onglets en une seule rangée (COMMANDE à droite) ; la Conduite y met cadrans et pupitre sur une
+# seule rangée, sur toute la largeur ; l'onglet choisi prend sa place.
 extends Control
 
 const Protocole := preload("res://reseau/protocole.gd")
@@ -50,9 +61,27 @@ const VUE := "vue"
 const PILOTE := "pilote"
 const MOUILLAGE := "mouillage"
 const AMARRAGE := "amarrage"
+## 0.16.0 : onglets des instruments (même nom que l'instrument et que le rôle de fenêtre, Protocole.INSTRUMENTS).
+const GPS := "gps"
+const GYRO := "gyro"
+const MAGNETIQUE := "magnetique"
+const LOCH := "loch"
+const ANEMOMETRE := "anemometre"
+const CLINOMETRE := "clinometre"
+const AIS := "ais"
+const INSTRUMENTS: Array[String] = [GPS, GYRO, MAGNETIQUE, LOCH, ANEMOMETRE, CLINOMETRE, AIS]
+## Script d'un instrument (chantier des instruments OpenBridge), chargé à la configuration.
+const CHEMIN_INSTRUMENT := "res://poste/instruments/instrument_%s.gd"
 const TITRES := {CONDUITE: "Conduite", SONDEUR: "Sondeur", FEUX: "Feux", SIGNAUX: "Signaux", VUE: "Vue",
-		PILOTE: "Pilote auto", MOUILLAGE: "Mouillage", AMARRAGE: "Amarrage"}
-const TOUS: Array[String] = [CONDUITE, SONDEUR, FEUX, SIGNAUX, VUE, PILOTE, MOUILLAGE, AMARRAGE]
+		PILOTE: "Pilote", MOUILLAGE: "Mouillage", AMARRAGE: "Amarrage", GPS: "GPS", GYRO: "Gyro",
+		MAGNETIQUE: "Compas", LOCH: "Loch", ANEMOMETRE: "Anémo", CLINOMETRE: "Clino", AIS: "AIS"}
+## Fenêtre conning : tous les onglets, dans cet ordre (conduite, instruments, puis le reste).
+const TOUS: Array[String] = [CONDUITE, PILOTE, SONDEUR, GPS, GYRO, MAGNETIQUE, LOCH, ANEMOMETRE, CLINOMETRE, AIS, FEUX,
+		SIGNAUX, VUE, MOUILLAGE, AMARRAGE]
+## Tout-en-un (vérité, outil d'essai ; barre compacte qui ne défile pas) : sans les onglets des instruments.
+const TOUT_EN_UN: Array[String] = [CONDUITE, SONDEUR, FEUX, SIGNAUX, VUE, PILOTE, MOUILLAGE, AMARRAGE]
+## Demande de commande non publiée : le bord du bouton clignote au plus ce temps (ms).
+const ATTENTE_COMMANDE_MS := 5000
 
 ## Fichier des réglages (thème, onglet) ; les essais en prennent un autre.
 static var fichier_reglages := "user://conning.cfg"
@@ -75,15 +104,42 @@ var _contenu: Control
 ## Tout-en-un : barre compacte dans le panneau, onglets ouverts dans `incrustation` (cadre posé sur la carte).
 var compact := false
 var incrustation: Control = null
+## 0.16.0 : bande d'instruments de vue_conning (barre en rangée, Conduite en une rangée avec le pupitre).
+var bande := false
+## 0.16.0 : onglets des instruments (nom → Control de instrument_<nom>.gd).
+var instruments := {}
+## 0.16.0 : vrai si la fenêtre peut prendre la commande du navire (FENETRES_CONDUITE, sauf la tout-en-un exclusive).
+var peut_prendre_commande := false
+## 0.16.0 : vrai si cette fenêtre peut conduire mais n'est pas aux commandes (spectatrice).
+var spectatrice := false
+var _commande_demandee_ms := -ATTENTE_COMMANDE_MS
+var _etat_navire: Protocole.EtatNavire = null
+
+## 0.16.0, Callables posées par le poste et transmises aux onglets : interrupteur d'un afficheur
+## (instrument: String, marche: bool), transpondeur AIS (en_service: bool, statut: int), prise de commande ().
+var envoyer_afficheur := Callable():
+	set(valeur):
+		envoyer_afficheur = valeur
+		_transmettre_callables()
+var envoyer_ais := Callable():
+	set(valeur):
+		envoyer_ais = valeur
+		_transmettre_callables()
+var prendre_commande := Callable()
 
 
-## Onglets d'une fenêtre selon ses rôles (« conning », « sondeur,feux »…) : tout_en_un et conning ont tout.
+## Onglets d'une fenêtre selon ses rôles (« conning », « sondeur,feux »…) : conning (et vue_conning) ont tout, la
+## tout-en-un tout sauf les instruments.
 static func onglets_des_roles(fenetre: String) -> Array[String]:
 	var resultat: Array[String] = []
 	for role in Protocole.roles_fenetre(fenetre):
 		var ajout: Array[String] = []
-		if role == Protocole.FENETRE_CONNING or role == Protocole.FENETRE_TOUT_EN_UN:
+		if role == Protocole.FENETRE_CONNING or role == Protocole.FENETRE_VUE_CONNING:
 			ajout = TOUS
+		elif role == Protocole.FENETRE_TOUT_EN_UN:
+			ajout = TOUT_EN_UN
+		elif Protocole.FENETRES_INSTRUMENTS.has(role):
+			ajout = [role]
 		elif role == Protocole.FENETRE_SONDEUR:
 			ajout = [SONDEUR]
 		elif role == Protocole.FENETRE_FEUX:
@@ -106,6 +162,7 @@ func _init() -> void:
 	barre.name = "Barre"
 	add_child(barre)
 	barre.onglet_choisi.connect(choisir)
+	barre.commande_demandee.connect(demander_commande)
 	_contenu = Control.new()
 	_contenu.name = "Contenu"
 	_contenu.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -125,18 +182,29 @@ func configurer(fenetre: String, en_tete: bool, pupitre: Pupitre, commandes: Com
 	signaux = null
 	vue = null
 	pilote = null
+	instruments.clear()
 	onglets = onglets_des_roles(fenetre)
 	compact = en_tete and incrustation != null
+	peut_prendre_commande = false
+	for role in Protocole.roles_fenetre(fenetre):
+		if role != Protocole.FENETRE_TOUT_EN_UN and (Protocole.FENETRES_CONDUITE.has(role)
+				or role == Protocole.FENETRE_VUE_CONNING):
+			peut_prendre_commande = true
+	barre.commande_visible = peut_prendre_commande
+	spectatrice = false
 	if commandes != null and onglets.has(CONDUITE):
 		# 0.15.1 : couplage des safrans gardé par fenêtre (conning, tout-en-un), couplés par défaut.
 		commandes.charger_couplage("couples_" + fenetre.replace(",", "_"))
 	barre.compacte = compact
+	barre.rangee = bande and not compact
 	for onglet in onglets:
 		var panneau: Control
 		match onglet:
 			CONDUITE:
 				conduite = OngletConduite.new()
 				conduite.commandes = commandes
+				conduite.en_bande = bande and not compact
+				conduite.taille_min = OngletConduite.TAILLE_MIN_BANDE if conduite.en_bande else 0
 				if not compact and pupitre != null:
 					conduite.pupitre = pupitre
 				panneau = conduite
@@ -156,6 +224,9 @@ func configurer(fenetre: String, en_tete: bool, pupitre: Pupitre, commandes: Com
 			PILOTE:
 				pilote = OngletPilote.new()
 				panneau = pilote
+			GPS, GYRO, MAGNETIQUE, LOCH, ANEMOMETRE, CLINOMETRE, AIS:
+				panneau = _nouvel_instrument(onglet)
+				instruments[onglet] = panneau
 			_:
 				var a_venir := OngletAVenir.new()
 				a_venir.titre = TITRES[onglet]
@@ -164,7 +235,7 @@ func configurer(fenetre: String, en_tete: bool, pupitre: Pupitre, commandes: Com
 						else "Amarres, treuils, bollards des quais, efforts sur le navire amarré.")
 				panneau = a_venir
 		panneau.name = TITRES[onglet]
-		if "alarmes" in panneau:
+		if "alarmes" in panneau and panneau.get("alarmes") is AlarmesPartagees:
 			panneau.set("alarmes", alarmes)          # 0.15.2 : suivi des alarmes partagé
 		if compact:
 			incrustation.add_child(panneau)
@@ -174,9 +245,52 @@ func configurer(fenetre: String, en_tete: bool, pupitre: Pupitre, commandes: Com
 	barre.titres = PackedStringArray()
 	for onglet in onglets:
 		barre.titres.append(TITRES[onglet])
+	_transmettre_callables()
 	charger_reglages()
 	_appliquer_palette()
 	_disposer()
+
+
+## Onglet d'un instrument : script du chantier des instruments (instrument_<nom>.gd) ; s'il manque ou ne se charge
+## pas, un écran noir à sa place (afficheur sans appareil).
+func _nouvel_instrument(nom: String) -> Control:
+	var chemin := CHEMIN_INSTRUMENT % nom
+	var script: Script = load(chemin) as Script if ResourceLoader.exists(chemin) else null
+	if script != null and script.can_instantiate():
+		var objet: Object = script.new()
+		if objet is Control:
+			(objet as Control).clip_contents = true
+			return objet
+		if objet != null and not (objet is RefCounted):
+			objet.free()
+	var noir := ColorRect.new()
+	noir.color = Color.BLACK
+	return noir
+
+
+## Callables du poste transmises aux onglets (afficheurs : sondeur et instruments ; AIS ; commande).
+func _transmettre_callables() -> void:
+	if sondeur != null:
+		sondeur.envoyer_afficheur = envoyer_afficheur
+	for instrument: Control in instruments.values():
+		if "envoyer_afficheur" in instrument:
+			instrument.set("envoyer_afficheur", envoyer_afficheur)
+		if "envoyer_ais" in instrument:
+			instrument.set("envoyer_ais", envoyer_ais)
+
+
+## Bouton COMMANDE : demande la commande du navire pour cette fenêtre (rien si elle l'a déjà).
+func demander_commande() -> void:
+	if not peut_prendre_commande or (_etat_navire != null and _etat_navire.aux_commandes):
+		return
+	if prendre_commande.is_valid():
+		prendre_commande.call()
+		_commande_demandee_ms = Time.get_ticks_msec()
+
+
+## Vrai si cette fenêtre est aux commandes du navire (état publié).
+func aux_commandes() -> bool:
+	return _etat_navire != null and _etat_navire.aux_commandes
 
 
 ## Onglet choisi (indice dans `onglets`) ; gardé dans les réglages. Tout-en-un : l'onglet déjà ouvert se referme (−1).
@@ -232,7 +346,8 @@ func _appliquer_palette() -> void:
 	if incrustation is ColorRect:
 		(incrustation as ColorRect).color = Color(palette.fond, 0.97)
 	for panneau: Control in _panneaux.values():
-		panneau.set("palette", palette)
+		if "palette" in panneau and panneau.get("palette") is Palette:
+			panneau.set("palette", palette)
 	if conduite != null and conduite.pupitre != null:
 		conduite.pupitre.palette = palette
 	queue_redraw()
@@ -243,17 +358,19 @@ func _draw() -> void:
 
 
 func _disposer() -> void:
-	var haut := barre.hauteur()
+	var haut := barre.hauteur(size.x)
 	if compact:
 		custom_minimum_size.y = haut
 	barre.position = Vector2.ZERO
 	barre.size = Vector2(size.x, haut)
-	_contenu.position = Vector2(0.0, haut + 4.0)
-	_contenu.size = Vector2(size.x, maxf(size.y - haut - 4.0, 0.0))
+	var ecart := 2.0 if bande else 4.0          # 0.16.0 : bande au plus serré
+	_contenu.position = Vector2(0.0, haut + ecart)
+	_contenu.size = Vector2(size.x, maxf(size.y - haut - ecart, 0.0))
+	var marge := Vector2(4.0, 4.0) if bande else Vector2(6.0, 6.0)
 	for panneau: Control in _panneaux.values():
 		if panneau.get_parent() == _contenu:
-			panneau.position = Vector2(6.0, 0.0)
-			panneau.size = _contenu.size - Vector2(12.0, 6.0)
+			panneau.position = Vector2(marge.x, 0.0)
+			panneau.size = _contenu.size - Vector2(2.0 * marge.x, marge.y)
 		elif incrustation != null:
 			panneau.position = Vector2(10.0, 10.0)
 			panneau.size = incrustation.size - Vector2(20.0, 20.0)
@@ -263,6 +380,10 @@ func _disposer() -> void:
 
 func _process(_delta: float) -> void:
 	barre.alarmes = etats_alarmes()
+	barre.aux_commandes = aux_commandes()
+	barre.commande_en_attente = Time.get_ticks_msec() - _commande_demandee_ms < ATTENTE_COMMANDE_MS
+	if not is_equal_approx(barre.size.y, barre.hauteur(size.x)):
+		_disposer()
 	if incrustation != null and incrustation.visible:
 		_disposer()
 
@@ -323,19 +444,32 @@ func afficher_navire(description: Protocole.DescriptionNavire) -> void:
 		vue.description = description
 	if pilote != null:
 		pilote.afficher_navire(description)
+	for instrument: Control in instruments.values():
+		if instrument.has_method("afficher_navire"):
+			instrument.call("afficher_navire", description)
 	_disposer()
 
 
 func afficher_etat(etat: Protocole.Etat, etat_navire: Protocole.EtatNavire) -> void:
 	if etat != null:
 		alarmes.regler_pas(etat.exercice, etat.pas)        # 0.15.2 : avant les relevés des onglets
+	_etat_navire = etat_navire
+	# 0.16.0 : fenêtre qui peut conduire sans être aux commandes : commandes de la Conduite et du Pilote inactives.
+	spectatrice = peut_prendre_commande and etat_navire != null and not etat_navire.aux_commandes
+	if etat_navire != null and etat_navire.aux_commandes:
+		_commande_demandee_ms = -ATTENTE_COMMANDE_MS
+	for instrument: Control in instruments.values():
+		if instrument.has_method("afficher_etat"):
+			instrument.call("afficher_etat", etat_navire)
 	if conduite != null:
+		conduite.spectatrice = spectatrice
 		conduite.etat = etat_navire
 	if sondeur != null:
 		sondeur.afficher_etat(etat_navire, etat.heure if etat != null else 0.0)
 	if feux != null:
 		feux.afficher_etat(etat_navire, etat.soleil_hauteur if etat != null else NAN)
 	if pilote != null:
+		pilote.spectatrice = spectatrice
 		pilote.afficher_etat(etat_navire)
 
 

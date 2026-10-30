@@ -20,6 +20,12 @@
 # et de la vitesse longitudinale u (loch) : la dérive du navire (v) n'entre pas dans ce calcul, si bien que le vent
 # vrai affiché s'écarte du vent de l'exercice quand le navire dérive ou crabe, comme sur un vrai navire (choix de
 # modèle ; capteurs bruités : J16).
+# 0.16.0 (J9a, « on joue le vrai ») : l'indicateur du vent et du courant de l'exercice (vérité) ne reste que dans la
+# tout-en-un, outil d'essai ; l'ECDIS provisoire d'une fenêtre d'instruments (flux « instruments ») prend le répétiteur
+# d'anémomètre de la mesure de l'anémomètre du navire (regler_mesure_anemometre : vent apparent mesuré, vent vrai calculé
+# par l'appareil, comme publiés ; flèche du vent apparent orientée par le cap gyro) ; sans anémomètre en service, rien ;
+# une valeur NAN (sans gyro : pas de vent vrai) s'affiche « --- ». Le mode labo (vérité à toutes les fenêtres) garde le
+# calcul de la 0.15.1 (regler_anemometre).
 class_name IndicateurEnvironnement
 extends Control
 
@@ -88,6 +94,35 @@ func regler_anemometre(reglages: Protocole.ReglagesEnvironnement, navire: Protoc
 	queue_redraw()
 
 
+## 0.16.0 : répétiteur d'anémomètre alimenté par la mesure de l'anémomètre (mesures["anemometre"] du flux
+## « instruments » : apparent_angle, apparent_vitesse, vrai_vitesse, vrai_direction, SI) ; `cap` : cap vrai du gyro (rad ;
+## NAN : flèche du vent apparent non orientée, un point) ; `gamma` : convergence. Mesure absente : masqué.
+func regler_mesure_anemometre(mesure: Dictionary, cap: float, gamma: float) -> void:
+	anemometre = true
+	var angle := float(mesure.get("apparent_angle", NAN)) if mesure.get("apparent_angle") != null else NAN
+	var vitesse := float(mesure.get("apparent_vitesse", NAN)) if mesure.get("apparent_vitesse") != null else NAN
+	if not is_finite(angle) or not is_finite(vitesse):
+		_mesure = {}
+		visible = false
+		return
+	var gisement := wrapf(angle, -PI, PI)
+	var vrai_vitesse := float(mesure.get("vrai_vitesse", NAN)) if mesure.get("vrai_vitesse") != null else NAN
+	var vrai_de := float(mesure.get("vrai_direction", NAN)) if mesure.get("vrai_direction") != null else NAN
+	var nouvelle := {"apparent_vitesse": vitesse, "apparent_gisement": gisement,
+		"apparent_vers": fposmod(cap + gisement + PI, TAU) if is_finite(cap) else NAN,
+		"vrai_vitesse": vrai_vitesse, "vrai_de": vrai_de}
+	if visible and not _mesure.is_empty() and absf(gamma - _gamma) < 1e-6 \
+			and texte_apparent(nouvelle) == texte_apparent(_mesure) and texte_vrai(nouvelle) == texte_vrai(_mesure) \
+			and is_finite(float(nouvelle["apparent_vers"])) == is_finite(float(_mesure["apparent_vers"])) \
+			and (not is_finite(float(nouvelle["apparent_vers"])) or absf(angle_difference(
+					float(nouvelle["apparent_vers"]), float(_mesure["apparent_vers"]))) < 0.01):
+		return
+	_mesure = nouvelle
+	_gamma = gamma if is_finite(gamma) else 0.0
+	visible = true
+	queue_redraw()
+
+
 ## 0.15.1 : anémomètre de bord sous le vent `vent` (vérité publiée : m/s, rad vrai d'où il vient), au cap vrai `cap`
 ## (rad) et aux vitesses fond `u`, `v` (m/s, repère navire, v > 0 vers tribord). Rend :
 ##   apparent_vitesse (m/s), apparent_gisement (rad, d'où vient le vent apparent depuis l'avant, ]−π, π], > 0 tribord),
@@ -112,6 +147,8 @@ static func mesure_anemometre(vent: Protocole.Fluide, cap: float, u: float, v: f
 
 ## 0.15.1 : « 035° Td · 12 nd », « 120° Bd · 8 nd », « calme ».
 static func texte_apparent(mesure: Dictionary) -> String:
+	if not is_finite(float(mesure["apparent_vitesse"])) or not is_finite(float(mesure["apparent_gisement"])):
+		return "---"
 	var noeuds := Unites.noeuds(float(mesure["apparent_vitesse"]))
 	if noeuds < 0.5:
 		return "calme"
@@ -122,6 +159,12 @@ static func texte_apparent(mesure: Dictionary) -> String:
 
 ## 0.15.1 : « du 270° · 10 nd », « calme ».
 static func texte_vrai(mesure: Dictionary) -> String:
+	if not is_finite(float(mesure["vrai_vitesse"])):
+		return "---"                         # 0.16.0 : sans gyro (ou sans vitesse), pas de vent vrai
+	if Unites.noeuds(float(mesure["vrai_vitesse"])) < 0.5:
+		return "calme"                       # vent vrai calme : sans direction (NAN)
+	if not is_finite(float(mesure["vrai_de"])):
+		return "---"
 	return Environnement.texte_vent(Protocole.Fluide.new(float(mesure["vrai_vitesse"]), float(mesure["vrai_de"])))
 
 
@@ -147,9 +190,11 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Habillage.FOND_ETIQUETTE)
 		draw_rect(Rect2(Vector2.ZERO, size), Habillage.BORDURE, false, 1.0)
 		_ligne(0, "APPARENT", texte_apparent(_mesure), float(_mesure["apparent_vers"]),
-				Unites.noeuds(float(_mesure["apparent_vitesse"])) >= 0.5, Habillage.VENT)
+				Unites.noeuds(float(_mesure["apparent_vitesse"])) >= 0.5 and is_finite(float(_mesure["apparent_vers"])),
+				Habillage.VENT)
 		_ligne(1, "VRAI", texte_vrai(_mesure), float(_mesure["vrai_de"]) + PI,
-				Unites.noeuds(float(_mesure["vrai_vitesse"])) >= 0.5, Habillage.VENT)
+				Unites.noeuds(float(_mesure["vrai_vitesse"])) >= 0.5 and is_finite(float(_mesure["vrai_de"])),
+				Habillage.VENT)
 		return
 	if _reglages == null:
 		return

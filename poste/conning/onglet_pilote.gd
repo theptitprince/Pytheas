@@ -19,6 +19,14 @@
 #   onglets (alarme_active, alarme_a_acquitter, acquitter_alarmes : le titre de l'onglet clignote, le buzzer sonne) ;
 # - réglages de gouverne : gain (barre par degré d'écart), contre-barre, limite de barre, taux de giration limite,
 #   écart d'alarme (− et +, bornés par le serveur).
+# 0.16.0 (corrections d'ETDEL en essai de la 0.15.x) : le pilote ne gère que le cap (c'est l'ECDIS qui calcule la
+# route fond avec la dérive) : la rose ne porte que la ligne de foi et le cap, aucun repère (ni route fond, ni triangle
+# du cap à suivre, lu en chiffres) ; cap à suivre au dixième de degré (pavé avec virgule, clavier : chiffres, virgule
+# ou point, Entrée, Retour arrière ; ±0,1, ±1, ±10 ; « 095,3° » ; ordre en radians, sans arrondi au degré) ; source du
+# cap au choix, GYRO ou MAG (boutons lumineux, réglage source du message pilote) : la rose montre le cap de la source
+# en vigueur (mesures du gyrocompas ou du compas magnétique, NAN : « ---,-° »). « On joue le vrai » : toute mesure
+# absente (NAN) laisse la rose sans aiguille ni valeur. Fenêtre spectatrice (pas aux commandes, posé par le conning) :
+# commandes affichées mais inactives ; l'acquittement reste possible.
 # Thème sombre seulement (décision d'ETDEL). Comme un vrai pilote, l'écran ne montre que valeurs, modes et commandes,
 # sans phrase d'explication ni mot d'état (ETDEL : « on est des marins, on s'en doute »). Aucun calcul de physique ni
 # de régulation ici.
@@ -32,6 +40,14 @@ const GENRES_ALARMES: Array[String] = ["pilote"]
 
 ## Modes : [mode du protocole, libellé].
 const MODES := [[Protocole.MODE_PILOTE_MANUEL, "MANUEL"], [Protocole.MODE_PILOTE_CAP, "CAP"]]
+## 0.16.0 : sources du cap (Protocole.SOURCES_CAP) : [source, libellé].
+const SOURCES := [["gyro", "GYRO"], ["magnetique", "MAG"]]
+## 0.16.0 : pas du cap à suivre (degrés) et leurs libellés.
+const PAS_CAP := [[-10.0, "−10"], [-1.0, "−1"], [-0.1, "−0,1"], [0.1, "+0,1"], [1.0, "+1"], [10.0, "+10"]]
+const SEPARATEUR := ","
+const CHIFFRES_ENTIERS := 3
+## Ordre de source envoyé pas encore publié : bord qui clignote au plus ce temps (ms).
+const ATTENTE_SOURCE_MS := 5000
 ## Réglages : [champ du protocole, libellé, pas d'un appui (unités affichées), unité affichée].
 const REGLAGES := [
 	["gain", "Gain", 0.1, ""],
@@ -49,8 +65,12 @@ var pilote: Protocole.EtatPilote = null
 ## Envoi des réglages (Callable(reglages: Dictionary) -> int, posé par le conning) ; actif : session, exercice.
 var envoyer := Callable()
 var actif := false
-var _saisie := ""                        # chiffres tapés au clavier de l'onglet
-var _cap_prepare := NAN                  # degrés, cap à suivre préparé (±1, ±10) et pas encore validé
+## 0.16.0 : fenêtre qui peut conduire sans être aux commandes (posé par le conning) : commandes inactives.
+var spectatrice := false
+var _saisie := ""                        # saisie au pavé ou au clavier (« 95,3 »)
+var _cap_prepare := NAN                  # degrés, cap à suivre préparé (saisie, ±0,1, ±1, ±10) et pas encore validé
+var _source_demandee := ""
+var _source_demandee_ms := 0
 ## 0.15.2 : suivi des alarmes et de leur acquittement, partagé avec les autres onglets (posé par le conning).
 var alarmes := AlarmesPartagees.new()
 
@@ -76,6 +96,8 @@ func afficher_pilote(nouveau: Protocole.EtatPilote) -> void:
 	if nouveau == null:
 		return
 	pilote = nouveau
+	if pilote.source == _source_demandee:
+		_source_demandee = ""
 	alarmes.relever(GENRES_ALARMES, PackedStringArray([Protocole.ALARME_PILOTE]) if alarme_active()
 			else PackedStringArray())
 
@@ -92,7 +114,45 @@ func choisir_mode(nouveau: String) -> void:
 	_envoyer({"mode": nouveau})
 
 
-## Cap à suivre préparé : ±`pas` degrés depuis le cap préparé, sinon le cap à suivre, sinon le cap actuel.
+## Source du cap publiée par le serveur (« gyro » tant qu'elle n'est pas connue).
+func source() -> String:
+	return pilote.source if pilote != null and Protocole.SOURCES_CAP.has(pilote.source) else "gyro"
+
+
+## 0.16.0 : choisit la source du cap (gyro, magnetique) : réglage source du message pilote.
+func choisir_source(nouvelle: String) -> void:
+	if not Protocole.SOURCES_CAP.has(nouvelle):
+		return
+	if _envoyer({"source": nouvelle}) >= 0 and nouvelle != source():
+		_source_demandee = nouvelle
+		_source_demandee_ms = Time.get_ticks_msec()
+
+
+## Vrai si la source `nom` a été demandée et n'est pas encore publiée (bord du bouton qui clignote).
+func source_en_attente(nom: String) -> bool:
+	return _source_demandee == nom and Time.get_ticks_msec() - _source_demandee_ms < ATTENTE_SOURCE_MS
+
+
+## Cap de la source en vigueur (rad) : mesure du gyrocompas ou du compas magnétique (cap compas) ; NAN sans mesure.
+## Gyro sans mesures reçues : cap_vrai, que le poste tient du gyrocompas (NAN sans lui ; vérité dans la tout-en-un).
+func cap_source() -> float:
+	if etat == null:
+		return NAN
+	var nom := source()
+	var mesure: Variant = etat.mesures.get(nom)
+	if mesure is Dictionary and (mesure as Dictionary).has("cap"):
+		var valeur: Variant = (mesure as Dictionary)["cap"]
+		return float(valeur) if valeur is float or valeur is int else NAN
+	return etat.cap_vrai if nom == "gyro" else NAN
+
+
+## Vrai si les commandes du pilote agissent : session, exercice en cours, fenêtre aux commandes (ou qui ne conduit pas).
+func commande_active() -> bool:
+	return actif and not spectatrice
+
+
+## Cap à suivre préparé : ±`pas` degrés (0,1, 1, 10) depuis le cap préparé, sinon le cap à suivre, sinon le cap
+## actuel ; au dixième de degré.
 func cap_de(pas: float) -> void:
 	var depart := _cap_prepare
 	if is_nan(depart):
@@ -100,28 +160,110 @@ func cap_de(pas: float) -> void:
 	if is_nan(depart):
 		return
 	_saisie = ""
-	_cap_prepare = fposmod(roundf(depart) + pas, 360.0)
+	_cap_prepare = dixieme(fposmod(dixieme(depart) + pas, 360.0))
+	if _cap_prepare >= 360.0:
+		_cap_prepare = 0.0
 
 
-## Clavier : un chiffre de plus (trois au plus).
-func taper(chiffre: String) -> void:
-	if _saisie.length() >= 3:
-		_saisie = ""
-	_saisie += chiffre
-	_cap_prepare = fposmod(float(_saisie.to_int()), 360.0)
+## Angle (degrés) arrondi au dixième, sans résidu binaire (953 / 10 donne le double le plus proche de 95,3).
+static func dixieme(degres: float) -> float:
+	return roundf(degres * 10.0) / 10.0
 
 
-## Clavier : saisie effacée.
+## Cap (degrés) au dixième : « 095,3 » (sans unité) ; NAN : « ---,- ».
+static func texte_dixieme(degres: float) -> String:
+	if is_nan(degres) or is_inf(degres):
+		return "---,-"
+	var dixiemes := posmod(roundi(degres * 10.0), 3600)
+	return "%03d,%d" % [int(dixiemes / 10.0), dixiemes % 10]
+
+
+## Pavé ou clavier : un chiffre, ou le séparateur décimal (« , » ou « . ») ; trois chiffres entiers et un décimal au
+## plus : au-delà, la saisie repart de ce chiffre.
+func taper(caractere: String) -> void:
+	var separe := _saisie.contains(SEPARATEUR)
+	if caractere == SEPARATEUR or caractere == ".":
+		if separe:
+			return
+		_saisie = ("0" if _saisie.is_empty() else _saisie) + SEPARATEUR
+	elif caractere.length() == 1 and caractere.is_valid_int():
+		var complet := _saisie.get_slice(SEPARATEUR, 1).length() >= 1 if separe \
+				else _saisie.length() >= CHIFFRES_ENTIERS
+		if complet:
+			_saisie = ""
+		_saisie += caractere
+	else:
+		return
+	_cap_prepare = valeur_saisie(_saisie)
+
+
+## Valeur (degrés, dans [0, 360[) d'une saisie « 95,3 » ; NAN si elle est vide.
+static func valeur_saisie(texte_saisi: String) -> float:
+	if texte_saisi.is_empty():
+		return NAN
+	var nombre := texte_saisi.replace(SEPARATEUR, ".").trim_suffix(".")
+	var valeur := nombre.to_float()
+	return valeur if valeur < 360.0 else fposmod(valeur, 360.0)
+
+
+## Clavier : dernier caractère retiré.
+func retirer_caractere() -> void:
+	if _saisie.is_empty():
+		return
+	_saisie = _saisie.substr(0, _saisie.length() - 1)
+	_cap_prepare = valeur_saisie(_saisie)
+
+
+## Pavé : saisie effacée.
 func effacer_saisie() -> void:
 	_annuler_saisie()
 
 
-## Validation (ENTRÉE) : le cap préparé devient le cap à suivre (en manuel, il attend l'engagement du pilote).
+## Saisie en cours (« 95,3 » ; "" : aucune).
+func saisie() -> String:
+	return _saisie
+
+
+## Cap à suivre préparé (degrés ; NAN : aucun).
+func cap_prepare() -> float:
+	return _cap_prepare
+
+
+## Validation (ENTRÉE) : le cap préparé devient le cap à suivre (en manuel, il attend l'engagement du pilote) ; envoyé
+## en radians tel quel (au dixième de degré près, sans arrondi au degré).
 func valider() -> void:
 	if is_nan(_cap_prepare):
 		return
 	if _envoyer({"cap": deg_to_rad(_cap_prepare)}) >= 0:
 		_annuler_saisie()
+
+
+## Clavier de la fenêtre, onglet ouvert : chiffres (rangée du haut ou pavé), virgule ou point, Entrée, Retour arrière,
+## Échap ; les autres touches restent au poste.
+func _unhandled_key_input(event: InputEvent) -> void:
+	var touche := event as InputEventKey
+	if touche == null or not touche.pressed or touche.echo or not is_visible_in_tree() or not commande_active() \
+			or description == null:
+		return
+	var pris := true
+	var caractere := char(touche.unicode) if touche.unicode > 0 else ""
+	if touche.keycode >= KEY_KP_0 and touche.keycode <= KEY_KP_9:
+		taper(str(touche.keycode - KEY_KP_0))
+	elif touche.keycode == KEY_KP_PERIOD:
+		taper(SEPARATEUR)
+	elif caractere.length() == 1 and (caractere.is_valid_int() or caractere in [",", "."]):
+		taper(caractere)
+	elif touche.keycode in [KEY_ENTER, KEY_KP_ENTER] and not is_nan(_cap_prepare):
+		valider()
+	elif touche.keycode == KEY_BACKSPACE and not _saisie.is_empty():
+		retirer_caractere()
+	elif touche.keycode == KEY_ESCAPE and not is_nan(_cap_prepare):
+		effacer_saisie()
+	else:
+		pris = false
+	if pris:
+		get_viewport().set_input_as_handled()
+		queue_redraw()
 
 
 ## Réglage `champ` changé d'un pas (sens > 0 : plus), dans les unités du protocole.
@@ -183,8 +325,9 @@ static func valeur_protocole(champ: String, affiche: float) -> float:
 	return affiche
 
 
+## Cap de la source en vigueur (degrés ; NAN sans mesure).
 func cap_actuel_degres() -> float:
-	return rad_to_deg(etat.cap_vrai) if etat != null else NAN
+	return rad_to_deg(cap_source())
 
 
 func _cap_de_depart() -> float:
@@ -192,7 +335,7 @@ func _cap_de_depart() -> float:
 
 
 func _envoyer(reglages: Dictionary) -> int:
-	if not actif or not envoyer.is_valid():
+	if not commande_active() or not envoyer.is_valid():
 		return -1
 	return int(envoyer.call(reglages))
 
@@ -218,12 +361,20 @@ func dessiner() -> void:
 func _modes(cadre: Rect2) -> void:
 	groupe(cadre, "")
 	var courant := mode()
+	var commande := commande_active()
 	# Touches de mode lumineuses : celle du mode publié éclairée, l'autre sombre.
 	for i in MODES.size():
 		var m: Array = MODES[i]
 		var rect := Rect2(cadre.position.x + 8.0 + i * 188.0, cadre.position.y + 8.0, 180.0, 54.0)
 		bouton_lumineux(rect, str(m[1]), choisir_mode.bind(str(m[0])), m[0] == courant, palette.accent, false, 16,
-				actif)
+				commande)
+	# 0.16.0 : source du cap, GYRO ou MAG (celle publiée éclairée).
+	var en_vigueur := source()
+	for i in SOURCES.size():
+		var s: Array = SOURCES[i]
+		var rect := Rect2(cadre.position.x + 400.0 + i * 128.0, cadre.position.y + 8.0, 120.0, 54.0)
+		bouton_lumineux(rect, str(s[1]), choisir_source.bind(str(s[0])), s[0] == en_vigueur, palette.accent,
+				source_en_attente(str(s[0])), 16, commande)
 	var a_acquitter := alarme_a_acquitter()
 	voyant(Rect2(cadre.end.x - 300.0, cadre.position.y + 12.0, 150.0, 46.0), "ALARME CAP",
 			alarme_active() or a_acquitter, palette.alerte, a_acquitter)
@@ -231,8 +382,10 @@ func _modes(cadre: Rect2) -> void:
 			"" if a_acquitter else "inactif", 13)
 
 
+## Rose du cap de la source en vigueur : ligne de foi et cap, rien d'autre (0.16.0 : ni route fond, ni repère du cap à
+## suivre) ; sans mesure, rose au Nord, sans valeur.
 func _cap(cadre: Rect2) -> void:
-	groupe(cadre, "GYRO")
+	groupe(cadre, "MAG" if source() == "magnetique" else "GYRO")
 	var centre := cadre.position + Vector2(cadre.size.x * 0.5, 250.0)
 	var rayon := 150.0
 	face_cadran(centre, rayon, "")
@@ -253,13 +406,8 @@ func _cap(cadre: Rect2) -> void:
 	var haut := centre + Vector2(0.0, -rayon - 2.0)
 	draw_colored_polygon(PackedVector2Array([haut, haut + Vector2(-9.0, -14.0), haut + Vector2(9.0, -14.0)]),
 			palette.avertissement)
-	if pilote != null and pilote.en_tenue() and not is_nan(cap):
-		consigne(centre, deg_to_rad(rad_to_deg(pilote.cap) - cap) - PI / 2.0, rayon, palette.accent)
-	if not is_nan(_cap_prepare) and not is_nan(cap):
-		consigne(centre, deg_to_rad(_cap_prepare - cap) - PI / 2.0, rayon, Color(palette.accent, 0.45))
 	boite(Rect2(centre.x - 80.0, centre.y - 28.0, 160.0, 52.0), palette.case, palette.bordure, 1.0, 4.0)
-	texte_centre(centre.x, centre.y + 12.0, Unites.texte_cap(etat.cap_vrai) if etat != null else "---,-°", 32,
-			palette.texte_fort, true)
+	texte_centre(centre.x, centre.y + 12.0, texte_dixieme(cap) + "°", 32, palette.texte_fort, true)
 	_giration(Rect2(cadre.position.x + 12.0, cadre.position.y + 440.0, cadre.size.x - 24.0, 108.0))
 
 
@@ -284,39 +432,37 @@ func _giration(rect: Rect2) -> void:
 					/ echelle, -1.0, 1.0)
 			draw_line(Vector2(x_limite, barre.position.y - 3.0), Vector2(x_limite, barre.end.y + 3.0),
 					Color(palette.accent, 0.8), 2.0)
-	if etat != null:
-		var taux := Unites.degres_par_minute(etat.r)
+	var r := etat.r if etat != null else NAN
+	if not is_nan(r):
+		var taux := Unites.degres_par_minute(r)
 		var x := milieu + barre.size.x * 0.5 * clampf(taux / echelle, -1.0, 1.0)
 		draw_rect(Rect2(x - 3.0, barre.position.y - 4.0, 6.0, barre.size.y + 8.0), palette.avertissement)
-		texte_centre(rect.get_center().x, rect.end.y - 6.0, Unites.texte_giration(etat.r), 18, palette.texte_fort, true)
+	texte_centre(rect.get_center().x, rect.end.y - 6.0, texte_giration(r), 18, palette.texte_fort, true)
 
 
 func _cap_a_suivre(cadre: Rect2) -> void:
 	groupe(cadre, "CAP À SUIVRE")
 	var prepare := not is_nan(_cap_prepare)
-	var affiche := "---"
+	var affiche := "---,-"
 	if prepare:
-		affiche = "%03d" % posmod(roundi(_cap_prepare), 360) if _saisie.is_empty() else _saisie.lpad(3, "_")
+		affiche = texte_dixieme(_cap_prepare) if _saisie.is_empty() else _saisie
 	elif pilote != null:
-		affiche = "%03d" % posmod(roundi(rad_to_deg(pilote.cap)), 360)
-	var ecran := Rect2(cadre.position.x + 40.0, cadre.position.y + 32.0, 200.0, 70.0)
+		affiche = texte_dixieme(rad_to_deg(pilote.cap))
+	var ecran := Rect2(cadre.position.x + 12.0, cadre.position.y + 32.0, 252.0, 70.0)
 	boite(ecran, palette.cadran, palette.accent if prepare else palette.cadran_bord, 2.0 if prepare else 1.0, 4.0)
 	texte_centre(ecran.get_center().x, ecran.end.y - 16.0, affiche + "°", 44,
 			palette.accent if prepare else palette.texte_fort, true)
-	var etat_bouton := "" if actif else "inactif"
-	bouton(Rect2(ecran.end.x + 8.0, ecran.position.y, 84.0, 70.0), "ENTRÉE", valider,
+	var etat_bouton := "" if commande_active() else "inactif"
+	bouton(Rect2(ecran.end.x + 8.0, ecran.position.y, 88.0, 70.0), "ENTRÉE", valider,
 			etat_bouton if prepare else "inactif", 15)
-	# ±1 et ±10.
-	var pas := [[-10.0, "−10"], [-1.0, "−1"], [1.0, "+1"], [10.0, "+10"]]
-	for i in pas.size():
-		bouton(Rect2(cadre.position.x + 12.0 + i * 88.0, cadre.position.y + 112.0, 82.0, 48.0), str(pas[i][1]),
-				cap_de.bind(float(pas[i][0])), etat_bouton, 16)
-	# Clavier.
-	var touches := ["7", "8", "9", "4", "5", "6", "1", "2", "3", "C", "0", ""]
+	# ±0,1, ±1 et ±10.
+	for i in PAS_CAP.size():
+		bouton(Rect2(cadre.position.x + 12.0 + i * 58.0, cadre.position.y + 112.0, 54.0, 48.0), str(PAS_CAP[i][1]),
+				cap_de.bind(float(PAS_CAP[i][0])), etat_bouton, 15)
+	# Pavé : chiffres, effacement et virgule.
+	var touches := ["7", "8", "9", "4", "5", "6", "1", "2", "3", "C", "0", SEPARATEUR]
 	for i in touches.size():
 		var t := str(touches[i])
-		if t.is_empty():
-			continue
 		var rect := Rect2(cadre.position.x + 60.0 + (i % 3) * 86.0, cadre.position.y + 172.0 + floori(i / 3.0) * 54.0,
 				80.0, 48.0)
 		if t == "C":
@@ -340,11 +486,13 @@ func _barre_et_reglages(cadre: Rect2) -> void:
 	texte_centre(ecran.position.x + 57.0, ecran.position.y - 3.0, "BÂBORD", 10, palette.babord)
 	texte_centre(ecran.position.x + 173.0, ecran.position.y - 3.0, "TRIBORD", 10, palette.tribord)
 	# Barre réelle (moyenne des safrans).
-	if etat != null and not etat.barres.is_empty() and description != null and description.barre_max > 0.0:
-		var reelle := 0.0
+	var reelle := NAN
+	if etat != null and not etat.barres.is_empty():
+		reelle = 0.0
 		for b in etat.barres:
 			reelle += b
 		reelle /= etat.barres.size()
+	if not is_nan(reelle) and description != null and description.barre_max > 0.0:
 		var piste := Rect2(ecran.end.x + 14.0, ecran.position.y + 18.0, 150.0, 16.0)
 		boite(piste, palette.cadran, palette.cadran_bord, 1.0, 3.0)
 		var x := piste.get_center().x + piste.size.x * 0.5 * clampf(reelle / description.barre_max, -1.0, 1.0)
@@ -357,7 +505,7 @@ func _barre_et_reglages(cadre: Rect2) -> void:
 	draw_line(Vector2(cadre.position.x + 8.0, y - 8.0), Vector2(cadre.end.x - 8.0, y - 8.0), palette.bordure, 1.0)
 	texte(Vector2(cadre.position.x + 12.0, y + 8.0), "RÉGLAGES", 12, palette.texte_attenue)
 	y += 22.0
-	var etat_reglage := "" if actif and pilote != null else "inactif"
+	var etat_reglage := "" if commande_active() and pilote != null else "inactif"
 	for reglage: Array in REGLAGES:
 		var champ := str(reglage[0])
 		texte(Vector2(cadre.position.x + 14.0, y + 30.0), str(reglage[1]), 14, palette.texte)

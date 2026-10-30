@@ -46,6 +46,12 @@
 # RETRAIT_BORDE en dedans du livet de la coque du modèle 3D) ; en regardant vers le bas et vers l'extérieur, il se penche au-dessus du pavois
 # (`penche` : jusqu'à PENCHE_DEHORS en dehors du bordé, yeux abaissés de PENCHE_BAISSE) et voit le bordé, l'eau le long
 # du bord, le quai et ses défenses. Note : docs/recherches/0151_plages_adresse.md.
+# 0.16.0 (J9a, consigne § 6 : heure d'éclairage changée par l'instructeur à tout moment) : quand le numéro du changement
+# publié (etat.eclairage_changement) change, la vue passe de l'ancien soleil au nouveau en etat.eclairage_transition s
+# d'horloge (hauteur et azimut interpolés, Ciel.soleil_fondu ; choix d'affichage), aussi en pause ; la lune suit l'heure
+# d'éclairage (décalage publié, interpolé de même) ; feux et lampes à terre s'allument selon le soleil affiché, comme
+# avant. Le premier état reçu ne déclenche aucun fondu. Fichier chargé à la demande par le poste (Phileas Vue
+# seulement : Phileas Instruments n'embarque aucune 3D).
 class_name Passerelle3D
 extends SubViewportContainer
 
@@ -72,74 +78,41 @@ const EtatMer := preload("res://poste/vue3d/etat_mer.gd")
 const MerFFT := preload("res://poste/vue3d/mer_fft.gd")
 const Abri := preload("res://poste/vue3d/abri.gd")
 const Pluie := preload("res://poste/vue3d/pluie.gd")
+const PostesVue := preload("res://socle/postes_vue.gd")
 
-## Postes de vue.
-const TIMONERIE := "timonerie"
-const AILERON_BABORD := "babord"
-const AILERON_TRIBORD := "tribord"
-const ARRIERE := "arriere"
-## J7 : plages de manœuvre avant et arrière (navire.toml [postes_de_vue], sinon estimées : PLAGE_ESTIMEE_*) ;
-## 0.15.1 : un point au bordé de chaque côté (demande d'ETDEL), à la place du point dans l'axe.
-const PLAGE_AVANT_BABORD := "plage_avant_babord"
-const PLAGE_AVANT_TRIBORD := "plage_avant_tribord"
-const PLAGE_ARRIERE_BABORD := "plage_arriere_babord"
-const PLAGE_ARRIERE_TRIBORD := "plage_arriere_tribord"
-const PLAGES: Array[String] = [PLAGE_AVANT_BABORD, PLAGE_AVANT_TRIBORD, PLAGE_ARRIERE_BABORD, PLAGE_ARRIERE_TRIBORD]
-## Points dans l'axe des plages (0.14.0 à 0.15.0) : plus des postes de vue ; noms gardés pour les scripts qui les
-## nomment encore (le message vue les donne au bordé tribord : poste_du_protocole).
-const PLAGE_AVANT := "plage_avant"
-const PLAGE_ARRIERE := "plage_arriere"
-## 0.15.1 : noms courts des postes (plan des points de vue, onglet Vue, notifications).
-const NOMS_COURTS := {TIMONERIE: "Timonerie", AILERON_BABORD: "Aileron Bd", AILERON_TRIBORD: "Aileron Td",
-		ARRIERE: "Arrière passerelle", PLAGE_AVANT_BABORD: "Plage AV Bd", PLAGE_AVANT_TRIBORD: "Plage AV Td",
-		PLAGE_ARRIERE_BABORD: "Plage AR Bd", PLAGE_ARRIERE_TRIBORD: "Plage AR Td"}
-## 0.15.1 : noms en clair des postes (notifications de la passerelle 3D).
-const NOMS_POSTES := {TIMONERIE: "timonerie", AILERON_BABORD: "aileron bâbord", AILERON_TRIBORD: "aileron tribord",
-		ARRIERE: "arrière de la passerelle", PLAGE_AVANT_BABORD: "plage avant, bordé bâbord",
-		PLAGE_AVANT_TRIBORD: "plage avant, bordé tribord", PLAGE_ARRIERE_BABORD: "plage arrière, bordé bâbord",
-		PLAGE_ARRIERE_TRIBORD: "plage arrière, bordé tribord"}
-## Postes de vue, dans l'ordre du passage au suivant : ceux de la passerelle dans le sens des aiguilles d'une montre
-## (vu du dessus), puis les plages de manœuvre, de même (avant tribord, arrière tribord, arrière bâbord, avant bâbord).
-const POSTES: Array[String] = [TIMONERIE, AILERON_TRIBORD, ARRIERE, AILERON_BABORD, PLAGE_AVANT_TRIBORD,
-		PLAGE_ARRIERE_TRIBORD, PLAGE_ARRIERE_BABORD, PLAGE_AVANT_BABORD]
-## J7 : noms des postes dans le protocole (message vue, POSTES_VUE) : les ailerons y sont « aileron_babord » et
-## « aileron_tribord » ; les plages y ont le même nom.
-const POSTES_PROTOCOLE := {TIMONERIE: "timonerie", AILERON_BABORD: "aileron_babord", AILERON_TRIBORD: "aileron_tribord",
-		ARRIERE: "arriere", PLAGE_AVANT_BABORD: PLAGE_AVANT_BABORD, PLAGE_AVANT_TRIBORD: PLAGE_AVANT_TRIBORD,
-		PLAGE_ARRIERE_BABORD: PLAGE_ARRIERE_BABORD, PLAGE_ARRIERE_TRIBORD: PLAGE_ARRIERE_TRIBORD}
-## 0.15.1 : yeux au bordé d'une plage dont les points au bordé ne sont pas publiés (serveur antérieur) : au droit de la
-## plage, RETRAIT_BORDE en dedans du livet de la coque du modèle 3D (ESTIME, comme y_borde_plage_* des navire.toml :
-## homme contre le pavois).
-const RETRAIT_BORDE := 0.3
-## 0.15.1 : homme qui se penche au-dessus du pavois en regardant vers le bas et vers l'extérieur (ESTIME, choix
-## d'affichage : torse d'environ 0,6 m basculé au-dessus d'un pavois de 1,0 à 1,2 m) : yeux portés jusqu'à
-## PENCHE_DEHORS en dehors du bordé et abaissés de PENCHE_BAISSE, progressivement du site PENCHE_DEBUT au site
-## PENCHE_PLEIN (degrés), d'autant plus que le regard est tourné vers l'extérieur.
-const PENCHE_DEHORS := 0.35
-const PENCHE_BAISSE := 0.25
-const PENCHE_DEBUT := -10.0
-const PENCHE_PLEIN := -40.0
-## J7 : plage non déclarée (ESTIME, choix d'affichage) : à 6 % de L_OA de l'étrave ou du tableau, yeux à 1,80 m
-## au-dessus du pont (franc-bord).
-const PLAGE_ESTIMEE_RECUL := 0.06
-const HAUTEUR_YEUX := 1.8
-## Arrière de la passerelle : yeux 4 m en arrière de ceux de la timonerie, dans l'axe (ESTIME).
-const RECUL_ARRIERE := 4.0
-## Regard par défaut de chaque poste (relèvement relatif, degrés) : droit devant ; des ailerons, le long du bord
-## vers l'arrière n'est qu'un choix parmi d'autres : vers l'extérieur, perpendiculaire à l'axe (accostage).
-## 0.15.1 : des plages au bordé, le long du bord vers le milieu du navire (de l'avant vers l'arrière, de l'arrière vers
-## l'avant), penché vers le bas (SITE_DEFAUT) : bordé, eau le long du bord, quai et défenses (choix d'affichage).
-const REGARD_DEFAUT := {TIMONERIE: 0.0, AILERON_BABORD: -90.0, AILERON_TRIBORD: 90.0, ARRIERE: 180.0,
-		PLAGE_AVANT_BABORD: -150.0, PLAGE_AVANT_TRIBORD: 150.0, PLAGE_ARRIERE_BABORD: -30.0, PLAGE_ARRIERE_TRIBORD: 30.0}
-## 0.15.1 : site du regard par défaut (degrés) ; 0 pour les postes absents.
-const SITE_DEFAUT := {PLAGE_AVANT_BABORD: -35.0, PLAGE_AVANT_TRIBORD: -35.0, PLAGE_ARRIERE_BABORD: -35.0,
-		PLAGE_ARRIERE_TRIBORD: -35.0}
-const CHAMP_DEFAUT := 40.0             # degrés, champ vertical de la vue normale (choix d'affichage, proche de la vue
-                                       # naturelle sur un écran de bureau : question ouverte à ETDEL)
-const CHAMP_MIN := 7.0                 # degrés : jumelles 7 × 50 environ (champ de 7° à 7,5°)
-const CHAMP_JUMELLES := 7.5            # degrés : à ce champ ou en dessous, masque des oculaires (J8)
-const CHAMP_MAX := 75.0
-const SITE_MAX := 80.0                 # degrés
+## Postes de vue : constantes et géométrie des postes dans socle/postes_vue.gd (0.16.0 : partagées avec Phileas
+## Instruments, qui n'embarque pas la vue 3D) ; alias gardés ici.
+const TIMONERIE := PostesVue.TIMONERIE
+const AILERON_BABORD := PostesVue.AILERON_BABORD
+const AILERON_TRIBORD := PostesVue.AILERON_TRIBORD
+const ARRIERE := PostesVue.ARRIERE
+const PLAGE_AVANT_BABORD := PostesVue.PLAGE_AVANT_BABORD
+const PLAGE_AVANT_TRIBORD := PostesVue.PLAGE_AVANT_TRIBORD
+const PLAGE_ARRIERE_BABORD := PostesVue.PLAGE_ARRIERE_BABORD
+const PLAGE_ARRIERE_TRIBORD := PostesVue.PLAGE_ARRIERE_TRIBORD
+const PLAGES := PostesVue.PLAGES
+const PLAGE_AVANT := PostesVue.PLAGE_AVANT
+const PLAGE_ARRIERE := PostesVue.PLAGE_ARRIERE
+const NOMS_COURTS := PostesVue.NOMS_COURTS
+const NOMS_POSTES := PostesVue.NOMS_POSTES
+const POSTES := PostesVue.POSTES
+const POSTES_PROTOCOLE := PostesVue.POSTES_PROTOCOLE
+const RETRAIT_BORDE := PostesVue.RETRAIT_BORDE
+const PENCHE_DEHORS := PostesVue.PENCHE_DEHORS
+const PENCHE_BAISSE := PostesVue.PENCHE_BAISSE
+const PENCHE_DEBUT := PostesVue.PENCHE_DEBUT
+const PENCHE_PLEIN := PostesVue.PENCHE_PLEIN
+const PLAGE_ESTIMEE_RECUL := PostesVue.PLAGE_ESTIMEE_RECUL
+const HAUTEUR_YEUX := PostesVue.HAUTEUR_YEUX
+const RECUL_ARRIERE := PostesVue.RECUL_ARRIERE
+const REGARD_DEFAUT := PostesVue.REGARD_DEFAUT
+const SITE_DEFAUT := PostesVue.SITE_DEFAUT
+const CHAMP_DEFAUT := PostesVue.CHAMP_DEFAUT
+const CHAMP_MIN := PostesVue.CHAMP_MIN
+const CHAMP_JUMELLES := PostesVue.CHAMP_JUMELLES
+const CHAMP_MAX := PostesVue.CHAMP_MAX
+const SITE_MAX := PostesVue.SITE_MAX
+
 const PAS_REGARD := 2.0                # degrés par appui (touche tenue : répétée)
 const SENSIBILITE_SOURIS := 0.15       # degrés par pixel, à champ normal
 const PORTEE_VUE := 60000.0            # m : plan lointain de la caméra
@@ -207,8 +180,21 @@ var _vitesse := 0.0
 var _convergence := 0.0
 var _heure := 0.0
 var _visibilite := Protocole.VISIBILITE_DEFAUT
+## Soleil affiché (rad) : celui qui est publié, ou en cours de fondu vers lui (0.16.0).
 var _soleil_hauteur := deg_to_rad(40.0)
 var _soleil_azimut := PI
+## 0.16.0 : fondu de l'heure d'éclairage : soleil publié (hauteur, azimut), décalage publié et affiché de l'heure
+## d'éclairage sur l'heure de l'exercice (s), numéro du dernier changement vu (−1 : aucun état encore), départ du fondu
+## (hauteur, azimut, décalage affichés), début (s d'horloge) et durée (s ; 0 : pas de fondu en cours).
+var _soleil_cible := Vector2(deg_to_rad(40.0), PI)
+var _decalage_cible := 0.0
+var _decalage_affiche := 0.0
+var _changement_eclairage := -1
+var _fondu_depart := Vector3.ZERO
+var _fondu_debut := 0.0
+var _fondu_duree := 0.0
+## 0.16.0 : horloge du fondu (s) ; les essais en posent une autre.
+var horloge := func() -> float: return Time.get_ticks_msec() / 1000.0
 var _pose_connue := false
 ## J8 : date du début de l'exercice (s Unix, NAN : inconnue) et centre de la zone (degrés) : lune.
 var _debut_unix := NAN
@@ -497,9 +483,7 @@ func recevoir_etat(etat: Protocole.Etat) -> void:
 	if not is_nan(_meteo_essai.x):
 		_nuages = _meteo_essai.x
 		_pluie_intensite = _meteo_essai.y
-	if not is_nan(etat.soleil_hauteur):
-		_soleil_hauteur = etat.soleil_hauteur
-		_soleil_azimut = etat.soleil_azimut
+	recevoir_eclairage(etat)
 	for navire in etat.navires:
 		if navire.nom == _navire_joue:
 			_gite_cible = navire.gite
@@ -520,6 +504,47 @@ func recevoir_etat(etat: Protocole.Etat) -> void:
 			_sillages.suivre(navire.nom, navire.n, navire.e, navire.cap_grille, navire.vitesse_surface, etat.heure,
 					passerelle_de(description).L_OA, description.B, brassage_helices(navire))
 	_appliquer_eclairage()
+
+
+## 0.16.0 : soleil et heure d'éclairage publiés ; un nouveau changement de l'heure d'éclairage par l'instructeur (numéro
+## publié) part en fondu du soleil affiché vers le soleil publié, en eclairage_transition s d'horloge.
+func recevoir_eclairage(etat: Protocole.Etat) -> void:
+	var maintenant: float = horloge.call()
+	if _changement_eclairage >= 0 and etat.eclairage_changement != _changement_eclairage \
+			and etat.eclairage_transition > 0.0:
+		_fondu_depart = Vector3(_soleil_hauteur, _soleil_azimut, _decalage_affiche)
+		_fondu_debut = maintenant
+		_fondu_duree = etat.eclairage_transition
+	_changement_eclairage = etat.eclairage_changement
+	if not is_nan(etat.soleil_hauteur) and not is_nan(etat.soleil_azimut):
+		_soleil_cible = Vector2(etat.soleil_hauteur, etat.soleil_azimut)
+	if is_finite(etat.eclairage_decalage):
+		_decalage_cible = etat.eclairage_decalage
+	avancer_fondu(maintenant)
+
+
+## 0.16.0 : soleil et décalage affichés à l'instant `maintenant` (s d'horloge) : publiés, ou interpolés pendant le fondu ;
+## vrai si un fondu est en cours.
+func avancer_fondu(maintenant: float) -> bool:
+	var fraction := 1.0
+	if _fondu_duree > 0.0:
+		fraction = clampf((maintenant - _fondu_debut) / _fondu_duree, 0.0, 1.0)
+	if fraction >= 1.0:
+		_fondu_duree = 0.0
+		_soleil_hauteur = _soleil_cible.x
+		_soleil_azimut = _soleil_cible.y
+		_decalage_affiche = _decalage_cible
+		return false
+	var soleil := Ciel.soleil_fondu(Vector2(_fondu_depart.x, _fondu_depart.y), _soleil_cible, fraction)
+	_soleil_hauteur = soleil.x
+	_soleil_azimut = soleil.y
+	_decalage_affiche = lerpf(_fondu_depart.z, _decalage_cible, smoothstep(0.0, 1.0, fraction))
+	return true
+
+
+## 0.16.0 : soleil affiché (hauteur, azimut vrai ; rad).
+func soleil_affiche() -> Vector2:
+	return Vector2(_soleil_hauteur, _soleil_azimut)
 
 
 ## Pose interpolée du navire joué et heure de simulation affichée (s).
@@ -713,45 +738,21 @@ func position_oeil() -> Vector3:
 	return position_poste(p, poste, _plages_coque)
 
 
-## Yeux au poste `nom` d'une passerelle (repère navire : x avant, y tribord, hauteur au-dessus de la flottaison), droit
-## (sans se pencher : `penche`). Plages au bordé : points publiés (borde), sinon au droit de la plage à `plages_coque`
-## du plan diamétral (tirée de la coque du modèle 3D, avant en x, arrière en y), sinon ESTIME grossière sur les
-## ailerons (plan des points de vue sans modèle seulement).
+## 0.16.0 : géométrie des postes de vue (socle/postes_vue.gd).
 static func position_poste(p: Protocole.Passerelle, nom: String, plages_coque := Vector2(NAN, NAN)) -> Vector3:
-	match nom:
-		AILERON_BABORD:
-			return Vector3(p.x, -p.y_aileron, p.hauteur_oeil)
-		AILERON_TRIBORD:
-			return Vector3(p.x, p.y_aileron, p.hauteur_oeil)
-		ARRIERE:
-			return Vector3(p.x - RECUL_ARRIERE, 0.0, p.hauteur_oeil)
-		PLAGE_AVANT_BABORD, PLAGE_AVANT_TRIBORD, PLAGE_ARRIERE_BABORD, PLAGE_ARRIERE_TRIBORD:
-			var cote := 1.0 if nom.ends_with("tribord") else -1.0
-			var avant := nom.begins_with("plage_avant")
-			var oeil := _oeil_plage(p, avant)
-			var borde_x := p.plage_avant_borde_x if avant else p.plage_arriere_borde_x
-			return Vector3(oeil.x if is_nan(borde_x) else borde_x, cote * _y_plage(p, avant, plages_coque), oeil.z)
-	return Vector3(p.x, 0.0, p.hauteur_oeil)
+	return PostesVue.position_poste(p, nom, plages_coque)
 
 
-## Yeux sur la plage avant (ou arrière), dans l'axe : x et hauteur (y nul).
 static func _oeil_plage(p: Protocole.Passerelle, avant: bool) -> Vector3:
-	var x := p.plage_avant_x if avant else p.plage_arriere_x
-	if not is_nan(x):
-		return Vector3(x, 0.0, p.plage_avant_hauteur if avant else p.plage_arriere_hauteur)
-	var recul := p.L_OA * (0.5 - PLAGE_ESTIMEE_RECUL)
-	return Vector3(recul if avant else -recul, 0.0, p.franc_bord + HAUTEUR_YEUX)
+	return PostesVue.oeil_plage(p, avant)
 
 
-## Distance des yeux au plan diamétral sur la plage avant (ou arrière), ≥ 0.
-static func _y_plage(p: Protocole.Passerelle, avant: bool, plages_coque: Vector2) -> float:
-	var publie := p.plage_avant_borde_y if avant else p.plage_arriere_borde_y
-	if not is_nan(publie):
-		return publie
-	var coque := plages_coque.x if avant else plages_coque.y
-	if not is_nan(coque):
-		return coque
-	return p.y_aileron * (0.6 if avant else 0.85)
+static func penche(nom: String, lacet_regard: float, site_regard: float, retrait := RETRAIT_BORDE) -> Vector3:
+	return PostesVue.penche(nom, lacet_regard, site_regard, retrait)
+
+
+static func poste_du_protocole(nom: String) -> String:
+	return PostesVue.poste_du_protocole(nom)
 
 
 ## 0.15.1 : yeux au bordé des plages avant (x) et arrière (y) tirés de la coque du modèle 3D, RETRAIT_BORDE en dedans
@@ -771,29 +772,6 @@ static func plages_de_la_coque(p: Protocole.Passerelle, modele: ModeleNavire3D) 
 		else:
 			resultat.y = y
 	return resultat
-
-
-## 0.15.1 : déplacement des yeux (repère navire : x avant, y tribord, z haut) d'un homme au bordé d'une plage qui se
-## penche au-dessus du pavois, selon son regard (lacet relatif et site en degrés) ; nul ailleurs qu'au bordé, en
-## regardant vers l'intérieur ou au-dessus de PENCHE_DEBUT. `retrait` : distance des yeux droits au bordé.
-static func penche(nom: String, lacet_regard: float, site_regard: float, retrait := RETRAIT_BORDE) -> Vector3:
-	if not PLAGES.has(nom):
-		return Vector3.ZERO
-	var cote := 1.0 if nom.ends_with("tribord") else -1.0
-	var vers_dehors := clampf(sin(deg_to_rad(lacet_regard)) * cote / 0.5, 0.0, 1.0)
-	var bas := smoothstep(PENCHE_DEBUT, PENCHE_PLEIN, site_regard) if site_regard < PENCHE_DEBUT else 0.0
-	var part := vers_dehors * bas
-	return Vector3(0.0, cote * (retrait + PENCHE_DEHORS) * part, -PENCHE_BAISSE * part)
-
-
-## J7 : poste de la passerelle 3D d'un nom du protocole (message vue) ; "" s'il est inconnu. 0.15.1 : les anciens noms
-## des plages dans l'axe (POSTES_VUE_ANCIENS) donnent le point au bordé tribord.
-static func poste_du_protocole(nom: String) -> String:
-	var nom_lu: String = Protocole.POSTES_VUE_ANCIENS.get(nom, nom)
-	for poste_vue: String in POSTES_PROTOCOLE:
-		if POSTES_PROTOCOLE[poste_vue] == nom_lu:
-			return poste_vue
-	return ""
 
 
 ## J7 : champ de vision (degrés) borné à celui de la passerelle (jumelles à CHAMP_MIN).
@@ -849,6 +827,9 @@ func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
 	_gite = lerpf(_gite, _gite_cible, 1.0 - exp(-LISSAGE_GITE * delta))
+	if _fondu_duree > 0.0:
+		avancer_fondu(horloge.call())          # 0.16.0 : fondu de l'heure d'éclairage, à chaque image
+		_appliquer_eclairage()
 	# Origine flottante : le navire joué reste à l'origine ; le monde est déplacé (calcul en double précision).
 	_monde.position = Vector3(-_e, 0.0, _n)
 	_navire.basis = Repere.basis_godot(_cap_grille, 0.0, _gite)
@@ -1184,7 +1165,7 @@ func _calculer_lune() -> void:
 		_lune = Vector2(-1.0, 0.0)
 		_fraction_lune = 0.0
 		return
-	var jd := Ciel.jour_julien(_debut_unix + _heure)
+	var jd := Ciel.jour_julien(_debut_unix + _heure + _decalage_affiche)      # 0.16.0 : heure d'éclairage
 	_lune = Ciel.position_lune(jd, _centre_lat, _centre_lon)
 	_fraction_lune = Ciel.fraction_eclairee_lune(jd)
 

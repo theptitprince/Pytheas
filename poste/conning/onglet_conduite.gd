@@ -23,8 +23,17 @@
 # n'est pas acquittée, fixe tant qu'une alarme acquittée dure, sombre sinon). Une alarme acquittée qui cesse puis
 # revient est une nouvelle alarme. 0.15.2 (ETDEL) : acquittement tenu par le serveur pour toutes les fenêtres du navire
 # (alarmes_partagees.gd, partagé avec le conning ; genres alerte, machine, fige).
+# 0.16.0 (J9a, « on joue le vrai ») : la Conduite ne montre que ce que donnent les instruments : cap du gyrocompas,
+# taux de giration (ROT du gyrocompas, arc au-dessus du navire vu de dessus, référence d'ETDEL
+# conning_integre_idees_giration_entouree.png, inspiration seulement), vitesses du loch (longitudinale, transversales
+# à l'avant et à l'arrière, surface) et du GPS (fond, route fond), gîte du clinomètre ; aucune position, ni vent ni
+# courant ; une mesure absente (NAN) laisse le cadran sans aiguille et la valeur en « --- ». Fenêtre spectatrice (pas
+# aux commandes) : le pupitre reste affiché sous un voile qui prend les clics (aucun ordre) ; ACQUITTER reste actif.
 # Disposition : cadrans, puis le pupitre (fenêtre conning) ; sans pupitre dans l'incrustation de la tout-en-un (ses
 # commandes restent dans son panneau, et le pupitre par Tab). Rien n'est calculé : valeurs publiées par le serveur.
+# 0.16.0, bande de vue_conning (`en_bande`, remarque d'ETDEL : bande illisible à 1 600 × 900) : une seule rangée sur
+# toute la largeur, cadrans à gauche (gyro, giration et navire, vitesses, machines) et pupitre à droite à la même
+# hauteur (leviers, barre ou safrans, propulseurs), le tout mis à l'échelle de la bande.
 extends "res://poste/conning/panneau_dessine.gd"
 
 const Protocole := preload("res://reseau/protocole.gd")
@@ -38,6 +47,14 @@ const GENRES_ALARMES: Array[String] = ["alerte", "machine", "fige"]
 const GIRATION_ECHELLE := 60.0         # °/min, comme le conning de la 0.6.0
 const LARGEUR_PAYSAGE := 1180.0        # px, dessin de référence de la fenêtre conning
 const HAUT_CADRANS := 300.0
+const ECART_PUPITRE_BANDE := 8.0       # px entre les cadrans et le pupitre dans la bande de vue_conning
+const TAILLE_MIN_BANDE := 13           # px de référence : police au moins, dans la bande de vue_conning
+## 0.16.0 : largeurs (px de référence) des groupes de la bande de vue_conning : gyro, giration et navire, vitesses ; les
+## machines prennent le reste de LARGEUR_PAYSAGE (plus larges qu'en fenêtre conning : la police y est plus grande).
+const LARGEUR_GYRO_BANDE := 250.0
+const LARGEUR_GIRATION_BANDE := 280.0
+const LARGEUR_VITESSES_BANDE := 200.0
+const ECART_GROUPES := 8.0
 const KILOWATTS_PAR_WATT := 0.001
 
 ## Navire suivi ; un autre navire (ou aucun) oublie les alarmes du précédent (0.15.2 : pas un onglet refait pour le
@@ -55,12 +72,37 @@ var etat: Protocole.EtatNavire = null:
 var commandes: Commandes = null
 ## Pupitre des commandes (celui du poste), placé sous les cadrans ; null : aucun (tout-en-un).
 var pupitre: Pupitre = null
+## 0.16.0 : bande de vue_conning : cadrans et pupitre sur une seule rangée (posé par le conning).
+var en_bande := false
 
 ## 0.15.2 : suivi des alarmes et de leur acquittement, partagé avec les autres onglets (posé par le conning).
 var alarmes := AlarmesPartagees.new()
+## 0.16.0 : fenêtre qui peut conduire sans être aux commandes (posé par le conning) : pupitre inactif, sous un voile.
+var spectatrice := false:
+	set(valeur):
+		spectatrice = valeur
+		placer_pupitre()
+var _voile: ColorRect = null
+
+
+func _init() -> void:
+	super._init()
+	_voile = ColorRect.new()
+	_voile.name = "VoileSpectatrice"
+	_voile.mouse_filter = Control.MOUSE_FILTER_STOP
+	_voile.visible = false
+	add_child(_voile)
+
+
+## Vrai si les commandes du pupitre sont inactives (fenêtre spectatrice) : le voile prend les clics.
+func commandes_inactives() -> bool:
+	return _voile.visible
 
 
 func calculer_reference() -> void:
+	if en_bande:
+		reference = Vector2(_largeur_cadrans_bande() + _largeur_pupitre_bande(), HAUT_CADRANS)
+		return
 	var hauteur_pupitre := 0.0
 	if pupitre != null and description != null:
 		var taille := pupitre.taille_reference()
@@ -69,29 +111,66 @@ func calculer_reference() -> void:
 
 
 func dessiner() -> void:
-	_dessiner_paysage(0.0)
+	if en_bande:
+		_dessiner_bande()
+	else:
+		_dessiner_paysage(0.0)
 
 
 ## Pupitre placé sous les cadrans, à l'échelle de l'onglet.
 func placer_pupitre() -> void:
+	if _voile == null:
+		return
+	_voile.visible = false
 	if pupitre == null or not is_visible_in_tree():
 		return
 	pupitre.visible = description != null
 	if not pupitre.visible:
 		return
+	calculer_reference()
 	ajuster()
 	var taille := pupitre.taille_reference()
-	var y_haut := HAUT_CADRANS + 10.0
-	var facteur := minf(1.0, LARGEUR_PAYSAGE / maxf(taille.x, 1.0))
-	var x := (LARGEUR_PAYSAGE - taille.x * facteur) * 0.5
-	pupitre.position = decalage() + Vector2(x, y_haut) * echelle()
-	pupitre.scale = Vector2.ONE * echelle() * facteur
+	if en_bande:
+		# 0.16.0 : à droite des cadrans, à leur hauteur.
+		pupitre.position = decalage() + Vector2(_largeur_cadrans_bande() + ECART_PUPITRE_BANDE, 0.0) * echelle()
+		pupitre.scale = Vector2.ONE * echelle() * HAUT_CADRANS / maxf(taille.y, 1.0)
+	else:
+		var y_haut := HAUT_CADRANS + 10.0
+		var facteur := minf(1.0, LARGEUR_PAYSAGE / maxf(taille.x, 1.0))
+		var x := (LARGEUR_PAYSAGE - taille.x * facteur) * 0.5
+		pupitre.position = decalage() + Vector2(x, y_haut) * echelle()
+		pupitre.scale = Vector2.ONE * echelle() * facteur
 	pupitre.size = taille
+	# Fenêtre spectatrice : voile sur le pupitre, au-dessus de lui (le poste peut l'avoir ajouté après).
+	_voile.visible = spectatrice
+	if spectatrice:
+		_voile.color = Color(palette.fond, 0.45)
+		_voile.position = pupitre.position
+		_voile.size = taille * pupitre.scale
+		if _voile.get_index() != get_child_count() - 1:
+			move_child(_voile, -1)
 
 
 func _process(delta: float) -> void:
 	super._process(delta)
 	placer_pupitre()
+
+
+## 0.16.0 : largeur (px de référence) des cadrans dans la bande : LARGEUR_PAYSAGE, élargie pour que la rangée prenne
+## toute la largeur de la bande quand elle est plus allongée que le dessin (navire au pupitre plus étroit, bande basse).
+func _largeur_cadrans_bande() -> float:
+	if size.x <= 0.0 or size.y <= 0.0:
+		return LARGEUR_PAYSAGE
+	return maxf(LARGEUR_PAYSAGE, HAUT_CADRANS * size.x / size.y - _largeur_pupitre_bande())
+
+
+## 0.16.0 : largeur (px de référence) du pupitre et de son écart dans la bande, à la hauteur des cadrans ; 0 sans
+## pupitre ou sans navire.
+func _largeur_pupitre_bande() -> float:
+	if pupitre == null or description == null:
+		return 0.0
+	var taille := pupitre.taille_reference()
+	return ECART_PUPITRE_BANDE + taille.x * HAUT_CADRANS / maxf(taille.y, 1.0)
 
 
 # --- Alarmes (interface commune des onglets, 0.15.1) ----------------------------------------------------------------
@@ -133,22 +212,44 @@ func _relever_alarmes() -> void:
 
 # --- Dispositions -----------------------------------------------------------------------------------------------
 
+## 0.16.0 : gyrocompas, navire vu de dessus sous l'arc du taux de giration (vitesses transversales à l'avant et à
+## l'arrière, vitesse longitudinale du loch), vitesses du GPS et du loch, machines.
 func _dessiner_paysage(y: float) -> void:
-	groupe(Rect2(0.0, y, 540.0, HAUT_CADRANS), "NAVIGATION")
-	_cadran_cap(Vector2(145.0, y + 166.0), 108.0)
-	_cadran_giration(Vector2(395.0, y + 160.0), 88.0)
-	_bloc_vitesses(Rect2(550.0, y, 210.0, HAUT_CADRANS))
-	_machines(Rect2(770.0, y, LARGEUR_PAYSAGE - 770.0, HAUT_CADRANS))
+	groupe(Rect2(0.0, y, 280.0, HAUT_CADRANS), "GYRO")
+	_cadran_cap(Vector2(140.0, y + 168.0), 100.0)
+	groupe(Rect2(288.0, y, 330.0, HAUT_CADRANS), "")
+	_navire_et_giration(Rect2(288.0, y, 330.0, HAUT_CADRANS))
+	_bloc_vitesses(Rect2(626.0, y, 200.0, HAUT_CADRANS))
+	_machines(Rect2(834.0, y, LARGEUR_PAYSAGE - 834.0, HAUT_CADRANS))
+
+
+## 0.16.0 : bande de vue_conning : mêmes groupes sur LARGEUR_PAYSAGE, gyro et giration resserrés au profit des
+## machines, élargis dans la même proportion si la bande est plus allongée (_largeur_cadrans_bande) ; le pupitre est
+## placé à droite (placer_pupitre).
+func _dessiner_bande() -> void:
+	var facteur := _largeur_cadrans_bande() / LARGEUR_PAYSAGE
+	var x := 0.0
+	var largeur_gyro := LARGEUR_GYRO_BANDE * facteur
+	groupe(Rect2(x, 0.0, largeur_gyro, HAUT_CADRANS), "GYRO")
+	_cadran_cap(Vector2(x + largeur_gyro * 0.5, 168.0), 100.0)
+	x += largeur_gyro + ECART_GROUPES
+	var giration := Rect2(x, 0.0, LARGEUR_GIRATION_BANDE * facteur, HAUT_CADRANS)
+	groupe(giration, "")
+	_navire_et_giration(giration)
+	x += giration.size.x + ECART_GROUPES
+	var largeur_vitesses := LARGEUR_VITESSES_BANDE * facteur
+	_bloc_vitesses(Rect2(x, 0.0, largeur_vitesses, HAUT_CADRANS))
+	x += largeur_vitesses + ECART_GROUPES
+	_machines(Rect2(x, 0.0, LARGEUR_PAYSAGE * facteur - x, HAUT_CADRANS))
 
 
 # --- Cadrans ----------------------------------------------------------------------------------------------------
 
-## Cap vrai : rose qui tourne (cap en haut, sous la ligne de foi), graduée tous les 5°, chiffrée tous les 30° (points
+## Cap gyro : rose qui tourne (cap en haut, sous la ligne de foi), graduée tous les 5°, chiffrée tous les 30° (points
 ## cardinaux en lettres) ; cap en chiffres au centre. 0.15.1 : ni repère ni texte de la route fond (un compas ne montre
-## que le cap).
+## que le cap). 0.16.0 : sans mesure du gyrocompas (NAN), rose au Nord et « ---,-° ».
 func _cadran_cap(centre: Vector2, rayon: float) -> void:
 	face_cadran(centre, rayon, "")
-	texte(Vector2(centre.x - rayon - 2.0, centre.y - rayon + 2.0), "CAP VRAI", 12, palette.texte_attenue)
 	var cap := rad_to_deg(etat.cap_vrai) if etat != null else NAN
 	var origine := 0.0 if is_nan(cap) else cap
 	for k in 72:
@@ -170,67 +271,126 @@ func _cadran_cap(centre: Vector2, rayon: float) -> void:
 	draw_colored_polygon(PackedVector2Array([haut, haut + Vector2(-9.0, -14.0), haut + Vector2(9.0, -14.0)]),
 			palette.avertissement)
 	boite(Rect2(centre.x - 58.0, centre.y - 22.0, 116.0, 40.0), palette.case, palette.bordure, 1.0, 4.0)
-	texte_centre(centre.x, centre.y + 9.0, Unites.texte_cap(etat.cap_vrai) if etat != null else "---,-°", 24,
+	texte_centre(centre.x, centre.y + 9.0, Unites.texte_cap(etat.cap_vrai if etat != null else NAN), 24,
 			palette.texte_fort, true)
 
 
-## Taux de giration : arc de 240° (bâbord à gauche en rouge, tribord à droite en vert), aiguille, valeur et gîte.
-func _cadran_giration(centre: Vector2, rayon: float) -> void:
-	face_cadran(centre, rayon, "GIRATION °/min")
-	var debut := deg_to_rad(-210.0)
-	var fin := deg_to_rad(30.0)
-	var milieu := (debut + fin) * 0.5
-	draw_arc(centre, rayon - 3.0, debut, milieu, 32, Color(palette.babord, 0.8), 5.0, true)
-	draw_arc(centre, rayon - 3.0, milieu, fin, 32, Color(palette.tribord, 0.8), 5.0, true)
-	graduer(centre, rayon - 6.0, debut, fin, -GIRATION_ECHELLE, GIRATION_ECHELLE, 5.0, 30.0,
-			func(valeur: float) -> String: return str(absi(roundi(valeur))))
-	var giration := Unites.degres_par_minute(etat.r) if etat != null else NAN
-	if not is_nan(giration):
-		var borne := clampf(giration, -GIRATION_ECHELLE * 1.04, GIRATION_ECHELLE * 1.04)
-		aiguille(centre, lerpf(debut, fin, (borne + GIRATION_ECHELLE) / (2.0 * GIRATION_ECHELLE)), rayon - 14.0,
-				palette.aiguille, 4.0)
-	texte_centre(centre.x, centre.y + rayon * 0.55, Unites.texte_giration(etat.r) if etat != null else "---", 15,
-			palette.texte_fort, true)
-	if etat != null:
-		texte_centre(centre.x, centre.y + rayon * 0.55 + 20.0, "gîte " + Unites.texte_gite(etat.gite), 12,
-				palette.texte_attenue)
+## Navire vu de dessus (l'avant en haut) sous l'arc du taux de giration (référence d'ETDEL
+## conning_integre_idees_giration_entouree.png, inspiration seulement) : arc de ±GIRATION_ECHELLE °/min au-dessus de
+## l'étrave (bâbord à gauche en rouge, tribord à droite en vert), barre du zéro à la valeur, repère et valeur du
+## gyrocompas ; dans le navire, la vitesse longitudinale du loch ; de part et d'autre de l'avant et de l'arrière, les
+## vitesses transversales du loch (flèche du côté où va le navire). NAN : ni barre, ni flèche, « --- ».
+func _navire_et_giration(cadre: Rect2) -> void:
+	var cx := cadre.get_center().x
+	# Arc du taux de giration.
+	var rayon_arc := 170.0
+	var centre_arc := Vector2(cx, cadre.position.y + 34.0 + rayon_arc)
+	var demi_ouverture := deg_to_rad(36.0)
+	var milieu := -PI / 2.0
+	draw_arc(centre_arc, rayon_arc, milieu - demi_ouverture, milieu, 32, Color(palette.babord, 0.75), 4.0, true)
+	draw_arc(centre_arc, rayon_arc, milieu, milieu + demi_ouverture, 32, Color(palette.tribord, 0.75), 4.0, true)
+	var angle_de := func(valeur: float) -> float:
+		return milieu + demi_ouverture * clampf(valeur / GIRATION_ECHELLE, -1.04, 1.04)
+	var pas := 10.0
+	var k := -roundi(GIRATION_ECHELLE / pas)
+	while k * pas <= GIRATION_ECHELLE + 1e-6:
+		var valeur := k * pas
+		var direction := Vector2(cos(angle_de.call(valeur)), sin(angle_de.call(valeur)))
+		var grande := roundi(absf(valeur)) % 30 == 0
+		draw_line(centre_arc + direction * (rayon_arc + 3.0), centre_arc + direction * (rayon_arc + (11.0 if grande
+				else 7.0)), palette.texte, 2.0 if grande else 1.0, true)
+		if grande:
+			var ancre := centre_arc + direction * (rayon_arc + 20.0)
+			texte_centre(ancre.x, ancre.y + 4.0, str(absi(roundi(valeur))), 11, palette.texte_attenue)
+		k += 1
+	var r := etat.r if etat != null else NAN
+	if not is_nan(r):
+		var giration := Unites.degres_par_minute(r)
+		var couleur := palette.tribord if giration > 0.0 else palette.babord
+		var debut: float = angle_de.call(0.0)
+		var fin: float = angle_de.call(giration)
+		if absf(fin - debut) > 1e-4:
+			draw_arc(centre_arc, rayon_arc - 9.0, minf(debut, fin), maxf(debut, fin), 24, couleur, 10.0, true)
+		var direction := Vector2(cos(fin), sin(fin))
+		var travers := Vector2(-direction.y, direction.x)
+		var pointe := centre_arc + direction * (rayon_arc - 16.0)
+		var base := centre_arc + direction * (rayon_arc - 30.0)
+		draw_colored_polygon(PackedVector2Array([pointe, base + travers * 7.0, base - travers * 7.0]), palette.aiguille)
+	texte_centre(cx, cadre.position.y + 92.0, texte_giration(r), 20, palette.texte_fort, true)
+	# Navire vu de dessus.
+	var haut := cadre.position.y + 112.0
+	var bas := cadre.end.y - 12.0
+	var demi_largeur := 50.0
+	var epaule := haut + 58.0
+	var coque := PackedVector2Array([Vector2(cx, haut)])
+	for i in range(1, 9):
+		var t := float(i) / 8.0
+		coque.append(Vector2(cx + demi_largeur * sin(t * PI / 2.0), lerpf(haut, epaule, t)))
+	coque.append(Vector2(cx + demi_largeur, bas - 6.0))
+	coque.append(Vector2(cx + demi_largeur - 6.0, bas))
+	coque.append(Vector2(cx - demi_largeur + 6.0, bas))
+	coque.append(Vector2(cx - demi_largeur, bas - 6.0))
+	for i in range(8, 0, -1):
+		var t := float(i) / 8.0
+		coque.append(Vector2(cx - demi_largeur * sin(t * PI / 2.0), lerpf(haut, epaule, t)))
+	draw_colored_polygon(coque, palette.case)
+	coque.append(coque[0])
+	draw_polyline(coque, palette.texte_attenue, 1.5, true)
+	# Vitesse longitudinale (loch) au milieu.
+	var u := etat.u if etat != null else NAN
+	var y_long := (epaule + bas) * 0.5
+	texte_centre(cx, y_long - 14.0, "LONG.", 10, palette.texte_attenue)
+	var fleche := "" if is_nan(u) or absf(Unites.noeuds(u)) < 0.05 else ("↑ " if u > 0.0 else "↓ ")
+	texte_centre(cx, y_long + 8.0, fleche + Unites.nombre(absf(Unites.noeuds(u)), 1), 18, palette.texte_fort, true)
+	texte_centre(cx, y_long + 24.0, "nd", 11, palette.texte_attenue)
+	# Vitesses transversales à l'avant et à l'arrière.
+	_transversale(Vector2(cx, epaule - 6.0), demi_largeur, etat.v_avant if etat != null else NAN)
+	_transversale(Vector2(cx, bas - 22.0), demi_largeur, etat.v_arriere if etat != null else NAN)
 
 
-## Vitesses : grandes valeurs en chasse fixe, route fond du GPS, flèches des vitesses transversales ; dessous, le
-## bouton lumineux ACQUITTER des alarmes de conduite.
+## Vitesse transversale (m/s, > 0 vers tribord) au droit de `point` : flèche hors du navire, du côté où il va, et
+## valeur ; sans mouvement, la valeur seule à tribord ; NAN : « --- ».
+func _transversale(point: Vector2, demi_largeur: float, vitesse: float) -> void:
+	var noeuds := Unites.noeuds(vitesse)
+	var cote := -1.0 if not is_nan(vitesse) and noeuds < -0.005 else 1.0
+	var depart := point + Vector2(cote * (demi_largeur + 6.0), 0.0)
+	var mouvement := not is_nan(vitesse) and absf(noeuds) >= 0.005
+	if mouvement:
+		var bout := depart + Vector2(cote * 30.0, 0.0)
+		draw_line(depart, bout, palette.texte_fort, 3.0, true)
+		draw_colored_polygon(PackedVector2Array([bout + Vector2(cote * 10.0, 0.0), bout + Vector2(0.0, -7.0),
+				bout + Vector2(0.0, 7.0)]), palette.texte_fort)
+	var x_texte := depart.x + cote * (44.0 if mouvement else 4.0)
+	var chaine := Unites.nombre(absf(noeuds), 2)
+	if cote > 0.0:
+		texte(Vector2(x_texte, point.y + 6.0), chaine, 16, palette.texte_fort, true)
+	else:
+		texte_droite(x_texte, point.y + 6.0, chaine, 16, palette.texte_fort, true)
+
+
+## Vitesses du GPS (fond, route fond) et du loch (surface), gîte du clinomètre, en champs d'instrument ; dessous, le
+## bouton ACQUITTER des alarmes de conduite.
 func _bloc_vitesses(cadre: Rect2) -> void:
 	groupe(cadre, "VITESSES")
 	var e := etat
 	var lignes := [
-		["FOND", Unites.texte_vitesse(e.vitesse_fond) if e != null else "--- nd", palette.texte_fort],
-		["SURFACE", Unites.texte_vitesse(e.vitesse_surface) if e != null else "--- nd", palette.texte_fort],
-		["ROUTE FOND", Unites.texte_cap(e.route_fond) if e != null else "---,-°", palette.texte_fort],
-		["TRANSV. AV", _texte_transversal(e.v_avant if e != null else NAN), palette.texte],
-		["TRANSV. AR", _texte_transversal(e.v_arriere if e != null else NAN), palette.texte],
+		["FOND", Unites.nombre(Unites.noeuds(e.vitesse_fond if e != null else NAN), 1), "nd"],
+		["ROUTE FOND", Unites.texte_cap(e.route_fond if e != null else NAN), ""],
+		["SURFACE", Unites.nombre(Unites.noeuds(e.vitesse_surface if e != null else NAN), 1), "nd"],
+		["GÎTE", texte_gite(e.gite if e != null else NAN), ""],
 	]
-	var largeur_colonne := cadre.size.x - 24.0
 	for i in lignes.size():
 		var ligne: Array = lignes[i]
-		var x := cadre.position.x + 12.0
-		var y := cadre.position.y + 40.0 + i * 43.0
-		texte(Vector2(x, y), str(ligne[0]), 11, palette.texte_attenue)
-		texte_droite(x + largeur_colonne - 4.0, y + 22.0, str(ligne[1]), 20, ligne[2] as Color, true)
+		champ_instrument(Rect2(cadre.position.x + 10.0, cadre.position.y + 30.0 + i * 52.0, cadre.size.x - 20.0, 46.0),
+				str(ligne[0]), str(ligne[1]), str(ligne[2]))
 	var a_acquitter := alarme_a_acquitter()
 	var etat_bouton := "inactif"
 	if a_acquitter:
 		etat_bouton = "alerte" if allumage_clignotant() else ""
 	elif alarme_active():
 		etat_bouton = "alerte"
-	bouton(Rect2(cadre.position.x + 12.0, cadre.end.y - 56.0, cadre.size.x - 24.0, 44.0), "ACQUITTER",
+	bouton(Rect2(cadre.position.x + 10.0, cadre.end.y - 56.0, cadre.size.x - 20.0, 44.0), "ACQUITTER",
 			acquitter_alarmes, etat_bouton, 15)
-
-
-func _texte_transversal(vitesse: float) -> String:
-	if is_nan(vitesse):
-		return "--- nd"
-	var noeuds := Unites.noeuds(vitesse)
-	var fleche := "→ " if noeuds > 0.05 else ("← " if noeuds < -0.05 else "")
-	return fleche + Unites.nombre(absf(noeuds), 2) + " nd"
 
 
 ## Machines : par ligne d'arbres, cadran du régime, cadran du pas (pas variable), jauge de charge.
@@ -297,13 +457,17 @@ func _cadran_regime(centre: Vector2, rayon: float, ligne: int) -> void:
 ## Pas (% du pas maximal) : arc de −100 à +100 % (zéro en haut, arrière en orange), aiguille au pas réel, triangle au
 ## pas ordonné ; « DRAPEAU » sous la valeur d'une ligne débrayée.
 func _cadran_pas(centre: Vector2, rayon: float, ligne: int) -> void:
-	face_cadran(centre, rayon, "PAS %")
+	var drapeau := etat != null and ligne < etat.drapeaux.size() and etat.drapeaux[ligne]
+	# 0.16.0 : dans la bande (police plus grande), « DRAPEAU » en titre du cadran, chiffres tous les 100 %.
+	face_cadran(centre, rayon, "" if en_bande and drapeau else "PAS %")
+	if en_bande and drapeau:
+		texte_centre(centre.x, centre.y - rayon - 12.0, "DRAPEAU", 12, palette.avertissement)
 	var debut := deg_to_rad(150.0)
 	var fin := deg_to_rad(390.0)
 	var milieu := (debut + fin) * 0.5
 	draw_arc(centre, rayon - 3.0, debut, milieu, 24, Color(palette.avertissement, 0.7), 4.0, true)
 	draw_arc(centre, rayon - 3.0, milieu, fin, 24, Color(palette.accent, 0.5), 4.0, true)
-	graduer(centre, rayon - 6.0, debut, fin, -100.0, 100.0, 25.0, 50.0,
+	graduer(centre, rayon - 6.0, debut, fin, -100.0, 100.0, 25.0, 100.0 if en_bande else 50.0,
 			func(valeur: float) -> String: return str(absi(roundi(valeur))), Callable(), _taille_chiffres(rayon))
 	var reel := etat.pas[ligne] * 100.0 if etat != null and ligne < etat.pas.size() else NAN
 	var ordonne := etat.pas_ordonnes[ligne] * 100.0 if etat != null and ligne < etat.pas_ordonnes.size() else NAN
@@ -313,7 +477,7 @@ func _cadran_pas(centre: Vector2, rayon: float, ligne: int) -> void:
 		aiguille(centre, lerpf(debut, fin, clampf((reel + 100.0) / 200.0, 0.0, 1.0)), rayon - 12.0, palette.aiguille,
 				3.0)
 	texte_centre(centre.x, centre.y + rayon * 0.8, Unites.pour_cent(reel / 100.0), 15, palette.texte_fort, true)
-	if etat != null and ligne < etat.drapeaux.size() and etat.drapeaux[ligne]:
+	if drapeau and not en_bande:
 		texte_centre(centre.x, centre.y + rayon * 0.42, "DRAPEAU", 11, palette.avertissement)
 
 

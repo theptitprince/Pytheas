@@ -17,6 +17,11 @@
 #   acquittement tenu par le serveur pour toutes les fenêtres du navire (alarmes_partagees.gd, code « sondeur:seuil »).
 # - ALIMENTATION : appareil sous tension (bouton éclairé) ou hors tension : écran noir, rien d'autre que ce bouton,
 #   pas d'alarme.
+# 0.16.0 (J9a, « on joue le vrai ») : profondeurs et tirants lus dans les mesures du sondeur (etat.mesures["sondeur"] :
+# avant, arriere, tirant_avant, tirant_arriere ; NAN : pas d'écho) quand elles arrivent, sinon dans etat.sondes ;
+# sondeur retiré du navire (etat.instruments) : écran noir ; ALIMENTATION = interrupteur de l'afficheur publié par le
+# serveur (envoyer_afficheur, posé par le conning ; etat.afficheurs) : éteint, écran noir et pas d'alarme ; l'ordre
+# pas encore publié fait clignoter le bord du bouton.
 # Retirés (0.14.0) : historique du fond, seconde alarme, squat, tirant d'eau vrai, sonde au milieu. Écran sobre, sans
 # texte d'aide : titres d'un ou deux mots, boutons lumineux sans mot d'état.
 # Réglages (marche, référence, seuil, alarme) gardés par navire de la bibliothèque dans les réglages locaux de Phileas
@@ -47,7 +52,19 @@ var etat: Protocole.EtatNavire = null
 var heure := 0.0
 ## Défaut du seuil donné par --seuil-hsq (NAN : défaut du tirant d'eau).
 var seuil_option := NAN
-var marche := true
+## Afficheur allumé (en_marche) ; l'affecter règle l'interrupteur local.
+var marche: bool:
+	get:
+		return en_marche()
+	set(valeur):
+		_marche_locale = valeur
+## 0.16.0 : interrupteur de l'afficheur, posé par le conning (poste) : envoyer_afficheur.call("sondeur", marche) ;
+## l'afficheur ne s'éteint qu'à l'état publié (etat.afficheurs) ; éteindre l'afficheur ne coupe pas le capteur.
+var envoyer_afficheur := Callable()
+var _marche_locale := true
+var _marche_demandee := -1                  # 0 ou 1 : ordre envoyé pas encore publié (bord qui clignote)
+var _marche_demandee_ms := 0
+const ATTENTE_AFFICHEUR_MS := 5000
 var reference_mesure := QUILLE
 var seuil := NAN
 var alarme := true
@@ -81,15 +98,49 @@ func afficher_etat(etat_navire: Protocole.EtatNavire, heure_simulation: float) -
 ## Mesure du transducteur (0 : avant, 1 : arrière), m sous la quille ; NAN sans mesure (appareil arrêté, pas de fond
 ## publié). Une distance négative (fond plus haut que la quille) se lit 0.
 func mesure(transducteur: int) -> float:
-	if not marche or etat == null or transducteur >= etat.sondes.size():
+	if not en_marche() or not en_service() or etat == null:
 		return NAN
-	var valeur := etat.sondes[transducteur]
-	return NAN if is_nan(valeur) else maxf(valeur, 0.0)
+	var valeur := NAN
+	var mesures_sondeur := _mesures_sondeur()
+	if not mesures_sondeur.is_empty():
+		valeur = _nombre_mesure(mesures_sondeur.get("avant" if transducteur == 0 else "arriere"))
+	elif transducteur < etat.sondes.size():
+		valeur = etat.sondes[transducteur]
+	return NAN if is_nan(valeur) or is_inf(valeur) else maxf(valeur, 0.0)
 
 
-## Tirant d'eau mesuré à l'avant (0) ou à l'arrière (1), m (navires[].tirants) ; NAN sans navire.
+## Tirant d'eau mesuré à l'avant (0) ou à l'arrière (1), m : celui du sondeur (mesures) s'il le donne, sinon celui des
+## capteurs de tirant d'eau (navires[].tirants) ; NAN sans navire.
 func tirant_eau(transducteur: int) -> float:
+	var mesure_tirant := _nombre_mesure(_mesures_sondeur().get("tirant_avant" if transducteur == 0 else "tirant_arriere"))
+	if not is_nan(mesure_tirant):
+		return mesure_tirant
 	return description.tirant_eau_mesure(transducteur) if description != null else NAN
+
+
+## 0.16.0 : mesures du sondeur reçues (etat.mesures["sondeur"], § 2 des interfaces) ; vide : rien reçu.
+func _mesures_sondeur() -> Dictionary:
+	if etat == null:
+		return {}
+	var lues: Variant = etat.mesures.get(Protocole.INSTRUMENT_SONDEUR)
+	return lues if lues is Dictionary else {}
+
+
+static func _nombre_mesure(valeur: Variant) -> float:
+	return float(valeur) if valeur is float or valeur is int else NAN
+
+
+## 0.16.0 : sondeur en service sur le navire (l'instructeur peut le retirer) : sinon écran noir.
+func en_service() -> bool:
+	return etat == null or etat.instruments.has(Protocole.INSTRUMENT_SONDEUR)
+
+
+## Afficheur allumé : état publié (etat.afficheurs, absent : allumé) quand le poste a donné envoyer_afficheur, sinon
+## l'interrupteur local (essais, poste sans afficheurs).
+func en_marche() -> bool:
+	if envoyer_afficheur.is_valid() and etat != null:
+		return bool(etat.afficheurs.get(Protocole.INSTRUMENT_SONDEUR, true))
+	return _marche_locale
 
 
 ## Valeur affichée du transducteur : sous la quille, ou sous la surface avec le tirant d'eau mesuré.
@@ -115,7 +166,7 @@ func valeur_surveillee() -> float:
 ## Vrai si l'alarme est présente : appareil en marche, alarme en service, valeur affichée sous le seuil.
 func alarme_active() -> bool:
 	var valeur := valeur_surveillee()
-	return marche and alarme and not is_nan(valeur) and not is_nan(seuil) and valeur < seuil
+	return en_marche() and en_service() and alarme and not is_nan(valeur) and not is_nan(seuil) and valeur < seuil
 
 
 ## Vrai si l'alarme, présente ou passée, n'a pas été acquittée (ici ou dans une autre fenêtre du navire).
@@ -130,8 +181,8 @@ func acquitter_alarmes() -> void:
 
 
 func _relever_alarme() -> void:
-	if not marche:
-		alarmes.oublier_genres(GENRES_ALARMES)     # appareil hors tension : plus d'alarme
+	if not en_marche() or not en_service():
+		alarmes.oublier_genres(GENRES_ALARMES)     # appareil hors tension ou hors service : plus d'alarme
 		return
 	alarmes.relever(GENRES_ALARMES, PackedStringArray([Protocole.ALARME_SONDEUR]) if alarme_active()
 			else PackedStringArray())
@@ -197,9 +248,23 @@ static func _booleen(valeur: Variant, defaut: bool) -> bool:
 	return valeur if typeof(valeur) == TYPE_BOOL else defaut
 
 
+## Interrupteur ALIMENTATION : par le poste (afficheur publié, toutes les fenêtres du navire), sinon local.
 func basculer_marche() -> void:
-	marche = not marche
+	if envoyer_afficheur.is_valid() and etat != null:
+		var voulu := not en_marche()
+		envoyer_afficheur.call(Protocole.INSTRUMENT_SONDEUR, voulu)
+		_marche_demandee = 1 if voulu else 0
+		_marche_demandee_ms = Time.get_ticks_msec()
+		return
+	_marche_locale = not _marche_locale
 	_enregistrer()
+
+
+## Vrai si un ordre de l'interrupteur n'est pas encore publié.
+func marche_en_attente() -> bool:
+	if _marche_demandee < 0 or Time.get_ticks_msec() - _marche_demandee_ms >= ATTENTE_AFFICHEUR_MS:
+		return false
+	return (_marche_demandee == 1) != en_marche()
 
 
 func choisir_reference(choix: String) -> void:
@@ -221,9 +286,12 @@ func basculer_alarme() -> void:
 # --- Dessin ------------------------------------------------------------------------------------------------------
 
 func dessiner() -> void:
-	if not marche:
+	var allume := en_marche()
+	if not allume or not en_service():
+		# Hors tension, ou sondeur retiré du navire : écran noir, rien que l'interrupteur.
 		boite(Rect2(Vector2.ZERO, reference), Color.BLACK, Color.BLACK, 0.0, 8.0)
-		bouton_lumineux(Rect2(700.0, 16.0, 244.0, 52.0), "ALIMENTATION", basculer_marche, false, palette.succes, false, 16)
+		bouton_lumineux(Rect2(700.0, 16.0, 244.0, 52.0), "ALIMENTATION", basculer_marche, allume, palette.succes,
+				marche_en_attente(), 16)
 		return
 	# Écran : les deux profondeurs.
 	var ecran := Rect2(0.0, 0.0, 668.0, 540.0)
@@ -235,7 +303,8 @@ func dessiner() -> void:
 	# Commandes de l'appareil.
 	var x := 700.0
 	var largeur := 244.0
-	bouton_lumineux(Rect2(x, 16.0, largeur, 52.0), "ALIMENTATION", basculer_marche, true, palette.succes, false, 16)
+	bouton_lumineux(Rect2(x, 16.0, largeur, 52.0), "ALIMENTATION", basculer_marche, true, palette.succes,
+			marche_en_attente(), 16)
 	var demi := (largeur - 8.0) * 0.5
 	bouton_lumineux(Rect2(x, 84.0, demi, 52.0), "QUILLE", choisir_reference.bind(QUILLE),
 			reference_mesure == QUILLE, palette.accent, false, 15)
@@ -267,9 +336,7 @@ func _profondeur(cadre: Rect2, titre: String, transducteur: int) -> void:
 
 ## Valeur mesurée, en lecture seule : titre et valeur (m, au décimètre).
 func _valeur(cadre: Rect2, titre: String, valeur: float) -> void:
-	boite(cadre, palette.case, palette.bordure, 1.0, 6.0)
-	texte(cadre.position + Vector2(10.0, 20.0), titre, 13, palette.texte_attenue)
-	texte_centre(cadre.get_center().x, cadre.position.y + 62.0, _metres(valeur), 24, palette.texte_fort, true)
+	champ_instrument(cadre, titre, Unites.nombre(valeur, 1), "m")      # 0.16.0 : champ d'instrument (OpenBridge)
 
 
 ## Réglage d'une valeur : titre, − et + de part et d'autre de la valeur (m, au décimètre).

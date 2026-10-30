@@ -3,14 +3,25 @@
 #   --serveur ADRESSE      adresse du serveur de simulation (127.0.0.1)
 #   --port-tcp N           port TCP du serveur (47300)
 #   --port-udp N           port UDP attendu (47301) ; le port_udp du message bienvenue fait foi
-#   --plein-ecran          démarre en plein écran
+#   --plein-ecran          démarre en plein écran (0.16.0 : Phileas Vue y démarre d'office)
+#   --fenetre              (0.16.0) Phileas Vue en fenêtre, pas en plein écran (essais, captures)
+#   --poste NOM            (0.16.0) nom du PC annoncé au serveur (défaut : nom de l'ordinateur) : le poste instructeur
+#                          liste les fenêtres par cabine et par PC
+#   --numero N             (0.16.0) numéro de la fenêtre sur ce PC (défaut 1 ; plusieurs fenêtres sur un PC : 1, 2…)
+#   --application NOM      (0.16.0, essais) application simulée dans le projet ouvert par l'éditeur : vue (Phileas
+#                          Vue) ou instruments (Phileas Instruments) ; un exécutable exporté garde la sienne (fonction
+#                          personnalisée de son préréglage d'export), que cette option ne change pas
 #   --quitter-apres S      essais automatiques : quitte après S s d'horloge, avec une ligne de bilan
 #   --ordres-essai         essais automatiques : envoie une barre et un régime fixes à l'ouverture de session
 #   --role ROLE            (J6a) rôle de la fenêtre de cabine : tout_en_un (défaut), conning, vue3d ; radar : rôle à
 #                          venir ; 0.13.2 : seuls tout_en_un et conning conduisent, vue3d affiche seulement ;
 #                          tout_en_un est seule sur son navire ; J7 : sondeur, feux, signaux, vue (onglets du conning),
 #                          regroupables en une fenêtre : --role sondeur,feux ; 0.15.1 : ecdis, carte 2D provisoire
-#                          (navire propre seul, sans ordre) en attendant l'ECDIS de J18
+#                          (navire propre seul, sans ordre) en attendant l'ECDIS de J18 ; 0.16.0 : vue_conning (vue 3D
+#                          et bande d'instruments, conduit), gps, gyro, magnetique, loch, anemometre, clinometre, ais
+#                          (onglets d'instruments, regroupables) ; chaque application n'admet que ses rôles (poste.gd) ;
+#                          sans --role : tout_en_un dans le projet, vue3d dans Phileas Vue, conning dans Phileas
+#                          Instruments
 #   --navire NOM           (J6a) navire demandé au serveur (parmi ceux que l'instructeur a attribués à une cabine)
 #   --pupitre              (J6a) essais : pupitre vu du haut affiché au départ, sans changer le réglage gardé
 #   --accueil              (J6a) écran d'accueil même avec d'autres options (essais, captures)
@@ -57,6 +68,8 @@
 #   --acquitter-essai S    (0.15.2) essais, cabine : à S s d'horloge, appui sur le bouton ACQUITTER de l'onglet ouvert
 #                          (clic à son centre, comme à la souris) ; le journal du poste dit chaque marche et arrêt du
 #                          buzzer (« PHILEAS buzzer : … »)
+#   --commande-essai       (0.16.0) essais, fenêtre qui peut conduire : prise de commande demandée (comme par le bouton
+#                          COMMANDE) au premier état où elle n'est pas aux commandes
 # Sans aucun argument, Phileas ouvre son écran d'accueil (adresse du serveur, navire, rôle) : `aucune_option`.
 # Forme « --option=valeur » acceptée. Une option inconnue ou mal formée est signalée et ignorée : le
 # poste démarre toujours, avec les valeurs par défaut pour ce qui n'a pas pu être lu.
@@ -72,9 +85,14 @@ var serveur := "127.0.0.1"
 var port_tcp := Protocole.PORT_TCP_DEFAUT
 var port_udp := Protocole.PORT_UDP_DEFAUT
 var plein_ecran := false
+var fenetre := false                   # 0.16.0 : Phileas Vue en fenêtre
+var poste := ""                        # 0.16.0 : nom du PC ("" : celui de l'ordinateur)
+var numero := 0                        # 0.16.0 : numéro de la fenêtre sur le PC (0 : défaut du client)
+var application := ""                  # 0.16.0, essais : application simulée ("" : celle de l'exécutable)
 var quitter_apres := 0.0               # s d'horloge ; 0 : jamais
 var ordres_essai := false
 var role := Protocole.FENETRE_DEFAUT    # J6a
+var role_donne := false                # 0.16.0 : vrai si --role est sur la ligne de commande (et admis)
 var navire := ""                       # J6a : "" : le premier navire attribué
 var sans_reglages := false             # J6a
 var accueil := false                   # J6a
@@ -109,6 +127,7 @@ var champ := NAN                       # J8 : degrés ; NAN : champ par défaut
 var sondeur_essai := ""                # 0.15.1 : « quille », « surface », « eteint » ; "" : aucun réglage
 var exercice_essai := ""               # 0.15.2 : suite d'actions du poste instructeur ("" : aucune)
 var acquitter_essai := NAN             # 0.15.2 : s d'horloge de l'appui sur ACQUITTER ; NAN : aucun
+var commande_essai := false            # 0.16.0 : prise de commande demandée au départ (essais, captures)
 ## Défauts rencontrés, en clair.
 var erreurs := PackedStringArray()
 
@@ -140,6 +159,10 @@ func lire(arguments: PackedStringArray) -> void:
 		match option:
 			"--plein-ecran":
 				plein_ecran = true
+			"--fenetre":
+				fenetre = true
+			"--commande-essai":
+				commande_essai = true
 			"--ordres-essai":
 				ordres_essai = true
 			"--sans-reglages":
@@ -188,7 +211,8 @@ func lire(arguments: PackedStringArray) -> void:
 				else:
 					reglages_essai_niveau = valeur
 			"--serveur", "--port-tcp", "--port-udp", "--quitter-apres", "--seuil-hsq", "--vue", "--regard", "--site", \
-					"--capture", "--capture-apres", "--capture-heure", "--role", "--navire", "--cle-fichier", "--onglet", 					"--vue-essai", "--rendu", "--champ", "--marques-essai", "--pilote-essai", "--acquitter-essai":
+					"--capture", "--capture-apres", "--capture-heure", "--role", "--navire", "--cle-fichier", "--onglet", 					"--vue-essai", "--rendu", "--champ", "--marques-essai", "--pilote-essai", "--acquitter-essai", \
+					"--poste", "--numero", "--application":
 				if not valeur_jointe:
 					if i >= arguments.size() or arguments[i].begins_with("--"):
 						erreurs.append("%s : valeur manquante" % option)
@@ -214,6 +238,21 @@ func _appliquer(option: String, valeur: String) -> void:
 				port_tcp = valeur.to_int()
 			else:
 				port_udp = valeur.to_int()
+		"--poste":
+			if valeur.is_empty():
+				erreurs.append("--poste : nom vide")
+			else:
+				poste = valeur
+		"--numero":
+			if not valeur.is_valid_int() or valeur.to_int() < 1 or valeur.to_int() > 99:
+				erreurs.append("--numero : entier de 1 à 99 attendu (reçu « %s »)" % valeur)
+			else:
+				numero = valeur.to_int()
+		"--application":
+			if valeur not in ["vue", "instruments"]:
+				erreurs.append("--application : vue ou instruments attendu (reçu « %s »)" % valeur)
+			else:
+				application = valeur
 		"--acquitter-essai":
 			if not valeur.is_valid_float() or valeur.to_float() < 0.0:
 				erreurs.append("--acquitter-essai : instant en secondes attendu (reçu « %s »)" % valeur)
@@ -255,6 +294,7 @@ func _appliquer(option: String, valeur: String) -> void:
 				erreurs.append("--role : " + Protocole.motif_fenetre(valeur))
 			else:
 				role = valeur
+				role_donne = true
 		"--onglet":
 			onglet = valeur
 		"--vue-essai":

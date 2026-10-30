@@ -48,6 +48,10 @@
 # cabine, les autres navires portent aussi leur nom quand etiquettes_navires est vrai, et un navire figé est rouge.
 # 0.15.1 (fenêtre ECDIS provisoire, règle 4) : autres_navires faux, la carte ne garde ni ne dessine aucun autre navire
 # (un ECDIS ne les voit que par l'AIS ou le radar).
+# 0.16.0 (J9a, fenêtres d'instruments) : les grandeurs d'un état peuvent valoir NAN (instrument hors service ou
+# silencieux) : un navire sans position n'est pas dessiné ni ajouté au sillage, un vecteur ou un prédicteur sans vitesse
+# ni giration finies ne l'est pas, le relèvement du curseur garde la dernière convergence connue ; oublier_pose : plus
+# de navire propre sur la carte (GPS perdu).
 class_name Carte2D
 extends Control
 
@@ -152,6 +156,7 @@ var _pose: Interpolateur.Pose = null
 var _sillage := PackedVector2Array()   # points de la carte
 var _heure_sillage := -INF
 var _position_precedente := Vector2(NAN, NAN)   # 0.15.2 : (n, e) du navire joué au dernier état reçu
+var _gamma := 0.0                      # 0.16.0 : dernière convergence finie du navire joué (relèvement du curseur)
 var _heure := NAN                      # s de simulation de la pose affichée
 var _silhouettes_actives := true
 var _intervalle_prediction := 30.0     # s de simulation entre deux silhouettes
@@ -239,6 +244,27 @@ func oublier_etat() -> void:
 	_dessus.queue_redraw()
 
 
+## 0.16.0 : position du navire propre inconnue (fenêtre d'instruments sans GPS) : plus de navire propre sur la carte
+## (ni coque, ni vecteur, ni prédicteur) ; le sillage déjà tracé reste.
+func oublier_pose() -> void:
+	if _pose == null and _etat_joue == null:
+		return
+	_pose = null
+	_etat_joue = null
+	_heure = NAN
+	_dessus.queue_redraw()
+
+
+## 0.16.0 : vrai si l'état d'un navire a une position finie.
+static func position_connue(etat: Protocole.EtatNavire) -> bool:
+	return etat != null and is_finite(etat.n) and is_finite(etat.e)
+
+
+## 0.16.0 : vrai si l'état a des vitesses (u, v) et une giration finies (vecteur, prédicteur).
+static func cinematique_connue(etat: Protocole.EtatNavire) -> bool:
+	return etat != null and is_finite(etat.u) and is_finite(etat.v) and is_finite(etat.r)
+
+
 ## Réglages du prédicteur (panneau de manœuvre) : silhouettes montrées, intervalle et durée (s de simulation),
 ## vecteur courbe ; redessin seulement si l'un d'eux change.
 func regler_predicteur(silhouettes_actives: bool, intervalle: float, duree: float, vecteur_courbe: bool) -> void:
@@ -273,7 +299,7 @@ func silhouettes() -> Array[Interpolateur.Pose]:
 ## Trace du vecteur courbe depuis la pose affichée, points (n, e) du plan dans des Vector2 (x = n, y = e) ; vide si
 ## le vecteur courbe est éteint, ou sans pose ni état.
 func trace_vecteur_courbe() -> PackedVector2Array:
-	if not _vecteur_courbe or _pose == null or _etat_joue == null:
+	if not _vecteur_courbe or _pose == null or not cinematique_connue(_etat_joue):
 		return PackedVector2Array()
 	return PredicteurEcdis.trace(_pose.n, _pose.e, _pose.cap_grille, _etat_joue.u, _etat_joue.v, _etat_joue.r,
 			DUREE_VECTEUR, PAS_VECTEUR_COURBE)
@@ -286,11 +312,13 @@ func recevoir_etat(etat: Protocole.Etat) -> void:
 	_etat_joue = null
 	for etat_navire in etat.navires:
 		if etat_navire.nom == _navire_joue:
-			_etat_joue = etat_navire
-		elif autres_navires:
+			_etat_joue = etat_navire if position_connue(etat_navire) else null
+		elif autres_navires and position_connue(etat_navire):
 			_autres.append(etat_navire)
 	redessiner = redessiner or not _autres.is_empty()
 	if _etat_joue != null:
+		if is_finite(_etat_joue.cap_vrai) and is_finite(_etat_joue.cap_grille):
+			_gamma = _etat_joue.convergence()
 		var position := Vector2(_etat_joue.n, _etat_joue.e)
 		if etat.heure < _heure_sillage or position.distance_to(_position_precedente) > SAUT_SILLAGE:
 			_sillage.clear()                     # 0.15.2 : nouvel exercice, ou navire déplacé par l'instructeur
@@ -312,6 +340,8 @@ func recevoir_etat(etat: Protocole.Etat) -> void:
 ## Pose interpolée du navire joué et son heure de simulation (s), à chaque image : la vue suit le navire
 ## si demandé ; rien n'est redessiné si le navire et les silhouettes bougent de moins de SEUIL_REDESSIN px.
 func poser_navire(pose: Interpolateur.Pose, heure := NAN) -> void:
+	if pose == null or not is_finite(pose.n) or not is_finite(pose.e) or not is_finite(pose.cap_grille):
+		return                                 # 0.16.0 : pose inconnue (instruments) : rien de posé
 	_pose = pose
 	_heure = heure
 	var point := Repere.point_carte(pose.n, pose.e)
@@ -728,7 +758,7 @@ func _dessiner_decor(c: CanvasItem, vue: Transform2D) -> void:
 		if avant == null:
 			continue
 		# Route vers les feux au relèvement vrai `direction` : on trace vers le large (direction opposée), en grille.
-		var grille := alignement.direction - (_etat_joue.convergence() if _etat_joue != null else 0.0)
+		var grille := alignement.direction - _gamma
 		var depart := Repere.point_carte(avant.n, avant.e)
 		var bout := Repere.point_carte(avant.n - LONGUEUR_ALIGNEMENT * cos(grille), avant.e - LONGUEUR_ALIGNEMENT * sin(grille))
 		c.draw_dashed_line(vue * depart, vue * bout, COULEUR_FEU, 1.2, 10.0)
@@ -854,7 +884,7 @@ func _dessiner_nord(c: CanvasItem) -> void:
 	var police := get_theme_default_font()
 	var lignes := PackedStringArray(["N grille"])
 	if _etat_joue != null:
-		var gamma := rad_to_deg(_etat_joue.convergence())
+		var gamma := rad_to_deg(_gamma)
 		lignes.append("γ %s%s°" % ["+" if gamma > 0.0005 else "", Unites.nombre(gamma, 3)])
 	if touche_suivi.is_empty():
 		lignes.append("Suivi du navire" if _suivi else "Vue libre")
@@ -917,6 +947,8 @@ func _dessiner_sillage(c: CanvasItem, vue: Transform2D, o: Vector2) -> void:
 
 ## Vecteur vitesse fond de DUREE_VECTEUR s, à l'écran (px), pour le cap grille dessiné.
 func _vecteur_fond_ecran(etat: Protocole.EtatNavire, cap_grille: float) -> Vector2:
+	if not is_finite(etat.u) or not is_finite(etat.v) or not is_finite(cap_grille):
+		return Vector2.ZERO                    # 0.16.0 : vitesses inconnues : pas de vecteur
 	var vitesse := Repere.vecteur_plan(etat.u, etat.v, cap_grille)
 	return Repere.point_carte(vitesse.x, vitesse.y) * DUREE_VECTEUR * _echelle
 
@@ -988,7 +1020,7 @@ func _points_coque(vue: Transform2D, description: Protocole.DescriptionNavire, n
 static func poses_silhouettes(pose: Interpolateur.Pose, etat: Protocole.EtatNavire, intervalle: float,
 		duree: float) -> Array[Interpolateur.Pose]:
 	var poses: Array[Interpolateur.Pose] = []
-	if pose == null or etat == null:
+	if pose == null or not cinematique_connue(etat):
 		return poses
 	for p in PredicteurEcdis.silhouettes(pose.n, pose.e, pose.cap_grille, etat.u, etat.v, etat.r, intervalle,
 			duree, SILHOUETTES_MAX):
@@ -1098,7 +1130,7 @@ func _dessiner_curseur(c: CanvasItem, vue: Transform2D, o: Vector2) -> void:
 	if distance * _echelle < 4.0:
 		return
 	c.draw_dashed_line(o, vue * cible, Color(Habillage.CURSEUR, 0.55), 1.0, 5.0)
-	var gamma := _etat_joue.convergence() if _etat_joue != null else 0.0
+	var gamma := _gamma                    # 0.16.0 : dernière convergence finie (instruments sans gyro)
 	var relevement := atan2(ecart.y, ecart.x) + gamma
 	var lignes := PackedStringArray([
 		"Rlv " + Unites.texte_cap(relevement) + " V",

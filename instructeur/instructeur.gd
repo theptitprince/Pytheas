@@ -40,12 +40,27 @@
 # adresse des cabines puis état de l'exercice à la largeur de leur texte tant qu'il y a la place, coupés sinon
 # (texte entier en infobulle) ; espacement ramené de 10 à 6 px.
 #
+# 0.16.0 (J9a, demandes d'ETDEL du 29/10/2026) :
+# - déroulé en quatre temps : (1) chargement en préparation (zone, navires, cabines, positions, conditions initiales,
+#   date et heure de début ; temps figé) ; (2) « Lancer l'exercice » ouvre l'exercice en pause, temps figé, pas encore
+#   déclenché (salle.declenche faux) : le bandeau dit « LANCÉ, EN ATTENTE » (du déclenchement), les cabines règlent
+#   instruments et commandes ; (3) « Déclencher » (message exercice declencher) ; (4) en direct : météo et courant à
+#   chaud, Pause et Reprendre pour débriefer, déplacement en pause. Un seul bouton d'exercice visible à la fois
+#   (Lancer, Déclencher, Pause ou Reprendre), selon l'état publié : jamais « Reprendre » avant le déclenchement.
+# - heure d'éclairage (deux horloges) : sous la date de début, heure de l'exercice (début + temps écoulé) et heure
+#   d'éclairage publiée (salle.eclairage, etat.eclairage) côte à côte ; réglage par une date ISO, ±1 h et ±10 min, fondu
+#   en s, retour à l'heure de l'exercice ; à tout moment (message eclairage).
+# - instruments en service par navire, réglés en préparation (cases GPS … AIS, navires[].instruments).
+# - fenêtres connectées groupées par cabine puis par PC (salle.fenetres), rôles et repère de la fenêtre aux commandes.
+#
 # Arguments (poste/arguments.gd) : --serveur, --port-tcp, --port-udp, --cle-fichier, --capture, --capture-apres,
 # --quitter-apres, --sans-reglages (impliqué par --capture : aucun réglage de l'utilisateur écrit dans user://),
 # --environnement-essai (essais : vent du 270° à 20 nd et courant portant au 090° à 1,5 nd, valeurs d'essai sans source,
 # envoyés à l'ouverture de la session ; accusé écrit sur la sortie standard) ; 0.15.1 : --meteo-essai (ciel à 7/8 et
 # pluie modérée) ; 0.15.2 : --exercice-essai=SUITE (lancer, pause, reprendre, arreter, deplacer, à leur instant : les
-# mêmes fonctions que les boutons et la carte ; une ligne « INSTRUCTEUR essai » par action, avec l'état affiché).
+# mêmes fonctions que les boutons et la carte ; une ligne « INSTRUCTEUR essai » par action, avec l'état affiché) ;
+# 0.16.0 : action declencher ; pause et reprendre demandent explicitement la pause ou la reprise (une reprise avant le
+# déclenchement déclenche le temps, règle du serveur).
 # Panneau d'environnement : vent, courant, visibilité et (0.15.1) météo visuelle (nuages, pluie).
 # Journal (sortie standard) : lignes préfixées par « INSTRUCTEUR ». Avec --quitter-apres S, ligne de bilan :
 #   INSTRUCTEUR bilan connecte=<true|false> etats=<n> zone=<true|false> navires=<true|false> dernier_pas=<n>
@@ -64,6 +79,22 @@ const Manoeuvre := preload("res://poste/manoeuvre.gd")
 const ReglagesLocaux := preload("res://socle/reglages_locaux.gd")
 const EchelleTexte := preload("res://socle/echelle_texte.gd")
 const BandeauSouple := preload("res://socle/bandeau_souple.gd")
+const CielCalcul := preload("res://socle/ciel.gd")
+
+## 0.16.0 : libellés courts des instruments (cases de la préparation) et des rôles de fenêtre (liste des fenêtres).
+const LIBELLES_INSTRUMENTS := {"gps": "GPS", "gyro": "Gyro", "magnetique": "Compas", "loch": "Loch",
+		"sondeur": "Sondeur", "anemometre": "Anémo", "clinometre": "Clino", "ais": "AIS"}
+const LIBELLES_FENETRES := {"tout_en_un": "Tout-en-un", "ecdis": "ECDIS", "conning": "Conning", "vue3d": "Vue 3D",
+		"radar": "Radar", "sondeur": "Sondeur", "feux": "Feux", "signaux": "Signaux", "vue": "Vue", "pilote": "Pilote",
+		"vue_conning": "Vue et conning", "gps": "GPS", "gyro": "Gyro", "magnetique": "Compas", "loch": "Loch",
+		"anemometre": "Anémo", "clinometre": "Clino", "ais": "AIS"}
+## 0.16.0 : états de l'exercice affichés (etat_affiche) ; pas de l'heure d'éclairage (s, boutons −1 h … +1 h).
+const HORS_LIGNE := "hors_ligne"
+const PREPARATION := "preparation"
+const LANCE := "lance"
+const EN_COURS := "en_cours"
+const EN_PAUSE := "pause"
+const PAS_ECLAIRAGE: Array[int] = [-3600, -600, 600, 3600]
 
 ## Cabines proposées à l'attribution (rang 0 : aucune, navire non joué).
 const CABINES: Array[String] = ["", "Cabine 1", "Cabine 2", "Cabine 3", "Cabine 4"]
@@ -133,8 +164,24 @@ var _aide_placement: Label
 var _debut: LineEdit
 var _bouton_debut: Button
 var _figes: VBoxContainer
-var _cabines: Label
+var _cabines: VBoxContainer                # 0.16.0 : fenêtres connectées, par cabine puis par PC
+var _colonne_panneau: VBoxContainer
+var _section_cabines: VBoxContainer        # titre et liste des fenêtres : sous les navires en préparation, au-dessus
+var _titre_navires: Label                  # pendant l'exercice (lancé compris)
 var _texte_notification: Label
+# 0.16.0 : déclenchement, heure d'éclairage, instruments en service du navire choisi.
+var _bouton_declencher: Button
+var _heure_exercice: Label
+var _heure_eclairage: Label
+var _saisie_eclairage: LineEdit
+var _bouton_eclairage: Button
+var _boutons_pas_eclairage: Array[Button] = []
+var _transition_eclairage: SpinBox
+var _bouton_eclairage_exercice: Button
+var _id_eclairage := -1
+var _eclairage_en_attente := false     # réglage envoyé : la saisie garde l'heure visée jusqu'à la salle qui suit l'accusé
+var _eclairage_accuse := false
+var _cases_instruments := {}           # instrument → CheckBox
 var _message_refus: Label                  # 0.13.2 : refus du serveur (second poste instructeur), sur la carte
 var _id_environnement_essai := -1
 var _id_meteo_essai := -1
@@ -270,9 +317,21 @@ func _construire() -> void:
 	_etat_exercice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_etat_exercice.custom_minimum_size = Vector2(PLANCHER_ETAT, 0.0)
 	ligne.add_child(_etat_exercice)
-	_bouton_lancer = _bouton("Lancer l'exercice", func() -> void: _commander(Protocole.ACTION_LANCER))
+	# 0.16.0 : un seul bouton d'exercice visible à la fois, selon l'état publié : Lancer (préparation), Déclencher
+	# (lancé, temps figé), Pause ou Reprendre (temps déclenché).
+	_bouton_lancer = _bouton("Lancer l'exercice", lancer)
+	_bouton_lancer.name = "BoutonLancer"
+	_bouton_lancer.tooltip_text = "Lancer l'exercice : il s'ouvre en pause, temps figé, jusqu'au déclenchement"
 	ligne.add_child(_bouton_lancer)
+	_bouton_declencher = _bouton("Déclencher", declencher)
+	_bouton_declencher.name = "BoutonDeclencher"
+	_bouton_declencher.theme_type_variation = &"BoutonPause"
+	_bouton_declencher.tooltip_text = "Déclencher le temps de l'exercice (cabines prêtes)"
+	_bouton_declencher.visible = false
+	ligne.add_child(_bouton_declencher)
 	_bouton_pause = _bouton("Pause", _basculer_pause)
+	_bouton_pause.name = "BoutonPause"
+	_bouton_pause.visible = false
 	ligne.add_child(_bouton_pause)
 	_accelerations = OptionButton.new()
 	_accelerations.focus_mode = Control.FOCUS_NONE
@@ -286,6 +345,7 @@ func _construire() -> void:
 	ligne.add_child(_bouton_arreter)
 	_heure = _etiquette("--:--:--")
 	_heure.add_theme_font_size_override("font_size", 20)
+	_heure.tooltip_text = "Temps de l'exercice écoulé depuis le début"
 	ligne.add_child(_heure)
 	_bouton_arreter_serveur = _bouton("Arrêter le serveur", demander_arret_serveur)
 	_bouton_arreter_serveur.tooltip_text = ("Arrêter le serveur de simulation (après confirmation). Fermer ce poste, lui, " +
@@ -381,7 +441,8 @@ func _construire() -> void:
 	colonne.add_child(_titre_scenario)
 	_construire_debut()
 
-	colonne.add_child(_titre("NAVIRES"))
+	_titre_navires = _titre("NAVIRES")
+	colonne.add_child(_titre_navires)
 	var ligne_ajout := HBoxContainer.new()
 	_modeles = _liste_deroulante()
 	ligne_ajout.add_child(_modeles)
@@ -415,6 +476,25 @@ func _construire() -> void:
 		_cabine.add_item("Aucune (non joué)" if cabine.is_empty() else cabine)
 	_cabine.item_selected.connect(func(_i: int) -> void: _changer_navire())
 	grille.add_child(_cabine)
+	# 0.16.0 : instruments en service du navire choisi (tous par défaut), réglés au chargement.
+	var titre_instruments := _etiquette("Instruments en service")
+	titre_instruments.theme_type_variation = &"Legende"
+	colonne.add_child(titre_instruments)
+	var grille_instruments := GridContainer.new()
+	grille_instruments.name = "Instruments"
+	grille_instruments.columns = 4
+	grille_instruments.add_theme_constant_override("h_separation", 4)
+	colonne.add_child(grille_instruments)
+	for instrument: String in Protocole.INSTRUMENTS:
+		var case := CheckBox.new()
+		case.name = "Instrument_" + instrument
+		case.text = LIBELLES_INSTRUMENTS.get(instrument, instrument)
+		case.focus_mode = Control.FOCUS_NONE
+		case.button_pressed = true
+		case.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		case.toggled.connect(func(_b: bool) -> void: _changer_instruments())
+		grille_instruments.add_child(case)
+		_cases_instruments[instrument] = case
 	_bouton_retirer = _bouton("Retirer le navire", retirer_navire)
 	colonne.add_child(_bouton_retirer)
 
@@ -445,16 +525,31 @@ func _construire() -> void:
 	colonne.add_child(_titre("NAVIRES FIGÉS"))
 	_figes = VBoxContainer.new()
 	colonne.add_child(_figes)
-	colonne.add_child(_titre("CABINES"))
-	_cabines = _etiquette("—")
-	_cabines.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	colonne.add_child(_cabines)
+	# 0.16.0 : fenêtres connectées par cabine et par PC ; la section passe au-dessus des navires pendant l'exercice.
+	_colonne_panneau = colonne
+	_section_cabines = VBoxContainer.new()
+	_section_cabines.name = "SectionCabines"
+	_section_cabines.add_theme_constant_override("separation", 6)
+	colonne.add_child(_section_cabines)
+	_section_cabines.add_child(_titre("CABINES ET FENÊTRES CONNECTÉES"))
+	_cabines = VBoxContainer.new()
+	_cabines.name = "Cabines"
+	_cabines.add_theme_constant_override("separation", 1)
+	_section_cabines.add_child(_cabines)
 
 
 ## Date et heure de début de l'exercice (demande d'ETDEL) : dans le panneau d'environnement, réglées pendant la
 ## préparation seulement (grisées pendant l'exercice : l'heure n'y change pas).
 func _construire_debut() -> void:
 	var colonne_env := environnement._contenu.get_child(0) as VBoxContainer
+	# 0.16.0 : colonne défilante (avec l'heure d'éclairage, elle dépasse sur un écran de moins de 900 px à 125 %).
+	var defilement := ScrollContainer.new()
+	defilement.name = "DefilementEnvironnement"
+	defilement.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	environnement._contenu.remove_child(colonne_env)
+	environnement._contenu.add_child(defilement)
+	colonne_env.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	defilement.add_child(colonne_env)
 	colonne_env.add_child(_titre("DÉBUT DE L'EXERCICE (UTC)"))
 	var ligne_debut := HBoxContainer.new()
 	_debut = LineEdit.new()
@@ -465,11 +560,69 @@ func _construire_debut() -> void:
 	_bouton_debut = _bouton("Appliquer", _changer_debut)
 	ligne_debut.add_child(_bouton_debut)
 	colonne_env.add_child(ligne_debut)
-	var legende := _etiquette("Date et heure UTC, ISO 8601 ; réglées avant le lancement, fixes pendant l'exercice")
-	legende.theme_type_variation = &"Legende"
-	legende.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	legende.custom_minimum_size = Vector2(Manoeuvre.LARGEUR_CONTENU - 30.0, 0.0)
-	colonne_env.add_child(legende)
+	# 0.16.0 : légende retirée (place de l'heure d'éclairage) ; elle reste en infobulle.
+	_debut.tooltip_text = "Date et heure UTC, ISO 8601 ; réglées avant le lancement, fixes pendant l'exercice"
+	_construire_eclairage(colonne_env)
+
+
+## 0.16.0 (ETDEL, deux horloges) : heure de l'exercice et heure d'éclairage côte à côte, réglage de l'heure d'éclairage
+## (date ISO, ±1 h, ±10 min, fondu, retour à l'heure de l'exercice), à tout moment.
+func _construire_eclairage(colonne_env: VBoxContainer) -> void:
+	colonne_env.add_child(_titre("HEURE D'ÉCLAIRAGE (UTC)"))
+	var heures := GridContainer.new()
+	heures.name = "Heures"
+	heures.columns = 2
+	heures.add_theme_constant_override("h_separation", 8)
+	colonne_env.add_child(heures)
+	var nom_exercice := _etiquette("Exercice")
+	nom_exercice.theme_type_variation = &"Legende"
+	heures.add_child(nom_exercice)
+	_heure_exercice = _etiquette("—")
+	_heure_exercice.name = "HeureExercice"
+	_heure_exercice.tooltip_text = "Heure de l'exercice : début + temps écoulé (GPS, marées)"
+	heures.add_child(_heure_exercice)
+	var nom_eclairage := _etiquette("Éclairage")
+	nom_eclairage.theme_type_variation = &"Legende"
+	heures.add_child(nom_eclairage)
+	_heure_eclairage = _etiquette("—")
+	_heure_eclairage.name = "HeureEclairage"
+	_heure_eclairage.tooltip_text = "Heure d'éclairage publiée : soleil, nuit et feux à terre des vues"
+	heures.add_child(_heure_eclairage)
+	var ligne_saisie := HBoxContainer.new()
+	_saisie_eclairage = LineEdit.new()
+	_saisie_eclairage.name = "SaisieEclairage"
+	_saisie_eclairage.placeholder_text = "2026-06-21T21:00:00Z"
+	_saisie_eclairage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_saisie_eclairage.text_submitted.connect(func(_t: String) -> void: appliquer_saisie_eclairage())
+	ligne_saisie.add_child(_saisie_eclairage)
+	_bouton_eclairage = _bouton("Appliquer", appliquer_saisie_eclairage)
+	ligne_saisie.add_child(_bouton_eclairage)
+	colonne_env.add_child(ligne_saisie)
+	var ligne_pas := HBoxContainer.new()
+	ligne_pas.add_theme_constant_override("separation", 4)
+	for pas in PAS_ECLAIRAGE:
+		var signe := "+" if pas > 0 else "−"
+		var texte := ("%s%d h" % [signe, roundi(absf(pas) / 3600.0)]) if absi(pas) >= 3600 \
+				else ("%s%d min" % [signe, roundi(absf(pas) / 60.0)])
+		var bouton := _bouton(texte, decaler_eclairage.bind(float(pas)))
+		bouton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ligne_pas.add_child(bouton)
+		_boutons_pas_eclairage.append(bouton)
+	colonne_env.add_child(ligne_pas)
+	var ligne_fondu := HBoxContainer.new()
+	var nom_fondu := _etiquette("Fondu (s)")
+	nom_fondu.theme_type_variation = &"Legende"
+	ligne_fondu.add_child(nom_fondu)
+	_transition_eclairage = _spin(0.0, Protocole.TRANSITION_ECLAIRAGE_MAX, 1.0)
+	_transition_eclairage.name = "TransitionEclairage"
+	_transition_eclairage.value = Protocole.TRANSITION_ECLAIRAGE_DEFAUT
+	_transition_eclairage.tooltip_text = "Durée du passage des vues à la nouvelle heure d'éclairage"
+	ligne_fondu.add_child(_transition_eclairage)
+	_bouton_eclairage_exercice = _bouton("= Exercice", revenir_heure_exercice)
+	_bouton_eclairage_exercice.name = "BoutonEclairageExercice"
+	_bouton_eclairage_exercice.tooltip_text = "Revenir à l'heure de l'exercice"
+	ligne_fondu.add_child(_bouton_eclairage_exercice)
+	colonne_env.add_child(ligne_fondu)
 
 
 ## Liste déroulante qui tient dans le panneau : texte coupé, largeur indépendante des éléments.
@@ -553,6 +706,7 @@ func _sur_etat(etat: Protocole.Etat) -> void:
 	_heure.text = Unites.texte_heure(etat.heure)
 	_rafraichir_figes()
 	_rafraichir_boutons()
+	_rafraichir_heures()
 
 
 ## Salle reçue : la préparation du serveur fait foi (copie de travail remplacée), listes et contrôles remplis.
@@ -561,11 +715,16 @@ func _sur_salle(nouvelle: Protocole.Salle) -> void:
 	preparation = preparation_depuis_salle(nouvelle)
 	if nouvelle.preparation.navire(navire_choisi) == null:
 		navire_choisi = nouvelle.preparation.navires[0].nom if not nouvelle.preparation.navires.is_empty() else ""
+	if _eclairage_accuse:                       # 0.16.0 : salle qui suit l'accusé du réglage : elle fait foi
+		_eclairage_accuse = false
+		_eclairage_en_attente = false
 	_rafraichir()
 
 
 func _sur_accuse(accuse: Protocole.Accuse) -> void:
 	environnement.recevoir_accuse(accuse)
+	if accuse.id == _id_eclairage and _id_eclairage >= 0:
+		_eclairage_accuse = true
 	if accuse.id == _id_deplacement and _id_deplacement >= 0:
 		print("INSTRUCTEUR déplacement accusé (id %d)" % accuse.id)
 		notifier("« %s » déplacé" % navire_choisi)
@@ -579,6 +738,9 @@ func _sur_accuse(accuse: Protocole.Accuse) -> void:
 
 func _sur_erreur(erreur: Protocole.ErreurServeur) -> void:
 	environnement.recevoir_erreur(erreur)
+	if erreur.id == _id_eclairage and _id_eclairage >= 0:
+		_eclairage_en_attente = false
+		_eclairage_accuse = false
 	notifier("Refusé par le serveur : " + erreur.message)
 	print("INSTRUCTEUR refusé par le serveur : " + erreur.message)
 
@@ -591,12 +753,21 @@ static func preparation_depuis_salle(s: Protocole.Salle) -> Dictionary:
 	var navires := []
 	for nv in p.navires:
 		navires.append({"nom": nv.nom, "modele": nv.modele, "titre": nv.titre, "cabine": nv.cabine, "n": nv.n,
-				"e": nv.e, "cap": nv.cap, "vitesse": nv.vitesse})
+				"e": nv.e, "cap": nv.cap, "vitesse": nv.vitesse, "instruments": instruments_ordonnes(nv.instruments)})
 	var reglages := p.environnement
 	return {"nom": p.nom, "titre": p.titre, "zone": p.zone, "debut": p.debut,
 			"environnement": {"vent": reglages.vent.message(), "courant": reglages.courant.message(),
 					"visibilite": reglages.visibilite, "nuages": reglages.nuages, "pluie": reglages.pluie},
 			"navires": navires}
+
+
+## 0.16.0 : instruments en service dans l'ordre de Protocole.INSTRUMENTS (noms inconnus écartés), en Array (JSON).
+static func instruments_ordonnes(liste: Variant) -> Array:
+	var ordonnes := []
+	for instrument: String in Protocole.INSTRUMENTS:
+		if instrument in liste:
+			ordonnes.append(instrument)
+	return ordonnes
 
 
 ## Vrai si la préparation peut être changée : session établie, salle reçue, exercice en préparation.
@@ -658,7 +829,7 @@ func ajouter_navire(modele := "") -> String:
 	var centre := carte.centre_plan()
 	var nom := nom_libre(modele)
 	(preparation["navires"] as Array).append({"nom": nom, "modele": modele, "titre": titre, "cabine": cabine_libre(),
-			"n": centre.x, "e": centre.y, "cap": 0.0, "vitesse": 0.0})
+			"n": centre.x, "e": centre.y, "cap": 0.0, "vitesse": 0.0, "instruments": instruments_ordonnes(Protocole.INSTRUMENTS)})
 	navire_choisi = nom
 	envoyer_preparation()
 	_rafraichir()
@@ -754,7 +925,7 @@ static func lire_actions_essai(texte: String) -> Array[Dictionary]:
 			return vide
 		var champs := parties[0].split(":")
 		var action := champs[0]
-		if not action in ["lancer", "pause", "reprendre", "arreter", "deplacer"]:
+		if not action in ["lancer", "declencher", "pause", "reprendre", "arreter", "deplacer"]:
 			return vide
 		if action == "deplacer" and not (champs.size() in [5, 6]):
 			return vide
@@ -767,14 +938,17 @@ static func lire_actions_essai(texte: String) -> Array[Dictionary]:
 
 ## Une action de --exercice-essai, faite par les mêmes fonctions que les boutons et la carte.
 func executer_action_essai(action: Dictionary) -> void:
-	var avant := "%s ; bouton %s" % [_etat_exercice.text, _bouton_pause.text]
+	var avant := "%s ; bouton %s" % [_etat_exercice.text, texte_bouton_exercice()]
 	match str(action["action"]):
 		"lancer":
-			_commander(Protocole.ACTION_LANCER)
+			lancer()
+		"declencher":
+			declencher()
 		"arreter":
 			_commander(Protocole.ACTION_ARRETER)
 		"pause", "reprendre":
-			_basculer_pause()
+			# 0.16.0 : explicites (une reprise avant le déclenchement déclenche le temps : règle du serveur).
+			client.regler_simulation(str(action["action"]) == "pause")
 		"deplacer":
 			var p: Array = action["parametres"]
 			choisir_navire(str(p[0]))
@@ -784,6 +958,23 @@ func executer_action_essai(action: Dictionary) -> void:
 	print("INSTRUCTEUR essai : %s %s à %.1f s (avant : %s ; dernier exercice %d, dernier pas %d)" % [action["action"],
 			":".join(PackedStringArray(action["parametres"])), (Time.get_ticks_msec() - _debut_ms) / 1000.0, avant,
 			client.dernier_exercice, client.dernier_pas])
+
+
+## 0.16.0 : instruments en service du navire choisi, depuis ses cases (préparation seulement).
+func _changer_instruments() -> void:
+	if _maj_en_cours or not preparation_modifiable():
+		return
+	var nv := navire_prepare(navire_choisi)
+	if nv.is_empty():
+		return
+	var en_service := []
+	for instrument: String in Protocole.INSTRUMENTS:
+		if (_cases_instruments[instrument] as CheckBox).button_pressed:
+			en_service.append(instrument)
+	nv["instruments"] = en_service
+	print("INSTRUCTEUR instruments de %s : %s" % [navire_choisi, ", ".join(PackedStringArray(en_service))])
+	envoyer_preparation()
+	_rafraichir()
 
 
 ## Cap, vitesse et cabine du navire choisi, depuis les contrôles.
@@ -863,9 +1054,44 @@ func _sur_fin(motif: String) -> void:
 
 # --- Exercice ---------------------------------------------------------------------------------------------
 
-func _commander(action: String) -> void:
-	if client.commander_exercice(action) >= 0:
+func _commander(action: String) -> int:
+	var id := client.commander_exercice(action)
+	if id >= 0:
 		print("INSTRUCTEUR exercice : %s" % action)
+	return id
+
+
+## « Lancer l'exercice » : l'exercice s'ouvre en pause, temps figé, pas encore déclenché (0.16.0) ; rend l'id, ou −1.
+func lancer() -> int:
+	return _commander(Protocole.ACTION_LANCER)
+
+
+## 0.16.0 : « Déclencher » : le temps de l'exercice lancé part ; rend l'id, ou −1 (exercice non lancé ou déjà
+## déclenché : rien n'est envoyé).
+func declencher() -> int:
+	if etat_affiche() != LANCE:
+		return -1
+	return _commander(Protocole.ACTION_DECLENCHER)
+
+
+## 0.16.0 : état de l'exercice affiché, d'après la salle et le dernier état publiés : HORS_LIGNE, PREPARATION, LANCE
+## (lancé en pause, temps pas encore déclenché : salle.declenche faux), EN_COURS ou EN_PAUSE (temps déclenché).
+func etat_affiche() -> String:
+	if client == null or not client.session_etablie() or salle == null:
+		return HORS_LIGNE
+	if not salle.en_cours():
+		return PREPARATION
+	if not salle.declenche:
+		return LANCE
+	return EN_PAUSE if dernier_etat != null and dernier_etat.pause else EN_COURS
+
+
+## Texte du bouton d'exercice visible (Lancer, Déclencher, Pause ou Reprendre), pour le journal des essais.
+func texte_bouton_exercice() -> String:
+	for bouton: Button in [_bouton_lancer, _bouton_declencher, _bouton_pause]:
+		if bouton.visible:
+			return bouton.text
+	return ""
 
 
 func _basculer_pause() -> void:
@@ -877,6 +1103,102 @@ func _choisir_acceleration(indice: int) -> void:
 	if _maj_en_cours:
 		return
 	client.regler_simulation(null, ACCELERATIONS[indice])
+
+
+# --- Heure d'éclairage (0.16.0) ---------------------------------------------------------------------------------
+
+## Vrai si l'heure d'éclairage peut être réglée : session établie, salle reçue (préparation, pause ou en direct).
+func eclairage_reglable() -> bool:
+	return client != null and client.session_etablie() and salle != null
+
+
+## Secondes Unix de l'heure de l'exercice : début de la préparation publiée + temps écoulé du dernier état ; NAN sans
+## salle ou si le début est illisible.
+func heure_exercice_unix() -> float:
+	if salle == null:
+		return NAN
+	var debut := CielCalcul.secondes_unix(salle.preparation.debut)
+	return debut + (dernier_etat.heure if dernier_etat != null else 0.0)
+
+
+## Décalage publié de l'heure d'éclairage sur l'heure de l'exercice (s) : salle.eclairage (decalage, sinon heure
+## rapportée à l'heure de l'exercice), puis etat.eclairage ; 0 : heure de l'exercice.
+func decalage_eclairage() -> float:
+	if salle != null and not salle.eclairage.is_empty():
+		if salle.eclairage.has("decalage") and salle.eclairage["decalage"] != null:
+			return float(salle.eclairage["decalage"])
+		var heure := CielCalcul.secondes_unix(str(salle.eclairage.get("heure", "")))
+		var exercice := heure_exercice_unix()
+		if is_finite(heure) and is_finite(exercice):
+			return heure - exercice
+	if dernier_etat != null and dernier_etat.eclairage_changement > 0:
+		return dernier_etat.eclairage_decalage
+	return 0.0
+
+
+## Secondes Unix de l'heure d'éclairage publiée (heure de l'exercice + décalage) ; NAN sans salle.
+func heure_eclairage_unix() -> float:
+	return heure_exercice_unix() + decalage_eclairage()
+
+
+## « 2026-06-21T21:00:00Z » (secondes Unix, UTC, à la seconde) ; "" si NAN.
+static func texte_iso(secondes: float) -> String:
+	if not is_finite(secondes):
+		return ""
+	var d := Time.get_datetime_dict_from_unix_time(floori(secondes))
+	return "%04d-%02d-%02dT%02d:%02d:%02dZ" % [d["year"], d["month"], d["day"], d["hour"], d["minute"], d["second"]]
+
+
+## « 21/06/2026 21:00:00 » (secondes Unix, UTC) ; « — » si NAN.
+static func texte_date_heure(secondes: float) -> String:
+	if not is_finite(secondes):
+		return "—"
+	var d := Time.get_datetime_dict_from_unix_time(floori(secondes))
+	return "%02d/%02d/%04d %02d:%02d:%02d" % [d["day"], d["month"], d["year"], d["hour"], d["minute"], d["second"]]
+
+
+## Règle l'heure d'éclairage à `secondes` (Unix, UTC ; NAN : retour à l'heure de l'exercice), fondu du panneau ; rend
+## l'id du message, ou −1.
+func regler_eclairage(secondes: float) -> int:
+	if not eclairage_reglable():
+		return -1
+	var texte := texte_iso(secondes)
+	var id := client.regler_eclairage(texte, _transition_eclairage.value)
+	if id < 0:
+		return -1
+	_id_eclairage = id
+	_eclairage_en_attente = true
+	_eclairage_accuse = false
+	if not texte.is_empty():
+		_saisie_eclairage.text = texte
+	print("INSTRUCTEUR heure d'éclairage (id %d) : %s, fondu %s s" % [id,
+			texte if not texte.is_empty() else "heure de l'exercice", Unites.nombre(_transition_eclairage.value, 0)])
+	return id
+
+
+## Boutons ±1 h, ±10 min : heure visée (saisie, sinon heure d'éclairage publiée) décalée de `secondes`.
+func decaler_eclairage(secondes: float) -> int:
+	var base := CielCalcul.secondes_unix(_saisie_eclairage.text)
+	if not is_finite(base):
+		base = heure_eclairage_unix()
+	if not is_finite(base):
+		return -1
+	return regler_eclairage(base + secondes)
+
+
+## « Appliquer » (ou Entrée) : date et heure saisies (ISO 8601 avec fuseau).
+func appliquer_saisie_eclairage() -> int:
+	var heure := CielCalcul.secondes_unix(_saisie_eclairage.text)
+	if not is_finite(heure):
+		notifier("Heure d'éclairage : date et heure ISO 8601 avec fuseau (2026-06-21T21:00:00Z)")
+		return -1
+	_saisie_eclairage.release_focus()
+	return regler_eclairage(heure)
+
+
+## « = Exercice » : retour à l'heure de l'exercice.
+func revenir_heure_exercice() -> int:
+	return regler_eclairage(NAN)
 
 
 ## Libère un navire figé.
@@ -914,10 +1236,14 @@ func _rafraichir() -> void:
 	_liste_navires.clear()
 	for nv: Dictionary in preparation.get("navires", []):
 		var cabine := str(nv["cabine"])
-		_liste_navires.add_item("%s — %s%s  ·  %03d°  %s nd" % [nv["nom"], nv["titre"],
+		var hors_service := instruments_hors_service(nv.get("instruments", Protocole.INSTRUMENTS))
+		_liste_navires.add_item("%s — %s%s  ·  %03d°  %s nd%s" % [nv["nom"], nv["titre"],
 				"  [%s]" % cabine if not cabine.is_empty() else "  [non joué]",
 				roundi(rad_to_deg(float(nv["cap"]))) % 360,
-				Unites.nombre(float(nv["vitesse"]) / Unites.METRES_PAR_SECONDE_PAR_NOEUD, 1)])
+				Unites.nombre(float(nv["vitesse"]) / Unites.METRES_PAR_SECONDE_PAR_NOEUD, 1),
+				"  ·  sans " + ", ".join(hors_service) if not hors_service.is_empty() else ""])
+		_liste_navires.set_item_tooltip(_liste_navires.item_count - 1, _liste_navires.get_item_text(
+				_liste_navires.item_count - 1))
 		if nv["nom"] == navire_choisi:
 			_liste_navires.select(_liste_navires.item_count - 1)
 	var choisi := navire_prepare(navire_choisi)
@@ -925,33 +1251,187 @@ func _rafraichir() -> void:
 		_cap.value = fposmod(roundf(rad_to_deg(float(choisi["cap"]))), 360.0)
 		_vitesse.value = float(choisi["vitesse"]) / Unites.METRES_PAR_SECONDE_PAR_NOEUD
 		_cabine.select(maxi(CABINES.find(str(choisi["cabine"])), 0))
+	var en_service: Variant = choisi.get("instruments", Protocole.INSTRUMENTS)
+	for instrument: String in Protocole.INSTRUMENTS:
+		(_cases_instruments[instrument] as CheckBox).set_pressed_no_signal(instrument in en_service)
 	carte.navire_choisi = navire_choisi
 	for controle: Control in [_zones, _scenarios, _bouton_charger, _modeles, _bouton_ajouter, _cap, _vitesse,
 			_cabine, _bouton_retirer, _debut, _bouton_debut]:
 		_activer(controle, modifiable)
+	for case: CheckBox in _cases_instruments.values():
+		_activer(case, modifiable and not choisi.is_empty())
 	_activer(_bouton_enregistrer, salle != null and client.session_etablie())
 	_activer(_bouton_arreter_serveur, client.session_etablie())
-	# Cabines.
-	var lignes := PackedStringArray()
-	if salle != null:
-		for c in salle.cabines:
-			lignes.append("%s : %s — %d fenêtre(s) connectée(s)" % [c.cabine, c.navire, c.fenetres])
-	_cabines.text = "\n".join(lignes) if not lignes.is_empty() else "Aucun navire attribué à une cabine."
+	_rafraichir_cabines()
 	_maj_en_cours = false
 	_rafraichir_boutons()
 	_rafraichir_figes()
+	_rafraichir_heures()
+
+
+## 0.16.0 : libellés courts des instruments retirés du service (ordre de Protocole.INSTRUMENTS).
+static func instruments_hors_service(en_service: Variant) -> PackedStringArray:
+	var retires := PackedStringArray()
+	for instrument: String in Protocole.INSTRUMENTS:
+		if not instrument in en_service:
+			retires.append(LIBELLES_INSTRUMENTS[instrument])
+	return retires
+
+
+## 0.16.0 : heures de l'exercice et d'éclairage, réglages de l'heure d'éclairage (actifs à tout moment en session).
+func _rafraichir_heures() -> void:
+	if _heure_exercice == null:
+		return
+	var exercice := heure_exercice_unix()
+	var decalage := decalage_eclairage()
+	_heure_exercice.text = texte_date_heure(exercice)
+	_heure_eclairage.text = texte_date_heure(exercice + decalage)
+	var change := is_finite(decalage) and absf(decalage) >= 0.5
+	if change:
+		_heure_eclairage.add_theme_color_override("font_color", Habillage.AVERTISSEMENT)
+	else:
+		_heure_eclairage.remove_theme_color_override("font_color")
+	if not _saisie_eclairage.has_focus() and not _eclairage_en_attente:
+		_saisie_eclairage.text = texte_iso(exercice + decalage)
+	var reglable := eclairage_reglable() and is_finite(exercice)
+	for controle: Control in [_saisie_eclairage, _bouton_eclairage, _transition_eclairage]:
+		_activer(controle, reglable)
+	for bouton in _boutons_pas_eclairage:
+		_activer(bouton, reglable)
+	_activer(_bouton_eclairage_exercice, reglable and change)
+
+
+## 0.16.0 : fenêtres de cabine connectées (salle.fenetres) groupées par cabine puis par PC : tableau de {"cabine",
+## "navire", "postes"} ; "postes" : tableau de {"poste", "adresse", "fenetres"} (fenêtres de ce PC, par numéro). Cabines
+## dans l'ordre de salle.cabines (celles sans fenêtre comprises), puis les autres cabines des fenêtres dans leur ordre
+## d'arrivée, puis les fenêtres sans cabine (cabine "" : navire non attribué ou pas encore choisi).
+static func fenetres_par_cabine(s: Protocole.Salle) -> Array[Dictionary]:
+	var groupes: Array[Dictionary] = []
+	if s == null:
+		return groupes
+	var index := {}
+	for c in s.cabines:
+		if not index.has(c.cabine):
+			index[c.cabine] = groupes.size()
+			groupes.append({"cabine": c.cabine, "navire": c.navire, "postes": []})
+	for passe in 2:                             # cabines nommées d'abord, fenêtres sans cabine ensuite
+		for rang in s.fenetres.size():
+			var f: Dictionary = s.fenetres[rang]
+			var cabine := str(f.get("cabine", ""))
+			if cabine.is_empty() != (passe == 1):
+				continue
+			if not index.has(cabine):
+				index[cabine] = groupes.size()
+				groupes.append({"cabine": cabine, "navire": str(f.get("navire", "")), "postes": []})
+			var postes: Array = groupes[index[cabine]]["postes"]
+			var poste := str(f.get("poste", ""))
+			var adresse := str(f.get("adresse", ""))
+			var cle := poste if not poste.is_empty() else "@" + adresse
+			var groupe_pc: Dictionary = {}
+			for p: Dictionary in postes:
+				if p["cle"] == cle:
+					groupe_pc = p
+			if groupe_pc.is_empty():
+				groupe_pc = {"cle": cle, "poste": poste, "adresse": adresse, "fenetres": []}
+				postes.append(groupe_pc)
+			var fenetre := f.duplicate()
+			fenetre["rang"] = rang
+			(groupe_pc["fenetres"] as Array).append(fenetre)
+	for groupe in groupes:
+		for p: Dictionary in groupe["postes"]:
+			(p["fenetres"] as Array).sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+				var na := int(a.get("numero", 1))
+				var nb := int(b.get("numero", 1))
+				return na < nb or (na == nb and int(a["rang"]) < int(b["rang"])))
+	return groupes
+
+
+## Rôles d'une fenêtre en clair (« conning,sondeur » → « Conning, Sondeur »).
+static func texte_roles(fenetre: String) -> String:
+	var roles := PackedStringArray()
+	for role in fenetre.split(Protocole.SEPARATEUR_FENETRES, false):
+		roles.append(str(LIBELLES_FENETRES.get(role.strip_edges(), role.strip_edges())))
+	return ", ".join(roles) if not roles.is_empty() else "—"
+
+
+## Nom d'un PC de la liste des fenêtres : « PC passerelle-1 · 192.168.1.21 », « PC 192.168.1.21 », « PC inconnu ».
+static func texte_poste(poste: String, adresse: String) -> String:
+	if poste.is_empty():
+		return "PC " + adresse if not adresse.is_empty() else "PC inconnu"
+	return "PC %s · %s" % [poste, adresse] if not adresse.is_empty() else "PC " + poste
+
+
+## Liste des fenêtres connectées, par cabine puis par PC (reconstruite seulement quand elle change).
+func _rafraichir_cabines() -> void:
+	var groupes := fenetres_par_cabine(salle)
+	var signature := var_to_str(groupes)
+	if _cabines.get_meta("signature", "-") == signature:
+		return
+	_cabines.set_meta("signature", signature)
+	for enfant in _cabines.get_children():
+		_cabines.remove_child(enfant)
+		enfant.queue_free()
+	if groupes.is_empty():
+		var vide := _etiquette("Aucune cabine ni fenêtre connectée.")
+		vide.theme_type_variation = &"Legende"
+		_cabines.add_child(vide)
+		return
+	for groupe in groupes:
+		var cabine := str(groupe["cabine"])
+		var navire := str(groupe["navire"])
+		var nombre := 0
+		for p: Dictionary in groupe["postes"]:
+			nombre += (p["fenetres"] as Array).size()
+		var entete := _etiquette("%s%s" % [cabine if not cabine.is_empty() else "Sans cabine",
+				(" — " + navire) if not navire.is_empty() else ""])
+		entete.add_theme_color_override("font_color", Habillage.TEXTE_FORT)
+		_cabines.add_child(entete)
+		if nombre == 0:
+			var aucune := _etiquette("    aucune fenêtre connectée")
+			aucune.theme_type_variation = &"Legende"
+			_cabines.add_child(aucune)
+			continue
+		for p: Dictionary in groupe["postes"]:
+			var pc := _etiquette("    " + texte_poste(str(p["poste"]), str(p["adresse"])))
+			pc.add_theme_color_override("font_color", Habillage.ACCENT)
+			_cabines.add_child(pc)
+			for f: Dictionary in p["fenetres"]:
+				# Repère de la fenêtre aux commandes : pastille verte à gauche, ligne en vert.
+				var commande := bool(f.get("commande", false))
+				var ligne := HBoxContainer.new()
+				ligne.add_theme_constant_override("separation", 4)
+				var repere := _etiquette("●" if commande else "")
+				repere.custom_minimum_size = Vector2(44.0, 0.0)
+				repere.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+				ligne.add_child(repere)
+				var texte := _etiquette("%d · %s%s" % [int(f.get("numero", 1)), texte_roles(str(f.get("fenetre", ""))),
+						" — aux commandes" if commande else ""])
+				texte.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				texte.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				texte.tooltip_text = "Fenêtre %s" % str(f.get("id", ""))
+				ligne.add_child(texte)
+				if commande:
+					repere.name = "AuxCommandes"
+					for etiquette: Label in [repere, texte]:
+						etiquette.add_theme_color_override("font_color", Habillage.SUCCES)
+				_cabines.add_child(ligne)
 
 
 func _rafraichir_boutons() -> void:
 	var etablie := client != null and client.session_etablie() and salle != null
 	var en_cours := etablie and salle.en_cours()
-	var pause := dernier_etat != null and dernier_etat.pause
-	_bouton_lancer.disabled = not etablie or en_cours or (preparation.get("navires", []) as Array).is_empty()
+	# 0.16.0 : un seul bouton d'exercice visible, celui de l'action possible dans l'état publié.
+	var affiche := etat_affiche()
+	_bouton_lancer.visible = affiche == HORS_LIGNE or affiche == PREPARATION
+	_bouton_lancer.disabled = affiche != PREPARATION or (preparation.get("navires", []) as Array).is_empty()
+	_bouton_declencher.visible = affiche == LANCE
+	_bouton_pause.visible = affiche == EN_COURS or affiche == EN_PAUSE
 	_bouton_arreter.disabled = not en_cours
-	_bouton_pause.disabled = not en_cours
-	_bouton_pause.text = "Reprendre" if en_cours and pause else "Pause"
-	_bouton_pause.theme_type_variation = &"BoutonPause" if en_cours and pause else &""
+	_bouton_pause.disabled = not _bouton_pause.visible
+	_bouton_pause.text = "Reprendre" if affiche == EN_PAUSE else "Pause"
+	_bouton_pause.theme_type_variation = &"BoutonPause" if affiche == EN_PAUSE else &""
 	_accelerations.disabled = not en_cours
+	_placer_section_cabines(en_cours)
 	if dernier_etat != null:
 		var indice := ACCELERATIONS.find(dernier_etat.acceleration)
 		if indice >= 0 and _accelerations.selected != indice:
@@ -960,9 +1440,8 @@ func _rafraichir_boutons() -> void:
 			_maj_en_cours = false
 	var texte := "Hors ligne"
 	if etablie:
-		texte = "EN COURS" if en_cours else "EN PRÉPARATION"
-		if en_cours and pause:
-			texte = "EN PAUSE"
+		texte = {PREPARATION: "EN PRÉPARATION", LANCE: "LANCÉ, EN ATTENTE", EN_COURS: "EN COURS",
+				EN_PAUSE: "EN PAUSE"}.get(affiche, "")
 		texte += " — " + str(preparation.get("titre", ""))
 	_etat_exercice.text = texte
 	_etat_exercice.tooltip_text = texte
@@ -975,6 +1454,9 @@ func _rafraichir_boutons() -> void:
 		_activer(controle, deplacement)
 	if preparation_modifiable():
 		_aide_placement.text = "Clic gauche sur la carte : place le navire choisi."
+	elif deplacement and affiche == LANCE:
+		_aide_placement.text = ("Exercice lancé, temps figé : clic gauche sur la carte : déplace le navire choisi " +
+				"(ci-dessous) ; Déclencher pour faire partir le temps.")
 	elif deplacement:
 		_aide_placement.text = "Exercice en pause : clic gauche sur la carte : déplace le navire choisi (ci-dessous)."
 	else:
@@ -983,6 +1465,15 @@ func _rafraichir_boutons() -> void:
 	_aide_deplacement.text = ("Clic gauche sur la carte : le navire choisi y est déplacé, au cap et à la vitesse " +
 			"ci-dessous ; les ordres de sa cabine ne changent pas ; un navire figé est libéré (ordres remis à zéro)."
 			if deplacement else "Exercice en pause seulement (bouton Pause), n'importe quel navire, figé compris.")
+
+
+## 0.16.0 : section des cabines et fenêtres juste au-dessus des navires pendant l'exercice, en dernier sinon.
+func _placer_section_cabines(en_cours: bool) -> void:
+	var rang := _titre_navires.get_index() if en_cours else _colonne_panneau.get_child_count() - 1
+	if en_cours and _section_cabines.get_index() < rang:
+		rang -= 1
+	if _section_cabines.get_index() != rang:
+		_colonne_panneau.move_child(_section_cabines, rang)
 
 
 func _rafraichir_figes() -> void:
@@ -1099,7 +1590,7 @@ func _quitter() -> void:
 	_quitte = true
 	if not arguments.exercice_essai.is_empty():
 		print("INSTRUCTEUR état affiché : %s ; bouton %s ; dernier exercice %d, dernier pas %d" % [_etat_exercice.text,
-				_bouton_pause.text, client.dernier_exercice, client.dernier_pas])
+				texte_bouton_exercice(), client.dernier_exercice, client.dernier_pas])
 	print("INSTRUCTEUR bilan connecte=%s etats=%d zone=%s navires=%s dernier_pas=%d erreurs=%d salle=%s" % [
 			str(client.session_etablie()), client.etats_recus, str(client.zone != null), str(client.navires != null),
 			client.dernier_pas, client.erreurs, str(salle != null)])

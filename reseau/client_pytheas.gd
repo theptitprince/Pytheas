@@ -26,6 +26,21 @@
 # alarme (acquitter) et reçoit les acquittements de son navire (etat_acquittements) ; écran d'accueil d'une cabine : bonjour sans navire
 # (sans_navire), puis navire et rôle de la fenêtre par le message cabine. Un refus (fenêtre tout-en-un exclusive, poste
 # instructeur déjà connecté) ferme la session avec son motif (dernier_echec), que le poste affiche.
+# 0.16.0 (J9a, flux selon le rôle de la fenêtre, « on joue le vrai ») : le bonjour porte l'identité de la fenêtre
+# (poste_fenetre : nom du PC ; numero_fenetre : rang sur ce PC) ; le serveur envoie sur la même socket UDP
+#   - etat (vérité : tout-en-un, instructeur, mode labo) → etat_recu, Etat.flux == Protocole.ETAT ;
+#   - monde (fenêtres de vue) → etat_recu, Etat.flux == Protocole.MONDE (tous les navires, pose et mouvement) ;
+#   - instruments (autres fenêtres de cabine) → etat_recu, Etat.flux == Protocole.INSTRUMENTS_FLUX, un seul EtatNavire,
+#     celui de la cabine, assemblé ici (assembler_mesures) : état des commandes du message instruments, mesures des
+#     instruments en service reçues en NMEA (EtatNavire.mesures) et champs « de vérité » tirés de ces mesures (n, e,
+#     lat, lon : GPS, projetés dans le plan de calcul de la zone par socle/geo.gd ; cap_vrai, r : gyro ; cap_grille =
+#     cap_vrai − convergence ; u, v, v_avant, v_arriere, vitesse_surface : loch ; vitesse_fond, route_fond : GPS ;
+#     gite : clinomètre ; sondes : sondeur), NAN si l'instrument n'est pas en service, n'a rien envoyé ou s'est tu
+#     depuis plus de AGE_MAX_MESURE s ; aux_commandes = (commande == bienvenue.fenetre_id) ;
+#   - datagrammes NMEA 0183 au format IEC 61162-450 (en-tête « UdPbC\0 », jamais du JSON) → mesures_nmea
+#     (reseau/nmea.gd, une par session ; côtés des safrans tirés de la description du navire conduit).
+# Ordre des états (exercice, pas) tenu par flux : un état monde et un état instruments d'un même pas sont acceptés tous
+# deux ; dernier_exercice et dernier_pas sont ceux du dernier état accepté, tous flux confondus.
 #
 # Rien n'est bloquant (§ 4.8 : l'affichage ne gèle jamais) : sockets non bloquantes interrogées dans
 # _process, envois TCP par un tampon vidé au rythme que la socket accepte, lecture bornée par image,
@@ -39,6 +54,8 @@ extends Node
 
 # Préchargé : le poste démarre même sans le cache des classes globales (dossier .godot absent).
 const Protocole := preload("res://reseau/protocole.gd")
+const Nmea := preload("res://reseau/nmea.gd")
+const Geo := preload("res://socle/geo.gd")
 
 ## Changement d'état de la connexion (HORS_LIGNE, CONNEXION, PRESENTATION, ETABLIE) et son motif.
 signal etat_connexion_change(etat: String, message: String)
@@ -77,6 +94,11 @@ const LECTURE_MAX_TCP := 1048576       # octets lus au plus par image
 const DATAGRAMMES_MAX := 256           # datagrammes lus au plus par image
 const ENVOI_MAX_EN_ATTENTE := 1048576  # octets : au-delà, le serveur ne lit plus, la session est perdue
 const PERIODE_JOURNAL_DEFAUTS := 10.0  # s : un même message écarté n'est journalisé qu'une fois par période
+## 0.16.0 : s ; une mesure NMEA plus vieille est oubliée (instrument devenu muet : hors service, panne) : ESTIME, trois
+## périodes des phrases les plus lentes (GGA, RMC, ZDA, DPT, DBT, MWD à 1 Hz, pytheas/commun/nmea.py PERIODES).
+const AGE_MAX_MESURE := 3.0
+## 0.16.0 : clé des mesures de la barre (RSA, toujours émis, pas un instrument de Protocole.INSTRUMENTS).
+const MESURE_BARRE := "barre"
 
 ## Version du client annoncée dans bonjour (config/version de project.godot).
 var version := str(ProjectSettings.get_setting("application/config/version", "0.0.0"))
@@ -105,6 +127,10 @@ var sans_navire := false
 ## J6a : navire conduit par cette session (bienvenue.navire_joue, puis salle.navire et l'accusé d'un message cabine) ;
 ## "" : aucun.
 var navire_conduit := ""
+## 0.16.0 (J9a) : identité de la fenêtre annoncée au bonjour : PC qui la porte (défaut : nom de l'ordinateur) et rang de
+## la fenêtre sur ce PC (--numero).
+var poste_fenetre := OS.get_environment("COMPUTERNAME")
+var numero_fenetre := 1
 
 ## Compteurs depuis le démarrage (bilan du poste).
 var etats_recus := 0
@@ -112,6 +138,16 @@ var etats_ecartes := 0                 # datagrammes déréglés
 var erreurs := 0                       # messages illisibles, erreurs et refus du serveur
 var dernier_pas := -1                  # pas du dernier état accepté (−1 : aucun)
 var dernier_exercice := -1             # 0.15.2 : numéro d'exercice du dernier état accepté (−1 : aucun)
+## 0.16.0 : états acceptés et écartés (déréglés) par flux (Protocole.ETAT, MONDE, INSTRUMENTS_FLUX) ; datagrammes NMEA
+## lus (au moins une phrase acceptée) et écartés (aucune phrase acceptée : sommes fausses, phrases inconnues).
+var etats_recus_par_flux := {Protocole.ETAT: 0, Protocole.MONDE: 0, Protocole.INSTRUMENTS_FLUX: 0}
+var etats_ecartes_par_flux := {Protocole.ETAT: 0, Protocole.MONDE: 0, Protocole.INSTRUMENTS_FLUX: 0}
+var datagrammes_nmea_lus := 0
+var datagrammes_nmea_ecartes := 0
+## 0.16.0 : mesures reçues en NMEA dans cette session (dernières valeurs de chaque instrument, heure de réception,
+## cibles AIS : mesures_nmea.cibles_ais, navire propre : mesures_nmea.ais_propre) ; neuve à chaque session et à chaque
+## changement de navire.
+var mesures_nmea: Nmea.MesuresNmea = Nmea.MesuresNmea.new()
 
 ## Essais de connexion échoués depuis la dernière session établie, et motif du dernier échec ou de
 ## la dernière perte de session ("" : aucun).
@@ -135,6 +171,7 @@ var _dernier_motif_journal := ""
 var _dernier_defaut := ""              # dernier message écarté journalisé
 var _defauts_tus := 0                  # répétitions de ce message depuis, non journalisées
 var _prochain_journal_defaut_ms := 0
+var _derniers_par_flux := {}           # 0.16.0 : flux → [exercice, pas] du dernier état accepté de ce flux
 
 
 # --- Interface ---------------------------------------------------------------------------------
@@ -217,6 +254,37 @@ func envoyer_pilote(navire: String, reglages: Dictionary) -> int:
 		if not Protocole.CHAMPS_PILOTE.has(cle):
 			return -1
 	return _envoyer_avec_id(Protocole.pilote(_prochain_id, navire, reglages))
+
+
+## 0.16.0 : prise de commande du navire par cette fenêtre ; rend l'id, ou −1.
+func prendre_commande(navire: String) -> int:
+	if not session_etablie() or navire.is_empty():
+		return -1
+	return _envoyer_avec_id(Protocole.commande(_prochain_id, navire))
+
+
+## 0.16.0 : interrupteur de l'afficheur d'un instrument du navire (Protocole.INSTRUMENTS) ; rend l'id, ou −1.
+func envoyer_afficheur(navire: String, instrument: String, marche: bool) -> int:
+	if not session_etablie() or navire.is_empty() or not Protocole.INSTRUMENTS.has(instrument):
+		return -1
+	return _envoyer_avec_id(Protocole.afficheur(_prochain_id, navire, instrument, marche))
+
+
+## 0.16.0 : transpondeur AIS (en_service : bool ou null ; statut de 0 à STATUT_AIS_MAX ou null) ; rend l'id, ou −1.
+func envoyer_ais(navire: String, en_service: Variant, statut: Variant) -> int:
+	if not session_etablie() or navire.is_empty() or (en_service == null and statut == null):
+		return -1
+	if statut != null and (int(statut) < 0 or int(statut) > Protocole.STATUT_AIS_MAX):
+		return -1
+	return _envoyer_avec_id(Protocole.ais(_prochain_id, navire, en_service, statut))
+
+
+## 0.16.0, instructeur : heure d'éclairage (ISO 8601 avec fuseau ; "" : heure de l'exercice), fondu en s ; rend l'id,
+## ou −1.
+func regler_eclairage(heure: String, transition := Protocole.TRANSITION_ECLAIRAGE_DEFAUT) -> int:
+	if not session_etablie() or transition < 0.0:
+		return -1
+	return _envoyer_avec_id(Protocole.eclairage(_prochain_id, heure, transition))
 
 
 ## J7 : signal sonore (Protocole.ACTIONS_SIGNAL ; motif en s pour ACTION_MOTIF) ; rend l'id, ou −1.
@@ -353,8 +421,13 @@ func recevoir_octets_tcp(octets: PackedByteArray) -> void:
 			_traiter_ligne(ligne)
 
 
-## Datagramme reçu du serveur (appelé par _process ; public pour les essais).
+## Datagramme reçu du serveur (appelé par _process ; public pour les essais). 0.16.0 : un datagramme qui commence par
+## l'en-tête IEC 61162-450 (« UdPbC » et un octet nul) est du NMEA, lu par mesures_nmea ; sinon c'est un message JSON
+## (etat, monde, instruments).
 func recevoir_datagramme(octets: PackedByteArray) -> void:
+	if est_datagramme_nmea(octets):
+		_recevoir_nmea(octets)
+		return
 	if octets.size() > Protocole.TAILLE_MAX_DATAGRAMME:
 		_illisible("datagramme de %d octets (maximum %d)" % [octets.size(), Protocole.TAILLE_MAX_DATAGRAMME])
 		return
@@ -365,23 +438,57 @@ func recevoir_datagramme(octets: PackedByteArray) -> void:
 		return
 	match message["type"]:
 		Protocole.ETAT:
-			_recevoir_etat(message, lecteur)
+			_recevoir_flux(Protocole.lire_etat(message, lecteur), lecteur, "état")
+		Protocole.MONDE:
+			_recevoir_flux(Protocole.lire_monde(message, lecteur), lecteur, "monde")
+		Protocole.INSTRUMENTS_FLUX:
+			_recevoir_flux(Protocole.lire_instruments(message, lecteur), lecteur, "instruments")
 		_:
 			return   # type inconnu : ajout compatible d'une version future, ignoré
 
 
-func _recevoir_etat(message: Dictionary, lecteur: Protocole.Lecteur) -> void:
-	var etat := Protocole.lire_etat(message, lecteur)
+## 0.16.0 : vrai si le datagramme commence par l'en-tête IEC 61162-450 des phrases (« UdPbC » suivi d'un octet nul).
+static func est_datagramme_nmea(octets: PackedByteArray) -> bool:
+	var entete := Protocole.ENTETE_NMEA_450.to_ascii_buffer()
+	return octets.size() > entete.size() and octets.slice(0, entete.size()) == entete and octets[entete.size()] == 0
+
+
+## 0.16.0 : datagramme NMEA : phrases lues dans mesures_nmea (sommes de contrôle vérifiées par reseau/nmea.gd).
+func _recevoir_nmea(octets: PackedByteArray) -> void:
+	if etat_connexion != ETABLIE and etat_connexion != PRESENTATION:
+		datagrammes_nmea_ecartes += 1
+		return
+	if mesures_nmea.recevoir(octets) > 0:
+		datagrammes_nmea_lus += 1
+	else:
+		datagrammes_nmea_ecartes += 1
+
+
+## État d'un flux (etat, monde, instruments) lu : écarté s'il est illisible ou déréglé, sinon assemblé (instruments)
+## et émis par etat_recu.
+func _recevoir_flux(etat: Protocole.Etat, lecteur: Protocole.Lecteur, nature: String) -> void:
 	if not lecteur.valide():
-		_illisible("état mal formé : " + lecteur.erreur)
+		_illisible("%s mal formé : %s" % [nature, lecteur.erreur])
 		return
 	if etat_connexion != ETABLIE:
 		return   # état arrivé avant la fin de la présentation : le suivant suffira
-	if not accepter_etat(etat.exercice, etat.pas):
+	if not accepter_etat(etat.exercice, etat.pas, etat.flux):
 		etats_ecartes += 1
+		etats_ecartes_par_flux[etat.flux] = int(etats_ecartes_par_flux.get(etat.flux, 0)) + 1
 		return
+	if etat.flux == Protocole.INSTRUMENTS_FLUX:
+		for etat_navire in etat.navires:
+			assembler_mesures(etat_navire)
+	elif etat.flux == Protocole.ETAT and not navire_conduit.is_empty():
+		# La vérité ne dit pas quelle fenêtre est aux commandes : celle qui la reçoit (tout-en-un, exclusive ; serveur
+		# en mode labo ; serveur antérieur à la 0.16.0, sans poste aux commandes) conduit le navire qu'elle suit, le
+		# serveur refusant au besoin les ordres d'une fenêtre spectatrice (erreur).
+		var conduit := etat.navire(navire_conduit)
+		if conduit != null:
+			conduit.aux_commandes = true
 	dernier_etat = etat
 	etats_recus += 1
+	etats_recus_par_flux[etat.flux] = int(etats_recus_par_flux.get(etat.flux, 0)) + 1
 	_dernier_etat_ms = Time.get_ticks_msec()
 	etat_recu.emit(etat)
 
@@ -389,12 +496,114 @@ func _recevoir_etat(message: Dictionary, lecteur: Protocole.Lecteur) -> void:
 ## 0.15.2 : vrai si un état (numéro d'exercice, pas) doit être accepté, et dernier exercice et dernier pas mis à jour :
 ## un exercice plus récent repart de son pas, quel qu'il soit ; dans le même exercice, un pas inférieur au dernier est
 ## un datagramme déréglé ; un état d'un exercice plus ancien (datagramme en retard sur l'arrêt ou le lancement) aussi.
-func accepter_etat(exercice: int, pas: int) -> bool:
-	if exercice < dernier_exercice or (exercice == dernier_exercice and pas < dernier_pas):
+## 0.16.0 : tenu par flux (`flux` : Protocole.ETAT, MONDE ou INSTRUMENTS_FLUX).
+func accepter_etat(exercice: int, pas: int, flux := Protocole.ETAT) -> bool:
+	var dernier: Array = _derniers_par_flux.get(flux, [-1, -1])
+	if exercice < int(dernier[0]) or (exercice == int(dernier[0]) and pas < int(dernier[1])):
 		return false
+	_derniers_par_flux[flux] = [exercice, pas]
 	dernier_exercice = exercice
 	dernier_pas = pas
 	return true
+
+
+## 0.16.0 : EtatNavire du flux instruments complété par les mesures NMEA reçues (dernières valeurs des instruments en
+## service, de moins de AGE_MAX_MESURE s ; `maintenant_ms` : horloge Time.get_ticks_msec, −1 : maintenant) :
+##   mesures : instrument → dictionnaire du contrat des mesures (copie ; « barre » : RSA, toujours émis) ;
+##   lat, lon (GPS) et n, e (projetés dans le plan de calcul de la zone, centre de `zone`) ; vitesse_fond (SOG),
+##   route_fond (COG) ; cap_vrai, r (gyrocompas) ; cap_grille = cap_vrai − γ (convergence au point GPS, au centre de
+##   la zone sans GPS) ; u = u_fond, v_avant et v_arriere = vitesses fond transversales des transducteurs du loch,
+##   v = leur moyenne (milieu du navire : transducteurs à ±Lpp/2 dans la bibliothèque), vitesse_surface = norme de la
+##   vitesse surface au milieu (loch) ; gite (clinomètre) ; sondes = [avant, arriere] (sondeur, [] sans lui) ;
+##   NAN pour toute grandeur sans mesure ; aux_commandes = (commande == bienvenue.fenetre_id, non vide).
+func assembler_mesures(en: Protocole.EtatNavire, maintenant_ms := -1) -> void:
+	var maintenant := Time.get_ticks_msec() if maintenant_ms < 0 else maintenant_ms
+	en.aux_commandes = bienvenue != null and not en.commande.is_empty() and en.commande == bienvenue.fenetre_id
+	var mesures := {}
+	for instrument: String in mesures_nmea.mesures:
+		if instrument != MESURE_BARRE and not en.instruments.has(instrument):
+			continue   # instrument retiré par l'instructeur : ses phrases ne comptent pas
+		if maintenant - int(mesures_nmea.heures.get(instrument, -1000000)) > roundi(AGE_MAX_MESURE * 1000.0):
+			continue   # instrument devenu muet
+		mesures[instrument] = (mesures_nmea.mesures[instrument] as Dictionary).duplicate(true)
+	en.mesures = mesures
+	for champ: String in ["n", "e", "lat", "lon", "cap_grille", "cap_vrai", "u", "v", "r", "vitesse_fond", "route_fond",
+			"vitesse_surface", "v_avant", "v_arriere", "gite"]:
+		en.set(champ, NAN)
+	en.sondes = PackedFloat64Array()
+	var centre_lat := NAN if zone == null else zone.centre_lat
+	var centre_lon := NAN if zone == null else zone.centre_lon
+	var gps: Dictionary = mesures.get(Protocole.INSTRUMENT_GPS, {})
+	if not gps.is_empty():
+		en.lat = _mesure(gps, "lat")
+		en.lon = _mesure(gps, "lon")
+		en.vitesse_fond = _mesure(gps, "sog")
+		en.route_fond = _mesure(gps, "cog")
+		if is_finite(en.lat) and is_finite(en.lon) and is_finite(centre_lat) and is_finite(centre_lon):
+			var ne := Geo.plan_depuis_wgs84_f64(en.lat, en.lon, centre_lat, centre_lon)
+			en.n = ne[0]
+			en.e = ne[1]
+	var gyro: Dictionary = mesures.get(Protocole.INSTRUMENT_GYRO, {})
+	if not gyro.is_empty():
+		en.cap_vrai = _mesure(gyro, "cap")
+		en.r = _mesure(gyro, "rot")
+		if is_finite(en.cap_vrai):
+			var gamma := 0.0
+			if is_finite(centre_lat) and is_finite(centre_lon):
+				var au_gps := is_finite(en.lat) and is_finite(en.lon)
+				gamma = Geo.convergence(en.lat if au_gps else centre_lat, en.lon if au_gps else centre_lon,
+						centre_lat, centre_lon)
+			en.cap_grille = fposmod(en.cap_vrai - gamma, TAU)
+	var loch: Dictionary = mesures.get(Protocole.INSTRUMENT_LOCH, {})
+	if not loch.is_empty():
+		en.u = _mesure(loch, "u_fond")
+		en.v_avant = _mesure(loch, "v_fond_avant")
+		en.v_arriere = _mesure(loch, "v_fond_arriere")
+		en.v = (en.v_avant + en.v_arriere) / 2.0
+		var v_eau := (_mesure(loch, "v_eau_avant") + _mesure(loch, "v_eau_arriere")) / 2.0
+		var u_eau := _mesure(loch, "u_eau")
+		en.vitesse_surface = sqrt(u_eau * u_eau + v_eau * v_eau)
+	var clinometre: Dictionary = mesures.get(Protocole.INSTRUMENT_CLINOMETRE, {})
+	if not clinometre.is_empty():
+		en.gite = _mesure(clinometre, "gite")
+	var sondeur: Dictionary = mesures.get(Protocole.INSTRUMENT_SONDEUR, {})
+	if not sondeur.is_empty():
+		en.sondes = PackedFloat64Array([_mesure(sondeur, "avant"), _mesure(sondeur, "arriere")])
+
+
+## Grandeur `cle` d'une mesure, NAN si elle manque ou n'est pas un nombre.
+static func _mesure(mesure: Dictionary, cle: String) -> float:
+	var valeur: Variant = mesure.get(cle)
+	return float(valeur) if typeof(valeur) == TYPE_FLOAT or typeof(valeur) == TYPE_INT else NAN
+
+
+## 0.16.0 : côté de chaque safran d'un navire dans l'ordre de ses safrans (lecture de la phrase RSA), comme le serveur
+## (pytheas/serveur/flux.py, cotes_safrans) : un safran ou aucun, « axe » ; sinon « babord » si y < 0 ou si son nom
+## le dit, « tribord » sinon.
+static func cotes_safrans(description: Protocole.DescriptionNavire) -> PackedStringArray:
+	var cotes := PackedStringArray()
+	if description == null or description.safrans.size() <= 1:
+		cotes.append("axe")
+		return cotes
+	for safran in description.safrans:
+		cotes.append("babord" if safran.y < 0.0 or safran.nom.contains("babord") else "tribord")
+	return cotes
+
+
+## 0.16.0 : navire conduit par la session ; un changement de navire repart de mesures NMEA neuves.
+func _changer_navire_conduit(nom: String) -> void:
+	if nom != navire_conduit and not navire_conduit.is_empty():
+		mesures_nmea = Nmea.MesuresNmea.new()
+	navire_conduit = nom
+	_regler_cotes_safrans()
+
+
+## 0.16.0 : côtés des safrans du navire conduit posés sur le lecteur NMEA (description du message navires).
+func _regler_cotes_safrans() -> void:
+	var description: Protocole.DescriptionNavire = null
+	if navires != null and not navire_conduit.is_empty():
+		description = navires.navire(navire_conduit)
+	mesures_nmea.cotes_safrans = cotes_safrans(description)
 
 
 # --- Boucle ------------------------------------------------------------------------------------
@@ -483,7 +692,7 @@ func _commencer_presentation() -> void:
 	_echeance_ms = Time.get_ticks_msec() + roundi(DELAI_PRESENTATION * 1000.0)
 	_changer_etat(PRESENTATION, "présentation à %s…" % _cible())
 	_a_envoyer.append_array(Protocole.encoder_ligne(Protocole.bonjour(version, role, cle, navire_demande, fenetre,
-			sans_navire)))
+			sans_navire, poste_fenetre, numero_fenetre)))
 	_vider_envoi()
 
 
@@ -541,19 +750,20 @@ func _traiter_ligne(ligne: PackedByteArray) -> void:
 			var nouveaux_navires := Protocole.lire_navires(message, lecteur)
 			if lecteur.valide():
 				navires = nouveaux_navires
+				_regler_cotes_safrans()
 				navires_recus.emit(navires)
 				_verifier_session()
 		Protocole.SALLE:
 			var nouvelle_salle := Protocole.lire_salle(message, lecteur)
 			if lecteur.valide():
 				salle = nouvelle_salle
-				navire_conduit = salle.navire
+				_changer_navire_conduit(salle.navire)
 				salle_recue.emit(salle)
 		Protocole.ACCUSE:
 			var accuse := Protocole.lire_accuse(message, lecteur)
 			if lecteur.valide():
 				if not accuse.navire.is_empty():
-					navire_conduit = accuse.navire
+					_changer_navire_conduit(accuse.navire)
 				accuse_recu.emit(accuse)
 		Protocole.ERREUR:
 			var erreur := Protocole.lire_erreur(message, lecteur)
@@ -602,7 +812,7 @@ func _recevoir_bienvenue(message: Dictionary, lecteur: Protocole.Lecteur) -> voi
 		_perte("présentation refusée : " + lecteur.erreur)
 		return
 	bienvenue = recu
-	navire_conduit = recu.navire_joue
+	_changer_navire_conduit(recu.navire_joue)
 	if not _ip.is_empty() and not _ouvrir_udp():
 		return
 	_envoyer_abonnement()
@@ -751,8 +961,11 @@ func _reinitialiser_session() -> void:
 	dernier_etat = null
 	dernier_pas = -1
 	dernier_exercice = -1
+	_derniers_par_flux.clear()
 	_dernier_etat_ms = -1
 	_dernier_illisible_ms = -1
+	# 0.16.0 : mesures NMEA neuves à chaque session.
+	mesures_nmea = Nmea.MesuresNmea.new()
 
 
 func _changer_etat(etat: String, message: String) -> void:
