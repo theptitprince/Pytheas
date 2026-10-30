@@ -24,16 +24,29 @@
 # serveur (bienvenue.reseau) : « Cabines : 192.168.1.10 — port 47300 » (plusieurs adresses séparées par des virgules,
 # la principale d'abord), ou « Cabines : local seulement — port 47300 » si le serveur n'écoute que sur ce PC.
 #
+# 0.15.2 (demande d'ETDEL : « on ne peut pas déplacer un navire-cabine pendant la pause ; on devrait (déséchouer un
+# élève échoué par exemple) ») : exercice en pause, le panneau « Déplacer un navire » règle un cap vrai (celui du
+# navire choisi quand la pause commence ou qu'on le choisit) et une vitesse (0 nœud par défaut : navire stoppé) ; un
+# clic gauche sur la carte déplace le navire choisi (n'importe lequel : navire d'une cabine, non joué ou figé) à ce
+# point (message deplacer) ; « Appliquer sur place » ne change que son cap et sa vitesse. Le serveur garde les ordres de
+# la cabine, libère un navire figé (ordres remis à zéro, règles de la 0.13.2), journalise le déplacement (rejeu au bit
+# près) et publie aussitôt le navire déplacé. En préparation, le clic place le navire comme avant (préparation).
 # Python calcule, Godot affiche : le poste ne tient qu'une copie de la préparation du serveur (salle.preparation) ;
 # chaque changement part en entier dans un message preparation (positions par n et e : le serveur calcule lat et lon) et
 # la salle renvoyée par le serveur fait foi. Pendant la préparation, le serveur publie les navires à leur position de
 # départ (état en pause) : la carte les montre comme pendant l'exercice.
+# 0.15.2 (remarque d'ETDEL : en pause, à 1600 px et 125 %, le bandeau débordait et coupait « Arrêter le serveur ») :
+# le bandeau tient dans 1280 px logiques dans tous les états (socle/bandeau_souple.gd) : boutons et heure entiers,
+# adresse des cabines puis état de l'exercice à la largeur de leur texte tant qu'il y a la place, coupés sinon
+# (texte entier en infobulle) ; espacement ramené de 10 à 6 px.
 #
 # Arguments (poste/arguments.gd) : --serveur, --port-tcp, --port-udp, --cle-fichier, --capture, --capture-apres,
 # --quitter-apres, --sans-reglages (impliqué par --capture : aucun réglage de l'utilisateur écrit dans user://),
 # --environnement-essai (essais : vent du 270° à 20 nd et courant portant au 090° à 1,5 nd, valeurs d'essai sans source,
 # envoyés à l'ouverture de la session ; accusé écrit sur la sortie standard) ; 0.15.1 : --meteo-essai (ciel à 7/8 et
-# pluie modérée). Panneau d'environnement : vent, courant, visibilité et (0.15.1) météo visuelle (nuages, pluie).
+# pluie modérée) ; 0.15.2 : --exercice-essai=SUITE (lancer, pause, reprendre, arreter, deplacer, à leur instant : les
+# mêmes fonctions que les boutons et la carte ; une ligne « INSTRUCTEUR essai » par action, avec l'état affiché).
+# Panneau d'environnement : vent, courant, visibilité et (0.15.1) météo visuelle (nuages, pluie).
 # Journal (sortie standard) : lignes préfixées par « INSTRUCTEUR ». Avec --quitter-apres S, ligne de bilan :
 #   INSTRUCTEUR bilan connecte=<true|false> etats=<n> zone=<true|false> navires=<true|false> dernier_pas=<n>
 #   erreurs=<n> salle=<true|false>
@@ -50,12 +63,18 @@ const Environnement := preload("res://poste/environnement.gd")
 const Manoeuvre := preload("res://poste/manoeuvre.gd")
 const ReglagesLocaux := preload("res://socle/reglages_locaux.gd")
 const EchelleTexte := preload("res://socle/echelle_texte.gd")
+const BandeauSouple := preload("res://socle/bandeau_souple.gd")
 
 ## Cabines proposées à l'attribution (rang 0 : aucune, navire non joué).
 const CABINES: Array[String] = ["", "Cabine 1", "Cabine 2", "Cabine 3", "Cabine 4"]
 const ACCELERATIONS: Array[float] = [1.0, 2.0, 5.0, 10.0, 20.0]
 const LARGEUR_PANNEAU := 430.0
 const TAILLE_ACCES := 17               # px : adresse des cabines dans le bandeau (0.15.1)
+## 0.15.2 : px entre les éléments du bandeau (10 jusqu'à la 0.15.1) et planchers des libellés souples (adresse des
+## cabines ou connexion, état de l'exercice) : le bandeau tient dans 1280 px logiques dans tous les états.
+const SEPARATION_BANDEAU := 6
+const PLANCHER_CONNEXION := 160.0
+const PLANCHER_ETAT := 90.0
 const DUREE_NOTIFICATION := 6.0
 ## --environnement-essai (valeurs d'essai sans source, les mêmes que Phileas jusqu'en 0.12.0).
 const VENT_ESSAI_NOEUDS := 20.0
@@ -86,6 +105,8 @@ var _connexion: Label
 var _texte_connexion := ""             # 0.15.1 : dernier texte du libellé de connexion (largeur recalculée au changement)
 var _etat_exercice: Label
 var _heure: Label
+var _bandeau: PanelContainer           # 0.15.2 : bandeau et sa ligne (largeurs ajustées, _ajuster_bandeau)
+var _ligne_bandeau: HBoxContainer
 var _bouton_lancer: Button
 var _bouton_pause: Button
 var _bouton_arreter: Button
@@ -117,6 +138,14 @@ var _texte_notification: Label
 var _message_refus: Label                  # 0.13.2 : refus du serveur (second poste instructeur), sur la carte
 var _id_environnement_essai := -1
 var _id_meteo_essai := -1
+# 0.15.2 : déplacement d'un navire pendant la pause.
+var _aide_deplacement: Label
+var _cap_deplacement: SpinBox
+var _vitesse_deplacement: SpinBox
+var _bouton_sur_place: Button
+var _pause_affichee := false
+var _id_deplacement := -1
+var _actions_essai: Array[Dictionary] = []     # --exercice-essai : {"instant", "action", "parametres"}, dans l'ordre
 var _maj_en_cours := false             # remplissage des contrôles depuis la salle : leurs signaux ne renvoient rien
 
 
@@ -158,6 +187,9 @@ func _ready() -> void:
 		print("INSTRUCTEUR option ignorée : " + erreur)
 	print("INSTRUCTEUR %s — serveur %s, port TCP %d" % [
 		ProjectSettings.get_setting("application/config/version", ""), arguments.serveur, arguments.port_tcp])
+	_actions_essai = lire_actions_essai(arguments.exercice_essai)
+	if _actions_essai.is_empty() and not arguments.exercice_essai.is_empty():
+		print("INSTRUCTEUR option ignorée : --exercice-essai illisible (« %s »)" % arguments.exercice_essai)
 	if connexion_automatique:
 		client.connecter(arguments.serveur, arguments.port_tcp)
 	_rafraichir()
@@ -166,13 +198,32 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	var maintenant := Time.get_ticks_msec()
 	_rafraichir_connexion()
+	_ajuster_bandeau()
 	_texte_notification.visible = maintenant < _fin_notification_ms
 	if not arguments.capture.is_empty() and not _capture_faite \
 			and maintenant - _debut_ms >= arguments.capture_apres * 1000.0:
 		_capture_faite = true
 		_capturer(arguments.capture)
+	while not _actions_essai.is_empty() and maintenant - _debut_ms >= float(_actions_essai[0]["instant"]) * 1000.0:
+		executer_action_essai(_actions_essai.pop_front())
 	if arguments.quitter_apres > 0.0 and maintenant - _debut_ms >= arguments.quitter_apres * 1000.0:
 		_quitter()
+
+
+## 0.15.2 : largeurs des libellés souples du bandeau (adresse des cabines ou connexion d'abord, puis état de
+## l'exercice) pour qu'il tienne dans la fenêtre, boutons et heure entiers (socle/bandeau_souple.gd). Rend la largeur
+## minimale du bandeau.
+func ajuster_bandeau() -> float:
+	_ajuster_bandeau()
+	return _bandeau.get_combined_minimum_size().x
+
+
+func _ajuster_bandeau() -> void:
+	if _ligne_bandeau == null:
+		return
+	var cadre := _bandeau.get_theme_stylebox("panel")
+	var largeur := get_viewport_rect().size.x - (cadre.get_minimum_size().x if cadre != null else 0.0)
+	BandeauSouple.ajuster(_ligne_bandeau, largeur, [_connexion, _etat_exercice], [PLANCHER_CONNEXION, PLANCHER_ETAT])
 
 
 func _notification(quoi: int) -> void:
@@ -196,15 +247,17 @@ func _construire() -> void:
 	bandeau.theme_type_variation = &"Bandeau"
 	disposition.add_child(bandeau)
 	var ligne := HBoxContainer.new()
-	ligne.add_theme_constant_override("separation", 10)
+	ligne.add_theme_constant_override("separation", SEPARATION_BANDEAU)
 	bandeau.add_child(ligne)
+	_bandeau = bandeau
+	_ligne_bandeau = ligne
 	_voyant = _etiquette("●")
 	ligne.add_child(_voyant)
 	_connexion = _etiquette("Connexion…")
 	# 0.13.2 : un motif long (refus) ne pousse pas les boutons hors de la fenêtre ; il est en entier sur la carte.
-	_connexion.clip_text = true
-	_connexion.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_connexion.custom_minimum_size = Vector2(200.0, 0.0)
+	# 0.15.2 : largeur donnée par _ajuster_bandeau (texte entier tant qu'il y a la place, infobulle sinon).
+	BandeauSouple.preparer(_connexion)
+	_connexion.custom_minimum_size = Vector2(PLANCHER_CONNEXION, 0.0)
 	_connexion.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	ligne.add_child(_connexion)
 	# 0.15.1 : titre raccourci (« vue en vérité » → « vérité ») pour laisser la place à l'adresse des cabines.
@@ -213,10 +266,9 @@ func _construire() -> void:
 	ligne.add_child(titre)
 	_etat_exercice = _etiquette("")
 	_etat_exercice.theme_type_variation = &"Badge"
-	_etat_exercice.clip_text = true            # titre long : coupé, jamais les boutons hors de la fenêtre
-	_etat_exercice.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	BandeauSouple.preparer(_etat_exercice)    # titre long : coupé, jamais les boutons hors de la fenêtre
 	_etat_exercice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_etat_exercice.custom_minimum_size = Vector2(90.0, 0.0)
+	_etat_exercice.custom_minimum_size = Vector2(PLANCHER_ETAT, 0.0)
 	ligne.add_child(_etat_exercice)
 	_bouton_lancer = _bouton("Lancer l'exercice", func() -> void: _commander(Protocole.ACTION_LANCER))
 	ligne.add_child(_bouton_lancer)
@@ -366,6 +418,30 @@ func _construire() -> void:
 	_bouton_retirer = _bouton("Retirer le navire", retirer_navire)
 	colonne.add_child(_bouton_retirer)
 
+	# 0.15.2 : déplacement d'un navire pendant la pause.
+	colonne.add_child(_titre("DÉPLACER UN NAVIRE (PAUSE)"))
+	_aide_deplacement = _etiquette("")
+	_aide_deplacement.name = "AideDeplacement"
+	_aide_deplacement.theme_type_variation = &"Legende"
+	_aide_deplacement.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	colonne.add_child(_aide_deplacement)
+	var grille_deplacement := GridContainer.new()
+	grille_deplacement.columns = 2
+	colonne.add_child(grille_deplacement)
+	grille_deplacement.add_child(_etiquette("Cap vrai (°)"))
+	_cap_deplacement = _spin(0.0, 359.0, 1.0)
+	_cap_deplacement.name = "CapDeplacement"
+	grille_deplacement.add_child(_cap_deplacement)
+	grille_deplacement.add_child(_etiquette("Vitesse (nd)"))
+	_vitesse_deplacement = _spin(0.0, 30.0, 0.5)
+	_vitesse_deplacement.name = "VitesseDeplacement"
+	_vitesse_deplacement.tooltip_text = "Vitesse fond en avant après le déplacement (0 : navire stoppé)"
+	grille_deplacement.add_child(_vitesse_deplacement)
+	_bouton_sur_place = _bouton("Appliquer sur place (cap et vitesse)", appliquer_sur_place)
+	_bouton_sur_place.name = "BoutonSurPlace"
+	_bouton_sur_place.tooltip_text = "Le navire choisi garde sa position et prend le cap et la vitesse ci-dessus"
+	colonne.add_child(_bouton_sur_place)
+
 	colonne.add_child(_titre("NAVIRES FIGÉS"))
 	_figes = VBoxContainer.new()
 	colonne.add_child(_figes)
@@ -490,6 +566,9 @@ func _sur_salle(nouvelle: Protocole.Salle) -> void:
 
 func _sur_accuse(accuse: Protocole.Accuse) -> void:
 	environnement.recevoir_accuse(accuse)
+	if accuse.id == _id_deplacement and _id_deplacement >= 0:
+		print("INSTRUCTEUR déplacement accusé (id %d)" % accuse.id)
+		notifier("« %s » déplacé" % navire_choisi)
 	if accuse.id == _id_arret_serveur and _id_arret_serveur >= 0:
 		arret_serveur_accepte = true
 	if accuse.id == _id_environnement_essai and accuse.environnement != null:
@@ -600,8 +679,12 @@ func retirer_navire() -> void:
 	_rafraichir()
 
 
-## Clic gauche sur la carte (n, e en m) : pendant la préparation, place le navire choisi à ce point.
+## Clic gauche sur la carte (n, e en m) : pendant la préparation, place le navire choisi à ce point ; 0.15.2 : exercice
+## en pause, l'y déplace (deplacer_navire).
 func placer_navire(n: float, e: float) -> void:
+	if deplacement_possible():
+		deplacer_navire(n, e)
+		return
 	if not preparation_modifiable() or navire_choisi.is_empty():
 		return
 	var nv := navire_prepare(navire_choisi)
@@ -615,7 +698,92 @@ func placer_navire(n: float, e: float) -> void:
 
 func choisir_navire(nom: String) -> void:
 	navire_choisi = nom
+	_initialiser_deplacement()
 	_rafraichir()
+
+
+# --- Déplacement pendant la pause (0.15.2) ---------------------------------------------------------------------
+
+## Vrai si un navire peut être déplacé : session établie, exercice en cours et en pause (dernier état publié).
+func deplacement_possible() -> bool:
+	return client != null and client.session_etablie() and salle != null and salle.en_cours() \
+			and dernier_etat != null and dernier_etat.pause
+
+
+## Exercice en pause : déplace le navire choisi au point (n, e) (m, plan de calcul), au cap et à la vitesse du panneau
+## « Déplacer un navire » ; rend l'id du message, ou −1.
+func deplacer_navire(n: float, e: float) -> int:
+	if not deplacement_possible() or navire_choisi.is_empty():
+		return -1
+	var cap := deg_to_rad(_cap_deplacement.value)
+	var vitesse := _vitesse_deplacement.value * Unites.METRES_PAR_SECONDE_PAR_NOEUD
+	_id_deplacement = client.deplacer(navire_choisi, n, e, cap, vitesse)
+	if _id_deplacement >= 0:
+		print("INSTRUCTEUR navire %s déplacé (id %d) en n=%.1f e=%.1f, cap %03d°, %s nd" % [navire_choisi,
+				_id_deplacement, n, e, roundi(_cap_deplacement.value) % 360, Unites.nombre(_vitesse_deplacement.value, 1)])
+	return _id_deplacement
+
+
+## « Appliquer sur place » : le navire choisi garde sa position publiée, prend le cap et la vitesse du panneau.
+func appliquer_sur_place() -> void:
+	var etat := dernier_etat.navire(navire_choisi) if dernier_etat != null else null
+	if etat != null:
+		deplacer_navire(etat.n, etat.e)
+
+
+## Cap du panneau de déplacement : celui du navire choisi au dernier état publié ; vitesse remise à 0 (navire stoppé).
+func _initialiser_deplacement() -> void:
+	if _cap_deplacement == null:
+		return
+	var etat := dernier_etat.navire(navire_choisi) if dernier_etat != null else null
+	if etat != null:
+		_cap_deplacement.value = fposmod(roundf(rad_to_deg(etat.cap_vrai)), 360.0)
+	_vitesse_deplacement.value = 0.0
+
+
+# --- Essais : --exercice-essai (0.15.2) -------------------------------------------------------------------------
+
+## Suite d'actions de --exercice-essai (« lancer@3,pause@12,deplacer:a:-300:8300:90:0@15,reprendre@20 ») : liste
+## triée par instant de {"instant", "action", "parametres"} ; vide si une action est illisible.
+static func lire_actions_essai(texte: String) -> Array[Dictionary]:
+	var actions: Array[Dictionary] = []
+	var vide: Array[Dictionary] = []
+	for morceau in texte.split(",", false):
+		var parties := morceau.strip_edges().split("@")
+		if parties.size() != 2 or not parties[1].is_valid_float():
+			return vide
+		var champs := parties[0].split(":")
+		var action := champs[0]
+		if not action in ["lancer", "pause", "reprendre", "arreter", "deplacer"]:
+			return vide
+		if action == "deplacer" and not (champs.size() in [5, 6]):
+			return vide
+		if action != "deplacer" and champs.size() != 1:
+			return vide
+		actions.append({"instant": parties[1].to_float(), "action": action, "parametres": Array(champs.slice(1))})
+	actions.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["instant"]) < float(b["instant"]))
+	return actions
+
+
+## Une action de --exercice-essai, faite par les mêmes fonctions que les boutons et la carte.
+func executer_action_essai(action: Dictionary) -> void:
+	var avant := "%s ; bouton %s" % [_etat_exercice.text, _bouton_pause.text]
+	match str(action["action"]):
+		"lancer":
+			_commander(Protocole.ACTION_LANCER)
+		"arreter":
+			_commander(Protocole.ACTION_ARRETER)
+		"pause", "reprendre":
+			_basculer_pause()
+		"deplacer":
+			var p: Array = action["parametres"]
+			choisir_navire(str(p[0]))
+			_cap_deplacement.value = str(p[3]).to_float()
+			_vitesse_deplacement.value = str(p[4]).to_float() if p.size() > 4 else 0.0
+			placer_navire(str(p[1]).to_float(), str(p[2]).to_float())
+	print("INSTRUCTEUR essai : %s %s à %.1f s (avant : %s ; dernier exercice %d, dernier pas %d)" % [action["action"],
+			":".join(PackedStringArray(action["parametres"])), (Time.get_ticks_msec() - _debut_ms) / 1000.0, avant,
+			client.dernier_exercice, client.dernier_pas])
 
 
 ## Cap, vitesse et cabine du navire choisi, depuis les contrôles.
@@ -763,8 +931,6 @@ func _rafraichir() -> void:
 		_activer(controle, modifiable)
 	_activer(_bouton_enregistrer, salle != null and client.session_etablie())
 	_activer(_bouton_arreter_serveur, client.session_etablie())
-	_aide_placement.text = ("Clic gauche sur la carte : place le navire choisi." if modifiable
-			else "Exercice en cours : la préparation est figée (Arrêter pour la changer).")
 	# Cabines.
 	var lignes := PackedStringArray()
 	if salle != null:
@@ -799,6 +965,24 @@ func _rafraichir_boutons() -> void:
 			texte = "EN PAUSE"
 		texte += " — " + str(preparation.get("titre", ""))
 	_etat_exercice.text = texte
+	_etat_exercice.tooltip_text = texte
+	# 0.15.2 : déplacement d'un navire pendant la pause.
+	var deplacement := deplacement_possible()
+	if deplacement and not _pause_affichee:
+		_initialiser_deplacement()              # la pause commence : cap du navire choisi, vitesse 0
+	_pause_affichee = deplacement
+	for controle: Control in [_cap_deplacement, _vitesse_deplacement, _bouton_sur_place]:
+		_activer(controle, deplacement)
+	if preparation_modifiable():
+		_aide_placement.text = "Clic gauche sur la carte : place le navire choisi."
+	elif deplacement:
+		_aide_placement.text = "Exercice en pause : clic gauche sur la carte : déplace le navire choisi (ci-dessous)."
+	else:
+		_aide_placement.text = ("Exercice en cours : la préparation est figée (Pause pour déplacer un navire, " +
+				"Arrêter pour changer la préparation).")
+	_aide_deplacement.text = ("Clic gauche sur la carte : le navire choisi y est déplacé, au cap et à la vitesse " +
+			"ci-dessous ; les ordres de sa cabine ne changent pas ; un navire figé est libéré (ordres remis à zéro)."
+			if deplacement else "Exercice en pause seulement (bouton Pause), n'importe quel navire, figé compris.")
 
 
 func _rafraichir_figes() -> void:
@@ -847,17 +1031,14 @@ func _rafraichir_connexion() -> void:
 " + _connexion.tooltip_text
 	if _connexion.text != _texte_connexion:
 		_texte_connexion = _connexion.text
-		# 0.15.1 : l'adresse des cabines s'écrit en clair, plus grande ; la largeur suit le texte (de 200 à 400 px :
-		# au-delà, plusieurs adresses, coupée, en entier dans l'infobulle).
+		# 0.15.1 : l'adresse des cabines s'écrit en clair, plus grande ; 0.15.2 : la largeur suit le texte tant que le
+		# bandeau tient dans la fenêtre (_ajuster_bandeau ; au-delà, coupée, en entier dans l'infobulle).
 		if acces.is_empty():
 			_connexion.remove_theme_font_size_override("font_size")
 			_connexion.remove_theme_color_override("font_color")
 		else:
 			_connexion.add_theme_font_size_override("font_size", TAILLE_ACCES)
 			_connexion.add_theme_color_override("font_color", Habillage.TEXTE_FORT)
-		var largeur := _connexion.get_theme_font("font").get_string_size(_connexion.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
-				_connexion.get_theme_font_size("font_size")).x
-		_connexion.custom_minimum_size.x = clampf(largeur + 8.0, 200.0, 400.0)
 	var refuse := client.etat_connexion != ClientPytheas.ETABLIE and client.dernier_echec.begins_with("refusé")
 	_message_refus.visible = refuse
 	if refuse:
@@ -916,6 +1097,9 @@ func _quitter() -> void:
 	if _quitte:
 		return
 	_quitte = true
+	if not arguments.exercice_essai.is_empty():
+		print("INSTRUCTEUR état affiché : %s ; bouton %s ; dernier exercice %d, dernier pas %d" % [_etat_exercice.text,
+				_bouton_pause.text, client.dernier_exercice, client.dernier_pas])
 	print("INSTRUCTEUR bilan connecte=%s etats=%d zone=%s navires=%s dernier_pas=%d erreurs=%d salle=%s" % [
 			str(client.session_etablie()), client.etats_recus, str(client.zone != null), str(client.navires != null),
 			client.dernier_pas, client.erreurs, str(salle != null)])

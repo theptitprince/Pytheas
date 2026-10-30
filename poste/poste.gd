@@ -81,6 +81,10 @@
 # l'appareil : indicateur_environnement.gd, regler_anemometre).
 # 0.15.1 (demande d'ETDEL) : la pause publiée s'affiche dans le bandeau du haut de toutes les fenêtres de cabine, par
 # un badge « PAUSE » à côté de l'état de l'exercice (navire figé compris).
+# 0.15.2 (remarque d'ETDEL : en pause ou navire figé, à 1600 px et 125 %, le bandeau débordait) : le bandeau tient dans
+# 1280 px logiques dans tous les états (socle/bandeau_souple.gd) : badge PAUSE, heure et boutons entiers ; état de
+# l'exercice (ou du navire figé), connexion, retard et réception à la largeur de leur texte tant qu'il y a la place,
+# dans cet ordre, coupés sinon (texte entier en infobulle) ; espacement ramené de 12 à 8 px.
 # 0.15.1, réglages de la cabine (demande d'ETDEL : « je n'ai pas vu dans la cabine où régler le niveau de détail ») :
 # bouton « Réglages » du bandeau (fenêtres à vue 3D : tout-en-un, vue 3D), menu du niveau de rendu de la vue 3D
 # (socle/rendu.gd), gardé dans user://rendu.cfg sauf --sans-reglages ; même moteur (standard ↔ élevé) : appliqué tout
@@ -117,6 +121,9 @@ const Pupitre := preload("res://poste/pupitre.gd")
 const TableTouches := preload("res://entrees/touches.gd")
 const FenetreTouches := preload("res://entrees/fenetre_touches.gd")
 const EchelleTexte := preload("res://socle/echelle_texte.gd")
+const BandeauSouple := preload("res://socle/bandeau_souple.gd")
+## 0.15.2 : planchers (px) des libellés souples du bandeau : état de l'exercice, connexion, retard, réception, scénario.
+const PLANCHERS_BANDEAU: Array[float] = [140.0, 120.0, 80.0, 80.0, 0.0]
 const Passerelle3D := preload("res://poste/passerelle_3d.gd")
 const PERIODE_VUE_PUBLIEE := 0.25            # s : 0.15.1, point de vue publié au plus 4 fois par seconde
 const PlanPostes := preload("res://poste/plan_postes.gd")
@@ -270,7 +277,11 @@ var _prochaine_vue_ms := 0
 var _accueil: Accueil = null
 var _etat_exercice: Label
 var _pause_publiee := false
+var _exercice_journalise := -1         # 0.15.2 : exercice et pause du dernier état journalisé (sortie standard)
+var _pause_journalisee := false
 var _commandes_figees := false
+var _bip_journalise := false            # 0.15.2 : dernier état du buzzer écrit au journal
+var _acquittement_essai_fait := false    # 0.15.2 : --acquitter-essai
 var _texte_fige := ""                   # bandeau d'un navire figé, repris dans le bandeau du haut (toutes fenêtres)
 var _prochaine_disposition_ms := 0
 var _quitte := false
@@ -339,6 +350,7 @@ func _ready() -> void:
 	_client.son_recu.connect(_sur_son)
 	_client.vue_recue.connect(_sur_vue)
 	_client.pilote_recu.connect(_sur_pilote)
+	_client.acquittements_recus.connect(_sur_acquittements)
 	_sons = Sons.new()
 	_sons.name = "Sons"
 	add_child(_sons)
@@ -349,6 +361,9 @@ func _ready() -> void:
 	_etat_exercice = Label.new()
 	_etat_exercice.name = "EtatExercice"
 	_etat_exercice.theme_type_variation = &"BadgeDiscret"
+	BandeauSouple.preparer(_etat_exercice)
+	for nom_libelle: String in ["Connexion", "Retard", "Reception", "Scenario"]:
+		BandeauSouple.preparer(get_node("%" + nom_libelle) as Label)
 	(%Simulation as Container).add_child(_etat_exercice)
 	_badge_pause = Label.new()
 	_badge_pause.name = "BadgePause"
@@ -412,6 +427,7 @@ func _process(_delta: float) -> void:
 		_placer_bandeau_alerte()
 	_placer_notification()
 	_placer_attributions()
+	ajuster_bandeau()
 	if maintenant >= _prochaine_disposition_ms:
 		_prochaine_disposition_ms = maintenant + 1000
 		touches.verifier_disposition()
@@ -427,6 +443,14 @@ func _process(_delta: float) -> void:
 	if _arguments.quitter_apres > 0.0 and maintenant - _debut_ms >= _arguments.quitter_apres * 1000.0:
 		_quitter(true)
 	_sons.bip = _onglets != null and _onglets.alarme_a_acquitter()
+	if _sons.bip != _bip_journalise:
+		_bip_journalise = _sons.bip             # 0.15.2 : chaque marche et arrêt du buzzer, au journal du poste
+		print("PHILEAS buzzer : %s (pas %d)" % ["marche" if _sons.bip else "arrêt", _client.dernier_pas])
+	if not is_nan(_arguments.acquitter_essai) and not _acquittement_essai_fait 			and maintenant - _debut_ms >= _arguments.acquitter_essai * 1000.0 and _onglets != null:
+		_acquittement_essai_fait = true         # 0.15.2 : --acquitter-essai
+		var onglet := _onglets.appuyer_acquitter()
+		print("PHILEAS essai : ACQUITTER de l'onglet %s (pas %d)" % [onglet if not onglet.is_empty()
+				else "« aucun bouton »", _client.dernier_pas])
 	_publier_vue(maintenant)
 
 
@@ -725,6 +749,12 @@ func _sur_navires(navires: Protocole.Navires) -> void:
 
 func _sur_etat(etat: Protocole.Etat) -> void:
 	_compte_etats += 1
+	if etat.exercice != _exercice_journalise or etat.pause != _pause_journalisee:
+		# 0.15.2 : chaque nouvel exercice servi et chaque pause ou reprise publiés, dans le journal du poste.
+		_exercice_journalise = etat.exercice
+		_pause_journalisee = etat.pause
+		print("PHILEAS état publié : exercice %d, pas %d, %s" % [etat.exercice, etat.pas,
+				"en pause" if etat.pause else "en marche"])
 	_carte.recevoir_etat(etat)
 	_mini_carte.recevoir_etat(etat)
 	_passerelle.recevoir_etat(etat)
@@ -794,6 +824,7 @@ func _sur_etat(etat: Protocole.Etat) -> void:
 	(%Acceleration as Control).visible = not is_equal_approx(etat.acceleration, 1.0)
 	(%Retard as Control).visible = etat.retard > RETARD_SIGNALE
 	(%Retard as Label).text = "Retard du serveur %s s" % Unites.nombre(etat.retard, 1)
+	(%Retard as Label).tooltip_text = (%Retard as Label).text
 
 
 func _sur_accuse(accuse: Protocole.Accuse) -> void:
@@ -868,6 +899,8 @@ func _rafraichir_connexion() -> void:
 		else:
 			reception.text = "%d états/s" % _etats_par_seconde
 			_colorer(reception, Habillage.TEXTE_ATTENUE)
+	connexion.tooltip_text = connexion.text           # 0.15.2 : texte entier si le bandeau le coupe
+	reception.tooltip_text = reception.text
 
 	var attente_navire := etat == ClientPytheas.ETABLIE and _client.navire_conduit.is_empty() \
 			and _accueil == null
@@ -1297,10 +1330,23 @@ func _rafraichir_exercice() -> void:
 	_etat_exercice.text = texte_exercice(_salle, false, _client.navire_conduit)
 	if not _texte_fige.is_empty():
 		_etat_exercice.text = _texte_fige        # visible aussi sans carte (fenêtre conning)
+	_etat_exercice.tooltip_text = _etat_exercice.text
 	_etat_exercice.visible = _client.session_etablie()
 	_etat_exercice.theme_type_variation = &"Badge" if not _texte_fige.is_empty() or (_salle != null
 			and not _salle.en_cours()) else &"BadgeDiscret"
-	_badge_pause.visible = _client.session_etablie() and _pause_publiee
+	# 0.15.2 : pas de badge PAUSE en préparation (l'état publié y est toujours en pause : rien ne tourne).
+	_badge_pause.visible = _client.session_etablie() and _pause_publiee and (_salle == null or _salle.en_cours())
+
+
+## 0.15.2 : largeurs des libellés souples du bandeau pour qu'il tienne dans la fenêtre (socle/bandeau_souple.gd) ;
+## rend la largeur minimale du bandeau.
+func ajuster_bandeau() -> float:
+	var bandeau := get_node("Disposition/Bandeau") as PanelContainer
+	var cadre := bandeau.get_theme_stylebox("panel")
+	var largeur := get_viewport_rect().size.x - (cadre.get_minimum_size().x if cadre != null else 0.0)
+	BandeauSouple.ajuster(bandeau.get_node("Contenu") as BoxContainer, largeur,
+			[_etat_exercice, %Connexion, %Retard, %Reception, %Scenario], PLANCHERS_BANDEAU)
+	return bandeau.get_combined_minimum_size().x
 
 
 ## Texte de l'état de l'exercice pour le bandeau.
@@ -1553,6 +1599,9 @@ func _installer_onglets(nom_role: String, tout_en_un: bool, pleine: bool) -> voi
 			return _client.envoyer_signal(_client.navire_conduit, action, motif)
 	if _onglets.vue != null:
 		_onglets.vue.envoyer = _envoyer_vue
+	# 0.15.2 : acquittement d'une alarme, au serveur (toutes les fenêtres du navire).
+	_onglets.alarmes.envoyer = func(alarme: String) -> int:
+		return _client.envoyer_acquittement(_client.navire_conduit, alarme)
 	if not _arguments.onglet.is_empty():
 		_onglets.choisir_onglet(_arguments.onglet)
 	if _description != null:
@@ -1589,6 +1638,13 @@ func appliquer_vue(poste_vue: String, azimut: float, site: float, champ: float) 
 func _sur_pilote(etat_pilote: Protocole.EtatPilote) -> void:
 	if _onglets != null and etat_pilote.navire == _client.navire_conduit:
 		_onglets.afficher_pilote(etat_pilote)
+
+
+## 0.15.2 : alarmes acquittées d'un navire (serveur) : reprises par les onglets s'il s'agit du navire suivi (buzzer
+## coupé et titre éclairé fixe dans toutes les fenêtres du navire).
+func _sur_acquittements(navire: String, acquittements: Dictionary) -> void:
+	if _onglets != null and navire == _client.navire_conduit:
+		_onglets.afficher_acquittements(acquittements)
 
 
 ## J7 : point de vue relayé par le serveur (onglet Vue d'une autre fenêtre du navire) : appliqué par une vue 3D (et une

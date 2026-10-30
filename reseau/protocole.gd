@@ -58,6 +58,11 @@
 # 0.15.1 (ajouts compatibles) : points de vue au bordé des plages (POSTES_VUE, POSTES_VUE_ANCIENS ;
 # navires[].passerelle.plage_avant.borde et plage_arriere.borde, défaut null) ; accès des cabines au poste instructeur
 # (bienvenue.reseau, défaut null).
+# 0.15.2 (ajouts compatibles) : numéro de l'exercice servi (etat.exercice, entier, défaut 0 : le pas repart de 0 à
+# chaque préparation, lancement ou arrêt) ; message deplacer de l'instructeur (navire déplacé en pause ou en
+# préparation : n, e, cap vrai, vitesse fond de 0 à VITESSE_DEPLACEMENT_MAX, défaut 0) ; acquittement des alarmes
+# tenu par le serveur : message acquitter de la cabine (navire, code « genre:nom »), message etat_acquittements du
+# serveur (alarmes acquittées du navire et pas de leur dernier acquittement ; lire_etat_acquittements).
 # Un type de message inconnu reçu par le client est ignoré (ajout compatible d'un serveur plus récent).
 # Unités : SI, radians, tr/s ; positions (n, e) du plan de calcul en m, WGS84 en degrés.
 class_name Protocole
@@ -174,10 +179,17 @@ const VUE := "vue"
 const MARQUES := "marques"
 const PILOTE := "pilote"
 const ETAT_PILOTE := "etat_pilote"
+## 0.15.2 : l'instructeur déplace un navire (exercice en pause ou en préparation).
+const DEPLACER := "deplacer"
+## 0.15.2 : m/s, vitesse fond au plus d'un navire déplacé (30 nœuds, comme les vitesses de départ de la préparation).
+const VITESSE_DEPLACEMENT_MAX := 15.433333333333334
+## 0.15.2 : acquittement d'une alarme du navire (cabine) ; état des acquittements du navire (serveur, à ses fenêtres).
+const ACQUITTER := "acquitter"
+const ETAT_ACQUITTEMENTS := "etat_acquittements"
 const TYPES_CLIENT_TCP: Array[String] = [BONJOUR, ORDRES, SIMULATION, ENVIRONNEMENT, AU_REVOIR, CABINE, PREPARATION,
-		EXERCICE, LIBERER, SCENARIO, ARRET_SERVEUR, FEUX, SIGNAL, VUE, MARQUES, PILOTE]
+		EXERCICE, LIBERER, SCENARIO, ARRET_SERVEUR, FEUX, SIGNAL, VUE, MARQUES, PILOTE, DEPLACER, ACQUITTER]
 const TYPES_SERVEUR_TCP: Array[String] = [BIENVENUE, REFUS, ZONE, NAVIRES, SALLE, ACCUSE, ERREUR, FIN, SON, VUE,
-		ETAT_PILOTE]
+		ETAT_PILOTE, ETAT_ACQUITTEMENTS]
 const TYPES_UDP: Array[String] = [ABONNEMENT, ETAT]
 
 ## Balisage AISM, région A (§ 7).
@@ -230,6 +242,18 @@ const FENETRES_VUE: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETR
 ## 0.15.1 : fenêtres admises pour les marques de jour (celles des feux) et le pilote automatique.
 const FENETRES_MARQUES: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_FEUX]
 const FENETRES_PILOTE: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_PILOTE]
+## 0.15.2 : genres des codes d'alarme (« genre:nom ») et fenêtres admises à les acquitter (celles qui les affichent) ;
+## codes des alarmes du sondeur et du pilote ; caractères au plus d'un nom ; alarmes acquittées au plus par navire.
+const FENETRES_ALARMES := {
+	"alerte": [FENETRE_TOUT_EN_UN, FENETRE_CONNING], "machine": [FENETRE_TOUT_EN_UN, FENETRE_CONNING],
+	"fige": [FENETRE_TOUT_EN_UN, FENETRE_CONNING],
+	"sondeur": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_SONDEUR],
+	"pilote": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_PILOTE],
+}
+const ALARME_SONDEUR := "sondeur:seuil"
+const ALARME_PILOTE := "pilote:ecart_cap"
+const ALARME_NOM_MAX := 48
+const ACQUITTEMENTS_MAX := 32
 ## 0.15.1 : marques de jour (RIPAM, annexe I § 6) : de 0 à MARQUES_MAX lettres, de haut en bas : B boule, L losange
 ## (bicône), C cylindre, H cône pointe en haut, V cône pointe en bas.
 const LETTRES_MARQUES := "BLCHV"
@@ -722,6 +746,9 @@ class Etat:
 	var pause := false
 	var acceleration := 1.0
 	var retard := 0.0              # s de simulation en retard sur l'horloge
+	## 0.15.2 : numéro de l'exercice servi (0 : premier exercice servi, ou serveur antérieur) ; le pas repart de 0 à
+	## chaque nouvel exercice servi (préparation, lancement, arrêt).
+	var exercice := 0
 	var navires: Array[EtatNavire] = []
 	## Vent et courant en vigueur au pas publié (calmes si un serveur antérieur ne les publie pas).
 	var environnement := ReglagesEnvironnement.new(Fluide.new(), Fluide.new())
@@ -1100,6 +1127,47 @@ class Lecteur:
 			echouer(chemin + cle, "de 0 à %d lettres parmi %s attendues" % [MARQUES_MAX, LETTRES_MARQUES])
 		return texte_lu
 
+	## 0.15.2 : code d'alarme valide (Protocole.code_alarme_valide ; ici pour le lecteur, sans renvoi au class_name).
+	static func _code_alarme_valide(code: String) -> bool:
+		var separateur := code.find(":")
+		if separateur < 0 or not FENETRES_ALARMES.has(code.substr(0, separateur)):
+			return false
+		var nom := code.substr(separateur + 1)
+		if nom.is_empty() or nom.length() > ALARME_NOM_MAX:
+			return false
+		for caractere in nom:
+			if not "abcdefghijklmnopqrstuvwxyz0123456789_".contains(caractere):
+				return false
+		return true
+
+	## 0.15.2 : code d'alarme « genre:nom » (code_alarme_valide), obligatoire.
+	func code_alarme(source: Dictionary, cle: String, chemin := "") -> String:
+		var texte_lu := texte(source, cle, chemin)
+		if valide() and not _code_alarme_valide(texte_lu):
+			echouer(chemin + cle, _MOTIF_CODE_ALARME)
+		return texte_lu
+
+	## 0.15.2 : alarmes acquittées (code → entier), au plus ACQUITTEMENTS_MAX ; nombres sous forme canonique.
+	func acquittements(source: Dictionary, cle: String, chemin := "") -> Dictionary:
+		var o := objet(source, cle, chemin)
+		var resultat := {}
+		if not valide():
+			return resultat
+		if o.size() > ACQUITTEMENTS_MAX:
+			echouer(chemin + cle, "au plus %d alarmes attendues" % ACQUITTEMENTS_MAX)
+			return resultat
+		for code: Variant in o:
+			var lieu := chemin + cle + "." + str(code)
+			if not _code_alarme_valide(str(code)):
+				echouer(lieu, _MOTIF_CODE_ALARME)
+				return {}
+			var valeur: Variant = o[code]
+			if not est_nombre(valeur) or not _entier_valide(float(valeur)):
+				echouer(lieu, "entier de 0 à 2⁵³ − 1 attendu")
+				return {}
+			resultat[code] = nombre_canonique(valeur)
+		return resultat
+
 	## 0.15.1 : état complet du pilote (forme canonique).
 	func pilote(source: Dictionary, cle: String, chemin := "") -> Dictionary:
 		var o := objet(source, cle, chemin)
@@ -1321,6 +1389,12 @@ static func liberer(id: int, navire: String) -> Dictionary:
 	return {"type": LIBERER, "id": id, "navire": navire}
 
 
+## 0.15.2, instructeur : déplacer un navire (exercice en pause ou en préparation) : position (n, e, m, plan de calcul),
+## cap vrai (rad), vitesse fond (m/s, 0 par défaut).
+static func deplacer(id: int, navire: String, n: float, e: float, cap: float, vitesse := 0.0) -> Dictionary:
+	return {"type": DEPLACER, "id": id, "navire": navire, "n": n, "e": e, "cap": cap, "vitesse": vitesse}
+
+
 ## J6a, instructeur : charger un scénario de la bibliothèque, ou y enregistrer la préparation (ACTIONS_SCENARIO).
 static func scenario(id: int, action: String, nom: String, titre := "", remplacer := false) -> Dictionary:
 	return {"type": SCENARIO, "id": id, "action": action, "nom": nom, "titre": titre, "remplacer": remplacer}
@@ -1441,6 +1515,14 @@ static func forme_canonique(m: Dictionary, l: Lecteur) -> Dictionary:
 		LIBERER:
 			resultat = {"type": LIBERER, "id": l.entier_ou_null_facultatif(m, "id"),
 					"navire": _texte_non_vide(m, "navire", l)}
+		DEPLACER:
+			var id_deplacer: Variant = l.entier_ou_null_facultatif(m, "id")
+			var navire_deplace := _texte_non_vide(m, "navire", l)
+			var vitesse_deplacee := l.nombre(m, "vitesse") if m.has("vitesse") else 0.0
+			if l.valide() and vitesse_deplacee < 0.0:
+				l.echouer("vitesse", "nombre ≥ 0 attendu")
+			resultat = {"type": DEPLACER, "id": id_deplacer, "navire": navire_deplace, "n": l.nombre(m, "n"),
+					"e": l.nombre(m, "e"), "cap": l.nombre(m, "cap"), "vitesse": vitesse_deplacee}
 		SCENARIO:
 			resultat = _canonique_scenario(m, l)
 		SALLE:
@@ -1465,6 +1547,12 @@ static func forme_canonique(m: Dictionary, l: Lecteur) -> Dictionary:
 			resultat = _canonique_pilote(m, l)
 		ETAT_PILOTE:
 			resultat = {"type": ETAT_PILOTE, "navire": _texte_non_vide(m, "navire", l), "pilote": l.pilote(m, "pilote")}
+		ACQUITTER:
+			resultat = {"type": ACQUITTER, "id": l.entier_ou_null_facultatif(m, "id"),
+					"navire": _texte_non_vide(m, "navire", l), "alarme": l.code_alarme(m, "alarme")}
+		ETAT_ACQUITTEMENTS:
+			resultat = {"type": ETAT_ACQUITTEMENTS, "navire": _texte_non_vide(m, "navire", l),
+					"acquittements": l.acquittements(m, "acquittements")}
 		SON:
 			resultat = {"type": SON, "navire": _texte_non_vide(m, "navire", l), "action": l.texte(m, "action"),
 					"motif": _positifs_facultatifs(m, "motif", l), "n": l.nombre(m, "n"), "e": l.nombre(m, "e"),
@@ -1513,6 +1601,26 @@ static func _canonique_pilote(m: Dictionary, l: Lecteur) -> Dictionary:
 	if l.valide() and not present:
 		l.echouer("pilote", "aucun réglage du pilote (" + ", ".join(CHAMPS_PILOTE) + ")")
 	return c
+
+
+## 0.15.2 : acquittement d'une alarme du navire (code « genre:nom », code_alarme_valide).
+static func acquitter(id: int, navire: String, alarme: String) -> Dictionary:
+	return {"type": ACQUITTER, "id": id, "navire": navire, "alarme": alarme}
+
+
+const _MOTIF_CODE_ALARME := "code d'alarme « genre:nom » attendu (genres : alerte, machine, fige, sondeur, pilote)"
+
+
+## 0.15.2 : code d'alarme valide : « genre:nom », genre parmi FENETRES_ALARMES, nom de 1 à ALARME_NOM_MAX caractères
+## parmi a–z, 0–9 et « _ ».
+static func code_alarme_valide(code: String) -> bool:
+	return Lecteur._code_alarme_valide(code)
+
+
+## 0.15.2 : fenêtres admises à acquitter l'alarme `code` ([] pour un genre inconnu).
+static func fenetres_alarme(code: String) -> Array:
+	var separateur := code.find(":")
+	return FENETRES_ALARMES.get(code.substr(0, separateur), []) if separateur >= 0 else []
 
 
 ## 0.15.1 : marques de jour valides (de 0 à MARQUES_MAX lettres parmi LETTRES_MARQUES).
@@ -2148,6 +2256,8 @@ static func _canonique_etat(m: Dictionary, l: Lecteur) -> Dictionary:
 	if l.valide() and m.get("soleil") != null:
 		var s := l.objet(m, "soleil")
 		c["soleil"] = {"hauteur": l.nombre(s, "hauteur", "soleil."), "azimut": l.nombre(s, "azimut", "soleil.")}
+	# 0.15.2 : numéro de l'exercice servi (entier, défaut 0).
+	c["exercice"] = float(l.entier(m, "exercice")) if m.has("exercice") else 0.0
 	return c
 
 
@@ -2410,6 +2520,7 @@ static func lire_etat(m: Dictionary, l: Lecteur) -> Etat:
 	if not l.valide():
 		return etat
 	etat.pas = int(c["pas"])
+	etat.exercice = int(c["exercice"])
 	etat.heure = c["heure"]
 	etat.pause = c["pause"]
 	etat.acceleration = c["acceleration"]
@@ -2514,6 +2625,20 @@ static func lire_etat_pilote(m: Dictionary, l: Lecteur) -> EtatPilote:
 			l.echouer("type", "etat_pilote attendu")
 		return EtatPilote.new()
 	return EtatPilote.depuis(c["pilote"], c["navire"])
+
+
+## 0.15.2 : etat_acquittements → {"navire": nom, "acquittements": {code : pas (int)}} ; défaut consigné dans le
+## lecteur ({} alors).
+static func lire_etat_acquittements(m: Dictionary, l: Lecteur) -> Dictionary:
+	var c := forme_canonique(m, l)
+	if not l.valide() or c.get("type") != ETAT_ACQUITTEMENTS:
+		if l.valide():
+			l.echouer("type", "etat_acquittements attendu")
+		return {}
+	var acquittements := {}
+	for code: String in c["acquittements"]:
+		acquittements[code] = int(c["acquittements"][code])
+	return {"navire": c["navire"], "acquittements": acquittements}
 
 
 ## J7 : son → Son ; défaut consigné dans le lecteur.

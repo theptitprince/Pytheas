@@ -146,6 +146,7 @@ var _dernier_id := -1
 var _dernier_pas := -1                 # pas du dernier état publié reçu
 var _pas_derniere_action := -1         # pas du dernier état publié connu lors de la dernière action locale
 var _pas_pause := -1                   # pas du dernier état publié en pause
+var _exercice := 0                    # 0.15.2 : numéro de l'exercice du dernier état publié
 var _pause := false                    # publiée par le serveur
 var _aides := AIDES_DEFAUT.duplicate()
 
@@ -409,6 +410,11 @@ func regler_aides(aides: Dictionary) -> void:
 ## ils sont à jour des actions de ce poste (_ordres_publies_a_jour).
 func afficher_etat(etat: Protocole.Etat, etat_navire: Protocole.EtatNavire) -> void:
 	_pause = etat.pause
+	if etat.exercice != _exercice:
+		# 0.15.2 : nouvel exercice servi (arrêt, lancement) : son pas repart de 0, les pas retenus sont oubliés.
+		_exercice = etat.exercice
+		_pas_derniere_action = -1
+		_pas_pause = -1
 	_dernier_pas = etat.pas
 	_etat_navire = etat_navire
 	if etat.pause:

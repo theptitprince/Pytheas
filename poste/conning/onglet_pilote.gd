@@ -14,7 +14,8 @@
 #   d'ETDEL : ni voyant VIRAGE, ni flèches de virage ±10° aussitôt, doublons du taux de giration et des boutons ±10) ;
 # - taux de giration publié (barre, bâbord en rouge, tribord en vert) ; ordre de barre (barre ordonnée publiée,
 #   chiffres rouges à bâbord, verts à tribord) et barre réelle ;
-# - alarme d'écart de cap (calculée par le serveur) : voyant clignotant, acquittement local ; interface commune des
+# - alarme d'écart de cap (calculée par le serveur) : voyant clignotant ; 0.15.2 (ETDEL) : acquittement tenu par le
+#   serveur pour toutes les fenêtres du navire (alarmes_partagees.gd, « pilote:ecart_cap ») ; interface commune des
 #   onglets (alarme_active, alarme_a_acquitter, acquitter_alarmes : le titre de l'onglet clignote, le buzzer sonne) ;
 # - réglages de gouverne : gain (barre par degré d'écart), contre-barre, limite de barre, taux de giration limite,
 #   écart d'alarme (− et +, bornés par le serveur).
@@ -25,6 +26,9 @@ extends "res://poste/conning/panneau_dessine.gd"
 
 const Protocole := preload("res://reseau/protocole.gd")
 const Unites := preload("res://socle/unites.gd")
+const AlarmesPartagees := preload("res://poste/conning/alarmes_partagees.gd")
+## 0.15.2 : genre du code d'alarme du pilote (Protocole.ALARME_PILOTE).
+const GENRES_ALARMES: Array[String] = ["pilote"]
 
 ## Modes : [mode du protocole, libellé].
 const MODES := [[Protocole.MODE_PILOTE_MANUEL, "MANUEL"], [Protocole.MODE_PILOTE_CAP, "CAP"]]
@@ -47,8 +51,8 @@ var envoyer := Callable()
 var actif := false
 var _saisie := ""                        # chiffres tapés au clavier de l'onglet
 var _cap_prepare := NAN                  # degrés, cap à suivre préparé (±1, ±10) et pas encore validé
-var _a_acquitter := false                # alarme d'écart de cap apparue, présente ou passée, pas encore acquittée
-var _acquittee := false                  # alarme présente et acquittée (localement)
+## 0.15.2 : suivi des alarmes et de leur acquittement, partagé avec les autres onglets (posé par le conning).
+var alarmes := AlarmesPartagees.new()
 
 
 func calculer_reference() -> void:
@@ -56,10 +60,10 @@ func calculer_reference() -> void:
 
 
 func afficher_navire(nouvelle: Protocole.DescriptionNavire) -> void:
+	if description != null and (nouvelle == null or nouvelle.nom != description.nom):
+		alarmes.oublier_genres(GENRES_ALARMES)    # 0.15.2 : autre navire (le même navire, redonné : rien)
 	description = nouvelle
 	pilote = null
-	_a_acquitter = false
-	_acquittee = false
 	_annuler_saisie()
 
 
@@ -72,11 +76,8 @@ func afficher_pilote(nouveau: Protocole.EtatPilote) -> void:
 	if nouveau == null:
 		return
 	pilote = nouveau
-	if alarme_active():
-		if not _acquittee:
-			_a_acquitter = true
-	else:
-		_acquittee = false                   # une alarme acquittée qui cesse se réarme
+	alarmes.relever(GENRES_ALARMES, PackedStringArray([Protocole.ALARME_PILOTE]) if alarme_active()
+			else PackedStringArray())
 
 
 ## Mode du pilote ("manuel" tant qu'il n'est pas connu).
@@ -141,15 +142,15 @@ func alarme_active() -> bool:
 	return pilote != null and pilote.alarme
 
 
-## Vrai si l'alarme, présente ou passée, n'a pas été acquittée.
+## Vrai si l'alarme, présente ou passée, n'a pas été acquittée (ici ou dans une autre fenêtre du navire).
 func alarme_a_acquitter() -> bool:
-	return _a_acquitter
+	return alarmes.a_acquitter(GENRES_ALARMES)
 
 
-## Acquitte l'alarme : voyant fixe tant qu'elle dure ; une alarme passée est oubliée.
+## Acquitte l'alarme (bouton ACQUITTER) : dans toutes les fenêtres du navire, par le serveur ; voyant fixe tant qu'elle
+## dure ; une alarme passée est oubliée.
 func acquitter_alarmes() -> void:
-	_a_acquitter = false
-	_acquittee = alarme_active()
+	alarmes.acquitter(GENRES_ALARMES)
 
 
 ## Valeur affichée d'un réglage (gain, contre-barre ; degrés ; °/min).

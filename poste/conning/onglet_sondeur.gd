@@ -13,7 +13,8 @@
 #   lumineux ALARME) ; sous le seuil, la valeur passe au rouge ; interface commune des onglets (alarme_active,
 #   alarme_a_acquitter, acquitter_alarmes : le cadre fait clignoter le titre de l'onglet et sonner le buzzer jusqu'à
 #   l'acquittement) et bouton ACQUITTER (rouge clignotant tant que l'alarme n'est pas acquittée, fixe tant qu'elle dure
-#   acquittée, sombre sinon). Une alarme acquittée qui cesse puis revient est une nouvelle alarme.
+#   acquittée, sombre sinon). Une alarme acquittée qui cesse puis revient est une nouvelle alarme. 0.15.2 (ETDEL) :
+#   acquittement tenu par le serveur pour toutes les fenêtres du navire (alarmes_partagees.gd, code « sondeur:seuil »).
 # - ALIMENTATION : appareil sous tension (bouton éclairé) ou hors tension : écran noir, rien d'autre que ce bouton,
 #   pas d'alarme.
 # Retirés (0.14.0) : historique du fond, seconde alarme, squat, tirant d'eau vrai, sonde au milieu. Écran sobre, sans
@@ -28,6 +29,9 @@ const Protocole := preload("res://reseau/protocole.gd")
 const Unites := preload("res://socle/unites.gd")
 const ReglagesLocaux := preload("res://socle/reglages_locaux.gd")
 const ConningTexte := preload("res://poste/conning.gd")
+const AlarmesPartagees := preload("res://poste/conning/alarmes_partagees.gd")
+## 0.15.2 : genre du code d'alarme du sondeur (Protocole.ALARME_SONDEUR).
+const GENRES_ALARMES: Array[String] = ["sondeur"]
 
 const QUILLE := "quille"
 const SURFACE := "surface"
@@ -48,8 +52,8 @@ var reference_mesure := QUILLE
 var seuil := NAN
 var alarme := true
 var _modele := ""
-var _a_acquitter := false             # alarme apparue, présente ou passée, pas encore acquittée
-var _acquittee := false               # alarme présente et acquittée
+## 0.15.2 : suivi des alarmes et de leur acquittement, partagé avec les autres onglets (posé par le conning).
+var alarmes := AlarmesPartagees.new()
 
 
 func calculer_reference() -> void:
@@ -58,9 +62,9 @@ func calculer_reference() -> void:
 
 ## Navire suivi : réglages de son modèle relus, alarme oubliée.
 func afficher_navire(nouvelle: Protocole.DescriptionNavire) -> void:
+	if description != null and (nouvelle == null or nouvelle.nom != description.nom):
+		alarmes.oublier_genres(GENRES_ALARMES)    # 0.15.2 : autre navire (le même navire, redonné : rien)
 	description = nouvelle
-	_a_acquitter = false
-	_acquittee = false
 	_modele = nouvelle.modele if nouvelle != null else ""
 	charger_reglages()
 
@@ -114,27 +118,23 @@ func alarme_active() -> bool:
 	return marche and alarme and not is_nan(valeur) and not is_nan(seuil) and valeur < seuil
 
 
-## Vrai si l'alarme, présente ou passée, n'a pas été acquittée.
+## Vrai si l'alarme, présente ou passée, n'a pas été acquittée (ici ou dans une autre fenêtre du navire).
 func alarme_a_acquitter() -> bool:
-	return _a_acquitter
+	return alarmes.a_acquitter(GENRES_ALARMES)
 
 
-## Acquitte l'alarme : elle reste acquittée tant qu'elle dure ; une alarme passée est oubliée.
+## Acquitte l'alarme (bouton ACQUITTER) : dans toutes les fenêtres du navire, par le serveur ; elle reste acquittée
+## tant qu'elle dure ; une alarme passée est oubliée.
 func acquitter_alarmes() -> void:
-	_a_acquitter = false
-	_acquittee = alarme_active()
+	alarmes.acquitter(GENRES_ALARMES)
 
 
 func _relever_alarme() -> void:
 	if not marche:
-		_a_acquitter = false
-		_acquittee = false
+		alarmes.oublier_genres(GENRES_ALARMES)     # appareil hors tension : plus d'alarme
 		return
-	if alarme_active():
-		if not _acquittee:
-			_a_acquitter = true
-	else:
-		_acquittee = false                   # une alarme acquittée qui cesse se réarme
+	alarmes.relever(GENRES_ALARMES, PackedStringArray([Protocole.ALARME_SONDEUR]) if alarme_active()
+			else PackedStringArray())
 
 
 # --- Réglages ----------------------------------------------------------------------------------------------------
@@ -247,7 +247,7 @@ func dessiner() -> void:
 	var bas := 352.0
 	bouton_lumineux(Rect2(x, bas, demi, 52.0), "ALARME", basculer_alarme, alarme, palette.avertissement, false, 14)
 	var etat_bouton := "inactif"
-	if _a_acquitter:
+	if alarme_a_acquitter():
 		etat_bouton = "alerte" if allumage_clignotant() else ""
 	elif alarme_active():
 		etat_bouton = "alerte"

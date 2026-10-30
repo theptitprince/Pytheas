@@ -21,7 +21,8 @@
 # (alarme_active, alarme_a_acquitter, acquitter_alarmes : le cadre fait clignoter le titre de l'onglet et sonner le
 # buzzer jusqu'à l'acquittement) et bouton lumineux ACQUITTER sous les vitesses (rouge clignotant tant qu'une alarme
 # n'est pas acquittée, fixe tant qu'une alarme acquittée dure, sombre sinon). Une alarme acquittée qui cesse puis
-# revient est une nouvelle alarme.
+# revient est une nouvelle alarme. 0.15.2 (ETDEL) : acquittement tenu par le serveur pour toutes les fenêtres du navire
+# (alarmes_partagees.gd, partagé avec le conning ; genres alerte, machine, fige).
 # Disposition : cadrans, puis le pupitre (fenêtre conning) ; sans pupitre dans l'incrustation de la tout-en-un (ses
 # commandes restent dans son panneau, et le pupitre par Tab). Rien n'est calculé : valeurs publiées par le serveur.
 extends "res://poste/conning/panneau_dessine.gd"
@@ -30,18 +31,21 @@ const Protocole := preload("res://reseau/protocole.gd")
 const Unites := preload("res://socle/unites.gd")
 const Pupitre := preload("res://poste/pupitre.gd")
 const Commandes := preload("res://poste/commandes.gd")
+const AlarmesPartagees := preload("res://poste/conning/alarmes_partagees.gd")
+## 0.15.2 : genres des codes d'alarme de l'onglet (Protocole.FENETRES_ALARMES).
+const GENRES_ALARMES: Array[String] = ["alerte", "machine", "fige"]
 
 const GIRATION_ECHELLE := 60.0         # °/min, comme le conning de la 0.6.0
 const LARGEUR_PAYSAGE := 1180.0        # px, dessin de référence de la fenêtre conning
 const HAUT_CADRANS := 300.0
 const KILOWATTS_PAR_WATT := 0.001
 
-## Navire suivi ; un autre navire oublie les alarmes du précédent.
+## Navire suivi ; un autre navire (ou aucun) oublie les alarmes du précédent (0.15.2 : pas un onglet refait pour le
+## même navire, ni le premier navire de l'onglet : le suivi est partagé avec le conning, qui oublie aussi).
 var description: Protocole.DescriptionNavire = null:
 	set(valeur):
-		if valeur != description:
-			_acquittees.clear()
-			_a_acquitter.clear()
+		if description != null and (valeur == null or valeur.nom != description.nom):
+			alarmes.oublier_genres(GENRES_ALARMES)
 		description = valeur
 ## État publié du navire suivi : les alarmes apparues y sont relevées (alarme_a_acquitter).
 var etat: Protocole.EtatNavire = null:
@@ -52,8 +56,8 @@ var commandes: Commandes = null
 ## Pupitre des commandes (celui du poste), placé sous les cadrans ; null : aucun (tout-en-un).
 var pupitre: Pupitre = null
 
-var _acquittees := {}                  # alarmes présentes et acquittées (code → vrai)
-var _a_acquitter := {}                 # alarmes apparues, présentes ou passées, pas encore acquittées
+## 0.15.2 : suivi des alarmes et de leur acquittement, partagé avec les autres onglets (posé par le conning).
+var alarmes := AlarmesPartagees.new()
 
 
 func calculer_reference() -> void:
@@ -112,28 +116,19 @@ func alarme_active() -> bool:
 	return not codes_alarmes().is_empty()
 
 
-## Vrai si une alarme, présente ou passée, n'a pas été acquittée.
+## Vrai si une alarme, présente ou passée, n'a pas été acquittée (ici ou dans une autre fenêtre du navire).
 func alarme_a_acquitter() -> bool:
-	return not _a_acquitter.is_empty()
+	return alarmes.a_acquitter(GENRES_ALARMES)
 
 
-## Acquitte les alarmes : celles qui durent restent acquittées tant qu'elles durent, les passées sont oubliées.
+## Acquitte les alarmes (bouton ACQUITTER) : dans toutes les fenêtres du navire, par le serveur ; celles qui durent
+## restent acquittées tant qu'elles durent, les passées sont oubliées.
 func acquitter_alarmes() -> void:
-	var presentes := codes_alarmes()
-	for code: String in _a_acquitter:
-		if presentes.has(code):
-			_acquittees[code] = true
-	_a_acquitter.clear()
+	alarmes.acquitter(GENRES_ALARMES)
 
 
 func _relever_alarmes() -> void:
-	var presentes := codes_alarmes()
-	for code: String in _acquittees.keys():
-		if not presentes.has(code):
-			_acquittees.erase(code)          # une alarme acquittée qui cesse se réarme
-	for code in presentes:
-		if not _acquittees.has(code):
-			_a_acquitter[code] = true
+	alarmes.relever(GENRES_ALARMES, codes_alarmes())
 
 
 # --- Dispositions -----------------------------------------------------------------------------------------------
