@@ -1,0 +1,11 @@
+{
+  "description": "0.16.0 : transpondeur AIS en service, amarré (statut 5)",
+  "trame": "{\"type\":\"ais\",\"id\":52,\"navire\":\"eflexer\",\"en_service\":true,\"statut\":5}",
+  "lu": {
+    "en_service": true,
+    "id": 52.0,
+    "navire": "eflexer",
+    "statut": 5.0,
+    "type": "ais"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "description": "0.16.0 : bienvenue d'une fenêtre de cabine, avec son identifiant",
+  "trame": "{\"type\":\"bienvenue\",\"protocole\":1,\"serveur\":\"pytheas\",\"version\":\"0.16.0\",\"session\":\"0123456789abcdef0123456789abcdef\",\"port_udp\":47301,\"dt\":0.02,\"periode_etats\":0.1,\"scenario\":{\"nom\":\"accostage_rade\",\"titre\":\"Accostage\"},\"navire_joue\":\"eflexer\",\"role\":\"cabine\",\"fenetre_id\":\"f3\"}",
+  "lu": {
+    "dt": 0.02,
+    "fenetre_id": "f3",
+    "navire_joue": "eflexer",
+    "periode_etats": 0.1,
+    "port_udp": 47301.0,
+    "protocole": 1.0,
+    "reseau": null,
+    "role": "cabine",
+    "scenario": {
+      "nom": "accostage_rade",
+      "titre": "Accostage"
+    },
+    "serveur": "pytheas",
+    "session": "0123456789abcdef0123456789abcdef",
+    "type": "bienvenue",
+    "version": "0.16.0"
+  }
+}

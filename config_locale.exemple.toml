@@ -16,3 +16,12 @@ port_udp = 0                 # 0 : port par défaut du protocole, 47301 (états 
 paquets_zones = "bibliotheque/zones"   # dossier qui contient <zone>/paquet/ (copié tel quel d'un PC à l'autre)
 enregistrements = "enregistrements"
 godot = ""                   # vide : variable GODOT_PYTHEAS posée par installation/installer_godot.bat, puis « godot » du PATH
+
+[nmea]
+# 0.16.0 : sortie NMEA 0183 de chaque cabine (mesures de ses instruments en service, AIS), pour OpenCPN (ECDIS
+# provisoire) : installation/NOTICE_OPENCPN.md. Cabine n → port port_base + n − 1.
+active = true                # false : aucune sortie NMEA (les fenêtres de Phileas reçoivent le NMEA de toute façon)
+format = "450"               # "450" : IEC 61162-450 (en-tête UdPbC, blocs d'étiquette) ; "brut" : NMEA 0183 seul
+adresse = "127.0.0.1"        # PC qui écoute (OpenCPN) ; une adresse par cabine possible : [nmea.adresses]
+port_base = 10110            # port de la cabine 1
+multidiffusion = false       # true : groupe 239.192.0.n (cabine n) au lieu de l'adresse

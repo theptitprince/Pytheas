@@ -90,6 +90,11 @@ CENTRE_LON = -6.0
 EMPRISE = {"n_min": -12000.0, "n_max": 12000.0, "e_min": -12000.0, "e_max": 12000.0}   # m
 # ESTIME : masse volumique usuelle de l'eau de mer (~35 g/kg, ~15 °C), même valeur que [masse] du KVLCC2.
 MASSE_VOLUMIQUE_EAU = 1025.0      # kg/m³
+# 0.16.0 (J9a, compas magnétique) : déclinaison magnétique de la zone (degrés, > 0 Est), année de référence et variation
+# annuelle (°/an). ESTIME, méthode : ordre de grandeur du modèle magnétique mondial WMM2025 (NOAA NCEI et BGS) au large
+# de la Bretagne et dans le golfe de Gascogne pour 2026 (déclinaison de l'ordre de 1 à 2° Ouest, qui diminue d'environ
+# 0,15 à 0,2° par an) ; zone fictive, valeurs à remplacer par celles de la carte SHOM pour une zone réelle.
+DECLINAISON = {"declinaison": -1.7, "annee": 2026.0, "variation_annuelle": 0.17}
 DECIMALES_DEGRES = 7              # 1e-7 degré ≈ 1,1 cm en latitude
 
 TITRE = "Zone d'essai"
@@ -419,6 +424,7 @@ def donnees_zone() -> dict:
         "centre": {"lat": _degres(CENTRE_LAT), "lon": _degres(CENTRE_LON)},
         "emprise": dict(EMPRISE),
         "eau": {"profondeur": PROFONDEUR_BATHYMETRIE, "masse_volumique": MASSE_VOLUMIQUE_EAU},
+        "magnetisme": dict(DECLINAISON),
         "bathymetrie": donnees_bathymetrie(plan),
         "attributions": {"liste": list(ATTRIBUTIONS)},
         "terres": donnees_terres,
@@ -527,6 +533,12 @@ def texte_zone() -> str:
         + _valeur("profondeur", donnees["eau"]["profondeur"])
         + "# ESTIME : masse volumique usuelle de l'eau de mer (~35 g/kg, ~15 °C), en kg/m³.\n"
         + _valeur("masse_volumique", donnees["eau"]["masse_volumique"]))
+    morceaux.append(
+        "\n[magnetisme]\n"
+        "# 0.16.0 : déclinaison magnétique (degrés, > 0 Est) à l'année de référence, variation annuelle (°/an) ;\n"
+        "# compas magnétique des navires (capteurs du serveur). ESTIME : ordre de grandeur WMM2025 du golfe de\n"
+        "# Gascogne en 2026.\n"
+        + "".join(_valeur(cle, valeur) for cle, valeur in donnees["magnetisme"].items()))
     bathymetrie = donnees["bathymetrie"]
     morceaux.append(
         "\n[bathymetrie]\n"

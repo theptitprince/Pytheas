@@ -40,7 +40,12 @@ Fichiers (UTF-8, fins de ligne LF) :
   m, rad, m/s), redéposés par le rejeu ; acquittements des alarmes `{"pas", "genre": "acquittement", "navire",
   "alarme"}` (`Monde.journal_acquittements`, pas où l'acquittement a été noté, aussitôt, même en pause), redéposés par
   le rejeu, relevés après tous les autres genres : le pas d'un acquittement n'est jamais inférieur à celui des lignes
-  du même relevé (il est noté au pas en cours), et le journal reste en pas croissants. Nombres écrits par repr : relus
+  du même relevé (il est noté au pas en cours), et le journal reste en pas croissants. 0.16.0 : réglages des cabines
+  `{"pas", "genre": "reglage", "navire", "cle", "valeur"}` (« afficheurs_eteints » : liste ; « ais » : {en_service,
+  statut} ; `Monde.journal_reglages`) et heure d'éclairage `{"pas", "genre": "eclairage", "decalage", "transition"}`
+  (`Monde.journal_eclairage`, s), notés aussitôt comme les acquittements, relevés avec eux dans l'ordre des pas,
+  redéposés par le rejeu ; événements des cabines sans effet `{"pas", "genre": "commande", "navire", "fenetre"}`
+  (prise de commande) et `{"pas", "genre": "declenchement"}` (déclenchement du temps). Nombres écrits par repr : relus
   exactement.
 - `trace_etats.csv` : une ligne par navire et par seconde de simulation (pas multiples de PERIODE_TRACE / dt), plus
   l'état de départ (pas 0) et l'état final ; colonnes COLONNES_TRACE (unités dans leur nom). Séparateur virgule, point
@@ -660,6 +665,8 @@ class JournauxSession:
         self._vus_liberations = 0
         self._vus_deplacements = 0
         self._vus_acquittements = 0
+        self._vus_reglages = 0                  # 0.16.0
+        self._vus_eclairage = 0
         self._vus_evenements = 0
         self._vus_feux = 0
         self._vus_cabines = 0
@@ -841,14 +848,34 @@ class JournauxSession:
         except Exception as panne:
             self._panne_releve("relevé des marques et du pilote", panne)
         try:            # 0.15.2 : acquittements des alarmes (redéposés par le rejeu), relevés en dernier (voir l'en-tête)
+            # 0.16.0 : avec les réglages des cabines (afficheurs, AIS) et l'heure d'éclairage, notés eux aussi au pas en
+            # cours, aussitôt : lignes des trois journaux écrites ensemble, dans l'ordre de leur pas.
+            lignes: list[tuple[int, str]] = []
             acquittements = getattr(monde, "journal_acquittements", ())
             if len(acquittements) != self._vus_acquittements:
                 debut = (self._vus_acquittements if len(acquittements) > self._vus_acquittements
                          else len(acquittements))
                 for pas, navire, alarme in acquittements[debut:]:
-                    self._ecrivain.ecrire(ORDRES, json_ligne({"pas": int(pas), "genre": "acquittement", "navire": navire,
-                                                              "alarme": str(alarme)}))
+                    lignes.append((int(pas), json_ligne({"pas": int(pas), "genre": "acquittement", "navire": navire,
+                                                         "alarme": str(alarme)})))
                 self._vus_acquittements = len(acquittements)
+            reglages = getattr(monde, "journal_reglages", ())
+            if len(reglages) != self._vus_reglages:
+                debut = self._vus_reglages if len(reglages) > self._vus_reglages else len(reglages)
+                for pas, navire, cle, valeur in reglages[debut:]:
+                    lignes.append((int(pas), json_ligne({"pas": int(pas), "genre": "reglage", "navire": navire,
+                                                         "cle": str(cle), "valeur": valeur})))
+                self._vus_reglages = len(reglages)
+            eclairages = getattr(monde, "journal_eclairage", ())
+            if len(eclairages) != self._vus_eclairage:
+                debut = self._vus_eclairage if len(eclairages) > self._vus_eclairage else len(eclairages)
+                for pas, decalage, transition in eclairages[debut:]:
+                    lignes.append((int(pas), json_ligne({"pas": int(pas), "genre": "eclairage",
+                                                         "decalage": float(decalage),
+                                                         "transition": float(transition)})))
+                self._vus_eclairage = len(eclairages)
+            for _, ligne in sorted(lignes, key=lambda entree: entree[0]):
+                self._ecrivain.ecrire(ORDRES, ligne)
         except Exception as panne:
             self._panne_releve("relevé des acquittements", panne)
 

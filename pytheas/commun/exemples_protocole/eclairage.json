@@ -1,0 +1,10 @@
+{
+  "description": "0.16.0 : heure d'éclairage remise à midi par l'instructeur, fondu de 5 s",
+  "trame": "{\"type\":\"eclairage\",\"id\":53,\"heure\":\"2026-06-21T12:00:00Z\",\"transition\":5.0}",
+  "lu": {
+    "heure": "2026-06-21T12:00:00Z",
+    "id": 53.0,
+    "transition": 5.0,
+    "type": "eclairage"
+  }
+}

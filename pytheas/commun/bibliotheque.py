@@ -199,7 +199,7 @@ import numpy as np
 from pytheas.commun.chemins import DOSSIER_SCENARIOS_ENREGISTRES, RACINE, RACINE_BIBLIOTHEQUE   # réexportés
 from pytheas.commun.protocole import (
     ALTITUDE_TERRE_DEFAUT, COULEURS_FEUX, COURANT_MAX, GENRES_BALISES, HELICE_PAS_FIXE, HELICE_PAS_VARIABLE,
-    MODES_PAS_VARIABLE, ORDRE_PAS_MAX, ORDRE_PAS_MIN, ORDRE_PROPULSEUR_MAX, VENT_MAX, VISIBILITE_MAX, VISIBILITE_MIN,
+    INSTRUMENTS, MODES_PAS_VARIABLE, ORDRE_PAS_MAX, ORDRE_PAS_MIN, ORDRE_PROPULSEUR_MAX, VENT_MAX, VISIBILITE_MAX, VISIBILITE_MIN,
 )
 from pytheas.commun.soleil import lire_date
 from pytheas.commun.types import VISIBILITE_DEFAUT
@@ -261,7 +261,9 @@ _CLES_ENVIRONNEMENT = {"vent_noeuds": VENT_MAX / NOEUD, "vent_direction_deg": No
                        "courant_noeuds": COURANT_MAX / NOEUD, "courant_direction_deg": None}
 _CLES_NAVIRE_SCENARIO = ("nom", "modele", "joue", "lat", "lon", "cap_vrai_deg", "vitesse_noeuds")
 _CLES_NAVIRE_SCENARIO_FACULTATIVES = ("barre_deg", "regime", "regime_tr_min", "regimes_tr_min", "pas", "drapeaux",
-                                      "propulseurs", "mode", "cabine")
+                                      "propulseurs", "mode", "cabine",
+                                      # 0.16.0 : instruments en service sur le navire (défaut : tous).
+                                      "instruments")
 # J6a : cabine par défaut d'un navire joué sans clé cabine : « Cabine <i> », i rang parmi les navires joués (1, 2…).
 PREFIXE_CABINE = "Cabine"
 _CLES_REGIME_SCENARIO = ("regime", "regime_tr_min", "regimes_tr_min", "pas")     # exactement l'une des quatre
@@ -552,6 +554,17 @@ def _verifier_sondeur(v: _Verification, section: Any, Lpp: float) -> None:
     arriere = v.nombre("[sondeur] x_arriere", sondeur["x_arriere"], -0.5 * Lpp, 0.5 * Lpp)
     if not avant > arriere:
         raise v.erreur(f"[sondeur] x_avant = {avant:g} m : en avant de x_arriere = {arriere:g} m attendu")
+
+
+def positions_loch(donnees: dict) -> tuple[float, float]:
+    """0.16.0 : (x_avant, x_arriere) des transducteurs du loch Doppler bi-axe (m depuis le milieu de Lpp, > 0 vers
+    l'avant) : [loch] de navire.toml, à défaut ±Lpp/2 (ESTIME, méthode : vitesses transversales publiées aux
+    perpendiculaires depuis la 0.4.0, v_avant et v_arriere, celles que montrait le conning)."""
+    loch = donnees.get("loch")
+    if isinstance(loch, dict) and all(cle in loch for cle in ("x_avant", "x_arriere")):
+        return float(loch["x_avant"]), float(loch["x_arriere"])
+    demi = 0.5 * float(donnees["dimensions"]["Lpp"])
+    return demi, -demi
 
 
 def positions_sondeur(donnees: dict) -> tuple[float, float]:
@@ -1278,6 +1291,11 @@ def lire_scenario(nom_ou_chemin: str | Path) -> dict:
 
         if "drapeaux" in navire:
             _verifier_drapeaux(v, f"{lieu} drapeaux", navire["drapeaux"])
+        if "instruments" in navire:          # 0.16.0 : instruments en service (noms de protocole.INSTRUMENTS)
+            instruments = navire["instruments"]
+            if not isinstance(instruments, list) or any(nom not in INSTRUMENTS for nom in instruments):
+                raise v.erreur(f"{lieu} instruments = {instruments!r} : liste de noms parmi "
+                               f"{', '.join(INSTRUMENTS)} attendue")
         if "propulseurs" in navire:
             _verifier_table_de_noms(v, f"{lieu} propulseurs", navire["propulseurs"], -ORDRE_PROPULSEUR_MAX,
                                     ORDRE_PROPULSEUR_MAX, vide_permise=True)

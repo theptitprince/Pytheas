@@ -16,7 +16,7 @@ extends Control
 
 const Protocole := preload("res://reseau/protocole.gd")
 const Habillage := preload("res://poste/habillage.gd")
-const Passerelle3D := preload("res://poste/passerelle_3d.gd")
+const PostesVue := preload("res://socle/postes_vue.gd")
 
 signal poste_choisi(nom: String)
 
@@ -40,7 +40,7 @@ const ECART_RAYONS := 3.0
 const SILHOUETTE := [Vector2(-0.5, 0.42), Vector2(-0.35, 1.0), Vector2(0.2, 1.0), Vector2(0.32, 0.93),
 		Vector2(0.41, 0.7), Vector2(0.47, 0.38), Vector2(0.5, 0.0)]
 
-var passerelle: Passerelle3D = null
+var passerelle: Node = null              # passerelle 3D suivie (poste/passerelle_3d.gd), null sans vue 3D
 var _description: Protocole.DescriptionNavire = null
 
 
@@ -93,12 +93,12 @@ static func schema(p: Protocole.Passerelle, ecart: float) -> Dictionary:
 	var t_passerelle := clampf(0.5 - p.x / longueur, RANG_PLAGE_AVANT + ecart, RANG_PLAGE_ARRIERE - 2.0 * ecart)
 	var t_arriere := t_passerelle + ecart
 	var postes := {}
-	postes[Passerelle3D.TIMONERIE] = Vector2(0.0, t_passerelle)
+	postes[PostesVue.TIMONERIE] = Vector2(0.0, t_passerelle)
 	var bord := demi_largeur_schema(t_passerelle)
-	postes[Passerelle3D.AILERON_BABORD] = Vector2(-bord, t_passerelle)
-	postes[Passerelle3D.AILERON_TRIBORD] = Vector2(bord, t_passerelle)
-	postes[Passerelle3D.ARRIERE] = Vector2(0.0, t_arriere)
-	for nom: String in Passerelle3D.PLAGES:
+	postes[PostesVue.AILERON_BABORD] = Vector2(-bord, t_passerelle)
+	postes[PostesVue.AILERON_TRIBORD] = Vector2(bord, t_passerelle)
+	postes[PostesVue.ARRIERE] = Vector2(0.0, t_arriere)
+	for nom: String in PostesVue.PLAGES:
 		var t := RANG_PLAGE_AVANT if nom.begins_with("plage_avant") else RANG_PLAGE_ARRIERE
 		var u := FRACTION_PLAGE * demi_largeur_schema(t) * (1.0 if nom.ends_with("tribord") else -1.0)
 		postes[nom] = Vector2(u, t)
@@ -106,8 +106,8 @@ static func schema(p: Protocole.Passerelle, ecart: float) -> Dictionary:
 	resultat["ailerons"] = t_passerelle
 	# Château : abscisses ramenées au schéma par les rangs connus (étrave, plages, passerelle, tableau).
 	var reperes := [Vector2(0.5 * longueur, 0.0), Vector2(p.x, t_passerelle), Vector2(-0.5 * longueur, 1.0)]
-	var avant := Passerelle3D.position_poste(p, Passerelle3D.PLAGE_AVANT_TRIBORD).x
-	var arriere := Passerelle3D.position_poste(p, Passerelle3D.PLAGE_ARRIERE_TRIBORD).x
+	var avant := PostesVue.position_poste(p, PostesVue.PLAGE_AVANT_TRIBORD).x
+	var arriere := PostesVue.position_poste(p, PostesVue.PLAGE_ARRIERE_TRIBORD).x
 	if avant > p.x:
 		reperes.insert(1, Vector2(avant, RANG_PLAGE_AVANT))
 	if arriere < p.x:
@@ -146,7 +146,7 @@ func point_plan(u: float, t: float) -> Vector2:
 
 
 func _schema() -> Dictionary:
-	return schema(Passerelle3D.passerelle_de(_description), ECART_RAYONS * RAYON_POINT / float(_cadre()[1]))
+	return schema(PostesVue.passerelle_de(_description), ECART_RAYONS * RAYON_POINT / float(_cadre()[1]))
 
 
 ## Position (u, t) dans le schéma de chaque poste de vue.
@@ -175,21 +175,21 @@ func _draw() -> void:
 		var coin := point_plan(chateau.position.x, chateau.position.y)
 		draw_rect(Rect2(coin, point_plan(chateau.end.x, chateau.end.y) - coin), Color(Habillage.NAVIRE, 0.18))
 	var postes: Dictionary = plan["postes"]
-	if postes.has(Passerelle3D.AILERON_BABORD):
-		draw_line(point_plan(postes[Passerelle3D.AILERON_BABORD].x, plan["ailerons"]),
-				point_plan(postes[Passerelle3D.AILERON_TRIBORD].x, plan["ailerons"]), Color(Habillage.NAVIRE, 0.6), 3.0)
-	var actif := passerelle.poste if passerelle != null else ""
+	if postes.has(PostesVue.AILERON_BABORD):
+		draw_line(point_plan(postes[PostesVue.AILERON_BABORD].x, plan["ailerons"]),
+				point_plan(postes[PostesVue.AILERON_TRIBORD].x, plan["ailerons"]), Color(Habillage.NAVIRE, 0.6), 3.0)
+	var actif: String = passerelle.get("poste") if passerelle != null else ""
 	for nom: String in postes:
 		var centre := point_plan(postes[nom].x, postes[nom].y)
 		if nom == actif:
-			var lacet := deg_to_rad(passerelle.lacet)
+			var lacet := deg_to_rad(float(passerelle.get("lacet")))
 			draw_line(centre, centre + Vector2(sin(lacet), -cos(lacet)) * LONGUEUR_REGARD, Habillage.ACCENT, 2.0, true)
 			draw_circle(centre, RAYON_POINT, Habillage.ACCENT)
 		else:
 			draw_circle(centre, RAYON_POINT - 1.0, Color(Habillage.PANNEAU, 0.9))
 			draw_circle(centre, RAYON_POINT - 1.5, Habillage.TEXTE_ATTENUE, false, 1.5, true)
 	if not actif.is_empty():
-		draw_string(police, Vector2(8.0, size.y - 6.0), str(Passerelle3D.NOMS_COURTS.get(actif, actif)),
+		draw_string(police, Vector2(8.0, size.y - 6.0), str(PostesVue.NOMS_COURTS.get(actif, actif)),
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Habillage.ACCENT)
 
 

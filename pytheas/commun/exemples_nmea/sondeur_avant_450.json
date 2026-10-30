@@ -1,0 +1,36 @@
+{
+ "ais_propre": {},
+ "cibles_ais": {},
+ "cotes_safrans": [
+  "babord",
+  "tribord"
+ ],
+ "description": "sondeur, transducteur avant (SD0001) : DPT, DBT",
+ "mesures": {
+  "sondeur": {
+   "arriere": null,
+   "avant": 12.34,
+   "tirant_arriere": null,
+   "tirant_avant": 6.4
+  }
+ },
+ "origine": "généré par tests/noyau/test_nmea.py",
+ "phrases_ecartees": 0,
+ "phrases_valides": 2,
+ "tolerances": {
+  "sondeur": {
+   "arriere": 0.0051,
+   "avant": 0.0051,
+   "tirant_arriere": 0.0051,
+   "tirant_avant": 0.0051
+  }
+ },
+ "tolerances_ais": {
+  "cap": 0.0088,
+  "cog": 0.00088,
+  "lat": 8.4e-07,
+  "lon": 8.4e-07,
+  "rot": 1e-06,
+  "sog": 0.026
+ }
+}

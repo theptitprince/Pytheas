@@ -1,0 +1,5 @@
+{
+  "description": "0.16.0 : statut : entier ≥ 0",
+  "trame": "{\"type\":\"ais\",\"navire\":\"a\",\"statut\":-1}",
+  "motif": "statut : entier ≥ 0"
+}

@@ -162,21 +162,21 @@ import functools
 import math
 from dataclasses import dataclass
 from datetime import timedelta
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Mapping
 
 import numpy as np
 
 from pytheas.commun.protocole import (
-    A_TERRE, AIR_BAS, DECIMALES_FOND, DECIMALES_SOLEIL, ECHOUAGE, ETAT, HORS_ZONE, LANCEMENT_REFUSE, VITESSE_ROUTE_MIN,
-    angle_0_2pi, message_reglages,
+    A_TERRE, AIR_BAS, CHAMPS_ETAT_COMMANDES, DECIMALES_FOND, DECIMALES_SOLEIL, ECHOUAGE, ETAT, HORS_ZONE,
+    INSTRUMENTS, INSTRUMENTS_FLUX, LANCEMENT_REFUSE, MONDE, VITESSE_ROUTE_MIN, angle_0_2pi, message_reglages,
 )
-from pytheas.commun.bibliotheque import positions_sondeur
+from pytheas.commun.bibliotheque import positions_loch, positions_sondeur
 from pytheas.commun.soleil import position_soleil
 from pytheas.commun.types import ROULIS, Commandes, EnvironnementLocal, EtatNavire, ReglagesEnvironnement
 from pytheas.serveur.commandes import (
     MODULE_MACHINE, PASCALS_PAR_BAR, SEUIL_DRAPEAU, commande_barre, commande_drapeau, commande_pas,
     commande_propulseur, commande_regime, lignes_mode, lignes_pas_variable, masque_en_service,
-    propulseurs_commandables,
+    propulseurs_commandables, tirants_eau,
 )
 from pytheas.serveur.integrateur import angles_repere, evaluer, matrice_rotation
 from pytheas.serveur.monde import Monde
@@ -224,7 +224,9 @@ def instantane_initial(monde: Monde) -> Instantane:
 
 
 def message_etat(exercice: Exercice, instantane: Instantane, pause: bool, acceleration: float,
-                 retard: float, numero_exercice: int = 0) -> dict[str, Any]:
+                 retard: float, numero_exercice: int = 0, declenche: bool = True,
+                 eclairage: Mapping[str, Any] | None = None,
+                 navires_calcules: Mapping[str, dict[str, Any]] | None = None) -> dict[str, Any]:
     """Message protocole « etat » complet : navires de l'exercice, dans l'ordre du scénario.
 
     pause et acceleration : réglages de la boucle physique au moment de la publication ; retard : s de simulation
@@ -232,21 +234,8 @@ def message_etat(exercice: Exercice, instantane: Instantane, pause: bool, accele
     serveur réseau (champ « exercice », publié seulement s'il n'est pas nul : le pas repart de 0 à chaque exercice
     servi, et un client ne doit plus écarter ces états comme déréglés).
     """
-    zone = exercice.zone
-    noms = [nom for nom in exercice.navires if nom in instantane.etats]
-    navires: list[dict[str, Any]] = []
-    if noms:
-        etats = [instantane.etats[nom] for nom in noms]
-        # Une seule conversion de repère pour tous les navires (les fonctions de geo.py sont vectorisées). Une
-        # position non finie donne des NaN, publiés null, sans avertissement de numpy à chaque publication.
-        n = np.array([float(etat.eta[0]) for etat in etats])
-        e = np.array([float(etat.eta[1]) for etat in etats])
-        with np.errstate(invalid="ignore", over="ignore"):
-            lat, lon = zone.plan.vers_wgs84(n, e)
-            gamma = np.radians(zone.plan.convergence(lat, lon))
-        for indice, (nom, etat) in enumerate(zip(noms, etats)):
-            navires.append(_navire(exercice, exercice.navires[nom], nom, etat, instantane,
-                                   float(lat[indice]), float(lon[indice]), float(gamma[indice])))
+    navires = list(navires_publies_ou(exercice, instantane, navires_calcules).values())
+    decalage = float((eclairage or {}).get("decalage", 0.0))           # 0.16.0 : heure d'éclairage
     message = {
         "type": ETAT,
         "pas": int(instantane.numero_pas),
@@ -256,10 +245,13 @@ def message_etat(exercice: Exercice, instantane: Instantane, pause: bool, accele
         "retard": _fini(retard),
         "navires": navires,
         "environnement": message_reglages(instantane.environnement),
-        "soleil": message_soleil(exercice, instantane.heure),
+        "soleil": message_soleil(exercice, instantane.heure + decalage),
     }
     if numero_exercice:
         message["exercice"] = int(numero_exercice)
+    if not declenche:                     # 0.16.0 : exercice lancé en pause, temps pas encore déclenché
+        message["declenche"] = False
+    message.update(champs_eclairage(eclairage))
     return message
 
 
@@ -607,3 +599,171 @@ def _fini(valeur: float) -> float | None:
 def _angle(angle: float) -> float | None:
     """Cap ou route publiable : ramené dans [0, 2π[ s'il est fini, sinon null (math.fmod refuse l'infini)."""
     return angle_0_2pi(angle) if math.isfinite(angle) else None
+
+
+# --- 0.16.0 (J9a) : flux « monde » et « instruments », vérité des capteurs ----------------------------------------
+# Précision des nombres du flux « monde » (choix d'affichage : il ne sert qu'aux vues, qui interpolent) : positions au
+# centimètre, angles au 1/100 000 de radian (0,0006°, 3 mm à 300 m), vitesses au millimètre par seconde, giration au
+# micro-radian par seconde, régimes et pas au millième.
+DECIMALES_MONDE = {"n": 2, "e": 2, "cap_grille": 5, "cap_vrai": 5, "u": 3, "v": 3, "r": 6, "gite": 5, "p": 6,
+                   "vitesse_surface": 3}
+DECIMALES_MONDE_LISTES = 3
+
+
+def navires_publies(exercice: Exercice, instantane: Instantane) -> dict[str, dict[str, Any]]:
+    """0.16.0 : partie « navires » du message etat, par nom, dans l'ordre du scénario (calculée une fois par
+    publication, puis partagée par les flux etat, monde et instruments). Une seule conversion de repère pour tous les
+    navires (les fonctions de geo.py sont vectorisées) ; une position non finie donne des NaN, publiés null, sans
+    avertissement de numpy à chaque publication."""
+    zone = exercice.zone
+    noms = [nom for nom in exercice.navires if nom in instantane.etats]
+    if not noms:
+        return {}
+    etats = [instantane.etats[nom] for nom in noms]
+    n = np.array([float(etat.eta[0]) for etat in etats])
+    e = np.array([float(etat.eta[1]) for etat in etats])
+    with np.errstate(invalid="ignore", over="ignore"):
+        lat, lon = zone.plan.vers_wgs84(n, e)
+        gamma = np.radians(zone.plan.convergence(lat, lon))
+    return {nom: _navire(exercice, exercice.navires[nom], nom, etat, instantane, float(lat[indice]),
+                         float(lon[indice]), float(gamma[indice]))
+            for indice, (nom, etat) in enumerate(zip(noms, etats))}
+
+
+def navires_publies_ou(exercice: Exercice, instantane: Instantane,
+                       navires: Mapping[str, dict[str, Any]] | None) -> Mapping[str, dict[str, Any]]:
+    """Navires publiés donnés, sinon calculés (`navires_publies`)."""
+    return navires_publies(exercice, instantane) if navires is None else navires
+
+
+def champs_eclairage(eclairage: Mapping[str, Any] | None) -> dict[str, Any]:
+    """0.16.0 : champ « eclairage » des flux (décalage de l'heure d'éclairage sur celle de l'exercice, s ; transition,
+    s ; numéro du changement), publié seulement après un premier changement par l'instructeur."""
+    if not eclairage or not int(eclairage.get("changement", 0)):
+        return {}
+    return {"eclairage": {"decalage": float(eclairage["decalage"]), "transition": float(eclairage["transition"]),
+                          "changement": int(eclairage["changement"])}}
+
+
+def _arrondi(valeur: Any, decimales: int) -> Any:
+    return None if valeur is None else round(float(valeur), decimales) + 0.0
+
+
+def message_monde(exercice: Exercice, instantane: Instantane, pause: bool, numero_exercice: int = 0,
+                  declenche: bool = True, eclairage: Mapping[str, Any] | None = None,
+                  navires: Mapping[str, dict[str, Any]] | None = None) -> dict[str, Any]:
+    """0.16.0 (J9a) : message « monde » des fenêtres de vue : pose et mouvement de tous les navires (interpolation),
+    régimes et pas réels (remous), feux et marques, environnement visible (mer selon le vent et le courant, visibilité,
+    nuages, pluie) et éclairage (soleil à l'heure d'éclairage). Aucune commande ni mesure."""
+    liste = []
+    for nom, publie in navires_publies_ou(exercice, instantane, navires).items():
+        entree: dict[str, Any] = {"nom": nom}
+        for cle in ("n", "e", "cap_grille", "cap_vrai", "u", "v", "r"):
+            entree[cle] = _arrondi(publie[cle], DECIMALES_MONDE[cle])
+        for cle in ("gite", "p"):
+            if cle in publie:
+                entree[cle] = _arrondi(publie[cle], DECIMALES_MONDE[cle])
+        entree["vitesse_surface"] = _arrondi(publie["vitesse_surface"], DECIMALES_MONDE["vitesse_surface"])
+        entree["regimes"] = [_arrondi(valeur, DECIMALES_MONDE_LISTES) for valeur in publie["regimes"]]
+        if publie.get("pas"):
+            entree["pas"] = [_arrondi(valeur, DECIMALES_MONDE_LISTES) for valeur in publie["pas"]]
+        for cle in ("feux", "marques"):
+            if cle in publie:
+                entree[cle] = publie[cle]
+        liste.append(entree)
+    decalage = float((eclairage or {}).get("decalage", 0.0))
+    message = {"type": MONDE, "pas": int(instantane.numero_pas), "heure": _fini(instantane.heure),
+               "pause": bool(pause), "navires": liste,
+               "environnement": message_reglages(instantane.environnement),
+               "soleil": message_soleil(exercice, instantane.heure + decalage)}
+    if numero_exercice:
+        message["exercice"] = int(numero_exercice)
+    if not declenche:
+        message["declenche"] = False
+    message.update(champs_eclairage(eclairage))
+    return message
+
+
+def message_instruments(exercice: Exercice, instantane: Instantane, nom: str, pause: bool, numero_exercice: int = 0,
+                        declenche: bool = True, reglages: Mapping[str, Any] | None = None, commande: str = "",
+                        eclairage: Mapping[str, Any] | None = None,
+                        navires: Mapping[str, dict[str, Any]] | None = None) -> dict[str, Any] | None:
+    """0.16.0 (J9a) : message « instruments » du navire `nom` (fenêtres d'instruments et de commande de sa cabine) :
+    état des commandes, alarmes, feux et marques, instruments en service, afficheurs éteints, transpondeur AIS, fenêtre
+    aux commandes ; aucune grandeur mesurée (elles partent en NMEA, des instruments en service). None si le navire
+    n'est pas publié."""
+    publie = navires_publies_ou(exercice, instantane, navires).get(nom)
+    if publie is None:
+        return None
+    navire: dict[str, Any] = {"nom": nom, **{cle: publie[cle] for cle in CHAMPS_ETAT_COMMANDES if cle in publie}}
+    instruments = list(getattr(exercice.navires.get(nom), "instruments", INSTRUMENTS))
+    if instruments != list(INSTRUMENTS):
+        navire["instruments"] = instruments
+    reglages = reglages or {}
+    eteints = list(reglages.get("afficheurs_eteints", ()))
+    if eteints:
+        navire["afficheurs_eteints"] = eteints
+    ais = reglages.get("ais")
+    if ais is not None:
+        navire["ais"] = {"en_service": bool(ais.get("en_service", True)), "statut": int(ais.get("statut", 0))}
+    if commande:
+        navire["commande"] = str(commande)
+    decalage = float((eclairage or {}).get("decalage", 0.0))
+    message = {"type": INSTRUMENTS_FLUX, "pas": int(instantane.numero_pas), "heure": _fini(instantane.heure),
+               "pause": bool(pause), "navire": navire,
+               "soleil": message_soleil(exercice, instantane.heure + decalage)}
+    if numero_exercice:
+        message["exercice"] = int(numero_exercice)
+    if not declenche:
+        message["declenche"] = False
+    return message
+
+
+def verite_capteurs(exercice: Exercice, instantane: Instantane, nom: str,
+                    publie: Mapping[str, Any] | None = None) -> dict[str, Any] | None:
+    """0.16.0 (J9a) : grandeurs vraies du navire `nom` que mesurent ses capteurs (`pytheas.serveur.capteurs.mesurer`) :
+    position WGS84, cap vrai, giration, vitesses fond et relatives à l'eau (repère des vitesses du navire, comme
+    l'intégrateur), gîte et assiette, distances des transducteurs du sondeur au fond, tirants d'eau, vent vrai à 10 m
+    (réglages effectifs : vent uniforme), abscisses des transducteurs du loch, barres réelles, heure UTC (début de
+    l'exercice + temps de l'exercice : l'heure d'éclairage n'y entre pas). None si le navire n'est pas publié."""
+    etat = instantane.etats.get(nom)
+    navire = exercice.navires.get(nom)
+    if etat is None or navire is None:
+        return None
+    if publie is None:
+        publie = navires_publies(exercice, instantane).get(nom)
+        if publie is None:
+            return None
+    env, _ = exercice.monde.environnement(nom, etat, instantane.numero_pas, instantane.environnement)
+    u_r, v_r = _vitesses_eau(env, etat, navire.modele)
+    debut = getattr(exercice, "debut", None)
+    reglages = instantane.environnement
+    x_avant, x_arriere = positions_loch(navire.donnees)
+    sondes = list(publie.get("sondes", ()))
+    return {
+        "lat": publie["lat"], "lon": publie["lon"], "cap_vrai": publie["cap_vrai"], "r": publie["r"],
+        "u": publie["u"], "v": publie["v"], "u_r": _fini(u_r), "v_r": _fini(v_r),
+        "vitesse_fond": publie["vitesse_fond"], "route_fond": publie["route_fond"],
+        "gite": float(publie.get("gite") or 0.0), "assiette": _fini(float(etat.eta[4])),
+        "sondes": sondes if len(sondes) == 2 else [None, None],
+        "tirants": tirants_eau(navire.donnees),
+        "vent_vitesse": float(reglages.vent_vitesse), "vent_direction": float(reglages.vent_direction),
+        "x_loch_avant": x_avant, "x_loch_arriere": x_arriere,
+        "barres": list(publie["barres"]),
+        "utc": None if debut is None else debut + timedelta(seconds=float(instantane.heure)),
+    }
+
+
+def _vitesses_eau(env: EnvironnementLocal, etat: EtatNavire, modele: Any = None) -> tuple[float, float]:
+    """(u_r, v_r) : vitesse fond moins le courant au milieu, dans le repère des vitesses du navire (comme
+    `_vitesse_surface`)."""
+    courant = env.courant_milieu
+    u, v = float(etat.nu[0]), float(etat.nu[1])
+    if np.any(courant != 0.0):
+        if not np.all(np.isfinite(etat.eta[3:6])):
+            return math.nan, math.nan
+        angles = (angles_repere(modele, etat.eta) if hasattr(modele, "repere_horizontal")
+                  else (etat.eta[3], etat.eta[4], etat.eta[5]))
+        nu_c = matrice_rotation(*angles).T @ courant
+        u, v = u - float(nu_c[0]), v - float(nu_c[1])
+    return u, v

@@ -1,0 +1,38 @@
+{
+ "ais_propre": {},
+ "cibles_ais": {},
+ "cotes_safrans": [
+  "babord",
+  "tribord"
+ ],
+ "description": "anémomètre : MWV apparent (R) et vrai (T), MWD",
+ "mesures": {
+  "anemometre": {
+   "apparent_angle": 5.9,
+   "apparent_vitesse": 14.2,
+   "vrai_angle": 5.1,
+   "vrai_direction": 0.6,
+   "vrai_vitesse": 8.3
+  }
+ },
+ "origine": "généré par tests/noyau/test_nmea.py",
+ "phrases_ecartees": 0,
+ "phrases_valides": 3,
+ "tolerances": {
+  "anemometre": {
+   "apparent_angle": 0.00088,
+   "apparent_vitesse": 0.0026,
+   "vrai_angle": 0.00088,
+   "vrai_direction": 0.00088,
+   "vrai_vitesse": 0.0026
+  }
+ },
+ "tolerances_ais": {
+  "cap": 0.0088,
+  "cog": 0.00088,
+  "lat": 8.4e-07,
+  "lon": 8.4e-07,
+  "rot": 1e-06,
+  "sog": 0.026
+ }
+}

@@ -44,6 +44,9 @@
 # Lecture seule (0.13.2, fenêtre vue 3D : seules les fenêtres tout-en-un et conning donnent des ordres) : le pupitre
 # montre les ordres en cours (publiés par le serveur) et les valeurs réelles, titre « PUPITRE — AFFICHAGE » ; clics et
 # molette sur les organes sont sans effet (la molette ne passe pas non plus à la vue), curseur ordinaire.
+# 0.16.0, bande d'instruments de vue_conning (`bande`, remarque d'ETDEL : bande illisible à 1 600 × 900) : pupitre plus
+# bas pour être plus grand à la hauteur de la bande : sans rangée du titre, course des leviers de COURSE_BANDE px,
+# police d'au moins TAILLE_MIN_BANDE px.
 class_name Pupitre
 extends Control
 
@@ -61,6 +64,8 @@ const HAUT_TITRE := 20.0               # px, rangée du titre
 const HAUT_SECTION := 18.0             # px, titres des organes
 const HAUT_NOMS := 14.0                # px, noms des lignes d'arbres au-dessus de leur levier
 const COURSE := 150.0                  # px, course d'un levier de transmetteur
+const COURSE_BANDE := 120.0            # px, 0.16.0 : course d'un levier dans la bande de vue_conning
+const TAILLE_MIN_BANDE := 13          # px, 0.16.0 : police au moins, dans la bande de vue_conning
 const LARGEUR_LEVIER := 64.0           # px, colonne d'un levier de transmetteur
 const LARGEUR_LIBELLES := 154.0        # px, colonne des positions du transmetteur
 const LARGEUR_CADRAN := 210.0          # px, indicateur de barre
@@ -100,6 +105,12 @@ var palette := Palette.new()
 var titre := "PUPITRE"
 ## J7 : placé et mis à l'échelle par son parent (onglet Conduite du conning) : placer() n'y touche pas.
 var place_par_parent := false
+## 0.16.0 : bande d'instruments de vue_conning (posé par le poste) : sans titre, leviers de COURSE_BANDE px.
+var bande := false:
+	set(valeur):
+		bande = valeur
+		_dessine = []
+		queue_redraw()
 ## 0.13.2 : fenêtre qui affiche seulement (vue 3D) : ordres en cours montrés, aucun ordre donné (posé par le poste).
 var lecture_seule := false:
 	set(valeur):
@@ -183,14 +194,14 @@ func taille_reference() -> Vector2:
 		largeur += ECART + LARGEUR_MANOMETRE
 	if not _propulseurs().is_empty():
 		largeur += ECART + LARGEUR_PROPULSEUR
-	var hauteur := MARGE + HAUT_TITRE + HAUT_SECTION + HAUT_NOMS + COURSE + 22.0 + HAUT_VALEURS \
+	var hauteur := MARGE + _haut_titre() + HAUT_SECTION + HAUT_NOMS + _course() + 22.0 + HAUT_VALEURS \
 			+ (HAUT_VALEURS_PAS if _pas_variable() else 0.0) + MARGE
 	if not _propulseurs().is_empty() and commandes.choix_commande():
 		# 0.15.1 : plan des propulseurs sous leur levier.
-		hauteur = maxf(hauteur, MARGE + HAUT_TITRE + Y_LEVIER_PROPULSEUR + 72.0 + HAUT_PLAN_PROPULSEURS + MARGE)
+		hauteur = maxf(hauteur, MARGE + _haut_titre() + Y_LEVIER_PROPULSEUR + 72.0 + HAUT_PLAN_PROPULSEURS + MARGE)
 	if _safrans().size() >= 2:
 		# Bouton SYNCHRO sous les cadrans des safrans.
-		hauteur = maxf(hauteur, MARGE + HAUT_TITRE + HAUT_SECTION + HAUT_NOMS + COURSE - 4.0 + ECART_COUPLAGE
+		hauteur = maxf(hauteur, MARGE + _haut_titre() + HAUT_SECTION + HAUT_NOMS + _course() - 4.0 + ECART_COUPLAGE
 				+ HAUT_COUPLAGE + MARGE)
 	return Vector2(largeur, hauteur)
 
@@ -266,19 +277,20 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, taille), Color(palette.fond_etiquette, 0.9))
 	draw_rect(Rect2(Vector2.ZERO, taille), palette.bordure, false, 1.0)
 	var police := get_theme_default_font()
-	_texte(police, Vector2(MARGE, MARGE + 13.0), titre + " — AFFICHAGE" if lecture_seule else titre, 13,
-			palette.accent)
-	if not touche.is_empty() and not plein and not place_par_parent:
+	if not bande:
+		_texte(police, Vector2(MARGE, MARGE + 13.0), titre + " — AFFICHAGE" if lecture_seule else titre, 13,
+				palette.accent)
+	if not touche.is_empty() and not plein and not place_par_parent and not bande:
 		var rappel := "%s  masquer" % touche
-		var largeur := police.get_string_size(rappel, HORIZONTAL_ALIGNMENT_LEFT, -1, Habillage.TAILLE_LEGENDE).x
+		var largeur := police.get_string_size(rappel, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(Habillage.TAILLE_LEGENDE)).x
 		_texte(police, Vector2(taille.x - MARGE - largeur, MARGE + 13.0), rappel, Habillage.TAILLE_LEGENDE,
 				palette.texte_attenue)
 	if _description == null:
-		_texte(police, Vector2(MARGE, MARGE + HAUT_TITRE + 30.0), "Hors session", Habillage.TAILLE_TEXTE,
+		_texte(police, Vector2(MARGE, MARGE + _haut_titre() + 30.0), "Hors session", Habillage.TAILLE_TEXTE,
 				palette.texte_attenue)
 		return
 	var x := MARGE
-	var haut := MARGE + HAUT_TITRE
+	var haut := MARGE + _haut_titre()
 	_dessiner_transmetteurs(police, x, haut)
 	x += _largeur_transmetteurs() + ECART
 	var safrans := _safrans()
@@ -290,7 +302,7 @@ func _draw() -> void:
 					"SAFRAN " + _nom_bord(safrans[i].nom).to_upper(), LARGEUR_CADRAN_SAFRAN, RAYON_CADRAN_SAFRAN)
 		if safrans.size() >= 2:
 			_dessiner_couplage(police, x + _largeur_barres() * 0.5,
-					haut + HAUT_SECTION + HAUT_NOMS + COURSE - 4.0 + ECART_COUPLAGE)
+					haut + HAUT_SECTION + HAUT_NOMS + _course() - 4.0 + ECART_COUPLAGE)
 	x += _largeur_barres() + ECART
 	if _air() != null:
 		_dessiner_manometre(police, x, haut)
@@ -322,10 +334,10 @@ func _dessiner_transmetteurs(police: Font, x: float, haut: float) -> void:
 			toutes = toutes and absf(voulus[ligne] - valeur) <= Commandes.TOLERANCE_LEVIER
 		var libelle := positions[k].libelle
 		var couleur := palette.texte_fort if toutes else palette.texte
-		var largeur := police.get_string_size(libelle, HORIZONTAL_ALIGNMENT_LEFT, -1, Habillage.TAILLE_LEGENDE).x
+		var largeur := police.get_string_size(libelle, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(Habillage.TAILLE_LEGENDE)).x
 		var x_texte := x_libelles + (LARGEUR_LIBELLES - largeur) * 0.5 if _lignes > 1 else x_libelles + 4.0
 		_texte(police, Vector2(x_texte, y + 4.0), libelle, Habillage.TAILLE_LEGENDE, couleur)
-		var pas := COURSE / maxf(positions.size() - 1, 1)
+		var pas := _course() / maxf(positions.size() - 1, 1)
 		_cible(Rect2(x_libelles, y - pas * 0.5, LARGEUR_LIBELLES, pas), _regler_toutes.bind(valeur))
 	_zone_molette(Rect2(x_libelles, haut, LARGEUR_LIBELLES, _hauteur_organes()), _molette_levier.bind(-1))
 	var reels := PackedFloat64Array()
@@ -336,7 +348,7 @@ func _dessiner_transmetteurs(police: Font, x: float, haut: float) -> void:
 		if _lignes == 1:
 			x_levier = x_libelles + LARGEUR_LIBELLES
 		var reel := reels[ligne] if ligne < reels.size() else NAN
-		_dessiner_levier(police, ligne, Rect2(x_levier, y_haut, LARGEUR_LEVIER, COURSE), voulus[ligne], reel)
+		_dessiner_levier(police, ligne, Rect2(x_levier, y_haut, LARGEUR_LEVIER, _course()), voulus[ligne], reel)
 		_zone_molette(Rect2(x_levier, haut, LARGEUR_LEVIER, _hauteur_organes()),
 				_molette_levier.bind(ligne if _lignes > 1 else -1))
 
@@ -350,12 +362,12 @@ func _dessiner_levier(police: Font, ligne: int, cadre: Rect2, voulu: float, reel
 	if _lignes > 1:
 		var nom := _description.helices[ligne].nom
 		var etiquette := Commandes.nom_ligne(nom)
-		var largeur := police.get_string_size(etiquette, HORIZONTAL_ALIGNMENT_LEFT, -1, Habillage.TAILLE_LEGENDE).x
+		var largeur := police.get_string_size(etiquette, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(Habillage.TAILLE_LEGENDE)).x
 		_texte(police, Vector2(milieu - largeur * 0.5, y_haut - 13.0), etiquette, Habillage.TAILLE_LEGENDE,
 				_couleur_bord(nom))
-	draw_rect(Rect2(milieu - 4.0, y_haut - 6.0, 8.0, COURSE + 12.0), palette.fond)
-	draw_rect(Rect2(milieu - 4.0, y_haut - 6.0, 8.0, COURSE + 12.0), palette.bordure, false, 1.0)
-	var pas := COURSE / maxf(positions.size() - 1, 1)
+	draw_rect(Rect2(milieu - 4.0, y_haut - 6.0, 8.0, _course() + 12.0), palette.fond)
+	draw_rect(Rect2(milieu - 4.0, y_haut - 6.0, 8.0, _course() + 12.0), palette.bordure, false, 1.0)
+	var pas := _course() / maxf(positions.size() - 1, 1)
 	for k in positions.size():
 		var y := _y_cran(k, positions.size(), y_haut)
 		var valeur := _valeur_position(positions[k])
@@ -374,7 +386,7 @@ func _dessiner_levier(police: Font, ligne: int, cadre: Rect2, voulu: float, reel
 		draw_rect(poignee, palette.poignee)
 		draw_rect(poignee, palette.accent, false, 2.0)
 		draw_line(Vector2(milieu - 12.0, y_voulu), Vector2(milieu + 12.0, y_voulu), palette.texte_fort, 1.0)
-	var y_valeurs := y_haut + COURSE + 26.0
+	var y_valeurs := y_haut + _course() + 26.0
 	if not _pas_variable():
 		_valeurs_centrees(police, milieu, y_valeurs, Unites.nombre(Unites.tours_par_minute(voulu), 1),
 				"réel " + Unites.nombre(Unites.tours_par_minute(reel), 1))
@@ -397,26 +409,26 @@ func _dessiner_leviers_continus(police: Font, x: float, haut: float) -> void:
 		if majeur:
 			var texte := "Stop" if k == 0 else ("%s %d" % ["AV" if k > 0 else "AR", absi(k) * 10] if absi(k) == 10
 					else str(absi(k) * 10))
-			var largeur := police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, Habillage.TAILLE_LEGENDE).x
+			var largeur := police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(Habillage.TAILLE_LEGENDE)).x
 			var couleur := palette.texte if k >= 0 else palette.avertissement
 			_texte(police, Vector2(milieu - largeur * 0.5, y + 4.0), texte, Habillage.TAILLE_LEGENDE, couleur)
 		else:
 			draw_line(Vector2(milieu - 6.0, y), Vector2(milieu + 6.0, y), palette.texte_attenue, 1.0)
-	_cible(Rect2(x_echelle, y_haut - 8.0, LARGEUR_LIBELLES, COURSE + 16.0), _regler_toutes_au_point.bind(y_haut))
+	_cible(Rect2(x_echelle, y_haut - 8.0, LARGEUR_LIBELLES, _course() + 16.0), _regler_toutes_au_point.bind(y_haut))
 	_zone_molette(Rect2(x_echelle, haut, LARGEUR_LIBELLES, _hauteur_organes()), _molette_levier.bind(-1))
 	for ligne in _lignes:
 		var x_levier := x if ligne == 0 else x_echelle + LARGEUR_LIBELLES + (ligne - 1) * LARGEUR_LEVIER
 		var voulu := commandes.levier_voulu(ligne) if actif else NAN
 		var reel := commandes.fraction_reelle(_etat, ligne)
-		_dessiner_levier_continu(police, ligne, Rect2(x_levier, y_haut, LARGEUR_LEVIER, COURSE), voulu, reel)
+		_dessiner_levier_continu(police, ligne, Rect2(x_levier, y_haut, LARGEUR_LEVIER, _course()), voulu, reel)
 		_zone_molette(Rect2(x_levier, haut, LARGEUR_LEVIER, _hauteur_organes()), _molette_levier.bind(ligne))
 	if commandes.modes_permis():
 		var combine := actif and commandes.mode_voulu(0) == Protocole.MODE_COMBINE
-		var case_mode := Rect2(x_echelle + 22.0, y_haut + COURSE + 26.0 + 52.0, LARGEUR_LIBELLES - 44.0, 17.0)
+		var case_mode := Rect2(x_echelle + 22.0, y_haut + _course() + 26.0 + 52.0, LARGEUR_LIBELLES - 44.0, 17.0)
 		draw_rect(case_mode, palette.poignee if actif else palette.fond)
 		draw_rect(case_mode, palette.accent if actif else palette.bordure, false, 1.0)
 		var texte_mode := ("COMBINÉ" if combine else "MANŒUVRE") if actif else "mode"
-		var largeur_mode := police.get_string_size(texte_mode, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+		var largeur_mode := police.get_string_size(texte_mode, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(11)).x
 		_texte(police, Vector2(case_mode.get_center().x - largeur_mode * 0.5, case_mode.position.y + 13.0), texte_mode,
 				11, palette.texte_fort if actif else palette.texte_attenue)
 		_cible(case_mode.grow(2.0), _basculer_mode)
@@ -429,15 +441,16 @@ func _dessiner_levier_continu(police: Font, ligne: int, cadre: Rect2, voulu: flo
 	var y_haut := cadre.position.y
 	var nom := _description.helices[ligne].nom
 	var etiquette := Commandes.nom_ligne(nom)
-	var largeur := police.get_string_size(etiquette, HORIZONTAL_ALIGNMENT_LEFT, -1, Habillage.TAILLE_LEGENDE).x
+	var largeur := police.get_string_size(etiquette, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(Habillage.TAILLE_LEGENDE)).x
 	_texte(police, Vector2(milieu - largeur * 0.5, y_haut - 13.0), etiquette, Habillage.TAILLE_LEGENDE, _couleur_bord(nom))
-	draw_rect(Rect2(milieu - 4.0, y_haut - 6.0, 8.0, COURSE + 12.0), palette.fond)
-	draw_rect(Rect2(milieu - 4.0, y_haut - 6.0, 8.0, COURSE + 12.0), palette.bordure, false, 1.0)
+	draw_rect(Rect2(milieu - 4.0, y_haut - 6.0, 8.0, _course() + 12.0), palette.fond)
+	draw_rect(Rect2(milieu - 4.0, y_haut - 6.0, 8.0, _course() + 12.0), palette.bordure, false, 1.0)
 	for k in range(-10, 11, 5):
 		var y := _y_fraction(k / 10.0, y_haut)
 		draw_line(Vector2(milieu - (15.0 if k == 0 else 10.0), y), Vector2(milieu + (15.0 if k == 0 else 10.0), y),
 				palette.texte_attenue, 2.0 if k == 0 else 1.0)
-	_cible(Rect2(cadre.position.x, y_haut - 8.0, cadre.size.x, COURSE + 16.0), _regler_ligne_au_point.bind(ligne, y_haut))
+	_cible(Rect2(cadre.position.x, y_haut - 8.0, cadre.size.x, _course() + 16.0),
+			_regler_ligne_au_point.bind(ligne, y_haut))
 	if not is_nan(reel):
 		var pointe := Vector2(milieu - 18.0, _y_fraction(reel, y_haut))
 		draw_colored_polygon(PackedVector2Array([pointe, pointe + Vector2(-9.0, -6.0), pointe + Vector2(-9.0, 6.0)]),
@@ -448,7 +461,7 @@ func _dessiner_levier_continu(police: Font, ligne: int, cadre: Rect2, voulu: flo
 		draw_rect(poignee, palette.poignee)
 		draw_rect(poignee, palette.avertissement if voulu < -0.0049 else palette.accent, false, 2.0)
 		draw_line(Vector2(milieu - 12.0, y_voulu), Vector2(milieu + 12.0, y_voulu), palette.texte_fort, 1.0)
-	var y_valeurs := y_haut + COURSE + 26.0
+	var y_valeurs := y_haut + _course() + 26.0
 	if not _pas_variable():
 		var regime := _etat.regimes[ligne] if _etat != null and ligne < _etat.regimes.size() else NAN
 		_valeurs_centrees(police, milieu, y_valeurs, Commandes.texte_fraction(voulu),
@@ -466,7 +479,7 @@ func _details_pas(police: Font, ligne: int, milieu: float, y_valeurs: float) -> 
 	for k in 2:
 		var texte := Unites.nombre(Unites.tours_par_minute(regime), 0) + " tr/min" if k == 0 \
 				else Unites.texte_puissance(puissance)
-		var largeur := police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, Habillage.TAILLE_LEGENDE).x
+		var largeur := police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(Habillage.TAILLE_LEGENDE)).x
 		_texte(police, Vector2(milieu - largeur * 0.5, y_valeurs + 30.0 + 14.0 * k), texte, Habillage.TAILLE_LEGENDE,
 				palette.texte_attenue)
 	if commandes != null and commandes.drapeau_permis(ligne):
@@ -478,7 +491,7 @@ func _details_pas(police: Font, ligne: int, milieu: float, y_valeurs: float) -> 
 		draw_rect(case_drapeau, palette.avertissement if voulu_drapeau or reel_drapeau else palette.bordure, false,
 				2.0 if reel_drapeau else 1.0)
 		var texte := "DRAPEAU"           # 0.15.1 : libellé fixe, l'état se lit à la case éclairée (orange)
-		var largeur := police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+		var largeur := police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(11)).x
 		_texte(police, Vector2(milieu - largeur * 0.5, case_drapeau.position.y + 13.0), texte, 11,
 				palette.fond if voulu_drapeau else palette.texte_attenue)
 		_cible(case_drapeau.grow(2.0), _basculer_drapeau.bind(ligne))
@@ -510,7 +523,7 @@ func _dessiner_manometre(police: Font, x: float, haut: float) -> void:
 				palette.texte_attenue, 1.0)
 		if k % 2 == 0:
 			var texte := str(roundi(k * pas))
-			var largeur := police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+			var largeur := police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(10)).x
 			_texte(police, centre + direction * (RAYON_MANOMETRE - 18.0) + Vector2(-largeur * 0.5, 4.0), texte, 10,
 					palette.texte_attenue)
 		k += 1
@@ -525,7 +538,7 @@ func _dessiner_manometre(police: Font, x: float, haut: float) -> void:
 		couleur = palette.alerte if pression < minimum else palette.avertissement
 	var texte_pression := Unites.nombre(pression, 1) + " bar"
 	var fixe := Habillage.police_chasse_fixe()
-	var largeur_pression := fixe.get_string_size(texte_pression, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+	var largeur_pression := fixe.get_string_size(texte_pression, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(14)).x
 	draw_string(fixe, Vector2(centre.x - largeur_pression * 0.5, centre.y + RAYON_MANOMETRE + 16.0), texte_pression,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 14, couleur)
 	var lignes := PackedStringArray()
@@ -535,7 +548,7 @@ func _dessiner_manometre(police: Font, x: float, haut: float) -> void:
 		for alarme_machine in _etat.alarmes_machine:
 			lignes.append(Conning.texte_alarme(alarme_machine))
 	for i in lignes.size():
-		var largeur := police.get_string_size(lignes[i], HORIZONTAL_ALIGNMENT_LEFT, -1, Habillage.TAILLE_LEGENDE).x
+		var largeur := police.get_string_size(lignes[i], HORIZONTAL_ALIGNMENT_LEFT, -1, _t(Habillage.TAILLE_LEGENDE)).x
 		var alerte := i > 0 or (_etat != null and not _etat.compresseurs_air)
 		_texte(police, Vector2(centre.x - largeur * 0.5, centre.y + RAYON_MANOMETRE + 32.0 + 14.0 * i), lignes[i],
 				Habillage.TAILLE_LEGENDE, palette.alerte if alerte else palette.texte_attenue)
@@ -548,7 +561,7 @@ func _dessiner_barre(police: Font, x: float, haut: float, safran: int, titre: St
 	_texte(police, Vector2(x, haut + 12.0), titre, Habillage.TAILLE_LEGENDE, palette.texte_attenue)
 	_zone_molette(Rect2(x, haut, largeur_cadran, _hauteur_organes()), _molette_barre.bind(safran))
 	var barre_max := maxf(rad_to_deg(_description.barre_max), 1.0)
-	var centre := Vector2(x + largeur_cadran * 0.5, haut + HAUT_SECTION + HAUT_NOMS + COURSE - 4.0)
+	var centre := Vector2(x + largeur_cadran * 0.5, haut + HAUT_SECTION + HAUT_NOMS + _course() - 4.0)
 	var debattement := deg_to_rad(DEBATTEMENT_AIGUILLE)
 	draw_arc(centre, rayon, -PI / 2.0 - debattement, -PI / 2.0, 24, Color(palette.babord, 0.7), 5.0, true)
 	draw_arc(centre, rayon, -PI / 2.0, -PI / 2.0 + debattement, 24, Color(palette.tribord, 0.7), 5.0, true)
@@ -561,9 +574,10 @@ func _dessiner_barre(police: Font, x: float, haut: float, safran: int, titre: St
 		var majeure := roundi(degres) % 10 == 0
 		draw_line(centre + direction * (rayon - (12.0 if majeure else 7.0)), centre + direction * (rayon - 3.0),
 				palette.texte_attenue, 1.0)
-		if majeure:
+		# 0.16.0 : dans la bande (police plus grande), chiffres tous les 20°.
+		if majeure and (not bande or roundi(degres) % 20 == 0):
 			var texte := str(absi(roundi(degres)))
-			var largeur := police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+			var largeur := police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(10)).x
 			var ancre := centre + direction * (rayon - 22.0)
 			_texte(police, ancre + Vector2(-largeur * 0.5, 4.0), texte, 10, palette.texte_attenue)
 		k += 1
@@ -618,7 +632,7 @@ func _dessiner_couplage(police: Font, milieu: float, y: float) -> void:
 	if not couples:
 		draw_rect(Rect2(rect.position.x + 6.0, rect.end.y - 5.0, rect.size.x - 12.0, 2.0), Color(palette.accent, 0.55))
 	var libelle := "SYNCHRO"
-	var largeur := police.get_string_size(libelle, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	var largeur := police.get_string_size(libelle, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(13)).x
 	_texte(police, Vector2(milieu - largeur * 0.5, y + HAUT_COUPLAGE * 0.5 + 5.0), libelle, 13,
 			Color("101418") if couples else palette.texte)
 	if not lecture_seule:
@@ -690,10 +704,10 @@ func _dessiner_propulseur(police: Font, x: float, haut: float, hauteur: float) -
 	_texte(police, Vector2(gauche - 14.0, y_texte), "Bd", Habillage.TAILLE_LEGENDE, palette.babord)
 	_texte(police, Vector2(droite - 2.0, y_texte), "Td", Habillage.TAILLE_LEGENDE, palette.tribord)
 	var fixe := Habillage.police_chasse_fixe()
-	var largeur_voulu := fixe.get_string_size(texte_voulu, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-	var largeur_reel := police.get_string_size(texte_reel, HORIZONTAL_ALIGNMENT_LEFT, -1, Habillage.TAILLE_LEGENDE).x
+	var largeur_voulu := fixe.get_string_size(texte_voulu, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(13)).x
+	var largeur_reel := police.get_string_size(texte_reel, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(Habillage.TAILLE_LEGENDE)).x
 	var debut := (gauche + droite - largeur_voulu - 10.0 - largeur_reel) * 0.5
-	draw_string(fixe, Vector2(debut, y_texte), texte_voulu, HORIZONTAL_ALIGNMENT_LEFT, -1, 13,
+	draw_string(fixe, Vector2(debut, y_texte), texte_voulu, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(13),
 			palette.texte_fort if actif else palette.texte_attenue)
 	_texte(police, Vector2(debut + largeur_voulu + 10.0, y_texte), texte_reel, Habillage.TAILLE_LEGENDE,
 			palette.texte_attenue)
@@ -726,7 +740,7 @@ func _dessiner_plan_propulseurs(police: Font, cadre: Rect2, alimentes: bool) -> 
 			draw_rect(Rect2(rect.position.x + 5.0, rect.end.y - 5.0, rect.size.x - 10.0, 2.0),
 					Color(palette.accent, 0.45 if actif else 0.2))
 		var libelle := Commandes.nom_court_propulseur(propulseurs[i].nom)
-		var largeur := police.get_string_size(libelle, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		var largeur := police.get_string_size(libelle, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(14)).x
 		_texte(police, Vector2(rect.get_center().x - largeur * 0.5, rect.get_center().y + 5.0), libelle, 14,
 				Color("101418") if allume else (palette.texte if actif else palette.texte_attenue))
 		if actif:
@@ -784,10 +798,10 @@ func _valeur_position(position_transmetteur: Protocole.PositionTransmetteur) -> 
 
 
 ## Ordonnée du cran `k` (0 : Stop, en bas) parmi `nombre`.
-static func _y_cran(k: int, nombre: int, y_haut: float) -> float:
+func _y_cran(k: int, nombre: int, y_haut: float) -> float:
 	if nombre <= 1:
-		return y_haut + COURSE * 0.5
-	return y_haut + COURSE * (1.0 - float(k) / (nombre - 1))
+		return y_haut + _course() * 0.5
+	return y_haut + _course() * (1.0 - float(k) / (nombre - 1))
 
 
 ## Ordonnée d'un levier (régime ou pas) : entre les crans des deux positions qui l'encadrent, bornée aux crans
@@ -796,7 +810,7 @@ func _y_levier(valeur: float, y_haut: float) -> float:
 	var positions := _description.transmetteur
 	var nombre := positions.size()
 	if nombre == 0:
-		return y_haut + COURSE
+		return y_haut + _course()
 	if valeur <= _valeur_position(positions[0]):
 		return _y_cran(0, nombre, y_haut)
 	for k in range(1, nombre):
@@ -808,13 +822,13 @@ func _y_levier(valeur: float, y_haut: float) -> float:
 
 
 ## Ordonnée d'un levier continu (fraction de −1 à +1 : de bas en haut de la course).
-static func _y_fraction(fraction: float, y_haut: float) -> float:
-	return y_haut + COURSE * (1.0 - (clampf(fraction, -1.0, 1.0) + 1.0) * 0.5)
+func _y_fraction(fraction: float, y_haut: float) -> float:
+	return y_haut + _course() * (1.0 - (clampf(fraction, -1.0, 1.0) + 1.0) * 0.5)
 
 
 ## Fraction d'un levier continu au point d'ordonnée `y` (au pour cent).
-static func _fraction_au_point(y: float, y_haut: float) -> float:
-	return clampf(roundf((1.0 - 2.0 * (y - y_haut) / COURSE) * 100.0) / 100.0, -1.0, 1.0)
+func _fraction_au_point(y: float, y_haut: float) -> float:
+	return clampf(roundf((1.0 - 2.0 * (y - y_haut) / _course()) * 100.0) / 100.0, -1.0, 1.0)
 
 
 ## Angle de dessin (rad, repère de l'écran) d'une barre en degrés : zéro en haut, tribord à droite.
@@ -845,7 +859,17 @@ func _zone_molette(rect: Rect2, action: Callable) -> void:
 
 ## Hauteur des organes, du titre de leur section au bas du pupitre.
 func _hauteur_organes() -> float:
-	return taille_reference().y - MARGE - (MARGE + HAUT_TITRE)
+	return taille_reference().y - MARGE - (MARGE + _haut_titre())
+
+
+## 0.16.0 : course des leviers (px) : COURSE, ou COURSE_BANDE dans la bande de vue_conning.
+func _course() -> float:
+	return COURSE_BANDE if bande else COURSE
+
+
+## 0.16.0 : hauteur de la rangée du titre (px) : aucune dans la bande de vue_conning.
+func _haut_titre() -> float:
+	return 0.0 if bande else HAUT_TITRE
 
 
 func _molette_levier(sens: int, _maj: bool, ligne: int) -> void:
@@ -904,16 +928,21 @@ func _regler_propulseur(fraction: float) -> void:
 
 
 func _texte(police: Font, ou: Vector2, texte: String, taille: int, couleur: Color) -> void:
-	draw_string(police, ou, texte, HORIZONTAL_ALIGNMENT_LEFT, -1, taille, couleur)
+	draw_string(police, ou, texte, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(taille), couleur)
+
+
+## 0.16.0 : taille de police dessinée : au moins TAILLE_MIN_BANDE dans la bande de vue_conning.
+func _t(taille: int) -> int:
+	return maxi(taille, TAILLE_MIN_BANDE) if bande else taille
 
 
 ## Valeur voulue (chasse fixe, claire) puis réelle (atténuée), centrées sous un organe.
 func _valeurs_centrees(police: Font, milieu: float, y: float, voulue: String, reelle: String, vive := true) -> void:
 	var fixe := Habillage.police_chasse_fixe()
-	var largeur := fixe.get_string_size(voulue, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-	draw_string(fixe, Vector2(milieu - largeur * 0.5, y), voulue, HORIZONTAL_ALIGNMENT_LEFT, -1, 14,
+	var largeur := fixe.get_string_size(voulue, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(14)).x
+	draw_string(fixe, Vector2(milieu - largeur * 0.5, y), voulue, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(14),
 			palette.texte_fort if _actif() and vive else palette.texte_attenue)
-	largeur = police.get_string_size(reelle, HORIZONTAL_ALIGNMENT_LEFT, -1, Habillage.TAILLE_LEGENDE).x
+	largeur = police.get_string_size(reelle, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(Habillage.TAILLE_LEGENDE)).x
 	_texte(police, Vector2(milieu - largeur * 0.5, y + 16.0), reelle, Habillage.TAILLE_LEGENDE, palette.texte_attenue)
 
 

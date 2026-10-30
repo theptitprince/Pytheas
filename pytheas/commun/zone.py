@@ -141,6 +141,9 @@ class Zone:
     decor: dict | None = field(default=None, repr=False)
     # J6a : ouvrages physiques (défenses, quais, ducs-d'Albe) pour les contacts (`pytheas.serveur.contacts`).
     ouvrages: tuple[Ouvrage, ...] = field(default=(), repr=False)
+    # 0.16.0 : section [magnetisme] de zone.toml (déclinaison magnétique, degrés, > 0 Est ; année de référence ;
+    # variation annuelle, °/an), lue par `capteurs.declinaison_zone` ; vide : déclinaison nulle.
+    magnetisme: dict = field(default_factory=dict, repr=False)
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "ouvrages", tuple(self.ouvrages))
@@ -238,6 +241,7 @@ def charger_zone(nom_ou_chemin: str | Path) -> Zone:
         bathymetrie=bathymetrie,
         decor=decor,
         ouvrages=tuple(_ouvrage(o, plan) for o in donnees["ouvrages"]),
+        magnetisme=dict(donnees.get("magnetisme", {})),
     )
     try:
         encoder_ligne(zone.message_zone())

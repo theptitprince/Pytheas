@@ -1,0 +1,37 @@
+{
+ "ais_propre": {},
+ "cibles_ais": {},
+ "cotes_safrans": null,
+ "description": "GGA et RMC publiés (DePriest, « NMEA data »)",
+ "mesures": {
+  "gps": {
+   "cog": 1.4730578886832142,
+   "lat": 48.1173,
+   "lon": 11.516666666666667,
+   "qualite": 1,
+   "sog": 11.523555555555555,
+   "utc": 764426119.0
+  }
+ },
+ "origine": "D. DePriest, NMEA data, gpsinformation.org",
+ "phrases_ecartees": 0,
+ "phrases_valides": 2,
+ "tolerances": {
+  "gps": {
+   "cog": 9e-05,
+   "lat": 1e-07,
+   "lon": 1e-07,
+   "qualite": 0.0,
+   "sog": 0.0026,
+   "utc": 0.0051
+  }
+ },
+ "tolerances_ais": {
+  "cap": 0.0088,
+  "cog": 0.00088,
+  "lat": 8.4e-07,
+  "lon": 8.4e-07,
+  "rot": 1e-06,
+  "sog": 0.026
+ }
+}

@@ -145,6 +145,14 @@ static func meteo(lumiere: Dictionary, nuages: float, pluie: float) -> Dictionar
 	return r
 
 
+## 0.16.0 (J9a, heure d'éclairage changée par l'instructeur) : soleil (hauteur, azimut ; rad) affiché à la fraction
+## `fraction` (0 à 1) du fondu de `depart` à `cible` : hauteur interpolée, azimut par le plus court, progression adoucie
+## (smoothstep) ; choix d'affichage, sans effet sur le monde.
+static func soleil_fondu(depart: Vector2, cible: Vector2, fraction: float) -> Vector2:
+	var t := smoothstep(0.0, 1.0, clampf(fraction, 0.0, 1.0))
+	return Vector2(lerpf(depart.x, cible.x, t), fposmod(lerp_angle(depart.y, cible.y, t), TAU))
+
+
 # --- Lune (J8) ----------------------------------------------------------------------------------------------------
 
 const JOUR_JULIEN_UNIX := 2440587.5    # jour julien du 1er janvier 1970 à 0 h UTC

@@ -16,6 +16,7 @@
       "gain": 1.5,
       "limite": 0.349066,
       "mode": "cap",
+      "source": "gyro",
       "taux_max": 0.008727,
       "virage": true
     },

@@ -9,10 +9,13 @@
 # se montrent par des boutons lumineux (`bouton_lumineux`), éclairés ou sombres, sans mot d'état.
 # Redessiné au plus REDESSINS_PAR_SECONDE fois par seconde tant qu'il est visible (clignotement des alarmes, valeurs
 # reçues à 10 Hz). Aucun calcul de physique : les onglets affichent l'état publié et envoient des ordres.
+# 0.16.0 : taille de police plancher (`taille_min`, px de référence ; 0 : aucune) pour un onglet dessiné petit (la
+# Conduite dans la bande de vue_conning).
 extends Control
 
 const Palette := preload("res://poste/conning/palette.gd")
 const Habillage := preload("res://poste/habillage.gd")
+const UnitesTexte := preload("res://socle/unites.gd")
 
 const REDESSINS_PAR_SECONDE := 15.0
 const PERIODE_CLIGNOTEMENT := 0.5          # s, alarmes
@@ -25,6 +28,8 @@ var palette := Palette.new()
 var reference := Vector2(800.0, 500.0)
 ## Échelle maximale (le conning agrandi au-delà devient flou et démesuré).
 var echelle_max := 2.0
+## 0.16.0 : taille de police au moins (px de référence) ; 0 : tailles demandées.
+var taille_min := 0
 
 var _cibles: Array[Dictionary] = []        # {"rect", "action", "relache"} en coordonnées de référence
 var _relache_en_attente := Callable()
@@ -159,12 +164,12 @@ func police() -> Font:
 
 func texte(ou: Vector2, chaine: String, taille: int, couleur: Color, fixe := false) -> void:
 	draw_string(Habillage.police_chasse_fixe() if fixe else police(), ou, chaine, HORIZONTAL_ALIGNMENT_LEFT, -1,
-			taille, couleur)
+			maxi(taille, taille_min), couleur)
 
 
 func largeur(chaine: String, taille: int, fixe := false) -> float:
 	var p := Habillage.police_chasse_fixe() if fixe else police()
-	return p.get_string_size(chaine, HORIZONTAL_ALIGNMENT_LEFT, -1, taille).x
+	return p.get_string_size(chaine, HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(taille, taille_min)).x
 
 
 ## Texte centré sur `x` (ligne de base `y`).
@@ -249,6 +254,29 @@ func bouton_lumineux(rect: Rect2, libelle: String, action: Callable, allume: boo
 				lignes[i], taille, encre)
 	if actif:
 		cible(rect, action)
+
+
+## 0.16.0 : champ d'instrument (langage OpenBridge, « instrument field ») : cadre, titre court en haut à gauche, valeur
+## en chasse fixe alignée à droite, unité en petit à sa droite.
+func champ_instrument(rect: Rect2, titre: String, valeur: String, unite := "", couleur := Color(0, 0, 0, 0)) -> void:
+	boite(rect, palette.case, palette.bordure, 1.0, 4.0)
+	texte(rect.position + Vector2(8.0, 14.0), titre, 11, palette.texte_attenue)
+	var largeur_unite := 0.0 if unite.is_empty() else largeur(unite, 12) + 6.0
+	texte_droite(rect.end.x - 8.0 - largeur_unite, rect.end.y - 8.0, valeur, 20,
+			palette.texte_fort if couleur.a == 0.0 else couleur, true)
+	if not unite.is_empty():
+		texte_droite(rect.end.x - 8.0, rect.end.y - 9.0, unite, 12, palette.texte_attenue)
+
+
+## 0.16.0 (« on joue le vrai » : une mesure peut manquer) : taux de giration mesuré (rad/s) : « 12,5 °/min Td » ;
+## NAN : « --- °/min ».
+static func texte_giration(r: float) -> String:
+	return "--- °/min" if is_nan(r) or is_inf(r) else UnitesTexte.texte_giration(r)
+
+
+## Gîte mesurée (rad) : « 3,2° Td » ; NAN : « ---° ».
+static func texte_gite(gite: float) -> String:
+	return "---°" if is_nan(gite) or is_inf(gite) else UnitesTexte.texte_gite(gite)
 
 
 ## Phase du clignotement rapide d'un ordre en attente de publication (vrai : signe visible).

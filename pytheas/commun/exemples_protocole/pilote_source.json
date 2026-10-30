@@ -1,0 +1,17 @@
+{
+  "description": "0.16.0 : pilote sur le compas magnétique, cap compas à suivre 095,3°",
+  "trame": "{\"type\":\"pilote\",\"id\":56,\"navire\":\"eflexer\",\"mode\":\"cap\",\"cap\":1.663175,\"source\":\"magnetique\"}",
+  "lu": {
+    "cap": 1.663175,
+    "contre_barre": null,
+    "ecart_alarme": null,
+    "gain": null,
+    "id": 56.0,
+    "limite": null,
+    "mode": "cap",
+    "navire": "eflexer",
+    "source": "magnetique",
+    "taux_max": null,
+    "type": "pilote"
+  }
+}

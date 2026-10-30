@@ -1,0 +1,40 @@
+{
+ "ais_propre": {},
+ "cibles_ais": {},
+ "cotes_safrans": [
+  "babord",
+  "tribord"
+ ],
+ "description": "GNSS : GGA, RMC, VTG, ZDA (latitude N, longitude E)",
+ "mesures": {
+  "gps": {
+   "cog": 0.7853981633974483,
+   "lat": 50.96789012345678,
+   "lon": 1.8512345678901234,
+   "qualite": 1,
+   "sog": 9.123456,
+   "utc": 1793370336.12
+  }
+ },
+ "origine": "généré par tests/noyau/test_nmea.py",
+ "phrases_ecartees": 0,
+ "phrases_valides": 4,
+ "tolerances": {
+  "gps": {
+   "cog": 9e-05,
+   "lat": 1e-07,
+   "lon": 1e-07,
+   "qualite": 0.0,
+   "sog": 0.0026,
+   "utc": 0.0051
+  }
+ },
+ "tolerances_ais": {
+  "cap": 0.0088,
+  "cog": 0.00088,
+  "lat": 8.4e-07,
+  "lon": 8.4e-07,
+  "rot": 1e-06,
+  "sog": 0.026
+ }
+}

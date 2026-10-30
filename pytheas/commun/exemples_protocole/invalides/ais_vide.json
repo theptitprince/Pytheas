@@ -1,0 +1,5 @@
+{
+  "description": "0.16.0 : au moins en_service ou statut",
+  "trame": "{\"type\":\"ais\",\"navire\":\"a\"}",
+  "motif": "au moins en_service ou statut"
+}

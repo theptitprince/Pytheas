@@ -1,0 +1,377 @@
+# ETDEL © 2026 — flux du serveur (J9a) : vérité, monde, instruments et NMEA, AIS, sorties NMEA des cabines
+"""Flux publiés par le serveur à chaque échéance de publication (0.16.0, jalon J9a ; PROTOCOLE_RESEAU.md § 7).
+
+Principe (idée d'ETDEL du 29/10/2026 : « séparer affichage du monde et instruments ») : le serveur est le monde réel
+simulé ; il envoie à chaque fenêtre ce que voit ou mesure son poste, rien de plus :
+- **etat** (vérité complète, comme avant) : poste instructeur et fenêtre tout-en-un (outil d'essai, signalé) ;
+- **monde** (fenêtres de vue : Phileas Vue) : pose et mouvement de tous les navires, feux et marques, mer et météo
+  visibles, éclairage ; aucune commande, aucune mesure ;
+- **instruments** (fenêtres d'instruments et de commande : Phileas Instruments) : le seul navire de la cabine, état
+  de ses commandes, alarmes, instruments en service, afficheurs éteints, AIS, fenêtre aux commandes ; jamais une
+  grandeur du monde ;
+- **NMEA 0183** au format IEC 61162-450 (datagrammes « UdPbC\\0 », bloc d'étiquette, phrases) : les mesures des
+  capteurs en service du navire (`pytheas.serveur.capteurs`, `pytheas.commun.nmea`), envoyées aux mêmes fenêtres
+  d'instruments (la fenêtre lit le NMEA comme un afficheur de bord), et, par cabine, vers l'adresse NMEA de la cabine
+  (OpenCPN, ECDIS provisoire ; `SortieNmea`). Les capteurs mesurent toujours : un afficheur éteint ne coupe pas le
+  NMEA. AIS : chaque navire dont le transducteur est en service (réglage de la cabine ; instrument « ais » en service)
+  émet ses messages 1 (rapport de position, période de la classe A selon la vitesse) et 5 (données statiques, toutes
+  les 6 min), reçus en VDM par les autres cabines et en VDO par la sienne.
+
+Ce module ne fait que construire les datagrammes (fonctions du thread réseau, à partir d'un instantané : rien n'y
+touche au monde) ; `pytheas.serveur.reseau` les envoie. Les périodes NMEA se comptent en échéances de publication
+(`periode` s d'horloge chacune), pas en pas de simulation : les capteurs émettent aussi exercice en pause (valeurs
+figées), comme à bord.
+"""
+
+from __future__ import annotations
+
+import socket
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Any, Iterable, Mapping
+
+from pytheas.commun.nmea import (
+    PERIODE_AIS_STATIQUE, SOURCE_AIS, Emetteur450, charge_ais_5, charge_ais_position, datagramme_brut,
+    mmsi_fictif, periode_ais_classe_a, phrases_a_emettre, phrases_ais,
+)
+from pytheas.commun.protocole import INSTRUMENT_AIS, INSTRUMENTS, encoder_datagramme
+from pytheas.serveur.capteurs import mesurer
+from pytheas.serveur.publication import (
+    Instantane, message_etat, message_instruments, message_monde, navires_publies, verite_capteurs,
+)
+
+if TYPE_CHECKING:
+    from pytheas.serveur.scenario.exercice import Exercice
+
+FLUX_ETAT = "etat"
+FLUX_MONDE = "monde"
+FLUX_INSTRUMENTS = "instruments"
+FLUX_NMEA = "nmea"
+# Ports et groupes de la sortie NMEA des cabines (installation/NOTICE_OPENCPN.md) : cabine n → port PORT_NMEA_DEFAUT
+# + (n − 1) ; en multidiffusion, groupe GROUPE_NMEA_PREFIXE + n (plage 239.192.0.0/16 de l'IEC 61162-450, portée
+# locale à l'organisation, RFC 2365).
+PORT_NMEA_DEFAUT = 10110
+GROUPE_NMEA_PREFIXE = "239.192.0."
+FORMATS_NMEA = ("450", "brut")
+# Types AIS (ITU-R M.1371-5, tableau 53) selon le genre du navire (navires[].type_navire) : ESTIME, correspondance
+# simple ; 70 (cargo) par défaut.
+TYPE_AIS_DEFAUT = 70
+TYPES_AIS = (("petrol", 80), ("tanker", 80), ("passagers", 60), ("ferry", 60), ("roulier", 60))
+
+
+@dataclass
+class ConfigNmea:
+    """Sortie NMEA des cabines (section [nmea] de config_locale.toml) : active, format (« 450 » : IEC 61162-450 ;
+    « brut » : NMEA 0183 seul), adresse de destination (unicast ; ignorée en multidiffusion), port de la cabine 1
+    (cabine n : + n − 1), multidiffusion (groupe 239.192.0.n), adresses par cabine (nom de cabine → adresse)."""
+
+    active: bool = True
+    format: str = "450"
+    adresse: str = "127.0.0.1"
+    port_base: int = PORT_NMEA_DEFAUT
+    multidiffusion: bool = False
+    adresses: dict[str, str] = field(default_factory=dict)
+
+    def destination(self, cabine: str, rang: int) -> tuple[str, int]:
+        """(adresse, port) de la cabine `cabine`, de rang `rang` (1, 2…) parmi les cabines de l'exercice."""
+        numero = numero_cabine(cabine, rang)
+        if self.multidiffusion:
+            return f"{GROUPE_NMEA_PREFIXE}{min(max(numero, 1), 254)}", self.port_base + numero - 1
+        return self.adresses.get(cabine, self.adresse), self.port_base + numero - 1
+
+
+def numero_cabine(cabine: str, rang: int) -> int:
+    """Numéro d'une cabine : le nombre qui termine son nom (« Cabine 2 » → 2), sinon son rang."""
+    chiffres = ""
+    for caractere in reversed(cabine.strip()):
+        if not caractere.isdigit():
+            break
+        chiffres = caractere + chiffres
+    return int(chiffres) if chiffres and 0 < int(chiffres) < 1000 else rang
+
+
+@dataclass
+class _NavireNmea:
+    """Émission NMEA d'un navire : compteurs IEC 61162-450, échéances AIS (en échéances de publication)."""
+
+    emetteur: Emetteur450 = field(default_factory=Emetteur450)
+    prochain_ais: int = 0
+    prochain_statique: int = 0
+
+
+class Flux:
+    """Fabrique des datagrammes de chaque flux pour une échéance de publication (thread réseau)."""
+
+    def __init__(self, periode: float) -> None:
+        self.periode = float(periode)
+        self.echeance = 0                       # échéances de publication depuis le début de l'exercice servi
+        self._navires: dict[str, _NavireNmea] = {}
+        self.octets: dict[str, int] = {FLUX_ETAT: 0, FLUX_MONDE: 0, FLUX_INSTRUMENTS: 0, FLUX_NMEA: 0}
+        self.datagrammes: dict[str, int] = {cle: 0 for cle in self.octets}
+
+    def reinitialiser(self) -> None:
+        """Nouvel exercice servi : compteurs de lignes et échéances AIS repartent."""
+        self.echeance = 0
+        self._navires = {}
+
+    def compter(self, flux: str, donnees: bytes, envois: int = 1) -> None:
+        self.octets[flux] += len(donnees) * envois
+        self.datagrammes[flux] += envois
+
+    def publication(self, exercice: Exercice, instantane: Instantane, pause: bool, acceleration: float,
+                    retard: float, numero_exercice: int, declenche: bool) -> Publication:
+        """Datagrammes de cette échéance, construits à la demande ; l'échéance suivante est comptée."""
+        publication = Publication(self, exercice, instantane, pause, acceleration, retard, numero_exercice, declenche,
+                                  self.echeance)
+        self.echeance += 1
+        return publication
+
+    def navire_nmea(self, nom: str) -> _NavireNmea:
+        if nom not in self._navires:
+            self._navires[nom] = _NavireNmea()
+        return self._navires[nom]
+
+
+class Publication:
+    """Datagrammes d'une échéance de publication, construits une fois chacun, à la demande."""
+
+    def __init__(self, flux: Flux, exercice: Exercice, instantane: Instantane, pause: bool, acceleration: float,
+                 retard: float, numero_exercice: int, declenche: bool, echeance: int) -> None:
+        self.flux = flux
+        self.exercice = exercice
+        self.instantane = instantane
+        self.pause = pause
+        self.acceleration = acceleration
+        self.retard = retard
+        self.numero_exercice = numero_exercice
+        self.declenche = declenche
+        self.echeance = echeance
+        monde = exercice.monde
+        self.eclairage = dict(getattr(monde, "eclairage", {}) or {})
+        self._reglages = dict(getattr(monde, "reglages_cabines", {}) or {})
+        self._navires: dict[str, dict[str, Any]] | None = None
+        self._etat: bytes | None = None
+        self._monde: bytes | None = None
+        self._instruments: dict[str, bytes | None] = {}
+        self._mesures: dict[str, dict[str, Any] | None] = {}
+        self._nmea: dict[str, list[tuple[str, str]]] = {}
+        self._ais: list[tuple[str, list[str], list[str]]] | None = None
+
+    @property
+    def navires(self) -> dict[str, dict[str, Any]]:
+        if self._navires is None:
+            self._navires = navires_publies(self.exercice, self.instantane)
+        return self._navires
+
+    # --- JSON ------------------------------------------------------------------------------------------------
+    def etat(self) -> bytes:
+        if self._etat is None:
+            self._etat = encoder_datagramme(message_etat(
+                self.exercice, self.instantane, self.pause, self.acceleration, self.retard, self.numero_exercice,
+                self.declenche, self.eclairage, self.navires))
+        return self._etat
+
+    def monde(self) -> bytes:
+        if self._monde is None:
+            self._monde = encoder_datagramme(message_monde(
+                self.exercice, self.instantane, self.pause, self.numero_exercice, self.declenche, self.eclairage,
+                self.navires))
+        return self._monde
+
+    def instruments(self, nom: str, commande: str) -> bytes | None:
+        cle = f"{nom}\0{commande}"
+        if cle not in self._instruments:
+            message = message_instruments(self.exercice, self.instantane, nom, self.pause, self.numero_exercice,
+                                          self.declenche, self._reglages.get(nom), commande, self.eclairage,
+                                          self.navires)
+            self._instruments[cle] = None if message is None else encoder_datagramme(message)
+        return self._instruments[cle]
+
+    # --- Capteurs et NMEA --------------------------------------------------------------------------------------
+    def mesures(self, nom: str) -> dict[str, Any] | None:
+        """Mesures des instruments en service du navire (dictionnaire du contrat des capteurs)."""
+        if nom not in self._mesures:
+            mesures = None
+            navire = self.exercice.navires.get(nom)
+            verite = (verite_capteurs(self.exercice, self.instantane, nom, self.navires.get(nom))
+                      if navire is not None and nom in self.navires else None)
+            if verite is not None:
+                declinaison, deviation = getattr(self.exercice.monde, "magnetisme", {}).get(nom, (0.0, (0.0,) * 5))
+                mesures = mesurer(verite, getattr(navire, "instruments", INSTRUMENTS), declinaison, deviation)
+            self._mesures[nom] = mesures
+        return self._mesures[nom]
+
+    def phrases(self, nom: str) -> list[tuple[str, str]]:
+        """Phrases NMEA (source, phrase) dues à cette échéance pour le navire (capteurs, puis AIS : VDO du sien, VDM
+        des autres navires dont le transpondeur émet à cette échéance)."""
+        if nom not in self._nmea:
+            mesures = self.mesures(nom)
+            phrases = ([] if mesures is None else
+                       phrases_a_emettre(mesures, self.echeance, self.flux.periode, cotes_safrans(self.exercice, nom)))
+            for source, vdo, vdm in self._messages_ais():
+                for texte in (vdo if source == nom else vdm):
+                    phrases.append((SOURCE_AIS, texte))
+            self._nmea[nom] = phrases
+        return self._nmea[nom]
+
+    def nmea_450(self, nom: str) -> list[bytes]:
+        """Datagrammes IEC 61162-450 du navire (un par source ; les phrases AIS d'un même message groupées)."""
+        phrases = self.phrases(nom)
+        emetteur = self.flux.navire_nmea(nom).emetteur
+        capteurs = [(source, texte) for source, texte in phrases if source != SOURCE_AIS]
+        datagrammes = emetteur.datagrammes(capteurs)
+        ais = [texte for source, texte in phrases if source == SOURCE_AIS]
+        for message in _messages_ais_groupes(ais):
+            datagrammes.append(emetteur.datagramme(SOURCE_AIS, message, grouper=True))
+        return datagrammes
+
+    def nmea_brut(self, nom: str) -> bytes:
+        return datagramme_brut(self.phrases(nom))
+
+    def _messages_ais(self) -> list[tuple[str, list[str], list[str]]]:
+        """Messages AIS émis à cette échéance : (navire source, phrases VDO, phrases VDM)."""
+        if self._ais is not None:
+            return self._ais
+        self._ais = []
+        for nom, navire in self.exercice.navires.items():
+            if INSTRUMENT_AIS not in getattr(navire, "instruments", INSTRUMENTS):
+                continue
+            ais = self._reglages.get(nom, {}).get("ais", {"en_service": True, "statut": 0})
+            if not ais.get("en_service", True):
+                continue
+            etat_nmea = self.flux.navire_nmea(nom)
+            statut = int(ais.get("statut", 0))
+            mesures = None
+            if self.echeance >= etat_nmea.prochain_ais:
+                mesures = self.mesures(nom)
+                if mesures is not None:
+                    mmsi = mmsi_fictif(nom)
+                    charge, remplissage = charge_ais_position(mmsi, statut, mesures)
+                    canal = "A" if (self.echeance // 2) % 2 == 0 else "B"
+                    self._ais.append((nom, phrases_ais(charge, remplissage, propre=True, canal=canal),
+                                      phrases_ais(charge, remplissage, canal=canal)))
+                    gps, gyro = mesures.get("gps") or {}, mesures.get("gyro") or {}
+                    periode = periode_ais_classe_a(gps.get("sog"), gyro.get("rot"), statut)
+                    etat_nmea.prochain_ais = self.echeance + max(1, round(periode / self.flux.periode))
+            if self.echeance >= etat_nmea.prochain_statique:
+                charge, remplissage = _charge_statique(navire, nom)
+                sequence = etat_nmea.emetteur.sequence_ais()
+                self._ais.append((nom, phrases_ais(charge, remplissage, propre=True, sequence=sequence),
+                                  phrases_ais(charge, remplissage, sequence=sequence)))
+                etat_nmea.prochain_statique = self.echeance + max(1, round(PERIODE_AIS_STATIQUE / self.flux.periode))
+        return self._ais
+
+
+def _messages_ais_groupes(phrases: Iterable[str]) -> list[list[str]]:
+    """Phrases AIS regroupées par message (champs « total » et « rang » de VDM/VDO)."""
+    messages: list[list[str]] = []
+    for texte in phrases:
+        champs = texte.split(",")
+        rang = int(champs[2]) if len(champs) > 2 and champs[2].isdigit() else 1
+        if rang == 1 or not messages:
+            messages.append([texte])
+        else:
+            messages[-1].append(texte)
+    return messages
+
+
+def cotes_safrans(exercice: Exercice, nom: str) -> tuple[str, ...] | None:
+    """Côté de chaque safran du navire (RSA : champ 1 tribord, champ 3 bâbord) : « babord » si y < 0 ou si son nom le
+    dit, « tribord » sinon, « axe » pour un safran unique ; None : ordre par défaut du module NMEA."""
+    navire = exercice.navires.get(nom)
+    if navire is None:
+        return None
+    safrans = navire.donnees.get("safrans") or []
+    if len(safrans) <= 1:
+        return ("axe",)
+    cotes = []
+    for safran in safrans:
+        nom_safran = str(safran.get("nom", ""))
+        y = float(safran.get("y", safran.get("y_R", 0.0)) or 0.0)
+        cotes.append("babord" if y < 0.0 or "babord" in nom_safran else "tribord")
+    return tuple(cotes)
+
+
+def _charge_statique(navire: Any, nom: str) -> tuple[str, int]:
+    """Message 5 du navire : MMSI fictif, nom (apparence, sinon titre), type AIS, dimensions depuis l'antenne GNSS
+    (ESTIME : antenne au milieu de Lpp, dans l'axe), tirant d'eau."""
+    donnees = navire.donnees
+    dimensions = donnees.get("dimensions", {})
+    lpp, largeur = float(dimensions.get("Lpp", 0.0)), float(dimensions.get("B", 0.0))
+    apparence = donnees.get("apparence") or {}
+    nom_ais = str(apparence.get("nom") or donnees.get("identite", {}).get("nom", nom)).upper()
+    genre = str(donnees.get("identite", {}).get("type", "") or donnees.get("identite", {}).get("nom", "")).lower()
+    type_ais = next((code for mot, code in TYPES_AIS if mot in genre), TYPE_AIS_DEFAUT)
+    indicatif = ("F" + str(mmsi_fictif(nom))[-6:])[:7]
+    return charge_ais_5(mmsi_fictif(nom), nom_ais[:20], indicatif, type_ais, lpp / 2.0, lpp / 2.0, largeur / 2.0,
+                        largeur / 2.0, float(dimensions.get("d", 0.0)), "")
+
+
+class SortieNmea:
+    """Sortie NMEA des cabines vers leur adresse (OpenCPN…) : socket UDP à part (un port fermé chez le destinataire ne
+    gêne pas la socket des abonnements), envois non bloquants ; erreurs comptées, jamais levées."""
+
+    def __init__(self, config: ConfigNmea) -> None:
+        self.config = config
+        self._socket: socket.socket | None = None
+        self.envois = 0
+        self.erreurs = 0
+        self.octets = 0
+
+    def ouvrir(self) -> None:
+        if self._socket is not None or not self.config.active:
+            return
+        prise = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        prise.setblocking(False)
+        if self.config.multidiffusion:
+            prise.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 1)
+        self._socket = prise
+
+    def fermer(self) -> None:
+        if self._socket is not None:
+            self._socket.close()
+            self._socket = None
+
+    def envoyer(self, publication: Publication, cabines: Mapping[str, str]) -> None:
+        """Phrases dues de chaque navire attribué à une cabine (`cabines` : navire → cabine), vers l'adresse de la
+        cabine, au format de la configuration."""
+        if self._socket is None:
+            return
+        for rang, (nom, cabine) in enumerate(sorted(cabines.items(), key=lambda paire: paire[1]), start=1):
+            adresse = self.config.destination(cabine, rang)
+            if self.config.format == "brut":
+                donnees = [publication.nmea_brut(nom)]
+            else:
+                donnees = publication.nmea_450(nom)
+            for datagramme in donnees:
+                if len(datagramme) <= len(b"UdPbC\0"):
+                    continue
+                try:
+                    self._socket.sendto(datagramme, adresse)
+                    self.envois += 1
+                    self.octets += len(datagramme)
+                except OSError:
+                    self.erreurs += 1
+
+
+def lire_config_nmea(section: Mapping[str, Any] | None) -> ConfigNmea:
+    """[nmea] de config_locale.toml → ConfigNmea (ValueError pour une valeur invalide)."""
+    section = dict(section or {})
+    config = ConfigNmea()
+    if "active" in section:
+        config.active = bool(section["active"])
+    if "format" in section:
+        if section["format"] not in FORMATS_NMEA:
+            raise ValueError(f"[nmea] format = {section['format']!r} : {' ou '.join(FORMATS_NMEA)} attendu")
+        config.format = str(section["format"])
+    if "adresse" in section:
+        config.adresse = str(section["adresse"])
+    if "port_base" in section:
+        port = int(section["port_base"])
+        if not 1 <= port <= 65535 - 99:
+            raise ValueError(f"[nmea] port_base = {port} : de 1 à 65436 attendu")
+        config.port_base = port
+    if "multidiffusion" in section:
+        config.multidiffusion = bool(section["multidiffusion"])
+    if "adresses" in section:
+        config.adresses = {str(cabine): str(adresse) for cabine, adresse in dict(section["adresses"]).items()}
+    return config

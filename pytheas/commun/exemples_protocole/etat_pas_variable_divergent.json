@@ -3,6 +3,12 @@
   "trame": "{\"type\":\"etat\",\"pas\":1501,\"heure\":30.02,\"pause\":false,\"acceleration\":1.0,\"retard\":0.0,\"navires\":[{\"nom\":\"propre\",\"n\":-5680.49479772,\"e\":-7497.29373439,\"lat\":45.9488529027,\"lon\":-6.09669605148,\"cap_grille\":0.0563882694951,\"cap_vrai\":0.0551753117319,\"u\":10.0197405142,\"v\":-0.250243649959,\"r\":0.00294495502075,\"vitesse_fond\":10.0228649525,\"route_fond\":0.0302054396152,\"vitesse_surface\":10.0228649525,\"v_avant\":0.0479330458919,\"v_arriere\":-0.54842034581,\"barre_ordonnee\":0.075,\"barres\":[0.1,0.05],\"barres_ordonnees\":[null,0.05],\"regime_ordonne\":1.43958333333,\"regimes\":[2.8777722194,0.14363622908],\"regimes_ordonnes\":[2.87916666667,0.0],\"pas_ordonnes\":[0.75,0.0],\"pas\":[null,2.1375681905e-12],\"drapeaux\":[false,true],\"puissances\":[null,null],\"leviers\":[0.75,0.75],\"modes\":[\"manoeuvre\",\"manoeuvre\"],\"propulseurs\":[{\"nom\":\"etrave_1\",\"ordre\":-0.5,\"reel\":-0.5},{\"nom\":\"etrave_2\",\"ordre\":-0.5,\"reel\":-0.5},{\"nom\":\"etrave_3\",\"ordre\":-0.5,\"reel\":-0.5}],\"alertes\":[]}],\"environnement\":{\"vent\":{\"vitesse\":0.0,\"direction\":0.0},\"courant\":{\"vitesse\":0.0,\"direction\":0.0}}}",
   "lu": {
     "acceleration": 1.0,
+    "declenche": true,
+    "eclairage": {
+      "changement": 0.0,
+      "decalage": 0.0,
+      "transition": 5.0
+    },
     "environnement": {
       "courant": {
         "direction": 0.0,

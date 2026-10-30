@@ -11,6 +11,7 @@
       "gain": 1.5,
       "limite": 0.349066,
       "mode": "manuel",
+      "source": "gyro",
       "taux_max": 0.005454,
       "virage": false
     },

@@ -1,0 +1,117 @@
+{
+ "ais_propre": {},
+ "cibles_ais": {},
+ "cotes_safrans": [
+  "babord",
+  "tribord"
+ ],
+ "description": "forme 0183 brute (sans en-tête ni étiquette), tous les instruments ; transducteur arrière du sondeur non émis",
+ "mesures": {
+  "anemometre": {
+   "apparent_angle": 5.9,
+   "apparent_vitesse": 14.2,
+   "vrai_angle": 5.1,
+   "vrai_direction": 0.6,
+   "vrai_vitesse": 8.3
+  },
+  "barre": {
+   "barres": [
+    -0.3,
+    -0.29
+   ]
+  },
+  "clinometre": {
+   "assiette": 0.0041,
+   "gite": -0.052
+  },
+  "gps": {
+   "cog": 0.7853981633974483,
+   "lat": 50.96789012345678,
+   "lon": 1.8512345678901234,
+   "qualite": 1,
+   "sog": 9.123456,
+   "utc": 1793370336.12
+  },
+  "gyro": {
+   "cap": 6.283132947302027,
+   "rot": -0.0123
+  },
+  "loch": {
+   "u_eau": 8.5,
+   "u_fond": 9.1,
+   "v_eau_arriere": -0.31,
+   "v_eau_avant": 0.42,
+   "v_fond_arriere": -0.13,
+   "v_fond_avant": 0.6
+  },
+  "magnetique": {
+   "cap": 2.0123,
+   "declinaison": 0.014486232791552934,
+   "deviation": -0.030543261909900768
+  },
+  "sondeur": {
+   "arriere": null,
+   "avant": 12.34,
+   "tirant_arriere": null,
+   "tirant_avant": 6.4
+  }
+ },
+ "origine": "généré par tests/noyau/test_nmea.py",
+ "phrases_ecartees": 0,
+ "phrases_valides": 15,
+ "tolerances": {
+  "anemometre": {
+   "apparent_angle": 0.00088,
+   "apparent_vitesse": 0.0026,
+   "vrai_angle": 0.00088,
+   "vrai_direction": 0.00088,
+   "vrai_vitesse": 0.0026
+  },
+  "barre": {
+   "barres": 0.00088
+  },
+  "clinometre": {
+   "assiette": 9e-05,
+   "gite": 9e-05
+  },
+  "gps": {
+   "cog": 9e-05,
+   "lat": 1e-07,
+   "lon": 1e-07,
+   "qualite": 0.0,
+   "sog": 0.0026,
+   "utc": 0.0051
+  },
+  "gyro": {
+   "cap": 9e-05,
+   "rot": 1.5e-06
+  },
+  "loch": {
+   "u_eau": 0.0026,
+   "u_fond": 0.0026,
+   "v_eau_arriere": 0.0026,
+   "v_eau_avant": 0.0026,
+   "v_fond_arriere": 0.0026,
+   "v_fond_avant": 0.0026
+  },
+  "magnetique": {
+   "cap": 9e-05,
+   "declinaison": 9e-05,
+   "deviation": 9e-05
+  },
+  "sondeur": {
+   "arriere": 0.0051,
+   "avant": 0.0051,
+   "tirant_arriere": 0.0051,
+   "tirant_avant": 0.0051
+  }
+ },
+ "tolerances_ais": {
+  "cap": 0.0088,
+  "cog": 0.00088,
+  "lat": 8.4e-07,
+  "lon": 8.4e-07,
+  "rot": 1e-06,
+  "sog": 0.026
+ }
+}

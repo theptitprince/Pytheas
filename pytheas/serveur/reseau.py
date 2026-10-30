@@ -128,6 +128,27 @@ seulement, dans son bienvenue (`reseau` : adresses, port TCP, écoute locale).
 
 Prédiction : aucune depuis la 0.7.0 (décision d'ETDEL du 27/10/2026) ; le serveur est le monde réel simulé en direct,
 et le prédicteur ECDIS est tracé par le poste à partir de l'état publié.
+
+J9a (0.16.0) :
+- Deux flux (idée d'ETDEL) : chaque session reçoit le flux de son rôle (`pytheas.serveur.flux`) : etat (vérité) au
+  poste instructeur et à la tout-en-un (outil d'essai) ; monde aux fenêtres de vue (vue3d, vue_conning) ;
+  instruments (navire de la cabine, sans mesure) et NMEA (IEC 61162-450 : mesures des instruments en service, AIS)
+  aux autres fenêtres de cabine (et à vue_conning). Sortie NMEA de chaque cabine vers son adresse (OpenCPN), selon
+  [nmea] de config_locale.toml (`flux.SortieNmea`). Octets envoyés comptés par flux (statistiques).
+- Identité des fenêtres (bonjour.poste : PC, bonjour.numero : rang sur ce PC ; bienvenue.fenetre_id), listées par
+  cabine et par PC dans le message salle (fenetres).
+- Poste aux commandes : un seul par navire. La première fenêtre de conduite (FENETRES_CONDUITE) liée au navire le
+  prend ; une fenêtre (FENETRES_COMMANDE) le prend par le message commande (transfert direct) ; poste fermé ou parti :
+  commande vacante. Ordres et pilote d'une fenêtre spectatrice : erreur. Feux, signaux, instruments, afficheurs, AIS :
+  depuis toute fenêtre admise. La tout-en-un, exclusive, commande toujours. Journalisé (événement « commande »).
+- Afficheurs (message afficheur : interrupteur d'un instrument du navire) et transpondeur AIS (message ais : en
+  service, statut de navigation) de toute fenêtre de cabine du navire, exercice lancé ; notés aussitôt dans le monde.
+- Déroulé en quatre temps : préparation (temps figé, cabines sans commande) ; « lancer » ouvre l'exercice en pause, temps
+  pas encore déclenché (`salle.declenche` faux) : les cabines règlent instruments et commandes, qui prennent effet au
+  premier pas, et les voient aussitôt (`avec_en_attente` : ordres déposés) ; « declencher » (ou une reprise de la
+  simulation) déclenche le temps ; ensuite, pause et reprise pour débriefer.
+- Heure d'éclairage (message eclairage de l'instructeur, à tout moment) : décalage sur l'heure de l'exercice, noté
+  aussitôt dans le monde (`Monde.regler_eclairage`), publié dans les flux et dans salle.eclairage.
 """
 
 from __future__ import annotations
@@ -137,6 +158,7 @@ import math
 import secrets
 import socket
 import time
+from datetime import timedelta
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Callable, Iterable, Mapping
 
@@ -152,6 +174,8 @@ from pytheas.commun.protocole import (
     CHAMPS_PILOTE, ETAT_PILOTE, FENETRES_MARQUES, FENETRES_PILOTE, MARQUES, PILOTE, lire_meteo,
     DEPLACER, EXERCICE_PREPARATION, COMMANDE_CHOIX_PROPULSEURS, ACQUITTER, ACQUITTEMENTS_MAX, ETAT_ACQUITTEMENTS,
     fenetres_alarme,
+    ACTION_DECLENCHER, AFFICHEUR, AIS, COMMANDE, ECLAIRAGE, FENETRES_COMMANDE, FENETRES_MONDE, FENETRES_VERITE,
+    INSTRUMENTS, STATUT_AIS_MAX, TRANSITION_ECLAIRAGE_MAX,
     ErreurProtocole, angle_0_2pi, borner_environnement, decoder, encoder_datagramme, encoder_ligne, erreur, est_nombre,
     fenetre_admise, lire_abonnement, lire_bonjour_complet, lire_client, lire_environnement, lire_id, lire_ordres,
     lire_simulation, message_reglages, motif_fenetre, refus, roles_fenetre,
@@ -163,10 +187,16 @@ from pytheas.serveur.commandes import (
     borner_ordres, commandes_navire, longueur_navire, message_navires, mode_requis_propulseurs, noms_feux,
     propulseurs_alimentables,
 )
+from pytheas.commun.soleil import lire_date
 from pytheas.serveur.feux_navire import sifflet_navire
+from pytheas.serveur.flux import (
+    FLUX_ETAT, FLUX_INSTRUMENTS, FLUX_MONDE, FLUX_NMEA, ConfigNmea, Flux, SortieNmea,
+)
 from pytheas.serveur.monde import Monde
-from pytheas.serveur.pilote import borner_reglage, etat_public, pilote_initial, regler as regler_pilote
-from pytheas.serveur.publication import Instantane, instantane_initial, message_etat, prendre_instantane
+from pytheas.serveur.pilote import (
+    borner_reglage, etat_public, pilote_initial, regler as regler_pilote, source as source_pilote,
+)
+from pytheas.serveur.publication import Instantane, instantane_initial, prendre_instantane
 from pytheas.serveur.salle import (
     ErreurPreparation, Salle, bibliotheque_salle, lire_preparation, preparation_publiee,
 )
@@ -235,6 +265,13 @@ class _Session:
     terminee: bool = False             # « fin » envoyé : la session ne répond plus
     erreurs: int = 0                   # messages « erreur » envoyés à ce client
     sifflet_tenu: bool = False         # J7 : sifflet tenu (signal « debut » sans « fin ») : coupé à la fermeture
+    poste: str = ""                    # 0.16.0 : PC qui porte la fenêtre (bonjour.poste)
+    numero_fenetre: int = 1            # 0.16.0 : rang de la fenêtre sur ce PC (bonjour.numero)
+
+    @property
+    def fenetre_id(self) -> str:
+        """0.16.0 : identifiant de la fenêtre (bienvenue.fenetre_id, instruments.navire.commande, salle.fenetres)."""
+        return f"f{self.numero}"
 
     @property
     def nom(self) -> str:
@@ -255,7 +292,8 @@ class ServeurReseau:
     def __init__(self, exercice: Exercice, boucle: BouclePhysique, ecoute: str = "127.0.0.1",
                  port_tcp: int = PORT_TCP_DEFAUT, port_udp: int = PORT_UDP_DEFAUT,
                  periode_etats: float = PERIODE_ETATS, journal: Callable[[str], None] = print, *,
-                 salle: Salle | None = None, cle_instructeur: str | None = None) -> None:
+                 salle: Salle | None = None, cle_instructeur: str | None = None,
+                 nmea: ConfigNmea | None = None, labo: bool = False) -> None:
         """À construire avant le démarrage de la boucle physique : l'état initial est lu directement dans le monde.
 
         Les messages « zone » et « navires », qui ne changent pas, sont codés ici une fois pour toutes :
@@ -306,6 +344,17 @@ class ServeurReseau:
         # 0.15.1 (demande d'ETDEL) : accès des cabines (adresses de réseau local, port TCP, écoute locale), établi à
         # l'ouverture des sockets et publié au poste instructeur (bienvenue.reseau) ; None avant.
         self.acces: dict[str, Any] | None = None
+        # 0.16.0 (J9a) : flux par rôle (etat, monde, instruments, NMEA) et leurs compteurs d'octets ; poste aux
+        # commandes de chaque navire (jeton de session ; "" : commande vacante ; absent : jamais attribuée) ; ordres
+        # déposés depuis le dernier pas, montrés pendant la pause ; sortie NMEA des cabines (None : aucune).
+        self.flux = Flux(self.periode_etats)
+        self._commandes: dict[str, str] = {}
+        self._ordres_apercu: dict[str, dict[str, float]] = {}
+        self.sortie_nmea: SortieNmea | None = SortieNmea(nmea) if nmea is not None and nmea.active else None
+        # 0.16.0 : mode labo (`--labo`, essais et mise au point de la physique ; cahier des charges § 2, règle 4 : « le
+        # mode labo et la station instructeur l'affichent toujours, signalée comme telle ») : toute fenêtre de cabine
+        # reçoit la vérité (etat), comme jusqu'à la 0.15.2, au lieu des flux monde, instruments et NMEA.
+        self.labo = bool(labo)
 
     def installer(self, exercice: Exercice, boucle: Any) -> None:
         """J6a : nouvel exercice servi (préparation changée, lancement, arrêt) : description recodée, instantané initial
@@ -321,6 +370,8 @@ class ServeurReseau:
         self._environnement_accepte = exercice.monde.reglages_retenus()
         self._lignes_description = lignes
         self._pilotes_publies = {}
+        self.flux.reinitialiser()                  # 0.16.0 : compteurs NMEA et échéances AIS
+        self._ordres_apercu = {}
 
     # --- Cycle de vie --------------------------------------------------------------------------------
     async def demarrer(self) -> None:
@@ -345,6 +396,12 @@ class ServeurReseau:
         self._serveur_tcp, self._transport_udp = serveur_tcp, transport_udp
         self._ports = (serveur_tcp.sockets[0].getsockname()[1], transport_udp.get_extra_info("sockname")[1])
         self._tache_publication = asyncio.create_task(self._publier_periodiquement(), name="publication-etats")
+        if self.sortie_nmea is not None:          # 0.16.0 : sortie NMEA des cabines
+            try:
+                self.sortie_nmea.ouvrir()
+            except OSError as panne:
+                self._journal(f"sortie NMEA des cabines impossible : {panne}")
+                self.sortie_nmea = None
         nom = self._ecoute if self._ecoute == adresse else f"{self._ecoute} ({adresse})"
         self._journal(f"écoute sur {nom} : TCP {self.port_tcp}, UDP {self.port_udp} ; "
                       f"états toutes les {self.periode_etats:g} s")
@@ -408,7 +465,9 @@ class ServeurReseau:
 
     def rappel_apres_pas(self, monde: Monde) -> None:
         """Thread physique, après chaque pas : publie le nouvel instantané par une simple affectation (0.15.2 : complété
-        des libérations et des déplacements déposés pendant ce pas, `avec_en_attente`)."""
+        des libérations et des déplacements déposés pendant ce pas, `avec_en_attente`). 0.16.0 : les ordres déposés
+        avant ce pas y sont appliqués : leur aperçu est oublié."""
+        self._ordres_apercu = {}
         self._instantane = self.avec_en_attente(prendre_instantane(monde), monde)
 
     def avec_en_attente(self, instantane: Instantane, monde: Monde | None = None) -> Instantane:
@@ -417,10 +476,20 @@ class ServeurReseau:
         qu'il sera au pas suivant ; l'instantané lui-même s'il n'y en a pas."""
         monde = self.exercice.monde if monde is None else monde
         apercu = monde.apercu_en_attente(instantane.etats, instantane.commandes)
-        if apercu is None:
+        etats, commandes = apercu if apercu is not None else (instantane.etats, instantane.commandes)
+        environnement = instantane.environnement
+        # 0.16.0 : ordres déposés pendant la pause (exercice lancé, temps pas encore déclenché, ou en pause) ; au pas
+        # 0, environnement déposé (condition initiale, appliqué sans rampe au premier pas).
+        if self._ordres_apercu:
+            commandes = dict(commandes)
+            for nom, ordres in self._ordres_apercu.items():
+                if nom in commandes:
+                    commandes[nom] = commandes[nom].avec(ordres)
+        if instantane.numero_pas == 0 and getattr(monde, "sans_rampe_au_depart", False):
+            environnement = monde.reglages_retenus()
+        if apercu is None and not self._ordres_apercu and environnement is instantane.environnement:
             return instantane
-        etats, commandes = apercu
-        return Instantane(instantane.numero_pas, instantane.heure, etats, commandes, instantane.environnement)
+        return Instantane(instantane.numero_pas, instantane.heure, etats, commandes, environnement)
 
     async def arreter(self, message: str = "arrêt du serveur") -> None:
         """Envoie « fin » à chaque client, ferme les sessions, puis les sockets. Sans effet la seconde fois."""
@@ -442,6 +511,8 @@ class ServeurReseau:
             for tache in restantes:
                 tache.cancel()
             await asyncio.gather(*restantes, return_exceptions=True)
+        if self.sortie_nmea is not None:
+            self.sortie_nmea.fermer()
         if self._transport_udp is not None:
             # abort plutôt que close : rien à vider (un état en vol est périmé), et la socket est libérée même si
             # un envoi est en cours (la boucle Proactor de Windows ne termine pas un close() dans ce cas).
@@ -507,6 +578,7 @@ class ServeurReseau:
                 self._journal(f"{session.nom} fermée : {_abreger(motif)}")
                 if session.sifflet_tenu and not self._arrete:
                     self._couper_sifflet(session)        # J7 : sifflet tenu d'une fenêtre perdue
+                self._liberer_commande(session)          # 0.16.0 : poste aux commandes fermé : commande vacante
                 if session.role == ROLE_CABINE and session.navire and not self._arrete:
                     asyncio.get_running_loop().create_task(self.diffuser_salle())   # une fenêtre de moins
             elif incident:
@@ -575,9 +647,12 @@ class ServeurReseau:
         client, role, version = bonjour["client"], bonjour["role"], bonjour["version"]
         session = _Session(numero, secrets.token_hex(16), pair, ecrivain, client, role,
                            fenetre=bonjour["fenetre"] if role == ROLE_CABINE else "",
-                           navire_demande=bonjour["navire"] if role == ROLE_CABINE else None)
+                           navire_demande=bonjour["navire"] if role == ROLE_CABINE else None,
+                           poste=_abreger(bonjour.get("poste", ""), LONGUEUR_MAX_NOM),
+                           numero_fenetre=int(bonjour.get("numero", 1)))
         if role == ROLE_CABINE:
             session.navire, _ = self._choisir_navire(session.navire_demande, session.fenetre, session)
+            self._assigner_commande(session)
         # Enregistrée avant l'envoi de bienvenue : l'abonnement UDP du client peut arriver dès qu'il l'a lu.
         self._sessions[session.jeton] = session
         self.statistiques.sessions += 1
@@ -629,15 +704,32 @@ class ServeurReseau:
         for autre in self._sessions.values():
             if autre.role == ROLE_CABINE and autre.navire and not autre.terminee:
                 fenetres[autre.navire] = fenetres.get(autre.navire, 0) + 1
-        return {
+        attribues = self._attribues()
+        message = {
             "type": SALLE,
             "etat": self.salle.etat,
             "navire": "" if session is None else session.navire,
             "preparation": preparation_publiee(self.salle.preparation),
             "cabines": [{"navire": nom, "cabine": cabine, "fenetres": fenetres.get(nom, 0)}
-                        for nom, cabine in self._attribues().items()],
+                        for nom, cabine in attribues.items()],
             "bibliotheque": self._bibliotheque,
+            # 0.16.0 : temps déclenché ; fenêtres de cabine connectées (cabine, rôles, PC, rang, adresse, commande).
+            "declenche": bool(getattr(self.salle, "declenche", True)),
+            "fenetres": [{"id": autre.fenetre_id, "navire": autre.navire, "cabine": attribues.get(autre.navire, ""),
+                          "fenetre": autre.fenetre, "poste": autre.poste, "numero": autre.numero_fenetre,
+                          "adresse": autre.pair.rsplit(":", 1)[0],
+                          "commande": bool(autre.navire) and self._commandes.get(autre.navire) == autre.jeton}
+                         for autre in sorted(self._sessions.values(), key=lambda s: s.numero)
+                         if autre.role == ROLE_CABINE and not autre.terminee],
         }
+        eclairage = getattr(self.exercice.monde, "eclairage", None)
+        debut = getattr(self.exercice, "debut", None)
+        if eclairage and int(eclairage.get("changement", 0)) and debut is not None:
+            heure = debut + timedelta(seconds=float(self._instantane.heure) + float(eclairage["decalage"]))
+            message["eclairage"] = {"heure": heure.isoformat().replace("+00:00", "Z"),
+                                    "decalage": float(eclairage["decalage"]),
+                                    "transition": float(eclairage["transition"])}
+        return message
 
     async def diffuser_salle(self, description: bool = False, sauf: _Session | None = None) -> None:
         """Salle (précédée de zone et navires si `description`) envoyée à chaque session ouverte ; les cabines dont
@@ -647,10 +739,15 @@ class ServeurReseau:
         # ancienne garde son navire, une suivante en conflit attend qu'il se libère).
         cabines = sorted((session for session in self._sessions.values()
                           if session.role == ROLE_CABINE and not session.terminee), key=lambda s: s.numero)
+        anciens = {session.jeton: session.navire for session in cabines}
         for session in cabines:
             session.navire = ""
         for session in cabines:
             session.navire, _ = self._choisir_navire(session.navire_demande, session.fenetre, session)
+        for session in cabines:                       # 0.16.0 : poste aux commandes qui change de navire
+            if anciens.get(session.jeton) != session.navire:
+                self._liberer_commande(session, anciens.get(session.jeton, ""))
+            self._assigner_commande(session)
         for session in sessions:
             donnees = (self._lignes_description if description else b"") + encoder_ligne(self.message_salle(session))
             try:
@@ -673,6 +770,7 @@ class ServeurReseau:
             "scenario": {"nom": self.salle.preparation["nom"], "titre": self.salle.preparation["titre"]},
             "navire_joue": session.navire,
             "role": session.role,
+            "fenetre_id": session.fenetre_id,            # 0.16.0
         }
         if session.role == ROLE_INSTRUCTEUR and self.acces is not None:
             bienvenue["reseau"] = dict(self.acces)        # 0.15.1 : accès des cabines, au poste instructeur seulement
@@ -752,6 +850,14 @@ class ServeurReseau:
                 return self._pilote(session, message, id_message)
             if type_message == ACQUITTER:
                 return self._acquitter(session, message, id_message)
+            if type_message == COMMANDE:                  # 0.16.0
+                return await self._commande(session, message, id_message)
+            if type_message == AFFICHEUR:
+                return self._afficheur(session, message, id_message)
+            if type_message == AIS:
+                return self._ais(session, message, id_message)
+            if type_message == ECLAIRAGE:
+                return await self._eclairage(session, message, id_message)
             if type_message in (PREPARATION, EXERCICE, LIBERER, SCENARIO, DEPLACER):
                 return await self._direction(session, type_message, message, id_message)
             if type_message == BONJOUR:
@@ -785,6 +891,7 @@ class ServeurReseau:
             raise ErreurProtocole(f"ordres pour « {nom} » refusés : cette cabine conduit {propre}")
         if self.salle.etat != EXERCICE_EN_COURS:
             raise ErreurProtocole("exercice en préparation : ordres refusés jusqu'à son lancement")
+        self._verifier_commande(session, nom, "ordres")
         fige = self._instantane.etats.get(nom)
         fige = None if fige is None else fige.discrets.get("fige")
         if fige is not None:
@@ -809,6 +916,11 @@ class ServeurReseau:
                                       "de la machine")
         self.boucle.envoyer(nom, retenus)
         self.statistiques.ordres += 1
+        if self.boucle.en_pause:
+            # 0.16.0 : exercice en pause (lancé, temps pas encore déclenché) : ordres montrés aussitôt aux postes
+            # (aperçu de l'instantané), appliqués au premier pas.
+            self._ordres_apercu = {**self._ordres_apercu, nom: {**self._ordres_apercu.get(nom, {}), **retenus}}
+            self._montrer_en_attente()
         return {"type": ACCUSE, "id": id_message, "ordres": retenus}
 
     def _simulation(self, session: _Session, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:
@@ -821,8 +933,13 @@ class ServeurReseau:
             self.boucle.regler_acceleration(acceleration)
             changements.append(f"accélération ×{acceleration:g}")
         if pause is not None:
-            self.boucle.pause(pause)
-            changements.append("pause" if pause else "reprise")
+            if not pause and self.salle.etat == EXERCICE_EN_COURS and not self.salle.declenche:
+                self.salle.declencher()             # 0.16.0 : la première reprise déclenche le temps
+                asyncio.get_running_loop().create_task(self.diffuser_salle())
+                changements.append("déclenchement du temps")
+            else:
+                self.boucle.pause(pause)
+                changements.append("pause" if pause else "reprise")
         self._journal(f"{session.nom} : {', '.join(changements)}")
         return {"type": ACCUSE, "id": id_message}
 
@@ -889,6 +1006,7 @@ class ServeurReseau:
         nom = self._navire_cabine(session, lu["navire"], PILOTE, FENETRES_PILOTE, "le pilote automatique")
         if self.salle.etat != EXERCICE_EN_COURS:
             raise ErreurProtocole("exercice en préparation : pilote refusé jusqu'à son lancement")
+        self._verifier_commande(session, nom, "pilote")
         monde = self.boucle.monde
         parametres = monde.parametres_pilote.get(nom)
         if parametres is None:
@@ -901,8 +1019,11 @@ class ServeurReseau:
         retenu = borner_reglage({cle: lu[cle] for cle in CHAMPS_PILOTE}, parametres)
         monde.regler_pilote(nom, retenu)
         actuel = None if etat is None else etat.discrets.get("pilote")
-        prevu = (regler_pilote(actuel if actuel is not None else pilote_initial(parametres), retenu,
-                        monde.mesures_pilote(nom, etat)) if etat is not None else pilote_initial(parametres))
+        initial = pilote_initial(parametres, getattr(monde, "loi_pilote", 2))
+        avant = actuel if actuel is not None else initial
+        source = retenu.get("source", source_pilote(avant))       # 0.16.0 : mesures de la source retenue
+        prevu = (regler_pilote(avant, retenu, monde.mesures_pilote(nom, etat, source=source))
+                 if etat is not None else initial)
         texte = ", ".join(f"{cle} {valeur}" if isinstance(valeur, str) else f"{cle} {valeur:.4g}"
                           for cle, valeur in retenu.items())
         self._journal(f"{session.nom} : pilote de « {nom} » : {texte}")
@@ -1146,8 +1267,13 @@ class ServeurReseau:
                         raise ErreurProtocole(f"exercice : action « {_abreger(action, LONGUEUR_MAX_NOM)} » inconnue "
                                               f"({', '.join(ACTIONS_EXERCICE)})")
                     if action == ACTION_LANCER:
+                        # 0.16.0 (J9a) : exercice ouvert en pause, temps figé : les cabines règlent instruments et
+                        # commandes ; le temps part au déclenchement.
                         self._journal("lancement de l'exercice : construction des navires…")
-                        await asyncio.to_thread(self.salle.lancer)
+                        await asyncio.to_thread(self.salle.lancer, None, True)
+                    elif action == ACTION_DECLENCHER:
+                        self.salle.declencher()
+                        description = False
                     else:
                         await asyncio.to_thread(self.salle.arreter)
                     texte = f"exercice : {action}"
@@ -1199,7 +1325,7 @@ class ServeurReseau:
         if self.salle.etat != EXERCICE_EN_COURS:
             return
         self._instantane = self.avec_en_attente(self._instantane)
-        destinataires = {s.adresse_udp for s in self._sessions.values() if s.adresse_udp is not None}
+        destinataires = [s for s in self._sessions.values() if s.adresse_udp is not None]
         if destinataires:
             self._publier(destinataires)
 
@@ -1283,7 +1409,7 @@ class ServeurReseau:
         session.renouvellement = self._boucle_asyncio.time()
         if nouvelle:
             self._journal(f"{session.nom} : abonnement UDP depuis {_adresse_texte(adresse)}")
-            self._publier((adresse,))          # premier état sans attendre la prochaine échéance
+            self._publier([session])           # premier état sans attendre la prochaine échéance
 
     async def _publier_periodiquement(self) -> None:
         """Publication des états toutes les `periode_etats` s d'horloge, à échéances absolues."""
@@ -1296,9 +1422,8 @@ class ServeurReseau:
             await asyncio.sleep(max(echeance - boucle_asyncio.time(), 0.0))
             self._expirer(boucle_asyncio.time())
             self._diffuser_pilotes()                    # 0.15.1 : état du pilote à chaque changement (TCP)
-            destinataires = {s.adresse_udp for s in self._sessions.values() if s.adresse_udp is not None}
-            if destinataires:
-                self._publier(destinataires)
+            destinataires = [s for s in self._sessions.values() if s.adresse_udp is not None]
+            self._publier(destinataires, cabines=True)
 
     def _expirer(self, maintenant: float) -> None:
         """Abonnements non renouvelés depuis DUREE_ABONNEMENT : l'envoi des états cesse."""
@@ -1308,8 +1433,10 @@ class ServeurReseau:
                               f"rien depuis {DUREE_ABONNEMENT:g} s)")
                 session.adresse_udp = None
 
-    def _publier(self, destinataires: Iterable[tuple]) -> None:
-        """Construit et code l'état une fois, puis l'envoie à chaque destinataire ; jamais d'exception."""
+    def _publier(self, destinataires: Iterable[_Session], cabines: bool = False) -> None:
+        """0.16.0 : construit les datagrammes de cette échéance une fois chacun (`flux.Publication`), puis envoie à
+        chaque session ceux de son flux (`flux_session`) ; `cabines` : aussi la sortie NMEA des cabines (échéance
+        périodique). Jamais d'exception."""
         transport = self._transport_udp
         if transport is None or transport.is_closing():
             return
@@ -1319,22 +1446,177 @@ class ServeurReseau:
             numero_exercice = self.numero_exercice   # avant l'instantané (voir installer)
             instantane = self._instantane            # lecture atomique de la référence
             boucle = self.boucle
-            message = message_etat(self.exercice, instantane, boucle.en_pause, boucle.acceleration,
-                                   boucle.stats.retard, numero_exercice)
-            donnees = encoder_datagramme(message)
+            publication = self.flux.publication(self.exercice, instantane, boucle.en_pause, boucle.acceleration,
+                                                boucle.stats.retard, numero_exercice,
+                                                bool(getattr(self.salle, "declenche", True)))
+            for session in destinataires:
+                adresse = session.adresse_udp
+                if adresse is None or session.terminee:
+                    continue
+                for flux, donnees in self._datagrammes_session(session, publication):
+                    if transport.get_write_buffer_size() > TAMPON_UDP_MAX:
+                        s.etats_sautes += 1
+                        continue
+                    transport.sendto(donnees, adresse)
+                    self.flux.compter(flux, donnees)
+                    if flux == FLUX_ETAT:
+                        s.datagrammes += 1
+                        s.taille_etat_max = max(s.taille_etat_max, len(donnees))
+            if cabines and self.sortie_nmea is not None:
+                self.sortie_nmea.envoyer(publication, self._attribues())
             duree = time.perf_counter() - debut
             s.etats += 1
             s.duree_etat_moyenne += (duree - s.duree_etat_moyenne) / s.etats
             s.duree_etat_max = max(s.duree_etat_max, duree)
-            s.taille_etat_max = max(s.taille_etat_max, len(donnees))
-            for adresse in destinataires:
-                if transport.get_write_buffer_size() > TAMPON_UDP_MAX:
-                    s.etats_sautes += 1
-                    continue
-                transport.sendto(donnees, adresse)
-                s.datagrammes += 1
         except Exception as panne:      # la publication ne s'arrête jamais sur une panne : elle la signale
             self._signaler_panne_publication(panne)
+
+    def flux_session(self, session: _Session) -> tuple[str, ...]:
+        """0.16.0 : flux UDP d'une session selon son rôle : etat (poste instructeur, tout-en-un) ; monde (vue3d) ;
+        monde, instruments et NMEA (vue_conning) ; instruments et NMEA (autres fenêtres de cabine)."""
+        if session.role != ROLE_CABINE or self.labo:
+            return (FLUX_ETAT,)
+        roles = roles_fenetre(session.fenetre)
+        if any(role in FENETRES_VERITE for role in roles):
+            return (FLUX_ETAT,)
+        flux: tuple[str, ...] = (FLUX_MONDE,) if any(role in FENETRES_MONDE for role in roles) else ()
+        if any(role not in (FENETRE_VUE3D,) for role in roles):
+            flux += (FLUX_INSTRUMENTS, FLUX_NMEA)
+        return flux
+
+    def _datagrammes_session(self, session: _Session, publication: Any) -> list[tuple[str, bytes]]:
+        """Datagrammes (flux, octets) d'une session pour cette publication."""
+        datagrammes: list[tuple[str, bytes]] = []
+        for flux in self.flux_session(session):
+            if flux == FLUX_ETAT:
+                datagrammes.append((flux, publication.etat()))
+            elif flux == FLUX_MONDE:
+                datagrammes.append((flux, publication.monde()))
+            elif not session.navire:
+                continue
+            elif flux == FLUX_INSTRUMENTS:
+                donnees = publication.instruments(session.navire, self._fenetre_aux_commandes(session.navire))
+                if donnees is not None:
+                    datagrammes.append((flux, donnees))
+            elif flux == FLUX_NMEA:
+                datagrammes.extend((flux, donnees) for donnees in publication.nmea_450(session.navire))
+        return datagrammes
+
+    # --- 0.16.0 (J9a) : poste aux commandes, afficheurs, AIS, éclairage ------------------------------------------
+    def _fenetre_aux_commandes(self, navire: str) -> str:
+        """Identifiant de la fenêtre aux commandes du navire ("" : commande vacante) ; la tout-en-un, exclusive, l'est
+        toujours."""
+        jeton = self._commandes.get(navire, "")
+        session = self._sessions.get(jeton) if jeton else None
+        if session is not None and not session.terminee and session.navire == navire:
+            return session.fenetre_id
+        for autre in self._sessions.values():
+            if autre.navire == navire and autre.fenetre == FENETRE_TOUT_EN_UN and not autre.terminee:
+                return autre.fenetre_id
+        return ""
+
+    def _assigner_commande(self, session: _Session) -> None:
+        """Première fenêtre de conduite (FENETRES_COMMANDE : celles qui conduisent et la fenêtre du pilote) liée à un
+        navire dont la commande n'a jamais été attribuée : elle la prend."""
+        if (session.role != ROLE_CABINE or not session.navire or session.navire in self._commandes
+                or not fenetre_admise(session.fenetre, FENETRES_COMMANDE)):
+            return
+        self._commandes[session.navire] = session.jeton
+        self._noter_commande(session.navire, session)
+
+    def _liberer_commande(self, session: _Session, navire: str | None = None) -> None:
+        """Poste aux commandes fermé ou passé à un autre navire : commande vacante."""
+        navire = session.navire if navire is None else navire
+        if navire and self._commandes.get(navire) == session.jeton:
+            self._commandes[navire] = ""
+            self._noter_commande(navire, None)
+
+    def _noter_commande(self, navire: str, session: _Session | None) -> None:
+        """Changement du poste aux commandes : journal du serveur et événement des cabines du monde (journalisé)."""
+        identifiant = "" if session is None else session.fenetre_id
+        texte = (f"poste aux commandes de « {navire} » : {session.nom} ({_abreger(session.fenetre, LONGUEUR_MAX_NOM)})"
+                 if session is not None else f"poste aux commandes de « {navire} » : vacant")
+        self._journal(texte)
+        try:
+            if navire in self.exercice.monde.modeles:
+                self.exercice.monde.noter_cabine({"genre": "commande", "navire": navire, "fenetre": identifiant})
+        except Exception as panne:
+            self._journal(f"poste aux commandes non journalisé : {panne!r}")
+
+    def _verifier_commande(self, session: _Session, nom: str, quoi: str) -> None:
+        """ErreurProtocole si la fenêtre n'est pas aux commandes du navire (spectatrice)."""
+        if session.fenetre == FENETRE_TOUT_EN_UN:
+            return
+        if self._commandes.get(nom) != session.jeton:
+            vacant = "commande vacante" if not self._commandes.get(nom) else "une autre fenêtre est aux commandes"
+            raise ErreurProtocole(f"{quoi} refusés : fenêtre spectatrice ({vacant}) ; prendre la commande d'abord")
+
+    async def _commande(self, session: _Session, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:
+        """0.16.0 : prise de commande du navire de la cabine par une fenêtre qui peut conduire (transfert direct)."""
+        lu = lire_client(message, COMMANDE)
+        nom = self._navire_cabine(session, lu["navire"], COMMANDE, FENETRES_COMMANDE, "la prise de commande")
+        if self._commandes.get(nom) != session.jeton:
+            self._commandes[nom] = session.jeton
+            self._noter_commande(nom, session)
+            asyncio.get_running_loop().create_task(self.diffuser_salle())
+        return {"type": ACCUSE, "id": id_message}
+
+    def _afficheur(self, session: _Session, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:
+        """0.16.0 : interrupteur d'un afficheur d'instrument du navire (toute fenêtre de cabine du navire), exercice
+        lancé ; noté aussitôt dans le monde (journalisé)."""
+        lu = lire_client(message, AFFICHEUR)
+        nom = self._navire_cabine(session, lu["navire"], AFFICHEUR, tuple(roles_fenetre(session.fenetre)),
+                                  "d'afficheur")
+        instrument = lu["instrument"]
+        if instrument not in INSTRUMENTS:
+            raise ErreurProtocole(f"afficheur : instrument « {_abreger(instrument, LONGUEUR_MAX_NOM)} » inconnu "
+                                  f"({', '.join(INSTRUMENTS)})")
+        if self.salle.etat != EXERCICE_EN_COURS:
+            raise ErreurProtocole("exercice en préparation : afficheurs réglés après le lancement")
+        pas = self.exercice.monde.regler_afficheur(nom, instrument, lu["marche"])
+        self._journal(f"{session.nom} : afficheur « {instrument} » de « {nom} » "
+                      f"{'allumé' if lu['marche'] else 'éteint'} (pas {pas})")
+        return {"type": ACCUSE, "id": id_message}
+
+    def _ais(self, session: _Session, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:
+        """0.16.0 : transpondeur AIS du navire de la cabine (en service, statut de navigation), exercice lancé ; noté
+        aussitôt dans le monde (journalisé)."""
+        lu = lire_client(message, AIS)
+        nom = self._navire_cabine(session, lu["navire"], AIS, tuple(roles_fenetre(session.fenetre)),
+                                  "de transpondeur AIS")
+        statut = lu["statut"]
+        if statut is not None and not 0 <= statut <= STATUT_AIS_MAX:
+            raise ErreurProtocole(f"ais : statut de navigation {statut:g} hors de 0 à {STATUT_AIS_MAX}")
+        if self.salle.etat != EXERCICE_EN_COURS:
+            raise ErreurProtocole("exercice en préparation : AIS réglé après le lancement")
+        pas = self.exercice.monde.regler_ais(nom, lu["en_service"], None if statut is None else int(statut))
+        self._journal(f"{session.nom} : AIS de « {nom} » : {self.exercice.monde.reglage_cabine(nom, 'ais')} "
+                      f"(pas {pas})")
+        return {"type": ACCUSE, "id": id_message}
+
+    async def _eclairage(self, session: _Session, message: Mapping[str, Any],
+                         id_message: int | None) -> dict[str, Any]:
+        """0.16.0 : heure d'éclairage de l'instructeur (date et heure ISO 8601 ; null : celle de l'exercice), à tout
+        moment ; transition bornée à TRANSITION_ECLAIRAGE_MAX ; notée aussitôt dans le monde, salle diffusée."""
+        lu = lire_client(message, ECLAIRAGE)
+        transition = min(float(lu["transition"]), TRANSITION_ECLAIRAGE_MAX)
+        debut = getattr(self.exercice, "debut", None)
+        if lu["heure"] is None:
+            decalage = 0.0
+        else:
+            if debut is None:
+                raise ErreurProtocole("éclairage : exercice sans date de début")
+            try:
+                heure = lire_date(lu["heure"])
+            except ValueError as panne:
+                raise ErreurProtocole(f"éclairage : date « {_abreger(lu['heure'], LONGUEUR_MAX_NOM)} » : date ISO "
+                                      "8601 avec fuseau attendue") from panne
+            decalage = (heure - debut).total_seconds() - float(self._instantane.heure)
+        pas = self.exercice.monde.regler_eclairage(decalage, transition)
+        self._journal(f"{session.nom} : heure d'éclairage : décalage {decalage:+.0f} s, transition {transition:g} s "
+                      f"(pas {pas})")
+        await self.diffuser_salle()
+        return {"type": ACCUSE, "id": id_message}
 
     def _signaler_panne_publication(self, panne: Exception) -> None:
         """Journalise une panne de publication, une seule fois tant que le même motif se répète."""

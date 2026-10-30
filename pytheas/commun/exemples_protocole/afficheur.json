@@ -1,0 +1,11 @@
+{
+  "description": "0.16.0 : afficheur du GPS éteint (le capteur mesure toujours)",
+  "trame": "{\"type\":\"afficheur\",\"id\":51,\"navire\":\"eflexer\",\"instrument\":\"gps\",\"marche\":false}",
+  "lu": {
+    "id": 51.0,
+    "instrument": "gps",
+    "marche": false,
+    "navire": "eflexer",
+    "type": "afficheur"
+  }
+}

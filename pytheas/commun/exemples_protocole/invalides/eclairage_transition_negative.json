@@ -1,0 +1,5 @@
+{
+  "description": "0.16.0 : transition ≥ 0",
+  "trame": "{\"type\":\"eclairage\",\"heure\":null,\"transition\":-1.0}",
+  "motif": "transition ≥ 0"
+}

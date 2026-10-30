@@ -1,0 +1,29 @@
+{
+ "ais_propre": {
+  "cap": 0.0,
+  "cog": 0.7853981633974483,
+  "lat": 50.96789012345678,
+  "lon": 1.8512345678901234,
+  "mmsi": 227615857,
+  "rot": -0.012478905500828925,
+  "seconde": 36,
+  "sog": 9.123456,
+  "statut": 0
+ },
+ "cibles_ais": {},
+ "cotes_safrans": null,
+ "description": "AIS, navire propre : !AIVDO message 1 (MMSI fictif de ferry_eflexer)",
+ "mesures": {},
+ "origine": "généré par tests/noyau/test_nmea.py",
+ "phrases_ecartees": 0,
+ "phrases_valides": 1,
+ "tolerances": {},
+ "tolerances_ais": {
+  "cap": 0.0088,
+  "cog": 0.00088,
+  "lat": 8.4e-07,
+  "lon": 8.4e-07,
+  "rot": 1e-06,
+  "sog": 0.026
+ }
+}

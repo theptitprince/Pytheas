@@ -1,0 +1,85 @@
+{
+  "description": "0.16.0 : flux instruments de la fenêtre aux commandes (f3) : E-Flexer, GPS éteint, AIS amarré",
+  "trame": "{\"type\":\"instruments\",\"pas\":1500,\"heure\":30.0,\"pause\":false,\"navire\":{\"nom\":\"eflexer\",\"barre_ordonnee\":0.1,\"barres\":[0.09,0.09],\"barres_ordonnees\":[0.1,0.1],\"regime_ordonne\":2.0,\"regimes\":[1.98,2.01],\"regimes_ordonnes\":[2.0,2.0],\"pas_ordonnes\":[0.5,0.5],\"pas\":[0.48,0.49],\"leviers\":[0.5,0.5],\"modes\":[\"manoeuvre\",\"manoeuvre\"],\"propulseurs\":[{\"nom\":\"etrave_1\",\"ordre\":0.0,\"reel\":0.0}],\"choisis\":0,\"alertes\":[],\"feux\":7,\"instruments\":[\"gps\",\"gyro\",\"loch\",\"sondeur\",\"ais\"],\"afficheurs_eteints\":[\"gps\"],\"ais\":{\"en_service\":true,\"statut\":5},\"commande\":\"f3\"},\"soleil\":{\"hauteur\":0.2,\"azimut\":1.5}}",
+  "lu": {
+    "declenche": true,
+    "exercice": 0.0,
+    "heure": 30.0,
+    "navire": {
+      "afficheurs_eteints": [
+        "gps"
+      ],
+      "ais": {
+        "en_service": true,
+        "statut": 5.0
+      },
+      "alarmes_machine": [],
+      "alertes": [],
+      "barre_ordonnee": 0.1,
+      "barres": [
+        0.09,
+        0.09
+      ],
+      "barres_ordonnees": [
+        0.1,
+        0.1
+      ],
+      "choisis": 0.0,
+      "commande": "f3",
+      "compresseurs_air": false,
+      "drapeaux": [],
+      "feux": 7.0,
+      "fige": null,
+      "instruments": [
+        "gps",
+        "gyro",
+        "loch",
+        "sondeur",
+        "ais"
+      ],
+      "leviers": [
+        0.5,
+        0.5
+      ],
+      "marques": "",
+      "modes": [
+        "manoeuvre",
+        "manoeuvre"
+      ],
+      "nom": "eflexer",
+      "pas": [
+        0.48,
+        0.49
+      ],
+      "pas_ordonnes": [
+        0.5,
+        0.5
+      ],
+      "pression_air": null,
+      "propulseurs": [
+        {
+          "nom": "etrave_1",
+          "ordre": 0.0,
+          "reel": 0.0
+        }
+      ],
+      "puissances": [],
+      "regime_ordonne": 2.0,
+      "regimes": [
+        1.98,
+        2.01
+      ],
+      "regimes_ordonnes": [
+        2.0,
+        2.0
+      ]
+    },
+    "pas": 1500.0,
+    "pause": false,
+    "soleil": {
+      "azimut": 1.5,
+      "hauteur": 0.2
+    },
+    "type": "instruments"
+  }
+}

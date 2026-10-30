@@ -1,0 +1,34 @@
+{
+ "ais_propre": {},
+ "cibles_ais": {},
+ "cotes_safrans": [
+  "babord",
+  "tribord"
+ ],
+ "description": "compas magnétique : HDG, déviation Ouest, déclinaison Est",
+ "mesures": {
+  "magnetique": {
+   "cap": 2.0123,
+   "declinaison": 0.014486232791552934,
+   "deviation": -0.030543261909900768
+  }
+ },
+ "origine": "généré par tests/noyau/test_nmea.py",
+ "phrases_ecartees": 0,
+ "phrases_valides": 1,
+ "tolerances": {
+  "magnetique": {
+   "cap": 9e-05,
+   "declinaison": 9e-05,
+   "deviation": 9e-05
+  }
+ },
+ "tolerances_ais": {
+  "cap": 0.0088,
+  "cog": 0.00088,
+  "lat": 8.4e-07,
+  "lon": 8.4e-07,
+  "rot": 1e-06,
+  "sog": 0.026
+ }
+}

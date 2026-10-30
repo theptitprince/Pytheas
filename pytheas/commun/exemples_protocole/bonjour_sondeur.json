@@ -6,6 +6,8 @@
     "client": "phileas",
     "fenetre": "sondeur",
     "navire": "eflexer",
+    "numero": 1.0,
+    "poste": "",
     "protocole": 1.0,
     "role": "cabine",
     "type": "bonjour",

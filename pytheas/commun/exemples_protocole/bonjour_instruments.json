@@ -1,0 +1,16 @@
+{
+  "description": "0.16.0 : fenêtre d'instruments regroupés (GPS, loch, anémomètre)",
+  "trame": "{\"type\":\"bonjour\",\"protocole\":1,\"client\":\"phileas\",\"version\":\"0.16.0\",\"navire\":\"eflexer\",\"fenetre\":\"gps,loch,anemometre\",\"poste\":\"TABLETTE\"}",
+  "lu": {
+    "cle": null,
+    "client": "phileas",
+    "fenetre": "gps,loch,anemometre",
+    "navire": "eflexer",
+    "numero": 1.0,
+    "poste": "TABLETTE",
+    "protocole": 1.0,
+    "role": "cabine",
+    "type": "bonjour",
+    "version": "0.16.0"
+  }
+}

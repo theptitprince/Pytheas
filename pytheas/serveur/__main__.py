@@ -151,6 +151,11 @@ def _arguments(argv: list[str] | None) -> argparse.Namespace:
                                 "absent : [chemins] enregistrements de config_locale.toml")
     analyseur.add_argument("--sans-journaux", action="store_true",
                            help="sans dossier de session ni journaux sur disque (essais)")
+    analyseur.add_argument("--labo", action="store_true",
+                           help="mode labo : toute fenêtre de cabine reçoit la vérité (état complet), signalée, au lieu "
+                                "des flux monde, instruments et NMEA (essais, mise au point de la physique)")
+    analyseur.add_argument("--sans-nmea", action="store_true",
+                           help="sans sortie NMEA des cabines vers leur adresse ([nmea] de config_locale.toml)")
     analyseur.add_argument("--supervision", action="store_true", help="console de supervision (à partir de J6)")
     analyseur.add_argument("--version", action="version", version=f"Pytheas {pytheas.__version__}")
     return analyseur.parse_args(argv)
@@ -304,6 +309,17 @@ def _verifier_options(args: argparse.Namespace) -> str:
     return ""
 
 
+def _config_nmea(args: argparse.Namespace):
+    """0.16.0 : sortie NMEA des cabines ([nmea] de config_locale.toml) ; None avec --sans-nmea ou si elle est coupée."""
+    from pytheas.commun.config import lire_config_locale
+    from pytheas.serveur.flux import lire_config_nmea
+
+    if getattr(args, "sans_nmea", False):
+        return None
+    config = lire_config_nmea(lire_config_locale().nmea)
+    return config if config.active else None
+
+
 def _ports(args: argparse.Namespace) -> tuple[int, int]:
     """Ports TCP et UDP : options, sinon configuration locale (lue seulement si une option manque)."""
     if args.port_tcp is not None and args.port_udp is not None:
@@ -357,7 +373,11 @@ async def _executer(salle: Salle, args: argparse.Namespace, ecoute: str, port_tc
     try:
         try:
             serveur = ServeurReseau(exercice, salle.boucle, ecoute, port_tcp, port_udp, periode_etats, journal,
-                                    salle=salle, cle_instructeur=cle)
+                                    salle=salle, cle_instructeur=cle, nmea=_config_nmea(args),
+                                    labo=bool(getattr(args, "labo", False)))
+            if serveur.labo:
+                _sortie("MODE LABO : les fenêtres des cabines reçoivent la vérité (état complet), pas les "
+                        "instruments", salle.session)
             serveur.demande_arret = demande.demander         # 0.13.2 : bouton « Arrêter le serveur »
             await serveur.demarrer()
         except (OSError, ValueError) as panne:   # port pris, adresse inconnue ; zone trop grande

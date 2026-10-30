@@ -5,7 +5,7 @@
 
 **Physics first: a ship that answers like the real one, then the bridge around it.**
 
-![Version](https://img.shields.io/badge/version-0.15.2-2ea44f)
+![Version](https://img.shields.io/badge/version-0.16.0-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DOF-013243?logo=numpy&logoColor=white)
@@ -39,7 +39,7 @@ on one or several screens, on one or several PCs.
 Technical principle: **Python computes, Godot displays.** Everything goes through the network, even on a
 single PC.
 
-Current version: 0.15.2 — the release history is in [CHANGELOG.md](CHANGELOG.md) (in French).
+Current version: 0.16.0 — the release history is in [CHANGELOG.md](CHANGELOG.md) (in French).
 
 | E-Flexer 3D bridge, force 3, ferry and tanker in sight | Force 7, overcast sky and rain |
 |---|---|
@@ -103,7 +103,8 @@ First planned area: Calais. Validation ship: KVLCC2. First played ship: E-Flexer
 | **J7 Conning and tabs** | Compact conning with round dials (heading on a compass card, rate of turn, revolutions and pitch of each shaft line, load gauge), status and alarm row and the console controls, dark and light themes; tabs Echo sounder (depths, seabed history, trainee-set alarms), Lights (navigation lights panel, state published by the server), Signals (whistle and COLREG sound signals, heard by every cabin according to distance), View (viewpoint and gaze of the 3D view, even on another PC), Anchoring and Mooring to come; each tab is also a window of its own, and a window can group several; forward and aft mooring stations as viewpoints | **delivered (0.14.0)**, to be validated |
 | **J8 Realistic ships and improved 3D view** | Ships generated to the scale of their description (real hull forms, superstructures, funnels, masts, deck fittings, windows): E-Flexer, KVLCC2, 100 m ferry, in liveries without names or logos; ships' navigation lights in 3D (sectors, range, manoeuvring light with the whistle); three rendering levels (compatibility by default, standard, high); new sea, wake, sky with clouds, moon and stars; detailed terrain, quays, buildings and landmarks; full-size IALA buoyage; binoculars; movable mini-map; furnished wheelhouse | **delivered (0.15.0)**, to be validated |
 | 0.15.1 touch-ups of J7 and J8 | E-Flexer class ferry rebuilt after the real class (enclosed bridge wings), names and logos removed from the ships, 3D day shapes, models checked piece by piece for coherence; sea from a spectrum driven by wind and current (FFT ocean at the standard and high levels), whitecaps, foam, weather-dependent colour, rain; conning as a mimic panel (illuminated buttons without status words, per-tab alarms), new Lights tab, autopilot, selectable bow thrusters (manoeuvring mode only on the E-Flexer), coupled or split rudders, forward and aft echo sounder; provisional ECDIS (2D chart of own ship); viewpoints at the ship's side on the mooring stations; rendering settings in the cabin; server address on the instructor station | **delivered (0.15.1)**, to be validated |
-| J9 and beyond | In order: J9 multi-screen, multi-PC and Android cabin; J10 scripted (non-player) ships; J11 schematic Calais; J12 environment (tide, currents, gusts, bank effect, Windy-style display); J13 waves, pitch and heave; J14 anchoring; J15 mooring; J16 sensors; J17 full replay; J18 real Calais and ECDIS; J19 3D view of Calais; J20 radar; J21 traffic; J22 full instructor station; J23 libraries; J24 evaluation; J25 joysticks | to come |
+| **J9a Instruments and controls separated from the view** | Two server streams: “world” for the views, “instruments” (controls, alarms) and NMEA 0183 in IEC 61162-450 format (measurements of the instruments in service only, AIS) for the instrument windows, which never receive the ground truth; two applications, **Phileas Vue** (3D, full screen; view + conning role on one screen) and **Phileas Instruments** (conning, tabs, instruments, provisional ECDIS, no 3D); new GPS, Doppler log, anemometer, gyrocompass, magnetic compass (variation and deviation), inclinometer and AIS transponder instruments, each with its power switch, in the OpenBridge visual language; instruments in service per ship; command station and take-over button; four-stage exercise flow (loading, started paused, time released, live); lighting time adjustable live; autopilot on gyro or magnetic compass, set course to a tenth of a degree, revised law; provisional ECDIS by OpenCPN on S-57 charts of the test area | **delivered (0.16.0)**, to be validated |
+| J9b and beyond | In order: J9b cabin editor, panoramic view, saved configurations, Android; J10 scripted (non-player) ships; J11 schematic Calais; J12 environment (tide, currents, gusts, bank effect, Windy-style display); J13 waves, pitch and heave; J14 anchoring; J15 mooring; J16 sensors; J17 full replay; J18 real Calais and ECDIS; J19 3D view of Calais; J20 radar; J21 traffic; J22 full instructor station; J23 libraries; J24 evaluation; J25 joysticks | to come |
 
 Each milestone delivers a usable, tested version; the physics is validated by quantified trials before
 any change to the display.
@@ -159,7 +160,8 @@ Python or Godot:
 - `dist\Pytheas\` (instructor PC): `Pytheas.exe` (launcher, server, test bench and replay, built by PyInstaller),
   `Pytheas-Instructeur.exe` (instructor station, exported by Godot), the library and the ship data sheets; a
   `config_locale.toml` and an `enregistrements\` folder already there are kept from one build to the next;
-- `dist\Phileas\` (one cabin per PC, or the same PC): `Phileas.exe`, the trainee cabin, and its notice.
+- `dist\Phileas\` (one cabin per PC, or the same PC): `Phileas-Vue.exe` (3D view, and the all-in-one test window)
+  and `Phileas-Instruments.exe` (conning, tabs, instruments, provisional ECDIS; no 3D), and their notice.
 Both Godot executables need the Godot export templates (`installer_godot.bat modeles`).
 
 ## 5. Usage
@@ -188,7 +190,16 @@ lancer_pytheas.bat --liste                        library scenarios
 lancer_pytheas.bat --cabine                       single-PC test: also opens an all-in-one cabin
 ```
 
-**Steering a ship: the cabins** — each trainee starts `Phileas.exe` (`dist\Phileas` folder, on this PC or another).
+**Steering a ship: the cabins** (0.16.0: two applications) — **Phileas Vue** (`Phileas-Vue.exe`) shows the 3D view
+(3D view role, and view + conning on a single screen), full screen, needing neither keyboard nor mouse, and can be
+started several times on several PCs; **Phileas Instruments** (`Phileas-Instruments.exe`) shows the conning, the tabs,
+the instruments and the provisional ECDIS, without 3D. The server sends a window only what its station sees or
+measures: views receive the world; instruments receive only the measurements (NMEA 0183, IEC 61162-450) of their
+ship's instruments in service and the state of the controls, never the ground truth. Each window announces its PC
+(`--poste`) and its rank on that PC (`--numero`); the instructor station lists them by cabin and by PC. One command
+station per ship: the COMMANDE button takes command, the other windows are spectators (lights, signals and instruments
+remain usable everywhere). The all-in-one stays a test tool, flagged as such. Each trainee starts these applications
+(`dist\Phileas` folder, on this PC or another).
 Without options, a welcome screen asks for the server address (127.0.0.1 on the same PC) and port, then the **ship**
 (among those the instructor assigned to cabins) and the **window role**: **all-in-one** (chart, conning, controls,
 3D bridge with F3; tab bar at the top of the panel, tabs opened over the chart), **conning** (tabbed conning: Conduite,
@@ -200,10 +211,17 @@ also be switched from a lights window, signals sounded from a signals window, th
 From the command line:
 
 ```powershell
-Phileas.exe -- --serveur 192.168.1.10 --navire eflexer --role vue3d
-Phileas.exe -- --serveur 192.168.1.10 --navire eflexer --role sondeur,feux
+Phileas-Vue.exe -- --serveur 192.168.1.10 --navire eflexer --role vue3d --poste PONT-1 --numero 2
+Phileas-Vue.exe -- --serveur 192.168.1.10 --navire eflexer --role vue_conning
+Phileas-Instruments.exe -- --serveur 192.168.1.10 --navire eflexer --role conning
+Phileas-Instruments.exe -- --serveur 192.168.1.10 --navire eflexer --role gps,loch,anemometre
 godot --path phileas -- --navire eflexer --role conning      (development)
 ```
+
+**Provisional ECDIS by OpenCPN** (0.16.0): the server sends each cabin's NMEA to its address (`[nmea]` section of
+`config_locale.toml`, port 10110 + n − 1 for cabin n); OpenCPN 5.14.2 (installed separately, https://opencpn.org)
+listens to it over UDP and shows the S-57 vector charts of the area produced by
+`python -m pytheas.outils.carte_s57 --zone essai`; notice (in French): `installation/NOTICE_OPENCPN.md`.
 
 In development, on a fresh clone, import Godot's resources once (FFT ocean shaders included):
 `godot --headless --path phileas --import`; `construire.bat` does it by itself.
@@ -477,6 +495,10 @@ commercial SHOM product is used. Source credits are displayed by the clients.
 Every ship characteristic has a source cited in its file; an unpublished value is marked `ESTIME`
 (estimated) with its method.
 
+Cabin instruments drawn in the visual language of the OpenBridge Design System — OpenBridge Web Components v1.0.1
+(OpenBridge Components AS, Ocean Industries Concept Lab / AHO), Apache-2.0 licence,
+https://github.com/Ocean-Industries-Concept-Lab/openbridge-webcomponents; redrawn in Godot, no file reused.
+
 Sea (FFT ocean): GodotOceanWaves add-on by Ethan Truong (2Retr0), MIT licence,
 https://github.com/2Retr0/GodotOceanWaves — reused and adapted in `phileas/addons/godot_ocean_waves` (with the
 Stockham FFT of OTFFT, Takuya Okahisa, MIT licence).
@@ -526,6 +548,12 @@ the code remains protected by copyright (ETDEL, all rights reserved).
 - DNV-ST-0033 — *Maritime simulator systems.*
 - IACS — UR M61, *Starting arrangements of internal combustion engines* (number of air starts).
 - IMO — Resolution MSC.232(82), *Performance standards for ECDIS*.
+- NMEA — *NMEA 0183 Interface Standard*, v4.11; IEC 61162-450 ed. 2 (2018), *Ethernet interconnection* (format of the
+  server's NMEA datagrams); ITU-R M.1371-5 (2014), *Technical characteristics for an automatic identification system*.
+- IHO — S-57 ed. 3.1, *IHO Transfer Standard for Digital Hydrographic Data*; ISO/IEC 8211.
+- OpenBridge Design System — OpenBridge Web Components v1.0.1, Apache-2.0.
+  https://github.com/Ocean-Industries-Concept-Lab/openbridge-webcomponents
+- OpenCPN 5.14.2 — free navigation software (GPL-2.0), https://opencpn.org (provisional ECDIS, installed separately).
 
 ---
 

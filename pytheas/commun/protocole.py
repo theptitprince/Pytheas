@@ -139,7 +139,18 @@ ETAT_ACQUITTEMENTS = "etat_acquittements"
 TYPES_CLIENT_TCP = (*TYPES_CLIENT_TCP, ACQUITTER)
 TYPES_SERVEUR_TCP = (*TYPES_SERVEUR_TCP, ETAT_ACQUITTEMENTS)
 # Messages réservés au poste instructeur (J6a) : refusés à une cabine.
-TYPES_INSTRUCTEUR = (SIMULATION, ENVIRONNEMENT, PREPARATION, EXERCICE, LIBERER, SCENARIO, ARRET_SERVEUR, DEPLACER)
+# 0.16.0 (J9a) : prise de commande d'une fenêtre de conduite (poste aux commandes du navire), interrupteur d'un
+# afficheur d'instrument, transpondeur AIS (en service, statut de navigation), heure d'éclairage (instructeur) ;
+# flux UDP « monde » (fenêtres de vue) et « instruments » (fenêtres d'instruments et de commande, navire de la cabine).
+COMMANDE = "commande"
+AFFICHEUR = "afficheur"
+AIS = "ais"
+ECLAIRAGE = "eclairage"
+MONDE = "monde"
+INSTRUMENTS_FLUX = "instruments"
+TYPES_CLIENT_TCP = (*TYPES_CLIENT_TCP, COMMANDE, AFFICHEUR, AIS, ECLAIRAGE)
+TYPES_INSTRUCTEUR = (SIMULATION, ENVIRONNEMENT, PREPARATION, EXERCICE, LIBERER, SCENARIO, ARRET_SERVEUR, DEPLACER,
+                     ECLAIRAGE)
 # 0.15.2 : vitesse fond d'un navire déplacé par l'instructeur, de 0 à VITESSE_DEPLACEMENT_MAX (m/s, 30 nœuds : la
 # borne des vitesses de départ de la préparation).
 VITESSE_DEPLACEMENT_MAX = 30.0 * 1852.0 / 3600.0
@@ -162,24 +173,54 @@ FENETRE_VUE = "vue"
 # 0.15.1 : onglet Pilote auto du conning, rôle de fenêtre regroupable comme les autres onglets.
 FENETRE_PILOTE = "pilote"
 FENETRE_VUE3D = "vue3d"
+# 0.16.0 (J9a) : Phileas Vue sur un seul écran : vue 3D en haut, bande d'instruments à onglets en bas ; elle conduit.
+FENETRE_VUE_CONNING = "vue_conning"
+# 0.16.0 (J9a, « on joue le vrai ») : instruments d'un navire, tous en service par défaut (l'instructeur en retire au
+# chargement : salle.preparation.navires[].instruments). Chacun est aussi un rôle de fenêtre (onglet du conning,
+# regroupable), le sondeur l'étant depuis J7. La cabine ne voit une grandeur que par un instrument en service.
+INSTRUMENT_GPS = "gps"
+INSTRUMENT_GYRO = "gyro"
+INSTRUMENT_MAGNETIQUE = "magnetique"
+INSTRUMENT_LOCH = "loch"
+INSTRUMENT_SONDEUR = "sondeur"
+INSTRUMENT_ANEMOMETRE = "anemometre"
+INSTRUMENT_CLINOMETRE = "clinometre"
+INSTRUMENT_AIS = "ais"
+INSTRUMENTS = (INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_MAGNETIQUE, INSTRUMENT_LOCH, INSTRUMENT_SONDEUR,
+               INSTRUMENT_ANEMOMETRE, INSTRUMENT_CLINOMETRE, INSTRUMENT_AIS)
+FENETRES_INSTRUMENTS = (INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_MAGNETIQUE, INSTRUMENT_LOCH, INSTRUMENT_ANEMOMETRE,
+                        INSTRUMENT_CLINOMETRE, INSTRUMENT_AIS)
+# 0.16.0 : source du cap du pilote automatique (choix d'ETDEL) ; statuts de navigation de l'AIS, 0 à STATUT_AIS_MAX
+# (ITU-R M.1371-5, message 1 : 15 = non défini).
+SOURCES_CAP = ("gyro", "magnetique")
+STATUT_AIS_MAX = 15
 FENETRES = (FENETRE_TOUT_EN_UN, "ecdis", FENETRE_CONNING, FENETRE_VUE3D, "radar", FENETRE_SONDEUR, FENETRE_FEUX,
-            FENETRE_SIGNAUX, FENETRE_VUE, FENETRE_PILOTE)
+            FENETRE_SIGNAUX, FENETRE_VUE, FENETRE_PILOTE, FENETRE_VUE_CONNING, *FENETRES_INSTRUMENTS)
 FENETRE_DEFAUT = FENETRE_TOUT_EN_UN
-FENETRES_ONGLETS = (FENETRE_CONNING, FENETRE_SONDEUR, FENETRE_FEUX, FENETRE_SIGNAUX, FENETRE_VUE, FENETRE_PILOTE)
+FENETRES_ONGLETS = (FENETRE_CONNING, FENETRE_SONDEUR, FENETRE_FEUX, FENETRE_SIGNAUX, FENETRE_VUE, FENETRE_PILOTE,
+                    *FENETRES_INSTRUMENTS)
 SEPARATEUR_FENETRES = ","
 # 0.13.2 (décision d'ETDEL) : seules ces fenêtres donnent des ordres ; les autres (vue 3D, ECDIS, radar, sondeur) ne
-# font qu'afficher. Une fenêtre tout-en-un suit seule son navire (exclusive).
-FENETRES_CONDUITE = (FENETRE_TOUT_EN_UN, FENETRE_CONNING)
+# font qu'afficher. Une fenêtre tout-en-un suit seule son navire (exclusive). 0.16.0 : vue_conning aussi ; un seul
+# poste aux commandes par navire (message commande), les autres fenêtres de conduite sont spectatrices.
+FENETRES_CONDUITE = (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING)
 # J7 : fenêtres admises pour chaque organe (le serveur refuse les autres : erreur).
-FENETRES_FEUX = (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_FEUX)
-FENETRES_SIGNAUX = (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_SIGNAUX)
+FENETRES_FEUX = (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_FEUX, FENETRE_VUE_CONNING)
+FENETRES_SIGNAUX = (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_SIGNAUX, FENETRE_VUE_CONNING)
 # 0.15.1 (demande d'ETDEL : l'arc de l'onglet Vue suit la vue) : la fenêtre vue 3D publie son point de vue changé à son
 # clavier ou à sa souris (message vue ; relayé aux seules fenêtres du navire qui ne sont pas des vues 3D).
-FENETRES_VUE = (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE, FENETRE_VUE3D)
+FENETRES_VUE = (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE, FENETRE_VUE3D, FENETRE_VUE_CONNING)
 # 0.15.1 : marques de jour (mêmes fenêtres que les feux) ; pilote automatique (organe de conduite : tout-en-un, conning
 # et fenêtre pilote).
 FENETRES_MARQUES = FENETRES_FEUX
-FENETRES_PILOTE = (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_PILOTE)
+FENETRES_PILOTE = (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_PILOTE, FENETRE_VUE_CONNING)
+# 0.16.0 : fenêtres qui peuvent prendre la commande du navire (message commande) : celles qui conduisent et la fenêtre
+# du pilote automatique (le pilote est un organe de conduite).
+FENETRES_COMMANDE = (*FENETRES_CONDUITE, FENETRE_PILOTE)
+# 0.16.0 : flux UDP selon le rôle de la fenêtre : vérité (etat) au poste instructeur et à la tout-en-un (outil
+# d'essai) ; monde aux fenêtres de vue ; instruments (et NMEA) aux autres fenêtres de cabine, et à vue_conning.
+FENETRES_VERITE = (FENETRE_TOUT_EN_UN,)
+FENETRES_MONDE = (FENETRE_VUE3D, FENETRE_VUE_CONNING)
 # 0.15.2 : alarmes acquittables, codes « genre:nom » (nom : lettres minuscules sans accent, chiffres, « _ », de 1 à
 # ALARME_NOM_MAX caractères) : genre « alerte » (etat.navires[].alertes), « machine » (alarmes_machine), « fige »
 # (cause du navire figé), affichés par l'onglet Conduite ; « sondeur » (seuil du sondeur, réglé dans la fenêtre :
@@ -187,7 +228,7 @@ FENETRES_PILOTE = (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_PILOTE)
 # qui affichent l'alarme. Au plus ACQUITTEMENTS_MAX alarmes acquittées par navire (les codes connus sont bien moins).
 FENETRES_ALARMES = {
     "alerte": FENETRES_CONDUITE, "machine": FENETRES_CONDUITE, "fige": FENETRES_CONDUITE,
-    "sondeur": (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_SONDEUR),
+    "sondeur": (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_SONDEUR, FENETRE_VUE_CONNING),
     "pilote": FENETRES_PILOTE,
 }
 ALARME_SONDEUR = "sondeur:seuil"
@@ -228,7 +269,14 @@ EXERCICE_EN_COURS = "en_cours"
 ETATS_EXERCICE = (EXERCICE_PREPARATION, EXERCICE_EN_COURS)
 ACTION_LANCER = "lancer"
 ACTION_ARRETER = "arreter"
-ACTIONS_EXERCICE = (ACTION_LANCER, ACTION_ARRETER)
+# 0.16.0 (J9a, déroulé en quatre temps) : « lancer » ouvre l'exercice en pause, temps figé (les cabines règlent
+# instruments et commandes) ; « declencher » déclenche le temps (une fois ; ensuite, pause et reprise par simulation).
+ACTION_DECLENCHER = "declencher"
+ACTIONS_EXERCICE = (ACTION_LANCER, ACTION_ARRETER, ACTION_DECLENCHER)
+# 0.16.0 : transition de l'heure d'éclairage changée par l'instructeur (s ; ESTIME, choix d'affichage : quelques
+# secondes, le temps de voir le jour se lever sans à-coup) et borne de la transition demandée.
+TRANSITION_ECLAIRAGE_DEFAUT = 5.0
+TRANSITION_ECLAIRAGE_MAX = 60.0
 ACTION_CHARGER = "charger"
 ACTION_ENREGISTRER = "enregistrer"
 ACTIONS_SCENARIO = (ACTION_CHARGER, ACTION_ENREGISTRER)
@@ -236,7 +284,7 @@ ACTIONS_SCENARIO = (ACTION_CHARGER, ACTION_ENREGISTRER)
 CAUSES_FIGEAGE = ("echouage", "abordage", "defense", "ouvrage")
 # Longueur d'une clé d'instructeur : 32 chiffres hexadécimaux (128 bits), comme un jeton de session.
 LONGUEUR_CLE = 32
-TYPES_UDP = (ABONNEMENT, ETAT)
+TYPES_UDP = (ABONNEMENT, ETAT, MONDE, INSTRUMENTS_FLUX)
 # J7 : couleurs des feux de navigation d'un navire (navires[].feux[].couleur) ; « projecteur » : éclairage des ponts
 # (RIPAM, règle 30 c), sans secteur ni portée.
 COULEURS_FEUX_NAVIRE = ("blanc", "rouge", "vert", "projecteur")
@@ -846,9 +894,11 @@ _PILOTE = _objet({
     "ecart_alarme": (_nombre_positif, _OBLIGATOIRE),
     "alarme": (_booleen, False),
     "virage": (_booleen, False),
+    # 0.16.0 : source du cap tenu (SOURCES_CAP).
+    "source": (_chaine, SOURCES_CAP[0]),
 })
-# Réglages d'un message pilote de la cabine (null ou absent : inchangé).
-CHAMPS_PILOTE = ("mode", "cap", "gain", "contre_barre", "limite", "taux_max", "ecart_alarme")
+# Réglages d'un message pilote de la cabine (null ou absent : inchangé). 0.16.0 : source (chaîne).
+CHAMPS_PILOTE = ("mode", "cap", "gain", "contre_barre", "limite", "taux_max", "ecart_alarme", "source")
 
 # J6a : préparation de l'exercice (salle.preparation, message preparation de l'instructeur).
 _CHAINE_OU_NULL = _ou_null(_chaine)
@@ -865,7 +915,9 @@ def _schema_navire_prepare(serveur: bool) -> dict[str, tuple[Lecteur, Any]]:
                 for cle in ("lat", "lon", "n", "e")}
     return {"nom": (_chaine_non_vide, _OBLIGATOIRE), "modele": (_chaine, _OBLIGATOIRE),
             "titre": (_chaine, _Comme("modele")), "cabine": (_chaine, ""), **position,
-            "cap": (_nombre, _OBLIGATOIRE), "vitesse": (_nombre, _OBLIGATOIRE)}
+            "cap": (_nombre, _OBLIGATOIRE), "vitesse": (_nombre, _OBLIGATOIRE),
+            # 0.16.0 : instruments en service sur le navire (INSTRUMENTS par défaut).
+            "instruments": (_tableau(_chaine), list(INSTRUMENTS))}
 
 
 def _schema_preparation(serveur: bool) -> dict[str, tuple[Lecteur, Any]]:
@@ -988,11 +1040,50 @@ _SCHEMA_DESCRIPTION_NAVIRE = {
     "apparence": (_apparence, {}),
 }
 
+# 0.16.0 (J9a) : flux « monde » : par navire, ce qui se voit de l'extérieur (pose, mouvement pour l'interpolation,
+# régimes et pas pour le remous, feux et marques), nombres arrondis à la précision de l'affichage.
+_SCHEMA_NAVIRE_MONDE = {
+    "nom": (_chaine, _OBLIGATOIRE),
+    **{cle: (_NOMBRE_OU_NULL, _OBLIGATOIRE) for cle in ("n", "e", "cap_grille", "cap_vrai", "u", "v", "r")},
+    "gite": (_NOMBRE_OU_NULL, 0.0),
+    "p": (_NOMBRE_OU_NULL, 0.0),
+    "vitesse_surface": (_NOMBRE_OU_NULL, 0.0),
+    "regimes": (_tableau(_NOMBRE_OU_NULL), []),
+    "pas": (_tableau(_NOMBRE_OU_NULL), []),
+    "feux": (_entier, 0.0),
+    "marques": (_marques, ""),
+}
+# 0.16.0 : flux « instruments » : le navire de la cabine, sans aucune grandeur mesurée (position, cap, vitesses,
+# giration, gîte, sondes partent en NMEA, des seuls instruments en service) : état des commandes (barres ordonnées et
+# réelles : axiomètre de barre ; régimes et pas : indicateurs de la machine), alarmes, réglages de la cabine.
+CHAMPS_ETAT_COMMANDES = ("barre_ordonnee", "barres", "barres_ordonnees", "regime_ordonne", "regimes",
+                         "regimes_ordonnes", "pas_ordonnes", "pas", "drapeaux", "puissances", "propulseurs", "leviers",
+                         "modes", "pression_air", "compresseurs_air", "alarmes_machine", "alertes", "fige", "choisis",
+                         "feux", "marques")
+_SCHEMA_NAVIRE_INSTRUMENTS = {
+    "nom": (_chaine, _OBLIGATOIRE),
+    **{cle: _SCHEMA_NAVIRE_ETAT[cle] for cle in CHAMPS_ETAT_COMMANDES},
+    "instruments": (_tableau(_chaine), list(INSTRUMENTS)),
+    "afficheurs_eteints": (_tableau(_chaine), []),
+    "ais": (_objet({"en_service": (_booleen, True), "statut": (_entier, 0.0)}), {"en_service": True, "statut": 0.0}),
+    "commande": (_chaine, ""),
+}
+_ECLAIRAGE_FLUX = _objet({"decalage": (_nombre, 0.0), "transition": (_nombre_non_negatif, TRANSITION_ECLAIRAGE_DEFAUT),
+                          "changement": (_entier, 0.0)})
+_ECLAIRAGE_DEFAUT = {"decalage": 0.0, "transition": TRANSITION_ECLAIRAGE_DEFAUT, "changement": 0.0}
+_ECLAIRAGE_SALLE = _objet({"heure": (_chaine, _OBLIGATOIRE), "decalage": (_nombre, 0.0),
+                           "transition": (_nombre_non_negatif, TRANSITION_ECLAIRAGE_DEFAUT)})
+_FENETRE_SALLE = _objet({"id": (_chaine, _OBLIGATOIRE), "navire": (_chaine, ""), "cabine": (_chaine, ""),
+                         "fenetre": (_chaine, ""), "poste": (_chaine, ""), "numero": (_entier, 1.0),
+                         "adresse": (_chaine, ""), "commande": (_booleen, False)})
+
 # Schéma de chaque type de message (hors "type") et contraintes entre ses champs.
 _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, Any], str], None] | None]] = {
     BONJOUR: ({"protocole": (_protocole, _OBLIGATOIRE), "client": (_chaine, ""), "version": (_chaine, ""),
                "role": (_chaine, ROLE_CABINE), "cle": (_CHAINE_OU_NULL, None), "navire": (_CHAINE_OU_NULL, None),
-               "fenetre": (_chaine, FENETRE_DEFAUT)}, None),
+               "fenetre": (_chaine, FENETRE_DEFAUT),
+               # 0.16.0 : identité de la fenêtre : nom du PC qui la porte, numéro de la fenêtre sur ce PC.
+               "poste": (_chaine, ""), "numero": (_entier, 1.0)}, None),
     # 0.13.2 : fenetre (null : inchangée) : rôle de la fenêtre choisi après le bonjour (écran d'accueil de Phileas).
     CABINE: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "fenetre": (_CHAINE_OU_NULL, None)}, None),
     PREPARATION: ({"id": _ID, "preparation": (_PREPARATION_CLIENT, _OBLIGATOIRE)}, None),
@@ -1018,7 +1109,18 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
     # envoyé par le serveur aux fenêtres du navire à chaque changement.
     MARQUES: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "marques": (_marques, _OBLIGATOIRE)}, None),
     PILOTE: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "mode": (_CHAINE_OU_NULL, None),
-              **{cle: (_NOMBRE_OU_NULL, None) for cle in CHAMPS_PILOTE[1:]}}, _pilote_complet),
+              **{cle: (_NOMBRE_OU_NULL, None) for cle in CHAMPS_PILOTE[1:-1]},
+              "source": (_CHAINE_OU_NULL, None)}, _pilote_complet),
+    # 0.16.0 (J9a) : prise de commande du navire par une fenêtre de conduite ; interrupteur d'un afficheur ; transpondeur
+    # AIS (en service, statut de navigation, au moins l'un) ; heure d'éclairage de l'instructeur (date et heure ISO
+    # 8601 avec fuseau, null : retour à l'heure de l'exercice ; transition en s).
+    COMMANDE: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE)}, None),
+    AFFICHEUR: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "instrument": (_chaine, _OBLIGATOIRE),
+                 "marche": (_booleen, _OBLIGATOIRE)}, None),
+    AIS: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "en_service": (_ou_null(_booleen), None),
+           "statut": (_ou_null(_entier), None)}, _au_moins_un("en_service", "statut")),
+    ECLAIRAGE: ({"id": _ID, "heure": (_CHAINE_OU_NULL, None),
+                 "transition": (_nombre_non_negatif, TRANSITION_ECLAIRAGE_DEFAUT)}, None),
     ETAT_PILOTE: ({"navire": (_chaine_non_vide, _OBLIGATOIRE), "pilote": (_PILOTE, _OBLIGATOIRE)}, None),
     # 0.15.2 : acquittement d'une alarme du navire (fenêtre de cabine) ; état des acquittements du navire (serveur, à
     # toutes ses fenêtres).
@@ -1034,7 +1136,10 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
              "preparation": (_PREPARATION_SERVEUR, _OBLIGATOIRE),
              "cabines": (_tableau(_objet({"navire": (_chaine, _OBLIGATOIRE), "cabine": (_chaine, _OBLIGATOIRE),
                                           "fenetres": (_entier, _OBLIGATOIRE)})), []),
-             "bibliotheque": (_BIBLIOTHEQUE, {"zones": [], "navires": [], "scenarios": []})}, None),
+             "bibliotheque": (_BIBLIOTHEQUE, {"zones": [], "navires": [], "scenarios": []}),
+             # 0.16.0 : temps déclenché (déroulé en quatre temps) ; heure d'éclairage ; fenêtres connectées.
+             "declenche": (_booleen, False), "eclairage": (_ou_null(_ECLAIRAGE_SALLE), None),
+             "fenetres": (_tableau(_FENETRE_SALLE), [])}, None),
     ORDRES: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE),
               "ordres": (_table_de_nombres(non_vide=True), _OBLIGATOIRE)}, None),
     SIMULATION: ({"id": _ID, "pause": (_ou_null(_booleen), None), "acceleration": (_ou_null(_nombre_positif), None)},
@@ -1059,6 +1164,8 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
         # 0.15.1 (demande d'ETDEL) : accès des cabines au serveur, publié au poste instructeur seulement.
         "reseau": (_ou_null(_objet({"adresses": (_tableau(_chaine_non_vide), []), "port_tcp": (_port, _OBLIGATOIRE),
                                     "local": (_booleen, False)})), None),
+        # 0.16.0 : identifiant de la fenêtre (rappelé dans instruments.navire.commande et salle.fenetres).
+        "fenetre_id": (_chaine, ""),
     }, None),
     REFUS: ({"message": (_chaine, "")}, None),
     ZONE: ({
@@ -1115,6 +1222,32 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
         # 0.15.2 : numéro de l'exercice servi (le pas repart de 0 à chaque préparation, lancement ou arrêt) ; 0 :
         # premier exercice servi, ou serveur antérieur.
         "exercice": (_entier, 0.0),
+        # 0.16.0 : temps déclenché (faux : exercice lancé en pause, avant le déclenchement) ; heure d'éclairage.
+        "declenche": (_booleen, True),
+        "eclairage": (_ECLAIRAGE_FLUX, _ECLAIRAGE_DEFAUT),
+    }, None),
+    # 0.16.0 (J9a) : flux « monde » (fenêtres de vue : pose de tous les navires, mer, météo visible, éclairage) et
+    # « instruments » (navire de la cabine : commandes, alarmes, instruments en service ; aucune mesure, qui part en
+    # NMEA).
+    MONDE: ({
+        "pas": (_entier, _OBLIGATOIRE),
+        "heure": (_nombre, _OBLIGATOIRE),
+        "pause": (_booleen, _OBLIGATOIRE),
+        "exercice": (_entier, 0.0),
+        "declenche": (_booleen, True),
+        "navires": (_tableau(_objet(_SCHEMA_NAVIRE_MONDE)), _OBLIGATOIRE),
+        "environnement": (_REGLAGES, _CALME),
+        "soleil": (_ou_null(_objet({"hauteur": (_nombre, _OBLIGATOIRE), "azimut": (_nombre, _OBLIGATOIRE)})), None),
+        "eclairage": (_ECLAIRAGE_FLUX, _ECLAIRAGE_DEFAUT),
+    }, None),
+    INSTRUMENTS_FLUX: ({
+        "pas": (_entier, _OBLIGATOIRE),
+        "heure": (_nombre, _OBLIGATOIRE),
+        "pause": (_booleen, _OBLIGATOIRE),
+        "exercice": (_entier, 0.0),
+        "declenche": (_booleen, True),
+        "navire": (_objet(_SCHEMA_NAVIRE_INSTRUMENTS), _OBLIGATOIRE),
+        "soleil": (_ou_null(_objet({"hauteur": (_nombre, _OBLIGATOIRE), "azimut": (_nombre, _OBLIGATOIRE)})), None),
     }, None),
 }
 

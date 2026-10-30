@@ -1,0 +1,40 @@
+{
+ "ais_propre": {},
+ "cibles_ais": {},
+ "cotes_safrans": [
+  "babord",
+  "tribord"
+ ],
+ "description": "loch Doppler : VBW, transversales avant et arrière (v3.0)",
+ "mesures": {
+  "loch": {
+   "u_eau": 8.5,
+   "u_fond": 9.1,
+   "v_eau_arriere": -0.31,
+   "v_eau_avant": 0.42,
+   "v_fond_arriere": -0.13,
+   "v_fond_avant": 0.6
+  }
+ },
+ "origine": "généré par tests/noyau/test_nmea.py",
+ "phrases_ecartees": 0,
+ "phrases_valides": 1,
+ "tolerances": {
+  "loch": {
+   "u_eau": 0.0026,
+   "u_fond": 0.0026,
+   "v_eau_arriere": 0.0026,
+   "v_eau_avant": 0.0026,
+   "v_fond_arriere": 0.0026,
+   "v_fond_avant": 0.0026
+  }
+ },
+ "tolerances_ais": {
+  "cap": 0.0088,
+  "cog": 0.00088,
+  "lat": 8.4e-07,
+  "lon": 8.4e-07,
+  "rot": 1e-06,
+  "sog": 0.026
+ }
+}

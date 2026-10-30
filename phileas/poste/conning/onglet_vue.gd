@@ -25,14 +25,14 @@
 extends "res://poste/conning/panneau_dessine.gd"
 
 const Protocole := preload("res://reseau/protocole.gd")
-const Passerelle3D := preload("res://poste/passerelle_3d.gd")
+const PostesVue := preload("res://socle/postes_vue.gd")
 const PlanPostes := preload("res://poste/plan_postes.gd")
 const Carte2D := preload("res://poste/carte_2d.gd")
 
 const PAS_SITE := 5.0                   # degrés par appui
 const SITE_MAX := 60.0                  # degrés
-const CHAMP_NORMAL := 40.0              # degrés (Passerelle3D.CHAMP_DEFAUT)
-const CHAMP_JUMELLES := 7.0             # degrés (Passerelle3D.CHAMP_MIN : jumelles 7 × 50)
+const CHAMP_NORMAL := 40.0              # degrés (PostesVue.CHAMP_DEFAUT)
+const CHAMP_JUMELLES := 7.0             # degrés (PostesVue.CHAMP_MIN : jumelles 7 × 50)
 const RAYON_POINT := 15.0               # px de référence, points du plan
 ## Format (largeur / hauteur) de la fenêtre de vue supposé tant qu'il n'est pas connu : écran 16:9 (J9 : panoramique
 ## de plusieurs écrans, l'arc couvrira leur ensemble).
@@ -130,10 +130,10 @@ func _ordonner(nouveau_poste: String, nouvel_azimut: float, nouveau_site: float,
 
 func _appliquer(nouveau_poste: String, nouvel_azimut: float, nouveau_site: float, nouveau_champ: float) -> void:
 	if not nouveau_poste.is_empty():
-		var interne := Passerelle3D.poste_du_protocole(nouveau_poste)
-		poste = Passerelle3D.POSTES_PROTOCOLE.get(interne, nouveau_poste)
-		azimut = float(Passerelle3D.REGARD_DEFAUT.get(interne, 0.0))
-		site = float(Passerelle3D.SITE_DEFAUT.get(interne, 0.0))
+		var interne := PostesVue.poste_du_protocole(nouveau_poste)
+		poste = PostesVue.POSTES_PROTOCOLE.get(interne, nouveau_poste)
+		azimut = float(PostesVue.REGARD_DEFAUT.get(interne, 0.0))
+		site = float(PostesVue.SITE_DEFAUT.get(interne, 0.0))
 	if not is_nan(nouvel_azimut):
 		azimut = wrapf(nouvel_azimut, -180.0, 180.0)
 	if not is_nan(nouveau_site):
@@ -251,7 +251,7 @@ func _notification(quoi: int) -> void:
 func dessiner() -> void:
 	groupe(Rect2(0.0, 0.0, 420.0, 640.0), "POINT DE VUE")
 	_plan(Rect2(0.0, 30.0, 420.0, 560.0))
-	texte_centre(210.0, 620.0, str(Passerelle3D.NOMS_COURTS.get(Passerelle3D.poste_du_protocole(poste), poste)), 18,
+	texte_centre(210.0, 620.0, str(PostesVue.NOMS_COURTS.get(PostesVue.poste_du_protocole(poste), poste)), 18,
 			palette.accent)
 	groupe(Rect2(432.0, 0.0, 748.0, 640.0), "REGARD")
 	_cercle()
@@ -285,7 +285,7 @@ func _cercle() -> void:
 	# Navire, l'avant en haut, aux proportions de sa description ; poste choisi et ses directions vues.
 	var oeil := centre
 	if description != null and description.Lpp > 0.0:
-		var p := Passerelle3D.passerelle_de(description)
+		var p := PostesVue.passerelle_de(description)
 		var echelle_navire := 1.3 * RAYON_CERCLE / maxf(maxf(p.L_OA, description.Lpp), 1.0)
 		var point := func(x: float, y: float) -> Vector2: return centre + Vector2(y, -x) * echelle_navire
 		var contour := PackedVector2Array()
@@ -294,9 +294,9 @@ func _cercle() -> void:
 		draw_colored_polygon(contour, Color(palette.texte_attenue, 0.18))
 		contour.append(contour[0])
 		draw_polyline(contour, palette.texte, 1.5, true)
-		var interne := Passerelle3D.poste_du_protocole(poste)
+		var interne := PostesVue.poste_du_protocole(poste)
 		if not interne.is_empty():
-			var position_oeil := Passerelle3D.position_poste(p, interne)
+			var position_oeil := PostesVue.position_poste(p, interne)
 			oeil = point.call(position_oeil.x, position_oeil.y)
 	var demi_champ := champ_horizontal(champ, format) * 0.5
 	var debut := deg_to_rad(azimut - demi_champ) - PI / 2.0
@@ -323,7 +323,7 @@ func _plan(cadre: Rect2) -> void:
 	if description == null:
 		texte_centre(cadre.get_center().x, cadre.get_center().y, "Hors session", 16, palette.texte_attenue)
 		return
-	var p := Passerelle3D.passerelle_de(description)
+	var p := PostesVue.passerelle_de(description)
 	var longueur := minf(cadre.size.y - 2.0 * RAYON_POINT - 20.0, (cadre.size.x - 60.0) / (2.0 * PlanPostes.PROPORTION))
 	var demi := longueur * PlanPostes.PROPORTION
 	var origine := Vector2(cadre.get_center().x, cadre.get_center().y - 0.5 * longueur)
@@ -341,12 +341,12 @@ func _plan(cadre: Rect2) -> void:
 		draw_rect(Rect2(coin, (point.call(chateau.end.x, chateau.end.y) as Vector2) - coin),
 				Color(palette.texte_attenue, 0.3))
 	var postes: Dictionary = plan["postes"]
-	if postes.has(Passerelle3D.AILERON_BABORD):
-		draw_line(point.call(postes[Passerelle3D.AILERON_BABORD].x, plan["ailerons"]),
-				point.call(postes[Passerelle3D.AILERON_TRIBORD].x, plan["ailerons"]), palette.texte_attenue, 5.0)
-	var choisi_interne := Passerelle3D.poste_du_protocole(poste)
-	for interne: String in Passerelle3D.POSTES:
-		var nom: String = Passerelle3D.POSTES_PROTOCOLE[interne]
+	if postes.has(PostesVue.AILERON_BABORD):
+		draw_line(point.call(postes[PostesVue.AILERON_BABORD].x, plan["ailerons"]),
+				point.call(postes[PostesVue.AILERON_TRIBORD].x, plan["ailerons"]), palette.texte_attenue, 5.0)
+	var choisi_interne := PostesVue.poste_du_protocole(poste)
+	for interne: String in PostesVue.POSTES:
+		var nom: String = PostesVue.POSTES_PROTOCOLE[interne]
 		var centre: Vector2 = point.call(postes[interne].x, postes[interne].y)
 		var choisi := interne == choisi_interne
 		if choisi:

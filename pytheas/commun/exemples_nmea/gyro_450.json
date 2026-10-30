@@ -1,0 +1,32 @@
+{
+ "ais_propre": {},
+ "cibles_ais": {},
+ "cotes_safrans": [
+  "babord",
+  "tribord"
+ ],
+ "description": "gyrocompas : HDT au 359,997° (arrondi à 0.00), ROT négatif (bâbord)",
+ "mesures": {
+  "gyro": {
+   "cap": 6.283132947302027,
+   "rot": -0.0123
+  }
+ },
+ "origine": "généré par tests/noyau/test_nmea.py",
+ "phrases_ecartees": 0,
+ "phrases_valides": 2,
+ "tolerances": {
+  "gyro": {
+   "cap": 9e-05,
+   "rot": 1.5e-06
+  }
+ },
+ "tolerances_ais": {
+  "cap": 0.0088,
+  "cog": 0.00088,
+  "lat": 8.4e-07,
+  "lon": 8.4e-07,
+  "rot": 1e-06,
+  "sog": 0.026
+ }
+}

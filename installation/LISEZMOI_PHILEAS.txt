@@ -1,24 +1,52 @@
-ETDEL (c) 2026 - Phileas, cabine eleve de Pytheas (notice du dossier Phileas)
+ETDEL (c) 2026 - Phileas, cabines eleves de Pytheas (notice du dossier Phileas)
 
-Phileas.exe est une cabine eleve : elle conduit un navire de l'exercice que prepare l'instructeur sur le PC du
-serveur (Pytheas.exe, dossier Pytheas). Ce dossier se copie tel quel sur un autre PC.
+Ce dossier contient les deux applications de la cabine eleve. Elles se connectent au serveur que prepare
+l'instructeur sur son PC (Pytheas.exe, dossier Pytheas). Le dossier se copie tel quel sur un autre PC ; une meme
+cabine peut utiliser plusieurs PC et plusieurs ecrans.
+
+Les deux applications
+- Phileas-Vue.exe : la vue 3D. Plein ecran d'office ; ni clavier ni souris necessaires une fois lancee ; peut etre
+  lancee plusieurs fois, sur plusieurs PC (une par ecran de vue). Roles :
+    vue3d         vue par les fenetres de la passerelle (point de vue pilote par l'onglet Vue d'un conning) ;
+    vue_conning   un seul ecran : vue 3D en haut, bande d'instruments a onglets en bas (hauteur reglable a la
+                  poignee), qui conduit ;
+    tout_en_un    OUTIL D'ESSAI (marque comme tel) : carte, conning, commandes et vue 3D avec la verite du serveur
+                  (positions, vent, courant) ; pas une fenetre de cabine.
+  Relancee sans option, elle reprend le serveur, le navire et le role de son dernier embarquement.
+- Phileas-Instruments.exe : conning et instruments, sans aucune 3D (application legere). Roles :
+    conning       tous les onglets : conduite, pilote, sondeur, GPS, gyro, compas, loch, anemometre, clinometre,
+                  AIS, feux, signaux, vue ; conduit ;
+    pilote, sondeur, gps, gyro, magnetique, loch, anemometre, clinometre, ais, feux, signaux, vue
+                  un onglet chacun, regroupables dans une fenetre (--role gps,loch,anemometre) ;
+    ecdis         ECDIS provisoire : carte 2D du navire propre tel que le donnent ses instruments (position GPS, cap
+                  gyro, vitesses) ; sans GPS, pas de navire sur la carte ; radar : a venir.
+  Les instruments ne montrent que leurs mesures (on joue le vrai) ; un instrument hors service est noir.
+- Un seul poste aux commandes par navire : bouton COMMANDE (eclaire sur le poste aux commandes) d'un conning ou d'une
+  vue_conning ; les autres sont spectateurs (leurs ordres et ceux du clavier ne partent pas). Feux, signaux,
+  instruments, afficheurs et AIS se reglent depuis toute fenetre.
 
 Lancement
-- Double-clic sur Phileas.exe : ecran d'accueil. Donner l'adresse du serveur (127.0.0.1 sur le meme PC) et son
-  port TCP (47300 par defaut), puis choisir un navire parmi ceux que l'instructeur a attribues aux cabines, et le
-  role de la fenetre : tout-en-un, conning (pupitre et indicateurs), vue 3D, ou ECDIS provisoire (carte 2D du
-  navire propre en attendant le vrai ECDIS ; radar : a venir).
-- En ligne de commande :
-    Phileas.exe -- --serveur 192.168.1.10 --port-tcp 47300 --navire eflexer --role vue3d
-  Plusieurs fenetres peuvent suivre le meme navire (par exemple une vue 3D et un conning sur deux ecrans) : toutes
-  peuvent donner des ordres, le dernier recu l'emporte.
+- Double-clic : ecran d'accueil. Donner l'adresse du serveur (127.0.0.1 sur le meme PC) et son port TCP (47300 par
+  defaut), puis choisir un navire parmi ceux que l'instructeur a attribues aux cabines, et le role de la fenetre
+  (seuls ceux de l'application sont proposes).
+- En ligne de commande (les options de Phileas suivent "--") :
+    Phileas-Vue.exe -- --serveur 192.168.1.10 --port-tcp 47300 --navire eflexer --role vue3d --poste PASSERELLE-1 --numero 2
+    Phileas-Instruments.exe -- --serveur 192.168.1.10 --navire eflexer --role conning
+  --role ROLE      role de la fenetre (ci-dessus) ; sans --role : vue3d (Phileas Vue), conning (Phileas Instruments)
+  --poste NOM      nom du PC annonce au serveur (defaut : nom de l'ordinateur) ; le poste instructeur liste les
+                   fenetres par cabine et par PC
+  --numero N       numero de la fenetre sur ce PC (defaut 1 ; plusieurs fenetres sur un PC : 1, 2, ...)
+  --navire NOM     navire demande (parmi ceux attribues aux cabines) ; sans lui, le premier attribue
+  --fenetre        Phileas Vue en fenetre plutot qu'en plein ecran
+  --plein-ecran    plein ecran (Phileas Instruments)
+- Si le serveur s'arrete puis redemarre, chaque fenetre se reconnecte d'elle-meme (essai toutes les 2 s).
 
 Pare-feu : le PC du serveur doit laisser passer les ports TCP et UDP du serveur (47300 et 47301 par defaut).
 Touches : F1 (aide), F2 (table des touches reglable).
-Reglages : bouton "Reglages" du bandeau des fenetres a vue 3D (tout-en-un, vue 3D) : niveau de rendu
-(compatibilite, standard, eleve), garde ; un changement de moteur relance la fenetre au meme role, sur le meme
-navire.
+Reglages : bouton "Reglages" du bandeau des fenetres a vue 3D (Phileas Vue) : niveau de rendu (compatibilite,
+standard, eleve), garde ; un changement de moteur relance la fenetre au meme role, sur le meme navire.
 
 References
 - Pytheas, README.md (installation, lancement en deux dossiers, poste instructeur, cabines).
-- Pytheas, pytheas/commun/PROTOCOLE_RESEAU.md (protocole 1 : roles, cabines, salle).
+- Pytheas, pytheas/commun/PROTOCOLE_RESEAU.md (protocole 1 : roles, cabines, salle, flux monde et instruments,
+  prise de commande).

@@ -1,0 +1,5 @@
+{
+  "description": "0.16.0 : navires obligatoire",
+  "trame": "{\"type\":\"monde\",\"pas\":0,\"heure\":0.0,\"pause\":false}",
+  "motif": "navires obligatoire"
+}

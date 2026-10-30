@@ -1,0 +1,10 @@
+{
+  "description": "0.16.0 : retour à l'heure de l'exercice (heure null, transition par défaut)",
+  "trame": "{\"type\":\"eclairage\",\"id\":54,\"heure\":null}",
+  "lu": {
+    "heure": null,
+    "id": 54.0,
+    "transition": 5.0,
+    "type": "eclairage"
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "description": "0.16.0 : flux instruments minimal (navire à une hélice, défauts partout)",
+  "trame": "{\"type\":\"instruments\",\"pas\":10,\"heure\":0.2,\"pause\":true,\"declenche\":false,\"navire\":{\"nom\":\"propre\",\"barre_ordonnee\":0.0,\"barres\":[0.0],\"regime_ordonne\":0.0,\"regimes\":[0.0],\"alertes\":[]}}",
+  "lu": {
+    "declenche": false,
+    "exercice": 0.0,
+    "heure": 0.2,
+    "navire": {
+      "afficheurs_eteints": [],
+      "ais": {
+        "en_service": true,
+        "statut": 0.0
+      },
+      "alarmes_machine": [],
+      "alertes": [],
+      "barre_ordonnee": 0.0,
+      "barres": [
+        0.0
+      ],
+      "barres_ordonnees": [
+        0.0
+      ],
+      "choisis": null,
+      "commande": "",
+      "compresseurs_air": false,
+      "drapeaux": [],
+      "feux": 0.0,
+      "fige": null,
+      "instruments": [
+        "gps",
+        "gyro",
+        "magnetique",
+        "loch",
+        "sondeur",
+        "anemometre",
+        "clinometre",
+        "ais"
+      ],
+      "leviers": [],
+      "marques": "",
+      "modes": [],
+      "nom": "propre",
+      "pas": [],
+      "pas_ordonnes": [],
+      "pression_air": null,
+      "propulseurs": [],
+      "puissances": [],
+      "regime_ordonne": 0.0,
+      "regimes": [
+        0.0
+      ],
+      "regimes_ordonnes": [
+        0.0
+      ]
+    },
+    "pas": 10.0,
+    "pause": true,
+    "soleil": null,
+    "type": "instruments"
+  }
+}

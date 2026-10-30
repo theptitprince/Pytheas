@@ -99,6 +99,22 @@
 # bas), Fin (direction par défaut du poste), souris (glisser), molette (jumelles). Le conning et les panneaux restent.
 # Options --passerelle, --vue, --regard, --site, --mini-carte (arguments.gd) ; --capture FICHIER.png écrit l'image de
 # la fenêtre à --capture-apres s (vérifications visuelles) ; --mesure-ips écrit les images par seconde au départ.
+# 0.16.0 (J9a, consigne § 1, 3 et 4) : deux applications exportées du même projet (poste/applications.gd) : Phileas Vue
+# (vue3d, vue_conning et la tout-en-un, outil d'essai signalé « OUTIL D'ESSAI » dans le bandeau ; plein écran d'office,
+# --fenetre pour une fenêtre ; relancé sans option, il reprend le serveur, le navire et le rôle de son dernier
+# embarquement) et Phileas Instruments (conning, onglets, instruments, ECDIS provisoire ; aucune 3D) ; chacune ne
+# prend que ses rôles. La vue 3D (passerelle_3d.gd, vue3d/, navires3d/, mer) n'est plus préchargée : chargée à la
+# demande (load) par les rôles qui l'affichent. Identifiant de la fenêtre : --poste (nom du PC) et --numero, annoncés au
+# bonjour par le client. Rôle vue_conning (un écran) : vue 3D en haut, bande d'instruments à onglets en bas (le conning
+# à onglets, sa hauteur réglable à la poignée, BANDE_DEFAUT de la fenêtre par défaut, gardée), qui conduit. Trois flux
+# du serveur (contrat J9a § 4) : « etat » (vérité : tout-en-un, mode labo) sert à tout ; « monde » (vues) à la vue 3D et
+# à la pose ; « instruments » (navire de la cabine : commandes, alarmes et mesures, champs NAN sans instrument) aux
+# onglets, aux commandes et à l'ECDIS provisoire. Le poste branche les Callables du conning (afficheurs, AIS, prise de
+# commande) ; fenêtre spectatrice (peut conduire sans être aux commandes, EtatNavire.aux_commandes posé par le client) :
+# touches de conduite et pilote sans envoi. « On joue le vrai » : indicateur du vent et du courant de l'exercice et
+# mini-carte (positions de vérité) dans la tout-en-un seulement ; ECDIS provisoire d'une fenêtre d'instruments : navire
+# propre tel que le donnent ses instruments (etat_carte_mesure : position GPS, cap gyro, vitesses du GPS), carte vide
+# sans GPS, répétiteur d'anémomètre de la mesure de l'anémomètre.
 class_name Poste
 extends Control
 
@@ -124,10 +140,23 @@ const EchelleTexte := preload("res://socle/echelle_texte.gd")
 const BandeauSouple := preload("res://socle/bandeau_souple.gd")
 ## 0.15.2 : planchers (px) des libellés souples du bandeau : état de l'exercice, connexion, retard, réception, scénario.
 const PLANCHERS_BANDEAU: Array[float] = [140.0, 120.0, 80.0, 80.0, 0.0]
-const Passerelle3D := preload("res://poste/passerelle_3d.gd")
+## 0.16.0 : vue 3D chargée à la demande (load), jamais préchargée : Phileas Instruments ne l'embarque pas.
+const CHEMIN_PASSERELLE := "res://poste/passerelle_3d.gd"
+const CHEMIN_CADRE_MINI_CARTE := "res://poste/vue3d/cadre_mini_carte.gd"
+const PostesVue := preload("res://socle/postes_vue.gd")
+const Applications := preload("res://poste/applications.gd")
+const Geo := preload("res://socle/geo.gd")
 const PERIODE_VUE_PUBLIEE := 0.25            # s : 0.15.1, point de vue publié au plus 4 fois par seconde
 const PlanPostes := preload("res://poste/plan_postes.gd")
-const CadreMiniCarte := preload("res://poste/vue3d/cadre_mini_carte.gd")
+## 0.16.0 : bande d'instruments de la fenêtre vue_conning : part de la hauteur de la fenêtre (défaut et bornes, choix
+## d'affichage d'après les références d'ETDEL : docs/references_visuelles/poste_vue_avec_bande_conning_en_bas.webp,
+## postes_vue_bande_conning_en_serie.png), poignée de réglage (px).
+const BANDE_DEFAUT := 0.3
+const BANDE_MIN := 0.2
+const BANDE_MAX := 0.6
+const HAUTEUR_POIGNEE := 6.0
+## 0.16.0 : hauteur de la bande gardée (réglage local).
+static var fichier_bande := "user://vue_conning.cfg"
 const ConningOnglets := preload("res://poste/conning/conning_onglets.gd")
 const Sons := preload("res://poste/conning/sons.gd")
 const Palette := preload("res://poste/conning/palette.gd")
@@ -213,8 +242,10 @@ const BAS_NORD := 66.0                  # px du haut de la carte : sous la trois
 
 ## Faux pour les essais : aucune connexion n'est ouverte au démarrage.
 var connexion_automatique := true
-## Poste exporté (Phileas.exe à côté de Pytheas.exe) : la marche à suivre sans serveur en dépend.
+## Poste exporté (Phileas-Vue.exe, Phileas-Instruments.exe) : la marche à suivre sans serveur en dépend.
 var version_exportee := OS.has_feature("template")
+## 0.16.0 : application de cette fenêtre (Applications.VUE, INSTRUMENTS ; COMPLETE dans le projet).
+var application := Applications.COMPLETE
 
 @onready var _client: ClientPytheas = %Client
 @onready var _carte: Carte2D = %Carte
@@ -289,11 +320,25 @@ var _quitte := false
 ## (nulles en pause), alors que son heure affichée continue d'avancer ; les silhouettes prennent l'heure de la
 ## pose, bornée de même, pour ne pas dériver devant un navire figé quand les états cessent d'arriver.
 var _heure_pose_max := INF
-## J12a : passerelle 3D, mini-carte (seconde carte_2d en incrustation), captures et images par seconde.
-var _passerelle: Passerelle3D
-var _mini_carte: Carte2D
-var _cadre_mini: CadreMiniCarte
-var _plan_postes: PlanPostes
+## J12a : passerelle 3D, mini-carte (seconde carte_2d en incrustation), captures et images par seconde. 0.16.0 :
+## passerelle (passerelle_3d.gd) et cadre de la mini-carte (vue3d/cadre_mini_carte.gd) créés à la demande ; null tant
+## qu'aucun rôle de la fenêtre ne les affiche, et toujours dans Phileas Instruments.
+var _passerelle: Variant = null
+var _mini_carte: Carte2D = null
+var _cadre_mini: Variant = null
+var _plan_postes: PlanPostes = null
+## 0.16.0 : badge « OUTIL D'ESSAI » (tout-en-un) du bandeau ; poignée et part de la hauteur de la bande d'instruments
+## (vue_conning) ; dernière fenêtre spectatrice connue ; convergence connue (carte des fenêtres d'instruments).
+var _badge_essai: Label
+var _poignee: Control = null
+## 0.16.0 : bande d'instruments de vue_conning : le conning à onglets sur toute la largeur, barre d'onglets en une
+## rangée ; la Conduite y met cadrans et pupitre des commandes sur une seule rangée (remarque d'ETDEL : l'ancienne
+## bande, onglets sur deux rangées et pupitre à part, était illisible à 1 600 × 900).
+var _bande: HBoxContainer = null
+var fraction_bande := BANDE_DEFAUT
+var _spectatrice_connue := false
+var _commande_essai_demandee := false
+var _gamma_connu := 0.0
 var mode_passerelle := false
 var mini_carte_ouverte := false
 var _capture_faite := false
@@ -312,6 +357,8 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	_debut_ms = Time.get_ticks_msec()
 	_arguments.lire(OS.get_cmdline_user_args())
+	if application == Applications.COMPLETE:      # posée avant l'ajout à l'arbre par un essai : gardée
+		application = Applications.courante(_arguments.application)
 	if not _arguments.capture.is_empty():
 		# Vérification visuelle automatique : la fenêtre ne prend pas le clavier (frappes destinées à un autre programme).
 		get_window().set_flag(Window.FLAG_NO_FOCUS, true)
@@ -320,12 +367,19 @@ func _ready() -> void:
 	# lui convient pas, Phileas se relance avec le bon (socle/rendu.gd) et cette instance s'arrête.
 	var demande := _arguments.rendu if not _arguments.rendu.is_empty() else Rendu.niveau_garde()
 	var moteur := RenderingServer.get_current_rendering_method()
-	if Rendu.methode(demande) != moteur and Rendu.relance_permise(OS.get_cmdline_user_args()) 			and Rendu.relancer(demande):
+	# 0.16.0 : Phileas Instruments n'a pas de vue 3D : jamais de relance pour le rendu.
+	if Applications.avec_3d(application) and Rendu.methode(demande) != moteur \
+			and Rendu.relance_permise(OS.get_cmdline_user_args()) and Rendu.relancer(demande):
 		set_process(false)
 		get_tree().quit()
 		return
 	Rendu.niveau = Rendu.niveau_effectif(demande, moteur)
-	role = _arguments.role
+	# 0.16.0 : rôle de --role s'il est admis par l'application, sinon son rôle par défaut.
+	role = _arguments.role if _arguments.role_donne else Applications.role_defaut(application)
+	if not Applications.role_admis(role, application):
+		print("PHILEAS rôle %s : absent de %s ; rôle %s" % [role, Applications.NOMS[application],
+				Applications.role_defaut(application)])
+		role = Applications.role_defaut(application)
 	if "seuil_hsq" in _conning:              # 0.15.1 : retiré du conning (« on joue le vrai ») : poste compilable avec ou sans
 		_conning.set("seuil_hsq", _arguments.seuil_hsq)
 	for erreur in _arguments.erreurs:
@@ -335,7 +389,8 @@ func _ready() -> void:
 	echelle_texte.charger()
 	appliquer_echelle()
 	get_window().size_changed.connect(appliquer_echelle)
-	if _arguments.plein_ecran:
+	# 0.16.0 : Phileas Vue en plein écran d'office (sans clavier ni souris nécessaires) ; --fenetre : en fenêtre.
+	if _arguments.plein_ecran or (application == Applications.VUE and not _arguments.fenetre):
 		get_window().mode = Window.MODE_FULLSCREEN
 
 	_client.etat_connexion_change.connect(_sur_etat_connexion)
@@ -357,6 +412,10 @@ func _ready() -> void:
 	_client.role = Protocole.ROLE_CABINE
 	_client.navire_demande = _arguments.navire
 	_client.fenetre = role
+	if not _arguments.poste.is_empty():
+		_client.poste_fenetre = _arguments.poste           # 0.16.0 : identifiant de la fenêtre (PC, numéro)
+	if _arguments.numero > 0:
+		_client.numero_fenetre = _arguments.numero
 	_commandes.client = _client
 	_etat_exercice = Label.new()
 	_etat_exercice.name = "EtatExercice"
@@ -374,13 +433,36 @@ func _ready() -> void:
 	var simulation := %Simulation as Control
 	simulation.get_parent().add_child(_badge_pause)
 	simulation.get_parent().move_child(_badge_pause, simulation.get_index())
+	# 0.16.0 : tout-en-un, outil d'essai (vérité du serveur) : petit badge sur la carte (et la vue 3D), sous l'indicateur
+	# du vent et du courant ; pas dans le bandeau, qui doit tenir dans 1280 px (0.15.2).
+	_badge_essai = Label.new()
+	_badge_essai.name = "BadgeEssai"
+	_badge_essai.theme_type_variation = &"BadgeDiscret"
+	_badge_essai.text = "OUTIL D'ESSAI"
+	_badge_essai.tooltip_text = "Tout-en-un : vérité du serveur (positions, vent, courant), pour les essais"
+	_badge_essai.mouse_filter = Control.MOUSE_FILTER_PASS
+	_badge_essai.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_badge_essai.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_badge_essai.offset_left = -IndicateurEnvironnement.MARGE
+	_badge_essai.offset_right = -IndicateurEnvironnement.MARGE
+	_badge_essai.visible = false
+	_carte.add_child(_badge_essai)
+	_carte.move_child(_badge_essai, _bandeau_alerte.get_index())
+	_charger_bande()
 	_pupitre.commandes = _commandes
 	_fenetre_touches.table = touches
 	touches.changee.connect(_appliquer_touches)
 	(%BoutonAide as Button).pressed.connect(_basculer_aide)
 	(%BoutonTouches as Button).pressed.connect(ouvrir_touches)
 	_creer_reglages()
-	_creer_passerelle()
+	if _arguments.mesure_ips:
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	if _arguments.sans_pupitre:
+		_pupitre.affiche = false          # sans l'enregistrer : le réglage gardé de l'utilisateur ne change pas
+		_pupitre.visible = false
+	if _arguments.pupitre and role_avec_pupitre(role):
+		_pupitre.affiche = true           # sans l'enregistrer (essais)
+		_pupitre.visible = true
 	_appliquer_touches()
 	_commandes.activer(false)
 	_afficher_alertes(null)
@@ -388,11 +470,23 @@ func _ready() -> void:
 	if _arguments.reglages_essai and _bouton_reglages.visible:
 		ouvrir_reglages.call_deferred()
 
-	print("PHILEAS %s — cabine, fenêtre %s ; serveur %s, port TCP %d ; rendu %s (%s)" % [
-		ProjectSettings.get_setting("application/config/version", ""), role, _arguments.serveur, _arguments.port_tcp,
-		Rendu.niveau, RenderingServer.get_current_rendering_method()])
+	print("PHILEAS %s — %s, fenêtre %s (PC %s, n° %d) ; serveur %s, port TCP %d ; rendu %s (%s)" % [
+		ProjectSettings.get_setting("application/config/version", ""), Applications.NOMS[application], role,
+		_client.poste_fenetre, _client.numero_fenetre, _arguments.serveur, _arguments.port_tcp, Rendu.niveau,
+		RenderingServer.get_current_rendering_method()])
+	# 0.16.0 : Phileas Vue relancé sans option (aucun clavier ni souris nécessaire) reprend son dernier embarquement.
+	var garde := Accueil.choix_garde(application) if application == Applications.VUE and _arguments.aucune_option \
+			and connexion_automatique else {}
 	if role == Protocole.FENETRE_RADAR:
 		print("PHILEAS rôle radar : à venir (client radar du jalon J20), pas encore disponible")
+	elif not garde.is_empty():
+		_arguments.serveur = str(garde["adresse"])
+		_arguments.port_tcp = int(garde["port_tcp"])
+		_client.navire_demande = str(garde["navire"])
+		appliquer_role(str(garde["role"]))
+		print("PHILEAS dernier embarquement repris : %s:%d, navire %s, fenêtre %s" % [_arguments.serveur,
+				_arguments.port_tcp, _client.navire_demande, role])
+		_client.connecter(_arguments.serveur, _arguments.port_tcp)
 	elif connexion_automatique and (_arguments.aucune_option or _arguments.accueil):
 		ouvrir_accueil()
 	elif connexion_automatique:
@@ -405,13 +499,16 @@ func _process(_delta: float) -> void:
 	var pose := _interpolateur.pose(Time.get_ticks_usec() / 1e6)
 	_carte.regler_predicteur(_manoeuvre.prediction_active, _manoeuvre.intervalle(), _manoeuvre.duree(),
 			_manoeuvre.vecteur_courbe)
-	_mini_carte.regler_predicteur(_manoeuvre.prediction_active, _manoeuvre.intervalle(), _manoeuvre.duree(),
-			_manoeuvre.vecteur_courbe)
+	if _mini_carte != null:
+		_mini_carte.regler_predicteur(_manoeuvre.prediction_active, _manoeuvre.intervalle(), _manoeuvre.duree(),
+				_manoeuvre.vecteur_courbe)
 	if pose != null:
 		var heure := minf(_interpolateur.heure_affichee(), _heure_pose_max)
 		_carte.poser_navire(pose, heure)
-		_mini_carte.poser_navire(pose, heure)
-		_passerelle.poser(pose, _interpolateur.heure_affichee())
+		if _mini_carte != null:
+			_mini_carte.poser_navire(pose, heure)
+		if _passerelle != null:
+			_passerelle.poser(pose, _interpolateur.heure_affichee())
 	_compter_images(maintenant)
 	var instant_capture := maintenant - _debut_ms >= _arguments.capture_apres * 1000.0
 	if not is_nan(_arguments.capture_heure):
@@ -420,6 +517,7 @@ func _process(_delta: float) -> void:
 		_capture_faite = true
 		_capturer(_arguments.capture)
 	_placer_indicateur()
+	_placer_bande()
 	if _bandeau_alerte.visible:
 		var opacite := Conning.opacite_alertes()
 		if _bandeau_alerte.modulate.a != opacite:
@@ -460,8 +558,8 @@ func _process(_delta: float) -> void:
 ## s'il est inchangé ; une vue reçue ou ordonnée par l'onglet de la fenêtre n'est pas renvoyée (_vue_connue). La
 ## tout-en-un montre aussi le sien dans son onglet Vue.
 func _publier_vue(maintenant: int) -> void:
-	if not mode_passerelle or (role != Protocole.FENETRE_VUE3D and role != Protocole.FENETRE_TOUT_EN_UN) \
-			or not _client.session_etablie() or _client.navire_conduit.is_empty():
+	if not mode_passerelle or _passerelle == null or not role_avec_3d(role) or not _client.session_etablie() \
+			or _client.navire_conduit.is_empty():
 		return
 	var actuelle := vue_passerelle()
 	if _vue_connue.is_empty():
@@ -486,8 +584,10 @@ func _publier_vue(maintenant: int) -> void:
 
 ## 0.15.1 : point de vue de la passerelle 3D : [poste du protocole, regard, site, champ en degrés au dixième].
 func vue_passerelle() -> Array:
-	return [str(Passerelle3D.POSTES_PROTOCOLE.get(_passerelle.poste, "")), snappedf(_passerelle.lacet, 0.1),
-			snappedf(_passerelle.site, 0.1), snappedf(_passerelle.champ, 0.1)]
+	if _passerelle == null:
+		return []
+	return [str(PostesVue.POSTES_PROTOCOLE.get(_passerelle.poste, "")), snappedf(float(_passerelle.lacet), 0.1),
+			snappedf(float(_passerelle.site), 0.1), snappedf(float(_passerelle.champ), 0.1)]
 
 
 func _notification(quoi: int) -> void:
@@ -521,9 +621,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 ## 0.15.1 : alarme sonore de l'onglet Sondeur (bip), tant que l'onglet la propose (conning en cours de refonte :
 ## appel dynamique, poste compilable avec ou sans elle).
 ## Exécute une action de la table des touches ; 0.13.2 : seules les fenêtres tout-en-un et conning donnent des ordres
-## (vue 3D, ECDIS provisoire, onglets sans conduite, radar à venir).
+## (vue 3D, ECDIS provisoire, onglets sans conduite, radar à venir) ; 0.16.0 : et vue_conning, pas une fenêtre
+## spectatrice (rien n'est envoyé, aucun message à l'écran) ; actions de la vue 3D sans effet sans elle.
 func executer(action: String) -> void:
-	if not role_conduit(role) and est_ordre(action):
+	if est_ordre(action) and (not role_conduit(role) or spectatrice()):
+		return
+	if action in ACTIONS_3D and _passerelle == null:
 		return
 	match action:
 		"barre_babord_1":
@@ -583,15 +686,16 @@ func executer(action: String) -> void:
 			if role == Protocole.FENETRE_TOUT_EN_UN:
 				basculer_passerelle(not mode_passerelle)
 		"mini_carte":
-			basculer_mini_carte(not mini_carte_ouverte)
+			if role_avec_mini_carte(role):
+				basculer_mini_carte(not mini_carte_ouverte)
 		"poste_babord":
-			_choisir_poste(Passerelle3D.AILERON_BABORD)
+			_choisir_poste(PostesVue.AILERON_BABORD)
 		"poste_timonerie":
-			_choisir_poste(Passerelle3D.TIMONERIE)
+			_choisir_poste(PostesVue.TIMONERIE)
 		"poste_tribord":
-			_choisir_poste(Passerelle3D.AILERON_TRIBORD)
+			_choisir_poste(PostesVue.AILERON_TRIBORD)
 		"poste_arriere":
-			_choisir_poste(Passerelle3D.ARRIERE)
+			_choisir_poste(PostesVue.ARRIERE)
 		"poste_suivant":
 			_passerelle.poste_suivant(1)
 			_choisir_poste(_passerelle.poste)
@@ -601,13 +705,13 @@ func executer(action: String) -> void:
 		"champ_defaut":
 			_passerelle.champ_defaut()
 		"regard_gauche":
-			_passerelle.tourner(-Passerelle3D.PAS_REGARD, 0.0)
+			_passerelle.tourner(-float(_passerelle.PAS_REGARD), 0.0)
 		"regard_droite":
-			_passerelle.tourner(Passerelle3D.PAS_REGARD, 0.0)
+			_passerelle.tourner(float(_passerelle.PAS_REGARD), 0.0)
 		"regard_haut":
-			_passerelle.tourner(0.0, Passerelle3D.PAS_REGARD)
+			_passerelle.tourner(0.0, float(_passerelle.PAS_REGARD))
 		"regard_bas":
-			_passerelle.tourner(0.0, -Passerelle3D.PAS_REGARD)
+			_passerelle.tourner(0.0, -float(_passerelle.PAS_REGARD))
 		"regard_defaut":
 			_passerelle.regard_defaut()
 		"suivre":
@@ -634,6 +738,18 @@ func executer(action: String) -> void:
 			ouvrir_touches()
 		"aide":
 			_basculer_aide()
+
+
+## 0.16.0 : actions de la table qui commandent la vue 3D (sans effet dans une fenêtre qui ne l'a pas).
+const ACTIONS_3D: Array[String] = ["passerelle", "mini_carte", "poste_babord", "poste_timonerie", "poste_tribord",
+		"poste_arriere", "poste_suivant", "poste_precedent", "champ_defaut", "regard_gauche", "regard_droite",
+		"regard_haut", "regard_bas", "regard_defaut"]
+
+
+## 0.16.0 : vrai si cette fenêtre peut conduire mais n'est pas aux commandes du navire (état publié, bouton COMMANDE du
+## conning) : ses ordres et ses réglages du pilote ne partent pas.
+func spectatrice() -> bool:
+	return _onglets != null and _onglets.peut_prendre_commande and _onglets.spectatrice
 
 
 ## Vrai si l'action de la table donne un ordre au navire (barre, machine, propulseurs).
@@ -678,7 +794,8 @@ func _sur_etat_connexion(etat: String, _message: String) -> void:
 		# dernière position connue du navire, sous le message de connexion).
 		_conning.effacer()
 		_carte.oublier_etat()
-		_mini_carte.oublier_etat()
+		if _mini_carte != null:
+			_mini_carte.oublier_etat()
 		_manoeuvre.effacer()
 		_pupitre.afficher_etat(null)
 		_indicateur.regler(null, 0.0)
@@ -712,8 +829,10 @@ func _sur_bienvenue(bienvenue: Protocole.Bienvenue) -> void:
 
 func _sur_zone(zone: Protocole.Zone) -> void:
 	_carte.afficher_zone(zone)
-	_mini_carte.afficher_zone(zone)
-	_passerelle.afficher_zone(zone)
+	if _mini_carte != null:
+		_mini_carte.afficher_zone(zone)
+	if _passerelle != null:
+		_passerelle.afficher_zone(zone)
 	var mentions := PackedStringArray()
 	if zone.synthetique:
 		mentions.append("Zone synthétique « %s »" % zone.titre)
@@ -724,9 +843,11 @@ func _sur_zone(zone: Protocole.Zone) -> void:
 func _sur_navires(navires: Protocole.Navires) -> void:
 	var navire_joue := _client.navire_conduit
 	_carte.afficher_navires(navires, navire_joue)
-	_mini_carte.afficher_navires(navires, navire_joue)
-	_passerelle.afficher_navires(navires, navire_joue)
-	_plan_postes.afficher_navire(navires.navire(navire_joue))
+	if _mini_carte != null:
+		_mini_carte.afficher_navires(navires, navire_joue)
+	if _passerelle != null:
+		_passerelle.afficher_navires(navires, navire_joue)
+		_plan_postes.afficher_navire(navires.navire(navire_joue))
 	_description = navires.navire(navire_joue)
 	if navire_joue.is_empty():
 		_activer_commandes()
@@ -742,7 +863,7 @@ func _sur_navires(navires: Protocole.Navires) -> void:
 	_manoeuvre.afficher_navire(_description)
 	_pupitre.afficher_navire(_description)
 	_activer_commandes()
-	if _passerelle.passerelle_estimee():
+	if _passerelle != null and _passerelle.passerelle_estimee():
 		print("PHILEAS passerelle de « %s » non déclarée dans navire.toml : vue 3D estimée" % _description.modele)
 	_remplir_aide()
 
@@ -755,26 +876,113 @@ func _sur_etat(etat: Protocole.Etat) -> void:
 		_pause_journalisee = etat.pause
 		print("PHILEAS état publié : exercice %d, pas %d, %s" % [etat.exercice, etat.pas,
 				"en pause" if etat.pause else "en marche"])
-	_carte.recevoir_etat(etat)
-	_mini_carte.recevoir_etat(etat)
-	_passerelle.recevoir_etat(etat)
+	# 0.16.0 : trois flux (contrat J9a § 4). « etat » (vérité) sert à tout ; « monde » à la vue 3D et à sa pose ;
+	# « instruments » (navire de la cabine : commandes, alarmes, mesures) aux onglets, aux commandes et à l'ECDIS
+	# provisoire. vue_conning reçoit « monde » et « instruments » ; vue3d, « monde » seul (ou la vérité en mode labo).
 	var navire := etat.navire(_client.navire_conduit) if not _client.navire_conduit.is_empty() else null
-	if navire != null:
-		_interpolateur.ajouter(navire, etat.heure, etat.pause, etat.acceleration, Time.get_ticks_usec() / 1e6)
+	var pour_vue := etat.flux != Protocole.INSTRUMENTS_FLUX
+	var pour_cabine := etat.flux != Protocole.MONDE or role == Protocole.FENETRE_VUE3D
+	var pour_pose := pour_vue if role_avec_3d(role) else etat.flux != Protocole.MONDE
+	if pour_pose:
+		_recevoir_pose(etat, navire)
+	if pour_vue and _passerelle != null:
+		_passerelle.recevoir_etat(etat)
+	var changement := _pause_publiee != etat.pause
+	_pause_publiee = etat.pause
+	if pour_cabine:
+		_recevoir_cabine(etat, navire)
+		var fige := navire != null and navire.fige()
+		if navire != null and _commandes_figees and not fige:
+			# 0.13.2 : navire libéré par l'instructeur : ordres remis à zéro par le serveur, valeurs voulues ici aussi.
+			_commandes.remettre_a_zero()
+			_notifier("Navire libéré par l'instructeur : ordres remis à zéro (Stop, barre et propulseurs à zéro)")
+		if fige != _commandes_figees:
+			_commandes_figees = fige
+			_texte_fige = texte_figeage(navire) if fige else ""
+			changement = true
+	if changement:
+		_rafraichir_exercice()
+		_activer_commandes()
+	(%Heure as Label).text = Unites.texte_heure(etat.heure)
+	# Accélération réglée par l'instructeur, écrite quand elle n'est pas ×1.
+	(%Acceleration as Label).text = "×%s" % Unites.nombre(etat.acceleration, 0 if is_equal_approx(etat.acceleration, roundf(etat.acceleration)) else 1)
+	(%Acceleration as Label).theme_type_variation = &"Badge"
+	(%Acceleration as Control).visible = not is_equal_approx(etat.acceleration, 1.0)
+	(%Retard as Control).visible = etat.retard > RETARD_SIGNALE
+	(%Retard as Label).text = "Retard du serveur %s s" % Unites.nombre(etat.retard, 1)
+	(%Retard as Label).tooltip_text = (%Retard as Label).text
+
+
+## 0.16.0 : pose du navire propre et carte : l'état tel quel (vérité, monde), ou, pour une fenêtre d'instruments, ce
+## que donnent ses instruments (etat_carte_mesure) ; sans position (pas de GPS), plus de navire propre sur la carte.
+func _recevoir_pose(etat: Protocole.Etat, navire: Protocole.EtatNavire) -> void:
+	var etat_carte := etat
+	if etat.flux == Protocole.INSTRUMENTS_FLUX:
+		_gamma_connu = convergence_mesuree(navire, _client.zone, _gamma_connu)
+		etat_carte = etat_carte_mesure(etat, navire, _gamma_connu)
+	_carte.recevoir_etat(etat_carte)
+	if _mini_carte != null:
+		_mini_carte.recevoir_etat(etat_carte)
+	var propre := etat_carte.navire(_client.navire_conduit) if navire != null else null
+	if propre != null and Carte2D.position_connue(propre):
+		_interpolateur.ajouter(propre, etat.heure, etat.pause, etat.acceleration, Time.get_ticks_usec() / 1e6)
 		_heure_pose_max = etat.heure + Interpolateur.EXTRAPOLATION_MAX * (0.0 if etat.pause else etat.acceleration)
-		_conning.afficher_etat(navire)
-		_sons.position_propre = Vector2(navire.n, navire.e)
+		_sons.position_propre = Vector2(propre.n, propre.e)
+	elif navire != null:
+		_interpolateur.vider()
+		_heure_pose_max = INF
+		_carte.oublier_pose()
+		if _mini_carte != null:
+			_mini_carte.oublier_pose()
+		_sons.position_propre = Vector2(NAN, NAN)
+
+
+## 0.16.0 : partie « cabine » d'un état (vérité, ou flux instruments) : conning, onglets, pupitre, commandes, panneau
+## de manœuvre, alertes, répétiteur d'anémomètre, essais automatiques.
+func _recevoir_cabine(etat: Protocole.Etat, navire: Protocole.EtatNavire) -> void:
+	if navire != null and role == Protocole.FENETRE_TOUT_EN_UN:
+		_conning.afficher_etat(navire)          # conning en texte de la tout-en-un (vérité)
 	if _onglets != null:
 		_onglets.afficher_etat(etat, navire)
+	if spectatrice() != _spectatrice_connue:
+		_spectatrice_connue = spectatrice()
+		_activer_commandes()
 	_pupitre.afficher_etat(navire)
 	_manoeuvre.afficher_etat(navire)
-	if _arguments.feux_essai and not _feux_essai_envoyes and navire != null and _description != null 			and _salle != null and _salle.en_cours() and not _description.feux.is_empty():
+	_essais_automatiques(navire)
+	_commandes.afficher_etat(etat, navire)
+	# 0.15.1 et 0.16.0 (règle 4) : indicateur du vent et du courant de l'exercice dans la tout-en-un seulement ; ECDIS
+	# provisoire : répétiteur d'anémomètre, de la mesure de l'anémomètre (flux instruments), ou calculé sur la vérité
+	# (mode labo, comme en 0.15.1).
+	var gamma := navire.convergence() if navire != null and is_finite(navire.convergence()) else _gamma_connu
+	if role_avec_environnement(role):
+		_indicateur.regler(etat.environnement, gamma)
+	elif role == Protocole.FENETRE_ECDIS and etat.flux == Protocole.INSTRUMENTS_FLUX:
+		var mesure: Dictionary = navire.mesures.get(Protocole.INSTRUMENT_ANEMOMETRE, {}) if navire != null else {}
+		_indicateur.regler_mesure_anemometre(mesure, navire.cap_vrai if navire != null else NAN, gamma)
+	elif role == Protocole.FENETRE_ECDIS:
+		_indicateur.regler_anemometre(etat.environnement, navire, gamma)
+	else:
+		_indicateur.regler(null, 0.0)
+	_afficher_alertes(navire)
+
+
+## Essais automatiques (options --feux-essai, --vue-essai, --marques-essai, --pilote-essai, --reglages-essai,
+## --commande-essai).
+func _essais_automatiques(navire: Protocole.EtatNavire) -> void:
+	if _arguments.commande_essai and not _commande_essai_demandee and navire != null and spectatrice():
+		_commande_essai_demandee = true     # 0.16.0, essais : prise de commande comme par le bouton COMMANDE
+		_onglets.demander_commande()
+		print("PHILEAS commande d'essai demandée (navire %s)" % navire.nom)
+	if _arguments.feux_essai and not _feux_essai_envoyes and navire != null and _description != null \
+			and _salle != null and _salle.en_cours() and not _description.feux.is_empty():
 		_feux_essai_envoyes = true          # J7, essais : feux de route
 		var route := {}
 		for nom: String in ["mat_avant", "mat_arriere", "cote_babord", "cote_tribord", "poupe"]:
 			route[nom] = 1
 		print("PHILEAS feux d'essai envoyés (id %d)" % _client.envoyer_feux(navire.nom, route))
-	if not _arguments.vue_essai.is_empty() and not _vue_essai_envoyee and navire != null and _onglets != null 			and _onglets.vue != null and _onglets.vue.actif:
+	if not _arguments.vue_essai.is_empty() and not _vue_essai_envoyee and navire != null and _onglets != null \
+			and _onglets.vue != null and _onglets.vue.actif:
 		_vue_essai_envoyee = true           # J7, essais : point de vue (et relèvement) envoyé par l'onglet Vue
 		var parties := _arguments.vue_essai.split(":")
 		_onglets.vue.choisir_poste(parties[0])
@@ -800,31 +1008,69 @@ func _sur_etat(etat: Protocole.Etat) -> void:
 		_reglages_essai_choisi = true       # 0.15.1, essais : niveau de rendu choisi comme par le menu « Réglages »
 		print("PHILEAS réglages d'essai : rendu %s choisi (%s)" % [_arguments.reglages_essai_niveau,
 				choisir_rendu(_arguments.reglages_essai_niveau)])
-	_commandes.afficher_etat(etat, navire)
-	if navire != null and _commandes_figees and not navire.fige():
-		# 0.13.2 : navire libéré par l'instructeur : ordres remis à zéro par le serveur, valeurs voulues ici aussi.
-		_commandes.remettre_a_zero()
-		_notifier("Navire libéré par l'instructeur : ordres remis à zéro (Stop, barre et propulseurs à zéro)")
-	if _pause_publiee != etat.pause or (navire != null and navire.fige()) != _commandes_figees:
-		_pause_publiee = etat.pause
-		_commandes_figees = navire != null and navire.fige()
-		_texte_fige = texte_figeage(navire) if _commandes_figees else ""
-		_rafraichir_exercice()
-		_activer_commandes()
-	# 0.15.1 : ECDIS provisoire : répétiteur d'anémomètre (mesure) au lieu du vent et du courant de l'exercice (règle 4).
-	if role_avec_environnement(role):
-		_indicateur.regler(etat.environnement, navire.convergence() if navire != null else 0.0)
+
+
+## 0.16.0 : convergence des méridiens γ (rad) du navire propre d'une fenêtre d'instruments : celle du client (cap
+## vrai − cap grille, gyro) si elle est finie, sinon celle du point GPS dans la projection de la zone (socle/geo.gd),
+## sinon `connue`.
+static func convergence_mesuree(navire: Protocole.EtatNavire, zone: Protocole.Zone, connue: float) -> float:
+	if navire == null:
+		return connue
+	if is_finite(navire.cap_vrai) and is_finite(navire.cap_grille):
+		return navire.convergence()
+	if zone != null and is_finite(navire.lat) and is_finite(navire.lon):
+		return Geo.convergence(navire.lat, navire.lon, zone.centre_lat, zone.centre_lon)
+	return connue
+
+
+## 0.16.0 (règle 4 : la cabine lit le monde comme un vrai navire) : état pour la carte 2D d'une fenêtre d'instruments
+## (ECDIS provisoire) : le navire propre tel que le donnent ses instruments : position du GPS ; cap du gyro, à défaut la
+## route fond du GPS (à défaut, Nord) ; vitesses fond du GPS rapportées au cap (vecteur et prédicteur), à défaut celles
+## du loch, à défaut nulles ; giration du gyro, à défaut nulle. Sans position GPS : aucun navire (carte vide). Ni vent
+## ni courant de l'exercice (environnement calme).
+static func etat_carte_mesure(etat: Protocole.Etat, navire: Protocole.EtatNavire, gamma: float) -> Protocole.Etat:
+	var resultat := Protocole.Etat.new()
+	resultat.pas = etat.pas
+	resultat.heure = etat.heure
+	resultat.pause = etat.pause
+	resultat.acceleration = etat.acceleration
+	resultat.retard = etat.retard
+	resultat.exercice = etat.exercice
+	resultat.flux = etat.flux
+	resultat.soleil_hauteur = etat.soleil_hauteur
+	resultat.soleil_azimut = etat.soleil_azimut
+	if navire == null or not Carte2D.position_connue(navire):
+		return resultat
+	var propre := Protocole.EtatNavire.new()
+	propre.nom = navire.nom
+	propre.n = navire.n
+	propre.e = navire.e
+	propre.lat = navire.lat
+	propre.lon = navire.lon
+	propre.fige_cause = navire.fige_cause
+	propre.fige_objet = navire.fige_objet
+	propre.alertes = navire.alertes
+	propre.feux = navire.feux
+	propre.marques = navire.marques
+	var sog := navire.vitesse_fond
+	var cog := navire.route_fond
+	var cap := navire.cap_vrai
+	if not is_finite(cap):
+		cap = cog if is_finite(cog) else 0.0
+	propre.cap_vrai = fposmod(cap, TAU)
+	propre.cap_grille = fposmod(cap - (gamma if is_finite(gamma) else 0.0), TAU)
+	if is_finite(sog) and (is_finite(cog) or sog < 0.01):
+		var derive := cog - cap if is_finite(cog) else 0.0
+		propre.u = sog * cos(derive)
+		propre.v = sog * sin(derive)
 	else:
-		_indicateur.regler_anemometre(etat.environnement, navire, navire.convergence() if navire != null else 0.0)
-	_afficher_alertes(navire)
-	(%Heure as Label).text = Unites.texte_heure(etat.heure)
-	# Accélération réglée par l'instructeur, écrite quand elle n'est pas ×1.
-	(%Acceleration as Label).text = "×%s" % Unites.nombre(etat.acceleration, 0 if is_equal_approx(etat.acceleration, roundf(etat.acceleration)) else 1)
-	(%Acceleration as Label).theme_type_variation = &"Badge"
-	(%Acceleration as Control).visible = not is_equal_approx(etat.acceleration, 1.0)
-	(%Retard as Control).visible = etat.retard > RETARD_SIGNALE
-	(%Retard as Label).text = "Retard du serveur %s s" % Unites.nombre(etat.retard, 1)
-	(%Retard as Label).tooltip_text = (%Retard as Label).text
+		propre.u = navire.u if is_finite(navire.u) else 0.0
+		propre.v = navire.v if is_finite(navire.v) else 0.0
+	propre.r = navire.r if is_finite(navire.r) else 0.0
+	propre.vitesse_fond = sog
+	propre.route_fond = cog
+	resultat.navires.append(propre)
+	return resultat
 
 
 func _sur_accuse(accuse: Protocole.Accuse) -> void:
@@ -1001,6 +1247,8 @@ func _placer_bandeau_alerte() -> void:
 	var haut := HAUT_BANDEAU_ALERTE
 	if _indicateur.visible:
 		var cadre := _indicateur.get_rect()                # dans la carte, comme le bandeau
+		if _badge_essai.visible:
+			cadre = cadre.merge(_badge_essai.get_rect())   # 0.16.0 : badge « OUTIL D'ESSAI » sous l'indicateur
 		var droite_bandeau := 0.5 * (_carte.size.x + _bandeau_alerte.size.x)
 		if droite_bandeau + ECART_BANDEAU_ALERTE > cadre.position.x:
 			haut = cadre.end.y + ECART_BANDEAU_ALERTE
@@ -1048,12 +1296,14 @@ func _placer_indicateur() -> void:
 		_indicateur.offset_bottom = haut + hauteur
 		_indicateur.offset_left = gauche
 		_indicateur.offset_right = gauche + largeur
-	if _badge_ecdis != null and _badge_ecdis.visible:
-		# 0.15.1 : bandeau « ECDIS provisoire » sous l'anémomètre (au coin haut droit sans lui).
-		var sous := _indicateur.offset_bottom + 8.0 if _indicateur.visible else marge
-		if _badge_ecdis.offset_top != sous:
-			_badge_ecdis.offset_top = sous
-			_badge_ecdis.offset_bottom = sous
+	# 0.15.1 : bandeau « ECDIS provisoire » sous l'anémomètre (au coin haut droit sans lui) ; 0.16.0 : de même, badge
+	# « OUTIL D'ESSAI » de la tout-en-un sous l'indicateur du vent et du courant.
+	for badge: Label in [_badge_ecdis, _badge_essai]:
+		if badge != null and badge.visible:
+			var sous := _indicateur.offset_bottom + 8.0 if _indicateur.visible else marge
+			if badge.offset_top != sous:
+				badge.offset_top = sous
+				badge.offset_bottom = sous
 
 
 ## Mentions de source en bas à droite de la carte, à droite de l'échelle graphique ; carte étroite (moins de
@@ -1109,7 +1359,7 @@ func lignes_aide() -> Array:
 		drapeaux = drapeaux or _commandes.drapeau_permis(indice)
 	var conditions := {"une": not plusieurs, "lignes": plusieurs, "drapeaux": drapeaux,
 			"safrans": not _commandes.safrans_commandes().is_empty(), "propulseur": etraves == 1,
-			"propulseurs": etraves > 1, "rendu": role_avec_3d(role)}
+			"propulseurs": etraves > 1, "rendu": role_avec_3d(role) and Applications.avec_3d(application)}
 	var lignes := []
 	for ligne: Array in AIDE:
 		var condition := str(ligne[2]) if ligne.size() > 2 else ""
@@ -1119,6 +1369,9 @@ func lignes_aide() -> Array:
 			continue                        # 0.15.1 : pas de pupitre en vue 3D
 		if role == Protocole.FENETRE_ECDIS and not ligne_aide_ecdis(ligne):
 			continue                        # 0.15.1 : ECDIS provisoire, carte seule
+		if ligne_aide_3d(ligne) and (not role_avec_3d(role) or (ligne[0] is Array and (ligne[0] as Array).has(
+				"mini_carte") and not role_avec_mini_carte(role))):
+			continue                        # 0.16.0 : vue 3D et mini-carte, seulement là où elles sont
 		var texte := str(ligne[0])
 		if typeof(ligne[0]) == TYPE_ARRAY:
 			var ids: Array = ligne[0]
@@ -1140,6 +1393,17 @@ static func ligne_aide_ecdis(ligne: Array) -> bool:
 	var geste := str(ligne[0])
 	return not str(ligne[1]).begins_with("Passerelle 3D") and not geste.begins_with("Molette sur une commande") \
 			and not geste.begins_with("Bouton droit tenu")
+
+
+## 0.16.0 : vrai si la ligne de l'aide concerne la vue 3D (passerelle, mini-carte, points de vue, regard).
+static func ligne_aide_3d(ligne: Array) -> bool:
+	if ligne[0] is Array:
+		for action: String in ligne[0]:
+			if action in ACTIONS_3D:
+				return true
+	var geste := str(ligne[0])
+	return str(ligne[1]).begins_with("Passerelle 3D") or geste.begins_with("Bouton droit tenu") \
+			or geste.begins_with("Clic sur le plan")
 
 
 ## Touches changées (réglage, retour aux défauts, disposition du clavier) : aide F1, rappels des panneaux, de la
@@ -1171,7 +1435,8 @@ func _appliquer_touches() -> void:
 	})
 	_manoeuvre.regler_touches(touches.texte_groupe(["panneau_manoeuvre"]), touches.texte_groupe(["silhouettes"]))
 	_carte.regler_touche_suivi(touches.texte_groupe(["suivre"]))
-	_mini_carte.regler_touche_suivi(touches.texte_groupe(["suivre"]))
+	if _mini_carte != null:
+		_mini_carte.regler_touche_suivi(touches.texte_groupe(["suivre"]))
 	_pupitre.touche = touches.texte_groupe(["pupitre"])
 	var aide := touches.texte_groupe(["aide"])
 	(%BoutonAide as Button).text = "Aide" + (" (%s)" % aide if not aide.is_empty() else "")
@@ -1252,7 +1517,8 @@ func _quitter(avec_bilan: bool) -> void:
 ## premier navire attribué), ou liste de l'écran d'accueil.
 func _sur_salle(salle: Protocole.Salle) -> void:
 	_salle = salle
-	_passerelle.regler_debut(salle.preparation.debut)       # J8 : lune de la vue 3D
+	if _passerelle != null:
+		_passerelle.regler_debut(salle.preparation.debut)   # J8 : lune de la vue 3D
 	_lier_navire()
 	if _accueil != null and _accueil.visible:
 		_accueil.afficher_salle(salle)
@@ -1291,8 +1557,10 @@ func _lier_navire() -> void:
 	_interpolateur.vider()
 	_heure_pose_max = INF
 	_carte.nouvelle_session(nom)
-	_mini_carte.nouvelle_session(nom)
-	_passerelle.nouvelle_session()
+	if _mini_carte != null:
+		_mini_carte.nouvelle_session(nom)
+	if _passerelle != null:
+		_passerelle.nouvelle_session()
 	_description = null
 	_conning.effacer()
 	_manoeuvre.effacer()
@@ -1315,7 +1583,7 @@ func _lier_navire() -> void:
 func _activer_commandes() -> void:
 	var en_cours := _salle == null or _salle.en_cours()
 	_commandes.activer(_client.session_etablie() and _description != null and en_cours and not _commandes_figees
-			and role_conduit(role))
+			and role_conduit(role) and not spectatrice())
 	if _onglets != null:
 		# J7 : feux et signaux exercice en cours (navire figé compris : feux d'un navire échoué) ; vue en session.
 		var session := _client.session_etablie() and _description != null
@@ -1409,6 +1677,22 @@ static func texte_role(nom_role: String) -> String:
 			return "vue (pilote de la vue 3D)"
 		Protocole.FENETRE_PILOTE:
 			return "pilote automatique"
+		Protocole.FENETRE_VUE_CONNING:
+			return "vue 3D et bande d'instruments"
+		Protocole.INSTRUMENT_GPS:
+			return "GPS"
+		Protocole.INSTRUMENT_GYRO:
+			return "gyrocompas"
+		Protocole.INSTRUMENT_MAGNETIQUE:
+			return "compas magnétique"
+		Protocole.INSTRUMENT_LOCH:
+			return "loch"
+		Protocole.INSTRUMENT_ANEMOMETRE:
+			return "anémomètre"
+		Protocole.INSTRUMENT_CLINOMETRE:
+			return "clinomètre"
+		Protocole.INSTRUMENT_AIS:
+			return "AIS"
 	return "tout-en-un"
 
 
@@ -1419,20 +1703,29 @@ static func role_a_venir(nom_role: String) -> bool:
 
 
 ## 0.15.1 (décision d'ETDEL) : faux pour la fenêtre vue 3D, qui n'a pas de pupitre (Tab sans effet), et pour l'ECDIS
-## provisoire (aucun ordre, ni pupitre ni panneaux) ; la tout-en-un et les autres rôles le gardent.
+## provisoire (aucun ordre, ni pupitre ni panneaux) ; la tout-en-un et les autres rôles le gardent. 0.16.0 : faux aussi
+## pour vue_conning, dont le pupitre est toujours affiché dans la bande d'instruments (Tab sans effet).
 static func role_avec_pupitre(nom_role: String) -> bool:
-	return nom_role != Protocole.FENETRE_VUE3D and nom_role != Protocole.FENETRE_ECDIS
+	return nom_role != Protocole.FENETRE_VUE3D and nom_role != Protocole.FENETRE_ECDIS \
+			and nom_role != Protocole.FENETRE_VUE_CONNING
 
 
-## 0.15.1 : vrai pour les fenêtres qui affichent la vue 3D (tout-en-un, vue 3D) : bouton « Réglages » (niveau de rendu).
+## 0.15.1 : vrai pour les fenêtres qui affichent la vue 3D (tout-en-un, vue 3D ; 0.16.0 : vue_conning) : bouton
+## « Réglages » (niveau de rendu).
 static func role_avec_3d(nom_role: String) -> bool:
-	return nom_role == Protocole.FENETRE_TOUT_EN_UN or nom_role == Protocole.FENETRE_VUE3D
+	return Applications.ROLES_VUE.has(nom_role)
 
 
 ## 0.15.1 (règle 4) : faux pour l'ECDIS provisoire, sans indicateur du vent et du courant de l'exercice (vent et
-## courant ne se lisent qu'aux instruments) : répétiteur d'anémomètre à la place.
+## courant ne se lisent qu'aux instruments) : répétiteur d'anémomètre à la place. 0.16.0 : vrai pour la tout-en-un
+## seulement (outil d'essai, vérité) : ni la vue 3D ni la vue + conning ne montrent le vent ou le courant de l'exercice.
 static func role_avec_environnement(nom_role: String) -> bool:
-	return nom_role != Protocole.FENETRE_ECDIS
+	return nom_role == Protocole.FENETRE_TOUT_EN_UN
+
+
+## 0.16.0 (règle 4) : mini-carte en incrustation sur la vue 3D (F4 ; positions de vérité) dans la tout-en-un seulement.
+static func role_avec_mini_carte(nom_role: String) -> bool:
+	return nom_role == Protocole.FENETRE_TOUT_EN_UN
 
 
 ## 0.13.2 (décision d'ETDEL) : vrai pour une fenêtre qui donne des ordres (tout-en-un, conning) ; les autres
@@ -1450,9 +1743,14 @@ func appliquer_role(nom_role: String) -> void:
 	_client.fenetre = nom_role
 	var panneau := get_node("Disposition/Corps/Panneau") as Control
 	var tout_en_un := nom_role == Protocole.FENETRE_TOUT_EN_UN
+	# 0.16.0 : vue_conning : vue 3D en haut, bande d'instruments à onglets en bas.
+	var bande := nom_role == Protocole.FENETRE_VUE_CONNING
 	# J7 : conning et rôles d'onglets (seuls ou regroupés) : le conning à onglets occupe toute la fenêtre.
-	var pleine := not tout_en_un and not ConningOnglets.onglets_des_roles(nom_role).is_empty()
+	var pleine := not tout_en_un and not bande and not ConningOnglets.onglets_des_roles(nom_role).is_empty()
 	var a_venir := role_a_venir(nom_role)
+	# 0.16.0 : vue 3D chargée à la demande, par les rôles qui l'affichent, dans une application qui l'embarque.
+	if role_avec_3d(nom_role) and Applications.avec_3d(application) and _passerelle == null:
+		_creer_passerelle()
 	_carte.visible = not pleine
 	_couvrir_carte(a_venir)
 	_manoeuvre.visible = tout_en_un or nom_role == Protocole.FENETRE_ECDIS     # 0.15.1 : ECDIS « a minima »
@@ -1460,25 +1758,28 @@ func appliquer_role(nom_role: String) -> void:
 	_conning.visible = tout_en_un          # J7 : conning en texte de la tout-en-un (fenêtre conning : à onglets)
 	_commandes.visible = tout_en_un
 	_pupitre.lecture_seule = not role_conduit(nom_role)
-	_installer_onglets(nom_role, tout_en_un, pleine)
-	_placer_pupitre(pleine, a_venir or not role_avec_pupitre(nom_role))
+	_installer_onglets(nom_role, tout_en_un, pleine, bande)
+	_placer_pupitre(pleine or bande, a_venir or not role_avec_pupitre(nom_role))
 	_fenetre_touches.masquees = [] if role_avec_pupitre(nom_role) else ["pupitre"]
 	_remplir_aide()
 	_charger_son(nom_role)
-	if nom_role == Protocole.FENETRE_VUE3D and not mode_passerelle:
+	if (nom_role == Protocole.FENETRE_VUE3D or bande) and not mode_passerelle:
 		basculer_passerelle(true)
-	elif nom_role != Protocole.FENETRE_VUE3D and nom_role != Protocole.FENETRE_TOUT_EN_UN and mode_passerelle:
+	elif not role_avec_3d(nom_role) and mode_passerelle:
 		basculer_passerelle(false)
+	basculer_mini_carte(mini_carte_ouverte)      # 0.16.0 : mini-carte dans la tout-en-un seulement
 	_carte.etiquettes_navires = true
-	_mini_carte.etiquettes_navires = true
+	if _mini_carte != null:
+		_mini_carte.etiquettes_navires = true
 	# 0.15.1 : ECDIS provisoire : navire propre seul, anémomètre au lieu du vent et du courant, petit bandeau.
 	var ecdis := nom_role == Protocole.FENETRE_ECDIS
 	_carte.autres_navires = not ecdis
 	if not role_avec_environnement(nom_role):
 		_indicateur.regler(null, 0.0)
 	_marquer_ecdis(ecdis)
-	_bouton_reglages.visible = role_avec_3d(nom_role)
-	get_window().title = "Phileas — %s" % texte_role(nom_role)
+	_bouton_reglages.visible = role_avec_3d(nom_role) and Applications.avec_3d(application)
+	_badge_essai.visible = tout_en_un
+	get_window().title = "%s — %s" % [Applications.NOMS[application], texte_role(nom_role)]
 	_activer_commandes()
 
 
@@ -1521,14 +1822,16 @@ func _couvrir_carte(couvrir: bool) -> void:
 
 ## Pupitre : dans l'onglet Conduite du conning à onglets (fenêtre conning : placé et mis à l'échelle par l'onglet,
 ## aux couleurs du conning), sinon sur la carte (Tab, thème sombre) ; masqué pour les rôles à venir et les fenêtres
-## d'onglets sans conduite.
+## d'onglets sans conduite. 0.16.0 : vue_conning : dans la Conduite de la bande d'instruments, à droite des cadrans
+## (Tab sans effet).
 func _placer_pupitre(pleine: bool, a_venir: bool) -> void:
 	var conduite := _onglets.conduite if _onglets != null and pleine else null
 	if conduite != null and conduite.pupitre == _pupitre:
 		if _pupitre.get_parent() != conduite:
 			_pupitre.reparent(conduite, false)
 		_pupitre.place_par_parent = true
-		_pupitre.plein = false
+		_pupitre.plein = role == Protocole.FENETRE_VUE_CONNING
+		_pupitre.bande = role == Protocole.FENETRE_VUE_CONNING
 		_pupitre.titre = "COMMANDES"
 		_pupitre.palette = _onglets.palette
 		_pupitre.visible = _onglets.onglet_choisi() == ConningOnglets.CONDUITE
@@ -1538,6 +1841,7 @@ func _placer_pupitre(pleine: bool, a_venir: bool) -> void:
 			_pupitre.reparent(_carte, false)
 		_pupitre.place_par_parent = false
 		_pupitre.plein = false
+		_pupitre.bande = false
 		_pupitre.titre = "PUPITRE"
 		_pupitre.palette = Palette.new()
 		_pupitre.visible = _pupitre.affiche and not a_venir and not pleine
@@ -1546,9 +1850,14 @@ func _placer_pupitre(pleine: bool, a_venir: bool) -> void:
 
 
 ## J7 : conning à onglets selon le rôle : barre compacte en tête du panneau de la tout-en-un (onglets en incrustation
-## sur la carte), en pleine fenêtre pour le conning et les rôles d'onglets, absent sinon.
-func _installer_onglets(nom_role: String, tout_en_un: bool, pleine: bool) -> void:
-	if not tout_en_un and not pleine:
+## sur la carte), en pleine fenêtre pour le conning et les rôles d'onglets, absent sinon ; 0.16.0 : en bande sous la vue
+## 3D (`bande`, vue_conning), avec sa poignée.
+func _installer_onglets(nom_role: String, tout_en_un: bool, pleine: bool, bande := false) -> void:
+	if _poignee != null:
+		_poignee.visible = bande
+	if _bande != null:
+		_bande.visible = bande
+	if not tout_en_un and not pleine and not bande:
 		if _onglets != null:
 			_onglets.visible = false
 		if _incrustation != null:
@@ -1569,19 +1878,32 @@ func _installer_onglets(nom_role: String, tout_en_un: bool, pleine: bool) -> voi
 		_incrustation.visible = false
 		_carte.add_child(_incrustation)
 		_carte.move_child(_incrustation, (%BandeauAlerte as Control).get_index())
+	if bande:
+		_creer_bande()
+		_bande.visible = true
+		_poignee.visible = true
 	var parent: Node = get_node("Disposition/Corps/Panneau/Defilement/Colonne") if tout_en_un \
-			else get_node("Disposition/Corps")
+			else _bande if bande else get_node("Disposition/Corps")
 	if _onglets.get_parent() != parent:
 		if _onglets.get_parent() != null:
 			_onglets.get_parent().remove_child(_onglets)
 		parent.add_child(_onglets)
-		parent.move_child(_onglets, 0)
+	parent.move_child(_onglets, 0)
 	_onglets.visible = true
 	_onglets.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_onglets.size_flags_vertical = Control.SIZE_FILL if tout_en_un else Control.SIZE_EXPAND_FILL
+	_onglets.size_flags_vertical = Control.SIZE_FILL if tout_en_un or bande else Control.SIZE_EXPAND_FILL
 	_onglets.custom_minimum_size = Vector2.ZERO
 	_onglets.incrustation = _incrustation if tout_en_un else null
-	_onglets.configurer(nom_role, tout_en_un, _pupitre if pleine else null, _commandes, _sons)
+	_onglets.bande = bande
+	_onglets.configurer(nom_role, tout_en_un, _pupitre if pleine or bande else null, _commandes, _sons)
+	# 0.16.0 : Callables du poste (contrat J9a § 5) : afficheurs, transpondeur AIS, prise de commande.
+	_onglets.envoyer_afficheur = func(instrument: String, marche: bool) -> int:
+		return _client.envoyer_afficheur(_client.navire_conduit, instrument, marche)
+	_onglets.envoyer_ais = func(en_service: Variant, statut: Variant) -> int:
+		return _client.envoyer_ais(_client.navire_conduit, en_service, statut)
+	_onglets.prendre_commande = func() -> int:
+		return _client.prendre_commande(_client.navire_conduit)
+	_placer_bande()
 	var sondeur: Object = _onglets.get("sondeur")
 	if sondeur != null and "seuil_option" in sondeur:
 		sondeur.set("seuil_option", _arguments.seuil_hsq)       # 0.15.1 : tant que l'onglet Sondeur l'a
@@ -1592,6 +1914,8 @@ func _installer_onglets(nom_role: String, tout_en_un: bool, pleine: bool) -> voi
 			return _client.envoyer_marques(_client.navire_conduit, lettres)
 	if _onglets.pilote != null:
 		_onglets.pilote.envoyer = func(reglages: Dictionary) -> int:
+			if spectatrice():
+				return -1                   # 0.16.0 : fenêtre spectatrice, pas aux commandes : rien n'est envoyé
 			return _client.envoyer_pilote(_client.navire_conduit, reglages)
 	if _onglets.signaux != null:
 		_onglets.signaux.cle_son = "actif_" + nom_role
@@ -1612,7 +1936,7 @@ func _installer_onglets(nom_role: String, tout_en_un: bool, pleine: bool) -> voi
 ## J7 : ordre de l'onglet Vue (poste du protocole, degrés ; "" et NAN : inchangés) : envoyé au serveur, qui le relaie
 ## aux fenêtres vue 3D du navire ; dans la tout-en-un, appliqué aussi à sa propre passerelle 3D.
 func _envoyer_vue(poste_vue: String, azimut: float, site: float, champ: float) -> int:
-	if role == Protocole.FENETRE_TOUT_EN_UN:
+	if role_avec_3d(role) and role != Protocole.FENETRE_VUE3D and _passerelle != null:   # tout-en-un, vue_conning
 		if not mode_passerelle:
 			basculer_passerelle(true)
 		appliquer_vue(poste_vue, azimut, site, champ)
@@ -1623,12 +1947,14 @@ func _envoyer_vue(poste_vue: String, azimut: float, site: float, champ: float) -
 
 ## J7 : point de vue appliqué à la passerelle 3D (poste du protocole, degrés ; "" et NAN : inchangés).
 func appliquer_vue(poste_vue: String, azimut: float, site: float, champ: float) -> void:
-	var interne := Passerelle3D.poste_du_protocole(poste_vue)
+	if _passerelle == null:
+		return
+	var interne := PostesVue.poste_du_protocole(poste_vue)
 	if not interne.is_empty():
 		_choisir_poste(interne)
 	if not is_nan(azimut) or not is_nan(site):
-		_passerelle.regler_regard(_passerelle.lacet if is_nan(azimut) else azimut,
-				_passerelle.site if is_nan(site) else site)
+		_passerelle.regler_regard(float(_passerelle.lacet) if is_nan(azimut) else azimut,
+				float(_passerelle.site) if is_nan(site) else site)
 	if not is_nan(champ):
 		_passerelle.regler_champ(champ)
 
@@ -1664,7 +1990,8 @@ func _sur_vue(vue: Protocole.Vue) -> void:
 ## manœuvre de la vue 3D.
 func _sur_son(son: Protocole.Son) -> void:
 	_sons.jouer(son)
-	_passerelle.recevoir_son(son)      # J8 : feu de manœuvre allumé pendant chaque son
+	if _passerelle != null:
+		_passerelle.recevoir_son(son)  # J8 : feu de manœuvre allumé pendant chaque son
 
 
 ## J7 : son de cette fenêtre (réglage local par rôle, user://signaux.cfg) ; défaut : en service pour les fenêtres qui
@@ -1673,7 +2000,7 @@ func _charger_son(nom_role: String) -> void:
 	var defaut := false
 	for partie in Protocole.roles_fenetre(nom_role):
 		defaut = defaut or partie in [Protocole.FENETRE_TOUT_EN_UN, Protocole.FENETRE_VUE3D, Protocole.FENETRE_CONNING,
-				Protocole.FENETRE_SIGNAUX]
+				Protocole.FENETRE_SIGNAUX, Protocole.FENETRE_VUE_CONNING]
 	_sons.actif = defaut
 	var fichier := ConfigFile.new()
 	if fichier.load(OngletSignaux.fichier_reglages) == OK:
@@ -1740,7 +2067,8 @@ func choisir_rendu(nom: String) -> String:
 	Rendu.garder(nom)
 	if Rendu.methode(nom) == RenderingServer.get_current_rendering_method():
 		Rendu.niveau = nom
-		_passerelle.appliquer_rendu()
+		if _passerelle != null:
+			_passerelle.appliquer_rendu()
 		_rafraichir_reglages()
 		_notifier("Rendu de la vue 3D : %s" % Rendu.LIBELLES[nom])
 		return "a_chaud"
@@ -1782,10 +2110,13 @@ func ouvrir_accueil() -> void:
 	if _accueil == null:
 		_accueil = Accueil.new()
 		_accueil.name = "Accueil"
+		_accueil.application = application      # 0.16.0 : seuls les rôles de l'application
 		add_child(_accueil)
 		_accueil.connexion_demandee.connect(_sur_connexion_demandee)
 		_accueil.embarquement_demande.connect(_sur_embarquement)
-		_accueil.rendu_change.connect(func(_niveau: String) -> void: _passerelle.appliquer_rendu())
+		_accueil.rendu_change.connect(func(_niveau: String) -> void:
+			if _passerelle != null:
+				_passerelle.appliquer_rendu())
 	_accueil.ouvrir(_arguments.serveur, _arguments.port_tcp, _arguments.accueil)
 	_accueil.choisir_role(role)
 	if _client.session_etablie():
@@ -1830,9 +2161,17 @@ func _process_accueil() -> void:
 
 # --- Passerelle 3D (J12a) -------------------------------------------------------------------------------
 
-## Vue 3D sous les incrustations de la carte, et mini-carte (seconde carte_2d) dans un cadre en haut à gauche.
+## Vue 3D sous les incrustations de la carte, et mini-carte (seconde carte_2d) dans un cadre en haut à gauche. 0.16.0 :
+## créées à la demande (load : rien de la 3D n'est préchargé par le poste), à la première fenêtre qui les affiche ; ce
+## que le client sait déjà (zone, navires, salle) leur est donné, puis les options de départ (--passerelle, --vue…).
 func _creer_passerelle() -> void:
-	_passerelle = Passerelle3D.new()
+	var script_passerelle := load(CHEMIN_PASSERELLE) as Script if ResourceLoader.exists(CHEMIN_PASSERELLE) else null
+	var script_cadre := load(CHEMIN_CADRE_MINI_CARTE) as Script if ResourceLoader.exists(CHEMIN_CADRE_MINI_CARTE) \
+			else null
+	if script_passerelle == null or script_cadre == null:
+		print("PHILEAS vue 3D absente de %s" % Applications.NOMS[application])
+		return
+	_passerelle = script_passerelle.new()
 	_passerelle.name = "Passerelle3D"
 	_passerelle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_passerelle.visible = false
@@ -1840,7 +2179,7 @@ func _creer_passerelle() -> void:
 	_carte.move_child(_passerelle, 0)
 	# J8 : cadre déplaçable et redimensionnable (vue3d/cadre_mini_carte.gd), place gardée ; la mini-carte y glisse
 	# aussi au bouton gauche (le fond se déplace, la vue 3D ne tourne pas).
-	_cadre_mini = CadreMiniCarte.new()
+	_cadre_mini = script_cadre.new()
 	_cadre_mini.name = "CadreMiniCarte"
 	_cadre_mini.visible = false
 	_carte.add_child(_cadre_mini)
@@ -1849,6 +2188,7 @@ func _creer_passerelle() -> void:
 	_mini_carte.name = "MiniCarte"
 	_mini_carte.clip_contents = true
 	_mini_carte.glisser_gauche = true
+	_mini_carte.etiquettes_navires = true
 	_cadre_mini.porter(_mini_carte)
 	_cadre_mini.bouton_suivre.pressed.connect(func() -> void:
 		if not _mini_carte.est_suivi():
@@ -1862,19 +2202,22 @@ func _creer_passerelle() -> void:
 	_plan_postes.poste_choisi.connect(_choisir_poste)
 	_placer_mini_carte()
 	_carte.resized.connect(_placer_mini_carte)
-	if _arguments.mesure_ips:
-		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-	if _arguments.sans_pupitre:
-		_pupitre.affiche = false          # sans l'enregistrer : le réglage gardé de l'utilisateur ne change pas
-		_pupitre.visible = false
-	if _arguments.pupitre and role_avec_pupitre(role):
-		_pupitre.affiche = true           # sans l'enregistrer (essais)
-		_pupitre.visible = true
+	_mini_carte.regler_touche_suivi(touches.texte_groupe(["suivre"]))
+	_mini_carte.nouvelle_session(_client.navire_conduit)
+	if _client.zone != null:
+		_mini_carte.afficher_zone(_client.zone)
+		_passerelle.afficher_zone(_client.zone)
+	if _client.navires != null:
+		_mini_carte.afficher_navires(_client.navires, _client.navire_conduit)
+		_passerelle.afficher_navires(_client.navires, _client.navire_conduit)
+		_plan_postes.afficher_navire(_client.navires.navire(_client.navire_conduit))
+	if _salle != null:
+		_passerelle.regler_debut(_salle.preparation.debut)
 	if _arguments.passerelle:
 		basculer_passerelle(true)
 	_passerelle.choisir_poste(_arguments.vue)
 	if not is_nan(_arguments.regard) or _arguments.site != 0.0:
-		_passerelle.regler_regard(_arguments.regard if not is_nan(_arguments.regard) else _passerelle.lacet,
+		_passerelle.regler_regard(_arguments.regard if not is_nan(_arguments.regard) else float(_passerelle.lacet),
 				_arguments.site)
 	if _arguments.mini_carte:
 		basculer_mini_carte(true)
@@ -1882,44 +2225,131 @@ func _creer_passerelle() -> void:
 		_passerelle.regler_champ(_arguments.champ)
 
 
-## Passerelle 3D (vrai) ou carte 2D : la carte garde ses incrustations ; son dessin est masqué sous la vue 3D.
+## Passerelle 3D (vrai) ou carte 2D : la carte garde ses incrustations ; son dessin est masqué sous la vue 3D. 0.16.0 :
+## sans vue 3D (Phileas Instruments, rôle sans 3D), la carte reste.
 func basculer_passerelle(passerelle: bool) -> void:
+	if passerelle and _passerelle == null and Applications.avec_3d(application):
+		_creer_passerelle()
+	if _passerelle == null:
+		mode_passerelle = false
+		_carte.regler_dessin(true)
+		return
 	mode_passerelle = passerelle
 	_passerelle.visible = passerelle
 	_carte.regler_dessin(not passerelle)
-	_cadre_mini.visible = passerelle and mini_carte_ouverte
+	basculer_mini_carte(mini_carte_ouverte)
 	_notifier("Passerelle 3D — %s" % _texte_poste() if passerelle else "Carte")
 
 
-## Mini-carte en incrustation sur la passerelle 3D (ouverte : vrai) ; gardée pour le prochain passage en 3D.
+## Mini-carte en incrustation sur la passerelle 3D (ouverte : vrai) ; gardée pour le prochain passage en 3D ; 0.16.0 :
+## affichée dans la tout-en-un seulement (positions de vérité).
 func basculer_mini_carte(ouverte: bool) -> void:
 	mini_carte_ouverte = ouverte
-	_cadre_mini.visible = mode_passerelle and ouverte
+	if _cadre_mini != null:
+		_cadre_mini.visible = mode_passerelle and ouverte and role_avec_mini_carte(role)
 
 
 func _choisir_poste(nom: String) -> void:
+	if _passerelle == null:
+		return
 	_passerelle.choisir_poste(nom)
 	if mode_passerelle:
 		_notifier("Passerelle 3D — " + _texte_poste())
 
 
 func _texte_poste() -> String:
-	return str(Passerelle3D.NOMS_POSTES.get(_passerelle.poste, "timonerie"))
+	if _passerelle == null:
+		return ""
+	return str(PostesVue.NOMS_POSTES.get(_passerelle.poste, "timonerie"))
 
 
 ## Carte que commandent les touches de la carte : la mini-carte sur la passerelle, la carte sinon.
 func _carte_active() -> Carte2D:
-	return _mini_carte if mode_passerelle else _carte
+	return _mini_carte if mode_passerelle and _mini_carte != null else _carte
 
 
 ## Mini-carte : place gardée (J8 ; défaut : 38 % de la largeur et 45 % de la hauteur de la zone de la carte, en haut
 ## à gauche) ; plan des points de vue en bas à gauche.
 func _placer_mini_carte() -> void:
+	if _cadre_mini == null:
+		return
 	_cadre_mini.placer(_carte.size)
 	if _plan_postes != null:
 		_plan_postes.size = PlanPostes.TAILLE
 		_plan_postes.position = Vector2(12.0, _carte.size.y - PlanPostes.TAILLE.y - 60.0)
 		_passerelle.placer_jumelles()
+
+
+# --- Bande d'instruments de vue_conning (0.16.0) ------------------------------------------------------------------
+
+## Bande d'instruments (sous la poignée, en bas de la fenêtre) : le conning à onglets, sur toute la largeur.
+func _creer_bande() -> void:
+	if _bande != null:
+		return
+	_creer_poignee()
+	_bande = HBoxContainer.new()
+	_bande.name = "BandeInstruments"
+	_bande.add_theme_constant_override("separation", 0)
+	_bande.size_flags_vertical = Control.SIZE_FILL
+	get_node("Disposition").add_child(_bande)
+
+
+## Poignée entre la vue 3D et la bande : glisser vers le haut ou le bas règle la hauteur de la bande (gardée).
+func _creer_poignee() -> void:
+	if _poignee != null:
+		return
+	_poignee = Control.new()
+	_poignee.name = "PoigneeBande"
+	_poignee.custom_minimum_size = Vector2(0.0, HAUTEUR_POIGNEE)
+	_poignee.mouse_default_cursor_shape = Control.CURSOR_VSIZE
+	_poignee.mouse_filter = Control.MOUSE_FILTER_STOP
+	_poignee.draw.connect(func() -> void:
+		_poignee.draw_rect(Rect2(Vector2.ZERO, _poignee.size), Habillage.FOND)
+		var milieu := _poignee.size * 0.5
+		_poignee.draw_line(milieu - Vector2(24.0, 0.0), milieu + Vector2(24.0, 0.0), Habillage.BORDURE, 2.0))
+	_poignee.gui_input.connect(_sur_poignee)
+	get_node("Disposition").add_child(_poignee)
+
+
+func _sur_poignee(evenement: InputEvent) -> void:
+	var mouvement := evenement as InputEventMouseMotion
+	if mouvement != null and (mouvement.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+		regler_bande(fraction_bande - mouvement.relative.y / maxf(get_viewport_rect().size.y, 1.0))
+	var bouton := evenement as InputEventMouseButton
+	if bouton != null and bouton.button_index == MOUSE_BUTTON_LEFT and not bouton.pressed:
+		_garder_bande()
+
+
+## Part de la hauteur de la fenêtre prise par la bande d'instruments (bornée).
+func regler_bande(fraction: float) -> void:
+	fraction_bande = clampf(fraction, BANDE_MIN, BANDE_MAX)
+	_placer_bande()
+
+
+## Hauteur de la bande d'instruments (vue_conning) selon la fenêtre.
+func _placer_bande() -> void:
+	if role != Protocole.FENETRE_VUE_CONNING or _bande == null:
+		return
+	var hauteur := roundf(clampf(fraction_bande, BANDE_MIN, BANDE_MAX) * get_viewport_rect().size.y)
+	if _bande.custom_minimum_size.y != hauteur:
+		_bande.custom_minimum_size = Vector2(0.0, hauteur)
+
+
+func _charger_bande() -> void:
+	var fichier := ConfigFile.new()
+	if fichier.load(fichier_bande) == OK:
+		var valeur: Variant = fichier.get_value("bande", "fraction", BANDE_DEFAUT)
+		if typeof(valeur) == TYPE_FLOAT and is_finite(valeur):
+			fraction_bande = clampf(valeur, BANDE_MIN, BANDE_MAX)
+
+
+func _garder_bande() -> void:
+	if not ReglagesLocaux.ecriture_permise():
+		return
+	var fichier := ConfigFile.new()
+	fichier.load(fichier_bande)
+	fichier.set_value("bande", "fraction", fraction_bande)
+	fichier.save(fichier_bande)
 
 
 ## Images par seconde (moyenne et minimum sur une seconde), pour --mesure-ips.

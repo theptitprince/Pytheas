@@ -1,0 +1,32 @@
+{
+ "ais_propre": {},
+ "cibles_ais": {
+  "227146656": {
+   "a": 160,
+   "b": 160,
+   "c": 29,
+   "d": 29,
+   "destination": "CALAIS",
+   "indicatif": "KVLC2",
+   "mmsi": 227146656,
+   "nom": "KVLCC2 ESSAI",
+   "tirant": 20.8,
+   "type_navire": 80
+  }
+ },
+ "cotes_safrans": null,
+ "description": "AIS, autre navire : !AIVDM message 5 en deux phrases (g: groupées)",
+ "mesures": {},
+ "origine": "généré par tests/noyau/test_nmea.py",
+ "phrases_ecartees": 0,
+ "phrases_valides": 2,
+ "tolerances": {},
+ "tolerances_ais": {
+  "cap": 0.0088,
+  "cog": 0.00088,
+  "lat": 8.4e-07,
+  "lon": 8.4e-07,
+  "rot": 1e-06,
+  "sog": 0.026
+ }
+}

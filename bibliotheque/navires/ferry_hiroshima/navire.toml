@@ -483,6 +483,24 @@ N_rphiphi_prime = 0.112
 x_avant = 25.0
 x_arriere = -25.0
 
+[loch]
+# 0.16.0 (J9a) : transducteurs du loch Doppler bi-axe (vitesses longitudinale et transversales avant et arrière). ESTIME,
+# faute du plan d'installation : aux perpendiculaires avant et arrière (±Lpp/2), là où le conning montrait les vitesses
+# transversales depuis la 0.4.0. m depuis le milieu de Lpp, > 0 vers l'avant.
+x_avant = 50.0
+x_arriere = -50.0
+
+[compas]
+# 0.16.0 (J9a) : déviation résiduelle du compas magnétique après compensation, en degrés (> 0 Est), en fonction du cap
+# compas ζ : δ = A + B sin ζ + C cos ζ + D sin 2ζ + E cos 2ζ (coefficients classiques de la déviation). ESTIME, faute
+# de courbe de déviation du navire : valeurs de quelques degrés au plus, de l'ordre de celles d'un compas compensé
+# (déviation résiduelle de 1 à 3°), propres à chaque navire.
+deviation_A = -0.3
+deviation_B = 1.0
+deviation_C = 0.8
+deviation_D = 0.3
+deviation_E = -0.2
+
 [postes_de_vue]
 # J12a : yeux de l'officier sur la passerelle, vue 3D. ESTIME (tout le contenu de cette section et de [silhouette]),
 # mêmes hypothèses que la section [vent] : franc-bord ≈ 6,8 m, superstructures de ≈ 9 m de haut sur ≈ 72 m, de toute la

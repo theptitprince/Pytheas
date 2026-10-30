@@ -1,0 +1,5 @@
+{
+  "description": "0.16.0 : marche doit être un booléen",
+  "trame": "{\"type\":\"afficheur\",\"navire\":\"a\",\"instrument\":\"gps\",\"marche\":1}",
+  "motif": "marche doit être un booléen"
+}

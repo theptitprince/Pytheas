@@ -1,7 +1,8 @@
 # ETDEL © 2026 — écran d'accueil de Phileas (J6a) : adresse du serveur, puis navire et rôle de la fenêtre
 #
-# Ouvert par le poste quand Phileas est lancé sans aucune option (double-clic sur Phileas.exe). Étape 1 : adresse et
-# port TCP du serveur (défaut 127.0.0.1 et le port du protocole ; dernière adresse gardée dans fichier_reglages, sauf
+# Ouvert par le poste quand Phileas est lancé sans aucune option (double-clic sur Phileas-Vue.exe ou
+# Phileas-Instruments.exe). Étape 1 : adresse et port TCP du serveur (défaut 127.0.0.1 et le port du protocole ;
+# dernière adresse gardée dans fichier_reglages, sauf
 # --sans-reglages), bouton « Se connecter ». Étape 2, session établie : navires attribués à une cabine par l'instructeur
 # (salle.cabines, avec le nombre de fenêtres qui les suivent déjà), rôle de la fenêtre (tout-en-un, conning, vue 3D ;
 # ECDIS provisoire depuis la 0.15.1 ; radar : à venir, grisé), bouton « Embarquer ». Sans navire attribué, l'écran le dit et attend la salle
@@ -13,6 +14,11 @@
 # Un refus du serveur (fenêtre tout-en-un exclusive) rouvre cet écran avec le motif en clair (afficher_refus).
 # J8 : niveau de rendu de la vue 3D (compatibilité, standard, élevé ; socle/rendu.gd), gardé ; un changement de moteur
 # de Godot relance Phileas (même écran d'accueil), un changement sans changement de moteur s'applique tout de suite.
+# 0.16.0 (J9a) : deux applications (poste/applications.gd) : l'écran ne propose que les rôles de la sienne (Phileas Vue :
+# vue 3D, vue + conning, et la tout-en-un, outil d'essai ; Phileas Instruments : conning, onglets et instruments, ECDIS
+# provisoire, sans niveau de rendu puisqu'il n'a pas de vue 3D) ; nouveaux rôles vue_conning et instruments (GPS, gyro,
+# compas, loch, anémomètre, clinomètre, AIS, aussi en cases à cocher). Le serveur, le navire et le rôle de l'embarquement
+# sont gardés (choix_garde) : Phileas Vue relancé sans option les reprend sans écran d'accueil (ni clavier ni souris).
 class_name Accueil
 extends Control
 
@@ -21,6 +27,7 @@ const ClientPytheas := preload("res://reseau/client_pytheas.gd")
 const Habillage := preload("res://poste/habillage.gd")
 const ReglagesLocaux := preload("res://socle/reglages_locaux.gd")
 const Rendu := preload("res://socle/rendu.gd")
+const Applications := preload("res://poste/applications.gd")
 
 ## Adresse et port choisis : le poste ouvre la session.
 signal connexion_demandee(adresse: String, port: int)
@@ -33,24 +40,39 @@ signal rendu_change(niveau: String)
 ## l'ECDIS de J18) ; ROLE_ONGLETS : cases à cocher.
 const ROLE_ONGLETS := "onglets"
 const ROLES: Array[Array] = [
-	[Protocole.FENETRE_TOUT_EN_UN, "Tout-en-un (carte, conning, commandes ; F3 : passerelle 3D) — seule sur son navire"],
-	[Protocole.FENETRE_CONNING, "Conning (tous les onglets : conduite, sondeur, feux, signaux, vue, pilote) — conduit"],
-	[Protocole.FENETRE_VUE3D, "Vue 3D (passerelle ; Tab : pupitre) — affichage seul"],
+	[Protocole.FENETRE_VUE3D, "Vue 3D (passerelle) — affichage seul"],
+	[Protocole.FENETRE_VUE_CONNING, "Vue 3D et bande d'instruments (un écran) — conduit"],
+	[Protocole.FENETRE_CONNING, "Conning (tous les onglets : conduite, instruments, feux, signaux, vue) — conduit"],
+	[Protocole.FENETRE_PILOTE, "Pilote automatique"],
 	[Protocole.FENETRE_SONDEUR, "Sondeur"],
+	[Protocole.INSTRUMENT_GPS, "GPS"],
+	[Protocole.INSTRUMENT_GYRO, "Gyrocompas"],
+	[Protocole.INSTRUMENT_MAGNETIQUE, "Compas magnétique"],
+	[Protocole.INSTRUMENT_LOCH, "Loch"],
+	[Protocole.INSTRUMENT_ANEMOMETRE, "Anémomètre"],
+	[Protocole.INSTRUMENT_CLINOMETRE, "Clinomètre"],
+	[Protocole.INSTRUMENT_AIS, "AIS"],
 	[Protocole.FENETRE_FEUX, "Feux de navigation"],
 	[Protocole.FENETRE_SIGNAUX, "Signaux sonores"],
 	[Protocole.FENETRE_VUE, "Vue (pilote la vue 3D du navire)"],
-	[Protocole.FENETRE_PILOTE, "Pilote automatique"],
 	[ROLE_ONGLETS, "Plusieurs onglets dans cette fenêtre (cocher ci-dessous)"],
 	[Protocole.FENETRE_ECDIS, "ECDIS provisoire (carte 2D, navire propre seul) — affichage seul"],
 	[Protocole.FENETRE_RADAR, "Radar (à venir)"],
+	[Protocole.FENETRE_TOUT_EN_UN, "Tout-en-un — OUTIL D'ESSAI (vérité du serveur) — seule sur son navire"],
 ]
 ## Rôles regroupables proposés en cases à cocher (Protocole.FENETRES_ONGLETS).
 const ROLES_COCHES: Array[Array] = [[Protocole.FENETRE_CONNING, "Conning"], [Protocole.FENETRE_SONDEUR, "Sondeur"],
 		[Protocole.FENETRE_FEUX, "Feux"], [Protocole.FENETRE_SIGNAUX, "Signaux"], [Protocole.FENETRE_VUE, "Vue"],
-		[Protocole.FENETRE_PILOTE, "Pilote auto"]]
+		[Protocole.FENETRE_PILOTE, "Pilote auto"], [Protocole.INSTRUMENT_GPS, "GPS"], [Protocole.INSTRUMENT_GYRO, "Gyro"],
+		[Protocole.INSTRUMENT_MAGNETIQUE, "Compas"], [Protocole.INSTRUMENT_LOCH, "Loch"],
+		[Protocole.INSTRUMENT_ANEMOMETRE, "Anémo"], [Protocole.INSTRUMENT_CLINOMETRE, "Clino"],
+		[Protocole.INSTRUMENT_AIS, "AIS"]]
 
 static var fichier_reglages := "user://accueil.cfg"
+
+## 0.16.0 : application de la fenêtre (poste/applications.gd), posée par le poste avant l'ajout à l'arbre : seuls ses
+## rôles sont proposés.
+var application := Applications.COMPLETE
 
 var _adresse: LineEdit
 var _port: SpinBox
@@ -65,6 +87,8 @@ var _ligne_cases: HBoxContainer
 var _bouton_embarquer: Button
 var _navires: Array[String] = []
 var _rendu: OptionButton
+var _proposes: Array[Array] = []      # 0.16.0 : rôles de ROLES admis par l'application, dans l'ordre
+var _coches: Array[Array] = []        # 0.16.0 : rôles de ROLES_COCHES admis par l'application
 
 
 func _ready() -> void:
@@ -86,7 +110,7 @@ func _ready() -> void:
 	colonne.add_theme_constant_override("separation", 10)
 	cadre.add_child(colonne)
 	var titre := Label.new()
-	titre.text = "Phileas — cabine élève"
+	titre.text = "%s — cabine élève" % Applications.NOMS[application]
 	titre.add_theme_font_size_override("font_size", 22)
 	colonne.add_child(titre)
 	var aide := Label.new()
@@ -116,6 +140,7 @@ func _ready() -> void:
 	colonne.add_child(_statut)
 	# J8 : niveau de rendu de la vue 3D.
 	var ligne_rendu := HBoxContainer.new()
+	ligne_rendu.visible = Applications.avec_3d(application)      # 0.16.0 : Phileas Instruments n'a pas de vue 3D
 	colonne.add_child(ligne_rendu)
 	var titre_rendu := Label.new()
 	titre_rendu.text = "Rendu de la vue 3D :"
@@ -144,14 +169,24 @@ func _ready() -> void:
 	titre_role.text = "Rôle de cette fenêtre :"
 	_etape_navire.add_child(titre_role)
 	_roles = OptionButton.new()
-	for i in ROLES.size():
-		_roles.add_item(ROLES[i][1], i)
-		_roles.set_item_disabled(i, ROLES[i][0] == Protocole.FENETRE_RADAR)
+	_coches.clear()
+	for role_coche: Array in ROLES_COCHES:
+		if Applications.role_admis(str(role_coche[0]), application):
+			_coches.append(role_coche)
+	_proposes.clear()
+	for role_propose: Array in ROLES:
+		var nom := str(role_propose[0])
+		if (nom == ROLE_ONGLETS and _coches.size() > 1) or (nom != ROLE_ONGLETS
+				and Applications.role_admis(nom, application)):
+			_proposes.append(role_propose)
+	for i in _proposes.size():
+		_roles.add_item(_proposes[i][1], i)
+		_roles.set_item_disabled(i, _proposes[i][0] == Protocole.FENETRE_RADAR)
 	_roles.item_selected.connect(func(_i: int) -> void: _rafraichir_bouton())
 	_etape_navire.add_child(_roles)
 	_ligne_cases = HBoxContainer.new()
 	_ligne_cases.add_theme_constant_override("separation", 12)
-	for role_coche: Array in ROLES_COCHES:
+	for role_coche: Array in _coches:
 		var case := CheckBox.new()
 		case.text = str(role_coche[1])
 		case.toggled.connect(func(_coche: bool) -> void: _rafraichir_bouton())
@@ -240,13 +275,15 @@ func navire_choisi() -> String:
 
 ## Rôle choisi ; « plusieurs onglets » : les rôles cochés, séparés par Protocole.SEPARATEUR_FENETRES ("" : aucun).
 func role_choisi() -> String:
-	var role := str(ROLES[maxi(_roles.selected, 0)][0])
+	if _proposes.is_empty():
+		return ""
+	var role := str(_proposes[maxi(_roles.selected, 0)][0])
 	if role != ROLE_ONGLETS:
 		return role
 	var coches := PackedStringArray()
 	for i in _cases.size():
 		if _cases[i].button_pressed:
-			coches.append(str(ROLES_COCHES[i][0]))
+			coches.append(str(_coches[i][0]))
 	return Protocole.SEPARATEUR_FENETRES.join(coches)
 
 
@@ -254,11 +291,11 @@ func role_choisi() -> String:
 func choisir_role(nom: String) -> void:
 	var roles := Protocole.roles_fenetre(nom)
 	var cible := nom if roles.size() <= 1 else ROLE_ONGLETS
-	for i in ROLES.size():
-		if ROLES[i][0] == cible:
+	for i in _proposes.size():
+		if _proposes[i][0] == cible:
 			_roles.select(i)
 	for i in _cases.size():
-		_cases[i].button_pressed = roles.size() > 1 and roles.has(str(ROLES_COCHES[i][0]))
+		_cases[i].button_pressed = roles.size() > 1 and roles.has(str(_coches[i][0]))
 	_rafraichir_bouton()
 
 
@@ -299,11 +336,42 @@ func _embarquer() -> void:
 	if navire.is_empty():
 		return
 	_refus.visible = false
+	if application != Applications.COMPLETE:       # seul un exécutable exporté (Phileas Vue) le reprend
+		garder_choix(_adresse.text.strip_edges(), int(_port.value), navire, role_choisi())
 	embarquement_demande.emit(navire, role_choisi())
+
+
+## 0.16.0 : serveur, navire et rôle de l'embarquement, gardés (sauf --sans-reglages) pour la relance de Phileas Vue
+## sans option.
+static func garder_choix(adresse: String, port: int, navire: String, role: String) -> void:
+	if not ReglagesLocaux.ecriture_permise() or adresse.is_empty():
+		return
+	var fichier := ConfigFile.new()
+	fichier.load(fichier_reglages)
+	fichier.set_value("serveur", "adresse", adresse)
+	fichier.set_value("serveur", "port_tcp", port)
+	fichier.set_value("cabine", "navire", navire)
+	fichier.set_value("cabine", "role", role)
+	fichier.save(fichier_reglages)
+
+
+## 0.16.0 : dernier embarquement gardé {"adresse", "port_tcp", "navire", "role"} ; {} s'il n'y en a pas, ou si le rôle
+## n'est pas admis par `application_choix`.
+static func choix_garde(application_choix: String) -> Dictionary:
+	var fichier := ConfigFile.new()
+	if fichier.load(fichier_reglages) != OK or not fichier.has_section_key("cabine", "role"):
+		return {}
+	var choix := {"adresse": str(fichier.get_value("serveur", "adresse", "")),
+			"port_tcp": int(fichier.get_value("serveur", "port_tcp", Protocole.PORT_TCP_DEFAUT)),
+			"navire": str(fichier.get_value("cabine", "navire", "")), "role": str(fichier.get_value("cabine", "role", ""))}
+	if str(choix["adresse"]).is_empty() or not Applications.role_admis(str(choix["role"]), application_choix):
+		return {}
+	return choix
 
 
 func _rafraichir_bouton() -> void:
 	if _ligne_cases != null and _roles != null:
-		_ligne_cases.visible = str(ROLES[maxi(_roles.selected, 0)][0]) == ROLE_ONGLETS
+		_ligne_cases.visible = not _proposes.is_empty() \
+				and str(_proposes[maxi(_roles.selected, 0)][0]) == ROLE_ONGLETS
 	if _bouton_embarquer != null:
 		_bouton_embarquer.disabled = navire_choisi().is_empty() or role_choisi().is_empty()

@@ -1,0 +1,29 @@
+{
+ "ais_propre": {},
+ "cibles_ais": {},
+ "cotes_safrans": null,
+ "description": "première ligne : bloc d'étiquette à somme fausse ; deuxième : phrase à somme fausse ; seule la troisième (cap 030) est lue",
+ "mesures": {
+  "gyro": {
+   "cap": 0.5235987755982988,
+   "rot": null
+  }
+ },
+ "origine": "généré par tests/noyau/test_nmea.py",
+ "phrases_ecartees": 2,
+ "phrases_valides": 1,
+ "tolerances": {
+  "gyro": {
+   "cap": 9e-05,
+   "rot": 1.5e-06
+  }
+ },
+ "tolerances_ais": {
+  "cap": 0.0088,
+  "cog": 0.00088,
+  "lat": 8.4e-07,
+  "lon": 8.4e-07,
+  "rot": 1e-06,
+  "sog": 0.026
+ }
+}

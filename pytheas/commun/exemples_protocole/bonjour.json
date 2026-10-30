@@ -6,6 +6,8 @@
     "client": "phileas",
     "fenetre": "tout_en_un",
     "navire": null,
+    "numero": 1.0,
+    "poste": "",
     "protocole": 1.0,
     "role": "cabine",
     "type": "bonjour",

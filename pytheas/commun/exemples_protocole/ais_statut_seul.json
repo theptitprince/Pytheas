@@ -1,0 +1,11 @@
+{
+  "description": "0.16.0 : statut de navigation seul (en service inchangé)",
+  "trame": "{\"type\":\"ais\",\"navire\":\"eflexer\",\"statut\":1}",
+  "lu": {
+    "en_service": null,
+    "id": null,
+    "navire": "eflexer",
+    "statut": 1.0,
+    "type": "ais"
+  }
+}

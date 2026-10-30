@@ -1,4 +1,4 @@
-﻿# ETDEL © 2026 — construction en deux dossiers : dist\Pytheas (serveur, instructeur) et dist\Phileas (cabine)
+﻿# ETDEL © 2026 — construction en deux dossiers : dist\Pytheas (serveur, instructeur) et dist\Phileas (cabines)
 #
 # Lancé par construire.bat (double-clic), ou directement, depuis n'importe quel dossier :
 #   powershell -NoProfile -ExecutionPolicy Bypass -File installation\construire.ps1 [-SansFiches]
@@ -15,10 +15,18 @@
 #   bibliotheque\                navires, scénarios et zone.toml de chaque zone (jamais paquet\ : données tierces)
 #   config_locale.exemple.toml   à copier en config_locale.toml pour régler ce poste
 #   fiches\                      fiches PDF de manœuvre des navires joués (J5b), sauf avec -SansFiches
-# dist\Phileas\ : la cabine élève seule (un PC par cabine, ou le même PC)
-#   Phileas.exe                  cabine exportée par Godot (préréglage « Windows Desktop ») : écran d'accueil (adresse du
-#                                serveur, navire, rôle de la fenêtre) ou options --serveur, --navire, --role
-#   LISEZMOI.txt                 lancement et options de la cabine
+# dist\Phileas\ : les cabines élèves seules (0.16.0 : deux applications du même projet Godot ; plusieurs PC par cabine,
+# ou le même PC) :
+#   Phileas-Vue.exe              vue 3D (préréglage « Windows Desktop », fonction « vue ») : rôles vue3d et vue_conning
+#                                (vue 3D et bande d'instruments sur un écran), et la tout-en-un, outil d'essai ; plein
+#                                écran d'office, lançable plusieurs fois sur plusieurs PC
+#   Phileas-Instruments.exe      conning, onglets, instruments et ECDIS provisoire, sans aucune 3D (préréglage « Phileas
+#                                Instruments », fonction « instruments »)
+#                                Les deux : écran d'accueil (adresse du serveur, navire, rôle de la fenêtre) ou options
+#                                --serveur, --navire, --role, --poste, --numero
+#   LISEZMOI.txt                 lancement et options des cabines
+# 0.16.0 : plus de Phileas.exe (la cabine d'essai du lanceur, --cabine, est la tout-en-un de Phileas-Vue.exe) ; un
+# Phileas.exe d'une construction antérieure disparaît avec l'ancien dossier dist\Phileas.
 # Les deux exportations Godot demandent ses modèles d'export de la même version ; sans eux, seul dist\Pytheas\ est
 # construit, sans son poste instructeur (le bilan dit comment y remédier).
 # PyInstaller recrée dist\Pytheas\ à chaque construction ; un config_locale.toml et un dossier enregistrements\
@@ -38,17 +46,17 @@
 #      GODOT_PYTHEAS, « godot » du PATH) ; installation\export_presets.modele.cfg est copié en
 #      phileas\export_presets.cfg, puis godot --headless --path phileas --import (première importation des
 #      ressources), puis godot --headless --path phileas --export-debug "Pytheas Instructeur"
-#      dist\Pytheas\Pytheas-Instructeur.exe, et --export-debug "Windows Desktop" dist\Phileas\Phileas.exe
-#      (dist\Phileas\ vidé avant).
+#      dist\Pytheas\Pytheas-Instructeur.exe, --export-debug "Windows Desktop" dist\Phileas\Phileas-Vue.exe et
+#      --export-debug "Phileas Instruments" dist\Phileas\Phileas-Instruments.exe (dist\Phileas\ vidé avant).
 #      Export de débogage, pas de publication : seul le modèle de débogage signale les erreurs de script GDScript
 #      (SCRIPT ERROR et pile d'appels sur la sortie d'erreur, donc dans poste.log par le lanceur, et dans
 #      user://logs/godot.log) et interrompt la fonction fautive ; le modèle de publication les tait toutes et
 #      continue en silence (vérifié sur Godot 4.7.2 avec une erreur volontaire, revue de la fin de J1b). Toujours
 #      sans console (préréglage : debug/export_console_wrapper=0).
-#      Sans Godot ou sans ses modèles d'export, Phileas.exe n'est pas construit et le bilan dit comment y remédier.
+#      Sans Godot ou sans ses modèles d'export, les cabines ne sont pas construites et le bilan dit comment y remédier.
 #
-# Code de sortie : 0 si Pytheas.exe est construit, les fiches produites (sauf -SansFiches) et que Phileas.exe l'est
-# aussi, ou que son absence est expliquée (Godot ou modèles d'export absents) ; 1 en cas d'échec.
+# Code de sortie : 0 si Pytheas.exe est construit, les fiches produites (sauf -SansFiches) et que les deux cabines le
+# sont aussi, ou que leur absence est expliquée (Godot ou modèles d'export absents) ; 1 en cas d'échec.
 # Fichier en UTF-8 avec BOM : Windows PowerShell 5.1 lirait sinon mal les accents.
 
 param([switch]$SansFiches)
@@ -63,7 +71,8 @@ $sortie = Join-Path $dist 'Pytheas'
 $pytheasExe = Join-Path $sortie 'Pytheas.exe'
 $phileas = Join-Path $racine 'phileas'
 $sortiePhileas = Join-Path $dist 'Phileas'
-$phileasExe = Join-Path $sortiePhileas 'Phileas.exe'
+$phileasExe = Join-Path $sortiePhileas 'Phileas-Vue.exe'
+$instrumentsExe = Join-Path $sortiePhileas 'Phileas-Instruments.exe'
 $instructeurExe = Join-Path $sortie 'Pytheas-Instructeur.exe'
 $entree = Join-Path $PSScriptRoot 'pytheas_exe.py'
 $modelePreset = Join-Path $PSScriptRoot 'export_presets.modele.cfg'
@@ -154,7 +163,8 @@ function ExporterGodot([string]$godot, [string]$preset, [string]$cible) {
 }
 
 function ExporterPhileas {
-    # Exporte Pytheas-Instructeur.exe (dist\Pytheas) et Phileas.exe (dist\Phileas). Rend @{ Etat = texte du bilan ;
+    # Exporte Pytheas-Instructeur.exe (dist\Pytheas), Phileas-Vue.exe et Phileas-Instruments.exe (dist\Phileas). Rend
+    # @{ Etat = texte du bilan ;
     # Echec = $true si l'export a été tenté et a échoué }. Godot ou modèles d'export absents : pas d'échec, l'état dit
     # comment y remédier.
     Write-Host "Recherche de Godot, comme le lanceur..."
@@ -188,13 +198,17 @@ function ExporterPhileas {
     }
     $motif = ExporterGodot $godot 'Pytheas Instructeur' $instructeurExe
     if ($motif) { return @{ Echec = $true; Etat = "poste instructeur : $motif" } }
-    # dist\Phileas : recréé à chaque construction (une cabine autonome, rien d'autre que son exécutable et sa notice).
+    # dist\Phileas : recréé à chaque construction (les cabines autonomes, rien d'autre que leurs exécutables et la
+    # notice ; un Phileas.exe d'avant la 0.16.0 disparaît).
     if (Test-Path -LiteralPath $sortiePhileas) { Remove-Item -LiteralPath $sortiePhileas -Recurse -Force }
     New-Item -ItemType Directory -Force -Path $sortiePhileas | Out-Null
+    # Phileas Vue : préréglage « Windows Desktop » (fonction « vue ») ; Phileas Instruments : sans aucune 3D.
     $motif = ExporterGodot $godot 'Windows Desktop' $phileasExe
-    if ($motif) { return @{ Echec = $true; Etat = "cabine : $motif" } }
+    if ($motif) { return @{ Echec = $true; Etat = "Phileas Vue : $motif" } }
+    $motif = ExporterGodot $godot 'Phileas Instruments' $instrumentsExe
+    if ($motif) { return @{ Echec = $true; Etat = "Phileas Instruments : $motif" } }
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'LISEZMOI_PHILEAS.txt') -Destination (Join-Path $sortiePhileas 'LISEZMOI.txt') -Force
-    return @{ Echec = $false; Etat = "construits : $instructeurExe et $phileasExe" }
+    return @{ Echec = $false; Etat = "construits : $instructeurExe, $phileasExe et $instrumentsExe" }
 }
 
 Write-Host "=== Pytheas : construction des exécutables ===`n"
@@ -279,8 +293,8 @@ try {
         }
     }
 
-    # --- 5. Phileas.exe -----------------------------------------------------------------------
-    Write-Host "`nExport du poste instructeur et de la cabine Phileas..."
+    # --- 5. Pytheas-Instructeur.exe, Phileas-Vue.exe, Phileas-Instruments.exe ---------------
+    Write-Host "`nExport du poste instructeur et des cabines Phileas Vue et Phileas Instruments..."
     $phileasResultat = ExporterPhileas
 
     Write-Host "`n=== Bilan ==="
@@ -290,7 +304,8 @@ try {
     Write-Host "  Godot        : $($phileasResultat.Etat)"
     Write-Host "`nDeux dossiers autonomes, à copier tels quels :"
     Write-Host "  $sortie : serveur et poste instructeur ; lancer Pytheas.exe (le serveur ouvre le poste instructeur)."
-    Write-Host "  $sortiePhileas : cabine élève ; lancer Phileas.exe (sur ce PC ou un autre), qui se connecte au serveur."
+    Write-Host "  $sortiePhileas : cabines élèves ; lancer Phileas-Vue.exe (vue 3D) et Phileas-Instruments.exe (conning,"
+    Write-Host "    instruments, ECDIS provisoire), sur ce PC ou d'autres, qui se connectent au serveur."
     if (-not (Test-Path -LiteralPath $instructeurExe -PathType Leaf)) {
         Write-Host "Sans Pytheas-Instructeur.exe, Pytheas.exe ne lance que le serveur seul : Pytheas.exe --sans-instructeur."
     }

@@ -117,6 +117,24 @@ Noté tout de suite, sans attendre le pas suivant : l'exercice peut être en pau
 aussitôt. Aucun effet sur la physique ni sur les états : une fenêtre tient une alarme pour acquittée si le pas de son
 acquittement n'est pas antérieur au début de l'occurrence qu'elle voit (une alarme qui cesse puis revient après
 l'acquittement est une nouvelle alarme, à acquitter).
+0.16.0 (J9a) :
+- Réglages des cabines sans effet sur la physique, notés aussitôt et journalisés avec le pas en cours, comme les
+  acquittements (l'exercice peut être en pause ; le rejeu les redépose avant ce pas) : afficheurs éteints de chaque
+  navire (`regler_afficheur`, interrupteur d'un instrument : un afficheur éteint ne coupe pas le capteur) et
+  transpondeur AIS (`regler_ais` : en service, statut de navigation), dans `reglages_cabines` (navire → {"afficheurs_
+  eteints": [...], "ais": {...}}) et `journal_reglages` (pas, navire, clé, valeur).
+- Heure d'éclairage (deux horloges, ETDEL du 29/10/2026) : `eclairage` = décalage (s) de l'heure d'éclairage sur
+  l'heure de l'exercice (début + temps écoulé), durée de la transition (s, faite par les vues) et numéro du changement ;
+  `regler_eclairage` (instructeur, à tout moment) le note aussitôt et le journalise (`journal_eclairage`). Aucun effet
+  sur la physique, les marées ni l'heure UTC du GPS (qui suivent l'heure de l'exercice).
+- Réglage d'environnement accepté au pas 0 d'un exercice lancé en pause (`sans_rampe_au_depart`, posé par la salle :
+  avant le déclenchement du temps, les réglages de l'instructeur sont des conditions initiales) : sans rampe.
+- Pilote automatique : loi du pilote des navires neufs (`loi_pilote` ; le rejeu d'une session antérieure pose
+  `pilote.LOI_0151`) ; source du cap (gyrocompas ou compas magnétique : `mesures_pilote(source=…)`, cap compas tiré
+  de la déclinaison de la zone et de la déviation du navire, `magnetisme`, posés par l'exercice) ; au changement de
+  source, `regler` reçoit les mesures de la nouvelle source (reprise sans à-coup).
+- `apercu_en_attente` compte aussi les ordres déposés (exercice lancé en pause : les cabines règlent leurs commandes,
+  qui prennent effet au déclenchement du temps, et les voient aussitôt) et, au pas 0, l'environnement déposé.
 Trafic et vectorisation multi-navires viendront avec leurs jalons.
 """
 
@@ -128,7 +146,9 @@ import threading
 from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping
 
-from pytheas.commun.protocole import COMMANDE_CHOIX_PROPULSEURS, COMMANDE_EN_SERVICE, PREFIXE_BARRE, angle_0_2pi
+from pytheas.commun.protocole import (
+    COMMANDE_CHOIX_PROPULSEURS, COMMANDE_EN_SERVICE, PREFIXE_BARRE, TRANSITION_ECLAIRAGE_DEFAUT, angle_0_2pi,
+)
 from pytheas.commun.types import Commandes, EnvironnementLocal, EtatNavire, ReglagesEnvironnement
 from pytheas.serveur.commandes import (
     developper, familles_modele, ordres_a_zero, ordres_initiaux_propulseurs, regle_service_propulseurs,
@@ -137,9 +157,10 @@ from pytheas.serveur.commandes import (
 from pytheas.serveur.feux_navire import appliquer_feux
 from pytheas.serveur.integrateur import ModeleNavire, pas_rk4
 from pytheas.serveur.pilote import (
-    MODE_PILOTE_MANUEL, Mesures, ParametresPilote, pas_pilote, pilote_initial, regler as regler_pilote_etat,
-    reprendre_manuel,
+    LOI_PILOTE, MODE_PILOTE_MANUEL, SOURCE_MAGNETIQUE, Mesures, ParametresPilote, pas_pilote, pilote_initial,
+    regler as regler_pilote_etat, reprendre_manuel, source as source_pilote,
 )
+from pytheas.serveur.capteurs import cap_compas
 
 PAS_NOMINAL = 0.02  # s : pas fixe de 20 ms (§ 4.8)
 # s de temps simulé : durée de la rampe d'un réglage d'environnement accepté (choix d'ETDEL du 27/10/2026).
@@ -354,6 +375,21 @@ class Monde:
     # 0.15.2 : acquittements des alarmes (navire → {alarme : pas}) et leur journal (pas, navire, alarme).
     acquittements: dict[str, dict[str, int]] = field(default_factory=dict)
     journal_acquittements: list[tuple[int, str, str]] = field(default_factory=list)
+    # 0.16.0 : réglages des cabines sans effet physique (afficheurs éteints, AIS) et leur journal (pas, navire, clé,
+    # valeur) ; heure d'éclairage (décalage sur l'heure de l'exercice, s ; transition, s ; numéro du changement) et son
+    # journal (pas, décalage, transition) ; loi des pilotes neufs ; magnétisme de chaque navire (déclinaison de la
+    # zone, rad ; coefficients de déviation A à E du navire, rad), posé par l'exercice (absent : 0).
+    reglages_cabines: dict[str, dict[str, Any]] = field(default_factory=dict)
+    journal_reglages: list[tuple[int, str, str, Any]] = field(default_factory=list)
+    eclairage: dict[str, float] = field(default_factory=lambda: {
+        "decalage": 0.0, "transition": TRANSITION_ECLAIRAGE_DEFAUT, "changement": 0})
+    journal_eclairage: list[tuple[int, float, float]] = field(default_factory=list)
+    loi_pilote: int = LOI_PILOTE
+    # 0.16.0 : réglage d'environnement accepté au pas 0 appliqué sans rampe (condition initiale) : posé par la salle
+    # pour un exercice lancé en pause par le poste instructeur (temps pas encore déclenché) et par le rejeu d'une telle
+    # session (session.json « pause ») ; faux sinon (rampe dès le pas 0, comme jusqu'à la 0.15.2).
+    sans_rampe_au_depart: bool = False
+    magnetisme: dict[str, tuple[float, tuple[float, ...]]] = field(default_factory=dict)
     _pilote_en_attente: list[tuple[str, dict]] = field(default_factory=list, repr=False)
     _cabines_en_attente: list[dict] = field(default_factory=list, repr=False)
     _en_attente: list[tuple[str, dict]] = field(default_factory=list, repr=False)
@@ -501,20 +537,93 @@ class Monde:
             self._pilote_en_attente.append((navire, dict(reglage)))
 
     def pilote(self, navire: str) -> dict:
-        """0.15.1 : état du pilote du navire (manuel, réglages par défaut, tant qu'aucun réglage n'a été donné)."""
+        """0.15.1 : état du pilote du navire (manuel, réglages par défaut, tant qu'aucun réglage n'a été donné) ;
+        0.16.0 : un pilote jamais réglé suit la loi `loi_pilote` (celle de la 0.15.x au rejeu d'une session
+        antérieure)."""
         etat = self.etats[navire].discrets.get("pilote")
-        return dict(etat) if etat is not None else pilote_initial(self.parametres_pilote[navire])
+        return dict(etat) if etat is not None else pilote_initial(self.parametres_pilote[navire], self.loi_pilote)
 
-    def mesures_pilote(self, navire: str, etat: EtatNavire | None = None) -> Mesures:
+    def mesures_pilote(self, navire: str, etat: EtatNavire | None = None, source: str | None = None) -> Mesures:
         """0.15.1 : mesures du pilote sur l'état `etat` (par défaut l'état courant) : cap vrai (cap grille + γ), r, u,
-        barre réelle moyenne des safrans."""
+        barre réelle moyenne des safrans. 0.16.0 : cap de la source `source` (par défaut celle du pilote du navire) :
+        gyrocompas (cap vrai) ou compas magnétique (cap compas : cap vrai − déclinaison − déviation, comme le capteur
+        du compas, `capteurs.cap_compas`)."""
         etat = self.etats[navire] if etat is None else etat
         n, e, psi_g = float(etat.eta[0]), float(etat.eta[1]), float(etat.eta[5])
         gamma = 0.0 if self.convergence is None else float(self.convergence(n, e))
         variables = self.modeles[navire].variables
         barres = [float(etat.actionneurs[i]) for i, nom in enumerate(variables) if nom.startswith("barre_reelle_")]
         barre = sum(barres) / len(barres) if barres else 0.0
-        return Mesures(angle_0_2pi(psi_g + gamma), float(etat.nu[5]), float(etat.nu[0]), barre)
+        cap = angle_0_2pi(psi_g + gamma)
+        if source is None:
+            pilote = etat.discrets.get("pilote")
+            source = source_pilote(pilote) if pilote is not None else None
+        if source == SOURCE_MAGNETIQUE:
+            declinaison, deviation = self.magnetisme.get(navire, (0.0, (0.0,) * 5))
+            cap = angle_0_2pi(cap_compas(angle_0_2pi(cap - declinaison), deviation)[0])
+        return Mesures(cap, float(etat.nu[5]), float(etat.nu[0]), barre)
+
+    # --- 0.16.0 : réglages des cabines et heure d'éclairage (sans effet physique) ----------------------
+    def regler_afficheur(self, navire: str, instrument: str, marche: bool) -> int:
+        """0.16.0 : interrupteur de l'afficheur `instrument` du navire (éteint : écran noir, pas d'alarme ; le capteur
+        continue de mesurer), noté aussitôt et journalisé avec le pas en cours ; rend ce pas. KeyError pour un navire
+        inconnu."""
+        if navire not in self.modeles:
+            raise KeyError(f"navire inconnu : {navire}")
+        with self._verrou_environnement:
+            reglages = dict(self.reglages_cabines.get(navire, {}))
+            eteints = [nom for nom in reglages.get("afficheurs_eteints", []) if nom != instrument]
+            if not marche:
+                eteints.append(str(instrument))
+            reglages["afficheurs_eteints"] = sorted(eteints)
+            return self._noter_reglage(navire, "afficheurs_eteints", reglages)
+
+    def regler_ais(self, navire: str, en_service: bool | None, statut: int | None) -> int:
+        """0.16.0 : transpondeur AIS du navire (en service ou non, statut de navigation ; None : inchangé), noté
+        aussitôt et journalisé avec le pas en cours ; rend ce pas. KeyError pour un navire inconnu."""
+        if navire not in self.modeles:
+            raise KeyError(f"navire inconnu : {navire}")
+        with self._verrou_environnement:
+            reglages = dict(self.reglages_cabines.get(navire, {}))
+            ais = dict(reglages.get("ais", {"en_service": True, "statut": 0}))
+            if en_service is not None:
+                ais["en_service"] = bool(en_service)
+            if statut is not None:
+                ais["statut"] = int(statut)
+            reglages["ais"] = ais
+            return self._noter_reglage(navire, "ais", reglages)
+
+    def _noter_reglage(self, navire: str, cle: str, reglages: dict[str, Any]) -> int:
+        """Réglages de cabine du navire remplacés d'un bloc (lecteurs d'autres threads) et journalisés (verrou tenu)."""
+        pas = int(self.numero_pas)
+        self.reglages_cabines = {**self.reglages_cabines, navire: reglages}
+        self.journal_reglages.append((pas, navire, cle, copy.deepcopy(reglages[cle])))
+        return pas
+
+    def poser_reglage(self, navire: str, cle: str, valeur: Any) -> int:
+        """0.16.0 : réglage de cabine journalisé redéposé tel quel (rejeu) ; rend le pas en cours."""
+        if navire not in self.modeles:
+            raise KeyError(f"navire inconnu : {navire}")
+        with self._verrou_environnement:
+            reglages = dict(self.reglages_cabines.get(navire, {}))
+            reglages[str(cle)] = copy.deepcopy(valeur)
+            return self._noter_reglage(navire, str(cle), reglages)
+
+    def reglage_cabine(self, navire: str, cle: str, defaut: Any = None) -> Any:
+        """0.16.0 : réglage de cabine du navire (« afficheurs_eteints », « ais »), `defaut` s'il n'a pas été donné."""
+        return copy.deepcopy(self.reglages_cabines.get(navire, {}).get(cle, defaut))
+
+    def regler_eclairage(self, decalage: float, transition: float) -> int:
+        """0.16.0 : heure d'éclairage = heure de l'exercice + `decalage` s (0 : retour à l'heure de l'exercice), atteinte
+        par les vues en `transition` s ; notée aussitôt et journalisée avec le pas en cours ; rend ce pas."""
+        if not (math.isfinite(decalage) and math.isfinite(transition) and transition >= 0.0):
+            raise ValueError(f"éclairage : décalage {decalage!r} ou transition {transition!r} invalides")
+        with self._verrou_environnement:
+            pas = int(self.numero_pas)
+            self.eclairage = {"decalage": float(decalage), "transition": float(transition),
+                              "changement": int(self.eclairage.get("changement", 0)) + 1}
+            self.journal_eclairage.append((pas, float(decalage), float(transition)))
+        return pas
 
     def _ecrire_discret(self, navire: str, cle: str, valeur: Any) -> None:
         """Un état discret du navire remplacé (None : retiré), dans un nouvel EtatNavire."""
@@ -566,6 +675,13 @@ class Monde:
     def _accepter_environnement(self, cible: ReglagesEnvironnement, pas: int) -> None:
         """Réglage accepté au début du pas `pas` : nouvelle cible ; rampe du vent (du courant) qui repart de la
         valeur effective à ce pas si sa cible change, inchangée sinon ; pas de rampe si l'effectif est déjà la cible."""
+        if pas == 0 and self.sans_rampe_au_depart:
+            # 0.16.0 : au pas 0 (exercice lancé en pause, avant le déclenchement du temps), un réglage est une condition
+            # initiale : appliqué tel quel, sans rampe.
+            self.reglages_environnement = cible
+            self.rampe_vent = self.rampe_courant = self.rampe_visibilite = None
+            self.rampe_nuages = self.rampe_pluie = None
+            return
         en_vigueur = self.reglages_environnement
         effectifs = self.environnement_effectif(pas)
         for grandeur, lire in (("vent", _vent), ("courant", _courant)):
@@ -638,7 +754,10 @@ class Monde:
             self._ecrire_discret(navire, "marques", hissees or None)
             self.journal_marques.append((self.numero_pas, navire, hissees))
         for navire, reglage in pilotes:              # 0.15.1 : réglages du pilote automatique
-            nouveau = regler_pilote_etat(self.pilote(navire), reglage, self.mesures_pilote(navire))
+            # 0.16.0 : mesures de la source du cap retenue après ce réglage (reprise sans à-coup au changement).
+            actuel = self.pilote(navire)
+            source_apres = reglage.get("source", source_pilote(actuel))
+            nouveau = regler_pilote_etat(actuel, reglage, self.mesures_pilote(navire, source=source_apres))
             self._ecrire_discret(navire, "pilote", nouveau)
             self.journal_pilote.append((self.numero_pas, navire, dict(reglage)))
         for navire, ordres in self._en_attente:
@@ -724,6 +843,8 @@ class Monde:
             marques_en_attente = list(self._marques_en_attente)
             pilote_en_attente = copy.deepcopy(self._pilote_en_attente)
         return {
+            "reglages_cabines": copy.deepcopy(self.reglages_cabines),         # 0.16.0
+            "eclairage": dict(self.eclairage),
             "acquittements": copy.deepcopy(self.acquittements),
             "liberations_en_attente": liberations_en_attente,
             "deplacements_en_attente": deplacements_en_attente,
@@ -764,6 +885,11 @@ class Monde:
         self.journal_feux = [entree for entree in self.journal_feux if entree[0] < self.numero_pas]
         self.journal_marques = [entree for entree in self.journal_marques if entree[0] < self.numero_pas]
         self.acquittements = copy.deepcopy(instantane.get("acquittements", {}))
+        self.reglages_cabines = copy.deepcopy(instantane.get("reglages_cabines", {}))          # 0.16.0
+        self.journal_reglages = [entree for entree in self.journal_reglages if entree[0] < self.numero_pas]
+        if "eclairage" in instantane:
+            self.eclairage = dict(instantane["eclairage"])
+        self.journal_eclairage = [entree for entree in self.journal_eclairage if entree[0] < self.numero_pas]
         self.journal_acquittements = [entree for entree in self.journal_acquittements if entree[0] < self.numero_pas]
         self.journal_pilote = [entree for entree in self.journal_pilote if entree[0] < self.numero_pas]
         self.journal_cabines = [entree for entree in self.journal_cabines if entree[0] < self.numero_pas]

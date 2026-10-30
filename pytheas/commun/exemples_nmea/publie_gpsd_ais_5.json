@@ -1,0 +1,32 @@
+{
+ "ais_propre": {},
+ "cibles_ais": {
+  "369190000": {
+   "a": 90,
+   "b": 90,
+   "c": 10,
+   "d": 10,
+   "destination": "SEATTLE",
+   "indicatif": "WDA9674",
+   "mmsi": 369190000,
+   "nom": "MT.MITCHELL",
+   "tirant": 6.0,
+   "type_navire": 99
+  }
+ },
+ "cotes_safrans": null,
+ "description": "AIS message 5 publié en deux phrases (gpsd)",
+ "mesures": {},
+ "origine": "gpsd, AIVDM/AIVDO protocol decoding",
+ "phrases_ecartees": 0,
+ "phrases_valides": 2,
+ "tolerances": {},
+ "tolerances_ais": {
+  "cap": 0.0088,
+  "cog": 0.00088,
+  "lat": 8.4e-07,
+  "lon": 8.4e-07,
+  "rot": 1e-06,
+  "sog": 0.026
+ }
+}

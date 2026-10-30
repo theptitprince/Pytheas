@@ -3,6 +3,12 @@
   "trame": "{\"type\":\"etat\",\"pas\":90000,\"heure\":1800.0,\"pause\":false,\"acceleration\":1.0,\"retard\":0.0,\"navires\":[],\"environnement\":{\"vent\":{\"vitesse\":3.0,\"direction\":4.0},\"courant\":{\"vitesse\":0.0,\"direction\":0.0},\"visibilite\":400.0},\"soleil\":{\"hauteur\":-0.3241,\"azimut\":4.7106}}",
   "lu": {
     "acceleration": 1.0,
+    "declenche": true,
+    "eclairage": {
+      "changement": 0.0,
+      "decalage": 0.0,
+      "transition": 5.0
+    },
     "environnement": {
       "courant": {
         "direction": 0.0,

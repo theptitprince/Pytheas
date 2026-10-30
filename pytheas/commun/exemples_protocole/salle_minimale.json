@@ -8,7 +8,10 @@
       "zones": []
     },
     "cabines": [],
+    "declenche": false,
+    "eclairage": null,
     "etat": "en_cours",
+    "fenetres": [],
     "navire": "",
     "preparation": {
       "debut": "2026-06-21T10:00:00Z",

@@ -1,0 +1,31 @@
+{
+ "ais_propre": {},
+ "cibles_ais": {
+  "477553000": {
+   "cap": 3.1590459461097367,
+   "cog": 0.8901179185171081,
+   "lat": 47.58283333333333,
+   "lon": -122.34583333333333,
+   "mmsi": 477553000,
+   "rot": 0.0,
+   "seconde": 15,
+   "sog": 0.0,
+   "statut": 5
+  }
+ },
+ "cotes_safrans": null,
+ "description": "AIS message 1 publié (gpsd, AIVDM/AIVDO protocol decoding)",
+ "mesures": {},
+ "origine": "gpsd, AIVDM/AIVDO protocol decoding",
+ "phrases_ecartees": 0,
+ "phrases_valides": 1,
+ "tolerances": {},
+ "tolerances_ais": {
+  "cap": 0.0088,
+  "cog": 0.00088,
+  "lat": 8.4e-07,
+  "lon": 8.4e-07,
+  "rot": 1e-06,
+  "sog": 0.026
+ }
+}

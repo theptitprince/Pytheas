@@ -3,6 +3,12 @@
   "trame": "{\"type\":\"etat\",\"pas\":3000,\"heure\":60.0,\"pause\":false,\"acceleration\":1.0,\"retard\":0.0,\"navires\":[{\"nom\":\"eflexer\",\"n\":-300.0,\"e\":8420.5,\"lat\":45.997,\"lon\":-5.8920,\"cap_grille\":1.5708,\"cap_vrai\":1.5721,\"u\":2.05,\"v\":0.0,\"r\":0.0,\"vitesse_fond\":2.05,\"route_fond\":1.5721,\"vitesse_surface\":2.05,\"v_avant\":0.0,\"v_arriere\":0.0,\"barre_ordonnee\":0.0,\"barres\":[0.0,0.0],\"regime_ordonne\":2.87916666667,\"regimes\":[2.87916666667,2.87916666667],\"alertes\":[],\"sonde\":32.0,\"hsq\":25.45,\"feux\":31}],\"environnement\":{\"vent\":{\"vitesse\":0.0,\"direction\":0.0},\"courant\":{\"vitesse\":0.0,\"direction\":0.0},\"visibilite\":18520.0},\"soleil\":{\"hauteur\":-0.2,\"azimut\":4.6}}",
   "lu": {
     "acceleration": 1.0,
+    "declenche": true,
+    "eclairage": {
+      "changement": 0.0,
+      "decalage": 0.0,
+      "transition": 5.0
+    },
     "environnement": {
       "courant": {
         "direction": 0.0,

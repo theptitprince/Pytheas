@@ -125,6 +125,7 @@ from pytheas.commun.bibliotheque import DEBUT_DEFAUT, ErreurBibliotheque, chemin
 from pytheas.commun.soleil import lire_date
 from pytheas.commun.protocole import (
     MODE_COMBINE, MODE_MANOEUVRE, MODES_PAS_VARIABLE, ORDRE_PAS_MAX, ORDRE_PAS_MIN, ORDRE_PROPULSEUR_MAX, angle_0_2pi,
+    INSTRUMENTS,
 )
 from pytheas.commun.types import (
     NUAGES_DEFAUT, PLUIE_DEFAUT, VISIBILITE_DEFAUT, Commandes, EnvironnementLocal, EtatNavire, ReglagesEnvironnement,
@@ -140,6 +141,7 @@ from pytheas.serveur.integrateur import ModeleNavire, evaluer, matrice_rotation
 from pytheas.serveur.monde import PAS_NOMINAL, FournisseurEnvironnement, Monde
 from pytheas.serveur.navire import ddl_navire, modele_depuis_navire
 from pytheas.serveur.pilote import ParametresPilote
+from pytheas.serveur.capteurs import annee_decimale, coefficients_deviation, declinaison_zone
 from pytheas.serveur.physique.contact import dimensions_contour
 from pytheas.serveur.physique.machine import avec_machine_dynamique, etablir_machine
 
@@ -175,6 +177,8 @@ class NavireExercice:
     commandes: tuple[str, ...]
     # J6a : cabine à laquelle le navire est attribué (« Cabine 1 »…) ; "" pour un navire non joué.
     cabine: str = ""
+    # 0.16.0 (J9a) : instruments en service sur le navire ([[navires]] instruments du scénario ; défaut : tous).
+    instruments: tuple[str, ...] = INSTRUMENTS
 
     def bornes(self) -> dict[str, tuple[float, float]]:
         """Intervalle permis de chaque commande du navire (SI ; propulseurs : fraction de −1 à +1) :
@@ -322,6 +326,12 @@ def charger_exercice(scenario: str | Path, zone: str | Path | None = None, aperc
     monde.contacts = ControleurContacts({nom_navire: GeometrieNavire.depuis_navire(navire.donnees)
                                          for nom_navire, navire in navires.items()})
     monde.convergence = ConvergenceZone(zone_exercice.plan)          # 0.15.1 : compas du pilote automatique
+    # 0.16.0 : compas magnétique (capteurs et pilote sur compas) : déclinaison de la zone à la date du début de
+    # l'exercice ([magnetisme] de zone.toml), déviation de chaque navire ([compas] de navire.toml).
+    debut = lire_date(simulation.get("debut", DEBUT_DEFAUT))
+    declinaison = declinaison_zone(zone_exercice.magnetisme, annee_decimale(debut))
+    monde.magnetisme = {nom_navire: (declinaison, coefficients_deviation(navire.donnees.get("compas")))
+                        for nom_navire, navire in navires.items()}
     _verifier_contacts_depart(nom, monde)
     return Exercice(
         nom=nom,
@@ -333,7 +343,7 @@ def charger_exercice(scenario: str | Path, zone: str | Path | None = None, aperc
         monde=monde,
         navires=navires,
         navire_joue=navire_joue,
-        debut=lire_date(simulation.get("debut", DEBUT_DEFAUT)),
+        debut=debut,
     )
 
 
@@ -517,6 +527,7 @@ def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement
         transmetteur=transmetteur,
         commandes=commandes,
         cabine=description.get("cabine", "") if joue else "",
+        instruments=tuple(description.get("instruments", INSTRUMENTS)),
     )
     return navire, etat, ordres
 

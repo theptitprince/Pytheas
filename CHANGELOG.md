@@ -17,6 +17,60 @@ dans `phileas/project.godot`, dans les deux README et ici.
 
 ---
 
+## 0.16.0 — 30/10/2026 — J9a : instruments et commandes séparés de la vue
+
+- **Deux flux du serveur, deux applications** (idée d'ETDEL). Le serveur n'envoie à une fenêtre que ce que voit ou
+  mesure son poste : les vues reçoivent le « monde » (pose de tous les navires, mer, météo visible, éclairage) ; les
+  fenêtres d'instruments et de commande reçoivent l'état des commandes et les alarmes de leur navire, et les
+  **mesures des seuls instruments en service en NMEA 0183, au format IEC 61162-450** — jamais la vérité. Le poste
+  instructeur et la fenêtre tout-en-un (outil d'essai, signalé) gardent la vérité ; `--labo` la donne à toutes les
+  fenêtres. **Phileas Vue** (`Phileas-Vue.exe` : vue 3D en plein écran, sans clavier ni souris nécessaires, lançable
+  plusieurs fois ; rôle **vue + conning** sur un seul écran : vue en haut, bande d'instruments en bas) et **Phileas
+  Instruments** (`Phileas-Instruments.exe` : conning, onglets, instruments, ECDIS provisoire ; sans 3D, base de
+  l'Android de J9b), exportés du même projet. Trafic mesuré par fenêtre (10 Hz) : 13 Ko/s (1 navire) à 50 Ko/s
+  (6 navires) de vérité avant ; après, monde 4 à 13 Ko/s, instruments 8 Ko/s et NMEA 3 à 3,5 Ko/s ; au-delà de six
+  navires la vérité ne tient plus dans un datagramme, le monde en porte encore 24 (45 Ko/s).
+- **Identité des fenêtres** : PC (`--poste`) et rang sur ce PC (`--numero`) annoncés au bonjour ; le poste instructeur
+  liste les fenêtres par cabine et par PC.
+- **NMEA et OpenCPN** : capteurs du serveur (GPS, gyrocompas, compas magnétique, loch Doppler, sondeur, anémomètre,
+  clinomètre, barre) et phrases GGA, RMC, VTG, ZDA, HDT, ROT, HDG, VBW, DPT, DBT, MWV, MWD, RSA, XDR ; AIS : la cabine
+  règle seulement son transpondeur (en service, statut de navigation) ; en service, le serveur diffuse ses messages 1
+  et 5 (VDM aux autres cabines, VDO à la sienne). Sortie NMEA de chaque cabine vers son adresse (`[nmea]` de
+  `config_locale.toml`, port 10110 + n − 1, 450 ou brut, multidiffusion possible) pour **OpenCPN 5.14.2**, ECDIS
+  provisoire, vérifié sur le PC de développement ; cartes vectorielles **S-57** de la zone d'essai produites par nous
+  (`python -m pytheas.outils.carte_s57 --zone essai` : encodeur ISO 8211 maison, GDAL n'étant pas installé) ;
+  configuration (`python -m pytheas.outils.opencpn`) et notice `installation/NOTICE_OPENCPN.md`.
+- **Instruments en service** (« on joue le vrai ») : la cabine ne voit une grandeur que par un instrument en service
+  (pas de position sans GPS, pas de sonde sans sondeur, pas de vent sans anémomètre ; le courant ne se mesure pas) ;
+  liste réglée par l'instructeur au chargement (tous par défaut) ; indicateur vent/courant et positions de vérité
+  retirés des cabines. **Interrupteur marche/arrêt** de chaque afficheur (éteint : écran noir, pas d'alarme ; le
+  capteur mesure toujours). Nouveaux instruments **dans le langage d'OpenBridge** (Web Components v1.0.1,
+  Apache-2.0 ; thème nuit, tactile) : GPS, gyrocompas avec l'arc de giration au-dessus du navire, compas magnétique
+  (déclinaison de la zone, déviation propre au navire, ESTIME), loch Doppler (vitesses longitudinale et transversales
+  avant et arrière), anémomètre (vent apparent mesuré, vent vrai calculé comme à bord), clinomètre (assiette, gîte),
+  transpondeur AIS ; conning et onglets existants harmonisés.
+- **Poste aux commandes** : un seul par navire ; bouton **COMMANDE** (éclairé sur le poste aux commandes), transfert
+  direct ; les autres fenêtres sont spectatrices (ordres et pilote refusés ; feux, signaux et instruments permis) ;
+  poste fermé : commande vacante ; journalisé.
+- **Déroulé de l'exercice en quatre temps** : chargement (temps figé, conditions initiales) ; **Lancer** ouvre
+  l'exercice en pause, temps pas encore déclenché : les cabines règlent instruments et commandes, qui prennent effet
+  au **Déclencher** ; en direct, météo à chaud, pause et reprise. Un réglage d'environnement avant le déclenchement est
+  une condition initiale (sans rampe).
+- **Deux horloges** (ETDEL) : temps de l'exercice (journal, rejeu, machines, heure UTC du GPS) et **heure
+  d'éclairage**, que l'instructeur change à tout moment (fondu de quelques secondes dans les vues, défaut 5 s ESTIME),
+  sans effet sur la physique ; journalisée et rejouée.
+- **Pilote automatique** : cap seulement (plus de repère de route fond) ; cap à suivre **au dixième de degré**
+  (« 095,3° », pavé avec virgule, boutons ±0,1) ; **source du cap gyro ou compas magnétique** ; **loi revue**
+  (consigne qui part du cap et du taux mesurés, intégrale suspendue tant que l'écart ne se résorbe pas, réglage borné à
+  basse vitesse) : la session d'ETDEL du 29/10 rejouée au banc passe de 8,1° de dépassement et 2° d'écart résiduel à
+  0,01° et ±0,5° tenu dès la fin du virage ; ferries tenus à ±0,5° en moins de 2 min avec et sans vent de 30 nœuds ;
+  KVLCC2 : dépassement < 2° mais retour lent (écarts consignés). Les sessions antérieures se rejouent avec l'ancienne
+  loi.
+- Protocole 1, ajouts compatibles : messages `commande`, `afficheur`, `ais`, `eclairage`, datagrammes `monde` et
+  `instruments`, datagrammes NMEA, champs d'identité, de déclenchement et d'éclairage (PROTOCOLE_RESEAU.md) ; trames
+  d'exemple et lecteurs Python et GDScript à jour.
+- **Fenêtre vue + conning** : bande d'instruments lisible, d'une seule rangée sur toute la largeur (gyro, giration, vitesses, machines, leviers, safrans, propulseurs, prise de commande), onglets en une rangée compacte ; hauteur réglable.
+
 ## 0.15.2 — 29/10/2026 — Pause et relance, déplacement en pause, propulseurs, bandeau, acquittement, milles
 
 - **Correction : cabines restées « en pause » après une relance.** Après Pause, Arrêter puis Lancer, les fenêtres

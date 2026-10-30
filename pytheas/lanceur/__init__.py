@@ -11,8 +11,9 @@ r"""Lanceur de Pytheas : un double-clic pour démarrer le serveur et son poste i
 J6a (0.13.0, séparation de Pytheas et de Phileas, décision d'ETDEL du 28/10/2026) : le lanceur démarre le serveur
 **en préparation** (`--preparation`), et c'est le serveur lui-même qui ouvre le **poste instructeur** avec sa clé
 secrète (`--instructeur`, `pytheas.serveur.poste_instructeur`) : l'instructeur choisit la zone, place et attribue les
-navires, règle l'environnement et l'heure de début, puis lance l'exercice. Les cabines (Phileas.exe, dossier
-dist\Phileas, éventuellement sur d'autres PC) se lancent à part et se connectent au serveur. 0.13.2 (décision
+navires, règle l'environnement et l'heure de début, puis lance l'exercice. Les cabines (dossier dist\Phileas,
+éventuellement sur d'autres PC ; 0.16.0 : Phileas-Vue.exe et Phileas-Instruments.exe) se lancent à part et se
+connectent au serveur. 0.13.2 (décision
 d'ETDEL) : fermer le poste instructeur n'arrête plus le serveur ; l'exercice continue et la console affiche « Poste
 instructeur fermé : Entrée pour le rouvrir, Ctrl+C pour arrêter le serveur » (le serveur hérite de la console du
 lanceur et y lit Entrée ; voir `pytheas.serveur.__main__`) ; le bouton « Arrêter le serveur » du poste instructeur
@@ -23,11 +24,16 @@ ci-dessous, et sa fermeture arrête le serveur comme avant. 0.13.2 : un scénari
 (`<enregistrements>/scenarios`) se donne à `--scenario` par son nom, comme ceux de la bibliothèque (`--liste` montre
 les deux ; un nom en double désigne celui de la bibliothèque). `--sans-instructeur` (ou `--sans-poste`) : serveur seul,
 jusqu'à Ctrl+C.
+0.16.0 (J9a : deux applications de cabine, Phileas Vue et Phileas Instruments) : la cabine d'essai de `--cabine` est la
+tout-en-un, outil d'essai de Phileas Vue : `Phileas-Vue.exe` exporté (dist\Phileas), sinon Godot avec le projet
+`phileas/` (toutes les applications en une) ; elle reçoit `--role tout_en_un --fenetre` (ARGUMENTS_CABINE_ESSAI : Phileas
+Vue démarre sinon en plein écran, dans son rôle vue3d). Plus de `Phileas.exe`.
 
 Déroulement :
 1. lit la configuration locale (`config_locale.toml` à la racine ; absent : valeurs par défaut) ;
-2. vérifie le scénario et cherche le poste avant de démarrer quoi que ce soit : `Phileas.exe` exporté à côté de
-   `Pytheas.exe` une fois construit, sinon Godot ouvrant le projet `phileas/` (voir `trouver_godot`) ;
+2. vérifie le scénario et cherche le poste avant de démarrer quoi que ce soit : `Phileas-Vue.exe` exporté (dossier
+   Phileas voisin de celui de `Pytheas.exe` une fois construit), sinon Godot ouvrant le projet `phileas/` (voir
+   `trouver_godot`) ;
 3. démarre le serveur dans un nouveau groupe de processus — `python -m pytheas.serveur` en développement,
    `Pytheas.exe serveur` une fois figé par PyInstaller — et relaie sa sortie ligne à ligne (« [serveur] ») ;
 4. attend sa ligne `PRET tcp=<port> udp=<port>` (--attente secondes au plus), puis démarre le poste sur ces ports ;
@@ -69,7 +75,7 @@ des sorties) :
 - `poste.log` : sortie standard et sortie d'erreur du poste, qu'il relaie aussi dans la console (« [poste] »). Les
   messages de Godot et de ses scripts y sont : print, push_error, erreurs du moteur, et erreurs de script d'un poste
   lancé par l'éditeur (godot --path phileas) ou exporté par installation/construire.ps1. Vérifié sur une
-  construction de brouillon (modèles d'export de Godot 4.7.2) : Phileas.exe exporté écrit bien sur ses sorties
+  construction de brouillon (modèles d'export de Godot 4.7.2) : la cabine exportée écrit bien sur ses sorties
   redirigées, rien à reprendre de user://logs/godot.log. Un export de publication (--export-release) ne signale pas
   du tout les erreurs de script GDScript, nulle part (ni sorties, ni godot.log) : construire.ps1 exporte donc en
   débogage (--export-debug), qui les écrit sur la sortie d'erreur avec leur pile d'appels (« [erreurs] SCRIPT
@@ -144,7 +150,11 @@ METHODES_RENDU = {RENDU_COMPATIBILITE: "gl_compatibility", RENDU_STANDARD: "forw
 def niveau_rendu(rendu: str) -> str:
     """Niveau de rendu de Phileas d'une valeur de --rendu (« forward_plus » de J12a : « standard »)."""
     return RENDU_STANDARD if rendu == "forward_plus" else rendu
-PHILEAS_EXPORTE = "Phileas.exe"             # cabine exportée (dist\Phileas ; à côté de Pytheas.exe en développement)
+# 0.16.0 : deux applications de cabine exportées dans dist\Phileas ; la cabine d'essai (--cabine) est la tout-en-un de
+# Phileas Vue, en fenêtre (ARGUMENTS_CABINE_ESSAI).
+PHILEAS_EXPORTE = "Phileas-Vue.exe"         # vue 3D et tout-en-un (préréglage « Windows Desktop », fonction « vue »)
+PHILEAS_INSTRUMENTS_EXPORTE = "Phileas-Instruments.exe"   # conning et instruments, sans 3D (fonction « instruments »)
+ARGUMENTS_CABINE_ESSAI = ("--role", "tout_en_un", "--fenetre")
 # J6a : poste instructeur, exporté à côté de Pytheas.exe (dist\Pytheas), ou scène du projet phileas/ ouverte par Godot.
 INSTRUCTEUR_EXPORTE = "Pytheas-Instructeur.exe"
 SCENE_INSTRUCTEUR = "res://instructeur/instructeur.tscn"
@@ -228,28 +238,30 @@ def ligne_de_commande(commande: Sequence[str]) -> str:
 
 # --- Recherche du poste ---------------------------------------------------------------------------
 class PosteIntrouvable(RuntimeError):
-    """Ni Phileas.exe exporté ni Godot avec le projet phileas/ : le message dit quoi faire."""
+    """Ni Phileas-Vue.exe exporté ni Godot avec le projet phileas/ : le message dit quoi faire."""
 
 
 @dataclass(frozen=True)
 class Poste:
-    """Programme du poste : Phileas.exe exporté (projet None) ou Godot qui ouvre le projet phileas/."""
+    """Programme du poste : cabine ou poste instructeur exportés (projet None), ou Godot qui ouvre le projet phileas/."""
 
     executable: Path
     projet: Path | None
-    origine: str            # d'où vient l'exécutable (« Phileas.exe exporté », « variable GODOT_PYTHEAS »…)
+    origine: str            # d'où vient l'exécutable (« Phileas-Vue.exe exporté », « variable GODOT_PYTHEAS »…)
     # J12a : moteur de rendu de Godot ; "" : celui du projet (Compatibility depuis la 0.15.0), RENDU_COMPATIBILITE :
     # compatibilité (OpenGL 3.3) ; J8 : niveau de rendu (NIVEAUX_RENDU), passé aussi à Phileas par --rendu
     rendu: str = field(default="", kw_only=True)
     # J6a : scène ouverte par Godot avec le projet (poste instructeur : SCENE_INSTRUCTEUR) ; "" : scène principale.
     scene: str = field(default="", kw_only=True)
+    # 0.16.0 : arguments de Phileas propres à ce poste (cabine d'essai : ARGUMENTS_CABINE_ESSAI), après les siens.
+    supplements: tuple[str, ...] = field(default=(), kw_only=True)
 
     def commande(self, adresse: str, port_tcp: int, port_udp: int, supplements: Sequence[str] = ()) -> list[str]:
         """Ligne de commande ; les arguments de Phileas suivent « -- » (OS.get_cmdline_user_args) ; l'option de Godot
         --rendering-method, avant « -- », choisit le moteur de rendu (J12a) ; `supplements` : arguments ajoutés
         après les siens (J6a : --cle-fichier du poste instructeur, --role d'une cabine)."""
         arguments = ["--", "--serveur", adresse, "--port-tcp", str(port_tcp), "--port-udp", str(port_udp),
-                     *supplements]
+                     *self.supplements, *supplements]
         rendu = ["--rendering-method", METHODES_RENDU[self.rendu]] if self.rendu else []
         if self.rendu:
             arguments += ["--rendu", niveau_rendu(self.rendu)]
@@ -373,14 +385,15 @@ def afficher_godot() -> int:
 def trouver_poste(explicite: str | None, config_godot: str, racine: Path,
                   variables: Mapping[str, str] | None = None,
                   chercher: Callable[[str], str | None] = shutil.which) -> Poste:
-    """Poste à démarrer : Phileas.exe exporté s'il est dans `racine` (dossier de Pytheas.exe une fois construit) ou dans
-    le dossier Phileas voisin (J6a), sinon Godot avec le projet `racine`/phileas. Une option --godot explicite l'emporte sur Phileas.exe.
+    """Poste à démarrer : Phileas-Vue.exe exporté (0.16.0 ; sa tout-en-un est la cabine d'essai) s'il est dans `racine`
+    (dossier de Pytheas.exe une fois construit) ou dans le dossier Phileas voisin (J6a), sinon Godot avec le projet
+    `racine`/phileas. Une option --godot explicite l'emporte sur Phileas-Vue.exe.
     """
     if not explicite:
-        # J6a : construction en deux dossiers, Phileas.exe est dans le dossier Phileas voisin de celui de Pytheas.exe.
+        # J6a : construction en deux dossiers, la cabine est dans le dossier Phileas voisin de celui de Pytheas.exe.
         for exporte in (racine / PHILEAS_EXPORTE, racine.parent / "Phileas" / PHILEAS_EXPORTE):
             if exporte.is_file():
-                return Poste(exporte, None, "Phileas.exe exporté")
+                return Poste(exporte, None, f"{PHILEAS_EXPORTE} exporté")
     projet = racine / PROJET_PHILEAS
     if not (projet / "project.godot").is_file():
         if explicite:
@@ -964,7 +977,8 @@ class Lancement:
         j = self.journal
         acces = acces_cabines(self.ecoute, self.ecoute, port_tcp)
         j.lanceur(texte_cabines(acces) + (" (option --ecoute, ou [serveur] ecoute de config_locale.toml)"
-                                          if acces["local"] else " (Phileas.exe sur chaque PC de cabine)"))
+                                          if acces["local"] else " (Phileas-Vue.exe et Phileas-Instruments.exe "
+                                                                   "sur les PC des cabines)"))
         if acces["local"]:
             return
         repere = self.config.enregistrements / FICHIER_PARE_FEU
@@ -1062,8 +1076,9 @@ def executer(args: argparse.Namespace, journal: Journal) -> int:
     if args.cabine and instructeur:
         try:
             poste = trouver_poste(args.godot, config.godot, chemins.RACINE)
-            # J8 : la cabine d'essai reçoit toujours un niveau (défaut : compatibilité) et ne se relance pas.
-            poste = replace(poste, rendu=args.rendu or RENDU_DEFAUT)
+            # J8 : la cabine d'essai reçoit toujours un niveau (défaut : compatibilité) et ne se relance pas ; 0.16.0 :
+            # c'est la tout-en-un de Phileas Vue, en fenêtre.
+            poste = replace(poste, rendu=args.rendu or RENDU_DEFAUT, supplements=ARGUMENTS_CABINE_ESSAI)
         except PosteIntrouvable as erreur:
             journal.erreur(str(erreur))
             return SORTIE_POSTE
@@ -1114,7 +1129,8 @@ def analyser(arguments: Sequence[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(
         prog="Pytheas.exe" if est_fige() else "python -m pytheas.lanceur",
         description="Lanceur Pytheas : démarre le serveur de simulation, qui ouvre le poste instructeur ; "
-                    "à la fermeture du poste instructeur, le serveur s'arrête. Les cabines (Phileas.exe) se "
+                    "à la fermeture du poste instructeur, le serveur s'arrête. Les cabines (Phileas-Vue.exe, "
+                    "Phileas-Instruments.exe) se "
                     "lancent à part.")
     p.add_argument("--scenario", default=None,
                    help="préparation de départ : scénario de la bibliothèque (nom) ou fichier .toml, chargé sans "
@@ -1122,7 +1138,8 @@ def analyser(arguments: Sequence[str] | None = None) -> argparse.Namespace:
     p.add_argument("--sans-poste", "--sans-instructeur", dest="sans_poste", action="store_true",
                    help="serveur seul, sans poste instructeur, jusqu'à Ctrl+C")
     p.add_argument("--cabine", action="store_true",
-                   help="essais sur un seul PC : ouvre aussi une cabine Phileas tout-en-un ; sa fermeture arrête "
+                   help="essais sur un seul PC : ouvre aussi une cabine Phileas tout-en-un (outil d'essai de "
+                        "Phileas Vue, en fenêtre) ; sa fermeture arrête "
                         "le serveur")
     p.add_argument("--godot", metavar="CHEMIN",
                    help="exécutable de Godot qui ouvre le projet phileas/ (sinon : [chemins] godot de "

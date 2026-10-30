@@ -1,0 +1,41 @@
+{
+ "ais_propre": {},
+ "cibles_ais": {},
+ "cotes_safrans": [
+  "babord",
+  "tribord"
+ ],
+ "description": "RSA (deux safrans, barre à bâbord : négatif) et XDR (gîte sur bâbord, avant qui se lève)",
+ "mesures": {
+  "barre": {
+   "barres": [
+    -0.3,
+    -0.29
+   ]
+  },
+  "clinometre": {
+   "assiette": 0.0041,
+   "gite": -0.052
+  }
+ },
+ "origine": "généré par tests/noyau/test_nmea.py",
+ "phrases_ecartees": 0,
+ "phrases_valides": 2,
+ "tolerances": {
+  "barre": {
+   "barres": 0.00088
+  },
+  "clinometre": {
+   "assiette": 9e-05,
+   "gite": 9e-05
+  }
+ },
+ "tolerances_ais": {
+  "cap": 0.0088,
+  "cog": 0.00088,
+  "lat": 8.4e-07,
+  "lon": 8.4e-07,
+  "rot": 1e-06,
+  "sog": 0.026
+ }
+}

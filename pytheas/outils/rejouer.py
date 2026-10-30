@@ -69,6 +69,7 @@ from typing import Any, Iterable, Sequence
 
 import pytheas  # fixe OPENBLAS_NUM_THREADS avant l'import de numpy (§ 4.8)
 from pytheas.commun.protocole import ErreurProtocole, lire_code_alarme
+from pytheas.serveur.pilote import LOI_0151
 from pytheas.serveur.physique.propulseurs_lateraux import ignorer_mode_requis
 from pytheas.serveur.journaux import (
     ANOMALIES, COLONNES_NON_REJOUEES, COLONNES_TRACE, DOSSIER_SESSIONS, ORDRES, SESSION, TRACE, empreinte_code,
@@ -81,10 +82,13 @@ DERNIERE = "derniere"              # désigne la session la plus récente
 COLONNES_AFFICHEES = 8             # colonnes en écart détaillées au plus dans le compte rendu
 # Genres des lignes de journal_ordres.jsonl ; J7 : feux (redéposés), signal et vue (événements des cabines, lus sans
 # effet sur le monde) ; 0.15.1 : marques de jour et réglages du pilote automatique (redéposés).
-GENRES_CABINES = ("signal", "vue")
+GENRES_CABINES = ("signal", "vue", "commande")
+# 0.16.0 : déclenchement du temps (événement sans navire ni effet sur le monde) ; réglages des cabines (afficheurs, AIS)
+# et heure d'éclairage (redéposés).
+GENRES_SANS_EFFET = ("declenchement",)
 # 0.15.2 : déplacements d'un navire par l'instructeur, acquittements des alarmes (redéposés).
 GENRES_JOURNAL = ("ordres", "environnement", "liberation", "feux", *GENRES_CABINES, "marques", "pilote",
-                  "deplacement", "acquittement")
+                  "deplacement", "acquittement", *GENRES_SANS_EFFET, "reglage", "eclairage")
 CHAMPS_DEPLACEMENT = ("n", "e", "cap_grille", "vitesse")
 
 IDENTIQUE, ECART, ILLISIBLE, EXCEPTION_REPRODUITE = 0, 1, 2, 3
@@ -93,6 +97,9 @@ VERSION_MODE_REQUIS = (0, 15, 1)
 # 0.15.2 : première version où un navire à mode requis part sans propulseur en service et ne peut en mettre (ni en
 # garder) en service hors de ce mode (`Monde.regle_service_propulseurs`).
 VERSION_SERVICE_PROPULSEURS = (0, 15, 2)
+# 0.16.0 : loi du pilote automatique revue (pilote.LOI_0160) et environnement réglé au pas 0 sans rampe ; une session
+# antérieure se rejoue avec la loi de la 0.15.x et la rampe.
+VERSION_J9A = (0, 16, 0)
 
 
 def version_avant(version: Any, reference: tuple[int, ...]) -> bool:
@@ -224,6 +231,12 @@ def _lire_journal(chemin: Path, avertissements: list[str]) -> list[dict[str, Any
                 corps = (entree["navire"], entree["feux"])
             elif entree["genre"] in GENRES_CABINES:        # J7 : signal, vue : lus, sans effet sur le monde
                 corps = (entree["navire"], {})
+            elif entree["genre"] in GENRES_SANS_EFFET:     # 0.16.0 : déclenchement du temps
+                corps = ("", {})
+            elif entree["genre"] == "reglage":             # 0.16.0 : réglage d'une cabine (afficheurs, AIS), redéposé
+                corps = (entree["navire"], {str(entree["cle"]): entree["valeur"]})
+            elif entree["genre"] == "eclairage":           # 0.16.0 : heure d'éclairage, redéposée
+                corps = ("", {"decalage": float(entree["decalage"]), "transition": float(entree["transition"])})
             elif entree["genre"] == "marques":             # 0.15.1 : marques de jour, redéposées
                 corps = (entree["navire"], {"marques": entree["marques"]})
                 if not isinstance(entree["marques"], str):
@@ -424,6 +437,11 @@ def rejouer(session: Session, jusqu_au_pas: int | None = None, chaque_pas: bool 
     # rejoue sans cette règle.
     if version_avant(d.get("pytheas"), VERSION_SERVICE_PROPULSEURS):
         monde.lever_regle_service_propulseurs()
+    # 0.16.0 : pilote automatique de la loi de la 0.15.x, environnement du pas 0 en rampe.
+    if version_avant(d.get("pytheas"), VERSION_J9A):
+        monde.loi_pilote = LOI_0151
+    else:                   # 0.16.0 : exercice lancé en pause, environnement du pas 0 sans rampe (salle.lancer)
+        monde.sans_rampe_au_depart = bool(d.get("pause", False))
     if monde.dt != float(d["dt"]):
         raise ErreurRejeu(f"pas de la session {d['dt']} s, pas de l'exercice reconstruit {monde.dt} s")
 
@@ -482,8 +500,12 @@ def rejouer(session: Session, jusqu_au_pas: int | None = None, chaque_pas: bool 
                     monde.liberer(entree["navire"])
                 elif entree["genre"] == "feux":
                     monde.regler_feux(entree["navire"], entree["feux"], noms_feux(exercice.navires[entree["navire"]]))
-                elif entree["genre"] in GENRES_CABINES:
+                elif entree["genre"] in GENRES_CABINES or entree["genre"] in GENRES_SANS_EFFET:
                     pass
+                elif entree["genre"] == "reglage":
+                    monde.poser_reglage(entree["navire"], entree["cle"], entree["valeur"])
+                elif entree["genre"] == "eclairage":
+                    monde.regler_eclairage(float(entree["decalage"]), float(entree["transition"]))
                 elif entree["genre"] == "marques":
                     monde.regler_marques(entree["navire"], entree["marques"])
                 elif entree["genre"] == "pilote":

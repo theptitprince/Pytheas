@@ -63,6 +63,12 @@
 # préparation : n, e, cap vrai, vitesse fond de 0 à VITESSE_DEPLACEMENT_MAX, défaut 0) ; acquittement des alarmes
 # tenu par le serveur : message acquitter de la cabine (navire, code « genre:nom »), message etat_acquittements du
 # serveur (alarmes acquittées du navire et pas de leur dernier acquittement ; lire_etat_acquittements).
+# 0.16.0 (J9a, ajouts compatibles) : identité de la fenêtre (bonjour.poste et numero, bienvenue.fenetre_id,
+# salle.fenetres) ; déroulé en quatre temps (exercice « declencher », salle.declenche, etat.declenche) ; heure
+# d'éclairage (message eclairage de l'instructeur, salle.eclairage, etat.eclairage) ; instruments en service
+# (preparation.navires[].instruments) ; source du cap du pilote (pilote.source, etat_pilote.pilote.source) ; messages
+# commande, afficheur et ais de la cabine ; flux UDP monde (vues : lire_monde) et instruments (navire de la cabine,
+# sans mesure : lire_instruments ; les mesures arrivent en NMEA, reseau/nmea.gd, assemblées par le client).
 # Un type de message inconnu reçu par le client est ignoré (ajout compatible d'un serveur plus récent).
 # Unités : SI, radians, tr/s ; positions (n, e) du plan de calcul en m, WGS84 en degrés.
 class_name Protocole
@@ -186,11 +192,22 @@ const VITESSE_DEPLACEMENT_MAX := 15.433333333333334
 ## 0.15.2 : acquittement d'une alarme du navire (cabine) ; état des acquittements du navire (serveur, à ses fenêtres).
 const ACQUITTER := "acquitter"
 const ETAT_ACQUITTEMENTS := "etat_acquittements"
+## 0.16.0 (J9a) : prise de commande, interrupteur d'un afficheur, transpondeur AIS (cabine) ; heure d'éclairage
+## (instructeur) ; flux UDP « monde » (vues) et « instruments » (fenêtres d'instruments et de commande).
+const COMMANDE := "commande"
+const AFFICHEUR := "afficheur"
+const AIS := "ais"
+const ECLAIRAGE := "eclairage"
+const MONDE := "monde"
+const INSTRUMENTS_FLUX := "instruments"
+## 0.16.0 : en-tête d'un datagramme NMEA au format IEC 61162-450 (« UdPbC » suivi d'un octet nul).
+const ENTETE_NMEA_450 := "UdPbC"
 const TYPES_CLIENT_TCP: Array[String] = [BONJOUR, ORDRES, SIMULATION, ENVIRONNEMENT, AU_REVOIR, CABINE, PREPARATION,
-		EXERCICE, LIBERER, SCENARIO, ARRET_SERVEUR, FEUX, SIGNAL, VUE, MARQUES, PILOTE, DEPLACER, ACQUITTER]
+		EXERCICE, LIBERER, SCENARIO, ARRET_SERVEUR, FEUX, SIGNAL, VUE, MARQUES, PILOTE, DEPLACER, ACQUITTER,
+		COMMANDE, AFFICHEUR, AIS, ECLAIRAGE]
 const TYPES_SERVEUR_TCP: Array[String] = [BIENVENUE, REFUS, ZONE, NAVIRES, SALLE, ACCUSE, ERREUR, FIN, SON, VUE,
 		ETAT_PILOTE, ETAT_ACQUITTEMENTS]
-const TYPES_UDP: Array[String] = [ABONNEMENT, ETAT]
+const TYPES_UDP: Array[String] = [ABONNEMENT, ETAT, MONDE, INSTRUMENTS_FLUX]
 
 ## Balisage AISM, région A (§ 7).
 const GENRES_BALISES: Array[String] = [
@@ -228,27 +245,66 @@ const FENETRE_SIGNAUX := "signaux"
 const FENETRE_VUE := "vue"
 ## 0.15.1 : onglet Pilote auto du conning.
 const FENETRE_PILOTE := "pilote"
-const FENETRES: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_ECDIS, FENETRE_CONNING, FENETRE_VUE3D, FENETRE_RADAR, FENETRE_SONDEUR, FENETRE_FEUX, FENETRE_SIGNAUX, FENETRE_VUE, FENETRE_PILOTE]
-## J7 : rôles qu'une fenêtre peut regrouper en onglets, séparés par SEPARATEUR_FENETRES (« sondeur,feux »).
+## 0.16.0 (J9a) : Phileas Vue sur un seul écran : vue 3D en haut, bande d'instruments à onglets en bas ; elle conduit.
+const FENETRE_VUE_CONNING := "vue_conning"
+## 0.16.0 (J9a) : instruments d'un navire (INSTRUMENTS), chacun aussi rôle de fenêtre (onglet du conning, regroupable).
+const INSTRUMENT_GPS := "gps"
+const INSTRUMENT_GYRO := "gyro"
+const INSTRUMENT_MAGNETIQUE := "magnetique"
+const INSTRUMENT_LOCH := "loch"
+const INSTRUMENT_SONDEUR := "sondeur"
+const INSTRUMENT_ANEMOMETRE := "anemometre"
+const INSTRUMENT_CLINOMETRE := "clinometre"
+const INSTRUMENT_AIS := "ais"
+const INSTRUMENTS: Array[String] = [INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_MAGNETIQUE, INSTRUMENT_LOCH,
+		INSTRUMENT_SONDEUR, INSTRUMENT_ANEMOMETRE, INSTRUMENT_CLINOMETRE, INSTRUMENT_AIS]
+## 0.16.0 : rôles de fenêtre des instruments ajoutés au sondeur (même nom que l'instrument).
+const FENETRES_INSTRUMENTS: Array[String] = [INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_MAGNETIQUE, INSTRUMENT_LOCH,
+		INSTRUMENT_ANEMOMETRE, INSTRUMENT_CLINOMETRE, INSTRUMENT_AIS]
+## 0.16.0 : source du cap du pilote automatique (gyrocompas ou compas magnétique ; choix d'ETDEL).
+const SOURCES_CAP: Array[String] = ["gyro", "magnetique"]
+## 0.16.0 : statuts de navigation de l'AIS (ITU-R M.1371-5, message 1, champ « navigational status »), libellés courts.
+const STATUTS_AIS: Array[String] = ["En route moteur", "Au mouillage", "Non maître de sa manœuvre",
+		"Manœuvre restreinte", "Handicapé par son tirant d'eau", "Amarré", "Échoué", "En pêche", "En route à la voile",
+		"Réservé (9)", "Réservé (10)", "Remorquage arrière", "Remorquage avant ou à couple", "Réservé (13)",
+		"AIS-SART actif", "Non défini"]
+const FENETRES: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_ECDIS, FENETRE_CONNING, FENETRE_VUE3D, FENETRE_RADAR,
+		FENETRE_SONDEUR, FENETRE_FEUX, FENETRE_SIGNAUX, FENETRE_VUE, FENETRE_PILOTE, FENETRE_VUE_CONNING,
+		INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_MAGNETIQUE, INSTRUMENT_LOCH, INSTRUMENT_ANEMOMETRE,
+		INSTRUMENT_CLINOMETRE, INSTRUMENT_AIS]
+## J7 : rôles qu'une fenêtre peut regrouper en onglets, séparés par SEPARATEUR_FENETRES (« sondeur,feux ») ; 0.16.0 :
+## avec les instruments.
 const FENETRES_ONGLETS: Array[String] = [FENETRE_CONNING, FENETRE_SONDEUR, FENETRE_FEUX, FENETRE_SIGNAUX, FENETRE_VUE,
-		FENETRE_PILOTE]
+		FENETRE_PILOTE, INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_MAGNETIQUE, INSTRUMENT_LOCH,
+		INSTRUMENT_ANEMOMETRE, INSTRUMENT_CLINOMETRE, INSTRUMENT_AIS]
 const SEPARATEUR_FENETRES := ","
 ## J7 : fenêtres admises pour les messages feux, signal et vue.
-const FENETRES_FEUX: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_FEUX]
-const FENETRES_SIGNAUX: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_SIGNAUX]
+const FENETRES_FEUX: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_FEUX, FENETRE_VUE_CONNING]
+const FENETRES_SIGNAUX: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_SIGNAUX, FENETRE_VUE_CONNING]
 ## 0.15.1 : la fenêtre vue 3D publie son point de vue changé à son clavier ou à sa souris (relayé aux fenêtres du
 ## navire qui ne sont pas des vues 3D).
-const FENETRES_VUE: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE, FENETRE_VUE3D]
+const FENETRES_VUE: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE, FENETRE_VUE3D,
+		FENETRE_VUE_CONNING]
 ## 0.15.1 : fenêtres admises pour les marques de jour (celles des feux) et le pilote automatique.
-const FENETRES_MARQUES: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_FEUX]
-const FENETRES_PILOTE: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_PILOTE]
+const FENETRES_MARQUES: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_FEUX, FENETRE_VUE_CONNING]
+const FENETRES_PILOTE: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_PILOTE, FENETRE_VUE_CONNING]
+## 0.16.0 : fenêtres qui peuvent prendre la commande du navire (message commande) ; fenêtres qui reçoivent la vérité
+## (etat) et le monde (monde) ; les autres fenêtres de cabine reçoivent instruments et NMEA.
+const FENETRES_COMMANDE: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING, FENETRE_PILOTE]
+const FENETRES_VERITE: Array[String] = [FENETRE_TOUT_EN_UN]
+const FENETRES_MONDE: Array[String] = [FENETRE_VUE3D, FENETRE_VUE_CONNING]
+## 0.16.0 : statut de navigation AIS maximal ; fondu de l'heure d'éclairage (s, défaut et borne).
+const STATUT_AIS_MAX := 15
+const TRANSITION_ECLAIRAGE_DEFAUT := 5.0
+const TRANSITION_ECLAIRAGE_MAX := 60.0
 ## 0.15.2 : genres des codes d'alarme (« genre:nom ») et fenêtres admises à les acquitter (celles qui les affichent) ;
 ## codes des alarmes du sondeur et du pilote ; caractères au plus d'un nom ; alarmes acquittées au plus par navire.
 const FENETRES_ALARMES := {
-	"alerte": [FENETRE_TOUT_EN_UN, FENETRE_CONNING], "machine": [FENETRE_TOUT_EN_UN, FENETRE_CONNING],
-	"fige": [FENETRE_TOUT_EN_UN, FENETRE_CONNING],
-	"sondeur": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_SONDEUR],
-	"pilote": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_PILOTE],
+	"alerte": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING],
+	"machine": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING],
+	"fige": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING],
+	"sondeur": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_SONDEUR, FENETRE_VUE_CONNING],
+	"pilote": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_PILOTE, FENETRE_VUE_CONNING],
 }
 const ALARME_SONDEUR := "sondeur:seuil"
 const ALARME_PILOTE := "pilote:ecart_cap"
@@ -263,7 +319,8 @@ const MODE_PILOTE_MANUEL := "manuel"
 const MODE_PILOTE_CAP := "cap"
 const MODES_PILOTE: Array[String] = [MODE_PILOTE_MANUEL, MODE_PILOTE_CAP]
 ## Réglages d'un message pilote (null ou absent : inchangé), dans l'ordre de la spécification.
-const CHAMPS_PILOTE: Array[String] = ["mode", "cap", "gain", "contre_barre", "limite", "taux_max", "ecart_alarme"]
+const CHAMPS_PILOTE: Array[String] = ["mode", "cap", "gain", "contre_barre", "limite", "taux_max", "ecart_alarme",
+		"source"]
 ## J7 : signal sonore : motif (durées alternées son, silence… en s), sifflet tenu (début, fin) ; bornes d'interface.
 const ACTION_MOTIF := "motif"
 const ACTION_DEBUT := "debut"
@@ -284,14 +341,17 @@ const CHAMP_MAX := 1.5707963268
 const COULEURS_FEUX_NAVIRE: Array[String] = ["blanc", "rouge", "vert", "projecteur"]
 const FENETRE_DEFAUT := FENETRE_TOUT_EN_UN
 ## 0.13.2 (décision d'ETDEL) : seules ces fenêtres donnent des ordres ; la tout-en-un est exclusive sur son navire.
-const FENETRES_CONDUITE: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING]
+## 0.16.0 : et vue_conning ; un seul poste aux commandes par navire (message commande), les autres spectatrices.
+const FENETRES_CONDUITE: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING]
 ## J6a : état de l'exercice (salle.etat), actions de l'instructeur, causes du figeage d'un navire.
 const EXERCICE_PREPARATION := "preparation"
 const EXERCICE_EN_COURS := "en_cours"
 const ETATS_EXERCICE: Array[String] = [EXERCICE_PREPARATION, EXERCICE_EN_COURS]
 const ACTION_LANCER := "lancer"
 const ACTION_ARRETER := "arreter"
-const ACTIONS_EXERCICE: Array[String] = [ACTION_LANCER, ACTION_ARRETER]
+## 0.16.0 : déroulé en quatre temps : « lancer » ouvre l'exercice en pause, temps figé ; « declencher » le fait partir.
+const ACTION_DECLENCHER := "declencher"
+const ACTIONS_EXERCICE: Array[String] = [ACTION_LANCER, ACTION_ARRETER, ACTION_DECLENCHER]
 const ACTION_CHARGER := "charger"
 const ACTION_ENREGISTRER := "enregistrer"
 const ACTIONS_SCENARIO: Array[String] = [ACTION_CHARGER, ACTION_ENREGISTRER]
@@ -320,6 +380,8 @@ class Bienvenue:
 	var reseau_adresses: Array[String] = []   # IPv4 de réseau local du serveur, la principale d'abord
 	var reseau_port_tcp := 0
 	var reseau_local := false                 # le serveur n'écoute que sur la boucle locale
+	## 0.16.0 : identifiant de cette fenêtre (rappelé dans instruments.navire.commande quand elle est aux commandes).
+	var fenetre_id := ""
 
 
 ## Polygone de terre simple, fermé implicitement, sens quelconque.
@@ -666,6 +728,17 @@ class EtatNavire:
 	var feux := 0
 	## (0.15.1) marques de jour hissées, de haut en bas (LETTRES_MARQUES) ; "" : aucune.
 	var marques := ""
+	## 0.16.0 (J9a, fenêtres d'instruments : flux « instruments » et NMEA) : mesures des instruments en service
+	## (instrument → dictionnaire de ses grandeurs, SI ; absent : rien reçu), instruments en service sur le navire,
+	## afficheurs éteints (instrument → false ; absent : allumé), transpondeur AIS (en service, statut de navigation),
+	## fenêtre aux commandes du navire (identifiant ; "" : commande vacante) et vrai si c'est cette fenêtre.
+	var mesures := {}
+	var instruments := PackedStringArray(INSTRUMENTS)
+	var afficheurs := {}
+	var ais_en_service := true
+	var ais_statut := 0
+	var commande := ""
+	var aux_commandes := false
 
 	## Vrai si le navire est figé (contact qui l'a arrêté, en attente de sa libération par l'instructeur).
 	func fige() -> bool:
@@ -755,6 +828,14 @@ class Etat:
 	## (J12a) hauteur et azimut vrais du soleil au centre de la zone (rad) ; NAN : non publiés.
 	var soleil_hauteur := NAN
 	var soleil_azimut := NAN
+	## 0.16.0 : flux dont vient cet état (ETAT : vérité ; MONDE : vues ; INSTRUMENTS_FLUX : navire de la cabine, mesures
+	## par NMEA) ; temps déclenché ; heure d'éclairage (décalage sur l'heure de l'exercice, s ; durée du fondu, s ;
+	## numéro du dernier changement par l'instructeur, 0 : jamais).
+	var flux := ETAT
+	var declenche := true
+	var eclairage_decalage := 0.0
+	var eclairage_transition := TRANSITION_ECLAIRAGE_DEFAUT
+	var eclairage_changement := 0
 
 	## État du navire `nom`, null s'il n'est pas publié.
 	func navire(nom: String) -> EtatNavire:
@@ -794,6 +875,8 @@ class EtatPilote:
 	var ecart_alarme := 0.0
 	var alarme := false
 	var virage := false
+	## 0.16.0 : source du cap tenu (SOURCES_CAP : « gyro » ou « magnetique » ; le cap à suivre est alors un cap compas).
+	var source := "gyro"
 
 	## Vrai si le pilote tient un cap.
 	func en_tenue() -> bool:
@@ -811,6 +894,7 @@ class EtatPilote:
 		p.ecart_alarme = c["ecart_alarme"]
 		p.alarme = c["alarme"]
 		p.virage = c["virage"]
+		p.source = c.get("source", SOURCES_CAP[0])
 		return p
 
 
@@ -848,6 +932,8 @@ class NavirePrepare:
 	var e := 0.0
 	var cap := 0.0
 	var vitesse := 0.0
+	## 0.16.0 : instruments en service sur le navire (INSTRUMENTS par défaut), réglés au chargement.
+	var instruments := PackedStringArray(INSTRUMENTS)
 
 
 ## J6a : préparation de l'exercice (situation de départ) telle que la tient le serveur.
@@ -882,6 +968,12 @@ class Salle:
 	var zones: Array[Dictionary] = []          # {"nom", "titre"}
 	var modeles: Array[Dictionary] = []        # {"modele", "titre"}
 	var scenarios: Array[Dictionary] = []      # {"nom", "titre"}
+	## 0.16.0 : temps déclenché (faux en préparation et après un lancement, jusqu'au déclenchement) ; heure
+	## d'éclairage changée ({"heure", "decalage", "transition"}, {} : heure de l'exercice) ; fenêtres de cabine
+	## connectées ({"id", "navire", "cabine", "fenetre", "poste", "numero", "adresse", "commande"}).
+	var declenche := false
+	var eclairage := {}
+	var fenetres: Array[Dictionary] = []
 
 	func en_cours() -> bool:
 		return etat == EXERCICE_EN_COURS
@@ -1178,6 +1270,8 @@ class Lecteur:
 			c[champ] = nombre_positif(o, champ, ch)
 		c["alarme"] = booleen(o, "alarme", ch) if o.has("alarme") else false
 		c["virage"] = booleen(o, "virage", ch) if o.has("virage") else false
+		# 0.16.0 : source du cap tenu (chaîne, défaut SOURCES_CAP[0]).
+		c["source"] = texte_facultatif(o, "source", SOURCES_CAP[0], ch)
 		return c
 
 
@@ -1277,8 +1371,10 @@ static func decoder(octets: PackedByteArray, lecteur: Lecteur) -> Dictionary:
 
 ## bonjour : premier message de la session (J6a : rôle, clé de l'instructeur, navire demandé, rôle de la fenêtre) ;
 ## 0.13.2 : `sans_navire` envoie navire "" (écran d'accueil : aucun navire avant le choix par le message cabine).
+## 0.16.0 : identité de la fenêtre : `poste` (nom du PC, envoyé s'il n'est pas vide) et `numero` (rang de la fenêtre
+## sur ce PC, envoyé s'il n'est pas le défaut 1 : le serveur lit les mêmes défauts).
 static func bonjour(version: String, role := ROLE_CABINE, cle := "", navire := "", fenetre := FENETRE_DEFAUT,
-		sans_navire := false) -> Dictionary:
+		sans_navire := false, poste := "", numero := 1) -> Dictionary:
 	var message := {"type": BONJOUR, "protocole": PROTOCOLE, "client": CLIENT, "version": version, "role": role,
 			"fenetre": fenetre}
 	if not cle.is_empty():
@@ -1287,6 +1383,10 @@ static func bonjour(version: String, role := ROLE_CABINE, cle := "", navire := "
 		message["navire"] = navire
 	elif sans_navire:
 		message["navire"] = ""
+	if not poste.is_empty():
+		message["poste"] = poste
+	if numero != 1:
+		message["numero"] = maxi(numero, 0)
 	return message
 
 
@@ -1297,6 +1397,31 @@ static func cabine(id: int, navire: String, fenetre := "") -> Dictionary:
 	if not fenetre.is_empty():
 		message["fenetre"] = fenetre
 	return message
+
+
+## 0.16.0 : prise de commande du navire par cette fenêtre.
+static func commande(id: int, navire: String) -> Dictionary:
+	return {"type": COMMANDE, "id": id, "navire": navire}
+
+
+## 0.16.0 : interrupteur de l'afficheur d'un instrument (INSTRUMENTS).
+static func afficheur(id: int, navire: String, instrument: String, marche: bool) -> Dictionary:
+	return {"type": AFFICHEUR, "id": id, "navire": navire, "instrument": instrument, "marche": marche}
+
+
+## 0.16.0 : transpondeur AIS (en_service : bool ou null ; statut : entier de 0 à STATUT_AIS_MAX ou null).
+static func ais(id: int, navire: String, en_service: Variant, statut: Variant) -> Dictionary:
+	var message := {"type": AIS, "id": id, "navire": navire}
+	if en_service != null:
+		message["en_service"] = bool(en_service)
+	if statut != null:
+		message["statut"] = int(statut)
+	return message
+
+
+## 0.16.0, instructeur : heure d'éclairage (ISO 8601 avec fuseau ; "" : retour à l'heure de l'exercice), fondu en s.
+static func eclairage(id: int, heure: String, transition := TRANSITION_ECLAIRAGE_DEFAUT) -> Dictionary:
+	return {"type": ECLAIRAGE, "id": id, "heure": null if heure.is_empty() else heure, "transition": transition}
 
 
 ## J7 : feux de navigation (nom du feu → 0 ou 1).
@@ -1501,6 +1626,30 @@ static func forme_canonique(m: Dictionary, l: Lecteur) -> Dictionary:
 			resultat = {"type": ABONNEMENT, "session": l.texte(m, "session")}
 		ETAT:
 			resultat = _canonique_etat(m, l)
+		MONDE:
+			resultat = _canonique_monde(m, l)
+		INSTRUMENTS_FLUX:
+			resultat = _canonique_instruments(m, l)
+		COMMANDE:
+			resultat = {"type": COMMANDE, "id": l.entier_ou_null_facultatif(m, "id"),
+					"navire": _texte_non_vide(m, "navire", l)}
+		AFFICHEUR:
+			resultat = {"type": AFFICHEUR, "id": l.entier_ou_null_facultatif(m, "id"),
+					"navire": _texte_non_vide(m, "navire", l), "instrument": l.texte(m, "instrument"),
+					"marche": l.booleen(m, "marche")}
+		AIS:
+			var id_ais: Variant = l.entier_ou_null_facultatif(m, "id")
+			var navire_ais := _texte_non_vide(m, "navire", l)
+			var en_service: Variant = l.booleen_ou_null_facultatif(m, "en_service")
+			var statut: Variant = l.entier_ou_null_facultatif(m, "statut")
+			if l.valide() and en_service == null and statut == null:
+				l.echouer("ais", "ni « en_service » ni « statut »")
+			resultat = {"type": AIS, "id": id_ais, "navire": navire_ais, "en_service": en_service, "statut": statut}
+		ECLAIRAGE:
+			var id_eclairage: Variant = l.entier_ou_null_facultatif(m, "id")
+			var heure: Variant = _texte_ou_null(m, "heure", l)
+			resultat = {"type": ECLAIRAGE, "id": id_eclairage, "heure": heure,
+					"transition": _non_negatif_facultatif(m, "transition", TRANSITION_ECLAIRAGE_DEFAUT, "", l)}
 		CABINE:
 			resultat = {"type": CABINE, "id": l.entier_ou_null_facultatif(m, "id"),
 					"navire": _texte_non_vide(m, "navire", l), "fenetre": _texte_ou_null(m, "fenetre", l)}
@@ -1570,7 +1719,20 @@ static func _canonique_bonjour(m: Dictionary, l: Lecteur) -> Dictionary:
 	return {"type": BONJOUR, "protocole": float(protocole), "client": l.texte_facultatif(m, "client", ""),
 			"version": l.texte_facultatif(m, "version", ""), "role": l.texte_facultatif(m, "role", ROLE_CABINE),
 			"cle": _texte_ou_null(m, "cle", l), "navire": _texte_ou_null(m, "navire", l),
-			"fenetre": l.texte_facultatif(m, "fenetre", FENETRE_DEFAUT)}
+			"fenetre": l.texte_facultatif(m, "fenetre", FENETRE_DEFAUT),
+			# 0.16.0 : identité de la fenêtre (PC, rang sur ce PC).
+			"poste": l.texte_facultatif(m, "poste", ""),
+			"numero": float(l.entier(m, "numero")) if m.has("numero") else 1.0}
+
+
+## Nombre ≥ 0, facultatif (`defaut` s'il manque).
+static func _non_negatif_facultatif(m: Dictionary, cle: String, defaut: float, chemin: String, l: Lecteur) -> float:
+	if not m.has(cle):
+		return defaut
+	var valeur := l.nombre(m, cle, chemin)
+	if l.valide() and valeur < 0.0:
+		l.echouer(chemin + cle, "nombre ≥ 0 attendu")
+	return valeur
 
 
 ## J7 : tableau facultatif (défaut []) de nombres > 0 (motif d'un signal).
@@ -1596,7 +1758,8 @@ static func _canonique_pilote(m: Dictionary, l: Lecteur) -> Dictionary:
 	for champ: String in CHAMPS_PILOTE:
 		if champ == "mode":
 			continue
-		c[champ] = l.nombre_ou_null_facultatif(m, champ)
+		# 0.16.0 : source du cap tenu (chaîne ou null) ; les autres réglages sont des nombres ou null.
+		c[champ] = _texte_ou_null(m, champ, l) if champ == "source" else l.nombre_ou_null_facultatif(m, champ)
 		present = present or c[champ] != null
 	if l.valide() and not present:
 		l.echouer("pilote", "aucun réglage du pilote (" + ", ".join(CHAMPS_PILOTE) + ")")
@@ -1707,6 +1870,8 @@ static func _canonique_preparation(p: Dictionary, chemin: String, serveur: bool,
 				l.echouer(ch + "lat", "position attendue : lat et lon, ou n et e")
 		nv["cap"] = l.nombre(o, "cap", ch)
 		nv["vitesse"] = l.nombre(o, "vitesse", ch)
+		# 0.16.0 : instruments en service (tableau de chaînes, défaut INSTRUMENTS).
+		nv["instruments"] = l.textes(o, "instruments", ch) if o.has("instruments") else _instruments_defaut()
 		if not l.valide():
 			return {}
 		navires.append(nv)
@@ -1736,7 +1901,29 @@ static func _canonique_salle(m: Dictionary, l: Lecteur) -> Dictionary:
 					var nom := l.texte(o, "nom", ch)
 					return {"nom": nom, "titre": l.texte_facultatif(o, "titre", nom, ch)})
 	c["bibliotheque"] = bibliotheque
+	# 0.16.0 : temps déclenché (défaut faux), heure d'éclairage changée (objet ou null), fenêtres de cabine connectées.
+	c["declenche"] = l.booleen(m, "declenche") if m.has("declenche") else false
+	c["eclairage"] = null
+	if l.valide() and m.get("eclairage") != null:
+		var e := l.objet(m, "eclairage")
+		c["eclairage"] = {"heure": l.texte(e, "heure", "eclairage."),
+				"decalage": l.nombre(e, "decalage", "eclairage.") if e.has("decalage") else 0.0,
+				"transition": _non_negatif_facultatif(e, "transition", TRANSITION_ECLAIRAGE_DEFAUT, "eclairage.", l)}
+	c["fenetres"] = _objets_facultatifs(m, "fenetres", "", l, func(o: Dictionary, ch: String) -> Dictionary:
+			var f := {"id": l.texte(o, "id", ch)}
+			for cle: String in ["navire", "cabine", "fenetre", "poste", "adresse"]:
+				f[cle] = l.texte_facultatif(o, cle, "", ch)
+			f["numero"] = float(l.entier(o, "numero", ch)) if o.has("numero") else 1.0
+			f["commande"] = l.booleen(o, "commande", ch) if o.has("commande") else false
+			return f)
 	return c
+
+
+## 0.16.0 : instruments en service par défaut (tous), tableau non typé de la forme canonique.
+static func _instruments_defaut() -> Array:
+	var liste := []
+	liste.append_array(INSTRUMENTS)
+	return liste
 
 
 static func _canonique_ordres(m: Dictionary, l: Lecteur) -> Dictionary:
@@ -1816,6 +2003,8 @@ static func _canonique_bienvenue(m: Dictionary, l: Lecteur) -> Dictionary:
 			l.echouer("reseau.port_tcp", "port %d hors de [1, 65535]" % port_tcp)
 		var local := l.booleen(r, "local", "reseau.") if r.has("local") else false
 		c["reseau"] = {"adresses": adresses, "port_tcp": float(port_tcp), "local": local}
+	# 0.16.0 : identifiant de la fenêtre (défaut "").
+	c["fenetre_id"] = l.texte_facultatif(m, "fenetre_id", "")
 	return c
 
 
@@ -2187,77 +2376,173 @@ static func _canonique_etat(m: Dictionary, l: Lecteur) -> Dictionary:
 		# J3 : gîte et vitesse de roulis, facultatives (défaut 0 : navire en 3DDL ou serveur antérieur).
 		for cle: String in ["gite", "p"]:
 			nv[cle] = l.nombre_ou_null(o, cle, chemin) if o.has(cle) else 0.0
-		nv["barre_ordonnee"] = l.nombre_ou_null(o, "barre_ordonnee", chemin)
-		nv["barres"] = l.nombres_ou_null(o, "barres", chemin)
-		nv["regime_ordonne"] = l.nombre_ou_null(o, "regime_ordonne", chemin)
-		nv["regimes"] = l.nombres_ou_null(o, "regimes", chemin)
-		# Bi-hélice (0.5.0) : régime ordonné de chaque hélice, facultatif (défaut : regime_ordonne répété autant de
-		# fois que regimes) ; propulseurs latéraux, facultatifs (défaut []).
-		if o.has("regimes_ordonnes"):
-			nv["regimes_ordonnes"] = l.nombres_ou_null(o, "regimes_ordonnes", chemin)
-		else:
-			var repetes := []
-			for _helice in (nv["regimes"] as Array).size():
-				repetes.append(nv["regime_ordonne"])
-			nv["regimes_ordonnes"] = repetes
-		nv["propulseurs"] = _objets_facultatifs(o, "propulseurs", chemin, l,
-				func(p: Dictionary, ch: String) -> Dictionary:
-					return {"nom": l.texte(p, "nom", ch), "ordre": l.nombre_ou_null(p, "ordre", ch),
-							"reel": l.nombre_ou_null(p, "reel", ch)})
-		# Pas variable (0.6.0) : pas ordonnés et réels, puissances (défaut : [], navire à pas fixe ou serveur
-		# antérieur), drapeaux (défaut : []) ; barres ordonnées par safran (défaut : barre_ordonnee répétée autant de
-		# fois que barres).
-		for cle: String in ["pas_ordonnes", "pas", "puissances"]:
-			nv[cle] = l.nombres_ou_null(o, cle, chemin) if o.has(cle) else []
-		nv["drapeaux"] = l.booleens(o, "drapeaux", chemin) if o.has("drapeaux") else []
-		if o.has("barres_ordonnees"):
-			nv["barres_ordonnees"] = l.nombres_ou_null(o, "barres_ordonnees", chemin)
-		else:
-			var barres := []
-			for _safran in (nv["barres"] as Array).size():
-				barres.append(nv["barre_ordonnee"])
-			nv["barres_ordonnees"] = barres
-		# J4 : leviers et modes des lignes à pas variable, air de lancement et alarmes de la machine (défauts : [],
-		# [], null, false, []).
-		nv["leviers"] = l.nombres_ou_null(o, "leviers", chemin) if o.has("leviers") else []
-		nv["modes"] = l.textes(o, "modes", chemin) if o.has("modes") else []
-		nv["pression_air"] = l.nombre_ou_null_facultatif(o, "pression_air", chemin)
-		nv["compresseurs_air"] = l.booleen(o, "compresseurs_air", chemin) if o.has("compresseurs_air") else false
-		nv["alarmes_machine"] = l.textes(o, "alarmes_machine", chemin) if o.has("alarmes_machine") else []
+		_canonique_commandes(o, chemin, nv, l)
 		# J5 : petits fonds (défaut null : eau profonde, serveur antérieur).
 		for cle: String in ["sonde", "hsq", "squat"]:
 			nv[cle] = l.nombre_ou_null_facultatif(o, cle, chemin)
 		# 0.15.1 : sondes des deux transducteurs (défaut []).
 		nv["sondes"] = l.nombres_ou_null(o, "sondes", chemin) if o.has("sondes") else []
-		nv["alertes"] = l.textes(o, "alertes", chemin)
-		# J6a : propulseurs latéraux en service (entier ou null, défaut null) ; navire figé par un contact (défaut null).
+		# J6a : propulseurs latéraux en service (entier ou null, défaut null).
 		nv["en_service"] = l.entier_ou_null_facultatif(o, "en_service", chemin)
-		# 0.15.1 : propulseurs choisis en service (masque, entier ou null, défaut null).
-		nv["choisis"] = l.entier_ou_null_facultatif(o, "choisis", chemin)
-		nv["fige"] = null
-		if l.valide() and o.get("fige") != null:
-			var f := l.objet(o, "fige", chemin)
-			nv["fige"] = {"cause": l.texte(f, "cause", chemin + "fige."), "objet": l.texte(f, "objet", chemin + "fige.")}
-		# J7 : feux allumés (entier, défaut 0).
+		if not l.valide():
+			return {}
+		navires.append(nv)
+	c["navires"] = navires
+	c["environnement"] = _environnement_facultatif(m, l)
+	c["soleil"] = _soleil_facultatif(m, l)
+	# 0.15.2 : numéro de l'exercice servi (entier, défaut 0).
+	c["exercice"] = float(l.entier(m, "exercice")) if m.has("exercice") else 0.0
+	# 0.16.0 : temps déclenché (défaut vrai) ; heure d'éclairage (décalage, transition, changement).
+	c["declenche"] = l.booleen(m, "declenche") if m.has("declenche") else true
+	c["eclairage"] = _eclairage_flux(m, l)
+	return c
+
+
+## Champs de l'état des commandes d'un navire (CHAMPS_ETAT_COMMANDES de protocole.py : barres, régimes, pas, leviers,
+## modes, propulseurs, puissances, drapeaux, air, alarmes machine, alertes, fige, choisis, feux, marques), communs à
+## etat.navires[] et à instruments.navire (0.16.0), lus dans `o` et rangés dans `nv`.
+static func _canonique_commandes(o: Dictionary, chemin: String, nv: Dictionary, l: Lecteur) -> void:
+	nv["barre_ordonnee"] = l.nombre_ou_null(o, "barre_ordonnee", chemin)
+	nv["barres"] = l.nombres_ou_null(o, "barres", chemin)
+	nv["regime_ordonne"] = l.nombre_ou_null(o, "regime_ordonne", chemin)
+	nv["regimes"] = l.nombres_ou_null(o, "regimes", chemin)
+	# Bi-hélice (0.5.0) : régime ordonné de chaque hélice, facultatif (défaut : regime_ordonne répété autant de
+	# fois que regimes) ; propulseurs latéraux, facultatifs (défaut []).
+	if o.has("regimes_ordonnes"):
+		nv["regimes_ordonnes"] = l.nombres_ou_null(o, "regimes_ordonnes", chemin)
+	else:
+		var repetes := []
+		for _helice in (nv["regimes"] as Array).size():
+			repetes.append(nv["regime_ordonne"])
+		nv["regimes_ordonnes"] = repetes
+	nv["propulseurs"] = _objets_facultatifs(o, "propulseurs", chemin, l,
+			func(p: Dictionary, ch: String) -> Dictionary:
+				return {"nom": l.texte(p, "nom", ch), "ordre": l.nombre_ou_null(p, "ordre", ch),
+						"reel": l.nombre_ou_null(p, "reel", ch)})
+	# Pas variable (0.6.0) : pas ordonnés et réels, puissances (défaut : [], navire à pas fixe ou serveur
+	# antérieur), drapeaux (défaut : []) ; barres ordonnées par safran (défaut : barre_ordonnee répétée autant de
+	# fois que barres).
+	for cle: String in ["pas_ordonnes", "pas", "puissances"]:
+		nv[cle] = l.nombres_ou_null(o, cle, chemin) if o.has(cle) else []
+	nv["drapeaux"] = l.booleens(o, "drapeaux", chemin) if o.has("drapeaux") else []
+	if o.has("barres_ordonnees"):
+		nv["barres_ordonnees"] = l.nombres_ou_null(o, "barres_ordonnees", chemin)
+	else:
+		var barres := []
+		for _safran in (nv["barres"] as Array).size():
+			barres.append(nv["barre_ordonnee"])
+		nv["barres_ordonnees"] = barres
+	# J4 : leviers et modes des lignes à pas variable, air de lancement et alarmes de la machine (défauts : [],
+	# [], null, false, []).
+	nv["leviers"] = l.nombres_ou_null(o, "leviers", chemin) if o.has("leviers") else []
+	nv["modes"] = l.textes(o, "modes", chemin) if o.has("modes") else []
+	nv["pression_air"] = l.nombre_ou_null_facultatif(o, "pression_air", chemin)
+	nv["compresseurs_air"] = l.booleen(o, "compresseurs_air", chemin) if o.has("compresseurs_air") else false
+	nv["alarmes_machine"] = l.textes(o, "alarmes_machine", chemin) if o.has("alarmes_machine") else []
+	nv["alertes"] = l.textes(o, "alertes", chemin)
+	# 0.15.1 : propulseurs choisis en service (masque, entier ou null, défaut null).
+	nv["choisis"] = l.entier_ou_null_facultatif(o, "choisis", chemin)
+	# J6a : navire figé par un contact (défaut null).
+	nv["fige"] = null
+	if l.valide() and o.get("fige") != null:
+		var f := l.objet(o, "fige", chemin)
+		nv["fige"] = {"cause": l.texte(f, "cause", chemin + "fige."), "objet": l.texte(f, "objet", chemin + "fige.")}
+	# J7 : feux allumés (entier, défaut 0).
+	nv["feux"] = float(l.entier(o, "feux", chemin)) if o.has("feux") else 0.0
+	# 0.15.1 : marques de jour (défaut "").
+	nv["marques"] = l.marques(o, "marques", chemin) if o.has("marques") else ""
+
+
+## Réglages d'environnement facultatifs d'un flux (calme et défauts de la météo s'ils manquent).
+static func _environnement_facultatif(m: Dictionary, l: Lecteur) -> Dictionary:
+	if m.has("environnement"):
+		return l.reglages(m, "environnement")
+	return {"vent": {"vitesse": 0.0, "direction": 0.0}, "courant": {"vitesse": 0.0, "direction": 0.0},
+			"visibilite": VISIBILITE_DEFAUT, "nuages": NUAGES_DEFAUT, "pluie": PLUIE_DEFAUT}
+
+
+## J12a : soleil, facultatif (défaut null).
+static func _soleil_facultatif(m: Dictionary, l: Lecteur) -> Variant:
+	if not l.valide() or m.get("soleil") == null:
+		return null
+	var s := l.objet(m, "soleil")
+	return {"hauteur": l.nombre(s, "hauteur", "soleil."), "azimut": l.nombre(s, "azimut", "soleil.")}
+
+
+## 0.16.0 : heure d'éclairage d'un flux (etat, monde) : {decalage (s, défaut 0), transition (s ≥ 0, défaut
+## TRANSITION_ECLAIRAGE_DEFAUT), changement (entier, défaut 0)}, objet entier par défaut s'il manque.
+static func _eclairage_flux(m: Dictionary, l: Lecteur) -> Dictionary:
+	var c := {"decalage": 0.0, "transition": TRANSITION_ECLAIRAGE_DEFAUT, "changement": 0.0}
+	if not l.valide() or not m.has("eclairage"):
+		return c
+	var e := l.objet(m, "eclairage")
+	if e.has("decalage"):
+		c["decalage"] = l.nombre(e, "decalage", "eclairage.")
+	c["transition"] = _non_negatif_facultatif(e, "transition", TRANSITION_ECLAIRAGE_DEFAUT, "eclairage.", l)
+	if e.has("changement"):
+		c["changement"] = float(l.entier(e, "changement", "eclairage."))
+	return c
+
+
+## 0.16.0 : flux monde (fenêtres de vue) : par navire, ce qui se voit de l'extérieur (spécification § 7).
+static func _canonique_monde(m: Dictionary, l: Lecteur) -> Dictionary:
+	var c := {"type": MONDE}
+	c["pas"] = float(l.entier(m, "pas"))
+	c["heure"] = l.nombre(m, "heure")
+	c["pause"] = l.booleen(m, "pause")
+	c["exercice"] = float(l.entier(m, "exercice")) if m.has("exercice") else 0.0
+	c["declenche"] = l.booleen(m, "declenche") if m.has("declenche") else true
+	var navires := []
+	var elements := l.tableau(m, "navires")
+	for i in elements.size():
+		var chemin := "navires[%d]." % i
+		var o := l.element_objet(elements, i, "navires")
+		var nv := {"nom": l.texte(o, "nom", chemin)}
+		for cle: String in ["n", "e", "cap_grille", "cap_vrai", "u", "v", "r"]:
+			nv[cle] = l.nombre_ou_null(o, cle, chemin)
+		for cle: String in ["gite", "p", "vitesse_surface"]:
+			nv[cle] = l.nombre_ou_null(o, cle, chemin) if o.has(cle) else 0.0
+		for cle: String in ["regimes", "pas"]:
+			nv[cle] = l.nombres_ou_null(o, cle, chemin) if o.has(cle) else []
 		nv["feux"] = float(l.entier(o, "feux", chemin)) if o.has("feux") else 0.0
-		# 0.15.1 : marques de jour (défaut "").
 		nv["marques"] = l.marques(o, "marques", chemin) if o.has("marques") else ""
 		if not l.valide():
 			return {}
 		navires.append(nv)
 	c["navires"] = navires
-	if m.has("environnement"):
-		c["environnement"] = l.reglages(m, "environnement")
-	else:
-		c["environnement"] = {"vent": {"vitesse": 0.0, "direction": 0.0}, "courant": {"vitesse": 0.0, "direction": 0.0},
-				"visibilite": VISIBILITE_DEFAUT, "nuages": NUAGES_DEFAUT, "pluie": PLUIE_DEFAUT}
-	# J12a : soleil, facultatif (défaut null).
-	c["soleil"] = null
-	if l.valide() and m.get("soleil") != null:
-		var s := l.objet(m, "soleil")
-		c["soleil"] = {"hauteur": l.nombre(s, "hauteur", "soleil."), "azimut": l.nombre(s, "azimut", "soleil.")}
-	# 0.15.2 : numéro de l'exercice servi (entier, défaut 0).
+	c["environnement"] = _environnement_facultatif(m, l)
+	c["soleil"] = _soleil_facultatif(m, l)
+	c["eclairage"] = _eclairage_flux(m, l)
+	return c
+
+
+## 0.16.0 : flux instruments (fenêtres d'instruments et de commande) : le navire de la cabine, état des commandes,
+## instruments en service, afficheurs éteints, AIS, fenêtre aux commandes ; aucune mesure (spécification § 7).
+static func _canonique_instruments(m: Dictionary, l: Lecteur) -> Dictionary:
+	var c := {"type": INSTRUMENTS_FLUX}
+	c["pas"] = float(l.entier(m, "pas"))
+	c["heure"] = l.nombre(m, "heure")
+	c["pause"] = l.booleen(m, "pause")
 	c["exercice"] = float(l.entier(m, "exercice")) if m.has("exercice") else 0.0
+	c["declenche"] = l.booleen(m, "declenche") if m.has("declenche") else true
+	var o := l.objet(m, "navire")
+	if not l.valide():
+		return {}
+	var ch := "navire."
+	var nv := {"nom": l.texte(o, "nom", ch)}
+	_canonique_commandes(o, ch, nv, l)
+	nv["instruments"] = l.textes(o, "instruments", ch) if o.has("instruments") else _instruments_defaut()
+	nv["afficheurs_eteints"] = l.textes(o, "afficheurs_eteints", ch) if o.has("afficheurs_eteints") else []
+	nv["ais"] = {"en_service": true, "statut": 0.0}
+	if l.valide() and o.has("ais"):
+		var a := l.objet(o, "ais", ch)
+		nv["ais"] = {"en_service": l.booleen(a, "en_service", ch + "ais.") if a.has("en_service") else true,
+				"statut": float(l.entier(a, "statut", ch + "ais.")) if a.has("statut") else 0.0}
+	nv["commande"] = l.texte_facultatif(o, "commande", "", ch)
+	if not l.valide():
+		return {}
+	c["navire"] = nv
+	c["soleil"] = _soleil_facultatif(m, l)
 	return c
 
 
@@ -2319,6 +2604,7 @@ static func lire_bienvenue(m: Dictionary, l: Lecteur) -> Bienvenue:
 	b.scenario_titre = c["scenario"]["titre"]
 	b.role = c["role"]
 	b.navire_joue = c["navire_joue"]
+	b.fenetre_id = c["fenetre_id"]
 	if c["reseau"] != null:
 		b.reseau_publie = true
 		for adresse: Variant in c["reseau"]["adresses"]:
@@ -2519,10 +2805,8 @@ static func lire_etat(m: Dictionary, l: Lecteur) -> Etat:
 	var c := _canonique_etat(m, l)
 	if not l.valide():
 		return etat
-	etat.pas = int(c["pas"])
-	etat.exercice = int(c["exercice"])
-	etat.heure = c["heure"]
-	etat.pause = c["pause"]
+	_lire_entete_flux(c, etat)
+	etat.flux = ETAT
 	etat.acceleration = c["acceleration"]
 	etat.retard = c["retard"]
 	var navires: Array = c["navires"]
@@ -2547,53 +2831,137 @@ static func lire_etat(m: Dictionary, l: Lecteur) -> Etat:
 		en.v_arriere = NAN if o["v_arriere"] == null else float(o["v_arriere"])
 		en.gite = _fini(o, "gite", chemin, l)
 		en.p = _fini(o, "p", chemin, l)
-		en.barre_ordonnee = _fini(o, "barre_ordonnee", chemin, l)
-		en.barres = _finis(o, "barres", chemin, l)
-		en.regime_ordonne = _fini(o, "regime_ordonne", chemin, l)
-		en.regimes = _finis(o, "regimes", chemin, l)
-		en.regimes_ordonnes = _finis(o, "regimes_ordonnes", chemin, l)
-		var propulseurs: Array = o["propulseurs"]
-		for j in propulseurs.size():
-			var p: Dictionary = propulseurs[j]
-			var chemin_propulseur := "%spropulseurs[%d]." % [chemin, j]
-			var ep := EtatPropulseur.new()
-			ep.nom = p["nom"]
-			ep.ordre = _fini(p, "ordre", chemin_propulseur, l)
-			ep.reel = _fini(p, "reel", chemin_propulseur, l)
-			en.propulseurs.append(ep)
-		en.pas_ordonnes = _finis(o, "pas_ordonnes", chemin, l)
-		en.pas = _finis(o, "pas", chemin, l)
-		en.puissances = _finis(o, "puissances", chemin, l)
-		en.drapeaux.assign(o["drapeaux"])
-		en.barres_ordonnees = _finis(o, "barres_ordonnees", chemin, l)
-		# Leviers (J4) : null d'une ligne qui n'en a pas (mode manœuvre, ligne en drapeau) → NAN ; pression null → NAN.
-		for levier: Variant in o["leviers"]:
-			en.leviers.append(NAN if levier == null else float(levier))
-		en.modes = PackedStringArray(o["modes"])
-		en.pression_air = NAN if o["pression_air"] == null else float(o["pression_air"])
-		en.compresseurs_air = o["compresseurs_air"]
-		en.alarmes_machine = PackedStringArray(o["alarmes_machine"])
+		_lire_commandes(o, chemin, en, l)
 		en.sonde = NAN if o["sonde"] == null else float(o["sonde"])
 		en.hsq = NAN if o["hsq"] == null else float(o["hsq"])
 		en.squat = NAN if o["squat"] == null else float(o["squat"])
 		for sonde: Variant in o["sondes"]:
 			en.sondes.append(NAN if sonde == null else float(sonde))
-		en.alertes = PackedStringArray(o["alertes"])
 		en.en_service = -1 if o["en_service"] == null else int(o["en_service"])
-		en.choisis = -1 if o["choisis"] == null else int(o["choisis"])
-		en.feux = int(o["feux"])
-		en.marques = o["marques"]
-		if o["fige"] != null:
-			en.fige_cause = o["fige"]["cause"]
-			en.fige_objet = o["fige"]["objet"]
 		if not l.valide():
 			return etat
 		etat.navires.append(en)
 	etat.environnement = _reglages(c["environnement"])
+	_lire_eclairage(c, etat)
+	return etat
+
+
+## 0.16.0 : monde → Etat (flux MONDE) : tous les navires, pose et mouvement (n, e, caps, u, v, r, gîte, p, vitesse
+## surface), régimes et pas réels, feux et marques ; les autres champs de chaque EtatNavire restent à leur défaut
+## (aucune commande, aucune mesure). Un nombre null (calcul divergent) rend l'état illisible, comme lire_etat.
+static func lire_monde(m: Dictionary, l: Lecteur) -> Etat:
+	var etat := Etat.new()
+	var c := _canonique_monde(m, l)
+	if not l.valide():
+		return etat
+	_lire_entete_flux(c, etat)
+	etat.flux = MONDE
+	var navires: Array = c["navires"]
+	for i in navires.size():
+		var o: Dictionary = navires[i]
+		var chemin := "navires[%d]." % i
+		var en := EtatNavire.new()
+		en.nom = o["nom"]
+		for cle: String in ["n", "e", "cap_grille", "cap_vrai", "u", "v", "r", "gite", "p", "vitesse_surface"]:
+			en.set(cle, _fini(o, cle, chemin, l))
+		en.regimes = _finis(o, "regimes", chemin, l)
+		en.pas = _finis(o, "pas", chemin, l)
+		en.feux = int(o["feux"])
+		en.marques = o["marques"]
+		if not l.valide():
+			return etat
+		etat.navires.append(en)
+	etat.environnement = _reglages(c["environnement"])
+	_lire_eclairage(c, etat)
+	return etat
+
+
+## 0.16.0 : instruments → Etat (flux INSTRUMENTS_FLUX) au seul navire de la cabine : état des commandes rempli,
+## grandeurs mesurées à NAN (n, e, lat, lon, caps, u, v, r, vitesses fond et surface, route, v_avant, v_arriere, gîte ;
+## sondes vides), instruments en service, afficheurs (false pour chaque afficheur éteint), AIS (en service, statut),
+## fenêtre aux commandes. Le client y range ensuite les mesures reçues en NMEA (ClientPytheas.assembler_mesures).
+static func lire_instruments(m: Dictionary, l: Lecteur) -> Etat:
+	var etat := Etat.new()
+	var c := _canonique_instruments(m, l)
+	if not l.valide():
+		return etat
+	_lire_entete_flux(c, etat)
+	etat.flux = INSTRUMENTS_FLUX
+	var o: Dictionary = c["navire"]
+	var en := EtatNavire.new()
+	en.nom = o["nom"]
+	for cle: String in ["n", "e", "lat", "lon", "cap_grille", "cap_vrai", "u", "v", "r", "vitesse_fond", "route_fond",
+			"vitesse_surface", "v_avant", "v_arriere", "gite"]:
+		en.set(cle, NAN)
+	en.p = 0.0
+	_lire_commandes(o, "navire.", en, l)
+	en.instruments = PackedStringArray(o["instruments"])
+	for instrument: Variant in o["afficheurs_eteints"]:
+		en.afficheurs[str(instrument)] = false
+	en.ais_en_service = o["ais"]["en_service"]
+	en.ais_statut = int(o["ais"]["statut"])
+	en.commande = o["commande"]
+	if not l.valide():
+		return etat
+	etat.navires.append(en)
+	return etat
+
+
+## En-tête commun des flux (etat, monde, instruments) : pas, exercice, heure, pause, soleil, temps déclenché.
+static func _lire_entete_flux(c: Dictionary, etat: Etat) -> void:
+	etat.pas = int(c["pas"])
+	etat.exercice = int(c["exercice"])
+	etat.heure = c["heure"]
+	etat.pause = c["pause"]
+	etat.declenche = c["declenche"]
 	if c["soleil"] != null:
 		etat.soleil_hauteur = c["soleil"]["hauteur"]
 		etat.soleil_azimut = c["soleil"]["azimut"]
-	return etat
+
+
+## 0.16.0 : heure d'éclairage d'un flux (etat, monde).
+static func _lire_eclairage(c: Dictionary, etat: Etat) -> void:
+	etat.eclairage_decalage = c["eclairage"]["decalage"]
+	etat.eclairage_transition = c["eclairage"]["transition"]
+	etat.eclairage_changement = int(c["eclairage"]["changement"])
+
+
+## État des commandes d'un navire (forme canonique de _canonique_commandes) → EtatNavire ; un nombre null (hors
+## leviers et pression d'air, qui deviennent NAN) rend l'état illisible.
+static func _lire_commandes(o: Dictionary, chemin: String, en: EtatNavire, l: Lecteur) -> void:
+	en.barre_ordonnee = _fini(o, "barre_ordonnee", chemin, l)
+	en.barres = _finis(o, "barres", chemin, l)
+	en.regime_ordonne = _fini(o, "regime_ordonne", chemin, l)
+	en.regimes = _finis(o, "regimes", chemin, l)
+	en.regimes_ordonnes = _finis(o, "regimes_ordonnes", chemin, l)
+	var propulseurs: Array = o["propulseurs"]
+	for j in propulseurs.size():
+		var p: Dictionary = propulseurs[j]
+		var chemin_propulseur := "%spropulseurs[%d]." % [chemin, j]
+		var ep := EtatPropulseur.new()
+		ep.nom = p["nom"]
+		ep.ordre = _fini(p, "ordre", chemin_propulseur, l)
+		ep.reel = _fini(p, "reel", chemin_propulseur, l)
+		en.propulseurs.append(ep)
+	en.pas_ordonnes = _finis(o, "pas_ordonnes", chemin, l)
+	en.pas = _finis(o, "pas", chemin, l)
+	en.puissances = _finis(o, "puissances", chemin, l)
+	en.drapeaux.assign(o["drapeaux"])
+	en.barres_ordonnees = _finis(o, "barres_ordonnees", chemin, l)
+	# Leviers (J4) : null d'une ligne qui n'en a pas (mode manœuvre, ligne en drapeau) → NAN ; pression null → NAN.
+	for levier: Variant in o["leviers"]:
+		en.leviers.append(NAN if levier == null else float(levier))
+	en.modes = PackedStringArray(o["modes"])
+	en.pression_air = NAN if o["pression_air"] == null else float(o["pression_air"])
+	en.compresseurs_air = o["compresseurs_air"]
+	en.alarmes_machine = PackedStringArray(o["alarmes_machine"])
+	en.alertes = PackedStringArray(o["alertes"])
+	en.choisis = -1 if o["choisis"] == null else int(o["choisis"])
+	en.feux = int(o["feux"])
+	en.marques = o["marques"]
+	if o["fige"] != null:
+		en.fige_cause = o["fige"]["cause"]
+		en.fige_objet = o["fige"]["objet"]
 
 
 ## accuse → Accuse ; défaut consigné dans le lecteur.
@@ -2702,6 +3070,7 @@ static func lire_salle(m: Dictionary, l: Lecteur) -> Salle:
 		np.e = o["e"]
 		np.cap = o["cap"]
 		np.vitesse = o["vitesse"]
+		np.instruments = PackedStringArray(o["instruments"])
 		salle.preparation.navires.append(np)
 	for o: Dictionary in c["cabines"]:
 		var cs := CabineSalle.new()
@@ -2712,6 +3081,13 @@ static func lire_salle(m: Dictionary, l: Lecteur) -> Salle:
 	salle.zones.assign(c["bibliotheque"]["zones"])
 	salle.modeles.assign(c["bibliotheque"]["navires"])
 	salle.scenarios.assign(c["bibliotheque"]["scenarios"])
+	# 0.16.0 : temps déclenché, heure d'éclairage ({} : heure de l'exercice), fenêtres connectées (numero en entier).
+	salle.declenche = c["declenche"]
+	salle.eclairage = {} if c["eclairage"] == null else (c["eclairage"] as Dictionary).duplicate()
+	for o: Dictionary in c["fenetres"]:
+		var fenetre_salle := o.duplicate()
+		fenetre_salle["numero"] = int(o["numero"])
+		salle.fenetres.append(fenetre_salle)
 	return salle
 
 

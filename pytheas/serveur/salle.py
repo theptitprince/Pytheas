@@ -58,7 +58,7 @@ from pytheas.commun.bibliotheque import (
     dossier_scenarios_enregistres, lire_scenario, lister_scenarios, lister_scenarios_bibliotheque,
 )
 from pytheas.commun.protocole import (
-    DECIMALES_METEO,
+    DECIMALES_METEO, INSTRUMENTS,
     COURANT_MAX, EXERCICE_EN_COURS, EXERCICE_PREPARATION, VENT_MAX, VISIBILITE_MAX, VISIBILITE_MIN,
     VITESSE_DEPLACEMENT_MAX, angle_0_2pi, message_reglages,
 )
@@ -183,6 +183,7 @@ def preparation_depuis_scenario(scenario: str | Path) -> dict[str, Any]:
             "cabine": cabine, "lat": lat, "lon": lon, "n": n, "e": e,
             "cap": angle_0_2pi(math.radians(float(description["cap_vrai_deg"]))),
             "vitesse": float(description["vitesse_noeuds"]) * NOEUD,
+            "instruments": list(description.get("instruments", INSTRUMENTS)),
             "_gardees": {cle: description[cle] for cle in _CLES_GARDEES if cle in description},
             "_vitesse_noeuds": float(description["vitesse_noeuds"]),
             "_cap_deg": float(description["cap_vrai_deg"]),
@@ -260,9 +261,15 @@ def lire_preparation(recue: Mapping[str, Any], precedente: Mapping[str, Any] | N
         vitesse = float(navire["vitesse"])
         if not 0.0 <= vitesse <= 30.0 * NOEUD:
             raise ErreurPreparation(f"navire « {nom} » : vitesse de départ de 0 à 30 nœuds attendue")
+        demandes = navire.get("instruments", INSTRUMENTS)
+        instruments = [instrument for instrument in INSTRUMENTS if instrument in demandes]
+        inconnus = sorted(set(demandes) - set(INSTRUMENTS))
+        if inconnus:
+            raise ErreurPreparation(f"navire « {nom} » : instrument(s) inconnu(s) {', '.join(inconnus)} "
+                                    f"({', '.join(INSTRUMENTS)})")
         nouveau = {"nom": nom, "modele": navire["modele"], "titre": modeles[navire["modele"]], "cabine": cabine,
                    "lat": lat, "lon": lon, "n": n, "e": e, "cap": angle_0_2pi(float(navire["cap"])),
-                   "vitesse": vitesse}
+                   "vitesse": vitesse, "instruments": instruments}
         ancien = anciens.get(nom)
         if ancien is not None and ancien["modele"] == nouveau["modele"] and ancien["vitesse"] == vitesse:
             nouveau["_gardees"] = dict(ancien.get("_gardees", {}))
@@ -299,6 +306,8 @@ def scenario_toml(preparation: Mapping[str, Any]) -> dict[str, Any]:
         entree: dict[str, Any] = {"nom": navire["nom"], "modele": navire["modele"], "joue": bool(navire["cabine"])}
         if navire["cabine"]:
             entree["cabine"] = navire["cabine"]
+        if list(navire.get("instruments", INSTRUMENTS)) != list(INSTRUMENTS):    # 0.16.0 : écrits hors défaut
+            entree["instruments"] = list(navire["instruments"])
         entree["lat"] = round(float(navire["lat"]), 9)
         entree["lon"] = round(float(navire["lon"]), 9)
         # Cap et vitesse lus d'un scénario : réécrits tels quels (pas d'arrondi qui changerait l'exercice).
@@ -372,6 +381,10 @@ class Salle:
     sortie: Callable[[str], None] = print
     lire_instantane: Callable[[], Any] | None = None
     lancements: int = 0
+    # 0.16.0 (J9a, déroulé en quatre temps) : temps de l'exercice déclenché. Faux en préparation et après un lancement
+    # en pause (les cabines règlent instruments et commandes, qui prennent effet au déclenchement) ; vrai dès que le
+    # temps a été déclenché (ensuite, pause et reprise pour débriefer, par le message simulation).
+    declenche: bool = False
     _dossier: tempfile.TemporaryDirectory | None = None
     _verrou: threading.Lock = field(default_factory=threading.Lock)
 
@@ -391,6 +404,7 @@ class Salle:
         """Salle d'un exercice déjà construit et dont la boucle est fournie (--scenario, essais) : en cours."""
         if preparation is None:
             preparation = preparation_depuis_exercice(exercice)
+        options.setdefault("declenche", True)
         return cls(dict(preparation), exercice, boucle, etat=EXERCICE_EN_COURS, **options)
 
     @property
@@ -469,7 +483,10 @@ class Salle:
     # --- Lancement et arrêt ----------------------------------------------------------------------------
     def lancer(self, exercice_complet: Any | None = None, pause: bool = False) -> None:
         """Préparation → en cours : exercice complet construit (sauf s'il est donné), journaux de session ouverts,
-        boucle physique démarrée hors pause. ErreurBibliotheque si l'exercice ne peut pas être construit."""
+        boucle physique démarrée hors pause. ErreurBibliotheque si l'exercice ne peut pas être construit.
+
+        0.16.0 (J9a) : `pause` vrai (lancement par le poste instructeur) : exercice ouvert en pause, temps figé et pas
+        encore déclenché (`declencher`) ; faux : temps déclenché aussitôt (scénario servi tel quel, essais)."""
         from pytheas.serveur.boucle import BouclePhysique
         from pytheas.serveur.publication import instantane_initial
 
@@ -480,6 +497,9 @@ class Salle:
         acceleration = self.boucle.acceleration if self.boucle is not None else self.acceleration
         exercice = self.construire(apercu=False) if exercice_complet is None else exercice_complet
         self.exercice = exercice
+        # 0.16.0 : lancé en pause (temps pas encore déclenché) : un réglage d'environnement du pas 0 est une condition
+        # initiale, sans rampe.
+        exercice.monde.sans_rampe_au_depart = bool(pause)
         self.session = self._ouvrir_session(exercice, acceleration, pause)
         boucle = BouclePhysique(exercice.monde, acceleration=acceleration, apres_pas=self._apres_pas)
         boucle.pause(pause)
@@ -489,6 +509,7 @@ class Salle:
         if self.session is not None:
             self.session.etat_initial(instantane_initial(exercice.monde))
         self.etat = EXERCICE_EN_COURS
+        self.declenche = not pause
         self.lancements += 1
         boucle.start()
         if self.session is not None and self.lire_instantane is not None:
@@ -505,9 +526,24 @@ class Salle:
         self.exercice = exercice
         self.boucle = BoucleArretee(exercice.monde, self.acceleration)
         self.etat = EXERCICE_PREPARATION
+        self.declenche = False
         for installer in self.installations:
             installer(exercice, self.boucle)
         self.journal(f"exercice arrêté ({motif}) : retour en préparation")
+
+    def declencher(self) -> None:
+        """0.16.0 (J9a) : déclenchement du temps d'un exercice lancé en pause : la boucle physique repart ; les
+        commandes et réglages déposés par les cabines pendant la pause prennent effet au premier pas. Noté dans le
+        journal des cabines du monde (genre « declenchement », sans effet sur la physique). RuntimeError hors d'un
+        exercice en cours, ou si le temps est déjà déclenché."""
+        if self.etat != EXERCICE_EN_COURS:
+            raise RuntimeError("aucun exercice en cours : le lancer d'abord")
+        if self.declenche:
+            raise RuntimeError("temps déjà déclenché (pause et reprise : boutons de la simulation)")
+        self.exercice.monde.noter_cabine({"genre": "declenchement"})
+        self.declenche = True
+        self.boucle.pause(False)
+        self.journal("déclenchement du temps de l'exercice")
 
     def terminer(self, motif: str, code: int) -> None:
         """Boucle arrêtée et journaux fermés (arrêt de l'exercice ou du serveur) ; l'état ne change pas."""
@@ -637,7 +673,8 @@ def preparation_depuis_exercice(exercice: Any) -> dict[str, Any]:
         navires.append({"nom": nom, "modele": navire.modele_bibliotheque,
                         "titre": navire.donnees["identite"]["nom"], "cabine": cabine, "lat": lat, "lon": lon,
                         "n": n, "e": e, "cap": angle_0_2pi(psi_g + math.radians(float(plan.convergence(lat, lon)))),
-                        "vitesse": float(math.hypot(etat.nu[0], etat.nu[1]))})
+                        "vitesse": float(math.hypot(etat.nu[0], etat.nu[1])),
+                        "instruments": list(getattr(navire, "instruments", INSTRUMENTS))})
     reglages = exercice.monde.reglages_environnement
     return {"nom": exercice.nom, "titre": exercice.titre, "zone": exercice.zone.nom,
             "debut": exercice.debut.isoformat().replace("+00:00", "Z"), "environnement": message_reglages(reglages),

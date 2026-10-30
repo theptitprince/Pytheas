@@ -1,0 +1,5 @@
+{
+  "description": "0.16.0 : numero : entier ≥ 0",
+  "trame": "{\"type\":\"bonjour\",\"protocole\":1,\"numero\":-2}",
+  "motif": "numero : entier ≥ 0"
+}

@@ -1,0 +1,91 @@
+{
+  "description": "0.16.0 : état de la vérité, exercice lancé en pause (temps pas encore déclenché), heure d'éclairage décalée de 2 h",
+  "trame": "{\"type\":\"etat\",\"pas\":0,\"heure\":0.0,\"pause\":true,\"acceleration\":1.0,\"retard\":0.0,\"declenche\":false,\"eclairage\":{\"decalage\":7200.0,\"transition\":5.0,\"changement\":1},\"navires\":[{\"nom\":\"propre\",\"n\":0.0,\"e\":0.0,\"lat\":46.0,\"lon\":-6.0,\"cap_grille\":1.5708,\"cap_vrai\":1.5708,\"u\":0.0,\"v\":0.0,\"r\":0.0,\"vitesse_fond\":0.0,\"route_fond\":null,\"vitesse_surface\":0.0,\"barre_ordonnee\":0.0,\"barres\":[0.0],\"regime_ordonne\":0.0,\"regimes\":[0.0],\"alertes\":[]}],\"soleil\":{\"hauteur\":1.1,\"azimut\":3.2}}",
+  "lu": {
+    "acceleration": 1.0,
+    "declenche": false,
+    "eclairage": {
+      "changement": 1.0,
+      "decalage": 7200.0,
+      "transition": 5.0
+    },
+    "environnement": {
+      "courant": {
+        "direction": 0.0,
+        "vitesse": 0.0
+      },
+      "nuages": 0.4,
+      "pluie": 0.0,
+      "vent": {
+        "direction": 0.0,
+        "vitesse": 0.0
+      },
+      "visibilite": 18520.0
+    },
+    "exercice": 0.0,
+    "heure": 0.0,
+    "navires": [
+      {
+        "alarmes_machine": [],
+        "alertes": [],
+        "barre_ordonnee": 0.0,
+        "barres": [
+          0.0
+        ],
+        "barres_ordonnees": [
+          0.0
+        ],
+        "cap_grille": 1.5708,
+        "cap_vrai": 1.5708,
+        "choisis": null,
+        "compresseurs_air": false,
+        "drapeaux": [],
+        "e": 0.0,
+        "en_service": null,
+        "feux": 0.0,
+        "fige": null,
+        "gite": 0.0,
+        "hsq": null,
+        "lat": 46.0,
+        "leviers": [],
+        "lon": -6.0,
+        "marques": "",
+        "modes": [],
+        "n": 0.0,
+        "nom": "propre",
+        "p": 0.0,
+        "pas": [],
+        "pas_ordonnes": [],
+        "pression_air": null,
+        "propulseurs": [],
+        "puissances": [],
+        "r": 0.0,
+        "regime_ordonne": 0.0,
+        "regimes": [
+          0.0
+        ],
+        "regimes_ordonnes": [
+          0.0
+        ],
+        "route_fond": null,
+        "sonde": null,
+        "sondes": [],
+        "squat": null,
+        "u": 0.0,
+        "v": 0.0,
+        "v_arriere": null,
+        "v_avant": null,
+        "vitesse_fond": 0.0,
+        "vitesse_surface": 0.0
+      }
+    ],
+    "pas": 0.0,
+    "pause": true,
+    "retard": 0.0,
+    "soleil": {
+      "azimut": 3.2,
+      "hauteur": 1.1
+    },
+    "type": "etat"
+  }
+}

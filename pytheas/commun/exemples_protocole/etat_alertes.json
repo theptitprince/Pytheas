@@ -3,6 +3,12 @@
   "trame": "{\"type\":\"etat\",\"pas\":1500,\"heure\":30.0,\"pause\":false,\"acceleration\":5.0,\"retard\":0.0,\"navires\":[{\"nom\":\"propre\",\"n\":-6500.00083333,\"e\":3000.0,\"lat\":45.9415143051,\"lon\":-5.96131272343,\"cap_grille\":0.01833984158,\"cap_vrai\":0.0188250754496,\"u\":0.0,\"v\":0.0,\"r\":0.0,\"vitesse_fond\":0.0,\"route_fond\":null,\"vitesse_surface\":0.0,\"v_avant\":0.0,\"v_arriere\":0.0,\"barre_ordonnee\":0.174532925199,\"barres\":[0.174532925199],\"regime_ordonne\":1.2285,\"regimes\":[1.2285],\"alertes\":[\"a_terre\"]}],\"environnement\":{\"vent\":{\"vitesse\":10.2888888889,\"direction\":4.71238898038},\"courant\":{\"vitesse\":0.771666666667,\"direction\":1.57079632679}}}",
   "lu": {
     "acceleration": 5.0,
+    "declenche": true,
+    "eclairage": {
+      "changement": 0.0,
+      "decalage": 0.0,
+      "transition": 5.0
+    },
     "environnement": {
       "courant": {
         "direction": 1.57079632679,

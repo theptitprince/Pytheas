@@ -1,0 +1,9 @@
+{
+  "description": "0.16.0 : prise de commande du navire par une fenêtre de conduite (poste aux commandes)",
+  "trame": "{\"type\":\"commande\",\"id\":50,\"navire\":\"eflexer\"}",
+  "lu": {
+    "id": 50.0,
+    "navire": "eflexer",
+    "type": "commande"
+  }
+}

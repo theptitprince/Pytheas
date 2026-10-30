@@ -23,6 +23,16 @@
           "cabine": "Cabine 1",
           "cap": 1.5707963,
           "e": 8300.0,
+          "instruments": [
+            "gps",
+            "gyro",
+            "magnetique",
+            "loch",
+            "sondeur",
+            "anemometre",
+            "clinometre",
+            "ais"
+          ],
           "lat": null,
           "lon": null,
           "modele": "ferry_eflexer",
@@ -35,6 +45,16 @@
           "cabine": "Cabine 2",
           "cap": 1.57,
           "e": null,
+          "instruments": [
+            "gps",
+            "gyro",
+            "magnetique",
+            "loch",
+            "sondeur",
+            "anemometre",
+            "clinometre",
+            "ais"
+          ],
           "lat": 45.9972621,
           "lon": -5.9057665,
           "modele": "ferry_hiroshima",

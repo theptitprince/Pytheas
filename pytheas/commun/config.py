@@ -21,7 +21,7 @@ développement, le dossier de l'exécutable une fois construit).
 from __future__ import annotations
 
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -39,6 +39,9 @@ PORT_MAX = 65535
 _CLES: dict[str, tuple[str, ...]] = {
     "serveur": ("adresse", "ecoute", "port_tcp", "port_udp"),
     "chemins": ("paquets_zones", "enregistrements", "godot"),
+    # 0.16.0 : sortie NMEA des cabines (pytheas.serveur.flux.lire_config_nmea : active, format, adresse, port_base,
+    # multidiffusion, adresses par cabine), lue par le serveur.
+    "nmea": ("active", "format", "adresse", "port_base", "multidiffusion", "adresses"),
 }
 
 
@@ -57,6 +60,7 @@ class ConfigLocale:
     paquets_zones: Path = RACINE / PAQUETS_ZONES_DEFAUT        # absolu
     enregistrements: Path = RACINE / ENREGISTREMENTS_DEFAUT    # absolu
     godot: str = ""                                            # "" : GODOT_PYTHEAS, puis « godot » du PATH
+    nmea: dict = field(default_factory=dict, hash=False, compare=False)   # 0.16.0 : [nmea] telle quelle
     chemin: Path | None = None                                 # fichier lu ; None : absent, valeurs par défaut
 
 
@@ -106,6 +110,7 @@ def lire_config_locale(chemin: Path | None = None) -> ConfigLocale:
         paquets_zones=_dossier(chemin, "paquets_zones", chemins.get("paquets_zones", PAQUETS_ZONES_DEFAUT)),
         enregistrements=_dossier(chemin, "enregistrements", chemins.get("enregistrements", ENREGISTREMENTS_DEFAUT)),
         godot=_texte(chemin, "[chemins] godot", chemins.get("godot", "")),
+        nmea=dict(sections["nmea"]),
         chemin=chemin,
     )
 

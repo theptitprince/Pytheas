@@ -1,5 +1,6 @@
 # ETDEL © 2026 — pilote automatique : tenue de cap et changement de cap au plus court (fonctions pures)
-"""Pilote automatique d'un navire (0.15.1, demande d'ETDEL : « on a oublié l'instrument pilote automatique ! »).
+"""Pilote automatique d'un navire (0.15.1, demande d'ETDEL : « on a oublié l'instrument pilote automatique ! » ; loi
+revue en 0.16.0 après les essais d'ETDEL, note docs/recherches/j9a_pilote.md).
 
 Principe : Python calcule, Godot affiche. Le pilote est un régulateur du serveur, sans état propre : tout ce qui
 évolue est dans `EtatNavire.discrets["pilote"]` (dictionnaire de nombres, chaînes et booléens, compté par l'empreinte,
@@ -20,29 +21,57 @@ Reprise en manuel : tout ordre de barre (« barre » ou « barre_<nom> ») donn�
 pilote en manuel, comme sur un vrai pupitre où la barre à main reprend la main (choix retenu : la reprise se fait
 par l'ordre lui-même, sans sélecteur à basculer d'abord ; à confirmer par ETDEL, question C).
 
-Tenue de cap et changement de cap
----------------------------------
-Le pilote suit un cap de référence ψ_r et un taux de référence r_r, produits par un générateur de consigne : à un
-changement de cap, ψ_r part du cap de référence en cours vers le cap à suivre, toujours par le plus court (décision
-d'ETDEL du 29/10/2026 : pas de sens de giration imposé ; à 180° pile, par tribord, l'écart étant pris dans ]−π, π]),
-avec un taux visé w = taux_max atteint et quitté avec une accélération angulaire limitée a = w/T (T = L/U,
-ci-dessous) : r_r va vers sign(reste)·min(w, √(2·a·|reste|)) d'au plus a·dt par pas (profil trapézoïdal, arrivée sans
-saut de taux). Loi de barre (régulateur PID, réglages de gouverne d'un pilote de cap) :
-    e = ψ − ψ_r (ramené dans ]−π, π]),  δ = −K_p·(e + T_d·(r − r_r)) + I,  borné à ±limite,
-    I : intégrale de −(K_p/T_i)·e·dt hors virage et hors saturation, bornée à ±limite/2 (correction de la dérive
-    due au vent et au courant, « trim » des pilotes réels),
-avec K_p = gain (degrés de barre par degré d'écart : réglage « RUDDER »), T_d = contre_barre·T (réglage « COUNTER
-RUDDER »), T_i = FACTEUR_INTEGRALE·T, et T = L/max(|u|, VITESSE_ADAPTATION_MIN) le temps caractéristique de giration
-du navire (adaptation des réglages à la vitesse, comme les pilotes à adaptation de vitesse ; ESTIME : la constante
-de temps de Nomoto T' = T·U/L est de l'ordre de l'unité pour les navires de commerce, Nomoto 1957). Valeurs par défaut
-(ESTIME, méthode : banc du pilote, tests/validation/test_pilote.py et docs/recherches/j7b_feux_pilote.md) : réglées
-pour les trois navires joués sans retoucher aucun coefficient hydrodynamique.
-Alarme d'écart de cap : |e| > ecart_alarme (avec une hystérésis à 80 %), en tenue de cap comme en changement de cap
-(l'écart est pris au cap de référence, pas au cap à suivre : un changement de cap commandé ne déclenche pas l'alarme).
+Source du cap (0.16.0, choix d'ETDEL) : le pilote tient le cap du gyrocompas (« gyro », défaut) ou celui du compas
+magnétique (« magnetique ») ; champ public `source` (SOURCES_CAP). Les mesures passées au pilote (`Mesures.cap`) sont
+toujours celles de la source en vigueur : c'est le monde qui les fournit. Au changement de source (`regler`, avec les
+mesures de la NOUVELLE source), reprise sans à-coup : cap à suivre et cap de référence repartent du cap mesuré par la
+nouvelle source, intégrale remise à zéro, pas de virage. Un état sans champ « source » (session antérieure) se lit
+comme « gyro ». Le cap à suivre n'est jamais arrondi (retenu, publié et journalisé tel qu'il est donné en radians).
 
-Mesures : le cap vrai (cap grille + convergence γ à la position du navire, comme le compas gyroscopique), la vitesse
-de giration r et la vitesse longitudinale u (loch), prises à l'état de début de pas. Ce sont les valeurs vraies du
-monde, en attendant les capteurs (J16) : le pilote les lira alors.
+Lois du pilote (champ interne « loi » de l'état)
+------------------------------------------------
+L'état du pilote porte le numéro de sa loi : LOI_0160 (2, défaut depuis la 0.16.0) ; un état sans champ « loi » suit
+LOI_0151 (1, loi de la 0.15.1 et de la 0.15.2), gardée telle quelle pour rejouer au bit près les sessions antérieures
+(`pilote_initial(parametres, LOI_0151)` donne l'état initial de la 0.15.x, sans champ « loi » ni « source », et toute
+la suite reste dans cette loi). Une session de la 0.15.x rejouée avec la loi 2 diverge dès que le pilote est engagé.
+
+Loi 2 (0.16.0). Notations : ψ cap mesuré, r vitesse de giration, u vitesse longitudinale, L longueur du navire.
+- Temps caractéristique, borné : T = L / max(|u|, U_min), U_min = FROUDE_ADAPTATION_MIN·√(g·L) ; T ne dépasse donc
+  jamais √(L/g)/FROUDE_ADAPTATION_MIN (E-Flexer : 45 s ; KVLCC2 : 57 s ; ferry de 100 m : 32 s), quand la loi 1
+  laissait T monter jusqu'à L/(2 m/s) (E-Flexer : 101 s, KVLCC2 : 160 s) : réglages adaptés à la vitesse
+  (constante de Nomoto T' = T·U/L de l'ordre de l'unité, Nomoto 1957) sans exploser à basse vitesse.
+- Générateur de consigne (cap de référence ψ_r, taux de référence r_r), recalé sur le navire : à l'engagement et à
+  chaque nouveau cap à suivre, ψ_r part du cap MESURÉ et r_r du taux MESURÉ (borné à ±taux_max), puis va au cap à
+  suivre par le plus court (à 180° pile, par tribord) : taux visé w = taux_max, accélération a = w/(2·T),
+  r_r → sign(reste)·min(w, √(2·a·|reste|)) d'au plus a·dt par pas. Navire en avance sur ψ_r vers le cap à suivre (sans
+  l'avoir atteint) : ψ_r repart du navire et r_r est ramené sous la courbe de freinage √(2·a·|reste|) (le pilote ne
+  retient pas le navire pour attendre la consigne). Si la consigne arrive au cap à suivre trop vite pour s'y arrêter,
+  elle le dépasse puis y revient (même loi) ; le virage finit quand ψ_r atteint le cap à suivre à un taux d'au plus
+  ARRIVEE_TAUX·a·dt. (Loi 1 : consigne partie de l'ancien cap de référence à taux nul ; engagée pendant une giration,
+  elle traînait derrière le navire, que le pilote poussait au-delà du cap à suivre : dépassement de 8° relevé par
+  ETDEL le 29/10/2026.)
+- Barre : e = ψ − ψ_r (dans ]−π, π]), ė = r − r_r, δ = −K_p·(e + T_d·ė) + I, bornée à ±limite ; K_p = gain
+  (« RUDDER »), T_d = contre_barre·T (« COUNTER RUDDER »).
+- Intégrale (« trim » : dérive du vent et du courant) : İ = −(K_p/T_i)·sat(e, ±ECART_INTEGRALE), T_i =
+  FACTEUR_INTEGRALE·T, bornée à ±FRACTION_INTEGRALE·limite ; suspendue (anti-emballement) pendant un changement de cap
+  (virage), quand la barre est en butée (limite), et tant que l'écart se résorbe de lui-même en moins de
+  FACTEUR_RESORPTION·T (−e·ė·FACTEUR_RESORPTION·T ≥ e² : le navire revient au cap sous l'action proportionnelle et
+  dérivée). Un écart qui ne se résorbe pas (vent établi, ou retour trop lent) est intégré, à vitesse bornée par la
+  saturation : pas de blocage sous vent fort, pas d'emballement pendant un dépassement (loi 1 : intégrale de l'écart
+  brut pendant tout le retour, T_i = 6·T jusqu'à 960 s pour le KVLCC2 : l'E-Flexer de la session d'ETDEL est resté
+  plusieurs minutes à 2° sous la consigne, barre à zéro).
+Loi 1 (0.15.1) : même structure, générateur parti de l'ancien cap de référence à taux nul et fini dès que ψ_r atteint
+le cap à suivre, a = w/T, intégrale de −(K_p/(6·T))·e hors virage et hors butée seulement, T = L/max(|u|, 2 m/s),
+gain 1,5 et contre-barre 4,5 par défaut.
+Valeurs par défaut et constantes : ESTIME, méthode : banc du pilote (tests/validation/banc_pilote.py,
+test_pilote.py, test_pilote_0160.py ; docs/recherches/j9a_pilote.md), sur les trois navires joués, avec et sans vent
+fort, et rejeu de la session d'ETDEL du 29/10/2026 ; aucun coefficient hydrodynamique retouché.
+Alarme d'écart de cap (les deux lois) : |e| > ecart_alarme (avec une hystérésis à 80 %), en tenue de cap comme en
+changement de cap (l'écart est pris au cap de référence, pas au cap à suivre : un changement de cap commandé ne
+déclenche pas l'alarme).
+
+Mesures : le cap de la source en vigueur (cap vrai du gyrocompas, ou cap compas du magnétique), la vitesse de giration
+r et la vitesse longitudinale u, prises à l'état de début de pas, fournies par le monde.
 """
 
 from __future__ import annotations
@@ -55,10 +84,23 @@ from pytheas.commun.protocole import MODE_PILOTE_CAP, MODE_PILOTE_MANUEL, MODES_
 
 DEGRE = math.pi / 180.0
 PAR_MINUTE = 1.0 / 60.0                       # (°/min → °/s)
+GRAVITE = 9.80665                             # m/s², pesanteur normale (CGPM 1901)
 
-# Réglages par défaut (ESTIME, méthode : banc du pilote sur les trois navires joués ; en-tête du module).
-GAIN_DEFAUT = 1.5                             # degrés de barre par degré d'écart
-CONTRE_BARRE_DEFAUT = 4.5                     # T_d / T (banc : 0,8 suffit aux ferries ; le KVLCC2 en veut 4,5 sur bâbord)
+# Lois du pilote (en-tête) : LOI_0151 pour rejouer les sessions de la 0.15.x, LOI_0160 depuis la 0.16.0.
+LOI_0151 = 1
+LOI_0160 = 2
+LOIS_PILOTE = (LOI_0151, LOI_0160)
+LOI_PILOTE = LOI_0160                         # loi des pilotes neufs
+# Source du cap tenu (choix d'ETDEL, 0.16.0) ; recopiée dans le protocole.
+SOURCE_GYRO = "gyro"
+SOURCE_MAGNETIQUE = "magnetique"
+SOURCES_CAP = (SOURCE_GYRO, SOURCE_MAGNETIQUE)
+SOURCE_DEFAUT = SOURCE_GYRO
+
+# Réglages par défaut de la loi 2 (ESTIME, méthode : banc du pilote sur les trois navires joués, avec et sans vent fort,
+# et rejeu de la session d'ETDEL ; docs/recherches/j9a_pilote.md § 4). Loi 1 : 1,5 et 4,5 (constantes _0151).
+GAIN_DEFAUT = 3.0                             # degrés de barre par degré d'écart (banc : 1,5 laisse le KVLCC2 traîner)
+CONTRE_BARRE_DEFAUT = 3.0                     # T_d / T (banc : 1,5 fait dépasser le KVLCC2 de 2 à 6° ; 4,5 rend lent)
 LIMITE_DEFAUT = 20.0 * DEGRE                  # barre maximale du pilote (bornée à la barre maximale du navire)
 # Taux de giration limite par défaut : TAUX_REFERENCE_DEFAUT pour un navire de LONGUEUR_REFERENCE ou moins, inversement
 # proportionnel à la longueur au-delà (taux réduit r' = r·L/U du même ordre à vitesse égale ; ESTIME, méthode : banc du
@@ -67,19 +109,41 @@ TAUX_REFERENCE_DEFAUT = 30.0 * DEGRE * PAR_MINUTE
 LONGUEUR_REFERENCE = 200.0                    # m
 TAUX_MAX_DEFAUT = TAUX_REFERENCE_DEFAUT       # rad/s, navire de LONGUEUR_REFERENCE ou moins
 ECART_ALARME_DEFAUT = 10.0 * DEGRE            # écart de cap qui déclenche l'alarme
-# Constantes de la loi (ESTIME, méthode : banc du pilote).
-FACTEUR_INTEGRALE = 6.0                       # T_i / T
+HYSTERESIS_ALARME = 0.8                       # l'alarme cesse sous 80 % de l'écart d'alarme (les deux lois)
+# Constantes de la loi 2 (0.16.0 ; ESTIME, méthode : banc du pilote, docs/recherches/j9a_pilote.md § 4).
+# Nombre de Froude minimal de l'adaptation à la vitesse : U_min = FROUDE_ADAPTATION_MIN·√(g·L), soit T ≤ √(L/g)/0,1
+# (E-Flexer 45 s, KVLCC2 57 s, ferry de 100 m 32 s) ; au-dessous de Fn = 0,1 (E-Flexer 8,7 nœuds, KVLCC2 10,9 nœuds),
+# les réglages ne s'allongent plus (banc : session d'ETDEL, pilote engagé à 5,8 nœuds, T de 68 s ramené à 45 s).
+FROUDE_ADAPTATION_MIN = 0.1
+FACTEUR_ACCELERATION = 2.0                    # a = taux_max / (2·T) (banc : 1 fait dépasser le KVLCC2 de 2,9° sur bâbord)
+FACTEUR_INTEGRALE = 4.0                       # T_i / T (banc : 6 laisse 2 à 3 min d'écart après un virage sous vent fort)
 FRACTION_INTEGRALE = 0.5                      # |I| ≤ FRACTION_INTEGRALE · limite
-VITESSE_ADAPTATION_MIN = 2.0                  # m/s : en dessous, T = L / 2 m/s (le safran ne gouverne plus guère)
-HYSTERESIS_ALARME = 0.8                       # l'alarme cesse sous 80 % de l'écart d'alarme
+# Écart intégré saturé à ±ECART_INTEGRALE (banc : sans saturation, un dépassement de quelques degrés emballe
+# l'intégrale) ; intégrale suspendue tant que l'écart se résorbe en moins de FACTEUR_RESORPTION·T
+# (|e| < −sign(e)·ė·FACTEUR_RESORPTION·T : le navire revient au cap de lui-même ; banc : avec 1·T, le KVLCC2, qui
+# revient au cap en plusieurs minutes, emballait l'intégrale ; avec 10·T, les ferries gardent 2 à 3 min d'écart après
+# un virage sous vent fort).
+ECART_INTEGRALE = 1.0 * DEGRE
+FACTEUR_RESORPTION = 3.0
+# Fin d'un changement de cap : consigne au cap à suivre à un taux d'au plus ARRIVEE_TAUX·a·dt (le profil y arrive à
+# ≈ 2·a·dt ; au-delà, la consigne dépasse et revient).
+ARRIVEE_TAUX = 4.0
+# Loi 1 (0.15.1), gardée pour le rejeu au bit près des sessions antérieures.
+GAIN_DEFAUT_0151 = 1.5
+CONTRE_BARRE_DEFAUT_0151 = 4.5
+FACTEUR_INTEGRALE_0151 = 6.0
+FRACTION_INTEGRALE_0151 = 0.5
+VITESSE_ADAPTATION_MIN = 2.0                  # m/s : loi 1, T = L / max(|u|, 2 m/s)
 # Bornes d'interface des réglages (choix du protocole, ramenés dans ces bornes par `borner_reglage`).
 GAIN_BORNES = (0.1, 10.0)
 CONTRE_BARRE_BORNES = (0.0, 10.0)
 LIMITE_MIN = 1.0 * DEGRE
 TAUX_BORNES = (1.0 * DEGRE * PAR_MINUTE, 300.0 * DEGRE * PAR_MINUTE)
 ECART_ALARME_BORNES = (1.0 * DEGRE, 90.0 * DEGRE)
-# Champs publics (etat_pilote, accuse.pilote) ; les autres sont internes (générateur de consigne, intégrale).
-CHAMPS_PUBLICS = ("mode", "cap", "gain", "contre_barre", "limite", "taux_max", "ecart_alarme", "alarme", "virage")
+# Champs publics (etat_pilote, accuse.pilote) ; les autres sont internes (loi, générateur de consigne, intégrale).
+CHAMPS_PUBLICS = ("mode", "cap", "gain", "contre_barre", "limite", "taux_max", "ecart_alarme", "alarme", "virage",
+                  "source")
+REGLAGES = ("gain", "contre_barre", "limite", "taux_max", "ecart_alarme")
 
 
 @dataclass(frozen=True)
@@ -92,8 +156,9 @@ class ParametresPilote:
 
 @dataclass(frozen=True)
 class Mesures:
-    """Mesures du pilote au début du pas : cap vrai (rad), vitesse de giration (rad/s, > 0 sur tribord), vitesse
-    longitudinale (m/s), barre réelle moyenne des safrans (rad, > 0 à tribord ; pour l'affichage et les essais)."""
+    """Mesures du pilote au début du pas : cap de la source en vigueur (rad : cap vrai du gyrocompas ou cap compas du
+    magnétique), vitesse de giration (rad/s, > 0 sur tribord), vitesse longitudinale (m/s), barre réelle moyenne des
+    safrans (rad, > 0 à tribord ; pour l'affichage et les essais)."""
 
     cap: float
     r: float
@@ -111,21 +176,38 @@ def ecart_angle(a: float, b: float) -> float:
     return d
 
 
+def loi(pilote: Mapping[str, Any]) -> int:
+    """Loi suivie par un état de pilote (sans champ « loi » : LOI_0151, état de la 0.15.x)."""
+    return int(pilote.get("loi", LOI_0151))
+
+
+def source(pilote: Mapping[str, Any]) -> str:
+    """Source du cap tenu par un état de pilote (sans champ « source » : gyro, état de la 0.15.x)."""
+    return str(pilote.get("source", SOURCE_DEFAUT))
+
+
 def taux_defaut(parametres: ParametresPilote) -> float:
     """Taux de giration limite par défaut (rad/s) du navire : TAUX_REFERENCE_DEFAUT, réduit en LONGUEUR_REFERENCE / L
     au-delà de LONGUEUR_REFERENCE (en-tête des réglages)."""
     return TAUX_REFERENCE_DEFAUT * min(1.0, LONGUEUR_REFERENCE / max(parametres.longueur, 1.0))
 
 
-def pilote_initial(parametres: ParametresPilote) -> dict[str, Any]:
+def pilote_initial(parametres: ParametresPilote, loi_pilote: int = LOI_PILOTE) -> dict[str, Any]:
     """État d'un pilote jamais réglé : manuel, réglages par défaut (limite bornée à la barre du navire, taux limite
-    selon sa longueur)."""
-    return {
-        "mode": MODE_PILOTE_MANUEL, "cap": 0.0, "gain": GAIN_DEFAUT, "contre_barre": CONTRE_BARRE_DEFAUT,
+    selon sa longueur). `loi_pilote` = LOI_0151 : état de la 0.15.x, au bit près (ni « loi » ni « source »)."""
+    if loi_pilote not in LOIS_PILOTE:
+        raise ValueError(f"loi du pilote inconnue : {loi_pilote!r}")
+    etat: dict[str, Any] = {
+        "mode": MODE_PILOTE_MANUEL, "cap": 0.0,
+        "gain": GAIN_DEFAUT_0151 if loi_pilote == LOI_0151 else GAIN_DEFAUT,
+        "contre_barre": CONTRE_BARRE_DEFAUT_0151 if loi_pilote == LOI_0151 else CONTRE_BARRE_DEFAUT,
         "limite": max(min(LIMITE_DEFAUT, parametres.barre_max), min(LIMITE_MIN, parametres.barre_max)),
         "taux_max": taux_defaut(parametres), "ecart_alarme": ECART_ALARME_DEFAUT, "alarme": False, "virage": False,
         "ref": 0.0, "r_ref": 0.0, "reste": 0.0, "integrale": 0.0,
     }
+    if loi_pilote != LOI_0151:
+        etat.update(loi=loi_pilote, source=SOURCE_DEFAUT)
+    return etat
 
 
 def _borner(valeur: float, bornes: tuple[float, float]) -> float:
@@ -133,8 +215,9 @@ def _borner(valeur: float, bornes: tuple[float, float]) -> float:
 
 
 def borner_reglage(reglage: Mapping[str, Any], parametres: ParametresPilote) -> dict[str, Any]:
-    """Réglages retenus d'un message pilote (champs None : absents) : mode vérifié (ErreurProtocole pour un mode
-    inconnu), cap ramené dans [0, 2π[, réglages dans leurs bornes (limite : au plus la barre maximale du navire)."""
+    """Réglages retenus d'un message pilote (champs None : absents) : mode et source vérifiés (ErreurProtocole pour un
+    mode ou une source inconnus), cap ramené dans [0, 2π[ sans arrondi, réglages dans leurs bornes (limite : au plus
+    la barre maximale du navire)."""
     retenu: dict[str, Any] = {}
     for cle, valeur in reglage.items():
         if valeur is None:
@@ -142,6 +225,10 @@ def borner_reglage(reglage: Mapping[str, Any], parametres: ParametresPilote) -> 
         if cle == "mode":
             if valeur not in MODES_PILOTE:
                 raise ErreurProtocole(f"pilote : mode « {str(valeur)[:40]} » inconnu ({', '.join(MODES_PILOTE)})")
+            retenu[cle] = valeur
+        elif cle == "source":
+            if valeur not in SOURCES_CAP:
+                raise ErreurProtocole(f"pilote : source « {str(valeur)[:40]} » inconnue ({', '.join(SOURCES_CAP)})")
             retenu[cle] = valeur
         elif cle == "cap":
             retenu[cle] = angle_0_2pi(float(valeur)) + 0.0
@@ -161,13 +248,150 @@ def borner_reglage(reglage: Mapping[str, Any], parametres: ParametresPilote) -> 
 
 
 def regler(pilote: Mapping[str, Any], reglage: Mapping[str, Any], mesures: Mesures) -> dict[str, Any]:
-    """Nouvel état du pilote après un réglage retenu (`borner_reglage`), au début d'un pas (fonction pure).
+    """Nouvel état du pilote après un réglage retenu (`borner_reglage`), au début d'un pas (fonction pure). `mesures` :
+    celles de la source en vigueur APRÈS le réglage (au changement de source, celles de la nouvelle).
 
-    Passage en mode cap depuis manuel : cap de référence = cap mesuré, taux de référence nul, intégrale nulle ; cap à
-    suivre = celui du réglage, sinon le cap mesuré. Un cap à suivre donné en mode cap relance le générateur de
-    consigne depuis le cap de référence en cours, par le plus court ; en manuel, il est seulement retenu."""
+    Changement de source : cap à suivre et cap de référence = cap mesuré par la nouvelle source, taux de référence et
+    intégrale nuls, pas de virage (puis un cap donné dans le même réglage s'applique comme ci-dessous).
+    Passage en mode cap depuis manuel : consigne recalée sur le navire (loi 2 : cap et taux mesurés ; loi 1 : cap
+    mesuré, taux nul), intégrale nulle ; cap à suivre = celui du réglage, sinon le cap mesuré. Un cap à suivre donné
+    en mode cap relance le générateur de consigne par le plus court (loi 2 : depuis le cap et le taux mesurés ; loi 1 :
+    depuis le cap de référence en cours) ; en manuel, il est seulement retenu."""
+    if loi(pilote) == LOI_0151 and "source" not in reglage:
+        return _regler_0151(pilote, reglage, mesures)
     nouveau = dict(pilote)
-    for cle in ("gain", "contre_barre", "limite", "taux_max", "ecart_alarme"):
+    for cle in REGLAGES:
+        if cle in reglage:
+            nouveau[cle] = reglage[cle]
+    mode_avant = pilote["mode"]
+    mode = reglage.get("mode", mode_avant)
+    if "source" in reglage and reglage["source"] != source(pilote):
+        cap_mesure = angle_0_2pi(float(mesures.cap)) + 0.0
+        nouveau.update(source=reglage["source"], cap=cap_mesure, ref=cap_mesure, r_ref=0.0, reste=0.0,
+                       integrale=0.0, virage=False, alarme=False)
+    if mode == MODE_PILOTE_CAP and mode_avant != MODE_PILOTE_CAP:
+        nouveau.update(integrale=0.0, virage=False, alarme=False)
+        _recaler(nouveau, mesures)
+        nouveau["cap"] = reglage.get("cap", angle_0_2pi(float(mesures.cap)) + 0.0)
+        _relancer(nouveau)
+    elif mode == MODE_PILOTE_CAP:
+        if "cap" in reglage:
+            nouveau["cap"] = reglage["cap"]
+            if loi(nouveau) != LOI_0151:
+                _recaler(nouveau, mesures)
+            _relancer(nouveau)
+    else:
+        if "cap" in reglage:
+            nouveau["cap"] = reglage["cap"]
+        nouveau.update(virage=False, alarme=False, r_ref=0.0, reste=0.0, integrale=0.0)
+    nouveau["mode"] = mode
+    return nouveau
+
+
+def _recaler(pilote: dict[str, Any], mesures: Mesures) -> None:
+    """Consigne recalée sur le navire : cap de référence = cap mesuré ; taux de référence = taux mesuré borné à
+    ±taux_max (loi 2) ou nul (loi 1)."""
+    pilote["ref"] = float(mesures.cap)
+    if loi(pilote) == LOI_0151:
+        pilote["r_ref"] = 0.0
+    else:
+        w = pilote["taux_max"]
+        pilote["r_ref"] = min(max(float(mesures.r), -w), w) + 0.0
+
+
+def _relancer(pilote: dict[str, Any]) -> None:
+    """Générateur de consigne relancé depuis le cap de référence vers le cap à suivre, par le plus court (à 180° pile :
+    par tribord, `ecart_angle` rendant +π) ; sans écart (et, loi 2, sans taux de référence), pas de virage."""
+    reste = ecart_angle(pilote["cap"], pilote["ref"])
+    pilote["reste"] = reste
+    pilote["virage"] = reste != 0.0 or (loi(pilote) != LOI_0151 and pilote["r_ref"] != 0.0)
+    if not pilote["virage"]:
+        pilote["ref"] = pilote["cap"]
+        pilote["r_ref"] = 0.0
+
+
+def reprendre_manuel(pilote: Mapping[str, Any]) -> dict[str, Any]:
+    """Pilote remis en manuel par un ordre de barre de la fenêtre de conduite (réglages gardés)."""
+    nouveau = dict(pilote)
+    nouveau.update(mode=MODE_PILOTE_MANUEL, virage=False, alarme=False, r_ref=0.0, reste=0.0, integrale=0.0)
+    return nouveau
+
+
+def vitesse_adaptation_min(parametres: ParametresPilote, loi_pilote: int = LOI_PILOTE) -> float:
+    """Vitesse (m/s) au-dessous de laquelle les réglages ne s'adaptent plus : FROUDE_ADAPTATION_MIN·√(g·L) (loi 2),
+    VITESSE_ADAPTATION_MIN (loi 1)."""
+    if loi_pilote == LOI_0151:
+        return VITESSE_ADAPTATION_MIN
+    return FROUDE_ADAPTATION_MIN * math.sqrt(GRAVITE * parametres.longueur)
+
+
+def temps_caracteristique(parametres: ParametresPilote, u: float, loi_pilote: int = LOI_PILOTE) -> float:
+    """T = L / max(|u|, U_min) (s) : adaptation des réglages à la vitesse, bornée (en-tête)."""
+    return parametres.longueur / max(abs(float(u)), vitesse_adaptation_min(parametres, loi_pilote))
+
+
+def pas_pilote(pilote: Mapping[str, Any], parametres: ParametresPilote, mesures: Mesures,
+               dt: float) -> tuple[float | None, dict[str, Any]]:
+    """(barre ordonnée en rad, ou None en manuel ; nouvel état du pilote) pour un pas de `dt` s (fonction pure)."""
+    if pilote["mode"] != MODE_PILOTE_CAP:
+        return None, dict(pilote)
+    if loi(pilote) == LOI_0151:
+        return _pas_0151(pilote, parametres, mesures, dt)
+    nouveau = dict(pilote)
+    T = temps_caracteristique(parametres, mesures.u, LOI_0160)
+    # Générateur de consigne (changement de cap au plus court, taux et accélération limités, parti du navire).
+    if pilote["virage"]:
+        w = pilote["taux_max"]
+        a = w / (FACTEUR_ACCELERATION * T)
+        ref, reste, r_ref = pilote["ref"], pilote["reste"], pilote["r_ref"]
+        # Navire en avance sur la consigne vers le cap à suivre (sans l'avoir atteint) : la consigne repart du navire,
+        # son taux ramené sous la courbe de freinage (le pilote ne retient pas le navire pour l'attendre).
+        avance_navire = ecart_angle(mesures.cap, ref)
+        if avance_navire * reste > 0.0 and abs(avance_navire) < abs(reste):
+            ref = float(mesures.cap)
+            reste -= avance_navire
+            plafond = math.sqrt(2.0 * a * abs(reste))
+            if r_ref * reste > 0.0 and abs(r_ref) > plafond:
+                r_ref = math.copysign(plafond, reste)
+        r_vise = math.copysign(min(w, math.sqrt(2.0 * a * abs(reste))), reste)
+        r_ref += min(max(r_vise - r_ref, -a * dt), a * dt)
+        avance = r_ref * dt
+        reste_suivant = reste - avance
+        if reste_suivant * reste <= 0.0 and abs(r_ref) <= ARRIVEE_TAUX * a * dt:
+            nouveau.update(ref=pilote["cap"], r_ref=0.0, reste=0.0, virage=False)
+        else:
+            nouveau.update(ref=angle_0_2pi(ref + avance), r_ref=r_ref, reste=reste_suivant)
+    # Loi de barre (PID) et intégrale protégée de l'emballement.
+    e = ecart_angle(mesures.cap, nouveau["ref"])
+    de = mesures.r - nouveau["r_ref"]
+    gain, limite = pilote["gain"], pilote["limite"]
+    pd = -gain * (e + pilote["contre_barre"] * T * de)
+    integrale = pilote["integrale"]
+    if (not nouveau["virage"] and abs(pd + integrale) < limite
+            and -e * de * FACTEUR_RESORPTION * T < e * e):
+        borne = FRACTION_INTEGRALE * limite
+        e_sat = min(max(e, -ECART_INTEGRALE), ECART_INTEGRALE)
+        integrale = min(max(integrale - gain / (FACTEUR_INTEGRALE * T) * e_sat * dt, -borne), borne)
+    nouveau["integrale"] = integrale
+    barre = min(max(pd + integrale, -limite), limite)
+    _alarme(nouveau, pilote, e)
+    return barre, nouveau
+
+
+def _alarme(nouveau: dict[str, Any], pilote: Mapping[str, Any], e: float) -> None:
+    """Alarme d'écart de cap (hystérésis)."""
+    ecart = abs(e)
+    if ecart > pilote["ecart_alarme"]:
+        nouveau["alarme"] = True
+    elif ecart < HYSTERESIS_ALARME * pilote["ecart_alarme"]:
+        nouveau["alarme"] = False
+
+
+# --- Loi 1 (0.15.1 et 0.15.2), gardée au bit près pour le rejeu des sessions antérieures ----------------------------
+def _regler_0151(pilote: Mapping[str, Any], reglage: Mapping[str, Any], mesures: Mesures) -> dict[str, Any]:
+    """`regler` de la 0.15.1, inchangé."""
+    nouveau = dict(pilote)
+    for cle in REGLAGES:
         if cle in reglage:
             nouveau[cle] = reglage[cle]
     mode_avant = pilote["mode"]
@@ -188,37 +412,11 @@ def regler(pilote: Mapping[str, Any], reglage: Mapping[str, Any], mesures: Mesur
     return nouveau
 
 
-def _relancer(pilote: dict[str, Any]) -> None:
-    """Générateur de consigne relancé depuis le cap de référence vers le cap à suivre, par le plus court (à 180° pile :
-    par tribord, `ecart_angle` rendant +π) ; sans écart, pas de virage."""
-    reste = ecart_angle(pilote["cap"], pilote["ref"])
-    pilote["reste"] = reste
-    pilote["virage"] = reste != 0.0
-    if not pilote["virage"]:
-        pilote["ref"] = pilote["cap"]
-        pilote["r_ref"] = 0.0
-
-
-def reprendre_manuel(pilote: Mapping[str, Any]) -> dict[str, Any]:
-    """Pilote remis en manuel par un ordre de barre de la fenêtre de conduite (réglages gardés)."""
+def _pas_0151(pilote: Mapping[str, Any], parametres: ParametresPilote, mesures: Mesures,
+              dt: float) -> tuple[float, dict[str, Any]]:
+    """`pas_pilote` de la 0.15.1, inchangé (mode cap)."""
     nouveau = dict(pilote)
-    nouveau.update(mode=MODE_PILOTE_MANUEL, virage=False, alarme=False, r_ref=0.0, reste=0.0, integrale=0.0)
-    return nouveau
-
-
-def temps_caracteristique(parametres: ParametresPilote, u: float) -> float:
-    """T = L / max(|u|, VITESSE_ADAPTATION_MIN) (s) : adaptation des réglages à la vitesse (en-tête)."""
-    return parametres.longueur / max(abs(float(u)), VITESSE_ADAPTATION_MIN)
-
-
-def pas_pilote(pilote: Mapping[str, Any], parametres: ParametresPilote, mesures: Mesures,
-               dt: float) -> tuple[float | None, dict[str, Any]]:
-    """(barre ordonnée en rad, ou None en manuel ; nouvel état du pilote) pour un pas de `dt` s (fonction pure)."""
-    if pilote["mode"] != MODE_PILOTE_CAP:
-        return None, dict(pilote)
-    nouveau = dict(pilote)
-    T = temps_caracteristique(parametres, mesures.u)
-    # Générateur de consigne (changement de cap au plus court, taux limité).
+    T = temps_caracteristique(parametres, mesures.u, LOI_0151)
     if pilote["virage"]:
         w = pilote["taux_max"]
         a = w / T
@@ -230,29 +428,24 @@ def pas_pilote(pilote: Mapping[str, Any], parametres: ParametresPilote, mesures:
             nouveau.update(ref=pilote["cap"], r_ref=0.0, reste=0.0, virage=False)
         else:
             nouveau.update(ref=angle_0_2pi(pilote["ref"] + avance), r_ref=r_ref, reste=reste - avance)
-    # Loi de barre (PID).
     e = ecart_angle(mesures.cap, nouveau["ref"])
     gain, limite = pilote["gain"], pilote["limite"]
     pd = -gain * (e + pilote["contre_barre"] * T * (mesures.r - nouveau["r_ref"]))
     integrale = pilote["integrale"]
     if not nouveau["virage"] and abs(pd + integrale) < limite:
-        borne = FRACTION_INTEGRALE * limite
-        integrale = min(max(integrale - gain / (FACTEUR_INTEGRALE * T) * e * dt, -borne), borne)
+        borne = FRACTION_INTEGRALE_0151 * limite
+        integrale = min(max(integrale - gain / (FACTEUR_INTEGRALE_0151 * T) * e * dt, -borne), borne)
     nouveau["integrale"] = integrale
     barre = min(max(pd + integrale, -limite), limite)
-    # Alarme d'écart de cap (hystérésis).
-    ecart = abs(e)
-    if ecart > pilote["ecart_alarme"]:
-        nouveau["alarme"] = True
-    elif ecart < HYSTERESIS_ALARME * pilote["ecart_alarme"]:
-        nouveau["alarme"] = False
+    _alarme(nouveau, pilote, e)
     return barre, nouveau
 
 
 def etat_public(pilote: Mapping[str, Any]) -> dict[str, Any]:
-    """Forme publiée de l'état du pilote (etat_pilote, accuse.pilote) : CHAMPS_PUBLICS, nombres en flottants."""
+    """Forme publiée de l'état du pilote (etat_pilote, accuse.pilote) : CHAMPS_PUBLICS, nombres en flottants sans
+    arrondi ; source « gyro » pour un état sans source (0.15.x)."""
     public: dict[str, Any] = {}
     for cle in CHAMPS_PUBLICS:
-        valeur = pilote[cle]
+        valeur = source(pilote) if cle == "source" else pilote[cle]
         public[cle] = valeur if isinstance(valeur, (str, bool)) else float(valeur) + 0.0
     return public

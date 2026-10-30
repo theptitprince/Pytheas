@@ -10,6 +10,7 @@
     "limite": null,
     "mode": "manuel",
     "navire": "eflexer",
+    "source": null,
     "taux_max": null,
     "type": "pilote"
   }

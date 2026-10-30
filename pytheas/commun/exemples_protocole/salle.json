@@ -33,7 +33,10 @@
         "navire": "eflexer"
       }
     ],
+    "declenche": false,
+    "eclairage": null,
     "etat": "preparation",
+    "fenetres": [],
     "navire": "eflexer",
     "preparation": {
       "debut": "2026-06-21T10:00:00Z",
@@ -55,6 +58,16 @@
           "cabine": "Cabine 1",
           "cap": 1.57219,
           "e": 8300.0,
+          "instruments": [
+            "gps",
+            "gyro",
+            "magnetique",
+            "loch",
+            "sondeur",
+            "anemometre",
+            "clinometre",
+            "ais"
+          ],
           "lat": 45.9972508,
           "lon": -5.8928578,
           "modele": "ferry_eflexer",
@@ -67,6 +80,16 @@
           "cabine": "",
           "cap": 1.572,
           "e": 7300.0,
+          "instruments": [
+            "gps",
+            "gyro",
+            "magnetique",
+            "loch",
+            "sondeur",
+            "anemometre",
+            "clinometre",
+            "ais"
+          ],
           "lat": 45.9972621,
           "lon": -5.9057665,
           "modele": "ferry_hiroshima",

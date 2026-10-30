@@ -1,0 +1,9 @@
+{
+  "description": "0.16.0 : déclenchement du temps d'un exercice lancé en pause",
+  "trame": "{\"type\":\"exercice\",\"id\":55,\"action\":\"declencher\"}",
+  "lu": {
+    "action": "declencher",
+    "id": 55.0,
+    "type": "exercice"
+  }
+}
