@@ -22,7 +22,10 @@ Déroulement :
    la session ; de même (J6a) chaque libération d'un navire figé ; les contacts et les figeages se recalculent. Une
    session antérieure à la 0.15.1 (version notée dans session.json) se rejoue sans la règle des propulseurs alimentés
    seulement dans le mode requis de la machine (`propulseurs_lateraux.ignorer_mode_requis`), absente alors ; ses
-   ordres « propulseurs_en_service » (nombre en service, J6a) sont relus par le monde. Les ordres initiaux du scénario, que le journal contient aussi (pas 0), sont redéposés après ceux de
+   ordres « propulseurs_en_service » (nombre en service, J6a) sont relus par le monde. Une session antérieure à la
+   0.15.2 se rejoue sans la règle du service des propulseurs (aucun en service au départ, ni hors du mode requis :
+   `Monde.lever_regle_service_propulseurs`). 0.15.2 : les déplacements par l'instructeur et les acquittements des
+   alarmes (sans effet sur la physique) sont redéposés à leur pas. Les ordres initiaux du scénario, que le journal contient aussi (pas 0), sont redéposés après ceux de
    l'exercice : redonner les mêmes valeurs ne change rien ;
 4. à chaque ligne de trace_etats.csv (état de départ, chaque seconde, état final), l'état rejoué est mis en ligne de
    la même façon (`journaux.lignes_trace`) et comparé colonne à colonne, empreinte SHA-256 de l'état complet comprise,
@@ -65,6 +68,7 @@ from pathlib import Path
 from typing import Any, Iterable, Sequence
 
 import pytheas  # fixe OPENBLAS_NUM_THREADS avant l'import de numpy (§ 4.8)
+from pytheas.commun.protocole import ErreurProtocole, lire_code_alarme
 from pytheas.serveur.physique.propulseurs_lateraux import ignorer_mode_requis
 from pytheas.serveur.journaux import (
     ANOMALIES, COLONNES_NON_REJOUEES, COLONNES_TRACE, DOSSIER_SESSIONS, ORDRES, SESSION, TRACE, empreinte_code,
@@ -78,11 +82,17 @@ COLONNES_AFFICHEES = 8             # colonnes en écart détaillées au plus dan
 # Genres des lignes de journal_ordres.jsonl ; J7 : feux (redéposés), signal et vue (événements des cabines, lus sans
 # effet sur le monde) ; 0.15.1 : marques de jour et réglages du pilote automatique (redéposés).
 GENRES_CABINES = ("signal", "vue")
-GENRES_JOURNAL = ("ordres", "environnement", "liberation", "feux", *GENRES_CABINES, "marques", "pilote")
+# 0.15.2 : déplacements d'un navire par l'instructeur, acquittements des alarmes (redéposés).
+GENRES_JOURNAL = ("ordres", "environnement", "liberation", "feux", *GENRES_CABINES, "marques", "pilote",
+                  "deplacement", "acquittement")
+CHAMPS_DEPLACEMENT = ("n", "e", "cap_grille", "vitesse")
 
 IDENTIQUE, ECART, ILLISIBLE, EXCEPTION_REPRODUITE = 0, 1, 2, 3
 # 0.15.1 : première version où les propulseurs n'ont de puissance que dans le mode requis de la machine.
 VERSION_MODE_REQUIS = (0, 15, 1)
+# 0.15.2 : première version où un navire à mode requis part sans propulseur en service et ne peut en mettre (ni en
+# garder) en service hors de ce mode (`Monde.regle_service_propulseurs`).
+VERSION_SERVICE_PROPULSEURS = (0, 15, 2)
 
 
 def version_avant(version: Any, reference: tuple[int, ...]) -> bool:
@@ -220,11 +230,18 @@ def _lire_journal(chemin: Path, avertissements: list[str]) -> list[dict[str, Any
                     raise ValueError("marques invalides")
             elif entree["genre"] == "pilote":              # 0.15.1 : réglages du pilote, redéposés
                 corps = (entree["navire"], entree["reglage"])
+            elif entree["genre"] == "deplacement":         # 0.15.2 : déplacement par l'instructeur, redéposé
+                corps = (entree["navire"], {cle: entree[cle] for cle in CHAMPS_DEPLACEMENT})
+                if not all(isinstance(valeur, (int, float)) and not isinstance(valeur, bool)
+                           and math.isfinite(valeur) for valeur in corps[1].values()):
+                    raise ValueError("déplacement invalide")
+            elif entree["genre"] == "acquittement":        # 0.15.2 : acquittement d'une alarme, redéposé
+                corps = (entree["navire"], {"alarme": lire_code_alarme(entree["alarme"])})
             else:
                 corps = ("", entree["reglages"])
             if not (isinstance(corps[0], str) and isinstance(corps[1], dict)):
                 raise ValueError("navire, ordres ou réglages invalides")
-        except (ValueError, KeyError, TypeError) as erreur:
+        except (ValueError, KeyError, TypeError, ErreurProtocole) as erreur:
             if numero == len(lignes):
                 avertissements.append(f"{chemin.name} : dernière ligne inachevée écartée (serveur arrêté net ?)")
                 break
@@ -403,6 +420,10 @@ def rejouer(session: Session, jusqu_au_pas: int | None = None, chaque_pas: bool 
     if version_avant(d.get("pytheas"), VERSION_MODE_REQUIS):
         for navire in exercice.navires.values():
             ignorer_mode_requis(navire.modele)
+    # 0.15.2 : propulseurs hors service au départ et hors du mode requis ; une session antérieure (0.15.1 comprise) se
+    # rejoue sans cette règle.
+    if version_avant(d.get("pytheas"), VERSION_SERVICE_PROPULSEURS):
+        monde.lever_regle_service_propulseurs()
     if monde.dt != float(d["dt"]):
         raise ErreurRejeu(f"pas de la session {d['dt']} s, pas de l'exercice reconstruit {monde.dt} s")
 
@@ -467,6 +488,10 @@ def rejouer(session: Session, jusqu_au_pas: int | None = None, chaque_pas: bool 
                     monde.regler_marques(entree["navire"], entree["marques"])
                 elif entree["genre"] == "pilote":
                     monde.regler_pilote(entree["navire"], entree["reglage"])
+                elif entree["genre"] == "deplacement":
+                    monde.deplacer(entree["navire"], *(float(entree[cle]) for cle in CHAMPS_DEPLACEMENT))
+                elif entree["genre"] == "acquittement":
+                    monde.acquitter(entree["navire"], entree["alarme"])
                 else:
                     monde.regler_environnement(ReglagesEnvironnement(**entree["reglages"]))
             try:

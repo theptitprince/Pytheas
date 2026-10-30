@@ -4,7 +4,7 @@
 [identite]
 nom = "Essai à l'arrêt — ferry classe E-Flexer stoppé dans la rade"
 format = 1
-description = "Ferry classe E-Flexer (estimé) stoppé, pas nul, les deux lignes d'arbres embrayées à leur régime constant, propulseurs d'étrave stoppés, cap au 270 dans la rade, 2,9 km dans l'Est de la sortie de la passe, à plus de 3,5 km de toute terre : évitage sur place aux trois propulseurs d'étrave, mise en route au pas sur une ligne ou les deux, rejoindre la passe vers le large."
+description = "Ferry classe E-Flexer (estimé) stoppé, pas nul, les deux lignes d'arbres embrayées à leur régime constant, propulseurs d'étrave hors service (mis en service par la cabine en mode manœuvre), cap au 270 dans la rade, 2,9 km dans l'Est de la sortie de la passe, à plus de 3,5 km de toute terre : évitage sur place aux trois propulseurs d'étrave, mise en route au pas sur une ligne ou les deux, rejoindre la passe vers le large."
 
 [simulation]
 zone = "essai"
@@ -23,5 +23,6 @@ cap_vrai_deg = 270.0
 vitesse_noeuds = 0.0
 barre_deg = 0.0
 # Pas nul sur les deux lignes d'arbres (fraction du pas maximal P_D_max), lignes embrayées à leur régime constant
-# (navire.toml) : drapeaux absents, valeur par défaut. Propulseurs d'étrave stoppés (défaut).
+# (navire.toml) : drapeaux absents, valeur par défaut. Propulseurs d'étrave hors service au départ (0.15.2 : mis en
+# service un par un par la cabine, en mode manœuvre seulement ; repasser en mode combiné les déclenche).
 pas = { babord = 0.0, tribord = 0.0 }

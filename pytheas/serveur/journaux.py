@@ -35,7 +35,13 @@ Fichiers (UTF-8, fins de ligne LF) :
   jour `{"pas", "genre": "marques", "navire", "marques"}` (`Monde.journal_marques`) et réglages du pilote automatique
   `{"pas", "genre": "pilote", "navire", "reglage": {champ: valeur}}` (`Monde.journal_pilote`, réglages retenus),
   redéposés par le rejeu ; réglages d'environnement : nuages et pluie écrits seulement hors de leur défaut (lignes de
-  la 0.15.0 inchangées sous le temps par défaut). Nombres écrits par repr : relus exactement.
+  la 0.15.0 inchangées sous le temps par défaut) ; 0.15.2 : déplacements d'un navire par l'instructeur
+  `{"pas", "genre": "deplacement", "navire", "n", "e", "cap_grille", "vitesse"}` (`Monde.journal_deplacements`,
+  m, rad, m/s), redéposés par le rejeu ; acquittements des alarmes `{"pas", "genre": "acquittement", "navire",
+  "alarme"}` (`Monde.journal_acquittements`, pas où l'acquittement a été noté, aussitôt, même en pause), redéposés par
+  le rejeu, relevés après tous les autres genres : le pas d'un acquittement n'est jamais inférieur à celui des lignes
+  du même relevé (il est noté au pas en cours), et le journal reste en pas croissants. Nombres écrits par repr : relus
+  exactement.
 - `trace_etats.csv` : une ligne par navire et par seconde de simulation (pas multiples de PERIODE_TRACE / dt), plus
   l'état de départ (pas 0) et l'état final ; colonnes COLONNES_TRACE (unités dans leur nom). Séparateur virgule, point
   décimal, nombres écrits par repr (relus exactement) ; valeur non finie : champ vide ; plusieurs safrans, hélices ou
@@ -652,6 +658,8 @@ class JournauxSession:
         self._vus_ordres = 0
         self._vus_environnement = 0
         self._vus_liberations = 0
+        self._vus_deplacements = 0
+        self._vus_acquittements = 0
         self._vus_evenements = 0
         self._vus_feux = 0
         self._vus_cabines = 0
@@ -777,6 +785,15 @@ class JournauxSession:
                     self._ecrivain.ecrire(ORDRES, json_ligne({"pas": int(pas), "genre": "liberation",
                                                               "navire": navire}))
                 self._vus_liberations = len(liberations)
+            deplacements = getattr(monde, "journal_deplacements", ())     # 0.15.2
+            if len(deplacements) != self._vus_deplacements:
+                debut = self._vus_deplacements if len(deplacements) > self._vus_deplacements else len(deplacements)
+                for pas, navire, n, e, cap_grille, vitesse in deplacements[debut:]:
+                    self._ecrivain.ecrire(ORDRES, json_ligne({"pas": int(pas), "genre": "deplacement", "navire": navire,
+                                                              "n": float(n), "e": float(e),
+                                                              "cap_grille": float(cap_grille),
+                                                              "vitesse": float(vitesse)}))
+                self._vus_deplacements = len(deplacements)
             evenements = getattr(monde, "evenements", ())
             if len(evenements) != self._vus_evenements:
                 debut = self._vus_evenements if len(evenements) > self._vus_evenements else len(evenements)
@@ -823,6 +840,17 @@ class JournauxSession:
                 self._vus_pilote = len(pilote)
         except Exception as panne:
             self._panne_releve("relevé des marques et du pilote", panne)
+        try:            # 0.15.2 : acquittements des alarmes (redéposés par le rejeu), relevés en dernier (voir l'en-tête)
+            acquittements = getattr(monde, "journal_acquittements", ())
+            if len(acquittements) != self._vus_acquittements:
+                debut = (self._vus_acquittements if len(acquittements) > self._vus_acquittements
+                         else len(acquittements))
+                for pas, navire, alarme in acquittements[debut:]:
+                    self._ecrivain.ecrire(ORDRES, json_ligne({"pas": int(pas), "genre": "acquittement", "navire": navire,
+                                                              "alarme": str(alarme)}))
+                self._vus_acquittements = len(acquittements)
+        except Exception as panne:
+            self._panne_releve("relevé des acquittements", panne)
 
     def _panne_releve(self, lieu: str, panne: Exception) -> None:
         if lieu in self._pannes_releve:

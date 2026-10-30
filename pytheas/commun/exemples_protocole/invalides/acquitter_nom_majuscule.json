@@ -1,0 +1,5 @@
+{
+  "description": "0.15.2 : nom d'alarme en majuscules",
+  "trame": "{\"type\":\"acquitter\",\"id\":1,\"navire\":\"eflexer\",\"alarme\":\"alerte:ECHOUAGE\"}",
+  "motif": "code d'alarme"
+}

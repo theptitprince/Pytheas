@@ -54,7 +54,7 @@ from pytheas.serveur.physique import petits_fonds as pf
 KVLCC2, FERRY, EFLEXER = j4.KVLCC2, j4.FERRY, j4.EFLEXER
 NAVIRES_FICHES = (KVLCC2, FERRY, EFLEXER)       # navires joués (les maquettes du banc n'ont pas de fiche)
 PARTIES = ("vitesses", "machine", "girations", "zigzags", "arrets", "evitage", "petits_fonds", "squat")
-ENCABLURE = 185.2                # m, un dixième de mille marin
+MILLE = 1852.0                   # m, mille marin international (BIPM, brochure SI, 9e édition 2019, tableau 8)
 TONNE = 1000.0                   # kg
 H_T_FICHE = (2.0, 1.5, 1.2)
 H_T_SQUAT = (1.1, 1.2, 1.3, 1.5, 2.0)
@@ -199,11 +199,12 @@ def nombre(x: float | None, decimales: int = 1) -> str:
 
 
 def metres(x: float | None) -> str:
-    """Distance en mètres et en encablures : « 1 135 m (6,1 encablures) »."""
+    """Distance en mètres et en milles : « 1 135 m (0,61 M) » (0.15.2, décision d'ETDEL : plus d'encablures, des
+    milles et décimales de mille)."""
     if x is None or not math.isfinite(x):
         return "—"
     m = f"{abs(x):,.0f}".replace(",", " ")
-    return f"{'−' if round(x) < 0 else ''}{m} m ({nombre(abs(x) / ENCABLURE, 1)} enc.)"
+    return f"{'−' if round(x) < 0 else ''}{m} m ({nombre(abs(x) / MILLE, 2)} M)"
 
 
 def duree(s: float | None) -> str:
@@ -549,8 +550,11 @@ def calculer_gouverne(f: Fiche) -> None:
     ]
     mode = ((d.get("machine") or {}).get("dynamique") or {}).get("propulseurs_mode_requis")
     if mode:            # 0.15.1, observation ETDEL : alimentation par les générateurs attelés (E-Flexer)
-        f.propulseurs.append(Ligne("Alimentation", "en mode manœuvre seulement (générateurs attelés) ; sans puissance "
-                                   "en mode combiné" if mode == "manoeuvre" else f"en mode {mode} seulement", True))
+        # 0.15.2 (ETDEL) : le mode manœuvre permet de mettre les propulseurs en service, il ne les y met pas ; repasser
+        # en mode combiné les déclenche.
+        f.propulseurs.append(Ligne("Alimentation", "en mode manœuvre seulement (générateurs attelés) : mise en service "
+                                   "un à un en mode manœuvre ; déclenchés au passage en mode combiné"
+                                   if mode == "manoeuvre" else f"en mode {mode} seulement", True))
     f.propulseurs += [
         Ligne("Efficacité en route", "réduite à 25 % (effort latéral) dès Fn = 0,1, soit "
                                      f"{nombre(0.1 * math.sqrt(9.80665 * f.dimensions['Lpp']) / NOEUD, 1)} nœuds",
@@ -566,7 +570,8 @@ def calculer_evitage(f: Fiche, journal=print) -> None:
     journal("    évitage sur place aux propulseurs…")
     e, _ = j4.evitage_cas(cas)
     f.propulseurs.append(Ligne("Évitage sur place, propulseurs à fond, hélices stoppées"
-                               + (" (mode manœuvre)" if f.navire == EFLEXER else ""),
+                               + (" (mode manœuvre, propulseurs mis en service au départ)" if f.navire == EFLEXER
+                                  else ""),
                                f"{nombre(e.r_fin_deg_min, 1)} °/min établis ; 90° en {duree(e.temps_90)}, 180° en "
                                f"{duree(e.temps_180)}", True))
     f.valeurs["evitage_r_deg_min"] = e.r_fin_deg_min

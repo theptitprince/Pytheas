@@ -65,7 +65,8 @@ Rôles (J6a, protocole 1 ; `pytheas.serveur.salle`) : une session est une **cabi
 - Le poste instructeur présente dans son bonjour la clé secrète que le serveur a tirée à son démarrage (`cle_instructeur`,
   comparée en temps constant) ; sans elle, ou avec une fausse clé, refus. Aucune cabine ne peut prendre ce rôle. Il seul
   règle la simulation (pause, accélération), l'environnement, la préparation, le lancement et l'arrêt de l'exercice,
-  la libération d'un navire figé et les scénarios ; il ne conduit aucun navire (ordres refusés).
+  la libération d'un navire figé et les scénarios ; 0.15.2 : le déplacement d'un navire (message deplacer,
+  exercice en pause ou en préparation) ; il ne conduit aucun navire (ordres refusés).
 - Une cabine conduit le navire qu'elle a choisi (bonjour.navire, ou message cabine), parmi ceux qu'a attribués
   l'instructeur ; sans choix, le premier navire attribué. Plusieurs fenêtres peuvent suivre le même navire ; 0.13.2
   (décision d'ETDEL) : seules les fenêtres tout-en-un et conning (FENETRES_CONDUITE) donnent des ordres, appliqués
@@ -110,6 +111,16 @@ navire à l'embarquement (bienvenue, message cabine) s'il a déjà été réglé
 nuages et pluie du message environnement, bornés à [0, 1] (`protocole.borner_environnement`), rampe de 60 s comme la
 visibilité, journalisés.
 
+Acquittement des alarmes (0.15.2, ETDEL : « l'alarme acquittée sur une fenêtre devrait l'être sur toutes les fenêtres
+et stopper le buzzer ; là il faut stopper le buzzer dans chaque fenêtre ») : message acquitter (navire, alarme « genre:nom »,
+`protocole.lire_code_alarme`) d'une fenêtre de cabine du navire qui affiche cette alarme (`protocole.fenetres_alarme` :
+tout-en-un et conning pour les alarmes de conduite, plus la fenêtre sondeur pour « sondeur:seuil », la fenêtre pilote
+pour « pilote:ecart_cap »), exercice en cours (en pause aussi) ; noté aussitôt dans le monde (`Monde.acquitter` : pas
+en cours, journalisé, rejoué) ; accusé simple ; puis message etat_acquittements (toutes les alarmes acquittées du navire
+et le pas de leur dernier acquittement) envoyé aussitôt à toutes les fenêtres du navire, et à chaque fenêtre qui
+embarque sur un navire qui en a. Le serveur ne juge pas de la présence de l'alarme : la fenêtre tient une alarme pour
+acquittée si son acquittement n'est pas antérieur au début de l'occurrence qu'elle voit.
+
 Accès des cabines (0.15.1, demande d'ETDEL) : à l'ouverture des sockets, le serveur établit ses adresses de réseau
 local (`pytheas.serveur.adresses` : IPv4 hors boucle et liaison locales, la principale d'abord ; aucune en écoute
 locale), les écrit dans son journal (« Cabines : 192.168.1.10 — port 47300 ») et les publie au poste instructeur
@@ -139,6 +150,8 @@ from pytheas.commun.protocole import (
     ACTION_DEBUT, ACTION_FIN, ACTION_MOTIF, ACTIONS_SIGNAL, CHAMP_MAX, CHAMP_MIN, DUREE_SIGNAL_MAX, FENETRES_FEUX,
     FENETRE_VUE3D, FENETRES_SIGNAUX, FENETRES_VUE, FEUX, MOTIF_SIGNAL_MAX, POSTES_VUE, SIGNAL, SON, VUE,
     CHAMPS_PILOTE, ETAT_PILOTE, FENETRES_MARQUES, FENETRES_PILOTE, MARQUES, PILOTE, lire_meteo,
+    DEPLACER, EXERCICE_PREPARATION, COMMANDE_CHOIX_PROPULSEURS, ACQUITTER, ACQUITTEMENTS_MAX, ETAT_ACQUITTEMENTS,
+    fenetres_alarme,
     ErreurProtocole, angle_0_2pi, borner_environnement, decoder, encoder_datagramme, encoder_ligne, erreur, est_nombre,
     fenetre_admise, lire_abonnement, lire_bonjour_complet, lire_client, lire_environnement, lire_id, lire_ordres,
     lire_simulation, message_reglages, motif_fenetre, refus, roles_fenetre,
@@ -146,7 +159,10 @@ from pytheas.commun.protocole import (
 from pytheas.commun.types import ReglagesEnvironnement
 from pytheas.serveur.adresses import acces_cabines, ecoute_locale, texte_cabines
 from pytheas.serveur.boucle import ACCELERATION_MAX, BouclePhysique
-from pytheas.serveur.commandes import borner_ordres, commandes_navire, longueur_navire, message_navires, noms_feux
+from pytheas.serveur.commandes import (
+    borner_ordres, commandes_navire, longueur_navire, message_navires, mode_requis_propulseurs, noms_feux,
+    propulseurs_alimentables,
+)
 from pytheas.serveur.feux_navire import sifflet_navire
 from pytheas.serveur.monde import Monde
 from pytheas.serveur.pilote import borner_reglage, etat_public, pilote_initial, regler as regler_pilote
@@ -173,6 +189,8 @@ ID_MAX = 2**53 - 1          # « id » : entier que Godot relit exactement (il l
 # Connexions TCP servies en même temps ; les suivantes sont coupées aussitôt. La boucle Selector ne suit pas plus de
 # 512 sockets sous Windows (select) : au-delà, elle s'arrêterait sur une erreur, et le serveur avec elle.
 CONNEXIONS_MAX = 64
+# 0.15.2 : modes de la machine en clair, pour le refus d'une mise en service des propulseurs hors du mode requis.
+_MODES_LISIBLES = {"manoeuvre": "manœuvre", "combine": "combiné"}
 
 
 # Caractères de commande (C0, DEL, C1) d'un texte venu d'un client, échappés avant d'entrer dans le journal : un nom
@@ -254,6 +272,9 @@ class ServeurReseau:
         self._port_udp_demande = port_udp
         self._journal = journal
         self._instantane: Instantane = instantane_initial(exercice.monde)
+        # 0.15.2 : numéro de l'exercice servi (champ « exercice » de l'état), augmenté à chaque installation (préparation
+        # changée, lancement, arrêt) : le pas y repart de 0, et un client sait qu'il ne s'agit pas d'états déréglés.
+        self.numero_exercice = 0
         # Derniers réglages d'environnement acceptés (cibles, appliquées ou en attente) : ceux du scénario au départ.
         # L'instantané publie, lui, l'environnement effectif (rampe en cours comprise).
         self._environnement_accepte: ReglagesEnvironnement = exercice.monde.reglages_retenus()
@@ -294,6 +315,9 @@ class ServeurReseau:
         self.exercice = exercice
         self.boucle = boucle
         self._instantane = instantane_initial(exercice.monde)
+        # Numéro augmenté après l'instantané (la publication lit le numéro d'abord) : jamais un état de l'exercice
+        # précédent publié sous le nouveau numéro (au pire, un premier état du nouveau sous l'ancien, écarté).
+        self.numero_exercice += 1
         self._environnement_accepte = exercice.monde.reglages_retenus()
         self._lignes_description = lignes
         self._pilotes_publies = {}
@@ -383,8 +407,20 @@ class ServeurReseau:
         return self._ports
 
     def rappel_apres_pas(self, monde: Monde) -> None:
-        """Thread physique, après chaque pas : publie le nouvel instantané par une simple affectation."""
-        self._instantane = prendre_instantane(monde)
+        """Thread physique, après chaque pas : publie le nouvel instantané par une simple affectation (0.15.2 : complété
+        des libérations et des déplacements déposés pendant ce pas, `avec_en_attente`)."""
+        self._instantane = self.avec_en_attente(prendre_instantane(monde), monde)
+
+    def avec_en_attente(self, instantane: Instantane, monde: Monde | None = None) -> Instantane:
+        """0.15.2 : instantané complété des libérations et des déplacements déposés et pas encore appliqués
+        (`Monde.apercu_en_attente`) : pendant la pause, les postes voient aussitôt le navire déplacé ou libéré, tel
+        qu'il sera au pas suivant ; l'instantané lui-même s'il n'y en a pas."""
+        monde = self.exercice.monde if monde is None else monde
+        apercu = monde.apercu_en_attente(instantane.etats, instantane.commandes)
+        if apercu is None:
+            return instantane
+        etats, commandes = apercu
+        return Instantane(instantane.numero_pas, instantane.heure, etats, commandes, instantane.environnement)
 
     async def arreter(self, message: str = "arrêt du serveur") -> None:
         """Envoie « fin » à chaque client, ferme les sessions, puis les sockets. Sans effet la seconde fois."""
@@ -649,6 +685,7 @@ class ServeurReseau:
         if session.role == ROLE_CABINE:
             await self.diffuser_salle(sauf=session)     # une fenêtre de plus sur ce navire (elle l'a déjà)
             self._envoyer_pilote(session)               # 0.15.1 : état du pilote de son navire
+            self._envoyer_acquittements(session)        # 0.15.2 : alarmes acquittées de son navire
         while True:
             try:
                 ligne = await self._lire_ligne(lecteur, tampon)
@@ -713,7 +750,9 @@ class ServeurReseau:
                 return self._marques(session, message, id_message)
             if type_message == PILOTE:
                 return self._pilote(session, message, id_message)
-            if type_message in (PREPARATION, EXERCICE, LIBERER, SCENARIO):
+            if type_message == ACQUITTER:
+                return self._acquitter(session, message, id_message)
+            if type_message in (PREPARATION, EXERCICE, LIBERER, SCENARIO, DEPLACER):
                 return await self._direction(session, type_message, message, id_message)
             if type_message == BONJOUR:
                 raise ErreurProtocole(f"{BONJOUR} déjà reçu : session ouverte")
@@ -731,7 +770,7 @@ class ServeurReseau:
         """Ordres développés, validés, bornés, déposés pour le pas suivant ; accusé avec les valeurs retenues.
 
         J6a : seulement d'une cabine, pour son navire, exercice en cours, navire non figé ; 0.13.2 : seulement d'une
-        fenêtre tout-en-un ou conning."""
+        fenêtre tout-en-un ou conning ; 0.15.2 : mise en service de propulseurs refusée hors du mode requis."""
         nom, ordres = lire_ordres(message)
         if session.role != ROLE_CABINE:
             raise ErreurProtocole("ordres : le poste instructeur ne conduit aucun navire")
@@ -758,6 +797,16 @@ class ServeurReseau:
             raise ErreurProtocole(f"commande inconnue pour « {nom} » : « {commande} » "
                                   f"(commandes : {', '.join(commandes_navire(navire))})") from panne
         retenus = {commande: float(valeur) for commande, valeur in retenus.items()}
+        if retenus.get(COMMANDE_CHOIX_PROPULSEURS, 0.0) != 0.0:
+            # 0.15.2 (ETDEL) : hors du mode requis de la machine (E-Flexer : manœuvre, générateurs attelés), mise en
+            # service des propulseurs refusée, d'après les ordres en cours publiés et ceux du message (le monde applique
+            # de toute façon la règle : `commandes.regle_service_propulseurs`).
+            en_cours = self._instantane.commandes.get(nom)
+            ordres_apres = {**(en_cours.ordres if en_cours is not None else {}), **retenus}
+            if not propulseurs_alimentables(navire.modele, ordres_apres):
+                raise ErreurProtocole("propulseurs d'étrave : mise en service refusée hors du mode "
+                                      f"{_MODES_LISIBLES.get(mode_requis_propulseurs(navire.modele) or '', '?')} "
+                                      "de la machine")
         self.boucle.envoyer(nom, retenus)
         self.statistiques.ordres += 1
         return {"type": ACCUSE, "id": id_message, "ordres": retenus}
@@ -818,6 +867,7 @@ class ServeurReseau:
         self._journal(f"{session.nom} : conduit « {nom} » ({attribues[nom]}){changement}")
         asyncio.get_running_loop().create_task(self.diffuser_salle())
         self._envoyer_pilote(session)                     # 0.15.1 : état du pilote du navire choisi
+        self._envoyer_acquittements(session)              # 0.15.2 : alarmes acquittées du navire choisi
         return {"type": ACCUSE, "id": id_message, "navire": nom}
 
     # --- Marques de jour et pilote automatique (0.15.1) --------------------------------------------------------
@@ -868,6 +918,46 @@ class ServeurReseau:
         pilote = etat.discrets.get("pilote")
         return {"type": ETAT_PILOTE, "navire": nom,
                 "pilote": etat_public(pilote if pilote is not None else pilote_initial(parametres))}
+
+    def _acquitter(self, session: _Session, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:
+        """0.15.2 : acquittement d'une alarme du navire de la cabine, par une fenêtre qui l'affiche, exercice en cours
+        (en pause aussi) ; noté aussitôt dans le monde (journalisé, rejoué), puis état des acquittements du navire
+        envoyé à toutes ses fenêtres (en-tête)."""
+        lu = lire_client(message, ACQUITTER)
+        alarme = lu["alarme"]
+        nom = self._navire_cabine(session, lu["navire"], ACQUITTER, fenetres_alarme(alarme), f"l'alarme « {alarme} »")
+        if self.salle.etat != EXERCICE_EN_COURS:
+            raise ErreurProtocole("exercice en préparation : aucune alarme à acquitter")
+        monde = self.exercice.monde
+        if alarme not in monde.acquittements_navire(nom) and len(monde.acquittements_navire(nom)) >= ACQUITTEMENTS_MAX:
+            raise ErreurProtocole(f"acquittement refusé : déjà {ACQUITTEMENTS_MAX} alarmes acquittées pour « {nom} »")
+        pas = monde.acquitter(nom, alarme)
+        self._journal(f"{session.nom} : alarme « {alarme} » de « {nom} » acquittée (pas {pas})")
+        self._diffuser_acquittements(nom)
+        return {"type": ACCUSE, "id": id_message}
+
+    def _message_acquittements(self, nom: str) -> dict[str, Any]:
+        """0.15.2 : message etat_acquittements du navire `nom` (alarmes acquittées et pas de leur dernier acquittement)."""
+        return {"type": ETAT_ACQUITTEMENTS, "navire": nom,
+                "acquittements": {alarme: int(pas) for alarme, pas in
+                                  sorted(self.exercice.monde.acquittements_navire(nom).items())}}
+
+    def _diffuser_acquittements(self, nom: str) -> None:
+        """0.15.2 : état des acquittements envoyé aussitôt à toutes les fenêtres du navire `nom`."""
+        sessions = [session for session in self._sessions.values() if session.role == ROLE_CABINE
+                    and not session.terminee and session.navire == nom]
+        if sessions:
+            asyncio.get_running_loop().create_task(
+                self._envoyer_a(sessions, encoder_ligne(self._message_acquittements(nom))))
+
+    def _envoyer_acquittements(self, session: _Session) -> None:
+        """0.15.2 : état des acquittements du navire de la session (embarquement), seulement s'il y en a (sinon les
+        échanges d'une cabine restent ceux de la 0.15.1)."""
+        if session.role != ROLE_CABINE or not session.navire or self.salle.etat != EXERCICE_EN_COURS:
+            return
+        if self.exercice.monde.acquittements_navire(session.navire):
+            asyncio.get_running_loop().create_task(
+                self._envoyer_a([session], encoder_ligne(self._message_acquittements(session.navire))))
 
     def _envoyer_pilote(self, session: _Session) -> None:
         """État du pilote du navire de la session (embarquement), envoyé sans attendre la boucle de publication,
@@ -1063,7 +1153,23 @@ class ServeurReseau:
                     texte = f"exercice : {action}"
                 elif type_message == LIBERER:
                     self.salle.liberer(lu["navire"])
+                    self._montrer_en_attente()          # 0.15.2 : en pause, navire libéré publié aussitôt
                     texte, description = f"libération de « {lu['navire']} »", False
+                elif type_message == DEPLACER:              # 0.15.2
+                    nom = lu["navire"]
+                    if self.salle.etat == EXERCICE_PREPARATION:
+                        recue = self.salle.preparation_deplacee(nom, lu["n"], lu["e"], lu["cap"], lu["vitesse"])
+                        preparation = lire_preparation(recue, self.salle.preparation,
+                                                       [zone["nom"] for zone in self._biblio()["zones"]],
+                                                       {navire["modele"]: navire["titre"]
+                                                        for navire in self._biblio()["navires"]})
+                        await asyncio.to_thread(self.salle.preparer, preparation)
+                        texte = f"« {nom} » déplacé dans la préparation"
+                    else:
+                        libere = self.salle.deplacer(nom, lu["n"], lu["e"], lu["cap"], lu["vitesse"])
+                        self._montrer_en_attente()
+                        texte = f"« {nom} » déplacé" + (" et libéré" if libere else "")
+                        description = False
                 else:
                     action = lu["action"]
                     if action == ACTION_CHARGER:
@@ -1086,6 +1192,16 @@ class ServeurReseau:
             self._journal(f"{session.nom} : {texte}")
             await self.diffuser_salle(description=description)
         return {"type": ACCUSE, "id": id_message}
+
+    def _montrer_en_attente(self) -> None:
+        """0.15.2 : instantané complété des libérations et des déplacements en attente, publié aussitôt à tous les
+        abonnés (exercice en pause : sans cela, les postes ne les verraient qu'à la reprise)."""
+        if self.salle.etat != EXERCICE_EN_COURS:
+            return
+        self._instantane = self.avec_en_attente(self._instantane)
+        destinataires = {s.adresse_udp for s in self._sessions.values() if s.adresse_udp is not None}
+        if destinataires:
+            self._publier(destinataires)
 
     def _biblio(self) -> dict:
         if self._bibliotheque is None:
@@ -1200,10 +1316,11 @@ class ServeurReseau:
         s = self.statistiques
         try:
             debut = time.perf_counter()
+            numero_exercice = self.numero_exercice   # avant l'instantané (voir installer)
             instantane = self._instantane            # lecture atomique de la référence
             boucle = self.boucle
             message = message_etat(self.exercice, instantane, boucle.en_pause, boucle.acceleration,
-                                   boucle.stats.retard)
+                                   boucle.stats.retard, numero_exercice)
             donnees = encoder_datagramme(message)
             duree = time.perf_counter() - debut
             s.etats += 1

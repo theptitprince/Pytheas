@@ -26,6 +26,13 @@ Scénarios (0.13.2) : la préparation s'enregistre dans `<enregistrements>/scena
 Pytheas remplace) ; un nom de la bibliothèque est refusé (jamais écrasé). La liste de chargement réunit les deux
 dossiers (`lister_scenarios` : un nom en double désigne le scénario de la bibliothèque).
 
+Déplacement d'un navire par l'instructeur (0.15.2, demande d'ETDEL : « déséchouer un élève échoué ») : exercice en
+pause, `deplacer` contrôle la position (emprise, ni à terre ni échoué, `exercice.controler_position`), libère le navire
+s'il est figé (règles de la 0.13.2 : ordres remis à zéro) et dépose le déplacement dans le monde (`Monde.deplacer`),
+appliqué au début du pas suivant, journalisé et rejoué au bit près ; en préparation, `preparation_deplacee` rend la
+préparation où ce navire a sa nouvelle position, son cap et sa vitesse de départ (le serveur la fait appliquer comme
+un message preparation) ; exercice en cours hors pause : refusé.
+
 Un lancement par `--scenario` (essais, sous-commande serveur) construit la salle déjà en cours sur le scénario donné :
 le dossier de session copie alors ce fichier-là, comme en 0.12.0.
 
@@ -52,8 +59,8 @@ from pytheas.commun.bibliotheque import (
 )
 from pytheas.commun.protocole import (
     DECIMALES_METEO,
-    COURANT_MAX, EXERCICE_EN_COURS, EXERCICE_PREPARATION, VENT_MAX, VISIBILITE_MAX, VISIBILITE_MIN, angle_0_2pi,
-    message_reglages,
+    COURANT_MAX, EXERCICE_EN_COURS, EXERCICE_PREPARATION, VENT_MAX, VISIBILITE_MAX, VISIBILITE_MIN,
+    VITESSE_DEPLACEMENT_MAX, angle_0_2pi, message_reglages,
 )
 from pytheas.commun.soleil import lire_date
 from pytheas.commun.types import NUAGES_DEFAUT, PLUIE_DEFAUT, ReglagesEnvironnement
@@ -513,6 +520,58 @@ class Salle:
             fermer_session(self.session, self.exercice.monde, boucle, motif, code)
             self.session = None
 
+    def deplacer(self, nom: str, n: float, e: float, cap: float, vitesse: float = 0.0) -> bool:
+        """0.15.2 : exercice en pause, navire `nom` déplacé au début du pas suivant (journalisé) : milieu en (n, e),
+        cap vrai `cap` (rad), vitesse fond `vitesse` (m/s, en avant) ; un navire figé est libéré d'abord (ordres remis à
+        zéro). Rend vrai s'il a été libéré. ErreurPreparation (motif pour l'instructeur) si l'exercice n'est pas en
+        pause, si le navire est inconnu, si la vitesse sort de [0, 30 nœuds] ou si la position est hors de l'emprise,
+        à terre ou échouée."""
+        from pytheas.commun.bibliotheque import ErreurBibliotheque
+        from pytheas.serveur.scenario.exercice import controler_position
+
+        if self.etat != EXERCICE_EN_COURS:
+            raise ErreurPreparation("aucun exercice en cours")
+        if not getattr(self.boucle, "en_pause", False):
+            raise ErreurPreparation("déplacement d'un navire refusé : exercice en cours, hors pause (mettre en pause "
+                                    "d'abord)")
+        exercice = self.exercice
+        monde = exercice.monde
+        if nom not in monde.etats or nom not in exercice.navires:
+            raise ErreurPreparation(f"navire inconnu : « {nom} »")
+        n, e, cap, vitesse = float(n), float(e), float(cap), float(vitesse)
+        if not 0.0 <= vitesse <= VITESSE_DEPLACEMENT_MAX:
+            raise ErreurPreparation(f"navire « {nom} » : vitesse de 0 à 30 nœuds attendue")
+        zone = exercice.zone
+        lat, lon = (float(valeur) for valeur in zone.plan.vers_wgs84(n, e))
+        cap_grille = angle_0_2pi(cap - math.radians(float(zone.plan.convergence(lat, lon))))
+        try:
+            controler_position(zone, exercice.navires[nom].donnees["dimensions"], n, e, cap_grille,
+                               f"navire « {nom} »", "après le déplacement")
+        except ErreurBibliotheque as panne:
+            raise ErreurPreparation(str(panne)) from panne
+        libere = "fige" in monde.etats[nom].discrets
+        if libere:
+            monde.liberer(nom)
+        monde.deplacer(nom, n, e, cap_grille, vitesse)
+        self.journal(f"navire « {nom} » déplacé par l'instructeur en {lat:.6f}, {lon:.6f} (n = {n:.1f} m, "
+                     f"e = {e:.1f} m), cap {math.degrees(angle_0_2pi(cap)):05.1f}°, {vitesse / NOEUD:.1f} nœuds"
+                     + (" ; libéré (ordres remis à zéro)" if libere else ""))
+        return libere
+
+    def preparation_deplacee(self, nom: str, n: float, e: float, cap: float, vitesse: float = 0.0) -> dict[str, Any]:
+        """0.15.2, en préparation : préparation publiée (forme du message preparation) où le navire `nom` part de (n, e),
+        au cap vrai `cap` et à la vitesse `vitesse` ; à vérifier par `lire_preparation`. ErreurPreparation pour un
+        navire inconnu."""
+        if self.etat != EXERCICE_PREPARATION:
+            raise RuntimeError("exercice en cours : déplacement par la préparation impossible")
+        preparation = preparation_publiee(self.preparation)
+        for navire in preparation["navires"]:
+            if navire["nom"] == nom:
+                navire.update({"n": float(n), "e": float(e), "lat": None, "lon": None, "cap": float(cap),
+                               "vitesse": float(vitesse)})
+                return preparation
+        raise ErreurPreparation(f"navire inconnu : « {nom} »")
+
     def liberer(self, nom: str) -> None:
         """Navire figé libéré au début du pas suivant (journalisé) ; ErreurPreparation sinon."""
         if self.etat != EXERCICE_EN_COURS:
@@ -577,7 +636,7 @@ def preparation_depuis_exercice(exercice: Any) -> dict[str, Any]:
             cabine = getattr(navire, "cabine", "") or f"Cabine {rang}"
         navires.append({"nom": nom, "modele": navire.modele_bibliotheque,
                         "titre": navire.donnees["identite"]["nom"], "cabine": cabine, "lat": lat, "lon": lon,
-                        "n": n, "e": e, "cap": angle_0_2pi(psi_g + float(plan.convergence(lat, lon))),
+                        "n": n, "e": e, "cap": angle_0_2pi(psi_g + math.radians(float(plan.convergence(lat, lon)))),
                         "vitesse": float(math.hypot(etat.nu[0], etat.nu[1]))})
     reglages = exercice.monde.reglages_environnement
     return {"nom": exercice.nom, "titre": exercice.titre, "zone": exercice.zone.nom,

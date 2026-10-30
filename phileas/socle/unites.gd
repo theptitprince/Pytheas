@@ -1,4 +1,4 @@
-# ETDEL © 2026 — unités et textes de l'affichage marin : nœuds, degrés, milles, encablures, positions, heure
+# ETDEL © 2026 — unités et textes de l'affichage marin : nœuds, degrés, milles, positions, heure
 #
 # Le serveur échange tout en SI (m, m/s, rad, rad/s, tr/s ; protocole v0) ; seul l'affichage passe
 # aux unités marines (§ 4.7). Toutes les conversions et mises en forme du poste sont ici.
@@ -8,13 +8,14 @@
 # Les arrondis se font sur des entiers (dixièmes de degré, millièmes de minute) avant la mise en
 # forme, pour qu'aucun affichage ne montre « 360,0° » ni « 60,000' ».
 # Une grandeur sans objet (NaN, null du protocole : route fond à l'arrêt) s'écrit avec des tirets.
+# 0.15.2 (décision d'ETDEL : « on annule la mesure en encablure partout, on reste en mille et décimales de mille ;
+# 0,3 M ne me choque pas, personne ne dit 3 encablures ») : distances en milles et décimales de mille ; les mètres
+# restent pour le tirant d'eau, la sonde et la distance au quai.
 class_name Unites
 extends RefCounted
 
 ## Mille marin international, en mètres (BIPM, brochure SI, 9e édition 2019, tableau 8).
 const METRES_PAR_MILLE := 1852.0
-## Encablure : 0,1 mille (usage de la marine retenu par Pytheas, contrat J1b § 3.6).
-const METRES_PAR_ENCABLURE := 185.2
 ## Nœud : un mille par heure, en m/s.
 const METRES_PAR_SECONDE_PAR_NOEUD := 1852.0 / 3600.0
 
@@ -50,11 +51,6 @@ static func tours_par_seconde(regime_tr_min: float) -> float:
 ## Distance en milles d'une distance en mètres.
 static func milles(distance: float) -> float:
 	return distance / METRES_PAR_MILLE
-
-
-## Distance en encablures d'une distance en mètres.
-static func encablures(distance: float) -> float:
-	return distance / METRES_PAR_ENCABLURE
 
 
 # --- Textes ----------------------------------------------------------------------------------
@@ -141,13 +137,12 @@ static func texte_puissance(kilowatts: float) -> String:
 	return signe + " ".join(groupes) + " kW"
 
 
-## Distance (m) : en milles à partir d'un mille (« 1,25 M »), en encablures en dessous (« 4,6 enc »).
+## Distance (m) en milles et centièmes de mille, à toute distance (« 1,25 M », « 0,46 M » ; 0.15.2 : plus
+## d'encablures, décision d'ETDEL).
 static func texte_distance(distance: float) -> String:
 	if is_nan(distance) or is_inf(distance):
 		return "---"
-	if absf(distance) >= METRES_PAR_MILLE:
-		return nombre(milles(distance), 2) + " M"
-	return nombre(encablures(distance), 1) + " enc"
+	return nombre(milles(distance), 2) + " M"
 
 
 ## Latitude (degrés décimaux WGS84) : « 46°12,345'N ».

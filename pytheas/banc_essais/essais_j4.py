@@ -33,7 +33,7 @@ from pytheas.banc_essais.manoeuvres import (
 )
 from pytheas.commun.bibliotheque import lire_navire
 from pytheas.commun.types import Commandes
-from pytheas.serveur.commandes import developper, familles_modele
+from pytheas.serveur.commandes import developper, familles_modele, masque_tous
 from pytheas.serveur.monde import PAS_NOMINAL
 from pytheas.serveur.navire import modele_depuis_navire
 from pytheas.serveur.physique.machine import avec_machine_dynamique
@@ -164,6 +164,15 @@ def safrans(navire: str) -> tuple[str, ...]:
 
 def propulseurs(navire: str) -> tuple[str, ...]:
     return noms_propulseurs(donnees(navire))
+
+
+def propulseurs_en_service(m, ordre: float) -> dict:
+    """0.15.2 (ETDEL : le mode manœuvre permet d'allumer les propulseurs, il ne les allume pas) : E-Flexer en mode
+    manœuvre, ses trois propulseurs mis en service au début de l'essai (« propulseurs_choisis »), tous à `ordre`. Mêmes
+    ordres de propulseurs qu'avant la 0.15.2 (mode manœuvre par défaut, tous en service) : résultats inchangés."""
+    noms = propulseurs(EFLEXER)
+    return {**ar.ordres_mode(m, helices(EFLEXER), "manoeuvre"), "propulseurs_choisis": float(masque_tous(len(noms))),
+            **{f"propulseur_{p}": ordre for p in noms}}
 
 
 def ordres_fpp(navire: str, regime: float, barre: float = 0.0) -> dict:
@@ -585,12 +594,12 @@ def evitage_cas(cas: str) -> tuple[ar.EvitageJ4, str]:
         m = modele(EFLEXER)
         etat = ar.preparer(m, m.etat_initial(), ordres_levier(EFLEXER, 0.0), 300.0, env(EFLEXER))
         if cas == "eflexer_propulseurs":
-            ordres = {**ordres_levier(EFLEXER, 0.0), **{f"propulseur_{p}": 1.0 for p in propulseurs(EFLEXER)}}
-            titre = "E-Flexer : évitage aux trois propulseurs, pas nul"
+            ordres = {**ordres_levier(EFLEXER, 0.0), **propulseurs_en_service(m, 1.0)}
+            titre = "E-Flexer : évitage aux trois propulseurs mis en service en mode manœuvre, pas nul"
         else:
             ordres = {**ordres_levier(EFLEXER, {"babord": 0.3, "tribord": -0.3}),
-                      **{f"propulseur_{p}": 1.0 for p in propulseurs(EFLEXER)}}
-            titre = "E-Flexer : évitage aux propulseurs et hélices opposées (±0,3)"
+                      **propulseurs_en_service(m, 1.0)}
+            titre = "E-Flexer : évitage aux propulseurs mis en service et hélices opposées (±0,3), mode manœuvre"
         e = ar.evitage(m, etat, ordres, 600.0, env(EFLEXER))
     return e, titre
 

@@ -93,6 +93,7 @@ var _id_en_attente := -1               # message envoyé dont l'accusé n'est pa
 var _dernier_pas := -1
 var _pas_derniere_action := -1
 var _pas_pause := -1
+var _exercice := 0                    # 0.15.2 : numéro de l'exercice du dernier état publié
 var _avis := ""                        # bornage ou refus du serveur, écrit sous les réglages
 var _publies := PackedFloat64Array()   # environnement publié du dernier état (SI), pour reconnaître une rampe
 var _en_rampe := false                 # l'environnement publié change d'un état au suivant, simulation en marche
@@ -215,6 +216,12 @@ func effacer() -> void:
 func afficher_etat(etat: Protocole.Etat) -> void:
 	if etat == null:
 		return
+	if etat.exercice != _exercice:
+		# 0.15.2 : nouvel exercice servi (préparation, arrêt, lancement) : son pas repart de 0, les pas retenus sont
+		# oubliés.
+		_exercice = etat.exercice
+		_pas_derniere_action = -1
+		_pas_pause = -1
 	_dernier_pas = etat.pas
 	if etat.pause:
 		_pas_pause = etat.pas

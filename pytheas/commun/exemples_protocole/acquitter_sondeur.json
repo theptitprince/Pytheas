@@ -1,0 +1,10 @@
+{
+  "description": "0.15.2 : acquittement de l'alarme du sondeur (seuil), sans id",
+  "trame": "{\"type\":\"acquitter\",\"navire\":\"eflexer\",\"alarme\":\"sondeur:seuil\"}",
+  "lu": {
+    "alarme": "sondeur:seuil",
+    "id": null,
+    "navire": "eflexer",
+    "type": "acquitter"
+  }
+}

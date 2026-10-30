@@ -1,0 +1,13 @@
+{
+  "description": "0.15.2 : déplacement sans vitesse : navire déplacé stoppé (défaut 0)",
+  "trame": "{\"type\":\"deplacer\",\"id\":32,\"navire\":\"eflexer\",\"n\":-300.0,\"e\":8300.0,\"cap\":0.0}",
+  "lu": {
+    "cap": 0.0,
+    "e": 8300.0,
+    "id": 32.0,
+    "n": -300.0,
+    "navire": "eflexer",
+    "type": "deplacer",
+    "vitesse": 0.0
+  }
+}

@@ -7,6 +7,10 @@
 #   3. abonnement UDP depuis la socket UDP du client vers le port_udp de bienvenue (qui fait foi),
 #      renouvelé toutes les PERIODE_ABONNEMENT s ; états reçus en UDP. Un état dont le pas est
 #      inférieur au dernier reçu est écarté (datagramme déréglé) ; un pas égal est normal en pause ;
+#      0.15.2 : le pas repart de 0 à chaque exercice servi (préparation, lancement, arrêt), numéroté par
+#      etat.exercice : un état d'un exercice plus récent est accepté quel que soit son pas, un état d'un exercice
+#      plus ancien est écarté (avant la 0.15.2, pause, Arrêter puis Lancer laissaient le poste sans états tant que
+#      le nouveau pas n'avait pas rejoint l'ancien : « Aucun état depuis N s », badge PAUSE resté affiché) ;
 #      un état illisible (un nombre null après un calcul divergent, par exemple) est écarté, et l'heure
 #      du dernier est gardée pour que le poste le distingue de l'absence d'états ; un datagramme d'un type
 #      inconnu (le message prediction d'un serveur de la 0.4.0 à la 0.6.0, par exemple) est ignoré ;
@@ -18,7 +22,8 @@
 # salle (état de l'exercice, préparation, cabines) ; quand la préparation change, il renvoie zone, navires et salle en
 # cours de session : ils sont acceptés et réémis (zone_recue, navires_recus, salle_recue). Une cabine change de navire
 # par choisir_navire (message cabine ; l'accusé porte le navire retenu, navire_conduit le suit) ; l'instructeur envoie
-# preparation, exercice, liberer, scenario ; 0.13.2 : arret_serveur ; écran d'accueil d'une cabine : bonjour sans navire
+# preparation, exercice, liberer, scenario ; 0.13.2 : arret_serveur ; 0.15.2 : deplacer ; une cabine acquitte une
+# alarme (acquitter) et reçoit les acquittements de son navire (etat_acquittements) ; écran d'accueil d'une cabine : bonjour sans navire
 # (sans_navire), puis navire et rôle de la fenêtre par le message cabine. Un refus (fenêtre tout-en-un exclusive, poste
 # instructeur déjà connecté) ferme la session avec son motif (dernier_echec), que le poste affiche.
 #
@@ -51,6 +56,8 @@ signal son_recu(son: Protocole.Son)
 signal vue_recue(vue: Protocole.Vue)
 ## 0.15.1 : état du pilote automatique d'un navire (à l'embarquement, puis à chaque changement).
 signal pilote_recu(pilote: Protocole.EtatPilote)
+## 0.15.2 : alarmes acquittées d'un navire (code → pas de leur dernier acquittement), tenues par le serveur.
+signal acquittements_recus(navire: String, acquittements: Dictionary)
 
 ## États de la connexion.
 const HORS_LIGNE := "hors_ligne"       # pas de session : en attente du prochain essai, ou déconnecté
@@ -104,6 +111,7 @@ var etats_recus := 0
 var etats_ecartes := 0                 # datagrammes déréglés
 var erreurs := 0                       # messages illisibles, erreurs et refus du serveur
 var dernier_pas := -1                  # pas du dernier état accepté (−1 : aucun)
+var dernier_exercice := -1             # 0.15.2 : numéro d'exercice du dernier état accepté (−1 : aucun)
 
 ## Essais de connexion échoués depuis la dernière session établie, et motif du dernier échec ou de
 ## la dernière perte de session ("" : aucun).
@@ -194,6 +202,13 @@ func envoyer_marques(navire: String, lettres: String) -> int:
 	return _envoyer_avec_id(Protocole.marques(_prochain_id, navire, lettres))
 
 
+## 0.15.2 : acquittement d'une alarme du navire (code « genre:nom ») ; rend l'id, ou −1.
+func envoyer_acquittement(navire: String, alarme: String) -> int:
+	if not session_etablie() or navire.is_empty() or not Protocole.code_alarme_valide(alarme):
+		return -1
+	return _envoyer_avec_id(Protocole.acquitter(_prochain_id, navire, alarme))
+
+
 ## 0.15.1 : réglages du pilote automatique (clés de Protocole.CHAMPS_PILOTE) ; rend l'id, ou −1.
 func envoyer_pilote(navire: String, reglages: Dictionary) -> int:
 	if not session_etablie() or navire.is_empty() or reglages.is_empty():
@@ -248,6 +263,14 @@ func liberer(navire: String) -> int:
 	if not session_etablie() or navire.is_empty():
 		return -1
 	return _envoyer_avec_id(Protocole.liberer(_prochain_id, navire))
+
+
+## 0.15.2, instructeur : déplace un navire (exercice en pause, ou en préparation) au point (n, e) du plan de calcul,
+## au cap vrai `cap` (rad), à la vitesse fond `vitesse` (m/s) ; rend l'id, ou −1.
+func deplacer(navire: String, n: float, e: float, cap: float, vitesse := 0.0) -> int:
+	if not session_etablie() or navire.is_empty():
+		return -1
+	return _envoyer_avec_id(Protocole.deplacer(_prochain_id, navire, n, e, cap, vitesse))
 
 
 ## J6a, instructeur : charge un scénario de la bibliothèque, ou y enregistre la préparation ; rend l'id, ou −1.
@@ -354,14 +377,24 @@ func _recevoir_etat(message: Dictionary, lecteur: Protocole.Lecteur) -> void:
 		return
 	if etat_connexion != ETABLIE:
 		return   # état arrivé avant la fin de la présentation : le suivant suffira
-	if etat.pas < dernier_pas:
+	if not accepter_etat(etat.exercice, etat.pas):
 		etats_ecartes += 1
 		return
-	dernier_pas = etat.pas
 	dernier_etat = etat
 	etats_recus += 1
 	_dernier_etat_ms = Time.get_ticks_msec()
 	etat_recu.emit(etat)
+
+
+## 0.15.2 : vrai si un état (numéro d'exercice, pas) doit être accepté, et dernier exercice et dernier pas mis à jour :
+## un exercice plus récent repart de son pas, quel qu'il soit ; dans le même exercice, un pas inférieur au dernier est
+## un datagramme déréglé ; un état d'un exercice plus ancien (datagramme en retard sur l'arrêt ou le lancement) aussi.
+func accepter_etat(exercice: int, pas: int) -> bool:
+	if exercice < dernier_exercice or (exercice == dernier_exercice and pas < dernier_pas):
+		return false
+	dernier_exercice = exercice
+	dernier_pas = pas
+	return true
 
 
 # --- Boucle ------------------------------------------------------------------------------------
@@ -540,6 +573,10 @@ func _traiter_ligne(ligne: PackedByteArray) -> void:
 			var pilote := Protocole.lire_etat_pilote(message, lecteur)
 			if lecteur.valide():
 				pilote_recu.emit(pilote)
+		Protocole.ETAT_ACQUITTEMENTS:
+			var lu := Protocole.lire_etat_acquittements(message, lecteur)
+			if lecteur.valide():
+				acquittements_recus.emit(str(lu["navire"]), lu["acquittements"] as Dictionary)
 		Protocole.REFUS:
 			erreurs += 1
 			_perte("refusé par le serveur : " + Protocole.lire_motif(message, lecteur))
@@ -713,6 +750,7 @@ func _reinitialiser_session() -> void:
 	navire_conduit = ""
 	dernier_etat = null
 	dernier_pas = -1
+	dernier_exercice = -1
 	_dernier_etat_ms = -1
 	_dernier_illisible_ms = -1
 

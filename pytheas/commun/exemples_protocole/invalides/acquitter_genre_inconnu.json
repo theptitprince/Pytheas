@@ -1,0 +1,5 @@
+{
+  "description": "0.15.2 : genre d'alarme inconnu",
+  "trame": "{\"type\":\"acquitter\",\"id\":1,\"navire\":\"eflexer\",\"alarme\":\"radar:cpa\"}",
+  "motif": "code d'alarme"
+}

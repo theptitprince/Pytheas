@@ -5,7 +5,7 @@
 
 **La physique d'abord : un navire qui répond comme le vrai, puis la passerelle autour.**
 
-![Version](https://img.shields.io/badge/version-0.15.1-2ea44f)
+![Version](https://img.shields.io/badge/version-0.15.2-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DDL-013243?logo=numpy&logoColor=white)
@@ -39,7 +39,7 @@ passerelle et transmettent les commandes, sur un ou plusieurs écrans, sur un ou
 
 Principe technique : **Python calcule, Godot affiche.** Tout passe par le réseau, même sur un seul PC.
 
-Version actuelle : 0.15.1 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
+Version actuelle : 0.15.2 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
 
 | Passerelle 3D de l'E-Flexer, force 3, ferry et pétrolier en vue | Force 7, ciel couvert et pluie |
 |---|---|
@@ -450,7 +450,7 @@ sont gelés exactement à zéro.
 
 ## 7. Conventions
 
-- **Unités :** SI en interne ; affichage marin (nœuds, degrés, mètres, encablures, milles).
+- **Unités :** SI en interne ; affichage marin (nœuds, degrés, milles et décimales de mille ; mètres pour le tirant d'eau, la sonde et la distance au quai ; pas d'encablures).
 - **Positions :** WGS84 pour toute position visible, saisie ou échangée (degrés et minutes décimales).
 - **Plan de calcul :** transverse de Mercator locale propre à chaque zone (centre de la zone, facteur
   d'échelle 1, GRS80), série de Krüger d'ordre 6. La convergence des méridiens γ est appliquée :

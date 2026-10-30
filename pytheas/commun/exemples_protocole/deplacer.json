@@ -1,0 +1,13 @@
+{
+  "description": "0.15.2 : l'instructeur déplace un navire (exercice en pause) : position, cap vrai, vitesse fond",
+  "trame": "{\"type\":\"deplacer\",\"id\":31,\"navire\":\"ferry_eflexer_1\",\"n\":-300.0,\"e\":8300.0,\"cap\":1.5708,\"vitesse\":2.5}",
+  "lu": {
+    "cap": 1.5708,
+    "e": 8300.0,
+    "id": 31.0,
+    "n": -300.0,
+    "navire": "ferry_eflexer_1",
+    "type": "deplacer",
+    "vitesse": 2.5
+  }
+}

@@ -15,7 +15,11 @@
 # acquitter_alarmes() (Conduite : alarmes publiées par le serveur ; Sondeur : seuil ; Pilote auto : écart de cap). Tant
 # qu'une alarme d'un onglet n'est pas acquittée, son titre clignote dans la barre (normale ou compacte de la
 # tout-en-un) et le buzzer sonne (alarme_a_acquitter : le poste en donne le bip à sons.gd) ; acquittée (dans l'onglet)
-# et toujours présente, le titre reste éclairé fixe.
+# et toujours présente, le titre reste éclairé fixe. 0.15.2 (ETDEL : « l'alarme acquittée sur une fenêtre devrait
+# l'être sur toutes les fenêtres et stopper le buzzer ») : les onglets partagent le suivi des alarmes du conning
+# (`alarmes`, alarmes_partagees.gd) ; l'acquittement part au serveur (message acquitter, `alarmes.envoyer` posé par le
+# poste), qui le renvoie à toutes les fenêtres du navire (etat_acquittements, `afficher_acquittements`) : buzzer coupé
+# et titre éclairé fixe partout.
 # Tout-en-un (`compact`) : son panneau de droite garde l'ancien conning en texte et les commandes (il ne défile pas à
 # 1 600 × 900 : les cadrans n'y seraient pas lisibles) ; le conning à onglets n'y met qu'une barre compacte, et
 # l'onglet choisi s'ouvre en grand dans `incrustation`, cadre posé sur la carte par le poste (Conduite sans pupitre :
@@ -36,6 +40,7 @@ const OngletAVenir := preload("res://poste/conning/onglet_a_venir.gd")
 const Pupitre := preload("res://poste/pupitre.gd")
 const Commandes := preload("res://poste/commandes.gd")
 const Sons := preload("res://poste/conning/sons.gd")
+const AlarmesPartagees := preload("res://poste/conning/alarmes_partagees.gd")
 
 const CONDUITE := "conduite"
 const SONDEUR := "sondeur"
@@ -63,6 +68,9 @@ var signaux: OngletSignaux = null
 var vue: OngletVue = null
 var pilote: OngletPilote = null
 var _panneaux := {}                     # onglet → Control
+## 0.15.2 : alarmes des onglets et leur acquittement, tenu par le serveur (partagé par les onglets).
+var alarmes := AlarmesPartagees.new()
+var _navire_suivi := ""                 # navire suivi (alarmes oubliées quand il change)
 var _contenu: Control
 ## Tout-en-un : barre compacte dans le panneau, onglets ouverts dans `incrustation` (cadre posé sur la carte).
 var compact := false
@@ -156,6 +164,8 @@ func configurer(fenetre: String, en_tete: bool, pupitre: Pupitre, commandes: Com
 						else "Amarres, treuils, bollards des quais, efforts sur le navire amarré.")
 				panneau = a_venir
 		panneau.name = TITRES[onglet]
+		if "alarmes" in panneau:
+			panneau.set("alarmes", alarmes)          # 0.15.2 : suivi des alarmes partagé
 		if compact:
 			incrustation.add_child(panneau)
 		else:
@@ -192,6 +202,25 @@ func choisir_onglet(onglet: String) -> void:
 	var indice := onglets.find(onglet)
 	if indice >= 0:
 		choisir(indice)
+
+
+## 0.15.2 (essais, --acquitter-essai) : appui sur le bouton ACQUITTER de l'onglet ouvert, par un clic à son centre comme
+## à la souris (bouton dessiné et actif) ; rend l'onglet, "" s'il n'y avait pas de bouton à presser.
+func appuyer_acquitter() -> String:
+	var onglet := onglet_choisi()
+	var panneau: Control = _panneaux.get(onglet)
+	if panneau == null or not panneau.has_method("point_cible"):
+		return ""
+	var point: Vector2 = panneau.call("point_cible", "acquitter_alarmes")
+	if is_nan(point.x):
+		return ""
+	for presse: bool in [true, false]:
+		var clic := InputEventMouseButton.new()
+		clic.button_index = MOUSE_BUTTON_LEFT
+		clic.pressed = presse
+		clic.position = point
+		panneau.call("_gui_input", clic)
+	return onglet
 
 
 func onglet_choisi() -> String:
@@ -276,6 +305,12 @@ func alarme_a_acquitter() -> bool:
 # --- Données du poste ---------------------------------------------------------------------------------------------
 
 func afficher_navire(description: Protocole.DescriptionNavire) -> void:
+	# 0.15.2 : autre navire, ou autre modèle sous le même nom (ou plus aucun) : alarmes oubliées ; le même navire redécrit
+	# (préparation renvoyée) les garde.
+	var navire := "%s/%s" % [description.nom, description.modele] if description != null else ""
+	if navire != _navire_suivi:
+		alarmes.oublier()
+		_navire_suivi = navire
 	if conduite != null:
 		conduite.description = description
 	if sondeur != null:
@@ -292,6 +327,8 @@ func afficher_navire(description: Protocole.DescriptionNavire) -> void:
 
 
 func afficher_etat(etat: Protocole.Etat, etat_navire: Protocole.EtatNavire) -> void:
+	if etat != null:
+		alarmes.regler_pas(etat.exercice, etat.pas)        # 0.15.2 : avant les relevés des onglets
 	if conduite != null:
 		conduite.etat = etat_navire
 	if sondeur != null:
@@ -307,6 +344,11 @@ func afficher_etat(etat: Protocole.Etat, etat_navire: Protocole.EtatNavire) -> v
 func afficher_vue(relayee: Protocole.Vue) -> void:
 	if vue != null:
 		vue.afficher_vue(relayee)
+
+
+## 0.15.2 : alarmes acquittées du navire suivi (etat_acquittements du serveur : code → pas).
+func afficher_acquittements(acquittements: Dictionary) -> void:
+	alarmes.recevoir(acquittements)
 
 
 ## 0.15.1 : état du pilote automatique du navire suivi (etat_pilote, accusé d'un message pilote).

@@ -27,7 +27,8 @@ propulseur, jamais « regime » tel quel :
   celui de chaque ligne, toutes les lignes nommées du navire exigées (une ligne stoppée s'écrit = 0.0) ; une ligne
   seule en marche ou deux régimes différents ne font pas un équilibre : le navire évolue dès le premier pas ;
 - propulseurs : propulseurs = { etrave = … } (fraction du régime maximal, de −1 à +1, > 0 poussant vers tribord),
-  0 pour un propulseur absent de la table ; la poussée réelle est établie sous l'ordre au départ, comme la barre.
+  0 pour un propulseur absent de la table ; la poussée réelle est établie sous l'ordre au départ, comme la barre ;
+  0.15.2 : navire à mode requis des propulseurs (E-Flexer), aucun propulseur en service au départ, ordre non nul refusé.
 
 Navire à hélices à pas variable (0.6.0, ferry classe E-Flexer ; lignes que commande « pas_<nom> ») : chaque ligne
 embrayée tourne à son régime constant (navire.toml), le scénario donne le pas, fraction du pas maximal P_D_max de
@@ -398,21 +399,10 @@ def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement
     lat, lon = description["lat"], description["lon"]
     n, e = zone.plan.vers_plan(lat, lon)
     cap_grille = angle_0_2pi(math.radians(description["cap_vrai_deg"] - float(zone.plan.convergence(lat, lon))))
-    position = f"{lat:.7f}, {lon:.7f}"
-    if not zone.dans_emprise(n, e):
-        raise ErreurBibliotheque(f"{lieu} : position de départ ({position}) hors de l'emprise de la zone "
-                                 f"« {zone.nom} » (n = {n:.0f} m, e = {e:.0f} m)")
     dimensions = donnees["dimensions"]
-    for point, (n_point, e_point) in _points_carene(n, e, cap_grille, dimensions["Lpp"], dimensions["B"]).items():
-        if zone.a_terre(n_point, e_point):
-            raise ErreurBibliotheque(f"{lieu} : {point} à terre au départ ({position}, zone « {zone.nom} »)")
+    hauteurs = controler_position(zone, dimensions, n, e, cap_grille, lieu, position=f"{lat:.7f}, {lon:.7f}")
     # J5 : hauteurs d'eau au départ ; le point d'autopropulsion se cherche dans cette eau (calme, même fond).
-    hauteurs = zone.hauteurs_eau(*points_carene(n, e, cap_grille, dimensions["Lpp"], dimensions["B"]))
     if not zone.eau_profonde:
-        if float(np.min(hauteurs)) < float(dimensions["d"]):
-            raise ErreurBibliotheque(f"{lieu} : échoué au départ ({position}, zone « {zone.nom} » : "
-                                     f"{float(np.min(hauteurs)):.1f} m d'eau pour un tirant d'eau de "
-                                     f"{float(dimensions['d']):.1f} m)")
         environnement = EnvironnementLocal(hauteurs_eau=hauteurs,
                                            masse_volumique_eau=environnement.masse_volumique_eau)
 
@@ -434,6 +424,11 @@ def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement
                                         ORDRE_PROPULSEUR_MAX)
     ordres_propulseurs = {commandes_serveur.commande_propulseur(nom): ordres_propulseurs.get(nom, 0.0)
                           for nom in propulseurs}
+    if commandes_serveur.ordres_initiaux_propulseurs(modele) and any(ordres_propulseurs.values()):
+        # 0.15.2 : navire à mode requis, aucun propulseur en service au départ (`Monde.ajouter_navire`).
+        raise ErreurBibliotheque(f"{lieu} : propulseurs = {{…}} non nul refusé : les propulseurs de ce navire sont "
+                                 "hors service au départ (mis en service par la cabine, dans le mode "
+                                 f"{commandes_serveur.mode_requis_propulseurs(modele)} de la machine)")
     # Pas (0.6.0) : ordres « pas_<nom> » et « drapeau_<nom> » d'un navire à pas variable, vides sinon.
     ordres_pas: dict[str, float] = {}
     regimes: dict[str, float]
@@ -745,6 +740,31 @@ def _regime_autopropulsion(lieu: str, modele: ModeleNavire, donnees: dict, comma
         raise ErreurBibliotheque(f"{lieu} : point d'autopropulsion introuvable à {vitesse / NOEUD:g} nœuds "
                                  f"({erreur})") from erreur
     return point.regime
+
+
+def controler_position(zone: Zone, dimensions: Mapping[str, Any], n: float, e: float, cap_grille: float, lieu: str,
+                       moment: str = "au départ", position: str | None = None) -> np.ndarray:
+    """Position d'un navire (milieu en (n, e), cap grille) contrôlée : dans l'emprise de la zone, ni à terre (milieu,
+    étrave, arrière, flancs), ni échoué (hauteur d'eau sous le tirant d'eau `d`) ; ErreurBibliotheque sinon, avec
+    `lieu`, `moment` (« au départ » ; 0.15.2 : « après le déplacement » d'un navire par l'instructeur) et `position`
+    (texte, par défaut la latitude et la longitude du point). Rend les hauteurs d'eau aux points de la carène
+    (`points_carene`)."""
+    if position is None:
+        lat, lon = (float(valeur) for valeur in zone.plan.vers_wgs84(n, e))
+        position = f"{lat:.7f}, {lon:.7f}"
+    if not zone.dans_emprise(n, e):
+        quand = "de départ" if moment == "au départ" else moment
+        raise ErreurBibliotheque(f"{lieu} : position {quand} ({position}) hors de l'emprise de la zone "
+                                 f"« {zone.nom} » (n = {n:.0f} m, e = {e:.0f} m)")
+    for point, (n_point, e_point) in _points_carene(n, e, cap_grille, dimensions["Lpp"], dimensions["B"]).items():
+        if zone.a_terre(n_point, e_point):
+            raise ErreurBibliotheque(f"{lieu} : {point} à terre {moment} ({position}, zone « {zone.nom} »)")
+    hauteurs = zone.hauteurs_eau(*points_carene(n, e, cap_grille, dimensions["Lpp"], dimensions["B"]))
+    if not zone.eau_profonde and float(np.min(hauteurs)) < float(dimensions["d"]):
+        raise ErreurBibliotheque(f"{lieu} : échoué {moment} ({position}, zone « {zone.nom} » : "
+                                 f"{float(np.min(hauteurs)):.1f} m d'eau pour un tirant d'eau de "
+                                 f"{float(dimensions['d']):.1f} m)")
+    return hauteurs
 
 
 def _points_carene(n: float, e: float, cap_grille: float, Lpp: float, B: float) -> dict[str, tuple[float, float]]:

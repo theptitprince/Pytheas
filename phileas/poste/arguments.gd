@@ -49,6 +49,14 @@
 #   --sondeur-essai=VALEUR (0.15.1) essais : sondeur réglé au départ, sans l'enregistrer : quille, surface ou eteint
 #                          (les tirants d'eau sont mesurés par le navire, publiés par le serveur) ; forme « = »
 #                          seulement (lue aussi par poste/conning/onglet_sondeur.gd)
+#   --exercice-essai=SUITE (0.15.2) essais, poste instructeur : actions faites comme par ses boutons et sa carte, à
+#                          leur instant (s d'horloge depuis le départ), séparées par des virgules : lancer@T,
+#                          pause@T et reprendre@T (bouton Pause/Reprendre), arreter@T,
+#                          deplacer:NAVIRE:N:E:CAP[:VITESSE]@T (navire choisi, cap vrai en degrés et vitesse en nœuds
+#                          réglés au panneau de déplacement, puis clic sur la carte au point N, E du plan de calcul, m)
+#   --acquitter-essai S    (0.15.2) essais, cabine : à S s d'horloge, appui sur le bouton ACQUITTER de l'onglet ouvert
+#                          (clic à son centre, comme à la souris) ; le journal du poste dit chaque marche et arrêt du
+#                          buzzer (« PHILEAS buzzer : … »)
 # Sans aucun argument, Phileas ouvre son écran d'accueil (adresse du serveur, navire, rôle) : `aucune_option`.
 # Forme « --option=valeur » acceptée. Une option inconnue ou mal formée est signalée et ignorée : le
 # poste démarre toujours, avec les valeurs par défaut pour ce qui n'a pas pu être lu.
@@ -99,6 +107,8 @@ var reglages_essai := false            # 0.15.1
 var reglages_essai_niveau := ""        # 0.15.1 : niveau de --reglages-essai=NIVEAU ; "" : aucun choix
 var champ := NAN                       # J8 : degrés ; NAN : champ par défaut
 var sondeur_essai := ""                # 0.15.1 : « quille », « surface », « eteint » ; "" : aucun réglage
+var exercice_essai := ""               # 0.15.2 : suite d'actions du poste instructeur ("" : aucune)
+var acquitter_essai := NAN             # 0.15.2 : s d'horloge de l'appui sur ACQUITTER ; NAN : aucun
 ## Défauts rencontrés, en clair.
 var erreurs := PackedStringArray()
 
@@ -163,6 +173,14 @@ func lire(arguments: PackedStringArray) -> void:
 							% valeur)
 				else:
 					sondeur_essai = valeur
+			"--exercice-essai":
+				if not valeur_jointe:
+					if i >= arguments.size() or arguments[i].begins_with("--"):
+						erreurs.append("--exercice-essai : valeur manquante")
+						continue
+					valeur = arguments[i]
+					i += 1
+				exercice_essai = valeur.strip_edges()
 			"--reglages-essai":
 				reglages_essai = true
 				if not valeur.is_empty() and valeur not in ["compatibilite", "standard", "eleve"]:
@@ -170,7 +188,7 @@ func lire(arguments: PackedStringArray) -> void:
 				else:
 					reglages_essai_niveau = valeur
 			"--serveur", "--port-tcp", "--port-udp", "--quitter-apres", "--seuil-hsq", "--vue", "--regard", "--site", \
-					"--capture", "--capture-apres", "--capture-heure", "--role", "--navire", "--cle-fichier", "--onglet", 					"--vue-essai", "--rendu", "--champ", "--marques-essai", "--pilote-essai":
+					"--capture", "--capture-apres", "--capture-heure", "--role", "--navire", "--cle-fichier", "--onglet", 					"--vue-essai", "--rendu", "--champ", "--marques-essai", "--pilote-essai", "--acquitter-essai":
 				if not valeur_jointe:
 					if i >= arguments.size() or arguments[i].begins_with("--"):
 						erreurs.append("%s : valeur manquante" % option)
@@ -196,6 +214,11 @@ func _appliquer(option: String, valeur: String) -> void:
 				port_tcp = valeur.to_int()
 			else:
 				port_udp = valeur.to_int()
+		"--acquitter-essai":
+			if not valeur.is_valid_float() or valeur.to_float() < 0.0:
+				erreurs.append("--acquitter-essai : instant en secondes attendu (reçu « %s »)" % valeur)
+			else:
+				acquitter_essai = valeur.to_float()
 		"--seuil-hsq":
 			if not valeur.is_valid_float() or valeur.to_float() <= 0.0:
 				erreurs.append("--seuil-hsq : hauteur positive en mètres attendue (reçu « %s »)" % valeur)

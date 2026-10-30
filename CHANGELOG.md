@@ -17,6 +17,45 @@ dans `phileas/project.godot`, dans les deux README et ici.
 
 ---
 
+## 0.15.2 — 29/10/2026 — Pause et relance, déplacement en pause, propulseurs, bandeau, acquittement, milles
+
+- **Correction : cabines restées « en pause » après une relance.** Après Pause, Arrêter puis Lancer, les fenêtres
+  Phileas (et le poste instructeur, resté « EN PAUSE », bouton « Reprendre ») écartaient tous les états du nouvel
+  exercice, dont le pas repart de 0, tant qu'il n'avait pas rejoint celui de l'arrêt : bandeau « Aucun état depuis
+  N s (UDP bloqué ?) », badge PAUSE. L'état publié porte maintenant le numéro de l'exercice servi (`etat.exercice`) ;
+  un état d'un exercice plus récent est accepté quel que soit son pas. Pas de badge PAUSE en préparation.
+- **Déplacer un navire pendant la pause** (poste instructeur, panneau « Déplacer un navire ») : n'importe quel navire,
+  navire de cabine et navire figé compris ; clic sur la carte pour la nouvelle position, cap réglable (celui du navire
+  par défaut), vitesse 0 nœud par défaut (réglable jusqu'à 30), « Appliquer sur place » pour le cap et la vitesse
+  seuls. Les ordres de la cabine ne changent pas ; un navire figé est libéré (ordres remis à zéro, comme « Libérer »).
+  Refusé hors pause, à terre, échoué ou hors de la zone ; journalisé et rejoué au bit près ; les cabines voient le
+  navire déplacé aussitôt. En préparation, le clic place le navire comme avant.
+- **Propulseurs d'étrave de l'E-Flexer et mode manœuvre** (ETDEL : « le mode manœuvre ne doit pas allumer les
+  propulseurs ; il doit permettre de les allumer ») : au départ d'un exercice, aucun propulseur en service (boutons
+  lumineux sombres) ; en mode manœuvre, l'élève les met en service un par un ; hors du mode manœuvre, la mise en
+  service est refusée par le serveur (boutons sombres et sans effet) ; repasser en mode combiné les déclenche (sortis
+  du service, poussée à zéro) et ils restent arrêtés au retour en manœuvre jusqu'à leur remise en service. Un scénario
+  ne peut plus donner d'ordre de propulseur au départ à un tel navire. Ferry de 100 m et KVLCC2 inchangés. Banc et
+  fiches : l'évitage aux propulseurs de l'E-Flexer se fait en mode manœuvre, propulseurs mis en service au début de
+  l'essai (mêmes résultats). Rejeu au bit près : une session antérieure à la 0.15.2 se rejoue sans cette règle (d'après
+  la version notée dans la session, comme les règles de la 0.13.2 et de la 0.15.1).
+- **Bandeau du haut qui tient dans la fenêtre** (poste instructeur et cabines, de 1 280 à 1 920 px logiques, dans tous
+  les états : en pause, navire figé, adresses des cabines, retard, réception interrompue) : boutons et heure toujours
+  entiers ; l'adresse des cabines, l'état de l'exercice ou du navire figé, la connexion, le retard et la réception
+  prennent la largeur de leur texte tant qu'il y a la place, coupés sinon (texte entier en infobulle) ; espacements
+  un peu réduits. À 1 600 px et 125 % (1 280 px logiques), en pause ou navire figé, plus rien n'est coupé.
+- **Acquittement des alarmes partagé** (ETDEL : « l'alarme acquittée sur une fenêtre devrait l'être sur toutes les
+  fenêtres et stopper le buzzer ») : l'acquittement est tenu par le serveur, par navire et par alarme ; le bouton
+  ACQUITTER d'une fenêtre (onglets Conduite, Sondeur, Pilote auto) coupe le buzzer et le clignotement de l'onglet dans
+  toutes les fenêtres du navire (titre éclairé fixe tant que l'alarme dure) ; une alarme qui cesse puis revient est à
+  acquitter de nouveau ; une fenêtre qui arrive reçoit les acquittements déjà faits. Journalisé et rejoué. Essai avec
+  deux vraies fenêtres sur le même navire (appui sur le bouton dans l'une, buzzer arrêté dans les deux).
+- **Plus d'encablures** (décision d'ETDEL : « on reste en mille et décimales de mille ») : échelle graphique et
+  quadrillage de la carte (0,01 à 0,5 M, puis 1 à 10 M), relèvement-distance (« 0,46 M »), zone masquée des fiches
+  (« 1 135 m (0,61 M) ») ; les mètres restent pour le tirant d'eau, la sonde et la distance au quai.
+- Protocole (ajouts compatibles) : `etat.exercice`, message `deplacer` de l'instructeur ; messages `acquitter` (cabine)
+  et `etat_acquittements` (serveur) ; refus d'une mise en service des propulseurs hors du mode requis.
+
 ## 0.15.1 — 29/10/2026 — Retouches de J7 et J8
 
 - **Ferry classe E-Flexer refait d'après la classe réelle** (profils, vues de trois quarts et de dessus) : étrave

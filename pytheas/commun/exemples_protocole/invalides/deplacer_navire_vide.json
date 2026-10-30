@@ -1,0 +1,5 @@
+{
+  "description": "0.15.2 : déplacement d'un navire sans nom",
+  "trame": "{\"type\":\"deplacer\",\"id\":1,\"navire\":\"\",\"n\":-300.0,\"e\":8300.0,\"cap\":0.0}",
+  "motif": "chaîne non vide attendue"
+}

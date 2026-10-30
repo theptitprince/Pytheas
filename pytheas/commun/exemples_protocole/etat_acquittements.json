@@ -1,0 +1,12 @@
+{
+  "description": "0.15.2 : alarmes acquittées du navire, pas de leur dernier acquittement",
+  "trame": "{\"type\":\"etat_acquittements\",\"navire\":\"eflexer\",\"acquittements\":{\"alerte:echouage\":1501,\"sondeur:seuil\":1490}}",
+  "lu": {
+    "acquittements": {
+      "alerte:echouage": 1501.0,
+      "sondeur:seuil": 1490.0
+    },
+    "navire": "eflexer",
+    "type": "etat_acquittements"
+  }
+}

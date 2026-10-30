@@ -27,6 +27,10 @@ fichier ; le jeu de trames d'exemple commun à Python et à GDScript est dans `e
   (etat.navires[].sondes ; sonde, squat et en_service plus publiés, lus encore) ; points de vue au bordé des plages de
   manœuvre (POSTES_VUE, navires[].passerelle.plage_avant.borde et plage_arriere.borde) ; adresses du serveur pour les
   cabines, publiées au poste instructeur (bienvenue.reseau) ;
+- 0.15.2 : numéro de l'exercice servi (etat.exercice) ; déplacement d'un navire par l'instructeur, exercice en pause
+  ou en préparation (message deplacer, `lire_deplacer`) ; acquittement des alarmes tenu par le serveur, par navire et
+  par alarme (message acquitter des fenêtres du navire qui affichent l'alarme, etat_acquittements du serveur à toutes
+  ses fenêtres ; codes « genre:nom », `lire_code_alarme`, `fenetres_alarme`) ;
 - les noms des commandes des navires (0.5.0 : `regime_<nom>` par ligne d'arbres, `propulseur_<nom>` par propulseur
   latéral ; 0.6.0 : `pas`, `pas_<nom>` et `drapeau_<nom>` des lignes à pas variable, `barre_<nom>` des safrans
   nommés, `propulseur` de tous les propulseurs ; J4 : `mode` et `mode_<nom>` des lignes à pas variable), les types
@@ -123,8 +127,22 @@ PILOTE = "pilote"
 ETAT_PILOTE = "etat_pilote"
 TYPES_CLIENT_TCP = (*TYPES_CLIENT_TCP, MARQUES, PILOTE)
 TYPES_SERVEUR_TCP = (*TYPES_SERVEUR_TCP, ETAT_PILOTE)
+# 0.15.2 (demande d'ETDEL : « déséchouer un élève échoué ») : l'instructeur déplace un navire, exercice en pause ou en
+# préparation.
+DEPLACER = "deplacer"
+TYPES_CLIENT_TCP = (*TYPES_CLIENT_TCP, DEPLACER)
+# 0.15.2 (ETDEL : « l'alarme acquittée sur une fenêtre devrait l'être sur toutes les fenêtres et stopper le buzzer ») :
+# une fenêtre de cabine acquitte une alarme de son navire ; le serveur envoie l'état des acquittements du navire à
+# toutes ses fenêtres (à chaque acquittement, et à l'embarquement s'il y en a).
+ACQUITTER = "acquitter"
+ETAT_ACQUITTEMENTS = "etat_acquittements"
+TYPES_CLIENT_TCP = (*TYPES_CLIENT_TCP, ACQUITTER)
+TYPES_SERVEUR_TCP = (*TYPES_SERVEUR_TCP, ETAT_ACQUITTEMENTS)
 # Messages réservés au poste instructeur (J6a) : refusés à une cabine.
-TYPES_INSTRUCTEUR = (SIMULATION, ENVIRONNEMENT, PREPARATION, EXERCICE, LIBERER, SCENARIO, ARRET_SERVEUR)
+TYPES_INSTRUCTEUR = (SIMULATION, ENVIRONNEMENT, PREPARATION, EXERCICE, LIBERER, SCENARIO, ARRET_SERVEUR, DEPLACER)
+# 0.15.2 : vitesse fond d'un navire déplacé par l'instructeur, de 0 à VITESSE_DEPLACEMENT_MAX (m/s, 30 nœuds : la
+# borne des vitesses de départ de la préparation).
+VITESSE_DEPLACEMENT_MAX = 30.0 * 1852.0 / 3600.0
 
 # Rôles d'une session (J6a, bonjour.role) : une cabine conduit un navire ; le poste instructeur, ouvert par le serveur
 # avec sa clé secrète, prépare et suit l'exercice sans conduire aucun navire.
@@ -162,6 +180,20 @@ FENETRES_VUE = (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE, FENETRE_VUE3D)
 # et fenêtre pilote).
 FENETRES_MARQUES = FENETRES_FEUX
 FENETRES_PILOTE = (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_PILOTE)
+# 0.15.2 : alarmes acquittables, codes « genre:nom » (nom : lettres minuscules sans accent, chiffres, « _ », de 1 à
+# ALARME_NOM_MAX caractères) : genre « alerte » (etat.navires[].alertes), « machine » (alarmes_machine), « fige »
+# (cause du navire figé), affichés par l'onglet Conduite ; « sondeur » (seuil du sondeur, réglé dans la fenêtre :
+# « sondeur:seuil ») ; « pilote » (écart de cap : « pilote:ecart_cap »). Fenêtres admises à acquitter, par genre : celles
+# qui affichent l'alarme. Au plus ACQUITTEMENTS_MAX alarmes acquittées par navire (les codes connus sont bien moins).
+FENETRES_ALARMES = {
+    "alerte": FENETRES_CONDUITE, "machine": FENETRES_CONDUITE, "fige": FENETRES_CONDUITE,
+    "sondeur": (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_SONDEUR),
+    "pilote": FENETRES_PILOTE,
+}
+ALARME_SONDEUR = "sondeur:seuil"
+ALARME_PILOTE = "pilote:ecart_cap"
+ALARME_NOM_MAX = 48
+ACQUITTEMENTS_MAX = 32
 # 0.15.1 : marques de jour (RIPAM, annexe I § 6 ; etat.navires[].marques) : de 1 à MARQUES_MAX lettres, de haut en bas,
 # absent sans marque. B boule, L losange (bicône), C cylindre, H cône pointe en haut, V cône pointe en bas.
 LETTRES_MARQUES = "BLCHV"
@@ -654,6 +686,32 @@ def _marques(valeur: Any, lieu: str) -> str:
     return texte
 
 
+def lire_code_alarme(valeur: Any, lieu: str = "alarme") -> str:
+    """0.15.2 : code d'alarme « genre:nom » (genre parmi FENETRES_ALARMES, nom de 1 à ALARME_NOM_MAX caractères parmi
+    a–z, 0–9 et « _ ») ; ErreurProtocole sinon."""
+    texte = _chaine(valeur, lieu)
+    genre, separateur, nom = texte.partition(":")
+    if (not separateur or genre not in FENETRES_ALARMES or not 1 <= len(nom) <= ALARME_NOM_MAX
+            or any(caractere not in "abcdefghijklmnopqrstuvwxyz0123456789_" for caractere in nom)):
+        raise _defaut(lieu, "code d'alarme « genre:nom » attendu (genres : " + ", ".join(FENETRES_ALARMES) + ")")
+    return texte
+
+
+def fenetres_alarme(code: str) -> tuple[str, ...]:
+    """0.15.2 : fenêtres admises à acquitter l'alarme `code` (celles qui l'affichent) ; () pour un genre inconnu."""
+    return FENETRES_ALARMES.get(code.partition(":")[0], ())
+
+
+def _acquittements(valeur: Any, lieu: str) -> dict[str, float]:
+    """0.15.2 : alarmes acquittées d'un navire (code → pas de son dernier acquittement, entier), au plus
+    ACQUITTEMENTS_MAX."""
+    if not isinstance(valeur, dict):
+        raise _defaut(lieu, "objet attendu")
+    if len(valeur) > ACQUITTEMENTS_MAX:
+        raise _defaut(lieu, f"au plus {ACQUITTEMENTS_MAX} alarmes attendues")
+    return {lire_code_alarme(code, f"{lieu}.{code}"): _entier(pas, f"{lieu}.{code}") for code, pas in valeur.items()}
+
+
 def _pilote_complet(lus: dict[str, Any], lieu: str) -> None:
     """Message pilote (0.15.1) : au moins un réglage."""
     if all(lus[cle] is None for cle in CHAMPS_PILOTE):
@@ -940,6 +998,10 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
     PREPARATION: ({"id": _ID, "preparation": (_PREPARATION_CLIENT, _OBLIGATOIRE)}, None),
     EXERCICE: ({"id": _ID, "action": (_chaine, _OBLIGATOIRE)}, None),
     LIBERER: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE)}, None),
+    # 0.15.2 : navire déplacé par l'instructeur : position (n, e, plan de calcul), cap vrai, vitesse fond (défaut 0).
+    DEPLACER: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "n": (_nombre, _OBLIGATOIRE),
+                "e": (_nombre, _OBLIGATOIRE), "cap": (_nombre, _OBLIGATOIRE),
+                "vitesse": (_nombre_non_negatif, 0.0)}, None),
     SCENARIO: ({"id": _ID, "action": (_chaine, _OBLIGATOIRE), "nom": (_chaine_non_vide, _OBLIGATOIRE),
                 "titre": (_chaine, ""), "remplacer": (_booleen, False)}, None),
     ARRET_SERVEUR: ({"id": _ID}, None),
@@ -958,6 +1020,12 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
     PILOTE: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "mode": (_CHAINE_OU_NULL, None),
               **{cle: (_NOMBRE_OU_NULL, None) for cle in CHAMPS_PILOTE[1:]}}, _pilote_complet),
     ETAT_PILOTE: ({"navire": (_chaine_non_vide, _OBLIGATOIRE), "pilote": (_PILOTE, _OBLIGATOIRE)}, None),
+    # 0.15.2 : acquittement d'une alarme du navire (fenêtre de cabine) ; état des acquittements du navire (serveur, à
+    # toutes ses fenêtres).
+    ACQUITTER: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "alarme": (lire_code_alarme, _OBLIGATOIRE)},
+                None),
+    ETAT_ACQUITTEMENTS: ({"navire": (_chaine_non_vide, _OBLIGATOIRE),
+                          "acquittements": (_acquittements, _OBLIGATOIRE)}, None),
     SON: ({"navire": (_chaine_non_vide, _OBLIGATOIRE), "action": (_chaine, _OBLIGATOIRE),
            "motif": (_tableau(_nombre_positif), []), "n": (_nombre, _OBLIGATOIRE), "e": (_nombre, _OBLIGATOIRE),
            "frequence": (_nombre_positif, _OBLIGATOIRE), "portee": (_nombre_positif, _OBLIGATOIRE),
@@ -1044,6 +1112,9 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
         "environnement": (_REGLAGES, _CALME),
         # J12a : hauteur et azimut vrais du soleil au centre de la zone (rad) ; null : non publiés.
         "soleil": (_ou_null(_objet({"hauteur": (_nombre, _OBLIGATOIRE), "azimut": (_nombre, _OBLIGATOIRE)})), None),
+        # 0.15.2 : numéro de l'exercice servi (le pas repart de 0 à chaque préparation, lancement ou arrêt) ; 0 :
+        # premier exercice servi, ou serveur antérieur.
+        "exercice": (_entier, 0.0),
     }, None),
 }
 

@@ -224,11 +224,13 @@ def instantane_initial(monde: Monde) -> Instantane:
 
 
 def message_etat(exercice: Exercice, instantane: Instantane, pause: bool, acceleration: float,
-                 retard: float) -> dict[str, Any]:
+                 retard: float, numero_exercice: int = 0) -> dict[str, Any]:
     """Message protocole « etat » complet : navires de l'exercice, dans l'ordre du scénario.
 
     pause et acceleration : réglages de la boucle physique au moment de la publication ; retard : s de simulation
-    en retard sur l'horloge (statistiques de la boucle).
+    en retard sur l'horloge (statistiques de la boucle). 0.15.2 : numero_exercice, numéro de l'exercice servi par le
+    serveur réseau (champ « exercice », publié seulement s'il n'est pas nul : le pas repart de 0 à chaque exercice
+    servi, et un client ne doit plus écarter ces états comme déréglés).
     """
     zone = exercice.zone
     noms = [nom for nom in exercice.navires if nom in instantane.etats]
@@ -245,7 +247,7 @@ def message_etat(exercice: Exercice, instantane: Instantane, pause: bool, accele
         for indice, (nom, etat) in enumerate(zip(noms, etats)):
             navires.append(_navire(exercice, exercice.navires[nom], nom, etat, instantane,
                                    float(lat[indice]), float(lon[indice]), float(gamma[indice])))
-    return {
+    message = {
         "type": ETAT,
         "pas": int(instantane.numero_pas),
         "heure": _fini(instantane.heure),
@@ -256,6 +258,9 @@ def message_etat(exercice: Exercice, instantane: Instantane, pause: bool, accele
         "environnement": message_reglages(instantane.environnement),
         "soleil": message_soleil(exercice, instantane.heure),
     }
+    if numero_exercice:
+        message["exercice"] = int(numero_exercice)
+    return message
 
 
 def message_soleil(exercice: Exercice, heure: float) -> dict[str, float] | None:

@@ -1,0 +1,82 @@
+{
+  "description": "0.15.2 : état du troisième exercice servi (après une préparation, un lancement et un arrêt) : le pas repart de 0, champ exercice (valeurs d'illustration)",
+  "trame": "{\"type\":\"etat\",\"pas\":0,\"heure\":0.0,\"pause\":true,\"acceleration\":1.0,\"retard\":0.0,\"navires\":[{\"nom\":\"propre\",\"n\":-599.999288721,\"e\":6400.00047207,\"lat\":45.9945721,\"lon\":-5.9173883,\"cap_grille\":4.71135189759,\"cap_vrai\":4.71238898038,\"u\":0.0,\"v\":0.0,\"r\":0.0,\"vitesse_fond\":0.0,\"route_fond\":null,\"vitesse_surface\":0.0,\"v_avant\":0.0,\"v_arriere\":0.0,\"barre_ordonnee\":0.0,\"barres\":[0.0],\"regime_ordonne\":0.0,\"regimes\":[0.0],\"alertes\":[]}],\"environnement\":{\"vent\":{\"vitesse\":0.0,\"direction\":0.0},\"courant\":{\"vitesse\":0.0,\"direction\":0.0}},\"exercice\":3}",
+  "lu": {
+    "acceleration": 1.0,
+    "environnement": {
+      "courant": {
+        "direction": 0.0,
+        "vitesse": 0.0
+      },
+      "nuages": 0.4,
+      "pluie": 0.0,
+      "vent": {
+        "direction": 0.0,
+        "vitesse": 0.0
+      },
+      "visibilite": 18520.0
+    },
+    "exercice": 3.0,
+    "heure": 0.0,
+    "navires": [
+      {
+        "alarmes_machine": [],
+        "alertes": [],
+        "barre_ordonnee": 0.0,
+        "barres": [
+          0.0
+        ],
+        "barres_ordonnees": [
+          0.0
+        ],
+        "cap_grille": 4.71135189759,
+        "cap_vrai": 4.71238898038,
+        "choisis": null,
+        "compresseurs_air": false,
+        "drapeaux": [],
+        "e": 6400.00047207,
+        "en_service": null,
+        "feux": 0.0,
+        "fige": null,
+        "gite": 0.0,
+        "hsq": null,
+        "lat": 45.9945721,
+        "leviers": [],
+        "lon": -5.9173883,
+        "marques": "",
+        "modes": [],
+        "n": -599.999288721,
+        "nom": "propre",
+        "p": 0.0,
+        "pas": [],
+        "pas_ordonnes": [],
+        "pression_air": null,
+        "propulseurs": [],
+        "puissances": [],
+        "r": 0.0,
+        "regime_ordonne": 0.0,
+        "regimes": [
+          0.0
+        ],
+        "regimes_ordonnes": [
+          0.0
+        ],
+        "route_fond": null,
+        "sonde": null,
+        "sondes": [],
+        "squat": null,
+        "u": 0.0,
+        "v": 0.0,
+        "v_arriere": 0.0,
+        "v_avant": 0.0,
+        "vitesse_fond": 0.0,
+        "vitesse_surface": 0.0
+      }
+    ],
+    "pas": 0.0,
+    "pause": true,
+    "retard": 0.0,
+    "soleil": null,
+    "type": "etat"
+  }
+}

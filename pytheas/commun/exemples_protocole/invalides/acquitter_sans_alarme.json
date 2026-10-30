@@ -1,0 +1,5 @@
+{
+  "description": "0.15.2 : acquittement sans alarme",
+  "trame": "{\"type\":\"acquitter\",\"id\":1,\"navire\":\"eflexer\"}",
+  "motif": "champ obligatoire absent"
+}

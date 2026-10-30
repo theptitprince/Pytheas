@@ -1,0 +1,5 @@
+{
+  "description": "0.15.2 : numéro d'exercice en chaîne",
+  "trame": "{\"type\":\"etat\",\"pas\":10,\"heure\":0.2,\"pause\":true,\"acceleration\":1.0,\"retard\":0.0,\"navires\":[{\"nom\":\"propre\",\"n\":-599.999288721,\"e\":6400.00047207,\"lat\":45.9945721,\"lon\":-5.9173883,\"cap_grille\":4.71135189759,\"cap_vrai\":4.71238898038,\"u\":0.0,\"v\":0.0,\"r\":0.0,\"vitesse_fond\":0.0,\"route_fond\":null,\"vitesse_surface\":0.0,\"v_avant\":0.0,\"v_arriere\":0.0,\"barre_ordonnee\":0.0,\"barres\":[0.0],\"regime_ordonne\":0.0,\"regimes\":[0.0],\"alertes\":[]}],\"environnement\":{\"vent\":{\"vitesse\":0.0,\"direction\":0.0},\"courant\":{\"vitesse\":0.0,\"direction\":0.0}},\"exercice\":\"2\"}",
+  "motif": "entier de 0 à 2⁵³ − 1 attendu"
+}

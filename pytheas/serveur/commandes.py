@@ -36,6 +36,12 @@ premier (règle de la 0.13.0, au bit près). Le dernier reçu des deux l'emporte
 ordres en cours). Tant qu'aucun des deux n'a été donné, rien n'est regroupé (ordres de la 0.12.0 inchangés ; tous en
 service). Le regroupement ne dépend que des ordres déposés : déterministe, retrouvé au rejeu, qui redépose les mêmes
 ordres.
+0.15.2 (ETDEL : « le mode manœuvre ne doit pas allumer les propulseurs ; il doit permettre de les allumer ») : un
+navire à mode requis (`mode_requis_propulseurs` ; E-Flexer : générateurs attelés, disponibles en mode manœuvre
+seulement) part sans propulseur en service (`ordres_initiaux_propulseurs`) ; hors du mode requis, aucun ne se met ni ne
+reste en service (`regle_service_propulseurs`, appliquée par `Monde._appliquer` avant le regroupement : repasser en mode
+combiné les déclenche, et ils restent arrêtés au retour en manœuvre) ; le serveur réseau refuse la mise en service hors
+du mode (`propulseurs_alimentables`).
 La liste d'un navire de l'exercice (`commandes_navire`) est celle de l'exercice (`NavireExercice.commandes`),
 complétée de celles que ses modules lisent (`commandes_modele`).
 
@@ -83,6 +89,7 @@ import math
 from typing import TYPE_CHECKING, Any, Mapping, Sequence
 
 from pytheas.commun.bibliotheque import ordonnee_safran
+from pytheas.commun.types import Commandes
 from pytheas.serveur.feux_navire import NOMS_FEUX, feux_navire, sifflet_navire
 from pytheas.commun.protocole import (
     COMMANDE_BARRE, COMMANDE_CHOIX_PROPULSEURS, COMMANDE_EN_SERVICE, COMMANDE_MODE, COMMANDE_PAS, COMMANDE_PROPULSEUR, COMMANDE_REGIME, HELICE_PAS_VARIABLE, NAVIRES,
@@ -254,6 +261,53 @@ def regrouper_propulseurs(modele: ModeleNavire, ordres: Mapping[str, float]) -> 
     for indice, commande in enumerate(commandes):
         regroupes[commande] = commun if masque >> indice & 1 else 0.0
     return regroupes
+
+
+def mode_requis_propulseurs(modele: ModeleNavire) -> str | None:
+    """0.15.1 : mode de la machine sans lequel les propulseurs n'ont pas de puissance (module propulseurs_lateraux,
+    [machine.dynamique] propulseurs_mode_requis ; E-Flexer : « manoeuvre ») ; None sans ce mode, sans le module, ou au
+    rejeu d'une session antérieure à la 0.15.1 (`propulseurs_lateraux.ignorer_mode_requis`)."""
+    return next((getattr(module, "mode_requis", None) for module in getattr(modele, "modules", ())
+                 if module.nom == MODULE_PROPULSEURS), None)
+
+
+def propulseurs_alimentables(modele: ModeleNavire, ordres: Mapping[str, float]) -> bool:
+    """0.15.2 : vrai si, sous ces ordres, les propulseurs ont leur puissance : pas de mode requis, machine sans modes,
+    ou toutes les lignes à modes dans le mode requis (ordre « mode_<nom> », à défaut « mode », puis mode_defaut :
+    `machine.mode`, la règle du module propulseurs_lateraux, qui lit ce mode publié par la machine)."""
+    requis = mode_requis_propulseurs(modele)
+    if requis is None:
+        return True
+    machine = next((module for module in modele.modules if module.nom == MODULE_MACHINE), None)
+    if machine is None or not hasattr(machine, "mode"):
+        return True
+    cmd = Commandes(dict(ordres))
+    return all(machine.mode(cmd, nom) == requis for nom in lignes_mode(modele))
+
+
+def ordres_initiaux_propulseurs(modele: ModeleNavire) -> dict[str, float]:
+    """0.15.2 : ordres en cours d'un navire au départ d'un exercice (`Monde.ajouter_navire`). Navire à mode requis et à
+    choix des propulseurs (au moins ORDRE_COMMUN_PROPULSEURS) : aucun propulseur en service
+    ({« propulseurs_choisis » : 0}) ; sinon rien (tous en service tant qu'aucun choix n'a été donné, 0.15.1)."""
+    if mode_requis_propulseurs(modele) is None or len(propulseurs_commandables(modele)) < ORDRE_COMMUN_PROPULSEURS:
+        return {}
+    return {COMMANDE_CHOIX_PROPULSEURS: 0.0}
+
+
+def regle_service_propulseurs(modele: ModeleNavire, ordres: Mapping[str, float]) -> Mapping[str, float]:
+    """0.15.2 : ordres en cours sous la règle du service des propulseurs d'un navire à mode requis (générateurs attelés
+    de l'E-Flexer, disponibles en mode manœuvre seulement) : hors du mode requis (`propulseurs_alimentables` faux),
+    aucun propulseur ne reste ni ne se met en service : « propulseurs_choisis » ramené à 0 (« propulseurs_en_service »
+    retiré) ; au retour dans le mode, ils restent arrêtés jusqu'à ce qu'on les remette en service. Le regroupement
+    (`regrouper_propulseurs`) ramène ensuite leurs ordres à 0. Ordres tels quels (même objet) pour un navire sans mode
+    requis ou à moins de ORDRE_COMMUN_PROPULSEURS propulseurs, dans le mode requis, ou sans propulseur en service."""
+    if not ordres_initiaux_propulseurs(modele) or propulseurs_alimentables(modele, ordres):
+        return ordres
+    if COMMANDE_EN_SERVICE not in ordres and float(ordres.get(COMMANDE_CHOIX_PROPULSEURS, 1.0)) == 0.0:
+        return ordres
+    regles = {commande: valeur for commande, valeur in ordres.items() if commande != COMMANDE_EN_SERVICE}
+    regles[COMMANDE_CHOIX_PROPULSEURS] = 0.0
+    return regles
 
 
 # 0.13.2 (décision d'ETDEL) : familles d'ordres remises à zéro quand l'instructeur libère un navire figé : barre et
@@ -452,8 +506,7 @@ def description_navire(navire: NavireExercice) -> dict[str, Any]:
         description["propulseurs"] = [{"nom": nom, "x": float(par_nom[nom]["x_prime"]) * Lpp,
                                        "poussee_max": float(par_nom[nom]["poussee_max_N"])}
                                       for nom in propulseurs]
-        mode_requis = next((getattr(module, "mode_requis", None) for module in modele.modules
-                            if module.nom == MODULE_PROPULSEURS), None)
+        mode_requis = mode_requis_propulseurs(modele)
         if mode_requis:                  # 0.15.1 : propulseurs sans puissance hors de ce mode de la machine
             description["propulseurs_mode_requis"] = str(mode_requis)
     if variables and "transmetteur" in donnees:

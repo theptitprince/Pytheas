@@ -1,0 +1,5 @@
+{
+  "description": "0.15.2 : déplacement sans n",
+  "trame": "{\"type\":\"deplacer\",\"id\":1,\"navire\":\"eflexer\",\"e\":8300.0,\"cap\":0.0}",
+  "motif": "champ obligatoire absent"
+}

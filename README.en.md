@@ -5,7 +5,7 @@
 
 **Physics first: a ship that answers like the real one, then the bridge around it.**
 
-![Version](https://img.shields.io/badge/version-0.15.1-2ea44f)
+![Version](https://img.shields.io/badge/version-0.15.2-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DOF-013243?logo=numpy&logoColor=white)
@@ -39,7 +39,7 @@ on one or several screens, on one or several PCs.
 Technical principle: **Python computes, Godot displays.** Everything goes through the network, even on a
 single PC.
 
-Current version: 0.15.1 — the release history is in [CHANGELOG.md](CHANGELOG.md) (in French).
+Current version: 0.15.2 — the release history is in [CHANGELOG.md](CHANGELOG.md) (in French).
 
 | E-Flexer 3D bridge, force 3, ferry and tanker in sight | Force 7, overcast sky and rain |
 |---|---|
@@ -446,7 +446,7 @@ frozen at exactly zero.
 
 ## 7. Conventions
 
-- **Units:** SI internally; nautical display (knots, degrees, metres, cables, nautical miles).
+- **Units:** SI internally; nautical display (knots, degrees, nautical miles and decimals of a mile; metres for draught, depth and distance to the quay; no cables).
 - **Positions:** WGS84 for every position displayed, entered or exchanged (degrees and decimal minutes).
 - **Computation plane:** local transverse Mercator for each area (area centre, scale factor 1, GRS80),
   6th-order Krüger series. The meridian convergence γ is applied: grid heading ψ_g = ψ − γ, γ > 0 when

@@ -1,0 +1,5 @@
+{
+  "description": "0.15.2 : code d'alarme sans genre",
+  "trame": "{\"type\":\"etat_acquittements\",\"navire\":\"eflexer\",\"acquittements\":{\"echouage\":12}}",
+  "motif": "code d'alarme"
+}

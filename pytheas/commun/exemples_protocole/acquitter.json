@@ -1,0 +1,10 @@
+{
+  "description": "0.15.2 : une fenêtre de cabine acquitte l'alarme d'échouage de son navire",
+  "trame": "{\"type\":\"acquitter\",\"id\":47,\"navire\":\"eflexer\",\"alarme\":\"alerte:echouage\"}",
+  "lu": {
+    "alarme": "alerte:echouage",
+    "id": 47.0,
+    "navire": "eflexer",
+    "type": "acquitter"
+  }
+}

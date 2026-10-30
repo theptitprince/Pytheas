@@ -77,6 +77,9 @@ const FACTEUR_ZOOM := 1.25             # par cran de molette ou appui sur + et �
 const DUREE_VECTEUR := 360.0           # s : vecteur vitesse fond de 6 min
 const PERIODE_SILLAGE := 5.0           # s de simulation entre deux points du sillage
 const POINTS_SILLAGE_MAX := 1440       # 2 h de sillage
+## 0.15.2 : m entre deux états reçus au-delà desquels le navire a été déplacé par l'instructeur : sillage oublié (choix
+## d'affichage : 30 nœuds à ×20 entre deux états à 10 Hz font 31 m, dix fois moins).
+const SAUT_SILLAGE := 300.0
 const LONGUEUR_NAVIRE_MIN := 24.0      # px
 const LARGEUR_NAVIRE_MIN := 8.0        # px
 const ECART_QUADRILLAGE_MIN := 90.0    # px entre deux lignes du quadrillage, au moins
@@ -88,14 +91,15 @@ const PAS_VECTEUR_COURBE := 5.0        # s entre deux points du vecteur courbe (
 const TIRET_VECTEUR_COURBE := 14.0     # px : tirets longs (CEI 62388, vecteur courbe)
 const BLANC_VECTEUR_COURBE := 7.0      # px
 
-## Pas du quadrillage (m), du plus fin au plus large, et leur nom.
+## Pas du quadrillage et de l'échelle graphique (m), du plus fin au plus large, et leur nom ; 0.15.2 (décision
+## d'ETDEL) : en milles et décimales de mille, plus d'encablures (mêmes longueurs qu'avant : 0,01 M = 0,1 encablure).
 const PAS_QUADRILLAGE: Array[float] = [
-	0.1 * Unites.METRES_PAR_ENCABLURE, 0.2 * Unites.METRES_PAR_ENCABLURE, 0.5 * Unites.METRES_PAR_ENCABLURE,
-	Unites.METRES_PAR_ENCABLURE, 2.0 * Unites.METRES_PAR_ENCABLURE, 5.0 * Unites.METRES_PAR_ENCABLURE,
+	0.01 * Unites.METRES_PAR_MILLE, 0.02 * Unites.METRES_PAR_MILLE, 0.05 * Unites.METRES_PAR_MILLE,
+	0.1 * Unites.METRES_PAR_MILLE, 0.2 * Unites.METRES_PAR_MILLE, 0.5 * Unites.METRES_PAR_MILLE,
 	Unites.METRES_PAR_MILLE, 2.0 * Unites.METRES_PAR_MILLE, 5.0 * Unites.METRES_PAR_MILLE, 10.0 * Unites.METRES_PAR_MILLE,
 ]
 const NOMS_QUADRILLAGE: Array[String] = [
-	"0,1 enc", "0,2 enc", "0,5 enc", "1 enc", "2 enc", "5 enc", "1 M", "2 M", "5 M", "10 M",
+	"0,01 M", "0,02 M", "0,05 M", "0,1 M", "0,2 M", "0,5 M", "1 M", "2 M", "5 M", "10 M",
 ]
 
 ## Contour de coque en fractions de Lpp (x avant) et de B (y tribord), depuis l'étrave, sens horaire
@@ -147,6 +151,7 @@ var _autres: Array[Protocole.EtatNavire] = []
 var _pose: Interpolateur.Pose = null
 var _sillage := PackedVector2Array()   # points de la carte
 var _heure_sillage := -INF
+var _position_precedente := Vector2(NAN, NAN)   # 0.15.2 : (n, e) du navire joué au dernier état reçu
 var _heure := NAN                      # s de simulation de la pose affichée
 var _silhouettes_actives := true
 var _intervalle_prediction := 30.0     # s de simulation entre deux silhouettes
@@ -286,9 +291,11 @@ func recevoir_etat(etat: Protocole.Etat) -> void:
 			_autres.append(etat_navire)
 	redessiner = redessiner or not _autres.is_empty()
 	if _etat_joue != null:
-		if etat.heure < _heure_sillage:
-			_sillage.clear()
+		var position := Vector2(_etat_joue.n, _etat_joue.e)
+		if etat.heure < _heure_sillage or position.distance_to(_position_precedente) > SAUT_SILLAGE:
+			_sillage.clear()                     # 0.15.2 : nouvel exercice, ou navire déplacé par l'instructeur
 			_heure_sillage = -INF
+		_position_precedente = position
 		if _sillage.is_empty() or floorf(etat.heure / PERIODE_SILLAGE) > floorf(_heure_sillage / PERIODE_SILLAGE):
 			_sillage.append(Repere.point_carte(_etat_joue.n, _etat_joue.e))
 			if _sillage.size() > POINTS_SILLAGE_MAX:

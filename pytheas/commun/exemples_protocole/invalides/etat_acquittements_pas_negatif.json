@@ -1,0 +1,5 @@
+{
+  "description": "0.15.2 : pas d'acquittement négatif",
+  "trame": "{\"type\":\"etat_acquittements\",\"navire\":\"eflexer\",\"acquittements\":{\"alerte:echouage\":-1}}",
+  "motif": "entier de 0 à"
+}

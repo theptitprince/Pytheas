@@ -4,7 +4,7 @@
 [identite]
 nom = "Essai libre — ferry classe E-Flexer à 22 nœuds"
 format = 1
-description = "Ferry classe E-Flexer (estimé) à 22 nœuds, sa vitesse de service, au 000, les deux lignes d'arbres embrayées à leur régime constant et au pas de la route droite, barre à zéro, propulseurs d'étrave stoppés, dans le quart Sud-Ouest de la zone d'essai, en eau libre (aucune terre à moins de 9 km, bord de l'emprise à 4,5 km dans l'Ouest) : giration, zig-zag, une ligne en drapeau, changements de pas."
+description = "Ferry classe E-Flexer (estimé) à 22 nœuds, sa vitesse de service, au 000, les deux lignes d'arbres embrayées à leur régime constant et au pas de la route droite, barre à zéro, propulseurs d'étrave hors service, dans le quart Sud-Ouest de la zone d'essai, en eau libre (aucune terre à moins de 9 km, bord de l'emprise à 4,5 km dans l'Ouest) : giration, zig-zag, une ligne en drapeau, changements de pas."
 
 [simulation]
 zone = "essai"
@@ -30,6 +30,6 @@ barre_deg = 0.0
 # résistance de l'air comprise). Un pas imposé s'écrirait, à la place, pas = { babord = …, tribord = … } (fraction
 # du pas maximal P_D_max, de 0 à 1, une entrée par ligne d'arbres).
 regime = "autopropulsion"
-# Lignes embrayées (défaut) et propulseurs d'étrave stoppés (défaut). Une ligne en drapeau s'écrirait
-# drapeaux = { babord = 1 } ; un ordre de propulseur, propulseurs = { etrave_1 = 0.0, … } (fraction du régime
-# maximal, de −1 à +1, > 0 poussant l'étrave sur tribord).
+# Lignes embrayées (défaut). Une ligne en drapeau s'écrirait drapeaux = { babord = 1 }. Propulseurs d'étrave hors
+# service au départ (0.15.2 : mis en service par la cabine, en mode manœuvre seulement) : aucun ordre de propulseur
+# non nul au départ (propulseurs = { … } non nul refusé).

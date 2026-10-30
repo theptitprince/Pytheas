@@ -1,0 +1,9 @@
+{
+  "description": "0.15.2 : aucune alarme acquittée",
+  "trame": "{\"type\":\"etat_acquittements\",\"navire\":\"eflexer\",\"acquittements\":{}}",
+  "lu": {
+    "acquittements": {},
+    "navire": "eflexer",
+    "type": "etat_acquittements"
+  }
+}

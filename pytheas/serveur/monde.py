@@ -94,6 +94,29 @@ le dernier reçu : « propulseurs_choisis » (masque, au choix) ou « propulseur
 journaux anciens) ; le regroupement est celui de `commandes.regrouper_propulseurs`. L'alimentation des propulseurs dans
 le seul mode requis de la machine (E-Flexer : mode manœuvre) est une règle du module propulseurs_lateraux, fonction des
 ordres en cours : rien de plus dans le monde ; le rejeu la lève pour une session antérieure à la 0.15.1.
+Service des propulseurs (0.15.2, ETDEL : « le mode manœuvre ne doit pas allumer les propulseurs ; il doit permettre de
+les allumer ») : avec `regle_service_propulseurs` (vrai par défaut), un navire à mode requis entre au monde sans
+propulseur en service (`commandes.ordres_initiaux_propulseurs`, ordres en cours de départ, non journalisés : refaits au
+rejeu), et `_appliquer` passe les ordres fusionnés par `commandes.regle_service_propulseurs` avant le regroupement : hors
+du mode requis, « propulseurs_choisis » est ramené à 0 (mise en service sans effet ; repasser en mode combiné déclenche
+les propulseurs en service). Fonction des ordres journalisés : le rejeu la refait. Le rejeu d'une session antérieure à
+la 0.15.2 la lève (`lever_regle_service_propulseurs`, avant le premier pas).
+Déplacement par l'instructeur (0.15.2, demande d'ETDEL : « déséchouer un élève échoué ») : `deplacer` (tout thread)
+dépose un navire à placer en (n, e), au cap grille donné, à la vitesse fond donnée (u, les autres vitesses nulles,
+roulis, tangage et pilonnement nuls ; `etat_deplace`), appliqué au début du pas suivant, après les libérations et avant
+les feux et les ordres du pas, et journalisé dans `journal_deplacements` (pas, navire, n, e, cap grille, vitesse) ;
+le rejeu le redépose avant son pas. Les actionneurs (barre, machine, pas, propulseurs), les ordres en cours, les feux,
+les marques et le pilote ne changent pas ; un navire figé est aussi libéré par le dépôt d'une libération (serveur,
+règles de la 0.13.2). Le serveur ne l'accepte qu'exercice en pause : rien ne tourne entre le dépôt et le pas qui
+l'applique, et `apercu_en_attente` donne aux postes, en attendant, l'état qui sera celui de ce pas.
+Acquittement des alarmes (0.15.2, ETDEL : « l'alarme acquittée sur une fenêtre devrait l'être sur toutes les fenêtres
+et stopper le buzzer ») : `acquitter` (serveur réseau, tout thread) note aussitôt, pour le navire et l'alarme (code
+« genre:nom » du protocole, `protocole.lire_code_alarme`), le numéro du pas en cours dans `acquittements`
+(navire → {alarme : pas}) et dans `journal_acquittements` (pas, navire, alarme) ; le rejeu le redépose avant ce pas.
+Noté tout de suite, sans attendre le pas suivant : l'exercice peut être en pause, et le buzzer doit s'arrêter
+aussitôt. Aucun effet sur la physique ni sur les états : une fenêtre tient une alarme pour acquittée si le pas de son
+acquittement n'est pas antérieur au début de l'occurrence qu'elle voit (une alarme qui cesse puis revient après
+l'acquittement est une nouvelle alarme, à acquitter).
 Trafic et vectorisation multi-navires viendront avec leurs jalons.
 """
 
@@ -107,7 +130,10 @@ from typing import Any, Callable, Mapping
 
 from pytheas.commun.protocole import COMMANDE_CHOIX_PROPULSEURS, COMMANDE_EN_SERVICE, PREFIXE_BARRE, angle_0_2pi
 from pytheas.commun.types import Commandes, EnvironnementLocal, EtatNavire, ReglagesEnvironnement
-from pytheas.serveur.commandes import developper, familles_modele, ordres_a_zero, regrouper_propulseurs
+from pytheas.serveur.commandes import (
+    developper, familles_modele, ordres_a_zero, ordres_initiaux_propulseurs, regle_service_propulseurs,
+    regrouper_propulseurs,
+)
 from pytheas.serveur.feux_navire import appliquer_feux
 from pytheas.serveur.integrateur import ModeleNavire, pas_rk4
 from pytheas.serveur.pilote import (
@@ -125,6 +151,25 @@ RAMPE_ENVIRONNEMENT_S = 60.0
 # grande des deux extrémités est ce résidu, donc nulle. 10⁻¹² laisse un facteur de plusieurs milliers au-dessus du
 # résidu et reste sous 10⁻¹⁰ m/s pour toute vitesse réglable.
 RESIDU_RAMPE = 1e-12
+
+# 0.15.2 : états discrets des contacts suivis (dégagement, bouées, défenses), oubliés quand l'instructeur déplace le
+# navire : ils décrivaient des contacts à l'ancienne position.
+DISCRETS_CONTACTS_DEPLACEMENT = ("fige", "degagement", "bouees", "defenses")
+
+
+def etat_deplace(etat: EtatNavire, n: float, e: float, cap_grille: float, vitesse: float) -> EtatNavire:
+    """0.15.2 : état d'un navire déplacé par l'instructeur (fonction pure) : milieu en (n, e), cap grille `cap_grille`,
+    à plat (pilonnement, roulis et tangage nuls), vitesse fond `vitesse` en avant (u ; v, w, p, q, r nuls) ;
+    actionneurs, générateurs aléatoires et autres états discrets inchangés ; figé et contacts suivis oubliés."""
+    eta = etat.eta.copy()
+    eta[:] = 0.0
+    eta[0], eta[1], eta[5] = float(n), float(e), float(cap_grille)
+    nu = etat.nu.copy()
+    nu[:] = 0.0
+    nu[0] = float(vitesse)
+    discrets = {cle: valeur for cle, valeur in etat.discrets.items() if cle not in DISCRETS_CONTACTS_DEPLACEMENT}
+    return EtatNavire(eta, nu, etat.actionneurs.copy(), discrets, etat.aleas)
+
 
 FournisseurEnvironnement = Callable[[str, EtatNavire, int, ReglagesEnvironnement], tuple[EnvironnementLocal, dict]]
 """(nom du navire, état, numéro du pas, réglages effectifs à ce pas, rampe comprise) → (environnement local, nouvel état
@@ -284,7 +329,15 @@ class Monde:
     journal_liberations: list[tuple[int, str]] = field(default_factory=list)
     # 0.13.2 : ordres remis à zéro à la libération (et journalisés) ; faux au rejeu, qui redépose ceux du journal.
     remise_a_zero_liberation: bool = True
+    # 0.15.2 : règle du service des propulseurs d'un navire à mode requis (en-tête) ; levée au rejeu d'une session
+    # antérieure (`lever_regle_service_propulseurs`).
+    regle_service_propulseurs: bool = True
+    _ordres_initiaux: dict[str, dict[str, float]] = field(default_factory=dict, repr=False)
     _liberations_en_attente: list[str] = field(default_factory=list, repr=False)
+    # 0.15.2 : déplacements par l'instructeur journalisés (pas, navire, n, e, cap grille, vitesse) et en attente
+    # (navire, n, e, cap grille, vitesse).
+    journal_deplacements: list[tuple[int, str, float, float, float, float]] = field(default_factory=list)
+    _deplacements_en_attente: list[tuple[str, float, float, float, float]] = field(default_factory=list, repr=False)
     # J7 : ordres de feux journalisés (pas, navire, feux) et en attente (navire, feux, noms des feux du navire) ;
     # événements des cabines (signal, vue) journalisés (pas, événement) et en attente.
     journal_feux: list[tuple[int, str, dict]] = field(default_factory=list)
@@ -298,6 +351,9 @@ class Monde:
     parametres_pilote: dict[str, ParametresPilote] = field(default_factory=dict)
     convergence: Callable[[float, float], float] | None = None
     _marques_en_attente: list[tuple[str, str]] = field(default_factory=list, repr=False)
+    # 0.15.2 : acquittements des alarmes (navire → {alarme : pas}) et leur journal (pas, navire, alarme).
+    acquittements: dict[str, dict[str, int]] = field(default_factory=dict)
+    journal_acquittements: list[tuple[int, str, str]] = field(default_factory=list)
     _pilote_en_attente: list[tuple[str, dict]] = field(default_factory=list, repr=False)
     _cabines_en_attente: list[dict] = field(default_factory=list, repr=False)
     _en_attente: list[tuple[str, dict]] = field(default_factory=list, repr=False)
@@ -314,7 +370,21 @@ class Monde:
             raise ValueError(f"navire « {nom} » déjà présent")
         self.modeles[nom] = modele
         self.etats[nom] = etat
-        self.commandes[nom] = Commandes()
+        # 0.15.2 : navire à mode requis sans propulseur en service au départ (en-tête) ; ordres de départ retenus pour
+        # `lever_regle_service_propulseurs` (le rejeu peut avoir levé le mode requis du module avant de l'appeler).
+        initiaux = ordres_initiaux_propulseurs(modele) if self.regle_service_propulseurs else {}
+        self._ordres_initiaux[nom] = dict(initiaux)
+        self.commandes[nom] = Commandes(initiaux)
+
+    def lever_regle_service_propulseurs(self) -> None:
+        """0.15.2 : rejeu d'une session antérieure (`pytheas.outils.rejouer`), avant le premier pas : ni propulseurs hors
+        service au départ, ni règle du mode requis sur leur service, comme quand elle a été jouée."""
+        self.regle_service_propulseurs = False
+        for nom in self.modeles:
+            initiaux = self._ordres_initiaux.pop(nom, {})
+            ordres = self.commandes[nom].ordres
+            if initiaux and all(ordres.get(commande) == valeur for commande, valeur in initiaux.items()):
+                self.commandes[nom] = Commandes({c: v for c, v in ordres.items() if c not in initiaux})
 
     def recevoir(self, navire: str, ordres: Mapping[str, float]) -> None:
         """Ordres reçus : appliqués au début du prochain pas ; ordres sans suffixe développés par pièce nommée."""
@@ -343,6 +413,44 @@ class Monde:
         with self._verrou_environnement:
             self._liberations_en_attente.append(navire)
 
+    def deplacer(self, navire: str, n: float, e: float, cap_grille: float, vitesse: float = 0.0) -> None:
+        """0.15.2 : navire déplacé par l'instructeur (milieu en (n, e), cap grille, vitesse fond en avant) au début du
+        prochain pas, journalisé avec son numéro (`etat_deplace`). Appelable depuis un autre thread ; KeyError pour un
+        navire inconnu, ValueError pour une valeur non finie. Ne libère pas un navire figé à lui seul : le serveur dépose
+        d'abord sa libération (`liberer`), qui remet ses ordres à zéro."""
+        if navire not in self.modeles:
+            raise KeyError(f"navire inconnu : {navire}")
+        valeurs = (float(n), float(e), float(cap_grille), float(vitesse))
+        if not all(math.isfinite(valeur) for valeur in valeurs):
+            raise ValueError(f"déplacement de « {navire} » : valeurs non finies {valeurs}")
+        with self._verrou_environnement:
+            self._deplacements_en_attente.append((navire, *valeurs))
+
+    def apercu_en_attente(self, etats: Mapping[str, EtatNavire],
+                          commandes: Mapping[str, Commandes]) -> tuple[dict, dict] | None:
+        """0.15.2 : (états, commandes) d'un instantané (`etats`, `commandes`, jamais modifiés) complétés des libérations
+        et des déplacements en attente, tels que les appliquera le prochain pas ; None s'il n'y en a pas. Sert à la
+        publication pendant la pause (rien ne tourne : sans cela, les postes ne verraient le navire déplacé qu'à la
+        reprise) ; fonction de lecture, sans effet sur le monde, appelable depuis tout thread."""
+        with self._verrou_environnement:
+            liberations = list(self._liberations_en_attente)
+            deplacements = list(self._deplacements_en_attente)
+        if not liberations and not deplacements:
+            return None
+        etats, commandes = dict(etats), dict(commandes)
+        for navire in liberations:
+            etat = etats.get(navire)
+            if etat is None or "fige" not in etat.discrets:
+                continue
+            discrets = {cle: valeur for cle, valeur in etat.discrets.items() if cle != "fige"}
+            etats[navire] = EtatNavire(etat.eta, etat.nu, etat.actionneurs, discrets, etat.aleas)
+            if self.remise_a_zero_liberation and navire in commandes:
+                commandes[navire] = commandes[navire].avec(ordres_a_zero(self.modeles[navire]))
+        for navire, n, e, cap_grille, vitesse in deplacements:
+            if navire in etats:
+                etats[navire] = etat_deplace(etats[navire], n, e, cap_grille, vitesse)
+        return etats, commandes
+
     def regler_feux(self, navire: str, feux: Mapping[str, float], noms: tuple[str, ...]) -> None:
         """J7 : ordre de feux de navigation (nom → 0 ou 1) du navire, dont les feux sont `noms` (ordre des bits),
         appliqué au début du prochain pas et journalisé avec son numéro. Appelable depuis un autre thread ; KeyError
@@ -361,6 +469,23 @@ class Monde:
             raise KeyError(f"navire inconnu : {navire}")
         with self._verrou_environnement:
             self._marques_en_attente.append((navire, str(marques)))
+
+    def acquitter(self, navire: str, alarme: str) -> int:
+        """0.15.2 : alarme `alarme` du navire acquittée au pas en cours, noté aussitôt et journalisé (en-tête) ; rend ce
+        numéro de pas. Appelable depuis un autre thread ; KeyError pour un navire inconnu."""
+        if navire not in self.modeles:
+            raise KeyError(f"navire inconnu : {navire}")
+        with self._verrou_environnement:
+            pas = int(self.numero_pas)
+            acquittees = dict(self.acquittements.get(navire, {}))
+            acquittees[str(alarme)] = pas
+            self.acquittements = {**self.acquittements, navire: acquittees}     # remplacé d'un bloc (lecteurs)
+            self.journal_acquittements.append((pas, navire, str(alarme)))
+        return pas
+
+    def acquittements_navire(self, navire: str) -> dict[str, int]:
+        """0.15.2 : alarmes acquittées du navire et pas de leur dernier acquittement (copie ; {} : aucune)."""
+        return dict(self.acquittements.get(navire, {}))
 
     def marques(self, navire: str) -> str:
         """0.15.1 : marques de jour hissées ("" : aucune)."""
@@ -491,6 +616,11 @@ class Monde:
                                         "cause": etat.discrets["fige"].get("cause", "")})
                 if self.remise_a_zero_liberation:
                     self._appliquer(navire, ordres_a_zero(self.modeles[navire]))
+        with self._verrou_environnement:            # 0.15.2 : déplacements par l'instructeur
+            deplacements, self._deplacements_en_attente = self._deplacements_en_attente, []
+        for navire, n, e, cap_grille, vitesse in deplacements:
+            self.etats[navire] = etat_deplace(self.etats[navire], n, e, cap_grille, vitesse)
+            self.journal_deplacements.append((self.numero_pas, navire, n, e, cap_grille, vitesse))
         with self._verrou_environnement:
             feux, self._feux_en_attente = self._feux_en_attente, []
             cabines, self._cabines_en_attente = self._cabines_en_attente, []
@@ -553,6 +683,11 @@ class Monde:
                                (COMMANDE_EN_SERVICE, COMMANDE_CHOIX_PROPULSEURS)):
             if recue in ordres and retiree in commandes.ordres:
                 commandes = Commandes({c: v for c, v in commandes.ordres.items() if c != retiree})
+        # 0.15.2 : hors du mode requis, aucun propulseur en service (mise en service sans effet, déclenchement).
+        if self.regle_service_propulseurs:
+            regles = regle_service_propulseurs(self.modeles[navire], commandes.ordres)
+            if regles is not commandes.ordres:
+                commandes = Commandes(regles)
         # J6a : commande commune des propulseurs d'étrave (propulseurs hors service ramenés à 0).
         regroupes = regrouper_propulseurs(self.modeles[navire], commandes.ordres)
         self.commandes[navire] = commandes if regroupes is commandes.ordres else Commandes(regroupes)
@@ -583,12 +718,15 @@ class Monde:
         with self._verrou_environnement:
             environnement_en_attente = list(self._environnement_en_attente)
             liberations_en_attente = list(self._liberations_en_attente)
+            deplacements_en_attente = list(self._deplacements_en_attente)
         with self._verrou_environnement:
             feux_en_attente = copy.deepcopy(self._feux_en_attente)
             marques_en_attente = list(self._marques_en_attente)
             pilote_en_attente = copy.deepcopy(self._pilote_en_attente)
         return {
+            "acquittements": copy.deepcopy(self.acquittements),
             "liberations_en_attente": liberations_en_attente,
+            "deplacements_en_attente": deplacements_en_attente,
             "feux_en_attente": feux_en_attente,
             "marques_en_attente": marques_en_attente,
             "pilote_en_attente": pilote_en_attente,
@@ -619,15 +757,19 @@ class Monde:
         with self._verrou_environnement:
             self._environnement_en_attente = list(instantane["environnement_en_attente"])
             self._liberations_en_attente = list(instantane.get("liberations_en_attente", ()))
+            self._deplacements_en_attente = list(instantane.get("deplacements_en_attente", ()))
             self._feux_en_attente = copy.deepcopy(list(instantane.get("feux_en_attente", ())))
             self._marques_en_attente = list(instantane.get("marques_en_attente", ()))
             self._pilote_en_attente = copy.deepcopy(list(instantane.get("pilote_en_attente", ())))
         self.journal_feux = [entree for entree in self.journal_feux if entree[0] < self.numero_pas]
         self.journal_marques = [entree for entree in self.journal_marques if entree[0] < self.numero_pas]
+        self.acquittements = copy.deepcopy(instantane.get("acquittements", {}))
+        self.journal_acquittements = [entree for entree in self.journal_acquittements if entree[0] < self.numero_pas]
         self.journal_pilote = [entree for entree in self.journal_pilote if entree[0] < self.numero_pas]
         self.journal_cabines = [entree for entree in self.journal_cabines if entree[0] < self.numero_pas]
         self.journal = [entree for entree in self.journal if entree.numero_pas < self.numero_pas]
         self.journal_liberations = [entree for entree in self.journal_liberations if entree[0] < self.numero_pas]
+        self.journal_deplacements = [entree for entree in self.journal_deplacements if entree[0] < self.numero_pas]
         self.evenements = [evenement for evenement in self.evenements if evenement["pas"] < self.numero_pas]
         self.journal_environnement = [entree for entree in self.journal_environnement
                                       if entree[0] < self.numero_pas]
