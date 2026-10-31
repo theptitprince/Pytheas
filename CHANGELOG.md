@@ -17,6 +17,61 @@ dans `phileas/project.godot`, dans les deux README et ici.
 
 ---
 
+## 0.17.0 — 30/10/2026 — J9b : cabine dessinée, panoramique, configurations enregistrées, Android
+
+- **Écrans de cabine et configurateur** (idée d'ETDEL) : on lance Phileas Vue ou Phileas Instruments sur chaque
+  écran de la cabine (« Écran de cabine » à l'écran d'accueil, ou `--configuration --ecran N`) ; chaque fenêtre se met
+  en plein écran sur son écran, s'annonce au serveur et affiche en très grand le **numéro** qu'il lui donne, avec le
+  nom du PC, l'écran et la résolution. Identité stable d'une séance à l'autre : nom du PC, numéro d'écran de Windows,
+  résolution (et un identifiant d'appareil tiré au premier lancement pour deux PC du même nom) ; jamais l'adresse
+  IP. Au poste instructeur, onglet **Cabines** : liste des écrans par cabine et par PC et des **écrans non
+  attribués** ; **plan de la cabine vu de dessus** (œil de l'officier, chaque écran glissé, orienté, à sa distance,
+  sa taille et sa hauteur) ; nom lisible de chaque place ; rôles : vue 3D ou vue + conning, ou **onglets au choix** ;
+  instruments en service ; un clic sur un écran du plan fait **clignoter son numéro** sur le vrai écran ; bascule
+  d'un écran, d'une cabine ou de tous en **simulation** (chaque fenêtre prend sa place d'elle-même, sans relance) ou
+  en configuration — rien n'est automatique, sauf qu'un écran inconnu attend dans les non attribués. Écran absent :
+  place grisée « absent » ; remplacement (un écran posé sur la place d'un autre en reprend les réglages) ; retrait ;
+  lancement jamais bloqué, avertissement par cabine (« Cabine 1 : 1 écran absent : vue gauche »), en rouge si la
+  cabine n'a aucun écran de conduite ; un PC rallumé reprend aussitôt sa place ; un poste aux commandes qui se
+  déconnecte laisse la commande vacante (règle de J9a).
+- **Exemples fournis** (`bibliotheque/cabines`, à charger au configurateur puis y glisser les écrans) : un écran (vue +
+  conning), deux écrans (vue avec bande d'instruments à gauche, ECDIS à droite), poste de bureau (trois vues en haut ;
+  ECDIS, conduite, radar dessous), matériel d'ETDEL (gros PC à deux vues, PC tactile, petit PC, tablette, téléphones).
+- **Configurations enregistrées sur le serveur** par cabine et type de navire (ferry, pétrolier…) : nommées,
+  chargées, renommées, supprimées, exportées et importées (archives zip dans `enregistrements/cabines/archives`) ;
+  la disposition en vigueur est gardée : à la séance suivante, chaque écran reconnu reprend sa place.
+- **Vue panoramique** : l'azimut et le champ de chaque écran de vue se **déduisent de sa place** par rapport à l'œil
+  (projection décentrée exacte, calculée par le serveur) : image continue d'un écran à l'autre, écrans de tailles
+  différentes compris ; regards liés (point de vue, orientation, jumelles changent ensemble, sur un ou plusieurs PC,
+  pilotés par l'onglet Vue dont l'arc couvre l'ensemble des écrans) ; plusieurs écrans de vue dans une même fenêtre
+  Phileas Vue si on le veut (`--panorama`, un seul monde 3D). Images par seconde sur le PC de développement (RTX
+  3050, fenêtres 1 600 × 900, synchronisation coupée) : 3 vues en un processus 338 i/s en compatibilité, 198 en
+  standard ; 3 processus séparés 260 et 113 à 150 chacun. Points de vue au bordé des plages vérifiés en panoramique.
+- **Onglets libres** (demande d'ETDEL) : le conning n'impose plus tous les onglets ; rôle **Conduite** (instruments
+  de conduite et commandes, avec la prise de commande) et chaque fenêtre choisit ses onglets parmi tous (conduite,
+  pilote, sondeur, GPS, gyro, compas, loch, anémomètre, clinomètre, AIS, feux, signaux, vue, mouillage, amarrage) :
+  cases à cocher de l'écran d'accueil, `--role conduite,pilote,sondeur`, configurateur ; « Conning complet » (et
+  `--role conning`) garde tous les onglets.
+- **Commandes redessinées dans le langage d'OpenBridge** (Web Components v1.0.1, Apache-2.0 ; palette nuit), comme
+  les instruments en J9a : leviers de transmetteur et de pas (réel en remplissage, ordre en poignée), échelle AV / Stop
+  / AR, cadrans de barre et des safrans, SYNCHRO, levier commun et boutons des propulseurs d'étrave, DRAPEAU,
+  MANŒUVRE / COMBINÉ, manomètre de l'air de lancement du KVLCC2, pavé du pilote ; dans l'onglet Conduite, la bande de
+  la vue + conning, le pupitre Tab de la tout-en-un et l'onglet Pilote ; mêmes ordres et mêmes droits ; tactiles
+  (cibles de 40 px, glisser sur les leviers et les cadrans).
+- **Android : Phileas Instruments seulement** (jamais la vue 3D) : préréglage d'export « Phileas Android »
+  (`fr.etdel.phileas.instruments`, arm64-v8a, rendu Compatibility, écran toujours allumé, portrait et paysage) ;
+  étape facultative de `construire.ps1` (APK dans `dist\Phileas-Android`, sautée sans JDK ni SDK, `-SansAndroid`) ;
+  interface tactile des onglets en portrait et en paysage (barre défilable à cibles de 48 dp, onglets empilés sur
+  téléphone) ; notice `installation/NOTICE_ANDROID.md`.
+- **Déploiement** : notice des cabines (README, `LISEZMOI` de Phileas : copie du dossier, pare-feu en réseau privé,
+  adresse du serveur affichée au poste instructeur, attente et reconnexion automatiques) et modèle
+  `ecran_cabine.bat` (une fenêtre par écran du PC ; démarrage automatique proposé, pas installé).
+- **Échanges entre fenêtres routés par le serveur et journalisés** ; mesure de la charge du serveur
+  (`python -m pytheas.outils.mesure_charge`, PC de développement i7-14700K) : 2 cabines × 5 fenêtres, 146 Ko/s émis,
+  thread réseau 3 % d'un cœur, accusés des ordres en 1,2 ms en moyenne ; 4 × 5 fenêtres, 256 Ko/s, 2,4 %.
+- Protocole 1, ajouts compatibles : messages `ecran`, `affectation`, `configurateur`, `cabines` ; rôles `conduite`,
+  `mouillage`, `amarrage`, `ecran` ; `bonjour.vue_liee`. Un Phileas 0.17.0 ne s'annonce pas à un serveur antérieur.
+
 ## 0.16.0 — 30/10/2026 — J9a : instruments et commandes séparés de la vue
 
 - **Deux flux du serveur, deux applications** (idée d'ETDEL). Le serveur n'envoie à une fenêtre que ce que voit ou

@@ -19,6 +19,11 @@
 # provisoire, sans niveau de rendu puisqu'il n'a pas de vue 3D) ; nouveaux rôles vue_conning et instruments (GPS, gyro,
 # compas, loch, anémomètre, clinomètre, AIS, aussi en cases à cocher). Le serveur, le navire et le rôle de l'embarquement
 # sont gardés (choix_garde) : Phileas Vue relancé sans option les reprend sans écran d'accueil (ni clavier ni souris).
+# 0.17.0 (J9b) : bouton « Écran de cabine » : la fenêtre se signale au serveur comme un écran de la cabine (grand
+# numéro) et attend que l'instructeur l'installe au configurateur ; ce choix est gardé (ecran_garde) : l'exécutable
+# relancé sans option redevient écran de cabine, sans écran d'accueil. Onglets libres (demande d'ETDEL) : Conduite
+# seule, ou n'importe quels onglets cochés (conduite, pilote, sondeur, instruments, feux, signaux, vue, mouillage,
+# amarrage) ; « Conning complet » garde tous les onglets.
 class_name Accueil
 extends Control
 
@@ -35,6 +40,8 @@ signal connexion_demandee(adresse: String, port: int)
 signal embarquement_demande(navire: String, role: String)
 ## J8 : niveau de rendu changé sans changer de moteur (standard ↔ élevé) : le poste l'applique à la vue 3D.
 signal rendu_change(niveau: String)
+## 0.17.0 : « Écran de cabine » choisi : le poste se connecte en écran piloté par le serveur (mode configuration).
+signal configuration_demandee(adresse: String, port: int)
 
 ## Rôles proposés, dans l'ordre (radar : à venir, non disponible ; 0.15.1 : ECDIS provisoire, carte 2D en attendant
 ## l'ECDIS de J18) ; ROLE_ONGLETS : cases à cocher.
@@ -42,7 +49,8 @@ const ROLE_ONGLETS := "onglets"
 const ROLES: Array[Array] = [
 	[Protocole.FENETRE_VUE3D, "Vue 3D (passerelle) — affichage seul"],
 	[Protocole.FENETRE_VUE_CONNING, "Vue 3D et bande d'instruments (un écran) — conduit"],
-	[Protocole.FENETRE_CONNING, "Conning (tous les onglets : conduite, instruments, feux, signaux, vue) — conduit"],
+	[Protocole.FENETRE_CONDUITE, "Conduite (instruments de conduite et commandes) — conduit"],
+	[Protocole.FENETRE_CONNING, "Conning complet (tous les onglets) — conduit"],
 	[Protocole.FENETRE_PILOTE, "Pilote automatique"],
 	[Protocole.FENETRE_SONDEUR, "Sondeur"],
 	[Protocole.INSTRUMENT_GPS, "GPS"],
@@ -61,12 +69,13 @@ const ROLES: Array[Array] = [
 	[Protocole.FENETRE_TOUT_EN_UN, "Tout-en-un — OUTIL D'ESSAI (vérité du serveur) — seule sur son navire"],
 ]
 ## Rôles regroupables proposés en cases à cocher (Protocole.FENETRES_ONGLETS).
-const ROLES_COCHES: Array[Array] = [[Protocole.FENETRE_CONNING, "Conning"], [Protocole.FENETRE_SONDEUR, "Sondeur"],
-		[Protocole.FENETRE_FEUX, "Feux"], [Protocole.FENETRE_SIGNAUX, "Signaux"], [Protocole.FENETRE_VUE, "Vue"],
-		[Protocole.FENETRE_PILOTE, "Pilote auto"], [Protocole.INSTRUMENT_GPS, "GPS"], [Protocole.INSTRUMENT_GYRO, "Gyro"],
+const ROLES_COCHES: Array[Array] = [[Protocole.FENETRE_CONDUITE, "Conduite"], [Protocole.FENETRE_PILOTE, "Pilote auto"],
+		[Protocole.FENETRE_SONDEUR, "Sondeur"], [Protocole.INSTRUMENT_GPS, "GPS"], [Protocole.INSTRUMENT_GYRO, "Gyro"],
 		[Protocole.INSTRUMENT_MAGNETIQUE, "Compas"], [Protocole.INSTRUMENT_LOCH, "Loch"],
 		[Protocole.INSTRUMENT_ANEMOMETRE, "Anémo"], [Protocole.INSTRUMENT_CLINOMETRE, "Clino"],
-		[Protocole.INSTRUMENT_AIS, "AIS"]]
+		[Protocole.INSTRUMENT_AIS, "AIS"], [Protocole.FENETRE_FEUX, "Feux"], [Protocole.FENETRE_SIGNAUX, "Signaux"],
+		[Protocole.FENETRE_VUE, "Vue"], [Protocole.FENETRE_MOUILLAGE, "Mouillage"],
+		[Protocole.FENETRE_AMARRAGE, "Amarrage"], [Protocole.FENETRE_CONNING, "Conning complet"]]
 
 static var fichier_reglages := "user://accueil.cfg"
 
@@ -83,7 +92,8 @@ var _etape_navire: VBoxContainer
 var _liste: ItemList
 var _roles: OptionButton
 var _cases: Array[CheckBox] = []
-var _ligne_cases: HBoxContainer
+var _ligne_cases: HFlowContainer
+var _bouton_ecran: Button
 var _bouton_embarquer: Button
 var _navires: Array[String] = []
 var _rendu: OptionButton
@@ -134,6 +144,12 @@ func _ready() -> void:
 	_bouton_connexion.text = "Se connecter"
 	_bouton_connexion.pressed.connect(_connecter)
 	ligne.add_child(_bouton_connexion)
+	# 0.17.0 : écran de la cabine, installé par l'instructeur au configurateur (grand numéro jusqu'à son affectation).
+	_bouton_ecran = Button.new()
+	_bouton_ecran.name = "EcranDeCabine"
+	_bouton_ecran.text = "Écran de cabine"
+	_bouton_ecran.pressed.connect(_ecran_de_cabine)
+	ligne.add_child(_bouton_ecran)
 	_statut = Label.new()
 	_statut.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_statut.add_theme_color_override("font_color", Habillage.TEXTE_ATTENUE)
@@ -184,8 +200,8 @@ func _ready() -> void:
 		_roles.set_item_disabled(i, _proposes[i][0] == Protocole.FENETRE_RADAR)
 	_roles.item_selected.connect(func(_i: int) -> void: _rafraichir_bouton())
 	_etape_navire.add_child(_roles)
-	_ligne_cases = HBoxContainer.new()
-	_ligne_cases.add_theme_constant_override("separation", 12)
+	_ligne_cases = HFlowContainer.new()
+	_ligne_cases.add_theme_constant_override("h_separation", 12)
 	for role_coche: Array in _coches:
 		var case := CheckBox.new()
 		case.text = str(role_coche[1])
@@ -331,6 +347,17 @@ func _connecter() -> void:
 	connexion_demandee.emit(adresse, int(_port.value))
 
 
+## 0.17.0 : « Écran de cabine » : adresse gardée avec ce choix, puis connexion en écran piloté par le serveur.
+func _ecran_de_cabine() -> void:
+	var adresse := _adresse.text.strip_edges()
+	if adresse.is_empty():
+		_statut.text = "Adresse du serveur vide."
+		return
+	if application != Applications.COMPLETE:
+		garder_choix(adresse, int(_port.value), "", Protocole.FENETRE_ECRAN)
+	configuration_demandee.emit(adresse, int(_port.value))
+
+
 func _embarquer() -> void:
 	var navire := navire_choisi()
 	if navire.is_empty():
@@ -353,6 +380,17 @@ static func garder_choix(adresse: String, port: int, navire: String, role: Strin
 	fichier.set_value("cabine", "navire", navire)
 	fichier.set_value("cabine", "role", role)
 	fichier.save(fichier_reglages)
+
+
+## 0.17.0 : écran de cabine gardé {"adresse", "port_tcp"} (dernier choix : « Écran de cabine ») ; {} sinon.
+static func ecran_garde() -> Dictionary:
+	var fichier := ConfigFile.new()
+	if fichier.load(fichier_reglages) != OK or str(fichier.get_value("cabine", "role", "")) != Protocole.FENETRE_ECRAN:
+		return {}
+	var adresse := str(fichier.get_value("serveur", "adresse", ""))
+	if adresse.is_empty():
+		return {}
+	return {"adresse": adresse, "port_tcp": int(fichier.get_value("serveur", "port_tcp", Protocole.PORT_TCP_DEFAUT))}
 
 
 ## 0.16.0 : dernier embarquement gardé {"adresse", "port_tcp", "navire", "role"} ; {} s'il n'y en a pas, ou si le rôle

@@ -52,6 +52,14 @@
 # d'éclairage (décalage publié, interpolé de même) ; feux et lampes à terre s'allument selon le soleil affiché, comme
 # avant. Le premier état reçu ne déclenche aucun fondu. Fichier chargé à la demande par le poste (Phileas Vue
 # seulement : Phileas Instruments n'embarque aucune 3D).
+# 0.17.0 (J9b, vue panoramique ; vue3d/panorama.gd) : `regler_panorama(ecrans)` : écrans de vue de ce PC calculés par le
+# serveur depuis la cabine dessinée ({ecran, azimut, gauche, droite, bas, haut}) ; le premier est cette fenêtre (sa
+# caméra en tronc décentré, réduit à la partie de l'écran où la 3D est dessinée : vue_conning), chacun des autres une
+# fenêtre native sans bordure en plein écran sur son écran (à défaut : fenêtre normale décalée) qui montre le même monde
+# 3D (même World3D : une seule mer, un seul décor), caméra attachée à la même tête et tournée de son azimut. Regard lié
+# (la tête tourne, chaque écran garde son décalage), point de vue commun, jumelles et molette liées (grossissement
+# appliqué à tous les écrans, image continue). Incrustations (mire, masque des jumelles, plan des points de vue) sur
+# la fenêtre principale seulement. Sans panorama, caméra en perspective de champ vertical `champ`, comme avant.
 class_name Passerelle3D
 extends SubViewportContainer
 
@@ -79,6 +87,7 @@ const MerFFT := preload("res://poste/vue3d/mer_fft.gd")
 const Abri := preload("res://poste/vue3d/abri.gd")
 const Pluie := preload("res://poste/vue3d/pluie.gd")
 const PostesVue := preload("res://socle/postes_vue.gd")
+const Panorama := preload("res://poste/vue3d/panorama.gd")
 
 ## Postes de vue : constantes et géométrie des postes dans socle/postes_vue.gd (0.16.0 : partagées avec Phileas
 ## Instruments, qui n'embarque pas la vue 3D) ; alias gardés ici.
@@ -136,6 +145,8 @@ const COQUES_MAX := 8
 ## par le soleil et le ciel bleu saturent au blanc).
 const FACTEUR_AMBIANT := 0.55
 const PERIODE_NUAGES := 0.5            # s d'horloge entre deux déplacements des nuages (carte de rayonnement du ciel)
+## 0.17.0 : décalage des fenêtres de vue secondaires sans leur écran (px, par rang) : essais sur un PC à un écran.
+const DECALAGE_FENETRE := Vector2i(48, 48)
 
 ## Statistiques des images par seconde (mesure de --mesure-ips).
 var images := 0
@@ -236,6 +247,15 @@ var _glisser := false
 var _regards := {}                     # poste → Vector2(lacet, site) mémorisés en le quittant
 ## 0.15.1 : yeux au bordé des plages avant (x) et arrière (y) tirés de la coque du modèle 3D (NAN : publiés ou inconnus).
 var _plages_coque := Vector2(NAN, NAN)
+## 0.17.0 (J9b) : vue panoramique : écrans de vue de ce PC (vide : vue normale), et pour chaque écran après le premier,
+## pivot (enfant de la tête, tourné de l'azimut grossi), fenêtre et caméra ; partie de la fenêtre principale où la 3D
+## est dessinée (rectangle normalisé), écran principal réglé (tangentes grossies et recadrées).
+var _panorama: Array[Dictionary] = []
+var _pivots: Array[Node3D] = []
+var _fenetres: Array[Window] = []
+var _cameras: Array[Camera3D] = []
+var _part := Rect2(0.0, 0.0, 1.0, 1.0)
+var _ecran_principal := {}
 
 
 func _ready() -> void:
@@ -262,6 +282,10 @@ func _ready() -> void:
 	_jumelles.basculee.connect(basculer_jumelles)
 	resized.connect(placer_jumelles)
 	placer_jumelles()
+	# 0.17.0 : vue panoramique : écran principal recadré quand la vue change de place (bande de vue_conning) ; fenêtres
+	# secondaires montrées avec la vue.
+	item_rect_changed.connect(_sur_place_changee)
+	visibility_changed.connect(_montrer_fenetres)
 
 
 func _construire_scene() -> void:
@@ -371,6 +395,8 @@ func regler_debut(debut: String) -> void:
 func appliquer_rendu() -> void:
 	var r := Rendu.parametres(Rendu.niveau)
 	_vue.msaa_3d = r["msaa"]
+	for fenetre in _fenetres:
+		fenetre.msaa_3d = r["msaa"]
 	var cascades: int = r["ombres"]
 	_soleil.shadow_enabled = cascades > 0
 	_soleil.directional_shadow_max_distance = float(r["distance_ombres"])
@@ -664,7 +690,7 @@ func regard_defaut() -> void:
 ## Champ de vision par défaut (fin des jumelles).
 func champ_defaut() -> void:
 	champ = CHAMP_DEFAUT
-	_camera.fov = champ
+	_regler_projection()
 	_regler_masque()
 
 
@@ -676,7 +702,7 @@ func regler_regard(relevement_relatif: float, site_regard: float) -> void:
 
 func zoomer(facteur: float) -> void:
 	champ = clampf(champ / facteur, CHAMP_MIN, CHAMP_MAX)
-	_camera.fov = champ
+	_regler_projection()
 	_regler_masque()
 
 
@@ -711,13 +737,24 @@ func _regler_masque() -> void:
 func _regler_mire() -> void:
 	if _mire == null or not _mire.visible:
 		return
-	_mire.pixels_par_millieme = size.y / maxf(deg_to_rad(champ) * 1000.0, 1e-3)
+	if _ecran_principal.is_empty():
+		_mire.pixels_par_millieme = size.y / maxf(deg_to_rad(champ) * 1000.0, 1e-3)
+	else:
+		# 0.17.0 : hauteur de la vue en tangentes (garde-largeur : largeur du tronc / format de la vue) ; au centre
+		# de l'écran, un millième vaut un millième de tangente (au second ordre près).
+		var largeur := float(_ecran_principal["droite"]) - float(_ecran_principal["gauche"])
+		var hauteur := largeur * size.y / maxf(size.x, 1.0)
+		_mire.pixels_par_millieme = size.y / maxf(hauteur * 1000.0, 1e-3)
 	_mire.releve = releve_jumelles()
 
 
 ## Relèvement gyro (degrés, 0 à 360) de l'axe de visée : cap gyro (cap vrai = cap grille + convergence) + lacet.
+## 0.17.0 : en vue panoramique, l'axe de visée est le centre de la fenêtre principale (azimut de son écran, grossi).
 func releve_jumelles() -> float:
-	return fposmod(rad_to_deg(_cap_grille + _convergence) + lacet, 360.0)
+	var axe := 0.0
+	if not _ecran_principal.is_empty():
+		axe = rad_to_deg(Panorama.azimut_centre(_ecran_principal))
+	return fposmod(rad_to_deg(_cap_grille + _convergence) + lacet + axe, 360.0)
 
 
 ## Icône des jumelles : à gauche, au-dessus du plan des points de vue.
@@ -777,7 +814,7 @@ static func plages_de_la_coque(p: Protocole.Passerelle, modele: ModeleNavire3D) 
 ## J7 : champ de vision (degrés) borné à celui de la passerelle (jumelles à CHAMP_MIN).
 func regler_champ(degres: float) -> void:
 	champ = clampf(degres, CHAMP_MIN, CHAMP_MAX)
-	_camera.fov = champ
+	_regler_projection()
 	_regler_masque()
 
 
@@ -786,24 +823,31 @@ func passerelle_estimee() -> bool:
 
 
 func _gui_input(event: InputEvent) -> void:
+	if _traiter_souris(event):
+		accept_event()
+
+
+## Souris sur la vue (fenêtre principale ou, 0.17.0, fenêtre de vue secondaire) : vrai si l'événement est pris.
+func _traiter_souris(event: InputEvent) -> bool:
 	var bouton := event as InputEventMouseButton
 	if bouton != null:
 		# Bouton droit ou du milieu tenu : le bouton gauche reste aux clics des incrustations.
 		if bouton.button_index == MOUSE_BUTTON_RIGHT or bouton.button_index == MOUSE_BUTTON_MIDDLE:
 			_glisser = bouton.pressed
-			accept_event()
+			return true
 		elif bouton.pressed and bouton.button_index == MOUSE_BUTTON_WHEEL_UP:
 			zoomer(1.15)
-			accept_event()
+			return true
 		elif bouton.pressed and bouton.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			zoomer(1.0 / 1.15)
-			accept_event()
-		return
+			return true
+		return false
 	var mouvement := event as InputEventMouseMotion
 	if mouvement != null and _glisser:
 		var gain := SENSIBILITE_SOURIS * champ / CHAMP_DEFAUT
 		tourner(-mouvement.relative.x * gain, mouvement.relative.y * gain)
-		accept_event()
+		return true
+	return false
 
 
 func _placer_tete() -> void:
@@ -818,6 +862,219 @@ func _orienter_camera() -> void:
 	_tete.position = Vector3(oeil.y, oeil.z, -oeil.x)
 	_tete.rotation = Vector3(deg_to_rad(site), -deg_to_rad(lacet), 0.0)
 	_regler_mire()
+	_synchroniser_panorama()
+
+
+# --- Vue panoramique (0.17.0, J9b ; vue3d/panorama.gd) -----------------------------------------------------------
+
+## Écrans de vue de ce PC ({ecran, azimut (rad), gauche, droite, bas, haut (tangentes)}, poste/arguments.gd) : le
+## premier est cette fenêtre, chacun des autres une fenêtre de vue secondaire ouverte sur l'écran `ecran` du PC. Un
+## tableau vide revient à la vue normale (caméra en perspective de champ vertical `champ`). Écrans mal formés ignorés.
+func regler_panorama(ecrans: Array) -> void:
+	_fermer_fenetres()
+	_panorama.clear()
+	for e: Variant in ecrans:
+		if e is Dictionary and _ecran_valide(e):
+			_panorama.append((e as Dictionary).duplicate())
+	if _panorama.is_empty():
+		_ecran_principal = {}
+		_camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+		_camera.keep_aspect = Camera3D.KEEP_HEIGHT
+		_camera.frustum_offset = Vector2.ZERO
+		_camera.rotation = Vector3.ZERO
+		_camera.fov = champ
+		_regler_mire()
+		return
+	for rang in range(1, _panorama.size()):
+		_ouvrir_fenetre(rang)
+	_part = part_de_la_fenetre()
+	_regler_projection()
+	_montrer_fenetres()
+	print("PHILEAS vue panoramique : %d écran(s) de vue sur ce PC (%s)" % [_panorama.size(), ", ".join(
+			_panorama.map(func(e: Dictionary) -> String: return "écran %d à %+.1f°" % [int(e["ecran"]),
+					rad_to_deg(float(e["azimut"]))]))])
+
+
+## Vrai en vue panoramique.
+func panorama_actif() -> bool:
+	return not _panorama.is_empty()
+
+
+## Grossissement en vigueur (1 : géométrie de la cabine ; jumelles : ≈ 5,9).
+func grossissement() -> float:
+	return Panorama.grossissement(champ, CHAMP_DEFAUT)
+
+
+## Caméras de la vue, dans l'ordre des écrans (la principale d'abord).
+func cameras_vue() -> Array[Camera3D]:
+	var resultat: Array[Camera3D] = [_camera]
+	resultat.append_array(_cameras)
+	return resultat
+
+
+## Fenêtres de vue secondaires (dans l'ordre des écrans après le premier).
+func fenetres_vue() -> Array[Window]:
+	return _fenetres.duplicate()
+
+
+## Écran de vue réglé (grossi, et recadré pour la fenêtre principale) de rang `rang` ({} hors panorama).
+func ecran_regle(rang: int) -> Dictionary:
+	if rang < 0 or rang >= _panorama.size():
+		return {}
+	if rang == 0:
+		return _ecran_principal.duplicate()
+	return Panorama.grossir(_panorama[rang], grossissement())
+
+
+## Partie de sa fenêtre où cette vue est dessinée (rectangle normalisé, y vers le bas ; la fenêtre entière si la vue
+## la déborde, cas des essais sans écran).
+func part_de_la_fenetre() -> Rect2:
+	var fenetre := get_viewport()
+	if fenetre == null or not is_inside_tree():
+		return Rect2(0.0, 0.0, 1.0, 1.0)
+	var visible_rect := fenetre.get_visible_rect()
+	var place := get_global_rect().intersection(visible_rect)
+	if visible_rect.size.x <= 0.0 or visible_rect.size.y <= 0.0 or place.size.x <= 0.0 or place.size.y <= 0.0:
+		return Rect2(0.0, 0.0, 1.0, 1.0)
+	return Rect2((place.position - visible_rect.position) / visible_rect.size, place.size / visible_rect.size)
+
+
+## Images des fenêtres de vue (la principale, `image_principale`, déjà écrite dans `chemin`) : FICHIER_2.png… pour
+## les fenêtres secondaires, et FICHIER_assemble.png, les écrans côte à côte de bâbord à tribord. Appelée par la
+## capture du poste (--capture) après le dessin de l'image : toutes les fenêtres montrent la même image du monde.
+func capturer_panorama(chemin: String, image_principale: Image) -> void:
+	if _fenetres.is_empty():
+		return
+	var base := chemin.get_basename()
+	var images := {0: image_principale}
+	for k in _fenetres.size():
+		var image := _fenetres[k].get_texture().get_image()
+		images[k + 1] = image
+		var fichier := "%s_%d.png" % [base, k + 2]
+		var erreur := image.save_png(fichier)
+		print("PHILEAS capture %s : %s (%d × %d)" % ["écrite" if erreur == OK else "non écrite (erreur %d)" % erreur,
+				fichier, image.get_width(), image.get_height()])
+	var ordre: Array = range(_panorama.size())
+	ordre.sort_custom(func(a: int, b: int) -> bool:
+		return float(_panorama[a]["azimut"]) < float(_panorama[b]["azimut"]))
+	var assemble := Panorama.assembler(ordre.map(func(rang: int) -> Image: return images[rang]))
+	var fichier_assemble := base + "_assemble.png"
+	var erreur_assemble := assemble.save_png(fichier_assemble)
+	print("PHILEAS capture %s : %s (%d × %d)" % ["écrite" if erreur_assemble == OK else "non écrite (erreur %d)"
+			% erreur_assemble, fichier_assemble, assemble.get_width(), assemble.get_height()])
+
+
+static func _ecran_valide(e: Dictionary) -> bool:
+	for cle: String in ["azimut", "gauche", "droite", "bas", "haut"]:
+		if not e.has(cle) or not is_finite(float(e[cle])):
+			return false
+	return float(e["gauche"]) < float(e["droite"]) and float(e["bas"]) < float(e["haut"])
+
+
+## Projection des caméras : vue normale, perspective de champ vertical `champ` ; vue panoramique, chaque écran grossi
+## (champ → grossissement) en tronc décentré, l'écran principal recadré sur la partie 3D de sa fenêtre.
+func _regler_projection() -> void:
+	if _panorama.is_empty():
+		_camera.fov = champ
+		return
+	var k := grossissement()
+	_ecran_principal = Panorama.recadrer(Panorama.grossir(_panorama[0], k), _part)
+	Panorama.regler_camera(_camera, _ecran_principal, Panorama.format_de(size))
+	for rang in range(1, _panorama.size()):
+		var e := Panorama.grossir(_panorama[rang], k)
+		_pivots[rang - 1].rotation = Vector3(0.0, -float(e["azimut"]), 0.0)
+		Panorama.regler_projection(_cameras[rang - 1], e, Panorama.format_de(Vector2(_fenetres[rang - 1].size)))
+	_synchroniser_panorama()
+	_regler_mire()
+
+
+## Fenêtre de vue secondaire du rang `rang` : même monde 3D, caméra posée à chaque image sur son pivot (enfant de la
+## tête) ; plein écran sans bordure sur son écran, ou, faute de cet écran (ou fenêtre principale en fenêtre), fenêtre
+## de la taille de la principale, décalée.
+func _ouvrir_fenetre(rang: int) -> void:
+	var e: Dictionary = _panorama[rang]
+	var pivot := Node3D.new()
+	pivot.name = "PivotVue%d" % (rang + 1)
+	_tete.add_child(pivot)
+	_pivots.append(pivot)
+	var fenetre := Window.new()
+	fenetre.visible = false                 # avant force_native (refusé sur une fenêtre affichée)
+	fenetre.name = "FenetreVue%d" % (rang + 1)
+	fenetre.title = "Phileas — vue %d" % (rang + 1)
+	if DisplayServer.get_name() != "headless":
+		fenetre.force_native = true
+	fenetre.borderless = true
+	fenetre.unfocusable = true              # le clavier reste à la fenêtre principale
+	fenetre.transient = false
+	fenetre.world_3d = _vue.find_world_3d()  # même monde : une seule mer, un seul décor
+	fenetre.positional_shadow_atlas_size = 0
+	fenetre.msaa_3d = _vue.msaa_3d
+	var camera := Camera3D.new()
+	camera.near = _camera.near
+	camera.far = _camera.far
+	fenetre.add_child(camera)
+	camera.current = true
+	var principale := get_window()
+	var ecran := int(e.get("ecran", -1))
+	var plein_ecran := principale != null and principale.mode in [Window.MODE_FULLSCREEN,
+			Window.MODE_EXCLUSIVE_FULLSCREEN]
+	if ecran >= 0 and ecran < DisplayServer.get_screen_count() and plein_ecran:
+		fenetre.initial_position = Window.WINDOW_INITIAL_POSITION_CENTER_OTHER_SCREEN
+		fenetre.current_screen = ecran
+		fenetre.mode = Window.MODE_FULLSCREEN
+	else:
+		var taille := principale.size if principale != null else Vector2i(1600, 900)
+		fenetre.size = taille
+		fenetre.initial_position = Window.WINDOW_INITIAL_POSITION_ABSOLUTE
+		if ecran >= 0 and ecran < DisplayServer.get_screen_count():
+			fenetre.position = DisplayServer.screen_get_position(ecran) + DECALAGE_FENETRE * rang
+		else:
+			fenetre.position = (principale.position if principale != null else Vector2i.ZERO) + DECALAGE_FENETRE * rang
+	fenetre.window_input.connect(func(evenement: InputEvent) -> void: _traiter_souris(evenement))
+	fenetre.size_changed.connect(_regler_projection)
+	fenetre.close_requested.connect(func() -> void:
+		get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST))
+	add_child(fenetre)
+	_fenetres.append(fenetre)
+	_cameras.append(camera)
+
+
+func _fermer_fenetres() -> void:
+	for fenetre in _fenetres:
+		fenetre.queue_free()
+	for pivot in _pivots:
+		pivot.queue_free()
+	_fenetres.clear()
+	_cameras.clear()
+	_pivots.clear()
+
+
+## Fenêtres secondaires montrées avec la vue (tout-en-un : carte 2D ou passerelle 3D).
+func _montrer_fenetres() -> void:
+	var montrer := is_visible_in_tree()
+	for fenetre in _fenetres:
+		if fenetre.visible != montrer:
+			fenetre.visible = montrer
+		# Synchronisation verticale de la fenêtre principale (coupée par --mesure-ips) : sinon une fenêtre secondaire
+		# synchronisée cadencerait toute la boucle.
+		var id := fenetre.get_window_id()
+		if montrer and id != DisplayServer.INVALID_WINDOW_ID and id != DisplayServer.MAIN_WINDOW_ID:
+			DisplayServer.window_set_vsync_mode(DisplayServer.window_get_vsync_mode(), id)
+
+
+## La vue a changé de place ou de taille (bande de vue_conning, fenêtre) : écran principal recadré, format des troncs.
+func _sur_place_changee() -> void:
+	if _panorama.is_empty():
+		return
+	_part = part_de_la_fenetre()
+	_regler_projection()
+
+
+## Caméras des fenêtres secondaires posées sur leur pivot (même œil, même regard, décalage de leur écran).
+func _synchroniser_panorama() -> void:
+	for k in _cameras.size():
+		if _pivots[k].is_inside_tree() and _cameras[k].is_inside_tree():
+			_cameras[k].global_transform = _pivots[k].global_transform
 
 
 # --- Image -------------------------------------------------------------------------------------------------------
@@ -858,6 +1115,7 @@ func _process(delta: float) -> void:
 	_animer_feux()
 	_animer_lampes()
 	_deriver_nuages(delta)
+	_synchroniser_panorama()
 
 
 ## Feux : allumé ou éteint selon les phases, couleur du secteur où se trouve l'œil, éclat selon l'éclairement.

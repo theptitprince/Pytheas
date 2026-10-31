@@ -269,6 +269,17 @@ def _servir(args: argparse.Namespace, arguments: list[str]) -> int:
         salle.fermer()
 
 
+def _dossier_cabines() -> Path | None:
+    """0.17.0 : dossier des écrans et configurations des cabines (<enregistrements>/cabines) ; None s'il est
+    introuvable (configurations non enregistrées)."""
+    from pytheas.commun.bibliotheque import dossier_cabines_enregistrees
+
+    try:
+        return dossier_cabines_enregistrees()
+    except (OSError, ValueError):
+        return None
+
+
 def _enregistrements(args: argparse.Namespace) -> Path:
     """Dossier des enregistrements : option --enregistrements, sinon configuration locale (ErreurConfig)."""
     if args.enregistrements is not None:
@@ -374,7 +385,8 @@ async def _executer(salle: Salle, args: argparse.Namespace, ecoute: str, port_tc
         try:
             serveur = ServeurReseau(exercice, salle.boucle, ecoute, port_tcp, port_udp, periode_etats, journal,
                                     salle=salle, cle_instructeur=cle, nmea=_config_nmea(args),
-                                    labo=bool(getattr(args, "labo", False)))
+                                    labo=bool(getattr(args, "labo", False)),
+                                    dossier_cabines=_dossier_cabines())
             if serveur.labo:
                 _sortie("MODE LABO : les fenêtres des cabines reçoivent la vérité (état complet), pas les "
                         "instruments", salle.session)

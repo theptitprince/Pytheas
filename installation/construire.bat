@@ -5,9 +5,12 @@ rem Usage : installation\construire.bat              construit dist\Pytheas\ et 
 rem         installation\construire.bat sans_pause   idem, sans attendre : appel depuis un autre script
 rem
 rem Prealables : installation\installer_dependances.bat (environnement .venv avec PyInstaller) ; pour
-rem Phileas.exe, Godot et ses modeles d'export : installation\installer_godot.bat modeles.
+rem les cabines, Godot et ses modeles d'export : installation\installer_godot.bat modeles.
 rem Resultat : deux dossiers autonomes a copier tels quels : dist\Pytheas\ (Pytheas.exe, Pytheas-Instructeur.exe,
-rem bibliotheque, fiches) et dist\Phileas\ (Phileas.exe, la cabine eleve, pour ce PC ou un autre).
+rem bibliotheque, fiches) et dist\Phileas\ (Phileas-Vue.exe et Phileas-Instruments.exe, les cabines eleves, pour ce
+rem PC ou un autre) ; facultatif (0.17.0) : dist\Phileas-Android\ (Phileas-Instruments.apk et NOTICE_ANDROID.md),
+rem si le JDK, le SDK Android et le modele d'export Android de Godot sont installes (sinon le bilan dit ce qui
+rem manque). Sans l'APK : powershell -NoProfile -ExecutionPolicy Bypass -File installation\construire.ps1 -SansAndroid
 rem Codes de sortie : ceux de construire.ps1, 0 si la construction a reussi, 1 sinon ; 2 argument inconnu.
 rem Fichier en ASCII pur : cmd lit mal un .bat accentue ; les messages sont affiches par construire.ps1.
 rem -ExecutionPolicy Bypass ne vaut que pour ce lancement ; aucun reglage de Windows n'est modifie.

@@ -1,0 +1,18 @@
+{
+  "description": "0.17.0 : annonce d'un écran, champs facultatifs absents (tablette Android)",
+  "trame": "{\"type\":\"ecran\",\"poste\":\"TABLETTE\",\"largeur\":1280,\"hauteur\":800}",
+  "lu": {
+    "appareil": "",
+    "application": "",
+    "ecran": 0.0,
+    "hauteur": 800.0,
+    "hauteur_mm": 0.0,
+    "id": null,
+    "largeur": 1280.0,
+    "largeur_mm": 0.0,
+    "libre": false,
+    "plateforme": "",
+    "poste": "TABLETTE",
+    "type": "ecran"
+  }
+}

@@ -28,6 +28,8 @@
 # (fichier_reglages, jamais écrit avec --sans-reglages ou --capture). Défauts : en marche, sous la quille, seuil de
 # 10 % du tirant d'eau, au moins 1 m (ESTIME, conning.gd, comme en J5 ; ou --seuil-hsq), alarme en service.
 # Essais (captures) : --sondeur-essai=quille|surface|eteint règle l'appareil au départ, sans l'enregistrer.
+# 0.17.0 (J9b, Android ; mode tactile, panneau_dessine.gd) : place plus étroite que LARGEUR_BASCULE (téléphone en
+# portrait) : l'écran des profondeurs, réduit à la largeur, puis les commandes de l'appareil dessous.
 extends "res://poste/conning/panneau_dessine.gd"
 
 const Protocole := preload("res://reseau/protocole.gd")
@@ -73,7 +75,16 @@ var _modele := ""
 var alarmes := AlarmesPartagees.new()
 
 
+## 0.17.0 : écran et commandes du dessin paysage (px de référence), rangés en blocs sous LARGEUR_BASCULE px.
+const BLOC_ECRAN := Rect2(0.0, 0.0, 668.0, 540.0)
+const BLOC_COMMANDES := Rect2(700.0, 0.0, 244.0, 404.0)
+const LARGEUR_BASCULE := 700.0
+const LARGEUR_MIN_TACTILE := 300.0
+
+
 func calculer_reference() -> void:
+	if disposer_en_blocs([BLOC_ECRAN, BLOC_COMMANDES], LARGEUR_BASCULE, LARGEUR_MIN_TACTILE):
+		return
 	reference = Vector2(960.0, 540.0)
 
 
@@ -290,17 +301,39 @@ func dessiner() -> void:
 	if not allume or not en_service():
 		# Hors tension, ou sondeur retiré du navire : écran noir, rien que l'interrupteur.
 		boite(Rect2(Vector2.ZERO, reference), Color.BLACK, Color.BLACK, 0.0, 8.0)
-		bouton_lumineux(Rect2(700.0, 16.0, 244.0, 52.0), "ALIMENTATION", basculer_marche, allume, palette.succes,
-				marche_en_attente(), 16)
+		if en_blocs():
+			dessiner_blocs([_rien, _interrupteur.bind(allume)])
+		else:
+			_interrupteur(allume)
 		return
-	# Écran : les deux profondeurs.
-	var ecran := Rect2(0.0, 0.0, 668.0, 540.0)
+	if en_blocs():
+		dessiner_blocs([_ecran, _commandes])     # 0.17.0 : place étroite
+		return
+	_ecran()
+	_commandes()
+
+
+func _rien() -> void:
+	pass
+
+
+func _interrupteur(allume: bool) -> void:
+	bouton_lumineux(Rect2(700.0, 16.0, 244.0, 52.0), "ALIMENTATION", basculer_marche, allume, palette.succes,
+			marche_en_attente(), 16)
+
+
+## Écran : les deux profondeurs (BLOC_ECRAN).
+func _ecran() -> void:
+	var ecran := BLOC_ECRAN
 	boite(ecran, palette.cadran, palette.cadran_bord, 1.0, 8.0)
 	texte_centre(ecran.get_center().x, 34.0, "QUILLE" if reference_mesure == QUILLE else "SURFACE", 16,
 			palette.texte_attenue)
 	_profondeur(Rect2(16.0, 52.0, 636.0, 228.0), "AV", 0)
 	_profondeur(Rect2(16.0, 296.0, 636.0, 228.0), "AR", 1)
-	# Commandes de l'appareil.
+
+
+## Commandes de l'appareil (BLOC_COMMANDES).
+func _commandes() -> void:
 	var x := 700.0
 	var largeur := 244.0
 	bouton_lumineux(Rect2(x, 16.0, largeur, 52.0), "ALIMENTATION", basculer_marche, true, palette.succes,

@@ -5,7 +5,7 @@
 
 **Physics first: a ship that answers like the real one, then the bridge around it.**
 
-![Version](https://img.shields.io/badge/version-0.16.0-2ea44f)
+![Version](https://img.shields.io/badge/version-0.17.0-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DOF-013243?logo=numpy&logoColor=white)
@@ -39,7 +39,7 @@ on one or several screens, on one or several PCs.
 Technical principle: **Python computes, Godot displays.** Everything goes through the network, even on a
 single PC.
 
-Current version: 0.16.0 — the release history is in [CHANGELOG.md](CHANGELOG.md) (in French).
+Current version: 0.17.0 — the release history is in [CHANGELOG.md](CHANGELOG.md) (in French).
 
 | E-Flexer 3D bridge, force 3, ferry and tanker in sight | Force 7, overcast sky and rain |
 |---|---|
@@ -104,7 +104,8 @@ First planned area: Calais. Validation ship: KVLCC2. First played ship: E-Flexer
 | **J8 Realistic ships and improved 3D view** | Ships generated to the scale of their description (real hull forms, superstructures, funnels, masts, deck fittings, windows): E-Flexer, KVLCC2, 100 m ferry, in liveries without names or logos; ships' navigation lights in 3D (sectors, range, manoeuvring light with the whistle); three rendering levels (compatibility by default, standard, high); new sea, wake, sky with clouds, moon and stars; detailed terrain, quays, buildings and landmarks; full-size IALA buoyage; binoculars; movable mini-map; furnished wheelhouse | **delivered (0.15.0)**, to be validated |
 | 0.15.1 touch-ups of J7 and J8 | E-Flexer class ferry rebuilt after the real class (enclosed bridge wings), names and logos removed from the ships, 3D day shapes, models checked piece by piece for coherence; sea from a spectrum driven by wind and current (FFT ocean at the standard and high levels), whitecaps, foam, weather-dependent colour, rain; conning as a mimic panel (illuminated buttons without status words, per-tab alarms), new Lights tab, autopilot, selectable bow thrusters (manoeuvring mode only on the E-Flexer), coupled or split rudders, forward and aft echo sounder; provisional ECDIS (2D chart of own ship); viewpoints at the ship's side on the mooring stations; rendering settings in the cabin; server address on the instructor station | **delivered (0.15.1)**, to be validated |
 | **J9a Instruments and controls separated from the view** | Two server streams: “world” for the views, “instruments” (controls, alarms) and NMEA 0183 in IEC 61162-450 format (measurements of the instruments in service only, AIS) for the instrument windows, which never receive the ground truth; two applications, **Phileas Vue** (3D, full screen; view + conning role on one screen) and **Phileas Instruments** (conning, tabs, instruments, provisional ECDIS, no 3D); new GPS, Doppler log, anemometer, gyrocompass, magnetic compass (variation and deviation), inclinometer and AIS transponder instruments, each with its power switch, in the OpenBridge visual language; instruments in service per ship; command station and take-over button; four-stage exercise flow (loading, started paused, time released, live); lighting time adjustable live; autopilot on gyro or magnetic compass, set course to a tenth of a degree, revised law; provisional ECDIS by OpenCPN on S-57 charts of the test area | **delivered (0.16.0)**, to be validated |
-| J9b and beyond | In order: J9b cabin editor, panoramic view, saved configurations, Android; J10 scripted (non-player) ships; J11 schematic Calais; J12 environment (tide, currents, gusts, bank effect, Windy-style display); J13 waves, pitch and heave; J14 anchoring; J15 mooring; J16 sensors; J17 full replay; J18 real Calais and ECDIS; J19 3D view of Calais; J20 radar; J21 traffic; J22 full instructor station; J23 libraries; J24 evaluation; J25 joysticks | to come |
+| **J9b Drawn cabin, panoramic view, Android** | Phileas started on each screen of the cabin announces itself and shows its large number; instructor station, Cabins tab: top view of the cabin, screens placed, named, given their roles and freely chosen tabs, then switched to simulation; configurations saved per cabin and ship type (export, import); screens recognised from one session to the next; seamless panoramic view (azimuth and field derived from the screen's place, linked gaze and binoculars); free tabs (Conduite alone, or any tabs); controls redrawn in the OpenBridge visual language; Phileas Instruments on Android (tablet, phone) | **delivered (0.17.0)**, to be validated |
+| J10 and beyond | In order: J10 scripted (non-player) ships; J11 schematic Calais; J12 environment (tide, currents, gusts, bank effect, Windy-style display); J13 waves, pitch and heave; J14 anchoring; J15 mooring; J16 sensors; J17 full replay; J18 real Calais and ECDIS; J19 3D view of Calais; J20 radar; J21 traffic; J22 full instructor station; J23 libraries; J24 evaluation; J25 joysticks | to come |
 
 Each milestone delivers a usable, tested version; the physics is validated by quantified trials before
 any change to the display.
@@ -217,6 +218,23 @@ Phileas-Instruments.exe -- --serveur 192.168.1.10 --navire eflexer --role connin
 Phileas-Instruments.exe -- --serveur 192.168.1.10 --navire eflexer --role gps,loch,anemometre
 godot --path phileas -- --navire eflexer --role conning      (development)
 ```
+
+**Cabin screens and configurator** (0.17.0) — on each screen of the cabin, start Phileas Vue (view screen) or Phileas
+Instruments (steering, instruments), then “Écran de cabine” on the home screen (or `--configuration --ecran N`): the
+window goes full screen on its monitor and shows a **large number**. At the instructor station, **Cabines** tab: the
+instructor places each screen on the top view of the cabin (officer's eye, distance, orientation, size), names it and
+gives its roles (3D view, view + conning, or any tabs), ticks the instruments in service, then **switches** the cabin
+to simulation: each window takes its place by itself; view screens form a seamless **panoramic view** (azimuth and
+field derived from their place, linked gaze and binoculars). Clicking a screen on the plan makes its number blink on the
+real monitor. The configuration is kept by the server (`enregistrements/cabines`), can be saved per cabin and ship type
+and exported: next session, each recognised screen (computer name, Windows screen number, resolution; never the IP
+address) takes its place again. A missing screen blocks nothing (warning per cabin, in red without a steering screen).
+
+**Installing a cabin on several PCs**: (1) copy the `dist\Phileas` folder to each PC of the cabin; (2) Windows
+firewall: allow Phileas, and Pytheas on the server PC, on **private networks**; (3) the server address is shown at the
+instructor station; (4) automatic start is **offered, not installed**: adapt `ecran_cabine.bat` (one line per screen
+of the PC) and put a shortcut to it in `shell:startup`; (5) if the server is not there yet, each window waits and
+reconnects by itself. Android tablets and phones: Phileas Instruments only, see `installation/NOTICE_ANDROID.md`.
 
 **Provisional ECDIS by OpenCPN** (0.16.0): the server sends each cabin's NMEA to its address (`[nmea]` section of
 `config_locale.toml`, port 10110 + n − 1 for cabin n); OpenCPN 5.14.2 (installed separately, https://opencpn.org)

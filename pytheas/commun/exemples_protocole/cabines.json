@@ -1,0 +1,82 @@
+{
+  "description": "0.17.0 : état des écrans et des cabines, au poste instructeur",
+  "trame": "{\"type\":\"cabines\",\"ecrans\":[{\"ident\":\"GROS-PC#1@1920x1080\",\"numero\":3,\"poste\":\"GROS-PC\",\"ecran\":1,\"largeur\":1920,\"hauteur\":1080,\"largeur_mm\":597.0,\"hauteur_mm\":336.0,\"application\":\"vue\",\"plateforme\":\"windows\",\"present\":true,\"libre\":false,\"adresse\":\"192.168.1.21\",\"fenetre_id\":\"f7\",\"cabine\":\"Cabine 1\",\"place\":\"vue centre\",\"mode\":\"simulation\"}],\"cabines\":[{\"cabine\":\"Cabine 1\",\"navire\":\"eflexer\",\"type_navire\":\"ferry\",\"disposition\":{\"oeil\":{\"x\":0.0,\"y\":0.0,\"hauteur\":1.2},\"places\":[{\"nom\":\"vue centre\",\"ident\":\"GROS-PC#1@1920x1080\",\"roles\":\"vue3d\",\"x\":0.0,\"y\":0.7,\"orientation\":0.0,\"largeur\":0.598,\"hauteur\":0.336,\"bas\":1.03,\"vue\":{\"azimut\":0.0,\"gauche\":-0.427,\"droite\":0.427,\"bas\":-0.243,\"haut\":0.237}}],\"instruments\":[\"gps\"],\"type_navire\":\"ferry\",\"nom\":\"\"},\"absents\":[],\"conduite\":false}],\"enregistrees\":[{\"nom\":\"ferry_trois_vues\",\"cabine\":\"Cabine 1\",\"type_navire\":\"ferry\",\"places\":5}],\"archives\":[\"cabines_toutes_20261030_101500.zip\"],\"archive\":\"\"}",
+  "lu": {
+    "archive": "",
+    "archives": [
+      "cabines_toutes_20261030_101500.zip"
+    ],
+    "cabines": [
+      {
+        "absents": [],
+        "cabine": "Cabine 1",
+        "conduite": false,
+        "disposition": {
+          "instruments": [
+            "gps"
+          ],
+          "nom": "",
+          "oeil": {
+            "hauteur": 1.2,
+            "x": 0.0,
+            "y": 0.0
+          },
+          "places": [
+            {
+              "bas": 1.03,
+              "hauteur": 0.336,
+              "ident": "GROS-PC#1@1920x1080",
+              "largeur": 0.598,
+              "nom": "vue centre",
+              "orientation": 0.0,
+              "roles": "vue3d",
+              "vue": {
+                "azimut": 0.0,
+                "bas": -0.243,
+                "droite": 0.427,
+                "gauche": -0.427,
+                "haut": 0.237
+              },
+              "x": 0.0,
+              "y": 0.7
+            }
+          ],
+          "type_navire": "ferry"
+        },
+        "navire": "eflexer",
+        "type_navire": "ferry"
+      }
+    ],
+    "ecrans": [
+      {
+        "adresse": "192.168.1.21",
+        "application": "vue",
+        "cabine": "Cabine 1",
+        "ecran": 1.0,
+        "fenetre_id": "f7",
+        "hauteur": 1080.0,
+        "hauteur_mm": 336.0,
+        "ident": "GROS-PC#1@1920x1080",
+        "largeur": 1920.0,
+        "largeur_mm": 597.0,
+        "libre": false,
+        "mode": "simulation",
+        "numero": 3.0,
+        "place": "vue centre",
+        "plateforme": "windows",
+        "poste": "GROS-PC",
+        "present": true
+      }
+    ],
+    "enregistrees": [
+      {
+        "cabine": "Cabine 1",
+        "exemple": false,
+        "nom": "ferry_trois_vues",
+        "places": 5.0,
+        "type_navire": "ferry"
+      }
+    ],
+    "type": "cabines"
+  }
+}

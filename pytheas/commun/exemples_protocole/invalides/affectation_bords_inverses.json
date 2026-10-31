@@ -1,0 +1,5 @@
+{
+  "description": "0.17.0 : vue d'un écran aux bords inversés",
+  "trame": "{\"type\":\"affectation\",\"ident\":\"PC#0@1920x1080\",\"numero\":1,\"mode\":\"simulation\",\"vue\":{\"azimut\":0.0,\"gauche\":0.4,\"droite\":-0.4,\"bas\":-0.2,\"haut\":0.2}}",
+  "motif": "gauche < droite"
+}

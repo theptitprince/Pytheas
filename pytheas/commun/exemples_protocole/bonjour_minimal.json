@@ -11,6 +11,7 @@
     "protocole": 1.0,
     "role": "cabine",
     "type": "bonjour",
-    "version": ""
+    "version": "",
+    "vue_liee": false
   }
 }

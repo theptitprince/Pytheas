@@ -1,0 +1,17 @@
+{
+  "description": "0.17.0 : écran non attribué, en mode configuration (grand numéro)",
+  "trame": "{\"type\":\"affectation\",\"ident\":\"GROS-PC#1@1920x1080\",\"numero\":3,\"mode\":\"configuration\"}",
+  "lu": {
+    "cabine": "",
+    "clignoter": false,
+    "ident": "GROS-PC#1@1920x1080",
+    "mode": "configuration",
+    "navire": "",
+    "nom": "",
+    "numero": 3.0,
+    "panorama": [],
+    "roles": "",
+    "type": "affectation",
+    "vue": null
+  }
+}

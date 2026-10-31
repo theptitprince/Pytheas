@@ -34,6 +34,12 @@
 # 0.16.0, bande de vue_conning (`en_bande`, remarque d'ETDEL : bande illisible à 1 600 × 900) : une seule rangée sur
 # toute la largeur, cadrans à gauche (gyro, giration et navire, vitesses, machines) et pupitre à droite à la même
 # hauteur (leviers, barre ou safrans, propulseurs), le tout mis à l'échelle de la bande.
+# 0.17.0 (J9b, Android ; mode tactile, panneau_dessine.gd) : place plus étroite que LARGEUR_PAYSAGE (téléphone, tablette
+# en portrait) : les quatre groupes (gyro, giration et navire, vitesses, machines) sont rangés en rangées dans la largeur
+# (une colonne sur un téléphone en portrait), le pupitre dessous sur toute la largeur ; on glisse pour défiler.
+# 0.17.0 (J9b, demande d'ETDEL : les commandes dans le langage d'OpenBridge) : le pupitre placé ici est redessiné
+# (poste/pupitre.gd, poste/instruments/commandes_openbridge.gd) ; ACQUITTER devient un bouton d'OpenBridge (rouge
+# clignotant tant qu'une alarme n'est pas acquittée, rouge fixe tant qu'une alarme acquittée dure, terne sinon).
 extends "res://poste/conning/panneau_dessine.gd"
 
 const Protocole := preload("res://reseau/protocole.gd")
@@ -41,6 +47,7 @@ const Unites := preload("res://socle/unites.gd")
 const Pupitre := preload("res://poste/pupitre.gd")
 const Commandes := preload("res://poste/commandes.gd")
 const AlarmesPartagees := preload("res://poste/conning/alarmes_partagees.gd")
+const Cmd := preload("res://poste/instruments/commandes_openbridge.gd")
 ## 0.15.2 : genres des codes d'alarme de l'onglet (Protocole.FENETRES_ALARMES).
 const GENRES_ALARMES: Array[String] = ["alerte", "machine", "fige"]
 
@@ -56,6 +63,11 @@ const LARGEUR_GIRATION_BANDE := 280.0
 const LARGEUR_VITESSES_BANDE := 200.0
 const ECART_GROUPES := 8.0
 const KILOWATTS_PAR_WATT := 0.001
+## 0.17.0 : largeur de référence au moins de la disposition en blocs (groupe des machines, le plus large).
+const LARGEUR_MIN_TACTILE := 346.0
+## 0.17.0 : groupes du dessin paysage (px de référence), rangés en blocs dans une place étroite.
+const BLOCS: Array[Rect2] = [Rect2(0.0, 0.0, 280.0, HAUT_CADRANS), Rect2(288.0, 0.0, 330.0, HAUT_CADRANS),
+		Rect2(626.0, 0.0, 200.0, HAUT_CADRANS), Rect2(834.0, 0.0, LARGEUR_PAYSAGE - 834.0, HAUT_CADRANS)]
 
 ## Navire suivi ; un autre navire (ou aucun) oublie les alarmes du précédent (0.15.2 : pas un onglet refait pour le
 ## même navire, ni le premier navire de l'onglet : le suivi est partagé avec le conning, qui oublie aussi).
@@ -83,6 +95,8 @@ var spectatrice := false:
 		spectatrice = valeur
 		placer_pupitre()
 var _voile: ColorRect = null
+## 0.17.0 : hauteur des cadrans (px de référence) : HAUT_CADRANS, ou celle des blocs rangés.
+var _haut_cadrans := HAUT_CADRANS
 
 
 func _init() -> void:
@@ -103,16 +117,24 @@ func calculer_reference() -> void:
 	if en_bande:
 		reference = Vector2(_largeur_cadrans_bande() + _largeur_pupitre_bande(), HAUT_CADRANS)
 		return
+	# 0.17.0 : place étroite en mode tactile : groupes rangés en blocs, pupitre dessous sur toute la largeur.
+	var largeur := LARGEUR_PAYSAGE
+	_haut_cadrans = HAUT_CADRANS
+	if disposer_en_blocs(BLOCS, LARGEUR_PAYSAGE, LARGEUR_MIN_TACTILE):
+		largeur = reference.x
+		_haut_cadrans = reference.y
 	var hauteur_pupitre := 0.0
 	if pupitre != null and description != null:
 		var taille := pupitre.taille_reference()
-		hauteur_pupitre = taille.y * minf(1.0, LARGEUR_PAYSAGE / maxf(taille.x, 1.0))
-	reference = Vector2(LARGEUR_PAYSAGE, HAUT_CADRANS + 10.0 + hauteur_pupitre)
+		hauteur_pupitre = taille.y * minf(1.0, largeur / maxf(taille.x, 1.0))
+	reference = Vector2(largeur, _haut_cadrans + 10.0 + hauteur_pupitre)
 
 
 func dessiner() -> void:
 	if en_bande:
 		_dessiner_bande()
+	elif en_blocs():
+		_dessiner_blocs()
 	else:
 		_dessiner_paysage(0.0)
 
@@ -135,9 +157,9 @@ func placer_pupitre() -> void:
 		pupitre.position = decalage() + Vector2(_largeur_cadrans_bande() + ECART_PUPITRE_BANDE, 0.0) * echelle()
 		pupitre.scale = Vector2.ONE * echelle() * HAUT_CADRANS / maxf(taille.y, 1.0)
 	else:
-		var y_haut := HAUT_CADRANS + 10.0
-		var facteur := minf(1.0, LARGEUR_PAYSAGE / maxf(taille.x, 1.0))
-		var x := (LARGEUR_PAYSAGE - taille.x * facteur) * 0.5
+		var y_haut := _haut_cadrans + 10.0
+		var facteur := minf(1.0, reference.x / maxf(taille.x, 1.0))
+		var x := (reference.x - taille.x * facteur) * 0.5
 		pupitre.position = decalage() + Vector2(x, y_haut) * echelle()
 		pupitre.scale = Vector2.ONE * echelle() * facteur
 	pupitre.size = taille
@@ -221,6 +243,22 @@ func _dessiner_paysage(y: float) -> void:
 	_navire_et_giration(Rect2(288.0, y, 330.0, HAUT_CADRANS))
 	_bloc_vitesses(Rect2(626.0, y, 200.0, HAUT_CADRANS))
 	_machines(Rect2(834.0, y, LARGEUR_PAYSAGE - 834.0, HAUT_CADRANS))
+
+
+## 0.17.0 : mêmes groupes rangés en blocs (place étroite en mode tactile), chacun dessiné comme en paysage.
+func _dessiner_blocs() -> void:
+	dessiner_blocs([_gyro.bind(BLOCS[0]), _giration.bind(BLOCS[1]), _bloc_vitesses.bind(BLOCS[2]),
+			_machines.bind(BLOCS[3])])
+
+
+func _gyro(cadre: Rect2) -> void:
+	groupe(cadre, "GYRO")
+	_cadran_cap(cadre.position + Vector2(140.0, 168.0), 100.0)
+
+
+func _giration(cadre: Rect2) -> void:
+	groupe(cadre, "")
+	_navire_et_giration(cadre)
 
 
 ## 0.16.0 : bande de vue_conning : mêmes groupes sur LARGEUR_PAYSAGE, gyro et giration resserrés au profit des
@@ -389,8 +427,12 @@ func _bloc_vitesses(cadre: Rect2) -> void:
 		etat_bouton = "alerte" if allumage_clignotant() else ""
 	elif alarme_active():
 		etat_bouton = "alerte"
-	bouton(Rect2(cadre.position.x + 10.0, cadre.end.y - 56.0, cadre.size.x - 20.0, 44.0), "ACQUITTER",
-			acquitter_alarmes, etat_bouton, 15)
+	var rect := Rect2(cadre.position.x + 10.0, cadre.end.y - 56.0, cadre.size.x - 20.0, 44.0)
+	Cmd.bouton(self, police(), rect, "", 15, etat_bouton != "inactif", etat_bouton)
+	texte_centre(rect.get_center().x, rect.get_center().y + 15.0 * 0.36, "ACQUITTER", 15,
+			Cmd.encre_bouton(etat_bouton != "inactif", etat_bouton))
+	if etat_bouton != "inactif":
+		cible(rect, acquitter_alarmes)
 
 
 ## Machines : par ligne d'arbres, cadran du régime, cadran du pas (pas variable), jauge de charge.

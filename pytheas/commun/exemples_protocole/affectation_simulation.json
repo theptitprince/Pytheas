@@ -1,0 +1,38 @@
+{
+  "description": "0.17.0 : écran de vue affecté, en simulation (vue et panoramique de la cabine)",
+  "trame": "{\"type\":\"affectation\",\"ident\":\"GROS-PC#1@1920x1080\",\"numero\":3,\"mode\":\"simulation\",\"nom\":\"vue centre\",\"cabine\":\"Cabine 1\",\"navire\":\"eflexer\",\"roles\":\"vue3d\",\"vue\":{\"azimut\":0.0,\"gauche\":-0.427,\"droite\":0.427,\"bas\":-0.243,\"haut\":0.237},\"panorama\":[{\"azimut\":-0.807,\"gauche\":-0.427,\"droite\":0.427,\"bas\":-0.243,\"haut\":0.237},{\"azimut\":0.0,\"gauche\":-0.427,\"droite\":0.427,\"bas\":-0.243,\"haut\":0.237}],\"clignoter\":false}",
+  "lu": {
+    "cabine": "Cabine 1",
+    "clignoter": false,
+    "ident": "GROS-PC#1@1920x1080",
+    "mode": "simulation",
+    "navire": "eflexer",
+    "nom": "vue centre",
+    "numero": 3.0,
+    "panorama": [
+      {
+        "azimut": -0.807,
+        "bas": -0.243,
+        "droite": 0.427,
+        "gauche": -0.427,
+        "haut": 0.237
+      },
+      {
+        "azimut": 0.0,
+        "bas": -0.243,
+        "droite": 0.427,
+        "gauche": -0.427,
+        "haut": 0.237
+      }
+    ],
+    "roles": "vue3d",
+    "type": "affectation",
+    "vue": {
+      "azimut": 0.0,
+      "bas": -0.243,
+      "droite": 0.427,
+      "gauche": -0.427,
+      "haut": 0.237
+    }
+  }
+}

@@ -27,3 +27,6 @@ RACINE_BIBLIOTHEQUE: Path = RACINE / "bibliotheque"
 # l'instructeur ne vont jamais dans bibliotheque/scenarios, que remplace chaque mise à jour du dossier de Pytheas.
 DOSSIER_SESSIONS = "sessions"
 DOSSIER_SCENARIOS_ENREGISTRES = "scenarios"
+# 0.17.0 (J9b) : écrans des cabines, dispositions et configurations enregistrées par le configurateur du poste
+# instructeur (pytheas.serveur.cabines).
+DOSSIER_CABINES = "cabines"

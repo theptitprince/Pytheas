@@ -5,7 +5,7 @@
 
 **La physique d'abord : un navire qui répond comme le vrai, puis la passerelle autour.**
 
-![Version](https://img.shields.io/badge/version-0.16.0-2ea44f)
+![Version](https://img.shields.io/badge/version-0.17.0-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DDL-013243?logo=numpy&logoColor=white)
@@ -39,7 +39,7 @@ passerelle et transmettent les commandes, sur un ou plusieurs écrans, sur un ou
 
 Principe technique : **Python calcule, Godot affiche.** Tout passe par le réseau, même sur un seul PC.
 
-Version actuelle : 0.16.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
+Version actuelle : 0.17.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
 
 | Passerelle 3D de l'E-Flexer, force 3, ferry et pétrolier en vue | Force 7, ciel couvert et pluie |
 |---|---|
@@ -104,7 +104,8 @@ Première zone prévue : Calais. Navire de validation : KVLCC2. Premier navire j
 | **J8 Navires réalistes et vue 3D améliorée** | Navires générés à l'échelle de leur description (coque à formes réelles, superstructures, cheminées, mâts, apparaux, fenêtres) : E-Flexer, KVLCC2, ferry de 100 m, aux couleurs de livrées sans nom ni logo ; feux de navigation des navires en 3D (secteurs, portée, feu de manœuvre avec le sifflet) ; trois niveaux de rendu (compatibilité par défaut, standard, élevé) ; mer refaite, sillage, ciel à nuages, lune et étoiles ; relief, quais, bâtiments et amers détaillés ; balisage AISM à taille réelle ; jumelles ; mini-carte déplaçable ; timonerie meublée | **livré (0.15.0)**, à valider |
 | Retouches de J7 et J8 | Ferry classe E-Flexer refait d'après la classe réelle (ailerons fermés), noms et logos retirés des navires, marques de jour en 3D, cohérence des modèles revue pièce par pièce ; eau par spectre selon le vent et le courant (océan FFT aux niveaux standard et élevé), moutons, écume, couleur selon le temps, pluie ; conning en synoptique (boutons lumineux sans texte, alarmes par onglet), onglet Feux refait, pilote automatique, propulseurs d'étrave au choix (en mode manœuvre seulement sur l'E-Flexer), safrans couplés ou découplés, sondeur avant et arrière ; ECDIS provisoire (carte 2D du navire propre) ; points de vue au bordé des plages de manœuvre ; réglages de rendu dans la cabine ; adresse du serveur au poste instructeur | **livré (0.15.1)**, à valider |
 | **J9a Instruments et commandes séparés de la vue** | Deux flux du serveur : « monde » pour les vues, « instruments » (commandes, alarmes) et NMEA 0183 au format IEC 61162-450 (mesures des seuls instruments en service, AIS) pour les fenêtres d'instruments, qui ne reçoivent jamais la vérité ; deux applications, **Phileas Vue** (3D, plein écran ; rôle vue + conning sur un écran) et **Phileas Instruments** (conning, onglets, instruments, ECDIS provisoire, sans 3D) ; nouveaux instruments GPS, loch Doppler, anémomètre, gyrocompas, compas magnétique (déclinaison et déviation), clinomètre, transpondeur AIS, chacun avec son interrupteur, dans le langage d'OpenBridge ; instruments en service par navire ; poste aux commandes et prise de commande ; déroulé en quatre temps (chargement, lancement en pause, déclenchement, en direct) ; heure d'éclairage réglable à chaud ; pilote sur gyro ou compas, consigne au dixième, loi revue ; ECDIS provisoire par OpenCPN sur cartes S-57 de la zone d'essai | **livré (0.16.0)**, à valider |
-| J9b et au-delà | Dans l'ordre : J9b éditeur de cabine, panoramique, configurations enregistrées, Android ; J10 navires PNJ ; J11 Calais schématique ; J12 environnement (marée, courants, rafales, effet de berge, affichage façon Windy) ; J13 houle, tangage et pilonnement ; J14 mouillage ; J15 amarrage ; J16 capteurs ; J17 rejeu complet ; J18 Calais réel et ECDIS ; J19 vue 3D de Calais ; J20 radar ; J21 trafic ; J22 station instructeur complète ; J23 bibliothèques ; J24 évaluation ; J25 joysticks | à venir |
+| **J9b Cabine dessinée, panoramique, Android** | Phileas lancé sur chaque écran de la cabine s'annonce et affiche son grand numéro ; au poste instructeur, onglet Cabines : plan de la cabine vu de dessus, écrans placés, nommés, rôles et onglets au choix, bascule en simulation ; configurations enregistrées par cabine et type de navire (export, import) ; écrans reconnus d'une séance à l'autre ; vue panoramique raccordée (azimut et champ déduits de la place de l'écran, regards et jumelles liés) ; onglets libres (Conduite seule, ou n'importe quels onglets) ; commandes redessinées dans le langage d'OpenBridge ; Phileas Instruments sur Android (tablette, téléphone) | **livré (0.17.0)**, à valider |
+| J10 et au-delà | Dans l'ordre : J10 navires PNJ ; J11 Calais schématique ; J12 environnement (marée, courants, rafales, effet de berge, affichage façon Windy) ; J13 houle, tangage et pilonnement ; J14 mouillage ; J15 amarrage ; J16 capteurs ; J17 rejeu complet ; J18 Calais réel et ECDIS ; J19 vue 3D de Calais ; J20 radar ; J21 trafic ; J22 station instructeur complète ; J23 bibliothèques ; J24 évaluation ; J25 joysticks | à venir |
 
 Chaque jalon livre une version utilisable et testée ; la physique est validée par des essais chiffrés
 avant toute évolution de l'affichage.
@@ -204,7 +205,7 @@ utilisables partout). La tout-en-un reste un outil d'essai, signalé. Chaque él
 `dist\Phileas`, sur ce PC ou un autre). Sans option, un écran d'accueil demande l'adresse du serveur (127.0.0.1 sur le même PC) et son port, puis le
 **navire** (parmi ceux que l'instructeur a attribués aux cabines) et le **rôle de la fenêtre** : **tout-en-un**
 (carte, conning, commandes, passerelle 3D par F3 ; barre des onglets en tête du panneau, onglets ouverts sur la
-carte), **conning** (conning à onglets : Conduite, Sondeur, Feux, Signaux, Vue ; il conduit), **vue 3D** (passerelle
+carte), **conduite** (onglet Conduite seul ; il conduit), **conning** (conning complet : tous les onglets ; il conduit), **vue 3D** (passerelle
 seule, pilotée par l'onglet Vue ; niveau de rendu par le bouton Réglages du bandeau), **ECDIS** (provisoire : carte
 2D du navire propre seul, panneau de manœuvre et répétiteur d'anémomètre, en attendant le vrai ECDIS en J18),
 **sondeur**, **feux**, **signaux**, **pilote**, **vue** (un onglet chacun), ou plusieurs de ces onglets dans une
@@ -218,6 +219,26 @@ Phileas-Instruments.exe -- --serveur 192.168.1.10 --navire eflexer --role connin
 Phileas-Instruments.exe -- --serveur 192.168.1.10 --navire eflexer --role gps,loch,anemometre
 godot --path phileas -- --navire eflexer --role conning      (développement)
 ```
+
+**Écrans de cabine et configurateur** (0.17.0) — sur chaque écran de la cabine, lancer Phileas Vue (écran de vue) ou
+Phileas Instruments (conduite, instruments), puis « Écran de cabine » à l'écran d'accueil (ou
+`--configuration --ecran N`) : la fenêtre passe en plein écran sur son écran et affiche un **grand numéro**. Au poste
+instructeur, onglet **Cabines** : l'instructeur place chaque écran sur le plan de la cabine vu de dessus (œil de
+l'officier, distance, orientation, taille), lui donne un nom (« vue centre », « conning »…) et ses rôles (vue 3D, vue
++ conning, ou onglets au choix), coche les instruments en service, puis **bascule** la cabine en simulation : chaque
+fenêtre prend sa place d'elle-même ; les écrans de vue forment un **panoramique** raccordé (azimut et champ déduits de
+leur place, regards et jumelles liés). Un clic sur un écran du plan fait clignoter son numéro sur le vrai écran. La
+configuration est gardée par le serveur (`enregistrements/cabines`), enregistrable par cabine et type de navire,
+exportable : à la séance suivante, chaque écran reconnu (nom du PC, écran, résolution ; jamais l'adresse IP) reprend
+sa place. Un écran absent ne bloque rien (avertissement par cabine, en rouge sans écran de conduite).
+
+**Installer une cabine sur plusieurs PC** : (1) copier le dossier `dist\Phileas` sur chaque PC de la cabine ; (2)
+pare-feu de Windows : autoriser Phileas, et Pytheas sur le PC du serveur, sur les **réseaux privés** (le réseau de la
+cabine doit être « privé ») ; (3) l'adresse du serveur est affichée au poste instructeur (« Cabines : 192.168.x.y —
+port N ») ; (4) démarrage automatique **proposé, pas installé** : adapter `ecran_cabine.bat` (une ligne par écran du
+PC) et en déposer un raccourci dans `shell:startup` ; un PC de vue n'a alors besoin ni de clavier ni de souris ; (5) si
+le serveur n'est pas là, chaque fenêtre attend et se reconnecte d'elle-même. Tablettes et téléphones Android :
+Phileas Instruments seulement, notice `installation/NOTICE_ANDROID.md`.
 
 **ECDIS provisoire par OpenCPN** (0.16.0) : le serveur émet le NMEA de chaque cabine vers son adresse (section `[nmea]`
 de `config_locale.toml`, port 10110 + n − 1 pour la cabine n) ; OpenCPN 5.14.2 (installé à part, https://opencpn.org)

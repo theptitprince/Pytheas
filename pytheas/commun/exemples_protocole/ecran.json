@@ -1,0 +1,18 @@
+{
+  "description": "0.17.0 : annonce d'un écran (fenêtre de Phileas Vue sur l'écran 1 du gros PC)",
+  "trame": "{\"type\":\"ecran\",\"id\":70,\"appareil\":\"3f2a1c9e5b7d40a1\",\"poste\":\"GROS-PC\",\"ecran\":1,\"largeur\":1920,\"hauteur\":1080,\"largeur_mm\":597.0,\"hauteur_mm\":336.0,\"application\":\"vue\",\"plateforme\":\"windows\",\"libre\":false}",
+  "lu": {
+    "appareil": "3f2a1c9e5b7d40a1",
+    "application": "vue",
+    "ecran": 1.0,
+    "hauteur": 1080.0,
+    "hauteur_mm": 336.0,
+    "id": 70.0,
+    "largeur": 1920.0,
+    "largeur_mm": 597.0,
+    "libre": false,
+    "plateforme": "windows",
+    "poste": "GROS-PC",
+    "type": "ecran"
+  }
+}

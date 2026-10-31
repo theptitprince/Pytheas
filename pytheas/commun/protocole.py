@@ -151,6 +151,26 @@ INSTRUMENTS_FLUX = "instruments"
 TYPES_CLIENT_TCP = (*TYPES_CLIENT_TCP, COMMANDE, AFFICHEUR, AIS, ECLAIRAGE)
 TYPES_INSTRUCTEUR = (SIMULATION, ENVIRONNEMENT, PREPARATION, EXERCICE, LIBERER, SCENARIO, ARRET_SERVEUR, DEPLACER,
                      ECLAIRAGE)
+# 0.17.0 (J9b) : écrans de cabine et configurateur du poste instructeur. Chaque fenêtre de Phileas s'annonce comme un
+# écran (message ecran : PC, appareil, numéro d'écran, résolution, taille, application) ; le serveur lui donne son
+# identifiant stable et son grand numéro, et lui envoie son affectation (affectation : mode configuration ou simulation,
+# cabine, place, navire, rôles, vue) ; le poste instructeur dispose les écrans de chaque cabine sur un plan vu de dessus
+# (configurateur) et reçoit l'état des écrans et des cabines (cabines).
+ECRAN = "ecran"
+AFFECTATION = "affectation"
+CONFIGURATEUR = "configurateur"
+CABINES = "cabines"
+TYPES_CLIENT_TCP = (*TYPES_CLIENT_TCP, ECRAN, CONFIGURATEUR)
+TYPES_SERVEUR_TCP = (*TYPES_SERVEUR_TCP, AFFECTATION, CABINES)
+TYPES_INSTRUCTEUR = (*TYPES_INSTRUCTEUR, CONFIGURATEUR)
+MODE_CONFIGURATION = "configuration"
+MODE_SIMULATION = "simulation"
+MODES_ECRAN = (MODE_CONFIGURATION, MODE_SIMULATION)
+ACTIONS_CONFIGURATEUR = ("disposer", "basculer", "identifier", "enregistrer", "charger", "supprimer", "renommer",
+                         "exporter", "importer")
+APPLICATIONS_ECRAN = ("vue", "instruments", "")
+PLACES_MAX = 16                   # places (écrans) d'une cabine
+BAS_ECRAN_DEFAUT = 0.75           # m : bord bas d'un écran au-dessus du plancher (ESTIME : écran posé sur un bureau)
 # 0.15.2 : vitesse fond d'un navire déplacé par l'instructeur, de 0 à VITESSE_DEPLACEMENT_MAX (m/s, 30 nœuds : la
 # borne des vitesses de départ de la préparation).
 VITESSE_DEPLACEMENT_MAX = 30.0 * 1852.0 / 3600.0
@@ -194,16 +214,25 @@ FENETRES_INSTRUMENTS = (INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_MAGNETIQUE, 
 # (ITU-R M.1371-5, message 1 : 15 = non défini).
 SOURCES_CAP = ("gyro", "magnetique")
 STATUT_AIS_MAX = 15
+# 0.17.0 (J9b, demande d'ETDEL : « je ne vois pas pourquoi le conning oblige à avoir tous les onglets ») : chaque onglet
+# est un rôle, regroupable librement : conduite (instruments de conduite et commandes : elle conduit), mouillage et
+# amarrage (à venir) ; conning reste le conning complet (tous les onglets). Écran en configuration (affiche son grand
+# numéro, n'affiche rien du monde).
+FENETRE_CONDUITE = "conduite"
+FENETRE_MOUILLAGE = "mouillage"
+FENETRE_AMARRAGE = "amarrage"
+FENETRE_ECRAN = "ecran"
 FENETRES = (FENETRE_TOUT_EN_UN, "ecdis", FENETRE_CONNING, FENETRE_VUE3D, "radar", FENETRE_SONDEUR, FENETRE_FEUX,
-            FENETRE_SIGNAUX, FENETRE_VUE, FENETRE_PILOTE, FENETRE_VUE_CONNING, *FENETRES_INSTRUMENTS)
+            FENETRE_SIGNAUX, FENETRE_VUE, FENETRE_PILOTE, FENETRE_VUE_CONNING, *FENETRES_INSTRUMENTS,
+            FENETRE_CONDUITE, FENETRE_MOUILLAGE, FENETRE_AMARRAGE, FENETRE_ECRAN)
 FENETRE_DEFAUT = FENETRE_TOUT_EN_UN
 FENETRES_ONGLETS = (FENETRE_CONNING, FENETRE_SONDEUR, FENETRE_FEUX, FENETRE_SIGNAUX, FENETRE_VUE, FENETRE_PILOTE,
-                    *FENETRES_INSTRUMENTS)
+                    *FENETRES_INSTRUMENTS, FENETRE_CONDUITE, FENETRE_MOUILLAGE, FENETRE_AMARRAGE)
 SEPARATEUR_FENETRES = ","
 # 0.13.2 (décision d'ETDEL) : seules ces fenêtres donnent des ordres ; les autres (vue 3D, ECDIS, radar, sondeur) ne
 # font qu'afficher. Une fenêtre tout-en-un suit seule son navire (exclusive). 0.16.0 : vue_conning aussi ; un seul
 # poste aux commandes par navire (message commande), les autres fenêtres de conduite sont spectatrices.
-FENETRES_CONDUITE = (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING)
+FENETRES_CONDUITE = (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING, FENETRE_CONDUITE)
 # J7 : fenêtres admises pour chaque organe (le serveur refuse les autres : erreur).
 FENETRES_FEUX = (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_FEUX, FENETRE_VUE_CONNING)
 FENETRES_SIGNAUX = (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_SIGNAUX, FENETRE_VUE_CONNING)
@@ -1077,13 +1106,62 @@ _FENETRE_SALLE = _objet({"id": (_chaine, _OBLIGATOIRE), "navire": (_chaine, ""),
                          "fenetre": (_chaine, ""), "poste": (_chaine, ""), "numero": (_entier, 1.0),
                          "adresse": (_chaine, ""), "commande": (_booleen, False)})
 
+# 0.17.0 (J9b) : écrans de cabine et configurateur. Vue d'un écran (calculée par le serveur depuis la cabine dessinée) :
+# azimut de sa normale vu de l'œil (rad, > 0 sur tribord) ; bords gauche, droit, bas, haut de l'écran en projection
+# décentrée sur son plan, à distance unité de l'œil (tangentes, sans dimension ; gauche < droite, bas < haut).
+def _vue_ecran_ordonnee(lus: dict[str, Any], lieu: str) -> None:
+    if not (lus["gauche"] < lus["droite"] and lus["bas"] < lus["haut"]):
+        raise _defaut(lieu, "bords attendus dans l'ordre : gauche < droite, bas < haut")
+
+
+_VUE_ECRAN = _objet({cle: (_nombre, _OBLIGATOIRE) for cle in ("azimut", "gauche", "droite", "bas", "haut")},
+                    _vue_ecran_ordonnee)
+# Place d'une cabine (écran sur le plan vu de dessus, repère de la cabine : x vers tribord, y vers l'avant, m) : nom
+# lisible, écran qui l'occupe ("" : place libre), rôles de la fenêtre ("" : aucun), centre, orientation (direction du
+# regard de l'officier vers l'écran, rad, > 0 sur tribord), taille de l'image (m), bord bas au-dessus du plancher (m) ;
+# vue calculée par le serveur pour un écran de vue (ignorée à l'entrée).
+_PLACE = _objet({
+    "nom": (_chaine, ""), "ident": (_chaine, ""), "roles": (_chaine, ""),
+    "x": (_nombre, _OBLIGATOIRE), "y": (_nombre, _OBLIGATOIRE), "orientation": (_nombre, 0.0),
+    "largeur": (_nombre_positif, _OBLIGATOIRE), "hauteur": (_nombre_positif, _OBLIGATOIRE),
+    "bas": (_nombre, BAS_ECRAN_DEFAUT), "vue": (_ou_null(_VUE_ECRAN), None),
+})
+# Disposition d'une cabine : œil de l'officier (m, hauteur au-dessus du plancher), places, instruments en service de
+# la configuration, type de navire et nom de la configuration enregistrée dont elle vient ("" : aucune).
+_DISPOSITION = _objet({
+    "oeil": (_objet({"x": (_nombre, 0.0), "y": (_nombre, 0.0), "hauteur": (_nombre_positif, _OBLIGATOIRE)}),
+             _OBLIGATOIRE),
+    "places": (_tableau(_PLACE), []),
+    "instruments": (_tableau(_chaine), list(INSTRUMENTS)),
+    "type_navire": (_chaine, ""),
+    "nom": (_chaine, ""),
+})
+_ECRAN_ETAT = _objet({
+    "ident": (_chaine_non_vide, _OBLIGATOIRE), "numero": (_entier, _OBLIGATOIRE), "poste": (_chaine, ""),
+    "ecran": (_entier, 0.0), "largeur": (_entier, 0.0), "hauteur": (_entier, 0.0),
+    "largeur_mm": (_nombre_non_negatif, 0.0), "hauteur_mm": (_nombre_non_negatif, 0.0),
+    "application": (_chaine, ""), "plateforme": (_chaine, ""), "present": (_booleen, False),
+    "libre": (_booleen, False), "adresse": (_chaine, ""), "fenetre_id": (_chaine, ""),
+    "cabine": (_chaine, ""), "place": (_chaine, ""), "mode": (_chaine, MODE_CONFIGURATION),
+})
+_CABINE_ETAT = _objet({
+    "cabine": (_chaine_non_vide, _OBLIGATOIRE), "navire": (_chaine, ""), "type_navire": (_chaine, ""),
+    "disposition": (_DISPOSITION, _OBLIGATOIRE), "absents": (_tableau(_chaine), []),
+    "conduite": (_booleen, False),
+})
+_ENREGISTREE = _objet({"nom": (_chaine_non_vide, _OBLIGATOIRE), "cabine": (_chaine, ""),
+                       "type_navire": (_chaine, ""), "places": (_entier, 0.0), "exemple": (_booleen, False)})
+
+
 # Schéma de chaque type de message (hors "type") et contraintes entre ses champs.
 _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, Any], str], None] | None]] = {
     BONJOUR: ({"protocole": (_protocole, _OBLIGATOIRE), "client": (_chaine, ""), "version": (_chaine, ""),
                "role": (_chaine, ROLE_CABINE), "cle": (_CHAINE_OU_NULL, None), "navire": (_CHAINE_OU_NULL, None),
                "fenetre": (_chaine, FENETRE_DEFAUT),
                # 0.16.0 : identité de la fenêtre : nom du PC qui la porte, numéro de la fenêtre sur ce PC.
-               "poste": (_chaine, ""), "numero": (_entier, 1.0)}, None),
+               "poste": (_chaine, ""), "numero": (_entier, 1.0),
+               # 0.17.0 : vue panoramique liée aux autres vues du navire (regard et jumelles relayés entre elles).
+               "vue_liee": (_booleen, False)}, None),
     # 0.13.2 : fenetre (null : inchangée) : rôle de la fenêtre choisi après le bonjour (écran d'accueil de Phileas).
     CABINE: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "fenetre": (_CHAINE_OU_NULL, None)}, None),
     PREPARATION: ({"id": _ID, "preparation": (_PREPARATION_CLIENT, _OBLIGATOIRE)}, None),
@@ -1122,6 +1200,23 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
     ECLAIRAGE: ({"id": _ID, "heure": (_CHAINE_OU_NULL, None),
                  "transition": (_nombre_non_negatif, TRANSITION_ECLAIRAGE_DEFAUT)}, None),
     ETAT_PILOTE: ({"navire": (_chaine_non_vide, _OBLIGATOIRE), "pilote": (_PILOTE, _OBLIGATOIRE)}, None),
+    # 0.17.0 (J9b) : annonce d'un écran (fenêtre de Phileas) ; affectation de l'écran par le serveur ; actions du
+    # configurateur du poste instructeur ; état des écrans et des cabines, au poste instructeur.
+    ECRAN: ({"id": _ID, "appareil": (_chaine, ""), "poste": (_chaine_non_vide, _OBLIGATOIRE), "ecran": (_entier, 0.0),
+             "largeur": (_entier, _OBLIGATOIRE), "hauteur": (_entier, _OBLIGATOIRE),
+             "largeur_mm": (_nombre_non_negatif, 0.0), "hauteur_mm": (_nombre_non_negatif, 0.0),
+             "application": (_chaine, ""), "plateforme": (_chaine, ""), "libre": (_booleen, False)}, None),
+    AFFECTATION: ({"ident": (_chaine_non_vide, _OBLIGATOIRE), "numero": (_entier, _OBLIGATOIRE),
+                   "mode": (_chaine, _OBLIGATOIRE), "nom": (_chaine, ""), "cabine": (_chaine, ""),
+                   "navire": (_chaine, ""), "roles": (_chaine, ""), "vue": (_ou_null(_VUE_ECRAN), None),
+                   "panorama": (_tableau(_VUE_ECRAN), []), "clignoter": (_booleen, False)}, None),
+    CONFIGURATEUR: ({"id": _ID, "action": (_chaine, _OBLIGATOIRE), "cabine": (_chaine, ""), "ident": (_chaine, ""),
+                     "mode": (_chaine, ""), "nom": (_chaine, ""), "nouveau_nom": (_chaine, ""),
+                     "archive": (_chaine, ""), "remplacer": (_booleen, False),
+                     "disposition": (_ou_null(_DISPOSITION), None)}, None),
+    CABINES: ({"ecrans": (_tableau(_ECRAN_ETAT), []), "cabines": (_tableau(_CABINE_ETAT), []),
+               "enregistrees": (_tableau(_ENREGISTREE), []), "archives": (_tableau(_chaine), []),
+               "archive": (_chaine, "")}, None),
     # 0.15.2 : acquittement d'une alarme du navire (fenêtre de cabine) ; état des acquittements du navire (serveur, à
     # toutes ses fenêtres).
     ACQUITTER: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "alarme": (lire_code_alarme, _OBLIGATOIRE)},

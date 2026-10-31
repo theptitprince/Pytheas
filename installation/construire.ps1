@@ -1,7 +1,7 @@
 ﻿# ETDEL © 2026 — construction en deux dossiers : dist\Pytheas (serveur, instructeur) et dist\Phileas (cabines)
 #
 # Lancé par construire.bat (double-clic), ou directement, depuis n'importe quel dossier :
-#   powershell -NoProfile -ExecutionPolicy Bypass -File installation\construire.ps1 [-SansFiches]
+#   powershell -NoProfile -ExecutionPolicy Bypass -File installation\construire.ps1 [-SansFiches] [-SansAndroid]
 #
 # Résultat en deux dossiers (ignorés par git), chacun autonome et copiable tel quel sur un autre PC (J6a, demande
 # d'ETDEL du 28/10/2026) :
@@ -25,6 +25,11 @@
 #                                Les deux : écran d'accueil (adresse du serveur, navire, rôle de la fenêtre) ou options
 #                                --serveur, --navire, --role, --poste, --numero
 #   LISEZMOI.txt                 lancement et options des cabines
+#   ecran_cabine.bat             (0.17.0) modèle : une fenêtre Phileas par écran du PC, en écran de cabine
+# dist\Phileas-Android\ (0.17.0, J9b, facultatif) : Phileas Instruments pour tablette et téléphone Android (jamais la
+# vue du monde sur Android, consigne d'ETDEL) :
+#   Phileas-Instruments.apk      APK de débogage signé avec la clé de débogage de Godot (préréglage « Phileas Android »)
+#   NOTICE_ANDROID.md            installation sur l'appareil, première connexion, mise à jour
 # 0.16.0 : plus de Phileas.exe (la cabine d'essai du lanceur, --cabine, est la tout-en-un de Phileas-Vue.exe) ; un
 # Phileas.exe d'une construction antérieure disparaît avec l'ancien dossier dist\Phileas.
 # Les deux exportations Godot demandent ses modèles d'export de la même version ; sans eux, seul dist\Pytheas\ est
@@ -54,12 +59,22 @@
 #      continue en silence (vérifié sur Godot 4.7.2 avec une erreur volontaire, revue de la fin de J1b). Toujours
 #      sans console (préréglage : debug/export_console_wrapper=0).
 #      Sans Godot ou sans ses modèles d'export, les cabines ne sont pas construites et le bilan dit comment y remédier.
+#   5 bis. (0.17.0, J9b, facultatif ; -SansAndroid pour s'en passer) APK Android de Phileas Instruments, seulement si
+#      le modèle d'export Android de la même version de Godot (android_debug.apk), un JDK 17 (bin\java.exe), un SDK
+#      Android (build-tools\<version>\apksigner.bat) et la clé de débogage sont trouvés : réglages de l'éditeur de Godot
+#      (%APPDATA%\Godot\editor_settings-<X.Y>.tres : export/android/java_sdk_path, android_sdk_path, debug_keystore),
+#      sinon variables d'environnement JAVA_HOME, ANDROID_HOME ou ANDROID_SDK_ROOT, GODOT_ANDROID_KEYSTORE_DEBUG_PATH
+#      (clé par défaut : %APPDATA%\Godot\keystores\debug.keystore). Godot lit ses réglages, et à défaut ces
+#      variables. Puis godot --headless --path phileas --export-debug "Phileas Android"
+#      dist\Phileas-Android\Phileas-Instruments.apk (dist\Phileas-Android\ vidé avant), et la notice à côté. Outil
+#      manquant : l'étape est sautée, le bilan dit ce qui manque et la construction continue, sans échec.
 #
 # Code de sortie : 0 si Pytheas.exe est construit, les fiches produites (sauf -SansFiches) et que les deux cabines le
-# sont aussi, ou que leur absence est expliquée (Godot ou modèles d'export absents) ; 1 en cas d'échec.
+# sont aussi, ou que leur absence est expliquée (Godot ou modèles d'export absents), de même pour l'APK Android (sauf
+# -SansAndroid ; outils Android absents : expliqué, pas d'échec) ; 1 en cas d'échec.
 # Fichier en UTF-8 avec BOM : Windows PowerShell 5.1 lirait sinon mal les accents.
 
-param([switch]$SansFiches)
+param([switch]$SansFiches, [switch]$SansAndroid)
 
 $ErrorActionPreference = 'Stop'
 
@@ -74,6 +89,8 @@ $sortiePhileas = Join-Path $dist 'Phileas'
 $phileasExe = Join-Path $sortiePhileas 'Phileas-Vue.exe'
 $instrumentsExe = Join-Path $sortiePhileas 'Phileas-Instruments.exe'
 $instructeurExe = Join-Path $sortie 'Pytheas-Instructeur.exe'
+$sortieAndroid = Join-Path $dist 'Phileas-Android'
+$apk = Join-Path $sortieAndroid 'Phileas-Instruments.apk'
 $entree = Join-Path $PSScriptRoot 'pytheas_exe.py'
 $modelePreset = Join-Path $PSScriptRoot 'export_presets.modele.cfg'
 $aideDependances = 'installation\installer_dependances.bat'
@@ -81,6 +98,8 @@ $aideModeles = 'installation\installer_godot.bat modeles'
 # Modèle d'export Windows de débogage (voir l'en-tête : erreurs de script signalées), dans le dossier des modèles de
 # la version de Godot utilisée.
 $modeleWindows = 'windows_debug_x86_64.exe'
+# 0.17.0 (J9b) : modèle d'export Android de débogage (APK signé par la clé de débogage), même dossier.
+$modeleAndroid = 'android_debug.apk'
 
 function Executer([string]$programme, [string[]]$arguments) {
     # Lance un programme, affiche sa sortie et rend son code de sortie. ErrorActionPreference passe à Continue le
@@ -111,13 +130,13 @@ function LireLigne([string]$programme, [string[]]$arguments) {
 }
 
 function CopierBibliotheque {
-    # Copie navires\, scenarios\ et le zone.toml de chaque zone (jamais paquet\, données tierces non publiées),
+    # Copie navires\, scenarios\, cabines\ (0.17.0) et le zone.toml de chaque zone (jamais paquet\, données tierces non publiées),
     # et le modèle de configuration locale. Rend le résumé de ce qui a été copié.
     $source = Join-Path $racine 'bibliotheque'
     $cible = Join-Path $sortie 'bibliotheque'
     if (Test-Path -LiteralPath $cible) { Remove-Item -LiteralPath $cible -Recurse -Force }
     New-Item -ItemType Directory -Force -Path $cible | Out-Null
-    foreach ($dossier in 'navires', 'scenarios') {
+    foreach ($dossier in 'navires', 'scenarios', 'cabines') {   # 0.17.0 : cabines\, exemples de configurations
         $origine = Join-Path $source $dossier
         if (-not (Test-Path -LiteralPath $origine -PathType Container)) {
             throw "Bibliothèque incomplète : dossier $origine absent."
@@ -154,7 +173,7 @@ function ExporterGodot([string]$godot, [string]$preset, [string]$cible) {
     $code = Executer $godot @('--headless', '--path', $phileas, '--export-debug', $preset, $cible)
     if ($code -ne 0 -or -not (Test-Path -LiteralPath $cible -PathType Leaf)) {
         # Un export raté peut laisser un exécutable incomplet, et les données en cours d'intégration (.tmp).
-        foreach ($extension in '.exe', '.pck', '.tmp') {
+        foreach ($extension in '.exe', '.pck', '.tmp', '.apk', '.apk.idsig') {
             Remove-Item -LiteralPath ([IO.Path]::ChangeExtension($cible, $extension)) -Force -ErrorAction SilentlyContinue
         }
         return "échec de l'export « $preset » par Godot (code $code) : voir les messages ci-dessus."
@@ -162,11 +181,99 @@ function ExporterGodot([string]$godot, [string]$preset, [string]$cible) {
     return $null
 }
 
+function LireReglageEditeur([string]$fichier, [string]$cle) {
+    # Valeur d'un réglage de l'éditeur de Godot (ligne « cle = "valeur" » de editor_settings-X.Y.tres) ; $null si le
+    # fichier ou le réglage manque, ou s'il est vide.
+    if (-not (Test-Path -LiteralPath $fichier -PathType Leaf)) { return $null }
+    $motif = '^\s*' + [regex]::Escape($cle) + '\s*=\s*"(.*)"\s*$'
+    foreach ($ligne in [IO.File]::ReadAllLines($fichier)) {
+        if ($ligne -match $motif -and $Matches[1]) { return $Matches[1] }
+    }
+    return $null
+}
+
+function TrouverOutil([object[]]$candidats, [string]$controle) {
+    # Premier candidat (paire chemin, origine) dont le dossier contient $controle (motif de Test-Path admis) ;
+    # @{ Chemin ; Origine }, ou $null si aucun.
+    foreach ($candidat in $candidats) {
+        $chemin = $candidat[0]
+        if ($chemin -and (Test-Path -Path (Join-Path $chemin $controle))) {
+            return @{ Chemin = $chemin; Origine = $candidat[1] }
+        }
+    }
+    return $null
+}
+
+function ExporterAndroid([string]$godot, [string]$versionModeles) {
+    # 0.17.0 (J9b, facultatif) : Phileas-Instruments.apk dans dist\Phileas-Android, si le modèle d'export Android, le
+    # JDK, le SDK et la clé de débogage sont trouvés (en-tête, étape 5 bis). Rend @{ Etat = texte du bilan ;
+    # Echec = $true si l'export a été tenté et a échoué }. Outil manquant : pas d'échec, l'état dit ce qui manque.
+    $modeles = Join-Path $env:APPDATA "Godot\export_templates\$versionModeles"
+    $branche = (($versionModeles -split '\.')[0..1]) -join '.'
+    $reglages = Join-Path $env:APPDATA "Godot\editor_settings-$branche.tres"
+    $manque = @()
+    if (-not (Test-Path -LiteralPath (Join-Path $modeles $modeleAndroid) -PathType Leaf)) {
+        $manque += "modèle d'export Android de Godot $versionModeles ($modeles\$modeleAndroid ; $aideModeles)"
+    }
+    $jdk = TrouverOutil @(
+        @((LireReglageEditeur $reglages 'export/android/java_sdk_path'), "réglages de l'éditeur"),
+        @($env:JAVA_HOME, 'JAVA_HOME')) 'bin\java.exe'
+    if (-not $jdk) { $manque += "JDK 17 (export/android/java_sdk_path des réglages de l'éditeur, ou JAVA_HOME)" }
+    $sdk = TrouverOutil @(
+        @((LireReglageEditeur $reglages 'export/android/android_sdk_path'), "réglages de l'éditeur"),
+        @($env:ANDROID_HOME, 'ANDROID_HOME'), @($env:ANDROID_SDK_ROOT, 'ANDROID_SDK_ROOT')) 'build-tools\*\apksigner.bat'
+    if (-not $sdk) {
+        $manque += "SDK Android avec ses build-tools (export/android/android_sdk_path des réglages de l'éditeur, ou ANDROID_HOME)"
+    }
+    # Clé de débogage : celle des réglages de l'éditeur, sinon GODOT_ANDROID_KEYSTORE_DEBUG_PATH, sinon celle que
+    # l'éditeur de Godot range dans %APPDATA%\Godot\keystores (donnée alors à Godot par les variables qu'il lit).
+    $cle = LireReglageEditeur $reglages 'export/android/debug_keystore'
+    $cleParDefaut = $null
+    if (-not $cle -and $env:GODOT_ANDROID_KEYSTORE_DEBUG_PATH) { $cle = $env:GODOT_ANDROID_KEYSTORE_DEBUG_PATH }
+    if (-not $cle) {
+        $cle = Join-Path $env:APPDATA 'Godot\keystores\debug.keystore'
+        $cleParDefaut = $cle
+    }
+    if (-not (Test-Path -LiteralPath $cle -PathType Leaf)) {
+        $manque += "clé de débogage ($cle ; installation\NOTICE_ANDROID.md, construction de l'APK)"
+    }
+    if ($manque.Count -gt 0) {
+        return @{ Echec = $false; Etat = "non construit (facultatif) : manque " + ($manque -join ' ; ') + '.' }
+    }
+    Write-Host "JDK : $($jdk.Chemin) ($($jdk.Origine)) ; SDK Android : $($sdk.Chemin) ($($sdk.Origine)) ; clé : $cle"
+
+    if (Test-Path -LiteralPath $sortieAndroid) { Remove-Item -LiteralPath $sortieAndroid -Recurse -Force }
+    New-Item -ItemType Directory -Force -Path $sortieAndroid | Out-Null
+    # Godot prend ses réglages d'éditeur, sinon ces variables (posées le temps de l'export seulement).
+    $variables = @{ JAVA_HOME = $jdk.Chemin; ANDROID_HOME = $sdk.Chemin }
+    if ($cleParDefaut) {
+        $variables['GODOT_ANDROID_KEYSTORE_DEBUG_PATH'] = $cleParDefaut
+        $variables['GODOT_ANDROID_KEYSTORE_DEBUG_USER'] = 'androiddebugkey'
+        $variables['GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD'] = 'android'
+    }
+    $precedentes = @{}
+    foreach ($nom in $variables.Keys) {
+        $precedentes[$nom] = [Environment]::GetEnvironmentVariable($nom, 'Process')
+        [Environment]::SetEnvironmentVariable($nom, $variables[$nom], 'Process')
+    }
+    try {
+        $motif = ExporterGodot $godot 'Phileas Android' $apk
+    } finally {
+        foreach ($nom in $precedentes.Keys) { [Environment]::SetEnvironmentVariable($nom, $precedentes[$nom], 'Process') }
+    }
+    if ($motif) { return @{ Echec = $true; Etat = "Phileas Android : $motif" } }
+    # Signature v4 à part (.idsig) : inutile pour installer l'APK à la main.
+    Remove-Item -LiteralPath "$apk.idsig" -Force -ErrorAction SilentlyContinue
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'NOTICE_ANDROID.md') -Destination $sortieAndroid -Force
+    $taille = [math]::Round((Get-Item -LiteralPath $apk).Length / 1MB, 1)
+    return @{ Echec = $false; Etat = "construit : $apk ($taille Mo)" }
+}
+
 function ExporterPhileas {
     # Exporte Pytheas-Instructeur.exe (dist\Pytheas), Phileas-Vue.exe et Phileas-Instruments.exe (dist\Phileas). Rend
     # @{ Etat = texte du bilan ;
-    # Echec = $true si l'export a été tenté et a échoué }. Godot ou modèles d'export absents : pas d'échec, l'état dit
-    # comment y remédier.
+    # Echec = $true si l'export a été tenté et a échoué ; Android = bilan de l'APK (0.17.0) }. Godot ou modèles
+    # d'export absents : pas d'échec, l'état dit comment y remédier.
     Write-Host "Recherche de Godot, comme le lanceur..."
     $godot = LireLigne $python @('-c', 'from pytheas.lanceur import afficher_godot; raise SystemExit(afficher_godot())')
     if (-not $godot) {
@@ -208,7 +315,16 @@ function ExporterPhileas {
     $motif = ExporterGodot $godot 'Phileas Instruments' $instrumentsExe
     if ($motif) { return @{ Echec = $true; Etat = "Phileas Instruments : $motif" } }
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'LISEZMOI_PHILEAS.txt') -Destination (Join-Path $sortiePhileas 'LISEZMOI.txt') -Force
-    return @{ Echec = $false; Etat = "construits : $instructeurExe, $phileasExe et $instrumentsExe" }
+    # 0.17.0 (J9b) : modèle de lancement des écrans de cabine d'un PC (démarrage automatique proposé, pas installé).
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'ecran_cabine.bat') -Destination (Join-Path $sortiePhileas 'ecran_cabine.bat') -Force
+    # 5 bis (0.17.0, J9b) : APK Android, facultatif.
+    $android = @{ Echec = $false; Etat = 'non construit (-SansAndroid)' }
+    if (-not $SansAndroid) {
+        Write-Host "`nExport de Phileas Instruments pour Android (facultatif)..."
+        $android = ExporterAndroid $godot $versionModeles
+    }
+    return @{ Echec = $android.Echec; Etat = "construits : $instructeurExe, $phileasExe et $instrumentsExe";
+              Android = $android.Etat }
 }
 
 Write-Host "=== Pytheas : construction des exécutables ===`n"
@@ -302,10 +418,16 @@ try {
     Write-Host "  Bibliothèque : $bibliotheque"
     Write-Host "  Fiches       : $fichesEtat"
     Write-Host "  Godot        : $($phileasResultat.Etat)"
+    $etatAndroid = $phileasResultat.Android
+    if (-not $etatAndroid) { $etatAndroid = 'non construit : cabines Windows non construites (ci-dessus).' }
+    Write-Host "  Android      : $etatAndroid"
     Write-Host "`nDeux dossiers autonomes, à copier tels quels :"
     Write-Host "  $sortie : serveur et poste instructeur ; lancer Pytheas.exe (le serveur ouvre le poste instructeur)."
     Write-Host "  $sortiePhileas : cabines élèves ; lancer Phileas-Vue.exe (vue 3D) et Phileas-Instruments.exe (conning,"
     Write-Host "    instruments, ECDIS provisoire), sur ce PC ou d'autres, qui se connectent au serveur."
+    if (Test-Path -LiteralPath $apk -PathType Leaf) {
+        Write-Host "  $sortieAndroid : Phileas Instruments pour tablette et téléphone Android (NOTICE_ANDROID.md)."
+    }
     if (-not (Test-Path -LiteralPath $instructeurExe -PathType Leaf)) {
         Write-Host "Sans Pytheas-Instructeur.exe, Pytheas.exe ne lance que le serveur seul : Pytheas.exe --sans-instructeur."
     }

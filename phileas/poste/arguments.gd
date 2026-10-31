@@ -70,6 +70,20 @@
 #                          buzzer (« PHILEAS buzzer : … »)
 #   --commande-essai       (0.16.0) essais, fenêtre qui peut conduire : prise de commande demandée (comme par le bouton
 #                          COMMANDE) au premier état où elle n'est pas aux commandes
+#   --ecran N              (0.17.0, J9b) écran du PC où s'ouvre la fenêtre (0 : le premier, numérotation de Windows,
+#                          celle de DisplayServer), en plein écran sans bordure
+#   --panorama SPEC        (0.17.0) vue panoramique : écrans de vue de ce PC, « E:AZ:G:D:B:H » séparés par « ; » :
+#                          E écran du PC, AZ azimut de la normale de l'écran (degrés, > 0 sur tribord), G D B H bords
+#                          gauche, droit, bas, haut de l'écran vus de l'œil (tangentes, sans dimension), calculés par le
+#                          serveur (configuration de cabine) ; le premier est la fenêtre principale
+#   --arc-panorama SPEC    (0.17.0) écrans de vue de toute la cabine (même forme) : arc de l'onglet Vue
+#   --vue-liee             (0.17.0) vue liée aux autres vues du navire (panoramique sur plusieurs PC : point de vue,
+#                          regard et jumelles changent ensemble)
+#   --configuration        (0.17.0) écran de cabine piloté par le serveur : la fenêtre se met en plein écran sur son écran
+#                          (--ecran, sinon celui où elle s'ouvre), s'annonce, affiche son grand numéro en mode
+#                          configuration et prend la place, les rôles, le navire et la vue que l'instructeur lui donne
+#                          au configurateur (mode simulation) ; sans --role ni autre option, un exécutable exporté qui
+#                          a déjà été écran de cabine le redevient de lui-même (serveur gardé)
 # Sans aucun argument, Phileas ouvre son écran d'accueil (adresse du serveur, navire, rôle) : `aucune_option`.
 # Forme « --option=valeur » acceptée. Une option inconnue ou mal formée est signalée et ignorée : le
 # poste démarre toujours, avec les valeurs par défaut pour ce qui n'a pas pu être lu.
@@ -128,6 +142,13 @@ var sondeur_essai := ""                # 0.15.1 : « quille », « surface », �
 var exercice_essai := ""               # 0.15.2 : suite d'actions du poste instructeur ("" : aucune)
 var acquitter_essai := NAN             # 0.15.2 : s d'horloge de l'appui sur ACQUITTER ; NAN : aucun
 var commande_essai := false            # 0.16.0 : prise de commande demandée au départ (essais, captures)
+## 0.17.0 (J9b) : écran du PC (−1 : celui du système) ; écrans de vue panoramique de ce PC et de toute la cabine
+## ({ecran, azimut (rad), gauche, droite, bas, haut}) ; vue liée ; écran de cabine piloté par le serveur.
+var ecran := -1
+var panorama: Array[Dictionary] = []
+var arc_panorama: Array[Dictionary] = []
+var vue_liee := false
+var configuration := false
 ## Défauts rencontrés, en clair.
 var erreurs := PackedStringArray()
 
@@ -163,6 +184,10 @@ func lire(arguments: PackedStringArray) -> void:
 				fenetre = true
 			"--commande-essai":
 				commande_essai = true
+			"--vue-liee":
+				vue_liee = true
+			"--configuration":
+				configuration = true
 			"--ordres-essai":
 				ordres_essai = true
 			"--sans-reglages":
@@ -212,7 +237,7 @@ func lire(arguments: PackedStringArray) -> void:
 					reglages_essai_niveau = valeur
 			"--serveur", "--port-tcp", "--port-udp", "--quitter-apres", "--seuil-hsq", "--vue", "--regard", "--site", \
 					"--capture", "--capture-apres", "--capture-heure", "--role", "--navire", "--cle-fichier", "--onglet", 					"--vue-essai", "--rendu", "--champ", "--marques-essai", "--pilote-essai", "--acquitter-essai", \
-					"--poste", "--numero", "--application":
+					"--poste", "--numero", "--application", "--ecran", "--panorama", "--arc-panorama":
 				if not valeur_jointe:
 					if i >= arguments.size() or arguments[i].begins_with("--"):
 						erreurs.append("%s : valeur manquante" % option)
@@ -248,6 +273,19 @@ func _appliquer(option: String, valeur: String) -> void:
 				erreurs.append("--numero : entier de 1 à 99 attendu (reçu « %s »)" % valeur)
 			else:
 				numero = valeur.to_int()
+		"--ecran":
+			if not valeur.is_valid_int() or valeur.to_int() < 0 or valeur.to_int() > 15:
+				erreurs.append("--ecran : entier de 0 à 15 attendu (reçu « %s »)" % valeur)
+			else:
+				ecran = valeur.to_int()
+		"--panorama", "--arc-panorama":
+			var lus := lire_panorama(valeur)
+			if lus.is_empty():
+				erreurs.append("%s : « E:AZ:G:D:B:H » séparés par « ; » attendus (reçu « %s »)" % [option, valeur])
+			elif option == "--panorama":
+				panorama = lus
+			else:
+				arc_panorama = lus
 		"--application":
 			if valeur not in ["vue", "instruments"]:
 				erreurs.append("--application : vue ou instruments attendu (reçu « %s »)" % valeur)
@@ -346,6 +384,36 @@ func _appliquer(option: String, valeur: String) -> void:
 				erreurs.append("--quitter-apres : durée positive en secondes attendue (reçu « %s »)" % valeur)
 			else:
 				quitter_apres = valeur.to_float()
+
+
+## 0.17.0 : écrans de vue de --panorama (« E:AZ:G:D:B:H;… ») : [{ecran (entier), azimut (rad), gauche, droite, bas,
+## haut (tangentes)}] ; [] si la valeur est mal formée (écran entier ≥ 0, gauche < droite, bas < haut).
+static func lire_panorama(valeur: String) -> Array[Dictionary]:
+	var resultat: Array[Dictionary] = []
+	for morceau in valeur.split(";", false):
+		var champs := morceau.strip_edges().split(":")
+		if champs.size() != 6 or not champs[0].is_valid_int() or champs[0].to_int() < 0:
+			return []
+		for k in range(1, 6):
+			if not champs[k].is_valid_float():
+				return []
+		var ecran_vue := {"ecran": champs[0].to_int(), "azimut": deg_to_rad(champs[1].to_float()),
+				"gauche": champs[2].to_float(), "droite": champs[3].to_float(), "bas": champs[4].to_float(),
+				"haut": champs[5].to_float()}
+		if ecran_vue["gauche"] >= ecran_vue["droite"] or ecran_vue["bas"] >= ecran_vue["haut"]:
+			return []
+		resultat.append(ecran_vue)
+	return resultat
+
+
+## 0.17.0 : forme --panorama d'écrans de vue ({ecran, azimut (rad), gauche, droite, bas, haut}) : réciproque de
+## lire_panorama (azimut en degrés à 1e-4 près, tangentes à 1e-5 près).
+static func ecrire_panorama(ecrans: Array) -> String:
+	var morceaux := PackedStringArray()
+	for e: Dictionary in ecrans:
+		morceaux.append("%d:%.4f:%.5f:%.5f:%.5f:%.5f" % [int(e.get("ecran", 0)), rad_to_deg(float(e["azimut"])),
+				float(e["gauche"]), float(e["droite"]), float(e["bas"]), float(e["haut"])])
+	return ";".join(morceaux)
 
 
 ## 0.15.1 : valeur de --sondeur-essai : « quille », « surface » ou « eteint » (plus de tirant d'eau saisi : il est

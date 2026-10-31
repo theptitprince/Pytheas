@@ -1,0 +1,5 @@
+{
+  "description": "0.17.0 : place sans largeur",
+  "trame": "{\"type\":\"configurateur\",\"action\":\"disposer\",\"cabine\":\"Cabine 1\",\"disposition\":{\"oeil\":{\"hauteur\":1.2},\"places\":[{\"roles\":\"vue3d\",\"x\":0.0,\"y\":0.7,\"hauteur\":0.3}]}}",
+  "motif": "champ absent"
+}

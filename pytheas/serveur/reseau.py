@@ -149,6 +149,19 @@ J9a (0.16.0) :
   simulation) déclenche le temps ; ensuite, pause et reprise pour débriefer.
 - Heure d'éclairage (message eclairage de l'instructeur, à tout moment) : décalage sur l'heure de l'exercice, noté
   aussitôt dans le monde (`Monde.regler_eclairage`), publié dans les flux et dans salle.eclairage.
+
+J9b (0.17.0) :
+- Écrans de cabine (`pytheas.serveur.cabines`) : une fenêtre de cabine s'annonce par le message ecran (PC, identifiant
+  d'appareil, écran, résolution, taille, application) ; le serveur lui donne son identifiant stable et son grand
+  numéro, puis son affectation (message affectation, à chaque changement) : non attribuée ou en mode configuration,
+  la session ne suit aucun navire (fenêtre « ecran ») ; en mode simulation, le serveur la lie lui-même à la place
+  (rôles de la place, navire attribué à sa cabine) et la fenêtre suit. Une fenêtre lancée avec son propre rôle
+  (`libre`) n'est affectée qu'à la demande de l'instructeur (basculer, ou placée par lui). Le poste instructeur reçoit
+  l'état des écrans et des cabines (message cabines) à son arrivée et à chaque changement (écran annoncé, parti,
+  disposition, bascule, attributions des navires) ; son configurateur dispose les places, bascule les écrans,
+  identifie un écran (grand numéro qui clignote), enregistre, charge, exporte et importe les configurations.
+- Vues liées (panoramique) : le point de vue publié par une vue liée (bonjour.vue_liee, ou écran de vue affecté en
+  simulation) est relayé aussi aux autres vues liées du navire.
 """
 
 from __future__ import annotations
@@ -176,6 +189,7 @@ from pytheas.commun.protocole import (
     fenetres_alarme,
     ACTION_DECLENCHER, AFFICHEUR, AIS, COMMANDE, ECLAIRAGE, FENETRES_COMMANDE, FENETRES_MONDE, FENETRES_VERITE,
     INSTRUMENTS, STATUT_AIS_MAX, TRANSITION_ECLAIRAGE_MAX,
+    ACTIONS_CONFIGURATEUR, CONFIGURATEUR, ECRAN, FENETRE_ECRAN, MODE_SIMULATION,
     ErreurProtocole, angle_0_2pi, borner_environnement, decoder, encoder_datagramme, encoder_ligne, erreur, est_nombre,
     fenetre_admise, lire_abonnement, lire_bonjour_complet, lire_client, lire_environnement, lire_id, lire_ordres,
     lire_simulation, message_reglages, motif_fenetre, refus, roles_fenetre,
@@ -183,6 +197,7 @@ from pytheas.commun.protocole import (
 from pytheas.commun.types import ReglagesEnvironnement
 from pytheas.serveur.adresses import acces_cabines, ecoute_locale, texte_cabines
 from pytheas.serveur.boucle import ACCELERATION_MAX, BouclePhysique
+from pytheas.serveur.cabines import Cabines, type_navire_modele
 from pytheas.serveur.commandes import (
     borner_ordres, commandes_navire, longueur_navire, message_navires, mode_requis_propulseurs, noms_feux,
     propulseurs_alimentables,
@@ -267,6 +282,10 @@ class _Session:
     sifflet_tenu: bool = False         # J7 : sifflet tenu (signal « debut » sans « fin ») : coupé à la fermeture
     poste: str = ""                    # 0.16.0 : PC qui porte la fenêtre (bonjour.poste)
     numero_fenetre: int = 1            # 0.16.0 : rang de la fenêtre sur ce PC (bonjour.numero)
+    vue_liee: bool = False             # 0.17.0 : vue panoramique liée (bonjour.vue_liee)
+    ecran_ident: str = ""              # 0.17.0 : écran annoncé (message ecran) ; "" : aucun
+    ecran_libre: bool = True           # 0.17.0 : fenêtre à rôle propre, affectée seulement à la demande de l'instructeur
+    affectation: dict | None = None    # 0.17.0 : dernière affectation envoyée (sans « clignoter »)
 
     @property
     def fenetre_id(self) -> str:
@@ -293,7 +312,7 @@ class ServeurReseau:
                  port_tcp: int = PORT_TCP_DEFAUT, port_udp: int = PORT_UDP_DEFAUT,
                  periode_etats: float = PERIODE_ETATS, journal: Callable[[str], None] = print, *,
                  salle: Salle | None = None, cle_instructeur: str | None = None,
-                 nmea: ConfigNmea | None = None, labo: bool = False) -> None:
+                 nmea: ConfigNmea | None = None, labo: bool = False, dossier_cabines: Any = None) -> None:
         """À construire avant le démarrage de la boucle physique : l'état initial est lu directement dans le monde.
 
         Les messages « zone » et « navires », qui ne changent pas, sont codés ici une fois pour toutes :
@@ -355,6 +374,9 @@ class ServeurReseau:
         # mode labo et la station instructeur l'affichent toujours, signalée comme telle ») : toute fenêtre de cabine
         # reçoit la vérité (etat), comme jusqu'à la 0.15.2, au lieu des flux monde, instruments et NMEA.
         self.labo = bool(labo)
+        # 0.17.0 (J9b) : écrans des cabines, dispositions et configurations (dossier None : rien n'est écrit).
+        self.cabines = Cabines(dossier_cabines)
+        self._clignoter: set[str] = set()
 
     def installer(self, exercice: Exercice, boucle: Any) -> None:
         """J6a : nouvel exercice servi (préparation changée, lancement, arrêt) : description recodée, instantané initial
@@ -579,6 +601,8 @@ class ServeurReseau:
                 if session.sifflet_tenu and not self._arrete:
                     self._couper_sifflet(session)        # J7 : sifflet tenu d'une fenêtre perdue
                 self._liberer_commande(session)          # 0.16.0 : poste aux commandes fermé : commande vacante
+                if session.ecran_ident and not self._arrete:  # 0.17.0 : écran parti (absent au configurateur)
+                    asyncio.get_running_loop().create_task(self._diffuser_cabines())
                 if session.role == ROLE_CABINE and session.navire and not self._arrete:
                     asyncio.get_running_loop().create_task(self.diffuser_salle())   # une fenêtre de moins
             elif incident:
@@ -649,7 +673,8 @@ class ServeurReseau:
                            fenetre=bonjour["fenetre"] if role == ROLE_CABINE else "",
                            navire_demande=bonjour["navire"] if role == ROLE_CABINE else None,
                            poste=_abreger(bonjour.get("poste", ""), LONGUEUR_MAX_NOM),
-                           numero_fenetre=int(bonjour.get("numero", 1)))
+                           numero_fenetre=int(bonjour.get("numero", 1)),
+                           vue_liee=bool(bonjour.get("vue_liee", False)))
         if role == ROLE_CABINE:
             session.navire, _ = self._choisir_navire(session.navire_demande, session.fenetre, session)
             self._assigner_commande(session)
@@ -740,6 +765,10 @@ class ServeurReseau:
         cabines = sorted((session for session in self._sessions.values()
                           if session.role == ROLE_CABINE and not session.terminee), key=lambda s: s.numero)
         anciens = {session.jeton: session.navire for session in cabines}
+        # 0.17.0 : écrans affectés (non libres) liés à leur place : rôles, navire attribué à leur cabine.
+        for session in cabines:
+            if session.ecran_ident and not session.ecran_libre:
+                self._lier_ecran(session)
         for session in cabines:
             session.navire = ""
         for session in cabines:
@@ -754,6 +783,24 @@ class ServeurReseau:
                 await self._envoyer(session.ecrivain, donnees)
             except (_ClientAbandonne, OSError, RuntimeError):
                 pass       # sa tâche s'en apercevra à la lecture suivante
+        # 0.17.0 : affectation des écrans, à chaque changement (et grand numéro qui clignote à la demande).
+        navires = self._navires_cabines()
+        for session in cabines:
+            if not session.ecran_ident or session.terminee:
+                continue
+            clignoter = session.ecran_ident in self._clignoter
+            if session.ecran_libre and not clignoter:
+                continue
+            affectation = self.cabines.affectation(session.ecran_ident, navires)
+            if affectation == session.affectation and not clignoter:
+                continue
+            if not session.ecran_libre:
+                session.affectation = affectation
+            try:
+                await self._envoyer(session.ecrivain, encoder_ligne({**affectation, "clignoter": clignoter}))
+            except (_ClientAbandonne, OSError, RuntimeError):
+                pass
+        self._clignoter.clear()
 
     def _bienvenue(self, session: _Session) -> bytes:
         """Lignes bienvenue, zone et navires d'une nouvelle session."""
@@ -780,6 +827,9 @@ class ServeurReseau:
     async def _dialoguer(self, session: _Session, lecteur: asyncio.StreamReader, tampon: bytearray) -> str:
         """Bienvenue, puis messages du client jusqu'à la fermeture ; rend le motif de la fin de session."""
         await self._envoyer(session.ecrivain, self._bienvenue(session))
+        if session.role == ROLE_INSTRUCTEUR and (self.cabines.ecrans or self.cabines.dispositions):
+            # 0.17.0 : état des écrans et des cabines (configurateur), s'il y en a ; sinon au premier changement.
+            await self._envoyer(session.ecrivain, encoder_ligne(self.message_cabines()))
         if session.role == ROLE_CABINE:
             await self.diffuser_salle(sauf=session)     # une fenêtre de plus sur ce navire (elle l'a déjà)
             self._envoyer_pilote(session)               # 0.15.1 : état du pilote de son navire
@@ -858,6 +908,10 @@ class ServeurReseau:
                 return self._ais(session, message, id_message)
             if type_message == ECLAIRAGE:
                 return await self._eclairage(session, message, id_message)
+            if type_message == ECRAN:                     # 0.17.0
+                return await self._ecran(session, message, id_message)
+            if type_message == CONFIGURATEUR:
+                return await self._configurateur(session, message, id_message)
             if type_message in (PREPARATION, EXERCICE, LIBERER, SCENARIO, DEPLACER):
                 return await self._direction(session, type_message, message, id_message)
             if type_message == BONJOUR:
@@ -1215,14 +1269,143 @@ class ServeurReseau:
                   "site": None if site is None else min(max(site, -0.5 * math.pi), 0.5 * math.pi) + 0.0,
                   "champ": None if champ is None else min(max(champ, CHAMP_MIN), CHAMP_MAX)}
         depuis_vue3d = FENETRE_VUE3D in roles_fenetre(session.fenetre)
+        # 0.17.0 (J9b) : une vue liée (panoramique) relaie aussi aux autres vues liées du navire.
+        liee = self._vue_liee(session)
         autres = [autre for autre in self._sessions.values() if autre is not session and autre.role == ROLE_CABINE
                   and not autre.terminee and autre.navire == nom
-                  and not (depuis_vue3d and FENETRE_VUE3D in roles_fenetre(autre.fenetre))]
+                  and not (depuis_vue3d and FENETRE_VUE3D in roles_fenetre(autre.fenetre)
+                           and not (liee and self._vue_liee(autre)))]
         asyncio.get_running_loop().create_task(self._envoyer_a(autres, encoder_ligne(relais)))
         if self.salle.etat == EXERCICE_EN_COURS:
             self.boucle.monde.noter_cabine({"genre": "vue", "navire": nom, "poste": poste, "azimut": relais["azimut"],
                                             "site": relais["site"], "champ": relais["champ"],
                                             "fenetre": session.fenetre})
+        return {"type": ACCUSE, "id": id_message}
+
+    def _vue_liee(self, session: _Session) -> bool:
+        """0.17.0 : vue panoramique liée : annoncée au bonjour, ou écran de vue affecté en simulation."""
+        if session.vue_liee:
+            return True
+        return bool(session.ecran_ident and not session.ecran_libre and session.affectation is not None
+                    and session.affectation.get("mode") == MODE_SIMULATION
+                    and session.affectation.get("vue") is not None)
+
+    # --- 0.17.0 (J9b) : écrans des cabines et configurateur ------------------------------------------------------
+    def _navires_cabines(self) -> dict[str, str]:
+        """Cabine → premier navire qui lui est attribué dans la préparation."""
+        navires: dict[str, str] = {}
+        for nom, cabine in self._attribues().items():
+            navires.setdefault(cabine, nom)
+        return navires
+
+    def _modeles_cabines(self) -> dict[str, str]:
+        modeles: dict[str, str] = {}
+        for navire in self.salle.preparation["navires"]:
+            if navire["cabine"]:
+                modeles.setdefault(navire["cabine"], navire["modele"])
+        return modeles
+
+    def _presents(self) -> dict[str, dict[str, Any]]:
+        return {session.ecran_ident: {"adresse": session.pair.rsplit(":", 1)[0], "fenetre_id": session.fenetre_id,
+                                      "libre": session.ecran_libre}
+                for session in sorted(self._sessions.values(), key=lambda s: s.numero)
+                if session.ecran_ident and not session.terminee}
+
+    def message_cabines(self) -> dict[str, Any]:
+        """Message cabines (état des écrans et des cabines), au poste instructeur."""
+        attribues = self._attribues()
+        conduites = {attribues[s.navire] for s in self._sessions.values()
+                     if s.role == ROLE_CABINE and not s.terminee and s.navire in attribues
+                     and fenetre_admise(s.fenetre, FENETRES_CONDUITE)}
+        return self.cabines.etat(self._presents(), self._navires_cabines(), self._modeles_cabines(), conduites)
+
+    async def _diffuser_cabines(self) -> None:
+        instructeurs = [s for s in self._sessions.values() if s.role == ROLE_INSTRUCTEUR and not s.terminee]
+        if instructeurs:
+            await self._envoyer_a(instructeurs, encoder_ligne(self.message_cabines()))
+
+    def _lier_ecran(self, session: _Session) -> None:
+        """Écran affecté : la session prend les rôles de sa place et le navire de sa cabine (mode simulation), ou ne
+        suit aucun navire (non attribué, mode configuration : fenêtre « ecran »)."""
+        affectation = self.cabines.affectation(session.ecran_ident, self._navires_cabines())
+        if affectation["mode"] == MODE_SIMULATION and affectation["roles"]:
+            session.fenetre = affectation["roles"]
+            session.navire_demande = affectation["navire"]
+        else:
+            session.fenetre = FENETRE_ECRAN
+            session.navire_demande = ""
+
+    async def _ecran(self, session: _Session, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:
+        """0.17.0 : annonce d'un écran : identifiant, grand numéro, puis affectation (salle et affectation envoyées,
+        poste instructeur averti)."""
+        lu = lire_client(message, ECRAN)
+        if session.role != ROLE_CABINE:
+            raise ErreurProtocole(f"{ECRAN} : réservé aux fenêtres de cabine")
+        presents = {autre.ecran_ident for autre in self._sessions.values()
+                    if autre is not session and autre.ecran_ident and not autre.terminee}
+        ident = self.cabines.annoncer(lu, presents)
+        if ident != session.ecran_ident:
+            session.affectation = None
+        session.ecran_ident = ident
+        session.ecran_libre = bool(lu["libre"])
+        numero = int(self.cabines.ecrans[ident]["numero"])
+        self._journal(f"{session.nom} : écran {numero} « {_abreger(ident, 80)} » ({lu['application'] or 'phileas'}"
+                      f"{', libre' if session.ecran_libre else ''})")
+        await self.diffuser_salle()
+        await self._diffuser_cabines()
+        return {"type": ACCUSE, "id": id_message}
+
+    async def _configurateur(self, session: _Session, message: Mapping[str, Any],
+                             id_message: int | None) -> dict[str, Any]:
+        """0.17.0 : action du configurateur du poste instructeur ; accusé, puis affectations, salle et état des
+        cabines envoyés."""
+        lu = lire_client(message, CONFIGURATEUR)
+        action, cabine, ident = lu["action"], lu["cabine"], lu["ident"]
+        if action not in ACTIONS_CONFIGURATEUR:
+            raise ErreurProtocole(f"configurateur : action « {_abreger(action, LONGUEUR_MAX_NOM)} » inconnue "
+                                  f"({', '.join(ACTIONS_CONFIGURATEUR)})")
+        pilotes: set[str] = set()                     # écrans désormais affectés par l'instructeur
+        if action == "disposer":
+            if lu["disposition"] is None:
+                raise ErreurProtocole("configurateur : disposition attendue")
+            pilotes = self.cabines.disposer(cabine, lu["disposition"])
+            texte = (f"disposition de « {_abreger(cabine, LONGUEUR_MAX_NOM)} » : "
+                     f"{len(lu['disposition']['places'])} place(s)")
+        elif action == "basculer":
+            pilotes = self.cabines.basculer(lu["mode"], cabine, ident)
+            texte = f"{len(pilotes)} écran(s) en mode {_abreger(lu['mode'], LONGUEUR_MAX_NOM)}"
+        elif action == "identifier":
+            if ident not in self.cabines.ecrans:
+                raise ErreurProtocole(f"écran « {_abreger(ident, 80)} » inconnu")
+            self._clignoter.add(ident)
+            texte = f"identification de l'écran {int(self.cabines.ecrans[ident]['numero'])}"
+        elif action == "enregistrer":
+            type_navire = type_navire_modele(self._modeles_cabines().get(cabine, ""))
+            chemin = await asyncio.to_thread(self.cabines.enregistrer, cabine, lu["nom"], lu["remplacer"],
+                                             type_navire)
+            texte = f"configuration enregistrée : {chemin}"
+        elif action == "charger":
+            pilotes = await asyncio.to_thread(self.cabines.charger, cabine, lu["nom"])
+            texte = f"configuration « {lu['nom']} » chargée pour « {_abreger(cabine, LONGUEUR_MAX_NOM)} »"
+        elif action == "supprimer":
+            await asyncio.to_thread(self.cabines.supprimer, lu["nom"])
+            texte = f"configuration « {lu['nom']} » supprimée"
+        elif action == "renommer":
+            await asyncio.to_thread(self.cabines.renommer, lu["nom"], lu["nouveau_nom"])
+            texte = f"configuration « {lu['nom']} » renommée « {lu['nouveau_nom']} »"
+        elif action == "exporter":
+            archive = await asyncio.to_thread(self.cabines.exporter, lu["nom"])
+            texte = f"configurations exportées : {archive}"
+        else:
+            noms = await asyncio.to_thread(self.cabines.importer, lu["archive"], lu["remplacer"])
+            texte = f"configurations importées : {', '.join(noms)}"
+        if action in ("basculer", "disposer", "charger"):
+            for autre in self._sessions.values():
+                if autre.ecran_ident in pilotes:
+                    autre.ecran_libre = False
+        self._journal(f"{session.nom} : configurateur : {texte}")
+        await self.diffuser_salle()
+        await self._diffuser_cabines()
         return {"type": ACCUSE, "id": id_message}
 
     async def _envoyer_a(self, sessions: list[_Session], ligne: bytes) -> None:

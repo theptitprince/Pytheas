@@ -32,6 +32,7 @@ facultatif, nouveau message) garde la version.
 | 0.15.1 | Feux, marques de jour, pilote automatique et météo visuelle, ajouts compatibles (PROTOCOLE reste 1) : message `marques` de la cabine (marques de jour, lettres de haut en bas, `LETTRES_MARQUES`), `accuse.marques`, `etat.navires[].marques` (absent sans marque) ; rôle de fenêtre `pilote` (onglet Pilote auto, regroupable) ; message `pilote` de la cabine (réglages du pilote automatique, `FENETRES_PILOTE`), `accuse.pilote` (état prévu), message `etat_pilote` du serveur (état du pilote, aux fenêtres du navire, à chaque changement) ; `environnement.nuages` et `pluie` (0 à 1, facultatifs, `null` : inchangés ; au moins l'un des cinq réglages) et dans les réglages de `accuse.environnement`, `etat.environnement`, `salle.preparation.environnement` (défauts `NUAGES_DEFAUT` 0,4 et `PLUIE_DEFAUT` 0 ; publiés seulement hors défaut, au millième) ; budgets portés à 1 280 octets par navire et 400 octets d'en-tête (§ 12) ; propulseurs d'étrave en service au choix (demande d'ETDEL) : commande `propulseurs_choisis` (masque, `COMMANDE_CHOIX_PROPULSEURS`) à la place de `propulseurs_en_service` (refusée aux cabines, relue au rejeu des sessions antérieures), `etat.navires[].choisis` à la place de `en_service` (lu encore) ; `navires[].propulseurs_mode_requis` (propulseurs sans puissance hors de ce mode de la machine : E-Flexer, mode manœuvre ; règle de la physique, absente au rejeu d'une session antérieure) ; sondeur à deux transducteurs : `etat.navires[].sondes` (avant, arrière : distance de chaque transducteur au fond) et `navires[].tirants` (tirants d'eau avant et arrière mesurés) ; `sonde` et `squat` ne sont plus publiés (lus encore) ; points de vue au bordé des plages de manœuvre (demande d'ETDEL) : `POSTES_VUE` `plage_avant_babord`, `plage_avant_tribord`, `plage_arriere_babord`, `plage_arriere_tribord` à la place des points dans l'axe (`plage_avant`, `plage_arriere` lus encore, `POSTES_VUE_ANCIENS` : bordé tribord), `navires[].passerelle.plage_avant.borde` et `plage_arriere.borde` (yeux au bordé ; `null` : le poste les place au droit de la plage, au bordé de la coque) ; accès des cabines au poste instructeur (demande d'ETDEL) : `bienvenue.reseau` (adresses IPv4 de réseau local du serveur, port TCP, écoute locale) ; fenêtre `vue3d` admise pour le message `vue` (`FENETRES_VUE`) : elle publie son point de vue quand on le change à son clavier ou à sa souris (au plus quatre fois par seconde, rien s'il est inchangé), relayé aux autres fenêtres du navire sauf aux `vue3d` (l'onglet Vue le suit) |
 | 0.15.0 (J8) | Navires réalistes et scène 3D, ajout compatible (PROTOCOLE reste 1) : `navires[].apparence` (section `[apparence]` de navire.toml publiée telle quelle : gabarit du modèle 3D, livrée, nom peint, port d'attache, compagnie ; objet de chaînes et de nombres, facultatif, `{}` ; publié seulement pour un navire qui en a une) ; message `navires` seulement (TCP), la trame d'état n'a pas changé |
 | 0.16.0 (J9a) | Instruments et commandes séparés de la vue, ajouts compatibles (PROTOCOLE reste 1) : **flux selon le rôle de la fenêtre** (§ 7) : `etat` (vérité) au poste instructeur et à la tout-en-un (outil d'essai) ; `monde` (nouveau datagramme : pose de tous les navires, mer, météo visible, éclairage) aux fenêtres de vue `vue3d` et `vue_conning` ; `instruments` (nouveau datagramme : navire de la cabine, état des commandes, alarmes, instruments en service, afficheurs éteints, AIS, fenêtre aux commandes ; aucune mesure) et **datagrammes NMEA 0183 au format IEC 61162-450** (mesures des instruments en service, AIS) aux autres fenêtres de cabine et à `vue_conning` ; serveur `--labo` : vérité à toutes les fenêtres (mode labo) ; rôles de fenêtre `vue_conning` (conduit) et des instruments `gps`, `gyro`, `magnetique`, `loch`, `anemometre`, `clinometre`, `ais` (`FENETRES_INSTRUMENTS`, regroupables) ; `INSTRUMENTS`, `navires[].instruments` de la préparation (instruments en service, tous par défaut) ; identité des fenêtres : `bonjour.poste` (PC), `bonjour.numero` (rang sur ce PC), `bienvenue.fenetre_id`, `salle.fenetres` ; **poste aux commandes** (un par navire, message `commande`, `FENETRES_COMMANDE` ; ordres et pilote d'une fenêtre spectatrice refusés) ; messages `afficheur` (interrupteur d'un afficheur) et `ais` (transpondeur : en service, statut) des cabines ; **déroulé en quatre temps** : `exercice` `lancer` ouvre l'exercice en pause, temps pas encore déclenché (`salle.declenche`, `etat.declenche`), action `declencher` (ou reprise de la simulation) ; réglage d'environnement accepté au pas 0 sans rampe (condition initiale) ; **heure d'éclairage** : message `eclairage` de l'instructeur, `etat.eclairage`, `monde.eclairage`, `salle.eclairage` (le soleil publié suit l'heure d'éclairage) ; pilote : réglage `source` (`SOURCES_CAP` : gyrocompas ou compas magnétique), `etat_pilote.pilote.source` |
+| 0.17.0 (J9b) | Cabine dessinée, panoramique, onglets libres, ajouts compatibles (PROTOCOLE reste 1) : **écrans de cabine** : message `ecran` d'une fenêtre de cabine (annonce : PC, identifiant d'appareil, écran, résolution, taille, application ; `libre` : fenêtre à rôle propre), message `affectation` du serveur (identifiant stable de l'écran, grand numéro, mode `configuration` ou `simulation`, place, cabine, navire, rôles, vue de l'écran et panoramique de la cabine ; `clignoter`) ; **configurateur** du poste instructeur : message `configurateur` (actions `ACTIONS_CONFIGURATEUR` : disposer une cabine, basculer des écrans, identifier un écran, enregistrer, charger, supprimer, renommer, exporter, importer des configurations ; réservé au poste instructeur, `TYPES_INSTRUCTEUR`) et message `cabines` du serveur (écrans connus et présents, dispositions, absents, écran de conduite présent, configurations enregistrées, archives) ; rôle de fenêtre `ecran` (écran en configuration : ne suit aucun navire) ; **onglets libres** (demande d'ETDEL) : rôles `conduite` (onglet Conduite seul : il conduit, `FENETRES_CONDUITE`, `FENETRES_COMMANDE`, alarmes de conduite), `mouillage`, `amarrage` (à venir), regroupables avec tous les autres onglets (`FENETRES_ONGLETS`), `conning` restant le conning complet ; **vues liées** : `bonjour.vue_liee` (vue panoramique sur plusieurs PC) : le point de vue d'une vue liée (ou d'un écran de vue affecté en simulation) est relayé aussi aux autres vues liées du navire |
 | 0.15.2 | Ajouts compatibles (PROTOCOLE reste 1) : `etat.exercice`, numéro de l'exercice servi (entier, facultatif, défaut 0), augmenté à chaque préparation, lancement ou arrêt, où le pas repart de 0 : un client accepte l'état d'un exercice plus récent quel que soit son pas et écarte celui d'un exercice plus ancien (§ 7) ; message `deplacer` de l'instructeur (navire déplacé exercice en pause ou en préparation, journalisé et rejoué), `VITESSE_DEPLACEMENT_MAX` ; acquittement des alarmes tenu par le serveur (ETDEL : « l'alarme acquittée sur une fenêtre devrait l'être sur toutes les fenêtres et stopper le buzzer ») : message `acquitter` d'une fenêtre de cabine (navire, code d'alarme « genre:nom »), message `etat_acquittements` du serveur aux fenêtres du navire (alarmes acquittées et pas de leur dernier acquittement), `FENETRES_ALARMES`, `ALARME_SONDEUR`, `ALARME_PILOTE`, `ALARME_NOM_MAX`, `ACQUITTEMENTS_MAX` ; propulseurs d'étrave d'un navire à `propulseurs_mode_requis` (ETDEL : « le mode manœuvre ne doit pas allumer les propulseurs ; il doit permettre de les allumer ») : aucun en service au départ (`choisis` 0), mise en service refusée hors du mode requis (`erreur`), déclenchés au passage dans un autre mode (règle du monde, absente au rejeu d'une session antérieure) |
 
 ## 1. Transport
@@ -95,13 +96,16 @@ facultatif, nouveau message) garde la version.
                            sessions, précédé de zone et navires quand l'exercice servi change ; (J7) son à toutes les
                            cabines à chaque signal sonore, vue aux autres fenêtres du navire à chaque ordre de vue ;
                            (0.15.1) etat_pilote aux fenêtres du navire à chaque changement de son pilote ;
-                           (0.15.2) etat_acquittements aux fenêtres du navire à chaque acquittement d'une alarme
+                           (0.15.2) etat_acquittements aux fenêtres du navire à chaque acquittement d'une alarme ;
+                           (0.17.0) affectation à l'écran d'une fenêtre à chaque changement de son affectation,
+                           cabines au poste instructeur à chaque changement des écrans ou des cabines
+   cabine → serveur, TCP   (0.17.0) ecran (annonce de l'écran, à chaque session) ; instructeur : configurateur
 5. client → serveur, TCP   au_revoir, ou simple fermeture ; à son arrêt, le serveur envoie fin à chaque client.
 ```
 
 `"id"` : entier ≥ 0 choisi par le client dans `ordres`, `simulation`, `environnement`, `cabine`, `preparation`,
-`exercice`, `liberer`, `scenario`, `arret_serveur`, (J7) `feux`, `signal`, `vue`, (0.15.1) `marques`, `pilote` et
-(0.15.2) `deplacer` et `acquitter`,
+`exercice`, `liberer`, `scenario`, `arret_serveur`, (J7) `feux`, `signal`, `vue`, (0.15.1) `marques`, `pilote`,
+(0.15.2) `deplacer` et `acquitter`, (0.17.0) `ecran` et `configurateur`,
 rendu dans l'accusé ou l'erreur (`null` si le message n'en avait pas). Un message
 salle, zone ou navires envoyé par le serveur entre deux peut précéder l'accusé : le client le lit comme tout message.
 
@@ -156,6 +160,35 @@ salle, zone ou navires envoyé par le serveur entre deux peut précéder l'accus
   (`marques`) : `tout_en_un`, `conning`, `feux` (`FENETRES_MARQUES`, celles des feux) ; pilote automatique (`pilote`) :
   `tout_en_un`, `conning`, `pilote` (`FENETRES_PILOTE`). Une fenêtre `pilote` règle le pilote mais ne donne pas
   d'ordres de conduite (`ordres` : `FENETRES_CONDUITE` seulement).
+- **Onglets libres** (0.17.0, demande d'ETDEL : « je ne vois pas pourquoi le conning oblige à avoir tous les
+  onglets ») : chaque onglet est un rôle de fenêtre, regroupable librement avec les autres (`FENETRES_ONGLETS`) :
+  `conduite` (onglet Conduite : instruments de conduite et commandes ; il conduit : `FENETRES_CONDUITE`, prise de
+  commande, alarmes de conduite), `pilote`, `sondeur`, les instruments, `feux`, `signaux`, `vue`, `mouillage` et
+  `amarrage` (à venir) ; `conning` reste le conning complet (tous les onglets), pour qui le veut et pour la
+  compatibilité. Droits inchangés : une fenêtre a les droits de chacun de ses rôles, la conduite exige le poste aux
+  commandes.
+- **Écrans de cabine** (0.17.0, idée d'ETDEL du 30/10/2026) : Phileas est lancé sur chaque écran de la cabine
+  (Phileas Vue pour une vue, Phileas Instruments pour des instruments ou des commandes). Chaque fenêtre s'annonce
+  (message `ecran`) ; le serveur lui donne un **identifiant stable** (nom du PC, numéro d'écran de Windows,
+  résolution : « GROS-PC#1@1920x1080 » ; jamais l'adresse IP, qui change ; deux PC du même nom se distinguent par
+  l'identifiant d'appareil que Phileas tire à son premier lancement et garde : « ~3f2a1c » ; une seconde fenêtre sur
+  le même écran : « /2 ») et un **grand numéro**, gardés d'une séance à l'autre (`<enregistrements>/cabines`). Un
+  écran jamais vu est **non attribué** : en mode `configuration`, sa session ne suit aucun navire (rôle `ecran`) et
+  la fenêtre affiche son grand numéro. Le **configurateur** du poste instructeur dispose les écrans de chaque cabine
+  sur un plan vu de dessus (places : nom lisible, écran, rôles, position, orientation, taille, hauteur) ; le serveur
+  calcule la **vue** de chaque écran de vue (projection décentrée exacte depuis l'œil de l'officier : panoramique
+  raccordé d'office, écrans de tailles différentes compris) ; l'instructeur **bascule** les écrans en `simulation`
+  (un écran, une cabine ou tous) ou les remet en `configuration` ; en simulation, le serveur lie lui-même la session
+  à sa place (rôles de la place, navire attribué à sa cabine) et la fenêtre suit son affectation, sans relance à la
+  main (elle se relance elle-même si son moteur de rendu doit changer). Un écran placé qui se présente reprend
+  aussitôt sa place et son mode ; un écran qui se déconnecte devient **absent** sans arrêter l'exercice (son poste
+  aux commandes devient vacant, règle de la 0.16.0) ; le lancement n'est jamais bloqué. Une fenêtre lancée avec son
+  propre rôle (`ecran.libre` : ligne de commande, écran d'accueil, essais) est listée mais n'est affectée qu'à la
+  demande de l'instructeur (bascule, identification, ou placée par lui).
+- **Vues liées** (0.17.0) : une vue panoramique s'étend sur plusieurs fenêtres de vue, sur un ou plusieurs PC ; leur
+  point de vue, leur regard et leurs jumelles changent ensemble : une vue `vue3d` liée (`bonjour.vue_liee`, ou écran
+  de vue affecté en simulation) qui publie son point de vue le voit relayé aux autres vues liées du navire (et
+  toujours aux autres fenêtres qui ne sont pas des vues 3D) ; chaque fenêtre y ajoute l'azimut de son écran.
 - **Exercice** : `preparation` (aucune physique ; l'état publié montre les navires de la préparation à leur
   position de départ, `pause` vrai, vitesses de départ, régimes nuls : un aperçu) ou `en_cours` (physique en marche ;
   la pause est celle de la simulation). `exercice` `lancer` : de la préparation à l'exercice en cours (navires
@@ -204,7 +237,8 @@ moitié.
    0.13.1, vingt et une en 0.13.2 ; J7 : `feux`, `signal`, `son`, `vue`, ce dernier envoyé dans les deux sens ;
    0.15.1 : `marques`, `pilote`, `etat_pilote` ; 0.15.2 : `deplacer`, `acquitter`, `etat_acquittements`)
    (`prediction`, retiré en 0.7.0, est un type inconnu) ; 0.16.0 : trente-sept, avec `commande`, `afficheur`,
-   `ais`, `eclairage` (TCP, client) et `monde`, `instruments` (UDP, serveur).
+   `ais`, `eclairage` (TCP, client) et `monde`, `instruments` (UDP, serveur) ; 0.17.0 : quarante et une, avec `ecran`,
+   `configurateur` (TCP, client), `affectation` et `cabines` (TCP, serveur).
 4. Chaque champ **obligatoire** est présent ; chaque champ présent, obligatoire ou facultatif, a le type documenté ;
    `null` n'est admis que pour un champ « ou null » ; les contraintes documentées sont tenues.
 5. Les champs inconnus, à tout niveau d'un objet documenté, sont ignorés.
@@ -267,6 +301,7 @@ fermeture.
 | fenetre | chaîne | facultatif (`FENETRE_DEFAUT`) | (J6a) rôle de la fenêtre d'une cabine, l'un de `FENETRES` (`radar` : à venir) ; 0.13.2 : seules `tout_en_un` et `conning` donnent des ordres, et `tout_en_un` est exclusive (§ 3.1) ; un rôle inconnu est lu tel quel et n'affiche que ; (J7) ou plusieurs rôles d'onglets regroupés (« sondeur,feux », § 3.1) ; 0.16.0 : `vue_conning` (Phileas Vue sur un écran, conduit) et rôles des instruments (`FENETRES_INSTRUMENTS`, regroupables) |
 | poste | chaîne | facultatif (`""`) | (0.16.0) nom du PC qui porte la fenêtre (identité de la fenêtre, liste des fenêtres par PC du poste instructeur) |
 | numero | entier | facultatif (`1`) | (0.16.0) rang de la fenêtre sur ce PC (plusieurs Phileas Vue sur un même PC) |
+| vue_liee | booléen | facultatif (`false`) | (0.17.0) vue panoramique liée aux autres vues liées du navire (§ 3.1, message `vue`) |
 
 ### ordres
 
@@ -586,7 +621,9 @@ le dernier ordre de vue reçu l'emporte. 0.15.1 : une fenêtre `vue3d` publie el
 change à son clavier ou à sa souris (au plus quatre fois par seconde, le dernier état à la fin du geste, rien s'il est
 inchangé ; une vue reçue n'est pas renvoyée) ; le serveur le relaie aux autres fenêtres du navire **sauf aux `vue3d`**
 (deux vues 3D d'un même navire ne se recopient pas) : l'onglet Vue le montre. Accepté aussi en préparation (non
-journalisé). Refus (`erreur`) : fenêtre hors de `FENETRES_VUE`, autre navire, poste inconnu.
+journalisé). Refus (`erreur`) : fenêtre hors de `FENETRES_VUE`, autre navire, poste inconnu. 0.17.0 : le point de vue
+d'une vue liée (`bonjour.vue_liee`, ou écran de vue affecté en simulation) est relayé aussi aux autres vues liées du
+navire (panoramique : regards et jumelles liés) ; deux vues 3D non liées ne se recopient toujours pas.
 
 | Champ | Type | Présence (défaut) | Sens |
 |---|---|---|---|
@@ -765,6 +802,64 @@ conforme.
 | id | entier ou null | facultatif (`null`) | rendu dans l'accusé ou l'erreur |
 | navire | chaîne non vide | obligatoire | navire de la cabine |
 | alarme | chaîne « genre:nom » | obligatoire | genre parmi les clés de `FENETRES_ALARMES` |
+
+### ecran
+
+```json
+{"type": "ecran", "id": 70, "appareil": "3f2a1c9e5b7d40a1", "poste": "GROS-PC", "ecran": 1, "largeur": 1920, "hauteur": 1080, "largeur_mm": 597.0, "hauteur_mm": 336.0, "application": "vue", "plateforme": "windows", "libre": false}
+```
+
+(0.17.0, cabine) **Annonce de l'écran** d'une fenêtre de Phileas, à chaque session établie et quand la fenêtre change
+d'écran ou de résolution. Le serveur en tire l'identifiant stable de l'écran et son grand numéro (§ 3.1), accuse
+(`{"type": "accuse", "id": 70}`), puis envoie l'affectation de l'écran (sauf à une fenêtre `libre`), le message salle,
+et l'état des cabines au poste instructeur. Refus (`erreur`) : poste instructeur.
+
+| Champ | Type | Présence (défaut) | Sens |
+|---|---|---|---|
+| id | entier ou null | facultatif (`null`) | rendu dans l'accusé ou l'erreur |
+| appareil | chaîne | facultatif (`""`) | identifiant d'appareil tiré par Phileas à son premier lancement et gardé dans ses réglages locaux (distingue deux PC du même nom) |
+| poste | chaîne non vide | obligatoire | nom du PC (ou de l'appareil Android) |
+| ecran | entier | facultatif (`0`) | numéro de l'écran de Windows où est la fenêtre (0 : le premier) |
+| largeur, hauteur | entiers | obligatoires | px, résolution de l'écran |
+| largeur_mm, hauteur_mm | nombres ≥ 0 | facultatifs (`0`) | mm, taille de l'image si le système la donne (0 : inconnue) |
+| application | chaîne | facultatif (`""`) | `vue` (Phileas Vue), `instruments` (Phileas Instruments), `""` (projet complet) |
+| plateforme | chaîne | facultatif (`""`) | `windows`, `android`… |
+| libre | booléen | facultatif (`false`) | fenêtre à rôle propre (ligne de commande, écran d'accueil) : listée, affectée seulement à la demande de l'instructeur |
+
+### configurateur
+
+```json
+{"type": "configurateur", "id": 80, "action": "disposer", "cabine": "Cabine 1", "disposition": {"oeil": {"x": 0.0, "y": 0.0, "hauteur": 1.2}, "places": [{"nom": "vue centre", "ident": "GROS-PC#1@1920x1080", "roles": "vue3d", "x": 0.0, "y": 0.7, "largeur": 0.598, "hauteur": 0.336, "bas": 1.03}]}}
+{"type": "configurateur", "id": 81, "action": "basculer", "mode": "simulation", "cabine": "Cabine 1"}
+```
+
+(0.17.0, instructeur, `TYPES_INSTRUCTEUR`) Configurateur des cabines. Accusé simple, puis affectations aux écrans
+touchés, salle, et état des cabines (message `cabines`) au poste instructeur. Actions (`ACTIONS_CONFIGURATEUR`) :
+
+| Action | Champs | Effet |
+|---|---|---|
+| `disposer` | `cabine`, `disposition` | disposition de la cabine (places, œil, instruments, type de navire) ; un écran placé ici quitte sa place d'une autre cabine ; un écran retiré redevient non attribué (en configuration) ; un écran posé sur la place d'un autre en prend les réglages (remplacement). Vues des écrans calculées par le serveur (`vue` reçue ignorée). Refus : plus de `PLACES_MAX` places, rôles refusés (inconnus, `tout_en_un`, `ecran`, regroupement non admis), même écran deux fois, œil derrière un écran de vue |
+| `basculer` | `mode`, `ident` ou `cabine` (les deux `""` : tous les écrans attribués) | écrans en `simulation` ou en `configuration` (`MODES_ECRAN`) ; un écran non attribué reste en configuration |
+| `identifier` | `ident` | l'écran fait clignoter son grand numéro (affectation avec `clignoter` vrai), même une fenêtre libre |
+| `enregistrer` | `cabine`, `nom`, `remplacer` | disposition de la cabine enregistrée sous `nom` (`[a-z0-9_]`, 40 au plus), avec le type du navire attribué à la cabine |
+| `charger` | `cabine`, `nom` | configuration enregistrée appliquée à la cabine (comme `disposer`) |
+| `supprimer`, `renommer` | `nom` ; `nouveau_nom` | configuration enregistrée supprimée, renommée |
+| `exporter` | `nom` (`""` : toutes) | archive zip dans `<enregistrements>/cabines/archives` (son nom : `cabines.archive`) |
+| `importer` | `archive`, `remplacer` | configurations d'une archive de ce dossier ajoutées aux enregistrées (refusée en entier si l'une est illisible, ou déjà enregistrée sans `remplacer`) |
+
+| Champ | Type | Présence (défaut) | Sens |
+|---|---|---|---|
+| id | entier ou null | facultatif (`null`) | rendu dans l'accusé ou l'erreur |
+| action | chaîne | obligatoire | l'une de `ACTIONS_CONFIGURATEUR` |
+| cabine, ident, mode, nom, nouveau_nom, archive | chaînes | facultatifs (`""`) | selon l'action |
+| remplacer | booléen | facultatif (`false`) | écraser une configuration enregistrée du même nom |
+| disposition | objet ou null | facultatif (`null`) | `{oeil, places, instruments, type_navire, nom}` : `oeil` (objet `{x, y, hauteur}`, obligatoire : m dans le repère de la cabine vue de dessus, x vers tribord, y vers l'avant ; `hauteur` > 0 au-dessus du plancher, obligatoire ; `x`, `y` défaut 0) ; `places` (tableau, défaut `[]`) d'objets `{nom, ident, roles, x, y, orientation, largeur, hauteur, bas, vue}` : nom lisible (chaîne, `""`), écran qui l'occupe (chaîne, `""` : place libre), rôles de la fenêtre (chaîne, `""`), centre de l'écran (nombres, obligatoires, m), orientation (nombre, défaut 0 : direction du regard de l'officier qui fait face à l'écran, rad, > 0 vers tribord), taille de l'image (nombres > 0, obligatoires, m), bord bas au-dessus du plancher (nombre, défaut `BAS_ECRAN_DEFAUT`), `vue` (vue d'écran ou null, défaut null, calculée par le serveur) ; `instruments` (tableau de chaînes, défaut `INSTRUMENTS`) ; `type_navire`, `nom` (chaînes, défaut `""`) |
+
+Vue d'un écran (objet `{azimut, gauche, droite, bas, haut}`, nombres obligatoires) : azimut de la normale de l'écran
+vu de l'œil (rad, > 0 vers tribord) ; bords gauche, droit, bas, haut de l'image en projection décentrée sur le plan de
+l'écran, à distance unité de l'œil le long de la normale (tangentes ; `gauche` < `droite`, `bas` < `haut` ; 0 : la
+normale, à hauteur de l'œil). Avec d = (C − E)·n, s = (C − E)·r (n = (sin θ, cos θ), r = (cos θ, −sin θ), θ
+l'orientation) : `gauche` = (s − L/2)/d, `droite` = (s + L/2)/d, `bas` = (bas − h_œil)/d, `haut` = (bas + H − h_œil)/d.
 
 ### au_revoir
 
@@ -1013,6 +1108,47 @@ Le monde de chaque exercice servi repart sans acquittement.
 |---|---|---|---|
 | navire | chaîne non vide | obligatoire | navire |
 | acquittements | objet : code « genre:nom » → entier | obligatoire | au plus `ACQUITTEMENTS_MAX` entrées ; pas du dernier acquittement de chaque alarme |
+
+### affectation
+
+```json
+{"type": "affectation", "ident": "GROS-PC#1@1920x1080", "numero": 3, "mode": "simulation", "nom": "vue centre", "cabine": "Cabine 1", "navire": "eflexer", "roles": "vue3d", "vue": {"azimut": 0.0, "gauche": -0.427, "droite": 0.427, "bas": -0.243, "haut": 0.237}, "panorama": [{"azimut": 0.0, "gauche": -0.427, "droite": 0.427, "bas": -0.243, "haut": 0.237}], "clignoter": false}
+```
+
+(0.17.0) Affectation de l'écran d'une fenêtre de cabine (§ 3.1), envoyée après son annonce (message `ecran`), puis à
+chaque changement (disposition, bascule, navire attribué à sa cabine), après le message salle qui la lie à son navire ;
+avec `clignoter` vrai quand l'instructeur identifie l'écran. Une fenêtre libre ne la reçoit qu'à la demande de
+l'instructeur (et suit dès lors ses affectations, sauf une simple identification).
+
+| Champ | Type | Présence (défaut) | Sens |
+|---|---|---|---|
+| ident | chaîne non vide | obligatoire | identifiant stable de l'écran |
+| numero | entier | obligatoire | grand numéro de l'écran (affiché en mode configuration) |
+| mode | chaîne | obligatoire | `configuration` (grand numéro, rien du monde) ou `simulation` (`MODES_ECRAN`) |
+| nom | chaîne | facultatif (`""`) | nom lisible de la place (« vue centre », « conning ») ; `""` : non attribué |
+| cabine, navire | chaînes | facultatifs (`""`) | cabine de la place ; navire attribué à cette cabine (`""` : aucun pour l'instant) |
+| roles | chaîne | facultatif (`""`) | rôles de la fenêtre à cette place (comme `bonjour.fenetre`) |
+| vue | vue d'écran ou null | facultatif (`null`) | écran de vue : sa vue (message `configurateur`) |
+| panorama | tableau de vues d'écran | facultatif (`[]`) | vues de tous les écrans de vue de la cabine (arc de l'onglet Vue) |
+| clignoter | booléen | facultatif (`false`) | faire clignoter le grand numéro (identification) |
+
+### cabines
+
+(0.17.0) État des écrans et des cabines, au poste instructeur (configurateur) : à son arrivée s'il y a déjà des écrans
+ou des dispositions, puis à chaque changement (écran annoncé ou parti, disposition, bascule, configuration enregistrée,
+attributions des navires). Exemple : `exemples_protocole/cabines.json`.
+
+```json
+{"type": "cabines", "ecrans": [...], "cabines": [...], "enregistrees": [...], "archives": [], "archive": ""}
+```
+
+| Champ | Type | Présence (défaut) | Sens |
+|---|---|---|---|
+| ecrans | tableau d'objets | facultatif (`[]`) | écrans connus, par grand numéro : `ident` (chaîne non vide), `numero` (entier) obligatoires ; `poste`, `application`, `plateforme`, `adresse` (IP de la fenêtre présente, pour la joindre seulement), `fenetre_id`, `cabine`, `place` (chaînes, `""`), `ecran`, `largeur`, `hauteur` (entiers, 0), `largeur_mm`, `hauteur_mm` (nombres ≥ 0, 0), `present`, `libre` (booléens, faux), `mode` (chaîne, `configuration`) ; un écran sans `cabine` est non attribué |
+| cabines | tableau d'objets | facultatif (`[]`) | cabines qui ont un navire attribué ou une disposition : `cabine` (chaîne non vide, obligatoire), `navire`, `type_navire` (chaînes, `""` ; type du navire : premier mot de `[identite] type` de navire.toml, sans accents : `ferry`, `petrolier`), `disposition` (obligatoire, forme du message `configurateur`, vues calculées), `absents` (tableau des noms des places dont l'écran n'est pas connecté, `[]`), `conduite` (booléen, faux : la cabine a au moins un écran de conduite présent ; faux : elle ne pourra pas manœuvrer) |
+| enregistrees | tableau d'objets | facultatif (`[]`) | configurations enregistrées, puis exemples de la bibliothèque (`bibliotheque/cabines`, places sans écran) : `nom` (chaîne non vide), `cabine`, `type_navire` (chaînes, `""`), `places` (entier, 0), `exemple` (booléen, faux : exemple de la bibliothèque, chargeable, jamais écrasé) |
+| archives | tableau de chaînes | facultatif (`[]`) | archives de `<enregistrements>/cabines/archives` |
+| archive | chaîne | facultatif (`""`) | dernière archive écrite par `exporter` |
 
 ### erreur
 
@@ -1306,10 +1442,12 @@ par le poste à partir de `u`, `v`, `r` et du cap de l'état.
 |---|---|---|
 | PROTOCOLE | 1 | version du protocole (0 jusqu'à la 0.12.0) |
 | ROLES | `cabine`, `instructeur` | rôles d'une session (J6a, `ROLE_CABINE`, `ROLE_INSTRUCTEUR`) |
-| FENETRES, FENETRE_DEFAUT | `tout_en_un`, `ecdis`, `conning`, `vue3d`, `radar`, `sondeur`, `feux`, `signaux`, `vue`, `pilote`, `vue_conning`, `gps`, `gyro`, `magnetique`, `loch`, `anemometre`, `clinometre`, `ais` ; `tout_en_un` | rôles de la fenêtre d'une cabine (J6a ; `radar` à venir ; `sondeur` 0.13.2, livré en J7 ; `feux`, `signaux`, `vue` : J7 ; `pilote` : 0.15.1 ; `vue_conning` et instruments : 0.16.0) |
-| FENETRES_CONDUITE | `tout_en_un`, `conning`, `vue_conning` | fenêtres qui donnent des ordres (0.13.2 ; `vue_conning` : 0.16.0, quand elles sont aux commandes) ; `tout_en_un` est exclusive sur son navire |
-| FENETRES_ONGLETS, SEPARATEUR_FENETRES | `conning`, `sondeur`, `feux`, `signaux`, `vue`, `pilote`, `gps`, `gyro`, `magnetique`, `loch`, `anemometre`, `clinometre`, `ais` ; `,` | (J7) rôles qu'une fenêtre peut regrouper en onglets, et leur séparateur dans `fenetre` (`pilote` : 0.15.1 ; instruments : 0.16.0) |
-| FENETRES_ALARMES | `alerte`, `machine`, `fige` : `tout_en_un`, `conning`, `vue_conning` ; `sondeur` : `tout_en_un`, `conning`, `sondeur`, `vue_conning` ; `pilote` : `tout_en_un`, `conning`, `pilote`, `vue_conning` | (0.15.2) genres des codes d'alarme et fenêtres admises à les acquitter (celles qui les affichent ; `vue_conning` : 0.16.0) |
+| FENETRES, FENETRE_DEFAUT | `tout_en_un`, `ecdis`, `conning`, `vue3d`, `radar`, `sondeur`, `feux`, `signaux`, `vue`, `pilote`, `vue_conning`, `gps`, `gyro`, `magnetique`, `loch`, `anemometre`, `clinometre`, `ais`, `conduite`, `mouillage`, `amarrage`, `ecran` ; `tout_en_un` | rôles de la fenêtre d'une cabine (J6a ; `radar` à venir ; `sondeur` 0.13.2, livré en J7 ; `feux`, `signaux`, `vue` : J7 ; `pilote` : 0.15.1 ; `vue_conning` et instruments : 0.16.0 ; `conduite`, `mouillage`, `amarrage` (à venir), `ecran` (écran en configuration) : 0.17.0) |
+| FENETRES_CONDUITE | `tout_en_un`, `conning`, `vue_conning`, `conduite` | fenêtres qui donnent des ordres (0.13.2 ; `vue_conning` : 0.16.0, quand elles sont aux commandes ; `conduite` : 0.17.0) ; `tout_en_un` est exclusive sur son navire |
+| FENETRES_ONGLETS, SEPARATEUR_FENETRES | `conning`, `sondeur`, `feux`, `signaux`, `vue`, `pilote`, `gps`, `gyro`, `magnetique`, `loch`, `anemometre`, `clinometre`, `ais`, `conduite`, `mouillage`, `amarrage` ; `,` | (J7) rôles qu'une fenêtre peut regrouper en onglets, et leur séparateur dans `fenetre` (`pilote` : 0.15.1 ; instruments : 0.16.0 ; `conduite`, `mouillage`, `amarrage` : 0.17.0) |
+| MODES_ECRAN, ACTIONS_CONFIGURATEUR | `configuration`, `simulation` ; `disposer`, `basculer`, `identifier`, `enregistrer`, `charger`, `supprimer`, `renommer`, `exporter`, `importer` | (0.17.0) modes d'un écran de cabine ; actions du configurateur |
+| APPLICATIONS_ECRAN, PLACES_MAX, BAS_ECRAN_DEFAUT | `vue`, `instruments`, `""` ; 16 ; 0.75 | (0.17.0) applications d'un écran annoncé ; places au plus par cabine ; m, bord bas d'un écran au-dessus du plancher par défaut (ESTIME : écran posé sur un bureau) |
+| FENETRES_ALARMES | `alerte`, `machine`, `fige` : `tout_en_un`, `conning`, `vue_conning`, `conduite` ; `sondeur` : `tout_en_un`, `conning`, `sondeur`, `vue_conning` ; `pilote` : `tout_en_un`, `conning`, `pilote`, `vue_conning` | (0.15.2) genres des codes d'alarme et fenêtres admises à les acquitter (celles qui les affichent ; `vue_conning` : 0.16.0) |
 | ALARME_SONDEUR, ALARME_PILOTE | `sondeur:seuil` ; `pilote:ecart_cap` | (0.15.2) codes des alarmes du sondeur et du pilote automatique |
 | ALARME_NOM_MAX, ACQUITTEMENTS_MAX | 48 ; 32 | (0.15.2) caractères au plus du nom d'une alarme ; alarmes acquittées au plus par navire |
 | FENETRES_MARQUES, FENETRES_PILOTE | `tout_en_un`, `conning`, `feux`, `vue_conning` ; `tout_en_un`, `conning`, `pilote`, `vue_conning` | (0.15.1) fenêtres admises pour les messages `marques` et `pilote` (`vue_conning` : 0.16.0) |
@@ -1330,10 +1468,10 @@ par le poste à partir de `u`, `v`, `r` et du cap de l'état.
 | LONGUEUR_CLE | 32 | chiffres hexadécimaux de la clé du poste instructeur (J6a) |
 | COMMANDE_EN_SERVICE | `propulseurs_en_service` | commande commune des propulseurs d'étrave : nombre en service (J6a ; refusée aux cabines depuis la 0.15.1, relue au rejeu) |
 | COMMANDE_CHOIX_PROPULSEURS | `propulseurs_choisis` | (0.15.1) propulseurs d'étrave en service, au choix : masque de bits |
-| TYPES_INSTRUCTEUR | `simulation`, `environnement`, `preparation`, `exercice`, `liberer`, `scenario`, `arret_serveur`, `deplacer`, `eclairage` | messages réservés au poste instructeur (J6a ; `arret_serveur` : 0.13.2 ; `deplacer` : 0.15.2 ; `eclairage` : 0.16.0) |
+| TYPES_INSTRUCTEUR | `simulation`, `environnement`, `preparation`, `exercice`, `liberer`, `scenario`, `arret_serveur`, `deplacer`, `eclairage`, `configurateur` | messages réservés au poste instructeur (J6a ; `arret_serveur` : 0.13.2 ; `deplacer` : 0.15.2 ; `eclairage` : 0.16.0 ; `configurateur` : 0.17.0) |
 | INSTRUMENTS | `gps`, `gyro`, `magnetique`, `loch`, `sondeur`, `anemometre`, `clinometre`, `ais` | (0.16.0) instruments d'un navire (tous en service par défaut) |
 | FENETRES_INSTRUMENTS, FENETRE_VUE_CONNING | `gps`, `gyro`, `magnetique`, `loch`, `anemometre`, `clinometre`, `ais` ; `vue_conning` | (0.16.0) rôles de fenêtre des instruments (le sondeur l'est depuis J7) ; vue 3D et bande d'instruments sur un écran |
-| FENETRES_COMMANDE | `tout_en_un`, `conning`, `vue_conning`, `pilote` | (0.16.0) fenêtres qui peuvent prendre la commande du navire |
+| FENETRES_COMMANDE | `tout_en_un`, `conning`, `vue_conning`, `conduite`, `pilote` | (0.16.0) fenêtres qui peuvent prendre la commande du navire (`conduite` : 0.17.0) |
 | FENETRES_VERITE, FENETRES_MONDE | `tout_en_un` ; `vue3d`, `vue_conning` | (0.16.0) fenêtres de cabine qui reçoivent `etat` (vérité) ; qui reçoivent `monde` |
 | SOURCES_CAP, STATUT_AIS_MAX | `gyro`, `magnetique` ; 15 | (0.16.0) sources du cap du pilote ; statut de navigation AIS maximal |
 | ACTION_DECLENCHER | `declencher` | (0.16.0) action du message `exercice` : déclenchement du temps |
@@ -1377,7 +1515,8 @@ cours, navire non figé : `erreur`),
 préparation (zone et modèles connus, noms, cabines, position, départ sans contact : `erreur`), déplacement d'un
 navire (0.15.2 : exercice en pause ou en préparation, navire connu, position dans l'emprise, ni à terre ni échouée,
 vitesse bornée : `erreur`), acquittement d'une alarme (0.15.2 : fenêtre qui l'affiche, navire de la cabine, exercice
-en cours, `ACQUITTEMENTS_MAX` : `erreur`), nom de navire et
+en cours, `ACQUITTEMENTS_MAX` : `erreur`), configurateur (0.17.0 : action connue, disposition vérifiée — places,
+rôles, écrans uniques, œil devant chaque écran de vue —, noms des configurations, archives : `erreur`), nom de navire et
 commandes connus (`ordres`, après le
 développement des ordres sans suffixe pour un navire à pièces nommées), accélération au plus 20 (`simulation`),
 bornage des valeurs (`ordres` : barres, régimes, pas, drapeaux, modes, propulseurs ; `environnement`), jeton

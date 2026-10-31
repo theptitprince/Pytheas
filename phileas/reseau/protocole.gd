@@ -202,11 +202,25 @@ const MONDE := "monde"
 const INSTRUMENTS_FLUX := "instruments"
 ## 0.16.0 : en-tête d'un datagramme NMEA au format IEC 61162-450 (« UdPbC » suivi d'un octet nul).
 const ENTETE_NMEA_450 := "UdPbC"
+## 0.17.0 (J9b) : écrans de cabine (annonce, affectation par le serveur) et configurateur du poste instructeur (actions,
+## état des écrans et des cabines).
+const ECRAN := "ecran"
+const AFFECTATION := "affectation"
+const CONFIGURATEUR := "configurateur"
+const CABINES := "cabines"
+const MODE_CONFIGURATION := "configuration"
+const MODE_SIMULATION := "simulation"
+const MODES_ECRAN: Array[String] = [MODE_CONFIGURATION, MODE_SIMULATION]
+const ACTIONS_CONFIGURATEUR: Array[String] = ["disposer", "basculer", "identifier", "enregistrer", "charger",
+		"supprimer", "renommer", "exporter", "importer"]
+const APPLICATIONS_ECRAN: Array[String] = ["vue", "instruments", ""]
+const PLACES_MAX := 16
+const BAS_ECRAN_DEFAUT := 0.75
 const TYPES_CLIENT_TCP: Array[String] = [BONJOUR, ORDRES, SIMULATION, ENVIRONNEMENT, AU_REVOIR, CABINE, PREPARATION,
 		EXERCICE, LIBERER, SCENARIO, ARRET_SERVEUR, FEUX, SIGNAL, VUE, MARQUES, PILOTE, DEPLACER, ACQUITTER,
-		COMMANDE, AFFICHEUR, AIS, ECLAIRAGE]
+		COMMANDE, AFFICHEUR, AIS, ECLAIRAGE, ECRAN, CONFIGURATEUR]
 const TYPES_SERVEUR_TCP: Array[String] = [BIENVENUE, REFUS, ZONE, NAVIRES, SALLE, ACCUSE, ERREUR, FIN, SON, VUE,
-		ETAT_PILOTE, ETAT_ACQUITTEMENTS]
+		ETAT_PILOTE, ETAT_ACQUITTEMENTS, AFFECTATION, CABINES]
 const TYPES_UDP: Array[String] = [ABONNEMENT, ETAT, MONDE, INSTRUMENTS_FLUX]
 
 ## Balisage AISM, région A (§ 7).
@@ -247,6 +261,13 @@ const FENETRE_VUE := "vue"
 const FENETRE_PILOTE := "pilote"
 ## 0.16.0 (J9a) : Phileas Vue sur un seul écran : vue 3D en haut, bande d'instruments à onglets en bas ; elle conduit.
 const FENETRE_VUE_CONNING := "vue_conning"
+## 0.17.0 (J9b, demande d'ETDEL) : chaque onglet est un rôle regroupable librement : conduite (instruments de conduite
+## et commandes : elle conduit), mouillage et amarrage (à venir) ; conning reste le conning complet (tous les onglets) ;
+## écran en mode configuration (grand numéro, rien du monde).
+const FENETRE_CONDUITE := "conduite"
+const FENETRE_MOUILLAGE := "mouillage"
+const FENETRE_AMARRAGE := "amarrage"
+const FENETRE_ECRAN := "ecran"
 ## 0.16.0 (J9a) : instruments d'un navire (INSTRUMENTS), chacun aussi rôle de fenêtre (onglet du conning, regroupable).
 const INSTRUMENT_GPS := "gps"
 const INSTRUMENT_GYRO := "gyro"
@@ -271,12 +292,13 @@ const STATUTS_AIS: Array[String] = ["En route moteur", "Au mouillage", "Non maî
 const FENETRES: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_ECDIS, FENETRE_CONNING, FENETRE_VUE3D, FENETRE_RADAR,
 		FENETRE_SONDEUR, FENETRE_FEUX, FENETRE_SIGNAUX, FENETRE_VUE, FENETRE_PILOTE, FENETRE_VUE_CONNING,
 		INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_MAGNETIQUE, INSTRUMENT_LOCH, INSTRUMENT_ANEMOMETRE,
-		INSTRUMENT_CLINOMETRE, INSTRUMENT_AIS]
+		INSTRUMENT_CLINOMETRE, INSTRUMENT_AIS, FENETRE_CONDUITE, FENETRE_MOUILLAGE, FENETRE_AMARRAGE, FENETRE_ECRAN]
 ## J7 : rôles qu'une fenêtre peut regrouper en onglets, séparés par SEPARATEUR_FENETRES (« sondeur,feux ») ; 0.16.0 :
 ## avec les instruments.
 const FENETRES_ONGLETS: Array[String] = [FENETRE_CONNING, FENETRE_SONDEUR, FENETRE_FEUX, FENETRE_SIGNAUX, FENETRE_VUE,
 		FENETRE_PILOTE, INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_MAGNETIQUE, INSTRUMENT_LOCH,
-		INSTRUMENT_ANEMOMETRE, INSTRUMENT_CLINOMETRE, INSTRUMENT_AIS]
+		INSTRUMENT_ANEMOMETRE, INSTRUMENT_CLINOMETRE, INSTRUMENT_AIS, FENETRE_CONDUITE, FENETRE_MOUILLAGE,
+		FENETRE_AMARRAGE]
 const SEPARATEUR_FENETRES := ","
 ## J7 : fenêtres admises pour les messages feux, signal et vue.
 const FENETRES_FEUX: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_FEUX, FENETRE_VUE_CONNING]
@@ -290,7 +312,8 @@ const FENETRES_MARQUES: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FE
 const FENETRES_PILOTE: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_PILOTE, FENETRE_VUE_CONNING]
 ## 0.16.0 : fenêtres qui peuvent prendre la commande du navire (message commande) ; fenêtres qui reçoivent la vérité
 ## (etat) et le monde (monde) ; les autres fenêtres de cabine reçoivent instruments et NMEA.
-const FENETRES_COMMANDE: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING, FENETRE_PILOTE]
+const FENETRES_COMMANDE: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING, FENETRE_CONDUITE,
+		FENETRE_PILOTE]
 const FENETRES_VERITE: Array[String] = [FENETRE_TOUT_EN_UN]
 const FENETRES_MONDE: Array[String] = [FENETRE_VUE3D, FENETRE_VUE_CONNING]
 ## 0.16.0 : statut de navigation AIS maximal ; fondu de l'heure d'éclairage (s, défaut et borne).
@@ -300,9 +323,9 @@ const TRANSITION_ECLAIRAGE_MAX := 60.0
 ## 0.15.2 : genres des codes d'alarme (« genre:nom ») et fenêtres admises à les acquitter (celles qui les affichent) ;
 ## codes des alarmes du sondeur et du pilote ; caractères au plus d'un nom ; alarmes acquittées au plus par navire.
 const FENETRES_ALARMES := {
-	"alerte": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING],
-	"machine": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING],
-	"fige": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING],
+	"alerte": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING, FENETRE_CONDUITE],
+	"machine": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING, FENETRE_CONDUITE],
+	"fige": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING, FENETRE_CONDUITE],
 	"sondeur": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_SONDEUR, FENETRE_VUE_CONNING],
 	"pilote": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_PILOTE, FENETRE_VUE_CONNING],
 }
@@ -342,7 +365,8 @@ const COULEURS_FEUX_NAVIRE: Array[String] = ["blanc", "rouge", "vert", "projecte
 const FENETRE_DEFAUT := FENETRE_TOUT_EN_UN
 ## 0.13.2 (décision d'ETDEL) : seules ces fenêtres donnent des ordres ; la tout-en-un est exclusive sur son navire.
 ## 0.16.0 : et vue_conning ; un seul poste aux commandes par navire (message commande), les autres spectatrices.
-const FENETRES_CONDUITE: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING]
+const FENETRES_CONDUITE: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING,
+		FENETRE_CONDUITE]
 ## J6a : état de l'exercice (salle.etat), actions de l'instructeur, causes du figeage d'un navire.
 const EXERCICE_PREPARATION := "preparation"
 const EXERCICE_EN_COURS := "en_cours"
@@ -1374,7 +1398,7 @@ static func decoder(octets: PackedByteArray, lecteur: Lecteur) -> Dictionary:
 ## 0.16.0 : identité de la fenêtre : `poste` (nom du PC, envoyé s'il n'est pas vide) et `numero` (rang de la fenêtre
 ## sur ce PC, envoyé s'il n'est pas le défaut 1 : le serveur lit les mêmes défauts).
 static func bonjour(version: String, role := ROLE_CABINE, cle := "", navire := "", fenetre := FENETRE_DEFAUT,
-		sans_navire := false, poste := "", numero := 1) -> Dictionary:
+		sans_navire := false, poste := "", numero := 1, vue_liee := false) -> Dictionary:
 	var message := {"type": BONJOUR, "protocole": PROTOCOLE, "client": CLIENT, "version": version, "role": role,
 			"fenetre": fenetre}
 	if not cle.is_empty():
@@ -1387,6 +1411,8 @@ static func bonjour(version: String, role := ROLE_CABINE, cle := "", navire := "
 		message["poste"] = poste
 	if numero != 1:
 		message["numero"] = maxi(numero, 0)
+	if vue_liee:
+		message["vue_liee"] = true          # 0.17.0 : vue panoramique liée
 	return message
 
 
@@ -1702,6 +1728,14 @@ static func forme_canonique(m: Dictionary, l: Lecteur) -> Dictionary:
 		ETAT_ACQUITTEMENTS:
 			resultat = {"type": ETAT_ACQUITTEMENTS, "navire": _texte_non_vide(m, "navire", l),
 					"acquittements": l.acquittements(m, "acquittements")}
+		ECRAN:
+			resultat = _canonique_ecran(m, l)
+		AFFECTATION:
+			resultat = _canonique_affectation(m, l)
+		CONFIGURATEUR:
+			resultat = _canonique_configurateur(m, l)
+		CABINES:
+			resultat = _canonique_cabines(m, l)
 		SON:
 			resultat = {"type": SON, "navire": _texte_non_vide(m, "navire", l), "action": l.texte(m, "action"),
 					"motif": _positifs_facultatifs(m, "motif", l), "n": l.nombre(m, "n"), "e": l.nombre(m, "e"),
@@ -1710,6 +1744,170 @@ static func forme_canonique(m: Dictionary, l: Lecteur) -> Dictionary:
 		_:
 			l.echouer("type", "type de message inconnu : « %s »" % str(m.get("type")))
 	return resultat if l.valide() else {}
+
+
+# --- 0.17.0 (J9b) : écrans de cabine et configurateur ---------------------------------------------------------------
+
+## Entier facultatif (défaut `defaut`), en flottant.
+static func _entier_facultatif(o: Dictionary, cle: String, defaut: float, chemin: String, l: Lecteur) -> float:
+	return float(l.entier(o, cle, chemin)) if o.has(cle) else defaut
+
+
+## Nombre facultatif (défaut `defaut`).
+static func _nombre_facultatif(o: Dictionary, cle: String, defaut: float, chemin: String, l: Lecteur) -> float:
+	return l.nombre(o, cle, chemin) if o.has(cle) else defaut
+
+
+## Booléen facultatif (défaut `defaut`).
+static func _booleen_facultatif(o: Dictionary, cle: String, defaut: bool, chemin: String, l: Lecteur) -> bool:
+	return l.booleen(o, cle, chemin) if o.has(cle) else defaut
+
+
+## Vue d'un écran {azimut, gauche, droite, bas, haut} (gauche < droite, bas < haut).
+static func _canonique_vue_ecran(o: Dictionary, chemin: String, l: Lecteur) -> Dictionary:
+	var v := {}
+	for cle: String in ["azimut", "gauche", "droite", "bas", "haut"]:
+		v[cle] = l.nombre(o, cle, chemin)
+	if l.valide() and not (v["gauche"] < v["droite"] and v["bas"] < v["haut"]):
+		l.echouer(chemin.trim_suffix("."), "bords attendus dans l'ordre : gauche < droite, bas < haut")
+	return v
+
+
+## Vue d'un écran ou null, facultative (défaut null).
+static func _vue_ecran_ou_null(o: Dictionary, cle: String, chemin: String, l: Lecteur) -> Variant:
+	if not l.valide() or o.get(cle) == null:
+		return null
+	return _canonique_vue_ecran(l.objet(o, cle, chemin), chemin + cle + ".", l)
+
+
+## Place d'une cabine (configurateur).
+static func _canonique_place(o: Dictionary, ch: String, l: Lecteur) -> Dictionary:
+	var c := {"nom": l.texte_facultatif(o, "nom", "", ch), "ident": l.texte_facultatif(o, "ident", "", ch),
+			"roles": l.texte_facultatif(o, "roles", "", ch), "x": l.nombre(o, "x", ch), "y": l.nombre(o, "y", ch),
+			"orientation": _nombre_facultatif(o, "orientation", 0.0, ch, l)}
+	for cle: String in ["largeur", "hauteur"]:
+		c[cle] = l.nombre_positif(o, cle, ch)
+	c["bas"] = _nombre_facultatif(o, "bas", BAS_ECRAN_DEFAUT, ch, l)
+	c["vue"] = _vue_ecran_ou_null(o, "vue", ch, l)
+	return c
+
+
+## Disposition d'une cabine (configurateur) ; `chemin` : préfixe des défauts (« disposition. »).
+static func _canonique_disposition(o: Dictionary, chemin: String, l: Lecteur) -> Dictionary:
+	var oeil := l.objet(o, "oeil", chemin)
+	var c := {"oeil": {"x": _nombre_facultatif(oeil, "x", 0.0, chemin + "oeil.", l),
+			"y": _nombre_facultatif(oeil, "y", 0.0, chemin + "oeil.", l),
+			"hauteur": l.nombre_positif(oeil, "hauteur", chemin + "oeil.")}}
+	c["places"] = _objets_facultatifs(o, "places", chemin, l, func(p: Dictionary, ch: String) -> Dictionary:
+			return _canonique_place(p, ch, l))
+	c["instruments"] = l.textes(o, "instruments", chemin) if o.has("instruments") else _instruments_defaut()
+	c["type_navire"] = l.texte_facultatif(o, "type_navire", "", chemin)
+	c["nom"] = l.texte_facultatif(o, "nom", "", chemin)
+	return c
+
+
+static func _canonique_ecran(m: Dictionary, l: Lecteur) -> Dictionary:
+	var c := {"type": ECRAN, "id": l.entier_ou_null_facultatif(m, "id"), "appareil": l.texte_facultatif(m, "appareil", ""),
+			"poste": _texte_non_vide(m, "poste", l), "ecran": _entier_facultatif(m, "ecran", 0.0, "", l),
+			"largeur": float(l.entier(m, "largeur")), "hauteur": float(l.entier(m, "hauteur")),
+			"largeur_mm": _non_negatif_facultatif(m, "largeur_mm", 0.0, "", l),
+			"hauteur_mm": _non_negatif_facultatif(m, "hauteur_mm", 0.0, "", l),
+			"application": l.texte_facultatif(m, "application", ""), "plateforme": l.texte_facultatif(m, "plateforme", ""),
+			"libre": _booleen_facultatif(m, "libre", false, "", l)}
+	return c
+
+
+static func _canonique_affectation(m: Dictionary, l: Lecteur) -> Dictionary:
+	var c := {"type": AFFECTATION, "ident": _texte_non_vide(m, "ident", l), "numero": float(l.entier(m, "numero")),
+			"mode": l.texte(m, "mode"), "nom": l.texte_facultatif(m, "nom", ""), "cabine": l.texte_facultatif(m, "cabine", ""),
+			"navire": l.texte_facultatif(m, "navire", ""), "roles": l.texte_facultatif(m, "roles", "")}
+	c["vue"] = _vue_ecran_ou_null(m, "vue", "", l)
+	var panorama := []
+	if l.valide() and m.has("panorama"):
+		var elements := l.tableau(m, "panorama")
+		for i in elements.size():
+			var o := l.element_objet(elements, i, "panorama")
+			if not l.valide():
+				break
+			panorama.append(_canonique_vue_ecran(o, "panorama[%d]." % i, l))
+	c["panorama"] = panorama
+	c["clignoter"] = _booleen_facultatif(m, "clignoter", false, "", l)
+	return c
+
+
+static func _canonique_configurateur(m: Dictionary, l: Lecteur) -> Dictionary:
+	var c := {"type": CONFIGURATEUR, "id": l.entier_ou_null_facultatif(m, "id"), "action": l.texte(m, "action")}
+	for cle: String in ["cabine", "ident", "mode", "nom", "nouveau_nom", "archive"]:
+		c[cle] = l.texte_facultatif(m, cle, "")
+	c["remplacer"] = _booleen_facultatif(m, "remplacer", false, "", l)
+	c["disposition"] = null
+	if l.valide() and m.get("disposition") != null:
+		c["disposition"] = _canonique_disposition(l.objet(m, "disposition"), "disposition.", l)
+	return c
+
+
+static func _canonique_cabines(m: Dictionary, l: Lecteur) -> Dictionary:
+	var c := {"type": CABINES}
+	c["ecrans"] = _objets_facultatifs(m, "ecrans", "", l, func(o: Dictionary, ch: String) -> Dictionary:
+			var e := {"ident": _texte_non_vide(o, "ident", l, ch), "numero": float(l.entier(o, "numero", ch)),
+					"poste": l.texte_facultatif(o, "poste", "", ch)}
+			for cle: String in ["ecran", "largeur", "hauteur"]:
+				e[cle] = _entier_facultatif(o, cle, 0.0, ch, l)
+			for cle: String in ["largeur_mm", "hauteur_mm"]:
+				e[cle] = _non_negatif_facultatif(o, cle, 0.0, ch, l)
+			for cle: String in ["application", "plateforme"]:
+				e[cle] = l.texte_facultatif(o, cle, "", ch)
+			for cle: String in ["present", "libre"]:
+				e[cle] = _booleen_facultatif(o, cle, false, ch, l)
+			for cle: String in ["adresse", "fenetre_id", "cabine", "place"]:
+				e[cle] = l.texte_facultatif(o, cle, "", ch)
+			e["mode"] = l.texte_facultatif(o, "mode", MODE_CONFIGURATION, ch)
+			return e)
+	c["cabines"] = _objets_facultatifs(m, "cabines", "", l, func(o: Dictionary, ch: String) -> Dictionary:
+			var e := {"cabine": _texte_non_vide(o, "cabine", l, ch), "navire": l.texte_facultatif(o, "navire", "", ch),
+					"type_navire": l.texte_facultatif(o, "type_navire", "", ch)}
+			e["disposition"] = _canonique_disposition(l.objet(o, "disposition", ch), ch + "disposition.", l)
+			e["absents"] = l.textes(o, "absents", ch) if o.has("absents") else []
+			e["conduite"] = _booleen_facultatif(o, "conduite", false, ch, l)
+			return e)
+	c["enregistrees"] = _objets_facultatifs(m, "enregistrees", "", l, func(o: Dictionary, ch: String) -> Dictionary:
+			return {"nom": _texte_non_vide(o, "nom", l, ch), "cabine": l.texte_facultatif(o, "cabine", "", ch),
+					"type_navire": l.texte_facultatif(o, "type_navire", "", ch),
+					"places": _entier_facultatif(o, "places", 0.0, ch, l),
+					"exemple": _booleen_facultatif(o, "exemple", false, ch, l)})
+	c["archives"] = l.textes(m, "archives") if m.has("archives") else []
+	c["archive"] = l.texte_facultatif(m, "archive", "")
+	return c
+
+
+## 0.17.0 : affectation → forme canonique (dictionnaire) ; défaut consigné dans le lecteur.
+static func lire_affectation(m: Dictionary, l: Lecteur) -> Dictionary:
+	var c := _canonique_affectation(m, l)
+	return c if l.valide() else {}
+
+
+## 0.17.0 : cabines (état des écrans et des cabines, poste instructeur) → forme canonique ; défaut consigné.
+static func lire_cabines(m: Dictionary, l: Lecteur) -> Dictionary:
+	var c := _canonique_cabines(m, l)
+	return c if l.valide() else {}
+
+
+## 0.17.0, fenêtre de cabine : annonce de l'écran (forme canonique du message, champs facultatifs à leur défaut).
+static func ecran(id: int, poste: String, appareil: String, numero_ecran: int, largeur: int, hauteur: int,
+		largeur_mm := 0.0, hauteur_mm := 0.0, application := "", plateforme := "", libre := false) -> Dictionary:
+	return {"type": ECRAN, "id": id, "appareil": appareil, "poste": poste, "ecran": maxi(numero_ecran, 0),
+			"largeur": maxi(largeur, 0), "hauteur": maxi(hauteur, 0), "largeur_mm": maxf(largeur_mm, 0.0),
+			"hauteur_mm": maxf(hauteur_mm, 0.0), "application": application, "plateforme": plateforme, "libre": libre}
+
+
+## 0.17.0, poste instructeur : action du configurateur (`champs` : cabine, ident, mode, nom, nouveau_nom, archive,
+## remplacer, disposition).
+static func configurateur(id: int, action: String, champs := {}) -> Dictionary:
+	var message := {"type": CONFIGURATEUR, "id": id, "action": action}
+	for cle: String in ["cabine", "ident", "mode", "nom", "nouveau_nom", "archive", "remplacer", "disposition"]:
+		if champs.has(cle) and champs[cle] != null:
+			message[cle] = champs[cle]
+	return message
 
 
 static func _canonique_bonjour(m: Dictionary, l: Lecteur) -> Dictionary:
@@ -1722,7 +1920,9 @@ static func _canonique_bonjour(m: Dictionary, l: Lecteur) -> Dictionary:
 			"fenetre": l.texte_facultatif(m, "fenetre", FENETRE_DEFAUT),
 			# 0.16.0 : identité de la fenêtre (PC, rang sur ce PC).
 			"poste": l.texte_facultatif(m, "poste", ""),
-			"numero": float(l.entier(m, "numero")) if m.has("numero") else 1.0}
+			"numero": float(l.entier(m, "numero")) if m.has("numero") else 1.0,
+			# 0.17.0 : vue panoramique liée aux autres vues du navire.
+			"vue_liee": l.booleen(m, "vue_liee") if m.has("vue_liee") else false}
 
 
 ## Nombre ≥ 0, facultatif (`defaut` s'il manque).

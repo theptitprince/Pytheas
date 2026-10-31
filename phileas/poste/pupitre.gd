@@ -47,6 +47,19 @@
 # 0.16.0, bande d'instruments de vue_conning (`bande`, remarque d'ETDEL : bande illisible à 1 600 × 900) : pupitre plus
 # bas pour être plus grand à la hauteur de la bande : sans rangée du titre, course des leviers de COURSE_BANDE px,
 # police d'au moins TAILLE_MIN_BANDE px.
+# 0.17.0 (J9b, demande d'ETDEL : les commandes dans le langage d'OpenBridge, comme les instruments en J9a ; ce dessin
+# remplace celui décrit plus haut, mêmes organes, mêmes ordres) : chaque
+# organe est redessiné par poste/instruments/commandes_openbridge.gd (OpenBridge Web Components v1.0.1, Apache-2.0,
+# esprit et formes seulement) dans la palette nuit : leviers en piste étroite graduée (réel en remplissage depuis le
+# zéro, ordre voulu en poignée claire), positions du transmetteur en liste où la position commune est éclairée, barre
+# et safrans en arc sous le pivot (vue de dessus : pelle vers la droite pour une barre à tribord, filets rouge et vert,
+# consigne en triangle), propulseurs en piste couchée, manomètre à zones et voyant des compresseurs ; boutons lumineux
+# selon la règle du synoptique de la 0.15.1 (éclairés selon l'état publié, sombres sinon, ordre en attente : bord qui
+# clignote ; DRAPEAU, propulseurs en service), mode de la machine en groupe de deux segments (MANŒUVRE, COMBINÉ), SYNCHRO
+# éclairé quand les safrans sont couplés ; cibles de 40 px de référence au moins. Tactile (Android) : on glisse sur un
+# levier, l'échelle, la piste des propulseurs ou le cadran d'un safran (la barre suit le doigt, au degré) ; un appui sur
+# un cran, l'échelle ou le cadran donne l'ordre du point touché ; dans un onglet qui défile, un appui hors des organes
+# passe à l'onglet (défilement). Mêmes ordres (commandes.gd, inchangé) ; molette et clavier inchangés.
 class_name Pupitre
 extends Control
 
@@ -58,36 +71,42 @@ const Habillage := preload("res://poste/habillage.gd")
 const Commandes := preload("res://poste/commandes.gd")
 const Conning := preload("res://poste/conning.gd")
 const Palette := preload("res://poste/conning/palette.gd")
+const Style := preload("res://poste/instruments/style_openbridge.gd")
+const Cmd := preload("res://poste/instruments/commandes_openbridge.gd")
 
 const MARGE := 12.0                    # px, bord intérieur
-const HAUT_TITRE := 20.0               # px, rangée du titre
+const HAUT_TITRE := 24.0               # px, rangée du titre
 const HAUT_SECTION := 18.0             # px, titres des organes
-const HAUT_NOMS := 14.0                # px, noms des lignes d'arbres au-dessus de leur levier
-const COURSE := 150.0                  # px, course d'un levier de transmetteur
+const HAUT_NOMS := 16.0                # px, noms des lignes d'arbres au-dessus de leur levier
+const COURSE := 170.0                  # px, course d'un levier de transmetteur
 const COURSE_BANDE := 120.0            # px, 0.16.0 : course d'un levier dans la bande de vue_conning
 const TAILLE_MIN_BANDE := 13          # px, 0.16.0 : police au moins, dans la bande de vue_conning
-const LARGEUR_LEVIER := 64.0           # px, colonne d'un levier de transmetteur
-const LARGEUR_LIBELLES := 154.0        # px, colonne des positions du transmetteur
-const LARGEUR_CADRAN := 210.0          # px, indicateur de barre
-const RAYON_CADRAN := 92.0             # px
-const LARGEUR_CADRAN_SAFRAN := 168.0   # px, indicateur d'un safran (barres séparées, un cadran par safran)
-const RAYON_CADRAN_SAFRAN := 72.0      # px
+const LARGEUR_LEVIER := 72.0           # px, colonne d'un levier de transmetteur (cible tactile)
+const LARGEUR_LIBELLES := 172.0        # px, colonne des positions du transmetteur (ou de l'échelle)
+const LARGEUR_CADRAN := 230.0          # px, barre commune
+const RAYON_CADRAN := 96.0             # px
+const LARGEUR_CADRAN_SAFRAN := 180.0   # px, un safran (barres séparées, un cadran par safran)
+const RAYON_CADRAN_SAFRAN := 74.0      # px
 const ECART_CADRANS := 8.0             # px entre deux cadrans de safran
-const LARGEUR_COUPLAGE := 124.0        # px, bouton SYNCHRO (couplage des safrans, 0.15.1)
-const HAUT_COUPLAGE := 30.0            # px
-const ECART_COUPLAGE := 56.0           # px du centre des cadrans de safran au haut du bouton SYNCHRO
-const LARGEUR_PROPULSEUR := 236.0      # px, levier d'un propulseur
-const HAUT_PLAN_PROPULSEURS := 52.0    # px, plan de l'avant et boutons des propulseurs en service (0.15.1)
-const Y_LEVIER_PROPULSEUR := 62.0      # px sous le haut des organes : glissière du levier des propulseurs
-const HAUT_VALEURS := 36.0             # px, valeurs voulue et réelle sous un organe
-const HAUT_VALEURS_PAS := 50.0         # px de plus sous un levier de pas : régime, puissance, case du drapeau
+const LARGEUR_COUPLAGE := 150.0        # px, bouton SYNCHRO (couplage des safrans, 0.15.1)
+const HAUT_COUPLAGE := 44.0            # px
+const ECART_COUPLAGE := 66.0           # px du pivot des safrans (plus leur rayon) au haut du bouton SYNCHRO
+const Y_PIVOT := 22.0                  # px sous le titre d'un organe : pivot du cadran d'un safran
+const LARGEUR_PROPULSEUR := 250.0      # px, levier des propulseurs
+const HAUT_PLAN_PROPULSEURS := 56.0    # px, plan de l'avant et boutons des propulseurs en service (0.15.1)
+const Y_LEVIER_PROPULSEUR := 70.0      # px sous le haut des organes : piste du levier des propulseurs
+const Y_PLAN_PROPULSEURS := 76.0       # px sous la piste du levier des propulseurs : plan de l'avant
+const HAUT_VALEURS := 40.0             # px, valeurs voulue et réelle sous un organe
+const HAUT_VALEURS_PAS := 84.0         # px de plus sous un levier de pas : régime, puissance, bouton DRAPEAU
+const HAUT_BOUTON := 40.0              # px, boutons (DRAPEAU, mode) : cible tactile
 const ECART := 20.0                    # px entre deux organes
 const ECART_BAS := 52.0                # px du bas de la carte : au-dessus de l'échelle et des mentions de source
-const DEBATTEMENT_AIGUILLE := 70.0     # degrés de l'aiguille de part et d'autre du zéro à ±barre_max
+const DEBATTEMENT_AIGUILLE := 70.0     # degrés d'arc de part et d'autre du zéro à ±barre_max
 const CRANS_PROPULSEUR := 21           # de −100 % à +100 %, tous les 10 %
-const LARGEUR_MANOMETRE := 132.0       # px, manomètre d'air de lancement (J4)
-const RAYON_MANOMETRE := 50.0          # px
+const LARGEUR_MANOMETRE := 140.0       # px, manomètre d'air de lancement (J4)
+const RAYON_MANOMETRE := 52.0          # px
 const PASCALS_PAR_BAR := 1e5
+const PERIODE_ATTENTE := 0.15          # s, clignotement du bord d'un bouton dont l'ordre n'est pas encore publié
 
 ## Fichier des réglages (les essais en prennent un autre avant de monter le poste).
 static var fichier_reglages := "user://pupitre.cfg"
@@ -125,8 +144,12 @@ var _lignes := 1
 var _cibles: Array[Dictionary] = []    # zones cliquables : {"rect": Rect2, "action": Callable}
 ## Organes réglés à la molette : {"rect": Rect2, "action": Callable(sens, maj)}.
 var _zones_molette: Array[Dictionary] = []
+## 0.17.0 : organes réglés en glissant (doigt ou souris) : {"rect": Rect2, "action": Callable(point)}.
+var _zones_glisser: Array[Dictionary] = []
+var _glissement := Callable()          # 0.17.0 : action de l'organe pris à l'appui, tant que l'appui dure
 var _dessine := []                     # valeurs du dernier dessin
-var _dernier_clic := Vector2.ZERO      # point du dernier clic (leviers continus : pour cent du point cliqué)
+var _dernier_clic := Vector2.ZERO      # point du dernier clic (leviers continus, cadran : ordre du point cliqué)
+var _en_attente := false               # 0.17.0 : un bouton montre un ordre en attente (bord qui clignote)
 var _erreur_signalee := false
 
 
@@ -198,11 +221,11 @@ func taille_reference() -> Vector2:
 			+ (HAUT_VALEURS_PAS if _pas_variable() else 0.0) + MARGE
 	if not _propulseurs().is_empty() and commandes.choix_commande():
 		# 0.15.1 : plan des propulseurs sous leur levier.
-		hauteur = maxf(hauteur, MARGE + _haut_titre() + Y_LEVIER_PROPULSEUR + 72.0 + HAUT_PLAN_PROPULSEURS + MARGE)
+		hauteur = maxf(hauteur, MARGE + _haut_titre() + Y_LEVIER_PROPULSEUR + Y_PLAN_PROPULSEURS + HAUT_PLAN_PROPULSEURS
+				+ MARGE)
 	if _safrans().size() >= 2:
 		# Bouton SYNCHRO sous les cadrans des safrans.
-		hauteur = maxf(hauteur, MARGE + _haut_titre() + HAUT_SECTION + HAUT_NOMS + _course() - 4.0 + ECART_COUPLAGE
-				+ HAUT_COUPLAGE + MARGE)
+		hauteur = maxf(hauteur, _y_couplage(MARGE + _haut_titre()) + HAUT_COUPLAGE + MARGE)
 	return Vector2(largeur, hauteur)
 
 
@@ -234,19 +257,41 @@ func rectangle_sur_la_carte() -> Rect2:
 	return Rect2(position, size * scale)
 
 
-# --- Souris -----------------------------------------------------------------------------------------------
+# --- Souris et toucher ------------------------------------------------------------------------------------
 
 func _gui_input(event: InputEvent) -> void:
 	var bouton := event as InputEventMouseButton
 	if bouton != null and bouton.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		_molette(bouton)
 		return
+	var mouvement := event as InputEventMouseMotion
+	if mouvement != null:
+		# 0.17.0 : glissé sur l'organe pris à l'appui (levier, échelle, propulseurs, safran).
+		if _glissement.is_valid() and (mouvement.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+			accept_event()
+			if not lecture_seule and commandes != null and commandes.actif():
+				_glissement.call(mouvement.position)
+				_dessine = []
+		return
 	if bouton == null or bouton.button_index != MOUSE_BUTTON_LEFT:
-		return   # bouton droit, glissé : à la carte
+		return   # bouton droit : à la carte
+	if not bouton.pressed:
+		if _glissement.is_valid() or not _parent_defile():
+			accept_event()
+		_glissement = Callable()
+		return
+	# 0.17.0 : dans un onglet qui défile (tactile), un appui hors des organes lui revient (défilement au doigt).
+	if not _organe_a(bouton.position) and _parent_defile():
+		return
 	accept_event()
-	if not bouton.pressed or lecture_seule or commandes == null or not commandes.actif():
+	_glissement = Callable()
+	if lecture_seule or commandes == null or not commandes.actif():
 		return
 	_dernier_clic = bouton.position
+	for zone in _zones_glisser:
+		if (zone["rect"] as Rect2).has_point(bouton.position):
+			_glissement = zone["action"]
+			break
 	for cible in _cibles:
 		if (cible["rect"] as Rect2).has_point(bouton.position):
 			(cible["action"] as Callable).call()
@@ -268,26 +313,42 @@ func _molette(bouton: InputEventMouseButton) -> void:
 			return
 
 
+## 0.17.0 : vrai si un organe (cible ou zone à glisser) est au point `point`.
+func _organe_a(point: Vector2) -> bool:
+	for liste: Array in [_cibles, _zones_glisser]:
+		for zone: Dictionary in liste:
+			if (zone["rect"] as Rect2).has_point(point):
+				return true
+	return false
+
+
+## 0.17.0 : vrai si le parent est un onglet du conning qui défile (mode tactile).
+func _parent_defile() -> bool:
+	var parent := get_parent()
+	return parent != null and parent.has_method("defile") and bool(parent.call("defile"))
+
+
 # --- Dessin ---------------------------------------------------------------------------------------------
 
 func _draw() -> void:
 	_cibles.clear()
 	_zones_molette.clear()
+	_zones_glisser.clear()
+	_en_attente = false
 	var taille := taille_reference()
-	draw_rect(Rect2(Vector2.ZERO, taille), Color(palette.fond_etiquette, 0.9))
-	draw_rect(Rect2(Vector2.ZERO, taille), palette.bordure, false, 1.0)
+	Cmd.boite(self, Rect2(Vector2.ZERO, taille), Color(Style.SURFACE, 0.97), Style.BORDURE, 1.0, 8.0)
 	var police := get_theme_default_font()
 	if not bande:
-		_texte(police, Vector2(MARGE, MARGE + 13.0), titre + " — AFFICHAGE" if lecture_seule else titre, 13,
-				palette.accent)
+		_texte(police, Vector2(MARGE + 2.0, MARGE + 14.0), titre + " — AFFICHAGE" if lecture_seule else titre, 14,
+				Style.TEXTE)
 	if not touche.is_empty() and not plein and not place_par_parent and not bande:
 		var rappel := "%s  masquer" % touche
 		var largeur := police.get_string_size(rappel, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(Habillage.TAILLE_LEGENDE)).x
-		_texte(police, Vector2(taille.x - MARGE - largeur, MARGE + 13.0), rappel, Habillage.TAILLE_LEGENDE,
-				palette.texte_attenue)
+		_texte(police, Vector2(taille.x - MARGE - largeur, MARGE + 14.0), rappel, Habillage.TAILLE_LEGENDE,
+				Style.TEXTE_SECONDAIRE)
 	if _description == null:
 		_texte(police, Vector2(MARGE, MARGE + _haut_titre() + 30.0), "Hors session", Habillage.TAILLE_TEXTE,
-				palette.texte_attenue)
+				Style.TEXTE_SECONDAIRE)
 		return
 	var x := MARGE
 	var haut := MARGE + _haut_titre()
@@ -301,8 +362,7 @@ func _draw() -> void:
 			_dessiner_barre(police, x + i * (LARGEUR_CADRAN_SAFRAN + ECART_CADRANS), haut, i,
 					"SAFRAN " + _nom_bord(safrans[i].nom).to_upper(), LARGEUR_CADRAN_SAFRAN, RAYON_CADRAN_SAFRAN)
 		if safrans.size() >= 2:
-			_dessiner_couplage(police, x + _largeur_barres() * 0.5,
-					haut + HAUT_SECTION + HAUT_NOMS + _course() - 4.0 + ECART_COUPLAGE)
+			_dessiner_couplage(police, x + _largeur_barres() * 0.5, _y_couplage(haut))
 	x += _largeur_barres() + ECART
 	if _air() != null:
 		_dessiner_manometre(police, x, haut)
@@ -311,35 +371,47 @@ func _draw() -> void:
 		_dessiner_propulseur(police, x, haut, taille.y - MARGE - haut)
 
 
-## Leviers du transmetteur : colonnes des lignes (la première à gauche des positions, les autres à droite).
+## Titre d'un organe (petites capitales du conteneur).
+func _titre_organe(police: Font, x: float, haut: float, texte: String) -> void:
+	_texte(police, Vector2(x, haut + 12.0), texte, Habillage.TAILLE_LEGENDE, Style.TEXTE_SECONDAIRE)
+
+
+## Transmetteur à crans (KVLCC2) : liste des positions au milieu (la position commune à toutes les lignes éclairée ; un
+## appui la donne à toutes), un levier par ligne (la première à gauche des positions, les autres à droite).
 func _dessiner_transmetteurs(police: Font, x: float, haut: float) -> void:
 	if _continu():
 		_dessiner_leviers_continus(police, x, haut)
 		return
 	var positions := _description.transmetteur
-	_texte(police, Vector2(x, haut + 12.0), "TRANSMETTEUR" if _lignes == 1 else "TRANSMETTEURS",
-			Habillage.TAILLE_LEGENDE, palette.texte_attenue)
+	_titre_organe(police, x, haut, "TRANSMETTEUR" if _lignes == 1 else "TRANSMETTEURS")
 	var y_haut := haut + HAUT_SECTION + HAUT_NOMS + 11.0
 	var x_libelles := x + (LARGEUR_LEVIER if _lignes > 1 else 0.0)
 	var actif := _actif()
 	var voulus := PackedFloat64Array()
 	for ligne in _lignes:
 		voulus.append(commandes.levier_voulu(ligne) if actif else NAN)
-	# Positions, au milieu : un clic donne la position à toutes les lignes.
+	var pas := _course() / maxf(positions.size() - 1, 1)
+	var haut_rangee := minf(pas, 26.0)
 	for k in positions.size():
 		var y := _y_cran(k, positions.size(), y_haut)
 		var valeur := _valeur_position(positions[k])
 		var toutes := actif
 		for ligne in _lignes:
 			toutes = toutes and absf(voulus[ligne] - valeur) <= Commandes.TOLERANCE_LEVIER
+		var rangee := Rect2(x_libelles + 2.0, y - haut_rangee * 0.5 + 1.0, LARGEUR_LIBELLES - 4.0, haut_rangee - 2.0)
+		if toutes:
+			Cmd.boite(self, rangee, Cmd.CHOISI, Cmd.CHOISI_BORD, 1.0, 4.0)
 		var libelle := positions[k].libelle
-		var couleur := palette.texte_fort if toutes else palette.texte
-		var largeur := police.get_string_size(libelle, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(Habillage.TAILLE_LEGENDE)).x
-		var x_texte := x_libelles + (LARGEUR_LIBELLES - largeur) * 0.5 if _lignes > 1 else x_libelles + 4.0
-		_texte(police, Vector2(x_texte, y + 4.0), libelle, Habillage.TAILLE_LEGENDE, couleur)
-		var pas := _course() / maxf(positions.size() - 1, 1)
+		var taille_libelle := Cmd.taille_ajustee(police, libelle, _t(Habillage.TAILLE_LEGENDE), LARGEUR_LIBELLES - 16.0)
+		var largeur := police.get_string_size(libelle, HORIZONTAL_ALIGNMENT_LEFT, -1, taille_libelle).x
+		var x_texte := x_libelles + (LARGEUR_LIBELLES - largeur) * 0.5 if _lignes > 1 else x_libelles + 10.0
+		var couleur := Cmd.ENCRE_ALLUMEE if toutes else (Style.TEXTE_FORT if absf(valeur) < 1e-9 else Style.TEXTE)
+		draw_string(police, Vector2(x_texte, y + taille_libelle * 0.36), libelle, HORIZONTAL_ALIGNMENT_LEFT, -1,
+				taille_libelle, couleur)
 		_cible(Rect2(x_libelles, y - pas * 0.5, LARGEUR_LIBELLES, pas), _regler_toutes.bind(valeur))
 	_zone_molette(Rect2(x_libelles, haut, LARGEUR_LIBELLES, _hauteur_organes()), _molette_levier.bind(-1))
+	_zone_glisser(Rect2(x_libelles, y_haut - pas * 0.5, LARGEUR_LIBELLES, _course() + pas),
+			_glisser_cran.bind(-1, y_haut))
 	var reels := PackedFloat64Array()
 	if _etat != null:
 		reels = _etat.pas if _pas_variable() else _etat.regimes
@@ -353,40 +425,26 @@ func _dessiner_transmetteurs(police: Font, x: float, haut: float) -> void:
 				_molette_levier.bind(ligne if _lignes > 1 else -1))
 
 
-## Un levier de transmetteur : glissière, crans, poignée (voulu), triangle (réel), nom et valeurs ; à pas variable,
-## régime, puissance et case du drapeau en plus.
+## Un levier à crans : piste graduée à chaque position (Stop marqué), réel en remplissage depuis Stop, poignée à l'ordre
+## voulu ; nom et valeurs ; à pas variable, régime, puissance et bouton DRAPEAU en plus.
 func _dessiner_levier(police: Font, ligne: int, cadre: Rect2, voulu: float, reel: float) -> void:
 	var positions := _description.transmetteur
 	var milieu := cadre.position.x + cadre.size.x * 0.5
 	var y_haut := cadre.position.y
 	if _lignes > 1:
-		var nom := _description.helices[ligne].nom
-		var etiquette := Commandes.nom_ligne(nom)
-		var largeur := police.get_string_size(etiquette, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(Habillage.TAILLE_LEGENDE)).x
-		_texte(police, Vector2(milieu - largeur * 0.5, y_haut - 13.0), etiquette, Habillage.TAILLE_LEGENDE,
-				_couleur_bord(nom))
-	draw_rect(Rect2(milieu - 4.0, y_haut - 6.0, 8.0, _course() + 12.0), palette.fond)
-	draw_rect(Rect2(milieu - 4.0, y_haut - 6.0, 8.0, _course() + 12.0), palette.bordure, false, 1.0)
+		_nom_levier(police, ligne, milieu, y_haut)
 	var pas := _course() / maxf(positions.size() - 1, 1)
+	var graduations := []
 	for k in positions.size():
 		var y := _y_cran(k, positions.size(), y_haut)
 		var valeur := _valeur_position(positions[k])
-		var sur := absf(voulu - valeur) <= Commandes.TOLERANCE_LEVIER
-		draw_line(Vector2(milieu - 15.0, y), Vector2(milieu + 15.0, y), palette.accent if sur else palette.texte_attenue,
-				2.0 if sur else 1.0)
+		graduations.append([y, 2 if absf(valeur) < 1e-9 else 1])
 		_cible(Rect2(cadre.position.x, y - pas * 0.5, cadre.size.x, pas), _regler_ligne.bind(ligne, valeur))
-	if not is_nan(reel):
-		var y_reel := _y_levier(reel, y_haut)
-		var pointe := Vector2(milieu - 18.0, y_reel)
-		draw_colored_polygon(PackedVector2Array([pointe, pointe + Vector2(-9.0, -6.0), pointe + Vector2(-9.0, 6.0)]),
-				palette.navire)
-	if not is_nan(voulu):
-		var y_voulu := _y_levier(voulu, y_haut)
-		var poignee := Rect2(milieu - 21.0, y_voulu - 7.0, 42.0, 14.0)
-		draw_rect(poignee, palette.poignee)
-		draw_rect(poignee, palette.accent, false, 2.0)
-		draw_line(Vector2(milieu - 12.0, y_voulu), Vector2(milieu + 12.0, y_voulu), palette.texte_fort, 1.0)
-	var y_valeurs := y_haut + _course() + 26.0
+	_zone_glisser(Rect2(cadre.position.x, y_haut - pas * 0.5, cadre.size.x, _course() + pas),
+			_glisser_cran.bind(ligne if _lignes > 1 else -1, y_haut))
+	Cmd.levier_vertical(self, _piste_levier(milieu, y_haut), graduations, _y_levier(0.0, y_haut),
+			_y_levier(reel, y_haut) if not is_nan(reel) else NAN, _y_levier(voulu, y_haut) if not is_nan(voulu) else NAN)
+	var y_valeurs := _y_valeurs(y_haut)
 	if not _pas_variable():
 		_valeurs_centrees(police, milieu, y_valeurs, Unites.nombre(Unites.tours_par_minute(voulu), 1),
 				"réel " + Unites.nombre(Unites.tours_par_minute(reel), 1))
@@ -395,27 +453,31 @@ func _dessiner_levier(police: Font, ligne: int, cadre: Rect2, voulu: float, reel
 	_details_pas(police, ligne, milieu, y_valeurs)
 
 
-## Leviers continus (J4) : colonnes des lignes de part et d'autre de l'échelle de −100 à +100 %.
+## Leviers continus (J4) : colonnes des lignes de part et d'autre de l'échelle de −100 à +100 % ; sous l'échelle, le
+## mode de la machine (pas variable à modes).
 func _dessiner_leviers_continus(police: Font, x: float, haut: float) -> void:
-	_texte(police, Vector2(x, haut + 12.0), "LEVIERS", Habillage.TAILLE_LEGENDE, palette.texte_attenue)
+	_titre_organe(police, x, haut, "LEVIERS")
 	var y_haut := haut + HAUT_SECTION + HAUT_NOMS + 11.0
 	var x_echelle := x + LARGEUR_LEVIER
 	var actif := _actif()
+	var milieu := x_echelle + LARGEUR_LIBELLES * 0.5
 	for k in range(-10, 11):
-		var fraction := k / 10.0
-		var y := _y_fraction(fraction, y_haut)
-		var majeur := k % 5 == 0
-		var milieu := x_echelle + LARGEUR_LIBELLES * 0.5
-		if majeur:
+		var y := _y_fraction(k / 10.0, y_haut)
+		if k % 5 == 0:
 			var texte := "Stop" if k == 0 else ("%s %d" % ["AV" if k > 0 else "AR", absi(k) * 10] if absi(k) == 10
 					else str(absi(k) * 10))
-			var largeur := police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(Habillage.TAILLE_LEGENDE)).x
-			var couleur := palette.texte if k >= 0 else palette.avertissement
-			_texte(police, Vector2(milieu - largeur * 0.5, y + 4.0), texte, Habillage.TAILLE_LEGENDE, couleur)
+			var taille := _t(Habillage.TAILLE_LEGENDE + (1 if k == 0 else 0))
+			Cmd.texte_centre(self, police, Vector2(milieu, y), texte, taille, Style.TEXTE_FORT if k == 0 else Style.TEXTE)
+			var demi := police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, taille).x * 0.5 + 8.0
+			for cote: float in [-1.0, 1.0]:
+				draw_line(Vector2(milieu + cote * demi, y), Vector2(milieu + cote * (demi + 12.0), y), Style.GRADUATION,
+						1.0)
 		else:
-			draw_line(Vector2(milieu - 6.0, y), Vector2(milieu + 6.0, y), palette.texte_attenue, 1.0)
+			draw_line(Vector2(milieu - 5.0, y), Vector2(milieu + 5.0, y), Style.GRADUATION, 1.0)
 	_cible(Rect2(x_echelle, y_haut - 8.0, LARGEUR_LIBELLES, _course() + 16.0), _regler_toutes_au_point.bind(y_haut))
 	_zone_molette(Rect2(x_echelle, haut, LARGEUR_LIBELLES, _hauteur_organes()), _molette_levier.bind(-1))
+	_zone_glisser(Rect2(x_echelle, y_haut - 8.0, LARGEUR_LIBELLES, _course() + 16.0),
+			_glisser_toutes_continu.bind(y_haut))
 	for ligne in _lignes:
 		var x_levier := x if ligne == 0 else x_echelle + LARGEUR_LIBELLES + (ligne - 1) * LARGEUR_LEVIER
 		var voulu := commandes.levier_voulu(ligne) if actif else NAN
@@ -423,45 +485,53 @@ func _dessiner_leviers_continus(police: Font, x: float, haut: float) -> void:
 		_dessiner_levier_continu(police, ligne, Rect2(x_levier, y_haut, LARGEUR_LEVIER, _course()), voulu, reel)
 		_zone_molette(Rect2(x_levier, haut, LARGEUR_LEVIER, _hauteur_organes()), _molette_levier.bind(ligne))
 	if commandes.modes_permis():
-		var combine := actif and commandes.mode_voulu(0) == Protocole.MODE_COMBINE
-		var case_mode := Rect2(x_echelle + 22.0, y_haut + _course() + 26.0 + 52.0, LARGEUR_LIBELLES - 44.0, 17.0)
-		draw_rect(case_mode, palette.poignee if actif else palette.fond)
-		draw_rect(case_mode, palette.accent if actif else palette.bordure, false, 1.0)
-		var texte_mode := ("COMBINÉ" if combine else "MANŒUVRE") if actif else "mode"
-		var largeur_mode := police.get_string_size(texte_mode, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(11)).x
-		_texte(police, Vector2(case_mode.get_center().x - largeur_mode * 0.5, case_mode.position.y + 13.0), texte_mode,
-				11, palette.texte_fort if actif else palette.texte_attenue)
-		_cible(case_mode.grow(2.0), _basculer_mode)
+		_dessiner_mode(police, Rect2(x_echelle + 6.0, _y_bouton(y_haut), LARGEUR_LIBELLES - 12.0, HAUT_BOUTON))
 
 
-## Un levier continu : glissière, crans tous les 10 % (Stop marqué), poignée (voulu), triangle (réel), nom et
-## valeurs ; à pas variable, régime, puissance et case du drapeau en plus (comme un levier de pas).
+## Mode de la machine (J4) : groupe de deux segments MANŒUVRE et COMBINÉ, celui du mode publié éclairé, celui de l'ordre
+## pas encore publié au bord qui clignote ; un appui sur l'autre segment change le mode de toutes les lignes.
+func _dessiner_mode(police: Font, rect: Rect2) -> void:
+	var actif := _actif()
+	var voulu := commandes.mode_voulu(0) if actif else NAN
+	var publie := voulu
+	if _etat != null and not _etat.modes.is_empty():
+		publie = Commandes.mode_de(_etat.modes[0])
+	var indice_voulu := _indice_mode(voulu)
+	var indice_publie := _indice_mode(publie)
+	var attente := actif and not lecture_seule and indice_voulu >= 0 and indice_voulu != indice_publie
+	_en_attente = _en_attente or attente
+	var rects := Cmd.segments(self, police, rect, ["MANŒUVRE", "COMBINÉ"], indice_publie, _t(12),
+			indice_voulu if attente else -1, _clignote(), actif and not lecture_seule)
+	if actif:
+		for i in rects.size():
+			if i != indice_voulu:
+				_cible(Rect2(rects[i].position.x, rect.position.y, rects[i].size.x, rect.size.y), _basculer_mode)
+
+
+## Segment d'un mode : 0 manœuvre, 1 combiné, −1 inconnu.
+static func _indice_mode(mode: float) -> int:
+	if is_nan(mode):
+		return -1
+	return 1 if is_equal_approx(mode, Protocole.MODE_COMBINE) else 0
+
+
+## Un levier continu : piste graduée tous les 10 % (Stop marqué), réel en remplissage depuis Stop, poignée à l'ordre
+## voulu ; nom et valeurs ; à pas variable, régime, puissance et bouton DRAPEAU en plus (comme un levier de pas).
 func _dessiner_levier_continu(police: Font, ligne: int, cadre: Rect2, voulu: float, reel: float) -> void:
 	var milieu := cadre.position.x + cadre.size.x * 0.5
 	var y_haut := cadre.position.y
-	var nom := _description.helices[ligne].nom
-	var etiquette := Commandes.nom_ligne(nom)
-	var largeur := police.get_string_size(etiquette, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(Habillage.TAILLE_LEGENDE)).x
-	_texte(police, Vector2(milieu - largeur * 0.5, y_haut - 13.0), etiquette, Habillage.TAILLE_LEGENDE, _couleur_bord(nom))
-	draw_rect(Rect2(milieu - 4.0, y_haut - 6.0, 8.0, _course() + 12.0), palette.fond)
-	draw_rect(Rect2(milieu - 4.0, y_haut - 6.0, 8.0, _course() + 12.0), palette.bordure, false, 1.0)
-	for k in range(-10, 11, 5):
-		var y := _y_fraction(k / 10.0, y_haut)
-		draw_line(Vector2(milieu - (15.0 if k == 0 else 10.0), y), Vector2(milieu + (15.0 if k == 0 else 10.0), y),
-				palette.texte_attenue, 2.0 if k == 0 else 1.0)
+	_nom_levier(police, ligne, milieu, y_haut)
+	var graduations := []
+	for k in range(-10, 11):
+		graduations.append([_y_fraction(k / 10.0, y_haut), 2 if k == 0 else (1 if k % 5 == 0 else 0)])
 	_cible(Rect2(cadre.position.x, y_haut - 8.0, cadre.size.x, _course() + 16.0),
 			_regler_ligne_au_point.bind(ligne, y_haut))
-	if not is_nan(reel):
-		var pointe := Vector2(milieu - 18.0, _y_fraction(reel, y_haut))
-		draw_colored_polygon(PackedVector2Array([pointe, pointe + Vector2(-9.0, -6.0), pointe + Vector2(-9.0, 6.0)]),
-				palette.navire)
-	if not is_nan(voulu):
-		var y_voulu := _y_fraction(voulu, y_haut)
-		var poignee := Rect2(milieu - 21.0, y_voulu - 7.0, 42.0, 14.0)
-		draw_rect(poignee, palette.poignee)
-		draw_rect(poignee, palette.avertissement if voulu < -0.0049 else palette.accent, false, 2.0)
-		draw_line(Vector2(milieu - 12.0, y_voulu), Vector2(milieu + 12.0, y_voulu), palette.texte_fort, 1.0)
-	var y_valeurs := y_haut + _course() + 26.0
+	_zone_glisser(Rect2(cadre.position.x, y_haut - 8.0, cadre.size.x, _course() + 16.0),
+			_glisser_ligne_continu.bind(ligne, y_haut))
+	Cmd.levier_vertical(self, _piste_levier(milieu, y_haut), graduations, _y_fraction(0.0, y_haut),
+			_y_fraction(reel, y_haut) if not is_nan(reel) else NAN, _y_fraction(voulu, y_haut) if not is_nan(voulu)
+			else NAN)
+	var y_valeurs := _y_valeurs(y_haut)
 	if not _pas_variable():
 		var regime := _etat.regimes[ligne] if _etat != null and ligne < _etat.regimes.size() else NAN
 		_valeurs_centrees(police, milieu, y_valeurs, Commandes.texte_fraction(voulu),
@@ -472,7 +542,20 @@ func _dessiner_levier_continu(police: Font, ligne: int, cadre: Rect2, voulu: flo
 	_details_pas(police, ligne, milieu, y_valeurs)
 
 
-## Sous un levier de pas : régime et puissance de la ligne, case du drapeau (cliquable).
+## Nom de la ligne au-dessus de son levier, dans la couleur de son bord.
+func _nom_levier(police: Font, ligne: int, milieu: float, y_haut: float) -> void:
+	var nom := _description.helices[ligne].nom
+	Cmd.texte_centre(self, police, Vector2(milieu, y_haut - 19.0), Commandes.nom_ligne(nom),
+			_t(Habillage.TAILLE_LEGENDE + 1), _couleur_bord(nom))
+
+
+## Piste d'un levier (px) centrée sur `milieu`, de y_haut à y_haut + course (un peu au-delà des crans extrêmes).
+func _piste_levier(milieu: float, y_haut: float) -> Rect2:
+	return Rect2(milieu - 8.0, y_haut - 6.0, 16.0, _course() + 12.0)
+
+
+## Sous un levier de pas : régime et puissance de la ligne, bouton lumineux DRAPEAU (éclairé en orange quand la ligne
+## est débrayée d'après l'état publié ; bord qui clignote tant que l'ordre n'est pas publié).
 func _details_pas(police: Font, ligne: int, milieu: float, y_valeurs: float) -> void:
 	var regime := _etat.regimes[ligne] if _etat != null and ligne < _etat.regimes.size() else NAN
 	var puissance := _etat.puissances[ligne] if _etat != null and ligne < _etat.puissances.size() else NAN
@@ -480,107 +563,67 @@ func _details_pas(police: Font, ligne: int, milieu: float, y_valeurs: float) -> 
 		var texte := Unites.nombre(Unites.tours_par_minute(regime), 0) + " tr/min" if k == 0 \
 				else Unites.texte_puissance(puissance)
 		var largeur := police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(Habillage.TAILLE_LEGENDE)).x
-		_texte(police, Vector2(milieu - largeur * 0.5, y_valeurs + 30.0 + 14.0 * k), texte, Habillage.TAILLE_LEGENDE,
-				palette.texte_attenue)
+		_texte(police, Vector2(milieu - largeur * 0.5, y_valeurs + 36.0 + 16.0 * k), texte, Habillage.TAILLE_LEGENDE,
+				Style.TEXTE_SECONDAIRE)
 	if commandes != null and commandes.drapeau_permis(ligne):
 		var voulu_drapeau := _actif() and commandes.drapeau_voulu(ligne)
-		var reel_drapeau := _etat != null and ligne < _etat.drapeaux.size() and _etat.drapeaux[ligne]
-		var case_drapeau := Rect2(milieu - 29.0, y_valeurs + 52.0, 58.0, 17.0)
-		if voulu_drapeau:
-			draw_rect(case_drapeau, palette.avertissement)
-		draw_rect(case_drapeau, palette.avertissement if voulu_drapeau or reel_drapeau else palette.bordure, false,
-				2.0 if reel_drapeau else 1.0)
-		var texte := "DRAPEAU"           # 0.15.1 : libellé fixe, l'état se lit à la case éclairée (orange)
-		var largeur := police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(11)).x
-		_texte(police, Vector2(milieu - largeur * 0.5, case_drapeau.position.y + 13.0), texte, 11,
-				palette.fond if voulu_drapeau else palette.texte_attenue)
-		_cible(case_drapeau.grow(2.0), _basculer_drapeau.bind(ligne))
+		var publie := voulu_drapeau
+		if _etat != null and ligne < _etat.drapeaux.size():
+			publie = _etat.drapeaux[ligne]
+		var attente := _actif() and not lecture_seule and _etat != null and voulu_drapeau != publie
+		_en_attente = _en_attente or attente
+		var rect := Rect2(milieu - LARGEUR_LEVIER * 0.5 + 4.0, y_valeurs + 60.0, LARGEUR_LEVIER - 8.0, HAUT_BOUTON)
+		Cmd.bouton_lumineux(self, police, rect, "DRAPEAU", _t(11), publie, Style.AVERTISSEMENT, attente, _clignote(),
+				_actif() and not lecture_seule)
+		_cible(rect, _basculer_drapeau.bind(ligne))
 
 
-## Manomètre d'air de lancement (J4) : cadran de 0 à pression_max en bar, secteurs rouge (sous la pression minimale de
-## lancement) et orange (jusqu'à l'alarme), aiguille à la pression publiée ; compresseurs et alarmes dessous.
+## Manomètre d'air de lancement (J4) : de 0 à pression_max en bar, zones rouge (sous la pression minimale de
+## lancement) et orange (jusqu'à l'alarme), aiguille à la pression publiée ; voyant des compresseurs et alarmes dessous.
 func _dessiner_manometre(police: Font, x: float, haut: float) -> void:
 	var air := _air()
-	_texte(police, Vector2(x, haut + 12.0), "AIR DE LANCEMENT", Habillage.TAILLE_LEGENDE, palette.texte_attenue)
+	_titre_organe(police, x, haut, "AIR DE LANCEMENT")
 	var maximum := air.pression_max / PASCALS_PAR_BAR
-	var centre := Vector2(x + LARGEUR_MANOMETRE * 0.5, haut + HAUT_SECTION + HAUT_NOMS + 56.0)
-	var debut := deg_to_rad(135.0)
-	var course := deg_to_rad(270.0)
-	var angle_de := func(bar: float) -> float: return debut + course * clampf(bar / maximum, 0.0, 1.0)
 	var minimum := air.pression_min / PASCALS_PAR_BAR
 	var alarme := air.pression_alarme / PASCALS_PAR_BAR
-	draw_arc(centre, RAYON_MANOMETRE, debut, angle_de.call(minimum), 16, Color(palette.alerte, 0.8), 5.0, true)
-	draw_arc(centre, RAYON_MANOMETRE, angle_de.call(minimum), angle_de.call(alarme), 8, Color(palette.avertissement, 0.8),
-			5.0, true)
-	draw_arc(centre, RAYON_MANOMETRE, angle_de.call(alarme), debut + course, 24, Color(palette.texte_attenue, 0.5), 2.0,
-			true)
-	var pas := 5.0 if maximum <= 40.0 else 10.0
-	var k := 0
-	while k * pas <= maximum + 1e-9:
-		var angle: float = angle_de.call(k * pas)
-		var direction := Vector2(cos(angle), sin(angle))
-		draw_line(centre + direction * (RAYON_MANOMETRE - 8.0), centre + direction * (RAYON_MANOMETRE - 2.0),
-				palette.texte_attenue, 1.0)
-		if k % 2 == 0:
-			var texte := str(roundi(k * pas))
-			var largeur := police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(10)).x
-			_texte(police, centre + direction * (RAYON_MANOMETRE - 18.0) + Vector2(-largeur * 0.5, 4.0), texte, 10,
-					palette.texte_attenue)
-		k += 1
+	var centre := Vector2(x + LARGEUR_MANOMETRE * 0.5, haut + HAUT_SECTION + HAUT_NOMS + 56.0)
 	var pression := _etat.pression_air / PASCALS_PAR_BAR if _etat != null else NAN
-	if not is_nan(pression):
-		var angle: float = angle_de.call(pression)
-		draw_line(centre, centre + Vector2(cos(angle), sin(angle)) * (RAYON_MANOMETRE - 10.0), palette.texte_fort, 3.0,
-				true)
-	draw_circle(centre, 5.0, palette.texte_fort)
-	var couleur := palette.texte_fort
+	Cmd.manometre(self, police, centre, RAYON_MANOMETRE, maximum, minimum, alarme, pression,
+			5.0 if maximum <= 40.0 else 10.0, _t(10))
+	var couleur := Style.TEXTE_FORT
 	if not is_nan(pression) and pression < alarme:
-		couleur = palette.alerte if pression < minimum else palette.avertissement
-	var texte_pression := Unites.nombre(pression, 1) + " bar"
+		couleur = Style.ALARME if pression < minimum else Style.AVERTISSEMENT
 	var fixe := Habillage.police_chasse_fixe()
-	var largeur_pression := fixe.get_string_size(texte_pression, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(14)).x
-	draw_string(fixe, Vector2(centre.x - largeur_pression * 0.5, centre.y + RAYON_MANOMETRE + 16.0), texte_pression,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 14, couleur)
-	var lignes := PackedStringArray()
-	if _etat != null and _etat.compresseurs_air:
-		lignes.append("compresseurs")
+	var texte_pression := Unites.nombre(pression, 1)
+	var largeur_pression := fixe.get_string_size(texte_pression, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(16)).x
+	var largeur_unite := police.get_string_size(" bar", HORIZONTAL_ALIGNMENT_LEFT, -1, _t(11)).x
+	var x_valeur := centre.x - (largeur_pression + largeur_unite) * 0.5
+	var y_valeur := centre.y + RAYON_MANOMETRE + 18.0
+	draw_string(fixe, Vector2(x_valeur, y_valeur), texte_pression, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(16), couleur)
+	_texte(police, Vector2(x_valeur + largeur_pression, y_valeur), " bar", 11, Style.TEXTE_SECONDAIRE)
+	# Voyant des compresseurs (éclairé quand ils tournent) ; alarmes de la machine.
+	var y_voyant := y_valeur + 20.0
+	var en_marche := _etat != null and _etat.compresseurs_air
+	Cmd.voyant(self, Vector2(x + 14.0, y_voyant - 4.0), 6.0, en_marche, Style.MARCHE)
+	_texte(police, Vector2(x + 26.0, y_voyant), "COMPRESSEURS", 11, Style.TEXTE if en_marche else Style.TEXTE_SECONDAIRE)
 	if _etat != null:
-		for alarme_machine in _etat.alarmes_machine:
-			lignes.append(Conning.texte_alarme(alarme_machine))
-	for i in lignes.size():
-		var largeur := police.get_string_size(lignes[i], HORIZONTAL_ALIGNMENT_LEFT, -1, _t(Habillage.TAILLE_LEGENDE)).x
-		var alerte := i > 0 or (_etat != null and not _etat.compresseurs_air)
-		_texte(police, Vector2(centre.x - largeur * 0.5, centre.y + RAYON_MANOMETRE + 32.0 + 14.0 * i), lignes[i],
-				Habillage.TAILLE_LEGENDE, palette.alerte if alerte else palette.texte_attenue)
+		for i in _etat.alarmes_machine.size():
+			var ligne := Conning.texte_alarme(_etat.alarmes_machine[i])
+			var t := Cmd.taille_ajustee(police, ligne, _t(Habillage.TAILLE_LEGENDE), LARGEUR_MANOMETRE)
+			var largeur := police.get_string_size(ligne, HORIZONTAL_ALIGNMENT_LEFT, -1, t).x
+			draw_string(police, Vector2(centre.x - largeur * 0.5, y_voyant + 18.0 + 14.0 * i), ligne,
+					HORIZONTAL_ALIGNMENT_LEFT, -1, t, Style.ALARME)
 
 
-## Indicateur de barre : cadran de ±barre_max (bâbord à gauche, rouge ; tribord à droite, vert) ; `safran` −1 pour
-## la barre commune, sinon l'indice du safran commandé un à un.
-func _dessiner_barre(police: Font, x: float, haut: float, safran: int, titre: String, largeur_cadran: float,
+## Cadran de la barre (`safran` −1) ou d'un safran commandé un à un : arc sous le pivot (barre à tribord : pelle vers la
+## droite), réel en remplissage et pelle, ordre voulu en triangle ; un appui ou un glissé sur le cadran donne la barre
+## du point touché (au degré) ; valeurs voulue et réelle dessous.
+func _dessiner_barre(police: Font, x: float, haut: float, safran: int, titre_barre: String, largeur_cadran: float,
 		rayon: float) -> void:
-	_texte(police, Vector2(x, haut + 12.0), titre, Habillage.TAILLE_LEGENDE, palette.texte_attenue)
+	_titre_organe(police, x, haut, titre_barre)
 	_zone_molette(Rect2(x, haut, largeur_cadran, _hauteur_organes()), _molette_barre.bind(safran))
 	var barre_max := maxf(rad_to_deg(_description.barre_max), 1.0)
-	var centre := Vector2(x + largeur_cadran * 0.5, haut + HAUT_SECTION + HAUT_NOMS + _course() - 4.0)
-	var debattement := deg_to_rad(DEBATTEMENT_AIGUILLE)
-	draw_arc(centre, rayon, -PI / 2.0 - debattement, -PI / 2.0, 24, Color(palette.babord, 0.7), 5.0, true)
-	draw_arc(centre, rayon, -PI / 2.0, -PI / 2.0 + debattement, 24, Color(palette.tribord, 0.7), 5.0, true)
-	var graduation := 5.0
-	var k := -floori(barre_max / graduation)
-	while k * graduation <= barre_max + 1e-9:
-		var degres := k * graduation
-		var angle := _angle_barre(degres, barre_max)
-		var direction := Vector2(cos(angle), sin(angle))
-		var majeure := roundi(degres) % 10 == 0
-		draw_line(centre + direction * (rayon - (12.0 if majeure else 7.0)), centre + direction * (rayon - 3.0),
-				palette.texte_attenue, 1.0)
-		# 0.16.0 : dans la bande (police plus grande), chiffres tous les 20°.
-		if majeure and (not bande or roundi(degres) % 20 == 0):
-			var texte := str(absi(roundi(degres)))
-			var largeur := police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(10)).x
-			var ancre := centre + direction * (rayon - 22.0)
-			_texte(police, ancre + Vector2(-largeur * 0.5, 4.0), texte, 10, palette.texte_attenue)
-		k += 1
+	var centre := Vector2(x + largeur_cadran * 0.5, _y_pivot(haut))
 	var actif := _actif()
 	var voulue := NAN
 	if actif:
@@ -588,163 +631,100 @@ func _dessiner_barre(police: Font, x: float, haut: float, safran: int, titre: St
 	var reelle := NAN
 	var indice_reel := maxi(safran, 0)
 	if _etat != null and indice_reel < _etat.barres.size():
-		reelle = _etat.barres[indice_reel]
-	if not is_nan(reelle):
-		reelle = rad_to_deg(reelle)
-		var angle := _angle_barre(clampf(reelle, -barre_max, barre_max), barre_max)
-		draw_line(centre, centre + Vector2(cos(angle), sin(angle)) * (rayon - 14.0), palette.texte_fort, 3.0, true)
-	draw_circle(centre, 6.0, palette.texte_fort)
-	if not is_nan(voulue):
-		var angle := _angle_barre(clampf(voulue, -barre_max, barre_max), barre_max)
-		var direction := Vector2(cos(angle), sin(angle))
-		var travers := Vector2(-direction.y, direction.x)
-		var pointe := centre + direction * (rayon - 4.0)
-		var base := centre + direction * (rayon + 9.0)
-		var triangle := PackedVector2Array([pointe, base + travers * 7.0, base - travers * 7.0])
-		draw_colored_polygon(triangle, palette.accent)
-		triangle.append(triangle[0])
-		draw_polyline(triangle, palette.texte_fort, 1.0, true)
-	_valeurs_centrees(police, centre.x, centre.y + 30.0,
+		reelle = rad_to_deg(_etat.barres[indice_reel])
+	Cmd.safran(self, police, centre, rayon, barre_max, DEBATTEMENT_AIGUILLE, reelle, voulue, _t(10),
+			20 if bande else 10)
+	var zone := Rect2(x, centre.y - 8.0, largeur_cadran, rayon + 26.0)
+	_cible(zone, _regler_barre_au_point.bind(safran, centre, barre_max))
+	_zone_glisser(zone, _glisser_barre.bind(safran, centre, barre_max))
+	_valeurs_centrees(police, centre.x, centre.y + rayon + 38.0,
 			Unites.texte_barre(deg_to_rad(voulue)) if not is_nan(voulue) else "--°",
 			"réelle " + (Unites.texte_barre(deg_to_rad(reelle)) if not is_nan(reelle) else "--°"))
 
 
-## Bouton lumineux SYNCHRO (0.15.1) : éclairé quand les safrans sont couplés, sombre (filet de sa couleur) découplés ;
-## pas de mot d'état. Un clic couple ou découple (commandes.basculer_couplage).
+## Bouton lumineux SYNCHRO (0.15.1) : éclairé quand les safrans sont couplés (réglage de la fenêtre), sombre (filet de sa
+## couleur) découplés ; pas de mot d'état. Un appui couple ou découple (commandes.basculer_couplage).
 func _dessiner_couplage(police: Font, milieu: float, y: float) -> void:
 	var rect := Rect2(milieu - LARGEUR_COUPLAGE * 0.5, y, LARGEUR_COUPLAGE, HAUT_COUPLAGE)
-	var couples := commandes.safrans_couples()
-	var style := StyleBoxFlat.new()
-	style.set_corner_radius_all(5)
-	style.set_border_width_all(1)
-	style.anti_aliasing = true
-	if couples:
-		var halo := StyleBoxFlat.new()
-		halo.bg_color = Color(palette.accent, 0.22)
-		halo.set_corner_radius_all(8)
-		draw_style_box(halo, rect.grow(3.0))
-		style.bg_color = palette.accent
-		style.border_color = palette.accent.lightened(0.35)
-	else:
-		style.bg_color = palette.case
-		style.border_color = palette.bordure
-	draw_style_box(style, rect)
-	if not couples:
-		draw_rect(Rect2(rect.position.x + 6.0, rect.end.y - 5.0, rect.size.x - 12.0, 2.0), Color(palette.accent, 0.55))
-	var libelle := "SYNCHRO"
-	var largeur := police.get_string_size(libelle, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(13)).x
-	_texte(police, Vector2(milieu - largeur * 0.5, y + HAUT_COUPLAGE * 0.5 + 5.0), libelle, 13,
-			Color("101418") if couples else palette.texte)
+	Cmd.bouton_lumineux(self, police, rect, "SYNCHRO", _t(14), commandes.safrans_couples(), Style.ACCENT, false, false,
+			not lecture_seule)
 	if not lecture_seule:
 		_cible(rect, commandes.basculer_couplage)
 
 
-## Levier commun des propulseurs (J6a) : glissière horizontale, crans de 10 %, poignée (ordre commun voulu), triangle
-## (réel du premier propulseur en service) ; plusieurs propulseurs (0.15.1) : plan de l'avant et boutons lumineux des
-## propulseurs en service. Sans puissance (mode requis de la machine) : levier grisé, boutons sombres.
+## Levier commun des propulseurs (J6a) : piste couchée graduée tous les 10 % (zéro au milieu, tribord à droite), réel
+## (du premier propulseur en service) en remplissage, poignée à l'ordre commun voulu ; un appui sur un cran donne ses
+## 10 %, un glissé le pour cent du point. Plusieurs propulseurs (0.15.1) : plan de l'avant et boutons lumineux des
+## propulseurs en service. Sans puissance (mode requis de la machine) : levier éteint, boutons sombres sans effet.
 func _dessiner_propulseur(police: Font, x: float, haut: float, hauteur: float) -> void:
 	var propulseurs := _propulseurs()
 	var montre := commandes.propulseur_montre()
 	var propulseur := propulseurs[montre]
 	var plusieurs := propulseurs.size() > 1
 	var alimentes := commandes.propulseurs_alimentes()
-	_texte(police, Vector2(x, haut + 12.0), "PROPULSEURS D'ÉTRAVE" if plusieurs
-			else "PROPULSEUR " + Commandes.nom_propulseur(propulseur.nom).to_upper(),
-			Habillage.TAILLE_LEGENDE, palette.texte_attenue)
+	_titre_organe(police, x, haut, "PROPULSEURS D'ÉTRAVE" if plusieurs
+			else "PROPULSEUR " + Commandes.nom_propulseur(propulseur.nom).to_upper())
 	var avec_plan := commandes.choix_commande()
 	var y := haut + Y_LEVIER_PROPULSEUR if avec_plan else haut + maxf(HAUT_SECTION + HAUT_NOMS + 30.0, hauteur * 0.45)
 	_zone_molette(Rect2(x, haut, LARGEUR_PROPULSEUR, y + 60.0 - haut), _molette_propulseur)
-	var serre := false
-	var demi_poignee := 15.0
 	var gauche := x + 18.0
 	var droite := x + LARGEUR_PROPULSEUR - 18.0
-	draw_rect(Rect2(gauche - 6.0, y - 4.0, droite - gauche + 12.0, 8.0), palette.fond)
-	draw_rect(Rect2(gauche - 6.0, y - 4.0, droite - gauche + 12.0, 8.0), palette.bordure, false, 1.0)
 	var actif := _actif()
 	var voulu := commandes.propulseur_voulu() if actif else NAN
-	# 0.15.1 : levier grisé sans puissance (couleurs éteintes, poignée sans éclairage).
-	var vif := palette.accent if alimentes else palette.texte_attenue
 	var pas := (droite - gauche) / (CRANS_PROPULSEUR - 1)
+	var graduations := []
 	for k in CRANS_PROPULSEUR:
 		var fraction := (k - (CRANS_PROPULSEUR - 1) * 0.5) * Commandes.PAS_PROPULSEUR
 		var xc := gauche + k * pas
-		var majeur := k % 5 == 0
-		var sur := absf(voulu - fraction) <= Commandes.TOLERANCE_PROPULSEUR
-		var couleur := vif if sur else (palette.texte_attenue if alimentes else palette.bordure)
-		draw_line(Vector2(xc, y - (12.0 if majeur else 8.0)), Vector2(xc, y - 5.0), couleur, 2.0 if sur else 1.0)
-		_cible(Rect2(xc - pas * 0.5, y - (16.0 if serre else 24.0), pas, 32.0 if serre else 44.0),
-				_regler_propulseur.bind(fraction))
+		graduations.append([xc, 2 if k * 2 == CRANS_PROPULSEUR - 1 else (1 if k % 5 == 0 else 0)])
+		_cible(Rect2(xc - pas * 0.5, y - 24.0, pas, 44.0), _regler_propulseur.bind(fraction))
+	_zone_glisser(Rect2(gauche - pas * 0.5, y - 24.0, droite - gauche + pas, 44.0),
+			_glisser_propulseur.bind(gauche, droite))
 	var publie := _etat.propulseur(propulseur.nom) if _etat != null else null
 	var reel := publie.reel if publie != null else NAN
-	if not is_nan(reel):
-		var xr := _x_fraction(reel, gauche, droite)
-		draw_colored_polygon(PackedVector2Array([Vector2(xr, y + 6.0), Vector2(xr - 6.0, y + 15.0),
-				Vector2(xr + 6.0, y + 15.0)]), palette.navire if alimentes else palette.texte_attenue)
-	if not is_nan(voulu):
-		var xv := _x_fraction(voulu, gauche, droite)
-		var poignee := Rect2(xv - 7.0, y - demi_poignee, 14.0, 2.0 * demi_poignee)
-		draw_rect(poignee, palette.poignee if alimentes else palette.case)
-		draw_rect(poignee, vif, false, 2.0)
-		draw_line(Vector2(xv, y - demi_poignee + 6.0), Vector2(xv, y + demi_poignee - 6.0),
-				palette.texte_fort if alimentes else palette.texte_attenue, 1.0)
+	Cmd.levier_horizontal(self, Rect2(gauche - 6.0, y - 7.0, droite - gauche + 12.0, 14.0), graduations,
+			_x_fraction(0.0, gauche, droite), _x_fraction(reel, gauche, droite) if not is_nan(reel) else NAN,
+			_x_fraction(voulu, gauche, droite) if not is_nan(voulu) else NAN, alimentes)
+	_texte(police, Vector2(gauche - 14.0, y + 32.0), "Bd", Habillage.TAILLE_LEGENDE, Style.BABORD)
+	_texte(police, Vector2(droite - 4.0, y + 32.0), "Td", Habillage.TAILLE_LEGENDE, Style.TRIBORD)
+	Cmd.texte_centre(self, police, Vector2((gauche + droite) * 0.5, y + 27.0), "0", _t(Habillage.TAILLE_LEGENDE),
+			Style.TEXTE_SECONDAIRE)
 	var texte_voulu := Unites.texte_propulseur(voulu) if not is_nan(voulu) else "--- %"
 	var texte_reel := "réel " + (Unites.texte_propulseur(reel) if not is_nan(reel) else "--- %")
-	if not serre:
-		_texte(police, Vector2(gauche - 14.0, y + 30.0), "Bd", Habillage.TAILLE_LEGENDE, palette.babord)
-		_texte(police, Vector2(droite - 2.0, y + 30.0), "Td", Habillage.TAILLE_LEGENDE, palette.tribord)
-		_texte(police, Vector2((gauche + droite) * 0.5 - 3.0, y + 30.0), "0", Habillage.TAILLE_LEGENDE,
-				palette.texte_attenue)
-		_valeurs_centrees(police, (gauche + droite) * 0.5, y + 52.0, texte_voulu, texte_reel, alimentes)
-		if avec_plan:
-			_dessiner_plan_propulseurs(police, Rect2(x + 8.0, y + 72.0, LARGEUR_PROPULSEUR - 16.0,
-					HAUT_PLAN_PROPULSEURS), alimentes)
-		return
-	# Serré : « Bd   40 % Td   réel 38 % Td   Td » sur une ligne, sous la glissière.
-	var y_texte := y + 30.0
-	_texte(police, Vector2(gauche - 14.0, y_texte), "Bd", Habillage.TAILLE_LEGENDE, palette.babord)
-	_texte(police, Vector2(droite - 2.0, y_texte), "Td", Habillage.TAILLE_LEGENDE, palette.tribord)
-	var fixe := Habillage.police_chasse_fixe()
-	var largeur_voulu := fixe.get_string_size(texte_voulu, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(13)).x
-	var largeur_reel := police.get_string_size(texte_reel, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(Habillage.TAILLE_LEGENDE)).x
-	var debut := (gauche + droite - largeur_voulu - 10.0 - largeur_reel) * 0.5
-	draw_string(fixe, Vector2(debut, y_texte), texte_voulu, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(13),
-			palette.texte_fort if actif else palette.texte_attenue)
-	_texte(police, Vector2(debut + largeur_voulu + 10.0, y_texte), texte_reel, Habillage.TAILLE_LEGENDE,
-			palette.texte_attenue)
+	_valeurs_centrees(police, (gauche + droite) * 0.5, y + 50.0, texte_voulu, texte_reel, alimentes)
+	if avec_plan:
+		_dessiner_plan_propulseurs(police, Rect2(x + 8.0, y + Y_PLAN_PROPULSEURS, LARGEUR_PROPULSEUR - 16.0,
+				HAUT_PLAN_PROPULSEURS), alimentes)
 
 
 ## 0.15.1 : plan de l'avant du navire (étrave à droite, `Commandes.contour_plan`) et un bouton lumineux par propulseur
-## (`Commandes.rectangles_plan` : le plus avancé à droite) : éclairé quand il est en service (voulu ici, ou publié en
-## lecture seule), sombre sinon, sans mot d'état ; libellé : son numéro. Sans puissance, tous sombres et sans effet.
-## Clic : le propulseur mis en service ou arrêté ; molette sur le plan : combinaison suivante ou précédente.
+## (places de `Commandes.rectangles_plan`, le plus avancé à droite, hauteur portée à la cible tactile) : éclairé quand il
+## est en service d'après l'état publié, sombre sinon, bord qui clignote tant que l'ordre n'est pas publié ; libellé :
+## son numéro. Sans puissance, tous sombres et sans effet. Appui : le propulseur mis en service ou arrêté ; molette sur
+## le plan : combinaison suivante ou précédente.
 func _dessiner_plan_propulseurs(police: Font, cadre: Rect2, alimentes: bool) -> void:
 	var contour := Commandes.contour_plan(cadre)
-	draw_colored_polygon(contour, palette.case)
-	draw_polyline(contour, palette.bordure, 1.5, true)
-	draw_dashed_line(contour[0], contour[-1], palette.bordure, 1.0, 4.0)
+	draw_colored_polygon(contour, Style.SECTION)
+	draw_polyline(contour, Style.CADRE, 1.5, true)
+	draw_dashed_line(contour[0], contour[-1], Style.BORDURE, 1.0, 4.0)
 	var propulseurs := _propulseurs()
 	var rects := Commandes.rectangles_plan(propulseurs, cadre)
 	var actif := _actif() and alimentes
 	if actif:
 		_zone_molette(cadre, _molette_choisis)
+	var publies := _etat.choisis if _etat != null else -1
 	for i in rects.size():
-		var allume := actif and commandes.propulseur_choisi(i)
+		var voulu := actif and commandes.propulseur_choisi(i)
+		var publie := voulu if publies < 0 else actif and (publies >> i) & 1 == 1
+		var attente := actif and not lecture_seule and publies >= 0 and voulu != publie
+		_en_attente = _en_attente or attente
 		var rect := rects[i]
-		if allume:
-			draw_rect(rect.grow(2.0), Color(palette.accent, 0.22))
-			draw_rect(rect, palette.accent)
-			draw_rect(rect, palette.accent.lightened(0.35), false, 1.0)
-		else:
-			draw_rect(rect, palette.fond)
-			draw_rect(rect, palette.bordure, false, 1.0)
-			draw_rect(Rect2(rect.position.x + 5.0, rect.end.y - 5.0, rect.size.x - 10.0, 2.0),
-					Color(palette.accent, 0.45 if actif else 0.2))
-		var libelle := Commandes.nom_court_propulseur(propulseurs[i].nom)
-		var largeur := police.get_string_size(libelle, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(14)).x
-		_texte(police, Vector2(rect.get_center().x - largeur * 0.5, rect.get_center().y + 5.0), libelle, 14,
-				Color("101418") if allume else (palette.texte if actif else palette.texte_attenue))
+		var hauteur := minf(maxf(rect.size.y, HAUT_BOUTON + 2.0), cadre.size.y - 4.0)
+		rect = Rect2(rect.position.x, rect.get_center().y - hauteur * 0.5, rect.size.x, hauteur)
+		Cmd.bouton_lumineux(self, police, rect, Commandes.nom_court_propulseur(propulseurs[i].nom), _t(15), publie,
+				Style.ACCENT, attente, _clignote(), actif and not lecture_seule)
 		if actif:
-			_cible(rect.grow(2.0), _basculer_propulseur.bind(i))
+			_cible(rect, _basculer_propulseur.bind(i))
 
 
 # --- Aides -------------------------------------------------------------------------------------------------
@@ -797,7 +777,7 @@ func _valeur_position(position_transmetteur: Protocole.PositionTransmetteur) -> 
 	return commandes.valeur_position(position_transmetteur) if commandes != null else position_transmetteur.regime
 
 
-## Ordonnée du cran `k` (0 : Stop, en bas) parmi `nombre`.
+## Ordonnée du cran `k` (0 : le plus en arrière, en bas) parmi `nombre`.
 func _y_cran(k: int, nombre: int, y_haut: float) -> float:
 	if nombre <= 1:
 		return y_haut + _course() * 0.5
@@ -831,13 +811,28 @@ func _fraction_au_point(y: float, y_haut: float) -> float:
 	return clampf(roundf((1.0 - 2.0 * (y - y_haut) / _course()) * 100.0) / 100.0, -1.0, 1.0)
 
 
-## Angle de dessin (rad, repère de l'écran) d'une barre en degrés : zéro en haut, tribord à droite.
-static func _angle_barre(degres: float, barre_max: float) -> float:
-	return -PI / 2.0 + deg_to_rad(DEBATTEMENT_AIGUILLE) * degres / barre_max
-
-
 static func _x_fraction(fraction: float, gauche: float, droite: float) -> float:
 	return lerpf(gauche, droite, (clampf(fraction, -1.0, 1.0) + 1.0) * 0.5)
+
+
+## Ordonnée de base (ligne de la valeur voulue) sous un levier dont la course commence à `y_haut`.
+func _y_valeurs(y_haut: float) -> float:
+	return y_haut + _course() + 28.0
+
+
+## Haut des boutons (DRAPEAU, mode) sous un levier de pas dont la course commence à `y_haut`.
+func _y_bouton(y_haut: float) -> float:
+	return _y_valeurs(y_haut) + 60.0
+
+
+## Pivot des cadrans de barre et de safran, sous le titre des organes (`haut` : haut des organes).
+static func _y_pivot(haut: float) -> float:
+	return haut + HAUT_SECTION + Y_PIVOT
+
+
+## Haut du bouton SYNCHRO sous les cadrans des safrans.
+static func _y_couplage(haut: float) -> float:
+	return _y_pivot(haut) + RAYON_CADRAN_SAFRAN + ECART_COUPLAGE
 
 
 ## Nom d'un bord pour les titres : « bâbord », « tribord », sinon le nom.
@@ -846,7 +841,7 @@ static func _nom_bord(nom: String) -> String:
 
 
 func _couleur_bord(nom: String) -> Color:
-	return palette.babord if nom == "babord" else (palette.tribord if nom == "tribord" else palette.texte)
+	return Style.BABORD if nom == "babord" else (Style.TRIBORD if nom == "tribord" else Style.TEXTE)
 
 
 func _cible(rect: Rect2, action: Callable) -> void:
@@ -855,6 +850,10 @@ func _cible(rect: Rect2, action: Callable) -> void:
 
 func _zone_molette(rect: Rect2, action: Callable) -> void:
 	_zones_molette.append({"rect": rect, "action": action})
+
+
+func _zone_glisser(rect: Rect2, action: Callable) -> void:
+	_zones_glisser.append({"rect": rect, "action": action})
 
 
 ## Hauteur des organes, du titre de leur section au bas du pupitre.
@@ -870,6 +869,11 @@ func _course() -> float:
 ## 0.16.0 : hauteur de la rangée du titre (px) : aucune dans la bande de vue_conning.
 func _haut_titre() -> float:
 	return 0.0 if bande else HAUT_TITRE
+
+
+## Phase visible du clignotement d'un ordre en attente.
+static func _clignote() -> bool:
+	return fmod(Time.get_ticks_msec() / 1000.0, 2.0 * PERIODE_ATTENTE) < PERIODE_ATTENTE
 
 
 func _molette_levier(sens: int, _maj: bool, ligne: int) -> void:
@@ -927,6 +931,70 @@ func _regler_propulseur(fraction: float) -> void:
 	commandes.propulseur_a(fraction)
 
 
+## 0.17.0 : appui sur le cadran de la barre ou d'un safran : barre du point touché.
+func _regler_barre_au_point(safran: int, centre: Vector2, barre_max: float) -> void:
+	_glisser_barre(_dernier_clic, safran, centre, barre_max)
+
+
+# --- Glissés (0.17.0) : seul un changement de valeur donne un ordre -------------------------------------------------
+
+## Levier à crans (`ligne` −1 : toutes les lignes) : cran le plus proche du point.
+func _glisser_cran(point: Vector2, ligne: int, y_haut: float) -> void:
+	var positions := _description.transmetteur
+	if positions.is_empty():
+		return
+	var k := clampi(roundi((1.0 - (point.y - y_haut) / _course()) * (positions.size() - 1)), 0, positions.size() - 1)
+	var valeur := _valeur_position(positions[k])
+	if ligne < 0:
+		if not _toutes_a(valeur):
+			commandes.leviers_a(valeur)
+	elif absf(commandes.levier_voulu(ligne) - valeur) > Commandes.TOLERANCE_LEVIER:
+		_regler_ligne(ligne, valeur)
+
+
+## Échelle des leviers continus : toutes les lignes au pour cent du point.
+func _glisser_toutes_continu(point: Vector2, y_haut: float) -> void:
+	var fraction := _fraction_au_point(point.y, y_haut)
+	if not _toutes_a(fraction):
+		commandes.leviers_a(fraction)
+
+
+## Levier continu d'une ligne : pour cent du point.
+func _glisser_ligne_continu(point: Vector2, ligne: int, y_haut: float) -> void:
+	var fraction := _fraction_au_point(point.y, y_haut)
+	if absf(commandes.levier_voulu(ligne) - fraction) > Commandes.TOLERANCE_LEVIER:
+		commandes.levier_a(ligne, fraction)
+
+
+## Piste des propulseurs : ordre commun au pour cent du point.
+func _glisser_propulseur(point: Vector2, gauche: float, droite: float) -> void:
+	var fraction := clampf(roundf(((point.x - gauche) / maxf(droite - gauche, 1.0) * 2.0 - 1.0) * 100.0) / 100.0,
+			-1.0, 1.0)
+	if absf(commandes.propulseur_voulu() - fraction) > Commandes.TOLERANCE_PROPULSEUR:
+		commandes.propulseur_a(fraction)
+
+
+## Cadran de la barre (`safran` −1) ou d'un safran : barre du point, au degré (sans effet au-dessus du pivot).
+func _glisser_barre(point: Vector2, safran: int, centre: Vector2, barre_max: float) -> void:
+	var degres := Cmd.barre_au_point(point, centre, barre_max, DEBATTEMENT_AIGUILLE)
+	if is_nan(degres):
+		return
+	degres = clampf(roundf(degres), -floorf(barre_max), floorf(barre_max)) + 0.0
+	if safran < 0:
+		if absf(commandes.barre_voulue() - degres) > 1e-6:
+			commandes.barre_a(degres)
+	elif absf(commandes.barre_safran_voulue(safran) - degres) > 1e-6:
+		commandes.barre_safran_a(safran, degres)
+
+
+## Vrai si toutes les lignes sont voulues à `valeur`.
+func _toutes_a(valeur: float) -> bool:
+	for ligne in _lignes:
+		if absf(commandes.levier_voulu(ligne) - valeur) > Commandes.TOLERANCE_LEVIER:
+			return false
+	return true
+
+
 func _texte(police: Font, ou: Vector2, texte: String, taille: int, couleur: Color) -> void:
 	draw_string(police, ou, texte, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(taille), couleur)
 
@@ -939,16 +1007,18 @@ func _t(taille: int) -> int:
 ## Valeur voulue (chasse fixe, claire) puis réelle (atténuée), centrées sous un organe.
 func _valeurs_centrees(police: Font, milieu: float, y: float, voulue: String, reelle: String, vive := true) -> void:
 	var fixe := Habillage.police_chasse_fixe()
-	var largeur := fixe.get_string_size(voulue, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(14)).x
-	draw_string(fixe, Vector2(milieu - largeur * 0.5, y), voulue, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(14),
-			palette.texte_fort if _actif() and vive else palette.texte_attenue)
+	var largeur := fixe.get_string_size(voulue, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(15)).x
+	draw_string(fixe, Vector2(milieu - largeur * 0.5, y), voulue, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(15),
+			Style.TEXTE_FORT if _actif() and vive else Style.TEXTE_SECONDAIRE)
 	largeur = police.get_string_size(reelle, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(Habillage.TAILLE_LEGENDE)).x
-	_texte(police, Vector2(milieu - largeur * 0.5, y + 16.0), reelle, Habillage.TAILLE_LEGENDE, palette.texte_attenue)
+	_texte(police, Vector2(milieu - largeur * 0.5, y + 18.0), reelle, Habillage.TAILLE_LEGENDE, Style.TEXTE_SECONDAIRE)
 
 
-## Valeurs montrées : le pupitre n'est redessiné que si l'une change.
+## Valeurs montrées : le pupitre n'est redessiné que si l'une change (ou, ordre en attente, au clignotement).
 func _valeurs() -> Array:
 	var valeurs := [_description, _actif(), touche, size, plein, lecture_seule, palette, titre]
+	if _en_attente:
+		valeurs.append(_clignote())
 	if commandes != null:
 		valeurs.append(commandes.safrans_couples())
 	if _actif():
@@ -961,6 +1031,7 @@ func _valeurs() -> Array:
 			valeurs.append(commandes.mode_voulu(ligne))
 		valeurs.append(commandes.propulseur_voulu())
 		valeurs.append(commandes.choisis_voulus())
+		valeurs.append(commandes.propulseurs_alimentes())
 	if _etat != null:
 		valeurs.append(_etat.barres)
 		valeurs.append(_etat.regimes)

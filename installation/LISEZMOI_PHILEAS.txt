@@ -14,16 +14,43 @@ Les deux applications
                   (positions, vent, courant) ; pas une fenetre de cabine.
   Relancee sans option, elle reprend le serveur, le navire et le role de son dernier embarquement.
 - Phileas-Instruments.exe : conning et instruments, sans aucune 3D (application legere). Roles :
-    conning       tous les onglets : conduite, pilote, sondeur, GPS, gyro, compas, loch, anemometre, clinometre,
-                  AIS, feux, signaux, vue ; conduit ;
-    pilote, sondeur, gps, gyro, magnetique, loch, anemometre, clinometre, ais, feux, signaux, vue
-                  un onglet chacun, regroupables dans une fenetre (--role gps,loch,anemometre) ;
+    conduite      onglet Conduite seul (instruments de conduite et commandes) ; conduit ;
+    conning       conning complet (tous les onglets) ; conduit ;
+    pilote, sondeur, gps, gyro, magnetique, loch, anemometre, clinometre, ais, feux, signaux, vue, mouillage,
+    amarrage      un onglet chacun, regroupables librement dans une fenetre (--role conduite,pilote,sondeur) ;
     ecdis         ECDIS provisoire : carte 2D du navire propre tel que le donnent ses instruments (position GPS, cap
                   gyro, vitesses) ; sans GPS, pas de navire sur la carte ; radar : a venir.
   Les instruments ne montrent que leurs mesures (on joue le vrai) ; un instrument hors service est noir.
 - Un seul poste aux commandes par navire : bouton COMMANDE (eclaire sur le poste aux commandes) d'un conning ou d'une
   vue_conning ; les autres sont spectateurs (leurs ordres et ceux du clavier ne partent pas). Feux, signaux,
   instruments, afficheurs et AIS se reglent depuis toute fenetre.
+
+Ecrans de la cabine (0.17.0) : le plus simple
+- Sur chaque ecran de la cabine, lancer Phileas-Vue.exe (ecran de vue) ou Phileas-Instruments.exe (conduite,
+  instruments), puis "Ecran de cabine" a l'ecran d'accueil (adresse du serveur affichee au poste instructeur), ou en
+  ligne de commande : Phileas-Vue.exe -- --serveur 192.168.1.10 --configuration --ecran 1
+- La fenetre passe en plein ecran sur son ecran et affiche un GRAND NUMERO (et le nom du PC, l'ecran, la resolution).
+- Au poste instructeur, onglet "Cabines" : l'instructeur place chaque ecran sur le plan de la cabine vue de dessus,
+  donne son nom ("vue centre", "conning"...) et ses roles (vue, ou onglets au choix), puis bascule la cabine en
+  simulation : chaque fenetre prend sa place d'elle-meme (vue, panoramique, onglets, navire de la cabine).
+- Un clic sur un ecran du plan fait clignoter son numero sur le vrai ecran.
+- La configuration est gardee par le serveur : a la seance suivante, chaque ecran reconnu (nom du PC, numero de
+  l'ecran de Windows, resolution ; jamais l'adresse IP) reprend sa place sans repasser par la configuration ; un
+  ecran nouveau ou change attend, grand numero affiche, que l'instructeur l'installe. L'exe relance sans option
+  redevient ecran de cabine de lui-meme (serveur garde).
+- Un ecran absent ne bloque rien : le poste instructeur le signale ("Cabine 1 : 1 ecran absent : vue gauche") ; un
+  PC rallume reprend aussitot sa place.
+
+Installation sur un PC de cabine
+1. Copier le dossier Phileas (tel quel) sur le PC, par exemple dans C:\Pytheas\Phileas.
+2. Pare-feu de Windows : au premier lancement, autoriser Phileas sur les reseaux PRIVES (le reseau de la cabine
+   doit etre "prive" dans les parametres reseau de Windows). Sur le PC du serveur, autoriser Pytheas de meme.
+3. Adresse du serveur : celle affichee au poste instructeur ("Cabines : 192.168.x.y - port N").
+4. Demarrage automatique (propose, pas installe) : ecran_cabine.bat de ce dossier, une ligne par ecran du PC
+   (adresse du serveur, application, numero d'ecran) ; Win+R, shell:startup, puis y deposer un RACCOURCI vers
+   ecran_cabine.bat. Un PC de vue n'a ensuite besoin ni de clavier ni de souris.
+5. Si le serveur n'est pas encore la, chaque fenetre attend et se reconnecte d'elle-meme (essai toutes les 2 s),
+   aussi apres un arret du serveur.
 
 Lancement
 - Double-clic : ecran d'accueil. Donner l'adresse du serveur (127.0.0.1 sur le meme PC) et son port TCP (47300 par
@@ -39,6 +66,8 @@ Lancement
   --navire NOM     navire demande (parmi ceux attribues aux cabines) ; sans lui, le premier attribue
   --fenetre        Phileas Vue en fenetre plutot qu'en plein ecran
   --plein-ecran    plein ecran (Phileas Instruments)
+  --configuration  ecran de cabine, installe par l'instructeur au configurateur (grand numero en attendant)
+  --ecran N        ecran de Windows ou s'ouvre la fenetre (0 : le premier), en plein ecran sans bordure
 - Si le serveur s'arrete puis redemarre, chaque fenetre se reconnecte d'elle-meme (essai toutes les 2 s).
 
 Pare-feu : le PC du serveur doit laisser passer les ports TCP et UDP du serveur (47300 et 47301 par defaut).
@@ -46,7 +75,20 @@ Touches : F1 (aide), F2 (table des touches reglable).
 Reglages : bouton "Reglages" du bandeau des fenetres a vue 3D (Phileas Vue) : niveau de rendu (compatibilite,
 standard, eleve), garde ; un changement de moteur relance la fenetre au meme role, sur le meme navire.
 
+Android (tablette et telephone)
+- Seul Phileas Instruments existe sur Android (jamais la vue 3D) : fichier Phileas-Instruments.apk du dossier
+  Phileas-Android de la construction, avec sa notice NOTICE_ANDROID.md (installation de l'APK, sources inconnues,
+  premiere connexion, mise a jour, desinstallation).
+- Meme reseau Wi-Fi que le serveur ; a l'ecran d'accueil, l'adresse et le port affiches au poste instructeur
+  ("Cabines : 192.168.x.y - port N"), le navire et le role (conning ou onglets coches).
+- Portrait et paysage ; glisser du doigt pour faire defiler la barre des onglets et un onglet plus long que l'ecran ;
+  l'ecran ne se met pas en veille.
+
+- Sur une tablette, "Ecran de cabine" a l'ecran d'accueil en fait aussi un ecran de la cabine (onglets choisis par
+  l'instructeur).
+
 References
+- Pytheas, installation/NOTICE_ANDROID.md (Phileas Instruments sur Android).
 - Pytheas, README.md (installation, lancement en deux dossiers, poste instructeur, cabines).
 - Pytheas, pytheas/commun/PROTOCOLE_RESEAU.md (protocole 1 : roles, cabines, salle, flux monde et instruments,
   prise de commande).

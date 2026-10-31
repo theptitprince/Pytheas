@@ -1,0 +1,5 @@
+{
+  "description": "0.17.0 : annonce d'écran sans nom de PC",
+  "trame": "{\"type\":\"ecran\",\"largeur\":1920,\"hauteur\":1080}",
+  "motif": "champ absent"
+}

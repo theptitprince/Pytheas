@@ -197,6 +197,7 @@ from typing import Any
 import numpy as np
 
 from pytheas.commun.chemins import DOSSIER_SCENARIOS_ENREGISTRES, RACINE, RACINE_BIBLIOTHEQUE   # réexportés
+from pytheas.commun.chemins import DOSSIER_CABINES
 from pytheas.commun.protocole import (
     ALTITUDE_TERRE_DEFAUT, COULEURS_FEUX, COURANT_MAX, GENRES_BALISES, HELICE_PAS_FIXE, HELICE_PAS_VARIABLE,
     INSTRUMENTS, MODES_PAS_VARIABLE, ORDRE_PAS_MAX, ORDRE_PAS_MIN, ORDRE_PROPULSEUR_MAX, VENT_MAX, VISIBILITE_MAX, VISIBILITE_MIN,
@@ -320,6 +321,12 @@ def dossier_scenarios_enregistres() -> Path:
     except ValueError:                          # ErreurConfig : le serveur et le lanceur la signalent eux-mêmes
         enregistrements = RACINE / ENREGISTREMENTS_DEFAUT
     return enregistrements / DOSSIER_SCENARIOS_ENREGISTRES
+
+
+def dossier_cabines_enregistrees() -> Path:
+    """0.17.0 : <enregistrements>/cabines (écrans, dispositions et configurations des cabines), comme
+    `dossier_scenarios_enregistres`."""
+    return dossier_scenarios_enregistres().parent / DOSSIER_CABINES
 
 
 def _noms_scenarios(dossier: Path) -> list[str]:

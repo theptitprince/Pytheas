@@ -1,0 +1,37 @@
+# ETDEL © 2026 — exemple de configuration de cabine : Un écran : vue et bande de conning
+# Exemple de la bibliothèque (chargé au configurateur du poste instructeur, places sans écran : y glisser les écrans).
+# Tailles d'image d'écrans 16:9 (27″ : 0,598 × 0,336 m ; 24″ : 0,531 × 0,299 m), tablette 10″, téléphone 6,5″ ;
+# œil à 1,20 m (assis) ; distances 0,45 à 0,8 m : ESTIME, à mesurer dans la cabine.
+# Repère de la cabine vue de dessus : x vers tribord, y vers l'avant, m ; hauteurs au-dessus du plancher ;
+# orientation_deg : direction du regard vers l'écran, relative à l'avant, > 0 vers tribord ;
+# ident : écran de la place (nom du PC, numéro d'écran de Windows, résolution) ; "" : place libre.
+[configuration]
+nom = "exemple_un_ecran"
+cabine = ""
+type_navire = ""
+instruments = [
+    "gps",
+    "gyro",
+    "magnetique",
+    "loch",
+    "sondeur",
+    "anemometre",
+    "clinometre",
+    "ais",
+]
+
+[oeil]
+x = 0.0
+y = 0.0
+hauteur = 1.2
+
+[[places]]
+nom = "vue et conning"
+ident = ""
+roles = "vue_conning"
+x = 0.0
+y = 0.7
+orientation_deg = 0.0
+largeur = 0.598
+hauteur = 0.336
+bas = 1.0

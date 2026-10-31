@@ -1,0 +1,12 @@
+{
+  "description": "0.17.0 : état des cabines sans écran ni cabine",
+  "trame": "{\"type\":\"cabines\"}",
+  "lu": {
+    "archive": "",
+    "archives": [],
+    "cabines": [],
+    "ecrans": [],
+    "enregistrees": [],
+    "type": "cabines"
+  }
+}

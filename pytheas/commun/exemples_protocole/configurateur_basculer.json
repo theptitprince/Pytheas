@@ -1,0 +1,17 @@
+{
+  "description": "0.17.0 : bascule des écrans d'une cabine en simulation",
+  "trame": "{\"type\":\"configurateur\",\"id\":81,\"action\":\"basculer\",\"mode\":\"simulation\",\"cabine\":\"Cabine 1\"}",
+  "lu": {
+    "action": "basculer",
+    "archive": "",
+    "cabine": "Cabine 1",
+    "disposition": null,
+    "id": 81.0,
+    "ident": "",
+    "mode": "simulation",
+    "nom": "",
+    "nouveau_nom": "",
+    "remplacer": false,
+    "type": "configurateur"
+  }
+}

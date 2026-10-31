@@ -27,6 +27,8 @@
 # MARQUES), noms courts sur les boutons (Route, NUC en route, RAM…), ni numéro de règle, ni légende, ni mode d'emploi ;
 # les règles restent en commentaire dans les tables ci-dessous (sources).
 # Aucun calcul : le serveur journalise, rejoue et publie (messages feux et marques).
+# 0.17.0 (J9b, Android ; mode tactile, panneau_dessine.gd) : place plus étroite que le dessin paysage : navire et mât,
+# boutons des feux, programmes et marques rangés en blocs dans la largeur (réduits au besoin) ; on glisse pour défiler.
 extends "res://poste/conning/panneau_dessine.gd"
 
 const Protocole := preload("res://reseau/protocole.gd")
@@ -87,8 +89,18 @@ var _voulus := {}                       # nom → vrai ou faux, ordres envoyés 
 var _marques_voulues: Variant = null    # lettres envoyées pas encore publiées (null : aucune attente)
 
 
+## 0.17.0 : dessin paysage (px de référence) : navire vu de dessus et mât, boutons des feux, combinaisons, marques ;
+## rangés en blocs sous LARGEUR_PAYSAGE (mode tactile, place étroite : téléphone en portrait).
+const LARGEUR_PAYSAGE := 1200.0
+const LARGEUR_MIN_TACTILE := 300.0
+const BLOCS: Array[Rect2] = [Rect2(0.0, 0.0, 570.0, 700.0), Rect2(578.0, 0.0, 622.0, 300.0),
+		Rect2(578.0, 308.0, 622.0, 182.0), Rect2(578.0, 498.0, 622.0, 202.0)]
+
+
 func calculer_reference() -> void:
-	reference = Vector2(1200.0, 700.0)
+	if description != null and not description.feux.is_empty() 			and disposer_en_blocs(BLOCS, LARGEUR_PAYSAGE, LARGEUR_MIN_TACTILE):
+		return
+	reference = Vector2(LARGEUR_PAYSAGE, 700.0)
 
 
 func afficher_navire(nouvelle: Protocole.DescriptionNavire) -> void:
@@ -230,11 +242,20 @@ func dessiner() -> void:
 		texte_centre(reference.x * 0.5, reference.y * 0.5, "Sans feux" if description != null else "Hors session", 18,
 				palette.texte_attenue)
 		return
-	_vue_de_dessus(Rect2(0.0, 0.0, 300.0, reference.y))
-	_mat(Rect2(308.0, 0.0, 262.0, reference.y))
+	if en_blocs():
+		dessiner_blocs([_navire_et_mat, _boutons_feux.bind(BLOCS[1]), _combinaisons.bind(BLOCS[2]),
+				_marques.bind(BLOCS[3])])          # 0.17.0 : place étroite
+		return
+	_navire_et_mat()
 	_boutons_feux(Rect2(578.0, 0.0, 622.0, 300.0))
 	_combinaisons(Rect2(578.0, 308.0, 622.0, 182.0))
 	_marques(Rect2(578.0, 498.0, 622.0, 202.0))
+
+
+## Navire vu de dessus et mât de signalisation, côte à côte (BLOCS[0]).
+func _navire_et_mat() -> void:
+	_vue_de_dessus(Rect2(0.0, 0.0, 300.0, 700.0))
+	_mat(Rect2(308.0, 0.0, 262.0, 700.0))
 
 
 # --- Navire vu de dessus --------------------------------------------------------------------------------------

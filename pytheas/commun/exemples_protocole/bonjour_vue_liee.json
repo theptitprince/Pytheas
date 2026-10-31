@@ -1,0 +1,17 @@
+{
+  "description": "0.17.0 : vue 3D liée (panoramique sur plusieurs PC)",
+  "trame": "{\"type\":\"bonjour\",\"protocole\":1,\"client\":\"phileas\",\"version\":\"0.17.0\",\"role\":\"cabine\",\"fenetre\":\"vue3d\",\"vue_liee\":true}",
+  "lu": {
+    "cle": null,
+    "client": "phileas",
+    "fenetre": "vue3d",
+    "navire": null,
+    "numero": 1.0,
+    "poste": "",
+    "protocole": 1.0,
+    "role": "cabine",
+    "type": "bonjour",
+    "version": "0.17.0",
+    "vue_liee": true
+  }
+}
