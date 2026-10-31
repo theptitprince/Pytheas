@@ -13,6 +13,8 @@
 # - son de cette fenêtre : en service ou coupé (plusieurs fenêtres d'une cabine sur un même PC jouent chacune le son :
 #   n'en garder qu'une), gardé dans les réglages locaux ; dernier son entendu (navire, distance).
 # Le feu de manœuvre (onglet Feux), couplé au sifflet, s'allume avec chaque son dans la vue 3D (J8).
+# 0.17.0 (J9b, Android ; mode tactile, panneau_dessine.gd) : place plus étroite que le dessin paysage : sifflet, puis
+# signaux sur une seule colonne à la largeur de la place (deux s'ils y tiennent) ; on glisse pour défiler.
 extends "res://poste/conning/panneau_dessine.gd"
 
 const Protocole := preload("res://reseau/protocole.gd")
@@ -60,8 +62,29 @@ var brume := -1
 var _prochaine_brume := 0
 
 
+## 0.17.0 : dessin paysage (px de référence) : sifflet et liste des signaux ; rangés en blocs sous LARGEUR_PAYSAGE.
+const LARGEUR_PAYSAGE := 1180.0
+const LARGEUR_MIN_TACTILE := 330.0
+const BLOC_SIFFLET := Rect2(0.0, 0.0, 330.0, 640.0)
+const BLOC_LISTE := Rect2(342.0, 0.0, 838.0, 640.0)
+const HAUT_SIGNAL := 100.0
+
+## 0.17.0 : liste des signaux rangée en blocs (place étroite) : son cadre dans le dessin paysage, ses colonnes.
+var _liste := BLOC_LISTE
+var _colonnes := 2
+
+
 func calculer_reference() -> void:
-	reference = Vector2(1180.0, 640.0)
+	var largeur := largeur_tactile(LARGEUR_PAYSAGE, LARGEUR_MIN_TACTILE)
+	_colonnes = 2 if largeur >= BLOC_LISTE.size.x else 1
+	_liste = BLOC_LISTE
+	if _colonnes == 1:
+		_liste = Rect2(BLOC_LISTE.position, Vector2(largeur, 40.0 + SIGNAUX.size() * HAUT_SIGNAL))
+	if disposer_en_blocs([BLOC_SIFFLET, _liste], LARGEUR_PAYSAGE, LARGEUR_MIN_TACTILE):
+		return
+	_liste = BLOC_LISTE
+	_colonnes = 2
+	reference = Vector2(LARGEUR_PAYSAGE, 640.0)
 
 
 func _process(delta: float) -> void:
@@ -113,8 +136,16 @@ func basculer_son() -> void:
 
 
 func dessiner() -> void:
-	# Sifflet.
-	groupe(Rect2(0.0, 0.0, 330.0, 640.0), "SIFFLET")
+	if en_blocs():
+		dessiner_blocs([_sifflet, _signaux.bind(_liste, _colonnes)])      # 0.17.0 : place étroite
+		return
+	_sifflet()
+	_signaux(BLOC_LISTE, 2)
+
+
+## Sifflet, sons bref et prolongé, haut-parleur, dernier son (BLOC_SIFFLET).
+func _sifflet() -> void:
+	groupe(BLOC_SIFFLET, "SIFFLET")
 	var etat_sifflet := "tenu" if tenu else ("" if actif else "inactif")
 	bouton(Rect2(20.0, 40.0, 290.0, 200.0), "SIFFLET", appuyer_sifflet, etat_sifflet, 26, relacher_sifflet)
 	bouton(Rect2(20.0, 256.0, 140.0, 64.0), "BREF\n•", _envoyer_motif.bind([BREF]), "" if actif else "inactif",
@@ -136,14 +167,18 @@ func dessiner() -> void:
 		texte(Vector2(20.0, 496.0), "—", 15, palette.texte_attenue)
 	if not actif:
 		texte(Vector2(20.0, 620.0), "Hors exercice", 12, palette.texte_attenue)
-	# Signaux du RIPAM.
-	groupe(Rect2(342.0, 0.0, 838.0, 640.0), "SIGNAUX")
+
+
+## Signaux du RIPAM dans `cadre`, sur `colonnes` colonnes (2 : dessin paysage ; 1 : à la largeur du cadre).
+func _signaux(cadre: Rect2, colonnes: int) -> void:
+	groupe(cadre, "SIGNAUX")
+	var largeur_signal := 402.0 if colonnes == 2 else cadre.size.x - 24.0
 	for i in SIGNAUX.size():
 		var signal_ripam: Array = SIGNAUX[i]
-		var colonne := i % 2
-		var rangee := floori(i / 2.0)
-		var rect := Rect2(354.0 + colonne * 410.0, 34.0 + rangee * 100.0, 402.0 if not bool(signal_ripam[4]) else 312.0,
-				90.0)
+		var colonne := i % colonnes
+		var rangee := floori(float(i) / colonnes)
+		var rect := Rect2(cadre.position.x + 12.0 + colonne * 410.0, cadre.position.y + 34.0 + rangee * HAUT_SIGNAL,
+				largeur_signal if not bool(signal_ripam[4]) else largeur_signal - 90.0, 90.0)
 		var etat_bouton := "" if actif else "inactif"
 		boite(rect, palette.case, palette.bordure, 1.0, 6.0)
 		texte(rect.position + Vector2(12.0, 30.0), str(signal_ripam[0]), 16, palette.texte_fort)

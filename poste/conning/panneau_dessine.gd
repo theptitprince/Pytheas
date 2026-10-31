@@ -11,6 +11,14 @@
 # reçues à 10 Hz). Aucun calcul de physique : les onglets affichent l'état publié et envoient des ordres.
 # 0.16.0 : taille de police plancher (`taille_min`, px de référence ; 0 : aucune) pour un onglet dessiné petit (la
 # Conduite dans la bande de vue_conning).
+# 0.17.0 (J9b, Android : tablette et téléphone, portrait et paysage) : mode tactile (`tactile`, posé par le conning à
+# onglets selon socle/android.gd ; jamais sur une fenêtre de PC plus large que haute, où rien ne change) : le dessin
+# remplit la largeur (`defilement_horizontal` : la hauteur, pour la barre d'onglets) et l'on glisse au doigt pour
+# défiler dans l'autre sens ; sans rien à défiler, il est mis à l'échelle comme avant. Tant que le dessin défile, un
+# appui ne devient un clic qu'au relâchement, s'il n'a pas glissé de plus de SEUIL_GLISSER px (un bouton tenu, le
+# sifflet, agit toujours à l'appui) ; la molette défile aussi. Disposition en blocs (`disposer_en_blocs`) : un onglet
+# trop large pour la place (téléphone en portrait) range ses blocs (groupes du dessin paysage) en rangées dans la
+# largeur disponible, chaque bloc dessiné tel quel, déplacé et réduit au besoin (`commencer_bloc`) ; ses cibles suivent.
 extends Control
 
 const Palette := preload("res://poste/conning/palette.gd")
@@ -21,6 +29,13 @@ const REDESSINS_PAR_SECONDE := 15.0
 const PERIODE_CLIGNOTEMENT := 0.5          # s, alarmes
 const PERIODE_ATTENTE := 0.1               # s, clignotement rapide d'un ordre envoyé pas encore publié
 const HAUT_BOUTON := 40.0                  # px à l'échelle 1 : cible tactile
+## 0.17.0, mode tactile : déplacement (px d'écran) au-delà duquel un appui devient un glissement (défilement, sans
+## clic) ; pas d'un cran de molette (px d'écran) ; écart entre les blocs rangés (px de référence) ; un dessin qui
+## déborderait de moins de DEBORD_TOLERE de la place (fraction) est réduit plutôt que de défiler.
+const SEUIL_GLISSER := 10.0
+const PAS_MOLETTE := 60.0
+const ECART_BLOCS := 8.0
+const DEBORD_TOLERE := 0.25
 
 ## Couleurs (posées par le conning ; thème sombre).
 var palette := Palette.new()
@@ -31,11 +46,36 @@ var echelle_max := 2.0
 ## 0.16.0 : taille de police au moins (px de référence) ; 0 : tailles demandées.
 var taille_min := 0
 
+## 0.17.0 : mode tactile (posé par le conning à onglets) ; défilement horizontal plutôt que vertical (barre d'onglets).
+var tactile := false:
+	set(valeur):
+		if valeur != tactile:
+			tactile = valeur
+			_defilement = Vector2.ZERO
+			queue_redraw()
+var defilement_horizontal := false
+## 0.17.0 : un dessin qui déborderait de peu (DEBORD_TOLERE) est réduit plutôt que de défiler ; faux : il défile toujours
+## (barre d'onglets, dont les cibles gardent leur taille).
+var reduction_toleree := true
+
 var _cibles: Array[Dictionary] = []        # {"rect", "action", "relache"} en coordonnées de référence
 var _relache_en_attente := Callable()
 var _echelle := 1.0
 var _decalage := Vector2.ZERO
 var _attente := 0.0
+## 0.17.0, mode tactile : défilement (px d'écran), débord du dessin sur la place (px d'écran ; nul : rien à défiler),
+## appui en attente de son relâchement (px d'écran ; NAN : aucun), défilement au moment de l'appui, glissement en cours.
+var _defilement := Vector2.ZERO
+var _debord := Vector2.ZERO
+var _appui := Vector2(NAN, NAN)
+var _defilement_appui := Vector2.ZERO
+var _glisse := false
+## 0.17.0 : bloc en cours de dessin (disposition en blocs) : position et facteur appliqués aux cibles.
+var _bloc_position := Vector2.ZERO
+var _bloc_facteur := 1.0
+## 0.17.0 : rangement des blocs (disposer_en_blocs) : {"origines": rects du dessin paysage, "rects": leurs places} ;
+## vide : dessin paysage.
+var _rangement := {}
 
 
 func _init() -> void:
@@ -57,8 +97,52 @@ func _process(delta: float) -> void:
 func ajuster() -> void:
 	if reference.x <= 0.0 or reference.y <= 0.0 or size.x <= 0.0 or size.y <= 0.0:
 		return
-	_echelle = clampf(minf(size.x / reference.x, size.y / reference.y), 0.25, echelle_max)
-	_decalage = ((size - reference * _echelle) * 0.5).floor()
+	var tout_tient := clampf(minf(size.x / reference.x, size.y / reference.y), 0.25, echelle_max)
+	_debord = Vector2.ZERO
+	if not tactile:
+		_echelle = tout_tient
+		_decalage = ((size - reference * _echelle) * 0.5).floor()
+		return
+	# 0.17.0, tactile : le dessin remplit la place dans un sens et défile dans l'autre, sauf s'il ne déborderait que
+	# de peu (réduit alors comme hors du mode tactile).
+	var remplit := clampf(size.y / reference.y if defilement_horizontal else size.x / reference.x, 0.25, echelle_max)
+	var contenu := reference * remplit
+	var tolere := size * (1.0 + DEBORD_TOLERE)
+	if reduction_toleree and (contenu.x <= tolere.x if defilement_horizontal else contenu.y <= tolere.y):
+		remplit = tout_tient
+		contenu = reference * remplit
+	_echelle = remplit
+	_debord = (contenu - size).max(Vector2.ZERO)
+	if defilement_horizontal:
+		_debord.y = 0.0
+	else:
+		_debord.x = 0.0
+	_defilement = _defilement.clamp(Vector2.ZERO, _debord)
+	# Calé en haut (à gauche pour la barre) quand rien ne défile : le haut de l'onglet reste sous la barre.
+	var marge := (size - contenu) * 0.5
+	_decalage = Vector2(-_defilement.x if _debord.x > 0.0 else (0.0 if defilement_horizontal else marge.x),
+			-_defilement.y if _debord.y > 0.0 else (marge.y if defilement_horizontal else 0.0)).floor()
+
+
+## 0.17.0 : vrai si le dessin déborde de la place et défile (mode tactile).
+func defile() -> bool:
+	return _debord.x > 0.0 or _debord.y > 0.0
+
+
+## 0.17.0 : défilement courant (px d'écran) et débord défilable (px d'écran) ; essais, placement d'enfants.
+func defilement() -> Vector2:
+	return _defilement
+
+
+func debord() -> Vector2:
+	return _debord
+
+
+## 0.17.0 : défile de `ecart` px d'écran (borné au débord).
+func faire_defiler(ecart: Vector2) -> void:
+	_defilement = (_defilement + ecart).clamp(Vector2.ZERO, _debord)
+	ajuster()
+	queue_redraw()
 
 
 ## Échelle appliquée (essais, placement d'enfants comme le pupitre).
@@ -74,6 +158,8 @@ func _draw() -> void:
 	calculer_reference()
 	ajuster()
 	_cibles.clear()
+	_bloc_position = Vector2.ZERO
+	_bloc_facteur = 1.0
 	draw_set_transform(_decalage, 0.0, Vector2(_echelle, _echelle))
 	dessiner()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -90,6 +176,8 @@ func dessiner() -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
+	if tactile and _defiler_au_doigt(event):
+		return
 	var bouton := event as InputEventMouseButton
 	if bouton == null or bouton.button_index != MOUSE_BUTTON_LEFT:
 		return
@@ -103,6 +191,65 @@ func _gui_input(event: InputEvent) -> void:
 			queue_redraw()
 		return
 	cliquer(point)
+
+
+## 0.17.0, mode tactile : molette, et glisser au doigt (ou à la souris) quand le dessin déborde ; vrai si l'événement
+## est pris. Tant que le dessin défile, le clic part au relâchement d'un appui qui n'a pas glissé (bouton tenu : à
+## l'appui) ; sans débord, rien n'est pris (clic à l'appui, comme hors du mode tactile).
+func _defiler_au_doigt(event: InputEvent) -> bool:
+	var bouton := event as InputEventMouseButton
+	if bouton != null and bouton.pressed and defile() and bouton.button_index in [MOUSE_BUTTON_WHEEL_UP,
+			MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_LEFT, MOUSE_BUTTON_WHEEL_RIGHT]:
+		var sens := -1.0 if bouton.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_LEFT] else 1.0
+		var pas := PAS_MOLETTE * sens * (bouton.factor if bouton.factor > 0.0 else 1.0)
+		faire_defiler(Vector2(pas, 0.0) if defilement_horizontal else Vector2(0.0, pas))
+		accept_event()
+		return true
+	if bouton != null and bouton.button_index == MOUSE_BUTTON_LEFT:
+		if bouton.pressed:
+			if not defile():
+				return false
+			accept_event()
+			_glisse = false
+			_appui = bouton.position
+			_defilement_appui = _defilement
+			var point := (bouton.position - _decalage) / _echelle
+			var indice := _cible_a(point)
+			if indice >= 0 and (_cibles[indice]["relache"] as Callable).is_valid():
+				_appui = Vector2(NAN, NAN)          # bouton tenu : action à l'appui, sans défilement
+				cliquer(point)
+			return true
+		if is_nan(_appui.x):
+			return false                          # appui pris ailleurs (sans débord, bouton tenu) : relâchement normal
+		accept_event()
+		var appui := _appui
+		_appui = Vector2(NAN, NAN)
+		if not _glisse:
+			cliquer((appui - _decalage) / _echelle)
+		_glisse = false
+		relacher()
+		queue_redraw()
+		return true
+	var mouvement := event as InputEventMouseMotion
+	if mouvement != null and not is_nan(_appui.x) and (mouvement.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+		var ecart := mouvement.position - _appui
+		var long := ecart.x if defilement_horizontal else ecart.y
+		if not _glisse and absf(long) > SEUIL_GLISSER:
+			_glisse = true
+		if _glisse:
+			var vise := _defilement_appui - (Vector2(ecart.x, 0.0) if defilement_horizontal else Vector2(0.0, ecart.y))
+			faire_defiler(vise - _defilement)
+		accept_event()
+		return true
+	return false
+
+
+## Indice de la cible au point `point` (coordonnées de référence ; la dernière dessinée l'emporte), −1 sans cible.
+func _cible_a(point: Vector2) -> int:
+	for i in range(_cibles.size() - 1, -1, -1):
+		if (_cibles[i]["rect"] as Rect2).has_point(point):
+			return i
+	return -1
 
 
 ## Clic (ou appui) au point `point` (coordonnées de référence) : action de la cible touchée ; vrai si une cible l'a pris.
@@ -133,9 +280,108 @@ func _notification(quoi: int) -> void:
 		relacher()
 
 
-## Zone cliquable (coordonnées de référence) ; `relache` : action au relâchement (bouton tenu).
+## Zone cliquable (coordonnées de référence ; dans un bloc, celles du bloc, ramenées à la référence) ; `relache` : action
+## au relâchement (bouton tenu).
 func cible(rect: Rect2, action: Callable, relache := Callable()) -> void:
+	if _bloc_facteur != 1.0 or _bloc_position != Vector2.ZERO:
+		rect = Rect2(_bloc_position + rect.position * _bloc_facteur, rect.size * _bloc_facteur)
 	_cibles.append({"rect": rect, "action": action, "relache": relache})
+
+
+# --- Disposition en blocs (0.17.0, mode tactile) -----------------------------------------------------------------
+
+## Largeur de référence d'un onglet en mode tactile : celle de la place (px logiques), entre `largeur_min` et
+## `largeur_paysage` ; hors du mode tactile, `largeur_paysage`.
+func largeur_tactile(largeur_paysage: float, largeur_min: float) -> float:
+	if not tactile or size.x <= 0.0:
+		return largeur_paysage
+	return clampf(size.x, minf(largeur_min, largeur_paysage), largeur_paysage)
+
+
+## Range les blocs `origines` (rectangles du dessin paysage, px de référence) dans la largeur tactile (largeur_tactile)
+## si elle est plus étroite que `largeur_paysage` : la référence devient la taille du rangement et rend vrai ; sinon
+## (largeur suffisante, ou hors du mode tactile) rend faux, rien n'est rangé.
+func disposer_en_blocs(origines: Array[Rect2], largeur_paysage: float, largeur_min: float) -> bool:
+	_rangement = {}
+	var largeur := largeur_tactile(largeur_paysage, largeur_min)
+	if largeur >= largeur_paysage - 0.5:
+		return false
+	var tailles: Array[Vector2] = []
+	for origine in origines:
+		tailles.append(origine.size)
+	var rangement := ranger(tailles, largeur, ECART_BLOCS)
+	_rangement = {"origines": origines, "rects": rangement["rects"]}
+	reference = rangement["taille"]
+	return true
+
+
+## Vrai si l'onglet est dessiné en blocs rangés (disposer_en_blocs au dernier calcul de la référence).
+func en_blocs() -> bool:
+	return not _rangement.is_empty()
+
+
+## Place de chaque bloc rangé (px de référence), dans l'ordre des origines ; vide hors des blocs.
+func places_blocs() -> Array[Rect2]:
+	var places: Array[Rect2] = []
+	if en_blocs():
+		places.assign(_rangement["rects"])
+	return places
+
+
+## Dessine les blocs rangés : `dessins[i]` dessine le bloc i en coordonnées du dessin paysage, déplacé et réduit à sa
+## place.
+func dessiner_blocs(dessins: Array[Callable]) -> void:
+	if not en_blocs():
+		return
+	var origines: Array = _rangement["origines"]
+	var rects: Array = _rangement["rects"]
+	for i in mini(dessins.size(), origines.size()):
+		var origine: Rect2 = origines[i]
+		var place: Rect2 = rects[i]
+		commencer_bloc(origine.position, place.position, place.size.x / maxf(origine.size.x, 1.0))
+		dessins[i].call()
+	finir_bloc()
+
+
+## Dessin d'un bloc : le point `origine` du dessin paysage vient en `destination` (px de référence), réduit de `facteur`.
+func commencer_bloc(origine: Vector2, destination: Vector2, facteur := 1.0) -> void:
+	_bloc_facteur = facteur
+	_bloc_position = destination - origine * facteur
+	draw_set_transform(_decalage + _bloc_position * _echelle, 0.0, Vector2.ONE * _echelle * facteur)
+
+
+func finir_bloc() -> void:
+	_bloc_position = Vector2.ZERO
+	_bloc_facteur = 1.0
+	draw_set_transform(_decalage, 0.0, Vector2(_echelle, _echelle))
+
+
+## Rangement de blocs de tailles `tailles` (px de référence) de gauche à droite et de haut en bas dans `largeur`, chaque
+## rangée centrée, `ecart` entre eux ; un bloc plus large que `largeur` est réduit à cette largeur. Rend
+## {"rects": places des blocs, "taille": taille du rangement}.
+static func ranger(tailles: Array[Vector2], largeur: float, ecart := ECART_BLOCS) -> Dictionary:
+	var rects: Array[Rect2] = []
+	var y := 0.0
+	var i := 0
+	while i < tailles.size():
+		var rangee: Array[Vector2] = []
+		var largeur_rangee := 0.0
+		while i < tailles.size():
+			var taille := tailles[i] * minf(1.0, largeur / maxf(tailles[i].x, 1.0))
+			var ajout := taille.x + (0.0 if rangee.is_empty() else ecart)
+			if not rangee.is_empty() and largeur_rangee + ajout > largeur + 0.5:
+				break
+			rangee.append(taille)
+			largeur_rangee += ajout
+			i += 1
+		var x := (largeur - largeur_rangee) * 0.5
+		var haut := 0.0
+		for taille in rangee:
+			rects.append(Rect2(Vector2(x, y), taille))
+			x += taille.x + ecart
+			haut = maxf(haut, taille.y)
+		y += haut + ecart
+	return {"rects": rects, "taille": Vector2(largeur, maxf(y - ecart, 0.0))}
 
 
 ## 0.15.2 (essais) : point de l'écran du panneau (px, comme un clic de souris) au centre de la cible dont l'action est

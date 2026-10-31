@@ -75,6 +75,10 @@ signal vue_recue(vue: Protocole.Vue)
 signal pilote_recu(pilote: Protocole.EtatPilote)
 ## 0.15.2 : alarmes acquittées d'un navire (code → pas de leur dernier acquittement), tenues par le serveur.
 signal acquittements_recus(navire: String, acquittements: Dictionary)
+## 0.17.0 (J9b) : affectation de l'écran de cette fenêtre (forme canonique du message affectation) ; état des écrans et
+## des cabines, au poste instructeur (forme canonique du message cabines).
+signal affectation_recue(affectation: Dictionary)
+signal cabines_recues(etat: Dictionary)
 
 ## États de la connexion.
 const HORS_LIGNE := "hors_ligne"       # pas de session : en attente du prochain essai, ou déconnecté
@@ -131,6 +135,14 @@ var navire_conduit := ""
 ## la fenêtre sur ce PC (--numero).
 var poste_fenetre := OS.get_environment("COMPUTERNAME")
 var numero_fenetre := 1
+## 0.17.0 (J9b) : vue panoramique liée aux autres vues du navire (bonjour.vue_liee).
+var vue_liee := false
+## 0.17.0 : écran annoncé à chaque session établie (message ecran) : {poste, appareil, ecran, largeur, hauteur,
+## largeur_mm, hauteur_mm, application, plateforme, libre} ; {} : aucune annonce (poste instructeur, essais).
+var annonce_ecran := {}
+## 0.17.0 : dernière affectation reçue ({} : aucune) ; dernier état des cabines (poste instructeur ; {} : aucun).
+var derniere_affectation := {}
+var cabines := {}
 
 ## Compteurs depuis le démarrage (bilan du poste).
 var etats_recus := 0
@@ -261,6 +273,36 @@ func prendre_commande(navire: String) -> int:
 	if not session_etablie() or navire.is_empty():
 		return -1
 	return _envoyer_avec_id(Protocole.commande(_prochain_id, navire))
+
+
+## 0.17.0 : annonce (ou nouvelle annonce : écran changé) de l'écran de cette fenêtre ; rend l'id, ou −1.
+func annoncer_ecran(annonce: Dictionary) -> int:
+	annonce_ecran = annonce.duplicate()
+	if not session_etablie() or annonce.is_empty() or not serveur_a_ecrans():
+		return -1
+	return _envoyer_avec_id(Protocole.ecran(_prochain_id, str(annonce.get("poste", "")),
+			str(annonce.get("appareil", "")), int(annonce.get("ecran", 0)), int(annonce.get("largeur", 0)),
+			int(annonce.get("hauteur", 0)), float(annonce.get("largeur_mm", 0.0)), float(annonce.get("hauteur_mm", 0.0)),
+			str(annonce.get("application", "")), str(annonce.get("plateforme", "")), bool(annonce.get("libre", false))))
+
+
+## 0.17.0 : vrai si le serveur de la session connaît les écrans de cabine (version 0.17.0 ou plus récente) : un serveur
+## antérieur refuserait le message ecran (type inconnu).
+func serveur_a_ecrans() -> bool:
+	if bienvenue == null:
+		return false
+	var parties := bienvenue.version.split(".")
+	if parties.size() < 2 or not parties[0].is_valid_int() or not parties[1].is_valid_int():
+		return false
+	return parties[0].to_int() > 0 or parties[1].to_int() >= 17
+
+
+## 0.17.0, poste instructeur : action du configurateur (Protocole.ACTIONS_CONFIGURATEUR ; champs : cabine, ident,
+## mode, nom, nouveau_nom, archive, remplacer, disposition) ; rend l'id, ou −1.
+func configurateur(action: String, champs := {}) -> int:
+	if not session_etablie() or not Protocole.ACTIONS_CONFIGURATEUR.has(action):
+		return -1
+	return _envoyer_avec_id(Protocole.configurateur(_prochain_id, action, champs))
 
 
 ## 0.16.0 : interrupteur de l'afficheur d'un instrument du navire (Protocole.INSTRUMENTS) ; rend l'id, ou −1.
@@ -692,7 +734,7 @@ func _commencer_presentation() -> void:
 	_echeance_ms = Time.get_ticks_msec() + roundi(DELAI_PRESENTATION * 1000.0)
 	_changer_etat(PRESENTATION, "présentation à %s…" % _cible())
 	_a_envoyer.append_array(Protocole.encoder_ligne(Protocole.bonjour(version, role, cle, navire_demande, fenetre,
-			sans_navire, poste_fenetre, numero_fenetre)))
+			sans_navire, poste_fenetre, numero_fenetre, vue_liee)))
 	_vider_envoi()
 
 
@@ -783,6 +825,16 @@ func _traiter_ligne(ligne: PackedByteArray) -> void:
 			var pilote := Protocole.lire_etat_pilote(message, lecteur)
 			if lecteur.valide():
 				pilote_recu.emit(pilote)
+		Protocole.AFFECTATION:
+			var affectation := Protocole.lire_affectation(message, lecteur)
+			if lecteur.valide():
+				derniere_affectation = affectation
+				affectation_recue.emit(affectation)
+		Protocole.CABINES:
+			var etat_cabines := Protocole.lire_cabines(message, lecteur)
+			if lecteur.valide():
+				cabines = etat_cabines
+				cabines_recues.emit(etat_cabines)
 		Protocole.ETAT_ACQUITTEMENTS:
 			var lu := Protocole.lire_etat_acquittements(message, lecteur)
 			if lecteur.valide():
@@ -829,6 +881,8 @@ func _verifier_session() -> void:
 		_journal("session établie avec %s : scénario %s, navire joué %s"
 				% [_cible(), bienvenue.scenario_nom, bienvenue.navire_joue])
 		_changer_etat(ETABLIE, "connecté à %s" % _cible())
+		if not annonce_ecran.is_empty():
+			annoncer_ecran(annonce_ecran)          # 0.17.0 : l'écran se signale à chaque session (reconnexion comprise)
 
 
 # --- UDP -------------------------------------------------------------------------------------------

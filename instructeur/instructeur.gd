@@ -53,6 +53,15 @@
 # - instruments en service par navire, réglés en préparation (cases GPS … AIS, navires[].instruments).
 # - fenêtres connectées groupées par cabine puis par PC (salle.fenetres), rôles et repère de la fenêtre aux commandes.
 #
+# 0.17.0 (J9b, idée d'ETDEL du 30/10/2026) : sous le bandeau, deux onglets : « Exercice » (carte, environnement,
+# panneau : le poste jusqu'en 0.16.0) et « Cabines » (configurateur des cabines, instructeur/configurateur/ : écrans
+# annoncés par cabine et par PC, non attribués, plan de chaque cabine vu de dessus, places, rôles et onglets libres,
+# instruments en service, bascule configuration ou simulation, configurations enregistrées). À droite des onglets, les
+# avertissements des cabines (écrans absents ; en rouge, cabine sans écran de conduite présent), repris dans l'infobulle
+# du bouton Lancer : le lancement n'est jamais bloqué. Les instruments en service réglés au configurateur s'appliquent
+# aussi, en préparation, au navire de la cabine (message preparation). --onglet cabines : poste ouvert sur l'onglet
+# Cabines (captures).
+#
 # Arguments (poste/arguments.gd) : --serveur, --port-tcp, --port-udp, --cle-fichier, --capture, --capture-apres,
 # --quitter-apres, --sans-reglages (impliqué par --capture : aucun réglage de l'utilisateur écrit dans user://),
 # --environnement-essai (essais : vent du 270° à 20 nd et courant portant au 090° à 1,5 nd, valeurs d'essai sans source,
@@ -80,6 +89,7 @@ const ReglagesLocaux := preload("res://socle/reglages_locaux.gd")
 const EchelleTexte := preload("res://socle/echelle_texte.gd")
 const BandeauSouple := preload("res://socle/bandeau_souple.gd")
 const CielCalcul := preload("res://socle/ciel.gd")
+const Configurateur := preload("res://instructeur/configurateur/configurateur.gd")
 
 ## 0.16.0 : libellés courts des instruments (cases de la préparation) et des rôles de fenêtre (liste des fenêtres).
 const LIBELLES_INSTRUMENTS := {"gps": "GPS", "gyro": "Gyro", "magnetique": "Compas", "loch": "Loch",
@@ -87,7 +97,8 @@ const LIBELLES_INSTRUMENTS := {"gps": "GPS", "gyro": "Gyro", "magnetique": "Comp
 const LIBELLES_FENETRES := {"tout_en_un": "Tout-en-un", "ecdis": "ECDIS", "conning": "Conning", "vue3d": "Vue 3D",
 		"radar": "Radar", "sondeur": "Sondeur", "feux": "Feux", "signaux": "Signaux", "vue": "Vue", "pilote": "Pilote",
 		"vue_conning": "Vue et conning", "gps": "GPS", "gyro": "Gyro", "magnetique": "Compas", "loch": "Loch",
-		"anemometre": "Anémo", "clinometre": "Clino", "ais": "AIS"}
+		"anemometre": "Anémo", "clinometre": "Clino", "ais": "AIS", "conduite": "Conduite", "mouillage": "Mouillage",
+		"amarrage": "Amarrage", "ecran": "Écran en configuration"}
 ## 0.16.0 : états de l'exercice affichés (etat_affiche) ; pas de l'heure d'éclairage (s, boutons −1 h … +1 h).
 const HORS_LIGNE := "hors_ligne"
 const PREPARATION := "preparation"
@@ -194,6 +205,15 @@ var _pause_affichee := false
 var _id_deplacement := -1
 var _actions_essai: Array[Dictionary] = []     # --exercice-essai : {"instant", "action", "parametres"}, dans l'ordre
 var _maj_en_cours := false             # remplissage des contrôles depuis la salle : leurs signaux ne renvoient rien
+# 0.17.0 : onglets Exercice et Cabines, configurateur des cabines, avertissements des cabines.
+const ONGLET_EXERCICE := 0
+const ONGLET_CABINES := 1
+var configurateur: Configurateur
+var onglet := ONGLET_EXERCICE
+var _corps: HBoxContainer
+var _boutons_onglets: Array[Button] = []
+var _avertissements_cabines: HBoxContainer   # un libellé par cabine signalée
+var avertissements_cabines: Array = []
 
 
 func _enter_tree() -> void:
@@ -228,6 +248,9 @@ func _ready() -> void:
 	client.erreur_recue.connect(_sur_erreur)
 	client.fin_recue.connect(_sur_fin)
 	environnement.client = client
+	configurateur.brancher(client)                # 0.17.0
+	if arguments.onglet == "cabines":
+		choisir_onglet(ONGLET_CABINES)
 	if connexion_automatique:
 		client.cle = arguments.lire_cle()
 	for erreur in arguments.erreurs:
@@ -361,11 +384,23 @@ func _construire() -> void:
 	_confirmation_arret.confirmed.connect(confirmer_arret_serveur)
 	add_child(_confirmation_arret)
 
+	# 0.17.0 : onglets Exercice et Cabines, avertissements des cabines à droite.
+	_construire_onglets(disposition)
+
 	# Corps : carte, environnement, panneau.
 	var corps := HBoxContainer.new()
 	corps.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	corps.add_theme_constant_override("separation", 0)
 	disposition.add_child(corps)
+	_corps = corps
+	# 0.17.0 : configurateur des cabines (onglet Cabines), à la place du corps.
+	configurateur = Configurateur.new()
+	configurateur.name = "Configurateur"
+	configurateur.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	configurateur.visible = false
+	configurateur.appliquer_instruments = appliquer_instruments_cabine
+	configurateur.avertissements_changes.connect(_afficher_avertissements_cabines)
+	disposition.add_child(configurateur)
 	carte = Carte2D.new()
 	carte.name = "Carte"
 	carte.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -536,6 +571,90 @@ func _construire() -> void:
 	_cabines.name = "Cabines"
 	_cabines.add_theme_constant_override("separation", 1)
 	_section_cabines.add_child(_cabines)
+
+
+## 0.17.0 : ligne des onglets (Exercice, Cabines) et des avertissements des cabines, sous le bandeau.
+func _construire_onglets(disposition: VBoxContainer) -> void:
+	var cadre := PanelContainer.new()
+	cadre.name = "Onglets"
+	cadre.theme_type_variation = &"Bandeau"
+	disposition.add_child(cadre)
+	var ligne := HBoxContainer.new()
+	ligne.add_theme_constant_override("separation", SEPARATION_BANDEAU)
+	cadre.add_child(ligne)
+	for rang in 2:
+		var bouton := _bouton("Exercice" if rang == ONGLET_EXERCICE else "Cabines", choisir_onglet.bind(rang))
+		bouton.name = "OngletExercice" if rang == ONGLET_EXERCICE else "OngletCabines"
+		ligne.add_child(bouton)
+		_boutons_onglets.append(bouton)
+	# Zone sans largeur minimale (la ligne tient toujours dans la fenêtre) : les avertissements, alignés à droite,
+	# sont coupés à gauche s'ils sont trop longs (texte entier en infobulle).
+	var zone := Control.new()
+	zone.name = "ZoneAvertissements"
+	zone.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	zone.clip_contents = true
+	ligne.add_child(zone)
+	_avertissements_cabines = HBoxContainer.new()
+	_avertissements_cabines.name = "AvertissementsCabines"
+	_avertissements_cabines.add_theme_constant_override("separation", 16)
+	_avertissements_cabines.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+	_avertissements_cabines.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	zone.add_child(_avertissements_cabines)
+	zone.custom_minimum_size = Vector2(0.0, 24.0)
+	_marquer_onglet()
+
+
+## 0.17.0 : onglet du poste (ONGLET_EXERCICE ou ONGLET_CABINES).
+func choisir_onglet(rang: int) -> void:
+	onglet = rang
+	if _corps != null:
+		_corps.visible = rang == ONGLET_EXERCICE
+		configurateur.visible = rang == ONGLET_CABINES
+	_marquer_onglet()
+
+
+func _marquer_onglet() -> void:
+	for rang in _boutons_onglets.size():
+		_boutons_onglets[rang].theme_type_variation = &"BoutonActif" if rang == onglet else &""
+
+
+## 0.17.0 : avertissements des cabines (configurateur) : à droite des onglets, un par cabine (rouge si elle n'a aucun
+## écran de conduite présent, orange sinon) et dans l'infobulle du bouton Lancer (le lancement n'est jamais bloqué).
+func _afficher_avertissements_cabines(liste: Array) -> void:
+	avertissements_cabines = liste
+	var textes := PackedStringArray()
+	for a: Dictionary in liste:
+		textes.append(str(a["texte"]))
+	for enfant in _avertissements_cabines.get_children():
+		_avertissements_cabines.remove_child(enfant)
+		enfant.queue_free()
+	for a: Dictionary in liste:
+		var etiquette := _etiquette(str(a["texte"]))
+		etiquette.add_theme_color_override("font_color", Habillage.ALERTE if bool(a["grave"]) else
+				Habillage.AVERTISSEMENT)
+		etiquette.tooltip_text = etiquette.text
+		etiquette.mouse_filter = Control.MOUSE_FILTER_PASS
+		_avertissements_cabines.add_child(etiquette)
+	_bouton_lancer.tooltip_text = "Lancer l'exercice : il s'ouvre en pause, temps figé, jusqu'au déclenchement" + \
+			("" if textes.is_empty() else "\n" + "\n".join(textes))
+
+
+## 0.17.0 : instruments en service réglés au configurateur pour une cabine : en préparation, appliqués au navire
+## attribué à cette cabine (message preparation) ; rend l'id du message, ou −1 (pas en préparation, aucun navire).
+func appliquer_instruments_cabine(nom_cabine: String, instruments: Array) -> int:
+	if not preparation_modifiable() or nom_cabine.is_empty():
+		return -1
+	var trouve := false
+	for nv: Dictionary in preparation.get("navires", []):
+		if str(nv["cabine"]) == nom_cabine:
+			nv["instruments"] = instruments_ordonnes(instruments)
+			trouve = true
+	if not trouve:
+		return -1
+	print("INSTRUCTEUR instruments de la %s : %s" % [nom_cabine, ", ".join(PackedStringArray(instruments))])
+	var id := envoyer_preparation()
+	_rafraichir()
+	return id
 
 
 ## Date et heure de début de l'exercice (demande d'ETDEL) : dans le panneau d'environnement, réglées pendant la

@@ -137,9 +137,14 @@ const Pupitre := preload("res://poste/pupitre.gd")
 const TableTouches := preload("res://entrees/touches.gd")
 const FenetreTouches := preload("res://entrees/fenetre_touches.gd")
 const EchelleTexte := preload("res://socle/echelle_texte.gd")
+const Android := preload("res://socle/android.gd")
+## 0.17.0 (J9b) : écran de cabine piloté par le serveur (grand numéro en mode configuration, identité de l'écran).
+const EcranConfiguration := preload("res://poste/ecran_configuration.gd")
 const BandeauSouple := preload("res://socle/bandeau_souple.gd")
 ## 0.15.2 : planchers (px) des libellés souples du bandeau : état de l'exercice, connexion, retard, réception, scénario.
 const PLANCHERS_BANDEAU: Array[float] = [140.0, 120.0, 80.0, 80.0, 0.0]
+## 0.17.0 : planchers du bandeau sur téléphone et tablette (360 dp de large au moins).
+const PLANCHERS_BANDEAU_MOBILE: Array[float] = [96.0, 48.0, 40.0, 0.0, 0.0]
 ## 0.16.0 : vue 3D chargée à la demande (load), jamais préchargée : Phileas Instruments ne l'embarque pas.
 const CHEMIN_PASSERELLE := "res://poste/passerelle_3d.gd"
 const CHEMIN_CADRE_MINI_CARTE := "res://poste/vue3d/cadre_mini_carte.gd"
@@ -347,6 +352,15 @@ var _ips_debut_ms := 0
 var _ips_min := INF
 var _ips_fin_seconde_ms := 0
 var _ips_seconde := 0
+## 0.17.0 (J9b) : écran de cabine piloté par le serveur (vrai : --configuration, ou choix de l'écran d'accueil, ou
+## relance d'un exécutable qui l'était) ; sinon fenêtre libre (son propre rôle), annoncée « libre » au serveur, qui ne
+## la pilote qu'à la demande de l'instructeur. Grand numéro en mode configuration ; écran du système suivi (annonce
+## renouvelée quand la fenêtre change d'écran) ; dernière affectation appliquée.
+var pilotee := false
+var _ecran_conf: Control = null
+var _ecran_annonce := -1
+var _prochain_controle_ecran_ms := 0
+var affectation := {}
 
 
 func _enter_tree() -> void:
@@ -385,11 +399,17 @@ func _ready() -> void:
 	for erreur in _arguments.erreurs:
 		print("PHILEAS option ignorée : " + erreur)
 	get_tree().auto_accept_quit = false
-	get_window().min_size = Vector2i(960, 540)
+	get_window().min_size = Vector2i.ZERO if Android.mobile() else Vector2i(960, 540)
+	Android.preparer()               # 0.17.0 : écran toujours allumé sur Android
 	echelle_texte.charger()
 	appliquer_echelle()
 	get_window().size_changed.connect(appliquer_echelle)
 	# 0.16.0 : Phileas Vue en plein écran d'office (sans clavier ni souris nécessaires) ; --fenetre : en fenêtre.
+	# 0.17.0 (J9b) : écran du PC choisi (--ecran, fenêtre ouverte par le lanceur) : plein écran sans bordure sur lui.
+	if _arguments.ecran >= 0 and _arguments.ecran < DisplayServer.get_screen_count():
+		get_window().current_screen = _arguments.ecran
+		if not _arguments.fenetre:
+			get_window().mode = Window.MODE_FULLSCREEN
 	if _arguments.plein_ecran or (application == Applications.VUE and not _arguments.fenetre):
 		get_window().mode = Window.MODE_FULLSCREEN
 
@@ -406,12 +426,14 @@ func _ready() -> void:
 	_client.vue_recue.connect(_sur_vue)
 	_client.pilote_recu.connect(_sur_pilote)
 	_client.acquittements_recus.connect(_sur_acquittements)
+	_client.affectation_recue.connect(_sur_affectation)       # 0.17.0
 	_sons = Sons.new()
 	_sons.name = "Sons"
 	add_child(_sons)
 	_client.role = Protocole.ROLE_CABINE
 	_client.navire_demande = _arguments.navire
 	_client.fenetre = role
+	_client.vue_liee = _arguments.vue_liee                 # 0.17.0 : vue panoramique liée aux autres vues du navire
 	if not _arguments.poste.is_empty():
 		_client.poste_fenetre = _arguments.poste           # 0.16.0 : identifiant de la fenêtre (PC, numéro)
 	if _arguments.numero > 0:
@@ -454,6 +476,9 @@ func _ready() -> void:
 	touches.changee.connect(_appliquer_touches)
 	(%BoutonAide as Button).pressed.connect(_basculer_aide)
 	(%BoutonTouches as Button).pressed.connect(ouvrir_touches)
+	if Android.mobile():             # 0.17.0 : ni clavier ni F1/F2 sur un appareil, bandeau tenu en 360 dp
+		(%BoutonTouches as Control).visible = false
+		(%BoutonAide as Control).visible = false
 	_creer_reglages()
 	if _arguments.mesure_ips:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
@@ -477,7 +502,21 @@ func _ready() -> void:
 	# 0.16.0 : Phileas Vue relancé sans option (aucun clavier ni souris nécessaire) reprend son dernier embarquement.
 	var garde := Accueil.choix_garde(application) if application == Applications.VUE and _arguments.aucune_option \
 			and connexion_automatique else {}
-	if role == Protocole.FENETRE_RADAR:
+	# 0.17.0 (J9b) : écran de cabine : --configuration, ou exécutable relancé sans option qui l'était (serveur gardé).
+	var ecran_garde := Accueil.ecran_garde() if _arguments.aucune_option and connexion_automatique \
+			and application != Applications.COMPLETE else {}
+	if _arguments.configuration or not ecran_garde.is_empty():
+		garde = {}
+		if not ecran_garde.is_empty() and not _arguments.configuration:
+			_arguments.serveur = str(ecran_garde["adresse"])
+			_arguments.port_tcp = int(ecran_garde["port_tcp"])
+		devenir_ecran_de_cabine()
+	else:
+		_annoncer_ecran(true)
+	if pilotee:
+		if connexion_automatique:
+			_client.connecter(_arguments.serveur, _arguments.port_tcp)
+	elif role == Protocole.FENETRE_RADAR:
 		print("PHILEAS rôle radar : à venir (client radar du jalon J20), pas encore disponible")
 	elif not garde.is_empty():
 		_arguments.serveur = str(garde["adresse"])
@@ -550,6 +589,115 @@ func _process(_delta: float) -> void:
 		print("PHILEAS essai : ACQUITTER de l'onglet %s (pas %d)" % [onglet if not onglet.is_empty()
 				else "« aucun bouton »", _client.dernier_pas])
 	_publier_vue(maintenant)
+	_suivre_ecran(maintenant)
+
+
+## 0.17.0 (J9b) : la fenêtre devient un écran de cabine piloté par le serveur : plein écran sans bordure sur son écran
+## (sauf --fenetre), aucun navire tant qu'elle n'est pas affectée (session « ecran »), grand numéro affiché.
+func devenir_ecran_de_cabine() -> void:
+	pilotee = true
+	_client.fenetre = Protocole.FENETRE_ECRAN
+	_client.sans_navire = true
+	_client.navire_demande = ""
+	if not _arguments.fenetre and not Android.mobile():
+		get_window().mode = Window.MODE_FULLSCREEN
+	_montrer_ecran_conf(true)
+	_annoncer_ecran(false)
+
+
+## 0.17.0 : annonce de l'écran de la fenêtre (à chaque session : le client la renvoie à la reconnexion).
+func _annoncer_ecran(libre: bool) -> void:
+	var annonce := EcranConfiguration.annonce_fenetre(get_window(), _arguments.poste, application, libre)
+	_ecran_annonce = int(annonce["ecran"])
+	_client.annoncer_ecran(annonce)
+	if _ecran_conf != null:
+		_ecran_conf.annonce = annonce
+
+
+## 0.17.0 : la fenêtre a changé d'écran (déplacée, ou écran débranché) : nouvelle annonce.
+func _suivre_ecran(maintenant: int) -> void:
+	if maintenant < _prochain_controle_ecran_ms or _client.annonce_ecran.is_empty():
+		return
+	_prochain_controle_ecran_ms = maintenant + 1000
+	if get_window().current_screen != _ecran_annonce:
+		_annoncer_ecran(bool(_client.annonce_ecran.get("libre", false)) and not pilotee)
+	if _ecran_conf != null and _ecran_conf.visible and not _ecran_conf.transitoire:
+		_ecran_conf.connexion = "" if _client.session_etablie() else _client.message_connexion
+
+
+func _montrer_ecran_conf(montrer: bool) -> void:
+	if montrer and _ecran_conf == null:
+		_ecran_conf = EcranConfiguration.new()
+		add_child(_ecran_conf)
+	if _ecran_conf != null:
+		_ecran_conf.transitoire = false
+		_ecran_conf.visible = montrer
+		if montrer:
+			move_child(_ecran_conf, get_child_count() - 1)
+
+
+## 0.17.0 (J9b) : affectation de l'écran par le serveur (configurateur du poste instructeur). Fenêtre libre : seule
+## l'identification (grand numéro un instant) la touche, jusqu'à ce que l'instructeur la prenne en main (affectation
+## sans clignotement). Mode configuration : grand numéro, place et cabine. Mode simulation : rôles de la place (de
+## l'application de la fenêtre : sinon le grand numéro et le motif restent), navire de la cabine (le serveur lie la
+## session), vue de l'écran et panoramique de la cabine pour la vue 3D et l'onglet Vue.
+func _sur_affectation(recue: Dictionary) -> void:
+	var clignoter := bool(recue.get("clignoter", false))
+	if not pilotee and clignoter:
+		_montrer_ecran_conf(true)
+		_ecran_conf.numero = int(recue["numero"])
+		_ecran_conf.annonce = _client.annonce_ecran
+		_ecran_conf.clignoter(true)
+		return
+	if not pilotee:
+		pilotee = true
+		_client.sans_navire = true
+		_client.annonce_ecran["libre"] = false
+		print("PHILEAS écran pris en main par l'instructeur")
+	affectation = recue
+	if _ecran_conf == null:
+		_montrer_ecran_conf(true)
+		_ecran_conf.visible = false
+	_ecran_conf.numero = int(recue["numero"])
+	_ecran_conf.nom_place = str(recue["nom"])
+	_ecran_conf.cabine = str(recue["cabine"])
+	_ecran_conf.annonce = _client.annonce_ecran
+	_ecran_conf.message = ""
+	var roles := str(recue["roles"])
+	var simulation: bool = recue["mode"] == Protocole.MODE_SIMULATION and not roles.is_empty()
+	if simulation and not Applications.role_admis(roles, application):
+		simulation = false
+		_ecran_conf.message = "Rôle « %s » : lancer %s sur cet écran" % [texte_role(roles),
+				Applications.NOMS[Applications.VUE if Applications.role_admis(roles, Applications.VUE)
+				else Applications.INSTRUMENTS]]
+	print("PHILEAS écran %d : %s%s" % [int(recue["numero"]), "simulation, " + roles if simulation else "configuration",
+			"" if str(recue["nom"]).is_empty() else " (%s, %s)" % [recue["cabine"], recue["nom"]]])
+	if not simulation:
+		_client.fenetre = Protocole.FENETRE_ECRAN
+		if mode_passerelle and _passerelle != null:
+			_passerelle.visible = false
+		_montrer_ecran_conf(true)
+		if clignoter:
+			_ecran_conf.clignoter()
+		return
+	_montrer_ecran_conf(false)
+	_client.navire_demande = str(recue["navire"])
+	if roles != role or _client.fenetre != roles:
+		appliquer_role(roles)
+	if mode_passerelle and _passerelle != null:
+		_passerelle.visible = true
+	# Vue de l'écran (panoramique : chaque écran de vue a la sienne, regards liés par le serveur) et arc de l'onglet Vue.
+	var vue: Variant = recue.get("vue")
+	if vue != null and _passerelle != null and _passerelle.has_method("regler_panorama"):
+		var ecran_vue: Dictionary = (vue as Dictionary).duplicate()
+		ecran_vue["ecran"] = get_window().current_screen
+		_passerelle.regler_panorama([ecran_vue])
+	var panorama: Array = recue.get("panorama", [])
+	if not panorama.is_empty() and _onglets != null and _onglets.vue != null \
+			and _onglets.vue.has_method("regler_panorama"):
+		_onglets.vue.regler_panorama(panorama)
+	if clignoter:
+		_ecran_conf.clignoter(true)
 
 
 ## 0.15.1 (demande d'ETDEL : l'arc de l'onglet Vue suit la vue) : la fenêtre vue 3D, et la tout-en-un sur sa
@@ -763,7 +911,7 @@ static func est_ordre(action: String) -> bool:
 ## Échelle du texte appliquée au canevas de la fenêtre (voulue, réduite si la fenêtre est trop petite) ; `annoncer` :
 ## notification de la nouvelle échelle.
 func appliquer_echelle(annoncer := false) -> void:
-	echelle_texte.appliquer(get_window())
+	Android.appliquer_echelle(echelle_texte, get_window())     # 0.17.0 : sur PC, EchelleTexte.appliquer
 	if not annoncer:
 		return
 	var voulue := echelle_texte.voulue()
@@ -1613,7 +1761,8 @@ func ajuster_bandeau() -> float:
 	var cadre := bandeau.get_theme_stylebox("panel")
 	var largeur := get_viewport_rect().size.x - (cadre.get_minimum_size().x if cadre != null else 0.0)
 	BandeauSouple.ajuster(bandeau.get_node("Contenu") as BoxContainer, largeur,
-			[_etat_exercice, %Connexion, %Retard, %Reception, %Scenario], PLANCHERS_BANDEAU)
+			[_etat_exercice, %Connexion, %Retard, %Reception, %Scenario],
+			PLANCHERS_BANDEAU_MOBILE if Android.mobile() else PLANCHERS_BANDEAU)
 	return bandeau.get_combined_minimum_size().x
 
 
@@ -1693,6 +1842,14 @@ static func texte_role(nom_role: String) -> String:
 			return "clinomètre"
 		Protocole.INSTRUMENT_AIS:
 			return "AIS"
+		Protocole.FENETRE_CONDUITE:
+			return "conduite"
+		Protocole.FENETRE_MOUILLAGE:
+			return "mouillage (à venir)"
+		Protocole.FENETRE_AMARRAGE:
+			return "amarrage (à venir)"
+		Protocole.FENETRE_ECRAN:
+			return "écran de cabine"
 	return "tout-en-un"
 
 
@@ -1923,6 +2080,10 @@ func _installer_onglets(nom_role: String, tout_en_un: bool, pleine: bool, bande 
 			return _client.envoyer_signal(_client.navire_conduit, action, motif)
 	if _onglets.vue != null:
 		_onglets.vue.envoyer = _envoyer_vue
+		# 0.17.0 (J9b) : arc de l'onglet Vue sur l'ensemble des écrans de vue de la cabine.
+		var arc := _arguments.arc_panorama if not _arguments.arc_panorama.is_empty() else _arguments.panorama
+		if not arc.is_empty() and _onglets.vue.has_method("regler_panorama"):
+			_onglets.vue.regler_panorama(arc)
 	# 0.15.2 : acquittement d'une alarme, au serveur (toutes les fenêtres du navire).
 	_onglets.alarmes.envoyer = func(alarme: String) -> int:
 		return _client.envoyer_acquittement(_client.navire_conduit, alarme)
@@ -2113,6 +2274,7 @@ func ouvrir_accueil() -> void:
 		_accueil.application = application      # 0.16.0 : seuls les rôles de l'application
 		add_child(_accueil)
 		_accueil.connexion_demandee.connect(_sur_connexion_demandee)
+		_accueil.configuration_demandee.connect(_sur_configuration_demandee)      # 0.17.0
 		_accueil.embarquement_demande.connect(_sur_embarquement)
 		_accueil.rendu_change.connect(func(_niveau: String) -> void:
 			if _passerelle != null:
@@ -2135,6 +2297,20 @@ func ouvrir_accueil() -> void:
 func _sur_connexion_demandee(adresse: String, port: int) -> void:
 	_arguments.serveur = adresse
 	_arguments.port_tcp = port
+	_client.connecter(adresse, port)
+
+
+## 0.17.0 : choix « Écran de cabine » de l'écran d'accueil : la fenêtre se signale au serveur et attend son affectation.
+func _sur_configuration_demandee(adresse: String, port: int) -> void:
+	_arguments.serveur = adresse
+	_arguments.port_tcp = port
+	if _accueil != null:
+		_accueil.visible = false
+		_accueil.queue_free()
+		_accueil = null
+	_par_accueil = false
+	devenir_ecran_de_cabine()
+	_client.deconnecter()
 	_client.connecter(adresse, port)
 
 
@@ -2223,6 +2399,10 @@ func _creer_passerelle() -> void:
 		basculer_mini_carte(true)
 	if not is_nan(_arguments.champ):
 		_passerelle.regler_champ(_arguments.champ)
+	# 0.17.0 (J9b) : vue panoramique : écrans de vue de ce PC (le premier : cette fenêtre ; les autres : fenêtres de la
+	# passerelle, même monde 3D), azimuts et champs calculés par le serveur depuis la cabine dessinée.
+	if not _arguments.panorama.is_empty() and _passerelle.has_method("regler_panorama"):
+		_passerelle.regler_panorama(_arguments.panorama)
 
 
 ## Passerelle 3D (vrai) ou carte 2D : la carte garde ses incrustations ; son dessin est masqué sous la vue 3D. 0.16.0 :
@@ -2380,6 +2560,9 @@ func _capturer(chemin: String) -> void:
 	var erreur := image.save_png(chemin)
 	print("PHILEAS capture %s : %s (%d × %d)" % ["écrite" if erreur == OK else "non écrite (erreur %d)" % erreur,
 			chemin, image.get_width(), image.get_height()])
+	# 0.17.0 (J9b) : vue panoramique : images des fenêtres de vue secondaires et image assemblée, de la même image.
+	if _passerelle != null and _passerelle.has_method("capturer_panorama"):
+		_passerelle.capturer_panorama(chemin, image)
 
 
 ## Couleur du texte d'une étiquette, changée seulement si elle diffère (chaque changement la redessine).

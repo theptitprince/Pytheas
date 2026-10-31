@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Phileas"
 config/description="Poste de conduite de Pytheas, simulateur de manœuvre de navires."
-config/version="0.16.0"
+config/version="0.17.0"
 run/main_scene="res://poste/poste.tscn"
 run/main_scene.instructeur="res://instructeur/instructeur.tscn"
 config/name.instructeur="Pytheas Instructeur"
@@ -30,9 +30,12 @@ window/size/viewport_width=1600
 window/size/viewport_height=900
 window/size/resizable=true
 window/stretch/mode="disabled"
+window/energy_saving/keep_screen_on=true
+window/handheld/orientation=6
 
 [rendering]
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
 environment/defaults/default_clear_color=Color(0.039, 0.055, 0.075, 1)

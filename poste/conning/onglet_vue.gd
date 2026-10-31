@@ -19,6 +19,11 @@
 # - site vers le haut et vers le bas (PAS_SITE), horizon (site 0), droit devant (avant, horizon) ;
 # - jumelles : champ de vision de CHAMP_JUMELLES degrés, ou champ normal (CHAMP_NORMAL) ; bouton lumineux, éclairé aux
 #   jumelles (ni mot d'état ni mode d'emploi à l'écran).
+# 0.17.0 (J9b, vue panoramique) : `regler_panorama(ecrans)` (écrans de vue de toute la cabine, calculés par le serveur
+# d'après la cabine dessinée : {ecran, azimut (rad), gauche, droite, bas, haut (tangentes)}, poste/arguments.gd) : l'arc
+# couvre l'ensemble des écrans de vue, un secteur par écran (azimut + atan(gauche) à azimut + atan(droite)), tourné
+# avec le regard et resserré aux jumelles comme la vue (angles divisés par le grossissement
+# k = tan(CHAMP_NORMAL/2) / tan(champ/2), vue3d/panorama.gd) ; sans appel, un seul arc comme avant.
 # Le dernier ordre de vue l'emporte : la vue 3D garde son clavier et sa souris. L'onglet montre ses propres ordres et
 # les vues relayées par le serveur (afficher_vue : ordres d'une autre fenêtre du navire, et l'état de la fenêtre de vue
 # quand elle le publie).
@@ -56,8 +61,10 @@ var site := 0.0
 var champ := CHAMP_NORMAL
 ## Format de la fenêtre de vue (largeur / hauteur), pour le champ horizontal de l'arc.
 var format := FORMAT_DEFAUT
+## 0.17.0 : écrans de vue de la cabine (vide : une seule fenêtre de vue, de format `format`).
+var ecrans_panorama: Array[Dictionary] = []
 
-var _glisse := false                    # arc saisi (bouton ou doigt appuyé)
+var _arc_saisi := false                 # arc saisi (bouton ou doigt appuyé)
 var _ecart_glisse := 0.0                # degrés : azimut − angle du pointeur à la saisie
 var _azimut_a_envoyer := false
 var _prochain_envoi_ms := 0
@@ -80,6 +87,46 @@ static func texte_azimut(degres: float) -> String:
 	if absi(arrondi) == 180:
 		return "180°"
 	return "%d° %s" % [absi(arrondi), "Td" if arrondi > 0 else "Bd"]
+
+
+## 0.17.0 (J9b) : écrans de vue de toute la cabine ({ecran, azimut (rad), gauche, droite, bas, haut}) : l'arc couvre
+## leur ensemble ; un tableau vide revient à l'arc d'une seule fenêtre de vue. Écrans mal formés ignorés.
+func regler_panorama(ecrans: Array) -> void:
+	ecrans_panorama.clear()
+	for e: Variant in ecrans:
+		if not e is Dictionary:
+			continue
+		var valide := true
+		for cle: String in ["azimut", "gauche", "droite"]:
+			valide = valide and (e as Dictionary).has(cle) and is_finite(float(e[cle]))
+		if valide and float(e["gauche"]) < float(e["droite"]):
+			ecrans_panorama.append((e as Dictionary).duplicate())
+	queue_redraw()
+
+
+## Secteurs vus (degrés relatifs à l'avant, x début, y fin, x < y, non ramenés dans ]−180, 180]) : sans panorama, le
+## champ horizontal de la fenêtre de vue centré sur le regard ; en vue panoramique, un secteur par écran de vue, tourné
+## avec le regard, angles divisés par le grossissement des jumelles (comme la vue 3D, vue3d/panorama.gd).
+func secteurs() -> Array[Vector2]:
+	var resultat: Array[Vector2] = []
+	if ecrans_panorama.is_empty():
+		var demi := champ_horizontal(champ, format) * 0.5
+		resultat.append(Vector2(azimut - demi, azimut + demi))
+		return resultat
+	var k := tan(deg_to_rad(CHAMP_NORMAL) * 0.5) / tan(deg_to_rad(clampf(champ, 1.0, 179.0)) * 0.5)
+	for e: Dictionary in ecrans_panorama:
+		var a := float(e["azimut"])
+		resultat.append(Vector2(azimut + rad_to_deg(a + atan(float(e["gauche"]))) / k,
+				azimut + rad_to_deg(a + atan(float(e["droite"]))) / k))
+	return resultat
+
+
+## Étendue de l'ensemble des secteurs vus, relative au regard (degrés : x bord bâbord, y bord tribord).
+func etendue() -> Vector2:
+	var resultat := Vector2(INF, -INF)
+	for s in secteurs():
+		resultat = Vector2(minf(resultat.x, s.x - azimut), maxf(resultat.y, s.y - azimut))
+	return resultat
 
 
 func choisir_poste(nom: String) -> void:
@@ -114,7 +161,7 @@ func basculer_jumelles() -> void:
 ## Vue relayée par le serveur (ordre d'une autre fenêtre du navire, état de la fenêtre de vue ; radians, "" et NAN :
 ## inchangés) : l'arc la suit.
 func afficher_vue(vue: Protocole.Vue) -> void:
-	if vue == null or _glisse:
+	if vue == null or _arc_saisi:
 		return
 	_appliquer(vue.poste, NAN if is_nan(vue.azimut) else rad_to_deg(vue.azimut),
 			NAN if is_nan(vue.site) else rad_to_deg(vue.site), NAN if is_nan(vue.champ) else rad_to_deg(vue.champ))
@@ -163,11 +210,12 @@ func saisir(point: Vector2) -> bool:
 	if not actif or not sur_le_cercle(point):
 		return false
 	var angle := angle_au_point(point)
-	var demi_champ := champ_horizontal(champ, format) * 0.5
+	var vue := etendue()
+	var ecart := wrapf(angle - azimut, -180.0, 180.0)
 	_ecart_glisse = 0.0
-	if absf(wrapf(azimut - angle, -180.0, 180.0)) <= demi_champ + 2.0:
+	if ecart >= vue.x - 2.0 and ecart <= vue.y + 2.0:
 		_ecart_glisse = wrapf(azimut - angle, -180.0, 180.0)
-	_glisse = true
+	_arc_saisi = true
 	_prochain_envoi_ms = 0
 	glisser(point)
 	return true
@@ -176,7 +224,7 @@ func saisir(point: Vector2) -> bool:
 ## Pointeur en `point` (référence) pendant le glissé : l'arc suit, au dixième de degré ; plus le pointeur est loin du
 ## centre, plus le réglage est fin.
 func glisser(point: Vector2) -> void:
-	if not _glisse or point.distance_to(CENTRE_CERCLE) < 1.0:
+	if not _arc_saisi or point.distance_to(CENTRE_CERCLE) < 1.0:
 		return
 	azimut = wrapf(snappedf(angle_au_point(point) + _ecart_glisse, 0.1), -180.0, 180.0)
 	_azimut_a_envoyer = true
@@ -187,9 +235,9 @@ func glisser(point: Vector2) -> void:
 
 ## Fin du glissé : le dernier relèvement part.
 func lacher() -> void:
-	if not _glisse:
+	if not _arc_saisi:
 		return
-	_glisse = false
+	_arc_saisi = false
 	if _azimut_a_envoyer:
 		_envoyer_azimut()
 
@@ -208,7 +256,7 @@ func _gui_input(event: InputEvent) -> void:
 		point = (souris.position - decalage()) / echelle()
 	var mouvement := event as InputEventMouseMotion
 	if mouvement != null:
-		if _glisse:
+		if _arc_saisi:
 			accept_event()
 			glisser(point)
 		return
@@ -223,7 +271,7 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	if bouton.button_index != MOUSE_BUTTON_LEFT:
 		return
-	if not bouton.pressed and _glisse:
+	if not bouton.pressed and _arc_saisi:
 		accept_event()
 		lacher()
 		return
@@ -298,19 +346,30 @@ func _cercle() -> void:
 		if not interne.is_empty():
 			var position_oeil := PostesVue.position_poste(p, interne)
 			oeil = point.call(position_oeil.x, position_oeil.y)
-	var demi_champ := champ_horizontal(champ, format) * 0.5
-	var debut := deg_to_rad(azimut - demi_champ) - PI / 2.0
-	var fin := deg_to_rad(azimut + demi_champ) - PI / 2.0
-	# Directions vues depuis le poste : éventail léger jusqu'au cercle intérieur.
-	var eventail := PackedVector2Array([oeil])
-	var pas := maxi(4, ceili(demi_champ / 4.0))
-	for k in pas * 2 + 1:
-		var angle := lerpf(debut, fin, float(k) / (pas * 2))
-		eventail.append(oeil + Vector2(cos(angle), sin(angle)) * RAYON_CERCLE * 0.45)
-	draw_colored_polygon(eventail, Color(palette.accent, 0.16))
+	# 0.17.0 : un secteur par écran de vue (un seul sans panorama).
+	var secteurs_vus := secteurs()
+	for s in secteurs_vus:
+		var demi_champ := (s.y - s.x) * 0.5
+		var debut := deg_to_rad(s.x) - PI / 2.0
+		var fin := deg_to_rad(s.y) - PI / 2.0
+		# Directions vues depuis le poste : éventail léger jusqu'au cercle intérieur.
+		var eventail := PackedVector2Array([oeil])
+		var pas := maxi(4, ceili(demi_champ / 4.0))
+		for k in pas * 2 + 1:
+			var angle := lerpf(debut, fin, float(k) / (pas * 2))
+			eventail.append(oeil + Vector2(cos(angle), sin(angle)) * RAYON_CERCLE * 0.45)
+		draw_colored_polygon(eventail, Color(palette.accent, 0.16))
 	draw_circle(oeil, 6.0, palette.accent)
-	# Arc du champ, et repère du milieu (relèvement du regard).
-	draw_arc(centre, RAYON_CERCLE, debut, fin, maxi(8, ceili(demi_champ)), palette.accent, EPAISSEUR_ARC, true)
+	# Arc du champ (un par écran de vue, séparés d'un trait), et repère du milieu (relèvement du regard).
+	for s in secteurs_vus:
+		draw_arc(centre, RAYON_CERCLE, deg_to_rad(s.x) - PI / 2.0, deg_to_rad(s.y) - PI / 2.0,
+				maxi(8, ceili((s.y - s.x) * 0.5)), palette.accent, EPAISSEUR_ARC, true)
+	if secteurs_vus.size() > 1:
+		for s in secteurs_vus:
+			for bord: float in [s.x, s.y]:
+				var direction_bord := Vector2(cos(deg_to_rad(bord) - PI / 2.0), sin(deg_to_rad(bord) - PI / 2.0))
+				draw_line(centre + direction_bord * (RAYON_CERCLE - EPAISSEUR_ARC * 0.5),
+						centre + direction_bord * (RAYON_CERCLE + EPAISSEUR_ARC * 0.5), palette.fond, 2.0, true)
 	var milieu := deg_to_rad(azimut) - PI / 2.0
 	var direction := Vector2(cos(milieu), sin(milieu))
 	draw_line(centre + direction * (RAYON_CERCLE - EPAISSEUR_ARC * 0.5), centre + direction * (RAYON_CERCLE

@@ -35,6 +35,12 @@
 # 0.16.0, bande de vue_conning (`bande`, posé par le poste avant configurer ; remarque d'ETDEL : bande illisible à
 # 1 600 × 900) : barre d'onglets en une seule rangée (COMMANDE à droite) ; la Conduite y met cadrans et pupitre sur une
 # seule rangée, sur toute la largeur ; l'onglet choisi prend sa place.
+# 0.17.0 (J9b, Phileas Instruments sur Android : tablette et téléphones, portrait et paysage) : mode tactile
+# (`tactile`, socle/android.gd : appareil mobile, ou place plus haute que large ; jamais une fenêtre de PC plus large
+# que haute, où rien ne change) : barre d'onglets à cibles de 48 dp défilable au doigt (barre_onglets.gd), onglets
+# dessinés qui remplissent la largeur et défilent au doigt, rangés en blocs quand elle est étroite (téléphone en
+# portrait ; panneau_dessine.gd), instruments OpenBridge déjà disposés selon la forme de leur place. Aucun texte d'aide
+# ajouté, thème sombre inchangé.
 extends Control
 
 const Protocole := preload("res://reseau/protocole.gd")
@@ -52,6 +58,7 @@ const Pupitre := preload("res://poste/pupitre.gd")
 const Commandes := preload("res://poste/commandes.gd")
 const Sons := preload("res://poste/conning/sons.gd")
 const AlarmesPartagees := preload("res://poste/conning/alarmes_partagees.gd")
+const Android := preload("res://socle/android.gd")
 
 const CONDUITE := "conduite"
 const SONDEUR := "sondeur"
@@ -80,6 +87,8 @@ const TOUS: Array[String] = [CONDUITE, PILOTE, SONDEUR, GPS, GYRO, MAGNETIQUE, L
 		SIGNAUX, VUE, MOUILLAGE, AMARRAGE]
 ## Tout-en-un (vérité, outil d'essai ; barre compacte qui ne défile pas) : sans les onglets des instruments.
 const TOUT_EN_UN: Array[String] = [CONDUITE, SONDEUR, FEUX, SIGNAUX, VUE, PILOTE, MOUILLAGE, AMARRAGE]
+## 0.17.0, mode tactile : hauteur (px logiques) sous laquelle la barre n'a qu'une rangée (téléphone en paysage).
+const HAUTEUR_DEUX_RANGEES := 600.0
 ## Demande de commande non publiée : le bord du bouton clignote au plus ce temps (ms).
 const ATTENTE_COMMANDE_MS := 5000
 
@@ -106,6 +115,9 @@ var compact := false
 var incrustation: Control = null
 ## 0.16.0 : bande d'instruments de vue_conning (barre en rangée, Conduite en une rangée avec le pupitre).
 var bande := false
+## 0.17.0 : mode tactile (posé par _disposer selon socle/android.gd) : barre défilable à cibles de 48 dp, onglets qui
+## remplissent la largeur, rangés en blocs si elle est étroite, glisser pour défiler.
+var tactile := false
 ## 0.16.0 : onglets des instruments (nom → Control de instrument_<nom>.gd).
 var instruments := {}
 ## 0.16.0 : vrai si la fenêtre peut prendre la commande du navire (FENETRES_CONDUITE, sauf la tout-en-un exclusive).
@@ -129,7 +141,8 @@ var prendre_commande := Callable()
 
 
 ## Onglets d'une fenêtre selon ses rôles (« conning », « sondeur,feux »…) : conning (et vue_conning) ont tout, la
-## tout-en-un tout sauf les instruments.
+## tout-en-un tout sauf les instruments. 0.17.0 (demande d'ETDEL) : chaque onglet est aussi un rôle (conduite,
+## mouillage, amarrage compris), regroupables librement (« conduite,pilote ») ; conning reste le conning complet.
 static func onglets_des_roles(fenetre: String) -> Array[String]:
 	var resultat: Array[String] = []
 	for role in Protocole.roles_fenetre(fenetre):
@@ -150,6 +163,12 @@ static func onglets_des_roles(fenetre: String) -> Array[String]:
 			ajout = [VUE]
 		elif role == Protocole.FENETRE_PILOTE:
 			ajout = [PILOTE]
+		elif role == Protocole.FENETRE_CONDUITE:      # 0.17.0 : onglets libres (demande d'ETDEL)
+			ajout = [CONDUITE]
+		elif role == Protocole.FENETRE_MOUILLAGE:
+			ajout = [MOUILLAGE]
+		elif role == Protocole.FENETRE_AMARRAGE:
+			ajout = [AMARRAGE]
 		for onglet in ajout:
 			if not resultat.has(onglet):
 				resultat.append(onglet)
@@ -358,6 +377,14 @@ func _draw() -> void:
 
 
 func _disposer() -> void:
+	# 0.17.0 (J9b) : mode tactile (appareil mobile, ou place plus haute que large ; socle/android.gd) de la barre et des
+	# onglets d'une fenêtre d'onglets (ni tout-en-un, ni bande de vue_conning).
+	tactile = not compact and not bande and Android.tactile(size)
+	barre.tactile = tactile
+	barre.rangees_max = 1 if size.y < HAUTEUR_DEUX_RANGEES else 2
+	for panneau: Control in _panneaux.values():
+		if "tactile" in panneau:
+			panneau.set("tactile", tactile)
 	var haut := barre.hauteur(size.x)
 	if compact:
 		custom_minimum_size.y = haut
