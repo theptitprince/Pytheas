@@ -202,6 +202,13 @@ static func _texte(bits: PackedByteArray, debut: int, longueur: int) -> String:
 	return texte.strip_edges(false, true)
 
 
+## 0.20.0 : champ ETA du message 5 en « MMJJhhmm » ; "" : non disponible (mois 0, jour 0, heure 24 ou minute 60).
+static func _eta(mois: int, jour: int, heure: int, minute: int) -> String:
+	if mois == 0 or jour == 0 or heure >= 24 or minute >= 60:
+		return ""
+	return "%02d%02d%02d%02d" % [mois, jour, heure, minute]
+
+
 ## Messages 1, 2, 3 (position) et 5 (statique) en SI (NAN : non disponible ; seconde −1 : non disponible) ; {} pour
 ## un autre type ou une charge trop courte.
 static func lire_charge_ais(charge: String, remplissage: int) -> Dictionary:
@@ -235,7 +242,9 @@ static func lire_charge_ais(charge: String, remplissage: int) -> Dictionary:
 		return {"type": 5, "mmsi": mmsi, "imo": _entier(bits, 40, 30), "indicatif": _texte(bits, 70, 7),
 			"nom": _texte(bits, 112, 20), "type_navire": _entier(bits, 232, 8), "a": _entier(bits, 240, 9),
 			"b": _entier(bits, 249, 9), "c": _entier(bits, 258, 6), "d": _entier(bits, 264, 6),
-			"tirant": NAN if tirant == 0 else tirant / 10.0, "destination": _texte(bits, 302, 20)}
+			"tirant": NAN if tirant == 0 else tirant / 10.0, "destination": _texte(bits, 302, 20),
+			# 0.20.0 (J11b) : heure d'arrivée prévue « MMJJhhmm » (UTC ; "" : non disponible, mois 0 ou heure 24).
+			"eta": _eta(_entier(bits, 274, 4), _entier(bits, 278, 5), _entier(bits, 283, 5), _entier(bits, 288, 6))}
 	return {}
 
 
@@ -259,6 +268,8 @@ class MesuresNmea:
 	var cotes_safrans := PackedStringArray()
 	var phrases_lues := 0
 	var phrases_ecartees := 0
+	## 0.20.0 : horloge des essais (ms) ; −1 : Time.get_ticks_msec.
+	var horloge_ms := -1
 	var _date: Array = []
 	var _fragments := {}
 
@@ -447,6 +458,11 @@ class MesuresNmea:
 		if message.is_empty():
 			return false
 		message.erase("type")
+		# 0.20.0 (J11b) : heure de réception (Time.get_ticks_msec ; `horloge_ms` ≥ 0 : horloge des essais) du dernier
+		# message de position (« recu_ms ») et du dernier message statique (« recu_statique_ms ») : âge et perte des
+		# cibles au moniteur AIS.
+		var maintenant := Time.get_ticks_msec() if horloge_ms < 0 else horloge_ms
+		message["recu_statique_ms" if message.has("nom") else "recu_ms"] = maintenant
 		if type_phrase == "VDO":
 			ais_propre.merge(message, true)
 		else:

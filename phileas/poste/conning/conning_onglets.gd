@@ -1,5 +1,13 @@
 # ETDEL © 2026 — conning à onglets (J7) : Conduite, Pilote, Sondeur, instruments, Feux, Signaux, Vue, Mouillage, Amarrage
 #
+# 0.20.0 (J11b, demande d'ETDEL du 02/11/2026) : appareils à l'image des appareils réels (poste/appareils/
+# appareil_<nom>.tscn : FA-170, FE-700, RD-50, DS-80, GP-170, NAVIPILOT 4000, automate de signaux Zöllner, tableau des
+# feux NL95), un onglet chacun (rôle de fenêtre Protocole.APPAREILS, regroupable), à côté des instruments OpenBridge qui
+# restent ; le conning complet n'en a pas (configurations enregistrées inchangées). Rôle « mosaique » : tous les onglets
+# de la fenêtre côte à côte, sans barre d'onglets (pupitre d'appareils sur un écran) ; les alarmes des appareils restent
+# signalées par leur voyant et le buzzer. Callables des appareils posées par le poste : envoyer_pilote, envoyer_feux,
+# envoyer_signal, envoyer_voyage_ais (en plus de envoyer_afficheur, envoyer_ais et prendre_commande).
+#
 # 0.16.0 (J9a, « on joue le vrai ») : un onglet par instrument (GPS, Gyro, Compas, Loch, Anémo, Clino, AIS), qui
 # instancie phileas/poste/instruments/instrument_<nom>.gd (contrat du chantier des instruments : afficher_navire,
 # afficher_etat, Callables envoyer_afficheur et envoyer_ais, interface commune des alarmes) ; rôles de fenêtre
@@ -77,6 +85,10 @@ const ANEMOMETRE := "anemometre"
 const CLINOMETRE := "clinometre"
 const AIS := "ais"
 const INSTRUMENTS: Array[String] = [GPS, GYRO, MAGNETIQUE, LOCH, ANEMOMETRE, CLINOMETRE, AIS]
+## 0.20.0 (J11b) : appareils réels (même nom que le rôle de fenêtre, Protocole.APPAREILS) ; scène de chacun.
+const CHEMIN_APPAREIL := "res://poste/appareils/appareil_%s.tscn"
+const TITRES_APPAREILS := {"fa170": "FA-170", "fe700": "FE-700", "rd50": "RD-50", "ds80": "DS-80", "gp170": "GP-170",
+		"navipilot": "NAVIPILOT", "zoellner": "Signaux auto", "nl95": "Tableau feux"}
 ## Script d'un instrument (chantier des instruments OpenBridge), chargé à la configuration.
 const CHEMIN_INSTRUMENT := "res://poste/instruments/instrument_%s.gd"
 const TITRES := {CONDUITE: "Conduite", SONDEUR: "Sondeur", FEUX: "Feux", SIGNAUX: "Signaux", VUE: "Vue",
@@ -120,6 +132,9 @@ var bande := false
 var tactile := false
 ## 0.16.0 : onglets des instruments (nom → Control de instrument_<nom>.gd).
 var instruments := {}
+## 0.20.0 : appareils réels (nom → Control de appareil_<nom>.tscn) ; mosaïque (onglets côte à côte, sans barre).
+var appareils := {}
+var mosaique := false
 ## 0.16.0 : vrai si la fenêtre peut prendre la commande du navire (FENETRES_CONDUITE, sauf la tout-en-un exclusive).
 var peut_prendre_commande := false
 ## 0.16.0 : vrai si cette fenêtre peut conduire mais n'est pas aux commandes (spectatrice).
@@ -137,7 +152,29 @@ var envoyer_ais := Callable():
 	set(valeur):
 		envoyer_ais = valeur
 		_transmettre_callables()
-var prendre_commande := Callable()
+var prendre_commande := Callable():
+	set(valeur):
+		prendre_commande = valeur
+		_transmettre_callables()
+## 0.20.0 (J11b), Callables des appareils réels posées par le poste : réglages du pilote (reglages: Dictionary) -> int,
+## feux (feux: Dictionary) -> int, signal sonore (action: String, motif: PackedFloat64Array) -> int, données de voyage
+## AIS (voyage: Dictionary) -> int.
+var envoyer_pilote := Callable():
+	set(valeur):
+		envoyer_pilote = valeur
+		_transmettre_callables()
+var envoyer_feux := Callable():
+	set(valeur):
+		envoyer_feux = valeur
+		_transmettre_callables()
+var envoyer_signal := Callable():
+	set(valeur):
+		envoyer_signal = valeur
+		_transmettre_callables()
+var envoyer_voyage_ais := Callable():
+	set(valeur):
+		envoyer_voyage_ais = valeur
+		_transmettre_callables()
 
 
 ## Onglets d'une fenêtre selon ses rôles (« conning », « sondeur,feux »…) : conning (et vue_conning) ont tout, la
@@ -147,7 +184,9 @@ static func onglets_des_roles(fenetre: String) -> Array[String]:
 	var resultat: Array[String] = []
 	for role in Protocole.roles_fenetre(fenetre):
 		var ajout: Array[String] = []
-		if role == Protocole.FENETRE_CONNING or role == Protocole.FENETRE_VUE_CONNING:
+		if Protocole.APPAREILS.has(role):                # 0.20.0 (J11b) : appareils réels
+			ajout = [role]
+		elif role == Protocole.FENETRE_CONNING or role == Protocole.FENETRE_VUE_CONNING:
 			ajout = TOUS
 		elif role == Protocole.FENETRE_TOUT_EN_UN:
 			ajout = TOUT_EN_UN
@@ -202,7 +241,9 @@ func configurer(fenetre: String, en_tete: bool, pupitre: Pupitre, commandes: Com
 	vue = null
 	pilote = null
 	instruments.clear()
+	appareils.clear()
 	onglets = onglets_des_roles(fenetre)
+	mosaique = Protocole.roles_fenetre(fenetre).has(Protocole.FENETRE_MOSAIQUE)
 	compact = en_tete and incrustation != null
 	peut_prendre_commande = false
 	for role in Protocole.roles_fenetre(fenetre):
@@ -246,6 +287,9 @@ func configurer(fenetre: String, en_tete: bool, pupitre: Pupitre, commandes: Com
 			GPS, GYRO, MAGNETIQUE, LOCH, ANEMOMETRE, CLINOMETRE, AIS:
 				panneau = _nouvel_instrument(onglet)
 				instruments[onglet] = panneau
+			"fa170", "fe700", "rd50", "ds80", "gp170", "navipilot", "zoellner", "nl95":
+				panneau = _nouvel_appareil(onglet, fenetre)
+				appareils[onglet] = panneau
 			_:
 				var a_venir := OngletAVenir.new()
 				a_venir.titre = TITRES[onglet]
@@ -253,7 +297,7 @@ func configurer(fenetre: String, en_tete: bool, pupitre: Pupitre, commandes: Com
 				a_venir.detail = ("Ancres, chaîne, guindeau, tenue selon la nature du fond, évitage." if onglet == MOUILLAGE
 						else "Amarres, treuils, bollards des quais, efforts sur le navire amarré.")
 				panneau = a_venir
-		panneau.name = TITRES[onglet]
+		panneau.name = titre(onglet)
 		if "alarmes" in panneau and panneau.get("alarmes") is AlarmesPartagees:
 			panneau.set("alarmes", alarmes)          # 0.15.2 : suivi des alarmes partagé
 		if compact:
@@ -263,7 +307,8 @@ func configurer(fenetre: String, en_tete: bool, pupitre: Pupitre, commandes: Com
 		_panneaux[onglet] = panneau
 	barre.titres = PackedStringArray()
 	for onglet in onglets:
-		barre.titres.append(TITRES[onglet])
+		barre.titres.append(titre(onglet))
+	barre.visible = not mosaique
 	_transmettre_callables()
 	charger_reglages()
 	_appliquer_palette()
@@ -287,8 +332,34 @@ func _nouvel_instrument(nom: String) -> Control:
 	return noir
 
 
+## Titre d'un onglet (barre d'onglets).
+static func titre(onglet: String) -> String:
+	return str(TITRES_APPAREILS.get(onglet, TITRES.get(onglet, onglet)))
+
+
+## 0.20.0 (J11b) : onglet d'un appareil réel (scène appareil_<nom>.tscn) ; s'il manque, un écran noir à sa place.
+## Réglages d'affichage gardés par appareil et par fenêtre (rôles de la fenêtre).
+func _nouvel_appareil(nom: String, fenetre: String) -> Control:
+	var chemin := CHEMIN_APPAREIL % nom
+	if ResourceLoader.exists(chemin):
+		var scene := load(chemin) as PackedScene
+		if scene != null:
+			var appareil := scene.instantiate() as Control
+			if appareil != null:
+				appareil.set("cle_reglages", fenetre.replace(",", "_"))
+				return appareil
+	var noir := ColorRect.new()
+	noir.color = Color.BLACK
+	return noir
+
+
 ## Callables du poste transmises aux onglets (afficheurs : sondeur et instruments ; AIS ; commande).
 func _transmettre_callables() -> void:
+	for appareil: Control in appareils.values():
+		for cle: String in ["envoyer_afficheur", "envoyer_ais", "prendre_commande", "envoyer_pilote", "envoyer_feux",
+				"envoyer_signal", "envoyer_voyage_ais"]:
+			if cle in appareil:
+				appareil.set(cle, get(cle))
 	if sondeur != null:
 		sondeur.envoyer_afficheur = envoyer_afficheur
 	for instrument: Control in instruments.values():
@@ -321,7 +392,7 @@ func choisir(indice: int) -> void:
 	choisi = clampi(indice, -1 if compact else 0, onglets.size() - 1)
 	barre.choisi = choisi
 	for i in onglets.size():
-		(_panneaux[onglets[i]] as Control).visible = i == choisi
+		(_panneaux[onglets[i]] as Control).visible = i == choisi or mosaique
 	if conduite != null and conduite.pupitre != null:
 		conduite.pupitre.visible = onglet_choisi() == CONDUITE
 	if incrustation != null:
@@ -385,7 +456,7 @@ func _disposer() -> void:
 	for panneau: Control in _panneaux.values():
 		if "tactile" in panneau:
 			panneau.set("tactile", tactile)
-	var haut := barre.hauteur(size.x)
+	var haut := 0.0 if mosaique else barre.hauteur(size.x)
 	if compact:
 		custom_minimum_size.y = haut
 	barre.position = Vector2.ZERO
@@ -394,6 +465,9 @@ func _disposer() -> void:
 	_contenu.position = Vector2(0.0, haut + ecart)
 	_contenu.size = Vector2(size.x, maxf(size.y - haut - ecart, 0.0))
 	var marge := Vector2(4.0, 4.0) if bande else Vector2(6.0, 6.0)
+	if mosaique and not compact:
+		_disposer_mosaique(marge)
+		return
 	for panneau: Control in _panneaux.values():
 		if panneau.get_parent() == _contenu:
 			panneau.position = Vector2(marge.x, 0.0)
@@ -405,11 +479,41 @@ func _disposer() -> void:
 		conduite.placer_pupitre()
 
 
+## 0.20.0 (J11b) : mosaïque : les onglets côte à côte dans `_contenu`, en grille (le nombre de colonnes qui donne les
+## cases les plus proches du format moyen d'une façade d'appareil, RAPPORT_CASE_MOSAIQUE).
+const RAPPORT_CASE_MOSAIQUE := 1.45
+
+
+func _disposer_mosaique(marge: Vector2) -> void:
+	var n := onglets.size()
+	if n == 0:
+		return
+	var place := _contenu.size
+	var meilleur := 1
+	var meilleure_aire := -1.0
+	for colonnes in range(1, n + 1):
+		var lignes := ceili(float(n) / colonnes)
+		var l := place.x / colonnes
+		var h := place.y / lignes
+		var aire := minf(l, h * RAPPORT_CASE_MOSAIQUE) * minf(h, l / RAPPORT_CASE_MOSAIQUE)
+		if aire > meilleure_aire:
+			meilleure_aire = aire
+			meilleur = colonnes
+	var lignes_retenues := ceili(float(n) / meilleur)
+	var case := Vector2(place.x / meilleur, place.y / lignes_retenues)
+	for i in n:
+		var panneau: Control = _panneaux[onglets[i]]
+		@warning_ignore("integer_division")
+		panneau.position = Vector2((i % meilleur) * case.x, (i / meilleur) * case.y) + marge * 0.5
+		panneau.size = case - marge
+		panneau.visible = true
+
+
 func _process(_delta: float) -> void:
 	barre.alarmes = etats_alarmes()
 	barre.aux_commandes = aux_commandes()
 	barre.commande_en_attente = Time.get_ticks_msec() - _commande_demandee_ms < ATTENTE_COMMANDE_MS
-	if not is_equal_approx(barre.size.y, barre.hauteur(size.x)):
+	if not mosaique and not is_equal_approx(barre.size.y, barre.hauteur(size.x)):
 		_disposer()
 	if incrustation != null and incrustation.visible:
 		_disposer()
@@ -474,6 +578,9 @@ func afficher_navire(description: Protocole.DescriptionNavire) -> void:
 	for instrument: Control in instruments.values():
 		if instrument.has_method("afficher_navire"):
 			instrument.call("afficher_navire", description)
+	for appareil: Control in appareils.values():
+		if appareil.has_method("afficher_navire"):
+			appareil.call("afficher_navire", description)
 	_disposer()
 
 
@@ -488,6 +595,11 @@ func afficher_etat(etat: Protocole.Etat, etat_navire: Protocole.EtatNavire) -> v
 	for instrument: Control in instruments.values():
 		if instrument.has_method("afficher_etat"):
 			instrument.call("afficher_etat", etat_navire)
+	for appareil: Control in appareils.values():
+		if "spectatrice" in appareil:
+			appareil.set("spectatrice", spectatrice)
+		if appareil.has_method("afficher_etat"):
+			appareil.call("afficher_etat", etat_navire)
 	if conduite != null:
 		conduite.spectatrice = spectatrice
 		conduite.etat = etat_navire
@@ -516,6 +628,9 @@ func afficher_acquittements(acquittements: Dictionary) -> void:
 func afficher_pilote(etat_pilote: Protocole.EtatPilote) -> void:
 	if pilote != null:
 		pilote.afficher_pilote(etat_pilote)
+	for appareil: Control in appareils.values():
+		if appareil.has_method("afficher_pilote"):
+			appareil.call("afficher_pilote", etat_pilote)
 
 
 ## Activité des organes : session établie, navire suivi, exercice en cours (feux, signaux) ; la vue l'est en
@@ -531,6 +646,9 @@ func activer(en_cours: bool, session: bool, _preparation: bool) -> void:
 		vue.actif = session
 	if pilote != null:
 		pilote.actif = en_cours
+	for appareil: Control in appareils.values():
+		if "actif" in appareil:
+			appareil.set("actif", en_cours)
 
 
 # --- Réglages locaux ----------------------------------------------------------------------------------------------

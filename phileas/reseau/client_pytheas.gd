@@ -328,12 +328,14 @@ func envoyer_afficheur(navire: String, instrument: String, marche: bool) -> int:
 
 
 ## 0.16.0 : transpondeur AIS (en_service : bool ou null ; statut de 0 à STATUT_AIS_MAX ou null) ; rend l'id, ou −1.
-func envoyer_ais(navire: String, en_service: Variant, statut: Variant) -> int:
-	if not session_etablie() or navire.is_empty() or (en_service == null and statut == null):
+## 0.20.0 (J11b) : `voyage` : données de voyage du moniteur FA-170 (destination, tirant, eta, personnes ; absentes :
+## inchangées), contrôlées par le serveur.
+func envoyer_ais(navire: String, en_service: Variant, statut: Variant, voyage := {}) -> int:
+	if not session_etablie() or navire.is_empty() or (en_service == null and statut == null and voyage.is_empty()):
 		return -1
 	if statut != null and (int(statut) < 0 or int(statut) > Protocole.STATUT_AIS_MAX):
 		return -1
-	return _envoyer_avec_id(Protocole.ais(_prochain_id, navire, en_service, statut))
+	return _envoyer_avec_id(Protocole.ais(_prochain_id, navire, en_service, statut, voyage))
 
 
 ## 0.16.0, instructeur : heure d'éclairage (ISO 8601 avec fuseau ; "" : heure de l'exercice), fondu en s ; rend l'id,
@@ -697,6 +699,14 @@ func assembler_mesures(en: Protocole.EtatNavire, maintenant_ms := -1) -> void:
 	var sondeur: Dictionary = mesures.get(Protocole.INSTRUMENT_SONDEUR, {})
 	if not sondeur.is_empty():
 		en.sondes = PackedFloat64Array([_mesure(sondeur, "avant"), _mesure(sondeur, "arriere")])
+	# 0.20.0 (J11b) : messages AIS reçus (VDM des autres navires, VDO du sien), si le transpondeur du navire est en
+	# service sur le navire (sinon le moniteur ne reçoit rien) : copiés pour le moniteur FA-170, qui en calcule seul
+	# distance, relèvement, CPA et TCPA.
+	en.cibles_ais = {}
+	en.ais_propre = {}
+	if en.instruments.has(Protocole.INSTRUMENT_AIS):
+		en.cibles_ais = mesures_nmea.cibles_ais.duplicate(true)
+		en.ais_propre = mesures_nmea.ais_propre.duplicate(true)
 
 
 ## Grandeur `cle` d'une mesure, NAN si elle manque ou n'est pas un nombre.

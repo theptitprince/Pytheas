@@ -1,0 +1,22 @@
+{
+  "description": "0.20.0 : état du pilote en méthode « rayon » (virage en cours vers le 030)",
+  "trame": "{\"type\":\"etat_pilote\",\"navire\":\"eflexer\",\"pilote\":{\"mode\":\"cap\",\"cap\":0.5236,\"gain\":3.0,\"contre_barre\":3.0,\"limite\":0.349066,\"taux_max\":0.008727,\"ecart_alarme\":0.174533,\"alarme\":false,\"virage\":true,\"source\":\"gyro\",\"methode\":\"rayon\",\"rayon\":1852.0}}",
+  "lu": {
+    "navire": "eflexer",
+    "pilote": {
+      "alarme": false,
+      "cap": 0.5236,
+      "contre_barre": 3.0,
+      "ecart_alarme": 0.174533,
+      "gain": 3.0,
+      "limite": 0.349066,
+      "methode": "rayon",
+      "mode": "cap",
+      "rayon": 1852.0,
+      "source": "gyro",
+      "taux_max": 0.008727,
+      "virage": true
+    },
+    "type": "etat_pilote"
+  }
+}

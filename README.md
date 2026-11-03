@@ -5,7 +5,7 @@
 
 **La physique d'abord : un navire qui répond comme le vrai, puis la passerelle autour.**
 
-![Version](https://img.shields.io/badge/version-0.19.0-2ea44f)
+![Version](https://img.shields.io/badge/version-0.20.0-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DDL-013243?logo=numpy&logoColor=white)
@@ -39,7 +39,7 @@ passerelle et transmettent les commandes, sur un ou plusieurs écrans, sur un ou
 
 Principe technique : **Python calcule, Godot affiche.** Tout passe par le réseau, même sur un seul PC.
 
-Version actuelle : 0.19.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
+Version actuelle : 0.20.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
 
 | Passerelle 3D de l'E-Flexer, force 3, ferry et pétrolier en vue | Force 7, ciel couvert et pluie |
 |---|---|
@@ -107,7 +107,8 @@ Première zone prévue : Calais. Navire de validation : KVLCC2. Premier navire j
 | **J9b Cabine dessinée, panoramique, Android** | Phileas lancé sur chaque écran de la cabine s'annonce et affiche son grand numéro ; au poste instructeur, onglet Cabines : plan de la cabine vu de dessus, écrans placés, nommés, rôles et onglets au choix, bascule en simulation ; configurations enregistrées par cabine et type de navire (export, import) ; écrans reconnus d'une séance à l'autre ; vue panoramique raccordée (azimut et champ déduits de la place de l'écran, regards et jumelles liés) ; onglets libres (Conduite seule, ou n'importe quels onglets) ; commandes redessinées dans le langage d'OpenBridge ; Phileas Instruments sur Android (tablette, téléphone) | **livré (0.17.0)**, à valider |
 | **J10 Navires PNJ à trajectoires** | Au poste instructeur, navires sans cabine (PNJ) ajoutés ou retirés en préparation comme en direct (modèle, livrée au choix ou au hasard, position d'un clic, cap, vitesse) ; route tracée sur la carte (points tournants, vitesse par segment, départ à une heure donnée, attente à un point, rayon ou angle de barre de giration, fin : stopper, boucler, disparaître), modifiable en direct ; PNJ cinématiques (segments et arcs, vitesse fond, accélérations douces, mouvements illustratifs selon la mer ; ni barre ni hélice : allègement du processeur), figés par un abordage ; feux et marques des PNJ tenus par le serveur (nuit, visibilité réduite, échoué) ; plusieurs livrées par modèle ; chalutier de 16 m jouable et PNJ ; carte du poste instructeur plus fine ; écrans à plat au configurateur ; chaîne d'import des modèles 3D téléchargés (glTF, Collada), nos modèles en secours | **livré (0.18.0)**, à valider |
 | **J11 Calais schématique** | Zone de Calais (ancien port et Calais Port 2015, chenal d'accès, Ridens, approches) construite par l'**atelier de zones** (`python -m pytheas.outils.construire_zone --zone calais`) depuis un extrait figé d'OpenStreetMap / OpenSeaMap (trait de côte, bassins, jetées, bâtiments du port, balisage et feux) et le MNT TANDEM du SHOM (fonds au zéro hydrographique par les RAM du SHOM) : physique (fonds, terres, ouvrages), cellule S-57 pour OpenCPN, carte des cabines et décor 3D simple tirés du même extrait ; marée à une hauteur fixe (zone ou scénario) ; **carte marine S-57 au poste instructeur** (lecteur S-57, rendu dans l'esprit S-52 jour, crépuscule et nuit, traits fins, sondes, balisage, feux et secteurs, canevas) ; deux scénarios d'exemple ; ne pas utiliser pour la navigation | **livré (0.19.0)**, à valider |
-| J11b et au-delà | Dans l'ordre : J11b instruments à l'image des appareils réels (Furuno, Sperry Marine, Zöllner ; contenu à valider) ; J12 environnement (marée, courants, rafales, effet de berge, affichage façon Windy) ; J13 houle, tangage et pilonnement ; J14 mouillage ; J15 amarrage ; J16 capteurs ; J17 rejeu complet ; J18 Calais réel et ECDIS ; J19 vue 3D de Calais ; J20 radar ; J21 trafic ; J22 station instructeur complète ; J23 bibliothèques ; J24 évaluation ; J25 joysticks | à venir |
+| **J11b Instruments à l'image des appareils réels** | Appareils de passerelle redessinés d'après leur description publique (façade, touches, écran, menus simplifiés ; sans logo) : AIS Furuno FA-170 (traceur, listes des cibles et des cibles dangereuses, CPA et TCPA calculés par l'appareil sur les messages reçus, données de voyage), sondeur FE-700, afficheur à distance RD-50 (vent, cap, barre, giration, vitesse, fond), loch Doppler DS-80, GPS GP-170 (MOB, trace), pilote Sperry Marine NAVIPILOT 4000 (cap au bouton rotatif, préaffichage, virage au taux ou au rayon, TAKE OVER) et son sélecteur de barre, automate de signaux sonores à la manière de Zöllner (règles 34 et 35, automatique, SOS), tableau des feux à la manière du Glamox / Aqua Signal NL95 ; gradation jour, crépuscule, nuit ; alarmes de l'appareil ; chaque appareil est un onglet au choix à côté des instruments OpenBridge, plusieurs appareils côte à côte sur un écran (pupitre d'exemple) | **livré (0.20.0)**, à valider |
+| J11c et au-delà | Dans l'ordre : J11c zones Pas-de-Calais (Dunkerque–Calais–Douvres) et baie de Seine (Antifer, Le Havre, Honfleur, Port-Jérôme) ; J12 environnement (marée, courants, rafales, effet de berge, affichage façon Windy) ; J13 houle, tangage et pilonnement ; J14 mouillage ; J15 amarrage ; J16 capteurs ; J17 rejeu complet ; J18 Calais réel et ECDIS ; J19 vue 3D de Calais ; J20 radar ; J21 trafic ; J22 station instructeur complète ; J23 bibliothèques ; J24 évaluation ; J25 joysticks | à venir |
 
 Chaque jalon livre une version utilisable et testée ; la physique est validée par des essais chiffrés
 avant toute évolution de l'affichage.
@@ -235,6 +236,14 @@ exportable : à la séance suivante, chaque écran reconnu (nom du PC, écran, r
 sa place. Un écran absent ne bloque rien (avertissement par cabine, en rouge sans écran de conduite).
 
 **Navires PNJ** (0.18.0) — au poste instructeur, page **PNJ et routes** du panneau de droite : choisir le modèle, la livrée (« Au hasard » par défaut : deux PNJ du même modèle ne se ressemblent pas), le cap et la vitesse, puis **Placer sur la carte** et cliquer : le PNJ est ajouté à la préparation, ou en direct pendant l'exercice (établi en route droite à sa vitesse, en quelques secondes). **Tracer** : chaque clic pose un point tournant (glisser pour le déplacer, Suppr pour le retirer) ; réglages de la route (vitesse du premier segment, départ à une heure d'exercice, fin : stopper, boucler, disparaître, mouiller en J14) et du point choisi (nouvelle vitesse, attente, giration automatique, au rayon ou à l'angle de barre) ; **Appliquer** envoie la route, **Sans route** laisse le PNJ à son cap et à sa vitesse. Le serveur déplace chaque PNJ cinématiquement (route en segments et arcs, vitesse fond, accélérations douces, roulis et tangage illustratifs selon la mer ; un abordage le fige comme un autre navire) et allume ses feux de route de nuit et par visibilité réduite. Scénario d'essai : `essai_pnj` (E-Flexer et trois PNJ).
+
+**Appareils réels** (0.20.0) — au configurateur (onglets au choix) ou à l'écran d'accueil, chaque appareil est un
+onglet : `navipilot`, `rd50`, `fe700`, `ds80`, `gp170`, `fa170`, `zoellner`, `nl95` (rôles regroupables, comme
+`--role fa170,gp170`) ; avec `mosaique`, les appareils de la fenêtre sont côte à côte sur l'écran, sans barre
+d'onglets (configuration d'exemple `exemple_pupitre_appareils` : vue 3D, pupitre de conduite et pupitre de
+navigation, tablette de conduite). Chaque appareil s'utilise par ses propres touches (touche de gradation pour le
+fonctionnement de nuit) ; ce qui change le monde (données de voyage AIS, pilote, feux, signaux) part au serveur,
+journalisé et rejoué ; les réglages d'affichage restent dans la cabine.
 
 **Calais schématique et atelier de zones** (0.19.0) — le paquet de la zone se construit une fois sur le PC du
 serveur : sources téléchargées et figées dans `donnees/telechargements/` (extrait OpenStreetMap / OpenSeaMap par
@@ -564,8 +573,10 @@ La zone d'essai (`bibliotheque/zones/essai/`) est entièrement fictive, produite
 
 ## 10. Marques citées
 
-Kongsberg, K-Sim, Furuno, Sperry, Wärtsilä, ISSIMS, Google, Stena et DFDS sont cités comme références ; ces noms
-sont des marques de leurs propriétaires respectifs. Pytheas n'utilise aucun logo ni aucune livrée de
+Kongsberg, K-Sim, Furuno (FA-170, FE-700, RD-50, DS-80, GP-170), Sperry Marine (NAVIPILOT), Zöllner, Glamox, Aqua
+Signal, Wärtsilä, ISSIMS, Google, Stena et DFDS sont cités comme références ; ces noms sont des marques de leurs
+propriétaires respectifs. Les appareils simulés reproduisent l'aspect et la logique d'interface d'appareils réels,
+redessinés, sans logo ni marquage d'homologation. Pytheas n'utilise aucun logo ni aucune livrée de
 compagnie réelle ; ses navires portent des noms génériques (« Ferry classe E-Flexer »).
 
 ## 11. Licence
@@ -605,6 +616,7 @@ La licence de Pytheas n'est pas encore choisie. En attendant, le dépôt ne cont
 - OMI — RIPAM/COLREG 1972, règles 20 à 30 (feux et marques des PNJ, 0.18.0) ; Khronos Group — *glTF 2.0 Specification* (2021) ; ISO/PAS 17506:2012 (COLLADA 1.5) (chaîne d'import des modèles 3D, 0.18.0).
 - OHI — S-57 éd. 3.1, *IHO Transfer Standard for Digital Hydrographic Data* (structure, catalogue d'objets) ; OHI — S-52, *Specifications for Chart Content and Display Aspects of ECDIS* (couleurs jour, crépuscule, nuit, lues dans s57data/chartsymbols.xml d'OpenCPN 5.14.2) (0.19.0).
 - SHOM — MNT TANDEM du détroit du Pas-de-Calais ; Références Altimétriques Maritimes 2025 ; OpenStreetMap — balisage OpenSeaMap (https://wiki.openstreetmap.org/wiki/Seamarks) ; Mapbox — earcut (triangulation, licence ISC, algorithme récrit) ; Calais Port 2015 — dossier du débat public (2009) (0.19.0).
+- Furuno — notices *FA-170* (OME-44900-G), *FE-700* (OME-23660-U2), *RD-50* (OME-44530-D6), *DS-80* (OME-72470-R), guide *GP-170* (OSE-44820-C) ; Sperry Marine — *NAVIPILOT 4000 Heading Control System, Installation and Operation Manual* (5001916 Rev B, 2010) ; ZÖLLNER Signal GmbH — fiches *Signal Automaton 10+SGA* et *6+S* ; Glamox / Aqua Signal — fiche *NL95 Navigation Light Control* : aspect et logique d'interface résumés, rien n'est recopié (0.20.0).
 
 ### Documents utiles
 - OMI — Résolution MSC.137(76), *Normes de manœuvrabilité des navires* ; MSC/Circ.1053.

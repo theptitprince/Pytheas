@@ -191,7 +191,7 @@ from pytheas.commun.protocole import (
     DEPLACER, EXERCICE_PREPARATION, PNJ, ROUTE, ACTION_AJOUTER, COMMANDE_CHOIX_PROPULSEURS, ACQUITTER, ACQUITTEMENTS_MAX, ETAT_ACQUITTEMENTS,
     fenetres_alarme,
     ACTION_DECLENCHER, AFFICHEUR, AIS, COMMANDE, ECLAIRAGE, FENETRES_COMMANDE, FENETRES_MONDE, FENETRES_VERITE,
-    INSTRUMENTS, STATUT_AIS_MAX, TRANSITION_ECLAIRAGE_MAX,
+    INSTRUMENTS, STATUT_AIS_MAX, TRANSITION_ECLAIRAGE_MAX, lire_voyage_ais,
     ACTIONS_CONFIGURATEUR, CONFIGURATEUR, ECRAN, FENETRE_ECRAN, MODE_SIMULATION,
     FICHIER, FICHIER_MORCEAU, TAILLE_MORCEAU,
     ErreurProtocole, angle_0_2pi, borner_environnement, decoder, encoder_datagramme, encoder_ligne, erreur, est_nombre,
@@ -1836,9 +1836,10 @@ class ServeurReseau:
         statut = lu["statut"]
         if statut is not None and not 0 <= statut <= STATUT_AIS_MAX:
             raise ErreurProtocole(f"ais : statut de navigation {statut:g} hors de 0 à {STATUT_AIS_MAX}")
+        voyage = lire_voyage_ais(lu)
         if self.salle.etat != EXERCICE_EN_COURS:
             raise ErreurProtocole("exercice en préparation : AIS réglé après le lancement")
-        pas = self.exercice.monde.regler_ais(nom, lu["en_service"], None if statut is None else int(statut))
+        pas = self.exercice.monde.regler_ais(nom, lu["en_service"], None if statut is None else int(statut), voyage)
         self._journal(f"{session.nom} : AIS de « {nom} » : {self.exercice.monde.reglage_cabine(nom, 'ais')} "
                       f"(pas {pas})")
         return {"type": ACCUSE, "id": id_message}

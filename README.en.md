@@ -5,7 +5,7 @@
 
 **Physics first: a ship that answers like the real one, then the bridge around it.**
 
-![Version](https://img.shields.io/badge/version-0.19.0-2ea44f)
+![Version](https://img.shields.io/badge/version-0.20.0-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DOF-013243?logo=numpy&logoColor=white)
@@ -39,7 +39,7 @@ on one or several screens, on one or several PCs.
 Technical principle: **Python computes, Godot displays.** Everything goes through the network, even on a
 single PC.
 
-Current version: 0.19.0 — the release history is in [CHANGELOG.md](CHANGELOG.md) (in French).
+Current version: 0.20.0 — the release history is in [CHANGELOG.md](CHANGELOG.md) (in French).
 
 | E-Flexer 3D bridge, force 3, ferry and tanker in sight | Force 7, overcast sky and rain |
 |---|---|
@@ -107,7 +107,8 @@ First planned area: Calais. Validation ship: KVLCC2. First played ship: E-Flexer
 | **J9b Drawn cabin, panoramic view, Android** | Phileas started on each screen of the cabin announces itself and shows its large number; instructor station, Cabins tab: top view of the cabin, screens placed, named, given their roles and freely chosen tabs, then switched to simulation; configurations saved per cabin and ship type (export, import); screens recognised from one session to the next; seamless panoramic view (azimuth and field derived from the screen's place, linked gaze and binoculars); free tabs (Conduite alone, or any tabs); controls redrawn in the OpenBridge visual language; Phileas Instruments on Android (tablet, phone) | **delivered (0.17.0)**, to be validated |
 | **J10 Scripted ships with routes** | At the instructor station, ships without a cabin (NPC) added or removed during preparation and live (model, livery chosen or random, position by a click, heading, speed); route drawn on the chart (waypoints, speed per leg, departure at a given exercise time, wait at a waypoint, turn radius or rudder angle, end: stop, loop, vanish), editable live; kinematic NPC (straight legs and arcs, speed over ground, smooth acceleration, illustrative motions in the sea state; no rudder nor propeller: lighter on the processor), frozen by a collision; NPC lights and shapes set by the server (night, restricted visibility, aground); several liveries per model; playable 16 m trawler, also as NPC; finer instructor chart; flat screens in the configurator; import chain for downloaded 3D models (glTF, Collada), our models as fallback | **delivered (0.18.0)**, to be validated |
 | **J11 Schematic Calais** | Calais zone (old harbour and Calais Port 2015, access channel, Ridens banks, approaches) built by the **zone workshop** (`python -m pytheas.outils.construire_zone --zone calais`) from a frozen OpenStreetMap / OpenSeaMap extract (coastline, docks, jetties, port buildings, buoyage and lights) and the SHOM TANDEM elevation model (depths at chart datum through the SHOM RAM): physics (depths, land, structures), S-57 cell for OpenCPN, cabin chart and simple 3D scenery from the same extract; tide at a fixed height (zone or scenario); **S-57 nautical chart at the instructor station** (S-57 reader, S-52-style rendering day, dusk and night, thin lines, soundings, buoyage, lights and sectors, graticule); two example scenarios; not for navigation | **delivered (0.19.0)**, to be validated |
-| J11b and beyond | In order: J11b instruments modelled on real equipment (Furuno, Sperry Marine, Zöllner; scope to be validated); J12 environment (tide, currents, gusts, bank effect, Windy-style display); J13 waves, pitch and heave; J14 anchoring; J15 mooring; J16 sensors; J17 full replay; J18 real Calais and ECDIS; J19 3D view of Calais; J20 radar; J21 traffic; J22 full instructor station; J23 libraries; J24 evaluation; J25 joysticks | to come |
+| **J11b Instruments modelled on real equipment** | Bridge equipment redrawn from its public description (front panel, keys, screen, simplified menus; no logo): Furuno FA-170 AIS (plotter, target and dangerous-target lists, CPA and TCPA computed by the unit from received messages, voyage data), FE-700 echo sounder, RD-50 remote display (wind, heading, rudder, rate of turn, speed, depth), DS-80 Doppler log, GP-170 GPS (MOB, track), Sperry Marine NAVIPILOT 4000 autopilot (heading knob, preset, turns by rate or radius, TAKE OVER) and its steering mode selector, Zöllner-style sound signal automaton (rules 34 and 35, automatic, SOS), Glamox / Aqua Signal NL95-style navigation light panel; day, dusk, night dimming; equipment alarms; each unit is a selectable tab next to the OpenBridge instruments, several units side by side on one screen (example console) | **delivered (0.20.0)**, to be validated |
+| J11c and beyond | In order: J11c Strait of Dover (Dunkirk–Calais–Dover) and Seine bay (Antifer, Le Havre, Honfleur, Port-Jérôme) zones; J12 environment (tide, currents, gusts, bank effect, Windy-style display); J13 waves, pitch and heave; J14 anchoring; J15 mooring; J16 sensors; J17 full replay; J18 real Calais and ECDIS; J19 3D view of Calais; J20 radar; J21 traffic; J22 full instructor station; J23 libraries; J24 evaluation; J25 joysticks | to come |
 
 Each milestone delivers a usable, tested version; the physics is validated by quantified trials before
 any change to the display.
@@ -231,6 +232,13 @@ field derived from their place, linked gaze and binoculars). Clicking a screen o
 real monitor. The configuration is kept by the server (`enregistrements/cabines`), can be saved per cabin and ship type
 and exported: next session, each recognised screen (computer name, Windows screen number, resolution; never the IP
 address) takes its place again. A missing screen blocks nothing (warning per cabin, in red without a steering screen).
+
+**Real equipment** (0.20.0) — in the configurator (selectable tabs) or on the welcome screen, each unit is a tab:
+`navipilot`, `rd50`, `fe700`, `ds80`, `gp170`, `fa170`, `zoellner`, `nl95` (groupable roles, e.g.
+`--role fa170,gp170`); with `mosaique`, the window's units sit side by side on the screen, without a tab bar
+(example configuration `exemple_pupitre_appareils`: 3D view, steering console, navigation console, steering
+tablet). Each unit is operated with its own keys (dimming key for night operation); what changes the world (AIS
+voyage data, autopilot, lights, signals) goes to the server, logged and replayed; display settings stay in the cabin.
 
 **Schematic Calais and zone workshop** (0.19.0) — the zone package is built once on the server PC: downloaded,
 frozen sources in `donnees/telechargements/` (OpenStreetMap / OpenSeaMap extract through the Overpass API, SHOM TANDEM
@@ -552,8 +560,10 @@ The test area (`bibliotheque/zones/essai/`) is entirely fictitious, produced by
 
 ## 10. Trademarks
 
-Kongsberg, K-Sim, Furuno, Sperry, Wärtsilä, ISSIMS, Google, Stena and DFDS are cited as references; these names
-are trademarks of their respective owners. Pytheas uses no logo or livery of any real company; its ships
+Kongsberg, K-Sim, Furuno (FA-170, FE-700, RD-50, DS-80, GP-170), Sperry Marine (NAVIPILOT), Zöllner, Glamox, Aqua
+Signal, Wärtsilä, ISSIMS, Google, Stena and DFDS are cited as references; these names are trademarks of their
+respective owners. Simulated equipment reproduces the look and interface logic of real units, redrawn, without logo
+or type-approval marking. Pytheas uses no logo or livery of any real company; its ships
 have generic names ("E-Flexer class ferry").
 
 ## 11. Licence
@@ -583,6 +593,7 @@ the code remains protected by copyright (ETDEL, all rights reserved).
 - IMO — COLREG 1972, rules 20 to 30 (NPC lights and shapes, 0.18.0); Khronos Group — *glTF 2.0 Specification* (2021); ISO/PAS 17506:2012 (COLLADA 1.5) (3D model import chain, 0.18.0).
 - OHI — S-57 éd. 3.1, *IHO Transfer Standard for Digital Hydrographic Data* (structure, catalogue d'objets) ; OHI — S-52, *Specifications for Chart Content and Display Aspects of ECDIS* (couleurs jour, crépuscule, nuit, lues dans s57data/chartsymbols.xml d'OpenCPN 5.14.2) (0.19.0).
 - SHOM — MNT TANDEM du détroit du Pas-de-Calais ; Références Altimétriques Maritimes 2025 ; OpenStreetMap — balisage OpenSeaMap (https://wiki.openstreetmap.org/wiki/Seamarks) ; Mapbox — earcut (triangulation, licence ISC, algorithme récrit) ; Calais Port 2015 — dossier du débat public (2009) (0.19.0).
+- Furuno — notices *FA-170* (OME-44900-G), *FE-700* (OME-23660-U2), *RD-50* (OME-44530-D6), *DS-80* (OME-72470-R), guide *GP-170* (OSE-44820-C) ; Sperry Marine — *NAVIPILOT 4000 Heading Control System, Installation and Operation Manual* (5001916 Rev B, 2010) ; ZÖLLNER Signal GmbH — fiches *Signal Automaton 10+SGA* et *6+S* ; Glamox / Aqua Signal — fiche *NL95 Navigation Light Control* : aspect et logique d'interface résumés, rien n'est recopié (0.20.0).
 
 ### Useful documents
 - IMO — Resolution MSC.137(76), *Standards for ship manoeuvrability*; MSC/Circ.1053.

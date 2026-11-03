@@ -777,6 +777,10 @@ def message_instruments(exercice: Exercice, instantane: Instantane, nom: str, pa
     ais = reglages.get("ais")
     if ais is not None:
         navire["ais"] = {"en_service": bool(ais.get("en_service", True)), "statut": int(ais.get("statut", 0))}
+        # 0.20.0 (J11b) : données de voyage réglées (absentes : non disponibles).
+        for cle, genre in (("destination", str), ("tirant", float), ("eta", str), ("personnes", int)):
+            if ais.get(cle) not in (None, ""):
+                navire["ais"][cle] = genre(ais[cle])
     if commande:
         navire["commande"] = str(commande)
     decalage = float((eclairage or {}).get("decalage", 0.0))

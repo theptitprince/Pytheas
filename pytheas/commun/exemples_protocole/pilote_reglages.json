@@ -8,8 +8,10 @@
     "gain": 2.0,
     "id": 44.0,
     "limite": 0.261799,
+    "methode": null,
     "mode": null,
     "navire": "eflexer",
+    "rayon": null,
     "source": null,
     "taux_max": 0.005236,
     "type": "pilote"

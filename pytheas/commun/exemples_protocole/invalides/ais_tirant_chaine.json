@@ -1,0 +1,5 @@
+{
+  "description": "0.20.0 : tirant d'eau en chaîne",
+  "trame": "{\"type\":\"ais\",\"navire\":\"eflexer\",\"tirant\":\"6.4\"}",
+  "motif": "tirant d'eau en chaîne"
+}

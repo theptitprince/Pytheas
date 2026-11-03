@@ -2,10 +2,14 @@
   "description": "0.16.0 : statut de navigation seul (en service inchangé)",
   "trame": "{\"type\":\"ais\",\"navire\":\"eflexer\",\"statut\":1}",
   "lu": {
+    "destination": null,
     "en_service": null,
+    "eta": null,
     "id": null,
     "navire": "eflexer",
+    "personnes": null,
     "statut": 1.0,
+    "tirant": null,
     "type": "ais"
   }
 }

@@ -1,0 +1,65 @@
+{
+  "description": "0.20.0 : flux instruments avec les données de voyage du transpondeur",
+  "trame": "{\"type\":\"instruments\",\"pas\":1500,\"heure\":30.0,\"pause\":false,\"navire\":{\"nom\":\"eflexer\",\"barre_ordonnee\":0.0,\"barres\":[0.0],\"regime_ordonne\":0.0,\"regimes\":[0.0],\"alertes\":[],\"ais\":{\"en_service\":true,\"statut\":0,\"destination\":\"DOVER\",\"tirant\":6.4,\"eta\":\"11031530\",\"personnes\":412}}}",
+  "lu": {
+    "declenche": true,
+    "exercice": 0.0,
+    "heure": 30.0,
+    "navire": {
+      "afficheurs_eteints": [],
+      "ais": {
+        "destination": "DOVER",
+        "en_service": true,
+        "eta": "11031530",
+        "personnes": 412.0,
+        "statut": 0.0,
+        "tirant": 6.4
+      },
+      "alarmes_machine": [],
+      "alertes": [],
+      "barre_ordonnee": 0.0,
+      "barres": [
+        0.0
+      ],
+      "barres_ordonnees": [
+        0.0
+      ],
+      "choisis": null,
+      "commande": "",
+      "compresseurs_air": false,
+      "drapeaux": [],
+      "feux": 0.0,
+      "fige": null,
+      "instruments": [
+        "gps",
+        "gyro",
+        "magnetique",
+        "loch",
+        "sondeur",
+        "anemometre",
+        "clinometre",
+        "ais"
+      ],
+      "leviers": [],
+      "marques": "",
+      "modes": [],
+      "nom": "eflexer",
+      "pas": [],
+      "pas_ordonnes": [],
+      "pression_air": null,
+      "propulseurs": [],
+      "puissances": [],
+      "regime_ordonne": 0.0,
+      "regimes": [
+        0.0
+      ],
+      "regimes_ordonnes": [
+        0.0
+      ]
+    },
+    "pas": 1500.0,
+    "pause": false,
+    "soleil": null,
+    "type": "instruments"
+  }
+}

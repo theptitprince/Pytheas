@@ -794,9 +794,12 @@ class Monde:
             reglages["afficheurs_eteints"] = sorted(eteints)
             return self._noter_reglage(navire, "afficheurs_eteints", reglages)
 
-    def regler_ais(self, navire: str, en_service: bool | None, statut: int | None) -> int:
+    def regler_ais(self, navire: str, en_service: bool | None, statut: int | None,
+                   voyage: Mapping[str, Any] | None = None) -> int:
         """0.16.0 : transpondeur AIS du navire (en service ou non, statut de navigation ; None : inchangé), noté
-        aussitôt et journalisé avec le pas en cours ; rend ce pas. KeyError pour un navire inconnu."""
+        aussitôt et journalisé avec le pas en cours ; rend ce pas. KeyError pour un navire inconnu. 0.20.0 (J11b) :
+        données de voyage `voyage` (destination, tirant, eta, personnes ; déjà bornées par le réseau ; une clé absente
+        ou None : inchangée), gardées dans le même réglage « ais » (le rejeu le redépose tel quel)."""
         if navire not in self.modeles:
             raise KeyError(f"navire inconnu : {navire}")
         with self._verrou_environnement:
@@ -806,6 +809,10 @@ class Monde:
                 ais["en_service"] = bool(en_service)
             if statut is not None:
                 ais["statut"] = int(statut)
+            for cle in ("destination", "tirant", "eta", "personnes"):
+                valeur = (voyage or {}).get(cle)
+                if valeur is not None:
+                    ais[cle] = valeur
             reglages["ais"] = ais
             return self._noter_reglage(navire, "ais", reglages)
 

@@ -1,0 +1,19 @@
+{
+  "description": "0.20.0 : NAVIPILOT 4000, méthode de virage au rayon (RADIUS) de 0,5 mille (926 m)",
+  "trame": "{\"type\":\"pilote\",\"id\":61,\"navire\":\"eflexer\",\"methode\":\"rayon\",\"rayon\":926.0}",
+  "lu": {
+    "cap": null,
+    "contre_barre": null,
+    "ecart_alarme": null,
+    "gain": null,
+    "id": 61.0,
+    "limite": null,
+    "methode": "rayon",
+    "mode": null,
+    "navire": "eflexer",
+    "rayon": 926.0,
+    "source": null,
+    "taux_max": null,
+    "type": "pilote"
+  }
+}

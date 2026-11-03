@@ -1,0 +1,15 @@
+{
+  "description": "0.20.0 : données de voyage réglées au moniteur FA-170 (destination, tirant d'eau, heure d'arrivée prévue « MMJJhhmm » en UTC, personnes à bord)",
+  "trame": "{\"type\":\"ais\",\"id\":60,\"navire\":\"eflexer\",\"statut\":0,\"destination\":\"DOVER\",\"tirant\":6.4,\"eta\":\"11031530\",\"personnes\":412}",
+  "lu": {
+    "destination": "DOVER",
+    "en_service": null,
+    "eta": "11031530",
+    "id": 60.0,
+    "navire": "eflexer",
+    "personnes": 412.0,
+    "statut": 0.0,
+    "tirant": 6.4,
+    "type": "ais"
+  }
+}

@@ -8,8 +8,12 @@
     "navire": {
       "afficheurs_eteints": [],
       "ais": {
+        "destination": "",
         "en_service": true,
-        "statut": 0.0
+        "eta": "",
+        "personnes": 0.0,
+        "statut": 0.0,
+        "tirant": 0.0
       },
       "alarmes_machine": [],
       "alertes": [],

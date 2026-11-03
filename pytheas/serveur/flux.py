@@ -96,6 +96,9 @@ class _NavireNmea:
     emetteur: Emetteur450 = field(default_factory=Emetteur450)
     prochain_ais: int = 0
     prochain_statique: int = 0
+    # 0.20.0 (J11b) : données de voyage du dernier message 5 émis ; un changement le fait réémettre aussitôt
+    # (ITU-R M.1371-5, annexe 2 § 4.3.1 : données statiques et de voyage toutes les 6 min et à chaque changement).
+    voyage: tuple[Any, ...] | None = None
 
 
 class Flux:
@@ -262,8 +265,10 @@ class Publication:
                     gps, gyro = mesures.get("gps") or {}, mesures.get("gyro") or {}
                     periode = periode_ais_classe_a(gps.get("sog"), gyro.get("rot"), statut)
                     etat_nmea.prochain_ais = self.echeance + max(1, round(periode / self.flux.periode))
-            if self.echeance >= etat_nmea.prochain_statique:
-                charge, remplissage = _charge_statique(navire, nom)
+            voyage = voyage_ais(ais)
+            if self.echeance >= etat_nmea.prochain_statique or voyage != etat_nmea.voyage:
+                etat_nmea.voyage = voyage
+                charge, remplissage = _charge_statique(navire, nom, ais)
                 sequence = etat_nmea.emetteur.sequence_ais()
                 self._ais.append((nom, phrases_ais(charge, remplissage, propre=True, sequence=sequence),
                                   phrases_ais(charge, remplissage, sequence=sequence)))
@@ -301,9 +306,23 @@ def cotes_safrans(exercice: Exercice, nom: str) -> tuple[str, ...] | None:
     return tuple(cotes)
 
 
-def _charge_statique(navire: Any, nom: str) -> tuple[str, int]:
+def voyage_ais(ais: Mapping[str, Any]) -> tuple[Any, ...]:
+    """0.20.0 : données de voyage d'un réglage « ais » (destination, tirant, eta ; non disponibles par défaut)."""
+    return (str(ais.get("destination", "") or ""), float(ais.get("tirant", 0.0) or 0.0), str(ais.get("eta", "") or ""))
+
+
+def eta_ais(eta: str) -> tuple[int, int, int, int]:
+    """0.20.0 : champ ETA du message 5 (mois, jour, heure, minute) d'une heure « MMJJhhmm » ; "" : non disponible
+    (0, 0, 24, 60)."""
+    if len(eta) != 8 or not eta.isdigit():
+        return (0, 0, 24, 60)
+    return (int(eta[0:2]), int(eta[2:4]), int(eta[4:6]), int(eta[6:8]))
+
+
+def _charge_statique(navire: Any, nom: str, ais: Mapping[str, Any] | None = None) -> tuple[str, int]:
     """Message 5 du navire : MMSI fictif, nom (apparence, sinon titre), type AIS, dimensions depuis l'antenne GNSS
-    (ESTIME : antenne au milieu de Lpp, dans l'axe), tirant d'eau."""
+    (ESTIME : antenne au milieu de Lpp, dans l'axe), tirant d'eau. 0.20.0 (J11b) : données de voyage réglées au
+    moniteur (`ais` : tirant, sinon le tirant de la fiche du navire ; destination ; ETA)."""
     donnees = navire.donnees
     dimensions = donnees.get("dimensions", {})
     lpp, largeur = float(dimensions.get("Lpp", 0.0)), float(dimensions.get("B", 0.0))
@@ -316,8 +335,10 @@ def _charge_statique(navire: Any, nom: str) -> tuple[str, int]:
     if isinstance(declare, int) and not isinstance(declare, bool) and 0 <= declare <= 99:
         type_ais = declare
     indicatif = ("F" + str(mmsi_fictif(nom))[-6:])[:7]
+    destination, tirant, eta = voyage_ais(ais or {})
     return charge_ais_5(mmsi_fictif(nom), nom_ais[:20], indicatif, type_ais, lpp / 2.0, lpp / 2.0, largeur / 2.0,
-                        largeur / 2.0, float(dimensions.get("d", 0.0)), "")
+                        largeur / 2.0, tirant if tirant > 0.0 else float(dimensions.get("d", 0.0)), destination,
+                        eta=eta_ais(eta))
 
 
 class SortieNmea:

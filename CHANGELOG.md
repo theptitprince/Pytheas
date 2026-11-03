@@ -17,6 +17,45 @@ dans `phileas/project.godot`, dans les deux README et ici.
 
 ---
 
+## 0.20.0 — 03/11/2026 — J11b : instruments à l'image des appareils réels
+
+- **Appareils de passerelle réels** (demande d'ETDEL du 02/11/2026), redessinés en vectoriel d'après leur description
+  publique (façade, proportions, couleurs, touches, écran, typographie d'écran ; aucun logo, aucun marquage
+  d'homologation, rien de recopié d'une notice), chacun dans une scène réutilisable, tactile, aussi sur Android :
+  - **AIS Furuno FA-170** : traceur nord en haut (portées de 0,125 à 24 milles), liste des cibles, liste des cibles
+    dangereuses, propre navire, alertes, fiche d'une cible ; **CPA et TCPA calculés par l'appareil sur les messages
+    AIS reçus** (jamais sur la vérité) ; alerte de collision (seuils réglables), cible perdue, statut incohérent ;
+    NAV STATUS ; **données de voyage** (destination, tirant d'eau, heure d'arrivée, personnes à bord) envoyées au
+    serveur ;
+  - **sondeur FE-700** : écho tracé de l'historique de la profondeur mesurée, modes NAV, DBS, HISTORY, OS DATA,
+    portée, gain, AUTO, palettes, tirant (DRAFT), alarmes de petits fonds et de fond perdu (MUTE ALARM) ;
+  - **afficheur à distance RD-50** : jusqu'à cinq écrans de une à quatre zones, numériques ou graphiques (vent vrai,
+    théorique ou relatif avec moyenne, cap, barre et ordre de barre, giration, vitesses, fond, position, heure) ;
+    plusieurs exemplaires réglés chacun sur une grandeur ;
+  - **loch Doppler DS-80** : vitesse sur l'eau en chiffres à sept segments, distances totale et du voyage, moyenne,
+    erreur de vitesse (« **.* ») ;
+  - **GPS GP-170** : données de navigation, traceur de la trace, marques, homme à la mer (MOB), curseur ;
+  - **pilote Sperry Marine NAVIPILOT 4000** : cap au bouton rotatif (au degré ou au dixième), préaffichage et
+    ACCEPT, méthode de virage au taux ou au rayon, réglages de gouverne, source du cap, ligne du bas au choix, ALARM /
+    OFF HDG, TAKE OVER ; sélecteur de barre HAND / AUTO ;
+  - **automate de signaux sonores** (à la manière du Zöllner 10+SGA) : règles 34 et 35 présélectionnées, automatique
+    à intervalle réglable, SOS, signal général d'alarme, sifflet tenu ;
+  - **tableau des feux** (à la manière du Glamox / Aqua Signal NL95) : navire vu de dessus, feux au toucher, groupes
+    d'allumage, ALL OFF.
+  Gradation jour, crépuscule, nuit (fonds noirs et caractères rouges ou ambrés de nuit) et luminosité ; alarmes de
+  l'appareil (voyant, buzzer, acquittement partagé par toutes les fenêtres du navire) ; appareil éteint ou hors
+  service : écran noir (interrupteur branché sur l'afficheur de l'instrument). Ce que Pytheas ne simule pas n'apparaît
+  pas ; liste dans la note du jalon.
+- **Intégration** : chaque appareil est un onglet (rôle de fenêtre `fa170`, `fe700`, `rd50`, `ds80`, `gp170`,
+  `navipilot`, `zoellner`, `nl95`) au choix du configurateur et de l'écran d'accueil, à côté des instruments
+  OpenBridge, qui restent ; rôle `mosaique` : les appareils côte à côte sur un écran (pupitre) ; configuration
+  d'exemple `exemple_pupitre_appareils`. Configurations enregistrées inchangées.
+- **Pilote** (serveur) : méthode de virage au rayon (taux = vitesse / rayon), en plus du taux limite ; état et rejeu
+  des sessions antérieures inchangés au bit près.
+- **Protocole 1, ajouts compatibles** : rôles des appareils et `mosaique` ; message `ais` : `destination`, `tirant`,
+  `eta`, `personnes` (message AIS 5 réémis à leur changement) ; message `pilote` et `etat_pilote` : `methode`,
+  `rayon` ; codes d'alarme `sondeur:fond_perdu`, `ais:cpa`, `ais:perdue`, `ais:statut`.
+
 ## 0.19.0 — 03/11/2026 — J11 : Calais schématique, atelier de zones, cartes S-57 au poste instructeur
 
 - **Atelier de zones, première version** : `python -m pytheas.outils.construire_zone --zone calais` construit le

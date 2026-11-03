@@ -70,6 +70,15 @@ Alarme d'écart de cap (les deux lois) : |e| > ecart_alarme (avec une hystérés
 changement de cap (l'écart est pris au cap de référence, pas au cap à suivre : un changement de cap commandé ne
 déclenche pas l'alarme).
 
+Méthode de virage (0.20.0, J11b : NAVIPILOT 4000, zone « méthode de virage » de son écran ; réglage simple et
+réaliste fait ici, demande d'ETDEL) : champ `methode` (METHODES_VIRAGE) ; « taux » (RATE, défaut, seule méthode
+jusqu'à la 0.19.0) : taux visé w = taux_max ; « rayon » (RADIUS) : w = |u| / rayon (giration d'un mobile à vitesse u
+sur un cercle de rayon donné), borné aux bornes du taux limite (TAUX_BORNES). Le générateur de consigne est le même
+(accélération a = w/(2·T)) ; changer de méthode pendant un virage change w dès le pas suivant, sans saut de r_r. Un
+état sans champ `methode` (pilote jamais réglé, session antérieure) suit « taux » au bit près ; `rayon` vaut alors
+RAYON_PILOTE_DEFAUT. La limite de barre (RUD LIM), le gain (RUDDER), la contre-barre (COUNTER RUDDER) et l'écart d'alarme
+(OFF HDG) existaient déjà. Loi 1 : méthode ignorée (taux).
+
 Mesures : le cap de la source en vigueur (cap vrai du gyrocompas, ou cap compas du magnétique), la vitesse de giration
 r et la vitesse longitudinale u, prises à l'état de début de pas, fournies par le monde.
 """
@@ -80,7 +89,10 @@ import math
 from dataclasses import dataclass
 from typing import Any, Mapping
 
-from pytheas.commun.protocole import MODE_PILOTE_CAP, MODE_PILOTE_MANUEL, MODES_PILOTE, ErreurProtocole, angle_0_2pi
+from pytheas.commun.protocole import (
+    METHODE_RAYON, METHODE_TAUX, METHODES_VIRAGE, MODE_PILOTE_CAP, MODE_PILOTE_MANUEL, MODES_PILOTE, RAYON_PILOTE_DEFAUT,
+    RAYON_PILOTE_MAX, RAYON_PILOTE_MIN, ErreurProtocole, angle_0_2pi,
+)
 
 DEGRE = math.pi / 180.0
 PAR_MINUTE = 1.0 / 60.0                       # (°/min → °/s)
@@ -140,10 +152,11 @@ CONTRE_BARRE_BORNES = (0.0, 10.0)
 LIMITE_MIN = 1.0 * DEGRE
 TAUX_BORNES = (1.0 * DEGRE * PAR_MINUTE, 300.0 * DEGRE * PAR_MINUTE)
 ECART_ALARME_BORNES = (1.0 * DEGRE, 90.0 * DEGRE)
+RAYON_BORNES = (RAYON_PILOTE_MIN, RAYON_PILOTE_MAX)    # m (protocole, 0.20.0)
 # Champs publics (etat_pilote, accuse.pilote) ; les autres sont internes (loi, générateur de consigne, intégrale).
 CHAMPS_PUBLICS = ("mode", "cap", "gain", "contre_barre", "limite", "taux_max", "ecart_alarme", "alarme", "virage",
-                  "source")
-REGLAGES = ("gain", "contre_barre", "limite", "taux_max", "ecart_alarme")
+                  "source", "methode", "rayon")
+REGLAGES = ("gain", "contre_barre", "limite", "taux_max", "ecart_alarme", "methode", "rayon")
 
 
 @dataclass(frozen=True)
@@ -186,6 +199,24 @@ def source(pilote: Mapping[str, Any]) -> str:
     return str(pilote.get("source", SOURCE_DEFAUT))
 
 
+def methode(pilote: Mapping[str, Any]) -> str:
+    """0.20.0 : méthode de virage d'un état de pilote (sans champ « methode » : « taux »)."""
+    return str(pilote.get("methode", METHODE_TAUX))
+
+
+def rayon(pilote: Mapping[str, Any]) -> float:
+    """0.20.0 : rayon des virages en méthode « rayon » (m ; sans champ « rayon » : RAYON_PILOTE_DEFAUT)."""
+    return float(pilote.get("rayon", RAYON_PILOTE_DEFAUT))
+
+
+def taux_vise(pilote: Mapping[str, Any], u: float) -> float:
+    """0.20.0 : taux de giration visé par le générateur de consigne (rad/s) : taux_max en méthode « taux » ; |u| /
+    rayon en méthode « rayon », borné à TAUX_BORNES."""
+    if methode(pilote) == METHODE_RAYON:
+        return min(max(abs(float(u)) / rayon(pilote), TAUX_BORNES[0]), TAUX_BORNES[1])
+    return pilote["taux_max"]
+
+
 def taux_defaut(parametres: ParametresPilote) -> float:
     """Taux de giration limite par défaut (rad/s) du navire : TAUX_REFERENCE_DEFAUT, réduit en LONGUEUR_REFERENCE / L
     au-delà de LONGUEUR_REFERENCE (en-tête des réglages)."""
@@ -226,6 +257,13 @@ def borner_reglage(reglage: Mapping[str, Any], parametres: ParametresPilote) -> 
             if valeur not in MODES_PILOTE:
                 raise ErreurProtocole(f"pilote : mode « {str(valeur)[:40]} » inconnu ({', '.join(MODES_PILOTE)})")
             retenu[cle] = valeur
+        elif cle == "methode":
+            if valeur not in METHODES_VIRAGE:
+                raise ErreurProtocole(f"pilote : méthode de virage « {str(valeur)[:40]} » inconnue "
+                                      f"({', '.join(METHODES_VIRAGE)})")
+            retenu[cle] = valeur
+        elif cle == "rayon":
+            retenu[cle] = _borner(valeur, RAYON_BORNES)
         elif cle == "source":
             if valeur not in SOURCES_CAP:
                 raise ErreurProtocole(f"pilote : source « {str(valeur)[:40]} » inconnue ({', '.join(SOURCES_CAP)})")
@@ -290,12 +328,12 @@ def regler(pilote: Mapping[str, Any], reglage: Mapping[str, Any], mesures: Mesur
 
 def _recaler(pilote: dict[str, Any], mesures: Mesures) -> None:
     """Consigne recalée sur le navire : cap de référence = cap mesuré ; taux de référence = taux mesuré borné à
-    ±taux_max (loi 2) ou nul (loi 1)."""
+    ±taux visé (loi 2 : taux_max, ou |u|/rayon en méthode « rayon ») ou nul (loi 1)."""
     pilote["ref"] = float(mesures.cap)
     if loi(pilote) == LOI_0151:
         pilote["r_ref"] = 0.0
     else:
-        w = pilote["taux_max"]
+        w = taux_vise(pilote, mesures.u)
         pilote["r_ref"] = min(max(float(mesures.r), -w), w) + 0.0
 
 
@@ -341,7 +379,7 @@ def pas_pilote(pilote: Mapping[str, Any], parametres: ParametresPilote, mesures:
     T = temps_caracteristique(parametres, mesures.u, LOI_0160)
     # Générateur de consigne (changement de cap au plus court, taux et accélération limités, parti du navire).
     if pilote["virage"]:
-        w = pilote["taux_max"]
+        w = taux_vise(pilote, mesures.u)
         a = w / (FACTEUR_ACCELERATION * T)
         ref, reste, r_ref = pilote["ref"], pilote["reste"], pilote["r_ref"]
         # Navire en avance sur la consigne vers le cap à suivre (sans l'avoir atteint) : la consigne repart du navire,
@@ -446,6 +484,13 @@ def etat_public(pilote: Mapping[str, Any]) -> dict[str, Any]:
     arrondi ; source « gyro » pour un état sans source (0.15.x)."""
     public: dict[str, Any] = {}
     for cle in CHAMPS_PUBLICS:
-        valeur = source(pilote) if cle == "source" else pilote[cle]
+        if cle == "source":
+            valeur = source(pilote)
+        elif cle == "methode":
+            valeur = methode(pilote)
+        elif cle == "rayon":
+            valeur = rayon(pilote)
+        else:
+            valeur = pilote[cle]
         public[cle] = valeur if isinstance(valeur, (str, bool)) else float(valeur) + 0.0
     return public

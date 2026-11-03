@@ -10,7 +10,9 @@
       "ecart_alarme": 0.174533,
       "gain": 1.5,
       "limite": 0.349066,
+      "methode": "taux",
       "mode": "manuel",
+      "rayon": 926.0,
       "source": "gyro",
       "taux_max": 0.005454,
       "virage": false

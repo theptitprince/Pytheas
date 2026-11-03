@@ -10,8 +10,12 @@
         "gps"
       ],
       "ais": {
+        "destination": "",
         "en_service": true,
-        "statut": 5.0
+        "eta": "",
+        "personnes": 0.0,
+        "statut": 5.0,
+        "tirant": 0.0
       },
       "alarmes_machine": [],
       "alertes": [],

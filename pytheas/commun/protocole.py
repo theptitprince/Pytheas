@@ -251,6 +251,15 @@ FENETRES_INSTRUMENTS = (INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_MAGNETIQUE, 
 # (ITU-R M.1371-5, message 1 : 15 = non défini).
 SOURCES_CAP = ("gyro", "magnetique")
 STATUT_AIS_MAX = 15
+# 0.20.0 (J11b, données de voyage du transpondeur, réglées au moniteur FA-170 ; ITU-R M.1371-5, message 5) :
+# destination (au plus DESTINATION_AIS_MAX caractères de la table AIS à 6 bits, majuscules), tirant d'eau (m, 0 : non
+# disponible, au plus TIRANT_AIS_MAX), heure d'arrivée prévue en UTC (« MMJJhhmm » : mois 0 à 12, jour 0 à 31, heure
+# 0 à 24, minute 0 à 60, les valeurs 0, 0, 24, 60 valant « non disponible » ; "" : non disponible), personnes à bord
+# (0 : non disponible, au plus PERSONNES_AIS_MAX ; ITU-R M.1371-5, message 8, IMO 289 : gardé par le serveur, non émis).
+DESTINATION_AIS_MAX = 20
+TIRANT_AIS_MAX = 25.5
+PERSONNES_AIS_MAX = 8191
+TABLE_AIS_6BITS = "@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_ !\"#$%&'()*+,-./0123456789:;<=>?"
 # 0.17.0 (J9b, demande d'ETDEL : « je ne vois pas pourquoi le conning oblige à avoir tous les onglets ») : chaque onglet
 # est un rôle, regroupable librement : conduite (instruments de conduite et commandes : elle conduit), mouillage et
 # amarrage (à venir) ; conning reste le conning complet (tous les onglets). Écran en configuration (affiche son grand
@@ -259,30 +268,49 @@ FENETRE_CONDUITE = "conduite"
 FENETRE_MOUILLAGE = "mouillage"
 FENETRE_AMARRAGE = "amarrage"
 FENETRE_ECRAN = "ecran"
+# 0.20.0 (J11b, demande d'ETDEL du 02/11/2026) : appareils de passerelle à l'image des appareils réels (aspect et menus
+# simplifiés d'après les notices publiques, sans logo) ; chacun est un rôle de fenêtre (onglet), regroupable avec les
+# autres onglets, à côté des instruments OpenBridge qui restent : AIS (FA-170), sondeur (FE-700), afficheur à distance
+# (RD-50 : vent, cap, barre, giration, vitesse, fond), loch Doppler (DS-80), GPS (GP-170), pilote (NAVIPILOT 4000),
+# automate de signaux sonores (Zöllner), tableau des feux (façon NL95). Droits : ceux de l'organe qu'ils commandent
+# (pilote, signaux, feux). « mosaique » : les onglets de la fenêtre côte à côte sur un écran (pupitre d'appareils), sans
+# barre d'onglets ; aucun droit propre.
+APPAREIL_FA170 = "fa170"
+APPAREIL_FE700 = "fe700"
+APPAREIL_RD50 = "rd50"
+APPAREIL_DS80 = "ds80"
+APPAREIL_GP170 = "gp170"
+APPAREIL_NAVIPILOT = "navipilot"
+APPAREIL_ZOELLNER = "zoellner"
+APPAREIL_NL95 = "nl95"
+APPAREILS = (APPAREIL_FA170, APPAREIL_FE700, APPAREIL_RD50, APPAREIL_DS80, APPAREIL_GP170, APPAREIL_NAVIPILOT,
+             APPAREIL_ZOELLNER, APPAREIL_NL95)
+FENETRE_MOSAIQUE = "mosaique"
 FENETRES = (FENETRE_TOUT_EN_UN, "ecdis", FENETRE_CONNING, FENETRE_VUE3D, "radar", FENETRE_SONDEUR, FENETRE_FEUX,
             FENETRE_SIGNAUX, FENETRE_VUE, FENETRE_PILOTE, FENETRE_VUE_CONNING, *FENETRES_INSTRUMENTS,
-            FENETRE_CONDUITE, FENETRE_MOUILLAGE, FENETRE_AMARRAGE, FENETRE_ECRAN)
+            FENETRE_CONDUITE, FENETRE_MOUILLAGE, FENETRE_AMARRAGE, FENETRE_ECRAN, *APPAREILS, FENETRE_MOSAIQUE)
 FENETRE_DEFAUT = FENETRE_TOUT_EN_UN
 FENETRES_ONGLETS = (FENETRE_CONNING, FENETRE_SONDEUR, FENETRE_FEUX, FENETRE_SIGNAUX, FENETRE_VUE, FENETRE_PILOTE,
-                    *FENETRES_INSTRUMENTS, FENETRE_CONDUITE, FENETRE_MOUILLAGE, FENETRE_AMARRAGE)
+                    *FENETRES_INSTRUMENTS, FENETRE_CONDUITE, FENETRE_MOUILLAGE, FENETRE_AMARRAGE, *APPAREILS,
+                    FENETRE_MOSAIQUE)
 SEPARATEUR_FENETRES = ","
 # 0.13.2 (décision d'ETDEL) : seules ces fenêtres donnent des ordres ; les autres (vue 3D, ECDIS, radar, sondeur) ne
 # font qu'afficher. Une fenêtre tout-en-un suit seule son navire (exclusive). 0.16.0 : vue_conning aussi ; un seul
 # poste aux commandes par navire (message commande), les autres fenêtres de conduite sont spectatrices.
 FENETRES_CONDUITE = (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING, FENETRE_CONDUITE)
 # J7 : fenêtres admises pour chaque organe (le serveur refuse les autres : erreur).
-FENETRES_FEUX = (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_FEUX, FENETRE_VUE_CONNING)
-FENETRES_SIGNAUX = (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_SIGNAUX, FENETRE_VUE_CONNING)
+FENETRES_FEUX = (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_FEUX, FENETRE_VUE_CONNING, APPAREIL_NL95)
+FENETRES_SIGNAUX = (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_SIGNAUX, FENETRE_VUE_CONNING, APPAREIL_ZOELLNER)
 # 0.15.1 (demande d'ETDEL : l'arc de l'onglet Vue suit la vue) : la fenêtre vue 3D publie son point de vue changé à son
 # clavier ou à sa souris (message vue ; relayé aux seules fenêtres du navire qui ne sont pas des vues 3D).
 FENETRES_VUE = (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE, FENETRE_VUE3D, FENETRE_VUE_CONNING)
 # 0.15.1 : marques de jour (mêmes fenêtres que les feux) ; pilote automatique (organe de conduite : tout-en-un, conning
 # et fenêtre pilote).
 FENETRES_MARQUES = FENETRES_FEUX
-FENETRES_PILOTE = (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_PILOTE, FENETRE_VUE_CONNING)
+FENETRES_PILOTE = (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_PILOTE, FENETRE_VUE_CONNING, APPAREIL_NAVIPILOT)
 # 0.16.0 : fenêtres qui peuvent prendre la commande du navire (message commande) : celles qui conduisent et la fenêtre
-# du pilote automatique (le pilote est un organe de conduite).
-FENETRES_COMMANDE = (*FENETRES_CONDUITE, FENETRE_PILOTE)
+# du pilote automatique (le pilote est un organe de conduite ; 0.20.0 : NAVIPILOT 4000, touche TAKE OVER).
+FENETRES_COMMANDE = (*FENETRES_CONDUITE, FENETRE_PILOTE, APPAREIL_NAVIPILOT)
 # 0.16.0 : flux UDP selon le rôle de la fenêtre : vérité (etat) au poste instructeur et à la tout-en-un (outil
 # d'essai) ; monde aux fenêtres de vue ; instruments (et NMEA) aux autres fenêtres de cabine, et à vue_conning.
 FENETRES_VERITE = (FENETRE_TOUT_EN_UN,)
@@ -292,13 +320,22 @@ FENETRES_MONDE = (FENETRE_VUE3D, FENETRE_VUE_CONNING)
 # (cause du navire figé), affichés par l'onglet Conduite ; « sondeur » (seuil du sondeur, réglé dans la fenêtre :
 # « sondeur:seuil ») ; « pilote » (écart de cap : « pilote:ecart_cap »). Fenêtres admises à acquitter, par genre : celles
 # qui affichent l'alarme. Au plus ACQUITTEMENTS_MAX alarmes acquittées par navire (les codes connus sont bien moins).
+# 0.20.0 (J11b) : le sondeur FE-700 affiche les alarmes du sondeur (petits fonds « sondeur:seuil », fond perdu
+# « sondeur:fond_perdu ») ; genre « ais » : alarmes calculées par le moniteur AIS FA-170 sur les messages reçus
+# (collision par CPA et TCPA : « ais:cpa » ; cible perdue : « ais:perdue » ; état de navigation incohérent avec la
+# vitesse : « ais:statut »).
 FENETRES_ALARMES = {
     "alerte": FENETRES_CONDUITE, "machine": FENETRES_CONDUITE, "fige": FENETRES_CONDUITE,
-    "sondeur": (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_SONDEUR, FENETRE_VUE_CONNING),
+    "sondeur": (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_SONDEUR, FENETRE_VUE_CONNING, APPAREIL_FE700),
     "pilote": FENETRES_PILOTE,
+    "ais": (APPAREIL_FA170,),
 }
 ALARME_SONDEUR = "sondeur:seuil"
 ALARME_PILOTE = "pilote:ecart_cap"
+ALARME_FOND_PERDU = "sondeur:fond_perdu"
+ALARME_AIS_CPA = "ais:cpa"
+ALARME_AIS_PERDUE = "ais:perdue"
+ALARME_AIS_STATUT = "ais:statut"
 ALARME_NOM_MAX = 48
 ACQUITTEMENTS_MAX = 32
 # 0.15.1 : marques de jour (RIPAM, annexe I § 6 ; etat.navires[].marques) : de 1 à MARQUES_MAX lettres, de haut en bas,
@@ -311,6 +348,16 @@ MARQUES_MAX = 4
 MODE_PILOTE_MANUEL = "manuel"
 MODE_PILOTE_CAP = "cap"
 MODES_PILOTE = (MODE_PILOTE_MANUEL, MODE_PILOTE_CAP)
+# 0.20.0 (J11b, NAVIPILOT 4000 : méthode de virage du mode cap, réglage simple et réaliste fait par le serveur) :
+# « taux » (RATE : taux de giration limite taux_max, comme avant) ou « rayon » (RADIUS : taux = vitesse longitudinale /
+# rayon, borné aux bornes du taux limite) ; rayon par défaut et bornes (m ; ESTIME, ordre de grandeur des rayons de
+# giration d'un ferry en route : 0,5 mille par défaut, de 0,05 à 10 milles).
+METHODE_TAUX = "taux"
+METHODE_RAYON = "rayon"
+METHODES_VIRAGE = (METHODE_TAUX, METHODE_RAYON)
+RAYON_PILOTE_DEFAUT = 926.0
+RAYON_PILOTE_MIN = 92.6
+RAYON_PILOTE_MAX = 18520.0
 # J7 : actions d'un signal sonore (message signal) : un motif (durées alternées son, silence, son… en s) ; sifflet
 # tenu (debut, puis fin au relâchement). Bornes d'interface : MOTIF_SIGNAL_MAX durées au plus, chacune dans
 # ]0, DUREE_SIGNAL_MAX] s ; un sifflet tenu se coupe de lui-même après SIFFLET_TENU_MAX s sans fin (fenêtre perdue).
@@ -1049,9 +1096,14 @@ _PILOTE = _objet({
     "virage": (_booleen, False),
     # 0.16.0 : source du cap tenu (SOURCES_CAP).
     "source": (_chaine, SOURCES_CAP[0]),
+    # 0.20.0 : méthode de virage (METHODES_VIRAGE) et rayon des virages en méthode « rayon » (m).
+    "methode": (_chaine, METHODE_TAUX),
+    "rayon": (_nombre_positif, RAYON_PILOTE_DEFAUT),
 })
-# Réglages d'un message pilote de la cabine (null ou absent : inchangé). 0.16.0 : source (chaîne).
-CHAMPS_PILOTE = ("mode", "cap", "gain", "contre_barre", "limite", "taux_max", "ecart_alarme", "source")
+# Réglages d'un message pilote de la cabine (null ou absent : inchangé). 0.16.0 : source (chaîne). 0.20.0 : methode
+# (chaîne), rayon (nombre).
+CHAMPS_PILOTE = ("mode", "cap", "gain", "contre_barre", "limite", "taux_max", "ecart_alarme", "source", "methode",
+                 "rayon")
 
 # J6a : préparation de l'exercice (salle.preparation, message preparation de l'instructeur).
 _CHAINE_OU_NULL = _ou_null(_chaine)
@@ -1307,7 +1359,11 @@ _SCHEMA_NAVIRE_INSTRUMENTS = {
     **{cle: _SCHEMA_NAVIRE_ETAT[cle] for cle in CHAMPS_ETAT_COMMANDES},
     "instruments": (_tableau(_chaine), list(INSTRUMENTS)),
     "afficheurs_eteints": (_tableau(_chaine), []),
-    "ais": (_objet({"en_service": (_booleen, True), "statut": (_entier, 0.0)}), {"en_service": True, "statut": 0.0}),
+    "ais": (_objet({"en_service": (_booleen, True), "statut": (_entier, 0.0),
+                    # 0.20.0 (J11b) : données de voyage (défauts : non disponibles).
+                    "destination": (_chaine, ""), "tirant": (_nombre_non_negatif, 0.0), "eta": (_chaine, ""),
+                    "personnes": (_entier, 0.0)}),
+            {"en_service": True, "statut": 0.0, "destination": "", "tirant": 0.0, "eta": "", "personnes": 0.0}),
     "commande": (_chaine, ""),
 }
 _ECLAIRAGE_FLUX = _objet({"decalage": (_nombre, 0.0), "transition": (_nombre_non_negatif, TRANSITION_ECLAIRAGE_DEFAUT),
@@ -1446,8 +1502,9 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
     # envoyé par le serveur aux fenêtres du navire à chaque changement.
     MARQUES: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "marques": (_marques, _OBLIGATOIRE)}, None),
     PILOTE: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "mode": (_CHAINE_OU_NULL, None),
-              **{cle: (_NOMBRE_OU_NULL, None) for cle in CHAMPS_PILOTE[1:-1]},
-              "source": (_CHAINE_OU_NULL, None)}, _pilote_complet),
+              **{cle: (_NOMBRE_OU_NULL, None) for cle in CHAMPS_PILOTE[1:7]},
+              "source": (_CHAINE_OU_NULL, None), "methode": (_CHAINE_OU_NULL, None),
+              "rayon": (_NOMBRE_OU_NULL, None)}, _pilote_complet),
     # 0.16.0 (J9a) : prise de commande du navire par une fenêtre de conduite ; interrupteur d'un afficheur ; transpondeur
     # AIS (en service, statut de navigation, au moins l'un) ; heure d'éclairage de l'instructeur (date et heure ISO
     # 8601 avec fuseau, null : retour à l'heure de l'exercice ; transition en s).
@@ -1455,7 +1512,11 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
     AFFICHEUR: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "instrument": (_chaine, _OBLIGATOIRE),
                  "marche": (_booleen, _OBLIGATOIRE)}, None),
     AIS: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "en_service": (_ou_null(_booleen), None),
-           "statut": (_ou_null(_entier), None)}, _au_moins_un("en_service", "statut")),
+           "statut": (_ou_null(_entier), None),
+           # 0.20.0 (J11b) : données de voyage (null : inchangées), bornées par le serveur.
+           "destination": (_CHAINE_OU_NULL, None), "tirant": (_NOMBRE_OU_NULL, None),
+           "eta": (_CHAINE_OU_NULL, None), "personnes": (_ou_null(_entier), None)},
+          _au_moins_un("en_service", "statut", "destination", "tirant", "eta", "personnes")),
     ECLAIRAGE: ({"id": _ID, "heure": (_CHAINE_OU_NULL, None),
                  "transition": (_nombre_non_negatif, TRANSITION_ECLAIRAGE_DEFAUT)}, None),
     ETAT_PILOTE: ({"navire": (_chaine_non_vide, _OBLIGATOIRE), "pilote": (_PILOTE, _OBLIGATOIRE)}, None),
@@ -1726,6 +1787,41 @@ def lire_abonnement(message: Mapping[str, Any]) -> str:
     if message.get("type") != ABONNEMENT or not isinstance(session, str):
         raise ErreurProtocole("abonnement attendu, avec son jeton « session »")
     return session
+
+
+def lire_voyage_ais(lu: Mapping[str, Any]) -> dict[str, Any]:
+    """0.20.0 (J11b) : données de voyage d'un message ais lu (`lire_client`), vérifiées (ErreurProtocole) : destination
+    d'au plus DESTINATION_AIS_MAX caractères de TABLE_AIS_6BITS (sans « @ », blancs de fin retirés), tirant de 0 à
+    TIRANT_AIS_MAX m arrondi au décimètre (champ du message 5), eta « MMJJhhmm » (mois 0 à 12, jour 0 à 31, heure 0 à 24,
+    minute 0 à 60) ou "", personnes de 0 à PERSONNES_AIS_MAX. Rend les champs donnés (les autres absents)."""
+    voyage: dict[str, Any] = {}
+    destination = lu.get("destination")
+    if destination is not None:
+        texte = str(destination).rstrip()
+        if len(texte) > DESTINATION_AIS_MAX or any(c not in TABLE_AIS_6BITS or c == "@" for c in texte):
+            raise ErreurProtocole(f"ais : destination « {_abreger(texte)} » : au plus {DESTINATION_AIS_MAX} caractères "
+                                  "AIS (majuscules, chiffres, ponctuation)")
+        voyage["destination"] = texte
+    tirant = lu.get("tirant")
+    if tirant is not None:
+        if not 0.0 <= float(tirant) <= TIRANT_AIS_MAX:
+            raise ErreurProtocole(f"ais : tirant d'eau {float(tirant):g} m hors de 0 à {TIRANT_AIS_MAX:g} m")
+        voyage["tirant"] = round(float(tirant) * 10.0) / 10.0
+    eta = lu.get("eta")
+    if eta is not None:
+        texte = str(eta)
+        if texte and not (len(texte) == 8 and texte.isascii() and texte.isdigit()
+                          and int(texte[0:2]) <= 12 and int(texte[2:4]) <= 31 and int(texte[4:6]) <= 24
+                          and int(texte[6:8]) <= 60):
+            raise ErreurProtocole(f"ais : heure d'arrivée « {_abreger(texte)} » : « MMJJhhmm » attendu (mois ≤ 12, "
+                                  "jour ≤ 31, heure ≤ 24, minute ≤ 60) ou vide")
+        voyage["eta"] = texte
+    personnes = lu.get("personnes")
+    if personnes is not None:
+        if not 0 <= personnes <= PERSONNES_AIS_MAX:
+            raise ErreurProtocole(f"ais : personnes à bord {personnes:g} hors de 0 à {PERSONNES_AIS_MAX}")
+        voyage["personnes"] = int(personnes)
+    return voyage
 
 
 def roles_fenetre(fenetre: str) -> tuple[str, ...]:

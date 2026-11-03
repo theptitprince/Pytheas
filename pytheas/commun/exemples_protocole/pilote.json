@@ -8,8 +8,10 @@
     "gain": null,
     "id": 43.0,
     "limite": null,
+    "methode": null,
     "mode": "cap",
     "navire": "eflexer",
+    "rayon": null,
     "source": null,
     "taux_max": null,
     "type": "pilote"
