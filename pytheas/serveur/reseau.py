@@ -167,12 +167,15 @@ J9b (0.17.0) :
 from __future__ import annotations
 
 import asyncio
+import base64
+import hashlib
 import math
 import secrets
 import socket
 import time
 from datetime import timedelta
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Iterable, Mapping
 
 import pytheas
@@ -190,6 +193,7 @@ from pytheas.commun.protocole import (
     ACTION_DECLENCHER, AFFICHEUR, AIS, COMMANDE, ECLAIRAGE, FENETRES_COMMANDE, FENETRES_MONDE, FENETRES_VERITE,
     INSTRUMENTS, STATUT_AIS_MAX, TRANSITION_ECLAIRAGE_MAX,
     ACTIONS_CONFIGURATEUR, CONFIGURATEUR, ECRAN, FENETRE_ECRAN, MODE_SIMULATION,
+    FICHIER, FICHIER_MORCEAU, TAILLE_MORCEAU,
     ErreurProtocole, angle_0_2pi, borner_environnement, decoder, encoder_datagramme, encoder_ligne, erreur, est_nombre,
     fenetre_admise, lire_abonnement, lire_bonjour_complet, lire_client, lire_environnement, lire_id, lire_ordres,
     lire_simulation, message_reglages, motif_fenetre, refus, roles_fenetre,
@@ -915,6 +919,8 @@ class ServeurReseau:
                 return await self._ecran(session, message, id_message)
             if type_message == CONFIGURATEUR:
                 return await self._configurateur(session, message, id_message)
+            if type_message == FICHIER:                   # 0.19.0
+                return await self._fichier(session, message, id_message)
             if type_message in (PREPARATION, EXERCICE, LIBERER, SCENARIO, DEPLACER, PNJ, ROUTE):
                 return await self._direction(session, type_message, message, id_message)
             if type_message == BONJOUR:
@@ -1420,6 +1426,31 @@ class ServeurReseau:
                 await self._envoyer(session.ecrivain, ligne)
             except (_ClientAbandonne, OSError, RuntimeError):
                 pass       # sa tâche s'en apercevra à la lecture suivante
+
+    async def _fichier(self, session: _Session, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:
+        """0.19.0 (J11) : fichier publié du paquet de la zone servie (zone.paquet.fichiers), envoyé en morceaux de
+        TAILLE_MORCEAU octets codés en base64 (fichier_morceau), puis accusé. Tout autre chemin est refusé."""
+        lu = lire_client(message, FICHIER)
+        zone = self.exercice.zone
+        publies = {f["chemin"]: f for f in ((zone.paquet or {}).get("fichiers", []))}
+        publie = publies.get(lu["chemin"])
+        if publie is None:
+            raise ErreurProtocole(f"fichier : « {_abreger(lu['chemin'])} » n'est pas un fichier publié de la zone")
+        chemin = Path(zone.paquet["dossier"]) / publie["chemin"]
+        try:
+            octets = await asyncio.get_running_loop().run_in_executor(None, chemin.read_bytes)
+        except OSError as panne:
+            raise ErreurProtocole(f"fichier : « {publie['chemin']} » illisible sur le serveur") from panne
+        empreinte = hashlib.sha256(octets).hexdigest()
+        nombre = max(1, -(-len(octets) // TAILLE_MORCEAU))
+        for rang in range(nombre):
+            morceau = octets[rang * TAILLE_MORCEAU:(rang + 1) * TAILLE_MORCEAU]
+            ligne = encoder_ligne({"type": FICHIER_MORCEAU, "id": id_message, "chemin": publie["chemin"],
+                                   "rang": rang, "nombre": nombre, "taille": len(octets), "sha256": empreinte,
+                                   "donnees": base64.b64encode(morceau).decode("ascii")})
+            await self._envoyer(session.ecrivain, ligne)
+        self._journal(f"{session.nom} : fichier {publie['chemin']} envoyé ({len(octets)} octets, {nombre} morceaux)")
+        return {"type": ACCUSE, "id": id_message}
 
     def _arret_serveur(self, session: _Session, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:
         """0.13.2 : le poste instructeur demande l'arrêt du serveur ; accusé, puis arrêt (chaque client reçoit fin)."""

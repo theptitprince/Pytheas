@@ -1,0 +1,5 @@
+{
+  "description": "0.19.0 (J11) : SHA-256 de 64 caractères hexadécimaux",
+  "trame": "{\"type\":\"fichier_morceau\",\"chemin\":\"a.json\",\"rang\":0,\"nombre\":1,\"taille\":3,\"sha256\":\"abc\",\"donnees\":\"YWJj\"}",
+  "motif": "SHA-256 de 64 caractères hexadécimaux"
+}

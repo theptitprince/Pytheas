@@ -30,3 +30,8 @@ DOSSIER_SCENARIOS_ENREGISTRES = "scenarios"
 # 0.17.0 (J9b) : écrans des cabines, dispositions et configurations enregistrées par le configurateur du poste
 # instructeur (pytheas.serveur.cabines).
 DOSSIER_CABINES = "cabines"
+# J11 (0.19.0) : données brutes téléchargées par source (extraits figés, chacun avec son source.toml), hors git (§ 7.1),
+# et dossier de cartes : cellules ENC S-57 ouvertes posées par l'utilisateur, converties pour le poste instructeur par
+# l'atelier de zones (python -m pytheas.outils.construire_zone).
+DOSSIER_TELECHARGEMENTS: Path = RACINE / "donnees" / "telechargements"
+DOSSIER_CARTES: Path = RACINE / "donnees" / "cartes"

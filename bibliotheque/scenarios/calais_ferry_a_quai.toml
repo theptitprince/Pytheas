@@ -1,0 +1,35 @@
+# ETDEL © 2026 — scénario d'exemple (J11) : ferry classe E-Flexer à quai au poste 10 de Calais, prêt à appareiller
+# Format : pytheas/commun/bibliotheque.py (scenario.toml, version 1). Positions WGS84 en degrés décimaux.
+
+[identite]
+nom = "Calais — E-Flexer au poste 10, prêt à appareiller"
+format = 1
+description = "Ferry classe E-Flexer (estimé) stoppé au poste 10 du nouveau bassin (Calais Port 2015), le long des ducs-d'Albe, arrière à la passerelle, avant vers la sortie du bassin, pas nul, propulseurs d'étrave hors service (mis en service par la cabine en mode manœuvre). Marée fixe au niveau moyen de Calais. Calais schématique : ne pas utiliser pour la navigation."
+
+[simulation]
+zone = "calais"
+graine = 20261104
+acceleration = 1.0
+pause = false
+debut = "2026-11-03T17:30:00Z"
+
+[environnement]
+vent_noeuds = 15.0
+vent_direction_deg = 225.0
+visibilite_milles = 6.0
+
+[[navires]]
+nom = "propre"
+modele = "ferry_eflexer"
+joue = true
+# Poste 10 d'après l'extrait OpenSeaMap du 03/11/2026 (nœud du poste, passerelle à véhicules du poste 10 et rangée de
+# neuf ducs-d'Albe d'axe 101,2° grille) : axe du navire parallèle aux ducs-d'Albe, à B/2 + 1 m au Nord de leur
+# alignement + 2 m, arrière 12 m à l'Ouest de la passerelle (e = 2 203 m), milieu en n = −2 319 m, e = 2 107 m dans le plan
+# de la zone ; cap vrai 281,2° (avant vers la sortie du bassin). ESTIME, placement d'exemple : sens d'accostage et
+# distance à la passerelle à confirmer par ETDEL (question en attente).
+lat = 50.9766551
+lon = 1.8699998
+cap_vrai_deg = 281.2
+vitesse_noeuds = 0.0
+barre_deg = 0.0
+pas = { babord = 0.0, tribord = 0.0 }

@@ -1,0 +1,5 @@
+{
+  "description": "0.19.0 (J11) : rang < nombre",
+  "trame": "{\"type\":\"fichier_morceau\",\"chemin\":\"a.json\",\"rang\":1,\"nombre\":1,\"taille\":3,\"sha256\":\"5f5fc9e6c056ba8f68b873f93d3fa8255df26941014f427135348935083b1959\",\"donnees\":\"YWJj\"}",
+  "motif": "rang < nombre"
+}

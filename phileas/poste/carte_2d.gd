@@ -61,6 +61,12 @@
 # TRAIT_FORT, TRAIT_CHOISI pour l'élément choisi ; traits horizontaux et verticaux d'un pixel (quadrillage, bord de
 # l'emprise, échelle, cadres) calés au milieu des pixels (_net), nets ; pointes de flèche et aplats bordés d'un trait
 # fin antialiasé de leur couleur. Même carte en cabine : le navire propre garde TRAIT_FORT (contour et vecteur).
+# 0.19.0 (J11) : terres à trous (bassins enclos) : triangles reçus de la carte complète du paquet de la zone (sinon
+# triangulation du contour), contours des trous tracés ; fond externe (regler_fond_externe : carte marine S-57 du poste
+# instructeur, instructeur/carte_marine/) : couche sous le fond ; quand elle est active (fond_externe_actif), le fond
+# ne dessine plus l'eau, la bathymétrie, le quadrillage, les terres, le décor ni les balises (la carte S-57 les porte),
+# seulement l'échelle graphique et la flèche du Nord ; les noms des navires ont alors un fond d'étiquette, et la couleur
+# des autres navires se règle (couleur_autres_navires : foncée sur la palette de jour).
 class_name Carte2D
 extends Control
 
@@ -150,6 +156,20 @@ var glisser_gauche := false
 var navire_choisi := "":
 	set(valeur):
 		navire_choisi = valeur
+		_dessus.queue_redraw()
+## 0.19.0 : couche de fond externe (carte marine S-57), active ou non.
+var fond_externe: Control = null
+var fond_externe_actif := false:
+	set(valeur):
+		if valeur == fond_externe_actif:
+			return
+		fond_externe_actif = valeur
+		_fond.queue_redraw()
+		_dessus.queue_redraw()
+## 0.19.0 : couleur des autres navires (instructeur : foncée sur la carte S-57 de jour).
+var couleur_autres_navires := Habillage.AUTRE_NAVIRE:
+	set(valeur):
+		couleur_autres_navires = valeur
 		_dessus.queue_redraw()
 ## 0.18.0 : appelé avec chaque événement de souris avant la carte (poste instructeur : éditeur de route) ; s'il rend
 ## vrai, l'événement est pris et la carte ne le traite pas. Non valide (défaut) : la carte traite tout.
@@ -406,6 +426,20 @@ func ecran_depuis_plan(n: float, e: float) -> Vector2:
 	return _vue() * Repere.point_carte(n, e)
 
 
+## 0.19.0 : échelle de la vue (px par m).
+func echelle_px_par_m() -> float:
+	return _echelle
+
+
+## 0.19.0 : couche de fond externe (carte marine S-57 du poste instructeur), sous le fond de la carte.
+func regler_fond_externe(couche: Control) -> void:
+	fond_externe = couche
+	couche.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(couche)
+	couche.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	move_child(couche, 0)
+
+
 ## 0.18.0 : couche dessinée par le poste (plein cadre, souris ignorée), entre le fond et le dessus : sous les navires,
 ## au-dessus des terres et des balises.
 func ajouter_couche(couche: Control) -> void:
@@ -596,6 +630,21 @@ func _preparer_zone() -> void:
 		var contour := PackedVector2Array()
 		for i in terre.n.size():
 			contour.append(Repere.point_carte(terre.n[i], terre.e[i]))
+		if not terre.triangles.is_empty():         # 0.19.0 : terre à trous, triangles de l'atelier de zones
+			var base_trous := sommets.size()
+			sommets.append_array(contour)
+			for k in terre.trous_n.size():
+				var trou := PackedVector2Array()
+				for i in terre.trous_n[k].size():
+					trou.append(Repere.point_carte(terre.trous_n[k][i], terre.trous_e[k][i]))
+				sommets.append_array(trou)
+				trou.append(trou[0])
+				_contours_terres.append(trou)
+			for indice in terre.triangles:
+				indices.append(base_trous + indice)
+			contour.append(contour[0])
+			_contours_terres.append(contour)
+			continue
 		var triangles := Geometry2D.triangulate_polygon(contour)
 		if triangles.is_empty():
 			print("PHILEAS terre « %s » : polygone non triangulable (côtés croisés ?), seul son contour est dessiné"
@@ -648,6 +697,10 @@ func _dessiner_fond() -> void:
 	var c := _fond
 	var ecran := Rect2(Vector2.ZERO, size)
 	var vue := _vue()
+	if fond_externe_actif:                         # 0.19.0 : la carte S-57 porte l'eau, les terres et le balisage
+		_dessiner_echelle(c)
+		_dessiner_nord(c)
+		return
 	if _zone == null:
 		c.draw_rect(ecran, Habillage.EAU)
 		_dessiner_quadrillage(c, vue)
@@ -938,6 +991,17 @@ func _dessiner_nord(c: CanvasItem) -> void:
 		lignes.append("Suivi du navire" if _suivi else "Vue libre")
 	else:
 		lignes.append("Suivi du navire (%s)" % touche_suivi if _suivi else "Vue libre — %s : suivre" % touche_suivi)
+	if fond_externe_actif:                         # 0.19.0 : lisible sur la carte S-57
+		var largeur := 0.0
+		for ligne in lignes:
+			largeur = maxf(largeur, police.get_string_size(ligne, HORIZONTAL_ALIGNMENT_LEFT, -1,
+					Habillage.TAILLE_CARTE).x)
+		c.draw_rect(Rect2(Vector2(14.0, 10.0), Vector2(largeur + 34.0, 15.0 * lignes.size() + 18.0)),
+				Habillage.FOND_ETIQUETTE)
+		c.draw_colored_polygon(PackedVector2Array([pointe, Vector2(19.0, 38.0), Vector2(26.0, 32.0)]),
+				Habillage.TEXTE_CARTE)
+		c.draw_polyline(PackedVector2Array([pointe, Vector2(33.0, 38.0), Vector2(26.0, 32.0), Vector2(19.0, 38.0),
+				pointe]), Habillage.TEXTE_CARTE, TRAIT_FIN, true)
 	for i in lignes.size():
 		c.draw_string(police, Vector2(42.0, 24.0 + i * 15.0), lignes[i], HORIZONTAL_ALIGNMENT_LEFT, -1,
 				Habillage.TAILLE_CARTE, Habillage.TEXTE_CARTE)
@@ -949,7 +1013,7 @@ func _dessiner_dessus() -> void:
 	var c := _dessus
 	var vue := _vue()
 	for autre in _autres:
-		var couleur := Habillage.ALERTE if autre.fige() else Habillage.AUTRE_NAVIRE
+		var couleur := Habillage.ALERTE if autre.fige() else couleur_autres_navires
 		var description_autre := _navires.navire(autre.nom) if _navires != null else null
 		_dessiner_coque(c, vue, description_autre, autre.n, autre.e, autre.cap_grille, couleur, Color(couleur, 0.15))
 		_dessiner_marques(c, vue, autre, description_autre)
@@ -1037,6 +1101,9 @@ func _dessiner_marques(c: CanvasItem, vue: Transform2D, etat: Protocole.EtatNavi
 			texte += " — " + description.titre
 		if etat.fige():
 			texte += "  (FIGÉ : %s)" % etat.fige_cause
+		if fond_externe_actif:                     # 0.19.0 : lisible sur la carte S-57 (jour, crépuscule, nuit)
+			var largeur := police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+			c.draw_rect(Rect2(o + Vector2(11.0, -24.0), Vector2(largeur + 6.0, 18.0)), Habillage.FOND_ETIQUETTE)
 		c.draw_string(police, o + Vector2(14.0, -10.0), texte, HORIZONTAL_ALIGNMENT_LEFT, -1, 13,
 				Habillage.ALERTE if etat.fige() else Habillage.TEXTE_CARTE)
 

@@ -65,7 +65,9 @@
       "n_max": 500.0,
       "n_min": -500.0
     },
+    "maree": 0.0,
     "nom": "bassin",
+    "paquet": null,
     "profondeur": null,
     "synthetique": true,
     "terres": [],

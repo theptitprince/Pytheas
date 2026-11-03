@@ -59,6 +59,7 @@ extends Node
 const Protocole := preload("res://reseau/protocole.gd")
 const Nmea := preload("res://reseau/nmea.gd")
 const Geo := preload("res://socle/geo.gd")
+const PaquetZone := preload("res://reseau/paquet_zone.gd")
 
 ## Changement d'état de la connexion (HORS_LIGNE, CONNEXION, PRESENTATION, ETABLIE) et son motif.
 signal etat_connexion_change(etat: String, message: String)
@@ -82,6 +83,9 @@ signal acquittements_recus(navire: String, acquittements: Dictionary)
 ## des cabines, au poste instructeur (forme canonique du message cabines).
 signal affectation_recue(affectation: Dictionary)
 signal cabines_recues(etat: Dictionary)
+## 0.19.0 (J11) : carte S-57 du paquet de la zone (rendu préparé par l'atelier de zones), au poste qui en veut
+## (cartes_s57_voulues) ; fichier publié et données de rendu (JSON lu).
+signal carte_s57_recue(fichier: Protocole.FichierPaquet, donnees: Dictionary)
 
 ## États de la connexion.
 const HORS_LIGNE := "hors_ligne"       # pas de session : en attente du prochain essai, ou déconnecté
@@ -146,6 +150,10 @@ var annonce_ecran := {}
 ## 0.17.0 : dernière affectation reçue ({} : aucune) ; dernier état des cabines (poste instructeur ; {} : aucun).
 var derniere_affectation := {}
 var cabines := {}
+## 0.19.0 (J11) : vrai au poste instructeur : les cartes S-57 du paquet de la zone sont lues ou demandées.
+var cartes_s57_voulues := false
+## 0.19.0 : fichiers du paquet de la zone (lus sur ce PC ou reçus du serveur).
+var paquet_zone := PaquetZone.new()
 
 ## Compteurs depuis le démarrage (bilan du poste).
 var etats_recus := 0
@@ -863,9 +871,16 @@ func _traiter_ligne(ligne: PackedByteArray) -> void:
 		Protocole.ZONE:
 			var nouvelle_zone := Protocole.lire_zone(message, lecteur)
 			if lecteur.valide():
-				zone = nouvelle_zone
+				# 0.19.0 : carte complète déjà lue pour ce paquet : elle remplace aussitôt le message allégé.
+				var complete := paquet_zone.complete_connue(nouvelle_zone)
+				zone = complete if complete != null else nouvelle_zone
 				zone_recue.emit(zone)
 				_verifier_session()
+				_preparer_paquet(nouvelle_zone)
+		Protocole.FICHIER_MORCEAU:
+			var morceau := Protocole.lire_morceau(message, lecteur)
+			if lecteur.valide():
+				_recevoir_morceau(morceau)
 		Protocole.NAVIRES:
 			var nouveaux_navires := Protocole.lire_navires(message, lecteur)
 			if lecteur.valide():
@@ -948,6 +963,78 @@ func _recevoir_bienvenue(message: Dictionary, lecteur: Protocole.Lecteur) -> voi
 	_envoyer_abonnement()
 	bienvenue_recue.emit(bienvenue)
 	_verifier_session()
+
+
+# --- Paquet de la zone (0.19.0, J11) ----------------------------------------------------------------
+
+## Fichiers publiés du paquet que ce poste veut (carte complète ; cartes S-57 au poste instructeur) : lus sur ce PC
+## s'ils y sont intacts, demandés au serveur sinon ; livrés hors de la lecture du message (call_deferred).
+func _preparer_paquet(z: Protocole.Zone) -> void:
+	if z.paquet == null:
+		return
+	for fichier in z.paquet.fichiers:
+		var voulu := fichier.role == Protocole.ROLE_FICHIER_AFFICHAGE \
+				or (fichier.role == Protocole.ROLE_FICHIER_CARTE_S57 and cartes_s57_voulues)
+		if not voulu or paquet_zone.deja_livre(z.paquet, fichier):
+			continue
+		var local := PaquetZone.chemin_local(z.nom, z.paquet, fichier)
+		if not local.is_empty():
+			_livrer_fichier.call_deferred(z.nom, z.paquet.empreinte, fichier, FileAccess.get_file_as_bytes(local))
+			continue
+		if fichier.chemin in paquet_zone.attendus.values().map(func(f: Protocole.FichierPaquet) -> String:
+				return f.chemin):
+			continue
+		var id := _envoyer_avec_id(Protocole.fichier(_prochain_id, fichier.chemin))
+		if id >= 0:
+			paquet_zone.attendus[id] = fichier
+			_journal("paquet de la zone : %s demandé au serveur (%d octets)" % [fichier.chemin, fichier.taille])
+
+
+func _recevoir_morceau(morceau: Dictionary) -> void:
+	var octets := paquet_zone.recevoir(morceau)
+	if not paquet_zone.erreur.is_empty():
+		_defaut("paquet de la zone : " + paquet_zone.erreur)
+		return
+	if octets.is_empty() or zone == null or zone.paquet == null:
+		return
+	for fichier in zone.paquet.fichiers:
+		if fichier.chemin == str(morceau["chemin"]) and fichier.sha256 == str(morceau["sha256"]):
+			for id: int in paquet_zone.attendus.keys():
+				if (paquet_zone.attendus[id] as Protocole.FichierPaquet).chemin == fichier.chemin:
+					paquet_zone.attendus.erase(id)
+			PaquetZone.enregistrer(zone.nom, fichier, octets)
+			_livrer_fichier(zone.nom, zone.paquet.empreinte, fichier, octets)
+			return
+
+
+func _livrer_fichier(nom_zone: String, empreinte: String, fichier: Protocole.FichierPaquet,
+		octets: PackedByteArray) -> void:
+	if zone == null or zone.nom != nom_zone or zone.paquet == null or zone.paquet.empreinte != empreinte:
+		return                                     # zone changée entre-temps
+	if paquet_zone.deja_livre(zone.paquet, fichier):
+		return
+	var texte := octets.get_string_from_utf8()
+	if fichier.role == Protocole.ROLE_FICHIER_AFFICHAGE:
+		var lecteur := Protocole.Lecteur.new()
+		var complete := Protocole.lire_zone_complete(texte, lecteur)
+		if not lecteur.valide() or complete.nom != zone.nom:
+			_defaut("carte complète %s illisible : %s" % [fichier.chemin, lecteur.erreur])
+			return
+		complete.maree = zone.maree
+		complete.paquet = zone.paquet
+		paquet_zone.noter_livre(zone.paquet, fichier)
+		paquet_zone.retenir_complete(complete)
+		zone = complete
+		_journal("carte complète de la zone %s lue (%s)" % [nom_zone, fichier.chemin])
+		zone_recue.emit(zone)
+	elif fichier.role == Protocole.ROLE_FICHIER_CARTE_S57:
+		var donnees: Variant = JSON.parse_string(texte)
+		if typeof(donnees) != TYPE_DICTIONARY:
+			_defaut("carte S-57 %s illisible" % fichier.chemin)
+			return
+		paquet_zone.noter_livre(zone.paquet, fichier)
+		_journal("carte S-57 %s lue" % fichier.chemin)
+		carte_s57_recue.emit(fichier, donnees as Dictionary)
 
 
 ## Passe à ETABLIE dès que bienvenue, zone et navires sont reçus.

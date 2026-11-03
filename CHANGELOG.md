@@ -17,6 +17,40 @@ dans `phileas/project.godot`, dans les deux README et ici.
 
 ---
 
+## 0.19.0 — 03/11/2026 — J11 : Calais schématique, atelier de zones, cartes S-57 au poste instructeur
+
+- **Atelier de zones, première version** : `python -m pytheas.outils.construire_zone --zone calais` construit le
+  paquet de la zone (`bibliotheque/zones/<zone>/paquet/`, jamais versionné) depuis des sources téléchargées une fois et
+  figées dans `donnees/telechargements/<source>/` (chacune avec son `source.toml` : titre, lien, licence, date, taille,
+  empreinte SHA-256, vérifiée à chaque construction) : grille des fonds au zéro hydrographique (MNT rééchantillonné
+  dans le plan de calcul de la zone), éléments de la zone tirés de l'extrait OpenStreetMap / OpenSeaMap (terres à
+  bassins enclos, jetées et appontements, bâtiments, balisage, feux et secteurs, amers, objets de la carte), cellule
+  S-57 et fragment d'OpenCPN, rendu S-57 du poste instructeur, carte complète des cabines et décor 3D (le même
+  extrait : carte et décor coïncident), rapport (ce qui a été tiré, valeurs ESTIME, ce qui manque) et empreinte ;
+  reconstruction partielle par parties (physique, carte). `--zone essai` : carte S-57 de la zone d'essai.
+- **Calais schématique** (zone `calais`) : ancien port et Calais Port 2015 (digue et nouveau bassin), chenal d'accès
+  balisé CA1 à CA6, Ridens et approches jusqu'aux bouées RCW, RCA, RCE, Dyck et DKA ; fonds du MNT TANDEM du SHOM
+  (20 m, plus basses mers astronomiques ramenées au zéro hydrographique par les RAM : PBMA = 0,19 m) ; nouveau bassin
+  porté à la cote de projet publiée (9 m, dossier du débat public de 2009 : le MNT précède les travaux) ; marée fixe au
+  niveau moyen de Calais (4,03 m, RAM 2025), réglable par la zone ou le scénario (`[environnement] maree_m`) ;
+  ce qui manque dans les données ouvertes est listé, rien n'est reconstitué de mémoire ; mention « ne pas utiliser
+  pour la navigation » sur la carte, au poste instructeur et dans les cabines.
+- **Cartes S-57 au poste instructeur** (demande d'ETDEL du 02/11/2026) : lecteur S-57 complet en Python (ISO 8211,
+  topologie chaîne-nœud, catalogue d'objets) ; rendu dans l'esprit S-52 en fond de la carte, sous les navires et les
+  routes des PNJ : zones de profondeur en quatre teintes (faible, sécurité, grande), estran, terre, bâtiments,
+  ouvrages, isobathes (isobathe de sécurité renforcée), trait de côte, sondes en chiffres fins, balisage par forme et
+  couleurs, feux (éclat, secteurs, caractère abrégé), amers, postes à quai, limites réglementaires en tirets ; palettes
+  jour, crépuscule, nuit ; canevas de latitudes et longitudes ; traits fins antialiasés ; profondeur de sécurité
+  réglable ; carte simple d'avant au choix. Toute ENC ouverte posée dans `donnees/cartes/` s'ajoute (par l'atelier).
+- **Protocole 1, ajouts compatibles** : `zone.maree`, `zone.paquet` (empreinte, dossier, fichiers publiés),
+  `terres[].trous` et `triangles`, `balises[].forme` et `couleurs` ; messages `fichier` (demande) et
+  `fichier_morceau` (morceaux base64 de 45 000 octets) : un poste d'un autre PC reçoit la carte complète et les cartes
+  S-57 du serveur et les garde en cache ; message « zone » allégé pour les zones réelles.
+- **Scénarios d'exemple** : `calais_approche_eflexer` (E-Flexer à 12 nœuds dans le chenal d'accès),
+  `calais_ferry_a_quai` (E-Flexer au poste 10, prêt à appareiller).
+- Physique : hauteur d'eau = cote + marée ; ouvrages minces (appontements) au contact par leur contour ; zone d'essai
+  identique au bit près.
+
 ## 0.18.0 — 03/11/2026 — J10 : navires PNJ à trajectoires, navire de pêche, livrées, chaîne d'import des modèles 3D
 
 - **PNJ au poste instructeur** (navires sans cabine), en préparation **et en direct** (question 132) : page « PNJ et

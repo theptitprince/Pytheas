@@ -141,6 +141,8 @@ def bibliotheque_salle() -> dict[str, list[dict[str, str]]]:
             chemin = sous / fichier
             if chemin.is_file():
                 liste.append({cle: sous.name, "titre": titre(chemin, "identite", "nom") or sous.name})
+                if cle == "nom" and _paquet_a_construire(chemin):     # 0.19.0 (J11) : zone réelle sans paquet
+                    liste[-1]["titre"] += " — paquet à construire (atelier de zones)"
                 if cle == "modele":          # 0.18.0 : livrées nommées du modèle
                     liste[-1]["livrees"] = livrees_modele(chemin)
     scenarios = [{"nom": nom, "titre": titre(chemin_scenario(nom), "identite", "nom") or nom}
@@ -180,6 +182,18 @@ def _meteo_preparation(reglages: Mapping[str, Any]) -> dict[str, float]:
     return meteo
 
 
+def _paquet_a_construire(chemin: Path) -> bool:
+    """0.19.0 (J11) : zone qui déclare un paquet ([paquet] de zone.toml) dont les éléments ne sont pas encore construits."""
+    try:
+        donnees = tomllib.loads(chemin.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    paquet = donnees.get("paquet")
+    if not isinstance(paquet, dict) or not isinstance(paquet.get("elements"), str):
+        return False
+    return not (chemin.parent / "paquet" / paquet["elements"]).is_file()
+
+
 def preparation_depuis_scenario(scenario: str | Path) -> dict[str, Any]:
     """Préparation (forme de salle.preparation) d'un scénario de la bibliothèque (nom) ou d'un fichier .toml ;
     ErreurBibliotheque s'il est illisible. Les clés de départ que la préparation ne montre pas (barre, régime ou pas
@@ -217,7 +231,9 @@ def preparation_depuis_scenario(scenario: str | Path) -> dict[str, Any]:
     return {"nom": nom, "titre": donnees["identite"]["nom"], "zone": simulation["zone"],
             "debut": str(simulation.get("debut", DEBUT_DEFAUT)),
             "environnement": _environnement_scenario(donnees["environnement"]), "navires": navires,
-            "_graine": int(simulation["graine"]), "_description": donnees["identite"].get("description", "")}
+            "_graine": int(simulation["graine"]), "_description": donnees["identite"].get("description", ""),
+            # 0.19.0 (J11) : marée fixe du scénario (None : celle de la zone), gardée tant que la zone ne change pas.
+            "_maree": donnees["environnement"].get("maree_m")}
 
 
 def preparation_vide(zone: str = ZONE_DEFAUT) -> dict[str, Any]:
@@ -316,7 +332,8 @@ def lire_preparation(recue: Mapping[str, Any], precedente: Mapping[str, Any] | N
             "environnement": {"vent": dict(reglages["vent"]), "courant": dict(reglages["courant"]),
                               "visibilite": float(reglages["visibilite"]), **_meteo_preparation(reglages)},
             "navires": navires, "_graine": (precedente or {}).get("_graine", GRAINE_DEFAUT),
-            "_description": (precedente or {}).get("_description", "")}
+            "_description": (precedente or {}).get("_description", ""),
+            "_maree": (precedente or {}).get("_maree") if (precedente or {}).get("zone") == zone_nom else None}
 
 
 def controler_route(route: Mapping[str, Any], zone: Any, nom: str) -> None:
@@ -379,6 +396,8 @@ def scenario_toml(preparation: Mapping[str, Any]) -> dict[str, Any]:
     identite = {"nom": preparation["titre"] or preparation["nom"], "format": 1}
     if preparation.get("_description"):
         identite["description"] = preparation["_description"]
+    if preparation.get("_maree") is not None:               # 0.19.0 (J11) : marée fixe du scénario
+        environnement["maree_m"] = float(preparation["_maree"])
     return {"identite": identite,
             "simulation": {"zone": preparation["zone"], "graine": int(preparation.get("_graine", GRAINE_DEFAUT)),
                            "acceleration": 1.0, "pause": False, "debut": preparation["debut"]},
@@ -419,6 +438,8 @@ def exercice_vide(preparation: Mapping[str, Any]):
     from pytheas.serveur.scenario.exercice import Exercice, fournisseur_environnement
 
     zone = charger_zone(preparation["zone"])
+    if preparation.get("_maree") is not None:              # 0.19.0 (J11)
+        zone = zone.avec_maree(float(preparation["_maree"]))
     env = preparation["environnement"]
     reglages = ReglagesEnvironnement(env["vent"]["vitesse"], env["vent"]["direction"], env["courant"]["vitesse"],
                                      env["courant"]["direction"], env["visibilite"],

@@ -16,7 +16,9 @@
       "n_max": 500.0,
       "n_min": -500.0
     },
+    "maree": 0.0,
     "nom": "bassin",
+    "paquet": null,
     "profondeur": 25.0,
     "synthetique": true,
     "terres": [
@@ -37,7 +39,9 @@
             200.0,
             150.0
           ]
-        ]
+        ],
+        "triangles": [],
+        "trous": []
       }
     ],
     "titre": "bassin",

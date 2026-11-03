@@ -293,6 +293,16 @@ def _ferme(ouvrage: Any) -> bool:
     return len(points) >= 4 and float(points[0][0]) == float(points[-1][0]) and float(points[0][1]) == float(points[-1][1])
 
 
+def _aire_contour(contour: list[tuple[float, float]]) -> float:
+    return 0.5 * abs(sum(contour[k][0] * contour[k - 1][1] - contour[k - 1][0] * contour[k][1]
+                         for k in range(len(contour))))
+
+
+def _perimetre(contour: list[tuple[float, float]]) -> float:
+    return sum(math.hypot(contour[k][0] - contour[k - 1][0], contour[k][1] - contour[k - 1][1])
+               for k in range(len(contour)))
+
+
 def obstacles_zone(zone: Any) -> tuple[Obstacle, ...]:
     """Obstacles physiques d'une zone (`pytheas.commun.zone.Zone`) : segments de ses ouvrages (défenses, quais,
     ducs-d'Albe) et bouées ; normales tournées vers l'eau (voir l'en-tête). ValueError si la normale d'une défense ou
@@ -340,10 +350,22 @@ def obstacles_zone(zone: Any) -> tuple[Obstacle, ...]:
             contour = [(float(p[0]), float(p[1])) for p in ouvrage.points[:-1]]
             centre = (sum(p[0] for p in contour) / len(contour), sum(p[1] for p in contour) / len(contour))
             demi_cote = 0.5 * min(boite(contour)[1] - boite(contour)[0], boite(contour)[3] - boite(contour)[2])
+            # 0.19.0 (J11) : ouvrage mince (appontement, jetée étroite d'OpenStreetMap, contour élargi d'une ligne) :
+            # épaisseur derrière la face = demi-largeur moyenne 2·aire/périmètre au lieu de la demi-boîte, et normale
+            # vers l'extérieur du contour (point d'essai hors du polygone) au lieu de l'éloignement du centre. Un
+            # ouvrage trapu (duc-d'Albe) garde la règle d'avant (2·aire/périmètre ≥ demi-boîte / 2).
+            mince = 2.0 * _aire_contour(contour) / max(_perimetre(contour), 1e-9)
+            est_mince = mince < 0.5 * demi_cote
+            if est_mince:
+                demi_cote = mince
             for a, b in _segments(ouvrage.points, True):
                 milieu = (0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1]))
-                nu = max(_normales(a, b), key=lambda nu: (milieu[0] + nu[0] - centre[0]) * nu[0]
-                         + (milieu[1] + nu[1] - centre[1]) * nu[1])
+                if est_mince:
+                    nu = max(_normales(a, b), key=lambda nu: distance_point_polygone(
+                        (milieu[0] + 1e-3 * nu[0], milieu[1] + 1e-3 * nu[1]), contour))
+                else:
+                    nu = max(_normales(a, b), key=lambda nu: (milieu[0] + nu[0] - centre[0]) * nu[0]
+                             + (milieu[1] + nu[1] - centre[1]) * nu[1])
                 obstacles.append(Obstacle(OUVRAGE, ouvrage.nom, a, b, nu, 0.0, demi_cote, None, 0.0, 0.0,
                                           FROTTEMENT_OUVRAGE, AMORTISSEMENT_OUVRAGE, _boite_segment(a, b, demi_cote)))
         else:

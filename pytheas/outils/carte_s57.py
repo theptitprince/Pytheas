@@ -37,7 +37,15 @@ qui se croisent sans nœud).
 
 Codes des classes (OBJL) et des attributs (ATTL), valeurs énumérées : catalogue d'objets S-57 éd. 3.1 (appendice A),
 lus dans les tables qu'OpenCPN 5.14.2 en installe (s57data/s57objectclasses.csv, s57attributes.csv,
-s57expectedinput.csv). Lecteur minimal (`lire_cellule`) pour les essais.
+s57expectedinput.csv ; codes complets dans `pytheas.outils.catalogue_s57`). Lecteur minimal (`lire_cellule`) pour les
+essais ; lecteur complet : `pytheas.outils.lecteur_s57`.
+
+J11 (0.19.0), zones réelles construites par l'atelier de zones : terres à trous (bassins enclos), bathymétrie en grille
+(`BathymetrieGrille` : isobathes sur la grille du paquet, terres masquées ; tranche découvrante DRVAL1 < 0 sous le zéro
+quand la grille en a), sondes resserrées près des terres, balisage décrit par la source (forme, couleurs, tourelles et
+pieux en BCN*), feux à plusieurs secteurs (un LIGHTS par secteur), valeurs ESTIME d'un feu non écrites (VALNMR, HEIGHT),
+caractères VQ, UQ, IQ, IVQ, Mo, Al, objets de la carte seulement (`carte` du paquet : zones réglementées, chenaux,
+câbles, postes à quai, ducs-d'Albe…), mention « ne pas utiliser pour la navigation » dans M_NPUB.
 """
 
 from __future__ import annotations
@@ -54,9 +62,11 @@ from pathlib import Path
 
 import numpy as np
 
-from pytheas.commun.bathymetrie import PAS_GRILLE
+from pytheas.commun.bathymetrie import PAS_GRILLE, BathymetrieGrille
 from pytheas.commun.bibliotheque import chemin_zone, lire_zone
 from pytheas.commun.zone import Zone, charger_zone
+from pytheas.outils.catalogue_s57 import ATTRIBUTS as ATTRIBUTS_CATALOGUE, CLASSES as CLASSES_CATALOGUE
+from pytheas.outils.catalogue_s57 import CODES_ATTRIBUTS, CODES_CLASSES
 from pytheas.outils.iso8211 import DefinitionChamp, ecrire_ddr, ecrire_dr, lire
 
 # --- Paramètres de la cellule ------------------------------------------------------------------------------------
@@ -83,6 +93,13 @@ PAS_SONDES = 600.0                # m : grille des sondes (13 mm à 1:45 000) ; 
 PAS_SONDES_BASSINS = 150.0        # m : sondes dans les chenaux dragués de moins de 1 km² (bassins du port)
 SONDES_PAR_OBJET = 100            # sondes par objet SOUNDG (nœud isolé à SG3D multiple)
 LONGUEUR_ALIGNEMENT = 2.0 * 1852.0  # m : alignement tracé jusqu'à 2 milles du feu avant ; ESTIME, choix de tracé
+# J11 : zones à grille de cotes. Sondes resserrées à moins de DISTANCE_SONDES_SERREES des terres (port et abords), au pas
+# PAS_SONDES_SERREES ; isobathes simplifiées au quart du pas de la grille ; cote donnée aux terres pour le tracé des
+# isobathes (au-dessus de tout niveau tracé : les isobathes ne courent jamais dans les terres). ESTIME, choix de densité.
+DISTANCE_SONDES_SERREES = 1500.0
+PAS_SONDES_SERREES = 150.0
+COTE_TERRE_ISOBATHES = -50.0
+MENTION_NAVIGATION = "Ne pas utiliser pour la navigation"
 
 # --- Catalogue S-57 éd. 3.1 (codes lus dans s57objectclasses.csv et s57attributes.csv d'OpenCPN 5.14.2) ----------
 CLASSES = {
@@ -127,14 +144,29 @@ BALISAGE = {
     # Marque spéciale « Émissaire » : bout d'un émissaire en mer (zone_essai.py) → CATSPM 8.
     "speciale": ("BOYSPP", {"CATSPM": "8", "BOYSHP": "4", "COLOUR": "6"}, {"TOPSHP": "7", "COLOUR": "6"}),
 }
-# Caractère des feux (LITCHR) : F 1, Fl 2, LFl 3, Q 4, Iso 7, Oc 8, Q+LFl 25.
-RYTHMES = {"F": "1", "FL": "2", "LFL": "3", "Q": "4", "ISO": "7", "OC": "8", "Q+LFL": "25"}
+# Caractère des feux (LITCHR) : F 1, Fl 2, LFl 3, Q 4, VQ 5, UQ 6, Iso 7, Oc 8, IQ 9, IVQ 10, Mo 12, Q+LFl 25,
+# VQ+LFl 26, Al 28.
+RYTHMES = {"F": "1", "FL": "2", "LFL": "3", "Q": "4", "VQ": "5", "UQ": "6", "ISO": "7", "OC": "8", "IQ": "9",
+           "IVQ": "10", "MO": "12", "Q+LFL": "25", "VQ+LFL": "26", "AL": "28"}
+# J11 : couleurs (COLOUR) par leur nom (s57expectedinput.csv, attribut 75).
+CODES_COULEURS = {"blanc": "1", "noir": "2", "rouge": "3", "vert": "4", "bleu": "5", "jaune": "6", "gris": "7",
+                  "brun": "8", "ambre": "9", "violet": "10", "orange": "11", "magenta": "12", "rose": "13"}
+# J11 : formes des marques décrites par la source : BOYSHP (bouées) et BCNSHP (balises fixes).
+FORMES_BOUEES = {"conique": "1", "cylindrique": "2", "spherique": "3", "charpente": "4", "espar": "5", "tonne": "6",
+                 "super_bouee": "7", "bouee_glace": "8"}
+FORMES_BALISES = {"perche": "1", "tourelle": "3", "treillis": "4", "pieu": "5", "cairn": "6"}
+CLASSES_BALISES_FIXES = {"BOYLAT": "BCNLAT", "BOYCAR": "BCNCAR", "BOYSAW": "BCNSAW", "BOYSPP": "BCNSPP",
+                         "BCNISD": "BCNISD"}
+CATEGORIES_SPECIALES = {"odas": "9", "recording": "10"}             # CATSPM
 SUPPORTS = {"phare": {"CATLMK": "17", "FUNCTN": "33"}, "tourelle": {"CATLMK": "17", "FUNCTN": "33"},
             "mat": {"CATLMK": "7", "FUNCTN": "33"}}               # 17 tour, 7 mât ; 33 support de feu
 AMERS = {"chateau_eau": ("LNDMRK", {"CATLMK": "17"}), "clocher": ("LNDMRK", {"CATLMK": "17", "FUNCTN": "20"}),
-         "cheminee": ("LNDMRK", {"CATLMK": "3"}), "grue": ("CRANES", {})}   # 20 église ; CATCRN inconnu
+         "cheminee": ("LNDMRK", {"CATLMK": "3"}), "grue": ("CRANES", {}),   # 20 église ; CATCRN inconnu
+         "phare": ("LNDMRK", {"CATLMK": "17"}), "tour": ("LNDMRK", {"CATLMK": "17"}),
+         "silo": ("SILTNK", {"CATSIL": "1"})}                               # J11 ; CATSIL 1 silo
 FONCTIONS_BATIMENTS = {"bureau": "2", "hangar": "15", "industrie": "17"}   # capitainerie, hangar, centrale
-CATEGORIES_OUVRAGES = {"quai": "6", "defense": "14"}               # CATSLC 6 quai, 14 défense
+# CATSLC 6 quai, 14 défense ; J11 : 4 jetée (pier), 2 épi, 1 brise-lames (digue) ; appontements flottants : PONTON.
+CATEGORIES_OUVRAGES = {"quai": "6", "defense": "14", "jetee": "4", "epi": "2", "digue": "1"}
 CATEGORIE_JETEE = "1"                                              # CATSLC 1 brise-lames (jetées du port)
 
 
@@ -499,7 +531,38 @@ def _niveaux(zone: Zone) -> list[float]:
         if zone.profondeur is None:
             raise ErreurCarte("zone en eau profonde sans cote : aucune zone de profondeur à écrire")
         return [0.0, float(zone.profondeur)]
-    return [0.0] + [float(x) for x in bathymetrie.isobathes if x < bathymetrie.fond] + [float(bathymetrie.fond)]
+    niveaux = [0.0] + [float(x) for x in bathymetrie.isobathes if x < bathymetrie.fond] + [float(bathymetrie.fond)]
+    if isinstance(bathymetrie, BathymetrieGrille):
+        cote_min = _cote_min_eau(zone)
+        if cote_min < 0.0:
+            niveaux = [math.floor(cote_min * SOMF) / SOMF] + niveaux       # J11 : estran découvrant
+    return niveaux
+
+
+def _cote_min_eau(zone: Zone) -> float:
+    """J11 : cote la plus haute (découvrante) de la grille hors des terres."""
+    b = zone.bathymetrie
+    eau = ~_masque_terres(zone, b.n0 + b.pas * np.arange(b.grille.shape[0]),
+                          b.e0 + b.pas * np.arange(b.grille.shape[1]))
+    return float(b.grille[eau].min()) if eau.any() else 0.0
+
+
+def _masque_terres(zone: Zone, axe_n: np.ndarray, axe_e: np.ndarray) -> np.ndarray:
+    """J11 : cases (axe_n × axe_e) dans une terre (règle pair-impair, trous compris), par lignes."""
+    masque = np.zeros((len(axe_n), len(axe_e)), dtype=bool)
+    for terre in zone.terres:
+        n1, e1, n2, e2 = terre._cotes
+        n_min, n_max, e_min, e_max = terre._boite
+        lignes = np.nonzero((axe_n >= n_min) & (axe_n <= n_max))[0]
+        for i in lignes:
+            n = axe_n[i]
+            coupe = (n1 > n) != (n2 > n)
+            if not coupe.any():
+                continue
+            xc = np.sort(e1[coupe] + (n - n1[coupe]) * (e2[coupe] - e1[coupe]) / (n2[coupe] - n1[coupe]))
+            rang = np.searchsorted(xc, axe_e, side="right")
+            masque[i] |= (rang % 2).astype(bool)
+    return masque
 
 
 def _rectangles_chenaux(zone: Zone) -> list[np.ndarray]:
@@ -529,19 +592,27 @@ def partition(zone: Zone) -> Partition:
     anneau(emprise, ("limite",), 3)
     for i, terre in enumerate(zone.terres):
         anneau(terre.points[:, ::-1], ("terre", i), 3)
+        for trou in terre.trous:                       # J11 : bassins enclos
+            anneau(trou[:, ::-1], ("terre", i), 3)
     rectangles = _rectangles_chenaux(zone)
     for k, rectangle in enumerate(rectangles):
         anneau(rectangle, ("drg", k), 3)
     naturel = None
     if zone.bathymetrie is not None:
         naturel = _fond_naturel(zone)
-        axe_n = zone.n_min + PAS_GRILLE * np.arange(int(math.ceil((zone.n_max - zone.n_min) / PAS_GRILLE)) + 1)
-        axe_e = zone.e_min + PAS_GRILLE * np.arange(int(math.ceil((zone.e_max - zone.e_min) / PAS_GRILLE)) + 1)
+        grille = isinstance(zone.bathymetrie, BathymetrieGrille)
+        pas = zone.bathymetrie.pas if grille else PAS_GRILLE
+        axe_n = zone.n_min + pas * np.arange(int(math.ceil((zone.n_max - zone.n_min) / pas)) + 1)
+        axe_e = zone.e_min + pas * np.arange(int(math.ceil((zone.e_max - zone.e_min) / pas)) + 1)
         N, E = np.meshgrid(axe_n, axe_e, indexing="ij")
         z = naturel.cotes(N, E)
+        simplification = SIMPLIFICATION
+        if grille:                                     # J11 : isobathes hors des terres, simplifiées au quart du pas
+            z = np.where(_masque_terres(zone, axe_n, axe_e), COTE_TERRE_ISOBATHES, z)
+            simplification = max(SIMPLIFICATION, 0.25 * pas)
         for niveau in niveaux[1:-1]:
             for ligne in isolignes(axe_e, axe_n, z, niveau):
-                anneau(_douglas_peucker(ligne, SIMPLIFICATION), ("iso", niveau), 1, ferme=False)
+                anneau(_douglas_peucker(ligne, simplification), ("iso", niveau), 1, ferme=False)
     graphe = Graphe.planariser(segments)
 
     def etiqueter(face: _Face) -> tuple:
@@ -565,6 +636,8 @@ def partition(zone: Zone) -> Partition:
         if votes:
             return ("dep", max(votes, key=votes.get))
         cote = float(naturel.cote(y, x)) if naturel is not None else niveaux[-1]
+        if cote < niveaux[0]:
+            return ("dep", 0)
         tranche = int(np.searchsorted(niveaux, cote, side="right")) - 1
         return ("dep", min(max(tranche, 0), len(niveaux) - 2))
 
@@ -644,6 +717,17 @@ class Cellule:
         return dict(sorted(compte.items()))
 
 
+# J11 : textes des attributs au niveau lexical 1 (ISO 8859-1) : caractères typographiques ramenés à leur équivalent.
+_REMPLACEMENTS_LATIN1 = str.maketrans({"—": "-", "–": "-", "’": "'", "‘": "'", "“": '"',
+                                       "”": '"', "œ": "oe", "Œ": "OE", "…": "...",
+                                       " ": " ", " ": " "})
+
+
+def _latin1(valeur) -> str:
+    texte = str(valeur).translate(_REMPLACEMENTS_LATIN1)
+    return texte.encode("latin-1", errors="replace").decode("latin-1")
+
+
 def _reel(valeur: float) -> str:
     """Nombre en texte S-57 (ATVL) : au plus deux décimales, sans zéros inutiles."""
     texte = f"{valeur:.2f}".rstrip("0").rstrip(".")
@@ -663,7 +747,7 @@ def analyser_caractere(caractere: str) -> tuple[str, str | None, float | None]:
     if mots and re.fullmatch(r"\d+(\.\d+)?s", mots[-1]):
         periode = float(mots[-1][:-1])
         mots = mots[:-1]
-    rythme = "".join(m for m in mots if m not in ("R", "G", "W", "Y", "Bu"))
+    rythme = "".join(m for m in mots if not re.fullmatch(r"(?:[RGWY]|Bu)+", m))
     groupes = re.findall(r"\(([^)]*)\)", rythme)
     nu = re.sub(r"\([^)]*\)", "", rythme).upper()
     if nu not in RYTHMES:
@@ -712,7 +796,7 @@ class _Constructeur:
         return len(self.cellule.aretes) - 1
 
     def objet(self, classe: str, primitive: int, attributs: dict, **reste) -> int:
-        propres = {cle: valeur for cle, valeur in attributs.items() if valeur not in (None, "")}
+        propres = {cle: _latin1(valeur) for cle, valeur in attributs.items() if valeur not in (None, "")}
         self.cellule.objets.append(Objet(classe, primitive, propres, **reste))
         return len(self.cellule.objets) - 1
 
@@ -821,6 +905,8 @@ class _Constructeur:
         for cycle in part.exterieur:
             couverture += bord(cycle, 1, True)
         informations = "; ".join(self.zone.attributions)
+        if MENTION_NAVIGATION.lower() not in informations.lower():
+            informations = f"{informations}; {MENTION_NAVIGATION}" if informations else MENTION_NAVIGATION
         self.objet("M_COVR", 3, {"CATCOV": "1"}, aretes=couverture)
         self.objet("M_NPUB", 3, {"INFORM": informations}, aretes=couverture)
         self.objet("M_NSYS", 3, {"MARSYS": "1"}, aretes=couverture)
@@ -846,10 +932,16 @@ class _Constructeur:
                 dedans = _dans_polygone(Eb.ravel(), Nb.ravel(), rectangle)
                 points += list(zip(Nb.ravel()[dedans], Eb.ravel()[dedans]))
         points += [(p.n, p.e) for p in zone.bathymetrie.plateaux]        # sommets des plateaux
+        if isinstance(zone.bathymetrie, BathymetrieGrille) and zone.terres:   # J11 : abords des terres
+            Ns, Es = np.meshgrid(np.arange(zone.n_min + 0.5 * PAS_SONDES_SERREES, zone.n_max, PAS_SONDES_SERREES),
+                                 np.arange(zone.e_min + 0.5 * PAS_SONDES_SERREES, zone.e_max, PAS_SONDES_SERREES),
+                                 indexing="ij")
+            proches = _pres_des_terres(zone, Ns.ravel(), Es.ravel(), DISTANCE_SONDES_SERREES)
+            points += list(zip(Ns.ravel()[proches], Es.ravel()[proches]))
         gardes = [(n, e) for n, e in points if zone.dans_emprise(n, e) and not zone.a_terre(n, e)]
         n = np.array([p[0] for p in gardes])
         e = np.array([p[1] for p in gardes])
-        cotes = zone.hauteurs_eau(n, e)
+        cotes = _cotes_zh(zone, n, e)
         decimetres = np.floor(cotes * SOMF + 1e-9).astype(int)       # arrondi par défaut au décimètre
         positions = self.wgs84(e, n)
         sondes = [(lat, lon, int(z)) for (lat, lon), z in zip(positions, decimetres) if z > 0]
@@ -858,34 +950,62 @@ class _Constructeur:
             self.objet("SOUNDG", 1, {"VERDAT": str(VERDAT_ZH)}, noeud=noeud)
 
     # --- Feux, balisage, amers, ouvrages ---
-    def feu(self, feu: dict, nom: str, lat: float, lon: float) -> int:
+    def feu(self, feu: dict, nom: str, lat: float, lon: float) -> list[int]:
+        """Objets LIGHTS d'un feu : un seul sans secteur, un par secteur sinon (J11) ; les valeurs ESTIME du feu
+        (`estimees` : portée, hauteur) ne sont pas écrites."""
         # SIGPER : période écrite dans le caractère (texte du Livre des feux) ; aucune pour un feu continu (« Q »).
         litchr, siggrp, periode = analyser_caractere(feu["caractere"])
+        estimees = set(feu.get("estimees", []))
         attributs = {"OBJNAM": nom, "COLOUR": COULEURS[feu["couleur"]], "LITCHR": litchr, "SIGGRP": siggrp,
-                     "SIGPER": None if periode is None else _reel(periode), "HEIGHT": _reel(float(feu["hauteur"])),
-                     "VALNMR": _reel(float(feu["portee_milles"])), "MARSYS": "1"}
+                     "SIGPER": None if periode is None else _reel(periode),
+                     "HEIGHT": None if "hauteur" in estimees else _reel(float(feu["hauteur"])),
+                     "VALNMR": None if "portee_milles" in estimees else _reel(float(feu["portee_milles"])),
+                     "MARSYS": "1"}
+        if feu.get("reference"):
+            attributs["INFORM"] = f"Livre des feux {feu['reference']}"
         secteurs = feu.get("secteurs", [])
-        if secteurs:
-            secteur = secteurs[0]
-            attributs.update({"SECTR1": _reel(float(secteur["debut_deg"])), "SECTR2": _reel(float(secteur["fin_deg"])),
-                              "COLOUR": COULEURS[secteur["couleur"]]})
-        return self.objet("LIGHTS", 1, attributs, noeud=self.noeud_point(lat, lon))
+        if not secteurs:
+            return [self.objet("LIGHTS", 1, attributs, noeud=self.noeud_point(lat, lon))]
+        objets = []
+        for secteur in secteurs:
+            objets.append(self.objet("LIGHTS", 1, {**attributs, "SECTR1": _reel(float(secteur["debut_deg"])),
+                                                   "SECTR2": _reel(float(secteur["fin_deg"])),
+                                                   "COLOUR": COULEURS[secteur["couleur"]]},
+                                     noeud=self.noeud_point(lat, lon)))
+        return objets
 
     def balisage(self, donnees: dict) -> None:
         for balise in donnees["balises"]:
             classe, marque, voyant = BALISAGE[balise["genre"]]
+            marque = dict(marque)
             lat, lon = float(balise["lat"]), float(balise["lon"])
             noeud = self.noeud_point(lat, lon)
+            # J11 : marque telle que la décrit la source (forme, couleurs) ; tourelles et pieux en balises fixes.
+            forme = balise.get("forme", "")
+            if forme in FORMES_BALISES:
+                classe = CLASSES_BALISES_FIXES.get(classe, classe)
+                marque.pop("BOYSHP", None)
+                marque["BCNSHP"] = FORMES_BALISES[forme]
+            elif forme in FORMES_BOUEES:
+                marque.pop("BCNSHP", None)
+                marque["BOYSHP"] = FORMES_BOUEES[forme]
+            couleurs = [CODES_COULEURS[c] for c in balise.get("couleurs", "").split(",") if c in CODES_COULEURS]
+            if couleurs:
+                marque["COLOUR"] = ",".join(couleurs)
+                if len(couleurs) == 1:
+                    marque.pop("COLPAT", None)
+            if balise["genre"] == "speciale" and "categorie" in balise:
+                marque["CATSPM"] = CATEGORIES_SPECIALES.get(balise["categorie"])
             esclaves = [self.objet("TOPMAR", 1, dict(voyant), noeud=noeud)]
             if "feu" in balise:
-                esclaves.append(self.feu(balise["feu"], balise["nom"], lat, lon))
+                esclaves += self.feu(balise["feu"], balise["nom"], lat, lon)
             self.objet(classe, 1, {"OBJNAM": balise["nom"], **marque, "MARSYS": "1"}, noeud=noeud, esclaves=esclaves)
 
     def feux_a_terre(self, donnees: dict) -> None:
         alignes = {nom for a in donnees["alignements"] for nom in (a["avant"], a["arriere"])}
         for feu in donnees["feux"]:
             lat, lon = float(feu["lat"]), float(feu["lon"])
-            esclaves = [self.feu(feu, feu["nom"], lat, lon)]
+            esclaves = self.feu(feu, feu["nom"], lat, lon)
             if feu["nom"] in alignes:
                 # Voyant d'alignement du décor 3D (decor_zone.gd) : panneau blanc à bande verticale rouge.
                 esclaves.append(self.objet("DAYMAR", 1, {"TOPSHP": "21", "COLOUR": "1,3,1", "COLPAT": "2"},
@@ -939,6 +1059,9 @@ class _Constructeur:
         for ouvrage in donnees["ouvrages"]:
             points = [_entiers(float(a), float(b)) for a, b in ouvrage["points"]]
             hauteur = _reel(float(ouvrage["base"]) + float(ouvrage["hauteur"]))
+            if ouvrage["genre"] == "appontement":          # J11 : appontement flottant
+                self.objet("PONTON", 2, {"OBJNAM": ouvrage["nom"]}, aretes=self.ligne_propre(points))
+                continue
             if ouvrage["genre"] in ("duc_d_albe", "duc_albe"):
                 # CATMOR 1 : duc-d'Albe.
                 self.objet("MORFAC", 3, {"OBJNAM": ouvrage["nom"], "CATMOR": "1", "HEIGHT": hauteur},
@@ -953,6 +1076,49 @@ class _Constructeur:
                 self.objet("SLCONS", 3, {"OBJNAM": terre["nom"], "CATSLC": CATEGORIE_JETEE,
                                          "HEIGHT": _reel(float(terre["altitude"]))}, aretes=self.surface_propre(points))
 
+    def objets_carte(self, donnees: dict) -> None:
+        """J11 : objets de la carte seulement (`carte` du paquet : points, lignes et surfaces, classe et attributs
+        S-57 tirés de la source)."""
+        carte = donnees.get("carte") or {}
+        for point in carte.get("points", []):
+            self.objet(point["classe"], 1, dict(point.get("attributs", {})),
+                       noeud=self.noeud_point(float(point["lat"]), float(point["lon"])))
+        for ligne in carte.get("lignes", []):
+            points = [_entiers(float(a), float(b)) for a, b in ligne["points"]]
+            if len(set(points)) >= 2:
+                self.objet(ligne["classe"], 2, dict(ligne.get("attributs", {})), aretes=self.ligne_propre(points))
+        for surface in carte.get("surfaces", []):
+            anneau = [_entiers(float(a), float(b)) for a, b in surface["anneaux"][0]]
+            if len(set(anneau)) >= 3:
+                self.objet(surface["classe"], 3, dict(surface.get("attributs", {})),
+                           aretes=self.surface_propre(anneau))
+
+
+def _cotes_zh(zone: Zone, n, e) -> np.ndarray:
+    """Cotes de la carte au zéro hydrographique (≥ 0), sans la marée de la zone (J11 : hauteur d'eau = cote + marée)."""
+    return np.maximum(zone.bathymetrie.cotes(n, e), 0.0) if zone.bathymetrie is not None else zone.hauteurs_eau(n, e)
+
+
+def _pres_des_terres(zone: Zone, n: np.ndarray, e: np.ndarray, distance: float) -> np.ndarray:
+    """J11 : points à moins de `distance` d'un sommet de terre (hors du bord de l'emprise)."""
+    sommets = np.vstack([t.points for t in zone.terres] + [a for t in zone.terres for a in t.trous])
+    loin_du_bord = np.minimum.reduce([sommets[:, 0] - zone.n_min, zone.n_max - sommets[:, 0],
+                                      sommets[:, 1] - zone.e_min, zone.e_max - sommets[:, 1]]) > 1.0
+    sommets = sommets[loin_du_bord]
+    resultat = np.zeros(n.shape, dtype=bool)
+    if len(sommets) == 0:
+        return resultat
+    cellule = distance
+    grille: dict[tuple[int, int], list[int]] = defaultdict(list)
+    for k, (a, b) in enumerate(sommets):
+        grille[(int(a // cellule), int(b // cellule))].append(k)
+    for k, (a, b) in enumerate(zip(n, e)):
+        proches = [s for i in (-1, 0, 1) for j in (-1, 0, 1)
+                   for s in grille.get((int(a // cellule) + i, int(b // cellule) + j), ())]
+        if proches and float(np.min(np.hypot(sommets[proches, 0] - a, sommets[proches, 1] - b))) <= distance:
+            resultat[k] = True
+    return resultat
+
 
 def _profondeur_max(zone: Zone, face: _Face) -> float | None:
     """Cote la plus profonde d'une face (chenaux compris), échantillonnée tous les 25 m."""
@@ -966,7 +1132,7 @@ def _profondeur_max(zone: Zone, face: _Face) -> float | None:
         dedans &= ~_dans_polygone(x, y, trou)
     if not dedans.any():
         return None
-    return math.ceil(float(zone.hauteurs_eau(y[dedans], x[dedans]).max()) * SOMF - 1e-9) / SOMF
+    return math.ceil(float(_cotes_zh(zone, y[dedans], x[dedans]).max()) * SOMF - 1e-9) / SOMF
 
 
 def nom_cellule(zone: Zone) -> str:
@@ -989,6 +1155,7 @@ def construire(zone: Zone, date: str, donnees: dict | None = None) -> Cellule:
     constructeur.alignements()
     constructeur.amers(donnees)
     constructeur.ouvrages(donnees)
+    constructeur.objets_carte(donnees)
     return cellule
 
 
@@ -1084,10 +1251,10 @@ def encoder(cellule: Cellule) -> bytes:
         dr(champs)
     for k, objet in enumerate(cellule.objets, 1):
         champs = [("FRID", (RCNM_OBJET, k, objet.primitive if objet.primitive in (1, 2, 3) else 255, objet.groupe,
-                            CLASSES[objet.classe], 1, 1)),
+                            CODES_CLASSES[objet.classe], 1, 1)),
                   ("FOID", (AGENCE, k, 1))]
         if objet.attributs:
-            champs.append(("ATTF", [(ATTRIBUTS[cle], valeur) for cle, valeur in objet.attributs.items()]))
+            champs.append(("ATTF", [(CODES_ATTRIBUTS[cle], valeur) for cle, valeur in objet.attributs.items()]))
         if objet.esclaves:
             # RIND 2 : l'objet désigné est esclave (équipement porté par la marque ou le support).
             champs.append(("FFPT", [(_lnam(e + 1), 2, "") for e in objet.esclaves]))
@@ -1133,8 +1300,8 @@ class ObjetLu:
 def lire_cellule(octets: bytes) -> dict:
     """Fichier .000 → {"dsid", "dssi", "dspm", "objets": [ObjetLu]} ; coordonnées en degrés, sondes en m."""
     _, enregistrements = lire(octets)
-    codes_classes = {v: k for k, v in CLASSES.items()}
-    codes_attributs = {v: k for k, v in ATTRIBUTS.items()}
+    codes_classes = dict(CLASSES_CATALOGUE)
+    codes_attributs = {code: acronyme for code, (acronyme, _) in ATTRIBUTS_CATALOGUE.items()}
     sortie: dict = {"objets": []}
     noeuds: dict[tuple[int, int], list] = {}
     aretes: dict[int, tuple] = {}

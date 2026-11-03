@@ -1,0 +1,9 @@
+{
+  "description": "0.19.0 (J11) : demande d'un fichier publié du paquet de la zone",
+  "trame": "{\"type\":\"fichier\",\"id\":31,\"chemin\":\"carte/rendu_s57/XX5CALAI.json\"}",
+  "lu": {
+    "chemin": "carte/rendu_s57/XX5CALAI.json",
+    "id": 31.0,
+    "type": "fichier"
+  }
+}

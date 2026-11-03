@@ -24,6 +24,11 @@
 #   Dimensions : ESTIME (ordre de grandeur des bouées de 2,4 à 2,6 m de diamètre, foyer à 4 m) ; couleurs
 #   réglementaires franches, légère émission propre pour qu'elles restent nettes de près (choix de rendu).
 # Lampadaires et feux d'obstacle : `lampes`, points lumineux de taille constante animés par la passerelle (nuit).
+# 0.19.0 (J11, Calais schématique, décor 3D simple tiré du même extrait que la carte) : terres à trous (bassins
+# enclos) en prisme à murs de quai (dessus des triangles de l'atelier de zones, murs du contour et des bassins) ;
+# au-delà de SEUIL_FUSION bâtiments, les bâtiments sans genre du simulateur (bâtiments OpenStreetMap : yes, house,
+# industrial…) sont extrudés dans un seul maillage (un seul appel de dessin) ; balises décrites par leur source :
+# bouées charpentes latérales (forme « charpente ») et tourelles (forme « tourelle »), aux couleurs publiées.
 extends RefCounted
 
 const Protocole := preload("res://reseau/protocole.gd")
@@ -53,6 +58,13 @@ const TUILES := Color(0.62, 0.27, 0.16)
 const CLARTE_MARQUES := 0.18
 ## Foyer des bouées sans feu publié (m au-dessus de l'eau), ESTIME.
 const FOYER_BOUEE := 4.0
+## 0.19.0 : nombre de bâtiments au-delà duquel les bâtiments sans genre du simulateur sont fusionnés.
+const SEUIL_FUSION := 200
+const GENRES_BATIMENTS: Array[String] = ["terminal", "bureau", "hangar", "bourg", "industrie"]
+## 0.19.0 : couleurs nommées des marques (Balise.couleurs).
+const COULEURS_NOMMEES := {"rouge": Color(0.78, 0.07, 0.05), "vert": Color(0.0, 0.48, 0.22),
+		"noir": Color(0.035, 0.035, 0.035), "jaune": Color(0.95, 0.74, 0.02), "blanc": Color(0.92, 0.92, 0.9),
+		"gris": Color(0.55, 0.56, 0.57), "orange": Color(0.95, 0.45, 0.05)}
 
 var parent: Node3D
 ## Points lumineux du décor (lampadaires, feux d'obstacle) : {noeud, materiau, couleur, portee (m)}.
@@ -92,8 +104,13 @@ func construire(zone: Protocole.Zone) -> void:
 		ajouter_balise(balise, feu.hauteur if feu != null else FOYER_BOUEE)
 	if zone.decor == null:
 		return
+	var generiques: Array[Protocole.Volume] = []
 	for volume in zone.decor.batiments:
-		ajouter_batiment(volume)
+		if zone.decor.batiments.size() > SEUIL_FUSION and volume.genre not in GENRES_BATIMENTS:
+			generiques.append(volume)
+		else:
+			ajouter_batiment(volume)
+	ajouter_batiments_fusionnes(generiques)
 	for volume in zone.decor.ouvrages:
 		ajouter_ouvrage(volume)
 	for amer in zone.decor.amers:
@@ -181,6 +198,32 @@ static func _aire(contour: PackedVector2Array) -> float:
 # --- Terres ------------------------------------------------------------------------------------------------------
 
 func ajouter_terre(terre: Protocole.Terre, contour: PackedVector2Array) -> void:
+	if not terre.triangles.is_empty():              # 0.19.0 : terre à trous (atelier de zones)
+		var sommets := contour.duplicate()
+		var anneaux: Array[PackedVector2Array] = [contour]
+		for k in terre.trous_n.size():
+			var trou := PackedVector2Array()
+			for i in terre.trous_n[k].size():
+				trou.append(Vector2(terre.trous_e[k][i], -terre.trous_n[k][i]))
+			sommets.append_array(trou)
+			anneaux.append(trou)
+		var maillage := Geometrie.prisme_triangles(sommets, terre.triangles, anneaux, -4.0, terre.altitude)
+		if maillage != null:
+			var genre_triangles := terre.genre if COULEURS_TERRES.has(terre.genre) else "cote"
+			var mat: Material
+			if genre_triangles in ["jetee", "terre_plein"]:
+				mat = materiau(COULEURS_TERRES[genre_triangles], {"laisse": 1.2, "relief": 0.12})
+			else:
+				var m := ShaderMaterial.new()          # terrain (parcelles), comme les terres en pente
+				m.shader = SHADER_TERRAIN
+				m.set_shader_parameter("couleur", COULEURS_TERRES[genre_triangles])
+				m.set_shader_parameter("roche", 0.0)
+				m.set_shader_parameter("parcelles", 1.0)
+				materiaux_terrain.append(m)
+				mat = m
+			var instance := _piece(maillage, mat)
+			instance.name = ("Terre_" + terre.nom).validate_node_name()
+		return
 	var genre := terre.genre if COULEURS_TERRES.has(terre.genre) else "cote"
 	match genre:
 		"terre_plein":
@@ -331,6 +374,31 @@ func ajouter_batiment(volume: Protocole.Volume) -> void:
 		_:
 			_piece(Geometrie.boite(w, l, h + 3.0), materiau(Color(0.75, 0.73, 0.68),
 					{"fenetres": Vector2(b + 1.0, b + h - 1.0)}), Vector3(0.0, b + h * 0.5 - 1.5, 0.0), racine)
+
+
+## 0.19.0 : bâtiments sans genre du simulateur, extrudés de leur pied à leur hauteur publiée, dans un seul maillage.
+func ajouter_batiments_fusionnes(volumes: Array[Protocole.Volume]) -> void:
+	if volumes.is_empty():
+		return
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for volume in volumes:
+		var contour := PackedVector2Array()
+		for i in volume.n.size():
+			contour.append(Vector2(volume.e[i], -volume.n[i]))
+		var triangles := Geometry2D.triangulate_polygon(contour)
+		if triangles.is_empty():
+			continue
+		var haut := volume.base + volume.hauteur
+		for k in range(0, triangles.size(), 3):
+			var a := contour[triangles[k]]
+			var b := contour[triangles[k + 1]]
+			var c := contour[triangles[k + 2]]
+			Geometrie._triangle(surface, Vector3(a.x, haut, a.y), Vector3(b.x, haut, b.y), Vector3(c.x, haut, c.y),
+					Vector3.UP)
+		Geometrie.parois(surface, contour, volume.base - 3.0, haut)
+	var instance := _piece(surface.commit(), materiau(Color(0.72, 0.7, 0.66), {"relief": 0.04}))
+	instance.name = "Batiments"
 
 
 ## Bourg : emprise découpée en maisons (environ 9 × 11 m, ruelles de 3 m) à murs clairs et toits de tuiles (ESTIME).
@@ -599,6 +667,10 @@ func _voyant_alignement(racine: Node3D, feu: Protocole.Feu, centre: float) -> vo
 func ajouter_balise(balise: Protocole.Balise, foyer: float) -> void:
 	var racine := _racine(point_scene(balise.n, balise.e, 0.0), "Balise_" + balise.nom)
 	var sommet := foyer - 0.35                  # haut de la superstructure, sous la lanterne
+	# 0.19.0 : marque décrite par sa source (bouée charpente latérale, tourelle).
+	if balise.forme == "tourelle" or (balise.forme == "charpente" and balise.genre.begins_with("laterale_")):
+		_marque_selon_source(racine, balise, foyer, sommet)
+		return
 	match balise.genre:
 		"laterale_babord":
 			_flotteur(racine, 1.2, ROUGE)
@@ -650,6 +722,42 @@ func ajouter_balise(balise: Protocole.Balise, foyer: float) -> void:
 			else:
 				_charpente(racine, [Color(0.6, 0.6, 0.6)], sommet)
 				_lanterne(racine, foyer, Color(0.6, 0.6, 0.6))
+
+
+## 0.19.0 : couleurs publiées d'une marque (de haut en bas), ou celle de son genre.
+func couleurs_marque(balise: Protocole.Balise) -> Array[Color]:
+	var couleurs: Array[Color] = []
+	for nom in balise.couleurs.split(",", false):
+		if COULEURS_NOMMEES.has(nom.strip_edges()):
+			couleurs.append(COULEURS_NOMMEES[nom.strip_edges()])
+	if couleurs.is_empty():
+		couleurs.append(ROUGE if balise.genre == "laterale_babord" else (VERT if balise.genre == "laterale_tribord"
+				else Color(0.6, 0.6, 0.6)))
+	return couleurs
+
+
+## 0.19.0 : bouée charpente latérale (flotteur, fût, voyant cylindrique ou conique) ou tourelle (fût maçonné aux
+## couleurs publiées, de haut en bas, voyant de son genre). Dimensions : ESTIME, ordre de grandeur (guide AISM G1066).
+func _marque_selon_source(racine: Node3D, balise: Protocole.Balise, foyer: float, sommet: float) -> void:
+	var couleurs := couleurs_marque(balise)
+	var principale := couleurs[0]
+	if balise.forme == "tourelle":
+		var bas := 0.0
+		var pas := sommet / couleurs.size()
+		for k in couleurs.size():                 # bandes de haut en bas : la première en haut
+			var couleur := couleurs[couleurs.size() - 1 - k]
+			_marque(racine, Geometrie.cylindre(1.6 - 0.3 * k, 1.6 - 0.3 * (k + 1), bas + k * pas,
+					bas + (k + 1) * pas, 16), couleur)
+	else:
+		var bandes: Array = []
+		for k in couleurs.size():
+			bandes.append(couleurs[couleurs.size() - 1 - k])
+		_charpente(racine, bandes, sommet)
+	_lanterne(racine, foyer, principale)
+	if balise.genre == "laterale_babord":
+		_marque(racine, Geometrie.cylindre(0.3, 0.3, foyer + 0.55, foyer + 1.15, 12), ROUGE)
+	elif balise.genre == "laterale_tribord":
+		_marque(racine, Geometrie.cylindre(0.34, 0.0, foyer + 0.55, foyer + 1.2, 12), VERT)
 
 
 func _marque(racine: Node3D, maillage: Mesh, couleur: Color, position := Vector3.ZERO) -> MeshInstance3D:

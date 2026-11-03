@@ -172,6 +172,18 @@ PNJ = "pnj"
 ROUTE = "route"
 TYPES_CLIENT_TCP = (*TYPES_CLIENT_TCP, PNJ, ROUTE)
 TYPES_INSTRUCTEUR = (*TYPES_INSTRUCTEUR, PNJ, ROUTE)
+# 0.19.0 (J11) : fichiers du paquet de la zone (carte complète des postes, cartes S-57 du poste instructeur) demandés
+# par un poste qui ne les a pas sur son PC (message fichier : chemin publié dans zone.paquet.fichiers) ; le serveur les
+# envoie en morceaux de TAILLE_MORCEAU octets au plus, codés en base64 (fichier_morceau), puis accuse la demande.
+FICHIER = "fichier"
+FICHIER_MORCEAU = "fichier_morceau"
+TYPES_CLIENT_TCP = (*TYPES_CLIENT_TCP, FICHIER)
+TYPES_SERVEUR_TCP = (*TYPES_SERVEUR_TCP, FICHIER_MORCEAU)
+TAILLE_MORCEAU = 45000            # octets d'un morceau avant base64 (60 000 caractères : une ligne TCP de moins de 64 Kio)
+# Rôles des fichiers publiés (zone.paquet.fichiers[].role) : carte complète des postes (message « zone » complet,
+# décor 3D compris) ; rendu d'une cellule S-57 (poste instructeur).
+ROLE_FICHIER_AFFICHAGE = "affichage"
+ROLE_FICHIER_CARTE_S57 = "carte_s57"
 ROUTE_POINTS_MAX = 50
 FIN_STOPPER, FIN_BOUCLER, FIN_DISPARAITRE, FIN_MOUILLER = "stopper", "boucler", "disparaitre", "mouiller"
 FINS_ROUTE = (FIN_STOPPER, FIN_BOUCLER, FIN_DISPARAITRE, FIN_MOUILLER)
@@ -601,6 +613,20 @@ def lire_message(trame: bytes | str) -> dict[str, Any]:
     return {"type": type_message, **lecteur(message)}
 
 
+def lire_zone_complete(texte: bytes | str) -> dict[str, Any]:
+    """0.19.0 (J11) : carte complète d'une zone (fichier publié du paquet, rôle « affichage » : message « zone »
+    complet, trop long pour une ligne TCP) → forme canonique ; mêmes règles que `lire_message`, sans borne de taille."""
+    if isinstance(texte, bytes):
+        try:
+            texte = texte.decode("utf-8")
+        except UnicodeDecodeError as erreur:
+            raise ErreurProtocole("fichier qui n'est pas en UTF-8") from erreur
+    message = decoder(texte)
+    if message["type"] != ZONE:
+        raise ErreurProtocole(f"carte complète : message « {ZONE} » attendu, « {_abreger(message['type'])} » lu")
+    return {"type": ZONE, **_LECTEURS[ZONE](message)}
+
+
 _OBLIGATOIRE = object()      # présence d'un champ sans valeur par défaut
 
 Lecteur = Callable[[Any, str], Any]       # (valeur JSON, chemin du champ) → valeur canonique ; ErreurProtocole sinon
@@ -892,6 +918,47 @@ def _navire_coherent(lus: dict[str, Any], lieu: str) -> None:
 
 # Objets communs à plusieurs messages.
 _ID = (_ou_null(_entier), None)
+
+
+def _entier_non_negatif(valeur: Any, lieu: str) -> float:
+    nombre = _entier(valeur, lieu)
+    if nombre < 0.0:
+        raise _defaut(lieu, "entier ≥ 0 attendu")
+    return nombre
+
+
+def _sha256(valeur: Any, lieu: str) -> str:
+    """0.19.0 : empreinte SHA-256 en 64 caractères hexadécimaux minuscules."""
+    texte = _chaine(valeur, lieu)
+    if len(texte) != 64 or any(c not in "0123456789abcdef" for c in texte):
+        raise _defaut(lieu, "empreinte SHA-256 attendue (64 caractères hexadécimaux minuscules)")
+    return texte
+
+
+def _terre_coherente(lus: dict[str, Any], lieu: str) -> None:
+    """0.19.0 : triangles des terres à trous : indices par trois, dans les sommets du contour puis des trous."""
+    triangles = lus["triangles"]
+    if len(triangles) % 3:
+        raise _defaut(f"{lieu}.triangles", "indices par trois attendus")
+    sommets = len(lus["points"]) + sum(len(trou) for trou in lus["trous"])
+    if any(i >= sommets for i in triangles):
+        raise _defaut(f"{lieu}.triangles", f"indice hors des {sommets} sommets du contour et des trous")
+
+
+def _morceau_coherent(lus: dict[str, Any], lieu: str) -> None:
+    """0.19.0 : morceau d'un fichier : au moins un morceau, rang < nombre."""
+    if lus["nombre"] < 1.0:
+        raise _defaut(lieu, "nombre : au moins un morceau")
+    if lus["rang"] >= lus["nombre"]:
+        raise _defaut(lieu, "rang < nombre attendu")
+
+
+# 0.19.0 (J11) : fichier publié du paquet de la zone (zone.paquet.fichiers).
+_FICHIER_PAQUET = _objet({"chemin": (_chaine_non_vide, _OBLIGATOIRE), "role": (_chaine, _OBLIGATOIRE),
+                          "taille": (_entier_non_negatif, _OBLIGATOIRE), "sha256": (_sha256, _OBLIGATOIRE),
+                          "titre": (_chaine, ""), "echelle": (_entier_non_negatif, 0.0)})
+_PAQUET_ZONE = _objet({"empreinte": (_chaine, ""), "chemin": (_chaine, ""),
+                       "fichiers": (_tableau(_FICHIER_PAQUET), [])})
 _VECTEUR = _objet({"vitesse": (_nombre, _OBLIGATOIRE), "direction": (_nombre, _OBLIGATOIRE)})
 _REGLAGES = _objet({"vent": (_VECTEUR, _OBLIGATOIRE), "courant": (_VECTEUR, _OBLIGATOIRE),
                     "visibilite": (_visibilite, VISIBILITE_DEFAUT),
@@ -1484,15 +1551,29 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
         "terres": (_tableau(_objet({"nom": (_chaine, ""),
                                     "points": (_tableau(_uplet_de_nombres(2), minimum=3), _OBLIGATOIRE),
                                     # J12a : genre (côte, île, jetée…) et altitude du relief (m au-dessus du ZH).
-                                    "genre": (_chaine, ""), "altitude": (_nombre, ALTITUDE_TERRE_DEFAUT)})),
+                                    "genre": (_chaine, ""), "altitude": (_nombre, ALTITUDE_TERRE_DEFAUT),
+                                    # 0.19.0 : bassins enclos (anneaux) et triangles du dessus (carte complète).
+                                    "trous": (_tableau(_POINTS_3), []),
+                                    "triangles": (_tableau(_entier_non_negatif), [])}, _terre_coherente)),
                    _OBLIGATOIRE),
         "balises": (_tableau(_objet({"nom": (_chaine, _OBLIGATOIRE), "genre": (_chaine, _OBLIGATOIRE),
-                                     **{cle: (_nombre, _OBLIGATOIRE) for cle in ("n", "e", "lat", "lon")}})),
+                                     **{cle: (_nombre, _OBLIGATOIRE) for cle in ("n", "e", "lat", "lon")},
+                                     # 0.19.0 : forme et couleurs de la marque selon la source ("" : celles du genre).
+                                     "forme": (_chaine, ""), "couleurs": (_chaine, "")})),
                     _OBLIGATOIRE),
         "attributions": (_tableau(_chaine), []),
         # J12a : décor (feux, amers, bâtiments, ouvrages, alignements) ; null : aucun.
         "decor": (_ou_null(_DECOR), None),
+        # 0.19.0 (J11) : hauteur de la marée fixe (m au-dessus du zéro hydrographique) ; paquet de la zone (empreinte,
+        # dossier local, fichiers publiés : carte complète des postes, cartes S-57 du poste instructeur) ou null.
+        "maree": (_nombre, 0.0),
+        "paquet": (_ou_null(_PAQUET_ZONE), None),
     }, None),
+    # 0.19.0 (J11) : demande d'un fichier publié du paquet de la zone ; morceau de ce fichier (base64).
+    FICHIER: ({"id": _ID, "chemin": (_chaine_non_vide, _OBLIGATOIRE)}, None),
+    FICHIER_MORCEAU: ({"id": _ID, "chemin": (_chaine_non_vide, _OBLIGATOIRE), "rang": (_entier_non_negatif, _OBLIGATOIRE),
+                       "nombre": (_entier_non_negatif, _OBLIGATOIRE), "taille": (_entier_non_negatif, _OBLIGATOIRE),
+                       "sha256": (_sha256, _OBLIGATOIRE), "donnees": (_chaine, _OBLIGATOIRE)}, _morceau_coherent),
     NAVIRES: ({"navires": (_tableau(_objet(_SCHEMA_DESCRIPTION_NAVIRE, _navire_coherent)), _OBLIGATOIRE)}, None),
     ACCUSE: ({"id": _ID, "ordres": (_ou_null(_table_de_nombres(non_vide=False)), None),
               "environnement": (_ou_null(_REGLAGES), None), "navire": (_CHAINE_OU_NULL, None),

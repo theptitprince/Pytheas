@@ -7,7 +7,9 @@
     ],
     "balises": [
       {
+        "couleurs": "",
         "e": -2500.0,
+        "forme": "",
         "genre": "laterale_tribord",
         "lat": 45.9963967,
         "lon": -6.0322713,
@@ -15,7 +17,9 @@
         "nom": "Passe 1"
       },
       {
+        "couleurs": "",
         "e": -6500.0,
+        "forme": "",
         "genre": "eaux_saines",
         "lat": 45.9999692,
         "lon": -6.0839107,
@@ -23,7 +27,9 @@
         "nom": "Atterrissage"
       },
       {
+        "couleurs": "",
         "e": 1300.0,
+        "forme": "",
         "genre": "cardinale_nord",
         "lat": 45.9922509,
         "lon": -5.9832202,
@@ -43,7 +49,9 @@
       "n_max": 12000.0,
       "n_min": -12000.0
     },
+    "maree": 0.0,
     "nom": "essai",
+    "paquet": null,
     "profondeur": null,
     "synthetique": true,
     "terres": [
@@ -100,7 +108,9 @@
             -6449.76,
             2995.42
           ]
-        ]
+        ],
+        "triangles": [],
+        "trous": []
       }
     ],
     "titre": "Zone d'essai",

@@ -5,7 +5,7 @@
 
 **La physique d'abord : un navire qui répond comme le vrai, puis la passerelle autour.**
 
-![Version](https://img.shields.io/badge/version-0.18.0-2ea44f)
+![Version](https://img.shields.io/badge/version-0.19.0-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DDL-013243?logo=numpy&logoColor=white)
@@ -39,7 +39,7 @@ passerelle et transmettent les commandes, sur un ou plusieurs écrans, sur un ou
 
 Principe technique : **Python calcule, Godot affiche.** Tout passe par le réseau, même sur un seul PC.
 
-Version actuelle : 0.18.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
+Version actuelle : 0.19.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
 
 | Passerelle 3D de l'E-Flexer, force 3, ferry et pétrolier en vue | Force 7, ciel couvert et pluie |
 |---|---|
@@ -106,7 +106,8 @@ Première zone prévue : Calais. Navire de validation : KVLCC2. Premier navire j
 | **J9a Instruments et commandes séparés de la vue** | Deux flux du serveur : « monde » pour les vues, « instruments » (commandes, alarmes) et NMEA 0183 au format IEC 61162-450 (mesures des seuls instruments en service, AIS) pour les fenêtres d'instruments, qui ne reçoivent jamais la vérité ; deux applications, **Phileas Vue** (3D, plein écran ; rôle vue + conning sur un écran) et **Phileas Instruments** (conning, onglets, instruments, ECDIS provisoire, sans 3D) ; nouveaux instruments GPS, loch Doppler, anémomètre, gyrocompas, compas magnétique (déclinaison et déviation), clinomètre, transpondeur AIS, chacun avec son interrupteur, dans le langage d'OpenBridge ; instruments en service par navire ; poste aux commandes et prise de commande ; déroulé en quatre temps (chargement, lancement en pause, déclenchement, en direct) ; heure d'éclairage réglable à chaud ; pilote sur gyro ou compas, consigne au dixième, loi revue ; ECDIS provisoire par OpenCPN sur cartes S-57 de la zone d'essai | **livré (0.16.0)**, à valider |
 | **J9b Cabine dessinée, panoramique, Android** | Phileas lancé sur chaque écran de la cabine s'annonce et affiche son grand numéro ; au poste instructeur, onglet Cabines : plan de la cabine vu de dessus, écrans placés, nommés, rôles et onglets au choix, bascule en simulation ; configurations enregistrées par cabine et type de navire (export, import) ; écrans reconnus d'une séance à l'autre ; vue panoramique raccordée (azimut et champ déduits de la place de l'écran, regards et jumelles liés) ; onglets libres (Conduite seule, ou n'importe quels onglets) ; commandes redessinées dans le langage d'OpenBridge ; Phileas Instruments sur Android (tablette, téléphone) | **livré (0.17.0)**, à valider |
 | **J10 Navires PNJ à trajectoires** | Au poste instructeur, navires sans cabine (PNJ) ajoutés ou retirés en préparation comme en direct (modèle, livrée au choix ou au hasard, position d'un clic, cap, vitesse) ; route tracée sur la carte (points tournants, vitesse par segment, départ à une heure donnée, attente à un point, rayon ou angle de barre de giration, fin : stopper, boucler, disparaître), modifiable en direct ; PNJ cinématiques (segments et arcs, vitesse fond, accélérations douces, mouvements illustratifs selon la mer ; ni barre ni hélice : allègement du processeur), figés par un abordage ; feux et marques des PNJ tenus par le serveur (nuit, visibilité réduite, échoué) ; plusieurs livrées par modèle ; chalutier de 16 m jouable et PNJ ; carte du poste instructeur plus fine ; écrans à plat au configurateur ; chaîne d'import des modèles 3D téléchargés (glTF, Collada), nos modèles en secours | **livré (0.18.0)**, à valider |
-| J11 et au-delà | Dans l'ordre : J11 Calais schématique ; J12 environnement (marée, courants, rafales, effet de berge, affichage façon Windy) ; J13 houle, tangage et pilonnement ; J14 mouillage ; J15 amarrage ; J16 capteurs ; J17 rejeu complet ; J18 Calais réel et ECDIS ; J19 vue 3D de Calais ; J20 radar ; J21 trafic ; J22 station instructeur complète ; J23 bibliothèques ; J24 évaluation ; J25 joysticks | à venir |
+| **J11 Calais schématique** | Zone de Calais (ancien port et Calais Port 2015, chenal d'accès, Ridens, approches) construite par l'**atelier de zones** (`python -m pytheas.outils.construire_zone --zone calais`) depuis un extrait figé d'OpenStreetMap / OpenSeaMap (trait de côte, bassins, jetées, bâtiments du port, balisage et feux) et le MNT TANDEM du SHOM (fonds au zéro hydrographique par les RAM du SHOM) : physique (fonds, terres, ouvrages), cellule S-57 pour OpenCPN, carte des cabines et décor 3D simple tirés du même extrait ; marée à une hauteur fixe (zone ou scénario) ; **carte marine S-57 au poste instructeur** (lecteur S-57, rendu dans l'esprit S-52 jour, crépuscule et nuit, traits fins, sondes, balisage, feux et secteurs, canevas) ; deux scénarios d'exemple ; ne pas utiliser pour la navigation | **livré (0.19.0)**, à valider |
+| J11b et au-delà | Dans l'ordre : J11b instruments à l'image des appareils réels (Furuno, Sperry Marine, Zöllner ; contenu à valider) ; J12 environnement (marée, courants, rafales, effet de berge, affichage façon Windy) ; J13 houle, tangage et pilonnement ; J14 mouillage ; J15 amarrage ; J16 capteurs ; J17 rejeu complet ; J18 Calais réel et ECDIS ; J19 vue 3D de Calais ; J20 radar ; J21 trafic ; J22 station instructeur complète ; J23 bibliothèques ; J24 évaluation ; J25 joysticks | à venir |
 
 Chaque jalon livre une version utilisable et testée ; la physique est validée par des essais chiffrés
 avant toute évolution de l'affichage.
@@ -234,6 +235,23 @@ exportable : à la séance suivante, chaque écran reconnu (nom du PC, écran, r
 sa place. Un écran absent ne bloque rien (avertissement par cabine, en rouge sans écran de conduite).
 
 **Navires PNJ** (0.18.0) — au poste instructeur, page **PNJ et routes** du panneau de droite : choisir le modèle, la livrée (« Au hasard » par défaut : deux PNJ du même modèle ne se ressemblent pas), le cap et la vitesse, puis **Placer sur la carte** et cliquer : le PNJ est ajouté à la préparation, ou en direct pendant l'exercice (établi en route droite à sa vitesse, en quelques secondes). **Tracer** : chaque clic pose un point tournant (glisser pour le déplacer, Suppr pour le retirer) ; réglages de la route (vitesse du premier segment, départ à une heure d'exercice, fin : stopper, boucler, disparaître, mouiller en J14) et du point choisi (nouvelle vitesse, attente, giration automatique, au rayon ou à l'angle de barre) ; **Appliquer** envoie la route, **Sans route** laisse le PNJ à son cap et à sa vitesse. Le serveur déplace chaque PNJ cinématiquement (route en segments et arcs, vitesse fond, accélérations douces, roulis et tangage illustratifs selon la mer ; un abordage le fige comme un autre navire) et allume ses feux de route de nuit et par visibilité réduite. Scénario d'essai : `essai_pnj` (E-Flexer et trois PNJ).
+
+**Calais schématique et atelier de zones** (0.19.0) — le paquet de la zone se construit une fois sur le PC du
+serveur : sources téléchargées et figées dans `donnees/telechargements/` (extrait OpenStreetMap / OpenSeaMap par
+l'API Overpass, MNT TANDEM du SHOM, Références Altimétriques Maritimes ; liens et licences dans chaque `source.toml`),
+puis `python -m pytheas.outils.construire_zone --zone calais` (quelques minutes ; `--parties carte` pour ne refaire que
+la carte, `--forcer` pour tout refaire ; `--zone essai` : carte S-57 de la zone d'essai). Le paquet
+(`bibliotheque/zones/calais/paquet/`, jamais versionné) contient les fonds au zéro hydrographique, les éléments tirés de
+l'extrait, la cellule S-57 (`ecdis/ENC_ROOT/XX5CALAI.000`, et le fragment de configuration d'OpenCPN), la carte S-57
+du poste instructeur, la carte complète des cabines et du décor 3D, le rapport (`rapport.txt` : ce qui a été tiré de
+l'extrait, valeurs ESTIME, ce qui manque) et l'empreinte. Le serveur publie ces fichiers aux postes : un poste du même
+PC les lit sur place, un poste d'un autre PC (ou une tablette) les reçoit du serveur à la connexion et les garde en
+cache. Zone `calais` au choix du poste instructeur ; scénarios d'exemple `calais_approche_eflexer` (E-Flexer à 12
+nœuds dans le chenal d'accès) et `calais_ferry_a_quai` (E-Flexer au poste 10, prêt à appareiller) ; marée fixe au
+niveau moyen (4,03 m au-dessus du zéro hydrographique), réglable par `[environnement] maree_m` d'un scénario.
+**Carte marine S-57 au poste instructeur** : en fond de la carte, sous les navires et les routes ; en haut à droite :
+carte S-57 ou carte simple, palette jour, crépuscule ou nuit, profondeur de sécurité. Toute ENC ouverte posée dans
+`donnees/cartes/` est convertie par l'atelier (`--parties carte`) et affichée avec la nôtre.
 
 **Modèles 3D téléchargés** (0.18.0) — rien n'est téléchargé sans l'accord d'ETDEL ; un modèle validé se pose dans `modeles_tiers/<navire>/` (hors dépôt) avec sa fiche `source.toml` (titre, auteur, lien, licence, date ; exemple dans `bibliotheque/modeles_tiers_exemple/`), puis `python -m pytheas.outils.importer_modele <navire>` le nettoie, le met à l'échelle de navire.toml, l'oriente, le pose à son tirant d'eau, le réduit (niveaux de détail), repère ses feux et remplace sa passerelle par celle de Phileas (navires pilotables). Phileas Vue le prend s'il est installé (menu « Réglages », « Modèles 3D téléchargés » ; `--modeles-tiers oui|non`), sinon ses modèles générés.
 
@@ -533,6 +551,14 @@ Mer (océan FFT) : extension GodotOceanWaves d'Ethan Truong (2Retr0), licence MI
 https://github.com/2Retr0/GodotOceanWaves — reprise et adaptée dans `phileas/addons/godot_ocean_waves` (avec la FFT
 de Stockham d'OTFFT, Takuya Okahisa, licence MIT).
 
+**Calais schématique** (0.19.0) : construit localement par l'atelier de zones, jamais versionné ni publié. Sources
+figées dans `donnees/telechargements/` (chacune avec son `source.toml` : lien, licence, date, taille, empreinte) :
+© contributeurs OpenStreetMap, données sous ODbL (extrait OpenSeaMap du 03/11/2026, API Overpass) ; SHOM, 2016. MNT
+topo-bathymétrique côtier à 20 m du détroit du Pas-de-Calais (Projet TANDEM), Licence Ouverte (Etalab) ; SHOM —
+Références Altimétriques Maritimes, édition 2025, Licence Ouverte 2.0 (Etalab). Cote de dragage du nouveau bassin :
+Calais Port 2015, dossier du débat public (2009). Carte et décor schématiques : **ne pas utiliser pour la
+navigation**.
+
 La zone d'essai (`bibliotheque/zones/essai/`) est entièrement fictive, produite par
 `python -m pytheas.outils.zone_essai` : elle ne représente aucun lieu réel et ne sert pas à la navigation.
 
@@ -577,6 +603,8 @@ La licence de Pytheas n'est pas encore choisie. En attendant, le dépôt ne cont
 - OpenCPN 5.14.2 — logiciel libre de navigation (GPL-2.0), https://opencpn.org (ECDIS provisoire, installé à part).
 
 - OMI — RIPAM/COLREG 1972, règles 20 à 30 (feux et marques des PNJ, 0.18.0) ; Khronos Group — *glTF 2.0 Specification* (2021) ; ISO/PAS 17506:2012 (COLLADA 1.5) (chaîne d'import des modèles 3D, 0.18.0).
+- OHI — S-57 éd. 3.1, *IHO Transfer Standard for Digital Hydrographic Data* (structure, catalogue d'objets) ; OHI — S-52, *Specifications for Chart Content and Display Aspects of ECDIS* (couleurs jour, crépuscule, nuit, lues dans s57data/chartsymbols.xml d'OpenCPN 5.14.2) (0.19.0).
+- SHOM — MNT TANDEM du détroit du Pas-de-Calais ; Références Altimétriques Maritimes 2025 ; OpenStreetMap — balisage OpenSeaMap (https://wiki.openstreetmap.org/wiki/Seamarks) ; Mapbox — earcut (triangulation, licence ISC, algorithme récrit) ; Calais Port 2015 — dossier du débat public (2009) (0.19.0).
 
 ### Documents utiles
 - OMI — Résolution MSC.137(76), *Normes de manœuvrabilité des navires* ; MSC/Circ.1053.

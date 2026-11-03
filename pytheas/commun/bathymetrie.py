@@ -217,3 +217,82 @@ class Bathymetrie:
                          "points": [[round(x, 2) for x in point] for point in c.contour()]} for c in self.chenaux],
             "isobathes": list(self.isobathes),
         }
+
+
+@dataclass(frozen=True, eq=False)
+class BathymetrieGrille:
+    """J11 (0.19.0) : bathymétrie d'une zone réelle, grille régulière de cotes dans le plan de calcul, produite une
+    fois par l'atelier de zones (`pytheas.outils.construire_zone`, partie physique du paquet) depuis un MNT
+    (SHOM TANDEM pour Calais) : cotes au zéro hydrographique, m, positives vers le bas, négatives au-dessus du ZH
+    (estran, terre). Même interface que `Bathymetrie` (cotes, cote, message, chenaux, isobathes, fond) : la physique,
+    la carte S-57 et la carte des postes s'en servent sans savoir d'où vient le fond.
+
+    Évaluation : interpolation bilinéaire sur la grille (n_0 + i·pas, e_0 + j·pas), tenue à sa valeur de bord hors de
+    la grille ; les chenaux dragués éventuels approfondissent seulement, comme pour `Bathymetrie`."""
+
+    grille: np.ndarray = field(repr=False)     # (lignes, colonnes) : cotes au ZH
+    n0: float
+    e0: float
+    pas: float
+    n_min: float
+    n_max: float
+    e_min: float
+    e_max: float
+    pas_grille_message: float
+    isobathes: tuple[float, ...]
+    chenaux: tuple[Chenal, ...] = ()
+    plateaux: tuple[Plateau, ...] = ()
+    terres: tuple[np.ndarray, ...] = field(default=(), repr=False)
+
+    def __post_init__(self) -> None:
+        grille = np.asarray(self.grille, dtype=float)
+        if grille.ndim != 2 or min(grille.shape) < 2 or not np.all(np.isfinite(grille)):
+            raise ValueError("grille de cotes : tableau (≥ 2, ≥ 2) de nombres finis attendu")
+        grille = grille.copy()
+        grille.setflags(write=False)
+        object.__setattr__(self, "grille", grille)
+        object.__setattr__(self, "chenaux", tuple(self.chenaux))
+        object.__setattr__(self, "plateaux", tuple(self.plateaux))
+        object.__setattr__(self, "isobathes", tuple(float(x) for x in self.isobathes))
+
+    @property
+    def fond(self) -> float:
+        """Cote la plus profonde de la grille (borne de la dernière tranche de profondeur de la carte)."""
+        return float(np.max(self.grille))
+
+    @property
+    def cote_min(self) -> float:
+        """Cote la plus haute (la plus négative : estran découvrant, terre) de la grille."""
+        return float(np.min(self.grille))
+
+    def cotes(self, n, e) -> np.ndarray:
+        n = np.asarray(n, dtype=float)
+        e = np.asarray(e, dtype=float)
+        cotes = _bilineaire(self.grille, self.n0, self.e0, self.pas, n, e)
+        for chenal in self.chenaux:
+            cotes = np.maximum(cotes, Bathymetrie._cote_chenal(chenal, n, e))
+        return cotes
+
+    def cote(self, n: float, e: float) -> float:
+        return float(self.cotes(np.array([n]), np.array([e]))[0])
+
+    def _axes(self, pas: float) -> tuple[np.ndarray, np.ndarray]:
+        lignes = int(math.ceil((self.n_max - self.n_min) / pas)) + 1
+        colonnes = int(math.ceil((self.e_max - self.e_min) / pas)) + 1
+        return self.n_min + pas * np.arange(lignes), self.e_min + pas * np.arange(colonnes)
+
+    def message(self, pas: float | None = None) -> dict:
+        """Partie « bathymetrie » du message « zone » (grille échantillonnée au pas `pas`, défaut
+        pas_grille_message), comme `Bathymetrie.message`."""
+        pas = self.pas_grille_message if pas is None else float(pas)
+        axe_n, axe_e = self._axes(pas)
+        N, E = np.meshgrid(axe_n, axe_e, indexing="ij")
+        cotes = np.round(self.cotes(N, E), DECIMALES_COTES)
+        return {
+            "grille": {"n_min": self.n_min, "e_min": self.e_min, "pas": pas,
+                       "lignes": int(N.shape[0]), "colonnes": int(N.shape[1]),
+                       "cotes": [float(x) + 0.0 for x in cotes.ravel()]},
+            "chenaux": [{"nom": c.nom, "cote": c.cote, "largeur": c.largeur,
+                         "points": [[round(x, 2) for x in point] for point in c.contour()]} for c in self.chenaux],
+            "isobathes": list(self.isobathes),
+        }

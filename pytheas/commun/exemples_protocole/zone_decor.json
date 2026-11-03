@@ -5,7 +5,9 @@
     "attributions": [],
     "balises": [
       {
+        "couleurs": "",
         "e": 300.0,
+        "forme": "",
         "genre": "laterale_babord",
         "lat": 46.0009,
         "lon": -5.9961,
@@ -160,7 +162,9 @@
       "n_max": 1000.0,
       "n_min": -1000.0
     },
+    "maree": 0.0,
     "nom": "decor",
+    "paquet": null,
     "profondeur": null,
     "synthetique": true,
     "terres": [
@@ -185,7 +189,9 @@
             -50.0,
             500.0
           ]
-        ]
+        ],
+        "triangles": [],
+        "trous": []
       },
       {
         "altitude": 10.0,
@@ -204,7 +210,9 @@
             650.0,
             -500.0
           ]
-        ]
+        ],
+        "triangles": [],
+        "trous": []
       }
     ],
     "titre": "Zone de décor",

@@ -1,0 +1,143 @@
+{
+  "description": "0.19.0 (J11) : zone construite par l'atelier de zones (message allégé) : marée fixe, paquet publié (carte complète, carte S-57), terre à trou (bassin) et ses triangles, balise décrite par sa source (forme, couleurs)",
+  "trame": "{\"type\":\"zone\",\"nom\":\"calais\",\"titre\":\"Calais (schématique)\",\"synthetique\":false,\"centre\":{\"lat\":50.9975,\"lon\":1.84},\"emprise\":{\"n_min\":-7500.0,\"n_max\":7500.0,\"e_min\":-9800.0,\"e_max\":9800.0},\"profondeur\":null,\"terres\":[{\"nom\":\"Côte (exemple)\",\"genre\":\"cote\",\"altitude\":9.4,\"points\":[[-3000.0,-500.0],[-3000.0,500.0],[-3600.0,500.0],[-3600.0,-500.0]],\"trous\":[[[-3200.0,-100.0],[-3400.0,-100.0],[-3400.0,100.0],[-3200.0,100.0]]],\"triangles\":[0,4,3,0,1,4,1,7,4,1,2,7,2,6,7,2,3,6,3,5,6,3,4,5]}],\"balises\":[{\"nom\":\"CA6\",\"genre\":\"laterale_babord\",\"n\":-2262.0,\"e\":-562.0,\"lat\":50.9771667,\"lon\":1.832,\"forme\":\"charpente\",\"couleurs\":\"rouge\"},{\"nom\":\"RCW\",\"genre\":\"cardinale_nord\",\"n\":2135.0,\"e\":-5333.0,\"lat\":51.0166667,\"lon\":1.764}],\"attributions\":[\"© contributeurs OpenStreetMap (ODbL)\",\"Calais schématique : ne pas utiliser pour la navigation\"],\"maree\":4.03,\"paquet\":{\"empreinte\":\"9e5969b103c114f49b23bc2832e14e6df768b95a958b8b43add8024a1d348db0\",\"chemin\":\"D:/Pytheas/bibliotheque/zones/calais/paquet\",\"fichiers\":[{\"chemin\":\"carte/zone_affichage.json\",\"role\":\"affichage\",\"taille\":1169357,\"sha256\":\"4453bdcdf492cc06b40adc0a06256b87efbd839cec1abbb40248b058f70eee9d\",\"titre\":\"Calais (schématique)\",\"echelle\":0},{\"chemin\":\"carte/rendu_s57/XX5CALAI.json\",\"role\":\"carte_s57\",\"taille\":2126676,\"sha256\":\"5f5fc9e6c056ba8f68b873f93d3fa8255df26941014f427135348935083b1959\",\"titre\":\"Calais (schématique)\",\"echelle\":12000}]}}",
+  "lu": {
+    "attributions": [
+      "© contributeurs OpenStreetMap (ODbL)",
+      "Calais schématique : ne pas utiliser pour la navigation"
+    ],
+    "balises": [
+      {
+        "couleurs": "rouge",
+        "e": -562.0,
+        "forme": "charpente",
+        "genre": "laterale_babord",
+        "lat": 50.9771667,
+        "lon": 1.832,
+        "n": -2262.0,
+        "nom": "CA6"
+      },
+      {
+        "couleurs": "",
+        "e": -5333.0,
+        "forme": "",
+        "genre": "cardinale_nord",
+        "lat": 51.0166667,
+        "lon": 1.764,
+        "n": 2135.0,
+        "nom": "RCW"
+      }
+    ],
+    "bathymetrie": null,
+    "centre": {
+      "lat": 50.9975,
+      "lon": 1.84
+    },
+    "decor": null,
+    "emprise": {
+      "e_max": 9800.0,
+      "e_min": -9800.0,
+      "n_max": 7500.0,
+      "n_min": -7500.0
+    },
+    "maree": 4.03,
+    "nom": "calais",
+    "paquet": {
+      "chemin": "D:/Pytheas/bibliotheque/zones/calais/paquet",
+      "empreinte": "9e5969b103c114f49b23bc2832e14e6df768b95a958b8b43add8024a1d348db0",
+      "fichiers": [
+        {
+          "chemin": "carte/zone_affichage.json",
+          "echelle": 0.0,
+          "role": "affichage",
+          "sha256": "4453bdcdf492cc06b40adc0a06256b87efbd839cec1abbb40248b058f70eee9d",
+          "taille": 1169357.0,
+          "titre": "Calais (schématique)"
+        },
+        {
+          "chemin": "carte/rendu_s57/XX5CALAI.json",
+          "echelle": 12000.0,
+          "role": "carte_s57",
+          "sha256": "5f5fc9e6c056ba8f68b873f93d3fa8255df26941014f427135348935083b1959",
+          "taille": 2126676.0,
+          "titre": "Calais (schématique)"
+        }
+      ]
+    },
+    "profondeur": null,
+    "synthetique": false,
+    "terres": [
+      {
+        "altitude": 9.4,
+        "genre": "cote",
+        "nom": "Côte (exemple)",
+        "points": [
+          [
+            -3000.0,
+            -500.0
+          ],
+          [
+            -3000.0,
+            500.0
+          ],
+          [
+            -3600.0,
+            500.0
+          ],
+          [
+            -3600.0,
+            -500.0
+          ]
+        ],
+        "triangles": [
+          0.0,
+          4.0,
+          3.0,
+          0.0,
+          1.0,
+          4.0,
+          1.0,
+          7.0,
+          4.0,
+          1.0,
+          2.0,
+          7.0,
+          2.0,
+          6.0,
+          7.0,
+          2.0,
+          3.0,
+          6.0,
+          3.0,
+          5.0,
+          6.0,
+          3.0,
+          4.0,
+          5.0
+        ],
+        "trous": [
+          [
+            [
+              -3200.0,
+              -100.0
+            ],
+            [
+              -3400.0,
+              -100.0
+            ],
+            [
+              -3400.0,
+              100.0
+            ],
+            [
+              -3200.0,
+              100.0
+            ]
+          ]
+        ]
+      }
+    ],
+    "titre": "Calais (schématique)",
+    "type": "zone"
+  }
+}

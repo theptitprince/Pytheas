@@ -338,6 +338,8 @@ def charger_exercice(scenario: str | Path, zone: str | Path | None = None, aperc
         raise ErreurBibliotheque(f"scénario « {nom} » : [simulation] acceleration = {simulation['acceleration']:g} "
                                  f"hors de ]0, {ACCELERATION_MAX:g}]")
     zone_exercice = charger_zone(simulation["zone"] if zone is None else zone)
+    if "maree_m" in donnees["environnement"]:          # 0.19.0 (J11) : marée fixe du scénario
+        zone_exercice = zone_exercice.avec_maree(donnees["environnement"]["maree_m"])
     environnement = EnvironnementLocal(masse_volumique_eau=zone_exercice.masse_volumique_eau)
     monde = Monde(dt=PAS_NOMINAL, environnement=fournisseur_environnement(zone_exercice),
                   reglages_environnement=reglages_scenario(donnees["environnement"]))

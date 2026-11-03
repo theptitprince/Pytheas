@@ -1,0 +1,14 @@
+{
+  "description": "0.19.0 (J11) : morceau unique d'un fichier publié (« hello world », base64)",
+  "trame": "{\"type\":\"fichier_morceau\",\"id\":31,\"chemin\":\"carte/rendu_s57/XX5CALAI.json\",\"rang\":0,\"nombre\":1,\"taille\":11,\"sha256\":\"b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9\",\"donnees\":\"aGVsbG8gd29ybGQ=\"}",
+  "lu": {
+    "chemin": "carte/rendu_s57/XX5CALAI.json",
+    "donnees": "aGVsbG8gd29ybGQ=",
+    "id": 31.0,
+    "nombre": 1.0,
+    "rang": 0.0,
+    "sha256": "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9",
+    "taille": 11.0,
+    "type": "fichier_morceau"
+  }
+}

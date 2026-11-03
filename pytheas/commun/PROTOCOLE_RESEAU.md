@@ -918,6 +918,22 @@ l'écran, à distance unité de l'œil le long de la normale (tangentes ; `gauch
 normale, à hauteur de l'œil). Avec d = (C − E)·n, s = (C − E)·r (n = (sin θ, cos θ), r = (cos θ, −sin θ), θ
 l'orientation) : `gauche` = (s − L/2)/d, `droite` = (s + L/2)/d, `bas` = (bas − h_œil)/d, `haut` = (bas + H − h_œil)/d.
 
+### fichier
+
+```json
+{"type": "fichier", "id": 31, "chemin": "carte/rendu_s57/XX5CALAI.json"}
+```
+
+(0.19.0, J11) Demande d'un fichier publié du paquet de la zone servie (`zone.paquet.fichiers`), par un poste qui ne
+l'a pas intact sur son PC (dossier `zone.paquet.chemin`, puis son cache). Le serveur envoie le fichier en messages
+`fichier_morceau` (même `id`), puis un `accuse` (même `id`) ; un chemin qui n'est pas publié, ou un fichier illisible
+sur le serveur, donne une `erreur`. Admis de toute session (cabine ou instructeur).
+
+| Champ | Type | Présence (défaut) | Sens |
+|---|---|---|---|
+| id | entier ou null | facultatif (`null`) | rendu dans les morceaux, l'accusé ou l'erreur |
+| chemin | chaîne non vide | obligatoire | chemin publié (`zone.paquet.fichiers[].chemin`) |
+
 ### au_revoir
 
 ```json
@@ -981,7 +997,7 @@ l'exclusivité de la fenêtre tout-en-un (§ 3.1).
 ### zone
 
 ```
-{"type": "zone", "nom": "essai", "titre": "...", "synthetique": true, "centre": {"lat": deg, "lon": deg}, "emprise": {"n_min": m, "n_max": m, "e_min": m, "e_max": m}, "profondeur": null, "bathymetrie": {"grille": {"n_min": m, "e_min": m, "pas": m, "lignes": 81, "colonnes": 81, "cotes": [m, ...]}, "chenaux": [{"nom": "...", "cote": m, "largeur": m, "points": [[n, e], ...]}], "isobathes": [m, ...]}, "terres": [{"nom": "...", "points": [[n, e], ...]}], "balises": [{"nom": "...", "genre": "cardinale_nord", "n": m, "e": m, "lat": deg, "lon": deg}], "attributions": ["..."]}
+{"type": "zone", "nom": "essai", "titre": "...", "synthetique": true, "centre": {"lat": deg, "lon": deg}, "emprise": {"n_min": m, "n_max": m, "e_min": m, "e_max": m}, "profondeur": null, "bathymetrie": {"grille": {"n_min": m, "e_min": m, "pas": m, "lignes": 81, "colonnes": 81, "cotes": [m, ...]}, "chenaux": [{"nom": "...", "cote": m, "largeur": m, "points": [[n, e], ...]}], "isobathes": [m, ...]}, "terres": [{"nom": "...", "points": [[n, e], ...]}], "balises": [{"nom": "...", "genre": "cardinale_nord", "n": m, "e": m, "lat": deg, "lon": deg}], "attributions": ["..."], "maree": m, "paquet": {"empreinte": "...", "chemin": "...", "fichiers": [{"chemin": "carte/zone_affichage.json", "role": "affichage", "taille": 1169357, "sha256": "...", "titre": "...", "echelle": 0}]}}
 ```
 
 | Champ | Type | Présence (défaut) | Sens |
@@ -993,10 +1009,17 @@ l'exclusivité de la fenêtre tout-en-un (§ 3.1).
 | emprise | objet `{n_min, n_max, e_min, e_max}`, quatre nombres, `n_min` < `n_max` et `e_min` < `e_max` | obligatoire | rectangle du plan de calcul couvert (m) |
 | profondeur | nombre ou null | obligatoire | m ; `null` : eau profonde partout (J1b), ou bathymétrie (0.10.0) |
 | bathymetrie | objet `{grille, chenaux, isobathes}` ou null | facultatif (`null`) | (0.10.0) cotes au zéro hydrographique, m, positives vers le bas (marée nulle : hauteur d'eau = cote) ; `grille` : objet `{n_min, e_min, pas, lignes, colonnes, cotes}`, nombres, `lignes` et `colonnes` entiers ≥ 2, `cotes` tableau de `lignes` × `colonnes` nombres, ligne par ligne (n croissant), colonne par colonne (e croissant), au décimètre : cote au point (n_min + i·pas, e_min + j·pas) = `cotes[i·colonnes + j]` ; échantillonnage du champ du serveur, pour l'affichage seulement (isobathes, teintes, sondes) ; `chenaux` : tableau d'objets `{nom, cote, largeur, points}` (chenaux dragués : cote de dragage et largeur au plafond en m, contour du plafond `[[n, e], ...]`, `nom` facultatif `""`) ; `isobathes` : tableau de cotes (m) à tracer, croissantes |
-| terres | tableau d'objets `{nom, points, genre, altitude}` | obligatoire | polygones simples, fermés implicitement, sens quelconque ; `nom` : chaîne, facultatif (`""`) ; `points` : tableau d'au moins 3 points `[n, e]` (tableaux de exactement deux nombres) ; (0.11.0) `genre` : chaîne, facultatif (`""`) ; `altitude` : nombre, facultatif (`ALTITUDE_TERRE_DEFAUT`), m au-dessus du zéro hydrographique (relief de la vue 3D) |
-| balises | tableau d'objets `{nom, genre, n, e, lat, lon}` | obligatoire | `nom`, `genre` : chaînes ; `n`, `e` (m), `lat`, `lon` (degrés) : nombres ; `genre` : l'un de `GENRES_BALISES` (balisage AISM, région A) ; un genre inconnu est lu tel quel (symbole générique) |
+| terres | tableau d'objets `{nom, points, genre, altitude, trous, triangles}` | obligatoire | polygones simples, fermés implicitement, sens quelconque ; `nom` : chaîne, facultatif (`""`) ; `points` : tableau d'au moins 3 points `[n, e]` (tableaux de exactement deux nombres) ; (0.11.0) `genre` : chaîne, facultatif (`""`) ; `altitude` : nombre, facultatif (`ALTITUDE_TERRE_DEFAUT`), m au-dessus du zéro hydrographique (relief de la vue 3D) ; (0.19.0) `trous` : tableau, facultatif (`[]`), d'anneaux d'au moins 3 points `[n, e]` (bassins enclos : règle pair-impair sur tous les anneaux) ; `triangles` : tableau, facultatif (`[]`), d'entiers ≥ 0 par trois, indices dans les sommets de `points` puis de chaque trou (dessus de la terre, calculé par l'atelier de zones ; vide : triangulé par le poste) |
+| balises | tableau d'objets `{nom, genre, n, e, lat, lon, forme, couleurs}` | obligatoire | `nom`, `genre` : chaînes ; `n`, `e` (m), `lat`, `lon` (degrés) : nombres ; `genre` : l'un de `GENRES_BALISES` (balisage AISM, région A) ; un genre inconnu est lu tel quel (symbole générique) ; (0.19.0) `forme`, `couleurs` : chaînes facultatives (`""`) : forme de la marque selon sa source (`charpente`, `cylindrique`, `conique`, `spherique`, `espar`, `tonne`, `tourelle`, `pieu`, `perche`…) et couleurs de haut en bas séparées par des virgules (`noir,jaune`) ; `""` : celles du genre |
 | attributions | tableau de chaînes | facultatif (`[]`) | mentions de source à afficher |
 | decor | objet `{feux, amers, batiments, ouvrages, alignements}` ou null | facultatif (`null`) | (0.11.0) décor de la vue 3D et de la carte, chaque tableau facultatif (`[]`) ; `feux` : `{nom, n, e, hauteur, caractere, couleur, phases, portee, secteurs, support, balise}` : `nom`, `couleur` (une de `COULEURS_FEUX` ; un nom inconnu est lu tel quel), `n`, `e`, `hauteur` (m au-dessus du zéro hydrographique), `portee` (> 0, m, portée nominale) obligatoires ; `caractere`, `support`, `balise` (nom de la balise qui porte le feu) chaînes facultatives (`""`) ; `phases` tableau de nombres > 0 (s : lumière, obscurité, … ; nombre pair ; `[]` : feu fixe) ; `secteurs` tableau de `{debut, fin, couleur}` (relèvements vrais du feu depuis le large, rad, de `debut` à `fin` dans le sens des aiguilles d'une montre ; `[]` : tout l'horizon) ; `amers` : `{nom, genre, n, e, base, hauteur}` (`base` facultative, 0 ; `hauteur` > 0) ; `batiments` : `{nom, genre, base, hauteur, points}` (`nom`, `genre` facultatifs `""`, au moins 3 points `[n, e]`) ; `ouvrages` : `{nom, genre, base, hauteur, largeur, points}` (`genre` obligatoire : `defense`, `quai`… ; `hauteur`, `largeur` > 0 ; au moins 2 points) ; `alignements` : `{nom, avant, arriere, direction}` (noms des feux ; direction : relèvement vrai de l'arrière depuis l'avant, rad) |
+| maree | nombre | facultatif (`0`) | (0.19.0) m au-dessus du zéro hydrographique : hauteur de la marée fixe de l'exercice (zone ou scénario) ; hauteur d'eau = cote + marée |
+| paquet | objet `{empreinte, chemin, fichiers}` ou null | facultatif (`null`) | (0.19.0) paquet de la zone construit par l'atelier de zones : `empreinte` (chaîne, `""`), `chemin` (chaîne, `""` : dossier du paquet sur le PC du serveur, lu directement par un poste du même PC), `fichiers` (tableau, `[]`) d'objets `{chemin, role, taille, sha256, titre, echelle}` : chemin relatif au paquet (chaîne non vide), rôle (chaîne : `affichage`, carte complète des postes et décor 3D, le message `zone` complet en JSON ; `carte_s57`, rendu d'une cellule S-57 pour le poste instructeur ; un rôle inconnu est lu tel quel), taille (entier ≥ 0, octets), SHA-256 (64 caractères hexadécimaux minuscules), titre (chaîne, `""`), échelle de compilation (entier ≥ 0, `0`). Un poste vérifie le SHA-256 du fichier qu'il lit ou reçoit (`fichier`) |
+
+Zone construite par l'atelier de zones (0.19.0) : le message `zone` est **allégé** pour tenir dans une ligne
+(terres simplifiées sans trous, décor sans bâtiments ni ouvrages, grille au pas du message) ; la carte complète est
+le fichier publié de rôle `affichage`, au format du message `zone` (même schéma, même lecture, sans borne de taille),
+que le poste lit ou demande (`fichier`) et qui remplace le message allégé à son arrivée.
 
 ### navires
 
@@ -1208,6 +1231,25 @@ attributions des navires). Exemple : `exemples_protocole/cabines.json`.
 | enregistrees | tableau d'objets | facultatif (`[]`) | configurations enregistrées, puis exemples de la bibliothèque (`bibliotheque/cabines`, places sans écran) : `nom` (chaîne non vide), `cabine`, `type_navire` (chaînes, `""`), `places` (entier, 0), `exemple` (booléen, faux : exemple de la bibliothèque, chargeable, jamais écrasé) |
 | archives | tableau de chaînes | facultatif (`[]`) | archives de `<enregistrements>/cabines/archives` |
 | archive | chaîne | facultatif (`""`) | dernière archive écrite par `exporter` |
+
+### fichier_morceau
+
+```json
+{"type": "fichier_morceau", "id": 31, "chemin": "carte/rendu_s57/XX5CALAI.json", "rang": 0, "nombre": 48, "taille": 2126676, "sha256": "...", "donnees": "eyJjZWxsdWxlIjoi..."}
+```
+
+(0.19.0, J11) Morceau d'un fichier publié du paquet de la zone, en réponse à `fichier` (même `id`) : morceaux de
+`TAILLE_MORCEAU` octets au plus, dans l'ordre, codés en base64 (RFC 4648, alphabet standard, avec remplissage). Le
+poste assemble les `nombre` morceaux, vérifie la taille et le SHA-256 du fichier entier, et le range dans son cache.
+
+| Champ | Type | Présence (défaut) | Sens |
+|---|---|---|---|
+| id | entier ou null | facultatif (`null`) | celui de la demande |
+| chemin | chaîne non vide | obligatoire | chemin publié |
+| rang, nombre | entiers ≥ 0, `rang` < `nombre`, `nombre` ≥ 1 | obligatoires | rang du morceau, nombre de morceaux |
+| taille | entier ≥ 0 | obligatoire | octets du fichier entier |
+| sha256 | chaîne, 64 caractères hexadécimaux minuscules | obligatoire | SHA-256 du fichier entier |
+| donnees | chaîne | obligatoire | octets du morceau en base64 |
 
 ### erreur
 
@@ -1518,6 +1560,8 @@ par le poste à partir de `u`, `v`, `r` et du cap de l'état.
 | LETTRES_MARQUES, MARQUES_MAX | `BLCHV` ; 4 | (0.15.1) marques de jour : boule, losange, cylindre, cône pointe en haut, cône pointe en bas ; marques au plus |
 | MODES_PILOTE | `manuel`, `cap` | (0.15.1) modes du pilote automatique (pilote basique, décision d'ETDEL) |
 | CHAMPS_PILOTE | `mode`, `cap`, `gain`, `contre_barre`, `limite`, `taux_max`, `ecart_alarme`, `source` | (0.15.1) réglages d'un message `pilote` (`source` : 0.16.0) |
+| TAILLE_MORCEAU | 45000 | (0.19.0) octets au plus d'un morceau de fichier (`fichier_morceau`) avant base64 (60 000 caractères) |
+| ROLE_FICHIER_AFFICHAGE, ROLE_FICHIER_CARTE_S57 | `affichage` ; `carte_s57` | (0.19.0) rôles des fichiers publiés du paquet de la zone |
 | NUAGES_DEFAUT, PLUIE_DEFAUT, DECIMALES_METEO | 0.4, 0.0 ; 3 | (0.15.1) météo visuelle par défaut, décimales publiées |
 | FENETRES_FEUX, FENETRES_SIGNAUX, FENETRES_VUE | `tout_en_un`, `conning`, `feux`, `vue_conning` ; `tout_en_un`, `conning`, `signaux`, `vue_conning` ; `tout_en_un`, `conning`, `vue`, `vue3d`, `vue_conning` | (J7) fenêtres admises pour les messages `feux`, `signal` et `vue` (0.15.1 : `vue3d`, son propre point de vue ; 0.16.0 : `vue_conning`) |
 | ACTIONS_SIGNAL | `motif`, `debut`, `fin` | (J7) actions d'un signal sonore |

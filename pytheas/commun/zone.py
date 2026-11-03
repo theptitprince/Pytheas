@@ -20,19 +20,32 @@ physique : seules les terres comptent pour le test « à terre » et le talus c�
 Ouvrages physiques (J6a) : les [[ouvrages]] (défenses, quais, ducs-d'Albe) sont aussi gardés, projetés sans arrondi,
 dans `Zone.ouvrages`, avec la fiche physique facultative des défenses (energie_kJ, ecrasement_m, frottement) : ce sont
 les obstacles des contacts (`pytheas.serveur.physique.contact`, `pytheas.serveur.contacts`).
+
+Zones réelles (J11, 0.19.0) : construites par l'atelier de zones (`pytheas.outils.construire_zone`) dans le paquet de la
+zone (`paquet/`, hors git) : éléments (terres à trous, balises, feux, amers, bâtiments, ouvrages) ajoutés aux tables de
+zone.toml par `lire_zone`, grille de cotes au zéro hydrographique (`BathymetrieGrille`), marée fixe ([maree] hauteur_m,
+hauteur d'eau = cote + marée), empreinte du paquet (`paquet/empreinte.toml`) et fichiers d'affichage publiés aux postes
+(message « zone », champ « paquet ») : la carte complète des postes (`carte/zone_affichage.json`, le message « zone »
+complet, trop long pour une ligne du protocole) et les cartes S-57 du poste instructeur (`carte/rendu_s57/*.json`).
+Le message « zone » d'une telle zone est allégé (terres simplifiées sans trous, sans bâtiments ni ouvrages, grille au
+pas du message) pour tenir dans une ligne : un poste qui n'a pas le paquet a quand même une carte. Les zones chargées
+sont gardées en mémoire (une zone réelle met plusieurs secondes à se lire), tant que leurs fichiers ne changent pas.
 """
 
 from __future__ import annotations
 
+import dataclasses
 import math
+import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
 
-from pytheas.commun.bathymetrie import Bathymetrie, Chenal, Plateau
+from pytheas.commun.bathymetrie import Bathymetrie, BathymetrieGrille, Chenal, Plateau
 from pytheas.commun.bibliotheque import (
-    PROFONDEUR_BATHYMETRIE, PROFONDEUR_INFINIE, ErreurBibliotheque, chemin_zone, lire_zone,
+    PROFONDEUR_BATHYMETRIE, PROFONDEUR_GRILLE, PROFONDEUR_INFINIE, ErreurBibliotheque, chemin_zone, dossier_paquet,
+    lire_zone,
 )
 from pytheas.commun.geo import PlanCalcul
 from pytheas.commun.protocole import ALTITUDE_TERRE_DEFAUT, ZONE, ErreurProtocole, angle_0_2pi, encoder_ligne
@@ -40,6 +53,12 @@ from pytheas.commun.protocole import ALTITUDE_TERRE_DEFAUT, ZONE, ErreurProtocol
 # Positions n, e du message « zone » arrondies au centimètre : la donnée source (1e-7 degré) n'est pas plus fine,
 # et le message tient dans une ligne TCP (TAILLE_MAX_LIGNE du protocole).
 DECIMALES_MESSAGE = 2
+# J11 : message « zone » allégé d'une zone à paquet : tolérances successives (m) de simplification des terres
+# (Douglas-Peucker) jusqu'à ce que le message tienne dans une ligne du protocole, avec une marge pour le champ paquet.
+TOLERANCES_ALLEGEMENT = (5.0, 10.0, 20.0, 40.0, 80.0, 160.0)
+TAILLE_MESSAGE_ALLEGE = 60000          # octets visés (TAILLE_MAX_LIGNE du protocole : 65 536)
+ROLE_AFFICHAGE = "affichage"           # carte/zone_affichage.json : message « zone » complet
+ROLE_CARTE_S57 = "carte_s57"           # carte/rendu_s57/<cellule>.json : carte S-57 du poste instructeur
 
 
 @dataclass(frozen=True, eq=False)
@@ -50,6 +69,7 @@ class Terre:
     points: np.ndarray
     genre: str = ""               # J12a : « cote », « ile », « jetee »…
     altitude: float = ALTITUDE_TERRE_DEFAUT   # J12a : m au-dessus du zéro hydrographique (relief de la vue 3D)
+    trous: tuple[np.ndarray, ...] = field(default=(), repr=False)   # J11 : bassins enclos, (k, 2) en (n, e)
     _boite: tuple[float, float, float, float] = field(init=False, repr=False)   # n_min, n_max, e_min, e_max
     _cotes: tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray] = field(init=False, repr=False)
 
@@ -58,10 +78,24 @@ class Terre:
         if points.ndim != 2 or points.shape[1] != 2 or points.shape[0] < 3:
             raise ValueError(f"terre « {self.nom} » : tableau (k ≥ 3, 2) de points (n, e) attendu")
         points.setflags(write=False)
+        trous = []
+        for trou in self.trous:
+            anneau = np.array(trou, dtype=float)
+            if anneau.ndim != 2 or anneau.shape[1] != 2 or anneau.shape[0] < 3:
+                raise ValueError(f"terre « {self.nom} » : trou (k ≥ 3, 2) de points (n, e) attendu")
+            anneau.setflags(write=False)
+            trous.append(anneau)
         n1, e1 = points[:, 0], points[:, 1]
         n2, e2 = np.roll(n1, -1), np.roll(e1, -1)
+        if trous:                 # côtés de tous les anneaux : règle pair-impair sur le contour et les trous
+            n1 = np.concatenate([n1] + [a[:, 0] for a in trous])
+            e1 = np.concatenate([e1] + [a[:, 1] for a in trous])
+            n2 = np.concatenate([n2] + [np.roll(a[:, 0], -1) for a in trous])
+            e2 = np.concatenate([e2] + [np.roll(a[:, 1], -1) for a in trous])
         object.__setattr__(self, "points", points)
-        object.__setattr__(self, "_boite", (float(n1.min()), float(n1.max()), float(e1.min()), float(e1.max())))
+        object.__setattr__(self, "trous", tuple(trous))
+        object.__setattr__(self, "_boite", (float(points[:, 0].min()), float(points[:, 0].max()),
+                                            float(points[:, 1].min()), float(points[:, 1].max())))
         object.__setattr__(self, "_cotes", (n1, e1, n2, e2))
 
     def contient(self, n: float, e: float) -> bool:
@@ -88,6 +122,8 @@ class Balise:
     e: float
     lat: float
     lon: float
+    forme: str = ""               # J11 : forme de la marque selon la source (« charpente », « tourelle »…), ou ""
+    couleurs: str = ""            # J11 : couleurs de haut en bas (« noir,jaune »), ou ""
 
 
 def _message_feu(feu: dict, n: float, e: float, nom: str, balise: str = "", support: str = "") -> dict:
@@ -144,6 +180,16 @@ class Zone:
     # 0.16.0 : section [magnetisme] de zone.toml (déclinaison magnétique, degrés, > 0 Est ; année de référence ;
     # variation annuelle, °/an), lue par `capteurs.declinaison_zone` ; vide : déclinaison nulle.
     magnetisme: dict = field(default_factory=dict, repr=False)
+    # J11 : hauteur de la marée fixe (m au-dessus du zéro hydrographique : hauteur d'eau = cote + marée) ; référence
+    # verticale (section [verticale] de zone.toml, documentaire) ; paquet de la zone (dossier, empreinte, fichiers
+    # publiés aux postes) ou None ; données d'affichage complètes (message « zone » complet) quand le message est allégé.
+    maree: float = 0.0
+    verticale: dict = field(default_factory=dict, repr=False)
+    paquet: dict | None = field(default=None, repr=False)
+
+    def avec_maree(self, hauteur: float) -> Zone:
+        """J11 : la même zone avec une autre hauteur de marée fixe (scénario : [environnement] maree_m)."""
+        return dataclasses.replace(self, maree=float(hauteur))
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "ouvrages", tuple(self.ouvrages))
@@ -169,11 +215,86 @@ class Zone:
         profondeur unique de la zone, sinon l'infini (eau profonde)."""
         n = np.asarray(n, dtype=float)
         if self.bathymetrie is not None:
-            return np.maximum(self.bathymetrie.cotes(n, e), 0.0)
-        return np.full(n.shape, math.inf if self.profondeur is None else self.profondeur)
+            if self.maree == 0.0:
+                return np.maximum(self.bathymetrie.cotes(n, e), 0.0)
+            return np.maximum(self.bathymetrie.cotes(n, e) + self.maree, 0.0)
+        if self.profondeur is None:
+            return np.full(n.shape, math.inf)
+        return np.full(n.shape, self.profondeur + self.maree)
 
-    def message_zone(self) -> dict:
-        """Message « zone » complet du protocole v0 (avec "type"), positions n, e arrondies au centimètre."""
+    def message_zone(self, complet: bool = False) -> dict:
+        """Message « zone » du protocole (avec "type"), positions n, e arrondies au centimètre. J11 : une zone dont le
+        paquet publie sa carte complète (rôle « affichage ») reçoit le message allégé, sauf `complet`."""
+        if not complet and self.paquet is not None and self.paquet.get("allege"):
+            return self._message_allege()
+        message = self._message_complet()
+        if self.paquet is not None and not complet:
+            message["paquet"] = self.message_paquet()
+        return message
+
+    def message_paquet(self) -> dict:
+        """Champ « paquet » du message (J11) : empreinte, dossier local du paquet (postes du même PC) et fichiers."""
+        return {"empreinte": self.paquet.get("empreinte", ""), "chemin": str(self.paquet.get("dossier", "")),
+                "fichiers": [dict(f) for f in self.paquet.get("fichiers", [])]}
+
+    def _message_terre(self, terre: Terre, tolerance: float | None = None) -> dict:
+        if tolerance is None:
+            points = terre.points
+        else:
+            points = _simplifier_anneau(terre.points, tolerance)
+        message = {"nom": terre.nom, "points": np.round(points, DECIMALES_MESSAGE).tolist(),
+                   "genre": terre.genre, "altitude": terre.altitude}
+        if terre.trous and tolerance is None:
+            message["trous"] = [np.round(a, DECIMALES_MESSAGE).tolist() for a in terre.trous]
+        return message
+
+    def _message_balise(self, b: Balise) -> dict:
+        message = {"nom": b.nom, "genre": b.genre, "n": round(b.n, DECIMALES_MESSAGE),
+                   "e": round(b.e, DECIMALES_MESSAGE), "lat": b.lat, "lon": b.lon}
+        if b.forme:
+            message["forme"] = b.forme
+        if b.couleurs:
+            message["couleurs"] = b.couleurs
+        return message
+
+    def _message_allege(self) -> dict:
+        """Message allégé (J11) : terres simplifiées sans trous, décor sans bâtiments ni ouvrages, grille au pas du
+        message ; la tolérance de simplification croît jusqu'à ce qu'il tienne dans TAILLE_MESSAGE_ALLEGE octets."""
+        decor = None
+        if self.decor is not None:
+            decor = {**self.decor, "batiments": [], "ouvrages": []}
+        message = {}
+        for tolerance in TOLERANCES_ALLEGEMENT:
+            message = self._entete_message()
+            message["terres"] = [m for m in (self._message_terre(t, tolerance) for t in self.terres)
+                                 if len(m["points"]) >= 3]
+            message["balises"] = [self._message_balise(b) for b in self.balises]
+            message["attributions"] = list(self.attributions)
+            if decor is not None:
+                message["decor"] = decor
+            message["paquet"] = self.message_paquet()
+            if len(encoder_ligne(message)) <= TAILLE_MESSAGE_ALLEGE:
+                return message
+        if decor is not None:                      # dernier recours : sans amers
+            message["decor"] = {**decor, "amers": []}
+        return message
+
+    def _entete_message(self) -> dict:
+        message = {
+            "type": ZONE,
+            "nom": self.nom,
+            "titre": self.titre,
+            "synthetique": self.synthetique,
+            "centre": {"lat": float(self.plan.lat0), "lon": float(self.plan.lon0)},
+            "emprise": {"n_min": self.n_min, "n_max": self.n_max, "e_min": self.e_min, "e_max": self.e_max},
+            "profondeur": self.profondeur,
+            **({} if self.bathymetrie is None else {"bathymetrie": self.bathymetrie.message()}),
+        }
+        if self.maree != 0.0:
+            message["maree"] = self.maree
+        return message
+
+    def _message_complet(self) -> dict:
         return {
             "type": ZONE,
             "nom": self.nom,
@@ -183,24 +304,91 @@ class Zone:
             "emprise": {"n_min": self.n_min, "n_max": self.n_max, "e_min": self.e_min, "e_max": self.e_max},
             "profondeur": self.profondeur,
             **({} if self.bathymetrie is None else {"bathymetrie": self.bathymetrie.message()}),
-            "terres": [{"nom": terre.nom, "points": np.round(terre.points, DECIMALES_MESSAGE).tolist(),
-                        "genre": terre.genre, "altitude": terre.altitude} for terre in self.terres],
-            "balises": [{"nom": b.nom, "genre": b.genre, "n": round(b.n, DECIMALES_MESSAGE),
-                         "e": round(b.e, DECIMALES_MESSAGE), "lat": b.lat, "lon": b.lon} for b in self.balises],
+            "terres": [self._message_terre(terre) for terre in self.terres],
+            "balises": [self._message_balise(b) for b in self.balises],
             "attributions": list(self.attributions),
             **({} if self.decor is None else {"decor": self.decor}),
+            **({} if self.maree == 0.0 else {"maree": self.maree}),
         }
+
+
+def _simplifier_anneau(points: np.ndarray, tolerance: float) -> np.ndarray:
+    """Anneau (k, 2) simplifié par Douglas-Peucker (fermé implicitement : coupé en deux au point le plus lointain du
+    premier) ; au moins le triangle du départ et des deux extrêmes."""
+    if len(points) <= 4:
+        return points
+    loin = int(np.argmax(np.hypot(*(points - points[0]).T)))
+    if loin == 0:
+        return points[:3]
+    premier = _douglas_peucker(points[:loin + 1], tolerance)
+    second = _douglas_peucker(np.vstack((points[loin:], points[:1])), tolerance)
+    return np.vstack((premier[:-1], second[:-1]))
+
+
+def _douglas_peucker(points: np.ndarray, tolerance: float) -> np.ndarray:
+    garder = np.zeros(len(points), dtype=bool)
+    garder[0] = garder[-1] = True
+    piles = [(0, len(points) - 1)]
+    while piles:
+        debut, fin = piles.pop()
+        if fin - debut < 2:
+            continue
+        a, b = points[debut], points[fin]
+        milieu = points[debut + 1:fin]
+        ab = b - a
+        longueur = math.hypot(*ab)
+        if longueur == 0.0:
+            ecarts = np.hypot(*(milieu - a).T)
+        else:
+            ecarts = np.abs(ab[0] * (milieu[:, 1] - a[1]) - ab[1] * (milieu[:, 0] - a[0])) / longueur
+        k = int(np.argmax(ecarts))
+        if ecarts[k] > tolerance:
+            garder[debut + 1 + k] = True
+            piles += [(debut, debut + 1 + k), (debut + 1 + k, fin)]
+    return points[garder]
+
+
+_CACHE_ZONES: dict[str, tuple[tuple, Zone]] = {}
+
+
+def _signature(chemin: Path) -> tuple:
+    """Dates et tailles de zone.toml et des fichiers du paquet : une zone gardée en mémoire est relue s'ils changent."""
+    fichiers = [chemin]
+    paquet = dossier_paquet(chemin)
+    if paquet.is_dir():
+        fichiers += [paquet / "empreinte.toml", paquet / "physique" / "elements.json",
+                     paquet / "physique" / "bathymetrie.npz"]
+    signature = []
+    for fichier in fichiers:
+        try:
+            etat = fichier.stat()
+            signature.append((str(fichier), etat.st_mtime_ns, etat.st_size))
+        except OSError:
+            signature.append((str(fichier), None, None))
+    return tuple(signature)
 
 
 def charger_zone(nom_ou_chemin: str | Path) -> Zone:
     """Zone par son nom dans la bibliothèque ou par le chemin de son zone.toml ; ErreurBibliotheque sinon.
 
     Le nom de la zone est celui de son dossier. Le message « zone » est codé une fois au chargement : une zone
-    trop détaillée pour une ligne du protocole est refusée ici plutôt qu'à la connexion d'un poste.
+    trop détaillée pour une ligne du protocole est refusée ici plutôt qu'à la connexion d'un poste. J11 : la zone est
+    gardée en mémoire tant que ses fichiers ne changent pas (objet immuable, partagé).
     """
     chemin = Path(nom_ou_chemin)
     if chemin.suffix != ".toml":
         chemin = chemin_zone(str(nom_ou_chemin))
+    cle = str(chemin.absolute())
+    signature = _signature(chemin)
+    deja = _CACHE_ZONES.get(cle)
+    if deja is not None and deja[0] == signature:
+        return deja[1]
+    zone = _charger(chemin)
+    _CACHE_ZONES[cle] = (signature, zone)
+    return zone
+
+
+def _charger(chemin: Path) -> Zone:
     donnees = lire_zone(chemin)
     plan = PlanCalcul(float(donnees["centre"]["lat"]), float(donnees["centre"]["lon"]))
 
@@ -208,24 +396,33 @@ def charger_zone(nom_ou_chemin: str | Path) -> Zone:
     for terre in donnees["terres"]:
         latitudes, longitudes = np.array(terre["points"], dtype=float).T
         n, e = plan.vers_plan(latitudes, longitudes)
-        terres.append(Terre(terre["nom"], np.column_stack((n, e)), terre["genre"], float(terre["altitude"])))
+        trous = []
+        for trou in terre.get("trous", []):
+            lat_t, lon_t = np.array(trou, dtype=float).T
+            nt, et = plan.vers_plan(lat_t, lon_t)
+            trous.append(np.column_stack((nt, et)))
+        terres.append(Terre(terre["nom"], np.column_stack((n, e)), terre["genre"], float(terre["altitude"]),
+                            tuple(trous)))
     balises = []
     feux_balises = []
     for balise in donnees["balises"]:
         lat, lon = float(balise["lat"]), float(balise["lon"])
         n, e = plan.vers_plan(lat, lon)
-        balises.append(Balise(balise["nom"], balise["genre"], n, e, lat, lon))
+        balises.append(Balise(balise["nom"], balise["genre"], n, e, lat, lon, balise.get("forme", ""),
+                              balise.get("couleurs", "")))
         if "feu" in balise:
             feux_balises.append(_message_feu(balise["feu"], float(n), float(e), balise["nom"], balise=balise["nom"],
                                              support="balise"))
     decor = _decor(donnees, plan, feux_balises)
 
     emprise, eau = donnees["emprise"], donnees["eau"]
-    profondeur = (None if eau["profondeur"] in (PROFONDEUR_INFINIE, PROFONDEUR_BATHYMETRIE)
+    profondeur = (None if eau["profondeur"] in (PROFONDEUR_INFINIE, PROFONDEUR_BATHYMETRIE, PROFONDEUR_GRILLE)
                   else float(eau["profondeur"]))
     bathymetrie = None
     if eau["profondeur"] == PROFONDEUR_BATHYMETRIE:
         bathymetrie = _bathymetrie(donnees["bathymetrie"], plan, terres, emprise)
+    elif eau["profondeur"] == PROFONDEUR_GRILLE:
+        bathymetrie = _bathymetrie_grille(chemin, donnees["paquet"], emprise)
     zone = Zone(
         nom=chemin.absolute().parent.name,     # absolu : « zone.toml » relatif a pour dossier « . », sans nom
         titre=donnees["identite"]["nom"],
@@ -242,6 +439,9 @@ def charger_zone(nom_ou_chemin: str | Path) -> Zone:
         decor=decor,
         ouvrages=tuple(_ouvrage(o, plan) for o in donnees["ouvrages"]),
         magnetisme=dict(donnees.get("magnetisme", {})),
+        maree=float(donnees["maree"]["hauteur_m"]),
+        verticale=dict(donnees.get("verticale", {})),
+        paquet=_paquet(chemin, "paquet" in donnees),
     )
     try:
         encoder_ligne(zone.message_zone())
@@ -249,6 +449,48 @@ def charger_zone(nom_ou_chemin: str | Path) -> Zone:
         raise ErreurBibliotheque(f"{chemin} : zone trop détaillée pour le message « zone » du protocole ({erreur})"
                                  ) from erreur
     return zone
+
+
+def _paquet(chemin: Path, declare: bool) -> dict | None:
+    """J11 : paquet de la zone construit par l'atelier (empreinte.toml) : dossier, empreinte et fichiers publiés aux
+    postes (rôles « affichage » et « carte_s57 », avec taille et SHA-256) ; None sans empreinte pour une zone qui ne
+    déclare pas de [paquet] (zone d'essai). Une zone qui déclare un [paquet] (zone réelle) a toujours le message
+    « zone » allégé (« allege »), même avant que l'atelier n'ait publié sa carte complète."""
+    dossier = dossier_paquet(chemin)
+    fichier = dossier / "empreinte.toml"
+    if not fichier.is_file():
+        return {"dossier": dossier, "empreinte": "", "fichiers": [], "allege": True} if declare else None
+    try:
+        empreinte = tomllib.loads(fichier.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as panne:
+        raise ErreurBibliotheque(f"{fichier} : illisible ({panne})") from panne
+    fichiers = []
+    for publie in empreinte.get("publies", []):
+        if not isinstance(publie, dict) or publie.get("role") not in (ROLE_AFFICHAGE, ROLE_CARTE_S57):
+            continue
+        if not (dossier / str(publie.get("chemin", ""))).is_file():
+            continue
+        fichiers.append({cle: publie[cle] for cle in ("chemin", "role", "taille", "sha256", "titre", "echelle")
+                         if cle in publie})
+    return {"dossier": dossier, "empreinte": str(empreinte.get("empreinte", "")), "fichiers": fichiers,
+            "allege": declare}
+
+
+def _bathymetrie_grille(chemin: Path, paquet: dict, emprise: dict) -> BathymetrieGrille:
+    """J11 : grille de cotes du paquet (fichier .npz de l'atelier : cotes (lignes, colonnes), n0, e0, pas)."""
+    fichier = dossier_paquet(chemin) / paquet["bathymetrie"]
+    try:
+        with np.load(fichier) as tableaux:
+            cotes = np.array(tableaux["cotes"], dtype=float)
+            n0, e0, pas = float(tableaux["n0"]), float(tableaux["e0"]), float(tableaux["pas"])
+    except FileNotFoundError:
+        raise ErreurBibliotheque(f"grille de cotes absente ({fichier}) : le paquet de la zone est à reconstruire "
+                                 f"(python -m pytheas.outils.construire_zone)") from None
+    except (OSError, KeyError, ValueError) as panne:
+        raise ErreurBibliotheque(f"{fichier} : grille de cotes illisible ({panne})") from panne
+    return BathymetrieGrille(cotes, n0, e0, pas, float(emprise["n_min"]), float(emprise["n_max"]),
+                             float(emprise["e_min"]), float(emprise["e_max"]), float(paquet["pas_grille_message"]),
+                             tuple(paquet["isobathes"]))
 
 
 def _ouvrage(ouvrage: dict, plan: PlanCalcul) -> Ouvrage:

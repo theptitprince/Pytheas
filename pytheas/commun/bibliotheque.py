@@ -141,6 +141,24 @@ Format `zone.toml` (version 1) — zone de navigation (§ 7), dans `zones/<nom>/
     [[alignements]] nom, avant, arriere : noms de deux [[feux]] ; la direction (relèvement vrai de l'arrière depuis
                    l'avant, route d'approche dans l'alignement) est calculée au chargement de la zone
     [attributions] liste = ["..."] : mentions de source à afficher (§ 9), vide pour une zone synthétique
+    J11 (0.19.0), zones réelles construites par l'atelier de zones (`pytheas.outils.construire_zone`, § 7.3) :
+    [eau]          profondeur = "grille" : cotes de la grille du paquet ([paquet] bathymetrie), au zéro hydrographique
+    [paquet]       elements (chemin relatif au paquet de la zone, `paquet/` à côté de zone.toml : fichier JSON des
+                   éléments tirés de l'extrait figé, mêmes tables que ci-dessus, en WGS84 : terres, balises, feux,
+                   amers, batiments, ouvrages, alignements, plus "carte" : objets de la carte S-57 seulement),
+                   bathymetrie (chemin relatif, grille .npz : cotes, n0, e0, pas), isobathes (cotes croissantes > 0),
+                   pas_grille_message (m, > 0, défaut 300). Ces fichiers dérivent de données tierces : jamais versionnés
+                   (§ 7.1). Les tables du paquet s'ajoutent à celles de zone.toml.
+    [maree]        hauteur_m : hauteur d'eau au-dessus du zéro hydrographique, la même partout (marée fixe en attendant
+                   J12 ; défaut 0, marée nulle) ; reference = "ZH" ; un scénario peut la changer
+                   ([environnement] maree_m)
+    [verticale]    facultative, documentaire : zh_ign69 (cote du ZH dans le système IGN69, m), niveaux de la marée
+                   (PHMA, PMVE, PMME, NM, BMME, BMVE, PBMA, m au-dessus du ZH), source
+    Terres (J11, clé facultative) : trous = [[[lat, lon], ...], ...] : bassins et plans d'eau enclos dans la terre
+                   (règle pair-impair sur tous les anneaux).
+    Balises (J11, clés facultatives) : forme ("charpente", "cylindrique", "conique", "espar", "spherique",
+                   "tonne", "tourelle", "pieu", "perche"…) et couleurs (texte, de haut en bas, séparées par des virgules,
+                   ex. "noir,jaune") : marques telles que décrites par la source ; absentes : forme du genre.
 Les sections inconnues sont ignorées (ajouts compatibles des jalons suivants).
 
 Format `scenario.toml` (version 1) — exercice au départ (§ 10.1), dans `scenarios/<nom>.toml` (0.13.2 : ou parmi les
@@ -159,7 +177,8 @@ scénarios enregistrés par l'instructeur, `<enregistrements>/scenarios/<nom>.to
                    courant_direction_deg (direction vraie vers où il porte, [0, 360[) ; chaque clé vaut 0.0 par défaut ;
                    visibilite_milles (J12a : visibilité météorologique, milles, bornes du protocole, défaut 10) ;
                    nuages, pluie (0.15.1 : météo visuelle, de 0 à 1, défauts 0,4 et 0 ; affichage seul, clés gardées
-                   seulement quand elles sont écrites)
+                   seulement quand elles sont écrites) ; maree_m (0.19.0 : hauteur de la marée fixe, m au-dessus du
+                   zéro hydrographique, de MAREE_MIN à MAREE_MAX ; absente : celle de la zone, [maree] hauteur_m)
     [[navires]]    au moins un, exactement un navire joué (J1b) :
                    nom (identifiant unique dans l'exercice), modele (navire de la bibliothèque), joue (booléen),
                    lat, lon (degrés), cap_vrai_deg ([0, 360[), vitesse_noeuds (≥ 0 : route droite établie à cette
@@ -188,6 +207,7 @@ Une clé inconnue de [simulation], de [environnement] ou de [[navires]] est refu
 
 from __future__ import annotations
 
+import json
 import math
 import re
 import tomllib
@@ -214,6 +234,11 @@ NOEUD = 1852.0 / 3600.0      # m/s, exact (mille marin international : 1 852 m)
 
 PROFONDEUR_INFINIE = "infinie"
 PROFONDEUR_BATHYMETRIE = "bathymetrie"     # J5 : cotes de la section [bathymetrie]
+PROFONDEUR_GRILLE = "grille"               # J11 : grille de cotes du paquet de la zone ([paquet] bathymetrie)
+# J11 : tables du décor et de la physique qu'apporte le paquet d'une zone construite par l'atelier.
+SECTIONS_ELEMENTS = ("terres", "balises", "feux", "amers", "batiments", "ouvrages", "alignements")
+MAREE_MIN = -5.0             # m au-dessus du ZH (bornes larges : marée de vive-eau exceptionnelle comprise)
+MAREE_MAX = 20.0
 _CLES_BATHYMETRIE = ("fond", "pente_cotiere", "pas_grille_message", "isobathes", "plateaux", "chenaux")
 _CLES_PLATEAU = ("nom", "lat", "lon", "demi_axe", "demi_largeur", "orientation_deg", "cote", "talus")
 _CLES_CHENAL = ("nom", "debut", "fin", "largeur", "cote", "pente_talus")
@@ -254,7 +279,8 @@ _CLES_SONDEUR = ("x_avant", "x_arriere")           # 0.15.1 : transducteurs du s
 # 0.15.1 : machine du jeu ([machine.dynamique]) dont les propulseurs n'ont de puissance que dans un mode.
 CLE_PROPULSEURS_MODE_REQUIS = "propulseurs_mode_requis"
 MACHINE_A_MODES = "pas_variable_dynamique"
-_CLES_FEU = ("hauteur", "caractere", "couleur", "phases", "portee_milles", "secteurs")
+_CLES_FEU = ("hauteur", "caractere", "couleur", "phases", "portee_milles", "secteurs",
+             "estimees", "reference")       # J11 : valeurs ESTIME du feu (noms de clés), référence du Livre des feux
 # J6a : fiche physique d'une défense dans [[ouvrages]] (genre = "defense") : énergie nominale (kJ), écrasement nominal
 # (m, au plus la largeur de la défense), coefficient de frottement ; facultatives (défauts : physique/contact.py).
 _CLES_DEFENSE_PHYSIQUE = ("energie_kJ", "ecrasement_m", "frottement")
@@ -300,6 +326,11 @@ def chemin_navire(nom: str) -> Path:
 
 def chemin_zone(nom: str) -> Path:
     return RACINE_BIBLIOTHEQUE / "zones" / nom / "zone.toml"
+
+
+def dossier_paquet(chemin_zone_toml: str | Path) -> Path:
+    """J11 : paquet d'une zone (§ 7.1, hors git), `paquet/` à côté de son zone.toml."""
+    return Path(chemin_zone_toml).absolute().parent / "paquet"
 
 
 # 0.13.2 : scénarios enregistrés par l'instructeur, dans <enregistrements>/scenarios (jamais dans
@@ -930,10 +961,10 @@ def lire_zone(nom_ou_chemin: str | Path) -> dict:
                            f"({emprise[f'{axe}_min']!r} ≥ {emprise[f'{axe}_max']!r})")
 
     eau = donnees["eau"]
-    if eau["profondeur"] not in (PROFONDEUR_INFINIE, PROFONDEUR_BATHYMETRIE):
+    if eau["profondeur"] not in (PROFONDEUR_INFINIE, PROFONDEUR_BATHYMETRIE, PROFONDEUR_GRILLE):
         if isinstance(eau["profondeur"], str):
             raise v.erreur(f"[eau] profondeur = {eau['profondeur']!r} : \"{PROFONDEUR_INFINIE}\", "
-                           f"\"{PROFONDEUR_BATHYMETRIE}\" ou un nombre (m)")
+                           f"\"{PROFONDEUR_BATHYMETRIE}\", \"{PROFONDEUR_GRILLE}\" ou un nombre (m)")
         v.nombre("[eau] profondeur", eau["profondeur"], 0.0, bas_exclu=True)
     if eau["profondeur"] == PROFONDEUR_BATHYMETRIE:
         if "bathymetrie" not in donnees:
@@ -947,6 +978,45 @@ def lire_zone(nom_ou_chemin: str | Path) -> dict:
     liste = donnees["attributions"]["liste"]
     if not isinstance(liste, list) or not all(isinstance(mention, str) and mention.strip() for mention in liste):
         raise v.erreur("[attributions] liste doit être une liste de chaînes non vides")
+
+    # J11 : marée fixe, paquet construit par l'atelier (éléments et grille de cotes).
+    maree = v.table("[maree]", donnees.get("maree", {}))
+    maree["hauteur_m"] = v.nombre("[maree] hauteur_m", maree.get("hauteur_m", 0.0), MAREE_MIN, MAREE_MAX)
+    maree["reference"] = v.chaine("[maree] reference", maree.get("reference", "ZH"))
+    donnees["maree"] = maree
+    donnees["carte"] = {}
+    if "paquet" in donnees:
+        paquet = v.table("[paquet]", donnees["paquet"])
+        v.cles("[paquet]", paquet, ("elements",))
+        v.chaine("[paquet] elements", paquet["elements"])
+        fichier = dossier_paquet(chemin) / paquet["elements"]
+        try:
+            elements = json.loads(fichier.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            raise v.erreur(f"paquet de la zone absent ({fichier}) : le construire par python -m "
+                           f"pytheas.outils.construire_zone --zone {chemin.absolute().parent.name}") from None
+        except (OSError, ValueError) as panne:
+            raise v.erreur(f"paquet de la zone illisible ({fichier}) : {panne}") from panne
+        if not isinstance(elements, dict):
+            raise v.erreur(f"{fichier} : objet JSON attendu")
+        for section in SECTIONS_ELEMENTS:
+            ajout = elements.get(section, [])
+            if not isinstance(ajout, list):
+                raise v.erreur(f"{fichier} : {section} doit être une liste")
+            donnees[section] = list(donnees.get(section, [])) + ajout
+        donnees["carte"] = elements.get("carte", {}) if isinstance(elements.get("carte", {}), dict) else {}
+        if "bathymetrie" in paquet:
+            v.chaine("[paquet] bathymetrie", paquet["bathymetrie"])
+        paquet["pas_grille_message"] = v.nombre("[paquet] pas_grille_message", paquet.get("pas_grille_message", 300.0),
+                                                0.0, bas_exclu=True)
+        isobathes = paquet.get("isobathes", [])
+        if not isinstance(isobathes, list) or any(not isinstance(x, (int, float)) or x <= 0 for x in isobathes) \
+                or any(b <= a for a, b in zip(isobathes, isobathes[1:])):
+            raise v.erreur("[paquet] isobathes : cotes > 0 strictement croissantes attendues")
+        paquet["isobathes"] = isobathes
+        donnees["paquet"] = paquet
+    if eau["profondeur"] == PROFONDEUR_GRILLE and "bathymetrie" not in donnees.get("paquet", {}):
+        raise v.erreur(f"[eau] profondeur = \"{PROFONDEUR_GRILLE}\" sans [paquet] bathymetrie")
 
     donnees["terres"] = v.liste_tables("[[terres]]", donnees.get("terres", []))
     for numero, terre in enumerate(donnees["terres"], start=1):
@@ -967,6 +1037,8 @@ def lire_zone(nom_ou_chemin: str | Path) -> dict:
         v.longitude(f"{lieu} ({nom}) lon", balise["lon"])
         if "feu" in balise:
             _verifier_feu(v, f"{lieu} ({nom}) feu", balise["feu"])
+        balise["forme"] = v.chaine(f"{lieu} ({nom}) forme", balise.get("forme", ""), vide_permise=True)
+        balise["couleurs"] = v.chaine(f"{lieu} ({nom}) couleurs", balise.get("couleurs", ""), vide_permise=True)
     _verifier_decor(v, donnees, noms)
     return donnees
 
@@ -1158,6 +1230,19 @@ def _verifier_terre(v: _Verification, lieu: str, terre: dict) -> None:
     croisement = _premier_croisement(sommets)
     if croisement is not None:
         raise v.erreur(f"{lieu} : polygone non simple, les côtés {croisement[0]} et {croisement[1]} se coupent")
+    # J11 : bassins enclos (anneaux d'au moins 3 points, dans la terre ; contrôlés par l'atelier qui les produit).
+    trous = terre.get("trous", [])
+    if not isinstance(trous, list):
+        raise v.erreur(f"{lieu} trous : liste d'anneaux [[lat, lon], ...] attendue")
+    for rang, trou in enumerate(trous):
+        if not isinstance(trou, list) or len(trou) < 3:
+            raise v.erreur(f"{lieu} trou {rang} : au moins 3 points [lat, lon] attendus")
+        for indice, point in enumerate(trou):
+            if not isinstance(point, list) or len(point) != 2:
+                raise v.erreur(f"{lieu} trou {rang} point {indice} : paire [lat, lon] attendue (lu : {point!r})")
+            v.latitude(f"{lieu} trou {rang} point {indice}", point[0])
+            v.longitude(f"{lieu} trou {rang} point {indice}", point[1])
+    terre["trous"] = trous
 
 
 def _aire(sommets: np.ndarray) -> float:
@@ -1241,7 +1326,8 @@ def lire_scenario(nom_ou_chemin: str | Path) -> dict:
     simulation["debut"] = debut
 
     environnement = v.table("[environnement]", donnees.get("environnement", {}))
-    v.inconnues("[environnement]", environnement, tuple(_CLES_ENVIRONNEMENT) + ("visibilite_milles", "nuages", "pluie"))
+    v.inconnues("[environnement]", environnement, tuple(_CLES_ENVIRONNEMENT) + ("visibilite_milles", "nuages", "pluie",
+                                                                                "maree_m"))
     for cle, maximum in _CLES_ENVIRONNEMENT.items():
         lieu = f"[environnement] {cle}"
         if maximum is None:
@@ -1254,6 +1340,8 @@ def lire_scenario(nom_ou_chemin: str | Path) -> dict:
     for cle in ("nuages", "pluie"):            # 0.15.1 : météo visuelle, gardée seulement si elle est écrite
         if cle in environnement:
             environnement[cle] = v.nombre(f"[environnement] {cle}", environnement[cle], 0.0, 1.0)
+    if "maree_m" in environnement:             # 0.19.0 (J11) : marée fixe de l'exercice, gardée si elle est écrite
+        environnement["maree_m"] = v.nombre("[environnement] maree_m", environnement["maree_m"], MAREE_MIN, MAREE_MAX)
     donnees["environnement"] = environnement
 
     if "navires" not in donnees:

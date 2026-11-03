@@ -1,0 +1,258 @@
+# ETDEL © 2026 — cellule S-57 → données de rendu de la carte marine du poste instructeur (JSON, plan de la zone)
+"""Conversion d'une cellule ENC S-57 lue par `pytheas.outils.lecteur_s57` en données de rendu pour Godot : Python
+calcule (projection dans le plan de calcul de la zone, triangulation des aplats, classement des objets, textes des
+feux et des sondes), Godot affiche (`phileas/instructeur/carte_marine/carte_marine.gd` : couleurs jour, crépuscule et
+nuit dans l'esprit S-52, traits fins, symboles à taille constante).
+
+Choix du lecteur en Python plutôt qu'en GDScript (J11) : l'encodage ISO 8211 et la structure S-57 sont déjà écrits et
+testés en Python (`iso8211`, `carte_s57`), la cellule est lue une fois et convertie (cache par empreinte), la
+triangulation des surfaces à trous (`pytheas.outils.triangulation`) et la topologie chaîne-nœud restent du calcul ; le
+poste reçoit des sommets et des triangles prêts à dessiner, par le paquet de la zone ou par le réseau.
+
+Format (JSON, version FORMAT_RENDU ; positions en m dans le plan de calcul de la zone, n vers le Nord grille, e vers
+l'Est, arrondies au décimètre ; listes plates pour la taille du fichier) :
+    format, cellule, titre, edition, date, echelle (CSCL), usage (INTU), zone (nom), centre {lat, lon},
+    emprise {n_min, n_max, e_min, e_max}, mentions (M_NPUB INFORM, attributions), avertissements (lecteur),
+    surfaces : [{c: classe, s: [n, e, …] sommets, t: [i, j, k, …] triangles, a: attributs utiles}],
+    contours : [{c: classe, p: [n, e, …] polyligne, a}] (bords à tracer des surfaces : arêtes non masquées),
+    lignes   : [{c, p, a}] (objets linéaires),
+    points   : [{c, n, e, a, k: symbole, x: texte}] (balisage, feux, amers, ouvrages ponctuels…),
+    sondes   : [n, e, z, …] (m au zéro hydrographique ; z < 0 : hauteur découvrante).
+Attributs gardés (`ATTRIBUTS_UTILES`) : profondeurs, noms, couleurs, formes, catégories, secteurs et caractères des
+feux, voyants ; le reste de la cellule n'est pas transmis.
+
+Symboles (k) : famille de la marque d'après la classe, sa forme (BOYSHP, BCNSHP) et sa catégorie, que Godot dessine ;
+texte (x) : nom (OBJNAM) d'une marque, caractère abrégé d'un feu (« Fl(2)R.6s12m17M », ordre de la symbologie S-52 :
+caractère, groupe, couleur, période, hauteur, portée).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+import numpy as np
+
+from pytheas.commun.geo import PlanCalcul
+from pytheas.outils.lecteur_s57 import CelluleS57, ObjetS57, lire
+from pytheas.outils.triangulation import trianguler
+
+FORMAT_RENDU = 1
+DECIMALES = 1                       # m : positions au décimètre (la carte la plus fine, 1:4 000, en montre 0,025 mm)
+ATTRIBUTS_UTILES = ("DRVAL1", "DRVAL2", "VALDCO", "VALSOU", "OBJNAM", "COLOUR", "COLPAT", "BOYSHP", "BCNSHP",
+                    "CATLAM", "CATCAM", "CATSPM", "CATLMK", "CATMOR", "CATSLC", "CATLIT", "LITCHR", "SIGGRP",
+                    "SIGPER", "HEIGHT", "VALNMR", "SECTR1", "SECTR2", "ORIENT", "TOPSHP", "FUNCTN", "CONVIS",
+                    "RESTRN", "CATREA", "INFORM", "CATTRK", "WATLEV", "CATOBS", "CATWRK", "NOBJNM", "STATUS")
+# Classes dont le bord est tracé (traits fins, tirets pour les limites réglementaires) ; les autres surfaces sont
+# des aplats seuls (DEPARE : isobathes DEPCNT ; LNDARE : trait de côte COALNE).
+BORDS_TRACES = {"DRGARE", "RESARE", "DMPGRD", "ISTZNE", "TSEZNE", "TSSLPT", "ACHARE", "FAIRWY", "CTNARE", "LOKBSN",
+                "BUISGL", "SLCONS", "MORFAC", "PONTON", "BERTHS", "UNSARE", "CBLARE", "PIPARE", "HRBARE", "DOCARE",
+                "SILTNK", "OBSTRN", "PRCARE", "CTSARE", "MIPARE", "SPLARE", "SEAARE", "FSHZNE", "TWRTPT", "DWRTPT",
+                "PRDARE", "OFSPLF", "HULKES", "CAUSWY", "DRYDOC", "FLODOC", "GATCON", "DAMCON", "WEDKLP"}
+META = {"M_COVR", "M_NPUB", "M_NSYS", "M_QUAL", "M_ACCY", "M_CSCL", "M_HOPA", "M_PROD", "M_SDAT", "M_SREL", "M_UNIT",
+        "M_VDAT", "C_AGGR", "C_ASSO", "C_STAC"}
+LETTRES = {"1": "W", "3": "R", "4": "G", "6": "Y"}
+RYTHMES = {"1": "F", "2": "Fl", "3": "LFl", "4": "Q", "5": "VQ", "6": "UQ", "7": "Iso", "8": "Oc", "9": "IQ",
+           "10": "IVQ", "11": "IUQ", "12": "Mo", "25": "Q+LFl", "26": "VQ+LFl", "27": "UQ+LFl", "28": "Al"}
+FAMILLES_BOUEES = {"BOYLAT": "laterale", "BOYCAR": "cardinale", "BOYSAW": "eaux_saines", "BOYSPP": "speciale",
+                   "BOYISD": "danger_isole", "BOYINB": "speciale"}
+FAMILLES_BALISES = {"BCNLAT": "laterale", "BCNCAR": "cardinale", "BCNSAW": "eaux_saines", "BCNSPP": "speciale",
+                    "BCNISD": "danger_isole"}
+FORMES_BOUEES = {"1": "conique", "2": "cylindrique", "3": "spherique", "4": "charpente", "5": "espar", "6": "tonne",
+                 "7": "super_bouee", "8": "bouee_glace"}
+FORMES_BALISES = {"1": "perche", "2": "perche", "3": "tourelle", "4": "treillis", "5": "pieu", "6": "cairn",
+                  "7": "bouee"}
+
+
+def _arrondi(valeur: float) -> float:
+    return round(float(valeur), DECIMALES) + 0.0
+
+
+def texte_feu(attributs: dict[str, str]) -> str:
+    """Caractère abrégé d'un feu à la manière de la symbologie S-52 (« Fl(2)R.6s12m17M ») depuis ses attributs."""
+    rythme = RYTHMES.get(attributs.get("LITCHR", ""), "")
+    groupe = attributs.get("SIGGRP", "")
+    if groupe in ("(1)", "()"):
+        groupe = ""
+    couleurs = "".join(LETTRES.get(c, "") for c in attributs.get("COLOUR", "").split(","))
+    texte = rythme + groupe + ("." if couleurs and not groupe else "") + couleurs
+    if attributs.get("SIGPER"):
+        texte += f".{_court(attributs['SIGPER'])}s"
+    if attributs.get("HEIGHT"):
+        texte += f"{_court(attributs['HEIGHT'])}m"
+    if attributs.get("VALNMR"):
+        texte += f"{_court(attributs['VALNMR'])}M"
+    return texte
+
+
+def _court(texte: str) -> str:
+    try:
+        return f"{float(texte):g}"
+    except ValueError:
+        return texte
+
+
+def symbole(objet: ObjetS57) -> str:
+    """Famille du symbole d'un objet ponctuel (voir l'en-tête)."""
+    a = objet.attributs
+    if objet.classe in FAMILLES_BOUEES:
+        forme = FORMES_BOUEES.get(a.get("BOYSHP", ""), "charpente")
+        famille = FAMILLES_BOUEES[objet.classe]
+        if famille == "laterale":
+            famille += {"1": "_babord", "2": "_tribord"}.get(a.get("CATLAM", ""), "")
+        elif famille == "cardinale":
+            famille += {"1": "_nord", "2": "_est", "3": "_sud", "4": "_ouest"}.get(a.get("CATCAM", ""), "")
+        return f"bouee:{forme}:{famille}"
+    if objet.classe in FAMILLES_BALISES:
+        forme = FORMES_BALISES.get(a.get("BCNSHP", ""), "perche")
+        famille = FAMILLES_BALISES[objet.classe]
+        if famille == "laterale":
+            famille += {"1": "_babord", "2": "_tribord"}.get(a.get("CATLAM", ""), "")
+        elif famille == "cardinale":
+            famille += {"1": "_nord", "2": "_est", "3": "_sud", "4": "_ouest"}.get(a.get("CATCAM", ""), "")
+        return f"balise:{forme}:{famille}"
+    return {"LIGHTS": "feu", "LNDMRK": "amer", "TOPMAR": "voyant", "DAYMAR": "voyant", "BERTHS": "poste",
+            "MORFAC": "amarrage", "CRANES": "grue", "PILBOP": "pilote", "SISTAT": "signaux", "RSCSTA": "sauvetage",
+            "HRBFAC": "port", "GATCON": "porte", "PILPNT": "pieu", "RADSTA": "radar", "BUISGL": "batiment",
+            "SILTNK": "reservoir", "WRECKS": "epave", "OBSTRN": "obstruction", "UWTROC": "roche",
+            "FOGSIG": "signal_brume", "RTPBCN": "racon", "RDOSTA": "radio"}.get(objet.classe, "point")
+
+
+def rendre(cellule: CelluleS57, plan: PlanCalcul, nom_zone: str = "") -> dict:
+    """Données de rendu d'une cellule dans le plan de calcul `plan` (voir l'en-tête)."""
+
+    def projeter(points) -> np.ndarray:
+        latlon = np.asarray(points, dtype=float)[:, :2]
+        n, e = plan.vers_plan(latlon[:, 0], latlon[:, 1])
+        return np.column_stack((np.atleast_1d(n), np.atleast_1d(e)))
+
+    def plat(points: np.ndarray) -> list[float]:
+        return [_arrondi(v) for v in points.ravel()]
+
+    def utiles(objet: ObjetS57) -> dict[str, str]:
+        return {k: v for k, v in objet.attributs.items() if k in ATTRIBUTS_UTILES and v != ""}
+
+    sortie = {"format": FORMAT_RENDU, "cellule": cellule.nom, "titre": cellule.commentaire,
+              "edition": cellule.edition, "date": cellule.date, "echelle": cellule.echelle, "usage": cellule.usage,
+              "zone": nom_zone, "centre": {"lat": float(plan.lat0), "lon": float(plan.lon0)},
+              "mentions": [], "avertissements": list(cellule.avertissements),
+              "surfaces": [], "contours": [], "lignes": [], "points": [], "sondes": []}
+    toutes = []
+    for objet in cellule.objets:
+        if objet.classe == "M_NPUB" and objet.attribut("INFORM"):
+            sortie["mentions"].append(objet.attribut("INFORM"))
+        if objet.classe in META:
+            continue
+        a = utiles(objet)
+        if objet.primitive == 3 and objet.anneaux:
+            anneaux = [projeter(r) for r in objet.anneaux]
+            toutes.extend(anneaux)
+            exterieurs = [k for k, u in enumerate(objet.usages) if u != 2]
+            interieurs = [k for k, u in enumerate(objet.usages) if u == 2]
+            for k in exterieurs:
+                trous = [anneaux[i] for i in interieurs if _dans(anneaux[i][0], anneaux[k])]
+                sommets, triangles = trianguler([[(p[1], p[0]) for p in anneaux[k]]]
+                                                + [[(p[1], p[0]) for p in t] for t in trous])
+                if triangles:
+                    plats = np.array([(n, e) for e, n in sommets])
+                    sortie["surfaces"].append({"c": objet.classe, "s": plat(plats), "t": triangles, "a": a})
+            if objet.classe in BORDS_TRACES:
+                for anneau, masques in zip(anneaux, objet.anneaux_masques):
+                    for morceau in _morceaux_visibles(anneau, masques, ferme=True):
+                        sortie["contours"].append({"c": objet.classe, "p": plat(morceau), "a": a})
+        elif objet.primitive == 2 and objet.lignes:
+            for ligne, masques in zip(objet.lignes, objet.lignes_masques):
+                points = projeter(ligne)
+                toutes.append(points)
+                for morceau in _morceaux_visibles(points, masques, ferme=False):
+                    sortie["lignes"].append({"c": objet.classe, "p": plat(morceau), "a": a})
+        elif objet.primitive == 1 and objet.points:
+            if objet.classe == "SOUNDG":
+                points = np.asarray(objet.points, dtype=float)
+                plan_pts = projeter(points)
+                for (n, e), p in zip(plan_pts, points):
+                    if len(p) > 2:
+                        sortie["sondes"] += [_arrondi(n), _arrondi(e), round(float(p[2]), 1) + 0.0]
+                continue
+            (n, e), = projeter(objet.points[:1])
+            point = {"c": objet.classe, "n": _arrondi(n), "e": _arrondi(e), "a": a, "k": symbole(objet)}
+            if objet.classe == "LIGHTS":
+                point["x"] = texte_feu(objet.attributs)
+            elif a.get("OBJNAM"):
+                point["x"] = a["OBJNAM"]
+            sortie["points"].append(point)
+    if toutes:
+        tout = np.vstack(toutes)
+        sortie["emprise"] = {"n_min": _arrondi(tout[:, 0].min()), "n_max": _arrondi(tout[:, 0].max()),
+                             "e_min": _arrondi(tout[:, 1].min()), "e_max": _arrondi(tout[:, 1].max())}
+    else:
+        sortie["emprise"] = {"n_min": 0.0, "n_max": 0.0, "e_min": 0.0, "e_max": 0.0}
+    _ordonner(sortie)
+    return sortie
+
+
+def _ordonner(sortie: dict) -> None:
+    """Ordre de dessin des aplats : profondeurs, chenaux dragués, terres, puis le reste (stable)."""
+    rang = {"DEPARE": 0, "UNSARE": 0, "DRGARE": 1, "LNDARE": 2, "SLCONS": 3, "PONTON": 3, "BUISGL": 4}
+    sortie["surfaces"].sort(key=lambda s: rang.get(s["c"], 5))
+
+
+def _dans(point: np.ndarray, anneau: np.ndarray) -> bool:
+    y, x = float(point[0]), float(point[1])
+    y1, x1 = anneau[:, 0], anneau[:, 1]
+    y2, x2 = np.roll(y1, -1), np.roll(x1, -1)
+    coupe = (y1 > y) != (y2 > y)
+    if not coupe.any():
+        return False
+    xc = x1[coupe] + (y - y1[coupe]) * (x2[coupe] - x1[coupe]) / (y2[coupe] - y1[coupe])
+    return bool(np.count_nonzero(x < xc) % 2)
+
+
+def _morceaux_visibles(points: np.ndarray, masques: list[bool], ferme: bool) -> list[np.ndarray]:
+    """Polylignes des côtés non masqués (MASK 1 : côté de la limite des données, à ne pas tracer)."""
+    if ferme:
+        points = np.vstack((points, points[:1]))
+    nombre = len(points) - 1
+    masques = list(masques) + [False] * max(0, nombre - len(masques))
+    morceaux, courant = [], []
+    for k in range(nombre):
+        if masques[k]:
+            if len(courant) >= 2:
+                morceaux.append(np.array(courant))
+            courant = []
+            continue
+        if not courant:
+            courant = [points[k]]
+        courant.append(points[k + 1])
+    if len(courant) >= 2:
+        morceaux.append(np.array(courant))
+    return morceaux
+
+
+def empreinte_fichier(chemin: Path) -> str:
+    h = hashlib.sha256()
+    with open(chemin, "rb") as fichier:
+        for bloc in iter(lambda: fichier.read(1 << 20), b""):
+            h.update(bloc)
+    return h.hexdigest()
+
+
+def convertir(chemin_cellule: Path, plan: PlanCalcul, sortie: Path, nom_zone: str = "",
+              emprise: dict | None = None) -> dict | None:
+    """Lit une cellule, la convertit et écrit son rendu en JSON (compact, UTF-8, clés triées) ; rend un résumé (nom,
+    titre, échelle, objets) ou None si la cellule ne recoupe pas `emprise` (plan de la zone)."""
+    cellule = lire(chemin_cellule)
+    rendu = rendre(cellule, plan, nom_zone)
+    if emprise is not None:
+        e = rendu["emprise"]
+        if (e["n_max"] < emprise["n_min"] or e["n_min"] > emprise["n_max"] or e["e_max"] < emprise["e_min"]
+                or e["e_min"] > emprise["e_max"]):
+            return None
+    rendu["source"] = {"fichier": Path(chemin_cellule).name, "sha256": empreinte_fichier(Path(chemin_cellule))}
+    sortie.parent.mkdir(parents=True, exist_ok=True)
+    sortie.write_text(json.dumps(rendu, ensure_ascii=False, separators=(",", ":"), sort_keys=True), encoding="utf-8",
+                      newline="\n")
+    return {"nom": cellule.nom, "titre": cellule.commentaire, "echelle": cellule.echelle,
+            "objets": len(cellule.objets), "avertissements": cellule.avertissements}
+
