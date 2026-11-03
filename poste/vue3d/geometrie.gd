@@ -29,8 +29,27 @@ static func prisme(contour: PackedVector2Array, bas: float, haut: float, avec_de
 	return surface.commit()
 
 
-## Parois verticales d'un contour fermé, normales vers l'extérieur.
-static func parois(surface: SurfaceTool, contour: PackedVector2Array, bas: float, haut: float) -> void:
+## 0.19.0 (J11) : prisme d'une terre à trous : dessus des triangles donnés (indices dans les sommets du contour puis des
+## trous, calculés par l'atelier de zones), parois du contour (vers l'extérieur) et des trous (vers l'eau des bassins).
+static func prisme_triangles(sommets: PackedVector2Array, triangles: PackedInt32Array,
+		anneaux: Array[PackedVector2Array], bas: float, haut: float) -> ArrayMesh:
+	if triangles.is_empty() or anneaux.is_empty():
+		return null
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in range(0, triangles.size() - 2, 3):
+		var a := sommets[triangles[k]]
+		var b := sommets[triangles[k + 1]]
+		var c := sommets[triangles[k + 2]]
+		_triangle(surface, Vector3(a.x, haut, a.y), Vector3(b.x, haut, b.y), Vector3(c.x, haut, c.y), Vector3.UP)
+	for i in anneaux.size():
+		parois(surface, anneaux[i], bas, haut, i > 0)
+	return surface.commit()
+
+
+## Parois verticales d'un contour fermé, normales vers l'extérieur (vers l'intérieur pour un trou, `interieur`).
+static func parois(surface: SurfaceTool, contour: PackedVector2Array, bas: float, haut: float,
+		interieur := false) -> void:
 	var nombre := contour.size()
 	for i in nombre:
 		var a := contour[i]
@@ -40,7 +59,7 @@ static func parois(surface: SurfaceTool, contour: PackedVector2Array, bas: float
 			continue
 		var normale := Vector2(arete.y, -arete.x).normalized()
 		var milieu := (a + b) * 0.5
-		if Geometry2D.is_point_in_polygon(milieu + normale * minf(0.01 * arete.length(), 0.05), contour):
+		if Geometry2D.is_point_in_polygon(milieu + normale * minf(0.01 * arete.length(), 0.05), contour) != interieur:
 			normale = -normale
 		var n3 := Vector3(normale.x, 0.0, normale.y)
 		var a_bas := Vector3(a.x, bas, a.y)

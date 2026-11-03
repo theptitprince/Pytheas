@@ -71,6 +71,12 @@
 # preparation ne les efface pas) ; un navire attribué à une cabine perd sa route. Le navire choisi peut être un PNJ
 # ajouté en direct (absent de la préparation).
 #
+# 0.19.0 (J11, demande d'ETDEL du 02/11/2026) : carte marine S-57 en fond de la carte (instructeur/carte_marine/ :
+# cellules de la zone, la nôtre et les ENC ouvertes du dossier de cartes, converties par l'atelier de zones et reçues
+# par le paquet de la zone), sous les navires, les PNJ et leurs routes ; réglages en haut à droite de la carte : carte
+# S-57 ou carte simple, palette (jour, crépuscule, nuit) et profondeur de sécurité (m). Sans carte S-57 publiée, la
+# carte 2D d'avant. Mention « ne pas utiliser pour la navigation » et sources en bas à droite de la carte.
+#
 # Arguments (poste/arguments.gd) : --serveur, --port-tcp, --port-udp, --cle-fichier, --capture, --capture-apres,
 # --quitter-apres, --sans-reglages (impliqué par --capture : aucun réglage de l'utilisateur écrit dans user://),
 # --environnement-essai (essais : vent du 270° à 20 nd et courant portant au 090° à 1,5 nd, valeurs d'essai sans source,
@@ -101,6 +107,7 @@ const CielCalcul := preload("res://socle/ciel.gd")
 const Configurateur := preload("res://instructeur/configurateur/configurateur.gd")
 const PanneauPnj := preload("res://instructeur/pnj/panneau_pnj.gd")
 const RoutePnj := preload("res://instructeur/pnj/route_pnj.gd")
+const CarteMarine := preload("res://instructeur/carte_marine/carte_marine.gd")
 
 ## 0.16.0 : libellés courts des instruments (cases de la préparation) et des rôles de fenêtre (liste des fenêtres).
 const LIBELLES_INSTRUMENTS := {"gps": "GPS", "gyro": "Gyro", "magnetique": "Compas", "loch": "Loch",
@@ -229,6 +236,12 @@ var avertissements_cabines: Array = []
 const PAGE_GENERAL := 0
 const PAGE_PNJ := 1
 var panneau_pnj: PanneauPnj
+# 0.19.0 : carte marine S-57 en fond de la carte, et ses réglages.
+var carte_marine: CarteMarine
+var carte_s57_choisie := true
+var _bouton_s57: CheckButton
+var _palettes: OptionButton
+var _securite: SpinBox
 var page := PAGE_GENERAL
 var _pages: Array[Control] = []
 var _boutons_pages: Array[Button] = []
@@ -257,8 +270,11 @@ func _ready() -> void:
 	add_child(client)
 	client.role = Protocole.ROLE_INSTRUCTEUR
 	client.fenetre = Protocole.FENETRE_DEFAUT
+	client.cartes_s57_voulues = true              # 0.19.0
+	client.carte_s57_recue.connect(recevoir_carte_s57)
 	client.etat_connexion_change.connect(_sur_etat_connexion)
 	client.zone_recue.connect(carte.afficher_zone)
+	client.zone_recue.connect(afficher_zone_marine)
 	client.navires_recus.connect(func(n: Protocole.Navires) -> void: carte.afficher_navires(n, ""))
 	client.etat_recu.connect(_sur_etat)
 	client.salle_recue.connect(_sur_salle)
@@ -429,6 +445,7 @@ func _construire() -> void:
 	carte.etiquettes_navires = true
 	carte.clic_carte.connect(placer_navire)
 	corps.add_child(carte)
+	_construire_carte_marine()
 	_texte_notification = _etiquette("")
 	_texte_notification.theme_type_variation = &"Badge"
 	_texte_notification.visible = false
@@ -622,6 +639,78 @@ func _construire() -> void:
 
 
 ## 0.17.0 : ligne des onglets (Exercice, Cabines) et des avertissements des cabines, sous le bandeau.
+# --- Carte marine S-57 (0.19.0) -----------------------------------------------------------------------------
+
+func _construire_carte_marine() -> void:
+	carte_marine = CarteMarine.new()
+	carte_marine.name = "CarteMarine"
+	carte_marine.carte = carte
+	carte.regler_fond_externe(carte_marine)
+	carte.vue_changee.connect(carte_marine.queue_redraw)
+	var reglages := HBoxContainer.new()
+	reglages.name = "ReglagesCarteMarine"
+	reglages.add_theme_constant_override("separation", 6)
+	var fond := PanelContainer.new()
+	fond.theme_type_variation = &"Badge"
+	fond.add_child(reglages)
+	carte.add_child(fond)
+	fond.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	fond.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	fond.offset_right = -8.0
+	fond.offset_top = 8.0
+	_bouton_s57 = CheckButton.new()
+	_bouton_s57.text = "Carte S-57"
+	_bouton_s57.button_pressed = true
+	_bouton_s57.toggled.connect(func(actif: bool) -> void:
+		carte_s57_choisie = actif
+		_actualiser_carte_marine())
+	reglages.add_child(_bouton_s57)
+	_palettes = _liste_deroulante()
+	for nom: String in ["Jour", "Crépuscule", "Nuit"]:
+		_palettes.add_item(nom)
+	_palettes.selected = 1
+	_palettes.item_selected.connect(func(indice: int) -> void: regler_palette(CarteMarine.PALETTES_NOMS[indice]))
+	reglages.add_child(_palettes)
+	reglages.add_child(_etiquette("Sécurité"))
+	_securite = _spin(0.0, 50.0, 0.5)
+	_securite.value = carte_marine.profondeur_securite
+	_securite.suffix = "m"
+	_securite.value_changed.connect(func(valeur: float) -> void: carte_marine.profondeur_securite = valeur)
+	reglages.add_child(_securite)
+	_actualiser_carte_marine()
+
+
+## Rendu S-57 reçu par le paquet de la zone servie.
+func recevoir_carte_s57(fichier: Protocole.FichierPaquet, donnees: Dictionary) -> void:
+	if client.zone == null:
+		return
+	carte_marine.ajouter_rendu(client.zone.nom, fichier.chemin, donnees)
+	_actualiser_carte_marine()
+
+
+func afficher_zone_marine(zone: Protocole.Zone) -> void:
+	carte_marine.afficher_zone(zone)
+	_actualiser_carte_marine()
+
+
+## Palette de la carte marine (jour, crépuscule, nuit) ; les autres navires sont foncés sur la palette de jour.
+func regler_palette(nom: String) -> void:
+	carte_marine.palette = nom
+	if _palettes != null:
+		_palettes.selected = CarteMarine.PALETTES_NOMS.find(nom)
+	carte.couleur_autres_navires = Color("26303a") if nom == CarteMarine.PALETTE_JOUR else Habillage.AUTRE_NAVIRE
+
+
+func _actualiser_carte_marine() -> void:
+	var actif := carte_s57_choisie and carte_marine.a_une_carte()
+	carte_marine.visible = actif
+	carte.fond_externe_actif = actif
+	if _bouton_s57 != null:
+		_bouton_s57.disabled = not carte_marine.a_une_carte()
+		_bouton_s57.get_parent().get_parent().visible = carte_marine.a_une_carte()
+	carte_marine.queue_redraw()
+
+
 func _construire_onglets(disposition: VBoxContainer) -> void:
 	var cadre := PanelContainer.new()
 	cadre.name = "Onglets"

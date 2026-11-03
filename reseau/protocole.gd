@@ -238,13 +238,19 @@ const ROUTE_ATTENTE_MAX := 86400.0
 const PHASES_ROUTE: Array[String] = ["depart", "route", "attente", "fin"]
 const ACTION_AJOUTER := "ajouter"
 const ACTION_RETIRER := "retirer"
+## 0.19.0 (J11) : fichiers publiés du paquet de la zone, demandés au serveur (fichier) et reçus en morceaux base64
+## (fichier_morceau) ; rôles des fichiers publiés.
+const FICHIER := "fichier"
+const FICHIER_MORCEAU := "fichier_morceau"
+const ROLE_FICHIER_AFFICHAGE := "affichage"
+const ROLE_FICHIER_CARTE_S57 := "carte_s57"
 const ACTIONS_PNJ: Array[String] = [ACTION_AJOUTER, ACTION_RETIRER]
 const LIVREE_HASARD := "hasard"
 const TYPES_CLIENT_TCP: Array[String] = [BONJOUR, ORDRES, SIMULATION, ENVIRONNEMENT, AU_REVOIR, CABINE, PREPARATION,
 		EXERCICE, LIBERER, SCENARIO, ARRET_SERVEUR, FEUX, SIGNAL, VUE, MARQUES, PILOTE, DEPLACER, ACQUITTER,
-		COMMANDE, AFFICHEUR, AIS, ECLAIRAGE, ECRAN, CONFIGURATEUR, PNJ, ROUTE]
+		COMMANDE, AFFICHEUR, AIS, ECLAIRAGE, ECRAN, CONFIGURATEUR, PNJ, ROUTE, FICHIER]
 const TYPES_SERVEUR_TCP: Array[String] = [BIENVENUE, REFUS, ZONE, NAVIRES, SALLE, ACCUSE, ERREUR, FIN, SON, VUE,
-		ETAT_PILOTE, ETAT_ACQUITTEMENTS, AFFECTATION, CABINES]
+		ETAT_PILOTE, ETAT_ACQUITTEMENTS, AFFECTATION, CABINES, FICHIER_MORCEAU]
 const TYPES_UDP: Array[String] = [ABONNEMENT, ETAT, MONDE, INSTRUMENTS_FLUX]
 
 ## Balisage AISM, région A (§ 7).
@@ -439,6 +445,11 @@ class Terre:
 	var e := PackedFloat64Array()  # m, Est
 	var genre := ""                # (J12a) « cote », « ile », « roche », « jetee », « terre_plein »…
 	var altitude := ALTITUDE_TERRE_DEFAUT   # (J12a) m au-dessus du zéro hydrographique : relief de la vue 3D
+	## (0.19.0) bassins enclos : anneaux [n, e] (PackedFloat64Array n, puis e) ; triangles du dessus (indices dans les
+	## sommets du contour puis des trous), vides : triangulés par le poste.
+	var trous_n: Array[PackedFloat64Array] = []
+	var trous_e: Array[PackedFloat64Array] = []
+	var triangles := PackedInt32Array()
 
 
 ## Feu de navigation (J12a, zone.decor.feux) : d'une balise ou à terre.
@@ -508,6 +519,25 @@ class Balise:
 	var e := 0.0
 	var lat := 0.0
 	var lon := 0.0
+	var forme := ""                # (0.19.0) forme selon la source (« charpente », « tourelle »…), "" : celle du genre
+	var couleurs := ""             # (0.19.0) couleurs de haut en bas (« noir,jaune »), "" : celles du genre
+
+
+## Fichier publié du paquet de la zone (0.19.0, zone.paquet.fichiers).
+class FichierPaquet:
+	var chemin := ""               # relatif au paquet de la zone
+	var role := ""                 # ROLE_FICHIER_AFFICHAGE ou ROLE_FICHIER_CARTE_S57
+	var taille := 0
+	var sha256 := ""
+	var titre := ""
+	var echelle := 0
+
+
+## Paquet de la zone (0.19.0) : empreinte, dossier sur le PC du serveur, fichiers publiés.
+class PaquetZone:
+	var empreinte := ""
+	var chemin := ""
+	var fichiers: Array[FichierPaquet] = []
 
 
 ## zone : géographie de l'exercice dans le plan de calcul.
@@ -527,6 +557,9 @@ class Zone:
 	var balises: Array[Balise] = []
 	var attributions := PackedStringArray()
 	var decor: Decor = null        # (J12a) null : aucun décor
+	var maree := 0.0               # (0.19.0) m au-dessus du zéro hydrographique : marée fixe de l'exercice
+	var paquet: PaquetZone = null  # (0.19.0) null : pas de paquet publié
+	var complete := false          # (0.19.0) vrai : carte complète lue dans le paquet (sinon message allégé)
 
 
 ## Chenal dragué (zone.bathymetrie.chenaux, 0.10.0) : contour du plafond dans le plan de calcul.
@@ -1344,6 +1377,11 @@ class Lecteur:
 		return c
 
 
+## 0.19.0 : demande d'un fichier publié du paquet de la zone.
+static func fichier(id: int, chemin: String) -> Dictionary:
+	return {"type": FICHIER, "id": id, "chemin": chemin}
+
+
 ## Découpe du flux TCP en lignes (un message par ligne, "\n" final, TAILLE_MAX_LIGNE octets au plus).
 class TamponLignes:
 	var erreur := ""               # renseignée si une ligne dépasse la taille maximale
@@ -1720,6 +1758,11 @@ static func forme_canonique(m: Dictionary, l: Lecteur) -> Dictionary:
 		COMMANDE:
 			resultat = {"type": COMMANDE, "id": l.entier_ou_null_facultatif(m, "id"),
 					"navire": _texte_non_vide(m, "navire", l)}
+		FICHIER:
+			resultat = {"type": FICHIER, "id": l.entier_ou_null_facultatif(m, "id"),
+					"chemin": _texte_non_vide(m, "chemin", l)}
+		FICHIER_MORCEAU:
+			resultat = _canonique_morceau(m, l)
 		AFFICHEUR:
 			resultat = {"type": AFFICHEUR, "id": l.entier_ou_null_facultatif(m, "id"),
 					"navire": _texte_non_vide(m, "navire", l), "instrument": l.texte(m, "instrument"),
@@ -2380,6 +2423,27 @@ static func _canonique_bienvenue(m: Dictionary, l: Lecteur) -> Dictionary:
 	return c
 
 
+## 0.19.0 : morceau d'un fichier du paquet (fichier_morceau) sous sa forme canonique.
+static func _canonique_morceau(m: Dictionary, l: Lecteur) -> Dictionary:
+	var c := {"type": FICHIER_MORCEAU, "id": l.entier_ou_null_facultatif(m, "id"),
+			"chemin": _texte_non_vide(m, "chemin", l)}
+	for cle: String in ["rang", "nombre", "taille"]:
+		var valeur := l.entier(m, cle)
+		if l.valide() and valeur < 0:
+			l.echouer(cle, "entier ≥ 0 attendu")
+		c[cle] = float(valeur)
+	var empreinte := l.texte(m, "sha256")
+	if l.valide() and not sha256_valide(empreinte):
+		l.echouer("sha256", "empreinte SHA-256 attendue (64 caractères hexadécimaux minuscules)")
+	c["sha256"] = empreinte
+	c["donnees"] = l.texte(m, "donnees")
+	if l.valide() and float(c["nombre"]) < 1.0:
+		l.echouer("fichier_morceau", "nombre : au moins un morceau")
+	if l.valide() and float(c["rang"]) >= float(c["nombre"]):
+		l.echouer("fichier_morceau", "rang < nombre attendu")
+	return c
+
+
 static func _canonique_zone(m: Dictionary, l: Lecteur) -> Dictionary:
 	var c := {"type": ZONE}
 	var nom := l.texte(m, "nom")
@@ -2425,7 +2489,35 @@ static func _canonique_zone(m: Dictionary, l: Lecteur) -> Dictionary:
 			sommets.append([Lecteur.nombre_canonique(point[0]), Lecteur.nombre_canonique(point[1])])
 		if not l.valide():
 			return {}
-		terres.append({"nom": nom_terre, "points": sommets, "genre": genre_terre, "altitude": altitude})
+		# 0.19.0 : bassins enclos et triangles du dessus (carte complète des postes).
+		var trous := []
+		if t.has("trous"):
+			var anneaux := l.tableau(t, "trous", chemin + ".")
+			for k in anneaux.size():
+				if typeof(anneaux[k]) != TYPE_ARRAY:
+					l.echouer("%s.trous[%d]" % [chemin, k], "tableau de points attendu")
+					return {}
+				trous.append(_points({"points": anneaux[k]}, "%s.trous[%d]." % [chemin, k], 3, l))
+				if not l.valide():
+					return {}
+		var triangles := []
+		if t.has("triangles"):
+			var indices := l.tableau(t, "triangles", chemin + ".")
+			var sommets_total := sommets.size()
+			for anneau: Array in trous:
+				sommets_total += anneau.size()
+			if indices.size() % 3 != 0:
+				l.echouer(chemin + ".triangles", "indices par trois attendus")
+				return {}
+			for k in indices.size():
+				var indice: Variant = indices[k]
+				if not est_nombre(indice) or float(indice) < 0.0 or float(indice) != floorf(float(indice)) \
+						or float(indice) >= sommets_total:
+					l.echouer("%s.triangles[%d]" % [chemin, k], "indice entier de sommet attendu")
+					return {}
+				triangles.append(float(indice))
+		terres.append({"nom": nom_terre, "points": sommets, "genre": genre_terre, "altitude": altitude,
+				"trous": trous, "triangles": triangles})
 	c["terres"] = terres
 	var balises := []
 	elements = l.tableau(m, "balises")
@@ -2434,7 +2526,9 @@ static func _canonique_zone(m: Dictionary, l: Lecteur) -> Dictionary:
 		var b := l.element_objet(elements, i, "balises")
 		balises.append({"nom": l.texte(b, "nom", chemin), "genre": l.texte(b, "genre", chemin),
 				"n": l.nombre(b, "n", chemin), "e": l.nombre(b, "e", chemin),
-				"lat": l.nombre(b, "lat", chemin), "lon": l.nombre(b, "lon", chemin)})
+				"lat": l.nombre(b, "lat", chemin), "lon": l.nombre(b, "lon", chemin),
+				"forme": l.texte_facultatif(b, "forme", "", chemin),
+				"couleurs": l.texte_facultatif(b, "couleurs", "", chemin)})
 		if not l.valide():
 			return {}
 	c["balises"] = balises
@@ -2445,6 +2539,56 @@ static func _canonique_zone(m: Dictionary, l: Lecteur) -> Dictionary:
 		c["decor"] = _canonique_decor(l.objet(m, "decor"), l)
 		if not l.valide():
 			return {}
+	# 0.19.0 (J11) : marée fixe (défaut 0) ; paquet de la zone (défaut null).
+	c["maree"] = l.nombre(m, "maree") if m.has("maree") else 0.0
+	c["paquet"] = null
+	if l.valide() and m.get("paquet") != null:
+		c["paquet"] = _canonique_paquet(l.objet(m, "paquet"), l)
+		if not l.valide():
+			return {}
+	return c
+
+
+## 0.19.0 : vrai pour une empreinte SHA-256 en 64 caractères hexadécimaux minuscules.
+static func sha256_valide(texte: String) -> bool:
+	if texte.length() != 64:
+		return false
+	for i in texte.length():
+		var code := texte.unicode_at(i)
+		if not ((code >= 48 and code <= 57) or (code >= 97 and code <= 102)):
+			return false
+	return true
+
+
+## 0.19.0 : paquet de la zone sous sa forme canonique.
+static func _canonique_paquet(p: Dictionary, l: Lecteur) -> Dictionary:
+	var c := {"empreinte": l.texte_facultatif(p, "empreinte", "", "paquet."),
+			"chemin": l.texte_facultatif(p, "chemin", "", "paquet."), "fichiers": []}
+	if not p.has("fichiers"):
+		return c
+	var elements := l.tableau(p, "fichiers", "paquet.")
+	for i in elements.size():
+		var chemin := "paquet.fichiers[%d]." % i
+		var f := l.element_objet(elements, i, "paquet.fichiers")
+		if not l.valide():
+			return {}
+		var nom := l.texte(f, "chemin", chemin)
+		if l.valide() and nom.is_empty():
+			l.echouer(chemin + "chemin", "chaîne non vide attendue")
+		var role := l.texte(f, "role", chemin)
+		var taille := l.entier(f, "taille", chemin)
+		var empreinte := l.texte(f, "sha256", chemin)
+		if l.valide() and taille < 0:
+			l.echouer(chemin + "taille", "entier ≥ 0 attendu")
+		if l.valide() and not sha256_valide(empreinte):
+			l.echouer(chemin + "sha256", "empreinte SHA-256 attendue (64 caractères hexadécimaux minuscules)")
+		var echelle := l.entier(f, "echelle", chemin) if f.has("echelle") else 0
+		if l.valide() and echelle < 0:
+			l.echouer(chemin + "echelle", "entier ≥ 0 attendu")
+		if not l.valide():
+			return {}
+		c["fichiers"].append({"chemin": nom, "role": role, "taille": float(taille), "sha256": empreinte,
+				"titre": l.texte_facultatif(f, "titre", "", chemin), "echelle": float(echelle)})
 	return c
 
 
@@ -3082,6 +3226,16 @@ static func lire_zone(m: Dictionary, l: Lecteur) -> Zone:
 		for point: Array in t["points"]:
 			terre.n.append(point[0])
 			terre.e.append(point[1])
+		for anneau: Array in t["trous"]:
+			var tn := PackedFloat64Array()
+			var te := PackedFloat64Array()
+			for point: Array in anneau:
+				tn.append(point[0])
+				te.append(point[1])
+			terre.trous_n.append(tn)
+			terre.trous_e.append(te)
+		for indice: Variant in t["triangles"]:
+			terre.triangles.append(int(indice))
 		z.terres.append(terre)
 	for b: Dictionary in c["balises"]:
 		var balise := Balise.new()
@@ -3091,11 +3245,46 @@ static func lire_zone(m: Dictionary, l: Lecteur) -> Zone:
 		balise.e = b["e"]
 		balise.lat = b["lat"]
 		balise.lon = b["lon"]
+		balise.forme = b["forme"]
+		balise.couleurs = b["couleurs"]
 		z.balises.append(balise)
 	z.attributions = PackedStringArray(c["attributions"])
 	if c["decor"] != null:
 		z.decor = _lire_decor(c["decor"])
+	z.maree = c["maree"]
+	if c["paquet"] != null:
+		var paquet := PaquetZone.new()
+		paquet.empreinte = c["paquet"]["empreinte"]
+		paquet.chemin = c["paquet"]["chemin"]
+		for f: Dictionary in c["paquet"]["fichiers"]:
+			var fichier := FichierPaquet.new()
+			fichier.chemin = f["chemin"]
+			fichier.role = f["role"]
+			fichier.taille = int(f["taille"])
+			fichier.sha256 = f["sha256"]
+			fichier.titre = f["titre"]
+			fichier.echelle = int(f["echelle"])
+			paquet.fichiers.append(fichier)
+		z.paquet = paquet
 	return z
+
+
+## 0.19.0 (J11) : carte complète d'une zone (fichier publié du paquet, rôle « affichage » : message « zone » complet,
+## trop long pour une ligne TCP) → Zone ; défaut consigné dans le lecteur. Lecture par la classe JSON de Godot
+## (rapide ; positions d'affichage au centimètre, sans comparaison au bit près).
+static func lire_zone_complete(texte: String, l: Lecteur) -> Zone:
+	var valeur: Variant = JSON.parse_string(texte)
+	if typeof(valeur) != TYPE_DICTIONARY or str((valeur as Dictionary).get("type", "")) != ZONE:
+		l.echouer("carte complète", "message « zone » attendu")
+		return Zone.new()
+	var z := lire_zone(valeur as Dictionary, l)
+	z.complete = l.valide()
+	return z
+
+
+## 0.19.0 : fichier_morceau → Dictionary canonique ; défaut consigné dans le lecteur.
+static func lire_morceau(m: Dictionary, l: Lecteur) -> Dictionary:
+	return _canonique_morceau(m, l)
 
 
 static func _lire_decor(d: Dictionary) -> Decor:
