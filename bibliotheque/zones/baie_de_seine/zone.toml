@@ -1,0 +1,177 @@
+# ETDEL © 2026 — zone de la baie de Seine (J11c) : Antifer, Le Havre, Honfleur, Trouville-Deauville, la Seine jusqu'en
+# amont de Port-Jérôme
+# Format : pytheas/commun/bibliotheque.py (zone.toml, version 1). Les éléments de la zone, la grille des fonds, les
+# cellules S-57, la carte en tuiles et le décor 3D ne sont pas ici : l'atelier de zones les construit, depuis l'extrait
+# figé des sources ci-dessous, dans le paquet de la zone (paquet/, hors git, jamais versionné : il dérive de données
+# OpenStreetMap sous ODbL, du SHOM et de l'IGN) :
+#     python -m pytheas.outils.construire_zone --zone baie_de_seine
+# Positions WGS84 en degrés décimaux ; emprise et plan de calcul en mètres (n vers le Nord grille, e vers l'Est).
+# Rien n'est reconstitué de mémoire : ce qui manque dans les sources est listé par l'atelier (paquet/rapport.txt) et
+# dans docs/recherches/j11c_zones.md.
+
+[identite]
+nom = "Baie de Seine (Antifer – Le Havre – Seine)"
+format = 1
+synthetique = false
+description = "Baie de Seine de 10 milles au Nord d'Antifer jusqu'à Deauville, et la Seine jusqu'en amont de Port-Jérôme (coude de Villequier et Caudebec) : Antifer, Le Havre (port historique et Port 2000), Honfleur, Trouville-Deauville, l'estuaire, Tancarville et Port-Jérôme, construits par l'atelier de zones à partir d'un extrait figé d'OpenStreetMap / OpenSeaMap, des MNT du SHOM (HOMONIM, Litto3D) et de l'IGN, et des RAM du SHOM. Fonds de la Seine en amont de Tancarville : chenal à la cote publiée, faute de levé ouvert. Ne pas utiliser pour la navigation."
+
+[centre]
+# Origine du plan de calcul (transverse de Mercator locale, § 4.7) : milieu de l'emprise. ESTIME, choix de conception.
+lat = 49.58
+lon = 0.265
+
+[emprise]
+# Rectangle du plan de calcul (m), ≈ 49,33–49,83 N et 0,30 W–0,80 E (ESTIME, choix de conception, demande d'ETDEL du
+# 03/11/2026) : au Nord, 10 milles au Nord d'Antifer (49,66 N + 10′) ; au Sud, Deauville et Trouville ; à l'Ouest, les
+# chenaux d'accès d'Antifer et du Havre et leurs bouées d'atterrissage ; à l'Est, la Seine jusqu'au-delà du coude de
+# Villequier et de Caudebec-en-Caux (0,73 E), en amont de Port-Jérôme (0,55 E).
+n_min = -27800.0
+n_max = 27800.0
+e_min = -40600.0
+e_max = 38400.0
+
+[eau]
+profondeur = "grille"
+# ESTIME : masse volumique usuelle de l'eau de mer (~35 g/kg, ~15 °C), en kg/m³. L'eau saumâtre puis douce de la
+# Seine n'est pas simulée en J11c (question en attente).
+masse_volumique = 1025.0
+
+[maree]
+# J11c : marée fixe en attendant J12 : niveau moyen (NM) du Havre, 4,96 m au-dessus du ZH du Havre (ZH de référence de
+# la zone), soit +0,585 m IGN69, appliqué partout, Seine comprise (SHOM, RAM 2025, Licence Ouverte 2.0) : hauteur d'eau
+# = cote au ZH du Havre + 4,96 m. La propagation de la marée dans la Seine viendra avec J12.
+hauteur_m = 4.96
+reference = "ZH"
+
+[verticale]
+# Zéro hydrographique de référence : Le Havre (SHOM, Références Altimétriques Maritimes, édition 2025, Licence Ouverte
+# 2.0 : observatoire « Le Havre », 49,481667 N 0,106167 E). ZH à −4,375 m IGN69 ; niveaux en m au-dessus du ZH.
+source = "SHOM — Références Altimétriques Maritimes, édition 2025 (Licence Ouverte 2.0)"
+site = "Le Havre"
+lat = 49.481667
+lon = 0.106167
+zh_ign69 = -4.375
+phma = 8.56
+pmve = 8.00
+pmme = 6.70
+nm = 4.96
+bmme = 2.95
+bmve = 1.25
+pbma = 0.30
+# Autres secteurs (J11c) : sondes de chaque secteur au ZH de son port (case rattachée au port le plus proche, ESTIME).
+secteurs = [
+    # SHOM, RAM 2025 : « Le Havre-Antifer (Terminal pétrolier) » (49,65 N 0,15 E), vérifié par l'atelier.
+    { site = "Le Havre-Antifer (Terminal pétrolier)", lat = 49.65, lon = 0.15, zh_ign69 = -4.41, pbma = 0.44, source = "SHOM — RAM 2025" },
+    # SHOM, RAM 2025 : « PK 364,775 : Balise A » (estuaire, 49,433333 N 0,121667 E), vérifié par l'atelier.
+    { site = "PK 364,775 : Balise A", lat = 49.433333, lon = 0.121667, zh_ign69 = -4.38, pbma = 0.21, source = "SHOM — RAM 2025" },
+    # SHOM, RAM 2025 : « PK 355,850 : Honfleur » (49,416667 N 0,233333 E), vérifié par l'atelier.
+    { site = "PK 355,850 : Honfleur", lat = 49.416667, lon = 0.233333, zh_ign69 = -4.379, pbma = 0.57, source = "SHOM — RAM 2025" },
+    # Seine en amont de Honfleur : sondes au zéro des cartes marines du Havre (CMH), « +4.38m par rapport au 0 NGF »
+    # (GIP Seine-Aval, fiche « Dragages dans l'estuaire de la Seine », 2010, p. 4 ; DREAL Normandie 2015 : « m CMH = m
+    # IGN69 + 4,378 m »). Secteur placé à Port-Jérôme ; pbma inconnue (aucun MNT référencé PBMA en amont) : 0, ESTIME.
+    { site = "Seine amont (zéro CMH)", lat = 49.476, lon = 0.555, zh_ign69 = -4.38, pbma = 0.0, ram = false, source = "GIP Seine-Aval 2010 (CMH = IGN69 − 4,38 m)" },
+]
+
+[magnetisme]
+# Déclinaison magnétique (degrés, > 0 Est) : ESTIME, ordre de grandeur du modèle WMM2025 en baie de Seine en 2026 (à
+# vérifier sur la carte ou le modèle ; question en attente) ; variation annuelle ESTIME (même que Calais).
+declinaison = 0.6
+annee = 2026.0
+variation_annuelle = 0.17
+
+[paquet]
+elements = "physique/elements.json"
+bathymetrie = "physique/bathymetrie.npz"
+# Isobathes de la carte (cotes en m sous le ZH) : ESTIME, choix de lecture.
+isobathes = [2.0, 5.0, 10.0, 15.0, 20.0, 30.0]
+# Grille du message « zone » allégé (m) : 1 500 m pour tenir dans une ligne du protocole (ESTIME).
+pas_grille_message = 1500.0
+
+[carte]
+# J11c : carte des cabines en tuiles de 5 km (ESTIME, choix de conception).
+tuiles = true
+taille_tuile_m = 5000.0
+# Cellules S-57 : côtière, approches et ports (usages S-57 3, 4, 5 ; échelles et emprises ESTIME, choix de conception).
+cellules = [
+    { nom = "XX3BSEIN", usage = 3, echelle = 90000, sud = 49.33, nord = 49.83, ouest = -0.30, est = 0.80, titre = "Baie de Seine" },
+    { nom = "XX4ANTIF", usage = 4, echelle = 45000, sud = 49.58, nord = 49.83, ouest = -0.30, est = 0.25, titre = "Approches d'Antifer" },
+    { nom = "XX4LHAVR", usage = 4, echelle = 45000, sud = 49.36, nord = 49.58, ouest = -0.30, est = 0.32, titre = "Approches du Havre et de l'estuaire" },
+    { nom = "XX4SEINE", usage = 4, echelle = 45000, sud = 49.40, nord = 49.56, ouest = 0.30, est = 0.80, titre = "La Seine, de Honfleur à Caudebec" },
+    { nom = "XX5ANTIF", usage = 5, echelle = 12000, sud = 49.635, nord = 49.69, ouest = 0.10, est = 0.19, titre = "Antifer" },
+    { nom = "XX5LHAVR", usage = 5, echelle = 12000, sud = 49.44, nord = 49.50, ouest = 0.05, est = 0.25, titre = "Le Havre" },
+    { nom = "XX5HONFL", usage = 5, echelle = 12000, sud = 49.35, nord = 49.44, ouest = 0.04, est = 0.30, titre = "Honfleur et Trouville-Deauville" },
+    { nom = "XX5PJERO", usage = 5, echelle = 12000, sud = 49.44, nord = 49.53, ouest = 0.42, est = 0.64, titre = "Tancarville et Port-Jérôme" },
+]
+
+[decor]
+# J11c : décor 3D en tuiles (pytheas.outils.decor3d_zone) ; valeurs ESTIME, choix de conception.
+taille_tuile = 2000.0
+bande_m = 3000.0
+pas_niveau0 = 8.0
+pas_niveau1 = 40.0
+pas_lointain = 250.0
+distance_niveau0 = 4000.0
+distance_niveau1 = 15000.0
+ecart_odn_ign69 = 0.39
+
+[atelier]
+osm = "osm_overpass"
+osm_fichier = "baie_de_seine_overpass.json"
+ram = "shom_ram"
+# Sources des fonds par priorité décroissante (pytheas.outils.fonds_zone) : Litto3D partie maritime du SHOM et de l'IGN
+# (Normandie et Hauts-de-France 2016-2018, dalles de 1 km au pas de 5 m, IGN69 ; estuaire, Le Havre, Honfleur,
+# Trouville-Deauville), puis le MNT de façade HOMONIM du SHOM (0,001°, PBMA ; toute la baie), puis le RGE ALTI de l'IGN
+# (téléchargé pour le décor, IGN69 ; terres et vallée de la Seine, où il donne la surface de l'eau au jour du levé).
+fonds = [
+    { source = "shom_litto3d_nhdf", format = "dalles_l93", reference = "IGN69" },
+    { source = "shom_homonim_atlantique", format = "asc", cle = "grille", reference = "PBMA" },
+    { source = "ign_decor_baie_de_seine", format = "tuiles_bil", reference = "IGN69", sous_echantillonnage = 5, terre_seulement = true },
+]
+# Plans d'eau de la carte (bassins du Havre, de Honfleur, la Seine hors du chenal) où seule l'altitude du sol de l'IGN
+# existe (elle y donne la surface de l'eau, pas le fond) : cote ESTIME, faute de levé ouvert (question en attente) ;
+# les chenaux et souilles ci-dessous approfondissent ensuite.
+cote_eau_sans_leve_m = 3.0
+pas_grille_m = 20.0
+pas_grille_affichage_m = 60.0
+simplification_cote_m = 0.5
+aire_bassin_min_m2 = 1000.0
+altitude_terre_m = 10.0
+altitude_jetee_m = 10.0
+largeur_ouvrage_m = { pier = 3.0, groyne = 2.0, breakwater = 10.0 }
+hauteur_ouvrage_m = 2.0
+base_ouvrage_m = 8.0
+distance_batiments_m = 600.0
+hauteur_etage_m = 3.0
+hauteur_batiment_m = 8.0
+portee_defaut_milles = 3.0
+hauteur_feu_bouee_m = 4.0
+duree_eclat_s = 0.5
+duree_eclat_long_s = 2.0
+duree_occultation_s = 1.0
+intervalle_groupe_s = 1.0
+demi_secteur_directionnel_deg = 2.0
+nom_terre = "Côte de la baie de Seine"
+# Chenal de navigation de la Seine (aucun levé ouvert en amont des dalles Litto3D) : plafond « maintenue à −6,3 m
+# CMH » (Artelia pour le GPMH, rapport 171 3203 NA16, 2017, p. 10, § 2.3) ; largeur : « n'excède pas 120 m en
+# certains endroits » (SHOM, PV n° 3 de la Grande commission nautique, 18/05/2011, p. 5, § 3.1) : 120 m retenus
+# (valeur la plus faible publiée) ; talus de 1/20 au-delà : ESTIME. Le long de la ligne OSM du fleuve (« La Seine »), du
+# pont de Normandie (0,27 E) à la limite Est de la zone ; n'approfondit que là où les sources sont moins profondes.
+chenaux_fleuve = [
+    { nom = "Chenal de la Seine", nom_osm = "La Seine", lon_min = 0.27, lon_max = 0.80, largeur = 120.0, cote = 6.3, talus = 0.05, source = "Artelia 2017 (plafond −6,3 m CMH) ; SHOM GCN 2011 (largeur 120 m) ; talus ESTIME" },
+    # Souilles des appontements de Port-Jérôme (man_made=pier de l'extrait OSM) : aucune cote publiée pour les postes
+    # (HAROPA ne publie que le tirant d'eau admissible, 10,50 à 11 m, marée comprise) : cote du chenal, 6,3 m CMH, sur
+    # 60 m de large le long de chaque appontement, talus de 1/20 ; ESTIME (question en attente).
+    { nom = "Souilles de Port-Jérôme", osm = ["way/776973293", "way/776976002", "way/776976005", "way/776976008"], lon_min = 0.50, lon_max = 0.60, largeur = 60.0, cote = 6.3, talus = 0.05, source = "ESTIME : cote du chenal (Artelia 2017), postes sans cote publiée (HAROPA, page Lillebonne/Port-Jérôme, 2026)" },
+]
+# Dragages connus par un document publié (cote au ZH local, dans le contour OSM cité ; jamais de remblai).
+dragages = []
+
+[attributions]
+liste = [
+    "© contributeurs OpenStreetMap (ODbL), extrait OpenSeaMap du 03/11/2026",
+    "SHOM — MNT bathymétrique de façade Atlantique (Projet HOMONIM), Licence Ouverte 2.0 (Etalab)",
+    "SHOM, IGN — Litto3D partie maritime Normandie et Hauts-de-France 2016-2018, Licence Ouverte 2.0 (Etalab)",
+    "SHOM — Références Altimétriques Maritimes 2025, Licence Ouverte 2.0 (Etalab)",
+    "IGN — RGE ALTI, BD ORTHO, BD TOPO, Licence Ouverte 2.0 (Etalab)",
+    "Ne pas utiliser pour la navigation",
+]

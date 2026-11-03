@@ -461,6 +461,12 @@ NOMS_AMERS = {"phare": "Phare", "chateau_eau": "Château d'eau", "cheminee": "Ch
 CARDINALES = {"north": "cardinale_nord", "east": "cardinale_est", "south": "cardinale_sud", "west": "cardinale_ouest"}
 LATERALES = {"port": "laterale_babord", "starboard": "laterale_tribord"}
 EAUX_ENCLOSES = {"dock", "basin", "harbour", "canal", "lock", "bay"}
+# J11c : fleuve en amont de la fin du trait de côte (la Seine au-delà de 0,364 E dans l'extrait) : polygones
+# natural=water + water=river (et waterway=riverbank), découpés en morceaux contigus dans OpenStreetMap, gardés en trous
+# de la terre ; un morceau qui touche le trait de côte (ligne de fermeture commune) ou un morceau voisin (bords communs)
+# est gardé : les bords confondus se comptent deux fois dans la règle pair-impair, l'eau reste continue.
+EAUX_FLEUVE = {"river", "stream_pool", "oxbow"}
+PART_FLEUVE_DANS_TERRE = 0.9     # part des sommets d'un morceau de fleuve dans la terre pour le garder (ESTIME)
 # Objets de la carte S-57 seulement (seamark:type OpenSeaMap → classe S-57 ; points, lignes ou surfaces).
 CLASSES_CARTE = {"restricted_area": "RESARE", "dumping_ground": "DMPGRD", "inshore_traffic_zone": "ISTZNE",
                  "separation_zone": "TSEZNE", "separation_line": "TSELNE", "separation_lane": "TSSLPT",
@@ -543,31 +549,48 @@ class ConstructeurOSM:
         # Bassins enclos : natural=water (genres d'eau portuaires) et waterway=dock, chemins fermés et multipolygones.
         candidats = []
         for identifiant, (ids, tags) in self.x.chemins.items():
-            if self._eau_enclose(tags):
+            if self._eau_enclose(tags) or self._fleuve(tags):
                 anneau = self.anneau_chemin(ids)
+                if anneau is not None and self._fleuve(tags):      # J11c : fleuve coupé au bord de l'emprise
+                    anneau = self._surface_dans_emprise(anneau)
                 if anneau is not None:
-                    candidats.append((f"chemin {identifiant}", tags.get("name", ""), anneau))
+                    candidats.append((f"chemin {identifiant}", tags.get("name", ""), anneau, self._fleuve(tags)))
         for identifiant, (membres, tags) in self.x.relations.items():
-            if self._eau_enclose(tags) and tags.get("type") == "multipolygon":
+            if (self._eau_enclose(tags) or self._fleuve(tags)) and tags.get("type") == "multipolygon":
                 exterieurs = [self.x.chemins[m["ref"]][0] for m in membres
                               if m.get("type") == "way" and m.get("role", "outer") in ("outer", "")
                               and m["ref"] in self.x.chemins]
                 for anneau_ids in raccorder_sans_sens(exterieurs):
                     anneau = self.anneau_chemin(anneau_ids)
+                    if anneau is not None and self._fleuve(tags):
+                        anneau = self._surface_dans_emprise(anneau)
                     if anneau is not None:
-                        candidats.append((f"relation {identifiant}", tags.get("name", ""), anneau))
+                        candidats.append((f"relation {identifiant}", tags.get("name", ""), anneau,
+                                          self._fleuve(tags)))
         aire_min = float(p.get("aire_bassin_min_m2", 1000.0))
         candidats = [c for c in candidats if abs(aire(c[2])) >= aire_min]
         candidats.sort(key=lambda c: -abs(aire(c[2])))
         trous: dict[int, list[np.ndarray]] = {}
         gardes: list[np.ndarray] = []
-        for origine, nom, anneau in candidats:
+        for origine, nom, anneau, fleuve in candidats:
             cx, cy = centre_interieur(anneau)
             hote = next((k for k, t in enumerate(terres) if dans_anneau(cx, cy, t)), None)
             if hote is None:
                 continue                              # eau hors de la terre : déjà de l'eau par le trait de côte
             if any(dans_anneau(cx, cy, g) for g in gardes):
                 continue                              # bassin déjà compté (polygones superposés)
+            if fleuve:
+                # Morceau de fleuve : sommets sur la ligne de fermeture du trait de côte ou sur le bord d'un morceau
+                # voisin admis (la règle pair-impair est indécise sur un bord).
+                echantillon = anneau[::max(1, len(anneau) // 200)]
+                dedans = sum(dans_anneau(x, y, terres[hote]) for x, y in echantillon)
+                if dedans < PART_FLEUVE_DANS_TERRE * len(echantillon):
+                    self.rapport.manques.append(f"fleuve {nom or '(sans nom)'} ({origine}) : hors de la terre, ignoré")
+                    continue
+                gardes.append(anneau)
+                trous.setdefault(hote, []).append(anneau)
+                self.rapport.compter("morceaux de fleuve")
+                continue
             if not all(dans_anneau(x, y, terres[hote]) for x, y in anneau[::max(1, len(anneau) // 50)]):
                 self.rapport.manques.append(f"bassin {nom or '(sans nom)'} ({origine}) : à cheval sur le trait de "
                                             f"côte, ignoré")
@@ -594,6 +617,12 @@ class ConstructeurOSM:
     def _eau_enclose(tags: dict) -> bool:
         return (tags.get("natural") == "water" and tags.get("water") in EAUX_ENCLOSES) or \
             tags.get("waterway") == "dock" or (tags.get("natural") == "water" and "harbour" in tags)
+
+    @staticmethod
+    def _fleuve(tags: dict) -> bool:
+        """J11c : morceau de fleuve (natural=water + water=river, ou waterway=riverbank)."""
+        return (tags.get("natural") == "water" and tags.get("water") in EAUX_FLEUVE) or \
+            tags.get("waterway") == "riverbank"
 
     def a_terre(self, x: float, y: float) -> bool:
         return any(dans_anneau(x, y, t) for t in getattr(self, "_anneaux_terre", []))

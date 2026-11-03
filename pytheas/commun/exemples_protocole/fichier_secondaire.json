@@ -1,0 +1,9 @@
+{
+  "description": "0.21.0 (J11c) : demande d'un fichier secondaire du paquet (tuile du décor 3D listée par decor3d/index.json)",
+  "trame": "{\"type\":\"fichier\",\"id\":32,\"chemin\":\"decor3d/t/12_25_0.glb\"}",
+  "lu": {
+    "chemin": "decor3d/t/12_25_0.glb",
+    "id": 32.0,
+    "type": "fichier"
+  }
+}

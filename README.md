@@ -5,7 +5,7 @@
 
 **La physique d'abord : un navire qui répond comme le vrai, puis la passerelle autour.**
 
-![Version](https://img.shields.io/badge/version-0.20.0-2ea44f)
+![Version](https://img.shields.io/badge/version-0.21.0-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DDL-013243?logo=numpy&logoColor=white)
@@ -39,7 +39,7 @@ passerelle et transmettent les commandes, sur un ou plusieurs écrans, sur un ou
 
 Principe technique : **Python calcule, Godot affiche.** Tout passe par le réseau, même sur un seul PC.
 
-Version actuelle : 0.20.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
+Version actuelle : 0.21.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
 
 | Passerelle 3D de l'E-Flexer, force 3, ferry et pétrolier en vue | Force 7, ciel couvert et pluie |
 |---|---|
@@ -108,7 +108,8 @@ Première zone prévue : Calais. Navire de validation : KVLCC2. Premier navire j
 | **J10 Navires PNJ à trajectoires** | Au poste instructeur, navires sans cabine (PNJ) ajoutés ou retirés en préparation comme en direct (modèle, livrée au choix ou au hasard, position d'un clic, cap, vitesse) ; route tracée sur la carte (points tournants, vitesse par segment, départ à une heure donnée, attente à un point, rayon ou angle de barre de giration, fin : stopper, boucler, disparaître), modifiable en direct ; PNJ cinématiques (segments et arcs, vitesse fond, accélérations douces, mouvements illustratifs selon la mer ; ni barre ni hélice : allègement du processeur), figés par un abordage ; feux et marques des PNJ tenus par le serveur (nuit, visibilité réduite, échoué) ; plusieurs livrées par modèle ; chalutier de 16 m jouable et PNJ ; carte du poste instructeur plus fine ; écrans à plat au configurateur ; chaîne d'import des modèles 3D téléchargés (glTF, Collada), nos modèles en secours | **livré (0.18.0)**, à valider |
 | **J11 Calais schématique** | Zone de Calais (ancien port et Calais Port 2015, chenal d'accès, Ridens, approches) construite par l'**atelier de zones** (`python -m pytheas.outils.construire_zone --zone calais`) depuis un extrait figé d'OpenStreetMap / OpenSeaMap (trait de côte, bassins, jetées, bâtiments du port, balisage et feux) et le MNT TANDEM du SHOM (fonds au zéro hydrographique par les RAM du SHOM) : physique (fonds, terres, ouvrages), cellule S-57 pour OpenCPN, carte des cabines et décor 3D simple tirés du même extrait ; marée à une hauteur fixe (zone ou scénario) ; **carte marine S-57 au poste instructeur** (lecteur S-57, rendu dans l'esprit S-52 jour, crépuscule et nuit, traits fins, sondes, balisage, feux et secteurs, canevas) ; deux scénarios d'exemple ; ne pas utiliser pour la navigation | **livré (0.19.0)**, à valider |
 | **J11b Instruments à l'image des appareils réels** | Appareils de passerelle redessinés d'après leur description publique (façade, touches, écran, menus simplifiés ; sans logo) : AIS Furuno FA-170 (traceur, listes des cibles et des cibles dangereuses, CPA et TCPA calculés par l'appareil sur les messages reçus, données de voyage), sondeur FE-700, afficheur à distance RD-50 (vent, cap, barre, giration, vitesse, fond), loch Doppler DS-80, GPS GP-170 (MOB, trace), pilote Sperry Marine NAVIPILOT 4000 (cap au bouton rotatif, préaffichage, virage au taux ou au rayon, TAKE OVER) et son sélecteur de barre, automate de signaux sonores à la manière de Zöllner (règles 34 et 35, automatique, SOS), tableau des feux à la manière du Glamox / Aqua Signal NL95 ; gradation jour, crépuscule, nuit ; alarmes de l'appareil ; chaque appareil est un onglet au choix à côté des instruments OpenBridge, plusieurs appareils côte à côte sur un écran (pupitre d'exemple) | **livré (0.20.0)**, à valider |
-| J11c et au-delà | Dans l'ordre : J11c zones Pas-de-Calais (Dunkerque–Calais–Douvres) et baie de Seine (Antifer, Le Havre, Honfleur, Port-Jérôme) ; J12 environnement (marée, courants, rafales, effet de berge, affichage façon Windy) ; J13 houle, tangage et pilonnement ; J14 mouillage ; J15 amarrage ; J16 capteurs ; J17 rejeu complet ; J18 Calais réel et ECDIS ; J19 vue 3D de Calais ; J20 radar ; J21 trafic ; J22 station instructeur complète ; J23 bibliothèques ; J24 évaluation ; J25 joysticks | à venir |
+| **J11c Zones Pas-de-Calais et baie de Seine** | Deux grandes zones réelles construites par l'atelier de zones en données ouvertes : **Pas-de-Calais** (de 10 milles au Nord de Dunkerque à 10 milles au Sud du cap Blanc-Nez, de Folkestone à la frontière belge : Dunkerque Est et Ouest, Gravelines, Calais, Douvres, Folkestone, DST du détroit) et **baie de Seine** (de 10 milles au Nord d'Antifer à Deauville : Antifer, Le Havre et Port 2000, Honfleur, Trouville-Deauville, l'estuaire et la Seine jusqu'en amont de Port-Jérôme) ; fonds de plusieurs MNT fusionnés par priorité (SHOM TANDEM, HOMONIM et Litto3D, EMODnet, IGN), sondes au zéro hydrographique de chaque port, chenal de la Seine à sa cote publiée ; plusieurs cellules S-57 (côtière, approches, ports) pour OpenCPN et le poste instructeur (niveaux de détail, SCAMIN) ; carte des cabines et **décor 3D réel en tuiles** (relief et falaises du RGE ALTI et du LiDAR de l'Environment Agency, orthophoto, bâtiments de la BD TOPO, ponts de Normandie et de Tancarville, phares et amers) chargées autour du navire, transmises par le réseau à la demande ; chaîne d'import des scènes de Microsoft Flight Simulator déposées par l'utilisateur ; scénarios d'exemple ; ne pas utiliser pour la navigation | **livré (0.21.0)**, à valider |
+| J12 et au-delà | Dans l'ordre : J12 environnement (marée, courants, rafales, effet de berge, affichage façon Windy) ; J13 houle, tangage et pilonnement ; J14 mouillage ; J15 amarrage ; J16 capteurs ; J17 rejeu complet ; J18 Calais réel et ECDIS ; J19 vue 3D de Calais ; J20 radar ; J21 trafic ; J22 station instructeur complète ; J23 bibliothèques ; J24 évaluation ; J25 joysticks | à venir |
 
 Chaque jalon livre une version utilisable et testée ; la physique est validée par des essais chiffrés
 avant toute évolution de l'affichage.
@@ -238,7 +239,8 @@ sa place. Un écran absent ne bloque rien (avertissement par cabine, en rouge sa
 **Navires PNJ** (0.18.0) — au poste instructeur, page **PNJ et routes** du panneau de droite : choisir le modèle, la livrée (« Au hasard » par défaut : deux PNJ du même modèle ne se ressemblent pas), le cap et la vitesse, puis **Placer sur la carte** et cliquer : le PNJ est ajouté à la préparation, ou en direct pendant l'exercice (établi en route droite à sa vitesse, en quelques secondes). **Tracer** : chaque clic pose un point tournant (glisser pour le déplacer, Suppr pour le retirer) ; réglages de la route (vitesse du premier segment, départ à une heure d'exercice, fin : stopper, boucler, disparaître, mouiller en J14) et du point choisi (nouvelle vitesse, attente, giration automatique, au rayon ou à l'angle de barre) ; **Appliquer** envoie la route, **Sans route** laisse le PNJ à son cap et à sa vitesse. Le serveur déplace chaque PNJ cinématiquement (route en segments et arcs, vitesse fond, accélérations douces, roulis et tangage illustratifs selon la mer ; un abordage le fige comme un autre navire) et allume ses feux de route de nuit et par visibilité réduite. Scénario d'essai : `essai_pnj` (E-Flexer et trois PNJ).
 
 **Appareils réels** (0.20.0) — au configurateur (onglets au choix) ou à l'écran d'accueil, chaque appareil est un
-onglet : `navipilot`, `rd50`, `fe700`, `ds80`, `gp170`, `fa170`, `zoellner`, `nl95` (rôles regroupables, comme
+onglet : `navipilot`, `rd50`, `fe700`, `ds80`, `gp170`, `fa170`, `rd33` (0.21.0 : anémomètre à l'image du
+RD-33), `zoellner`, `nl95` (rôles regroupables, comme
 `--role fa170,gp170`) ; avec `mosaique`, les appareils de la fenêtre sont côte à côte sur l'écran, sans barre
 d'onglets (configuration d'exemple `exemple_pupitre_appareils` : vue 3D, pupitre de conduite et pupitre de
 navigation, tablette de conduite). Chaque appareil s'utilise par ses propres touches (touche de gradation pour le
@@ -258,6 +260,20 @@ PC les lit sur place, un poste d'un autre PC (ou une tablette) les reçoit du se
 cache. Zone `calais` au choix du poste instructeur ; scénarios d'exemple `calais_approche_eflexer` (E-Flexer à 12
 nœuds dans le chenal d'accès) et `calais_ferry_a_quai` (E-Flexer au poste 10, prêt à appareiller) ; marée fixe au
 niveau moyen (4,03 m au-dessus du zéro hydrographique), réglable par `[environnement] maree_m` d'un scénario.
+
+**Zones Pas-de-Calais et baie de Seine** (0.21.0) — sources figées dans `donnees/telechargements/` (extraits
+OpenStreetMap des deux zones tirés des extraits régionaux de Geofabrik par `python -m pytheas.outils.osm_pbf`, MNT
+HOMONIM et Litto3D du SHOM, EMODnet, décor de l'IGN et de l'Environment Agency par
+`python -m pytheas.outils.telecharger_decor --zone <zone>`), puis `python -m pytheas.outils.construire_zone --zone
+pas_de_calais` et `--zone baie_de_seine` (quelques minutes chacune ; `--parties physique,carte,decor`). Paquets de 0,8
+et 1,5 Go (décor 3D compris), à copier sur chaque PC (un poste d'un autre PC reçoit sinon les tuiles du serveur au fil
+du trajet, plus lentement). Plusieurs cellules S-57 par zone (`ecdis/ENC_ROOT/`), carte des cabines et décor 3D en
+tuiles chargées autour du navire. Scènes de Microsoft Flight Simulator téléchargées soi-même : à déposer telles
+quelles dans `modeles_tiers/decor_msfs/<nom>/`, puis `python -m pytheas.outils.decor_msfs --zone <zone> --inventaire`
+et `python -m pytheas.outils.construire_zone --zone <zone> --parties decor`. Scénarios d'exemple
+`pas_de_calais_calais_douvres`, `pas_de_calais_arrivee_douvres`, `pas_de_calais_approche_dunkerque`,
+`baie_de_seine_approche_antifer`, `baie_de_seine_approche_le_havre`, `baie_de_seine_montee_port_jerome`,
+`baie_de_seine_quai_port_jerome`.
 **Carte marine S-57 au poste instructeur** : en fond de la carte, sous les navires et les routes ; en haut à droite :
 carte S-57 ou carte simple, palette jour, crépuscule ou nuit, profondeur de sécurité. Toute ENC ouverte posée dans
 `donnees/cartes/` est convertie par l'atelier (`--parties carte`) et affichée avec la nôtre.
@@ -567,6 +583,15 @@ topo-bathymétrique côtier à 20 m du détroit du Pas-de-Calais (Projet TANDEM)
 Références Altimétriques Maritimes, édition 2025, Licence Ouverte 2.0 (Etalab). Cote de dragage du nouveau bassin :
 Calais Port 2015, dossier du débat public (2009). Carte et décor schématiques : **ne pas utiliser pour la
 navigation**.
+
+**Pas-de-Calais et baie de Seine** (0.21.0) : construits localement, jamais versionnés ni publiés. © contributeurs
+OpenStreetMap, ODbL (extraits Geofabrik du 02/11/2026) ; SHOM — MNT TANDEM, MNT de façade HOMONIM, Litto3D partie
+maritime (avec l'IGN), Références Altimétriques Maritimes 2025, Licence Ouverte 2.0 (Etalab) ; EMODnet Bathymetry
+Consortium, DTM, CC-BY 4.0 ; IGN — RGE ALTI, BD ORTHO, BD TOPO, Licence Ouverte 2.0 ; Environment Agency — LIDAR
+Composite DTM/DSM, Open Government Licence v3.0 ; EOX — Sentinel-2 cloudless 2024, CC BY-NC-SA 4.0 ; National
+Oceanography Centre (NTSLF) — zéro des cartes de Douvres. Cotes publiées citées dans zone.toml (Artelia pour le GPMH,
+2017 ; SHOM, Grande commission nautique de Rouen, 2011 ; GIP Seine-Aval, 2010). **Ne pas utiliser pour la
+navigation.**
 
 La zone d'essai (`bibliotheque/zones/essai/`) est entièrement fictive, produite par
 `python -m pytheas.outils.zone_essai` : elle ne représente aucun lieu réel et ne sert pas à la navigation.

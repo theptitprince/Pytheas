@@ -76,6 +76,8 @@
 # par le paquet de la zone), sous les navires, les PNJ et leurs routes ; réglages en haut à droite de la carte : carte
 # S-57 ou carte simple, palette (jour, crépuscule, nuit) et profondeur de sécurité (m). Sans carte S-57 publiée, la
 # carte 2D d'avant. Mention « ne pas utiliser pour la navigation » et sources en bas à droite de la carte.
+# J11c (0.21.0) : grandes zones à plusieurs cellules (choix de la cellule selon l'échelle, SCAMIN, niveaux de détail :
+# carte_marine.gd) ; carte simple en tuiles (poste/carte_tuiles.gd) quand la carte S-57 n'est pas choisie.
 #
 # Arguments (poste/arguments.gd) : --serveur, --port-tcp, --port-udp, --cle-fichier, --capture, --capture-apres,
 # --quitter-apres, --sans-reglages (impliqué par --capture : aucun réglage de l'utilisateur écrit dans user://),
@@ -147,6 +149,7 @@ var connexion_automatique := true
 
 var client: ClientPytheas
 var carte: Carte2D
+var carte_tuiles: CarteTuiles                     # J11c : tuiles de la carte simple (sans carte S-57 choisie)
 var environnement: Environnement
 var arguments := ArgumentsPoste.new()
 var echelle_texte := EchelleTexte.new()
@@ -283,6 +286,11 @@ func _ready() -> void:
 	client.fin_recue.connect(_sur_fin)
 	environnement.client = client
 	configurateur.brancher(client)                # 0.17.0
+	carte_tuiles = CarteTuiles.new()              # J11c : carte simple en tuiles (grandes zones)
+	carte_tuiles.name = "CarteTuiles"
+	add_child(carte_tuiles)
+	carte_tuiles.brancher(client)
+	carte_tuiles.ajouter_carte(carte)
 	panneau_pnj.brancher(client, carte)           # 0.18.0
 	panneau_pnj.notifier = notifier
 	panneau_pnj.pnj_choisi.connect(choisir_navire)

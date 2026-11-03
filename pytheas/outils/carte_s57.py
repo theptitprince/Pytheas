@@ -46,6 +46,14 @@ quand la grille en a), sondes resserrées près des terres, balisage décrit par
 pieux en BCN*), feux à plusieurs secteurs (un LIGHTS par secteur), valeurs ESTIME d'un feu non écrites (VALNMR, HEIGHT),
 caractères VQ, UQ, IQ, IVQ, Mo, Al, objets de la carte seulement (`carte` du paquet : zones réglementées, chenaux,
 câbles, postes à quai, ducs-d'Albe…), mention « ne pas utiliser pour la navigation » dans M_NPUB.
+
+J11c (0.21.0), grandes zones : plusieurs cellules par zone (`cellules`, tables [[carte.cellules]] de zone.toml : nom,
+usage, échelle de compilation, emprise WGS84, titre), comme les ENC officielles découpées en cellules d'approche et de
+port. Chaque cellule ne prend que ce qui est dans son emprise (surfaces et lignes découpées au rectangle, points
+gardés dedans) et est généralisée selon son échelle (`generalisation` : grille des isobathes plus lâche et prise du
+côté de la sécurité, contours simplifiés, petits îlots omis, sondes plus espacées en approche) ; attribut SCAMIN des
+objets de détail (`SCAMIN_FACTEURS`). Sans [[carte.cellules]], une seule cellule couvre la zone, comme avant
+(`construire`).
 """
 
 from __future__ import annotations
@@ -56,6 +64,7 @@ import datetime
 import math
 import re
 import sys
+import tomllib
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -64,7 +73,7 @@ import numpy as np
 
 from pytheas.commun.bathymetrie import PAS_GRILLE, BathymetrieGrille
 from pytheas.commun.bibliotheque import chemin_zone, lire_zone
-from pytheas.commun.zone import Zone, charger_zone
+from pytheas.commun.zone import Terre, Zone, charger_zone
 from pytheas.outils.catalogue_s57 import ATTRIBUTS as ATTRIBUTS_CATALOGUE, CLASSES as CLASSES_CATALOGUE
 from pytheas.outils.catalogue_s57 import CODES_ATTRIBUTS, CODES_CLASSES
 from pytheas.outils.iso8211 import DefinitionChamp, ecrire_ddr, ecrire_dr, lire
@@ -100,6 +109,49 @@ DISTANCE_SONDES_SERREES = 1500.0
 PAS_SONDES_SERREES = 150.0
 COTE_TERRE_ISOBATHES = -50.0
 MENTION_NAVIGATION = "Ne pas utiliser pour la navigation"
+
+# --- J11c : plusieurs cellules, généralisation selon l'échelle de compilation ------------------------------------
+# Usages (DSID.INTU) et noms de cellules : S-57 partie 3 § 7.3.1.1 et appendice B.1 (spécification de produit ENC,
+# § 5.6 : « CCPXXXXX », producteur sur deux caractères, usage, cinq caractères A–Z, 0–9, _). Producteur « XX » pour
+# nos cellules (non enregistré auprès de l'OHI, S-62) ; « FR » est le code du SHOM et n'est pas à employer ici.
+USAGES = {1: "vue d'ensemble", 2: "générale", 3: "côtière", 4: "approche", 5: "port", 6: "accostage"}
+NOM_CELLULE = re.compile(r"[A-Z0-9]{2}[1-6][A-Z0-9_]{5}")
+# Généralisation (ESTIME, choix de cartographie, en mm de carte à l'échelle de compilation : 1 mm = CSCL/1000 m) :
+# - trait de carte de 0,3 mm : tolérance de Douglas-Peucker des isobathes (au moins le quart du pas de la grille) ;
+# - grille des isobathes au pas de la grille des fonds, ou à un multiple k du pas tant que k·pas ≤ 0,8 mm ; la cote
+#   d'un nœud est alors la plus faible du bloc k × k qui l'entoure (côté de la sécurité : les hauts-fonds restent) ;
+# - cellules d'approche et moins (usage ≤ 4) : contours des terres simplifiés à 0,2 mm, îlots et bassins de moins de
+#   (0,5 mm)² omis ; cellules de port et d'accostage : contours tels quels ;
+# - sondes tous les 10 mm (120 m au 1:12 000, 500 m au 1:50 000), deux fois plus serrées à moins de 30 mm des terres
+#   et dans les bassins dragués.
+TRAIT_CARTE_MM = 0.3
+PAS_ISOBATHES_MM = 0.8
+SIMPLIFICATION_TERRES_MM = 0.2
+COTE_ILOT_MM = 0.5
+PAS_SONDES_MM = 10.0
+DISTANCE_SONDES_SERREES_MM = 30.0
+USAGE_CONTOURS_DETAILLES = 5      # usage à partir duquel les contours des terres restent tels quels
+# SCAMIN (S-57 attribut 133 ; présentation S-52 : l'objet n'est affiché que si le dénominateur de l'échelle
+# d'affichage est au plus SCAMIN). ESTIME, méthode : multiple de l'échelle de compilation de la cellule selon la classe, dans
+# l'esprit des recommandations de l'OHI sur SCAMIN (S-65, production des ENC) sans en reprendre les valeurs : détail
+# portuaire et sondes jusqu'à 2 × CSCL, balisage, feux, voyants, amers et alignements jusqu'à 4 × CSCL ; feux de
+# portée nominale d'au moins PORTEE_FEU_MAJEUR milles (et leur support) sans SCAMIN ; peau de la Terre, isobathes,
+# trait de côte, métadonnées et objets réglementaires (zones, DST, chenaux) sans SCAMIN : toujours affichés.
+SCAMIN_FACTEURS = {
+    **{classe: 2 for classe in ("BUISGL", "SLCONS", "MORFAC", "PONTON", "BERTHS", "CRANES", "SILTNK", "HRBFAC",
+                                "GATCON", "DRYDOC", "FLODOC", "CAUSWY", "SMCFAC", "SOUNDG")},
+    **{classe: 4 for classe in ("BOYLAT", "BOYCAR", "BOYSAW", "BOYSPP", "BOYISD", "BCNLAT", "BCNCAR", "BCNSAW",
+                                "BCNSPP", "BCNISD", "TOPMAR", "DAYMAR", "LIGHTS", "LNDMRK", "FOGSIG", "RTPBCN",
+                                "NAVLNE", "RECTRC", "PILPNT")},
+}
+PORTEE_FEU_MAJEUR = 10.0
+# Classes réservées aux cellules d'usage au moins égal à la valeur (détail portuaire : bâtiments un à un, grues,
+# appontements, postes à quai, ducs-d'Albe…) ; ESTIME, choix de cartographie : une cellule côtière ou d'approche
+# montre les jetées et le balisage, pas les bâtiments du port.
+USAGE_MIN_CLASSES = {
+    **{classe: 5 for classe in ("BUISGL", "CRANES", "PONTON", "BERTHS", "MORFAC", "GATCON", "SILTNK", "PILPNT")},
+    **{classe: 4 for classe in ("HRBFAC", "SISTAT", "RSCSTA", "RADSTA", "LOKBSN")},
+}
 
 # --- Catalogue S-57 éd. 3.1 (codes lus dans s57objectclasses.csv et s57attributes.csv d'OpenCPN 5.14.2) ----------
 CLASSES = {
@@ -513,6 +565,65 @@ def _faces(graphe: Graphe) -> tuple[list[_Face], list[list[tuple[int, int]]]]:
     return faces, exterieur
 
 
+# === Généralisation d'une cellule (J11c) =========================================================================
+@dataclass(frozen=True)
+class Generalisation:
+    """Paramètres d'une cellule tirés de son usage et de son échelle de compilation (voir `generalisation`)."""
+
+    usage: int
+    echelle: int
+    simplification_isobathes: float     # m : tolérance de Douglas-Peucker des isobathes
+    facteur_isobathes: int              # grille des isobathes : un nœud sur k de la grille des fonds
+    simplification_terres: float        # m : tolérance des contours des terres (0 : tels quels)
+    aire_min: float                     # m² : îlots et bassins plus petits omis (0 : tous gardés)
+    pas_sondes: float                   # m
+    pas_sondes_serrees: float           # m : près des terres et dans les bassins dragués
+    distance_sondes_serrees: float      # m
+
+
+def generalisation(usage: int, echelle: int, pas_grille: float = PAS_GRILLE) -> Generalisation:
+    """Généralisation d'une cellule d'usage `usage` compilée au 1:`echelle` sur une grille des fonds au pas
+    `pas_grille` (m) ; règles et valeurs ESTIME en tête du module (TRAIT_CARTE_MM…)."""
+    mm = echelle / 1000.0                             # m de terrain par mm de carte
+    facteur = max(1, int(PAS_ISOBATHES_MM * mm // pas_grille))
+    detaillee = usage >= USAGE_CONTOURS_DETAILLES
+    pas_sondes = PAS_SONDES_MM * mm
+    return Generalisation(usage, echelle,
+                          simplification_isobathes=max(SIMPLIFICATION, 0.25 * pas_grille, TRAIT_CARTE_MM * mm),
+                          facteur_isobathes=facteur,
+                          simplification_terres=0.0 if detaillee else SIMPLIFICATION_TERRES_MM * mm,
+                          aire_min=0.0 if detaillee else (COTE_ILOT_MM * mm) ** 2,
+                          pas_sondes=pas_sondes, pas_sondes_serrees=0.5 * pas_sondes,
+                          distance_sondes_serrees=DISTANCE_SONDES_SERREES_MM * mm)
+
+
+def _grille_isobathes(zone: Zone, facteur: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """J11c : axes (n, e) et cotes de la grille des fonds (sans chenaux) qui couvre l'emprise de la zone, un nœud sur
+    `facteur` ; un nœud gardé prend la cote la plus faible (la moins profonde) des nœuds à moins de facteur/2 pas de
+    lui : les hauts-fonds restent du bon côté de l'isobathe."""
+    b = zone.bathymetrie
+    lignes, colonnes = b.grille.shape
+    i0 = max(0, int(math.floor((zone.n_min - b.n0) / b.pas)) - 1)
+    i1 = min(lignes - 1, int(math.ceil((zone.n_max - b.n0) / b.pas)) + 1)
+    j0 = max(0, int(math.floor((zone.e_min - b.e0) / b.pas)) - 1)
+    j1 = min(colonnes - 1, int(math.ceil((zone.e_max - b.e0) / b.pas)) + 1)
+    fine = np.asarray(b.grille[i0:i1 + 1, j0:j1 + 1], dtype=float)
+    rangs_i = np.arange(0, fine.shape[0], facteur)
+    rangs_j = np.arange(0, fine.shape[1], facteur)
+    if rangs_i[-1] != fine.shape[0] - 1:
+        rangs_i = np.append(rangs_i, fine.shape[0] - 1)
+    if rangs_j[-1] != fine.shape[1] - 1:
+        rangs_j = np.append(rangs_j, fine.shape[1] - 1)
+    z = fine[np.ix_(rangs_i, rangs_j)]
+    demi = facteur // 2
+    if demi > 0:
+        bordee = np.pad(fine, demi, mode="edge")
+        for di in range(-demi, demi + 1):
+            for dj in range(-demi, demi + 1):
+                z = np.minimum(z, bordee[np.ix_(rangs_i + demi + di, rangs_j + demi + dj)])
+    return b.n0 + b.pas * (i0 + rangs_i), b.e0 + b.pas * (j0 + rangs_j), z
+
+
 # === Partition de la couverture ==================================================================================
 @dataclass
 class Partition:
@@ -525,7 +636,7 @@ class Partition:
     niveaux: list[float]                           # bornes des tranches : 0, isobathes, fond
 
 
-def _niveaux(zone: Zone) -> list[float]:
+def _niveaux(zone: Zone, restreint: bool = False) -> list[float]:
     bathymetrie = zone.bathymetrie
     if bathymetrie is None:
         if zone.profondeur is None:
@@ -533,18 +644,27 @@ def _niveaux(zone: Zone) -> list[float]:
         return [0.0, float(zone.profondeur)]
     niveaux = [0.0] + [float(x) for x in bathymetrie.isobathes if x < bathymetrie.fond] + [float(bathymetrie.fond)]
     if isinstance(bathymetrie, BathymetrieGrille):
-        cote_min = _cote_min_eau(zone)
+        cote_min = _cote_min_eau(zone, restreint)
         if cote_min < 0.0:
             niveaux = [math.floor(cote_min * SOMF) / SOMF] + niveaux       # J11 : estran découvrant
     return niveaux
 
 
-def _cote_min_eau(zone: Zone) -> float:
-    """J11 : cote la plus haute (découvrante) de la grille hors des terres."""
+def _cote_min_eau(zone: Zone, restreint: bool = False) -> float:
+    """J11 : cote la plus haute (découvrante) de la grille hors des terres ; J11c (`restreint`) : nœuds de la grille dans
+    l'emprise de la zone seulement (cellule)."""
     b = zone.bathymetrie
-    eau = ~_masque_terres(zone, b.n0 + b.pas * np.arange(b.grille.shape[0]),
-                          b.e0 + b.pas * np.arange(b.grille.shape[1]))
-    return float(b.grille[eau].min()) if eau.any() else 0.0
+    axe_n = b.n0 + b.pas * np.arange(b.grille.shape[0])
+    axe_e = b.e0 + b.pas * np.arange(b.grille.shape[1])
+    grille = b.grille
+    if restreint:
+        lignes = (axe_n >= zone.n_min - b.pas) & (axe_n <= zone.n_max + b.pas)
+        colonnes = (axe_e >= zone.e_min - b.pas) & (axe_e <= zone.e_max + b.pas)
+        if not lignes.any() or not colonnes.any():
+            return 0.0
+        axe_n, axe_e, grille = axe_n[lignes], axe_e[colonnes], grille[np.ix_(lignes, colonnes)]
+    eau = ~_masque_terres(zone, axe_n, axe_e)
+    return float(grille[eau].min()) if eau.any() else 0.0
 
 
 def _masque_terres(zone: Zone, axe_n: np.ndarray, axe_e: np.ndarray) -> np.ndarray:
@@ -575,16 +695,25 @@ def _fond_naturel(zone: Zone):
     return dataclasses.replace(zone.bathymetrie, chenaux=())
 
 
-def partition(zone: Zone) -> Partition:
-    """Partition de l'emprise en terres, chenaux dragués et tranches de profondeur (voir l'en-tête)."""
-    niveaux = _niveaux(zone)
+def partition(zone: Zone, generalisation: Generalisation | None = None) -> Partition:
+    """Partition de l'emprise en terres, chenaux dragués et tranches de profondeur (voir l'en-tête) ; J11c : avec une
+    généralisation (cellule d'une zone à plusieurs cellules), segments hors de l'emprise écartés d'emblée, grille des
+    isobathes prise sur la grille des fonds (`_grille_isobathes`), tolérance de simplification de la cellule."""
+    niveaux = _niveaux(zone, restreint=generalisation is not None)
     segments: list[_Segment] = []
+    marge = 1.0
+    bornes_x = (zone.e_min - marge, zone.e_max + marge)
+    bornes_y = (zone.n_min - marge, zone.n_max + marge)
 
     def anneau(points: np.ndarray, etiquette: tuple, priorite: int, ferme: bool = True) -> None:
         bornes = len(points) if ferme else len(points) - 1
         for k in range(bornes):
             p, q = points[k], points[(k + 1) % len(points)]
             if (p[0], p[1]) != (q[0], q[1]):
+                if generalisation is not None and (
+                        max(p[0], q[0]) < bornes_x[0] or min(p[0], q[0]) > bornes_x[1]
+                        or max(p[1], q[1]) < bornes_y[0] or min(p[1], q[1]) > bornes_y[1]):
+                    continue                           # J11c : segment hors de la cellule
                 segments.append(_Segment((float(p[0]), float(p[1])), (float(q[0]), float(q[1])), etiquette, priorite))
 
     emprise = np.array([(zone.e_min, zone.n_min), (zone.e_max, zone.n_min), (zone.e_max, zone.n_max),
@@ -602,14 +731,19 @@ def partition(zone: Zone) -> Partition:
         naturel = _fond_naturel(zone)
         grille = isinstance(zone.bathymetrie, BathymetrieGrille)
         pas = zone.bathymetrie.pas if grille else PAS_GRILLE
-        axe_n = zone.n_min + pas * np.arange(int(math.ceil((zone.n_max - zone.n_min) / pas)) + 1)
-        axe_e = zone.e_min + pas * np.arange(int(math.ceil((zone.e_max - zone.e_min) / pas)) + 1)
-        N, E = np.meshgrid(axe_n, axe_e, indexing="ij")
-        z = naturel.cotes(N, E)
+        if grille and generalisation is not None:     # J11c : cellule, grille des fonds lue directement
+            axe_n, axe_e, z = _grille_isobathes(zone, generalisation.facteur_isobathes)
+        else:
+            axe_n = zone.n_min + pas * np.arange(int(math.ceil((zone.n_max - zone.n_min) / pas)) + 1)
+            axe_e = zone.e_min + pas * np.arange(int(math.ceil((zone.e_max - zone.e_min) / pas)) + 1)
+            N, E = np.meshgrid(axe_n, axe_e, indexing="ij")
+            z = naturel.cotes(N, E)
         simplification = SIMPLIFICATION
         if grille:                                     # J11 : isobathes hors des terres, simplifiées au quart du pas
             z = np.where(_masque_terres(zone, axe_n, axe_e), COTE_TERRE_ISOBATHES, z)
             simplification = max(SIMPLIFICATION, 0.25 * pas)
+        if generalisation is not None:
+            simplification = max(simplification, generalisation.simplification_isobathes)
         for niveau in niveaux[1:-1]:
             for ligne in isolignes(axe_e, axe_n, z, niveau):
                 anneau(_douglas_peucker(ligne, simplification), ("iso", niveau), 1, ferme=False)
@@ -705,6 +839,8 @@ class Cellule:
     nom: str
     titre: str
     date: str
+    usage: int = USAGE                       # J11c : DSID.INTU
+    echelle: int = ECHELLE_COMPILATION       # J11c : DSPM.CSCL
     noeuds_isoles: list[list[tuple[int, ...]]] = field(default_factory=list)   # [(lat, lon[, sonde])] × COMF
     noeuds_connectes: list[tuple[int, int]] = field(default_factory=list)
     aretes: list[tuple[int, int, list[tuple[int, int]]]] = field(default_factory=list)   # début, fin, intermédiaires
@@ -764,9 +900,10 @@ def analyser_caractere(caractere: str) -> tuple[str, str | None, float | None]:
 class _Constructeur:
     """Assemble la cellule : vecteurs (coordonnées entières) et objets."""
 
-    def __init__(self, zone: Zone, cellule: Cellule) -> None:
+    def __init__(self, zone: Zone, cellule: Cellule, decouper: bool = False) -> None:
         self.zone = zone
         self.cellule = cellule
+        self.decouper = decouper                    # J11c : cellule d'une zone à plusieurs cellules
         self.noeuds_par_position: dict[tuple[int, int], int] = {}
 
     # --- Vecteurs ---
@@ -914,29 +1051,34 @@ class _Constructeur:
         self.objet("M_QUAL", 3, {"CATZOC": "6"}, aretes=couverture)
 
     # --- Sondes ---
-    def sondes(self, part: Partition) -> None:
+    def sondes(self, part: Partition, generalisation: Generalisation | None = None) -> None:
         zone = self.zone
         if zone.bathymetrie is None:
             return
+        pas_sondes, pas_bassins = PAS_SONDES, PAS_SONDES_BASSINS
+        pas_serrees, distance_serrees = PAS_SONDES_SERREES, DISTANCE_SONDES_SERREES
+        if generalisation is not None:                 # J11c : densité de la cellule
+            pas_sondes, pas_bassins = generalisation.pas_sondes, generalisation.pas_sondes_serrees
+            pas_serrees, distance_serrees = generalisation.pas_sondes_serrees, generalisation.distance_sondes_serrees
         points = []
-        axe_n = np.arange(zone.n_min + 0.5 * PAS_SONDES, zone.n_max, PAS_SONDES)
-        axe_e = np.arange(zone.e_min + 0.5 * PAS_SONDES, zone.e_max, PAS_SONDES)
+        axe_n = np.arange(zone.n_min + 0.5 * pas_sondes, zone.n_max, pas_sondes)
+        axe_e = np.arange(zone.e_min + 0.5 * pas_sondes, zone.e_max, pas_sondes)
         N, E = np.meshgrid(axe_n, axe_e, indexing="ij")
         points += list(zip(N.ravel(), E.ravel()))
         for chenal, rectangle in zip(zone.bathymetrie.chenaux, _rectangles_chenaux(zone)):
             if chenal.longueur * chenal.largeur < 1.0e6:
                 e0, e1 = rectangle[:, 0].min(), rectangle[:, 0].max()
                 n0, n1 = rectangle[:, 1].min(), rectangle[:, 1].max()
-                Nb, Eb = np.meshgrid(np.arange(n0 + 0.5 * PAS_SONDES_BASSINS, n1, PAS_SONDES_BASSINS),
-                                     np.arange(e0 + 0.5 * PAS_SONDES_BASSINS, e1, PAS_SONDES_BASSINS), indexing="ij")
+                Nb, Eb = np.meshgrid(np.arange(n0 + 0.5 * pas_bassins, n1, pas_bassins),
+                                     np.arange(e0 + 0.5 * pas_bassins, e1, pas_bassins), indexing="ij")
                 dedans = _dans_polygone(Eb.ravel(), Nb.ravel(), rectangle)
                 points += list(zip(Nb.ravel()[dedans], Eb.ravel()[dedans]))
         points += [(p.n, p.e) for p in zone.bathymetrie.plateaux]        # sommets des plateaux
         if isinstance(zone.bathymetrie, BathymetrieGrille) and zone.terres:   # J11 : abords des terres
-            Ns, Es = np.meshgrid(np.arange(zone.n_min + 0.5 * PAS_SONDES_SERREES, zone.n_max, PAS_SONDES_SERREES),
-                                 np.arange(zone.e_min + 0.5 * PAS_SONDES_SERREES, zone.e_max, PAS_SONDES_SERREES),
+            Ns, Es = np.meshgrid(np.arange(zone.n_min + 0.5 * pas_serrees, zone.n_max, pas_serrees),
+                                 np.arange(zone.e_min + 0.5 * pas_serrees, zone.e_max, pas_serrees),
                                  indexing="ij")
-            proches = _pres_des_terres(zone, Ns.ravel(), Es.ravel(), DISTANCE_SONDES_SERREES)
+            proches = _pres_des_terres(zone, Ns.ravel(), Es.ravel(), distance_serrees)
             points += list(zip(Ns.ravel()[proches], Es.ravel()[proches]))
         gardes = [(n, e) for n, e in points if zone.dans_emprise(n, e) and not zone.a_terre(n, e)]
         n = np.array([p[0] for p in gardes])
@@ -1025,6 +1167,14 @@ class _Constructeur:
             longueur = math.hypot(dn, de)
             un, ue = dn / longueur, de / longueur                     # de l'arrière vers l'avant, vers le large
             bout = (avant["n"] + un * LONGUEUR_ALIGNEMENT, avant["e"] + ue * LONGUEUR_ALIGNEMENT)
+            if self.decouper:                          # J11c : cellule, alignement arrêté au bord de son emprise
+                if not zone.dans_emprise(avant["n"], avant["e"]):
+                    continue
+                morceau = _borner_segment((avant["n"], avant["e"]), bout, zone.n_min, zone.n_max, zone.e_min,
+                                          zone.e_max)
+                if morceau is None or math.dist(morceau[0], morceau[1]) < 1.0:
+                    continue
+                bout = morceau[1]
             # Point d'entrée dans l'eau : premier point de la ligne, depuis le feu avant, hors des terres (pas de 5 m).
             pas = np.arange(0.0, LONGUEUR_ALIGNEMENT, 5.0)
             eau = next((s for s in pas if not zone.a_terre(avant["n"] + un * s, avant["e"] + ue * s)), 0.0)
@@ -1096,7 +1246,7 @@ class _Constructeur:
 
 def _cotes_zh(zone: Zone, n, e) -> np.ndarray:
     """Cotes de la carte au zéro hydrographique (≥ 0), sans la marée de la zone (J11 : hauteur d'eau = cote + marée)."""
-    return np.maximum(zone.bathymetrie.cotes(n, e), 0.0) if zone.bathymetrie is not None else zone.hauteurs_eau(n, e)
+    return np.maximum(zone.bathymetrie.cotes_carte(n, e), 0.0) if zone.bathymetrie is not None else zone.hauteurs_eau(n, e)
 
 
 def _pres_des_terres(zone: Zone, n: np.ndarray, e: np.ndarray, distance: float) -> np.ndarray:
@@ -1157,6 +1307,331 @@ def construire(zone: Zone, date: str, donnees: dict | None = None) -> Cellule:
     constructeur.ouvrages(donnees)
     constructeur.objets_carte(donnees)
     return cellule
+
+
+# === Plusieurs cellules (J11c) =====================================================================================
+@dataclass(frozen=True)
+class DefinitionCellule:
+    """Une table [[carte.cellules]] de zone.toml, vérifiée ; emprise dans le plan de calcul : rectangle qui contient les
+    quatre coins WGS84, borné à l'emprise de la zone."""
+
+    nom: str
+    usage: int
+    echelle: int
+    sud: float
+    nord: float
+    ouest: float
+    est: float
+    titre: str
+    n_min: float
+    n_max: float
+    e_min: float
+    e_max: float
+
+
+CLES_DEFINITION = ("nom", "usage", "echelle", "sud", "nord", "ouest", "est", "titre")
+
+
+def lire_definitions(zone: Zone, definitions: list[dict]) -> list[DefinitionCellule]:
+    """Tables [[carte.cellules]] → définitions vérifiées (ErreurCarte sinon) : nom de 8 caractères « CCPXXXXX » dont le
+    troisième est l'usage (1 à 6), échelle entière positive, sud < nord, ouest < est, emprise qui recoupe la zone ;
+    noms tous différents. Le nom absent est tiré du producteur « XX », de l'usage et du nom de la zone."""
+    lues: list[DefinitionCellule] = []
+    for rang, brute in enumerate(definitions):
+        lieu = f"[[carte.cellules]] n° {rang + 1}"
+        if not isinstance(brute, dict):
+            raise ErreurCarte(f"{lieu} : table attendue")
+        inconnues = sorted(set(brute) - set(CLES_DEFINITION))
+        if inconnues:
+            raise ErreurCarte(f"{lieu} : clé(s) inconnue(s) {inconnues} (clés permises : {list(CLES_DEFINITION)})")
+        try:
+            usage = int(brute["usage"])
+            echelle = int(brute["echelle"])
+            sud, nord = float(brute["sud"]), float(brute["nord"])
+            ouest, est = float(brute["ouest"]), float(brute["est"])
+        except (KeyError, TypeError, ValueError) as panne:
+            raise ErreurCarte(f"{lieu} : usage, echelle, sud, nord, ouest, est attendus ({panne})") from None
+        if usage not in USAGES or echelle <= 0 or not (-90.0 <= sud < nord <= 90.0) or not ouest < est:
+            raise ErreurCarte(f"{lieu} : usage de 1 à 6, échelle > 0, sud < nord et ouest < est attendus")
+        corps = re.sub(r"[^A-Z0-9]", "", zone.nom.upper())[:4].ljust(4, "0")
+        nom = str(brute.get("nom", f"{PRODUCTEUR}{usage}{corps}{rang % 10}"))
+        if not NOM_CELLULE.fullmatch(nom) or nom[2] != str(usage):
+            raise ErreurCarte(f"{lieu} : nom « {nom} » : 8 caractères « CCPXXXXX » (A–Z, 0–9, _), le troisième "
+                              f"étant l'usage {usage}")
+        if any(d.nom == nom for d in lues):
+            raise ErreurCarte(f"{lieu} : nom « {nom} » déjà pris")
+        lats = np.array([sud, sud, nord, nord])
+        lons = np.array([ouest, est, ouest, est])
+        n, e = zone.plan.vers_plan(lats, lons)
+        n_min, n_max = max(float(np.min(n)), zone.n_min), min(float(np.max(n)), zone.n_max)
+        e_min, e_max = max(float(np.min(e)), zone.e_min), min(float(np.max(e)), zone.e_max)
+        if n_max - n_min < 1.0 or e_max - e_min < 1.0:
+            raise ErreurCarte(f"{lieu} : « {nom} » hors de l'emprise de la zone")
+        lues.append(DefinitionCellule(nom, usage, echelle, sud, nord, ouest, est,
+                                      str(brute.get("titre", zone.titre)), n_min, n_max, e_min, e_max))
+    return lues
+
+
+def definitions_zone(chemin: Path) -> list[dict]:
+    """Tables [[carte.cellules]] du zone.toml `chemin` (liste vide sans elles)."""
+    brut = tomllib.loads(Path(chemin).read_text(encoding="utf-8"))
+    carte = brut.get("carte", {})
+    return list(carte.get("cellules", [])) if isinstance(carte, dict) else []
+
+
+def _borner_segment(p: tuple[float, float], q: tuple[float, float], n_min: float, n_max: float, e_min: float,
+                    e_max: float) -> tuple[tuple[float, float], tuple[float, float]] | None:
+    """Segment (n, e) → (n, e) borné au rectangle (Liang-Barsky) ; None s'il est dehors."""
+    t0, t1 = 0.0, 1.0
+    dn, de = q[0] - p[0], q[1] - p[1]
+    for pente, ecart in ((-dn, p[0] - n_min), (dn, n_max - p[0]), (-de, p[1] - e_min), (de, e_max - p[1])):
+        if pente == 0.0:
+            if ecart < 0.0:
+                return None
+            continue
+        t = ecart / pente
+        if pente < 0.0:
+            t0 = max(t0, t)
+        else:
+            t1 = min(t1, t)
+        if t0 > t1:
+            return None
+    debut = p if t0 == 0.0 else (p[0] + t0 * dn, p[1] + t0 * de)
+    fin = q if t1 == 1.0 else (p[0] + t1 * dn, p[1] + t1 * de)
+    return debut, fin
+
+
+class _Decoupe:
+    """Découpe au rectangle d'une cellule des objets décrits en WGS84 (points [lat, lon]) : sommets gardés à
+    l'identique, sommets nouveaux (sur le bord) repassés en WGS84 depuis le plan de calcul."""
+
+    def __init__(self, zone: Zone, d: DefinitionCellule) -> None:
+        self.plan = zone.plan
+        self.bornes = (d.n_min, d.n_max, d.e_min, d.e_max)
+
+    def plan_de(self, points: list) -> np.ndarray:
+        latlon = np.asarray(points, dtype=float).reshape(-1, 2)
+        n, e = self.plan.vers_plan(latlon[:, 0], latlon[:, 1])
+        return np.column_stack((np.atleast_1d(n), np.atleast_1d(e)))
+
+    def dedans(self, lat: float, lon: float) -> bool:
+        n, e = self.plan.vers_plan(float(lat), float(lon))
+        n_min, n_max, e_min, e_max = self.bornes
+        return n_min <= float(n) <= n_max and e_min <= float(e) <= e_max
+
+    def _wgs84(self, n: float, e: float) -> list[float]:
+        lat, lon = self.plan.vers_wgs84(n, e)
+        return [round(float(lat), 9), round(float(lon), 9)]
+
+    def polyligne(self, points: list) -> list[list]:
+        """Morceaux de la polyligne dans le rectangle (au moins deux points chacun)."""
+        plans = self.plan_de(points)
+        morceaux: list[list] = []
+        courant: list = []
+        for k in range(len(points) - 1):
+            p, q = (float(plans[k, 0]), float(plans[k, 1])), (float(plans[k + 1, 0]), float(plans[k + 1, 1]))
+            borne = _borner_segment(p, q, *self.bornes)
+            if borne is None:
+                if len(courant) >= 2:
+                    morceaux.append(courant)
+                courant = []
+                continue
+            a, b = borne
+            debut = list(points[k]) if a == p else self._wgs84(*a)
+            fin = list(points[k + 1]) if b == q else self._wgs84(*b)
+            if not courant:
+                courant = [debut]
+            elif a != p:                                # rentre dans le rectangle : nouveau morceau
+                if len(courant) >= 2:
+                    morceaux.append(courant)
+                courant = [debut]
+            courant.append(fin)
+            if b != q:                                  # sort du rectangle
+                morceaux.append(courant)
+                courant = []
+        if len(courant) >= 2:
+            morceaux.append(courant)
+        return morceaux
+
+    def polygone(self, points: list) -> list | None:
+        """Anneau découpé au rectangle (Sutherland-Hodgman) ; None s'il ne reste rien."""
+        plans = self.plan_de(points)
+        sommets = [(float(n), float(e), list(points[k])) for k, (n, e) in enumerate(plans)]
+        if len(sommets) > 1 and sommets[0][:2] == sommets[-1][:2]:
+            sommets = sommets[:-1]
+        n_min, n_max, e_min, e_max = self.bornes
+        for axe, borne, signe in ((0, n_min, 1.0), (0, n_max, -1.0), (1, e_min, 1.0), (1, e_max, -1.0)):
+            if not sommets:
+                return None
+            sortie = []
+            for k, courant in enumerate(sommets):
+                precedent = sommets[k - 1]
+                dedans_c = signe * (courant[axe] - borne) >= 0.0
+                dedans_p = signe * (precedent[axe] - borne) >= 0.0
+                if dedans_c != dedans_p:
+                    t = (borne - precedent[axe]) / (courant[axe] - precedent[axe])
+                    n = precedent[0] + t * (courant[0] - precedent[0])
+                    e = precedent[1] + t * (courant[1] - precedent[1])
+                    if axe == 0:
+                        n = borne
+                    else:
+                        e = borne
+                    sortie.append((n, e, None))
+                if dedans_c:
+                    sortie.append(courant)
+            sommets = sortie
+        if len(sommets) < 3:
+            return None
+        anneau = [s[2] if s[2] is not None else self._wgs84(s[0], s[1]) for s in sommets]
+        if abs(_aire(np.array([(s[1], s[0]) for s in sommets]))) < 1e-3:
+            return None
+        return anneau
+
+
+def _garder(classe: str, usage: int) -> bool:
+    return usage >= USAGE_MIN_CLASSES.get(classe, 0)
+
+
+def _donnees_cellule(donnees: dict, zone: Zone, d: DefinitionCellule) -> dict:
+    """Éléments de zone.toml (et du paquet) gardés dans la cellule : points dans son emprise, lignes et surfaces
+    découpées au rectangle, classes de détail selon l'usage (USAGE_MIN_CLASSES)."""
+    coupe = _Decoupe(zone, d)
+    sortie = dict(donnees)
+    for section in ("balises", "feux"):
+        sortie[section] = [x for x in donnees.get(section, []) if coupe.dedans(x["lat"], x["lon"])]
+    sortie["amers"] = [x for x in donnees.get("amers", []) if coupe.dedans(x["lat"], x["lon"])
+                       and _garder(AMERS.get(x["genre"], ("LNDMRK", {}))[0], d.usage)]
+    sortie["batiments"] = []
+    for batiment in donnees.get("batiments", []) if _garder("BUISGL", d.usage) else []:
+        anneau = coupe.polygone(batiment["points"])
+        if anneau is not None:
+            sortie["batiments"].append({**batiment, "points": anneau})
+    sortie["ouvrages"] = []
+    for ouvrage in donnees.get("ouvrages", []):
+        if ouvrage["genre"] in ("duc_d_albe", "duc_albe"):
+            anneau = coupe.polygone(ouvrage["points"]) if _garder("MORFAC", d.usage) else None
+            if anneau is not None:
+                sortie["ouvrages"].append({**ouvrage, "points": anneau})
+        elif ouvrage["genre"] != "appontement" or _garder("PONTON", d.usage):
+            sortie["ouvrages"] += [{**ouvrage, "points": m} for m in coupe.polyligne(ouvrage["points"])]
+    sortie["terres"] = []
+    for terre in donnees.get("terres", []):
+        if terre.get("genre") == "jetee":
+            anneau = coupe.polygone(terre["points"])
+            if anneau is not None:
+                sortie["terres"].append({**terre, "points": anneau})
+    carte = donnees.get("carte") or {}
+    sortie["carte"] = {
+        "points": [x for x in carte.get("points", []) if _garder(x["classe"], d.usage)
+                   and coupe.dedans(x["lat"], x["lon"])],
+        "lignes": [{**x, "points": m} for x in carte.get("lignes", []) if _garder(x["classe"], d.usage)
+                   for m in coupe.polyligne(x["points"])],
+        "surfaces": [{**x, "anneaux": [anneau]} for x in carte.get("surfaces", []) if _garder(x["classe"], d.usage)
+                     for anneau in [coupe.polygone(x["anneaux"][0])] if anneau is not None],
+    }
+    return sortie
+
+
+def _simplifier_anneau(points: np.ndarray, tolerance: float, aire_min: float) -> np.ndarray | None:
+    """Anneau (k, 2) simplifié (Douglas-Peucker, fermé implicitement) ; None s'il reste moins de trois sommets ou une
+    aire sous `aire_min`."""
+    if tolerance > 0.0 and len(points) > 4:
+        loin = int(np.argmax(np.hypot(*(points - points[0]).T)))
+        if loin > 0:
+            premier = _douglas_peucker(points[:loin + 1], tolerance)
+            second = _douglas_peucker(np.vstack((points[loin:], points[:1])), tolerance)
+            points = np.vstack((premier[:-1], second[:-1]))
+    if len(points) < 3 or abs(_aire(points)) < max(aire_min, 1e-6):
+        return None
+    return points
+
+
+def _zone_cellule(zone: Zone, d: DefinitionCellule, gen: Generalisation) -> Zone:
+    """La zone ramenée à l'emprise de la cellule : terres qui la recoupent seulement, contours généralisés."""
+    marge = 1.0
+    terres = []
+    for terre in zone.terres:
+        n0, n1, e0, e1 = terre._boite
+        if n1 < d.n_min - marge or n0 > d.n_max + marge or e1 < d.e_min - marge or e0 > d.e_max + marge:
+            continue
+        if gen.simplification_terres > 0.0 or gen.aire_min > 0.0:
+            points = _simplifier_anneau(terre.points, gen.simplification_terres, gen.aire_min)
+            if points is None:
+                continue
+            trous = tuple(a for a in (_simplifier_anneau(t, gen.simplification_terres, gen.aire_min)
+                                      for t in terre.trous) if a is not None)
+            terre = Terre(terre.nom, points, terre.genre, terre.altitude, trous)
+        terres.append(terre)
+    return dataclasses.replace(zone, n_min=d.n_min, n_max=d.n_max, e_min=d.e_min, e_max=d.e_max, terres=tuple(terres))
+
+
+def appliquer_scamin(cellule: Cellule) -> None:
+    """Attribut SCAMIN des objets de détail (SCAMIN_FACTEURS × échelle de compilation) ; un feu d'au moins
+    PORTEE_FEU_MAJEUR milles, et la marque ou le support qui le porte avec ses autres équipements, n'en ont pas."""
+    majeurs: set[int] = set()
+    for k, objet in enumerate(cellule.objets):
+        equipements = [k] + objet.esclaves
+        for e in equipements:
+            feu = cellule.objets[e]
+            if feu.classe == "LIGHTS" and float(feu.attributs.get("VALNMR", "0") or 0.0) >= PORTEE_FEU_MAJEUR:
+                majeurs.update(equipements)
+                break
+    for k, objet in enumerate(cellule.objets):
+        facteur = SCAMIN_FACTEURS.get(objet.classe)
+        if facteur is not None and k not in majeurs and "SCAMIN" not in objet.attributs:
+            objet.attributs["SCAMIN"] = str(facteur * cellule.echelle)
+
+
+def cellules(zone: Zone, date: str, donnees: dict | None = None, definitions: list[dict] | None = None
+             ) -> list[Cellule]:
+    """Cellules de la zone : une par table de `definitions` ([[carte.cellules]] de zone.toml : nom, usage, echelle,
+    sud, nord, ouest, est en degrés WGS84, titre), chacune limitée à son emprise et généralisée selon son échelle,
+    SCAMIN renseigné ; sans définition, la cellule unique de `construire` (comportement d'avant)."""
+    donnees = donnees if donnees is not None else lire_zone(chemin_zone(zone.nom))
+    if not definitions:
+        return [construire(zone, date, donnees)]
+    pas = zone.bathymetrie.pas if isinstance(zone.bathymetrie, BathymetrieGrille) else PAS_GRILLE
+    sortie = []
+    for d in lire_definitions(zone, definitions):
+        gen = generalisation(d.usage, d.echelle, pas)
+        sous_zone = _zone_cellule(zone, d, gen)
+        cellule = Cellule(d.nom, d.titre, date, usage=d.usage, echelle=d.echelle)
+        constructeur = _Constructeur(sous_zone, cellule, decouper=True)
+        part = partition(sous_zone, gen)
+        constructeur.partition(part)
+        constructeur.sondes(part, gen)
+        propres = _donnees_cellule(donnees, zone, d)
+        constructeur.balisage(propres)
+        constructeur.feux_a_terre(propres)
+        constructeur.alignements()
+        constructeur.amers(propres)
+        constructeur.ouvrages(propres)
+        constructeur.objets_carte(propres)
+        appliquer_scamin(cellule)
+        sortie.append(cellule)
+    return sortie
+
+
+def ecrire_cellules(zone: Zone, sortie: Path, date: str | None = None, definitions: list[dict] | None = None,
+                    donnees: dict | None = None) -> list[tuple[Path, Cellule]]:
+    """Écrit <sortie>/ENC_ROOT/<cellule>.000 pour chaque cellule (`cellules`) ; les anciennes cellules .000 du dossier
+    sont retirées (une cellule renommée ne reste pas dans OpenCPN)."""
+    date = date or datetime.date.today().strftime("%Y%m%d")
+    if not re.fullmatch(r"\d{8}", date):
+        raise ErreurCarte(f"date AAAAMMJJ attendue : {date!r}")
+    liste = cellules(zone, date, donnees, definitions)
+    dossier = Path(sortie) / "ENC_ROOT"
+    dossier.mkdir(parents=True, exist_ok=True)
+    noms = {f"{c.nom}.000" for c in liste}
+    for ancienne in dossier.glob("*.000"):
+        if ancienne.name not in noms:
+            ancienne.unlink()
+    ecrits = []
+    for cellule in liste:
+        chemin = dossier / f"{cellule.nom}.000"
+        chemin.write_bytes(encoder(cellule))
+        ecrits.append((chemin, cellule))
+    return ecrits
 
 
 # === Encodage ISO 8211 ============================================================================================
@@ -1224,14 +1699,14 @@ def encoder(cellule: Cellule) -> bytes:
         sortie.extend(ecrire_dr(par_etiquette, [("0001", numero)] + champs))
 
     metas = sum(1 for o in cellule.objets if o.classe in METAS)
-    dsid = (10, 1, 1, USAGE, f"{cellule.nom}.000", "1", "0", cellule.date, cellule.date, "03.1", 1,
+    dsid = (10, 1, 1, cellule.usage, f"{cellule.nom}.000", "1", "0", cellule.date, cellule.date, "03.1", 1,
             "ENC", "2.0", 1, AGENCE, cellule.titre)
     # DSTR 2 chain-node ; AALL 1 (ISO 8859-1) ; NALL 0 (aucun champ NATF).
     dssi = (2, 1, 0, metas, 0, len(cellule.objets) - metas, 0, len(cellule.noeuds_isoles),
             len(cellule.noeuds_connectes), len(cellule.aretes), 0)
     dr([("DSID", dsid), ("DSSI", dssi)])
     # HDAT 2 : WGS 84 ; DUNI, HUNI, PUNI 1 : mètres ; COUN 1 : latitude et longitude.
-    dr([("DSPM", (20, 1, 2, VERDAT_ZH, VERDAT_ZH, ECHELLE_COMPILATION, 1, 1, 1, 1, COMF, SOMF, ""))])
+    dr([("DSPM", (20, 1, 2, VERDAT_ZH, VERDAT_ZH, cellule.echelle, 1, 1, 1, 1, COMF, SOMF, ""))])
     for k, positions in enumerate(cellule.noeuds_isoles, 1):
         champs: list[tuple[str, object]] = [("VRID", (RCNM_NOEUD_ISOLE, k, 1, 1))]
         if len(positions[0]) == 3:
@@ -1389,12 +1864,18 @@ def main(arguments: list[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # console Windows (cp1252)
     zone = charger_zone(args.zone)
-    chemin, cellule = ecrire(zone, args.sortie or dossier_par_defaut(zone.nom), args.date)
-    print(f"Cellule S-57 écrite : {chemin} ({chemin.stat().st_size} octets)")
-    print(f"  {len(cellule.noeuds_isoles)} nœuds isolés, {len(cellule.noeuds_connectes)} nœuds connectés, "
-          f"{len(cellule.aretes)} arêtes, {len(cellule.objets)} objets")
-    for classe, nombre in cellule.compter().items():
-        print(f"  {classe:7s} {nombre}")
+    definitions = definitions_zone(chemin_zone(args.zone)) if Path(chemin_zone(args.zone)).is_file() else []
+    if definitions:                                    # J11c : cellules de [[carte.cellules]]
+        ecrits = ecrire_cellules(zone, args.sortie or dossier_par_defaut(zone.nom), args.date, definitions)
+    else:
+        ecrits = [ecrire(zone, args.sortie or dossier_par_defaut(zone.nom), args.date)]
+    for chemin, cellule in ecrits:
+        print(f"Cellule S-57 écrite : {chemin} ({chemin.stat().st_size} octets, usage {cellule.usage}, "
+              f"1:{cellule.echelle})")
+        print(f"  {len(cellule.noeuds_isoles)} nœuds isolés, {len(cellule.noeuds_connectes)} nœuds connectés, "
+              f"{len(cellule.aretes)} arêtes, {len(cellule.objets)} objets")
+        for classe, nombre in cellule.compter().items():
+            print(f"  {classe:7s} {nombre}")
     return 0
 
 

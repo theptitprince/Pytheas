@@ -60,6 +60,11 @@
 # (la tête tourne, chaque écran garde son décalage), point de vue commun, jumelles et molette liées (grossissement
 # appliqué à tous les écrans, image continue). Incrustations (mire, masque des jumelles, plan des points de vue) sur
 # la fenêtre principale seulement. Sans panorama, caméra en perspective de champ vertical `champ`, comme avant.
+# 0.21.0 (J11c, décor 3D réel) : décor en tuiles du paquet de la zone (vue3d/decor_tuiles.gd : terrain du MNT texturé
+# par l'orthophoto, bâtiments, amers, lointain ; niveaux selon la distance au navire joué, chargement hors de
+# l'image) sous `_decor3d`, placé à −marée ; index et fichiers par le client réseau (brancher_decor3d) ou lus dans un
+# dossier de paquet (charger_decor3d_local, option --decor3d=DOSSIER_DU_PAQUET) ; le décor simple n'y construit plus
+# ce que les tuiles remplacent (index « remplace ») ; fenêtres et feux d'obstacle des tuiles allumés la nuit.
 class_name Passerelle3D
 extends SubViewportContainer
 
@@ -75,6 +80,7 @@ const SHADER_CIEL := preload("res://poste/vue3d/ciel.gdshader")
 const Rendu := preload("res://socle/rendu.gd")
 const Geometrie := preload("res://poste/vue3d/geometrie.gd")
 const DecorZone := preload("res://poste/vue3d/decor_zone.gd")
+const DecorTuiles := preload("res://poste/vue3d/decor_tuiles.gd")
 const Sillages := preload("res://poste/vue3d/sillages.gd")
 const Timonerie := preload("res://poste/vue3d/timonerie.gd")
 const Jumelles := preload("res://poste/vue3d/jumelles.gd")
@@ -164,6 +170,10 @@ var _mer: MeshInstance3D
 var _materiau_mer: ShaderMaterial
 var _sillages: Sillages
 var _decor_zone: DecorZone
+var _decor3d: Node3D                   # 0.21.0 : décor en tuiles (vue3d/decor_tuiles.gd), hors du décor simple
+var _decor_tuiles: DecorTuiles = null
+var _zone: Protocole.Zone = null
+var _demandeur_paquet := Callable()
 var _interieur: Timonerie
 var _jumelles: Jumelles
 var _mire: Jumelles.Mire               # 0.15.1 : mire et relèvement gyro des jumelles
@@ -316,6 +326,9 @@ func _construire_scene() -> void:
 	_vue.add_child(_monde)
 	_decor = Node3D.new()
 	_monde.add_child(_decor)
+	_decor3d = Node3D.new()
+	_decor3d.name = "Decor3D"
+	_monde.add_child(_decor3d)
 	_sillages = Sillages.new(_monde)
 
 	_mer = MeshInstance3D.new()
@@ -338,6 +351,7 @@ func _construire_scene() -> void:
 	_pluie = Pluie.new(_vue)
 	_materiaux_vagues = [_materiau_mer, _sillages.materiau]
 	_lire_meteo_essai()
+	_lire_decor_essai.call_deferred()
 
 
 # --- Données de la session -------------------------------------------------------------------------------------
@@ -353,10 +367,20 @@ func afficher_zone(zone: Protocole.Zone) -> void:
 	_abri = null
 	_signature_mer = PackedFloat64Array()
 	if zone == null:
+		_zone = null
+		if _decor_tuiles != null:
+			_decor_tuiles.vider()
 		return
+	if _zone != null and _zone.nom != zone.nom and _decor_tuiles != null:
+		_decor_tuiles.vider()                      # 0.21.0 : autre zone, autre décor en tuiles
+	_zone = zone
 	_centre_lat = zone.centre_lat
 	_centre_lon = zone.centre_lon
 	_decor_zone = DecorZone.new(_decor)
+	if _decor_tuiles != null and not _decor_tuiles.index.is_empty():
+		_decor_tuiles.regler_maree(zone.maree)
+		_decor_zone.remplace = _decor_tuiles.remplaces()
+		_decor_zone.sous_tuile = _decor_tuiles.sous_tuile
 	_decor_zone.construire(zone)
 	_materiaux_vagues = [_materiau_mer, _sillages.materiau]
 	_materiaux_vagues.append_array(_decor_zone.materiaux_ecume)
@@ -386,6 +410,62 @@ func _regler_fonds(b: Protocole.Bathymetrie) -> void:
 	_materiau_mer.set_shader_parameter("origine_fonds", Vector2(b.e_min - 0.5 * b.pas, b.n_min - 0.5 * b.pas))
 	_materiau_mer.set_shader_parameter("taille_fonds", Vector2(b.colonnes * b.pas, b.lignes * b.pas))
 	_materiau_mer.set_shader_parameter("avec_fonds", 1.0)
+
+
+# --- Décor 3D en tuiles (0.21.0, J11c) ---------------------------------------------------------------------------
+
+## Branche le décor en tuiles sur le client réseau (spécification J11c § 4) : index et fichiers du paquet reçus par
+## signaux, fichiers demandés par demander_fichier_paquet ; index déjà reçu (index_decor3d du client) repris.
+func brancher_decor3d(client: Object) -> void:
+	if client.has_signal("index_paquet_recu") and not client.index_paquet_recu.is_connected(recevoir_index_paquet):
+		client.index_paquet_recu.connect(recevoir_index_paquet)
+	if client.has_signal("fichier_paquet_recu") and not client.fichier_paquet_recu.is_connected(recevoir_fichier_paquet):
+		client.fichier_paquet_recu.connect(recevoir_fichier_paquet)
+	if client.has_method("demander_fichier_paquet"):
+		_demandeur_paquet = Callable(client, "demander_fichier_paquet")
+	if "index_decor3d" in client and typeof(client.index_decor3d) == TYPE_DICTIONARY \
+			and not (client.index_decor3d as Dictionary).is_empty():
+		recevoir_index_paquet("decor3d", client.index_decor3d)
+
+
+## Index du paquet reçu (rôle « decor3d » : decor3d/index.json) : décor en tuiles (re)chargé, décor simple reconstruit.
+func recevoir_index_paquet(role: String, donnees: Dictionary) -> void:
+	if role != "decor3d":
+		return
+	_charger_index_decor(donnees, "")
+
+
+## Fichier du paquet reçu ou lu sur ce PC (chemin du paquet, chemin local intact).
+func recevoir_fichier_paquet(chemin: String, local: String) -> void:
+	if _decor_tuiles != null and chemin.begins_with("decor3d/"):
+		_decor_tuiles.recevoir_fichier(chemin, local)
+
+
+## Décor en tuiles lu dans un dossier de paquet de ce PC (essais, captures, mesures) ; faux si l'index manque.
+func charger_decor3d_local(dossier_paquet: String) -> bool:
+	var texte := FileAccess.get_file_as_string(dossier_paquet.path_join("decor3d/index.json"))
+	var donnees: Variant = JSON.parse_string(texte)
+	if typeof(donnees) != TYPE_DICTIONARY:
+		return false
+	return _charger_index_decor(donnees, dossier_paquet)
+
+
+func _charger_index_decor(donnees: Dictionary, dossier: String) -> bool:
+	if _decor_tuiles == null:
+		_decor_tuiles = DecorTuiles.new(_decor3d)
+	_decor_tuiles.demandeur = _demandeur_paquet
+	if _zone != null:
+		_decor_tuiles.maree = _zone.maree
+	if not _decor_tuiles.charger_index(donnees, dossier):
+		return false
+	if _zone != null:
+		afficher_zone(_zone)                       # décor simple sans ce que les tuiles remplacent
+	return true
+
+
+## Décor en tuiles (essais) : null tant qu'aucun index n'est chargé.
+func decor_tuiles() -> DecorTuiles:
+	return _decor_tuiles
 
 
 ## J8 : date du début de l'exercice (ISO 8601 avec fuseau, message salle) : position et phase de la lune.
@@ -1093,6 +1173,8 @@ func _process(delta: float) -> void:
 		_appliquer_eclairage()
 	# Origine flottante : le navire joué reste à l'origine ; le monde est déplacé (calcul en double précision).
 	_monde.position = Vector3(-_e, 0.0, _n)
+	if _decor_tuiles != null:
+		_decor_tuiles.mettre_a_jour(_n, _e, horloge.call())
 	_navire.basis = Repere.basis_godot(_cap_grille, 0.0, _gite)
 	var decalage := Vector2(fposmod(_e, 1000.0), fposmod(-_n, 1000.0))
 	# Sillages : trace du navire joué (pose interpolée) et des autres (états publiés), rubans reconstruits.
@@ -1158,13 +1240,21 @@ func _animer_lampes() -> void:
 		if _decor_zone != null:
 			for m in _decor_zone.materiaux_fenetres:
 				m.set_shader_parameter("nuit", nuit)
+		if _decor_tuiles != null:
+			for m in _decor_tuiles.materiaux_fenetres:
+				m.set_shader_parameter("nuit", nuit)
 		if _interieur != null:
 			_interieur.regler_nuit(nuit)
-	if _decor_zone == null:
+	var toutes: Array[Dictionary] = []
+	if _decor_zone != null:
+		toutes.append_array(_decor_zone.lampes)
+	if _decor_tuiles != null:
+		toutes.append_array(_decor_tuiles.lampes)
+	if toutes.is_empty():
 		return
 	var oeil := _tete.global_position
 	var attenuation := Ciel.densite_brume(_visibilite)
-	for lampe in _decor_zone.lampes:
+	for lampe in toutes:
 		var noeud: MeshInstance3D = lampe["noeud"]
 		if nuit <= 0.0:
 			noeud.visible = false
@@ -1175,6 +1265,14 @@ func _animer_lampes() -> void:
 		noeud.visible = eclat > 0.02
 		if noeud.visible:
 			(lampe["materiau"] as ShaderMaterial).set_shader_parameter("eclat", eclat)
+
+
+## 0.21.0 : option « --decor3d=DOSSIER_DU_PAQUET » (essais, mesures) : décor en tuiles lu sur ce PC.
+func _lire_decor_essai() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--decor3d="):
+			var dossier := a.substr(10)
+			print("PHILEAS décor 3D lu dans %s : %s" % [dossier, "oui" if charger_decor3d_local(dossier) else "non"])
 
 
 ## 0.15.1 : option d'essai « --meteo-essai=NUAGES,PLUIE » (captures : remplace la météo publiée).

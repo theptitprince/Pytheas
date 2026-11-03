@@ -1,0 +1,173 @@
+# ETDEL © 2026 — zone du Pas-de-Calais (J11c) : Dunkerque, Gravelines, Calais, Douvres et Folkestone, détroit et DST
+# Format : pytheas/commun/bibliotheque.py (zone.toml, version 1). Les éléments de la zone (terres, balisage, feux,
+# ouvrages, bâtiments, objets de la carte), la grille des fonds, les cellules S-57, la carte en tuiles et le décor 3D ne
+# sont pas ici : l'atelier de zones les construit, depuis l'extrait figé des sources ci-dessous, dans le paquet de la
+# zone (paquet/, hors git, jamais versionné : il dérive de données OpenStreetMap sous ODbL, du SHOM, de l'IGN, de
+# l'Environment Agency et d'EMODnet) :
+#     python -m pytheas.outils.construire_zone --zone pas_de_calais
+# Positions WGS84 en degrés décimaux ; emprise et plan de calcul en mètres (n vers le Nord grille, e vers l'Est).
+# Rien n'est reconstitué de mémoire : ce qui manque dans les sources est listé par l'atelier (paquet/rapport.txt) et
+# dans docs/recherches/j11c_zones.md.
+
+[identite]
+nom = "Pas-de-Calais (Dunkerque – Calais – Douvres)"
+format = 1
+synthetique = false
+description = "Détroit du Pas-de-Calais de 10 milles au Nord de Dunkerque à 10 milles au Sud du cap Blanc-Nez, de Folkestone à la frontière belge : ports de Dunkerque (Est et Ouest), Gravelines, Calais, Douvres et Folkestone, dispositif de séparation du trafic, bancs et balisage, construits par l'atelier de zones à partir d'un extrait figé d'OpenStreetMap / OpenSeaMap, des MNT du SHOM (TANDEM) et d'EMODnet, des RAM du SHOM et du décor de l'IGN et de l'Environment Agency. Ne pas utiliser pour la navigation."
+
+[centre]
+# Origine du plan de calcul (transverse de Mercator locale, § 4.7) : milieu de l'emprise. ESTIME, choix de conception.
+lat = 50.99
+lon = 1.86
+
+[emprise]
+# Rectangle du plan de calcul (m), ≈ 50,76–51,22 N et 1,12–2,60 E (ESTIME, choix de conception, demande d'ETDEL du
+# 03/11/2026) : au Nord, 10 milles au Nord de Dunkerque (51,05 N + 10′) ; au Sud, 10 milles au Sud du cap Blanc-Nez
+# (50,92 N − 10′) ; à l'Ouest, Folkestone et les approches de Douvres avec la voie Sud-Ouest du DST du détroit ; à
+# l'Est, les passes de Dunkerque Est et de Zuydcoote jusqu'au-delà de la frontière belge (2,545 E).
+n_min = -25900.0
+n_max = 25900.0
+e_min = -52000.0
+e_max = 52000.0
+
+[eau]
+profondeur = "grille"
+# ESTIME : masse volumique usuelle de l'eau de mer (~35 g/kg, ~15 °C), en kg/m³ (même valeur que la zone d'essai).
+masse_volumique = 1025.0
+
+[maree]
+# J11c : marée fixe en attendant J12 : niveau moyen (NM) de Calais, 4,03 m au-dessus du ZH de Calais (ZH de référence
+# de la zone), soit +0,571 m IGN69, appliqué partout : hauteur d'eau = cote au ZH de Calais + 4,03 m (les sondes des
+# autres secteurs sont ramenées au ZH de Calais par leur écart, voir [verticale] ; SHOM, RAM 2025, Licence Ouverte 2.0).
+hauteur_m = 4.03
+reference = "ZH"
+
+[verticale]
+# Zéro hydrographique de référence de la zone : Calais (SHOM, Références Altimétriques Maritimes, édition 2025,
+# Licence Ouverte 2.0 : observatoire « Calais », 50,969333 N 1,8675 E). ZH à −3,459 m IGN69 ; niveaux de la marée en m
+# au-dessus du ZH. L'atelier vérifie ces valeurs dans le fichier RAM téléchargé.
+source = "SHOM — Références Altimétriques Maritimes, édition 2025 (Licence Ouverte 2.0)"
+site = "Calais"
+lat = 50.969333
+lon = 1.8675
+zh_ign69 = -3.459
+phma = 7.90
+pmve = 7.30
+pmme = 6.05
+nm = 4.03
+bmme = 2.05
+bmve = 0.80
+pbma = 0.19
+# Autres secteurs (J11c) : sondes de chaque secteur au ZH de son port (case rattachée au port le plus proche,
+# ESTIME) ; pbma = hauteur des plus basses mers astronomiques (ou de la LAT) au-dessus du ZH du secteur.
+secteurs = [
+    # SHOM, RAM 2025 : observatoire « Dunkerque » (51,05 N 2,366667 E), vérifié par l'atelier.
+    { site = "Dunkerque", lat = 51.05, lon = 2.366667, zh_ign69 = -2.693, pbma = -0.01, source = "SHOM — RAM 2025" },
+    # SHOM, RAM 2025 : observatoire « Boulogne-sur-Mer » (coin Sud-Ouest de l'emprise), vérifié par l'atelier.
+    { site = "Boulogne-sur-Mer", lat = 50.72745, lon = 1.5777, zh_ign69 = -4.382, pbma = 0.39, source = "SHOM — RAM 2025" },
+    # Douvres : Chart Datum à −3,67 m ODN (National Oceanography Centre, NTSLF, https://ntslf.org/tides/datum ; BODC,
+    # série 28918 : « Chart Datum = 3.67m below ODN ») ; ODN → IGN69 : +0,39 m, ESTIME (décalages EPSG 9562 ODN →
+    # EVRF2019, −0,17 m, et 9576 NGF-IGN69 → EVRF2019, −0,561 m en moyenne nationale ; question en attente) :
+    # ZH = −3,28 m IGN69. LAT de Douvres 0,24 m au-dessus du Chart Datum (NTSLF, page du marégraphe de Douvres,
+    # lue par extrait de moteur de recherche : à confirmer). Hors des RAM : non vérifié par l'atelier.
+    { site = "Douvres", lat = 51.1144, lon = 1.3225, zh_ign69 = -3.28, pbma = 0.24, ram = false, source = "NTSLF (Chart Datum −3,67 m ODN) ; ODN → IGN69 +0,39 m ESTIME (EPSG 9562 et 9576)" },
+]
+
+[magnetisme]
+# Déclinaison magnétique (degrés, > 0 Est) : ESTIME, même valeur que la zone de Calais (ordre de grandeur du modèle
+# WMM2025 dans le Pas de Calais en 2026, à vérifier sur la carte ou le modèle ; question en attente).
+declinaison = 1.3
+annee = 2026.0
+variation_annuelle = 0.17
+
+[paquet]
+elements = "physique/elements.json"
+bathymetrie = "physique/bathymetrie.npz"
+# Isobathes de la carte (cotes en m sous le ZH) : ESTIME, choix de lecture (contours usuels des cartes du détroit).
+isobathes = [2.0, 5.0, 10.0, 15.0, 20.0, 30.0, 50.0]
+# Grille du message « zone » allégé (m) : 1 500 m pour tenir dans une ligne du protocole sur 104 × 52 km (ESTIME).
+pas_grille_message = 1500.0
+
+[carte]
+# J11c : carte des cabines en tuiles (carte/tuiles/, pytheas.outils.carte_tuiles), vue d'ensemble allégée ; tuiles de
+# 5 km (ESTIME, choix de conception).
+tuiles = true
+taille_tuile_m = 5000.0
+# Cellules S-57 (pytheas.outils.carte_s57) : une côtière sur toute la zone, des approches et des ports, comme les ENC
+# officielles (usages S-57 : 3 côtier, 4 approche, 5 port ; échelles de compilation ESTIME, choix de conception ;
+# emprises arrondies autour des ports, ESTIME). Producteur « XX » (non enregistré, convention du module).
+cellules = [
+    { nom = "XX3PDCAL", usage = 3, echelle = 90000, sud = 50.757, nord = 51.222, ouest = 1.12, est = 2.60, titre = "Pas-de-Calais" },
+    { nom = "XX4DOUVR", usage = 4, echelle = 45000, sud = 50.98, nord = 51.17, ouest = 1.12, est = 1.50, titre = "Approches de Douvres et Folkestone" },
+    { nom = "XX4CALAI", usage = 4, echelle = 45000, sud = 50.90, nord = 51.10, ouest = 1.60, est = 2.05, titre = "Approches de Calais" },
+    { nom = "XX4DUNKQ", usage = 4, echelle = 45000, sud = 50.98, nord = 51.17, ouest = 2.05, est = 2.60, titre = "Approches de Dunkerque" },
+    { nom = "XX5DOUVR", usage = 5, echelle = 12000, sud = 51.09, nord = 51.135, ouest = 1.29, est = 1.36, titre = "Douvres" },
+    { nom = "XX5PCCAL", usage = 5, echelle = 12000, sud = 50.95, nord = 50.995, ouest = 1.82, est = 1.90, titre = "Calais" },
+    { nom = "XX5DKOUE", usage = 5, echelle = 12000, sud = 51.00, nord = 51.06, ouest = 2.08, est = 2.22, titre = "Dunkerque Ouest" },
+    { nom = "XX5DKEST", usage = 5, echelle = 12000, sud = 51.02, nord = 51.08, ouest = 2.28, est = 2.42, titre = "Dunkerque Est" },
+]
+
+[decor]
+# J11c : décor 3D en tuiles (pytheas.outils.decor3d_zone) ; valeurs ESTIME, choix de conception (tuiles de 2 km,
+# bande de terres de 3 km autour de l'eau, pas des maillages, distances des niveaux de détail).
+taille_tuile = 2000.0
+bande_m = 3000.0
+pas_niveau0 = 8.0
+pas_niveau1 = 40.0
+pas_lointain = 250.0
+distance_niveau0 = 4000.0
+distance_niveau1 = 15000.0
+# ODN → IGN69 (m) : ESTIME, voir [verticale] (Douvres).
+ecart_odn_ign69 = 0.39
+
+[atelier]
+osm = "osm_overpass"
+osm_fichier = "pas_de_calais_overpass.json"
+ram = "shom_ram"
+# Sources des fonds par priorité décroissante (pytheas.outils.fonds_zone) : MNT topo-bathymétrique TANDEM du SHOM
+# (20 m, PBMA), puis EMODnet Bathymetry (1/16′, LAT) là où TANDEM n'a rien (eaux britanniques au Nord-Ouest, Belgique).
+fonds = [
+    { source = "shom_tandem", format = "asc", cle = "grille", reference = "PBMA" },
+    { source = "emodnet_bathymetrie", format = "geotiff", fichier = "emodnet_pas_de_calais.tif", reference = "LAT" },
+]
+# Grille des fonds dans le plan (m) : pas du MNT TANDEM (0,0002° ≈ 14 m × 22 m). ESTIME, choix.
+pas_grille_m = 20.0
+pas_grille_affichage_m = 60.0
+# Valeurs ESTIME employées quand l'extrait ne donne rien (mêmes valeurs que la zone de Calais, comptées dans
+# paquet/rapport.txt) :
+simplification_cote_m = 0.5
+aire_bassin_min_m2 = 1000.0
+altitude_terre_m = 10.0
+altitude_jetee_m = 10.0
+largeur_ouvrage_m = { pier = 3.0, groyne = 2.0, breakwater = 10.0 }
+hauteur_ouvrage_m = 2.0
+base_ouvrage_m = 8.0
+distance_batiments_m = 600.0
+hauteur_etage_m = 3.0
+hauteur_batiment_m = 8.0
+portee_defaut_milles = 3.0
+hauteur_feu_bouee_m = 4.0
+duree_eclat_s = 0.5
+duree_eclat_long_s = 2.0
+duree_occultation_s = 1.0
+intervalle_groupe_s = 1.0
+demi_secteur_directionnel_deg = 2.0
+nom_terre = "Côte du Pas-de-Calais"
+# Dragages connus par un document publié (la grille est approfondie jusqu'à la cote, jamais remblayée, dans le contour
+# OSM cité ; cotes au ZH local). Nouveau bassin de Calais (Calais Port 2015, livré en 2021, après les levés du MNT
+# TANDEM) : « Le bassin sera dragué à une cote minimale de 9 mètres CM » (Dossier du débat public, 2009, § 6.1 ; même
+# valeur que la zone de Calais).
+dragages = [
+    { osm = "way/1425308941", nom = "Nouveau bassin (Calais Port 2015)", cote = 9.0, source = "Calais Port 2015, Dossier du débat public 2009, § 6.1 (cote minimale de projet)" },
+]
+
+[attributions]
+liste = [
+    "© contributeurs OpenStreetMap (ODbL), extrait OpenSeaMap du 03/11/2026",
+    "SHOM, 2016. MNT topo-bathymétrique côtier à 20 m du détroit du Pas-de-Calais (Projet TANDEM), Licence Ouverte (Etalab)",
+    "SHOM — Références Altimétriques Maritimes 2025, Licence Ouverte 2.0 (Etalab)",
+    "EMODnet Bathymetry Consortium — EMODnet Digital Bathymetry (DTM), CC-BY 4.0",
+    "IGN — RGE ALTI, BD ORTHO, BD TOPO, Licence Ouverte 2.0 (Etalab)",
+    "Environment Agency — LIDAR Composite DTM/DSM, Open Government Licence v3.0",
+    "Ne pas utiliser pour la navigation",
+]

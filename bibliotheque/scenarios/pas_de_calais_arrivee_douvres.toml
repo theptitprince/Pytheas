@@ -1,0 +1,32 @@
+# ETDEL © 2026 — scénario d'exemple (J11c) : ferry classe E-Flexer en arrivée à Douvres par l'entrée Est
+# Format : pytheas/commun/bibliotheque.py (scenario.toml, version 1). Positions WGS84 en degrés décimaux.
+
+[identite]
+nom = "Pas-de-Calais — E-Flexer en arrivée à Douvres (entrée Est)"
+format = 1
+description = "Ferry classe E-Flexer (estimé) à 12 nœuds, à 2 milles dans le 125 de l'entrée Est du port de Douvres, cap sur l'entrée entre les feux de l'Eastern Arm (Fl G 5s) et du brise-lames Sud (Fl R 2,5s). Marée fixe au niveau moyen de Calais (zéro hydrographique de référence de la zone). Ne pas utiliser pour la navigation."
+
+[simulation]
+zone = "pas_de_calais"
+graine = 20261106
+acceleration = 1.0
+pause = false
+debut = "2026-11-04T09:15:00Z"
+
+[environnement]
+vent_noeuds = 18.0
+vent_direction_deg = 240.0
+visibilite_milles = 6.0
+
+[[navires]]
+nom = "propre"
+modele = "ferry_eflexer"
+joue = true
+# Entrée Est : milieu des feux Fl G 5s (51,121833 N 1,343183 E) et Fl R 2,5s (51,119983 N 1,343517 E) de l'extrait
+# OpenSeaMap (Geofabrik du 02/11/2026) ; navire à 2 milles dans le 125 vrai de ce point, cap vrai 305,0 sur l'entrée
+# (calcul géodésique WGS84). ESTIME, placement d'exemple : route d'arrivée habituelle à confirmer par ETDEL.
+lat = 51.1018032
+lon = 1.3866676
+cap_vrai_deg = 305.0
+vitesse_noeuds = 12.0
+regime = "autopropulsion"

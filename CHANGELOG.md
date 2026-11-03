@@ -17,6 +17,44 @@ dans `phileas/project.godot`, dans les deux README et ici.
 
 ---
 
+## 0.21.0 — 03/11/2026 — J11c : zones Pas-de-Calais et baie de Seine, décor 3D réel
+
+- **Zone `pas_de_calais`** (demande d'ETDEL du 03/11/2026) : de 10 milles au Nord de Dunkerque à 10 milles au Sud du
+  cap Blanc-Nez, de Folkestone à la frontière belge (≈ 56 × 28 milles) : Dunkerque Est et Ouest, Gravelines, Calais,
+  Douvres, Folkestone, bancs, dispositif de séparation du trafic du détroit, balisage et feux de l'extrait OpenSeaMap.
+  La zone `calais` et ses scénarios restent tels quels.
+- **Zone `baie_de_seine`** : de 10 milles au Nord d'Antifer à Deauville, et la Seine jusqu'au coude de Villequier
+  (≈ 43 × 30 milles) : Antifer, Le Havre et Port 2000, Honfleur, Trouville-Deauville, l'estuaire, Tancarville et
+  Port-Jérôme, où l'on va à quai.
+- **Atelier de zones généralisé** : fonds de plusieurs MNT fusionnés par priorité (SHOM TANDEM, HOMONIM et Litto3D,
+  EMODnet, altitudes de l'IGN) ; **plusieurs zéros hydrographiques** (sondes de la carte au ZH de chaque port,
+  physique au ZH de référence de la zone, raccords dans zone.toml et dans le rapport du paquet) ; la Seine en amont du
+  trait de côte en trous de la terre, chenal à la cote publiée (−6,3 m CMH) ; plans d'eau sans levé à une cote
+  estimée ; extrait OpenStreetMap tiré des extraits régionaux de Geofabrik (`python -m pytheas.outils.osm_pbf`) quand
+  l'API Overpass est saturée.
+- **Plusieurs cellules S-57 par zone** (côtière, approches, ports ; généralisation selon l'échelle, SCAMIN) pour
+  OpenCPN et le poste instructeur ; rendu de la carte marine du poste instructeur bien plus fluide (niveaux de détail,
+  cellule la plus fine pour l'échelle).
+- **Carte des cabines en tuiles** chargées autour du navire et dans la vue ; **décor 3D réel en tuiles** : relief et
+  falaises (RGE ALTI de l'IGN, LiDAR de l'Environment Agency), orthophoto, bâtiments de la BD TOPO à leur hauteur,
+  ponts de Normandie et de Tancarville, phares et amers, feux d'obstacle, lointain de toute la zone ; tuiles
+  transmises par le réseau à la demande (fichiers secondaires du paquet, protocole 1 inchangé).
+- **Scènes de Microsoft Flight Simulator** déposées par l'utilisateur dans `modeles_tiers/decor_msfs/` : chaîne
+  d'import (décompression, modèles glTF et textures DDS, placement lu dans les fichiers de la scène, recalage,
+  tuiles, retrait du décor généré en double) ; `python -m pytheas.outils.decor_msfs --zone <zone> --inventaire`.
+- **Scénarios d'exemple** : appareillage de Calais pour Douvres, arrivée à Douvres, approche de Dunkerque (E-Flexer) ;
+  KVLCC2 en approche d'Antifer, E-Flexer en approche du Havre, navire de 100 m montant la Seine vers Port-Jérôme et à
+  quai à Port-Jérôme.
+- **Répétiteur d'anémomètre à l'image du Furuno RD-33** (photo d'ETDEL du 03/11/2026), rôle `rd33` : cadran du vent
+  apparent ou vrai (APP/TRUE) de 0 à 180° avec bâbord et tribord, ou de 0 à 360°, secteurs rouge et vert, direction du
+  vent vrai, vitesses et angles en chiffres (DISP) ; BRILL (court : marche et gradation ; long : arrêt), menu réduit à
+  l'échelle, la moyenne et l'unité ; boîtier sans étrier ; partage l'afficheur « anemometre ». Ajouté au pupitre de
+  navigation de l'exemple `exemple_pupitre_appareils`.
+- **Façade du FA-170 refaite d'après la photo d'ETDEL** : écran en haut, deux rangées de touches dessous, haut-parleur
+  et pavé rond ; barre d'état claire ; fiche rapide d'une cible agrandie et encadrée.
+- Marée fixe au niveau moyen du port principal de chaque zone en attendant la marée (J12). **Ne pas utiliser pour la
+  navigation.**
+
 ## 0.20.0 — 03/11/2026 — J11b : instruments à l'image des appareils réels
 
 - **Appareils de passerelle réels** (demande d'ETDEL du 02/11/2026), redessinés en vectoriel d'après leur description

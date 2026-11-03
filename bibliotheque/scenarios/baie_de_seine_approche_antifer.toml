@@ -1,0 +1,32 @@
+# ETDEL © 2026 — scénario d'exemple (J11c) : pétrolier KVLCC2 en approche d'Antifer par le chenal balisé
+# Format : pytheas/commun/bibliotheque.py (scenario.toml, version 1). Positions WGS84 en degrés décimaux.
+
+[identite]
+nom = "Baie de Seine — KVLCC2 en approche d'Antifer"
+format = 1
+description = "Pétrolier KVLCC2 (navire de validation, 320 m) à 8 nœuds dans le chenal d'accès d'Antifer, entre les bouées A17 et A18, cap sur la porte A23 – A24, vers les postes pétroliers. Marée fixe au niveau moyen du Havre. Ne pas utiliser pour la navigation."
+
+[simulation]
+zone = "baie_de_seine"
+graine = 20261108
+acceleration = 1.0
+pause = false
+debut = "2026-11-04T10:00:00Z"
+
+[environnement]
+vent_noeuds = 15.0
+vent_direction_deg = 250.0
+visibilite_milles = 8.0
+
+[[navires]]
+nom = "propre"
+modele = "kvlcc2"
+joue = true
+# Milieu des bouées A17 (49,693333 N 0,03 E) et A18 (49,701667 N 0,036667 E) de l'extrait OpenSeaMap (Geofabrik du
+# 02/11/2026) ; cap vrai 127,2 sur le milieu de A23 et A24 (calcul géodésique WGS84) ; fonds de 26 à 30 m au ZH
+# (MNT HOMONIM du SHOM) sur ce tronçon. ESTIME, placement et vitesse d'exemple.
+lat = 49.6975000
+lon = 0.0333335
+cap_vrai_deg = 127.2
+vitesse_noeuds = 8.0
+regime = "autopropulsion"

@@ -184,6 +184,12 @@ TAILLE_MORCEAU = 45000            # octets d'un morceau avant base64 (60 000 car
 # décor 3D compris) ; rendu d'une cellule S-57 (poste instructeur).
 ROLE_FICHIER_AFFICHAGE = "affichage"
 ROLE_FICHIER_CARTE_S57 = "carte_s57"
+# 0.21.0 (J11c) : index du décor 3D en tuiles (decor3d/index.json) et de la carte des cabines en tuiles
+# (carte/tuiles/index.json) ; les fichiers qu'ils listent (« fichiers secondaires », sous PREFIXES_SECONDAIRES) se
+# demandent aussi par le message fichier, vérifiés par la taille et le SHA-256 de l'empreinte du paquet.
+ROLE_FICHIER_DECOR3D = "decor3d"
+ROLE_FICHIER_CARTE_TUILES = "carte_tuiles"
+PREFIXES_SECONDAIRES = ("decor3d/", "carte/tuiles/")
 ROUTE_POINTS_MAX = 50
 FIN_STOPPER, FIN_BOUCLER, FIN_DISPARAITRE, FIN_MOUILLER = "stopper", "boucler", "disparaitre", "mouiller"
 FINS_ROUTE = (FIN_STOPPER, FIN_BOUCLER, FIN_DISPARAITRE, FIN_MOUILLER)
@@ -283,8 +289,10 @@ APPAREIL_GP170 = "gp170"
 APPAREIL_NAVIPILOT = "navipilot"
 APPAREIL_ZOELLNER = "zoellner"
 APPAREIL_NL95 = "nl95"
+# 0.21.0 (ETDEL, 03/11/2026) : répétiteur d'anémomètre à l'image du Furuno RD-33 (afficheur « anemometre »).
+APPAREIL_RD33 = "rd33"
 APPAREILS = (APPAREIL_FA170, APPAREIL_FE700, APPAREIL_RD50, APPAREIL_DS80, APPAREIL_GP170, APPAREIL_NAVIPILOT,
-             APPAREIL_ZOELLNER, APPAREIL_NL95)
+             APPAREIL_ZOELLNER, APPAREIL_NL95, APPAREIL_RD33)
 FENETRE_MOSAIQUE = "mosaique"
 FENETRES = (FENETRE_TOUT_EN_UN, "ecdis", FENETRE_CONNING, FENETRE_VUE3D, "radar", FENETRE_SONDEUR, FENETRE_FEUX,
             FENETRE_SIGNAUX, FENETRE_VUE, FENETRE_PILOTE, FENETRE_VUE_CONNING, *FENETRES_INSTRUMENTS,

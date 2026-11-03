@@ -203,6 +203,10 @@ class Bathymetrie:
     def cote(self, n: float, e: float) -> float:
         return float(self.cotes(np.array([n]), np.array([e]))[0])
 
+    def cotes_carte(self, n, e) -> np.ndarray:
+        """J11c : cotes montrées par la carte (un seul zéro hydrographique : les mêmes que `cotes`)."""
+        return self.cotes(n, e)
+
     # --- Message aux postes -------------------------------------------------------------------------------
     def message(self) -> dict:
         """Partie « bathymetrie » du message « zone » : grille échantillonnée, chenaux, isobathes."""
@@ -228,7 +232,15 @@ class BathymetrieGrille:
     la carte S-57 et la carte des postes s'en servent sans savoir d'où vient le fond.
 
     Évaluation : interpolation bilinéaire sur la grille (n_0 + i·pas, e_0 + j·pas), tenue à sa valeur de bord hors de
-    la grille ; les chenaux dragués éventuels approfondissent seulement, comme pour `Bathymetrie`."""
+    la grille ; les chenaux dragués éventuels approfondissent seulement, comme pour `Bathymetrie`.
+
+    J11c (0.21.0) : plusieurs zéros hydrographiques. La grille donne les cotes au ZH local de chaque secteur (ce que
+    montre la carte : `grille`, `cotes_carte`, `message`) ; `secteurs` (même forme, entiers) donne le secteur de chaque
+    case et `ecarts_zh` la cote de son ZH au-dessus du ZH de référence de la zone (ZH_local − ZH_ref, m, IGN69). La
+    physique (`cotes`, `cote`) travaille au ZH de référence de la zone, où s'applique la marée : cote_ref = cote_locale
+    − écart, calculée une fois au chargement case par case (pas d'interpolation des écarts). Sans secteurs, les deux
+    sont la même grille (zone de Calais, comportement de J11). La grille est gardée en float32 si elle est fournie
+    ainsi (même valeurs : les calculs se font en float64)."""
 
     grille: np.ndarray = field(repr=False)     # (lignes, colonnes) : cotes au ZH
     n0: float
@@ -243,14 +255,30 @@ class BathymetrieGrille:
     chenaux: tuple[Chenal, ...] = ()
     plateaux: tuple[Plateau, ...] = ()
     terres: tuple[np.ndarray, ...] = field(default=(), repr=False)
+    secteurs: np.ndarray | None = field(default=None, repr=False)   # J11c : secteur de ZH de chaque case
+    ecarts_zh: tuple[float, ...] = ()                               # J11c : ZH du secteur − ZH de référence (m)
+    _physique: np.ndarray = field(init=False, repr=False, default=None)
 
     def __post_init__(self) -> None:
-        grille = np.asarray(self.grille, dtype=float)
+        brute = np.asarray(self.grille)
+        grille = np.array(brute, dtype=np.float32 if brute.dtype == np.float32 else float)
         if grille.ndim != 2 or min(grille.shape) < 2 or not np.all(np.isfinite(grille)):
             raise ValueError("grille de cotes : tableau (≥ 2, ≥ 2) de nombres finis attendu")
-        grille = grille.copy()
         grille.setflags(write=False)
         object.__setattr__(self, "grille", grille)
+        physique = grille
+        ecarts = tuple(float(x) for x in self.ecarts_zh)
+        object.__setattr__(self, "ecarts_zh", ecarts)
+        if self.secteurs is not None:
+            secteurs = np.asarray(self.secteurs).astype(np.uint8)
+            if secteurs.shape != grille.shape or secteurs.min() < 0 or secteurs.max() >= len(ecarts):
+                raise ValueError("secteurs de zéro hydrographique : grille de même forme, indices dans ecarts_zh")
+            secteurs.setflags(write=False)
+            object.__setattr__(self, "secteurs", secteurs)
+            if any(x != 0.0 for x in ecarts):
+                physique = (grille.astype(float) - np.asarray(ecarts)[secteurs]).astype(grille.dtype)
+                physique.setflags(write=False)
+        object.__setattr__(self, "_physique", physique)
         object.__setattr__(self, "chenaux", tuple(self.chenaux))
         object.__setattr__(self, "plateaux", tuple(self.plateaux))
         object.__setattr__(self, "isobathes", tuple(float(x) for x in self.isobathes))
@@ -266,9 +294,17 @@ class BathymetrieGrille:
         return float(np.min(self.grille))
 
     def cotes(self, n, e) -> np.ndarray:
+        """Cotes au ZH de référence de la zone (physique : hauteur d'eau = cote + marée)."""
+        return self._cotes(self._physique, n, e)
+
+    def cotes_carte(self, n, e) -> np.ndarray:
+        """J11c : cotes au ZH local de chaque secteur (sondes de la carte) ; les mêmes sans secteurs."""
+        return self._cotes(self.grille, n, e)
+
+    def _cotes(self, grille: np.ndarray, n, e) -> np.ndarray:
         n = np.asarray(n, dtype=float)
         e = np.asarray(e, dtype=float)
-        cotes = _bilineaire(self.grille, self.n0, self.e0, self.pas, n, e)
+        cotes = _bilineaire(grille, self.n0, self.e0, self.pas, n, e)
         for chenal in self.chenaux:
             cotes = np.maximum(cotes, Bathymetrie._cote_chenal(chenal, n, e))
         return cotes
@@ -287,7 +323,7 @@ class BathymetrieGrille:
         pas = self.pas_grille_message if pas is None else float(pas)
         axe_n, axe_e = self._axes(pas)
         N, E = np.meshgrid(axe_n, axe_e, indexing="ij")
-        cotes = np.round(self.cotes(N, E), DECIMALES_COTES)
+        cotes = np.round(self.cotes_carte(N, E), DECIMALES_COTES)
         return {
             "grille": {"n_min": self.n_min, "e_min": self.e_min, "pas": pas,
                        "lignes": int(N.shape[0]), "colonnes": int(N.shape[1]),

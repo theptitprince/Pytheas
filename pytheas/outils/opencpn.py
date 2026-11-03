@@ -6,7 +6,9 @@
 
 écrit un fragment au format du fichier de configuration d'OpenCPN (wxFileConfig, comme opencpn.ini) avec :
 - [Settings/NMEADataSource] DataConnections : une connexion réseau UDP en entrée, NMEA 0183, sur le port de la cabine ;
-- [ChartDirectories] ChartDir1 : le dossier ENC_ROOT de la cellule S-57 de la zone (`pytheas.outils.carte_s57`).
+- [ChartDirectories] ChartDir1 : le dossier ENC_ROOT des cellules S-57 de la zone (`pytheas.outils.carte_s57`) ;
+  J11c : une zone peut en avoir plusieurs ([[carte.cellules]] de zone.toml : approche, port…), toutes dans ce dossier,
+  qu'OpenCPN parcourt en entier (il choisit lui-même la cellule selon l'échelle d'affichage).
 Par défaut, le fragment va dans le paquet local de la zone (bibliotheque/zones/<zone>/paquet/ecdis/
 opencpn_cabine<n>.ini, hors git) ; l'outil n'écrit jamais dans une configuration d'OpenCPN existante (opencpn.ini,
 opencpn.conf) : on recopie le fragment, OpenCPN fermé, ou on règle la connexion dans OpenCPN (notice
@@ -91,7 +93,7 @@ def lire_connexion(texte: str) -> dict:
 
 
 def dossier_cartes(nom_zone: str) -> Path:
-    """Dossier ENC_ROOT de la cellule S-57 de la zone (paquet local, `pytheas.outils.carte_s57`)."""
+    """Dossier ENC_ROOT des cellules S-57 de la zone (paquet local, `pytheas.outils.carte_s57`)."""
     return dossier_par_defaut(nom_zone) / "ENC_ROOT"
 
 
@@ -176,9 +178,12 @@ def main(arguments: list[str] | None = None) -> int:
         return 2
     print(texte, end="")
     print(f"Fragment écrit : {chemin}")
-    if not any(cartes.glob("*.000")):
+    cellules = sorted(c.name for c in cartes.glob("*.000"))
+    if not cellules:
         print(f"Attention : aucune cellule dans {cartes} ; la produire par "
               f"python -m pytheas.outils.carte_s57 --zone {args.zone}")
+    else:
+        print(f"Cellules S-57 du dossier : {', '.join(cellules)}")
     return 0
 
 

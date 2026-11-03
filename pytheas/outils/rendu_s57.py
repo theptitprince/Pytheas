@@ -19,7 +19,14 @@ l'Est, arrondies au décimètre ; listes plates pour la taille du fichier) :
     points   : [{c, n, e, a, k: symbole, x: texte}] (balisage, feux, amers, ouvrages ponctuels…),
     sondes   : [n, e, z, …] (m au zéro hydrographique ; z < 0 : hauteur découvrante).
 Attributs gardés (`ATTRIBUTS_UTILES`) : profondeurs, noms, couleurs, formes, catégories, secteurs et caractères des
-feux, voyants ; le reste de la cellule n'est pas transmis.
+feux, voyants, SCAMIN (J11c) ; le reste de la cellule n'est pas transmis.
+
+J11c (0.21.0), niveaux de détail pour un rendu fluide des grandes zones (ajouts compatibles, même FORMAT_RENDU) :
+    lod : tolérances (m) des niveaux de détail, croissantes (TOLERANCES_LOD) ;
+    contours[].g, lignes[].g : la polyligne simplifiée (Douglas-Peucker) à chaque tolérance de lod, tant qu'elle perd
+        des sommets (liste plus courte que lod : les niveaux suivants reprennent le dernier) ;
+    scamin_sondes : SCAMIN des sondes de la cellule (le plus grand de ses objets SOUNDG ; 0 : aucun).
+Le poste choisit le niveau dont la tolérance reste sous un demi-pixel à l'échelle d'affichage.
 
 Symboles (k) : famille de la marque d'après la classe, sa forme (BOYSHP, BCNSHP) et sa catégorie, que Godot dessine ;
 texte (x) : nom (OBJNAM) d'une marque, caractère abrégé d'un feu (« Fl(2)R.6s12m17M », ordre de la symbologie S-52 :
@@ -43,7 +50,11 @@ DECIMALES = 1                       # m : positions au décimètre (la carte la 
 ATTRIBUTS_UTILES = ("DRVAL1", "DRVAL2", "VALDCO", "VALSOU", "OBJNAM", "COLOUR", "COLPAT", "BOYSHP", "BCNSHP",
                     "CATLAM", "CATCAM", "CATSPM", "CATLMK", "CATMOR", "CATSLC", "CATLIT", "LITCHR", "SIGGRP",
                     "SIGPER", "HEIGHT", "VALNMR", "SECTR1", "SECTR2", "ORIENT", "TOPSHP", "FUNCTN", "CONVIS",
-                    "RESTRN", "CATREA", "INFORM", "CATTRK", "WATLEV", "CATOBS", "CATWRK", "NOBJNM", "STATUS")
+                    "RESTRN", "CATREA", "INFORM", "CATTRK", "WATLEV", "CATOBS", "CATWRK", "NOBJNM", "STATUS",
+                    "SCAMIN")
+# J11c : tolérances des niveaux de détail des traits (m), du plus fin au plus grossier (rapport 4 ; ESTIME, choix
+# d'affichage : un demi-pixel de 0,28 mm vaut 2 m au 1:14 000 et 128 m au 1:900 000).
+TOLERANCES_LOD = (2.0, 8.0, 32.0, 128.0)
 # Classes dont le bord est tracé (traits fins, tirets pour les limites réglementaires) ; les autres surfaces sont
 # des aplats seuls (DEPARE : isobathes DEPCNT ; LNDARE : trait de côte COALNE).
 BORDS_TRACES = {"DRGARE", "RESARE", "DMPGRD", "ISTZNE", "TSEZNE", "TSSLPT", "ACHARE", "FAIRWY", "CTNARE", "LOKBSN",
@@ -137,7 +148,8 @@ def rendre(cellule: CelluleS57, plan: PlanCalcul, nom_zone: str = "") -> dict:
               "edition": cellule.edition, "date": cellule.date, "echelle": cellule.echelle, "usage": cellule.usage,
               "zone": nom_zone, "centre": {"lat": float(plan.lat0), "lon": float(plan.lon0)},
               "mentions": [], "avertissements": list(cellule.avertissements),
-              "surfaces": [], "contours": [], "lignes": [], "points": [], "sondes": []}
+              "surfaces": [], "contours": [], "lignes": [], "points": [], "sondes": [],
+              "lod": list(TOLERANCES_LOD), "scamin_sondes": 0}
     toutes = []
     for objet in cellule.objets:
         if objet.classe == "M_NPUB" and objet.attribut("INFORM"):
@@ -160,15 +172,18 @@ def rendre(cellule: CelluleS57, plan: PlanCalcul, nom_zone: str = "") -> dict:
             if objet.classe in BORDS_TRACES:
                 for anneau, masques in zip(anneaux, objet.anneaux_masques):
                     for morceau in _morceaux_visibles(anneau, masques, ferme=True):
-                        sortie["contours"].append({"c": objet.classe, "p": plat(morceau), "a": a})
+                        sortie["contours"].append({"c": objet.classe, "p": plat(morceau), "a": a,
+                                                   **_niveaux(morceau)})
         elif objet.primitive == 2 and objet.lignes:
             for ligne, masques in zip(objet.lignes, objet.lignes_masques):
                 points = projeter(ligne)
                 toutes.append(points)
                 for morceau in _morceaux_visibles(points, masques, ferme=False):
-                    sortie["lignes"].append({"c": objet.classe, "p": plat(morceau), "a": a})
+                    sortie["lignes"].append({"c": objet.classe, "p": plat(morceau), "a": a, **_niveaux(morceau)})
         elif objet.primitive == 1 and objet.points:
             if objet.classe == "SOUNDG":
+                if a.get("SCAMIN"):
+                    sortie["scamin_sondes"] = max(sortie["scamin_sondes"], int(float(a["SCAMIN"])))
                 points = np.asarray(objet.points, dtype=float)
                 plan_pts = projeter(points)
                 for (n, e), p in zip(plan_pts, points):
@@ -190,6 +205,46 @@ def rendre(cellule: CelluleS57, plan: PlanCalcul, nom_zone: str = "") -> dict:
         sortie["emprise"] = {"n_min": 0.0, "n_max": 0.0, "e_min": 0.0, "e_max": 0.0}
     _ordonner(sortie)
     return sortie
+
+
+def _niveaux(points: np.ndarray) -> dict:
+    """J11c : {"g": [polyligne plate simplifiée à chaque tolérance de TOLERANCES_LOD]} tant que la simplification
+    retire des sommets ; {} pour une polyligne déjà minimale."""
+    niveaux = []
+    precedente = len(points)
+    for tolerance in TOLERANCES_LOD:
+        if precedente <= 2:
+            break
+        simple = _douglas_peucker(points, tolerance)
+        if len(simple) >= precedente:
+            break
+        niveaux.append([_arrondi(v) for v in simple.ravel()])
+        precedente = len(simple)
+    return {"g": niveaux} if niveaux else {}
+
+
+def _douglas_peucker(points: np.ndarray, tolerance: float) -> np.ndarray:
+    """Polyligne (k, 2) simplifiée, extrémités gardées (une polyligne fermée le reste)."""
+    garder = np.zeros(len(points), dtype=bool)
+    garder[0] = garder[-1] = True
+    piles = [(0, len(points) - 1)]
+    while piles:
+        debut, fin = piles.pop()
+        if fin - debut < 2:
+            continue
+        a, b = points[debut], points[fin]
+        milieu = points[debut + 1:fin]
+        ab = b - a
+        longueur = float(np.hypot(*ab))
+        if longueur == 0.0:
+            ecarts = np.hypot(*(milieu - a).T)
+        else:
+            ecarts = np.abs(ab[0] * (milieu[:, 1] - a[1]) - ab[1] * (milieu[:, 0] - a[0])) / longueur
+        k = int(np.argmax(ecarts))
+        if ecarts[k] > tolerance:
+            garder[debut + 1 + k] = True
+            piles += [(debut, debut + 1 + k), (debut + 1 + k, fin)]
+    return points[garder]
 
 
 def _ordonner(sortie: dict) -> None:

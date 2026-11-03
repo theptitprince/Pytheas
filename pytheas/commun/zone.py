@@ -56,9 +56,18 @@ DECIMALES_MESSAGE = 2
 # J11 : message « zone » allégé d'une zone à paquet : tolérances successives (m) de simplification des terres
 # (Douglas-Peucker) jusqu'à ce que le message tienne dans une ligne du protocole, avec une marge pour le champ paquet.
 TOLERANCES_ALLEGEMENT = (5.0, 10.0, 20.0, 40.0, 80.0, 160.0)
+# J11c : polygones de terre de plus de SEUIL_BANDES côtés indexés par bandes de n (≈ COTES_PAR_BANDE côtés par bande).
+SEUIL_BANDES = 4000
+COTES_PAR_BANDE = 64
 TAILLE_MESSAGE_ALLEGE = 60000          # octets visés (TAILLE_MAX_LIGNE du protocole : 65 536)
 ROLE_AFFICHAGE = "affichage"           # carte/zone_affichage.json : message « zone » complet
 ROLE_CARTE_S57 = "carte_s57"           # carte/rendu_s57/<cellule>.json : carte S-57 du poste instructeur
+ROLE_DECOR3D = "decor3d"               # J11c : decor3d/index.json : décor 3D en tuiles
+ROLE_CARTE_TUILES = "carte_tuiles"     # J11c : carte/tuiles/index.json : carte des cabines en tuiles
+ROLES_PUBLIES = (ROLE_AFFICHAGE, ROLE_CARTE_S57, ROLE_DECOR3D, ROLE_CARTE_TUILES)
+# J11c : fichiers du paquet qui se demandent sans être publiés (tuiles listées par les index) : chemins sous ces
+# dossiers listés dans [[fichiers]] de l'empreinte (taille, SHA-256).
+PREFIXES_SECONDAIRES = ("decor3d/", "carte/tuiles/")
 
 
 @dataclass(frozen=True, eq=False)
@@ -72,6 +81,9 @@ class Terre:
     trous: tuple[np.ndarray, ...] = field(default=(), repr=False)   # J11 : bassins enclos, (k, 2) en (n, e)
     _boite: tuple[float, float, float, float] = field(init=False, repr=False)   # n_min, n_max, e_min, e_max
     _cotes: tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray] = field(init=False, repr=False)
+    # J11c : index des côtés par bandes de n (grands traits de côte : des centaines de milliers de côtés) ; None pour
+    # un petit polygone. Le test ne regarde que les côtés de la bande du point : mêmes côtés coupés, même résultat.
+    _bandes: tuple | None = field(init=False, repr=False, default=None)
 
     def __post_init__(self) -> None:
         points = np.array(self.points, dtype=float)
@@ -97,6 +109,22 @@ class Terre:
         object.__setattr__(self, "_boite", (float(points[:, 0].min()), float(points[:, 0].max()),
                                             float(points[:, 1].min()), float(points[:, 1].max())))
         object.__setattr__(self, "_cotes", (n1, e1, n2, e2))
+        if len(n1) > SEUIL_BANDES:
+            nombre = max(1, len(n1) // COTES_PAR_BANDE)
+            n_bas, n_haut = float(points[:, 0].min()), float(points[:, 0].max())
+            hauteur = max((n_haut - n_bas) / nombre, 1e-9)
+            debut = np.clip(((np.minimum(n1, n2) - n_bas) / hauteur).astype(int), 0, nombre - 1)
+            fin = np.clip(((np.maximum(n1, n2) - n_bas) / hauteur).astype(int), 0, nombre - 1)
+            bandes = [[] for _ in range(nombre)]
+            for k in np.nonzero(fin > debut)[0]:          # côtés sur plusieurs bandes (rares)
+                for b in range(int(debut[k]) + 1, int(fin[k]) + 1):
+                    bandes[b].append(int(k))
+            ordre = np.argsort(debut, kind="stable")
+            coupures = np.searchsorted(debut[ordre], np.arange(nombre + 1))
+            index = tuple(np.sort(np.concatenate((ordre[coupures[b]:coupures[b + 1]],
+                                                  np.array(bandes[b], dtype=int)))).astype(np.int64)
+                          for b in range(nombre))
+            object.__setattr__(self, "_bandes", (n_bas, hauteur, index))
 
     def contient(self, n: float, e: float) -> bool:
         """Point (n, e) dans le polygone, règle pair-impair."""
@@ -104,6 +132,10 @@ class Terre:
         if not (n_min <= n <= n_max and e_min <= e <= e_max):
             return False
         n1, e1, n2, e2 = self._cotes
+        if self._bandes is not None:
+            n_bas, hauteur, index = self._bandes
+            k = index[min(max(int((n - n_bas) / hauteur), 0), len(index) - 1)]
+            n1, e1, n2, e2 = n1[k], e1[k], n2[k], e2[k]
         coupes = (n1 > n) != (n2 > n)            # côtés qui traversent la droite de cote n (jamais horizontaux)
         if not coupes.any():
             return False
@@ -273,10 +305,15 @@ class Zone:
             if decor is not None:
                 message["decor"] = decor
             message["paquet"] = self.message_paquet()
-            if len(encoder_ligne(message)) <= TAILLE_MESSAGE_ALLEGE:
+            if _taille_ligne(message) <= TAILLE_MESSAGE_ALLEGE:
                 return message
         if decor is not None:                      # dernier recours : sans amers
             message["decor"] = {**decor, "amers": []}
+            # J11c : grande zone : puis sans les feux à terre (ceux des balises restent), la carte complète et les
+            # tuiles les donnent tous.
+            if _taille_ligne(message) > TAILLE_MESSAGE_ALLEGE:
+                message["decor"] = {**decor, "amers": [], "feux": [f for f in decor.get("feux", [])
+                                                                    if f.get("support") == "balise"]}
         return message
 
     def _entete_message(self) -> dict:
@@ -310,6 +347,14 @@ class Zone:
             **({} if self.decor is None else {"decor": self.decor}),
             **({} if self.maree == 0.0 else {"maree": self.maree}),
         }
+
+
+def _taille_ligne(message: dict) -> float:
+    """Longueur codée d'un message (octets) ; l'infini s'il dépasse la ligne du protocole (J11c : grandes zones)."""
+    try:
+        return len(encoder_ligne(message))
+    except ErreurProtocole:
+        return math.inf
 
 
 def _simplifier_anneau(points: np.ndarray, tolerance: float) -> np.ndarray:
@@ -466,14 +511,20 @@ def _paquet(chemin: Path, declare: bool) -> dict | None:
         raise ErreurBibliotheque(f"{fichier} : illisible ({panne})") from panne
     fichiers = []
     for publie in empreinte.get("publies", []):
-        if not isinstance(publie, dict) or publie.get("role") not in (ROLE_AFFICHAGE, ROLE_CARTE_S57):
+        if not isinstance(publie, dict) or publie.get("role") not in ROLES_PUBLIES:
             continue
         if not (dossier / str(publie.get("chemin", ""))).is_file():
             continue
         fichiers.append({cle: publie[cle] for cle in ("chemin", "role", "taille", "sha256", "titre", "echelle")
                          if cle in publie})
+    # J11c : fichiers secondaires (tuiles du décor 3D et de la carte), demandables par le message « fichier ».
+    secondaires = {}
+    for f in empreinte.get("fichiers", []):
+        chemin = str(f.get("chemin", "")) if isinstance(f, dict) else ""
+        if chemin.startswith(PREFIXES_SECONDAIRES) and ".." not in chemin.split("/"):
+            secondaires[chemin] = {"chemin": chemin, "taille": int(f.get("taille", 0)), "sha256": str(f.get("sha256", ""))}
     return {"dossier": dossier, "empreinte": str(empreinte.get("empreinte", "")), "fichiers": fichiers,
-            "allege": declare}
+            "allege": declare, "secondaires": secondaires}
 
 
 def _bathymetrie_grille(chemin: Path, paquet: dict, emprise: dict) -> BathymetrieGrille:
@@ -481,8 +532,11 @@ def _bathymetrie_grille(chemin: Path, paquet: dict, emprise: dict) -> Bathymetri
     fichier = dossier_paquet(chemin) / paquet["bathymetrie"]
     try:
         with np.load(fichier) as tableaux:
-            cotes = np.array(tableaux["cotes"], dtype=float)
+            cotes = np.array(tableaux["cotes"])       # float32 de l'atelier, gardé tel quel (J11c, mémoire)
             n0, e0, pas = float(tableaux["n0"]), float(tableaux["e0"]), float(tableaux["pas"])
+            # J11c : secteurs de zéro hydrographique (cotes au ZH local, écarts au ZH de référence de la zone).
+            secteurs = np.array(tableaux["secteurs"]) if "secteurs" in tableaux.files else None
+            ecarts = tuple(float(x) for x in tableaux["ecarts_zh"]) if "ecarts_zh" in tableaux.files else ()
     except FileNotFoundError:
         raise ErreurBibliotheque(f"grille de cotes absente ({fichier}) : le paquet de la zone est à reconstruire "
                                  f"(python -m pytheas.outils.construire_zone)") from None
@@ -490,7 +544,7 @@ def _bathymetrie_grille(chemin: Path, paquet: dict, emprise: dict) -> Bathymetri
         raise ErreurBibliotheque(f"{fichier} : grille de cotes illisible ({panne})") from panne
     return BathymetrieGrille(cotes, n0, e0, pas, float(emprise["n_min"]), float(emprise["n_max"]),
                              float(emprise["e_min"]), float(emprise["e_max"]), float(paquet["pas_grille_message"]),
-                             tuple(paquet["isobathes"]))
+                             tuple(paquet["isobathes"]), secteurs=secteurs, ecarts_zh=ecarts)
 
 
 def _ouvrage(ouvrage: dict, plan: PlanCalcul) -> Ouvrage:

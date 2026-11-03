@@ -3,7 +3,8 @@
 # 0.20.0 (J11b). D'après la description publique du moniteur du transpondeur de classe A FA-170 (notice OME-44900-G :
 # § 1.1 touches, § 1.4 écran, § 1.6 données de voyage, § 1.7 et annexe 2 alertes, § 1.8 écrans ; résumé dans
 # docs/recherches/appareils_reels_references.md § 1), redessiné, sans logo ni marque d'homologation :
-# - façade : écran couleur à gauche, sept touches à droite (BRILL, DISP, MENU/ESC, NAV STATUS, ENT/ACK, croix, POWER) ;
+# - façade (0.21.0, d'après la photo d'ETDEL) : écran couleur en haut, touches en deux rangées dessous (BRILL, DISP,
+#   MENU/ESC ; POWER, NAV STATUS, ENT/ACK), grille du haut-parleur, pavé rond à quatre flèches à droite ;
 # - écran : barre d'état en haut (indicateur tournant de l'appareil vivant, CLASS A, TX/RX, alerte, MMSI propre),
 #   écran courant au centre, bandeau des touches utiles en bas ;
 # - boucle DISP : traceur nord en haut (portées 0,125 à 24 NM, cibles en triangles creux, cible choisie encadrée,
@@ -108,11 +109,11 @@ var _demande := {}                         # ordre envoyé pas encore publié : 
 
 
 func taille_facade() -> Vector2:
-	return Vector2(540.0, 330.0)            # ESTIME : proportions du moniteur (écran 4:3 et colonne de touches)
+	return Vector2(520.0, 600.0)            # ESTIME : proportions relevées sur la photo d'ETDEL (0.21.0)
 
 
 func rect_ecran() -> Rect2:
-	return Rect2(22.0, 24.0, 352.0, 264.0)
+	return Rect2(60.0, 60.0, 400.0, 276.0)
 
 
 func reglages_defaut() -> Dictionary:
@@ -134,7 +135,7 @@ func palette() -> Dictionary:
 					"cible": Color("b0602a"), "choix": Color("e09040")}
 	return {"fond": Color("eef2f5"), "texte": Color("1e2a36"), "fort": Color("000000"), "faible": Color("7a8896"),
 			"accent": Color("1560a8"), "alarme": Color("d01c10"), "grille": Color("b8c4ce"),
-			"propre": Color("000000"), "barre": Color("1a3a5e"), "cible": Color("0a7a20"), "choix": Color("c06000")}
+			"propre": Color("000000"), "barre": Color("1c1c1c"), "cible": Color("0a7a20"), "choix": Color("c06000")}
 
 
 ## Écran de jour (fond clair) : la luminosité le pâlit au lieu de l'assombrir.
@@ -711,29 +712,40 @@ func _libelle_statut(s: int) -> String:
 # --- Dessin : façade -------------------------------------------------------------------------------------------------
 
 func dessiner_facade(taille: Vector2) -> void:
-	boitier(Rect2(Vector2.ZERO, taille), Color("26292d"), 14.0)
-	draw_rect(rect_ecran().grow(6.0), Color("0e1012"))
-	var gris := {"couleur": Color("474c52")}
-	var x := 394.0
-	var l := 124.0
-	touche(Rect2(x, 24.0, l, 28.0), "BRILL", touche_brill, gris)
-	touche(Rect2(x, 60.0, l, 28.0), "DISP", touche_disp, gris)
-	var menu_options := gris.duplicate()
+	boitier(Rect2(Vector2.ZERO, taille), Color("3a3d41"), 44.0, Color(1, 1, 1, 0.07))
+	draw_rect(Rect2(50.0, 50.0, 420.0, 296.0), Color("1b1c1e"))      # cadre de l'écran
+	draw_rect(Rect2(205.0, 24.0, 110.0, 16.0), Color("303236"))      # plaque (sans logo)
+	var gris := {"couleur": Color("2a2c2f"), "taille": 13.0, "forme": "ronde"}
+	var petit := gris.merged({"taille": 11.0}, true)
+	touche(Rect2(31.0, 392.0, 78.0, 56.0), "BRILL", touche_brill, gris)
+	touche(Rect2(133.0, 392.0, 78.0, 56.0), "DISP", touche_disp, gris)
+	var menu_options := petit.duplicate()
 	menu_options["long"] = touche_menu_long
-	touche(Rect2(x, 96.0, l, 28.0), "MENU\nESC", touche_menu, menu_options)
-	touche(Rect2(x, 132.0, l, 28.0), "NAV STATUS", touche_nav_status, gris)
-	# Croix directionnelle.
-	var c := Vector2(456.0, 212.0)
-	draw_circle(c, 46.0, Color("1d2023"))
-	touche(Rect2(c.x - 17.0, c.y - 43.0, 34.0, 28.0), "@haut", touche_haut, gris)
-	touche(Rect2(c.x - 17.0, c.y + 15.0, 34.0, 28.0), "@bas", touche_bas, gris)
-	touche(Rect2(c.x - 45.0, c.y - 14.0, 28.0, 28.0), "@gauche", touche_gauche, gris)
-	touche(Rect2(c.x + 17.0, c.y - 14.0, 28.0, 28.0), "@droite", touche_droite, gris)
-	draw_circle(c, 9.0, Color("33373c"))
-	touche(Rect2(x, 266.0, l, 28.0), "ENT\nACK", touche_ent,
-			{"couleur": Color("3d5470") if eclairage != NUIT else Color("474c52")})
-	touche(Rect2(22.0, 298.0, 58.0, 22.0), "@marche", basculer_marche,
-			{"couleur": Color("474c52"), "voyant": Color("40c060") if en_marche() else Color("203020")})
+	touche(Rect2(223.0, 395.0, 78.0, 56.0), "MENU
+ESC", touche_menu, menu_options)
+	touche(Rect2(37.0, 467.0, 56.0, 56.0), "@marche", basculer_marche,
+			{"couleur": Color("2a2c2f"), "forme": "ronde", "voyant": Color("40c060") if en_marche() else Color("203020")})
+	touche(Rect2(121.0, 467.0, 78.0, 56.0), "NAV
+STATUS", touche_nav_status, petit)
+	touche(Rect2(223.0, 467.0, 78.0, 56.0), "ENT
+ACK", touche_ent, petit)
+	# Grille du haut-parleur.
+	for ligne in 5:
+		for colonne in 5:
+			var point := Vector2(321.0 + colonne * 8.0, 441.0 + ligne * 8.0)
+			if point.distance_to(Vector2(337.0, 457.0)) <= 18.0:
+				draw_circle(point, 2.2, Color("1e1f22"))
+	# Pavé rond à quatre flèches.
+	var c := Vector2(435.0, 457.0)
+	draw_circle(c, 76.0, Color("1e1f22"))
+	draw_circle(c, 70.0, Color("2a2c2f"))
+	var pave := {"couleur": Color("2a2c2f")}
+	touche(Rect2(c.x - 20.0, c.y - 64.0, 40.0, 36.0), "@haut", touche_haut, pave)
+	touche(Rect2(c.x - 20.0, c.y + 28.0, 40.0, 36.0), "@bas", touche_bas, pave)
+	touche(Rect2(c.x - 64.0, c.y - 20.0, 36.0, 40.0), "@gauche", touche_gauche, pave)
+	touche(Rect2(c.x + 28.0, c.y - 20.0, 36.0, 40.0), "@droite", touche_droite, pave)
+	texte(Vector2(40.0, 566.0), "AIS", 13.0, Color("c8ccd0"), -1, police_facade())
+	texte(Vector2(78.0, 566.0), "FA-170", 15.0, Color("c8ccd0"), -1, police_facade())
 
 
 # --- Dessin : écran ----------------------------------------------------------------------------------------------------
@@ -767,9 +779,11 @@ func dessiner_ecran(zone: Rect2) -> void:
 		_fenetre_luminosite(zone)
 
 
+## Barre d'état claire (sur le fond de l'écran, comme l'appareil réel), filet dessous.
 func _barre_etat(barre: Rect2) -> void:
-	draw_rect(barre, couleur("barre"))
-	var clair := Color("e6eef5") if eclairage != NUIT else couleur("fort")
+	draw_rect(barre, couleur("fond"))
+	draw_line(Vector2(barre.position.x, barre.end.y), barre.end, couleur("fort"), 1.0)
+	var clair := couleur("fort")
 	var y := barre.position.y + 11.0
 	# Indicateur tournant : l'appareil est vivant.
 	var c := barre.position + Vector2(8.0, H_BARRE * 0.5)
@@ -777,9 +791,9 @@ func _barre_etat(barre: Rect2) -> void:
 	draw_line(c - Vector2.from_angle(a) * 4.5, c + Vector2.from_angle(a) * 4.5, clair, 1.5)
 	texte(Vector2(barre.position.x + 17.0, y), "CLASS A", 8.0, clair)
 	var tx := emission()
-	texte(Vector2(barre.position.x + 64.0, y), "TX", 8.0, Color("40d060") if tx and eclairage != NUIT else
+	texte(Vector2(barre.position.x + 64.0, y), "TX", 8.0, Color("1a9a3a") if tx and eclairage != NUIT else
 			(couleur("fort") if tx else couleur("faible")))
-	texte(Vector2(barre.position.x + 80.0, y), "RX", 8.0, Color("40d060") if eclairage != NUIT else couleur("fort"))
+	texte(Vector2(barre.position.x + 80.0, y), "RX", 8.0, Color("1a9a3a") if eclairage != NUIT else couleur("fort"))
 	if alarme_active():
 		var r := Rect2(barre.position.x + 100.0, barre.position.y + 2.0, 22.0, H_BARRE - 4.0)
 		if not alarme_a_acquitter() or clignote():
@@ -901,7 +915,9 @@ func _symbole_navire(c: Vector2, cap: float, r: float, couleur_: Color, plein: b
 
 func _fiche_rapide(info: Rect2) -> void:
 	var c := _cible(choisie)
-	var y := info.position.y + 9.0
+	draw_rect(info, couleur("grille"), false, 1.0)       # cadre de la fiche (comme l'appareil réel)
+	var pas := clampf(info.size.y / 12.0, 12.0, 22.0)   # 11 lignes dans la hauteur de l'écran
+	var y := info.position.y + pas * 0.85
 	var faible := couleur("faible")
 	var fort := couleur("fort")
 	if c.is_empty():
@@ -914,9 +930,9 @@ func _fiche_rapide(info: Rect2) -> void:
 			["COG", texte_angle(_nombre(d, "cog"))], ["RNG", texte_nm(c["dist"])], ["BRG", texte_angle(c["rlv"])],
 			["CPA", texte_nm(c["cpa"])], ["TCPA", texte_tcpa(c["tcpa"])]]
 	for ligne: Array in lignes:
-		texte(Vector2(info.position.x + 2.0, y), str(ligne[0]), 7.5, faible)
-		texte(Vector2(info.end.x - 2.0, y), str(ligne[1]), 8.0, fort, 1)
-		y += 18.5
+		texte(Vector2(info.position.x + 3.0, y), str(ligne[0]), pas * 0.48, faible)
+		texte(Vector2(info.end.x - 3.0, y), str(ligne[1]), pas * 0.6, fort, 1)
+		y += pas
 	if bool(c["dangereuse"]):
 		texte(Vector2(info.position.x + 2.0, y), "DANGER", 9.0, couleur("alarme"))
 	elif bool(c["perdue"]):

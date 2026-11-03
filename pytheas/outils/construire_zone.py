@@ -53,14 +53,15 @@ from pytheas.commun.bibliotheque import chemin_zone, dossier_paquet, lire_zone
 from pytheas.commun.chemins import DOSSIER_CARTES, DOSSIER_TELECHARGEMENTS
 from pytheas.commun.geo import PlanCalcul
 from pytheas.commun.zone import ROLE_AFFICHAGE, ROLE_CARTE_S57, charger_zone
-from pytheas.outils import carte_s57, rendu_s57
+from pytheas.outils import carte_s57, fonds_zone, rendu_s57
 from pytheas.outils.lecteur_s57 import chercher_cellules
 from pytheas.outils.mnt import grille_plan, lire_fenetre
 from pytheas.outils.osm_extrait import ConstructeurOSM, dans_anneau, lire_overpass
 from pytheas.outils.triangulation import trianguler
 
 VERSION_ATELIER = 1
-PARTIES = ("physique", "carte")
+PARTIES = ("physique", "carte", "decor")
+ROLE_DECOR3D = "decor3d"         # J11c : decor3d/index.json (décor 3D en tuiles, pytheas.outils.decor3d_zone)
 FICHIER_ELEMENTS = "physique/elements.json"
 FICHIER_BATHYMETRIE = "physique/bathymetrie.npz"
 FICHIER_AFFICHAGE = "carte/zone_affichage.json"
@@ -150,24 +151,44 @@ def construire_physique(brut: dict, paquet: Path, donnees: Path, journal) -> lis
     verticale = brut.get("verticale", {})
     verifier_verticale(verticale, ram)
     ecart = float(verticale.get("pbma", ram.get("PBMA", 0.0)))
-    # Fonds : fenêtre du MNT couvrant l'emprise, rééchantillonnée dans le plan.
-    dossier_mnt, source_mnt = lire_source(donnees, atelier["mnt"])
-    fichier_mnt = verifier_fichier(dossier_mnt, source_mnt["grille"], source_mnt["sha256_grille"], atelier["mnt"])
-    coins_n = np.array([emprise["n_min"], emprise["n_min"], emprise["n_max"], emprise["n_max"]], dtype=float)
-    coins_e = np.array([emprise["e_min"], emprise["e_max"], emprise["e_min"], emprise["e_max"]], dtype=float)
-    lat, lon = plan.vers_wgs84(coins_n, coins_e)
-    journal(f"MNT : lecture de la fenêtre {lat.min():.4f}–{lat.max():.4f} N, {lon.min():.4f}–{lon.max():.4f} E")
-    mnt = lire_fenetre(fichier_mnt, lat.min() - MARGE_MNT_DEGRES, lon.min() - MARGE_MNT_DEGRES,
-                       lat.max() + MARGE_MNT_DEGRES, lon.max() + MARGE_MNT_DEGRES)
     pas = float(atelier.get("pas_grille_m", 20.0))
-    cotes, n0, e0, remplies = grille_plan(mnt, plan, emprise, pas, ecart)
     (paquet / "physique").mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(paquet / FICHIER_BATHYMETRIE, cotes=cotes.astype(np.float32), n0=np.float64(n0),
-                        e0=np.float64(e0), pas=np.float64(pas))
+    lignes_fonds: list[str] = []
+    terre_seulement = None
+    secteurs = None
+    ecarts_zh: list[float] = []
+    if "fonds" in atelier:
+        # J11c : plusieurs MNT par priorité, plusieurs zéros hydrographiques (pytheas.outils.fonds_zone) ; les
+        # secteurs pris dans les RAM (ram = true, défaut) y sont vérifiés comme [verticale].
+        fichier_ram = verifier_fichier(dossier_ram, source_ram["tableau"], source_ram["sha256_tableau"], atelier["ram"])
+        for secteur in verticale.get("secteurs", []):
+            if secteur.get("ram", True):
+                verifier_verticale({k: secteur[k] for k in ("zh_ign69", "pbma") if k in secteur},
+                                   lire_ram(fichier_ram, str(secteur["site"])))
+        try:
+            resultat_fonds = fonds_zone.construire_fonds(brut, plan, donnees, journal)
+        except fonds_zone.ErreurFonds as panne:
+            raise ErreurAtelier(str(panne)) from panne
+        cotes, n0, e0, remplies = resultat_fonds.cotes, resultat_fonds.n0, resultat_fonds.e0, resultat_fonds.remplies
+        secteurs, ecarts_zh = resultat_fonds.secteurs, resultat_fonds.ecarts_zh
+        lignes_fonds = resultat_fonds.lignes_rapport
+        terre_seulement = resultat_fonds.terre_seulement
+        source_mnt = {"titre": " ; ".join(f"{nom} ({s['reference']})" for nom, s in resultat_fonds.sources.items())}
+    else:
+        # Fonds : fenêtre du MNT couvrant l'emprise, rééchantillonnée dans le plan.
+        dossier_mnt, source_mnt = lire_source(donnees, atelier["mnt"])
+        fichier_mnt = verifier_fichier(dossier_mnt, source_mnt["grille"], source_mnt["sha256_grille"], atelier["mnt"])
+        coins_n = np.array([emprise["n_min"], emprise["n_min"], emprise["n_max"], emprise["n_max"]], dtype=float)
+        coins_e = np.array([emprise["e_min"], emprise["e_max"], emprise["e_min"], emprise["e_max"]], dtype=float)
+        lat, lon = plan.vers_wgs84(coins_n, coins_e)
+        journal(f"MNT : lecture de la fenêtre {lat.min():.4f}–{lat.max():.4f} N, {lon.min():.4f}–{lon.max():.4f} E")
+        mnt = lire_fenetre(fichier_mnt, lat.min() - MARGE_MNT_DEGRES, lon.min() - MARGE_MNT_DEGRES,
+                           lat.max() + MARGE_MNT_DEGRES, lon.max() + MARGE_MNT_DEGRES)
+        cotes, n0, e0, remplies = grille_plan(mnt, plan, emprise, pas, ecart)
+    _ecrire_fonds(paquet, cotes, n0, e0, pas, secteurs, ecarts_zh)
     journal(f"Fonds : grille {cotes.shape[0]} × {cotes.shape[1]} au pas de {pas:g} m, cotes de {cotes.min():.1f} à "
             f"{cotes.max():.1f} m (ZH), {remplies} case(s) sans donnée remplie(s)")
-    fonds = BathymetrieGrille(cotes.astype(np.float32).astype(float), n0, e0, pas, float(emprise["n_min"]),
-                              float(emprise["n_max"]), float(emprise["e_min"]), float(emprise["e_max"]), 300.0, ())
+    fonds = _fonds(cotes, n0, e0, pas, emprise, secteurs, ecarts_zh)
 
     def altitude_terrain(lat_p: float, lon_p: float) -> float | None:
         n, e = plan.vers_plan(lat_p, lon_p)
@@ -184,12 +205,34 @@ def construire_physique(brut: dict, paquet: Path, donnees: Path, journal) -> lis
     extrait = lire_overpass(fichier_osm)
     journal(f"OSM : {len(extrait.noeuds)} nœuds, {len(extrait.chemins)} chemins, {len(extrait.relations)} relations "
             f"(données du {extrait.date})")
+    corrigees = 0
+    if terre_seulement is not None and terre_seulement.any():
+        # J11c : plans d'eau de la carte (bassins, fleuve) sans levé : la source d'altitudes du sol y donne la surface
+        # de l'eau ; cote ESTIME de [atelier] (cote_eau_sans_leve_m).
+        construit = ConstructeurOSM(extrait, plan, emprise, atelier, lambda _a, _b: None)
+        terres_osm = construit.terres()
+        anneaux = []
+        for terre in terres_osm:
+            anneaux.append(_plan_anneau(plan, terre["points"])[:, ::-1])
+            anneaux += [_plan_anneau(plan, trou)[:, ::-1] for trou in terre.get("trous", [])]
+        if anneaux:
+            terre_grille = fonds_zone.masque_terre(anneaux, n0, e0, pas, cotes.shape[0], cotes.shape[1])
+            corrigees = fonds_zone.corriger_eau_sans_leve(cotes, terre_seulement, terre_grille,
+                                                          float(atelier.get("cote_eau_sans_leve_m", 3.0)))
+            texte = (f"Plans d'eau sans levé (bassins, fleuve ; altitudes du sol seulement) : {corrigees} case(s) "
+                     f"portée(s) à {float(atelier.get('cote_eau_sans_leve_m', 3.0)):g} m sous le ZH (ESTIME)")
+            journal(texte)
+            lignes_fonds.append(texte)
     dragues = _appliquer_dragages(atelier.get("dragages", []), extrait, plan, cotes, n0, e0, pas, journal)
-    if dragues:
-        np.savez_compressed(paquet / FICHIER_BATHYMETRIE, cotes=cotes.astype(np.float32), n0=np.float64(n0),
-                            e0=np.float64(e0), pas=np.float64(pas))
-        fonds = BathymetrieGrille(cotes.astype(np.float32).astype(float), n0, e0, pas, float(emprise["n_min"]),
-                                  float(emprise["n_max"]), float(emprise["e_min"]), float(emprise["e_max"]), 300.0, ())
+    if atelier.get("chenaux_fleuve"):
+        try:
+            lignes_fonds += fonds_zone.appliquer_chenaux_fleuve(atelier["chenaux_fleuve"], extrait, plan, cotes, n0,
+                                                                e0, pas, journal)
+        except fonds_zone.ErreurFonds as panne:
+            raise ErreurAtelier(str(panne)) from panne
+    if dragues or atelier.get("chenaux_fleuve") or corrigees:
+        _ecrire_fonds(paquet, cotes, n0, e0, pas, secteurs, ecarts_zh)
+        fonds = _fonds(cotes, n0, e0, pas, emprise, secteurs, ecarts_zh)
     constructeur = ConstructeurOSM(extrait, plan, emprise, atelier, altitude_terrain)
     elements, rapport = constructeur.construire()
     elements["carte"]["surfaces"] += dragues
@@ -207,13 +250,30 @@ def construire_physique(brut: dict, paquet: Path, donnees: Path, journal) -> lis
     lignes += [f"  {sorte} : {nombre}" for sorte, nombre in sorted(rapport.comptes.items())]
     lignes += ["", "Valeurs ESTIME employées (absentes de l'extrait ; paramètres de [atelier]) :"]
     lignes += [f"  {sorte} : {nombre}" for sorte, nombre in sorted(rapport.estimes.items())] or ["  aucune"]
-    lignes += ["", f"Fonds : {remplies} case(s) du MNT sans donnée, remplies par leurs voisines", "",
-               "Ce qui manque ou n'est pas utilisable dans l'extrait :"]
+    lignes += ["", f"Fonds : {remplies} case(s) du MNT sans donnée, remplies par leurs voisines"]
+    lignes += lignes_fonds
+    lignes += ["", "Ce qui manque ou n'est pas utilisable dans l'extrait :"]
     lignes += [f"  - {texte}" for texte in rapport.manques] or ["  rien"]
     (paquet / "rapport.txt").write_text("\n".join(lignes) + "\n", encoding="utf-8", newline="\n")
     for ligne in lignes[3:]:
         journal(ligne)
     return lignes
+
+
+def _ecrire_fonds(paquet: Path, cotes: np.ndarray, n0: float, e0: float, pas: float, secteurs, ecarts_zh) -> None:
+    """Grille des fonds du paquet (float32) ; J11c : secteurs de zéro hydrographique et écarts au ZH de référence."""
+    tableaux = {"cotes": cotes.astype(np.float32), "n0": np.float64(n0), "e0": np.float64(e0), "pas": np.float64(pas)}
+    if secteurs is not None:
+        tableaux["secteurs"] = secteurs.astype(np.uint8)
+        tableaux["ecarts_zh"] = np.asarray(ecarts_zh, dtype=np.float64)
+    np.savez_compressed(paquet / FICHIER_BATHYMETRIE, **tableaux)
+
+
+def _fonds(cotes: np.ndarray, n0: float, e0: float, pas: float, emprise: dict, secteurs,
+           ecarts_zh) -> BathymetrieGrille:
+    return BathymetrieGrille(cotes.astype(np.float32), n0, e0, pas, float(emprise["n_min"]), float(emprise["n_max"]),
+                             float(emprise["e_min"]), float(emprise["e_max"]), 300.0, (), secteurs=secteurs,
+                             ecarts_zh=tuple(ecarts_zh))
 
 
 def _appliquer_dragages(dragages: list, extrait, plan: PlanCalcul, cotes: np.ndarray, n0: float, e0: float, pas: float,
@@ -299,21 +359,22 @@ def construire_carte(chemin: Path, brut: dict, paquet: Path, date: str, cartes: 
     """Cellule S-57, rendus S-57 et carte complète des postes ; rend les fichiers publiés aux postes."""
     zone = charger_zone(chemin)
     donnees = lire_zone(chemin)
-    cellule = carte_s57.construire(zone, date, donnees)
-    dossier_enc = paquet / "ecdis" / "ENC_ROOT"
-    dossier_enc.mkdir(parents=True, exist_ok=True)
-    fichier_cellule = dossier_enc / f"{cellule.nom}.000"
-    fichier_cellule.write_bytes(carte_s57.encoder(cellule))
-    journal(f"Cellule S-57 : {fichier_cellule} ({fichier_cellule.stat().st_size} octets, {len(cellule.objets)} objets)")
+    # J11c : plusieurs cellules ([[carte.cellules]] de zone.toml : côtière, approches, ports), une seule sinon.
+    definitions = carte_s57.definitions_zone(chemin)
+    ecrites = carte_s57.ecrire_cellules(zone, paquet / "ecdis", date, definitions, donnees)
+    for fichier_cellule, cellule in ecrites:
+        journal(f"Cellule S-57 : {fichier_cellule} ({fichier_cellule.stat().st_size} octets, {len(cellule.objets)} "
+                f"objets)")
+    noms_cellules = {f.name for f, _ in ecrites}
     dossier_rendus = paquet / DOSSIER_RENDUS
     if dossier_rendus.is_dir():
         for ancien in dossier_rendus.glob("*.json"):
             ancien.unlink()
     publies = []
     emprise = {"n_min": zone.n_min, "n_max": zone.n_max, "e_min": zone.e_min, "e_max": zone.e_max}
-    a_convertir = [fichier_cellule]
+    a_convertir = [f for f, _ in ecrites]
     if cartes is not None:
-        externes = [c for c in chercher_cellules(cartes) if c.name != fichier_cellule.name]
+        externes = [c for c in chercher_cellules(cartes) if c.name not in noms_cellules]
         a_convertir += externes
         if externes:
             journal(f"Dossier de cartes {cartes} : {len(externes)} cellule(s) ENC")
@@ -334,14 +395,25 @@ def construire_carte(chemin: Path, brut: dict, paquet: Path, date: str, cartes: 
         journal(f"Rendu S-57 : {relatif} ({resume['objets']} objets)")
     if "atelier" in brut:
         message = zone.message_zone(complet=True)
-        if zone.bathymetrie is not None:
-            message["bathymetrie"] = zone.bathymetrie.message(float(brut["atelier"].get("pas_grille_affichage_m", 60.0)))
-        for terre in message["terres"]:             # dessus de chaque terre (trous compris), triangulé ici
-            anneaux = [[(p[1], p[0]) for p in terre["points"]]] + [[(p[1], p[0]) for p in t]
-                                                                   for t in terre.get("trous", [])]
-            _, triangles = trianguler(anneaux)
-            if triangles:
-                terre["triangles"] = triangles
+        if brut.get("carte", {}).get("tuiles"):
+            # J11c : grande zone : détail en tuiles (carte/tuiles/, rôle carte_tuiles), vue d'ensemble allégée.
+            from pytheas.outils import carte_tuiles
+            dossier_tuiles = paquet / "carte" / "tuiles"
+            if dossier_tuiles.is_dir():
+                for ancien in dossier_tuiles.glob("*.json"):
+                    ancien.unlink()
+            publies += carte_tuiles.construire(zone, brut, paquet, journal)
+            message = carte_tuiles.allegement_affichage(message, zone, brut)
+        else:
+            if zone.bathymetrie is not None:
+                message["bathymetrie"] = zone.bathymetrie.message(
+                    float(brut["atelier"].get("pas_grille_affichage_m", 60.0)))
+            for terre in message["terres"]:             # dessus de chaque terre (trous compris), triangulé ici
+                anneaux = [[(p[1], p[0]) for p in terre["points"]]] + [[(p[1], p[0]) for p in t]
+                                                                       for t in terre.get("trous", [])]
+                _, triangles = trianguler(anneaux)
+                if triangles:
+                    terre["triangles"] = triangles
         (paquet / "carte").mkdir(parents=True, exist_ok=True)
         (paquet / FICHIER_AFFICHAGE).write_text(json.dumps(message, ensure_ascii=False, separators=(",", ":")),
                                                 encoding="utf-8", newline="\n")
@@ -349,6 +421,21 @@ def construire_carte(chemin: Path, brut: dict, paquet: Path, date: str, cartes: 
         journal(f"Carte des postes et décor 3D : {FICHIER_AFFICHAGE} "
                 f"({(paquet / FICHIER_AFFICHAGE).stat().st_size} octets)")
     return publies
+
+
+def _signature_msfs() -> list:
+    """J11c : noms, tailles et dates des scènes MSFS déposées par ETDEL (modeles_tiers/decor_msfs/) : un dépôt
+    nouveau fait reconstruire la partie décor."""
+    dossier = Path(__file__).resolve().parents[2] / "modeles_tiers" / "decor_msfs"
+    if not dossier.is_dir():
+        return []
+    signature = []
+    for chemin in sorted(dossier.iterdir()):
+        if chemin.name.startswith((".", "_")):
+            continue
+        etat = chemin.stat()
+        signature.append([chemin.name, etat.st_size if chemin.is_file() else 0, int(etat.st_mtime)])
+    return signature
 
 
 # --- Empreinte ----------------------------------------------------------------------------------------------------
@@ -411,16 +498,22 @@ def construire(nom_ou_chemin: str | Path, parties: list[str] | None = None, date
     reelle = "atelier" in brut
     if reelle:
         atelier = brut["atelier"]
-        for cle in ("osm", "mnt", "ram"):
-            if cle not in atelier:
+        noms_sources = [(cle, atelier.get(cle)) for cle in ("osm", "ram")]
+        if "fonds" in atelier:
+            noms_sources += [(f"fonds_{d['source']}", d["source"]) for d in atelier["fonds"]]
+        else:
+            noms_sources.append(("mnt", atelier.get("mnt")))
+        for cle, nom_source in noms_sources:
+            if nom_source is None:
                 raise ErreurAtelier(f"{chemin} : [atelier] {cle} absent")
-            _, source = lire_source(donnees, atelier[cle])
+            _, source = lire_source(donnees, nom_source)
             sources[cle] = {"titre": source.get("titre", ""), "lien": source.get("lien", ""),
                             "licence": source.get("licence", ""),
                             "date_telechargement": source.get("date_telechargement", ""),
                             "sha256": ",".join(f["sha256"] for f in source.get("fichiers", []))}
+        sources_cle = sources if "fonds" in atelier else {k: sources[k] for k in ("osm", "mnt", "ram")}
         cle_physique = _cle(VERSION_ATELIER, pytheas.__version__,
-                            {k: brut.get(k) for k in ("centre", "emprise", "atelier", "verticale")}, sources)
+                            {k: brut.get(k) for k in ("centre", "emprise", "atelier", "verticale")}, sources_cle)
         if forcer or (parties is not None and "physique" in parties) or (
                 parties is None and (anciennes.get("physique") != cle_physique
                                      or not (paquet / FICHIER_ELEMENTS).is_file()
@@ -438,8 +531,12 @@ def construire(nom_ou_chemin: str | Path, parties: list[str] | None = None, date
     for relatif in (FICHIER_ELEMENTS, FICHIER_BATHYMETRIE):
         if (paquet / relatif).is_file():
             entrees_carte.append(sha256_fichier(paquet / relatif))
+    entrees_carte.append(json.dumps(brut.get("carte", {}), sort_keys=True, ensure_ascii=False))
     cle_carte = _cle(VERSION_ATELIER, pytheas.__version__, entrees_carte, enc_externes)
-    publies = precedente.get("publies", [])
+    publies_precedents = precedente.get("publies", [])
+    publies = [p for p in publies_precedents if p.get("role") != ROLE_DECOR3D]
+    publies_decor = [{k: v for k, v in p.items() if k not in ("taille", "sha256")}
+                     for p in publies_precedents if p.get("role") == ROLE_DECOR3D]
     fichiers_carte = [p["chemin"] for p in publies]
     if forcer or (parties is not None and "carte" in parties) or (
             parties is None and (anciennes.get("carte") != cle_carte or not fichiers_carte
@@ -461,6 +558,27 @@ def construire(nom_ou_chemin: str | Path, parties: list[str] | None = None, date
         publies = [{k: v for k, v in p.items() if k not in ("taille", "sha256")} for p in publies]
         journal(f"Zone {nom} : partie carte à jour")
     cles["carte"] = cle_carte
+    if reelle and "decor" in brut:
+        cle_decor = _cle(VERSION_ATELIER, pytheas.__version__, {k: brut.get(k) for k in ("centre", "emprise", "decor",
+                                                                                       "verticale")},
+                         sha256_fichier(paquet / FICHIER_ELEMENTS) if (paquet / FICHIER_ELEMENTS).is_file() else "",
+                         _signature_msfs())
+        fichiers_decor = [p["chemin"] for p in publies_decor]
+        if forcer or (parties is not None and "decor" in parties) or (
+                parties is None and (anciennes.get("decor") != cle_decor or not fichiers_decor
+                                     or not all((paquet / f).is_file() for f in fichiers_decor))):
+            journal(f"Zone {nom} : partie décor 3D")
+            from pytheas.outils import decor3d_zone
+            publies_decor = [{k: v for k, v in p.items() if k not in ("taille", "sha256")}
+                             for p in decor3d_zone.construire(brut, chemin, paquet, donnees, journal)]
+            resultat.parties_construites.append("decor")
+        else:
+            journal(f"Zone {nom} : partie décor 3D " + ("à jour" if anciennes.get("decor") == cle_decor else
+                                                         "à refaire (non demandée : --parties decor)"))
+        # Clé gardée seulement si la partie est faite (une partie sautée par --parties reste à refaire).
+        cles["decor"] = cle_decor if ("decor" in resultat.parties_construites
+                                      or anciennes.get("decor") == cle_decor) else anciennes.get("decor", "")
+    publies = publies + publies_decor
     globale = ecrire_empreinte(paquet, nom, cles, sources, publies, datetime.datetime.now().isoformat(timespec="seconds"))
     journal(f"Empreinte du paquet : {globale}")
     resultat.fichiers = {p["chemin"]: p for p in publies}

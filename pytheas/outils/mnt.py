@@ -137,3 +137,146 @@ def grille_plan(mnt: GrilleGeographique, plan: PlanCalcul, emprise: dict, pas: f
     altitudes, remplies = remplir_trous(altitudes)
     cotes = -(altitudes + float(ecart_reference_zh))
     return cotes, n0, e0, remplies
+
+
+# --- J11c (0.21.0) : autres formats de MNT, remplissage rapide -------------------------------------------------------
+def lire_geotiff(chemin: str | Path, lat_min: float, lon_min: float, lat_max: float, lon_max: float,
+                 marge: int = 2) -> GrilleGeographique:
+    """Fenêtre d'un GeoTIFF mono-bande en géographiques WGS84 (EPSG:4326), flottants, lu par Pillow (mode F) :
+    géoréférence par la balise ModelTransformation (34264) ou ModelPixelScale (33550) et ModelTiepoint (33922), cases
+    « aire » (coin des cases) ; sans donnée : balise GDAL_NODATA (42113), NaN, ou |v| > 1e10. Sert au MNT EMODnet
+    Bathymetry (service WCS, 1/16 de minute d'arc) : élévations au-dessus des plus basses mers astronomiques (LAT)."""
+    from PIL import Image
+
+    with Image.open(chemin) as image:
+        etiquettes = image.tag_v2
+        valeurs = np.asarray(image, dtype=float).copy()
+        if 34264 in etiquettes:
+            m = [float(x) for x in etiquettes[34264]]
+            pas_lon, lon_coin, pas_lat, lat_coin = m[0], m[3], -m[5], m[7]
+        elif 33550 in etiquettes and 33922 in etiquettes:
+            echelle = [float(x) for x in etiquettes[33550]]
+            point = [float(x) for x in etiquettes[33922]]
+            pas_lon, pas_lat = echelle[0], echelle[1]
+            lon_coin, lat_coin = point[3] - point[0] * pas_lon, point[4] + point[1] * pas_lat
+        else:
+            raise ValueError(f"{chemin} : GeoTIFF sans géoréférence lisible")
+        sans_donnee = etiquettes.get(42113)
+    if abs(pas_lon - pas_lat) > 1e-9 * max(pas_lon, 1e-12):
+        raise ValueError(f"{chemin} : cases non carrées en degrés ({pas_lon} × {pas_lat})")
+    if sans_donnee is not None:
+        try:
+            valeurs[np.isclose(valeurs, float(str(sans_donnee).strip("\x00 ")), rtol=1e-6)] = np.nan
+        except ValueError:
+            pass
+    valeurs[~np.isfinite(valeurs) | (np.abs(valeurs) > 1.0e10)] = np.nan
+    pas = pas_lon
+    lignes, colonnes = valeurs.shape
+    lat_centre_nord, lon_centre0 = lat_coin - pas / 2.0, lon_coin + pas / 2.0
+    lat_centre_sud = lat_centre_nord - (lignes - 1) * pas
+    j0 = max(0, int(math.floor((lon_min - lon_centre0) / pas)) - marge)
+    j1 = min(colonnes - 1, int(math.ceil((lon_max - lon_centre0) / pas)) + marge)
+    i_sud = max(0, int(math.floor((lat_min - lat_centre_sud) / pas)) - marge)
+    i_nord = min(lignes - 1, int(math.ceil((lat_max - lat_centre_sud) / pas)) + marge)
+    if j1 < j0 or i_nord < i_sud:
+        raise ValueError(f"{chemin} : fenêtre hors du GeoTIFF")
+    sud_nord = valeurs[::-1]
+    return GrilleGeographique(sud_nord[i_sud:i_nord + 1, j0:j1 + 1].copy(), lat_centre_sud + i_sud * pas,
+                              lon_centre0 + j0 * pas, pas)
+
+
+@dataclass
+class MosaiqueProjetee:
+    """MNT en dalles ASCII ArcInfo d'une projection plane (Litto3D du SHOM et de l'IGN : dalles de 1 km au pas de 5 m
+    en Lambert-93, altitudes IGN69), assemblées en une grille régulière ; échantillonnée en WGS84 par pyproj (outil de
+    l'atelier seulement ; RGF93 assimilé au WGS84 : écart de l'ordre du mètre en 2026, sous le pas des dalles)."""
+
+    valeurs: np.ndarray          # (lignes, colonnes) du Sud au Nord, NaN sans donnée
+    x0: float                    # centre de la case [0, 0] (m, projection)
+    y0: float
+    pas: float
+    epsg: int
+
+    @classmethod
+    def depuis_dalles(cls, chemins: list, epsg: int = 2154) -> MosaiqueProjetee:
+        entetes = [(Path(c), lire_entete(c)) for c in chemins]
+        if not entetes:
+            raise ValueError("aucune dalle de MNT")
+        pas = entetes[0][1]["CELLSIZE"]
+
+        def coin(e: dict) -> tuple[float, float]:
+            if "XLLCENTER" in e:
+                return e["XLLCENTER"], e["YLLCENTER"]
+            return e["XLLCORNER"] + e["CELLSIZE"] / 2.0, e["YLLCORNER"] + e["CELLSIZE"] / 2.0
+
+        x_min = min(coin(e)[0] for _, e in entetes)
+        y_min = min(coin(e)[1] for _, e in entetes)
+        x_max = max(coin(e)[0] + (e["NCOLS"] - 1) * pas for _, e in entetes)
+        y_max = max(coin(e)[1] + (e["NROWS"] - 1) * pas for _, e in entetes)
+        colonnes = int(round((x_max - x_min) / pas)) + 1
+        lignes = int(round((y_max - y_min) / pas)) + 1
+        valeurs = np.full((lignes, colonnes), np.nan, dtype=np.float32)
+        for chemin, e in entetes:
+            if abs(e["CELLSIZE"] - pas) > 1e-9:
+                raise ValueError(f"{chemin} : pas {e['CELLSIZE']} différent de {pas}")
+            dalle = np.loadtxt(chemin, skiprows=6, dtype=np.float32, ndmin=2)
+            dalle[np.isclose(dalle, e.get("NODATA_VALUE", -99999.0), rtol=1e-6)] = np.nan
+            xc, yc = coin(e)
+            j = int(round((xc - x_min) / pas))
+            i = int(round((yc - y_min) / pas))
+            bloc = dalle[::-1]
+            vue = valeurs[i:i + bloc.shape[0], j:j + bloc.shape[1]]
+            np.copyto(vue, bloc[:vue.shape[0], :vue.shape[1]], where=np.isnan(vue))
+        return cls(valeurs, x_min, y_min, float(pas), int(epsg))
+
+    def echantillonner(self, lat: np.ndarray, lon: np.ndarray) -> np.ndarray:
+        from pyproj import Transformer
+
+        transfo = Transformer.from_crs(4326, self.epsg, always_xy=True)
+        x, y = transfo.transform(np.asarray(lon, dtype=float), np.asarray(lat, dtype=float))
+        i = (np.asarray(y) - self.y0) / self.pas
+        j = (np.asarray(x) - self.x0) / self.pas
+        lignes, colonnes = self.valeurs.shape
+        dedans = (i >= 0.0) & (i <= lignes - 1) & (j >= 0.0) & (j <= colonnes - 1)
+        i = np.clip(i, 0.0, lignes - 1.0)
+        j = np.clip(j, 0.0, colonnes - 1.0)
+        i0 = np.minimum(np.floor(i).astype(int), lignes - 2)
+        j0 = np.minimum(np.floor(j).astype(int), colonnes - 2)
+        fi, fj = i - i0, j - j0
+        v = self.valeurs
+        resultat = ((1.0 - fi) * ((1.0 - fj) * v[i0, j0] + fj * v[i0, j0 + 1])
+                    + fi * ((1.0 - fj) * v[i0 + 1, j0] + fj * v[i0 + 1, j0 + 1]))
+        return np.where(dedans, resultat, np.nan)
+
+
+def remplir_trous_pyramide(valeurs: np.ndarray) -> tuple[np.ndarray, int]:
+    """Cases NaN remplies par la moyenne des cases connues d'une pyramide de grilles de plus en plus grossières
+    (facteur 2), chaque case prenant la valeur du niveau le plus fin qui en connaît une : rapide sur les grandes grilles
+    (J11c : grandes étendues de terre sans donnée bathymétrique) ; rend la grille remplie et le nombre de cases
+    remplies."""
+    grille = np.array(valeurs, dtype=float)
+    trous = np.isnan(grille)
+    manquantes = int(np.count_nonzero(trous))
+    if manquantes == 0:
+        return grille, 0
+    if manquantes == grille.size:
+        raise ValueError("MNT sans aucune donnée dans la fenêtre")
+    niveaux = [(np.where(trous, 0.0, grille), (~trous).astype(float))]
+    while max(niveaux[-1][0].shape) > 1:
+        somme, poids = niveaux[-1]
+        lignes, colonnes = somme.shape
+        lp, cp = lignes + lignes % 2, colonnes + colonnes % 2
+        s = np.zeros((lp, cp))
+        s[:lignes, :colonnes] = somme
+        p = np.zeros((lp, cp))
+        p[:lignes, :colonnes] = poids
+        niveaux.append((s.reshape(lp // 2, 2, cp // 2, 2).sum(axis=(1, 3)),
+                        p.reshape(lp // 2, 2, cp // 2, 2).sum(axis=(1, 3))))
+    somme, poids = niveaux[-1]
+    estime = np.where(poids > 0, somme / np.maximum(poids, 1e-300), 0.0)
+    for somme, poids in reversed(niveaux[:-1]):
+        lignes, colonnes = somme.shape
+        parent = np.repeat(np.repeat(estime, 2, axis=0), 2, axis=1)[:lignes, :colonnes]
+        estime = np.where(poids > 0, somme / np.maximum(poids, 1e-300), parent)
+    grille[trous] = estime[trous]
+    return grille, manquantes

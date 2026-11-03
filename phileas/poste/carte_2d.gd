@@ -67,6 +67,12 @@
 # ne dessine plus l'eau, la bathymétrie, le quadrillage, les terres, le décor ni les balises (la carte S-57 les porte),
 # seulement l'échelle graphique et la flèche du Nord ; les noms des navires ont alors un fond d'étiquette, et la couleur
 # des autres navires se règle (couleur_autres_navires : foncée sur la palette de jour).
+# J11c (0.21.0, grandes zones) : carte en tuiles (regler_tuiles : chargeur poste/carte_tuiles.gd, qui demande les tuiles
+# du paquet selon la vue et le navire joué) ; les tuiles prêtes se dessinent sur la vue d'ensemble (carte complète
+# allégée) : eau du carré, teintes, isobathes, sondes, quadrillage, terres détaillées, trait de côte, bâtiments et
+# ouvrages ; quand elles couvrent toute la vue, la vue d'ensemble n'est pas dessinée dessous. Sans chargeur ou sans
+# tuile prête : dessin d'avant. Isobathes de la vue d'ensemble rangées par blocs (BLOC_ISOBATHES : seules celles de la
+# vue sont tracées), balisage tracé en lot (poste/lot_dessin.gd), places des noms rangées par cases.
 class_name Carte2D
 extends Control
 
@@ -77,6 +83,7 @@ const Habillage := preload("res://poste/habillage.gd")
 const Interpolateur := preload("res://poste/interpolateur.gd")
 const PredicteurEcdis := preload("res://socle/predicteur_ecdis.gd")
 const BathymetrieCarte := preload("res://poste/bathymetrie_carte.gd")
+const LotDessin := preload("res://poste/lot_dessin.gd")
 
 ## J6a : clic gauche sur la carte, sans glisser : point (n, e) du plan de calcul, en m.
 signal clic_carte(n: float, e: float)
@@ -105,6 +112,13 @@ const LONGUEUR_NAVIRE_MIN := 24.0      # px
 const LARGEUR_NAVIRE_MIN := 8.0        # px
 const ECART_QUADRILLAGE_MIN := 90.0    # px entre deux lignes du quadrillage, au moins
 const SEUIL_REDESSIN := 0.25           # px
+## J11c : largeur de vue (m) au-delà de laquelle les tuiles ne sont plus dessinées (vue d'ensemble seule ; même seuil
+## que le chargeur, carte_tuiles.gd) ; échelle (px par m) sous laquelle le liseré des bâtiments des tuiles est omis
+## (bâtiment de 20 m sous 5 px ; ESTIME, choix d'affichage).
+const LARGEUR_TUILES_MAX := 12000.0
+## J11c : côté des blocs (m) où sont rangées les isobathes de la vue d'ensemble (seules celles de la vue sont tracées).
+const BLOC_ISOBATHES := 2000.0
+const ECHELLE_BORDS_BATIMENTS := 0.25
 ## Silhouettes prédites au plus : borne de sûreté (intervalle de 10 s sur la durée la plus longue du panneau
 ## de manœuvre, 6 min : DUREE_MAX de manoeuvre.gd, soit 36).
 const SILHOUETTES_MAX := 60
@@ -210,9 +224,11 @@ var _contours_terres: Array[PackedVector2Array] = []
 var _points_balises := PackedVector2Array()
 var _maillage_teintes: ArrayMesh = null           # J5 : teintes des tranches d'eau
 var _isobathes := PackedVector2Array()            # J5 : segments de toutes les isobathes
+var _blocs_isobathes := {}                        # J11c : les mêmes, par blocs de BLOC_ISOBATHES m (Vector2i → segments)
 var _contours_chenaux: Array[PackedVector2Array] = []
 var _batiments: Array[PackedVector2Array] = []   # J12a : polygones (points de la carte)
 var _ouvrages: Array[PackedVector2Array] = []    # J12a : lignes
+var _tuiles: Node = null                          # J11c : chargeur de la carte en tuiles (carte_tuiles.gd), ou null
 
 # Couches et dernier dessin du navire.
 var _fond := Control.new()
@@ -429,6 +445,33 @@ func ecran_depuis_plan(n: float, e: float) -> Vector2:
 ## 0.19.0 : échelle de la vue (px par m).
 func echelle_px_par_m() -> float:
 	return _echelle
+
+
+## J11c : chargeur de la carte en tuiles (poste/carte_tuiles.gd) dont les tuiles prêtes se dessinent sur le fond ; ses
+## changements redessinent le fond. null : vue d'ensemble seule (comportement d'avant).
+func regler_tuiles(chargeur: Node) -> void:
+	if _tuiles != null and _tuiles.is_connected("tuiles_changees", _fond.queue_redraw):
+		_tuiles.disconnect("tuiles_changees", _fond.queue_redraw)
+	_tuiles = chargeur
+	if chargeur != null:
+		chargeur.connect("tuiles_changees", _fond.queue_redraw)
+	_fond.queue_redraw()
+
+
+## J11c : rectangle de la vue dans le repère de la carte (point_carte, m).
+func rect_vue_carte() -> Rect2:
+	var haut_gauche := _carte_depuis_ecran(Vector2.ZERO)
+	return Rect2(haut_gauche, _carte_depuis_ecran(size) - haut_gauche)
+
+
+## J11c : position (n, e) du navire joué dans un Vector2 (x = n, y = e) ; NAN sans pose connue.
+func position_navire_plan() -> Vector2:
+	return Vector2(_pose.n, _pose.e) if _pose != null else Vector2(NAN, NAN)
+
+
+## J11c : vrai si la carte dessine son fond (eau, terres) : ni masquée sous la passerelle 3D, ni sous la carte S-57.
+func dessine_le_fond() -> bool:
+	return _fond.visible and not fond_externe_actif
 
 
 ## 0.19.0 : couche de fond externe (carte marine S-57 du poste instructeur), sous le fond de la carte.
@@ -681,12 +724,21 @@ func _preparer_zone() -> void:
 			_ouvrages.append(ligne)
 	_maillage_teintes = null
 	_isobathes = PackedVector2Array()
+	_blocs_isobathes.clear()
 	_contours_chenaux.clear()
 	var b := _zone.bathymetrie
 	if b != null:
 		_maillage_teintes = BathymetrieCarte.maillage_teintes(b)
 		for niveau in b.isobathes:
 			_isobathes.append_array(BathymetrieCarte.isobathe(b, niveau))
+		_blocs_isobathes.clear()
+		for k in range(0, _isobathes.size() - 1, 2):
+			var milieu := (_isobathes[k] + _isobathes[k + 1]) * 0.5
+			var cle := Vector2i(floori(milieu.x / BLOC_ISOBATHES), floori(milieu.y / BLOC_ISOBATHES))
+			var bloc: PackedVector2Array = _blocs_isobathes.get(cle, PackedVector2Array())
+			bloc.append(_isobathes[k])
+			bloc.append(_isobathes[k + 1])
+			_blocs_isobathes[cle] = bloc
 		for chenal in b.chenaux:
 			_contours_chenaux.append(BathymetrieCarte.contour_chenal(chenal))
 
@@ -712,12 +764,22 @@ func _dessiner_fond() -> void:
 	var eau := emprise.intersection(ecran.grow(2.0))
 	if eau.has_area():
 		c.draw_rect(eau, Habillage.EAU)
-	_dessiner_bathymetrie(c, vue)
-	_dessiner_quadrillage(c, vue)
-	if _maillage_terres != null:
-		c.draw_mesh(_maillage_terres, null, vue, Habillage.TERRE)
-	for contour in _contours_terres:
-		c.draw_polyline(vue * contour, Habillage.COTE, TRAIT, true)
+	# J11c : tuiles prêtes dans la vue ; si elles la couvrent, la vue d'ensemble n'est pas dessinée dessous.
+	var vue_carte := rect_vue_carte()
+	var tuiles: Array = []
+	var couvert := false
+	if _tuiles != null and _tuiles.call("actif") and largeur_visible() <= LARGEUR_TUILES_MAX:
+		tuiles = _tuiles.call("tuiles_dans", vue_carte)
+		couvert = not tuiles.is_empty() and bool(_tuiles.call("couvre", vue_carte))
+	if not couvert:
+		_dessiner_bathymetrie(c, vue, tuiles)
+		_dessiner_quadrillage(c, vue)
+		if _maillage_terres != null:
+			c.draw_mesh(_maillage_terres, null, vue, Habillage.TERRE)
+		for contour in _contours_terres:
+			c.draw_polyline(vue * contour, Habillage.COTE, TRAIT, true)
+	if not tuiles.is_empty() and largeur_visible() <= LARGEUR_TUILES_MAX:
+		_dessiner_tuiles(c, vue, tuiles)
 	_dessiner_bord_emprise(c, emprise)
 	_dessiner_decor(c, vue)
 	_dessiner_balises(c, vue)
@@ -725,22 +787,104 @@ func _dessiner_fond() -> void:
 	_dessiner_nord(c)
 
 
-## Bathymétrie (J5) : teintes, isobathes, chenaux, sondes ; rien pour une zone sans bathymétrie.
-func _dessiner_bathymetrie(c: CanvasItem, vue: Transform2D) -> void:
+## Bathymétrie (J5) : teintes, isobathes, chenaux, sondes ; rien pour une zone sans bathymétrie. J11c : les sondes
+## de la vue d'ensemble ne sont pas écrites dans les tuiles prêtes `tuiles` (celles des tuiles le sont).
+func _dessiner_bathymetrie(c: CanvasItem, vue: Transform2D, tuiles: Array = []) -> void:
 	var b := _zone.bathymetrie
 	if b == null:
 		return
 	if _maillage_teintes != null:
 		c.draw_mesh(_maillage_teintes, null, vue)
 	if not _isobathes.is_empty():
-		c.draw_multiline(vue * _isobathes, BathymetrieCarte.COULEUR_ISOBATHE, TRAIT_FIN, true)
+		# J11c : blocs de la vue seulement (grandes zones).
+		var vue_carte := rect_vue_carte().grow(BLOC_ISOBATHES * 0.5)
+		var segments := PackedVector2Array()
+		for i in range(floori(vue_carte.position.x / BLOC_ISOBATHES), floori(vue_carte.end.x / BLOC_ISOBATHES) + 1):
+			for j in range(floori(vue_carte.position.y / BLOC_ISOBATHES), floori(vue_carte.end.y / BLOC_ISOBATHES) + 1):
+				segments.append_array(_blocs_isobathes.get(Vector2i(i, j), PackedVector2Array()))
+		if not segments.is_empty():
+			c.draw_multiline(vue * segments, BathymetrieCarte.COULEUR_ISOBATHE, TRAIT_FIN, true)
+	if tuiles.is_empty():
+		for contour in _contours_chenaux:
+			c.draw_polyline(vue * contour, BathymetrieCarte.COULEUR_CHENAL, TRAIT_FIN, true)
+	_dessiner_sondes(c, vue, b, tuiles)
+
+
+## J11c : tuiles prêtes de la carte (carte_tuiles.gd), sur la vue d'ensemble : eau du carré de la tuile, teintes,
+## isobathes, sondes, quadrillage borné au carré, terres, trait de côte ; bâtiments et ouvrages des tuiles quand la vue
+## d'ensemble n'en a pas (allégée) ; contours des chenaux de la vue d'ensemble par-dessus.
+func _dessiner_tuiles(c: CanvasItem, vue: Transform2D, tuiles: Array) -> void:
+	var ecran := Rect2(Vector2.ZERO, size)
+	for t: Variant in tuiles:
+		var carre := Rect2(vue * t.rect.position, t.rect.size * _echelle).intersection(ecran.grow(2.0))
+		if carre.has_area():
+			c.draw_rect(carre, Habillage.EAU)
+		if t.teintes != null:
+			c.draw_mesh(t.teintes, null, vue)
+	var isobathes := PackedVector2Array()
+	for t: Variant in tuiles:
+		isobathes.append_array(t.isobathes)
+	if not isobathes.is_empty():
+		c.draw_multiline(vue * isobathes, BathymetrieCarte.COULEUR_ISOBATHE, TRAIT_FIN, true)
+	for t: Variant in tuiles:
+		if t.bathymetrie != null:
+			_dessiner_sondes_tuile(c, vue, t)
+		_dessiner_quadrillage(c, vue, Rect2(vue * t.rect.position, t.rect.size * _echelle))
+	for t: Variant in tuiles:
+		if t.terres != null:
+			c.draw_mesh(t.terres, null, vue, Habillage.TERRE)
+	var cotes := PackedVector2Array()
+	for t: Variant in tuiles:
+		cotes.append_array(t.cotes)
+	if not cotes.is_empty():
+		c.draw_multiline(vue * cotes, Habillage.COTE, TRAIT, true)
+	var decor := _zone.decor
+	if decor == null or decor.batiments.is_empty():
+		var bords := PackedVector2Array()
+		for t: Variant in tuiles:
+			if t.batiments != null:
+				c.draw_mesh(t.batiments, null, vue, COULEUR_BATIMENT)
+			bords.append_array(t.bords_batiments)
+		if not bords.is_empty() and _echelle >= ECHELLE_BORDS_BATIMENTS:   # liseré antialiasé, comme bordure()
+			c.draw_multiline(vue * bords, COULEUR_BATIMENT, TRAIT_FIN, true)
+	if decor == null or decor.ouvrages.is_empty():
+		var proche := largeur_visible() <= 8000.0
+		for t: Variant in tuiles:
+			for ligne: PackedVector2Array in t.ouvrages:
+				c.draw_polyline(vue * ligne, COULEUR_OUVRAGE, TRAIT if proche else TRAIT_FIN, true)
 	for contour in _contours_chenaux:
 		c.draw_polyline(vue * contour, BathymetrieCarte.COULEUR_CHENAL, TRAIT_FIN, true)
-	_dessiner_sondes(c, vue, b)
 
 
-## Sondes de la grille visibles, une toutes les `pas_sondes` mailles (au moins ECART_SONDES px d'écart).
-func _dessiner_sondes(c: CanvasItem, vue: Transform2D, b: Protocole.Bathymetrie) -> void:
+## J11c : sondes de la grille d'une tuile, alignées sur la grille de toute la zone (rang global multiple du pas des
+## sondes) ; la rangée et la colonne du bord haut et droit appartiennent à la tuile voisine.
+func _dessiner_sondes_tuile(c: CanvasItem, vue: Transform2D, t: Variant) -> void:
+	var b: Protocole.Bathymetrie = t.bathymetrie
+	var pas := BathymetrieCarte.pas_sondes(b, _echelle)
+	var haut_gauche := _carte_depuis_ecran(Vector2.ZERO)
+	var bas_droite := _carte_depuis_ecran(size)
+	var i_min := maxi(0, floori((-bas_droite.y - b.n_min) / b.pas))
+	var i_max := mini(b.lignes - 2, ceili((-haut_gauche.y - b.n_min) / b.pas))
+	var j_min := maxi(0, floori((haut_gauche.x - b.e_min) / b.pas))
+	var j_max := mini(b.colonnes - 2, ceili((bas_droite.x - b.e_min) / b.pas))
+	if i_max < i_min or j_max < j_min or float(i_max - i_min) / pas * float(j_max - j_min) / pas > 2000.0:
+		return
+	var police := get_theme_default_font()
+	var taille := Habillage.TAILLE_CARTE - 1
+	var i0 := i_min + posmod(-(t.rang_n + i_min), pas)
+	var j0 := j_min + posmod(-(t.rang_e + j_min), pas)
+	for i in range(i0, i_max + 1, pas):
+		for j in range(j0, j_max + 1, pas):
+			var texte := BathymetrieCarte.texte_sonde(b.cote(i, j))
+			var p := vue * Repere.point_carte(b.n_min + i * b.pas, b.e_min + j * b.pas)
+			var largeur := police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, taille).x
+			c.draw_string(police, Vector2(p.x - largeur * 0.5, p.y + taille * 0.35), texte, HORIZONTAL_ALIGNMENT_LEFT,
+					-1, taille, BathymetrieCarte.COULEUR_SONDE)
+
+
+## Sondes de la grille visibles, une toutes les `pas_sondes` mailles (au moins ECART_SONDES px d'écart) ; J11c : pas
+## dans les tuiles prêtes `tuiles`.
+func _dessiner_sondes(c: CanvasItem, vue: Transform2D, b: Protocole.Bathymetrie, tuiles: Array = []) -> void:
 	var pas := BathymetrieCarte.pas_sondes(b, _echelle)
 	var haut_gauche := _carte_depuis_ecran(Vector2.ZERO)     # (e, −n) du coin haut gauche
 	var bas_droite := _carte_depuis_ecran(size)
@@ -756,8 +900,11 @@ func _dessiner_sondes(c: CanvasItem, vue: Transform2D, b: Protocole.Bathymetrie)
 		for j in range(j_min - j_min % pas, j_max + 1, pas):
 			if i < 0 or j < 0:
 				continue
+			var point := Repere.point_carte(b.n_min + i * b.pas, b.e_min + j * b.pas)
+			if not tuiles.is_empty() and tuiles.any(func(t: Variant) -> bool: return t.rect.has_point(point)):
+				continue                                 # J11c : sonde de la tuile
 			var texte := BathymetrieCarte.texte_sonde(b.cote(i, j))
-			var p := vue * Repere.point_carte(b.n_min + i * b.pas, b.e_min + j * b.pas)
+			var p := vue * point
 			var largeur := police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, taille).x
 			c.draw_string(police, Vector2(p.x - largeur * 0.5, p.y + taille * 0.35), texte, HORIZONTAL_ALIGNMENT_LEFT,
 					-1, taille, BathymetrieCarte.COULEUR_SONDE)
@@ -770,22 +917,28 @@ func _pas_quadrillage() -> int:
 	return PAS_QUADRILLAGE.size() - 1
 
 
-func _dessiner_quadrillage(c: CanvasItem, vue: Transform2D) -> void:
+## Quadrillage de la vue ; J11c : borné au rectangle `cadre` de l'écran s'il en a un (carré d'une tuile).
+func _dessiner_quadrillage(c: CanvasItem, vue: Transform2D, cadre := Rect2()) -> void:
 	var pas := PAS_QUADRILLAGE[_pas_quadrillage()]
-	var haut_gauche := _carte_depuis_ecran(Vector2.ZERO)
-	var bas_droite := _carte_depuis_ecran(size)
+	var borne := Rect2(Vector2.ZERO, size)
+	if cadre.has_area():
+		borne = borne.intersection(cadre)
+		if not borne.has_area():
+			return
+	var haut_gauche := _carte_depuis_ecran(borne.position)
+	var bas_droite := _carte_depuis_ecran(borne.end)
 	var segments := PackedVector2Array()
 	var k := ceili(haut_gauche.x / pas)
 	while k * pas <= bas_droite.x:
 		var x := _net((vue * Vector2(k * pas, 0.0)).x)
-		segments.append(Vector2(x, 0.0))
-		segments.append(Vector2(x, size.y))
+		segments.append(Vector2(x, borne.position.y))
+		segments.append(Vector2(x, borne.end.y))
 		k += 1
 	k = ceili(haut_gauche.y / pas)
 	while k * pas <= bas_droite.y:
 		var y := _net((vue * Vector2(0.0, k * pas)).y)
-		segments.append(Vector2(0.0, y))
-		segments.append(Vector2(size.x, y))
+		segments.append(Vector2(borne.position.x, y))
+		segments.append(Vector2(borne.end.x, y))
 		k += 1
 	if not segments.is_empty():
 		c.draw_multiline(segments, Habillage.QUADRILLAGE, TRAIT_FIN, true)
@@ -813,14 +966,16 @@ func _dessiner_bord_emprise(c: CanvasItem, emprise: Rect2) -> void:
 func _dessiner_balises(c: CanvasItem, vue: Transform2D) -> void:
 	var visible := Rect2(Vector2.ZERO, size).grow(24.0)
 	var police := get_theme_default_font()
-	var places: Array[Rect2] = []
+	var places := {}                              # J11c : places prises, rangées par cases de CASE_PLACES px
 	var a_nommer: Array[int] = []
+	var lot := LotDessin.new()                     # J11c : symboles tracés en quelques appels
 	for i in _points_balises.size():
 		var p := vue * _points_balises[i]
 		if visible.has_point(p):
-			_dessiner_balise(c, p.round(), _zone.balises[i].genre)   # 0.18.0 : symbole calé sur les pixels (net)
-			places.append(Rect2(p.x - 6.0, p.y - 28.0, 12.0, 30.0))
+			_dessiner_balise(lot, p.round(), _zone.balises[i].genre)   # 0.18.0 : symbole calé sur les pixels (net)
+			_prendre_place(places, Rect2(p.x - 6.0, p.y - 28.0, 12.0, 30.0))
 			a_nommer.append(i)
+	lot.vider(c)
 	for i in a_nommer:
 		var p := vue * _points_balises[i]
 		var nom := _zone.balises[i].nom
@@ -828,15 +983,37 @@ func _dessiner_balises(c: CanvasItem, vue: Transform2D) -> void:
 		var cadre := Rect2(p.x + 9.0, p.y - 12.0 - taille.y * 0.5, taille.x, taille.y)
 		if cadre.end.x > size.x - 4.0:
 			cadre.position.x = p.x - 9.0 - taille.x   # près du bord droit : nom à gauche du symbole
-		var libre := true
-		for occupe in places:
-			if occupe.intersects(cadre):
-				libre = false
-				break
-		if libre:
+		if not _place_prise(places, cadre):
 			c.draw_string(police, Vector2(cadre.position.x, cadre.position.y + taille.y * 0.8), nom,
 					HORIZONTAL_ALIGNMENT_LEFT, -1, Habillage.TAILLE_CARTE, Habillage.TEXTE_CARTE)
-			places.append(cadre)
+			_prendre_place(places, cadre)
+
+
+## J11c : places prises par les symboles et les noms, rangées par cases (le test ne parcourt que les cases voisines).
+const CASE_PLACES := 32.0
+
+
+static func _cases(cadre: Rect2) -> Array[Vector2i]:
+	var cases: Array[Vector2i] = []
+	for i in range(floori(cadre.position.x / CASE_PLACES), floori(cadre.end.x / CASE_PLACES) + 1):
+		for j in range(floori(cadre.position.y / CASE_PLACES), floori(cadre.end.y / CASE_PLACES) + 1):
+			cases.append(Vector2i(i, j))
+	return cases
+
+
+static func _prendre_place(places: Dictionary, cadre: Rect2) -> void:
+	for cle in _cases(cadre):
+		if not places.has(cle):
+			places[cle] = []
+		places[cle].append(cadre)
+
+
+static func _place_prise(places: Dictionary, cadre: Rect2) -> bool:
+	for cle in _cases(cadre):
+		for autre: Rect2 in places.get(cle, []):
+			if autre.intersects(cadre):
+				return true
+	return false
 
 
 ## Décor (J12a) : bâtiments, ouvrages, alignements, amers, feux (éclat et caractère quand la vue est assez proche).
@@ -883,7 +1060,7 @@ func _dessiner_decor(c: CanvasItem, vue: Transform2D) -> void:
 
 
 ## Symbole AISM (région A) d'une balise dont le pied est en `p` (px).
-func _dessiner_balise(c: CanvasItem, p: Vector2, genre: String) -> void:
+func _dessiner_balise(c: Object, p: Vector2, genre: String) -> void:
 	var haut_corps := p.y - 15.0
 	match genre:
 		"laterale_babord":         # cylindre rouge
@@ -932,7 +1109,7 @@ func _dessiner_balise(c: CanvasItem, p: Vector2, genre: String) -> void:
 
 
 ## Corps de balise en bandes horizontales (de haut en bas), au-dessus du pied `p`.
-func _pilier(c: CanvasItem, p: Vector2, bandes: Array[Color]) -> void:
+func _pilier(c: Object, p: Vector2, bandes: Array[Color]) -> void:
 	var corps := Rect2(p.x - 3.5, p.y - 15.0, 7.0, 13.0)
 	var hauteur := corps.size.y / bandes.size()
 	for i in bandes.size():
@@ -941,7 +1118,7 @@ func _pilier(c: CanvasItem, p: Vector2, bandes: Array[Color]) -> void:
 
 
 ## Voyant conique noir (bordé de gris clair) entre y_haut et y_haut + 5 px.
-func _voyant_cone(c: CanvasItem, x: float, y_haut: float, pointe_en_haut: bool) -> void:
+func _voyant_cone(c: Object, x: float, y_haut: float, pointe_en_haut: bool) -> void:
 	var y_bas := y_haut + 5.0
 	var cone := PackedVector2Array([Vector2(x, y_haut), Vector2(x + 3.5, y_bas), Vector2(x - 3.5, y_bas)]) \
 			if pointe_en_haut else PackedVector2Array([Vector2(x - 3.5, y_haut), Vector2(x + 3.5, y_haut), Vector2(x, y_bas)])
@@ -950,7 +1127,7 @@ func _voyant_cone(c: CanvasItem, x: float, y_haut: float, pointe_en_haut: bool) 
 	c.draw_polyline(cone, Habillage.BALISE_LISERE, TRAIT_FIN, true)
 
 
-func _voyant_sphere(c: CanvasItem, centre: Vector2, couleur: Color) -> void:
+func _voyant_sphere(c: Object, centre: Vector2, couleur: Color) -> void:
 	c.draw_circle(centre, 2.6, couleur, true, -1.0, true)
 	c.draw_arc(centre, 2.6, 0.0, TAU, 16, Habillage.BALISE_LISERE, TRAIT_FIN, true)
 

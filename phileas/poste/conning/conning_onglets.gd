@@ -88,7 +88,8 @@ const INSTRUMENTS: Array[String] = [GPS, GYRO, MAGNETIQUE, LOCH, ANEMOMETRE, CLI
 ## 0.20.0 (J11b) : appareils réels (même nom que le rôle de fenêtre, Protocole.APPAREILS) ; scène de chacun.
 const CHEMIN_APPAREIL := "res://poste/appareils/appareil_%s.tscn"
 const TITRES_APPAREILS := {"fa170": "FA-170", "fe700": "FE-700", "rd50": "RD-50", "ds80": "DS-80", "gp170": "GP-170",
-		"navipilot": "NAVIPILOT", "zoellner": "Signaux auto", "nl95": "Tableau feux"}
+		"navipilot": "NAVIPILOT", "zoellner": "Signaux auto", "nl95": "Tableau feux",
+		"rd33": "RD-33"}
 ## Script d'un instrument (chantier des instruments OpenBridge), chargé à la configuration.
 const CHEMIN_INSTRUMENT := "res://poste/instruments/instrument_%s.gd"
 const TITRES := {CONDUITE: "Conduite", SONDEUR: "Sondeur", FEUX: "Feux", SIGNAUX: "Signaux", VUE: "Vue",
@@ -287,7 +288,7 @@ func configurer(fenetre: String, en_tete: bool, pupitre: Pupitre, commandes: Com
 			GPS, GYRO, MAGNETIQUE, LOCH, ANEMOMETRE, CLINOMETRE, AIS:
 				panneau = _nouvel_instrument(onglet)
 				instruments[onglet] = panneau
-			"fa170", "fe700", "rd50", "ds80", "gp170", "navipilot", "zoellner", "nl95":
+			"fa170", "fe700", "rd50", "ds80", "gp170", "navipilot", "zoellner", "nl95", "rd33":
 				panneau = _nouvel_appareil(onglet, fenetre)
 				appareils[onglet] = panneau
 			_:

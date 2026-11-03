@@ -30,27 +30,49 @@ const SONDE_DECIMETRE := 21.0          # m : en dessous, sonde au décimètre (u
 
 ## Maillage des teintes de fond (sommets dans le repère de la carte, couleur par sommet) ; null sans maille teintée.
 static func maillage_teintes(b: Protocole.Bathymetrie) -> ArrayMesh:
+	return maillage_depuis(tableaux_teintes(b))
+
+
+## J11c : sommets et couleurs des teintes de fond ([PackedVector2Array, PackedColorArray], triangles par trois) : les
+## mailles voisines d'une même rangée et d'une même tranche forment un seul rectangle (deux triangles), pour les grandes
+## grilles (tuiles de la carte des cabines) ; sans effet sur l'image. Fonction pure (sans ressource), utilisable hors du
+## fil principal.
+static func tableaux_teintes(b: Protocole.Bathymetrie) -> Array:
 	var sommets := PackedVector2Array()
 	var couleurs := PackedColorArray()
 	for i in b.lignes - 1:
-		for j in b.colonnes - 1:
-			var moyenne := 0.25 * (b.cote(i, j) + b.cote(i, j + 1) + b.cote(i + 1, j) + b.cote(i + 1, j + 1))
-			var tranche := tranche_de(moyenne, b.isobathes)
-			if tranche >= b.isobathes.size() or tranche >= TEINTES.size():
-				continue   # au-delà de la dernière isobathe : l'eau de la carte
-			var n0 := b.n_min + i * b.pas
-			var e0 := b.e_min + j * b.pas
-			var a := Repere.point_carte(n0, e0)
-			var c := Repere.point_carte(n0 + b.pas, e0 + b.pas)
-			for coin in PackedVector2Array([a, Vector2(c.x, a.y), c, a, c, Vector2(a.x, c.y)]):
-				sommets.append(coin)
-				couleurs.append(TEINTES[tranche])
+		var debut := -1
+		var tranche_debut := -1
+		for j in b.colonnes:
+			var tranche := -1
+			if j < b.colonnes - 1:
+				var moyenne := 0.25 * (b.cote(i, j) + b.cote(i, j + 1) + b.cote(i + 1, j) + b.cote(i + 1, j + 1))
+				tranche = tranche_de(moyenne, b.isobathes)
+				if tranche >= b.isobathes.size() or tranche >= TEINTES.size():
+					tranche = -1   # au-delà de la dernière isobathe : l'eau de la carte
+			if tranche == tranche_debut:
+				continue
+			if tranche_debut >= 0:
+				var n0 := b.n_min + i * b.pas
+				var a := Repere.point_carte(n0, b.e_min + debut * b.pas)
+				var c := Repere.point_carte(n0 + b.pas, b.e_min + j * b.pas)
+				for coin in PackedVector2Array([a, Vector2(c.x, a.y), c, a, c, Vector2(a.x, c.y)]):
+					sommets.append(coin)
+					couleurs.append(TEINTES[tranche_debut])
+			debut = j
+			tranche_debut = tranche
+	return [sommets, couleurs]
+
+
+## J11c : maillage de triangles colorés depuis [sommets, couleurs] ; null s'il n'y a aucun sommet.
+static func maillage_depuis(tableaux_couleurs: Array) -> ArrayMesh:
+	var sommets: PackedVector2Array = tableaux_couleurs[0]
 	if sommets.is_empty():
 		return null
 	var tableaux := []
 	tableaux.resize(Mesh.ARRAY_MAX)
 	tableaux[Mesh.ARRAY_VERTEX] = sommets
-	tableaux[Mesh.ARRAY_COLOR] = couleurs
+	tableaux[Mesh.ARRAY_COLOR] = tableaux_couleurs[1]
 	var maillage := ArrayMesh.new()
 	maillage.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tableaux)
 	return maillage

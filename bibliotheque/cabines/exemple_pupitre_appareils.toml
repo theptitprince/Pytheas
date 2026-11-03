@@ -53,7 +53,7 @@ bas = 0.85
 [[places]]
 nom = "pupitre navigation"
 ident = ""
-roles = "gp170,fa170,zoellner,nl95,mosaique"
+roles = "gp170,fa170,rd33,zoellner,nl95,mosaique"
 x = 0.5
 y = 0.5
 orientation_deg = 45.0

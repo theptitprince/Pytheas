@@ -5,7 +5,7 @@
 
 **Physics first: a ship that answers like the real one, then the bridge around it.**
 
-![Version](https://img.shields.io/badge/version-0.20.0-2ea44f)
+![Version](https://img.shields.io/badge/version-0.21.0-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DOF-013243?logo=numpy&logoColor=white)
@@ -39,7 +39,7 @@ on one or several screens, on one or several PCs.
 Technical principle: **Python computes, Godot displays.** Everything goes through the network, even on a
 single PC.
 
-Current version: 0.20.0 — the release history is in [CHANGELOG.md](CHANGELOG.md) (in French).
+Current version: 0.21.0 — the release history is in [CHANGELOG.md](CHANGELOG.md) (in French).
 
 | E-Flexer 3D bridge, force 3, ferry and tanker in sight | Force 7, overcast sky and rain |
 |---|---|
@@ -108,7 +108,8 @@ First planned area: Calais. Validation ship: KVLCC2. First played ship: E-Flexer
 | **J10 Scripted ships with routes** | At the instructor station, ships without a cabin (NPC) added or removed during preparation and live (model, livery chosen or random, position by a click, heading, speed); route drawn on the chart (waypoints, speed per leg, departure at a given exercise time, wait at a waypoint, turn radius or rudder angle, end: stop, loop, vanish), editable live; kinematic NPC (straight legs and arcs, speed over ground, smooth acceleration, illustrative motions in the sea state; no rudder nor propeller: lighter on the processor), frozen by a collision; NPC lights and shapes set by the server (night, restricted visibility, aground); several liveries per model; playable 16 m trawler, also as NPC; finer instructor chart; flat screens in the configurator; import chain for downloaded 3D models (glTF, Collada), our models as fallback | **delivered (0.18.0)**, to be validated |
 | **J11 Schematic Calais** | Calais zone (old harbour and Calais Port 2015, access channel, Ridens banks, approaches) built by the **zone workshop** (`python -m pytheas.outils.construire_zone --zone calais`) from a frozen OpenStreetMap / OpenSeaMap extract (coastline, docks, jetties, port buildings, buoyage and lights) and the SHOM TANDEM elevation model (depths at chart datum through the SHOM RAM): physics (depths, land, structures), S-57 cell for OpenCPN, cabin chart and simple 3D scenery from the same extract; tide at a fixed height (zone or scenario); **S-57 nautical chart at the instructor station** (S-57 reader, S-52-style rendering day, dusk and night, thin lines, soundings, buoyage, lights and sectors, graticule); two example scenarios; not for navigation | **delivered (0.19.0)**, to be validated |
 | **J11b Instruments modelled on real equipment** | Bridge equipment redrawn from its public description (front panel, keys, screen, simplified menus; no logo): Furuno FA-170 AIS (plotter, target and dangerous-target lists, CPA and TCPA computed by the unit from received messages, voyage data), FE-700 echo sounder, RD-50 remote display (wind, heading, rudder, rate of turn, speed, depth), DS-80 Doppler log, GP-170 GPS (MOB, track), Sperry Marine NAVIPILOT 4000 autopilot (heading knob, preset, turns by rate or radius, TAKE OVER) and its steering mode selector, Zöllner-style sound signal automaton (rules 34 and 35, automatic, SOS), Glamox / Aqua Signal NL95-style navigation light panel; day, dusk, night dimming; equipment alarms; each unit is a selectable tab next to the OpenBridge instruments, several units side by side on one screen (example console) | **delivered (0.20.0)**, to be validated |
-| J11c and beyond | In order: J11c Strait of Dover (Dunkirk–Calais–Dover) and Seine bay (Antifer, Le Havre, Honfleur, Port-Jérôme) zones; J12 environment (tide, currents, gusts, bank effect, Windy-style display); J13 waves, pitch and heave; J14 anchoring; J15 mooring; J16 sensors; J17 full replay; J18 real Calais and ECDIS; J19 3D view of Calais; J20 radar; J21 traffic; J22 full instructor station; J23 libraries; J24 evaluation; J25 joysticks | to come |
+| **J11c Dover Strait and Seine Bay areas** | Two large real areas built by the area workshop from open data: **Dover Strait** (from 10 nautical miles north of Dunkirk to 10 miles south of Cap Blanc-Nez, from Folkestone to the Belgian border: Dunkirk East and West, Gravelines, Calais, Dover, Folkestone, the Dover Strait TSS) and **Seine Bay** (from 10 miles north of Antifer to Deauville: Antifer, Le Havre and Port 2000, Honfleur, Trouville-Deauville, the estuary and the Seine up beyond Port-Jérôme); depths merged by priority from several DEMs (SHOM TANDEM, HOMONIM and Litto3D, EMODnet, IGN), soundings referred to each port's chart datum, Seine channel at its published depth; several S-57 cells (coastal, approach, harbour) for OpenCPN and the instructor station (levels of detail, SCAMIN); cabin chart and **real 3D scenery in tiles** (relief and cliffs from IGN RGE ALTI and Environment Agency LiDAR, orthophotos, BD TOPO buildings, Normandie and Tancarville bridges, lighthouses and landmarks) loaded around the ship and sent over the network on demand; import chain for Microsoft Flight Simulator sceneries supplied by the user; example scenarios; not for navigation | **delivered (0.21.0)**, to be validated |
+| J12 and beyond | In order: J12 environment (tide, currents, gusts, bank effect, Windy-style display); J13 swell, pitch and heave; J14 anchoring; J15 mooring; J16 sensors; J17 full replay; J18 real Calais and ECDIS; J19 3D view of Calais; J20 radar; J21 traffic; J22 full instructor station; J23 libraries; J24 assessment; J25 joysticks | to come |
 
 Each milestone delivers a usable, tested version; the physics is validated by quantified trials before
 any change to the display.
@@ -234,7 +235,8 @@ and exported: next session, each recognised screen (computer name, Windows scree
 address) takes its place again. A missing screen blocks nothing (warning per cabin, in red without a steering screen).
 
 **Real equipment** (0.20.0) — in the configurator (selectable tabs) or on the welcome screen, each unit is a tab:
-`navipilot`, `rd50`, `fe700`, `ds80`, `gp170`, `fa170`, `zoellner`, `nl95` (groupable roles, e.g.
+`navipilot`, `rd50`, `fe700`, `ds80`, `gp170`, `fa170`, `rd33` (0.21.0: wind display modelled on the RD-33),
+`zoellner`, `nl95` (groupable roles, e.g.
 `--role fa170,gp170`); with `mosaique`, the window's units sit side by side on the screen, without a tab bar
 (example configuration `exemple_pupitre_appareils`: 3D view, steering console, navigation console, steering
 tablet). Each unit is operated with its own keys (dimming key for night operation); what changes the world (AIS
@@ -252,6 +254,17 @@ scenarios `calais_approche_eflexer` and `calais_ferry_a_quai`; fixed tide at mea
 set by `[environnement] maree_m` of a scenario. **S-57 nautical chart at the instructor station**, under ships and
 routes, day, dusk or night palette, safety depth; any open ENC dropped in `donnees/cartes/` is converted by the
 workshop and shown as well.
+
+**Dover Strait and Seine Bay areas** (0.21.0) — sources frozen in `donnees/telechargements/` (OpenStreetMap extracts of
+both areas taken from Geofabrik regional files by `python -m pytheas.outils.osm_pbf`, SHOM HOMONIM and Litto3D DEMs,
+EMODnet, IGN and Environment Agency scenery data by `python -m pytheas.outils.telecharger_decor --zone <area>`), then
+`python -m pytheas.outils.construire_zone --zone pas_de_calais` and `--zone baie_de_seine` (a few minutes each). Packages
+of 0.8 and 1.5 GB (3D scenery included), to be copied to every PC (otherwise a remote station receives the tiles from
+the server along its track, more slowly). Several S-57 cells per area, cabin chart and 3D scenery in tiles loaded
+around the ship. Microsoft Flight Simulator sceneries downloaded by the user go as they are into
+`modeles_tiers/decor_msfs/<name>/`, then `python -m pytheas.outils.decor_msfs --zone <area> --inventaire` and
+`python -m pytheas.outils.construire_zone --zone <area> --parties decor`. Example scenarios `pas_de_calais_*` and
+`baie_de_seine_*`.
 
 **Scripted ships (NPC)** (0.18.0) — at the instructor station, **PNJ et routes** page of the right-hand panel: choose the model, the livery (random by default: two NPC of the same model never look alike), heading and speed, then **Placer sur la carte** and click: the NPC joins the preparation, or the running exercise (set on a straight course at its speed within a few seconds). **Tracer**: each click places a waypoint (drag to move, Del to remove); route settings (first leg speed, departure time, end: stop, loop, vanish, anchor in J14) and waypoint settings (new speed, wait, automatic turn, by radius or rudder angle); **Appliquer** sends the route, **Sans route** leaves the NPC on its heading and speed. The server moves each NPC kinematically (legs and arcs, speed over ground, smooth acceleration, illustrative roll and pitch in the sea state; a collision freezes it like any other ship) and switches its navigation lights on at night and in restricted visibility. Test scenario: `essai_pnj` (E-Flexer and three NPC).
 
@@ -554,6 +567,12 @@ contributors, data under ODbL (OpenSeaMap extract of 03/11/2026, Overpass API); 
 côtier à 20 m du détroit du Pas-de-Calais (Projet TANDEM), Licence Ouverte (Etalab); SHOM — Références Altimétriques
 Maritimes, 2025 edition, Licence Ouverte 2.0 (Etalab). Dredged depth of the new basin: Calais Port 2015, public debate
 file (2009). Schematic chart and scenery: **not for navigation**.
+
+**Dover Strait and Seine Bay** (0.21.0): built locally, never versioned nor published. © OpenStreetMap contributors,
+ODbL (Geofabrik extracts of 02/11/2026); SHOM — TANDEM, HOMONIM, Litto3D (with IGN), Références Altimétriques Maritimes
+2025, Licence Ouverte 2.0 (Etalab); EMODnet Bathymetry Consortium, DTM, CC-BY 4.0; IGN — RGE ALTI, BD ORTHO, BD TOPO,
+Licence Ouverte 2.0; Environment Agency — LIDAR Composite DTM/DSM, Open Government Licence v3.0; EOX — Sentinel-2
+cloudless 2024, CC BY-NC-SA 4.0; National Oceanography Centre (NTSLF) — Dover chart datum. **Not for navigation.**
 
 The test area (`bibliotheque/zones/essai/`) is entirely fictitious, produced by
 `python -m pytheas.outils.zone_essai`: it represents no real place and is not for navigation.

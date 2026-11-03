@@ -1429,11 +1429,13 @@ class ServeurReseau:
 
     async def _fichier(self, session: _Session, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:
         """0.19.0 (J11) : fichier publié du paquet de la zone servie (zone.paquet.fichiers), envoyé en morceaux de
-        TAILLE_MORCEAU octets codés en base64 (fichier_morceau), puis accusé. Tout autre chemin est refusé."""
+        TAILLE_MORCEAU octets codés en base64 (fichier_morceau), puis accusé. 0.21.0 (J11c) : aussi les fichiers
+        secondaires du paquet (tuiles du décor 3D et de la carte, listées par leurs index et par l'empreinte). Tout autre
+        chemin est refusé."""
         lu = lire_client(message, FICHIER)
         zone = self.exercice.zone
         publies = {f["chemin"]: f for f in ((zone.paquet or {}).get("fichiers", []))}
-        publie = publies.get(lu["chemin"])
+        publie = publies.get(lu["chemin"]) or (zone.paquet or {}).get("secondaires", {}).get(lu["chemin"])
         if publie is None:
             raise ErreurProtocole(f"fichier : « {_abreger(lu['chemin'])} » n'est pas un fichier publié de la zone")
         chemin = Path(zone.paquet["dossier"]) / publie["chemin"]

@@ -1,0 +1,31 @@
+# ETDEL © 2026 — scénario d'exemple (J11c) : ferry classe E-Flexer en approche du Havre par le chenal d'accès
+# Format : pytheas/commun/bibliotheque.py (scenario.toml, version 1). Positions WGS84 en degrés décimaux.
+
+[identite]
+nom = "Baie de Seine — E-Flexer en approche du Havre"
+format = 1
+description = "Ferry classe E-Flexer (estimé) à 12 nœuds dans le chenal d'accès du Havre, entre les bouées LH11 et LH12, cap sur la porte LH15 – LH16, vers l'avant-port. Marée fixe au niveau moyen du Havre. Ne pas utiliser pour la navigation."
+
+[simulation]
+zone = "baie_de_seine"
+graine = 20261109
+acceleration = 1.0
+pause = false
+debut = "2026-11-04T17:00:00Z"
+
+[environnement]
+vent_noeuds = 20.0
+vent_direction_deg = 260.0
+visibilite_milles = 6.0
+
+[[navires]]
+nom = "propre"
+modele = "ferry_eflexer"
+joue = true
+# Milieu des bouées LH11 (49,493423 N 0,036971 E) et LH12 (49,497299 N 0,038958 E) de l'extrait OpenSeaMap ; cap
+# vrai 111,0 sur le milieu de LH15 et LH16 (calcul géodésique WGS84). ESTIME, placement d'exemple.
+lat = 49.4953610
+lon = 0.0379645
+cap_vrai_deg = 111.0
+vitesse_noeuds = 12.0
+regime = "autopropulsion"

@@ -188,10 +188,10 @@ func ajouter_vent(t: float) -> void:
 		_echantillons_vent.pop_front()
 
 
-## Vent affiché dans le référentiel réglé, moyenne vectorielle sur la durée réglée : [angle (rad, [0, 2π[), vitesse
-## (m/s)] ; [NAN, NAN] sans mesure.
-func vent_affiche(t := -1.0) -> Array:
-	var ref := str(reglage("referentiel"))
+## Vent affiché dans le référentiel réglé (ou `referentiel` s'il est donné), moyenne vectorielle sur la durée réglée :
+## [angle (rad, [0, 2π[), vitesse (m/s)] ; [NAN, NAN] sans mesure.
+func vent_affiche(t := -1.0, referentiel := "") -> Array:
+	var ref := str(reglage("referentiel")) if referentiel.is_empty() else referentiel
 	var duree := float(int(reglage("moyenne_vent")))
 	var instant := maintenant() if t < 0.0 else t
 	var somme := Vector2.ZERO

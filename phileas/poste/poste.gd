@@ -153,6 +153,8 @@ const Applications := preload("res://poste/applications.gd")
 const Geo := preload("res://socle/geo.gd")
 const PERIODE_VUE_PUBLIEE := 0.25            # s : 0.15.1, point de vue publié au plus 4 fois par seconde
 const PlanPostes := preload("res://poste/plan_postes.gd")
+## 0.21.0 (J11c) : carte des cabines en tuiles (grandes zones) chargées autour du navire et dans la vue.
+const CarteTuilesPoste := preload("res://poste/carte_tuiles.gd")
 ## 0.16.0 : bande d'instruments de la fenêtre vue_conning : part de la hauteur de la fenêtre (défaut et bornes, choix
 ## d'affichage d'après les références d'ETDEL : docs/references_visuelles/poste_vue_avec_bande_conning_en_bas.webp,
 ## postes_vue_bande_conning_en_serie.png), poignée de réglage (px).
@@ -332,6 +334,7 @@ var _heure_pose_max := INF
 ## qu'aucun rôle de la fenêtre ne les affiche, et toujours dans Phileas Instruments.
 var _passerelle: Variant = null
 var _mini_carte: Carte2D = null
+var _carte_tuiles: CarteTuilesPoste = null
 var _cadre_mini: Variant = null
 var _plan_postes: PlanPostes = null
 ## 0.16.0 : badge « OUTIL D'ESSAI » (tout-en-un) du bandeau ; poignée et part de la hauteur de la bande d'instruments
@@ -418,6 +421,13 @@ func _ready() -> void:
 	_client.etat_connexion_change.connect(_sur_etat_connexion)
 	_client.bienvenue_recue.connect(_sur_bienvenue)
 	_client.zone_recue.connect(_sur_zone)
+	# 0.21.0 (J11c) : tuiles de la carte (toutes les applications) ; décor 3D en tuiles pour celles qui ont la vue 3D.
+	_carte_tuiles = CarteTuilesPoste.new()
+	_carte_tuiles.name = "CarteTuiles"
+	add_child(_carte_tuiles)
+	_carte_tuiles.brancher(_client)
+	_carte_tuiles.ajouter_carte(_carte)
+	_client.decor3d_voulu = ResourceLoader.exists(CHEMIN_PASSERELLE) and ResourceLoader.exists(CHEMIN_CADRE_MINI_CARTE)
 	_client.navires_recus.connect(_sur_navires)
 	_client.etat_recu.connect(_sur_etat)
 	_client.accuse_recu.connect(_sur_accuse)
@@ -2376,6 +2386,7 @@ func _creer_passerelle() -> void:
 		return
 	_passerelle = script_passerelle.new()
 	_passerelle.name = "Passerelle3D"
+	_passerelle.brancher_decor3d(_client)          # 0.21.0 (J11c) : décor 3D en tuiles
 	_passerelle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_passerelle.visible = false
 	_carte.add_child(_passerelle)
@@ -2389,6 +2400,8 @@ func _creer_passerelle() -> void:
 	_carte.move_child(_cadre_mini, 1)
 	_mini_carte = Carte2D.new()
 	_mini_carte.name = "MiniCarte"
+	if _carte_tuiles != null:
+		_carte_tuiles.ajouter_carte(_mini_carte)
 	_mini_carte.clip_contents = true
 	_mini_carte.glisser_gauche = true
 	_mini_carte.etiquettes_navires = true
