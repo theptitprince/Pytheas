@@ -86,6 +86,12 @@ signal cabines_recues(etat: Dictionary)
 ## 0.19.0 (J11) : carte S-57 du paquet de la zone (rendu préparé par l'atelier de zones), au poste qui en veut
 ## (cartes_s57_voulues) ; fichier publié et données de rendu (JSON lu).
 signal carte_s57_recue(fichier: Protocole.FichierPaquet, donnees: Dictionary)
+## 0.21.0 (J11c) : index du décor 3D en tuiles (rôle decor3d, au poste qui a une vue 3D : decor3d_voulu) ou de la
+## carte des cabines en tuiles (rôle carte_tuiles : carte_tuiles_voulues), lu et vérifié.
+signal index_paquet_recu(role: String, donnees: Dictionary)
+## 0.21.0 (J11c) : fichier secondaire du paquet (tuile) demandé par demander_fichier_paquet, intact sur ce PC :
+## chemin local à lire (dossier du paquet du serveur, ou cache user://paquets/<zone>/).
+signal fichier_paquet_recu(chemin: String, local: String)
 
 ## États de la connexion.
 const HORS_LIGNE := "hors_ligne"       # pas de session : en attente du prochain essai, ou déconnecté
@@ -152,6 +158,15 @@ var derniere_affectation := {}
 var cabines := {}
 ## 0.19.0 (J11) : vrai au poste instructeur : les cartes S-57 du paquet de la zone sont lues ou demandées.
 var cartes_s57_voulues := false
+## 0.21.0 (J11c) : le poste veut l'index du décor 3D en tuiles / de la carte des cabines en tuiles (à régler avant la
+## connexion) ; derniers index lus, par rôle (repris par un afficheur créé après leur réception).
+var decor3d_voulu := false
+var carte_tuiles_voulues := false
+var index_paquet := {}
+var index_decor3d := {}
+## Fichiers secondaires demandés au serveur : chemin → FichierPaquet (taille et SHA-256 attendus).
+var _secondaires_attendus := {}
+var _empreinte_secondaires := ""
 ## 0.19.0 : fichiers du paquet de la zone (lus sur ce PC ou reçus du serveur).
 var paquet_zone := PaquetZone.new()
 
@@ -982,9 +997,16 @@ func _recevoir_bienvenue(message: Dictionary, lecteur: Protocole.Lecteur) -> voi
 func _preparer_paquet(z: Protocole.Zone) -> void:
 	if z.paquet == null:
 		return
+	if z.paquet.empreinte != _empreinte_secondaires:   # J11c : autre paquet : index et demandes oubliés
+		_empreinte_secondaires = z.paquet.empreinte
+		_secondaires_attendus.clear()
+		index_paquet.clear()
+		index_decor3d = {}
 	for fichier in z.paquet.fichiers:
 		var voulu := fichier.role == Protocole.ROLE_FICHIER_AFFICHAGE \
-				or (fichier.role == Protocole.ROLE_FICHIER_CARTE_S57 and cartes_s57_voulues)
+				or (fichier.role == Protocole.ROLE_FICHIER_CARTE_S57 and cartes_s57_voulues) \
+				or (fichier.role == Protocole.ROLE_FICHIER_DECOR3D and decor3d_voulu) \
+				or (fichier.role == Protocole.ROLE_FICHIER_CARTE_TUILES and carte_tuiles_voulues)
 		if not voulu or paquet_zone.deja_livre(z.paquet, fichier):
 			continue
 		var local := PaquetZone.chemin_local(z.nom, z.paquet, fichier)
@@ -1015,6 +1037,44 @@ func _recevoir_morceau(morceau: Dictionary) -> void:
 			PaquetZone.enregistrer(zone.nom, fichier, octets)
 			_livrer_fichier(zone.nom, zone.paquet.empreinte, fichier, octets)
 			return
+	var secondaire: Protocole.FichierPaquet = _secondaires_attendus.get(str(morceau["chemin"]))
+	if secondaire != null and secondaire.sha256 == str(morceau["sha256"]):
+		_secondaires_attendus.erase(secondaire.chemin)
+		for id: int in paquet_zone.attendus.keys():
+			if (paquet_zone.attendus[id] as Protocole.FichierPaquet).chemin == secondaire.chemin:
+				paquet_zone.attendus.erase(id)
+		if PaquetZone.enregistrer(zone.nom, secondaire, octets):
+			fichier_paquet_recu.emit(secondaire.chemin, PaquetZone.chemin_cache(zone.nom, secondaire))
+		else:
+			_defaut("paquet de la zone : %s non écrit dans le cache" % secondaire.chemin)
+
+
+## 0.21.0 (J11c) : fichier secondaire du paquet (tuile du décor 3D ou de la carte, chemin et empreinte lus dans son
+## index) : livré par fichier_paquet_recu, depuis ce PC s'il y est intact, sinon après l'avoir demandé au serveur
+## (une seule demande en cours par chemin ; chaque demande reçoit sa réponse, même un fichier déjà livré).
+func demander_fichier_paquet(chemin: String, sha256: String, taille: int) -> void:
+	if zone == null or zone.paquet == null or chemin.is_empty():
+		return
+	var connu := false
+	for prefixe in Protocole.PREFIXES_SECONDAIRES:
+		connu = connu or chemin.begins_with(prefixe)
+	if not connu or ".." in chemin.split("/"):
+		_defaut("paquet de la zone : fichier %s refusé (hors des tuiles)" % chemin)
+		return
+	var fichier := Protocole.FichierPaquet.new()
+	fichier.chemin = chemin
+	fichier.sha256 = sha256
+	fichier.taille = taille
+	var local := PaquetZone.chemin_local(zone.nom, zone.paquet, fichier)
+	if not local.is_empty():
+		fichier_paquet_recu.emit.call_deferred(chemin, local)
+		return
+	if _secondaires_attendus.has(chemin):
+		return
+	var id := _envoyer_avec_id(Protocole.fichier(_prochain_id, chemin))
+	if id >= 0:
+		_secondaires_attendus[chemin] = fichier
+		paquet_zone.attendus[id] = fichier
 
 
 func _livrer_fichier(nom_zone: String, empreinte: String, fichier: Protocole.FichierPaquet,
@@ -1045,6 +1105,17 @@ func _livrer_fichier(nom_zone: String, empreinte: String, fichier: Protocole.Fic
 		paquet_zone.noter_livre(zone.paquet, fichier)
 		_journal("carte S-57 %s lue" % fichier.chemin)
 		carte_s57_recue.emit(fichier, donnees as Dictionary)
+	elif fichier.role == Protocole.ROLE_FICHIER_DECOR3D or fichier.role == Protocole.ROLE_FICHIER_CARTE_TUILES:
+		var index: Variant = JSON.parse_string(texte)
+		if typeof(index) != TYPE_DICTIONARY:
+			_defaut("index %s illisible" % fichier.chemin)
+			return
+		paquet_zone.noter_livre(zone.paquet, fichier)
+		index_paquet[fichier.role] = index
+		if fichier.role == Protocole.ROLE_FICHIER_DECOR3D:
+			index_decor3d = index as Dictionary
+		_journal("index %s lu (%s)" % [fichier.role, fichier.chemin])
+		index_paquet_recu.emit(fichier.role, index as Dictionary)
 
 
 ## Passe à ETABLIE dès que bienvenue, zone et navires sont reçus.

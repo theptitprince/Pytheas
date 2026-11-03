@@ -19,6 +19,20 @@
 #   - canevas de latitudes et de longitudes (minutes), mentions de la carte (dont « ne pas utiliser pour la navigation »).
 # Palettes jour, crépuscule et nuit : couleurs des tables DAY_BRIGHT, DUSK et NIGHT de la S-52 (valeurs RVB lues dans
 # s57data/chartsymbols.xml d'OpenCPN 5.14.2), crépuscule par défaut (thème sombre du poste instructeur).
+#
+# J11c (0.21.0), grandes zones à plusieurs cellules (approche, port…) : comme un ECDIS, la carte choisit à chaque image
+# les cellules à dessiner (choisir_cellules) : celles qui recoupent la vue et dont l'échelle de compilation convient à
+# l'échelle d'affichage (dénominateur au plus FACTEUR_SOUS_ECHELLE fois celui de la cellule ; les cellules de l'usage le
+# plus petit présent restent dessinées sous les autres) ; si une cellule couvre toute la vue, les cellules d'usage plus
+# petit ne sont pas dessinées. Ordre : de l'usage le plus petit au plus grand (les aplats d'une cellule fine couvrent la
+# cellule plus lâche dessous) ; les symboles et sondes d'une cellule lâche dans l'emprise d'une cellule fine dessinée
+# sont omis. Objets masqués sous leur SCAMIN (dénominateur de l'échelle d'affichage au-delà de SCAMIN, présentation
+# S-52), traits au niveau de détail du rendu (tolérances « lod ») qui reste sous un demi-pixel, traits, sondes et
+# symboles rangés par blocs de BLOC m : seuls les blocs de la vue sont parcourus. Le coût d'une image dépend de ce qui
+# est visible, plus de la taille de la zone. Couches : fond et aplats (chaque image) ; traits, tirets, symboles, textes et
+# sondes rendus dans une image de la vue élargie (MARGE_COUCHE), seulement déplacée quand la vue se déplace, mise à
+# l'échelle pendant un zoom et refaite quand il s'arrête (DELAI_ZOOM_MS) ; canevas et mentions par-dessus (chaque image).
+# Symboles du balisage tracés en lot (un tableau de triangles, traits groupés par couleur).
 extends Control
 
 const Protocole := preload("res://reseau/protocole.gd")
@@ -75,6 +89,16 @@ const ECART_CANEVAS := 110.0         # px entre deux lignes du canevas, au moins
 const PAS_CANEVAS_MINUTES: Array[float] = [0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 15.0, 30.0, 60.0]
 const TAILLE_SONDE := 11
 const TAILLE_TEXTE := 11
+## J11c : taille d'un pixel logique pour l'échelle d'affichage (ESTIME : pixel normalisé de 0,28 mm, OGC SLD/SE ; la
+## taille réelle de l'écran du poste n'est pas connue) ; dénominateur d'affichage = 1 / (px par m × TAILLE_PIXEL_M).
+const TAILLE_PIXEL_M := 0.00028
+## J11c : une cellule n'est plus dessinée au-delà de ce facteur de sous-échelle (dénominateur d'affichage / échelle de
+## compilation), sauf celles de l'usage le plus petit présent (ESTIME, choix d'affichage).
+const FACTEUR_SOUS_ECHELLE := 3.0
+## J11c : côté des blocs de rangement des traits, sondes et symboles (m) au niveau de détail le plus fin ; doublé à
+## chaque niveau plus grossier. Écart de simplification admis à l'écran (px).
+const BLOC := 2000.0
+const DEMI_PIXEL := 0.5
 
 ## Classes dont le bord se trace en tirets, et leur couleur.
 const BORDS_TIRETS := {"RESARE": "CHMGD", "DMPGRD": "CHMGD", "ISTZNE": "TRFCD", "TSEZNE": "TRFCD",
@@ -88,7 +112,7 @@ var palette := PALETTE_CREPUSCULE:
 		if valeur not in PALETTES_NOMS or valeur == palette:
 			return
 		palette = valeur
-		_aplats = null
+		_aplats_a_refaire = true
 		queue_redraw()
 ## Profondeurs (m, zéro hydrographique) des teintes : faible, de sécurité, grande (réglages du poste ; ESTIME, choix
 ## d'affichage pour un ferry : isobathe de sécurité 10 m).
@@ -96,24 +120,131 @@ var profondeur_faible := 2.0
 var profondeur_securite := 10.0:
 	set(valeur):
 		profondeur_securite = maxf(valeur, 0.0)
-		_aplats = null
+		_aplats_a_refaire = true
 		queue_redraw()
 var profondeur_grande := 20.0
 ## Carte 2D hôte (vue, échelle, conversion du plan à l'écran).
 var carte: Control = null
 
+## J11c : une cellule préparée pour le dessin (repère de la carte : socle/repere.gd point_carte).
+class CelluleRendu:
+	extends RefCounted
+	var nom := ""
+	var usage := 0
+	var echelle := 0.0                       # échelle de compilation (CSCL) ; 0 : inconnue
+	var emprise := Rect2()                   # repère de la carte
+	var illimitee := true                    # emprise inconnue : couvre tout
+	var lod := PackedFloat32Array()          # tolérances (m) des niveaux de détail 1, 2… (0 : polylignes telles quelles)
+	var surfaces: Array[Dictionary] = []     # {c, sommets, indices, a}
+	var aplats: ArrayMesh = null
+	var traits: Array = []                   # par niveau : {style → {Vector2i → PackedVector2Array (segments)}}
+	var scamins := {}                        # style → SCAMIN (0 : aucun)
+	var tirets: Array = []                   # par niveau : [{jeton, points, boite, scamin}]
+	var sondes := {}                         # Vector2i → [PackedVector2Array, PackedFloat32Array]
+	var scamin_sondes := 0.0
+	var points: Array[Dictionary] = []       # {c, k, x, a, position, scamin}
+	var blocs_points := {}                   # Vector2i → PackedInt32Array (indices dans points)
+
+	## Côté des blocs (m) au niveau de détail `niveau`.
+	static func bloc(niveau: int) -> float:
+		return BLOC * pow(2.0, niveau)
+
+	## Vrai si la cellule recoupe (ou couvre entièrement : `entier`) le rectangle de la carte.
+	func recoupe(rect: Rect2, entier := false) -> bool:
+		if illimitee:
+			return true
+		return emprise.encloses(rect) if entier else emprise.intersects(rect)
+
+	## Niveau de détail pour une échelle (px par m) : le plus grossier dont la tolérance reste sous DEMI_PIXEL.
+	func niveau(echelle_px: float) -> int:
+		var admis := DEMI_PIXEL / maxf(echelle_px, 1e-12)
+		var choisi := 0
+		for k in lod.size():
+			if lod[k] <= admis:
+				choisi = k + 1
+		return mini(choisi, traits.size() - 1)
+
+
+## J11c : marge de la couche des traits et symboles autour de la vue (fraction de la vue de chaque côté) : la vue se
+## déplace d'autant sans redessin (ESTIME, choix : redessin tous les demi-écrans, sur une étendue de quatre écrans) ;
+## image de la couche bornée à COTE_IMAGE_MAX px de côté (la marge diminue sur un très grand écran).
+const MARGE_COUCHE := 0.5
+const COTE_IMAGE_MAX := 4096
+## J11c : pendant un zoom (échelle qui change d'une image à l'autre), l'image de la couche est mise à l'échelle et
+## refaite DELAI_ZOOM_MS après le dernier changement, ou tout de suite au-delà d'un rapport RAPPORT_ZOOM_MAX (ESTIME,
+## choix d'affichage).
+const DELAI_ZOOM_MS := 150
+const RAPPORT_ZOOM_MAX := 2.0
+
 var _rendus := {}                    # zone → {chemin → données}
 var _zone: Protocole.Zone = null
 var _actives: Array[Dictionary] = []  # rendus de la zone affichée, petite échelle d'abord
-var _surfaces: Array[Dictionary] = []   # {c, sommets: PackedVector2Array (carte), indices, a}
-var _traits := {}                    # style → PackedVector2Array (segments, coordonnées de la carte)
-var _tirets: Array[Dictionary] = []  # {jeton, points: PackedVector2Array (carte)}
-var _sondes := PackedVector2Array()
-var _cotes_sondes := PackedFloat32Array()
-var _points: Array[Dictionary] = []
+var _cellules: Array[CelluleRendu] = []   # J11c : cellules préparées de la zone affichée
+var _dessinees: Array[CelluleRendu] = []  # J11c : cellules choisies au dernier dessin
 var _mentions := PackedStringArray()
-var _aplats: ArrayMesh = null
+var _aplats_a_refaire := true
 var _isobathe_securite := NAN
+var _cible: CanvasItem = self          # J11c : élément où dessinent les fonctions de dessin (fond, couche, dessus)
+var _couche := Node2D.new()            # J11c : traits, symboles, sondes (refaits au besoin, déplacés sinon)
+var _vue_couche := SubViewport.new()   # J11c : image de la couche (rendue une fois à chaque redessin)
+var _image_couche := TextureRect.new() # J11c : l'image, déplacée avec la vue
+var _origine_image := Vector2.ZERO
+var _facteur_ref := 1.0
+var _refaire_apres := 0                # J11c : instant (ms) où refaire la couche après un zoom ; 0 : rien d'attendu
+var _dessus := Control.new()           # J11c : canevas et mentions (chaque image)
+var _a_refaire := true
+var _vue_ref := Transform2D.IDENTITY
+var _echelle_ref := 0.0
+var _taille_ref := Vector2.ZERO
+var _rect_ref := Rect2()
+
+
+func _ready() -> void:
+	# Les traits antialiasés coûtent à chaque image même inchangés : la couche est rendue dans une image (fond
+	# transparent, alpha prémultiplié) qui seule est redessinée, déplacée, tant que l'échelle et les cellules restent.
+	_couche.name = "TraitsEtSymboles"
+	_couche.draw.connect(_dessiner_couche)
+	_vue_couche.name = "ImageTraitsEtSymboles"
+	_vue_couche.transparent_bg = true
+	_vue_couche.disable_3d = true
+	_vue_couche.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_vue_couche.add_child(_couche)
+	add_child(_vue_couche)
+	_image_couche.name = "TraitsEtSymboles"
+	_image_couche.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_image_couche.texture = _vue_couche.get_texture()
+	_image_couche.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_image_couche.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	# Image étirée à la taille affichée : pixels de l'écran (échelle du canevas) et mise à l'échelle pendant un zoom.
+	_image_couche.stretch_mode = TextureRect.STRETCH_SCALE
+	var materiau := CanvasItemMaterial.new()
+	materiau.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
+	_image_couche.material = materiau
+	add_child(_image_couche)
+	_dessus.name = "CanevasEtMentions"
+	_dessus.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_dessus)
+	_dessus.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_dessus.draw.connect(_dessiner_dessus)
+
+
+## Pixels de l'écran par pixel logique (échelle du canevas de la fenêtre).
+func _facteur_ecran() -> float:
+	if not is_inside_tree():
+		return 1.0
+	return maxf(get_viewport().get_final_transform().get_scale().x, 0.25)
+
+
+func _process(_delta: float) -> void:
+	if _refaire_apres > 0 and Time.get_ticks_msec() >= _refaire_apres:
+		_refaire_apres = 0
+		_refaire()
+
+
+## J11c : la couche des traits et symboles est refaite à la prochaine image (données, palette, profondeurs).
+func _refaire() -> void:
+	_a_refaire = true
+	queue_redraw()
 
 
 # --- Interface ---------------------------------------------------------------------------------------------------
@@ -123,6 +254,7 @@ func ajouter_rendu(nom_zone: String, chemin: String, donnees: Dictionary) -> voi
 	if not _rendus.has(nom_zone):
 		_rendus[nom_zone] = {}
 	_rendus[nom_zone][chemin] = donnees
+	_preparees.erase(nom_zone + "|" + chemin)
 	if _zone != null and _zone.nom == nom_zone:
 		_preparer()
 		queue_redraw()
@@ -153,7 +285,13 @@ static func couleur(jeton: String, nom_palette: String) -> Color:
 
 
 func c(jeton: String) -> Color:
-	return couleur(jeton, palette)
+	var cle := palette + jeton             # J11c : couleurs de la palette en cache
+	if not _teintes.has(cle):
+		_teintes[cle] = couleur(jeton, palette)
+	return _teintes[cle]
+
+
+var _teintes := {}
 
 
 ## Jeton de teinte d'une zone de profondeur (DRVAL1, DRVAL2 en m) selon les profondeurs faible, de sécurité et grande
@@ -206,14 +344,11 @@ static func texte_angle(valeur: float, latitude: bool, decimales: int) -> String
 
 func _preparer() -> void:
 	_actives.clear()
-	_surfaces.clear()
-	_traits.clear()
-	_tirets.clear()
-	_sondes = PackedVector2Array()
-	_cotes_sondes = PackedFloat32Array()
-	_points.clear()
+	_cellules.clear()
+	_dessinees.clear()
 	_mentions = PackedStringArray()
-	_aplats = null
+	_aplats_a_refaire = true
+	_valeurs_isobathes = []
 	if _zone == null or not _rendus.has(_zone.nom):
 		return
 	for rendu: Dictionary in _rendus[_zone.nom].values():
@@ -221,39 +356,86 @@ func _preparer() -> void:
 	_actives.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return float(a.get("echelle", 0.0)) > float(b.get("echelle", 0.0)))
 	var valeurs_isobathes := {}
-	for rendu in _actives:
+	for chemin: String in _rendus[_zone.nom]:
+		var rendu: Dictionary = _rendus[_zone.nom][chemin]
 		for mention: Variant in rendu.get("mentions", []):
 			if not _mentions.has(str(mention)):
 				_mentions.append(str(mention))
-		for s: Dictionary in rendu.get("surfaces", []):
-			var sommets := _points_carte(s["s"])
-			var indices := PackedInt32Array()
-			for i: Variant in s["t"]:
-				indices.append(int(i))
-			_surfaces.append({"c": str(s["c"]), "sommets": sommets, "indices": indices, "a": s.get("a", {})})
-		for o: Dictionary in rendu.get("contours", []):
-			_ajouter_ligne(str(o["c"]), o["p"], o.get("a", {}), true)
-		for o: Dictionary in rendu.get("lignes", []):
-			_ajouter_ligne(str(o["c"]), o["p"], o.get("a", {}), false)
-			if str(o["c"]) == "DEPCNT" and o.get("a", {}).has("VALDCO"):
-				valeurs_isobathes[float(o["a"]["VALDCO"])] = true
-		var s: Array = rendu.get("sondes", [])
-		for k in range(0, s.size() - 2, 3):
-			_sondes.append(Repere.point_carte(float(s[k]), float(s[k + 1])))
-			_cotes_sondes.append(float(s[k + 2]))
-		for p: Dictionary in rendu.get("points", []):
-			_points.append({"c": str(p["c"]), "k": str(p.get("k", "point")), "x": str(p.get("x", "")),
-					"a": p.get("a", {}), "position": Repere.point_carte(float(p["n"]), float(p["e"]))})
-	_isobathe_securite = NAN
+		# J11c : une cellule n'est préparée qu'une fois (cache par zone et fichier, refait si le rendu change).
+		var cle := _zone.nom + "|" + chemin
+		if not _preparees.has(cle):
+			var valeurs_cellule := {}
+			_preparees[cle] = [preparer_cellule(rendu, valeurs_cellule), valeurs_cellule]
+		_cellules.append(_preparees[cle][0])
+		valeurs_isobathes.merge(_preparees[cle][1])
 	var valeurs := valeurs_isobathes.keys()
 	valeurs.sort()
 	_valeurs_isobathes = valeurs
 
 
 var _valeurs_isobathes: Array = []
+var _preparees := {}                  # J11c : zone|chemin → [CelluleRendu, valeurs des isobathes]
 
 
-func _points_carte(plats: Array) -> PackedVector2Array:
+## J11c : cellule préparée depuis son rendu (rendu_s57.py) : surfaces, traits par niveau de détail et par bloc, tirets,
+## sondes et symboles par bloc, SCAMIN ; `isobathes` reçoit les valeurs des isobathes (VALDCO).
+static func preparer_cellule(rendu: Dictionary, isobathes: Dictionary) -> CelluleRendu:
+	var cellule := CelluleRendu.new()
+	cellule.nom = str(rendu.get("cellule", ""))
+	cellule.usage = int(rendu.get("usage", 0))
+	cellule.echelle = float(rendu.get("echelle", 0.0))
+	var emprise: Dictionary = rendu.get("emprise", {})
+	if not emprise.is_empty() and float(emprise.get("n_max", 0.0)) > float(emprise.get("n_min", 0.0)):
+		var coin := Repere.point_carte(float(emprise["n_max"]), float(emprise["e_min"]))
+		var oppose := Repere.point_carte(float(emprise["n_min"]), float(emprise["e_max"]))
+		cellule.emprise = Rect2(coin, oppose - coin)
+		cellule.illimitee = false
+	for tolerance: Variant in rendu.get("lod", []):
+		cellule.lod.append(float(tolerance))
+	var niveaux := cellule.lod.size() + 1
+	for k in niveaux:
+		cellule.traits.append({})
+		cellule.tirets.append([])
+	for s: Dictionary in rendu.get("surfaces", []):
+		var indices := PackedInt32Array()
+		for i: Variant in s["t"]:
+			indices.append(int(i))
+		cellule.surfaces.append({"c": str(s["c"]), "sommets": _points_carte(s["s"]), "indices": indices,
+				"a": s.get("a", {})})
+	for o: Dictionary in rendu.get("contours", []):
+		_ajouter_ligne(cellule, o, true)
+	for o: Dictionary in rendu.get("lignes", []):
+		_ajouter_ligne(cellule, o, false)
+		if str(o["c"]) == "DEPCNT" and o.get("a", {}).has("VALDCO"):
+			isobathes[float(o["a"]["VALDCO"])] = true
+	cellule.scamin_sondes = float(rendu.get("scamin_sondes", 0))
+	var s: Array = rendu.get("sondes", [])
+	for k in range(0, s.size() - 2, 3):
+		var position := Repere.point_carte(float(s[k]), float(s[k + 1]))
+		var cle := _cle_bloc(position, BLOC)
+		var bloc: Array = cellule.sondes.get(cle, [PackedVector2Array(), PackedFloat32Array()])
+		var positions: PackedVector2Array = bloc[0]
+		var cotes: PackedFloat32Array = bloc[1]
+		positions.append(position)
+		cotes.append(float(s[k + 2]))
+		cellule.sondes[cle] = [positions, cotes]
+	for p: Dictionary in rendu.get("points", []):
+		var a: Dictionary = p.get("a", {})
+		var position := Repere.point_carte(float(p["n"]), float(p["e"]))
+		cellule.points.append({"c": str(p["c"]), "k": str(p.get("k", "point")), "x": str(p.get("x", "")), "a": a,
+				"position": position, "scamin": float(a.get("SCAMIN", "0"))})
+		var cle := _cle_bloc(position, BLOC)
+		var indices: PackedInt32Array = cellule.blocs_points.get(cle, PackedInt32Array())
+		indices.append(cellule.points.size() - 1)
+		cellule.blocs_points[cle] = indices
+	return cellule
+
+
+static func _cle_bloc(point: Vector2, cote: float) -> Vector2i:
+	return Vector2i(floori(point.x / cote), floori(point.y / cote))
+
+
+static func _points_carte(plats: Array) -> PackedVector2Array:
 	var points := PackedVector2Array()
 	points.resize(plats.size() / 2)
 	for k in points.size():
@@ -261,18 +443,17 @@ func _points_carte(plats: Array) -> PackedVector2Array:
 	return points
 
 
-func _ajouter_ligne(classe: String, plats: Array, attributs: Dictionary, contour: bool) -> void:
-	var points := _points_carte(plats)
-	if points.size() < 2:
-		return
+## Ligne (contour de surface ou objet linéaire) rangée à chaque niveau de détail : style de trait (ou tirets) et SCAMIN.
+static func _ajouter_ligne(cellule: CelluleRendu, o: Dictionary, contour: bool) -> void:
+	var classe := str(o["c"])
+	var attributs: Dictionary = o.get("a", {})
+	var scamin := float(attributs.get("SCAMIN", "0"))
+	var generalisees: Array = o.get("g", [])
 	var jeton := ""
 	if contour and BORDS_TIRETS.has(classe):
 		jeton = BORDS_TIRETS[classe]
 	elif not contour and LIGNES_TIRETS.has(classe):
 		jeton = LIGNES_TIRETS[classe]
-	if not jeton.is_empty():
-		_tirets.append({"jeton": jeton, "points": points})
-		return
 	var style := "divers"
 	match classe:
 		"DEPCNT":
@@ -283,13 +464,44 @@ func _ajouter_ligne(classe: String, plats: Array, attributs: Dictionary, contour
 			style = "batiment"
 		"MORFAC", "CAUSWY", "DRYDOC", "FLODOC", "GATCON":
 			style = "ouvrage"
-	if not _traits.has(style):
-		_traits[style] = PackedVector2Array()
-	var segments: PackedVector2Array = _traits[style]
-	for k in points.size() - 1:
-		segments.append(points[k])
-		segments.append(points[k + 1])
-	_traits[style] = segments
+	if scamin > 0.0:
+		style += "@%d" % int(scamin)
+	cellule.scamins[style] = scamin
+	var precedent: PackedVector2Array
+	for niveau in cellule.traits.size():
+		var points: PackedVector2Array
+		if niveau == 0 or generalisees.is_empty():
+			points = precedent if niveau > 0 else _points_carte(o["p"])
+		elif niveau - 1 < generalisees.size():
+			points = _points_carte(generalisees[niveau - 1])
+		else:
+			points = precedent
+		precedent = points
+		if points.size() < 2:
+			continue
+		if not jeton.is_empty():
+			var boite := Rect2(points[0], Vector2.ZERO)
+			for point in points:
+				boite = boite.expand(point)
+			cellule.tirets[niveau].append({"jeton": jeton, "points": points, "boite": boite, "scamin": scamin})
+			continue
+		var blocs: Dictionary = cellule.traits[niveau].get(style, {})
+		var cote := CelluleRendu.bloc(niveau)
+		for k in points.size() - 1:
+			var a := points[k]
+			var b := points[k + 1]
+			var morceaux := maxi(1, ceili(a.distance_to(b) / cote))   # morceaux d'au plus un bloc
+			for m in morceaux:
+				var debut := a.lerp(b, float(m) / morceaux)
+				var fin := a.lerp(b, float(m + 1) / morceaux)
+				var cle := _cle_bloc((debut + fin) * 0.5, cote)
+				if not blocs.has(cle):
+					blocs[cle] = PackedVector2Array()
+				var segments: PackedVector2Array = blocs[cle]
+				segments.append(debut)
+				segments.append(fin)
+				blocs[cle] = segments
+		cellule.traits[niveau][style] = blocs
 
 
 ## Isobathe de sécurité : la plus petite isobathe tracée au moins égale à la profondeur de sécurité.
@@ -320,11 +532,12 @@ func _jeton_surface(s: Dictionary) -> String:
 	return ""
 
 
-func _construire_aplats() -> void:
+## Aplats d'une cellule en un maillage (couleurs de la palette et des profondeurs en vigueur).
+func _construire_aplats(cellule: CelluleRendu) -> void:
 	var sommets := PackedVector2Array()
 	var couleurs := PackedColorArray()
 	var indices := PackedInt32Array()
-	for s in _surfaces:
+	for s in cellule.surfaces:
 		var jeton := _jeton_surface(s)
 		if jeton.is_empty():
 			continue
@@ -340,7 +553,7 @@ func _construire_aplats() -> void:
 		couleurs.append_array(bloc)
 		for i: int in s["indices"]:
 			indices.append(base + i)
-	_aplats = null
+	cellule.aplats = null
 	if indices.is_empty():
 		return
 	var tableaux := []
@@ -348,8 +561,46 @@ func _construire_aplats() -> void:
 	tableaux[Mesh.ARRAY_VERTEX] = sommets
 	tableaux[Mesh.ARRAY_COLOR] = couleurs
 	tableaux[Mesh.ARRAY_INDEX] = indices
-	_aplats = ArrayMesh.new()
-	_aplats.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tableaux)
+	cellule.aplats = ArrayMesh.new()
+	cellule.aplats.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tableaux)
+
+
+# --- Choix des cellules (J11c) -------------------------------------------------------------------------------------
+
+## Dénominateur de l'échelle d'affichage (1:N) pour une échelle de px par m.
+static func denominateur(echelle_px: float) -> float:
+	return 1.0 / maxf(echelle_px * TAILLE_PIXEL_M, 1e-12)
+
+
+## Cellules à dessiner pour la vue `vue` (repère de la carte) au dénominateur d'affichage `d`, de l'usage le plus petit
+## au plus grand (voir l'en-tête).
+static func choisir_cellules(cellules_zone: Array, vue: Rect2, d: float) -> Array[CelluleRendu]:
+	var visibles: Array[CelluleRendu] = []
+	var usage_min := 1 << 30
+	for cellule: CelluleRendu in cellules_zone:
+		if cellule.recoupe(vue):
+			visibles.append(cellule)
+			usage_min = mini(usage_min, cellule.usage)
+	var choisies: Array[CelluleRendu] = []
+	var usage_couvrant := -1
+	for cellule in visibles:
+		if cellule.usage == usage_min or cellule.echelle <= 0.0 or d <= FACTEUR_SOUS_ECHELLE * cellule.echelle:
+			choisies.append(cellule)
+			if cellule.recoupe(vue, true):
+				usage_couvrant = maxi(usage_couvrant, cellule.usage)
+	if usage_couvrant >= 0:
+		choisies = choisies.filter(func(cellule: CelluleRendu) -> bool: return cellule.usage >= usage_couvrant)
+	choisies.sort_custom(func(a: CelluleRendu, b: CelluleRendu) -> bool:
+		return a.usage < b.usage if a.usage != b.usage else a.echelle > b.echelle)
+	return choisies
+
+
+## Noms des cellules dessinées à la dernière image (essais, mentions).
+func cellules_dessinees() -> PackedStringArray:
+	var noms := PackedStringArray()
+	for cellule in _dessinees:
+		noms.append(cellule.nom)
+	return noms
 
 
 # --- Dessin ------------------------------------------------------------------------------------------------------
@@ -362,53 +613,212 @@ func _echelle() -> float:
 	return float(carte.call("echelle_px_par_m")) if carte != null else 1.0
 
 
+## Rectangle de l'écran dans le repère de la carte.
+func _vue_carte(vue: Transform2D) -> Rect2:
+	var inverse := vue.affine_inverse()
+	var a := inverse * Vector2.ZERO
+	var b := inverse * size
+	return Rect2(a, Vector2.ZERO).expand(b)
+
+
+## Couche du fond (chaque image) : fond sans donnée et aplats des cellules choisies ; la couche des traits et symboles
+## n'est refaite qu'au besoin (_doit_refaire), sinon seulement déplacée ; la couche du dessus (canevas, mentions) suit.
 func _draw() -> void:
 	if _actives.is_empty():
+		_image_couche.visible = false
+		_dessus.queue_redraw()
 		return
+	_image_couche.visible = true
 	var ecran := Rect2(Vector2.ZERO, size)
-	draw_rect(ecran, c("NODTA"))
-	if _aplats == null:
-		_construire_aplats()
+	_cible.draw_rect(ecran, c("NODTA"))
+	if _aplats_a_refaire:
+		for cellule in _cellules:
+			_construire_aplats(cellule)
+		_aplats_a_refaire = false
+		_a_refaire = true
 	var vue := _vue()
-	if _aplats != null:
-		draw_mesh(_aplats, null, vue)
+	var echelle := _echelle()
+	var vue_carte := _vue_carte(vue)
+	var choisies := choisir_cellules(_cellules, vue_carte, denominateur(echelle))
+	for cellule in choisies:
+		if cellule.aplats != null:
+			_cible.draw_mesh(cellule.aplats, null, vue)
+	var rapport := echelle / maxf(_echelle_ref, 1e-12)
+	var facteur := _facteur_ecran()
+	var meme_contenu := not _a_refaire and choisies == _dessinees and size == _taille_ref and facteur == _facteur_ref
+	if meme_contenu and echelle == _echelle_ref and _rect_ref.encloses(vue_carte):
+		_image_couche.position = _origine_image + (vue.origin - _vue_ref.origin)        # déplacement seul
+		_image_couche.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	elif meme_contenu and rapport > 1.0 / RAPPORT_ZOOM_MAX and rapport < RAPPORT_ZOOM_MAX:
+		# Zoom en cours : l'image est agrandie ou réduite autour de la vue, refaite quand le zoom s'arrête.
+		_image_couche.position = vue.origin + (_origine_image - _vue_ref.origin) * rapport
+		_image_couche.size = Vector2(_vue_couche.size) * rapport / facteur
+		_image_couche.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		_refaire_apres = Time.get_ticks_msec() + DELAI_ZOOM_MS
+	else:
+		_refaire_apres = 0
+		_a_refaire = false
+		_dessinees = choisies
+		_vue_ref = vue
+		_echelle_ref = echelle
+		_taille_ref = size
+		_facteur_ref = facteur
+		var marge := minf(MARGE_COUCHE, maxf(0.0, (COTE_IMAGE_MAX / (maxf(size.x, size.y) * facteur) - 1.0) * 0.5))
+		_rect_ref = vue_carte.grow_individual(vue_carte.size.x * marge, vue_carte.size.y * marge,
+				vue_carte.size.x * marge, vue_carte.size.y * marge)
+		var cadre := Rect2(vue * _rect_ref.position, _rect_ref.size * echelle)
+		_origine_image = cadre.position.floor()
+		# Image aux pixels de l'écran (échelle du texte du poste : content_scale_factor), affichée à la taille logique.
+		_vue_couche.size = Vector2i(clampi(ceili((cadre.end.x - _origine_image.x) * facteur), 1, COTE_IMAGE_MAX),
+				clampi(ceili((cadre.end.y - _origine_image.y) * facteur), 1, COTE_IMAGE_MAX))
+		_couche.scale = Vector2(facteur, facteur)
+		_couche.position = -_origine_image * facteur
+		_couche.queue_redraw()
+		_vue_couche.render_target_update_mode = SubViewport.UPDATE_ONCE
+		_image_couche.position = _origine_image
+		_image_couche.size = Vector2(_vue_couche.size) / facteur
+		_image_couche.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_dessus.queue_redraw()
+
+
+## J11c : couche des traits, tirets, symboles, textes et sondes, dessinée pour la vue de référence élargie de
+## MARGE_COUCHE de chaque côté ; un déplacement de la vue ne fait que la déplacer (positions à l'écran inchangées à la
+## même échelle).
+func _dessiner_couche() -> void:
+	_cible = _couche
+	var vue := _vue_ref
+	var echelle := _echelle_ref
+	var d := denominateur(echelle)
+	var rect := _rect_ref
+	var ecran := Rect2(vue * rect.position, rect.size * echelle)
 	var securite := isobathe_securite()
-	for style: String in _traits:
-		var segments := vue * (_traits[style] as PackedVector2Array)
+	for rang in _dessinees.size():
+		var cellule := _dessinees[rang]
+		var exclusions: Array[Rect2] = []
+		for k in range(rang + 1, _dessinees.size()):
+			if _dessinees[k].usage > cellule.usage and not _dessinees[k].illimitee:
+				exclusions.append(_dessinees[k].emprise)
+		var niveau := cellule.niveau(echelle)
+		_dessiner_traits(cellule, niveau, vue, rect, d, echelle, securite, exclusions)
+		_dessiner_tirets(cellule.tirets[niveau], vue, rect, d, ecran, exclusions)
+	var occupation := {}
+	# Symboles et textes d'abord (leurs places réservées), puis les sondes là où il reste de la place ; cellules fines
+	# d'abord, objets d'une cellule lâche omis dans l'emprise d'une cellule plus fine dessinée.
+	var liste := []
+	var marge := rect.grow(60.0 / maxf(echelle, 1e-9))
+	for rang in range(_dessinees.size() - 1, -1, -1):
+		var cellule := _dessinees[rang]
+		for cle: Vector2i in _blocs(marge, BLOC, cellule.blocs_points):
+			for indice: int in cellule.blocs_points[cle]:
+				var p: Dictionary = cellule.points[indice]
+				if p["scamin"] > 0.0 and d > p["scamin"]:
+					continue
+				if _dans_plus_fine(p["position"], rang):
+					continue
+				var position: Vector2 = vue * (p["position"] as Vector2)
+				if ecran.grow(60.0).has_point(position):
+					liste.append([p, position])
+	_dessiner_points(liste, echelle >= ECHELLE_NOMS, occupation)
+	if echelle >= ECHELLE_SONDES:
+		_dessiner_sondes(vue, rect, d, securite if is_finite(securite) else profondeur_securite, occupation, ecran)
+	_cible = self
+
+
+## Couche du dessus (chaque image) : canevas et mentions.
+func _dessiner_dessus() -> void:
+	if _actives.is_empty():
+		return
+	_cible = _dessus
+	_dessiner_canevas()
+	_dessiner_mentions()
+	_cible = self
+
+
+## Vrai si le point (repère de la carte) est dans l'emprise d'une cellule dessinée d'usage plus grand que celle de
+## rang `rang`.
+func _dans_plus_fine(point: Vector2, rang: int) -> bool:
+	var usage := _dessinees[rang].usage
+	for k in range(rang + 1, _dessinees.size()):
+		var autre := _dessinees[k]
+		if autre.usage > usage and (autre.illimitee or autre.emprise.has_point(point)):
+			return true
+	return false
+
+
+## Clés des blocs (côté `cote`) qui recoupent le rectangle ; toutes les clés de `blocs` si la plage est plus longue.
+static func _blocs(rect: Rect2, cote: float, blocs: Dictionary) -> Array:
+	var i0 := floori(rect.position.x / cote)
+	var i1 := floori(rect.end.x / cote)
+	var j0 := floori(rect.position.y / cote)
+	var j1 := floori(rect.end.y / cote)
+	if (i1 - i0 + 1) * (j1 - j0 + 1) > blocs.size():
+		return blocs.keys().filter(func(cle: Vector2i) -> bool:
+			return cle.x >= i0 and cle.x <= i1 and cle.y >= j0 and cle.y <= j1)
+	var cles := []
+	for i in range(i0, i1 + 1):
+		for j in range(j0, j1 + 1):
+			var cle := Vector2i(i, j)
+			if blocs.has(cle):
+				cles.append(cle)
+	return cles
+
+
+## Traits d'une cellule au niveau de détail `niveau` : blocs de la vue seulement (débord d'un demi-bloc), styles sous
+## leur SCAMIN omis ; parties dans les `exclusions` (emprises des cellules plus fines dessinées par-dessus) retirées.
+func _dessiner_traits(cellule: CelluleRendu, niveau: int, vue: Transform2D, vue_carte: Rect2, d: float,
+		echelle: float, securite: float, exclusions: Array[Rect2] = []) -> void:
+	var cote := CelluleRendu.bloc(niveau)
+	var rect := vue_carte.grow(cote * 0.5)
+	for style: String in cellule.traits[niveau]:
+		var scamin: float = cellule.scamins.get(style, 0.0)
+		if scamin > 0.0 and d > scamin:
+			continue
+		var base := style.get_slice("@", 0)
+		if base == "batiment" and echelle < ECHELLE_BORDS_BATIMENTS:
+			continue
+		var blocs: Dictionary = cellule.traits[niveau][style]
+		var segments := PackedVector2Array()
+		for cle: Vector2i in _blocs(rect, cote, blocs):
+			var boite := Rect2(Vector2(cle) * cote, Vector2(cote, cote)).grow(cote * 0.5)
+			var touchees := exclusions.filter(func(e: Rect2) -> bool: return e.intersects(boite))
+			if touchees.is_empty():
+				segments.append_array(blocs[cle])
+			elif not touchees.any(func(e: Rect2) -> bool: return e.encloses(boite)):
+				segments.append_array(_hors_de(blocs[cle], touchees))
+		if segments.is_empty():
+			continue
+		segments = vue * segments
 		var jeton := "CHGRD"
 		var largeur := TRAIT_FIN
-		if style.begins_with("isobathe:"):
+		if base.begins_with("isobathe:"):
 			jeton = "DEPCN"
-			var valeur := float(style.trim_prefix("isobathe:"))
+			var valeur := float(base.trim_prefix("isobathe:"))
 			if is_finite(securite) and absf(valeur - securite) < 1e-6:
 				jeton = "DEPSC"
 				largeur = TRAIT_FORT
-		elif style == "cote":
+		elif base == "cote":
 			jeton = "CSTLN"
 			largeur = TRAIT
-		elif style == "batiment":
-			if _echelle() < ECHELLE_BORDS_BATIMENTS:
-				continue
-			draw_multiline(segments, c("CHBRN").darkened(0.35), TRAIT_FIN, true)
+		elif base == "batiment":
+			_cible.draw_multiline(segments, c("CHBRN").darkened(0.35), TRAIT_FIN, true)
 			continue
-		elif style == "ouvrage":
+		elif base == "ouvrage":
 			jeton = "CHBLK" if palette == PALETTE_JOUR else "CHGRD"
-		draw_multiline(segments, c(jeton), largeur, true)
-	_dessiner_tirets(vue)
-	var echelle := _echelle()
-	var occupation := {}
-	# Symboles et textes d'abord (leurs places réservées), puis les sondes là où il reste de la place.
-	_dessiner_points(vue, echelle >= ECHELLE_NOMS, occupation)
-	if echelle >= ECHELLE_SONDES:
-		_dessiner_sondes(vue, securite if is_finite(securite) else profondeur_securite, occupation)
-	_dessiner_canevas()
-	_dessiner_mentions()
+		_cible.draw_multiline(segments, c(jeton), largeur, true)
 
 
-func _dessiner_tirets(vue: Transform2D) -> void:
+func _dessiner_tirets(tirets: Array, vue: Transform2D, vue_carte: Rect2, d: float, cadre: Rect2,
+		exclusions: Array[Rect2] = []) -> void:
 	var par_jeton := {}
-	var ecran := Rect2(Vector2.ZERO, size).grow(20.0)
-	for ligne in _tirets:
+	var ecran := cadre.grow(20.0)
+	for ligne: Dictionary in tirets:
+		var boite_ligne := (ligne["boite"] as Rect2).grow(1.0)
+		if not boite_ligne.intersects(vue_carte):
+			continue
+		if ligne["scamin"] > 0.0 and d > ligne["scamin"]:
+			continue
+		if exclusions.any(func(e: Rect2) -> bool: return e.encloses(boite_ligne)):
+			continue                                     # sous une cellule plus fine
 		var points := vue * (ligne["points"] as PackedVector2Array)
 		var segments: PackedVector2Array = par_jeton.get(ligne["jeton"], PackedVector2Array())
 		var reste := 0.0                                  # position dans le motif (tiret puis blanc)
@@ -416,6 +826,7 @@ func _dessiner_tirets(vue: Transform2D) -> void:
 			var a := points[k]
 			var b := points[k + 1]
 			if not ecran.has_point(a) and not ecran.has_point(b) and not ecran.intersects(Rect2(a, Vector2.ZERO).expand(b)):
+				reste = fmod(reste + a.distance_to(b), TIRET + BLANC)
 				continue
 			var longueur := a.distance_to(b)
 			if longueur <= 0.0:
@@ -436,7 +847,50 @@ func _dessiner_tirets(vue: Transform2D) -> void:
 	for jeton: String in par_jeton:
 		var segments: PackedVector2Array = par_jeton[jeton]
 		if not segments.is_empty():
-			draw_multiline(segments, c(jeton), TRAIT_FIN, true)
+			_cible.draw_multiline(segments, c(jeton), TRAIT_FIN, true)
+
+
+## Segments (paires de points) privés de leurs parties dans les rectangles `exclusions`.
+static func _hors_de(segments: PackedVector2Array, exclusions: Array) -> PackedVector2Array:
+	var sortie := PackedVector2Array()
+	for k in range(0, segments.size() - 1, 2):
+		var morceaux: Array[Vector2] = [segments[k], segments[k + 1]]
+		for e: Rect2 in exclusions:
+			var restants: Array[Vector2] = []
+			for m in range(0, morceaux.size(), 2):
+				restants.append_array(_moins_rect(morceaux[m], morceaux[m + 1], e))
+			morceaux = restants
+		for point in morceaux:
+			sortie.append(point)
+	return sortie
+
+
+## Parties (paires de points) du segment [a, b] hors du rectangle `r` (Liang-Barsky).
+static func _moins_rect(a: Vector2, b: Vector2, r: Rect2) -> Array[Vector2]:
+	var d := b - a
+	var t0 := 0.0
+	var t1 := 1.0
+	for bord: Array in [[-d.x, a.x - r.position.x], [d.x, r.end.x - a.x], [-d.y, a.y - r.position.y],
+			[d.y, r.end.y - a.y]]:
+		var pente: float = bord[0]
+		var ecart: float = bord[1]
+		if pente == 0.0:
+			if ecart < 0.0:
+				return [a, b]                          # parallèle et dehors
+			continue
+		var t := ecart / pente
+		if pente < 0.0:
+			t0 = maxf(t0, t)
+		else:
+			t1 = minf(t1, t)
+	if t0 >= t1:
+		return [a, b]                                  # ne traverse pas le rectangle
+	var sortie: Array[Vector2] = []
+	if t0 > 0.0:
+		sortie.append_array([a, a + d * t0])
+	if t1 < 1.0:
+		sortie.append_array([a + d * t1, b])
+	return sortie
 
 
 func _occupe(occupation: Dictionary, cadre: Rect2) -> bool:
@@ -459,57 +913,80 @@ func _occupe(occupation: Dictionary, cadre: Rect2) -> bool:
 	return false
 
 
-func _dessiner_sondes(vue: Transform2D, securite: float, occupation: Dictionary) -> void:
+## Sondes des cellules dessinées (blocs de la vue), cellules fines d'abord, à ECART_SONDES px au moins les unes des
+## autres et hors des places prises.
+func _dessiner_sondes(vue: Transform2D, vue_carte: Rect2, d: float, securite: float, occupation: Dictionary,
+		ecran: Rect2) -> void:
 	var police := get_theme_default_font()
-	var ecran := Rect2(Vector2.ZERO, size)
-	var ecrans := vue * _sondes
 	var dernieres := {}
-	for k in ecrans.size():
-		var p := ecrans[k]
-		if not ecran.has_point(p):
+	for rang in range(_dessinees.size() - 1, -1, -1):
+		var cellule := _dessinees[rang]
+		if cellule.scamin_sondes > 0.0 and d > cellule.scamin_sondes:
 			continue
-		var cle := Vector2i(floori(p.x / ECART_SONDES), floori(p.y / ECART_SONDES))
-		if dernieres.has(cle):
-			continue
-		dernieres[cle] = true
-		var morceaux := texte_sonde(_cotes_sondes[k])
-		if morceaux.is_empty():
-			continue
-		var teinte := c("SNDG2") if _cotes_sondes[k] < securite else c("SNDG1")
-		if palette != PALETTE_JOUR:
-			teinte = teinte.lightened(0.3 if palette == PALETTE_CREPUSCULE else 0.15)
-		var largeur := police.get_string_size(morceaux[0], HORIZONTAL_ALIGNMENT_LEFT, -1, TAILLE_SONDE).x
-		var largeur_decimale := 0.0
-		if not morceaux[1].is_empty():
-			largeur_decimale = police.get_string_size(morceaux[1], HORIZONTAL_ALIGNMENT_LEFT, -1, TAILLE_SONDE - 3).x
-		var origine := Vector2(p.x - (largeur + largeur_decimale) * 0.5, p.y + TAILLE_SONDE * 0.35)
-		if _occupe(occupation, Rect2(origine - Vector2(0.0, TAILLE_SONDE), Vector2(largeur + largeur_decimale,
-				TAILLE_SONDE + 3.0))):
-			continue
-		draw_string(police, origine, morceaux[0], HORIZONTAL_ALIGNMENT_LEFT, -1, TAILLE_SONDE, teinte)
-		if not morceaux[1].is_empty():
-			draw_string(police, origine + Vector2(largeur, 3.0), morceaux[1], HORIZONTAL_ALIGNMENT_LEFT, -1,
-					TAILLE_SONDE - 3, teinte)
+		for cle: Vector2i in _blocs(vue_carte, BLOC, cellule.sondes):
+			var positions: PackedVector2Array = cellule.sondes[cle][0]
+			var cotes: PackedFloat32Array = cellule.sondes[cle][1]
+			var ecrans := vue * positions
+			for k in ecrans.size():
+				var p := ecrans[k]
+				if not ecran.has_point(p):
+					continue
+				var case := Vector2i(floori(p.x / ECART_SONDES), floori(p.y / ECART_SONDES))
+				if dernieres.has(case) or _dans_plus_fine(positions[k], rang):
+					continue
+				dernieres[case] = true
+				var morceaux := texte_sonde(cotes[k])
+				if morceaux.is_empty():
+					continue
+				var teinte := c("SNDG2") if cotes[k] < securite else c("SNDG1")
+				if palette != PALETTE_JOUR:
+					teinte = teinte.lightened(0.3 if palette == PALETTE_CREPUSCULE else 0.15)
+				var largeur := _largeur(police, morceaux[0], TAILLE_SONDE)
+				var largeur_decimale := 0.0
+				if not morceaux[1].is_empty():
+					largeur_decimale = _largeur(police, morceaux[1], TAILLE_SONDE - 3)
+				var origine := Vector2(p.x - (largeur + largeur_decimale) * 0.5, p.y + TAILLE_SONDE * 0.35)
+				if _occupe(occupation, Rect2(origine - Vector2(0.0, TAILLE_SONDE), Vector2(largeur + largeur_decimale,
+						TAILLE_SONDE + 3.0))):
+					continue
+				_cible.draw_string(police, origine, morceaux[0], HORIZONTAL_ALIGNMENT_LEFT, -1, TAILLE_SONDE, teinte)
+				if not morceaux[1].is_empty():
+					_cible.draw_string(police, origine + Vector2(largeur, 3.0), morceaux[1], HORIZONTAL_ALIGNMENT_LEFT, -1,
+							TAILLE_SONDE - 3, teinte)
+
+
+var _largeurs := {}                   # J11c : largeur des textes (taille|texte → px)
+
+
+func _largeur(police: Font, texte: String, taille: int) -> float:
+	var cle := "%d|%s" % [taille, texte]
+	if not _largeurs.has(cle):
+		if _largeurs.size() > 4096:
+			_largeurs.clear()
+		_largeurs[cle] = police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, taille).x
+	return _largeurs[cle]
 
 
 ## Couleurs d'une marque (attribut COLOUR) en couleurs de la palette ; au moins une.
 func _couleurs_marque(a: Dictionary) -> Array[Color]:
+	var cle := palette + "|" + str(a.get("COLOUR", ""))     # J11c : en cache par palette et couleurs
+	if _couleurs_marques.has(cle):
+		return _couleurs_marques[cle]
 	var couleurs: Array[Color] = []
 	for code in str(a.get("COLOUR", "")).split(",", false):
 		couleurs.append(c(COULEURS_S57.get(code.strip_edges(), "CHGRD")))
 	if couleurs.is_empty():
 		couleurs.append(c("CHGRD"))
+	_couleurs_marques[cle] = couleurs
 	return couleurs
 
 
-func _dessiner_points(vue: Transform2D, noms: bool, occupation: Dictionary) -> void:
+var _couleurs_marques := {}
+
+
+## Symboles et textes des objets ponctuels visibles (`liste` : [objet, position à l'écran]).
+func _dessiner_points(liste: Array, noms: bool, occupation: Dictionary) -> void:
 	var police := get_theme_default_font()
-	var ecran := Rect2(Vector2.ZERO, size).grow(60.0)
-	var liste := []
-	for p in _points:
-		var position: Vector2 = vue * (p["position"] as Vector2)
-		if ecran.has_point(position):
-			liste.append([p, position])
 	# Secteurs et éclats des feux d'abord, symboles ensuite, textes à la fin.
 	for element: Array in liste:
 		var p: Dictionary = element[0]
@@ -519,6 +996,7 @@ func _dessiner_points(vue: Transform2D, noms: bool, occupation: Dictionary) -> v
 		var p: Dictionary = element[0]
 		if p["c"] != "LIGHTS":
 			_dessiner_symbole(p, element[1])
+	_vider_lot()
 	for element: Array in liste:
 		var p: Dictionary = element[0]
 		var texte: String = p["x"]
@@ -530,11 +1008,11 @@ func _dessiner_points(vue: Transform2D, noms: bool, occupation: Dictionary) -> v
 		if est_feu and not noms:
 			continue
 		var position: Vector2 = element[1] + (Vector2(10.0, 14.0) if est_feu else Vector2(9.0, -6.0))
-		var largeur := police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, TAILLE_TEXTE).x
+		var largeur := _largeur(police, texte, TAILLE_TEXTE)
 		if _occupe(occupation, Rect2(position - Vector2(0.0, TAILLE_TEXTE), Vector2(largeur, TAILLE_TEXTE + 3.0))):
 			continue
 		var teinte := couleur_texte(est_feu)
-		draw_string(police, position, texte, HORIZONTAL_ALIGNMENT_LEFT, -1, TAILLE_TEXTE, teinte)
+		_cible.draw_string(police, position, texte, HORIZONTAL_ALIGNMENT_LEFT, -1, TAILLE_TEXTE, teinte)
 
 
 ## Couleur des noms et des caractères des feux : celle de la S-52 de jour ; plus claire au crépuscule et la nuit, pour
@@ -570,7 +1048,7 @@ func _dessiner_feu(p: Dictionary, o: Vector2) -> void:
 		var gamma := _convergence(p["position"])
 		var a0 := debut - gamma - PI * 0.5
 		var a1 := fin - gamma - PI * 0.5
-		draw_arc(o, RAYON_SECTEUR, a0, a1, maxi(8, int((a1 - a0) * 24.0)), teinte, 3.0, true)
+		_cible.draw_arc(o, RAYON_SECTEUR, a0, a1, maxi(8, int((a1 - a0) * 24.0)), teinte, 3.0, true)
 		for angle: float in [a0, a1]:
 			var bout := o + Vector2.from_angle(angle) * RAYON_SECTEUR * 1.25
 			_tirets_ecran(o, bout, c("CHBLK"))
@@ -579,9 +1057,8 @@ func _dessiner_feu(p: Dictionary, o: Vector2) -> void:
 	var axe := Vector2.from_angle(deg_to_rad(135.0 - 90.0))
 	var normale := Vector2(-axe.y, axe.x)
 	var forme := PackedVector2Array([o, o + axe * 14.0 + normale * 3.5, o + axe * 17.0, o + axe * 14.0 - normale * 3.5])
-	draw_colored_polygon(forme, teinte)
-	forme.append(o)
-	draw_polyline(forme, c("CHBLK"), TRAIT_FIN, true)
+	_lot_polygone(forme, teinte)
+	_lot_contour(forme, c("CHBLK"), TRAIT_FIN, true)
 
 
 func _tirets_ecran(a: Vector2, b: Vector2, teinte: Color) -> void:
@@ -593,7 +1070,7 @@ func _tirets_ecran(a: Vector2, b: Vector2, teinte: Color) -> void:
 		segments.append(a + direction * s)
 		segments.append(a + direction * minf(s + 4.0, longueur))
 		s += 7.0
-	draw_multiline(segments, teinte, TRAIT_FIN, true)
+	_cible.draw_multiline(segments, teinte, TRAIT_FIN, true)
 
 
 func _convergence(point_carte: Vector2) -> float:
@@ -614,25 +1091,27 @@ func _dessiner_symbole(p: Dictionary, o: Vector2) -> void:
 		return
 	match k:
 		"amer":
-			draw_circle(o, 5.0, encre, false, TRAIT, true)
-			draw_circle(o, 1.5, encre, true, -1.0, true)
+			_lot_contour(_cercle(o, 5.0), encre, TRAIT, true)
+			_lot_polygone(_cercle(o, 1.5), encre)
 		"poste":
-			draw_circle(o, 6.0, c("CHMGD"), false, TRAIT_FIN, true)
+			_lot_contour(_cercle(o, 6.0), c("CHMGD"), TRAIT_FIN, true)
 		"amarrage":
-			draw_rect(Rect2(o - Vector2(2.5, 2.5), Vector2(5.0, 5.0)), encre, false, TRAIT_FIN)
+			_lot_contour(PackedVector2Array([o + Vector2(-2.5, -2.5), o + Vector2(2.5, -2.5), o + Vector2(2.5, 2.5),
+					o + Vector2(-2.5, 2.5)]), encre, TRAIT_FIN, true)
 		"grue", "signaux", "sauvetage", "pilote", "port", "radar", "porte", "pieu", "reservoir", "radio":
-			draw_circle(o, 3.0, c("CHMGD"), false, TRAIT_FIN, true)
+			_lot_contour(_cercle(o, 3.0), c("CHMGD"), TRAIT_FIN, true)
 		"epave", "obstruction", "roche":
-			draw_circle(o, 5.0, encre, false, TRAIT_FIN, true)
+			_lot_contour(_cercle(o, 5.0), encre, TRAIT_FIN, true)
 		"voyant", "feu":
 			pass
 		_:
-			draw_circle(o, 2.0, encre, true, -1.0, true)
+			_lot_polygone(_cercle(o, 2.0), encre)
 
 
 ## Marque de balisage : bouée (charpente, cylindrique, conique, sphérique, espar, tonne) ou balise fixe (tourelle,
 ## pieu, perche), bandes de couleurs (COLPAT 1 horizontales, 2 verticales), voyant selon la famille, à taille constante.
-func _dessiner_marque(k: String, a: Dictionary, o: Vector2, encre: Color) -> void:
+func _dessiner_marque(k: String, a: Dictionary, position: Vector2, encre: Color) -> void:
+	var o := Vector2.ZERO                  # J11c : corps autour de l'origine (bandes en cache), puis déplacé
 	var morceaux := k.split(":")
 	var forme := morceaux[1] if morceaux.size() > 1 else ""
 	var famille := morceaux[2] if morceaux.size() > 2 else ""
@@ -657,129 +1136,238 @@ func _dessiner_marque(k: String, a: Dictionary, o: Vector2, encre: Color) -> voi
 		_:   # charpente, tonne, super-bouée : corps élancé
 			corps = PackedVector2Array([o + Vector2(-5.0, 0.0), o + Vector2(5.0, 0.0), o + Vector2(2.5, -12.0),
 					o + Vector2(-2.5, -12.0)])
-	_remplir_bandes(corps, couleurs, str(a.get("COLPAT", "")), o)
-	var contour := corps.duplicate()
-	contour.append(corps[0])
-	draw_polyline(contour, encre, TRAIT_FIN, true)
+	_remplir_bandes(corps, couleurs, str(a.get("COLPAT", "")), forme, position)
+	var deplacement := Transform2D(0.0, position)
+	_lot_contour(deplacement * corps, encre, TRAIT_FIN, true)
 	if k.begins_with("bouee:"):
-		draw_line(o + Vector2(-7.0, 0.5), o + Vector2(7.0, 0.5), encre, TRAIT_FIN, true)   # flottaison
+		_lot_contour(PackedVector2Array([position + Vector2(-7.0, 0.5), position + Vector2(7.0, 0.5)]), encre,
+				TRAIT_FIN, false)                                                              # flottaison
 	else:
-		draw_line(o + Vector2(-6.0, 0.5), o + Vector2(6.0, 0.5), encre, TRAIT, true)        # base
-	var haut := o + Vector2(0.0, -14.0 if forme not in ["conique", "spherique", "cylindrique"] else -11.0)
+		_lot_contour(PackedVector2Array([position + Vector2(-6.0, 0.5), position + Vector2(6.0, 0.5)]), encre, TRAIT,
+				false)                                                                         # base
+	var haut := position + Vector2(0.0, -14.0 if forme not in ["conique", "spherique", "cylindrique"] else -11.0)
 	_dessiner_voyant(famille, haut, couleurs, encre)
 
 
-func _remplir_bandes(corps: PackedVector2Array, couleurs: Array[Color], motif: String, o: Vector2) -> void:
+## Corps d'une marque (autour de l'origine) rempli de ses bandes de couleurs ; J11c : découpe des bandes en cache par
+## forme, motif et nombre de couleurs.
+func _remplir_bandes(corps: PackedVector2Array, couleurs: Array[Color], motif: String, forme: String,
+		position: Vector2) -> void:
+	var deplacement := Transform2D(0.0, position)
 	if couleurs.size() <= 1 or (motif != "1" and motif != "2"):
-		draw_colored_polygon(corps, couleurs[0])
+		_lot_polygone(deplacement * corps, couleurs[0])
 		return
+	var cle := "%s|%s|%d" % [forme, motif, couleurs.size()]
+	if not _bandes.has(cle):
+		_bandes[cle] = _decouper_bandes(corps, couleurs.size(), motif)
+	for morceau: Array in _bandes[cle]:
+		_lot_polygone(deplacement * (morceau[1] as PackedVector2Array), couleurs[morceau[0]])
+
+
+var _bandes := {}                     # J11c : forme|motif|nombre → [[rang de la couleur, polygone]]
+
+
+static func _decouper_bandes(corps: PackedVector2Array, nombre: int, motif: String) -> Array:
+	var sortie := []
 	var boite := Rect2(corps[0], Vector2.ZERO)
 	for point in corps:
 		boite = boite.expand(point)
-	for i in couleurs.size():
+	for i in nombre:
 		var bande: Rect2
 		if motif == "1":                 # horizontales, de haut en bas
-			var h := boite.size.y / couleurs.size()
+			var h := boite.size.y / nombre
 			bande = Rect2(Vector2(boite.position.x - 1.0, boite.position.y + i * h), Vector2(boite.size.x + 2.0, h))
 		else:
-			var l := boite.size.x / couleurs.size()
+			var l := boite.size.x / nombre
 			bande = Rect2(Vector2(boite.position.x + i * l, boite.position.y - 1.0), Vector2(l, boite.size.y + 2.0))
 		var morceau := Geometry2D.intersect_polygons(corps, PackedVector2Array([bande.position,
 				Vector2(bande.end.x, bande.position.y), bande.end, Vector2(bande.position.x, bande.end.y)]))
 		for polygone in morceau:
-			draw_colored_polygon(polygone, couleurs[i])
+			sortie.append([i, polygone])
+	return sortie
+
+
+# --- Lot des symboles (J11c) : aplats en un seul tableau de triangles, traits groupés par couleur et largeur ----------
+var _lot_sommets := PackedVector2Array()
+var _lot_couleurs := PackedColorArray()
+var _lot_indices := PackedInt32Array()
+var _lot_traits := {}                 # largeur → {couleur → segments}
+const _CERCLE := 12                   # côtés d'un petit cercle de symbole
+
+
+## Polygone convexe (aplat d'un symbole) ajouté au lot, en éventail.
+func _lot_polygone(points: PackedVector2Array, couleur: Color) -> void:
+	if points.size() < 3:
+		return
+	var base := _lot_sommets.size()
+	_lot_sommets.append_array(points)
+	var bloc := PackedColorArray()
+	bloc.resize(points.size())
+	bloc.fill(couleur)
+	_lot_couleurs.append_array(bloc)
+	for r in range(1, points.size() - 1):
+		_lot_indices.append(base)
+		_lot_indices.append(base + r)
+		_lot_indices.append(base + r + 1)
+
+
+## Polyligne (fermée ou non) ajoutée au lot des traits de sa couleur et de sa largeur.
+func _lot_contour(points: PackedVector2Array, couleur: Color, largeur: float, ferme: bool) -> void:
+	if not _lot_traits.has(largeur):
+		_lot_traits[largeur] = {}
+	var par_couleur: Dictionary = _lot_traits[largeur]
+	var segments: PackedVector2Array = par_couleur.get(couleur, PackedVector2Array())
+	var bornes := points.size() if ferme else points.size() - 1
+	for k in bornes:
+		segments.append(points[k])
+		segments.append(points[(k + 1) % points.size()])
+	par_couleur[couleur] = segments
+
+
+## Dessine le lot (un appel pour les aplats, un par couleur et largeur de trait) et le vide.
+func _vider_lot() -> void:
+	if not _lot_indices.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(_cible.get_canvas_item(), _lot_indices, _lot_sommets, _lot_couleurs)
+	for largeur: float in _lot_traits:
+		for couleur: Color in _lot_traits[largeur]:
+			_cible.draw_multiline(_lot_traits[largeur][couleur], couleur, largeur, true)
+	_lot_sommets = PackedVector2Array()
+	_lot_couleurs = PackedColorArray()
+	_lot_indices = PackedInt32Array()
+	_lot_traits = {}
+
+
+## Petit cercle (polygone de _CERCLE côtés).
+static func _cercle(centre: Vector2, rayon: float) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	points.resize(_CERCLE)
+	for i in _CERCLE:
+		points[i] = centre + Vector2.from_angle(TAU * i / _CERCLE) * rayon
+	return points
+
+
+## Cône d'un voyant (base à `base_y` sous `haut`), pointe en haut ou en bas.
+static func _cone(haut: Vector2, base_y: float, pointe_haut: bool) -> PackedVector2Array:
+	if pointe_haut:
+		return PackedVector2Array([haut + Vector2(-3.5, base_y), haut + Vector2(3.5, base_y),
+				haut + Vector2(0.0, base_y - 5.0)])
+	return PackedVector2Array([haut + Vector2(-3.5, base_y - 5.0), haut + Vector2(3.5, base_y - 5.0),
+			haut + Vector2(0.0, base_y)])
 
 
 func _dessiner_voyant(famille: String, haut: Vector2, couleurs: Array[Color], encre: Color) -> void:
 	var teinte := encre if famille.begins_with("cardinale") else couleurs[0]
-	var cone_haut := func(base_y: float) -> PackedVector2Array:
-		return PackedVector2Array([haut + Vector2(-3.5, base_y), haut + Vector2(3.5, base_y),
-				haut + Vector2(0.0, base_y - 5.0)])
-	var cone_bas := func(base_y: float) -> PackedVector2Array:
-		return PackedVector2Array([haut + Vector2(-3.5, base_y - 5.0), haut + Vector2(3.5, base_y - 5.0),
-				haut + Vector2(0.0, base_y)])
 	match famille:
 		"cardinale_nord":
-			draw_colored_polygon(cone_haut.call(-1.0), teinte)
-			draw_colored_polygon(cone_haut.call(-7.0), teinte)
+			_lot_polygone(_cone(haut, -1.0, true), teinte)
+			_lot_polygone(_cone(haut, -7.0, true), teinte)
 		"cardinale_sud":
-			draw_colored_polygon(cone_bas.call(-1.0), teinte)
-			draw_colored_polygon(cone_bas.call(-7.0), teinte)
+			_lot_polygone(_cone(haut, -1.0, false), teinte)
+			_lot_polygone(_cone(haut, -7.0, false), teinte)
 		"cardinale_est":
-			draw_colored_polygon(cone_bas.call(-1.0), teinte)
-			draw_colored_polygon(cone_haut.call(-7.0), teinte)
+			_lot_polygone(_cone(haut, -1.0, false), teinte)
+			_lot_polygone(_cone(haut, -7.0, true), teinte)
 		"cardinale_ouest":
-			draw_colored_polygon(cone_haut.call(-1.0), teinte)
-			draw_colored_polygon(cone_bas.call(-7.0), teinte)
+			_lot_polygone(_cone(haut, -1.0, true), teinte)
+			_lot_polygone(_cone(haut, -7.0, false), teinte)
 		"laterale_babord":
-			draw_rect(Rect2(haut + Vector2(-3.0, -6.0), Vector2(6.0, 5.0)), teinte)
+			_lot_polygone(PackedVector2Array([haut + Vector2(-3.0, -6.0), haut + Vector2(3.0, -6.0),
+					haut + Vector2(3.0, -1.0), haut + Vector2(-3.0, -1.0)]), teinte)
 		"laterale_tribord":
-			draw_colored_polygon(cone_haut.call(-1.0), teinte)
+			_lot_polygone(_cone(haut, -1.0, true), teinte)
 		"eaux_saines":
-			draw_circle(haut + Vector2(0.0, -4.0), 3.0, teinte, true, -1.0, true)
+			_lot_polygone(_cercle(haut + Vector2(0.0, -4.0), 3.0), teinte)
 		"danger_isole":
-			draw_circle(haut + Vector2(0.0, -3.0), 2.2, encre, true, -1.0, true)
-			draw_circle(haut + Vector2(0.0, -8.0), 2.2, encre, true, -1.0, true)
+			_lot_polygone(_cercle(haut + Vector2(0.0, -3.0), 2.2), encre)
+			_lot_polygone(_cercle(haut + Vector2(0.0, -8.0), 2.2), encre)
 		"speciale":
-			draw_line(haut + Vector2(-3.0, -7.0), haut + Vector2(3.0, -1.0), teinte, TRAIT, true)
-			draw_line(haut + Vector2(-3.0, -1.0), haut + Vector2(3.0, -7.0), teinte, TRAIT, true)
+			_lot_contour(PackedVector2Array([haut + Vector2(-3.0, -7.0), haut + Vector2(3.0, -1.0)]), teinte, TRAIT,
+					false)
+			_lot_contour(PackedVector2Array([haut + Vector2(-3.0, -1.0), haut + Vector2(3.0, -7.0)]), teinte, TRAIT,
+					false)
 
 
-## Canevas de latitudes et de longitudes (minutes), cotes sur les bords de la carte.
+## Canevas de latitudes et de longitudes (minutes), cotes sur les bords de la carte. J11c : lignes calculées (repère de
+## la carte) sur une étendue de trois vues de côté et gardées tant que la vue y reste au même pas ; à chaque image,
+## seulement transformées à l'écran.
 func _dessiner_canevas() -> void:
 	if _zone == null or carte == null:
 		return
 	var vue := _vue()
-	var inverse := vue.affine_inverse()
-	var coins: Array[Vector2] = [inverse * Vector2.ZERO, inverse * Vector2(size.x, 0.0), inverse * size,
-			inverse * Vector2(0.0, size.y)]
-	var lat_min := INF
-	var lat_max := -INF
-	var lon_min := INF
-	var lon_max := -INF
-	for coin in coins:
-		var plan := Repere.plan_depuis_carte(coin)
-		var wgs := Geo.wgs84_depuis_plan_f64(plan.x, plan.y, _zone.centre_lat, _zone.centre_lon)
-		lat_min = minf(lat_min, wgs[0])
-		lat_max = maxf(lat_max, wgs[0])
-		lon_min = minf(lon_min, wgs[1])
-		lon_max = maxf(lon_max, wgs[1])
+	var bornes := _bornes_wgs84(vue.affine_inverse(), Rect2(Vector2.ZERO, size))
 	var px_par_minute := _echelle() * 1852.0
 	var pas := pas_canevas(px_par_minute) / 60.0
 	var decimales := 1 if pas * 60.0 < 1.0 else 0
+	var etendue: Rect2 = _canevas.get("etendue", Rect2())
+	var vue_wgs := Rect2(bornes[1], bornes[0], 0.0, 0.0).expand(Vector2(bornes[3], bornes[2]))
+	if _canevas.get("pas", 0.0) != pas or _canevas.get("zone", "") != _zone.nom or not etendue.encloses(vue_wgs):
+		var large := _bornes_wgs84(vue.affine_inverse(), Rect2(-size, size * 3.0))
+		_canevas = {"pas": pas, "zone": _zone.nom, "lignes": _lignes_canevas(large, pas),
+				"etendue": Rect2(large[1], large[0], 0.0, 0.0).expand(Vector2(large[3], large[2]))}
 	var teinte := c("CHGRD") if palette == PALETTE_JOUR else c("CHGRD").lightened(0.2)
 	teinte.a = 0.8
 	var police := get_theme_default_font()
 	var segments := PackedVector2Array()
-	var lat := ceilf(lat_min / pas) * pas
-	while lat <= lat_max:
+	var ecran := Rect2(Vector2.ZERO, size)
+	for ligne: Array in _canevas["lignes"]:
+		var points := vue * (ligne[2] as PackedVector2Array)
+		var boite := Rect2(points[0], Vector2.ZERO)
+		for point in points:
+			boite = boite.expand(point)
+		if not boite.grow(1.0).intersects(ecran):
+			continue
+		for i in points.size() - 1:
+			segments.append(points[i])
+			segments.append(points[i + 1])
+		var latitude: bool = ligne[0]
+		var bord := _intersection_bord(points, latitude)
+		if latitude and is_finite(bord.y):
+			_etiquette(police, Vector2(4.0, bord.y - 3.0), texte_angle(ligne[1], true, decimales))
+		elif not latitude and is_finite(bord.x):
+			_etiquette(police, Vector2(bord.x + 3.0, size.y - 52.0), texte_angle(ligne[1], false, decimales))
+	if not segments.is_empty():
+		_cible.draw_multiline(segments, teinte, TRAIT_FIN, true)
+
+
+var _canevas := {}                    # J11c : pas, zone, étendue (lon, lat), lignes [latitude ?, valeur, points]
+
+
+## [lat_min, lon_min, lat_max, lon_max] des coins d'un rectangle de l'écran.
+func _bornes_wgs84(inverse: Transform2D, rect: Rect2) -> Array[float]:
+	var bornes: Array[float] = [INF, INF, -INF, -INF]
+	for coin: Vector2 in [rect.position, Vector2(rect.end.x, rect.position.y), rect.end,
+			Vector2(rect.position.x, rect.end.y)]:
+		var plan := Repere.plan_depuis_carte(inverse * coin)
+		var wgs := Geo.wgs84_depuis_plan_f64(plan.x, plan.y, _zone.centre_lat, _zone.centre_lon)
+		bornes[0] = minf(bornes[0], wgs[0])
+		bornes[1] = minf(bornes[1], wgs[1])
+		bornes[2] = maxf(bornes[2], wgs[0])
+		bornes[3] = maxf(bornes[3], wgs[1])
+	return bornes
+
+
+## Parallèles et méridiens au pas `pas` (degrés) dans les bornes, en points du repère de la carte.
+func _lignes_canevas(bornes: Array[float], pas: float) -> Array:
+	var lignes := []
+	var lat := ceilf(bornes[0] / pas) * pas
+	while lat <= bornes[2]:
 		var points := PackedVector2Array()
-		for i in 21:
-			var lon := lon_min + (lon_max - lon_min) * i / 20.0
+		for i in 41:
+			var lon := bornes[1] + (bornes[3] - bornes[1]) * i / 40.0
 			var plan := Geo.plan_depuis_wgs84_f64(lat, lon, _zone.centre_lat, _zone.centre_lon)
-			points.append(vue * Repere.point_carte(plan[0], plan[1]))
-		for i in points.size() - 1:
-			segments.append(points[i])
-			segments.append(points[i + 1])
-		var bord := _intersection_bord(points, true)
-		if is_finite(bord.y):
-			_etiquette(police, Vector2(4.0, bord.y - 3.0), texte_angle(lat, true, decimales))
+			points.append(Repere.point_carte(plan[0], plan[1]))
+		lignes.append([true, lat, points])
 		lat += pas
-	var lon2 := ceilf(lon_min / pas) * pas
-	while lon2 <= lon_max:
+	var lon := ceilf(bornes[1] / pas) * pas
+	while lon <= bornes[3]:
 		var points := PackedVector2Array()
-		for i in 21:
-			var la := lat_min + (lat_max - lat_min) * i / 20.0
-			var plan := Geo.plan_depuis_wgs84_f64(la, lon2, _zone.centre_lat, _zone.centre_lon)
-			points.append(vue * Repere.point_carte(plan[0], plan[1]))
-		for i in points.size() - 1:
-			segments.append(points[i])
-			segments.append(points[i + 1])
-		var bord := _intersection_bord(points, false)
-		if is_finite(bord.x):
-			_etiquette(police, Vector2(bord.x + 3.0, size.y - 52.0), texte_angle(lon2, false, decimales))
-		lon2 += pas
-	draw_multiline(segments, teinte, TRAIT_FIN, true)
+		for i in 41:
+			var la := bornes[0] + (bornes[2] - bornes[0]) * i / 40.0
+			var plan := Geo.plan_depuis_wgs84_f64(la, lon, _zone.centre_lat, _zone.centre_lon)
+			points.append(Repere.point_carte(plan[0], plan[1]))
+		lignes.append([false, lon, points])
+		lon += pas
+	return lignes
 
 
 ## Point d'une ligne du canevas sur le bord gauche (parallèle) ou bas (méridien) de la carte ; NAN sinon.
@@ -796,9 +1384,9 @@ func _intersection_bord(points: PackedVector2Array, parallele: bool) -> Vector2:
 
 func _etiquette(police: Font, position: Vector2, texte: String) -> void:
 	var largeur := police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, TAILLE_TEXTE).x
-	draw_rect(Rect2(position - Vector2(2.0, TAILLE_TEXTE), Vector2(largeur + 4.0, TAILLE_TEXTE + 4.0)),
+	_cible.draw_rect(Rect2(position - Vector2(2.0, TAILLE_TEXTE), Vector2(largeur + 4.0, TAILLE_TEXTE + 4.0)),
 			Habillage.FOND_ETIQUETTE)
-	draw_string(police, position, texte, HORIZONTAL_ALIGNMENT_LEFT, -1, TAILLE_TEXTE, Habillage.TEXTE_CARTE)
+	_cible.draw_string(police, position, texte, HORIZONTAL_ALIGNMENT_LEFT, -1, TAILLE_TEXTE, Habillage.TEXTE_CARTE)
 
 
 ## Mentions de la carte (cellules, échelle de compilation, sources, « ne pas utiliser pour la navigation »), en bas à
@@ -807,8 +1395,8 @@ func _dessiner_mentions() -> void:
 	var police := get_theme_default_font()
 	var lignes := PackedStringArray()
 	var titres := PackedStringArray()
-	for rendu in _actives:
-		titres.append("%s 1:%s" % [str(rendu.get("cellule", "")), str(int(float(rendu.get("echelle", 0.0))))])
+	for cellule in (_dessinees if not _dessinees.is_empty() else _cellules):   # J11c : cellules dessinées
+		titres.append("%s 1:%s" % [cellule.nom, str(int(cellule.echelle))])
 	lignes.append("Carte S-57 : " + ", ".join(titres) + " — ne pas utiliser pour la navigation")
 	for mention in _mentions:
 		for morceau in mention.split(";", false):
@@ -821,8 +1409,8 @@ func _dessiner_mentions() -> void:
 		largeur = maxf(largeur, police.get_string_size(ligne, HORIZONTAL_ALIGNMENT_LEFT, -1, TAILLE_TEXTE - 1).x)
 	largeur = minf(largeur, size.x * 0.6)
 	var origine := Vector2(size.x - largeur - 12.0, size.y - lignes.size() * hauteur - 8.0)
-	draw_rect(Rect2(origine - Vector2(6.0, 4.0), Vector2(largeur + 12.0, lignes.size() * hauteur + 8.0)),
+	_cible.draw_rect(Rect2(origine - Vector2(6.0, 4.0), Vector2(largeur + 12.0, lignes.size() * hauteur + 8.0)),
 			Habillage.FOND_ETIQUETTE)
 	for i in lignes.size():
-		draw_string(police, origine + Vector2(0.0, (i + 1) * hauteur - 3.0), lignes[i], HORIZONTAL_ALIGNMENT_LEFT,
+		_cible.draw_string(police, origine + Vector2(0.0, (i + 1) * hauteur - 3.0), lignes[i], HORIZONTAL_ALIGNMENT_LEFT,
 				largeur, TAILLE_TEXTE - 1, Habillage.AVERTISSEMENT if i == 0 else Habillage.TEXTE_CARTE)

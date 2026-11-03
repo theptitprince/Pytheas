@@ -29,6 +29,10 @@
 # au-delà de SEUIL_FUSION bâtiments, les bâtiments sans genre du simulateur (bâtiments OpenStreetMap : yes, house,
 # industrial…) sont extrudés dans un seul maillage (un seul appel de dessin) ; balises décrites par leur source :
 # bouées charpentes latérales (forme « charpente ») et tourelles (forme « tourelle »), aux couleurs publiées.
+# 0.21.0 (J11c, décor 3D réel en tuiles, vue3d/decor_tuiles.gd) : éléments que les tuiles remplacent (`remplace`, de
+# l'index du décor) : « terres » (terres naturelles : le terrain des tuiles et le lointain ; ressac gardé ; jetées et
+# terre-pleins gardés), « batiments » et « amers » (bâtiments, amers et supports de feux à terre situés sous une tuile,
+# `sous_tuile(n, e)`) ; quais, jetées, ouvrages, balisage et feux sont gardés.
 extends RefCounted
 
 const Protocole := preload("res://reseau/protocole.gd")
@@ -75,6 +79,9 @@ var materiaux_fenetres: Array[ShaderMaterial] = []
 var materiaux_ecume: Array[ShaderMaterial] = []
 ## Matériaux du terrain (décalage des motifs).
 var materiaux_terrain: Array[ShaderMaterial] = []
+## 0.21.0 : éléments remplacés par le décor en tuiles, et test « point (n, e) sous une tuile ».
+var remplace := PackedStringArray()
+var sous_tuile := Callable()
 var _terres: Array[Protocole.Terre] = []
 var _contours: Array[PackedVector2Array] = []
 var _decor_fin := true
@@ -93,6 +100,10 @@ func construire(zone: Protocole.Zone) -> void:
 		_terres.append(terre)
 		_contours.append(contour_terre(terre))
 	for i in _terres.size():
+		if "terres" in remplace and not _terres[i].genre in ["jetee", "terre_plein"]:
+			if _terres[i].genre in ["cote", "ile", "roche"]:
+				_ajouter_ressac(_contours[i], 1.0)
+			continue
 		ajouter_terre(_terres[i], _contours[i])
 	var feux_balises := {}
 	if zone.decor != null:
@@ -106,6 +117,8 @@ func construire(zone: Protocole.Zone) -> void:
 		return
 	var generiques: Array[Protocole.Volume] = []
 	for volume in zone.decor.batiments:
+		if "batiments" in remplace and _sous_tuile(volume.n, volume.e):
+			continue
 		if zone.decor.batiments.size() > SEUIL_FUSION and volume.genre not in GENRES_BATIMENTS:
 			generiques.append(volume)
 		else:
@@ -114,9 +127,26 @@ func construire(zone: Protocole.Zone) -> void:
 	for volume in zone.decor.ouvrages:
 		ajouter_ouvrage(volume)
 	for amer in zone.decor.amers:
+		if "amers" in remplace and _sous_tuile(PackedFloat64Array([amer.n]), PackedFloat64Array([amer.e])):
+			continue
 		ajouter_amer(amer)
 	for feu in zone.decor.feux:
+		if "amers" in remplace and feu.support == "phare" and _sous_tuile(PackedFloat64Array([feu.n]),
+				PackedFloat64Array([feu.e])):
+			continue
 		ajouter_support(feu)
+
+
+## 0.21.0 : vrai si le centre des points (n, e) est sous une tuile du décor en tuiles.
+func _sous_tuile(n: PackedFloat64Array, e: PackedFloat64Array) -> bool:
+	if not sous_tuile.is_valid() or n.is_empty():
+		return false
+	var cn := 0.0
+	var ce := 0.0
+	for k in n.size():
+		cn += n[k]
+		ce += e[k]
+	return bool(sous_tuile.call(cn / n.size(), ce / n.size()))
 
 
 ## Contour d'une terre dans le plan de la scène (X, Z) = (e, −n).

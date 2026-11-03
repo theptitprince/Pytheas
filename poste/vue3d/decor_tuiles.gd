@@ -1,0 +1,511 @@
+# ETDEL © 2026 — décor 3D réel en tuiles (J11c) : chargement des tuiles glTF du paquet selon la position du navire joué
+#
+# Index du décor (paquet/decor3d/index.json, construit par l'atelier de zones, pytheas/outils/decor3d_zone.py) :
+# tuiles carrées du plan de calcul, chacune en niveaux de détail (.glb, repère relatif au centre de la tuile, Y au
+# ZH de la zone), et un « lointain » pour toute la zone. Le poste charge, pour chaque tuile, le niveau le plus fin
+# dont `distance_max` couvre la distance horizontale du navire joué au centre de la tuile ; au-delà du dernier niveau,
+# la tuile est retirée (le lointain la remplace : ses fragments sous une tuile affichée sont écartés). Niveau de rendu
+# « compatibilité » : niveau 0 seulement à moins de DISTANCE_FINE_COMPATIBILITE.
+# Chargement hors de l'image : lecture et décodage glTF (GLTFDocument) dans un fil de WorkerThreadPool, au plus
+# SIMULTANES à la fois, les plus proches d'abord ; l'ancien niveau reste affiché jusqu'à ce que le nouveau soit prêt.
+# Fichiers : lus dans un dossier local (essais, dossier du paquet) ou demandés au client réseau (demander_fichier_paquet,
+# réponse fichier_paquet_recu → recevoir_fichier).
+# Matériaux : « sol » (terrain, toits) et « rivage » (murs du bord de l'eau) → vue3d/tuiles.gdshader (orthophoto,
+# falaises de craie sur les pentes fortes, pierre au bord de l'eau, courbure) ;
+# « murs_* » → vue3d/decor.gdshader à fenêtres (éclairées la nuit, comme le décor simple) ; « amer_* » et matériaux des
+# modèles tiers → decor.gdshader ou tuiles.gdshader à leur couleur (courbure de la Terre partout). Nœuds
+# « feu_obstacle_<portée> » : feux d'obstacle rouges fixes, allumés la nuit par la passerelle (lampes).
+extends RefCounted
+
+const Rendu := preload("res://socle/rendu.gd")
+const SHADER_TUILES := preload("res://poste/vue3d/tuiles.gdshader")
+const SHADER_DECOR := preload("res://poste/vue3d/decor.gdshader")
+const SHADER_FEU := preload("res://poste/vue3d/feu.gdshader")
+
+## Tuiles chargées en même temps au plus (fils de travail).
+const SIMULTANES := 2
+## m : au niveau compatibilité, niveau 0 à moins de cette distance seulement (spécification J11c § 2).
+const DISTANCE_FINE_COMPATIBILITE := 2000.0
+## m : hystérésis des changements de niveau (évite le va-et-vient à la limite).
+const HYSTERESIS := 150.0
+## s d'horloge entre deux choix des niveaux.
+const PERIODE_CHOIX := 0.25
+## Murs du bord de l'eau (quais, pied des falaises, matériau « rivage ») : pierre et béton (choix de rendu).
+const COULEUR_RIVAGE := Color(0.62, 0.6, 0.55)
+## Couleur des feux d'obstacle (rouge fixe) et taille apparente (choix de rendu).
+const COULEUR_OBSTACLE := Color(1.0, 0.12, 0.08)
+const TAILLE_OBSTACLE_PX := 5.0
+## Texture du sol au niveau compatibilité : côté maximal (px) gardé en mémoire graphique.
+const TEXTURE_MAX_COMPATIBILITE := 1024
+
+var parent: Node3D
+var racine: Node3D
+var index := {}
+var dossier_local := ""                 # dossier contenant decor3d/ (essais ou paquet lu sur place) ; "" : réseau
+var demandeur := Callable()             # func(chemin: String, sha256: String, taille: int)
+var maree := 0.0
+var niveau_rendu := Rendu.DEFAUT
+## Matériaux à fenêtres (paramètre « nuit », réglé par la passerelle).
+var materiaux_fenetres: Array[ShaderMaterial] = []
+## Feux d'obstacle : {noeud, materiau, couleur, portee}, comme DecorZone.lampes.
+var lampes: Array[Dictionary] = []
+## Tuiles : clé « i_j_source » → {entree, voulu, affiche, noeud, en_cours}.
+var tuiles := {}
+var _taille := 2000.0
+var _n_min := 0.0
+var _e_min := 0.0
+var _colonnes := 0
+var _lignes := 0
+var _locaux := {}                       # chemin du paquet → chemin local intact
+var _demandes := {}                     # chemin du paquet → vrai (demande en cours)
+var _taches := {}                       # id de tâche → {cle, niveau, resultat}
+var _resultats: Array[Dictionary] = []
+var _verrou := Mutex.new()
+var _lointain: Node3D
+var _materiau_lointain: ShaderMaterial
+var _masque_image: Image
+var _masque: ImageTexture
+var _materiaux_partages := {}           # nom → ShaderMaterial (murs, amers)
+var _prochain_choix := 0.0
+var _attente := 0                       # tuiles à charger non lancées au dernier choix (fils occupés, fichier attendu)
+var _n := NAN
+var _e := NAN
+
+
+func _init(noeud: Node3D) -> void:
+	parent = noeud
+	niveau_rendu = Rendu.niveau
+
+
+## Nouvel index (dictionnaire de decor3d/index.json) ; `dossier` : dossier local qui contient decor3d/ (sinon les
+## fichiers sont demandés par `demandeur`). Rend faux si l'index est illisible.
+func charger_index(donnees: Dictionary, dossier := "") -> bool:
+	vider()
+	if int(donnees.get("format", 0)) != 1 or not donnees.has("tuiles"):
+		return false
+	index = donnees
+	dossier_local = dossier
+	_taille = float(donnees.get("taille_tuile", 2000.0))
+	_n_min = float(donnees.get("n_min", 0.0))
+	_e_min = float(donnees.get("e_min", 0.0))
+	racine = Node3D.new()
+	racine.name = "DecorTuiles"
+	racine.position.y = -maree
+	parent.add_child(racine)
+	for entree: Dictionary in donnees["tuiles"]:
+		var cle := "%d_%d_%s" % [int(entree["i"]), int(entree["j"]), str(entree.get("source", "ouvert"))]
+		tuiles[cle] = {"entree": entree, "voulu": -1, "affiche": -1, "noeud": null, "en_cours": -1}
+		_colonnes = maxi(_colonnes, int(entree["j"]) + 1)
+		_lignes = maxi(_lignes, int(entree["i"]) + 1)
+	_masque_image = Image.create(maxi(_colonnes, 1), maxi(_lignes, 1), false, Image.FORMAT_R8)
+	_masque_image.fill(Color(0, 0, 0))
+	_masque = ImageTexture.create_from_image(_masque_image)
+	_creer_materiaux()
+	var lointain: Variant = donnees.get("lointain")
+	if typeof(lointain) == TYPE_DICTIONARY:
+		_obtenir(str(lointain["chemin"]), str(lointain.get("sha256", "")), int(lointain.get("taille", 0)))
+	_n = NAN
+	return true
+
+
+## Tout retirer (nouvelle zone, nouvel index).
+func vider() -> void:
+	for id: int in _taches:
+		WorkerThreadPool.wait_for_task_completion(id)
+	_taches.clear()
+	_verrou.lock()
+	for r: Dictionary in _resultats:
+		if r["noeud"] != null:
+			(r["noeud"] as Node).free()
+	_resultats.clear()
+	_verrou.unlock()
+	if racine != null:
+		racine.queue_free()
+	racine = null
+	_lointain = null
+	tuiles.clear()
+	lampes.clear()
+	materiaux_fenetres.clear()
+	_materiaux_partages.clear()
+	_locaux.clear()
+	_demandes.clear()
+	index = {}
+	_colonnes = 0
+	_lignes = 0
+
+
+func regler_maree(hauteur: float) -> void:
+	maree = hauteur
+	if racine != null:
+		racine.position.y = -maree
+
+
+## Vrai si le point (n, e) du plan est sous une tuile du décor ouvert (décor simple à y retirer).
+func sous_tuile(n: float, e: float) -> bool:
+	if index.is_empty():
+		return false
+	var i := int(floor((n - _n_min) / _taille))
+	var j := int(floor((e - _e_min) / _taille))
+	return tuiles.has("%d_%d_ouvert" % [i, j])
+
+
+## Éléments du décor simple que les tuiles remplacent (index « remplace »).
+func remplaces() -> PackedStringArray:
+	return PackedStringArray(index.get("remplace", []))
+
+
+## Fichier du paquet reçu (client réseau) ou lu sur place : chemin local intact.
+func recevoir_fichier(chemin: String, local: String) -> void:
+	if index.is_empty():
+		return
+	_locaux[chemin] = local
+	_demandes.erase(chemin)
+	if chemin == _chemin_lointain() and _lointain == null:
+		_lancer("", -1, local)
+	_n = NAN                            # nouveau choix des niveaux à la prochaine image
+
+
+## Position du navire joué (plan de calcul) : choix des niveaux, chargements, retraits ; résultats des fils de travail
+## ajoutés à la scène. À appeler à chaque image.
+func mettre_a_jour(n: float, e: float, maintenant: float) -> void:
+	if index.is_empty():
+		return
+	_recolter()
+	if maintenant < _prochain_choix and not is_nan(_n):
+		return
+	_prochain_choix = maintenant + PERIODE_CHOIX
+	_n = n
+	_e = e
+	var candidats: Array = []
+	for cle: String in tuiles:
+		var t: Dictionary = tuiles[cle]
+		var entree: Dictionary = t["entree"]
+		var d := Vector2(float(entree["e_c"]) - e, float(entree["n_c"]) - n).length()
+		var voulu := niveau_voulu(entree["niveaux"], d, int(t["affiche"]), niveau_rendu)
+		t["voulu"] = voulu
+		if voulu < 0:
+			if t["noeud"] != null:
+				_retirer(cle)
+			continue
+		if voulu != int(t["affiche"]) and int(t["en_cours"]) != voulu:
+			candidats.append([d, cle, voulu])
+	candidats.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	_attente = candidats.size()
+	for c: Array in candidats:
+		if _taches.size() >= SIMULTANES:
+			break
+		var t: Dictionary = tuiles[c[1]]
+		var niveau: Dictionary = t["entree"]["niveaux"][c[2]]
+		var local := _obtenir(str(niveau["chemin"]), str(niveau.get("sha256", "")), int(niveau.get("taille", 0)))
+		if not local.is_empty():
+			_lancer(c[1], c[2], local)
+			_attente -= 1
+
+
+## Niveau voulu d'une tuile à la distance `d` (m) : le plus fin dont distance_max couvre d (hystérésis de HYSTERESIS
+## autour des limites du niveau affiché) ; −1 : au-delà du dernier niveau. Compatibilité : niveau 0 à moins de
+## DISTANCE_FINE_COMPATIBILITE.
+static func niveau_voulu(niveaux: Array, d: float, affiche: int, rendu: String) -> int:
+	for k in niveaux.size():
+		var limite := float(niveaux[k]["distance_max"])
+		if k == 0 and rendu == Rendu.COMPATIBILITE:
+			limite = minf(limite, DISTANCE_FINE_COMPATIBILITE)
+		if affiche >= 0 and k < affiche:
+			limite -= HYSTERESIS             # passer à plus fin : un peu plus près
+		elif affiche >= 0 and k == affiche:
+			limite += HYSTERESIS             # garder le niveau affiché : un peu plus loin
+		if d <= limite:
+			return k
+	return -1
+
+
+func _chemin_lointain() -> String:
+	var lointain: Variant = index.get("lointain")
+	return str(lointain["chemin"]) if typeof(lointain) == TYPE_DICTIONARY else ""
+
+
+func _obtenir(chemin: String, sha256: String, taille: int) -> String:
+	if _locaux.has(chemin):
+		return _locaux[chemin]
+	if not dossier_local.is_empty():
+		var local := dossier_local.path_join(chemin)
+		if FileAccess.file_exists(local):
+			_locaux[chemin] = local
+			if chemin == _chemin_lointain() and _lointain == null:
+				_lancer("", -1, local)
+			return local
+	if demandeur.is_valid() and not _demandes.has(chemin):
+		_demandes[chemin] = true
+		demandeur.call(chemin, sha256, taille)
+	return ""
+
+
+func _lancer(cle: String, niveau: int, local: String) -> void:
+	for id: int in _taches:
+		if _taches[id]["cle"] == cle and _taches[id]["niveau"] == niveau:
+			return
+	if not cle.is_empty():
+		tuiles[cle]["en_cours"] = niveau
+	var tache := {"cle": cle, "niveau": niveau, "local": local}
+	var id := WorkerThreadPool.add_task(_charger.bind(tache))
+	_taches[id] = tache
+
+
+## Fil de travail : lecture du .glb, scène, matériaux remplacés (rien n'est encore dans l'arbre).
+## Les images du .glb ne passent pas par GLTFDocument (texture créée hors du fil principal : sans effet au moteur
+## Compatibility) : les images sont lues ici (JPEG ou PNG du morceau binaire), réduites au besoin, leurs mipmaps
+## calculées, et les textures ne sont créées que dans le fil principal (_recolter).
+func _charger(tache: Dictionary) -> void:
+	var document := GLTFDocument.new()
+	var etat := GLTFState.new()
+	etat.handle_binary_image = GLTFState.HANDLE_BINARY_DISCARD_TEXTURES
+	var noeud: Node3D = null
+	var a_texturer := {}
+	if document.append_from_file(str(tache["local"]), etat) == OK:
+		noeud = document.generate_scene(etat) as Node3D
+	if noeud != null:
+		var materiaux := _preparer(noeud, str(tache["cle"]).is_empty(), str(tache["cle"]).ends_with("_ouvert"))
+		if not materiaux.is_empty():
+			var images := images_glb(str(tache["local"]))
+			for m: ShaderMaterial in materiaux:
+				var nom := str(m.get_meta("materiau_gltf", ""))
+				if images.has(nom):
+					a_texturer[m] = images[nom]
+			for image: Image in images.values():
+				if image.has_mipmaps():
+					continue
+				if niveau_rendu == Rendu.COMPATIBILITE and maxi(image.get_width(), image.get_height()) > \
+						TEXTURE_MAX_COMPATIBILITE:
+					image.resize(TEXTURE_MAX_COMPATIBILITE, TEXTURE_MAX_COMPATIBILITE, Image.INTERPOLATE_LANCZOS)
+				image.generate_mipmaps()
+	_verrou.lock()
+	_resultats.append({"tache": tache, "noeud": noeud, "a_texturer": a_texturer})
+	_verrou.unlock()
+
+
+## Images de couleur des matériaux d'un .glb (morceaux JSON et BIN, spécification glTF 2.0) : nom du matériau → Image
+## (une image partagée par plusieurs matériaux n'est décodée qu'une fois).
+static func images_glb(chemin: String) -> Dictionary:
+	var resultat := {}
+	var octets := FileAccess.get_file_as_bytes(chemin)
+	if octets.size() < 28 or octets.slice(0, 4).get_string_from_ascii() != "glTF":
+		return resultat
+	var longueur_json := octets.decode_u32(12)
+	var doc: Variant = JSON.parse_string(octets.slice(20, 20 + longueur_json).get_string_from_utf8())
+	if typeof(doc) != TYPE_DICTIONARY or not (doc as Dictionary).has("images"):
+		return resultat
+	var debut_bin := 20 + longueur_json + 8
+	var decodees := {}
+	for materiau: Dictionary in doc.get("materials", []):
+		var pbr: Dictionary = materiau.get("pbrMetallicRoughness", {})
+		if not pbr.has("baseColorTexture"):
+			continue
+		var texture: Dictionary = doc["textures"][int(pbr["baseColorTexture"]["index"])]
+		if not texture.has("source"):
+			continue
+		var k := int(texture["source"])
+		if not decodees.has(k):
+			var im: Dictionary = doc["images"][k]
+			if not im.has("bufferView"):
+				continue
+			var vue: Dictionary = doc["bufferViews"][int(im["bufferView"])]
+			var a := debut_bin + int(vue.get("byteOffset", 0))
+			var donnees := octets.slice(a, a + int(vue["byteLength"]))
+			var image := Image.new()
+			var erreur := image.load_png_from_buffer(donnees) if str(im.get("mimeType", "")) == "image/png" \
+					else image.load_jpg_from_buffer(donnees)
+			decodees[k] = image if erreur == OK else null
+		if decodees[k] != null:
+			resultat[str(materiau.get("name", ""))] = decodees[k]
+	return resultat
+
+
+func _recolter() -> void:
+	for id: int in _taches.keys():
+		if WorkerThreadPool.is_task_completed(id):
+			WorkerThreadPool.wait_for_task_completion(id)
+			_taches.erase(id)
+	_verrou.lock()
+	var faits := _resultats.duplicate()
+	_resultats.clear()
+	_verrou.unlock()
+	for r: Dictionary in faits:
+		var tache: Dictionary = r["tache"]
+		var noeud: Node3D = r["noeud"]
+		if noeud != null:
+			var textures := {}
+			for m: ShaderMaterial in r["a_texturer"]:
+				var image: Image = r["a_texturer"][m]
+				if not textures.has(image):
+					textures[image] = ImageTexture.create_from_image(image)
+				m.set_shader_parameter("texture_sol", textures[image])
+				m.set_shader_parameter("avec_texture", 1.0)
+		var cle := str(tache["cle"])
+		if racine == null:
+			if noeud != null:
+				noeud.free()
+			continue
+		if cle.is_empty():                       # lointain
+			if noeud == null:
+				push_warning("décor 3D : lointain illisible (%s)" % tache["local"])
+				continue
+			_lointain = noeud
+			_lointain.name = "Lointain"
+			racine.add_child(_lointain)
+			continue
+		if not tuiles.has(cle):
+			if noeud != null:
+				noeud.free()
+			continue
+		var t: Dictionary = tuiles[cle]
+		t["en_cours"] = -1
+		if noeud == null:
+			push_warning("décor 3D : tuile illisible (%s)" % tache["local"])
+			continue
+		if int(t["voulu"]) != int(tache["niveau"]):
+			noeud.free()                         # le navire a bougé entre-temps
+			continue
+		if t["noeud"] != null:
+			_retirer(cle)
+		var entree: Dictionary = t["entree"]
+		noeud.position = Vector3(float(entree["e_c"]), 0.0, -float(entree["n_c"]))
+		racine.add_child(noeud)
+		t["noeud"] = noeud
+		t["affiche"] = int(tache["niveau"])
+		_ajouter_feux(noeud, cle)
+		if cle.ends_with("_ouvert"):
+			_marquer(entree, true)
+
+
+func _retirer(cle: String) -> void:
+	var t: Dictionary = tuiles[cle]
+	var noeud: Node3D = t["noeud"]
+	if noeud != null:
+		lampes = lampes.filter(func(l: Dictionary) -> bool: return l.get("cle", "") != cle)
+		noeud.queue_free()
+	t["noeud"] = null
+	t["affiche"] = -1
+	if cle.ends_with("_ouvert"):
+		_marquer(t["entree"], false)
+
+
+func _marquer(entree: Dictionary, affichee: bool) -> void:
+	if _masque_image == null:
+		return
+	_masque_image.set_pixel(int(entree["j"]), int(entree["i"]), Color(1, 0, 0) if affichee else Color(0, 0, 0))
+	_masque.update(_masque_image)
+
+
+# --- Matériaux ------------------------------------------------------------------------------------------------------
+
+func _creer_materiaux() -> void:
+	_materiau_lointain = ShaderMaterial.new()
+	_materiau_lointain.shader = SHADER_TUILES
+	_materiau_lointain.set_shader_parameter("avec_texture", 0.0)
+	_materiau_lointain.set_shader_parameter("couleurs_sommets", 1.0)
+	_materiau_lointain.set_shader_parameter("falaise", 0.0)
+	_materiau_lointain.set_shader_parameter("lointain", 1.0)
+	_materiau_lointain.set_shader_parameter("origine_masque", Vector2(_e_min, _n_min))
+	_materiau_lointain.set_shader_parameter("taille_tuile", _taille)
+	_materiau_lointain.set_shader_parameter("masque", _masque)
+	_materiau_lointain.set_shader_parameter("dimensions_masque", Vector2(maxi(_colonnes, 1), maxi(_lignes, 1)))
+
+
+## Matériau partagé du décor (murs à fenêtres, amers) d'après le nom et la couleur du matériau glTF.
+func _materiau_decor(nom: String, couleur: Color) -> ShaderMaterial:
+	_verrou.lock()
+	var m: ShaderMaterial = _materiaux_partages.get(nom)
+	if m == null:
+		m = ShaderMaterial.new()
+		m.shader = SHADER_DECOR
+		m.set_shader_parameter("couleur", couleur)
+		m.set_shader_parameter("rugosite", 0.6 if nom in ["amer_acier", "amer_cable"] else 0.88)
+		if nom.begins_with("murs_"):
+			m.set_shader_parameter("fenetres", 1.0)
+			m.set_shader_parameter("etages", Vector2(-1000.0, 1000.0))
+			m.set_shader_parameter("baie", Vector2(3.2, 3.0))
+			m.set_shader_parameter("relief", 0.08)
+			materiaux_fenetres.append(m)
+		elif nom == "amer_lanterne":
+			m.set_shader_parameter("rugosite", 0.15)
+		_materiaux_partages[nom] = m
+	_verrou.unlock()
+	return m
+
+
+## Fil de travail : matériaux du .glb remplacés par ceux du décor (courbure de la Terre, fenêtres, falaises) ; rend
+## les matériaux qui attendent l'orthophoto (surfaces texturées du .glb).
+func _preparer(noeud: Node, est_lointain: bool, ouvert: bool) -> Array[ShaderMaterial]:
+	var a_texturer: Array[ShaderMaterial] = []
+	for enfant in noeud.get_children():
+		a_texturer.append_array(_preparer(enfant, est_lointain, ouvert))
+	var instance := noeud as MeshInstance3D
+	if instance == null or instance.mesh == null:
+		return a_texturer
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if not est_lointain \
+			else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for s in instance.mesh.get_surface_count():
+		var ancien := instance.mesh.surface_get_material(s) as BaseMaterial3D
+		var nom := ancien.resource_name if ancien != null else ""
+		var couleur := ancien.albedo_color if ancien != null else Color.WHITE
+		var nouveau: Material
+		if est_lointain:
+			nouveau = _materiau_lointain
+		elif nom.begins_with("murs_") or nom.begins_with("amer_"):
+			nouveau = _materiau_decor(nom, couleur)
+		else:
+			var m := ShaderMaterial.new()
+			m.shader = SHADER_TUILES
+			m.set_shader_parameter("falaise", 1.0 if ouvert and nom in ["sol", "rivage"] else 0.0)
+			if nom == "rivage":
+				m.set_shader_parameter("couleur_falaise", COULEUR_RIVAGE)
+			m.set_shader_parameter("couleurs_sommets", 0.0)
+			m.set_shader_parameter("avec_texture", 0.0)
+			m.set_shader_parameter("couleur", couleur)
+			m.set_meta("materiau_gltf", nom)
+			a_texturer.append(m)                 # texture trouvée ou non par images_glb
+			nouveau = m
+		instance.mesh.surface_set_material(s, nouveau)
+	return a_texturer
+
+
+# --- Feux d'obstacle -----------------------------------------------------------------------------------------------
+
+func _ajouter_feux(noeud: Node, cle: String) -> void:
+	for enfant in noeud.find_children("feu_obstacle_*", "", true, false):
+		var support := enfant as Node3D
+		if support == null:
+			continue
+		var morceaux := String(enfant.name).split("_")
+		var portee := 12000.0
+		if morceaux.size() >= 3 and morceaux[2].is_valid_int():
+			portee = float(morceaux[2].to_int())
+		var quad := QuadMesh.new()
+		quad.size = Vector2(1.0, 1.0)
+		var lampe := MeshInstance3D.new()
+		lampe.mesh = quad
+		var mat := ShaderMaterial.new()
+		mat.shader = SHADER_FEU
+		mat.set_shader_parameter("taille_px", TAILLE_OBSTACLE_PX)
+		mat.set_shader_parameter("couleur", COULEUR_OBSTACLE)
+		lampe.material_override = mat
+		lampe.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		lampe.extra_cull_margin = 16384.0
+		lampe.visible = false
+		support.add_child(lampe)
+		lampes.append({"noeud": lampe, "materiau": mat, "couleur": COULEUR_OBSTACLE, "portee": portee, "cle": cle})
+
+
+## Nombre de tuiles affichées par niveau (bilan, essais) : {niveau: nombre}.
+func bilan() -> Dictionary:
+	var resultat := {}
+	for cle: String in tuiles:
+		var a := int(tuiles[cle]["affiche"])
+		if a >= 0:
+			resultat[a] = int(resultat.get(a, 0)) + 1
+	return resultat
+
+
+## Vrai si aucun chargement n'est en cours ni en attente (essais, captures).
+func au_repos() -> bool:
+	return _taches.is_empty() and _resultats.is_empty() and _attente == 0
