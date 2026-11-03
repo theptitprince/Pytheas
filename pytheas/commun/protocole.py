@@ -163,6 +163,25 @@ CABINES = "cabines"
 TYPES_CLIENT_TCP = (*TYPES_CLIENT_TCP, ECRAN, CONFIGURATEUR)
 TYPES_SERVEUR_TCP = (*TYPES_SERVEUR_TCP, AFFECTATION, CABINES)
 TYPES_INSTRUCTEUR = (*TYPES_INSTRUCTEUR, CONFIGURATEUR)
+# 0.18.0 (J10) : navires PNJ (sans cabine) ajoutés ou retirés par l'instructeur, en préparation comme en direct
+# (message pnj), et leur route (message route : points tournants, vitesses, chronologie, fin de route ;
+# `pytheas.serveur.trafic.cinematique`). Route : 1 à ROUTE_POINTS_MAX points, attente au point de 0 à ROUTE_ATTENTE_MAX s,
+# fin parmi FINS_ROUTE ; phase publiée (etat.navires[].route) parmi PHASES_ROUTE ; livrée LIVREE_HASARD : tirée par le
+# serveur (tirage déterministe).
+PNJ = "pnj"
+ROUTE = "route"
+TYPES_CLIENT_TCP = (*TYPES_CLIENT_TCP, PNJ, ROUTE)
+TYPES_INSTRUCTEUR = (*TYPES_INSTRUCTEUR, PNJ, ROUTE)
+ROUTE_POINTS_MAX = 50
+FIN_STOPPER, FIN_BOUCLER, FIN_DISPARAITRE, FIN_MOUILLER = "stopper", "boucler", "disparaitre", "mouiller"
+FINS_ROUTE = (FIN_STOPPER, FIN_BOUCLER, FIN_DISPARAITRE, FIN_MOUILLER)
+FIN_ROUTE_DEFAUT = FIN_STOPPER
+ROUTE_ATTENTE_MAX = 86400.0       # s : un jour
+PHASES_ROUTE = ("depart", "route", "attente", "fin")
+ACTION_AJOUTER = "ajouter"
+ACTION_RETIRER = "retirer"
+ACTIONS_PNJ = (ACTION_AJOUTER, ACTION_RETIRER)
+LIVREE_HASARD = "hasard"
 MODE_CONFIGURATION = "configuration"
 MODE_SIMULATION = "simulation"
 MODES_ECRAN = (MODE_CONFIGURATION, MODE_SIMULATION)
@@ -171,6 +190,12 @@ ACTIONS_CONFIGURATEUR = ("disposer", "basculer", "identifier", "enregistrer", "c
 APPLICATIONS_ECRAN = ("vue", "instruments", "")
 PLACES_MAX = 16                   # places (écrans) d'une cabine
 BAS_ECRAN_DEFAUT = 0.75           # m : bord bas d'un écran au-dessus du plancher (ESTIME : écran posé sur un bureau)
+# 0.18.0 (décision 3 d'ETDEL) : pose d'un écran de cabine : debout (contre un mur ou sur pied, image verticale ;
+# défaut, seule pose des configurations antérieures) ou à plat sur le pupitre (tablette, écran tactile couché : image
+# horizontale, à la hauteur `bas` au-dessus du plancher ; jamais un écran de vue).
+POSE_DEBOUT = "debout"
+POSE_PLAT = "plat"
+POSES_ECRAN = (POSE_DEBOUT, POSE_PLAT)
 # 0.15.2 : vitesse fond d'un navire déplacé par l'instructeur, de 0 à VITESSE_DEPLACEMENT_MAX (m/s, 30 nœuds : la
 # borne des vitesses de départ de la préparation).
 VITESSE_DEPLACEMENT_MAX = 30.0 * 1852.0 / 3600.0
@@ -426,6 +451,32 @@ def encoder_datagramme(message: Mapping[str, Any]) -> bytes:
     if len(donnees) > TAILLE_MAX_DATAGRAMME:
         raise ErreurProtocole(f"datagramme de {len(donnees)} octets (maximum {TAILLE_MAX_DATAGRAMME})")
     return donnees
+
+
+def decouper_datagrammes(message: Mapping[str, Any]) -> list[bytes]:
+    """0.18.0 (question 148) : datagrammes d'un message etat ou monde. Un seul s'il tient dans TAILLE_MAX_DATAGRAMME
+    (trame inchangée, sans « partie » ni « parties ») ; sinon plusieurs, de même en-tête, chacun avec une partie des
+    navires (dans leur ordre) et les champs partie (0 à parties − 1) et parties. ErreurProtocole si un navire seul ne
+    tient pas dans un datagramme."""
+    donnees = encoder(message)
+    if len(donnees) <= TAILLE_MAX_DATAGRAMME:
+        return [donnees]
+    navires = list(message["navires"])
+    # En-tête : le message sans navire, avec la place des champs de découpage (« ,"partie":999,"parties":999 »).
+    entete = len(encoder({**message, "navires": []})) + 32
+    groupes: list[list[Any]] = [[]]
+    taille = entete
+    for navire in navires:
+        longueur = len(encoder({"type": "x", "n": navire})) - 13 + 1     # le navire et sa virgule
+        if entete + longueur > TAILLE_MAX_DATAGRAMME:
+            raise ErreurProtocole(f"navire « {navire.get('nom', '?')} » trop grand pour un datagramme")
+        if groupes[-1] and taille + longueur > TAILLE_MAX_DATAGRAMME:
+            groupes.append([])
+            taille = entete
+        groupes[-1].append(navire)
+        taille += longueur
+    return [encoder_datagramme({**message, "navires": groupe, "partie": indice, "parties": len(groupes)})
+            for indice, groupe in enumerate(groupes)]
 
 
 def decoder(donnees: bytes | str) -> dict[str, Any]:
@@ -694,14 +745,20 @@ def _table_de_nombres(non_vide: bool) -> Lecteur:
     return lire
 
 
-def _apparence(valeur: Any, lieu: str) -> dict[str, str | float]:
+def _apparence(valeur: Any, lieu: str, livrees: bool = True) -> dict[str, Any]:
     """J8 : table libre nom → chaîne ou nombre fini (navires[].apparence) : toutes les entrées sont gardées, les nombres
-    sous leur forme canonique."""
+    sous leur forme canonique. 0.18.0 : seul objet imbriqué admis, « livrees » (nom de la livrée → table de chaînes et
+    de nombres)."""
     if not isinstance(valeur, dict):
         raise _defaut(lieu, "objet attendu")
-    lus: dict[str, str | float] = {}
+    lus: dict[str, Any] = {}
     for nom, element in valeur.items():
-        if isinstance(element, str):
+        if livrees and nom == "livrees":
+            if not isinstance(element, dict):
+                raise _defaut(f"{lieu}.livrees", "objet attendu")
+            lus[nom] = {livree: _apparence(table, f"{lieu}.livrees.{livree}", livrees=False)
+                        for livree, table in element.items()}
+        elif isinstance(element, str):
             lus[nom] = element
         elif est_nombre(element):
             lus[nom] = _flottant(element)
@@ -939,6 +996,77 @@ def _position_complete(lus: dict[str, Any], lieu: str) -> None:
         raise _defaut((f"{lieu}." if lieu else "") + "lat", "position attendue : lat et lon, ou n et e")
 
 
+# 0.18.0 (J10) : route d'un PNJ (`pytheas.serveur.trafic.cinematique`) : points tournants (n, e du plan de calcul ; vitesse du
+# segment qui part du point, null : inchangée ; attente au point ; rayon ou angle de barre de la giration, null :
+# automatique), vitesse du premier segment, heure de départ (s d'exercice, null : aussitôt), fin de route.
+def _nombre_non_negatif_ou_null(valeur: Any, lieu: str) -> float | None:
+    return None if valeur is None else _nombre_non_negatif(valeur, lieu)
+
+
+def _nombre_positif_ou_null(valeur: Any, lieu: str) -> float | None:
+    if valeur is None:
+        return None
+    nombre = _nombre(valeur, lieu)
+    if nombre <= 0.0:
+        raise _defaut(lieu, "nombre > 0, ou null, attendu")
+    return nombre
+
+
+def _attente(valeur: Any, lieu: str) -> float:
+    nombre = _nombre(valeur, lieu)
+    if not 0.0 <= nombre <= ROUTE_ATTENTE_MAX:
+        raise _defaut(lieu, f"nombre de 0 à {ROUTE_ATTENTE_MAX:g} attendu")
+    return nombre
+
+
+def _fin_route(valeur: Any, lieu: str) -> str:
+    texte = _chaine(valeur, lieu)
+    if texte not in FINS_ROUTE:
+        raise _defaut(lieu, f"fin de route parmi {', '.join(FINS_ROUTE)} attendue")
+    return texte
+
+
+def _phase_route(valeur: Any, lieu: str) -> str:
+    texte = _chaine(valeur, lieu)
+    if texte not in PHASES_ROUTE:
+        raise _defaut(lieu, f"phase parmi {', '.join(PHASES_ROUTE)} attendue")
+    return texte
+
+
+def _point_coherent(lus: dict[str, Any], lieu: str) -> None:
+    if lus["rayon"] is not None and lus["barre"] is not None:
+        raise _defaut((f"{lieu}." if lieu else "") + "barre", "rayon ou barre, pas les deux")
+
+
+_POINT_ROUTE = _objet({"n": (_nombre, _OBLIGATOIRE), "e": (_nombre, _OBLIGATOIRE),
+                       "vitesse": (_nombre_non_negatif_ou_null, None), "attente": (_attente, 0.0),
+                       "rayon": (_nombre_positif_ou_null, None), "barre": (_nombre_positif_ou_null, None)},
+                      _point_coherent)
+
+
+def _points_route(valeur: Any, lieu: str) -> list[dict[str, Any]]:
+    if not isinstance(valeur, list):
+        raise _defaut(lieu, "tableau attendu")
+    if not 1 <= len(valeur) <= ROUTE_POINTS_MAX:
+        raise _defaut(lieu, f"de 1 à {ROUTE_POINTS_MAX} points attendus")
+    return [_POINT_ROUTE(point, f"{lieu}[{indice}]") for indice, point in enumerate(valeur)]
+
+
+LIRE_ROUTE = _objet({"points": (_points_route, _OBLIGATOIRE), "vitesse": (_nombre_non_negatif, _OBLIGATOIRE),
+                     "depart": (_nombre_non_negatif_ou_null, None), "fin": (_fin_route, FIN_ROUTE_DEFAUT)})
+_ROUTE_OU_NULL = _ou_null(LIRE_ROUTE)
+
+
+def lire_route(valeur: Any, lieu: str = "route") -> dict[str, Any]:
+    """0.18.0 : route d'un PNJ sous sa forme canonique (scénarios, essais) ; ErreurProtocole sinon."""
+    return LIRE_ROUTE(valeur, lieu)
+
+
+def _route_sans_cabine(lus: dict[str, Any], lieu: str) -> None:
+    if lus["route"] is not None and lus["cabine"]:
+        raise _defaut((f"{lieu}." if lieu else "") + "route", "route seulement pour un navire sans cabine")
+
+
 def _schema_navire_prepare(serveur: bool) -> dict[str, tuple[Lecteur, Any]]:
     position = {cle: ((_nombre, _OBLIGATOIRE) if serveur else (_NOMBRE_OU_NULL, None))
                 for cle in ("lat", "lon", "n", "e")}
@@ -946,11 +1074,18 @@ def _schema_navire_prepare(serveur: bool) -> dict[str, tuple[Lecteur, Any]]:
             "titre": (_chaine, _Comme("modele")), "cabine": (_chaine, ""), **position,
             "cap": (_nombre, _OBLIGATOIRE), "vitesse": (_nombre, _OBLIGATOIRE),
             # 0.16.0 : instruments en service sur le navire (INSTRUMENTS par défaut).
-            "instruments": (_tableau(_chaine), list(INSTRUMENTS))}
+            "instruments": (_tableau(_chaine), list(INSTRUMENTS)),
+            # 0.18.0 : livrée ("" : par défaut du modèle ; LIVREE_HASARD : tirée par le serveur) ; route (sans cabine).
+            "livree": (_chaine, ""), "route": (_ROUTE_OU_NULL, None)}
+
+
+def _navire_prepare_client(lus: dict[str, Any], lieu: str) -> None:
+    _position_complete(lus, lieu)
+    _route_sans_cabine(lus, lieu)
 
 
 def _schema_preparation(serveur: bool) -> dict[str, tuple[Lecteur, Any]]:
-    navire = _objet(_schema_navire_prepare(serveur), None if serveur else _position_complete)
+    navire = _objet(_schema_navire_prepare(serveur), _route_sans_cabine if serveur else _navire_prepare_client)
     return {"nom": (_chaine, _OBLIGATOIRE), "titre": (_chaine, _Comme("nom")), "zone": (_chaine, _OBLIGATOIRE),
             "debut": (_chaine, _OBLIGATOIRE), "environnement": (_REGLAGES, _OBLIGATOIRE),
             "navires": (_tableau(navire), _OBLIGATOIRE)}
@@ -961,7 +1096,9 @@ _PREPARATION_SERVEUR = _objet(_schema_preparation(serveur=True))
 _NOM_TITRE = _objet({"nom": (_chaine, _OBLIGATOIRE), "titre": (_chaine, _Comme("nom"))})
 _BIBLIOTHEQUE = _objet({"zones": (_tableau(_NOM_TITRE), []),
                         "navires": (_tableau(_objet({"modele": (_chaine, _OBLIGATOIRE),
-                                                     "titre": (_chaine, _Comme("modele"))})), []),
+                                                     "titre": (_chaine, _Comme("modele")),
+                                                     # 0.18.0 : livrées nommées du modèle.
+                                                     "livrees": (_tableau(_chaine), [])})), []),
                         "scenarios": (_tableau(_NOM_TITRE), [])})
 
 
@@ -985,6 +1122,9 @@ _SCHEMA_NAVIRE_ETAT = {
     # J3 (0.9.0) : gîte φ (rad, > 0 sur tribord) et vitesse de roulis p (rad/s) d'un navire en 4DDL ; 0 sinon.
     "gite": (_NOMBRE_OU_NULL, 0.0),
     "p": (_NOMBRE_OU_NULL, 0.0),
+    # 0.18.0 : tangage (rad, > 0 l'avant se lève) et pilonnement (m, > 0 vers le haut) illustratifs d'un PNJ.
+    "tangage": (_NOMBRE_OU_NULL, 0.0),
+    "pilonnement": (_NOMBRE_OU_NULL, 0.0),
     "barre_ordonnee": (_NOMBRE_OU_NULL, _OBLIGATOIRE),
     "barres": (_tableau(_NOMBRE_OU_NULL), _OBLIGATOIRE),
     "barres_ordonnees": (_tableau(_NOMBRE_OU_NULL), _Calcule(_barres_ordonnees_par_defaut)),
@@ -1021,6 +1161,8 @@ _SCHEMA_NAVIRE_ETAT = {
     "feux": (_entier, 0.0),
     # 0.15.1 : marques de jour hissées, de haut en bas ("" : aucune).
     "marques": (_marques, ""),
+    # 0.18.0 : route d'un PNJ (point visé, phase ; null : sans route), vérité du poste instructeur.
+    "route": (_ou_null(_objet({"point": (_entier, _OBLIGATOIRE), "phase": (_phase_route, _OBLIGATOIRE)})), None),
 }
 
 _SCHEMA_DESCRIPTION_NAVIRE = {
@@ -1067,6 +1209,8 @@ _SCHEMA_DESCRIPTION_NAVIRE = {
     "puissance_max": (_ou_null(_nombre_positif), None),
     # J8 : apparence du modèle 3D (section [apparence] de navire.toml, telle quelle : gabarit, livrée, nom peint…).
     "apparence": (_apparence, {}),
+    # 0.18.0 : livrée nommée appliquée ("" : celle de [apparence]), résolue par le serveur.
+    "livree": (_chaine, ""),
 }
 
 # 0.16.0 (J9a) : flux « monde » : par navire, ce qui se voit de l'extérieur (pose, mouvement pour l'interpolation,
@@ -1076,6 +1220,8 @@ _SCHEMA_NAVIRE_MONDE = {
     **{cle: (_NOMBRE_OU_NULL, _OBLIGATOIRE) for cle in ("n", "e", "cap_grille", "cap_vrai", "u", "v", "r")},
     "gite": (_NOMBRE_OU_NULL, 0.0),
     "p": (_NOMBRE_OU_NULL, 0.0),
+    "tangage": (_NOMBRE_OU_NULL, 0.0),
+    "pilonnement": (_NOMBRE_OU_NULL, 0.0),
     "vitesse_surface": (_NOMBRE_OU_NULL, 0.0),
     "regimes": (_tableau(_NOMBRE_OU_NULL), []),
     "pas": (_tableau(_NOMBRE_OU_NULL), []),
@@ -1119,12 +1265,21 @@ _VUE_ECRAN = _objet({cle: (_nombre, _OBLIGATOIRE) for cle in ("azimut", "gauche"
 # Place d'une cabine (écran sur le plan vu de dessus, repère de la cabine : x vers tribord, y vers l'avant, m) : nom
 # lisible, écran qui l'occupe ("" : place libre), rôles de la fenêtre ("" : aucun), centre, orientation (direction du
 # regard de l'officier vers l'écran, rad, > 0 sur tribord), taille de l'image (m), bord bas au-dessus du plancher (m) ;
-# vue calculée par le serveur pour un écran de vue (ignorée à l'entrée).
+# vue calculée par le serveur pour un écran de vue (ignorée à l'entrée). 0.18.0 : pose parmi POSES_ECRAN (défaut
+# POSE_DEBOUT) ; écran à plat : `hauteur` est la profondeur de l'image sur le pupitre (le long de la normale, haut de
+# l'image du côté opposé à l'officier), `bas` la hauteur de l'image au-dessus du plancher.
+def _pose_ecran(valeur: Any, lieu: str) -> str:
+    texte = _chaine(valeur, lieu)
+    if texte not in POSES_ECRAN:
+        raise _defaut(lieu, f"pose parmi {', '.join(POSES_ECRAN)} attendue")
+    return texte
+
+
 _PLACE = _objet({
     "nom": (_chaine, ""), "ident": (_chaine, ""), "roles": (_chaine, ""),
     "x": (_nombre, _OBLIGATOIRE), "y": (_nombre, _OBLIGATOIRE), "orientation": (_nombre, 0.0),
     "largeur": (_nombre_positif, _OBLIGATOIRE), "hauteur": (_nombre_positif, _OBLIGATOIRE),
-    "bas": (_nombre, BAS_ECRAN_DEFAUT), "vue": (_ou_null(_VUE_ECRAN), None),
+    "bas": (_nombre, BAS_ECRAN_DEFAUT), "pose": (_pose_ecran, POSE_DEBOUT), "vue": (_ou_null(_VUE_ECRAN), None),
 })
 # Disposition d'une cabine : œil de l'officier (m, hauteur au-dessus du plancher), places, instruments en service de
 # la configuration, type de navire et nom de la configuration enregistrée dont elle vient ("" : aucune).
@@ -1151,6 +1306,43 @@ _CABINE_ETAT = _objet({
 })
 _ENREGISTREE = _objet({"nom": (_chaine_non_vide, _OBLIGATOIRE), "cabine": (_chaine, ""),
                        "type_navire": (_chaine, ""), "places": (_entier, 0.0), "exemple": (_booleen, False)})
+
+
+# 0.18.0 (J10) : découpage des datagrammes etat et monde ; message pnj ; routes de la salle.
+def _parties_coherentes(lus: dict[str, Any], lieu: str) -> None:
+    if lus["parties"] < 1.0:
+        raise _defaut("parties", "entier ≥ 1 attendu")
+    if lus["partie"] >= lus["parties"]:
+        raise _defaut("partie", "entier de 0 à parties − 1 attendu")
+
+
+def _vitesse_pnj(valeur: Any, lieu: str) -> float:
+    return _nombre_non_negatif(valeur, lieu)
+
+
+_NAVIRE_PNJ = _objet({"nom": (_chaine_non_vide, _OBLIGATOIRE), "modele": (_chaine_non_vide, _OBLIGATOIRE),
+                      "titre": (_chaine, _Comme("modele")), "n": (_nombre, _OBLIGATOIRE), "e": (_nombre, _OBLIGATOIRE),
+                      "cap": (_nombre, _OBLIGATOIRE), "vitesse": (_vitesse_pnj, _OBLIGATOIRE),
+                      "livree": (_chaine, ""), "route": (_ROUTE_OU_NULL, None)})
+
+
+def _pnj_complet(lus: dict[str, Any], lieu: str) -> None:
+    if lus["action"] == ACTION_AJOUTER:
+        if lus["navire"] is None:
+            raise _defaut("navire", "champ absent")
+        lus["nom"] = None
+    elif lus["action"] == ACTION_RETIRER:
+        if not lus["nom"]:
+            raise _defaut("nom", "chaîne non vide attendue")
+        lus["navire"] = None
+    else:
+        raise _defaut("action", f"action parmi {', '.join(ACTIONS_PNJ)} attendue")
+
+
+def _table_de_routes(valeur: Any, lieu: str) -> dict[str, Any]:
+    if not isinstance(valeur, dict):
+        raise _defaut(lieu, "objet attendu")
+    return {nom: LIRE_ROUTE(route, f"{lieu}.{nom}") for nom, route in valeur.items()}
 
 
 # Schéma de chaque type de message (hors "type") et contraintes entre ses champs.
@@ -1234,7 +1426,13 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
              "bibliotheque": (_BIBLIOTHEQUE, {"zones": [], "navires": [], "scenarios": []}),
              # 0.16.0 : temps déclenché (déroulé en quatre temps) ; heure d'éclairage ; fenêtres connectées.
              "declenche": (_booleen, False), "eclairage": (_ou_null(_ECLAIRAGE_SALLE), None),
-             "fenetres": (_tableau(_FENETRE_SALLE), [])}, None),
+             "fenetres": (_tableau(_FENETRE_SALLE), []),
+             # 0.18.0 : routes en vigueur pendant l'exercice en cours (nom du navire → route).
+             "routes": (_table_de_routes, {})}, None),
+    # 0.18.0 (J10) : PNJ ajouté (navire) ou retiré (nom) par l'instructeur ; route d'un PNJ (null : sans route).
+    PNJ: ({"id": _ID, "action": (_chaine, _OBLIGATOIRE), "navire": (_ou_null(_NAVIRE_PNJ), None),
+           "nom": (_CHAINE_OU_NULL, None)}, _pnj_complet),
+    ROUTE: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "route": (_ROUTE_OU_NULL, _OBLIGATOIRE)}, None),
     ORDRES: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE),
               "ordres": (_table_de_nombres(non_vide=True), _OBLIGATOIRE)}, None),
     SIMULATION: ({"id": _ID, "pause": (_ou_null(_booleen), None), "acceleration": (_ou_null(_nombre_positif), None)},
@@ -1320,7 +1518,9 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
         # 0.16.0 : temps déclenché (faux : exercice lancé en pause, avant le déclenchement) ; heure d'éclairage.
         "declenche": (_booleen, True),
         "eclairage": (_ECLAIRAGE_FLUX, _ECLAIRAGE_DEFAUT),
-    }, None),
+        # 0.18.0 : découpage d'un état trop grand pour un datagramme (partie de 0 à parties − 1).
+        "partie": (_entier, 0.0), "parties": (_entier, 1.0),
+    }, _parties_coherentes),
     # 0.16.0 (J9a) : flux « monde » (fenêtres de vue : pose de tous les navires, mer, météo visible, éclairage) et
     # « instruments » (navire de la cabine : commandes, alarmes, instruments en service ; aucune mesure, qui part en
     # NMEA).
@@ -1334,7 +1534,8 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
         "environnement": (_REGLAGES, _CALME),
         "soleil": (_ou_null(_objet({"hauteur": (_nombre, _OBLIGATOIRE), "azimut": (_nombre, _OBLIGATOIRE)})), None),
         "eclairage": (_ECLAIRAGE_FLUX, _ECLAIRAGE_DEFAUT),
-    }, None),
+        "partie": (_entier, 0.0), "parties": (_entier, 1.0),
+    }, _parties_coherentes),
     INSTRUMENTS_FLUX: ({
         "pas": (_entier, _OBLIGATOIRE),
         "heure": (_nombre, _OBLIGATOIRE),

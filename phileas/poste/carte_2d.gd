@@ -52,6 +52,15 @@
 # silencieux) : un navire sans position n'est pas dessiné ni ajouté au sillage, un vecteur ou un prédicteur sans vitesse
 # ni giration finies ne l'est pas, le relèvement du curseur garde la dernière convergence connue ; oublier_pose : plus
 # de navire propre sur la carte (GPS perdu).
+# 0.18.0 (J10, poste instructeur : routes des PNJ) : points d'accroche, sans effet quand personne ne s'en sert (cabine) :
+# ajouter_couche (couche dessinée par le poste entre le fond et le dessus, sous les navires), vue_ecran et
+# ecran_depuis_plan (transformation de la vue), signal vue_changee (zoom, déplacement, taille, zone), intercepteur_souris
+# (appelé avant la carte pour chaque événement de souris ; vrai : l'événement est pris, la carte ne le traite pas).
+# 0.18.0 (décision d'ETDEL : carte du poste instructeur plus fine) : tous les traits antialiasés, de largeur positive
+# (la largeur −1 de Godot n'est pas antialiasée) et fixe à l'écran (px logiques, sans effet du zoom), de TRAIT_FIN à
+# TRAIT_FORT, TRAIT_CHOISI pour l'élément choisi ; traits horizontaux et verticaux d'un pixel (quadrillage, bord de
+# l'emprise, échelle, cadres) calés au milieu des pixels (_net), nets ; pointes de flèche et aplats bordés d'un trait
+# fin antialiasé de leur couleur. Même carte en cabine : le navire propre garde TRAIT_FORT (contour et vecteur).
 class_name Carte2D
 extends Control
 
@@ -65,6 +74,8 @@ const BathymetrieCarte := preload("res://poste/bathymetrie_carte.gd")
 
 ## J6a : clic gauche sur la carte, sans glisser : point (n, e) du plan de calcul, en m.
 signal clic_carte(n: float, e: float)
+## 0.18.0 : la vue a changé (zoom, déplacement, taille, zone) : les couches du poste se redessinent.
+signal vue_changee
 
 ## Couleurs et tailles du décor (J12a).
 const COULEUR_FEU := Color("d34fd1")
@@ -94,6 +105,13 @@ const SILHOUETTES_MAX := 60
 const PAS_VECTEUR_COURBE := 5.0        # s entre deux points du vecteur courbe (73 points sur 6 min)
 const TIRET_VECTEUR_COURBE := 14.0     # px : tirets longs (CEI 62388, vecteur courbe)
 const BLANC_VECTEUR_COURBE := 7.0      # px
+## 0.18.0 : largeurs des traits (px logiques, antialiasés). Mesure faite sur Godot 4.7.2 (rendu Compatibility, celui du
+## poste instructeur ; MSAA 2D indisponible) : un trait antialiasé de largeur w couvre environ w + 0,2 px à l'écran ; sous
+## 1 px, l'antialiasage ne joue plus (trait crénelé, voire absent) : 1 px au moins.
+const TRAIT_FIN := 1.0       # quadrillage, isobathes, chenaux, tirets, sillage, silhouettes prédites, liserés, repères
+const TRAIT := 1.25          # contours (côte, coques, ouvrages), routes, vecteurs, points, symboles
+const TRAIT_FORT := 1.5      # route du PNJ choisi, navire propre de la cabine, échelle graphique, voyants
+const TRAIT_CHOISI := 1.75   # élément choisi (cercle du navire choisi, point choisi) : moins de 2 px à l'écran
 
 ## Pas du quadrillage et de l'échelle graphique (m), du plus fin au plus large, et leur nom ; 0.15.2 (décision
 ## d'ETDEL) : en milles et décimales de mille, plus d'encablures (mêmes longueurs qu'avant : 0,01 M = 0,1 encablure).
@@ -133,6 +151,9 @@ var navire_choisi := "":
 	set(valeur):
 		navire_choisi = valeur
 		_dessus.queue_redraw()
+## 0.18.0 : appelé avec chaque événement de souris avant la carte (poste instructeur : éditeur de route) ; s'il rend
+## vrai, l'événement est pris et la carte ne le traite pas. Non valide (défaut) : la carte traite tout.
+var intercepteur_souris := Callable()
 
 # Vue.
 var _centre := Vector2.ZERO            # point de la carte au centre de la vue (m) : voir _point_central
@@ -375,6 +396,25 @@ func plan_depuis_ecran(ecran: Vector2) -> Vector2:
 	return Repere.plan_depuis_carte(_carte_depuis_ecran(ecran))
 
 
+## 0.18.0 : transformation carte (Repere.point_carte, m) → écran (px du contrôle) de la vue en cours.
+func vue_ecran() -> Transform2D:
+	return _vue()
+
+
+## 0.18.0 : point de l'écran (px du contrôle) d'un point (n, e) du plan de calcul.
+func ecran_depuis_plan(n: float, e: float) -> Vector2:
+	return _vue() * Repere.point_carte(n, e)
+
+
+## 0.18.0 : couche dessinée par le poste (plein cadre, souris ignorée), entre le fond et le dessus : sous les navires,
+## au-dessus des terres et des balises.
+func ajouter_couche(couche: Control) -> void:
+	couche.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(couche)
+	couche.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	move_child(couche, _dessus.get_index())
+
+
 ## Vrai si la vue suit le navire.
 func est_suivi() -> bool:
 	return _suivi
@@ -448,6 +488,9 @@ func regler_marge_basse(hauteur: float) -> void:
 # --- Souris ------------------------------------------------------------------------------------------
 
 func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouse and intercepteur_souris.is_valid() and intercepteur_souris.call(event):
+		accept_event()                             # 0.18.0 : pris par le poste (éditeur de route)
+		return
 	if event is InputEventMouseButton:
 		var bouton := event as InputEventMouseButton
 		match bouton.button_index:
@@ -541,6 +584,7 @@ func _zoomer_autour(facteur: float, ecran: Vector2) -> void:
 func _changer_vue() -> void:
 	_fond.queue_redraw()
 	_dessus.queue_redraw()
+	vue_changee.emit()
 
 
 func _preparer_zone() -> void:
@@ -620,7 +664,7 @@ func _dessiner_fond() -> void:
 	if _maillage_terres != null:
 		c.draw_mesh(_maillage_terres, null, vue, Habillage.TERRE)
 	for contour in _contours_terres:
-		c.draw_polyline(vue * contour, Habillage.COTE, 1.5, true)
+		c.draw_polyline(vue * contour, Habillage.COTE, TRAIT, true)
 	_dessiner_bord_emprise(c, emprise)
 	_dessiner_decor(c, vue)
 	_dessiner_balises(c, vue)
@@ -636,9 +680,9 @@ func _dessiner_bathymetrie(c: CanvasItem, vue: Transform2D) -> void:
 	if _maillage_teintes != null:
 		c.draw_mesh(_maillage_teintes, null, vue)
 	if not _isobathes.is_empty():
-		c.draw_multiline(vue * _isobathes, BathymetrieCarte.COULEUR_ISOBATHE, 1.0)
+		c.draw_multiline(vue * _isobathes, BathymetrieCarte.COULEUR_ISOBATHE, TRAIT_FIN, true)
 	for contour in _contours_chenaux:
-		c.draw_polyline(vue * contour, BathymetrieCarte.COULEUR_CHENAL, 1.0, true)
+		c.draw_polyline(vue * contour, BathymetrieCarte.COULEUR_CHENAL, TRAIT_FIN, true)
 	_dessiner_sondes(c, vue, b)
 
 
@@ -680,18 +724,18 @@ func _dessiner_quadrillage(c: CanvasItem, vue: Transform2D) -> void:
 	var segments := PackedVector2Array()
 	var k := ceili(haut_gauche.x / pas)
 	while k * pas <= bas_droite.x:
-		var x := (vue * Vector2(k * pas, 0.0)).x
+		var x := _net((vue * Vector2(k * pas, 0.0)).x)
 		segments.append(Vector2(x, 0.0))
 		segments.append(Vector2(x, size.y))
 		k += 1
 	k = ceili(haut_gauche.y / pas)
 	while k * pas <= bas_droite.y:
-		var y := (vue * Vector2(0.0, k * pas)).y
+		var y := _net((vue * Vector2(0.0, k * pas)).y)
 		segments.append(Vector2(0.0, y))
 		segments.append(Vector2(size.x, y))
 		k += 1
 	if not segments.is_empty():
-		c.draw_multiline(segments, Habillage.QUADRILLAGE, 1.0)
+		c.draw_multiline(segments, Habillage.QUADRILLAGE, TRAIT_FIN, true)
 
 
 ## Bord de l'emprise en tirets, limité à la vue (le rectangle peut être bien plus grand que l'écran).
@@ -705,10 +749,12 @@ func _dessiner_bord_emprise(c: CanvasItem, emprise: Rect2) -> void:
 		return
 	for y: float in [emprise.position.y, emprise.end.y]:
 		if y >= -marge and y <= size.y + marge:
-			c.draw_dashed_line(Vector2(gauche, y), Vector2(droite, y), Habillage.BORD_EMPRISE, 1.0, 6.0)
+			c.draw_dashed_line(Vector2(gauche, _net(y)), Vector2(droite, _net(y)), Habillage.BORD_EMPRISE, TRAIT_FIN, 6.0,
+					true, true)
 	for x: float in [emprise.position.x, emprise.end.x]:
 		if x >= -marge and x <= size.x + marge:
-			c.draw_dashed_line(Vector2(x, haut), Vector2(x, bas), Habillage.BORD_EMPRISE, 1.0, 6.0)
+			c.draw_dashed_line(Vector2(_net(x), haut), Vector2(_net(x), bas), Habillage.BORD_EMPRISE, TRAIT_FIN, 6.0,
+					true, true)
 
 
 func _dessiner_balises(c: CanvasItem, vue: Transform2D) -> void:
@@ -719,7 +765,7 @@ func _dessiner_balises(c: CanvasItem, vue: Transform2D) -> void:
 	for i in _points_balises.size():
 		var p := vue * _points_balises[i]
 		if visible.has_point(p):
-			_dessiner_balise(c, p, _zone.balises[i].genre)
+			_dessiner_balise(c, p.round(), _zone.balises[i].genre)   # 0.18.0 : symbole calé sur les pixels (net)
 			places.append(Rect2(p.x - 6.0, p.y - 28.0, 12.0, 30.0))
 			a_nommer.append(i)
 	for i in a_nommer:
@@ -750,9 +796,10 @@ func _dessiner_decor(c: CanvasItem, vue: Transform2D) -> void:
 		var points := vue * polygone
 		if Geometry2D.triangulate_polygon(points).size() > 0:
 			c.draw_colored_polygon(points, COULEUR_BATIMENT)
+			bordure(c, points, COULEUR_BATIMENT)
 	for ligne in _ouvrages:
 		if ligne.size() >= 2:
-			c.draw_polyline(vue * ligne, COULEUR_OUVRAGE, 1.5 if proche else 1.0)
+			c.draw_polyline(vue * ligne, COULEUR_OUVRAGE, TRAIT if proche else TRAIT_FIN, true)
 	for alignement in decor.alignements:
 		var avant := decor.feu(alignement.avant)
 		if avant == null:
@@ -761,12 +808,12 @@ func _dessiner_decor(c: CanvasItem, vue: Transform2D) -> void:
 		var grille := alignement.direction - _gamma
 		var depart := Repere.point_carte(avant.n, avant.e)
 		var bout := Repere.point_carte(avant.n - LONGUEUR_ALIGNEMENT * cos(grille), avant.e - LONGUEUR_ALIGNEMENT * sin(grille))
-		c.draw_dashed_line(vue * depart, vue * bout, COULEUR_FEU, 1.2, 10.0)
+		c.draw_dashed_line(vue * depart, vue * bout, COULEUR_FEU, TRAIT_FIN, 10.0, true, true)
 	var police := get_theme_default_font()
 	for amer in decor.amers:
 		var p := vue * Repere.point_carte(amer.n, amer.e)
-		c.draw_circle(p, 3.5, COULEUR_AMER, false, 1.5)
-		c.draw_circle(p, 1.2, COULEUR_AMER)
+		c.draw_circle(p, 3.5, COULEUR_AMER, false, TRAIT, true)
+		c.draw_circle(p, 1.2, COULEUR_AMER, true, -1.0, true)
 		if proche:
 			c.draw_string(police, p + Vector2(6.0, -4.0), amer.nom, HORIZONTAL_ALIGNMENT_LEFT, -1,
 					Habillage.TAILLE_CARTE - 1, COULEUR_AMER)
@@ -774,8 +821,9 @@ func _dessiner_decor(c: CanvasItem, vue: Transform2D) -> void:
 		var p := vue * Repere.point_carte(feu.n, feu.e)
 		# Éclat : goutte magenta issue du feu, inclinée comme sur les cartes marines.
 		var pointe := p + Vector2(10.0, -14.0)
-		c.draw_colored_polygon(PackedVector2Array([p, p + Vector2(7.0, -15.0), pointe, p + Vector2(12.0, -8.0)]),
-				Color(COULEUR_FEU, 0.85))
+		var eclat := PackedVector2Array([p, p + Vector2(7.0, -15.0), pointe, p + Vector2(12.0, -8.0)])
+		c.draw_colored_polygon(eclat, Color(COULEUR_FEU, 0.85))
+		bordure(c, eclat, Color(COULEUR_FEU, 0.85))
 		if proche and feu.balise.is_empty() and not feu.caractere.is_empty():
 			c.draw_string(police, p + Vector2(14.0, 6.0), feu.caractere, HORIZONTAL_ALIGNMENT_LEFT, -1,
 					Habillage.TAILLE_CARTE - 1, COULEUR_FEU)
@@ -788,12 +836,12 @@ func _dessiner_balise(c: CanvasItem, p: Vector2, genre: String) -> void:
 		"laterale_babord":         # cylindre rouge
 			var corps := Rect2(p.x - 4.5, p.y - 13.0, 9.0, 11.0)
 			c.draw_rect(corps, Habillage.BALISE_ROUGE)
-			c.draw_rect(corps, Habillage.BALISE_LISERE, false, 1.0)
+			c.draw_rect(corps, Habillage.BALISE_LISERE, false, TRAIT_FIN, true)
 		"laterale_tribord":        # cône vert
 			var cone := PackedVector2Array([Vector2(p.x, p.y - 15.0), Vector2(p.x + 5.5, p.y - 2.0), Vector2(p.x - 5.5, p.y - 2.0)])
 			c.draw_colored_polygon(cone, Habillage.BALISE_VERTE)
 			cone.append(cone[0])
-			c.draw_polyline(cone, Habillage.BALISE_LISERE, 1.0, true)
+			c.draw_polyline(cone, Habillage.BALISE_LISERE, TRAIT_FIN, true)
 		"cardinale_nord":          # noir sur jaune ; deux cônes pointe en haut
 			_pilier(c, p, [Habillage.BALISE_NOIRE, Habillage.BALISE_JAUNE])
 			_voyant_cone(c, p.x, haut_corps - 12.0, true)
@@ -818,16 +866,16 @@ func _dessiner_balise(c: CanvasItem, p: Vector2, genre: String) -> void:
 			var corps := Rect2(p.x - 3.5, haut_corps, 7.0, 13.0)
 			c.draw_rect(Rect2(corps.position, Vector2(3.5, corps.size.y)), Habillage.BALISE_ROUGE)
 			c.draw_rect(Rect2(corps.position + Vector2(3.5, 0.0), Vector2(3.5, corps.size.y)), Habillage.BALISE_BLANCHE)
-			c.draw_rect(corps, Habillage.BALISE_LISERE, false, 1.0)
+			c.draw_rect(corps, Habillage.BALISE_LISERE, false, TRAIT_FIN, true)
 			_voyant_sphere(c, Vector2(p.x, haut_corps - 3.5), Habillage.BALISE_ROUGE)
 		"speciale":                # jaune ; croix de Saint-André jaune
 			_pilier(c, p, [Habillage.BALISE_JAUNE])
 			var centre := Vector2(p.x, haut_corps - 5.0)
-			c.draw_line(centre + Vector2(-3.5, -3.5), centre + Vector2(3.5, 3.5), Habillage.BALISE_JAUNE, 2.0, true)
-			c.draw_line(centre + Vector2(-3.5, 3.5), centre + Vector2(3.5, -3.5), Habillage.BALISE_JAUNE, 2.0, true)
+			c.draw_line(centre + Vector2(-3.5, -3.5), centre + Vector2(3.5, 3.5), Habillage.BALISE_JAUNE, TRAIT_FORT, true)
+			c.draw_line(centre + Vector2(-3.5, 3.5), centre + Vector2(3.5, -3.5), Habillage.BALISE_JAUNE, TRAIT_FORT, true)
 		_:                         # genre inconnu (version future du protocole) : cercle neutre
-			c.draw_arc(Vector2(p.x, p.y - 8.0), 5.0, 0.0, TAU, 16, Habillage.BALISE_LISERE, 1.5, true)
-	c.draw_circle(p, 2.0, Habillage.BALISE_LISERE)
+			c.draw_arc(Vector2(p.x, p.y - 8.0), 5.0, 0.0, TAU, 24, Habillage.BALISE_LISERE, TRAIT, true)
+	c.draw_circle(p, 2.0, Habillage.BALISE_LISERE, true, -1.0, true)
 
 
 ## Corps de balise en bandes horizontales (de haut en bas), au-dessus du pied `p`.
@@ -836,7 +884,7 @@ func _pilier(c: CanvasItem, p: Vector2, bandes: Array[Color]) -> void:
 	var hauteur := corps.size.y / bandes.size()
 	for i in bandes.size():
 		c.draw_rect(Rect2(corps.position.x, corps.position.y + i * hauteur, corps.size.x, hauteur), bandes[i])
-	c.draw_rect(corps, Habillage.BALISE_LISERE, false, 1.0)
+	c.draw_rect(corps, Habillage.BALISE_LISERE, false, TRAIT_FIN, true)
 
 
 ## Voyant conique noir (bordé de gris clair) entre y_haut et y_haut + 5 px.
@@ -846,12 +894,12 @@ func _voyant_cone(c: CanvasItem, x: float, y_haut: float, pointe_en_haut: bool) 
 			if pointe_en_haut else PackedVector2Array([Vector2(x - 3.5, y_haut), Vector2(x + 3.5, y_haut), Vector2(x, y_bas)])
 	c.draw_colored_polygon(cone, Habillage.BALISE_NOIRE)
 	cone.append(cone[0])
-	c.draw_polyline(cone, Habillage.BALISE_LISERE, 1.0, true)
+	c.draw_polyline(cone, Habillage.BALISE_LISERE, TRAIT_FIN, true)
 
 
 func _voyant_sphere(c: CanvasItem, centre: Vector2, couleur: Color) -> void:
-	c.draw_circle(centre, 2.6, couleur)
-	c.draw_arc(centre, 2.6, 0.0, TAU, 12, Habillage.BALISE_LISERE, 1.0, true)
+	c.draw_circle(centre, 2.6, couleur, true, -1.0, true)
+	c.draw_arc(centre, 2.6, 0.0, TAU, 16, Habillage.BALISE_LISERE, TRAIT_FIN, true)
 
 
 ## Échelle graphique (en bas à gauche), du pas du quadrillage. Sa longueur reste sous 2,5 fois
@@ -862,12 +910,12 @@ func _voyant_sphere(c: CanvasItem, centre: Vector2, couleur: Color) -> void:
 func _dessiner_echelle(c: CanvasItem) -> void:
 	var indice := _pas_quadrillage()
 	var longueur := PAS_QUADRILLAGE[indice] * _echelle
-	var origine := Vector2(16.0, size.y - 16.0)
-	var fin := origine + Vector2(longueur, 0.0)
-	c.draw_rect(Rect2(origine - Vector2(8.0, 28.0), Vector2(longueur + 16.0, 36.0)), Habillage.FOND_ETIQUETTE)
-	c.draw_line(origine, fin, Habillage.TEXTE_CARTE, 3.0)
-	c.draw_line(origine + Vector2(0.0, -6.0), origine + Vector2(0.0, 2.0), Habillage.TEXTE_CARTE, 1.5)
-	c.draw_line(fin + Vector2(0.0, -6.0), fin + Vector2(0.0, 2.0), Habillage.TEXTE_CARTE, 1.5)
+	var origine := Vector2(16.5, _net(size.y - 16.0))
+	var fin := origine + Vector2(roundf(longueur), 0.0)
+	c.draw_rect(Rect2(origine - Vector2(8.5, 28.5), Vector2(longueur + 16.0, 36.0)), Habillage.FOND_ETIQUETTE)
+	c.draw_line(origine, fin, Habillage.TEXTE_CARTE, TRAIT_FORT, true)
+	c.draw_line(origine + Vector2(0.0, -6.0), origine + Vector2(0.0, 2.0), Habillage.TEXTE_CARTE, TRAIT_FIN, true)
+	c.draw_line(fin + Vector2(0.0, -6.0), fin + Vector2(0.0, 2.0), Habillage.TEXTE_CARTE, TRAIT_FIN, true)
 	var police := get_theme_default_font()
 	var texte := NOMS_QUADRILLAGE[indice]
 	var largeur := police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, Habillage.TAILLE_CARTE).x
@@ -880,7 +928,7 @@ func _dessiner_nord(c: CanvasItem) -> void:
 	var pointe := Vector2(26.0, 14.0)
 	c.draw_colored_polygon(PackedVector2Array([pointe, Vector2(19.0, 38.0), Vector2(26.0, 32.0)]), Habillage.TEXTE_CARTE)
 	c.draw_polyline(PackedVector2Array([pointe, Vector2(33.0, 38.0), Vector2(26.0, 32.0), Vector2(19.0, 38.0), pointe]),
-			Habillage.TEXTE_CARTE, 1.0, true)
+			Habillage.TEXTE_CARTE, TRAIT_FIN, true)
 	var police := get_theme_default_font()
 	var lignes := PackedStringArray(["N grille"])
 	if _etat_joue != null:
@@ -917,13 +965,14 @@ func _dessiner_dessus() -> void:
 	_dessiner_silhouettes(c, vue, description)
 	# Ligne de cap jusqu'au bord de la vue.
 	var direction := Repere.point_carte(cos(_pose.cap_grille), sin(_pose.cap_grille))
-	c.draw_line(o, o + direction * (size.length() + o.distance_to(size * 0.5)), Habillage.LIGNE_CAP, 1.0, true)
+	c.draw_line(o, o + direction * (size.length() + o.distance_to(size * 0.5)), Habillage.LIGNE_CAP, TRAIT_FIN, true)
 	if _etat_joue != null:
 		_vecteur_dessine = _vecteur_fond_ecran(_etat_joue, _pose.cap_grille)
-		_dessiner_vecteur(c, o, _vecteur_dessine)
+		_dessiner_vecteur(c, o, _vecteur_dessine, TRAIT_FORT)
 		_dessiner_vecteur_courbe(c, vue)
-	_dessiner_coque(c, vue, description, _pose.n, _pose.e, _pose.cap_grille, Habillage.NAVIRE, Habillage.NAVIRE_REMPLISSAGE)
-	c.draw_circle(o, 1.8, Habillage.NAVIRE)
+	_dessiner_coque(c, vue, description, _pose.n, _pose.e, _pose.cap_grille, Habillage.NAVIRE, Habillage.NAVIRE_REMPLISSAGE,
+			TRAIT_FORT)
+	c.draw_circle(o, 1.8, Habillage.NAVIRE, true, -1.0, true)
 	_ecran_dessine = o
 	_cap_dessine = _pose.cap_grille
 	if _curseur_visible:
@@ -936,12 +985,12 @@ func _dessiner_sillage(c: CanvasItem, vue: Transform2D, o: Vector2) -> void:
 	var points := vue * _sillage
 	var trace := points.duplicate()
 	trace.append(o)
-	c.draw_polyline(trace, Color(Habillage.SILLAGE, 0.45), 1.5, true)
+	c.draw_polyline(trace, Color(Habillage.SILLAGE, 0.45), TRAIT_FIN, true)
 	var visible := Rect2(Vector2.ZERO, size).grow(4.0)
 	var precedent := Vector2(INF, INF)
 	for p in points:
 		if visible.has_point(p) and p.distance_to(precedent) >= 5.0:
-			c.draw_circle(p, 2.0, Habillage.SILLAGE)
+			c.draw_circle(p, 1.5, Habillage.SILLAGE, true, -1.0, true)
 			precedent = p
 
 
@@ -953,20 +1002,23 @@ func _vecteur_fond_ecran(etat: Protocole.EtatNavire, cap_grille: float) -> Vecto
 	return Repere.point_carte(vitesse.x, vitesse.y) * DUREE_VECTEUR * _echelle
 
 
-func _dessiner_vecteur(c: CanvasItem, o: Vector2, vecteur: Vector2) -> void:
+## Vecteur vitesse fond gradué par minute, trait de `largeur` px (0.18.0 : TRAIT pour les autres navires, TRAIT_FORT
+## pour le navire propre de la cabine), pointe pleine bordée d'un trait fin.
+func _dessiner_vecteur(c: CanvasItem, o: Vector2, vecteur: Vector2, largeur := TRAIT) -> void:
 	var longueur := vecteur.length()
 	if longueur < 3.0:
 		return
 	var direction := vecteur / longueur
 	var travers := Vector2(-direction.y, direction.x)
 	var fin := o + vecteur
-	c.draw_line(o, fin, Habillage.VECTEUR, 2.0, true)
+	c.draw_line(o, fin - direction * minf(4.0, longueur), Habillage.VECTEUR, largeur, true)
 	if longueur >= 30.0:
 		for minute in range(1, 6):
 			var repere_minute := o + vecteur * (minute / 6.0)
-			c.draw_line(repere_minute - travers * 3.5, repere_minute + travers * 3.5, Habillage.VECTEUR, 1.5, true)
-	var pointe := PackedVector2Array([fin, fin - direction * 9.0 + travers * 4.0, fin - direction * 9.0 - travers * 4.0])
+			c.draw_line(repere_minute - travers * 3.0, repere_minute + travers * 3.0, Habillage.VECTEUR, TRAIT_FIN, true)
+	var pointe := PackedVector2Array([fin, fin - direction * 8.0 + travers * 3.5, fin - direction * 8.0 - travers * 3.5])
 	c.draw_colored_polygon(pointe, Habillage.VECTEUR)
+	bordure(c, pointe, Habillage.VECTEUR)
 
 
 ## J6a : nom d'un autre navire (etiquettes_navires), cercle autour du navire choisi, vecteur vitesse fond des autres
@@ -976,7 +1028,7 @@ func _dessiner_marques(c: CanvasItem, vue: Transform2D, etat: Protocole.EtatNavi
 	var o := vue * Repere.point_carte(etat.n, etat.e)
 	if etat.nom == navire_choisi:
 		var rayon := maxf(16.0, 0.6 * (description.Lpp if description != null else 100.0) * _echelle)
-		c.draw_arc(o, rayon, 0.0, TAU, 48, Habillage.AVERTISSEMENT, 2.0, true)
+		c.draw_arc(o, rayon, 0.0, TAU, segments_cercle(rayon), Habillage.AVERTISSEMENT, TRAIT_CHOISI, true)
 	if etiquettes_navires:
 		_dessiner_vecteur(c, o, _vecteur_fond_ecran(etat, etat.cap_grille))
 		var police := get_theme_default_font()
@@ -991,11 +1043,11 @@ func _dessiner_marques(c: CanvasItem, vue: Transform2D, etat: Protocole.EtatNavi
 
 ## Coque à l'échelle (ou symbole de taille minimale) ; sans description, symbole d'un navire de 100 × 20 m.
 func _dessiner_coque(c: CanvasItem, vue: Transform2D, description: Protocole.DescriptionNavire,
-		n: float, e: float, cap_grille: float, contour: Color, remplissage: Color) -> void:
+		n: float, e: float, cap_grille: float, contour: Color, remplissage: Color, largeur := TRAIT) -> void:
 	var points := _points_coque(vue, description, n, e, cap_grille)
 	c.draw_colored_polygon(points, remplissage)
 	points.append(points[0])
-	c.draw_polyline(points, contour, 1.5, true)
+	c.draw_polyline(points, contour, largeur, true)
 
 
 ## Sommets à l'écran du contour de coque d'un navire en (n, e) au cap grille donné : à l'échelle, ou symbole
@@ -1036,7 +1088,7 @@ func _dessiner_silhouettes(c: CanvasItem, vue: Transform2D, description: Protoco
 	for pose in silhouettes():
 		var points := _points_coque(vue, description, pose.n, pose.e, pose.cap_grille)
 		points.append(points[0])
-		c.draw_polyline(points, Habillage.PREDICTION, 1.25, true)
+		c.draw_polyline(points, Habillage.PREDICTION, TRAIT_FIN, true)
 		var centre := vue * Repere.point_carte(pose.n, pose.e)
 		_silhouettes_dessinees.append(Vector3(centre.x, centre.y, pose.cap_grille))
 
@@ -1056,11 +1108,11 @@ func _dessiner_vecteur_courbe(c: CanvasItem, vue: Transform2D) -> void:
 		longueur += ecran[i].distance_to(ecran[i - 1])
 	if longueur < 3.0:
 		return
-	_polyligne_tiretee(c, ecran, Habillage.VECTEUR, 1.25, TIRET_VECTEUR_COURBE, BLANC_VECTEUR_COURBE)
+	_polyligne_tiretee(c, ecran, Habillage.VECTEUR, TRAIT_FIN, TIRET_VECTEUR_COURBE, BLANC_VECTEUR_COURBE)
 	if longueur >= 30.0:
 		var par_minute := roundi(60.0 / PAS_VECTEUR_COURBE)
 		for i in range(par_minute, ecran.size(), par_minute):
-			c.draw_circle(ecran[i], 2.0, Habillage.VECTEUR)
+			c.draw_circle(ecran[i], 1.75, Habillage.VECTEUR, true, -1.0, true)
 
 
 ## Polyligne en tirets de `tiret` px séparés de `blanc` px, le motif continuant d'un segment à l'autre.
@@ -1129,7 +1181,7 @@ func _dessiner_curseur(c: CanvasItem, vue: Transform2D, o: Vector2) -> void:
 	var distance := ecart.length()
 	if distance * _echelle < 4.0:
 		return
-	c.draw_dashed_line(o, vue * cible, Color(Habillage.CURSEUR, 0.55), 1.0, 5.0)
+	c.draw_dashed_line(o, vue * cible, Color(Habillage.CURSEUR, 0.55), TRAIT_FIN, 5.0, true, true)
 	var gamma := _gamma                    # 0.16.0 : dernière convergence finie (instruments sans gyro)
 	var relevement := atan2(ecart.y, ecart.x) + gamma
 	var lignes := PackedStringArray([
@@ -1141,13 +1193,34 @@ func _dessiner_curseur(c: CanvasItem, vue: Transform2D, o: Vector2) -> void:
 	var largeur := 0.0
 	for ligne in lignes:
 		largeur = maxf(largeur, police.get_string_size(ligne, HORIZONTAL_ALIGNMENT_LEFT, -1, taille).x)
-	var cadre := Rect2(_curseur + Vector2(16.0, 14.0), Vector2(largeur + 14.0, lignes.size() * (taille + 4.0) + 8.0))
+	var cadre := Rect2((_curseur + Vector2(16.0, 14.0)).floor() + Vector2(0.5, 0.5),
+			Vector2(ceilf(largeur) + 14.0, lignes.size() * (taille + 4.0) + 8.0))
 	if cadre.end.x > size.x - 4.0:
 		cadre.position.x = _curseur.x - 16.0 - cadre.size.x
 	if cadre.end.y > size.y - 4.0:
 		cadre.position.y = _curseur.y - 14.0 - cadre.size.y
 	c.draw_rect(cadre, Habillage.FOND_ETIQUETTE)
-	c.draw_rect(cadre, Color(Habillage.CURSEUR, 0.4), false, 1.0)
+	c.draw_rect(cadre, Color(Habillage.CURSEUR, 0.4), false, TRAIT_FIN, true)
 	for i in lignes.size():
 		c.draw_string(police, cadre.position + Vector2(7.0, 4.0 + (i + 1) * (taille + 4.0) - 4.0), lignes[i],
 				HORIZONTAL_ALIGNMENT_LEFT, -1, taille, Habillage.CURSEUR)
+
+
+## 0.18.0 : abscisse ou ordonnée d'un trait horizontal ou vertical d'un pixel, calée au milieu d'un pixel (trait net).
+static func _net(x: float) -> float:
+	return floorf(x) + 0.5
+
+
+## 0.18.0 : nombre de segments d'un cercle de `rayon` px, côtés de 4 px environ (rond à toute échelle, sans excès).
+static func segments_cercle(rayon: float) -> int:
+	return clampi(ceili(TAU * rayon / 4.0), 24, 256)
+
+
+## 0.18.0 : bord antialiasé d'un aplat (pointe de flèche, éclat, bâtiment) : trait fin de sa couleur, sans quoi le bord
+## du polygone (que Godot n'antialiase pas) reste crénelé.
+static func bordure(c: CanvasItem, points: PackedVector2Array, couleur: Color) -> void:
+	if points.size() < 3:
+		return
+	var contour := points.duplicate()
+	contour.append(points[0])
+	c.draw_polyline(contour, couleur, TRAIT_FIN, true)

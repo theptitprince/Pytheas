@@ -1,0 +1,5 @@
+{
+  "description": "0.18.0 : route sans point tournant",
+  "trame": "{\"type\":\"route\",\"navire\":\"a\",\"route\":{\"points\":[],\"vitesse\":3.0}}",
+  "motif": "de 1 à 50 points attendus"
+}

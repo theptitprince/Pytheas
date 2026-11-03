@@ -1,0 +1,5 @@
+{
+  "description": "0.18.0 : PNJ à vitesse négative",
+  "trame": "{\"type\":\"pnj\",\"action\":\"ajouter\",\"navire\":{\"nom\":\"a\",\"modele\":\"kvlcc2\",\"n\":0,\"e\":0,\"cap\":0,\"vitesse\":-1}}",
+  "motif": "vitesse"
+}

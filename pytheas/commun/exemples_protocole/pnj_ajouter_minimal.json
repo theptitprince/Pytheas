@@ -1,0 +1,21 @@
+{
+  "description": "0.18.0 : PNJ ajouté sans titre, livrée ni route (défauts : modèle, \"\", null)",
+  "trame": "{\"type\":\"pnj\",\"action\":\"ajouter\",\"navire\":{\"nom\":\"ferry_1\",\"modele\":\"ferry_hiroshima\",\"n\":0,\"e\":-6000,\"cap\":0,\"vitesse\":0}}",
+  "lu": {
+    "action": "ajouter",
+    "id": null,
+    "navire": {
+      "cap": 0.0,
+      "e": -6000.0,
+      "livree": "",
+      "modele": "ferry_hiroshima",
+      "n": 0.0,
+      "nom": "ferry_1",
+      "route": null,
+      "titre": "ferry_hiroshima",
+      "vitesse": 0.0
+    },
+    "nom": null,
+    "type": "pnj"
+  }
+}

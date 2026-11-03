@@ -1,0 +1,472 @@
+# ETDEL © 2026 — chalutier côtier de 16 m de la Manche (chalutier coquillier), construit par estimation, navire joué
+# Format : pytheas/commun/bibliotheque.py. Positions dans le repère O du navire (milieu de Lpp, plan diamétral,
+# flottaison au repos ; x avant, y tribord, z bas). Angles en degrés dans ce fichier (suffixe _deg).
+# Navire ESTIMÉ (décision 4 d'ETDEL, 02/11/2026 : « petit navire de pêche pilotable de 10 à 20 m ») : chalutier
+# coquillier de 15,95 m hors tout, le type le plus courant des chalutiers côtiers de la Manche construits depuis 2019
+# (coque large à la limite de 16 m, plans de l'architecte Coprexma), chalut de fond et dragues à coquilles Saint-Jacques.
+# Aucune donnée de manœuvre, de formes, d'hélice ni de safran n'est publiée pour ces navires : tout ce qui n'est pas
+# marqué S (sourcé) ci-dessous est ESTIME, avec sa méthode ; calculs : script d'estimation du 02/11/2026 (Kijima,
+# Holtrop & Mennen par pytheas/outils/holtrop.py, série B par pytheas/serveur/physique/wageningen_b.py).
+# Navires réels cités comme sources (dans ces commentaires seulement ; aucun nom ni immatriculation dans le modèle) :
+#   MDC : navire type. Baird Maritime, « Vessel Review | Mere du Christ II – French owners' new scallop trawler to
+#         operate in English Channel » (2024), https://www.bairdmaritime.com/fishing-boat-world/trawling/
+#         vessel-review-mere-du-christ-ii-french-owners-new-scallop-trawler-to-operate-in-english-channel (relu le
+#         02/11/2026) : chalutier de Boulogne-sur-Mer, plans Coprexma, coque en composite (Plasti-Pêche) ; « length
+#         overall 15.95 metres », « beam 7.2 metres », « draught 3.2 metres », « lightship displacement of 102 tonnes »,
+#         jauge brute 110, moteur principal Cummins de 330 kW, auxiliaire Cummins de 119 kW, 7 hommes, trois treuils de
+#         chalut, deux treuils Gilson, un mât de charge.
+#   TEL : navire jumeau du même architecte. Piriou, fiche « Chalutier coquillier 16 m, 42 m³, Télémaque » et
+#         communiqué de livraison (18/10/2019), https://www.piriou.com (lus par leurs extraits le 02/11/2026) : 15,95 m
+#         hors tout, 7,20 m de large, creux au PP 3,15 m, moteur Cummins KTA 19 de 323 kW, « hélice fixe Ø 2000 mm » ;
+#         Baird Maritime, « Vessel Review | Télémaque » (2019) : « almost 16 metres at the waterline », tirant d'eau
+#         maximal 3,50 m, hélice en tunnel (voûte) dessinée par Coprexma, étrave inversée sans bulbe, cale de près de
+#         50 m³, port d'attache Grandcamp-Maisy.
+#   YAK : chalutier de la Manche de même époque. Baird Maritime, « Vessel Review | Yaka II – Turkish-built trawler
+#         quartet for Normandy owners » (relu le 02/11/2026) : 13,44 m, 6,6 m, 3,2 m, déplacement 110 t, moteur
+#         Baudouin de 335 kW avec son inverseur-réducteur, hélice à pas fixe de 4 pales en tuyère Kort, « 9.5 knots
+#         even at full load », 42 l/h à 8 nœuds.
+#   K&L : Kim S.-H., Lee C.-K. (2021). Estimation of maneuverability of trawl fishing vessel using an analytical method.
+#         J. Mar. Sci. Eng. 9:854, doi:10.3390/jmse9080854 (CC BY ; texte du PDF relu le 02/11/2026) : formules de Kijima
+#         et al. (1990) (éq. 7, retrouvées terme à terme sur le chalutier de 85 m du tableau 5), domaine (tableaux 1 et
+#         2) et comparaison aux essais en mer de cinq chalutiers (tableau 3 : Kijima surestime la giration de 49 %).
+# Coefficients sans dimension (′) au sens du MMG : efforts / (½ρ·Lpp·d·U²), moments / (½ρ·Lpp²·d·U²),
+# masses / (½ρ·Lpp²·d), inertie / (½ρ·Lpp⁴·d). Navire de référence des estimations (méthode de référence de Taimuri
+# et al. 2020, éq. 24, comme le ferry E-Flexer) : pour les dérivées linéaires, le chalutier de 85 m de K&L (formule
+# modifiée pour les chalutiers, tableau 5) ; pour les masses ajoutées et les termes non linéaires, le KVLCC2
+# (bibliotheque/navires/kvlcc2, seul jeu MMG publié d'un navire à une hélice dans l'axe, safran derrière l'hélice, B/d
+# 2,79 voisin de celui de ce navire, 2,69 ; Yasukawa & Yoshimura 2015, tableau 3). Domaine : ce navire est HORS DOMAINE de toutes les régressions (L/B 2,1 à 2,2 contre 4,5 à 6,9 pour
+# Kijima, 3,9 à 6,3 pour Holtrop & Mennen sur les chalutiers) : coque très large des navires de moins de 16 m ; limite
+# principale de l'estimation (questions à ETDEL).
+
+[identite]
+nom = "Chalutier côtier de 16 m (estimé)"
+type = "chalutier"
+format = 1
+# 0.18.0 : genre de pêche (feux et marques de la règle 26 du RIPAM, pytheas/serveur/feux_navire.py) : « chalut ».
+peche = "chalut"
+
+[sources]
+navire_type = "Baird Maritime : Vessel Reviews Mere du Christ II (2024 : dimensions, déplacement lège, 330 kW), Télémaque (2019) et Yaka II (9,5 nœuds) ; Piriou (2019), chalutier coquillier de 16 m Télémaque (moteur, hélice Ø 2 m)"
+manoeuvre = "Kijima et al. (1990), J. SNAJ 168:141-148, lu dans Kim S.-H., Lee C.-K. (2021), J. Mar. Sci. Eng. 9:854 (éq. 7, tableau 5) ; Yasukawa & Yoshimura (2015), J Mar Sci Technol 20:37-52 (KVLCC2)"
+propulsion = "Holtrop & Mennen (1982), ISP 29:166-170, et Holtrop (1984), ISP 31:272-276 ; série B (Oosterveld & van Oossanen 1975, ISP 22:251-262)"
+safran_vent = "Surface de safran DNV (Molland & Turnock 2007, Marine Rudders and Control Surfaces) ; Fujiwara, Ueno & Ikeda (2005), JJASNAOE 2:243-255"
+ripam = "COLREG 1972 (RIPAM) : règles 22 c, 23, 26, 30, annexes I et III"
+
+[dimensions]
+# Lpp, ESTIME : flottaison de « presque 16 m » (TEL) prise à 15,6 m (étrave inversée : la flottaison va presque à
+# l'avant), moins 0,6 m de voûte en arrière de la mèche du safran (perpendiculaire arrière à la mèche, convention MMG) :
+# 15,0 m.
+Lpp = 15.0                     # m
+# ESTIME : 7,20 m hors tout (S, MDC et TEL) moins un liston de 0,10 m par bord : 7,0 m à la flottaison.
+B = 7.0                        # m
+# ESTIME : tirant d'eau moyen 2,6 m, quille comprise : 3,2 m à l'arrière (S, MDC : « draught 3.2 metres », pris comme
+# le tirant d'eau arrière en charge, quille et voûte de l'hélice comprises ; TEL : 3,3 à 3,5 m) et 2,0 m à l'avant
+# (quille inclinée des chalutiers : ESTIME, 1,2 m de différence).
+d = 2.6                        # m
+# CALCULÉ : ∇/(Lpp·B·d) = 117,07/(15,0 × 7,0 × 2,6) = 0,4288 (quille comprise dans d ; 0,4123 sur la flottaison de
+# 15,6 m).
+C_b = 0.4288
+# ESTIME : condition de pêche à mi-charge, 120 t : 102 t lège (S, MDC) + gazole à moitié (≈ 6 t, soutes de ≈ 13 m³ à
+# l'échelle de YAK, 10 000 l pour 13,44 m) + prises et glace à moitié (≈ 10 t : cale de 42 à 50 m³, TEL) + eau, vivres,
+# équipage et engins (≈ 2 t). 120 000 kg / 1 025 kg/m³ = 117,07 m³ (moulé).
+deplacement_volume = 117.07    # m³
+# S, pour mémoire (non lu par la physique) : longueur hors tout 15,95 m, largeur hors tout 7,20 m (MDC, TEL), creux au
+# PP 3,15 m (TEL), jauge brute 110 (MDC).
+
+[masse]
+masse_volumique_eau = 1025.0   # kg/m³ ; ESTIME : eau de mer usuelle (~35 g/kg, ~15 °C), comme les autres navires
+# ESTIME : centre de carène à 2 % de la flottaison en arrière de son milieu (hypothèse de la courbe de résistance,
+# [coque.resistance] : lcb = −2 %), G à son aplomb : −0,02 × 15,6 = −0,31 m, arrondi à −0,3 m.
+x_G = -0.3                     # m (en arrière du milieu)
+y_G = 0.0                      # m — symétrie
+# ESTIME : k_zz/Lpp = 0,25, comme les autres navires de la bibliothèque (Okuda et al. 2021 ; MSS : R66 ≈ 0,25 L).
+k_zz = 0.25
+# Roulis non modélisé (pas de [roulis] : navire joué en 3DDL) ; GM, KG et amortissement d'un petit chalutier : question
+# à ETDEL (docs/questions_en_attente.md, défaut : 3DDL).
+
+[coque]
+modele = "MMG"
+# Masses ajoutées, ESTIME : méthode de référence de Taimuri et al. (2020, éq. 24), C = C_formule(navire) ×
+# C_publié(KVLCC2)/C_formule(KVLCC2).
+# - m′_x : Söding (A11 = 2,7·ρ·∇^(5/3)/L², lu dans MSS) : 0,1149 × 0,022/0,0356 = 0,0709.
+# - m′_y et J′_z : la formule de Clarke (1983) donne ici m′_y = 0,040 (son terme en −5,1·(B/L)² dépasse le reste à
+#   L/B = 2,1 : hors domaine, inutilisable) ; on garde son terme principal, celui de la théorie des tranches (plaque
+#   plane), m′_y = π·d/L, J′_z = π·d/(12·L) (convention MMG), avec le même rapport au KVLCC2 :
+#   m′_y = 0,5445 × 0,223/0,2042 = 0,595 ; J′_z = 0,04538 × 0,011/0,01702 = 0,0293. Pour mémoire : m′ = 0,400
+#   (m_y/m = 1,49 : carène profonde et courte, quille saillante).
+m_x_prime = 0.071
+m_y_prime = 0.595
+J_z_prime = 0.0293
+# Dérivées linéaires, ESTIME : formules de Kijima et al. (1990), éq. 7 de K&L (contrôlées : elles redonnent leur
+# tableau 5 à 10⁻⁴ près), converties au MMG (β = −v′ ; fiche du ferry E-Flexer § 3.4) : Y′_β 0,8247, Y′_r − m′ − m′_x
+# −0,3001, N′_β 0,3467, N′_r −0,0670 ; puis méthode de référence de Taimuri (éq. 24) avec le chalutier de 85 m de K&L
+# pour référence (tableau 5 : formule modifiée pour les chalutiers / Kijima ; formule modifiée tirée des essais de cinq
+# chalutiers, giration à 6 % près des essais en mer) : 0,9607 (Y′_v), 1,1745 (Y′_r − m′ − m′_x), 0,9206 (N′_v),
+# 0,9633 (N′_r). Hors domaine : L/B 2,14 et k = 2d/L = 0,347, contre L/B 4,93 à 5,67 et k ≤ 0,149 pour les chalutiers
+# (K&L, tableau 2 : maquettes de 3,0 m, d jusqu'à 0,223 m).
+#   Y′_v = −0,8247 × 0,9607 = −0,792 ; Y′_r = (m′ + m′_x) − 0,3001 × 1,1745 = 0,4003 + 0,071 − 0,3525 = 0,1188 ;
+#   N′_v = −0,3467 × 0,9206 = −0,319.
+#   N′_r : la formule −0,54·k + k² est la seule non linéaire en k ; son terme en k², tiré de la régression, n'est pas
+#   prolongé hors du domaine (à k = 0,347 il retirerait 64 % de l'amortissement) : formule prise au bord du domaine des
+#   chalutiers (k = 0,1487 : −0,0582), prolongée linéairement en k (proportionnalité de la théorie des corps élancés) :
+#   −0,0582 × 0,3467/0,1487 = −0,1357, × 0,9633 = −0,1307. ESTIME, choix de méthode à signaler : avec la formule
+#   brute (−0,0645), le navire est très instable de route (zig-zag 10/10 : 2e dépassement de 57°, banc du 02/11/2026).
+# Le navire reste instable de route (critère C = Y′_v·(N′_r − m′·x′_G) − N′_v·(Y′_r − m′ − m′_x) < 0) : c'est aussi ce que
+# montrent les essais en mer du chalutier de K&L (zig-zag 10/10 : 18,1° et 18,4°, contre 4,6° et 5,0° calculés par
+# Kijima).
+Y_v_prime = -0.792
+Y_r_prime = 0.1188
+N_v_prime = -0.319
+N_r_prime = -0.1307
+# Termes non linéaires, ESTIME : même méthode, coefficient MMG publié du KVLCC2 × rapport des termes de Kijima de même
+# nature (ce navire / KVLCC2 ; le rapport efface la différence de forme, quadratique en |β|β chez Kijima, cubique au
+# MMG) : Y′_vvv −1,607 × (1,0304/0,6703) ; Y′_vvr 0,379 × (1,2623/0,4054) ; Y′_vrr −0,391 × (−0,4111/−0,2143) ;
+# Y′_rrr 0,008 × (−0,0154/0,0296) ; N′_vvr −0,294 × (−0,0296/−0,0952) ; N′_vrr 0,055 × (−0,2206/−0,1380) ;
+# N′_rrr −0,013 × (0,0101/−0,0166). N′_vvv : le terme de Kijima du KVLCC2 est presque nul (0,0006), rapport
+# inutilisable : valeur du KVLCC2 reprise telle quelle. X′ : valeurs du KVLCC2 reprises telles quelles (Kijima ne
+# donne pas d'effort longitudinal).
+X_vv_prime = -0.040
+X_vr_prime = 0.002
+X_rr_prime = 0.011
+X_vvvv_prime = 0.771
+Y_vvv_prime = -2.470
+Y_vvr_prime = 1.180
+Y_vrr_prime = -0.750
+Y_rrr_prime = -0.0041
+N_vvv_prime = -0.030
+N_vvr_prime = -0.0915
+N_vrr_prime = 0.0879
+N_rrr_prime = 0.0079
+
+# Résistance en eau calme et profonde, ESTIME : courbe R′(U) = R/(½ρ·Lpp·d·U²), interpolée linéairement, tenue hors du
+# tableau (coque_mmg.py). Méthode de Holtrop & Mennen (1982, 1984, pytheas/outils/holtrop.py, version 1984), hors domaine
+# (L/B = 2,23 sur la flottaison, contre 3,9 à 6,3 pour les chalutiers ; B/T 2,69 et C_P 0,589 dans le domaine), jusqu'à
+# Fn = 0,40 (9,6 nœuds, limite de la formule de vagues programmée ; au-delà, R′ tenu à sa dernière valeur). Hypothèses :
+#   L_WL 15,6 m, B 7,0 m, T_F 2,0 m, T_A 3,2 m, ∇ 117,07 m³ (voir [dimensions]) ; C_M 0,70 (maître-couple en V à
+#   quille saillante) : C_B 0,412, C_P 0,589 ; C_WP = 0,73·C_P + 0,29 = 0,720 (formule de la fiche du ferry E-Flexer) ;
+#   lcb −2 % ; sans bulbe (TEL), tableau hors de l'eau (A_T = 0), arrière normal (C_stern = 0) ; appendices : safran
+#   derrière le talon de quille, 2 × 2,52 m², 1 + k2 = 1,75 (milieu de 1,5 à 2,0, [HM82] p. 167) ; ρ 1 025 kg/m³,
+#   ν 1,188·10⁻⁶ m²/s. Résultats bruts à 9,5 nœuds : S 110,2 m², 1 + k1 1,555, C_A 0,000756, R 13,47 kN dont 7,50 kN de
+#   vagues (R/Δ = 1,1 %, faible pour Fn = 0,395 : la formule de vagues sort de son domaine avec une coque si large).
+# CALAGE (paramètre ESTIME nommé : k_W, multiplicateur de la seule résistance de vagues R_W de la méthode), essai cible :
+# 9,5 nœuds en route libre au régime maximal de l'hélice (YAK : « 9.5 knots even at full load » avec 335 kW, chalutier
+# de la Manche de même époque, pris pour ce navire de puissance voisine, 330 kW) ; l'hélice étant dessinée pour le
+# chalutage (voir [[helices]]), elle n'absorbe à ce régime en route libre que 190 kW (61 % de 313 kW, puissance à
+# l'hélice) : usuel pour un chalutier (le moteur atteint son régime maximal en route libre avant sa pleine puissance).
+#   avant : k_W = 1 (courbe brute) : 9,61 nœuds au moins au régime maximal (bout de la courbe) ;
+#   après : k_W = 2,150, CALCULÉ (équilibre poussée de la série B × (1 − t) = résistance, sans vent) : 9,50 nœuds ;
+#   à 9,5 nœuds, la carène calée résiste 64 % de plus que la carène brute (22,09 kN contre 13,47 kN ; R/Δ = 1,9 %).
+# Calage important, à signaler à ETDEL : la vitesse réelle d'un chalutier coquillier de 16 m en route libre (et son
+# régime) prime sur cette cible.
+[coque.resistance]
+U_noeuds = [1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 9.5, 9.6]
+R_prime = [0.017085, 0.016059, 0.015394, 0.014910, 0.014535, 0.014231, 0.013979, 0.013782, 0.013668, 0.013723, 0.014068, 0.015024, 0.017102, 0.019850, 0.022688, 0.026630, 0.033675, 0.046280, 0.049697]
+
+# Modèle basse vitesse et 360° (J4), ESTIME : carène hors du domaine des régressions de Yoshimura (2009).
+[coque.basse_vitesse]
+modele = "yoshimura_2009"
+# ESTIME : valeurs du KVLCC2 (C_D, C_rY, C_rN), navire de même rapport B/(2d) (1,39 contre 1,35 : traînée transversale
+# en 2D voisine) ; la régression de C_rY (0,520·L/B − 1,062) donne 0,05 à L/B = 2,14, hors domaine ; le calage de C_rN
+# sur N′_rrr des autres navires est impossible ici (N′_rrr > 0, ci-dessus).
+C_D = 0.854
+C_rY = 1.749
+C_rN = 0.566
+# ESTIME : moyenne des carènes fines de Kitagawa et Tsukada 2024 (tableau 2), comme les ferries.
+k_A = 1.09
+# ESTIME : bornes du raccord des autres navires ; garde-fou de la note J4 § 3.3 vérifié au banc (maxima de |β| et de r′
+# des essais J1 sous β1 et r1).
+beta1_deg = 25.0
+beta2_deg = 45.0
+r1_prime = 1.0
+r2_prime = 1.4
+
+[machine]
+type = "regime_constant"       # banc J1 : régime d'hélice imposé par l'ordre « regime »
+
+# Machine du jeu (J4) : diesel semi-rapide (S : Cummins de 330 kW, MDC ; KTA 19 de 323 kW, TEL) et inverseur-réducteur
+# (S : YAK ; aucun type ni rapport publié pour ce navire), hélice à pas fixe. Modèle : loi d'inversion à délai et pente
+# (pytheas/serveur/physique/machine.py, type « loi_inversion », comme le ferry d'Hiroshima). Régimes en tr/min d'ARBRE.
+# ESTIME (aucune donnée publiée de l'inversion d'un tel navire) : au nouvel ordre, 1 s (moteur ramené au ralenti), puis
+# le régime d'arbre rejoint l'ordre à 18 % du régime maximal par seconde (embrayage de l'autre sens au ralenti, moteur
+# relancé) : de En avant toute à En arrière toute (−80 %) en 1 + 10 s ; zone linéaire de fin de rampe de 1 %. À
+# remplacer par la loi observée par ETDEL.
+[machine.dynamique]
+type = "loi_inversion"
+delai_s = 1.0
+regime_reference_tr_min = 241.0
+pente_fraction_s = 0.18
+zone_lineaire_fraction = 0.01
+regime_max_tr_min = 241.0
+# ESTIME : 80 % du régime maximal en arrière (même rapport que le ferry d'Hiroshima, Okuda et al. 2019S ; l'inverseur
+# a d'ordinaire le même rapport dans les deux sens, la marche arrière se tenant plus bas).
+regime_arriere_max_tr_min = 192.8
+
+[transmetteur]
+# Transmetteur d'ordres du poste (levier unique de commande de l'inverseur et du régime, usuel sur les navires de pêche ;
+# les crans ne sont que des repères). ESTIME : régimes CALCULÉS sur le modèle de ce fichier (équilibre poussée de la
+# série B × (1 − t) = résistance calée, sans vent) pour des vitesses choisies : Très lentement 3 nœuds, Lentement
+# 5 nœuds, Demi 7 nœuds, En avant toute 9,5 nœuds (régime maximal, voir [coque.resistance]) ; contrôle au banc
+# (point d'autopropulsion du modèle complet) dans le rapport de la 0.18.0. Crans arrière symétriques, En arrière toute
+# à −80 % ([machine.dynamique]).
+positions = [
+    { position = "stop", libelle = "Stop (point mort)", regime_tr_min = 0.0 },
+    { position = "tres_lentement_avant", libelle = "Très lentement en avant", regime_tr_min = 60.0 },
+    { position = "lentement_avant", libelle = "Lentement en avant", regime_tr_min = 100.0 },
+    { position = "demi_avant", libelle = "Demi en avant", regime_tr_min = 144.0 },
+    { position = "avant_toute", libelle = "En avant toute", regime_tr_min = 241.0 },
+]
+regime_max_tr_min = 241.0
+positions_arriere = [
+    { position = "tres_lentement_arriere", libelle = "Très lentement en arrière", regime_tr_min = -60.0 },
+    { position = "lentement_arriere", libelle = "Lentement en arrière", regime_tr_min = -100.0 },
+    { position = "demi_arriere", libelle = "Demi en arrière", regime_tr_min = -144.0 },
+    { position = "arriere_toute", libelle = "En arrière toute", regime_tr_min = -192.8 },
+]
+regime_min_tr_min = -192.8
+
+# Une hélice à pas fixe dans l'axe, en voûte (S : « hélice fixe Ø 2000 mm », TEL ; hélice en tunnel, Baird pour TEL).
+# - Z = 4, ESTIME (YAK : quatre pales). A_E/A_0 = 0,55, ESTIME (B4-55) ; contrôle par Keller (Holtrop, K = 0,2 pour une
+#   hélice) à la poussée au point fixe ci-dessous (71,4 kN, axe à 1,9 m d'immersion) : 0,578.
+# - Conception, ESTIME : hélice de chalutier dessinée pour le chalutage (pleine puissance à la vitesse de traîne) :
+#   3,5 nœuds (vitesse de chalutage usuelle de 3 à 4 nœuds), 313 kW à l'hélice (330 kW × 0,95 : inverseur-réducteur et
+#   ligne d'arbres, ESTIME) ; série B, régime et pas de plus grande poussée à cette puissance : 241 tr/min d'arbre,
+#   P/D 0,650 (J 0,177 ; 58,2 kN de poussée). Au point fixe, à 241 tr/min : 71,4 kN, 368 kW (surcharge de 17 % que le
+#   régime imposé de ce modèle ne borne pas : le moteur réel perdrait un peu de régime). Rapport de réduction, pour
+#   mémoire : 1 800/241 = 7,5 si le moteur tourne à 1 800 tr/min (régime non publié).
+# - K_T(J) : polynôme du 2e degré ajusté par moindres carrés sur la série B (P/D 0,650, A_E/A_0 0,55, Z = 4) de J = 0 à
+#   0,65 (90 % du zéro de poussée, J₀ = 0,724) ; écart maximal 0,0009.
+# - Sillage et succion, ESTIME : Holtrop & Mennen (1982), formules d'une hélice (hors domaine en L/B) : w 0,213 et
+#   t 0,228 (Taylor, w = 0,5·C_b − 0,05 = 0,164 ; K&L, chalutier de 85 m : 0,246 par Kijima). Correction de giration
+#   (C_1, C_2) : valeurs du KVLCC2.
+# - x′_P = −0,48, ESTIME comme le KVLCC2.
+[[helices]]
+type = "FPP"
+D_P = 2.0                      # m (S, TEL)
+x_P_prime = -0.48
+y_P = 0.0                      # m, une ligne d'arbres dans l'axe
+t_P = 0.228
+w_P0 = 0.213
+k_0 = 0.2706
+k_1 = -0.2617
+k_2 = -0.1600
+C_1 = 2.0
+C_2_beta_P_positif = 1.6
+C_2_beta_P_negatif = 1.1
+
+# Hélice en quatre quadrants (J4, méthode du ferry d'Hiroshima, note docs/recherches/j4_arriere_basse_vitesse.md
+# § 2.3 à 2.6) : forme B4-70 bornée à P/D 0,8 (le plus petit pas des séries ouvertes ; P/D réel 0,65), ESTIME. Ancres
+# s_T : s(0) calculé par continuité (0,2706/0,3461 = 0,782) ; ±180° : point fixe arrière K_T0r = 0,60 × k_0 (KVLCC1,
+# Kitagawa 2015 ; comme le ferry d'Hiroshima) : 0,60 × 0,2706/0,2551 = 0,637 ; ±90° (hélice bloquée) : moyenne des deux,
+# 0,709. J_lim 0,65 : fin de l'ajustement du polynôme. Couple (sert à la puissance publiée, sans effet sur les efforts) :
+# K_Q(J) ajusté de même sur la série B (P/D 0,650, de J = 0 à 0,65 ; écart maximal 3·10⁻⁵) ; ancres s_Q, ESTIME : le
+# rapport au point fixe de ce K_Q et de celui de la B4-70 bornée (0,02749/0,04296 = 0,640) gardé sur tout le tour.
+# Succion et sillage hors du 1er quadrant : forme simple de Takashina (ESTIME). Efforts déséquilibrés en arrière : valeurs du
+# KVLCC2 (Tanaka & Hori 2015), hélice à droite (ESTIME : sens de rotation non publié).
+[helices.quatre_quadrants]
+serie_P_D = 0.8
+J_lim = 0.65
+ancres_beta_deg = [-180.0, -90.0, 90.0, 180.0]
+ancres_s_T = [0.637, 0.709, 0.709, 0.637]
+K_Q = [0.02749, -0.01973, -0.01676]
+ancres_s_Q = [0.640, 0.640, 0.640, 0.640]
+succion = "takashina"
+P_D = 0.650
+main = "droite"
+Y_etoile_arriere = -0.032
+N_etoile_arriere = 0.019
+
+# Un safran derrière l'hélice, sur le talon de quille. Dimensions, ESTIME : surface de Det Norske Veritas (Molland &
+# Turnock 2007), A_R = T·L/100·(1 + 25·(B/L)²) = 2,6 × 15,0/100 × (1 + 25 × 0,2178) = 2,51 m² (A_R/(Lpp·d) = 1/15,5 :
+# grand safran des navires de pêche ; K&L, chalutier de 85 m : 1/59) ; H_R = 2,1 m (1,05·D, hélice en voûte), corde
+# 1,2 m : A_R = 2,52 m², Λ = H_R²/A_R = 1,75 ; f_α par Fujii, 6,13·Λ/(Λ + 2,25) = 2,682 ; x′_R = −0,5 (mèche à la
+# perpendiculaire arrière, [dimensions]).
+# Interactions, ESTIME : t_R de Kijima (1 − t_R = 0,28·C_b + 0,55 = 0,670, K&L éq. 7) ; a_H, x′_H, γ_R, ℓ′_R, ε, κ du
+# KVLCC2 (une hélice, safran derrière l'hélice), faute de mesure.
+# Appareil à gouverner, ESTIME : 6 °/s (35° d'un bord à 35° de l'autre en 11,7 s ; appareil électro-hydraulique d'un
+# petit navire, bien plus rapide que le minimum de SOLAS II-1/29, 2,32 °/s ; aucune valeur publiée ; à 4 °/s, zig-zag
+# 10/10 de 11,0° et 20,3°, banc du 02/11/2026) ; barre maximale 35°.
+# J4 : vitesse d'entrée en arrière, interactions hélice en arrière et décrochage : valeurs du KVLCC2 (ESTIME).
+[[safrans]]
+helice = 0
+H_R = 2.1                      # m
+A_R = 2.52                     # m²
+x_R_prime = -0.5
+t_R = 0.330
+a_H = 0.312
+x_H_prime = -0.464
+gamma_R_beta_R_negatif = 0.395
+gamma_R_beta_R_positif = 0.640
+l_R_prime = -0.710
+epsilon = 1.09
+kappa = 0.50
+f_alpha = 2.682
+vitesse_barre_deg_s = 6.0
+barre_max_deg = 35.0
+k_xPR = 0.15
+un_moins_w_R_avant = 0.46
+un_moins_w_R_culant = 0.80
+t_R_arriere = 0.274
+a_H_arriere = 1.213
+x_H_prime_arriere = -0.480
+alpha_decrochage_deg = 35.0
+
+[vent]
+# Efforts du vent : méthode de Fujiwara, Ueno et Ikeda (2005) (pytheas/serveur/physique/vent.py). ESTIME : surfaces
+# CALCULÉES sur la silhouette estimée de ce fichier ([silhouette], modèle 3D du gabarit « peche_chalutier ») : coque et
+# pavois du pont de travail (franc-bord 1,2 m + pavois 1,1 m, de l'arrière à x = 0,15 m, 8,1 m de long : 18,7 m²,
+# centre à 1,15 m de haut, x = −3,91 m), coque et shelter avant (3,6 m au-dessus de la flottaison, effilés vers
+# l'étrave, 7,8 m : 26,0 m², centre à 1,8 m, x ≈ 3,8 m), rouf et timonerie (5,5 × 2,8 m : 15,4 m², centre à 4,7 m,
+# x = 3,15 m), portique (1,8 m², à 3,45 m, x = −7,3 m), mât (0,7 m², à 7,9 m, x = 4,1 m). A_L = 62,6 m² ; A_OD
+# (au-dessus du pont : rouf, portique, mât) = 17,9 m² ; A_F = shelter 7,2 × 3,6 + timonerie 4,2 × 2,8 + portique
+# ≈ 4,0 m² = 41,7 m² ; centre de A_L à 2,44 m au-dessus de la flottaison et 1,02 m en avant du milieu de L_OA. Méthode et domaine :
+# régressions établies sur des navires de commerce (hors domaine pour un navire de 16 m).
+methode = "fujiwara_2005"
+L_OA = 15.95                   # m (S)
+A_F = 41.7                     # m²
+A_L = 62.6                     # m²
+A_OD = 17.9                    # m²
+C = 1.02                       # m
+H_C = 2.44                     # m
+H_BR = 6.1                     # m, toit de la timonerie au-dessus de la flottaison
+x_milieu_L_OA = 0.0            # m : L_OA centrée sur Lpp, comme les autres navires
+
+[essais]
+# ESTIME : essais de manœuvre du banc à la vitesse de route libre au régime maximal (9,5 nœuds, [coque.resistance]).
+vitesse_essai_noeuds = 9.5
+
+[sondeur]
+# ESTIME, faute du plan d'installation : au quart avant et au quart arrière de Lpp, comme les autres navires (un
+# chalutier porte d'ordinaire un sondeur de pêche sous la coque, vers le milieu).
+x_avant = 3.75
+x_arriere = -3.75
+
+[loch]
+# ESTIME : aux perpendiculaires avant et arrière (±Lpp/2), comme les autres navires.
+x_avant = 7.5
+x_arriere = -7.5
+
+[compas]
+# ESTIME, faute de courbe de déviation : déviation résiduelle de quelques degrés, propre à ce navire (coque composite,
+# treuils et portique d'acier).
+deviation_A = 0.4
+deviation_B = -1.8
+deviation_C = 1.2
+deviation_D = 0.5
+deviation_E = -0.3
+
+[ais]
+# 0.18.0 : type de navire AIS (ITU-R M.1371-5, tableau 53) : 30, navire en pêche ; lu par pytheas/serveur/flux.py (message
+# 5 de l'AIS).
+type_navire = 30
+
+[postes_de_vue]
+# Timonerie et points de vue, ESTIME (disposition courante des chalutiers côtiers de 16 m : pont de travail sur la
+# moitié arrière, shelter fermé à l'avant, timonerie sur le shelter, portique arrière ; aucun plan publié) :
+# - pont de travail à 1,2 m au-dessus de la flottaison au milieu ([silhouette] franc_bord), shelter 2,1 m plus haut
+#   (3,3 m), de x = 0,15 m à l'étrave ; timonerie posée sur le shelter : plancher à 3,3 m, yeux à 1,80 m du plancher
+#   (référence OMI MSC/Circ.982, comme les autres navires) : 5,1 m ;
+# - timonerie et rouf de 5,5 m de long (x de 0,35 à 5,9 m : poste de conduite, carré derrière lui ; le poste de vue
+#   vers l'arrière de Phileas est 4,0 m derrière les yeux) et 4,2 m de large ; yeux 1,2 m en arrière de la façade :
+#   x = 4,7 m ;
+# - pas d'aileron : les postes de côté sont contre les vitres latérales, 0,4 m en dedans du flanc : y = 1,7 m.
+x = 4.7                        # m
+y_aileron = 1.7                # m
+hauteur_oeil = 5.1             # m au-dessus de la flottaison
+# Plages, ESTIME : avant sur le pont du shelter (gaillard), devant la timonerie ; arrière sur le pont de travail, devant
+# le portique (yeux à 1,80 m du pont, hauteur du pont du modèle 3D, tonture comprise).
+x_plage_avant = 6.9            # m
+hauteur_plage_avant = 5.24     # m au-dessus de la flottaison
+x_plage_arriere = -5.0         # m
+hauteur_plage_arriere = 3.0    # m au-dessus de la flottaison
+# Points de vue au bordé (homme contre le pavois, yeux 0,3 m en dedans du bordé du modèle 3D).
+x_borde_plage_avant = 6.9      # m
+y_borde_plage_avant = 1.45     # m
+x_borde_plage_arriere = -5.0   # m
+y_borde_plage_arriere = 3.15   # m
+
+[silhouette]
+# ESTIME (voir [postes_de_vue]) : coque hors tout centrée sur Lpp ; château = shelter et timonerie, de l'arrière du
+# shelter (x = 0,15 m) à la façade de la timonerie (x = 5,9 m), toit de la timonerie à 6,1 m au-dessus de la
+# flottaison (4,9 m au-dessus du pont de travail).
+L_OA = 15.95                   # m (S)
+franc_bord = 1.2               # m
+chateau_arriere = 0.15         # m
+chateau_avant = 5.9            # m
+chateau_hauteur = 4.9          # m au-dessus du pont de travail
+
+[apparence]
+# Livrée du modèle 3D (phileas/navires3d, gabarit « peche_chalutier »), sans effet sur la physique. Livrées INVENTÉES,
+# couleurs courantes des chalutiers de la Manche et de Bretagne (coque de couleur franche sous un liston blanc, haut et
+# timonerie blancs, pont gris), sans nom, numéro ni immatriculation (règle 10 : aucune marque ni navire réel copiés).
+# Clés : phileas/navires3d/livree.gd ; hauteurs en m au-dessus de la flottaison (pont de travail à 1,2 m, shelter à
+# 3,3 m). Par défaut : coque bleu outremer jusqu'au liston blanc du haut des pavois (2,0 m à l'arrière, 3,9 m à
+# l'avant), antisalissure rouge, toits gris clair.
+gabarit = "peche_chalutier"
+couleur_coque = "#1d4f91"
+couleur_haut_coque = "#f2f1ec"
+couleur_carene = "#9d2a20"
+ligne_carene = 0.3
+limite_coque_ar = 2.0
+limite_coque_av = 3.9
+couleur_bande = "#f2f1ec"
+bande_epaisseur = 0.12
+couleur_superstructure = "#f2f1ec"
+couleur_toit = "#c9cccd"
+couleur_pont = "#6b7377"
+couleur_cheminee = "#1d4f91"
+couleur_cheminee_bande = "#f2f1ec"
+couleur_cheminee_haut = "#1b1c1e"
+salissure = 0.6
+
+# Livrées nommées (« feuilles de style ») : navires du même modèle habillés autrement (PNJ, choix de l'instructeur).
+# Chaque table ne porte que les clés qui diffèrent de [apparence].
+
+[apparence.livrees.rouge_breton]
+# Coque rouge vif, liston blanc, antisalissure noire, timonerie blanche à toit rouge.
+couleur_coque = "#b3261e"
+couleur_carene = "#1f2022"
+couleur_toit = "#b3261e"
+couleur_cheminee = "#b3261e"
+
+[apparence.livrees.vert_manche]
+# Coque vert foncé, liston jaune, antisalissure rouge, timonerie blanche, toit vert.
+couleur_coque = "#1f5a3d"
+couleur_bande = "#e3b622"
+bande_epaisseur = 0.15
+couleur_toit = "#2f6b4c"
+couleur_cheminee = "#1f5a3d"
+couleur_cheminee_bande = "#e3b622"
+
+[apparence.livrees.blanc_bleu]
+# Coque blanche à liston bleu, antisalissure bleu sombre, timonerie blanche à bandeau bleu (vitrages), toit bleu.
+couleur_coque = "#f2f1ec"
+couleur_carene = "#1b2c4a"
+couleur_bande = "#1d4f91"
+bande_epaisseur = 0.2
+couleur_bandeau = "#1d4f91"
+bandeau_bas = 4.3
+bandeau_haut = 5.75
+couleur_toit = "#1d4f91"
+couleur_cheminee = "#f2f1ec"
+couleur_cheminee_bande = "#1d4f91"
+
+[apparence.livrees.orange_noir]
+# Coque orange, liston noir, antisalissure noire, timonerie blanche, toit gris foncé (couleurs de travail très
+# visibles).
+couleur_coque = "#d9661f"
+couleur_carene = "#1b1c1e"
+couleur_bande = "#1b1c1e"
+bande_epaisseur = 0.15
+couleur_toit = "#4a4f53"
+couleur_cheminee = "#d9661f"
+couleur_cheminee_bande = "#1b1c1e"
+
+[apparence.livrees.jaune_bleu]
+# Coque jaune, liston bleu, antisalissure bleu marine, timonerie blanche à toit bleu.
+couleur_coque = "#e8b520"
+couleur_carene = "#16264a"
+couleur_bande = "#1d4f91"
+bande_epaisseur = 0.15
+couleur_toit = "#1d4f91"
+couleur_cheminee = "#e8b520"
+couleur_cheminee_bande = "#1d4f91"

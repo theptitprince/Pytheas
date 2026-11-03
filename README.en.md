@@ -5,7 +5,7 @@
 
 **Physics first: a ship that answers like the real one, then the bridge around it.**
 
-![Version](https://img.shields.io/badge/version-0.17.0-2ea44f)
+![Version](https://img.shields.io/badge/version-0.18.0-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DOF-013243?logo=numpy&logoColor=white)
@@ -39,7 +39,7 @@ on one or several screens, on one or several PCs.
 Technical principle: **Python computes, Godot displays.** Everything goes through the network, even on a
 single PC.
 
-Current version: 0.17.0 — the release history is in [CHANGELOG.md](CHANGELOG.md) (in French).
+Current version: 0.18.0 — the release history is in [CHANGELOG.md](CHANGELOG.md) (in French).
 
 | E-Flexer 3D bridge, force 3, ferry and tanker in sight | Force 7, overcast sky and rain |
 |---|---|
@@ -105,7 +105,8 @@ First planned area: Calais. Validation ship: KVLCC2. First played ship: E-Flexer
 | 0.15.1 touch-ups of J7 and J8 | E-Flexer class ferry rebuilt after the real class (enclosed bridge wings), names and logos removed from the ships, 3D day shapes, models checked piece by piece for coherence; sea from a spectrum driven by wind and current (FFT ocean at the standard and high levels), whitecaps, foam, weather-dependent colour, rain; conning as a mimic panel (illuminated buttons without status words, per-tab alarms), new Lights tab, autopilot, selectable bow thrusters (manoeuvring mode only on the E-Flexer), coupled or split rudders, forward and aft echo sounder; provisional ECDIS (2D chart of own ship); viewpoints at the ship's side on the mooring stations; rendering settings in the cabin; server address on the instructor station | **delivered (0.15.1)**, to be validated |
 | **J9a Instruments and controls separated from the view** | Two server streams: “world” for the views, “instruments” (controls, alarms) and NMEA 0183 in IEC 61162-450 format (measurements of the instruments in service only, AIS) for the instrument windows, which never receive the ground truth; two applications, **Phileas Vue** (3D, full screen; view + conning role on one screen) and **Phileas Instruments** (conning, tabs, instruments, provisional ECDIS, no 3D); new GPS, Doppler log, anemometer, gyrocompass, magnetic compass (variation and deviation), inclinometer and AIS transponder instruments, each with its power switch, in the OpenBridge visual language; instruments in service per ship; command station and take-over button; four-stage exercise flow (loading, started paused, time released, live); lighting time adjustable live; autopilot on gyro or magnetic compass, set course to a tenth of a degree, revised law; provisional ECDIS by OpenCPN on S-57 charts of the test area | **delivered (0.16.0)**, to be validated |
 | **J9b Drawn cabin, panoramic view, Android** | Phileas started on each screen of the cabin announces itself and shows its large number; instructor station, Cabins tab: top view of the cabin, screens placed, named, given their roles and freely chosen tabs, then switched to simulation; configurations saved per cabin and ship type (export, import); screens recognised from one session to the next; seamless panoramic view (azimuth and field derived from the screen's place, linked gaze and binoculars); free tabs (Conduite alone, or any tabs); controls redrawn in the OpenBridge visual language; Phileas Instruments on Android (tablet, phone) | **delivered (0.17.0)**, to be validated |
-| J10 and beyond | In order: J10 scripted (non-player) ships; J11 schematic Calais; J12 environment (tide, currents, gusts, bank effect, Windy-style display); J13 waves, pitch and heave; J14 anchoring; J15 mooring; J16 sensors; J17 full replay; J18 real Calais and ECDIS; J19 3D view of Calais; J20 radar; J21 traffic; J22 full instructor station; J23 libraries; J24 evaluation; J25 joysticks | to come |
+| **J10 Scripted ships with routes** | At the instructor station, ships without a cabin (NPC) added or removed during preparation and live (model, livery chosen or random, position by a click, heading, speed); route drawn on the chart (waypoints, speed per leg, departure at a given exercise time, wait at a waypoint, turn radius or rudder angle, end: stop, loop, vanish), editable live; kinematic NPC (straight legs and arcs, speed over ground, smooth acceleration, illustrative motions in the sea state; no rudder nor propeller: lighter on the processor), frozen by a collision; NPC lights and shapes set by the server (night, restricted visibility, aground); several liveries per model; playable 16 m trawler, also as NPC; finer instructor chart; flat screens in the configurator; import chain for downloaded 3D models (glTF, Collada), our models as fallback | **delivered (0.18.0)**, to be validated |
+| J11 and beyond | In order: J11 schematic Calais; J12 environment (tide, currents, gusts, bank effect, Windy-style display); J13 waves, pitch and heave; J14 anchoring; J15 mooring; J16 sensors; J17 full replay; J18 real Calais and ECDIS; J19 3D view of Calais; J20 radar; J21 traffic; J22 full instructor station; J23 libraries; J24 evaluation; J25 joysticks | to come |
 
 Each milestone delivers a usable, tested version; the physics is validated by quantified trials before
 any change to the display.
@@ -229,6 +230,10 @@ field derived from their place, linked gaze and binoculars). Clicking a screen o
 real monitor. The configuration is kept by the server (`enregistrements/cabines`), can be saved per cabin and ship type
 and exported: next session, each recognised screen (computer name, Windows screen number, resolution; never the IP
 address) takes its place again. A missing screen blocks nothing (warning per cabin, in red without a steering screen).
+
+**Scripted ships (NPC)** (0.18.0) — at the instructor station, **PNJ et routes** page of the right-hand panel: choose the model, the livery (random by default: two NPC of the same model never look alike), heading and speed, then **Placer sur la carte** and click: the NPC joins the preparation, or the running exercise (set on a straight course at its speed within a few seconds). **Tracer**: each click places a waypoint (drag to move, Del to remove); route settings (first leg speed, departure time, end: stop, loop, vanish, anchor in J14) and waypoint settings (new speed, wait, automatic turn, by radius or rudder angle); **Appliquer** sends the route, **Sans route** leaves the NPC on its heading and speed. The server moves each NPC kinematically (legs and arcs, speed over ground, smooth acceleration, illustrative roll and pitch in the sea state; a collision freezes it like any other ship) and switches its navigation lights on at night and in restricted visibility. Test scenario: `essai_pnj` (E-Flexer and three NPC).
+
+**Downloaded 3D models** (0.18.0) — nothing is downloaded without ETDEL's consent; an approved model goes into `modeles_tiers/<ship>/` (outside the repository) with its `source.toml` (title, author, link, licence, date; example in `bibliotheque/modeles_tiers_exemple/`), then `python -m pytheas.outils.importer_modele <ship>` cleans it, scales it to navire.toml, orients it, sets it at its draught, reduces it (levels of detail), locates its lights and replaces its bridge with Phileas's own (playable ships). Phileas Vue uses it when installed (« Réglages » menu, « Modèles 3D téléchargés »; `--modeles-tiers oui|non`), otherwise its generated models.
 
 **Installing a cabin on several PCs**: (1) copy the `dist\Phileas` folder to each PC of the cabin; (2) Windows
 firewall: allow Phileas, and Pytheas on the server PC, on **private networks**; (3) the server address is shown at the
@@ -554,6 +559,8 @@ the code remains protected by copyright (ETDEL, all rights reserved).
 - Lackenby H. (1963). *The effect of shallow water on ship speed.* Shipbuilder and Marine Engine-Builder 70 (in the form of the ITTC procedures).
 - Godot Engine — documentation and official releases. https://docs.godotengine.org · https://github.com/godotengine/godot/releases
 
+- IMO — COLREG 1972, rules 20 to 30 (NPC lights and shapes, 0.18.0); Khronos Group — *glTF 2.0 Specification* (2021); ISO/PAS 17506:2012 (COLLADA 1.5) (3D model import chain, 0.18.0).
+
 ### Useful documents
 - IMO — Resolution MSC.137(76), *Standards for ship manoeuvrability*; MSC/Circ.1053.
 - Kongsberg — *K-Sim Navigation*, brochure.
@@ -572,6 +579,8 @@ the code remains protected by copyright (ETDEL, all rights reserved).
 - OpenBridge Design System — OpenBridge Web Components v1.0.1, Apache-2.0.
   https://github.com/Ocean-Industries-Concept-Lab/openbridge-webcomponents
 - OpenCPN 5.14.2 — free navigation software (GPL-2.0), https://opencpn.org (provisional ECDIS, installed separately).
+
+- Fossen T. I. (2021). *Handbook of Marine Craft Hydrodynamics and Motion Control*, 2nd ed., Wiley, ch. 10 and 12 (line-of-sight guidance); PythonVehicleSimulator (T. I. Fossen, MIT), read, no code reused.
 
 ---
 

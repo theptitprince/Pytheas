@@ -76,6 +76,7 @@
           0.75,
           0.0
         ],
+        "pilonnement": 0.0,
         "pression_air": null,
         "propulseurs": [
           {
@@ -108,10 +109,12 @@
           2.87916666667,
           0.0
         ],
+        "route": null,
         "route_fond": 0.0304875331012,
         "sonde": null,
         "sondes": [],
         "squat": null,
+        "tangage": 0.0,
         "u": 10.0197938562,
         "v": -0.246489746383,
         "v_arriere": -0.543819327147,
@@ -120,6 +123,8 @@
         "vitesse_surface": 10.0228252562
       }
     ],
+    "partie": 0.0,
+    "parties": 1.0,
     "pas": 1501.0,
     "pause": false,
     "retard": 0.0,

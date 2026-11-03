@@ -33,6 +33,7 @@ facultatif, nouveau message) garde la version.
 | 0.15.0 (J8) | Navires réalistes et scène 3D, ajout compatible (PROTOCOLE reste 1) : `navires[].apparence` (section `[apparence]` de navire.toml publiée telle quelle : gabarit du modèle 3D, livrée, nom peint, port d'attache, compagnie ; objet de chaînes et de nombres, facultatif, `{}` ; publié seulement pour un navire qui en a une) ; message `navires` seulement (TCP), la trame d'état n'a pas changé |
 | 0.16.0 (J9a) | Instruments et commandes séparés de la vue, ajouts compatibles (PROTOCOLE reste 1) : **flux selon le rôle de la fenêtre** (§ 7) : `etat` (vérité) au poste instructeur et à la tout-en-un (outil d'essai) ; `monde` (nouveau datagramme : pose de tous les navires, mer, météo visible, éclairage) aux fenêtres de vue `vue3d` et `vue_conning` ; `instruments` (nouveau datagramme : navire de la cabine, état des commandes, alarmes, instruments en service, afficheurs éteints, AIS, fenêtre aux commandes ; aucune mesure) et **datagrammes NMEA 0183 au format IEC 61162-450** (mesures des instruments en service, AIS) aux autres fenêtres de cabine et à `vue_conning` ; serveur `--labo` : vérité à toutes les fenêtres (mode labo) ; rôles de fenêtre `vue_conning` (conduit) et des instruments `gps`, `gyro`, `magnetique`, `loch`, `anemometre`, `clinometre`, `ais` (`FENETRES_INSTRUMENTS`, regroupables) ; `INSTRUMENTS`, `navires[].instruments` de la préparation (instruments en service, tous par défaut) ; identité des fenêtres : `bonjour.poste` (PC), `bonjour.numero` (rang sur ce PC), `bienvenue.fenetre_id`, `salle.fenetres` ; **poste aux commandes** (un par navire, message `commande`, `FENETRES_COMMANDE` ; ordres et pilote d'une fenêtre spectatrice refusés) ; messages `afficheur` (interrupteur d'un afficheur) et `ais` (transpondeur : en service, statut) des cabines ; **déroulé en quatre temps** : `exercice` `lancer` ouvre l'exercice en pause, temps pas encore déclenché (`salle.declenche`, `etat.declenche`), action `declencher` (ou reprise de la simulation) ; réglage d'environnement accepté au pas 0 sans rampe (condition initiale) ; **heure d'éclairage** : message `eclairage` de l'instructeur, `etat.eclairage`, `monde.eclairage`, `salle.eclairage` (le soleil publié suit l'heure d'éclairage) ; pilote : réglage `source` (`SOURCES_CAP` : gyrocompas ou compas magnétique), `etat_pilote.pilote.source` |
 | 0.17.0 (J9b) | Cabine dessinée, panoramique, onglets libres, ajouts compatibles (PROTOCOLE reste 1) : **écrans de cabine** : message `ecran` d'une fenêtre de cabine (annonce : PC, identifiant d'appareil, écran, résolution, taille, application ; `libre` : fenêtre à rôle propre), message `affectation` du serveur (identifiant stable de l'écran, grand numéro, mode `configuration` ou `simulation`, place, cabine, navire, rôles, vue de l'écran et panoramique de la cabine ; `clignoter`) ; **configurateur** du poste instructeur : message `configurateur` (actions `ACTIONS_CONFIGURATEUR` : disposer une cabine, basculer des écrans, identifier un écran, enregistrer, charger, supprimer, renommer, exporter, importer des configurations ; réservé au poste instructeur, `TYPES_INSTRUCTEUR`) et message `cabines` du serveur (écrans connus et présents, dispositions, absents, écran de conduite présent, configurations enregistrées, archives) ; rôle de fenêtre `ecran` (écran en configuration : ne suit aucun navire) ; **onglets libres** (demande d'ETDEL) : rôles `conduite` (onglet Conduite seul : il conduit, `FENETRES_CONDUITE`, `FENETRES_COMMANDE`, alarmes de conduite), `mouillage`, `amarrage` (à venir), regroupables avec tous les autres onglets (`FENETRES_ONGLETS`), `conning` restant le conning complet ; **vues liées** : `bonjour.vue_liee` (vue panoramique sur plusieurs PC) : le point de vue d'une vue liée (ou d'un écran de vue affecté en simulation) est relayé aussi aux autres vues liées du navire |
+| 0.18.0 (J10) | Navires PNJ à trajectoires et livrées, ajouts compatibles (PROTOCOLE reste 1) : messages de l'instructeur **`pnj`** (PNJ ajouté ou retiré, en préparation ou **en direct**, journalisé et rejoué) et **`route`** (route d'un PNJ : points tournants, vitesse par segment, attente, rayon ou angle de barre de giration, départ différé, fin de route ; en préparation ou en direct) ; objet **route** (§ 4.1) ; `preparation.navires[].livree` et `.route` ; `salle.routes` (routes de l'exercice en cours) ; `salle.bibliotheque.navires[].livrees` ; `navires[].livree` (livrée appliquée, résolue par le serveur) et `navires[].apparence.livrees` (objet imbriqué : la table de la livrée appliquée) ; `etat.navires[].route` (point visé, phase ; vérité) ; **PNJ cinématiques** (décision d'ETDEL du 02/11/2026 : ni barre, ni hélice, ni modèle de manœuvre ; roulis, tangage et pilonnement illustratifs : `gite`, `p`, `tangage`, `pilonnement` dans `etat` et `monde`) ; feux et marques des PNJ tenus par le serveur (état publié comme pour les cabines) ; **découpage des datagrammes** `etat` et `monde` trop grands (`partie`, `parties`, question 148) ; `ROUTE_POINTS_MAX`, `FINS_ROUTE`, `FIN_ROUTE_DEFAUT`, `ROUTE_ATTENTE_MAX`, `PHASES_ROUTE`, `ACTIONS_PNJ`, `LIVREE_HASARD` ; **pose des écrans de cabine** (décision 3 d'ETDEL) : champ de place `pose` (message `configurateur`, `cabines.cabines[].disposition`) parmi `POSES_ECRAN` : `debout` (défaut : les places et configurations antérieures se lisent debout) ou `plat` (écran posé sur le pupitre : tablette, écran tactile couché) ; un écran de vue à plat fait refuser la disposition (`erreur`) |
 | 0.15.2 | Ajouts compatibles (PROTOCOLE reste 1) : `etat.exercice`, numéro de l'exercice servi (entier, facultatif, défaut 0), augmenté à chaque préparation, lancement ou arrêt, où le pas repart de 0 : un client accepte l'état d'un exercice plus récent quel que soit son pas et écarte celui d'un exercice plus ancien (§ 7) ; message `deplacer` de l'instructeur (navire déplacé exercice en pause ou en préparation, journalisé et rejoué), `VITESSE_DEPLACEMENT_MAX` ; acquittement des alarmes tenu par le serveur (ETDEL : « l'alarme acquittée sur une fenêtre devrait l'être sur toutes les fenêtres et stopper le buzzer ») : message `acquitter` d'une fenêtre de cabine (navire, code d'alarme « genre:nom »), message `etat_acquittements` du serveur aux fenêtres du navire (alarmes acquittées et pas de leur dernier acquittement), `FENETRES_ALARMES`, `ALARME_SONDEUR`, `ALARME_PILOTE`, `ALARME_NOM_MAX`, `ACQUITTEMENTS_MAX` ; propulseurs d'étrave d'un navire à `propulseurs_mode_requis` (ETDEL : « le mode manœuvre ne doit pas allumer les propulseurs ; il doit permettre de les allumer ») : aucun en service au départ (`choisis` 0), mise en service refusée hors du mode requis (`erreur`), déclenchés au passage dans un autre mode (règle du monde, absente au rejeu d'une session antérieure) |
 
 ## 1. Transport
@@ -90,7 +91,7 @@ facultatif, nouveau message) garde la version.
    serveur → client, UDP   etat, toutes les periode_etats s, tant que l'abonnement vit
 4. cabine → serveur, TCP   ordres, cabine ; (J7) feux, signal, vue ; (0.15.1) marques, pilote ; (0.15.2) acquitter
    instructeur → serveur   simulation, environnement, preparation, exercice, liberer, scenario, arret_serveur ;
-                           (0.15.2) deplacer
+                           (0.15.2) deplacer ; (0.18.0) pnj, route
    serveur → client, TCP   accuse ou erreur, un par message, dans l'ordre ; à chaque changement de la salle
                            (préparation, lancement, arrêt, fenêtre de cabine qui arrive ou part), salle à toutes les
                            sessions, précédé de zone et navires quand l'exercice servi change ; (J7) son à toutes les
@@ -105,7 +106,7 @@ facultatif, nouveau message) garde la version.
 
 `"id"` : entier ≥ 0 choisi par le client dans `ordres`, `simulation`, `environnement`, `cabine`, `preparation`,
 `exercice`, `liberer`, `scenario`, `arret_serveur`, (J7) `feux`, `signal`, `vue`, (0.15.1) `marques`, `pilote`,
-(0.15.2) `deplacer` et `acquitter`, (0.17.0) `ecran` et `configurateur`,
+(0.15.2) `deplacer` et `acquitter`, (0.17.0) `ecran` et `configurateur`, (0.18.0) `pnj` et `route`,
 rendu dans l'accusé ou l'erreur (`null` si le message n'en avait pas). Un message
 salle, zone ou navires envoyé par le serveur entre deux peut précéder l'accusé : le client le lit comme tout message.
 
@@ -214,6 +215,7 @@ la valider selon ce document puis la rendre sous sa **forme canonique**, la mêm
 | objet, tableau | objet JSON, tableau JSON |
 | réglages | objet `{"vent": vecteur, "courant": vecteur, "visibilite": nombre > 0, "nuages": nombre, "pluie": nombre}`, `vent` et `courant` obligatoires, `visibilite` facultative (défaut `VISIBILITE_DEFAUT`, 0.11.0), `nuages` et `pluie` facultatifs, de 0 à 1 (défauts `NUAGES_DEFAUT`, `PLUIE_DEFAUT`, 0.15.1) |
 | vecteur | objet `{"vitesse": nombre, "direction": nombre}`, les deux obligatoires |
+| route | (0.18.0) objet `{"points": [...], "vitesse": nombre ≥ 0, "depart": nombre ≥ 0 ou null, "fin": chaîne}` : route d'un PNJ (`pytheas/serveur/trafic/cinematique.py` : PNJ cinématique). `points` : tableau de 1 à `ROUTE_POINTS_MAX` objets `{"n", "e", "vitesse", "attente", "rayon", "barre"}` : `n`, `e` (nombres, obligatoires) : m, point tournant dans le plan de calcul ; `vitesse` (nombre ≥ 0 ou null, défaut null : inchangée) : m/s, vitesse fond du segment qui part de ce point ; `attente` (nombre de 0 à `ROUTE_ATTENTE_MAX`, défaut 0) : s, arrêt au point avant de repartir ; `rayon` (nombre > 0 ou null, défaut null) : m, rayon de la giration au point ; `barre` (nombre > 0 ou null, défaut null) : rad, angle de barre de la giration ; au plus l'un des deux (les deux null : rayon automatique, celui de 10° de barre) ; le rayon d'un PNJ cinématique est au moins 1,5 fois sa longueur. `vitesse` (obligatoire) : m/s, vitesse du premier segment (de la position du navire au point 0). `depart` (défaut null : aussitôt) : s d'exercice (`heure`) du départ ; avant, le navire casse son erre et attend, cap tenu. `fin` (défaut `FIN_ROUTE_DEFAUT`) : l'une de `FINS_ROUTE` : `stopper` (arrêt au dernier point, cap tenu), `boucler` (retour au point 0 ; une route d'un seul point finit comme `stopper`), `disparaitre` (navire retiré du monde), `mouiller` (J14 ; comme `stopper` en attendant) |
 | X ou null | X, ou `null` |
 
 ### 4.2 Règles de lecture
@@ -238,7 +240,8 @@ moitié.
    0.15.1 : `marques`, `pilote`, `etat_pilote` ; 0.15.2 : `deplacer`, `acquitter`, `etat_acquittements`)
    (`prediction`, retiré en 0.7.0, est un type inconnu) ; 0.16.0 : trente-sept, avec `commande`, `afficheur`,
    `ais`, `eclairage` (TCP, client) et `monde`, `instruments` (UDP, serveur) ; 0.17.0 : quarante et une, avec `ecran`,
-   `configurateur` (TCP, client), `affectation` et `cabines` (TCP, serveur).
+   `configurateur` (TCP, client), `affectation` et `cabines` (TCP, serveur) ; 0.18.0 : quarante-trois, avec `pnj` et
+   `route` (TCP, instructeur).
 4. Chaque champ **obligatoire** est présent ; chaque champ présent, obligatoire ou facultatif, a le type documenté ;
    `null` n'est admis que pour un champ « ou null » ; les contraintes documentées sont tenues.
 5. Les champs inconnus, à tout niveau d'un objet documenté, sont ignorés.
@@ -443,7 +446,7 @@ Objet `preparation` (le même dans `salle.preparation`, où les quatre coordonn�
 | zone | chaîne | obligatoire | zone de la bibliothèque (`salle.bibliotheque.zones`) |
 | debut | chaîne | obligatoire | date et heure UTC du début de l'exercice, ISO 8601 avec fuseau (éclairage des vues) ; réglée en préparation seulement, l'exercice en cours n'en change pas |
 | environnement | réglages | obligatoire | vent, courant et visibilité de départ (§ 8) |
-| navires | tableau d'objets `{nom, modele, titre, cabine, lat, lon, n, e, cap, vitesse}` | obligatoire | `nom` : chaîne non vide (1 à 40 lettres sans accent, chiffres, `_` ou `-`) ; `modele` : navire de la bibliothèque ; `titre` : chaîne, facultatif (la valeur de `modele`) ; `cabine` : chaîne, facultatif (`""` : navire non joué), au plus une cabine par navire et un navire par cabine ; `lat`, `lon` (degrés WGS84) et `n`, `e` (m, plan de calcul) : nombres ou null, facultatifs (`null`) dans ce message, l'une des deux paires au moins (l'autre est calculée par le serveur ; les deux données : `n`, `e` font foi) ; `cap` : nombre, cap vrai (rad) ; `vitesse` : nombre, vitesse de départ (m/s, de 0 à 30 nœuds), le navire étant établi en route droite au lancement |
+| navires | tableau d'objets `{nom, modele, titre, cabine, lat, lon, n, e, cap, vitesse, instruments, livree, route}` | obligatoire | `nom` : chaîne non vide (1 à 40 lettres sans accent, chiffres, `_` ou `-`) ; `modele` : navire de la bibliothèque ; `titre` : chaîne, facultatif (la valeur de `modele`) ; `cabine` : chaîne, facultatif (`""` : navire non joué), au plus une cabine par navire et un navire par cabine ; `lat`, `lon` (degrés WGS84) et `n`, `e` (m, plan de calcul) : nombres ou null, facultatifs (`null`) dans ce message, l'une des deux paires au moins (l'autre est calculée par le serveur ; les deux données : `n`, `e` font foi) ; `cap` : nombre, cap vrai (rad) ; `vitesse` : nombre, vitesse de départ (m/s, de 0 à 30 nœuds), le navire étant établi en route droite au lancement ; (0.16.0) `instruments` ; (0.18.0) `livree` : chaîne, facultatif (`""` : celle de `[apparence]` ; le nom d'une livrée du modèle ; `LIVREE_HASARD` : tirée par le serveur, déterministe, deux navires du même modèle n'ayant pas la même tant qu'il en reste) ; `route` : route ou null, facultatif (`null`), **seulement pour un navire sans cabine** (sinon la trame est refusée) |
 
 ### exercice
 
@@ -520,6 +523,60 @@ d'une cabine (« réservé au poste instructeur »). Accusé : `{"type": "accuse
 | n, e | nombre | obligatoires | m, position du milieu du navire dans le plan de calcul (le poste la tire du clic sur sa carte) |
 | cap | nombre | obligatoire | rad, cap vrai (le serveur en tire le cap grille par la convergence au point, § 4.7 du cahier) |
 | vitesse | nombre ≥ 0 | facultatif (`0.0`) | m/s, vitesse fond en avant après le déplacement (le poste instructeur propose 0 : navire stoppé) |
+
+### pnj
+
+```json
+{"type": "pnj", "id": 7, "action": "ajouter", "navire": {"nom": "kvlcc2_1", "modele": "kvlcc2", "n": -500.0, "e": -6200.0, "cap": 3.1416, "vitesse": 5.14, "livree": "hasard", "route": {...}}}
+{"type": "pnj", "id": 8, "action": "retirer", "nom": "kvlcc2_1"}
+```
+
+(0.18.0, instructeur ; question 132 de J9a : PNJ ajoutés ou retirés en direct) Un **PNJ** est un navire sans cabine.
+- **En préparation** : la préparation change (navire ajouté sans cabine, ou retiré), comme par un message
+  `preparation` (mêmes contrôles) : accusé, puis zone, navires et salle à toutes les sessions.
+- **Exercice en cours** (en pause ou non) : `ajouter` pose le PNJ, cinématique (décision d'ETDEL du 02/11/2026 :
+  ni barre, ni hélice, ni modèle de manœuvre ; quelques millisecondes), à son cap et à sa vitesse fond, puis le dépose ; il entre au monde **au début du pas suivant** (en pause : au pas de la
+  reprise ; l'état publié le montre aussitôt), avec sa route s'il en a une. `retirer` ôte un navire sans cabine au
+  début du pas suivant. Ajout et retrait sont journalisés avec le numéro de ce pas (`journal_ordres.jsonl` :
+  `{"pas", "genre": "pnj", "action", "description"}`, l'état de départ complet pour un ajout) et rejoués au bit près.
+  Accusé, puis zone, navires et salle à toutes les sessions.
+- Livrée : `""` (celle de `[apparence]`), le nom d'une livrée du modèle (`salle.bibliotheque.navires[].livrees`), ou
+  `LIVREE_HASARD` : tirage déterministe (graine de l'exercice, nom du navire) parmi les livrées que n'ont pas les autres
+  navires du même modèle ; la livrée appliquée est publiée dans `navires[].livree`.
+
+Contrôles (`erreur`) : action inconnue ; nom déjà pris ou mal formé (comme la préparation) ; modèle ou livrée
+inconnus ; vitesse hors de [0, 30 nœuds] ; position hors de l'emprise, à terre ou échouée ; route hors de l'emprise ;
+retrait d'un navire inconnu ou attribué à une cabine ; message d'une cabine (« réservé au poste instructeur »).
+
+| Champ | Type | Présence (défaut) | Sens |
+|---|---|---|---|
+| id | entier ou null | facultatif (`null`) | rendu dans l'accusé ou l'erreur |
+| action | chaîne | obligatoire | l'une de `ACTIONS_PNJ` |
+| navire | objet ou null | obligatoire pour `ajouter` (ignoré sinon, `null` dans la forme canonique) | `nom` (chaîne non vide), `modele` (chaîne non vide, navire de la bibliothèque), `titre` (chaîne, défaut : `modele`), `n`, `e` (nombres, m, plan de calcul : le poste les tire du clic sur sa carte), `cap` (nombre, rad, cap vrai), `vitesse` (nombre ≥ 0, m/s : vitesse fond dans l'axe), `livree` (chaîne, défaut `""`), `route` (route ou null, défaut null) |
+| nom | chaîne ou null | obligatoire (non vide) pour `retirer` (`null` dans la forme canonique d'un ajout) | navire à retirer |
+
+### route
+
+```json
+{"type": "route", "id": 9, "navire": "kvlcc2_1", "route": {"points": [{"n": -5500.0, "e": -3200.0}, {"n": -3500.0, "e": -2500.0, "vitesse": 4.63, "attente": 120.0}], "vitesse": 6.17, "depart": 60.0, "fin": "boucler"}}
+{"type": "route", "id": 10, "navire": "kvlcc2_1", "route": null}
+```
+
+(0.18.0, instructeur) Route d'un PNJ (objet route, § 4.1), ou `null` : **sans route** (il garde cap et vitesse). En préparation : la route de la préparation
+(`preparation.navires[].route`) ; exercice en cours : en direct, appliquée au début du pas suivant (le suivi repart
+du point 0), journalisée (`{"pas", "genre": "route", "navire", "route"}`) et rejouée. Le serveur déplace le PNJ **cinématiquement**
+(segments et arcs de cercle tangents aux deux segments, rayon fonction de la vitesse et de la taille ; accélération et
+décélération douces ; ni vent ni courant sur la trajectoire, qui reste un objet du monde : contacts, petits fonds,
+AIS ; navire figé : route suspendue ; roulis, tangage et pilonnement illustratifs selon le vent) ; il publie le point
+visé et la phase dans `etat.navires[].route`. Contrôles (`erreur`) : navire inconnu ou attribué à une cabine ; point
+hors de l'emprise ; vitesses hors de [0, 30 nœuds] ; message d'une cabine. Accusé `{"type": "accuse", "id": 9}`, puis
+salle (et, en préparation, zone et navires).
+
+| Champ | Type | Présence (défaut) | Sens |
+|---|---|---|---|
+| id | entier ou null | facultatif (`null`) | rendu dans l'accusé ou l'erreur |
+| navire | chaîne non vide | obligatoire | PNJ |
+| route | route ou null | obligatoire (`null` admis) | nouvelle route ; `null` : sans route |
 
 ### scenario
 
@@ -838,7 +895,7 @@ touchés, salle, et état des cabines (message `cabines`) au poste instructeur. 
 
 | Action | Champs | Effet |
 |---|---|---|
-| `disposer` | `cabine`, `disposition` | disposition de la cabine (places, œil, instruments, type de navire) ; un écran placé ici quitte sa place d'une autre cabine ; un écran retiré redevient non attribué (en configuration) ; un écran posé sur la place d'un autre en prend les réglages (remplacement). Vues des écrans calculées par le serveur (`vue` reçue ignorée). Refus : plus de `PLACES_MAX` places, rôles refusés (inconnus, `tout_en_un`, `ecran`, regroupement non admis), même écran deux fois, œil derrière un écran de vue |
+| `disposer` | `cabine`, `disposition` | disposition de la cabine (places, œil, instruments, type de navire) ; un écran placé ici quitte sa place d'une autre cabine ; un écran retiré redevient non attribué (en configuration) ; un écran posé sur la place d'un autre en prend les réglages (remplacement). Vues des écrans calculées par le serveur (`vue` reçue ignorée). Refus : plus de `PLACES_MAX` places, rôles refusés (inconnus, `tout_en_un`, `ecran`, regroupement non admis), même écran deux fois, œil derrière un écran de vue, (0.18.0) écran de vue à plat (« un écran de vue ne se pose pas à plat ») |
 | `basculer` | `mode`, `ident` ou `cabine` (les deux `""` : tous les écrans attribués) | écrans en `simulation` ou en `configuration` (`MODES_ECRAN`) ; un écran non attribué reste en configuration |
 | `identifier` | `ident` | l'écran fait clignoter son grand numéro (affectation avec `clignoter` vrai), même une fenêtre libre |
 | `enregistrer` | `cabine`, `nom`, `remplacer` | disposition de la cabine enregistrée sous `nom` (`[a-z0-9_]`, 40 au plus), avec le type du navire attribué à la cabine |
@@ -853,7 +910,7 @@ touchés, salle, et état des cabines (message `cabines`) au poste instructeur. 
 | action | chaîne | obligatoire | l'une de `ACTIONS_CONFIGURATEUR` |
 | cabine, ident, mode, nom, nouveau_nom, archive | chaînes | facultatifs (`""`) | selon l'action |
 | remplacer | booléen | facultatif (`false`) | écraser une configuration enregistrée du même nom |
-| disposition | objet ou null | facultatif (`null`) | `{oeil, places, instruments, type_navire, nom}` : `oeil` (objet `{x, y, hauteur}`, obligatoire : m dans le repère de la cabine vue de dessus, x vers tribord, y vers l'avant ; `hauteur` > 0 au-dessus du plancher, obligatoire ; `x`, `y` défaut 0) ; `places` (tableau, défaut `[]`) d'objets `{nom, ident, roles, x, y, orientation, largeur, hauteur, bas, vue}` : nom lisible (chaîne, `""`), écran qui l'occupe (chaîne, `""` : place libre), rôles de la fenêtre (chaîne, `""`), centre de l'écran (nombres, obligatoires, m), orientation (nombre, défaut 0 : direction du regard de l'officier qui fait face à l'écran, rad, > 0 vers tribord), taille de l'image (nombres > 0, obligatoires, m), bord bas au-dessus du plancher (nombre, défaut `BAS_ECRAN_DEFAUT`), `vue` (vue d'écran ou null, défaut null, calculée par le serveur) ; `instruments` (tableau de chaînes, défaut `INSTRUMENTS`) ; `type_navire`, `nom` (chaînes, défaut `""`) |
+| disposition | objet ou null | facultatif (`null`) | `{oeil, places, instruments, type_navire, nom}` : `oeil` (objet `{x, y, hauteur}`, obligatoire : m dans le repère de la cabine vue de dessus, x vers tribord, y vers l'avant ; `hauteur` > 0 au-dessus du plancher, obligatoire ; `x`, `y` défaut 0) ; `places` (tableau, défaut `[]`) d'objets `{nom, ident, roles, x, y, orientation, largeur, hauteur, bas, pose, vue}` : nom lisible (chaîne, `""`), écran qui l'occupe (chaîne, `""` : place libre), rôles de la fenêtre (chaîne, `""`), centre de l'écran (nombres, obligatoires, m), orientation (nombre, défaut 0 : direction du regard de l'officier qui fait face à l'écran, rad, > 0 vers tribord), taille de l'image (nombres > 0, obligatoires, m), bord bas au-dessus du plancher (nombre, défaut `BAS_ECRAN_DEFAUT`), (0.18.0) `pose` (chaîne parmi `POSES_ECRAN`, défaut `debout` : écran debout, image verticale ; `plat` : écran posé à plat sur le pupitre, image horizontale à la hauteur `bas`, `hauteur` étant sa profondeur le long de la normale, haut de l'image du côté opposé à l'officier ; jamais pour un écran de vue, refusé par le serveur), `vue` (vue d'écran ou null, défaut null, calculée par le serveur pour un écran de vue) ; `instruments` (tableau de chaînes, défaut `INSTRUMENTS`) ; `type_navire`, `nom` (chaînes, défaut `""`) |
 
 Vue d'un écran (objet `{azimut, gauche, droite, bas, haut}`, nombres obligatoires) : azimut de la normale de l'écran
 vu de l'œil (rad, > 0 vers tribord) ; bords gauche, droit, bas, haut de l'image en projection décentrée sur le plan de
@@ -994,6 +1051,7 @@ Navire réversible à crans arrière et air de lancement (0.7.0, KVLCC2), champs
 | puissance_max | nombre > 0 ou null | facultatif (`null`) | (J7) kW, puissance maximale d'une ligne d'arbres (navire.toml [machine.dynamique], puissance_max_kW ou puissance_MCR_kW) : jauge de charge du conning |
 | sifflet | objet `{frequence, portee}` ou null | facultatif (`null`) | (J7) sifflet du navire : fréquence fondamentale (Hz) et portée d'audibilité (m), annexe III du RIPAM selon la longueur (fréquence ESTIME) |
 | apparence | objet de chaînes et de nombres | facultatif (`{}`) | (J8) apparence du modèle 3D du navire : section `[apparence]` de navire.toml, publiée telle quelle (clés lues par `phileas/navires3d/livree.gd` : `gabarit` — `petrolier_vlcc`, `ferry_eflexer`, `ferry_hiroshima` —, couleurs `couleur_*` en « #rrggbb », hauteurs en m `limite_coque_ar`, `limite_coque_av`, `ligne_carene`, `bande_epaisseur`, `liseret`, rubans `vagues*`, `salissure` ; depuis la 0.15.1, aucun nom, port, compagnie ni logo : les clés `nom_peint`, `port_attache`, `compagnie`, `inscription_coque`, `logo` de la 0.15.0 sont ignorées par le poste) ; chaque valeur est une chaîne ou un nombre fini (un autre type est refusé), une clé inconnue est gardée telle quelle ; `{}` : livrée neutre du gabarit déduit de `modele` et de `type_navire`. Sans effet sur la physique ; message TCP envoyé une fois par exercice (environ 1 ko par navire) |
+| livree | chaîne | facultatif (`""`) | (0.18.0) livrée nommée appliquée à ce navire (résolue par le serveur, jamais `LIVREE_HASARD`) ; `""` : celle de `[apparence]` ; publiée seulement si elle n'est pas vide |
 | air_lancement | objet `{pression_max, pression_min, pression_alarme}` ou null | facultatif (`null`) | (0.7.0) bouteilles d'air de lancement de la machine : trois nombres > 0, Pa, `pression_min` ≤ `pression_alarme` ≤ `pression_max` : pression des bouteilles pleines, pression sous laquelle un lancement est refusé, seuil de l'alarme de basse pression ; `null` : pas d'air de lancement modélisé (etat.pression_air toujours null) |
 
 Les ajouts de la 0.7.0 (`pas_min`, `air_lancement`) ne sont publiés que pour un navire qui en a ; les crans arrière
@@ -1017,9 +1075,10 @@ chaque changement (préparation, scénario chargé, lancement, arrêt, choix ou 
 | navire | chaîne | facultatif (`""`) | navire conduit par cette session (cabine) ; `""` : aucun |
 | preparation | objet (voir le message `preparation`, les quatre coordonnées obligatoires) | obligatoire | préparation en vigueur : situation de départ de l'exercice en préparation ou en cours |
 | cabines | tableau d'objets `{navire, cabine, fenetres}` | facultatif (`[]`) | navires attribués à une cabine, dans l'ordre de la préparation : `navire`, `cabine` (chaînes, obligatoires), `fenetres` (entier, obligatoire : fenêtres de cabine connectées qui le suivent) |
-| bibliotheque | objet `{zones, navires, scenarios}` | facultatif (trois tableaux vides) | pour le poste instructeur : `zones` et `scenarios` : `{nom, titre}` (`titre` facultatif, la valeur de `nom`) ; `navires` : `{modele, titre}` (`titre` facultatif, la valeur de `modele`) ; chaque tableau facultatif (`[]`) |
+| bibliotheque | objet `{zones, navires, scenarios}` | facultatif (trois tableaux vides) | pour le poste instructeur : `zones` et `scenarios` : `{nom, titre}` (`titre` facultatif, la valeur de `nom`) ; `navires` : `{modele, titre, livrees}` (`titre` facultatif, la valeur de `modele` ; (0.18.0) `livrees` : tableau de chaînes, facultatif `[]` : livrées nommées du modèle) ; chaque tableau facultatif (`[]`) |
 | declenche | booléen | facultatif (`false`) | (0.16.0) temps de l'exercice déclenché (faux en préparation et après un lancement, jusqu'au déclenchement) |
 | eclairage | objet `{heure, decalage, transition}` ou null | facultatif (`null`) | (0.16.0) heure d'éclairage changée par l'instructeur : `heure` (chaîne ISO 8601, obligatoire : heure d'éclairage au dernier état), `decalage` (nombre, s, défaut 0 : sur l'heure de l'exercice), `transition` (nombre ≥ 0, s) ; `null` : heure de l'exercice |
+| routes | objet (nom du navire → route) | facultatif (`{}`) | (0.18.0) routes des PNJ en vigueur pendant l'exercice en cours (dépôts en attente compris) ; `{}` en préparation (les routes sont dans `preparation.navires[].route`) |
 | fenetres | tableau d'objets | facultatif (`[]`) | (0.16.0) fenêtres de cabine connectées, dans l'ordre de leur arrivée : `id` (chaîne, obligatoire : `bienvenue.fenetre_id`), `navire`, `cabine`, `fenetre` (rôles), `poste` (PC), `adresse` (IP) (chaînes, défaut `""`), `numero` (entier, défaut 1 : rang sur le PC), `commande` (booléen, défaut faux : aux commandes de son navire) ; le poste instructeur les liste par cabine et par PC |
 
 0.16.0 : `preparation.navires[].instruments` (tableau de chaînes parmi `INSTRUMENTS`, facultatif : tous) : instruments
@@ -1197,6 +1256,7 @@ attributions des navires). Exemple : `exemples_protocole/cabines.json`.
 | navires | tableau d'objets (ci-dessous) | obligatoire | navires de l'exercice, dans l'ordre du scénario |
 | environnement | réglages | facultatif (calme : les quatre nombres à 0.0) | vent et courant **effectifs au pas publié** (0.4.0 ; depuis la 0.6.0, en rampe vers la cible du dernier réglage, § 8 ; absent d'un serveur antérieur) ; (0.11.0) avec la visibilité effective ; (0.15.1) avec `nuages` et `pluie` effectifs, au millième, publiés seulement hors de leur défaut (§ 8) |
 | exercice | entier | facultatif (`0`) | (0.15.2) numéro de l'exercice servi depuis le démarrage du serveur, augmenté à chaque préparation changée, lancement et arrêt (le pas y repart de 0) ; publié seulement s'il n'est pas nul |
+| partie, parties | entiers | facultatifs (`0`, `1`) | (0.18.0, question 148) état découpé : un état qui ne tient pas dans `TAILLE_MAX_DATAGRAMME` part en `parties` datagrammes de même pas et de même en-tête, chacun avec une partie des navires, dans leur ordre (`partie` de 0 à `parties` − 1 ; `partie` ≥ `parties` : trame refusée) ; le client réunit les parties d'un même (`exercice`, `pas`) et ne publie l'état qu'une fois toutes reçues ; une partie d'un pas plus ancien que le dernier publié est écartée, des parties incomplètes d'un pas dépassé sont abandonnées. Un état qui tient dans un datagramme part sans ces champs (trames de la 0.17.0 inchangées) |
 | soleil | objet `{hauteur, azimut}` ou null | facultatif (`null`) | (0.11.0) hauteur (géométrique) et azimut vrais du soleil au centre de la zone, rad, à `DECIMALES_SOLEIL` décimales : date de début de l'exercice plus l'heure de simulation (algorithme de la NOAA) ; éclairage des vues |
 
 Ordre des états (client) : dans un même exercice (`exercice`), un état dont le `pas` est inférieur au dernier
@@ -1256,7 +1316,8 @@ Chaque navire :
 | route_fond | nombre ou null | obligatoire | rad, vraie ; `null` sous `VITESSE_ROUTE_MIN` |
 | vitesse_surface | nombre ou null | obligatoire | m/s, norme de la vitesse relative à l'eau (u_r, v_r) |
 | v_avant, v_arriere | nombres ou null | facultatifs (`null`) | m/s, vitesses fond transversales (0.4.0), voir ci-dessous |
-| gite | nombre ou null | facultatif (`0.0`) | (0.9.0) rad, gîte φ, > 0 sur tribord ; publiée pour un navire en 4DDL (roulis couplé) seulement |
+| gite | nombre ou null | facultatif (`0.0`) | (0.9.0) rad, gîte φ, > 0 sur tribord ; publiée pour un navire en 4DDL (roulis couplé) seulement ; (0.18.0) et pour tout PNJ (roulis illustratif, avec `p`) |
+| tangage, pilonnement | nombres ou null | facultatifs (`0.0`) | (0.18.0) PNJ cinématique : tangage (rad, > 0 l'avant se lève) et pilonnement (m, > 0 vers le haut) illustratifs, pseudo-aléatoires selon le vent (vue 3D) ; publiés seulement s'ils ne sont pas nuls. Un PNJ publie aussi `barre_ordonnee` et `regime_ordonne` nuls, `barres` et `regimes` vides (ni barre ni hélice) |
 | p | nombre ou null | facultatif (`0.0`) | (0.9.0) rad/s, vitesse de roulis, > 0 quand la gîte augmente sur tribord ; même navire |
 | barre_ordonnee | nombre ou null | obligatoire | rad ; navire à safrans nommés : moyenne des barres ordonnées de ses safrans |
 | barres | tableau de (nombre ou null) | obligatoire | rad, barre réelle de chaque safran |
@@ -1282,7 +1343,8 @@ Chaque navire :
 | en_service | entier ou null | facultatif (`null`) | (J6a à 0.15.0) nombre de propulseurs d'étrave en service (commande commune `propulseurs_en_service`) ; publié pour un navire à deux propulseurs ou plus seulement (tous en service tant qu'aucun ordre n'a été donné) ; **remplacé par `choisis` en 0.15.1** (lu encore) |
 | choisis | entier ou null | facultatif (`null`) | (0.15.1) propulseurs d'étrave en service, masque de `propulseurs_choisis` (bit i : propulseur i de `navires[].propulseurs`) ; tous tant qu'aucun choix n'a été donné (0.15.2 : aucun au départ pour un navire à `navires[].propulseurs_mode_requis`) ; publié pour un navire à deux propulseurs ou plus seulement (12 octets au plus, « ,"choisis":7 ») |
 | feux | entier | facultatif (`0`) | (J7) feux de navigation allumés : le bit i (valeur 2^i) vaut 1 quand le feu i de `navires[].feux` est allumé ; publié seulement quand il n'est pas nul (12 octets au plus, « ,"feux":8191 ») |
-| marques | chaîne de 0 à `MARQUES_MAX` lettres parmi `LETTRES_MARQUES` | facultatif (`""`) | (0.15.1) marques de jour hissées, de haut en bas (message `marques`) ; publié seulement quand il y en a (17 octets au plus, « ,"marques":"BLBV" ») |
+| marques | chaîne de 0 à `MARQUES_MAX` lettres parmi `LETTRES_MARQUES` | facultatif (`""`) | (0.15.1) marques de jour hissées, de haut en bas (message `marques`) ; publié seulement quand il y en a (17 octets au plus, « ,"marques":"BLBV" ») ; (0.18.0) d'un PNJ : tenues par le serveur (échoué : trois boules ; non maître de sa manœuvre : deux boules) |
+| route | objet `{point, phase}` ou null | facultatif (`null`) | (0.18.0) PNJ qui suit une route : `point` (entier) : indice du point visé ; `phase` (l'une de `PHASES_ROUTE` : `depart` attente de l'heure de départ, `route` en route, `attente` arrêt à un point, `fin` route finie) ; absent sans route (36 octets au plus) ; publié dans `etat` seulement (vérité) |
 
 - Le client écarte un état dont le pas est inférieur au dernier reçu (datagrammes déréglés) ; un pas égal est normal
   en pause.
@@ -1345,7 +1407,8 @@ au 1/100 000 de rad, vitesses au mm/s, giration au µrad/s, régimes et pas au m
 |---|---|---|---|
 | pas, heure, pause | comme `etat` | obligatoires | |
 | exercice, declenche, environnement, soleil, eclairage | comme `etat` | facultatifs (mêmes défauts) | |
-| navires | tableau d'objets | obligatoire | tous les navires : `nom` (chaîne) ; `n`, `e`, `cap_grille`, `cap_vrai`, `u`, `v`, `r` (nombres ou null, obligatoires, mêmes sens que `etat`) ; `gite`, `p` (défaut 0, navire en 4DDL) ; `vitesse_surface` (défaut 0) ; `regimes`, `pas` (tableaux de nombres ou null, défaut `[]` : régimes et pas réels, remous) ; `feux` (entier, défaut 0), `marques` (défaut `""`) |
+| partie, parties | comme `etat` | facultatifs (`0`, `1`) | (0.18.0) découpage d'un monde trop grand pour un datagramme, même règle que `etat` |
+| navires | tableau d'objets | obligatoire | tous les navires : `nom` (chaîne) ; `n`, `e`, `cap_grille`, `cap_vrai`, `u`, `v`, `r` (nombres ou null, obligatoires, mêmes sens que `etat`) ; `gite`, `p` (défaut 0, navire en 4DDL ou PNJ) ; (0.18.0) `tangage`, `pilonnement` (défaut 0, PNJ) ; `vitesse_surface` (défaut 0) ; `regimes`, `pas` (tableaux de nombres ou null, défaut `[]` : régimes et pas réels, remous) ; `feux` (entier, défaut 0), `marques` (défaut `""`) |
 
 ### instruments (serveur → fenêtres d'instruments et de commande, 0.16.0)
 
@@ -1447,6 +1510,7 @@ par le poste à partir de `u`, `v`, `r` et du cap de l'état.
 | FENETRES_ONGLETS, SEPARATEUR_FENETRES | `conning`, `sondeur`, `feux`, `signaux`, `vue`, `pilote`, `gps`, `gyro`, `magnetique`, `loch`, `anemometre`, `clinometre`, `ais`, `conduite`, `mouillage`, `amarrage` ; `,` | (J7) rôles qu'une fenêtre peut regrouper en onglets, et leur séparateur dans `fenetre` (`pilote` : 0.15.1 ; instruments : 0.16.0 ; `conduite`, `mouillage`, `amarrage` : 0.17.0) |
 | MODES_ECRAN, ACTIONS_CONFIGURATEUR | `configuration`, `simulation` ; `disposer`, `basculer`, `identifier`, `enregistrer`, `charger`, `supprimer`, `renommer`, `exporter`, `importer` | (0.17.0) modes d'un écran de cabine ; actions du configurateur |
 | APPLICATIONS_ECRAN, PLACES_MAX, BAS_ECRAN_DEFAUT | `vue`, `instruments`, `""` ; 16 ; 0.75 | (0.17.0) applications d'un écran annoncé ; places au plus par cabine ; m, bord bas d'un écran au-dessus du plancher par défaut (ESTIME : écran posé sur un bureau) |
+| POSES_ECRAN | `debout`, `plat` | (0.18.0) pose d'un écran de cabine (`place.pose`, défaut `debout`) : debout, ou à plat sur le pupitre (jamais un écran de vue) |
 | FENETRES_ALARMES | `alerte`, `machine`, `fige` : `tout_en_un`, `conning`, `vue_conning`, `conduite` ; `sondeur` : `tout_en_un`, `conning`, `sondeur`, `vue_conning` ; `pilote` : `tout_en_un`, `conning`, `pilote`, `vue_conning` | (0.15.2) genres des codes d'alarme et fenêtres admises à les acquitter (celles qui les affichent ; `vue_conning` : 0.16.0) |
 | ALARME_SONDEUR, ALARME_PILOTE | `sondeur:seuil` ; `pilote:ecart_cap` | (0.15.2) codes des alarmes du sondeur et du pilote automatique |
 | ALARME_NOM_MAX, ACQUITTEMENTS_MAX | 48 ; 32 | (0.15.2) caractères au plus du nom d'une alarme ; alarmes acquittées au plus par navire |
@@ -1468,7 +1532,7 @@ par le poste à partir de `u`, `v`, `r` et du cap de l'état.
 | LONGUEUR_CLE | 32 | chiffres hexadécimaux de la clé du poste instructeur (J6a) |
 | COMMANDE_EN_SERVICE | `propulseurs_en_service` | commande commune des propulseurs d'étrave : nombre en service (J6a ; refusée aux cabines depuis la 0.15.1, relue au rejeu) |
 | COMMANDE_CHOIX_PROPULSEURS | `propulseurs_choisis` | (0.15.1) propulseurs d'étrave en service, au choix : masque de bits |
-| TYPES_INSTRUCTEUR | `simulation`, `environnement`, `preparation`, `exercice`, `liberer`, `scenario`, `arret_serveur`, `deplacer`, `eclairage`, `configurateur` | messages réservés au poste instructeur (J6a ; `arret_serveur` : 0.13.2 ; `deplacer` : 0.15.2 ; `eclairage` : 0.16.0 ; `configurateur` : 0.17.0) |
+| TYPES_INSTRUCTEUR | `simulation`, `environnement`, `preparation`, `exercice`, `liberer`, `scenario`, `arret_serveur`, `deplacer`, `eclairage`, `configurateur`, `pnj`, `route` | messages réservés au poste instructeur (J6a ; `arret_serveur` : 0.13.2 ; `deplacer` : 0.15.2 ; `eclairage` : 0.16.0 ; `configurateur` : 0.17.0 ; `pnj`, `route` : 0.18.0) |
 | INSTRUMENTS | `gps`, `gyro`, `magnetique`, `loch`, `sondeur`, `anemometre`, `clinometre`, `ais` | (0.16.0) instruments d'un navire (tous en service par défaut) |
 | FENETRES_INSTRUMENTS, FENETRE_VUE_CONNING | `gps`, `gyro`, `magnetique`, `loch`, `anemometre`, `clinometre`, `ais` ; `vue_conning` | (0.16.0) rôles de fenêtre des instruments (le sondeur l'est depuis J7) ; vue 3D et bande d'instruments sur un écran |
 | FENETRES_COMMANDE | `tout_en_un`, `conning`, `vue_conning`, `conduite`, `pilote` | (0.16.0) fenêtres qui peuvent prendre la commande du navire (`conduite` : 0.17.0) |
@@ -1499,6 +1563,11 @@ par le poste à partir de `u`, `v`, `r` et du cap de l'état.
 | GENRES_BALISES | `laterale_babord`, `laterale_tribord`, `cardinale_nord`, `cardinale_est`, `cardinale_sud`, `cardinale_ouest`, `danger_isole`, `eaux_saines`, `speciale` | balisage AISM, région A |
 | ALERTES | `a_terre`, `hors_zone`, `echouage` | un point de la carène est dans une terre ; le milieu est hors de l'emprise ; hauteur sous quille négative (0.10.0) |
 | DECIMALES_FOND | 2 | décimales de `sonde`, `hsq` et `squat` dans l'état (0.10.0) |
+| PNJ, ROUTE | `pnj` ; `route` | (0.18.0) messages de l'instructeur (PNJ ajouté ou retiré ; route d'un PNJ), dans `TYPES_INSTRUCTEUR` |
+| ROUTE_POINTS_MAX, ROUTE_ATTENTE_MAX | 50 ; 86400.0 | (0.18.0) points tournants au plus d'une route ; s, attente au plus à un point (un jour) |
+| FINS_ROUTE, FIN_ROUTE_DEFAUT | `stopper`, `boucler`, `disparaitre`, `mouiller` ; `stopper` | (0.18.0) comportements en fin de route (`mouiller` : J14, comme `stopper` en attendant) |
+| PHASES_ROUTE | `depart`, `route`, `attente`, `fin` | (0.18.0) phases du suivi de route publiées (`etat.navires[].route.phase`) |
+| ACTIONS_PNJ, LIVREE_HASARD | `ajouter`, `retirer` ; `hasard` | (0.18.0) actions du message `pnj` ; livrée tirée par le serveur |
 | ALARMES_MACHINE | `air_bas`, `lancement_refuse` | pression d'air de lancement sous le seuil d'alarme ; lancement refusé ou échoué (0.7.0) |
 
 ## 10. Bornes et contrôles du serveur
@@ -1514,9 +1583,10 @@ droits du rôle
 cours, navire non figé : `erreur`),
 préparation (zone et modèles connus, noms, cabines, position, départ sans contact : `erreur`), déplacement d'un
 navire (0.15.2 : exercice en pause ou en préparation, navire connu, position dans l'emprise, ni à terre ni échouée,
-vitesse bornée : `erreur`), acquittement d'une alarme (0.15.2 : fenêtre qui l'affiche, navire de la cabine, exercice
+vitesse bornée : `erreur`), PNJ et routes (0.18.0 : nom libre et bien formé, modèle et livrée connus, vitesses bornées,
+position et points tournants dans l'emprise, navire sans cabine : `erreur`), acquittement d'une alarme (0.15.2 : fenêtre qui l'affiche, navire de la cabine, exercice
 en cours, `ACQUITTEMENTS_MAX` : `erreur`), configurateur (0.17.0 : action connue, disposition vérifiée — places,
-rôles, écrans uniques, œil devant chaque écran de vue —, noms des configurations, archives : `erreur`), nom de navire et
+rôles, écrans uniques, œil devant chaque écran de vue, (0.18.0) aucun écran de vue à plat —, noms des configurations, archives : `erreur`), nom de navire et
 commandes connus (`ordres`, après le
 développement des ordres sans suffixe pour un navire à pièces nommées), accélération au plus 20 (`simulation`),
 bornage des valeurs (`ordres` : barres, régimes, pas, drapeaux, modes, propulseurs ; `environnement`), jeton
@@ -1641,6 +1711,14 @@ comparés par leur motif binaire, mêmes refus ; et les chaînes des fichiers d'
 `tests/interface/test_phileas.py` (trames réelles d'un serveur en service, vent et courant réglés, et toutes les
 trames d'exemple : formes canoniques de Phileas et de `lire_message` égales au bit près, comparées dans Godot sans
 rien relire par `json_strict.gd` — chaînes en octets UTF-8, nombres en motifs binaires —, et mêmes refus).
+0.18.0 (J10) : ajouts valides `pnj_ajouter`, `pnj_ajouter_minimal`, `pnj_retirer`, `route`, `route_null`,
+`preparation_pnj`, `salle_routes`, `navires_livree`, `etat_route`, `etat_partie`, `monde_partie`,
+`monde_pnj_mouvements` (valeurs d'illustration) ; refus `monde_tangage_chaine` ; refus `route_sans_point`, `route_rayon_et_barre`, `route_fin_inconnue`, `route_sans_champ_route`,
+`route_attente_negative`, `pnj_action_inconnue`, `pnj_retirer_sans_nom`, `pnj_vitesse_negative`,
+`preparation_route_cabine`, `etat_partie_hors`, `etat_route_phase_inconnue` ; les formes canoniques des trames
+antérieures ont gagné les défauts `preparation.navires[].livree` (`""`) et `route` (null), `salle.routes` (`{}`),
+`salle.bibliotheque.navires[].livrees` (`[]`), `navires[].livree` (`""`), `etat.navires[].route` (null), `tangage` et `pilonnement` (0)
+des navires de `etat` et `monde`, `partie` (0) et `parties` (1) de `etat` et `monde`.
 
 ## 12. Écarts au cahier des charges
 
@@ -1655,7 +1733,9 @@ acquittements des alarmes, message `etat_acquittements`) ; 0.15.1, propulseurs e
 `choisis` (12 octets au plus) remplace `en_service` (15), `sondes` (26 octets au plus) remplace `sonde` et `squat`
 (28 au plus ; 11 de plus que `sonde` seule quand le squat est nul) : l'E-Flexer en petits fonds, tous feux allumés et
 quatre marques hissées, fait 1 252 octets au plus, sous le budget de 1 280) : au-delà d'une douzaine de navires
-(six de ces derniers), il ne tient plus dans un datagramme | choix de la version 0, à revoir avec le protocole enrichi du jalon J6 |
+(six de ces derniers), il ne tient plus dans un datagramme ; 0.18.0 (PNJ, question 148) : `route` (36 octets au plus,
+PNJ seulement) ; un état ou un monde trop grand **part en plusieurs datagrammes** (`partie`, `parties`), réunis par le
+client : plus de limite au nombre de navires de ce côté | choix de la version 0, à revoir avec le protocole enrichi du jalon J6 |
 | Empreinte du paquet de zone vérifiée pour chaque client | Pas de paquet de zone en J1b : la zone synthétique est décrite en entier par le message `zone` | avec le premier paquet de zone (Calais) |
 | Description du navire : dimensions, postes de vue, feux | Dimensions, commandes et transmetteur seulement ; hélices nommées et propulseurs latéraux (0.5.0) ; type et pas des hélices, safrans nommés (0.6.0) ; pas inversé, air de lancement (0.7.0) | postes de vue et feux avec la vue 3D |
 | Rôles : passerelle (un navire), instructeur (tous droits), observateur | J6a (protocole 1) : cabine (un navire attribué par l'instructeur, plusieurs fenêtres possibles), poste instructeur ouvert par le serveur avec sa clé (paramètre et suit l'exercice, ne conduit aucun navire) ; pas encore d'observateur (supervision) | observateur avec la console de supervision |
@@ -1719,6 +1799,9 @@ quatre marques hissées, fait 1 252 octets au plus, sous le budget de 1 280) : a
   la fin de J1b : `PackedByteArray.get_string_from_utf8` de Godot 4.7.2 retire un U+FEFF en tête des octets qu'on lui
   donne, `String.chr(0)` y donne U+FFFD (d'où la règle 1 sur le NUL), et −0.0 == 0.0 y est vrai (d'où la
   comparaison des motifs binaires).
+- OMI — RIPAM/COLREG 1972, règles 20, 22, 23, 26, 27 et 30 (feux et marques des PNJ et du navire de pêche, 0.18.0) ;
+  Fossen T. I. (2011), *Handbook of Marine Craft Hydrodynamics and Motion Control*, § 7.2 (rayon de giration des PNJ
+  cinématiques, 0.18.0).
 
 ### Documents utiles
 

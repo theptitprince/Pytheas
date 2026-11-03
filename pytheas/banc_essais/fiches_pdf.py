@@ -489,7 +489,8 @@ def page_2(plt, f: Fiche) -> Page:
     y = p.haut
     y = p.titre(y, "1. Machine et hélices")
     y = p.lignes(MARGE, y, f.machine, 1 - 2 * MARGE, part_libelle=0.22)
-    y = p.titre(y, "2. Vitesses par position du " + ("transmetteur (crans)" if f.navire == "kvlcc2" else "levier"))
+    crans = f.navire in ("kvlcc2", "peche_chalutier")          # 0.18.0 : chalutier à crans, comme le KVLCC2
+    y = p.titre(y, "2. Vitesses par position du " + ("transmetteur (crans)" if crans else "levier"))
     if non_calcule(f, "vitesses"):
         y = p.paragraphe(MARGE, y, "non calculé", 1 - 2 * MARGE)
     else:

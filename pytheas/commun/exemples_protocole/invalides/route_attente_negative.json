@@ -1,0 +1,5 @@
+{
+  "description": "0.18.0 : attente négative à un point",
+  "trame": "{\"type\":\"route\",\"navire\":\"a\",\"route\":{\"points\":[{\"n\":0,\"e\":0,\"attente\":-1}],\"vitesse\":3.0}}",
+  "motif": "attente"
+}

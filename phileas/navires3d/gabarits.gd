@@ -1,4 +1,4 @@
-# ETDEL © 2026 — gabarits des navires 3D : pétrolier VLCC, roulier à passagers classe E-Flexer, ferry de 100 m
+# ETDEL © 2026 — gabarits des navires 3D : pétrolier VLCC, rouliers à passagers (E-Flexer, 100 m), chalutier de 16 m
 #
 # Un gabarit construit un navire dans l'atelier (atelier.gd) à l'échelle de sa description (Lpp, B, d) et de sa
 # passerelle (navire.toml [postes_de_vue] et [silhouette], message navires) : la timonerie tombe sur les yeux de
@@ -18,7 +18,8 @@ const Livree := preload("res://navires3d/livree.gd")
 const PETROLIER := "petrolier_vlcc"
 const FERRY_EFLEXER := "ferry_eflexer"
 const FERRY_100M := "ferry_hiroshima"
-const GABARITS: Array[String] = [PETROLIER, FERRY_EFLEXER, FERRY_100M]
+const PECHE := "peche_chalutier"       # 0.18.0 : chalutier côtier de 16 m (petit navire de pêche)
+const GABARITS: Array[String] = [PETROLIER, FERRY_EFLEXER, FERRY_100M, PECHE]
 
 ## Inclinaison des vitres de façade de la timonerie (haut vers l'avant) : 15°, comme la timonerie intérieure de la
 ## passerelle 3D (passerelle_3d.gd, INCLINAISON_VITRES).
@@ -46,6 +47,9 @@ class Chantier:
 	var sans_timonerie := false
 	var sans_ailerons := false
 	var interieur := false                     # timonerie vue du dedans : faces intérieures, plafond, montants
+	## 0.18.0 : atelier qui reçoit seulement la timonerie et les ailerons (passerelle de Phileas posée sur un modèle
+	## tiers, navire_3d.gd, option « seulement_passerelle ») ; null : tout va dans `a`.
+	var atelier_passerelle: Atelier = null
 	var niveau := 1
 	var livet := PackedVector3Array()
 	var mats: Array[Dictionary] = []           # {x, y, bas, haut, vergue (demi-longueur, m), z_vergue}
@@ -124,6 +128,28 @@ static func forme(gabarit: String, d: Protocole.DescriptionNavire, p: Protocole.
 				dunette_dh = maxf(p.plage_arriere_hauteur - HAUTEUR_YEUX - fb, 0.0)
 			f["gaillard"] = {"x": av - 0.095 * L, "dh": gaillard_dh}
 			f["dunette"] = {"x": ar + 0.095 * L, "dh": dunette_dh}
+		PECHE:
+			# Chalutier côtier de 16 m (0.18.0) : coque large et profonde, sections en V arrondies (grand bouchain), talon
+			# de quille sous l'hélice, étrave inversée sans bulbe (chalutier jumeau du navire type : Baird Maritime,
+			# Télémaque), arrière à tableau large et incliné hors de l'eau ; pont de travail à l'arrière au franc-bord,
+			# shelter fermé de l'arrière de la timonerie à l'étrave (pont relevé, `gaillard`), au pont de la plage avant
+			# (navire.toml), tonture devant la timonerie, pont avant large (lignes d'eau pleines au livet).
+			# Proportions : navire.toml ([postes_de_vue], [silhouette]), ESTIME.
+			var x_tonture := p.chateau_avant
+			var tonture := 0.6
+			var shelter := 2.1
+			if not is_nan(p.plage_avant_hauteur):
+				var u := clampf((p.plage_avant_x - x_tonture) / maxf(av - x_tonture, 1.0), 0.0, 1.0)
+				shelter = maxf(p.plage_avant_hauteur - HAUTEUR_YEUX - fb - tonture * u * u, 1.0)
+			f.merge({"rayon_bouchain": 0.3 * B, "x_epaule_av": 0.05 * Lpp, "x_epaule_ar": -0.2 * Lpp,
+					"p_av_bas": 1.4, "p_av_haut": 4.0, "q_av": 0.75, "p_ar": 2.2,
+					"tableau_haut": 0.86, "tableau_bas": 0.12, "h_tableau": T + 0.25,
+					"etrave": PackedVector2Array([Vector2(0.0, pp_av - 0.06 * Lpp), Vector2(0.5 * T, pp_av + 0.025 * Lpp),
+						Vector2(T + 0.3, av), Vector2(H + shelter + tonture + 0.2, av - 0.3)]),
+					"profil_arriere": PackedVector2Array([Vector2(0.0, pp_ar + 0.02 * Lpp),
+						Vector2(0.5 * T, pp_ar - 0.01 * Lpp), Vector2(T + 0.25, ar + 0.15), Vector2(H + 0.2, ar)]),
+					"tonture_av": tonture, "x_tonture_av": x_tonture,
+					"gaillard": {"x": p.chateau_arriere, "dh": shelter}})
 		_:
 			# Roulier à passagers : avant fin à fort dévers, bulbe, bouchain vif ; arrière à tableau large et
 			# légèrement immergé (lignes d'arbres d'un bi-hélice).
@@ -253,9 +279,20 @@ static func etage(c: Chantier, contour: PackedVector2Array, z0: float, z1: float
 ## ([x du milieu, largeur, hauteur] de la porte de chaque côté, avec des cloisons latérales) ; ailerons
 ## fermés : allege_ailerons et fenetres_plancher ; vitrage : bas des vitres de chaque pan, [a, b (Vector2, x et y du
 ## navire, dehors), allege, linteau], façade, côtés et fond, puis ailerons fermés. `fond_plein` : fond en cloison
-## pleine (superstructure qui continue derrière la timonerie : E-Flexer), sans vitres ni montants.
+## pleine (superstructure qui continue derrière la timonerie : E-Flexer), sans vitres ni montants. `fond` (0.18.0) : m
+## du fond de la timonerie en arrière des yeux (5,0 m ; petit navire de pêche : sa timonerie courte).
 static func timonerie(c: Chantier, demi: float, couleur: Color, ailerons := true, cotes := true,
-		fond_plein := false) -> void:
+		fond_plein := false, fond := 5.0) -> void:
+	# 0.18.0 : passerelle seule (modèle tiers) : la timonerie et les ailerons vont dans l'atelier de la passerelle.
+	var atelier := c.a
+	if c.atelier_passerelle != null:
+		c.a = c.atelier_passerelle
+	_timonerie(c, demi, couleur, ailerons, cotes, fond_plein, fond)
+	c.a = atelier
+
+
+static func _timonerie(c: Chantier, demi: float, couleur: Color, ailerons: bool, cotes: bool,
+		fond_plein: bool, fond := 5.0) -> void:
 	c.a.etiquette = "timonerie"
 	var p := c.p
 	var a := c.a
@@ -265,7 +302,7 @@ static func timonerie(c: Chantier, demi: float, couleur: Color, ailerons := true
 	var plafond := plancher + 2.65
 	var toit := plancher + 2.8
 	var x_av := p.x + 1.2
-	var x_ar := p.x - 5.0
+	var x_ar := p.x - fond
 	var recul := tan(INCLINAISON_VITRES) * (linteau - allege)
 	c.timonerie = {"x_avant": x_av, "x_arriere": x_ar, "plancher": plancher, "allege": allege, "linteau": linteau,
 			"plafond": plafond, "toit": toit, "demi_largeur": demi, "recul": recul, "epaisseur_murs": EPAISSEUR_MURS,
@@ -916,6 +953,139 @@ static func petrolier(c: Chantier) -> void:
 			Vector3(-0.2 * L, 0.0, fb + 10.0)])
 
 
+# --- Chalutier côtier de 16 m (0.18.0) ---------------------------------------------------------------------------
+
+## Chalutier côtier de 16 m (chalutier coquillier de la Manche, navire.toml peche_chalutier) : pont de travail à
+## l'arrière entre deux pavois, shelter fermé à l'avant, timonerie courte posée sur le shelter (vitres tout autour, sans
+## aileron : postes de côté contre les vitres latérales), mât sur le toit (feux de mât, de pêche, de mouillage et colonne
+## de signalisation ; vergue de la drisse des marques), radar et radeau sur le toit, échappement derrière la timonerie,
+## deux treuils de chalut au pied du shelter, enrouleur de filet, portique arrière (poulies, panneaux de chalut
+## accrochés, mât de feux sur la traverse : feu de poupe et éclairage du pont de travail). Disposition courante des
+## chalutiers côtiers de 16 m (pas de plan publié du navire type ; Baird Maritime : treuils de chalut, enrouleurs) :
+## ESTIME.
+static func peche(c: Chantier) -> void:
+	var a := c.a
+	var p := c.p
+	var k := c.coque
+	var l := c.livree
+	var B := c.description.B
+	var fb := p.franc_bord
+	var blanc := l.superstructure
+	var plancher := p.hauteur_oeil - HAUTEUR_YEUX
+	var toit := plancher + 2.8
+	var demi_timo := 0.3 * B
+	# Timonerie : façade 1,2 m devant les yeux (comme les autres gabarits), fond 0,2 m en avant de l'arrière du shelter.
+	var fond := clampf(p.x - (p.chateau_arriere + 0.2), 1.5, 5.0)
+	timonerie(c, demi_timo, blanc, false, true, false, fond)
+	var x_mat := p.x - 0.6
+	# Mât sur le toit de la timonerie (feux : pytheas/serveur/feux_navire.py, petit navire), vergue au-dessus du feu de
+	# mât (drisse des marques de jour au bout tribord de la vergue) ; radar en avant du mât, radeau sur l'arrière du toit.
+	mat(c, x_mat, 0.0, toit + 0.25, toit + 4.2, 0.13, blanc, 0.8)
+	radar(c, p.x + 0.8, 0.0, toit + 0.245, 1.6)
+	radeaux(c, p.x - fond + 0.9, -(demi_timo - 0.6), toit + 0.245, 1)
+	# Échappement : tuyau au coin tribord arrière de la timonerie, du bord du shelter au-dessus du toit, haut noir (hors
+	# de l'axe de la vue vers l'arrière, en arrière des treuils de chalut).
+	var x_echappement := p.x - fond - 0.18
+	var y_echappement := demi_timo - 0.25
+	var z_shelter := k.hauteur_pont(x_echappement)
+	a.etiquette = "cheminee"
+	a.regler(l.cheminee, "peinture", Atelier.DETAIL_MOYEN)
+	a.cylindre(Vector3(x_echappement, y_echappement, z_shelter), Vector3(x_echappement, y_echappement, toit + 0.6),
+			0.16, 0.16, 10)
+	a.etiquette = "cheminee:haut"
+	a.regler(NOIR, "peinture", Atelier.DETAIL_MOYEN)
+	a.cylindre(Vector3(x_echappement, y_echappement, toit + 0.6), Vector3(x_echappement, y_echappement, toit + 1.0),
+			0.16, 0.14, 10)
+	# Shelter : porte dans sa cloison arrière, garde-corps de son pont au-dessus du pont de travail.
+	var x_cloison := p.chateau_arriere
+	a.etiquette = "porte_shelter"
+	a.regler(Color(0.3, 0.32, 0.33), "peinture", Atelier.DETAIL_MOYEN)
+	a.boite(Vector3(x_cloison - 0.12, -0.35 * B, fb + 0.95), Vector3(0.24, 0.7, 1.9))
+	# Garde-corps au bord arrière du pont du shelter, de chaque côté de la timonerie.
+	var x_rail := x_cloison + 0.45
+	var pont_rail := k.hauteur_pont(x_rail)
+	var y_shelter := k.demi_largeur(x_rail, pont_rail - 0.05) - 0.4
+	if y_shelter > demi_timo + 0.8:
+		a.etiquette = "garde_corps_shelter"
+		a.regler(GRIS, "peinture", Atelier.DETAIL_MOYEN)
+		for cote: float in [-1.0, 1.0]:
+			a.garde_corps([Vector3(x_rail, cote * (demi_timo + 0.3), pont_rail), Vector3(x_rail, cote * y_shelter, pont_rail)],
+					1.0, 1.2)
+	# Manches à air sur le pont du shelter, devant la timonerie.
+	var x_manche := 0.5 * (p.x + 1.2 + k.x_av)
+	for cote: float in [-1.0, 1.0]:
+		manche(c, x_manche, cote * 0.12 * B, k.hauteur_pont(x_manche), 0.7, 0.12)
+	# Pavois de 1,1 m : pont de travail et pont du shelter ; lisse du tableau.
+	pavois(c, k.x_ar, x_cloison + 0.2, 1.1)
+	pavois(c, x_cloison + 0.2, k.x_av, 1.1)
+	garde_corps_tableau(c)
+	# Flanc du shelter à sa cloison arrière : le livet y monte d'un coup et les pavois, posés sur des points du livet
+	# espacés de 0,8 m, laissent un vide triangulaire ; tôle verticale au bordé, du pont de travail au haut du pavois du
+	# shelter (dehors aux couleurs de la coque, dedans blanc).
+	a.etiquette = "flanc_shelter"
+	var x0_flanc := x_cloison - 0.9
+	var x1_flanc := x_cloison + 0.9
+	var haut_flanc := k.hauteur_pont(x1_flanc) + 1.1
+	for cote: float in [-1.0, 1.0]:
+		var y0 := cote * k.demi_largeur(x0_flanc, fb - 0.05)
+		var y1 := cote * k.demi_largeur(x1_flanc, fb - 0.05)
+		var dehors := Atelier.v(0.0, cote, 0.0)
+		var b0 := Atelier.p(x0_flanc, y0, fb - 0.05)
+		var b1 := Atelier.p(x1_flanc, y1, fb - 0.05)
+		var h0 := Atelier.p(x0_flanc, y0, fb + 1.1)
+		var h1 := Atelier.p(x1_flanc, y1, haut_flanc)
+		a.regler(Color.WHITE, "coque")
+		a.quad(b0, b1, h1, h0, dehors)
+		a.regler(BLANC, "peinture")
+		a.quad(b0, b1, h1, h0, -dehors)
+	# Treuils de chalut au pied du shelter, enrouleur de filet au milieu du pont de travail.
+	for cote: float in [-1.0, 1.0]:
+		treuil(c, x_cloison - 0.75, cote * 0.21 * B, fb, 1.3, Color(0.15, 0.3, 0.5))
+	var x_enrouleur := x_cloison - 0.42 * (x_cloison - k.x_ar)
+	var demi_enrouleur := 0.23 * B
+	a.etiquette = "enrouleur"
+	a.regler(Color(0.15, 0.3, 0.5), "peinture", Atelier.DETAIL_MOYEN)
+	for cote: float in [-1.0, 1.0]:
+		a.boite(Vector3(x_enrouleur, cote * demi_enrouleur, fb + 0.7), Vector3(1.0, 0.12, 1.4))
+	a.cylindre(Vector3(x_enrouleur, -demi_enrouleur, fb + 0.85), Vector3(x_enrouleur, demi_enrouleur, fb + 0.85), 0.3,
+			0.3, 12)
+	a.etiquette = "enrouleur:filet"
+	a.regler(Color(0.12, 0.35, 0.22), "peinture", Atelier.DETAIL_MOYEN)
+	a.cylindre(Vector3(x_enrouleur, -demi_enrouleur + 0.08, fb + 0.85),
+			Vector3(x_enrouleur, demi_enrouleur - 0.08, fb + 0.85), 0.55, 0.55, 14)
+	# Portique arrière : deux montants au pont, traverse, poulies, panneaux de chalut accrochés, mât de feux sur la
+	# traverse (feux de poupe et du pont de travail, aux positions publiées).
+	var x_portique := k.x_ar + 0.7
+	var z_pied := k.hauteur_pont(x_portique)
+	var y_montant := absf(y_dans(c, x_portique, 0.47 * B, 0.3))
+	var z_traverse := fb + 4.5
+	a.etiquette = "portique"
+	a.regler(Color(0.85, 0.55, 0.12), "peinture")
+	for cote: float in [-1.0, 1.0]:
+		a.barre(Vector3(x_portique, cote * y_montant, z_pied), Vector3(x_portique, cote * y_montant, z_traverse), 0.25)
+	a.barre(Vector3(x_portique, -y_montant - 0.12, z_traverse), Vector3(x_portique, y_montant + 0.12, z_traverse), 0.3)
+	a.etiquette = "poulies"
+	a.regler(NOIR, "peinture", Atelier.DETAIL_MOYEN)
+	for cote: float in [-1.0, 1.0]:
+		a.cylindre(Vector3(x_portique - 0.08, cote * (y_montant - 0.5), z_traverse - 0.4),
+				Vector3(x_portique + 0.08, cote * (y_montant - 0.5), z_traverse - 0.4), 0.25, 0.25, 10)
+	a.etiquette = "panneaux_chalut"
+	a.regler(Color(0.25, 0.27, 0.28), "metal", Atelier.DETAIL_MOYEN)
+	for cote: float in [-1.0, 1.0]:
+		a.boite(Vector3(x_portique, cote * (y_montant + 0.2), fb + 3.0), Vector3(1.4, 0.15, 0.9))
+	mat(c, x_portique, 0.0, z_traverse + 0.14, fb + 5.75, 0.07, blanc)
+	# Bittes à l'avant et à l'arrière.
+	for cote: float in [-1.0, 1.0]:
+		var x_bitte_av := k.x_av - 1.6
+		bitte(c, x_bitte_av, y_dans(c, x_bitte_av, cote * 0.5 * B, 0.45), k.hauteur_pont(x_bitte_av), 0.0, 0.12)
+		var x_bitte_ar := k.x_ar + 1.6
+		bitte(c, x_bitte_ar, y_dans(c, x_bitte_ar, cote * 0.5 * B, 0.45), k.hauteur_pont(x_bitte_ar), 0.0, 0.12)
+	# Projecteurs du pont de travail (feu « ponts ») : sous la traverse du portique, en haut de la cloison arrière de la
+	# timonerie.
+	c.projecteurs.append_array([Vector3(x_portique + 0.3, 0.0, z_traverse - 0.5),
+			Vector3(p.x - fond - 0.25, 0.0, toit - 0.3)])
+
+
 # --- Ferry de 100 m ---------------------------------------------------------------------------------------------
 
 ## Ferry de 100 m (étude de l'université d'Hiroshima) : coque fermée jusqu'au pont garage, superstructures blanches
@@ -1510,6 +1680,14 @@ static func _flanc_arriere(c: Chantier, tranches: Array, toit: float, couleur: C
 ## `c.timonerie["fenetres_plancher"]` ([x0, x1, y0, y1] par bord, repère navire), la hauteur de la plinthe dans
 ## `c.timonerie["allege_ailerons"]`.
 static func _ailerons_fermes(c: Chantier, demi_timo: float, x0: float, couleur: Color) -> void:
+	var atelier := c.a
+	if c.atelier_passerelle != null:
+		c.a = c.atelier_passerelle
+	_ailerons_fermes_corps(c, demi_timo, x0, couleur)
+	c.a = atelier
+
+
+static func _ailerons_fermes_corps(c: Chantier, demi_timo: float, x0: float, couleur: Color) -> void:
 	c.a.etiquette = "aileron"
 	var a := c.a
 	var p := c.p

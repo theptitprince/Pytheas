@@ -1,0 +1,48 @@
+{
+  "description": "0.18.0 : route d'un PNJ : points tournants, vitesse par segment, attente, rayon ou barre de giration, départ différé, fin de route",
+  "trame": "{\"type\":\"route\",\"id\":9,\"navire\":\"kvlcc2_1\",\"route\":{\"points\":[{\"n\":-5500.0,\"e\":-3200.0},{\"n\":-3500.0,\"e\":-2500.0,\"vitesse\":4.63,\"attente\":120.0},{\"n\":-3000.0,\"e\":-4000.0,\"rayon\":600.0},{\"n\":-4000.0,\"e\":-6000.0,\"barre\":0.2618}],\"vitesse\":6.17,\"depart\":60.0,\"fin\":\"boucler\"}}",
+  "lu": {
+    "id": 9.0,
+    "navire": "kvlcc2_1",
+    "route": {
+      "depart": 60.0,
+      "fin": "boucler",
+      "points": [
+        {
+          "attente": 0.0,
+          "barre": null,
+          "e": -3200.0,
+          "n": -5500.0,
+          "rayon": null,
+          "vitesse": null
+        },
+        {
+          "attente": 120.0,
+          "barre": null,
+          "e": -2500.0,
+          "n": -3500.0,
+          "rayon": null,
+          "vitesse": 4.63
+        },
+        {
+          "attente": 0.0,
+          "barre": null,
+          "e": -4000.0,
+          "n": -3000.0,
+          "rayon": 600.0,
+          "vitesse": null
+        },
+        {
+          "attente": 0.0,
+          "barre": 0.2618,
+          "e": -6000.0,
+          "n": -4000.0,
+          "rayon": null,
+          "vitesse": null
+        }
+      ],
+      "vitesse": 6.17
+    },
+    "type": "route"
+  }
+}

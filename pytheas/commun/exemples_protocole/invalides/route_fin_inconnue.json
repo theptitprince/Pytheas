@@ -1,0 +1,5 @@
+{
+  "description": "0.18.0 : fin de route inconnue",
+  "trame": "{\"type\":\"route\",\"navire\":\"a\",\"route\":{\"points\":[{\"n\":0,\"e\":0}],\"vitesse\":3.0,\"fin\":\"couler\"}}",
+  "motif": "fin de route parmi"
+}

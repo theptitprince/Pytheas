@@ -25,7 +25,10 @@ Déroulement :
    ordres « propulseurs_en_service » (nombre en service, J6a) sont relus par le monde. Une session antérieure à la
    0.15.2 se rejoue sans la règle du service des propulseurs (aucun en service au départ, ni hors du mode requis :
    `Monde.lever_regle_service_propulseurs`). 0.15.2 : les déplacements par l'instructeur et les acquittements des
-   alarmes (sans effet sur la physique) sont redéposés à leur pas. Les ordres initiaux du scénario, que le journal contient aussi (pas 0), sont redéposés après ceux de
+   alarmes (sans effet sur la physique) sont redéposés à leur pas. 0.18.0 : PNJ ajoutés ou retirés en direct (état de
+   départ relu du journal) et routes des PNJ redéposés à leur pas ; une session antérieure à la 0.18.0 se rejoue avec
+   ses navires non joués physiques (`charger_exercice(..., pnj_physiques=True)`), comme quand elle a été jouée. Les
+   ordres initiaux du scénario, que le journal contient aussi (pas 0), sont redéposés après ceux de
    l'exercice : redonner les mêmes valeurs ne change rien ;
 4. à chaque ligne de trace_etats.csv (état de départ, chaque seconde, état final), l'état rejoué est mis en ligne de
    la même façon (`journaux.lignes_trace`) et comparé colonne à colonne, empreinte SHA-256 de l'état complet comprise,
@@ -88,7 +91,9 @@ GENRES_CABINES = ("signal", "vue", "commande")
 GENRES_SANS_EFFET = ("declenchement",)
 # 0.15.2 : déplacements d'un navire par l'instructeur, acquittements des alarmes (redéposés).
 GENRES_JOURNAL = ("ordres", "environnement", "liberation", "feux", *GENRES_CABINES, "marques", "pilote",
-                  "deplacement", "acquittement", *GENRES_SANS_EFFET, "reglage", "eclairage")
+                  "deplacement", "acquittement", *GENRES_SANS_EFFET, "reglage", "eclairage",
+                  # 0.18.0 : PNJ ajoutés ou retirés en direct, routes des PNJ (redéposés).
+                  "pnj", "route")
 CHAMPS_DEPLACEMENT = ("n", "e", "cap_grille", "vitesse")
 
 IDENTIQUE, ECART, ILLISIBLE, EXCEPTION_REPRODUITE = 0, 1, 2, 3
@@ -100,6 +105,9 @@ VERSION_SERVICE_PROPULSEURS = (0, 15, 2)
 # 0.16.0 : loi du pilote automatique revue (pilote.LOI_0160) et environnement réglé au pas 0 sans rampe ; une session
 # antérieure se rejoue avec la loi de la 0.15.x et la rampe.
 VERSION_J9A = (0, 16, 0)
+# 0.18.0 : navires non joués cinématiques (PNJ) ; une session antérieure se rejoue avec ses navires non joués physiques
+# (point d'autopropulsion, RK4), comme quand elle a été jouée.
+VERSION_PNJ_CINEMATIQUES = (0, 18, 0)
 
 
 def version_avant(version: Any, reference: tuple[int, ...]) -> bool:
@@ -250,6 +258,12 @@ def _lire_journal(chemin: Path, avertissements: list[str]) -> list[dict[str, Any
                     raise ValueError("déplacement invalide")
             elif entree["genre"] == "acquittement":        # 0.15.2 : acquittement d'une alarme, redéposé
                 corps = (entree["navire"], {"alarme": lire_code_alarme(entree["alarme"])})
+            elif entree["genre"] == "pnj":                 # 0.18.0 : PNJ ajouté ou retiré en direct, redéposé
+                if entree["action"] not in ("ajouter", "retirer") or not isinstance(entree["description"], dict):
+                    raise ValueError("PNJ invalide")
+                corps = ("", entree["description"])
+            elif entree["genre"] == "route":               # 0.18.0 : route d'un PNJ, redéposée
+                corps = (entree["navire"], entree["route"] if entree["route"] is not None else {})
             else:
                 corps = ("", entree["reglages"])
             if not (isinstance(corps[0], str) and isinstance(corps[1], dict)):
@@ -412,7 +426,7 @@ def rejouer(session: Session, jusqu_au_pas: int | None = None, chaque_pas: bool 
     from pytheas.commun.types import ReglagesEnvironnement
     from pytheas.serveur.publication import Instantane, instantane_initial, prendre_instantane
     from pytheas.serveur.commandes import noms_feux
-    from pytheas.serveur.scenario.exercice import charger_exercice
+    from pytheas.serveur.scenario.exercice import charger_exercice, pnj_depuis_journal
 
     debut = time.perf_counter()
     d = session.description
@@ -420,7 +434,8 @@ def rejouer(session: Session, jusqu_au_pas: int | None = None, chaque_pas: bool 
     if zone is not None and Path(zone).suffix == ".toml":
         zone = d["zone"]["chemin"]
     try:
-        exercice = charger_exercice(session.copie_scenario, zone=zone)
+        exercice = charger_exercice(session.copie_scenario, zone=zone,
+                                    pnj_physiques=version_avant(d.get("pytheas"), VERSION_PNJ_CINEMATIQUES))
     except ValueError as erreur:            # ErreurBibliotheque
         raise ErreurRejeu(f"exercice impossible à reconstruire : {erreur}") from erreur
     monde = exercice.monde
@@ -514,6 +529,17 @@ def rejouer(session: Session, jusqu_au_pas: int | None = None, chaque_pas: bool 
                     monde.deplacer(entree["navire"], *(float(entree[cle]) for cle in CHAMPS_DEPLACEMENT))
                 elif entree["genre"] == "acquittement":
                     monde.acquitter(entree["navire"], entree["alarme"])
+                elif entree["genre"] == "pnj":              # 0.18.0
+                    if entree["action"] == "ajouter":
+                        depot, navire = pnj_depuis_journal(exercice, entree["description"])
+                        monde.ajouter_en_direct(depot)
+                        exercice.navires[depot.nom] = navire
+                    else:
+                        nom = entree["description"]["nom"]
+                        monde.retirer_en_direct(nom)
+                        exercice.navires.pop(nom, None)
+                elif entree["genre"] == "route":            # 0.18.0
+                    monde.regler_route(entree["navire"], entree["route"])
                 else:
                     monde.regler_environnement(ReglagesEnvironnement(**entree["reglages"]))
             try:

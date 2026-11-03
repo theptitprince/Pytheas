@@ -1,0 +1,11 @@
+{
+  "description": "0.18.0 : l'instructeur retire un PNJ",
+  "trame": "{\"type\":\"pnj\",\"id\":8,\"action\":\"retirer\",\"nom\":\"kvlcc2_1\"}",
+  "lu": {
+    "action": "retirer",
+    "id": 8.0,
+    "navire": null,
+    "nom": "kvlcc2_1",
+    "type": "pnj"
+  }
+}

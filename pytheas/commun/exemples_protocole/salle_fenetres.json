@@ -70,10 +70,12 @@
             "sondeur"
           ],
           "lat": 46.0,
+          "livree": "",
           "lon": -6.0,
           "modele": "ferry_eflexer",
           "n": 0.0,
           "nom": "eflexer",
+          "route": null,
           "titre": "ferry_eflexer",
           "vitesse": 0.0
         }
@@ -82,6 +84,7 @@
       "titre": "Accostage",
       "zone": "essai"
     },
+    "routes": {},
     "type": "salle"
   }
 }

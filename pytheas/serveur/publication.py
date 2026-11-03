@@ -154,7 +154,16 @@ visibilité à 17 chiffres significatifs ; budget d'en-tête porté à 380 octet
 de 850 octets, 8 039 octets, ou six navires de 1 250 octets, 7 886 octets, tiennent toujours dans un datagramme).
 0.15.1 : météo visuelle (« nuages » et « pluie », 0 à 1 au millième, absents à leur défaut) dans l'environnement :
 29 octets au plus de plus ; budget d'en-tête porté à 400 octets (PROTOCOLE_RESEAU.md § 12 : six navires de 1 280
-octets avec cet en-tête, 8 086 octets, tiennent dans un datagramme)."""
+octets avec cet en-tête, 8 086 octets, tiennent dans un datagramme).
+
+0.18.0 (J10) : un PNJ cinématique (`Monde.est_cinematique`, `pytheas.serveur.trafic.cinematique`) n'a ni barre, ni
+machine, ni modèle évalué : sa partie de l'état ne demande aucune évaluation de module. Publié : position, caps,
+vitesses (u : vitesse fond dans l'axe, v nul, r), vitesse et route fond, vitesse surface (u moins le courant au milieu,
+repère horizontal du cap), v_avant et v_arriere, gîte et vitesse de roulis (« gite », « p » : roulis illustratif,
+toujours publiés), « barre_ordonnee » et « regime_ordonne » nuls, « barres » et « regimes » vides (ni safran ni hélice
+publiés ; ni pas, ni leviers, ni propulseurs, ni air de lancement), hauteur sous quille et sondes (fonds de la zone,
+comme un navire joué), figé, feux, marques, route, alertes. Pilonnement et tangage illustratifs sont dans l'état du
+monde (η : z, θ ; ν : ẇ, q) mais pas dans le protocole 1 (à ajouter par l'agent principal s'il le décide)."""
 
 from __future__ import annotations
 
@@ -181,6 +190,7 @@ from pytheas.serveur.commandes import (
 from pytheas.serveur.integrateur import angles_repere, evaluer, matrice_rotation
 from pytheas.serveur.monde import Monde
 from pytheas.serveur.physique.petits_fonds import coefficient_bloc, grandeurs_fond
+from pytheas.serveur.trafic.cinematique import CLE_ETAT as CLE_ROUTE, etat_public_route
 
 if TYPE_CHECKING:
     from pytheas.serveur.scenario.exercice import Exercice, NavireExercice
@@ -269,8 +279,58 @@ def message_soleil(exercice: Exercice, heure: float) -> dict[str, float] | None:
 
 
 # --- Un navire ---------------------------------------------------------------------------------------
+def _navire_pnj(exercice: Exercice, navire: NavireExercice, nom: str, etat: EtatNavire, instantane: Instantane,
+                lat: float, lon: float, gamma: float) -> dict[str, Any]:
+    """0.18.0 : partie de l'état d'un PNJ cinématique (en-tête), sans évaluation de module."""
+    eta, nu = etat.eta, etat.nu
+    n, e, psi_g = float(eta[0]), float(eta[1]), float(eta[5])
+    u, v, r = float(nu[0]), float(nu[1]), float(nu[5])
+    demi_longueur = 0.5 * float(navire.donnees["dimensions"]["Lpp"])
+    vitesse_fond = math.hypot(u, v)
+    route_fond = (_angle(psi_g + math.atan2(v, u) + gamma)
+                  if math.isfinite(vitesse_fond) and vitesse_fond >= VITESSE_ROUTE_MIN else None)
+    env, _ = exercice.monde.environnement(nom, etat, instantane.numero_pas, instantane.environnement)
+    courant = env.courant_milieu
+    u_r, v_r = u, v
+    if np.any(courant != 0.0) and math.isfinite(psi_g):
+        c, s = math.cos(psi_g), math.sin(psi_g)
+        u_r = u - (c * float(courant[0]) + s * float(courant[1]))
+        v_r = v - (-s * float(courant[0]) + c * float(courant[1]))
+    vitesse_surface = math.hypot(u_r, v_r)
+    fond = grandeurs_fond(env.hauteurs_eau, vitesse_surface, 0.0, float(navire.donnees["dimensions"]["d"]),
+                          coefficient_bloc(navire.donnees)) if math.isfinite(vitesse_surface) else None
+    return {
+        "nom": nom, "n": _fini(n), "e": _fini(e), "lat": _fini(lat), "lon": _fini(lon),
+        "cap_grille": _angle(psi_g), "cap_vrai": _angle(psi_g + gamma), "u": _fini(u), "v": _fini(v), "r": _fini(r),
+        "vitesse_fond": _fini(vitesse_fond), "route_fond": route_fond, "vitesse_surface": _fini(vitesse_surface),
+        "v_avant": _fini(v + r * demi_longueur), "v_arriere": _fini(v - r * demi_longueur),
+        "gite": _fini(float(eta[ROULIS])), "p": _fini(float(nu[ROULIS])),
+        **_mouvements_illustratifs(eta),
+        "barre_ordonnee": 0.0, "barres": [], "regime_ordonne": 0.0, "regimes": [],
+        **_fond(fond, _sondes(exercice, navire, n, e, psi_g, fond)),
+        **_fige(etat), **_feux(etat), **_marques(etat), **_route(etat),
+        "alertes": _alertes(exercice, navire, n, e, psi_g) + ([ECHOUAGE] if fond is not None and fond["echouage"]
+                                                              else []),
+    }
+
+
+def _mouvements_illustratifs(eta: Any) -> dict[str, Any]:
+    """0.18.0 : tangage (rad, > 0 l'avant se lève : η[4]) et pilonnement (m, > 0 vers le haut : −η[2]) d'un PNJ
+    (mouvements illustratifs), publiés seulement s'ils ne sont pas nuls (vue 3D)."""
+    champs: dict[str, Any] = {}
+    tangage, pilonnement = float(eta[4]), -float(eta[2])
+    if tangage != 0.0:
+        champs["tangage"] = _fini(tangage)
+    if pilonnement != 0.0:
+        champs["pilonnement"] = _fini(pilonnement)
+    return champs
+
+
 def _navire(exercice: Exercice, navire: NavireExercice, nom: str, etat: EtatNavire, instantane: Instantane,
             lat: float, lon: float, gamma: float) -> dict[str, Any]:
+    est_cinematique = getattr(exercice.monde, "est_cinematique", None)
+    if est_cinematique is not None and est_cinematique(nom):           # 0.18.0 : PNJ cinématique
+        return _navire_pnj(exercice, navire, nom, etat, instantane, lat, lon, gamma)
     eta, nu, actionneurs = etat.eta, etat.nu, etat.actionneurs
     n, e, psi_g = float(eta[0]), float(eta[1]), float(eta[5])
     u, v, r = float(nu[0]), float(nu[1]), float(nu[5])
@@ -374,6 +434,7 @@ def _navire(exercice: Exercice, navire: NavireExercice, nom: str, etat: EtatNavi
         **_fige(etat),
         **_feux(etat),
         **_marques(etat),
+        **_route(etat),
         "alertes": _alertes(exercice, navire, n, e, psi_g) + ([ECHOUAGE] if fond is not None and fond["echouage"]
                                                               else []),
     }
@@ -391,6 +452,15 @@ def _marques(etat: EtatNavire) -> dict[str, Any]:
     inchangées)."""
     marques = str(etat.discrets.get("marques", ""))
     return {"marques": marques} if marques else {}
+
+
+def _route(etat: EtatNavire) -> dict[str, Any]:
+    """Champ « route » (0.18.0) : point visé et phase du suivi de route d'un PNJ ; absent sans route (trames de la
+    0.17.0 inchangées). Vérité : publié dans l'état (poste instructeur, tout-en-un), ni dans monde ni dans instruments."""
+    suivi = etat.discrets.get(CLE_ROUTE)
+    if not isinstance(suivi, dict):
+        return {}
+    return {"route": etat_public_route(suivi)}
 
 
 def _fige(etat: EtatNavire) -> dict[str, Any]:
@@ -606,6 +676,7 @@ def _angle(angle: float) -> float | None:
 # centimètre, angles au 1/100 000 de radian (0,0006°, 3 mm à 300 m), vitesses au millimètre par seconde, giration au
 # micro-radian par seconde, régimes et pas au millième.
 DECIMALES_MONDE = {"n": 2, "e": 2, "cap_grille": 5, "cap_vrai": 5, "u": 3, "v": 3, "r": 6, "gite": 5, "p": 6,
+                   "tangage": 5, "pilonnement": 2,
                    "vitesse_surface": 3}
 DECIMALES_MONDE_LISTES = 3
 
@@ -660,7 +731,7 @@ def message_monde(exercice: Exercice, instantane: Instantane, pause: bool, numer
         entree: dict[str, Any] = {"nom": nom}
         for cle in ("n", "e", "cap_grille", "cap_vrai", "u", "v", "r"):
             entree[cle] = _arrondi(publie[cle], DECIMALES_MONDE[cle])
-        for cle in ("gite", "p"):
+        for cle in ("gite", "p", "tangage", "pilonnement"):           # 0.18.0 : tangage, pilonnement des PNJ
             if cle in publie:
                 entree[cle] = _arrondi(publie[cle], DECIMALES_MONDE[cle])
         entree["vitesse_surface"] = _arrondi(publie["vitesse_surface"], DECIMALES_MONDE["vitesse_surface"])

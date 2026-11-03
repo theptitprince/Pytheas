@@ -46,6 +46,34 @@ J12a ; coque hors tout centrée sur Lpp, comme la vue 3D) :
 Un navire sans [postes_de_vue] ni [silhouette] (maquettes, navires d'essai) n'a pas de feux décrits (`[]`) : son
 tableau des feux est vide, et un ordre de feux pour lui est refusé.
 
+Petit navire (0.18.0, L_OA < 50 m : navire de pêche de 10 à 20 m) : feux et positions de l'annexe I pour un navire de
+moins de 50 m (et de 12 à 20 m), portées de la règle 22 c ; la liste des navires de 50 m et plus est inchangée (ordre
+des bits publié). Liste (FEUX_PETIT, sous-liste de FEUX dans le même ordre) : un seul feu de mât (règle 23 a ii : le
+feu de mât arrière n'est pas exigé sous 50 m), feux de côté, feu de poupe, un seul feu de mouillage (règle 30 b), la
+colonne rouge 1, blanc 2, rouge 3 (non maître de sa manœuvre, capacité restreinte ; rouge 4 de la règle 28 sans objet),
+éclairage du pont de travail ; ni feu de manœuvre (règle 34 b : facultatif) ni feu de mouillage arrière. Positions,
+ESTIME (méthode : règles de l'annexe I appliquées à la silhouette de navire.toml, mât unique sur le toit de la
+timonerie, au milieu de sa longueur, x_oeil − 0,6 m ; sommet = franc_bord + chateau_hauteur, toit de la timonerie) :
+- feu de mât au sommet du mât, sommet + 3,3 m : au moins 2,5 m au-dessus du plat-bord (annexe I 2 a iii, navire de 12
+  à 20 m) et au-dessus de tous les autres feux (2 f) ;
+- feux de côté sur des planches écartées de 0,5 m des flancs de la timonerie (y = ±(y_aileron + 0,9) : y_aileron est,
+  pour un petit navire, le poste de vue contre la vitre latérale, 0,4 m en dedans du flanc), au droit du mât (3 b : pas
+  en avant du feu de mât),
+  sommet − 0,6 m : sous les trois quarts de la hauteur du feu de mât au-dessus de la coque (2 g) ; feux séparés
+  (règle 21 b : un fanal combiné serait admis sous 20 m) ;
+- feu de poupe sur le mât de feux de la traverse du portique arrière (traverse à franc_bord + 4,5 m), au plus près de
+  l'arrière (règle 21 c) : à 0,7 m du tableau, franc_bord + 4,9 m ;
+- feu de mouillage sur l'avant du mât, sommet + 0,7 m (« là où on le voit le mieux », règle 30 b) ;
+- colonne rouge 1, blanc 2, rouge 3 sur un bras 0,5 m en arrière du mât : rouge 3 à sommet + 1,0 m (le plus bas, au
+  moins 2 m au-dessus du plat-bord, 2 i ii), écart de 1 m (2 i ii, navire de moins de 20 m) ;
+- éclairage du pont de travail en haut du même mât, franc_bord + 5,6 m.
+Feux de pêche (règle 26, `genre_peche` : [identite] peche = "chalut" ou "filet" de navire.toml), à la fin de la liste
+(FEUX_PECHE) : deux feux tout horizon superposés, vert sur blanc pour un chalutier (26 b i), rouge sur blanc pour un
+autre navire de pêche, fileyeur (26 c i), 2 milles (règle 22 c) ; sur le mât, blanc à sommet + 1,5 m, vert (rouge) à
+sommet + 2,5 m : écart de 1 m (2 i ii), le plus bas à au moins 2 fois cet écart au-dessus des feux de côté (2 j : 2,1 m),
+sous le feu de mât. Le feu de mât « en arrière du feu vert et plus haut que lui » (26 b ii) n'est pas exigé sous 50 m :
+le feu de mât unique, au sommet du même mât, sert en route ; en pêche, il est éteint (choix pour les PNJ : feux_pnj).
+
 Sifflet (`sifflet_navire`)
 --------------------------
 Annexe III du RIPAM : fréquence fondamentale et portée d'audibilité selon la longueur (L_OA, sinon Lpp) : 200 m ou
@@ -83,12 +111,114 @@ FEUX = (
 )
 NOMS_FEUX = tuple(feu[0] for feu in FEUX)
 
+# 0.18.0 : petit navire (L_OA < LONGUEUR_PETIT_NAVIRE) : feux portés (sous-liste de FEUX, même ordre) et portées de la
+# règle 22 c (navire de 12 à 50 m : feu de mât 5 milles, 3 sous 20 m ; feux de côté, de poupe et tout horizon 2 milles).
+LONGUEUR_PETIT_NAVIRE = 50.0     # m (règles 22 c et 23 a ii)
+LONGUEUR_NAVIRE_20M = 20.0       # m (règle 22 c, annexe I 2 a iii et 2 i ii)
+FEUX_PETIT = ("mat_avant", "cote_babord", "cote_tribord", "poupe", "mouillage_avant", "rouge_1", "blanc_2", "rouge_3",
+              "ponts")
+# Feux de pêche (règle 26), à la fin de la liste : genre ([identite] peche) → feux (nom, libellé, couleur), de haut en
+# bas ; tout l'horizon, 2 milles (règle 22 c).
+PECHE_CHALUT, PECHE_FILET = "chalut", "filet"
+FEUX_PECHE = {
+    PECHE_CHALUT: (("peche_vert", "Pêche au chalut : vert (haut)", "vert"),
+                   ("peche_blanc", "Pêche : blanc (bas)", "blanc")),
+    PECHE_FILET: (("peche_rouge", "Pêche, autre que chalut : rouge (haut)", "rouge"),
+                  ("peche_blanc", "Pêche : blanc (bas)", "blanc")),
+}
+NOMS_FEUX_PECHE = ("peche_vert", "peche_rouge", "peche_blanc")
 
-def feux_navire(passerelle: Mapping[str, Any] | None, B: float) -> list[dict[str, Any]]:
-    """Description des feux d'un navire (`navires[].feux`), dans l'ordre de FEUX ; [] sans passerelle déclarée.
-    Positions ESTIME (méthode : en-tête du module)."""
+
+def genre_peche(donnees: Mapping[str, Any]) -> str:
+    """Genre de pêche d'un navire lu ([identite] peche de navire.toml : "chalut", "filet") ; "" s'il n'en a pas ou si la
+    valeur est inconnue."""
+    identite = donnees.get("identite", {})
+    genre = str(identite.get("peche", "")) if isinstance(identite, Mapping) else ""
+    return genre if genre in FEUX_PECHE else ""
+
+
+def portee_petit_navire(nom: str, L_OA: float) -> float:
+    """Portée (milles) d'un feu d'un navire de 12 à 50 m (règle 22 c) ; 0 pour l'éclairage des ponts."""
+    if nom == "ponts":
+        return 0.0
+    if nom == "mat_avant":
+        return 3.0 if L_OA < LONGUEUR_NAVIRE_20M else 5.0
+    return 2.0
+
+
+def feux_navire(passerelle: Mapping[str, Any] | None, B: float, peche: str = "") -> list[dict[str, Any]]:
+    """Description des feux d'un navire (`navires[].feux`), dans l'ordre de FEUX (FEUX_PETIT pour un navire de moins de
+    50 m), puis les feux de pêche de `peche` (genre_peche) ; [] sans passerelle déclarée. Positions ESTIME (méthode :
+    en-tête du module)."""
     if passerelle is None:
         return []
+    if float(passerelle["L_OA"]) < LONGUEUR_PETIT_NAVIRE:
+        return _feux_petit_navire(passerelle, peche)
+    description = _feux_grand_navire(passerelle, B)
+    return description + _decrire(_positions_peche(passerelle, peche), peche, float(passerelle["L_OA"]))
+
+
+def noms_feux_navire(passerelle: Mapping[str, Any] | None, B: float, peche: str = "") -> tuple[str, ...]:
+    """Noms des feux d'un navire, dans l'ordre des bits de l'état (feux_navire) ; () sans passerelle déclarée."""
+    return tuple(feu["nom"] for feu in feux_navire(passerelle, B, peche))
+
+
+def _positions_peche(passerelle: Mapping[str, Any], peche: str) -> dict[str, tuple[float, float, float]]:
+    """Feux de pêche sur le mât de la timonerie (en-tête du module) ; {} sans genre de pêche."""
+    if peche not in FEUX_PECHE:
+        return {}
+    sommet = float(passerelle["franc_bord"]) + float(passerelle["chateau_hauteur"])
+    x_mat = float(passerelle["x"]) - 0.6
+    (haut, _, _), (bas, _, _) = FEUX_PECHE[peche]
+    return {haut: (x_mat, 0.0, sommet + 2.5), bas: (x_mat, 0.0, sommet + 1.5)}
+
+
+def _decrire(positions: Mapping[str, tuple[float, float, float]], peche: str, L_OA: float) -> list[dict[str, Any]]:
+    """Description des feux de pêche (tout l'horizon, 2 milles), dans l'ordre de FEUX_PECHE."""
+    description = []
+    for nom, libelle, couleur in FEUX_PECHE.get(peche, ()):
+        if nom in positions:
+            x, y, z = positions[nom]
+            description.append({"nom": nom, "libelle": libelle, "couleur": couleur, "x": round(x, 2),
+                                "y": round(y, 2), "z": round(z, 2), "debut": 0.0, "fin": 0.0, "portee": 2.0 * MILLE})
+    return description
+
+
+def _feux_petit_navire(passerelle: Mapping[str, Any], peche: str) -> list[dict[str, Any]]:
+    """Feux d'un navire de moins de 50 m (FEUX_PETIT, puis les feux de pêche) : positions de l'en-tête du module."""
+    L_OA, franc_bord = float(passerelle["L_OA"]), float(passerelle["franc_bord"])
+    sommet = franc_bord + float(passerelle["chateau_hauteur"])
+    x_mat = float(passerelle["x"]) - 0.6
+    y_cote = float(passerelle["y_aileron"]) + 0.9
+    tableau = -0.5 * L_OA
+    x_portique = tableau + 0.7
+    positions = {
+        "mat_avant": (x_mat, 0.0, sommet + 3.3),
+        "cote_babord": (x_mat, -y_cote, sommet - 0.6),
+        "cote_tribord": (x_mat, y_cote, sommet - 0.6),
+        "poupe": (x_portique, 0.0, franc_bord + 4.9),
+        "mouillage_avant": (x_mat + 0.5, 0.0, sommet + 0.7),
+        "rouge_1": (x_mat - 0.5, 0.0, sommet + 3.0),
+        "blanc_2": (x_mat - 0.5, 0.0, sommet + 2.0),
+        "rouge_3": (x_mat - 0.5, 0.0, sommet + 1.0),
+        "ponts": (x_portique, 0.0, franc_bord + 5.6),
+    }
+    secteurs = {feu[0]: feu for feu in FEUX}
+    description = []
+    for nom in FEUX_PETIT:
+        _, libelle, couleur, secteur, _ = secteurs[nom]
+        libelle = "Feu de mât" if nom == "mat_avant" else libelle           # un seul feu de mât
+        x, y, z = positions[nom]
+        debut, fin = (0.0, 0.0) if secteur is None else (math.radians(secteur[0] % 360.0),
+                                                         math.radians(secteur[1] % 360.0))
+        description.append({"nom": nom, "libelle": libelle, "couleur": couleur, "x": round(x, 2), "y": round(y, 2),
+                            "z": round(z, 2), "debut": debut, "fin": debut if secteur is None else fin,
+                            "portee": portee_petit_navire(nom, L_OA) * MILLE})
+    return description + _decrire(_positions_peche(passerelle, peche), peche, L_OA)
+
+
+def _feux_grand_navire(passerelle: Mapping[str, Any], B: float) -> list[dict[str, Any]]:
+    """Feux d'un navire de 50 m ou plus, dans l'ordre de FEUX (en-tête du module) ; inchangés depuis la 0.15.0."""
     L_OA, franc_bord = float(passerelle["L_OA"]), float(passerelle["franc_bord"])
     chateau_avant = float(passerelle["chateau_avant"])
     sommet = franc_bord + float(passerelle["chateau_hauteur"])
@@ -165,3 +295,72 @@ def sifflet_navire(longueur: float) -> dict[str, float]:
     else:
         bas, haut, portee = 250.0, 700.0, 0.5
     return {"frequence": float(round(math.sqrt(bas * haut))), "portee": portee * MILLE}
+
+
+# --- 0.18.0 (J10) : feux et marques des PNJ, tenus par le serveur ---------------------------------------------------
+# Règle simple (RIPAM, règles 20, 21, 23, 27 et 30) : un PNJ (navire sans cabine) allume ses feux du coucher au lever
+# du soleil et par visibilité réduite (règle 20 b), éteints sinon ; il porte les feux et les marques de sa situation :
+# - « route » : navire à propulsion mécanique faisant route (règle 23 a : feux de mât avant et arrière, feux de côté,
+#   feu de poupe ; un navire stoppé en fin de route est encore « en route », sans erre) ; aucune marque ;
+# - « echoue » (figé par un échouage) : règle 30 d : deux feux rouges superposés (rouge 1 et rouge 3 de la colonne) et
+#   les feux de mouillage, feux de route éteints ; trois boules de jour ;
+# - « non_maitre » (figé par un autre contact : abordage, défense, ouvrage) : non maître de sa manœuvre, sans erre
+#   (règle 27 a : deux feux rouges superposés, feux de côté et de poupe éteints) ; deux boules de jour ;
+# - « mouillage » (J14) : à venir.
+# Nuit : soleil sous l'horizon, hauteur du centre sous HAUTEUR_COUCHER (coucher et lever au sens des éphémérides :
+# bord supérieur à l'horizon, réfraction comprise ; Meeus 1998, ch. 15). Visibilité réduite : sous VISIBILITE_REDUITE.
+HAUTEUR_COUCHER = math.radians(-0.8333)         # rad (Meeus 1998, ch. 15 : −0°50′)
+# ESTIME : visibilité réduite sous 2 milles (le RIPAM ne la chiffre pas ; seuil courant des consignes de passerelle
+# pour allumer les feux et commencer les signaux de brume), à confirmer par ETDEL.
+VISIBILITE_REDUITE = 2.0 * MILLE                # m
+SITUATION_ROUTE, SITUATION_ECHOUE, SITUATION_NON_MAITRE = "route", "echoue", "non_maitre"
+FEUX_SITUATION = {
+    SITUATION_ROUTE: ("mat_avant", "mat_arriere", "cote_babord", "cote_tribord", "poupe"),
+    SITUATION_ECHOUE: ("rouge_1", "rouge_3", "mouillage_avant", "mouillage_arriere"),
+    SITUATION_NON_MAITRE: ("rouge_1", "rouge_3"),
+}
+MARQUES_SITUATION = {SITUATION_ROUTE: "", SITUATION_ECHOUE: "BBB", SITUATION_NON_MAITRE: "BB"}
+# 0.18.0 : PNJ de pêche (navire dont les feux comprennent des feux de pêche, FEUX_PECHE) en route : en pêche, faisant
+# route (règle 26 b et c) : feux de pêche, feux de côté et de poupe ; feu de mât éteint (choix : feu de mât facultatif
+# sous 50 m, règle 26 b ii, et le feu de mât unique d'un petit navire de pêche est sur l'avant de ses feux de pêche) ;
+# de jour, deux cônes réunis par la pointe, de haut en bas « VH » (règle 26 b i et c i ; un panier serait admis sous
+# 20 m, non représenté). Échoué ou non maître de sa manœuvre : comme les autres navires (feux de pêche éteints).
+FEUX_PECHE_ROUTE = ("cote_babord", "cote_tribord", "poupe") + NOMS_FEUX_PECHE
+MARQUES_PECHE = "VH"
+
+
+def est_de_peche(noms: tuple[str, ...]) -> bool:
+    """Vrai si les feux `noms` d'un navire comprennent des feux de pêche (navire de pêche, [identite] peche)."""
+    return any(nom in NOMS_FEUX_PECHE for nom in noms)
+
+
+def situation_pnj(fige: Mapping[str, Any] | None) -> str:
+    """Situation d'un PNJ d'après son état figé (EtatNavire.discrets["fige"], None : libre)."""
+    if fige is None:
+        return SITUATION_ROUTE
+    return SITUATION_ECHOUE if fige.get("cause") == "echouage" else SITUATION_NON_MAITRE
+
+
+def feux_pnj(noms: tuple[str, ...], situation: str, nuit: bool, visibilite: float) -> int:
+    """État des feux (entier, bit i : feu noms[i]) d'un PNJ dans sa situation, de nuit ou par visibilité réduite ;
+    0 de jour par bonne visibilité. Un feu que le navire n'a pas est ignoré. 0.18.0 : un PNJ de pêche en route est en
+    pêche (FEUX_PECHE_ROUTE)."""
+    if not (nuit or visibilite < VISIBILITE_REDUITE):
+        return 0
+    allumes = FEUX_SITUATION.get(situation, ())
+    if situation == SITUATION_ROUTE and est_de_peche(noms):
+        allumes = FEUX_PECHE_ROUTE
+    masque = 0
+    for nom in allumes:
+        if nom in noms:
+            masque |= 1 << noms.index(nom)
+    return masque
+
+
+def marques_pnj(situation: str, noms: tuple[str, ...] = ()) -> str:
+    """Marques de jour d'un PNJ dans sa situation (lettres de haut en bas, "" : aucune), de jour comme de nuit (les
+    marques restent hissées ; seule la vue les montre selon la lumière). 0.18.0 : `noms`, feux du navire ; un PNJ de
+    pêche en route porte la marque de pêche (MARQUES_PECHE)."""
+    if situation == SITUATION_ROUTE and est_de_peche(noms):
+        return MARQUES_PECHE
+    return MARQUES_SITUATION.get(situation, "")

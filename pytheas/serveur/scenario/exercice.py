@@ -5,7 +5,8 @@ Un exercice réunit la zone (plan de calcul, terres, balises), le monde (pas fix
 scénario, son modèle physique et ce qu'un poste doit savoir pour le commander : commandes, bornes, transmetteur
 (message « navires » du protocole v0). `pytheas.serveur.boucle.BouclePhysique` le fait ensuite avancer.
 
-État initial de chaque navire, en route droite établie (conditions du banc d'essais, § 5.13) :
+État initial de chaque navire joué (0.18.0 : un PNJ est cinématique, voir PNJ plus bas), en route droite établie
+(conditions du banc d'essais, § 5.13) :
 - position : (lat, lon) du scénario → (n, e) par le plan de calcul de la zone ; cap grille ψ_g = cap vrai − γ,
   γ convergence des méridiens au point de départ (§ 4.7), ramené dans [0, 2π[ ;
 - vitesse relative à l'eau : u_r = vitesse demandée, v_r = r = 0 ; vitesse fond = celle-ci plus le courant au départ
@@ -106,13 +107,29 @@ au-delà de barre_max, régime hors de [regime_min, regime_max], pas sous le pas
 une que le navire n'a pas ; propulseurs qui nomment un propulseur que le navire ne commande pas ; pas ou drapeaux
 pour un navire sans hélice à pas variable, pas qui omet une ligne, pas ou drapeau d'une ligne inconnue,
 regime_tr_min ou regimes_tr_min pour un navire à pas variable, pas et regime ensemble, autopropulsion en marche
-toutes lignes en drapeau ou hors d'atteinte ; valeurs hors de leur domaine (vérifiées aussi par `lire_scenario`)."""
+toutes lignes en drapeau ou hors d'atteinte ; valeurs hors de leur domaine (vérifiées aussi par `lire_scenario`).
+
+PNJ (0.18.0, J10 ; décision d'ETDEL du 02/11/2026 : PNJ cinématiques) : les navires non joués sont des PNJ
+(`Monde.pnj`) : le serveur tient leurs feux et leurs marques (`feux_navire.feux_pnj`, nuit tirée du soleil à l'heure
+d'éclairage : `Monde.nuit`) ; ils ne suivent pas la physique (`trafic.cinematique`) : ni point d'autopropulsion, ni
+établissement des actionneurs, ni ordres initiaux, ni évaluation de module ; chacun reçoit ses paramètres cinématiques
+(`cinematique.parametres_cinematiques`, tirés de navire.toml), un état de départ cinématique (position, cap, vitesse
+fond du scénario dans l'axe ; mouvements illustratifs tirés de la graine du scénario et du nom du navire, mer établie au
+vent du départ) et, s'il en a une ([navires.route] du scénario, points en WGS84 convertis dans le plan de calcul), sa
+route dès le pas 0 (`discrets["route"]`, état de départ, sans journal : le scénario la porte). Le modèle du navire
+(`ModeleNavire`) est construit comme pour un navire joué (description, commandes, actionneurs nuls) mais jamais
+évalué. Livrée (`[[navires]] livree`) : "" (celle de [apparence]), le nom d'une livrée du modèle, ou "hasard" : tirage
+déterministe (`resoudre_livrees` : graine du scénario et modèle ; les navires d'un même modèle prennent des livrées
+différentes tant qu'il en reste). `preparer_pnj` prépare un PNJ ajouté en direct (`Monde.ajouter_en_direct`), en
+quelques millisecondes. `charger_exercice(..., pnj_physiques=True)` (rejeu d'une session antérieure à la 0.18.0) : les
+navires non joués sont préparés et intégrés comme en 0.17.0 (point d'autopropulsion, RK4), sans feux automatiques."""
 
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
-from datetime import datetime
+import zlib
+from dataclasses import dataclass, field, replace
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Mapping
 
@@ -122,8 +139,10 @@ from pytheas.banc_essais.manoeuvres import (
     INDICE_U, NOEUD, PasInsuffisant, etablir_actionneurs, point_autopropulsion, point_autopropulsion_pas,
 )
 from pytheas.commun.bibliotheque import DEBUT_DEFAUT, ErreurBibliotheque, chemin_navire, lire_navire, lire_scenario
-from pytheas.commun.soleil import lire_date
+from pytheas.commun.bibliotheque import REGIME_AUTOPROPULSION
+from pytheas.commun.soleil import lire_date, position_soleil
 from pytheas.commun.protocole import (
+    FIN_ROUTE_DEFAUT, LIVREE_HASARD, lire_route,
     MODE_COMBINE, MODE_MANOEUVRE, MODES_PAS_VARIABLE, ORDRE_PAS_MAX, ORDRE_PAS_MIN, ORDRE_PROPULSEUR_MAX, angle_0_2pi,
     INSTRUMENTS,
 )
@@ -135,6 +154,13 @@ from pytheas.commun.zone import Zone, charger_zone
 from pytheas.serveur import commandes as commandes_serveur
 from pytheas.serveur.boucle import ACCELERATION_MAX
 from pytheas.serveur.contacts import ControleurContacts, GeometrieNavire
+from pytheas.serveur.commandes import noms_feux, noms_livrees
+from pytheas.serveur.feux_navire import HAUTEUR_COUCHER
+from pytheas.serveur.monde import DepotPnj, etat_depuis_journal, etat_journal
+from pytheas.serveur.trafic.cinematique import (
+    CLE_ETAT as CLE_ROUTE, CLE_MOUVEMENTS, etat_depart, hauteur_significative, mouvements_initiaux,
+    parametres_cinematiques, route_initiale,
+)
 from pytheas.serveur.environnement import EnvironnementUniforme
 from pytheas.serveur.environnement.uniforme import points_carene
 from pytheas.serveur.integrateur import ModeleNavire, evaluer, matrice_rotation
@@ -179,6 +205,8 @@ class NavireExercice:
     cabine: str = ""
     # 0.16.0 (J9a) : instruments en service sur le navire ([[navires]] instruments du scénario ; défaut : tous).
     instruments: tuple[str, ...] = INSTRUMENTS
+    # 0.18.0 (J10) : livrée nommée appliquée ("" : celle de [apparence]), résolue (jamais « hasard »).
+    livree: str = ""
 
     def bornes(self) -> dict[str, tuple[float, float]]:
         """Intervalle permis de chaque commande du navire (SI ; propulseurs : fraction de −1 à +1) :
@@ -288,7 +316,8 @@ def reglages_scenario(section: Mapping[str, float]) -> ReglagesEnvironnement:
     )
 
 
-def charger_exercice(scenario: str | Path, zone: str | Path | None = None, apercu: bool = False) -> Exercice:
+def charger_exercice(scenario: str | Path, zone: str | Path | None = None, apercu: bool = False,
+                     pnj_physiques: bool = False) -> Exercice:
     """Exercice du scénario `scenario` (nom dans la bibliothèque ou chemin d'un .toml).
 
     `zone` (nom ou chemin) remplace la zone du scénario. ErreurBibliotheque si un fichier est absent ou si le
@@ -298,6 +327,8 @@ def charger_exercice(scenario: str | Path, zone: str | Path | None = None, aperc
     mais sans la recherche du point d'autopropulsion ni l'établissement des actionneurs (régimes et pas nuls) : quelques
     centièmes de seconde au lieu de plusieurs secondes pour l'E-Flexer. Un aperçu sert à montrer la situation de départ
     pendant la préparation ; il ne tourne jamais (le lancement reconstruit l'exercice complet).
+
+    `pnj_physiques` (0.18.0, rejeu d'une session antérieure) : navires non joués physiques, comme en 0.17.0.
     """
     chemin = Path(scenario)
     nom = chemin.stem if chemin.suffix == ".toml" else str(scenario)
@@ -312,8 +343,21 @@ def charger_exercice(scenario: str | Path, zone: str | Path | None = None, aperc
                   reglages_environnement=reglages_scenario(donnees["environnement"]))
 
     navires: dict[str, NavireExercice] = {}
+    livrees = resoudre_livrees(donnees["navires"], int(simulation["graine"]))
+    reglages = monde.reglages_environnement
     for description in donnees["navires"]:
-        navire, etat, ordres = _preparer_navire(nom, description, zone_exercice, environnement, monde, apercu)
+        cinematique = not description["joue"] and not pnj_physiques
+        navire, etat, ordres = _preparer_navire(nom, description, zone_exercice, environnement, monde, apercu,
+                                                cinematique=cinematique)
+        navire.livree = livrees.get(navire.nom, "")
+        if cinematique:                # 0.18.0 : PNJ cinématique (feux et marques tenus par le serveur)
+            monde.pnj.add(navire.nom)
+            monde.noms_feux[navire.nom] = noms_feux(navire)
+            parametres = parametres_cinematiques(navire.donnees)
+            monde.parametres_cinematiques[navire.nom] = parametres
+            route = (route_scenario(description["route"], zone_exercice) if description.get("route") is not None
+                     else None)
+            etat = _etat_pnj(navire, etat, parametres, int(simulation["graine"]), reglages, route)
         monde.ajouter_navire(navire.nom, navire.modele, etat)
         # 0.15.1 : pilote automatique (longueur entre perpendiculaires, barre maximale du navire).
         monde.parametres_pilote[navire.nom] = ParametresPilote(float(navire.donnees["dimensions"]["Lpp"]),
@@ -333,6 +377,7 @@ def charger_exercice(scenario: str | Path, zone: str | Path | None = None, aperc
     monde.magnetisme = {nom_navire: (declinaison, coefficients_deviation(navire.donnees.get("compas")))
                         for nom_navire, navire in navires.items()}
     _verifier_contacts_depart(nom, monde)
+    monde.nuit = NuitZone(debut, float(zone_exercice.plan.lat0), float(zone_exercice.plan.lon0))      # 0.18.0
     return Exercice(
         nom=nom,
         titre=donnees["identite"]["nom"],
@@ -345,6 +390,162 @@ def charger_exercice(scenario: str | Path, zone: str | Path | None = None, aperc
         navire_joue=navire_joue,
         debut=debut,
     )
+
+
+@dataclass(frozen=True)
+class NuitZone:
+    """0.18.0 : nuit (soleil sous HAUTEUR_COUCHER au centre de la zone) à `heure` s d'éclairage après le début de
+    l'exercice ; objet figé et picklable, fonction pure (feux des PNJ)."""
+
+    debut: datetime
+    lat: float
+    lon: float
+
+    def __call__(self, heure: float) -> bool:
+        if not math.isfinite(heure):
+            return False
+        hauteur, _ = position_soleil(self.debut + timedelta(seconds=float(heure)), self.lat, self.lon)
+        return hauteur < HAUTEUR_COUCHER
+
+
+def _etat_pnj(navire: NavireExercice, etat: EtatNavire, parametres: Any, graine: int,
+              reglages: ReglagesEnvironnement, route: Mapping[str, Any] | None) -> EtatNavire:
+    """0.18.0 : état de départ cinématique d'un PNJ (position et cap grille de `etat`, vitesse fond dans l'axe) :
+    mouvements illustratifs tirés de la graine et du nom du navire, mer établie au vent `reglages` ; route (None :
+    sans route)."""
+    discrets: dict[str, Any] = {CLE_MOUVEMENTS: mouvements_initiaux(
+        graine, navire.nom, hauteur_significative(float(reglages.vent_vitesse)))}
+    if route is not None:
+        discrets[CLE_ROUTE] = route_initiale(route)
+    return etat_depart(len(navire.modele.variables), float(etat.eta[0]), float(etat.eta[1]), float(etat.eta[5]),
+                       float(etat.nu[0]), parametres, discrets, float(reglages.vent_direction))
+
+
+def route_scenario(section: Mapping[str, Any], zone: Zone) -> dict[str, Any]:
+    """0.18.0 : route canonique (protocole, plan de calcul, SI) d'une table [navires.route] du scénario (WGS84, nœuds,
+    degrés), déjà vérifiée par `lire_scenario`."""
+    points = []
+    for point in section["points"]:
+        n, e = zone.plan.vers_plan(float(point["lat"]), float(point["lon"]))
+        points.append({"n": float(n), "e": float(e),
+                       "vitesse": float(point["vitesse_noeuds"]) * NOEUD if "vitesse_noeuds" in point else None,
+                       "attente": float(point.get("attente_s", 0.0)),
+                       "rayon": float(point["rayon_m"]) if "rayon_m" in point else None,
+                       "barre": math.radians(float(point["barre_deg"])) if "barre_deg" in point else None})
+    return lire_route({"points": points, "vitesse": float(section["vitesse_noeuds"]) * NOEUD,
+                       "depart": float(section["depart_s"]) if "depart_s" in section else None,
+                       "fin": section.get("fin", FIN_ROUTE_DEFAUT)})
+
+
+def section_route(route: Mapping[str, Any], zone: Zone) -> dict[str, Any]:
+    """0.18.0 : table [navires.route] du scénario (WGS84, nœuds, degrés) d'une route canonique (inverse de
+    `route_scenario`, à l'arrondi de la conversion près)."""
+    points = []
+    for point in route["points"]:
+        lat, lon = zone.plan.vers_wgs84(float(point["n"]), float(point["e"]))
+        table: dict[str, Any] = {"lat": float(lat), "lon": float(lon)}
+        if point.get("vitesse") is not None:
+            table["vitesse_noeuds"] = float(point["vitesse"]) / NOEUD
+        if float(point.get("attente", 0.0)):
+            table["attente_s"] = float(point["attente"])
+        if point.get("rayon") is not None:
+            table["rayon_m"] = float(point["rayon"])
+        if point.get("barre") is not None:
+            table["barre_deg"] = math.degrees(float(point["barre"]))
+        points.append(table)
+    section: dict[str, Any] = {"vitesse_noeuds": float(route["vitesse"]) / NOEUD,
+                               "fin": str(route.get("fin", FIN_ROUTE_DEFAUT))}
+    if route.get("depart") is not None:
+        section["depart_s"] = float(route["depart"])
+    section["points"] = points
+    return section
+
+
+def resoudre_livrees(navires: list[Mapping[str, Any]], graine: int) -> dict[str, str]:
+    """0.18.0 : livrée appliquée à chaque navire (nom → livrée, "" : celle de [apparence]) : la livrée demandée si le
+    modèle l'a ("" sinon) ; « hasard » : tirage déterministe (graine du scénario, modèle), parmi la livrée par défaut et
+    les livrées nommées du modèle, sans reprendre une livrée déjà prise par un autre navire du même modèle tant qu'il
+    en reste (deux PNJ d'un même modèle ne se ressemblent pas)."""
+    resultat: dict[str, str] = {}
+    pris: dict[str, set[str]] = {}
+    for navire in navires:                    # livrées demandées par leur nom
+        demande = str(navire.get("livree", "") or "")
+        if demande == LIVREE_HASARD:
+            continue
+        noms = noms_livrees(lire_navire(navire["modele"]))
+        livree = demande if demande in noms else ""
+        resultat[navire["nom"]] = livree
+        pris.setdefault(navire["modele"], set()).add(livree)
+    tirages: dict[str, list[str]] = {}
+    for navire in navires:                    # livrées tirées, dans l'ordre du scénario
+        if str(navire.get("livree", "") or "") != LIVREE_HASARD:
+            continue
+        modele = navire["modele"]
+        if modele not in tirages:
+            choix = ["", *noms_livrees(lire_navire(modele))]
+            ordre = np.random.default_rng(np.random.SeedSequence([int(graine) & 0xFFFFFFFF,
+                                                                  zlib.crc32(modele.encode())])).permutation(len(choix))
+            tirages[modele] = [choix[int(i)] for i in ordre]
+        resultat[navire["nom"]] = tirer_livree(tirages[modele], pris.setdefault(modele, set()))
+    return resultat
+
+
+def tirer_livree(ordre: list[str], prises: set[str]) -> str:
+    """0.18.0 : première livrée de l'ordre tiré qui n'est pas déjà prise (toutes prises : on recommence), notée prise."""
+    libres = [livree for livree in ordre if livree not in prises] or list(ordre)
+    livree = libres[0] if libres else ""
+    prises.add(livree)
+    return livree
+
+
+def preparer_pnj(exercice: Exercice, navire: Mapping[str, Any]) -> tuple[DepotPnj, NavireExercice]:
+    """0.18.0 : PNJ ajouté en direct (message pnj « ajouter », forme canonique : nom, modele, titre, n, e, cap vrai,
+    vitesse, livree, route), cinématique : à sa vitesse (fond, dans l'axe) et à son cap, mouvements illustratifs tirés
+    de la graine de l'exercice et du nom du navire, mer établie au vent retenu (`Monde.reglages_retenus`) ; quelques
+    millisecondes (ni point d'autopropulsion ni évaluation de module). Livrée « hasard » tirée parmi celles que n'ont
+    pas les navires présents du même modèle (graine de l'exercice, nom du navire). ErreurBibliotheque pour un modèle
+    inconnu, une position hors de l'emprise, à terre ou échouée."""
+    zone, monde = exercice.zone, exercice.monde
+    nom, modele = str(navire["nom"]), str(navire["modele"])
+    lat, lon = zone.plan.vers_wgs84(float(navire["n"]), float(navire["e"]))
+    description = {"nom": nom, "modele": modele, "joue": False, "cabine": "", "lat": float(lat), "lon": float(lon),
+                   "cap_vrai_deg": math.degrees(angle_0_2pi(float(navire["cap"]))) % 360.0,
+                   "vitesse_noeuds": float(navire["vitesse"]) / NOEUD, "regime": REGIME_AUTOPROPULSION,
+                   "barre_deg": 0.0}
+    environnement = EnvironnementLocal(masse_volumique_eau=zone.masse_volumique_eau)
+    navire_ex, etat, ordres = _preparer_navire(exercice.nom, description, zone, environnement, monde,
+                                               cinematique=True)
+    livree = str(navire.get("livree", "") or "")
+    noms = noms_livrees(navire_ex.donnees)
+    if livree == LIVREE_HASARD:
+        prises = {autre.livree for autre in exercice.navires.values() if autre.modele_bibliotheque == modele}
+        choix = ["", *noms]
+        ordre = np.random.default_rng(np.random.SeedSequence([int(exercice.graine) & 0xFFFFFFFF,
+                                                              zlib.crc32(nom.encode())])).permutation(len(choix))
+        livree = tirer_livree([choix[int(i)] for i in ordre], prises)
+    navire_ex.livree = livree if livree in noms else ""
+    route = navire.get("route")
+    parametres = parametres_cinematiques(navire_ex.donnees)
+    etat = _etat_pnj(navire_ex, etat, parametres, int(exercice.graine), monde.reglages_retenus(),
+                     lire_route(route) if route is not None else None)
+    declinaison = next(iter(monde.magnetisme.values()), (0.0, ()))[0]
+    journal = {"navire": {**dict(navire), "livree": navire_ex.livree}, "etat": etat_journal(etat),
+               "ordres": {cle: float(valeur) for cle, valeur in ordres.items()}}
+    return DepotPnj(nom=nom, modele=navire_ex.modele, etat=etat, ordres=dict(ordres),
+                    parametres_pilote=ParametresPilote(float(navire_ex.donnees["dimensions"]["Lpp"]),
+                                                       float(navire_ex.barre_max)),
+                    parametres_cinematiques=parametres, geometrie=GeometrieNavire.depuis_navire(navire_ex.donnees),
+                    magnetisme=(declinaison, coefficients_deviation(navire_ex.donnees.get("compas"))),
+                    noms_feux=noms_feux(navire_ex), description=journal), navire_ex
+
+
+def pnj_depuis_journal(exercice: Exercice, description: Mapping[str, Any]) -> tuple[DepotPnj, NavireExercice]:
+    """0.18.0 (rejeu) : PNJ ajouté en direct relu du journal (`Monde.journal_pnj`) : navire reconstruit, état de départ
+    et ordres journalisés, tels quels (au bit près ; paramètres cinématiques retirés de navire.toml)."""
+    depot, navire = preparer_pnj(exercice, description["navire"])
+    return replace(depot, etat=etat_depuis_journal(description["etat"]),
+                   ordres={cle: float(valeur) for cle, valeur in description["ordres"].items()},
+                   description=description), navire
 
 
 def _verifier_contacts_depart(scenario: str, monde: Monde) -> None:
@@ -362,12 +563,18 @@ def _verifier_contacts_depart(scenario: str, monde: Monde) -> None:
 
 
 def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement: EnvironnementLocal,
-                     monde: Monde, apercu: bool = False) -> tuple[NavireExercice, EtatNavire, dict[str, float]]:
+                     monde: Monde, apercu: bool = False,
+                     cinematique: bool = False) -> tuple[NavireExercice, EtatNavire, dict[str, float]]:
     """(navire de l'exercice, état initial, ordres initiaux) d'une entrée [[navires]] du scénario.
 
     `environnement` : eau calme de la zone, où se cherche le point d'autopropulsion (mouvement relatif à l'eau) ;
     le courant du départ vient du fournisseur et des réglages initiaux du monde.
+
+    `cinematique` (0.18.0, PNJ) : mêmes contrôles (position, emprise, terre, fond), mais ni point d'autopropulsion, ni
+    machine ni actionneurs établis, ni ordres (rendus vides) : état à la position et au cap grille du départ, vitesse
+    du scénario en u (vitesse fond dans l'axe), le reste nul ; l'appelant en fait l'état cinématique.
     """
+    apercu = apercu or cinematique
     dt = monde.dt
     nom, modele_bibliotheque = description["nom"], description["modele"]
     lieu = f"scénario « {scenario} », navire « {nom} » ({modele_bibliotheque})"
@@ -506,14 +713,18 @@ def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement
     declarer = getattr(monde.environnement, "declarer_navire", None)
     if declarer is not None:            # J5 : points de carène du navire pour les hauteurs d'eau ; J6a : obstacles
         declarer(nom, dimensions["Lpp"], dimensions["B"], dimensions_contour(donnees)[0])
-    env_depart, _ = monde.environnement(nom, dans_l_eau, monde.numero_pas, monde.reglages_environnement)
-    nu_c = matrice_rotation(0.0, 0.0, cap_grille).T @ np.asarray(env_depart.courant_milieu, dtype=float)
-    depart = modele.etat_initial(eta=eta, nu=(vitesse + float(nu_c[0]), float(nu_c[1]), float(nu_c[2]),
-                                              0.0, 0.0, 0.0))
-    # J4 : machine réelle en service sous les ordres initiaux, puis actionneurs établis.
-    etat = etablir_machine(modele, depart, Commandes(ordres))
-    if not apercu:
-        etat = etablir_actionneurs(modele, etat, Commandes(ordres), env_depart, dt)
+    if cinematique:                     # 0.18.0 : PNJ cinématique (vitesse fond dans l'axe, ni machine ni ordres)
+        etat = dans_l_eau
+        ordres = {}
+    else:
+        env_depart, _ = monde.environnement(nom, dans_l_eau, monde.numero_pas, monde.reglages_environnement)
+        nu_c = matrice_rotation(0.0, 0.0, cap_grille).T @ np.asarray(env_depart.courant_milieu, dtype=float)
+        depart = modele.etat_initial(eta=eta, nu=(vitesse + float(nu_c[0]), float(nu_c[1]), float(nu_c[2]),
+                                                  0.0, 0.0, 0.0))
+        # J4 : machine réelle en service sous les ordres initiaux, puis actionneurs établis.
+        etat = etablir_machine(modele, depart, Commandes(ordres))
+        if not apercu:
+            etat = etablir_actionneurs(modele, etat, Commandes(ordres), env_depart, dt)
     navire = NavireExercice(
         nom=nom,
         modele_bibliotheque=modele_bibliotheque,

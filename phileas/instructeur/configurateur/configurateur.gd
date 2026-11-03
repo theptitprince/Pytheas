@@ -7,7 +7,8 @@
 # (plan_cabine.gd : œil, écrans, arc vu de l'œil de chaque écran de vue ; glisser, poignée ou molette, clic qui fait
 # clignoter le numéro sur le vrai écran), hauteur de l'œil, « Raccorder les vues », bascule de la cabine, avertissement
 # de la cabine. À droite, la place choisie (nom lisible, écran, rôle : vue 3D, vue et conning, onglets au choix, conning
-# complet, ECDIS, radar ; distance à l'œil, orientation, taille de l'image, bord bas ; identifier, retirer l'écran,
+# complet, ECDIS, radar ; pose debout ou à plat sur le pupitre (0.18.0, jamais à plat pour un écran de vue) ; distance
+# à l'œil, orientation, taille de l'image, bord bas (hauteur du plan pour un écran à plat) ; identifier, retirer l'écran,
 # supprimer la place, basculer l'écran), les instruments en service de la cabine, les configurations enregistrées
 # (enregistrer, charger, renommer, supprimer, exporter, importer).
 # Python calcule, Godot affiche : chaque geste modifie une copie de travail de la disposition, envoyée en entier au
@@ -60,6 +61,7 @@ var _titre_place: Label
 var _nom_place: LineEdit
 var _ecran_place: Label
 var _choix_role: OptionButton
+var _pose: OptionButton
 var _onglets: GridContainer
 var _cases_onglets := {}
 var _distance: SpinBox
@@ -67,6 +69,8 @@ var _orientation: SpinBox
 var _largeur: SpinBox
 var _hauteur: SpinBox
 var _bas: SpinBox
+var _legende_hauteur: Label
+var _legende_bas: Label
 var _boutons_place: Array[Control] = []
 var _details_place: Array[Control] = []   # contrôles de la place, cachés sans place choisie
 var _cases_instruments := {}
@@ -247,7 +251,8 @@ func regler_roles(choix: String, onglets: Array) -> int:
 		return -1
 	place["roles"] = roles
 	if Modele.est_vue(roles) and not Modele.est_vue(anciens):
-		# Devenu écran de vue : face à l'œil, centré à hauteur de l'œil.
+		# Devenu écran de vue : debout, face à l'œil, centré à hauteur de l'œil.
+		place["pose"] = Protocole.POSE_DEBOUT
 		var oeil := Modele.position_oeil(disposition)
 		place["orientation"] = Modele.orientation_vers_oeil(Modele.centre(place), oeil)
 		place["bas"] = maxf(float(disposition["oeil"]["hauteur"]) - 0.5 * float(place["hauteur"]), 0.0)
@@ -276,6 +281,22 @@ func regler_place(champ: String, valeur: Variant) -> int:
 			place[champ] = float(valeur)
 		_:
 			return -1
+	_rafraichir()
+	return envoyer_disposition()
+
+
+## Pose de l'écran de la place choisie (Protocole.POSES_ECRAN) ; à plat refusé pour un écran de vue. Rend l'id du
+## message disposer, ou −1.
+func regler_pose(pose: String) -> int:
+	var place := place_choisie()
+	if place.is_empty():
+		return -1
+	if pose == Protocole.POSE_PLAT and not Modele.pose_plat_admise(str(place.get("roles", ""))):
+		montrer_message("Un écran de vue reste debout", true)
+		_rafraichir()
+		return -1
+	if not Modele.regler_pose(place, pose):
+		return -1
 	_rafraichir()
 	return envoyer_disposition()
 
@@ -511,6 +532,17 @@ func _construire() -> void:
 		if not _maj:
 			_roles_depuis_controles())
 	grille.add_child(_choix_role)
+	grille.add_child(_legende("Pose"))
+	_pose = OptionButton.new()
+	_pose.name = "Pose"
+	_pose.focus_mode = Control.FOCUS_NONE
+	_pose.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for pose: String in Protocole.POSES_ECRAN:
+		_pose.add_item(str(Modele.LIBELLES_POSE[pose]))
+	_pose.item_selected.connect(func(i: int) -> void:
+		if not _maj:
+			regler_pose(Protocole.POSES_ECRAN[i]))
+	grille.add_child(_pose)
 	_onglets = GridContainer.new()
 	_onglets.name = "Onglets"
 	_onglets.columns = 3
@@ -533,7 +565,9 @@ func _construire() -> void:
 	_orientation = _reglage(reglages, "Orientation (°)", -180.0, 180.0, 0.5, "orientation", "Orientation")
 	_largeur = _reglage(reglages, "Largeur image (m)", 0.05, 4.0, 0.001, "largeur", "Largeur")
 	_hauteur = _reglage(reglages, "Hauteur image (m)", 0.05, 3.0, 0.001, "hauteur", "Hauteur")
+	_legende_hauteur = reglages.get_child(reglages.get_child_count() - 2) as Label
 	_bas = _reglage(reglages, "Bord bas (m)", 0.0, 3.0, 0.01, "bas", "Bas")
+	_legende_bas = reglages.get_child(reglages.get_child_count() - 2) as Label
 	var actions := HFlowContainer.new()
 	droite.add_child(actions)
 	_details_place.append(actions)
@@ -900,7 +934,7 @@ func _rafraichir_place(ecrans: Dictionary) -> void:
 	_titre_place.text = "PLACE" if not active else "PLACE — %s" % str(place.get("nom", ""))
 	for controle in _details_place:
 		controle.visible = active
-	for controle: Control in [_nom_place, _choix_role, _distance, _orientation, _largeur, _hauteur, _bas]:
+	for controle: Control in [_nom_place, _choix_role, _pose, _distance, _orientation, _largeur, _hauteur, _bas]:
 		_activer(controle, active)
 	for bouton in _boutons_place:
 		_activer(bouton, active and not str(place.get("ident", "")).is_empty())
@@ -924,6 +958,12 @@ func _rafraichir_place(ecrans: Dictionary) -> void:
 		_ecran_place.text = ident + " · absent"
 	var choix := Modele.choix_de(str(place.get("roles", "")))
 	_choix_role.select(Modele.CHOIX.find(str(choix["choix"])))
+	var plat := Modele.est_plat(place)
+	_pose.select(Protocole.POSES_ECRAN.find(Protocole.POSE_PLAT if plat else Protocole.POSE_DEBOUT))
+	_pose.set_item_disabled(Protocole.POSES_ECRAN.find(Protocole.POSE_PLAT),
+			not Modele.pose_plat_admise(str(place.get("roles", ""))))
+	_legende_hauteur.text = "Profondeur image (m)" if plat else "Hauteur image (m)"
+	_legende_bas.text = "Hauteur du plan (m)" if plat else "Bord bas (m)"
 	for onglet in Modele.ONGLETS_LIBRES:
 		var case: CheckBox = _cases_onglets[onglet]
 		case.set_pressed_no_signal(onglet in choix["onglets"])

@@ -449,3 +449,66 @@ couleur_cheminee = "#2e5a6b"
 couleur_cheminee_bande = "#f1f1ec"
 couleur_cheminee_haut = "#151515"
 salissure = 0.5
+
+# Livrées nommées (0.18.0, « feuilles de style ») : navires non joués du même modèle habillés autrement (choix de
+# l'instructeur ou tirage du serveur). Chaque table ne porte que les clés qui diffèrent de [apparence] ; toutes sont
+# INVENTÉES, à l'inspiration générale des armements pétroliers, sans copier la livrée ni la marque d'une compagnie
+# réelle (aucun nom, aucun logo). Clés : phileas/navires3d/livree.gd.
+
+[apparence.livrees.bleu_nuit]
+# Coque bleu nuit, pont et toits rouge oxyde, cheminée bleu nuit à bande rouge et haut noir (rappel général des
+# armements scandinaves de produits raffinés).
+couleur_coque = "#141d30"
+couleur_carene = "#8f3326"
+couleur_pont = "#9a4425"
+couleur_toit = "#9a4425"
+couleur_cheminee = "#141d30"
+couleur_cheminee_bande = "#b0302a"
+
+[apparence.livrees.bordeaux]
+# Coque bordeaux sur carène noire, pont et toits vert sombre, château crème, cheminée noire à bande jaune (rappel
+# général des armements méditerranéens de pétroliers bruts).
+couleur_coque = "#3a1618"
+couleur_carene = "#2a2a2b"
+couleur_pont = "#2f4f3a"
+couleur_toit = "#2f4f3a"
+couleur_superstructure = "#ece6d3"
+couleur_cheminee = "#1b1b1b"
+couleur_cheminee_bande = "#d8a31f"
+couleur_cheminee_haut = "#1b1b1b"
+
+[apparence.livrees.anthracite_orange]
+# Coque gris anthracite, filet blanc au-dessus de l'antisalissure, pont rouge oxyde, cheminée orange à haut noir
+# (rappel général des affréteurs de VLCC asiatiques).
+couleur_coque = "#3b4045"
+couleur_liseret = "#efefea"
+liseret = 0.3
+couleur_pont = "#9a4425"
+couleur_toit = "#9a4425"
+couleur_cheminee = "#d8662a"
+couleur_cheminee_bande = "#d8662a"
+
+[apparence.livrees.rouge_navette]
+# Coque rouge sur carène gris foncé, pont et toits gris clair, cheminée rouge à bande blanche (rappel général des
+# pétroliers navettes de la mer du Nord).
+couleur_coque = "#9a2b23"
+couleur_carene = "#2c2c2e"
+couleur_pont = "#8a8f8c"
+couleur_toit = "#8a8f8c"
+couleur_cheminee = "#9a2b23"
+
+[apparence.livrees.vert_sombre]
+# Coque vert sombre, bande crème sous le livet (franc-bord 9,2 m : bande de 7,9 à 8,5 m), pont et toits gris, château
+# crème, cheminée vert sombre à bande crème (rappel général des armements familiaux grecs).
+couleur_coque = "#1f3b30"
+couleur_haut_coque = "#1f3b30"
+couleur_carene = "#7e2d22"
+limite_coque_ar = 7.6
+limite_coque_av = 7.6
+couleur_bande = "#e6e3d6"
+bande_epaisseur = 0.6
+couleur_pont = "#5f6461"
+couleur_toit = "#5f6461"
+couleur_superstructure = "#e9e4d4"
+couleur_cheminee = "#1f3b30"
+couleur_cheminee_bande = "#e6e3d6"

@@ -45,7 +45,10 @@ Fichiers (UTF-8, fins de ligne LF) :
   statut} ; `Monde.journal_reglages`) et heure d'éclairage `{"pas", "genre": "eclairage", "decalage", "transition"}`
   (`Monde.journal_eclairage`, s), notés aussitôt comme les acquittements, relevés avec eux dans l'ordre des pas,
   redéposés par le rejeu ; événements des cabines sans effet `{"pas", "genre": "commande", "navire", "fenetre"}`
-  (prise de commande) et `{"pas", "genre": "declenchement"}` (déclenchement du temps). Nombres écrits par repr : relus
+  (prise de commande) et `{"pas", "genre": "declenchement"}` (déclenchement du temps) ; 0.18.0 : PNJ ajoutés ou
+  retirés en direct `{"pas", "genre": "pnj", "action", "description"}` (`Monde.journal_pnj` : pour un ajout, le
+  navire du message pnj, son état de départ complet et ses ordres) et routes des PNJ `{"pas", "genre": "route",
+  "navire", "route"}` (`Monde.journal_routes`, route canonique ou null), redéposés par le rejeu. Nombres écrits par repr : relus
   exactement.
 - `trace_etats.csv` : une ligne par navire et par seconde de simulation (pas multiples de PERIODE_TRACE / dt), plus
   l'état de départ (pas 0) et l'état final ; colonnes COLONNES_TRACE (unités dans leur nom). Séparateur virgule, point
@@ -672,6 +675,8 @@ class JournauxSession:
         self._vus_cabines = 0
         self._vus_marques = 0
         self._vus_pilote = 0
+        self._vus_routes = 0              # 0.18.0
+        self._vus_pnj = 0
         self._pannes_releve: set[str] = set()
         # Thread d'écriture :
         self._alertes: dict[str, frozenset[str]] = {}
@@ -808,7 +813,10 @@ class JournauxSession:
                     pas = int(evenement["pas"])
                     details = {cle: valeur for cle, valeur in evenement.items() if cle not in ("pas", "genre")}
                     self._ecrivain.ecrire(ANOMALIES, json_ligne({"horloge": horloge_iso(), "pas": pas,
-                                                                 "heure": pas * self._dt, "genre": "contact",
+                                                                 "heure": pas * self._dt,
+                                                                 # 0.18.0 : événements des routes des PNJ.
+                                                                 "genre": "route" if evenement["genre"] == "route"
+                                                                 else "contact",
                                                                  "evenement": evenement["genre"], **details}),
                                           urgent=True)
                 self._vus_evenements = len(evenements)
@@ -847,6 +855,23 @@ class JournauxSession:
                 self._vus_pilote = len(pilote)
         except Exception as panne:
             self._panne_releve("relevé des marques et du pilote", panne)
+        try:            # 0.18.0 : PNJ ajoutés ou retirés en direct, routes des PNJ (redéposés par le rejeu)
+            pnj = getattr(monde, "journal_pnj", ())
+            if len(pnj) != self._vus_pnj:
+                debut = self._vus_pnj if len(pnj) > self._vus_pnj else len(pnj)
+                for pas, action, description in pnj[debut:]:
+                    self._ecrivain.ecrire(ORDRES, json_ligne({"pas": int(pas), "genre": "pnj", "action": str(action),
+                                                              "description": description}))
+                self._vus_pnj = len(pnj)
+            routes = getattr(monde, "journal_routes", ())
+            if len(routes) != self._vus_routes:
+                debut = self._vus_routes if len(routes) > self._vus_routes else len(routes)
+                for pas, navire, route in routes[debut:]:
+                    self._ecrivain.ecrire(ORDRES, json_ligne({"pas": int(pas), "genre": "route", "navire": navire,
+                                                              "route": route}))
+                self._vus_routes = len(routes)
+        except Exception as panne:
+            self._panne_releve("relevé des PNJ et des routes", panne)
         try:            # 0.15.2 : acquittements des alarmes (redéposés par le rejeu), relevés en dernier (voir l'en-tête)
             # 0.16.0 : avec les réglages des cabines (afficheurs, AIS) et l'heure d'éclairage, notés eux aussi au pas en
             # cours, aussitôt : lignes des trois journaux écrites ensemble, dans l'ordre de leur pas.

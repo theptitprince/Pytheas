@@ -1,0 +1,5 @@
+{
+  "description": "0.18.0 : action pnj inconnue",
+  "trame": "{\"type\":\"pnj\",\"action\":\"couler\",\"nom\":\"a\"}",
+  "motif": "action parmi"
+}

@@ -1,0 +1,5 @@
+{
+  "description": "0.18.0 : route donnée à un navire attribué à une cabine",
+  "trame": "{\"type\":\"preparation\",\"id\":21,\"preparation\":{\"nom\":\"accostage_rade\",\"titre\":\"Accostage\",\"zone\":\"essai\",\"debut\":\"2026-10-28T19:00:00Z\",\"environnement\":{\"vent\":{\"vitesse\":10.2888888889,\"direction\":4.71238898038},\"courant\":{\"vitesse\":0.5,\"direction\":1.57079632679},\"visibilite\":18520},\"navires\":[{\"nom\":\"eflexer\",\"modele\":\"ferry_eflexer\",\"cabine\":\"Cabine 1\",\"n\":-300,\"e\":8300,\"cap\":1.5707963,\"vitesse\":3.0866667,\"route\":{\"points\":[{\"n\":0,\"e\":0}],\"vitesse\":3.0}},{\"nom\":\"ferry_100m\",\"modele\":\"ferry_hiroshima\",\"cabine\":\"Cabine 2\",\"lat\":45.9972621,\"lon\":-5.9057665,\"cap\":1.57,\"vitesse\":0}]}}",
+  "motif": "route seulement pour un navire sans cabine"
+}

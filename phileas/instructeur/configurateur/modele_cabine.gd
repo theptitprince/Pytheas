@@ -2,10 +2,12 @@
 # raccord des vues, avertissements ; fonctions pures, sans interface
 #
 # Forme d'une disposition : celle du message configurateur (PROTOCOLE_RESEAU.md § 5) : {oeil {x, y, hauteur}, places,
-# instruments, type_navire, nom} ; place {nom, ident, roles, x, y, orientation, largeur, hauteur, bas}. Repère de la
-# cabine vue de dessus : x vers tribord, y vers l'avant, m ; orientation : direction du regard de l'officier qui fait
-# face à l'écran (rad, > 0 vers tribord) ; normale n = (sin θ, cos θ), axe horizontal de l'écran vu de face
-# r = (cos θ, −sin θ).
+# instruments, type_navire, nom} ; place {nom, ident, roles, x, y, orientation, largeur, hauteur, bas, pose}. Repère de
+# la cabine vue de dessus : x vers tribord, y vers l'avant, m ; orientation : direction du regard de l'officier qui
+# fait face à l'écran (rad, > 0 vers tribord) ; normale n = (sin θ, cos θ), axe horizontal de l'écran vu de face
+# r = (cos θ, −sin θ). 0.18.0 (décision 3 d'ETDEL) : pose debout (image verticale, un trait sur le plan) ou à plat sur
+# le pupitre (image horizontale : rectangle de largeur L le long de r et de profondeur H le long de n, haut de l'image
+# du côté opposé à l'officier) ; un écran de vue est toujours debout (refus du serveur sinon).
 # Python calcule, Godot affiche : la vue de chaque écran (azimut, champ) qui fait foi est calculée par le serveur et
 # revient dans le message cabines ; ce qui est calculé ici sert à dessiner le plan et à proposer une disposition (place
 # d'un écran déposé, raccord des vues), envoyée en entier au serveur par l'action disposer.
@@ -29,6 +31,7 @@ const RECENTRAGE_AVANT := deg_to_rad(5.0)
 const AZIMUT_VUE_LATERALE := deg_to_rad(15.0)
 const LONGUEUR_NOM := 40
 const OEIL_DEFAUT := {"x": 0.0, "y": 0.0, "hauteur": 1.2}
+const LIBELLES_POSE := {Protocole.POSE_DEBOUT: "Debout", Protocole.POSE_PLAT: "À plat sur le pupitre"}
 
 ## Choix du rôle d'une place (liste du configurateur) et leurs libellés.
 const CHOIX_VUE3D := "vue3d"
@@ -102,10 +105,33 @@ static func bords(place: Dictionary) -> PackedVector2Array:
 	return PackedVector2Array([c - demi, c + demi])
 
 
-## Distance du point `p` au segment de l'image d'une place (m).
-static func distance_au_segment(place: Dictionary, p: Vector2) -> float:
+## Vrai si l'écran de la place est posé à plat sur le pupitre.
+static func est_plat(place: Dictionary) -> bool:
+	return str(place.get("pose", Protocole.POSE_DEBOUT)) == Protocole.POSE_PLAT
+
+
+## Contour de l'image vue de dessus (m) : ses deux bords pour un écran debout ; pour un écran à plat, les quatre coins
+## (bord proche de l'officier à gauche puis à droite, bord éloigné à droite puis à gauche).
+static func contour(place: Dictionary) -> PackedVector2Array:
 	var b := bords(place)
-	return p.distance_to(Geometry2D.get_closest_point_to_segment(p, b[0], b[1]))
+	if not est_plat(place):
+		return b
+	var profondeur := normale(float(place.get("orientation", 0.0))) * 0.5 * float(place["hauteur"])
+	return PackedVector2Array([b[0] - profondeur, b[1] - profondeur, b[1] + profondeur, b[0] + profondeur])
+
+
+## Distance du point `p` à l'image d'une place vue de dessus (m) : au segment d'un écran debout ; 0 dans le rectangle
+## d'un écran à plat, sinon à son bord.
+static func distance_au_segment(place: Dictionary, p: Vector2) -> float:
+	var c := contour(place)
+	if c.size() == 2:
+		return p.distance_to(Geometry2D.get_closest_point_to_segment(p, c[0], c[1]))
+	if Geometry2D.is_point_in_polygon(p, c):
+		return 0.0
+	var d := INF
+	for i in c.size():
+		d = minf(d, p.distance_to(Geometry2D.get_closest_point_to_segment(p, c[i], c[(i + 1) % c.size()])))
+	return d
 
 
 ## Champ horizontal d'un écran vu de l'œil (rad ; 0 si l'œil n'est pas devant), pour l'affichage.
@@ -128,6 +154,21 @@ static func est_vue(roles: String) -> bool:
 		if Protocole.FENETRES_MONDE.has(role):
 			return true
 	return false
+
+
+## Vrai si la place peut être posée à plat : jamais un écran de vue (la vue extérieure se regarde devant soi).
+static func pose_plat_admise(roles: String) -> bool:
+	return not est_vue(roles)
+
+
+## Pose de la place : `pose` parmi Protocole.POSES_ECRAN, à plat seulement hors écran de vue. Rend vrai si elle change.
+static func regler_pose(place: Dictionary, pose: String) -> bool:
+	if not Protocole.POSES_ECRAN.has(pose) or str(place.get("pose", Protocole.POSE_DEBOUT)) == pose:
+		return false
+	if pose == Protocole.POSE_PLAT and not pose_plat_admise(str(place.get("roles", ""))):
+		return false
+	place["pose"] = pose
+	return true
 
 
 ## Vrai si les rôles d'une place donnent des ordres (écran de conduite).
@@ -296,7 +337,8 @@ static func pour_envoi(disposition: Dictionary, type_navire := "") -> Dictionary
 		places.append({"nom": str(place.get("nom", "")), "ident": str(place.get("ident", "")),
 				"roles": str(place.get("roles", "")), "x": float(place["x"]), "y": float(place["y"]),
 				"orientation": float(place.get("orientation", 0.0)), "largeur": float(place["largeur"]),
-				"hauteur": float(place["hauteur"]), "bas": float(place.get("bas", Protocole.BAS_ECRAN_DEFAUT))})
+				"hauteur": float(place["hauteur"]), "bas": float(place.get("bas", Protocole.BAS_ECRAN_DEFAUT)),
+				"pose": str(place.get("pose", Protocole.POSE_DEBOUT))})
 	var instruments := []
 	for instrument: String in Protocole.INSTRUMENTS:
 		if instrument in disposition.get("instruments", Protocole.INSTRUMENTS):
@@ -354,8 +396,8 @@ static func position_libre(disposition: Dictionary, ecran: Dictionary) -> Vector
 	return Vector2(x, oeil.y + 0.45)
 
 
-## Nouvelle place pour l'écran `ecran` en `position` : face à l'œil, taille proposée, rôles par défaut ; une vue est
-## centrée à hauteur de l'œil, un écran d'instruments posé au bord bas par défaut.
+## Nouvelle place pour l'écran `ecran` en `position` : face à l'œil, taille proposée, rôles par défaut, debout ; une
+## vue est centrée à hauteur de l'œil, un écran d'instruments posé au bord bas par défaut.
 static func nouvelle_place(disposition: Dictionary, ecran: Dictionary, position: Vector2) -> Dictionary:
 	var taille := taille_proposee(ecran)
 	var roles := roles_par_defaut(ecran)
@@ -363,7 +405,7 @@ static func nouvelle_place(disposition: Dictionary, ecran: Dictionary, position:
 	var bas := maxf(hauteur_oeil - 0.5 * taille.y, 0.0) if est_vue(roles) else Protocole.BAS_ECRAN_DEFAUT
 	return {"nom": nom_propose(disposition, roles, position), "ident": str(ecran.get("ident", "")), "roles": roles,
 			"x": position.x, "y": position.y, "orientation": orientation_vers_oeil(position, position_oeil(disposition)),
-			"largeur": taille.x, "hauteur": taille.y, "bas": bas}
+			"largeur": taille.x, "hauteur": taille.y, "bas": bas, "pose": Protocole.POSE_DEBOUT}
 
 
 ## Rang de la place dont l'image passe à moins de TOLERANCE_REMPLACEMENT de `position`, −1 sinon.

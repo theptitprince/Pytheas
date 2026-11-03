@@ -1,0 +1,5 @@
+{
+  "description": "0.18.0 : pose d'écran hors de POSES_ECRAN",
+  "trame": "{\"type\":\"configurateur\",\"action\":\"disposer\",\"cabine\":\"Cabine 1\",\"disposition\":{\"oeil\":{\"hauteur\":1.2},\"places\":[{\"roles\":\"feux\",\"x\":0.0,\"y\":0.4,\"largeur\":0.217,\"hauteur\":0.136,\"pose\":\"couchee\"}]}}",
+  "motif": "pose parmi debout, plat attendue"
+}

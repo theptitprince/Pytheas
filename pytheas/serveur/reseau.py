@@ -185,7 +185,7 @@ from pytheas.commun.protocole import (
     ACTION_DEBUT, ACTION_FIN, ACTION_MOTIF, ACTIONS_SIGNAL, CHAMP_MAX, CHAMP_MIN, DUREE_SIGNAL_MAX, FENETRES_FEUX,
     FENETRE_VUE3D, FENETRES_SIGNAUX, FENETRES_VUE, FEUX, MOTIF_SIGNAL_MAX, POSTES_VUE, SIGNAL, SON, VUE,
     CHAMPS_PILOTE, ETAT_PILOTE, FENETRES_MARQUES, FENETRES_PILOTE, MARQUES, PILOTE, lire_meteo,
-    DEPLACER, EXERCICE_PREPARATION, COMMANDE_CHOIX_PROPULSEURS, ACQUITTER, ACQUITTEMENTS_MAX, ETAT_ACQUITTEMENTS,
+    DEPLACER, EXERCICE_PREPARATION, PNJ, ROUTE, ACTION_AJOUTER, COMMANDE_CHOIX_PROPULSEURS, ACQUITTER, ACQUITTEMENTS_MAX, ETAT_ACQUITTEMENTS,
     fenetres_alarme,
     ACTION_DECLENCHER, AFFICHEUR, AIS, COMMANDE, ECLAIRAGE, FENETRES_COMMANDE, FENETRES_MONDE, FENETRES_VERITE,
     INSTRUMENTS, STATUT_AIS_MAX, TRANSITION_ECLAIRAGE_MAX,
@@ -747,6 +747,9 @@ class ServeurReseau:
                          for autre in sorted(self._sessions.values(), key=lambda s: s.numero)
                          if autre.role == ROLE_CABINE and not autre.terminee],
         }
+        routes = self.salle.routes_en_vigueur() if hasattr(self.salle, "routes_en_vigueur") else {}
+        if routes:                       # 0.18.0 : routes des PNJ pendant l'exercice en cours
+            message["routes"] = routes
         eclairage = getattr(self.exercice.monde, "eclairage", None)
         debut = getattr(self.exercice, "debut", None)
         if eclairage and int(eclairage.get("changement", 0)) and debut is not None:
@@ -912,7 +915,7 @@ class ServeurReseau:
                 return await self._ecran(session, message, id_message)
             if type_message == CONFIGURATEUR:
                 return await self._configurateur(session, message, id_message)
-            if type_message in (PREPARATION, EXERCICE, LIBERER, SCENARIO, DEPLACER):
+            if type_message in (PREPARATION, EXERCICE, LIBERER, SCENARIO, DEPLACER, PNJ, ROUTE):
                 return await self._direction(session, type_message, message, id_message)
             if type_message == BONJOUR:
                 raise ErreurProtocole(f"{BONJOUR} déjà reçu : session ouverte")
@@ -1464,6 +1467,8 @@ class ServeurReseau:
                     self.salle.liberer(lu["navire"])
                     self._montrer_en_attente()          # 0.15.2 : en pause, navire libéré publié aussitôt
                     texte, description = f"libération de « {lu['navire']} »", False
+                elif type_message in (PNJ, ROUTE):          # 0.18.0 (J10)
+                    texte, description = await self._pnj_route(type_message, lu)
                 elif type_message == DEPLACER:              # 0.15.2
                     nom = lu["navire"]
                     if self.salle.etat == EXERCICE_PREPARATION:
@@ -1501,6 +1506,36 @@ class ServeurReseau:
             self._journal(f"{session.nom} : {texte}")
             await self.diffuser_salle(description=description)
         return {"type": ACCUSE, "id": id_message}
+
+    async def _pnj_route(self, type_message: str, lu: Mapping[str, Any]) -> tuple[str, bool]:
+        """0.18.0 : PNJ ajouté ou retiré, route d'un PNJ ; en préparation, par la préparation ; en cours, en direct
+        (journalisé ; un ajout se prépare hors de la boucle asyncio). Rend (texte du journal, description à diffuser)."""
+        biblio = ([zone["nom"] for zone in self._biblio()["zones"]],
+                  {navire["modele"]: navire["titre"] for navire in self._biblio()["navires"]})
+        if self.salle.etat == EXERCICE_PREPARATION:
+            if type_message == PNJ:
+                recue = self.salle.preparation_pnj(lu["action"], lu["navire"], lu["nom"])
+                texte = (f"PNJ « {lu['navire']['nom']} » ajouté à la préparation" if lu["action"] == ACTION_AJOUTER
+                         else f"« {lu['nom']} » retiré de la préparation")
+            else:
+                recue = self.salle.preparation_route(lu["navire"], lu["route"])
+                texte = f"route de « {lu['navire']} » dans la préparation"
+            preparation = lire_preparation(recue, self.salle.preparation, *biblio)
+            await asyncio.to_thread(self.salle.preparer, preparation)
+            return texte, True
+        if type_message == ROUTE:
+            self.salle.regler_route(lu["navire"], lu["route"])
+            return f"route de « {lu['navire']} » réglée en direct", False
+        if lu["action"] == ACTION_AJOUTER:
+            self._journal(f"PNJ « {lu['navire']['nom']} » : établissement en route droite…")
+            depot, navire = await asyncio.to_thread(self.salle.preparer_pnj, lu["navire"])
+            self.salle.ajouter_pnj(depot, navire)
+            texte = f"PNJ « {depot.nom} » ajouté en direct"
+        else:
+            self.salle.retirer_pnj(lu["nom"])
+            texte = f"PNJ « {lu['nom']} » retiré en direct"
+        self._montrer_en_attente()
+        return texte, True
 
     def _montrer_en_attente(self) -> None:
         """0.15.2 : instantané complété des libérations et des déplacements en attente, publié aussitôt à tous les
@@ -1672,9 +1707,9 @@ class ServeurReseau:
         datagrammes: list[tuple[str, bytes]] = []
         for flux in self.flux_session(session):
             if flux == FLUX_ETAT:
-                datagrammes.append((flux, publication.etat()))
+                datagrammes.extend((flux, donnees) for donnees in publication.etats())
             elif flux == FLUX_MONDE:
-                datagrammes.append((flux, publication.monde()))
+                datagrammes.extend((flux, donnees) for donnees in publication.mondes())
             elif not session.navire:
                 continue
             elif flux == FLUX_INSTRUMENTS:

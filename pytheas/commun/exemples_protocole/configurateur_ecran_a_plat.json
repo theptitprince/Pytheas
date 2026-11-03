@@ -1,0 +1,72 @@
+{
+  "description": "0.18.0 : disposition avec une tablette posée à plat sur le pupitre (pose absente : debout)",
+  "trame": "{\"type\":\"configurateur\",\"id\":82,\"action\":\"disposer\",\"cabine\":\"Cabine 1\",\"disposition\":{\"oeil\":{\"x\":0.0,\"y\":0.0,\"hauteur\":1.2},\"places\":[{\"nom\":\"vue centre\",\"ident\":\"GROS-PC#1@1920x1080\",\"roles\":\"vue3d\",\"x\":0.0,\"y\":0.7,\"largeur\":0.598,\"hauteur\":0.336,\"bas\":1.03,\"pose\":\"debout\"},{\"nom\":\"conduite (PC tactile)\",\"ident\":\"PC-TACTILE#0@1920x1080\",\"roles\":\"conduite,pilote\",\"x\":0.0,\"y\":0.5,\"largeur\":0.344,\"hauteur\":0.194},{\"nom\":\"tablette\",\"ident\":\"TABLETTE#0@1280x800\",\"roles\":\"sondeur,feux,signaux\",\"x\":-0.2868,\"y\":0.4096,\"orientation\":-0.610865238198,\"largeur\":0.217,\"hauteur\":0.136,\"bas\":0.76,\"pose\":\"plat\"}],\"instruments\":[\"gps\",\"gyro\",\"loch\",\"sondeur\"],\"type_navire\":\"ferry\"}}",
+  "lu": {
+    "action": "disposer",
+    "archive": "",
+    "cabine": "Cabine 1",
+    "disposition": {
+      "instruments": [
+        "gps",
+        "gyro",
+        "loch",
+        "sondeur"
+      ],
+      "nom": "",
+      "oeil": {
+        "hauteur": 1.2,
+        "x": 0.0,
+        "y": 0.0
+      },
+      "places": [
+        {
+          "bas": 1.03,
+          "hauteur": 0.336,
+          "ident": "GROS-PC#1@1920x1080",
+          "largeur": 0.598,
+          "nom": "vue centre",
+          "orientation": 0.0,
+          "pose": "debout",
+          "roles": "vue3d",
+          "vue": null,
+          "x": 0.0,
+          "y": 0.7
+        },
+        {
+          "bas": 0.75,
+          "hauteur": 0.194,
+          "ident": "PC-TACTILE#0@1920x1080",
+          "largeur": 0.344,
+          "nom": "conduite (PC tactile)",
+          "orientation": 0.0,
+          "pose": "debout",
+          "roles": "conduite,pilote",
+          "vue": null,
+          "x": 0.0,
+          "y": 0.5
+        },
+        {
+          "bas": 0.76,
+          "hauteur": 0.136,
+          "ident": "TABLETTE#0@1280x800",
+          "largeur": 0.217,
+          "nom": "tablette",
+          "orientation": -0.610865238198,
+          "pose": "plat",
+          "roles": "sondeur,feux,signaux",
+          "vue": null,
+          "x": -0.2868,
+          "y": 0.4096
+        }
+      ],
+      "type_navire": "ferry"
+    },
+    "id": 82.0,
+    "ident": "",
+    "mode": "",
+    "nom": "",
+    "nouveau_nom": "",
+    "remplacer": false,
+    "type": "configurateur"
+  }
+}

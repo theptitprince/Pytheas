@@ -200,6 +200,7 @@
           }
         ],
         "joue": true,
+        "livree": "",
         "modele": "ferry_hiroshima",
         "nom": "propre",
         "nombre_helices": 2.0,

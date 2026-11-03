@@ -1,0 +1,5 @@
+{
+  "description": "0.18.0 : rayon et barre donnés au même point",
+  "trame": "{\"type\":\"route\",\"navire\":\"a\",\"route\":{\"points\":[{\"n\":0,\"e\":0,\"rayon\":500,\"barre\":0.2}],\"vitesse\":3.0}}",
+  "motif": "rayon ou barre, pas les deux"
+}

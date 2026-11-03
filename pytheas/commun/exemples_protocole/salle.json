@@ -5,10 +5,12 @@
     "bibliotheque": {
       "navires": [
         {
+          "livrees": [],
           "modele": "ferry_eflexer",
           "titre": "Ferry classe E-Flexer (estimé)"
         },
         {
+          "livrees": [],
           "modele": "kvlcc2",
           "titre": "kvlcc2"
         }
@@ -69,10 +71,12 @@
             "ais"
           ],
           "lat": 45.9972508,
+          "livree": "",
           "lon": -5.8928578,
           "modele": "ferry_eflexer",
           "n": -300.0,
           "nom": "eflexer",
+          "route": null,
           "titre": "Ferry classe E-Flexer (estimé)",
           "vitesse": 3.08666666667
         },
@@ -91,10 +95,12 @@
             "ais"
           ],
           "lat": 45.9972621,
+          "livree": "",
           "lon": -5.9057665,
           "modele": "ferry_hiroshima",
           "n": -300.0,
           "nom": "ferry_100m",
+          "route": null,
           "titre": "ferry_hiroshima",
           "vitesse": 0.0
         }
@@ -103,6 +109,7 @@
       "titre": "Accostage au Port de la Rade",
       "zone": "essai"
     },
+    "routes": {},
     "type": "salle"
   }
 }

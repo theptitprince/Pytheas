@@ -33,6 +33,16 @@ appliqué au début du pas suivant, journalisé et rejoué au bit près ; en pr�
 préparation où ce navire a sa nouvelle position, son cap et sa vitesse de départ (le serveur la fait appliquer comme
 un message preparation) ; exercice en cours hors pause : refusé.
 
+PNJ et routes (0.18.0, J10) : un navire sans cabine est un PNJ ; la préparation porte sa livrée (`livree` : "" par
+défaut, le nom d'une livrée du modèle, ou « hasard ») et sa route (`route`, forme canonique du protocole, plan de calcul ;
+écrite dans le scénario en WGS84 : `exercice.section_route`). En préparation, `preparation_pnj` et
+`preparation_route` rendent la préparation changée (message pnj ou route de l'instructeur, appliquée comme un message
+preparation). En cours (pause ou non) : `preparer_pnj` (PNJ cinématique : quelques millisecondes ; appelée hors de
+la boucle asyncio comme avant) puis `ajouter_pnj` déposent un PNJ à son cap et à sa vitesse (`Monde.ajouter_en_direct`,
+journalisé) ; `retirer_pnj` le retire ;
+`regler_route` dépose sa route (`Monde.regler_route`) ; `routes_en_vigueur` donne les routes de l'exercice
+(salle.routes).
+
 Un lancement par `--scenario` (essais, sous-commande serveur) construit la salle déjà en cours sur le scénario donné :
 le dossier de session copie alors ce fichier-là, comme en 0.12.0.
 
@@ -58,7 +68,7 @@ from pytheas.commun.bibliotheque import (
     dossier_scenarios_enregistres, lire_scenario, lister_scenarios, lister_scenarios_bibliotheque,
 )
 from pytheas.commun.protocole import (
-    DECIMALES_METEO, INSTRUMENTS,
+    DECIMALES_METEO, INSTRUMENTS, LIVREE_HASARD, ErreurProtocole, lire_route,
     COURANT_MAX, EXERCICE_EN_COURS, EXERCICE_PREPARATION, VENT_MAX, VISIBILITE_MAX, VISIBILITE_MIN,
     VITESSE_DEPLACEMENT_MAX, angle_0_2pi, message_reglages,
 )
@@ -131,9 +141,21 @@ def bibliotheque_salle() -> dict[str, list[dict[str, str]]]:
             chemin = sous / fichier
             if chemin.is_file():
                 liste.append({cle: sous.name, "titre": titre(chemin, "identite", "nom") or sous.name})
+                if cle == "modele":          # 0.18.0 : livrées nommées du modèle
+                    liste[-1]["livrees"] = livrees_modele(chemin)
     scenarios = [{"nom": nom, "titre": titre(chemin_scenario(nom), "identite", "nom") or nom}
                  for nom in lister_scenarios()]
     return {"zones": zones, "navires": navires, "scenarios": scenarios}
+
+
+def livrees_modele(chemin: Path) -> list[str]:
+    """0.18.0 : noms des livrées nommées d'un navire.toml ([apparence.livrees.<nom>]) ; [] s'il est illisible."""
+    try:
+        apparence = tomllib.loads(chemin.read_text(encoding="utf-8")).get("apparence", {})
+    except (OSError, ValueError):
+        return []
+    livrees = apparence.get("livrees", {}) if isinstance(apparence, dict) else {}
+    return [str(nom) for nom, table in livrees.items() if isinstance(table, dict)] if isinstance(livrees, dict) else []
 
 
 # --- Préparation ↔ scénario --------------------------------------------------------------------------------
@@ -163,6 +185,7 @@ def preparation_depuis_scenario(scenario: str | Path) -> dict[str, Any]:
     ErreurBibliotheque s'il est illisible. Les clés de départ que la préparation ne montre pas (barre, régime ou pas
     imposés…) sont gardées à part (`_gardees`) pour être réécrites si le navire n'est pas changé."""
     from pytheas.commun.zone import charger_zone
+    from pytheas.serveur.scenario.exercice import route_scenario
 
     chemin = Path(scenario)
     nom = chemin.stem if chemin.suffix == ".toml" else str(scenario)
@@ -184,6 +207,9 @@ def preparation_depuis_scenario(scenario: str | Path) -> dict[str, Any]:
             "cap": angle_0_2pi(math.radians(float(description["cap_vrai_deg"]))),
             "vitesse": float(description["vitesse_noeuds"]) * NOEUD,
             "instruments": list(description.get("instruments", INSTRUMENTS)),
+            # 0.18.0 : livrée et route (plan de calcul) d'un navire non joué.
+            "livree": str(description.get("livree", "")),
+            "route": route_scenario(description["route"], zone) if description.get("route") is not None else None,
             "_gardees": {cle: description[cle] for cle in _CLES_GARDEES if cle in description},
             "_vitesse_noeuds": float(description["vitesse_noeuds"]),
             "_cap_deg": float(description["cap_vrai_deg"]),
@@ -267,9 +293,20 @@ def lire_preparation(recue: Mapping[str, Any], precedente: Mapping[str, Any] | N
         if inconnus:
             raise ErreurPreparation(f"navire « {nom} » : instrument(s) inconnu(s) {', '.join(inconnus)} "
                                     f"({', '.join(INSTRUMENTS)})")
+        livree = str(navire.get("livree", "") or "")
+        if livree and livree != LIVREE_HASARD and livree not in livrees_modele(
+                RACINE_BIBLIOTHEQUE / "navires" / navire["modele"] / "navire.toml"):
+            raise ErreurPreparation(f"navire « {nom} » : livrée inconnue « {livree} » du modèle {navire['modele']}")
+        route = navire.get("route")
+        if route is not None:
+            if cabine:
+                raise ErreurPreparation(f"navire « {nom} » : une route seulement pour un navire sans cabine (PNJ)")
+            controler_route(route, zone, nom)
         nouveau = {"nom": nom, "modele": navire["modele"], "titre": modeles[navire["modele"]], "cabine": cabine,
                    "lat": lat, "lon": lon, "n": n, "e": e, "cap": angle_0_2pi(float(navire["cap"])),
-                   "vitesse": vitesse, "instruments": instruments}
+                   "vitesse": vitesse, "instruments": instruments,
+                   # 0.18.0 : livrée et route (PNJ).
+                   "livree": livree, "route": None if route is None else dict(route)}
         ancien = anciens.get(nom)
         if ancien is not None and ancien["modele"] == nouveau["modele"] and ancien["vitesse"] == vitesse:
             nouveau["_gardees"] = dict(ancien.get("_gardees", {}))
@@ -280,6 +317,19 @@ def lire_preparation(recue: Mapping[str, Any], precedente: Mapping[str, Any] | N
                               "visibilite": float(reglages["visibilite"]), **_meteo_preparation(reglages)},
             "navires": navires, "_graine": (precedente or {}).get("_graine", GRAINE_DEFAUT),
             "_description": (precedente or {}).get("_description", "")}
+
+
+def controler_route(route: Mapping[str, Any], zone: Any, nom: str) -> None:
+    """0.18.0 : route d'un PNJ (forme canonique) dont les points sont dans l'emprise de la zone et les vitesses de 0 à
+    30 nœuds ; ErreurPreparation sinon (un point sur un banc ou à terre est admis : le PNJ s'y échouerait, comme un
+    vrai navire mal conduit)."""
+    vitesses = [float(route["vitesse"])] + [float(p["vitesse"]) for p in route["points"] if p["vitesse"] is not None]
+    if any(not 0.0 <= vitesse <= VITESSE_DEPLACEMENT_MAX for vitesse in vitesses):
+        raise ErreurPreparation(f"navire « {nom} » : vitesses de route de 0 à 30 nœuds attendues")
+    for indice, point in enumerate(route["points"], start=1):
+        if not zone.dans_emprise(float(point["n"]), float(point["e"])):
+            raise ErreurPreparation(f"navire « {nom} » : point tournant n° {indice} hors de l'emprise de la zone "
+                                    f"(n = {point['n']:.0f} m, e = {point['e']:.0f} m)")
 
 
 def _degres(angle: float) -> float:
@@ -321,6 +371,10 @@ def scenario_toml(preparation: Mapping[str, Any]) -> dict[str, Any]:
         if not any(cle in gardees for cle in ("regime_tr_min", "regimes_tr_min", "pas")):
             entree["regime"] = REGIME_AUTOPROPULSION
         entree.update(gardees)
+        if navire.get("livree"):                      # 0.18.0 : livrée et route d'un PNJ
+            entree["livree"] = str(navire["livree"])
+        if navire.get("route") is not None and not navire["cabine"]:
+            entree["route"] = section_route(navire["route"], zone_plan(preparation["zone"]))
         navires.append(entree)
     identite = {"nom": preparation["titre"] or preparation["nom"], "format": 1}
     if preparation.get("_description"):
@@ -329,6 +383,24 @@ def scenario_toml(preparation: Mapping[str, Any]) -> dict[str, Any]:
             "simulation": {"zone": preparation["zone"], "graine": int(preparation.get("_graine", GRAINE_DEFAUT)),
                            "acceleration": 1.0, "pause": False, "debut": preparation["debut"]},
             "environnement": environnement, "navires": navires}
+
+
+def zone_plan(nom: str) -> Any:
+    """0.18.0 : zone de la bibliothèque (plan de calcul des routes écrites en WGS84), gardée en mémoire."""
+    from pytheas.commun.zone import charger_zone
+
+    if nom not in _ZONES:
+        _ZONES[nom] = charger_zone(nom)
+    return _ZONES[nom]
+
+
+_ZONES: dict[str, Any] = {}
+
+
+def section_route(route: Mapping[str, Any], zone: Any) -> dict[str, Any]:
+    from pytheas.serveur.scenario.exercice import section_route as section
+
+    return section(route, zone)
 
 
 def ecrire_scenario(preparation: Mapping[str, Any], chemin: Path, entete: str = "") -> None:
@@ -608,6 +680,136 @@ class Salle:
                 return preparation
         raise ErreurPreparation(f"navire inconnu : « {nom} »")
 
+    # --- 0.18.0 (J10) : PNJ et routes ------------------------------------------------------------------
+    def preparation_pnj(self, action: str, navire: Mapping[str, Any] | None, nom: str | None) -> dict[str, Any]:
+        """En préparation : préparation publiée (forme du message preparation) où le PNJ `navire` est ajouté (sans
+        cabine, position n, e) ou le navire `nom` retiré ; à vérifier par `lire_preparation`."""
+        if self.etat != EXERCICE_PREPARATION:
+            raise RuntimeError("exercice en cours : PNJ par la préparation impossible")
+        preparation = preparation_publiee(self.preparation)
+        if action == "ajouter":
+            assert navire is not None
+            if any(autre["nom"] == navire["nom"] for autre in preparation["navires"]):
+                raise ErreurPreparation(f"navire « {navire['nom']} » déjà dans la préparation")
+            preparation["navires"].append({
+                "nom": navire["nom"], "modele": navire["modele"], "titre": navire.get("titre") or navire["modele"],
+                "cabine": "", "lat": None, "lon": None, "n": float(navire["n"]), "e": float(navire["e"]),
+                "cap": float(navire["cap"]), "vitesse": float(navire["vitesse"]), "instruments": list(INSTRUMENTS),
+                "livree": str(navire.get("livree", "")), "route": navire.get("route")})
+            return preparation
+        avant = len(preparation["navires"])
+        preparation["navires"] = [autre for autre in preparation["navires"] if autre["nom"] != nom]
+        if len(preparation["navires"]) == avant:
+            raise ErreurPreparation(f"navire inconnu : « {nom} »")
+        return preparation
+
+    def preparation_route(self, nom: str, route: Mapping[str, Any] | None) -> dict[str, Any]:
+        """En préparation : préparation publiée où le navire `nom` a la route `route` (None : sans route)."""
+        if self.etat != EXERCICE_PREPARATION:
+            raise RuntimeError("exercice en cours : route par la préparation impossible")
+        preparation = preparation_publiee(self.preparation)
+        for navire in preparation["navires"]:
+            if navire["nom"] == nom:
+                if route is not None and navire["cabine"]:
+                    raise ErreurPreparation(f"navire « {nom} » : une route seulement pour un navire sans cabine "
+                                            f"(attribué à « {navire['cabine']} »)")
+                navire["route"] = None if route is None else dict(route)
+                return preparation
+        raise ErreurPreparation(f"navire inconnu : « {nom} »")
+
+    def _controler_pnj_direct(self) -> Any:
+        if self.etat != EXERCICE_EN_COURS:
+            raise ErreurPreparation("aucun exercice en cours")
+        return self.exercice
+
+    def preparer_pnj(self, navire: Mapping[str, Any]) -> tuple[Any, Any]:
+        """En cours : PNJ préparé pour un ajout en direct (`exercice.preparer_pnj`, PNJ cinématique : quelques
+        millisecondes) ; ErreurPreparation (motif pour l'instructeur) pour un nom pris, un modèle inconnu, une
+        livrée inconnue, une route hors de l'emprise, une position hors de l'emprise, à terre ou échouée."""
+        from pytheas.commun.bibliotheque import ErreurBibliotheque
+        from pytheas.serveur.scenario.exercice import preparer_pnj
+
+        exercice = self._controler_pnj_direct()
+        nom = str(navire["nom"])
+        if not MOTIF_NOM_NAVIRE.fullmatch(nom):
+            raise ErreurPreparation(f"nom de navire « {nom} » : de 1 à {LONGUEUR_NOM_MAX} lettres sans accent, "
+                                    "chiffres, _ ou - attendus")
+        if nom in exercice.monde.modeles or nom in exercice.navires:
+            raise ErreurPreparation(f"navire « {nom} » déjà présent")
+        if navire["modele"] not in {element["modele"] for element in bibliotheque_salle()["navires"]}:
+            raise ErreurPreparation(f"navire « {nom} » : modèle inconnu « {navire['modele']} »")
+        livree = str(navire.get("livree", "") or "")
+        if livree and livree != LIVREE_HASARD and livree not in livrees_modele(
+                RACINE_BIBLIOTHEQUE / "navires" / navire["modele"] / "navire.toml"):
+            raise ErreurPreparation(f"navire « {nom} » : livrée inconnue « {livree} » du modèle {navire['modele']}")
+        if not 0.0 <= float(navire["vitesse"]) <= VITESSE_DEPLACEMENT_MAX:
+            raise ErreurPreparation(f"navire « {nom} » : vitesse de 0 à 30 nœuds attendue")
+        if navire.get("route") is not None:
+            controler_route(navire["route"], exercice.zone, nom)
+        if not exercice.zone.dans_emprise(float(navire["n"]), float(navire["e"])):
+            raise ErreurPreparation(f"navire « {nom} » hors de l'emprise de la zone")
+        try:
+            return preparer_pnj(exercice, navire)
+        except ErreurBibliotheque as panne:
+            raise ErreurPreparation(str(panne)) from panne
+
+    def ajouter_pnj(self, depot: Any, navire_exercice: Any) -> None:
+        """En cours : PNJ préparé ajouté au début du pas suivant (journalisé) ; publié dès qu'il est au monde."""
+        exercice = self._controler_pnj_direct()
+        exercice.monde.ajouter_en_direct(depot)
+        exercice.navires[depot.nom] = navire_exercice
+        self.journal(f"PNJ « {depot.nom} » ({navire_exercice.modele_bibliotheque}) ajouté par l'instructeur"
+                     + (f", livrée « {navire_exercice.livree} »" if navire_exercice.livree else ""))
+
+    def retirer_pnj(self, nom: str) -> None:
+        """En cours : navire sans cabine retiré au début du pas suivant (journalisé) ; ErreurPreparation sinon."""
+        exercice = self._controler_pnj_direct()
+        navire = exercice.navires.get(nom)
+        if navire is None or nom not in exercice.monde.modeles:
+            raise ErreurPreparation(f"navire inconnu : « {nom} »")
+        if navire.joue:
+            raise ErreurPreparation(f"navire « {nom} » attribué à une cabine : seul un PNJ se retire en direct")
+        exercice.monde.retirer_en_direct(nom)
+        del exercice.navires[nom]
+        self.journal(f"PNJ « {nom} » retiré par l'instructeur")
+
+    def regler_route(self, nom: str, route: Mapping[str, Any] | None) -> None:
+        """En cours : route du PNJ `nom` (None : sans route, il garde cap et vitesse) au début du pas suivant
+        (journalisée) ; ErreurPreparation sinon."""
+        exercice = self._controler_pnj_direct()
+        navire = exercice.navires.get(nom)
+        if navire is None or nom not in exercice.monde.modeles:
+            raise ErreurPreparation(f"navire inconnu : « {nom} »")
+        if navire.joue:
+            raise ErreurPreparation(f"navire « {nom} » attribué à une cabine : une route seulement pour un PNJ")
+        if route is not None:
+            controler_route(route, exercice.zone, nom)
+        try:
+            exercice.monde.regler_route(nom, route)
+        except (KeyError, ValueError) as panne:
+            raise ErreurPreparation(f"route de « {nom} » refusée ({panne})") from panne
+        self.journal(f"route de « {nom} » réglée par l'instructeur : "
+                     + ("sans route" if route is None else f"{len(route['points'])} point(s), fin {route['fin']}"))
+
+    def routes_en_vigueur(self) -> dict[str, Any]:
+        """Routes de l'exercice en cours (salle.routes : nom → route, les dépôts en attente compris) ; {} en
+        préparation."""
+        if self.etat != EXERCICE_EN_COURS or self.exercice is None:
+            return {}
+        monde = self.exercice.monde
+        routes = {}
+        for nom, etat in list(monde.etats.items()):
+            suivi = etat.discrets.get("route")
+            if suivi is not None:
+                routes[nom] = suivi["route"]
+        with monde._verrou_environnement:
+            for nom, route in monde._routes_en_attente:
+                if route is None:
+                    routes.pop(nom, None)
+                else:
+                    routes[nom] = route
+        return routes
+
     def liberer(self, nom: str) -> None:
         """Navire figé libéré au début du pas suivant (journalisé) ; ErreurPreparation sinon."""
         if self.etat != EXERCICE_EN_COURS:
@@ -674,7 +876,10 @@ def preparation_depuis_exercice(exercice: Any) -> dict[str, Any]:
                         "titre": navire.donnees["identite"]["nom"], "cabine": cabine, "lat": lat, "lon": lon,
                         "n": n, "e": e, "cap": angle_0_2pi(psi_g + math.radians(float(plan.convergence(lat, lon)))),
                         "vitesse": float(math.hypot(etat.nu[0], etat.nu[1])),
-                        "instruments": list(getattr(navire, "instruments", INSTRUMENTS))})
+                        "instruments": list(getattr(navire, "instruments", INSTRUMENTS)),
+                        "livree": str(getattr(navire, "livree", "")),
+                        "route": None if navire.joue or "route" not in etat.discrets
+                        else etat.discrets["route"]["route"]})
     reglages = exercice.monde.reglages_environnement
     return {"nom": exercice.nom, "titre": exercice.titre, "zone": exercice.zone.nom,
             "debut": exercice.debut.isoformat().replace("+00:00", "Z"), "environnement": message_reglages(reglages),

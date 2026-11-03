@@ -4,6 +4,7 @@
 bibliotheque/zones/*/paquet/
 donnees/
 enregistrements/
+modeles_tiers/
 
 # --- Configuration propre à chaque poste ---
 config_locale.toml

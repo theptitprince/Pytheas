@@ -1,0 +1,5 @@
+{
+  "description": "0.18.0 : message route sans le champ route (null permis, absence non)",
+  "trame": "{\"type\":\"route\",\"navire\":\"a\"}",
+  "motif": "route"
+}

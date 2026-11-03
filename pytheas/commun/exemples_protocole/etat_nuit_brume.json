@@ -25,6 +25,8 @@
     "exercice": 0.0,
     "heure": 1800.0,
     "navires": [],
+    "partie": 0.0,
+    "parties": 1.0,
     "pas": 90000.0,
     "pause": false,
     "retard": 0.0,

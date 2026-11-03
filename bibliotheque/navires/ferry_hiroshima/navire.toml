@@ -562,3 +562,82 @@ couleur_cheminee = "#1c9bb0"
 couleur_cheminee_bande = "#16264a"
 couleur_cheminee_haut = "#141414"
 salissure = 0.5
+
+# Livrées nommées (0.18.0, « feuilles de style ») : navires non joués du même modèle habillés autrement (choix de
+# l'instructeur ou tirage du serveur). Chaque table ne porte que les clés qui diffèrent de [apparence] (une table qui ne
+# veut ni bande ni filet le dit par bande_epaisseur = 0, liseret = 0) ; toutes sont INVENTÉES, à l'inspiration générale
+# des compagnies de ferries côtiers et de traversiers, sans copier la livrée ni la marque d'une compagnie réelle (aucun
+# nom, aucun logo). Clés : phileas/navires3d/livree.gd.
+
+[apparence.livrees.blanc_bleu]
+# Coque toute blanche, large bande bleue au milieu du franc-bord et filet bleu au-dessus de l'antisalissure, bandeau
+# bleu au niveau de la timonerie (yeux à 14,8 m : bandeau de 13,6 à 16,2 m), toits gris, cheminées blanches à bande
+# bleue (rappel général des traversiers de la Manche et de l'Atlantique).
+couleur_coque = "#f2f1ec"
+limite_coque_ar = 3.0
+limite_coque_av = 3.8
+couleur_bande = "#1f4f9c"
+bande_epaisseur = 0.8
+couleur_liseret = "#1f4f9c"
+liseret = 0.25
+couleur_bandeau = "#1f4f9c"
+bandeau_bas = 13.6
+bandeau_haut = 16.2
+couleur_toit = "#8a9096"
+couleur_cheminee = "#f2f1ec"
+couleur_cheminee_bande = "#1f4f9c"
+
+[apparence.livrees.rouge_ile]
+# Coque rouge sur carène gris foncé, filet blanc, haut blanc, cheminées rouges à bande blanche (rappel général des
+# bacs et ferries insulaires du Nord).
+couleur_coque = "#a3262a"
+couleur_carene = "#303234"
+limite_coque_ar = 4.4
+limite_coque_av = 5.4
+bande_epaisseur = 0.0
+liseret = 0.2
+couleur_toit = "#7c8187"
+couleur_cheminee = "#a3262a"
+couleur_cheminee_bande = "#f2f1ec"
+
+[apparence.livrees.noir_rouge]
+# Coque noire jusqu'au pont garage, haut blanc, carène rouge, pont vert, cheminées rouges à haut noir (rappel général
+# des ferries des îles britanniques à l'ancienne).
+couleur_coque = "#151617"
+limite_coque_ar = 4.2
+limite_coque_av = 5.2
+bande_epaisseur = 0.0
+liseret = 0.0
+couleur_pont = "#4f6a56"
+couleur_toit = "#4f6a56"
+couleur_cheminee = "#c0392b"
+couleur_cheminee_bande = "#c0392b"
+
+[apparence.livrees.vert_cotier]
+# Coque vert bouteille, haut blanc cassé, bande jaune, bandeau vert au niveau de la timonerie, toits verts, cheminées
+# vertes à bande jaune (rappel général des compagnies côtières à capitaux régionaux).
+couleur_coque = "#1d4a35"
+couleur_haut_coque = "#efeee6"
+couleur_bande = "#e0b12a"
+bande_epaisseur = 0.4
+liseret = 0.0
+couleur_superstructure = "#efeee6"
+couleur_bandeau = "#1d4a35"
+bandeau_bas = 13.6
+bandeau_haut = 16.2
+couleur_toit = "#2f6b4c"
+couleur_cheminee = "#1d4a35"
+couleur_cheminee_bande = "#e0b12a"
+
+[apparence.livrees.gris_fret]
+# Coque gris clair sur carène gris foncé, bande orange, toits gris, cheminées grises à bande orange (rappel général
+# des rouliers de fret à passagers limités).
+couleur_coque = "#50585d"
+couleur_carene = "#35383a"
+couleur_bande = "#e06a1f"
+bande_epaisseur = 0.45
+liseret = 0.0
+couleur_superstructure = "#e8e8e3"
+couleur_toit = "#80878c"
+couleur_cheminee = "#c9cdcf"
+couleur_cheminee_bande = "#e06a1f"

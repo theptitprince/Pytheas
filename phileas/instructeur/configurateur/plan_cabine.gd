@@ -1,6 +1,9 @@
 # ETDEL © 2026 — plan d'une cabine vu de dessus (configurateur du poste instructeur, J9b) : œil de l'officier, écrans
 # à leur place, arc vu de l'œil de chaque écran de vue ; gestes à la souris
 #
+# Écran debout : un trait (son image vue par la tranche). Écran à plat sur le pupitre (0.18.0) : sa surface vue de
+# dessus, rectangle teinté et cerné (largeur × profondeur de l'image) ; sa poignée part du bord éloigné de l'officier.
+#
 # Gestes : glisser un écran le déplace ; glisser sa poignée (rond derrière l'écran) ou la molette sur l'écran
 # l'oriente (1° par cran, 5° avec Maj) ; glisser l'œil le déplace ; un clic sur un écran le choisit (place_cliquee :
 # le configurateur fait clignoter son numéro sur le vrai écran) ; un écran de la liste des non attribués déposé sur le
@@ -28,6 +31,8 @@ const RAYON_OEIL := 9.0             # px
 const CRAN_MOLETTE := 1.0           # degrés par cran de molette (5 avec Maj)
 const DELAI_MOLETTE := 0.5          # s sans cran avant d'envoyer l'orientation réglée à la molette
 const EPAISSEUR_ECRAN := 5.0        # px
+const EPAISSEUR_CONTOUR_PLAT := 2.0 # px : contour d'un écran à plat
+const OPACITE_PLAT := 0.24          # teinte de la surface d'un écran à plat présent (0.10 absent ou libre)
 const TAILLE_NUMERO := 20
 const TAILLE_NOM := 13
 
@@ -92,8 +97,8 @@ func _cadrer() -> void:
 	var oeil := Modele.position_oeil(disposition)
 	var boite := Rect2(oeil + Vector2(-ETENDUE_MIN, -0.4 * ETENDUE_MIN), Vector2(2.0, 1.4) * ETENDUE_MIN)
 	for place: Dictionary in disposition.get("places", []):
-		var b := Modele.bords(place)
-		boite = boite.expand(b[0]).expand(b[1])
+		for coin in Modele.contour(place):
+			boite = boite.expand(coin)
 	boite = boite.grow(MARGE)
 	_echelle = minf(size.x / boite.size.x, size.y / boite.size.y)
 	_centre_m = boite.get_center()
@@ -110,7 +115,8 @@ func vers_m(px: Vector2) -> Vector2:
 
 func _poignee_px(place: Dictionary) -> Vector2:
 	var n := Modele.normale(float(place.get("orientation", 0.0)))
-	return vers_px(Modele.centre(place)) + Vector2(n.x, -n.y) * DECALAGE_POIGNEE
+	var depart := 0.5 * float(place["hauteur"]) * _echelle if Modele.est_plat(place) else 0.0
+	return vers_px(Modele.centre(place)) + Vector2(n.x, -n.y) * (depart + DECALAGE_POIGNEE)
 
 
 ## Rang de l'écran sous le point (px), −1 sinon.
@@ -119,12 +125,25 @@ func place_au_point(px: Vector2) -> int:
 	var meilleur := -1
 	var ecart := PRISE_ECRAN
 	for rang in places.size():
-		var b := Modele.bords(places[rang])
-		var d := px.distance_to(Geometry2D.get_closest_point_to_segment(px, vers_px(b[0]), vers_px(b[1])))
+		var d := _distance_px(places[rang], px)
 		if d <= ecart:
 			meilleur = rang
 			ecart = d
 	return meilleur
+
+
+## Distance (px) du point à l'image d'une place : à son trait (debout), 0 dans sa surface (à plat).
+func _distance_px(place: Dictionary, px: Vector2) -> float:
+	var coins := PackedVector2Array()
+	for coin in Modele.contour(place):
+		coins.append(vers_px(coin))
+	if coins.size() > 2 and Geometry2D.is_point_in_polygon(px, coins):
+		return 0.0
+	var d := INF
+	var cotes := 1 if coins.size() == 2 else coins.size()
+	for i in cotes:
+		d = minf(d, px.distance_to(Geometry2D.get_closest_point_to_segment(px, coins[i], coins[(i + 1) % coins.size()])))
+	return d
 
 
 func _poignee_au_point(px: Vector2) -> int:
@@ -313,19 +332,25 @@ func _dessiner_place(place: Dictionary, rang: int) -> void:
 	var present := _present(place)
 	var couleur: Color = (COULEUR_VUE if vue else COULEUR_INSTRUMENTS) if present else \
 			(COULEUR_LIBRE if ident.is_empty() else COULEUR_ABSENT)
-	var b := Modele.bords(place)
-	var a := vers_px(b[0])
-	var z := vers_px(b[1])
-	if rang == choisi:
-		draw_line(a, z, Habillage.TEXTE_FORT, EPAISSEUR_ECRAN + 5.0, true)
-	if ident.is_empty():
-		draw_dashed_line(a, z, couleur, EPAISSEUR_ECRAN, 6.0, true, true)
+	var plat := Modele.est_plat(place)
+	if plat:
+		_dessiner_surface(place, couleur, present, ident.is_empty(), rang == choisi)
 	else:
-		draw_line(a, z, couleur, EPAISSEUR_ECRAN, true)
-	# Dos de l'écran et poignée d'orientation.
+		var b := Modele.bords(place)
+		var a := vers_px(b[0])
+		var z := vers_px(b[1])
+		if rang == choisi:
+			draw_line(a, z, Habillage.TEXTE_FORT, EPAISSEUR_ECRAN + 5.0, true)
+		if ident.is_empty():
+			draw_dashed_line(a, z, couleur, EPAISSEUR_ECRAN, 6.0, true, true)
+		else:
+			draw_line(a, z, couleur, EPAISSEUR_ECRAN, true)
+	# Dos de l'écran (bord éloigné d'un écran à plat) et poignée d'orientation.
 	var c := vers_px(Modele.centre(place))
 	var poignee := _poignee_px(place)
-	draw_line(c, poignee, couleur, 1.5, true)
+	var dos := c.lerp(poignee, 0.5 * float(place["hauteur"]) * _echelle / (0.5 * float(place["hauteur"]) * _echelle
+			+ DECALAGE_POIGNEE)) if plat else c
+	draw_line(dos, poignee, couleur, 1.5, true)
 	draw_circle(poignee, RAYON_POIGNEE, Habillage.FOND)
 	draw_arc(poignee, RAYON_POIGNEE, 0.0, TAU, 20, couleur, 1.5, true)
 	# Grand numéro et nom : derrière un écran de vue (au-delà de sa poignée), du côté de l'œil pour un écran
@@ -343,6 +368,8 @@ func _dessiner_place(place: Dictionary, rang: int) -> void:
 	var boite := Vector2(maxf(largeur_numero, largeur_nom) + 8.0, TAILLE_NUMERO + TAILLE_NOM + 8.0)
 	var sens := Vector2(n.x, -n.y) * (1.0 if vue else -1.0)
 	var ecart := (DECALAGE_POIGNEE + RAYON_POIGNEE + 3.0) if vue else 8.0
+	if plat:
+		ecart += 0.5 * float(place["hauteur"]) * _echelle         # au-delà du bord proche de l'officier
 	var milieu := c + sens * (ecart + absf(sens.x) * boite.x * 0.5 + absf(sens.y) * boite.y * 0.5)
 	draw_rect(Rect2(milieu - boite * 0.5, boite), Habillage.FOND_ETIQUETTE)
 	var couleur_texte := Habillage.TEXTE_FORT if present else Habillage.TEXTE_ATTENUE
@@ -351,6 +378,26 @@ func _dessiner_place(place: Dictionary, rang: int) -> void:
 			TAILLE_NUMERO, couleur if present else couleur_texte)
 	draw_string(police, Vector2(milieu.x - largeur_nom * 0.5, ligne + TAILLE_NOM + 3.0), nom, HORIZONTAL_ALIGNMENT_LEFT,
 			-1.0, TAILLE_NOM, couleur_texte)
+
+
+## Écran à plat : sa surface vue de dessus (teinte légère, contour ; tirets pour une place libre ; liseré clair
+## autour de la place choisie).
+func _dessiner_surface(place: Dictionary, couleur: Color, present: bool, libre: bool, choisie: bool) -> void:
+	var coins := PackedVector2Array()
+	for coin in Modele.contour(place):
+		coins.append(vers_px(coin))
+	var ferme := coins.duplicate()
+	ferme.append(coins[0])
+	if choisie:
+		draw_polyline(ferme, Habillage.TEXTE_FORT, EPAISSEUR_CONTOUR_PLAT + 4.0, true)
+	var teinte := couleur
+	teinte.a = OPACITE_PLAT if present else 0.10
+	draw_colored_polygon(coins, teinte)
+	if libre:
+		for i in coins.size():
+			draw_dashed_line(coins[i], coins[(i + 1) % coins.size()], couleur, EPAISSEUR_CONTOUR_PLAT, 6.0, true, true)
+	else:
+		draw_polyline(ferme, couleur, EPAISSEUR_CONTOUR_PLAT, true)
 
 
 func _dessiner_oeil(oeil: Vector2) -> void:

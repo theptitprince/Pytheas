@@ -29,6 +29,7 @@
               "largeur": 0.598,
               "nom": "vue centre",
               "orientation": 0.0,
+              "pose": "debout",
               "roles": "vue3d",
               "vue": {
                 "azimut": 0.0,

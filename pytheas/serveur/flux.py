@@ -33,7 +33,7 @@ from pytheas.commun.nmea import (
     PERIODE_AIS_STATIQUE, SOURCE_AIS, Emetteur450, charge_ais_5, charge_ais_position, datagramme_brut,
     mmsi_fictif, periode_ais_classe_a, phrases_a_emettre, phrases_ais,
 )
-from pytheas.commun.protocole import INSTRUMENT_AIS, INSTRUMENTS, encoder_datagramme
+from pytheas.commun.protocole import INSTRUMENT_AIS, INSTRUMENTS, decouper_datagrammes, encoder_datagramme
 from pytheas.serveur.capteurs import mesurer
 from pytheas.serveur.publication import (
     Instantane, message_etat, message_instruments, message_monde, navires_publies, verite_capteurs,
@@ -149,8 +149,8 @@ class Publication:
         self.eclairage = dict(getattr(monde, "eclairage", {}) or {})
         self._reglages = dict(getattr(monde, "reglages_cabines", {}) or {})
         self._navires: dict[str, dict[str, Any]] | None = None
-        self._etat: bytes | None = None
-        self._monde: bytes | None = None
+        self._etat: list[bytes] | None = None
+        self._monde: list[bytes] | None = None
         self._instruments: dict[str, bytes | None] = {}
         self._mesures: dict[str, dict[str, Any] | None] = {}
         self._nmea: dict[str, list[tuple[str, str]]] = {}
@@ -164,15 +164,25 @@ class Publication:
 
     # --- JSON ------------------------------------------------------------------------------------------------
     def etat(self) -> bytes:
+        """Datagramme etat (le premier s'il est découpé : `etats`)."""
+        return self.etats()[0]
+
+    def etats(self) -> list[bytes]:
+        """0.18.0 : datagrammes etat (découpés au-delà de TAILLE_MAX_DATAGRAMME, `protocole.decouper_datagrammes`)."""
         if self._etat is None:
-            self._etat = encoder_datagramme(message_etat(
+            self._etat = decouper_datagrammes(message_etat(
                 self.exercice, self.instantane, self.pause, self.acceleration, self.retard, self.numero_exercice,
                 self.declenche, self.eclairage, self.navires))
         return self._etat
 
     def monde(self) -> bytes:
+        """Datagramme monde (le premier s'il est découpé : `mondes`)."""
+        return self.mondes()[0]
+
+    def mondes(self) -> list[bytes]:
+        """0.18.0 : datagrammes monde (découpés au-delà de TAILLE_MAX_DATAGRAMME)."""
         if self._monde is None:
-            self._monde = encoder_datagramme(message_monde(
+            self._monde = decouper_datagrammes(message_monde(
                 self.exercice, self.instantane, self.pause, self.numero_exercice, self.declenche, self.eclairage,
                 self.navires))
         return self._monde
@@ -301,6 +311,10 @@ def _charge_statique(navire: Any, nom: str) -> tuple[str, int]:
     nom_ais = str(apparence.get("nom") or donnees.get("identite", {}).get("nom", nom)).upper()
     genre = str(donnees.get("identite", {}).get("type", "") or donnees.get("identite", {}).get("nom", "")).lower()
     type_ais = next((code for mot, code in TYPES_AIS if mot in genre), TYPE_AIS_DEFAUT)
+    # 0.18.0 : type AIS donné par navire.toml ([ais] type_navire, ITU-R M.1371-5 tableau 53 : 30, navire en pêche).
+    declare = (donnees.get("ais") or {}).get("type_navire") if isinstance(donnees.get("ais"), dict) else None
+    if isinstance(declare, int) and not isinstance(declare, bool) and 0 <= declare <= 99:
+        type_ais = declare
     indicatif = ("F" + str(mmsi_fictif(nom))[-6:])[:7]
     return charge_ais_5(mmsi_fictif(nom), nom_ais[:20], indicatif, type_ais, lpp / 2.0, lpp / 2.0, largeur / 2.0,
                         largeur / 2.0, float(dimensions.get("d", 0.0)), "")

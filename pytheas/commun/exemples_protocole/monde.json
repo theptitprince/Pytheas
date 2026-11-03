@@ -38,11 +38,13 @@
           0.5,
           0.5
         ],
+        "pilonnement": 0.0,
         "r": 0.001126,
         "regimes": [
           2.0,
           2.0
         ],
+        "tangage": 0.0,
         "u": 4.038,
         "v": -0.078,
         "vitesse_surface": 4.038
@@ -58,15 +60,19 @@
         "nom": "pnj",
         "p": 0.0,
         "pas": [],
+        "pilonnement": 0.0,
         "r": 0.0,
         "regimes": [
           0.0
         ],
+        "tangage": 0.0,
         "u": 0.0,
         "v": 0.0,
         "vitesse_surface": 0.0
       }
     ],
+    "partie": 0.0,
+    "parties": 1.0,
     "pas": 1500.0,
     "pause": false,
     "soleil": {

@@ -4,7 +4,10 @@
 # œil à 1,20 m (assis) ; distances 0,45 à 0,8 m : ESTIME, à mesurer dans la cabine.
 # Repère de la cabine vue de dessus : x vers tribord, y vers l'avant, m ; hauteurs au-dessus du plancher ;
 # orientation_deg : direction du regard vers l'écran, relative à l'avant, > 0 vers tribord ;
-# ident : écran de la place (nom du PC, numéro d'écran de Windows, résolution) ; "" : place libre.
+# ident : écran de la place (nom du PC, numéro d'écran de Windows, résolution) ; "" : place libre ;
+# pose : "debout" (défaut) ou "plat" (posé sur le pupitre : hauteur = profondeur de l'image, bas = hauteur du plan) ;
+# la tablette Android est posée à plat sur le pupitre (0.18.0), son image à 0,76 m du plancher (ESTIME : plateau
+# de bureau à 0,75 m, tablette de 1 cm).
 [configuration]
 nom = "exemple_materiel_etdel"
 cabine = ""
@@ -78,7 +81,8 @@ y = 0.4096
 orientation_deg = -35.0
 largeur = 0.217
 hauteur = 0.136
-bas = 0.78
+bas = 0.76
+pose = "plat"
 
 [[places]]
 nom = "téléphone 1"

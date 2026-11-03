@@ -1,0 +1,155 @@
+# ETDEL © 2026 — scénario d'essai des PNJ (J10) : E-Flexer joué et quatre PNJ à trajectoires en eau profonde (zone d'essai)
+# Format : pytheas/commun/bibliotheque.py (scenario.toml, version 1). Positions WGS84 en degrés décimaux.
+# Situation de départ seulement (pas de mission) : trois navires sans cabine suivent leur route (points tournants,
+# vitesses, chronologie) par le pilote de route du serveur ; l'instructeur peut les modifier, en ajouter ou en retirer
+# en direct. Fond de 100 m partout (h/T ≥ 4,8 pour le KVLCC2).
+
+[identite]
+nom = "PNJ en eau libre — E-Flexer et quatre navires à trajectoires"
+format = 1
+description = "E-Flexer (Cabine 1) au 000 à 8 nœuds, par 100 m d'eau ; un ferry de 100 m qui croise d'ouest en est devant lui puis remonte au nord-est ; un VLCC qui descend au sud et lui coupe la route avant de virer à l'ouest (départ différé de 60 s, attente de 2 min au deuxième point) ; un E-Flexer PNJ qui boucle un rectangle à 16 nœuds ; un chalutier de 16 m en pêche qui tourne lentement sur l'avant tribord. Livrées tirées au hasard (sauf le ferry)."
+
+[simulation]
+zone = "essai"
+graine = 20261031
+acceleration = 1.0
+pause = false
+debut = "2026-10-31T13:00:00Z"
+
+[environnement]
+vent_noeuds = 0.0
+vent_direction_deg = 0.0
+courant_noeuds = 0.0
+courant_direction_deg = 0.0
+
+[[navires]]
+nom = "eflexer"
+modele = "ferry_eflexer"
+joue = true
+cabine = "Cabine 1"
+# n = −8 000 m, e = −5 000 m ; cap vrai 000 (grille 000 + convergence −0,046°).
+lat = 45.9280074
+lon = -6.0644631
+cap_vrai_deg = 359.95
+vitesse_noeuds = 8.0
+regime = "autopropulsion"
+
+[[navires]]
+nom = "ferry_rouge"
+modele = "ferry_hiroshima"
+joue = false
+livree = "rouge_ile"
+# n = −5 500 m, e = −9 000 m, au 090 à 12 nœuds.
+lat = 45.9504587
+lon = -6.1160805
+cap_vrai_deg = 89.92
+vitesse_noeuds = 12.0
+regime = "autopropulsion"
+
+[navires.route]
+vitesse_noeuds = 12.0
+fin = "stopper"
+
+[[navires.route.points]]
+lat = 45.9505102
+lon = -6.0412731
+
+[[navires.route.points]]
+lat = 45.9685068
+lon = -6.0322551
+vitesse_noeuds = 9.0
+
+[[navires]]
+nom = "vlcc"
+modele = "kvlcc2"
+joue = false
+livree = "hasard"
+# n = −500 m, e = −6 200 m, au 180 à 10 nœuds ; départ différé de 60 s (machine stoppée jusque-là).
+lat = 45.9954736
+lon = -6.0800314
+cap_vrai_deg = 179.94
+vitesse_noeuds = 10.0
+regime = "autopropulsion"
+
+[navires.route]
+vitesse_noeuds = 10.0
+depart_s = 60.0
+fin = "disparaitre"
+
+[[navires.route.points]]
+lat = 45.9414929
+lon = -6.0799537
+attente_s = 120.0
+
+[[navires.route.points]]
+lat = 45.931568
+lon = -6.1134624
+vitesse_noeuds = 8.0
+
+[[navires]]
+nom = "eflexer_pnj"
+modele = "ferry_eflexer"
+joue = false
+livree = "hasard"
+# n = −2 500 m, e = −7 800 m, au 090 à 16 nœuds ; rectangle bouclé (rayon de 600 m aux points tournants).
+lat = 45.9774638
+lon = -6.100652
+cap_vrai_deg = 89.93
+vitesse_noeuds = 16.0
+regime = "autopropulsion"
+
+[navires.route]
+vitesse_noeuds = 16.0
+fin = "boucler"
+
+[[navires.route.points]]
+lat = 45.9774952
+lon = -6.0541973
+rayon_m = 600.0
+
+[[navires.route.points]]
+lat = 45.9442071
+lon = -6.0541648
+rayon_m = 600.0
+
+[[navires.route.points]]
+lat = 45.9441756
+lon = -6.1005917
+rayon_m = 600.0
+
+[[navires.route.points]]
+lat = 45.9774638
+lon = -6.100652
+rayon_m = 600.0
+
+[[navires]]
+nom = "chalutier"
+modele = "peche_chalutier"
+joue = false
+livree = "hasard"
+# n = −5 000 m, e = −4 700 m, au 000 à 4 nœuds (en pêche) ; petit rectangle bouclé (rayons automatiques).
+lat = 45.955
+lon = -6.0606248
+cap_vrai_deg = 359.96
+vitesse_noeuds = 4.0
+regime = "autopropulsion"
+
+[navires.route]
+vitesse_noeuds = 4.0
+fin = "boucler"
+
+[[navires.route.points]]
+lat = 45.9594984
+lon = -6.0606297
+
+[[navires.route.points]]
+lat = 45.959501
+lon = -6.0554697
+
+[[navires.route.points]]
+lat = 45.9550026
+lon = -6.0554652
+
+[[navires.route.points]]
+lat = 45.955
+lon = -6.0606248

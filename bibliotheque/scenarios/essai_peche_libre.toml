@@ -1,0 +1,28 @@
+# ETDEL © 2026 — scénario d'essai : chalutier côtier de 16 m à 7 nœuds, en eau libre, quart Sud-Ouest de la zone d'essai
+# Format : pytheas/commun/bibliotheque.py (scenario.toml, version 1). Positions WGS84 en degrés décimaux.
+
+[identite]
+nom = "Essai libre — chalutier de 16 m à 7 nœuds"
+format = 1
+description = "Chalutier côtier de 16 m (estimé) à 7 nœuds au 000, machine Demi en avant, barre à zéro, dans le quart Sud-Ouest de la zone d'essai, en eau profonde et libre (aucune terre à moins de 9 km, bord de l'emprise à 4,5 km dans l'Ouest) : giration, zig-zag, changements d'allure, arrêt et marche arrière, feux et marques de pêche."
+
+[simulation]
+zone = "essai"
+graine = 20261102
+acceleration = 1.0
+pause = false
+
+[[navires]]
+nom = "propre"
+modele = "peche_chalutier"
+joue = true
+# n = −6 000 m, e = −7 500 m dans le plan de calcul de la zone d'essai (départ de essai_libre et des essais libres des
+# autres navires).
+lat = 45.9459783
+lon = -6.0967260
+cap_vrai_deg = 0.0
+vitesse_noeuds = 7.0
+barre_deg = 0.0
+# Position « Demi en avant » du transmetteur (bibliotheque/navires/peche_chalutier/navire.toml, [transmetteur]) :
+# régime d'arbre de la route établie à 7 nœuds.
+regime_tr_min = 144.0

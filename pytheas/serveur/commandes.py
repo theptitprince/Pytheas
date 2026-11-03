@@ -90,7 +90,7 @@ from typing import TYPE_CHECKING, Any, Mapping, Sequence
 
 from pytheas.commun.bibliotheque import ordonnee_safran
 from pytheas.commun.types import Commandes
-from pytheas.serveur.feux_navire import NOMS_FEUX, feux_navire, sifflet_navire
+from pytheas.serveur.feux_navire import feux_navire, genre_peche, noms_feux_navire, sifflet_navire
 from pytheas.commun.protocole import (
     COMMANDE_BARRE, COMMANDE_CHOIX_PROPULSEURS, COMMANDE_EN_SERVICE, COMMANDE_MODE, COMMANDE_PAS, COMMANDE_PROPULSEUR, COMMANDE_REGIME, HELICE_PAS_VARIABLE, NAVIRES,
     ORDRE_PAS_MAX, ORDRE_PAS_MIN, ORDRE_PROPULSEUR_MAX, PREFIXE_BARRE, PREFIXE_DRAPEAU, PREFIXE_MODE, PREFIXE_PAS,
@@ -522,7 +522,8 @@ def description_navire(navire: NavireExercice) -> dict[str, Any]:
     if passerelle is not None:           # J12a : passerelle et silhouette (vue 3D)
         description["passerelle"] = passerelle
     # J7 : feux de navigation (navire à passerelle déclarée) et sifflet (annexes I et III du RIPAM, `feux_navire`).
-    feux = feux_navire(passerelle, float(donnees["dimensions"]["B"]))
+    # 0.18.0 : feux de pêche d'un navire de pêche ([identite] peche), à la fin de la liste.
+    feux = feux_navire(passerelle, float(donnees["dimensions"]["B"]), genre_peche(donnees))
     if feux:
         description["feux"] = feux
     description["sifflet"] = sifflet_navire(longueur_navire(navire))
@@ -531,8 +532,16 @@ def description_navire(navire: NavireExercice) -> dict[str, Any]:
         description["puissance_max"] = puissance
     description["tirants"] = tirants_eau(donnees)    # 0.15.1 : capteurs de tirant d'eau (sondeur)
     apparence = apparence_navire(donnees)
+    # 0.18.0 : livrée nommée appliquée, résolue par le serveur ; seule sa table est publiée dans apparence.livrees (les
+    # autres alourdiraient le message navires de 1,4 à 2,6 ko par navire : TAILLE_MAX_LIGNE).
+    livree = str(getattr(navire, "livree", "") or "")
+    livrees = apparence.pop("livrees", {})
+    if livree and livree in livrees:
+        apparence["livrees"] = {livree: livrees[livree]}
     if apparence:                        # J8 : livrée du modèle 3D ([apparence] de navire.toml), en fin de description
         description["apparence"] = apparence
+    if livree and livree in livrees:
+        description["livree"] = livree
     return description
 
 
@@ -554,13 +563,31 @@ def apparence_navire(donnees: Mapping[str, Any]) -> dict[str, str | float]:
     section = donnees.get("apparence")
     if not isinstance(section, Mapping):
         return {}
-    apparence: dict[str, str | float] = {}
+    apparence = _table_apparence(section)
+    # 0.18.0 (J10) : livrées nommées ([apparence.livrees.<nom>], tables de chaînes et de nombres).
+    livrees = section.get("livrees")
+    if isinstance(livrees, Mapping):
+        apparence["livrees"] = {str(nom): _table_apparence(table) for nom, table in livrees.items()
+                                if isinstance(table, Mapping)}
+    return apparence
+
+
+def _table_apparence(section: Mapping[str, Any]) -> dict[str, Any]:
+    apparence: dict[str, Any] = {}
     for cle, valeur in section.items():
         if isinstance(valeur, str):
             apparence[str(cle)] = valeur
         elif isinstance(valeur, (int, float)) and not isinstance(valeur, bool) and math.isfinite(valeur):
             apparence[str(cle)] = float(valeur)
     return apparence
+
+
+def noms_livrees(donnees: Mapping[str, Any]) -> list[str]:
+    """0.18.0 : noms des livrées nommées du navire ([apparence.livrees.<nom>]), dans l'ordre de navire.toml."""
+    section = donnees.get("apparence")
+    livrees = section.get("livrees") if isinstance(section, Mapping) else None
+    return [str(nom) for nom, table in livrees.items() if isinstance(table, Mapping)] if isinstance(
+        livrees, Mapping) else []
 
 
 def puissance_max_ligne(donnees: Mapping[str, Any]) -> float | None:
@@ -574,8 +601,10 @@ def puissance_max_ligne(donnees: Mapping[str, Any]) -> float | None:
 
 
 def noms_feux(navire: NavireExercice) -> tuple[str, ...]:
-    """J7 : noms des feux de navigation du navire, dans l'ordre des bits de l'état ; () sans passerelle déclarée."""
-    return NOMS_FEUX if navire.passerelle() is not None else ()
+    """J7 : noms des feux de navigation du navire, dans l'ordre des bits de l'état ; () sans passerelle déclarée.
+    0.18.0 : ceux de la description (`feux_navire`) : FEUX pour un navire de 50 m ou plus, liste du petit navire, feux
+    de pêche à la fin."""
+    return noms_feux_navire(navire.passerelle(), float(navire.donnees["dimensions"]["B"]), genre_peche(navire.donnees))
 
 
 def longueur_navire(navire: NavireExercice) -> float:

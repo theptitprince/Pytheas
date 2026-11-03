@@ -717,3 +717,94 @@ couleur_vague_c_1 = "#1f3c8c"
 couleur_vague_c_2 = "#16264a"
 couleur_vague_c_3 = "#2a55a8"
 salissure = 0.5
+
+# Livrées nommées (0.18.0, « feuilles de style ») : navires non joués du même modèle habillés autrement (choix de
+# l'instructeur ou tirage du serveur). Chaque table ne porte que les clés qui diffèrent de [apparence] ; aucune ne
+# reprend les rubans ondulés (vagues = 0) ni la bande rouge (bande_epaisseur = 0) de la livrée par défaut si elle ne les
+# redessine pas. Toutes sont INVENTÉES, à l'inspiration générale des compagnies de rouliers à passagers d'Europe du
+# Nord et de l'Atlantique, sans copier la livrée ni la marque d'une compagnie réelle (aucun nom, aucun logo). Franc-bord
+# 14,0 m : les ponts garages montent à ≈ 12 m au-dessus de la flottaison. Clés : phileas/navires3d/livree.gd.
+
+[apparence.livrees.marine_integrale]
+# Coque bleu marine jusqu'au haut des ponts garages, filet blanc, haut et superstructures blancs, bandeau bleu marine
+# au niveau de la timonerie (yeux à 30,3 m : bandeau de 28,6 à 31,6 m), toits gris, cheminée bleu marine à bande
+# blanche (rappel général des rouliers de la mer du Nord à coque sombre).
+vagues = 0
+couleur_coque = "#14284b"
+couleur_carene = "#8c2a23"
+limite_coque_ar = 11.5
+limite_coque_av = 12.5
+bande_epaisseur = 0.0
+couleur_liseret = "#f2f1ec"
+liseret = 0.25
+couleur_bandeau = "#14284b"
+bandeau_bas = 28.6
+bandeau_haut = 31.6
+couleur_toit = "#5b6770"
+couleur_cheminee = "#14284b"
+couleur_cheminee_bande = "#f2f1ec"
+couleur_cheminee_haut = "#121314"
+
+[apparence.livrees.atlantique_blanc]
+# Coque toute blanche à large bande turquoise, antisalissure bleu sombre, toits gris clair, cheminée blanche à bande
+# turquoise (rappel général des ferries de croisière de l'Atlantique).
+vagues = 0
+couleur_coque = "#f4f3ee"
+couleur_carene = "#2a3550"
+limite_coque_ar = 5.5
+limite_coque_av = 6.5
+couleur_bande = "#1aa0b4"
+bande_epaisseur = 2.0
+couleur_toit = "#9aa2a8"
+couleur_cheminee = "#f4f3ee"
+couleur_cheminee_bande = "#1aa0b4"
+couleur_cheminee_haut = "#141414"
+
+[apparence.livrees.vert_insulaire]
+# Coque vert sombre jusqu'à mi-hauteur des ponts garages, bande vert clair, haut blanc, toits verts, cheminée verte à
+# bande blanche (rappel général des compagnies des îles de l'Atlantique Nord).
+vagues = 0
+couleur_coque = "#1e4d3a"
+couleur_carene = "#7e2b22"
+limite_coque_ar = 7.5
+limite_coque_av = 8.5
+couleur_bande = "#6fae3c"
+bande_epaisseur = 0.6
+couleur_toit = "#2f6b4c"
+couleur_cheminee = "#1e4d3a"
+couleur_cheminee_bande = "#f4f3ee"
+couleur_cheminee_haut = "#141414"
+
+[apparence.livrees.anthracite_orange]
+# Coque gris anthracite jusqu'au haut des ponts garages, filet et bande orange, bandeau anthracite au niveau de la
+# timonerie, toits gris, cheminée anthracite à bande orange (rappel général des rouliers de fret et passagers des
+# lignes de nuit).
+vagues = 0
+couleur_coque = "#33383d"
+couleur_carene = "#8a2a22"
+limite_coque_ar = 11.5
+limite_coque_av = 12.5
+couleur_bande = "#e06a1f"
+bande_epaisseur = 0.5
+couleur_liseret = "#e06a1f"
+liseret = 0.3
+couleur_bandeau = "#33383d"
+bandeau_bas = 28.6
+bandeau_haut = 31.6
+couleur_toit = "#6d757b"
+couleur_cheminee = "#33383d"
+couleur_cheminee_bande = "#e06a1f"
+couleur_cheminee_haut = "#121314"
+
+[apparence.livrees.affretement_blanc]
+# Livrée neutre d'affrètement : coque et superstructures blanches, antisalissure noire montée à 1 m, toits
+# gris, cheminée blanche à haut noir (navire entre deux affréteurs, peint sans marque).
+vagues = 0
+couleur_coque = "#f4f3ee"
+couleur_carene = "#1d1e20"
+ligne_carene = 1.0
+bande_epaisseur = 0.0
+couleur_toit = "#a8adb0"
+couleur_cheminee = "#f4f3ee"
+couleur_cheminee_bande = "#f4f3ee"
+couleur_cheminee_haut = "#141414"

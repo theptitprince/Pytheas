@@ -17,6 +17,61 @@ dans `phileas/project.godot`, dans les deux README et ici.
 
 ---
 
+## 0.18.0 — 03/11/2026 — J10 : navires PNJ à trajectoires, navire de pêche, livrées, chaîne d'import des modèles 3D
+
+- **PNJ au poste instructeur** (navires sans cabine), en préparation **et en direct** (question 132) : page « PNJ et
+  routes » du panneau de droite ; ajout (KVLCC2, ferry de 100 m, E-Flexer, chalutier de 16 m ; livrée au choix ou
+  « Au hasard » ; cap, vitesse ; position d'un clic sur la carte), retrait ; en direct, le PNJ entre au monde au pas
+  suivant (en pause : visible aussitôt), journalisé et rejoué au bit près.
+- **Routes** : points tournants posés, déplacés et supprimés sur la carte ; vitesse par segment ; chronologie (départ à
+  une heure d'exercice, attente à un point, changement de vitesse à un point) ; rayon ou angle de barre de giration au
+  point tournant (automatique sinon) ; fin de route : stopper, boucler, disparaître, mouiller (J14 : stoppe en
+  attendant) ; route modifiable en direct, « Sans route » (le PNJ garde cap et vitesse) ; carte : routes de tous les
+  PNJ, points numérotés, point visé, phase (attend le départ, vers le point n, attend au point n, fin de route).
+- **PNJ cinématiques** (décision d'ETDEL, allègement du processeur ; `pytheas/serveur/trafic/cinematique.py`,
+  fonctions pures, rejouées au bit près) : vitesse fond donnée, route suivie en segments et arcs de cercle tangents
+  (rayon fonction de la vitesse et de la taille), accélérations et décélérations douces, arrêt au point ; ni barre,
+  ni hélice, ni modèle de manœuvre, ni vent ni courant sur la trajectoire ; roulis, tangage et pilonnement
+  illustratifs, pseudo-aléatoires, selon la force du vent et l'état de la mer ; objet du monde : position et cap
+  publiés, vus en 3D et par l'AIS des cabines, figés par un abordage ou un échouage comme les autres navires.
+  ≈ 90 µs par pas et par PNJ au lieu de 540 à 800 µs ; un PNJ se pose en quelques millisecondes (8,9 s pour un
+  E-Flexer physique). Banc géométrique des quatre navires (note `docs/recherches/j10_pnj.md`).
+- **Feux et marques des PNJ** tenus par le serveur (RIPAM, règle simple) : feux de route du coucher au lever du soleil
+  (heure d'éclairage) et par visibilité réduite (moins de 2 milles, ESTIME) ; échoué : deux rouges et feux de
+  mouillage, trois boules ; figé par un autre contact : non maître de sa manœuvre, deux rouges, deux boules ; navire
+  de pêche : feux de pêche (vert sur blanc), de côté et de poupe, deux cônes pointes réunies.
+- **Navire de pêche** `peche_chalutier` (chalutier coquillier de 16 m de la Manche, d'après le *Mère du Christ II* et
+  le *Télémaque* ; modèle de manœuvre estimé par les formules de Kijima, Holtrop et Mennen calé sur 9,5 nœuds) :
+  jouable en cabine et en PNJ ; banc (giration, zig-zags, arrêt, marche arrière), fiche PDF, scénario
+  `essai_peche_libre`, modèle 3D généré (coque à étrave inversée, timonerie, mât, portique, treuils, panneaux),
+  cinq livrées ; feux d'un navire de moins de 50 m et feux de pêche (règle 26) au tableau des feux (« Pêche »), AIS
+  type 30.
+- **Livrées nommées** (« feuilles de style ») : cinq par modèle, inventées et sobres, sans nom ni logo ; choisies par
+  l'instructeur ou tirées au hasard (tirage déterministe : deux PNJ d'un même modèle ne se ressemblent pas tant qu'il
+  en reste) ; publiées au protocole (`navires[].livree`, `apparence.livrees`).
+- **Carte du poste instructeur plus fine** (remarque d'ETDEL) : tous les traits antialiasés, 1 à 1,5 px, 1,75 px pour
+  l'élément choisi, largeur fixe quel que soit le zoom ; quadrillage et échelle calés sur les pixels ; la cabine
+  (ECDIS provisoire, mini-carte) en profite.
+- **Configurateur** : chaque écran debout (contre un mur) ou **à plat sur le pupitre** (tablette, écran tactile
+  couché), dessiné à plat sur le plan, enregistré dans la configuration ; un écran de vue reste debout (refusé à plat :
+  une vue extérieure ne se regarde pas sur un écran couché).
+- **Chaîne d'import des modèles 3D téléchargés** (rien n'est téléchargé : liste de proposition dans les questions) :
+  `python -m pytheas.outils.importer_modele <navire>` (glTF, glb, Collada, kmz ; nettoyage des objets parasites,
+  mise à l'échelle sur L_OA et B, orientation, flottaison, réduction et niveaux de détail, points des feux et des
+  marques, **passerelle remplacée par celle de Phileas** pour les navires pilotables) ; dossier `modeles_tiers/` hors
+  dépôt avec `source.toml` ; Phileas Vue prend le modèle tiers s'il est installé (menu « Réglages », « Modèles 3D
+  téléchargés » ; `--modeles-tiers`), nos modèles générés restent le secours ; exporteur glb et `.pck`
+  (`phileas/outils/exporter_navire.gd`). Chaîne essayée de bout en bout sur nos propres modèles exportés puis
+  réimportés comme modèles tiers.
+- **Protocole** (ajouts compatibles, PROTOCOLE reste 1) : messages `pnj` et `route` de l'instructeur ; objet route ;
+  `preparation.navires[].livree` et `.route` ; `salle.routes` ; `salle.bibliotheque.navires[].livrees` ;
+  `navires[].livree`, `apparence.livrees` ; `etat.navires[].route`, `tangage` et `pilonnement` (PNJ, aussi dans
+  `monde`) ; `pose` des places du configurateur ; **découpage des datagrammes** `etat` et `monde` trop grands
+  (`partie`, `parties`, question 148 : plus de limite au nombre de navires), réunis par Phileas ; journal des ordres :
+  genres `pnj` et `route`, rejoués. Une session antérieure se rejoue avec ses PNJ physiques.
+- Scénarios : `[[navires]] livree` et `[navires.route]` (points en WGS84) ; scénarios d'essai `essai_pnj` (E-Flexer et
+  trois PNJ) et `essai_peche_libre`. Serveur `--debut` : les feux des PNJ suivent la date donnée.
+
 ## 0.17.0 — 30/10/2026 — J9b : cabine dessinée, panoramique, configurations enregistrées, Android
 
 - **Écrans de cabine et configurateur** (idée d'ETDEL) : on lance Phileas Vue ou Phileas Instruments sur chaque

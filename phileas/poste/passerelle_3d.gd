@@ -81,6 +81,8 @@ const Jumelles := preload("res://poste/vue3d/jumelles.gd")
 ## Préchargé (et non par son class_name) : le poste démarre aussi sans cache des classes (projet copié, exporté).
 const Navire3D := preload("res://navires3d/navire_3d.gd")
 const ModeleNavire3D := preload("res://navires3d/modele_navire_3d.gd")
+## 0.18.0 : modèles 3D tiers (modeles_tiers/, réglage de la cabine), nos modèles générés en secours.
+const ModeleTiers := preload("res://navires3d/modele_tiers.gd")
 const Sons := preload("res://poste/conning/sons.gd")
 const EtatMer := preload("res://poste/vue3d/etat_mer.gd")
 const MerFFT := preload("res://poste/vue3d/mer_fft.gd")
@@ -476,8 +478,10 @@ func afficher_navires(navires: Protocole.Navires, navire_joue: String) -> void:
 		_passerelle_estimee = _description.passerelle == null
 		# J8 : modèle réaliste (navires3d/), vu de sa timonerie (faces intérieures, plafond, montants, ailerons) ;
 		# le mobilier de la timonerie est ajouté aux cotes de la timonerie du modèle (vue3d/timonerie.gd).
-		_modele = Navire3D.construire(_description, Navire3D.niveau_rendu(Rendu.niveau), _description.apparence,
-				{"interieur": true})
+		# 0.18.0 : modèle tiers s'il est installé et permis (passerelle de Phileas posée dessus), sinon le nôtre ;
+		# livrée nommée publiée.
+		_modele = ModeleTiers.construire_navire(_description, Navire3D.niveau_rendu(Rendu.niveau),
+				_description.apparence, {"interieur": true})
 		_navire.add_child(_modele)
 		_interieur = Timonerie.new(_modele.timonerie)
 		_modele.add_child(_interieur.racine)
@@ -1539,11 +1543,14 @@ func _poser_autre(etat: Protocole.EtatNavire) -> void:
 		var description: Protocole.DescriptionNavire = _descriptions.get(etat.nom)
 		if description == null:
 			return
-		var modele := Navire3D.construire(description, Navire3D.niveau_rendu(Rendu.niveau), description.apparence)
+		var modele := ModeleTiers.construire_navire(description, Navire3D.niveau_rendu(Rendu.niveau),
+				description.apparence)
 		_monde.add_child(modele)
 		_autres[etat.nom] = modele
 	var noeud: Node3D = _autres[etat.nom]
-	noeud.transform = Repere.transform_godot(etat.n, etat.e, 0.0, etat.cap_grille, 0.0, etat.gite)
+	# 0.18.0 : tangage et pilonnement illustratifs d'un PNJ (0 pour un navire de cabine) ; d = −pilonnement.
+	noeud.transform = Repere.transform_godot(etat.n, etat.e, -etat.pilonnement, etat.cap_grille, etat.tangage,
+			etat.gite)
 
 
 # --- Navires ---------------------------------------------------------------------------------------------------

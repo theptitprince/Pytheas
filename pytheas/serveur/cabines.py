@@ -25,6 +25,14 @@ le poste instructeur et Phileas affichent.
 Repère de la cabine (plan vu de dessus) : x vers tribord, y vers l'avant du navire, en m ; hauteurs au-dessus du
 plancher. Orientation d'une place : direction du regard de l'officier qui fait face à l'écran (normale de l'écran),
 relative à l'avant, rad, > 0 vers tribord.
+
+Pose d'un écran (0.18.0, décision 3 d'ETDEL) : **debout** (contre un mur ou sur pied, image verticale ; défaut, et
+pose de toute configuration antérieure) ou **à plat** sur le pupitre (tablette, écran tactile couché : image
+horizontale à la hauteur `bas`, `hauteur` étant alors sa profondeur sur le pupitre, haut de l'image du côté opposé à
+l'officier). **Un écran de vue n'est jamais à plat** : la vue extérieure se regarde devant soi, comme par les fenêtres
+de la passerelle ; projetée sur un écran couché, elle montrerait l'horizon sous les yeux, en biais rasant, ce qu'on ne
+voit jamais à bord. La disposition est donc refusée avec un motif clair (`motif_pose`), et le configurateur ne propose
+pas la pose à plat à un écran de vue.
 """
 
 from __future__ import annotations
@@ -41,7 +49,8 @@ from typing import Any, Mapping
 
 from pytheas.commun.protocole import (
     BAS_ECRAN_DEFAUT, FENETRE_ECRAN, FENETRE_TOUT_EN_UN, FENETRES, FENETRES_CONDUITE, FENETRES_MONDE, INSTRUMENTS,
-    MODE_CONFIGURATION, MODE_SIMULATION, MODES_ECRAN, PLACES_MAX, ErreurProtocole, motif_fenetre, roles_fenetre,
+    MODE_CONFIGURATION, MODE_SIMULATION, MODES_ECRAN, PLACES_MAX, POSE_DEBOUT, POSE_PLAT, POSES_ECRAN, ErreurProtocole,
+    motif_fenetre, roles_fenetre,
 )
 
 FICHIER_ETAT = "etat.json"
@@ -92,6 +101,16 @@ def vue_place(oeil: Mapping[str, float], place: Mapping[str, Any]) -> dict[str, 
     azimut = math.atan2(math.sin(theta), math.cos(theta)) + 0.0
     return {"azimut": azimut, "gauche": (decalage - demi) / distance + 0.0, "droite": (decalage + demi) / distance + 0.0,
             "bas": bas / distance + 0.0, "haut": (bas + float(place["hauteur"])) / distance + 0.0}
+
+
+def motif_pose(pose: str, roles: str) -> str:
+    """Motif du refus de la pose d'une place, "" si elle est admise : pose parmi POSES_ECRAN ; un écran de vue (vue 3D,
+    vue + conning) jamais à plat."""
+    if pose not in POSES_ECRAN:
+        return f"pose « {_texte_sur(pose, 30)} » inconnue ({', '.join(POSES_ECRAN)})"
+    if pose == POSE_PLAT and role_de_vue(roles):
+        return "un écran de vue ne se pose pas à plat (vue extérieure sur un écran debout seulement)"
+    return ""
 
 
 def role_de_vue(roles: str) -> bool:
@@ -253,6 +272,10 @@ class Cabines:
             motif = motif_roles(roles)
             if motif:
                 raise ErreurCabines(f"place « {nom} » : {motif}")
+            pose = str(place.get("pose", POSE_DEBOUT))
+            motif = motif_pose(pose, roles)
+            if motif:
+                raise ErreurCabines(f"place « {nom} » : {motif}")
             ident = str(place.get("ident", ""))
             if ident and ident in idents:
                 raise ErreurCabines(f"place « {nom} » : écran déjà placé dans cette cabine")
@@ -262,7 +285,7 @@ class Cabines:
                       "orientation": math.atan2(math.sin(float(place.get("orientation", 0.0))),
                                                 math.cos(float(place.get("orientation", 0.0)))) + 0.0,
                       "largeur": float(place["largeur"]), "hauteur": float(place["hauteur"]),
-                      "bas": float(place.get("bas", BAS_ECRAN_DEFAUT)), "vue": None}
+                      "bas": float(place.get("bas", BAS_ECRAN_DEFAUT)), "pose": pose, "vue": None}
             if role_de_vue(roles):
                 propre["vue"] = vue_place(oeil, propre)
                 if propre["vue"] is None:
@@ -526,12 +549,15 @@ def ecrire_configuration(cabine: str, disposition: Mapping[str, Any]) -> str:
                  "hauteur": disposition["oeil"]["hauteur"]},
         "places": [{"nom": p["nom"], "ident": p["ident"], "roles": p["roles"], "x": p["x"], "y": p["y"],
                     "orientation_deg": round(math.degrees(p["orientation"]), 6), "largeur": p["largeur"],
-                    "hauteur": p["hauteur"], "bas": p["bas"]} for p in disposition["places"]],
+                    "hauteur": p["hauteur"], "bas": p["bas"], "pose": p.get("pose", POSE_DEBOUT)}
+                   for p in disposition["places"]],
     }
     entete = ("# ETDEL © 2026 — configuration de cabine (configurateur du poste instructeur)\n"
               "# Repère de la cabine vue de dessus : x vers tribord, y vers l'avant, m ; hauteurs au-dessus du plancher ;\n"
               "# orientation_deg : direction du regard vers l'écran, relative à l'avant, > 0 vers tribord ;\n"
-              "# ident : écran de la place (nom du PC, numéro d'écran de Windows, résolution) ; \"\" : place libre.\n")
+              "# ident : écran de la place (nom du PC, numéro d'écran de Windows, résolution) ; \"\" : place libre ;\n"
+              "# pose : \"debout\" (défaut) ou \"plat\" (posé sur le pupitre : hauteur = profondeur de l'image, bas = "
+              "hauteur du plan).\n")
     return entete + tomli_w.dumps(contenu)
 
 
@@ -546,7 +572,7 @@ def lire_configuration(texte: str) -> tuple[str, dict[str, Any]]:
                        "roles": str(place.get("roles", "")), "x": float(place["x"]), "y": float(place["y"]),
                        "orientation": math.radians(float(place.get("orientation_deg", 0.0))),
                        "largeur": float(place["largeur"]), "hauteur": float(place["hauteur"]),
-                       "bas": float(place.get("bas", BAS_ECRAN_DEFAUT))})
+                       "bas": float(place.get("bas", BAS_ECRAN_DEFAUT)), "pose": str(place.get("pose", POSE_DEBOUT))})
     disposition = {"oeil": {"x": float(oeil.get("x", 0.0)), "y": float(oeil.get("y", 0.0)),
                             "hauteur": float(oeil.get("hauteur", OEIL_DEFAUT["hauteur"]))},
                    "places": places, "instruments": list(section.get("instruments", INSTRUMENTS)),

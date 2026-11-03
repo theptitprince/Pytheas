@@ -1,0 +1,5 @@
+{
+  "description": "0.18.0 : retrait sans nom",
+  "trame": "{\"type\":\"pnj\",\"action\":\"retirer\"}",
+  "motif": "nom"
+}

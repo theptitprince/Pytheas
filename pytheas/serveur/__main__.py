@@ -219,6 +219,10 @@ def _servir(args: argparse.Namespace, arguments: list[str]) -> int:
             exercice = charger_exercice(args.scenario, zone=args.zone)
             if debut is not None:
                 exercice.debut = debut
+                if getattr(exercice.monde, "nuit", None) is not None:      # 0.18.0 : feux des PNJ à cette date
+                    from dataclasses import replace
+
+                    exercice.monde.nuit = replace(exercice.monde.nuit, debut=debut)
             try:
                 preparation = preparation_depuis_scenario(args.scenario)
             except ValueError:

@@ -2,7 +2,8 @@
 """Fiches des navires joués (jalon J5b) : chaque valeur est calculée par le simulateur, à chaque génération, avec les
 fonctions du banc d'essais ; aucune n'est tenue à la main. La mise en page PDF est dans `fiches_pdf`.
 
-    python -m pytheas.banc_essais --fiches [--navire kvlcc2|ferry_hiroshima|ferry_eflexer|tous] --sortie DOSSIER
+    python -m pytheas.banc_essais --fiches [--navire kvlcc2|ferry_hiroshima|ferry_eflexer|peche_chalutier|tous]
+        --sortie DOSSIER
 
 Esprit des documents de manœuvrabilité de l'OMI (Rés. A.601(15) : fiche du pilote, affiche de timonerie, livret de
 manœuvre ; Rés. MSC.137(76) pour les définitions), sans en reprendre la mise en page. Contenu et conditions :
@@ -18,7 +19,9 @@ manœuvre ; Rés. MSC.137(76) pour les définitions), sans en reprendre la mise 
   de service : campagne J1 du banc (`campagne.executer`), mêmes valeurs que le rapport du banc ; girations à la vitesse
   de manœuvre : même modèle et même méthode (point d'autopropulsion à cette vitesse, régime ou pas constant) ;
 - arrêt d'urgence (En avant toute → En arrière toute) et arrêt en erre (Stop) depuis la vitesse de service, machine du
-  navire : essais J4 du banc (E4-5 du KVLCC2, E4-7 de l'E-Flexer) et même méthode pour le ferry d'Hiroshima ;
+  navire : essais J4 du banc (E4-5 du KVLCC2, E4-7 de l'E-Flexer) et même méthode pour le ferry d'Hiroshima et le
+  chalutier de 16 m (0.18.0, navire à pas fixe : crans du transmetteur comme le KVLCC2, machine à loi d'inversion
+  comme le ferry d'Hiroshima) ;
 - petits fonds : régime (ou pas) de la vitesse de manœuvre gardé, vitesse établie et giration à h/T = 2 ; 1,5 ; 1,2
   (profondeur uniforme, modules de petits fonds du simulateur, comme les essais J5) ; squat de Barrass tel que calculé
   par le simulateur (`petits_fonds.grandeurs_fond`) selon la vitesse et h/T ;
@@ -52,7 +55,10 @@ from pytheas.serveur.navire import modele_depuis_navire
 from pytheas.serveur.physique import petits_fonds as pf
 
 KVLCC2, FERRY, EFLEXER = j4.KVLCC2, j4.FERRY, j4.EFLEXER
-NAVIRES_FICHES = (KVLCC2, FERRY, EFLEXER)       # navires joués (les maquettes du banc n'ont pas de fiche)
+PECHE = "peche_chalutier"        # 0.18.0 : chalutier côtier de 16 m (navire estimé)
+NAVIRES_FICHES = (KVLCC2, FERRY, EFLEXER, PECHE)   # navires joués (les maquettes du banc n'ont pas de fiche)
+NAVIRES_ESTIMES = (EFLEXER, PECHE)                 # navires estimés dans leur ensemble
+NAVIRES_CRANS = (KVLCC2, PECHE)                    # vitesses par cran du transmetteur (pas fixe)
 PARTIES = ("vitesses", "machine", "girations", "zigzags", "arrets", "evitage", "petits_fonds", "squat")
 MILLE = 1852.0                   # m, mille marin international (BIPM, brochure SI, 9e édition 2019, tableau 8)
 TONNE = 1000.0                   # kg
@@ -63,7 +69,7 @@ LEVIERS_EFLEXER = (1.00, 0.75, 0.50, 0.25)
 LEVIER_MANOEUVRE = 0.50          # vitesse de manœuvre des ferries : levier à 50 % (mode manœuvre pour l'E-Flexer)
 POSITION_MANOEUVRE_KVLCC2 = "demi_avant"
 SEUILS_ERRE = (0.50, 0.25)       # arrêt en erre : vitesse réduite à 50 % puis à 25 % de la vitesse initiale
-DUREE_ERRE_S = {KVLCC2: 75 * 60.0, FERRY: 30 * 60.0, EFLEXER: 30 * 60.0}
+DUREE_ERRE_S = {KVLCC2: 75 * 60.0, FERRY: 30 * 60.0, EFLEXER: 30 * 60.0, PECHE: 10 * 60.0}
 # SOLAS chapitre V, règle 22.1.1 : la vue de la surface de la mer depuis le poste de conduite ne doit pas être masquée
 # sur plus de deux longueurs de navire ou 500 m, la plus petite des deux, sur l'avant, de 10° de part et d'autre.
 SOLAS_ZONE_MASQUEE = 500.0
@@ -344,7 +350,7 @@ def positions_machine(navire: str) -> list[tuple[str, str, str, dict, float]]:
     d = donnees(navire)
     t = d["transmetteur"]
     sortie = []
-    if navire == KVLCC2:
+    if navire in NAVIRES_CRANS:
         for p in list(t["positions"])[1:] + list(t.get("positions_arriere", [])):
             n = float(p["regime_tr_min"])
             sortie.append(("", p["libelle"], f"{nombre(n, 1)} tr/min", j4.ordres_fpp(navire, n * ar.TR_MIN),
@@ -454,6 +460,19 @@ def calculer_machine(f: Fiche, journal=print) -> None:
             Ligne("Régime minimal ; En arrière toute", f"{nombre(dyn['regime_min_tr_min'], 0)} tr/min ; "
                                                       f"{nombre(-dyn['regime_arriere_max_tr_min'], 1)} tr/min", True),
         ]
+    elif navire == PECHE:
+        h = helices[0]
+        q = h.get("quatre_quadrants", {})
+        t = d["transmetteur"]
+        f.machine = [
+            Ligne("Machine", "diesel et inverseur-réducteur, loi d'inversion : délai "
+                             f"{nombre(dyn['delai_s'], 1)} s, pente {nombre(100 * dyn['pente_fraction_s'], 0)} % "
+                             "du régime maximal par seconde", True),
+            Ligne("Hélice", f"une, pas fixe, à droite, en voûte, D = {nombre(h['D_P'], 2)} m, P/D = "
+                            f"{nombre(q.get('P_D'), 3)}", True),
+            Ligne("En avant toute ; En arrière toute", f"{nombre(t['regime_max_tr_min'], 0)} tr/min ; "
+                                                      f"{nombre(t['regime_min_tr_min'], 1)} tr/min (arbre)", True),
+        ]
     elif navire == FERRY:
         h = helices[0]
         f.machine = [
@@ -505,13 +524,13 @@ def calculer_machine(f: Fiche, journal=print) -> None:
                   True),
         ]
         f.valeurs["lancements_possibles"] = possibles
-    elif navire == FERRY:
+    elif navire in (FERRY, PECHE):
         n = float(next(p["regime_tr_min"] for p in d["transmetteur"]["positions"] if p["position"] == "avant_toute"))
         etat = ar.en_service(m, m.etat_initial(), j4.ordres_fpp(navire, 0.0))
         s = ar.simuler(m, etat, [(0.0, j4.ordres_fpp(navire, n * ar.TR_MIN))], 120.0, e, cinematique=True)
         t90 = ar.instant_premier(s.t, np.nanmean(s.n_P, axis=1) >= 0.9 * n * ar.TR_MIN)
         f.temps_machine.append(Ligne(f"Stop → {nombre(n, 1)} tr/min (En avant toute), navire stoppé : 90 % du régime",
-                                     duree(t90)))
+                                     duree(t90), navire == PECHE))
         f.valeurs["t90_avant_s"] = math.nan if t90 is None else t90
     else:
         etat, ordres = j4.eflexer_au_repos("manoeuvre", 0.0)
@@ -613,7 +632,7 @@ def point_a_vitesse(navire: str, U: float) -> PointAutopropulsion:
 def vitesse_manoeuvre(f: Fiche) -> float:
     """Vitesse de manœuvre (m/s) : celle du tableau des vitesses à Demi en avant (KVLCC2) ou au levier à 50 % (mode
     manœuvre pour l'E-Flexer), ou recalculée si le tableau n'a pas été fait."""
-    cible = "Demi en avant" if f.navire == KVLCC2 else f"{nombre(100 * LEVIER_MANOEUVRE, 0)} %"
+    cible = "Demi en avant" if f.navire in NAVIRES_CRANS else f"{nombre(100 * LEVIER_MANOEUVRE, 0)} %"
     for v in f.vitesses:
         if v.position == cible and v.mode in ("", "manœuvre") and v.vitesse_noeuds is not None:
             return v.vitesse_noeuds * NOEUD
@@ -625,7 +644,7 @@ def vitesse_manoeuvre(f: Fiche) -> float:
 
 
 def libelle_manoeuvre(navire: str) -> str:
-    return "Demi en avant" if navire == KVLCC2 else f"levier {nombre(100 * LEVIER_MANOEUVRE, 0)} %"
+    return "Demi en avant" if navire in NAVIRES_CRANS else f"levier {nombre(100 * LEVIER_MANOEUVRE, 0)} %"
 
 
 def calculer_girations(f: Fiche, journal=print) -> tuple[cp.Campagne | None, PointAutopropulsion | None]:
@@ -694,13 +713,12 @@ def depart_en_route(navire: str):
     if navire == KVLCC2:
         n, etat = j4.kvlcc2_en_route()
         return etat, j4.ordres_fpp(navire, n), "En avant toute"
-    if navire == FERRY:
-        m = modele_jeu(navire)
+    if navire in (FERRY, PECHE):
         n = float(next(p["regime_tr_min"] for p in donnees(navire)["transmetteur"]["positions"]
                        if p["position"] == "avant_toute"))
-        U = ref.CONDITIONS_ESSAI[navire].U0
+        U = ref.CONDITIONS_ESSAI[navire].U0 if navire == FERRY else j4.vitesse_reference(navire)
         ordres = j4.ordres_fpp(navire, n * ar.TR_MIN)
-        etat = _ferry_en_route(U, n)
+        etat = _ferry_en_route(U, n, navire)
         return etat, ordres, "En avant toute"
     p = j4.point_eflexer()
     return p.etat, j4.ordres_levier(navire, p.pas), "En avant toute"
@@ -709,13 +727,23 @@ def depart_en_route(navire: str):
 _CACHE_FERRY: dict = {}
 
 
-def _ferry_en_route(U: float, n_tr_min: float):
-    cle = (U, n_tr_min)
+def _ferry_en_route(U: float, n_tr_min: float, navire: str = FERRY):
+    cle = (U, n_tr_min, navire)
     if cle not in _CACHE_FERRY:
-        m = modele_jeu(FERRY)
+        m = modele_jeu(navire)
         _CACHE_FERRY[cle] = ar.preparer(m, m.etat_initial(nu=(U, 0, 0, 0, 0, 0)),
-                                        j4.ordres_fpp(FERRY, n_tr_min * ar.TR_MIN), 300.0, j4.env(FERRY))
+                                        j4.ordres_fpp(navire, n_tr_min * ar.TR_MIN), 300.0, j4.env(navire))
     return _CACHE_FERRY[cle]
+
+
+def arriere_toute_tr_min(navire: str) -> float:
+    """Régime (tr/min, > 0) d'En arrière toute d'un navire à pas fixe : valeur des essais J4 du banc (KVLCC2, ferry
+    d'Hiroshima), sinon celle du transmetteur (regime_min_tr_min ; 0.18.0, chalutier)."""
+    if navire == KVLCC2:
+        return ref.KVLCC2_ARRIERE_TOUTE_TR_MIN
+    if navire == FERRY:
+        return ref.FERRY_ARRIERE_TOUTE_TR_MIN
+    return -float(donnees(navire)["transmetteur"]["regime_min_tr_min"])
 
 
 def arret_urgence(navire: str) -> tuple[ar.Serie, float | None]:
@@ -728,7 +756,7 @@ def arret_urgence(navire: str) -> tuple[ar.Serie, float | None]:
         serie, _, t, _ = j4.arret_eflexer()
         return serie, t
     etat, _, _ = depart_en_route(navire)
-    arriere = -ref.FERRY_ARRIERE_TOUTE_TR_MIN * ar.TR_MIN
+    arriere = -arriere_toute_tr_min(navire) * ar.TR_MIN
     serie = ar.simuler(modele_jeu(navire), etat, [(0.0, j4.ordres_fpp(navire, arriere))], 20 * 60.0, j4.env(navire),
                        arret=j4.arret_u_nul, sonder_tous=5, essai="arrêt d'urgence",
                        U0=float(etat.nu[0]), Lpp=j4.dimensions(navire)[0])
@@ -751,7 +779,7 @@ def calculer_arrets(f: Fiche, journal=print) -> None:
     journal("    arrêt d'urgence (En avant toute → En arrière toute)…")
     serie, t_inv = arret_urgence(navire)
     ordre = (f"En arrière toute (levier −100 %, pas {nombre(100 * ref.EFLEXER_PAS_ARRIERE, 0)} %)" if navire == EFLEXER else
-             f"En arrière toute ({nombre(-(ref.KVLCC2_ARRIERE_TOUTE_TR_MIN if navire == KVLCC2 else ref.FERRY_ARRIERE_TOUTE_TR_MIN), 1)} tr/min)")
+             f"En arrière toute ({nombre(-arriere_toute_tr_min(navire), 1)} tr/min)")
     a = _arret_depuis(serie, "Arrêt d'urgence (crash stop)", ordre, Lpp)
     f.arrets.append(a)
     libelle = "pas arrière établi (90 %)" if navire == EFLEXER else "poussée arrière établie (90 % du régime arrière)"
@@ -875,6 +903,18 @@ def notes_et_references(f: Fiche) -> None:
             "Moteur, crans du transmetteur, superstructures, hauteur d'œil : ESTIME (navire d'étude sans plans "
             "publiés).",
         ]
+    elif navire == PECHE:
+        notes += [
+            "Navire ESTIME dans son ensemble (chalutier coquillier de 16 m de la Manche) : dimensions, déplacement lège "
+            "et puissance publiés pour un navire réel du type ; carène, hélice, safran, machine et superstructures "
+            "estimés par des méthodes empiriques hors de leur domaine (coque très large : L/B 2,1).",
+            "Résistance calée sur 9,5 nœuds en route libre au régime maximal (chalutier de la Manche de même époque) ; "
+            "hélice dessinée pour le chalutage : en route libre, elle n'absorbe qu'environ 60 % de la puissance.",
+            "Navire instable de route (comme les chalutiers essayés en mer par Kim et Lee, 2021) : grands dépassements "
+            "aux zig-zags ; le barreur (ou le pilote) corrige sans cesse.",
+            "Roulis non modélisé dans cette version (3 degrés de liberté) ; feux et marques de pêche (règle 26) au "
+            "tableau des feux.",
+        ]
     elif navire == FERRY:
         notes += [
             "Arrêt : la loi d'inversion publiée (maquette) donne un temps d'arrêt 15 % plus long que l'essai publié "
@@ -920,7 +960,7 @@ def calculer(navire: str, parties: tuple[str, ...] = PARTIES, journal=print) -> 
     debut = time.perf_counter()
     d = donnees(navire)
     ident = d["identite"]
-    f = Fiche(navire, str(ident["nom"]), str(ident.get("type", "")), navire == EFLEXER, __version__,
+    f = Fiche(navire, str(ident["nom"]), str(ident.get("type", "")), navire in NAVIRES_ESTIMES, __version__,
               _dt.date.today().strftime("%d/%m/%Y"), tuple(parties))
     journal(f"[{navire}] fiche du navire…")
     calculer_identite(f)

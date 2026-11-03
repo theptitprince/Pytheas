@@ -14,7 +14,7 @@ et en route E8 (« propulseur »), évitage sur place E7 (« evitage »).
     python -m pytheas.banc_essais --complet --navire kvlcc2 --essais arret machine --rapport
     python -m pytheas.banc_essais --complet --essais roulis --rapport --tracer      # J3 : roulis 4DDL seul
     python -m pytheas.banc_essais --complet --essais petits_fonds --rapport --tracer   # J5 : petits fonds seuls
-    python -m pytheas.banc_essais --fiches [--navire kvlcc2|ferry_hiroshima|ferry_eflexer|tous] --sortie DOSSIER
+    python -m pytheas.banc_essais --fiches [--navire kvlcc2|ferry_hiroshima|ferry_eflexer|peche_chalutier|tous] --sortie DOSSIER
 
 Fiches des navires (jalon J5b, --fiches) : une fiche PDF de manœuvre par navire joué (KVLCC2, ferry d'Hiroshima, ferry
 classe E-Flexer ; « tous » par défaut), toutes les valeurs calculées par le simulateur à la génération (module
@@ -86,8 +86,8 @@ def analyser(arguments: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--rapport", action="store_true", help="écrit le rapport Markdown dans --sortie")
     p.add_argument("--tracer", action="store_true", help="trace trajectoires et séries (matplotlib) dans --sortie")
     p.add_argument("--fiches", action="store_true",
-                   help="fiches PDF des navires joués (J5b) : kvlcc2, ferry_hiroshima, ferry_eflexer, ou ceux de "
-                        "--navire")
+                   help="fiches PDF des navires joués (J5b) : kvlcc2, ferry_hiroshima, ferry_eflexer, peche_chalutier, "
+                        "ou ceux de --navire")
     p.add_argument("--apercus", type=Path, default=None,
                    help="avec --fiches : écrit aussi chaque page en PNG dans ce dossier (contrôle de la mise en page)")
     p.add_argument("--sortie", type=Path, default=None,

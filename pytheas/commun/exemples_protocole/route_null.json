@@ -1,0 +1,10 @@
+{
+  "description": "0.18.0 : PNJ mis sans route (il garde cap et vitesse)",
+  "trame": "{\"type\":\"route\",\"id\":10,\"navire\":\"kvlcc2_1\",\"route\":null}",
+  "lu": {
+    "id": 10.0,
+    "navire": "kvlcc2_1",
+    "route": null,
+    "type": "route"
+  }
+}

@@ -56,6 +56,7 @@
         "p": 0.0,
         "pas": [],
         "pas_ordonnes": [],
+        "pilonnement": 0.0,
         "pression_air": 3000000.0,
         "propulseurs": [],
         "puissances": [],
@@ -67,10 +68,12 @@
         "regimes_ordonnes": [
           0.599014423431
         ],
+        "route": null,
         "route_fond": 1.57011820591,
         "sonde": 30.0,
         "sondes": [],
         "squat": 0.52,
+        "tangage": 0.0,
         "u": 4.11555555556,
         "v": 0.0,
         "v_arriere": 0.0,
@@ -79,6 +82,8 @@
         "vitesse_surface": 4.11555555556
       }
     ],
+    "partie": 0.0,
+    "parties": 1.0,
     "pas": 1500.0,
     "pause": false,
     "retard": 0.0,

@@ -135,6 +135,31 @@ l'acquittement est une nouvelle alarme, à acquitter).
   source, `regler` reçoit les mesures de la nouvelle source (reprise sans à-coup).
 - `apercu_en_attente` compte aussi les ordres déposés (exercice lancé en pause : les cabines règlent leurs commandes,
   qui prennent effet au déclenchement du temps, et les voient aussitôt) et, au pas 0, l'environnement déposé.
+0.18.0 (J10, navires PNJ cinématiques ; décision d'ETDEL du 02/11/2026) :
+- PNJ (`pnj` : navires sans cabine, posés par l'exercice avec leurs `parametres_cinematiques`) : ni RK4, ni barre, ni
+  machine ; chaque pas, après l'environnement local de chaque navire (calculé pour tous, dans le même ordre : contacts,
+  générateurs) et l'examen des contacts, chaque PNJ non figé avance par `trafic.cinematique.avancer_pnj` (route suivie
+  géométriquement, vitesse et giration bornées, mouvements illustratifs selon le vent effectif du pas), fonction pure
+  de son état, de l'heure et du vent : rejouée sans journal propre. Un PNJ figé (abordage, échouage) reste figé. Ses
+  ordres éventuels sont gardés, sans effet ; le pilote automatique ne le conduit pas. Un navire de cabine reste
+  physique, au bit près comme en 0.17.0 (un monde sans PNJ calcule exactement comme en 0.17.0). Un navire de `pnj` sans
+  paramètres cinématiques (rejeu d'une session antérieure à la 0.18.0 : l'exercice n'en pose pas) est intégré par RK4.
+- Route d'un PNJ : `regler_route` (instructeur, tout thread) dépose une route canonique (ou None : sans route),
+  appliquée au début du pas suivant, après le pilote et avant les ordres : `EtatNavire.discrets["route"]` =
+  `cinematique.route_initiale(route)` ; sans route, la clé est retirée : le PNJ garde cap et vitesse ; journalisée
+  dans `journal_routes` (pas, navire, route), redéposée par le rejeu. Événements de route (genre « route ») ajoutés à
+  `evenements` avec le pas et le navire ; un PNJ dont la route finit par « disparaître » est retiré au début du pas
+  suivant (`_retirer`).
+- Feux et marques des PNJ (`pnj` : navires sans cabine, posés par l'exercice ; `feux_navire.feux_pnj`) : chaque pas,
+  avant les ordres, l'état des feux et des marques de chaque PNJ est tiré de sa situation (en route, échoué, non
+  maître de sa manœuvre quand il est figé par un autre contact) et de la nuit (`nuit` : heure d'éclairage → vrai de
+  nuit, posé par l'exercice, évalué à la seconde d'éclairage entière pour rester une fonction du pas) ou de la
+  visibilité réduite ; non journalisé (fonction de l'état, des réglages d'environnement et de l'éclairage
+  journalisés : refait au rejeu).
+- PNJ ajoutés et retirés en direct (instructeur, 4e temps du déroulé) : `ajouter_en_direct` dépose un navire déjà
+  préparé (modèle, état de départ, ordres initiaux, paramètres, géométrie des contacts) et `retirer_en_direct` un
+  retrait, appliqués au tout début du pas suivant et journalisés dans `journal_pnj` (pas, action, description : pour
+  un ajout, la description du navire et son état de départ complet, relus tels quels par le rejeu, au bit près).
 Trafic et vectorisation multi-navires viendront avec leurs jalons.
 """
 
@@ -161,6 +186,8 @@ from pytheas.serveur.pilote import (
     regler as regler_pilote_etat, reprendre_manuel, source as source_pilote,
 )
 from pytheas.serveur.capteurs import cap_compas
+from pytheas.serveur.feux_navire import feux_pnj, marques_pnj, situation_pnj
+from pytheas.serveur.trafic import cinematique
 
 PAS_NOMINAL = 0.02  # s : pas fixe de 20 ms (§ 4.8)
 # s de temps simulé : durée de la rampe d'un réglage d'environnement accepté (choix d'ETDEL du 27/10/2026).
@@ -324,6 +351,42 @@ def reglages_effectifs(cible: ReglagesEnvironnement, rampe_vent: Rampe | None, r
     return ReglagesEnvironnement(vent[0], vent[1], courant[0], courant[1], visibilite, nuages, pluie)
 
 
+@dataclass(frozen=True)
+class DepotPnj:
+    """0.18.0 : PNJ préparé pour être ajouté en direct (`Monde.ajouter_en_direct`) : modèle du navire (jamais évalué :
+    commandes, actionneurs), état de départ cinématique et ordres (vides), paramètres du pilote de cap (inutilisés par
+    un PNJ, gardés pour les lectures communes) et cinématiques, géométrie des contacts, magnétisme (déclinaison,
+    déviation), noms des feux ; `description` : ce que garde le journal (navire du message pnj, état de départ complet
+    et ordres), relu tel quel par le rejeu."""
+
+    nom: str
+    modele: ModeleNavire
+    etat: EtatNavire
+    ordres: Mapping[str, float]
+    parametres_pilote: ParametresPilote
+    parametres_cinematiques: Any
+    geometrie: Any
+    magnetisme: tuple[float, tuple[float, ...]]
+    noms_feux: tuple[str, ...]
+    description: Mapping[str, Any]
+
+
+def etat_journal(etat: EtatNavire) -> dict[str, Any]:
+    """0.18.0 : état complet d'un navire pour le journal (nombres écrits par repr, relus au bit près)."""
+    return {"eta": [float(x) for x in etat.eta], "nu": [float(x) for x in etat.nu],
+            "actionneurs": [float(x) for x in etat.actionneurs], "discrets": copy.deepcopy(etat.discrets),
+            "aleas": copy.deepcopy(etat.aleas)}
+
+
+def etat_depuis_journal(lu: Mapping[str, Any]) -> EtatNavire:
+    """0.18.0 : état relu du journal (`etat_journal`)."""
+    import numpy as np
+
+    return EtatNavire(np.array(lu["eta"], dtype=float), np.array(lu["nu"], dtype=float),
+                      np.array(lu["actionneurs"], dtype=float), copy.deepcopy(dict(lu["discrets"])),
+                      copy.deepcopy(dict(lu.get("aleas", {}))))
+
+
 @dataclass
 class Monde:
     dt: float = PAS_NOMINAL
@@ -391,6 +454,19 @@ class Monde:
     sans_rampe_au_depart: bool = False
     magnetisme: dict[str, tuple[float, tuple[float, ...]]] = field(default_factory=dict)
     _pilote_en_attente: list[tuple[str, dict]] = field(default_factory=list, repr=False)
+    # 0.18.0 (J10) : PNJ cinématiques (paramètres de chaque PNJ) ; routes des PNJ (journal (pas, navire, route), dépôts
+    # en attente) ; PNJ dont le serveur tient les feux et les marques, noms de leurs feux (ordre des bits), nuit selon
+    # l'heure d'éclairage (posée par l'exercice ; None : jour) ; PNJ ajoutés ou retirés en direct (journal (pas,
+    # action, description), dépôts en attente) ; navires à retirer au pas suivant (fin de route « disparaître »).
+    parametres_cinematiques: dict[str, Any] = field(default_factory=dict)
+    journal_routes: list[tuple[int, str, dict | None]] = field(default_factory=list)
+    pnj: set[str] = field(default_factory=set)
+    noms_feux: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    nuit: Callable[[float], bool] | None = None
+    journal_pnj: list[tuple[int, str, dict]] = field(default_factory=list)
+    _routes_en_attente: list[tuple[str, dict | None]] = field(default_factory=list, repr=False)
+    _pnj_en_attente: list[tuple[str, Any]] = field(default_factory=list, repr=False)
+    _a_retirer: list[str] = field(default_factory=list, repr=False)
     _cabines_en_attente: list[dict] = field(default_factory=list, repr=False)
     _en_attente: list[tuple[str, dict]] = field(default_factory=list, repr=False)
     _environnement_en_attente: list[ReglagesEnvironnement] = field(default_factory=list, repr=False)
@@ -471,9 +547,18 @@ class Monde:
         with self._verrou_environnement:
             liberations = list(self._liberations_en_attente)
             deplacements = list(self._deplacements_en_attente)
-        if not liberations and not deplacements:
+            pnj = list(self._pnj_en_attente)               # 0.18.0 : PNJ ajoutés ou retirés en direct
+        if not liberations and not deplacements and not pnj:
             return None
         etats, commandes = dict(etats), dict(commandes)
+        for action, element in pnj:
+            if action == "ajouter":
+                etats[element.nom] = element.etat
+                commandes[element.nom] = Commandes({**ordres_initiaux_propulseurs(element.modele),
+                                                   **dict(element.ordres)})
+            else:
+                etats.pop(element, None)
+                commandes.pop(element, None)
         for navire in liberations:
             etat = etats.get(navire)
             if etat is None or "fige" not in etat.discrets:
@@ -562,6 +647,137 @@ class Monde:
             declinaison, deviation = self.magnetisme.get(navire, (0.0, (0.0,) * 5))
             cap = angle_0_2pi(cap_compas(angle_0_2pi(cap - declinaison), deviation)[0])
         return Mesures(cap, float(etat.nu[5]), float(etat.nu[0]), barre)
+
+    # --- 0.18.0 (J10) : routes des PNJ, PNJ ajoutés et retirés en direct ------------------------------
+    def regler_route(self, navire: str, route: Mapping[str, Any] | None) -> None:
+        """0.18.0 : route canonique du navire (`protocole.lire_route` ; None : sans route), appliquée au début du
+        prochain pas et journalisée avec son numéro. Appelable depuis un autre thread ; KeyError pour un navire inconnu
+        ou qui n'est pas un PNJ cinématique ; ValueError pour une route sans point ou de fin inconnue."""
+        if navire not in self.modeles or (route is not None and navire not in self.parametres_cinematiques):
+            raise KeyError(f"navire inconnu ou qui n'est pas un PNJ : {navire}")
+        if route is not None:
+            cinematique.route_initiale(route)           # ValueError avant tout dépôt
+        with self._verrou_environnement:
+            self._routes_en_attente.append((navire, copy.deepcopy(dict(route)) if route is not None else None))
+
+    def route(self, navire: str) -> dict | None:
+        """0.18.0 : route en vigueur du navire (forme canonique), None sans route."""
+        etat = self.etats[navire].discrets.get(cinematique.CLE_ETAT)
+        return None if etat is None else copy.deepcopy(etat["route"])
+
+    def ajouter_en_direct(self, depot: DepotPnj) -> None:
+        """0.18.0 : PNJ préparé (`DepotPnj`) ajouté au tout début du prochain pas, journalisé avec son numéro.
+        Appelable depuis un autre thread ; ValueError pour un nom déjà pris (ou déjà déposé)."""
+        with self._verrou_environnement:
+            deposes = {element.nom for action, element in self._pnj_en_attente if action == "ajouter"}
+            if depot.nom in self.modeles or depot.nom in deposes:
+                raise ValueError(f"navire « {depot.nom} » déjà présent")
+            self._pnj_en_attente.append(("ajouter", depot))
+
+    def retirer_en_direct(self, navire: str) -> None:
+        """0.18.0 : navire retiré au tout début du prochain pas, journalisé avec son numéro. Appelable depuis un
+        autre thread ; KeyError pour un navire inconnu."""
+        if navire not in self.modeles:
+            raise KeyError(f"navire inconnu : {navire}")
+        with self._verrou_environnement:
+            self._pnj_en_attente.append(("retirer", navire))
+
+    def _ajouter_pnj(self, depot: DepotPnj) -> None:
+        nom = depot.nom
+        self.ajouter_navire(nom, depot.modele, depot.etat)
+        self.parametres_pilote[nom] = depot.parametres_pilote
+        if depot.parametres_cinematiques is not None:
+            self.parametres_cinematiques[nom] = depot.parametres_cinematiques
+        self.magnetisme = {**self.magnetisme, nom: depot.magnetisme}
+        self.noms_feux[nom] = tuple(depot.noms_feux)
+        self.pnj.add(nom)
+        if self.contacts is not None and depot.geometrie is not None:
+            self.contacts.navires[nom] = depot.geometrie
+        if depot.ordres:
+            self._appliquer(nom, depot.ordres, journaliser=False)
+        self.journal_pnj.append((self.numero_pas, "ajouter", copy.deepcopy(dict(depot.description))))
+        self.evenements.append({"pas": self.numero_pas, "navire": nom, "genre": "route", "quoi": "ajout"})
+
+    def _retirer(self, nom: str) -> None:
+        """Navire retiré du monde (instructeur, ou fin de route « disparaître »)."""
+        if nom not in self.modeles:
+            return
+        for table in (self.modeles, self.etats, self.commandes, self.parametres_pilote, self.parametres_cinematiques,
+                      self.noms_feux, self._ordres_initiaux):
+            table.pop(nom, None)
+        self.magnetisme = {cle: valeur for cle, valeur in self.magnetisme.items() if cle != nom}
+        self.reglages_cabines = {cle: valeur for cle, valeur in self.reglages_cabines.items() if cle != nom}
+        self.pnj.discard(nom)
+        if self.contacts is not None:
+            self.contacts.navires.pop(nom, None)
+        self._en_attente = [(navire, ordres) for navire, ordres in self._en_attente if navire != nom]
+        self.evenements.append({"pas": self.numero_pas, "navire": nom, "genre": "route", "quoi": "retrait"})
+
+    def _appliquer_pnj(self) -> None:
+        """Début du pas : fins de route « disparaître » du pas précédent, puis PNJ ajoutés ou retirés en direct."""
+        with self._verrou_environnement:
+            pnj, self._pnj_en_attente = self._pnj_en_attente, []
+        for nom in self._a_retirer:
+            self._retirer(nom)
+        self._a_retirer = []
+        for action, element in pnj:
+            if action == "ajouter":
+                if element.nom not in self.modeles:
+                    self._ajouter_pnj(element)
+            elif element in self.modeles:
+                self.journal_pnj.append((self.numero_pas, "retirer", {"nom": element}))
+                self._retirer(element)
+
+    def _appliquer_routes(self) -> None:
+        """Routes déposées (après le pilote, avant les ordres) : état initial, ou retrait (cap et vitesse gardés)."""
+        with self._verrou_environnement:
+            routes, self._routes_en_attente = self._routes_en_attente, []
+        for navire, route in routes:
+            if navire not in self.modeles:
+                continue
+            self.journal_routes.append((self.numero_pas, navire, copy.deepcopy(route)))
+            if route is not None:
+                self._ecrire_discret(navire, cinematique.CLE_ETAT, cinematique.route_initiale(route))
+            elif cinematique.CLE_ETAT in self.etats[navire].discrets:
+                self._ecrire_discret(navire, cinematique.CLE_ETAT, None)
+
+    def est_cinematique(self, navire: str) -> bool:
+        """0.18.0 : le navire est un PNJ cinématique (ni RK4, ni barre, ni machine)."""
+        return navire in self.pnj and navire in self.parametres_cinematiques
+
+    def _avancer_pnj(self, nom: str, etat: EtatNavire, reglages: ReglagesEnvironnement) -> EtatNavire:
+        """Un pas d'un PNJ cinématique non figé (en-tête du module) ; événements notés, retrait au pas suivant."""
+        nouveau, evenements, disparu = cinematique.avancer_pnj(
+            etat, self.parametres_cinematiques[nom], self.heure, self.dt, float(reglages.vent_vitesse),
+            float(reglages.vent_direction))
+        for evenement in evenements:
+            self.evenements.append({**evenement, "pas": self.numero_pas, "navire": nom})
+        if disparu and nom not in self._a_retirer:
+            self._a_retirer.append(nom)
+        return nouveau
+
+    def est_nuit(self) -> bool:
+        """0.18.0 : nuit à l'heure d'éclairage du pas (seconde entière : fonction du pas et de l'éclairage seuls)."""
+        if self.nuit is None:
+            return False
+        return bool(self.nuit(float(math.floor(self.heure + float(self.eclairage.get("decalage", 0.0))))))
+
+    def _feux_pnj(self, visibilite: float) -> None:
+        """Feux et marques des PNJ, d'après leur situation, la nuit et la visibilité (en-tête du module)."""
+        if not self.pnj:
+            return
+        nuit = self.est_nuit()
+        for nom in sorted(self.pnj):
+            if nom not in self.etats:
+                continue
+            etat = self.etats[nom]
+            situation = situation_pnj(etat.discrets.get("fige"))
+            masque = feux_pnj(self.noms_feux.get(nom, ()), situation, nuit, visibilite)
+            marques = marques_pnj(situation, self.noms_feux.get(nom, ()))
+            if int(etat.discrets.get("feux", 0)) != masque:
+                self._ecrire_discret(nom, "feux", masque or None)
+            if str(etat.discrets.get("marques", "")) != marques:
+                self._ecrire_discret(nom, "marques", marques or None)
 
     # --- 0.16.0 : réglages des cabines et heure d'éclairage (sans effet physique) ----------------------
     def regler_afficheur(self, navire: str, instrument: str, marche: bool) -> int:
@@ -718,6 +934,7 @@ class Monde:
 
     def avancer(self) -> None:
         """Un pas de simulation pour tous les navires."""
+        self._appliquer_pnj()                       # 0.18.0 : PNJ ajoutés ou retirés en direct
         with self._verrou_environnement:
             liberations, self._liberations_en_attente = self._liberations_en_attente, []
         liberes: set[str] = set()
@@ -760,6 +977,7 @@ class Monde:
             nouveau = regler_pilote_etat(actuel, reglage, self.mesures_pilote(navire, source=source_apres))
             self._ecrire_discret(navire, "pilote", nouveau)
             self.journal_pilote.append((self.numero_pas, navire, dict(reglage)))
+        self._appliquer_routes()                     # 0.18.0 : routes des PNJ
         for navire, ordres in self._en_attente:
             if "fige" in self.etats[navire].discrets:
                 continue                      # navire figé : ordres ignorés, ni appliqués ni journalisés (J6a)
@@ -774,6 +992,7 @@ class Monde:
 
         self._clore_rampes(self.numero_pas)
         reglages = self.environnement_effectif()
+        self._feux_pnj(reglages.visibilite)          # 0.18.0 : feux et marques des PNJ
         envs: dict[str, EnvironnementLocal] = {}
         for nom in self.modeles:
             etat = self.etats[nom]
@@ -789,10 +1008,13 @@ class Monde:
             etat = self.etats[nom]
             if "fige" in etat.discrets:
                 continue                      # navire figé : ni mouvement ni actionneurs (J6a)
+            if self.est_cinematique(nom):    # 0.18.0 : PNJ cinématique
+                self.etats[nom] = self._avancer_pnj(nom, etat, reglages)
+                continue
             self.etats[nom] = pas_rk4(modele, etat, self.commandes[nom], envs[nom], self.dt)
         self.numero_pas += 1
 
-    def _appliquer(self, navire: str, ordres: Mapping[str, float]) -> None:
+    def _appliquer(self, navire: str, ordres: Mapping[str, float], journaliser: bool = True) -> None:
         """Ordres appliqués au pas courant (fusionnés avec ceux en cours, propulseurs regroupés) et journalisés ;
         0.15.1 : un ordre de barre remet le pilote automatique en manuel."""
         commandes = self.commandes[navire].avec(ordres)
@@ -810,7 +1032,8 @@ class Monde:
         # J6a : commande commune des propulseurs d'étrave (propulseurs hors service ramenés à 0).
         regroupes = regrouper_propulseurs(self.modeles[navire], commandes.ordres)
         self.commandes[navire] = commandes if regroupes is commandes.ordres else Commandes(regroupes)
-        self.journal.append(EntreeJournal(self.numero_pas, navire, ordres))
+        if journaliser:
+            self.journal.append(EntreeJournal(self.numero_pas, navire, ordres))
         pilote = self.etats[navire].discrets.get("pilote")
         if pilote is not None and pilote["mode"] != MODE_PILOTE_MANUEL and any(
                 commande == "barre" or commande.startswith(PREFIXE_BARRE) for commande in ordres):
@@ -824,6 +1047,8 @@ class Monde:
             pilote = etat.discrets.get("pilote")
             if pilote is None or pilote["mode"] == MODE_PILOTE_MANUEL or "fige" in etat.discrets:
                 continue
+            if self.est_cinematique(navire):
+                continue                      # 0.18.0 : un PNJ cinématique n'a ni barre ni pilote
             barre, nouveau = pas_pilote(pilote, self.parametres_pilote[navire], self.mesures_pilote(navire, etat),
                                         self.dt)
             self._ecrire_discret(navire, "pilote", nouveau)
@@ -842,7 +1067,20 @@ class Monde:
             feux_en_attente = copy.deepcopy(self._feux_en_attente)
             marques_en_attente = list(self._marques_en_attente)
             pilote_en_attente = copy.deepcopy(self._pilote_en_attente)
+            routes_en_attente = copy.deepcopy(self._routes_en_attente)
+            pnj_en_attente = list(self._pnj_en_attente)
         return {
+            # 0.18.0 : routes et PNJ en attente, navires présents (PNJ ajoutés ou retirés en direct) et leurs paramètres.
+            "routes_en_attente": routes_en_attente,
+            "pnj_en_attente": pnj_en_attente,
+            "a_retirer": list(self._a_retirer),
+            "modeles": dict(self.modeles),
+            "parametres_pilote": dict(self.parametres_pilote),
+            "parametres_cinematiques": dict(self.parametres_cinematiques),
+            "pnj": set(self.pnj),
+            "noms_feux": dict(self.noms_feux),
+            "magnetisme": dict(self.magnetisme),
+            "geometries": None if self.contacts is None else dict(self.contacts.navires),
             "reglages_cabines": copy.deepcopy(self.reglages_cabines),         # 0.16.0
             "eclairage": dict(self.eclairage),
             "acquittements": copy.deepcopy(self.acquittements),
@@ -866,6 +1104,16 @@ class Monde:
 
     def restaurer(self, instantane: dict) -> None:
         self.numero_pas = instantane["numero_pas"]
+        if "modeles" in instantane:                  # 0.18.0
+            self.modeles = dict(instantane["modeles"])
+            self.parametres_pilote = dict(instantane["parametres_pilote"])
+            self.parametres_cinematiques = dict(instantane["parametres_cinematiques"])
+            self.pnj = set(instantane["pnj"])
+            self.noms_feux = dict(instantane["noms_feux"])
+            self.magnetisme = dict(instantane["magnetisme"])
+            if self.contacts is not None and instantane.get("geometries") is not None:
+                self.contacts.navires = dict(instantane["geometries"])
+            self._a_retirer = list(instantane.get("a_retirer", ()))
         self.etats = {nom: etat.copie() for nom, etat in instantane["etats"].items()}
         self.commandes = dict(instantane["commandes"])
         self._en_attente = copy.deepcopy(instantane["en_attente"])
@@ -882,6 +1130,10 @@ class Monde:
             self._feux_en_attente = copy.deepcopy(list(instantane.get("feux_en_attente", ())))
             self._marques_en_attente = list(instantane.get("marques_en_attente", ()))
             self._pilote_en_attente = copy.deepcopy(list(instantane.get("pilote_en_attente", ())))
+            self._routes_en_attente = copy.deepcopy(list(instantane.get("routes_en_attente", ())))
+            self._pnj_en_attente = list(instantane.get("pnj_en_attente", ()))
+        self.journal_routes = [entree for entree in self.journal_routes if entree[0] < self.numero_pas]
+        self.journal_pnj = [entree for entree in self.journal_pnj if entree[0] < self.numero_pas]
         self.journal_feux = [entree for entree in self.journal_feux if entree[0] < self.numero_pas]
         self.journal_marques = [entree for entree in self.journal_marques if entree[0] < self.numero_pas]
         self.acquittements = copy.deepcopy(instantane.get("acquittements", {}))

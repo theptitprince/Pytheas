@@ -24,6 +24,8 @@
     "exercice": 0.0,
     "heure": 0.0,
     "navires": [],
+    "partie": 0.0,
+    "parties": 1.0,
     "pas": 0.0,
     "pause": true,
     "soleil": null,

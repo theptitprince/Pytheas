@@ -17,6 +17,7 @@
         "feux": [],
         "helices": [],
         "joue": true,
+        "livree": "",
         "modele": "kvlcc2",
         "nom": "propre",
         "nombre_helices": 1.0,

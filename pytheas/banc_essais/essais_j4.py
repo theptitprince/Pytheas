@@ -41,6 +41,7 @@ from pytheas.serveur.physique.machine import avec_machine_dynamique
 KVLCC2, KVLCC2_L7 = "kvlcc2", "kvlcc2_l7"
 FERRY, FERRY_MAQUETTE = "ferry_hiroshima", "ferry_hiroshima_maquette"
 EFLEXER = "ferry_eflexer"
+PECHE = "peche_chalutier"        # 0.18.0 : chalutier côtier de 16 m (pas fixe, inverseur-réducteur)
 TR_MIN = ar.TR_MIN
 COQUE_SEULE = ar.sans_modules_sauf("coque")
 
@@ -837,6 +838,10 @@ def essai_E4_11(navire: str):
     elif navire == FERRY:
         etat = ar.en_service(m, m.etat_initial(), ordres_fpp(FERRY, 0.0))
         ordres, duree, texte = ordres_fpp(FERRY, -ref.FERRY_ARRIERE_TOUTE_TR_MIN * TR_MIN), 1200.0, "−134,7 tr/min"
+    elif navire == PECHE:
+        etat = ar.en_service(m, m.etat_initial(), ordres_fpp(PECHE, 0.0))
+        n = -chalutier_arriere_toute()
+        ordres, duree, texte = ordres_fpp(PECHE, n * TR_MIN), 600.0, f"{_s(n, 1)} tr/min"
     else:
         etat = ar.preparer(m, m.etat_initial(), ordres_levier(EFLEXER, 0.0), 300.0, e)
         ordres, duree, texte = ordres_levier(EFLEXER, ref.EFLEXER_PAS_ARRIERE), 1200.0, "pas −1,0"
@@ -861,6 +866,50 @@ def essai_E4_11(navire: str):
                               f"≤ {_n(-ref.E4_8_ARRIERE_MIN_TR_MIN, 1)} tr/min", "IACS UR M25 Rev.3",
                               n_q <= -ref.E4_8_ARRIERE_MIN_TR_MIN))
     return mesures, [Trace("marche_arriere", s, "manoeuvre", f"Marche arrière depuis l'arrêt, {texte}")]
+
+
+# --- E4-14 : arrêt d'urgence du chalutier de 16 m (0.18.0) -------------------------------------------------------
+def chalutier_arriere_toute() -> float:
+    """Régime d'En arrière toute du chalutier (tr/min, > 0) : regime_min_tr_min de son transmetteur."""
+    return -float(donnees(PECHE)["transmetteur"]["regime_min_tr_min"])
+
+
+@functools.cache
+def chalutier_en_route():
+    """Chalutier établi à sa vitesse d'essai (9,5 nœuds, En avant toute), machine du navire : régime d'En avant toute
+    du transmetteur, puis 2 min de cinématique (machine et barre établies)."""
+    U = vitesse_reference(PECHE)
+    n = float(donnees(PECHE)["transmetteur"]["regime_max_tr_min"]) * TR_MIN
+    m = modele(PECHE)
+    etat = ar.preparer(m, m.etat_initial(nu=(U, 0, 0, 0, 0, 0)), ordres_fpp(PECHE, n), 120.0, env(PECHE))
+    return n, etat
+
+
+@functools.cache
+def arret_chalutier():
+    _, etat = chalutier_en_route()
+    Lpp, _ = dimensions(PECHE)
+    arriere = -chalutier_arriere_toute() * TR_MIN
+    serie = ar.simuler(modele(PECHE), etat, [(0.0, ordres_fpp(PECHE, arriere))], 600.0, env(PECHE),
+                       arret=arret_u_nul, sonder_tous=5, essai="arrêt d'urgence du chalutier", U0=etat.nu[0], Lpp=Lpp)
+    return serie, ar.mesurer_arret(serie.rec, Lpp), ar.delai_poussee_arriere(serie, arriere)
+
+
+def essai_E4_14():
+    """Arrêt d'urgence du chalutier (En avant toute → En arrière toute) : critère OMI de 15 L pris pour repère (navire
+    de moins de 100 m, hors du champ de MSC.137(76)) ; course de 2 L au moins (ESTIME : un navire de 120 t à 9,5 nœuds
+    ne s'arrête pas sur place)."""
+    serie, a, t = arret_chalutier()
+    course = a.en_L(a.course) if a.arrete else math.inf
+    mesures = [
+        Mesure("états finis", "oui" if fini(serie) else "non", "finis", "—", fini(serie)),
+        Mesure("course d'arrêt (track reach)", _texte_arret(a), f"2 à {_n(ref.COURSE_ARRET_MAX_L, 0)} L",
+               "repère MSC.137(76) § 5.2 ; ESTIME", a.arrete and 2.0 <= course <= ref.COURSE_ARRET_MAX_L),
+        Mesure("poussée arrière établie (90 % du régime)", "—" if t is None else f"{_n(t, 0)} s", "≤ 30 s",
+               "ESTIME (inverseur-réducteur)", t is not None and t <= 30.0),
+    ]
+    mesures += _mesures_arret(a, t, None)
+    return mesures, [Trace("arret_urgence", serie, "manoeuvre", "Chalutier : arrêt d'urgence depuis 9,5 nœuds")]
 
 
 # --- E4-12 : giration au repos amortie (KVLCC2, coque seule) ---------------------------------------------------------
@@ -945,6 +994,11 @@ DEFINITIONS: tuple[DefinitionEssai, ...] = (
                     _S_NOTE, lambda: essai_E4_9("eflexer_helices_opposees")),
     DefinitionEssai(EFLEXER, "E4-13", "crabe", "Crabe en lignes opposées (±20, ±50, ±100 %), mode manœuvre",
                     "observation ETDEL du 28/10/2026 ; " + _S_NOTE, essai_E4_13),
+    # 0.18.0 : chalutier côtier de 16 m (navire estimé, bibliotheque/navires/peche_chalutier).
+    DefinitionEssai(PECHE, "E4-14", "arret", "Arrêt d'urgence du chalutier depuis 9,5 nœuds, machine du navire",
+                    _S_OMI + " (repère) ; ESTIME", essai_E4_14),
+    DefinitionEssai(PECHE, "E4-11", "marche_arriere", "Marche arrière établie (En arrière toute depuis l'arrêt)",
+                    _S_NOTE, lambda: essai_E4_11(PECHE)),
 )
 GROUPES = tuple(dict.fromkeys(d.groupe for d in DEFINITIONS))
 

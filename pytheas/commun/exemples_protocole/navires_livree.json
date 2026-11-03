@@ -1,0 +1,82 @@
+{
+  "description": "0.18.0 : PNJ décrit avec sa livrée appliquée (seule sa table dans apparence.livrees)",
+  "trame": "{\"type\":\"navires\",\"navires\":[{\"nom\":\"propre\",\"modele\":\"kvlcc2\",\"titre\":\"KVLCC2\",\"type_navire\":\"Pétrolier VLCC, navire de validation du modèle MMG\",\"joue\":false,\"Lpp\":320.0,\"B\":58.0,\"d\":20.8,\"nombre_safrans\":1,\"barre_max\":0.610865238198,\"vitesse_barre\":0.0408407044967,\"nombre_helices\":1,\"regime_min\":0.0,\"regime_max\":1.27166666667,\"transmetteur\":[{\"position\":\"stop\",\"libelle\":\"Stop\",\"regime\":0.0},{\"position\":\"tres_lentement_avant\",\"libelle\":\"Très lentement en avant\",\"regime\":0.433333333333},{\"position\":\"lentement_avant\",\"libelle\":\"Lentement en avant\",\"regime\":0.633333333333},{\"position\":\"demi_avant\",\"libelle\":\"Demi en avant\",\"regime\":0.866666666667},{\"position\":\"avant_toute\",\"libelle\":\"En avant toute\",\"regime\":1.2285}],\"commandes\":[\"barre\",\"regime\"],\"apparence\":{\"gabarit\":\"petrolier_vlcc\",\"couleur_coque\":\"#1b1b1d\",\"livrees\":{\"bordeaux\":{\"couleur_coque\":\"#5a1620\",\"couleur_cheminee\":\"#141414\"}}},\"livree\":\"bordeaux\"}]}",
+  "lu": {
+    "navires": [
+      {
+        "B": 58.0,
+        "Lpp": 320.0,
+        "air_lancement": null,
+        "apparence": {
+          "couleur_coque": "#1b1b1d",
+          "gabarit": "petrolier_vlcc",
+          "livrees": {
+            "bordeaux": {
+              "couleur_cheminee": "#141414",
+              "couleur_coque": "#5a1620"
+            }
+          }
+        },
+        "barre_max": 0.610865238198,
+        "commandes": [
+          "barre",
+          "regime"
+        ],
+        "d": 20.8,
+        "feux": [],
+        "helices": [],
+        "joue": false,
+        "livree": "bordeaux",
+        "modele": "kvlcc2",
+        "nom": "propre",
+        "nombre_helices": 1.0,
+        "nombre_safrans": 1.0,
+        "passerelle": null,
+        "propulseurs": [],
+        "propulseurs_mode_requis": "",
+        "puissance_max": null,
+        "regime_max": 1.27166666667,
+        "regime_min": 0.0,
+        "safrans": [],
+        "sifflet": null,
+        "tirants": [],
+        "titre": "KVLCC2",
+        "transmetteur": [
+          {
+            "libelle": "Stop",
+            "pas": null,
+            "position": "stop",
+            "regime": 0.0
+          },
+          {
+            "libelle": "Très lentement en avant",
+            "pas": null,
+            "position": "tres_lentement_avant",
+            "regime": 0.433333333333
+          },
+          {
+            "libelle": "Lentement en avant",
+            "pas": null,
+            "position": "lentement_avant",
+            "regime": 0.633333333333
+          },
+          {
+            "libelle": "Demi en avant",
+            "pas": null,
+            "position": "demi_avant",
+            "regime": 0.866666666667
+          },
+          {
+            "libelle": "En avant toute",
+            "pas": null,
+            "position": "avant_toute",
+            "regime": 1.2285
+          }
+        ],
+        "type_navire": "Pétrolier VLCC, navire de validation du modèle MMG",
+        "vitesse_barre": 0.0408407044967
+      }
+    ],
+    "type": "navires"
+  }
+}

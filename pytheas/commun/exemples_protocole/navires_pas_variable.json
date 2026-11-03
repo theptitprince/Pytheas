@@ -231,6 +231,7 @@
           }
         ],
         "joue": true,
+        "livree": "",
         "modele": "ferry_eflexer",
         "nom": "propre",
         "nombre_helices": 2.0,
