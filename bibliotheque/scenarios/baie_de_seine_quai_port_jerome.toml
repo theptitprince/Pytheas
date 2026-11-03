@@ -4,7 +4,7 @@
 [identite]
 nom = "Baie de Seine — navire de 100 m à quai à Port-Jérôme"
 format = 1
-description = "Ferry bi-hélice de 100 m stoppé le long d'un appontement de Port-Jérôme (rive droite de la Seine), avant vers l'amont, machines stoppées, prêt à appareiller. Souille à la cote du chenal (ESTIME, aucune cote publiée pour les postes). Marée fixe au niveau moyen du Havre. Ne pas utiliser pour la navigation."
+description = "Ferry bi-hélice de 100 m stoppé le long d'un appontement de Port-Jérôme (rive droite de la Seine), avant vers l'amont, machines stoppées, prêt à appareiller. Souille à la cote du chenal (ESTIME, aucune cote publiée pour les postes). Marée prédite à la date de l'exercice (J12, constantes harmoniques des marégraphes, courants de l'atlas du SHOM). Ne pas utiliser pour la navigation."
 
 [simulation]
 zone = "baie_de_seine"

@@ -1,0 +1,100 @@
+{
+  "description": "J12 : état de etat.json avec la Lune et le facteur de rafale",
+  "trame": "{\"type\":\"etat\",\"pas\":1500,\"heure\":30.0,\"pause\":false,\"acceleration\":1.0,\"retard\":0.0,\"navires\":[{\"nom\":\"propre\",\"n\":-5881.51160304,\"e\":-7500.22056792,\"lat\":45.94704436,\"lon\":-6.09673065435,\"cap_grille\":0.01833984158,\"cap_vrai\":0.0171264868105,\"u\":4.03778911186,\"v\":-0.0780432895645,\"r\":0.00112615417928,\"vitesse_fond\":4.0385432605,\"route_fond\":6.28098597704,\"vitesse_surface\":4.0385432605,\"v_avant\":0.10214137912,\"v_arriere\":-0.258227958249,\"barre_ordonnee\":0.174532925199,\"barres\":[0.174532925199],\"regime_ordonne\":1.2285,\"regimes\":[1.2285],\"alertes\":[]}],\"environnement\":{\"vent\":{\"vitesse\":10.2888888889,\"direction\":4.71238898038},\"courant\":{\"vitesse\":0.771666666667,\"direction\":1.57079632679},\"rafales\":1.23},\"lune\":{\"hauteur\":-0.2117,\"azimut\":1.3214,\"fraction\":0.871,\"croissante\":true}}",
+  "lu": {
+    "acceleration": 1.0,
+    "declenche": true,
+    "eclairage": {
+      "changement": 0.0,
+      "decalage": 0.0,
+      "transition": 5.0
+    },
+    "environnement": {
+      "courant": {
+        "direction": 1.57079632679,
+        "vitesse": 0.771666666667
+      },
+      "nuages": 0.4,
+      "pluie": 0.0,
+      "rafales": 1.23,
+      "vent": {
+        "direction": 4.71238898038,
+        "vitesse": 10.2888888889
+      },
+      "visibilite": 18520.0
+    },
+    "exercice": 0.0,
+    "heure": 30.0,
+    "lune": {
+      "azimut": 1.3214,
+      "croissante": true,
+      "fraction": 0.871,
+      "hauteur": -0.2117
+    },
+    "navires": [
+      {
+        "alarmes_machine": [],
+        "alertes": [],
+        "barre_ordonnee": 0.174532925199,
+        "barres": [
+          0.174532925199
+        ],
+        "barres_ordonnees": [
+          0.174532925199
+        ],
+        "cap_grille": 0.01833984158,
+        "cap_vrai": 0.0171264868105,
+        "choisis": null,
+        "compresseurs_air": false,
+        "drapeaux": [],
+        "e": -7500.22056792,
+        "en_service": null,
+        "feux": 0.0,
+        "fige": null,
+        "gite": 0.0,
+        "hsq": null,
+        "lat": 45.94704436,
+        "leviers": [],
+        "lon": -6.09673065435,
+        "marques": "",
+        "modes": [],
+        "n": -5881.51160304,
+        "nom": "propre",
+        "p": 0.0,
+        "pas": [],
+        "pas_ordonnes": [],
+        "pilonnement": 0.0,
+        "pression_air": null,
+        "propulseurs": [],
+        "puissances": [],
+        "r": 0.00112615417928,
+        "regime_ordonne": 1.2285,
+        "regimes": [
+          1.2285
+        ],
+        "regimes_ordonnes": [
+          1.2285
+        ],
+        "route": null,
+        "route_fond": 6.28098597704,
+        "sonde": null,
+        "sondes": [],
+        "squat": null,
+        "tangage": 0.0,
+        "u": 4.03778911186,
+        "v": -0.0780432895645,
+        "v_arriere": -0.258227958249,
+        "v_avant": 0.10214137912,
+        "vitesse_fond": 4.0385432605,
+        "vitesse_surface": 4.0385432605
+      }
+    ],
+    "partie": 0.0,
+    "parties": 1.0,
+    "pas": 1500.0,
+    "pause": false,
+    "retard": 0.0,
+    "soleil": null,
+    "type": "etat"
+  }
+}

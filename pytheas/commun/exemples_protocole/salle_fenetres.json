@@ -53,6 +53,7 @@
         },
         "nuages": 0.4,
         "pluie": 0.0,
+        "rafales": 1.0,
         "vent": {
           "direction": 0.0,
           "vitesse": 0.0
@@ -82,7 +83,8 @@
       ],
       "nom": "accostage_rade",
       "titre": "Accostage",
-      "zone": "essai"
+      "zone": "essai",
+      "zones": []
     },
     "routes": {},
     "type": "salle"

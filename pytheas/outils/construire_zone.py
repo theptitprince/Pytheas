@@ -60,7 +60,7 @@ from pytheas.outils.osm_extrait import ConstructeurOSM, dans_anneau, lire_overpa
 from pytheas.outils.triangulation import trianguler
 
 VERSION_ATELIER = 1
-PARTIES = ("physique", "carte", "decor")
+PARTIES = ("physique", "carte", "decor", "maree")
 ROLE_DECOR3D = "decor3d"         # J11c : decor3d/index.json (décor 3D en tuiles, pytheas.outils.decor3d_zone)
 FICHIER_ELEMENTS = "physique/elements.json"
 FICHIER_BATHYMETRIE = "physique/bathymetrie.npz"
@@ -206,7 +206,8 @@ def construire_physique(brut: dict, paquet: Path, donnees: Path, journal) -> lis
     journal(f"OSM : {len(extrait.noeuds)} nœuds, {len(extrait.chemins)} chemins, {len(extrait.relations)} relations "
             f"(données du {extrait.date})")
     corrigees = 0
-    if terre_seulement is not None and terre_seulement.any():
+    lits = atelier.get("lits_fleuve", [])
+    if (terre_seulement is not None and terre_seulement.any()) or lits:
         # J11c : plans d'eau de la carte (bassins, fleuve) sans levé : la source d'altitudes du sol y donne la surface
         # de l'eau ; cote ESTIME de [atelier] (cote_eau_sans_leve_m).
         construit = ConstructeurOSM(extrait, plan, emprise, atelier, lambda _a, _b: None)
@@ -217,12 +218,18 @@ def construire_physique(brut: dict, paquet: Path, donnees: Path, journal) -> lis
             anneaux += [_plan_anneau(plan, trou)[:, ::-1] for trou in terre.get("trous", [])]
         if anneaux:
             terre_grille = fonds_zone.masque_terre(anneaux, n0, e0, pas, cotes.shape[0], cotes.shape[1])
-            corrigees = fonds_zone.corriger_eau_sans_leve(cotes, terre_seulement, terre_grille,
-                                                          float(atelier.get("cote_eau_sans_leve_m", 3.0)))
-            texte = (f"Plans d'eau sans levé (bassins, fleuve ; altitudes du sol seulement) : {corrigees} case(s) "
-                     f"portée(s) à {float(atelier.get('cote_eau_sans_leve_m', 3.0)):g} m sous le ZH (ESTIME)")
-            journal(texte)
-            lignes_fonds.append(texte)
+            if terre_seulement is not None and terre_seulement.any():
+                corrigees = fonds_zone.corriger_eau_sans_leve(cotes, terre_seulement, terre_grille,
+                                                              float(atelier.get("cote_eau_sans_leve_m", 3.0)))
+                texte = (f"Plans d'eau sans levé (bassins, fleuve ; altitudes du sol seulement) : {corrigees} case(s) "
+                         f"portée(s) à {float(atelier.get('cote_eau_sans_leve_m', 3.0)):g} m sous le ZH (ESTIME)")
+                journal(texte)
+                lignes_fonds.append(texte)
+            if lits:
+                # J12 (correction de la 0.21.0) : lit du fleuve reconstruit sur son axe là où aucun levé n'existe.
+                lignes_fonds += fonds_zone.appliquer_lits_fleuve(lits, cotes, terre_grille, plan, n0, e0, pas,
+                                                                 journal)
+                corrigees += 1
     dragues = _appliquer_dragages(atelier.get("dragages", []), extrait, plan, cotes, n0, e0, pas, journal)
     if atelier.get("chenaux_fleuve"):
         try:
@@ -578,6 +585,31 @@ def construire(nom_ou_chemin: str | Path, parties: list[str] | None = None, date
         # Clé gardée seulement si la partie est faite (une partie sautée par --parties reste à refaire).
         cles["decor"] = cle_decor if ("decor" in resultat.parties_construites
                                       or anciennes.get("decor") == cle_decor) else anciennes.get("decor", "")
+    # J12 (0.22.0) : marée (constantes harmoniques des ports, atlas des courants de marée) d'une zone à marée
+    # harmonique ([maree] modele = "harmonique") : `pytheas.outils.maree_zone`, fichiers du paquet `maree/`.
+    section_maree = brut.get("maree", {})
+    if section_maree.get("modele") == "harmonique" and section_maree.get("ports"):
+        sources_maree = sorted({str(p.get("source", "")) for p in section_maree.get("ports", [])}
+                               | {str(a.get("source", "")) for a in section_maree.get("atlas", [])})
+        empreintes = []
+        for nom_source in sources_maree:
+            try:
+                _, source = lire_source(donnees, nom_source)
+            except ErreurAtelier:
+                source = {}
+            empreintes.append([nom_source, [f.get("sha256", "") for f in source.get("fichiers", [])]])
+        cle_maree = _cle(VERSION_ATELIER, pytheas.__version__, {k: brut.get(k) for k in ("centre", "emprise", "maree")},
+                         empreintes)
+        if forcer or (parties is not None and "maree" in parties) or (
+                parties is None and (anciennes.get("maree") != cle_maree
+                                     or not (paquet / "maree" / "constantes.json").is_file())):
+            journal(f"Zone {nom} : partie marée")
+            from pytheas.outils.maree_zone import construire_partie_maree
+            construire_partie_maree(nom, section_maree, paquet, donnees, journal)
+            resultat.parties_construites.append("maree")
+        else:
+            journal(f"Zone {nom} : partie marée à jour")
+        cles["maree"] = cle_maree
     publies = publies + publies_decor
     globale = ecrire_empreinte(paquet, nom, cles, sources, publies, datetime.datetime.now().isoformat(timespec="seconds"))
     journal(f"Empreinte du paquet : {globale}")

@@ -1,0 +1,32 @@
+# ETDEL © 2026 — scénario d'exemple (J12) : navire de 100 m montant la Seine au flot, de Honfleur vers Port-Jérôme
+# Format : pytheas/commun/bibliotheque.py (scenario.toml, version 1). Positions WGS84 en degrés décimaux.
+
+[identite]
+nom = "Baie de Seine — montée de la Seine au flot, de Honfleur vers Port-Jérôme"
+format = 1
+description = "Ferry bi-hélice de 100 m (tirant d'eau 4,85 m) à 9 nœuds dans le chenal de la Seine en amont de Honfleur, entre les bouées n° 25 et n° 27, cap vers l'amont. 26/11/2026 à 6 h 20 UTC : vives-eaux, basse mer de Honfleur passée de peu, flot qui monte vite dans l'estuaire (marée prédite aux marégraphes REFMAR, courant de l'atlas du SHOM jusqu'à 0,48° E ; en amont, courant nul et hauteur de Fatouville faute de données ouvertes). Ne pas utiliser pour la navigation."
+
+[simulation]
+zone = "baie_de_seine"
+graine = 20261127
+acceleration = 1.0
+pause = false
+debut = "2026-11-26T06:20:00Z"
+
+[environnement]
+vent_noeuds = 10.0
+vent_direction_deg = 230.0
+visibilite_milles = 4.0
+
+[[navires]]
+nom = "propre"
+modele = "ferry_hiroshima"
+joue = true
+# Milieu des bouées tribord n° 25 (49,43107 N 0,30444 E) et n° 27 (49,43456 N 0,33377 E) de l'extrait OpenSeaMap
+# (Geofabrik du 02/11/2026), reporté de 100 m au Nord (dans le chenal, les bouées tribord bordant sa rive Sud à la
+# montée) ; cap vrai 079,6, relèvement de la n° 27 depuis la n° 25. ESTIME, placement d'exemple.
+lat = 49.4337
+lon = 0.3191
+cap_vrai_deg = 79.6
+vitesse_noeuds = 9.0
+regime = "autopropulsion"

@@ -9,6 +9,7 @@
     "navire": "eflexer",
     "ordres": null,
     "pilote": null,
-    "type": "accuse"
+    "type": "accuse",
+    "zones": null
   }
 }

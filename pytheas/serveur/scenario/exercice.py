@@ -147,7 +147,8 @@ from pytheas.commun.protocole import (
     INSTRUMENTS,
 )
 from pytheas.commun.types import (
-    NUAGES_DEFAUT, PLUIE_DEFAUT, VISIBILITE_DEFAUT, Commandes, EnvironnementLocal, EtatNavire, ReglagesEnvironnement,
+    BORDURE_ZONE_DEFAUT, FACTEUR_RAFALE_NUL, NUAGES_DEFAUT, PLUIE_DEFAUT, VISIBILITE_DEFAUT, Commandes,
+    EnvironnementLocal, EtatNavire, ReglagesEnvironnement, ZoneEnvironnement,
 )
 from pytheas.commun.geo import PlanCalcul
 from pytheas.commun.zone import Zone, charger_zone
@@ -162,7 +163,10 @@ from pytheas.serveur.trafic.cinematique import (
     parametres_cinematiques, route_initiale,
 )
 from pytheas.serveur.environnement import EnvironnementUniforme
+from pytheas.serveur.environnement.champs import EnvironnementZone, fournisseur_j12
+from pytheas.serveur.environnement.rafales import FACTEUR_RAFALE_DEFAUT
 from pytheas.serveur.environnement.uniforme import points_carene
+from pytheas.serveur.physique.petits_fonds import coefficient_bloc
 from pytheas.serveur.integrateur import ModeleNavire, evaluer, matrice_rotation
 from pytheas.serveur.monde import PAS_NOMINAL, FournisseurEnvironnement, Monde
 from pytheas.serveur.navire import ddl_navire, modele_depuis_navire
@@ -298,13 +302,22 @@ class ConvergenceZone:
         return float(np.radians(np.ravel(self.plan.convergence(lat, lon))[0]))
 
 
-def fournisseur_environnement(zone: Zone) -> FournisseurEnvironnement:
-    """Fournisseur d'environnement d'un exercice dans cette zone (picklable, voir l'en-tête du module)."""
+def fournisseur_environnement(zone: Zone, debut: datetime | None = None, graine: int = 0,
+                              environnement_j12: bool = False) -> FournisseurEnvironnement:
+    """Fournisseur d'environnement d'un exercice dans cette zone (picklable, voir l'en-tête du module) ; J12 (0.22.0) :
+    marée, courants de marée, zones, rafales et berges (`environnement.champs.EnvironnementZone`), sinon celui des
+    versions antérieures (rejeu d'une session antérieure à la 0.22.0)."""
+    if environnement_j12:
+        return fournisseur_j12(zone, debut if debut is not None else lire_date(DEBUT_DEFAUT), int(graine),
+                               PAS_NOMINAL)
     return EnvironnementUniforme.depuis_zone(zone)
 
 
-def reglages_scenario(section: Mapping[str, float]) -> ReglagesEnvironnement:
-    """Réglages initiaux de la section [environnement] lue par lire_scenario (nœuds, degrés vrais), en SI."""
+def reglages_scenario(section: Mapping[str, Any], environnement_j12: bool = False) -> ReglagesEnvironnement:
+    """Réglages initiaux de la section [environnement] lue par lire_scenario (nœuds, degrés vrais), en SI ; J12 :
+    facteur de rafale ([environnement] rafales, défaut FACTEUR_RAFALE_DEFAUT ; aucune rafale au rejeu d'une session
+    antérieure à la 0.22.0)."""
+    facteur = section.get("rafales", FACTEUR_RAFALE_DEFAUT) if environnement_j12 else FACTEUR_RAFALE_NUL
     return ReglagesEnvironnement(
         vent_vitesse=section["vent_noeuds"] * NOEUD,
         vent_direction=math.radians(section["vent_direction_deg"]),
@@ -313,11 +326,49 @@ def reglages_scenario(section: Mapping[str, float]) -> ReglagesEnvironnement:
         visibilite=section.get("visibilite_milles", VISIBILITE_DEFAUT / 1852.0) * 1852.0,
         nuages=section.get("nuages", NUAGES_DEFAUT),
         pluie=section.get("pluie", PLUIE_DEFAUT),
+        facteur_rafale=float(facteur),
     )
 
 
+def zone_environnement(zone: Mapping[str, Any]) -> ZoneEnvironnement:
+    """J12 : zone d'environnement d'une table [[environnement.zones]] lue par lire_scenario (nœuds, degrés vrais,
+    milles) ou d'un message `zones` du protocole mis à la même forme, en SI."""
+    def vitesse(cle):
+        return None if cle not in zone else float(zone[cle]) * NOEUD
+
+    def angle(cle):
+        return None if cle not in zone else math.radians(float(zone[cle]))
+
+    return ZoneEnvironnement(
+        nom=str(zone["nom"]), points=tuple((float(lat), float(lon)) for lat, lon in zone["points"]),
+        vent_vitesse=vitesse("vent_noeuds"), vent_direction=angle("vent_direction_deg"),
+        courant_vitesse=vitesse("courant_noeuds"), courant_direction=angle("courant_direction_deg"),
+        visibilite=None if "visibilite_milles" not in zone else float(zone["visibilite_milles"]) * 1852.0,
+        facteur_rafale=None if "rafales" not in zone else float(zone["rafales"]),
+        bordure=float(zone.get("bordure_m", BORDURE_ZONE_DEFAUT)))
+
+
+def table_zone_environnement(zone: ZoneEnvironnement) -> dict[str, Any]:
+    """J12 : table [[environnement.zones]] (scénario écrit par la salle) d'une zone d'environnement."""
+    table: dict[str, Any] = {"nom": zone.nom, "points": [[lat, lon] for lat, lon in zone.points]}
+    if zone.vent_vitesse is not None:
+        table["vent_noeuds"] = round(zone.vent_vitesse / NOEUD, 2)
+        table["vent_direction_deg"] = round(math.degrees(zone.vent_direction or 0.0) % 360.0, 1)
+    if zone.courant_vitesse is not None:
+        table["courant_noeuds"] = round(zone.courant_vitesse / NOEUD, 2)
+        table["courant_direction_deg"] = round(math.degrees(zone.courant_direction or 0.0) % 360.0, 1)
+    if zone.visibilite is not None:
+        table["visibilite_milles"] = round(zone.visibilite / 1852.0, 3)
+    if zone.facteur_rafale is not None:
+        table["rafales"] = round(zone.facteur_rafale, 3)
+    if zone.bordure != BORDURE_ZONE_DEFAUT:
+        table["bordure_m"] = round(zone.bordure, 1)
+    return table
+
+
 def charger_exercice(scenario: str | Path, zone: str | Path | None = None, apercu: bool = False,
-                     pnj_physiques: bool = False) -> Exercice:
+                     pnj_physiques: bool = False, environnement_j12: bool = True,
+                     debut: datetime | None = None) -> Exercice:
     """Exercice du scénario `scenario` (nom dans la bibliothèque ou chemin d'un .toml).
 
     `zone` (nom ou chemin) remplace la zone du scénario. ErreurBibliotheque si un fichier est absent ou si le
@@ -329,6 +380,13 @@ def charger_exercice(scenario: str | Path, zone: str | Path | None = None, aperc
     pendant la préparation ; il ne tourne jamais (le lancement reconstruit l'exercice complet).
 
     `pnj_physiques` (0.18.0, rejeu d'une session antérieure) : navires non joués physiques, comme en 0.17.0.
+
+    `environnement_j12` (0.22.0) : environnement de la zone (marée prédite à la date de l'exercice, courants de marée,
+    zones de l'instructeur, rafales, profil de berge : `environnement.champs`) ; faux au rejeu d'une session antérieure
+    à la 0.22.0 : environnement uniforme et marée fixe, comme alors.
+
+    `debut` (0.22.0) : date et heure UTC du début de l'exercice à la place de [simulation] debut (option --debut du
+    serveur, notée dans session.json et reprise par le rejeu) : marée, courants, soleil, Lune et nuit la suivent.
     """
     chemin = Path(scenario)
     nom = chemin.stem if chemin.suffix == ".toml" else str(scenario)
@@ -341,8 +399,13 @@ def charger_exercice(scenario: str | Path, zone: str | Path | None = None, aperc
     if "maree_m" in donnees["environnement"]:          # 0.19.0 (J11) : marée fixe du scénario
         zone_exercice = zone_exercice.avec_maree(donnees["environnement"]["maree_m"])
     environnement = EnvironnementLocal(masse_volumique_eau=zone_exercice.masse_volumique_eau)
-    monde = Monde(dt=PAS_NOMINAL, environnement=fournisseur_environnement(zone_exercice),
-                  reglages_environnement=reglages_scenario(donnees["environnement"]))
+    debut = lire_date(simulation.get("debut", DEBUT_DEFAUT)) if debut is None else debut
+    monde = Monde(dt=PAS_NOMINAL,
+                  environnement=fournisseur_environnement(zone_exercice, debut, int(simulation["graine"]),
+                                                          environnement_j12),
+                  reglages_environnement=reglages_scenario(donnees["environnement"], environnement_j12))
+    if environnement_j12:                              # J12 : zones d'environnement du scénario, sans rampe
+        monde.zones_environnement = tuple(zone_environnement(z) for z in donnees["environnement"].get("zones", []))
 
     navires: dict[str, NavireExercice] = {}
     livrees = resoudre_livrees(donnees["navires"], int(simulation["graine"]))
@@ -374,7 +437,6 @@ def charger_exercice(scenario: str | Path, zone: str | Path | None = None, aperc
     monde.convergence = ConvergenceZone(zone_exercice.plan)          # 0.15.1 : compas du pilote automatique
     # 0.16.0 : compas magnétique (capteurs et pilote sur compas) : déclinaison de la zone à la date du début de
     # l'exercice ([magnetisme] de zone.toml), déviation de chaque navire ([compas] de navire.toml).
-    debut = lire_date(simulation.get("debut", DEBUT_DEFAUT))
     declinaison = declinaison_zone(zone_exercice.magnetisme, annee_decimale(debut))
     monde.magnetisme = {nom_navire: (declinaison, coefficients_deviation(navire.donnees.get("compas")))
                         for nom_navire, navire in navires.items()}
@@ -619,7 +681,11 @@ def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement
     n, e = zone.plan.vers_plan(lat, lon)
     cap_grille = angle_0_2pi(math.radians(description["cap_vrai_deg"] - float(zone.plan.convergence(lat, lon))))
     dimensions = donnees["dimensions"]
-    hauteurs = controler_position(zone, dimensions, n, e, cap_grille, lieu, position=f"{lat:.7f}, {lon:.7f}")
+    # J12 : hauteurs d'eau à la marée du départ (fournisseur d'environnement de l'exercice).
+    hauteurs_points = getattr(monde.environnement, "hauteurs_points", None)
+    hauteurs = controler_position(zone, dimensions, n, e, cap_grille, lieu, position=f"{lat:.7f}, {lon:.7f}",
+                                  hauteurs_eau=None if hauteurs_points is None
+                                  else (lambda pn, pe: hauteurs_points(monde.numero_pas, pn, pe)))
     # J5 : hauteurs d'eau au départ ; le point d'autopropulsion se cherche dans cette eau (calme, même fond).
     if not zone.eau_profonde:
         environnement = EnvironnementLocal(hauteurs_eau=hauteurs,
@@ -713,7 +779,10 @@ def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement
     # Vitesse fond : vitesse relative à l'eau de la route droite établie, plus le courant au milieu (repère navire).
     dans_l_eau = modele.etat_initial(eta=eta, nu=(vitesse, 0.0, 0.0, 0.0, 0.0, 0.0))
     declarer = getattr(monde.environnement, "declarer_navire", None)
-    if declarer is not None:            # J5 : points de carène du navire pour les hauteurs d'eau ; J6a : obstacles
+    if isinstance(monde.environnement, EnvironnementZone):     # J12 : profil de berge, rafales, enfoncement
+        declarer(nom, dimensions["Lpp"], dimensions["B"], dimensions_contour(donnees)[0], d=dimensions["d"],
+                 C_b=coefficient_bloc(donnees))
+    elif declarer is not None:          # J5 : points de carène du navire pour les hauteurs d'eau ; J6a : obstacles
         declarer(nom, dimensions["Lpp"], dimensions["B"], dimensions_contour(donnees)[0])
     if cinematique:                     # 0.18.0 : PNJ cinématique (vitesse fond dans l'axe, ni machine ni ordres)
         etat = dans_l_eau
@@ -967,12 +1036,14 @@ def _regime_autopropulsion(lieu: str, modele: ModeleNavire, donnees: dict, comma
 
 
 def controler_position(zone: Zone, dimensions: Mapping[str, Any], n: float, e: float, cap_grille: float, lieu: str,
-                       moment: str = "au départ", position: str | None = None) -> np.ndarray:
+                       moment: str = "au départ", position: str | None = None,
+                       hauteurs_eau: Any = None) -> np.ndarray:
     """Position d'un navire (milieu en (n, e), cap grille) contrôlée : dans l'emprise de la zone, ni à terre (milieu,
     étrave, arrière, flancs), ni échoué (hauteur d'eau sous le tirant d'eau `d`) ; ErreurBibliotheque sinon, avec
     `lieu`, `moment` (« au départ » ; 0.15.2 : « après le déplacement » d'un navire par l'instructeur) et `position`
     (texte, par défaut la latitude et la longitude du point). Rend les hauteurs d'eau aux points de la carène
-    (`points_carene`)."""
+    (`points_carene`). J12 : `hauteurs_eau(n, e)` (marée du moment, fournisseur d'environnement de l'exercice) à la
+    place des hauteurs de la zone (marée fixe)."""
     if position is None:
         lat, lon = (float(valeur) for valeur in zone.plan.vers_wgs84(n, e))
         position = f"{lat:.7f}, {lon:.7f}"
@@ -983,7 +1054,8 @@ def controler_position(zone: Zone, dimensions: Mapping[str, Any], n: float, e: f
     for point, (n_point, e_point) in _points_carene(n, e, cap_grille, dimensions["Lpp"], dimensions["B"]).items():
         if zone.a_terre(n_point, e_point):
             raise ErreurBibliotheque(f"{lieu} : {point} à terre {moment} ({position}, zone « {zone.nom} »)")
-    hauteurs = zone.hauteurs_eau(*points_carene(n, e, cap_grille, dimensions["Lpp"], dimensions["B"]))
+    hauteurs = (zone.hauteurs_eau if hauteurs_eau is None else hauteurs_eau)(
+        *points_carene(n, e, cap_grille, dimensions["Lpp"], dimensions["B"]))
     if not zone.eau_profonde and float(np.min(hauteurs)) < float(dimensions["d"]):
         raise ErreurBibliotheque(f"{lieu} : échoué {moment} ({position}, zone « {zone.nom} » : "
                                  f"{float(np.min(hauteurs)):.1f} m d'eau pour un tirant d'eau de "

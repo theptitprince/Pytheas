@@ -43,6 +43,8 @@ uniform sampler2D profondeurs : filter_linear, repeat_disable;
 uniform vec2 origine_fonds = vec2(0.0);
 uniform vec2 taille_fonds = vec2(1.0);
 uniform float avec_fonds = 0.0;
+// 0.22.0 : marée au navire suivi (m au-dessus du ZH) : hauteur d'eau = cote + marée.
+uniform float maree_fonds = 0.0;
 // Coques : (x, z) du centre dans la scène, (cos, sin) du cap grille ; (demi-longueur, demi-largeur, marge).
 uniform vec4 coques[9];
 uniform vec4 dims_coques[9];
@@ -58,7 +60,7 @@ float profondeur_fonds(vec2 pa) {
 	if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
 		return 1000.0;
 	}
-	return texture(profondeurs, uv).r;
+	return texture(profondeurs, uv).r + maree_fonds;
 }
 
 float terre_en(vec2 pa) {

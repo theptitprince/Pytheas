@@ -35,6 +35,9 @@
 # Météo visuelle (0.15.1) : couverture du ciel en octas (− et + d'un octa, 0 à 8/8) et pluie (aucune, faible, modérée,
 # forte : 0, 0,3, 0,6, 1), envoyées ensemble (champs nuages et pluie du message environnement, 0 à 1) ; même rampe de
 # 60 s ; affichage seul (ciel, mer, pluie des vues), la pluie ne réduit pas la visibilité d'elle-même.
+# Rafales (0.22.0, J12) : facteur de rafale (rafale de 3 s sur vent moyen de 10 min, OMM), de 1,0 (aucune rafale) à 2,0
+# par pas de PAS_RAFALES, sous le vent ; envoyé seul (champ rafales du message environnement) ; même rampe de 60 s ;
+# le serveur tire les rafales de chaque navire (anémomètre et efforts du vent).
 class_name Environnement
 extends HBoxContainer
 
@@ -63,6 +66,8 @@ const VISIBILITES_MILLES: Array[float] = [0.05, 0.1, 0.25, 0.5, 1.0, 2.0, 3.0, 5
 const PLUIES: Array[float] = [0.0, 0.3, 0.6, 1.0]
 const NOMS_PLUIES: Array[String] = ["aucune", "faible", "modérée", "forte"]
 const OCTAS := 8.0
+## 0.22.0 : pas du facteur de rafale (boutons − et +), de Protocole.RAFALES_MIN à Protocole.RAFALES_MAX.
+const PAS_RAFALES := 0.1
 
 ## Fichier des réglages du panneau (les essais en prennent un autre avant de monter le poste).
 static var fichier_reglages := "user://environnement.cfg"
@@ -82,6 +87,8 @@ var _courant_vitesse := 0.0            # nœuds
 var _visibilite := Protocole.VISIBILITE_DEFAUT / Unites.METRES_PAR_MILLE   # milles (J12a)
 var _nuages := Protocole.NUAGES_DEFAUT  # 0.15.1 : couverture du ciel (0 à 1)
 var _pluie := Protocole.PLUIE_DEFAUT    # 0.15.1 : intensité de la pluie (0 à 1)
+var _rafales := Protocole.RAFALES_MIN   # 0.22.0 : facteur de rafale (1 à 2)
+var _rafales_a_envoyer := false
 var _vent_a_envoyer := false
 var _courant_a_envoyer := false
 var _visibilite_a_envoyer := false
@@ -109,6 +116,7 @@ var _texte_courant_vitesse: Label
 var _texte_visibilite: Label
 var _texte_nuages: Label
 var _texte_pluie: Label
+var _texte_rafales: Label
 var _boutons: Array[Button] = []
 var _bouton_calme: Button
 var _texte_statut: Label
@@ -138,6 +146,8 @@ func _ready() -> void:
 	var vent := _case(colonne)
 	_texte_vent_direction = _ligne_reglage(vent, "Du", vent_direction_suivante)
 	_texte_vent_force = _ligne_reglage(vent, "Force", vent_force_suivante)
+	_texte_rafales = _ligne_reglage(vent, "Rafales", rafales_suivantes)
+	_texte_rafales.name = "Rafales"
 	vent.add_child(_etiquette("Vent vrai à 10 m, direction d'où il vient", &"Legende"))
 	colonne.add_child(_titre("COURANT", ""))
 	var courant := _case(colonne)
@@ -270,6 +280,9 @@ func recevoir_accuse(accuse: Protocole.Accuse) -> void:
 	if not _meteo_a_envoyer:
 		_nuages = retenu.nuages
 		_pluie = retenu.pluie
+	if not _rafales_a_envoyer and not is_nan(retenu.rafales):
+		borne = borne or absf(retenu.rafales - _rafales) > TOLERANCE_BORNAGE
+		_rafales = retenu.rafales
 	_avis = "Valeurs bornées par le serveur." if borne else ""
 	_rafraichir()
 
@@ -348,6 +361,26 @@ func nuages_suivants(sens: int) -> void:
 	_nuages = octas / OCTAS
 	_meteo_a_envoyer = true
 	_action()
+
+
+## 0.22.0 : facteur de rafale, PAS_RAFALES de plus (sens > 0) ou de moins, de RAFALES_MIN à RAFALES_MAX.
+func rafales_suivantes(sens: int) -> void:
+	if not reglable():
+		return
+	var nouveau := clampf(valeur_voisine(_rafales, PAS_RAFALES, sens), Protocole.RAFALES_MIN, Protocole.RAFALES_MAX)
+	nouveau = snappedf(nouveau, 0.001)
+	if nouveau == _rafales:
+		return
+	_rafales = nouveau
+	_rafales_a_envoyer = true
+	_action()
+
+
+## 0.22.0 : facteur de rafale en clair : « aucune » (1), « ×1,40 ».
+static func texte_rafales(facteur: float) -> String:
+	if facteur <= Protocole.RAFALES_MIN + TOLERANCE_GRILLE:
+		return "aucune"
+	return "×" + Unites.nombre(facteur, 2)
 
 
 ## 0.15.1 : pluie, intensité suivante (sens > 0) ou précédente de PLUIES.
@@ -437,10 +470,10 @@ func charger_reglages() -> void:
 
 
 ## Valeurs voulues (degrés, nœuds, milles, 0 à 1) : [direction du vent, force du vent, direction du courant, vitesse
-## du courant, visibilité, nuages, pluie].
+## du courant, visibilité, nuages, pluie, facteur de rafale (0.22.0)].
 func valeurs() -> PackedFloat64Array:
 	return PackedFloat64Array([_vent_direction, _vent_force, _courant_direction, _courant_vitesse, _visibilite,
-			_nuages, _pluie])
+			_nuages, _pluie, _rafales])
 
 
 # --- Grille et textes ---------------------------------------------------------------------------------------
@@ -533,13 +566,15 @@ func _envoyer() -> void:
 	var visibilite := _visibilite * Unites.METRES_PAR_MILLE if _visibilite_a_envoyer else NAN
 	var nuages := _nuages if _meteo_a_envoyer else NAN
 	var pluie := _pluie if _meteo_a_envoyer else NAN
+	var rafales := _rafales if _rafales_a_envoyer else NAN
 	_vent_a_envoyer = false
 	_courant_a_envoyer = false
 	_visibilite_a_envoyer = false
 	_meteo_a_envoyer = false
+	_rafales_a_envoyer = false
 	if client == null:
 		return
-	var id := client.regler_environnement(vent, courant, visibilite, nuages, pluie)
+	var id := client.regler_environnement(vent, courant, visibilite, nuages, pluie, rafales)
 	if id >= 0:
 		_dernier_id = id
 		_id_en_attente = id
@@ -564,7 +599,7 @@ static func _valeurs_publiees(reglages: Protocole.ReglagesEnvironnement) -> Pack
 	for fluide: Protocole.Fluide in [reglages.vent, reglages.courant]:
 		valeurs.append_array([fluide.vitesse, fluide.direction] if fluide != null else [NAN, NAN])
 	valeurs.append(reglages.visibilite)
-	valeurs.append_array([reglages.nuages, reglages.pluie])
+	valeurs.append_array([reglages.nuages, reglages.pluie, reglages.rafales])
 	return valeurs
 
 
@@ -584,16 +619,18 @@ func _reprendre(reglages: Protocole.ReglagesEnvironnement) -> bool:
 		_nuages = reglages.nuages
 	if not is_nan(reglages.pluie):
 		_pluie = reglages.pluie
+	if not is_nan(reglages.rafales):
+		_rafales = reglages.rafales
 	var apres := valeurs()
 	return _ecart_angle(apres[0], avant[0]) > TOLERANCE_BORNAGE or absf(apres[1] - avant[1]) > TOLERANCE_BORNAGE \
 			or _ecart_angle(apres[2], avant[2]) > TOLERANCE_BORNAGE or absf(apres[3] - avant[3]) > TOLERANCE_BORNAGE \
 			or absf(apres[4] - avant[4]) > TOLERANCE_BORNAGE or absf(apres[5] - avant[5]) > TOLERANCE_BORNAGE \
-			or absf(apres[6] - avant[6]) > TOLERANCE_BORNAGE
+			or absf(apres[6] - avant[6]) > TOLERANCE_BORNAGE or absf(apres[7] - avant[7]) > TOLERANCE_BORNAGE
 
 
 ## 0.15.1 : un réglage attend d'être envoyé.
 func _a_envoyer() -> bool:
-	return _vent_a_envoyer or _courant_a_envoyer or _visibilite_a_envoyer or _meteo_a_envoyer
+	return _vent_a_envoyer or _courant_a_envoyer or _visibilite_a_envoyer or _meteo_a_envoyer or _rafales_a_envoyer
 
 
 ## Nouvelle session ou fin de session : rien à envoyer, réglages publiés repris au premier état ; les pas
@@ -604,6 +641,7 @@ func _oublier_session() -> void:
 	_courant_a_envoyer = false
 	_visibilite_a_envoyer = false
 	_meteo_a_envoyer = false
+	_rafales_a_envoyer = false
 	_dernier_id = -1
 	_id_en_attente = -1
 	_dernier_pas = -1
@@ -649,8 +687,9 @@ func _rafraichir() -> void:
 	_ecrire(_texte_visibilite, texte_visibilite(_visibilite) if connu else "--- M")
 	_ecrire(_texte_nuages, texte_nuages(_nuages) if connu else "---")
 	_ecrire(_texte_pluie, texte_pluie(_pluie) if connu else "---")
+	_ecrire(_texte_rafales, texte_rafales(_rafales) if connu else "---")
 	for etiquette: Label in [_texte_vent_direction, _texte_vent_force, _texte_courant_direction, _texte_courant_vitesse,
-			_texte_visibilite, _texte_nuages, _texte_pluie]:
+			_texte_visibilite, _texte_nuages, _texte_pluie, _texte_rafales]:
 		_colorer(etiquette, Habillage.TEXTE_FORT if connu else Habillage.TEXTE_ATTENUE)
 	var permis := reglable()
 	for bouton in _boutons:

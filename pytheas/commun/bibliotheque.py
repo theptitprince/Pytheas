@@ -152,6 +152,11 @@ Format `zone.toml` (version 1) — zone de navigation (§ 7), dans `zones/<nom>/
     [maree]        hauteur_m : hauteur d'eau au-dessus du zéro hydrographique, la même partout (marée fixe en attendant
                    J12 ; défaut 0, marée nulle) ; reference = "ZH" ; un scénario peut la changer
                    ([environnement] maree_m)
+                   J12 (0.22.0) : modele = "fixe" (défaut), "synthetique" (z0_m, amplitude_m, periode_h, phase_deg :
+                   zone d'essai) ou "harmonique" ([[maree.ports]] nom, lat, lon, zh_ign69, role, source… et
+                   [[maree.atlas]] : constantes et atlas de courants construits dans le paquet par
+                   `construire_zone --parties maree`) ; [[eau.masses_volumiques]] lat, lon, masse_volumique (kg/m³) :
+                   eau douce ou saumâtre (Seine), interpolée entre ces points
     [verticale]    facultative, documentaire : zh_ign69 (cote du ZH dans le système IGN69, m), niveaux de la marée
                    (PHMA, PMVE, PMME, NM, BMME, BMVE, PBMA, m au-dessus du ZH), source
     Terres (J11, clé facultative) : trous = [[[lat, lon], ...], ...] : bassins et plans d'eau enclos dans la terre
@@ -221,6 +226,7 @@ from pytheas.commun.chemins import DOSSIER_CABINES
 from pytheas.commun.protocole import (
     ALTITUDE_TERRE_DEFAUT, COULEURS_FEUX, COURANT_MAX, GENRES_BALISES, HELICE_PAS_FIXE, HELICE_PAS_VARIABLE,
     INSTRUMENTS, MODES_PAS_VARIABLE, ORDRE_PAS_MAX, ORDRE_PAS_MIN, ORDRE_PROPULSEUR_MAX, VENT_MAX, VISIBILITE_MAX, VISIBILITE_MIN,
+    RAFALES_MAX, RAFALES_MIN, ZONE_POINTS_MAX,
     FIN_ROUTE_DEFAUT, FINS_ROUTE, ROUTE_ATTENTE_MAX, ROUTE_POINTS_MAX, VITESSE_DEPLACEMENT_MAX,
 )
 from pytheas.commun.soleil import lire_date
@@ -239,6 +245,14 @@ PROFONDEUR_GRILLE = "grille"               # J11 : grille de cotes du paquet de 
 SECTIONS_ELEMENTS = ("terres", "balises", "feux", "amers", "batiments", "ouvrages", "alignements")
 MAREE_MIN = -5.0             # m au-dessus du ZH (bornes larges : marée de vive-eau exceptionnelle comprise)
 MAREE_MAX = 20.0
+# J12 (0.22.0) : modèles de marée d'une zone ([maree] modele) : fixe (hauteur_m, comme avant), synthétique (zone
+# d'essai : z0_m + amplitude_m·cos(2π·t/periode_h − phase_deg)), harmonique (constantes des ports du paquet,
+# `pytheas.outils.maree_zone`).
+MAREE_FIXE = "fixe"
+MAREE_SYNTHETIQUE = "synthetique"
+MAREE_HARMONIQUE = "harmonique"
+MODELES_MAREE = (MAREE_FIXE, MAREE_SYNTHETIQUE, MAREE_HARMONIQUE)
+PERIODE_M2_H = 12.4206012    # h : période de M2 (28,9841042 °/h, Doodson ; table de pytheas.commun.maree)
 _CLES_BATHYMETRIE = ("fond", "pente_cotiere", "pas_grille_message", "isobathes", "plateaux", "chenaux")
 _CLES_PLATEAU = ("nom", "lat", "lon", "demi_axe", "demi_largeur", "orientation_deg", "cote", "talus")
 _CLES_CHENAL = ("nom", "debut", "fin", "largeur", "cote", "pente_talus")
@@ -285,6 +299,11 @@ _CLES_FEU = ("hauteur", "caractere", "couleur", "phases", "portee_milles", "sect
 # (m, au plus la largeur de la défense), coefficient de frottement ; facultatives (défauts : physique/contact.py).
 _CLES_DEFENSE_PHYSIQUE = ("energie_kJ", "ecrasement_m", "frottement")
 # [environnement] : clé → vitesse maximale en nœuds (bornes du protocole), None pour une direction en degrés.
+# J12 (0.22.0) : [environnement] rafales (facteur de rafale : rafale de 3 s sur vent moyen de 10 min ; 1 : aucune
+# rafale ; borne haute : rafale de 3 s double du vent moyen, au-delà de tout facteur publié pour la mer et la côte) ;
+# zones d'environnement de l'instructeur ([[environnement.zones]]).
+ZONE_ENVIRONNEMENT_CLES = ("nom", "points", "vent_noeuds", "vent_direction_deg", "courant_noeuds",
+                           "courant_direction_deg", "visibilite_milles", "rafales", "bordure_m")
 _CLES_ENVIRONNEMENT = {"vent_noeuds": VENT_MAX / NOEUD, "vent_direction_deg": None,
                        "courant_noeuds": COURANT_MAX / NOEUD, "courant_direction_deg": None}
 _CLES_NAVIRE_SCENARIO = ("nom", "modele", "joue", "lat", "lon", "cap_vrai_deg", "vitesse_noeuds")
@@ -983,7 +1002,23 @@ def lire_zone(nom_ou_chemin: str | Path) -> dict:
     maree = v.table("[maree]", donnees.get("maree", {}))
     maree["hauteur_m"] = v.nombre("[maree] hauteur_m", maree.get("hauteur_m", 0.0), MAREE_MIN, MAREE_MAX)
     maree["reference"] = v.chaine("[maree] reference", maree.get("reference", "ZH"))
+    # J12 (0.22.0) : modèle de la marée (MODELES_MAREE) ; synthétique : z0_m, amplitude_m, periode_h, phase_deg.
+    modele = maree.setdefault("modele", MAREE_FIXE)
+    if modele not in MODELES_MAREE:
+        raise v.erreur(f"[maree] modele = {modele!r} : l'un de {list(MODELES_MAREE)} attendu")
+    if modele == MAREE_SYNTHETIQUE:
+        maree["z0_m"] = v.nombre("[maree] z0_m", maree.get("z0_m", maree["hauteur_m"]), MAREE_MIN, MAREE_MAX)
+        maree["amplitude_m"] = v.nombre("[maree] amplitude_m", maree.get("amplitude_m", 0.0), 0.0, 10.0)
+        maree["periode_h"] = v.nombre("[maree] periode_h", maree.get("periode_h", PERIODE_M2_H), 1.0, 30.0)
+        maree["phase_deg"] = v.nombre("[maree] phase_deg", maree.get("phase_deg", 0.0), -360.0, 360.0)
+    for port in v.liste_tables("[[maree.ports]]", maree.get("ports", [])):
+        v.cles("[[maree.ports]]", port, ("nom", "lat", "lon"))
     donnees["maree"] = maree
+    # J12 : masse volumique de l'eau par points ([[eau.masses_volumiques]] : lat, lon, masse_volumique, source).
+    for point in v.liste_tables("[[eau.masses_volumiques]]", eau.get("masses_volumiques", [])):
+        v.cles("[[eau.masses_volumiques]]", point, ("lat", "lon", "masse_volumique"))
+        v.nombre("[[eau.masses_volumiques]] masse_volumique", point["masse_volumique"], MASSE_VOLUMIQUE_MIN,
+                 MASSE_VOLUMIQUE_MAX)
     donnees["carte"] = {}
     if "paquet" in donnees:
         paquet = v.table("[paquet]", donnees["paquet"])
@@ -1292,6 +1327,37 @@ def _premier_croisement(sommets: np.ndarray) -> tuple[int, int] | None:
 
 
 # --- Scénarios --------------------------------------------------------------------------------------
+def _verifier_zone_environnement(v: _Verification, zone: dict) -> dict:
+    """J12 : une zone d'environnement du scénario ([[environnement.zones]], ZONE_ENVIRONNEMENT_CLES) : nom, points
+    (polygone simple d'au moins 3 sommets (lat, lon) WGS84) et au moins un réglage."""
+    lieu = f"[[environnement.zones]] {zone.get('nom', '?')!r}"
+    v.inconnues(lieu, zone, ZONE_ENVIRONNEMENT_CLES)
+    v.cles(lieu, zone, ("nom", "points"))
+    v.chaine(f"{lieu} nom", zone["nom"])
+    points = zone["points"]
+    if (not isinstance(points, list) or len(points) < 3 or len(points) > ZONE_POINTS_MAX
+            or not all(isinstance(p, list) and len(p) == 2 for p in points)):
+        raise v.erreur(f"{lieu} points : de 3 à {ZONE_POINTS_MAX} sommets [lat, lon] attendus")
+    for lat, lon in points:
+        v.nombre(f"{lieu} lat", lat, -90.0, 90.0)
+        v.nombre(f"{lieu} lon", lon, -180.0, 180.0)
+    if _premier_croisement(np.array(points, dtype=float)) is not None:
+        raise v.erreur(f"{lieu} : polygone non simple (côtés qui se coupent)")
+    reglages = [cle for cle in ZONE_ENVIRONNEMENT_CLES if cle not in ("nom", "points", "bordure_m")]
+    if not any(cle in zone for cle in reglages):
+        raise v.erreur(f"{lieu} : au moins un réglage attendu parmi {reglages}")
+    for cle, (bas, haut) in (("vent_noeuds", (0.0, VENT_MAX / NOEUD)), ("courant_noeuds", (0.0, COURANT_MAX / NOEUD)),
+                             ("vent_direction_deg", (0.0, 360.0)), ("courant_direction_deg", (0.0, 360.0)),
+                             ("visibilite_milles", (VISIBILITE_MIN / 1852.0, VISIBILITE_MAX / 1852.0)),
+                             ("rafales", (RAFALES_MIN, RAFALES_MAX)), ("bordure_m", (0.0, 20000.0))):
+        if cle in zone:
+            zone[cle] = v.nombre(f"{lieu} {cle}", zone[cle], bas, haut)
+    for vitesse, direction in (("vent_noeuds", "vent_direction_deg"), ("courant_noeuds", "courant_direction_deg")):
+        if (vitesse in zone) != (direction in zone):
+            raise v.erreur(f"{lieu} : {vitesse} et {direction} vont ensemble")
+    return zone
+
+
 def lire_scenario(nom_ou_chemin: str | Path) -> dict:
     """Données d'un scénario, par son nom (fichier de `scenarios/` sans extension) ou par son chemin.
 
@@ -1327,7 +1393,18 @@ def lire_scenario(nom_ou_chemin: str | Path) -> dict:
 
     environnement = v.table("[environnement]", donnees.get("environnement", {}))
     v.inconnues("[environnement]", environnement, tuple(_CLES_ENVIRONNEMENT) + ("visibilite_milles", "nuages", "pluie",
-                                                                                "maree_m"))
+                                                                                "maree_m", "rafales", "zones"))
+    if "rafales" in environnement:             # J12 (0.22.0) : facteur de rafale (rafale de 3 s / vent de 10 min)
+        environnement["rafales"] = v.nombre("[environnement] rafales", environnement["rafales"], RAFALES_MIN,
+                                            RAFALES_MAX)
+    zones = []
+    for zone in v.liste_tables("[[environnement.zones]]", environnement.get("zones", [])):
+        zones.append(_verifier_zone_environnement(v, zone))
+    if len({z["nom"] for z in zones}) != len(zones):
+        raise v.erreur("[[environnement.zones]] : noms en double")
+    environnement.pop("zones", None)
+    if zones:
+        environnement["zones"] = zones
     for cle, maximum in _CLES_ENVIRONNEMENT.items():
         lieu = f"[environnement] {cle}"
         if maximum is None:

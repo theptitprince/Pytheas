@@ -1,0 +1,5 @@
+{
+  "description": "J12 : deux zones du même nom",
+  "trame": "{\"type\":\"zones\",\"zones\":[{\"nom\":\"a\",\"points\":[[51.0,1.5],[51.1,1.6],[51.0,1.7]],\"visibilite\":500.0},{\"nom\":\"a\",\"points\":[[51.0,1.5],[51.1,1.6],[51.0,1.7]],\"visibilite\":900.0}]}",
+  "motif": "double"
+}

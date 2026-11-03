@@ -194,6 +194,7 @@ from pytheas.commun.protocole import (
     INSTRUMENTS, STATUT_AIS_MAX, TRANSITION_ECLAIRAGE_MAX, lire_voyage_ais,
     ACTIONS_CONFIGURATEUR, CONFIGURATEUR, ECRAN, FENETRE_ECRAN, MODE_SIMULATION,
     FICHIER, FICHIER_MORCEAU, TAILLE_MORCEAU,
+    PERIODE_CHAMPS, PERIODE_MAREES, ZONES, lire_rafales, lire_zones, message_zone_environnement, zones_retenues,
     ErreurProtocole, angle_0_2pi, borner_environnement, decoder, encoder_datagramme, encoder_ligne, erreur, est_nombre,
     fenetre_admise, lire_abonnement, lire_bonjour_complet, lire_client, lire_environnement, lire_id, lire_ordres,
     lire_simulation, message_reglages, motif_fenetre, refus, roles_fenetre,
@@ -212,6 +213,7 @@ from pytheas.serveur.flux import (
     FLUX_ETAT, FLUX_INSTRUMENTS, FLUX_MONDE, FLUX_NMEA, ConfigNmea, Flux, SortieNmea,
 )
 from pytheas.serveur.monde import Monde
+from pytheas.serveur.publication_champs import message_champs, message_marees
 from pytheas.serveur.pilote import (
     borner_reglage, etat_public, pilote_initial, regler as regler_pilote, source as source_pilote,
 )
@@ -287,6 +289,7 @@ class _Session:
     poste: str = ""                    # 0.16.0 : PC qui porte la fenêtre (bonjour.poste)
     numero_fenetre: int = 1            # 0.16.0 : rang de la fenêtre sur ce PC (bonjour.numero)
     vue_liee: bool = False             # 0.17.0 : vue panoramique liée (bonjour.vue_liee)
+    champs: bool = False               # J12 : champs et courbes de marée demandés (bonjour.champs)
     ecran_ident: str = ""              # 0.17.0 : écran annoncé (message ecran) ; "" : aucun
     ecran_libre: bool = True           # 0.17.0 : fenêtre à rôle propre, affectée seulement à la demande de l'instructeur
     affectation: dict | None = None    # 0.17.0 : dernière affectation envoyée (sans « clignoter »)
@@ -336,6 +339,11 @@ class ServeurReseau:
         # 0.15.2 : numéro de l'exercice servi (champ « exercice » de l'état), augmenté à chaque installation (préparation
         # changée, lancement, arrêt) : le pas y repart de 0, et un client sait qu'il ne s'agit pas d'états déréglés.
         self.numero_exercice = 0
+        # J12 : échéance du prochain message champs (horloge asyncio) ; courbes de marée envoyées (exercice, tranche
+        # de PERIODE_MAREES s) et à quels postes.
+        self._prochains_champs = 0.0
+        self._cle_marees: tuple[int, int] | None = None
+        self._marees_envoyees: set = set()
         # Derniers réglages d'environnement acceptés (cibles, appliquées ou en attente) : ceux du scénario au départ.
         # L'instantané publie, lui, l'environnement effectif (rampe en cours comprise).
         self._environnement_accepte: ReglagesEnvironnement = exercice.monde.reglages_retenus()
@@ -678,7 +686,8 @@ class ServeurReseau:
                            navire_demande=bonjour["navire"] if role == ROLE_CABINE else None,
                            poste=_abreger(bonjour.get("poste", ""), LONGUEUR_MAX_NOM),
                            numero_fenetre=int(bonjour.get("numero", 1)),
-                           vue_liee=bool(bonjour.get("vue_liee", False)))
+                           vue_liee=bool(bonjour.get("vue_liee", False)),
+                           champs=bool(bonjour.get("champs", False)))
         if role == ROLE_CABINE:
             session.navire, _ = self._choisir_navire(session.navire_demande, session.fenetre, session)
             self._assigner_commande(session)
@@ -891,6 +900,8 @@ class ServeurReseau:
                 return self._simulation(session, message, id_message)
             if type_message == ENVIRONNEMENT:
                 return self._environnement(session, message, id_message)
+            if type_message == ZONES:                     # J12
+                return self._zones(session, message, id_message)
             if type_message == CABINE:
                 return await self._cabine(session, message, id_message)
             if type_message == ARRET_SERVEUR:
@@ -1011,7 +1022,8 @@ class ServeurReseau:
         complets."""
         vent, courant, visibilite = lire_environnement(message)
         nuages, pluie = lire_meteo(message)                 # 0.15.1
-        retenus = borner_environnement(self._environnement_accepte, vent, courant, visibilite, nuages, pluie)
+        retenus = borner_environnement(self._environnement_accepte, vent, courant, visibilite, nuages, pluie,
+                                       lire_rafales(message))                 # J12 : facteur de rafale
         if self.salle.etat == EXERCICE_EN_COURS:
             self.boucle.monde.regler_environnement(retenus)
         else:
@@ -1024,6 +1036,54 @@ class ServeurReseau:
         self.statistiques.environnements += 1
         self._journal(f"{session.nom} : environnement : {_decrire_environnement(retenus)}")
         return {"type": ACCUSE, "id": id_message, "environnement": message_reglages(retenus)}
+
+    def _zones(self, session: _Session, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:
+        """J12 : zones d'environnement de l'instructeur (le jeu complet), bornées ; en cours d'exercice, déposées pour
+        le pas suivant (rampe de 60 s, journalisées) ; en préparation, zones de départ de la préparation (aperçu) ;
+        accusé avec les zones retenues."""
+        zones = zones_retenues(lire_zones(message))
+        if self.salle.etat == EXERCICE_EN_COURS:
+            self.boucle.monde.regler_zones(zones)
+        else:
+            self.salle.preparation["zones"] = [message_zone_environnement(zone) for zone in zones]
+            self.exercice.monde.zones_environnement = zones
+            self._instantane = instantane_initial(self.exercice.monde)
+            asyncio.get_running_loop().create_task(self.diffuser_salle())
+        self.statistiques.environnements += 1
+        self._journal(f"{session.nom} : zones d'environnement : "
+                      + (", ".join(zone.nom for zone in zones) if zones else "aucune"))
+        self._prochains_champs = 0.0                 # champs renvoyés à la prochaine échéance
+        return {"type": ACCUSE, "id": id_message, "zones": [message_zone_environnement(zone) for zone in zones]}
+
+    def _envoyer_champs(self, maintenant: float) -> None:
+        """J12 : champs de l'environnement (message champs) au poste instructeur, et aux fenêtres de cabine en mode
+        labo, toutes les PERIODE_CHAMPS s d'horloge ; courbes de marée des ports (message marees) au poste instructeur
+        à chaque exercice servi et toutes les PERIODE_MAREES s de l'exercice. Jamais d'exception."""
+        if maintenant < self._prochains_champs:
+            return
+        self._prochains_champs = maintenant + PERIODE_CHAMPS
+        destinataires = [s for s in self._sessions.values() if not s.terminee and s.champs
+                         and (s.role == ROLE_INSTRUCTEUR or (self.labo and s.role == ROLE_CABINE))]
+        if not destinataires:
+            return
+        try:
+            instantane = self._instantane
+            champs = message_champs(self.exercice, instantane)
+            if champs is None:
+                return
+            champs["zones"] = [message_zone_environnement(z) for z in self.exercice.monde.zones_retenues()]
+            ligne = encoder_ligne(champs)
+            asyncio.get_running_loop().create_task(self._envoyer_a(destinataires, ligne))
+            instructeurs = [s for s in destinataires if s.role == ROLE_INSTRUCTEUR]
+            cle = (self.numero_exercice, int(instantane.heure // PERIODE_MAREES))
+            if instructeurs and (cle != self._cle_marees or any(s not in self._marees_envoyees for s in instructeurs)):
+                marees = message_marees(self.exercice, instantane)
+                if marees is not None:
+                    asyncio.get_running_loop().create_task(self._envoyer_a(instructeurs, encoder_ligne(marees)))
+                self._cle_marees = cle
+                self._marees_envoyees = set(instructeurs)
+        except Exception as panne:              # publication : jamais d'exception dans la boucle asyncio
+            self._signaler_panne_publication(panne)
 
     async def _cabine(self, session: _Session, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:
         """J6a : une cabine choisit le navire qu'elle conduit (attribué par l'instructeur) ; 0.13.2 : et, s'il est donné,
@@ -1673,6 +1733,7 @@ class ServeurReseau:
             await asyncio.sleep(max(echeance - boucle_asyncio.time(), 0.0))
             self._expirer(boucle_asyncio.time())
             self._diffuser_pilotes()                    # 0.15.1 : état du pilote à chaque changement (TCP)
+            self._envoyer_champs(boucle_asyncio.time())  # J12 : champs et marées au poste instructeur
             destinataires = [s for s in self._sessions.values() if s.adresse_udp is not None]
             self._publier(destinataires, cabines=True)
 

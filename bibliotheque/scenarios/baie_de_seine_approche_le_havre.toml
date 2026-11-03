@@ -4,7 +4,7 @@
 [identite]
 nom = "Baie de Seine — E-Flexer en approche du Havre"
 format = 1
-description = "Ferry classe E-Flexer (estimé) à 12 nœuds dans le chenal d'accès du Havre, entre les bouées LH11 et LH12, cap sur la porte LH15 – LH16, vers l'avant-port. Marée fixe au niveau moyen du Havre. Ne pas utiliser pour la navigation."
+description = "Ferry classe E-Flexer (estimé) à 12 nœuds dans le chenal d'accès du Havre, entre les bouées LH11 et LH12, cap sur la porte LH15 – LH16, vers l'avant-port. Marée prédite à la date de l'exercice (J12, constantes harmoniques des marégraphes, courants de l'atlas du SHOM). Ne pas utiliser pour la navigation."
 
 [simulation]
 zone = "baie_de_seine"

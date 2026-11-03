@@ -74,6 +74,11 @@
 # preparation.navires[].livree et .route ; salle.routes ; salle.bibliotheque.navires[].livrees ; navires[].livree et
 # apparence.livrees ; etat.navires[].route ({point, phase}) ; découpage des datagrammes etat et monde (partie,
 # parties), réassemblés par le client (reseau/client_pytheas.gd).
+# 0.22.0 (J12, ajouts compatibles) : facteur de rafale (environnement.rafales, réglages publiés) ; message zones de
+# l'instructeur (zones d'environnement dessinées : le jeu complet), accuse.zones, preparation.zones ; messages champs
+# (champs de l'environnement, vérité : lire_champs) et marees (courbes de marée des ports : lire_marees) du serveur,
+# demandés par bonjour.champs ; Lune publiée (etat, monde, instruments : lune) ; marée et visibilité locales des
+# navires du flux monde (navires[].maree, navires[].visibilite).
 # Un type de message inconnu reçu par le client est ignoré (ajout compatible d'un serveur plus récent).
 # Unités : SI, radians, tr/s ; positions (n, e) du plan de calcul en m, WGS84 en degrés.
 class_name Protocole
@@ -100,6 +105,25 @@ const VISIBILITE_MAX := 92600.0
 const NUAGES_DEFAUT := 0.4
 const PLUIE_DEFAUT := 0.0
 const DECIMALES_METEO := 3
+## 0.22.0 (J12) : facteur de rafale (rafale de 3 s sur vent moyen de 10 min) : bornes, 1 : aucune rafale.
+const RAFALES_MIN := 1.0
+const RAFALES_MAX := 2.0
+## 0.22.0 : zones d'environnement de l'instructeur : zones au plus, sommets au plus d'une zone, bordure de raccord la
+## plus large (m), bordure par défaut (m, ESTIME du serveur).
+const ZONES_MAX := 16
+const ZONE_POINTS_MAX := 64
+const BORDURE_ZONE_MAX := 20000.0
+const BORDURE_ZONE_DEFAUT := 500.0
+## 0.22.0 : message champs : cases au plus de la grille, pas le plus fin (m), période d'envoi (s d'horloge).
+const CHAMPS_CASES_MAX := 1600
+const CHAMPS_PAS_MIN := 500.0
+const PERIODE_CHAMPS := 2.0
+## 0.22.0 : message marees : pas des hauteurs (s), étendue avant et après l'heure de l'exercice (s), période d'envoi (s
+## de temps de l'exercice).
+const PAS_MAREES := 600.0
+const MAREES_AVANT := 21600.0
+const MAREES_APRES := 64800.0
+const PERIODE_MAREES := 600.0
 ## J12a : couleurs des feux, altitude d'une terre sans altitude (m au-dessus du zéro hydrographique), décimales du
 ## soleil dans l'état.
 const COULEURS_FEUX: Array[String] = ["blanc", "rouge", "vert", "jaune"]
@@ -251,11 +275,16 @@ const ROLE_FICHIER_CARTE_TUILES := "carte_tuiles"
 const PREFIXES_SECONDAIRES: Array[String] = ["decor3d/", "carte/tuiles/"]
 const ACTIONS_PNJ: Array[String] = [ACTION_AJOUTER, ACTION_RETIRER]
 const LIVREE_HASARD := "hasard"
+## 0.22.0 (J12) : zones d'environnement de l'instructeur (client) ; champs de l'environnement et courbes de marée
+## (serveur, au poste qui les demande par bonjour.champs).
+const ZONES := "zones"
+const CHAMPS := "champs"
+const MAREES := "marees"
 const TYPES_CLIENT_TCP: Array[String] = [BONJOUR, ORDRES, SIMULATION, ENVIRONNEMENT, AU_REVOIR, CABINE, PREPARATION,
 		EXERCICE, LIBERER, SCENARIO, ARRET_SERVEUR, FEUX, SIGNAL, VUE, MARQUES, PILOTE, DEPLACER, ACQUITTER,
-		COMMANDE, AFFICHEUR, AIS, ECLAIRAGE, ECRAN, CONFIGURATEUR, PNJ, ROUTE, FICHIER]
+		COMMANDE, AFFICHEUR, AIS, ECLAIRAGE, ECRAN, CONFIGURATEUR, PNJ, ROUTE, FICHIER, ZONES]
 const TYPES_SERVEUR_TCP: Array[String] = [BIENVENUE, REFUS, ZONE, NAVIRES, SALLE, ACCUSE, ERREUR, FIN, SON, VUE,
-		ETAT_PILOTE, ETAT_ACQUITTEMENTS, AFFECTATION, CABINES, FICHIER_MORCEAU]
+		ETAT_PILOTE, ETAT_ACQUITTEMENTS, AFFECTATION, CABINES, FICHIER_MORCEAU, CHAMPS, MAREES]
 const TYPES_UDP: Array[String] = [ABONNEMENT, ETAT, MONDE, INSTRUMENTS_FLUX]
 
 ## Balisage AISM, région A (§ 7).
@@ -818,6 +847,10 @@ class EtatNavire:
 	## 0.18.0 : tangage (rad, > 0 l'avant se lève) et pilonnement (m, > 0 vers le haut) illustratifs d'un PNJ (0 sinon).
 	var tangage := 0.0
 	var pilonnement := 0.0
+	## 0.22.0 (J12, flux monde) : hauteur de la marée au navire au-dessus du ZH de référence de la zone (m ; NAN : marée
+	## fixe de la zone, zone.maree) et visibilité locale (m ; NAN : celle de l'environnement).
+	var maree := NAN
+	var visibilite := NAN
 	var barre_ordonnee := 0.0      # rad
 	var barres := PackedFloat64Array()     # rad, barre réelle de chaque safran
 	var regime_ordonne := 0.0      # tr/s (moyenne des régimes ordonnés de plusieurs hélices)
@@ -939,15 +972,18 @@ class ReglagesEnvironnement:
 	## 0.15.1 : météo visuelle (0 à 1) ; NAN : inchangée (message environnement).
 	var nuages := NUAGES_DEFAUT
 	var pluie := PLUIE_DEFAUT
+	## 0.22.0 (J12) : facteur de rafale (RAFALES_MIN à RAFALES_MAX ; 1 : aucune rafale) ; NAN : inchangé (message).
+	var rafales := RAFALES_MIN
 
 	func _init(vent_reglage: Fluide = null, courant_reglage: Fluide = null,
 			visibilite_reglage := VISIBILITE_DEFAUT, nuages_reglage := NUAGES_DEFAUT,
-			pluie_reglage := PLUIE_DEFAUT) -> void:
+			pluie_reglage := PLUIE_DEFAUT, rafales_reglage := RAFALES_MIN) -> void:
 		vent = vent_reglage
 		courant = courant_reglage
 		visibilite = visibilite_reglage
 		nuages = nuages_reglage
 		pluie = pluie_reglage
+		rafales = rafales_reglage
 
 	func egal(autre: ReglagesEnvironnement) -> bool:
 		if autre == null:
@@ -957,7 +993,9 @@ class ReglagesEnvironnement:
 		var visibilites_egales := visibilite == autre.visibilite or (is_nan(visibilite) and is_nan(autre.visibilite))
 		var nuages_egaux := nuages == autre.nuages or (is_nan(nuages) and is_nan(autre.nuages))
 		var pluies_egales := pluie == autre.pluie or (is_nan(pluie) and is_nan(autre.pluie))
-		return vents_egaux and courants_egaux and visibilites_egales and nuages_egaux and pluies_egales
+		var rafales_egales := rafales == autre.rafales or (is_nan(rafales) and is_nan(autre.rafales))
+		return vents_egaux and courants_egaux and visibilites_egales and nuages_egaux and pluies_egales \
+				and rafales_egales
 
 
 ## etat : état de la simulation publié en UDP.
@@ -976,6 +1014,12 @@ class Etat:
 	## (J12a) hauteur et azimut vrais du soleil au centre de la zone (rad) ; NAN : non publiés.
 	var soleil_hauteur := NAN
 	var soleil_azimut := NAN
+	## 0.22.0 (J12, question 90) : Lune calculée par le serveur : hauteur et azimut vrais (rad ; NAN : non publiée,
+	## serveur antérieur), fraction éclairée (0 à 1), croissante.
+	var lune_hauteur := NAN
+	var lune_azimut := NAN
+	var lune_fraction := NAN
+	var lune_croissante := true
 	## 0.16.0 : flux dont vient cet état (ETAT : vérité ; MONDE : vues ; INSTRUMENTS_FLUX : navire de la cabine, mesures
 	## par NMEA) ; temps déclenché ; heure d'éclairage (décalage sur l'heure de l'exercice, s ; durée du fondu, s ;
 	## numéro du dernier changement par l'instructeur, 0 : jamais).
@@ -1012,6 +1056,8 @@ class Accuse:
 	## réponse à un message pilote (null sinon).
 	var marques: Variant = null
 	var pilote: EtatPilote = null
+	## 0.22.0 (J12) : zones d'environnement retenues en réponse à un message zones (formes canoniques) ; null sinon.
+	var zones: Variant = null
 
 
 ## 0.15.1 : état du pilote automatique d'un navire (etat_pilote du serveur, accuse.pilote) : mode, cap à suivre (rad
@@ -1106,6 +1152,9 @@ class Preparation:
 	var debut := ""                 # ISO 8601
 	var environnement := ReglagesEnvironnement.new(Fluide.new(), Fluide.new())
 	var navires: Array[NavirePrepare] = []
+	## 0.22.0 (J12) : zones d'environnement de l'instructeur rangées dans la préparation (formes canoniques du message
+	## zones : {nom, points [[lat, lon]…], vent, courant, visibilite, rafales, bordure}).
+	var zones: Array = []
 
 	func navire(nom_navire: String) -> NavirePrepare:
 		for prepare in navires:
@@ -1364,7 +1413,16 @@ class Lecteur:
 		for cle_meteo: String in ["nuages", "pluie"]:
 			var defaut := NUAGES_DEFAUT if cle_meteo == "nuages" else PLUIE_DEFAUT
 			lus[cle_meteo] = fraction(objet_lu, cle_meteo, sous_chemin) if objet_lu.has(cle_meteo) else defaut
+		# 0.22.0 : facteur de rafale, de RAFALES_MIN à RAFALES_MAX, facultatif (RAFALES_MIN : aucune rafale).
+		lus["rafales"] = rafales(objet_lu, "rafales", sous_chemin) if objet_lu.has("rafales") else RAFALES_MIN
 		return lus
+
+	## 0.22.0 : facteur de rafale publié, de RAFALES_MIN à RAFALES_MAX.
+	func rafales(source: Dictionary, cle: String, chemin := "") -> float:
+		var valeur := nombre(source, cle, chemin)
+		if valide() and (valeur < RAFALES_MIN or valeur > RAFALES_MAX):
+			echouer(chemin + cle, "nombre de %s à %s attendu" % [RAFALES_MIN, RAFALES_MAX])
+		return valeur
 
 	## 0.15.1 : nombre de 0 à 1.
 	func fraction(source: Dictionary, cle: String, chemin := "") -> float:
@@ -1547,7 +1605,7 @@ static func decoder(octets: PackedByteArray, lecteur: Lecteur) -> Dictionary:
 ## 0.16.0 : identité de la fenêtre : `poste` (nom du PC, envoyé s'il n'est pas vide) et `numero` (rang de la fenêtre
 ## sur ce PC, envoyé s'il n'est pas le défaut 1 : le serveur lit les mêmes défauts).
 static func bonjour(version: String, role := ROLE_CABINE, cle := "", navire := "", fenetre := FENETRE_DEFAUT,
-		sans_navire := false, poste := "", numero := 1, vue_liee := false) -> Dictionary:
+		sans_navire := false, poste := "", numero := 1, vue_liee := false, champs := false) -> Dictionary:
 	var message := {"type": BONJOUR, "protocole": PROTOCOLE, "client": CLIENT, "version": version, "role": role,
 			"fenetre": fenetre}
 	if not cle.is_empty():
@@ -1562,6 +1620,8 @@ static func bonjour(version: String, role := ROLE_CABINE, cle := "", navire := "
 		message["numero"] = maxi(numero, 0)
 	if vue_liee:
 		message["vue_liee"] = true          # 0.17.0 : vue panoramique liée
+	if champs:
+		message["champs"] = true            # 0.22.0 : messages champs et marees demandés (poste instructeur)
 	return message
 
 
@@ -1741,7 +1801,7 @@ static func simulation(id: int, pause: Variant, acceleration: Variant) -> Dictio
 ## d'où il vient, le courant vers où il porte) ; null pour ne pas changer l'un des deux ; visibilité (J12a, m), NAN
 ## pour ne pas la changer (au moins un des trois présent).
 static func environnement(id: int, vent: Fluide, courant: Fluide, visibilite := NAN, nuages := NAN,
-		pluie := NAN) -> Dictionary:
+		pluie := NAN, rafales := NAN) -> Dictionary:
 	var message := {"type": ENVIRONNEMENT, "id": id}
 	if vent != null:
 		message["vent"] = vent.message()
@@ -1754,7 +1814,17 @@ static func environnement(id: int, vent: Fluide, courant: Fluide, visibilite := 
 		message["nuages"] = nuages
 	if not is_nan(pluie):
 		message["pluie"] = pluie
+	# 0.22.0 : facteur de rafale (NAN : inchangé ; borné par le serveur).
+	if not is_nan(rafales):
+		message["rafales"] = rafales
 	return message
+
+
+## 0.22.0 (J12), instructeur : zones d'environnement, le jeu complet (chaque zone sous la forme du message zones :
+## {nom, points [[lat, lon]…], vent, courant (vecteurs ou null), visibilite, rafales (nombres ou null), bordure}) ;
+## [] : aucune zone.
+static func zones(id: int, liste: Array) -> Dictionary:
+	return {"type": ZONES, "id": id, "zones": liste}
 
 
 ## au_revoir : fin de session demandée par le client.
@@ -1926,6 +1996,13 @@ static func forme_canonique(m: Dictionary, l: Lecteur) -> Dictionary:
 			if l.valide() and not m.has("route"):
 				l.echouer("route", "champ absent")
 			resultat = {"type": ROUTE, "id": id_route, "navire": navire_route, "route": _route_ou_null(m, "route", "", l)}
+		ZONES:
+			resultat = {"type": ZONES, "id": l.entier_ou_null_facultatif(m, "id"),
+					"zones": _zones_environnement(m, "zones", "", true, l)}
+		CHAMPS:
+			resultat = _canonique_champs(m, l)
+		MAREES:
+			resultat = _canonique_marees(m, l)
 		SON:
 			resultat = {"type": SON, "navire": _texte_non_vide(m, "navire", l), "action": l.texte(m, "action"),
 					"motif": _positifs_facultatifs(m, "motif", l), "n": l.nombre(m, "n"), "e": l.nombre(m, "e"),
@@ -1934,6 +2011,204 @@ static func forme_canonique(m: Dictionary, l: Lecteur) -> Dictionary:
 		_:
 			l.echouer("type", "type de message inconnu : « %s »" % str(m.get("type")))
 	return resultat if l.valide() else {}
+
+
+# --- 0.22.0 (J12) : environnement : zones de l'instructeur, champs, marées ------------------------------------------
+
+## Zones d'environnement (tableau obligatoire `cle` de `o`) sous leur forme canonique ; `message` vrai (message zones) :
+## au plus ZONES_MAX zones, noms distincts (preparation.zones et accuse.zones ne le vérifient pas, comme Python).
+static func _zones_environnement(o: Dictionary, cle: String, chemin: String, message: bool, l: Lecteur) -> Array:
+	var resultat := []
+	var elements := l.tableau(o, cle, chemin)
+	for i in elements.size():
+		var element := l.element_objet(elements, i, chemin + cle)
+		if not l.valide():
+			return []
+		resultat.append(_canonique_zone_environnement(element, "%s%s[%d]." % [chemin, cle, i], l))
+		if not l.valide():
+			return []
+	if message and l.valide():
+		if resultat.size() > ZONES_MAX:
+			l.echouer(chemin + cle, "au plus %d zones" % ZONES_MAX)
+		var noms := {}
+		for zone: Dictionary in resultat:
+			noms[zone["nom"]] = true
+		if l.valide() and noms.size() != resultat.size():
+			l.echouer(chemin + cle, "noms de zones en double")
+	return resultat if l.valide() else []
+
+
+## Zone d'environnement : {nom (non vide), points (3 à ZONE_POINTS_MAX sommets [lat, lon] WGS84), vent, courant
+## (vecteurs ou null), visibilite (> 0 ou null), rafales (RAFALES_MIN à RAFALES_MAX ou null), bordure (0 à
+## BORDURE_ZONE_MAX, défaut BORDURE_ZONE_DEFAUT)} ; au moins un réglage.
+static func _canonique_zone_environnement(o: Dictionary, ch: String, l: Lecteur) -> Dictionary:
+	var c := {"nom": _texte_non_vide(o, "nom", l, ch)}
+	var points := []
+	var elements := l.tableau(o, "points", ch)
+	if l.valide() and elements.size() < 3:
+		l.echouer(ch + "points", "au moins 3 élément(s) attendu(s)")
+	for i in elements.size():
+		if not l.valide():
+			break
+		var lieu := "%spoints[%d]" % [ch, i]
+		var point: Variant = elements[i]
+		if typeof(point) != TYPE_ARRAY or (point as Array).size() != 2 or not est_nombre(point[0]) \
+				or not est_nombre(point[1]):
+			l.echouer(lieu, "tableau de 2 nombres attendu")
+			break
+		var lat := Lecteur.nombre_canonique(point[0])
+		var lon := Lecteur.nombre_canonique(point[1])
+		if lat < -90.0 or lat > 90.0:
+			l.echouer(lieu, "latitude de −90 à 90 attendue")
+		elif lon < -180.0 or lon > 180.0:
+			l.echouer(lieu, "longitude de −180 à 180 attendue")
+		points.append([lat, lon])
+	c["points"] = points
+	c["vent"] = l.vecteur_ou_null_facultatif(o, "vent", ch) if l.valide() else null
+	c["courant"] = l.vecteur_ou_null_facultatif(o, "courant", ch) if l.valide() else null
+	c["visibilite"] = l.nombre_ou_null_facultatif(o, "visibilite", ch) if l.valide() else null
+	if l.valide() and c["visibilite"] != null and float(c["visibilite"]) <= 0.0:
+		l.echouer(ch + "visibilite", "nombre > 0 attendu")
+	c["rafales"] = null
+	if l.valide() and o.get("rafales") != null:
+		c["rafales"] = l.rafales(o, "rafales", ch)
+	c["bordure"] = _non_negatif_facultatif(o, "bordure", BORDURE_ZONE_DEFAUT, ch, l)
+	if l.valide() and points.size() > ZONE_POINTS_MAX:
+		l.echouer(ch + "points", "au plus %d sommets" % ZONE_POINTS_MAX)
+	if l.valide() and c["vent"] == null and c["courant"] == null and c["visibilite"] == null and c["rafales"] == null:
+		l.echouer(ch.trim_suffix("."), "ni « vent » ni « courant » ni « visibilite » ni « rafales »")
+	if l.valide() and float(c["bordure"]) > BORDURE_ZONE_MAX:
+		l.echouer(ch + "bordure", "de 0 à %s m attendue" % BORDURE_ZONE_MAX)
+	return c
+
+
+## Tableau facultatif (défaut []) d'entiers relatifs (−ENTIER_MAX à ENTIER_MAX), en flottants.
+static func _entiers_relatifs(o: Dictionary, cle: String, chemin: String, obligatoire: bool, l: Lecteur) -> Array:
+	var resultat := []
+	if not l.valide() or (not obligatoire and not o.has(cle)):
+		return resultat
+	var elements := l.tableau(o, cle, chemin)
+	for i in elements.size():
+		var valeur: Variant = elements[i]
+		if not est_nombre(valeur) or float(valeur) != floorf(float(valeur)) \
+				or absf(float(valeur)) > float(ENTIER_MAX):
+			l.echouer("%s%s[%d]" % [chemin, cle, i], "entier de −%d à %d attendu" % [ENTIER_MAX, ENTIER_MAX])
+			return []
+		resultat.append(Lecteur.nombre_canonique(valeur))
+	return resultat
+
+
+## Latitude (nombre de −90 à 90), obligatoire.
+static func _latitude(o: Dictionary, cle: String, chemin: String, l: Lecteur) -> float:
+	var valeur := l.nombre(o, cle, chemin)
+	if l.valide() and (valeur < -90.0 or valeur > 90.0):
+		l.echouer(chemin + cle, "latitude de −90 à 90 attendue")
+	return valeur
+
+
+## Message champs (serveur, vérité) : grille, courant et vent (2 entiers par case), marée (1 par case), coefficient,
+## ports, navires (grandeurs locales, efforts par module), sources, zones en vigueur (forme du message zones).
+static func _canonique_champs(m: Dictionary, l: Lecteur) -> Dictionary:
+	var c := {"type": CHAMPS, "pas": float(l.entier(m, "pas")), "heure": l.nombre(m, "heure"),
+			"utc": l.texte_facultatif(m, "utc", "")}
+	var g := l.objet(m, "grille")
+	var chg := "grille."
+	c["grille"] = {"n_min": l.nombre(g, "n_min", chg), "e_min": l.nombre(g, "e_min", chg),
+			"pas": l.nombre_positif(g, "pas", chg), "lignes": float(l.entier(g, "lignes", chg)),
+			"colonnes": float(l.entier(g, "colonnes", chg))}
+	for cle: String in ["courant", "vent", "maree"]:
+		c[cle] = _entiers_relatifs(m, cle, "", false, l)
+	c["coefficient"] = l.nombre_ou_null_facultatif(m, "coefficient")
+	c["ports"] = _objets_facultatifs(m, "ports", "", l, func(o: Dictionary, ch: String) -> Dictionary:
+			return {"nom": l.texte(o, "nom", ch), "lat": _latitude(o, "lat", ch, l), "lon": l.nombre(o, "lon", ch),
+					"hauteur": l.nombre(o, "hauteur", ch),
+					"montante": l.booleen(o, "montante", ch) if o.has("montante") else true})
+	c["navires"] = _objets_facultatifs(m, "navires", "", l, func(o: Dictionary, ch: String) -> Dictionary:
+			var nv := {"nom": l.texte(o, "nom", ch), "courant": l.vecteur_ou_null_facultatif(o, "courant", ch),
+					"vent": l.vecteur_ou_null_facultatif(o, "vent", ch),
+					"rafale": l.nombre_ou_null_facultatif(o, "rafale", ch),
+					"maree": l.nombre_ou_null_facultatif(o, "maree", ch),
+					"visibilite": l.nombre_ou_null_facultatif(o, "visibilite", ch),
+					"masse_volumique": l.nombre_ou_null_facultatif(o, "masse_volumique", ch)}
+			if l.valide() and nv["visibilite"] != null and float(nv["visibilite"]) <= 0.0:
+				l.echouer(ch + "visibilite", "nombre > 0 attendu")
+			var efforts := {}
+			if l.valide() and o.has("efforts"):
+				var e := l.objet(o, "efforts", ch)
+				for module: Variant in e:
+					if not l.valide():
+						break
+					var lieu := "%sefforts.%s" % [ch, module]
+					if typeof(e[module]) != TYPE_ARRAY:
+						l.echouer(lieu, "tableau attendu")
+						break
+					var valeurs := []
+					for j in (e[module] as Array).size():
+						var valeur: Variant = e[module][j]
+						if not est_nombre(valeur):
+							l.echouer("%s[%d]" % [lieu, j], "nombre fini attendu")
+							break
+						valeurs.append(Lecteur.nombre_canonique(valeur))
+					efforts[module] = valeurs
+			nv["efforts"] = efforts
+			return nv)
+	c["sources"] = l.textes(m, "sources") if m.has("sources") else []
+	c["zones"] = _zones_environnement(m, "zones", "", false, l) if m.has("zones") else []
+	if l.valide():
+		var cases := int(c["grille"]["lignes"]) * int(c["grille"]["colonnes"])
+		for cle: String in ["courant", "vent", "maree"]:
+			var par_case := 1 if cle == "maree" else 2
+			if not (c[cle] as Array).is_empty() and (c[cle] as Array).size() != par_case * cases:
+				l.echouer(cle, "%d nombres attendus (grille de %d cases)" % [par_case * cases, cases])
+				break
+	return c
+
+
+## Message marees (serveur) : courbes de marée des ports (hauteurs en cm au-dessus du ZH du port), pleines et basses
+## mers, coefficients.
+static func _canonique_marees(m: Dictionary, l: Lecteur) -> Dictionary:
+	var c := {"type": MAREES, "heure_debut": l.nombre(m, "heure_debut"), "pas": l.nombre_positif(m, "pas")}
+	if l.valide() and not m.has("ports"):
+		l.echouer("ports", "champ absent")
+	c["ports"] = _objets_facultatifs(m, "ports", "", l, func(o: Dictionary, ch: String) -> Dictionary:
+			var port := {"nom": l.texte(o, "nom", ch), "lat": _latitude(o, "lat", ch, l), "lon": l.nombre(o, "lon", ch),
+					"zh_ign69": l.nombre_ou_null_facultatif(o, "zh_ign69", ch),
+					"hauteurs": _entiers_relatifs(o, "hauteurs", ch, true, l)}
+			port["extremes"] = _objets_facultatifs(o, "extremes", ch, l,
+					func(x: Dictionary, chx: String) -> Dictionary:
+						return {"heure": l.nombre(x, "heure", chx), "hauteur": l.nombre(x, "hauteur", chx),
+								"pleine": l.booleen(x, "pleine", chx)})
+			return port)
+	c["coefficients"] = _objets_facultatifs(m, "coefficients", "", l, func(o: Dictionary, ch: String) -> Dictionary:
+			return {"heure": l.nombre(o, "heure", ch), "coefficient": l.nombre(o, "coefficient", ch)})
+	c["port_coefficient"] = l.texte_facultatif(m, "port_coefficient", "")
+	c["sources"] = l.textes(m, "sources") if m.has("sources") else []
+	return c
+
+
+## 0.22.0 : champs → forme canonique (zones comprises) ; défaut consigné dans le lecteur ({} alors).
+static func lire_champs(m: Dictionary, l: Lecteur) -> Dictionary:
+	var c := _canonique_champs(m, l)
+	return c if l.valide() else {}
+
+
+## 0.22.0 : marees → forme canonique ; défaut consigné dans le lecteur ({} alors).
+static func lire_marees(m: Dictionary, l: Lecteur) -> Dictionary:
+	var c := _canonique_marees(m, l)
+	return c if l.valide() else {}
+
+
+## 0.22.0 : courant (ou vent) d'une case (i, j) d'un message champs canonique : [composante vers le Nord vrai,
+## composante vers l'Est vrai] en m/s (le courant est publié en cm/s, le vent en dm/s, « vers où va le fluide ») ;
+## [] si la grille ne le porte pas.
+static func champ_case(champs_lus: Dictionary, cle: String, i: int, j: int) -> PackedFloat64Array:
+	var valeurs: Array = champs_lus.get(cle, [])
+	var colonnes := int(champs_lus["grille"]["colonnes"])
+	var k := 2 * (i * colonnes + j)
+	if valeurs.is_empty() or k + 1 >= valeurs.size() or i < 0 or j < 0 or j >= colonnes:
+		return PackedFloat64Array()
+	var echelle := 0.01 if cle == "courant" else 0.1
+	return PackedFloat64Array([float(valeurs[k]) * echelle, float(valeurs[k + 1]) * echelle])
 
 
 # --- 0.17.0 (J9b) : écrans de cabine et configurateur ---------------------------------------------------------------
@@ -2115,7 +2390,9 @@ static func _canonique_bonjour(m: Dictionary, l: Lecteur) -> Dictionary:
 			"poste": l.texte_facultatif(m, "poste", ""),
 			"numero": float(l.entier(m, "numero")) if m.has("numero") else 1.0,
 			# 0.17.0 : vue panoramique liée aux autres vues du navire.
-			"vue_liee": l.booleen(m, "vue_liee") if m.has("vue_liee") else false}
+			"vue_liee": l.booleen(m, "vue_liee") if m.has("vue_liee") else false,
+			# 0.22.0 : messages champs et marees demandés.
+			"champs": l.booleen(m, "champs") if m.has("champs") else false}
 
 
 ## Nombre ≥ 0, facultatif (`defaut` s'il manque).
@@ -2276,6 +2553,8 @@ static func _canonique_preparation(p: Dictionary, chemin: String, serveur: bool,
 			return {}
 		navires.append(nv)
 	c["navires"] = navires
+	# 0.22.0 : zones d'environnement de l'instructeur rangées dans la préparation (défaut []).
+	c["zones"] = _zones_environnement(p, "zones", chemin, false, l) if p.has("zones") else []
 	return c
 
 
@@ -2454,10 +2733,14 @@ static func _canonique_environnement(m: Dictionary, l: Lecteur) -> Dictionary:
 	# 0.15.1 : nuages et pluie (nombres ou null, bornés par le serveur).
 	var nuages: Variant = l.nombre_ou_null_facultatif(m, "nuages")
 	var pluie: Variant = l.nombre_ou_null_facultatif(m, "pluie")
-	if l.valide() and vent == null and courant == null and visibilite == null and nuages == null and pluie == null:
-		l.echouer("environnement", "ni « vent » ni « courant » ni « visibilite » ni « nuages » ni « pluie »")
+	# 0.22.0 : facteur de rafale (nombre ou null, borné par le serveur).
+	var rafales: Variant = l.nombre_ou_null_facultatif(m, "rafales")
+	if l.valide() and vent == null and courant == null and visibilite == null and nuages == null and pluie == null \
+			and rafales == null:
+		l.echouer("environnement",
+				"ni « vent » ni « courant » ni « visibilite » ni « nuages » ni « pluie » ni « rafales »")
 	return {"type": ENVIRONNEMENT, "id": id, "vent": vent, "courant": courant, "visibilite": visibilite,
-			"nuages": nuages, "pluie": pluie}
+			"nuages": nuages, "pluie": pluie, "rafales": rafales}
 
 
 static func _canonique_bienvenue(m: Dictionary, l: Lecteur) -> Dictionary:
@@ -2933,13 +3216,16 @@ static func _objets_facultatifs(o: Dictionary, cle: String, chemin: String, l: L
 
 static func _canonique_accuse(m: Dictionary, l: Lecteur) -> Dictionary:
 	var c := {"type": ACCUSE, "id": l.entier_ou_null_facultatif(m, "id"), "ordres": null, "environnement": null,
-			"navire": null, "feux": null, "marques": null, "pilote": null}
+			"navire": null, "zones": null, "feux": null, "marques": null, "pilote": null}
 	if l.valide() and m.get("ordres") != null:
 		c["ordres"] = _table_nombres(l.objet(m, "ordres"), "ordres.", l)
 	if l.valide() and m.get("environnement") != null:
 		c["environnement"] = l.reglages(m, "environnement")
 	if l.valide():
 		c["navire"] = _texte_ou_null(m, "navire", l)
+	# 0.22.0 : zones d'environnement retenues (réponse à zones).
+	if l.valide() and m.get("zones") != null:
+		c["zones"] = _zones_environnement(m, "zones", "", false, l)
 	if l.valide() and m.get("feux") != null:
 		c["feux"] = _table_nombres(l.objet(m, "feux"), "feux.", l)
 	if l.valide() and m.get("marques") != null:
@@ -2992,6 +3278,7 @@ static func _canonique_etat(m: Dictionary, l: Lecteur) -> Dictionary:
 	c["navires"] = navires
 	c["environnement"] = _environnement_facultatif(m, l)
 	c["soleil"] = _soleil_facultatif(m, l)
+	c["lune"] = _lune_facultative(m, l)
 	# 0.15.2 : numéro de l'exercice servi (entier, défaut 0).
 	c["exercice"] = float(l.entier(m, "exercice")) if m.has("exercice") else 0.0
 	# 0.16.0 : temps déclenché (défaut vrai) ; heure d'éclairage (décalage, transition, changement).
@@ -3084,7 +3371,7 @@ static func _environnement_facultatif(m: Dictionary, l: Lecteur) -> Dictionary:
 	if m.has("environnement"):
 		return l.reglages(m, "environnement")
 	return {"vent": {"vitesse": 0.0, "direction": 0.0}, "courant": {"vitesse": 0.0, "direction": 0.0},
-			"visibilite": VISIBILITE_DEFAUT, "nuages": NUAGES_DEFAUT, "pluie": PLUIE_DEFAUT}
+			"visibilite": VISIBILITE_DEFAUT, "nuages": NUAGES_DEFAUT, "pluie": PLUIE_DEFAUT, "rafales": RAFALES_MIN}
 
 
 ## J12a : soleil, facultatif (défaut null).
@@ -3093,6 +3380,16 @@ static func _soleil_facultatif(m: Dictionary, l: Lecteur) -> Variant:
 		return null
 	var s := l.objet(m, "soleil")
 	return {"hauteur": l.nombre(s, "hauteur", "soleil."), "azimut": l.nombre(s, "azimut", "soleil.")}
+
+
+## 0.22.0 (J12) : Lune, facultative (défaut null) : {hauteur, azimut (rad), fraction (0 à 1), croissante (défaut vrai)}.
+static func _lune_facultative(m: Dictionary, l: Lecteur) -> Variant:
+	if not l.valide() or m.get("lune") == null:
+		return null
+	var s := l.objet(m, "lune")
+	return {"hauteur": l.nombre(s, "hauteur", "lune."), "azimut": l.nombre(s, "azimut", "lune."),
+			"fraction": l.fraction(s, "fraction", "lune."),
+			"croissante": l.booleen(s, "croissante", "lune.") if s.has("croissante") else true}
 
 
 ## 0.16.0 : heure d'éclairage d'un flux (etat, monde) : {decalage (s, défaut 0), transition (s ≥ 0, défaut
@@ -3132,12 +3429,18 @@ static func _canonique_monde(m: Dictionary, l: Lecteur) -> Dictionary:
 			nv[cle] = l.nombres_ou_null(o, cle, chemin) if o.has(cle) else []
 		nv["feux"] = float(l.entier(o, "feux", chemin)) if o.has("feux") else 0.0
 		nv["marques"] = l.marques(o, "marques", chemin) if o.has("marques") else ""
+		# 0.22.0 : marée au navire (m au-dessus du ZH de référence, nombre ou null) ; visibilité locale (> 0 ou null).
+		nv["maree"] = l.nombre_ou_null_facultatif(o, "maree", chemin)
+		nv["visibilite"] = l.nombre_ou_null_facultatif(o, "visibilite", chemin)
+		if l.valide() and nv["visibilite"] != null and float(nv["visibilite"]) <= 0.0:
+			l.echouer(chemin + "visibilite", "nombre > 0, ou null, attendu")
 		if not l.valide():
 			return {}
 		navires.append(nv)
 	c["navires"] = navires
 	c["environnement"] = _environnement_facultatif(m, l)
 	c["soleil"] = _soleil_facultatif(m, l)
+	c["lune"] = _lune_facultative(m, l)
 	c["eclairage"] = _eclairage_flux(m, l)
 	_parties(m, c, l)
 	return c
@@ -3178,6 +3481,7 @@ static func _canonique_instruments(m: Dictionary, l: Lecteur) -> Dictionary:
 		return {}
 	c["navire"] = nv
 	c["soleil"] = _soleil_facultatif(m, l)
+	c["lune"] = _lune_facultative(m, l)
 	return c
 
 
@@ -3575,6 +3879,9 @@ static func lire_monde(m: Dictionary, l: Lecteur) -> Etat:
 		en.pas = _finis(o, "pas", chemin, l)
 		en.feux = int(o["feux"])
 		en.marques = o["marques"]
+		# 0.22.0 : marée au navire et visibilité locale (NAN : non publiées).
+		en.maree = NAN if o["maree"] == null else float(o["maree"])
+		en.visibilite = NAN if o["visibilite"] == null else float(o["visibilite"])
 		if not l.valide():
 			return etat
 		etat.navires.append(en)
@@ -3630,6 +3937,12 @@ static func _lire_entete_flux(c: Dictionary, etat: Etat) -> void:
 	if c["soleil"] != null:
 		etat.soleil_hauteur = c["soleil"]["hauteur"]
 		etat.soleil_azimut = c["soleil"]["azimut"]
+	# 0.22.0 : Lune calculée par le serveur (NAN : non publiée).
+	if c.get("lune") != null:
+		etat.lune_hauteur = c["lune"]["hauteur"]
+		etat.lune_azimut = c["lune"]["azimut"]
+		etat.lune_fraction = c["lune"]["fraction"]
+		etat.lune_croissante = c["lune"]["croissante"]
 
 
 ## 0.16.0 : heure d'éclairage d'un flux (etat, monde).
@@ -3693,6 +4006,7 @@ static func lire_accuse(m: Dictionary, l: Lecteur) -> Accuse:
 	if c["feux"] != null:
 		accuse.feux = c["feux"]
 	accuse.marques = c["marques"]
+	accuse.zones = c["zones"]
 	if c["pilote"] != null:
 		accuse.pilote = EtatPilote.depuis(c["pilote"])
 	return accuse
@@ -3787,6 +4101,7 @@ static func lire_salle(m: Dictionary, l: Lecteur) -> Salle:
 		np.livree = o["livree"]
 		np.route = {} if o["route"] == null else (o["route"] as Dictionary).duplicate(true)
 		salle.preparation.navires.append(np)
+	salle.preparation.zones = (p["zones"] as Array).duplicate(true)
 	for o: Dictionary in c["cabines"]:
 		var cs := CabineSalle.new()
 		cs.navire = o["navire"]
@@ -3850,7 +4165,8 @@ static func _finis(o: Dictionary, cle: String, chemin: String, l: Lecteur) -> Pa
 static func _reglages(c: Dictionary) -> ReglagesEnvironnement:
 	return ReglagesEnvironnement.new(Fluide.new(c["vent"]["vitesse"], c["vent"]["direction"]),
 			Fluide.new(c["courant"]["vitesse"], c["courant"]["direction"]), float(c.get("visibilite", VISIBILITE_DEFAUT)),
-			float(c.get("nuages", NUAGES_DEFAUT)), float(c.get("pluie", PLUIE_DEFAUT)))
+			float(c.get("nuages", NUAGES_DEFAUT)), float(c.get("pluie", PLUIE_DEFAUT)),
+			float(c.get("rafales", RAFALES_MIN)))
 
 
 # --- Aides ---------------------------------------------------------------------------------------

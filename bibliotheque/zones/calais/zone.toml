@@ -36,11 +36,58 @@ profondeur = "grille"
 masse_volumique = 1025.0
 
 [maree]
-# J11 : marée réglée à une hauteur fixe, la même partout, en attendant J12 (marée et courants) ; un scénario peut la
-# changer ([environnement] maree_m). Défaut : niveau moyen (NM) de Calais, 4,03 m au-dessus du zéro hydrographique
-# (SHOM, Références Altimétriques Maritimes, édition 2025, Licence Ouverte 2.0).
+# J12 : marée harmonique (pytheas.commun.maree, constantes construites par l'atelier : python -m
+# pytheas.outils.construire_zone --zone calais --parties maree). hauteur_m reste la marée fixe de secours (NM de Calais,
+# 4,03 m au-dessus du ZH ; SHOM, RAM 2025).
 hauteur_m = 4.03
 reference = "ZH"
+modele = "harmonique"
+port_reference = "Calais"
+# Coefficient des atlas : voir la zone pas_de_calais (marnages moyens de Brest, RAM 2025 ; échelle linéaire ESTIME).
+coefficient = { port = "Brest", marnage_ve = 5.90, marnage_me = 2.80, source = "SHOM — RAM 2025, Brest : PMVE 7,05, BMVE 1,15, PMME 5,50, BMME 2,70" }
+champ = { pas = 250.0, pas_minutes = 30 }
+
+[[maree.ports]]
+# Marégraphe REFMAR de Calais (SHOM, RONIM) ; ZH −3,459 m IGN69 (SHOM, RAM 2025).
+nom = "Calais"
+lat = 50.9693985
+lon = 1.86772001
+zh_ign69 = -3.459
+role = "hauteurs"
+source = "shom_refmar"
+format = "refmar"
+station = "calais"
+sources_refmar = [4]
+analyse = ["2022-12-29", "2024-01-01"]
+validation = ["2024-01-01", "2025-01-01"]
+sources_validation = [3]
+
+[[maree.ports]]
+# Brest : port du coefficient seulement (marégraphe REFMAR ; ZH −3,635 m IGN69, RAM 2025).
+nom = "Brest"
+lat = 48.38290024
+lon = -4.49503994
+zh_ign69 = -3.635
+role = "coefficient"
+source = "shom_refmar"
+format = "refmar"
+station = "brest"
+sources_refmar = [4]
+analyse = ["2022-12-29", "2024-01-01"]
+validation = ["2024-01-01", "2025-01-01"]
+sources_validation = [3]
+
+[[maree.atlas]]
+source = "shom_atlas_courants_2d"
+fichier = "extrait/ATLASCOURANTS2D_NETCDF_PAS_DE_CALAIS/ATLASDYN-SURF_TELEMAC3D-SURF_R1121200_CALAIS-557-250M-5min.nc"
+port_reference = "Calais"
+etale = "PM"
+
+[[maree.atlas]]
+source = "shom_atlas_courants_2d"
+fichier = "extrait/ATLASCOURANTS2D_NETCDF_PAS_DE_CALAIS/ATLASDYN-SURF_TELEMAC3D-SURF_R1121000_PAS-DE-CALAIS-557-500M-5min.nc"
+port_reference = "Calais"
+etale = "PM"
 
 [verticale]
 # Références verticales de Calais (SHOM, Références Altimétriques Maritimes, édition 2025, Licence Ouverte 2.0 :

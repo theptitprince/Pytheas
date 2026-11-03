@@ -4,7 +4,7 @@
 [identite]
 nom = "Pas-de-Calais — E-Flexer appareillant de Calais pour Douvres"
 format = 1
-description = "Ferry classe E-Flexer (estimé) stoppé au poste 10 du nouveau bassin de Calais (Calais Port 2015), avant vers la sortie du bassin, prêt à appareiller pour Douvres (traversée du dispositif de séparation du trafic du détroit), pas nul, propulseurs d'étrave hors service (mis en service par la cabine en mode manœuvre). Marée fixe au niveau moyen de Calais. Ne pas utiliser pour la navigation."
+description = "Ferry classe E-Flexer (estimé) stoppé au poste 10 du nouveau bassin de Calais (Calais Port 2015), avant vers la sortie du bassin, prêt à appareiller pour Douvres (traversée du dispositif de séparation du trafic du détroit), pas nul, propulseurs d'étrave hors service (mis en service par la cabine en mode manœuvre). Marée prédite à la date de l'exercice (J12, constantes harmoniques des marégraphes, courants de l'atlas du SHOM). Ne pas utiliser pour la navigation."
 
 [simulation]
 zone = "pas_de_calais"

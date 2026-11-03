@@ -166,6 +166,7 @@ Trafic et vectorisation multi-navires viendront avec leurs jalons.
 from __future__ import annotations
 
 import copy
+import dataclasses
 import math
 import threading
 from dataclasses import dataclass, field
@@ -174,7 +175,9 @@ from typing import Any, Callable, Mapping
 from pytheas.commun.protocole import (
     COMMANDE_CHOIX_PROPULSEURS, COMMANDE_EN_SERVICE, PREFIXE_BARRE, TRANSITION_ECLAIRAGE_DEFAUT, angle_0_2pi,
 )
-from pytheas.commun.types import Commandes, EnvironnementLocal, EtatNavire, ReglagesEnvironnement
+from pytheas.commun.types import (
+    Commandes, EnvironnementLocal, EtatNavire, ReglagesEnvironnement, ZoneEnvironnement,
+)
 from pytheas.serveur.commandes import (
     developper, familles_modele, ordres_a_zero, ordres_initiaux_propulseurs, regle_service_propulseurs,
     regrouper_propulseurs,
@@ -337,10 +340,11 @@ def _courant(reglages: ReglagesEnvironnement) -> tuple[float, float]:
 def reglages_effectifs(cible: ReglagesEnvironnement, rampe_vent: Rampe | None, rampe_courant: Rampe | None,
                        numero_pas: int, rampe_visibilite: RampeVisibilite | None = None,
                        rampe_nuages: RampeScalaire | None = None,
-                       rampe_pluie: RampeScalaire | None = None) -> ReglagesEnvironnement:
+                       rampe_pluie: RampeScalaire | None = None,
+                       rampe_facteur_rafale: RampeScalaire | None = None) -> ReglagesEnvironnement:
     """Vent, courant, visibilité, nuages et pluie effectifs au pas `numero_pas` : la cible elle-même (même objet) sans
     rampe en cours à ce pas, sinon la valeur de chaque rampe (la cible pour une grandeur sans rampe)."""
-    rampes = (rampe_vent, rampe_courant, rampe_visibilite, rampe_nuages, rampe_pluie)
+    rampes = (rampe_vent, rampe_courant, rampe_visibilite, rampe_nuages, rampe_pluie, rampe_facteur_rafale)
     if all(rampe is None or rampe.finie(numero_pas) for rampe in rampes):
         return cible
     vent = _vent(cible) if rampe_vent is None else rampe_vent.valeur(numero_pas)
@@ -348,7 +352,29 @@ def reglages_effectifs(cible: ReglagesEnvironnement, rampe_vent: Rampe | None, r
     visibilite = cible.visibilite if rampe_visibilite is None else rampe_visibilite.valeur(numero_pas)
     nuages = cible.nuages if rampe_nuages is None else rampe_nuages.valeur(numero_pas)
     pluie = cible.pluie if rampe_pluie is None else rampe_pluie.valeur(numero_pas)
-    return ReglagesEnvironnement(vent[0], vent[1], courant[0], courant[1], visibilite, nuages, pluie)
+    facteur = cible.facteur_rafale if rampe_facteur_rafale is None else rampe_facteur_rafale.valeur(numero_pas)
+    return ReglagesEnvironnement(vent[0], vent[1], courant[0], courant[1], visibilite, nuages, pluie, facteur,
+                                 cible.zones)
+
+
+@dataclass(frozen=True)
+class TransitionZone:
+    """J12 : zone d'environnement qui apparaît (intensité de `depart` à 1) ou disparaît (de `depart` à 0) en
+    RAMPE_ENVIRONNEMENT_S s à partir du pas `pas_debut` (même rampe que le vent réglé). Immuable."""
+
+    zone: ZoneEnvironnement
+    pas_debut: int
+    nombre_pas: int
+    apparition: bool
+    depart: float
+
+    def finie(self, numero_pas: int) -> bool:
+        return numero_pas - self.pas_debut >= self.nombre_pas
+
+    def intensite(self, numero_pas: int) -> float:
+        k = min(max(numero_pas - self.pas_debut, 0), self.nombre_pas)
+        cible = 1.0 if self.apparition else 0.0
+        return self.depart + (cible - self.depart) * (k / self.nombre_pas)
 
 
 @dataclass(frozen=True)
@@ -406,6 +432,13 @@ class Monde:
     rampe_visibilite: RampeVisibilite | None = None          # J12a
     rampe_nuages: RampeScalaire | None = None                # 0.15.1
     rampe_pluie: RampeScalaire | None = None
+    rampe_facteur_rafale: RampeScalaire | None = None        # J12
+    # J12 : zones d'environnement de l'instructeur en vigueur (cibles ; celles du scénario, sans rampe), transitions en
+    # cours (apparition ou disparition), journal (pas, zones) et dépôts en attente.
+    zones_environnement: tuple[ZoneEnvironnement, ...] = ()
+    transitions_zones: tuple[TransitionZone, ...] = ()
+    journal_zones: list[tuple[int, tuple[ZoneEnvironnement, ...]]] = field(default_factory=list)
+    _zones_en_attente: list[tuple[ZoneEnvironnement, ...]] = field(default_factory=list, repr=False)
     # J6a : examinateur des contacts (`contacts.ControleurContacts`, None : aucun), événements de contact, libérations
     # journalisées (pas, navire) et en attente du pas suivant.
     contacts: Any = None
@@ -884,8 +917,79 @@ class Monde:
 
         À appeler dans le thread qui fait avancer le monde (ou quand il est arrêté)."""
         pas = self.numero_pas if numero_pas is None else numero_pas
-        return reglages_effectifs(self.reglages_environnement, self.rampe_vent, self.rampe_courant, pas,
-                                  self.rampe_visibilite, self.rampe_nuages, self.rampe_pluie)
+        effectifs = reglages_effectifs(self.reglages_environnement, self.rampe_vent, self.rampe_courant, pas,
+                                       self.rampe_visibilite, self.rampe_nuages, self.rampe_pluie,
+                                       self.rampe_facteur_rafale)
+        if self.zones_environnement or self.transitions_zones:          # J12 : zones de l'instructeur
+            effectifs = dataclasses.replace(effectifs, zones=self.zones_effectives(pas))
+        return effectifs
+
+    def regler_zones(self, zones) -> None:
+        """J12 : zones d'environnement déposées (le jeu complet, qui remplace le précédent) : acceptées au début du
+        prochain pas et journalisées avec son numéro ; tout thread."""
+        zones = tuple(zones)
+        if not all(isinstance(zone, ZoneEnvironnement) for zone in zones):
+            raise TypeError("ZoneEnvironnement attendues")
+        with self._verrou_environnement:
+            self._zones_en_attente.append(zones)
+
+    def zones_retenues(self) -> tuple[ZoneEnvironnement, ...]:
+        """J12 : dernier jeu de zones déposé, sinon celui en vigueur."""
+        with self._verrou_environnement:
+            if self._zones_en_attente:
+                return self._zones_en_attente[-1]
+        return self.zones_environnement
+
+    def zones_effectives(self, numero_pas: int | None = None) -> tuple[ZoneEnvironnement, ...]:
+        """J12 : zones effectives au pas : zones qui disparaissent (intensité décroissante), puis zones en vigueur
+        (intensité 1, ou croissante si elles apparaissent) dans leur ordre ; une zone d'intensité nulle est omise."""
+        pas = self.numero_pas if numero_pas is None else numero_pas
+        apparitions = {}
+        sortantes = []
+        for transition in self.transitions_zones:
+            if transition.apparition:
+                apparitions[transition.zone] = transition
+            elif not transition.finie(pas):
+                intensite = transition.intensite(pas)
+                if intensite > 0.0:
+                    sortantes.append(dataclasses.replace(transition.zone, intensite=intensite))
+        retenues = []
+        for zone in self.zones_environnement:
+            transition = apparitions.get(zone)
+            if transition is None or transition.finie(pas):
+                retenues.append(zone)
+            else:
+                intensite = transition.intensite(pas)
+                if intensite > 0.0:
+                    retenues.append(dataclasses.replace(zone, intensite=intensite))
+        return tuple(sortantes + retenues)
+
+    def _accepter_zones(self, cibles: tuple[ZoneEnvironnement, ...], pas: int) -> None:
+        """J12 : jeu de zones accepté au pas `pas` : une zone retirée ou changée disparaît, une zone nouvelle ou changée
+        apparaît (rampes de RAMPE_ENVIRONNEMENT_S s, depuis son intensité effective) ; une zone inchangée garde sa
+        rampe ; au pas 0 d'un exercice lancé en pause (`sans_rampe_au_depart`), sans rampe."""
+        if pas == 0 and self.sans_rampe_au_depart:
+            self.zones_environnement = cibles
+            self.transitions_zones = ()
+            return
+        effectives = {dataclasses.replace(z, intensite=1.0): z.intensite for z in self.zones_effectives(pas)}
+        # Disparitions en cours gardées (sauf d'une zone qui revient), disparitions nouvelles.
+        transitions = [t for t in self.transitions_zones if not t.apparition and not t.finie(pas)
+                       and t.zone not in cibles]
+        for zone in self.zones_environnement:
+            if zone not in cibles and zone in effectives:
+                transitions = [t for t in transitions if t.zone != zone]
+                transitions.append(TransitionZone(zone, pas, self.nombre_pas_rampe, False, effectives[zone]))
+        for zone in cibles:
+            if zone in self.zones_environnement:          # inchangée : sa rampe d'apparition éventuelle continue
+                transitions += [t for t in self.transitions_zones if t.apparition and t.zone == zone
+                                and not t.finie(pas)]
+                continue
+            depart = effectives.get(zone, 0.0)
+            if depart < 1.0:
+                transitions.append(TransitionZone(zone, pas, self.nombre_pas_rampe, True, depart))
+        self.zones_environnement = cibles
+        self.transitions_zones = tuple(transitions)
 
     def reglages_retenus(self) -> ReglagesEnvironnement:
         """Cible retenue : le dernier réglage déposé (accepté au prochain pas) s'il y en a, sinon la cible en
@@ -903,7 +1007,7 @@ class Monde:
             # initiale : appliqué tel quel, sans rampe.
             self.reglages_environnement = cible
             self.rampe_vent = self.rampe_courant = self.rampe_visibilite = None
-            self.rampe_nuages = self.rampe_pluie = None
+            self.rampe_nuages = self.rampe_pluie = self.rampe_facteur_rafale = None
             return
         en_vigueur = self.reglages_environnement
         effectifs = self.environnement_effectif(pas)
@@ -918,7 +1022,7 @@ class Monde:
             depart = effectifs.visibilite
             self.rampe_visibilite = (None if depart == cible.visibilite
                                      else RampeVisibilite(pas, self.nombre_pas_rampe, depart, cible.visibilite))
-        for grandeur in ("nuages", "pluie"):          # 0.15.1
+        for grandeur in ("nuages", "pluie", "facteur_rafale"):          # 0.15.1 ; J12 : facteur de rafale
             nouvelle = getattr(cible, grandeur)
             if nouvelle != getattr(en_vigueur, grandeur):
                 depart = getattr(effectifs, grandeur)
@@ -934,10 +1038,12 @@ class Monde:
             self.rampe_courant = None
         if self.rampe_visibilite is not None and self.rampe_visibilite.finie(pas):
             self.rampe_visibilite = None
-        for grandeur in ("nuages", "pluie"):
+        for grandeur in ("nuages", "pluie", "facteur_rafale"):
             rampe = getattr(self, f"rampe_{grandeur}")
             if rampe is not None and rampe.finie(pas):
                 setattr(self, f"rampe_{grandeur}", None)
+        if self.transitions_zones and any(t.finie(pas) for t in self.transitions_zones):      # J12
+            self.transitions_zones = tuple(t for t in self.transitions_zones if not t.finie(pas))
 
     def avancer(self) -> None:
         """Un pas de simulation pour tous les navires."""
@@ -996,6 +1102,11 @@ class Monde:
         for reglages in deposes:
             self._accepter_environnement(reglages, self.numero_pas)
             self.journal_environnement.append((self.numero_pas, reglages))
+        with self._verrou_environnement:            # J12 : zones d'environnement de l'instructeur
+            zones_deposees, self._zones_en_attente = self._zones_en_attente, []
+        for zones in zones_deposees:
+            self._accepter_zones(zones, self.numero_pas)
+            self.journal_zones.append((self.numero_pas, zones))
 
         self._clore_rampes(self.numero_pas)
         reglages = self.environnement_effectif()
@@ -1070,6 +1181,7 @@ class Monde:
             environnement_en_attente = list(self._environnement_en_attente)
             liberations_en_attente = list(self._liberations_en_attente)
             deplacements_en_attente = list(self._deplacements_en_attente)
+            zones_en_attente = list(self._zones_en_attente)
         with self._verrou_environnement:
             feux_en_attente = copy.deepcopy(self._feux_en_attente)
             marques_en_attente = list(self._marques_en_attente)
@@ -1106,6 +1218,10 @@ class Monde:
             "rampe_visibilite": self.rampe_visibilite,
             "rampe_nuages": self.rampe_nuages,
             "rampe_pluie": self.rampe_pluie,
+            "rampe_facteur_rafale": self.rampe_facteur_rafale,           # J12
+            "zones_environnement": self.zones_environnement,
+            "transitions_zones": self.transitions_zones,
+            "zones_en_attente": zones_en_attente,
             "environnement_en_attente": environnement_en_attente,
         }
 
@@ -1130,7 +1246,11 @@ class Monde:
         self.rampe_visibilite = instantane.get("rampe_visibilite")
         self.rampe_nuages = instantane.get("rampe_nuages")
         self.rampe_pluie = instantane.get("rampe_pluie")
+        self.rampe_facteur_rafale = instantane.get("rampe_facteur_rafale")            # J12
+        self.zones_environnement = instantane.get("zones_environnement", ())
+        self.transitions_zones = instantane.get("transitions_zones", ())
         with self._verrou_environnement:
+            self._zones_en_attente = list(instantane.get("zones_en_attente", ()))
             self._environnement_en_attente = list(instantane["environnement_en_attente"])
             self._liberations_en_attente = list(instantane.get("liberations_en_attente", ()))
             self._deplacements_en_attente = list(instantane.get("deplacements_en_attente", ()))
@@ -1158,3 +1278,4 @@ class Monde:
         self.evenements = [evenement for evenement in self.evenements if evenement["pas"] < self.numero_pas]
         self.journal_environnement = [entree for entree in self.journal_environnement
                                       if entree[0] < self.numero_pas]
+        self.journal_zones = [entree for entree in self.journal_zones if entree[0] < self.numero_pas]

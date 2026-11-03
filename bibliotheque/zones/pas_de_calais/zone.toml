@@ -36,11 +36,134 @@ profondeur = "grille"
 masse_volumique = 1025.0
 
 [maree]
-# J11c : marée fixe en attendant J12 : niveau moyen (NM) de Calais, 4,03 m au-dessus du ZH de Calais (ZH de référence
-# de la zone), soit +0,571 m IGN69, appliqué partout : hauteur d'eau = cote au ZH de Calais + 4,03 m (les sondes des
-# autres secteurs sont ramenées au ZH de Calais par leur écart, voir [verticale] ; SHOM, RAM 2025, Licence Ouverte 2.0).
+# J12 : marée harmonique (pytheas.commun.maree, constantes construites par l'atelier : python -m
+# pytheas.outils.construire_zone --zone pas_de_calais --parties maree). hauteur_m reste la marée fixe de secours (NM de
+# Calais, 4,03 m au-dessus du ZH de Calais ; SHOM, RAM 2025).
 hauteur_m = 4.03
 reference = "ZH"
+modele = "harmonique"
+port_reference = "Calais"
+# Coefficient des atlas de courants : marnage semi-diurne à Brest ramené à l'échelle 45 (morte-eau moyenne) – 95
+# (vive-eau moyenne) ; marnages moyens de Brest d'après les RAM 2025 du SHOM : PMVE 7,05 − BMVE 1,15 = 5,90 m ;
+# PMME 5,50 − BMME 2,70 = 2,80 m (ESTIME : échelle linéaire, voir pytheas.commun.maree.ReperageAtlas).
+coefficient = { port = "Brest", marnage_ve = 5.90, marnage_me = 2.80, source = "SHOM — RAM 2025, Brest : PMVE 7,05, BMVE 1,15, PMME 5,50, BMME 2,70" }
+# Grille des courants : 250 m (pas des atlas fins du SHOM), échéances toutes les 30 min (ESTIME, mémoire bornée).
+champ = { pas = 250.0, pas_minutes = 30 }
+
+# Positions : marégraphes REFMAR (SHOM, service des marégraphes de data.shom.fr, 03/11/2026) ; Douvres : BODC (ERDDAP,
+# jeu DOV_ukcff_4010_001). ZH en IGN69 : SHOM, RAM 2025 (Licence Ouverte 2.0), comme [verticale].
+[[maree.ports]]
+nom = "Calais"
+lat = 50.9693985
+lon = 1.86772001
+zh_ign69 = -3.459
+role = "hauteurs"
+source = "shom_refmar"
+format = "refmar"
+station = "calais"
+sources_refmar = [4]
+analyse = ["2022-12-29", "2024-01-01"]
+validation = ["2024-01-01", "2025-01-01"]
+sources_validation = [3]
+
+[[maree.ports]]
+nom = "Dunkerque"
+lat = 51.048091
+lon = 2.366698
+zh_ign69 = -2.693
+role = "hauteurs"
+source = "shom_refmar"
+format = "refmar"
+station = "dunkerque"
+sources_refmar = [4]
+analyse = ["2022-12-29", "2024-01-01"]
+validation = ["2024-01-01", "2025-01-01"]
+sources_validation = [3]
+
+[[maree.ports]]
+nom = "Boulogne-sur-Mer"
+lat = 50.72738
+lon = 1.57766
+zh_ign69 = -4.382
+role = "hauteurs"
+source = "shom_refmar"
+format = "refmar"
+station = "boulogne_sur_mer"
+sources_refmar = [4]
+analyse = ["2022-12-29", "2024-01-01"]
+validation = ["2024-01-01", "2025-01-01"]
+sources_validation = [3]
+
+[[maree.ports]]
+# Douvres : valeurs au quart d'heure au-dessus de l'Admiralty Chart Datum (ACD = ODN − 3,67 m, fiche BODC du
+# marégraphe) ; ZH IGN69 −3,28 m ESTIME (ODN → IGN69 +0,39 m, EPSG 9562 et 9576, comme [verticale]). Données 2023
+# incomplètes (janvier à septembre) et 2024 lacunaire (drapeaux « M » du BODC écartés).
+nom = "Douvres"
+lat = 51.11439
+lon = 1.32267
+zh_ign69 = -3.28
+source_zh = "NTSLF/BODC : ACD = ODN − 3,67 m ; ODN → IGN69 +0,39 m ESTIME"
+role = "hauteurs"
+source = "bodc_douvres"
+format = "bodc"
+station = "douvres"
+decalage_zh = 0.0
+analyse = ["2023-01-01", "2024-01-01"]
+validation = ["2024-01-01", "2025-01-01"]
+
+[[maree.ports]]
+# Brest : port du coefficient seulement (hors zone).
+nom = "Brest"
+lat = 48.38290024
+lon = -4.49503994
+zh_ign69 = -3.635
+role = "coefficient"
+source = "shom_refmar"
+format = "refmar"
+station = "brest"
+sources_refmar = [4]
+analyse = ["2022-12-29", "2024-01-01"]
+validation = ["2024-01-01", "2025-01-01"]
+sources_validation = [3]
+
+# J12 (question 226) : bassins à flot à niveau entretenu (portes d'écluses fermées). Dunkerque, bassins du port Est
+# (derrière les écluses Charles-de-Gaulle, Watier et Trystram) : niveau « minimum 5,30 m », « toutes les indications
+# sont calculées pour un niveau bassin de 5,30 m » (GPM de Dunkerque, Instruction permanente du commandant n° 1 – A 675
+# du 07/07/2026, § 1.1 à 1.6, p. 4-8 ; zéro non nommé, pris pour le ZH de Dunkerque, ESTIME). Contour : plan d'eau
+# enclos de l'extrait OSM qui contient le point (point pris dans ce plan d'eau).
+[[maree.bassins]]
+nom = "Dunkerque, bassins du port Est"
+lat = 51.0477
+lon = 2.3448
+niveau_m = 5.30
+zh_ign69 = -2.693
+source = "GPM de Dunkerque, Instruction permanente du commandant n° 1 – A 675 (07/07/2026)"
+
+# Atlas de courants de marée 2D du SHOM (Licence Ouverte 2.0), du plus fin au plus large : chaque case prend le
+# premier atlas qui la couvre ; port de référence et étale vérifiés dans le fichier (attribut Portref, variable time).
+[[maree.atlas]]
+source = "shom_atlas_courants_2d"
+fichier = "extrait/ATLASCOURANTS2D_NETCDF_PAS_DE_CALAIS/ATLASDYN-SURF_TELEMAC3D-SURF_R1121200_CALAIS-557-250M-5min.nc"
+port_reference = "Calais"
+etale = "PM"
+
+[[maree.atlas]]
+source = "shom_atlas_courants_2d"
+fichier = "extrait/ATLASCOURANTS2D_NETCDF_PAS_DE_CALAIS/ATLASDYN-SURF_TELEMAC3D-SURF_R1121100_DUNKERQUE-557-250M-5min.nc"
+port_reference = "Dunkerque"
+etale = "PM"
+
+[[maree.atlas]]
+source = "shom_atlas_courants_2d"
+fichier = "extrait/ATLASCOURANTS2D_NETCDF_PAS_DE_CALAIS/ATLASDYN-SURF_TELEMAC3D-SURF_R1121300_BOULOGNE-557-250M-5min.nc"
+port_reference = "Boulogne-sur-Mer"
+etale = "PM"
+
+[[maree.atlas]]
+source = "shom_atlas_courants_2d"
+fichier = "extrait/ATLASCOURANTS2D_NETCDF_PAS_DE_CALAIS/ATLASDYN-SURF_TELEMAC3D-SURF_R1121000_PAS-DE-CALAIS-557-500M-5min.nc"
+port_reference = "Calais"
+etale = "PM"
 
 [verticale]
 # Zéro hydrographique de référence de la zone : Calais (SHOM, Références Altimétriques Maritimes, édition 2025,

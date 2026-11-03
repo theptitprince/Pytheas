@@ -4,7 +4,7 @@
 [identite]
 nom = "Calais — E-Flexer au poste 10, prêt à appareiller"
 format = 1
-description = "Ferry classe E-Flexer (estimé) stoppé au poste 10 du nouveau bassin (Calais Port 2015), le long des ducs-d'Albe, arrière à la passerelle, avant vers la sortie du bassin, pas nul, propulseurs d'étrave hors service (mis en service par la cabine en mode manœuvre). Marée fixe au niveau moyen de Calais. Calais schématique : ne pas utiliser pour la navigation."
+description = "Ferry classe E-Flexer (estimé) stoppé au poste 10 du nouveau bassin (Calais Port 2015), le long des ducs-d'Albe, arrière à la passerelle, avant vers la sortie du bassin, pas nul, propulseurs d'étrave hors service (mis en service par la cabine en mode manœuvre). Marée prédite à la date de l'exercice (J12, constantes harmoniques des marégraphes, courants de l'atlas du SHOM). Calais schématique : ne pas utiliser pour la navigation."
 
 [simulation]
 zone = "calais"

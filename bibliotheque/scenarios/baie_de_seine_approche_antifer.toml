@@ -4,7 +4,7 @@
 [identite]
 nom = "Baie de Seine — KVLCC2 en approche d'Antifer"
 format = 1
-description = "Pétrolier KVLCC2 (navire de validation, 320 m) à 8 nœuds dans le chenal d'accès d'Antifer, entre les bouées A17 et A18, cap sur la porte A23 – A24, vers les postes pétroliers. Marée fixe au niveau moyen du Havre. Ne pas utiliser pour la navigation."
+description = "Pétrolier KVLCC2 (navire de validation, 320 m) à 8 nœuds dans le chenal d'accès d'Antifer, entre les bouées A17 et A18, cap sur la porte A23 – A24, vers les postes pétroliers. Marée prédite à la date de l'exercice (J12, constantes harmoniques des marégraphes, courants de l'atlas du SHOM). Ne pas utiliser pour la navigation."
 
 [simulation]
 zone = "baie_de_seine"

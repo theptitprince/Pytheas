@@ -5,6 +5,7 @@
     "declenche": false,
     "exercice": 0.0,
     "heure": 0.2,
+    "lune": null,
     "navire": {
       "afficheurs_eteints": [],
       "ais": {

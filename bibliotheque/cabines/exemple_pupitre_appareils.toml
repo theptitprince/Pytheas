@@ -1,7 +1,7 @@
 # ETDEL © 2026 — exemple de configuration de cabine : pupitre d'appareils réels (J11b)
 # Exemple de la bibliothèque (chargé au configurateur du poste instructeur, places sans écran : y glisser les écrans).
 # Vue 3D devant ; à gauche, le pupitre de conduite (pilote NAVIPILOT 4000, afficheur RD-50, sondeur FE-700, loch
-# DS-80) ; à droite, le pupitre de navigation (GPS GP-170, AIS FA-170, automate de signaux, tableau des feux) : chaque
+# DS-80) ; à droite, le pupitre de navigation (GPS GP-170, AIS FA-170, anémomètre RD-33, automate de signaux) : chaque
 # pupitre montre ses appareils côte à côte (rôle « mosaique ») ; tablette à plat pour la conduite (machine, barre).
 # Tailles d'image d'écrans 16:9 (27″ : 0,598 × 0,336 m ; 24″ : 0,531 × 0,299 m), tablette 10″ ; œil à 1,20 m (assis) ;
 # distances 0,4 à 0,75 m : ESTIME, à mesurer dans la cabine.
@@ -53,7 +53,7 @@ bas = 0.85
 [[places]]
 nom = "pupitre navigation"
 ident = ""
-roles = "gp170,fa170,rd33,zoellner,nl95,mosaique"
+roles = "gp170,fa170,rd33,zoellner,mosaique"
 x = 0.5
 y = 0.5
 orientation_deg = 45.0

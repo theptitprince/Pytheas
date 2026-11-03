@@ -1,0 +1,165 @@
+{
+  "description": "J12 : champs de l'environnement au poste instructeur (grille de 3 × 4 cases, valeurs synthétiques) : courant, vent, marée, ports, navire et efforts par module, zones en vigueur",
+  "trame": "{\"type\":\"champs\",\"pas\":1500,\"heure\":30.0,\"utc\":\"2026-06-21T10:00:30Z\",\"grille\":{\"n_min\":-3000.0,\"e_min\":-4000.0,\"pas\":2000.0,\"lignes\":3,\"colonnes\":4},\"courant\":[52,61,55,64,58,66,60,70,40,45,42,47,44,50,0,0,30,33,31,35,0,0,0,0],\"vent\":[-31,92,-31,92,-31,92,-31,92,-31,92,-31,92,-31,92,-31,92,-31,92,-31,92,-31,92,-31,92],\"maree\":[512,514,516,518,511,513,515,517,510,512,514,516],\"coefficient\":78.0,\"ports\":[{\"nom\":\"Port A\",\"lat\":50.97,\"lon\":1.86,\"hauteur\":5.12,\"montante\":true},{\"nom\":\"Port B\",\"lat\":51.05,\"lon\":2.37,\"hauteur\":5.31,\"montante\":false}],\"navires\":[{\"nom\":\"propre\",\"courant\":{\"vitesse\":0.82,\"direction\":0.8727},\"vent\":{\"vitesse\":9.7,\"direction\":4.3633},\"rafale\":11.3,\"maree\":5.14,\"visibilite\":18520.0,\"masse_volumique\":1025.0,\"efforts\":{\"coque\":[-312000.0,15200.0,410000.0],\"berge\":[0.0,0.0,0.0],\"vent\":[-26600.0,389000.0,9800000.0]}}],\"sources\":[\"source de démonstration — licence\"],\"zones\":[{\"nom\":\"Brume du détroit\",\"points\":[[51.02,1.45],[51.06,1.55],[51.0,1.62],[50.96,1.52]],\"vent\":null,\"courant\":null,\"visibilite\":370.4,\"rafales\":null,\"bordure\":800.0}]}",
+  "lu": {
+    "coefficient": 78.0,
+    "courant": [
+      52.0,
+      61.0,
+      55.0,
+      64.0,
+      58.0,
+      66.0,
+      60.0,
+      70.0,
+      40.0,
+      45.0,
+      42.0,
+      47.0,
+      44.0,
+      50.0,
+      0.0,
+      0.0,
+      30.0,
+      33.0,
+      31.0,
+      35.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "grille": {
+      "colonnes": 4.0,
+      "e_min": -4000.0,
+      "lignes": 3.0,
+      "n_min": -3000.0,
+      "pas": 2000.0
+    },
+    "heure": 30.0,
+    "maree": [
+      512.0,
+      514.0,
+      516.0,
+      518.0,
+      511.0,
+      513.0,
+      515.0,
+      517.0,
+      510.0,
+      512.0,
+      514.0,
+      516.0
+    ],
+    "navires": [
+      {
+        "courant": {
+          "direction": 0.8727,
+          "vitesse": 0.82
+        },
+        "efforts": {
+          "berge": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "coque": [
+            -312000.0,
+            15200.0,
+            410000.0
+          ],
+          "vent": [
+            -26600.0,
+            389000.0,
+            9800000.0
+          ]
+        },
+        "maree": 5.14,
+        "masse_volumique": 1025.0,
+        "nom": "propre",
+        "rafale": 11.3,
+        "vent": {
+          "direction": 4.3633,
+          "vitesse": 9.7
+        },
+        "visibilite": 18520.0
+      }
+    ],
+    "pas": 1500.0,
+    "ports": [
+      {
+        "hauteur": 5.12,
+        "lat": 50.97,
+        "lon": 1.86,
+        "montante": true,
+        "nom": "Port A"
+      },
+      {
+        "hauteur": 5.31,
+        "lat": 51.05,
+        "lon": 2.37,
+        "montante": false,
+        "nom": "Port B"
+      }
+    ],
+    "sources": [
+      "source de démonstration — licence"
+    ],
+    "type": "champs",
+    "utc": "2026-06-21T10:00:30Z",
+    "vent": [
+      -31.0,
+      92.0,
+      -31.0,
+      92.0,
+      -31.0,
+      92.0,
+      -31.0,
+      92.0,
+      -31.0,
+      92.0,
+      -31.0,
+      92.0,
+      -31.0,
+      92.0,
+      -31.0,
+      92.0,
+      -31.0,
+      92.0,
+      -31.0,
+      92.0,
+      -31.0,
+      92.0,
+      -31.0,
+      92.0
+    ],
+    "zones": [
+      {
+        "bordure": 800.0,
+        "courant": null,
+        "nom": "Brume du détroit",
+        "points": [
+          [
+            51.02,
+            1.45
+          ],
+          [
+            51.06,
+            1.55
+          ],
+          [
+            51.0,
+            1.62
+          ],
+          [
+            50.96,
+            1.52
+          ]
+        ],
+        "rafales": null,
+        "vent": null,
+        "visibilite": 370.4
+      }
+    ]
+  }
+}

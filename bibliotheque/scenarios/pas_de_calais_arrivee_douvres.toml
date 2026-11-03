@@ -4,7 +4,7 @@
 [identite]
 nom = "Pas-de-Calais — E-Flexer en arrivée à Douvres (entrée Est)"
 format = 1
-description = "Ferry classe E-Flexer (estimé) à 12 nœuds, à 2 milles dans le 125 de l'entrée Est du port de Douvres, cap sur l'entrée entre les feux de l'Eastern Arm (Fl G 5s) et du brise-lames Sud (Fl R 2,5s). Marée fixe au niveau moyen de Calais (zéro hydrographique de référence de la zone). Ne pas utiliser pour la navigation."
+description = "Ferry classe E-Flexer (estimé) à 12 nœuds, à 2 milles dans le 125 de l'entrée Est du port de Douvres, cap sur l'entrée entre les feux de l'Eastern Arm (Fl G 5s) et du brise-lames Sud (Fl R 2,5s). Marée prédite à la date de l'exercice (J12, constantes harmoniques des marégraphes, courants de l'atlas du SHOM). Ne pas utiliser pour la navigation."
 
 [simulation]
 zone = "pas_de_calais"

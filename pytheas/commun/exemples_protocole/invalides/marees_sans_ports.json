@@ -1,0 +1,5 @@
+{
+  "description": "J12 : courbes de marée sans ports",
+  "trame": "{\"type\":\"marees\",\"heure_debut\":0.0,\"pas\":600.0}",
+  "motif": "ports"
+}

@@ -2,6 +2,7 @@
   "description": "J6a : bonjour du poste instructeur, avec la clé secrète que le serveur lui a remise",
   "trame": "{\"type\":\"bonjour\",\"protocole\":1,\"client\":\"phileas\",\"version\":\"0.13.0\",\"role\":\"instructeur\",\"cle\":\"0f1e2d3c4b5a69788796a5b4c3d2e1f0\",\"fenetre\":\"tout_en_un\"}",
   "lu": {
+    "champs": false,
     "cle": "0f1e2d3c4b5a69788796a5b4c3d2e1f0",
     "client": "phileas",
     "fenetre": "tout_en_un",

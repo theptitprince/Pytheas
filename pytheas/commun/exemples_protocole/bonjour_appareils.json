@@ -2,6 +2,7 @@
   "description": "0.20.0 : fenêtre d'appareils réels en mosaïque (pupitre : pilote NAVIPILOT 4000, afficheur RD-50, sondeur FE-700)",
   "trame": "{\"type\":\"bonjour\",\"protocole\":1,\"client\":\"phileas\",\"version\":\"0.20.0\",\"role\":\"cabine\",\"navire\":\"eflexer\",\"fenetre\":\"mosaique,navipilot,rd50,fe700\"}",
   "lu": {
+    "champs": false,
     "cle": null,
     "client": "phileas",
     "fenetre": "mosaique,navipilot,rd50,fe700",

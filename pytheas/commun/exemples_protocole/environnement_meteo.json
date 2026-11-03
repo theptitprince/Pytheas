@@ -6,6 +6,7 @@
     "id": 47.0,
     "nuages": 0.875,
     "pluie": 0.6,
+    "rafales": null,
     "type": "environnement",
     "vent": null,
     "visibilite": null

@@ -135,6 +135,10 @@ class EnvironnementLocal:
     obstacles: tuple = ()
     # ESTIME : ordre de grandeur usuel de l'eau de mer (salinité ~35 g/kg, ~15 °C) ; la zone fournira sa valeur (J7).
     masse_volumique_eau: float = 1025.0
+    # J12 : hauteurs d'eau (m, marée comprise, 0 à terre, inf en eau profonde) aux points du profil de berge du navire
+    # (`pytheas.serveur.physique.berge.points_profil`, repère navire horizontal) ; None sans fond (banc d'essais, zone
+    # sans bathymétrie) : le module berge ne fait alors rien.
+    profil_berge: np.ndarray | None = None
 
     @property
     def courant_milieu(self) -> np.ndarray:
@@ -157,6 +161,37 @@ NUAGES_DEFAUT = 0.4
 PLUIE_DEFAUT = 0.0
 
 
+# J12 : facteur de rafale sans rafale (rafale de 3 s sur vent moyen de 10 min égale à 1 : vent sans turbulence) ;
+# défaut des réglages construits sans facteur (sessions antérieures à la 0.22.0, essais) : aucune rafale.
+FACTEUR_RAFALE_NUL = 1.0
+# J12 : largeur par défaut de la bordure d'une zone d'environnement (m) : ses réglages s'y raccordent linéairement à
+# ceux du dehors. Choix de conception (ESTIME : quelques longueurs de navire, aucune source), réglable par zone.
+BORDURE_ZONE_DEFAUT = 500.0
+
+
+@dataclass(frozen=True)
+class ZoneEnvironnement:
+    """J12 : zone d'environnement dessinée par l'instructeur (souhait d'ETDEL du 26/10/2026), rangée dans le scénario.
+
+    Polygone simple en WGS84 (`points` : (lat, lon) en degrés, fermé implicitement) ; réglages facultatifs (None : la
+    zone ne change pas cette grandeur) qui **remplacent** dans la zone ceux de l'exercice : vent vrai moyen à 10 m
+    (vitesse m/s, direction vraie d'où il vient, rad), courant réglé (vitesse m/s, direction vraie vers où il porte,
+    rad ; il s'ajoute, comme le courant réglé de l'exercice, au courant de marée), visibilité (m), facteur de rafale.
+    Raccord sur la bordure intérieure de largeur `bordure` (m) : poids 0 sur le contour, 1 à `bordure` du contour.
+    `intensite` (0 à 1) : rampe d'apparition ou de disparition (`Monde`), 1 pour une zone établie."""
+
+    nom: str
+    points: tuple[tuple[float, float], ...]
+    vent_vitesse: float | None = None
+    vent_direction: float | None = None
+    courant_vitesse: float | None = None
+    courant_direction: float | None = None
+    visibilite: float | None = None
+    facteur_rafale: float | None = None
+    bordure: float = BORDURE_ZONE_DEFAUT
+    intensite: float = 1.0
+
+
 @dataclass(frozen=True)
 class ReglagesEnvironnement:
     """Vent et courant uniformes de l'exercice (J1b, § 11.1), réglés par les postes : appliqués au début d'un pas
@@ -173,6 +208,10 @@ class ReglagesEnvironnement:
     Météo visuelle (0.15.1) : couverture du ciel `nuages` et intensité de la pluie `pluie` (0 à 1), sans effet sur la
     physique ni sur la visibilité (rendu du ciel, de la mer et de la pluie par les vues). Défauts NUAGES_DEFAUT et
     PLUIE_DEFAUT.
+
+    Rafales (J12, 0.22.0) : `facteur_rafale`, rafale de 3 s sur vent moyen de 10 min (`pytheas.serveur.environnement.
+    rafales`) ; FACTEUR_RAFALE_NUL (défaut) : aucune rafale. Zones d'environnement de l'instructeur (J12) : `zones`,
+    zones effectives (rampes comprises) posées par le monde ; elles ne sont pas dans les réglages déposés.
     """
 
     vent_vitesse: float = 0.0
@@ -182,6 +221,8 @@ class ReglagesEnvironnement:
     visibilite: float = VISIBILITE_DEFAUT
     nuages: float = NUAGES_DEFAUT
     pluie: float = PLUIE_DEFAUT
+    facteur_rafale: float = FACTEUR_RAFALE_NUL
+    zones: tuple[ZoneEnvironnement, ...] = ()
 
 
 # --- Contrat des modules de forces --------------------------------------------------------------

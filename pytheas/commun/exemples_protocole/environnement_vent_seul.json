@@ -6,6 +6,7 @@
     "id": 18.0,
     "nuages": null,
     "pluie": null,
+    "rafales": null,
     "type": "environnement",
     "vent": {
       "direction": 0.785398163397,

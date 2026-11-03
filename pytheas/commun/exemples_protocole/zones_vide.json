@@ -1,0 +1,9 @@
+{
+  "description": "J12 : toutes les zones retirées",
+  "trame": "{\"type\":\"zones\",\"id\":62,\"zones\":[]}",
+  "lu": {
+    "id": 62.0,
+    "type": "zones",
+    "zones": []
+  }
+}

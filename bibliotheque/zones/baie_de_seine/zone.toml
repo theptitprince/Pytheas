@@ -32,16 +32,258 @@ e_max = 38400.0
 
 [eau]
 profondeur = "grille"
-# ESTIME : masse volumique usuelle de l'eau de mer (~35 g/kg, ~15 °C), en kg/m³. L'eau saumâtre puis douce de la
-# Seine n'est pas simulée en J11c (question en attente).
+# ESTIME : masse volumique usuelle de l'eau de mer (~35 g/kg, ~15 °C), en kg/m³.
 masse_volumique = 1025.0
 
+# J12 (question 233) : eau saumâtre puis douce de la Seine. Salinités moyennes publiées (GIP Seine-Aval, Bilan SYNAPSES
+# 2023, p. 15-17 et tableau 2 ; eau douce en amont du PK 313 sur 2016-2022), masse volumique à 15 °C par l'équation
+# d'état UNESCO 1981 / EOS-80 (Millero & Poisson 1981 ; Fofonoff & Millard 1983) ; 15 °C : ESTIME (température non
+# simulée). Positions : marégraphes REFMAR (Balise A) et Hub'Eau (HAROPA PORT). Interpolation entre ces points et
+# l'eau de la zone : ESTIME (pytheas/serveur/environnement/champs.py). La salinité varie avec la marée et le débit
+# (de 0 à 30 à Fatouville en une marée) : valeurs moyennes seulement.
+[[eau.masses_volumiques]]
+nom = "Balise A (fond, salinité moyenne 24,5)"
+lat = 49.431833
+lon = 0.110667
+masse_volumique = 1017.9
+
+[[eau.masses_volumiques]]
+nom = "Fatouville (salinité moyenne 10 : fond 11,3, surface 9,2)"
+lat = 49.430802
+lon = 0.318479
+masse_volumique = 1006.8
+
+[[eau.masses_volumiques]]
+nom = "Tancarville (salinité moyenne 3)"
+lat = 49.476891
+lon = 0.467193
+masse_volumique = 1001.4
+
+[[eau.masses_volumiques]]
+nom = "Vatteville (eau douce)"
+lat = 49.480353
+lon = 0.669242
+masse_volumique = 999.1
+
+[[eau.masses_volumiques]]
+nom = "Caudebec (eau douce)"
+lat = 49.523623
+lon = 0.714336
+masse_volumique = 999.1
+
 [maree]
-# J11c : marée fixe en attendant J12 : niveau moyen (NM) du Havre, 4,96 m au-dessus du ZH du Havre (ZH de référence de
-# la zone), soit +0,585 m IGN69, appliqué partout, Seine comprise (SHOM, RAM 2025, Licence Ouverte 2.0) : hauteur d'eau
-# = cote au ZH du Havre + 4,96 m. La propagation de la marée dans la Seine viendra avec J12.
+# J12 : marée harmonique (pytheas.commun.maree, constantes construites par l'atelier : python -m
+# pytheas.outils.construire_zone --zone baie_de_seine --parties maree). hauteur_m reste la marée fixe de secours (NM du
+# Havre, 4,96 m au-dessus du ZH du Havre ; SHOM, RAM 2025).
 hauteur_m = 4.96
 reference = "ZH"
+modele = "harmonique"
+port_reference = "Le Havre"
+# Coefficient des atlas : marnages moyens de Brest (RAM 2025), échelle linéaire ESTIME (pytheas.commun.maree).
+coefficient = { port = "Brest", marnage_ve = 5.90, marnage_me = 2.80, source = "SHOM — RAM 2025, Brest : PMVE 7,05, BMVE 1,15, PMME 5,50, BMME 2,70" }
+champ = { pas = 250.0, pas_minutes = 30 }
+
+# Positions : marégraphes REFMAR (SHOM et HAROPA PORT, service des marégraphes de data.shom.fr, 03/11/2026). ZH en
+# IGN69 : SHOM, RAM 2025 (Le Havre, PK 364,775 Balise A, PK 355,850 Honfleur, Ouistreham, Cherbourg, Brest).
+[[maree.ports]]
+nom = "Le Havre"
+lat = 49.481892
+lon = 0.10598
+zh_ign69 = -4.375
+role = "hauteurs"
+source = "shom_refmar"
+format = "refmar"
+station = "le_havre"
+sources_refmar = [4]
+analyse = ["2022-12-29", "2024-01-01"]
+validation = ["2024-01-01", "2025-01-01"]
+sources_validation = [3]
+remarque = "tenue du plein : l'heure de la PM est mal définie (écart type de l'heure de PM de 30 à 40 min)"
+
+[[maree.ports]]
+nom = "Balise A"
+lat = 49.431833
+lon = 0.110667
+zh_ign69 = -4.38
+role = "hauteurs"
+source = "shom_refmar"
+format = "refmar"
+station = "balise_a"
+sources_refmar = [4]
+analyse = ["2022-12-29", "2024-01-01"]
+validation = ["2024-01-01", "2025-01-01"]
+sources_validation = [3]
+
+[[maree.ports]]
+# Validées horaires seulement depuis le 01/06/2024 (HAROPA PORT Rouen) : analyse sur un an à partir de cette date.
+nom = "Honfleur"
+lat = 49.428333
+lon = 0.232944
+zh_ign69 = -4.379
+role = "hauteurs"
+source = "shom_refmar"
+format = "refmar"
+station = "honfleur"
+sources_refmar = [4]
+analyse = ["2024-06-01", "2025-06-08"]
+validation = ["2025-06-08", "2026-03-01"]
+sources_validation = [3]
+remarque = "estuaire : marée influencée par le débit de la Seine, non modélisé"
+
+[[maree.ports]]
+# Validées seulement du 16/03/2025 au 27/02/2026 (HAROPA PORT Rouen) : 9,5 mois d'analyse (T2, SSA, R2 écartés par le
+# critère de Rayleigh). Zéro des mesures : « zéro hydrographique » selon la fiche REFMAR, sans cote IGN69 publiée (hors
+# des RAM) : zh_ign69 inconnu.
+nom = "Fatouville"
+lat = 49.431786
+lon = 0.315964
+# ESTIME : zéro des cartes marines du Havre (CMH), zéro hydrographique de la Seine en amont de Honfleur (GIP
+# Seine-Aval 2010, p. 4 ; DREAL Normandie 2015 : m CMH = m IGN69 + 4,378), faute de cote publiée du zéro du marégraphe.
+zh_ign69 = -4.38
+role = "hauteurs"
+source = "shom_refmar"
+format = "refmar"
+station = "fatouville"
+sources_refmar = [4]
+analyse = ["2025-03-01", "2026-01-01"]
+validation = ["2026-01-01", "2026-03-01"]
+sources_validation = [3]
+remarque = "estuaire : marée influencée par le débit de la Seine (validation de janvier-février, en crue d'hiver)"
+
+[[maree.ports]]
+# Hors de l'emprise (au Sud-Ouest), utile pour l'interpolation des hauteurs vers Deauville.
+nom = "Ouistreham"
+lat = 49.28044967
+lon = -0.24871113
+zh_ign69 = -4.08
+role = "hauteurs"
+source = "shom_refmar"
+format = "refmar"
+station = "ouistreham"
+sources_refmar = [4]
+analyse = ["2022-12-29", "2024-01-01"]
+validation = ["2024-01-01", "2025-01-01"]
+sources_validation = [3]
+
+[[maree.ports]]
+# Cherbourg : port de référence de l'atlas de la baie de Seine (PM de Cherbourg), hors zone.
+nom = "Cherbourg"
+lat = 49.651447
+lon = -1.635508
+zh_ign69 = -3.285
+role = "reference_atlas"
+source = "shom_refmar"
+format = "refmar"
+station = "cherbourg"
+sources_refmar = [4]
+analyse = ["2022-12-29", "2024-01-01"]
+validation = ["2024-01-01", "2025-01-01"]
+sources_validation = [3]
+
+[[maree.ports]]
+nom = "Brest"
+lat = 48.38290024
+lon = -4.49503994
+zh_ign69 = -3.635
+role = "coefficient"
+source = "shom_refmar"
+format = "refmar"
+station = "brest"
+sources_refmar = [4]
+analyse = ["2022-12-29", "2024-01-01"]
+validation = ["2024-01-01", "2025-01-01"]
+sources_validation = [3]
+
+# J12 : ports rattachés de la Seine en amont de Fatouville (méthode des concordances, PortRattache) : retards et
+# hauteurs des PM et BM par rapport à Fatouville en morte-eau et en vive-eau (classes du marnage de Fatouville :
+# 3,57 et 6,43 m), CALCULÉS sur 30 jours d'observations des marégraphes HAROPA PORT publiés par Hub'Eau Hydrométrie
+# (04/10 → 03/11/2026, étiage, débit à Vernon 123 à 269 m³/s ; licence non précisée, question 245) : ESTIME (un mois
+# d'étiage : l'effet du débit n'est pas représenté). Positions : référentiel Hub'Eau. Zéro des hauteurs : CMH
+# (−4,38 m IGN69, GIP Seine-Aval 2010), déduit de l'égalité des séries de Fatouville (Hub'Eau et REFMAR).
+
+[[maree.rattaches]]
+nom = "Tancarville"
+lat = 49.476891
+lon = 0.467193
+zh_ign69 = -4.38
+reference = "Fatouville"
+marnages_reference_m = [3.57, 6.43]
+reference_pm_m = [6.63, 8.23]
+reference_bm_m = [3.06, 1.80]
+retard_pm_min = [10.0, 26.0]
+hauteur_pm_m = [6.62, 8.23]
+retard_bm_min = [22.0, 32.0]
+hauteur_bm_m = [3.04, 2.08]
+
+[[maree.rattaches]]
+nom = "Petiville (Saint-Léonard)"
+lat = 49.460253
+lon = 0.549723
+zh_ign69 = -4.38
+reference = "Fatouville"
+marnages_reference_m = [3.57, 6.43]
+reference_pm_m = [6.63, 8.23]
+reference_bm_m = [3.06, 1.80]
+retard_pm_min = [20.0, 71.0]
+hauteur_pm_m = [6.63, 8.19]
+retard_bm_min = [42.0, 54.0]
+hauteur_bm_m = [3.19, 2.42]
+
+[[maree.rattaches]]
+nom = "Aizier"
+lat = 49.432188
+lon = 0.62456
+zh_ign69 = -4.38
+reference = "Fatouville"
+marnages_reference_m = [3.57, 6.43]
+reference_pm_m = [6.63, 8.23]
+reference_bm_m = [3.06, 1.80]
+retard_pm_min = [39.0, 92.0]
+hauteur_pm_m = [6.63, 8.14]
+retard_bm_min = [65.0, 75.0]
+hauteur_bm_m = [3.49, 2.89]
+
+[[maree.rattaches]]
+nom = "Vatteville"
+lat = 49.480353
+lon = 0.669242
+zh_ign69 = -4.38
+reference = "Fatouville"
+marnages_reference_m = [3.57, 6.43]
+reference_pm_m = [6.63, 8.23]
+reference_bm_m = [3.06, 1.80]
+retard_pm_min = [61.0, 105.0]
+hauteur_pm_m = [6.56, 8.08]
+retard_bm_min = [90.0, 94.0]
+hauteur_bm_m = [3.61, 3.15]
+
+[[maree.rattaches]]
+nom = "Caudebec"
+lat = 49.523623
+lon = 0.714336
+zh_ign69 = -4.38
+reference = "Fatouville"
+marnages_reference_m = [3.57, 6.43]
+reference_pm_m = [6.63, 8.23]
+reference_bm_m = [3.06, 1.80]
+retard_pm_min = [77.0, 122.0]
+hauteur_pm_m = [6.57, 8.07]
+retard_bm_min = [110.0, 108.0]
+hauteur_bm_m = [3.73, 3.37]
+
+# Atlas de courants 2D du SHOM : Le Havre 250 m (référence : BM du Havre), puis baie de Seine 500 m (référence : PM de
+# Cherbourg). Aucun atlas à l'Est de 0,48 E (Seine en amont de Tancarville) : courant nul, signalé au rapport.
+[[maree.atlas]]
+source = "shom_atlas_courants_2d"
+fichier = "extrait/ATLASCOURANTS2D_NETCDF_BAIE_DE_SEINE/ATLASDYN-SURF_TELEMAC3D-SURF_R1122100_LE-HAVRE-561-250M-5min.nc"
+port_reference = "Le Havre"
+etale = "BM"
+
+[[maree.atlas]]
+source = "shom_atlas_courants_2d"
+fichier = "extrait/ATLASCOURANTS2D_NETCDF_BAIE_DE_SEINE/ATLASDYN-SURF_TELEMAC3D-SURF_R1122000_BAIE-DE-SEINE-561-500M-5min.nc"
+port_reference = "Cherbourg"
+etale = "PM"
 
 [verticale]
 # Zéro hydrographique de référence : Le Havre (SHOM, Références Altimétriques Maritimes, édition 2025, Licence Ouverte
@@ -157,11 +399,20 @@ nom_terre = "Côte de la baie de Seine"
 # (valeur la plus faible publiée) ; talus de 1/20 au-delà : ESTIME. Le long de la ligne OSM du fleuve (« La Seine »), du
 # pont de Normandie (0,27 E) à la limite Est de la zone ; n'approfondit que là où les sources sont moins profondes.
 chenaux_fleuve = [
-    { nom = "Chenal de la Seine", nom_osm = "La Seine", lon_min = 0.27, lon_max = 0.80, largeur = 120.0, cote = 6.3, talus = 0.05, source = "Artelia 2017 (plafond −6,3 m CMH) ; SHOM GCN 2011 (largeur 120 m) ; talus ESTIME" },
+    { nom = "Chenal de la Seine", nom_osm = "La Seine", lon_min = 0.27, lon_max = 0.462, largeur = 120.0, cote = 6.3, talus = 0.05, source = "Artelia 2017 (plafond −6,3 m CMH) ; SHOM GCN 2011 (largeur 120 m) ; talus ESTIME" },
     # Souilles des appontements de Port-Jérôme (man_made=pier de l'extrait OSM) : aucune cote publiée pour les postes
     # (HAROPA ne publie que le tirant d'eau admissible, 10,50 à 11 m, marée comprise) : cote du chenal, 6,3 m CMH, sur
     # 60 m de large le long de chaque appontement, talus de 1/20 ; ESTIME (question en attente).
     { nom = "Souilles de Port-Jérôme", osm = ["way/776973293", "way/776976002", "way/776976005", "way/776976008"], lon_min = 0.50, lon_max = 0.60, largeur = 60.0, cote = 6.3, talus = 0.05, source = "ESTIME : cote du chenal (Artelia 2017), postes sans cote publiée (HAROPA, page Lillebonne/Port-Jérôme, 2026)" },
+]
+# J12 (correction de la 0.21.0, remarque d'ETDEL) : en amont du pont de Tancarville, aucun levé ouvert ; les sources y
+# donnaient la surface de l'eau ou des interpolations (bancs « découvrants » au milieu du fleuve) et le chenal suivait la
+# ligne OSM du fleuve, parfois le long d'une berge. Le lit est reconstruit sur toutes les cases d'eau de la carte : chenal
+# de 120 m à −6,3 m CMH (mêmes sources que ci-dessus) sur l'axe du lit (ligne la plus éloignée des berges), talus de 1/20
+# (ESTIME), 3,0 m sous le ZH jusqu'aux berges (ESTIME, comme cote_eau_sans_leve_m) ; distance aux berges calculée sur
+# 600 m (pytheas.outils.fonds_zone.appliquer_lits_fleuve). Les souilles de Port-Jérôme s'appliquent ensuite.
+lits_fleuve = [
+    { nom = "Seine en amont de Tancarville", lon_min = 0.462, lon_max = 0.80, largeur = 120.0, cote = 6.3, talus = 0.05, cote_bord = 3.0, rayon_m = 600.0, source = "Artelia 2017 (plafond −6,3 m CMH) ; SHOM GCN 2011 (largeur 120 m) ; axe, talus et bords ESTIME" },
 ]
 # Dragages connus par un document publié (cote au ZH local, dans le contour OSM cité ; jamais de remblai).
 dragages = []

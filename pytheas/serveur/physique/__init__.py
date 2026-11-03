@@ -2,7 +2,7 @@
 """Registre des modules de forces : un fichier par module dans ce dossier (§ 5), ordre fixé ici.
 
 L'environnement local de chaque navire est calculé par le monde avant les modules. Ensuite :
-petits fonds (facteurs de correction) → machine → hélices → safrans → coque → propulseurs latéraux
+petits fonds (facteurs de correction) → machine → hélices → safrans → coque → berge (J12) → propulseurs latéraux
 → vent → roulis (J3) → mouillage → contacts. Chaque module lit dans `ctx` ce que publient ceux qui le précèdent
 (le safran lit n, J_P et K_T de l'hélice ; l'hélice lit les corrections de petits fonds ; le roulis lit les efforts
 latéraux de la coque, des safrans et des propulseurs).
@@ -118,6 +118,9 @@ Grandeurs publiées dans ctx (listes indexées comme [[helices]], [[safrans]] et
     ctx["coque"]      dict         X_H, Y_H, N_H (N, N·m), beta, r_prime, R_0_prime (résistance sans dimension
                                    en vigueur : R′₀ constant, ou R′(U) de la courbe [coque] resistance, 0.6.0)
                                                                                          — coque
+    ctx["berge"]      dict         (J12, seulement quand une berge agit) Y, N (N, N·m), eta, y_tribord, y_babord (m),
+                                   y_infl (m), h (m), h_T, Fr_h, cote (« tribord » ou « babord »), hors_domaine
+                                                                                         — berge
     ctx["propulseurs"] list[dict]  (0.5.0) par propulseur : ordre, reel (fractions), T (N), X, Y, N (N, N·m),
                                    Fn, f_X, f_Y, f_N, hors_domaine (Fn au-delà des courbes, ou navire
                                    culant)                                               — propulseurs_lateraux
@@ -159,6 +162,7 @@ ORDRE_MODULES: tuple[str, ...] = (
     "helices",
     "safrans",
     "coque",
+    "berge",
     "propulseurs_lateraux",
     "vent",
     "roulis",
@@ -174,6 +178,7 @@ FICHIERS_MODULES: dict[str, str] = {
     "helices": "helices",
     "safrans": "safrans",
     "coque": "coque_mmg",
+    "berge": "berge",
     "propulseurs_lateraux": "propulseurs_lateraux",
     "vent": "vent",
     "roulis": "roulis",

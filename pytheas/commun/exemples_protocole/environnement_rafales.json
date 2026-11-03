@@ -1,0 +1,14 @@
+{
+  "description": "J12 : facteur de rafale seul (rafale de 3 s sur vent moyen de 10 min)",
+  "trame": "{\"type\":\"environnement\",\"id\":63,\"rafales\":1.38}",
+  "lu": {
+    "courant": null,
+    "id": 63.0,
+    "nuages": null,
+    "pluie": null,
+    "rafales": 1.38,
+    "type": "environnement",
+    "vent": null,
+    "visibilite": null
+  }
+}

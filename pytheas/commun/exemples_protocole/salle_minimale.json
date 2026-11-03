@@ -22,6 +22,7 @@
         },
         "nuages": 0.4,
         "pluie": 0.0,
+        "rafales": 1.0,
         "vent": {
           "direction": 4.71238898038,
           "vitesse": 10.2888888889
@@ -31,7 +32,8 @@
       "navires": [],
       "nom": "preparation",
       "titre": "preparation",
-      "zone": "essai"
+      "zone": "essai",
+      "zones": []
     },
     "routes": {},
     "type": "salle"

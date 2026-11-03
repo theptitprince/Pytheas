@@ -16,6 +16,7 @@
       },
       "nuages": 0.875,
       "pluie": 0.6,
+      "rafales": 1.0,
       "vent": {
         "direction": 0.0,
         "vitesse": 0.0
@@ -24,6 +25,7 @@
     },
     "exercice": 0.0,
     "heure": 60.0,
+    "lune": null,
     "navires": [
       {
         "alarmes_machine": [],

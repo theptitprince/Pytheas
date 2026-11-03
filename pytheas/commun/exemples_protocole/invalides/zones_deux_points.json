@@ -1,0 +1,5 @@
+{
+  "description": "J12 : zone de deux sommets",
+  "trame": "{\"type\":\"zones\",\"zones\":[{\"nom\":\"a\",\"points\":[[51.0,1.5],[51.1,1.6]],\"visibilite\":500.0}]}",
+  "motif": "au moins 3"
+}

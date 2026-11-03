@@ -317,6 +317,110 @@ def corriger_eau_sans_leve(cotes: np.ndarray, terre_seulement: np.ndarray, terre
     return int(np.count_nonzero(a_corriger))
 
 
+def distance_aux_berges(terre: np.ndarray, pas: float, iterations: int) -> np.ndarray:
+    """Distance (m) de chaque case à la case de terre la plus proche, par relaxations successives (distance de chanfrein
+    à 8 voisins : pas, pas·√2 ; écart à la distance euclidienne de quelques % au plus) ; 0 à terre, infinie au-delà de
+    `iterations` cases."""
+    d = np.where(terre, 0.0, np.inf)
+    diagonale = pas * math.sqrt(2.0)
+    for _ in range(iterations):
+        precedente = d
+        d = d.copy()
+        d[1:, :] = np.minimum(d[1:, :], precedente[:-1, :] + pas)
+        d[:-1, :] = np.minimum(d[:-1, :], precedente[1:, :] + pas)
+        d[:, 1:] = np.minimum(d[:, 1:], precedente[:, :-1] + pas)
+        d[:, :-1] = np.minimum(d[:, :-1], precedente[:, 1:] + pas)
+        d[1:, 1:] = np.minimum(d[1:, 1:], precedente[:-1, :-1] + diagonale)
+        d[1:, :-1] = np.minimum(d[1:, :-1], precedente[:-1, 1:] + diagonale)
+        d[:-1, 1:] = np.minimum(d[:-1, 1:], precedente[1:, :-1] + diagonale)
+        d[:-1, :-1] = np.minimum(d[:-1, :-1], precedente[1:, 1:] + diagonale)
+        if np.array_equal(d, precedente):
+            break
+    return d
+
+
+def _maximum_glissant(valeurs: np.ndarray, rayon: int) -> np.ndarray:
+    """Maximum sur un carré de (2·rayon + 1) cases centré sur chaque case (filtre séparable, par doublements)."""
+    resultat = valeurs
+    for axe in (0, 1):
+        courant = resultat
+        largeur = 1
+        while largeur < 2 * rayon + 1:            # courant[k] = max(resultat[k .. k + largeur − 1])
+            pas_decalage = min(largeur, 2 * rayon + 1 - largeur)
+            decale = np.full_like(courant, -np.inf)
+            tranche = [slice(None)] * 2
+            source = [slice(None)] * 2
+            tranche[axe] = slice(0, courant.shape[axe] - pas_decalage)
+            source[axe] = slice(pas_decalage, None)
+            decale[tuple(tranche)] = courant[tuple(source)]
+            courant = np.maximum(courant, decale)
+            largeur += pas_decalage
+        centre = np.full_like(courant, -np.inf)       # recentrage : max(resultat[k − rayon .. k + rayon])
+        tranche = [slice(None)] * 2
+        source = [slice(None)] * 2
+        tranche[axe] = slice(rayon, None)
+        source[axe] = slice(0, courant.shape[axe] - rayon)
+        centre[tuple(tranche)] = courant[tuple(source)]
+        resultat = centre
+    return resultat
+
+
+RAYON_CRETE = 4                 # cases : voisinage où la crête de la distance aux berges domine (80 m au pas de 20 m)
+
+
+def appliquer_lits_fleuve(definitions: list, cotes: np.ndarray, terre: np.ndarray, plan: PlanCalcul, n0: float,
+                          e0: float, pas: float, journal) -> list[str]:
+    """[[atelier.lits_fleuve]] (J12, correction de la 0.21.0) : lit d'un fleuve sans levé ouvert, reconstruit entre deux
+    longitudes sur toutes les cases d'eau de la carte (hors des terres) : chenal de largeur `largeur` (m) à la cote
+    publiée `cote` (m sous le ZH local) **sur l'axe du lit** (ligne la plus éloignée des deux berges), talus de pente
+    `talus` (m/m) de part et d'autre, jamais moins profond que `cote_bord` (m sous le ZH, ESTIME) jusqu'aux berges.
+    L'axe est la crête de la distance aux berges (chanfrein) ; la distance à cette crête donne le profil en travers.
+    Remplace les cotes des sources sur ces cases (altitudes de la surface de
+    l'eau du RGE ALTI ou du Litto3D, interpolations du MNT de façade : bancs découvrants faux au milieu du fleuve)."""
+    lignes_rapport = []
+    lignes, colonnes = cotes.shape
+    for d in definitions:
+        lon_min, lon_max = float(d["lon_min"]), float(d["lon_max"])
+        largeur, cote, talus = float(d["largeur"]), float(d["cote"]), float(d["talus"])
+        cote_bord = float(d["cote_bord"])
+        rayon = int(round(float(d.get("rayon_m", 600.0)) / pas))
+        # Colonnes de la fenêtre de longitudes (longitude lue sur trois lignes de la grille ; marge d'une colonne).
+        axe_e = e0 + pas * np.arange(colonnes)
+        dedans_colonnes = np.zeros(colonnes, dtype=bool)
+        for i in (0, lignes // 2, lignes - 1):
+            _, lon = plan.vers_wgs84(np.full(colonnes, n0 + pas * i), axe_e)
+            dedans_colonnes |= (np.asarray(lon) >= lon_min) & (np.asarray(lon) <= lon_max)
+        if not dedans_colonnes.any():
+            continue
+        j0 = max(0, int(np.argmax(dedans_colonnes)) - rayon)
+        j1 = min(colonnes, int(colonnes - np.argmax(dedans_colonnes[::-1])) + rayon)
+        N, E = np.meshgrid(n0 + pas * np.arange(lignes), axe_e[j0:j1], indexing="ij")
+        lon = plan.vers_wgs84(N.ravel(), E.ravel())[1].reshape(N.shape)
+        fenetre = (np.asarray(lon) >= lon_min) & (np.asarray(lon) <= lon_max)
+        terre_bloc = terre[:, j0:j1]
+        distance = distance_aux_berges(terre_bloc, pas, rayon + 2)
+        fini = np.where(np.isfinite(distance), distance, 0.0)
+        # Axe du lit : crête de la distance aux berges (case qui domine ses voisines à RAYON_CRETE cases près, à une
+        # demi-case près) ; les branches de la crête vers les angles des berges montent vers l'axe : elles n'en sont pas.
+        crete = fini >= _maximum_glissant(fini, RAYON_CRETE) - 0.5 * pas
+        axe_lit = crete & ~terre_bloc & (fini > 0.0)
+        portee = 0.5 * largeur + (cote - cote_bord) / max(talus, 1e-6)
+        ecart_axe = distance_aux_berges(axe_lit, pas, int(math.ceil(portee / pas)) + 2)
+        ecart_axe = np.where(np.isfinite(ecart_axe), ecart_axe, 2.0 * portee)
+        profil = np.maximum(cote - talus * np.maximum(ecart_axe - 0.5 * largeur, 0.0), cote_bord)
+        eau = fenetre & ~terre_bloc
+        bloc = cotes[:, j0:j1]
+        bloc[eau] = profil[eau].astype(cotes.dtype)
+        axe = eau & (profil >= cote - 1e-6)
+        texte = (f"Lit de fleuve {d.get('nom', '')} ({lon_min:g}° E à {lon_max:g}° E) : {int(np.count_nonzero(eau))} "
+                 f"case(s) d'eau reconstruites (chenal de {largeur:g} m à {cote:g} m sous le ZH sur l'axe du lit, "
+                 f"{int(np.count_nonzero(axe))} case(s) ; talus {talus:g} ; {cote_bord:g} m jusqu'aux berges, ESTIME) ; "
+                 f"source : {d.get('source', '')}")
+        journal(texte)
+        lignes_rapport.append(texte)
+    return lignes_rapport
+
+
 def _ligne_fleuve(extrait, nom: str) -> list[np.ndarray]:
     """Chemins OSM waterway=river portant `nom` (name), en tableaux (lat, lon)."""
     morceaux = []

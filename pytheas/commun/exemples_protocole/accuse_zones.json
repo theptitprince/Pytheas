@@ -1,0 +1,67 @@
+{
+  "description": "J12 : accusé d'un message zones (zones retenues, bornées)",
+  "trame": "{\"type\":\"accuse\",\"id\":61,\"zones\":[{\"nom\":\"Brume du détroit\",\"points\":[[51.02,1.45],[51.06,1.55],[51.0,1.62],[50.96,1.52]],\"vent\":null,\"courant\":null,\"visibilite\":370.4,\"rafales\":null,\"bordure\":800.0},{\"nom\":\"Rafales sous Gris-Nez\",\"points\":[[50.88,1.55],[50.92,1.6],[50.86,1.65]],\"vent\":{\"vitesse\":15.4333333333,\"direction\":4.53785605519},\"courant\":null,\"visibilite\":null,\"rafales\":1.4,\"bordure\":500.0}]}",
+  "lu": {
+    "environnement": null,
+    "feux": null,
+    "id": 61.0,
+    "marques": null,
+    "navire": null,
+    "ordres": null,
+    "pilote": null,
+    "type": "accuse",
+    "zones": [
+      {
+        "bordure": 800.0,
+        "courant": null,
+        "nom": "Brume du détroit",
+        "points": [
+          [
+            51.02,
+            1.45
+          ],
+          [
+            51.06,
+            1.55
+          ],
+          [
+            51.0,
+            1.62
+          ],
+          [
+            50.96,
+            1.52
+          ]
+        ],
+        "rafales": null,
+        "vent": null,
+        "visibilite": 370.4
+      },
+      {
+        "bordure": 500.0,
+        "courant": null,
+        "nom": "Rafales sous Gris-Nez",
+        "points": [
+          [
+            50.88,
+            1.55
+          ],
+          [
+            50.92,
+            1.6
+          ],
+          [
+            50.86,
+            1.65
+          ]
+        ],
+        "rafales": 1.4,
+        "vent": {
+          "direction": 4.53785605519,
+          "vitesse": 15.4333333333
+        },
+        "visibilite": null
+      }
+    ]
+  }
+}

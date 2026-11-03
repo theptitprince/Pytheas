@@ -36,6 +36,7 @@ facultatif, nouveau message) garde la version.
 | 0.18.0 (J10) | Navires PNJ à trajectoires et livrées, ajouts compatibles (PROTOCOLE reste 1) : messages de l'instructeur **`pnj`** (PNJ ajouté ou retiré, en préparation ou **en direct**, journalisé et rejoué) et **`route`** (route d'un PNJ : points tournants, vitesse par segment, attente, rayon ou angle de barre de giration, départ différé, fin de route ; en préparation ou en direct) ; objet **route** (§ 4.1) ; `preparation.navires[].livree` et `.route` ; `salle.routes` (routes de l'exercice en cours) ; `salle.bibliotheque.navires[].livrees` ; `navires[].livree` (livrée appliquée, résolue par le serveur) et `navires[].apparence.livrees` (objet imbriqué : la table de la livrée appliquée) ; `etat.navires[].route` (point visé, phase ; vérité) ; **PNJ cinématiques** (décision d'ETDEL du 02/11/2026 : ni barre, ni hélice, ni modèle de manœuvre ; roulis, tangage et pilonnement illustratifs : `gite`, `p`, `tangage`, `pilonnement` dans `etat` et `monde`) ; feux et marques des PNJ tenus par le serveur (état publié comme pour les cabines) ; **découpage des datagrammes** `etat` et `monde` trop grands (`partie`, `parties`, question 148) ; `ROUTE_POINTS_MAX`, `FINS_ROUTE`, `FIN_ROUTE_DEFAUT`, `ROUTE_ATTENTE_MAX`, `PHASES_ROUTE`, `ACTIONS_PNJ`, `LIVREE_HASARD` ; **pose des écrans de cabine** (décision 3 d'ETDEL) : champ de place `pose` (message `configurateur`, `cabines.cabines[].disposition`) parmi `POSES_ECRAN` : `debout` (défaut : les places et configurations antérieures se lisent debout) ou `plat` (écran posé sur le pupitre : tablette, écran tactile couché) ; un écran de vue à plat fait refuser la disposition (`erreur`) |
 | 0.20.0 (J11b) | Appareils à l'image des appareils réels, ajouts compatibles (PROTOCOLE reste 1) : rôles de fenêtre des appareils `fa170`, `fe700`, `rd50`, `ds80`, `gp170`, `navipilot`, `zoellner`, `nl95` (`APPAREILS`) et `mosaique` (onglets côte à côte), tous regroupables (`FENETRES_ONGLETS`) ; droits : `navipilot` dans `FENETRES_PILOTE` et `FENETRES_COMMANDE`, `zoellner` dans `FENETRES_SIGNAUX`, `nl95` dans `FENETRES_FEUX` (et donc `FENETRES_MARQUES`) ; alarmes : `fe700` admis pour le genre `sondeur` (nouveau code `sondeur:fond_perdu`, `ALARME_FOND_PERDU`), genre `ais` (fenêtre `fa170` : `ais:cpa`, `ais:perdue`, `ais:statut`) ; message `ais` : données de voyage `destination`, `tirant`, `eta`, `personnes` (bornes `DESTINATION_AIS_MAX`, `TIRANT_AIS_MAX`, `PERSONNES_AIS_MAX`, table `TABLE_AIS_6BITS`), publiées dans `instruments.navire.ais` et émises dans le message AIS 5 (réémis aussitôt à leur changement) ; message `pilote` et `etat_pilote.pilote` : méthode de virage `methode` (`METHODES_VIRAGE` : `taux`, `rayon`) et `rayon` (m, `RAYON_PILOTE_DEFAUT`, bornes `RAYON_PILOTE_MIN`, `RAYON_PILOTE_MAX`) |
 | 0.21.0 | Ajout compatible (PROTOCOLE reste 1) : rôle de fenêtre `rd33` (`APPAREILS`, `FENETRES_ONGLETS`) : répétiteur d'anémomètre à l'image du Furuno RD-33 (demande d'ETDEL du 03/11/2026), afficheur de l'instrument `anemometre` ; aucun droit propre. J11c (zones Pas-de-Calais et baie de Seine) : rôles de fichier publié `decor3d` (index du décor 3D en tuiles, `decor3d/index.json`) et `carte_tuiles` (index de la carte des cabines en tuiles, `carte/tuiles/index.json`) dans `zone.paquet.fichiers` ; **fichiers secondaires** : tout fichier du paquet sous `decor3d/` ou `carte/tuiles/` listé dans l'empreinte du paquet (`PREFIXES_SECONDAIRES` ; les index en donnent chemin, taille et SHA-256) se demande par le message `fichier` et arrive en `fichier_morceau`, comme un fichier publié ; un poste d'avant J11c ignore ces rôles (règle 5) et garde la carte complète |
+| 0.22.0 (J12) | Environnement, ajouts compatibles (PROTOCOLE reste 1) : facteur de rafale `environnement.rafales` (bornes `RAFALES_MIN`, `RAFALES_MAX`) et dans les réglages publiés (`accuse.environnement`, `etat.environnement`, `monde.environnement`, `salle.preparation.environnement` ; publié hors défaut seulement, défaut 1 : aucune rafale) ; message **`zones`** de l'instructeur (zones d'environnement dessinées : vent, courant, visibilité, rafales ; le jeu complet ; en préparation ou en direct, rampe de 60 s, journalisé et rejoué), `accuse.zones`, `salle.preparation.zones` et `preparation.zones` ; messages **`champs`** (champs de l'environnement façon Windy : courant, vent, marée sur une grille, ports, navires et efforts par module, zones en vigueur ; vérité) et **`marees`** (courbes de marée des ports, pleines et basses mers, coefficients) du serveur, envoyés au poste instructeur (et aux fenêtres de cabine en mode labo pour `champs`) qui les demande par **`bonjour.champs`** ; **`lune`** (hauteur, azimut, fraction éclairée, croissante) dans `etat`, `monde` et `instruments` (question 90 : la Lune est calculée par le serveur) ; `monde.navires[].maree` (hauteur de la marée au navire au-dessus du ZH de référence de la zone, marée prédite) et `monde.navires[].visibilite` (visibilité locale d'une zone de l'instructeur) |
 | 0.15.2 | Ajouts compatibles (PROTOCOLE reste 1) : `etat.exercice`, numéro de l'exercice servi (entier, facultatif, défaut 0), augmenté à chaque préparation, lancement ou arrêt, où le pas repart de 0 : un client accepte l'état d'un exercice plus récent quel que soit son pas et écarte celui d'un exercice plus ancien (§ 7) ; message `deplacer` de l'instructeur (navire déplacé exercice en pause ou en préparation, journalisé et rejoué), `VITESSE_DEPLACEMENT_MAX` ; acquittement des alarmes tenu par le serveur (ETDEL : « l'alarme acquittée sur une fenêtre devrait l'être sur toutes les fenêtres et stopper le buzzer ») : message `acquitter` d'une fenêtre de cabine (navire, code d'alarme « genre:nom »), message `etat_acquittements` du serveur aux fenêtres du navire (alarmes acquittées et pas de leur dernier acquittement), `FENETRES_ALARMES`, `ALARME_SONDEUR`, `ALARME_PILOTE`, `ALARME_NOM_MAX`, `ACQUITTEMENTS_MAX` ; propulseurs d'étrave d'un navire à `propulseurs_mode_requis` (ETDEL : « le mode manœuvre ne doit pas allumer les propulseurs ; il doit permettre de les allumer ») : aucun en service au départ (`choisis` 0), mise en service refusée hors du mode requis (`erreur`), déclenchés au passage dans un autre mode (règle du monde, absente au rejeu d'une session antérieure) |
 
 ## 1. Transport
@@ -319,6 +320,7 @@ fermeture.
 | poste | chaîne | facultatif (`""`) | (0.16.0) nom du PC qui porte la fenêtre (identité de la fenêtre, liste des fenêtres par PC du poste instructeur) |
 | numero | entier | facultatif (`1`) | (0.16.0) rang de la fenêtre sur ce PC (plusieurs Phileas Vue sur un même PC) |
 | vue_liee | booléen | facultatif (`false`) | (0.17.0) vue panoramique liée aux autres vues liées du navire (§ 3.1, message `vue`) |
+| champs | booléen | facultatif (`false`) | (0.22.0, J12) le poste demande les messages `champs` et `marees` (poste instructeur ; fenêtre de cabine d'un serveur en mode labo pour `champs` seulement) ; ignoré des autres |
 
 ### ordres
 
@@ -406,17 +408,52 @@ réglage devient l'environnement de départ de la préparation (sans rampe au la
 | visibilite | nombre > 0 ou null | facultatif (`null` : inchangée) | (0.11.0) visibilité météorologique (m) ; bornée à [`VISIBILITE_MIN`, `VISIBILITE_MAX`] ; rampe de 60 s sur 1/V (§ 8) ; sans effet sur la physique |
 | nuages | nombre ou null | facultatif (`null` : inchangé) | (0.15.1) couverture du ciel, de 0 (clair) à 1 (couvert) ; bornée à [0, 1] et arrondie au millième (`DECIMALES_METEO`) ; rampe linéaire de 60 s ; affichage seul |
 | pluie | nombre ou null | facultatif (`null` : inchangée) | (0.15.1) intensité de la pluie : 0 aucune, 0,3 faible, 0,6 modérée, 1 forte ; mêmes bornes, arrondi et rampe ; affichage seul (la pluie ne réduit pas la visibilité d'elle-même : l'instructeur règle les deux) |
+| rafales | nombre ou null | facultatif (`null` : inchangé) | (0.22.0, J12) facteur de rafale : rafale de 3 s sur vent moyen de 10 min (OMM) ; borné à [`RAFALES_MIN`, `RAFALES_MAX`] et arrondi au millième ; 1 : aucune rafale ; rampe linéaire de 60 s ; agit sur le vent de chaque navire (rafales tirées de la graine du navire, reproductibles au bit près, § 8) |
 
 ```json
 {"type": "environnement", "id": 47, "nuages": 0.875, "pluie": 0.6}
 ```
 
-Au moins l'un de `vent`, `courant`, `visibilite`, `nuages` et `pluie` n'est pas `null` ; un vecteur présent remplace à la fois la vitesse et la
+Au moins l'un de `vent`, `courant`, `visibilite`, `nuages`, `pluie` et `rafales` n'est pas `null` ; un vecteur présent remplace à la fois la vitesse et la
 direction. Hors bornes, une valeur est ramenée dans ses bornes et l'accusé rend les valeurs retenues : vitesse du
 vent dans [0, `VENT_MAX`], du courant dans [0, `COURANT_MAX`], direction quelconque ramenée dans [0, 2π[.
 Accepté au début du pas suivant et journalisé (la cible) avec son numéro, comme les ordres. Depuis la 0.6.0, ce
 n'est plus un échelon : le vent et le courant effectifs vont de leur valeur à ce pas vers la cible en 60 s de temps
 simulé (rampe, § 8) ; l'accusé rend la cible retenue, l'état publie les valeurs effectives.
+
+### zones
+
+```json
+{"type": "zones", "id": 61, "zones": [{"nom": "Brume du détroit", "points": [[51.02, 1.45], [51.06, 1.55], [51.0, 1.62], [50.96, 1.52]], "vent": null, "courant": null, "visibilite": 370.4, "rafales": null, "bordure": 800.0}]}
+```
+
+(0.22.0, J12 ; souhait d'ETDEL du 26/10/2026) Zones d'environnement dessinées par l'instructeur sur sa carte : le
+**jeu complet**, qui remplace le précédent (`[]` : aucune zone). Réservé au poste instructeur (`TYPES_INSTRUCTEUR`). En
+préparation, elles deviennent les zones de départ de la préparation (rangées dans le scénario, `[[environnement.zones]]`,
+jamais dans zone.toml ni dans le paquet) ; en cours d'exercice, elles sont acceptées au début du pas suivant,
+journalisées avec son numéro (genre `zones` du journal des ordres) et rejouées au bit près. Rampe de 60 s de temps
+simulé (§ 8) : une zone retirée ou changée disparaît, une zone nouvelle ou changée apparaît.
+
+| Champ | Type | Présence (défaut) | Sens |
+|---|---|---|---|
+| id | entier ou null | facultatif (`null`) | rendu dans l'accusé ou l'erreur |
+| zones | tableau d'objets zone (au plus `ZONES_MAX`, noms distincts) | obligatoire | zones d'environnement |
+
+Objet zone :
+
+| Champ | Type | Présence (défaut) | Sens |
+|---|---|---|---|
+| nom | chaîne non vide | obligatoire | nom de la zone (unique dans le message) |
+| points | tableau de [lat, lon] (degrés WGS84), de 3 à `ZONE_POINTS_MAX` | obligatoire | polygone simple, fermé implicitement |
+| vent | vecteur ou null | facultatif (`null` : la zone ne change pas le vent) | vent vrai moyen à 10 m dans la zone : vitesse (m/s), direction vraie d'où il vient (rad) ; remplace celui de l'exercice |
+| courant | vecteur ou null | facultatif (`null`) | courant réglé dans la zone : vitesse (m/s), direction vraie vers où il porte (rad) ; remplace le courant réglé de l'exercice et s'ajoute, comme lui, au courant de marée |
+| visibilite | nombre > 0 ou null | facultatif (`null`) | visibilité météorologique dans la zone (m), bornée comme celle du message `environnement` |
+| rafales | nombre ou null | facultatif (`null`) | facteur de rafale dans la zone, de `RAFALES_MIN` à `RAFALES_MAX` |
+| bordure | nombre ≥ 0 | facultatif (`BORDURE_ZONE_DEFAUT`, 500) | m : largeur de la bordure intérieure où les réglages de la zone se raccordent linéairement à ceux du dehors (au plus `BORDURE_ZONE_MAX`) |
+
+Au moins l'un de `vent`, `courant`, `visibilite`, `rafales` n'est pas `null`. Bornage comme le message `environnement`
+(vitesses, directions, visibilité) ; l'accusé (`accuse.zones`) rend les zones retenues. Composition (§ 8) : dans
+l'ordre des zones, poids = intensité (rampe) × raccord de bordure ; la position du milieu du navire décide.
 
 ### cabine
 
@@ -1286,6 +1323,50 @@ poste assemble les `nombre` morceaux, vérifie la taille et le SHA-256 du fichie
 | sha256 | chaîne, 64 caractères hexadécimaux minuscules | obligatoire | SHA-256 du fichier entier |
 | donnees | chaîne | obligatoire | octets du morceau en base64 |
 
+### champs
+
+```json
+{"type": "champs", "pas": 1500, "heure": 30.0, "utc": "2026-06-21T10:00:30Z", "grille": {"n_min": -3000.0, "e_min": -4000.0, "pas": 2000.0, "lignes": 3, "colonnes": 4}, "courant": [52, 61, ...], "vent": [-31, 92, ...], "maree": [512, ...], "coefficient": 78.0, "ports": [...], "navires": [...], "sources": [...], "zones": [...]}
+```
+
+(0.22.0, J12) Champs de l'environnement de l'exercice, **vérité**, pour l'affichage façon Windy du poste instructeur
+(et des fenêtres de cabine d'un serveur en mode labo) : envoyé toutes les `PERIODE_CHAMPS` s d'horloge aux sessions
+qui l'ont demandé (`bonjour.champs`), en préparation comme en exercice ; absent d'un exercice rejoué d'une session
+antérieure (environnement uniforme). Jamais aux cabines hors mode labo (règle 4 : la vérité ne va pas aux cabines).
+
+| Champ | Type | Présence (défaut) | Sens |
+|---|---|---|---|
+| pas, heure | entier, nombre | obligatoires | pas et heure (s) de l'instantané |
+| utc | chaîne | facultatif (`""`) | date et heure UTC de l'exercice (ISO 8601) : instant de la marée |
+| grille | objet `{n_min, e_min, pas, lignes, colonnes}` | obligatoire | grille régulière du plan de calcul couvrant l'emprise : case (i, j) en (n_min + i·pas, e_min + j·pas) ; au plus `CHAMPS_CASES_MAX` cases, pas d'au moins `CHAMPS_PAS_MIN` m |
+| courant | tableau d'entiers | facultatif (`[]`) | 2 × lignes × colonnes : par case (ligne par ligne), courant vers le Nord vrai puis vers l'Est vrai (cm/s, sens « vers où il porte ») : courant de marée des atlas, plus le courant réglé, zones comprises |
+| vent | tableau d'entiers | facultatif (`[]`) | même forme : vent moyen à 10 m (dm/s, composantes vers le Nord vrai puis l'Est vrai, sens « vers où va l'air »), zones comprises |
+| maree | tableau d'entiers | facultatif (`[]` : marée fixe) | lignes × colonnes : hauteur de la marée (cm) au-dessus du zéro hydrographique de référence de la zone |
+| coefficient | nombre ou null | facultatif (`null`) | coefficient de la marée (échelle des atlas du SHOM : 45 morte-eau moyenne, 95 vive-eau moyenne) |
+| ports | tableau d'objets `{nom, lat, lon, hauteur, montante}` | facultatif (`[]`) | ports à constantes harmoniques : hauteur de la marée au-dessus du ZH du port (m), marée montante |
+| navires | tableau d'objets | facultatif (`[]`) | par navire : `nom` ; `courant`, `vent` (vecteurs ou null : courant vers où il porte, vent d'où il vient, au navire) ; `rafale` (m/s, vent instantané, rafale comprise) ; `maree` (m au-dessus du ZH de référence) ; `visibilite` (m, locale) ; `masse_volumique` (kg/m³) ; `efforts` (objet : module → [X, Y, N] en N et N·m, repère navire : mode labo et contrôle de la physique) |
+| sources | tableau de chaînes | facultatif (`[]`) | mentions de source des données de marée et de courant (à afficher, avec « Ne pas utiliser pour la navigation ») |
+| zones | tableau d'objets zone | facultatif (`[]`) | zones d'environnement en vigueur (ou déposées), forme du message `zones` |
+
+### marees
+
+```json
+{"type": "marees", "heure_debut": -21600.0, "pas": 600.0, "ports": [{"nom": "Port A", "lat": 50.97, "lon": 1.86, "zh_ign69": -3.459, "hauteurs": [180, 240, ...], "extremes": [{"heure": 2400.0, "hauteur": 6.95, "pleine": true}]}], "coefficients": [{"heure": 2100.0, "coefficient": 78.0}], "port_coefficient": "Brest", "sources": [...]}
+```
+
+(0.22.0, J12) Courbes de marée des ports de la zone (constantes harmoniques du paquet, rôle « hauteurs ») pour le
+poste instructeur qui les demande (`bonjour.champs`) : au lancement et à chaque tranche de `PERIODE_MAREES` s de temps
+de l'exercice ; de `MAREES_AVANT` s avant à `MAREES_APRES` s après l'heure de l'exercice.
+
+| Champ | Type | Présence (défaut) | Sens |
+|---|---|---|---|
+| heure_debut | nombre | obligatoire | s de l'exercice (négatif avant le début) de la première hauteur |
+| pas | nombre > 0 | obligatoire | s entre deux hauteurs (`PAS_MAREES`) |
+| ports | tableau d'objets | obligatoire | `nom`, `lat`, `lon`, `zh_ign69` (cote IGN69 du ZH du port ou null), `hauteurs` (entiers, cm au-dessus du ZH du port), `extremes` (`{heure, hauteur, pleine}` : s de l'exercice, m, pleine mer ou basse mer) |
+| coefficients | tableau d'objets `{heure, coefficient}` | facultatif (`[]`) | coefficient de chaque pleine mer du port du coefficient (échelle des atlas) |
+| port_coefficient | chaîne | facultatif (`""`) | port dont les pleines mers donnent le coefficient |
+| sources | tableau de chaînes | facultatif (`[]`) | mentions de source |
+
 ### erreur
 
 ```json
@@ -1335,6 +1416,7 @@ poste assemble les `nombre` morceaux, vérifie la taille et le SHA-256 du fichie
 | exercice | entier | facultatif (`0`) | (0.15.2) numéro de l'exercice servi depuis le démarrage du serveur, augmenté à chaque préparation changée, lancement et arrêt (le pas y repart de 0) ; publié seulement s'il n'est pas nul |
 | partie, parties | entiers | facultatifs (`0`, `1`) | (0.18.0, question 148) état découpé : un état qui ne tient pas dans `TAILLE_MAX_DATAGRAMME` part en `parties` datagrammes de même pas et de même en-tête, chacun avec une partie des navires, dans leur ordre (`partie` de 0 à `parties` − 1 ; `partie` ≥ `parties` : trame refusée) ; le client réunit les parties d'un même (`exercice`, `pas`) et ne publie l'état qu'une fois toutes reçues ; une partie d'un pas plus ancien que le dernier publié est écartée, des parties incomplètes d'un pas dépassé sont abandonnées. Un état qui tient dans un datagramme part sans ces champs (trames de la 0.17.0 inchangées) |
 | soleil | objet `{hauteur, azimut}` ou null | facultatif (`null`) | (0.11.0) hauteur (géométrique) et azimut vrais du soleil au centre de la zone, rad, à `DECIMALES_SOLEIL` décimales : date de début de l'exercice plus l'heure de simulation (algorithme de la NOAA) ; éclairage des vues |
+| lune | objet `{hauteur, azimut, fraction, croissante}` ou null | facultatif (`null`) | (0.22.0, J12, question 90) Lune au centre de la zone à l'heure d'éclairage : hauteur topocentrique et azimut vrais (rad, `DECIMALES_SOLEIL`), fraction éclairée du disque (0 à 1, au millième), lune croissante (booléen, défaut vrai) ; formules de faible précision de l'*Astronomical Almanac* (`pytheas/commun/lune.py`) ; aussi dans `monde` et `instruments` |
 
 Ordre des états (client) : dans un même exercice (`exercice`), un état dont le `pas` est inférieur au dernier
 accepté est un datagramme déréglé, écarté ; un pas égal est normal en pause. 0.15.2 : un état d'un exercice plus
@@ -1483,9 +1565,9 @@ au 1/100 000 de rad, vitesses au mm/s, giration au µrad/s, régimes et pas au m
 | Champ | Type | Présence (défaut) | Sens |
 |---|---|---|---|
 | pas, heure, pause | comme `etat` | obligatoires | |
-| exercice, declenche, environnement, soleil, eclairage | comme `etat` | facultatifs (mêmes défauts) | |
+| exercice, declenche, environnement, soleil, eclairage, lune | comme `etat` | facultatifs (mêmes défauts) | (`lune` : 0.22.0) |
 | partie, parties | comme `etat` | facultatifs (`0`, `1`) | (0.18.0) découpage d'un monde trop grand pour un datagramme, même règle que `etat` |
-| navires | tableau d'objets | obligatoire | tous les navires : `nom` (chaîne) ; `n`, `e`, `cap_grille`, `cap_vrai`, `u`, `v`, `r` (nombres ou null, obligatoires, mêmes sens que `etat`) ; `gite`, `p` (défaut 0, navire en 4DDL ou PNJ) ; (0.18.0) `tangage`, `pilonnement` (défaut 0, PNJ) ; `vitesse_surface` (défaut 0) ; `regimes`, `pas` (tableaux de nombres ou null, défaut `[]` : régimes et pas réels, remous) ; `feux` (entier, défaut 0), `marques` (défaut `""`) |
+| navires | tableau d'objets | obligatoire | tous les navires : `nom` (chaîne) ; `n`, `e`, `cap_grille`, `cap_vrai`, `u`, `v`, `r` (nombres ou null, obligatoires, mêmes sens que `etat`) ; `gite`, `p` (défaut 0, navire en 4DDL ou PNJ) ; (0.18.0) `tangage`, `pilonnement` (défaut 0, PNJ) ; `vitesse_surface` (défaut 0) ; `regimes`, `pas` (tableaux de nombres ou null, défaut `[]` : régimes et pas réels, remous) ; `feux` (entier, défaut 0), `marques` (défaut `""`) ; (0.22.0) `maree` (nombre ou null, défaut null : marée fixe du message `zone`) : hauteur de la marée au navire au-dessus du zéro hydrographique de référence de la zone (m, au centimètre ; niveau de la mer de la vue 3D, décor à la bonne hauteur relative) ; `visibilite` (nombre ou null, défaut null : celle de `environnement`) : visibilité locale au navire, quand une zone de l'instructeur la change (brume à la position de la caméra) |
 
 ### instruments (serveur → fenêtres d'instruments et de commande, 0.16.0)
 
@@ -1501,7 +1583,7 @@ de navire.
 | Champ | Type | Présence (défaut) | Sens |
 |---|---|---|---|
 | pas, heure, pause | comme `etat` | obligatoires | |
-| exercice, declenche, soleil | comme `etat` | facultatifs (mêmes défauts) | `soleil` : à l'heure d'éclairage (le jour et la nuit se voient de la passerelle) |
+| exercice, declenche, soleil, lune | comme `etat` | facultatifs (mêmes défauts) | `soleil` : à l'heure d'éclairage (le jour et la nuit se voient de la passerelle) ; `lune` : 0.22.0 |
 | navire | objet | obligatoire | `nom` ; les champs d'état des commandes de `etat.navires[]` (`CHAMPS_ETAT_COMMANDES` : barres ordonnées et réelles, régimes, pas, leviers, modes, propulseurs, puissances, drapeaux, air, alarmes machine, alertes, fige, choisis, feux, marques ; mêmes types, présences et défauts) ; `instruments` (tableau de chaînes, défaut `INSTRUMENTS`) : instruments en service ; `afficheurs_eteints` (tableau de chaînes, défaut `[]`) ; `ais` (objet `{en_service: booléen, défaut vrai ; statut: entier, défaut 0}`, défaut en service, statut 0 ; (0.20.0) données de voyage `destination` (chaîne, défaut `""`), `tirant` (nombre ≥ 0, défaut 0), `eta` (chaîne, défaut `""`), `personnes` (entier, défaut 0), publiées seulement si elles ont été réglées) ; `commande` (chaîne, défaut `""`) : `fenetre_id` de la fenêtre aux commandes (`""` : commande vacante, ou tout-en-un) |
 
 ### Datagrammes NMEA (serveur → fenêtres d'instruments, 0.16.0)
@@ -1531,11 +1613,19 @@ l'option, le champ `bienvenue.prediction` et les constantes `HORIZON_PREDICTION_
 refusée et le datagramme ignoré (§ 10). Le prédicteur ECDIS (arc à vitesse et taux de giration constants) est tracé
 par le poste à partir de `u`, `v`, `r` et du cap de l'état.
 
-## 8. Environnement : vent et courant uniformes
+## 8. Environnement : réglages, marée, courants, zones et rafales
 
-- Vent et courant sont uniformes dans toute la zone (cahier § 11.1, jalon J1b) ; après un réglage, ils vont vers
-  leur cible en 60 s de temps simulé, puis restent constants jusqu'au réglage suivant. Champs spatiaux, marée et
-  rafales viendront avec le jalon J7.
+- Vent et courant **réglés** sont uniformes dans toute la zone (cahier § 11.1, jalon J1b) ; après un réglage, ils vont
+  vers leur cible en 60 s de temps simulé, puis restent constants jusqu'au réglage suivant.
+- **J12 (0.22.0)** : le serveur y ajoute l'environnement réel de la zone (`pytheas/serveur/environnement/champs.py`) :
+  **marée** prédite à la date de l'exercice (constantes harmoniques des marégraphes, interpolées entre les ports ;
+  hauteurs d'eau, sondeurs et décor 3D la suivent), **courant de marée** (atlas du SHOM) ajouté au courant réglé,
+  **zones de l'instructeur** (message `zones`) qui remplacent dans leur polygone le vent, le courant réglé, la
+  visibilité ou le facteur de rafale, et **rafales** (facteur réglé : spectres NPD et Kaimal, phases tirées de la
+  graine de chaque navire, fonction du temps : rejeu au bit près). Rien de cela ne part vers les cabines autrement que
+  par leurs instruments (anémomètre au vent local rafale comprise, sondeur à la hauteur d'eau réelle, loch) et par la
+  vue (`monde.navires[].maree`, `visibilite`) ; la vérité va au poste instructeur (`champs`, `marees`). Une session
+  antérieure à la 0.22.0 se rejoue avec l'environnement uniforme et la marée fixe, comme alors.
 - **Vent** : vitesse du vent vrai moyen à 10 m au-dessus de la mer (m/s) et direction vraie **d'où il vient** (rad ;
   3π/2 : vent d'Ouest). **Courant** : vitesse (m/s) et direction vraie **vers où il porte** (rad ; π/2 : courant
   portant à l'Est). C'est la convention marine ; le serveur en tire, pour chaque navire, des vecteurs du repère de
@@ -1595,6 +1685,10 @@ par le poste à partir de `u`, `v`, `r` et du cap de l'état.
 | LETTRES_MARQUES, MARQUES_MAX | `BLCHV` ; 4 | (0.15.1) marques de jour : boule, losange, cylindre, cône pointe en haut, cône pointe en bas ; marques au plus |
 | MODES_PILOTE | `manuel`, `cap` | (0.15.1) modes du pilote automatique (pilote basique, décision d'ETDEL) |
 | CHAMPS_PILOTE | `mode`, `cap`, `gain`, `contre_barre`, `limite`, `taux_max`, `ecart_alarme`, `source` | (0.15.1) réglages d'un message `pilote` (`source` : 0.16.0) |
+| RAFALES_MIN, RAFALES_MAX | 1.0 ; 2.0 | (0.22.0) bornes du facteur de rafale (1 : aucune rafale) |
+| ZONES_MAX, ZONE_POINTS_MAX, BORDURE_ZONE_MAX, BORDURE_ZONE_DEFAUT | 16 ; 64 ; 20000.0 ; 500.0 | (0.22.0) zones d'environnement au plus, sommets au plus d'une zone, bordure de raccord la plus large (m), bordure par défaut (m, ESTIME) |
+| CHAMPS_CASES_MAX, CHAMPS_PAS_MIN, PERIODE_CHAMPS | 1600 ; 500.0 ; 2.0 | (0.22.0) cases au plus de la grille du message `champs`, pas le plus fin (m), période d'envoi (s d'horloge) |
+| PAS_MAREES, MAREES_AVANT, MAREES_APRES, PERIODE_MAREES | 600.0 ; 21600.0 ; 64800.0 ; 600.0 | (0.22.0) message `marees` : pas des hauteurs (s), étendue avant et après l'heure de l'exercice (s), période d'envoi (s de temps de l'exercice) |
 | TAILLE_MORCEAU | 45000 | (0.19.0) octets au plus d'un morceau de fichier (`fichier_morceau`) avant base64 (60 000 caractères) |
 | ROLE_FICHIER_AFFICHAGE, ROLE_FICHIER_CARTE_S57 | `affichage` ; `carte_s57` | (0.19.0) rôles des fichiers publiés du paquet de la zone |
 | ROLE_FICHIER_DECOR3D, ROLE_FICHIER_CARTE_TUILES | `decor3d` ; `carte_tuiles` | (0.21.0) rôles des index du décor 3D en tuiles et de la carte des cabines en tuiles |
@@ -1805,6 +1899,12 @@ rien relire par `json_strict.gd` — chaînes en octets UTF-8, nombres en motifs
 antérieures ont gagné les défauts `preparation.navires[].livree` (`""`) et `route` (null), `salle.routes` (`{}`),
 `salle.bibliotheque.navires[].livrees` (`[]`), `navires[].livree` (`""`), `etat.navires[].route` (null), `tangage` et `pilonnement` (0)
 des navires de `etat` et `monde`, `partie` (0) et `parties` (1) de `etat` et `monde`.
+0.22.0 (J12) : ajouts valides `zones`, `zones_vide`, `accuse_zones`, `environnement_rafales`, `champs`, `marees`,
+`monde_maree`, `etat_lune_rafales` (valeurs synthétiques : aucune donnée tierce dans les trames versionnées) ; refus
+`zones_deux_points`, `zones_sans_reglage`, `zones_noms_doubles`, `zones_latitude`, `environnement_rafales_chaine`,
+`champs_courant_incomplet`, `marees_sans_ports` ; les formes canoniques des trames antérieures ont gagné les défauts
+`rafales` (1) des réglages, `lune` (null) de `etat`, `monde` et `instruments`, `maree` et `visibilite` (null) des navires
+de `monde`, `zones` (`[]`) de la préparation, `champs` (faux) du bonjour.
 
 ## 12. Écarts au cahier des charges
 

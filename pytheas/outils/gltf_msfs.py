@@ -201,7 +201,8 @@ def _conteneur(octets: bytes, dossier: Path | None) -> tuple[dict, list[bytes]]:
             taille, genre = struct.unpack_from("<II", octets, pos)
             morceau = octets[pos + 8:pos + 8 + taille]
             if genre == 0x4E4F534A:
-                doc = json.loads(morceau.decode("utf-8"))
+                # Le compilateur de MSFS complète ce morceau par des octets nuls (espaces dans la norme glTF).
+                doc = json.loads(morceau.rstrip(b"\x00 ").decode("utf-8"))
             elif genre == 0x004E4942 and binaire is None:
                 binaire = morceau
             pos += 8 + taille

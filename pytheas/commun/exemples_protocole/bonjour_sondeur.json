@@ -2,6 +2,7 @@
   "description": "0.13.2 : bonjour d'une fenêtre sondeur de cabine (affichage seul, à venir en J7)",
   "trame": "{\"type\":\"bonjour\",\"protocole\":1,\"client\":\"phileas\",\"version\":\"0.13.2\",\"role\":\"cabine\",\"navire\":\"eflexer\",\"fenetre\":\"sondeur\"}",
   "lu": {
+    "champs": false,
     "cle": null,
     "client": "phileas",
     "fenetre": "sondeur",

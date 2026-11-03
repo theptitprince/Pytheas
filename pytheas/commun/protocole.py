@@ -45,7 +45,9 @@ import json
 import math
 from typing import Any, Callable, Mapping
 
-from pytheas.commun.types import NUAGES_DEFAUT, PLUIE_DEFAUT, VISIBILITE_DEFAUT, ReglagesEnvironnement
+from pytheas.commun.types import (
+    BORDURE_ZONE_DEFAUT, NUAGES_DEFAUT, PLUIE_DEFAUT, VISIBILITE_DEFAUT, ReglagesEnvironnement, ZoneEnvironnement,
+)
 
 # --- Constantes -----------------------------------------------------------------------------------
 PROTOCOLE = 1      # J6a (0.13.0) ; 0 jusqu'à la 0.12.0
@@ -70,6 +72,27 @@ VISIBILITE_MAX = 92600.0         # m : 50 milles, au-delà de l'horizon de toute
 # 0.15.1 : météo visuelle (nuages, pluie), de 0 à 1, arrondies à DECIMALES_METEO décimales (réglage et publication :
 # affichage seul, budget de l'en-tête de l'état) ; publiées seulement quand elles diffèrent de leur défaut.
 DECIMALES_METEO = 3
+# J12 (0.22.0) : facteur de rafale (rafale de 3 s sur vent moyen de 10 min), bornes d'interface : 1 (aucune rafale) à
+# RAFALES_MAX (rafale double du vent moyen, au-delà de tout facteur publié pour la mer et la côte) ; publié seulement
+# quand il diffère de 1, à DECIMALES_METEO décimales.
+RAFALES_MIN = 1.0
+RAFALES_MAX = 2.0
+# J12 : zones d'environnement de l'instructeur (message zones) : nombre de zones, sommets d'une zone, largeur de la
+# bordure (m) ; longueur d'un nom de zone.
+ZONES_MAX = 16
+ZONE_POINTS_MAX = 64
+BORDURE_ZONE_MAX = 20000.0
+# J12 : champs de l'environnement au poste instructeur (message champs) : nombre de cases de la grille au plus (le
+# serveur choisit le pas, au moins CHAMPS_PAS_MIN m) ; période d'envoi (s d'horloge) ; courbes de marée des ports
+# (message marees) : pas des hauteurs (s), heures avant et après l'heure de l'exercice, période d'envoi (s de temps
+# de l'exercice).
+CHAMPS_CASES_MAX = 1600
+CHAMPS_PAS_MIN = 500.0
+PERIODE_CHAMPS = 2.0
+PAS_MAREES = 600.0
+MAREES_AVANT = 6 * 3600.0
+MAREES_APRES = 18 * 3600.0
+PERIODE_MAREES = 600.0
 # Ordre d'un propulseur latéral (0.5.0) : fraction du régime maximal du propulseur, bornée à ±ORDRE_PROPULSEUR_MAX.
 ORDRE_PROPULSEUR_MAX = 1.0
 # Ordre « pas » d'une hélice à pas variable, borné à [ORDRE_PAS_MIN, ORDRE_PAS_MAX]. 0.6.0 : pas ordonné, fraction du
@@ -151,6 +174,15 @@ INSTRUMENTS_FLUX = "instruments"
 TYPES_CLIENT_TCP = (*TYPES_CLIENT_TCP, COMMANDE, AFFICHEUR, AIS, ECLAIRAGE)
 TYPES_INSTRUCTEUR = (SIMULATION, ENVIRONNEMENT, PREPARATION, EXERCICE, LIBERER, SCENARIO, ARRET_SERVEUR, DEPLACER,
                      ECLAIRAGE)
+# J12 (0.22.0) : zones d'environnement de l'instructeur (vent, courant, visibilité, rafales, dessinées sur sa carte) ;
+# champs de l'environnement (vérité, façon Windy : courant, vent, marée sur une grille ; navires) et courbes de marée
+# des ports, du serveur au poste instructeur (et aux fenêtres de cabine en mode labo pour les champs).
+ZONES = "zones"
+CHAMPS = "champs"
+MAREES = "marees"
+TYPES_CLIENT_TCP = (*TYPES_CLIENT_TCP, ZONES)
+TYPES_INSTRUCTEUR = (*TYPES_INSTRUCTEUR, ZONES)
+TYPES_SERVEUR_TCP = (*TYPES_SERVEUR_TCP, CHAMPS, MAREES)
 # 0.17.0 (J9b) : écrans de cabine et configurateur du poste instructeur. Chaque fenêtre de Phileas s'annonce comme un
 # écran (message ecran : PC, appareil, numéro d'écran, résolution, taille, application) ; le serveur lui donne son
 # identifiant stable et son grand numéro, et lui envoie son affectation (affectation : mode configuration ou simulation,
@@ -772,6 +804,13 @@ def _entier(valeur: Any, lieu: str) -> float:
     return _flottant(valeur)
 
 
+def _entier_relatif(valeur: Any, lieu: str) -> float:
+    """J12 : entier de −ENTIER_MAX à ENTIER_MAX (composantes des champs, en cm/s ou dm/s ; marée en cm)."""
+    if not (est_nombre(valeur) and float(valeur).is_integer() and -ENTIER_MAX <= valeur <= ENTIER_MAX):
+        raise _defaut(lieu, f"entier de −{ENTIER_MAX} à {ENTIER_MAX} attendu")
+    return _flottant(valeur)
+
+
 def _chaine(valeur: Any, lieu: str) -> str:
     if not isinstance(valeur, str):
         raise _defaut(lieu, "chaîne attendue")
@@ -824,6 +863,21 @@ def _table_de_nombres(non_vide: bool) -> Lecteur:
             raise _defaut(lieu, "objet non vide attendu")
         return {nom: _nombre(nombre, f"{lieu}.{nom}") for nom, nombre in valeur.items()}
     return lire
+
+
+def _table_de_listes(valeur: Any, lieu: str) -> dict[str, list[float]]:
+    """J12 : table libre nom → tableau de nombres (efforts par module : [X, Y, N])."""
+    if not isinstance(valeur, dict):
+        raise _defaut(lieu, "objet attendu")
+    return {nom: _tableau(_nombre)(liste, f"{lieu}.{nom}") for nom, liste in valeur.items()}
+
+
+def _champs_coherents(lus: dict[str, Any], lieu: str) -> None:
+    """J12 : message champs : courant et vent de 2 × lignes × colonnes entiers, marée de lignes × colonnes (ou vides)."""
+    cases = int(lus["grille"]["lignes"]) * int(lus["grille"]["colonnes"])
+    for cle, par_case in (("courant", 2), ("vent", 2), ("maree", 1)):
+        if lus[cle] and len(lus[cle]) != par_case * cases:
+            raise _defaut(f"{lieu}.{cle}", f"{par_case * cases} nombres attendus (grille de {cases} cases)")
 
 
 def _apparence(valeur: Any, lieu: str, livrees: bool = True) -> dict[str, Any]:
@@ -883,6 +937,49 @@ def _vue_complete(lus: dict[str, Any], lieu: str) -> None:
 
 def _visibilite(valeur: Any, lieu: str) -> float:
     return _nombre_positif(valeur, lieu)
+
+
+def _rafales(valeur: Any, lieu: str) -> float:
+    """J12 : facteur de rafale publié, de RAFALES_MIN à RAFALES_MAX."""
+    nombre = _nombre(valeur, lieu)
+    if not RAFALES_MIN <= nombre <= RAFALES_MAX:
+        raise _defaut(lieu, f"nombre de {RAFALES_MIN:g} à {RAFALES_MAX:g} attendu")
+    return nombre
+
+
+def _latitude(valeur: Any, lieu: str) -> float:
+    nombre = _nombre(valeur, lieu)
+    if not -90.0 <= nombre <= 90.0:
+        raise _defaut(lieu, "latitude de −90 à 90 attendue")
+    return nombre
+
+
+def _point_wgs84(valeur: Any, lieu: str) -> list[float]:
+    """J12 : sommet [lat, lon] (degrés WGS84) d'une zone d'environnement."""
+    lus = _uplet_de_nombres(2)(valeur, lieu)
+    _latitude(lus[0], lieu)
+    if not -180.0 <= lus[1] <= 180.0:
+        raise _defaut(lieu, "longitude de −180 à 180 attendue")
+    return lus
+
+
+def _zone_coherente(lus: dict[str, Any], lieu: str) -> None:
+    """J12 : zone d'environnement : de 3 à ZONE_POINTS_MAX sommets, au moins un réglage, bordure dans ses bornes."""
+    if len(lus["points"]) > ZONE_POINTS_MAX:
+        raise _defaut(f"{lieu}.points", f"au plus {ZONE_POINTS_MAX} sommets")
+    if all(lus[cle] is None for cle in ("vent", "courant", "visibilite", "rafales")):
+        raise _defaut(lieu, "ni « vent » ni « courant » ni « visibilite » ni « rafales »")
+    if not 0.0 <= lus["bordure"] <= BORDURE_ZONE_MAX:
+        raise _defaut(f"{lieu}.bordure", f"de 0 à {BORDURE_ZONE_MAX:g} m attendue")
+
+
+def _zones_coherentes(lus: dict[str, Any], lieu: str) -> None:
+    """J12 : message zones : au plus ZONES_MAX zones, noms distincts."""
+    zones = lus["zones"]
+    if len(zones) > ZONES_MAX:
+        raise _defaut(f"{lieu}.zones", f"au plus {ZONES_MAX} zones")
+    if len({z["nom"] for z in zones}) != len(zones):
+        raise _defaut(f"{lieu}.zones", "noms de zones en double")
 
 
 def _fraction(valeur: Any, lieu: str) -> float:
@@ -1018,9 +1115,25 @@ _VECTEUR = _objet({"vitesse": (_nombre, _OBLIGATOIRE), "direction": (_nombre, _O
 _REGLAGES = _objet({"vent": (_VECTEUR, _OBLIGATOIRE), "courant": (_VECTEUR, _OBLIGATOIRE),
                     "visibilite": (_visibilite, VISIBILITE_DEFAUT),
                     # 0.15.1 : météo visuelle (0 à 1), facultative.
-                    "nuages": (_fraction, NUAGES_DEFAUT), "pluie": (_fraction, PLUIE_DEFAUT)})
+                    "nuages": (_fraction, NUAGES_DEFAUT), "pluie": (_fraction, PLUIE_DEFAUT),
+                    # J12 : facteur de rafale, facultatif (1 : aucune rafale).
+                    "rafales": (_rafales, RAFALES_MIN)})
 _CALME = {"vent": {"vitesse": 0.0, "direction": 0.0}, "courant": {"vitesse": 0.0, "direction": 0.0},
-          "visibilite": VISIBILITE_DEFAUT, "nuages": NUAGES_DEFAUT, "pluie": PLUIE_DEFAUT}
+          "visibilite": VISIBILITE_DEFAUT, "nuages": NUAGES_DEFAUT, "pluie": PLUIE_DEFAUT, "rafales": RAFALES_MIN}
+# J12 (0.22.0) : zone d'environnement de l'instructeur : nom, polygone (sommets [lat, lon] WGS84), réglages facultatifs
+# en SI (vent : vitesse m/s, direction vraie d'où il vient ; courant : vitesse m/s, direction vraie vers où il porte ;
+# visibilité m ; facteur de rafale), largeur de la bordure de raccord (m).
+_ZONE_ENVIRONNEMENT = _objet({"nom": (_chaine_non_vide, _OBLIGATOIRE),
+                              "points": (_tableau(_point_wgs84, minimum=3), _OBLIGATOIRE),
+                              "vent": (_ou_null(_VECTEUR), None), "courant": (_ou_null(_VECTEUR), None),
+                              "visibilite": (_ou_null(_visibilite), None), "rafales": (_ou_null(_rafales), None),
+                              "bordure": (_nombre_non_negatif, BORDURE_ZONE_DEFAUT)}, _zone_coherente)
+_LUNE = _objet({"hauteur": (_nombre, _OBLIGATOIRE), "azimut": (_nombre, _OBLIGATOIRE),
+                "fraction": (_fraction, _OBLIGATOIRE), "croissante": (_booleen, True)})
+_VECTEUR_OU_NULL = _ou_null(_VECTEUR)
+_GRILLE_CHAMPS = _objet({"n_min": (_nombre, _OBLIGATOIRE), "e_min": (_nombre, _OBLIGATOIRE),
+                         "pas": (_nombre_positif, _OBLIGATOIRE), "lignes": (_entier, _OBLIGATOIRE),
+                         "colonnes": (_entier, _OBLIGATOIRE)})
 _NOMBRE_OU_NULL = _ou_null(_nombre)
 _POINTS_2 = _tableau(_uplet_de_nombres(2), minimum=2)
 _POINTS_3 = _tableau(_uplet_de_nombres(2), minimum=3)
@@ -1215,7 +1328,9 @@ def _schema_preparation(serveur: bool) -> dict[str, tuple[Lecteur, Any]]:
     navire = _objet(_schema_navire_prepare(serveur), _route_sans_cabine if serveur else _navire_prepare_client)
     return {"nom": (_chaine, _OBLIGATOIRE), "titre": (_chaine, _Comme("nom")), "zone": (_chaine, _OBLIGATOIRE),
             "debut": (_chaine, _OBLIGATOIRE), "environnement": (_REGLAGES, _OBLIGATOIRE),
-            "navires": (_tableau(navire), _OBLIGATOIRE)}
+            "navires": (_tableau(navire), _OBLIGATOIRE),
+            # J12 : zones d'environnement de l'instructeur rangées dans le scénario préparé.
+            "zones": (_tableau(_ZONE_ENVIRONNEMENT), [])}
 
 
 _PREPARATION_CLIENT = _objet(_schema_preparation(serveur=False))
@@ -1354,6 +1469,10 @@ _SCHEMA_NAVIRE_MONDE = {
     "pas": (_tableau(_NOMBRE_OU_NULL), []),
     "feux": (_entier, 0.0),
     "marques": (_marques, ""),
+    # J12 : hauteur de la marée au navire au-dessus du ZH de référence de la zone (m ; null : marée fixe de la zone,
+    # zone.maree) et visibilité locale (m ; null : celle de l'environnement), zones de l'instructeur comprises.
+    "maree": (_NOMBRE_OU_NULL, None),
+    "visibilite": (_ou_null(_visibilite), None),
 }
 # 0.16.0 : flux « instruments » : le navire de la cabine, sans aucune grandeur mesurée (position, cap, vitesses,
 # giration, gîte, sondes partent en NMEA, des seuls instruments en service) : état des commandes (barres ordonnées et
@@ -1484,7 +1603,10 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
                # 0.16.0 : identité de la fenêtre : nom du PC qui la porte, numéro de la fenêtre sur ce PC.
                "poste": (_chaine, ""), "numero": (_entier, 1.0),
                # 0.17.0 : vue panoramique liée aux autres vues du navire (regard et jumelles relayés entre elles).
-               "vue_liee": (_booleen, False)}, None),
+               "vue_liee": (_booleen, False),
+               # J12 (0.22.0) : le poste demande les champs de l'environnement et les courbes de marée (messages champs
+               # et marees : poste instructeur ; fenêtres de cabine en mode labo seulement).
+               "champs": (_booleen, False)}, None),
     # 0.13.2 : fenetre (null : inchangée) : rôle de la fenêtre choisi après le bonjour (écran d'accueil de Phileas).
     CABINE: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "fenetre": (_CHAINE_OU_NULL, None)}, None),
     PREPARATION: ({"id": _ID, "preparation": (_PREPARATION_CLIENT, _OBLIGATOIRE)}, None),
@@ -1576,8 +1698,44 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
     ENVIRONNEMENT: ({"id": _ID, "vent": (_ou_null(_VECTEUR), None), "courant": (_ou_null(_VECTEUR), None),
                      "visibilite": (_ou_null(_visibilite), None),
                      # 0.15.1 : météo visuelle (nombres, bornés par le serveur à [0, 1]).
-                     "nuages": (_NOMBRE_OU_NULL, None), "pluie": (_NOMBRE_OU_NULL, None)},
-                    _au_moins_un("vent", "courant", "visibilite", "nuages", "pluie")),
+                     "nuages": (_NOMBRE_OU_NULL, None), "pluie": (_NOMBRE_OU_NULL, None),
+                     # J12 : facteur de rafale (nombre, borné par le serveur à [RAFALES_MIN, RAFALES_MAX]).
+                     "rafales": (_NOMBRE_OU_NULL, None)},
+                    _au_moins_un("vent", "courant", "visibilite", "nuages", "pluie", "rafales")),
+    # J12 (0.22.0) : zones d'environnement de l'instructeur (le jeu complet, qui remplace le précédent).
+    ZONES: ({"id": _ID, "zones": (_tableau(_ZONE_ENVIRONNEMENT), _OBLIGATOIRE)}, _zones_coherentes),
+    # J12 : champs de l'environnement (vérité) au poste instructeur, façon Windy : grille dans le plan de calcul,
+    # courant et vent (cm/s et dm/s entiers, composantes Nord vrai puis Est vrai, « vers où » : case par case),
+    # marée (cm au-dessus du ZH de référence), ports, navires (grandeurs locales et efforts par module).
+    CHAMPS: ({"pas": (_entier, _OBLIGATOIRE), "heure": (_nombre, _OBLIGATOIRE), "utc": (_chaine, ""),
+              "grille": (_GRILLE_CHAMPS, _OBLIGATOIRE),
+              "courant": (_tableau(_entier_relatif), []), "vent": (_tableau(_entier_relatif), []),
+              "maree": (_tableau(_entier_relatif), []),
+              "coefficient": (_NOMBRE_OU_NULL, None),
+              "ports": (_tableau(_objet({"nom": (_chaine, _OBLIGATOIRE), "lat": (_latitude, _OBLIGATOIRE),
+                                          "lon": (_nombre, _OBLIGATOIRE), "hauteur": (_nombre, _OBLIGATOIRE),
+                                          "montante": (_booleen, True)})), []),
+              "navires": (_tableau(_objet({"nom": (_chaine, _OBLIGATOIRE), "courant": (_VECTEUR_OU_NULL, None),
+                                            "vent": (_VECTEUR_OU_NULL, None), "rafale": (_NOMBRE_OU_NULL, None),
+                                            "maree": (_NOMBRE_OU_NULL, None),
+                                            "visibilite": (_ou_null(_visibilite), None),
+                                            "masse_volumique": (_NOMBRE_OU_NULL, None),
+                                            "efforts": (_table_de_listes, {})})), []),
+              "sources": (_tableau(_chaine), []),
+              "zones": (_tableau(_ZONE_ENVIRONNEMENT), [])}, _champs_coherents),
+    # J12 : courbes de marée des ports de la zone (hauteurs au-dessus du ZH de chaque port, cm, au pas `pas` s à partir
+    # de `heure_debut`, s de l'exercice), pleines et basses mers, coefficients.
+    MAREES: ({"heure_debut": (_nombre, _OBLIGATOIRE), "pas": (_nombre_positif, _OBLIGATOIRE),
+              "ports": (_tableau(_objet({"nom": (_chaine, _OBLIGATOIRE), "lat": (_latitude, _OBLIGATOIRE),
+                                          "lon": (_nombre, _OBLIGATOIRE), "zh_ign69": (_NOMBRE_OU_NULL, None),
+                                          "hauteurs": (_tableau(_entier_relatif), _OBLIGATOIRE),
+                                          "extremes": (_tableau(_objet({"heure": (_nombre, _OBLIGATOIRE),
+                                                                        "hauteur": (_nombre, _OBLIGATOIRE),
+                                                                        "pleine": (_booleen, _OBLIGATOIRE)})), [])})),
+                        _OBLIGATOIRE),
+              "coefficients": (_tableau(_objet({"heure": (_nombre, _OBLIGATOIRE),
+                                                "coefficient": (_nombre, _OBLIGATOIRE)})), []),
+              "port_coefficient": (_chaine, ""), "sources": (_tableau(_chaine), [])}, None),
     AU_REVOIR: ({}, None),
     BIENVENUE: ({
         "protocole": (_protocole, _OBLIGATOIRE),
@@ -1646,6 +1804,8 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
     NAVIRES: ({"navires": (_tableau(_objet(_SCHEMA_DESCRIPTION_NAVIRE, _navire_coherent)), _OBLIGATOIRE)}, None),
     ACCUSE: ({"id": _ID, "ordres": (_ou_null(_table_de_nombres(non_vide=False)), None),
               "environnement": (_ou_null(_REGLAGES), None), "navire": (_CHAINE_OU_NULL, None),
+              # J12 : zones d'environnement retenues (réponse à zones).
+              "zones": (_ou_null(_tableau(_ZONE_ENVIRONNEMENT)), None),
               "feux": (_ou_null(_table_de_nombres(non_vide=False)), None),
               # 0.15.1 : marques retenues (réponse à marques), réglages retenus du pilote (réponse à pilote).
               "marques": (_ou_null(_marques), None), "pilote": (_ou_null(_PILOTE), None)}, None),
@@ -1662,6 +1822,8 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
         "environnement": (_REGLAGES, _CALME),
         # J12a : hauteur et azimut vrais du soleil au centre de la zone (rad) ; null : non publiés.
         "soleil": (_ou_null(_objet({"hauteur": (_nombre, _OBLIGATOIRE), "azimut": (_nombre, _OBLIGATOIRE)})), None),
+        # J12 : Lune (hauteur et azimut vrais, rad ; fraction éclairée ; croissante) calculée par le serveur ; null.
+        "lune": (_ou_null(_LUNE), None),
         # 0.15.2 : numéro de l'exercice servi (le pas repart de 0 à chaque préparation, lancement ou arrêt) ; 0 :
         # premier exercice servi, ou serveur antérieur.
         "exercice": (_entier, 0.0),
@@ -1683,6 +1845,7 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
         "navires": (_tableau(_objet(_SCHEMA_NAVIRE_MONDE)), _OBLIGATOIRE),
         "environnement": (_REGLAGES, _CALME),
         "soleil": (_ou_null(_objet({"hauteur": (_nombre, _OBLIGATOIRE), "azimut": (_nombre, _OBLIGATOIRE)})), None),
+        "lune": (_ou_null(_LUNE), None),
         "eclairage": (_ECLAIRAGE_FLUX, _ECLAIRAGE_DEFAUT),
         "partie": (_entier, 0.0), "parties": (_entier, 1.0),
     }, _parties_coherentes),
@@ -1694,6 +1857,7 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
         "declenche": (_booleen, True),
         "navire": (_objet(_SCHEMA_NAVIRE_INSTRUMENTS), _OBLIGATOIRE),
         "soleil": (_ou_null(_objet({"hauteur": (_nombre, _OBLIGATOIRE), "azimut": (_nombre, _OBLIGATOIRE)})), None),
+        "lune": (_ou_null(_LUNE), None),
     }, None),
 }
 
@@ -1780,6 +1944,46 @@ def lire_environnement(message: Mapping[str, Any]) -> tuple[Vecteur | None, Vect
     vent, courant = lu["vent"], lu["courant"]
     return (None if vent is None else (vent["vitesse"], vent["direction"]),
             None if courant is None else (courant["vitesse"], courant["direction"]), lu["visibilite"])
+
+
+def lire_rafales(message: Mapping[str, Any]) -> float | None:
+    """J12 : facteur de rafale d'un message environnement (None : inchangé), à borner par `borner_environnement`."""
+    return _lire_client(message, ENVIRONNEMENT)["rafales"]
+
+
+def lire_zones(message: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """J12 : zones d'un message zones, forme canonique (SI : m/s, rad, m)."""
+    return _lire_client(message, ZONES)["zones"]
+
+
+def zones_retenues(zones: list[Mapping[str, Any]]) -> tuple[ZoneEnvironnement, ...]:
+    """J12 : zones lues (`lire_zones`) bornées comme les réglages d'environnement : vitesses dans [0, VENT_MAX] et
+    [0, COURANT_MAX], directions dans [0, 2π[, visibilité dans [VISIBILITE_MIN, VISIBILITE_MAX], facteur de rafale
+    dans [RAFALES_MIN, RAFALES_MAX] (déjà vérifié), bordure arrondie au mètre."""
+    retenues = []
+    for zone in zones:
+        vent, courant = zone["vent"], zone["courant"]
+        visibilite = zone["visibilite"]
+        retenues.append(ZoneEnvironnement(
+            nom=str(zone["nom"]), points=tuple((float(lat), float(lon)) for lat, lon in zone["points"]),
+            vent_vitesse=None if vent is None else _borner(vent["vitesse"], VENT_MAX),
+            vent_direction=None if vent is None else _direction(vent["direction"]),
+            courant_vitesse=None if courant is None else _borner(courant["vitesse"], COURANT_MAX),
+            courant_direction=None if courant is None else _direction(courant["direction"]),
+            visibilite=None if visibilite is None else min(max(float(visibilite), VISIBILITE_MIN), VISIBILITE_MAX),
+            facteur_rafale=None if zone["rafales"] is None else float(zone["rafales"]),
+            bordure=float(round(zone["bordure"]))))
+    return tuple(retenues)
+
+
+def message_zone_environnement(zone: ZoneEnvironnement) -> dict[str, Any]:
+    """J12 : forme publiée d'une zone d'environnement (accusé, salle) ; réglages absents : null."""
+    return {"nom": zone.nom, "points": [[lat, lon] for lat, lon in zone.points],
+            "vent": None if zone.vent_vitesse is None else {"vitesse": zone.vent_vitesse,
+                                                            "direction": zone.vent_direction or 0.0},
+            "courant": None if zone.courant_vitesse is None else {"vitesse": zone.courant_vitesse,
+                                                                  "direction": zone.courant_direction or 0.0},
+            "visibilite": zone.visibilite, "rafales": zone.facteur_rafale, "bordure": zone.bordure}
 
 
 def lire_meteo(message: Mapping[str, Any]) -> tuple[float | None, float | None]:
@@ -1883,7 +2087,7 @@ def _abreger(texte: str) -> str:
 # --- Environnement (spécification § 8) ----------------------------------------------------------------------
 def borner_environnement(precedents: ReglagesEnvironnement, vent: Vecteur | None,
                          courant: Vecteur | None, visibilite: float | None = None, nuages: float | None = None,
-                         pluie: float | None = None) -> ReglagesEnvironnement:
+                         pluie: float | None = None, rafales: float | None = None) -> ReglagesEnvironnement:
     """Réglages retenus : `precedents` où le vent, le courant et la visibilité donnés (non None) remplacent les leurs,
     vitesses ramenées dans [0, VENT_MAX] et [0, COURANT_MAX], directions dans [0, 2π[, visibilité dans
     [VISIBILITE_MIN, VISIBILITE_MAX] (J12a) ; 0.15.1 : nuages et pluie ramenés dans [0, 1] et arrondis à
@@ -1901,8 +2105,11 @@ def borner_environnement(precedents: ReglagesEnvironnement, vent: Vecteur | None
     for cle, valeur in (("nuages", nuages), ("pluie", pluie)):
         if valeur is not None:
             meteo[cle] = round(min(max(float(valeur), 0.0), 1.0), DECIMALES_METEO) + 0.0
+    facteur = precedents.facteur_rafale
+    if rafales is not None:                    # J12
+        facteur = round(min(max(float(rafales), RAFALES_MIN), RAFALES_MAX), DECIMALES_METEO) + 0.0
     return ReglagesEnvironnement(vent_vitesse, vent_direction, courant_vitesse, courant_direction, retenue,
-                                 meteo["nuages"], meteo["pluie"])
+                                 meteo["nuages"], meteo["pluie"], facteur)
 
 
 def _borner(vitesse: float, maximum: float) -> float:
@@ -1922,6 +2129,9 @@ def message_reglages(reglages: ReglagesEnvironnement) -> dict[str, Any]:
                            "direction": float(reglages.courant_direction)},
                "visibilite": float(reglages.visibilite)}
     message.update(champs_meteo(reglages))
+    facteur = round(float(reglages.facteur_rafale), DECIMALES_METEO) + 0.0
+    if facteur != RAFALES_MIN:                 # J12 : facteur de rafale, publié seulement s'il y a des rafales
+        message["rafales"] = facteur
     return message
 
 

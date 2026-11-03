@@ -120,8 +120,8 @@ partie propre au navire 813 octets au plus en route (essai_ferry_libre ; 0.15.1 
 4DDL : gîte et vitesse de roulis en plus ; 723 en 0.8.0) et 739 stoppé (essai_ferry_arret ; 729 en 0.15.0, 704 en
 0.13.1 ; 646 en 0.8.0, 648 avant la coque basse vitesse de J4, 649 en 0.6.0), sous les 850 octets par navire de
 PROTOCOLE_RESEAU.md § 12 ;
-en-tête et environnement, communs à tous les navires, 283 octets dans ces sessions au calme (J12a : visibilité et
-soleil compris ; 218 en 0.10.0 ; jusqu'à 280 environ
+en-tête et environnement, communs à tous les navires, 375 octets dans ces sessions au calme (J12 : Lune et facteur de
+rafale compris ; 283 en 0.21.0 ; J12a : visibilité et soleil compris ; 218 en 0.10.0 ; jusqu'à 280 environ
 avec vent et courant réglés, mesures de 0.4.0 ci-dessus). Les états complets d'un ferry seul (936 et 867 octets ici
 ; 913 et 845 dans les sessions de l'intégration) sont des maxima observés, pas des bornes : le décompte se fait par
 navire. Avec 280 octets d'en-tête et 850 par navire (plus la virgule qui les sépare), neuf navires de ce genre
@@ -180,6 +180,7 @@ from pytheas.commun.protocole import (
     INSTRUMENTS, INSTRUMENTS_FLUX, LANCEMENT_REFUSE, MONDE, VITESSE_ROUTE_MIN, angle_0_2pi, message_reglages,
 )
 from pytheas.commun.bibliotheque import positions_loch, positions_sondeur
+from pytheas.commun.lune import position_lune
 from pytheas.commun.soleil import position_soleil
 from pytheas.commun.types import ROULIS, Commandes, EnvironnementLocal, EtatNavire, ReglagesEnvironnement
 from pytheas.serveur.commandes import (
@@ -257,6 +258,9 @@ def message_etat(exercice: Exercice, instantane: Instantane, pause: bool, accele
         "environnement": message_reglages(instantane.environnement),
         "soleil": message_soleil(exercice, instantane.heure + decalage),
     }
+    lune = message_lune(exercice, instantane.heure + decalage)        # J12 : la Lune calculée par le serveur
+    if lune is not None:
+        message["lune"] = lune
     if numero_exercice:
         message["exercice"] = int(numero_exercice)
     if not declenche:                     # 0.16.0 : exercice lancé en pause, temps pas encore déclenché
@@ -276,6 +280,21 @@ def message_soleil(exercice: Exercice, heure: float) -> dict[str, float] | None:
     hauteur, azimut = position_soleil(date, float(exercice.zone.plan.lat0), float(exercice.zone.plan.lon0))
     azimut = round(azimut, DECIMALES_SOLEIL)
     return {"hauteur": round(hauteur, DECIMALES_SOLEIL), "azimut": 0.0 if azimut >= 2.0 * math.pi else azimut}
+
+
+def message_lune(exercice: Exercice, heure: float) -> dict[str, Any] | None:
+    """J12 (question 90) : hauteur et azimut vrais de la Lune (rad, DECIMALES_SOLEIL), fraction éclairée du disque
+    (DECIMALES_LUNE) et lune croissante, au centre de la zone, à l'heure d'éclairage (`pytheas.commun.lune`) ; None
+    comme `message_soleil`."""
+    debut = getattr(exercice, "debut", None)
+    if debut is None or not math.isfinite(heure):
+        return None
+    lune = position_lune(debut + timedelta(seconds=float(heure)), float(exercice.zone.plan.lat0),
+                         float(exercice.zone.plan.lon0))
+    azimut = round(float(lune["azimut"]), DECIMALES_SOLEIL)
+    return {"hauteur": round(float(lune["hauteur"]), DECIMALES_SOLEIL),
+            "azimut": 0.0 if azimut >= 2.0 * math.pi else azimut,
+            "fraction": round(float(lune["fraction"]), DECIMALES_LUNE), "croissante": bool(lune["croissante"])}
 
 
 # --- Un navire ---------------------------------------------------------------------------------------
@@ -307,7 +326,7 @@ def _navire_pnj(exercice: Exercice, navire: NavireExercice, nom: str, etat: Etat
         "gite": _fini(float(eta[ROULIS])), "p": _fini(float(nu[ROULIS])),
         **_mouvements_illustratifs(eta),
         "barre_ordonnee": 0.0, "barres": [], "regime_ordonne": 0.0, "regimes": [],
-        **_fond(fond, _sondes(exercice, navire, n, e, psi_g, fond)),
+        **_fond(fond, _sondes(exercice, navire, n, e, psi_g, fond, instantane.numero_pas)),
         **_fige(etat), **_feux(etat), **_marques(etat), **_route(etat),
         "alertes": _alertes(exercice, navire, n, e, psi_g) + ([ECHOUAGE] if fond is not None and fond["echouage"]
                                                               else []),
@@ -430,7 +449,7 @@ def _navire(exercice: Exercice, navire: NavireExercice, nom: str, etat: EtatNavi
         "regime_ordonne": _fini(regime_ordonne),
         "regimes": [_fini(regime) for regime in regimes],
         **supplements,
-        **_fond(fond, _sondes(exercice, navire, n, e, psi_g, fond)),
+        **_fond(fond, _sondes(exercice, navire, n, e, psi_g, fond, instantane.numero_pas)),
         **_fige(etat),
         **_feux(etat),
         **_marques(etat),
@@ -481,15 +500,21 @@ def _fond(fond: dict | None, sondes: list[float | None]) -> dict[str, Any]:
 
 
 def _sondes(exercice: Exercice, navire: NavireExercice, n: float, e: float, psi_g: float,
-            fond: dict | None) -> list[float | None]:
+            fond: dict | None, numero_pas: int | None = None) -> list[float | None]:
     """Distance de chaque transducteur du sondeur (avant, arrière) au fond, au centimètre (0.15.1, voir l'en-tête du
-    module) ; [] sans fond."""
+    module) ; [] sans fond. J12 : hauteurs d'eau du fournisseur d'environnement au pas (marée du moment, s'il en a
+    une), sinon celles de la zone."""
     if fond is None:
         return []
     enfoncement = float(navire.donnees["dimensions"]["d"]) + float(fond["squat"])
     abscisses = np.array(positions_sondeur(navire.donnees))
+    hauteurs_points = getattr(exercice.monde.environnement, "hauteurs_points", None)
     with np.errstate(invalid="ignore", over="ignore"):
-        hauteurs = exercice.zone.hauteurs_eau(n + abscisses * math.cos(psi_g), e + abscisses * math.sin(psi_g))
+        pn, pe = n + abscisses * math.cos(psi_g), e + abscisses * math.sin(psi_g)
+        if hauteurs_points is not None and numero_pas is not None and math.isfinite(psi_g):
+            hauteurs = hauteurs_points(int(numero_pas), pn, pe)
+        else:
+            hauteurs = exercice.zone.hauteurs_eau(pn, pe)
     return [_fini(round(float(h) - enfoncement, DECIMALES_FOND)) for h in hauteurs]
 
 
@@ -679,6 +704,9 @@ DECIMALES_MONDE = {"n": 2, "e": 2, "cap_grille": 5, "cap_vrai": 5, "u": 3, "v": 
                    "tangage": 5, "pilonnement": 2,
                    "vitesse_surface": 3}
 DECIMALES_MONDE_LISTES = 3
+# J12 : fraction éclairée de la Lune au millième ; marée publiée (m) au centimètre ; visibilité locale au mètre.
+DECIMALES_LUNE = 3
+DECIMALES_MAREE = 2
 
 
 def navires_publies(exercice: Exercice, instantane: Instantane) -> dict[str, dict[str, Any]]:
@@ -741,12 +769,16 @@ def message_monde(exercice: Exercice, instantane: Instantane, pause: bool, numer
         for cle in ("feux", "marques"):
             if cle in publie:
                 entree[cle] = publie[cle]
+        entree.update(champs_locaux_monde(exercice, instantane, publie))
         liste.append(entree)
     decalage = float((eclairage or {}).get("decalage", 0.0))
     message = {"type": MONDE, "pas": int(instantane.numero_pas), "heure": _fini(instantane.heure),
                "pause": bool(pause), "navires": liste,
                "environnement": message_reglages(instantane.environnement),
                "soleil": message_soleil(exercice, instantane.heure + decalage)}
+    lune = message_lune(exercice, instantane.heure + decalage)
+    if lune is not None:
+        message["lune"] = lune
     if numero_exercice:
         message["exercice"] = int(numero_exercice)
     if not declenche:
@@ -787,6 +819,9 @@ def message_instruments(exercice: Exercice, instantane: Instantane, nom: str, pa
     message = {"type": INSTRUMENTS_FLUX, "pas": int(instantane.numero_pas), "heure": _fini(instantane.heure),
                "pause": bool(pause), "navire": navire,
                "soleil": message_soleil(exercice, instantane.heure + decalage)}
+    lune = message_lune(exercice, instantane.heure + decalage)
+    if lune is not None:
+        message["lune"] = lune
     if numero_exercice:
         message["exercice"] = int(numero_exercice)
     if not declenche:
@@ -813,6 +848,15 @@ def verite_capteurs(exercice: Exercice, instantane: Instantane, nom: str,
     u_r, v_r = _vitesses_eau(env, etat, navire.modele)
     debut = getattr(exercice, "debut", None)
     reglages = instantane.environnement
+    vent_vitesse, vent_direction = float(reglages.vent_vitesse), float(reglages.vent_direction)
+    if hasattr(exercice.monde.environnement, "reglages_locaux"):
+        # J12 : vent vrai au navire (zones de l'instructeur et rafale comprises) : vent moyen plus rafale du repère de
+        # calcul (sens « vers où va l'air »), ramené au vrai par la convergence, direction d'où il vient.
+        w_n, w_e = (env.vent_vrai_10m + env.rafale).tolist()
+        vent_vitesse = math.hypot(w_n, w_e)
+        if vent_vitesse > 0.0 and publie.get("cap_vrai") is not None and publie.get("cap_grille") is not None:
+            gamma = float(publie["cap_vrai"]) - float(publie["cap_grille"])
+            vent_direction = angle_0_2pi(math.atan2(w_e, w_n) + gamma + math.pi)
     x_avant, x_arriere = positions_loch(navire.donnees)
     sondes = list(publie.get("sondes", ()))
     return {
@@ -822,11 +866,32 @@ def verite_capteurs(exercice: Exercice, instantane: Instantane, nom: str,
         "gite": float(publie.get("gite") or 0.0), "assiette": _fini(float(etat.eta[4])),
         "sondes": sondes if len(sondes) == 2 else [None, None],
         "tirants": tirants_eau(navire.donnees),
-        "vent_vitesse": float(reglages.vent_vitesse), "vent_direction": float(reglages.vent_direction),
+        "vent_vitesse": vent_vitesse, "vent_direction": vent_direction,
         "x_loch_avant": x_avant, "x_loch_arriere": x_arriere,
         "barres": list(publie["barres"]),
         "utc": None if debut is None else debut + timedelta(seconds=float(instantane.heure)),
     }
+
+
+def champs_locaux_monde(exercice: Exercice, instantane: Instantane, publie: Mapping[str, Any]) -> dict[str, Any]:
+    """J12 : champs du navire dans le flux « monde » : hauteur de la marée au navire au-dessus du ZH de référence de
+    la zone (« maree », m, DECIMALES_MAREE ; marée variable seulement : niveau de la mer de la vue 3D) et visibilité
+    locale (« visibilite », m, seulement quand une zone de l'instructeur la change : brume à la position de la
+    caméra)."""
+    fournisseur = exercice.monde.environnement
+    champs: dict[str, Any] = {}
+    n, e = publie.get("n"), publie.get("e")
+    if n is None or e is None:
+        return champs
+    if getattr(fournisseur, "maree_variable", False):
+        hauteur = np.ravel(fournisseur.surelevation(int(instantane.numero_pas), np.array([n]), np.array([e])))[0]
+        champs["maree"] = _arrondi(hauteur, DECIMALES_MAREE)
+    reglages = instantane.environnement
+    if reglages.zones and hasattr(fournisseur, "visibilite_locale"):
+        locale = fournisseur.visibilite_locale(reglages, float(n), float(e))
+        if round(locale) != round(float(reglages.visibilite)):
+            champs["visibilite"] = float(round(locale))
+    return champs
 
 
 def _vitesses_eau(env: EnvironnementLocal, etat: EtatNavire, modele: Any = None) -> tuple[float, float]:

@@ -233,6 +233,19 @@ def _efforts_masse_ajoutee(masses: MassesNavire, nu: np.ndarray, nu_r: np.ndarra
     return sortie
 
 
+def efforts_par_module(modele: ModeleNavire, etat: EtatNavire, cmd: Commandes,
+                       env: EnvironnementLocal) -> dict[str, tuple[float, ...]]:
+    """J12 (mode labo, poste instructeur) : efforts (X, Y, Z, K, M, N) de chaque module, dans l'ordre du registre, avec
+    le même contexte que `evaluer` (fonction pure, sans effet sur la simulation)."""
+    angles = angles_repere(modele, etat.eta)
+    R = matrice_rotation(*angles)
+    nu_c = np.zeros(6)
+    nu_c[0:3] = R.T @ env.courant_milieu
+    ctx: Contexte = {"nu_r": etat.nu - nu_c, "nu_c": nu_c,
+                     "actionneurs": dict(zip(modele.variables, etat.actionneurs.tolist()))}
+    return {module.nom: tuple(float(x) for x in module.efforts(etat, env, cmd, ctx)) for module in modele.modules}
+
+
 def evaluer(modele: ModeleNavire, etat: EtatNavire, cmd: Commandes, env: EnvironnementLocal
             ) -> tuple[np.ndarray, Contexte]:
     """Dérivée ẋ = (η̇, ν̇, ȧ) de l'état, et le contexte rempli par les modules."""

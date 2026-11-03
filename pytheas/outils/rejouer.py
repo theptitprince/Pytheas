@@ -71,7 +71,7 @@ from pathlib import Path
 from typing import Any, Iterable, Sequence
 
 import pytheas  # fixe OPENBLAS_NUM_THREADS avant l'import de numpy (§ 4.8)
-from pytheas.commun.protocole import ErreurProtocole, lire_code_alarme
+from pytheas.commun.protocole import ErreurProtocole, lire_code_alarme, lire_zones, zones_retenues
 from pytheas.serveur.pilote import LOI_0151
 from pytheas.serveur.physique.propulseurs_lateraux import ignorer_mode_requis
 from pytheas.serveur.journaux import (
@@ -93,7 +93,9 @@ GENRES_SANS_EFFET = ("declenchement",)
 GENRES_JOURNAL = ("ordres", "environnement", "liberation", "feux", *GENRES_CABINES, "marques", "pilote",
                   "deplacement", "acquittement", *GENRES_SANS_EFFET, "reglage", "eclairage",
                   # 0.18.0 : PNJ ajoutés ou retirés en direct, routes des PNJ (redéposés).
-                  "pnj", "route")
+                  "pnj", "route",
+                  # J12 (0.22.0) : zones d'environnement de l'instructeur (redéposées).
+                  "zones")
 CHAMPS_DEPLACEMENT = ("n", "e", "cap_grille", "vitesse")
 
 IDENTIQUE, ECART, ILLISIBLE, EXCEPTION_REPRODUITE = 0, 1, 2, 3
@@ -108,6 +110,9 @@ VERSION_J9A = (0, 16, 0)
 # 0.18.0 : navires non joués cinématiques (PNJ) ; une session antérieure se rejoue avec ses navires non joués physiques
 # (point d'autopropulsion, RK4), comme quand elle a été jouée.
 VERSION_PNJ_CINEMATIQUES = (0, 18, 0)
+# J12 (0.22.0) : environnement de la zone (marée prédite, courants de marée, zones, rafales, berges) ; une session
+# antérieure se rejoue avec l'environnement uniforme et la marée fixe, comme quand elle a été jouée.
+VERSION_ENVIRONNEMENT_J12 = (0, 22, 0)
 
 
 def version_avant(version: Any, reference: tuple[int, ...]) -> bool:
@@ -264,6 +269,8 @@ def _lire_journal(chemin: Path, avertissements: list[str]) -> list[dict[str, Any
                 corps = ("", entree["description"])
             elif entree["genre"] == "route":               # 0.18.0 : route d'un PNJ, redéposée
                 corps = (entree["navire"], entree["route"] if entree["route"] is not None else {})
+            elif entree["genre"] == "zones":               # J12 : zones d'environnement, redéposées
+                corps = ("", {"zones": zones_retenues(lire_zones({"type": "zones", "zones": entree["zones"]}))})
             else:
                 corps = ("", entree["reglages"])
             if not (isinstance(corps[0], str) and isinstance(corps[1], dict)):
@@ -420,6 +427,19 @@ class Resultat:
         return EXCEPTION_REPRODUITE if self.exception is not None else IDENTIQUE
 
 
+def _date_exercice(description: dict) -> Any:
+    """0.22.0 : date de début de l'exercice notée dans session.json (option --debut), sinon None (celle du scénario)."""
+    from pytheas.commun.soleil import lire_date
+
+    date = description.get("date_exercice")
+    if not isinstance(date, str):
+        return None
+    try:
+        return lire_date(date)
+    except ValueError:
+        return None
+
+
 def rejouer(session: Session, jusqu_au_pas: int | None = None, chaque_pas: bool = False,
             sortie_fine: Path | None = None) -> Resultat:
     """Rejoue la session (voir la docstring du module) ; ErreurRejeu si l'exercice ne peut pas être reconstruit."""
@@ -435,7 +455,9 @@ def rejouer(session: Session, jusqu_au_pas: int | None = None, chaque_pas: bool 
         zone = d["zone"]["chemin"]
     try:
         exercice = charger_exercice(session.copie_scenario, zone=zone,
-                                    pnj_physiques=version_avant(d.get("pytheas"), VERSION_PNJ_CINEMATIQUES))
+                                    pnj_physiques=version_avant(d.get("pytheas"), VERSION_PNJ_CINEMATIQUES),
+                                    environnement_j12=not version_avant(d.get("pytheas"), VERSION_ENVIRONNEMENT_J12),
+                                    debut=_date_exercice(d))
     except ValueError as erreur:            # ErreurBibliotheque
         raise ErreurRejeu(f"exercice impossible à reconstruire : {erreur}") from erreur
     monde = exercice.monde
@@ -540,6 +562,8 @@ def rejouer(session: Session, jusqu_au_pas: int | None = None, chaque_pas: bool 
                         exercice.navires.pop(nom, None)
                 elif entree["genre"] == "route":            # 0.18.0
                     monde.regler_route(entree["navire"], entree["route"])
+                elif entree["genre"] == "zones":            # J12
+                    monde.regler_zones(zones_retenues(lire_zones({"type": "zones", "zones": entree["zones"]})))
                 else:
                     monde.regler_environnement(ReglagesEnvironnement(**entree["reglages"]))
             try:

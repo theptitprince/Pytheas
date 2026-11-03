@@ -1,0 +1,48 @@
+{
+  "description": "J12 : courbe de marée d'un port (sept hauteurs au pas de 10 min, valeurs synthétiques), pleine et basse mer, coefficient",
+  "trame": "{\"type\":\"marees\",\"heure_debut\":-21600.0,\"pas\":600.0,\"ports\":[{\"nom\":\"Port A\",\"lat\":50.97,\"lon\":1.86,\"zh_ign69\":-3.459,\"hauteurs\":[180,240,320,410,500,590,660],\"extremes\":[{\"heure\":-21000.0,\"hauteur\":1.62,\"pleine\":false},{\"heure\":2400.0,\"hauteur\":6.95,\"pleine\":true}]}],\"coefficients\":[{\"heure\":2100.0,\"coefficient\":78.0}],\"port_coefficient\":\"Port C\",\"sources\":[\"source de démonstration — licence\"]}",
+  "lu": {
+    "coefficients": [
+      {
+        "coefficient": 78.0,
+        "heure": 2100.0
+      }
+    ],
+    "heure_debut": -21600.0,
+    "pas": 600.0,
+    "port_coefficient": "Port C",
+    "ports": [
+      {
+        "extremes": [
+          {
+            "hauteur": 1.62,
+            "heure": -21000.0,
+            "pleine": false
+          },
+          {
+            "hauteur": 6.95,
+            "heure": 2400.0,
+            "pleine": true
+          }
+        ],
+        "hauteurs": [
+          180.0,
+          240.0,
+          320.0,
+          410.0,
+          500.0,
+          590.0,
+          660.0
+        ],
+        "lat": 50.97,
+        "lon": 1.86,
+        "nom": "Port A",
+        "zh_ign69": -3.459
+      }
+    ],
+    "sources": [
+      "source de démonstration — licence"
+    ],
+    "type": "marees"
+  }
+}

@@ -16,6 +16,7 @@
       },
       "nuages": 0.4,
       "pluie": 0.0,
+      "rafales": 1.0,
       "vent": {
         "direction": 4.0,
         "vitesse": 3.0
@@ -24,6 +25,7 @@
     },
     "exercice": 0.0,
     "heure": 1800.0,
+    "lune": null,
     "navires": [],
     "partie": 0.0,
     "parties": 1.0,

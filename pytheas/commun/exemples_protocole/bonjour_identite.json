@@ -2,6 +2,7 @@
   "description": "0.16.0 : fenêtre vue_conning, PC « PONT-1 », deuxième fenêtre de ce PC",
   "trame": "{\"type\":\"bonjour\",\"protocole\":1,\"client\":\"phileas\",\"version\":\"0.16.0\",\"role\":\"cabine\",\"navire\":\"eflexer\",\"fenetre\":\"vue_conning\",\"poste\":\"PONT-1\",\"numero\":2}",
   "lu": {
+    "champs": false,
     "cle": null,
     "client": "phileas",
     "fenetre": "vue_conning",

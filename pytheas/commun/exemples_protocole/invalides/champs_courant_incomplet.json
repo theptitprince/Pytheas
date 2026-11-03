@@ -1,0 +1,5 @@
+{
+  "description": "J12 : champs dont le courant n'a pas deux nombres par case",
+  "trame": "{\"type\":\"champs\",\"pas\":1,\"heure\":0.02,\"grille\":{\"n_min\":0.0,\"e_min\":0.0,\"pas\":1000.0,\"lignes\":2,\"colonnes\":2},\"courant\":[1,2,3]}",
+  "motif": "8 nombres"
+}

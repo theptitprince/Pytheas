@@ -9,6 +9,7 @@
     "id": 17.0,
     "nuages": null,
     "pluie": null,
+    "rafales": null,
     "type": "environnement",
     "vent": {
       "direction": 4.71238898038,

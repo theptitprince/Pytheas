@@ -13,6 +13,7 @@
       "regime_tribord": 0.0
     },
     "pilote": null,
-    "type": "accuse"
+    "type": "accuse",
+    "zones": null
   }
 }

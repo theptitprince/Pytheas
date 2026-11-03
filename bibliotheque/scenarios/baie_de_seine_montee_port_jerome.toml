@@ -4,7 +4,7 @@
 [identite]
 nom = "Baie de Seine — navire de 100 m montant la Seine vers Port-Jérôme"
 format = 1
-description = "Ferry bi-hélice de 100 m (tirant d'eau 4,85 m : le navire de la bibliothèque le plus adapté à la Seine ; le KVLCC2 et l'E-Flexer calent trop pour un exemple) à 8 nœuds sur l'axe de la Seine en amont du pont de Tancarville, cap vers Port-Jérôme. Fonds de la Seine en amont de Tancarville : chenal à la cote publiée de −6,3 m CMH, faute de levé ouvert. Marée fixe au niveau moyen du Havre (la propagation de la marée dans la Seine viendra avec J12). Ne pas utiliser pour la navigation."
+description = "Ferry bi-hélice de 100 m (tirant d'eau 4,85 m : le navire de la bibliothèque le plus adapté à la Seine ; le KVLCC2 et l'E-Flexer calent trop pour un exemple) à 8 nœuds sur l'axe de la Seine en amont du pont de Tancarville, cap vers Port-Jérôme. Fonds de la Seine en amont de Tancarville : chenal à la cote publiée de −6,3 m CMH, faute de levé ouvert. Marée prédite à la date de l'exercice (J12, constantes harmoniques des marégraphes, courants de l'atlas du SHOM). Ne pas utiliser pour la navigation."
 
 [simulation]
 zone = "baie_de_seine"

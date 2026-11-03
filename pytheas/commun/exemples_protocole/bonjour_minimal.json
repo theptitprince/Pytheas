@@ -2,6 +2,7 @@
   "description": "bonjour réduit au seul champ obligatoire : client, version et role prennent leur défaut",
   "trame": "{\"type\":\"bonjour\",\"protocole\":1.0}",
   "lu": {
+    "champs": false,
     "cle": null,
     "client": "",
     "fenetre": "tout_en_un",

@@ -17,6 +17,58 @@ dans `phileas/project.godot`, dans les deux README et ici.
 
 ---
 
+## 0.22.0 — 03/11/2026 — J12 : environnement (marée, courants de marée, zones de l'instructeur, rafales, effet de berge)
+
+- **Marée prédite** à la date et à l'heure de l'exercice sur les trois zones réelles (`calais`, `pas_de_calais`,
+  `baie_de_seine`) : constantes harmoniques (43 ondes, ondes de petits fonds comprises) calculées par l'atelier sur une
+  année d'observations des marégraphes REFMAR du SHOM (Calais, Dunkerque, Boulogne, Le Havre, Balise A, Honfleur,
+  Fatouville, Ouistreham, Cherbourg, Brest) et du BODC (Douvres), validées sur une autre année ; hauteur par secteur
+  interpolée entre les ports ; **propagation dans la Seine** en amont de Fatouville (Tancarville, Saint-Léonard,
+  Aizier, Vatteville, Caudebec) par la méthode des concordances : retard et déformation de l'onde (montée courte,
+  descente longue). Les sondes de la carte restent au zéro hydrographique local, la physique, le sondeur et la hauteur
+  sous quille voient la vraie hauteur d'eau. Zone d'essai : marée fixe (nulle) par défaut, synthétique réglable
+  (`[maree] modele = "synthetique"`). Un scénario qui écrit `maree_m` garde sa marée fixe.
+- **Courants de marée** des atlas de courants 2D du SHOM (Licence Ouverte) : détroit et ports du Pas-de-Calais, baie
+  de Seine et estuaire jusqu'à 0,48° E, repérés sur la pleine ou la basse mer du port de référence et sur le
+  coefficient (marée de Brest) ; s'ajoutent au courant réglé. En amont de 0,48° E : aucun courant ouvert (nul).
+- **Zones de vent, de courant, de visibilité et de rafales dessinées par l'instructeur** sur sa carte (souhait du
+  26/10/2026), rangées dans le scénario (`[[environnement.zones]]`), réglables en préparation et en direct (rampe de
+  60 s), journalisées et rejouées au bit près ; bordure de raccord réglable.
+- **Rafales** : facteur de rafale réglable (rafale de 3 s sur vent moyen de 10 min ; 1,23 par défaut, mer ouverte),
+  spectres NPD (longitudinal) et Kaimal (latéral), tirées de la graine de chaque navire : reproductibles au bit près ;
+  l'anémomètre les mesure.
+- **Effet de berge** (succion et moment d'écart de l'avant, Norrbin 1974) d'après le profil des fonds de part et
+  d'autre du navire, marée comprise ; nul au bit près en eau libre.
+- **Eau de la Seine** saumâtre puis douce (salinités publiées, équation d'état UNESCO) et enfoncement qui en découle ;
+  **bassins à flot** de Dunkerque Est à leur niveau entretenu (5,30 m) ; **Lune calculée par le serveur** et publiée
+  aux postes.
+- **Poste instructeur** : champs façon Windy (courant, vent, marée ; flèches ou particules, valeur sous le curseur),
+  courbes de marée des ports (PM, BM, coefficient), grandeurs locales et efforts par module de chaque navire, édition
+  des zones, facteur de rafale ; vérité signalée, mentions de source, « ne pas utiliser pour la navigation ».
+- **Vue 3D** : niveau de la mer qui suit la marée (décor, quais et défenses à la bonne hauteur relative), brume locale
+  d'une zone, Lune du serveur.
+- **Atelier** : `python -m pytheas.outils.construire_zone --zone <zone> --parties maree` (constantes, atlas, rapport de
+  validation dans `paquet/maree/`).
+- **Protocole** (ajouts compatibles, protocole 1) : messages `zones` (instructeur), `champs` et `marees` (serveur,
+  demandés par `bonjour.champs`), `rafales`, `lune`, marée et visibilité locales dans `monde`.
+- Une session enregistrée avant la 0.22.0 se rejoue telle qu'elle a été jouée (environnement uniforme, marée fixe).
+- Scénarios d'exemple : `pas_de_calais_douvres_flot_ve` (arrivée à Douvres par le flot de vives-eaux),
+  `baie_de_seine_montee_flot` (montée de la Seine au flot), `pas_de_calais_brume_detroit` (zone de brume dans le
+  détroit).
+- **Corrections de 0.21.0** : fonds de la Seine en amont du pont de Tancarville (remarque d'ETDEL : bancs découvrants
+  faux au milieu du fleuve, chenal le long d'une berge, échouage en 40 s du scénario
+  `baie_de_seine_montee_port_jerome`) : lit reconstruit par l'atelier (`[[atelier.lits_fleuve]]`) : chenal de 120 m à
+  −6,3 m CMH sur l'axe du lit, talus de 1/20 et 3 m sous le ZH jusqu'aux berges (ESTIME, aucun levé ouvert) ; le contrôle
+  de position au départ et au déplacement en pause emploie la marée du moment ; `--debut` agit sur tout l'exercice
+  (marée, courants, soleil, Lune) et se rejoue ; capture de la carte de cabine : navire placé au départ du scénario (il
+  était écrit en dur sur la terre, dans le script de capture : pas de défaut du simulateur).
+- Ne pas utiliser pour la navigation.
+
+- **Tableau des feux NL95** retiré du pupitre de navigation de l'exemple `exemple_pupitre_appareils` : feux et marques
+  se règlent à l'onglet Feux du conning (choix d'ETDEL). Le rôle `nl95` reste disponible.
+- **Scènes MSFS réelles** : le morceau JSON des glTF compilés, complété par des octets nuls, est maintenant lu
+  (essayé sur les ponts de Normandie et de Tancarville, le château de Douvres et les landmarks du Havre, hors paquet).
+
 ## 0.21.0 — 03/11/2026 — J11c : zones Pas-de-Calais et baie de Seine, décor 3D réel
 
 - **Zone `pas_de_calais`** (demande d'ETDEL du 03/11/2026) : de 10 milles au Nord de Dunkerque à 10 milles au Sud du

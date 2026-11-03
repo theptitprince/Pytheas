@@ -26,7 +26,9 @@ Fichiers (UTF-8, fins de ligne LF) :
   propulseur_<nom> compris, 0.5.0, barre_<nom>, pas_<nom> et drapeau_<nom>, 0.6.0 : les ordres sans suffixe y sont
   déjà développés par pièce nommée, `commandes.familles_modele`) et réglages d'environnement
   `{"pas", "genre": "environnement", "reglages": {champ: valeur}}` (`Monde.journal_environnement`, champs de
-  `ReglagesEnvironnement`) ; J6a : libérations d'un navire figé `{"pas", "genre": "liberation", "navire"}`
+  `ReglagesEnvironnement`, J12 : facteur_rafale hors défaut, zones à part) ; J12 : zones d'environnement de
+  l'instructeur `{"pas", "genre": "zones", "zones": [zone du protocole, SI]}` (`Monde.journal_zones`, le jeu complet),
+  redéposées par le rejeu ; J6a : libérations d'un navire figé `{"pas", "genre": "liberation", "navire"}`
   (`Monde.journal_liberations`), redéposées par le rejeu ; J7 : ordres de feux de navigation
   `{"pas", "genre": "feux", "navire", "feux": {nom: 0 ou 1}}` (`Monde.journal_feux`), redéposés par le rejeu, et
   événements des cabines (`Monde.journal_cabines`, sans effet sur le monde, que le rejeu lit sans les redéposer) :
@@ -135,7 +137,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Iterable, Mapping, Sequence
 
-from pytheas.commun.types import NUAGES_DEFAUT, PLUIE_DEFAUT
+from pytheas.commun.protocole import message_zone_environnement
+from pytheas.commun.types import FACTEUR_RAFALE_NUL, NUAGES_DEFAUT, PLUIE_DEFAUT
 
 if TYPE_CHECKING:
     from pytheas.serveur.boucle import BouclePhysique
@@ -640,6 +643,9 @@ def decrire_session(exercice: Exercice, scenario: str | Path, zone: str | Path |
         "navires": navires,
         "navire_joue": exercice.navire_joue,
         "graine": exercice.graine,
+        # 0.22.0 : date et heure UTC du début de l'exercice (marée, courants), reprise par le rejeu (option --debut).
+        "date_exercice": exercice.debut.isoformat().replace("+00:00", "Z") if getattr(exercice, "debut", None)
+        else None,
         "dt": float(exercice.monde.dt),
         "periode_trace": PERIODE_TRACE,
         **dict(reglages),
@@ -665,6 +671,7 @@ class JournauxSession:
         # Thread physique :
         self._vus_ordres = 0
         self._vus_environnement = 0
+        self._vus_zones = 0                 # J12 : zones d'environnement de l'instructeur
         self._vus_liberations = 0
         self._vus_deplacements = 0
         self._vus_acquittements = 0
@@ -789,6 +796,16 @@ class JournauxSession:
                 self._vus_environnement = len(reglages)
         except Exception as panne:
             self._panne_releve("relevé des réglages d'environnement", panne)
+        try:            # J12 : zones d'environnement de l'instructeur (redéposées par le rejeu)
+            zones = getattr(monde, "journal_zones", ())
+            if len(zones) != self._vus_zones:
+                debut = self._vus_zones if len(zones) > self._vus_zones else len(zones)
+                for pas, jeu in zones[debut:]:
+                    self._ecrivain.ecrire(ORDRES, json_ligne({"pas": int(pas), "genre": "zones",
+                                                              "zones": [message_zone_environnement(z) for z in jeu]}))
+                self._vus_zones = len(zones)
+        except Exception as panne:
+            self._panne_releve("relevé des zones d'environnement", panne)
         try:            # J6a : libérations (journal des ordres) et événements de contact (anomalies)
             liberations = getattr(monde, "journal_liberations", ())
             if len(liberations) != self._vus_liberations:
@@ -920,7 +937,9 @@ class JournauxSession:
     def _ecrire_reglage(self, pas: int, reglage: Any) -> None:
         self.reglages += 1
         champs = asdict(reglage) if is_dataclass(reglage) else dict(reglage)
-        for cle, defaut in (("nuages", NUAGES_DEFAUT), ("pluie", PLUIE_DEFAUT)):    # 0.15.1 : hors défaut seulement
+        champs.pop("zones", None)            # J12 : zones de l'instructeur journalisées à part (genre « zones »)
+        for cle, defaut in (("nuages", NUAGES_DEFAUT), ("pluie", PLUIE_DEFAUT),     # 0.15.1 : hors défaut seulement
+                            ("facteur_rafale", FACTEUR_RAFALE_NUL)):               # J12
             if champs.get(cle) == defaut:
                 champs.pop(cle)
         self._ecrivain.ajouter(ORDRES, json_ligne({"pas": int(pas), "genre": "environnement",

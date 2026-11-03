@@ -70,10 +70,12 @@ from pytheas.commun.bibliotheque import (
 from pytheas.commun.protocole import (
     DECIMALES_METEO, INSTRUMENTS, LIVREE_HASARD, ErreurProtocole, lire_route,
     COURANT_MAX, EXERCICE_EN_COURS, EXERCICE_PREPARATION, VENT_MAX, VISIBILITE_MAX, VISIBILITE_MIN,
-    VITESSE_DEPLACEMENT_MAX, angle_0_2pi, message_reglages,
+    VITESSE_DEPLACEMENT_MAX, angle_0_2pi, message_reglages, message_zone_environnement, zones_retenues,
 )
 from pytheas.commun.soleil import lire_date
-from pytheas.commun.types import NUAGES_DEFAUT, PLUIE_DEFAUT, ReglagesEnvironnement
+from pytheas.commun.types import (
+    BORDURE_ZONE_DEFAUT, FACTEUR_RAFALE_NUL, NUAGES_DEFAUT, PLUIE_DEFAUT, ReglagesEnvironnement,
+)
 from pytheas.serveur.boucle import Statistiques
 from pytheas.serveur.monde import PAS_NOMINAL, Monde
 
@@ -162,13 +164,36 @@ def livrees_modele(chemin: Path) -> list[str]:
 
 # --- Préparation ↔ scénario --------------------------------------------------------------------------------
 def _environnement_scenario(section: Mapping[str, float]) -> dict[str, Any]:
-    """Section [environnement] lue par lire_scenario (nœuds, degrés) → réglages du protocole (SI, radians)."""
+    """Section [environnement] lue par lire_scenario (nœuds, degrés) → réglages du protocole (SI, radians) ; J12 :
+    facteur de rafale (défaut FACTEUR_RAFALE_DEFAUT)."""
+    from pytheas.serveur.environnement.rafales import FACTEUR_RAFALE_DEFAUT
+
     reglages = ReglagesEnvironnement(
         section["vent_noeuds"] * NOEUD, math.radians(section["vent_direction_deg"]),
         section["courant_noeuds"] * NOEUD, math.radians(section["courant_direction_deg"]),
         section.get("visibilite_milles", 10.0) * 1852.0, section.get("nuages", NUAGES_DEFAUT),
-        section.get("pluie", PLUIE_DEFAUT))
+        section.get("pluie", PLUIE_DEFAUT), float(section.get("rafales", FACTEUR_RAFALE_DEFAUT)))
     return message_reglages(reglages)
+
+
+def _zones_scenario(section: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """J12 : [[environnement.zones]] lues par lire_scenario → zones du protocole (SI)."""
+    from pytheas.serveur.scenario.exercice import zone_environnement
+
+    return [message_zone_environnement(zone_environnement(zone)) for zone in section.get("zones", [])]
+
+
+def zones_preparation(preparation: Mapping[str, Any]) -> tuple:
+    """J12 : zones d'environnement (ZoneEnvironnement) d'une préparation (forme du protocole)."""
+    return zones_retenues([{"nom": z["nom"], "points": z["points"], "vent": z.get("vent"), "courant": z.get("courant"),
+                            "visibilite": z.get("visibilite"), "rafales": z.get("rafales"),
+                            "bordure": z.get("bordure", BORDURE_ZONE_DEFAUT)}
+                           for z in preparation.get("zones", [])])
+
+
+def facteur_rafale_preparation(env: Mapping[str, Any]) -> float:
+    """J12 : facteur de rafale d'un environnement de préparation (forme du protocole ; absent : aucune rafale)."""
+    return float(env.get("rafales", FACTEUR_RAFALE_NUL))
 
 
 def _meteo_preparation(reglages: Mapping[str, Any]) -> dict[str, float]:
@@ -231,6 +256,7 @@ def preparation_depuis_scenario(scenario: str | Path) -> dict[str, Any]:
     return {"nom": nom, "titre": donnees["identite"]["nom"], "zone": simulation["zone"],
             "debut": str(simulation.get("debut", DEBUT_DEFAUT)),
             "environnement": _environnement_scenario(donnees["environnement"]), "navires": navires,
+            "zones": _zones_scenario(donnees["environnement"]),
             "_graine": int(simulation["graine"]), "_description": donnees["identite"].get("description", ""),
             # 0.19.0 (J11) : marée fixe du scénario (None : celle de la zone), gardée tant que la zone ne change pas.
             "_maree": donnees["environnement"].get("maree_m")}
@@ -238,9 +264,11 @@ def preparation_depuis_scenario(scenario: str | Path) -> dict[str, Any]:
 
 def preparation_vide(zone: str = ZONE_DEFAUT) -> dict[str, Any]:
     """Préparation de départ d'un serveur lancé sans scénario : zone d'essai, calme, aucun navire."""
+    from pytheas.serveur.environnement.rafales import FACTEUR_RAFALE_DEFAUT
+
     return {"nom": NOM_PREPARATION_DEFAUT, "titre": "Exercice en préparation", "zone": zone, "debut": DEBUT_DEFAUT,
-            "environnement": message_reglages(ReglagesEnvironnement()), "navires": [], "_graine": GRAINE_DEFAUT,
-            "_description": ""}
+            "environnement": message_reglages(ReglagesEnvironnement(facteur_rafale=FACTEUR_RAFALE_DEFAUT)),
+            "navires": [], "zones": [], "_graine": GRAINE_DEFAUT, "_description": ""}
 
 
 def preparation_publiee(preparation: Mapping[str, Any]) -> dict[str, Any]:
@@ -330,8 +358,11 @@ def lire_preparation(recue: Mapping[str, Any], precedente: Mapping[str, Any] | N
     reglages = recue["environnement"]
     return {"nom": recue["nom"], "titre": recue["titre"] or recue["nom"], "zone": zone_nom, "debut": recue["debut"],
             "environnement": {"vent": dict(reglages["vent"]), "courant": dict(reglages["courant"]),
-                              "visibilite": float(reglages["visibilite"]), **_meteo_preparation(reglages)},
-            "navires": navires, "_graine": (precedente or {}).get("_graine", GRAINE_DEFAUT),
+                              "visibilite": float(reglages["visibilite"]), **_meteo_preparation(reglages),
+                              **({} if float(reglages.get("rafales", FACTEUR_RAFALE_NUL)) == FACTEUR_RAFALE_NUL
+                                 else {"rafales": float(reglages["rafales"])})},
+            "navires": navires, "zones": [dict(z) for z in recue.get("zones", [])],
+            "_graine": (precedente or {}).get("_graine", GRAINE_DEFAUT),
             "_description": (precedente or {}).get("_description", ""),
             "_maree": (precedente or {}).get("_maree") if (precedente or {}).get("zone") == zone_nom else None}
 
@@ -398,6 +429,16 @@ def scenario_toml(preparation: Mapping[str, Any]) -> dict[str, Any]:
         identite["description"] = preparation["_description"]
     if preparation.get("_maree") is not None:               # 0.19.0 (J11) : marée fixe du scénario
         environnement["maree_m"] = float(preparation["_maree"])
+    # J12 : facteur de rafale (écrit s'il diffère du défaut), zones d'environnement de l'instructeur.
+    from pytheas.serveur.environnement.rafales import FACTEUR_RAFALE_DEFAUT
+    from pytheas.serveur.scenario.exercice import table_zone_environnement
+
+    facteur = facteur_rafale_preparation(env)
+    if facteur != FACTEUR_RAFALE_DEFAUT:
+        environnement["rafales"] = facteur
+    zones = [table_zone_environnement(zone) for zone in zones_preparation(preparation)]
+    if zones:
+        environnement["zones"] = zones
     return {"identite": identite,
             "simulation": {"zone": preparation["zone"], "graine": int(preparation.get("_graine", GRAINE_DEFAUT)),
                            "acceleration": 1.0, "pause": False, "debut": preparation["debut"]},
@@ -443,8 +484,14 @@ def exercice_vide(preparation: Mapping[str, Any]):
     env = preparation["environnement"]
     reglages = ReglagesEnvironnement(env["vent"]["vitesse"], env["vent"]["direction"], env["courant"]["vitesse"],
                                      env["courant"]["direction"], env["visibilite"],
-                                     env.get("nuages", NUAGES_DEFAUT), env.get("pluie", PLUIE_DEFAUT))
-    monde = Monde(dt=PAS_NOMINAL, environnement=fournisseur_environnement(zone), reglages_environnement=reglages)
+                                     env.get("nuages", NUAGES_DEFAUT), env.get("pluie", PLUIE_DEFAUT),
+                                     facteur_rafale_preparation(env))
+    debut = lire_date(preparation["debut"])
+    # J12 : environnement de la zone (marée, courants) pour les champs du poste instructeur, et zones préparées.
+    monde = Monde(dt=PAS_NOMINAL, environnement=fournisseur_environnement(zone, debut, int(preparation.get("_graine", 0)),
+                                                                          True),
+                  reglages_environnement=reglages)
+    monde.zones_environnement = zones_preparation(preparation)
     return Exercice(nom=preparation["nom"], titre=preparation["titre"], graine=int(preparation.get("_graine", 0)),
                     acceleration=1.0, pause=False, zone=zone, monde=monde, navires={}, navire_joue="",
                     debut=lire_date(preparation["debut"]))
@@ -520,7 +567,9 @@ class Salle:
         if not self.preparation["navires"]:
             return exercice_vide(self.preparation)
         if self.scenario_source is not None and not apercu:
-            return charger_exercice(self.scenario_source, zone=self.zone_option)
+            # 0.22.0 : date de la préparation (option --debut comprise) : marée, courants, soleil, Lune.
+            return charger_exercice(self.scenario_source, zone=self.zone_option,
+                                    debut=lire_date(self.preparation["debut"]))
         return charger_exercice(self.ecrire_preparation(), apercu=apercu)
 
     # --- Préparation ---------------------------------------------------------------------------------
@@ -674,8 +723,12 @@ class Salle:
         lat, lon = (float(valeur) for valeur in zone.plan.vers_wgs84(n, e))
         cap_grille = angle_0_2pi(cap - math.radians(float(zone.plan.convergence(lat, lon))))
         try:
+            # J12 : hauteurs d'eau à la marée du moment (pas en attente).
+            hauteurs_points = getattr(monde.environnement, "hauteurs_points", None)
             controler_position(zone, exercice.navires[nom].donnees["dimensions"], n, e, cap_grille,
-                               f"navire « {nom} »", "après le déplacement")
+                               f"navire « {nom} »", "après le déplacement",
+                               hauteurs_eau=None if hauteurs_points is None
+                               else (lambda pn, pe: hauteurs_points(monde.numero_pas, pn, pe)))
         except ErreurBibliotheque as panne:
             raise ErreurPreparation(str(panne)) from panne
         libere = "fige" in monde.etats[nom].discrets
@@ -904,7 +957,8 @@ def preparation_depuis_exercice(exercice: Any) -> dict[str, Any]:
     reglages = exercice.monde.reglages_environnement
     return {"nom": exercice.nom, "titre": exercice.titre, "zone": exercice.zone.nom,
             "debut": exercice.debut.isoformat().replace("+00:00", "Z"), "environnement": message_reglages(reglages),
-            "navires": navires, "_graine": exercice.graine, "_description": ""}
+            "navires": navires, "_graine": exercice.graine, "_description": "",
+            "zones": [message_zone_environnement(zone) for zone in exercice.monde.zones_environnement]}
 
 
 def fermer_session(session: Any, monde: Monde, boucle: Any, motif: str, code: int) -> None:

@@ -15,6 +15,7 @@
       },
       "nuages": 0.8,
       "pluie": 0.0,
+      "rafales": 1.0,
       "vent": {
         "direction": 4.71239,
         "vitesse": 10.29
@@ -23,6 +24,7 @@
     },
     "exercice": 2.0,
     "heure": 30.0,
+    "lune": null,
     "navires": [
       {
         "cap_grille": 0.01834,
@@ -30,6 +32,7 @@
         "e": -7499.98,
         "feux": 7.0,
         "gite": 0.00123,
+        "maree": null,
         "marques": "",
         "n": -5980.67,
         "nom": "eflexer",
@@ -47,6 +50,7 @@
         "tangage": 0.0,
         "u": 4.038,
         "v": -0.078,
+        "visibilite": null,
         "vitesse_surface": 4.038
       },
       {
@@ -55,6 +59,7 @@
         "e": 200.0,
         "feux": 0.0,
         "gite": 0.0,
+        "maree": null,
         "marques": "",
         "n": 100.0,
         "nom": "pnj",
@@ -68,6 +73,7 @@
         "tangage": 0.0,
         "u": 0.0,
         "v": 0.0,
+        "visibilite": null,
         "vitesse_surface": 0.0
       },
       {
@@ -76,6 +82,7 @@
         "e": -7499.98,
         "feux": 7.0,
         "gite": 0.01234,
+        "maree": null,
         "marques": "",
         "n": -5980.67,
         "nom": "pnj_1",
@@ -93,6 +100,7 @@
         "tangage": -0.00456,
         "u": 4.038,
         "v": -0.078,
+        "visibilite": null,
         "vitesse_surface": 4.038
       }
     ],

@@ -1,0 +1,5 @@
+{
+  "description": "J12 : facteur de rafale en chaîne",
+  "trame": "{\"type\":\"environnement\",\"rafales\":\"1.3\"}",
+  "motif": "nombre"
+}

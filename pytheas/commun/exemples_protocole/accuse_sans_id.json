@@ -11,6 +11,7 @@
       "barre": -0.5
     },
     "pilote": null,
-    "type": "accuse"
+    "type": "accuse",
+    "zones": null
   }
 }

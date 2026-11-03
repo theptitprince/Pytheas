@@ -1,0 +1,69 @@
+{
+  "description": "J12 : flux monde avec la marée au navire (au-dessus du ZH de référence), une visibilité locale de zone, le facteur de rafale et la Lune",
+  "trame": "{\"type\":\"monde\",\"pas\":1500,\"heure\":30.0,\"pause\":false,\"navires\":[{\"nom\":\"eflexer\",\"n\":-5980.67,\"e\":-7499.98,\"cap_grille\":0.01834,\"cap_vrai\":0.01713,\"u\":4.038,\"v\":-0.078,\"r\":0.001126,\"vitesse_surface\":4.21,\"regimes\":[2.0,2.0],\"maree\":5.14,\"visibilite\":1500.0}],\"environnement\":{\"vent\":{\"vitesse\":9.7,\"direction\":4.3633},\"courant\":{\"vitesse\":0.0,\"direction\":0.0},\"visibilite\":18520.0,\"rafales\":1.23},\"soleil\":{\"hauteur\":1.0,\"azimut\":3.0},\"lune\":{\"hauteur\":0.5428,\"azimut\":4.0838,\"fraction\":0.229,\"croissante\":false}}",
+  "lu": {
+    "declenche": true,
+    "eclairage": {
+      "changement": 0.0,
+      "decalage": 0.0,
+      "transition": 5.0
+    },
+    "environnement": {
+      "courant": {
+        "direction": 0.0,
+        "vitesse": 0.0
+      },
+      "nuages": 0.4,
+      "pluie": 0.0,
+      "rafales": 1.23,
+      "vent": {
+        "direction": 4.3633,
+        "vitesse": 9.7
+      },
+      "visibilite": 18520.0
+    },
+    "exercice": 0.0,
+    "heure": 30.0,
+    "lune": {
+      "azimut": 4.0838,
+      "croissante": false,
+      "fraction": 0.229,
+      "hauteur": 0.5428
+    },
+    "navires": [
+      {
+        "cap_grille": 0.01834,
+        "cap_vrai": 0.01713,
+        "e": -7499.98,
+        "feux": 0.0,
+        "gite": 0.0,
+        "maree": 5.14,
+        "marques": "",
+        "n": -5980.67,
+        "nom": "eflexer",
+        "p": 0.0,
+        "pas": [],
+        "pilonnement": 0.0,
+        "r": 0.001126,
+        "regimes": [
+          2.0,
+          2.0
+        ],
+        "tangage": 0.0,
+        "u": 4.038,
+        "v": -0.078,
+        "visibilite": 1500.0,
+        "vitesse_surface": 4.21
+      }
+    ],
+    "partie": 0.0,
+    "parties": 1.0,
+    "pas": 1500.0,
+    "pause": false,
+    "soleil": {
+      "azimut": 3.0,
+      "hauteur": 1.0
+    },
+    "type": "monde"
+  }
+}

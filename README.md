@@ -5,7 +5,7 @@
 
 **La physique d'abord : un navire qui répond comme le vrai, puis la passerelle autour.**
 
-![Version](https://img.shields.io/badge/version-0.21.0-2ea44f)
+![Version](https://img.shields.io/badge/version-0.22.0-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DDL-013243?logo=numpy&logoColor=white)
@@ -39,7 +39,7 @@ passerelle et transmettent les commandes, sur un ou plusieurs écrans, sur un ou
 
 Principe technique : **Python calcule, Godot affiche.** Tout passe par le réseau, même sur un seul PC.
 
-Version actuelle : 0.21.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
+Version actuelle : 0.22.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
 
 | Passerelle 3D de l'E-Flexer, force 3, ferry et pétrolier en vue | Force 7, ciel couvert et pluie |
 |---|---|
@@ -109,7 +109,8 @@ Première zone prévue : Calais. Navire de validation : KVLCC2. Premier navire j
 | **J11 Calais schématique** | Zone de Calais (ancien port et Calais Port 2015, chenal d'accès, Ridens, approches) construite par l'**atelier de zones** (`python -m pytheas.outils.construire_zone --zone calais`) depuis un extrait figé d'OpenStreetMap / OpenSeaMap (trait de côte, bassins, jetées, bâtiments du port, balisage et feux) et le MNT TANDEM du SHOM (fonds au zéro hydrographique par les RAM du SHOM) : physique (fonds, terres, ouvrages), cellule S-57 pour OpenCPN, carte des cabines et décor 3D simple tirés du même extrait ; marée à une hauteur fixe (zone ou scénario) ; **carte marine S-57 au poste instructeur** (lecteur S-57, rendu dans l'esprit S-52 jour, crépuscule et nuit, traits fins, sondes, balisage, feux et secteurs, canevas) ; deux scénarios d'exemple ; ne pas utiliser pour la navigation | **livré (0.19.0)**, à valider |
 | **J11b Instruments à l'image des appareils réels** | Appareils de passerelle redessinés d'après leur description publique (façade, touches, écran, menus simplifiés ; sans logo) : AIS Furuno FA-170 (traceur, listes des cibles et des cibles dangereuses, CPA et TCPA calculés par l'appareil sur les messages reçus, données de voyage), sondeur FE-700, afficheur à distance RD-50 (vent, cap, barre, giration, vitesse, fond), loch Doppler DS-80, GPS GP-170 (MOB, trace), pilote Sperry Marine NAVIPILOT 4000 (cap au bouton rotatif, préaffichage, virage au taux ou au rayon, TAKE OVER) et son sélecteur de barre, automate de signaux sonores à la manière de Zöllner (règles 34 et 35, automatique, SOS), tableau des feux à la manière du Glamox / Aqua Signal NL95 ; gradation jour, crépuscule, nuit ; alarmes de l'appareil ; chaque appareil est un onglet au choix à côté des instruments OpenBridge, plusieurs appareils côte à côte sur un écran (pupitre d'exemple) | **livré (0.20.0)**, à valider |
 | **J11c Zones Pas-de-Calais et baie de Seine** | Deux grandes zones réelles construites par l'atelier de zones en données ouvertes : **Pas-de-Calais** (de 10 milles au Nord de Dunkerque à 10 milles au Sud du cap Blanc-Nez, de Folkestone à la frontière belge : Dunkerque Est et Ouest, Gravelines, Calais, Douvres, Folkestone, DST du détroit) et **baie de Seine** (de 10 milles au Nord d'Antifer à Deauville : Antifer, Le Havre et Port 2000, Honfleur, Trouville-Deauville, l'estuaire et la Seine jusqu'en amont de Port-Jérôme) ; fonds de plusieurs MNT fusionnés par priorité (SHOM TANDEM, HOMONIM et Litto3D, EMODnet, IGN), sondes au zéro hydrographique de chaque port, chenal de la Seine à sa cote publiée ; plusieurs cellules S-57 (côtière, approches, ports) pour OpenCPN et le poste instructeur (niveaux de détail, SCAMIN) ; carte des cabines et **décor 3D réel en tuiles** (relief et falaises du RGE ALTI et du LiDAR de l'Environment Agency, orthophoto, bâtiments de la BD TOPO, ponts de Normandie et de Tancarville, phares et amers) chargées autour du navire, transmises par le réseau à la demande ; chaîne d'import des scènes de Microsoft Flight Simulator déposées par l'utilisateur ; scénarios d'exemple ; ne pas utiliser pour la navigation | **livré (0.21.0)**, à valider |
-| J12 et au-delà | Dans l'ordre : J12 environnement (marée, courants, rafales, effet de berge, affichage façon Windy) ; J13 houle, tangage et pilonnement ; J14 mouillage ; J15 amarrage ; J16 capteurs ; J17 rejeu complet ; J18 Calais réel et ECDIS ; J19 vue 3D de Calais ; J20 radar ; J21 trafic ; J22 station instructeur complète ; J23 bibliothèques ; J24 évaluation ; J25 joysticks | à venir |
+| **J12 Environnement** | **Marée prédite** à la date de l'exercice (constantes harmoniques des marégraphes REFMAR et BODC, interpolées entre les ports ; propagation dans la Seine jusqu'à Caudebec, retard et déformation de l'onde), **courants de marée** des atlas du SHOM, **zones de vent, de courant, de visibilité et de rafales dessinées par l'instructeur** (en préparation et en direct), **rafales** (facteur réglable), **effet de berge**, eau de la Seine saumâtre puis douce, bassins à flot de Dunkerque Est, Lune du serveur ; poste instructeur : champs façon Windy, courbes de marée, efforts par module ; vue 3D : niveau de la mer qui suit la marée, brume locale ; atelier : `construire_zone --parties maree` ; ne pas utiliser pour la navigation | **livré (0.22.0)**, à valider |
+| J13 et au-delà | Dans l'ordre : J13 houle, tangage et pilonnement ; J14 mouillage ; J15 amarrage ; J16 capteurs ; J17 rejeu complet ; J18 Calais réel et ECDIS ; J19 vue 3D de Calais ; J20 radar ; J21 trafic ; J22 station instructeur complète ; J23 bibliothèques ; J24 évaluation ; J25 joysticks | à venir |
 
 Chaque jalon livre une version utilisable et testée ; la physique est validée par des essais chiffrés
 avant toute évolution de l'affichage.
@@ -274,6 +275,17 @@ et `python -m pytheas.outils.construire_zone --zone <zone> --parties decor`. Sc�
 `pas_de_calais_calais_douvres`, `pas_de_calais_arrivee_douvres`, `pas_de_calais_approche_dunkerque`,
 `baie_de_seine_approche_antifer`, `baie_de_seine_approche_le_havre`, `baie_de_seine_montee_port_jerome`,
 `baie_de_seine_quai_port_jerome`.
+
+**Marée et courants** (0.22.0) — observations des marégraphes REFMAR du SHOM et du BODC (Douvres), atlas de courants
+de marée 2D du SHOM, téléchargés une fois dans `donnees/telechargements/` (`shom_refmar`, `bodc_douvres`,
+`shom_atlas_courants_2d` ; sans compte), puis `python -m pytheas.outils.construire_zone --zone
+<zone> --parties maree` (quelques secondes ; constantes harmoniques, atlas et rapport de validation dans
+`paquet/maree/`). La marée suit alors la date de l'exercice (`[simulation] debut`, ou `--debut`) ; un scénario qui écrit
+`[environnement] maree_m` garde une marée fixe. Nouveaux réglages d'un scénario : `[environnement] rafales` (facteur
+de rafale, 1,23 par défaut ; 1 : aucune rafale) et des zones `[[environnement.zones]]` (nom, `points` en [lat, lon],
+`vent_noeuds`/`vent_direction_deg`, `courant_noeuds`/`courant_direction_deg`, `visibilite_milles`, `rafales`,
+`bordure_m`), que le poste instructeur dessine aussi sur sa carte. Scénarios d'exemple `pas_de_calais_douvres_flot_ve`,
+`baie_de_seine_montee_flot`, `pas_de_calais_brume_detroit`.
 **Carte marine S-57 au poste instructeur** : en fond de la carte, sous les navires et les routes ; en haut à droite :
 carte S-57 ou carte simple, palette jour, crépuscule ou nuit, profondeur de sécurité. Toute ENC ouverte posée dans
 `donnees/cartes/` est convertie par l'atelier (`--parties carte`) et affichée avec la nôtre.
@@ -591,6 +603,14 @@ Consortium, DTM, CC-BY 4.0 ; IGN — RGE ALTI, BD ORTHO, BD TOPO, Licence Ouvert
 Composite DTM/DSM, Open Government Licence v3.0 ; EOX — Sentinel-2 cloudless 2024, CC BY-NC-SA 4.0 ; National
 Oceanography Centre (NTSLF) — zéro des cartes de Douvres. Cotes publiées citées dans zone.toml (Artelia pour le GPMH,
 2017 ; SHOM, Grande commission nautique de Rouen, 2011 ; GIP Seine-Aval, 2010). **Ne pas utiliser pour la
+navigation.**
+
+**Marée et courants** (0.22.0) : REFMAR, https://dx.doi.org/10.17183/REFMAR (RONIM et marégraphes partenaires),
+Licence Ouverte 2.0 ; Shom, 2026, Atlas de courants de marée 2D, https://dx.doi.org/10.17183/ATLASCOURANTS2D_NETCDF,
+Licence Ouverte 2.0 ; contains public sector information licensed under the
+Open Government Licence v3.0 : UK National Tide Gauge Network, BODC ; HAROPA PORT, marégraphes de la Seine (Hub'Eau
+Hydrométrie, données ouvertes) ; GIP Seine-Aval (salinités, marée dans l'estuaire) ; Grand Port Maritime de Dunkerque
+(niveau des bassins). **Prédictions de marée et de courant calculées par Pytheas : ne pas utiliser pour la
 navigation.**
 
 La zone d'essai (`bibliotheque/zones/essai/`) est entièrement fictive, produite par

@@ -218,10 +218,21 @@ class Zone:
     maree: float = 0.0
     verticale: dict = field(default_factory=dict, repr=False)
     paquet: dict | None = field(default=None, repr=False)
+    # J12 (0.22.0) : section [maree] de zone.toml (modèle de la marée, ports, atlas) ; marée fixe imposée par le
+    # scénario (`avec_maree`) ; masse volumique de l'eau par points ([[eau.masses_volumiques]]).
+    maree_modele: dict = field(default_factory=dict, repr=False)
+    maree_forcee: bool = False
+    masses_volumiques: tuple = field(default=(), repr=False)
 
     def avec_maree(self, hauteur: float) -> Zone:
-        """J11 : la même zone avec une autre hauteur de marée fixe (scénario : [environnement] maree_m)."""
-        return dataclasses.replace(self, maree=float(hauteur))
+        """J11 : la même zone avec une autre hauteur de marée fixe (scénario : [environnement] maree_m) ; J12 : marée
+        fixe imposée (la marée prédite de la zone n'est pas employée)."""
+        return dataclasses.replace(self, maree=float(hauteur), maree_forcee=True)
+
+    @property
+    def maree_variable(self) -> bool:
+        """J12 : vrai si la marée de l'exercice suit le modèle de la zone (synthétique ou harmonique)."""
+        return not self.maree_forcee and self.maree_modele.get("modele", "fixe") != "fixe"
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "ouvrages", tuple(self.ouvrages))
@@ -486,6 +497,8 @@ def _charger(chemin: Path) -> Zone:
         magnetisme=dict(donnees.get("magnetisme", {})),
         maree=float(donnees["maree"]["hauteur_m"]),
         verticale=dict(donnees.get("verticale", {})),
+        maree_modele=dict(donnees["maree"]),
+        masses_volumiques=tuple(dict(p) for p in eau.get("masses_volumiques", [])),
         paquet=_paquet(chemin, "paquet" in donnees),
     )
     try:
