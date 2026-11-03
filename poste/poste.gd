@@ -271,6 +271,8 @@ var _pilote_essai_envoye := false
 var _couverture: ColorRect = null     # rôles à venir : fond uni sur la carte (créé au besoin)
 var _badge_ecdis: Label = null        # 0.15.1 : « ECDIS provisoire » (créé au besoin)
 var _badge_pause: Label                # 0.15.1 : « PAUSE » dans le bandeau
+## 0.18.0 : identifiant de l'article « Modèles 3D téléchargés » du menu « Réglages ».
+const ID_MODELES_TIERS := 110
 ## 0.15.1 : bouton « Réglages » du bandeau et son menu (niveau de rendu de la vue 3D).
 var _bouton_reglages: MenuButton
 ## 0.15.1, essais : faux : une relance choisie dans « Réglages » est seulement notée (derniere_relance), sans nouveau
@@ -2187,7 +2189,9 @@ func _creer_reglages() -> void:
 	menu.name = "MenuReglages"
 	menu.id_pressed.connect(func(id: int) -> void:
 		if id >= 0 and id < Rendu.NIVEAUX.size():
-			choisir_rendu(Rendu.NIVEAUX[id]))
+			choisir_rendu(Rendu.NIVEAUX[id])
+		elif id == ID_MODELES_TIERS:
+			choisir_modeles_tiers(not Rendu.modeles_tiers_permis()))
 	_bouton_reglages.about_to_popup.connect(_rafraichir_reglages)
 	_rafraichir_reglages()
 
@@ -2200,6 +2204,9 @@ func _rafraichir_reglages() -> void:
 	for i in Rendu.NIVEAUX.size():
 		menu.add_radio_check_item(str(Rendu.LIBELLES[Rendu.NIVEAUX[i]]), i)
 		menu.set_item_checked(menu.get_item_index(i), Rendu.NIVEAUX[i] == Rendu.niveau)
+	# 0.18.0 : modèles 3D téléchargés (modeles_tiers/, chaîne d'import), nos modèles générés en secours.
+	menu.add_check_item("Modèles 3D téléchargés", ID_MODELES_TIERS)
+	menu.set_item_checked(menu.get_item_index(ID_MODELES_TIERS), Rendu.modeles_tiers_permis())
 	menu.add_separator()
 	var moteur := RenderingServer.get_current_rendering_method()
 	menu.add_item("Moteur en cours : " + Rendu.texte_moteur(
@@ -2210,6 +2217,16 @@ func _rafraichir_reglages() -> void:
 	if not ReglagesLocaux.ecriture_permise():
 		menu.add_item("Choix non gardé (--sans-reglages)", 102)
 		menu.set_item_disabled(menu.get_item_index(102), true)
+
+
+## 0.18.0 : modèles 3D téléchargés permis ou non (réglage gardé, sauf --sans-reglages) ; les navires de la vue 3D
+## sont reconstruits aussitôt.
+func choisir_modeles_tiers(oui: bool) -> void:
+	Rendu.regler_modeles_tiers(oui, ReglagesLocaux.ecriture_permise())
+	if _passerelle != null and _client != null and _client.navires != null:
+		_passerelle.afficher_navires(_client.navires, _client.navire_conduit)
+	_rafraichir_reglages()
+	_notifier("Modèles 3D téléchargés : %s" % ("oui" if oui else "non (modèles générés)"))
 
 
 ## Ouvre le menu « Réglages » (--reglages-essai).

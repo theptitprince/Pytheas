@@ -7,7 +7,7 @@
 #
 # Lecture, en deux niveaux :
 #   1. lire_message(trame) : la trame est validée selon le § 4 de la spécification (JSON strict en UTF-8, taille,
-#      type parmi les quatorze, champs obligatoires, types et contraintes, champs inconnus ignorés) puis rendue sous
+#      type parmi ceux du protocole, champs obligatoires, types et contraintes, champs inconnus ignorés) puis rendue sous
 #      sa forme canonique (champs documentés seulement, facultatifs absents à leur défaut, nombres en flottants,
 #      zéro négatif ramené à +0.0, null conservé), la même que lire_message de Python : le jeu de trames d'exemple
 #      pytheas/commun/exemples_protocole/ le vérifie (phileas/tests/test_exemples_protocole.gd).
@@ -69,6 +69,11 @@
 # (preparation.navires[].instruments) ; source du cap du pilote (pilote.source, etat_pilote.pilote.source) ; messages
 # commande, afficheur et ais de la cabine ; flux UDP monde (vues : lire_monde) et instruments (navire de la cabine,
 # sans mesure : lire_instruments ; les mesures arrivent en NMEA, reseau/nmea.gd, assemblées par le client).
+# 0.17.0 (J9b, ajouts compatibles) : écrans de cabine (ecran, affectation) et configurateur (configurateur, cabines).
+# 0.18.0 (J10, ajouts compatibles) : PNJ et routes : messages pnj (ajouter, retirer) et route de l'instructeur ;
+# preparation.navires[].livree et .route ; salle.routes ; salle.bibliotheque.navires[].livrees ; navires[].livree et
+# apparence.livrees ; etat.navires[].route ({point, phase}) ; découpage des datagrammes etat et monde (partie,
+# parties), réassemblés par le client (reseau/client_pytheas.gd).
 # Un type de message inconnu reçu par le client est ignoré (ajout compatible d'un serveur plus récent).
 # Unités : SI, radians, tr/s ; positions (n, e) du plan de calcul en m, WGS84 en degrés.
 class_name Protocole
@@ -216,9 +221,28 @@ const ACTIONS_CONFIGURATEUR: Array[String] = ["disposer", "basculer", "identifie
 const APPLICATIONS_ECRAN: Array[String] = ["vue", "instruments", ""]
 const PLACES_MAX := 16
 const BAS_ECRAN_DEFAUT := 0.75
+## 0.18.0 (décision 3 d'ETDEL) : pose d'un écran de cabine : debout (défaut, seule pose des configurations antérieures)
+## ou à plat sur le pupitre (tablette, écran tactile couché ; jamais un écran de vue : refus du serveur).
+const POSE_DEBOUT := "debout"
+const POSE_PLAT := "plat"
+const POSES_ECRAN: Array[String] = [POSE_DEBOUT, POSE_PLAT]
+## 0.18.0 (J10) : PNJ (navires sans cabine) ajoutés ou retirés par l'instructeur (message pnj) et leur route (message
+## route) ; route d'un PNJ : 1 à ROUTE_POINTS_MAX points tournants, fin parmi FINS_ROUTE, attente au point de 0 à
+## ROUTE_ATTENTE_MAX s ; phase publiée (etat.navires[].route.phase) parmi PHASES_ROUTE ; livrée tirée par le serveur.
+const PNJ := "pnj"
+const ROUTE := "route"
+const ROUTE_POINTS_MAX := 50
+const FINS_ROUTE: Array[String] = ["stopper", "boucler", "disparaitre", "mouiller"]
+const FIN_ROUTE_DEFAUT := "stopper"
+const ROUTE_ATTENTE_MAX := 86400.0
+const PHASES_ROUTE: Array[String] = ["depart", "route", "attente", "fin"]
+const ACTION_AJOUTER := "ajouter"
+const ACTION_RETIRER := "retirer"
+const ACTIONS_PNJ: Array[String] = [ACTION_AJOUTER, ACTION_RETIRER]
+const LIVREE_HASARD := "hasard"
 const TYPES_CLIENT_TCP: Array[String] = [BONJOUR, ORDRES, SIMULATION, ENVIRONNEMENT, AU_REVOIR, CABINE, PREPARATION,
 		EXERCICE, LIBERER, SCENARIO, ARRET_SERVEUR, FEUX, SIGNAL, VUE, MARQUES, PILOTE, DEPLACER, ACQUITTER,
-		COMMANDE, AFFICHEUR, AIS, ECLAIRAGE, ECRAN, CONFIGURATEUR]
+		COMMANDE, AFFICHEUR, AIS, ECLAIRAGE, ECRAN, CONFIGURATEUR, PNJ, ROUTE]
 const TYPES_SERVEUR_TCP: Array[String] = [BIENVENUE, REFUS, ZONE, NAVIRES, SALLE, ACCUSE, ERREUR, FIN, SON, VUE,
 		ETAT_PILOTE, ETAT_ACQUITTEMENTS, AFFECTATION, CABINES]
 const TYPES_UDP: Array[String] = [ABONNEMENT, ETAT, MONDE, INSTRUMENTS_FLUX]
@@ -607,6 +631,9 @@ class DescriptionNavire:
 	## (0.15.1) tirants d'eau avant et arrière mesurés par les capteurs du navire (m) ; vide : non publiés (le poste
 	## prend alors `d` aux deux, tirant_eau_mesure).
 	var tirants := PackedFloat64Array()
+	## (0.18.0) livrée nommée appliquée à ce navire (table apparence.livrees[livree]), résolue par le serveur (jamais
+	## LIVREE_HASARD) ; "" : livrée par défaut du modèle ([apparence]).
+	var livree := ""
 
 	## (0.15.1) Tirant d'eau mesuré à l'avant (0) ou à l'arrière (1), m ; `d` s'il n'est pas publié.
 	func tirant_eau_mesure(indice: int) -> float:
@@ -707,6 +734,9 @@ class EtatNavire:
 	var v_arriere := NAN           # NAN : non publiée (serveur 0.3.0)
 	var gite := 0.0                # rad, > 0 sur tribord (J3, navire en 4DDL ; 0 sinon)
 	var p := 0.0                   # rad/s, vitesse de roulis (J3)
+	## 0.18.0 : tangage (rad, > 0 l'avant se lève) et pilonnement (m, > 0 vers le haut) illustratifs d'un PNJ (0 sinon).
+	var tangage := 0.0
+	var pilonnement := 0.0
 	var barre_ordonnee := 0.0      # rad
 	var barres := PackedFloat64Array()     # rad, barre réelle de chaque safran
 	var regime_ordonne := 0.0      # tr/s (moyenne des régimes ordonnés de plusieurs hélices)
@@ -763,6 +793,9 @@ class EtatNavire:
 	var ais_statut := 0
 	var commande := ""
 	var aux_commandes := false
+	## 0.18.0 (J10, vérité : poste instructeur et tout-en-un) : route d'un PNJ, {"point": int (indice du point visé),
+	## "phase": String (PHASES_ROUTE)} ; {} : navire sans route.
+	var route := {}
 
 	## Vrai si le navire est figé (contact qui l'a arrêté, en attente de sa libération par l'instructeur).
 	func fige() -> bool:
@@ -860,6 +893,11 @@ class Etat:
 	var eclairage_decalage := 0.0
 	var eclairage_transition := TRANSITION_ECLAIRAGE_DEFAUT
 	var eclairage_changement := 0
+	## 0.18.0 : partie de ce datagramme (0 à parties − 1) et nombre de parties de l'état (un état trop grand part en
+	## plusieurs datagrammes de même pas, chacun avec une partie des navires) ; le client publie l'état réassemblé
+	## (partie 0, parties 1).
+	var partie := 0
+	var parties := 1
 
 	## État du navire `nom`, null s'il n'est pas publié.
 	func navire(nom: String) -> EtatNavire:
@@ -958,6 +996,10 @@ class NavirePrepare:
 	var vitesse := 0.0
 	## 0.16.0 : instruments en service sur le navire (INSTRUMENTS par défaut), réglés au chargement.
 	var instruments := PackedStringArray(INSTRUMENTS)
+	## 0.18.0 (J10) : livrée demandée ("" : par défaut du modèle ; nom d'une livrée du modèle ; LIVREE_HASARD : tirée par
+	## le serveur) ; route d'un navire sans cabine (forme canonique, nombres en float ; {} : sans route).
+	var livree := ""
+	var route := {}
 
 
 ## J6a : préparation de l'exercice (situation de départ) telle que la tient le serveur.
@@ -990,7 +1032,7 @@ class Salle:
 	var preparation := Preparation.new()
 	var cabines: Array[CabineSalle] = []
 	var zones: Array[Dictionary] = []          # {"nom", "titre"}
-	var modeles: Array[Dictionary] = []        # {"modele", "titre"}
+	var modeles: Array[Dictionary] = []        # {"modele", "titre", "livrees" (0.18.0, PackedStringArray)}
 	var scenarios: Array[Dictionary] = []      # {"nom", "titre"}
 	## 0.16.0 : temps déclenché (faux en préparation et après un lancement, jusqu'au déclenchement) ; heure
 	## d'éclairage changée ({"heure", "decalage", "transition"}, {} : heure de l'exercice) ; fenêtres de cabine
@@ -998,6 +1040,9 @@ class Salle:
 	var declenche := false
 	var eclairage := {}
 	var fenetres: Array[Dictionary] = []
+	## 0.18.0 (J10) : routes en vigueur pendant l'exercice en cours (nom du navire → route canonique) ; {} en préparation
+	## (les routes sont alors dans preparation.navires[].route).
+	var routes := {}
 
 	func en_cours() -> bool:
 		return etat == EXERCICE_EN_COURS
@@ -1546,6 +1591,22 @@ static func deplacer(id: int, navire: String, n: float, e: float, cap: float, vi
 	return {"type": DEPLACER, "id": id, "navire": navire, "n": n, "e": e, "cap": cap, "vitesse": vitesse}
 
 
+## 0.18.0 (J10), instructeur : ajouter un PNJ (`navire_ou_nom` : dictionnaire {nom, modele, titre, n, e, cap,
+## vitesse, livree, route}, envoyé tel quel) ou en retirer un (`navire_ou_nom` : son nom).
+static func pnj(id: int, action: String, navire_ou_nom: Variant) -> Dictionary:
+	var message := {"type": PNJ, "id": id, "action": action}
+	if action == ACTION_AJOUTER:
+		message["navire"] = navire_ou_nom
+	else:
+		message["nom"] = str(navire_ou_nom)
+	return message
+
+
+## 0.18.0 (J10), instructeur : route d'un PNJ (forme canonique), ou null : sans route.
+static func route(id: int, navire: String, route_ou_null: Variant) -> Dictionary:
+	return {"type": ROUTE, "id": id, "navire": navire, "route": route_ou_null}
+
+
 ## J6a, instructeur : charger un scénario de la bibliothèque, ou y enregistrer la préparation (ACTIONS_SCENARIO).
 static func scenario(id: int, action: String, nom: String, titre := "", remplacer := false) -> Dictionary:
 	return {"type": SCENARIO, "id": id, "action": action, "nom": nom, "titre": titre, "remplacer": remplacer}
@@ -1736,6 +1797,14 @@ static func forme_canonique(m: Dictionary, l: Lecteur) -> Dictionary:
 			resultat = _canonique_configurateur(m, l)
 		CABINES:
 			resultat = _canonique_cabines(m, l)
+		PNJ:
+			resultat = _canonique_pnj(m, l)
+		ROUTE:
+			var id_route: Variant = l.entier_ou_null_facultatif(m, "id")
+			var navire_route := _texte_non_vide(m, "navire", l)
+			if l.valide() and not m.has("route"):
+				l.echouer("route", "champ absent")
+			resultat = {"type": ROUTE, "id": id_route, "navire": navire_route, "route": _route_ou_null(m, "route", "", l)}
 		SON:
 			resultat = {"type": SON, "navire": _texte_non_vide(m, "navire", l), "action": l.texte(m, "action"),
 					"motif": _positifs_facultatifs(m, "motif", l), "n": l.nombre(m, "n"), "e": l.nombre(m, "e"),
@@ -1780,7 +1849,7 @@ static func _vue_ecran_ou_null(o: Dictionary, cle: String, chemin: String, l: Le
 	return _canonique_vue_ecran(l.objet(o, cle, chemin), chemin + cle + ".", l)
 
 
-## Place d'une cabine (configurateur).
+## Place d'une cabine (configurateur) ; 0.18.0 : pose parmi POSES_ECRAN (défaut POSE_DEBOUT).
 static func _canonique_place(o: Dictionary, ch: String, l: Lecteur) -> Dictionary:
 	var c := {"nom": l.texte_facultatif(o, "nom", "", ch), "ident": l.texte_facultatif(o, "ident", "", ch),
 			"roles": l.texte_facultatif(o, "roles", "", ch), "x": l.nombre(o, "x", ch), "y": l.nombre(o, "y", ch),
@@ -1788,6 +1857,9 @@ static func _canonique_place(o: Dictionary, ch: String, l: Lecteur) -> Dictionar
 	for cle: String in ["largeur", "hauteur"]:
 		c[cle] = l.nombre_positif(o, cle, ch)
 	c["bas"] = _nombre_facultatif(o, "bas", BAS_ECRAN_DEFAUT, ch, l)
+	c["pose"] = l.texte_facultatif(o, "pose", POSE_DEBOUT, ch)
+	if l.valide() and not POSES_ECRAN.has(c["pose"]):
+		l.echouer(ch + "pose", "pose parmi %s attendue" % ", ".join(POSES_ECRAN))
 	c["vue"] = _vue_ecran_ou_null(o, "vue", ch, l)
 	return c
 
@@ -2072,6 +2144,11 @@ static func _canonique_preparation(p: Dictionary, chemin: String, serveur: bool,
 		nv["vitesse"] = l.nombre(o, "vitesse", ch)
 		# 0.16.0 : instruments en service (tableau de chaînes, défaut INSTRUMENTS).
 		nv["instruments"] = l.textes(o, "instruments", ch) if o.has("instruments") else _instruments_defaut()
+		# 0.18.0 : livrée (chaîne, défaut "") ; route (objet ou null, défaut null), seulement sans cabine.
+		nv["livree"] = l.texte_facultatif(o, "livree", "", ch)
+		nv["route"] = _route_ou_null(o, "route", ch, l)
+		if l.valide() and nv["route"] != null and not str(nv["cabine"]).is_empty():
+			l.echouer(ch + "route", "route seulement pour un navire sans cabine")
 		if not l.valide():
 			return {}
 		navires.append(nv)
@@ -2095,7 +2172,9 @@ static func _canonique_salle(m: Dictionary, l: Lecteur) -> Dictionary:
 		bibliotheque["navires"] = _objets_facultatifs(b, "navires", "bibliotheque.", l,
 				func(o: Dictionary, ch: String) -> Dictionary:
 					var modele := l.texte(o, "modele", ch)
-					return {"modele": modele, "titre": l.texte_facultatif(o, "titre", modele, ch)})
+					# 0.18.0 : livrées nommées du modèle (tableau de chaînes, défaut []).
+					return {"modele": modele, "titre": l.texte_facultatif(o, "titre", modele, ch),
+							"livrees": l.textes(o, "livrees", ch) if o.has("livrees") else []})
 		bibliotheque["scenarios"] = _objets_facultatifs(b, "scenarios", "bibliotheque.", l,
 				func(o: Dictionary, ch: String) -> Dictionary:
 					var nom := l.texte(o, "nom", ch)
@@ -2116,6 +2195,99 @@ static func _canonique_salle(m: Dictionary, l: Lecteur) -> Dictionary:
 			f["numero"] = float(l.entier(o, "numero", ch)) if o.has("numero") else 1.0
 			f["commande"] = l.booleen(o, "commande", ch) if o.has("commande") else false
 			return f)
+	# 0.18.0 : routes en vigueur (objet nom du navire → route, défaut {}).
+	var routes := {}
+	if l.valide() and m.has("routes"):
+		var o_routes := l.objet(m, "routes")
+		for nom: Variant in o_routes:
+			if not l.valide():
+				break
+			routes[nom] = _canonique_route(l.objet(o_routes, str(nom), "routes."), "routes.%s." % nom, l)
+	c["routes"] = routes
+	return c
+
+
+## 0.18.0 (J10) : route d'un PNJ (`r`, objet ; `chemin` : préfixe des défauts, « route. ») sous sa forme canonique :
+## {"points": [{"n", "e", "vitesse" (≥ 0 ou null), "attente" (0 à ROUTE_ATTENTE_MAX, défaut 0), "rayon" (> 0 ou null),
+## "barre" (> 0 ou null ; pas avec rayon)}, …] (1 à ROUTE_POINTS_MAX), "vitesse" (≥ 0), "depart" (≥ 0 ou null, défaut
+## null), "fin" (FINS_ROUTE, défaut FIN_ROUTE_DEFAUT)}.
+static func _canonique_route(r: Dictionary, chemin: String, l: Lecteur) -> Dictionary:
+	var points := []
+	var elements := l.tableau(r, "points", chemin)
+	if l.valide() and (elements.is_empty() or elements.size() > ROUTE_POINTS_MAX):
+		l.echouer(chemin + "points", "de 1 à %d points attendus" % ROUTE_POINTS_MAX)
+	for i in elements.size():
+		if not l.valide():
+			return {}
+		var ch := "%spoints[%d]." % [chemin, i]
+		var o := l.element_objet(elements, i, chemin + "points")
+		var p := {"n": l.nombre(o, "n", ch), "e": l.nombre(o, "e", ch)}
+		p["vitesse"] = _non_negatif_ou_null(o, "vitesse", ch, l)
+		p["attente"] = _non_negatif_facultatif(o, "attente", 0.0, ch, l)
+		if l.valide() and float(p["attente"]) > ROUTE_ATTENTE_MAX:
+			l.echouer(ch + "attente", "nombre de 0 à %s attendu" % ROUTE_ATTENTE_MAX)
+		for cle: String in ["rayon", "barre"]:
+			p[cle] = l.nombre_ou_null_facultatif(o, cle, ch)
+			if l.valide() and p[cle] != null and float(p[cle]) <= 0.0:
+				l.echouer(ch + cle, "nombre > 0, ou null, attendu")
+		if l.valide() and p["rayon"] != null and p["barre"] != null:
+			l.echouer(ch + "barre", "rayon ou barre, pas les deux")
+		points.append(p)
+	var c := {"points": points}
+	c["vitesse"] = l.nombre(r, "vitesse", chemin)
+	if l.valide() and float(c["vitesse"]) < 0.0:
+		l.echouer(chemin + "vitesse", "nombre ≥ 0 attendu")
+	c["depart"] = _non_negatif_ou_null(r, "depart", chemin, l)
+	c["fin"] = l.texte_facultatif(r, "fin", FIN_ROUTE_DEFAUT, chemin)
+	if l.valide() and not FINS_ROUTE.has(c["fin"]):
+		l.echouer(chemin + "fin", "fin de route parmi %s attendue" % ", ".join(FINS_ROUTE))
+	return c if l.valide() else {}
+
+
+## 0.18.0 : route ou null, facultative (défaut null) ; `chemin` : préfixe du champ.
+static func _route_ou_null(o: Dictionary, cle: String, chemin: String, l: Lecteur) -> Variant:
+	if not l.valide() or o.get(cle) == null:
+		return null
+	return _canonique_route(l.objet(o, cle, chemin), chemin + cle + ".", l)
+
+
+## 0.18.0 : nombre ≥ 0 ou null, facultatif (défaut null).
+static func _non_negatif_ou_null(o: Dictionary, cle: String, chemin: String, l: Lecteur) -> Variant:
+	var valeur: Variant = l.nombre_ou_null_facultatif(o, cle, chemin)
+	if l.valide() and valeur != null and float(valeur) < 0.0:
+		l.echouer(chemin + cle, "nombre ≥ 0, ou null, attendu")
+	return valeur
+
+
+## 0.18.0 : navire d'un message pnj « ajouter » : nom (non vide), modele, titre (défaut modele), n, e, cap (vrai, rad),
+## vitesse (m/s, ≥ 0), livree (défaut ""), route (défaut null).
+static func _canonique_navire_pnj(o: Dictionary, chemin: String, l: Lecteur) -> Dictionary:
+	var nv := {"nom": _texte_non_vide(o, "nom", l, chemin)}
+	var modele := _texte_non_vide(o, "modele", l, chemin)
+	nv["modele"] = modele
+	nv["titre"] = l.texte_facultatif(o, "titre", modele, chemin)
+	for cle: String in ["n", "e", "cap", "vitesse"]:
+		nv[cle] = l.nombre(o, cle, chemin)
+	if l.valide() and float(nv["vitesse"]) < 0.0:
+		l.echouer(chemin + "vitesse", "nombre ≥ 0 attendu")
+	nv["livree"] = l.texte_facultatif(o, "livree", "", chemin)
+	nv["route"] = _route_ou_null(o, "route", chemin, l)
+	return nv
+
+
+## 0.18.0 : message pnj de l'instructeur : « ajouter » (navire) ou « retirer » (nom).
+static func _canonique_pnj(m: Dictionary, l: Lecteur) -> Dictionary:
+	var c := {"type": PNJ, "id": l.entier_ou_null_facultatif(m, "id"), "action": l.texte(m, "action"), "navire": null,
+			"nom": null}
+	if not l.valide():
+		return c
+	match str(c["action"]):
+		ACTION_AJOUTER:
+			c["navire"] = _canonique_navire_pnj(l.objet(m, "navire"), "navire.", l)
+		ACTION_RETIRER:
+			c["nom"] = _texte_non_vide(m, "nom", l)
+		_:
+			l.echouer("action", "action parmi %s attendue" % ", ".join(ACTIONS_PNJ))
 	return c
 
 
@@ -2506,10 +2678,13 @@ static func _canonique_navires(m: Dictionary, l: Lecteur) -> Dictionary:
 			var s := l.objet(o, "sifflet", chemin)
 			nv["sifflet"] = {"frequence": l.nombre_positif(s, "frequence", chemin + "sifflet."),
 					"portee": l.nombre_positif(s, "portee", chemin + "sifflet.")}
-		# J8 : apparence du modèle 3D, table de chaînes et de nombres (défaut {}).
+		# J8 : apparence du modèle 3D, table de chaînes et de nombres (défaut {}) ; 0.18.0 : avec l'objet imbriqué
+		# « livrees » (nom → table de chaînes et de nombres).
 		nv["apparence"] = {}
 		if l.valide() and o.has("apparence"):
-			nv["apparence"] = _table_chaines_nombres(l.objet(o, "apparence", chemin), chemin + "apparence.", l)
+			nv["apparence"] = _apparence(l.objet(o, "apparence", chemin), chemin + "apparence.", l)
+		# 0.18.0 : livrée appliquée (chaîne, défaut "").
+		nv["livree"] = l.texte_facultatif(o, "livree", "", chemin)
 		if not l.valide():
 			return {}
 		liste.append(nv)
@@ -2574,7 +2749,8 @@ static func _canonique_etat(m: Dictionary, l: Lecteur) -> Dictionary:
 		nv["v_avant"] = l.nombre_ou_null_facultatif(o, "v_avant", chemin)
 		nv["v_arriere"] = l.nombre_ou_null_facultatif(o, "v_arriere", chemin)
 		# J3 : gîte et vitesse de roulis, facultatives (défaut 0 : navire en 3DDL ou serveur antérieur).
-		for cle: String in ["gite", "p"]:
+		# 0.18.0 : tangage et pilonnement illustratifs d'un PNJ (défaut 0).
+		for cle: String in ["gite", "p", "tangage", "pilonnement"]:
 			nv[cle] = l.nombre_ou_null(o, cle, chemin) if o.has(cle) else 0.0
 		_canonique_commandes(o, chemin, nv, l)
 		# J5 : petits fonds (défaut null : eau profonde, serveur antérieur).
@@ -2584,6 +2760,8 @@ static func _canonique_etat(m: Dictionary, l: Lecteur) -> Dictionary:
 		nv["sondes"] = l.nombres_ou_null(o, "sondes", chemin) if o.has("sondes") else []
 		# J6a : propulseurs latéraux en service (entier ou null, défaut null).
 		nv["en_service"] = l.entier_ou_null_facultatif(o, "en_service", chemin)
+		# 0.18.0 : route d'un PNJ (objet {point, phase}, défaut null : sans route).
+		nv["route"] = _etat_route(o, chemin, l)
 		if not l.valide():
 			return {}
 		navires.append(nv)
@@ -2595,7 +2773,31 @@ static func _canonique_etat(m: Dictionary, l: Lecteur) -> Dictionary:
 	# 0.16.0 : temps déclenché (défaut vrai) ; heure d'éclairage (décalage, transition, changement).
 	c["declenche"] = l.booleen(m, "declenche") if m.has("declenche") else true
 	c["eclairage"] = _eclairage_flux(m, l)
+	_parties(m, c, l)
 	return c
+
+
+## 0.18.0 : route publiée d'un navire de l'état ({"point": entier, "phase": PHASES_ROUTE}), facultative (null).
+static func _etat_route(o: Dictionary, chemin: String, l: Lecteur) -> Variant:
+	if not l.valide() or o.get("route") == null:
+		return null
+	var r := l.objet(o, "route", chemin)
+	var ch := chemin + "route."
+	var c := {"point": float(l.entier(r, "point", ch)), "phase": l.texte(r, "phase", ch)}
+	if l.valide() and not PHASES_ROUTE.has(c["phase"]):
+		l.echouer(ch + "phase", "phase parmi %s attendue" % ", ".join(PHASES_ROUTE))
+	return c
+
+
+## 0.18.0 : découpage d'un datagramme etat ou monde : partie (entier, défaut 0) et parties (entier ≥ 1, défaut 1),
+## partie < parties ; rangés dans `c`.
+static func _parties(m: Dictionary, c: Dictionary, l: Lecteur) -> void:
+	c["partie"] = _entier_facultatif(m, "partie", 0.0, "", l)
+	c["parties"] = _entier_facultatif(m, "parties", 1.0, "", l)
+	if l.valide() and float(c["parties"]) < 1.0:
+		l.echouer("parties", "entier ≥ 1 attendu")
+	if l.valide() and float(c["partie"]) >= float(c["parties"]):
+		l.echouer("partie", "entier de 0 à parties − 1 attendu")
 
 
 ## Champs de l'état des commandes d'un navire (CHAMPS_ETAT_COMMANDES de protocole.py : barres, régimes, pas, leviers,
@@ -2700,7 +2902,7 @@ static func _canonique_monde(m: Dictionary, l: Lecteur) -> Dictionary:
 		var nv := {"nom": l.texte(o, "nom", chemin)}
 		for cle: String in ["n", "e", "cap_grille", "cap_vrai", "u", "v", "r"]:
 			nv[cle] = l.nombre_ou_null(o, cle, chemin)
-		for cle: String in ["gite", "p", "vitesse_surface"]:
+		for cle: String in ["gite", "p", "tangage", "pilonnement", "vitesse_surface"]:
 			nv[cle] = l.nombre_ou_null(o, cle, chemin) if o.has(cle) else 0.0
 		for cle: String in ["regimes", "pas"]:
 			nv[cle] = l.nombres_ou_null(o, cle, chemin) if o.has(cle) else []
@@ -2713,6 +2915,7 @@ static func _canonique_monde(m: Dictionary, l: Lecteur) -> Dictionary:
 	c["environnement"] = _environnement_facultatif(m, l)
 	c["soleil"] = _soleil_facultatif(m, l)
 	c["eclairage"] = _eclairage_flux(m, l)
+	_parties(m, c, l)
 	return c
 
 
@@ -2760,6 +2963,27 @@ static func _table_chaines_nombres(valeurs: Dictionary, chemin: String, l: Lecte
 			l.echouer(chemin + str(nom), "chaîne ou nombre fini attendu")
 			return {}
 	return resultat
+
+
+## 0.18.0 : apparence d'un navire (navires[].apparence) : table de chaînes et de nombres, et l'objet imbriqué
+## « livrees » (nom de la livrée → table de chaînes et de nombres, tables [apparence.livrees.<nom>] de navire.toml).
+static func _apparence(valeurs: Dictionary, chemin: String, l: Lecteur) -> Dictionary:
+	var simples := valeurs.duplicate()
+	simples.erase("livrees")
+	var resultat := _table_chaines_nombres(simples, chemin, l)
+	if l.valide() and valeurs.has("livrees"):
+		var livrees := l.objet(valeurs, "livrees", chemin)
+		var lues := {}
+		for nom: Variant in livrees:
+			if not l.valide():
+				break
+			var ch := "%slivrees.%s" % [chemin, nom]
+			if typeof(livrees[nom]) != TYPE_DICTIONARY:
+				l.echouer(ch, "objet attendu")
+				break
+			lues[nom] = _table_chaines_nombres(livrees[nom], ch + ".", l)
+		resultat["livrees"] = lues
+	return resultat if l.valide() else {}
 
 
 static func _table_nombres(valeurs: Dictionary, chemin: String, l: Lecteur) -> Dictionary:
@@ -2990,7 +3214,8 @@ static func lire_navires(m: Dictionary, l: Lecteur) -> Navires:
 				feu.set(cle, float(f[cle]))
 			nv.feux.append(feu)
 		nv.puissance_max = NAN if o["puissance_max"] == null else float(o["puissance_max"])
-		nv.apparence = (o["apparence"] as Dictionary).duplicate()
+		nv.apparence = (o["apparence"] as Dictionary).duplicate(true)
+		nv.livree = o["livree"]
 		if o["sifflet"] != null:
 			nv.sifflet_frequence = o["sifflet"]["frequence"]
 			nv.sifflet_portee = o["sifflet"]["portee"]
@@ -3031,6 +3256,8 @@ static func lire_etat(m: Dictionary, l: Lecteur) -> Etat:
 		en.v_arriere = NAN if o["v_arriere"] == null else float(o["v_arriere"])
 		en.gite = _fini(o, "gite", chemin, l)
 		en.p = _fini(o, "p", chemin, l)
+		en.tangage = _fini(o, "tangage", chemin, l)
+		en.pilonnement = _fini(o, "pilonnement", chemin, l)
 		_lire_commandes(o, chemin, en, l)
 		en.sonde = NAN if o["sonde"] == null else float(o["sonde"])
 		en.hsq = NAN if o["hsq"] == null else float(o["hsq"])
@@ -3038,6 +3265,8 @@ static func lire_etat(m: Dictionary, l: Lecteur) -> Etat:
 		for sonde: Variant in o["sondes"]:
 			en.sondes.append(NAN if sonde == null else float(sonde))
 		en.en_service = -1 if o["en_service"] == null else int(o["en_service"])
+		if o["route"] != null:
+			en.route = {"point": int(o["route"]["point"]), "phase": str(o["route"]["phase"])}
 		if not l.valide():
 			return etat
 		etat.navires.append(en)
@@ -3062,7 +3291,8 @@ static func lire_monde(m: Dictionary, l: Lecteur) -> Etat:
 		var chemin := "navires[%d]." % i
 		var en := EtatNavire.new()
 		en.nom = o["nom"]
-		for cle: String in ["n", "e", "cap_grille", "cap_vrai", "u", "v", "r", "gite", "p", "vitesse_surface"]:
+		for cle: String in ["n", "e", "cap_grille", "cap_vrai", "u", "v", "r", "gite", "p", "tangage", "pilonnement",
+				"vitesse_surface"]:
 			en.set(cle, _fini(o, cle, chemin, l))
 		en.regimes = _finis(o, "regimes", chemin, l)
 		en.pas = _finis(o, "pas", chemin, l)
@@ -3110,6 +3340,8 @@ static func lire_instruments(m: Dictionary, l: Lecteur) -> Etat:
 ## En-tête commun des flux (etat, monde, instruments) : pas, exercice, heure, pause, soleil, temps déclenché.
 static func _lire_entete_flux(c: Dictionary, etat: Etat) -> void:
 	etat.pas = int(c["pas"])
+	etat.partie = int(c.get("partie", 0.0))
+	etat.parties = int(c.get("parties", 1.0))
 	etat.exercice = int(c["exercice"])
 	etat.heure = c["heure"]
 	etat.pause = c["pause"]
@@ -3271,6 +3503,8 @@ static func lire_salle(m: Dictionary, l: Lecteur) -> Salle:
 		np.cap = o["cap"]
 		np.vitesse = o["vitesse"]
 		np.instruments = PackedStringArray(o["instruments"])
+		np.livree = o["livree"]
+		np.route = {} if o["route"] == null else (o["route"] as Dictionary).duplicate(true)
 		salle.preparation.navires.append(np)
 	for o: Dictionary in c["cabines"]:
 		var cs := CabineSalle.new()
@@ -3279,7 +3513,10 @@ static func lire_salle(m: Dictionary, l: Lecteur) -> Salle:
 		cs.fenetres = int(o["fenetres"])
 		salle.cabines.append(cs)
 	salle.zones.assign(c["bibliotheque"]["zones"])
-	salle.modeles.assign(c["bibliotheque"]["navires"])
+	for o: Dictionary in c["bibliotheque"]["navires"]:
+		var modele := o.duplicate()
+		modele["livrees"] = PackedStringArray(o["livrees"])
+		salle.modeles.append(modele)
 	salle.scenarios.assign(c["bibliotheque"]["scenarios"])
 	# 0.16.0 : temps déclenché, heure d'éclairage ({} : heure de l'exercice), fenêtres connectées (numero en entier).
 	salle.declenche = c["declenche"]
@@ -3288,6 +3525,7 @@ static func lire_salle(m: Dictionary, l: Lecteur) -> Salle:
 		var fenetre_salle := o.duplicate()
 		fenetre_salle["numero"] = int(o["numero"])
 		salle.fenetres.append(fenetre_salle)
+	salle.routes = (c["routes"] as Dictionary).duplicate(true)
 	return salle
 
 

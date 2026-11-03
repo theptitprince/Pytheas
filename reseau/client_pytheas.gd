@@ -39,6 +39,9 @@
 #     depuis plus de AGE_MAX_MESURE s ; aux_commandes = (commande == bienvenue.fenetre_id) ;
 #   - datagrammes NMEA 0183 au format IEC 61162-450 (en-tête « UdPbC\0 », jamais du JSON) → mesures_nmea
 #     (reseau/nmea.gd, une par session ; côtés des safrans tirés de la description du navire conduit).
+# 0.18.0 : un état etat ou monde trop grand pour un datagramme arrive en plusieurs parties (partie, parties) de même
+# (exercice, pas), réunies ici (_recevoir_partie) ; etat_recu ne publie l'état qu'une fois toutes ses parties reçues.
+# PNJ et routes du poste instructeur : envoyer_pnj, envoyer_route.
 # Ordre des états (exercice, pas) tenu par flux : un état monde et un état instruments d'un même pas sont acceptés tous
 # deux ; dernier_exercice et dernier_pas sont ceux du dernier état accepté, tous flux confondus.
 #
@@ -154,6 +157,9 @@ var dernier_exercice := -1             # 0.15.2 : numéro d'exercice du dernier 
 ## lus (au moins une phrase acceptée) et écartés (aucune phrase acceptée : sommes fausses, phrases inconnues).
 var etats_recus_par_flux := {Protocole.ETAT: 0, Protocole.MONDE: 0, Protocole.INSTRUMENTS_FLUX: 0}
 var etats_ecartes_par_flux := {Protocole.ETAT: 0, Protocole.MONDE: 0, Protocole.INSTRUMENTS_FLUX: 0}
+## 0.18.0 : états publiés après réassemblage de plusieurs datagrammes ; réassemblages abandonnés (parties perdues).
+var etats_reassembles := 0
+var parties_abandonnees := 0
 var datagrammes_nmea_lus := 0
 var datagrammes_nmea_ecartes := 0
 ## 0.16.0 : mesures reçues en NMEA dans cette session (dernières valeurs de chaque instrument, heure de réception,
@@ -184,6 +190,7 @@ var _dernier_defaut := ""              # dernier message écarté journalisé
 var _defauts_tus := 0                  # répétitions de ce message depuis, non journalisées
 var _prochain_journal_defaut_ms := 0
 var _derniers_par_flux := {}           # 0.16.0 : flux → [exercice, pas] du dernier état accepté de ce flux
+var _parties_en_cours := {}            # 0.18.0 : flux → {exercice, pas, parties, recues : partie → Etat}
 
 
 # --- Interface ---------------------------------------------------------------------------------
@@ -383,6 +390,25 @@ func deplacer(navire: String, n: float, e: float, cap: float, vitesse := 0.0) ->
 	return _envoyer_avec_id(Protocole.deplacer(_prochain_id, navire, n, e, cap, vitesse))
 
 
+## 0.18.0 (J10), instructeur : ajoute un PNJ (`action` « ajouter », `navire` : Dictionary {nom, modele, titre, n, e,
+## cap, vitesse, livree, route}) ou en retire un (« retirer », `navire` : son nom, String) ; rend l'id, ou −1.
+func envoyer_pnj(action: String, navire: Variant) -> int:
+	if not session_etablie() or not Protocole.ACTIONS_PNJ.has(action):
+		return -1
+	if action == Protocole.ACTION_AJOUTER and typeof(navire) != TYPE_DICTIONARY:
+		return -1
+	if action == Protocole.ACTION_RETIRER and (typeof(navire) != TYPE_STRING or str(navire).is_empty()):
+		return -1
+	return _envoyer_avec_id(Protocole.pnj(_prochain_id, action, navire))
+
+
+## 0.18.0 (J10), instructeur : route d'un PNJ (Dictionary, forme canonique) ou null (sans route) ; rend l'id, ou −1.
+func envoyer_route(navire: String, route: Variant) -> int:
+	if not session_etablie() or navire.is_empty() or (route != null and typeof(route) != TYPE_DICTIONARY):
+		return -1
+	return _envoyer_avec_id(Protocole.route(_prochain_id, navire, route))
+
+
 ## J6a, instructeur : charge un scénario de la bibliothèque, ou y enregistre la préparation ; rend l'id, ou −1.
 func commander_scenario(action: String, nom: String, titre := "", remplacer := false) -> int:
 	if not session_etablie() or nom.is_empty() or not Protocole.ACTIONS_SCENARIO.has(action):
@@ -480,9 +506,9 @@ func recevoir_datagramme(octets: PackedByteArray) -> void:
 		return
 	match message["type"]:
 		Protocole.ETAT:
-			_recevoir_flux(Protocole.lire_etat(message, lecteur), lecteur, "état")
+			_recevoir_partie(Protocole.lire_etat(message, lecteur), lecteur, "état")
 		Protocole.MONDE:
-			_recevoir_flux(Protocole.lire_monde(message, lecteur), lecteur, "monde")
+			_recevoir_partie(Protocole.lire_monde(message, lecteur), lecteur, "monde")
 		Protocole.INSTRUMENTS_FLUX:
 			_recevoir_flux(Protocole.lire_instruments(message, lecteur), lecteur, "instruments")
 		_:
@@ -504,6 +530,58 @@ func _recevoir_nmea(octets: PackedByteArray) -> void:
 		datagrammes_nmea_lus += 1
 	else:
 		datagrammes_nmea_ecartes += 1
+
+
+## 0.18.0 : datagramme etat ou monde lu, peut-être une partie d'un état découpé (Etat.parties > 1) : réuni aux autres
+## parties du même (exercice, pas) et publié (_recevoir_flux) en un seul Etat, navires dans l'ordre des parties, quand
+## toutes sont là. Une partie d'un pas plus ancien que le dernier état publié du flux, ou que l'état en cours de
+## réassemblage, est écartée (déréglée) ; les parties reçues d'un pas dépassé par une partie d'un pas plus récent, ou
+## d'un même pas renvoyé avant d'être complet (pause), sont abandonnées (parties_abandonnees). Un datagramme sans
+## découpage (parties 1) passe directement, comme avant.
+func _recevoir_partie(etat: Protocole.Etat, lecteur: Protocole.Lecteur, nature: String) -> void:
+	if not lecteur.valide() or etat.parties <= 1:
+		var attente: Dictionary = _parties_en_cours.get(etat.flux, {}) if lecteur.valide() else {}
+		if not attente.is_empty() and etat_connexion == ETABLIE \
+				and not _plus_ancien(etat.exercice, etat.pas, int(attente["exercice"]), int(attente["pas"])):
+			_parties_en_cours.erase(etat.flux)   # état entier d'un pas au moins aussi récent : parties abandonnées
+			parties_abandonnees += 1
+		_recevoir_flux(etat, lecteur, nature)
+		return
+	if etat_connexion != ETABLIE:
+		return   # partie arrivée avant la fin de la présentation : l'état suivant suffira
+	var flux := etat.flux
+	var dernier: Array = _derniers_par_flux.get(flux, [-1, -1])
+	var en_cours: Dictionary = _parties_en_cours.get(flux, {})
+	if _plus_ancien(etat.exercice, etat.pas, int(dernier[0]), int(dernier[1])) or (not en_cours.is_empty()
+			and _plus_ancien(etat.exercice, etat.pas, int(en_cours["exercice"]), int(en_cours["pas"]))):
+		etats_ecartes += 1
+		etats_ecartes_par_flux[flux] = int(etats_ecartes_par_flux.get(flux, 0)) + 1
+		return
+	if not en_cours.is_empty():
+		var recues: Dictionary = en_cours["recues"]
+		if int(en_cours["exercice"]) != etat.exercice or int(en_cours["pas"]) != etat.pas 				or int(en_cours["parties"]) != etat.parties or recues.has(etat.partie):
+			parties_abandonnees += 1
+			en_cours = {}
+	if en_cours.is_empty():
+		en_cours = {"exercice": etat.exercice, "pas": etat.pas, "parties": etat.parties, "recues": {}}
+		_parties_en_cours[flux] = en_cours
+	var parties_recues: Dictionary = en_cours["recues"]
+	parties_recues[etat.partie] = etat
+	if parties_recues.size() < etat.parties:
+		return
+	_parties_en_cours.erase(flux)
+	var complet: Protocole.Etat = parties_recues[0]
+	for i in range(1, etat.parties):
+		complet.navires.append_array((parties_recues[i] as Protocole.Etat).navires)
+	complet.partie = 0
+	complet.parties = 1
+	etats_reassembles += 1
+	_recevoir_flux(complet, lecteur, nature)
+
+
+## 0.18.0 : vrai si (exercice, pas) précède (exercice_ref, pas_ref).
+static func _plus_ancien(exercice: int, pas: int, exercice_ref: int, pas_ref: int) -> bool:
+	return exercice < exercice_ref or (exercice == exercice_ref and pas < pas_ref)
 
 
 ## État d'un flux (etat, monde, instruments) lu : écarté s'il est illisible ou déréglé, sinon assemblé (instruments)
@@ -1016,6 +1094,7 @@ func _reinitialiser_session() -> void:
 	dernier_pas = -1
 	dernier_exercice = -1
 	_derniers_par_flux.clear()
+	_parties_en_cours.clear()
 	_dernier_etat_ms = -1
 	_dernier_illisible_ms = -1
 	# 0.16.0 : mesures NMEA neuves à chaque session.

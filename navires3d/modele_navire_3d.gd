@@ -57,6 +57,9 @@ var marques_posees: Array[Dictionary] = []
 ## Registre des pièces de l'atelier (option « registre » de Navire3D.construire, essais de cohérence seulement ; vide en
 ## service) : {nom, primitive, min, max (repère navire), materiau, detail} (atelier.gd).
 var pieces: Array[Dictionary] = []
+## 0.18.0 : modèle tiers porté par ce navire (modele_tiers.gd) : {dossier, fichier, manifeste (Dictionary), lod
+## (Array de {noeud, triangles, debut, fin}), echelle (Vector3 de correction)} ; {} : modèle généré par Navire3D.
+var tiers := {}
 var _noeud_marques: Node3D = null
 
 
@@ -133,6 +136,19 @@ func animer(oeil: Vector3, soleil_hauteur: float, visibilite: float) -> void:
 ## Position (repère navire : x avant, y tribord, z au-dessus de la flottaison) où le feu i est dessiné.
 func position_feu(i: int) -> Vector3:
 	return feux[i]["position"]
+
+
+## 0.18.0 : le feu i est dessiné au point q (repère navire) : point lumineux et lentille déplacés (modèle tiers :
+## points repérés par la chaîne d'import, la position publiée par le serveur restant celle de la description).
+func deplacer_feu(i: int, q: Vector3, releve := false) -> void:
+	var entree := feux[i]
+	entree["position"] = q
+	entree["releve"] = releve
+	var local := Vector3(q.y, q.z, -q.x)
+	for cle: String in ["sprite", "lentille"]:
+		var noeud := entree.get(cle) as Node3D
+		if noeud != null:
+			noeud.position = local
 
 
 ## Position locale Godot (repère du modèle) du feu i.

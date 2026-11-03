@@ -39,6 +39,8 @@ const GROUPES := [
 	["MOUILLAGE", ["mouillage_avant", "mouillage_arriere", "ponts"]],
 	["MANŒUVRE", ["manoeuvre"]],
 	["SIGNALISATION", ["rouge_1", "blanc_2", "rouge_3", "rouge_4"]],
+	# 0.18.0 : feux de pêche (règle 26) d'un navire de pêche, sur la ligne du mouillage (il n'a pas de feu de manœuvre).
+	["PÊCHE", ["peche_vert", "peche_rouge", "peche_blanc"]],
 ]
 ## Feux de la colonne de signalisation, de haut en bas.
 const COLONNE := ["rouge_1", "blanc_2", "rouge_3", "rouge_4"]
@@ -56,6 +58,11 @@ const COMBINAISONS := [
 	["Échoué", "règle 30 d", ["mouillage_avant", "mouillage_arriere", "rouge_1", "rouge_3"], "BBB"],
 	["Aucun", "", [], ""],
 ]
+## 0.18.0 : combinaison de la pêche (règle 26 : vert ou rouge sur blanc, feux de côté et de poupe ; deux cônes pointes
+## réunies de jour), à la place de « Tirant d'eau » (règle 28) pour un navire de pêche (feu « peche_blanc » décrit).
+const COMBINAISON_PECHE := ["Pêche", "règle 26", ["peche_vert", "peche_rouge", "peche_blanc", "cote_babord",
+		"cote_tribord", "poupe"], "VH"]
+const RANG_TIRANT_EAU := 5
 ## Marques de jour du RIPAM : [libellé court (seul affiché), règle (source), lettres de haut en bas].
 const MARQUES_RIPAM := [
 	["Aucune", "", ""],
@@ -176,8 +183,16 @@ func combiner(noms: Array, marques: Variant = null) -> void:
 
 ## Combinaison du RIPAM d'indice `indice` : feux, et marques de jour s'il fait jour.
 func appliquer_combinaison(indice: int) -> void:
-	var combinaison: Array = COMBINAISONS[indice]
+	var combinaison: Array = combinaisons()[indice]
 	combiner(combinaison[2], combinaison[3] if de_jour() else null)
+
+
+## 0.18.0 : combinaisons du RIPAM du navire : celle de la pêche à la place de « Tirant d'eau » pour un navire de pêche.
+func combinaisons() -> Array:
+	var liste := COMBINAISONS.duplicate()
+	if description != null and description.indice_feu("peche_blanc") >= 0:
+		liste[RANG_TIRANT_EAU] = COMBINAISON_PECHE
+	return liste
 
 
 ## Marques de jour hissées (lettres de haut en bas ; "" : amenées), ordre au serveur.
@@ -216,7 +231,7 @@ func _ordonner(ordre: Dictionary) -> void:
 func combinaison_publiee() -> String:
 	if description == null or etat == null:
 		return ""
-	for combinaison: Array in COMBINAISONS:
+	for combinaison: Array in combinaisons():
 		var noms: Array = combinaison[2]
 		var egale := true
 		for feu in description.feux:
@@ -465,7 +480,7 @@ func _boutons_feux(cadre: Rect2) -> void:
 		if presents.is_empty():
 			continue
 		var largeur_groupe := 16.0 + presents.size() * 100.0
-		if groupe_feux[0] == "MANŒUVRE":
+		if groupe_feux[0] == "MANŒUVRE" or groupe_feux[0] == "PÊCHE":
 			# Sur la ligne du mouillage.
 			x = cadre.position.x + 16.0 + 3.0 * 100.0 + 12.0
 			y -= 100.0
@@ -493,8 +508,9 @@ func _bouton_lumineux(rect: Rect2, nom: String) -> void:
 func _combinaisons(cadre: Rect2) -> void:
 	groupe(cadre, "PROGRAMMES")
 	var publiee := combinaison_publiee()
-	for i in COMBINAISONS.size():
-		var combinaison: Array = COMBINAISONS[i]
+	var liste := combinaisons()
+	for i in liste.size():
+		var combinaison: Array = liste[i]
 		var rect := Rect2(cadre.position.x + 8.0 + (i % 4) * 152.0, cadre.position.y + 28.0 + floori(i / 4.0) * 76.0,
 				146.0, 70.0)
 		var libelle := str(combinaison[0])
@@ -578,4 +594,13 @@ static func _libelle_court(nom: String) -> String:
 			return "Rouge 4"
 		"manoeuvre":
 			return "Manœuvre"
+		"peche_vert":
+			return "Pêche
+vert"
+		"peche_rouge":
+			return "Pêche
+rouge"
+		"peche_blanc":
+			return "Pêche
+blanc"
 	return nom

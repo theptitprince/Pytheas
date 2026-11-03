@@ -19,6 +19,9 @@
 # `Rendu.niveau` est le niveau effectif de la fenêtre, fixé au démarrage du poste : les constructions de la vue 3D
 # (mer, ciel, décor, navires) s'y règlent. Constante partagée : Rendu.NIVEAUX (et COMPATIBILITE, STANDARD, ELEVE).
 # Côté Python, le lanceur a les mêmes noms (pytheas.lanceur.NIVEAUX_RENDU).
+# 0.18.0 : modèles 3D tiers (dossier modeles_tiers/, navires3d/modele_tiers.gd) : réglage local de la cabine, gardé
+# dans le même fichier ([navires] modeles_tiers, défaut : oui) ; l'option --modeles-tiers oui|non le force pour la
+# fenêtre sans le garder. Sans modèle tiers installé, ou réglage à non : nos modèles générés.
 class_name Rendu
 extends RefCounted
 
@@ -43,6 +46,9 @@ const OPTION_RELANCE := "--relance"
 const CODE_SORTIE_RELANCE := 75
 
 static var fichier_reglages := "user://rendu.cfg"
+const MODELES_TIERS_DEFAUT := true
+const OPTION_MODELES_TIERS := "--modeles-tiers"
+static var _modeles_tiers := -1          # −1 : pas encore lu ; 0 : non ; 1 : oui
 ## Niveau effectif de cette fenêtre (fixé par le poste au démarrage, ou par le choix de l'écran d'accueil).
 static var niveau := DEFAUT
 
@@ -80,6 +86,49 @@ static func garder(nom: String) -> void:
 	var fichier := ConfigFile.new()
 	fichier.load(fichier_reglages)
 	fichier.set_value("rendu", "niveau", nom)
+	fichier.save(fichier_reglages)
+
+
+## 0.18.0 : modèles 3D tiers permis dans cette fenêtre : option --modeles-tiers (oui|non), sinon réglage gardé, sinon
+## MODELES_TIERS_DEFAUT. Lu une fois.
+static func modeles_tiers_permis() -> bool:
+	if _modeles_tiers < 0:
+		var valeur := modeles_tiers_option(OS.get_cmdline_user_args())
+		if valeur.is_empty():
+			var fichier := ConfigFile.new()
+			var garde: Variant = MODELES_TIERS_DEFAUT
+			if fichier.load(fichier_reglages) == OK:
+				garde = fichier.get_value("navires", "modeles_tiers", MODELES_TIERS_DEFAUT)
+			_modeles_tiers = 1 if bool(garde) else 0
+		else:
+			_modeles_tiers = 1 if valeur == "oui" else 0
+	return _modeles_tiers == 1
+
+
+## Valeur de l'option --modeles-tiers (« oui », « non ») dans `arguments` ; "" si absente ou invalide.
+static func modeles_tiers_option(arguments: PackedStringArray) -> String:
+	for i in arguments.size():
+		var a := arguments[i]
+		var valeur := ""
+		if a == OPTION_MODELES_TIERS and i + 1 < arguments.size():
+			valeur = arguments[i + 1]
+		elif a.begins_with(OPTION_MODELES_TIERS + "="):
+			valeur = a.get_slice("=", 1)
+		valeur = valeur.to_lower()
+		if valeur in ["oui", "non"]:
+			return valeur
+	return ""
+
+
+## 0.18.0 : règle l'emploi des modèles tiers pour cette fenêtre et le garde (sauf --sans-reglages, --capture) ; les
+## navires déjà construits ne changent qu'à leur prochaine construction (nouveau message navires).
+static func regler_modeles_tiers(oui: bool, garder_reglage := true) -> void:
+	_modeles_tiers = 1 if oui else 0
+	if not garder_reglage or not ReglagesLocaux.ecriture_permise():
+		return
+	var fichier := ConfigFile.new()
+	fichier.load(fichier_reglages)
+	fichier.set_value("navires", "modeles_tiers", oui)
 	fichier.save(fichier_reglages)
 
 

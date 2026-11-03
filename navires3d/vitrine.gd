@@ -1,12 +1,15 @@
 # ETDEL © 2026 — vitrine des navires 3D (outil hors jeu) : chaque navire de profil, de trois quarts avant et arrière,
-# de jour et de nuit avec ses feux, ses marques de jour (0.15.1), capturé en images
+# de jour et de nuit avec ses feux, ses marques de jour (0.15.1), ses livrées nommées (0.18.0), capturé en images
 #
 # Lancement (avec une fenêtre : le rendu n'existe pas en --headless) :
 #   godot --path phileas res://navires3d/vitrine.tscn -- --sortie <dossier> [--navire kvlcc2] [--plan profil_jour]
-#         [--prefixe coherence_] [--rendu standard]
+#         [--prefixe coherence_] [--rendu standard] [--livree <nom>]
 # Sans --sortie, la vitrine reste ouverte sur le premier plan (Espace : plan suivant). `--prefixe` : plans dont le nom
 # commence ainsi ; les plans « coherence_* » (audit de cohérence géométrique de la 0.15.1) font le tour de chaque
-# navire de près et regardent depuis la timonerie et les ailerons meublés (vue3d/timonerie.gd).
+# navire de près et regardent depuis la timonerie et les ailerons meublés (vue3d/timonerie.gd). `--livree` : livrée
+# nommée de tous les plans (nom ajouté au nom des images). Plans « livrees_* » (0.18.0) : chaque livrée du modèle
+# (« defaut » puis les livrées nommées) de trois quarts avant, de jour, dans livrees_<modele>_<livree>.png, puis la
+# planche de toutes les livrées du modèle côte à côte, livrees_<modele>_planche.png (`--prefixe livrees_`).
 # Les descriptions des navires sont celles que le serveur publierait (message navires des scénarios d'essai :
 # passerelle, feux) et l'apparence vient de la section [apparence] de leur navire.toml, lues par l'interpréteur Python du projet
 # (.venv) : la vitrine montre les navires tels que la vue 3D les recevra.
@@ -15,7 +18,10 @@ extends Node3D
 const Protocole := preload("res://reseau/protocole.gd")
 const Timonerie := preload("res://poste/vue3d/timonerie.gd")
 
-const SCENARIOS: Array[String] = ["essai_libre", "essai_eflexer_libre", "essai_ferry_libre"]
+const SCENARIOS: Array[String] = ["essai_libre", "essai_eflexer_libre", "essai_ferry_libre", "essai_peche_libre"]
+## 0.18.0 : feux d'un navire en pêche, faisant route (règle 26 : feux de pêche, de côté et de poupe ; feu de mât
+## éteint), plans « peche_* » des navires qui portent des feux de pêche.
+const FEUX_EN_PECHE: Array[String] = ["cote_babord", "cote_tribord", "poupe", "peche_vert", "peche_rouge", "peche_blanc"]
 const SCRIPT_PYTHON := """
 import json
 from pytheas.serveur.scenario.exercice import charger_exercice
@@ -62,6 +68,7 @@ var _filtre_navire := ""
 var _filtre_plan := ""
 var _prefixe := ""
 var _rendu := Navire3D.RENDU_STANDARD
+var _livree := ""
 var _camera: Camera3D
 var _soleil: DirectionalLight3D
 var _environnement: Environment
@@ -100,6 +107,8 @@ func _lire_arguments() -> void:
 				_prefixe = suivant
 			"--rendu":
 				_rendu = Navire3D.niveau_rendu(suivant)
+			"--livree":
+				_livree = suivant
 
 
 func _construire_scene() -> void:
@@ -229,12 +238,35 @@ func _preparer_plans() -> void:
 				"regard": Vector3(-1.0, 0.1, -0.32), "heure": "jour", "interieur": true})
 		liste.append({"nom": "vue_aileron_bas", "oeil": Vector3(p.x, p.y_aileron, p.hauteur_oeil),
 				"regard": Vector3(-0.22, 0.0, -1.0), "heure": "jour", "interieur": true})
-		for marques: String in ["BLB", "BB", "B", "C"]:
+		var de_peche := d.indice_feu("peche_blanc") >= 0
+		for marques: String in ["BLB", "BB", "B", "C"] + (["VH"] if de_peche else []):
 			liste.append({"nom": "marques_" + marques, "azimut": 50.0, "site": 4.0, "distance_m": 42.0,
 					"vers_marques": true, "heure": "jour", "marques": marques})
+		if de_peche:
+			# 0.18.0 : navire de pêche en pêche, de nuit (trois quarts avant et arrière, travers) et de jour (marque).
+			liste.append_array([
+				{"nom": "peche_nuit_avant", "azimut": 35.0, "site": 3.0, "distance": 2.2, "cible": milieu, "heure": "nuit",
+					"feux": FEUX_EN_PECHE},
+				{"nom": "peche_nuit_arriere", "azimut": 145.0, "site": 3.0, "distance": 2.2, "cible": milieu,
+					"heure": "nuit", "feux": FEUX_EN_PECHE + ["ponts"]},
+				{"nom": "peche_nuit_travers", "azimut": -90.0, "site": 2.0, "distance": 2.5, "cible": milieu,
+					"heure": "nuit", "feux": FEUX_EN_PECHE},
+				{"nom": "peche_jour_marque", "azimut": 40.0, "site": 5.0, "distance": 1.6, "cible": milieu,
+					"heure": "jour", "marques": "VH"},
+			])
 		liste.append({"nom": "marques_BLB_loin", "azimut": 60.0, "site": 2.0, "distance": 0.9, "cible": milieu,
 				"heure": "jour", "marques": "BLB"})
 		liste.append_array(_plans_coherence(d, p))
+		# Livrées (0.18.0) : la livrée par défaut puis chaque livrée nommée, de trois quarts avant, de jour ; la dernière
+		# image d'un modèle porte la planche (images du modèle réunies, capture seulement).
+		var noms_livrees := PackedStringArray([""])
+		noms_livrees.append_array(Navire3D.Livree.noms_livrees(_apparences.get(d.nom, {})))
+		for i in noms_livrees.size():
+			var nom_livree := noms_livrees[i]
+			liste.append({"nom": "livrees_" + (nom_livree if not nom_livree.is_empty() else "defaut"),
+					"fichier": "livrees_%s_%s" % [d.nom, nom_livree if not nom_livree.is_empty() else "defaut"],
+					"azimut": 38.0, "site": 7.0, "distance": 1.05, "cible": milieu, "heure": "jour",
+					"livree": nom_livree, "planche": i == noms_livrees.size() - 1})
 		for plan: Dictionary in liste:
 			if not _filtre_plan.is_empty() and plan["nom"] != _filtre_plan:
 				continue
@@ -346,7 +378,7 @@ func _montrer(i: int) -> void:
 	var d: Protocole.DescriptionNavire = plan["navire"]
 	if _modele != null:
 		_modele.queue_free()
-	var options := {"interieur": bool(plan.get("interieur", false))}
+	var options := {"interieur": bool(plan.get("interieur", false)), "livree": str(plan.get("livree", _livree))}
 	_modele = Navire3D.construire(d, _rendu, _apparences.get(d.nom, {}), options)
 	add_child(_modele)
 	var p := Navire3D.passerelle_de(d, _apparences.get(d.nom, {}))
@@ -379,7 +411,8 @@ func _montrer(i: int) -> void:
 			cible = Vector3(float(drisse["x"]), float(drisse["y"]), float(drisse["haut"]) - 2.5)
 		var azimut := deg_to_rad(float(plan["azimut"]))
 		var site := deg_to_rad(float(plan["site"]))
-		var distance := float(plan.get("distance_m", float(plan.get("distance", 1.0)) * p.L_OA))
+		# 0.18.0 : petit navire (moins de 40 m) cadré comme un navire de 40 m (sinon trop près de la caméra).
+		var distance := float(plan.get("distance_m", float(plan.get("distance", 1.0)) * maxf(p.L_OA, 40.0)))
 		# Repère navire → Godot : (x, y, z) → (y, z, −x).
 		var depuis := Vector3(cible.x + distance * cos(azimut) * cos(site),
 				cible.y + distance * sin(azimut) * cos(site),
@@ -440,6 +473,7 @@ func _eclairer(heure: String, azimut_vue: float) -> float:
 
 func _capturer_tout() -> void:
 	DirAccess.make_dir_recursive_absolute(_sortie)
+	var planche: Array[Image] = []
 	for i in _plans.size():
 		_montrer(i)
 		for _k in 12:
@@ -448,10 +482,35 @@ func _capturer_tout() -> void:
 		var image := get_viewport().get_texture().get_image()
 		var plan := _plans[i]
 		var d: Protocole.DescriptionNavire = plan["navire"]
-		var chemin := _sortie.path_join("%s_%s.png" % [d.nom, plan["nom"]])
+		var nom := str(plan.get("fichier", "%s_%s" % [d.nom, plan["nom"]]))
+		if not _livree.is_empty() and not plan.has("livree"):
+			nom += "_" + _livree
+		var chemin := _sortie.path_join(nom + ".png")
 		image.save_png(chemin)
 		print("vitrine : %s (%d triangles)" % [chemin, _modele.get("triangles")])
+		if plan.has("livree"):
+			planche.append(image)
+			if bool(plan.get("planche", false)):
+				var chemin_planche := _sortie.path_join("livrees_%s_planche.png" % d.nom)
+				_planche(planche).save_png(chemin_planche)
+				print("vitrine : " + chemin_planche)
+				planche.clear()
 	get_tree().quit()
+
+
+## Planche : images réunies sur deux colonnes, chacune à moitié de sa taille, dans l'ordre des livrées (la livrée par
+## défaut en haut à gauche).
+func _planche(images: Array[Image]) -> Image:
+	var largeur := images[0].get_width() / 2
+	var hauteur := images[0].get_height() / 2
+	var lignes := (images.size() + 1) / 2
+	var planche := Image.create(2 * largeur, lignes * hauteur, false, images[0].get_format())
+	planche.fill(Color(0.06, 0.07, 0.08))
+	for i in images.size():
+		var petite := images[i].duplicate() as Image
+		petite.resize(largeur, hauteur, Image.INTERPOLATE_LANCZOS)
+		planche.blit_rect(petite, Rect2i(0, 0, largeur, hauteur), Vector2i((i % 2) * largeur, (i / 2) * hauteur))
+	return planche
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -47,6 +47,8 @@ const REFERENCES := {
 		"L_OA": 214.5, "franc_bord": 14.0, "chateau_arriere": -10.0, "chateau_avant": 80.0, "chateau_hauteur": 17.3},
 	Gabarits.FERRY_100M: {"Lpp": 100.0, "B": 18.0, "d": 4.85, "x": 29.0, "y_aileron": 9.0, "hauteur_oeil": 14.8,
 		"L_OA": 108.0, "franc_bord": 6.8, "chateau_arriere": -40.0, "chateau_avant": 32.0, "chateau_hauteur": 9.0},
+	Gabarits.PECHE: {"Lpp": 15.0, "B": 7.0, "d": 2.6, "x": 4.7, "y_aileron": 1.7, "hauteur_oeil": 5.1,
+		"L_OA": 15.95, "franc_bord": 1.2, "chateau_arriere": 0.15, "chateau_avant": 5.9, "chateau_hauteur": 4.9},
 }
 
 
@@ -64,7 +66,10 @@ const REFERENCES := {
 ## - "livree" (String) : livrée nommée de l'apparence ([apparence.livrees.<nom>], livree.gd) ; défaut : celle de
 ##   [apparence] ;
 ## - "registre" (bool) : essais de cohérence géométrique seulement : registre des pièces de l'atelier dans
-##   `modele.pieces` (atelier.gd).
+##   `modele.pieces` (atelier.gd) ;
+## - "seulement_passerelle" (bool, 0.18.0) : seules la timonerie et les ailerons sont dessinés (passerelle de Phileas
+##   posée sur un modèle tiers, modele_tiers.gd) ; le reste du gabarit est construit sans être dessiné (cotes de la
+##   timonerie, coque paramétrique, feux, drisse et projecteurs restent dans le modèle) ; lanternes non dessinées.
 static func construire(description: Protocole.DescriptionNavire, niveau_rendu := RENDU_STANDARD,
 		apparence := {}, options := {}) -> ModeleNavire3D:
 	var gabarit := gabarit_de(description, apparence)
@@ -79,6 +84,10 @@ static func construire(description: Protocole.DescriptionNavire, niveau_rendu :=
 	atelier.finesse = [0.5, 1.0, 1.5][clampi(niveau_rendu, 0, 2)]
 	atelier.registre_actif = bool(options.get("registre", false))
 	var c := Gabarits.chantier(atelier, coque, p, livree, description)
+	var passerelle_seule := bool(options.get("seulement_passerelle", false))
+	if passerelle_seule:
+		c.atelier_passerelle = Atelier.new()
+		c.atelier_passerelle.finesse = atelier.finesse
 	var interieur := bool(options.get("interieur", false))
 	c.interieur = interieur
 	c.sans_timonerie = bool(options.get("sans_timonerie", false))
@@ -99,6 +108,8 @@ static func construire(description: Protocole.DescriptionNavire, niveau_rendu :=
 			Gabarits.petrolier(c)
 		Gabarits.FERRY_EFLEXER:
 			Gabarits.eflexer(c)
+		Gabarits.PECHE:
+			Gabarits.peche(c)
 		_:
 			Gabarits.ferry(c)
 	var modele := ModeleNavire3D.new()
@@ -112,8 +123,9 @@ static func construire(description: Protocole.DescriptionNavire, niveau_rendu :=
 	_poser_lanternes(c, modele, interieur)
 	modele.materiaux = _materiaux(livree, description.nom)
 	var detail_max := Atelier.DETAIL_MOYEN if niveau_rendu == RENDU_COMPATIBILITE else Atelier.DETAIL_FIN
-	atelier.construire(modele, modele.materiaux, niveau_rendu != RENDU_COMPATIBILITE, detail_max)
-	modele.triangles = atelier.triangles()
+	var dessin := c.atelier_passerelle if passerelle_seule else atelier
+	dessin.construire(modele, modele.materiaux, niveau_rendu != RENDU_COMPATIBILITE, detail_max)
+	modele.triangles = dessin.triangles()
 	modele.pieces = atelier.pieces
 	_poser_feux(c, modele)
 	modele.drisse_marques = _drisse_marques(c, p)
@@ -183,6 +195,11 @@ static func gabarit_de(description: Protocole.DescriptionNavire, apparence := {}
 		return Gabarits.FERRY_EFLEXER
 	if modele.contains("hiroshima"):
 		return Gabarits.FERRY_100M
+	# 0.18.0 : navire de pêche (modèle « peche_* », type « chalutier », « fileyeur »…).
+	var type_navire := description.type_navire.to_lower()
+	if modele.begins_with("peche") or type_navire.contains("chalut") or type_navire.contains("fileyeur") \
+			or type_navire.contains("pêche"):
+		return Gabarits.PECHE
 	# Autre navire : le gabarit le plus proche par sa longueur.
 	if description.type_navire.to_lower().contains("ferry"):
 		return Gabarits.FERRY_EFLEXER if description.Lpp > 150.0 else Gabarits.FERRY_100M
@@ -298,18 +315,24 @@ static func _poser_lanternes(c: Gabarits.Chantier, modele: ModeleNavire3D, inter
 		# allumé, qui le recouvre), chapeau posé sur le corps.
 		a.etiquette = "feu:" + feu.nom
 		a.debut_piece("feu:" + feu.nom)
-		a.regler(Gabarits.NOIR, "peinture", Atelier.DETAIL_MOYEN)
-		a.boite(Vector3(q.x, q.y, q.z - 0.3), Vector3(0.5, 0.5, 0.12))
-		a.boite(Vector3(q.x, q.y, q.z + 0.25), Vector3(0.42, 0.42, 0.1))
-		a.regler(Color(0.12, 0.13, 0.12), "metal", Atelier.DETAIL_MOYEN)
-		a.cylindre(Vector3(q.x, q.y, q.z - 0.24), Vector3(q.x, q.y, q.z + 0.2), 0.14, 0.14, 8)
-		if cote:
-			# Écran intérieur du feu de côté (annexe I 10 du RIPAM), peint en noir mat, contre la lanterne.
-			a.regler(Gabarits.NOIR, "peinture", Atelier.DETAIL_MOYEN)
-			var dedans := -signf(feu.y)
-			a.boite(Vector3(q.x - 0.2, q.y + dedans * 0.28, q.z), Vector3(1.0, 0.06, 0.7))
+		lanterne(a, feu, q)
 		a.fin_piece()
 		a.etiquette = ""
+
+
+## Corps d'une lanterne au point q (repère navire) : socle, corps de verre sombre, chapeau ; écran intérieur d'un feu
+## de côté (annexe I 10 du RIPAM). Aussi pour les modèles tiers (modele_tiers.gd).
+static func lanterne(a: Atelier, feu: Protocole.FeuNavire, q: Vector3) -> void:
+	a.regler(Gabarits.NOIR, "peinture", Atelier.DETAIL_MOYEN)
+	a.boite(Vector3(q.x, q.y, q.z - 0.3), Vector3(0.5, 0.5, 0.12))
+	a.boite(Vector3(q.x, q.y, q.z + 0.25), Vector3(0.42, 0.42, 0.1))
+	a.regler(Color(0.12, 0.13, 0.12), "metal", Atelier.DETAIL_MOYEN)
+	a.cylindre(Vector3(q.x, q.y, q.z - 0.24), Vector3(q.x, q.y, q.z + 0.2), 0.14, 0.14, 8)
+	if feu.nom.begins_with("cote_"):
+		# Écran intérieur du feu de côté (annexe I 10 du RIPAM), peint en noir mat, contre la lanterne.
+		a.regler(Gabarits.NOIR, "peinture", Atelier.DETAIL_MOYEN)
+		var dedans := -signf(feu.y)
+		a.boite(Vector3(q.x - 0.2, q.y + dedans * 0.28, q.z), Vector3(1.0, 0.06, 0.7))
 
 
 static func _poser_feux(c: Gabarits.Chantier, modele: ModeleNavire3D) -> void:

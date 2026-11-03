@@ -62,6 +62,15 @@
 # aussi, en préparation, au navire de la cabine (message preparation). --onglet cabines : poste ouvert sur l'onglet
 # Cabines (captures).
 #
+# 0.18.0 (J10) : PNJ (navires sans cabine) pilotés par une route. Le panneau de droite a deux pages, « Général » (le
+# panneau jusqu'en 0.17.0) et « PNJ et routes » (instructeur/pnj/ : ajout d'un PNJ d'un clic sur la carte, modèle,
+# livrée ou « Au hasard », cap et vitesse, en préparation comme en direct, message pnj ; retrait ; éditeur de la route
+# du PNJ choisi, message route ; « Sans route »). Les routes de tous les PNJ sont tracées sur la carte (couche de
+# Carte2D, sous les navires), point visé publié en évidence, route du PNJ choisi en orange. La copie de travail de la
+# préparation garde la livrée et la route de chaque navire (preparation.navires[].livree, .route : un message
+# preparation ne les efface pas) ; un navire attribué à une cabine perd sa route. Le navire choisi peut être un PNJ
+# ajouté en direct (absent de la préparation).
+#
 # Arguments (poste/arguments.gd) : --serveur, --port-tcp, --port-udp, --cle-fichier, --capture, --capture-apres,
 # --quitter-apres, --sans-reglages (impliqué par --capture : aucun réglage de l'utilisateur écrit dans user://),
 # --environnement-essai (essais : vent du 270° à 20 nd et courant portant au 090° à 1,5 nd, valeurs d'essai sans source,
@@ -90,6 +99,8 @@ const EchelleTexte := preload("res://socle/echelle_texte.gd")
 const BandeauSouple := preload("res://socle/bandeau_souple.gd")
 const CielCalcul := preload("res://socle/ciel.gd")
 const Configurateur := preload("res://instructeur/configurateur/configurateur.gd")
+const PanneauPnj := preload("res://instructeur/pnj/panneau_pnj.gd")
+const RoutePnj := preload("res://instructeur/pnj/route_pnj.gd")
 
 ## 0.16.0 : libellés courts des instruments (cases de la préparation) et des rôles de fenêtre (liste des fenêtres).
 const LIBELLES_INSTRUMENTS := {"gps": "GPS", "gyro": "Gyro", "magnetique": "Compas", "loch": "Loch",
@@ -214,6 +225,13 @@ var _corps: HBoxContainer
 var _boutons_onglets: Array[Button] = []
 var _avertissements_cabines: HBoxContainer   # un libellé par cabine signalée
 var avertissements_cabines: Array = []
+# 0.18.0 : pages du panneau de droite (Général, PNJ et routes), panneau des PNJ.
+const PAGE_GENERAL := 0
+const PAGE_PNJ := 1
+var panneau_pnj: PanneauPnj
+var page := PAGE_GENERAL
+var _pages: Array[Control] = []
+var _boutons_pages: Array[Button] = []
 
 
 func _enter_tree() -> void:
@@ -249,6 +267,10 @@ func _ready() -> void:
 	client.fin_recue.connect(_sur_fin)
 	environnement.client = client
 	configurateur.brancher(client)                # 0.17.0
+	panneau_pnj.brancher(client, carte)           # 0.18.0
+	panneau_pnj.notifier = notifier
+	panneau_pnj.pnj_choisi.connect(choisir_navire)
+	client.navires_recus.connect(panneau_pnj.actualiser_navires)
 	if arguments.onglet == "cabines":
 		choisir_onglet(ONGLET_CABINES)
 	if connexion_automatique:
@@ -435,9 +457,35 @@ func _construire() -> void:
 	panneau.theme_type_variation = &"Panneau"
 	panneau.custom_minimum_size = Vector2(LARGEUR_PANNEAU, 0.0)
 	corps.add_child(panneau)
+	# 0.18.0 : deux pages, Général et PNJ et routes.
+	var pages := VBoxContainer.new()
+	pages.add_theme_constant_override("separation", 6)
+	panneau.add_child(pages)
+	var ligne_pages := HBoxContainer.new()
+	ligne_pages.name = "Pages"
+	ligne_pages.add_theme_constant_override("separation", 4)
+	pages.add_child(ligne_pages)
+	for rang in 2:
+		var bouton_page := _bouton("Général" if rang == PAGE_GENERAL else "PNJ et routes", choisir_page.bind(rang))
+		bouton_page.name = "PageGeneral" if rang == PAGE_GENERAL else "PagePnj"
+		bouton_page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ligne_pages.add_child(bouton_page)
+		_boutons_pages.append(bouton_page)
 	var defilement := ScrollContainer.new()
 	defilement.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	panneau.add_child(defilement)
+	defilement.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pages.add_child(defilement)
+	var defilement_pnj := ScrollContainer.new()
+	defilement_pnj.name = "DefilementPnj"
+	defilement_pnj.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	defilement_pnj.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pages.add_child(defilement_pnj)
+	panneau_pnj = PanneauPnj.new()
+	panneau_pnj.name = "PanneauPnj"
+	panneau_pnj.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	defilement_pnj.add_child(panneau_pnj)
+	_pages.assign([defilement, defilement_pnj])
+	choisir_page(PAGE_GENERAL)
 	var colonne := VBoxContainer.new()
 	colonne.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	colonne.add_theme_constant_override("separation", 6)
@@ -602,6 +650,18 @@ func _construire_onglets(disposition: VBoxContainer) -> void:
 	zone.add_child(_avertissements_cabines)
 	zone.custom_minimum_size = Vector2(0.0, 24.0)
 	_marquer_onglet()
+
+
+## 0.18.0 : page du panneau de droite (PAGE_GENERAL ou PAGE_PNJ) ; en quittant la page des PNJ, placement et traçage
+## s'arrêtent.
+func choisir_page(rang: int) -> void:
+	page = rang
+	for i in _pages.size():
+		_pages[i].visible = i == rang
+		_boutons_pages[i].theme_type_variation = &"BoutonActif" if i == rang else &""
+	if rang != PAGE_PNJ and panneau_pnj != null:
+		panneau_pnj.regler_placement(false)
+		panneau_pnj.editeur.regler_tracer(false)
 
 
 ## 0.17.0 : onglet du poste (ONGLET_EXERCICE ou ONGLET_CABINES).
@@ -815,6 +875,7 @@ func _sur_etat_connexion(etat: String, _message: String) -> void:
 	if etat == ClientPytheas.HORS_LIGNE:
 		salle = null
 		carte.oublier_etat()
+		panneau_pnj.oublier()
 	_rafraichir()
 
 
@@ -823,6 +884,7 @@ func _sur_etat(etat: Protocole.Etat) -> void:
 	carte.recevoir_etat(etat)
 	environnement.afficher_etat(etat)
 	_heure.text = Unites.texte_heure(etat.heure)
+	panneau_pnj.actualiser_etat(etat)             # 0.18.0
 	_rafraichir_figes()
 	_rafraichir_boutons()
 	_rafraichir_heures()
@@ -832,7 +894,9 @@ func _sur_etat(etat: Protocole.Etat) -> void:
 func _sur_salle(nouvelle: Protocole.Salle) -> void:
 	salle = nouvelle
 	preparation = preparation_depuis_salle(nouvelle)
-	if nouvelle.preparation.navire(navire_choisi) == null:
+	panneau_pnj.actualiser_salle(nouvelle)        # 0.18.0
+	# 0.18.0 : un PNJ ajouté en direct n'est pas dans la préparation : il reste choisi tant qu'il est publié.
+	if nouvelle.preparation.navire(navire_choisi) == null and not navire_publie(navire_choisi):
 		navire_choisi = nouvelle.preparation.navires[0].nom if not nouvelle.preparation.navires.is_empty() else ""
 	if _eclairage_accuse:                       # 0.16.0 : salle qui suit l'accusé du réglage : elle fait foi
 		_eclairage_accuse = false
@@ -871,8 +935,13 @@ static func preparation_depuis_salle(s: Protocole.Salle) -> Dictionary:
 	var p := s.preparation
 	var navires := []
 	for nv in p.navires:
-		navires.append({"nom": nv.nom, "modele": nv.modele, "titre": nv.titre, "cabine": nv.cabine, "n": nv.n,
-				"e": nv.e, "cap": nv.cap, "vitesse": nv.vitesse, "instruments": instruments_ordonnes(nv.instruments)})
+		var copie := {"nom": nv.nom, "modele": nv.modele, "titre": nv.titre, "cabine": nv.cabine, "n": nv.n,
+				"e": nv.e, "cap": nv.cap, "vitesse": nv.vitesse, "instruments": instruments_ordonnes(nv.instruments),
+				"livree": nv.livree}
+		# 0.18.0 : la route d'un navire sans cabine (PNJ) est gardée ; absente : sans route (défaut null).
+		if nv.cabine.is_empty() and not nv.route.is_empty():
+			copie["route"] = RoutePnj.copie(nv.route)
+		navires.append(copie)
 	var reglages := p.environnement
 	return {"nom": p.nom, "titre": p.titre, "zone": p.zone, "debut": p.debut,
 			"environnement": {"vent": reglages.vent.message(), "courant": reglages.courant.message(),
@@ -990,6 +1059,16 @@ func choisir_navire(nom: String) -> void:
 	navire_choisi = nom
 	_initialiser_deplacement()
 	_rafraichir()
+
+
+## 0.18.0 : vrai si le navire `nom` est publié par le serveur (description des navires ou dernier état), PNJ ajouté
+## en direct compris.
+func navire_publie(nom: String) -> bool:
+	if nom.is_empty():
+		return false
+	if client != null and client.navires != null and client.navires.navire(nom) != null:
+		return true
+	return dernier_etat != null and dernier_etat.navire(nom) != null
 
 
 # --- Déplacement pendant la pause (0.15.2) ---------------------------------------------------------------------
@@ -1111,6 +1190,7 @@ func _changer_navire() -> void:
 		for autre: Dictionary in preparation["navires"]:
 			if autre["nom"] != navire_choisi and autre["cabine"] == cabine:
 				autre["cabine"] = ""
+		nv.erase("route")                      # 0.18.0 : un navire de cabine n'a pas de route (PNJ seulement)
 	nv["cabine"] = cabine
 	envoyer_preparation()
 
@@ -1374,6 +1454,7 @@ func _rafraichir() -> void:
 	for instrument: String in Protocole.INSTRUMENTS:
 		(_cases_instruments[instrument] as CheckBox).set_pressed_no_signal(instrument in en_service)
 	carte.navire_choisi = navire_choisi
+	panneau_pnj.choisir(navire_choisi)            # 0.18.0 : le PNJ choisi suit le navire choisi
 	for controle: Control in [_zones, _scenarios, _bouton_charger, _modeles, _bouton_ajouter, _cap, _vitesse,
 			_cabine, _bouton_retirer, _debut, _bouton_debut]:
 		_activer(controle, modifiable)
