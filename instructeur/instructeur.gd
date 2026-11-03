@@ -79,6 +79,14 @@
 # J11c (0.21.0) : grandes zones à plusieurs cellules (choix de la cellule selon l'échelle, SCAMIN, niveaux de détail :
 # carte_marine.gd) ; carte simple en tuiles (poste/carte_tuiles.gd) quand la carte S-57 n'est pas choisie.
 #
+# J12 (0.22.0) : environnement réel de la zone et zones de l'instructeur. Le poste demande au bonjour les messages
+# champs et marees (vérité). Troisième page du panneau de droite, « Environnement » (instructeur/environnement/) :
+# grandeurs locales du navire choisi (et efforts par module), zones d'environnement dessinées sur la carte (vent,
+# courant, visibilité, rafales, bordure ; message zones, en préparation comme en direct), courbe de marée d'un port,
+# sources. Sur la carte : couche des champs façon Windy (courant, vent, marée ; flèches ou particules), légende, valeur
+# sous le curseur, zones. Panneau d'environnement : facteur de rafale sous le vent. La copie de travail de la
+# préparation garde le facteur de rafale et les zones (un message preparation sans zones les effacerait).
+#
 # Arguments (poste/arguments.gd) : --serveur, --port-tcp, --port-udp, --cle-fichier, --capture, --capture-apres,
 # --quitter-apres, --sans-reglages (impliqué par --capture : aucun réglage de l'utilisateur écrit dans user://),
 # --environnement-essai (essais : vent du 270° à 20 nd et courant portant au 090° à 1,5 nd, valeurs d'essai sans source,
@@ -110,6 +118,7 @@ const Configurateur := preload("res://instructeur/configurateur/configurateur.gd
 const PanneauPnj := preload("res://instructeur/pnj/panneau_pnj.gd")
 const RoutePnj := preload("res://instructeur/pnj/route_pnj.gd")
 const CarteMarine := preload("res://instructeur/carte_marine/carte_marine.gd")
+const PanneauEnvironnement := preload("res://instructeur/environnement/panneau_environnement.gd")
 
 ## 0.16.0 : libellés courts des instruments (cases de la préparation) et des rôles de fenêtre (liste des fenêtres).
 const LIBELLES_INSTRUMENTS := {"gps": "GPS", "gyro": "Gyro", "magnetique": "Compas", "loch": "Loch",
@@ -238,7 +247,10 @@ var avertissements_cabines: Array = []
 # 0.18.0 : pages du panneau de droite (Général, PNJ et routes), panneau des PNJ.
 const PAGE_GENERAL := 0
 const PAGE_PNJ := 1
+const PAGE_ENVIRONNEMENT := 2                  # 0.22.0
+const NOMS_PAGES: Array[String] = ["Général", "PNJ et routes", "Environnement"]
 var panneau_pnj: PanneauPnj
+var panneau_environnement: PanneauEnvironnement
 # 0.19.0 : carte marine S-57 en fond de la carte, et ses réglages.
 var carte_marine: CarteMarine
 var carte_s57_choisie := true
@@ -274,6 +286,7 @@ func _ready() -> void:
 	client.role = Protocole.ROLE_INSTRUCTEUR
 	client.fenetre = Protocole.FENETRE_DEFAUT
 	client.cartes_s57_voulues = true              # 0.19.0
+	client.champs_voulus = true                   # 0.22.0 : messages champs et marees (vérité)
 	client.carte_s57_recue.connect(recevoir_carte_s57)
 	client.etat_connexion_change.connect(_sur_etat_connexion)
 	client.zone_recue.connect(carte.afficher_zone)
@@ -295,6 +308,12 @@ func _ready() -> void:
 	panneau_pnj.notifier = notifier
 	panneau_pnj.pnj_choisi.connect(choisir_navire)
 	client.navires_recus.connect(panneau_pnj.actualiser_navires)
+	# 0.22.0 : page Environnement (couche des champs, zones, marée) ; ses gestes passent avant ceux des PNJ.
+	panneau_environnement.brancher(client, carte)
+	panneau_environnement.notifier = notifier
+	var souris_pnj: Callable = carte.intercepteur_souris
+	carte.intercepteur_souris = func(event: InputEventMouse) -> bool:
+		return panneau_environnement.souris(event) or (souris_pnj.is_valid() and bool(souris_pnj.call(event)))
 	if arguments.onglet == "cabines":
 		choisir_onglet(ONGLET_CABINES)
 	if connexion_automatique:
@@ -490,9 +509,9 @@ func _construire() -> void:
 	ligne_pages.name = "Pages"
 	ligne_pages.add_theme_constant_override("separation", 4)
 	pages.add_child(ligne_pages)
-	for rang in 2:
-		var bouton_page := _bouton("Général" if rang == PAGE_GENERAL else "PNJ et routes", choisir_page.bind(rang))
-		bouton_page.name = "PageGeneral" if rang == PAGE_GENERAL else "PagePnj"
+	for rang in NOMS_PAGES.size():
+		var bouton_page := _bouton(NOMS_PAGES[rang], choisir_page.bind(rang))
+		bouton_page.name = ["PageGeneral", "PagePnj", "PageEnvironnement"][rang]
 		bouton_page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		ligne_pages.add_child(bouton_page)
 		_boutons_pages.append(bouton_page)
@@ -509,7 +528,16 @@ func _construire() -> void:
 	panneau_pnj.name = "PanneauPnj"
 	panneau_pnj.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	defilement_pnj.add_child(panneau_pnj)
-	_pages.assign([defilement, defilement_pnj])
+	var defilement_environnement := ScrollContainer.new()
+	defilement_environnement.name = "DefilementEnvironnement"
+	defilement_environnement.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	defilement_environnement.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pages.add_child(defilement_environnement)
+	panneau_environnement = PanneauEnvironnement.new()
+	panneau_environnement.name = "PanneauEnvironnement"
+	panneau_environnement.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	defilement_environnement.add_child(panneau_environnement)
+	_pages.assign([defilement, defilement_pnj, defilement_environnement])
 	choisir_page(PAGE_GENERAL)
 	var colonne := VBoxContainer.new()
 	colonne.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -759,6 +787,8 @@ func choisir_page(rang: int) -> void:
 	if rang != PAGE_PNJ and panneau_pnj != null:
 		panneau_pnj.regler_placement(false)
 		panneau_pnj.editeur.regler_tracer(false)
+	if rang != PAGE_ENVIRONNEMENT and panneau_environnement != null and panneau_environnement.editeur.dessin_actif:
+		panneau_environnement.annuler_dessin()
 
 
 ## 0.17.0 : onglet du poste (ONGLET_EXERCICE ou ONGLET_CABINES).
@@ -982,6 +1012,7 @@ func _sur_etat(etat: Protocole.Etat) -> void:
 	environnement.afficher_etat(etat)
 	_heure.text = Unites.texte_heure(etat.heure)
 	panneau_pnj.actualiser_etat(etat)             # 0.18.0
+	panneau_environnement.actualiser_etat(etat)   # 0.22.0
 	_rafraichir_figes()
 	_rafraichir_boutons()
 	_rafraichir_heures()
@@ -992,6 +1023,7 @@ func _sur_salle(nouvelle: Protocole.Salle) -> void:
 	salle = nouvelle
 	preparation = preparation_depuis_salle(nouvelle)
 	panneau_pnj.actualiser_salle(nouvelle)        # 0.18.0
+	panneau_environnement.actualiser_salle(nouvelle)   # 0.22.0
 	# 0.18.0 : un PNJ ajouté en direct n'est pas dans la préparation : il reste choisi tant qu'il est publié.
 	if nouvelle.preparation.navire(navire_choisi) == null and not navire_publie(navire_choisi):
 		navire_choisi = nouvelle.preparation.navires[0].nom if not nouvelle.preparation.navires.is_empty() else ""
@@ -1040,10 +1072,13 @@ static func preparation_depuis_salle(s: Protocole.Salle) -> Dictionary:
 			copie["route"] = RoutePnj.copie(nv.route)
 		navires.append(copie)
 	var reglages := p.environnement
+	# 0.22.0 (J12) : facteur de rafale et zones d'environnement de la préparation gardés (un message preparation sans
+	# zones les effacerait).
 	return {"nom": p.nom, "titre": p.titre, "zone": p.zone, "debut": p.debut,
 			"environnement": {"vent": reglages.vent.message(), "courant": reglages.courant.message(),
-					"visibilite": reglages.visibilite, "nuages": reglages.nuages, "pluie": reglages.pluie},
-			"navires": navires}
+					"visibilite": reglages.visibilite, "nuages": reglages.nuages, "pluie": reglages.pluie,
+					"rafales": reglages.rafales},
+			"navires": navires, "zones": p.zones.duplicate(true)}
 
 
 ## 0.16.0 : instruments en service dans l'ordre de Protocole.INSTRUMENTS (noms inconnus écartés), en Array (JSON).
@@ -1154,6 +1189,8 @@ func placer_navire(n: float, e: float) -> void:
 
 func choisir_navire(nom: String) -> void:
 	navire_choisi = nom
+	if panneau_environnement != null:
+		panneau_environnement.choisir_navire(nom)
 	_initialiser_deplacement()
 	_rafraichir()
 
@@ -1552,6 +1589,8 @@ func _rafraichir() -> void:
 		(_cases_instruments[instrument] as CheckBox).set_pressed_no_signal(instrument in en_service)
 	carte.navire_choisi = navire_choisi
 	panneau_pnj.choisir(navire_choisi)            # 0.18.0 : le PNJ choisi suit le navire choisi
+	if panneau_environnement.navire != navire_choisi:
+		panneau_environnement.choisir_navire(navire_choisi)   # 0.22.0 : grandeurs locales du navire choisi
 	for controle: Control in [_zones, _scenarios, _bouton_charger, _modeles, _bouton_ajouter, _cap, _vitesse,
 			_cabine, _bouton_retirer, _debut, _bouton_debut]:
 		_activer(controle, modifiable)

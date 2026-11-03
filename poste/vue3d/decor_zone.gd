@@ -33,6 +33,8 @@
 # l'index du décor) : « terres » (terres naturelles : le terrain des tuiles et le lointain ; ressac gardé ; jetées et
 # terre-pleins gardés), « batiments » et « amers » (bâtiments, amers et supports de feux à terre situés sous une tuile,
 # `sous_tuile(n, e)`) ; quais, jetées, ouvrages, balisage et feux sont gardés.
+# 0.22.0 (J12, marée) : ce qui flotte (bouées, ressac) va sous `parent_flottant` (à la surface de la mer), le reste,
+# coté au zéro hydrographique, sous `parent` (que la passerelle pose à −marée) ; sans parent_flottant, tout sous parent.
 extends RefCounted
 
 const Protocole := preload("res://reseau/protocole.gd")
@@ -71,6 +73,7 @@ const COULEURS_NOMMEES := {"rouge": Color(0.78, 0.07, 0.05), "vert": Color(0.0, 
 		"gris": Color(0.55, 0.56, 0.57), "orange": Color(0.95, 0.45, 0.05)}
 
 var parent: Node3D
+var parent_flottant: Node3D = null
 ## Points lumineux du décor (lampadaires, feux d'obstacle) : {noeud, materiau, couleur, portee (m)}.
 var lampes: Array[Dictionary] = []
 ## Matériaux à fenêtres (paramètre « nuit »).
@@ -319,7 +322,7 @@ func _ajouter_ressac(contour: PackedVector2Array, intensite: float) -> void:
 	m.shader = SHADER_ECUME
 	m.set_shader_parameter("ressac", 1.0)
 	materiaux_ecume.append(m)
-	var instance := _piece(maillage, m)
+	var instance := _piece(maillage, m, Vector3.ZERO, parent_flottant)   # 0.22.0 : à la surface de la mer
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
@@ -696,6 +699,8 @@ func _voyant_alignement(racine: Node3D, feu: Protocole.Feu, centre: float) -> vo
 ## Bouée AISM région A à son foyer `foyer` (m au-dessus de l'eau).
 func ajouter_balise(balise: Protocole.Balise, foyer: float) -> void:
 	var racine := _racine(point_scene(balise.n, balise.e, 0.0), "Balise_" + balise.nom)
+	if parent_flottant != null:
+		racine.reparent(parent_flottant, false)      # 0.22.0 : la bouée flotte avec la marée
 	var sommet := foyer - 0.35                  # haut de la superstructure, sous la lanterne
 	# 0.19.0 : marque décrite par sa source (bouée charpente latérale, tourelle).
 	if balise.forme == "tourelle" or (balise.forme == "charpente" and balise.genre.begins_with("laterale_")):

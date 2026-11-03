@@ -65,6 +65,15 @@
 # l'image) sous `_decor3d`, placé à −marée ; index et fichiers par le client réseau (brancher_decor3d) ou lus dans un
 # dossier de paquet (charger_decor3d_local, option --decor3d=DOSSIER_DU_PAQUET) ; le décor simple n'y construit plus
 # ce que les tuiles remplacent (index « remplace ») ; fenêtres et feux d'obstacle des tuiles allumés la nuit.
+# 0.22.0 (J12, environnement réel) : niveau de la mer qui suit la marée au navire suivi (monde.navires[].maree, m
+# au-dessus du ZH de référence ; à défaut la marée fixe de la zone, zone.maree) : tout ce qui est fixe et coté au ZH
+# (terres, quais, défenses, ducs-d'Albe, bâtiments, amers, supports et feux à terre : `_decor` ; décor en tuiles) est
+# posé à −marée, la mer restant à 0 ; ce qui flotte (bouées, leurs feux, ressac : `_decor_flottant`) reste à la
+# surface. La marée affichée rejoint la marée publiée en douceur (constante de temps DUREE_MAREE ; la première est
+# prise telle quelle) ; la teinte des petits fonds suit la hauteur d'eau (cote + marée). Brume locale : visibilité
+# publiée au navire suivi (monde.navires[].visibilite, zone de l'instructeur), sinon celle de l'environnement. Lune :
+# celle du serveur (monde.lune, question 90) quand elle est publiée ; calcul local (socle/ciel.gd) pour un serveur
+# antérieur.
 class_name Passerelle3D
 extends SubViewportContainer
 
@@ -135,6 +144,8 @@ const SENSIBILITE_SOURIS := 0.15       # degrés par pixel, à champ normal
 const PORTEE_VUE := 60000.0            # m : plan lointain de la caméra
 const RAYON_MER := 60000.0             # m : la mer couvre au-delà de l'horizon des passerelles (< 25 km)
 const LISSAGE_GITE := 4.0              # 1/s : la gîte publiée à 10 Hz est lissée pour la caméra
+## 0.22.0 : constante de temps (s d'horloge) du lissage de la marée affichée vers la marée publiée (choix d'affichage).
+const DUREE_MAREE := 2.0
 const TAILLE_FEU_PX := 9.0             # px : diamètre apparent d'un feu
 ## J8 : couverture nuageuse (fraction du ciel) faute de donnée publiée (ESTIME ; à régler par l'instructeur avec
 ## l'environnement, J12) ; dérive des nuages : vent publié × FACTEUR_VENT_NUAGES (vent plus fort en altitude, ESTIME),
@@ -225,6 +236,12 @@ var _centre_lat := 46.0
 var _centre_lon := -6.0
 var _lune := Vector2(-1.0, 0.0)        # hauteur, azimut vrai (rad)
 var _fraction_lune := 0.0
+## 0.22.0 : Lune publiée par le serveur (hauteur, azimut vrai en rad, fraction éclairée) ; x NAN : non publiée.
+var _lune_publiee := Vector3(NAN, NAN, NAN)
+## 0.22.0 : marée au navire suivi (m au-dessus du ZH) : publiée (cible) et affichée (lissée) ; NAN : pas encore connue.
+var _maree_cible := NAN
+var _maree_affichee := NAN
+var _decor_flottant: Node3D
 var _vent := Vector2(0.0, 3.0)         # m/s vers (e, n) : dérive des nuages
 var _derive := Vector2.ZERO
 var _prochaine_derive := 0.0
@@ -329,6 +346,9 @@ func _construire_scene() -> void:
 	_decor3d = Node3D.new()
 	_decor3d.name = "Decor3D"
 	_monde.add_child(_decor3d)
+	_decor_flottant = Node3D.new()              # 0.22.0 : bouées, feux des bouées, ressac (à la surface)
+	_decor_flottant.name = "DecorFlottant"
+	_monde.add_child(_decor_flottant)
 	_sillages = Sillages.new(_monde)
 
 	_mer = MeshInstance3D.new()
@@ -358,9 +378,10 @@ func _construire_scene() -> void:
 
 ## Nouvelle zone : décor reconstruit (vue3d/decor_zone.gd), feux, profondeurs de la mer (petits fonds).
 func afficher_zone(zone: Protocole.Zone) -> void:
-	for enfant in _decor.get_children():
-		_decor.remove_child(enfant)
-		enfant.queue_free()
+	for racine: Node3D in [_decor, _decor_flottant]:
+		for enfant in racine.get_children():
+			racine.remove_child(enfant)
+			enfant.queue_free()
 	_feux.clear()
 	_decor_zone = null
 	_materiau_mer.set_shader_parameter("avec_fonds", 0.0)
@@ -377,8 +398,11 @@ func afficher_zone(zone: Protocole.Zone) -> void:
 	_centre_lat = zone.centre_lat
 	_centre_lon = zone.centre_lon
 	_decor_zone = DecorZone.new(_decor)
+	_decor_zone.parent_flottant = _decor_flottant
+	if is_nan(_maree_cible):
+		_maree_cible = zone.maree                  # 0.22.0 : marée fixe de la zone, en attendant la marée publiée
 	if _decor_tuiles != null and not _decor_tuiles.index.is_empty():
-		_decor_tuiles.regler_maree(zone.maree)
+		_decor_tuiles.regler_maree(maree_affichee())
 		_decor_zone.remplace = _decor_tuiles.remplaces()
 		_decor_zone.sous_tuile = _decor_tuiles.sous_tuile
 	_decor_zone.construire(zone)
@@ -395,6 +419,7 @@ func afficher_zone(zone: Protocole.Zone) -> void:
 			_ajouter_feu(feu)
 	_regler_fonds(zone.bathymetrie)
 	_nuit = -1.0                           # fenêtres et lampes réglées à la prochaine image
+	_appliquer_maree(true)                 # 0.22.0 : décor fixe à −marée, matériaux neufs des petits fonds
 
 
 ## J8 : texture des profondeurs de la mer (cotes de la grille publiée, m) pour la teinte des petits fonds.
@@ -455,7 +480,7 @@ func _charger_index_decor(donnees: Dictionary, dossier: String) -> bool:
 		_decor_tuiles = DecorTuiles.new(_decor3d)
 	_decor_tuiles.demandeur = _demandeur_paquet
 	if _zone != null:
-		_decor_tuiles.maree = _zone.maree
+		_decor_tuiles.maree = maree_affichee()
 	if not _decor_tuiles.charger_index(donnees, dossier):
 		return false
 	if _zone != null:
@@ -575,6 +600,8 @@ func recevoir_etat(etat: Protocole.Etat) -> void:
 	if etat == null:
 		return
 	_visibilite = etat.environnement.visibilite if etat.environnement != null else Protocole.VISIBILITE_DEFAUT
+	# 0.22.0 : Lune publiée par le serveur (NAN : serveur antérieur, calcul local).
+	_lune_publiee = Vector3(etat.lune_hauteur, etat.lune_azimut, etat.lune_fraction)
 	if etat.environnement != null and etat.environnement.vent != null:
 		# Le vent publié vient de `direction` : les nuages vont vers l'opposé.
 		var vent := etat.environnement.vent
@@ -601,6 +628,10 @@ func recevoir_etat(etat: Protocole.Etat) -> void:
 			_convergence = navire.convergence()
 			_brassage = brassage_helices(navire)
 			_vitesse_fond = Vector2(navire.u, navire.v)
+			# 0.22.0 : marée au navire suivi (sinon marée fixe de la zone) ; brume locale d'une zone de l'instructeur.
+			regler_maree(navire.maree if is_finite(navire.maree) else (_zone.maree if _zone != null else NAN))
+			if is_finite(navire.visibilite):
+				_visibilite = navire.visibilite
 			if _modele != null:
 				Navire3D.regler_feux(_modele, navire.feux)
 				Navire3D.regler_marques(_modele, navire.marques)
@@ -1173,6 +1204,7 @@ func _process(delta: float) -> void:
 		_appliquer_eclairage()
 	# Origine flottante : le navire joué reste à l'origine ; le monde est déplacé (calcul en double précision).
 	_monde.position = Vector3(-_e, 0.0, _n)
+	_avancer_maree(delta)
 	if _decor_tuiles != null:
 		_decor_tuiles.mettre_a_jour(_n, _e, horloge.call())
 	_navire.basis = Repere.basis_godot(_cap_grille, 0.0, _gite)
@@ -1215,7 +1247,9 @@ func _animer_feux() -> void:
 		var noeud: MeshInstance3D = entree["noeud"]
 		var dn := feu.n - n_oeil
 		var de := feu.e - e_oeil
-		var distance := sqrt(dn * dn + de * de + (feu.hauteur - oeil.y) * (feu.hauteur - oeil.y))
+		# 0.22.0 : un feu fixe est coté au ZH (à −marée dans la scène) ; un feu de bouée flotte.
+		var hauteur := feu.hauteur - (0.0 if not feu.balise.is_empty() or is_nan(_maree_affichee) else _maree_affichee)
+		var distance := sqrt(dn * dn + de * de + (hauteur - oeil.y) * (hauteur - oeil.y))
 		var allume := Feux.allume(feu.phases, _heure)
 		var couleur := ""
 		if allume:
@@ -1519,8 +1553,56 @@ func _regler_ciel(nom: String, valeur: Variant) -> void:
 	_materiau_ciel.set_shader_parameter(nom, valeur)
 
 
+# --- Marée (0.22.0) ---------------------------------------------------------------------------------------------
+
+## Marée publiée au navire suivi (m au-dessus du ZH de référence) : la marée affichée la rejoint en douceur ; la
+## première valeur connue est prise telle quelle.
+func regler_maree(hauteur: float) -> void:
+	if not is_finite(hauteur):
+		return
+	_maree_cible = hauteur
+	if is_nan(_maree_affichee):
+		_maree_affichee = hauteur
+		_appliquer_maree()
+		print("PHILEAS vue 3D : marée au navire %.2f m au-dessus du ZH" % hauteur)
+
+
+## Marée affichée (m au-dessus du ZH) ; 0 tant qu'aucune n'est connue.
+func maree_affichee() -> float:
+	return _maree_affichee if is_finite(_maree_affichee) else (_maree_cible if is_finite(_maree_cible) else 0.0)
+
+
+## Marée affichée rapprochée de la marée publiée (lissage exponentiel de constante DUREE_MAREE s d'horloge).
+func _avancer_maree(delta: float) -> void:
+	if not is_finite(_maree_cible):
+		return
+	if is_nan(_maree_affichee):
+		_maree_affichee = _maree_cible
+	elif absf(_maree_affichee - _maree_cible) > 1e-4:
+		_maree_affichee = lerpf(_maree_affichee, _maree_cible, 1.0 - exp(-delta / DUREE_MAREE))
+	else:
+		_maree_affichee = _maree_cible
+	_appliquer_maree()
+
+
+## Décor fixe à −marée (décor simple et décor en tuiles), petits fonds à la hauteur d'eau.
+func _appliquer_maree(forcer := false) -> void:
+	var hauteur := maree_affichee()
+	if absf(_decor.position.y + hauteur) < 1e-5 and not forcer:
+		return
+	_decor.position.y = -hauteur
+	if _decor_tuiles != null:
+		_decor_tuiles.regler_maree(hauteur)
+	for m in _materiaux_vagues:
+		m.set_shader_parameter("maree_fonds", hauteur)
+
+
 ## Lune (J8) : hauteur, azimut et fraction éclairée à la date de l'exercice plus l'heure de simulation affichée.
 func _calculer_lune() -> void:
+	if is_finite(_lune_publiee.x) and is_finite(_lune_publiee.y):
+		_lune = Vector2(_lune_publiee.x, _lune_publiee.y)       # 0.22.0 : Lune du serveur
+		_fraction_lune = _lune_publiee.z if is_finite(_lune_publiee.z) else 0.0
+		return
 	if is_nan(_debut_unix):
 		_lune = Vector2(-1.0, 0.0)
 		_fraction_lune = 0.0
@@ -1632,7 +1714,8 @@ func _ajouter_feu(feu: Protocole.Feu) -> void:
 	noeud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	noeud.position = point_scene(feu.n, feu.e, feu.hauteur)
 	noeud.extra_cull_margin = 16384.0
-	_decor.add_child(noeud)
+	# 0.22.0 : feu d'une bouée à la surface (flotte avec la marée), feu fixe coté au ZH avec le décor.
+	(_decor if feu.balise.is_empty() else _decor_flottant).add_child(noeud)
 	_feux.append({"feu": feu, "noeud": noeud, "materiau": materiau_feu, "intensite": Feux.intensite(feu.portee)})
 
 

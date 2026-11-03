@@ -92,6 +92,10 @@ signal index_paquet_recu(role: String, donnees: Dictionary)
 ## 0.21.0 (J11c) : fichier secondaire du paquet (tuile) demandé par demander_fichier_paquet, intact sur ce PC :
 ## chemin local à lire (dossier du paquet du serveur, ou cache user://paquets/<zone>/).
 signal fichier_paquet_recu(chemin: String, local: String)
+## 0.22.0 (J12) : champs de l'environnement (vérité, forme canonique de Protocole.lire_champs, zones en vigueur
+## comprises) et courbes de marée des ports (Protocole.lire_marees), reçus quand le bonjour les demande (champs_voulus).
+signal champs_recus(champs: Dictionary)
+signal marees_recues(marees: Dictionary)
 
 ## États de la connexion.
 const HORS_LIGNE := "hors_ligne"       # pas de session : en attente du prochain essai, ou déconnecté
@@ -150,6 +154,10 @@ var poste_fenetre := OS.get_environment("COMPUTERNAME")
 var numero_fenetre := 1
 ## 0.17.0 (J9b) : vue panoramique liée aux autres vues du navire (bonjour.vue_liee).
 var vue_liee := false
+## 0.22.0 (J12) : demande les messages champs et marees au bonjour (poste instructeur) ; derniers reçus ({} : aucun).
+var champs_voulus := false
+var derniers_champs := {}
+var dernieres_marees := {}
 ## 0.17.0 : écran annoncé à chaque session établie (message ecran) : {poste, appareil, ecran, largeur, hauteur,
 ## largeur_mm, hauteur_mm, application, plateforme, libre} ; {} : aucune annonce (poste instructeur, essais).
 var annonce_ecran := {}
@@ -460,20 +468,39 @@ func regler_simulation(pause: Variant = null, acceleration: Variant = null) -> i
 ## rad ; null pour ne pas changer) ; rend l'id du message, ou −1 s'il n'est pas envoyé (hors session, rien à
 ## régler, valeur non finie ou vitesse négative). Le serveur borne et rend les valeurs retenues dans l'accusé.
 func regler_environnement(vent: Protocole.Fluide, courant: Protocole.Fluide, visibilite := NAN, nuages := NAN,
-		pluie := NAN) -> int:
+		pluie := NAN, rafales := NAN) -> int:
 	if not session_etablie() or (vent == null and courant == null and is_nan(visibilite) and is_nan(nuages)
-			and is_nan(pluie)):
+			and is_nan(pluie) and is_nan(rafales)):
 		return -1
 	# 0.15.1 : nuages et pluie (0 à 1 ; NAN : inchangés).
 	for fraction: float in [nuages, pluie]:
 		if not is_nan(fraction) and (not is_finite(fraction) or fraction < 0.0 or fraction > 1.0):
 			return -1
+	# 0.22.0 : facteur de rafale (RAFALES_MIN à RAFALES_MAX ; NAN : inchangé).
+	if not is_nan(rafales) and (not is_finite(rafales) or rafales < Protocole.RAFALES_MIN
+			or rafales > Protocole.RAFALES_MAX):
+		return -1
 	for fluide: Protocole.Fluide in [vent, courant]:
 		if fluide != null and (not is_finite(fluide.vitesse) or not is_finite(fluide.direction) or fluide.vitesse < 0.0):
 			return -1
 	if not is_nan(visibilite) and (not is_finite(visibilite) or visibilite <= 0.0):
 		return -1
-	return _envoyer_avec_id(Protocole.environnement(_prochain_id, vent, courant, visibilite, nuages, pluie))
+	return _envoyer_avec_id(Protocole.environnement(_prochain_id, vent, courant, visibilite, nuages, pluie, rafales))
+
+
+## 0.22.0 (J12), instructeur : envoie le jeu complet des zones d'environnement (forme du message zones ; [] : aucune) ;
+## rend l'id du message, ou −1 s'il n'est pas envoyé (hors session, plus de ZONES_MAX zones, ou message illisible
+## selon le protocole : il est relu avant l'envoi).
+func envoyer_zones(liste: Array) -> int:
+	if not session_etablie() or liste.size() > Protocole.ZONES_MAX:
+		return -1
+	var message := Protocole.zones(_prochain_id, liste)
+	var lecteur := Protocole.Lecteur.new()
+	Protocole.lire_message(Protocole.encoder(message), lecteur)
+	if not lecteur.valide():
+		_journal("zones non envoyées : " + lecteur.erreur)
+		return -1
+	return _envoyer_avec_id(message)
 
 
 ## Secondes d'horloge depuis le dernier état accepté ; INF si aucun dans cette session.
@@ -845,7 +872,7 @@ func _commencer_presentation() -> void:
 	_echeance_ms = Time.get_ticks_msec() + roundi(DELAI_PRESENTATION * 1000.0)
 	_changer_etat(PRESENTATION, "présentation à %s…" % _cible())
 	_a_envoyer.append_array(Protocole.encoder_ligne(Protocole.bonjour(version, role, cle, navire_demande, fenetre,
-			sans_navire, poste_fenetre, numero_fenetre, vue_liee)))
+			sans_navire, poste_fenetre, numero_fenetre, vue_liee, champs_voulus)))
 	_vider_envoi()
 
 
@@ -957,6 +984,16 @@ func _traiter_ligne(ligne: PackedByteArray) -> void:
 			var lu := Protocole.lire_etat_acquittements(message, lecteur)
 			if lecteur.valide():
 				acquittements_recus.emit(str(lu["navire"]), lu["acquittements"] as Dictionary)
+		Protocole.CHAMPS:
+			var champs_lus := Protocole.lire_champs(message, lecteur)
+			if lecteur.valide():
+				derniers_champs = champs_lus
+				champs_recus.emit(champs_lus)
+		Protocole.MAREES:
+			var marees_lues := Protocole.lire_marees(message, lecteur)
+			if lecteur.valide():
+				dernieres_marees = marees_lues
+				marees_recues.emit(marees_lues)
 		Protocole.REFUS:
 			erreurs += 1
 			_perte("refusé par le serveur : " + Protocole.lire_motif(message, lecteur))
@@ -1267,6 +1304,9 @@ func _reinitialiser_session() -> void:
 	_dernier_illisible_ms = -1
 	# 0.16.0 : mesures NMEA neuves à chaque session.
 	mesures_nmea = Nmea.MesuresNmea.new()
+	# 0.22.0 : champs et marées de la session précédente oubliés.
+	derniers_champs = {}
+	dernieres_marees = {}
 
 
 func _changer_etat(etat: String, message: String) -> void:
