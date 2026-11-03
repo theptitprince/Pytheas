@@ -298,6 +298,21 @@ const FENETRE_CONDUITE := "conduite"
 const FENETRE_MOUILLAGE := "mouillage"
 const FENETRE_AMARRAGE := "amarrage"
 const FENETRE_ECRAN := "ecran"
+## 0.20.0 (J11b) : appareils à l'image des appareils réels (aspect et menus simplifiés d'après les notices publiques,
+## sans logo), chacun rôle de fenêtre (onglet) regroupable, à côté des instruments OpenBridge : AIS FA-170, sondeur
+## FE-700, afficheur à distance RD-50, loch Doppler DS-80, GPS GP-170, pilote NAVIPILOT 4000, automate de signaux
+## sonores Zöllner, tableau des feux (façon NL95) ; « mosaique » : onglets de la fenêtre côte à côte (pupitre).
+const APPAREIL_FA170 := "fa170"
+const APPAREIL_FE700 := "fe700"
+const APPAREIL_RD50 := "rd50"
+const APPAREIL_DS80 := "ds80"
+const APPAREIL_GP170 := "gp170"
+const APPAREIL_NAVIPILOT := "navipilot"
+const APPAREIL_ZOELLNER := "zoellner"
+const APPAREIL_NL95 := "nl95"
+const APPAREILS: Array[String] = [APPAREIL_FA170, APPAREIL_FE700, APPAREIL_RD50, APPAREIL_DS80, APPAREIL_GP170,
+		APPAREIL_NAVIPILOT, APPAREIL_ZOELLNER, APPAREIL_NL95]
+const FENETRE_MOSAIQUE := "mosaique"
 ## 0.16.0 (J9a) : instruments d'un navire (INSTRUMENTS), chacun aussi rôle de fenêtre (onglet du conning, regroupable).
 const INSTRUMENT_GPS := "gps"
 const INSTRUMENT_GYRO := "gyro"
@@ -322,32 +337,44 @@ const STATUTS_AIS: Array[String] = ["En route moteur", "Au mouillage", "Non maî
 const FENETRES: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_ECDIS, FENETRE_CONNING, FENETRE_VUE3D, FENETRE_RADAR,
 		FENETRE_SONDEUR, FENETRE_FEUX, FENETRE_SIGNAUX, FENETRE_VUE, FENETRE_PILOTE, FENETRE_VUE_CONNING,
 		INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_MAGNETIQUE, INSTRUMENT_LOCH, INSTRUMENT_ANEMOMETRE,
-		INSTRUMENT_CLINOMETRE, INSTRUMENT_AIS, FENETRE_CONDUITE, FENETRE_MOUILLAGE, FENETRE_AMARRAGE, FENETRE_ECRAN]
+		INSTRUMENT_CLINOMETRE, INSTRUMENT_AIS, FENETRE_CONDUITE, FENETRE_MOUILLAGE, FENETRE_AMARRAGE, FENETRE_ECRAN,
+		APPAREIL_FA170, APPAREIL_FE700, APPAREIL_RD50, APPAREIL_DS80, APPAREIL_GP170, APPAREIL_NAVIPILOT,
+		APPAREIL_ZOELLNER, APPAREIL_NL95, FENETRE_MOSAIQUE]
 ## J7 : rôles qu'une fenêtre peut regrouper en onglets, séparés par SEPARATEUR_FENETRES (« sondeur,feux ») ; 0.16.0 :
 ## avec les instruments.
 const FENETRES_ONGLETS: Array[String] = [FENETRE_CONNING, FENETRE_SONDEUR, FENETRE_FEUX, FENETRE_SIGNAUX, FENETRE_VUE,
 		FENETRE_PILOTE, INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_MAGNETIQUE, INSTRUMENT_LOCH,
 		INSTRUMENT_ANEMOMETRE, INSTRUMENT_CLINOMETRE, INSTRUMENT_AIS, FENETRE_CONDUITE, FENETRE_MOUILLAGE,
-		FENETRE_AMARRAGE]
+		FENETRE_AMARRAGE, APPAREIL_FA170, APPAREIL_FE700, APPAREIL_RD50, APPAREIL_DS80, APPAREIL_GP170,
+		APPAREIL_NAVIPILOT, APPAREIL_ZOELLNER, APPAREIL_NL95, FENETRE_MOSAIQUE]
 const SEPARATEUR_FENETRES := ","
 ## J7 : fenêtres admises pour les messages feux, signal et vue.
-const FENETRES_FEUX: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_FEUX, FENETRE_VUE_CONNING]
-const FENETRES_SIGNAUX: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_SIGNAUX, FENETRE_VUE_CONNING]
+const FENETRES_FEUX: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_FEUX, FENETRE_VUE_CONNING,
+		APPAREIL_NL95]
+const FENETRES_SIGNAUX: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_SIGNAUX, FENETRE_VUE_CONNING,
+		APPAREIL_ZOELLNER]
 ## 0.15.1 : la fenêtre vue 3D publie son point de vue changé à son clavier ou à sa souris (relayé aux fenêtres du
 ## navire qui ne sont pas des vues 3D).
 const FENETRES_VUE: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE, FENETRE_VUE3D,
 		FENETRE_VUE_CONNING]
 ## 0.15.1 : fenêtres admises pour les marques de jour (celles des feux) et le pilote automatique.
-const FENETRES_MARQUES: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_FEUX, FENETRE_VUE_CONNING]
-const FENETRES_PILOTE: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_PILOTE, FENETRE_VUE_CONNING]
+const FENETRES_MARQUES: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_FEUX, FENETRE_VUE_CONNING,
+		APPAREIL_NL95]
+const FENETRES_PILOTE: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_PILOTE, FENETRE_VUE_CONNING,
+		APPAREIL_NAVIPILOT]
 ## 0.16.0 : fenêtres qui peuvent prendre la commande du navire (message commande) ; fenêtres qui reçoivent la vérité
 ## (etat) et le monde (monde) ; les autres fenêtres de cabine reçoivent instruments et NMEA.
 const FENETRES_COMMANDE: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING, FENETRE_CONDUITE,
-		FENETRE_PILOTE]
+		FENETRE_PILOTE, APPAREIL_NAVIPILOT]
 const FENETRES_VERITE: Array[String] = [FENETRE_TOUT_EN_UN]
 const FENETRES_MONDE: Array[String] = [FENETRE_VUE3D, FENETRE_VUE_CONNING]
 ## 0.16.0 : statut de navigation AIS maximal ; fondu de l'heure d'éclairage (s, défaut et borne).
 const STATUT_AIS_MAX := 15
+## 0.20.0 (J11b) : données de voyage du transpondeur (destination en caractères AIS à 6 bits, tirant d'eau en m,
+## heure d'arrivée « MMJJhhmm » en UTC, personnes à bord) : bornes.
+const DESTINATION_AIS_MAX := 20
+const TIRANT_AIS_MAX := 25.5
+const PERSONNES_AIS_MAX := 8191
 const TRANSITION_ECLAIRAGE_DEFAUT := 5.0
 const TRANSITION_ECLAIRAGE_MAX := 60.0
 ## 0.15.2 : genres des codes d'alarme (« genre:nom ») et fenêtres admises à les acquitter (celles qui les affichent) ;
@@ -356,11 +383,17 @@ const FENETRES_ALARMES := {
 	"alerte": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING, FENETRE_CONDUITE],
 	"machine": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING, FENETRE_CONDUITE],
 	"fige": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING, FENETRE_CONDUITE],
-	"sondeur": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_SONDEUR, FENETRE_VUE_CONNING],
-	"pilote": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_PILOTE, FENETRE_VUE_CONNING],
+	"sondeur": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_SONDEUR, FENETRE_VUE_CONNING, APPAREIL_FE700],
+	"pilote": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_PILOTE, FENETRE_VUE_CONNING, APPAREIL_NAVIPILOT],
+	"ais": [APPAREIL_FA170],
 }
 const ALARME_SONDEUR := "sondeur:seuil"
 const ALARME_PILOTE := "pilote:ecart_cap"
+## 0.20.0 (J11b) : fond perdu (sondeur FE-700), collision par CPA et TCPA et cible perdue (moniteur AIS FA-170).
+const ALARME_FOND_PERDU := "sondeur:fond_perdu"
+const ALARME_AIS_CPA := "ais:cpa"
+const ALARME_AIS_PERDUE := "ais:perdue"
+const ALARME_AIS_STATUT := "ais:statut"
 const ALARME_NOM_MAX := 48
 const ACQUITTEMENTS_MAX := 32
 ## 0.15.1 : marques de jour (RIPAM, annexe I § 6) : de 0 à MARQUES_MAX lettres, de haut en bas : B boule, L losange
@@ -373,7 +406,14 @@ const MODE_PILOTE_CAP := "cap"
 const MODES_PILOTE: Array[String] = [MODE_PILOTE_MANUEL, MODE_PILOTE_CAP]
 ## Réglages d'un message pilote (null ou absent : inchangé), dans l'ordre de la spécification.
 const CHAMPS_PILOTE: Array[String] = ["mode", "cap", "gain", "contre_barre", "limite", "taux_max", "ecart_alarme",
-		"source"]
+		"source", "methode", "rayon"]
+## 0.20.0 (J11b, NAVIPILOT 4000) : méthode de virage du mode cap (taux limite ou rayon) ; rayon en m (défaut, bornes).
+const METHODE_TAUX := "taux"
+const METHODE_RAYON := "rayon"
+const METHODES_VIRAGE: Array[String] = [METHODE_TAUX, METHODE_RAYON]
+const RAYON_PILOTE_DEFAUT := 926.0
+const RAYON_PILOTE_MIN := 92.6
+const RAYON_PILOTE_MAX := 18520.0
 ## J7 : signal sonore : motif (durées alternées son, silence… en s), sifflet tenu (début, fin) ; bornes d'interface.
 const ACTION_MOTIF := "motif"
 const ACTION_DEBUT := "debut"
@@ -824,6 +864,16 @@ class EtatNavire:
 	var afficheurs := {}
 	var ais_en_service := true
 	var ais_statut := 0
+	## 0.20.0 (J11b) : données de voyage du transpondeur publiées (destination, tirant d'eau en m, heure d'arrivée
+	## « MMJJhhmm » en UTC, personnes à bord ; "" et 0 : non disponibles) ; cibles AIS reçues par la fenêtre (MMSI →
+	## messages 1, 2, 3 et 5 décodés, « recu_ms » : Time.get_ticks_msec de la dernière réception), navire propre (VDO) :
+	## rien que ce qu'un moniteur AIS reçoit (règle 4), remplis par client_pytheas.assembler_mesures.
+	var ais_destination := ""
+	var ais_tirant := 0.0
+	var ais_eta := ""
+	var ais_personnes := 0
+	var cibles_ais := {}
+	var ais_propre := {}
 	var commande := ""
 	var aux_commandes := false
 	## 0.18.0 (J10, vérité : poste instructeur et tout-en-un) : route d'un PNJ, {"point": int (indice du point visé),
@@ -972,6 +1022,9 @@ class EtatPilote:
 	var virage := false
 	## 0.16.0 : source du cap tenu (SOURCES_CAP : « gyro » ou « magnetique » ; le cap à suivre est alors un cap compas).
 	var source := "gyro"
+	## 0.20.0 : méthode de virage (METHODES_VIRAGE) et rayon des virages en méthode « rayon » (m).
+	var methode := METHODE_TAUX
+	var rayon := RAYON_PILOTE_DEFAUT
 
 	## Vrai si le pilote tient un cap.
 	func en_tenue() -> bool:
@@ -990,6 +1043,8 @@ class EtatPilote:
 		p.alarme = c["alarme"]
 		p.virage = c["virage"]
 		p.source = c.get("source", SOURCES_CAP[0])
+		p.methode = c.get("methode", METHODE_TAUX)
+		p.rayon = c.get("rayon", RAYON_PILOTE_DEFAUT)
 		return p
 
 
@@ -1374,6 +1429,9 @@ class Lecteur:
 		c["virage"] = booleen(o, "virage", ch) if o.has("virage") else false
 		# 0.16.0 : source du cap tenu (chaîne, défaut SOURCES_CAP[0]).
 		c["source"] = texte_facultatif(o, "source", SOURCES_CAP[0], ch)
+		# 0.20.0 : méthode de virage (chaîne, défaut METHODE_TAUX) et rayon (m, nombre positif, défaut).
+		c["methode"] = texte_facultatif(o, "methode", METHODE_TAUX, ch)
+		c["rayon"] = nombre_positif(o, "rayon", ch) if o.has("rayon") else RAYON_PILOTE_DEFAUT
 		return c
 
 
@@ -1519,12 +1577,17 @@ static func afficheur(id: int, navire: String, instrument: String, marche: bool)
 
 
 ## 0.16.0 : transpondeur AIS (en_service : bool ou null ; statut : entier de 0 à STATUT_AIS_MAX ou null).
-static func ais(id: int, navire: String, en_service: Variant, statut: Variant) -> Dictionary:
+## 0.20.0 (J11b) : `voyage` : données de voyage réglées au moniteur FA-170 (clés destination : String, tirant : float,
+## eta : String « MMJJhhmm », personnes : int ; absentes : inchangées).
+static func ais(id: int, navire: String, en_service: Variant, statut: Variant, voyage := {}) -> Dictionary:
 	var message := {"type": AIS, "id": id, "navire": navire}
 	if en_service != null:
 		message["en_service"] = bool(en_service)
 	if statut != null:
 		message["statut"] = int(statut)
+	for cle: String in ["destination", "tirant", "eta", "personnes"]:
+		if voyage.has(cle) and voyage[cle] != null:
+			message[cle] = voyage[cle]
 	return message
 
 
@@ -1772,9 +1835,16 @@ static func forme_canonique(m: Dictionary, l: Lecteur) -> Dictionary:
 			var navire_ais := _texte_non_vide(m, "navire", l)
 			var en_service: Variant = l.booleen_ou_null_facultatif(m, "en_service")
 			var statut: Variant = l.entier_ou_null_facultatif(m, "statut")
-			if l.valide() and en_service == null and statut == null:
-				l.echouer("ais", "ni « en_service » ni « statut »")
-			resultat = {"type": AIS, "id": id_ais, "navire": navire_ais, "en_service": en_service, "statut": statut}
+			# 0.20.0 (J11b) : données de voyage (null : inchangées).
+			var destination: Variant = _texte_ou_null(m, "destination", l)
+			var tirant: Variant = l.nombre_ou_null_facultatif(m, "tirant")
+			var eta: Variant = _texte_ou_null(m, "eta", l)
+			var personnes: Variant = l.entier_ou_null_facultatif(m, "personnes")
+			if l.valide() and en_service == null and statut == null and destination == null and tirant == null \
+					and eta == null and personnes == null:
+				l.echouer("ais", "ni « en_service » ni « statut » ni données de voyage")
+			resultat = {"type": AIS, "id": id_ais, "navire": navire_ais, "en_service": en_service, "statut": statut,
+					"destination": destination, "tirant": tirant, "eta": eta, "personnes": personnes}
 		ECLAIRAGE:
 			var id_eclairage: Variant = l.entier_ou_null_facultatif(m, "id")
 			var heure: Variant = _texte_ou_null(m, "heure", l)
@@ -2073,8 +2143,10 @@ static func _canonique_pilote(m: Dictionary, l: Lecteur) -> Dictionary:
 	for champ: String in CHAMPS_PILOTE:
 		if champ == "mode":
 			continue
-		# 0.16.0 : source du cap tenu (chaîne ou null) ; les autres réglages sont des nombres ou null.
-		c[champ] = _texte_ou_null(m, champ, l) if champ == "source" else l.nombre_ou_null_facultatif(m, champ)
+		# 0.16.0 : source du cap tenu (chaîne ou null) ; 0.20.0 : méthode de virage (chaîne ou null) ; les autres
+		# réglages sont des nombres ou null.
+		c[champ] = _texte_ou_null(m, champ, l) if champ in ["source", "methode"] \
+				else l.nombre_ou_null_facultatif(m, champ)
 		present = present or c[champ] != null
 	if l.valide() and not present:
 		l.echouer("pilote", "aucun réglage du pilote (" + ", ".join(CHAMPS_PILOTE) + ")")
@@ -3080,11 +3152,19 @@ static func _canonique_instruments(m: Dictionary, l: Lecteur) -> Dictionary:
 	_canonique_commandes(o, ch, nv, l)
 	nv["instruments"] = l.textes(o, "instruments", ch) if o.has("instruments") else _instruments_defaut()
 	nv["afficheurs_eteints"] = l.textes(o, "afficheurs_eteints", ch) if o.has("afficheurs_eteints") else []
-	nv["ais"] = {"en_service": true, "statut": 0.0}
+	nv["ais"] = {"en_service": true, "statut": 0.0, "destination": "", "tirant": 0.0, "eta": "", "personnes": 0.0}
 	if l.valide() and o.has("ais"):
 		var a := l.objet(o, "ais", ch)
-		nv["ais"] = {"en_service": l.booleen(a, "en_service", ch + "ais.") if a.has("en_service") else true,
-				"statut": float(l.entier(a, "statut", ch + "ais.")) if a.has("statut") else 0.0}
+		var cha := ch + "ais."
+		nv["ais"] = {"en_service": l.booleen(a, "en_service", cha) if a.has("en_service") else true,
+				"statut": float(l.entier(a, "statut", cha)) if a.has("statut") else 0.0,
+				# 0.20.0 (J11b) : données de voyage (défauts : non disponibles).
+				"destination": l.texte_facultatif(a, "destination", "", cha),
+				"tirant": l.nombre(a, "tirant", cha) if a.has("tirant") else 0.0,
+				"eta": l.texte_facultatif(a, "eta", "", cha),
+				"personnes": float(l.entier(a, "personnes", cha)) if a.has("personnes") else 0.0}
+		if l.valide() and float(nv["ais"]["tirant"]) < 0.0:
+			l.echouer(cha + "tirant", "nombre positif ou nul attendu")
 	nv["commande"] = l.texte_facultatif(o, "commande", "", ch)
 	if not l.valide():
 		return {}
@@ -3519,6 +3599,10 @@ static func lire_instruments(m: Dictionary, l: Lecteur) -> Etat:
 		en.afficheurs[str(instrument)] = false
 	en.ais_en_service = o["ais"]["en_service"]
 	en.ais_statut = int(o["ais"]["statut"])
+	en.ais_destination = str(o["ais"].get("destination", ""))
+	en.ais_tirant = float(o["ais"].get("tirant", 0.0))
+	en.ais_eta = str(o["ais"].get("eta", ""))
+	en.ais_personnes = int(o["ais"].get("personnes", 0.0))
 	en.commande = o["commande"]
 	if not l.valide():
 		return etat

@@ -2062,6 +2062,16 @@ func _installer_onglets(nom_role: String, tout_en_un: bool, pleine: bool, bande 
 		return _client.envoyer_ais(_client.navire_conduit, en_service, statut)
 	_onglets.prendre_commande = func() -> int:
 		return _client.prendre_commande(_client.navire_conduit)
+	# 0.20.0 (J11b) : Callables des appareils réels (données de voyage AIS du FA-170, pilote du NAVIPILOT 4000, feux du
+	# tableau NL95, signaux de l'automate Zöllner) ; le serveur contrôle droits et bornes comme pour les onglets.
+	_onglets.envoyer_voyage_ais = func(voyage: Dictionary) -> int:
+		return _client.envoyer_ais(_client.navire_conduit, null, null, voyage)
+	_onglets.envoyer_pilote = func(reglages: Dictionary) -> int:
+		return _client.envoyer_pilote(_client.navire_conduit, reglages)
+	_onglets.envoyer_feux = func(ordre: Dictionary) -> int:
+		return _client.envoyer_feux(_client.navire_conduit, ordre)
+	_onglets.envoyer_signal = func(action: String, motif: PackedFloat64Array) -> int:
+		return _client.envoyer_signal(_client.navire_conduit, action, motif)
 	_placer_bande()
 	var sondeur: Object = _onglets.get("sondeur")
 	if sondeur != null and "seuil_option" in sondeur:
@@ -2163,7 +2173,7 @@ func _charger_son(nom_role: String) -> void:
 	var defaut := false
 	for partie in Protocole.roles_fenetre(nom_role):
 		defaut = defaut or partie in [Protocole.FENETRE_TOUT_EN_UN, Protocole.FENETRE_VUE3D, Protocole.FENETRE_CONNING,
-				Protocole.FENETRE_SIGNAUX, Protocole.FENETRE_VUE_CONNING]
+				Protocole.FENETRE_SIGNAUX, Protocole.FENETRE_VUE_CONNING, Protocole.APPAREIL_ZOELLNER]
 	_sons.actif = defaut
 	var fichier := ConfigFile.new()
 	if fichier.load(OngletSignaux.fichier_reglages) == OK:
