@@ -997,22 +997,46 @@ func _dessiner_points(liste: Array, noms: bool, occupation: Dictionary) -> void:
 		if p["c"] != "LIGHTS":
 			_dessiner_symbole(p, element[1])
 	_vider_lot()
+	if not noms:
+		return
+	# 0.23.0 : textes par priorité (noms de plans d'eau, grands feux, autres feux, le reste) ; chacun essaie plusieurs
+	# places autour de son objet, sans jamais en recouvrir un autre : il disparaît s'il n'y en a plus.
+	var textes := []
 	for element: Array in liste:
 		var p: Dictionary = element[0]
 		var texte: String = p["x"]
 		if texte.is_empty() or p["c"] in ["TOPMAR", "DAYMAR"]:
 			continue
+		textes.append([_priorite_texte(p), element])
+	textes.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for rang: Array in textes:
+		var p: Dictionary = rang[1][0]
+		var o: Vector2 = rang[1][1]
+		var texte: String = p["x"]
 		var est_feu: bool = p["c"] == "LIGHTS"
-		if not noms and not est_feu:
-			continue
-		if est_feu and not noms:
-			continue
-		var position: Vector2 = element[1] + (Vector2(10.0, 14.0) if est_feu else Vector2(9.0, -6.0))
 		var largeur := _largeur(police, texte, TAILLE_TEXTE)
-		if _occupe(occupation, Rect2(position - Vector2(0.0, TAILLE_TEXTE), Vector2(largeur, TAILLE_TEXTE + 3.0))):
-			continue
-		var teinte := couleur_texte(est_feu)
-		_cible.draw_string(police, position, texte, HORIZONTAL_ALIGNMENT_LEFT, -1, TAILLE_TEXTE, teinte)
+		var places: Array[Vector2]
+		if p["k"] == "nom":
+			places = [Vector2(-0.5 * largeur, 4.0), Vector2(-0.5 * largeur, 18.0), Vector2(-0.5 * largeur, -10.0)]
+		elif est_feu:
+			places = [Vector2(10.0, 14.0), Vector2(10.0, -6.0), Vector2(-10.0 - largeur, 14.0),
+					Vector2(-10.0 - largeur, -6.0), Vector2(10.0, 28.0), Vector2(10.0, -20.0)]
+		else:
+			places = [Vector2(9.0, -6.0), Vector2(9.0, 14.0), Vector2(-9.0 - largeur, -6.0), Vector2(-9.0 - largeur, 14.0)]
+		for place: Vector2 in places:
+			var position := o + place
+			if not _occupe(occupation, Rect2(position - Vector2(0.0, TAILLE_TEXTE), Vector2(largeur, TAILLE_TEXTE + 3.0))):
+				_cible.draw_string(police, position, texte, HORIZONTAL_ALIGNMENT_LEFT, -1, TAILLE_TEXTE, couleur_texte(est_feu))
+				break
+
+
+## Ordre d'écriture des textes : les premiers prennent les meilleures places.
+func _priorite_texte(p: Dictionary) -> float:
+	if p["c"] == "SEAARE":
+		return 0.0
+	if p["c"] == "LIGHTS":
+		return 1.0 + 1.0 / (1.0 + float(p["a"].get("VALNMR", "0")))    # grands feux d'abord
+	return 3.0 if p["c"] == "LNDRGN" else 2.5
 
 
 ## Couleur des noms et des caractères des feux : celle de la S-52 de jour ; plus claire au crépuscule et la nuit, pour
@@ -1083,6 +1107,8 @@ func _convergence(point_carte: Vector2) -> float:
 
 func _dessiner_symbole(p: Dictionary, o: Vector2) -> void:
 	var k: String = p["k"]
+	if k == "nom":          # 0.23.0 : plan d'eau, quai, ouvrage : leur nom seul
+		return
 	var a: Dictionary = p["a"]
 	var noir := c("CHBLK")
 	var encre := noir if palette == PALETTE_JOUR else c("CHGRD").lightened(0.3)
