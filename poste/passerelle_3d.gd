@@ -405,6 +405,8 @@ func afficher_zone(zone: Protocole.Zone) -> void:
 		_decor_tuiles.regler_maree(maree_affichee())
 		_decor_zone.remplace = _decor_tuiles.remplaces()
 		_decor_zone.sous_tuile = _decor_tuiles.sous_tuile
+	if _attend_carte_complete(zone):
+		_decor_zone.remplace.append("terres")
 	_decor_zone.construire(zone)
 	_materiaux_vagues = [_materiau_mer, _sillages.materiau]
 	_materiaux_vagues.append_array(_decor_zone.materiaux_ecume)
@@ -420,6 +422,17 @@ func afficher_zone(zone: Protocole.Zone) -> void:
 	_regler_fonds(zone.bathymetrie)
 	_nuit = -1.0                           # fenêtres et lampes réglées à la prochaine image
 	_appliquer_maree(true)                 # 0.22.0 : décor fixe à −marée, matériaux neufs des petits fonds
+
+
+## 0.23.0 : message allégé d'une grande zone (la carte complète du paquet suit) : pas de relief de ses terres simplifiées,
+## dont le maillage en pente, sur des centaines de kilomètres de côte, gèlerait la vue plusieurs minutes pour rien.
+static func _attend_carte_complete(zone: Protocole.Zone) -> bool:
+	if zone.complete or zone.paquet == null:
+		return false
+	for fichier: Protocole.FichierPaquet in zone.paquet.fichiers:
+		if fichier.role == Protocole.ROLE_FICHIER_AFFICHAGE:
+			return true
+	return false
 
 
 ## J8 : texture des profondeurs de la mer (cotes de la grille publiée, m) pour la teinte des petits fonds.
