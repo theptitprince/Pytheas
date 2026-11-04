@@ -127,7 +127,8 @@ def symbole(objet: ObjetS57) -> str:
             "MORFAC": "amarrage", "CRANES": "grue", "PILBOP": "pilote", "SISTAT": "signaux", "RSCSTA": "sauvetage",
             "HRBFAC": "port", "GATCON": "porte", "PILPNT": "pieu", "RADSTA": "radar", "BUISGL": "batiment",
             "SILTNK": "reservoir", "WRECKS": "epave", "OBSTRN": "obstruction", "UWTROC": "roche",
-            "FOGSIG": "signal_brume", "RTPBCN": "racon", "RDOSTA": "radio"}.get(objet.classe, "point")
+            "FOGSIG": "signal_brume", "RTPBCN": "racon", "RDOSTA": "radio", "SEAARE": "nom", "LNDRGN": "nom"
+            }.get(objet.classe, "point")
 
 
 def rendre(cellule: CelluleS57, plan: PlanCalcul, nom_zone: str = "") -> dict:

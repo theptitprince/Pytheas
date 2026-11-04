@@ -126,7 +126,7 @@ const MAREES_APRES := 64800.0
 const PERIODE_MAREES := 600.0
 ## J12a : couleurs des feux, altitude d'une terre sans altitude (m au-dessus du zéro hydrographique), décimales du
 ## soleil dans l'état.
-const COULEURS_FEUX: Array[String] = ["blanc", "rouge", "vert", "jaune"]
+const COULEURS_FEUX: Array[String] = ["blanc", "rouge", "vert", "jaune", "violet"]
 const ALTITUDE_TERRE_DEFAUT := 10.0
 const DECIMALES_SOLEIL := 4
 const ENTIER_MAX := 9007199254740991    # 2⁵³ − 1 : plus grand entier du protocole (entier : un littéral

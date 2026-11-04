@@ -165,5 +165,8 @@ liste = [
     "© contributeurs OpenStreetMap (ODbL), extrait OpenSeaMap du 03/11/2026",
     "SHOM, 2016. MNT topo-bathymétrique côtier à 20 m du détroit du Pas-de-Calais (Projet TANDEM), Licence Ouverte (Etalab)",
     "SHOM — Références Altimétriques Maritimes 2025, Licence Ouverte 2.0 (Etalab)",
+    "Shom, 2026. Balisage maritime, https://dx.doi.org/10.17183/DOI_BALISAGE_MARITIME, Licence Ouverte 2.0 ; Shom, 2021. Informations portuaires, Licence Ouverte 2.0",
+    "©Shom, Épaves et obstructions, révision du 17/02/2026, CC BY-SA 4.0",
+    "Ports relevés sur les cartes SHOM en raster, collection figée d'ETDEL, fichiers du 11/11/2025",
     "Calais schématique : ne pas utiliser pour la navigation",
 ]

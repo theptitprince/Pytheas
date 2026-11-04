@@ -34,7 +34,7 @@ position du navire, comme `EnvironnementUniforme`) :
    `EnvironnementLocal.profil_berge` ; None sans fond.
 6. **Masse volumique de l'eau** : celle de la zone, ou (section [[eau.masses_volumiques]] de zone.toml) interpolée par
    l'inverse du carré de la distance aux points déclarés et à l'eau de la zone, placée à RAYON_MASSE_VOLUMIQUE
-   (Seine : eau douce à saumâtre). Bassins à flot ([[maree.bassins]]) : niveau entretenu au lieu de la marée.
+   (Seine : eau douce à saumâtre).
    Ports rattachés de la Seine ([[maree.rattaches]], PortRattache) : marée de Fatouville décalée et déformée. Enfoncement en eau moins dense
    que l'eau de la zone (ESTIME, question 233) : ΔT = d·(C_b/C_wp)·(ρ_zone/ρ − 1), C_wp ≈ (1 + 2·C_b)/3
    (approximation usuelle du coefficient de flottaison, Schneekluth & Bertram 1998) ; compté comme une baisse de la
@@ -75,7 +75,6 @@ EXTINCTION = -math.log(0.05)         # Koschmieder : σ·V = −ln 0,05 (seuil d
 # ESTIME (aucune source) : distance (m) à laquelle l'eau de la zone pèse autant qu'un point de masse volumique déclaré
 # ([[eau.masses_volumiques]], inverse du carré de la distance) : les points de la Seine n'adoucissent pas toute la baie.
 RAYON_MASSE_VOLUMIQUE = 5000.0
-MARGE_BASSIN = 1000.0       # m : au-delà de la boîte d'un bassin augmentée de cette marge, le bassin n'est pas cherché
 GRAINE_RAFALES = 0x52414641          # « RAFA » : sous-système des rafales dans la graine de chaque navire (§ 4.8)
 
 
@@ -375,8 +374,6 @@ class EnvironnementZone(EnvironnementUniforme):
     rafales_actives: bool = True
     masses_volumiques: tuple = ()          # ((n, e, ρ), …) : [[eau.masses_volumiques]] de zone.toml
     zh_reference: float = 0.0              # cote IGN69 du ZH de référence de la zone
-    # J12 (question 226) : bassins à flot à niveau entretenu ([[maree.bassins]]) : (contour, boîte, niveau IGN69).
-    bassins: tuple = ()
     berges: dict = field(default_factory=dict)      # nom → (x, y) du profil de berge
     rafales: dict = field(default_factory=dict)     # nom → Rafales
     coques: dict = field(default_factory=dict)      # nom → (d, C_b) : enfoncement en eau douce
@@ -417,8 +414,7 @@ class EnvironnementZone(EnvironnementUniforme):
         return cls(zone.plan, float(zone.masse_volumique_eau), zone, obstacles=IndexObstacles(obstacles_zone(zone)),
                    debut_unix=float(debut_unix), dt=float(dt), graine=int(graine), mode=mode, maree=maree,
                    synthetique=synthetique, atlas=atlas, rafales_actives=bool(rafales_actives),
-                   masses_volumiques=tuple(masses), zh_reference=float(zone.verticale.get("zh_ign69", 0.0)),
-                   bassins=bassins_zone(zone) if maree is not None else ())
+                   masses_volumiques=tuple(masses), zh_reference=float(zone.verticale.get("zh_ign69", 0.0)))
 
     def declarer_navire(self, nom: str, Lpp: float, B: float, longueur_hors_tout: float | None = None,
                         d: float | None = None, C_b: float | None = None) -> None:
@@ -460,29 +456,15 @@ class EnvironnementZone(EnvironnementUniforme):
         """Hauteur de la marée au-dessus du ZH de référence de la zone (m) aux points (n, e) au pas ; la marée fixe
         de la zone sans marée variable."""
         if self.maree is not None:
-            niveau = self.maree.niveau(self._au_pas(numero_pas)["niveaux"], n, e) - self.zh_reference
-            return self._bassins(niveau, n, e) if self.bassins else niveau
+            return self.maree.niveau(self._au_pas(numero_pas)["niveaux"], n, e) - self.zh_reference
         if self.synthetique is not None:
             return self.synthetique.hauteur(self.instant(numero_pas))
         return float(self.zone.maree) if self.zone is not None else 0.0
 
-    def _bassins(self, niveau: np.ndarray, n, e) -> np.ndarray:
-        """Bassins à flot (portes fermées) : niveau entretenu au lieu de la marée aux points qui y sont."""
-        n = np.atleast_1d(np.asarray(n, dtype=float))
-        e = np.atleast_1d(np.asarray(e, dtype=float))
-        niveau = np.array(np.broadcast_to(niveau, n.shape), dtype=float)
-        for geometrie, (n_min, n_max, e_min, e_max), cote in self.bassins:
-            dans_boite = (n >= n_min) & (n <= n_max) & (e >= e_min) & (e <= e_max)
-            if np.any(dans_boite):
-                indices = np.flatnonzero(dans_boite)
-                dedans = poids_zone_points(geometrie, n[indices], e[indices], 0.0) > 0.0
-                niveau[indices[dedans]] = cote - self.zh_reference
-        return niveau
-
     def hauteurs_points(self, numero_pas: int, n, e, centre: tuple[float, float] | None = None) -> np.ndarray:
         """Hauteurs d'eau (m, au moins 0) aux points (n, e) au pas (zone sans fond : infinies). `centre` (n, e) : la
         marée y est calculée une fois pour tous les points (points d'un même navire : la marée varie sur des dizaines
-        de kilomètres, pas sur la longueur d'un navire ; les bassins à flot restent tranchés point par point)."""
+        de kilomètres, pas sur la longueur d'un navire)."""
         zone = self.zone
         n = np.asarray(n, dtype=float)
         if zone is None or zone.eau_profonde:
@@ -492,10 +474,6 @@ class EnvironnementZone(EnvironnementUniforme):
         if centre is not None and self.maree is not None:
             maree = self.maree.niveau_point(self._au_pas(numero_pas)["niveaux"], centre[0], centre[1]) \
                 - self.zh_reference
-            if self.bassins and any(boite[0] - MARGE_BASSIN <= centre[0] <= boite[1] + MARGE_BASSIN
-                                    and boite[2] - MARGE_BASSIN <= centre[1] <= boite[3] + MARGE_BASSIN
-                                    for _, boite, _ in self.bassins):
-                maree = self._bassins(np.full(n.shape, maree), n, e)
         else:
             maree = self.surelevation(numero_pas, n, e)
         if zone.bathymetrie is not None:
@@ -670,24 +648,6 @@ class EnvironnementZone(EnvironnementUniforme):
                         rafale = rafales.rafale(self.instant(numero_pas), vent, facteur)
                         champs["rafale"] = rafale
         return EnvironnementLocal(masse_volumique_eau=rho, **champs)
-
-
-def bassins_zone(zone) -> tuple:
-    """J12 (question 226) : bassins à flot de [[maree.bassins]] (nom, lat, lon d'un point du bassin, niveau_m au-dessus
-    du ZH du port, zh_ign69 de ce port, source) : contour = trou de la terre de la zone (plan d'eau enclos de l'extrait
-    OSM) qui contient le point ; niveau entretenu publié (portes fermées : obstacles de la terre). Un point qui n'est
-    dans aucun trou est ignoré (rapporté par les essais de la zone)."""
-    bassins = []
-    for table in getattr(zone, "maree_modele", {}).get("bassins", []):
-        n, e = (float(x) for x in zone.plan.vers_plan(float(table["lat"]), float(table["lon"])))
-        for terre in zone.terres:
-            for trou in getattr(terre, "trous", ()):
-                geometrie = GeometrieZone(np.asarray(trou[:, 0], dtype=float), np.asarray(trou[:, 1], dtype=float))
-                if geometrie.poids(n, e, 0.0) > 0.0:
-                    boite = (float(trou[:, 0].min()), float(trou[:, 0].max()), float(trou[:, 1].min()),
-                             float(trou[:, 1].max()))
-                    bassins.append((geometrie, boite, float(table["niveau_m"]) + float(table["zh_ign69"])))
-    return tuple(bassins)
 
 
 def fournisseur_j12(zone, debut: datetime, graine: int, dt: float = 0.02, rafales_actives: bool = True):

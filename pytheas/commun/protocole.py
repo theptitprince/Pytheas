@@ -494,7 +494,7 @@ GENRES_BALISES = (
 # Zone, décor de la vue 3D (J12a, 0.11.0). Couleurs des feux (un nom inconnu est lu tel quel : feu blanc) ; altitude
 # par défaut d'une terre sans altitude déclarée (m au-dessus du zéro hydrographique ; ESTIME, choix de conception :
 # relief bas, visible de la passerelle).
-COULEURS_FEUX = ("blanc", "rouge", "vert", "jaune")
+COULEURS_FEUX = ("blanc", "rouge", "vert", "jaune", "violet")     # violet : 0.23.0, feux de direction de Dunkerque (SHOM)
 ALTITUDE_TERRE_DEFAUT = 10.0
 # Décimales de la hauteur et de l'azimut du soleil dans l'état (rad ; 1e-4 rad ≈ 0,006°).
 DECIMALES_SOLEIL = 4

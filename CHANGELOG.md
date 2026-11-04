@@ -17,6 +17,29 @@ dans `phileas/project.godot`, dans les deux README et ici.
 
 ---
 
+## 0.23.0 — 04/11/2026 — Cartes S-57 des ports
+
+- **Ports refaits** : Le Havre et Port 2000, Honfleur, Trouville-Deauville, Antifer, Calais (nouveau port compris), Gravelines,
+  Dunkerque Est et Ouest. Le trait de côte d'OpenStreetMap est contrôlé sur les cartes SHOM en raster : l'eau qu'il fermait est
+  ouverte (l'avant-port du Havre était de la terre), la terre qui manquait est ajoutée, sans liseré ; mêmes terres au serveur, à
+  la carte, aux tuiles des cabines et au décor 3D, reconstruit.
+- **Toutes les écluses ouvertes** (décision d'ETDEL) : chaque bassin communique avec la mer et suit la marée de la zone ; à
+  l'instructeur de jouer avec elle. Les bassins à flot à niveau entretenu de la 0.22.0 sont retirés ; les ouvrages restent dessinés.
+- **Fonds des bassins** : plus de bassins en vert ni de « 3 » partout. Cotes lues sur la carte (Calais : Avant-Port et Bassin Henri
+  Ravisse 9,0 m, Arrière-Port 7,2 m, Grand bassin 8,5 m ; Dunkerque : Bassin d'évolution 14,3 m, Darses…) ; à défaut, marquées ESTIME
+  d'après la teinte de la carte ; un levé plus profond reste.
+- **Balisage et épaves du SHOM** dans les ports (données ouvertes) : jusqu'à 7 fois plus de feux qu'OSM, caractères justes ; feux de
+  brume sur la carte ; épaves et obstructions avec leur brassiage. Feu violet admis (feux de direction de Dunkerque).
+- **Noms** des bassins, des quais et des ouvrages ; zones cotées (postes, souilles, zones d'évitage). **Textes de la carte du poste
+  instructeur** par priorité, à plusieurs places : moins de chevauchements, encore serrés où les feux sont denses (Bassin de la Manche,
+  jetée Est de Dunkerque).
+- **Seine** : chenal à 6,3 m sur le tracé du SHOM (au Sud vers km 350-340, rive Nord du pont de Tancarville à Radicatel, milieu à
+  Port-Jérôme et en amont). **Canal de Tancarville** corrigé.
+- **Atelier** : `pytheas.outils.raster_shom` et `vectoriel_shom`, `ports_shom` ; la carte raster est facultative, tout ce qui en dérive
+  reste dans `donnees/shom_extraits/`, jamais versionné. Aucune scène MSFS importée (`[decor] scenes_msfs`, faux par défaut).
+- Mentions : Shom, 2026, balisage (Licence Ouverte 2.0) ; ©Shom, épaves (CC BY-SA 4.0) ; ports relevés sur les cartes SHOM en raster.
+  **Ne pas utiliser pour la navigation.**
+
 ## 0.22.0 — 03/11/2026 — J12 : environnement (marée, courants de marée, zones de l'instructeur, rafales, effet de berge)
 
 - **Marée prédite** à la date et à l'heure de l'exercice sur les trois zones réelles (`calais`, `pas_de_calais`,
@@ -40,7 +63,7 @@ dans `phileas/project.godot`, dans les deux README et ici.
 - **Effet de berge** (succion et moment d'écart de l'avant, Norrbin 1974) d'après le profil des fonds de part et
   d'autre du navire, marée comprise ; nul au bit près en eau libre.
 - **Eau de la Seine** saumâtre puis douce (salinités publiées, équation d'état UNESCO) et enfoncement qui en découle ;
-  **bassins à flot** de Dunkerque Est à leur niveau entretenu (5,30 m) ; **Lune calculée par le serveur** et publiée
+  **Lune calculée par le serveur** et publiée
   aux postes.
 - **Poste instructeur** : champs façon Windy (courant, vent, marée ; flèches ou particules, valeur sous le curseur),
   courbes de marée des ports (PM, BM, coefficient), grandeurs locales et efforts par module de chaque navire, édition

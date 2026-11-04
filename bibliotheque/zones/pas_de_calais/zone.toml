@@ -126,19 +126,6 @@ analyse = ["2022-12-29", "2024-01-01"]
 validation = ["2024-01-01", "2025-01-01"]
 sources_validation = [3]
 
-# J12 (question 226) : bassins à flot à niveau entretenu (portes d'écluses fermées). Dunkerque, bassins du port Est
-# (derrière les écluses Charles-de-Gaulle, Watier et Trystram) : niveau « minimum 5,30 m », « toutes les indications
-# sont calculées pour un niveau bassin de 5,30 m » (GPM de Dunkerque, Instruction permanente du commandant n° 1 – A 675
-# du 07/07/2026, § 1.1 à 1.6, p. 4-8 ; zéro non nommé, pris pour le ZH de Dunkerque, ESTIME). Contour : plan d'eau
-# enclos de l'extrait OSM qui contient le point (point pris dans ce plan d'eau).
-[[maree.bassins]]
-nom = "Dunkerque, bassins du port Est"
-lat = 51.0477
-lon = 2.3448
-niveau_m = 5.30
-zh_ign69 = -2.693
-source = "GPM de Dunkerque, Instruction permanente du commandant n° 1 – A 675 (07/07/2026)"
-
 # Atlas de courants de marée 2D du SHOM (Licence Ouverte 2.0), du plus fin au plus large : chaque case prend le
 # premier atlas qui la couvre ; port de référence et étale vérifiés dans le fichier (attribut Portref, variable time).
 [[maree.atlas]]
@@ -292,5 +279,8 @@ liste = [
     "EMODnet Bathymetry Consortium — EMODnet Digital Bathymetry (DTM), CC-BY 4.0",
     "IGN — RGE ALTI, BD ORTHO, BD TOPO, Licence Ouverte 2.0 (Etalab)",
     "Environment Agency — LIDAR Composite DTM/DSM, Open Government Licence v3.0",
+    "Shom, 2026. Balisage maritime, https://dx.doi.org/10.17183/DOI_BALISAGE_MARITIME, Licence Ouverte 2.0 ; Shom, 2021. Informations portuaires, Licence Ouverte 2.0",
+    "©Shom, Épaves et obstructions, révision du 17/02/2026, CC BY-SA 4.0",
+    "Ports relevés sur les cartes SHOM en raster, collection figée d'ETDEL, fichiers du 11/11/2025",
     "Ne pas utiliser pour la navigation",
 ]

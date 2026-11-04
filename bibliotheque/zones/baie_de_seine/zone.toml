@@ -399,7 +399,7 @@ nom_terre = "Côte de la baie de Seine"
 # (valeur la plus faible publiée) ; talus de 1/20 au-delà : ESTIME. Le long de la ligne OSM du fleuve (« La Seine »), du
 # pont de Normandie (0,27 E) à la limite Est de la zone ; n'approfondit que là où les sources sont moins profondes.
 chenaux_fleuve = [
-    { nom = "Chenal de la Seine", nom_osm = "La Seine", lon_min = 0.27, lon_max = 0.462, largeur = 120.0, cote = 6.3, talus = 0.05, source = "Artelia 2017 (plafond −6,3 m CMH) ; SHOM GCN 2011 (largeur 120 m) ; talus ESTIME" },
+    { nom = "Chenal de la Seine", nom_osm = "La Seine", trace = "chenal_seine", lon_min = 0.27, lon_max = 0.47, largeur = 200.0, cote = 6.3, talus = 0.05, source = "Artelia 2017 (plafond −6,3 m CMH) ; SHOM GCN 2011 (largeur 120 m) ; talus ESTIME" },
     # Souilles des appontements de Port-Jérôme (man_made=pier de l'extrait OSM) : aucune cote publiée pour les postes
     # (HAROPA ne publie que le tirant d'eau admissible, 10,50 à 11 m, marée comprise) : cote du chenal, 6,3 m CMH, sur
     # 60 m de large le long de chaque appontement, talus de 1/20 ; ESTIME (question en attente).
@@ -411,8 +411,13 @@ chenaux_fleuve = [
 # de 120 m à −6,3 m CMH (mêmes sources que ci-dessus) sur l'axe du lit (ligne la plus éloignée des berges), talus de 1/20
 # (ESTIME), 3,0 m sous le ZH jusqu'aux berges (ESTIME, comme cote_eau_sans_leve_m) ; distance aux berges calculée sur
 # 600 m (pytheas.outils.fonds_zone.appliquer_lits_fleuve). Les souilles de Port-Jérôme s'appliquent ensuite.
+# 0.23.0 : axe du chenal relevé sur la carte en aval de Port-Jérôme (`trace` : milieu des paires de marques du balisage du
+# SHOM, tracé relu sur les cartes SHOM en raster ; fichier donnees/shom_extraits/baie_de_seine/chenal_seine.json, hors dépôt ;
+# sans ce fichier, axe du lit comme en 0.22.0) ; il suit la rive Nord du pont de Tancarville à Radicatel. Largeurs de 200 m en
+# aval de 0,47° E et de 150 m jusqu'à Port-Jérôme : mesurées sur la carte, ESTIME ; 120 m en amont, publiés.
 lits_fleuve = [
-    { nom = "Seine en amont de Tancarville", lon_min = 0.462, lon_max = 0.80, largeur = 120.0, cote = 6.3, talus = 0.05, cote_bord = 3.0, rayon_m = 600.0, source = "Artelia 2017 (plafond −6,3 m CMH) ; SHOM GCN 2011 (largeur 120 m) ; axe, talus et bords ESTIME" },
+    { nom = "Seine, Tancarville à Port-Jérôme", trace = "chenal_seine", lon_min = 0.47, lon_max = 0.5336, largeur = 150.0, cote = 6.3, talus = 0.05, cote_bord = 3.0, rayon_m = 600.0, source = "Artelia 2017 (plafond −6,3 m CMH) ; SHOM GCN 2011 (largeur 120 m) ; axe, talus et bords ESTIME" },
+    { nom = "Seine en amont de Port-Jérôme", lon_min = 0.5336, lon_max = 0.80, largeur = 120.0, cote = 6.3, talus = 0.05, cote_bord = 3.0, rayon_m = 600.0, source = "Artelia 2017 (plafond −6,3 m CMH) ; SHOM GCN 2011 (largeur 120 m) ; axe, talus et bords ESTIME" },
 ]
 # Dragages connus par un document publié (cote au ZH local, dans le contour OSM cité ; jamais de remblai).
 dragages = []
@@ -424,5 +429,8 @@ liste = [
     "SHOM, IGN — Litto3D partie maritime Normandie et Hauts-de-France 2016-2018, Licence Ouverte 2.0 (Etalab)",
     "SHOM — Références Altimétriques Maritimes 2025, Licence Ouverte 2.0 (Etalab)",
     "IGN — RGE ALTI, BD ORTHO, BD TOPO, Licence Ouverte 2.0 (Etalab)",
+    "Shom, 2026. Balisage maritime, https://dx.doi.org/10.17183/DOI_BALISAGE_MARITIME, Licence Ouverte 2.0 ; Shom, 2021. Informations portuaires, Licence Ouverte 2.0",
+    "©Shom, Épaves et obstructions, révision du 17/02/2026, CC BY-SA 4.0",
+    "Ports relevés sur les cartes SHOM en raster, collection figée d'ETDEL, fichiers du 11/11/2025",
     "Ne pas utiliser pour la navigation",
 ]

@@ -38,6 +38,7 @@ const COULEURS := {
 	"rouge": Color(1.0, 0.12, 0.08),
 	"vert": Color(0.15, 1.0, 0.45),
 	"jaune": Color(1.0, 0.8, 0.15),
+	"violet": Color(0.62, 0.32, 0.95),
 }
 
 

@@ -1724,7 +1724,7 @@ par le poste à partir de `u`, `v`, `r` et du cap de l'état.
 | VITESSE_ROUTE_MIN | 0.01 | m/s : en dessous, la route fond vaut `null` |
 | VENT_MAX | 50.0 | m/s, vitesse maximale du vent réglé |
 | VISIBILITE_DEFAUT, VISIBILITE_MIN, VISIBILITE_MAX | 18520.0, 50.0, 92600.0 | m : visibilité par défaut (10 milles), bornes du réglage (0.11.0) |
-| COULEURS_FEUX | `blanc`, `rouge`, `vert`, `jaune` | couleurs des feux du décor (0.11.0) |
+| COULEURS_FEUX | `blanc`, `rouge`, `vert`, `jaune`, `violet` | couleurs des feux du décor (0.11.0 ; `violet` 0.23.0) |
 | ALTITUDE_TERRE_DEFAUT | 10.0 | m, altitude d'une terre qui n'en donne pas (0.11.0) |
 | DECIMALES_SOLEIL | 4 | décimales de `etat.soleil` (rad, 0.11.0) |
 | COURANT_MAX | 5.0 | m/s, vitesse maximale du courant réglé |

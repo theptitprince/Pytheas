@@ -148,8 +148,12 @@ PORTEE_FEU_MAJEUR = 10.0
 # Classes réservées aux cellules d'usage au moins égal à la valeur (détail portuaire : bâtiments un à un, grues,
 # appontements, postes à quai, ducs-d'Albe…) ; ESTIME, choix de cartographie : une cellule côtière ou d'approche
 # montre les jetées et le balisage, pas les bâtiments du port.
+# ESTIME : l'identifiant d'enregistrement ISO 8211 d'une cellule tient sur 16 bits (65 535 enregistrements) ; une ville
+# entière (Dunkerque : plus de 20 000 bâtiments, 3 enregistrements chacun) le dépasse. Les plus grands sont gardés.
+MAX_BATIMENTS_CELLULE = 8000
 USAGE_MIN_CLASSES = {
-    **{classe: 5 for classe in ("BUISGL", "CRANES", "PONTON", "BERTHS", "MORFAC", "GATCON", "SILTNK", "PILPNT")},
+    **{classe: 5 for classe in ("BUISGL", "CRANES", "PONTON", "BERTHS", "MORFAC", "GATCON", "SILTNK", "PILPNT",
+                                "SEAARE", "LNDRGN")},
     **{classe: 4 for classe in ("HRBFAC", "SISTAT", "RSCSTA", "RADSTA", "LOKBSN")},
 }
 
@@ -175,7 +179,7 @@ METAS = ("M_COVR", "M_NPUB", "M_NSYS", "M_QUAL")
 # CATLAM 1 bâbord, 2 tribord ; CATCAM 1 Nord, 2 Est, 3 Sud, 4 Ouest ; CATSPM 8 émissaire (outfall) ; TOPSHP 1 cône
 # pointe en haut, 3 sphère, 4 deux sphères, 5 cylindre, 7 croix de Saint-André, 10 deux cônes pointe à pointe, 11 base
 # à base, 13 pointes en haut, 14 pointes en bas, 21 rectangle vertical ; MARSYS 1 AISM A.
-COULEURS = {"blanc": "1", "noir": "2", "rouge": "3", "vert": "4", "jaune": "6"}
+COULEURS = {"blanc": "1", "noir": "2", "rouge": "3", "vert": "4", "bleu": "5", "jaune": "6", "violet": "10"}
 # Balisage AISM région A (AISM, « Système de balisage maritime », 2010) tel que le dessinent la carte 2D et la vue 3D
 # de Phileas (carte_2d.gd, decor_zone.gd) : classe, attributs de la marque, attributs du voyant (TOPMAR).
 # Couleurs des bandes horizontales de haut en bas (S-57, « Use of the Object Catalogue », § 12.1).
@@ -1081,6 +1085,13 @@ class _Constructeur:
             proches = _pres_des_terres(zone, Ns.ravel(), Es.ravel(), distance_serrees)
             points += list(zip(Ns.ravel()[proches], Es.ravel()[proches]))
         gardes = [(n, e) for n, e in points if zone.dans_emprise(n, e) and not zone.a_terre(n, e)]
+        # 0.23.0 : pas de sondes tirées de la grille dans les plans d'eau de port à cote ESTIME : ce ne sont pas des levés.
+        for anneau in getattr(self, "sans_sondes", []):
+            latlon = np.asarray(anneau, dtype=float)
+            nn, ee = zone.plan.vers_plan(latlon[:, 0], latlon[:, 1])
+            polygone = np.column_stack((ee, nn))
+            gardes = [q for q, dehors in zip(gardes, ~_dans_polygone(np.array([g[1] for g in gardes]),
+                                                                    np.array([g[0] for g in gardes]), polygone)) if dehors] if gardes else gardes
         n = np.array([p[0] for p in gardes])
         e = np.array([p[1] for p in gardes])
         cotes = _cotes_zh(zone, n, e)
@@ -1299,6 +1310,7 @@ def construire(zone: Zone, date: str, donnees: dict | None = None) -> Cellule:
     constructeur = _Constructeur(zone, cellule)
     part = partition(zone)
     constructeur.partition(part)
+    constructeur.sans_sondes = (donnees or {}).get("carte", {}).get("sans_sondes", [])
     constructeur.sondes(part)
     constructeur.balisage(donnees)
     constructeur.feux_a_terre(donnees)
@@ -1506,6 +1518,9 @@ def _donnees_cellule(donnees: dict, zone: Zone, d: DefinitionCellule) -> dict:
         anneau = coupe.polygone(batiment["points"])
         if anneau is not None:
             sortie["batiments"].append({**batiment, "points": anneau})
+    if len(sortie["batiments"]) > MAX_BATIMENTS_CELLULE:    # 0.23.0 : les plus grands (voir la constante)
+        sortie["batiments"].sort(key=lambda b: -abs(_aire(np.array(b["points"], dtype=float))))
+        del sortie["batiments"][MAX_BATIMENTS_CELLULE:]
     sortie["ouvrages"] = []
     for ouvrage in donnees.get("ouvrages", []):
         if ouvrage["genre"] in ("duc_d_albe", "duc_albe"):
@@ -1528,6 +1543,7 @@ def _donnees_cellule(donnees: dict, zone: Zone, d: DefinitionCellule) -> dict:
                    for m in coupe.polyligne(x["points"])],
         "surfaces": [{**x, "anneaux": [anneau]} for x in carte.get("surfaces", []) if _garder(x["classe"], d.usage)
                      for anneau in [coupe.polygone(x["anneaux"][0])] if anneau is not None],
+        "sans_sondes": carte.get("sans_sondes", []),
     }
     return sortie
 
@@ -1599,6 +1615,7 @@ def cellules(zone: Zone, date: str, donnees: dict | None = None, definitions: li
         constructeur = _Constructeur(sous_zone, cellule, decouper=True)
         part = partition(sous_zone, gen)
         constructeur.partition(part)
+        constructeur.sans_sondes = (donnees.get("carte") or {}).get("sans_sondes", [])
         constructeur.sondes(part, gen)
         propres = _donnees_cellule(donnees, zone, d)
         constructeur.balisage(propres)

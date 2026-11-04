@@ -325,6 +325,12 @@ class Zone:
             if _taille_ligne(message) > TAILLE_MESSAGE_ALLEGE:
                 message["decor"] = {**decor, "amers": [], "feux": [f for f in decor.get("feux", [])
                                                                     if f.get("support") == "balise"]}
+            # 0.23.0 : balisage du SHOM dans les ports : plus de marques que le message n'en porte ; la carte complète
+            # et les tuiles les donnent toutes, aussi le décor 3D (`carte/zone_affichage.json`).
+            if _taille_ligne(message) > TAILLE_MESSAGE_ALLEGE:
+                message["decor"] = {**decor, "amers": [], "feux": []}
+            if _taille_ligne(message) > TAILLE_MESSAGE_ALLEGE:
+                message["balises"] = []
         return message
 
     def _entete_message(self) -> dict:

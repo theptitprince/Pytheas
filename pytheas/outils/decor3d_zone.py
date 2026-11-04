@@ -543,6 +543,8 @@ def construire(brut: dict, chemin_zone: Path, paquet: Path, donnees: Path, journ
 
 def _scenes_msfs(ctx: ContexteZone, sortie: Path) -> dict:
     vide = {"tuiles": [], "masques": [], "scenes": [], "rapport": ["aucune scène MSFS déposée"]}
+    if not ctx.p.get("scenes_msfs", False):   # 0.23.0 : décision d'ETDEL : contrôle seulement, rien d'importé pour l'instant
+        return {**vide, "rapport": ["scènes MSFS non importées ([decor] scenes_msfs = false)"]}
     try:
         from pytheas.commun.chemins import RACINE
         from pytheas.outils import decor_msfs

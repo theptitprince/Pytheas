@@ -368,8 +368,24 @@ def _maximum_glissant(valeurs: np.ndarray, rayon: int) -> np.ndarray:
 RAYON_CRETE = 4                 # cases : voisinage où la crête de la distance aux berges domine (80 m au pas de 20 m)
 
 
+def _cases_trace(trace: list, plan: PlanCalcul, N: np.ndarray, E: np.ndarray, pas: float) -> np.ndarray:
+    """Cases d'une grille (N, E) sur la polyligne `trace` ([lat, lon], …)."""
+    latlon = np.asarray(trace, dtype=float)
+    n, e = plan.vers_plan(latlon[:, 0], latlon[:, 1])
+    masque = np.zeros(N.shape, dtype=bool)
+    n0, e0 = float(N[0, 0]), float(E[0, 0])
+    for k in range(len(n) - 1):
+        nombre = max(int(math.hypot(n[k + 1] - n[k], e[k + 1] - e[k]) / (0.5 * pas)), 1)
+        t = np.linspace(0.0, 1.0, nombre + 1)
+        i = np.round((n[k] + t * (n[k + 1] - n[k]) - n0) / pas).astype(int)
+        j = np.round((e[k] + t * (e[k + 1] - e[k]) - e0) / pas).astype(int)
+        ok = (i >= 0) & (i < N.shape[0]) & (j >= 0) & (j < N.shape[1])
+        masque[i[ok], j[ok]] = True
+    return masque
+
+
 def appliquer_lits_fleuve(definitions: list, cotes: np.ndarray, terre: np.ndarray, plan: PlanCalcul, n0: float,
-                          e0: float, pas: float, journal) -> list[str]:
+                          e0: float, pas: float, journal, traces: dict | None = None) -> list[str]:
     """[[atelier.lits_fleuve]] (J12, correction de la 0.21.0) : lit d'un fleuve sans levé ouvert, reconstruit entre deux
     longitudes sur toutes les cases d'eau de la carte (hors des terres) : chenal de largeur `largeur` (m) à la cote
     publiée `cote` (m sous le ZH local) **sur l'axe du lit** (ligne la plus éloignée des deux berges), talus de pente
@@ -404,6 +420,9 @@ def appliquer_lits_fleuve(definitions: list, cotes: np.ndarray, terre: np.ndarra
         # demi-case près) ; les branches de la crête vers les angles des berges montent vers l'axe : elles n'en sont pas.
         crete = fini >= _maximum_glissant(fini, RAYON_CRETE) - 0.5 * pas
         axe_lit = crete & ~terre_bloc & (fini > 0.0)
+        trace = traces.get(d.get("trace", "")) if traces else None
+        if trace is not None:                  # 0.23.0 : axe relevé sur la carte (axe du lit sans relevé)
+            axe_lit = _cases_trace(trace, plan, N, E, pas)
         portee = 0.5 * largeur + (cote - cote_bord) / max(talus, 1e-6)
         ecart_axe = distance_aux_berges(axe_lit, pas, int(math.ceil(portee / pas)) + 2)
         ecart_axe = np.where(np.isfinite(ecart_axe), ecart_axe, 2.0 * portee)
@@ -434,11 +453,15 @@ def _ligne_fleuve(extrait, nom: str) -> list[np.ndarray]:
 
 
 def appliquer_chenaux_fleuve(definitions: list, extrait, plan: PlanCalcul, cotes: np.ndarray, n0: float, e0: float,
-                             pas: float, journal) -> list[str]:
-    """[[atelier.chenaux_fleuve]] : bande approfondie le long de la ligne OSM du fleuve (voir l'en-tête)."""
+                             pas: float, journal, traces: dict | None = None) -> list[str]:
+    """[[atelier.chenaux_fleuve]] : bande approfondie le long de la ligne OSM du fleuve (voir l'en-tête) ; 0.23.0 : le
+    long de l'axe relevé sur la carte (`trace`) quand il existe."""
     lignes_rapport = []
     for d in definitions:
-        if "osm" in d:              # lignes OSM citées (souilles le long des appontements : man_made=pier)
+        trace = traces.get(d.get("trace", "")) if traces else None
+        if trace is not None:
+            morceaux = [np.array(trace, dtype=float)]
+        elif "osm" in d:              # lignes OSM citées (souilles le long des appontements : man_made=pier)
             morceaux = []
             for reference in d["osm"]:
                 nature, _, identifiant = str(reference).partition("/")

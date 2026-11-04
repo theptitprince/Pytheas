@@ -530,7 +530,11 @@ class ConstructeurOSM:
         terres = self.terres()
         elements = {"terres": terres, "balises": [], "feux": [], "amers": [], "batiments": [], "ouvrages": [],
                     "alignements": [], "carte": {"points": [], "lignes": [], "surfaces": []}}
+        nombre_terres = len(terres)
         self.jetees(elements)
+        corriger_jetees = getattr(self, "corriger_jetees", None)
+        if corriger_jetees is not None:              # 0.23.0 : une jetée d'OSM ne referme pas une ouverture de la carte
+            elements["terres"] = terres[:nombre_terres] + corriger_jetees(terres[nombre_terres:])
         self.balisage(elements)
         self.amers(elements)
         self.batiments(elements)
@@ -611,7 +615,16 @@ class ConstructeurOSM:
         for anneau in eaux:
             self.rapport.manques.append("anneau d'eau enclos dans le trait de côte : ignoré (non traité)")
         self._anneaux_terre = terres
+        corriger = getattr(self, "corriger_terres", None)
+        if corriger is not None:                     # 0.23.0 : corrections des ports (pytheas.outils.ports_shom)
+            sortie = corriger(sortie)
+            self._anneaux_terre = [self.plan_points(t["points"]) for t in sortie]
         return sortie
+
+    def plan_points(self, points: list) -> np.ndarray:
+        latlon = np.asarray(points, dtype=float)
+        n, e = self.plan.vers_plan(latlon[:, 0], latlon[:, 1])
+        return np.column_stack((e, n))
 
     @staticmethod
     def _eau_enclose(tags: dict) -> bool:

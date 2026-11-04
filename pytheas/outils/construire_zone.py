@@ -53,7 +53,7 @@ from pytheas.commun.bibliotheque import chemin_zone, dossier_paquet, lire_zone
 from pytheas.commun.chemins import DOSSIER_CARTES, DOSSIER_TELECHARGEMENTS
 from pytheas.commun.geo import PlanCalcul
 from pytheas.commun.zone import ROLE_AFFICHAGE, ROLE_CARTE_S57, charger_zone
-from pytheas.outils import carte_s57, fonds_zone, rendu_s57
+from pytheas.outils import carte_s57, fonds_zone, ports_shom, rendu_s57, vectoriel_shom
 from pytheas.outils.lecteur_s57 import chercher_cellules
 from pytheas.outils.mnt import grille_plan, lire_fenetre
 from pytheas.outils.osm_extrait import ConstructeurOSM, dans_anneau, lire_overpass
@@ -207,10 +207,22 @@ def construire_physique(brut: dict, paquet: Path, donnees: Path, journal) -> lis
             f"(données du {extrait.date})")
     corrigees = 0
     lits = atelier.get("lits_fleuve", [])
-    if (terre_seulement is not None and terre_seulement.any()) or lits:
+    # 0.23.0 : corrections des ports et axes de chenaux (donnees/shom_extraits/, facultatif : pytheas.outils.ports_shom).
+    nom_zone = Path(paquet).parent.name
+    ports = ports_shom.charger(donnees, nom_zone)
+    traces = ports_shom.traces(donnees, nom_zone)
+
+    def corriger(constructeur: ConstructeurOSM) -> ConstructeurOSM:
+        if ports is not None:
+            constructeur.corriger_terres = lambda terres: ports_shom.corriger_terres(ports, terres, plan)
+            constructeur.corriger_jetees = lambda terres: ports_shom.corriger_jetees(ports, terres, plan)
+        return constructeur
+
+    terre_grille = None
+    if (terre_seulement is not None and terre_seulement.any()) or lits or ports is not None:
         # J11c : plans d'eau de la carte (bassins, fleuve) sans levé : la source d'altitudes du sol y donne la surface
         # de l'eau ; cote ESTIME de [atelier] (cote_eau_sans_leve_m).
-        construit = ConstructeurOSM(extrait, plan, emprise, atelier, lambda _a, _b: None)
+        construit = corriger(ConstructeurOSM(extrait, plan, emprise, atelier, lambda _a, _b: None))
         terres_osm = construit.terres()
         anneaux = []
         for terre in terres_osm:
@@ -228,20 +240,39 @@ def construire_physique(brut: dict, paquet: Path, donnees: Path, journal) -> lis
             if lits:
                 # J12 (correction de la 0.21.0) : lit du fleuve reconstruit sur son axe là où aucun levé n'existe.
                 lignes_fonds += fonds_zone.appliquer_lits_fleuve(lits, cotes, terre_grille, plan, n0, e0, pas,
-                                                                 journal)
+                                                                 journal, traces)
                 corrigees += 1
-    dragues = _appliquer_dragages(atelier.get("dragages", []), extrait, plan, cotes, n0, e0, pas, journal)
+    # Dragages d'un plan publié : la carte en vigueur les remplace quand ses cotes sont relevées (0.23.0).
+    dragues = [] if ports is not None else _appliquer_dragages(atelier.get("dragages", []), extrait, plan, cotes, n0, e0,
+                                                               pas, journal)
     if atelier.get("chenaux_fleuve"):
         try:
             lignes_fonds += fonds_zone.appliquer_chenaux_fleuve(atelier["chenaux_fleuve"], extrait, plan, cotes, n0,
-                                                                e0, pas, journal)
+                                                                e0, pas, journal, traces)
         except fonds_zone.ErreurFonds as panne:
             raise ErreurAtelier(str(panne)) from panne
-    if dragues or atelier.get("chenaux_fleuve") or corrigees:
-        _ecrire_fonds(paquet, cotes, n0, e0, pas, secteurs, ecarts_zh)
-        fonds = _fonds(cotes, n0, e0, pas, emprise, secteurs, ecarts_zh)
-    constructeur = ConstructeurOSM(extrait, plan, emprise, atelier, altitude_terrain)
+    finale = cotes
+    if ports is not None and terre_grille is not None:
+        finale, lignes_ports = ports_shom.appliquer_fonds(ports, cotes, terre_grille, plan, n0, e0, pas, journal)
+        lignes_fonds += lignes_ports
+    if dragues or atelier.get("chenaux_fleuve") or corrigees or ports is not None:
+        _ecrire_fonds(paquet, finale, n0, e0, pas, secteurs, ecarts_zh)
+        fonds = _fonds(cotes, n0, e0, pas, emprise, secteurs, ecarts_zh)     # `cotes` garde le sol sous les quais
+    constructeur = corriger(ConstructeurOSM(extrait, plan, emprise, atelier, altitude_terrain))
     elements, rapport = constructeur.construire()
+    if ports is not None:
+        extraits = Path(donnees).parent / "shom_extraits" / "vectoriel"
+        boites = vectoriel_shom.BOITES_PAR_ZONE.get(nom_zone, ())
+        bilan = vectoriel_shom.appliquer_balisage(elements, extraits, boites)
+        epaves = vectoriel_shom.appliquer_epaves(elements, extraits, boites)
+        noms = ports_shom.objets_carte(ports, elements)
+        (paquet / "physique" / "bilan_balisage.json").write_text(json.dumps(bilan, ensure_ascii=False, indent=1),
+                                                                 encoding="utf-8", newline="\n")
+        texte = (f"Balisage et épaves du SHOM dans les boîtes des ports : {sum(b['feux_shom'] for b in bilan.values())} feu(x), "
+                 f"{sum(b['marques_shom'] for b in bilan.values())} marque(s), {epaves} épave(s) et obstruction(s), "
+                 f"{noms} nom(s) de la carte")
+        journal(texte)
+        lignes_fonds.append(texte)
     elements["carte"]["surfaces"] += dragues
     for surface in dragues:
         rapport.compter("zones draguées (plan publié)")
@@ -519,8 +550,10 @@ def construire(nom_ou_chemin: str | Path, parties: list[str] | None = None, date
                             "date_telechargement": source.get("date_telechargement", ""),
                             "sha256": ",".join(f["sha256"] for f in source.get("fichiers", []))}
         sources_cle = sources if "fonds" in atelier else {k: sources[k] for k in ("osm", "mnt", "ram")}
+        extraits_ports = ports_shom.charger(donnees, nom)
         cle_physique = _cle(VERSION_ATELIER, pytheas.__version__,
-                            {k: brut.get(k) for k in ("centre", "emprise", "atelier", "verticale")}, sources_cle)
+                            {k: brut.get(k) for k in ("centre", "emprise", "atelier", "verticale")}, sources_cle,
+                            extraits_ports.signature() if extraits_ports is not None else [])
         if forcer or (parties is not None and "physique" in parties) or (
                 parties is None and (anciennes.get("physique") != cle_physique
                                      or not (paquet / FICHIER_ELEMENTS).is_file()
