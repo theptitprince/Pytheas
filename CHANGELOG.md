@@ -37,6 +37,8 @@ dans `phileas/project.godot`, dans les deux README et ici.
   Port-Jérôme et en amont). **Canal de Tancarville** corrigé.
 - **Atelier** : `pytheas.outils.raster_shom` et `vectoriel_shom`, `ports_shom` ; la carte raster est facultative, tout ce qui en dérive
   reste dans `donnees/shom_extraits/`, jamais versionné. Aucune scène MSFS importée (`[decor] scenes_msfs`, faux par défaut).
+- **Vue 3D des grandes zones** : plus de gel de plusieurs minutes au chargement (relief construit sur les terres simplifiées du message
+  allégé, puis refait avec la carte complète) ; le relief attend la carte complète.
 - Mentions : Shom, 2026, balisage (Licence Ouverte 2.0) ; ©Shom, épaves (CC BY-SA 4.0) ; ports relevés sur les cartes SHOM en raster.
   **Ne pas utiliser pour la navigation.**
 
