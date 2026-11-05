@@ -248,7 +248,7 @@ var avertissements_cabines: Array = []
 const PAGE_GENERAL := 0
 const PAGE_PNJ := 1
 const PAGE_ENVIRONNEMENT := 2                  # 0.22.0
-const NOMS_PAGES: Array[String] = ["Général", "PNJ et routes", "Environnement"]
+const NOMS_PAGES: Array[String] = ["Général", "Trafic et routes", "Environnement"]
 var panneau_pnj: PanneauPnj
 var panneau_environnement: PanneauEnvironnement
 # 0.19.0 : carte marine S-57 en fond de la carte, et ses réglages.
@@ -1053,6 +1053,10 @@ func _sur_erreur(erreur: Protocole.ErreurServeur) -> void:
 	if erreur.id == _id_eclairage and _id_eclairage >= 0:
 		_eclairage_en_attente = false
 		_eclairage_accuse = false
+	# 0.24.0 : la copie de travail revient à ce que le serveur a gardé (zone refusée, en cours de copie).
+	if salle != null and preparation_modifiable():
+		preparation = preparation_depuis_salle(salle)
+		_rafraichir()
 	notifier("Refusé par le serveur : " + erreur.message)
 	print("INSTRUCTEUR refusé par le serveur : " + erreur.message)
 
@@ -1558,6 +1562,8 @@ func _rafraichir() -> void:
 	# Listes de la bibliothèque.
 	if salle != null:
 		_remplir(_zones, salle.zones, "nom", "titre", str(preparation.get("zone", "")))
+		if not _zone_listee():    # 0.24.0 : rien de choisi : toute zone de la liste peut être prise
+			_zones.select(-1)
 		_remplir(_scenarios, salle.scenarios, "nom", "titre", str(preparation.get("nom", "")))
 		_remplir(_modeles, salle.modeles, "modele", "titre", _modeles.get_item_text(_modeles.selected)
 				if _modeles.selected >= 0 else "")
@@ -1867,13 +1873,36 @@ func _rafraichir_connexion() -> void:
 			_connexion.add_theme_font_size_override("font_size", TAILLE_ACCES)
 			_connexion.add_theme_color_override("font_color", Habillage.TEXTE_FORT)
 	var refuse := client.etat_connexion != ClientPytheas.ETABLIE and client.dernier_echec.begins_with("refusé")
-	_message_refus.visible = refuse
+	var alerte := _alerte_bibliotheque()
+	_message_refus.visible = refuse or not alerte.is_empty()
 	if refuse:
 		_message_refus.text = "Poste instructeur %s." % client.dernier_echec
 		if client.dernier_echec.contains("déjà connecté"):
 			_message_refus.text += ("
 Un seul poste instructeur à la fois : fermer l'autre poste ; celui-ci se " +
 					"connectera dès qu'il sera libre.")
+	elif not alerte.is_empty():
+		_message_refus.text = alerte
+
+
+## 0.24.0 : le poste dit quoi faire tant qu'il manque une zone ou un navire ; "" si rien ne manque.
+func _alerte_bibliotheque() -> String:
+	if salle == null:
+		return ""
+	if salle.zones.is_empty() or salle.modeles.is_empty():
+		return ("Aucune zone ou aucun navire installé : poser un dossier dans « zones » ou « navires », " +
+				"à côté de Pytheas.exe (NOTICE_ZONES_NAVIRES.md). Il apparaîtra ici en quelques secondes.")
+	var zone := str(preparation.get("zone", ""))
+	if _zone_listee() or zone.ends_with(".toml"):
+		return ""
+	if zone.is_empty():
+		return "Aucune zone choisie : en prendre une dans la liste."
+	return "Zone « %s » absente : préparation gardée. Remettre son dossier, ou choisir une autre zone." % zone
+
+
+func _zone_listee() -> bool:
+	var zone := str(preparation.get("zone", ""))
+	return salle != null and salle.zones.any(func(element: Dictionary) -> bool: return str(element["nom"]) == zone)
 
 
 static func _remplir(liste: OptionButton, elements: Array[Dictionary], cle: String, cle_titre: String,

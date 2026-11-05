@@ -86,7 +86,7 @@ func _construire() -> void:
 	_bouton_tracer.tooltip_text = "Poser des points tournants d'un clic sur la carte (Échap : fin du traçage)"
 	_bouton_sans_route = _bouton("Sans route", sans_route)
 	_bouton_sans_route.name = "BoutonSansRoute"
-	_bouton_sans_route.tooltip_text = "Retirer la route : le PNJ garde son cap et ses machines"
+	_bouton_sans_route.tooltip_text = "Retirer la route : le navire garde son cap et ses machines"
 	_bouton_annuler = _bouton("Annuler", annuler)
 	_bouton_annuler.tooltip_text = "Revenir à la route en vigueur"
 	_bouton_appliquer = _bouton("Appliquer", appliquer)

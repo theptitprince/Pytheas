@@ -1360,7 +1360,7 @@ func _rafraichir_connexion() -> void:
 		var compte := "" if _client.echecs_consecutifs < 2 else " (%d essais sans réponse)" % _client.echecs_consecutifs
 		var demarrer := ("Pytheas.exe sur le poste de l'instructeur (serveur et poste instructeur)"
 				if version_exportee
-				else "lancer_pytheas.bat (serveur et poste instructeur),\nou python -m pytheas.serveur --scenario essai_libre")
+				else "lancer_pytheas.bat (serveur et poste instructeur),\nou python -m pytheas.serveur --instructeur")
 		detail.text = "%s.\n%s ; essais toutes les %d s%s.\n\nPour démarrer un exercice : %s" % [
 				_majuscule(echec), essai, roundi(ClientPytheas.DELAI_RECONNEXION), compte, demarrer]
 
