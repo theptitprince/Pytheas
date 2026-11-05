@@ -265,7 +265,7 @@ def _lire_journal(chemin: Path, avertissements: list[str]) -> list[dict[str, Any
                 corps = (entree["navire"], {"alarme": lire_code_alarme(entree["alarme"])})
             elif entree["genre"] == "pnj":                 # 0.18.0 : PNJ ajouté ou retiré en direct, redéposé
                 if entree["action"] not in ("ajouter", "retirer") or not isinstance(entree["description"], dict):
-                    raise ValueError("PNJ invalide")
+                    raise ValueError("navire de trafic invalide")
                 corps = ("", entree["description"])
             elif entree["genre"] == "route":               # 0.18.0 : route d'un PNJ, redéposée
                 corps = (entree["navire"], entree["route"] if entree["route"] is not None else {})

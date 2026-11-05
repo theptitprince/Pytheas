@@ -2,7 +2,7 @@
 rem ETDEL (c) 2026 - lancement de Pytheas : serveur de simulation et poste instructeur (double-clic)
 rem
 rem Usage : lancer_pytheas.bat                            preparation vide, poste instructeur ouvert par le serveur
-rem         lancer_pytheas.bat --scenario accostage_rade  preparation de depart : ce scenario (pas encore lance)
+rem         lancer_pytheas.bat --scenario mon_exercice    preparation de depart : ce scenario (pas encore lance)
 rem         lancer_pytheas.bat --cabine                   essai sur un PC : ouvre aussi une cabine Phileas
 rem         lancer_pytheas.bat --liste                    scenarios disponibles
 rem         lancer_pytheas.bat --sans-instructeur         serveur seul, jusqu'a Ctrl+C

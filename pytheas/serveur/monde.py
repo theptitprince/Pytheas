@@ -687,7 +687,7 @@ class Monde:
         prochain pas et journalisée avec son numéro. Appelable depuis un autre thread ; KeyError pour un navire inconnu
         ou qui n'est pas un PNJ cinématique ; ValueError pour une route sans point ou de fin inconnue."""
         if navire not in self.modeles or (route is not None and navire not in self.parametres_cinematiques):
-            raise KeyError(f"navire inconnu ou qui n'est pas un PNJ : {navire}")
+            raise KeyError(f"navire inconnu ou qui n'est pas un navire de trafic : {navire}")
         if route is not None:
             cinematique.route_initiale(route)           # ValueError avant tout dépôt
         with self._verrou_environnement:

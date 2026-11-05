@@ -49,6 +49,7 @@ import multiprocessing
 import sys
 from pathlib import Path
 
+from pytheas.commun.bibliotheque import ErreurBibliotheque
 from pytheas.commun.chemins import RACINE  # dépôt, ou dossier de Pytheas.exe une fois figé
 
 
@@ -119,6 +120,9 @@ def principal(arguments: list[str] | None = None) -> int:
         args.complet = True              # essais J4 demandés : rapport complet
     if args.navire is not None and "tous" in args.navire:
         args.navire = rc.lister_navires()
+        if not args.navire:
+            print("aucun navire installé : poser un dossier dans « navires »", file=sys.stderr)
+            return 2
     if args.complet:
         return _complet(args, rc)
     args.navire = args.navire or ["kvlcc2"]
@@ -129,7 +133,7 @@ def principal(arguments: list[str] | None = None) -> int:
         for variante in references.VARIANTES.get(navire, {None: None}):
             try:
                 c = cp.executer(navire, args.essais, args.pas, math.radians(args.cap_giration), variante=variante)
-            except cp.ModelesAbsents as erreur:
+            except (cp.ModelesAbsents, ErreurBibliotheque) as erreur:
                 print(f"[{navire}] essais impossibles : {erreur}", file=sys.stderr)
                 code = 2
                 break
@@ -159,11 +163,23 @@ def _fiches(args: argparse.Namespace) -> int:
     import time
 
     from pytheas.banc_essais import fiches
+    from pytheas.commun.bibliotheque import lister_navires
 
     navires = list(fiches.NAVIRES_FICHES) if args.navire is None or "tous" in args.navire else args.navire
     inconnus = [n for n in navires if n not in fiches.NAVIRES_FICHES]
     if inconnus:
         print(f"pas de fiche pour {inconnus} : navires joués {', '.join(fiches.NAVIRES_FICHES)}", file=sys.stderr)
+        return 2
+    installes = set(lister_navires())          # 0.24.0 : navires posés dans « navires »
+    absents = [n for n in navires if n not in installes]
+    if absents and args.navire is not None and "tous" not in args.navire:
+        print(f"navire(s) non installé(s) : {', '.join(absents)}", file=sys.stderr)
+        return 2
+    navires = [n for n in navires if n in installes]
+    if absents:
+        print(f"navires non installés, sans fiche : {', '.join(absents)}", flush=True)
+    if not navires:
+        print("aucun navire à fiche installé : poser un dossier dans « navires »", file=sys.stderr)
         return 2
     sortie = args.sortie or RACINE / "enregistrements" / "fiches"
     debut = time.perf_counter()
@@ -184,6 +200,9 @@ def _complet(args: argparse.Namespace, rc) -> int:
     from pytheas.banc_essais.essais_j5 import GROUPES as GROUPES_J5
 
     navires = args.navire or rc.lister_navires()
+    if not navires:
+        print("aucun navire installé : poser un dossier dans « navires »", file=sys.stderr)
+        return 2
     essais = args.essais or list(dict.fromkeys(ESSAIS + GROUPES + GROUPES_J3 + GROUPES_J5))
     inconnus = [n for n in navires if n not in rc.lister_navires()]
     if inconnus:

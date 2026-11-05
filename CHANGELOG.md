@@ -17,6 +17,25 @@ dans `phileas/project.godot`, dans les deux README et ici.
 
 ---
 
+## 0.24.0 — 05/11/2026 — Zones et navires hors du programme, simulateur livré vide
+
+- **Un dossier par zone et par navire**, à côté du programme : `zones\<zone>\` (`zone.toml`, `paquet\`) et `navires\<navire>\`.
+  L'ancienne disposition `bibliotheque\zones` et `bibliotheque\navires` reste lue en repli : un dossier déjà installé marche sans
+  rien changer. Une mise à jour ne touche ni `zones\`, ni `navires\`, ni `enregistrements\`.
+- **Vu sans relancer** : le serveur regarde ses dossiers toutes les 2 s ; une zone, un navire ou un scénario ajouté, retiré ou
+  fini de copier est vu au poste instructeur.
+- **Préparation jamais effacée** : si la zone d'une préparation avec navires disparaît, la préparation reste entière, le poste le
+  dit et elle reprend au retour du dossier. Une préparation sans navire prend la zone suivante et garde ses réglages. Une zone
+  abîmée n'empêche pas le serveur de démarrer.
+- **Simulateur livré vide** : ni zone, ni navire, ni scénario dans `dist\Pytheas`. Il démarre sur une étendue d'eau vierge, et le
+  poste instructeur dit où poser les dossiers. Les fiches des navires ne se font plus à la construction, mais à la demande
+  (`Pytheas.exe banc_essais --fiches`).
+- **Scénarios de départ retirés** : ceux des essais automatiques vont avec les essais, les deux du banc avec le banc, cinq
+  sans usage sont supprimés. Les scénarios enregistrés par l'instructeur ne bougent pas.
+- **« PNJ » devient « trafic »** pour tout ce qui se lit à l'écran : page « Trafic et routes », messages du serveur. Protocole
+  et journaux inchangés : les anciennes sessions se rejouent toujours.
+- **Notice** `NOTICE_ZONES_NAVIRES.md` : ajouter une zone ou un navire.
+
 ## 0.23.0 — 04/11/2026 — Cartes S-57 des ports
 
 - **Ports refaits** : Le Havre et Port 2000, Honfleur, Trouville-Deauville, Antifer, Calais (nouveau port compris), Gravelines,

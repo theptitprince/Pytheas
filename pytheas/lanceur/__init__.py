@@ -1,7 +1,7 @@
 # ETDEL © 2026 — lanceur : démarre le serveur de simulation, qui ouvre le poste instructeur (et une cabine en essai)
 r"""Lanceur de Pytheas : un double-clic pour démarrer le serveur et son poste instructeur.
 
-    python -m pytheas.lanceur [--scenario accostage_rade] [--cabine] [--sans-instructeur] [--godot CHEMIN]
+    python -m pytheas.lanceur [--scenario NOM] [--cabine] [--sans-instructeur] [--godot CHEMIN]
                               [--attente 120] [--port-tcp N] [--port-udp N] [--liste] [--sans-journaux]
                               [--rendu compatibilite|standard|eleve] [--ecoute ADRESSE]
     python -m pytheas [options]          même chose (point d'entrée unique)
@@ -104,7 +104,9 @@ from typing import IO, Callable, Mapping, Sequence, TextIO
 
 import pytheas
 from pytheas.commun import chemins
-from pytheas.commun.bibliotheque import ErreurBibliotheque, lire_scenario, lister_scenarios
+from pytheas.commun.bibliotheque import (
+    ErreurBibliotheque, dossier_scenarios_enregistres, lire_scenario, lister_scenarios,
+)
 from pytheas.commun.config import ConfigLocale, ErreurConfig, lire_config_locale
 from pytheas.serveur.adresses import acces_cabines, adresse_de_connexion, texte_cabines
 from pytheas.serveur.journaux import DELAI_FERMETURE, LIGNE_SESSION, Ecrivain, horodatage
@@ -122,7 +124,6 @@ CODE_POSTE_RELANCE = 75
 RELANCE_POSTE = re.compile(r"^PHILEAS rendu \S+ : relance avec le moteur \S+ \(processus (\d+)\)")
 
 # --- Réglages -------------------------------------------------------------------------------------
-SCENARIO_DEFAUT = "essai_libre"       # scénario marqué « par défaut » dans --liste (le lanceur n'en impose plus)
 ATTENTE_DEFAUT = 120.0           # s : chargement de l'exercice (point d'autopropulsion compris) et ouverture des sockets
 DELAI_ARRET = 10.0               # s laissées au serveur pour s'arrêter proprement après Ctrl+Break
 DELAI_FERMETURE_POSTE = 5.0      # s laissées au poste pour fermer sa fenêtre avant l'arrêt forcé
@@ -848,7 +849,7 @@ def verifier_scenario(scenario: str) -> str:
         return str(chemin.resolve())
     noms = lister_scenarios()
     if scenario not in noms:
-        disponibles = ", ".join(noms) if noms else f"aucun dans {chemins.RACINE_BIBLIOTHEQUE / 'scenarios'}"
+        disponibles = ", ".join(noms) if noms else f"aucun dans {dossier_scenarios_enregistres()}"
         raise ValueError(f"scénario inconnu : « {scenario} » ; disponibles : {disponibles} (--liste)")
     return scenario
 
@@ -856,19 +857,19 @@ def verifier_scenario(scenario: str) -> str:
 def afficher_scenarios(sortie: TextIO | None = None) -> int:
     """Liste des scénarios de la bibliothèque et des scénarios enregistrés par l'instructeur (0.13.2), avec leur titre
     et leur description (--liste)."""
-    from pytheas.commun.bibliotheque import dossier_scenarios_enregistres, lister_scenarios_enregistres
+    from pytheas.commun.bibliotheque import lister_scenarios_enregistres
 
     sortie = sortie or sys.stdout
     dossier = chemins.RACINE_BIBLIOTHEQUE / "scenarios"
     noms = lister_scenarios()
     if not noms:
-        print(f"Aucun scénario dans {dossier}.", file=sortie)
+        print(f"Aucun scénario dans {dossier_scenarios_enregistres()}.", file=sortie)
         return SORTIE_OPTIONS
     enregistres = set(lister_scenarios_enregistres())
-    print(f"Scénarios de la bibliothèque ({dossier}) et enregistrés ({dossier_scenarios_enregistres()}) :",
+    print(f"Scénarios installés et enregistrés ({dossier_scenarios_enregistres()}) :",
           file=sortie)
     for nom in noms:
-        marque = "   (par défaut)" if nom == SCENARIO_DEFAUT else ""
+        marque = ""
         if nom in enregistres:
             marque += ("   (enregistré ; masqué par celui de la bibliothèque, du même nom)"
                        if (dossier / f"{nom}.toml").is_file() else "   (enregistré)")
@@ -1134,7 +1135,7 @@ def analyser(arguments: Sequence[str] | None = None) -> argparse.Namespace:
                     "lancent à part.")
     p.add_argument("--scenario", default=None,
                    help="préparation de départ : scénario de la bibliothèque (nom) ou fichier .toml, chargé sans "
-                        "être lancé (défaut : préparation vide de la zone d'essai)")
+                        "être lancé (défaut : préparation vide)")
     p.add_argument("--sans-poste", "--sans-instructeur", dest="sans_poste", action="store_true",
                    help="serveur seul, sans poste instructeur, jusqu'à Ctrl+C")
     p.add_argument("--cabine", action="store_true",

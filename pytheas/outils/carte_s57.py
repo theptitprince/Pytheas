@@ -4,7 +4,7 @@ carte 2D et le décor 3D de Phileas (`pytheas.commun.zone`, `pytheas.commun.bath
 
     python -m pytheas.outils.carte_s57 --zone essai [--sortie DOSSIER] [--date AAAAMMJJ]
 
-écrit `<sortie>/ENC_ROOT/<cellule>.000` ; par défaut <sortie> = bibliotheque/zones/<zone>/paquet/ecdis (paquet de la
+écrit `<sortie>/ENC_ROOT/<cellule>.000` ; par défaut <sortie> = zones/<zone>/paquet/ecdis (paquet de la
 zone, hors git, § 7.1). GDAL (pilote S57 en écriture) n'est pas installé et rien n'est téléchargé : l'encodage
 ISO/IEC 8211 est celui de `pytheas.outils.iso8211`, la structure S-57 est écrite ici, en Python pur (numpy pour la
 bathymétrie et les tests de points).
@@ -72,7 +72,7 @@ from pathlib import Path
 import numpy as np
 
 from pytheas.commun.bathymetrie import PAS_GRILLE, BathymetrieGrille
-from pytheas.commun.bibliotheque import chemin_zone, lire_zone
+from pytheas.commun.bibliotheque import chemin_zone, dossier_paquet, lire_zone
 from pytheas.commun.zone import Terre, Zone, charger_zone
 from pytheas.outils.catalogue_s57 import ATTRIBUTS as ATTRIBUTS_CATALOGUE, CLASSES as CLASSES_CATALOGUE
 from pytheas.outils.catalogue_s57 import CODES_ATTRIBUTS, CODES_CLASSES
@@ -1772,8 +1772,8 @@ def ecrire(zone: Zone, sortie: Path, date: str | None = None) -> tuple[Path, Cel
 
 
 def dossier_par_defaut(nom_zone: str) -> Path:
-    """Paquet local de la zone (hors git, § 7.1) : bibliotheque/zones/<zone>/paquet/ecdis."""
-    return chemin_zone(nom_zone).parent / "paquet" / "ecdis"
+    """Paquet local de la zone (hors git, § 7.1) : zones/<zone>/paquet/ecdis."""
+    return dossier_paquet(chemin_zone(nom_zone)) / "ecdis"
 
 
 # === Lecture (essais) =============================================================================================
@@ -1875,7 +1875,7 @@ def main(arguments: list[str] | None = None) -> int:
                                         description="Écrit la cellule ENC S-57 (.000) d'une zone pour OpenCPN.")
     analyseur.add_argument("--zone", default="essai", help="zone de la bibliothèque (défaut : essai)")
     analyseur.add_argument("--sortie", type=Path, default=None,
-                           help="dossier où écrire ENC_ROOT/ (défaut : bibliotheque/zones/<zone>/paquet/ecdis)")
+                           help="dossier où écrire ENC_ROOT/ (défaut : zones/<zone>/paquet/ecdis)")
     analyseur.add_argument("--date", default=None, help="date d'édition AAAAMMJJ (défaut : aujourd'hui)")
     args = analyseur.parse_args(arguments)
     if hasattr(sys.stdout, "reconfigure"):

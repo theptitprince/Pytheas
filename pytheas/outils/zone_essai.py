@@ -1,4 +1,4 @@
-# ETDEL © 2026 — générateur de la zone d'essai synthétique : bibliotheque/zones/essai/zone.toml
+# ETDEL © 2026 — générateur de la zone d'essai synthétique : zones/essai/zone.toml
 """Zone d'essai synthétique « essai » : géographie fictive pensée pour l'entraînement à la manœuvre d'un VLCC.
 
     python -m pytheas.outils.zone_essai [--sortie CHEMIN]
@@ -613,7 +613,7 @@ def main(arguments: list[str] | None = None) -> int:
     analyseur = argparse.ArgumentParser(prog="python -m pytheas.outils.zone_essai",
                                         description="Écrit le zone.toml de la zone d'essai synthétique.")
     analyseur.add_argument("--sortie", type=Path, default=chemin_zone(NOM_ZONE),
-                           help="fichier à écrire (défaut : bibliotheque/zones/essai/zone.toml)")
+                           help="fichier à écrire (défaut : zones/essai/zone.toml)")
     args = analyseur.parse_args(arguments)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # console Windows (cp1252)

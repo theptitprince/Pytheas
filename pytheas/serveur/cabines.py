@@ -147,9 +147,12 @@ def type_navire_modele(modele: str, racine_bibliotheque: Path | None = None) -> 
     if not modele:
         return ""
     if racine_bibliotheque is None:
-        from pytheas.commun.chemins import RACINE_BIBLIOTHEQUE as racine_bibliotheque
+        from pytheas.commun.bibliotheque import chemin_navire
+        chemin = chemin_navire(modele)
+    else:
+        chemin = Path(racine_bibliotheque) / "navires" / modele / "navire.toml"
     try:
-        with open(Path(racine_bibliotheque) / "navires" / modele / "navire.toml", "rb") as fichier:
+        with open(chemin, "rb") as fichier:
             identite = tomllib.load(fichier).get("identite", {})
     except (OSError, tomllib.TOMLDecodeError):
         return ""

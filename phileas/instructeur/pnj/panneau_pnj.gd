@@ -58,7 +58,7 @@ func _init() -> void:
 
 
 func _construire() -> void:
-	add_child(_titre("AJOUTER UN PNJ"))
+	add_child(_titre("AJOUTER UN NAVIRE DE TRAFIC"))
 	var ligne_modele := HBoxContainer.new()
 	ligne_modele.add_theme_constant_override("separation", 4)
 	add_child(ligne_modele)
@@ -88,18 +88,18 @@ func _construire() -> void:
 	ligne_cap.add_child(_vitesse)
 	_bouton_placer = _bouton("Placer sur la carte", func() -> void: regler_placement(not placement))
 	_bouton_placer.name = "BoutonPlacerPnj"
-	_bouton_placer.tooltip_text = "Un clic gauche sur la carte ajoute le PNJ à ce point (préparation ou en direct)"
+	_bouton_placer.tooltip_text = "Un clic gauche sur la carte ajoute le navire de trafic à ce point (préparation ou en direct)"
 	add_child(_bouton_placer)
-	add_child(_titre("PNJ"))
+	add_child(_titre("TRAFIC"))
 	_liste = ItemList.new()
 	_liste.name = "ListePnj"
 	_liste.custom_minimum_size = Vector2(0, 88)
 	_liste.focus_mode = Control.FOCUS_NONE
 	_liste.item_selected.connect(func(i: int) -> void: choisir(noms[i] if i >= 0 and i < noms.size() else "", true))
 	add_child(_liste)
-	_bouton_retirer = _bouton("Retirer le PNJ", func() -> void: retirer())
+	_bouton_retirer = _bouton("Retirer le navire", func() -> void: retirer())
 	_bouton_retirer.name = "BoutonRetirerPnj"
-	_bouton_retirer.tooltip_text = "Retirer le PNJ choisi (préparation, ou en direct)"
+	_bouton_retirer.tooltip_text = "Retirer le navire de trafic choisi (préparation, ou en direct)"
 	add_child(_bouton_retirer)
 	editeur = EditeurRoute.new()
 	editeur.name = "EditeurRoute"
@@ -125,7 +125,7 @@ func brancher(client_pytheas: Node, carte_2d: Control) -> void:
 		editeur.recevoir_accuse(accuse.id)
 		if accuse.id == _id_ajout and _id_ajout >= 0:
 			_id_ajout = -1
-			print("INSTRUCTEUR PNJ %s ajouté (accusé)" % _nom_ajoute))
+			print("INSTRUCTEUR TRAFIC %s ajouté (accusé)" % _nom_ajoute))
 	client.connect("erreur_recue", func(erreur: Protocole.ErreurServeur) -> void:
 		editeur.recevoir_erreur(erreur.id)
 		if erreur.id == _id_ajout and _id_ajout >= 0:
@@ -320,7 +320,7 @@ func ajouter_au_point(n: float, e: float) -> String:
 		return ""
 	_id_ajout = id
 	_nom_ajoute = nom
-	print("INSTRUCTEUR PNJ %s (%s, livrée %s) ajouté (id %d) en n=%.1f e=%.1f, cap %03d°, %s nd%s" % [nom, modele,
+	print("INSTRUCTEUR TRAFIC %s (%s, livrée %s) ajouté (id %d) en n=%.1f e=%.1f, cap %03d°, %s nd%s" % [nom, modele,
 			navire["livree"], id, n, e, roundi(_cap.value) % 360, Unites.nombre(_vitesse.value, 1),
 			" en direct" if en_cours() else ""])
 	regler_placement(false)
@@ -338,7 +338,7 @@ func retirer(nom := "") -> int:
 		return -1
 	var id: int = client.call("envoyer_pnj", "retirer", nom)
 	if id >= 0:
-		print("INSTRUCTEUR PNJ %s retiré (id %d)%s" % [nom, id, " en direct" if en_cours() else ""])
+		print("INSTRUCTEUR TRAFIC %s retiré (id %d)%s" % [nom, id, " en direct" if en_cours() else ""])
 	return id
 
 

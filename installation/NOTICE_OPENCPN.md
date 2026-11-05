@@ -27,7 +27,7 @@ Sur un PC qui a les sources de Pytheas (en général le PC du serveur) :
 python -m pytheas.outils.carte_s57 --zone essai
 ```
 
-La cellule est écrite dans `bibliotheque\zones\essai\paquet\ecdis\ENC_ROOT\XX5ESSAI.000` (paquet local de la zone,
+La cellule est écrite dans `zones\essai\paquet\ecdis\ENC_ROOT\XX5ESSAI.000` (paquet local de la zone,
 jamais publié). Si OpenCPN tourne sur un autre PC, y copier le dossier `ENC_ROOT` entier (par exemple dans
 `D:\Pytheas\cartes\ENC_ROOT`). Après une modification de la zone, relancer la commande puis, dans OpenCPN, mettre à
 jour la base des cartes (voir § 3).
@@ -87,14 +87,14 @@ python -m pytheas.outils.opencpn --zone essai --cabine 1
 python -m pytheas.outils.opencpn --zone essai --cabine 2 --multidiffusion
 ```
 
-écrit `bibliotheque\zones\essai\paquet\ecdis\opencpn_cabine<n>.ini`, un fragment au format de la configuration
+écrit `zones\essai\paquet\ecdis\opencpn_cabine<n>.ini`, un fragment au format de la configuration
 d'OpenCPN 5.14 (sections `[Settings/NMEADataSource]` et `[ChartDirectories]`), par exemple :
 
 ```
 [Settings/NMEADataSource]
 DataConnections=1;1;0.0.0.0;10110;0;;4800;1;1;0;;0;;0;0;0;0;1;Pytheas cabine 1;0;;0;0;
 [ChartDirectories]
-ChartDir1=D:\\Pytheas\\bibliotheque\\zones\\essai\\paquet\\ecdis\\ENC_ROOT
+ChartDir1=D:\\Pytheas\\zones\\essai\\paquet\\ecdis\\ENC_ROOT
 ```
 
 L'outil n'écrit jamais dans une configuration d'OpenCPN. Pour l'utiliser, **OpenCPN fermé**, recopier les deux

@@ -34,6 +34,7 @@ Numpy pur, aucune autre dépendance (utilisé par le serveur à chaque pas de 20
 from __future__ import annotations
 
 import math
+import zipfile
 from dataclasses import dataclass
 from typing import Iterable, Sequence
 
@@ -737,8 +738,11 @@ def lire_champ_atlas(chemin, constantes: Sequence[ConstantesPort], t_debut: floa
     """champ_atlas.npz du paquet → ChampAtlas prêt à l'emploi sur [t_debut, t_fin] (tables des étales calculées une
     fois) ; `constantes` doit contenir les ports de référence des atlas et le port du coefficient."""
     par_nom = {c.nom: c for c in constantes}
-    with np.load(chemin, allow_pickle=False) as z:
-        d = {k: z[k] for k in z.files}
+    try:
+        with np.load(chemin, allow_pickle=False) as z:
+            d = {k: z[k] for k in z.files}
+    except (OSError, EOFError, zipfile.BadZipFile) as panne:     # 0.24.0 : paquet en cours de copie ou tronqué
+        raise ErreurMaree(f"{chemin} : atlas illisible ({panne})") from panne
     port_coef = str(d["port_coefficient"])
     if port_coef not in par_nom:
         raise ErreurMaree(f"port du coefficient {port_coef!r} absent des constantes")

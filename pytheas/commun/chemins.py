@@ -22,6 +22,11 @@ def racine_installation() -> Path:
 
 RACINE: Path = racine_installation()
 RACINE_BIBLIOTHEQUE: Path = RACINE / "bibliotheque"
+# 0.24.0 : zones et navires hors du programme, un dossier par zone et par navire, à côté du programme (décision d'ETDEL
+# du 04/11/2026 : le simulateur est livré vide). bibliotheque/zones et bibliotheque/navires restent lus en repli
+# (ancienne disposition, celle des dossiers déjà installés).
+RACINE_ZONES: Path = RACINE / "zones"
+RACINE_NAVIRES: Path = RACINE / "navires"
 # 0.13.2 : sous-dossiers du dossier des enregistrements ([chemins] enregistrements de config_locale.toml, option
 # --enregistrements du serveur) : dossiers de session, scénarios enregistrés par l'instructeur. Les scénarios de
 # l'instructeur ne vont jamais dans bibliotheque/scenarios, que remplace chaque mise à jour du dossier de Pytheas.

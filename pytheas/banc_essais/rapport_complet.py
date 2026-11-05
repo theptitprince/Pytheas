@@ -24,6 +24,7 @@ from pathlib import Path
 from pytheas.banc_essais import campagne as cp
 from pytheas.banc_essais import essais_j3, essais_j4, essais_j5, rapport, references
 from pytheas.banc_essais.essais_j4 import Mesure, ResultatEssai, Trace
+from pytheas.commun import bibliotheque
 from pytheas.commun.bibliotheque import chemin_navire
 
 # Écarts consignés à la clôture de J1 (26/10/2026) : giration 35° sur tribord à l'échelle réelle (A′_D −3,1 %,
@@ -101,8 +102,7 @@ def _statut_court(m: Mesure) -> str:
 
 def lister_navires() -> list[str]:
     """Navires de la bibliothèque (dossiers qui contiennent un navire.toml), par ordre alphabétique."""
-    dossier = chemin_navire("x").parent.parent
-    return sorted(p.name for p in dossier.iterdir() if (p / "navire.toml").is_file())
+    return bibliotheque.lister_navires()
 
 
 def mesures_campagne(c: cp.Campagne) -> list[Mesure]:
@@ -163,7 +163,7 @@ def executer_complet(navires: list[str], essais: list[str], dt: float, cap_girat
             try:
                 c = cp.executer(navire, essais_j1, dt, cap_giration, variante=variante,
                                 journal=lambda texte: journal("    " + texte))
-            except cp.ModelesAbsents as erreur:
+            except (cp.ModelesAbsents, bibliotheque.ErreurBibliotheque) as erreur:   # 0.24.0 : dossier posé à la main
                 bloc.erreurs.append(str(erreur))
                 j1_impossible.add(navire)
                 continue

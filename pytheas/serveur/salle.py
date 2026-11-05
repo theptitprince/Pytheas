@@ -61,11 +61,13 @@ import threading
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Mapping, Sequence
+from typing import Any, Callable, Collection, Mapping, Sequence
 
+from pytheas.commun import chemins
 from pytheas.commun.bibliotheque import (
-    DEBUT_DEFAUT, NOEUD, REGIME_AUTOPROPULSION, RACINE_BIBLIOTHEQUE, ErreurBibliotheque, chemin_scenario,
-    dossier_scenarios_enregistres, lire_scenario, lister_scenarios, lister_scenarios_bibliotheque,
+    DEBUT_DEFAUT, NOEUD, REGIME_AUTOPROPULSION, ErreurBibliotheque, chemin_navire, chemin_scenario, chemin_zone,
+    dossier_paquet, dossier_scenarios_enregistres, lire_scenario, lister_navires, lister_scenarios,
+    lister_scenarios_bibliotheque, lister_zones,
 )
 from pytheas.commun.protocole import (
     DECIMALES_METEO, INSTRUMENTS, LIVREE_HASARD, ErreurProtocole, lire_route,
@@ -80,7 +82,7 @@ from pytheas.serveur.boucle import Statistiques
 from pytheas.serveur.monde import PAS_NOMINAL, Monde
 
 GRAINE_DEFAUT = 20261028          # graine d'une préparation qui ne vient pas d'un scénario (§ 4.8)
-ZONE_DEFAUT = "essai"
+ZONE_PREFEREE = "essai"           # zone de départ si elle est installée, sinon la première ; aucune : zone vierge
 NOM_PREPARATION_DEFAUT = "preparation"
 LONGUEUR_NOM_MAX = 40
 # Nom d'un navire de la préparation (il entre dans les journaux et les messages) et d'un scénario enregistré.
@@ -134,19 +136,15 @@ def bibliotheque_salle() -> dict[str, list[dict[str, str]]]:
             return ""
 
     zones, navires = [], []
-    for dossier, liste, cle in ((RACINE_BIBLIOTHEQUE / "zones", zones, "nom"),
-                                (RACINE_BIBLIOTHEQUE / "navires", navires, "modele")):
-        if not dossier.is_dir():
-            continue
-        fichier = "zone.toml" if cle == "nom" else "navire.toml"
-        for sous in sorted(dossier.iterdir()):
-            chemin = sous / fichier
-            if chemin.is_file():
-                liste.append({cle: sous.name, "titre": titre(chemin, "identite", "nom") or sous.name})
-                if cle == "nom" and _paquet_a_construire(chemin):     # 0.19.0 (J11) : zone réelle sans paquet
-                    liste[-1]["titre"] += " — paquet à construire (atelier de zones)"
-                if cle == "modele":          # 0.18.0 : livrées nommées du modèle
-                    liste[-1]["livrees"] = livrees_modele(chemin)
+    for nom in lister_zones():
+        chemin = chemin_zone(nom)
+        zones.append({"nom": nom, "titre": titre(chemin, "identite", "nom") or nom})
+        if _paquet_a_construire(chemin):     # 0.19.0 (J11) : zone réelle sans paquet
+            zones[-1]["titre"] += " — paquet à construire (atelier de zones)"
+    for nom in lister_navires():
+        chemin = chemin_navire(nom)
+        navires.append({"modele": nom, "titre": titre(chemin, "identite", "nom") or nom,
+                        "livrees": livrees_modele(chemin)})          # 0.18.0 : livrées nommées du modèle
     scenarios = [{"nom": nom, "titre": titre(chemin_scenario(nom), "identite", "nom") or nom}
                  for nom in lister_scenarios()]
     return {"zones": zones, "navires": navires, "scenarios": scenarios}
@@ -216,7 +214,7 @@ def _paquet_a_construire(chemin: Path) -> bool:
     paquet = donnees.get("paquet")
     if not isinstance(paquet, dict) or not isinstance(paquet.get("elements"), str):
         return False
-    return not (chemin.parent / "paquet" / paquet["elements"]).is_file()
+    return not (dossier_paquet(chemin) / paquet["elements"]).is_file()
 
 
 def preparation_depuis_scenario(scenario: str | Path) -> dict[str, Any]:
@@ -262,8 +260,27 @@ def preparation_depuis_scenario(scenario: str | Path) -> dict[str, Any]:
             "_maree": donnees["environnement"].get("maree_m")}
 
 
-def preparation_vide(zone: str = ZONE_DEFAUT) -> dict[str, Any]:
-    """Préparation de départ d'un serveur lancé sans scénario : zone d'essai, calme, aucun navire."""
+def zone_de_depart() -> str:
+    """Zone d'un serveur lancé sans zone ni scénario ; "" si aucune n'est installée (livrable vide, 0.24.0)."""
+    zones = lister_zones()
+    return ZONE_PREFEREE if ZONE_PREFEREE in zones else (zones[0] if zones else "")
+
+
+def zone_installee(nom: str) -> bool:
+    """Le nom comme `charger_zone` le résout : le chemin d'un zone.toml, ou un nom de dossier."""
+    if not nom:
+        return False
+    return Path(nom).is_file() if Path(nom).suffix == ".toml" else chemin_zone(nom).is_file()
+
+
+def zones_de_depart() -> list[str]:
+    """Zones installées, la zone préférée d'abord."""
+    return sorted(lister_zones(), key=lambda nom: nom != ZONE_PREFEREE)
+
+
+def preparation_vide(zone: str | None = None) -> dict[str, Any]:
+    """Préparation de départ d'un serveur lancé sans scénario : calme, aucun navire."""
+    zone = zone_de_depart() if zone is None else zone
     from pytheas.serveur.environnement.rafales import FACTEUR_RAFALE_DEFAUT
 
     return {"nom": NOM_PREPARATION_DEFAUT, "titre": "Exercice en préparation", "zone": zone, "debut": DEBUT_DEFAUT,
@@ -286,6 +303,8 @@ def lire_preparation(recue: Mapping[str, Any], precedente: Mapping[str, Any] | N
     from pytheas.commun.zone import charger_zone
 
     zone_nom = recue["zone"]
+    if not zones:
+        raise ErreurPreparation(f"aucune zone installée : ajouter un dossier dans {chemins.RACINE_ZONES}")
     if zone_nom not in zones:
         raise ErreurPreparation(f"zone inconnue : « {zone_nom} » (zones : {', '.join(zones)})")
     try:
@@ -339,12 +358,12 @@ def lire_preparation(recue: Mapping[str, Any], precedente: Mapping[str, Any] | N
                                     f"({', '.join(INSTRUMENTS)})")
         livree = str(navire.get("livree", "") or "")
         if livree and livree != LIVREE_HASARD and livree not in livrees_modele(
-                RACINE_BIBLIOTHEQUE / "navires" / navire["modele"] / "navire.toml"):
+                chemin_navire(navire["modele"])):
             raise ErreurPreparation(f"navire « {nom} » : livrée inconnue « {livree} » du modèle {navire['modele']}")
         route = navire.get("route")
         if route is not None:
             if cabine:
-                raise ErreurPreparation(f"navire « {nom} » : une route seulement pour un navire sans cabine (PNJ)")
+                raise ErreurPreparation(f"navire « {nom} » : une route seulement pour un navire de trafic, sans cabine")
             controler_route(route, zone, nom)
         nouveau = {"nom": nom, "modele": navire["modele"], "titre": modeles[navire["modele"]], "cabine": cabine,
                    "lat": lat, "lon": lon, "n": n, "e": e, "cap": angle_0_2pi(float(navire["cap"])),
@@ -449,12 +468,7 @@ def zone_plan(nom: str) -> Any:
     """0.18.0 : zone de la bibliothèque (plan de calcul des routes écrites en WGS84), gardée en mémoire."""
     from pytheas.commun.zone import charger_zone
 
-    if nom not in _ZONES:
-        _ZONES[nom] = charger_zone(nom)
-    return _ZONES[nom]
-
-
-_ZONES: dict[str, Any] = {}
+    return charger_zone(nom)        # 0.24.0 : son cache suit les fichiers ; une zone remplacée change de plan
 
 
 def section_route(route: Mapping[str, Any], zone: Any) -> dict[str, Any]:
@@ -475,10 +489,10 @@ def ecrire_scenario(preparation: Mapping[str, Any], chemin: Path, entete: str = 
 # --- Exercices ---------------------------------------------------------------------------------------------
 def exercice_vide(preparation: Mapping[str, Any]):
     """Exercice sans navire (préparation qui n'en a pas encore) : la zone et un monde vide, pour la carte."""
-    from pytheas.commun.zone import charger_zone
+    from pytheas.commun.zone import charger_zone, zone_vierge
     from pytheas.serveur.scenario.exercice import Exercice, fournisseur_environnement
 
-    zone = charger_zone(preparation["zone"])
+    zone = charger_zone(preparation["zone"]) if preparation["zone"] else zone_vierge()
     if preparation.get("_maree") is not None:              # 0.19.0 (J11)
         zone = zone.avec_maree(float(preparation["_maree"]))
     env = preparation["environnement"]
@@ -513,6 +527,7 @@ class Salle:
     session: Any = None                               # JournauxSession du lancement en cours
     scenario_source: Path | None = None               # fichier du scénario servi tel quel (--scenario)
     zone_option: str | None = None
+    _apercu_en_secours: bool = False                  # 0.24.0 : aperçu sans navires, à relire au prochain changement
     # Rappels après chaque pas (serveur réseau) et messages (journal du serveur, sorties).
     rappels_apres_pas: list[Callable[[Monde], None]] = field(default_factory=list)
     # Appelés avec (exercice, boucle) quand l'exercice servi change (serveur réseau : `ServeurReseau.installer`).
@@ -530,11 +545,16 @@ class Salle:
 
     # --- Construction --------------------------------------------------------------------------------
     @classmethod
-    def en_preparation(cls, preparation: Mapping[str, Any], **options: Any) -> Salle:
+    def en_preparation(cls, preparation: Mapping[str, Any], repli: bool = False, **options: Any) -> Salle:
         """Salle en préparation, aperçu construit (ErreurBibliotheque, ErreurPreparation si la préparation est
-        impossible)."""
+        impossible). `repli` (0.24.0, zone non demandée) : une zone abîmée n'empêche pas le serveur de démarrer."""
         salle = cls(dict(preparation), None, None, **options)
-        salle.exercice = salle.construire(apercu=True)
+        try:
+            salle.exercice = salle.construire(apercu=True)
+        except Exception as panne:
+            if not repli:
+                raise
+            salle.exercice = salle._zone_de_repli(panne)
         salle.boucle = BoucleArretee(salle.exercice.monde, salle.acceleration)
         return salle
 
@@ -572,19 +592,72 @@ class Salle:
                                     debut=lire_date(self.preparation["debut"]))
         return charger_exercice(self.ecrire_preparation(), apercu=apercu)
 
+    def _zone_de_repli(self, panne: object) -> Any:
+        """0.24.0 : préparation SANS navire dont la zone manque : première zone lisible, sinon la zone vierge, qui ne lit
+        aucun fichier. Réglages et zones dessinées gardés. Une préparation avec navires n'est jamais remplacée."""
+        self.journal(f"zone de la préparation : {panne}")
+        self.scenario_source = self.zone_option = None
+        reste = {cle: valeur for cle, valeur in self.preparation.items() if cle != "_maree"}
+        for zone in zones_de_depart():
+            self.preparation = {**reste, "zone": zone}
+            try:
+                return exercice_vide(self.preparation)
+            except Exception as autre:
+                self.journal(f"zone « {zone} » illisible : {autre}")
+        self.preparation = {**reste, "zone": ""}
+        return exercice_vide(self.preparation)
+
+    def _apercu_de_secours(self, panne: object) -> Any:
+        """0.24.0 : aperçu impossible (zone ou modèle retiré, fichier abîmé) : la préparation reste telle quelle, le
+        Lancer la refusera avec son motif ; à l'écran sa zone si elle se lit, sans navire, sinon la zone vierge."""
+        self.journal(f"aperçu impossible ({panne}) : préparation gardée, navires absents de l'aperçu")
+        self._apercu_en_secours = True
+        sans_navire = {**self.preparation, "navires": []}
+        try:
+            return exercice_vide(sans_navire)
+        except Exception:
+            return exercice_vide({**sans_navire, "zone": "", "_maree": None})
+
+    def suivre_dossiers(self, zones_modifiees: Collection[str] = ()) -> bool:
+        """0.24.0 : dossiers changés, serveur ouvert, en préparation : préparation sans navire et sans zone → première
+        zone lisible ; zone modifiée ou copie finie → aperçu relu. Une préparation avec navires dont la zone a disparu
+        reste intacte : le poste le signale, et elle reprend au retour du dossier. True si l'aperçu a changé."""
+        if self.etat != EXERCICE_PREPARATION or self.boucle is None:      # boucle : --scenario pas encore lancé
+            return False
+        zone = self.preparation["zone"]
+        if not zone_installee(zone):
+            if self.preparation["navires"] or not (zone or lister_zones()):
+                return False
+            exercice = self._zone_de_repli(f"« {zone} » absente" if zone else "aucune jusque-là")
+        elif zone in zones_modifiees or self._apercu_en_secours:
+            try:
+                exercice = self.construire(apercu=True)
+            except Exception as panne:
+                self.journal(f"aperçu non relu : {panne}")
+                return False
+            self._apercu_en_secours = False
+        else:
+            return False
+        self.exercice = exercice
+        self.boucle = BoucleArretee(exercice.monde, self.boucle.acceleration)
+        for installer in self.installations:
+            installer(exercice, self.boucle)
+        return True
+
     # --- Préparation ---------------------------------------------------------------------------------
     def preparer(self, preparation: Mapping[str, Any]) -> None:
         """Nouvelle préparation (déjà vérifiée par `lire_preparation`) : aperçu reconstruit. ErreurPreparation et
         ErreurBibliotheque (rien ne change) si elle est impossible ; RuntimeError pendant un exercice en cours."""
         if self.etat != EXERCICE_PREPARATION:
             raise RuntimeError("exercice en cours : l'arrêter avant de changer la préparation")
-        ancienne, ancienne_source = self.preparation, self.scenario_source
-        self.preparation, self.scenario_source = dict(preparation), None
+        ancienne, ancienne_source, ancienne_option = self.preparation, self.scenario_source, self.zone_option
+        self.preparation, self.scenario_source, self.zone_option = dict(preparation), None, None
         try:
             exercice = self.construire(apercu=True)
         except Exception:
-            self.preparation, self.scenario_source = ancienne, ancienne_source
+            self.preparation, self.scenario_source, self.zone_option = ancienne, ancienne_source, ancienne_option
             raise
+        self._apercu_en_secours = False
         self.exercice = exercice
         self.boucle = BoucleArretee(exercice.monde, self.boucle.acceleration if self.boucle else self.acceleration)
         for installer in self.installations:
@@ -664,7 +737,10 @@ class Salle:
         if self.etat != EXERCICE_EN_COURS:
             raise RuntimeError("aucun exercice en cours")
         self.terminer(motif, code)
-        exercice = self.construire(apercu=True)
+        try:
+            exercice = self.construire(apercu=True)
+        except Exception as panne:             # 0.24.0 : la boucle est arrêtée : ne pas rester « en cours » sans elle
+            exercice = self._apercu_de_secours(panne)
         self.exercice = exercice
         self.boucle = BoucleArretee(exercice.monde, self.acceleration)
         self.etat = EXERCICE_PREPARATION
@@ -759,7 +835,7 @@ class Salle:
         """En préparation : préparation publiée (forme du message preparation) où le PNJ `navire` est ajouté (sans
         cabine, position n, e) ou le navire `nom` retiré ; à vérifier par `lire_preparation`."""
         if self.etat != EXERCICE_PREPARATION:
-            raise RuntimeError("exercice en cours : PNJ par la préparation impossible")
+            raise RuntimeError("exercice en cours : trafic par la préparation impossible")
         preparation = preparation_publiee(self.preparation)
         if action == "ajouter":
             assert navire is not None
@@ -814,7 +890,7 @@ class Salle:
             raise ErreurPreparation(f"navire « {nom} » : modèle inconnu « {navire['modele']} »")
         livree = str(navire.get("livree", "") or "")
         if livree and livree != LIVREE_HASARD and livree not in livrees_modele(
-                RACINE_BIBLIOTHEQUE / "navires" / navire["modele"] / "navire.toml"):
+                chemin_navire(navire["modele"])):
             raise ErreurPreparation(f"navire « {nom} » : livrée inconnue « {livree} » du modèle {navire['modele']}")
         if not 0.0 <= float(navire["vitesse"]) <= VITESSE_DEPLACEMENT_MAX:
             raise ErreurPreparation(f"navire « {nom} » : vitesse de 0 à 30 nœuds attendue")
@@ -832,7 +908,7 @@ class Salle:
         exercice = self._controler_pnj_direct()
         exercice.monde.ajouter_en_direct(depot)
         exercice.navires[depot.nom] = navire_exercice
-        self.journal(f"PNJ « {depot.nom} » ({navire_exercice.modele_bibliotheque}) ajouté par l'instructeur"
+        self.journal(f"Trafic : « {depot.nom} » ({navire_exercice.modele_bibliotheque}) ajouté par l'instructeur"
                      + (f", livrée « {navire_exercice.livree} »" if navire_exercice.livree else ""))
 
     def retirer_pnj(self, nom: str) -> None:
@@ -842,10 +918,10 @@ class Salle:
         if navire is None or nom not in exercice.monde.modeles:
             raise ErreurPreparation(f"navire inconnu : « {nom} »")
         if navire.joue:
-            raise ErreurPreparation(f"navire « {nom} » attribué à une cabine : seul un PNJ se retire en direct")
+            raise ErreurPreparation(f"navire « {nom} » attribué à une cabine : seul un navire de trafic se retire en direct")
         exercice.monde.retirer_en_direct(nom)
         del exercice.navires[nom]
-        self.journal(f"PNJ « {nom} » retiré par l'instructeur")
+        self.journal(f"Trafic : « {nom} » retiré par l'instructeur")
 
     def regler_route(self, nom: str, route: Mapping[str, Any] | None) -> None:
         """En cours : route du PNJ `nom` (None : sans route, il garde cap et vitesse) au début du pas suivant
@@ -855,7 +931,7 @@ class Salle:
         if navire is None or nom not in exercice.monde.modeles:
             raise ErreurPreparation(f"navire inconnu : « {nom} »")
         if navire.joue:
-            raise ErreurPreparation(f"navire « {nom} » attribué à une cabine : une route seulement pour un PNJ")
+            raise ErreurPreparation(f"navire « {nom} » attribué à une cabine : une route seulement pour un navire de trafic")
         if route is not None:
             controler_route(route, exercice.zone, nom)
         try:

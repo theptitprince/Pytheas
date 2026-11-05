@@ -5,7 +5,7 @@
 
 **Physics first: a ship that answers like the real one, then the bridge around it.**
 
-![Version](https://img.shields.io/badge/version-0.23.0-2ea44f)
+![Version](https://img.shields.io/badge/version-0.24.0-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DOF-013243?logo=numpy&logoColor=white)
@@ -39,7 +39,7 @@ on one or several screens, on one or several PCs.
 Technical principle: **Python computes, Godot displays.** Everything goes through the network, even on a
 single PC.
 
-Current version: 0.23.0 — the release history is in [CHANGELOG.md](CHANGELOG.md) (in French).
+Current version: 0.24.0 — the release history is in [CHANGELOG.md](CHANGELOG.md) (in French).
 
 | E-Flexer 3D bridge, force 3, ferry and tanker in sight | Force 7, overcast sky and rain |
 |---|---|
@@ -110,8 +110,9 @@ First planned area: Calais. Validation ship: KVLCC2. First played ship: E-Flexer
 | **J11b Instruments modelled on real equipment** | Bridge equipment redrawn from its public description (front panel, keys, screen, simplified menus; no logo): Furuno FA-170 AIS (plotter, target and dangerous-target lists, CPA and TCPA computed by the unit from received messages, voyage data), FE-700 echo sounder, RD-50 remote display (wind, heading, rudder, rate of turn, speed, depth), DS-80 Doppler log, GP-170 GPS (MOB, track), Sperry Marine NAVIPILOT 4000 autopilot (heading knob, preset, turns by rate or radius, TAKE OVER) and its steering mode selector, Zöllner-style sound signal automaton (rules 34 and 35, automatic, SOS), Glamox / Aqua Signal NL95-style navigation light panel; day, dusk, night dimming; equipment alarms; each unit is a selectable tab next to the OpenBridge instruments, several units side by side on one screen (example console) | **delivered (0.20.0)**, to be validated |
 | **J11c Dover Strait and Seine Bay areas** | Two large real areas built by the area workshop from open data: **Dover Strait** (from 10 nautical miles north of Dunkirk to 10 miles south of Cap Blanc-Nez, from Folkestone to the Belgian border: Dunkirk East and West, Gravelines, Calais, Dover, Folkestone, the Dover Strait TSS) and **Seine Bay** (from 10 miles north of Antifer to Deauville: Antifer, Le Havre and Port 2000, Honfleur, Trouville-Deauville, the estuary and the Seine up beyond Port-Jérôme); depths merged by priority from several DEMs (SHOM TANDEM, HOMONIM and Litto3D, EMODnet, IGN), soundings referred to each port's chart datum, Seine channel at its published depth; several S-57 cells (coastal, approach, harbour) for OpenCPN and the instructor station (levels of detail, SCAMIN); cabin chart and **real 3D scenery in tiles** (relief and cliffs from IGN RGE ALTI and Environment Agency LiDAR, orthophotos, BD TOPO buildings, Normandie and Tancarville bridges, lighthouses and landmarks) loaded around the ship and sent over the network on demand; import chain for Microsoft Flight Simulator sceneries supplied by the user; example scenarios; not for navigation | **delivered (0.21.0)**, to be validated |
 | **J12 Environment** | **Predicted tide** at the exercise date (harmonic constants from the REFMAR and BODC tide gauges, interpolated between ports; propagation up the Seine to Caudebec, with delay and wave distortion), **tidal streams** from the SHOM atlases, **wind, current, visibility and gust areas drawn by the instructor** (in preparation and live), **gusts** (adjustable gust factor), **bank effect**, brackish then fresh water in the Seine, Moon computed by the server; instructor station: Windy-style fields, tide curves, forces per module; 3D view: sea level follows the tide, local fog; zone workshop: `construire_zone --parties maree`; not for navigation | **delivered (0.22.0)**, to be validated |
+| **Areas and ships outside the program** (0.24.0) | One folder per area and per ship next to the program, seen without restarting the server; simulator delivered empty; starter scenarios removed; “PNJ” becomes “trafic”; `NOTICE_ZONES_NAVIRES.md` |
 | **S-57 charts of the ports** (0.23.0) | Le Havre, Port 2000, Honfleur, Trouville-Deauville, Antifer, Calais, Gravelines, Dunkirk East and West redone: land and dock depths corrected from SHOM charts, all lock gates open (the instructor plays with the tide), names of docks and quays, SHOM aids to navigation and wrecks, Seine channel on its charted line |
-| J13 and beyond | In order: J13 swell, pitch and heave; J14 anchoring; J15 mooring; J16 sensors; J17 full replay; J18 real Calais and ECDIS; J19 3D view of Calais; J20 radar; J21 traffic; J22 full instructor station; J23 libraries; J24 assessment; J25 joysticks | to come |
+| J13 and beyond | In order: 0.25.0 Calais pilot port; 0.26.0 ships; 0.27.0 operation and tide; 0.28.0 instructor and cabins; 0.29.0 instruments; 0.30.0 other ports and 3D view; J13 swell; J14 anchoring; J15 mooring; J16 sensors; J17 full replay; J18 ECDIS; J20 radar; J21 dense traffic; J22 instructor station; J23 libraries; J24 assessment; J25 joysticks; J26+ options |
 
 Each milestone delivers a usable, tested version; the physics is validated by quantified trials before
 any change to the display.
@@ -182,7 +183,7 @@ ships); the instructor never steers a ship:
 - **environment** (wind, current, visibility) and **start date and time** (UTC, set before starting);
 - **Start**, **Pause**, acceleration ×1 to ×20, **Stop** (back to the starting situation); wind, current and
   visibility can also be changed live during the exercise;
-- **load** a scenario (library, or scenarios saved in `enregistrements\scenarios`), **save** the preparation as a
+- **load** a scenario (scenarios saved in `enregistrements\scenarios`), **save** the preparation as a
   scenario;
 - **release** a frozen ship (see Contacts): it restarts at Stop, rudder and thrusters at zero; list of cabins and their
   connected windows.
@@ -192,8 +193,8 @@ Pytheas console reopens it. To stop everything: the **Arrêter le serveur** (sto
 console.
 
 ```powershell
-lancer_pytheas.bat --scenario accostage_rade      starting preparation: the berthing scenario, not yet started
-lancer_pytheas.bat --liste                        library scenarios
+lancer_pytheas.bat --scenario my_exercise         starting preparation: this saved scenario, not yet started
+lancer_pytheas.bat --liste                        saved scenarios
 lancer_pytheas.bat --cabine                       single-PC test: also opens an all-in-one cabin
 ```
 
@@ -248,11 +249,10 @@ voyage data, autopilot, lights, signals) goes to the server, logged and replayed
 frozen sources in `donnees/telechargements/` (OpenStreetMap / OpenSeaMap extract through the Overpass API, SHOM TANDEM
 elevation model, SHOM vertical references; links and licences in each `source.toml`), then
 `python -m pytheas.outils.construire_zone --zone calais` (`--parties carte` rebuilds the chart only, `--forcer`
-everything; `--zone essai`: S-57 chart of the test area). The package (`bibliotheque/zones/calais/paquet/`, never
+everything; `--zone essai`: S-57 chart of the test area). The package (`zones/calais/paquet/`, never
 versioned) holds depths at chart datum, the extracted elements, the S-57 cell for OpenCPN, the instructor's S-57 chart,
 the full cabin chart and 3D scenery, a report and a hash. The server publishes these files: a station on the same PC
-reads them in place, a station on another PC (or a tablet) receives them from the server and caches them. Example
-scenarios `calais_approche_eflexer` and `calais_ferry_a_quai`; fixed tide at mean level (4.03 m above chart datum),
+reads them in place, a station on another PC (or a tablet) receives them from the server and caches them. Fixed tide at mean level (4.03 m above chart datum),
 set by `[environnement] maree_m` of a scenario. **S-57 nautical chart at the instructor station**, under ships and
 routes, day, dusk or night palette, safety depth; any open ENC dropped in `donnees/cartes/` is converted by the
 workshop and shown as well.
@@ -265,10 +265,9 @@ of 0.8 and 1.5 GB (3D scenery included), to be copied to every PC (otherwise a r
 the server along its track, more slowly). Several S-57 cells per area, cabin chart and 3D scenery in tiles loaded
 around the ship. Microsoft Flight Simulator sceneries downloaded by the user go as they are into
 `modeles_tiers/decor_msfs/<name>/`, then `python -m pytheas.outils.decor_msfs --zone <area> --inventaire` and
-`python -m pytheas.outils.construire_zone --zone <area> --parties decor`. Example scenarios `pas_de_calais_*` and
-`baie_de_seine_*`.
+`python -m pytheas.outils.construire_zone --zone <area> --parties decor`.
 
-**Scripted ships (NPC)** (0.18.0) — at the instructor station, **PNJ et routes** page of the right-hand panel: choose the model, the livery (random by default: two NPC of the same model never look alike), heading and speed, then **Placer sur la carte** and click: the NPC joins the preparation, or the running exercise (set on a straight course at its speed within a few seconds). **Tracer**: each click places a waypoint (drag to move, Del to remove); route settings (first leg speed, departure time, end: stop, loop, vanish, anchor in J14) and waypoint settings (new speed, wait, automatic turn, by radius or rudder angle); **Appliquer** sends the route, **Sans route** leaves the NPC on its heading and speed. The server moves each NPC kinematically (legs and arcs, speed over ground, smooth acceleration, illustrative roll and pitch in the sea state; a collision freezes it like any other ship) and switches its navigation lights on at night and in restricted visibility. Test scenario: `essai_pnj` (E-Flexer and three NPC).
+**Traffic** (0.18.0) — at the instructor station, **Trafic et routes** page of the right-hand panel: choose the model, the livery (random by default: two NPC of the same model never look alike), heading and speed, then **Placer sur la carte** and click: the NPC joins the preparation, or the running exercise (set on a straight course at its speed within a few seconds). **Tracer**: each click places a waypoint (drag to move, Del to remove); route settings (first leg speed, departure time, end: stop, loop, vanish, anchor in J14) and waypoint settings (new speed, wait, automatic turn, by radius or rudder angle); **Appliquer** sends the route, **Sans route** leaves the NPC on its heading and speed. The server moves each NPC kinematically (legs and arcs, speed over ground, smooth acceleration, illustrative roll and pitch in the sea state; a collision freezes it like any other ship) and switches its navigation lights on at night and in restricted visibility. Test scenario: `essai_pnj` (E-Flexer and three NPC).
 
 **Downloaded 3D models** (0.18.0) — nothing is downloaded without ETDEL's consent; an approved model goes into `modeles_tiers/<ship>/` (outside the repository) with its `source.toml` (title, author, link, licence, date; example in `bibliotheque/modeles_tiers_exemple/`), then `python -m pytheas.outils.importer_modele <ship>` cleans it, scales it to navire.toml, orients it, sets it at its draught, reduces it (levels of detail), locates its lights and replaces its bridge with Phileas's own (playable ships). Phileas Vue uses it when installed (« Réglages » menu, « Modèles 3D téléchargés »; `--modeles-tiers oui|non`), otherwise its generated models.
 
@@ -303,19 +302,7 @@ Several windows can follow the same ship (3D view on one screen, conning on anot
 the last one received wins. Each cabin sees the other ships (chart and 3D view). Orders are accepted only once the
 exercise is started; pause, acceleration and environment are no longer set from a cabin.
 
-| Scenario | Situation |
-|---|---|
-| `essai_libre` | KVLCC2 at 7.5 knots heading 000, engine Full ahead, in open water: she gathers way; turning, zig-zag, speed changes, stopping |
-| `essai_chenal` | KVLCC2 at 6 knots heading 090, on the axis of the buoyed channel, 1.5 NM before the first gate |
-| `essai_arret` | KVLCC2 stopped, heading 270, in the roadstead |
-| `essai_ferry_libre` | 100 m twin-screw ferry at 15.6 knots, in open water: turning, single shaft |
-| `essai_ferry_arret` | Twin-screw ferry stopped in the roadstead: bow thruster, split engines |
-| `essai_eflexer_libre` | E-Flexer class ferry at 22 knots heading 000, in open water |
-| `essai_eflexer_arret` | E-Flexer class ferry stopped in the roadstead, zero pitch: three bow thrusters |
-| `essai_eflexer_une_ligne` | E-Flexer class ferry on one shaft line, the other propeller feathered |
-| `essai_chenal_petits_fonds` | KVLCC2 at 8 knots in the channel dredged to 30 m (h/T = 1.44), 1.5 km before the gates; aground outside the channel |
-| `essai_eflexer_petits_fonds` | E-Flexer class ferry at 12 knots in the roadstead, heading for the Basse de la Rade shoal (7.7 m: h/T = 1.2) |
-| `accostage_rade` | Berthing at the Port de la Rade (0.13.0): E-Flexer (Cabin 1) and 100 m ferry (Cabin 2) at 6 knots on the 090 entrance leading line, for Berth 1 and Berth 2 on dolphins |
+The simulator ships with no scenario: the instructor creates and saves their own (`enregistrements\scenarios`).
 
 | Key | Effect |
 |---|---|
@@ -423,9 +410,9 @@ python -m pytheas.outils.rejouer derniere
 **Server alone** — for a station on another PC, or for testing:
 
 ```powershell
-python -m pytheas.serveur --preparation accostage_rade --instructeur     what the launcher does
-python -m pytheas.serveur --scenario essai_chenal                        exercise started at once, no instructor
-python -m pytheas.serveur --scenario essai_libre --port-tcp 0 --port-udp 0 --acceleration 5 --pause
+python -m pytheas.serveur --preparation my_exercise --instructeur        what the launcher does
+python -m pytheas.serveur --scenario my_exercise                         exercise started at once, no instructor
+python -m pytheas.serveur --scenario my_exercise --port-tcp 0 --port-udp 0 --acceleration 5 --pause
 ```
 
 The server prints `PRET tcp=<port> udp=<port>` when it accepts stations (ports 47300 and 47301 by default,
@@ -499,7 +486,8 @@ Pytheas.exe banc_essais --fiches                                                
 | `pytheas/banc_essais/` | Scripted manoeuvres (turning, zig-zag; milestone J4 stopping, astern, low-speed and starting-air trials, `arriere.py`), IMO quantities, report, full report (`rapport_complet.py`, `essais_j4.py`), ship data sheets in PDF (`fiches.py`, `fiches_pdf.py`) |
 | `pytheas/outils/`, `pytheas/passerelle_gnomon/` | Area workshop (test area generator), session replay (`rejouer.py`), console gateway (upcoming) |
 | `phileas/` | Godot 4.7 project: `socle/` (`repere.gd`, the only frame conversion; `unites.gd`; ECDIS predictor `predicteur_ecdis.gd`), `reseau/` (protocol client, strict JSON reader `json_strict.gd`), `poste/` (2D chart, conning, controls, manoeuvring and environment panels) |
-| `bibliotheque/` | Ships (`navires/<ship>/navire.toml`), areas (`zones/<area>/zone.toml`), scenarios, stations |
+| `zones/`, `navires/` | One folder per area (`zone.toml`, `paquet/` outside the repository) and per ship (`navire.toml`); the simulator ships without them (`installation/NOTICE_ZONES_NAVIRES.md`) |
+| `bibliotheque/` | Cabin examples, third-party model card example; `bibliotheque/zones` and `navires` read as a fallback (old layout) |
 | `installation/` | Installation of the dependencies and of Godot, build of the executables |
 
 **Network protocol v0.** A TCP session (port 47300, one JSON line per message) carries the handshake, the
@@ -576,7 +564,7 @@ ODbL (Geofabrik extracts of 02/11/2026); SHOM — TANDEM, HOMONIM, Litto3D (with
 Licence Ouverte 2.0; Environment Agency — LIDAR Composite DTM/DSM, Open Government Licence v3.0; EOX — Sentinel-2
 cloudless 2024, CC BY-NC-SA 4.0; National Oceanography Centre (NTSLF) — Dover chart datum. **Not for navigation.**
 
-The test area (`bibliotheque/zones/essai/`) is entirely fictitious, produced by
+The test area (`zones/essai/`) is entirely fictitious, produced by
 `python -m pytheas.outils.zone_essai`: it represents no real place and is not for navigation.
 
 **Ports** (0.23.0): Shom, 2026, Aids to navigation, https://dx.doi.org/10.17183/DOI_BALISAGE_MARITIME, Licence Ouverte 2.0; Shom, 2021, Harbour

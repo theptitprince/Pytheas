@@ -4,7 +4,7 @@
     python -m pytheas.outils.construire_zone --zone calais [--parties physique,carte] [--forcer] [--date AAAAMMJJ]
                                              [--donnees DOSSIER] [--cartes DOSSIER] [--sans-opencpn]
 
-Construit le paquet de la zone (`bibliotheque/zones/<zone>/paquet/`, hors git, § 7.1) une fois pour toutes :
+Construit le paquet de la zone (`zones/<zone>/paquet/`, hors git, § 7.1) une fois pour toutes :
 
 1. sources : chaque source de [atelier] (dossier de `donnees/telechargements/`) a son source.toml (titre, lien, licence,
    date, taille, empreinte SHA-256) ; l'empreinte des fichiers employés est vérifiée : l'extrait est figé, jamais mis à

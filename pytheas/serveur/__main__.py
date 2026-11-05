@@ -3,7 +3,7 @@
 
     python -m pytheas.serveur --scenario essai_libre
     python -m pytheas.serveur --scenario essai_chenal --acceleration 5 --pause
-    python -m pytheas.serveur --scenario bibliotheque/scenarios/essai_libre.toml --port-tcp 0 --port-udp 0 --duree 60
+    python -m pytheas.serveur --scenario mon_dossier/essai_libre.toml --port-tcp 0 --port-udp 0 --duree 60
     python -m pytheas.serveur --duree 10          (sans scénario : essai J0 de la boucle sur un corps libre)
 
 Avec --scenario (jalon J1b) : charge l'exercice (zone, navires, état initial), ouvre TCP et UDP, écrit sur la
@@ -113,11 +113,11 @@ def _arguments(argv: list[str] | None) -> argparse.Namespace:
     analyseur = argparse.ArgumentParser(prog=_nom_programme(),
                                         description="Serveur de simulation Pytheas (sans écran).")
     analyseur.add_argument("--scenario",
-                           help="scénario à servir : nom dans bibliotheque/scenarios ou chemin d'un .toml ; "
+                           help="scénario à servir : nom d'un scénario enregistré ou chemin d'un .toml ; "
                                 "absent : essai J0 de la boucle sur un corps libre")
     analyseur.add_argument("--preparation", nargs="?", const="", metavar="SCENARIO",
                            help="J6a : exercice en préparation, que prépare et lance le poste instructeur ; départ "
-                                "du scénario donné (sans le lancer), sinon d'une préparation vide de la zone d'essai")
+                                "du scénario donné (sans le lancer), sinon d'une préparation vide")
     analyseur.add_argument("--instructeur", action="store_true",
                            help="J6a : ouvre le poste instructeur (Pytheas-Instructeur.exe, ou Godot et le projet "
                                 "phileas/) avec la clé secrète du serveur ; fermé, il se rouvre par Entrée dans la "
@@ -228,7 +228,7 @@ def _servir(args: argparse.Namespace, arguments: list[str]) -> int:
             pause = args.pause or exercice.pause
         else:
             preparation = (preparation_depuis_scenario(args.preparation) if args.preparation
-                           else preparation_vide(args.zone or "essai"))
+                           else preparation_vide(args.zone))
             acceleration = 1.0 if args.acceleration is None else args.acceleration
             pause = False
         if debut is not None:
@@ -252,7 +252,7 @@ def _servir(args: argparse.Namespace, arguments: list[str]) -> int:
             salle = Salle(preparation, exercice, None, scenario_source=args.scenario, zone_option=args.zone,
                           **options)
         else:
-            salle = Salle.en_preparation(preparation, **options)
+            salle = Salle.en_preparation(preparation, repli=args.zone is None and not args.preparation, **options)
     except ValueError as panne:
         print(f"préparation impossible : {panne}", file=sys.stderr)
         return 2

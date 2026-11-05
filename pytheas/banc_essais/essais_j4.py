@@ -994,7 +994,7 @@ DEFINITIONS: tuple[DefinitionEssai, ...] = (
                     _S_NOTE, lambda: essai_E4_9("eflexer_helices_opposees")),
     DefinitionEssai(EFLEXER, "E4-13", "crabe", "Crabe en lignes opposées (±20, ±50, ±100 %), mode manœuvre",
                     "observation ETDEL du 28/10/2026 ; " + _S_NOTE, essai_E4_13),
-    # 0.18.0 : chalutier côtier de 16 m (navire estimé, bibliotheque/navires/peche_chalutier).
+    # 0.18.0 : chalutier côtier de 16 m (navire estimé, navires/peche_chalutier).
     DefinitionEssai(PECHE, "E4-14", "arret", "Arrêt d'urgence du chalutier depuis 9,5 nœuds, machine du navire",
                     _S_OMI + " (repère) ; ESTIME", essai_E4_14),
     DefinitionEssai(PECHE, "E4-11", "marche_arriere", "Marche arrière établie (En arrière toute depuis l'arrêt)",

@@ -1,7 +1,7 @@
 ﻿# ETDEL © 2026 — construction en deux dossiers : dist\Pytheas (serveur, instructeur) et dist\Phileas (cabines)
 #
 # Lancé par construire.bat (double-clic), ou directement, depuis n'importe quel dossier :
-#   powershell -NoProfile -ExecutionPolicy Bypass -File installation\construire.ps1 [-SansFiches] [-SansAndroid]
+#   powershell -NoProfile -ExecutionPolicy Bypass -File installation\construire.ps1 [-SansAndroid]
 #
 # Résultat en deux dossiers (ignorés par git), chacun autonome et copiable tel quel sur un autre PC (J6a, demande
 # d'ETDEL du 28/10/2026) :
@@ -12,9 +12,9 @@
 #   Pytheas-Instructeur.exe      poste instructeur exporté par Godot (même projet que Phileas, préréglage
 #                                « Pytheas Instructeur », scène instructeur/instructeur.tscn), ouvert par le serveur
 #   _internal\                   Python et les bibliothèques (PyInstaller, mode onedir)
-#   bibliotheque\                navires, scénarios et zone.toml de chaque zone (jamais paquet\ : données tierces)
+#   zones\, navires\             vides (0.24.0) : un dossier par zone et par navire, à poser (NOTICE_ZONES_NAVIRES.md)
+#   bibliotheque\                exemples de cabines
 #   config_locale.exemple.toml   à copier en config_locale.toml pour régler ce poste
-#   fiches\                      fiches PDF de manœuvre des navires joués (J5b), sauf avec -SansFiches
 # dist\Phileas\ : les cabines élèves seules (0.16.0 : deux applications du même projet Godot ; plusieurs PC par cabine,
 # ou le même PC) :
 #   Phileas-Vue.exe              vue 3D (préréglage « Windows Desktop », fonction « vue ») : rôles vue3d et vue_conning
@@ -44,8 +44,6 @@
 #      des imports), fichiers de travail dans build\ ;
 #   3. copie de la bibliothèque et du modèle de configuration locale à côté de l'exécutable ;
 #   4. contrôle : dist\Pytheas\Pytheas.exe --version ;
-#   4 bis. fiches des navires (jalon J5b) : dist\Pytheas\Pytheas.exe banc_essais --fiches --sortie dist\Pytheas\fiches,
-#      valeurs recalculées par l'exécutable construit (quelques minutes ; -SansFiches pour s'en passer) ;
 #   5. export du poste instructeur et de la cabine, si Godot et ses modèles d'export de la même version sont
 #      installés : Godot est cherché comme le fait le lanceur ([chemins] godot de config_locale.toml, variable
 #      GODOT_PYTHEAS, « godot » du PATH) ; installation\export_presets.modele.cfg est copié en
@@ -69,12 +67,12 @@
 #      dist\Phileas-Android\Phileas-Instruments.apk (dist\Phileas-Android\ vidé avant), et la notice à côté. Outil
 #      manquant : l'étape est sautée, le bilan dit ce qui manque et la construction continue, sans échec.
 #
-# Code de sortie : 0 si Pytheas.exe est construit, les fiches produites (sauf -SansFiches) et que les deux cabines le
+# Code de sortie : 0 si Pytheas.exe est construit et que les deux cabines le
 # sont aussi, ou que leur absence est expliquée (Godot ou modèles d'export absents), de même pour l'APK Android (sauf
 # -SansAndroid ; outils Android absents : expliqué, pas d'échec) ; 1 en cas d'échec.
 # Fichier en UTF-8 avec BOM : Windows PowerShell 5.1 lirait sinon mal les accents.
 
-param([switch]$SansFiches, [switch]$SansAndroid)
+param([switch]$SansAndroid)
 
 $ErrorActionPreference = 'Stop'
 
@@ -130,41 +128,25 @@ function LireLigne([string]$programme, [string[]]$arguments) {
 }
 
 function CopierBibliotheque {
-    # Copie navires\, scenarios\, cabines\ (0.17.0) et le zone.toml de chaque zone (jamais paquet\, données tierces non publiées),
-    # et le modèle de configuration locale. Rend le résumé de ce qui a été copié.
+    # 0.24.0 : simulateur livré vide : ni navire, ni zone, ni scénario (ETDEL, 04/11/2026). Copie les exemples de cabines et
+    # le modèle de configuration locale, crée zones\ et navires\ avec leur mode d'emploi. Rend le résumé.
     $source = Join-Path $racine 'bibliotheque'
     $cible = Join-Path $sortie 'bibliotheque'
     if (Test-Path -LiteralPath $cible) { Remove-Item -LiteralPath $cible -Recurse -Force }
     New-Item -ItemType Directory -Force -Path $cible | Out-Null
-    foreach ($dossier in 'navires', 'scenarios', 'cabines') {   # 0.17.0 : cabines\, exemples de configurations
-        $origine = Join-Path $source $dossier
-        if (-not (Test-Path -LiteralPath $origine -PathType Container)) {
-            throw "Bibliothèque incomplète : dossier $origine absent."
-        }
-        Copy-Item -LiteralPath $origine -Destination $cible -Recurse -Force
+    $origine = Join-Path $source 'cabines'
+    if (-not (Test-Path -LiteralPath $origine -PathType Container)) {
+        throw "Bibliotheque incomplete : dossier $origine absent."
     }
-    $navires = @(Get-ChildItem -LiteralPath (Join-Path $cible 'navires') -Directory |
-                 Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'navire.toml') }).Count
-    $scenarios = @(Get-ChildItem -LiteralPath (Join-Path $cible 'scenarios') -Filter '*.toml' -File).Count
-    if ($scenarios -eq 0) { throw "Bibliothèque incomplète : aucun scénario dans $(Join-Path $source 'scenarios')." }
-
-    $zones = 0
-    $dossierZones = Join-Path $source 'zones'
-    if (Test-Path -LiteralPath $dossierZones -PathType Container) {
-        foreach ($zone in Get-ChildItem -LiteralPath $dossierZones -Directory) {
-            $fichier = Join-Path $zone.FullName 'zone.toml'
-            if (Test-Path -LiteralPath $fichier -PathType Leaf) {
-                $destination = Join-Path $cible "zones\$($zone.Name)"
-                New-Item -ItemType Directory -Force -Path $destination | Out-Null
-                Copy-Item -LiteralPath $fichier -Destination $destination -Force
-                $zones++
-            }
-        }
+    Copy-Item -LiteralPath $origine -Destination $cible -Recurse -Force
+    foreach ($dossier in 'zones', 'navires') {
+        New-Item -ItemType Directory -Force -Path (Join-Path $sortie $dossier) | Out-Null
     }
-    if ($zones -eq 0) { throw "Bibliothèque incomplète : aucun zone.toml dans $dossierZones." }
-
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'NOTICE_ZONES_NAVIRES.md') -Destination $sortie -Force
     Copy-Item -LiteralPath (Join-Path $racine 'config_locale.exemple.toml') -Destination $sortie -Force
-    return "$navires navire(s), $scenarios scénario(s), $zones zone(s), config_locale.exemple.toml"
+    $zones = @(Get-ChildItem -LiteralPath (Join-Path $sortie 'zones') -Directory).Count
+    $navires = @(Get-ChildItem -LiteralPath (Join-Path $sortie 'navires') -Directory).Count
+    return "$navires navire(s), $zones zone(s) installes, config_locale.exemple.toml, NOTICE_ZONES_NAVIRES.md"
 }
 
 function ExporterGodot([string]$godot, [string]$preset, [string]$cible) {
@@ -354,20 +336,24 @@ try {
     if (Test-Path -LiteralPath $configLocale -PathType Leaf) {
         $configGardee = [IO.File]::ReadAllBytes($configLocale)
     }
-    $enregistrements = Join-Path $sortie 'enregistrements'
-    $enregistrementsGardes = Join-Path $dist 'enregistrements.garde'
-    if (Test-Path -LiteralPath $enregistrementsGardes) {
-        throw ("$enregistrementsGardes existe (reste d'une construction interrompue) : le remettre en " +
-               "$enregistrements, puis relancer.")
-    }
-    if (Test-Path -LiteralPath $enregistrements -PathType Container) {
-        Move-Item -LiteralPath $enregistrements -Destination $enregistrementsGardes
+    $gardes = @()
+    foreach ($dossier in 'enregistrements', 'zones', 'navires') {     # 0.24.0 : zones et navires aussi
+        $place = Join-Path $sortie $dossier
+        $garde = Join-Path $dist "$dossier.garde"
+        if (Test-Path -LiteralPath $garde) {
+            throw ("$garde existe (reste d'une construction interrompue) : le remettre en $place, puis relancer.")
+        }
+        if (Test-Path -LiteralPath $place -PathType Container) {
+            Move-Item -LiteralPath $place -Destination $garde
+            $gardes += ,@($garde, $place, $dossier)
+        }
     }
     Write-Host "`nConstruction de Pytheas.exe par PyInstaller (quelques minutes)..."
     try {
         $code = Executer $python @('-m', 'PyInstaller', '--noconfirm', '--clean', '--log-level', 'WARN',
                                    '--onedir', '--console', '--name', 'Pytheas',
                                    '--collect-submodules', 'pytheas', '--paths', $racine,
+                                   '--add-data', "$(Join-Path $racine 'pytheas\banc_essais\scenarios');pytheas\banc_essais\scenarios",
                                    '--specpath', $build, '--workpath', $build, '--distpath', $dist, $entree)
     } finally {
         if ($null -ne $configGardee -and -not (Test-Path -LiteralPath $configLocale)) {
@@ -375,10 +361,10 @@ try {
             [IO.File]::WriteAllBytes($configLocale, $configGardee)
             Write-Host "config_locale.toml de dist\Pytheas gardé."
         }
-        if (Test-Path -LiteralPath $enregistrementsGardes) {
+        foreach ($g in $gardes) {
             New-Item -ItemType Directory -Force -Path $sortie | Out-Null
-            Move-Item -LiteralPath $enregistrementsGardes -Destination $enregistrements
-            Write-Host "enregistrements\ de dist\Pytheas gardé."
+            Move-Item -LiteralPath $g[0] -Destination $g[1]
+            Write-Host "$($g[2])\ de dist\Pytheas garde."
         }
     }
     if ($code -ne 0 -or -not (Test-Path -LiteralPath $pytheasExe -PathType Leaf)) {
@@ -393,22 +379,6 @@ try {
     $versionPytheas = LireLigne $pytheasExe @('--version')
     if (-not $versionPytheas) { throw "$pytheasExe ne démarre pas : voir les messages ci-dessus." }
 
-    # --- 4 bis. Fiches des navires -------------------------------------------------------------
-    $fichesEtat = 'non produites (-SansFiches)'
-    $fichesEchec = $false
-    if (-not $SansFiches) {
-        Write-Host "`nFiches des navires (calculées par Pytheas.exe, quelques minutes)..."
-        $dossierFiches = Join-Path $sortie 'fiches'
-        $code = Executer $pytheasExe @('banc_essais', '--fiches', '--sortie', $dossierFiches)
-        $pdf = @(Get-ChildItem -LiteralPath $dossierFiches -Filter 'fiche_*.pdf' -File -ErrorAction SilentlyContinue)
-        if ($code -eq 0 -and $pdf.Count -gt 0) {
-            $fichesEtat = "$($pdf.Count) fiche(s) PDF dans $dossierFiches"
-        } else {
-            $fichesEchec = $true
-            $fichesEtat = "échec (code $code) : voir les messages ci-dessus."
-        }
-    }
-
     # --- 5. Pytheas-Instructeur.exe, Phileas-Vue.exe, Phileas-Instruments.exe ---------------
     Write-Host "`nExport du poste instructeur et des cabines Phileas Vue et Phileas Instruments..."
     $phileasResultat = ExporterPhileas
@@ -416,7 +386,6 @@ try {
     Write-Host "`n=== Bilan ==="
     Write-Host "  Pytheas.exe  : construit : $pytheasExe ($versionPytheas)"
     Write-Host "  Bibliothèque : $bibliotheque"
-    Write-Host "  Fiches       : $fichesEtat"
     Write-Host "  Godot        : $($phileasResultat.Etat)"
     $etatAndroid = $phileasResultat.Android
     if (-not $etatAndroid) { $etatAndroid = 'non construit : cabines Windows non construites (ci-dessus).' }
@@ -431,7 +400,7 @@ try {
     if (-not (Test-Path -LiteralPath $instructeurExe -PathType Leaf)) {
         Write-Host "Sans Pytheas-Instructeur.exe, Pytheas.exe ne lance que le serveur seul : Pytheas.exe --sans-instructeur."
     }
-    if ($phileasResultat.Echec -or $fichesEchec) { exit 1 }
+    if ($phileasResultat.Echec) { exit 1 }
     exit 0
 } catch {
     Write-Host "`nERREUR : $($_.Exception.Message)" -ForegroundColor Red

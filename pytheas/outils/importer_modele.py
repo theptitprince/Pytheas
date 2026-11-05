@@ -5,7 +5,7 @@
     python -m pytheas.outils.importer_modele --fiche <navire> [--sortie fiche.json]
     python -m pytheas.outils.importer_modele --aide
 
-`<navire>` est le nom d'un modèle physique de `bibliotheque/navires/` (kvlcc2, ferry_eflexer, ferry_hiroshima…) ;
+`<navire>` est le nom d'un modèle physique de `navires/` (kvlcc2, ferry_eflexer, ferry_hiroshima…) ;
 `<fichier>` le modèle reçu : glTF 2.0 (.glb, .gltf) ou Collada (.dae, ou dans un .kmz ou un .zip). Sans `<fichier>`,
 la clé `fichier` de `modeles_tiers/<navire>/source.toml` le désigne. Sortie (dossier hors dépôt) :
 `modeles_tiers/<navire>/modele_importe.glb` et `manifeste.json`, que Phileas Vue charge à l'exécution
@@ -775,7 +775,7 @@ def _analyseur() -> argparse.ArgumentParser:
     a._positionals.title = "arguments"
     a._optionals.title = "options"
     a.add_argument("-h", "--aide", action="help", help="cette aide")
-    a.add_argument("navire", nargs="?", help="modèle physique de bibliotheque/navires (kvlcc2, ferry_eflexer…)")
+    a.add_argument("navire", nargs="?", help="modèle physique de navires (kvlcc2, ferry_eflexer…)")
     a.add_argument("fichier", nargs="?", help="modèle reçu (défaut : clé « fichier » de source.toml)")
     a.add_argument("--fiche", metavar="NAVIRE", help="écrire la fiche du navire (JSON : dimensions, passerelle, feux, "
                                                      "apparence) pour l'exporteur de Phileas, puis quitter")

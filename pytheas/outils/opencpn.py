@@ -9,7 +9,7 @@
 - [ChartDirectories] ChartDir1 : le dossier ENC_ROOT des cellules S-57 de la zone (`pytheas.outils.carte_s57`) ;
   J11c : une zone peut en avoir plusieurs ([[carte.cellules]] de zone.toml : approche, port…), toutes dans ce dossier,
   qu'OpenCPN parcourt en entier (il choisit lui-même la cellule selon l'échelle d'affichage).
-Par défaut, le fragment va dans le paquet local de la zone (bibliotheque/zones/<zone>/paquet/ecdis/
+Par défaut, le fragment va dans le paquet local de la zone (zones/<zone>/paquet/ecdis/
 opencpn_cabine<n>.ini, hors git) ; l'outil n'écrit jamais dans une configuration d'OpenCPN existante (opencpn.ini,
 opencpn.conf) : on recopie le fragment, OpenCPN fermé, ou on règle la connexion dans OpenCPN (notice
 installation/NOTICE_OPENCPN.md).
@@ -161,7 +161,7 @@ def main(arguments: list[str] | None = None) -> int:
     choix.add_argument("--multidiffusion", action="store_true",
                        help="écouter le groupe 239.192.0.<cabine> au lieu de l'envoi direct")
     analyseur.add_argument("--sortie", type=Path, default=None,
-                           help="fichier à écrire (défaut : bibliotheque/zones/<zone>/paquet/ecdis/"
+                           help="fichier à écrire (défaut : zones/<zone>/paquet/ecdis/"
                                 "opencpn_cabine<n>.ini)")
     args = analyseur.parse_args(arguments)
     if hasattr(sys.stdout, "reconfigure"):

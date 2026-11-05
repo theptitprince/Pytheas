@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import functools
 import math
+from pathlib import Path
 
 import numpy as np
 
@@ -232,6 +233,11 @@ def essai_E5_3(navire: str):
 
 
 # --- E5-4 : passage en chenal dans la zone d'essai ------------------------------------------------------------------------
+def chemin_scenario_banc(nom: str) -> str:
+    """0.24.0 : les scénarios du banc suivent le banc (embarqués dans Pytheas.exe), hors des listes du poste."""
+    return str(Path(__file__).resolve().parent / "scenarios" / f"{nom}.toml")
+
+
 def _derouler(scenario: str, duree: float):
     """Relevés de l'état publié toutes les secondes ; 0.15.1 : la sonde au milieu et le squat ne sont plus publiés
     (sondeur à deux transducteurs, « sondes ») : ils sont ajoutés aux relevés tels que le serveur les calcule
@@ -239,7 +245,7 @@ def _derouler(scenario: str, duree: float):
     from pytheas.serveur.publication import _vitesse_surface, message_etat, prendre_instantane
     from pytheas.serveur.scenario.exercice import charger_exercice
 
-    exercice = charger_exercice(scenario)
+    exercice = charger_exercice(chemin_scenario_banc(scenario))
     monde = exercice.monde
     pas = int(round(duree / monde.dt))
     releves = []
@@ -263,6 +269,8 @@ def _derouler(scenario: str, duree: float):
 
 
 def essai_E5_4():
+    from pytheas.commun.bibliotheque import lister_navires
+
     exercice, releves = _derouler("essai_chenal_petits_fonds", DUREE_CHENAL)
     chenal = exercice.zone.bathymetrie.chenaux[0]
     demi_largeur = 0.5 * chenal.largeur
@@ -288,6 +296,8 @@ def essai_E5_4():
                hsq_min > 0.0),
         Mesure("alertes", ", ".join(alertes) or "aucune", "aucune", "—", not alertes),
     ]
+    if "ferry_eflexer" not in lister_navires():      # 0.24.0 : les navires s'installent un par un
+        return [*mesures, Mesure("E-Flexer vers la Basse de la Rade (7,7 m)", "navire non installé")], []
     _, releves_e = _derouler("essai_eflexer_petits_fonds", DUREE_CHENAL)
     releves_e = [r for r in releves_e if "hsq" in r]          # publiés sous 4 tirants d'eau seulement
     hsq_e = [r["hsq"] for r in releves_e]

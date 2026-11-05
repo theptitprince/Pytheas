@@ -179,7 +179,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Iterable, Mapping
 
 import pytheas
-from pytheas.commun.bibliotheque import NOEUD
+from pytheas.commun.bibliotheque import NOEUD, releve_bibliotheque
 from pytheas.commun.protocole import (
     ACCUSE, ACTION_ARRETER, ACTION_CHARGER, ACTION_ENREGISTRER, ACTION_LANCER, ACTIONS_EXERCICE, ACTIONS_SCENARIO,
     ARRET_SERVEUR, AU_REVOIR, BIENVENUE, BONJOUR, CABINE, DUREE_ABONNEMENT, ENVIRONNEMENT, ERREUR, EXERCICE,
@@ -248,6 +248,7 @@ _MODES_LISIBLES = {"manoeuvre": "manœuvre", "combine": "combiné"}
 # de client ou un type de message ne peut ni couper une ligne du journal ni en forger une (la ligne PRET, que le
 # lanceur cherche dans la sortie du serveur).
 _ECHAPPEMENTS = {code: f"\\x{code:02x}" for code in (*range(0x20), *range(0x7F, 0xA0))}
+PERIODE_BIBLIOTHEQUE = 2.0       # s entre deux regards sur les dossiers des zones, des navires et des scénarios
 
 
 @dataclass
@@ -356,6 +357,7 @@ class ServeurReseau:
         self._sessions: dict[str, _Session] = {}
         self._taches_clients: set[asyncio.Task] = set()
         self._tache_publication: asyncio.Task | None = None
+        self._tache_bibliotheque: asyncio.Task | None = None
         self._connexions = 0
         self._arrete = False
         self._derniere_erreur_publication = ""
@@ -430,6 +432,8 @@ class ServeurReseau:
         self._serveur_tcp, self._transport_udp = serveur_tcp, transport_udp
         self._ports = (serveur_tcp.sockets[0].getsockname()[1], transport_udp.get_extra_info("sockname")[1])
         self._tache_publication = asyncio.create_task(self._publier_periodiquement(), name="publication-etats")
+        self._bibliotheque_connue = releve_bibliotheque()     # relevé avant la tâche : rien d'ajouté ensuite n'échappe
+        self._tache_bibliotheque = asyncio.create_task(self._surveiller_bibliotheque(), name="bibliotheque")
         if self.sortie_nmea is not None:          # 0.16.0 : sortie NMEA des cabines
             try:
                 self.sortie_nmea.ouvrir()
@@ -533,6 +537,9 @@ class ServeurReseau:
         if self._tache_publication is not None:
             self._tache_publication.cancel()
             await asyncio.wait({self._tache_publication})
+        if self._tache_bibliotheque is not None:
+            self._tache_bibliotheque.cancel()
+            await asyncio.wait({self._tache_bibliotheque})
         if self._serveur_tcp is not None:
             self._serveur_tcp.close()          # plus aucune connexion acceptée
         sessions = list(self._sessions.values())
@@ -1608,7 +1615,7 @@ class ServeurReseau:
         if self.salle.etat == EXERCICE_PREPARATION:
             if type_message == PNJ:
                 recue = self.salle.preparation_pnj(lu["action"], lu["navire"], lu["nom"])
-                texte = (f"PNJ « {lu['navire']['nom']} » ajouté à la préparation" if lu["action"] == ACTION_AJOUTER
+                texte = (f"Trafic : « {lu['navire']['nom']} » ajouté à la préparation" if lu["action"] == ACTION_AJOUTER
                          else f"« {lu['nom']} » retiré de la préparation")
             else:
                 recue = self.salle.preparation_route(lu["navire"], lu["route"])
@@ -1620,13 +1627,13 @@ class ServeurReseau:
             self.salle.regler_route(lu["navire"], lu["route"])
             return f"route de « {lu['navire']} » réglée en direct", False
         if lu["action"] == ACTION_AJOUTER:
-            self._journal(f"PNJ « {lu['navire']['nom']} » : établissement en route droite…")
+            self._journal(f"Trafic : « {lu['navire']['nom']} » : établissement en route droite…")
             depot, navire = await asyncio.to_thread(self.salle.preparer_pnj, lu["navire"])
             self.salle.ajouter_pnj(depot, navire)
-            texte = f"PNJ « {depot.nom} » ajouté en direct"
+            texte = f"Trafic : « {depot.nom} » ajouté en direct"
         else:
             self.salle.retirer_pnj(lu["nom"])
-            texte = f"PNJ « {lu['nom']} » retiré en direct"
+            texte = f"Trafic : « {lu['nom']} » retiré en direct"
         self._montrer_en_attente()
         return texte, True
 
@@ -1639,6 +1646,38 @@ class ServeurReseau:
         destinataires = [s for s in self._sessions.values() if s.adresse_udp is not None]
         if destinataires:
             self._publier(destinataires)
+
+    async def _surveiller_bibliotheque(self) -> None:
+        """0.24.0 : le serveur reste ouvert : une zone, un navire ou un scénario ajouté, retiré ou fini de copier est vu
+        sans relancer. La zone manquante est prise une fois le dossier stable d'un regard au suivant ; une panne ne
+        coupe pas la surveillance."""
+        connus = essaye = self._bibliotheque_connue
+        while True:
+            await asyncio.sleep(PERIODE_BIBLIOTHEQUE)
+            try:
+                actuels = await asyncio.to_thread(releve_bibliotheque)
+                if actuels != connus:
+                    connus = actuels
+                    self._bibliotheque = None
+                    self._journal(f"bibliothèque : {len(actuels[0])} zone(s), {len(actuels[1])} navire(s), "
+                                  f"{len(actuels[2])} scénario(s)")
+                    await self._diffuser_sous_verrou(False)
+                elif actuels != essaye:
+                    modifiees = {entree[0] for entree in set(actuels[0]) ^ set(essaye[0])}
+                    essaye = actuels
+                    if self._verrou_direction is None:
+                        self._verrou_direction = asyncio.Lock()
+                    async with self._verrou_direction:
+                        if await asyncio.to_thread(self.salle.suivre_dossiers, modifiees):
+                            await self.diffuser_salle(True)
+            except Exception as panne:
+                self._journal(f"surveillance des dossiers : {panne}")
+
+    async def _diffuser_sous_verrou(self, description: bool) -> None:
+        if self._verrou_direction is None:
+            self._verrou_direction = asyncio.Lock()
+        async with self._verrou_direction:
+            await self.diffuser_salle(description)
 
     def _biblio(self) -> dict:
         if self._bibliotheque is None:

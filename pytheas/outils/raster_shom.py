@@ -23,6 +23,7 @@ from pathlib import Path
 
 import numpy as np
 
+from pytheas.commun.bibliotheque import chemin_zone, dossier_paquet
 from pytheas.commun.chemins import RACINE
 from pytheas.outils.osm_extrait import aire, dans_anneau, douglas_peucker
 
@@ -824,7 +825,7 @@ def main(arguments: list[str] | None = None) -> int:
     args = analyseur.parse_args(arguments)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    elements = args.elements or RACINE / "bibliotheque" / "zones" / args.zone / "paquet" / "physique" / "elements.json"
+    elements = args.elements or dossier_paquet(chemin_zone(args.zone)) / "physique" / "elements.json"
     # Toujours par rapport aux terres d'OSM seules, gardées la première fois : le paquet porte déjà les corrections.
     origine = dossier_sortie(args.zone) / "terres_osm.json"
     if origine.is_file() and args.elements is None:

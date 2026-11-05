@@ -36,7 +36,9 @@ from __future__ import annotations
 
 import dataclasses
 import math
+import tempfile
 import tomllib
+import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -45,6 +47,7 @@ import numpy as np
 from pytheas.commun.bathymetrie import Bathymetrie, BathymetrieGrille, Chenal, Plateau
 from pytheas.commun.bibliotheque import (
     PROFONDEUR_BATHYMETRIE, PROFONDEUR_GRILLE, PROFONDEUR_INFINIE, ErreurBibliotheque, chemin_zone, dossier_paquet,
+    empreinte_dossier,
     lire_zone,
 )
 from pytheas.commun.geo import PlanCalcul
@@ -191,7 +194,7 @@ class Ouvrage:
 class Zone:
     """Zone de navigation : plan de calcul, emprise, eau, terres, balises et mentions d'attribution."""
 
-    nom: str                      # nom de dossier dans bibliotheque/zones (« essai »)
+    nom: str                      # nom de dossier dans zones (« essai »)
     titre: str
     synthetique: bool
     plan: PlanCalcul
@@ -427,7 +430,44 @@ def _signature(chemin: Path) -> tuple:
             signature.append((str(fichier), etat.st_mtime_ns, etat.st_size))
         except OSError:
             signature.append((str(fichier), None, None))
-    return tuple(signature)
+    # 0.24.0 : une rubrique copiée après les autres (carte, décor) compte : ses fichiers publiés sont lus au chargement.
+    return (*signature, empreinte_dossier(paquet))
+
+
+# 0.24.0 : le simulateur est livré vide. Sans aucune zone installée, le serveur démarre sur cette étendue d'eau profonde,
+# qui n'est pas une zone de la bibliothèque : ni terre, ni balise, le poste instructeur dit quoi faire.
+_ZONE_VIERGE = """
+[identite]
+nom = "Aucune zone installée"
+format = 1
+synthetique = true
+[centre]
+lat = 0.0
+lon = 0.0
+[emprise]
+n_min = -10000.0
+n_max = 10000.0
+e_min = -10000.0
+e_max = 10000.0
+[eau]
+profondeur = "infinie"
+masse_volumique = 1025.0
+[attributions]
+liste = []
+"""
+_zone_vierge: Zone | None = None
+
+
+def zone_vierge() -> Zone:
+    """Étendue d'eau d'un serveur sans zone installée (lue une fois d'un fichier temporaire, gardée en mémoire)."""
+    global _zone_vierge
+    if _zone_vierge is None:
+        with tempfile.TemporaryDirectory() as dossier:
+            chemin = Path(dossier) / "vierge" / "zone.toml"
+            chemin.parent.mkdir()
+            chemin.write_text(_ZONE_VIERGE, encoding="utf-8")
+            _zone_vierge = _charger(chemin)
+    return _zone_vierge
 
 
 def charger_zone(nom_ou_chemin: str | Path) -> Zone:
@@ -559,7 +599,7 @@ def _bathymetrie_grille(chemin: Path, paquet: dict, emprise: dict) -> Bathymetri
     except FileNotFoundError:
         raise ErreurBibliotheque(f"grille de cotes absente ({fichier}) : le paquet de la zone est à reconstruire "
                                  f"(python -m pytheas.outils.construire_zone)") from None
-    except (OSError, KeyError, ValueError) as panne:
+    except (OSError, KeyError, ValueError, EOFError, zipfile.BadZipFile) as panne:   # 0.24.0 : fichier tronqué
         raise ErreurBibliotheque(f"{fichier} : grille de cotes illisible ({panne})") from panne
     return BathymetrieGrille(cotes, n0, e0, pas, float(emprise["n_min"]), float(emprise["n_max"]),
                              float(emprise["e_min"]), float(emprise["e_max"]), float(paquet["pas_grille_message"]),

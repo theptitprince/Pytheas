@@ -888,7 +888,7 @@ class JournauxSession:
                                                               "route": route}))
                 self._vus_routes = len(routes)
         except Exception as panne:
-            self._panne_releve("relevé des PNJ et des routes", panne)
+            self._panne_releve("relevé du trafic et des routes", panne)
         try:            # 0.15.2 : acquittements des alarmes (redéposés par le rejeu), relevés en dernier (voir l'en-tête)
             # 0.16.0 : avec les réglages des cabines (afficheurs, AIS) et l'heure d'éclairage, notés eux aussi au pas en
             # cours, aussitôt : lignes des trois journaux écrites ensemble, dans l'ordre de leur pas.

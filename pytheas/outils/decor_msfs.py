@@ -1219,7 +1219,7 @@ def main(arguments: list[str] | None = None) -> int:
         description="Scènes Microsoft Flight Simulator déposées dans modeles_tiers/decor_msfs/<nom>/ : inventaire et "
                     "import en tuiles du décor 3D de la zone (paquet/decor3d/msfs/). Relancer ensuite "
                     "« python -m pytheas.outils.construire_zone --zone <zone> --parties decor » pour l'index.")
-    analyseur.add_argument("--zone", required=True, help="nom de la zone (bibliotheque/zones/<zone>) ou zone.toml")
+    analyseur.add_argument("--zone", required=True, help="nom de la zone (zones/<zone>) ou zone.toml")
     analyseur.add_argument("--scene", action="append", help="scène à traiter (répétable ; toutes par défaut)")
     analyseur.add_argument("--rapport", action="store_true", help="afficher le rapport complet")
     analyseur.add_argument("--inventaire", action="store_true", help="inventaire seul (décompresse, n'importe rien)")

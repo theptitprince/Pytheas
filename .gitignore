@@ -1,6 +1,7 @@
 # ETDEL © 2026 — fichiers jamais versionnés
 
 # --- Données tierces et produits de l'atelier de zones (§ 7.1) : jamais publiés ---
+zones/*/paquet/
 bibliotheque/zones/*/paquet/
 donnees/
 enregistrements/

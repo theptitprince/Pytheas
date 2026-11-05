@@ -1790,7 +1790,7 @@ Chaque type de message y figure au moins une fois. Les trames tirées du serveur
 leurs nombres arrondis à 12 chiffres significatifs (§ 4.4). Les ajouts de la 0.5.0 ont les leurs.
 `navires_bihelice` est le message `navires` du serveur pour le scénario `essai_ferry_libre` (navire
 `ferry_hiroshima`), au champ inconnu `sens` près, à 12 chiffres significatifs : il est à régénérer à chaque
-changement de `bibliotheque/navires/ferry_hiroshima/navire.toml` qui touche la description du navire (dimensions,
+changement de `navires/ferry_hiroshima/navire.toml` qui touche la description du navire (dimensions,
 transmetteur, hélices, propulseurs, dont `poussee_max_N`) ; `tests/noyau/test_noyau_bihelice.py` l'exige. Les refus
 `navires_helice*` et `navires_propulseur*` en dérivent (une seule règle enfreinte chacun) : à régénérer avec lui
 pour rester lisibles, leur refus n'en dépend pas. Les autres ajouts (`etat_bihelice`, `etat_bihelice_par_defaut`,
@@ -1800,7 +1800,7 @@ pour rester lisibles, leur refus n'en dépend pas. Les autres ajouts (`etat_bihe
 `ferry_eflexer` : deux lignes à pas variable, deux safrans séparés, trois propulseurs d'étrave),
 `accuse_ordres_pas_variable` son accusé des ordres d'illustration `ordres_pas_variable`, et `etat_pas_variable`
 l'état qu'il publie 1 500 pas (30 s) après ces ordres, tous à 12 chiffres significatifs : ils sont à régénérer à
-chaque changement de `bibliotheque/navires/ferry_eflexer/navire.toml` ou de sa physique ;
+chaque changement de `navires/ferry_eflexer/navire.toml` ou de sa physique ;
 `tests/noyau/test_noyau_pas_variable.py` l'exige. `etat_pas_variable_divergent` (nuls d'illustration) et les refus
 `navires_helice_type_nombre`, `navires_helice_p_d_max_chaine`, `navires_helice_regime_booleen`,
 `navires_safrans_objet`, `navires_safran_sans_nom`, `navires_safran_y_null`, `navires_transmetteur_pas_chaine`,

@@ -2,7 +2,7 @@
 """Démarre le serveur de simulation, puis le poste Phileas (voir `pytheas.lanceur`).
 
     python -m pytheas.lanceur
-    python -m pytheas.lanceur --scenario essai_chenal
+    python -m pytheas.lanceur --scenario mon_exercice
     python -m pytheas.lanceur --sans-poste
     python -m pytheas.lanceur --liste
 """

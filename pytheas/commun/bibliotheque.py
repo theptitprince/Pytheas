@@ -214,6 +214,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import re
 import tomllib
 from pathlib import Path
@@ -221,6 +222,7 @@ from typing import Any
 
 import numpy as np
 
+from pytheas.commun import chemins
 from pytheas.commun.chemins import DOSSIER_SCENARIOS_ENREGISTRES, RACINE, RACINE_BIBLIOTHEQUE   # réexportés
 from pytheas.commun.chemins import DOSSIER_CABINES
 from pytheas.commun.protocole import (
@@ -339,12 +341,84 @@ class ErreurBibliotheque(ValueError):
 
 
 # --- Chemins ----------------------------------------------------------------------------------------
+# 0.24.0 : point unique de résolution des zones et des navires. Un nom se cherche d'abord dans zones/ ou navires/ à côté
+# du programme, puis dans l'ancienne disposition bibliotheque/ (lecture seule) ; le nom d'une zone ou d'un navire est
+# celui de son dossier. Lus à chaque appel : un dossier ajouté serveur ouvert est vu sans relancer.
+def dossiers_navires() -> list[Path]:
+    return [chemins.RACINE_NAVIRES, chemins.RACINE_BIBLIOTHEQUE / "navires"]
+
+
+def dossiers_zones() -> list[Path]:
+    return [chemins.RACINE_ZONES, chemins.RACINE_BIBLIOTHEQUE / "zones"]
+
+
+def _chemin_element(nom: str, dossiers: list[Path], fichier: str) -> Path:
+    """Fichier de l'élément `nom`, le premier trouvé ; absent partout : celui (absent) du premier dossier."""
+    for dossier in dossiers:
+        chemin = dossier / nom / fichier
+        if chemin.is_file():
+            return chemin
+    return dossiers[0] / nom / fichier
+
+
+def _lister_elements(dossiers: list[Path], fichier: str) -> list[str]:
+    noms: set[str] = set()
+    for dossier in dossiers:
+        try:
+            noms.update(sous.name for sous in dossier.iterdir() if (sous / fichier).is_file())
+        except OSError:                    # absent, retiré à l'instant, ou sans droit de lecture : rien à lister
+            continue
+    return sorted(noms)
+
+
+def _empreinte_fichier(chemin: Path) -> tuple:
+    try:
+        etat = chemin.stat()
+    except OSError:
+        return ()
+    return etat.st_size, etat.st_mtime_ns
+
+
+def empreinte_dossier(dossier: Path, niveaux: int = 2) -> tuple:
+    """Noms, tailles et dates d'un dossier et de ses sous-dossiers, sur `niveaux` : haut d'un paquet et ses rubriques
+    (physique, carte, maree...), sans descendre dans les tuiles."""
+    lignes = []
+    try:
+        for entree in os.scandir(dossier):
+            chemin = Path(entree.path)
+            lignes.append((entree.name, *_empreinte_fichier(chemin),
+                           empreinte_dossier(chemin, niveaux - 1) if niveaux > 1 and entree.is_dir() else ()))
+    except OSError:
+        return ()
+    return tuple(sorted(lignes))
+
+
+def releve_bibliotheque() -> tuple:
+    """0.24.0 : ce que le serveur surveille : zones (zone.toml et paquet), navires et scénarios, avec tailles et dates,
+    pour voir arriver la fin d'une copie même quand les noms ne changent plus."""
+    zones = tuple((nom, _empreinte_fichier(chemin_zone(nom)), empreinte_dossier(dossier_paquet(chemin_zone(nom))))
+                  for nom in lister_zones())
+    navires = tuple((nom, _empreinte_fichier(chemin_navire(nom))) for nom in lister_navires())
+    scenarios = tuple((nom, _empreinte_fichier(chemin_scenario(nom))) for nom in lister_scenarios())
+    return zones, navires, scenarios
+
+
 def chemin_navire(nom: str) -> Path:
-    return RACINE_BIBLIOTHEQUE / "navires" / nom / "navire.toml"
+    return _chemin_element(nom, dossiers_navires(), "navire.toml")
 
 
 def chemin_zone(nom: str) -> Path:
-    return RACINE_BIBLIOTHEQUE / "zones" / nom / "zone.toml"
+    return _chemin_element(nom, dossiers_zones(), "zone.toml")
+
+
+def lister_navires() -> list[str]:
+    """Noms des navires installés (dossiers qui contiennent un navire.toml), triés ; liste vide si aucun."""
+    return _lister_elements(dossiers_navires(), "navire.toml")
+
+
+def lister_zones() -> list[str]:
+    """Noms des zones installées (dossiers qui contiennent un zone.toml), triés ; liste vide si aucune."""
+    return _lister_elements(dossiers_zones(), "zone.toml")
 
 
 def dossier_paquet(chemin_zone_toml: str | Path) -> Path:
@@ -391,20 +465,29 @@ def _noms_scenarios(dossier: Path) -> list[str]:
     return sorted(chemin.stem for chemin in dossier.glob("*.toml") if chemin.is_file())
 
 
+VARIABLE_SCENARIOS = "PYTHEAS_SCENARIOS"
+
+
+def dossiers_scenarios_livres() -> list[Path]:
+    """0.24.0 : bibliotheque/scenarios (ancienne disposition ; plus rien de livré) et les dossiers de la variable
+    d'environnement PYTHEAS_SCENARIOS, séparés par « ; » (scénarios des tests automatiques)."""
+    return [chemins.RACINE_BIBLIOTHEQUE / "scenarios",
+            *(Path(d) for d in os.environ.get(VARIABLE_SCENARIOS, "").split(";") if d.strip())]
+
+
 def chemin_scenario(nom: str) -> Path:
     """Fichier du scénario `nom` : celui de la bibliothèque s'il existe, sinon celui des scénarios enregistrés s'il
-    existe, sinon celui (absent) de la bibliothèque."""
-    chemin = RACINE_BIBLIOTHEQUE / "scenarios" / f"{nom}.toml"
-    if not chemin.is_file():
-        enregistre = dossier_scenarios_enregistres() / f"{nom}.toml"
-        if enregistre.is_file():
-            return enregistre
-    return chemin
+    existe, sinon celui (absent) des enregistrés, seul dossier de scénarios du livrable."""
+    dossiers = dossiers_scenarios_livres()
+    for dossier in (*dossiers, dossier_scenarios_enregistres()):
+        if (dossier / f"{nom}.toml").is_file():
+            return dossier / f"{nom}.toml"
+    return dossier_scenarios_enregistres() / f"{nom}.toml"
 
 
 def lister_scenarios_bibliotheque() -> list[str]:
-    """Noms (sans extension) des scénarios livrés dans bibliotheque/scenarios, triés ; liste vide sans dossier."""
-    return _noms_scenarios(RACINE_BIBLIOTHEQUE / "scenarios")
+    """Noms (sans extension) des scénarios de `dossiers_scenarios_livres`, triés, sans doublon ; liste vide sinon."""
+    return sorted({nom for dossier in dossiers_scenarios_livres() for nom in _noms_scenarios(dossier)})
 
 
 def lister_scenarios_enregistres() -> list[str]:
