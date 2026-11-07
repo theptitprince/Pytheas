@@ -66,7 +66,7 @@ from typing import Any, Callable, Collection, Mapping, Sequence
 from pytheas.commun import chemins
 from pytheas.commun.bibliotheque import (
     DEBUT_DEFAUT, NOEUD, REGIME_AUTOPROPULSION, ErreurBibliotheque, chemin_navire, chemin_scenario, chemin_zone,
-    dossier_paquet, dossier_scenarios_enregistres, est_fiche_trafic, lire_scenario, lister_navires, lister_scenarios,
+    dossier_paquet, dossier_scenarios_enregistres, lire_scenario, lister_navires, lister_scenarios,
     lister_scenarios_bibliotheque, lister_zones,
 )
 from pytheas.commun.protocole import (
@@ -144,8 +144,7 @@ def bibliotheque_salle() -> dict[str, list[dict[str, str]]]:
     for nom in lister_navires():
         chemin = chemin_navire(nom)
         navires.append({"modele": nom, "titre": titre(chemin, "identite", "nom") or nom,
-                        "livrees": livrees_modele(chemin),           # 0.18.0 : livrées nommées du modèle
-                        "trafic": est_fiche_trafic(chemin)})         # 0.26.0 : fiche légère, jamais attribuée à une cabine
+                        "livrees": livrees_modele(chemin)})          # 0.18.0 : livrées nommées du modèle
     scenarios = [{"nom": nom, "titre": titre(chemin_scenario(nom), "identite", "nom") or nom}
                  for nom in lister_scenarios()]
     return {"zones": zones, "navires": navires, "scenarios": scenarios}
@@ -361,8 +360,6 @@ def lire_preparation(recue: Mapping[str, Any], precedente: Mapping[str, Any] | N
         if livree and livree != LIVREE_HASARD and livree not in livrees_modele(
                 chemin_navire(navire["modele"])):
             raise ErreurPreparation(f"navire « {nom} » : livrée inconnue « {livree} » du modèle {navire['modele']}")
-        if cabine and est_fiche_trafic(chemin_navire(navire["modele"])):
-            raise ErreurPreparation(f"navire « {nom} » : {navire['modele']} est une fiche de trafic, sans modèle physique : pas de cabine")
         route = navire.get("route")
         if route is not None:
             if cabine:

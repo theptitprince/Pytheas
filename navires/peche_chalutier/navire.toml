@@ -117,7 +117,9 @@ J_z_prime = 0.0293
 Y_v_prime = -0.792
 Y_r_prime = 0.1188
 N_v_prime = -0.319
-N_r_prime = -0.1307
+# Calage nommé (ETDEL, question 187 : pêche beaucoup moins vive aux petits angles) : k_N_r = 1,9 sur l'amortissement de lacet, pour la même réponse sans dimension que les
+# autres navires de la base (K′ ≈ 0,8 : ≈ 70°/min à 5° de barre et 9 nœuds, 145°/min avant ; banc du 07/11/2026) : −0,1307 × 1,9.
+N_r_prime = -0.2483
 # Termes non linéaires, ESTIME : même méthode, coefficient MMG publié du KVLCC2 × rapport des termes de Kijima de même
 # nature (ce navire / KVLCC2 ; le rapport efface la différence de forme, quadratique en |β|β chez Kijima, cubique au
 # MMG) : Y′_vvv −1,607 × (1,0304/0,6703) ; Y′_vvr 0,379 × (1,2623/0,4054) ; Y′_vrr −0,391 × (−0,4111/−0,2143) ;

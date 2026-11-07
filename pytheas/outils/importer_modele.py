@@ -33,7 +33,9 @@ la clé `fichier` de `modeles_tiers/<navire>/source.toml` le désigne. Sortie (d
 6. **remplacement de la passerelle** (navire à [postes_de_vue], option `--passerelle garder` pour s'en passer) : le
    volume de la timonerie et des ailerons aux cotes de Phileas (gabarits.gd, `timonerie` : plancher 1,80 m sous les
    yeux, toit 2,80 m au-dessus du plancher, façade 1,2 m devant les yeux, fond 5,0 m derrière, ailerons jusqu'aux feux
-   de côté), élargi d'une marge, est vidé des triangles du modèle (centre dedans) ; Phileas y pose la sienne ;
+   de côté), élargi d'une marge, est vidé des triangles du modèle (centre dedans) ; Phileas y pose la sienne ; fiches
+   [modele_3d] (`--passerelle separer`) : ces triangles, coupés aux faces du volume, vont à part dans le LOD0 (nœud
+   `PasserelleModele`), montrés au trafic, retirés sur le navire conduit (`passerelle_du_modele`) ;
 7. **matériaux** : les matériaux unis opaques sont fusionnés en un seul, leur couleur cuite dans les couleurs des
    sommets (un appel de dessin au lieu de dizaines) ; les matériaux à texture et les vitres sont gardés, avec leurs
    images d'origine (PNG, JPEG) intégrées telles quelles au .glb : aucune image n'est recalculée (pas de bibliothèque
@@ -54,8 +56,8 @@ la clé `fichier` de `modeles_tiers/<navire>/source.toml` le désigne. Sortie (d
 10. **écriture** du .glb (nœuds LOD0, LOD1, LOD2, Points) et du manifeste JSON (source, transformations, nettoyage,
     passerelle, LOD, points, statistiques).
 
-Limites : pas de découpe des triangles à la frontière de la passerelle retirée (un grand triangle qui la traverse
-reste) ; pas de détection des intérieurs cachés ; la décimation fait disparaître les pièces plus fines qu'une maille
+Limites : hors `--passerelle separer`, pas de découpe des triangles à la frontière de la passerelle retirée (un grand
+triangle qui la traverse reste) ; pas de détection des intérieurs cachés ; la décimation fait disparaître les pièces plus fines qu'une maille
 (batayoles, antennes) aux LOD lointains et déforme un peu les textures aux coutures. Python seul (numpy et bibliothèque
 standard, règle 11).
 """
@@ -117,9 +119,11 @@ FLANC_MINI = 1.5                # m, ESTIME : au-dessus du bord, un flanc de sup
 TRIANGLES_LOD_TRAFIC = (30000, 6000, 1500)  # LOD lointains ; le LOD0 reste le modèle d'origine (ETDEL, 06/11/2026)
 DISTANCES_LOD_TRAFIC = (15.0, 40.0, 100.0)  # × L_OA, ESTIME : à 15 L_OA un navire occupe une centaine de pixels ; maille des LOD sous le pixel
 # Timonerie de Phileas (gabarits.gd, `timonerie`, même source que la timonerie intérieure de la vue 3D).
+NOEUD_PASSERELLE = "PasserelleModele"      # 0.26.0 : passerelle du modèle, à part dans le LOD0 (modele_tiers.gd)
 HAUTEUR_YEUX = 1.8
 TOIT_TIMONERIE = 2.8
-FACADE_TIMONERIE = 1.2 + 0.39 + 0.7     # façade 1,2 m devant les yeux, haut des vitres (15°) et visière
+FACADE_OEIL = 1.2                       # façade devant les yeux
+FACADE_TIMONERIE = FACADE_OEIL + 0.39 + 0.7     # façade, haut des vitres (15°) et visière
 FOND_TIMONERIE = 5.0 + 0.3
 
 
@@ -142,7 +146,12 @@ class Options:
     echelle: str = "auto"           # auto, uniforme, LB
     sans_carene: bool = False
     decalage_vertical: float = 0.0
-    passerelle: str = "auto"        # auto (remplacer si [postes_de_vue]), remplacer, garder
+    # auto (remplacer si [postes_de_vue]), remplacer, garder ; 0.26.0, separer : gardée, à part dans le LOD0 (nœud PasserelleModele) : Phileas la retire sur le navire conduit,
+    # où il pose la sienne, et la montre sur un navire de trafic : le même modèle sert aux deux.
+    passerelle: str = "auto"
+    details: str = "garder"         # 0.26.0 : garder, simplifier (simplifier_details)
+    conteneurs: dict | None = None  # 0.26.0 : conteneurs en couleurs unies variées (repeindre_conteneurs)
+    haut_passerelle: float | None = None   # 0.26.0 : m au-dessus de la flottaison : haut de la passerelle du modèle quand son toit dépasse le nôtre (fiche : haut_passerelle)
     triangles: int = TRIANGLES_LOD0
     lod: tuple[int, ...] = TRIANGLES_LOD
     sortie: Path | None = None
@@ -189,7 +198,7 @@ def fiche_navire(nom: str) -> dict[str, Any]:
     return {"modele": nom, "titre": str(donnees["identite"].get("nom", nom)),
             "type": str(donnees["identite"].get("type", "")), "Lpp": float(dim["Lpp"]), "B": float(dim["B"]),
             "d": float(dim["d"]), "L_OA": float(passerelle["L_OA"]) if passerelle else float(dim["Lpp"]),
-            "passerelle": passerelle, "feux": feux_navire(passerelle, float(dim["B"]), genre_peche(donnees), donnees.get("postes_de_vue", {}).get("z_feu_cote")),
+            "passerelle": passerelle, "feux": feux_navire(passerelle, float(dim["B"]), genre_peche(donnees), donnees.get("postes_de_vue", {}).get("z_feu_cote"), donnees.get("postes_de_vue", {}).get("x_feu_cote")),
             "apparence": donnees.get("apparence", {}), "modele_3d": donnees.get("modele_3d")}
 
 
@@ -600,24 +609,58 @@ def faces_sans_jumelle(scene: Scene3D, rapport: Rapport) -> int:
     return total
 
 
+def _cles_triangles(p: np.ndarray) -> np.ndarray:
+    """Clé de chaque triangle de `p` (n, 3, 3), la même pour ses deux côtés : ses trois sommets au mm, sans ordre."""
+    t = np.round(p * 1000.0).astype(np.int64)
+    s = np.sort(t[:, :, 0] * 73856093 ^ t[:, :, 1] * 19349663 ^ t[:, :, 2] * 83492791, axis=1)
+    return s[:, 0] * 1000003 ^ s[:, 1] * 10007 ^ s[:, 2]
+
+
+def _dans_la_zone(p: np.ndarray, zone: dict) -> np.ndarray:
+    """Triangles de `p` (n, 3, 3, repère du modèle) dont le centre est dans [x], [z] et du bord `cote` de la zone, chacun facultatif ; `horizontal` : faces à plat seulement."""
+    c = p.mean(axis=1)
+    m = np.ones(len(p), dtype=bool)
+    if "x" in zone:
+        m &= (-c[:, 2] >= zone["x"][0]) & (-c[:, 2] <= zone["x"][1])
+    if "z" in zone:
+        m &= (c[:, 1] >= zone["z"][0]) & (c[:, 1] <= zone["z"][1])
+    if zone.get("cote") == "tribord":
+        m &= c[:, 0] > 0.0
+    elif zone.get("cote") == "babord":
+        m &= c[:, 0] < 0.0
+    if zone.get("horizontal"):
+        n, _ = sc.normales_faces(p)
+        m &= np.abs(n[:, 1]) > 0.9
+    return m
+
+
 def repeindre_zones(scene: Scene3D, zones: tuple[dict, ...], rapport: Rapport) -> None:
-    """Pans repeints après la flottaison (repère navire : x avant, z au-dessus de l'eau) : triangles de la matière `matiere` dont le centre est dans [x], [z] et, si `cote` est donné
-    (« tribord », « babord »), de ce bord, passés à la matière `vers`. Pour un pan du modèle reçu qui montre l'envers de sa face d'un seul bord."""
+    """Pans repeints après la flottaison (repère navire : x avant, z au-dessus de l'eau) : triangles de la matière `matiere` dans la zone (`_dans_la_zone`), passés à la matière `vers`.
+    Pour un pan du modèle reçu qui montre l'envers de sa face d'un seul bord. `jumelles_de` à la place de `matiere` et `vers` : SketchUp écrit une face deux fois, une par côté ; là où
+    cette matière est tournée vers l'intérieur (moitié du modèle retournée), l'autre côté de chacune de ses faces de la zone lui est repeint."""
     from dataclasses import replace
     for zone in zones:
-        origine = [k for k, m in enumerate(scene.materiaux) if m.nom == zone["matiere"]]
-        cible = _indice_matiere(scene, zone["vers"])
+        peinte = zone.get("jumelles_de", zone.get("vers"))
+        cible = _indice_matiere(scene, peinte)
+        origine = None
+        if "jumelles_de" in zone:
+            meme = [o.positions[o.triangles] for o in scene.objets if scene.materiaux[o.materiau].nom == peinte]
+            p = np.concatenate(meme) if meme else np.zeros((0, 3, 3))
+            cles = _cles_triangles(p[_dans_la_zone(p, zone)])
+        else:
+            origine = [k for k, m in enumerate(scene.materiaux) if m.nom == zone["matiere"]]
         cible_double = None
         nouveaux, n = [], 0
         for o in scene.objets:
-            if o.materiau not in origine:
-                continue
-            c = o.positions[o.triangles].mean(axis=1)
-            m = (-c[:, 2] >= zone["x"][0]) & (-c[:, 2] <= zone["x"][1]) & (c[:, 1] >= zone["z"][0]) & (c[:, 1] <= zone["z"][1])
-            if zone.get("cote") == "tribord":
-                m &= c[:, 0] > 0.0
-            elif zone.get("cote") == "babord":
-                m &= c[:, 0] < 0.0
+            p = o.positions[o.triangles]
+            if origine is not None:
+                if o.materiau not in origine:
+                    continue
+                m = _dans_la_zone(p, zone)
+            else:
+                if scene.materiaux[o.materiau].nom == peinte or not len(cles):
+                    continue
+                m = np.isin(_cles_triangles(p), cles)
             if m.any():
                 n += int(m.sum())
                 vers = cible
@@ -629,7 +672,7 @@ def repeindre_zones(scene: Scene3D, zones: tuple[dict, ...], rapport: Rapport) -
                 nouveaux.append(replace(o, triangles=o.triangles[m], materiau=vers))
                 o.triangles = o.triangles[~m]
         scene.objets = [o for o in scene.objets if len(o.triangles)] + nouveaux
-        rapport.dire(f"matériaux : {n} triangles de {zone['matiere']} repeints en {zone['vers']}")
+        rapport.dire(f"matériaux : {n} triangles {('de ' + zone['matiere']) if origine is not None else 'de l’autre côté'} repeints en {peinte}")
 
 
 VITRE_OPAQUE = (0.035, 0.05, 0.065, 1.0)      # linéaire, ESTIME : vitre sombre, sans transparence à calculer (ETDEL, 05/11/2026)
@@ -650,6 +693,47 @@ def image_ajouree(octets: bytes) -> bool:
             return False
         k += 12 + int.from_bytes(octets[k:k + 4], "big")
     return False
+
+
+# 0.26.0 (ETDEL, 07/11/2026 : des couleurs unies variées, pas seulement des conteneurs bleus). Couleurs courantes des armateurs, patinées, sRGB, ESTIME ; plusieurs bleus : les plus nombreux.
+COULEURS_CONTENEURS = ("#2b3f6e", "#2b3f6e", "#47688f", "#202e4f", "#7d3531", "#9c4e36", "#a8703a", "#a58d45", "#3b6450", "#5a7a6b", "#767c80", "#a3a6a7", "#64493a", "#6b3a55")
+
+
+def repeindre_conteneurs(scene: Scene3D, recette: dict, rapport: Rapport) -> None:
+    """Conteneurs d'un modèle aux faces séparées, sur une grille : chacun d'une couleur unie, la même sur toutes ses faces, tirée de sa place sur la grille (même résultat à chaque import).
+    `recette` : matieres (noms de matériaux), pas et origine [x navire, y, z] de la grille, en m. Le centre d'une face est ramené d'un demi-pas vers l'intérieur de son conteneur, d'après sa normale."""
+    from dataclasses import replace
+
+    pas = np.array([float(recette["pas"][1]), float(recette["pas"][2]), float(recette["pas"][0])])          # repère du modèle : X = y, Y = z, Z = −x
+    origine = np.array([float(recette["origine"][1]), float(recette["origine"][2]), -float(recette["origine"][0])])
+    palette = np.array([[(int(c[k:k + 2], 16) / 255.0) for k in (1, 3, 5)] for c in COULEURS_CONTENEURS])
+    palette = np.where(palette <= 0.04045, palette / 12.92, ((palette + 0.055) / 1.055) ** 2.4)
+    matieres = {str(n) for n in recette["matieres"]}
+    indices = [i for i, m in enumerate(scene.materiaux) if m.nom in matieres]
+    if not indices:
+        raise ErreurImport(f"[modele_3d] conteneurs : matériaux absents du modèle ({sorted(matieres)})")
+    for i in indices:
+        scene.materiaux[i] = replace(scene.materiaux[i], couleur=(1.0, 1.0, 1.0, 1.0), texture=None, alpha="OPAQUE")
+    cases: set[tuple[int, int, int]] = set()
+    for o in scene.objets:
+        if o.materiau not in indices or not len(o.triangles):
+            continue
+        p = o.positions[o.triangles]
+        c = p.mean(axis=1)
+        n, _ = sc.normales_faces(p)
+        axe = np.argmax(np.abs(n), axis=1)
+        lignes = np.arange(len(p))
+        c[lignes, axe] -= np.sign(n[lignes, axe]) * 0.5 * pas[axe]
+        case = np.floor((c - origine) / pas).astype(np.int64)
+        tirage = (case[:, 0] * 73856093 ^ case[:, 1] * 19349663 ^ case[:, 2] * 83492791) % len(palette)
+        cases.update(map(tuple, case.tolist()))
+        couleurs = np.column_stack([palette[tirage], np.ones(len(p))])
+        o.positions = p.reshape(-1, 3)
+        o.normales = None if o.normales is None else o.normales[o.triangles].reshape(-1, 3)
+        o.uv = None if o.uv is None else o.uv[o.triangles].reshape(-1, 2)
+        o.couleurs = np.repeat(couleurs, 3, axis=0)
+        o.triangles = np.arange(3 * len(p)).reshape(-1, 3)
+    rapport.dire(f"conteneurs : {len(cases)} repeints en couleurs unies")
 
 
 def preparer_materiaux(scene: Scene3D, options: Options, rapport: Rapport) -> None:
@@ -687,9 +771,191 @@ def boite_passerelle(passerelle: dict) -> dict[str, float]:
     plancher = passerelle["hauteur_oeil"] - HAUTEUR_YEUX
     x = passerelle["x"]
     m = MARGE_PASSERELLE
-    return {"x0": x - FOND_TIMONERIE - m, "x1": x + FACADE_TIMONERIE + m, "y": passerelle["y_aileron"] + 0.6 + m,
+    return {"x0": x - FOND_TIMONERIE - m, "x1": x + FACADE_TIMONERIE + m, "x_oeil": x, "y": passerelle["y_aileron"] + 0.6 + m,
             "z0": plancher - 0.3 - 0.2, "z1": plancher + TOIT_TIMONERIE + 0.25 + m, "plancher": plancher,
             "toit": plancher + TOIT_TIMONERIE}
+
+
+def dans_la_boite(soupe: Soupe, boite: dict) -> np.ndarray:
+    """Triangles de la soupe dont le centre tombe dans le volume `boite` (repère du modèle : X tribord, Y haut, Z vers l'arrière)."""
+    c = soupe.positions.mean(axis=1)
+    x_nav = -c[:, 2]
+    return ((x_nav >= boite["x0"]) & (x_nav <= boite["x1"]) & (np.abs(c[:, 0]) <= boite["y"])
+            & (c[:, 1] >= boite["z0"]) & (c[:, 1] <= boite["z1"]))
+
+
+def _couper(s: Soupe, axe: int, valeur: float, candidats: np.ndarray) -> Soupe:
+    """Triangles `candidats` à cheval sur le plan (coordonnée `axe` = valeur) coupés en trois, attributs interpolés, sens gardé."""
+    d = s.positions[:, :, axe] - valeur
+    positifs = d > 0.0
+    a_cheval = candidats & positifs.any(axis=1) & ~positifs.all(axis=1) & (np.abs(d).max(axis=1) > 1e-6)
+    if not a_cheval.any():
+        return s
+    idx = np.nonzero(a_cheval)[0]
+    # Le sommet seul de son côté en premier, ordre circulaire gardé.
+    seul = np.where(positifs[idx].sum(axis=1) == 1, np.argmax(positifs[idx], axis=1), np.argmin(positifs[idx], axis=1))
+    ordre = (np.column_stack([seul, seul + 1, seul + 2]) % 3)
+    lignes = np.arange(len(idx))[:, None]
+
+    def rangs(a: np.ndarray) -> np.ndarray:
+        return a[idx][lignes, ordre]
+
+    dd = rangs(d)
+    t1 = (dd[:, 0] / (dd[:, 0] - dd[:, 1]))[:, None]
+    t2 = (dd[:, 0] / (dd[:, 0] - dd[:, 2]))[:, None]
+    nouveaux = []
+    for a in (s.positions, s.normales, s.uv, s.couleurs):
+        v = rangs(a)
+        p = v[:, 0] + t1 * (v[:, 1] - v[:, 0])
+        q = v[:, 0] + t2 * (v[:, 2] - v[:, 0])
+        nouveaux.append(np.concatenate([np.stack([v[:, 0], p, q], axis=1), np.stack([p, v[:, 1], v[:, 2]], axis=1), np.stack([p, v[:, 2], q], axis=1)]))
+    groupe = np.tile(s.groupe[idx], 3)
+    reste = s.extraire(~a_cheval)
+    return Soupe(np.concatenate([reste.positions, nouveaux[0]]), np.concatenate([reste.normales, nouveaux[1]]), np.concatenate([reste.uv, nouveaux[2]]),
+                 np.concatenate([reste.couleurs, nouveaux[3]]), np.concatenate([reste.groupe, groupe]))
+
+
+def decouper_boite(s: Soupe, boite: dict) -> Soupe:
+    """Soupe dont aucun triangle ne traverse les faces du volume `boite` : un grand triangle qui le traverse y est coupé, seule sa part dedans suit la passerelle."""
+    plans = [(2, -boite["x1"]), (2, -boite["x0"]), (0, -boite["y"]), (0, boite["y"]), (1, boite["z0"]), (1, boite["z1"])]
+    if "z0_avant" in boite:
+        plans += [(1, boite["z0_avant"]), (2, -boite["x_facade"]), (0, -boite["y_mur"]), (0, boite["y_mur"])]
+    for axe, valeur in plans:
+        mini, maxi = s.positions.min(axis=1), s.positions.max(axis=1)
+        pres = ((maxi[:, 2] >= -boite["x1"]) & (mini[:, 2] <= -boite["x0"]) & (maxi[:, 0] >= -boite["y"]) & (mini[:, 0] <= boite["y"])
+                & (maxi[:, 1] >= boite["z0"]) & (mini[:, 1] <= boite["z1"]))
+        s = _couper(s, axe, valeur, pres)
+    return s
+
+
+def passerelle_du_modele(s: Soupe, boite: dict, x_oeil: float) -> np.ndarray:
+    """Triangles que le navire conduit ne montre pas : le volume de notre passerelle ; ce qui resterait à flotter au-dessus de sa partie en avant des yeux ;
+    et, sur la longueur de la timonerie, ce qui en dépasse la largeur à hauteur des vitres (un toit évasé, un cadre).
+    Petit navire (`z0_avant`) : le pont, le pavois et la main courante restent, vus par les vitres. Une pièce qui va plus loin que le volume sur l'avant (coque, pavois, main
+    courante) ne part que derrière la façade et entre nos murs (`y_mur`), jamais entaillée. Une pièce qui s'arrête dans le volume (superstructure, ailerons, façade inclinée,
+    visière, mât) part toute, même ce qui en dépasse la largeur ; en avant de la façade, seulement au-dessus du pont."""
+    c = s.positions.mean(axis=1)
+    x_nav = -c[:, 2]
+    y = np.abs(c[:, 0])
+    z = c[:, 1]
+    dessus = (x_nav >= x_oeil) & (x_nav <= boite["x1"]) & (y <= boite["y"]) & (z > boite["z1"])
+    if "z0_avant" in boite:
+        pieces = composantes_soupe(s.positions)
+        bout = np.full(int(pieces.max()) + 1, -np.inf)
+        np.maximum.at(bout, pieces, -s.positions[:, :, 2].min(axis=1))
+        longue = bout[pieces] > boite["x1"]
+        derriere = x_nav <= boite["x_facade"]
+        volume = (x_nav >= boite["x0"]) & (z >= boite["z0"]) & (z <= boite["z1"])
+        return dessus | (volume & ((longue & derriere & (y <= boite["y_mur"])) | (~longue & (derriere | (z >= boite["z0_avant"])))))
+    au_bord = (x_nav >= boite["x0"]) & (x_nav <= boite["x1"]) & (y > boite["y"]) & (z >= boite["plancher"] + 1.2) & (z <= boite["z1"])
+    return dans_la_boite(s, boite) | dessus | au_bord
+
+
+# --- Petits détails -------------------------------------------------------------------------------------------------
+# 0.26.0 (ETDEL, 07/11/2026 : limiter les petits détails, ou les simplifier ; par exemple les mâts sur la passerelle du porte-conteneurs CMA). Pièce par pièce (triangles
+# soudés au mm), dimensions lues sur ses axes principaux : retirées, les très petites pièces (ni vitre, ni pièce plate, hublot ou inscription) et les fines verticales ou
+# obliques (antennes, haubans, montants), sauf le mât qui porte un feu ; ramenées à un prisme de quatre faces, les fines horizontales assez longues (mains courantes,
+# tuyaux), les barreaux courts étant retirés ; retirée aussi, la petite pièce très dense (27 000 triangles pour 16 cm sur le chalutier de 20 m). Seuils proportionnels à la
+# longueur du navire, ESTIME, réglés sur les planches du 07/11/2026.
+DETAIL_PETIT = (0.0025, 0.15, 1.0)      # dimension la plus longue sous : fraction de L_OA, bornes en m
+DETAIL_FIN = (0.001, 0.05, 0.35)        # dimension moyenne sous : fraction de L_OA, bornes en m
+DETAIL_LONG_MINI = 1.5                  # m : fine horizontale plus courte : retirée (barreau, poignée)
+DETAIL_PLAT = 0.1                       # épaisseur / largeur sous laquelle une petite pièce est plate
+DETAIL_TETE_MAT = (1.5, 2.0)            # m : distances (horizontale, verticale) de son sommet à une tête de `mats` : mât qui porte un feu
+DETAIL_DENSE = (1000, 2.0)              # triangles au-delà desquels une pièce est dense ; dimension la plus longue sous ce multiple de DETAIL_PETIT : retirée
+
+
+def composantes_soupe(p: np.ndarray) -> np.ndarray:
+    """Numéro de pièce de chaque triangle de `p` (m, 3, 3) : triangles reliés par des sommets confondus au mm."""
+    _, ids = np.unique(np.round(p.reshape(-1, 3), 3), axis=0, return_inverse=True)
+    t = np.asarray(ids).reshape(len(p), 3)
+    etiquette = np.arange(int(t.max()) + 1 if len(t) else 0)
+    a = np.concatenate([t[:, 0], t[:, 1]])
+    b = np.concatenate([t[:, 1], t[:, 2]])
+    while True:
+        plus_petit = np.minimum(etiquette[a], etiquette[b])
+        nouvelle = etiquette.copy()
+        np.minimum.at(nouvelle, a, plus_petit)
+        np.minimum.at(nouvelle, b, plus_petit)
+        nouvelle = nouvelle[nouvelle]
+        if np.array_equal(nouvelle, etiquette):
+            return etiquette[t[:, 0]]
+        etiquette = nouvelle
+
+
+def _prisme(centre: np.ndarray, axes: np.ndarray, bas: np.ndarray, haut: np.ndarray, groupe: int, uv: np.ndarray, couleur: np.ndarray) -> Soupe:
+    """Quatre faces latérales (huit triangles) du pavé [bas, haut] sur les axes `axes` (colonnes : petit, moyen, grand) ; sans bouts : on ne les voit pas sur une pièce fine."""
+    positions, normales = [], []
+    coins = [(0, 0), (1, 0), (1, 1), (0, 1)]
+    for k in range(4):
+        i0, j0 = coins[k]
+        i1, j1 = coins[(k + 1) % 4]
+        pts = []
+        for (i, j), g in (((i0, j0), 0), ((i1, j1), 0), ((i1, j1), 1), ((i0, j0), 1)):
+            q = np.array([haut[0] if i else bas[0], haut[1] if j else bas[1], haut[2] if g else bas[2]])
+            pts.append(centre + axes @ q)
+        n = np.cross(pts[1] - pts[0], pts[2] - pts[0])
+        milieu = 0.5 * (bas[:2] + haut[:2])
+        dehors = axes[:, 0] * ((bas[0] if not i0 and not i1 else haut[0] if i0 and i1 else milieu[0]) - milieu[0]) + axes[:, 1] * ((bas[1] if not j0 and not j1 else haut[1] if j0 and j1 else milieu[1]) - milieu[1])
+        if np.dot(n, dehors) < 0.0:
+            pts = [pts[1], pts[0], pts[3], pts[2]]
+            n = -n
+        n = n / max(float(np.linalg.norm(n)), 1e-30)
+        positions.extend(([pts[0], pts[1], pts[2]], [pts[0], pts[2], pts[3]]))
+        normales.extend(([n, n, n], [n, n, n]))
+    m = len(positions)
+    return Soupe(np.array(positions), np.array(normales), np.tile(uv, (m, 3, 1)), np.tile(couleur, (m, 3, 1)), np.full(m, groupe, dtype=np.asarray(0).dtype))
+
+
+def simplifier_details(soupe: Soupe, fiche: dict, materiaux: list[Materiau], mats: tuple[tuple[float, float], ...], rapport: Rapport) -> Soupe:
+    """Soupe sans ses petits détails (voir plus haut). Repère du modèle : X tribord, Y haut, Z vers l'arrière."""
+    L = float(fiche["L_OA"])
+    petit = float(np.clip(DETAIL_PETIT[0] * L, DETAIL_PETIT[1], DETAIL_PETIT[2]))
+    fin = float(np.clip(DETAIL_FIN[0] * L, DETAIL_FIN[1], DETAIL_FIN[2]))
+    numeros = composantes_soupe(soupe.positions)
+    ordre = np.argsort(numeros, kind="stable")
+    _, nombres = np.unique(numeros, return_counts=True)
+    bornes = np.concatenate([[0], np.cumsum(nombres)])
+    fenetres = np.array([_est_fenetre(m) for m in materiaux], dtype=bool)
+    garder = np.ones(len(soupe), dtype=bool)
+    prismes: list[Soupe] = []
+    compte = {"petites": 0, "fines": 0, "prismes": 0}
+    for k in range(len(nombres)):
+        idx = ordre[bornes[k]:bornes[k + 1]]
+        v = soupe.positions[idx].reshape(-1, 3)
+        centre = v.mean(axis=0)
+        _, axes = np.linalg.eigh(np.cov((v - centre).T) + 1e-12 * np.eye(3))    # colonnes : du plus petit au plus grand
+        proj = (v - centre) @ axes
+        bas, haut = proj.min(axis=0), proj.max(axis=0)
+        e3, e2, e1 = haut - bas
+        dense = len(idx) > DETAIL_DENSE[0] and e1 < DETAIL_DENSE[1] * petit
+        if e1 >= petit and e2 >= fin and not dense:
+            continue
+        if fenetres[soupe.groupe[idx]].any():
+            continue
+        if e1 < petit or dense:
+            if dense or e3 > DETAIL_PLAT * e2:
+                garder[idx] = False
+                compte["petites"] += 1
+            continue
+        sommet = v[int(np.argmax(v[:, 1]))]
+        porte_feu = any(math.hypot(-sommet[2] - xm, sommet[0]) < DETAIL_TETE_MAT[0] and abs(sommet[1] - zm) < DETAIL_TETE_MAT[1] for xm, zm in mats)
+        if (abs(axes[1, 2]) >= 0.5 and not porte_feu) or (abs(axes[1, 2]) < 0.5 and e1 < DETAIL_LONG_MINI):
+            garder[idx] = False
+            compte["fines"] += 1
+        elif len(idx) > 8:
+            garder[idx] = False
+            groupes, n = np.unique(soupe.groupe[idx], return_counts=True)
+            prismes.append(_prisme(centre, axes, bas, haut, int(groupes[int(np.argmax(n))]), soupe.uv[idx].reshape(-1, 2).mean(axis=0), soupe.couleurs[idx].reshape(-1, 4).mean(axis=0)))
+            compte["prismes"] += 1
+    reste = soupe.extraire(garder)
+    if prismes:
+        tout = [reste, *prismes]
+        reste = Soupe(np.concatenate([s.positions for s in tout]), np.concatenate([s.normales for s in tout]), np.concatenate([s.uv for s in tout]),
+                      np.concatenate([s.couleurs for s in tout]), np.concatenate([s.groupe for s in tout]))
+    rapport.dire(f"petits détails (sous {petit:.2f} m, fins sous {fin:.2f} m) : {compte['petites']} petites pièces et {compte['fines']} pièces fines retirées, {compte['prismes']} ramenées à un prisme ; "
+                 f"{len(soupe)} → {len(reste)} triangles")
+    return reste
 
 
 def retirer_passerelle(scene: Scene3D, boite: dict, rapport: Rapport) -> int:
@@ -740,7 +1006,7 @@ def lots_sortie(scene: Scene3D, rapport: Rapport) -> tuple[Soupe, list[Materiau]
                 materiaux.append(Materiau(m.nom, m.couleur, m.texture, m.rugosite, m.metal, m.alpha, m.seuil_alpha,
                                           m.double_face))
             soupes.append(sc.soupe_objet(o, gardes[o.materiau], (1.0, 1.0, 1.0, 1.0)))
-    soupe = sc.sans_degeneres(sc.concatener(soupes))
+    soupe = sc.normales_accordees(sc.sans_degeneres(sc.concatener(soupes)))
     stats = {"materiaux_source": len({o.materiau for o in scene.objets}), "materiaux_fusionnes": len(fusionnes),
              "materiaux_gardes": len(gardes), "textures": len({materiaux[i].texture for i in gardes.values()
                                                              if materiaux[i].texture is not None})}
@@ -1003,17 +1269,29 @@ def importer(navire: str, fichier: Path | None = None, options: Options | None =
         faces_sans_jumelle(scene, rapport)
     if options.repeindre_zones:
         repeindre_zones(scene, options.repeindre_zones, rapport)
+    if options.conteneurs:
+        repeindre_conteneurs(scene, options.conteneurs, rapport)
     preparer_materiaux(scene, options, rapport)
     passerelle = fiche.get("passerelle")
     remplacer = options.passerelle == "remplacer" or (options.passerelle == "auto" and passerelle is not None)
     if remplacer and passerelle is None:
         raise ErreurImport(f"{navire} : pas de [postes_de_vue] dans navire.toml, passerelle impossible à remplacer")
+    separer = options.passerelle == "separer" and passerelle is not None
     boite = None
     retires_passerelle = 0
-    if remplacer:
+    if remplacer or separer:
         boite = boite_passerelle(passerelle)
+        if options.haut_passerelle is not None:
+            boite["z1"] = float(options.haut_passerelle)
+        if separer and fiche["L_OA"] < 50.0:
+            boite["z0_avant"] = boite["plancher"] + 0.5        # petit navire : le pont avant, juste sous l'allège, reste ; on le voit par les vitres
+            boite["x_facade"] = passerelle["x"] + FACADE_OEIL
+            boite["y_mur"] = passerelle["y_aileron"] + 0.6
+    if remplacer:
         retires_passerelle = retirer_passerelle(scene, boite, rapport)
     soupe, materiaux, stats_mat = lots_sortie(scene, rapport)
+    if options.details == "simplifier":
+        soupe = simplifier_details(soupe, fiche, materiaux, options.mats, rapport)
     # Niveaux de détail.
     t0 = time.perf_counter()
     unis = {0, 1}                                   # lots à couleurs cuites (lots_sortie)
@@ -1036,7 +1314,7 @@ def importer(navire: str, fichier: Path | None = None, options: Options | None =
         f"{d['noeud']} {d['triangles']} triangles" + (f" (maille {d['maille']:.2f} m)" if d["maille"] else "")
         + f", {d['debut']:.0f} à {('%.0f m' % d['fin']) if d['fin'] else '∞'}" for d in lod)
         + f" ({t_lod:.1f} s)")
-    points = reperer_points(lod0, fiche, boite, rapport, options.mats)
+    points = reperer_points(lod0, fiche, boite if remplacer else None, rapport, options.mats)
     # Écriture.
     dossier.mkdir(parents=True, exist_ok=True)
     noeud_points = NoeudEcrit("Points", enfants=[NoeudEcrit(f"feu_{f['nom']}", translation=(f["y"], f["z"], -f["x"]))
@@ -1044,8 +1322,17 @@ def importer(navire: str, fichier: Path | None = None, options: Options | None =
     if points["marques"]:
         m = points["marques"]
         noeud_points.enfants.append(NoeudEcrit("marques", translation=(m["y"], m["haut"], -m["x"])))
-    racine = NoeudEcrit("ModeleTiers", enfants=[NoeudEcrit(d["noeud"], lots=lots_glb(s, materiaux))
-                                                for d, (s, _) in zip(lod, niveaux)] + [noeud_points])
+    noeuds_lod = [NoeudEcrit(d["noeud"], lots=lots_glb(s, materiaux)) for d, (s, _) in zip(lod[1:], niveaux[1:])]
+    if separer:
+        lod0 = decouper_boite(lod0, boite)
+        dedans = passerelle_du_modele(lod0, boite, float(passerelle["x"]))
+        retires_passerelle = int(dedans.sum())
+        rapport.dire(f"passerelle : {retires_passerelle} triangles à part dans le LOD0 (nœud {NOEUD_PASSERELLE}), montrés au trafic, retirés sur le navire conduit")
+        noeuds_lod.insert(0, NoeudEcrit(lod[0]["noeud"], lots=lots_glb(lod0.extraire(~dedans), materiaux),
+                                        enfants=[NoeudEcrit(NOEUD_PASSERELLE, lots=lots_glb(lod0.extraire(dedans), materiaux))]))
+    else:
+        noeuds_lod.insert(0, NoeudEcrit(lod[0]["noeud"], lots=lots_glb(lod0, materiaux)))
+    racine = NoeudEcrit("ModeleTiers", enfants=noeuds_lod + [noeud_points])
     images = scene.images
     taille = ecrire_glb(dossier / FICHIER_GLB, racine, materiaux, images, generateur=f"Pytheas {pytheas.__version__}")
     duree = time.perf_counter() - debut
@@ -1064,7 +1351,7 @@ def importer(navire: str, fichier: Path | None = None, options: Options | None =
                             "rotation_orientation": [[round(float(v), 9) for v in ligne] for ligne in matrice[:3, :3]],
                             "echelle": echelle, "flottaison": flottaison},
         "nettoyage": {"retires": retires, "cameras": scene.cameras, "lumieres": scene.lumieres},
-        "passerelle": {"remplacee": bool(remplacer), "boite": boite, "triangles_retires": retires_passerelle},
+        "passerelle": {"remplacee": bool(remplacer), "separee": bool(separer), "boite": boite, "triangles_retires": retires_passerelle},
         "materiaux": stats_mat,
         "lod": lod,
         "points": points,
@@ -1087,9 +1374,9 @@ def importer(navire: str, fichier: Path | None = None, options: Options | None =
 # `retirer_boites` : (x min, x max, z min, z max) du centre des objets à retirer (sièges des ailes) ;
 # `source` : console d'origine, si ce n'est pas `<nom>` ; `troncons_z` : (z min, z max) du fichier, en m : pupitre coupé à ces tronçons, mis bout à bout (garder_troncons).
 CONSOLES = {
-    # Deux sièges centraux gardés (ceux du modèle) ; retirés : sièges des ailes, petit pupitre arrière et son siège, bibliothèque.
+    # Le pupitre seul (ETDEL, 07/11/2026 : on ne garde que le pupitre de commande avant) : retirés, tous les sièges, petit pupitre arrière, bibliothèque.
     "ships_driving_systems_2": {"vers_vitres": "+Z", "sol": 0.06, "garder_z": (-2.9, 0.0),
-                                "retirer_boites": ((33.2, 35.6, -5.6, -4.1), (24.7, 27.0, -5.6, -4.1)),
+                                "retirer_boites": ((33.2, 35.6, -5.6, -4.1), (24.7, 27.0, -5.6, -4.1), (28.55, 29.45, -4.95, -3.9), (30.6, 31.55, -4.95, -3.9)),
                                 # Matière par défaut de SketchUp (blanche) sur les joues du pupitre central : même sombre que le reste.
                                 "recolorer": ({"motif": "material_2", "couleur": "#12161c"},)},
     # Le pupitre seul : sièges (x > 2,05 m du fichier) et tapis retirés.
@@ -1222,7 +1509,9 @@ def options_recette(recette: dict, sortie: Path) -> tuple[Path, Options]:
                       repeindre_matiere=str(recette.get("repeindre_matiere", "")),
                       haut=str(recette.get("haut", "auto")), etrave=str(recette.get("etrave", "auto")), lacet=float(recette.get("lacet", 0.0)),
                       echelle=str(recette.get("echelle", "uniforme")), sans_carene=bool(recette.get("sans_carene", False)),
-                      decalage_vertical=float(recette.get("decalage_vertical", 0.0)), passerelle=str(recette.get("passerelle", "garder")),
+                      decalage_vertical=float(recette.get("decalage_vertical", 0.0)), passerelle=str(recette.get("passerelle", "separer")), details=str(recette.get("details", "simplifier")),
+                      haut_passerelle=float(recette["haut_passerelle"]) if "haut_passerelle" in recette else None,
+                      conteneurs=recette.get("conteneurs"),
                       triangles=int(recette.get("triangles", 0)), lod=tuple(int(n) for n in recette.get("lod", TRIANGLES_LOD_TRAFIC)), sortie=sortie,
                       recolorer=tuple(recette.get("recolorer", ())), dossier_source=dossier, etrave_plus=recette.get("etrave_plus"),
                       flottaison=float(recette["flottaison"]) if "flottaison" in recette else None,
@@ -1324,7 +1613,7 @@ def _analyseur() -> argparse.ArgumentParser:
     a.add_argument("--sans-carene", action="store_true", help="modèle coupé à la flottaison (sans œuvres vives)")
     a.add_argument("--decalage-vertical", type=float, default=0.0, metavar="M",
                    help="m ajoutés à la hauteur après la flottaison")
-    a.add_argument("--passerelle", default="auto", choices=["auto", "remplacer", "garder"],
+    a.add_argument("--passerelle", default="auto", choices=["auto", "remplacer", "separer", "garder"],
                    help="remplacer la passerelle du modèle par celle de Phileas (défaut : si navire.toml a "
                         "[postes_de_vue])")
     a.add_argument("--triangles", type=int, default=TRIANGLES_LOD0,

@@ -147,15 +147,18 @@ def portee_petit_navire(nom: str, L_OA: float) -> float:
     return 2.0
 
 
-def feux_navire(passerelle: Mapping[str, Any] | None, B: float, peche: str = "", z_feu_cote: float | None = None) -> list[dict[str, Any]]:
+def feux_navire(passerelle: Mapping[str, Any] | None, B: float, peche: str = "", z_feu_cote: float | None = None,
+                x_feu_cote: float | None = None) -> list[dict[str, Any]]:
     """Description des feux d'un navire (`navires[].feux`), dans l'ordre de FEUX (FEUX_PETIT pour un navire de moins de
     50 m), puis les feux de pêche de `peche` (genre_peche) ; [] sans passerelle déclarée. Positions ESTIME (méthode :
-    en-tête du module). `z_feu_cote` : [postes_de_vue] z_feu_cote, feux de côté sur le toit d'un aileron fermé."""
+    en-tête du module). `z_feu_cote` : [postes_de_vue] z_feu_cote, feux de côté sur le toit d'un aileron fermé.
+    `x_feu_cote` : [postes_de_vue] x_feu_cote, feux de côté ailleurs qu'à l'abscisse des yeux (annexe I 3 b : pas en avant du
+    feu de mât avant, quand la timonerie est en avant du mât)."""
     if passerelle is None:
         return []
     if float(passerelle["L_OA"]) < LONGUEUR_PETIT_NAVIRE:
-        return _feux_petit_navire(passerelle, peche)
-    description = _feux_grand_navire(passerelle, B, z_feu_cote)
+        return _feux_petit_navire(passerelle, peche, x_feu_cote)
+    description = _feux_grand_navire(passerelle, B, z_feu_cote, x_feu_cote)
     return description + _decrire(_positions_peche(passerelle, peche), peche, float(passerelle["L_OA"]))
 
 
@@ -185,18 +188,19 @@ def _decrire(positions: Mapping[str, tuple[float, float, float]], peche: str, L_
     return description
 
 
-def _feux_petit_navire(passerelle: Mapping[str, Any], peche: str) -> list[dict[str, Any]]:
+def _feux_petit_navire(passerelle: Mapping[str, Any], peche: str, x_feu_cote: float | None = None) -> list[dict[str, Any]]:
     """Feux d'un navire de moins de 50 m (FEUX_PETIT, puis les feux de pêche) : positions de l'en-tête du module."""
     L_OA, franc_bord = float(passerelle["L_OA"]), float(passerelle["franc_bord"])
     sommet = franc_bord + float(passerelle["chateau_hauteur"])
     x_mat = float(passerelle["x"]) - 0.6
+    x_cote = x_mat if x_feu_cote is None else float(x_feu_cote)
     y_cote = float(passerelle["y_aileron"]) + 0.9
     tableau = -0.5 * L_OA
     x_portique = tableau + 0.7
     positions = {
         "mat_avant": (x_mat, 0.0, sommet + 3.3),
-        "cote_babord": (x_mat, -y_cote, sommet - 0.6),
-        "cote_tribord": (x_mat, y_cote, sommet - 0.6),
+        "cote_babord": (x_cote, -y_cote, sommet - 0.6),
+        "cote_tribord": (x_cote, y_cote, sommet - 0.6),
         "poupe": (x_portique, 0.0, franc_bord + 4.9),
         "mouillage_avant": (x_mat + 0.5, 0.0, sommet + 0.7),
         "rouge_1": (x_mat - 0.5, 0.0, sommet + 3.0),
@@ -218,12 +222,14 @@ def _feux_petit_navire(passerelle: Mapping[str, Any], peche: str) -> list[dict[s
     return description + _decrire(_positions_peche(passerelle, peche), peche, L_OA)
 
 
-def _feux_grand_navire(passerelle: Mapping[str, Any], B: float, z_feu_cote: float | None = None) -> list[dict[str, Any]]:
+def _feux_grand_navire(passerelle: Mapping[str, Any], B: float, z_feu_cote: float | None = None,
+                       x_feu_cote: float | None = None) -> list[dict[str, Any]]:
     """Feux d'un navire de 50 m ou plus, dans l'ordre de FEUX (en-tête du module)."""
     L_OA, franc_bord = float(passerelle["L_OA"]), float(passerelle["franc_bord"])
     chateau_avant = float(passerelle["chateau_avant"])
     sommet = franc_bord + float(passerelle["chateau_hauteur"])
     x_oeil, y_aileron, oeil = float(passerelle["x"]), float(passerelle["y_aileron"]), float(passerelle["hauteur_oeil"])
+    x_cote = x_oeil if x_feu_cote is None else float(x_feu_cote)
     etrave, tableau = 0.5 * L_OA, -0.5 * L_OA
     y_cote, z_cote = (y_aileron + 0.5, oeil - 0.4) if z_feu_cote is None else (y_aileron, float(z_feu_cote))
     # Annexe I 2 a i (au moins B, de 6 à 12 m, au-dessus de la coque) et 2 g (feux de côté sous les trois quarts de la
@@ -243,8 +249,8 @@ def _feux_grand_navire(passerelle: Mapping[str, Any], B: float, z_feu_cote: floa
     positions = {
         "mat_avant": (mat_avant[0], 0.0, mat_avant[1]),
         "mat_arriere": (mat_arriere[0], 0.0, mat_arriere[1]),
-        "cote_babord": (x_oeil, -y_cote, z_cote),
-        "cote_tribord": (x_oeil, y_cote, z_cote),
+        "cote_babord": (x_cote, -y_cote, z_cote),
+        "cote_tribord": (x_cote, y_cote, z_cote),
         "poupe": (tableau + 1.0, 0.0, pont_arriere + 1.5),
         "mouillage_avant": (etrave - 3.0, 0.0, mouillage_avant),
         "mouillage_arriere": (tableau + 3.0, 0.0, max(mouillage_avant - 4.5, pont_arriere + 1.0)),
