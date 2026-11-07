@@ -32,6 +32,13 @@ nom = "Ferry classe E-Flexer (estimé)"
 type = "ferry"
 format = 1
 
+[fiche]
+# Fiche de manœuvre (pytheas/banc_essais/fiches.py) : ce que le simulateur ne calcule pas. Sans effet sur la physique.
+estime = true
+notes = [
+    "Navire ESTIME dans son ensemble : carène, hélices, machine, safrans, propulseurs et superstructures reconstitués de données publiques partielles et de méthodes empiriques ; aucune valeur n'est celle d'un navire réel de la classe.",
+]
+
 [sources]
 mmg = "Yasukawa H., Yoshimura Y. (2015). Introduction of MMG standard method for ship maneuvering predictions. J Mar Sci Technol 20:37-52 (structure du modèle)"
 reference_bihelice = "Okuda R., Yasukawa H., Sano M., Hirata N., Furukawa Y., Matsuda A. (2021). Conf. Proc. JASNAOE 32:479-484, doi:10.14856/conf.32.0_479, tableaux 1 à 3 (ferry de référence, coefficients d'interaction et dérivées non linéaires)"

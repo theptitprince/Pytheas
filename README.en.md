@@ -453,17 +453,18 @@ engines and starting air, controllable-pitch modes, turning on the spot, low spe
 python -m pytheas.banc_essais --complet --rapport --tracer --sortie donnees/rapports/banc_j2
 ```
 
-**Ship data sheets** (0.12.0) — one four-page A4 PDF manoeuvring sheet (in French) per played ship, in the spirit of
+**Ship data sheets** (0.12.0) — one four-page A4 PDF manoeuvring sheet (in French) per ship of the library that can be
+conned (0.26.0: all of them, the 12 received ships included; not the test-bench models), in the spirit of
 the IMO manoeuvring documents (pilot card, wheelhouse poster, manoeuvring booklet, Res. A.601(15)): a summary page
 (dimensions, silhouettes and blind zone ahead, speeds, turning circles, stopping), then speeds per telegraph or lever
 setting, engine response and reversing times, starting air, rudders and thrusters, turning circles at service and
 manoeuvring speed, crash stop and coasting stop, 10°/10° and 20°/20° zig-zags, shallow water (h/T = 2, 1.5, 1.2) and
-squat. Every value is recomputed by the simulator at each generation; estimates are flagged ESTIME, and the whole
-E-Flexer sheet is. Simulator values, fictitious area: **not for navigation**. Files `fiche_<ship>.pdf` (a few
-minutes for the three ships); `installation\construire.bat` also writes them to `dist\Pytheas\fiches\`:
+squat. The profile and top views come from the ship's 3D model (once, `godot --path phileas res://navires3d/vitrine.tscn -- --vues`; otherwise a simple outline). Every value is recomputed by the simulator at each generation; estimates are flagged ESTIME, and the whole
+sheet of an estimated ship is. Simulator values, fictitious area: **not for navigation**. Files `fiche_<ship>.pdf` (from a few
+tens of seconds to a few minutes per ship); `installation\construire.bat` also writes them to `dist\Pytheas\fiches\`:
 
 ```powershell
-python -m pytheas.banc_essais --fiches --sortie enregistrements/fiches             # the three ships
+python -m pytheas.banc_essais --fiches --sortie enregistrements/fiches             # all the ships
 python -m pytheas.banc_essais --fiches --navire ferry_eflexer --sortie enregistrements/fiches
 Pytheas.exe banc_essais --fiches                                                     # from the executable
 ```

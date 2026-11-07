@@ -8,6 +8,8 @@ enregistrements/
 modeles_tiers/
 navires/*/modele_importe.glb
 navires/*/manifeste.json
+navires/*/vue_*.png
+navires/*/vues.json
 
 # --- Configuration propre à chaque poste ---
 config_locale.toml

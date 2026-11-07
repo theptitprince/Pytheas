@@ -10,6 +10,17 @@ nom = "KVLCC2"
 type = "Pétrolier VLCC, navire de validation du modèle MMG"
 format = 1
 
+[fiche]
+# Fiche de manœuvre (pytheas/banc_essais/fiches.py) : ce que le simulateur ne calcule pas. Sans effet sur la physique.
+estimees = ["L_OA"]
+mat_avant = true
+notes = [
+    "Arrêt d'urgence : écart consigné du banc (E4-5) — course d'arrêt au-delà de 15 L (critère OMI), sous 20 L (navire de grand déplacement) ; l'air de freinage n'est admis que sous 30 % du régime (valeur par défaut d'une question en attente).",
+    "Machine : écarts consignés du banc (E4-8) — 5 lancements alternés réussis sur 12 en inversant une machine qui tourne ; montée en charge au-dessus de 90 % du régime MCR plafonnée vers 72 tr/min (le tableau des vitesses donne le régime réellement atteint).",
+    "Giration sur tribord : écart consigné à la clôture de J1 contre les valeurs calculées publiées (avance −3,1 %, diamètre tactique −4,5 %), limite de reproduction de la publication.",
+    "Moteur, crans du transmetteur, superstructures, hauteur d'œil : ESTIME (navire d'étude sans plans publiés).",
+]
+
 [sources]
 mmg = "Yasukawa H., Yoshimura Y. (2015). Introduction of MMG standard method for ship maneuvering predictions. J Mar Sci Technol 20:37-52, tableaux 1, 2 et 3 (relu contre le PDF le 16/10/2026)"
 

@@ -45,6 +45,17 @@ format = 1
 # 0.18.0 : genre de pêche (feux et marques de la règle 26 du RIPAM, pytheas/serveur/feux_navire.py) : « chalut ».
 peche = "chalut"
 
+[fiche]
+# Fiche de manœuvre (pytheas/banc_essais/fiches.py) : ce que le simulateur ne calcule pas. Sans effet sur la physique.
+estime = true
+precision_helice = "en voûte"
+notes = [
+    "Navire ESTIME dans son ensemble (chalutier coquillier de 16 m de la Manche) : dimensions, déplacement lège et puissance publiés pour un navire réel du type ; carène, hélice, safran, machine et superstructures estimés par des méthodes empiriques hors de leur domaine (coque très large : L/B 2,1).",
+    "Résistance calée sur 9,5 nœuds en route libre au régime maximal (chalutier de la Manche de même époque) ; hélice dessinée pour le chalutage : en route libre, elle n'absorbe qu'environ 60 % de la puissance.",
+    "Navire instable de route (comme les chalutiers essayés en mer par Kim et Lee, 2021) : grands dépassements aux zig-zags ; le barreur (ou le pilote) corrige sans cesse.",
+    "Roulis non modélisé dans cette version (3 degrés de liberté) ; feux et marques de pêche (règle 26) au tableau des feux.",
+]
+
 [sources]
 navire_type = "Baird Maritime : Vessel Reviews Mere du Christ II (2024 : dimensions, déplacement lège, 330 kW), Télémaque (2019) et Yaka II (9,5 nœuds) ; Piriou (2019), chalutier coquillier de 16 m Télémaque (moteur, hélice Ø 2 m)"
 manoeuvre = "Kijima et al. (1990), J. SNAJ 168:141-148, lu dans Kim S.-H., Lee C.-K. (2021), J. Mar. Sci. Eng. 9:854 (éq. 7, tableau 5) ; Yasukawa & Yoshimura (2015), J Mar Sci Technol 20:37-52 (KVLCC2)"

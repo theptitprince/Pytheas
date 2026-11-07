@@ -25,7 +25,7 @@ Copier le dossier entier depuis un autre PC, sans le renommer. Une mise à jour 
 python -m pytheas.banc_essais --navire <nom> --rapport
 ```
 
-Une fiche de manœuvre s'obtient avec `Pytheas.exe banc_essais --fiches --sortie fiches`, pour les navires que cet outil connaît : un navire nouveau n'a pas encore de fiche ni d'essais automatiques.
+Une fiche de manœuvre s'obtient avec `Pytheas.exe banc_essais --fiches --navire <nom> --sortie fiches` (sans `--navire` : tous), pour tout navire qui a les sections d'un navire joué : `[machine.dynamique]`, `[transmetteur]`, `[[helices]]`, `[[safrans]]`, `[postes_de_vue]` et `[silhouette]`. Ce que le simulateur ne calcule pas (notes, navire estimé dans son ensemble) va dans sa section `[fiche]`. Le profil et la vue de dessus de la fiche viennent de `vue_profil.png`, `vue_dessus.png` et `vues.json` du dossier du navire, écrits depuis le dépôt par `godot --path phileas res://navires3d/vitrine.tscn -- --vues --navire <nom>` ; sans eux, une silhouette simple.
 
 ## Créer une zone
 L'atelier de zones demande Python et ses bibliothèques : il n'est pas dans `Pytheas.exe` et se lance depuis le dépôt.

@@ -5,8 +5,8 @@
 1. résumé façon affiche de timonerie : identité, silhouettes (profil et vue de dessus, zone masquée sur l'avant),
    vitesses par position, girations et arrêts ;
 2. livret de manœuvre — propulsion, machine, gouverne, propulseurs, girations tracées ;
-3. arrêts (trajectoires, vitesse) et zig-zags ;
-4. petits fonds, squat, vent, conditions, notes, références.
+3. arrêts (trajectoires, vitesse), zig-zags et conditions des essais ;
+4. petits fonds, squat, vent, notes, références.
 
 Chaque page porte la version de Pytheas, la date et la mention « ne pas utiliser pour la navigation » ; une valeur
 ESTIME est marquée, et toute la fiche d'un navire estimé. `ecrire` rend le nombre de pages et les textes écrits sur
@@ -36,6 +36,12 @@ BABORD = "#c0392b"                      # rouge : bâbord
 COULEURS_HT = {math.inf: "#1f5fa8", 2.0: "#2e8b57", 1.5: "#d08c00", 1.2: "#c0392b"}
 TAILLE = 7.4                            # corps des tableaux (pt)
 PAGES = 4
+RESOLUTION_IMAGES = 300                 # points par pouce des vues des navires dans le PDF
+CIEL = "#eef2f6"
+HELICES = "#f1c40f"                     # repères des hélices et des propulseurs sur les vues de dessus
+MER = "#a9c7de"
+PLACE_VUES = 0.168                      # fraction de la hauteur de page réservée aux vues d'un navire
+TEXTE_ZONE = 0.85                       # pouces, longueur du texte « zone masquée » sur le profil
 
 
 @dataclass
@@ -50,8 +56,9 @@ class Page:
     """Une page A4 : textes en coordonnées de la figure (0 à 1), relevés pour les essais."""
 
     def __init__(self, plt, fiche: Fiche, numero: int, titre: str) -> None:
-        self.fig = plt.figure(figsize=(LARGEUR, HAUTEUR))
+        self.fig = plt.figure(figsize=(LARGEUR, HAUTEUR), dpi=RESOLUTION_IMAGES)
         self.fiche = fiche
+        self.numero = numero
         self.textes: list[str] = []
         self.entete(numero, titre)
 
@@ -88,7 +95,7 @@ class Page:
     def verifier(self, y: float) -> None:
         """Relève un débordement sur le pied de page (contrôlé par les essais)."""
         if y < 0.038:
-            self.textes.append(f"DÉBORDEMENT page ({y:.3f})")
+            self.textes.append(f"DÉBORDEMENT page {self.numero} ({y:.3f})")
 
     @property
     def haut(self) -> float:
@@ -101,9 +108,8 @@ class Page:
 
     def paragraphe(self, x: float, y: float, s: str, largeur: float, taille: float = TAILLE, interligne: float = 1.32,
                    em: float = 0.5, **kw) -> float:
-        lignes = enrouler(s, largeur, taille, em)
-        self.texte(x, y, "\n".join(lignes), fontsize=taille, linespacing=interligne, **kw)
-        return y - len(lignes) * taille * interligne / 72.0 / HAUTEUR - 0.004
+        self.texte(x, y, "\n".join(enrouler(s, largeur, taille, em)), fontsize=taille, linespacing=interligne, **kw)
+        return y - hauteur_paragraphe(s, largeur, taille, interligne, em)
 
     def lignes(self, x: float, y: float, lignes: list[Ligne], largeur: float, part_libelle: float = 0.47,
                taille: float = TAILLE) -> float:
@@ -188,6 +194,11 @@ def enrouler(s: str, largeur: float, taille: float, em: float = 0.55) -> list[st
     return sortie
 
 
+def hauteur_paragraphe(s: str, largeur: float, taille: float = TAILLE, interligne: float = 1.32, em: float = 0.5) -> float:
+    """Hauteur (fraction de la page) que prend `Page.paragraphe`, marge du dessous comprise."""
+    return len(enrouler(s, largeur, taille, em)) * taille * interligne / 72.0 / HAUTEUR + 0.004
+
+
 # --- Silhouettes ---------------------------------------------------------------------------------------------------------
 def contour_plan(s: dict) -> tuple[np.ndarray, np.ndarray]:
     """Contour de la coque vue de dessus (x avant, y tribord), forme simple tirée de L_OA, B et C_b : arrière droit,
@@ -253,6 +264,97 @@ def dessiner_plan(ax, f: Fiche, x_max: float) -> None:
     ax.set_ylim(-0.75 * B, 0.75 * B)
     ax.set_aspect("equal")
     ax.axis("off")
+
+
+def poser_vues(p: Page, f: Fiche, y: float) -> float:
+    """Profil et dessus d'après le modèle 3D du navire, à la même échelle, l'un sous l'autre ou côte à côte (la plus grande échelle
+    l'emporte : un petit navire n'occupe pas toute la largeur), dans la place réservée sous `y` ; rend le bas des vues."""
+    s, d = f.silhouette, f.dimensions
+    profil, dessus = s["vues"]["profil"], s["vues"]["dessus"]
+    L, masque = s["L_OA"], d["zone_masquee"]
+    x_mer = 0.5 * L + masque
+    x0 = min(profil["x"][0], dessus["x"][0])
+    x1 = max(profil["x"][1], dessus["x"][1], x_mer + 0.03 * L)
+    dp, dd = profil["h"][1] - profil["h"][0], dessus["h"][1] - dessus["h"][0]
+    largeur, hauteur, ecart = (1 - 2 * MARGE) * LARGEUR, PLACE_VUES * HAUTEUR, 0.08    # pouces
+    for _ in range(2):      # une flèche trop courte a son texte à droite : la place qu'il prend dépend de l'échelle, et réciproquement
+        dx = x1 - x0
+        empilees = min(largeur / dx, (hauteur - ecart) / (dp + dd))
+        cote_a_cote = min((largeur - ecart) / (2 * dx), hauteur / max(dp, dd))
+        e = cote_a_cote if cote_a_cote > 1.05 * empilees else empilees
+        if masque * e < TEXTE_ZONE:
+            x1 = max(x1, x_mer + (TEXTE_ZONE + 0.05) / e)
+    x_milieu = 0.5 * (x0 + x1)
+
+    def axes(gauche: float, haut: float, large: float, vue: dict, echelle: float):
+        """Axes de `large` pouces de large à `haut` (fractions de page), en mètres à `echelle` pouces par mètre."""
+        haute = (vue["h"][1] - vue["h"][0]) * echelle
+        ax = p.fig.add_axes((gauche, haut - haute / HAUTEUR, large / LARGEUR, haute / HAUTEUR))
+        ax.set_xlim(x_milieu - 0.5 * large / echelle, x_milieu + 0.5 * large / echelle)
+        ax.set_ylim(*vue["h"])
+        ax.axis("off")
+        return ax
+
+    if e == cote_a_cote:
+        colonne = 0.5 * (largeur - ecart)
+        ax_profil = axes(MARGE, y - 0.5 * max(dd - dp, 0.0) * e / HAUTEUR, colonne, profil, e)
+        ax_dessus = axes(MARGE + (colonne + ecart) / LARGEUR, y - 0.5 * max(dp - dd, 0.0) * e / HAUTEUR, colonne, dessus, e)
+        bas = y - max(dp, dd) * e / HAUTEUR
+    else:
+        ax_profil = axes(MARGE, y, largeur, profil, e)
+        haut_dessus = y - (dp * e + ecart) / HAUTEUR
+        ax_dessus = axes(MARGE, haut_dessus, largeur, dessus, e)
+        bas = haut_dessus - dd * e / HAUTEUR
+    _dessiner_vue_profil(ax_profil, f, x_mer, e)
+    _dessiner_vue_dessus(ax_dessus, f)
+    return bas
+
+
+def _image(ax, vue: dict) -> None:
+    import matplotlib.pyplot as plt
+
+    ax.imshow(plt.imread(vue["image"]), extent=(*vue["x"], *vue["h"]), origin="upper", aspect="auto", zorder=2)
+
+
+def _dessiner_vue_profil(ax, f: Fiche, x_mer: float, echelle: float) -> None:
+    s, d = f.silhouette, f.dimensions
+    vue, L = s["vues"]["profil"], s["L_OA"]
+    bas, haut = vue["h"]
+    xlim, ylim = ax.get_xlim(), ax.get_ylim()
+    ax.axhspan(0.0, haut, color=CIEL, lw=0, zorder=1)
+    _image(ax, vue)
+    ax.axhspan(bas, 0.0, color=MER, alpha=0.45, lw=0, zorder=3)
+    ax.axhline(0.0, color=ACCENT, lw=0.8, zorder=4)
+    xo, ho, masque = s["x_oeil"], s["hauteur_oeil"], d["zone_masquee"]
+    ax.plot([xo, x_mer], [ho, 0.0], color=BABORD, lw=0.8, ls="--", zorder=5)
+    ax.plot([xo], [ho], marker="o", ms=3.5, color=BABORD, zorder=6)
+    fond = dict(facecolor="white", alpha=0.8, edgecolor="none", pad=0.8)
+    ax.text(xo, ho + 0.06 / echelle, f"œil {nombre(ho, 1)} m", color=BABORD, fontsize=6.5, ha="center", va="bottom", bbox=fond,
+            zorder=6)
+    y_fleche = bas * 0.35
+    ax.annotate("", xy=(0.5 * L, y_fleche), xytext=(x_mer, y_fleche), arrowprops=dict(arrowstyle="<->", color=BABORD, lw=0.8), zorder=6)
+    texte = f"zone masquée {nombre(masque, 0)} m"
+    if masque * echelle < TEXTE_ZONE:          # flèche trop courte : texte à sa droite
+        ax.text(x_mer + 0.05 / echelle, y_fleche, texte, color=BABORD, fontsize=6.5, ha="left", va="center", bbox=fond, zorder=6)
+    else:
+        ax.text(0.5 * L + 0.5 * masque, y_fleche, texte, color=BABORD, fontsize=6.5, ha="center", va="center", bbox=fond, zorder=6)
+    ax.set_xlim(*xlim)
+    ax.set_ylim(*ylim)
+
+
+def _dessiner_vue_dessus(ax, f: Fiche) -> None:
+    s = f.silhouette
+    vue, L, B = s["vues"]["dessus"], s["L_OA"], s["B"]
+    xlim, ylim = ax.get_xlim(), ax.get_ylim()
+    ax.axhspan(*vue["h"], color=CIEL, lw=0, zorder=1)
+    _image(ax, vue)
+    ax.plot([s["x_oeil"]], [0.0], marker="o", ms=3.5, color=BABORD, zorder=6)
+    for yp in s["helices_y"]:
+        ax.plot([-0.5 * L + 0.01 * L], [-yp], marker="|", ms=6, color=HELICES, mew=1.5, zorder=5)
+    for xp in s["propulseurs_x"]:
+        ax.plot([xp, xp], [-0.3 * B, 0.3 * B], color=HELICES, lw=1.2, zorder=5)
+    ax.set_xlim(*xlim)
+    ax.set_ylim(*ylim)
 
 
 # --- Graphiques -------------------------------------------------------------------------------------------------------------
@@ -326,7 +428,7 @@ def tracer_zigzag(ax, z) -> None:
     ax.set_title(f"Zig-zag {z.angle_deg}°/{z.angle_deg}°, {'tribord' if z.sens > 0 else 'bâbord'} d'abord, "
                  f"{nombre(z.V0_noeuds, 1)} nœuds", fontsize=7.5, color=ENCRE, loc="left")
     ax.set_xlabel("temps (min)", fontsize=6.5, color=GRIS)
-    ax.legend(fontsize=6, frameon=False, loc="upper right", ncol=2)
+    ax.legend(fontsize=6, frameon=False, loc="lower right", bbox_to_anchor=(1.0, 0.98), ncol=2, borderaxespad=0.0)
 
 
 # --- Contenu des pages ------------------------------------------------------------------------------------------------------
@@ -354,11 +456,11 @@ def rangees_vitesses(f: Fiche, puissance: bool) -> tuple[list[str], list[list[st
     return entetes, rangees, marques
 
 
-def _largeurs(entetes: list[str], total: float) -> list[float]:
-    poids = {"Mode": 0.9, "Position": 1.4, "Ordre": 1.2, "Régime atteint": 1.15, "Pas": 0.95, "Vitesse": 0.85,
-             "Puissance": 0.95}
-    s = sum(poids[e] for e in entetes)
-    return [total * poids[e] / s for e in entetes]
+def _largeurs(rangees: list[list[str]], total: float) -> list[float]:
+    """Colonnes à la mesure de leur plus long contenu, pour tenir sur une ligne : « Très lentement en arrière » à côté de
+    « 100 % » selon la propulsion."""
+    mesures = [max(len(c) for c in colonne) + 1 for colonne in zip(*rangees)]
+    return [total * m / sum(mesures) for m in mesures]
 
 
 def rangees_girations(girations) -> list[list[str]]:
@@ -380,16 +482,19 @@ def page_1(plt, f: Fiche) -> Page:
     p = Page(plt, f, 1, "Résumé (affiche de timonerie)")
     y = p.haut
     d = f.dimensions
-    # Silhouettes : même échelle horizontale pour le profil et la vue de dessus.
-    x_max = max(0.5 * d["L_OA"] + 0.06 * d["L_OA"], 0.5 * d["L_OA"] + 0.02 * d["L_OA"] + d["zone_masquee"]
-                + 0.03 * d["L_OA"])
-    ax = p.fig.add_axes((MARGE, y - 0.108, 1 - 2 * MARGE, 0.098))
-    dessiner_profil(ax, f)
-    p.texte(MARGE, y - 0.004, "Profil (hauteurs ×2) et vue de dessus, à l'échelle de navire.toml ; œil de l'officier "
-                              "et droite qui rase l'étrave", fontsize=6.5, color=GRIS)
-    ax2 = p.fig.add_axes((MARGE, y - 0.180, 1 - 2 * MARGE, 0.07))
-    dessiner_plan(ax2, f, ax.get_xlim()[1])
-    y -= 0.19
+    if f.silhouette.get("vues"):
+        p.texte(MARGE, y - 0.004, "Profil et vue de dessus du modèle 3D du navire, à la même échelle ; œil de l'officier et droite "
+                                  "qui rase l'étrave ; en bleu, sous la flottaison", fontsize=6.5, color=GRIS)
+        y = poser_vues(p, f, y - 0.016) - 0.006
+    else:
+        # Silhouettes : même échelle horizontale pour le profil et la vue de dessus.
+        ax = p.fig.add_axes((MARGE, y - 0.108, 1 - 2 * MARGE, 0.098))
+        dessiner_profil(ax, f)
+        p.texte(MARGE, y - 0.004, "Profil (hauteurs ×2) et vue de dessus, à l'échelle de navire.toml ; œil de l'officier "
+                                  "et droite qui rase l'étrave", fontsize=6.5, color=GRIS)
+        ax2 = p.fig.add_axes((MARGE, y - 0.180, 1 - 2 * MARGE, 0.07))
+        dessiner_plan(ax2, f, ax.get_xlim()[1])
+        y -= 0.19
     # Colonne gauche : identité ; colonne droite : machine et gouverne.
     gauche, droite, demi = MARGE, 0.525, 0.42
     yg = p.titre(y, "Navire", gauche, demi)
@@ -409,14 +514,14 @@ def page_1(plt, f: Fiche) -> Page:
             rangees = [rangees[i][1:] for i in garder]
             marques = [marques[i] for i in garder]
             entetes = entetes[1:]
-        yg = p.tableau(gauche, yg, entetes, rangees, _largeurs(entetes, demi), taille=6.9, marques=marques)
+        yg = p.tableau(gauche, yg, entetes, rangees, _largeurs(rangees, demi), taille=6.9, marques=marques)
         if any(v.route_supposee for v in f.vitesses):
             yg = p.paragraphe(gauche, yg, "* en arrière : route droite supposée, vitesse indicative."
                               + (" Mode combiné : page 2." if any(v.mode == "combiné" for v in f.vitesses) else ""),
                               demi, 6.3, color=GRIS)
     yd = p.titre(y, "Girations barre toute", droite, demi)
     if f.girations:
-        ax = p.axes(droite + 0.045, yd - 0.004, demi - 0.06, max(0.10, yd - yg - 0.03) if yd - yg > 0.13 else 0.13)
+        ax = p.axes(droite + 0.06, yd - 0.004, demi - 0.075, max(0.10, yd - yg - 0.03) if yd - yg > 0.13 else 0.13)
         tracer_girations(ax, f.girations)
         yd -= ax.get_position().height + 0.035
     else:
@@ -489,13 +594,12 @@ def page_2(plt, f: Fiche) -> Page:
     y = p.haut
     y = p.titre(y, "1. Machine et hélices")
     y = p.lignes(MARGE, y, f.machine, 1 - 2 * MARGE, part_libelle=0.22)
-    crans = f.navire in ("kvlcc2", "peche_chalutier")          # 0.18.0 : chalutier à crans, comme le KVLCC2
-    y = p.titre(y, "2. Vitesses par position du " + ("transmetteur (crans)" if crans else "levier"))
+    y = p.titre(y, "2. Vitesses par position du " + ("transmetteur (crans)" if f.crans else "levier"))
     if non_calcule(f, "vitesses"):
         y = p.paragraphe(MARGE, y, "non calculé", 1 - 2 * MARGE)
     else:
         entetes, rangees, marques = rangees_vitesses(f, True)
-        y = p.tableau(MARGE, y, entetes, rangees, _largeurs(entetes, 1 - 2 * MARGE - 0.06), marques=marques)
+        y = p.tableau(MARGE, y, entetes, rangees, _largeurs(rangees, 1 - 2 * MARGE - 0.06), marques=marques)
         y = p.paragraphe(MARGE, y, "Route droite établie (u̇ = 0), eau profonde, air calme, machine du navire telle "
                                    "qu'elle est jouée (régulateur, limiteur de couple, régulation de charge) ; régime, "
                                    "pas et puissance absorbée par les hélices au point établi. * En arrière : route "
@@ -510,7 +614,7 @@ def page_2(plt, f: Fiche) -> Page:
     if f.girations:
         y = p.tableau(MARGE, y, ENTETES_GIRATION, rangees_girations(f.girations), LARGEURS_GIRATION,
                       marques=[f.estime] * len(f.girations))
-        hauteur = max(0.12, y - 0.075 - 0.125)        # place des conditions des essais en bas de page
+        hauteur = max(0.06, y - 0.095)                # les tracés prennent ce que laissent les tableaux, longs à pas variable
         for k, vitesse in enumerate(("service", "manœuvre")):
             g = [x for x in f.girations if x.vitesse == vitesse]
             if not g:
@@ -520,11 +624,7 @@ def page_2(plt, f: Fiche) -> Page:
         y -= hauteur + 0.05
     else:
         y = p.paragraphe(MARGE, y, "non calculé", 1 - 2 * MARGE)
-    y = p.titre(y, "Conditions des essais")
-    for c in f.conditions:
-        y = p.paragraphe(MARGE, y, "– " + c, 1 - 2 * MARGE, 6.4)
-    if y < 0.038:
-        p.textes.append(f"DÉBORDEMENT page 2 ({y:.3f})")
+    p.verifier(y)
     return p
 
 
@@ -546,7 +646,7 @@ def page_3(plt, f: Fiche) -> Page:
         y = p.paragraphe(MARGE, y, f"Arrêt d'urgence : ordre {urgence.ordre} donné à t = 0, arrêt au premier instant "
                                    "où la vitesse longitudinale s'annule ; course mesurée sur la trajectoire du milieu. "
                                    "Arrêt en erre : Stop à t = 0, sans barre.", 1 - 2 * MARGE, 6.5, color=GRIS)
-        hauteur = 0.24
+        hauteur = 0.18
         ax = p.axes(MARGE + 0.05, y - 0.01, 0.36, hauteur)
         tracer_arrets_trajectoire(ax, f.arrets)
         ax = p.axes(MARGE + 0.50, y - 0.01, 0.40, hauteur)
@@ -555,19 +655,25 @@ def page_3(plt, f: Fiche) -> Page:
     else:
         y = p.paragraphe(MARGE, y, "non calculé", 1 - 2 * MARGE)
     y = p.titre(y, "7. Zig-zags (MSC.137(76)), vitesse de service")
+    conditions = ["– " + c for c in f.conditions]
     if f.zigzags:
         rangees = [[f"{z.angle_deg}°/{z.angle_deg}°", "tribord" if z.sens > 0 else "bâbord",
                     f"{nombre(z.V0_noeuds, 1)} nd", f"{nombre(z.d1, 1)}°", f"{nombre(z.d2, 1)}°"] for z in f.zigzags]
         y = p.tableau(MARGE, y, ["Zig-zag", "1re barre", "V₀", "1er dépassement", "2e dépassement"], rangees,
                       [0.16, 0.14, 0.10, 0.18, 0.18], alignements="llrrr", marques=[f.estime] * len(rangees))
         traces = [z for z in f.zigzags if z.sens > 0]
-        hauteur = (y - 0.07 - 0.05 * (len(traces) - 1)) / max(1, len(traces))
+        place_conditions = 0.022 + sum(hauteur_paragraphe(c, 1 - 2 * MARGE, 6.4) for c in conditions)
+        hauteur = max(0.05, (y - 0.042 - place_conditions) / max(1, len(traces)) - 0.05)
         for z in traces:
             ax = p.axes(MARGE + 0.05, y - 0.012, 1 - 2 * MARGE - 0.07, hauteur)
             tracer_zigzag(ax, z)
             y -= hauteur + 0.05
     else:
         y = p.paragraphe(MARGE, y, "non calculé", 1 - 2 * MARGE)
+    y = p.titre(y, "Conditions des essais")
+    for c in conditions:
+        y = p.paragraphe(MARGE, y, c, 1 - 2 * MARGE, 6.4)
+    p.verifier(y)
     return p
 
 
@@ -645,8 +751,7 @@ def page_4(plt, f: Fiche) -> Page:
     y -= 0.012
     for r in f.references_utiles:
         y = p.paragraphe(MARGE, y, "– " + r, 1 - 2 * MARGE, 5.9, interligne=1.25, em=0.56)
-    if y < 0.038:
-        p.textes.append(f"DÉBORDEMENT page 4 ({y:.3f})")
+    p.verifier(y)
     return p
 
 
