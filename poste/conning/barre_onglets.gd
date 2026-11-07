@@ -1,46 +1,41 @@
-# ETDEL © 2026 — barre des onglets du conning : un bouton par onglet, bouton lumineux de prise de commande
+# ETDEL © 2026 — barre des onglets du conning : un bouton par onglet
 #
 # Normale (fenêtre conning, rôles d'onglets) : boutons de HAUTEUR px, cibles tactiles. Compacte (en tête du panneau de
 # la tout-en-un, qui ne défile pas à 1 600 × 900) : une rangée de HAUTEUR_COMPACTE px, libellés courts ; un appui sur
 # l'onglet ouvert le referme (retour à la carte). 0.15.1 (décision d'ETDEL) : plus de bascule du thème (sombre
 # seulement).
 # 0.16.0 (J9a) : un onglet par instrument : la barre normale passe sur plusieurs rangées quand les onglets ne tiennent
-# pas sur une (LARGEUR_MIN px au moins chacun : lisible en 1 280 px comme sur une tablette) ; bouton lumineux COMMANDE
-# à droite de la première rangée dans les fenêtres qui peuvent conduire (éclairé : cette fenêtre est aux commandes ;
-# sombre sinon ; un appui demande la commande, bord qui clignote tant qu'elle n'est pas publiée ; sans mot d'état).
+# pas sur une (LARGEUR_MIN px au moins chacun : lisible en 1 280 px comme sur une tablette).
+# 07/11/2026 (ETDEL) : plus de bouton COMMANDE dans la barre : la commande se prend organe par organe, au pupitre.
 # 0.16.0 (remarque d'ETDEL sur la bande de vue_conning, illisible à 1 600 × 900) : barre « en rangée » de la bande
 # d'instruments (`rangee`) : une seule rangée de HAUTEUR_RANGEE px, onglets de même largeur sur toute la place,
-# libellés courts puis police réduite (TAILLE_RANGEE_MIN au plus petit) s'ils ne tiennent pas, bouton COMMANDE à droite.
+# libellés courts puis police réduite (TAILLE_RANGEE_MIN au plus petit) s'ils ne tiennent pas.
 # 0.17.0 (J9b, Android, téléphone en portrait ; `tactile`, posé par le conning à onglets) : une ou deux rangées de
 # HAUTEUR_TACTILE px, onglets de LARGEUR_ONGLET_TACTILE px au moins et de HAUT_ONGLET_TACTILE px de haut (cibles de
 # 48 dp), une seule rangée sur une place basse (téléphone en paysage, `rangees_max`), défilables au doigt de gauche à
-# droite quand ils ne tiennent pas (l'onglet choisi est ramené en vue) ; bouton
-# COMMANDE fixe à droite, sur toute la hauteur ; un onglet en alarme hors de vue allume un filet sur le bord de ce côté.
+# droite quand ils ne tiennent pas (l'onglet choisi est ramené en vue) ; un onglet en alarme hors de vue allume un filet
+# sur le bord de ce côté.
 extends "res://poste/conning/panneau_dessine.gd"
 
 signal onglet_choisi(indice: int)
-signal commande_demandee
 
 const HAUTEUR := 48.0                  # px à l'échelle 1 : cible tactile
 const HAUTEUR_COMPACTE := 32.0
 const LARGEUR_ONGLET := 138.0
 const LARGEUR_MIN := 88.0              # px, largeur d'un onglet au moins avant de passer à la rangée suivante
-const LARGEUR_COMMANDE := 150.0        # px, bouton COMMANDE
 const COURTS := {"Conduite": "Cond.", "Sondeur": "Sond.", "Signaux": "Sign.", "Pilote auto": "Pilote",
 		"Mouillage": "Mouil.", "Amarrage": "Amarr."}
-## 0.16.0 : barre en rangée (bande de vue_conning) : hauteur, largeur au plus d'un onglet, bouton COMMANDE, police.
+## 0.16.0 : barre en rangée (bande de vue_conning) : hauteur, largeur au plus d'un onglet, police.
 const HAUTEUR_RANGEE := 36.0
 const LARGEUR_ONGLET_RANGEE := 132.0
-const LARGEUR_COMMANDE_RANGEE := 136.0
 const TAILLE_RANGEE := 15
 const TAILLE_RANGEE_MIN := 12
 const MARGE_LIBELLE := 6.0             # px de part et d'autre du libellé d'un onglet en rangée
 ## 0.17.0, barre tactile : hauteur d'une rangée, hauteur et largeur au moins d'un onglet (cible tactile de 48 dp,
-## Android Developers, « Accessibility : touch target size »), bouton COMMANDE, police, filet d'alarme hors de vue.
+## Android Developers, « Accessibility : touch target size »), police, filet d'alarme hors de vue.
 const HAUTEUR_TACTILE := 56.0
 const HAUT_ONGLET_TACTILE := 48.0
 const LARGEUR_ONGLET_TACTILE := 96.0
-const LARGEUR_COMMANDE_TACTILE := 120.0
 const TAILLE_TACTILE := 15
 const FILET_ALARME := 5.0
 
@@ -58,18 +53,13 @@ var choisi := 0:
 		choisi = valeur
 var _montrer_choisi := true
 var compacte := false
-## 0.16.0 : une seule rangée sur toute la largeur, bouton COMMANDE compris (bande de vue_conning).
+## 0.16.0 : une seule rangée sur toute la largeur (bande de vue_conning).
 var rangee := false
 const ALARME_A_ACQUITTER := 2           # 0.15.1 : alarme d'un onglet à acquitter : titre clignotant
 const ALARME_ACQUITTEE := 1             # acquittée et toujours présente : titre éclairé fixe
 
 ## 0.15.1 : alarme de chaque onglet (indice → ALARME_A_ACQUITTER ou ALARME_ACQUITTEE), posée par le conning à onglets.
 var alarmes := {}
-## 0.16.0 : bouton COMMANDE (fenêtre qui peut conduire), éclairé quand cette fenêtre est aux commandes ; demande
-## envoyée et pas encore publiée : bord qui clignote.
-var commande_visible := false
-var aux_commandes := false
-var commande_en_attente := false
 
 
 func _init() -> void:
@@ -97,10 +87,9 @@ func est_tactile() -> bool:
 
 ## 0.17.0 : disposition tactile pour une barre de `largeur` px : {"rangees" (1 ou 2), "colonnes", "largeur_onglet",
 ## "largeur_onglets" (px de la bande des onglets, qui peut dépasser la place et défiler), "place" (px visibles pour les
-## onglets, hors bouton COMMANDE)}.
+## onglets)}.
 func _disposition_tactile(largeur: float) -> Dictionary:
-	var place := maxf(largeur, LARGEUR_ONGLET_TACTILE + 8.0) - 4.0 \
-			- (LARGEUR_COMMANDE_TACTILE + 8.0 if commande_visible else 0.0)
+	var place := maxf(largeur, LARGEUR_ONGLET_TACTILE + 8.0) - 4.0
 	var nombre := maxi(titres.size(), 1)
 	var rangees := 1 if rangees_max <= 1 or nombre * (LARGEUR_ONGLET_TACTILE + 4.0) <= place else 2
 	var colonnes := ceili(float(nombre) / rangees)
@@ -121,9 +110,7 @@ func rect_onglet_tactile(i: int, disposition: Dictionary) -> Rect2:
 
 ## Place des onglets (px) dans une barre de largeur `largeur`.
 func _place(largeur: float) -> float:
-	if rangee:
-		return maxf(largeur, 200.0) - 8.0 - (LARGEUR_COMMANDE_RANGEE + 12.0 if commande_visible else 0.0)
-	return maxf(largeur, 200.0) - 8.0 - (LARGEUR_COMMANDE + 8.0 if commande_visible and not compacte else 0.0)
+	return maxf(largeur, 200.0) - 8.0
 
 
 func _rangees(largeur: float) -> int:
@@ -136,8 +123,7 @@ func _rangees(largeur: float) -> int:
 func calculer_reference() -> void:
 	if est_tactile():
 		var disposition := _disposition_tactile(size.x)
-		var commande := LARGEUR_COMMANDE_TACTILE + 8.0 if commande_visible else 0.0
-		reference = Vector2(maxf(size.x, float(disposition["largeur_onglets"]) + commande), hauteur())
+		reference = Vector2(maxf(size.x, float(disposition["largeur_onglets"])), hauteur())
 		return
 	reference = Vector2(maxf(size.x, 200.0), hauteur())
 
@@ -168,9 +154,6 @@ func dessiner() -> void:
 		if compacte:
 			titre = str(COURTS.get(titre, titre))
 		bouton(rect, titre, onglet_choisi.emit.bind(i), etat, taille)
-	if commande_visible and not compacte:
-		bouton_lumineux(Rect2(reference.x - LARGEUR_COMMANDE - 4.0, 3.0, LARGEUR_COMMANDE, HAUTEUR - 6.0), "COMMANDE",
-				commande_demandee.emit, aux_commandes, palette.accent, commande_en_attente and not aux_commandes, 15)
 
 
 ## 0.16.0 : libellés et taille de police de la barre en rangée pour des onglets de `largeur_onglet` px : titres entiers,
@@ -227,12 +210,6 @@ func _dessiner_tactile() -> void:
 		bouton(rect, titres[i], onglet_choisi.emit.bind(i), etat, TAILLE_TACTILE)
 	var haut := hauteur()
 	var bord_droit := vu_fin + 4.0
-	if commande_visible:
-		var x := (defilement().x + size.x) / echelle() - LARGEUR_COMMANDE_TACTILE - 4.0
-		draw_rect(Rect2(x - 8.0, 0.0, LARGEUR_COMMANDE_TACTILE + 12.0, haut), palette.fond)
-		bouton_lumineux(Rect2(x, 4.0, LARGEUR_COMMANDE_TACTILE, haut - 8.0), "COMMANDE", commande_demandee.emit,
-				aux_commandes, palette.accent, commande_en_attente and not aux_commandes, TAILLE_TACTILE)
-		bord_droit = x - 8.0
 	# Onglet à acquitter hors de vue : filet clignotant sur le bord de son côté.
 	if allumage_clignotant():
 		if alarme_gauche:
@@ -253,7 +230,3 @@ func _dessiner_rangee() -> void:
 		if alarme == ALARME_ACQUITTEE or (alarme == ALARME_A_ACQUITTER and allumage_clignotant()):
 			etat = "alerte"
 		bouton(rect, libelles[i], onglet_choisi.emit.bind(i), etat, taille)
-	if commande_visible:
-		bouton_lumineux(Rect2(reference.x - LARGEUR_COMMANDE_RANGEE - 4.0, 3.0, LARGEUR_COMMANDE_RANGEE,
-				HAUTEUR_RANGEE - 6.0), "COMMANDE", commande_demandee.emit, aux_commandes, palette.accent,
-				commande_en_attente and not aux_commandes, TAILLE_RANGEE)

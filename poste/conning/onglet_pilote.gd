@@ -72,7 +72,7 @@ const LARGEUR_PAYSAGE := 1180.0
 const LARGEUR_MIN_TACTILE := 420.0
 const BLOCS: Array[Rect2] = [Rect2(0.0, 78.0, 372.0, 562.0), Rect2(380.0, 78.0, 372.0, 562.0),
 		Rect2(760.0, 78.0, 420.0, 562.0)]
-const LARGEURS_GROUPES_MODES: Array[float] = [376.0, 264.0, 300.0]
+const LARGEURS_GROUPES_MODES: Array[float] = [376.0, 264.0, 300.0, 212.0]
 const HAUT_RANGEE_MODES := 62.0
 
 var description: Protocole.DescriptionNavire = null
@@ -82,8 +82,13 @@ var pilote: Protocole.EtatPilote = null
 ## Envoi des réglages (Callable(reglages: Dictionary) -> int, posé par le conning) ; actif : session, exercice.
 var envoyer := Callable()
 var actif := false
-## 0.16.0 : fenêtre qui peut conduire sans être aux commandes (posé par le conning) : commandes inactives.
+## 0.16.0 : fenêtre qui peut conduire sans être aux commandes (posé par le conning) : commandes inactives. 07/11/2026 : le
+## pilote commande tous les safrans : spectatrice tant que la fenêtre ne les tient pas tous ; bouton TAKE COMMAND (prise_visible,
+## posé par le conning, comme la touche TAKE OVER du NAVIPILOT) : un appui les prend, allumé quand elle les tient.
 var spectatrice := false
+var prise_visible := false
+## Prise de commande des safrans (Callable() -> int, posée par le conning).
+var prendre_commande := Callable()
 var _saisie := ""                        # saisie au pavé ou au clavier (« 95,3 »)
 var _cap_prepare := NAN                  # degrés, cap à suivre préparé (saisie, ±0,1, ±1, ±10) et pas encore validé
 var _source_demandee := ""
@@ -193,6 +198,12 @@ func cap_source() -> float:
 ## Vrai si les commandes du pilote agissent : session, exercice en cours, fenêtre aux commandes (ou qui ne conduit pas).
 func commande_active() -> bool:
 	return actif and not spectatrice
+
+
+## Bouton TAKE COMMAND : tous les safrans ; sans effet si la fenêtre les tient déjà.
+func _prendre_safrans() -> void:
+	if spectatrice and prendre_commande.is_valid():
+		prendre_commande.call()
 
 
 ## Cap à suivre préparé : ±`pas` degrés (0,1, 1, 10) depuis le cap préparé, sinon le cap à suivre, sinon le cap
@@ -416,6 +427,10 @@ func _modes(cadre: Rect2) -> void:
 	var origine_modes := cadre.position + (places[0] if replie else Vector2.ZERO)
 	var origine_sources := cadre.position + (places[1] if replie else Vector2(392.0, 0.0))
 	var origine_alarme := cadre.position + (places[2] if replie else Vector2(cadre.size.x - 308.0, 0.0))
+	if prise_visible:
+		var origine_prise := cadre.position + (places[3] if replie else Vector2(656.0, 0.0))
+		_touche_lumineuse(Rect2(origine_prise.x + 8.0, origine_prise.y + 8.0, 196.0, 54.0), "TAKE COMMAND", _prendre_safrans,
+				not spectatrice, false, 16, actif)
 	# Touches de mode lumineuses : celle du mode publié éclairée, l'autre sombre.
 	for i in MODES.size():
 		var m: Array = MODES[i]

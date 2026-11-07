@@ -13,9 +13,10 @@
 # afficher_etat, Callables envoyer_afficheur et envoyer_ais, interface commune des alarmes) ; rôles de fenêtre
 # Protocole.FENETRES_INSTRUMENTS (regroupables : « gps,loch ») ; la tout-en-un (vérité, outil d'essai) n'a pas ces
 # onglets. Les Callables du poste (envoyer_afficheur, envoyer_ais, prendre_commande) sont posées ici et transmises aux
-# onglets. Prise de commande : bouton lumineux COMMANDE dans la barre des fenêtres qui peuvent conduire (pas la
-# tout-en-un, exclusive sur son navire) ; fenêtre spectatrice (etat.aux_commandes faux) : commandes de la Conduite et du
-# Pilote affichées mais inactives ; feux, signaux, vue, instruments, afficheurs et AIS restent utilisables.
+# onglets. Feux, signaux, vue, instruments, afficheurs et AIS restent utilisables par toute fenêtre admise.
+# 07/11/2026 (ETDEL) : prise de commande organe par organe, par les boutons du pupitre (poste/pupitre.gd) ; plus de bouton
+# COMMANDE dans la barre ni de voile sur la Conduite. `spectatrice` ne vaut plus que pour le pilote (etat.aux_commandes faux :
+# la fenêtre ne tient pas tous les safrans) ; l'onglet Pilote a son bouton, qui prend les safrans.
 # 0.15.1 : onglet Pilote auto (pilote automatique calculé par le serveur ; rôle de fenêtre pilote, regroupable) ;
 # onglet Feux refait (navire vu de dessus, mât de signalisation, marques de jour).
 # J7 (0.14.0, demande d'ETDEL du 28/10/2026) : panneau compact, pas forcément plein écran, mélange du pupitre vu du
@@ -41,7 +42,7 @@
 # l'onglet choisi s'ouvre en grand dans `incrustation`, cadre posé sur la carte par le poste (Conduite sans pupitre :
 # les commandes restent à droite, et le pupitre par Tab) ; un second appui sur l'onglet ouvert le referme.
 # 0.16.0, bande de vue_conning (`bande`, posé par le poste avant configurer ; remarque d'ETDEL : bande illisible à
-# 1 600 × 900) : barre d'onglets en une seule rangée (COMMANDE à droite) ; la Conduite y met cadrans et pupitre sur une
+# 1 600 × 900) : barre d'onglets en une seule rangée ; la Conduite y met cadrans et pupitre sur une
 # seule rangée, sur toute la largeur ; l'onglet choisi prend sa place.
 # 0.17.0 (J9b, Phileas Instruments sur Android : tablette et téléphones, portrait et paysage) : mode tactile
 # (`tactile`, socle/android.gd : appareil mobile, ou place plus haute que large ; jamais une fenêtre de PC plus large
@@ -102,8 +103,6 @@ const TOUS: Array[String] = [CONDUITE, PILOTE, SONDEUR, GPS, GYRO, MAGNETIQUE, L
 const TOUT_EN_UN: Array[String] = [CONDUITE, SONDEUR, FEUX, SIGNAUX, VUE, PILOTE, MOUILLAGE, AMARRAGE]
 ## 0.17.0, mode tactile : hauteur (px logiques) sous laquelle la barre n'a qu'une rangée (téléphone en paysage).
 const HAUTEUR_DEUX_RANGEES := 600.0
-## Demande de commande non publiée : le bord du bouton clignote au plus ce temps (ms).
-const ATTENTE_COMMANDE_MS := 5000
 
 ## Fichier des réglages (thème, onglet) ; les essais en prennent un autre.
 static var fichier_reglages := "user://conning.cfg"
@@ -136,15 +135,14 @@ var instruments := {}
 ## 0.20.0 : appareils réels (nom → Control de appareil_<nom>.tscn) ; mosaïque (onglets côte à côte, sans barre).
 var appareils := {}
 var mosaique := false
-## 0.16.0 : vrai si la fenêtre peut prendre la commande du navire (FENETRES_CONDUITE, sauf la tout-en-un exclusive).
+## 0.16.0 : vrai si la fenêtre peut prendre la commande du navire (FENETRES_COMMANDE, sauf la tout-en-un exclusive).
 var peut_prendre_commande := false
-## 0.16.0 : vrai si cette fenêtre peut conduire mais n'est pas aux commandes (spectatrice).
+## 07/11/2026 : vrai si cette fenêtre peut prendre la commande mais ne tient pas tous les safrans (le pilote est inactif).
 var spectatrice := false
-var _commande_demandee_ms := -ATTENTE_COMMANDE_MS
 var _etat_navire: Protocole.EtatNavire = null
 
 ## 0.16.0, Callables posées par le poste et transmises aux onglets : interrupteur d'un afficheur
-## (instrument: String, marche: bool), transpondeur AIS (en_service: bool, statut: int), prise de commande ().
+## (instrument: String, marche: bool), transpondeur AIS (en_service: bool, statut: int), prise de commande des safrans ().
 var envoyer_afficheur := Callable():
 	set(valeur):
 		envoyer_afficheur = valeur
@@ -221,7 +219,6 @@ func _init() -> void:
 	barre.name = "Barre"
 	add_child(barre)
 	barre.onglet_choisi.connect(choisir)
-	barre.commande_demandee.connect(demander_commande)
 	_contenu = Control.new()
 	_contenu.name = "Contenu"
 	_contenu.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -248,14 +245,9 @@ func configurer(fenetre: String, en_tete: bool, pupitre: Pupitre, commandes: Com
 	compact = en_tete and incrustation != null
 	peut_prendre_commande = false
 	for role in Protocole.roles_fenetre(fenetre):
-		if role != Protocole.FENETRE_TOUT_EN_UN and (Protocole.FENETRES_CONDUITE.has(role)
-				or role == Protocole.FENETRE_VUE_CONNING):
+		if role != Protocole.FENETRE_TOUT_EN_UN and Protocole.FENETRES_COMMANDE.has(role):
 			peut_prendre_commande = true
-	barre.commande_visible = peut_prendre_commande
 	spectatrice = false
-	if commandes != null and onglets.has(CONDUITE):
-		# 0.15.1 : couplage des safrans gardé par fenêtre (conning, tout-en-un), couplés par défaut.
-		commandes.charger_couplage("couples_" + fenetre.replace(",", "_"))
 	barre.compacte = compact
 	barre.rangee = bande and not compact
 	for onglet in onglets:
@@ -363,25 +355,13 @@ func _transmettre_callables() -> void:
 				appareil.set(cle, get(cle))
 	if sondeur != null:
 		sondeur.envoyer_afficheur = envoyer_afficheur
+	if pilote != null:
+		pilote.prendre_commande = prendre_commande
 	for instrument: Control in instruments.values():
 		if "envoyer_afficheur" in instrument:
 			instrument.set("envoyer_afficheur", envoyer_afficheur)
 		if "envoyer_ais" in instrument:
 			instrument.set("envoyer_ais", envoyer_ais)
-
-
-## Bouton COMMANDE : demande la commande du navire pour cette fenêtre (rien si elle l'a déjà).
-func demander_commande() -> void:
-	if not peut_prendre_commande or (_etat_navire != null and _etat_navire.aux_commandes):
-		return
-	if prendre_commande.is_valid():
-		prendre_commande.call()
-		_commande_demandee_ms = Time.get_ticks_msec()
-
-
-## Vrai si cette fenêtre est aux commandes du navire (état publié).
-func aux_commandes() -> bool:
-	return _etat_navire != null and _etat_navire.aux_commandes
 
 
 ## Onglet choisi (indice dans `onglets`) ; gardé dans les réglages. Tout-en-un : l'onglet déjà ouvert se referme (−1).
@@ -512,8 +492,6 @@ func _disposer_mosaique(marge: Vector2) -> void:
 
 func _process(_delta: float) -> void:
 	barre.alarmes = etats_alarmes()
-	barre.aux_commandes = aux_commandes()
-	barre.commande_en_attente = Time.get_ticks_msec() - _commande_demandee_ms < ATTENTE_COMMANDE_MS
 	if not mosaique and not is_equal_approx(barre.size.y, barre.hauteur(size.x)):
 		_disposer()
 	if incrustation != null and incrustation.visible:
@@ -589,10 +567,8 @@ func afficher_etat(etat: Protocole.Etat, etat_navire: Protocole.EtatNavire) -> v
 	if etat != null:
 		alarmes.regler_pas(etat.exercice, etat.pas)        # 0.15.2 : avant les relevés des onglets
 	_etat_navire = etat_navire
-	# 0.16.0 : fenêtre qui peut conduire sans être aux commandes : commandes de la Conduite et du Pilote inactives.
+	# 07/11/2026 : fenêtre qui peut prendre la commande sans tenir tous les safrans : commandes du Pilote inactives.
 	spectatrice = peut_prendre_commande and etat_navire != null and not etat_navire.aux_commandes
-	if etat_navire != null and etat_navire.aux_commandes:
-		_commande_demandee_ms = -ATTENTE_COMMANDE_MS
 	for instrument: Control in instruments.values():
 		if instrument.has_method("afficher_etat"):
 			instrument.call("afficher_etat", etat_navire)
@@ -602,7 +578,6 @@ func afficher_etat(etat: Protocole.Etat, etat_navire: Protocole.EtatNavire) -> v
 		if appareil.has_method("afficher_etat"):
 			appareil.call("afficher_etat", etat_navire)
 	if conduite != null:
-		conduite.spectatrice = spectatrice
 		conduite.etat = etat_navire
 	if sondeur != null:
 		sondeur.afficher_etat(etat_navire, etat.heure if etat != null else 0.0)
@@ -610,6 +585,7 @@ func afficher_etat(etat: Protocole.Etat, etat_navire: Protocole.EtatNavire) -> v
 		feux.afficher_etat(etat_navire, etat.soleil_hauteur if etat != null else NAN)
 	if pilote != null:
 		pilote.spectatrice = spectatrice
+		pilote.prise_visible = peut_prendre_commande
 		pilote.afficher_etat(etat_navire)
 
 

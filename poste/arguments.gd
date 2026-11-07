@@ -68,8 +68,9 @@
 #   --acquitter-essai S    (0.15.2) essais, cabine : à S s d'horloge, appui sur le bouton ACQUITTER de l'onglet ouvert
 #                          (clic à son centre, comme à la souris) ; le journal du poste dit chaque marche et arrêt du
 #                          buzzer (« PHILEAS buzzer : … »)
-#   --commande-essai       (0.16.0) essais, fenêtre qui peut conduire : prise de commande demandée (comme par le bouton
-#                          COMMANDE) au premier état où elle n'est pas aux commandes
+#   --commande-essai[=BOUTONS]  (0.16.0) essais, fenêtre qui peut conduire : prise de commande au premier état ;
+#                          07/11/2026 : BOUTONS, séparés par des virgules (machines, safran_babord, synchro, safran_tribord,
+#                          propulseurs, barre), pressés dans cet ordre comme à la souris ; sans BOUTONS : tous les groupes
 #   --ecran N              (0.17.0, J9b) écran du PC où s'ouvre la fenêtre (0 : le premier, numérotation de Windows,
 #                          celle de DisplayServer), en plein écran sans bordure
 #   --panorama SPEC        (0.17.0) vue panoramique : écrans de vue de ce PC, « E:AZ:G:D:B:H » séparés par « ; » :
@@ -143,6 +144,7 @@ var sondeur_essai := ""                # 0.15.1 : « quille », « surface », �
 var exercice_essai := ""               # 0.15.2 : suite d'actions du poste instructeur ("" : aucune)
 var acquitter_essai := NAN             # 0.15.2 : s d'horloge de l'appui sur ACQUITTER ; NAN : aucun
 var commande_essai := false            # 0.16.0 : prise de commande demandée au départ (essais, captures)
+var commande_essai_boutons := PackedStringArray()   # 07/11/2026 : boutons pressés, dans l'ordre ; vide : tous les groupes
 ## 0.17.0 (J9b) : écran du PC (−1 : celui du système) ; écrans de vue panoramique de ce PC et de toute la cabine
 ## ({ecran, azimut (rad), gauche, droite, bas, haut}) ; vue liée ; écran de cabine piloté par le serveur.
 var ecran := -1
@@ -185,6 +187,7 @@ func lire(arguments: PackedStringArray) -> void:
 				fenetre = true
 			"--commande-essai":
 				commande_essai = true
+				commande_essai_boutons = valeur.split(",", false)
 			"--vue-liee":
 				vue_liee = true
 			"--configuration":

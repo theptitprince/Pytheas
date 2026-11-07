@@ -224,6 +224,14 @@ const ETAT_ACQUITTEMENTS := "etat_acquittements"
 ## 0.16.0 (J9a) : prise de commande, interrupteur d'un afficheur, transpondeur AIS (cabine) ; heure d'éclairage
 ## (instructeur) ; flux UDP « monde » (vues) et « instruments » (fenêtres d'instruments et de commande).
 const COMMANDE := "commande"
+## Commande par groupe d'organes (ETDEL, 07/11/2026) : état du poste aux commandes d'un navire (serveur) ; groupes
+## d'organes ; message commande : tous les safrans.
+const ETAT_COMMANDE := "etat_commande"
+const GROUPE_MACHINES := "machines"
+const GROUPE_BARRE := "barre"
+const GROUPE_PROPULSEURS := "propulseurs"
+const PREFIXE_GROUPE_SAFRAN := "safran_"
+const GROUPE_SAFRANS := "safrans"
 const AFFICHEUR := "afficheur"
 const AIS := "ais"
 const ECLAIRAGE := "eclairage"
@@ -286,7 +294,7 @@ const TYPES_CLIENT_TCP: Array[String] = [BONJOUR, ORDRES, SIMULATION, ENVIRONNEM
 		EXERCICE, LIBERER, SCENARIO, ARRET_SERVEUR, FEUX, SIGNAL, VUE, MARQUES, PILOTE, DEPLACER, ACQUITTER,
 		COMMANDE, AFFICHEUR, AIS, ECLAIRAGE, ECRAN, CONFIGURATEUR, PNJ, ROUTE, FICHIER, ZONES]
 const TYPES_SERVEUR_TCP: Array[String] = [BIENVENUE, REFUS, ZONE, NAVIRES, SALLE, ACCUSE, ERREUR, FIN, SON, VUE,
-		ETAT_PILOTE, ETAT_ACQUITTEMENTS, AFFECTATION, CABINES, FICHIER_MORCEAU, CHAMPS, MAREES]
+		ETAT_PILOTE, ETAT_ACQUITTEMENTS, ETAT_COMMANDE, AFFECTATION, CABINES, FICHIER_MORCEAU, CHAMPS, MAREES]
 const TYPES_UDP: Array[String] = [ABONNEMENT, ETAT, MONDE, INSTRUMENTS_FLUX]
 
 ## Balisage AISM, région A (§ 7).
@@ -917,7 +925,7 @@ class EtatNavire:
 	var ais_personnes := 0
 	var cibles_ais := {}
 	var ais_propre := {}
-	var commande := ""
+	## Posé par le client : cette fenêtre tient tous les safrans du navire (le pilote automatique les demande).
 	var aux_commandes := false
 	## 0.18.0 (J10, vérité : poste instructeur et tout-en-un) : route d'un PNJ, {"point": int (indice du point visé),
 	## "phase": String (PHASES_ROUTE)} ; {} : navire sans route.
@@ -1465,6 +1473,19 @@ class Lecteur:
 		return texte_lu
 
 	## 0.15.2 : alarmes acquittées (code → entier), au plus ACQUITTEMENTS_MAX ; nombres sous forme canonique.
+	## Commande par groupe (07/11/2026) : groupes d'un navire, groupe → fenêtre qui le tient ("" : vacant).
+	func groupes_commande(source: Dictionary, cle: String, chemin := "") -> Dictionary:
+		var o := objet(source, cle, chemin)
+		var resultat := {}
+		if not valide():
+			return resultat
+		for groupe: Variant in o:
+			if str(groupe).is_empty():
+				echouer(chemin + cle, "groupe vide")
+				return {}
+			resultat[str(groupe)] = texte(o, str(groupe), chemin + cle + ".")
+		return resultat
+
 	func acquittements(source: Dictionary, cle: String, chemin := "") -> Dictionary:
 		var o := objet(source, cle, chemin)
 		var resultat := {}
@@ -1636,9 +1657,12 @@ static func cabine(id: int, navire: String, fenetre := "") -> Dictionary:
 	return message
 
 
-## 0.16.0 : prise de commande du navire par cette fenêtre.
-static func commande(id: int, navire: String) -> Dictionary:
-	return {"type": COMMANDE, "id": id, "navire": navire}
+## 0.16.0 : prise de commande du navire par cette fenêtre ; 07/11/2026 : `groupe`, ce qu'elle prend (GROUPE_*, safran_<nom>) ;
+## "" : tout ce qu'elle peut tenir.
+static func commande(id: int, navire: String, groupe := "") -> Dictionary:
+	if groupe.is_empty():
+		return {"type": COMMANDE, "id": id, "navire": navire}
+	return {"type": COMMANDE, "id": id, "navire": navire, "groupe": groupe}
 
 
 ## 0.16.0 : interrupteur de l'afficheur d'un instrument (INSTRUMENTS).
@@ -1900,7 +1924,10 @@ static func forme_canonique(m: Dictionary, l: Lecteur) -> Dictionary:
 			resultat = _canonique_instruments(m, l)
 		COMMANDE:
 			resultat = {"type": COMMANDE, "id": l.entier_ou_null_facultatif(m, "id"),
-					"navire": _texte_non_vide(m, "navire", l)}
+					"navire": _texte_non_vide(m, "navire", l), "groupe": l.texte_facultatif(m, "groupe", "")}
+		ETAT_COMMANDE:
+			resultat = {"type": ETAT_COMMANDE, "navire": _texte_non_vide(m, "navire", l),
+					"groupes": l.groupes_commande(m, "groupes")}
 		FICHIER:
 			resultat = {"type": FICHIER, "id": l.entier_ou_null_facultatif(m, "id"),
 					"chemin": _texte_non_vide(m, "chemin", l)}
@@ -2598,6 +2625,7 @@ static func _canonique_salle(m: Dictionary, l: Lecteur) -> Dictionary:
 				f[cle] = l.texte_facultatif(o, cle, "", ch)
 			f["numero"] = float(l.entier(o, "numero", ch)) if o.has("numero") else 1.0
 			f["commande"] = l.booleen(o, "commande", ch) if o.has("commande") else false
+			f["groupes"] = l.textes(o, "groupes", ch) if o.has("groupes") else []
 			return f)
 	# 0.18.0 : routes en vigueur (objet nom du navire → route, défaut {}).
 	var routes := {}
@@ -3478,7 +3506,6 @@ static func _canonique_instruments(m: Dictionary, l: Lecteur) -> Dictionary:
 				"personnes": float(l.entier(a, "personnes", cha)) if a.has("personnes") else 0.0}
 		if l.valide() and float(nv["ais"]["tirant"]) < 0.0:
 			l.echouer(cha + "tirant", "nombre positif ou nul attendu")
-	nv["commande"] = l.texte_facultatif(o, "commande", "", ch)
 	if not l.valide():
 		return {}
 	c["navire"] = nv
@@ -3920,7 +3947,6 @@ static func lire_instruments(m: Dictionary, l: Lecteur) -> Etat:
 	en.ais_tirant = float(o["ais"].get("tirant", 0.0))
 	en.ais_eta = str(o["ais"].get("eta", ""))
 	en.ais_personnes = int(o["ais"].get("personnes", 0.0))
-	en.commande = o["commande"]
 	if not l.valide():
 		return etat
 	etat.navires.append(en)
@@ -4036,6 +4062,17 @@ static func lire_etat_acquittements(m: Dictionary, l: Lecteur) -> Dictionary:
 	for code: String in c["acquittements"]:
 		acquittements[code] = int(c["acquittements"][code])
 	return {"navire": c["navire"], "acquittements": acquittements}
+
+
+## Commande par groupe (07/11/2026) : etat_commande → {"navire": nom, "groupes": {groupe : fenêtre}} ;
+## défaut consigné dans le lecteur ({} alors).
+static func lire_etat_commande(m: Dictionary, l: Lecteur) -> Dictionary:
+	var c := forme_canonique(m, l)
+	if not l.valide() or c.get("type") != ETAT_COMMANDE:
+		if l.valide():
+			l.echouer("type", "etat_commande attendu")
+		return {}
+	return {"navire": c["navire"], "groupes": c["groupes"]}
 
 
 ## J7 : son → Son ; défaut consigné dans le lecteur.
