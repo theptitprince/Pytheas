@@ -10,6 +10,9 @@
 # nommée de tous les plans (nom ajouté au nom des images). Plans « livrees_* » (0.18.0) : chaque livrée du modèle
 # (« defaut » puis les livrées nommées) de trois quarts avant, de jour, dans livrees_<modele>_<livree>.png, puis la
 # planche de toutes les livrées du modèle côte à côte, livrees_<modele>_planche.png (`--prefixe livrees_`).
+# `--vues` (0.26.0) : vues de la fiche de manœuvre de tous les navires qui en ont une, ou de `--navire` : profil et dessus en
+# projection orthogonale, fond transparent, dans navires/<nom>/ (vue_profil.png, vue_dessus.png, vues.json) ; à relancer quand
+# le modèle d'un navire change.
 # Les descriptions des navires sont celles que le serveur publierait (message navires des scénarios d'essai :
 # passerelle, feux) et l'apparence vient de la section [apparence] de leur navire.toml, lues par l'interpréteur Python du projet
 # (.venv) : la vitrine montre les navires tels que la vue 3D les recevra.
@@ -17,6 +20,7 @@ extends Node3D
 
 const Protocole := preload("res://reseau/protocole.gd")
 const Timonerie := preload("res://poste/vue3d/timonerie.gd")
+const ModeleTiers := preload("res://navires3d/modele_tiers.gd")
 
 const SCENARIOS: Array[String] = ["essai_libre", "essai_eflexer_libre", "essai_ferry_libre", "essai_peche_libre"]
 ## 0.18.0 : feux d'un navire en pêche, faisant route (règle 26 : feux de pêche, de côté et de poupe ; feu de mât
@@ -38,6 +42,11 @@ for scenario in %s:
         navires.append(n)
 print('NAVIRES_JSON:' + json.dumps({'type': 'navires', 'navires': navires}))
 """
+## 0.26.0 : tous les navires qui ont une fiche de manœuvre (`--vues`).
+const SCRIPT_VUES := "from pytheas.banc_essais.fiches import imprimer_navires_vues; imprimer_navires_vues()"
+const VUE_LARGEUR_MAX := 3000.0      # pixels
+const VUE_HAUTEUR_MAX := 1400.0
+const VUE_MARGE := 1.0               # m autour du navire
 const SHADER_MER := """
 shader_type spatial;
 render_mode cull_disabled;
@@ -69,6 +78,7 @@ var _filtre_plan := ""
 var _prefixe := ""
 var _rendu := Navire3D.RENDU_STANDARD
 var _livree := ""
+var _vues := false
 var _camera: Camera3D
 var _soleil: DirectionalLight3D
 var _environnement: Environment
@@ -84,6 +94,9 @@ func _ready() -> void:
 	_construire_scene()
 	if not _charger_navires():
 		get_tree().quit(1)
+		return
+	if _vues:
+		_capturer_vues.call_deferred()
 		return
 	_preparer_plans()
 	if _sortie.is_empty():
@@ -109,6 +122,8 @@ func _lire_arguments() -> void:
 				_rendu = Navire3D.niveau_rendu(suivant)
 			"--livree":
 				_livree = suivant
+			"--vues":
+				_vues = true
 
 
 func _construire_scene() -> void:
@@ -162,7 +177,9 @@ func _charger_navires() -> bool:
 	var noms := PackedStringArray()
 	for scenario in SCENARIOS:
 		noms.append("'%s'" % scenario)
-	var code := OS.execute(python, ["-c", SCRIPT_PYTHON % ("[" + ", ".join(noms) + "]")], sortie, true)
+	OS.set_environment("PYTHONPATH", racine)     # le code de ce dépôt ou de ce chantier, pas celui installé dans .venv
+	var script := SCRIPT_VUES if _vues else SCRIPT_PYTHON % ("[" + ", ".join(noms) + "]")
+	var code := OS.execute(python, ["-c", script], sortie, true)
 	var texte := "\n".join(sortie)
 	var debut := texte.find("NAVIRES_JSON:")
 	if code != 0 or debut < 0:
@@ -433,8 +450,8 @@ func _montrer(i: int) -> void:
 
 
 ## Éclairage d'une heure : soleil, ciel, ambiance ; rend la hauteur du soleil (rad).
-func _eclairer(heure: String, azimut_vue: float) -> float:
-	var hauteur := 32.0
+func _eclairer(heure: String, azimut_vue: float, hauteur_jour := 32.0) -> float:
+	var hauteur := hauteur_jour
 	match heure:
 		"nuit":
 			hauteur = -20.0
@@ -496,6 +513,90 @@ func _capturer_tout() -> void:
 				print("vitrine : " + chemin_planche)
 				planche.clear()
 	get_tree().quit()
+
+
+## 0.26.0 : vues de la fiche de manœuvre de chaque navire (pytheas/banc_essais/fiches_pdf.py) : profil vu de tribord, l'avant à
+## droite ; dessus, l'avant à droite et bâbord en haut ; projection orthogonale, sans mer ni ombres. vues.json donne le cadre
+## de chaque image en mètres : x depuis le milieu de Lpp, et h : hauteur au-dessus de la flottaison, ou distance vers bâbord.
+func _capturer_vues() -> void:
+	_mer.visible = false
+	_soleil.shadow_enabled = false
+	var vue := SubViewport.new()
+	vue.transparent_bg = true
+	vue.msaa_3d = Viewport.MSAA_8X
+	vue.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(vue)
+	var camera := Camera3D.new()
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.keep_aspect = Camera3D.KEEP_HEIGHT
+	vue.add_child(camera)
+	var navires := ProjectSettings.globalize_path("res://").path_join("../navires").simplify_path()
+	for d in _navires:
+		var modele := ModeleTiers.construire_navire(d, _rendu, _apparences.get(d.nom, {}), {})
+		add_child(modele)
+		Navire3D.regler_feux(modele, 0)
+		Navire3D.regler_marques(modele, "")
+		var boite := _boite_visible(modele)
+		var x := [-boite.end.z - VUE_MARGE, -boite.position.z + VUE_MARGE]
+		var fin_haut := boite.end.y + VUE_MARGE
+		var debut_haut := boite.position.y - VUE_MARGE
+		var babord := [-boite.end.x - VUE_MARGE, -boite.position.x + VUE_MARGE]
+		var dossier := navires.path_join(d.nom)
+		var cadres := {"format": 1}
+		# Profil : caméra sur tribord, regard vers bâbord.
+		var hauteur_soleil := _eclairer("jour", 90.0)
+		var depuis := Vector3(boite.end.x + 100.0, 0.5 * (debut_haut + fin_haut), -0.5 * (x[0] + x[1]))
+		cadres["profil"] = await _capturer_vue(vue, camera, modele, depuis, Vector3.LEFT, Vector3.UP, x, [debut_haut, fin_haut],
+				boite.size.x + 200.0, hauteur_soleil, dossier.path_join("vue_profil.png"))
+		# Dessus : caméra au zénith, bâbord en haut de l'image.
+		hauteur_soleil = _eclairer("jour", 90.0, 62.0)
+		depuis = Vector3(-0.5 * (babord[0] + babord[1]), boite.end.y + 100.0, -0.5 * (x[0] + x[1]))
+		cadres["dessus"] = await _capturer_vue(vue, camera, modele, depuis, Vector3.DOWN, Vector3.LEFT, x, babord,
+				boite.size.y + 200.0, hauteur_soleil, dossier.path_join("vue_dessus.png"))
+		var fichier := FileAccess.open(dossier.path_join("vues.json"), FileAccess.WRITE)
+		fichier.store_string(JSON.stringify(cadres, " ") + "\n")
+		fichier.close()
+		print("vitrine : vues de %s (%d triangles)" % [d.nom, modele.get("triangles")])
+		modele.queue_free()
+		await get_tree().process_frame
+	ModeleTiers.oublier()
+	get_tree().quit()
+
+
+## Image d'une vue et son cadre : `x` et `h` (m, débuts et fins) tiennent l'image, sans en changer l'échelle.
+func _capturer_vue(vue: SubViewport, camera: Camera3D, modele: Node3D, depuis: Vector3, regard: Vector3, haut: Vector3,
+		x: Array, h: Array, profondeur: float, hauteur_soleil: float, chemin: String) -> Dictionary:
+	var large := float(x[1]) - float(x[0])
+	var haute := float(h[1]) - float(h[0])
+	var echelle := minf(VUE_LARGEUR_MAX / large, VUE_HAUTEUR_MAX / haute)
+	vue.size = Vector2i(ceili(large * echelle), ceili(haute * echelle))
+	var fin_x := float(x[0]) + vue.size.x / echelle
+	var fin_h := float(h[0]) + vue.size.y / echelle
+	camera.size = vue.size.y / echelle
+	camera.near = 1.0
+	camera.far = profondeur
+	camera.position = depuis + 0.5 * (vue.size.y / echelle - haute) * haut
+	camera.position += 0.5 * (vue.size.x / echelle - large) * regard.cross(haut)
+	camera.look_at(camera.position + regard, haut)
+	Navire3D.animer(modele, camera.global_position, hauteur_soleil)
+	for _k in 8:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	vue.get_texture().get_image().save_png(chemin)
+	return {"image": chemin.get_file(), "x": [float(x[0]), fin_x], "h": [float(h[0]), fin_h]}
+
+
+## Boîte (repère de la scène) de ce qui se dessine du modèle.
+func _boite_visible(modele: Node3D) -> AABB:
+	var boite := AABB()
+	var premiere := true
+	for instance in ModeleTiers._instances(modele):
+		if instance.mesh == null or not instance.is_visible_in_tree():
+			continue
+		var morceau := instance.global_transform * instance.mesh.get_aabb()
+		boite = morceau if premiere else boite.merge(morceau)
+		premiere = false
+	return boite
 
 
 ## Planche : images réunies sur deux colonnes, chacune à moitié de sa taille, dans l'ordre des livrées (la livrée par
