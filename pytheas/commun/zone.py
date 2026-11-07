@@ -68,10 +68,11 @@ ROLE_AFFICHAGE = "affichage"           # carte/zone_affichage.json : message « 
 ROLE_CARTE_S57 = "carte_s57"           # carte/rendu_s57/<cellule>.json : carte S-57 du poste instructeur
 ROLE_DECOR3D = "decor3d"               # J11c : decor3d/index.json : décor 3D en tuiles
 ROLE_CARTE_TUILES = "carte_tuiles"     # J11c : carte/tuiles/index.json : carte des cabines en tuiles
-ROLES_PUBLIES = (ROLE_AFFICHAGE, ROLE_CARTE_S57, ROLE_DECOR3D, ROLE_CARTE_TUILES)
+ROLE_OBJETS3D = "objets3d"             # 0.25.0 : objets3d/index.json : constructions posées sur le terrain
+ROLES_PUBLIES = (ROLE_AFFICHAGE, ROLE_CARTE_S57, ROLE_DECOR3D, ROLE_CARTE_TUILES, ROLE_OBJETS3D)
 # J11c : fichiers du paquet qui se demandent sans être publiés (tuiles listées par les index) : chemins sous ces
-# dossiers listés dans [[fichiers]] de l'empreinte (taille, SHA-256).
-PREFIXES_SECONDAIRES = ("decor3d/", "carte/tuiles/")
+# dossiers listés dans [[fichiers]] de l'empreinte (taille, SHA-256). 0.25.0 : modèles des constructions.
+PREFIXES_SECONDAIRES = ("decor3d/", "carte/tuiles/", "objets3d/")
 
 
 @dataclass(frozen=True, eq=False)

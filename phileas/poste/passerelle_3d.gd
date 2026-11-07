@@ -90,6 +90,7 @@ const Rendu := preload("res://socle/rendu.gd")
 const Geometrie := preload("res://poste/vue3d/geometrie.gd")
 const DecorZone := preload("res://poste/vue3d/decor_zone.gd")
 const DecorTuiles := preload("res://poste/vue3d/decor_tuiles.gd")
+const DecorObjets := preload("res://poste/vue3d/decor_objets.gd")
 const Sillages := preload("res://poste/vue3d/sillages.gd")
 const Timonerie := preload("res://poste/vue3d/timonerie.gd")
 const Jumelles := preload("res://poste/vue3d/jumelles.gd")
@@ -183,6 +184,8 @@ var _sillages: Sillages
 var _decor_zone: DecorZone
 var _decor3d: Node3D                   # 0.21.0 : décor en tuiles (vue3d/decor_tuiles.gd), hors du décor simple
 var _decor_tuiles: DecorTuiles = null
+var _decor_objets: DecorObjets = null  # 0.25.0 : constructions posées sur le terrain (vue3d/decor_objets.gd)
+var _clair_de_lune_decor := 0.0        # 0.25.0 : dernier clair de lune donné au décor
 var _zone: Protocole.Zone = null
 var _demandeur_paquet := Callable()
 var _interieur: Timonerie
@@ -397,9 +400,14 @@ func afficher_zone(zone: Protocole.Zone) -> void:
 		_zone = null
 		if _decor_tuiles != null:
 			_decor_tuiles.vider()
+		if _decor_objets != null:
+			_decor_objets.vider()
 		return
-	if _zone != null and _zone.nom != zone.nom and _decor_tuiles != null:
-		_decor_tuiles.vider()                      # 0.21.0 : autre zone, autre décor en tuiles
+	if _zone != null and _zone.nom != zone.nom:
+		if _decor_tuiles != null:
+			_decor_tuiles.vider()                  # 0.21.0 : autre zone, autre décor en tuiles
+		if _decor_objets != null:
+			_decor_objets.vider()
 	_zone = zone
 	_centre_lat = zone.centre_lat
 	_centre_lon = zone.centre_lon
@@ -471,23 +479,34 @@ func brancher_decor3d(client: Object) -> void:
 	if "index_decor3d" in client and typeof(client.index_decor3d) == TYPE_DICTIONARY \
 			and not (client.index_decor3d as Dictionary).is_empty():
 		recevoir_index_paquet("decor3d", client.index_decor3d)
+	if "index_objets3d" in client and typeof(client.index_objets3d) == TYPE_DICTIONARY \
+			and not (client.index_objets3d as Dictionary).is_empty():
+		recevoir_index_paquet("objets3d", client.index_objets3d)
 
 
-## Index du paquet reçu (rôle « decor3d » : decor3d/index.json) : décor en tuiles (re)chargé, décor simple reconstruit.
+## Index du paquet reçu : rôle « decor3d » (decor3d/index.json) : décor en tuiles (re)chargé, décor simple reconstruit ;
+## rôle « objets3d » (objets3d/index.json, 0.25.0) : constructions posées sur le terrain.
 func recevoir_index_paquet(role: String, donnees: Dictionary) -> void:
-	if role != "decor3d":
-		return
-	_charger_index_decor(donnees, "")
+	if role == "decor3d":
+		_charger_index_decor(donnees, "")
+	elif role == "objets3d":
+		_charger_index_objets(donnees, "")
 
 
 ## Fichier du paquet reçu ou lu sur ce PC (chemin du paquet, chemin local intact).
 func recevoir_fichier_paquet(chemin: String, local: String) -> void:
 	if _decor_tuiles != null and chemin.begins_with("decor3d/"):
 		_decor_tuiles.recevoir_fichier(chemin, local)
+	elif _decor_objets != null and chemin.begins_with("objets3d/"):
+		_decor_objets.recevoir_fichier(chemin, local)
 
 
-## Décor en tuiles lu dans un dossier de paquet de ce PC (essais, captures, mesures) ; faux si l'index manque.
+## Décor en tuiles lu dans un dossier de paquet de ce PC (essais, captures, mesures), avec ses constructions s'il en a ; faux si
+## l'index du décor manque.
 func charger_decor3d_local(dossier_paquet: String) -> bool:
+	var objets: Variant = JSON.parse_string(FileAccess.get_file_as_string(dossier_paquet.path_join("objets3d/index.json")))
+	if typeof(objets) == TYPE_DICTIONARY:
+		_charger_index_objets(objets, dossier_paquet)
 	var texte := FileAccess.get_file_as_string(dossier_paquet.path_join("decor3d/index.json"))
 	var donnees: Variant = JSON.parse_string(texte)
 	if typeof(donnees) != TYPE_DICTIONARY:
@@ -495,10 +514,27 @@ func charger_decor3d_local(dossier_paquet: String) -> bool:
 	return _charger_index_decor(donnees, dossier_paquet)
 
 
+func _charger_index_objets(donnees: Dictionary, dossier: String) -> bool:
+	if _decor_objets == null:
+		_decor_objets = DecorObjets.new(_decor3d)
+	_decor_objets.demandeur = _demandeur_paquet
+	if _zone != null:
+		_decor_objets.maree = maree_affichee()
+	_decor_objets.nuit = maxf(_nuit, 0.0)
+	_decor_objets.clair_de_lune = _clair_de_lune_decor
+	return _decor_objets.charger_index(donnees, dossier)
+
+
+## Constructions posées (essais) : null tant qu'aucun index n'est chargé.
+func decor_objets() -> DecorObjets:
+	return _decor_objets
+
+
 func _charger_index_decor(donnees: Dictionary, dossier: String) -> bool:
 	if _decor_tuiles == null:
 		_decor_tuiles = DecorTuiles.new(_decor3d)
 	_decor_tuiles.demandeur = _demandeur_paquet
+	_decor_tuiles.clair_de_lune = _clair_de_lune_decor
 	if _zone != null:
 		_decor_tuiles.maree = maree_affichee()
 	if not _decor_tuiles.charger_index(donnees, dossier):
@@ -1230,6 +1266,8 @@ func _process(delta: float) -> void:
 	_avancer_maree(delta)
 	if _decor_tuiles != null:
 		_decor_tuiles.mettre_a_jour(_n, _e, horloge.call())
+	if _decor_objets != null:
+		_decor_objets.mettre_a_jour(_n, _e, horloge.call())
 	_navire.basis = Repere.basis_godot(_cap_grille, 0.0, _gite)
 	var decalage := Vector2(fposmod(_e, 1000.0), fposmod(-_n, 1000.0))
 	# Sillages : trace du navire joué (pose interpolée) et des autres (états publiés), rubans reconstruits.
@@ -1301,6 +1339,8 @@ func _animer_lampes() -> void:
 			_decor_tuiles.nuit = nuit
 			for m in _decor_tuiles.materiaux_fenetres:
 				m.set_shader_parameter("nuit", nuit)
+		if _decor_objets != null:
+			_decor_objets.regler_nuit(nuit)
 		ModeleTiers.regler_nuit(nuit)
 		if _interieur != null:
 			_interieur.regler_nuit(nuit)
@@ -1618,6 +1658,8 @@ func _appliquer_maree(forcer := false) -> void:
 	_decor.position.y = -hauteur
 	if _decor_tuiles != null:
 		_decor_tuiles.regler_maree(hauteur)
+	if _decor_objets != null:
+		_decor_objets.regler_maree(hauteur)
 	for m in _materiaux_vagues:
 		m.set_shader_parameter("maree_fonds", hauteur)
 
@@ -1646,8 +1688,21 @@ func _appliquer_eclairage() -> void:
 	_calculer_lune()
 	var direction_lune := Ciel.direction_soleil(_lune.x, _lune.y - _convergence)
 	var clair_de_lune := Ciel.lumiere_lune(_lune.x, _fraction_lune) * (1.0 - 0.9 * voile)
+	# 0.25.0 : scènes et constructions n'ont pas la lumière du moteur : la lune leur est donnée à part.
+	if absf(clair_de_lune - _clair_de_lune_decor) > 0.005:
+		_clair_de_lune_decor = clair_de_lune
+		if _decor_tuiles != null:
+			_decor_tuiles.regler_lune(clair_de_lune)
+		if _decor_objets != null:
+			_decor_objets.regler_lune(clair_de_lune)
 	var energie_soleil := float(lumiere["soleil"])
 	var nuit := clampf(-rad_to_deg(_soleil_hauteur) / 12.0, 0.0, 1.0)
+	# 0.25.0 : ciel, horizon et mer s'éclaircissent au clair de lune (ESTIME, à juger à l'écran) ; une nuit sans lune reste noire.
+	var lune_nuit := clair_de_lune * nuit
+	lumiere["zenith"] = (lumiere["zenith"] as Color) + Color(0.012, 0.02, 0.05) * lune_nuit
+	lumiere["horizon"] = (lumiere["horizon"] as Color) + Color(0.05, 0.065, 0.1) * lune_nuit
+	lumiere["lueur"] = (lumiere["lueur"] as Color) + Color(0.05, 0.065, 0.1) * lune_nuit
+	lumiere["mer"] = (lumiere["mer"] as Color) + Color(0.01, 0.018, 0.03) * lune_nuit
 	if energie_soleil > 0.001:
 		_soleil.light_energy = energie_soleil
 		_soleil.light_color = lumiere["couleur_soleil"]

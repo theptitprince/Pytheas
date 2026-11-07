@@ -19,7 +19,9 @@ Construit le paquet de la zone (`zones/<zone>/paquet/`, hors git, § 7.1) une fo
    zone (`carte/rendu_s57/<cellule>.json`, `pytheas.outils.rendu_s57`) ; carte complète des postes et décor 3D
    (`carte/zone_affichage.json` : message « zone » complet, grille au pas d'affichage, triangles des terres à trous) ;
    fragment de configuration d'OpenCPN de la cabine 1 (`pytheas.outils.opencpn`) ;
-4. empreinte (`empreinte.toml`) : version, date, sources, clés d'entrée de chaque partie, taille et SHA-256 de chaque
+4. partie objets (`objets3d/`, 0.25.0) : constructions posées sur le terrain d'après `zones/<zone>/objets.toml` et la
+   bibliothèque 3D (`pytheas.outils.objets_zone`), rapide, sans refaire les tuiles du décor ;
+5. empreinte (`empreinte.toml`) : version, date, sources, clés d'entrée de chaque partie, taille et SHA-256 de chaque
    fichier, fichiers publiés aux postes (message « zone », champ paquet) et empreinte globale.
 
 Reconstruction partielle : une partie n'est refaite que si sa clé d'entrée (sources, sections de zone.toml, version de
@@ -52,15 +54,15 @@ from pytheas.commun.bathymetrie import BathymetrieGrille
 from pytheas.commun.bibliotheque import FICHIER_OUVRAGES_SCENE, chemin_zone, dossier_paquet, lire_zone
 from pytheas.commun.chemins import DOSSIER_CARTES, DOSSIER_TELECHARGEMENTS
 from pytheas.commun.geo import PlanCalcul
-from pytheas.commun.zone import ROLE_AFFICHAGE, ROLE_CARTE_S57, charger_zone
-from pytheas.outils import carte_s57, fonds_zone, ports_shom, rendu_s57, vectoriel_shom
+from pytheas.commun.zone import ROLE_AFFICHAGE, ROLE_CARTE_S57, ROLE_OBJETS3D, charger_zone
+from pytheas.outils import carte_s57, fonds_zone, objets_zone, ports_shom, rendu_s57, vectoriel_shom
 from pytheas.outils.lecteur_s57 import chercher_cellules
 from pytheas.outils.mnt import grille_plan, lire_fenetre
 from pytheas.outils.osm_extrait import ConstructeurOSM, dans_anneau, lire_overpass
 from pytheas.outils.triangulation import trianguler
 
 VERSION_ATELIER = 1
-PARTIES = ("physique", "carte", "decor", "maree")
+PARTIES = ("physique", "carte", "decor", "maree", "objets")
 ROLE_DECOR3D = "decor3d"         # J11c : decor3d/index.json (décor 3D en tuiles, pytheas.outils.decor3d_zone)
 FICHIER_ELEMENTS = "physique/elements.json"
 FICHIER_BATHYMETRIE = "physique/bathymetrie.npz"
@@ -574,9 +576,11 @@ def construire(nom_ou_chemin: str | Path, parties: list[str] | None = None, date
     entrees_carte.append(json.dumps(brut.get("carte", {}), sort_keys=True, ensure_ascii=False))
     cle_carte = _cle(VERSION_ATELIER, pytheas.__version__, entrees_carte, enc_externes)
     publies_precedents = precedente.get("publies", [])
-    publies = [p for p in publies_precedents if p.get("role") != ROLE_DECOR3D]
+    publies = [p for p in publies_precedents if p.get("role") not in (ROLE_DECOR3D, ROLE_OBJETS3D)]
     publies_decor = [{k: v for k, v in p.items() if k not in ("taille", "sha256")}
                      for p in publies_precedents if p.get("role") == ROLE_DECOR3D]
+    publies_objets = [{k: v for k, v in p.items() if k not in ("taille", "sha256")}
+                      for p in publies_precedents if p.get("role") == ROLE_OBJETS3D]
     fichiers_carte = [p["chemin"] for p in publies]
     if forcer or (parties is not None and "carte" in parties) or (
             parties is None and (anciennes.get("carte") != cle_carte or not fichiers_carte
@@ -643,7 +647,24 @@ def construire(nom_ou_chemin: str | Path, parties: list[str] | None = None, date
         else:
             journal(f"Zone {nom} : partie marée à jour")
         cles["maree"] = cle_maree
-    publies = publies + publies_decor
+    # 0.25.0 : constructions posées sur le terrain : partie à part du décor, refaite seule quand la liste ou un modèle change.
+    entrees_objets = objets_zone.signature(chemin)
+    if entrees_objets or publies_objets:
+        cle_objets = _cle(VERSION_ATELIER, pytheas.__version__, {k: brut.get(k) for k in ("centre", "verticale")}, entrees_objets)
+        if forcer or (parties is not None and "objets" in parties) or (
+                parties is None and (anciennes.get("objets") != cle_objets or not all((paquet / p["chemin"]).is_file() for p in publies_objets))):
+            journal(f"Zone {nom} : partie objets")
+            try:
+                publies_objets = objets_zone.construire(brut, chemin, paquet, journal=journal)
+            except objets_zone.ErreurObjets as panne:
+                raise ErreurAtelier(str(panne)) from panne
+            resultat.parties_construites.append("objets")
+        else:
+            journal(f"Zone {nom} : partie objets " + ("à jour" if anciennes.get("objets") == cle_objets else
+                                                       "à refaire (non demandée : --parties objets)"))
+        cles["objets"] = cle_objets if ("objets" in resultat.parties_construites
+                                        or anciennes.get("objets") == cle_objets) else anciennes.get("objets", "")
+    publies = publies + publies_decor + publies_objets
     globale = ecrire_empreinte(paquet, nom, cles, sources, publies, datetime.datetime.now().isoformat(timespec="seconds"))
     journal(f"Empreinte du paquet : {globale}")
     resultat.fichiers = {p["chemin"]: p for p in publies}
