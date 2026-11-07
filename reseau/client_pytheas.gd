@@ -172,6 +172,8 @@ var decor3d_voulu := false
 var carte_tuiles_voulues := false
 var index_paquet := {}
 var index_decor3d := {}
+## 0.25.0 : index des constructions posées sur le terrain (rôle objets3d, au poste qui a une vue 3D : decor3d_voulu).
+var index_objets3d := {}
 ## Fichiers secondaires demandés au serveur : chemin → FichierPaquet (taille et SHA-256 attendus).
 var _secondaires_attendus := {}
 var _empreinte_secondaires := ""
@@ -1039,10 +1041,11 @@ func _preparer_paquet(z: Protocole.Zone) -> void:
 		_secondaires_attendus.clear()
 		index_paquet.clear()
 		index_decor3d = {}
+		index_objets3d = {}
 	for fichier in z.paquet.fichiers:
 		var voulu := fichier.role == Protocole.ROLE_FICHIER_AFFICHAGE \
 				or (fichier.role == Protocole.ROLE_FICHIER_CARTE_S57 and cartes_s57_voulues) \
-				or (fichier.role == Protocole.ROLE_FICHIER_DECOR3D and decor3d_voulu) \
+				or ((fichier.role == Protocole.ROLE_FICHIER_DECOR3D or fichier.role == Protocole.ROLE_FICHIER_OBJETS3D) and decor3d_voulu) \
 				or (fichier.role == Protocole.ROLE_FICHIER_CARTE_TUILES and carte_tuiles_voulues)
 		if not voulu or paquet_zone.deja_livre(z.paquet, fichier):
 			continue
@@ -1142,7 +1145,7 @@ func _livrer_fichier(nom_zone: String, empreinte: String, fichier: Protocole.Fic
 		paquet_zone.noter_livre(zone.paquet, fichier)
 		_journal("carte S-57 %s lue" % fichier.chemin)
 		carte_s57_recue.emit(fichier, donnees as Dictionary)
-	elif fichier.role == Protocole.ROLE_FICHIER_DECOR3D or fichier.role == Protocole.ROLE_FICHIER_CARTE_TUILES:
+	elif fichier.role in [Protocole.ROLE_FICHIER_DECOR3D, Protocole.ROLE_FICHIER_CARTE_TUILES, Protocole.ROLE_FICHIER_OBJETS3D]:
 		var index: Variant = JSON.parse_string(texte)
 		if typeof(index) != TYPE_DICTIONARY:
 			_defaut("index %s illisible" % fichier.chemin)
@@ -1151,6 +1154,8 @@ func _livrer_fichier(nom_zone: String, empreinte: String, fichier: Protocole.Fic
 		index_paquet[fichier.role] = index
 		if fichier.role == Protocole.ROLE_FICHIER_DECOR3D:
 			index_decor3d = index as Dictionary
+		elif fichier.role == Protocole.ROLE_FICHIER_OBJETS3D:
+			index_objets3d = index as Dictionary
 		_journal("index %s lu (%s)" % [fichier.role, fichier.chemin])
 		index_paquet_recu.emit(fichier.role, index as Dictionary)
 

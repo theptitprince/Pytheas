@@ -55,8 +55,9 @@ var maree := 0.0
 var niveau_rendu := Rendu.DEFAUT
 ## Matériaux à fenêtres et de scène (paramètre « nuit », réglé par la passerelle).
 var materiaux_fenetres: Array[ShaderMaterial] = []
-## 0.25.0 : dernier réglage de la nuit, pour les tuiles chargées ensuite.
+## 0.25.0 : dernier réglage de la nuit et du clair de lune (0 à 1), pour les tuiles chargées ensuite.
 var nuit := 0.0
+var clair_de_lune := 0.0
 ## Feux d'obstacle : {noeud, materiau, couleur, portee}, comme DecorZone.lampes.
 var lampes: Array[Dictionary] = []
 ## Tuiles : clé « i_j_source » → {entree, voulu, affiche, noeud, en_cours}.
@@ -148,6 +149,14 @@ func regler_maree(hauteur: float) -> void:
 	maree = hauteur
 	if racine != null:
 		racine.position.y = -maree
+
+
+## 0.25.0 : clair de lune (0 à 1) sur les matériaux de scène, dont la lumière n'est pas celle du moteur.
+func regler_lune(valeur: float) -> void:
+	clair_de_lune = valeur
+	for m in materiaux_fenetres:
+		if m.has_meta("recoit_nuit"):
+			m.set_shader_parameter("clair_de_lune", valeur)
 
 
 ## Vrai si le point (n, e) du plan est sous une tuile du décor ouvert (décor simple à y retirer).
@@ -408,6 +417,7 @@ func _inscrire_nuit(noeud: Node, cle: String) -> void:
 			var m := instance.mesh.surface_get_material(s) as ShaderMaterial
 			if m != null and m.has_meta("recoit_nuit"):
 				m.set_shader_parameter("nuit", nuit)
+				m.set_shader_parameter("clair_de_lune", clair_de_lune)
 				m.set_meta("cle_tuile", cle)
 				materiaux_fenetres.append(m)
 	for enfant in noeud.get_children():
