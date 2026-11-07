@@ -272,7 +272,9 @@ const ROLE_FICHIER_CARTE_S57 := "carte_s57"
 ## (fichiers secondaires, sous PREFIXES_SECONDAIRES) se demandent aussi par le message fichier.
 const ROLE_FICHIER_DECOR3D := "decor3d"
 const ROLE_FICHIER_CARTE_TUILES := "carte_tuiles"
-const PREFIXES_SECONDAIRES: Array[String] = ["decor3d/", "carte/tuiles/"]
+## 0.25.0 : index des constructions posées sur le terrain, dont les modèles sont des fichiers secondaires.
+const ROLE_FICHIER_OBJETS3D := "objets3d"
+const PREFIXES_SECONDAIRES: Array[String] = ["decor3d/", "carte/tuiles/", "objets3d/"]
 const ACTIONS_PNJ: Array[String] = [ACTION_AJOUTER, ACTION_RETIRER]
 const LIVREE_HASARD := "hasard"
 ## 0.22.0 (J12) : zones d'environnement de l'instructeur (client) ; champs de l'environnement et courbes de marée
