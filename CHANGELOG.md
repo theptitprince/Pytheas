@@ -26,6 +26,9 @@ Déposé à la demande d'ETDEL, sans changer de numéro de version : ni l'une ni
   surfaces de fardage mesurées sur le modèle 3D. Tous conformes aux critères OMI au banc. Dossiers renommés sans `trafic_` (`ferry_barfleur`, `conteneurs_cma_cgm_marco_polo`…). Blandine Delmas et
   Coraggio à leurs dimensions réelles. Modèles reçus gardés entiers, à flot sur leur trait de peinture ; niveaux de détail réduits seulement au loin. Faces que SketchUp n'écrit que d'un côté
   dessinées des deux, rambardes et grillages ajourés. `python -m pytheas.outils.importer_modele --fiches`.
+- **Fiches de manœuvre génériques** : `python -m pytheas.banc_essais --fiches` écrit une fiche pour tout navire de la bibliothèque qui se conduit (16 aujourd'hui, pas les maquettes du banc), plus de liste de navires : le calcul suit le type de propulsion lu dans `navire.toml`,
+  ce que le simulateur ne calcule pas va dans sa section `[fiche]`. Valeurs des 4 navires déjà couverts inchangées au bit près. La page 2 des navires à pas variable ne déborde plus : conditions des essais en page 3, tracés des girations à la place restante.
+  Profil et vue de dessus d'après le modèle 3D du navire, à la même échelle (ETDEL), au lieu de boîtes : `godot --path phileas res://navires3d/vitrine.tscn -- --vues`, images dans le dossier du navire, jamais versionnées ; à défaut, la silhouette simple.
 - **Banc des navires estimés** : arrêt d'urgence et marche arrière établie (E4-15, E4-16) pour chacun. Deux-temps : ancres du KVLCC2 (mesurées) reprises et air de freinage calculé sur le couple de l'eau,
   sinon la machine ne se relançait pas en arrière. Chalutiers : amortissement de lacet calé (`k_N_r`, signalé, question 187).
 - **Passerelle des modèles reçus** : yeux relevés sur chaque modèle, dans sa timonerie. La passerelle du modèle reste montrée au trafic ; sur le navire conduit, elle laisse la place à la nôtre.

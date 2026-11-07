@@ -14,11 +14,12 @@ et en route E8 (« propulseur »), évitage sur place E7 (« evitage »).
     python -m pytheas.banc_essais --complet --navire kvlcc2 --essais arret machine --rapport
     python -m pytheas.banc_essais --complet --essais roulis --rapport --tracer      # J3 : roulis 4DDL seul
     python -m pytheas.banc_essais --complet --essais petits_fonds --rapport --tracer   # J5 : petits fonds seuls
-    python -m pytheas.banc_essais --fiches [--navire kvlcc2|ferry_hiroshima|ferry_eflexer|peche_chalutier|tous] --sortie DOSSIER
+    python -m pytheas.banc_essais --fiches [--navire NOM... | tous] --sortie DOSSIER
 
-Fiches des navires (jalon J5b, --fiches) : une fiche PDF de manœuvre par navire joué (KVLCC2, ferry d'Hiroshima, ferry
-classe E-Flexer ; « tous » par défaut), toutes les valeurs calculées par le simulateur à la génération (module
+Fiches des navires (jalon J5b, --fiches) : une fiche PDF de manœuvre par navire de la bibliothèque qui se conduit (pas les
+maquettes du banc ; « tous » par défaut), toutes les valeurs calculées par le simulateur à la génération (module
 `fiches`, mise en page `fiches_pdf`) ; fichiers fiche_<navire>.pdf dans --sortie (enregistrements/fiches par défaut).
+Un navire qui ne passe pas n'empêche pas les suivants ; code de sortie 1 s'il y en a un.
 
 Rapport complet (jalon J2, --complet) : tous les navires de la bibliothèque (ou ceux de --navire ; « tous » les
 désigne aussi), essais J1 et essais J4 pertinents pour chacun (« arret », « marche_arriere », « machine », « modes »,
@@ -87,8 +88,7 @@ def analyser(arguments: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--rapport", action="store_true", help="écrit le rapport Markdown dans --sortie")
     p.add_argument("--tracer", action="store_true", help="trace trajectoires et séries (matplotlib) dans --sortie")
     p.add_argument("--fiches", action="store_true",
-                   help="fiches PDF des navires joués (J5b) : kvlcc2, ferry_hiroshima, ferry_eflexer, peche_chalutier, "
-                        "ou ceux de --navire")
+                   help="fiches PDF des navires (J5b) : tous ceux de la bibliothèque qui se conduisent, ou ceux de --navire")
     p.add_argument("--apercus", type=Path, default=None,
                    help="avec --fiches : écrit aussi chaque page en PNG dans ce dossier (contrôle de la mise en page)")
     p.add_argument("--sortie", type=Path, default=None,
@@ -163,30 +163,36 @@ def _fiches(args: argparse.Namespace) -> int:
     import time
 
     from pytheas.banc_essais import fiches
-    from pytheas.commun.bibliotheque import lister_navires
 
-    navires = list(fiches.NAVIRES_FICHES) if args.navire is None or "tous" in args.navire else args.navire
-    inconnus = [n for n in navires if n not in fiches.NAVIRES_FICHES]
-    if inconnus:
-        print(f"pas de fiche pour {inconnus} : navires joués {', '.join(fiches.NAVIRES_FICHES)}", file=sys.stderr)
-        return 2
-    installes = set(lister_navires())          # 0.24.0 : navires posés dans « navires »
-    absents = [n for n in navires if n not in installes]
-    if absents and args.navire is not None and "tous" not in args.navire:
-        print(f"navire(s) non installé(s) : {', '.join(absents)}", file=sys.stderr)
-        return 2
-    navires = [n for n in navires if n in installes]
-    if absents:
-        print(f"navires non installés, sans fiche : {', '.join(absents)}", flush=True)
-    if not navires:
+    disponibles = fiches.navires_a_fiche()     # 0.24.0 : navires posés dans « navires »
+    if not disponibles:
         print("aucun navire à fiche installé : poser un dossier dans « navires »", file=sys.stderr)
+        return 2
+    navires = disponibles if args.navire is None or "tous" in args.navire else args.navire
+    inconnus = [n for n in navires if n not in disponibles]
+    if inconnus:
+        print(f"pas de fiche pour {inconnus} : navires joués {', '.join(disponibles)}", file=sys.stderr)
         return 2
     sortie = args.sortie or RACINE / "enregistrements" / "fiches"
     debut = time.perf_counter()
-    produits = fiches.generer(navires, sortie, journal=lambda texte: print(texte, flush=True), apercus=args.apercus)
+    produits, echecs = [], []
+    for navire in navires:
+        try:
+            produits += fiches.generer([navire], sortie, journal=lambda texte: print(texte, flush=True),
+                                       apercus=args.apercus)
+        except Exception as erreur:      # noqa: BLE001 — rapporté tel quel, les autres navires continuent
+            echecs.append(navire)
+            print(f"[{navire}] fiche non écrite : {type(erreur).__name__} : {erreur}", file=sys.stderr, flush=True)
     for _, chemin, resultat in produits:
         print(f"{chemin} : {resultat.pages} pages")
     print(f"durée totale : {time.perf_counter() - debut:.0f} s")
+    sans_vues = [n for n in navires if fiches.lire_vues(n) is None]
+    if sans_vues:
+        print(f"silhouette simple, vues du modèle 3D absentes : {', '.join(sans_vues)} ; pour les faire, depuis le dépôt : "
+              "godot --path phileas res://navires3d/vitrine.tscn -- --vues")
+    if echecs:
+        print(f"fiches non écrites : {', '.join(echecs)}", file=sys.stderr)
+        return 1
     return 0
 
 

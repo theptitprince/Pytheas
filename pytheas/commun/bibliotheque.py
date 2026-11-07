@@ -96,6 +96,10 @@ Format `navire.toml` (version 1) — toutes les positions dans le repère O du n
     [sondeur]    facultative (0.15.1, vérifiée ici) : x_avant, x_arriere (m, abscisses des transducteurs avant et
                  arrière du sondeur depuis le milieu de Lpp, dans le plan diamétral, au ras de la quille ; dans
                  [−Lpp/2, Lpp/2], x_avant > x_arriere) ; défaut : ±Lpp/4 (`positions_sondeur`).
+    [fiche]      facultative (0.26.0, lue par la fiche de manœuvre, `pytheas.banc_essais.fiches`, sans effet sur la physique) : ce
+                 que le simulateur ne calcule pas : estime (true : navire estimé dans son ensemble ; [estimation] le dit
+                 d'elle-même), estimees (valeurs marquées ESTIME en plus : ["L_OA"]), mat_avant (true : mât avant sur la
+                 silhouette), precision_helice (texte, ex. « en voûte »), notes (liste de textes imprimés sur la fiche).
 Sections ajoutées par les agents à partir de J1 : [coque] (coefficients MMG et masses ajoutées, agent hydro),
 [helices], [machine], [safrans], [propulseurs] (agent propulsion), [fardage], [mouillage], [postes_de_vue],
 [capteurs], [feux]. Chaque valeur porte sa source en commentaire, ou la mention ESTIME avec sa méthode.

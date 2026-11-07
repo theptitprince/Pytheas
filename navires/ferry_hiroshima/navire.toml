@@ -32,6 +32,13 @@ nom = "Ferry bi-hélice de 100 m (étude de l'université d'Hiroshima)"
 type = "ferry"
 format = 1
 
+[fiche]
+# Fiche de manœuvre (pytheas/banc_essais/fiches.py) : ce que le simulateur ne calcule pas. Sans effet sur la physique.
+notes = [
+    "Arrêt : la loi d'inversion publiée (maquette) donne un temps d'arrêt 15 % plus long que l'essai publié (écart consigné E4-4) ; la machine n'a ni moulinet ni air de lancement.",
+    "Propulseur d'étrave de 100 kN : choix d'ETDEL ; superstructures et hauteur d'œil : ESTIME.",
+]
+
 [sources]
 jeu_A = "Okuda R., Yasukawa H., Sano M., Hirata N., Matsuda A. (2019). Conf. Proc. JASNAOE 29:477-482, doi:10.14856/conf.29.0_477, tableaux 1 à 3, Fig. 4 (relu contre le PDF le 27/10/2026)"
 jeu_B = "Okuda R., Yasukawa H., Sano M., Hirata N., Furukawa Y., Matsuda A. (2021). Conf. Proc. JASNAOE 32:479-484, doi:10.14856/conf.32.0_479, tableaux 1 à 3, éq. (11) à (22), Fig. 4 (relu contre le PDF le 27/10/2026)"

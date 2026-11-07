@@ -33,7 +33,7 @@ from pytheas.banc_essais.manoeuvres import (
 )
 from pytheas.commun.bibliotheque import lire_navire
 from pytheas.commun.types import Commandes
-from pytheas.serveur.commandes import developper, familles_modele, masque_tous
+from pytheas.serveur.commandes import ORDRE_COMMUN_PROPULSEURS, developper, familles_modele, masque_tous
 from pytheas.serveur.monde import PAS_NOMINAL
 from pytheas.serveur.navire import modele_depuis_navire
 from pytheas.serveur.physique.machine import avec_machine_dynamique
@@ -167,13 +167,14 @@ def propulseurs(navire: str) -> tuple[str, ...]:
     return noms_propulseurs(donnees(navire))
 
 
-def propulseurs_en_service(m, ordre: float) -> dict:
-    """0.15.2 (ETDEL : le mode manœuvre permet d'allumer les propulseurs, il ne les allume pas) : E-Flexer en mode
-    manœuvre, ses trois propulseurs mis en service au début de l'essai (« propulseurs_choisis »), tous à `ordre`. Mêmes
-    ordres de propulseurs qu'avant la 0.15.2 (mode manœuvre par défaut, tous en service) : résultats inchangés."""
-    noms = propulseurs(EFLEXER)
-    return {**ar.ordres_mode(m, helices(EFLEXER), "manoeuvre"), "propulseurs_choisis": float(masque_tous(len(noms))),
-            **{f"propulseur_{p}": ordre for p in noms}}
+def propulseurs_en_service(m, ordre: float, navire: str = EFLEXER) -> dict:
+    """0.15.2 (ETDEL : le mode manœuvre permet d'allumer les propulseurs, il ne les allume pas) : navire à pas variable
+    (l'E-Flexer par défaut) en mode manœuvre, ses propulseurs mis en service au début de l'essai (« propulseurs_choisis »,
+    s'il a le choix), tous à `ordre`. Mêmes ordres de propulseurs qu'avant la 0.15.2 (mode manœuvre par défaut, tous en
+    service) : résultats inchangés."""
+    noms = propulseurs(navire)
+    choix = {"propulseurs_choisis": float(masque_tous(len(noms)))} if len(noms) >= ORDRE_COMMUN_PROPULSEURS else {}
+    return {**ar.ordres_mode(m, helices(navire), "manoeuvre"), **choix, **{f"propulseur_{p}": ordre for p in noms}}
 
 
 def ordres_fpp(navire: str, regime: float, barre: float = 0.0) -> dict:
@@ -465,12 +466,17 @@ def essai_E4_7():
 
 
 # --- E4-8 : machine du KVLCC2 (inversion, moulinet, air de lancement) --------------------------------------------------
-def kvlcc2_au_repos(pression_bar: float | None = None):
-    m = modele(KVLCC2)
-    etat = ar.en_service(m, m.etat_initial(), ordres_fpp(KVLCC2, 0.0))
+def deux_temps_au_repos(navire: str, pression_bar: float | None = None):
+    """Navire à deux-temps réversible, stoppé, machine en service sous Stop ; bouteilles à `pression_bar` si elle est donnée."""
+    m = modele(navire)
+    etat = ar.en_service(m, m.etat_initial(), ordres_fpp(navire, 0.0))
     if pression_bar is not None:
         etat = ar.avec_pression_air(m, etat, pression_bar * ar.BAR)
     return m, etat
+
+
+def kvlcc2_au_repos(pression_bar: float | None = None):
+    return deux_temps_au_repos(KVLCC2, pression_bar)
 
 
 def essai_E4_8_moulinet():
@@ -501,11 +507,12 @@ def essai_E4_8_moulinet():
 
 
 @functools.cache
-def lancements_kvlcc2(pression_bar: float, cycles: int, periode: float = 45.0):
-    m, etat = kvlcc2_au_repos(pression_bar)
-    n_l = ref.E4_8_REGIME_LANCEMENT_TR_MIN * TR_MIN
-    programme = [(k * periode, ordres_fpp(KVLCC2, n_l if k % 2 == 0 else -n_l)) for k in range(cycles)]
-    serie = ar.simuler(m, etat, programme, cycles * periode, env(KVLCC2), cinematique=True)
+def lancements(navire: str, pression_bar: float, cycles: int, periode: float = 45.0):
+    """Lancements alternés avant et arrière d'un deux-temps stoppé, au cran le plus lent du transmetteur."""
+    m, etat = deux_temps_au_repos(navire, pression_bar)
+    n_l = float(donnees(navire)["transmetteur"]["positions"][1]["regime_tr_min"]) * TR_MIN
+    programme = [(k * periode, ordres_fpp(navire, n_l if k % 2 == 0 else -n_l)) for k in range(cycles)]
+    serie = ar.simuler(m, etat, programme, cycles * periode, env(navire), cinematique=True)
     reussites, chutes = [], []
     for k in range(cycles):
         dans_periode = (serie.t >= k * periode) & (serie.t < (k + 1) * periode)
@@ -515,6 +522,10 @@ def lancements_kvlcc2(pression_bar: float, cycles: int, periode: float = 45.0):
         fin = int(np.searchsorted(serie.t, k * periode + 10.0))
         chutes.append(float(serie.pression[debut] - np.min(serie.pression[debut:fin + 1])) / ar.BAR)
     return serie, reussites, chutes
+
+
+def lancements_kvlcc2(pression_bar: float, cycles: int, periode: float = 45.0):
+    return lancements(KVLCC2, pression_bar, cycles, periode)
 
 
 def essai_E4_8_air():
@@ -587,26 +598,30 @@ def essai_E4_8_montee():
 
 # --- E4-9 : évitage sur place --------------------------------------------------------------------------------------------
 @functools.cache
+def evitage_propulseurs(navire: str) -> ar.EvitageJ4:
+    """Évitage sur place, propulseurs à fond : pas fixe, hélices stoppées ; pas variable, pas nul établi, mode manœuvre et
+    propulseurs mis en service au départ (aussi repris par les fiches des navires)."""
+    m, e = modele(navire), env(navire)
+    if a_pas_variable(donnees(navire)):
+        etat = ar.preparer(m, m.etat_initial(), ordres_levier(navire, 0.0), 300.0, e)
+        return ar.evitage(m, etat, {**ordres_levier(navire, 0.0), **propulseurs_en_service(m, 1.0, navire)}, 600.0, e)
+    ordres = {**ordres_fpp(navire, 0.0), **{f"propulseur_{p}": 1.0 for p in propulseurs(navire)}}
+    return ar.evitage(m, m.etat_initial(), ordres, 600.0, e)
+
+
+@functools.cache
 def evitage_cas(cas: str) -> tuple[ar.EvitageJ4, str]:
-    """Évitage sur place E4-9 (« ferry_propulseur », « eflexer_propulseurs », « eflexer_helices_opposees ») et son
-    titre (aussi repris par les fiches des navires)."""
+    """Évitage sur place E4-9 (« ferry_propulseur », « eflexer_propulseurs », « eflexer_helices_opposees ») et son titre."""
     if cas == "ferry_propulseur":
-        m = modele(FERRY)
-        ordres = {**ordres_fpp(FERRY, 0.0), **{f"propulseur_{p}": 1.0 for p in propulseurs(FERRY)}}
-        e = ar.evitage(m, m.etat_initial(), ordres, 600.0, env(FERRY))
-        titre = "Ferry d'Hiroshima : évitage au propulseur d'étrave, hélices stoppées"
-    else:
-        m = modele(EFLEXER)
-        etat = ar.preparer(m, m.etat_initial(), ordres_levier(EFLEXER, 0.0), 300.0, env(EFLEXER))
-        if cas == "eflexer_propulseurs":
-            ordres = {**ordres_levier(EFLEXER, 0.0), **propulseurs_en_service(m, 1.0)}
-            titre = "E-Flexer : évitage aux trois propulseurs mis en service en mode manœuvre, pas nul"
-        else:
-            ordres = {**ordres_levier(EFLEXER, {"babord": 0.3, "tribord": -0.3}),
-                      **propulseurs_en_service(m, 1.0)}
-            titre = "E-Flexer : évitage aux propulseurs mis en service et hélices opposées (±0,3), mode manœuvre"
-        e = ar.evitage(m, etat, ordres, 600.0, env(EFLEXER))
-    return e, titre
+        return evitage_propulseurs(FERRY), "Ferry d'Hiroshima : évitage au propulseur d'étrave, hélices stoppées"
+    if cas == "eflexer_propulseurs":
+        return (evitage_propulseurs(EFLEXER),
+                "E-Flexer : évitage aux trois propulseurs mis en service en mode manœuvre, pas nul")
+    m = modele(EFLEXER)
+    etat = ar.preparer(m, m.etat_initial(), ordres_levier(EFLEXER, 0.0), 300.0, env(EFLEXER))
+    ordres = {**ordres_levier(EFLEXER, {"babord": 0.3, "tribord": -0.3}), **propulseurs_en_service(m, 1.0)}
+    return (ar.evitage(m, etat, ordres, 600.0, env(EFLEXER)),
+            "E-Flexer : évitage aux propulseurs mis en service et hélices opposées (±0,3), mode manœuvre")
 
 
 def essai_E4_9(cas: str):
@@ -643,18 +658,22 @@ class Crabe:
 
 
 @functools.cache
-def crabe_eflexer(babord: float, tribord: float) -> Crabe:
-    """E-Flexer stoppé (pas nul établi, `eflexer_au_repos`), leviers `babord` et `tribord` du mode manœuvre donnés à
-    t = 0, barre 0, propulseurs à 0, tenus E4_13_DUREE_S (eau profonde, sans vent ni courant)."""
-    etat, _ = eflexer_au_repos(None, 0.0)
-    ordres = ordres_cpp(EFLEXER, {"babord": babord, "tribord": tribord})
-    serie = ar.simuler(modele(EFLEXER), ar.avec_vitesses(etat, 0.0), [(0.0, ordres)], ref.E4_13_DUREE_S, env(EFLEXER),
-                       sonder_tous=50, essai="crabe E-Flexer")
+def crabe(navire: str, babord: float, tribord: float) -> Crabe:
+    """Navire à pas variable stoppé (pas nul établi, `pas_variable_au_repos`), leviers `babord` et `tribord` du mode manœuvre
+    donnés à t = 0, barre 0, propulseurs à 0, tenus E4_13_DUREE_S (eau profonde, sans vent ni courant)."""
+    etat, _ = pas_variable_au_repos(navire, None, 0.0)
+    ordres = ordres_cpp(navire, {"babord": babord, "tribord": tribord})
+    serie = ar.simuler(modele(navire), ar.avec_vitesses(etat, 0.0), [(0.0, ordres)], ref.E4_13_DUREE_S, env(navire),
+                       sonder_tous=50, essai="crabe")
     nu = serie.rec.nu
     etabli = serie.t >= ref.E4_13_DEBUT_S
     return Crabe(babord, tribord, serie, float(nu[-1, 0]) / NOEUD, float(nu[-1, 1]) / NOEUD,
                  math.degrees(float(nu[-1, 5])) * 60.0, float(np.max(np.abs(nu[etabli, 0]))) / NOEUD,
                  tuple(float(x) / 1000.0 for x in serie.T[-1]))
+
+
+def crabe_eflexer(babord: float, tribord: float) -> Crabe:
+    return crabe(EFLEXER, babord, tribord)
 
 
 def essai_E4_13():
@@ -692,12 +711,17 @@ def regime_nominal() -> float:
 
 
 @functools.cache
-def eflexer_au_repos(mode: str | None, pas: float):
-    m = modele(EFLEXER)
-    ordres = ordres_levier(EFLEXER, pas)
+def pas_variable_au_repos(navire: str, mode: str | None, pas: float):
+    """Navire à pas variable stoppé, machine établie sous ce levier (et ce mode, s'il est donné) : état et ordres."""
+    m = modele(navire)
+    ordres = ordres_levier(navire, pas)
     if mode is not None:
-        ordres.update(ar.ordres_mode(m, helices(EFLEXER), mode))
-    return ar.preparer(m, m.etat_initial(), ordres, 300.0, env(EFLEXER)), ordres
+        ordres.update(ar.ordres_mode(m, helices(navire), mode))
+    return ar.preparer(m, m.etat_initial(), ordres, 300.0, env(navire)), ordres
+
+
+def eflexer_au_repos(mode: str | None, pas: float):
+    return pas_variable_au_repos(EFLEXER, mode, pas)
 
 
 @functools.cache
@@ -709,8 +733,8 @@ def eflexer_avant_toute(noeuds: float):
     return ar.preparer(m, etat, ordres, 300.0, env(EFLEXER)), ordres
 
 
-def pas_reel(serie: ar.Serie) -> np.ndarray:
-    return np.mean([serie.rec.actionneur(f"pas_{h}") for h in helices(EFLEXER)], axis=0)
+def pas_reel(serie: ar.Serie, navire: str = EFLEXER) -> np.ndarray:
+    return np.mean([serie.rec.actionneur(f"pas_{h}") for h in helices(navire)], axis=0)
 
 
 def essai_E4_10_avant_arriere():

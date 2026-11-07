@@ -481,18 +481,20 @@ Markdown (synthèse, tableaux de conformité, trajectoires et séries, référen
 python -m pytheas.banc_essais --complet --rapport --tracer --sortie donnees/rapports/banc_j2
 ```
 
-**Fiches des navires** (0.12.0) — une fiche PDF de manœuvre de quatre pages A4 par navire joué, dans l'esprit des
+**Fiches des navires** (0.12.0) — une fiche PDF de manœuvre de quatre pages A4 par navire de la bibliothèque qui se
+conduit (0.26.0 : tous, les 12 navires reçus compris ; pas les maquettes du banc), dans l'esprit des
 documents de manœuvrabilité de l'OMI (fiche du pilote, affiche de timonerie, livret de manœuvre, Rés. A.601(15)) :
 page 1 en résumé (dimensions, silhouettes et zone masquée sur l'avant, vitesses, girations, arrêts), puis vitesses
 par position du transmetteur ou du levier, temps de réponse et d'inversion de la machine, air de lancement, safrans
 et propulseurs, girations à la vitesse de service et de manœuvre, arrêt d'urgence et arrêt en erre, zig-zags 10°/10°
-et 20°/20°, petits fonds (h/T = 2 ; 1,5 ; 1,2) et squat. Toutes les valeurs sont recalculées par le simulateur à
-chaque génération ; les estimations sont marquées ESTIME, et la fiche du ferry E-Flexer l'est en entier. Valeurs du
-simulateur, zone fictive : **ne pas utiliser pour la navigation**. Fichiers `fiche_<navire>.pdf` (quelques minutes
-de calcul pour les trois navires) ; `installation\construire.bat` les produit aussi dans `dist\Pytheas\fiches\` :
+et 20°/20°, petits fonds (h/T = 2 ; 1,5 ; 1,2) et squat. Le profil et la vue de dessus sont ceux du modèle 3D du navire (une fois
+pour toutes, `godot --path phileas res://navires3d/vitrine.tscn -- --vues` ; à défaut, une silhouette simple). Toutes les valeurs sont recalculées par le simulateur à
+chaque génération ; les estimations sont marquées ESTIME, et la fiche d'un navire estimé l'est en entier. Valeurs du
+simulateur, zone fictive : **ne pas utiliser pour la navigation**. Fichiers `fiche_<navire>.pdf` (de quelques
+dizaines de secondes à quelques minutes de calcul par navire) ; `installation\construire.bat` les produit aussi dans `dist\Pytheas\fiches\` :
 
 ```powershell
-python -m pytheas.banc_essais --fiches --sortie enregistrements/fiches             # les trois navires
+python -m pytheas.banc_essais --fiches --sortie enregistrements/fiches             # tous les navires
 python -m pytheas.banc_essais --fiches --navire ferry_eflexer --sortie enregistrements/fiches
 Pytheas.exe banc_essais --fiches                                                     # depuis l'exécutable
 ```
