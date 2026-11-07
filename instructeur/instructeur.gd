@@ -1147,14 +1147,12 @@ func ajouter_navire(modele := "") -> String:
 			return ""
 		modele = str(salle.modeles[_modeles.selected]["modele"])
 	var titre := modele
-	var trafic_seul := false
 	for m: Dictionary in salle.modeles:
 		if m["modele"] == modele:
 			titre = m["titre"]
-			trafic_seul = bool(m.get("trafic", false))      # 0.26.0 : fiche légère, sans cabine
 	var centre := carte.centre_plan()
 	var nom := nom_libre(modele)
-	(preparation["navires"] as Array).append({"nom": nom, "modele": modele, "titre": titre, "cabine": "" if trafic_seul else cabine_libre(),
+	(preparation["navires"] as Array).append({"nom": nom, "modele": modele, "titre": titre, "cabine": cabine_libre(),
 			"n": centre.x, "e": centre.y, "cap": 0.0, "vitesse": 0.0, "instruments": instruments_ordonnes(Protocole.INSTRUMENTS)})
 	navire_choisi = nom
 	envoyer_preparation()

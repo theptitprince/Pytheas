@@ -1,4 +1,4 @@
-# ETDEL © 2026 — intérieur de la timonerie du navire joué (J8) : pupitres, écrans éteints, sièges, répétiteurs, nuit
+# ETDEL © 2026 — intérieur de la timonerie du navire joué (J8) : le pupitre de façade, ses écrans éteints, la nuit
 #
 # Timonerie fixe « un peu plus riche, toujours sommaire, sans essuie-glaces » (demande d'ETDEL, J8) : seul le mobilier
 # est construit ici ; le volume de la timonerie vue du dedans (faces intérieures, plafond, plancher, montants, vitres
@@ -11,10 +11,9 @@
 # Contenu (ESTIME, choix d'affichage ; références : OMI MSC/Circ.982 pour la disposition générale d'une passerelle) :
 # pupitre de façade contre l'allège, plan de travail incliné qui part de l'appui de l'allège (aucune pièce ne dépasse
 # l'appui : les montants des vitres restent vus posés dessus, remarque d'ETDEL), écrans sombres encastrés dans le plan
-# (les instruments restent en incrustation 2D), un seul pupitre par timonerie (ETDEL, 07/11/2026), deux fauteuils de pilotage, table à
-# cartes à l'arrière, portes vers les ailerons quand la timonerie a des cloisons latérales (ailerons fermés de
-# l'E-Flexer : ouverte sur eux), répétiteurs suspendus au plafond devant les vitres (cap, angle de barre, vitesse de
-# giration, vent), plafonniers.
+# (les instruments restent en incrustation 2D), un seul pupitre par timonerie, sans sièges ni mobilier à l'arrière ni répétiteurs
+# (ETDEL, 07/11/2026 : on ne garde que le pupitre de commande avant) ; portes vers les ailerons quand la timonerie a des
+# cloisons latérales (ailerons fermés de l'E-Flexer : ouverte sur eux), plafonniers.
 # Nuit discrète : plafonniers et rétroéclairage des écrans en rouge sombre (préservation de la vision nocturne,
 # pratique courante), d'intensité réglée par `regler_nuit` ; lumière rouge très faible dans la timonerie au niveau
 # standard et élevé (aucune lumière ajoutée en compatibilité).
@@ -28,7 +27,6 @@ const SHADER_DECOR := preload("res://poste/vue3d/decor.gdshader")
 const PUPITRE := Color(0.11, 0.12, 0.13)
 const PLAN := Color(0.2, 0.21, 0.22)
 const ECRAN := Color(0.02, 0.025, 0.03)
-const SIEGE := Color(0.15, 0.15, 0.16)
 const MURS := Color(0.55, 0.56, 0.55)
 const ROUGE_NUIT := Color(0.9, 0.08, 0.04)
 ## m : épaisseur des murs de la timonerie du modèle (navires3d/gabarits.gd, _coque_timonerie), à défaut de la cote
@@ -79,15 +77,15 @@ func _init(cotes: Dictionary) -> void:
 	var largeur_pupitre := minf(largeur * 0.78, 14.0)
 	# 0.26.0 : console reçue sur les grands navires (écrans en images fixes, jamais nos instruments), si elle est installée sur ce poste ; un seul pupitre, en façade (ETDEL, 07/11/2026).
 	var console: Node3D = null
-	var sieges_recus := false
+	var grande_console := false
 	if largeur >= LARGEUR_GRANDS:
 		console = _console(CONSOLE_GRANDS)
-		sieges_recus = console != null
+		grande_console = console != null
 	if console == null and largeur >= LARGEUR_PUPITRES:
 		console = _console(CONSOLE_PUPITRES)
 	if console == null and largeur >= LARGEUR_COURTE:
 		console = _console(CONSOLE_COURTE)
-	if sieges_recus:
+	if grande_console:
 		console.scale = Vector3.ONE * ECHELLE_GRANDE_CONSOLE
 	if console != null:
 		_poser_console(console, plancher, avant)
@@ -111,18 +109,6 @@ func _init(cotes: Dictionary) -> void:
 		var ecran := _piece(Geometrie.boite(0.72, 0.42, 0.01), _ecran(),
 				milieu_pente + Vector3(x, 0.0, 0.0) + normale_pente * 0.025)
 		ecran.rotation.x = PENTE_PUPITRE
-	# Fauteuils de pilotage de part et d'autre (ceux du modèle, avec la grande console).
-	for cote: float in ([] if sieges_recus else [-1.0, 1.0]):
-		var x := cote * 1.6
-		_piece(Geometrie.cylindre(0.08, 0.08, plancher, plancher + 0.7, 8), _mat(Color(0.4, 0.4, 0.42)),
-				Vector3(x, 0.0, avant + 1.5))
-		_piece(Geometrie.boite(0.6, 0.6, 0.15), _mat(SIEGE), Vector3(x, plancher + 0.78, avant + 1.5))
-		_piece(Geometrie.boite(0.6, 0.12, 0.75), _mat(SIEGE), Vector3(x, plancher + 1.2, avant + 1.82))
-	# Table à cartes et rangements contre la cloison arrière.
-	_piece(Geometrie.boite(2.4, 1.0, 0.95), _mat(Color(0.32, 0.3, 0.27)), Vector3(-1.8, plancher + 0.475, arriere - 0.6))
-	_piece(Geometrie.boite(2.6, 1.2, 0.04), _mat(Color(0.5, 0.47, 0.4), 0.6),
-			Vector3(-1.8, plancher + 0.97, arriere - 0.6))
-	_piece(Geometrie.boite(3.0, 0.5, 1.8), _mat(Color(0.42, 0.43, 0.44)), Vector3(2.2, plancher + 0.9, arriere - 0.3))
 	# Portes vers les ailerons (panneaux sombres contre les cloisons latérales, vers l'arrière), à la place publiée par
 	# le modèle (`porte_laterale` : entre deux montants, jusqu'au linteau) ; sans cloisons (ailerons fermés), la
 	# timonerie est ouverte sur eux.
@@ -130,16 +116,6 @@ func _init(cotes: Dictionary) -> void:
 	for cote: float in ([-1.0, 1.0] if bool(cotes.get("cloisons_laterales", true)) else []):
 		_piece(Geometrie.boite(0.06, float(porte[1]), float(porte[2])), _mat(Color(0.3, 0.32, 0.33)),
 				Vector3(cote * (demi - 0.03), plancher + 0.5 * float(porte[2]), -float(porte[0])))
-	# Répétiteurs suspendus devant les vitres (cap, barre, giration, vent) et leur rail.
-	var largeur_rail := minf(largeur * 0.4, 5.0)
-	_piece(Geometrie.boite(largeur_rail, 0.08, 0.06), _mat(PUPITRE), Vector3(0.0, plafond - 0.05, avant + 0.35))
-	for k in 4:
-		var x := -0.5 * largeur_rail + (k + 0.5) * largeur_rail / 4.0
-		_piece(Geometrie.boite(0.06, 0.06, 0.2), _mat(PUPITRE), Vector3(x, plafond - 0.15, avant + 0.35))
-		var boitier := _piece(Geometrie.boite(0.55, 0.18, 0.32), _mat(PUPITRE), Vector3(x, plafond - 0.4, avant + 0.35))
-		boitier.rotation.x = deg_to_rad(12.0)
-		var face := _piece(Geometrie.boite(0.45, 0.02, 0.24), _ecran(), Vector3(x, plafond - 0.4, avant + 0.45))
-		face.rotation.x = deg_to_rad(12.0)
 	# Plafonniers, en arrière des yeux (hors de la vue vers l'avant).
 	for i in 3:
 		for j in 2:
