@@ -28,7 +28,7 @@ from pytheas.banc_essais import arriere as ar
 from pytheas.banc_essais import references as ref
 from pytheas.banc_essais.campagne import MODULES_HORS_REFERENCE   # modèle des essais J1 (sans vent)
 from pytheas.banc_essais.manoeuvres import (
-    NOEUD, etablir_actionneurs, environnement_essai, noms_helices, noms_propulseurs, noms_safrans, ordres_barre,
+    NOEUD, a_pas_variable, etablir_actionneurs, environnement_essai, noms_helices, noms_propulseurs, noms_safrans, ordres_barre,
     ordres_regime, point_autopropulsion, point_autopropulsion_pas, vitesse_essai,
 )
 from pytheas.commun.bibliotheque import lire_navire
@@ -228,16 +228,20 @@ def point_impose(navire: str, U: float, desactives: tuple[str, ...] = ()):
 
 
 @functools.cache
-def point_eflexer():
-    """Point d'autopropulsion de l'E-Flexer sur le pas (régime constant), puis machine du navire mise en service au
+def point_pas(navire: str):
+    """Point d'autopropulsion d'un navire à pas variable sur le pas (régime constant), puis machine du navire mise en service au
     levier du point et actionneurs établis, comme au départ d'un exercice."""
-    p = point_autopropulsion_pas(modele(EFLEXER, True), vitesse_reference(EFLEXER), helices(EFLEXER),
-                                 safrans(EFLEXER), env(EFLEXER), dt=PAS_NOMINAL)
-    m = modele(EFLEXER)
-    ordres = ordres_levier(EFLEXER, p.pas)
+    p = point_autopropulsion_pas(modele(navire, True), vitesse_reference(navire), helices(navire),
+                                 safrans(navire), env(navire), dt=PAS_NOMINAL)
+    m = modele(navire)
+    ordres = ordres_levier(navire, p.pas)
     depart = ar.en_service(m, m.etat_initial(eta=p.etat.eta, nu=p.etat.nu), ordres)
     cmd = Commandes(developper(ordres, familles_modele(m)))
-    return dataclasses.replace(p, etat=etablir_actionneurs(m, depart, cmd, env(EFLEXER), PAS_NOMINAL))
+    return dataclasses.replace(p, etat=etablir_actionneurs(m, depart, cmd, env(navire), PAS_NOMINAL))
+
+
+def point_eflexer():
+    return point_pas(EFLEXER)
 
 
 def _texte_arret(a: ar.Arret) -> str:
@@ -953,6 +957,72 @@ def essai_E4_12():
 _S_OMI = "OMI MSC.137(76) § 5.2 ; MSC/Circ.1053, appendice 3"
 _S_NOTE = "note de construction J4 (§ 3 à 7)"
 
+# --- Navires par estimation (0.26.0, [estimation] : pytheas.outils.estimer_navire) : à la machine du navire ------------
+@functools.cache
+def en_route_estime(navire: str):
+    """État établi à la vitesse d'essai, comme au départ d'un exercice : pas variable, point d'autopropulsion sur le pas ; pas fixe, régime d'autopropulsion,
+    puis machine amenée à ce régime par la cinématique (45 min pour un deux-temps et ses bouteilles, 2 min sinon)."""
+    d = donnees(navire)
+    if a_pas_variable(d):
+        return point_pas(navire).etat
+    U = vitesse_reference(navire)
+    p = point_impose(navire, U)
+    m = modele(navire)
+    duree = 45 * 60.0 if d["machine"]["dynamique"]["type"] == "deux_temps_reversible" else 120.0
+    return ar.preparer(m, m.etat_initial(nu=(U, 0, 0, 0, 0, 0)), ordres_fpp(navire, p.regime), duree, env(navire))
+
+
+def ordres_arriere_toute(navire: str) -> dict:
+    d = donnees(navire)
+    if a_pas_variable(d):
+        return ordres_levier(navire, ref.EFLEXER_PAS_ARRIERE)
+    return ordres_fpp(navire, float(d["transmetteur"]["regime_min_tr_min"]) * TR_MIN)
+
+
+@functools.cache
+def arret_estime(navire: str):
+    etat = en_route_estime(navire)
+    Lpp, _ = dimensions(navire)
+    serie = ar.simuler(modele(navire), etat, [(0.0, ordres_arriere_toute(navire))], 90 * 60.0, env(navire), arret=arret_u_nul, sonder_tous=5,
+                       essai=f"arrêt d'urgence {navire}", U0=etat.nu[0], Lpp=Lpp)
+    return serie, ar.mesurer_arret(serie.rec, Lpp)
+
+
+def essai_arret_estime(navire: str):
+    """Arrêt d'urgence (En avant toute → En arrière toute), critère OMI de 15 L, 20 L pour un navire de grand déplacement (MSC.137(76) § 5.2) ; repère pour un navire de moins de 100 m."""
+    serie, a = arret_estime(navire)
+    d = donnees(navire)["dimensions"]
+    grand = float(d["deplacement_volume"]) * 1.025 > 100000.0
+    limite = ref.COURSE_ARRET_MAX_GRAND_DEPLACEMENT_L if grand else ref.COURSE_ARRET_MAX_L
+    course = a.en_L(a.course) if a.arrete else math.inf
+    mesures = [Mesure("états finis", "oui" if fini(serie) else "non", "finis", "—", fini(serie)),
+               Mesure("course d'arrêt (track reach)", _texte_arret(a), f"≤ {_n(limite, 0)} L", "MSC.137(76) § 5.2", a.arrete and course <= limite)]
+    mesures += _mesures_arret(a, None, None)
+    return mesures, [Trace("arret_urgence", serie, "manoeuvre", f"{navire} : arrêt d'urgence depuis la vitesse d'essai")]
+
+
+def essai_arriere_estime(navire: str):
+    """Marche arrière établie depuis l'arrêt, En arrière toute."""
+    m, e = modele(navire), env(navire)
+    d = donnees(navire)
+    if a_pas_variable(d):
+        etat = ar.preparer(m, m.etat_initial(), ordres_levier(navire, 0.0), 300.0, e)
+    else:
+        etat = ar.en_service(m, m.etat_initial(), ordres_fpp(navire, 0.0))
+    s = ar.simuler(m, etat, [(0.0, ordres_arriere_toute(navire))], 3600.0, e, sonder_tous=10, essai="marche arrière")
+    u = s.rec.nu[:, 0]
+    return ([Mesure("états finis", "oui" if fini(s) else "non", "finis", "—", fini(s)),
+             Mesure("vitesse établie en arrière", f"{_s(float(u[-1]) / NOEUD, 2)} nœuds", "< 0", "—", float(u[-1]) < 0.0),
+             Mesure("régime final", " / ".join(f"{_n(x / TR_MIN, 1)}" for x in s.n_P[-1]) + " tr/min")],
+            [Trace("marche_arriere", s, "manoeuvre", "Marche arrière depuis l'arrêt, En arrière toute")])
+
+
+def definitions_estimees(navire: str) -> list[DefinitionEssai]:
+    source = "Fiche par estimation, pytheas/outils/estimer_navire.py"
+    return [DefinitionEssai(navire, "E4-15", "arret", "Arrêt d'urgence depuis la vitesse d'essai, machine du navire", f"{_S_OMI} ; {source}", lambda: essai_arret_estime(navire)),
+            DefinitionEssai(navire, "E4-16", "marche_arriere", "Marche arrière établie (En arrière toute depuis l'arrêt)", source, lambda: essai_arriere_estime(navire))]
+
+
 DEFINITIONS: tuple[DefinitionEssai, ...] = (
     DefinitionEssai(KVLCC2, "E4-5", "arret", "Arrêt d'urgence (crash stop) depuis 15,5 nœuds, machine du navire",
                     f"{_S_OMI} ; {_S_NOTE}", essai_E4_5),
@@ -1004,6 +1074,8 @@ GROUPES = tuple(dict.fromkeys(d.groupe for d in DEFINITIONS))
 
 
 def definitions(navire: str, groupes) -> list[DefinitionEssai]:
+    if "estimation" in donnees(navire):
+        return [d for d in definitions_estimees(navire) if d.groupe in groupes]
     return [d for d in DEFINITIONS if d.navire == navire and d.groupe in groupes]
 
 

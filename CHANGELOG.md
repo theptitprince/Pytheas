@@ -42,15 +42,26 @@ Demande d'ETDEL : plus de bouton COMMANDE global au conning, la commande se pren
 
 Déposé à la demande d'ETDEL, sans changer de numéro de version : ni l'une ni l'autre de ces versions n'est livrée.
 
-- **Navires de trafic** (0.26.0) : 12 fiches légères `navires/trafic_*`, sans physique propre, jamais jouables. Modèles reçus gardés
-  entiers, à leur échelle, avec leur coque, à flot sur leur trait de peinture ; niveaux de détail réduits seulement au loin. Faces que
-  SketchUp n'écrit que d'un côté dessinées des deux, rambardes et grillages ajourés. `python -m pytheas.outils.importer_modele --fiches`.
+- **Tous les navires simulables** (0.26.0, ETDEL : chaque modèle peut être un navire de trafic ou une cabine) : plus de fiche réservée au trafic. Les 12 navires reçus ont
+  leur physique complète, écrite par `python -m pytheas.outils.estimer_navire` d'après [estimation] : données publiques (machines, vitesses, hélices), Kijima 1990, Holtrop & Mennen, série B,
+  surfaces de fardage mesurées sur le modèle 3D. Tous conformes aux critères OMI au banc. Dossiers renommés sans `trafic_` (`ferry_barfleur`, `conteneurs_cma_cgm_marco_polo`…). Blandine Delmas et
+  Coraggio à leurs dimensions réelles. Modèles reçus gardés entiers, à flot sur leur trait de peinture ; niveaux de détail réduits seulement au loin. Faces que SketchUp n'écrit que d'un côté
+  dessinées des deux, rambardes et grillages ajourés. `python -m pytheas.outils.importer_modele --fiches`.
+- **Banc des navires estimés** : arrêt d'urgence et marche arrière établie (E4-15, E4-16) pour chacun. Deux-temps : ancres du KVLCC2 (mesurées) reprises et air de freinage calculé sur le couple de l'eau,
+  sinon la machine ne se relançait pas en arrière. Chalutiers : amortissement de lacet calé (`k_N_r`, signalé, question 187).
+- **Passerelle des modèles reçus** : yeux relevés sur chaque modèle, dans sa timonerie. La passerelle du modèle reste montrée au trafic ; sur le navire conduit, elle laisse la place à la nôtre.
+  Les grands triangles qui traversent la timonerie sont coupés à ses faces. Plus rien ne dépasse à hauteur des vitres ; une lanterne dont le mât a été retiré n'est plus dessinée. Sur un petit navire, le pont avant reste, vu par les vitres.
+  Plages de manœuvre et points de vue au bordé lus sur le modèle. Feux de côté à part quand la timonerie est en avant du mât (`x_feu_cote`).
+- **Rendu par défaut (Compatibilité) sans ombres portées** (ETDEL : artefacts sur l'étrave du chalutier de 20 m vue de sa passerelle) : plus de stries sur les modèles à double face, couleurs justes au lieu de surexposées (ponts, écrans des consoles), mer un peu moins saturée près des côtes. Les niveaux Standard et Élevé gardent leurs ombres.
+- **Modèles à moitié retournée** (ETDEL : pont de la Blandine Delmas de deux couleurs) : normales remises du côté de la face à l'import (un tiers de la surface de certains modèles SketchUp était éclairé à l'envers). Blandine Delmas : pont rouge, bordé noir et panneaux gris des deux bords ; Coraggio : bandes bleu marine et pont gris à tribord comme à bâbord (`repeindre_zones`, clé `jumelles_de`).
+- **Petits détails** (ETDEL) : retirés à l'import, antennes, haubans, montants fins, très petites pièces et petites pièces très denses ; mains courantes et tuyaux ramenés à un prisme. Le mât qui porte un feu reste.
+- **Conteneurs du CMA CGM Marco Polo** (ETDEL) : un conteneur, une couleur unie, en teintes patinées variées, à la place de la texture rayée. Textures des modèles reçus en mipmaps : plus de scintillement au loin.
 - **Feux et marques des modèles reçus** : feux de mât sur les mâts du modèle, sans mât ajouté ; feux de côté contre le flanc de la
   passerelle, feux de poupe et de mouillage sur un vrai pont, mouillage arrière plus bas que l'avant (annexe I 2 k), drisse sur le mât qui
   a la place, lanternes à la taille du navire. Chalutiers du trafic en feux et marques de pêche. Fenêtres éclairées la nuit. Lentille
   d'un feu cachée hors de son secteur ; vert et rouge restent colorés vus de près.
 - **Consoles de passerelle** reçues (`--consoles`), écrans en images fixes : un seul pupitre par timonerie, en façade ; sur un petit
-  navire, la timonerie reste à sa taille et c'est le pupitre qui est coupé.
+  navire, la timonerie reste à sa taille et c'est le pupitre qui est coupé. Plus de sièges, de mobilier à l'arrière ni de répétiteurs suspendus (ETDEL).
 - **E-Flexer** : yeux à 25,5 m, façade reculée, feux de côté sur le toit des ailerons fermés. Plus de salissure peinte sur nos modèles.
 - **Port de Calais et décor** (0.25.0), travail interrompu, carte de Calais à finir : scène assemblée, tracé du trait de côte sur la carte
   SHOM, ce qui se voit depuis la mer, mentions de source dans « À propos », vue au plus large au départ.

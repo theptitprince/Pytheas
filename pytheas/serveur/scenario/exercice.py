@@ -656,8 +656,6 @@ def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement
     except (ValueError, TypeError) as erreur:
         raise ErreurBibliotheque(f"{lieu} : modèle physique incomplet ({erreur})") from erreur
     joue = description["joue"]
-    if joue and donnees["identite"].get("fiche") == "trafic":
-        raise ErreurBibliotheque(f"{lieu} : fiche de trafic, sans modèle physique : ce navire ne se conduit pas depuis une cabine")
     if joue and "transmetteur" not in donnees:
         raise ErreurBibliotheque(f"{lieu} : un navire joué doit avoir une section [transmetteur] dans "
                                  f"{chemin_navire(modele_bibliotheque)}")

@@ -88,7 +88,8 @@ Format `navire.toml` (version 1) — toutes les positions dans le repère O du n
                  0.15.1, facultatives deux à deux, chaque paire avec sa plage : x_borde_plage_avant et
                  y_borde_plage_avant, x_borde_plage_arriere et y_borde_plage_arriere (m : yeux des points de vue au
                  bordé de la plage, bâbord à −y et tribord à +y ; y ≥ 0) ; 0.26.0, facultative : z_feu_cote (m, > 0 :
-                 feux de côté sur le toit d'un aileron fermé, à ±y_aileron).
+                 feux de côté sur le toit d'un aileron fermé, à ±y_aileron) ; x_feu_cote (m : feux de côté à cette abscisse
+                 plutôt qu'à celle des yeux, quand la timonerie est en avant du feu de mât avant, annexe I 3 b).
     [silhouette] facultative (J12a), exige [postes_de_vue] : forme simple du navire pour la vue 3D (m) : L_OA (> 0),
                  franc_bord (> 0, du pont au-dessus de la flottaison), chateau_arriere < chateau_avant (abscisses du
                  château depuis le milieu de Lpp), chateau_hauteur (> 0, sommet du château au-dessus du pont).
@@ -294,7 +295,7 @@ _CLES_PLAGES = ("x_plage_avant", "hauteur_plage_avant", "x_plage_arriere", "haut
                 # 0.15.1 : points de vue au bordé (abscisse et distance des yeux au plan diamétral), avec leur plage.
                 "x_borde_plage_avant", "y_borde_plage_avant", "x_borde_plage_arriere", "y_borde_plage_arriere",
                 # 0.26.0 : feux de côté sur le toit d'un aileron fermé (hauteur au-dessus de la flottaison).
-                "z_feu_cote")
+                "z_feu_cote", "x_feu_cote")
 _CLES_SILHOUETTE = ("L_OA", "franc_bord", "chateau_arriere", "chateau_avant", "chateau_hauteur")
 _CLES_SONDEUR = ("x_avant", "x_arriere")           # 0.15.1 : transducteurs du sondeur
 # 0.15.1 : machine du jeu ([machine.dynamique]) dont les propulseurs n'ont de puissance que dans un mode.
@@ -645,39 +646,10 @@ class _Verification:
 
 
 # --- Navires ----------------------------------------------------------------------------------------
-# 0.26.0 : fiche légère d'un navire de trafic, sans modèle physique propre ([identite] fiche = "trafic") : dimensions, feux,
-# apparence et modèle 3D. Le trafic est cinématique et n'évalue jamais la physique ; les sections que le chargement exige
-# viennent du navire nommé par `gabarit_physique`, sans ce qui dépend de ses dimensions réelles. Jamais jouable.
-FICHE_TRAFIC = "trafic"
-SECTIONS_RETIREES_DU_GABARIT = ("postes_de_vue", "silhouette", "apparence", "ais", "sondeur", "sources", "roulis", "modele_3d")
-
-
-def est_fiche_trafic(chemin: Path) -> bool:
-    """Vrai pour un navire.toml de fiche légère ; faux s'il est illisible (l'erreur viendra à sa lecture)."""
-    try:
-        identite = tomllib.loads(Path(chemin).read_text(encoding="utf-8")).get("identite", {})
-    except (OSError, ValueError):
-        return False
-    return isinstance(identite, dict) and identite.get("fiche") == FICHE_TRAFIC
-
-
-def lister_navires_physiques() -> list[str]:
-    """Navires installés qui ont leur modèle physique (banc d'essais, navires jouables)."""
-    return [nom for nom in lister_navires() if not est_fiche_trafic(chemin_navire(nom))]
-
-
 def lire_navire(nom_ou_chemin: str | Path) -> dict:
     """Données d'un navire, par son nom dans la bibliothèque ou par le chemin de son navire.toml."""
     chemin = _resoudre(nom_ou_chemin, chemin_navire)
     donnees = _lire_toml(chemin, "navire")
-    identite = donnees.get("identite")
-    if isinstance(identite, dict) and identite.get("fiche") == FICHE_TRAFIC:
-        if "gabarit_physique" not in identite:
-            raise _Verification(chemin).erreur("[identite] gabarit_physique manquant dans une fiche de trafic")
-        base = _lire_toml(_resoudre(str(identite["gabarit_physique"]), chemin_navire), "navire")
-        for section in SECTIONS_RETIREES_DU_GABARIT:
-            base.pop(section, None)
-        donnees = {**base, **donnees}
     v = _Verification(chemin)
     v.obligatoires(donnees, _OBLIGATOIRES)
     v.format(donnees["identite"], FORMAT_NAVIRE)
@@ -770,6 +742,8 @@ def _verifier_passerelle(v: _Verification, donnees: dict) -> None:
     v.nombre("[postes_de_vue] x", vue["x"])
     v.nombre("[postes_de_vue] y_aileron", vue["y_aileron"], 0.0)
     v.nombre("[postes_de_vue] hauteur_oeil", vue["hauteur_oeil"], 0.0, bas_exclu=True)
+    if "x_feu_cote" in vue:
+        v.nombre("[postes_de_vue] x_feu_cote", vue["x_feu_cote"])
     if "z_feu_cote" in vue:
         v.nombre("[postes_de_vue] z_feu_cote", vue["z_feu_cote"], 0.0, bas_exclu=True)
     for plage in ("plage_avant", "plage_arriere"):     # J7 : abscisse et hauteur des yeux, l'une avec l'autre

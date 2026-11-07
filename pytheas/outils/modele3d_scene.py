@@ -187,6 +187,19 @@ def concatener(soupes: list[Soupe]) -> Soupe:
                    ("positions", "normales", "uv", "couleurs", "groupe")))
 
 
+def normales_accordees(s: Soupe) -> Soupe:
+    """Soupe dont les normales des coins sont du côté de la face. Un Collada de SketchUp en a à l'envers sur des moitiés entières de modèle (un tiers de la surface de la Blandine
+    Delmas et du Coraggio) : éclairées du mauvais côté, elles sortent sombres. Les trois coins à l'envers : retournés ; un ou deux seulement : normale de la face à ces coins."""
+    nf, _ = normales_faces(s.positions)
+    envers = np.einsum("ijk,ik->ij", s.normales, nf) < 0.0
+    tous = envers.all(axis=1)
+    n = s.normales.copy()
+    n[tous] = -n[tous]
+    partiels = envers & ~tous[:, None]
+    n[partiels] = np.repeat(nf[:, None, :], 3, axis=1)[partiels]
+    return Soupe(s.positions, n, s.uv, s.couleurs, s.groupe)
+
+
 def sans_degeneres(s: Soupe, aire_min: float = 1e-10) -> Soupe:
     _, aire = normales_faces(s.positions)
     return s.extraire(aire > aire_min)

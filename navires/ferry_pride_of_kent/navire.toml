@@ -1,0 +1,348 @@
+# ETDEL © 2026 — Pride of Kent (P&O Ferries) : navire simulable, cabine ou trafic, fiche construite par estimation
+# Écrite par pytheas/outils/estimer_navire.py : à la main, seulement [identite], [estimation], [dimensions], [ais], [postes_de_vue], [silhouette],
+# [apparence], [modele_3d] ; le reste se réécrit (python -m pytheas.outils.estimer_navire <nom>). Positions dans le repère O du navire, angles en degrés.
+
+[identite]
+nom = "Pride of Kent (P&O Ferries)"
+format = 1
+type = "ferry"
+
+[estimation]
+# Grandeurs d'entrée de pytheas/outils/estimer_navire.py : données publiques citées, sinon ESTIME, valeur courante du type.
+famille = "bi"
+vitesse_noeuds = 21.0
+puissance_kW = 10300.0
+D_P = 4.5
+GM = 2.0
+propulseurs = [1200.0, 1200.0]
+source_navire = "doverferryphotosforums.co.uk, Pride of Kent (4 × Sulzer 8ZA40S, 20 600 kW, 21 nœuds) ; en.wikipedia.org (2 hélices à pas variable) ; niferry.co.uk, European Seaway, jumeau (Lpp 170 m, 2 propulseurs d'étrave de 1 200 kW) ; ESTIME : diamètre d'hélice (D/T 0,72), GM"
+
+[sources]
+navire_type = "doverferryphotosforums.co.uk, Pride of Kent (4 × Sulzer 8ZA40S, 20 600 kW, 21 nœuds) ; en.wikipedia.org (2 hélices à pas variable) ; niferry.co.uk, European Seaway, jumeau (Lpp 170 m, 2 propulseurs d'étrave de 1 200 kW) ; ESTIME : diamètre d'hélice (D/T 0,72), GM"
+manoeuvre = "Okuda et al. (2021), Conf. Proc. JASNAOE 32 (ferry bi-hélice de référence) ; Kijima et al. (1990) ; Clarke et al. (1983) ; Taimuri et al. (2020)"
+propulsion = "Holtrop & Mennen (1982), ISP 29:166-170 ; Holtrop (1984), ISP 31:272-276 ; série B (Oosterveld & van Oossanen 1975, ISP 22:251-262)"
+safran_vent = "Molland & Turnock (2007), Marine Rudders and Control Surfaces ; Fujiwara, Ueno & Ikeda (2005), JJASNAOE 2:243-255"
+
+[dimensions]
+# en.wikipedia.org, MS Pride of Kent
+Lpp = 170.0     # m, source dans [sources], sinon ESTIME : 93 à 96 % de L_OA
+B = 28.3                     # m
+d = 6.27                     # m
+C_b = 0.58     # ESTIME, valeur courante du type
+deplacement_volume = 17495.7     # m³ : C_b × Lpp × B × d
+
+[masse]
+# ESTIME : x_G au centre de carène de Guldhammer & Harvald, lcb = -2.05 % de L ; z_G = GM − KM + d ; k_xx rapporté à B : [estimation] ; k_zz/Lpp = 0,25 (Okuda et al. 2021).
+masse_volumique_eau = 1025.0
+x_G = -5.69
+y_G = 0.0
+z_G = -5.44
+k_xx = 0.458
+k_zz = 0.25
+
+[coque]
+# ESTIME : méthode de référence de Taimuri et al. (2020, éq. 24), ferry bi-hélice d'Okuda et al. (2021) pour référence : Söding, Clarke 1983 et Kijima 1990 × publié/formule (fiche de l'E-Flexer, § 3.3, 3.4).
+# Termes non linéaires et X′ : ferry d'Okuda et al. (2021, tableau 3, profond), repris tels quels (Kijima n'est pas transposable : forme quadratique, le MMG est cubique).
+modele = "MMG"
+m_x_prime = 0.005599345
+m_y_prime = 0.1120648
+J_z_prime = 0.007592874
+Y_v_prime = -0.3557286
+Y_r_prime = 0.05459996
+N_v_prime = -0.09736941
+N_r_prime = -0.05289445
+X_vv_prime = -0.0821
+X_vr_prime = -0.002
+X_rr_prime = -0.0036
+X_vvvv_prime = 0.632
+Y_vvv_prime = -1.712
+Y_vvr_prime = -0.801
+Y_vrr_prime = -0.632
+Y_rrr_prime = -0.027
+N_vvv_prime = -0.378
+N_vvr_prime = -0.641
+N_vrr_prime = -0.145
+N_rrr_prime = -0.0352
+
+[coque.resistance]
+# ESTIME : Holtrop & Mennen (1982, 1984), appendices bi-hélice. Calage nommé : ΔC_A = 0.001044 (facteur 1.383 sur la résistance à 21.0 nœuds), pour tenir la vitesse de service à 87.5% de la puissance.
+# L_WL 174.2 m, C_M 0.967, C_P 0.585, C_WP 0.717, lcb -2.05 %.
+U_noeuds = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0, 18.0, 19.0, 20.0, 21.0, 22.0, 23.0, 24.0, 24.15]
+R_prime = [0.02033257, 0.0190903, 0.01840123, 0.01791563, 0.01753422, 0.01721551, 0.01693855, 0.01669204, 0.0164706, 0.01627348, 0.01610367, 0.01596675, 0.01586961, 0.01581916, 0.0158212, 0.01588041, 0.01599935, 0.01616842, 0.01645862, 0.01687004, 0.01738455, 0.01791263, 0.01833389, 0.01861791, 0.01865271]
+
+[coque.basse_vitesse]
+# ESTIME : modèle de Yoshimura (2009). C_D : droite de Hoerner en B/(2d) entre le KVLCC2 et l'E-Flexer ; C_rY = 0,520·L/B − 1,062, L/B borné à 6,9 ;
+# C_rN : celui du navire de référence, au rapport des N′_rrr, au moins 0,3 ; k_A et bornes du raccord : valeurs du navire de référence.
+modele = "yoshimura_2009"
+C_D = 0.617
+C_rY = 2.062
+C_rN = 1.08
+k_A = 1.09
+beta1_deg = 25.0
+beta2_deg = 45.0
+r1_prime = 1.4
+r2_prime = 1.8
+
+[machine]
+# Banc J1 : régime constant, pas commandé. Puissance par ligne : [estimation].
+type = "regime_constant_pas_variable"
+puissance_max_kW = 10300.0
+
+[machine.dynamique]
+# Machine du jeu : pas variable à modes (machine.py), tables et durées de l'E-Flexer ; puissance et régime de [estimation] ; inertie en D⁵, ESTIME. Propulseurs indépendants du mode.
+type = "pas_variable_dynamique"
+puissance_max_kW = 10300.0
+regime_nominal_tr_min = 166.4
+inertie_kg_m2 = 49300.0
+frottement_fraction = 0.02
+regulateur_pulsation_rad_s = 2.0
+regulateur_amortissement = 0.8
+limiteur_couple = [0.2, 0.8]
+pente_regime_fraction_s = 0.02
+regime_manoeuvre_fraction = 1.0
+mode_defaut = "manoeuvre"
+pas_arriere_levier = -1.0
+combinateur_levier = [-1.0, -0.4, 0.0, 0.3, 0.5, 0.7, 0.8, 0.86, 0.9, 1.0]
+combinateur_regime = [1.0, 0.7, 0.7, 0.7, 0.8, 0.9, 0.95, 0.98, 1.0, 1.0]
+combinateur_pas = [-0.62, -0.62, 0.0, 0.6713, 0.7679, 0.8531, 0.8919, 0.9137, 0.9282, 1.0]
+programme_pas_fractions = [0.0, 0.5, 0.8, 0.95, 1.0]
+programme_pas_temps_s = [0.0, 8.0, 16.0, 25.0, 40.0]
+duree_decharge_min_s = 15.0
+seuil_urgence_levier = 0.5
+programme_charge_fractions = [0.1, 0.6, 1.0]
+programme_charge_durees_s = [45.0, 450.0]
+pente_charge_urgence_s = 0.015
+marge_charge = 0.1
+tau_charge_s = 10.0
+duree_drapeau_s = 90.0
+tau_arbre_debraye_s = 10.0
+
+[transmetteur]
+# Positions de l'E-Flexer, en fraction de P_D_max (ESTIME : mêmes vitesses relatives pour une même forme de courbe).
+regime_tr_min = 166.4
+regime_max_tr_min = 166.4
+positions = [
+    { position = "stop", libelle = "Stop", pas = 0.0 },
+    { position = "tres_lentement_avant", libelle = "Très lentement en avant", pas = 0.154 },
+    { position = "lentement_avant", libelle = "Lentement en avant", pas = 0.259 },
+    { position = "demi_avant", libelle = "Demi en avant", pas = 0.381 },
+    { position = "avant_toute", libelle = "En avant toute", pas = 0.942 },
+]
+
+[[helices]]
+# ESTIME : pas variable, série B Z = 4, A_E/A_0 = 0.403 (Keller, K = 0), P/D 1.074 à la vitesse de service, P_D_max = P/D / 0.942. y_P = 0,18·B. Sillage, succion, efforts en arrière : ferry d'Okuda et al. (2021), fiche de l'E-Flexer.
+nom = "babord"
+type = "CPP"
+D_P = 4.5
+Z = 4
+AE_A0 = 0.403
+P_D_max = 1.1399
+regime_tr_min = 166.4
+vitesse_pas_P_D_s = 0.08
+eta_R = 0.977
+pas_arriere_max = -1.0
+loi_pas_arriere = "symetrie"
+alpha_T_arriere = 1.0
+alpha_Q_arriere = 1.0
+rapport_pas_effectif = 1.0
+fraction_puissance_arriere = 1.0
+main = "gauche"
+Y_etoile_arriere = -0.048
+N_etoile_arriere = 0.0166
+x_P_prime = -0.48
+y_P = -5.09
+t_P = 0.105
+sillage = "gaussien"
+w_P_max = 0.33
+beta_P_max = -0.35
+C_0 = -8.0
+vitesse_axiale_locale = true
+
+[[helices]]
+# ESTIME : pas variable, série B Z = 4, A_E/A_0 = 0.403 (Keller, K = 0), P/D 1.074 à la vitesse de service, P_D_max = P/D / 0.942. y_P = 0,18·B. Sillage, succion, efforts en arrière : ferry d'Okuda et al. (2021), fiche de l'E-Flexer.
+nom = "tribord"
+type = "CPP"
+D_P = 4.5
+Z = 4
+AE_A0 = 0.403
+P_D_max = 1.1399
+regime_tr_min = 166.4
+vitesse_pas_P_D_s = 0.08
+eta_R = 0.977
+pas_arriere_max = -1.0
+loi_pas_arriere = "symetrie"
+alpha_T_arriere = 1.0
+alpha_Q_arriere = 1.0
+rapport_pas_effectif = 1.0
+fraction_puissance_arriere = 1.0
+main = "droite"
+Y_etoile_arriere = -0.048
+N_etoile_arriere = 0.0166
+x_P_prime = -0.48
+y_P = 5.09
+t_P = 0.105
+sillage = "gaussien"
+w_P_max = 0.33
+beta_P_max = 0.35
+C_0 = -8.0
+vitesse_axiale_locale = true
+
+[[safrans]]
+# ESTIME : safran classique dans l'axe de sa ligne ; A_R/(L·d) = 1/78, H_R = 1,08·D, Λ = 1.73, f_α de Fujii ; décrochage à 35° ; interactions du ferry d'Okuda et al. (2021).
+nom = "babord"
+modele = "separes"
+helice = 0
+A_R = 13.67
+H_R = 4.86
+vitesse_barre_deg_s = 2.32
+barre_max_deg = 35.0
+x_R_prime = -0.5
+t_R = 0.043
+variation_beta = true
+a_H0 = 0.229
+a_H_beta = -0.217
+x_H0_prime = -0.508
+x_H_beta_prime = -0.1021
+gamma_R = 0.385
+l_R_prime = -0.8
+epsilon = 0.79
+kappa = 0.72
+f_alpha = 2.663
+alpha_decrochage_deg = 35.0
+k_xPR = 0.15
+un_moins_w_R_avant = 0.46
+un_moins_w_R_culant = 0.8
+
+[[safrans]]
+# ESTIME : safran classique dans l'axe de sa ligne ; A_R/(L·d) = 1/78, H_R = 1,08·D, Λ = 1.73, f_α de Fujii ; décrochage à 35° ; interactions du ferry d'Okuda et al. (2021).
+nom = "tribord"
+modele = "separes"
+helice = 1
+A_R = 13.67
+H_R = 4.86
+vitesse_barre_deg_s = 2.32
+barre_max_deg = 35.0
+x_R_prime = -0.5
+t_R = 0.043
+variation_beta = true
+a_H0 = 0.229
+a_H_beta = -0.217
+x_H0_prime = -0.508
+x_H_beta_prime = -0.1021
+gamma_R = 0.385
+l_R_prime = -0.8
+epsilon = 0.79
+kappa = 0.72
+f_alpha = 2.663
+alpha_decrochage_deg = 35.0
+k_xPR = 0.15
+un_moins_w_R_avant = 0.46
+un_moins_w_R_culant = 0.8
+
+[[propulseurs]]
+# ESTIME : puissance de [estimation] ; poussée 0,12 kN/kW et diamètre comme l'E-Flexer ; réduction avec la vitesse de Yasukawa et al. (2011).
+nom = "etrave_1"
+x_prime = 0.44
+D_B = 2.43
+poussee_max_N = 144000.0
+temps_montee_s = 5.0
+Fn = [0.0, 0.1, 0.2]
+f_X = [0.0, -0.5, -1.0]
+f_Y = [1.0, 0.25, 0.25]
+f_N = [1.0, 0.55, 0.55]
+
+[[propulseurs]]
+# ESTIME : puissance de [estimation] ; poussée 0,12 kN/kW et diamètre comme l'E-Flexer ; réduction avec la vitesse de Yasukawa et al. (2011).
+nom = "etrave_2"
+x_prime = 0.42
+D_B = 2.43
+poussee_max_N = 144000.0
+temps_montee_s = 5.0
+Fn = [0.0, 0.1, 0.2]
+f_X = [0.0, -0.5, -1.0]
+f_Y = [1.0, 0.25, 0.25]
+f_N = [1.0, 0.55, 0.55]
+
+[vent]
+# ESTIME : méthode de Fujiwara, Ueno et Ikeda (2005) (pytheas/serveur/physique/vent.py) ; surfaces mesurées en projection sur le modèle 3D du navire (mailles de 0.08 m) au-dessus de la flottaison ; H_BR : toit de la timonerie, 
+# au-dessus de la flottaison. C : centre de A_L en avant du milieu de L_OA, H_C : sa hauteur au-dessus de la flottaison.
+methode = "fujiwara_2005"
+L_OA = 179.7
+A_F = 1030.029
+A_L = 4811.834
+A_OD = 3069.869
+C = 1.125888
+H_C = 15.43532
+H_BR = 31.0
+x_milieu_L_OA = 0.0
+
+[essais]
+# Vitesse de service de [estimation].
+vitesse_essai_noeuds = 21.0
+
+[roulis]
+# ESTIME : GM de [estimation] ; KM = 13.71 m (Normand, Murray) ; bras et extinction de l'E-Flexer.
+ddl = 4
+GM = 2.0
+KM = 13.71
+z_H_sur_d = 0.334
+z_R_sur_d = 0.588
+z_T_sur_d = 0.5
+alpha_z_sur_d = 0.334
+a = 0.116
+b_par_deg = 0.005
+J_xx_sur_I_xx = 0.0
+
+[sondeur]
+# ESTIME, faute du plan d'installation : au quart avant et au quart arrière de Lpp, comme les autres navires.
+x_avant = 42.5
+x_arriere = -42.5
+
+[loch]
+# ESTIME : aux perpendiculaires avant et arrière (±Lpp/2), comme les autres navires.
+x_avant = 85.0
+x_arriere = -85.0
+
+[compas]
+# ESTIME, faute de courbe de déviation : déviations résiduelles reprises du navire de référence.
+deviation_A = 0.2
+deviation_B = -1.2
+deviation_C = 0.9
+deviation_D = 0.4
+deviation_E = 0.1
+
+[ais]
+type_navire = 60
+
+[postes_de_vue]
+# ESTIME, d'après le modèle reçu : yeux dans le volume de sa timonerie.
+x = 61.8     # m, ESTIME : façade de la timonerie du modèle, à hauteur des yeux, moins 1,20 m
+y_aileron = 13.5     # m, ESTIME : bout de l'aileron du modèle
+hauteur_oeil = 30.0     # m au-dessus de la flottaison, ESTIME : plancher de la timonerie du modèle + 1,80 m
+x_feu_cote = 38.5     # m, feux de côté pas en avant du feu de mât avant (annexe I 3 b)
+x_plage_avant = 79.97     # m, ESTIME : sur le modèle
+hauteur_plage_avant = 10.89     # m : pont du modèle + 1,80 m
+x_borde_plage_avant = 79.97     # m
+y_borde_plage_avant = 8.1     # m : 0,3 m en dedans du bord du pont du modèle
+x_plage_arriere = -82.66     # m, ESTIME : sur le modèle
+hauteur_plage_arriere = 16.99     # m : pont du modèle + 1,80 m
+x_borde_plage_arriere = -82.66     # m
+y_borde_plage_arriere = 4.4     # m : 0,3 m en dedans du bord du pont du modèle
+
+[silhouette]
+L_OA = 179.7                  # m
+franc_bord = 10.0           # m, ESTIME
+chateau_arriere = -80.86      # m, ESTIME
+chateau_avant = 63.0     # m, façade de la timonerie
+chateau_hauteur = 21.0     # m au-dessus du pont : toit de la timonerie
+
+[apparence]
+gabarit = "ferry_hiroshima"           # secours : notre modèle généré, si le modèle 3D n'est pas installé sur ce poste
+
+[modele_3d]
+haut_passerelle = 33.2        # m : le toit du modèle, en débord, dépasse le nôtre : à part avec le reste de sa passerelle
+source = "pride_of_kent"         # dossier de modeles_tiers/navires_recus
+fichier = "pride_of_kent.glb"
+flottaison = 6.27             # m au-dessus du point le plus bas du modèle : trait de peinture (ETDEL : coque d'origine, entière)
+mats = [[39.0, 37.5], [-18.0, 42.5]]   # têtes de mât du modèle, x et z en m, de l'avant vers l'arrière : elles portent les feux, aucun mât n'est ajouté
+etrave_plus = false   # sens de l'axe long, vu en images (revue du 07/11/2026) : le score de l'import, souvent proche de zéro, ne décide plus

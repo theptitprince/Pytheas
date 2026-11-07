@@ -1,0 +1,284 @@
+# ETDEL © 2026 — VLCC, modèle TI Africa adapté : navire simulable, cabine ou trafic, fiche construite par estimation
+# Écrite par pytheas/outils/estimer_navire.py : à la main, seulement [identite], [estimation], [dimensions], [ais], [postes_de_vue], [silhouette],
+# [apparence], [modele_3d] ; le reste se réécrit (python -m pytheas.outils.estimer_navire <nom>). Positions dans le repère O du navire, angles en degrés.
+
+[identite]
+nom = "VLCC, modèle TI Africa adapté"
+format = 1
+type = "petrolier"
+
+[estimation]
+# Grandeurs d'entrée de pytheas/outils/estimer_navire.py : données publiques citées, sinon ESTIME, valeur courante du type.
+famille = "mono"
+vitesse_noeuds = 15.5
+puissance_kW = 23400.0
+regime_tr_min = 76.3
+D_P = 9.86
+Z = 4
+GM = 5.7
+k_xx = 0.40
+tableau = false
+L_wl_sur_Lpp = 1.02
+source_navire = "KVLCC2 du projet pour la machine et l'hélice (Yasukawa & Yoshimura 2015) ; ESTIME : modèle TI Africa ramené au gabarit d'un VLCC, GM du KVLCC2"
+
+[sources]
+navire_type = "KVLCC2 du projet pour la machine et l'hélice (Yasukawa & Yoshimura 2015) ; ESTIME : modèle TI Africa ramené au gabarit d'un VLCC, GM du KVLCC2"
+manoeuvre = "Yasukawa & Yoshimura (2015), J Mar Sci Technol 20:37-52 (KVLCC2) ; Kijima et al. (1990), J. SNAJ 168:141-148, lu dans Kim & Lee (2021), J. Mar. Sci. Eng. 9:854 ; Clarke et al. (1983) ; Taimuri et al. (2020)"
+propulsion = "Holtrop & Mennen (1982), ISP 29:166-170 ; Holtrop (1984), ISP 31:272-276 ; série B (Oosterveld & van Oossanen 1975, ISP 22:251-262)"
+safran_vent = "Molland & Turnock (2007), Marine Rudders and Control Surfaces ; Fujiwara, Ueno & Ikeda (2005), JJASNAOE 2:243-255"
+
+[dimensions]
+# KVLCC2 du projet (ETDEL : adapté au VLCC) ; le modèle reçu est un ULCC, en.wikipedia.org, TI-class supertanker : 380 × 68 × 24,5 m
+Lpp = 307.2     # m, source dans [sources], sinon ESTIME : 93 à 96 % de L_OA
+B = 58.0                     # m
+d = 20.8                     # m
+C_b = 0.82     # ESTIME, valeur courante du type
+deplacement_volume = 303897.0     # m³ : C_b × Lpp × B × d
+
+[masse]
+# ESTIME : x_G au centre de carène de Guldhammer & Harvald, lcb = 9,4 − 43,8·Fn = 3.10 % de L ; z_G = GM − KM + d, voir [roulis] ; k_xx (rapporté à B) : [estimation] ; k_zz/Lpp = 0,25 (Okuda et al. 2021).
+masse_volumique_eau = 1025.0
+x_G = 6.64
+y_G = 0.0
+z_G = 2.61
+k_xx = 0.4
+k_zz = 0.25
+
+[coque]
+# ESTIME : masses ajoutées et dérivées, méthode de référence de Taimuri et al. (2020, éq. 24), C = C_formule(ce navire) × C_publié(KVLCC2)/C_formule(KVLCC2) :
+# Söding (m′_x), Clarke 1983 (m′_y, J′_z), Kijima et al. 1990 lues dans Kim & Lee 2021, éq. 7 (dérivées linéaires ; Y′_r par son terme Y′_r − m′ − m′_x ; termes
+# non linéaires par le rapport des termes de Kijima de même nature). X′ et N′_vvv : valeurs du KVLCC2 (Yasukawa & Yoshimura 2015, tableau 3).
+modele = "MMG"
+m_x_prime = 0.02471156
+m_y_prime = 0.2303865
+J_z_prime = 0.01108486
+X_vv_prime = -0.04
+X_vr_prime = 0.002
+X_rr_prime = 0.011
+X_vvvv_prime = 0.771
+Y_v_prime = -0.3301571
+Y_r_prime = 0.08903769
+N_v_prime = -0.1427083
+N_r_prime = -0.05036734
+N_vvv_prime = -0.03
+Y_vvv_prime = -1.585507
+Y_vvr_prime = 0.3590526
+Y_vrr_prime = -0.3811841
+Y_rrr_prime = 0.008332052
+N_vvr_prime = -0.2995351
+N_vrr_prime = 0.05163001
+N_rrr_prime = -0.00986425
+
+[coque.resistance]
+# ESTIME : Holtrop & Mennen (1982, 1984, pytheas/outils/holtrop.py). Calage nommé : ΔC_A = -0.000115 (facteur 0.947 sur la résistance à 15.5 nœuds), pour tenir la vitesse de service à 90% du MCR.
+# L_WL 313.3 m, C_M 0.995, C_P 0.808, C_WP 0.880, lcb 3.10 %, safran 242 m² (1 + k2 = 1,4).
+U_noeuds = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0, 17.82]
+R_prime = [0.0115331, 0.01052592, 0.009999496, 0.009650776, 0.009393363, 0.009191033, 0.009025316, 0.008885602, 0.008765414, 0.008661041, 0.008571434, 0.008498837, 0.008449651, 0.008435069, 0.008471172, 0.008578375, 0.008780332, 0.009034465]
+
+[coque.basse_vitesse]
+# ESTIME : modèle de Yoshimura (2009). C_D : droite de Hoerner en B/(2d) entre le KVLCC2 et l'E-Flexer ; C_rY = 0,520·L/B − 1,062, L/B borné à 6,9 ;
+# C_rN : celui du navire de référence, au rapport des N′_rrr, au moins 0,3 ; k_A et bornes du raccord : valeurs du navire de référence.
+modele = "yoshimura_2009"
+C_D = 0.854
+C_rY = 1.692
+C_rN = 0.429
+k_A = 1.316
+beta1_deg = 25.0
+beta2_deg = 45.0
+r1_prime = 1.0
+r2_prime = 1.4
+
+[machine]
+# Banc J1 : régime d'hélice imposé par l'ordre « regime ».
+type = "regime_constant"
+
+[machine.dynamique]
+# Machine du jeu : deux-temps lent réversible à prise directe. Puissance et régime : [estimation] ; le reste : KVLCC2 (machine.py, séquence MAN), inertie en D⁵, régimes au prorata du MCR, ESTIME. Air de freinage admis sous 25% du MCR : régime de moulinet à 55% de la vitesse de service (J 0.86 de couple nul), ESTIME.
+type = "deux_temps_reversible"
+puissance_MCR_kW = 23400.0
+regime_MCR_tr_min = 76.3
+regime_nominal_tr_min = 78.0
+regime_min_tr_min = 18.0
+regime_arriere_max_tr_min = 68.67
+fraction_air_freinage = 0.246
+fraction_combustible = 0.1
+duree_stabilisation_s = 7.0
+constante_temps_consigne_s = 50.0
+fraction_debut_programme = 0.9
+duree_programme_charge_s = 1800.0
+inertie_kg_m2 = 3000000.0
+frottement_fraction_MCR = 0.03
+regulateur_pulsation_rad_s = 1.0
+regulateur_amortissement = 0.8
+limiteur_couple = [0.4, 0.6]
+
+[machine.dynamique.air_lancement]
+# Air de lancement : KVLCC2, ESTIME.
+pression_max_bar = 30.0
+pression_min_bar = 10.0
+alarme_bar = 15.0
+marche_compresseurs_bar = 25.0
+arret_compresseurs_bar = 30.0
+recharge_bar_min_par_compresseur = 0.25
+compresseurs_en_service = 2
+consommation_par_s = 0.0165
+couple_air_fraction_MCR = 0.3
+duree_max_lancement_s = 30.0
+pause_relance_s = 3.0
+tentatives_max = 3
+
+[transmetteur]
+# ESTIME : crans du KVLCC2 au prorata du régime MCR ; En avant toute à 0,966 du MCR (vitesse de service, loi de l'hélice), En arrière toute à 0,9 du MCR.
+positions = [
+    { position = "stop", libelle = "Stop", regime_tr_min = 0.0 },
+    { position = "tres_lentement_avant", libelle = "Très lentement en avant", regime_tr_min = 26.0 },
+    { position = "lentement_avant", libelle = "Lentement en avant", regime_tr_min = 38.0 },
+    { position = "demi_avant", libelle = "Demi en avant", regime_tr_min = 52.0 },
+    { position = "avant_toute", libelle = "En avant toute", regime_tr_min = 73.71 },
+]
+regime_max_tr_min = 76.3
+positions_arriere = [
+    { position = "tres_lentement_arriere", libelle = "Très lentement en arrière", regime_tr_min = -26.0 },
+    { position = "lentement_arriere", libelle = "Lentement en arrière", regime_tr_min = -38.0 },
+    { position = "demi_arriere", libelle = "Demi en arrière", regime_tr_min = -52.0 },
+    { position = "arriere_toute", libelle = "En arrière toute", regime_tr_min = -68.67 },
+]
+regime_min_tr_min = -68.67
+
+[[helices]]
+# ESTIME : une hélice à pas fixe, série B Z = 4, A_E/A_0 = 0.446 (Keller, K = 0,2), P/D = 0.681 pour absorber 90% du MCR à 73.7 tr/min et 15.5 nœuds. K_T(J) : 2e degré sur la série B de J = 0 à 0.697 (écart maxi 0.0009).
+# Sillage et succion : Holtrop & Mennen 1982, w = 0.395, t = 0.230, η_R = 1.021. D_P : [estimation]. Correction de giration, x′_P : KVLCC2.
+type = "FPP"
+D_P = 9.86
+x_P_prime = -0.48
+y_P = 0.0
+t_P = 0.23
+w_P0 = 0.395
+k_0 = 0.2780364
+k_1 = -0.2380031
+k_2 = -0.1619283
+C_1 = 2.0
+C_2_beta_P_positif = 1.6
+C_2_beta_P_negatif = 1.1
+
+[helices.quatre_quadrants]
+# ESTIME : quatre quadrants, forme B4-70 et ancres mesurées du KVLCC2 (note j4 § 2.3 à 2.6 ; Kitagawa & Tsukada 2024). Efforts déséquilibrés en arrière : KVLCC2, hélice à droite.
+serie_P_D = 0.8
+J_lim = 0.697
+ancres_beta_deg = [-180.0, -90.0, 90.0, 140.0, 145.0, 150.0, 155.0, 160.0, 180.0]
+ancres_s_T = [0.7, 0.62, 0.62, 1.0, 0.95, 0.87, 0.78, 0.75, 0.7]
+K_Q = [0.02836445, -0.01581727, -0.01876369]
+ancres_s_Q = [0.45, 0.62, 0.62, 0.86, 0.809, 0.758, 0.706, 0.655, 0.45]
+succion = "kitagawa_2024"
+P_D = 0.681023
+main = "droite"
+Y_etoile_arriere = -0.032
+N_etoile_arriere = 0.019
+
+[[safrans]]
+# ESTIME : surface DNV (Molland & Turnock 2007), 120.8 m² ; H_R = max(1,05·D, 0,76·d), Λ = 2.07, f_α de Fujii ; 1 − t_R = 0,28·C_b + 0,55 (Kijima) ; interactions du KVLCC2 (a_H, x′_H, γ_R, ℓ′_R, ε, κ) ; appareil à gouverner à 2,34 °/s (SOLAS II-1/29) sauf [estimation].
+helice = 0
+H_R = 15.81
+A_R = 120.84
+x_R_prime = -0.5
+t_R = 0.22
+a_H = 0.312
+x_H_prime = -0.464
+gamma_R_beta_R_negatif = 0.395
+gamma_R_beta_R_positif = 0.64
+l_R_prime = -0.71
+epsilon = 1.09
+kappa = 0.5
+f_alpha = 2.936
+vitesse_barre_deg_s = 2.34
+barre_max_deg = 35.0
+k_xPR = 0.15
+un_moins_w_R_avant = 0.46
+un_moins_w_R_culant = 0.8
+t_R_arriere = 0.274
+a_H_arriere = 1.213
+x_H_prime_arriere = -0.48
+alpha_decrochage_deg = 35.0
+
+[vent]
+# ESTIME : méthode de Fujiwara, Ueno et Ikeda (2005) (pytheas/serveur/physique/vent.py) ; surfaces mesurées en projection sur le modèle 3D du navire (mailles de 0.13 m) au-dessus de la flottaison ; H_BR : toit de la timonerie, 
+# au-dessus de la flottaison. C : centre de A_L en avant du milieu de L_OA, H_C : sa hauteur au-dessus de la flottaison.
+methode = "fujiwara_2005"
+L_OA = 320.0
+A_F = 1070.596
+A_L = 3241.443
+A_OD = 1301.037
+C = -20.89268
+H_C = 6.587601
+H_BR = 24.3
+x_milieu_L_OA = 0.0
+
+[essais]
+# Vitesse de service de [estimation].
+vitesse_essai_noeuds = 15.5
+
+[roulis]
+# ESTIME : GM de [estimation] ; KM = 23.89 m (Normand, Murray) ; bras et extinction du KVLCC2.
+ddl = 4
+GM = 5.7
+KM = 23.89
+z_H_sur_d = 0.5
+z_R_sur_d = 0.62
+z_T_sur_d = 0.5
+alpha_z_sur_d = 0.5
+a = 0.063
+b_par_deg = 0.0
+J_xx_sur_I_xx = 0.15
+
+[sondeur]
+# ESTIME, faute du plan d'installation : au quart avant et au quart arrière de Lpp, comme les autres navires.
+x_avant = 76.8
+x_arriere = -76.8
+
+[loch]
+# ESTIME : aux perpendiculaires avant et arrière (±Lpp/2), comme les autres navires.
+x_avant = 153.6
+x_arriere = -153.6
+
+[compas]
+# ESTIME, faute de courbe de déviation : déviations résiduelles reprises du navire de référence.
+deviation_A = 0.5
+deviation_B = 1.5
+deviation_C = -1.0
+deviation_D = 0.5
+deviation_E = 0.0
+
+[ais]
+type_navire = 80
+
+[postes_de_vue]
+# ESTIME, d'après le modèle reçu : yeux dans le volume de sa timonerie.
+x = -114.2     # m, ESTIME : façade de la timonerie du modèle, à hauteur des yeux, moins 1,20 m
+y_aileron = 20.0     # m, ESTIME : bout de l'aileron du modèle
+hauteur_oeil = 23.3     # m au-dessus de la flottaison, ESTIME : plancher de la timonerie du modèle + 1,80 m
+x_plage_avant = 142.4     # m, ESTIME : sur le modèle
+hauteur_plage_avant = 8.0     # m : pont du modèle + 1,80 m
+x_borde_plage_avant = 142.4     # m
+y_borde_plage_avant = 19.7     # m : 0,3 m en dedans du bord du pont du modèle
+x_plage_arriere = -147.2     # m, ESTIME : sur le modèle
+hauteur_plage_arriere = 8.0     # m : pont du modèle + 1,80 m
+x_borde_plage_arriere = -147.2     # m
+y_borde_plage_arriere = 12.9     # m : 0,3 m en dedans du bord du pont du modèle
+
+[silhouette]
+L_OA = 320.0                  # m
+franc_bord = 6.2            # m, ESTIME
+chateau_arriere = -127.6      # m, ESTIME
+chateau_avant = -113.0     # m, façade de la timonerie
+chateau_hauteur = 18.1     # m au-dessus du pont : toit de la timonerie
+
+[apparence]
+gabarit = "petrolier_vlcc"           # secours : notre modèle généré, si le modèle 3D n'est pas installé sur ce poste
+
+[modele_3d]
+source = "ti_africa_ulcc"         # dossier de modeles_tiers/navires_recus
+fichier = "ULCC+2.zip"
+flottaison = 14.94             # m au-dessus du point le plus bas du modèle : trait de peinture (ETDEL : coque d'origine, entière)
+mats = [[139.8, 23.4], [-119.3, 38.0]]   # têtes de mât du modèle, x et z en m, de l'avant vers l'arrière : elles portent les feux, aucun mât n'est ajouté
+etrave_plus = true   # sens de l'axe long, vu en images (revue du 07/11/2026) : le score de l'import, souvent proche de zéro, ne décide plus
+lacet = 180.0                  # étrave mal reconnue à l'import : vue sur le profil

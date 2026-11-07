@@ -36,6 +36,7 @@ const DOSSIER_NAVIRES := "navires"
 const FICHIER_GLB := "modele_importe.glb"
 const FICHIER_MANIFESTE := "manifeste.json"
 const FICHIER_PAQUET := "modele.pck"
+const NOEUD_PASSERELLE := "PasserelleModele"     # 0.26.0 : passerelle du modèle, à part dans le LOD0 (importer_modele.py)
 const VARIABLE := "PYTHEAS_MODELES_TIERS"
 const FORMAT_MANIFESTE := 1
 ## Écart relatif des dimensions de navire.toml depuis l'import au-delà duquel le modèle est remis à l'échelle.
@@ -48,6 +49,7 @@ static var dossiers_forces := PackedStringArray()
 ## Modèles chargés (chemin du .glb → {modele (Node3D, gabarit à dupliquer), manifeste, date}).
 static var _cache := {}
 static var _paquets := {}
+static var _mipmaps := {}               # identifiant de la texture du glTF → texture à mipmaps
 ## 0.26.0 (ETDEL, 180) : matériaux des fenêtres des modèles reçus, éclairés la nuit (nom du matériau ; ESTIME, couleur et éclat).
 static var _fenetres: Array[ShaderMaterial] = []
 static var _nuit_fenetres := 0.0        # dernière nuit reçue : un modèle chargé la nuit naît éclairé (regler_nuit n'est rappelé que si elle change)
@@ -132,6 +134,7 @@ static func construire(description: Protocole.DescriptionNavire, trouve: Diction
 	var manifeste: Dictionary = trouve["manifeste"]
 	var passerelle: Dictionary = manifeste.get("passerelle", {})
 	var remplacee := bool(passerelle.get("remplacee", false))
+	var separee := bool(passerelle.get("separee", false))      # 0.26.0 : à part dans le LOD0, retirée ci-dessous sur le navire conduit
 	var interieur := bool(options.get("interieur", false))
 	var opts := options.duplicate()
 	opts["seulement_passerelle"] = true
@@ -139,13 +142,18 @@ static func construire(description: Protocole.DescriptionNavire, trouve: Diction
 		# Passerelle du modèle gardée (PNJ seulement) : rien de la nôtre.
 		opts["sans_timonerie"] = true
 		opts["sans_ailerons"] = true
-	elif not remplacee:
+	elif not remplacee and not separee:
 		print("PHILEAS modèle tiers %s : passerelle du modèle gardée à l'import, celle de Phileas posée quand même "
 				% description.modele + "(navire joué)")
 	var modele := Navire3D.construire(description, niveau_rendu, apparence, opts)
 	var noeud := gabarit.duplicate() as Node3D
 	noeud.name = "ModeleTiers"
 	modele.add_child(noeud)
+	if interieur and separee:
+		var pont := noeud.find_child(NOEUD_PASSERELLE, true, false)
+		if pont != null:
+			pont.get_parent().remove_child(pont)
+			pont.free()
 	# Correction d'échelle si navire.toml a changé depuis l'import.
 	var p := Navire3D.passerelle_de(description, apparence)
 	var dim: Dictionary = manifeste.get("navire", {})
@@ -184,6 +192,7 @@ static func regler_nuit(nuit: float) -> void:
 ## Vide le cache (essais, ou modèles réimportés pendant que la vue tourne).
 static func oublier() -> void:
 	_fenetres.clear()
+	_mipmaps.clear()
 	for cle: String in _cache:
 		var m: Node = _cache[cle]["modele"]
 		if is_instance_valid(m):
@@ -253,12 +262,28 @@ static func _materiau(source: BaseMaterial3D) -> ShaderMaterial:
 		m.shader = SHADER_DOUBLE
 	m.set_shader_parameter("couleur", source.albedo_color)
 	if source.albedo_texture != null:
-		m.set_shader_parameter("texture_couleur", source.albedo_texture)
+		m.set_shader_parameter("texture_couleur", _avec_mipmaps(source.albedo_texture))
 	m.set_shader_parameter("rugosite", source.roughness)
 	m.set_shader_parameter("metal", source.metallic)
 	if source.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
 		m.set_shader_parameter("seuil_alpha", source.alpha_scissor_threshold)
 	return m
+
+
+## 0.26.0 : les textures d'un .glb lu à l'exécution arrivent sans mipmaps : de loin, elles fourmillent (rayures des conteneurs). Mipmaps calculés une fois par texture.
+static func _avec_mipmaps(texture: Texture2D) -> Texture2D:
+	var cle := texture.get_instance_id()
+	if _mipmaps.has(cle):
+		return _mipmaps[cle]
+	var image := texture.get_image()
+	var resultat := texture
+	if image != null and not image.is_empty() and not image.has_mipmaps():
+		if image.is_compressed():
+			image.decompress()
+		image.generate_mipmaps()
+		resultat = ImageTexture.create_from_image(image)
+	_mipmaps[cle] = resultat
+	return resultat
 
 
 ## Portées de vue des nœuds LODn d'après le manifeste ; rend [{noeud, triangles, debut, fin}].
@@ -290,9 +315,17 @@ static func _instances(noeud: Node) -> Array[MeshInstance3D]:
 
 # --- Feux -----------------------------------------------------------------------------------------------------------
 
+## 0.26.0 : point dans ce que le navire conduit ne montre pas du modèle (`passerelle_du_modele`, importer_modele.py) :
+## le mât qui portait la lanterne n'y est plus, elle flotterait devant les vitres (colonne de feux d'un chalutier).
+static func _sans_support(q: Vector3, boite: Dictionary, kL: float, kB: float) -> bool:
+	if q.x < float(boite["x0"]) * kL or q.x > float(boite["x1"]) * kL or absf(q.y) > float(boite["y"]) * kB or q.z < float(boite["z0"]) * kL:
+		return false
+	return q.z <= float(boite["z1"]) * kL or q.x >= float(boite.get("x_oeil", boite["x0"])) * kL
+
+
 ## Feux aux points repérés : position publiée (description) remontée de ce que la chaîne a trouvé (feu pris dans une
 ## superstructure du modèle) ; lanternes, et poteau jusqu'à la surface au-dessous pour un feu qui ne tient à rien du
-## modèle ; feux de côté du navire joué omis (vus de l'aileron, comme navire_3d.gd).
+## modèle ; feux de côté du navire joué omis (vus de l'aileron, comme navire_3d.gd), et lanternes sans support.
 static func _poser_feux(modele: ModeleNavire3D, manifeste: Dictionary, interieur: bool, kL: float, kB: float,
 		niveau_rendu: int) -> void:
 	var points := {}
@@ -322,6 +355,8 @@ static func _poser_feux(modele: ModeleNavire3D, manifeste: Dictionary, interieur
 			modele.deplacer_feu(i, q, bool(point.get("releve", false)))
 		var cote := feu.nom.begins_with("cote_")
 		if cote and interieur:
+			continue
+		if interieur and typeof(boite) == TYPE_DICTIONARY and _sans_support(q, boite, kL, kB):
 			continue
 		if cote and not is_nan(plancher):
 			sous = plancher                         # sur le pavois de nos ailerons

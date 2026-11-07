@@ -102,7 +102,7 @@ def _statut_court(m: Mesure) -> str:
 
 def lister_navires() -> list[str]:
     """Navires de la bibliothèque (dossiers qui contiennent un navire.toml), par ordre alphabétique."""
-    return bibliotheque.lister_navires_physiques()            # 0.26.0 : les fiches de trafic n'ont pas de physique à essayer
+    return bibliotheque.lister_navires()
 
 
 def mesures_campagne(c: cp.Campagne) -> list[Mesure]:
