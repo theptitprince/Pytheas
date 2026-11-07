@@ -221,7 +221,9 @@ ROLE_FICHIER_CARTE_S57 = "carte_s57"
 # demandent aussi par le message fichier, vérifiés par la taille et le SHA-256 de l'empreinte du paquet.
 ROLE_FICHIER_DECOR3D = "decor3d"
 ROLE_FICHIER_CARTE_TUILES = "carte_tuiles"
-PREFIXES_SECONDAIRES = ("decor3d/", "carte/tuiles/")
+# 0.25.0 : index des constructions posées sur le terrain (objets3d/index.json), dont les modèles sont des fichiers secondaires.
+ROLE_FICHIER_OBJETS3D = "objets3d"
+PREFIXES_SECONDAIRES = ("decor3d/", "carte/tuiles/", "objets3d/")
 ROUTE_POINTS_MAX = 50
 FIN_STOPPER, FIN_BOUCLER, FIN_DISPARAITRE, FIN_MOUILLER = "stopper", "boucler", "disparaitre", "mouiller"
 FINS_ROUTE = (FIN_STOPPER, FIN_BOUCLER, FIN_DISPARAITRE, FIN_MOUILLER)

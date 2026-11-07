@@ -274,6 +274,11 @@ tuiles chargées autour du navire. Scènes de Microsoft Flight Simulator téléc
 quelles dans `modeles_tiers/decor_msfs/<nom>/`, puis `python -m pytheas.outils.decor_msfs --zone <zone> --inventaire`
 et `python -m pytheas.outils.construire_zone --zone <zone> --parties decor`.
 
+**Constructions** (0.25.0) — le terrain et les constructions sont séparés et assemblés au chargement : un modèle par fichier dans
+`modeles_tiers/batiments/<modele>/<modele>.glb` (hors dépôt), une liste de pose par zone, `zones/<zone>/objets.toml` (modèle, position, altitude IGN69,
+cap, échelle ; format dans `pytheas/outils/objets_zone.py`). Après un changement : `python -m pytheas.outils.construire_zone --zone <zone> --parties objets`
+(quelques secondes, tuiles intactes). Seuls les fichiers de `objets3d/` changent dans le paquet.
+
 **Ports** (0.23.0) — balisage (`shom_balisage`), informations portuaires (`shom_ports`) et épaves (`shom_epaves`) du SHOM, téléchargés
 une fois dans `donnees/telechargements/`, puis `python -m pytheas.outils.vectoriel_shom` ; cartes raster de la collection
 personnelle (`modeles_tiers/Shom`, facultatif, jamais publié) : `python -m pytheas.outils.raster_shom --zone <zone>`. Tout ce qui en

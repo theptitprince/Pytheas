@@ -44,6 +44,11 @@ Déposé à la demande d'ETDEL, sans changer de numéro de version : ni l'une ni
 - **E-Flexer** : yeux à 25,5 m, façade reculée, feux de côté sur le toit des ailerons fermés. Plus de salissure peinte sur nos modèles.
 - **Port de Calais et décor** (0.25.0), travail interrompu, carte de Calais à finir : scène assemblée, tracé du trait de côte sur la carte
   SHOM, ce qui se voit depuis la mer, mentions de source dans « À propos », vue au plus large au départ.
+- **Terrain et constructions séparés** (0.25.0, décision d'ETDEL) : un modèle par construction dans la bibliothèque 3D, une liste de pose
+  par zone (`zones/<zone>/objets.toml` : modèle, position, altitude, cap, échelle), assemblés au chargement, en simulation comme au
+  visualiseur. Modifier un amer se fait en une ligne ou un fichier, sans toucher aux tuiles : `construire_zone --parties objets`, en quelques
+  secondes. Première construction posée : la capitainerie de Calais. Vitres éclairées la nuit.
+- **Clair de lune sur la scène de Calais et les constructions** : elles gardaient le même noir quelle que soit la lune.
 
 ---
 
