@@ -2,8 +2,8 @@
 #
 # Trois niveaux au choix selon le PC (demande d'ETDEL, J8) :
 #   compatibilite  (défaut) moteur Compatibility de Godot (OpenGL 3.3) : un PC moderne ordinaire, carte graphique
-#                  intégrée comprise ; ombres simples, mer à peu de vagues, nuages simples ;
-#   standard       moteur Forward+ (Vulkan ou Direct3D 12) : ombres en deux cascades, lueur (glow), mer et nuages
+#                  intégrée comprise ; sans ombres portées, mer à peu de vagues, nuages simples ;
+#   standard      moteur Forward+ (Vulkan ou Direct3D 12) : ombres en deux cascades, lueur (glow), mer et nuages
 #                  plus riches ;
 #   eleve          Forward+ : ombres en quatre cascades et plus loin, reflets à l'écran sur l'eau (SSR), occlusion
 #                  ambiante (SSAO), mer et nuages les plus détaillés.
@@ -33,7 +33,7 @@ const ELEVE := "eleve"
 ## Niveaux, du plus léger au plus riche.
 const NIVEAUX: Array[String] = [COMPATIBILITE, STANDARD, ELEVE]
 const DEFAUT := COMPATIBILITE
-const LIBELLES := {COMPATIBILITE: "Compatibilité (défaut, tout PC)", STANDARD: "Standard (Forward+)",
+const LIBELLES := {COMPATIBILITE: "Compatibilité (défaut, tout PC, sans ombres)", STANDARD: "Standard (Forward+, ombres)",
 		ELEVE: "Élevé (Forward+, ombres et reflets)"}
 ## Moteur de rendu de Godot (option --rendering-method) de chaque niveau.
 const METHODE_COMPATIBILITE := "gl_compatibility"
@@ -265,6 +265,8 @@ static func parametres(nom: String) -> Dictionary:
 			return {"msaa": Viewport.MSAA_4X, "ombres": 2, "distance_ombres": 700.0, "vagues": 8, "details_mer": 2,
 				"nuages": 5, "rayonnement": Sky.RADIANCE_SIZE_128, "lueur": true, "ssr": false, "ssao": false,
 				"decor_fin": true}
-	return {"msaa": Viewport.MSAA_2X, "ombres": 1, "distance_ombres": 350.0, "vagues": 6, "details_mer": 1,
+	# 0.26.0 (ETDEL, 07/11/2026 : artefacts sur l'étrave du chalutier vue de la passerelle) : pas d'ombres portées sous Compatibility. Leur décalage s'y calcule
+	# au sommet : stries sur les faces vues de dos d'un modèle à double face ; et le soleil à ombres passe dans une passe additive qui surexpose les couleurs.
+	return {"msaa": Viewport.MSAA_2X, "ombres": 0, "distance_ombres": 350.0, "vagues": 6, "details_mer": 1,
 		"nuages": 4, "rayonnement": Sky.RADIANCE_SIZE_64, "lueur": false, "ssr": false, "ssao": false,
 		"decor_fin": true}
