@@ -37,6 +37,7 @@ const Carte2D := preload("res://poste/carte_2d.gd")
 const PAS_SITE := 5.0                   # degrés par appui
 const SITE_MAX := 60.0                  # degrés
 const CHAMP_NORMAL := 40.0              # degrés (PostesVue.CHAMP_DEFAUT)
+const CHAMP_DEPART := 75.0              # degrés (PostesVue.CHAMP_MAX) : vue au plus large au départ (0.25.0)
 const CHAMP_JUMELLES := 7.0             # degrés (PostesVue.CHAMP_MIN : jumelles 7 × 50)
 const RAYON_POINT := 15.0               # px de référence, points du plan
 ## Format (largeur / hauteur) de la fenêtre de vue supposé tant qu'il n'est pas connu : écran 16:9 (J9 : panoramique
@@ -58,7 +59,7 @@ var actif := false
 var poste := "timonerie"
 var azimut := 0.0
 var site := 0.0
-var champ := CHAMP_NORMAL
+var champ := CHAMP_DEPART
 ## Format de la fenêtre de vue (largeur / hauteur), pour le champ horizontal de l'arc.
 var format := FORMAT_DEFAUT
 ## 0.17.0 : écrans de vue de la cabine (vide : une seule fenêtre de vue, de format `format`).
@@ -155,7 +156,7 @@ func droit_devant() -> void:
 
 
 func basculer_jumelles() -> void:
-	_ordonner("", NAN, NAN, CHAMP_NORMAL if champ <= CHAMP_JUMELLES + 0.01 else CHAMP_JUMELLES)
+	_ordonner("", NAN, NAN, CHAMP_DEPART if champ <= CHAMP_JUMELLES + 0.01 else CHAMP_JUMELLES)
 
 
 ## Vue relayée par le serveur (ordre d'une autre fenêtre du navire, état de la fenêtre de vue ; radians, "" et NAN :

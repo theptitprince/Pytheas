@@ -980,7 +980,7 @@ static func peche(c: Chantier) -> void:
 	var x_mat := p.x - 0.6
 	# Mât sur le toit de la timonerie (feux : pytheas/serveur/feux_navire.py, petit navire), vergue au-dessus du feu de
 	# mât (drisse des marques de jour au bout tribord de la vergue) ; radar en avant du mât, radeau sur l'arrière du toit.
-	mat(c, x_mat, 0.0, toit + 0.25, toit + 4.2, 0.13, blanc, 0.8)
+	mat(c, x_mat, 0.0, toit + 0.25, toit + 4.2, 0.13, BLANC, 0.8)
 	radar(c, p.x + 0.8, 0.0, toit + 0.245, 1.6)
 	radeaux(c, p.x - fond + 0.9, -(demi_timo - 0.6), toit + 0.245, 1)
 	# Échappement : tuyau au coin tribord arrière de la timonerie, du bord du shelter au-dessus du toit, haut noir (hors
@@ -1073,7 +1073,7 @@ static func peche(c: Chantier) -> void:
 	a.regler(Color(0.25, 0.27, 0.28), "metal", Atelier.DETAIL_MOYEN)
 	for cote: float in [-1.0, 1.0]:
 		a.boite(Vector3(x_portique, cote * (y_montant + 0.2), fb + 3.0), Vector3(1.4, 0.15, 0.9))
-	mat(c, x_portique, 0.0, z_traverse + 0.14, fb + 5.75, 0.07, blanc)
+	mat(c, x_portique, 0.0, z_traverse + 0.14, fb + 5.75, 0.07, BLANC)
 	# Bittes à l'avant et à l'arrière.
 	for cote: float in [-1.0, 1.0]:
 		var x_bitte_av := k.x_av - 1.6
@@ -1180,7 +1180,7 @@ static func ferry(c: Chantier) -> void:
 	# Timonerie, ailerons, mât radar (colonne de signalisation, feux de mât avant et de manœuvre).
 	timonerie(c, demi - 1.6, blanc)
 	var x_mat := p.x - 2.0
-	mat(c, x_mat, 0.0, toit_timo + 0.25, toit_timo + 11.0, 0.3, blanc, 2.5)
+	mat(c, x_mat, 0.0, toit_timo + 0.25, toit_timo + 11.0, 0.3, BLANC, 2.5)
 	a.etiquette = "plateforme_radar"
 	a.regler(blanc, "peinture", Atelier.DETAIL_MOYEN)
 	a.boite(Vector3(x_mat + 0.8, 0.0, toit_timo + 2.6), Vector3(2.4, 4.2, 0.2))
@@ -1190,7 +1190,7 @@ static func ferry(c: Chantier) -> void:
 	var x_feu_ar := feu_mat_arriere_x(c, p.chateau_avant - 3.0 - minf(0.5 * L, 100.0))
 	for cote: float in [-1.0, 1.0]:
 		cheminee(c, x_feu_ar, cote * 0.24 * B, 0.07 * L, 0.06 * B, fb + niveaux * pas, toit_timo + 5.5, 0.14, 2)
-	mat(c, x_feu_ar, 0.0, fb + niveaux * pas, toit_timo + 9.5, 0.25, blanc, 1.8)
+	mat(c, x_feu_ar, 0.0, fb + niveaux * pas, toit_timo + 9.5, 0.25, BLANC, 1.8)
 	# Avant : pavois, guindeaux, bittes ; pont découvert de l'arrière : garde-corps, treuils, bittes.
 	var x_pavois := maxf(x1 + 2.0, k.x_av - 0.13 * L)
 	pavois(c, x_pavois, k.x_av, PAVOIS_PLAGES)
@@ -1385,7 +1385,7 @@ static func eflexer(c: Chantier) -> void:
 	# Mât radar en treillis sur le pont compas (point 6) : tour de 7,3 m, mât de flèche (colonne des feux, vergue),
 	# plate-forme et antenne basses à l'avant, antenne haute sur la tour.
 	var x_mat := p.x - 2.0
-	mat(c, x_mat, 0.0, toit + 0.25, toit + 12.0, 0.22, blanc, 2.5)
+	mat(c, x_mat, 0.0, toit + 0.25, toit + 12.0, 0.22, BLANC, 2.5)
 	_treillis(c, x_mat, toit + 0.25, toit + 7.5, Vector2(2.6, 3.0), Vector2(1.0, 1.2), blanc)
 	a.etiquette = "plateforme_radar"
 	a.regler(blanc, "peinture", Atelier.DETAIL_MOYEN)
@@ -1416,7 +1416,7 @@ static func eflexer(c: Chantier) -> void:
 	var i_ar := c.description.indice_feu("mat_arriere")
 	if i_ar >= 0:
 		haut_mat_ar = c.description.feux[i_ar].z + 2.3
-	mat(c, x_feu_ar, 0.0, toit, haut_mat_ar, 0.25, blanc, 1.5)
+	mat(c, x_feu_ar, 0.0, toit, haut_mat_ar, 0.25, BLANC, 1.5)
 	# Embarcations dans la niche (point 8) : deux par bord, bossoirs.
 	var l_emb := 9.5
 	for cote: float in [-1.0, 1.0]:

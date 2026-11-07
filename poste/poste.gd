@@ -207,6 +207,7 @@ const AIDE := [
 	[["regard_gauche", "regard_droite", "regard_haut", "regard_bas", "regard_defaut"],
 		"Passerelle 3D : regard à gauche, à droite, en haut, en bas ; droit devant"],
 	[["champ_defaut"], "Passerelle 3D : champ de vision par défaut"],
+	[["navire_masque"], "Passerelle 3D : masquer le navire, pour voir le décor et le trafic"],
 	["Clic sur le plan des points de vue", "Passerelle 3D : se placer à ce point (plan toujours affiché, en bas à gauche)"],
 	["Bouton droit tenu, molette (passerelle 3D)", "Tourner le regard ; jumelles (champ de vision)"],
 	["Molette", "Zoom autour du curseur (du navire s'il est suivi)"],
@@ -275,8 +276,12 @@ var _badge_ecdis: Label = null        # 0.15.1 : « ECDIS provisoire » (créé 
 var _badge_pause: Label                # 0.15.1 : « PAUSE » dans le bandeau
 ## 0.18.0 : identifiant de l'article « Modèles 3D téléchargés » du menu « Réglages ».
 const ID_MODELES_TIERS := 110
+const ID_A_PROPOS := 111
+## Mention courte de la carte (la vue 3D n'en porte aucune).
+const MENTION_CARTE := "Ne pas utiliser pour la navigation"
 ## 0.15.1 : bouton « Réglages » du bandeau et son menu (niveau de rendu de la vue 3D).
 var _bouton_reglages: MenuButton
+var _mentions_zone := PackedStringArray()   # sources de la zone, pour « À propos »
 ## 0.15.1, essais : faux : une relance choisie dans « Réglages » est seulement notée (derniere_relance), sans nouveau
 ## processus ni fin de la fenêtre ; permission_relance : relance permise (défaut : Rendu.relance_cabine_permise).
 var relance_effective := true
@@ -864,6 +869,8 @@ func executer(action: String) -> void:
 			_choisir_poste(_passerelle.poste)
 		"champ_defaut":
 			_passerelle.champ_defaut()
+		"navire_masque":
+			_passerelle.navire_masque = not _passerelle.navire_masque
 		"regard_gauche":
 			_passerelle.tourner(-float(_passerelle.PAS_REGARD), 0.0)
 		"regard_droite":
@@ -903,7 +910,7 @@ func executer(action: String) -> void:
 ## 0.16.0 : actions de la table qui commandent la vue 3D (sans effet dans une fenêtre qui ne l'a pas).
 const ACTIONS_3D: Array[String] = ["passerelle", "mini_carte", "poste_babord", "poste_timonerie", "poste_tribord",
 		"poste_arriere", "poste_suivant", "poste_precedent", "champ_defaut", "regard_gauche", "regard_droite",
-		"regard_haut", "regard_bas", "regard_defaut"]
+		"regard_haut", "regard_bas", "regard_defaut", "navire_masque"]
 
 
 ## 0.16.0 : vrai si cette fenêtre peut conduire mais n'est pas aux commandes du navire (état publié, bouton COMMANDE du
@@ -993,11 +1000,12 @@ func _sur_zone(zone: Protocole.Zone) -> void:
 		_mini_carte.afficher_zone(zone)
 	if _passerelle != null:
 		_passerelle.afficher_zone(zone)
-	var mentions := PackedStringArray()
+	# 0.25.0 (ETDEL, 04/11/2026) : sur la carte, la seule mention courte ; sources et droits dans « À propos » (Réglages).
+	_mentions_zone = PackedStringArray()
 	if zone.synthetique:
-		mentions.append("Zone synthétique « %s »" % zone.titre)
-	mentions.append_array(zone.attributions)
-	(%Attributions as Label).text = "  ·  ".join(mentions)
+		_mentions_zone.append("Zone synthétique « %s »" % zone.titre)
+	_mentions_zone.append_array(zone.attributions)
+	(%Attributions as Label).text = MENTION_CARTE
 
 
 func _sur_navires(navires: Protocole.Navires) -> void:
@@ -2211,7 +2219,9 @@ func _creer_reglages() -> void:
 		if id >= 0 and id < Rendu.NIVEAUX.size():
 			choisir_rendu(Rendu.NIVEAUX[id])
 		elif id == ID_MODELES_TIERS:
-			choisir_modeles_tiers(not Rendu.modeles_tiers_permis()))
+			choisir_modeles_tiers(not Rendu.modeles_tiers_permis())
+		elif id == ID_A_PROPOS:
+			ouvrir_a_propos())
 	_bouton_reglages.about_to_popup.connect(_rafraichir_reglages)
 	_rafraichir_reglages()
 
@@ -2237,6 +2247,8 @@ func _rafraichir_reglages() -> void:
 	if not ReglagesLocaux.ecriture_permise():
 		menu.add_item("Choix non gardé (--sans-reglages)", 102)
 		menu.set_item_disabled(menu.get_item_index(102), true)
+	menu.add_separator()
+	menu.add_item("À propos", ID_A_PROPOS)
 
 
 ## 0.18.0 : modèles 3D téléchargés permis ou non (réglage gardé, sauf --sans-reglages) ; les navires de la vue 3D
@@ -2247,6 +2259,24 @@ func choisir_modeles_tiers(oui: bool) -> void:
 		_passerelle.afficher_navires(_client.navires, _client.navire_conduit)
 	_rafraichir_reglages()
 	_notifier("Modèles 3D téléchargés : %s" % ("oui" if oui else "non (modèles générés)"))
+
+
+## 0.25.0 : « À propos » : version, sources et droits de la zone chargée (ils ne sont plus sur les vues ni sur les cartes).
+func ouvrir_a_propos() -> void:
+	var texte := "Pytheas %s — ETDEL © 2026\n\nSources de la zone :\n" % str(ProjectSettings.get_setting("application/config/version", ""))
+	for mention in _mentions_zone:
+		texte += "• %s\n" % mention
+	if _mentions_zone.is_empty():
+		texte += "• aucune zone chargée\n"
+	var dialogue := AcceptDialog.new()
+	dialogue.title = "À propos"
+	dialogue.dialog_text = texte
+	dialogue.dialog_autowrap = true
+	dialogue.min_size = Vector2i(720, 0)
+	dialogue.confirmed.connect(dialogue.queue_free)
+	dialogue.canceled.connect(dialogue.queue_free)
+	add_child(dialogue)
+	dialogue.popup_centered()
 
 
 ## Ouvre le menu « Réglages » (--reglages-essai).
@@ -2439,6 +2469,8 @@ func _creer_passerelle() -> void:
 		basculer_mini_carte(true)
 	if not is_nan(_arguments.champ):
 		_passerelle.regler_champ(_arguments.champ)
+	if _arguments.sans_navire:
+		_passerelle.navire_masque = true
 	# 0.17.0 (J9b) : vue panoramique : écrans de vue de ce PC (le premier : cette fenêtre ; les autres : fenêtres de la
 	# passerelle, même monde 3D), azimuts et champs calculés par le serveur depuis la cabine dessinée.
 	if not _arguments.panorama.is_empty() and _passerelle.has_method("regler_panorama"):
@@ -2456,6 +2488,7 @@ func basculer_passerelle(passerelle: bool) -> void:
 		return
 	mode_passerelle = passerelle
 	_passerelle.visible = passerelle
+	(%Attributions as Label).visible = not passerelle   # 0.25.0 : rien sur la vue 3D
 	_carte.regler_dessin(not passerelle)
 	basculer_mini_carte(mini_carte_ouverte)
 	_notifier("Passerelle 3D — %s" % _texte_poste() if passerelle else "Carte")
@@ -2586,6 +2619,10 @@ func _compter_images(maintenant: int) -> void:
 		# La première seconde (chargement, compilation des shaders) n'entre pas dans le minimum.
 		if maintenant - _ips_debut_ms > 2000:
 			_ips_min = minf(_ips_min, _ips_seconde)
+		if int((maintenant - _ips_debut_ms) / 1000.0) % 10 == 0:
+			print("PHILEAS mesure t=%d s ips=%d triangles=%d memoire_video=%d Mo" % [(maintenant - _ips_debut_ms) / 1000, _ips_seconde,
+					RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
+					RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576])
 		_ips_seconde = 0
 		_ips_fin_seconde_ms = maintenant + 1000
 

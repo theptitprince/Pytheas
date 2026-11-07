@@ -121,13 +121,14 @@ func animer(oeil: Vector3, soleil_hauteur: float, visibilite: float) -> void:
 		var dz := oz - q.z
 		var distance := sqrt(dx * dx + dy * dy + dz * dz)
 		var eclat := 0.0
-		if allume and distance > DISTANCE_MASQUE and dans_secteur(feu, atan2(dy, dx)):
+		var secteur := dans_secteur(feu, atan2(dy, dx))
+		if allume and distance > DISTANCE_MASQUE and secteur:
 			eclat = Feux.eclat(Feux.eclairement(float(entree["intensite"]), distance, visibilite), seuil)
 		sprite.visible = eclat > 0.0
 		if sprite.visible:
 			(entree["materiau"] as ShaderMaterial).set_shader_parameter("eclat", eclat)
 		if lentille != null:
-			lentille.visible = allume
+			lentille.visible = allume and secteur       # hors de son secteur, l'écran de la lanterne la cache (annexe I 10)
 	var eclairer := ponts and nuit > 0.2
 	for lumiere in projecteurs:
 		lumiere.visible = eclairer
@@ -210,9 +211,11 @@ func regler_marques(chaine: String) -> void:
 				"diametre": d})
 		z = bas
 		precedente = lettre
-	# Drisse : de la vergue à la dernière marque.
+	# Drisse : de la vergue à la dernière marque ; bras jusqu'au mât : sur un modèle reçu, la drisse ne pend pas dans le vide à côté de lui.
 	a.regler(Color(0.2, 0.2, 0.2), "peinture", Atelier.DETAIL_MOYEN)
-	a.barre(Vector3(x, y, float(drisse_marques["z_vergue"])), Vector3(x, y, z), 0.025 * d / 0.6)
+	var z_vergue := float(drisse_marques["z_vergue"])
+	a.barre(Vector3(x, y, z_vergue), Vector3(x, y, z), 0.025 * d / 0.6)
+	a.barre(Vector3(float(drisse_marques["x_mat"]), float(drisse_marques["y_mat"]), z_vergue), Vector3(x, y, z_vergue), 0.025 * d / 0.6)
 	_noeud_marques = Node3D.new()
 	_noeud_marques.name = "Marques"
 	add_child(_noeud_marques)

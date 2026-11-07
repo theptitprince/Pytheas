@@ -35,6 +35,9 @@
 # `sous_tuile(n, e)`) ; quais, jetées, ouvrages, balisage et feux sont gardés.
 # 0.22.0 (J12, marée) : ce qui flotte (bouées, ressac) va sous `parent_flottant` (à la surface de la mer), le reste,
 # coté au zéro hydrographique, sous `parent` (que la passerelle pose à −marée) ; sans parent_flottant, tout sous parent.
+# 0.25.0 : emprise d'une scène assemblée de port (`emprises_scene`, de l'index du décor) : la scène seule s'y voit. Ni ouvrage, ni
+# jetée, ni terre-plein, ni bâtiment, ni amer, ni phare ou tourelle de la zone, ni ressac le long du trait de côte de la carte.
+# Balises et mâts des feux restent : le feu y est porté par la position publiée.
 extends RefCounted
 
 const Protocole := preload("res://reseau/protocole.gd")
@@ -85,6 +88,8 @@ var materiaux_terrain: Array[ShaderMaterial] = []
 ## 0.21.0 : éléments remplacés par le décor en tuiles, et test « point (n, e) sous une tuile ».
 var remplace := PackedStringArray()
 var sous_tuile := Callable()
+## 0.25.0 : emprises des scènes assemblées, dans le plan de la scène (X, Z) = (e, −n).
+var emprises_scene: Array[Rect2] = []
 var _terres: Array[Protocole.Terre] = []
 var _contours: Array[PackedVector2Array] = []
 var _decor_fin := true
@@ -103,6 +108,8 @@ func construire(zone: Protocole.Zone) -> void:
 		_terres.append(terre)
 		_contours.append(contour_terre(terre))
 	for i in _terres.size():
+		if _terres[i].genre in ["jetee", "terre_plein"] and _sous_scene(_terres[i].n, _terres[i].e):
+			continue
 		if "terres" in remplace and not _terres[i].genre in ["jetee", "terre_plein"]:
 			if _terres[i].genre in ["cote", "ile", "roche"]:
 				_ajouter_ressac(_contours[i], 1.0)
@@ -120,7 +127,7 @@ func construire(zone: Protocole.Zone) -> void:
 		return
 	var generiques: Array[Protocole.Volume] = []
 	for volume in zone.decor.batiments:
-		if "batiments" in remplace and _sous_tuile(volume.n, volume.e):
+		if ("batiments" in remplace and _sous_tuile(volume.n, volume.e)) or _sous_scene(volume.n, volume.e):
 			continue
 		if zone.decor.batiments.size() > SEUIL_FUSION and volume.genre not in GENRES_BATIMENTS:
 			generiques.append(volume)
@@ -128,12 +135,17 @@ func construire(zone: Protocole.Zone) -> void:
 			ajouter_batiment(volume)
 	ajouter_batiments_fusionnes(generiques)
 	for volume in zone.decor.ouvrages:
-		ajouter_ouvrage(volume)
+		if not _sous_scene(volume.n, volume.e):
+			ajouter_ouvrage(volume)
 	for amer in zone.decor.amers:
 		if "amers" in remplace and _sous_tuile(PackedFloat64Array([amer.n]), PackedFloat64Array([amer.e])):
 			continue
+		if _sous_scene(PackedFloat64Array([amer.n]), PackedFloat64Array([amer.e])):
+			continue
 		ajouter_amer(amer)
 	for feu in zone.decor.feux:
+		if feu.support in ["phare", "tourelle"] and _sous_scene(PackedFloat64Array([feu.n]), PackedFloat64Array([feu.e])):
+			continue
 		if "amers" in remplace and feu.support == "phare" and _sous_tuile(PackedFloat64Array([feu.n]),
 				PackedFloat64Array([feu.e])):
 			continue
@@ -150,6 +162,15 @@ func _sous_tuile(n: PackedFloat64Array, e: PackedFloat64Array) -> bool:
 		cn += n[k]
 		ce += e[k]
 	return bool(sous_tuile.call(cn / n.size(), ce / n.size()))
+
+
+## 0.25.0 : vrai si l'un des points (n, e) est dans l'emprise d'une scène assemblée.
+func _sous_scene(n: PackedFloat64Array, e: PackedFloat64Array) -> bool:
+	for emprise in emprises_scene:
+		for k in n.size():
+			if emprise.has_point(Vector2(e[k], -n[k])):
+				return true
+	return false
 
 
 ## Contour d'une terre dans le plan de la scène (X, Z) = (e, −n).
@@ -307,6 +328,7 @@ func _ajouter_ressac(contour: PackedVector2Array, intensite: float) -> void:
 			for p in _contours[i]:
 				boite = boite.expand(p)
 			quais.append(boite.grow(25.0))
+	quais.append_array(emprises_scene)
 	if not quais.is_empty():
 		var tableaux := maillage.surface_get_arrays(0)
 		var sommets: PackedVector3Array = tableaux[Mesh.ARRAY_VERTEX]

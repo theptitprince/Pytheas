@@ -45,7 +45,7 @@ var bande_epaisseur := 0.0        # m ; 0 : pas de bande
 var liseret := 0.0                # m ; 0 : pas de filet au-dessus de l'antisalissure
 var bandeau_bas := -1.0           # m au-dessus de la flottaison ; bandeau_haut <= bandeau_bas : pas de bandeau
 var bandeau_haut := -1.0
-var salissure := 0.5
+var salissure := 0.0              # 0.26.0 (ETDEL, 102) : aucune salissure peinte
 var vagues := 0.0
 var vagues_x := Vector4.ZERO      # début et fin du groupe A, puis du groupe B (m, x navire)
 var vagues_z := Vector4.ZERO      # bas et haut du groupe A, puis du groupe B (m au-dessus de la flottaison)

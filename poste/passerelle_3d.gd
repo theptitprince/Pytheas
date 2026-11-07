@@ -189,7 +189,7 @@ var _interieur: Timonerie
 var _jumelles: Jumelles
 var _mire: Jumelles.Mire               # 0.15.1 : mire et relèvement gyro des jumelles
 var _masque: ColorRect
-var _champ_avant_jumelles := CHAMP_DEFAUT
+var _champ_avant_jumelles := CHAMP_MAX
 var _texture_fonds: ImageTexture
 var _soleil: DirectionalLight3D
 var _environnement: Environment
@@ -204,6 +204,12 @@ var _sifflet_actif := {}               # nom → bool, dernier état donné au m
 var _description: Protocole.DescriptionNavire = null
 var _descriptions := {}                # nom → DescriptionNavire
 var _navire_joue := ""
+## 0.26.0 : navire joué masqué (ETDEL : inspecter décor et trafic sans les montants). Aucun effet sur la simulation.
+var navire_masque := false:
+	set(valeur):
+		navire_masque = valeur
+		if _modele != null:
+			_modele.visible = not valeur
 var _passerelle_estimee := false
 var _n := 0.0
 var _e := 0.0
@@ -271,7 +277,7 @@ var _fetch_calcul := Vector3(INF, INF, INF)   # (e, n, direction) du dernier cal
 var poste := TIMONERIE
 var lacet := 0.0                       # degrés, relèvement relatif du regard (> 0 sur tribord)
 var site := 0.0                        # degrés (> 0 vers le haut)
-var champ := CHAMP_DEFAUT
+var champ := CHAMP_MAX                 # 0.25.0 : vue au plus large au départ (ETDEL, 05/11/2026)
 var _glisser := false
 var _regards := {}                     # poste → Vector2(lacet, site) mémorisés en le quittant
 ## 0.15.1 : yeux au bordé des plages avant (x) et arrière (y) tirés de la coque du modèle 3D (NAN : publiés ou inconnus).
@@ -405,6 +411,7 @@ func afficher_zone(zone: Protocole.Zone) -> void:
 		_decor_tuiles.regler_maree(maree_affichee())
 		_decor_zone.remplace = _decor_tuiles.remplaces()
 		_decor_zone.sous_tuile = _decor_tuiles.sous_tuile
+		_decor_zone.emprises_scene = _decor_tuiles.emprises_scene()
 	if _attend_carte_complete(zone):
 		_decor_zone.remplace.append("terres")
 	_decor_zone.construire(zone)
@@ -553,6 +560,8 @@ func appliquer_rendu() -> void:
 
 ## 0.15.1 : ressources de l'océan FFT rendues à la carte graphique à la destruction de la vue.
 func _notification(quoi: int) -> void:
+	if quoi == NOTIFICATION_PREDELETE:
+		ModeleTiers.oublier()           # gabarits gardés hors de l'arbre : navires reçus et consoles
 	if quoi == NOTIFICATION_PREDELETE and _mer_fft != null:
 		_mer_fft.arreter()
 
@@ -600,6 +609,7 @@ func afficher_navires(navires: Protocole.Navires, navire_joue: String) -> void:
 		# livrée nommée publiée.
 		_modele = ModeleTiers.construire_navire(_description, Navire3D.niveau_rendu(Rendu.niveau),
 				_description.apparence, {"interieur": true})
+		_modele.visible = not navire_masque
 		_navire.add_child(_modele)
 		_interieur = Timonerie.new(_modele.timonerie)
 		_modele.add_child(_interieur.racine)
@@ -817,7 +827,7 @@ func regard_defaut() -> void:
 
 ## Champ de vision par défaut (fin des jumelles).
 func champ_defaut() -> void:
-	champ = CHAMP_DEFAUT
+	champ = CHAMP_MAX
 	_regler_projection()
 	_regler_masque()
 
@@ -840,7 +850,7 @@ func basculer_jumelles() -> void:
 		_champ_avant_jumelles = champ
 		regler_champ(CHAMP_MIN)
 	else:
-		regler_champ(_champ_avant_jumelles if _champ_avant_jumelles > CHAMP_JUMELLES else CHAMP_DEFAUT)
+		regler_champ(_champ_avant_jumelles if _champ_avant_jumelles > CHAMP_JUMELLES else CHAMP_MAX)
 
 
 func jumelles_actives() -> bool:
@@ -1288,8 +1298,10 @@ func _animer_lampes() -> void:
 			for m in _decor_zone.materiaux_fenetres:
 				m.set_shader_parameter("nuit", nuit)
 		if _decor_tuiles != null:
+			_decor_tuiles.nuit = nuit
 			for m in _decor_tuiles.materiaux_fenetres:
 				m.set_shader_parameter("nuit", nuit)
+		ModeleTiers.regler_nuit(nuit)
 		if _interieur != null:
 			_interieur.regler_nuit(nuit)
 	var toutes: Array[Dictionary] = []

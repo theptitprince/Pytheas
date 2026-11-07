@@ -1415,20 +1415,10 @@ func _etiquette(police: Font, position: Vector2, texte: String) -> void:
 	_cible.draw_string(police, position, texte, HORIZONTAL_ALIGNMENT_LEFT, -1, TAILLE_TEXTE, Habillage.TEXTE_CARTE)
 
 
-## Mentions de la carte (cellules, échelle de compilation, sources, « ne pas utiliser pour la navigation »), en bas à
-## droite.
+## Mention de la carte, courte, en bas à droite (0.25.0, ETDEL : sources et droits hors des cartes).
 func _dessiner_mentions() -> void:
 	var police := get_theme_default_font()
-	var lignes := PackedStringArray()
-	var titres := PackedStringArray()
-	for cellule in (_dessinees if not _dessinees.is_empty() else _cellules):   # J11c : cellules dessinées
-		titres.append("%s 1:%s" % [cellule.nom, str(int(cellule.echelle))])
-	lignes.append("Carte S-57 : " + ", ".join(titres) + " — ne pas utiliser pour la navigation")
-	for mention in _mentions:
-		for morceau in mention.split(";", false):
-			var propre := morceau.strip_edges()
-			if not propre.is_empty() and not lignes.has(propre) and not propre.to_lower().contains("ne pas utiliser"):
-				lignes.append(propre)
+	var lignes := PackedStringArray(["Ne pas utiliser pour la navigation"])
 	var hauteur := TAILLE_TEXTE + 3.0
 	var largeur := 0.0
 	for ligne in lignes:

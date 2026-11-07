@@ -10,6 +10,8 @@ uniform sampler2D texture_couleur : source_color, filter_linear_mipmap, repeat_e
 uniform float rugosite = 0.8;
 uniform float metal = 0.0;
 uniform float seuil_alpha = -1.0;       // > 0 : alpha découpé (MASK du glTF)
+uniform float lueur = 0.0;              // éclairage propre : écrans d'une console reçue, la nuit (vue3d/timonerie.gd)
+uniform vec3 lueur_fenetre = vec3(0.0); // 0.26.0 : fenêtres d'un navire reçu, la nuit (modele_tiers.gd, regler_nuit)
 
 void vertex() {
 	VERTEX = abaisser_local(VERTEX, MODEL_MATRIX);
@@ -24,7 +26,5 @@ void fragment() {
 	ALBEDO = c.rgb;
 	ROUGHNESS = rugosite;
 	METALLIC = metal;
-#ifdef TRANSPARENT
-	ALPHA = c.a;
-#endif
+	EMISSION = c.rgb * lueur + lueur_fenetre;
 }
