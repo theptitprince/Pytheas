@@ -20,15 +20,19 @@
 # chaque safran du même pas ; une rangée par safran (curseur et valeur) le règle seul ; « séparées » s'affiche quand
 # ils diffèrent. Un ordre qui donne la même barre à tous part en « barre » (développé par le serveur), sinon en
 # barre_<nom> pour les safrans changés.
-# Couplage des safrans (0.15.1, demande d'ETDEL : « on devrait pouvoir les synchroniser (une action sur l'un est
-# reproduite sur l'autre) ou les désynchroniser (pour la manœuvre, les dissocier) ») : bouton lumineux SYNCHRO (ici,
-# au pupitre et dans l'onglet Conduite), éclairé quand les safrans sont couplés, défaut : couplés. Couplés, tout ordre
-# sur un safran (clavier, molette, clic, curseur, cadran) donne le même angle à tous ; au couplage rien ne part, et le
-# premier ordre aligne : sur un safran, les autres prennent l'angle de celui qu'on touche ; par la barre commune (← →,
-# boutons, curseur commun), tous partent de la barre commune (moyenne des safrans) au degré entier. Découplés : chacun
-# se commande seul (0.6.0). Serveur inchangé (« barre » ou barre_<nom>) ; le pilote automatique commande toujours les
-# safrans ensemble. Réglage gardé par fenêtre (cle_couplage, posée par le conning) dans fichier_reglages, jamais écrit
-# avec --sans-reglages ou --capture (ReglagesLocaux).
+# Commande par groupe d'organes (ETDEL, 07/11/2026, remplace le poste aux commandes global et le couplage des safrans de la
+# 0.15.1) : le serveur tient qui commande quoi (etat_commande, repris par afficher_commande) ; cette fenêtre ne donne que les
+# ordres des groupes qu'elle tient (tient, tient_safran : rien ne part sinon, et leurs valeurs voulues suivent aussitôt les
+# ordres publiés). Boutons lumineux (presser, posés par le pupitre près des organes) : machines, chaque safran, synchro,
+# propulseurs. Un appui prend toujours la commande, rien ne bascule, on ne la rend pas : un bouton ne s'éteint que lorsqu'elle
+# est prise ailleurs.
+# Synchro (ETDEL, 07/11/2026, « fonctionnement à bord ») : locale à la fenêtre, comme au pupitre : SYNCHRO et le bouton du
+# safran tribord s'excluent, ils disent où va la commande du safran tribord. SYNCHRO prend aussi le safran bâbord (les deux
+# allumés), et le tribord suit la commande du bâbord : les deux safrans reçoivent la même valeur, chacun par son ordre, et le
+# serveur n'en sait rien. Le bouton du tribord en sort, le bâbord reste allumé. Une autre fenêtre prend le bâbord : ici, le
+# bouton du bâbord s'éteint, la synchro reste, et le cadran du bâbord commande le seul tribord. Une autre prend le tribord : la
+# synchro cesse ici. Le pilote automatique commande toujours les safrans ensemble. Tout-en-un (par_groupe faux, défaut :
+# exclusive sur son navire) : tous les groupes, seule la synchro change quelque chose.
 # Propulseurs d'étrave (J6a, demande d'ETDEL : commande commune, jamais un propulseur seul) : un seul ordre, fraction
 # du régime maximal de −1 à +1 au pour cent (> 0 pousse l'étrave sur tribord) ; curseur au pour cent entre les boutons
 # −10 et +10, bouton 0 ; propulseur_de déplace l'ordre de 10 % (touches G H, molette, boutons) à partir de la dizaine
@@ -86,7 +90,6 @@ const Protocole := preload("res://reseau/protocole.gd")
 const ClientPytheas := preload("res://reseau/client_pytheas.gd")
 const Unites := preload("res://socle/unites.gd")
 const Habillage := preload("res://poste/habillage.gd")
-const ReglagesLocaux := preload("res://socle/reglages_locaux.gd")
 
 const PERIODE_ENVOI := 0.1             # s : 10 envois d'ordres par seconde au plus (contrat J1b § 3.6)
 const DELAI_SYNCHRONISATION := 1.5     # s sans action locale avant de reprendre les ordres publiés
@@ -113,11 +116,17 @@ const AIDES_DEFAUT := {
 	"en_service": "N",
 }
 
-## Fichier des réglages locaux (couplage des safrans) ; les essais en prennent un autre.
+## Plus rien n'est gardé dans ce fichier depuis la commande par groupe ; les essais y écrivent encore leur chemin.
 static var fichier_reglages := "user://commandes.cfg"
+## Demande de commande non publiée : le bord du bouton clignote au plus ce temps (ms).
+const ATTENTE_COMMANDE_MS := 5000
+## Bouton SYNCHRO (local à la fenêtre : au serveur, il prend tous les safrans).
+const BOUTON_SYNCHRO := "synchro"
 
 ## Client réseau de la session (posé par le poste).
 var client: ClientPytheas = null
+## Commande par groupe : vrai dans une fenêtre qui prend la commande bouton par bouton (posé par le poste) ; faux : tout-en-un.
+var par_groupe := false
 
 var _description: Protocole.DescriptionNavire = null
 var _actif := false
@@ -156,8 +165,11 @@ var _curseur_barre: HSlider
 var _boutons_barre: Array[Button] = []
 var _case_barre: VBoxContainer
 var _rangees_safrans: Array[Dictionary] = []    # par safran séparé : {"rangee", "curseur" : HSlider, "texte" : Label}
-var _couples := true                   # 0.15.1 : safrans couplés (défaut)
-var _cle_couplage := ""                # clé du réglage gardé (par fenêtre) ; vide : non gardé
+var _groupes := {}                     # groupe → fenêtre qui le tient (etat_commande) ; "" ou absent : vacant
+var _synchro := false                  # synchro voulue ici : le tribord suit la commande du bâbord (local à la fenêtre)
+var _a_aligner := false                # synchro qui commence : le tribord prend la valeur du bâbord dès qu'il est tenu
+var _fenetre_id := ""                  # identifiant de cette fenêtre
+var _demandes := {}                    # bouton pressé → heure (ms), jusqu'à sa publication
 var _bouton_couplage: Button = null
 var _titre_transmetteur: Label
 var _boite_transmetteur: VBoxContainer
@@ -285,6 +297,8 @@ func _process(_delta: float) -> void:
 ## Navire joué : bornes de la barre, safrans séparés, positions du transmetteur, lignes d'arbres (pas fixe ou
 ## variable, drapeaux) et propulseurs commandés.
 func afficher_navire(description: Protocole.DescriptionNavire) -> void:
+	if _description == null or description == null or description.nom != _description.nom:
+		_synchro = false                 # le même navire redécrit garde la sienne
 	_description = description
 	_oublier_session()
 	var barre_max := rad_to_deg(description.barre_max)
@@ -419,35 +433,41 @@ func afficher_etat(etat: Protocole.Etat, etat_navire: Protocole.EtatNavire) -> v
 	_etat_navire = etat_navire
 	if etat.pause:
 		_pas_pause = etat.pas
-	if etat_navire != null and (not _synchronise or _ordres_publies_a_jour(etat)):
+	if etat_navire != null:
+		# Commande par groupe : un groupe que cette fenêtre ne tient pas suit aussitôt les ordres publiés (ordres d'un autre
+		# poste), même quand elle agit sur ses propres organes.
+		var tout := not _synchronise or _ordres_publies_a_jour(etat)
 		var safrans := _barres.size()
 		for i in safrans:
-			_barres[i] = rad_to_deg(etat_navire.barres_ordonnees[i] if safrans > 1
-					and etat_navire.barres_ordonnees.size() == safrans else etat_navire.barre_ordonnee)
-		var lignes := _leviers.size()
-		for i in lignes:
-			if i < etat_navire.modes.size():
-				_modes[i] = mode_de(etat_navire.modes[i])
-			if _continu:
-				var fraction := fraction_publiee(etat_navire, i)
-				if not is_nan(fraction):
-					_leviers[i] = fraction
-			elif _pas_variable:
-				if i < etat_navire.pas_ordonnes.size():
-					_leviers[i] = etat_navire.pas_ordonnes[i]
-			else:
-				_leviers[i] = etat_navire.regimes_ordonnes[i] \
-						if lignes > 1 and etat_navire.regimes_ordonnes.size() == lignes else etat_navire.regime_ordonne
-			if etat_navire.drapeaux.size() == lignes:
-				_drapeaux[i] = etat_navire.drapeaux[i]
-		if not _propulseurs_commandes.is_empty():
+			if tout or not tient_safran(i):
+				_barres[i] = rad_to_deg(etat_navire.barres_ordonnees[i] if safrans > 1
+						and etat_navire.barres_ordonnees.size() == safrans else etat_navire.barre_ordonnee)
+		if tout or not tient(Protocole.GROUPE_MACHINES):
+			var lignes := _leviers.size()
+			for i in lignes:
+				if i < etat_navire.modes.size():
+					_modes[i] = mode_de(etat_navire.modes[i])
+				if _continu:
+					var fraction := fraction_publiee(etat_navire, i)
+					if not is_nan(fraction):
+						_leviers[i] = fraction
+				elif _pas_variable:
+					if i < etat_navire.pas_ordonnes.size():
+						_leviers[i] = etat_navire.pas_ordonnes[i]
+				else:
+					_leviers[i] = etat_navire.regimes_ordonnes[i] \
+							if lignes > 1 and etat_navire.regimes_ordonnes.size() == lignes else etat_navire.regime_ordonne
+				if etat_navire.drapeaux.size() == lignes:
+					_drapeaux[i] = etat_navire.drapeaux[i]
+		if not _propulseurs_commandes.is_empty() and (tout or not tient(Protocole.GROUPE_PROPULSEURS)):
 			# Ordre commun : celui du premier propulseur dont l'ordre n'est pas nul (comme le serveur, 0.15.1), 0 sinon ;
 			# un seul propulseur : le sien.
 			_propulseur = ordre_commun_publie(etat_navire)
 			if _choix_commande:
 				_choisis = etat_navire.choisis if etat_navire.choisis >= 0 \
 						else masque_tous(_propulseurs_commandes.size())
-		_synchronise = true
+		if tout:
+			_synchronise = true
 	_rafraichir()
 
 
@@ -483,90 +503,180 @@ func recevoir_accuse(accuse: Protocole.Accuse) -> void:
 	_rafraichir()
 
 
-## Barre changée de `pas` degrés (> 0 : vers tribord), chaque safran à partir du degré entier le plus proche du sien ;
-## safrans couplés et barres différentes : tous à partir de la barre commune (moyenne).
+## Barre changée de `pas` degrés (> 0 : vers tribord), chaque safran tenu à partir du degré entier le plus proche du sien.
 func barre_de(pas: float) -> void:
-	if not _barre_permise():
+	var tenus := _safrans_tenus()
+	if not _barre_permise() or tenus.is_empty():
 		_rafraichir()
 		return
-	var commune := roundf(barre_voulue()) + pas
-	for i in _barres.size():
-		_regler_barre(i, commune if _couples and barres_separees() else roundf(_barres[i]) + pas)
+	for i: int in tenus:
+		_regler_barre(i, roundf(_barres[i]) + pas)
 	_action()
 
 
-## Barre à `degres` (> 0 : tribord), bornée à ±barre_max, pour tous les safrans.
+## Barre à `degres` (> 0 : tribord), bornée à ±barre_max, pour tous les safrans tenus.
 func barre_a(degres: float) -> void:
-	if not _barre_permise():
+	var tenus := _safrans_tenus()
+	if not _barre_permise() or tenus.is_empty():
 		_rafraichir()
 		return
-	for i in _barres.size():
+	for i: int in tenus:
 		_regler_barre(i, degres)
 	_action()
 
 
-## Safran `indice` (barres séparées) changé de `pas` degrés, à partir du degré entier le plus proche du sien.
+## Safran `indice` (barres séparées) changé de `pas` degrés, à partir du degré entier le plus proche du sien ; sous synchro, le
+## bâbord commande ce qui est tenu, à partir de ce que ce poste a ordonné.
 func barre_safran_de(indice: int, pas: float) -> void:
-	if indice >= 0 and indice < _barres.size():
-		barre_safran_a(indice, roundf(_barres[indice]) + pas)
+	if indice < 0 or indice >= _barres.size():
+		return
+	var base := _barres[indice]
+	if indice == 0 and synchro() and not tient_safran(0):
+		base = _barres[1]
+	barre_safran_a(indice, roundf(base) + pas)
 
 
-## Safran `indice` (barres séparées) seul à `degres`, borné à ±barre_max ; couplés : tous les safrans à `degres`.
+## Safran `indice` (barres séparées) à `degres`, borné à ±barre_max ; sans effet sur un safran que la fenêtre ne commande pas ;
+## sous synchro : le bâbord donne la même valeur à tout ce qui est tenu, le tribord est sans effet.
 func barre_safran_a(indice: int, degres: float) -> void:
-	if indice < 0 or indice >= _barres.size() or _safrans_commandes.is_empty() or not _barre_permise():
+	if indice < 0 or indice >= _barres.size() or _safrans_commandes.is_empty() or not _barre_permise() \
+			or not safran_actif(indice):
 		_rafraichir()
 		return
-	if _couples:
-		for i in _barres.size():
+	if synchro():
+		for i: int in _safrans_tenus():
 			_regler_barre(i, degres)
 	else:
 		_regler_barre(indice, degres)
 	_action()
 
 
-## Vrai si les safrans commandés un à un sont couplés (un ordre sur l'un vaut pour tous) ; défaut : couplés.
-func safrans_couples() -> bool:
-	return _couples
+# --- Commande par groupe d'organes (07/11/2026) ---------------------------------------------------------------------
 
-
-## Vrai si le navire a des safrans commandés un à un (bouton de couplage) ; un safran ou une barre commune : faux.
-func couplage_permis() -> bool:
-	return not _safrans_commandes.is_empty()
-
-
-## Couple ou découple les safrans (réglage local, gardé pour la fenêtre) ; aucun ordre ne part.
-func coupler_safrans(couples: bool) -> void:
-	_couples = couples
-	_enregistrer_couplage()
+## Poste aux commandes publié par le serveur (etat_commande, repris par le poste) ; `fenetre_id` : cette fenêtre. Une autre
+## fenêtre prend le tribord : la synchro cesse ici. Une demande de synchro aboutie : le tribord s'aligne sur le bâbord.
+func afficher_commande(groupes: Dictionary, fenetre_id: String) -> void:
+	var tenait_tribord := synchro_permise() and tient_safran(1)
+	_groupes = groupes
+	_fenetre_id = fenetre_id
+	if _synchro and tenait_tribord and not tient_safran(1):
+		_synchro = false
+	if _a_aligner and synchro():
+		_aligner_safrans()
 	_rafraichir()
 
 
-## Bouton SYNCHRO, touche : couplés ↔ découplés (sans effet pour un navire sans safrans commandés un à un).
-func basculer_couplage() -> void:
-	if couplage_permis():
-		coupler_safrans(not _couples)
+## Vrai si cette fenêtre tient le groupe `groupe` (ordres permis). Tout-en-un (par_groupe faux) : tous.
+func tient(groupe: String) -> bool:
+	if not par_groupe:
+		return true
+	return not _fenetre_id.is_empty() and str(_groupes.get(groupe, "")) == _fenetre_id
 
 
-## Réglage gardé de la fenêtre (`cle`, une par rôle de fenêtre), relu de fichier_reglages ; absent : couplés.
-func charger_couplage(cle: String) -> void:
-	_cle_couplage = cle
-	_couples = true
-	var fichier := ConfigFile.new()
-	if not cle.is_empty() and fichier.load(fichier_reglages) == OK:
-		var valeur: Variant = fichier.get_value("safrans", cle, true)
-		if typeof(valeur) == TYPE_BOOL:
-			_couples = valeur
-	_rafraichir()
+## Groupe du safran `indice` : safran_<nom> pour des safrans commandés un à un, barre pour une barre commune.
+func groupe_safran(indice: int) -> String:
+	if indice >= 0 and indice < _safrans_commandes.size():
+		return Protocole.PREFIXE_GROUPE_SAFRAN + _safrans_commandes[indice].nom
+	return Protocole.GROUPE_BARRE
 
 
-func _enregistrer_couplage() -> void:
-	if _cle_couplage.is_empty() or not ReglagesLocaux.ecriture_permise():
+func tient_safran(indice: int) -> bool:
+	return tient(groupe_safran(indice))
+
+
+## Vrai si le cadran du safran `indice` répond dans cette fenêtre : le safran est tenu ; sous synchro, le cadran du bâbord seul,
+## même bâbord perdu (il commande alors le seul tribord).
+func safran_actif(indice: int) -> bool:
+	if synchro():
+		return indice == 0
+	return tient_safran(indice)
+
+
+## Vrai sous synchro pour le tribord : il suit la commande du bâbord, sans commande propre.
+func safran_suit(indice: int) -> bool:
+	return indice > 0 and synchro()
+
+
+## Vrai si le safran tribord suit ici la commande du bâbord (bouton SYNCHRO allumé) : voulue, et tribord tenu.
+func synchro() -> bool:
+	return _synchro and synchro_permise() and tient_safran(1)
+
+
+## Vrai si le navire a au moins deux safrans commandés un à un (bouton synchro).
+func synchro_permise() -> bool:
+	return _safrans_commandes.size() >= 2
+
+
+## Vrai si le bouton `bouton` (un groupe, ou BOUTON_SYNCHRO) est allumé sur cette fenêtre : SYNCHRO et le bouton du tribord
+## s'excluent.
+func bouton_allume(bouton: String) -> bool:
+	if bouton == BOUTON_SYNCHRO:
+		return synchro()
+	if synchro_permise() and bouton == groupe_safran(1) and synchro():
+		return false
+	return tient(bouton)
+
+
+## Bouton pressé : un appui prend toujours la commande ; sans effet s'il est déjà allumé (rien ne bascule, elle ne se rend pas).
+## SYNCHRO : tous les safrans au serveur, le tribord sur la commande du bâbord ; le bouton du tribord : synchro finie ici.
+func presser(bouton: String) -> void:
+	if client == null or _description == null or not _actif or bouton_allume(bouton):
 		return
-	var fichier := ConfigFile.new()
-	fichier.load(fichier_reglages)
-	fichier.set_value("safrans", _cle_couplage, _couples)
-	if fichier.save(fichier_reglages) != OK:
-		print("PHILEAS couplage des safrans non enregistré dans %s" % fichier_reglages)
+	var demande := bouton
+	if bouton == BOUTON_SYNCHRO:
+		_synchro = true
+		_a_aligner = true
+		demande = Protocole.GROUPE_SAFRANS
+		if tient_safran(0) and tient_safran(1):
+			demande = ""
+			_aligner_safrans()
+	else:
+		if synchro_permise() and bouton == groupe_safran(1):
+			_synchro = false
+		if tient(bouton):
+			demande = ""
+	if not demande.is_empty() and client.prendre_commande(_description.nom, demande) >= 0:
+		_demandes[bouton] = Time.get_ticks_msec()
+	_rafraichir()
+
+
+## Synchro qui commence : le tribord prend la valeur du bâbord ; rien ne part s'il l'a déjà (un ordre de barre ferait repasser
+## le pilote automatique en manuel).
+func _aligner_safrans() -> void:
+	_a_aligner = false
+	var change := false
+	for i in range(1, _barres.size()):
+		if tient_safran(i) and _barres[i] != _barres[0]:
+			_regler_barre(i, _barres[0])
+			change = true
+	if change:
+		_action()
+
+
+## Vrai si ce bouton vient d'être pressé et que sa prise n'est pas encore publiée (bord qui clignote).
+func demande_en_cours(bouton: String) -> bool:
+	return not bouton_allume(bouton) and Time.get_ticks_msec() - int(_demandes.get(bouton, -ATTENTE_COMMANDE_MS)) \
+			< ATTENTE_COMMANDE_MS
+
+
+## Touche et bouton SYNCHRO du panneau de la tout-en-un : synchro si elle n'y est pas, sinon le bouton du second safran.
+func basculer_synchro() -> void:
+	if synchro_permise():
+		presser(groupe_safran(1) if synchro() else BOUTON_SYNCHRO)
+
+
+## Valeurs du poste aux commandes (le pupitre se redessine quand elles changent).
+func valeurs_commande() -> Array:
+	return [par_groupe, _groupes, _synchro, _fenetre_id]
+
+
+## Indices des safrans que cette fenêtre commande (une barre commune : l'indice 0).
+func _safrans_tenus() -> Array[int]:
+	var tenus: Array[int] = []
+	for i in _barres.size():
+		if tient_safran(i):
+			tenus.append(i)
+	return tenus
 
 
 ## Toutes les lignes au cran voisin de celui de chacune : sens > 0 vers la marche avant la plus forte, sens < 0
@@ -671,7 +781,7 @@ func levier_de(ligne: int, sens: int) -> void:
 ## Mode (J4) de toutes les lignes à pas variable qui l'acceptent : Protocole.MODE_MANOEUVRE ou MODE_COMBINE ; l'ordre de
 ## chaque ligne part avec lui, dans le nouveau mode.
 func regler_mode(mode: float) -> void:
-	if not modes_permis() or not _actif or client == null:
+	if not modes_permis() or not _actif or client == null or not tient(Protocole.GROUPE_MACHINES):
 		return
 	var change := false
 	for i in _modes.size():
@@ -694,7 +804,7 @@ func basculer_mode() -> void:
 
 ## Ligne `ligne` mise en drapeau (débrayée) ou embrayée, si elle accepte drapeau_<nom>.
 func basculer_drapeau(ligne: int) -> void:
-	if not drapeau_permis(ligne) or not _actif or client == null:
+	if not drapeau_permis(ligne) or not _actif or client == null or not tient(Protocole.GROUPE_MACHINES):
 		return
 	_drapeaux[ligne] = not _drapeaux[ligne]
 	_drapeaux_a_envoyer[ligne] = true
@@ -716,7 +826,7 @@ func propulseur_zero() -> void:
 
 ## Ordre commun des propulseurs à `fraction` du régime maximal, bornée à [−1, 1] et arrondie au pour cent.
 func propulseur_a(fraction: float) -> void:
-	if _propulseurs_commandes.is_empty() or not _actif or client == null:
+	if _propulseurs_commandes.is_empty() or not _actif or client == null or not tient(Protocole.GROUPE_PROPULSEURS):
 		_rafraichir()
 		return
 	var borne := Protocole.ORDRE_PROPULSEUR_MAX
@@ -729,7 +839,8 @@ func propulseur_a(fraction: float) -> void:
 ## propulseurs ou plus ; borné de 0 (aucun) à tous. L'ordre commun part avec (le serveur le reprend du premier
 ## propulseur en service). Sans effet hors du mode qui alimente les propulseurs (boutons sombres).
 func regler_choisis(masque: int) -> void:
-	if not _choix_commande or not _actif or client == null or not propulseurs_alimentes():
+	if not _choix_commande or not _actif or client == null or not propulseurs_alimentes() \
+			or not tient(Protocole.GROUPE_PROPULSEURS):
 		_rafraichir()
 		return
 	_choisis = clampi(masque, 0, masque_tous(_propulseurs_commandes.size()))
@@ -1090,7 +1201,7 @@ func _barre_permise() -> bool:
 
 
 func _lignes_permises() -> bool:
-	if not _actif or client == null or _description == null:
+	if not _actif or client == null or _description == null or not tient(Protocole.GROUPE_MACHINES):
 		return false
 	return _description.commandes.has(_commande_toutes_lignes()) or nombre_lignes() > 1
 
@@ -1182,6 +1293,17 @@ func _oublier_session() -> void:
 
 
 func _envoyer() -> void:
+	# Commande perdue entre l'action et l'envoi : les ordres des groupes qu'elle ne tient plus ne partent pas (le serveur
+	# refuserait le message entier).
+	for i in _barres_a_envoyer.size():
+		_barres_a_envoyer[i] = _barres_a_envoyer[i] and tient_safran(i)
+	if not tient(Protocole.GROUPE_MACHINES):
+		_leviers_a_envoyer.fill(false)
+		_drapeaux_a_envoyer.fill(false)
+		_modes_a_envoyer.fill(false)
+	if not tient(Protocole.GROUPE_PROPULSEURS):
+		_propulseur_a_envoyer = false
+		_choisis_a_envoyer = false
 	var ordres := {}
 	# Barre : « barre » quand tous les safrans changent pour la même valeur (ou barre commune), barre_<nom> sinon.
 	var barres := _a_regrouper(_barres, _barres_a_envoyer, Protocole.COMMANDE_BARRE)
@@ -1251,7 +1373,7 @@ func _construire_safrans() -> void:
 		# panneau ne grandit pas).
 		_bouton_couplage = _bouton("SYNCHRO")
 		_bouton_couplage.size_flags_stretch_ratio = 2.0
-		_bouton_couplage.pressed.connect(basculer_couplage)
+		_bouton_couplage.pressed.connect(basculer_synchro)
 		_boutons_barre[0].get_parent().add_child(_bouton_couplage)
 	_bouton_couplage.visible = not _safrans_commandes.is_empty()
 	for i in _safrans_commandes.size():
@@ -1630,10 +1752,10 @@ func _rafraichir() -> void:
 			couleur_barre = Habillage.TRIBORD if barre > 0.0 else Habillage.BABORD
 		_colorer(_texte_barre, couleur_barre if avec_navire else Habillage.TEXTE_ATTENUE)
 	if _bouton_couplage != null:
-		_bouton_couplage.theme_type_variation = &"BoutonActif" if _couples else &""
+		_bouton_couplage.theme_type_variation = &"BoutonActif" if synchro() else &""
 	for i in _rangees_safrans.size():
 		var curseur := _rangees_safrans[i]["curseur"] as HSlider
-		curseur.editable = barre_permise
+		curseur.editable = barre_permise and safran_actif(i)
 		curseur.set_value_no_signal(_barres[i])
 		var texte := _rangees_safrans[i]["texte"] as Label
 		_ecrire(texte, Unites.texte_barre(deg_to_rad(_barres[i])) if avec_navire else "--°")

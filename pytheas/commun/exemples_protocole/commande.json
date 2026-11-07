@@ -1,7 +1,8 @@
 {
-  "description": "0.16.0 : prise de commande du navire par une fenêtre de conduite (poste aux commandes)",
+  "description": "Prise de commande sans bouton : tout ce que la fenêtre peut tenir",
   "trame": "{\"type\":\"commande\",\"id\":50,\"navire\":\"eflexer\"}",
   "lu": {
+    "groupe": "",
     "id": 50.0,
     "navire": "eflexer",
     "type": "commande"

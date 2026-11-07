@@ -1,0 +1,5 @@
+{
+  "description": "07/11/2026 : le bouton pressé est une chaîne",
+  "trame": "{\"type\":\"commande\",\"id\":53,\"navire\":\"eflexer\",\"groupe\":1}",
+  "motif": "chaîne attendue"
+}

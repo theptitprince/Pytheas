@@ -27,8 +27,8 @@
 # taux de giration (ROT du gyrocompas, arc au-dessus du navire vu de dessus, référence d'ETDEL
 # conning_integre_idees_giration_entouree.png, inspiration seulement), vitesses du loch (longitudinale, transversales
 # à l'avant et à l'arrière, surface) et du GPS (fond, route fond), gîte du clinomètre ; aucune position, ni vent ni
-# courant ; une mesure absente (NAN) laisse le cadran sans aiguille et la valeur en « --- ». Fenêtre spectatrice (pas
-# aux commandes) : le pupitre reste affiché sous un voile qui prend les clics (aucun ordre) ; ACQUITTER reste actif.
+# courant ; une mesure absente (NAN) laisse le cadran sans aiguille et la valeur en « --- ». 07/11/2026 : le pupitre grise
+# lui-même les organes que la fenêtre ne tient pas (commande par groupe) ; ACQUITTER reste actif.
 # Disposition : cadrans, puis le pupitre (fenêtre conning) ; sans pupitre dans l'incrustation de la tout-en-un (ses
 # commandes restent dans son panneau, et le pupitre par Tab). Rien n'est calculé : valeurs publiées par le serveur.
 # 0.16.0, bande de vue_conning (`en_bande`, remarque d'ETDEL : bande illisible à 1 600 × 900) : une seule rangée sur
@@ -89,28 +89,8 @@ var en_bande := false
 
 ## 0.15.2 : suivi des alarmes et de leur acquittement, partagé avec les autres onglets (posé par le conning).
 var alarmes := AlarmesPartagees.new()
-## 0.16.0 : fenêtre qui peut conduire sans être aux commandes (posé par le conning) : pupitre inactif, sous un voile.
-var spectatrice := false:
-	set(valeur):
-		spectatrice = valeur
-		placer_pupitre()
-var _voile: ColorRect = null
 ## 0.17.0 : hauteur des cadrans (px de référence) : HAUT_CADRANS, ou celle des blocs rangés.
 var _haut_cadrans := HAUT_CADRANS
-
-
-func _init() -> void:
-	super._init()
-	_voile = ColorRect.new()
-	_voile.name = "VoileSpectatrice"
-	_voile.mouse_filter = Control.MOUSE_FILTER_STOP
-	_voile.visible = false
-	add_child(_voile)
-
-
-## Vrai si les commandes du pupitre sont inactives (fenêtre spectatrice) : le voile prend les clics.
-func commandes_inactives() -> bool:
-	return _voile.visible
 
 
 func calculer_reference() -> void:
@@ -141,9 +121,6 @@ func dessiner() -> void:
 
 ## Pupitre placé sous les cadrans, à l'échelle de l'onglet.
 func placer_pupitre() -> void:
-	if _voile == null:
-		return
-	_voile.visible = false
 	if pupitre == null or not is_visible_in_tree():
 		return
 	pupitre.visible = description != null
@@ -163,14 +140,6 @@ func placer_pupitre() -> void:
 		pupitre.position = decalage() + Vector2(x, y_haut) * echelle()
 		pupitre.scale = Vector2.ONE * echelle() * facteur
 	pupitre.size = taille
-	# Fenêtre spectatrice : voile sur le pupitre, au-dessus de lui (le poste peut l'avoir ajouté après).
-	_voile.visible = spectatrice
-	if spectatrice:
-		_voile.color = Color(palette.fond, 0.45)
-		_voile.position = pupitre.position
-		_voile.size = taille * pupitre.scale
-		if _voile.get_index() != get_child_count() - 1:
-			move_child(_voile, -1)
 
 
 func _process(delta: float) -> void:

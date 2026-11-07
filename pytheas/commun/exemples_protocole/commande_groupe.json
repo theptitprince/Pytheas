@@ -1,0 +1,10 @@
+{
+  "description": "07/11/2026 : bouton de prise de commande pressé (ici le bouton 1, les deux machines)",
+  "trame": "{\"type\":\"commande\",\"id\":51,\"navire\":\"eflexer\",\"groupe\":\"machines\"}",
+  "lu": {
+    "groupe": "machines",
+    "id": 51.0,
+    "navire": "eflexer",
+    "type": "commande"
+  }
+}

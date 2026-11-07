@@ -110,7 +110,7 @@ const ACTIONS: Array[Dictionary] = [
 		"repetee": true, "defaut": []},
 	{"id": "safran_tribord_tribord", "titre": "Safran tribord seul : 1° vers tribord", "groupe": "Barre",
 		"repetee": true, "defaut": []},
-	{"id": "safrans_synchro", "titre": "Safrans : couplés ou découplés (SYNCHRO)", "groupe": "Barre",
+	{"id": "safrans_synchro", "titre": "Safrans : synchro ou chacun le sien (SYNCHRO)", "groupe": "Barre",
 		"repetee": false, "defaut": []},
 	{"id": "transmetteurs_plus", "titre": "Transmetteur, toutes les lignes : un cran en avant", "groupe": "Machine",
 		"repetee": false, "defaut": [[FIXE, KEY_UP]]},

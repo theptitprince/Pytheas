@@ -38,6 +38,7 @@ facultatif, nouveau message) garde la version.
 | 0.21.0 | Ajout compatible (PROTOCOLE reste 1) : rôle de fenêtre `rd33` (`APPAREILS`, `FENETRES_ONGLETS`) : répétiteur d'anémomètre à l'image du Furuno RD-33 (demande d'ETDEL du 03/11/2026), afficheur de l'instrument `anemometre` ; aucun droit propre. J11c (zones Pas-de-Calais et baie de Seine) : rôles de fichier publié `decor3d` (index du décor 3D en tuiles, `decor3d/index.json`) et `carte_tuiles` (index de la carte des cabines en tuiles, `carte/tuiles/index.json`) dans `zone.paquet.fichiers` ; **fichiers secondaires** : tout fichier du paquet sous `decor3d/` ou `carte/tuiles/` listé dans l'empreinte du paquet (`PREFIXES_SECONDAIRES` ; les index en donnent chemin, taille et SHA-256) se demande par le message `fichier` et arrive en `fichier_morceau`, comme un fichier publié ; un poste d'avant J11c ignore ces rôles (règle 5) et garde la carte complète |
 | 0.22.0 (J12) | Environnement, ajouts compatibles (PROTOCOLE reste 1) : facteur de rafale `environnement.rafales` (bornes `RAFALES_MIN`, `RAFALES_MAX`) et dans les réglages publiés (`accuse.environnement`, `etat.environnement`, `monde.environnement`, `salle.preparation.environnement` ; publié hors défaut seulement, défaut 1 : aucune rafale) ; message **`zones`** de l'instructeur (zones d'environnement dessinées : vent, courant, visibilité, rafales ; le jeu complet ; en préparation ou en direct, rampe de 60 s, journalisé et rejoué), `accuse.zones`, `salle.preparation.zones` et `preparation.zones` ; messages **`champs`** (champs de l'environnement façon Windy : courant, vent, marée sur une grille, ports, navires et efforts par module, zones en vigueur ; vérité) et **`marees`** (courbes de marée des ports, pleines et basses mers, coefficients) du serveur, envoyés au poste instructeur (et aux fenêtres de cabine en mode labo pour `champs`) qui les demande par **`bonjour.champs`** ; **`lune`** (hauteur, azimut, fraction éclairée, croissante) dans `etat`, `monde` et `instruments` (question 90 : la Lune est calculée par le serveur) ; `monde.navires[].maree` (hauteur de la marée au navire au-dessus du ZH de référence de la zone, marée prédite) et `monde.navires[].visibilite` (visibilité locale d'une zone de l'instructeur) |
 | 0.25.0 | Ajout compatible (PROTOCOLE reste 1) : rôle de fichier publié `objets3d` (`ROLE_FICHIER_OBJETS3D`, `objets3d/index.json` : constructions posées sur le terrain) ; ses modèles sont des fichiers secondaires (`PREFIXES_SECONDAIRES`). Un poste antérieur ignore ce rôle. |
+| En cours (07/11/2026) | **Commande par groupe d'organes** (ETDEL, mêmes boutons que le pupitre Gnomon), PROTOCOLE reste 1, poste et serveur vont ensemble : message `commande` : champ `groupe`, ce que la fenêtre prend ; nouveau message `etat_commande` du serveur à toutes les fenêtres du navire ; `instruments.navire.commande` retiré ; `salle.fenetres[].groupes` ; poste aux commandes vacant au départ (tout-en-un exceptée) ; la synchro des safrans est locale à la fenêtre. |
 | 0.15.2 | Ajouts compatibles (PROTOCOLE reste 1) : `etat.exercice`, numéro de l'exercice servi (entier, facultatif, défaut 0), augmenté à chaque préparation, lancement ou arrêt, où le pas repart de 0 : un client accepte l'état d'un exercice plus récent quel que soit son pas et écarte celui d'un exercice plus ancien (§ 7) ; message `deplacer` de l'instructeur (navire déplacé exercice en pause ou en préparation, journalisé et rejoué), `VITESSE_DEPLACEMENT_MAX` ; acquittement des alarmes tenu par le serveur (ETDEL : « l'alarme acquittée sur une fenêtre devrait l'être sur toutes les fenêtres et stopper le buzzer ») : message `acquitter` d'une fenêtre de cabine (navire, code d'alarme « genre:nom »), message `etat_acquittements` du serveur aux fenêtres du navire (alarmes acquittées et pas de leur dernier acquittement), `FENETRES_ALARMES`, `ALARME_SONDEUR`, `ALARME_PILOTE`, `ALARME_NOM_MAX`, `ACQUITTEMENTS_MAX` ; propulseurs d'étrave d'un navire à `propulseurs_mode_requis` (ETDEL : « le mode manœuvre ne doit pas allumer les propulseurs ; il doit permettre de les allumer ») : aucun en service au départ (`choisis` 0), mise en service refusée hors du mode requis (`erreur`), déclenchés au passage dans un autre mode (règle du monde, absente au rejeu d'une session antérieure) |
 
 ## 1. Transport
@@ -102,6 +103,7 @@ facultatif, nouveau message) garde la version.
                            cabines à chaque signal sonore, vue aux autres fenêtres du navire à chaque ordre de vue ;
                            (0.15.1) etat_pilote aux fenêtres du navire à chaque changement de son pilote ;
                            (0.15.2) etat_acquittements aux fenêtres du navire à chaque acquittement d'une alarme ;
+                           (07/11/2026) etat_commande aux fenêtres du navire à chaque changement de poste aux commandes ;
                            (0.17.0) affectation à l'écran d'une fenêtre à chaque changement de son affectation,
                            cabines au poste instructeur à chaque changement des écrans ou des cabines
    cabine → serveur, TCP   (0.17.0) ecran (annonce de l'écran, à chaque session) ; instructeur : configurateur
@@ -257,7 +259,7 @@ moitié.
    (`prediction`, retiré en 0.7.0, est un type inconnu) ; 0.16.0 : trente-sept, avec `commande`, `afficheur`,
    `ais`, `eclairage` (TCP, client) et `monde`, `instruments` (UDP, serveur) ; 0.17.0 : quarante et une, avec `ecran`,
    `configurateur` (TCP, client), `affectation` et `cabines` (TCP, serveur) ; 0.18.0 : quarante-trois, avec `pnj` et
-   `route` (TCP, instructeur).
+   `route` (TCP, instructeur) ; 07/11/2026 : `etat_commande` (TCP, serveur).
 4. Chaque champ **obligatoire** est présent ; chaque champ présent, obligatoire ou facultatif, a le type documenté ;
    `null` n'est admis que pour un champ « ou null » ; les contraintes documentées sont tenues.
 5. Les champs inconnus, à tout niveau d'un objet documenté, sont ignorés.
@@ -811,29 +813,49 @@ de référence) ; la limite de barre (RUD LIM), le gain (RUDDER), la contre-barr
 sessions antérieures) ; il est publié `taux`.
 
 0.16.0 : le cap à suivre est transmis, retenu, publié et journalisé tel quel (radians, sans arrondi ; saisie au
-dixième de degré dans l'onglet Pilote). Le pilote d'une fenêtre spectatrice (qui n'est pas aux commandes du navire,
-message `commande`) est refusé (`erreur`) ; la fenêtre `pilote` peut prendre la commande.
+dixième de degré dans l'onglet Pilote). Le pilote d'une fenêtre qui ne tient pas tous les safrans du navire (message
+`commande`) est refusé (`erreur`) ; la fenêtre `pilote` peut les prendre (bouton `safrans`).
 
 ### commande
 
 ```json
-{"type": "commande", "id": 50, "navire": "eflexer"}
+{"type": "commande", "id": 50, "navire": "eflexer", "groupe": "machines"}
 ```
 
-(0.16.0, cabine) **Prise de commande** : la fenêtre devient le poste aux commandes du navire de sa cabine
-(propulsion, barre, propulseurs, pilote) ; l'ancien poste devient spectateur (transfert direct, sans accord). Un seul
-poste aux commandes par navire, tenu par le serveur : au départ, la première fenêtre de conduite (`FENETRES_CONDUITE`)
-liée au navire ; un poste fermé ou passé à un autre navire laisse la commande vacante (aucune fenêtre ne conduit
-jusqu'à une prise de commande). Les `ordres` et le `pilote` d'une autre fenêtre sont refusés (`erreur` « fenêtre
-spectatrice ») ; feux, marques, signaux, vue, acquittements, afficheurs et AIS restent permis à toute fenêtre admise.
-La tout-en-un, exclusive, est toujours aux commandes. Journalisé (événement des cabines `commande`, sans effet sur le
-monde) ; publié dans `instruments.navire.commande` et `salle.fenetres[].commande`. Fenêtres admises :
-`FENETRES_COMMANDE` (sinon `erreur`).
+(0.16.0, cabine ; 07/11/2026 : par groupe d'organes, décision d'ETDEL) **Prise de commande**. Le poste aux commandes est tenu
+par le serveur, **par navire et par groupe d'organes** : plusieurs fenêtres peuvent se partager un navire, chacune sait par
+`etat_commande` ce qu'elle tient et allume ses voyants en conséquence. Transfert direct, sans accord. Règles réunies dans
+`pytheas/serveur/poste_commande.py`.
+
+Groupes d'un navire, seulement ceux qu'il a : `machines` (leviers ou régime, pas, mode, drapeaux), un groupe par safran
+commandé un à un, `safran_<nom>` (navire à au moins deux safrans), ou `barre` (barre commune), `propulseurs` (ordre
+commun et choix des propulseurs en service).
+
+| `groupe` | Effet |
+|---|---|
+| un groupe du navire | la fenêtre le prend |
+| `safrans` | tous les safrans du navire (bouton SYNCHRO du conning, touche TAKE OVER du pilote automatique) |
+| absent ou `""` | tout ce que la fenêtre peut tenir (essais) |
+
+Prendre ce qu'on tient déjà ne change rien : la commande ne se rend pas. Elle se perd quand un autre poste la prend, ou quand
+le poste se ferme ou passe à un autre navire (groupe vacant). **Au départ, tout est vacant** : aucune fenêtre ne conduit avant
+d'avoir pris un groupe (`poste_commande.PREMIER_POSTE_PREND_TOUT`). La tout-en-un, exclusive, tient tout dès qu'elle est liée
+au navire.
+
+Les `ordres` d'un groupe que la fenêtre ne tient pas sont refusés en entier (`erreur` « fenêtre spectatrice pour … ») ;
+le `pilote` demande tous les safrans. **La synchro des safrans n'est pas dans le protocole** : elle est locale à la fenêtre,
+qui donne la même valeur à ses safrans ; le serveur ne voit que leurs ordres. Feux, marques, signaux, vue, acquittements,
+afficheurs et AIS restent permis à toute fenêtre admise.
+
+Journalisé (événement des cabines `commande`, sans effet sur le monde : `fenetre`, poste qui a pris, `""` s'il en part un ;
+`groupes`) ; publié par `etat_commande` et dans `salle.fenetres[]`. Fenêtres admises : `FENETRES_COMMANDE` (sinon `erreur`) ;
+celles qui ne conduisent pas (`pilote`, `navipilot`) ne prennent que les safrans. Groupe que le navire n'a pas : `erreur`.
 
 | Champ | Type | Présence (défaut) | Sens |
 |---|---|---|---|
 | id | entier ou null | facultatif (`null`) | rendu dans l'accusé ou l'erreur |
 | navire | chaîne non vide | obligatoire | navire de la cabine |
+| groupe | chaîne | facultatif (`""`) | ce que la fenêtre prend, voir ci-dessus |
 
 ### afficheur
 
@@ -1036,7 +1058,7 @@ ferme la session, sans réponse.
 | scenario | objet `{nom, titre}` | obligatoire | `nom` : chaîne, obligatoire ; `titre` : chaîne, facultatif (défaut : la valeur de `nom`) |
 | navire_joue | chaîne | obligatoire | navire commandé par la session ; (J6a) `""` : aucun (poste instructeur, ou cabine sans navire attribué) |
 | role | chaîne | obligatoire | (J6a) rôle accordé (`cabine` ou `instructeur`) |
-| fenetre_id | chaîne | facultatif (`""`) | (0.16.0) identifiant de la fenêtre (cabine : rappelé dans `instruments.navire.commande` quand elle est aux commandes, et dans `salle.fenetres`) |
+| fenetre_id | chaîne | facultatif (`""`) | (0.16.0) identifiant de la fenêtre (cabine : rappelé dans `etat_commande.groupes` pour les groupes qu'elle tient, et dans `salle.fenetres`) |
 | reseau | objet `{adresses, port_tcp, local}` ou null | facultatif (`null`) | (0.15.1) accès des cabines au serveur, au poste instructeur seulement : `adresses` (tableau de chaînes non vides, facultatif, `[]`) : adresses IPv4 du serveur sur le réseau local (hors boucle locale 127.0.0.0/8 et liaison locale 169.254.0.0/16), la principale d'abord ; `[]` : aucune (écoute locale, ou PC sans réseau) ; `port_tcp` (entier dans [1, 65535], obligatoire) : port TCP ouvert ; `local` (booléen, facultatif, `false`) : le serveur n'écoute que sur la boucle locale (cabines de ce PC seulement) ; `null` : non publié (cabine, serveur antérieur) |
 
 J6a : `scenario` donne le nom et le titre de la préparation ou de l'exercice en cours.
@@ -1175,7 +1197,7 @@ chaque changement (préparation, scénario chargé, lancement, arrêt, choix ou 
 | declenche | booléen | facultatif (`false`) | (0.16.0) temps de l'exercice déclenché (faux en préparation et après un lancement, jusqu'au déclenchement) |
 | eclairage | objet `{heure, decalage, transition}` ou null | facultatif (`null`) | (0.16.0) heure d'éclairage changée par l'instructeur : `heure` (chaîne ISO 8601, obligatoire : heure d'éclairage au dernier état), `decalage` (nombre, s, défaut 0 : sur l'heure de l'exercice), `transition` (nombre ≥ 0, s) ; `null` : heure de l'exercice |
 | routes | objet (nom du navire → route) | facultatif (`{}`) | (0.18.0) routes des PNJ en vigueur pendant l'exercice en cours (dépôts en attente compris) ; `{}` en préparation (les routes sont dans `preparation.navires[].route`) |
-| fenetres | tableau d'objets | facultatif (`[]`) | (0.16.0) fenêtres de cabine connectées, dans l'ordre de leur arrivée : `id` (chaîne, obligatoire : `bienvenue.fenetre_id`), `navire`, `cabine`, `fenetre` (rôles), `poste` (PC), `adresse` (IP) (chaînes, défaut `""`), `numero` (entier, défaut 1 : rang sur le PC), `commande` (booléen, défaut faux : aux commandes de son navire) ; le poste instructeur les liste par cabine et par PC |
+| fenetres | tableau d'objets | facultatif (`[]`) | (0.16.0) fenêtres de cabine connectées, dans l'ordre de leur arrivée : `id` (chaîne, obligatoire : `bienvenue.fenetre_id`), `navire`, `cabine`, `fenetre` (rôles), `poste` (PC), `adresse` (IP) (chaînes, défaut `""`), `numero` (entier, défaut 1 : rang sur le PC), `commande` (booléen, défaut faux : tient au moins un groupe de son navire), `groupes` (tableau de chaînes, défaut `[]` : groupes qu'elle tient) ; le poste instructeur les liste par cabine et par PC |
 
 0.16.0 : `preparation.navires[].instruments` (tableau de chaînes parmi `INSTRUMENTS`, facultatif : tous) : instruments
 en service du navire, réglés par l'instructeur au chargement (message `preparation`, scénario : `[[navires]]
@@ -1241,6 +1263,22 @@ barre est la barre ordonnée de l'état (`etat.navires[].barre_ordonnee`, `barre
 |---|---|---|---|
 | navire | chaîne non vide | obligatoire | navire |
 | pilote | objet | obligatoire | `mode` (chaîne, obligatoire, l'un de `MODES_PILOTE`) ; `cap` (nombre, obligatoire : cap à suivre, rad vrai) ; `gain`, `limite`, `taux_max`, `ecart_alarme` (nombres > 0, obligatoires) ; `contre_barre` (nombre, obligatoire) ; `alarme` (booléen, facultatif, false : écart de cap au-delà de l'écart d'alarme, hystérésis à 80 %) ; `virage` (booléen, facultatif, false : changement de cap en cours) ; (0.16.0) `source` (chaîne, facultative, `gyro`) ; (0.20.0) `methode` (chaîne, facultative, `taux`), `rayon` (nombre > 0, facultatif, `RAYON_PILOTE_DEFAUT`) ; unités du message `pilote` |
+
+### etat_commande
+
+```json
+{"type": "etat_commande", "navire": "eflexer", "groupes": {"machines": "f2", "safran_babord": "f3", "safran_tribord": "f3", "propulseurs": ""}}
+```
+
+(07/11/2026) Poste aux commandes d'un navire (message `commande`), envoyé à toutes ses fenêtres de cabine à chaque
+changement, et à l'embarquement (après bienvenue, après un message `cabine`, ou après le message `salle` qui change son
+navire) si quelqu'un tient quelque chose ; sans ce message, tout est vacant. Rien à la tout-en-un, qui tient tout. Un poste
+compare `groupes` à son `bienvenue.fenetre_id` : le bouton d'un groupe est allumé quand il le tient.
+
+| Champ | Type | Présence (défaut) | Sens |
+|---|---|---|---|
+| navire | chaîne non vide | obligatoire | navire de la cabine |
+| groupes | objet (groupe → chaîne) | obligatoire | groupes du navire, dans l'ordre du navire → `fenetre_id` du poste qui le tient, `""` : vacant |
 
 ### etat_acquittements
 
@@ -1573,7 +1611,7 @@ au 1/100 000 de rad, vitesses au mm/s, giration au µrad/s, régimes et pas au m
 ### instruments (serveur → fenêtres d'instruments et de commande, 0.16.0)
 
 ```json
-{"type": "instruments", "pas": 1500, "heure": 30.0, "pause": false, "navire": {"nom": "eflexer", "barre_ordonnee": 0.0, "barres": [0.0, 0.0], "regime_ordonne": 2.0, "regimes": [2.0, 2.0], "alertes": [], "afficheurs_eteints": ["gps"], "ais": {"en_service": true, "statut": 0}, "commande": "f3"}, "soleil": {...}}
+{"type": "instruments", "pas": 1500, "heure": 30.0, "pause": false, "navire": {"nom": "eflexer", "barre_ordonnee": 0.0, "barres": [0.0, 0.0], "regime_ordonne": 2.0, "regimes": [2.0, 2.0], "alertes": [], "afficheurs_eteints": ["gps"], "ais": {"en_service": true, "statut": 0}}, "soleil": {...}}
 ```
 
 Fenêtres de cabine autres que les vues (conning, onglets, instruments, ECDIS provisoire) et `vue_conning` : le seul
@@ -1712,7 +1750,9 @@ par le poste à partir de `u`, `v`, `r` et du cap de l'état.
 | TYPES_INSTRUCTEUR | `simulation`, `environnement`, `preparation`, `exercice`, `liberer`, `scenario`, `arret_serveur`, `deplacer`, `eclairage`, `configurateur`, `pnj`, `route` | messages réservés au poste instructeur (J6a ; `arret_serveur` : 0.13.2 ; `deplacer` : 0.15.2 ; `eclairage` : 0.16.0 ; `configurateur` : 0.17.0 ; `pnj`, `route` : 0.18.0) |
 | INSTRUMENTS | `gps`, `gyro`, `magnetique`, `loch`, `sondeur`, `anemometre`, `clinometre`, `ais` | (0.16.0) instruments d'un navire (tous en service par défaut) |
 | FENETRES_INSTRUMENTS, FENETRE_VUE_CONNING | `gps`, `gyro`, `magnetique`, `loch`, `anemometre`, `clinometre`, `ais` ; `vue_conning` | (0.16.0) rôles de fenêtre des instruments (le sondeur l'est depuis J7) ; vue 3D et bande d'instruments sur un écran |
-| FENETRES_COMMANDE | `tout_en_un`, `conning`, `vue_conning`, `conduite`, `pilote` | (0.16.0) fenêtres qui peuvent prendre la commande du navire (`conduite` : 0.17.0) |
+| FENETRES_COMMANDE | `tout_en_un`, `conning`, `vue_conning`, `conduite`, `pilote`, `navipilot` | (0.16.0) fenêtres qui peuvent prendre la commande (`conduite` : 0.17.0 ; `navipilot` : 0.20.0) ; celles qui ne conduisent pas ne prennent que les safrans (07/11/2026) |
+| GROUPE_MACHINES, GROUPE_BARRE, GROUPE_PROPULSEURS, PREFIXE_GROUPE_SAFRAN | `machines`, `barre`, `propulseurs`, `safran_` | (07/11/2026) groupes d'organes d'un navire |
+| GROUPE_SAFRANS | `safrans` | (07/11/2026) message `commande` : tous les safrans |
 | FENETRES_VERITE, FENETRES_MONDE | `tout_en_un` ; `vue3d`, `vue_conning` | (0.16.0) fenêtres de cabine qui reçoivent `etat` (vérité) ; qui reçoivent `monde` |
 | SOURCES_CAP, STATUT_AIS_MAX | `gyro`, `magnetique` ; 15 | (0.16.0) sources du cap du pilote ; statut de navigation AIS maximal |
 | ACTION_DECLENCHER | `declencher` | (0.16.0) action du message `exercice` : déclenchement du temps |
@@ -1883,7 +1923,10 @@ serveur `navires_bihelice` et `navires_pas_variable` régénérées en 0.15.1 (`
 antérieures ont gagné le défaut `exercice` (0). Acquittement des alarmes (0.15.2) : ajouts valides `acquitter`,
 `acquitter_sondeur`, `etat_acquittements`, `etat_acquittements_vide` (valeurs d'illustration) ; refus
 `acquitter_genre_inconnu`, `acquitter_sans_alarme`, `acquitter_nom_majuscule`, `etat_acquittements_pas_negatif`,
-`etat_acquittements_code_invalide`.
+`etat_acquittements_code_invalide`. Commande par groupe (07/11/2026) : ajouts valides `commande_groupe`, `commande_safrans`,
+`etat_commande`, `etat_commande_une_barre` (valeurs d'illustration) ; refus
+`commande_groupe_nombre`, `etat_commande_sans_groupes`, `etat_commande_poste_nombre` ; `commande` a gagné le défaut `groupe`,
+`salle_fenetres` le champ `groupes`, et `instruments`, `instruments_minimal`, `instruments_voyage` ont perdu `commande`.
 Essais : Python,
 `tests/noyau/test_exemples_protocole.py` (toutes les trames valides donnent exactement leur `lu`, toutes les
 invalides sont refusées, chaque nombre est dans le domaine de lecture exacte du § 4.4, et les messages que le

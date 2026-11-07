@@ -1,6 +1,6 @@
 {
   "description": "0.16.0 : salle d'un exercice lancé en pause, heure d'éclairage changée, fenêtres par PC",
-  "trame": "{\"type\":\"salle\",\"etat\":\"en_cours\",\"navire\":\"\",\"declenche\":false,\"eclairage\":{\"heure\":\"2026-06-21T12:00:00Z\",\"decalage\":7200.0,\"transition\":5.0},\"preparation\":{\"nom\":\"accostage_rade\",\"titre\":\"Accostage\",\"zone\":\"essai\",\"debut\":\"2026-06-21T10:00:00Z\",\"environnement\":{\"vent\":{\"vitesse\":0.0,\"direction\":0.0},\"courant\":{\"vitesse\":0.0,\"direction\":0.0}},\"navires\":[{\"nom\":\"eflexer\",\"modele\":\"ferry_eflexer\",\"cabine\":\"Cabine 1\",\"lat\":46.0,\"lon\":-6.0,\"n\":0.0,\"e\":0.0,\"cap\":1.5708,\"vitesse\":0.0,\"instruments\":[\"gps\",\"gyro\",\"sondeur\"]}]},\"cabines\":[{\"navire\":\"eflexer\",\"cabine\":\"Cabine 1\",\"fenetres\":2}],\"fenetres\":[{\"id\":\"f3\",\"navire\":\"eflexer\",\"cabine\":\"Cabine 1\",\"fenetre\":\"conning\",\"poste\":\"PONT-1\",\"numero\":1,\"adresse\":\"192.168.1.20\",\"commande\":true},{\"id\":\"f4\",\"navire\":\"eflexer\",\"cabine\":\"Cabine 1\",\"fenetre\":\"vue3d\",\"poste\":\"PONT-2\",\"numero\":1,\"adresse\":\"192.168.1.21\"}]}",
+  "trame": "{\"type\":\"salle\",\"etat\":\"en_cours\",\"navire\":\"\",\"declenche\":false,\"eclairage\":{\"heure\":\"2026-06-21T12:00:00Z\",\"decalage\":7200.0,\"transition\":5.0},\"preparation\":{\"nom\":\"accostage_rade\",\"titre\":\"Accostage\",\"zone\":\"essai\",\"debut\":\"2026-06-21T10:00:00Z\",\"environnement\":{\"vent\":{\"vitesse\":0.0,\"direction\":0.0},\"courant\":{\"vitesse\":0.0,\"direction\":0.0}},\"navires\":[{\"nom\":\"eflexer\",\"modele\":\"ferry_eflexer\",\"cabine\":\"Cabine 1\",\"lat\":46.0,\"lon\":-6.0,\"n\":0.0,\"e\":0.0,\"cap\":1.5708,\"vitesse\":0.0,\"instruments\":[\"gps\",\"gyro\",\"sondeur\"]}]},\"cabines\":[{\"navire\":\"eflexer\",\"cabine\":\"Cabine 1\",\"fenetres\":2}],\"fenetres\":[{\"id\":\"f3\",\"navire\":\"eflexer\",\"cabine\":\"Cabine 1\",\"fenetre\":\"conning\",\"poste\":\"PONT-1\",\"numero\":1,\"adresse\":\"192.168.1.20\",\"commande\":true,\"groupes\":[\"machines\"]},{\"id\":\"f4\",\"navire\":\"eflexer\",\"cabine\":\"Cabine 1\",\"fenetre\":\"vue3d\",\"poste\":\"PONT-2\",\"numero\":1,\"adresse\":\"192.168.1.21\"}]}",
   "lu": {
     "bibliotheque": {
       "navires": [],
@@ -27,6 +27,9 @@
         "cabine": "Cabine 1",
         "commande": true,
         "fenetre": "conning",
+        "groupes": [
+          "machines"
+        ],
         "id": "f3",
         "navire": "eflexer",
         "numero": 1.0,
@@ -37,6 +40,7 @@
         "cabine": "Cabine 1",
         "commande": false,
         "fenetre": "vue3d",
+        "groupes": [],
         "id": "f4",
         "navire": "eflexer",
         "numero": 1.0,

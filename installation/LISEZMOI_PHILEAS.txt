@@ -21,9 +21,12 @@ Les deux applications
     ecdis         ECDIS provisoire : carte 2D du navire propre tel que le donnent ses instruments (position GPS, cap
                   gyro, vitesses) ; sans GPS, pas de navire sur la carte ; radar : a venir.
   Les instruments ne montrent que leurs mesures (on joue le vrai) ; un instrument hors service est noir.
-- Un seul poste aux commandes par navire : bouton COMMANDE (eclaire sur le poste aux commandes) d'un conning ou d'une
-  vue_conning ; les autres sont spectateurs (leurs ordres et ceux du clavier ne partent pas). Feux, signaux,
-  instruments, afficheurs et AIS se reglent depuis toute fenetre.
+- Prise de commande organe par organe, dans le bloc COMMANDES d'un conning ou d'une vue_conning : un bouton TAKE COMMAND
+  sous les leviers, sous chaque safran et sous les propulseurs, et SYNCHRO (le safran babord commande aussi le safran
+  tribord ; TAKE COMMAND du safran tribord en sort). Un bouton est eclaire sur le poste qui a la commande ; un organe que
+  la fenetre n'a pas est grise. Au depart, personne n'a la commande ; on ne la rend pas, elle se prend ailleurs. Plusieurs
+  fenetres peuvent se partager un navire.
+  Feux, signaux, instruments, afficheurs et AIS se reglent depuis toute fenetre.
 
 Ecrans de la cabine (0.17.0) : le plus simple
 - Sur chaque ecran de la cabine, lancer Phileas-Vue.exe (ecran de vue) ou Phileas-Instruments.exe (conduite,

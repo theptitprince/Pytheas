@@ -1,0 +1,5 @@
+{
+  "description": "07/11/2026 : groupes obligatoires",
+  "trame": "{\"type\":\"etat_commande\",\"navire\":\"eflexer\"}",
+  "motif": "champ obligatoire absent"
+}

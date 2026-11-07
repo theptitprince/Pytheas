@@ -1,0 +1,5 @@
+{
+  "description": "07/11/2026 : le poste qui tient un groupe est une chaîne",
+  "trame": "{\"type\":\"etat_commande\",\"navire\":\"eflexer\",\"groupes\":{\"machines\":3}}",
+  "motif": "chaîne attendue"
+}

@@ -172,6 +172,18 @@ ECLAIRAGE = "eclairage"
 MONDE = "monde"
 INSTRUMENTS_FLUX = "instruments"
 TYPES_CLIENT_TCP = (*TYPES_CLIENT_TCP, COMMANDE, AFFICHEUR, AIS, ECLAIRAGE)
+# Commande par groupe d'organes (ETDEL, 07/11/2026) : le poste aux commandes est tenu par groupe ; message commande de la
+# cabine (`groupe` : ce qu'elle prend), état publié par etat_commande à toutes les fenêtres du navire. Groupes d'un navire :
+# machines (leviers, mode, drapeaux), barre (barre commune) ou safran_<nom> (safrans commandés un à un), propulseurs (ordre
+# commun et choix) ; safrans : tous les safrans (bouton synchro, touche TAKE OVER du pilote). La synchro elle-même est locale
+# à la fenêtre. Règles : `pytheas.serveur.poste_commande`.
+ETAT_COMMANDE = "etat_commande"
+TYPES_SERVEUR_TCP = (*TYPES_SERVEUR_TCP, ETAT_COMMANDE)
+GROUPE_MACHINES = "machines"
+GROUPE_BARRE = "barre"
+GROUPE_PROPULSEURS = "propulseurs"
+PREFIXE_GROUPE_SAFRAN = "safran_"
+GROUPE_SAFRANS = "safrans"
 TYPES_INSTRUCTEUR = (SIMULATION, ENVIRONNEMENT, PREPARATION, EXERCICE, LIBERER, SCENARIO, ARRET_SERVEUR, DEPLACER,
                      ECLAIRAGE)
 # J12 (0.22.0) : zones d'environnement de l'instructeur (vent, courant, visibilité, rafales, dessinées sur sa carte) ;
@@ -1026,6 +1038,14 @@ def _acquittements(valeur: Any, lieu: str) -> dict[str, float]:
     return {lire_code_alarme(code, f"{lieu}.{code}"): _entier(pas, f"{lieu}.{code}") for code, pas in valeur.items()}
 
 
+def _groupes_commande(valeur: Any, lieu: str) -> dict[str, str]:
+    """Commande par groupe (07/11/2026) : groupes d'organes d'un navire (groupe → fenêtre qui le tient, "" : vacant)."""
+    if not isinstance(valeur, dict):
+        raise _defaut(lieu, "objet attendu")
+    return {_chaine_non_vide(groupe, f"{lieu}.{groupe}"): _chaine(poste, f"{lieu}.{groupe}")
+            for groupe, poste in valeur.items()}
+
+
 def _pilote_complet(lus: dict[str, Any], lieu: str) -> None:
     """Message pilote (0.15.1) : au moins un réglage."""
     if all(lus[cle] is None for cle in CHAMPS_PILOTE):
@@ -1493,7 +1513,6 @@ _SCHEMA_NAVIRE_INSTRUMENTS = {
                     "destination": (_chaine, ""), "tirant": (_nombre_non_negatif, 0.0), "eta": (_chaine, ""),
                     "personnes": (_entier, 0.0)}),
             {"en_service": True, "statut": 0.0, "destination": "", "tirant": 0.0, "eta": "", "personnes": 0.0}),
-    "commande": (_chaine, ""),
 }
 _ECLAIRAGE_FLUX = _objet({"decalage": (_nombre, 0.0), "transition": (_nombre_non_negatif, TRANSITION_ECLAIRAGE_DEFAUT),
                           "changement": (_entier, 0.0)})
@@ -1502,7 +1521,9 @@ _ECLAIRAGE_SALLE = _objet({"heure": (_chaine, _OBLIGATOIRE), "decalage": (_nombr
                            "transition": (_nombre_non_negatif, TRANSITION_ECLAIRAGE_DEFAUT)})
 _FENETRE_SALLE = _objet({"id": (_chaine, _OBLIGATOIRE), "navire": (_chaine, ""), "cabine": (_chaine, ""),
                          "fenetre": (_chaine, ""), "poste": (_chaine, ""), "numero": (_entier, 1.0),
-                         "adresse": (_chaine, ""), "commande": (_booleen, False)})
+                         "adresse": (_chaine, ""), "commande": (_booleen, False),
+                         # Commande par groupe (07/11/2026) : groupes tenus par la fenêtre.
+                         "groupes": (_tableau(_chaine), [])})
 
 # 0.17.0 (J9b) : écrans de cabine et configurateur. Vue d'un écran (calculée par le serveur depuis la cabine dessinée) :
 # azimut de sa normale vu de l'œil (rad, > 0 sur tribord) ; bords gauche, droit, bas, haut de l'écran en projection
@@ -1640,7 +1661,9 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
     # 0.16.0 (J9a) : prise de commande du navire par une fenêtre de conduite ; interrupteur d'un afficheur ; transpondeur
     # AIS (en service, statut de navigation, au moins l'un) ; heure d'éclairage de l'instructeur (date et heure ISO
     # 8601 avec fuseau, null : retour à l'heure de l'exercice ; transition en s).
-    COMMANDE: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE)}, None),
+    # 07/11/2026 : `groupe`, ce que la fenêtre prend (absent : tout ce qu'elle peut tenir).
+    COMMANDE: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "groupe": (_chaine, "")}, None),
+    ETAT_COMMANDE: ({"navire": (_chaine_non_vide, _OBLIGATOIRE), "groupes": (_groupes_commande, _OBLIGATOIRE)}, None),
     AFFICHEUR: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "instrument": (_chaine, _OBLIGATOIRE),
                  "marche": (_booleen, _OBLIGATOIRE)}, None),
     AIS: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "en_service": (_ou_null(_booleen), None),

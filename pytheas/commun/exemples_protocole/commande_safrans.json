@@ -1,0 +1,10 @@
+{
+  "description": "07/11/2026 : tous les safrans (bouton synchro du conning, touche TAKE OVER du pilote)",
+  "trame": "{\"type\":\"commande\",\"id\":52,\"navire\":\"eflexer\",\"groupe\":\"safrans\"}",
+  "lu": {
+    "groupe": "safrans",
+    "id": 52.0,
+    "navire": "eflexer",
+    "type": "commande"
+  }
+}

@@ -36,7 +36,7 @@
 #     lat, lon : GPS, projetés dans le plan de calcul de la zone par socle/geo.gd ; cap_vrai, r : gyro ; cap_grille =
 #     cap_vrai − convergence ; u, v, v_avant, v_arriere, vitesse_surface : loch ; vitesse_fond, route_fond : GPS ;
 #     gite : clinomètre ; sondes : sondeur), NAN si l'instrument n'est pas en service, n'a rien envoyé ou s'est tu
-#     depuis plus de AGE_MAX_MESURE s ; aux_commandes = (commande == bienvenue.fenetre_id) ;
+#     depuis plus de AGE_MAX_MESURE s ; aux_commandes = tient tous les safrans (etat_commande) ;
 #   - datagrammes NMEA 0183 au format IEC 61162-450 (en-tête « UdPbC\0 », jamais du JSON) → mesures_nmea
 #     (reseau/nmea.gd, une par session ; côtés des safrans tirés de la description du navire conduit).
 # 0.18.0 : un état etat ou monde trop grand pour un datagramme arrive en plusieurs parties (partie, parties) de même
@@ -79,6 +79,8 @@ signal vue_recue(vue: Protocole.Vue)
 signal pilote_recu(pilote: Protocole.EtatPilote)
 ## 0.15.2 : alarmes acquittées d'un navire (code → pas de leur dernier acquittement), tenues par le serveur.
 signal acquittements_recus(navire: String, acquittements: Dictionary)
+## Commande par groupe (07/11/2026) : qui tient quoi sur le navire conduit (commande_navire vient de changer).
+signal commande_recue
 ## 0.17.0 (J9b) : affectation de l'écran de cette fenêtre (forme canonique du message affectation) ; état des écrans et
 ## des cabines, au poste instructeur (forme canonique du message cabines).
 signal affectation_recue(affectation: Dictionary)
@@ -148,6 +150,9 @@ var sans_navire := false
 ## J6a : navire conduit par cette session (bienvenue.navire_joue, puis salle.navire et l'accusé d'un message cabine) ;
 ## "" : aucun.
 var navire_conduit := ""
+## Commande par groupe (07/11/2026) : dernier etat_commande du navire conduit ({"navire", "groupes"}) ; {} : tout est vacant.
+var commande_navire := {}
+var _commande_en_avance := {}          # etat_commande arrivé juste avant le message qui change le navire conduit
 ## 0.16.0 (J9a) : identité de la fenêtre annoncée au bonjour : PC qui la porte (défaut : nom de l'ordinateur) et rang de
 ## la fenêtre sur ce PC (--numero).
 var poste_fenetre := OS.get_environment("COMPUTERNAME")
@@ -308,11 +313,28 @@ func envoyer_pilote(navire: String, reglages: Dictionary) -> int:
 	return _envoyer_avec_id(Protocole.pilote(_prochain_id, navire, reglages))
 
 
-## 0.16.0 : prise de commande du navire par cette fenêtre ; rend l'id, ou −1.
-func prendre_commande(navire: String) -> int:
+## 0.16.0 : prise de commande du navire par cette fenêtre ; 07/11/2026 : `groupe`, ce qu'elle prend ("" : tout ce qu'elle
+## peut tenir) ; rend l'id, ou −1.
+func prendre_commande(navire: String, groupe := "") -> int:
 	if not session_etablie() or navire.is_empty():
 		return -1
-	return _envoyer_avec_id(Protocole.commande(_prochain_id, navire))
+	return _envoyer_avec_id(Protocole.commande(_prochain_id, navire, groupe))
+
+
+## Commande par groupe (07/11/2026) : vrai si cette fenêtre tient tous les safrans du navire conduit (le pilote les demande) ;
+## faux tant que rien n'est publié.
+func tient_safrans() -> bool:
+	if bienvenue == null or bienvenue.fenetre_id.is_empty():
+		return false
+	var groupes: Dictionary = commande_navire.get("groupes", {})
+	var tient := false
+	for groupe: String in groupes:
+		if groupe != Protocole.GROUPE_BARRE and not groupe.begins_with(Protocole.PREFIXE_GROUPE_SAFRAN):
+			continue
+		if str(groupes[groupe]) != bienvenue.fenetre_id:
+			return false
+		tient = true
+	return tient
 
 
 ## 0.17.0 : annonce (ou nouvelle annonce : écran changé) de l'écran de cette fenêtre ; rend l'id, ou −1.
@@ -689,10 +711,10 @@ func accepter_etat(exercice: int, pas: int, flux := Protocole.ETAT) -> bool:
 ##   la zone sans GPS) ; u = u_fond, v_avant et v_arriere = vitesses fond transversales des transducteurs du loch,
 ##   v = leur moyenne (milieu du navire : transducteurs à ±Lpp/2 dans la bibliothèque), vitesse_surface = norme de la
 ##   vitesse surface au milieu (loch) ; gite (clinomètre) ; sondes = [avant, arriere] (sondeur, [] sans lui) ;
-##   NAN pour toute grandeur sans mesure ; aux_commandes = (commande == bienvenue.fenetre_id, non vide).
+##   NAN pour toute grandeur sans mesure ; aux_commandes = la fenêtre tient tous les safrans (tient_safrans).
 func assembler_mesures(en: Protocole.EtatNavire, maintenant_ms := -1) -> void:
 	var maintenant := Time.get_ticks_msec() if maintenant_ms < 0 else maintenant_ms
-	en.aux_commandes = bienvenue != null and not en.commande.is_empty() and en.commande == bienvenue.fenetre_id
+	en.aux_commandes = tient_safrans()
 	var mesures := {}
 	for instrument: String in mesures_nmea.mesures:
 		if instrument != MESURE_BARRE and not en.instruments.has(instrument):
@@ -776,7 +798,13 @@ static func cotes_safrans(description: Protocole.DescriptionNavire) -> PackedStr
 func _changer_navire_conduit(nom: String) -> void:
 	if nom != navire_conduit and not navire_conduit.is_empty():
 		mesures_nmea = Nmea.MesuresNmea.new()
+	var autre_navire := nom != navire_conduit
 	navire_conduit = nom
+	if autre_navire:
+		# 07/11/2026 : sans message, tout est vacant sur le nouveau navire.
+		commande_navire = _commande_en_avance if _commande_en_avance.get("navire") == nom else {}
+		_commande_en_avance = {}
+		commande_recue.emit()
 	_regler_cotes_safrans()
 
 
@@ -986,6 +1014,13 @@ func _traiter_ligne(ligne: PackedByteArray) -> void:
 			var lu := Protocole.lire_etat_acquittements(message, lecteur)
 			if lecteur.valide():
 				acquittements_recus.emit(str(lu["navire"]), lu["acquittements"] as Dictionary)
+		Protocole.ETAT_COMMANDE:
+			var lu_commande := Protocole.lire_etat_commande(message, lecteur)
+			if lecteur.valide() and str(lu_commande["navire"]) == navire_conduit:
+				commande_navire = lu_commande
+				commande_recue.emit()
+			elif lecteur.valide():
+				_commande_en_avance = lu_commande
 		Protocole.CHAMPS:
 			var champs_lus := Protocole.lire_champs(message, lecteur)
 			if lecteur.valide():
@@ -1300,6 +1335,8 @@ func _reinitialiser_session() -> void:
 	navires = null
 	salle = null
 	navire_conduit = ""
+	commande_navire = {}
+	_commande_en_avance = {}
 	dernier_etat = null
 	dernier_pas = -1
 	dernier_exercice = -1

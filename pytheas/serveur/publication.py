@@ -788,12 +788,12 @@ def message_monde(exercice: Exercice, instantane: Instantane, pause: bool, numer
 
 
 def message_instruments(exercice: Exercice, instantane: Instantane, nom: str, pause: bool, numero_exercice: int = 0,
-                        declenche: bool = True, reglages: Mapping[str, Any] | None = None, commande: str = "",
+                        declenche: bool = True, reglages: Mapping[str, Any] | None = None,
                         eclairage: Mapping[str, Any] | None = None,
                         navires: Mapping[str, dict[str, Any]] | None = None) -> dict[str, Any] | None:
     """0.16.0 (J9a) : message « instruments » du navire `nom` (fenêtres d'instruments et de commande de sa cabine) :
-    état des commandes, alarmes, feux et marques, instruments en service, afficheurs éteints, transpondeur AIS, fenêtre
-    aux commandes ; aucune grandeur mesurée (elles partent en NMEA, des instruments en service). None si le navire
+    état des commandes, alarmes, feux et marques, instruments en service, afficheurs éteints, transpondeur AIS ;
+    aucune grandeur mesurée (elles partent en NMEA, des instruments en service). None si le navire
     n'est pas publié."""
     publie = navires_publies_ou(exercice, instantane, navires).get(nom)
     if publie is None:
@@ -813,8 +813,6 @@ def message_instruments(exercice: Exercice, instantane: Instantane, nom: str, pa
         for cle, genre in (("destination", str), ("tirant", float), ("eta", str), ("personnes", int)):
             if ais.get(cle) not in (None, ""):
                 navire["ais"][cle] = genre(ais[cle])
-    if commande:
-        navire["commande"] = str(commande)
     decalage = float((eclairage or {}).get("decalage", 0.0))
     message = {"type": INSTRUMENTS_FLUX, "pas": int(instantane.numero_pas), "heure": _fini(instantane.heure),
                "pause": bool(pause), "navire": navire,

@@ -19,6 +19,27 @@ dans `phileas/project.godot`, dans les deux README et ici.
 
 ## En cours (07/11/2026) — vers 0.25.0 et 0.26.0, jalons non clos
 
+### Prise de commande organe par organe (chantier `commande`)
+
+Demande d'ETDEL : plus de bouton COMMANDE global au conning, la commande se prend levier par levier.
+
+- **Boutons lumineux dans le bloc COMMANDES**, près de leurs organes, libellés TAKE COMMAND : sous les leviers (les deux machines,
+  avec le mode et les drapeaux), sous chaque safran, sous les propulseurs (avec leur choix) ; **SYNCHRO** à côté de celui du
+  safran bâbord. Allumé : ce poste a la commande. Seuls les boutons utiles au navire (KVLCC2 et chalutier : machine et barre ;
+  ferry d'Hiroshima : machines, barre, propulseur ; E-Flexer : les cinq).
+- **Organe que la fenêtre ne tient pas : grisé et sans effet** (il reste à jour), à la place du voile sur tout le pupitre.
+- **Synchro, comme à bord** : SYNCHRO et TAKE COMMAND du safran tribord s'excluent, ils disent où va la commande du safran tribord.
+  SYNCHRO prend aussi le safran bâbord (les deux allumés) ; le bâbord commande alors les deux safrans, le tribord s'aligne aussitôt
+  et son curseur est sans effet ; TAKE COMMAND du tribord en sort, le bâbord reste. Elle est locale à la fenêtre : les deux safrans
+  reçoivent la même valeur, chacun par son ordre, le serveur n'en sait rien. Le couplage de la 0.15.1 (l'un ou l'autre commandait les
+  deux) est retiré.
+- **Tenu par le serveur, par groupe** (`pytheas/serveur/poste_commande.py`) : plusieurs fenêtres se partagent un navire et voient la
+  même chose. Au départ, personne n'a la commande ; un appui prend toujours la commande, rien ne bascule, on ne la rend pas : elle se
+  perd quand un autre poste la prend ou quand le poste se ferme. La tout-en-un, exclusive, tient tout. Le pilote automatique demande
+  tous les safrans (bouton TAKE COMMAND de son onglet).
+- **Protocole** (PROTOCOLE reste 1) : `commande.groupe`, nouveau message `etat_commande`, `salle.fenetres[].groupes`,
+  `instruments.navire.commande` retiré. Ordres refusés pour un groupe non tenu. Journal et rejeu au bit près inchangés.
+
 Déposé à la demande d'ETDEL, sans changer de numéro de version : ni l'une ni l'autre de ces versions n'est livrée.
 
 - **Navires de trafic** (0.26.0) : 12 fiches légères `navires/trafic_*`, sans physique propre, jamais jouables. Modèles reçus gardés

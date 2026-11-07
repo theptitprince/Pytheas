@@ -110,7 +110,7 @@
 # du serveur (contrat J9a § 4) : « etat » (vérité : tout-en-un, mode labo) sert à tout ; « monde » (vues) à la vue 3D et
 # à la pose ; « instruments » (navire de la cabine : commandes, alarmes et mesures, champs NAN sans instrument) aux
 # onglets, aux commandes et à l'ECDIS provisoire. Le poste branche les Callables du conning (afficheurs, AIS, prise de
-# commande) ; fenêtre spectatrice (peut conduire sans être aux commandes, EtatNavire.aux_commandes posé par le client) :
+# commande) ; 07/11/2026 : commande par groupe d'organes (commandes.gd, pupitre.gd) ; fenêtre spectatrice, pour le pilote seulement (ne tient pas tous les safrans, EtatNavire.aux_commandes posé par le client) :
 # touches de conduite et pilote sans envoi. « On joue le vrai » : indicateur du vent et du courant de l'exercice et
 # mini-carte (positions de vérité) dans la tout-en-un seulement ; ECDIS provisoire d'une fenêtre d'instruments : navire
 # propre tel que le donnent ses instruments (etat_carte_mesure : position GPS, cap gyro, vitesses du GPS), carte vide
@@ -183,7 +183,7 @@ const AIDE := [
 	[["barre_zero"], "Barre à zéro"],
 	[["safran_babord_babord", "safran_babord_tribord", "safran_tribord_babord", "safran_tribord_tribord"],
 		"Safran bâbord seul, tribord seul : 1° vers bâbord, vers tribord", "safrans", true],
-	[["safrans_synchro"], "Safrans couplés ou découplés (SYNCHRO)", "safrans", true],
+	[["safrans_synchro"], "Safrans : synchro ou chacun le sien (SYNCHRO)", "safrans", true],
 	[["transmetteurs_plus", "transmetteurs_moins"], "Transmetteur : position voisine", "une"],
 	[["transmetteurs_plus", "transmetteurs_moins"], "Leviers, toutes les lignes : 1 % en avant, en arrière (tenir)",
 		"lignes"],
@@ -351,7 +351,6 @@ var _poignee: Control = null
 ## bande, onglets sur deux rangées et pupitre à part, était illisible à 1 600 × 900).
 var _bande: HBoxContainer = null
 var fraction_bande := BANDE_DEFAUT
-var _spectatrice_connue := false
 var _commande_essai_demandee := false
 var _gamma_connu := 0.0
 var mode_passerelle := false
@@ -443,6 +442,7 @@ func _ready() -> void:
 	_client.vue_recue.connect(_sur_vue)
 	_client.pilote_recu.connect(_sur_pilote)
 	_client.acquittements_recus.connect(_sur_acquittements)
+	_client.commande_recue.connect(_appliquer_commande)
 	_client.affectation_recue.connect(_sur_affectation)       # 0.17.0
 	_sons = Sons.new()
 	_sons.name = "Sons"
@@ -786,10 +786,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 ## 0.15.1 : alarme sonore de l'onglet Sondeur (bip), tant que l'onglet la propose (conning en cours de refonte :
 ## appel dynamique, poste compilable avec ou sans elle).
 ## Exécute une action de la table des touches ; 0.13.2 : seules les fenêtres tout-en-un et conning donnent des ordres
-## (vue 3D, ECDIS provisoire, onglets sans conduite, radar à venir) ; 0.16.0 : et vue_conning, pas une fenêtre
-## spectatrice (rien n'est envoyé, aucun message à l'écran) ; actions de la vue 3D sans effet sans elle.
+## (vue 3D, ECDIS provisoire, onglets sans conduite, radar à venir) ; 0.16.0 : et vue_conning ; 07/11/2026 : les ordres d'un
+## groupe que la fenêtre ne tient pas ne partent pas (commandes.gd ; aucun message à l'écran) ; actions de la vue 3D sans
+## effet sans elle.
 func executer(action: String) -> void:
-	if est_ordre(action) and (not role_conduit(role) or spectatrice()):
+	if est_ordre(action) and not role_conduit(role):
 		return
 	if action in ACTIONS_3D and _passerelle == null:
 		return
@@ -833,7 +834,7 @@ func executer(action: String) -> void:
 		"safran_tribord_tribord":
 			_commandes.barre_safran_de(_commandes.safran("tribord"), 1.0)
 		"safrans_synchro":
-			_commandes.basculer_couplage()
+			_commandes.basculer_synchro()
 		"drapeau_babord":
 			_commandes.basculer_drapeau(_commandes.ligne("babord"))
 		"drapeau_tribord":
@@ -913,8 +914,8 @@ const ACTIONS_3D: Array[String] = ["passerelle", "mini_carte", "poste_babord", "
 		"regard_haut", "regard_bas", "regard_defaut", "navire_masque"]
 
 
-## 0.16.0 : vrai si cette fenêtre peut conduire mais n'est pas aux commandes du navire (état publié, bouton COMMANDE du
-## conning) : ses ordres et ses réglages du pilote ne partent pas.
+## 07/11/2026 : vrai si cette fenêtre peut prendre la commande sans tenir tous les safrans : ses réglages du pilote ne
+## partent pas.
 func spectatrice() -> bool:
 	return _onglets != null and _onglets.peut_prendre_commande and _onglets.spectatrice
 
@@ -1112,9 +1113,6 @@ func _recevoir_cabine(etat: Protocole.Etat, navire: Protocole.EtatNavire) -> voi
 		_conning.afficher_etat(navire)          # conning en texte de la tout-en-un (vérité)
 	if _onglets != null:
 		_onglets.afficher_etat(etat, navire)
-	if spectatrice() != _spectatrice_connue:
-		_spectatrice_connue = spectatrice()
-		_activer_commandes()
 	_pupitre.afficher_etat(navire)
 	_manoeuvre.afficher_etat(navire)
 	_essais_automatiques(navire)
@@ -1138,9 +1136,13 @@ func _recevoir_cabine(etat: Protocole.Etat, navire: Protocole.EtatNavire) -> voi
 ## Essais automatiques (options --feux-essai, --vue-essai, --marques-essai, --pilote-essai, --reglages-essai,
 ## --commande-essai).
 func _essais_automatiques(navire: Protocole.EtatNavire) -> void:
-	if _arguments.commande_essai and not _commande_essai_demandee and navire != null and spectatrice():
-		_commande_essai_demandee = true     # 0.16.0, essais : prise de commande comme par le bouton COMMANDE
-		_onglets.demander_commande()
+	if _arguments.commande_essai and not _commande_essai_demandee and navire != null and _commandes.par_groupe \
+			and _commandes.actif():
+		_commande_essai_demandee = true     # 0.16.0, essais : boutons pressés comme à la souris ; sans bouton : tout
+		if _arguments.commande_essai_boutons.is_empty():
+			_client.prendre_commande(navire.nom)
+		for bouton: String in _arguments.commande_essai_boutons:
+			_commandes.presser(bouton)
 		print("PHILEAS commande d'essai demandée (navire %s)" % navire.nom)
 	if _arguments.feux_essai and not _feux_essai_envoyes and navire != null and _description != null \
 			and _salle != null and _salle.en_cours() and not _description.feux.is_empty():
@@ -1751,7 +1753,8 @@ func _lier_navire() -> void:
 func _activer_commandes() -> void:
 	var en_cours := _salle == null or _salle.en_cours()
 	_commandes.activer(_client.session_etablie() and _description != null and en_cours and not _commandes_figees
-			and role_conduit(role) and not spectatrice())
+			and role_conduit(role))
+	_appliquer_commande()
 	if _onglets != null:
 		# J7 : feux et signaux exercice en cours (navire figé compris : feux d'un navire échoué) ; vue en session.
 		var session := _client.session_etablie() and _description != null
@@ -1934,6 +1937,7 @@ func appliquer_role(nom_role: String) -> void:
 	panneau.visible = tout_en_un
 	_conning.visible = tout_en_un          # J7 : conning en texte de la tout-en-un (fenêtre conning : à onglets)
 	_commandes.visible = tout_en_un
+	_commandes.par_groupe = role_conduit(nom_role) and not tout_en_un
 	_pupitre.lecture_seule = not role_conduit(nom_role)
 	_installer_onglets(nom_role, tout_en_un, pleine, bande)
 	_placer_pupitre(pleine or bande, a_venir or not role_avec_pupitre(nom_role))
@@ -2079,7 +2083,7 @@ func _installer_onglets(nom_role: String, tout_en_un: bool, pleine: bool, bande 
 	_onglets.envoyer_ais = func(en_service: Variant, statut: Variant) -> int:
 		return _client.envoyer_ais(_client.navire_conduit, en_service, statut)
 	_onglets.prendre_commande = func() -> int:
-		return _client.prendre_commande(_client.navire_conduit)
+		return _client.prendre_commande(_client.navire_conduit, Protocole.GROUPE_SAFRANS)
 	# 0.20.0 (J11b) : Callables des appareils réels (données de voyage AIS du FA-170, pilote du NAVIPILOT 4000, feux du
 	# tableau NL95, signaux de l'automate Zöllner) ; le serveur contrôle droits et bornes comme pour les onglets.
 	_onglets.envoyer_voyage_ais = func(voyage: Dictionary) -> int:
@@ -2102,7 +2106,7 @@ func _installer_onglets(nom_role: String, tout_en_un: bool, pleine: bool, bande 
 	if _onglets.pilote != null:
 		_onglets.pilote.envoyer = func(reglages: Dictionary) -> int:
 			if spectatrice():
-				return -1                   # 0.16.0 : fenêtre spectatrice, pas aux commandes : rien n'est envoyé
+				return -1                   # 07/11/2026 : la fenêtre ne tient pas tous les safrans : rien n'est envoyé
 			return _client.envoyer_pilote(_client.navire_conduit, reglages)
 	if _onglets.signaux != null:
 		_onglets.signaux.cle_son = "actif_" + nom_role
@@ -2155,6 +2159,12 @@ func appliquer_vue(poste_vue: String, azimut: float, site: float, champ: float) 
 func _sur_pilote(etat_pilote: Protocole.EtatPilote) -> void:
 	if _onglets != null and etat_pilote.navire == _client.navire_conduit:
 		_onglets.afficher_pilote(etat_pilote)
+
+
+## Commande par groupe (07/11/2026) : qui tient quoi sur le navire conduit, repris par les commandes (pupitre compris).
+func _appliquer_commande() -> void:
+	_commandes.afficher_commande(_client.commande_navire.get("groupes", {}),
+			_client.bienvenue.fenetre_id if _client.bienvenue != null else "")
 
 
 ## 0.15.2 : alarmes acquittées d'un navire (serveur) : reprises par les onglets s'il s'agit du navire suivi (buzzer

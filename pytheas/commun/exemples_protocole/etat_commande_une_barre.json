@@ -1,0 +1,12 @@
+{
+  "description": "07/11/2026 : navire à une seule barre, sans propulseur",
+  "trame": "{\"type\":\"etat_commande\",\"navire\":\"kvlcc2\",\"groupes\":{\"machines\":\"f2\",\"barre\":\"\"}}",
+  "lu": {
+    "groupes": {
+      "barre": "",
+      "machines": "f2"
+    },
+    "navire": "kvlcc2",
+    "type": "etat_commande"
+  }
+}

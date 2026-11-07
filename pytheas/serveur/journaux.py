@@ -46,7 +46,7 @@ Fichiers (UTF-8, fins de ligne LF) :
   `{"pas", "genre": "reglage", "navire", "cle", "valeur"}` (« afficheurs_eteints » : liste ; « ais » : {en_service,
   statut} ; `Monde.journal_reglages`) et heure d'éclairage `{"pas", "genre": "eclairage", "decalage", "transition"}`
   (`Monde.journal_eclairage`, s), notés aussitôt comme les acquittements, relevés avec eux dans l'ordre des pas,
-  redéposés par le rejeu ; événements des cabines sans effet `{"pas", "genre": "commande", "navire", "fenetre"}`
+  redéposés par le rejeu ; événements des cabines sans effet `{"pas", "genre": "commande", "navire", "fenetre", "groupes"}`
   (prise de commande) et `{"pas", "genre": "declenchement"}` (déclenchement du temps) ; 0.18.0 : PNJ ajoutés ou
   retirés en direct `{"pas", "genre": "pnj", "action", "description"}` (`Monde.journal_pnj` : pour un ajout, le
   navire du message pnj, son état de départ complet et ses ordres) et routes des PNJ `{"pas", "genre": "route",

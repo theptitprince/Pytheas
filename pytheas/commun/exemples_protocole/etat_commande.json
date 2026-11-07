@@ -1,0 +1,14 @@
+{
+  "description": "07/11/2026 : deux fenêtres se partagent le navire, propulseurs vacants",
+  "trame": "{\"type\":\"etat_commande\",\"navire\":\"eflexer\",\"groupes\":{\"machines\":\"f2\",\"safran_babord\":\"f3\",\"safran_tribord\":\"f3\",\"propulseurs\":\"\"}}",
+  "lu": {
+    "groupes": {
+      "machines": "f2",
+      "propulseurs": "",
+      "safran_babord": "f3",
+      "safran_tribord": "f3"
+    },
+    "navire": "eflexer",
+    "type": "etat_commande"
+  }
+}

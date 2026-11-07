@@ -55,11 +55,17 @@
 # et safrans en arc sous le pivot (vue de dessus : pelle vers la droite pour une barre à tribord, filets rouge et vert,
 # consigne en triangle), propulseurs en piste couchée, manomètre à zones et voyant des compresseurs ; boutons lumineux
 # selon la règle du synoptique de la 0.15.1 (éclairés selon l'état publié, sombres sinon, ordre en attente : bord qui
-# clignote ; DRAPEAU, propulseurs en service), mode de la machine en groupe de deux segments (MANŒUVRE, COMBINÉ), SYNCHRO
-# éclairé quand les safrans sont couplés ; cibles de 40 px de référence au moins. Tactile (Android) : on glisse sur un
+# clignote ; DRAPEAU, propulseurs en service), mode de la machine en groupe de deux segments (MANŒUVRE, COMBINÉ) ;
+# cibles de 40 px de référence au moins. Tactile (Android) : on glisse sur un
 # levier, l'échelle, la piste des propulseurs ou le cadran d'un safran (la barre suit le doigt, au degré) ; un appui sur
 # un cran, l'échelle ou le cadran donne l'ordre du point touché ; dans un onglet qui défile, un appui hors des organes
 # passe à l'onglet (défilement). Mêmes ordres (commandes.gd, inchangé) ; molette et clavier inchangés.
+# Commande par groupe d'organes (ETDEL, 07/11/2026 ; croquis Gnomon/Sans titre.png) : boutons lumineux de prise de commande
+# près de leurs organes, allumés quand cette fenêtre tient le groupe, tous libellés TAKE COMMAND (instruments en anglais,
+# choix d'ETDEL), sauf SYNCHRO : sous l'échelle des leviers ; sous le cadran du safran bâbord TAKE COMMAND et SYNCHRO, sous
+# celui du safran tribord TAKE COMMAND, ou sous la barre commune ; sous les propulseurs. Seuls les boutons utiles au navire.
+# Organe non tenu : grisé, sans effet (mais à jour) ; safran tribord sous synchro : sans effet, pas grisé (il suit la commande
+# du bâbord).
 class_name Pupitre
 extends Control
 
@@ -88,9 +94,19 @@ const RAYON_CADRAN := 96.0             # px
 const LARGEUR_CADRAN_SAFRAN := 180.0   # px, un safran (barres séparées, un cadran par safran)
 const RAYON_CADRAN_SAFRAN := 74.0      # px
 const ECART_CADRANS := 8.0             # px entre deux cadrans de safran
-const LARGEUR_COUPLAGE := 150.0        # px, bouton SYNCHRO (couplage des safrans, 0.15.1)
-const HAUT_COUPLAGE := 44.0            # px
-const ECART_COUPLAGE := 66.0           # px du pivot des safrans (plus leur rayon) au haut du bouton SYNCHRO
+const LIBELLE_PRISE := "TAKE COMMAND"  # boutons de prise de commande (choix d'ETDEL, 07/11/2026)
+const LIBELLE_SYNCHRO := "SYNCHRO"
+const LARGEUR_PRISE_SAFRAN := 104.0    # px, bouton TAKE COMMAND sous un cadran de safran
+const LARGEUR_SYNCHRO := 70.0          # px, bouton SYNCHRO à sa droite
+const HAUT_COUPLAGE := 44.0            # px, boutons de prise de commande sous les cadrans des safrans
+const ECART_COUPLAGE := 66.0           # px du pivot des safrans (plus leur rayon) au haut de ces boutons
+const HAUT_PRISE := 40.0               # px, autres boutons de prise de commande
+const ECART_PRISE_MACHINES := 16.0     # px du bas de la course des leviers au bouton des machines
+const ECART_PRISE_BARRE := 64.0        # px du cadran de la barre commune à son bouton
+const LARGEUR_PRISE_PROPULSEURS := 150.0   # px, bouton de la barre commune et des propulseurs
+const ECART_PRISE_PROPULSEURS := 8.0   # px du plan des propulseurs au bouton
+const Y_PRISE_PROPULSEUR := 76.0       # px sous la piste d'un propulseur sans plan : bouton
+const GRISE_NON_TENU := 0.62           # opacité du voile sur un organe que cette fenêtre ne tient pas
 const Y_PIVOT := 22.0                  # px sous le titre d'un organe : pivot du cadran d'un safran
 const LARGEUR_PROPULSEUR := 250.0      # px, levier des propulseurs
 const HAUT_PLAN_PROPULSEURS := 56.0    # px, plan de l'avant et boutons des propulseurs en service (0.15.1)
@@ -150,6 +166,7 @@ var _glissement := Callable()          # 0.17.0 : action de l'organe pris à l'a
 var _dessine := []                     # valeurs du dernier dessin
 var _dernier_clic := Vector2.ZERO      # point du dernier clic (leviers continus, cadran : ordre du point cliqué)
 var _en_attente := false               # 0.17.0 : un bouton montre un ordre en attente (bord qui clignote)
+var _organe_tenu := true               # organe en cours de dessin tenu par cette fenêtre : ses zones sont actives
 var _erreur_signalee := false
 
 
@@ -219,13 +236,19 @@ func taille_reference() -> Vector2:
 		largeur += ECART + LARGEUR_PROPULSEUR
 	var hauteur := MARGE + _haut_titre() + HAUT_SECTION + HAUT_NOMS + _course() + 22.0 + HAUT_VALEURS \
 			+ (HAUT_VALEURS_PAS if _pas_variable() else 0.0) + MARGE
+	var haut := MARGE + _haut_titre()
+	# Bouton des machines sous l'échelle.
+	hauteur = maxf(hauteur, _y_prise_machines(haut) + HAUT_PRISE + MARGE)
 	if not _propulseurs().is_empty() and commandes.choix_commande():
-		# 0.15.1 : plan des propulseurs sous leur levier.
-		hauteur = maxf(hauteur, MARGE + _haut_titre() + Y_LEVIER_PROPULSEUR + Y_PLAN_PROPULSEURS + HAUT_PLAN_PROPULSEURS
-				+ MARGE)
+		# 0.15.1 : plan des propulseurs sous leur levier, et leur bouton.
+		hauteur = maxf(hauteur, haut + Y_LEVIER_PROPULSEUR + Y_PLAN_PROPULSEURS + HAUT_PLAN_PROPULSEURS
+				+ ECART_PRISE_PROPULSEURS + HAUT_PRISE + MARGE)
 	if _safrans().size() >= 2:
-		# Bouton SYNCHRO sous les cadrans des safrans.
-		hauteur = maxf(hauteur, _y_couplage(MARGE + _haut_titre()) + HAUT_COUPLAGE + MARGE)
+		# Boutons de prise de commande sous les cadrans des safrans.
+		hauteur = maxf(hauteur, _y_couplage(haut) + HAUT_COUPLAGE + MARGE)
+	elif _description != null:
+		# Bouton sous le cadran de la barre commune.
+		hauteur = maxf(hauteur, _y_pivot(haut) + RAYON_CADRAN + ECART_PRISE_BARRE + HAUT_PRISE + MARGE)
 	return Vector2(largeur, hauteur)
 
 
@@ -335,6 +358,7 @@ func _draw() -> void:
 	_zones_molette.clear()
 	_zones_glisser.clear()
 	_en_attente = false
+	_organe_tenu = true
 	var taille := taille_reference()
 	Cmd.boite(self, Rect2(Vector2.ZERO, taille), Color(Style.SURFACE, 0.97), Style.BORDURE, 1.0, 8.0)
 	var police := get_theme_default_font()
@@ -352,23 +376,80 @@ func _draw() -> void:
 		return
 	var x := MARGE
 	var haut := MARGE + _haut_titre()
+	var hauteur_organes := taille.y - MARGE - haut
+	_organe_tenu = _tient(Protocole.GROUPE_MACHINES)
 	_dessiner_transmetteurs(police, x, haut)
+	_griser(Rect2(x, haut, _largeur_transmetteurs(), hauteur_organes))
+	_organe_tenu = true
+	_prise_commande(police, Rect2(x + (LARGEUR_LEVIER if _lignes > 1 else 0.0) + 6.0, _y_prise_machines(haut),
+			LARGEUR_LIBELLES - 12.0, HAUT_PRISE), LIBELLE_PRISE, Protocole.GROUPE_MACHINES)
 	x += _largeur_transmetteurs() + ECART
 	var safrans := _safrans()
 	if safrans.is_empty():
+		_organe_tenu = _tient(Protocole.GROUPE_BARRE)
 		_dessiner_barre(police, x, haut, -1, "BARRE", LARGEUR_CADRAN, RAYON_CADRAN)
+		_griser(Rect2(x, haut, LARGEUR_CADRAN, hauteur_organes))
+		_organe_tenu = true
+		_prise_commande(police, Rect2(x + (LARGEUR_CADRAN - LARGEUR_PRISE_PROPULSEURS) * 0.5,
+				_y_pivot(haut) + RAYON_CADRAN + ECART_PRISE_BARRE, LARGEUR_PRISE_PROPULSEURS, HAUT_PRISE), LIBELLE_PRISE,
+				Protocole.GROUPE_BARRE)
 	else:
 		for i in safrans.size():
-			_dessiner_barre(police, x + i * (LARGEUR_CADRAN_SAFRAN + ECART_CADRANS), haut, i,
-					"SAFRAN " + _nom_bord(safrans[i].nom).to_upper(), LARGEUR_CADRAN_SAFRAN, RAYON_CADRAN_SAFRAN)
-		if safrans.size() >= 2:
-			_dessiner_couplage(police, x + _largeur_barres() * 0.5, _y_couplage(haut))
+			var x_safran := x + i * (LARGEUR_CADRAN_SAFRAN + ECART_CADRANS)
+			_organe_tenu = commandes.safran_actif(i)
+			_dessiner_barre(police, x_safran, haut, i, "SAFRAN " + _nom_bord(safrans[i].nom).to_upper(),
+					LARGEUR_CADRAN_SAFRAN, RAYON_CADRAN_SAFRAN)
+			if not commandes.safran_suit(i):
+				_griser(Rect2(x_safran, haut, LARGEUR_CADRAN_SAFRAN, hauteur_organes))
+			_organe_tenu = true
+			_prises_safran(police, x_safran, _y_couplage(haut), i)
 	x += _largeur_barres() + ECART
 	if _air() != null:
 		_dessiner_manometre(police, x, haut)
 		x += LARGEUR_MANOMETRE + ECART
 	if not _propulseurs().is_empty():
-		_dessiner_propulseur(police, x, haut, taille.y - MARGE - haut)
+		_organe_tenu = _tient(Protocole.GROUPE_PROPULSEURS)
+		var y_prise := _dessiner_propulseur(police, x, haut, hauteur_organes)
+		_griser(Rect2(x, haut, LARGEUR_PROPULSEUR, hauteur_organes))
+		_organe_tenu = true
+		_prise_commande(police, Rect2(x + (LARGEUR_PROPULSEUR - LARGEUR_PRISE_PROPULSEURS) * 0.5, y_prise,
+				LARGEUR_PRISE_PROPULSEURS, HAUT_PRISE), LIBELLE_PRISE, Protocole.GROUPE_PROPULSEURS)
+
+
+## Commande par groupe : vrai si cette fenêtre tient le groupe.
+func _tient(groupe: String) -> bool:
+	return commandes == null or commandes.tient(groupe)
+
+
+## Voile sur un organe que cette fenêtre ne tient pas (dessiné après lui, avant son bouton) ; ni dans une fenêtre qui ne fait
+## qu'afficher, ni hors exercice (rien à griser : pas d'ordre voulu à montrer).
+func _griser(zone: Rect2) -> void:
+	if not _organe_tenu and not lecture_seule and _actif():
+		draw_rect(zone, Color(Style.SURFACE, GRISE_NON_TENU))
+
+
+## Bouton lumineux de prise de commande : allumé quand cette fenêtre tient `bouton`, bord qui clignote tant que sa demande
+## n'est pas publiée ; un appui prend la commande, sans effet s'il est déjà allumé.
+func _prise_commande(police: Font, rect: Rect2, libelle: String, bouton: String) -> void:
+	var actif := _actif() and not lecture_seule
+	var attente := actif and commandes.demande_en_cours(bouton)
+	_en_attente = _en_attente or attente
+	Cmd.bouton_lumineux(self, police, rect, libelle, _t(12), commandes.bouton_allume(bouton), Style.ACCENT, attente,
+			_clignote(), actif)
+	if actif:
+		_cible(rect, commandes.presser.bind(bouton))
+
+
+## Boutons sous le cadran d'un safran : le sien ; sous le premier, aussi SYNCHRO, à sa droite (croquis).
+func _prises_safran(police: Font, x: float, y: float, indice: int) -> void:
+	var groupe: String = commandes.groupe_safran(indice)
+	if indice > 0:
+		_prise_commande(police, Rect2(x + (LARGEUR_CADRAN_SAFRAN - LARGEUR_PRISE_SAFRAN) * 0.5, y, LARGEUR_PRISE_SAFRAN,
+				HAUT_COUPLAGE), LIBELLE_PRISE, groupe)
+		return
+	_prise_commande(police, Rect2(x + 1.0, y, LARGEUR_PRISE_SAFRAN, HAUT_COUPLAGE), LIBELLE_PRISE, groupe)
+	_prise_commande(police, Rect2(x + LARGEUR_CADRAN_SAFRAN - LARGEUR_SYNCHRO - 1.0, y, LARGEUR_SYNCHRO, HAUT_COUPLAGE),
+			LIBELLE_SYNCHRO, Commandes.BOUTON_SYNCHRO)
 
 
 ## Titre d'un organe (petites capitales du conteneur).
@@ -642,21 +723,12 @@ func _dessiner_barre(police: Font, x: float, haut: float, safran: int, titre_bar
 			"réelle " + (Unites.texte_barre(deg_to_rad(reelle)) if not is_nan(reelle) else "--°"))
 
 
-## Bouton lumineux SYNCHRO (0.15.1) : éclairé quand les safrans sont couplés (réglage de la fenêtre), sombre (filet de sa
-## couleur) découplés ; pas de mot d'état. Un appui couple ou découple (commandes.basculer_couplage).
-func _dessiner_couplage(police: Font, milieu: float, y: float) -> void:
-	var rect := Rect2(milieu - LARGEUR_COUPLAGE * 0.5, y, LARGEUR_COUPLAGE, HAUT_COUPLAGE)
-	Cmd.bouton_lumineux(self, police, rect, "SYNCHRO", _t(14), commandes.safrans_couples(), Style.ACCENT, false, false,
-			not lecture_seule)
-	if not lecture_seule:
-		_cible(rect, commandes.basculer_couplage)
-
-
 ## Levier commun des propulseurs (J6a) : piste couchée graduée tous les 10 % (zéro au milieu, tribord à droite), réel
 ## (du premier propulseur en service) en remplissage, poignée à l'ordre commun voulu ; un appui sur un cran donne ses
 ## 10 %, un glissé le pour cent du point. Plusieurs propulseurs (0.15.1) : plan de l'avant et boutons lumineux des
-## propulseurs en service. Sans puissance (mode requis de la machine) : levier éteint, boutons sombres sans effet.
-func _dessiner_propulseur(police: Font, x: float, haut: float, hauteur: float) -> void:
+## propulseurs en service. Sans puissance (mode requis de la machine) : levier éteint, boutons sombres sans effet. Rend
+## l'ordonnée libre pour le bouton de prise de commande.
+func _dessiner_propulseur(police: Font, x: float, haut: float, hauteur: float) -> float:
 	var propulseurs := _propulseurs()
 	var montre := commandes.propulseur_montre()
 	var propulseur := propulseurs[montre]
@@ -695,6 +767,8 @@ func _dessiner_propulseur(police: Font, x: float, haut: float, hauteur: float) -
 	if avec_plan:
 		_dessiner_plan_propulseurs(police, Rect2(x + 8.0, y + Y_PLAN_PROPULSEURS, LARGEUR_PROPULSEUR - 16.0,
 				HAUT_PLAN_PROPULSEURS), alimentes)
+		return y + Y_PLAN_PROPULSEURS + HAUT_PLAN_PROPULSEURS + ECART_PRISE_PROPULSEURS
+	return y + Y_PRISE_PROPULSEUR
 
 
 ## 0.15.1 : plan de l'avant du navire (étrave à droite, `Commandes.contour_plan`) et un bouton lumineux par propulseur
@@ -830,7 +904,12 @@ static func _y_pivot(haut: float) -> float:
 	return haut + HAUT_SECTION + Y_PIVOT
 
 
-## Haut du bouton SYNCHRO sous les cadrans des safrans.
+## Haut du bouton MACHINES, sous l'échelle des leviers (`haut` : haut des organes).
+func _y_prise_machines(haut: float) -> float:
+	return haut + HAUT_SECTION + HAUT_NOMS + 11.0 + _course() + ECART_PRISE_MACHINES
+
+
+## Haut des boutons de prise de commande sous les cadrans des safrans.
 static func _y_couplage(haut: float) -> float:
 	return _y_pivot(haut) + RAYON_CADRAN_SAFRAN + ECART_COUPLAGE
 
@@ -845,15 +924,18 @@ func _couleur_bord(nom: String) -> Color:
 
 
 func _cible(rect: Rect2, action: Callable) -> void:
-	_cibles.append({"rect": rect, "action": action})
+	if _organe_tenu:
+		_cibles.append({"rect": rect, "action": action})
 
 
 func _zone_molette(rect: Rect2, action: Callable) -> void:
-	_zones_molette.append({"rect": rect, "action": action})
+	if _organe_tenu:
+		_zones_molette.append({"rect": rect, "action": action})
 
 
 func _zone_glisser(rect: Rect2, action: Callable) -> void:
-	_zones_glisser.append({"rect": rect, "action": action})
+	if _organe_tenu:
+		_zones_glisser.append({"rect": rect, "action": action})
 
 
 ## Hauteur des organes, du titre de leur section au bas du pupitre.
@@ -1020,7 +1102,7 @@ func _valeurs() -> Array:
 	if _en_attente:
 		valeurs.append(_clignote())
 	if commandes != null:
-		valeurs.append(commandes.safrans_couples())
+		valeurs.append(commandes.valeurs_commande())
 	if _actif():
 		valeurs.append(commandes.barre_voulue())
 		for i in _safrans().size():

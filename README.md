@@ -206,9 +206,9 @@ plusieurs fois sur plusieurs PC ; **Phileas Instruments** (`Phileas-Instruments.
 les instruments et l'ECDIS provisoire, sans 3D. Le serveur n'envoie à une fenêtre que ce que voit ou mesure son poste :
 la vue reçoit le monde ; les instruments ne reçoivent que les mesures (NMEA 0183, IEC 61162-450) des instruments en
 service de leur navire et l'état des commandes, jamais la vérité. Chaque fenêtre s'annonce avec son PC (`--poste`) et
-son rang sur ce PC (`--numero`) ; le poste instructeur les liste par cabine et par PC. Un seul poste aux commandes par
-navire : bouton COMMANDE pour la prendre, les autres fenêtres sont spectatrices (feux, signaux et instruments restent
-utilisables partout). La tout-en-un reste un outil d'essai, signalé. Chaque élève lance donc ces applications (dossier
+son rang sur ce PC (`--numero`) ; le poste instructeur les liste par cabine et par PC. La commande se prend organe par
+organe, par les boutons TAKE COMMAND et SYNCHRO du conning : plusieurs fenêtres se partagent un navire, un organe qu'une
+fenêtre ne tient pas y est grisé (feux, signaux et instruments restent utilisables partout). La tout-en-un reste un outil d'essai, signalé. Chaque élève lance donc ces applications (dossier
 `dist\Phileas`, sur ce PC ou un autre). Sans option, un écran d'accueil demande l'adresse du serveur (127.0.0.1 sur le même PC) et son port, puis le
 **navire** (parmi ceux que l'instructeur a attribués aux cabines) et le **rôle de la fenêtre** : **tout-en-un**
 (carte, conning, commandes, passerelle 3D par F3 ; barre des onglets en tête du panneau, onglets ouverts sur la

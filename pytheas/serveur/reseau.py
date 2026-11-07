@@ -141,6 +141,10 @@ J9a (0.16.0) :
   prend ; une fenêtre (FENETRES_COMMANDE) le prend par le message commande (transfert direct) ; poste fermé ou parti :
   commande vacante. Ordres et pilote d'une fenêtre spectatrice : erreur. Feux, signaux, instruments, afficheurs, AIS :
   depuis toute fenêtre admise. La tout-en-un, exclusive, commande toujours. Journalisé (événement « commande »).
+  07/11/2026 (ETDEL) : poste aux commandes par groupe d'organes (machines, safrans, propulseurs ;
+  `pytheas.serveur.poste_commande`) : vacant au départ, pris seulement par les boutons (message commande, champ groupe) ;
+  état publié à toutes les fenêtres du navire (message etat_commande) ; ordres d'un groupe que la fenêtre ne tient pas :
+  erreur ; pilote : tous les safrans. Plusieurs fenêtres peuvent se partager un navire.
 - Afficheurs (message afficheur : interrupteur d'un instrument du navire) et transpondeur AIS (message ais : en
   service, statut de navigation) de toute fenêtre de cabine du navire, exercice lancé ; notés aussitôt dans le monde.
 - Déroulé en quatre temps : préparation (temps figé, cabines sans commande) ; « lancer » ouvre l'exercice en pause, temps
@@ -192,6 +196,7 @@ from pytheas.commun.protocole import (
     fenetres_alarme,
     ACTION_DECLENCHER, AFFICHEUR, AIS, COMMANDE, ECLAIRAGE, FENETRES_COMMANDE, FENETRES_MONDE, FENETRES_VERITE,
     INSTRUMENTS, STATUT_AIS_MAX, TRANSITION_ECLAIRAGE_MAX, lire_voyage_ais,
+    COMMANDE_BARRE, ETAT_COMMANDE, GROUPE_SAFRANS,
     ACTIONS_CONFIGURATEUR, CONFIGURATEUR, ECRAN, FENETRE_ECRAN, MODE_SIMULATION,
     FICHIER, FICHIER_MORCEAU, TAILLE_MORCEAU,
     PERIODE_CHAMPS, PERIODE_MAREES, ZONES, lire_rafales, lire_zones, message_zone_environnement, zones_retenues,
@@ -200,6 +205,8 @@ from pytheas.commun.protocole import (
     lire_simulation, message_reglages, motif_fenetre, refus, roles_fenetre,
 )
 from pytheas.commun.types import ReglagesEnvironnement
+from pytheas.serveur import poste_commande
+from pytheas.serveur.poste_commande import PosteCommande
 from pytheas.serveur.adresses import acces_cabines, ecoute_locale, texte_cabines
 from pytheas.serveur.boucle import ACCELERATION_MAX, BouclePhysique
 from pytheas.serveur.cabines import Cabines, type_navire_modele
@@ -297,7 +304,7 @@ class _Session:
 
     @property
     def fenetre_id(self) -> str:
-        """0.16.0 : identifiant de la fenêtre (bienvenue.fenetre_id, instruments.navire.commande, salle.fenetres)."""
+        """0.16.0 : identifiant de la fenêtre (bienvenue.fenetre_id, etat_commande.groupes, salle.fenetres)."""
         return f"f{self.numero}"
 
     @property
@@ -378,10 +385,12 @@ class ServeurReseau:
         # l'ouverture des sockets et publié au poste instructeur (bienvenue.reseau) ; None avant.
         self.acces: dict[str, Any] | None = None
         # 0.16.0 (J9a) : flux par rôle (etat, monde, instruments, NMEA) et leurs compteurs d'octets ; poste aux
-        # commandes de chaque navire (jeton de session ; "" : commande vacante ; absent : jamais attribuée) ; ordres
-        # déposés depuis le dernier pas, montrés pendant la pause ; sortie NMEA des cabines (None : aucune).
+        # commandes de chaque navire (07/11/2026 : par groupe, identifiants de fenêtre ; navires attribués d'office, voir
+        # `_assigner_commande`) ; ordres déposés depuis le dernier pas, montrés pendant la pause ; sortie NMEA des cabines
+        # (None : aucune).
         self.flux = Flux(self.periode_etats)
-        self._commandes: dict[str, str] = {}
+        self._commandes: dict[str, PosteCommande] = {}
+        self._commandes_attribuees: set[str] = set()
         self._ordres_apercu: dict[str, dict[str, float]] = {}
         self.sortie_nmea: SortieNmea | None = SortieNmea(nmea) if nmea is not None and nmea.active else None
         # 0.16.0 : mode labo (`--labo`, essais et mise au point de la physique ; cahier des charges § 2, règle 4 : « le
@@ -763,7 +772,7 @@ class ServeurReseau:
             "fenetres": [{"id": autre.fenetre_id, "navire": autre.navire, "cabine": attribues.get(autre.navire, ""),
                           "fenetre": autre.fenetre, "poste": autre.poste, "numero": autre.numero_fenetre,
                           "adresse": autre.pair.rsplit(":", 1)[0],
-                          "commande": bool(autre.navire) and self._commandes.get(autre.navire) == autre.jeton}
+                          "commande": bool(self._groupes_tenus(autre)), "groupes": self._groupes_tenus(autre)}
                          for autre in sorted(self._sessions.values(), key=lambda s: s.numero)
                          if autre.role == ROLE_CABINE and not autre.terminee],
         }
@@ -806,6 +815,9 @@ class ServeurReseau:
                 await self._envoyer(session.ecrivain, donnees)
             except (_ClientAbandonne, OSError, RuntimeError):
                 pass       # sa tâche s'en apercevra à la lecture suivante
+        for session in cabines:                       # 07/11/2026 : autre navire : qui tient quoi sur celui-ci
+            if anciens.get(session.jeton) != session.navire and session in sessions:
+                self._envoyer_commande(session)
         # 0.17.0 : affectation des écrans, à chaque changement (et grand numéro qui clignote à la demande).
         navires = self._navires_cabines()
         for session in cabines:
@@ -857,6 +869,7 @@ class ServeurReseau:
             await self.diffuser_salle(sauf=session)     # une fenêtre de plus sur ce navire (elle l'a déjà)
             self._envoyer_pilote(session)               # 0.15.1 : état du pilote de son navire
             self._envoyer_acquittements(session)        # 0.15.2 : alarmes acquittées de son navire
+            self._envoyer_commande(session)             # 07/11/2026 : qui tient quoi sur son navire
         while True:
             try:
                 ligne = await self._lire_ligne(lecteur, tampon)
@@ -972,7 +985,7 @@ class ServeurReseau:
             raise ErreurProtocole(f"ordres pour « {nom} » refusés : cette cabine conduit {propre}")
         if self.salle.etat != EXERCICE_EN_COURS:
             raise ErreurProtocole("exercice en préparation : ordres refusés jusqu'à son lancement")
-        self._verifier_commande(session, nom, "ordres")
+        self._verifier_commande(session, nom, "ordres", poste_commande.groupes_requis(self._poste_commande(nom), ordres))
         fige = self._instantane.etats.get(nom)
         fige = None if fige is None else fige.discrets.get("fige")
         if fige is not None:
@@ -1115,6 +1128,7 @@ class ServeurReseau:
         asyncio.get_running_loop().create_task(self.diffuser_salle())
         self._envoyer_pilote(session)                     # 0.15.1 : état du pilote du navire choisi
         self._envoyer_acquittements(session)              # 0.15.2 : alarmes acquittées du navire choisi
+        self._envoyer_commande(session)                   # 07/11/2026 : qui tient quoi sur le navire choisi
         return {"type": ACCUSE, "id": id_message, "navire": nom}
 
     # --- Marques de jour et pilote automatique (0.15.1) --------------------------------------------------------
@@ -1136,7 +1150,8 @@ class ServeurReseau:
         nom = self._navire_cabine(session, lu["navire"], PILOTE, FENETRES_PILOTE, "le pilote automatique")
         if self.salle.etat != EXERCICE_EN_COURS:
             raise ErreurProtocole("exercice en préparation : pilote refusé jusqu'à son lancement")
-        self._verifier_commande(session, nom, "pilote")
+        self._verifier_commande(session, nom, "pilote",
+                                poste_commande.groupes_requis(self._poste_commande(nom), (COMMANDE_BARRE,)))
         monde = self.boucle.monde
         parametres = monde.parametres_pilote.get(nom)
         if parametres is None:
@@ -1846,7 +1861,7 @@ class ServeurReseau:
             elif not session.navire:
                 continue
             elif flux == FLUX_INSTRUMENTS:
-                donnees = publication.instruments(session.navire, self._fenetre_aux_commandes(session.navire))
+                donnees = publication.instruments(session.navire)
                 if donnees is not None:
                     datagrammes.append((flux, donnees))
             elif flux == FLUX_NMEA:
@@ -1854,61 +1869,123 @@ class ServeurReseau:
         return datagrammes
 
     # --- 0.16.0 (J9a) : poste aux commandes, afficheurs, AIS, éclairage ------------------------------------------
-    def _fenetre_aux_commandes(self, navire: str) -> str:
-        """Identifiant de la fenêtre aux commandes du navire ("" : commande vacante) ; la tout-en-un, exclusive, l'est
-        toujours."""
-        jeton = self._commandes.get(navire, "")
-        session = self._sessions.get(jeton) if jeton else None
-        if session is not None and not session.terminee and session.navire == navire:
-            return session.fenetre_id
-        for autre in self._sessions.values():
-            if autre.navire == navire and autre.fenetre == FENETRE_TOUT_EN_UN and not autre.terminee:
-                return autre.fenetre_id
-        return ""
+    def _poste_commande(self, nom: str) -> PosteCommande:
+        """Poste aux commandes du navire `nom` (07/11/2026 : par groupe d'organes, `pytheas.serveur.poste_commande`),
+        refait si ses groupes ont changé (autre modèle sous le même nom, à la préparation) ; vide pour un navire que
+        l'exercice n'a pas."""
+        navire = self.exercice.navires.get(nom)
+        if navire is None:
+            return self._commandes.get(nom, PosteCommande())
+        etat = self._commandes.get(nom)
+        if etat is None or tuple(etat.groupes) != poste_commande.groupes_navire(navire):
+            etat = self._commandes[nom] = poste_commande.poste_commande_navire(navire, etat)
+        return etat
+
+    def _groupes_tenus(self, session: _Session) -> list[str]:
+        """Groupes que tient cette fenêtre (salle.fenetres[].groupes)."""
+        if not session.navire or session.role != ROLE_CABINE:
+            return []
+        return self._poste_commande(session.navire).tenus_par(session.fenetre_id)
 
     def _assigner_commande(self, session: _Session) -> None:
-        """Première fenêtre de conduite (FENETRES_COMMANDE : celles qui conduisent et la fenêtre du pilote) liée à un
-        navire dont la commande n'a jamais été attribuée : elle la prend."""
-        if (session.role != ROLE_CABINE or not session.navire or session.navire in self._commandes
+        """La tout-en-un, exclusive sur son navire, tient tout. Les autres fenêtres ne prennent la commande que par les
+        boutons, sauf `poste_commande.PREMIER_POSTE_PREND_TOUT` (la première liée au navire prend ce qu'elle peut tenir,
+        une fois)."""
+        if (session.role != ROLE_CABINE or not session.navire
                 or not fenetre_admise(session.fenetre, FENETRES_COMMANDE)):
             return
-        self._commandes[session.navire] = session.jeton
+        etat = self._poste_commande(session.navire)
+        if session.fenetre == FENETRE_TOUT_EN_UN:
+            if etat.tenus_par(session.fenetre_id):
+                return
+        elif not poste_commande.PREMIER_POSTE_PREND_TOUT or session.navire in self._commandes_attribuees:
+            return
+        self._commandes_attribuees.add(session.navire)
+        poste_commande.appuyer(etat, self._bouton_tout(session), session.fenetre_id)
         self._noter_commande(session.navire, session)
 
+    @staticmethod
+    def _bouton_tout(session: _Session) -> str:
+        """Bouton qui donne tout ce que la fenêtre peut tenir : tous les groupes si elle conduit, sinon les safrans (fenêtre
+        du pilote)."""
+        return "" if fenetre_admise(session.fenetre, FENETRES_CONDUITE) else GROUPE_SAFRANS
+
     def _liberer_commande(self, session: _Session, navire: str | None = None) -> None:
-        """Poste aux commandes fermé ou passé à un autre navire : commande vacante."""
+        """Poste fermé ou passé à un autre navire : ses groupes deviennent vacants."""
         navire = session.navire if navire is None else navire
-        if navire and self._commandes.get(navire) == session.jeton:
-            self._commandes[navire] = ""
+        if navire and poste_commande.liberer(self._poste_commande(navire), session.fenetre_id):
             self._noter_commande(navire, None)
+            if not self._arrete:
+                self._diffuser_commande(navire)
 
     def _noter_commande(self, navire: str, session: _Session | None) -> None:
-        """Changement du poste aux commandes : journal du serveur et événement des cabines du monde (journalisé)."""
-        identifiant = "" if session is None else session.fenetre_id
-        texte = (f"poste aux commandes de « {navire} » : {session.nom} ({_abreger(session.fenetre, LONGUEUR_MAX_NOM)})"
-                 if session is not None else f"poste aux commandes de « {navire} » : vacant")
-        self._journal(texte)
+        """Changement du poste aux commandes : journal du serveur et événement des cabines du monde (journalisé, sans
+        effet ; `session` : le poste qui a pressé, None s'il en part un)."""
+        etat = self._poste_commande(navire)
+        tenus = ", ".join(f"{groupe} {poste}" for groupe, poste in etat.groupes.items() if poste)
+        self._journal(f"poste aux commandes de « {navire} » : {tenus or 'vacant'}")
         try:
             if navire in self.exercice.monde.modeles:
-                self.exercice.monde.noter_cabine({"genre": "commande", "navire": navire, "fenetre": identifiant})
+                self.exercice.monde.noter_cabine({"genre": "commande", "navire": navire,
+                                                  "fenetre": "" if session is None else session.fenetre_id,
+                                                  "groupes": dict(etat.groupes)})
         except Exception as panne:
             self._journal(f"poste aux commandes non journalisé : {panne!r}")
 
-    def _verifier_commande(self, session: _Session, nom: str, quoi: str) -> None:
-        """ErreurProtocole si la fenêtre n'est pas aux commandes du navire (spectatrice)."""
-        if session.fenetre == FENETRE_TOUT_EN_UN:
+    def _verifier_commande(self, session: _Session, nom: str, quoi: str, requis: Iterable[str]) -> None:
+        """ErreurProtocole si la fenêtre ne tient pas l'un des groupes requis (spectatrice pour ce groupe)."""
+        etat = self._poste_commande(nom)
+        manquants = [groupe for groupe in requis if etat.groupes.get(groupe) != session.fenetre_id]
+        if manquants:
+            vacant = all(not etat.groupes.get(groupe) for groupe in manquants)
+            raise ErreurProtocole(f"{quoi} refusés : fenêtre spectatrice pour {', '.join(manquants)} "
+                                  f"({'commande vacante' if vacant else 'tenu par un autre poste'}) ; "
+                                  "prendre la commande d'abord")
+
+    def _message_commande(self, nom: str) -> dict[str, Any]:
+        """Message etat_commande du navire `nom`."""
+        etat = self._poste_commande(nom)
+        return {"type": ETAT_COMMANDE, "navire": nom, "groupes": dict(etat.groupes)}
+
+    def _diffuser_commande(self, nom: str) -> None:
+        """Qui tient quoi, envoyé aussitôt à toutes les fenêtres du navire `nom`."""
+        sessions = [session for session in self._sessions.values() if session.role == ROLE_CABINE
+                    and not session.terminee and session.navire == nom]
+        if sessions:
+            asyncio.get_running_loop().create_task(
+                self._envoyer_a(sessions, encoder_ligne(self._message_commande(nom))))
+
+    def _envoyer_commande(self, session: _Session) -> None:
+        """Qui tient quoi sur le navire de la session (embarquement), seulement si quelqu'un tient quelque chose (sinon
+        tout est vacant, ce que la fenêtre suppose d'elle-même, et les échanges d'une cabine restent ceux d'avant) ; rien à
+        la tout-en-un, qui tient tout."""
+        if session.role != ROLE_CABINE or not session.navire:
             return
-        if self._commandes.get(nom) != session.jeton:
-            vacant = "commande vacante" if not self._commandes.get(nom) else "une autre fenêtre est aux commandes"
-            raise ErreurProtocole(f"{quoi} refusés : fenêtre spectatrice ({vacant}) ; prendre la commande d'abord")
+        etat = self._poste_commande(session.navire)
+        if etat.vacant() or session.fenetre == FENETRE_TOUT_EN_UN:
+            return
+        asyncio.get_running_loop().create_task(
+            self._envoyer_a([session], encoder_ligne(self._message_commande(session.navire))))
 
     async def _commande(self, session: _Session, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:
-        """0.16.0 : prise de commande du navire de la cabine par une fenêtre qui peut conduire (transfert direct)."""
+        """Prise de commande (`groupe` ; absent : tout ce que la fenêtre peut tenir) par une fenêtre qui peut conduire : règles
+        de `poste_commande.appuyer`, transfert direct, sans accord."""
         lu = lire_client(message, COMMANDE)
         nom = self._navire_cabine(session, lu["navire"], COMMANDE, FENETRES_COMMANDE, "la prise de commande")
-        if self._commandes.get(nom) != session.jeton:
-            self._commandes[nom] = session.jeton
+        bouton = lu["groupe"] or self._bouton_tout(session)
+        if bouton != GROUPE_SAFRANS and not fenetre_admise(session.fenetre, FENETRES_CONDUITE):
+            raise ErreurProtocole(f"{COMMANDE} refusé : la fenêtre « {_abreger(session.fenetre, LONGUEUR_MAX_NOM)} » ne "
+                                  f"peut prendre que les safrans (bouton « {GROUPE_SAFRANS} »)")
+        etat = self._poste_commande(nom)
+        avant = etat.copie()
+        try:
+            poste_commande.appuyer(etat, bouton, session.fenetre_id)
+        except ValueError:
+            raise ErreurProtocole(f"{COMMANDE} : bouton « {_abreger(bouton, LONGUEUR_MAX_NOM)} » inconnu sur « {nom} » "
+                                  f"(boutons : {', '.join(poste_commande.boutons_admis(etat))})") from None
+        if etat != avant:
             self._noter_commande(nom, session)
+            self._diffuser_commande(nom)
             asyncio.get_running_loop().create_task(self.diffuser_salle())
         return {"type": ACCUSE, "id": id_message}
 

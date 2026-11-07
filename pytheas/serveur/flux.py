@@ -7,7 +7,7 @@ simulé ; il envoie à chaque fenêtre ce que voit ou mesure son poste, rien de 
 - **monde** (fenêtres de vue : Phileas Vue) : pose et mouvement de tous les navires, feux et marques, mer et météo
   visibles, éclairage ; aucune commande, aucune mesure ;
 - **instruments** (fenêtres d'instruments et de commande : Phileas Instruments) : le seul navire de la cabine, état
-  de ses commandes, alarmes, instruments en service, afficheurs éteints, AIS, fenêtre aux commandes ; jamais une
+  de ses commandes, alarmes, instruments en service, afficheurs éteints, AIS ; jamais une
   grandeur du monde ;
 - **NMEA 0183** au format IEC 61162-450 (datagrammes « UdPbC\\0 », bloc d'étiquette, phrases) : les mesures des
   capteurs en service du navire (`pytheas.serveur.capteurs`, `pytheas.commun.nmea`), envoyées aux mêmes fenêtres
@@ -190,14 +190,12 @@ class Publication:
                 self.navires))
         return self._monde
 
-    def instruments(self, nom: str, commande: str) -> bytes | None:
-        cle = f"{nom}\0{commande}"
-        if cle not in self._instruments:
+    def instruments(self, nom: str) -> bytes | None:
+        if nom not in self._instruments:
             message = message_instruments(self.exercice, self.instantane, nom, self.pause, self.numero_exercice,
-                                          self.declenche, self._reglages.get(nom), commande, self.eclairage,
-                                          self.navires)
-            self._instruments[cle] = None if message is None else encoder_datagramme(message)
-        return self._instruments[cle]
+                                          self.declenche, self._reglages.get(nom), self.eclairage, self.navires)
+            self._instruments[nom] = None if message is None else encoder_datagramme(message)
+        return self._instruments[nom]
 
     # --- Capteurs et NMEA --------------------------------------------------------------------------------------
     def mesures(self, nom: str) -> dict[str, Any] | None:
