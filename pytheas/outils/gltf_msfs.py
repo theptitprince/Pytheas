@@ -4,7 +4,8 @@
 Ce qui diffère d'un glTF 2.0 ordinaire (lu par `modele3d_gltf`) et que ce lecteur prend en charge :
 - glTF compilés par le SDK de MSFS : primitives décrites par `extras.ASOBO_primitive` (ou `extensions`) :
   `BaseVertexIndex`, `StartIndex`, `PrimitiveCount` (triangles) sur un tampon de sommets et d'indices commun au
-  maillage ; coordonnées de texture en demi-flottants (componentType 5131, hors norme glTF) ; triangles en sens
+  maillage ; coordonnées de texture en demi-flottants (componentType 5131, hors norme glTF, ou 5122 sans « normalized » dans les
+  BGL compilés : relevé le 05/11/2026 sur la scène de Calais, de 0 à 1 lus ainsi, sans sens lus en entiers) ; triangles en sens
   horaire (repris à l'envers, comme l'importeur msfs2blend de bestdani, GPL, lu le 03/11/2026 :
   github.com/bestdani/msfs2blend, io_msfs_gltf.py) ; le sens est de toute façon contrôlé ensuite par le décor
   (faces tournées vers le haut) ;
@@ -16,8 +17,8 @@ Ce qui diffère d'un glTF 2.0 ordinaire (lu par `modele3d_gltf`) et que ce lecte
   ASOBO (cartes de normales, détails, étiquettes, lumières…) sont ignorées (couleur de base seule) ;
 - maillages compressés (KHR_draco_mesh_compression, EXT_meshopt_compression) : non lus, signalés.
 Normales du fichier ignorées (formats compactés des glTF compilés) : le décor les recalcule.
-Repère du fichier : glTF (Y vers le haut, mètres) ; pour une scène MSFS posée au cap 0, X vers l'Est et −Z vers le
-Nord (convention de l'export Blender de MSFS, Y de Blender vers le Nord ; ESTIME, contrôlée par le MNS dans
+Repère du fichier : glTF (Y vers le haut, mètres) ; pour une scène MSFS posée au cap 0, +Z vers le Nord et +X vers
+l'Ouest (avant et gauche de la norme glTF 2.0 ; contrôlé le 05/11/2026 sur la scène de Calais, et par le MNS dans
 `decor_msfs`).
 
 Textures : `ouvrir_image` lit PNG, JPEG, DDS (BC1 à BC7, RGBA ; décodeur de Pillow) et KTX2 non supercompressé ou
@@ -232,6 +233,19 @@ class _Accesseurs:
         self.doc, self.tampons = doc, tampons
         self.cache: dict[int, np.ndarray] = {}
 
+    def lire_uv(self, indice: int) -> np.ndarray:
+        """Coordonnées de texture : un 5122 non normalisé des BGL compilés est un demi-flottant."""
+        a = self.doc["accessors"][indice]
+        if a["componentType"] == 5122 and not a.get("normalized"):
+            a = dict(a, componentType=5131)
+            ancien = self.doc["accessors"][indice]
+            self.doc["accessors"][indice] = a
+            try:
+                return self.lire(indice)
+            finally:
+                self.doc["accessors"][indice] = ancien
+        return self.lire(indice)
+
     def lire(self, indice: int) -> np.ndarray:
         if indice in self.cache:
             return self.cache[indice]
@@ -402,7 +416,7 @@ def lire_modele(octets: bytes, ident: str, textures: IndexTextures, sources: dic
             uv = None
             if "TEXCOORD_0" in attributs:
                 try:
-                    uv = acc.lire(attributs["TEXCOORD_0"])[:, :2]
+                    uv = acc.lire_uv(attributs["TEXCOORD_0"])[:, :2]
                     if len(uv) != len(positions):
                         uv = None
                 except (ErreurGltfMsfs, KeyError, ValueError):

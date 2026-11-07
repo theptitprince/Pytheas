@@ -404,6 +404,8 @@ class ContexteZone:
                                   lambda la, lo: self.grossier.hauteur(la, lo, p)[0])
         self.osm_batiments, self.osm_points = lire_osm(brut, donnees, journal)
         self.masques: list[np.ndarray] = []
+        self.couverture_msfs = None
+        self.emprises_msfs: list[np.ndarray] = []
         self.lointain_batiments: list = []
         self.lointain_amers = None
         self.comptes: dict[str, int] = {}
@@ -505,6 +507,9 @@ def construire(brut: dict, chemin_zone: Path, paquet: Path, donnees: Path, journ
     # Scènes MSFS (agent dédié) : tuiles ajoutées à l'index, bâtiments générés retirés dans leurs masques.
     msfs = _scenes_msfs(ctx, sortie)
     ctx.masques = [np.asarray(m, dtype=float) for m in msfs.get("masques", [])]
+    ctx.couverture_msfs = msfs.get("couverture")
+    ctx.emprises_msfs = [np.asarray(m, dtype=float) for m in msfs.get("emprises", [])]
+    _ouvrages_scene(ctx, chemin_zone, sortie, msfs)
     preparer_ponts(ctx, tuiles)
     index_tuiles = []
     for k, t in enumerate(tuiles):
@@ -526,12 +531,13 @@ def construire(brut: dict, chemin_zone: Path, paquet: Path, donnees: Path, journ
     if ctx.osm_batiments:
         attributions.append("© contributeurs OpenStreetMap (ODbL)")
     for s in msfs.get("scenes", []):
-        attributions.append(f"Scène MSFS « {s.get('nom', '')} » — {s.get('auteur', '')} ({s.get('licence', '')})")
+        attributions.append(f"Scène « {s.get('nom', '')} » — {s.get('auteur', '')} ({s.get('licence', '')})")
     site = brut.get("verticale", {}).get("site", zone)
     index = {"format": FORMAT_INDEX, "zone": zone, "taille_tuile": float(p["taille_tuile"]),
              "n_min": float(ctx.emprise["n_min"]), "e_min": float(ctx.emprise["e_min"]),
              "reference_verticale": f"ZH de {site} ({p['zh_ign69']:.3f} m IGN69)".replace("-", "−").replace(".", ","),
              "remplace": ["terres", "batiments"],
+             "emprises_scene": [a["emprise"] for a in msfs.get("assemblees", [])],
              "lointain": lointain,
              "tuiles": index_tuiles,
              "attributions": attributions}
@@ -541,10 +547,87 @@ def construire(brut: dict, chemin_zone: Path, paquet: Path, donnees: Path, journ
     return [{"chemin": "decor3d/index.json", "role": "decor3d", "titre": f"Décor 3D — {zone}", "echelle": 0}]
 
 
+def _ouvrages_scene(ctx: ContexteZone, chemin_zone: Path, sortie: Path, msfs: dict) -> None:
+    """Ouvrages de la zone face à la scène assemblée d'un port : dans son emprise, la scène seule se voit (`emprises_scene` de
+    l'index, vue3d/decor_zone.gd) et un ouvrage sans matière de la scène sur le quart de sa ligne n'existe pas : il est
+    écrit dans decor3d/ouvrages_scene.json et `lire_zone` le retire de la zone (contacts, cartes). Les autres restent
+    obstacles : la scène les dresse. Seuil : niveau moyen de la zone (ce qui reste dessous relève des fonds)."""
+    from pytheas.commun.bibliotheque import FICHIER_OUVRAGES_SCENE, cle_ouvrage, lire_zone
+    from pytheas.outils import decor_msfs
+
+    assemblees = msfs.get("assemblees", [])
+    if not assemblees:
+        return
+    seuil = float(ctx.p.get("niveau_moyen", 4.03))
+    reliefs = [(a["emprise"], decor_msfs.relief_scene(a["dossier"], a["grille"], seuil)) for a in assemblees]
+    absents, gardes = [], []
+    for ouvrage in lire_zone(chemin_zone)["ouvrages"]:
+        lat, lon = np.asarray(ouvrage["points"], dtype=float).T
+        n, e = ctx.plan.vers_plan(lat, lon)
+        points = np.column_stack((np.atleast_1d(n), np.atleast_1d(e)))
+        for rectangle, relief in reliefs:
+            (n0, e0), (n1, e1) = rectangle[0], rectangle[2]
+            if not np.any((points[:, 0] >= n0) & (points[:, 0] <= n1) & (points[:, 1] >= e0) & (points[:, 1] <= e1)):
+                continue
+            part = decor_msfs.part_sur_relief(points, relief)
+            fiche = {"cle": cle_ouvrage(ouvrage), "nom": ouvrage["nom"], "genre": ouvrage["genre"],
+                     "n": round(float(points[:, 0].mean())), "e": round(float(points[:, 1].mean())),
+                     "longueur": round(float(np.hypot(*np.diff(points, axis=0).T).sum())), "part": round(part, 2)}
+            (gardes if part >= decor_msfs.PART_OUVRAGE_REEL else absents).append(fiche)
+            break
+    (sortie.parent / FICHIER_OUVRAGES_SCENE).write_text(
+        json.dumps({"seuil_m": seuil, "absents": absents, "gardes": gardes}, ensure_ascii=False, indent=0),
+        encoding="utf-8", newline="\n")
+    msfs["rapport"].append(f"ouvrages de la zone dans une scène assemblée : {len(gardes)} gardés comme obstacles, "
+                           f"{len(absents)} retirés (zone, contacts, cartes ; partie carte à refaire s'ils changent)")
+
+
+def _eau_carte(ctx: ContexteZone, bornes: tuple[float, float, float, float], pas: float = 10.0):
+    """Eau de la carte sur `bornes`, en grille de `pas` m : la scène importée n'y laisse aucune mer à elle."""
+    from pytheas.commun.zone import charger_zone
+
+    zone = charger_zone(ctx.p["zone"])
+    n0, n1, e0, e1 = bornes
+    ns = np.arange(n0, n1 + pas, pas)
+    es = np.arange(e0, e1 + pas, pas)
+    grille = np.array([[not zone.a_terre(float(a), float(b)) for b in es] for a in ns])
+
+    def eau(n: np.ndarray, est: np.ndarray) -> np.ndarray:
+        i = ((np.asarray(n) - n0) / pas + 0.5).astype(int).clip(0, len(ns) - 1)
+        j = ((np.asarray(est) - e0) / pas + 0.5).astype(int).clip(0, len(es) - 1)
+        return grille[i, j]
+
+    return eau
+
+
+def _visibilite(ctx: ContexteZone, bornes: tuple[float, float, float, float]):
+    """Ce qui se voit de la mer sur `bornes` : relief grossier de la zone, observateurs sur l'eau de l'emprise."""
+    from pytheas.commun.zone import charger_zone
+    from pytheas.outils.visibilite import HAUTEUR_OEIL, carte_visibilite, choisir_observateurs, portee_horizon
+
+    zone = charger_zone(ctx.p["zone"])
+    plan, p, e = ctx.plan, ctx.p, ctx.emprise
+
+    def sol(n: np.ndarray, est: np.ndarray) -> np.ndarray:
+        lat, lon = plan.vers_wgs84(n, est)
+        return ctx.grossier.hauteur(np.asarray(lat), np.asarray(lon), p)[0]
+
+    def est_eau(n: np.ndarray, est: np.ndarray) -> np.ndarray:
+        return np.array([not zone.a_terre(float(a), float(b)) for a, b in zip(n, est)])
+
+    portee = portee_horizon(HAUTEUR_OEIL, 300.0)
+    vue = (max(bornes[0] - portee, float(e["n_min"])), min(bornes[1] + portee, float(e["n_max"])),
+           max(bornes[2] - portee, float(e["e_min"])), min(bornes[3] + portee, float(e["e_max"])))
+    return carte_visibilite(sol, choisir_observateurs(est_eau, vue), bornes, niveau_mer=float(p.get("niveau_moyen", 4.03)),
+                            portee=portee)
+
+
 def _scenes_msfs(ctx: ContexteZone, sortie: Path) -> dict:
     vide = {"tuiles": [], "masques": [], "scenes": [], "rapport": ["aucune scène MSFS déposée"]}
-    if not ctx.p.get("scenes_msfs", False):   # 0.23.0 : décision d'ETDEL : contrôle seulement, rien d'importé pour l'instant
-        return {**vide, "rapport": ["scènes MSFS non importées ([decor] scenes_msfs = false)"]}
+    # [decor] scenes_msfs : liste des scènes à importer (0.25.0) ; absente ou vide : rien d'importé.
+    choisies = ctx.p.get("scenes_msfs") or []
+    if not choisies:
+        return {**vide, "rapport": ["scènes MSFS non importées ([decor] scenes_msfs vide)"]}
     try:
         from pytheas.commun.chemins import RACINE
         from pytheas.outils import decor_msfs
@@ -554,7 +637,9 @@ def _scenes_msfs(ctx: ContexteZone, sortie: Path) -> dict:
         return decor_msfs.construire_scenes_msfs(RACINE / "modeles_tiers" / "decor_msfs", ctx.plan, ctx.emprise,
                                                  float(ctx.p["taille_tuile"]), float(ctx.emprise["n_min"]),
                                                  float(ctx.emprise["e_min"]), ctx.p["zh_ign69"], sortie, ctx.journal,
-                                                 mns=ctx.mns)
+                                                 mns=ctx.mns, scenes=list(choisies),
+                                                 fabrique_visibilite=lambda bornes: _visibilite(ctx, bornes),
+                                                 fabrique_eau=lambda bornes: _eau_carte(ctx, bornes))
     except Exception as panne:            # module d'un autre agent : le décor ouvert se construit sans lui
         ctx.journal(f"Décor 3D : scènes MSFS non construites ({type(panne).__name__} : {panne})")
         return {**vide, "rapport": [f"scènes MSFS non construites : {panne}"]}

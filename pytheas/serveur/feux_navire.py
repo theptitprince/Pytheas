@@ -30,8 +30,9 @@ J12a ; coque hors tout centrée sur Lpp, comme la vue 3D) :
   sa hauteur au-dessus de la coque (2 g ; 1 m de marge) ;
 - feu de mât arrière au moins 4,5 m plus haut que l'avant (2 a ii), à au moins L/2 (100 m au plus) en arrière de
   lui (3 a) ; passerelle arrière : sur le mât de la timonerie, 5 m au-dessus du château ;
-- feux de côté aux ailerons (±y_aileron), à la hauteur des yeux de la timonerie (sous les trois quarts de la hauteur
-  du feu de mât avant au-dessus de la coque, 2 g) ;
+- feux de côté sortis des ailerons (0.26.0, ETDEL) : aileron ouvert, sur le pavois de son bout (y_aileron + 0,5 m, 0,4 m
+  sous les yeux) ; aileron fermé, sur son toit ([postes_de_vue] z_feu_cote) ; sous les trois quarts de la hauteur du feu
+  de mât avant au-dessus de la coque (2 g) ;
 - feu de poupe à 1 m du tableau, 1,5 m au-dessus du pont arrière ;
 - feu de mouillage avant à 3 m de l'étrave, 6,5 m au-dessus de la coque (au moins 6 m, 2 k) et au moins 1 m au-dessus
   du pont avant ; arrière à 3 m du tableau, 4,5 m plus bas (2 k), au moins 1 m au-dessus du pont arrière (l'avant est
@@ -146,15 +147,15 @@ def portee_petit_navire(nom: str, L_OA: float) -> float:
     return 2.0
 
 
-def feux_navire(passerelle: Mapping[str, Any] | None, B: float, peche: str = "") -> list[dict[str, Any]]:
+def feux_navire(passerelle: Mapping[str, Any] | None, B: float, peche: str = "", z_feu_cote: float | None = None) -> list[dict[str, Any]]:
     """Description des feux d'un navire (`navires[].feux`), dans l'ordre de FEUX (FEUX_PETIT pour un navire de moins de
     50 m), puis les feux de pêche de `peche` (genre_peche) ; [] sans passerelle déclarée. Positions ESTIME (méthode :
-    en-tête du module)."""
+    en-tête du module). `z_feu_cote` : [postes_de_vue] z_feu_cote, feux de côté sur le toit d'un aileron fermé."""
     if passerelle is None:
         return []
     if float(passerelle["L_OA"]) < LONGUEUR_PETIT_NAVIRE:
         return _feux_petit_navire(passerelle, peche)
-    description = _feux_grand_navire(passerelle, B)
+    description = _feux_grand_navire(passerelle, B, z_feu_cote)
     return description + _decrire(_positions_peche(passerelle, peche), peche, float(passerelle["L_OA"]))
 
 
@@ -217,16 +218,17 @@ def _feux_petit_navire(passerelle: Mapping[str, Any], peche: str) -> list[dict[s
     return description + _decrire(_positions_peche(passerelle, peche), peche, L_OA)
 
 
-def _feux_grand_navire(passerelle: Mapping[str, Any], B: float) -> list[dict[str, Any]]:
-    """Feux d'un navire de 50 m ou plus, dans l'ordre de FEUX (en-tête du module) ; inchangés depuis la 0.15.0."""
+def _feux_grand_navire(passerelle: Mapping[str, Any], B: float, z_feu_cote: float | None = None) -> list[dict[str, Any]]:
+    """Feux d'un navire de 50 m ou plus, dans l'ordre de FEUX (en-tête du module)."""
     L_OA, franc_bord = float(passerelle["L_OA"]), float(passerelle["franc_bord"])
     chateau_avant = float(passerelle["chateau_avant"])
     sommet = franc_bord + float(passerelle["chateau_hauteur"])
     x_oeil, y_aileron, oeil = float(passerelle["x"]), float(passerelle["y_aileron"]), float(passerelle["hauteur_oeil"])
     etrave, tableau = 0.5 * L_OA, -0.5 * L_OA
-    # Annexe I 2 a i (au moins B, de 6 à 12 m, au-dessus de la coque) et 2 g (feux de côté, aux yeux de la timonerie,
-    # sous les trois quarts de la hauteur du feu de mât avant au-dessus de la coque ; 1 m de marge).
-    hauteur_mini = max(franc_bord + min(max(B, 6.0), 12.0), franc_bord + (oeil - franc_bord) / 0.75 + 1.0)
+    y_cote, z_cote = (y_aileron + 0.5, oeil - 0.4) if z_feu_cote is None else (y_aileron, float(z_feu_cote))
+    # Annexe I 2 a i (au moins B, de 6 à 12 m, au-dessus de la coque) et 2 g (feux de côté sous les trois quarts de la
+    # hauteur du feu de mât avant au-dessus de la coque ; 1 m de marge).
+    hauteur_mini = max(franc_bord + min(max(B, 6.0), 12.0), franc_bord + (max(oeil, z_cote) - franc_bord) / 0.75 + 1.0)
     if chateau_avant > 0.0:                                             # passerelle sur l'avant (ferries)
         mat_avant = (chateau_avant - 3.0, max(sommet + 4.0, hauteur_mini))
         mat_arriere = (mat_avant[0] - min(0.5 * L_OA, 100.0), mat_avant[1] + 4.5)
@@ -241,8 +243,8 @@ def _feux_grand_navire(passerelle: Mapping[str, Any], B: float) -> list[dict[str
     positions = {
         "mat_avant": (mat_avant[0], 0.0, mat_avant[1]),
         "mat_arriere": (mat_arriere[0], 0.0, mat_arriere[1]),
-        "cote_babord": (x_oeil, -y_aileron, oeil),
-        "cote_tribord": (x_oeil, y_aileron, oeil),
+        "cote_babord": (x_oeil, -y_cote, z_cote),
+        "cote_tribord": (x_oeil, y_cote, z_cote),
         "poupe": (tableau + 1.0, 0.0, pont_arriere + 1.5),
         "mouillage_avant": (etrave - 3.0, 0.0, mouillage_avant),
         "mouillage_arriere": (tableau + 3.0, 0.0, max(mouillage_avant - 4.5, pont_arriere + 1.0)),

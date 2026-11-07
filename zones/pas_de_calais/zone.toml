@@ -221,6 +221,9 @@ cellules = [
 # J11c : décor 3D en tuiles (pytheas.outils.decor3d_zone) ; valeurs ESTIME, choix de conception (tuiles de 2 km,
 # bande de terres de 3 km autour de l'eau, pas des maillages, distances des niveaux de détail).
 taille_tuile = 2000.0
+# 0.25.0 : scène assemblée du port de Calais (modeles_tiers/decor_msfs/calais_port, hors dépôt) : objets du modèle posés au
+# LiDAR, sol et ouvrages du LiDAR HD ; elle remplace le décor généré dans son emprise. La scène MSFS de Calais n'est plus importée.
+scenes_msfs = ["calais_port"]
 bande_m = 3000.0
 pas_niveau0 = 8.0
 pas_niveau1 = 40.0

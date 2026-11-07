@@ -770,6 +770,91 @@ def dossier_sortie(zone: str) -> Path:
     return RACINE / "donnees" / "shom_extraits" / zone
 
 
+# Ports dont les terres viennent de la carte seule (décision d'ETDEL, 05/11/2026 : SHOM, LiDAR, Google Earth, OSM en dernier
+# recours ; nos cartes sont la référence). Les autres gardent OSM corrigé par la carte, jusqu'à leur tour.
+PORTS_CARTE_DIRECTE = ("calais",)
+BORD_DIRECTE_PX = 2           # la boîte ouverte est plus petite que les terres de la carte : recouvrement au raccord, aucun liseré
+
+
+RAYON_ANNEXE_PX = 3           # 3 px à 1,5 m : un morceau de terre détaché, plus étroit que 10 m, est un trait de la carte
+AIRE_SIGNE_M2 = 5000.0        # ESTIME : terre ou découvrant isolés en eau, plus petits : les barres d'alignement F.W et F.G (mesure : 1 100 m²), pas un banc
+
+
+def nettoyer_classes(extraction: Extraction, corrections: Path, journal=print) -> list[dict]:
+    """Classes de la carte sans ses signes isolés (barres d'alignement, disques colorés) et avec les corrections de couture
+    (`<port>_corrections.json`, écrit hors dépôt). Rend les signes retirés : position et aire, à contrôler sur la carte."""
+    classes, georef = extraction.classes, extraction.georef
+    pas = extraction.mesures["resolution_m"]
+    if corrections.is_file():
+        fiche = json.loads(corrections.read_text(encoding="utf-8"))
+        for cle, valeur in (("terre", TERRE), ("decouvrant", DECOUVRANT)):
+            anneaux = []
+            for polygone in fiche.get(cle, []):
+                for anneau in [polygone["points"], *polygone.get("trous", [])]:
+                    a = np.asarray(anneau, dtype=float)
+                    i, j = georef.vers_pixel(a[:, 0], a[:, 1])
+                    anneaux.append(np.column_stack((i, j)))
+            if anneaux:
+                classes[masque_anneaux(anneaux, classes.shape)] = valeur
+        journal(f"corrections de couture : {corrections.name}")
+    etiquettes, aires = etiqueter((classes == TERRE) | (classes == DECOUVRANT))
+    retires = []
+    for e in np.nonzero((aires > 0) & (aires * pas * pas < AIRE_SIGNE_M2))[0].tolist():
+        ici = etiquettes == e
+        lignes, colonnes = np.nonzero(ici)
+        i0, i1, j0, j1 = int(lignes.min()), int(lignes.max()) + 1, int(colonnes.min()), int(colonnes.max()) + 1
+        if i0 == 0 or j0 == 0 or i1 == classes.shape[0] or j1 == classes.shape[1]:
+            continue
+        classes[ici] = EAU_PALE
+        lat, lon = georef.vers_wgs84(float(lignes.mean()), float(colonnes.mean()))
+        retires.append({"lat": round(float(lat), 5), "lon": round(float(lon), 5), "aire_m2": round(float(aires[e]) * pas * pas)})
+    journal(f"signes isolés retirés de la carte : {len(retires)}, {sum(r['aire_m2'] for r in retires)} m²")
+    return retires
+
+
+def _sans_petits(masque: np.ndarray, aire_min_px: float) -> tuple[np.ndarray, int]:
+    """Masque sans ses composantes de moins de `aire_min_px` pixels : (masque, pixels retirés)."""
+    etiquettes, aires = etiqueter(masque)
+    petits = (aires > 0) & (aires < aire_min_px)
+    if not petits.any():
+        return masque, 0
+    retire = petits[etiquettes] & masque
+    return masque & ~retire, int(retire.sum())
+
+
+def terres_directes(extraction: Extraction, passages: list[dict]) -> dict:
+    """Terres d'un port tirées de la carte seule : classe TERRE, sans les signes isolés ni les petits trous (moins de
+    `AIRE_MIN_M2`), écluses et ponts ouverts. Rend aussi l'anneau de la boîte à vider des terres d'OSM."""
+    pas = extraction.mesures["resolution_m"]
+    aire_px = AIRE_MIN_M2 / (pas * pas)
+    terre = extraction.classes == TERRE
+    terre, miettes = _sans_petits(terre, aire_px)
+    eau, trous = _sans_petits(~terre, aire_px)
+    terre = ~eau
+    # Hors de la grande terre, seul ce qui a de la largeur reste : les arcs de cercle des feux tombent, le bout d'une jetée que
+    # le symbole d'un feu coupe reste.
+    etiquettes, aires = etiqueter(terre)
+    principale = int(np.argmax(aires))
+    annexes = terre & (etiquettes != principale)
+    gardees = dilater(ouvrir(annexes, RAYON_ANNEXE_PX), RAYON_ANNEXE_PX + 1) & annexes
+    miettes += int((annexes & ~gardees).sum())
+    terre = (etiquettes == principale) | gardees
+    if passages:
+        anneaux = []
+        for passage in passages:
+            a = np.asarray(passage["points"], dtype=float)
+            i, j = extraction.georef.vers_pixel(a[:, 0], a[:, 1])
+            anneaux.append(np.column_stack((i, j)))
+        terre &= ~masque_anneaux(anneaux, terre.shape)
+    hauteur, largeur = terre.shape
+    b = float(BORD_DIRECTE_PX)
+    coins = np.array([[b, b], [b, largeur - b], [hauteur - b, largeur - b], [hauteur - b, b]])
+    lat, lon = extraction.georef.vers_wgs84(coins[:, 0], coins[:, 1])
+    return {"terres": _anneaux_wgs84(terre, extraction.georef),
+            "boite_ouverte": {"points": [[round(float(u), 7), round(float(v), 7)] for u, v in zip(lat, lon)], "trous": []},
+            "miettes_m2": round(miettes * pas * pas), "trous_m2": round(trous * pas * pas)}
+
+
 def traiter_port(zone: str, port: str, terres: list[dict], dossier_cartes: Path, sortie: Path, journal=print,
                  passages: list[dict] | None = None) -> dict:
     """Extrait un port : fichier de corrections (donnees/shom_extraits/<zone>/<port>.json), classes de la carte
@@ -779,11 +864,18 @@ def traiter_port(zone: str, port: str, terres: list[dict], dossier_cartes: Path,
     extraction = extraire(cartes, boite, z, terres)
     for carte in cartes:
         carte.fermer()
+    retires = []
+    if port in PORTS_CARTE_DIRECTE:
+        retires = nettoyer_classes(extraction, sortie / f"{port}_corrections.json", journal)
     polygones = polygones_corrections(extraction, passages)
-    fiche = {"zone": zone, "port": port, "source": SOURCE_CITEE, "z": z,
+    fiche = {"zone": zone, "port": port, "source": SOURCE_CITEE, "z": z, "signes_retires": retires,
              "boite": [boite.lat_min, boite.lon_min, boite.lat_max, boite.lon_max],
              "mesures": extraction.mesures, "fiches_ouvertures": extraction.ouvertures,
              "fiches_ajouts": extraction.ajouts, "ecartes": extraction.ecartes, **polygones}
+    if port in PORTS_CARTE_DIRECTE:
+        fiche["directe"] = terres_directes(extraction, polygones["passages"])
+        journal(f"{zone}/{port} : terres prises de la carte seule, {len(fiche['directe']['terres'])} polygone(s), "
+                f"{fiche['directe']['miettes_m2']} m² de miettes retirées, {fiche['directe']['trous_m2']} m² de trous bouchés")
     sortie.mkdir(parents=True, exist_ok=True)
     (sortie / f"{port}.json").write_text(json.dumps(fiche, ensure_ascii=False, separators=(",", ":")),
                                          encoding="utf-8", newline="\n")

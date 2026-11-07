@@ -379,6 +379,20 @@ def construire_tuile(ctx, i: int, j: int, pays: str, sortie: Path) -> dict | Non
             boite_image = tuple(ctx.eox.meta(f"{nom}.jpg")["boite"])
     sol = construire_sol(ctx.plan, n_c, e_c, T, p["pas_mnt"], p, mnt_ign=mnt, dtm_ea=dtm, eaux=ctx.eaux,
                          terres_zone=ctx.terres_zone, jetees=ctx.jetees)
+    emprises = getattr(ctx, "emprises_msfs", [])
+    if (ctx.couverture_msfs is not None and len(ctx.couverture_msfs)) or len(emprises):
+        # 0.25.0 : pas de terrain généré sous une scène importée : il la recouvrirait.
+        from pytheas.outils.decor_msfs import dans_polygones, sous_la_scene
+        r, c = np.indices(sol.terre.shape)
+        pts_n, pts_e = sol.n1 - r * sol.pas, sol.e0 + c * sol.pas
+        cache = sous_la_scene(pts_n, pts_e, ctx.couverture_msfs) if ctx.couverture_msfs is not None \
+            else np.zeros(pts_n.shape, dtype=bool)
+        if len(emprises):
+            # Scène assemblée : emprise exacte de son sol, réduite d'une maille : le terrain gardé touche la scène, sans trou.
+            reduites = [m - np.sign(m - m.mean(axis=0)) * sol.pas for m in emprises]
+            cache |= dans_polygones(pts_n, pts_e, reduites)
+        sol.terre = sol.terre & ~cache
+        sol.hauteur = np.where(cache, np.nan, sol.hauteur)
     if not sol.terre.any():
         return None
     vers = _vers_tuile(ctx, n_c, e_c)

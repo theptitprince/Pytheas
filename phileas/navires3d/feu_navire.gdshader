@@ -26,5 +26,6 @@ void fragment() {
 	float r2 = dot(p, p);
 	float coeur = exp(-r2 * 9.0);
 	float halo = exp(-r2 * 2.5) * 0.35;
-	ALBEDO = couleur.rgb * (coeur * 2.5 + halo) * eclat;
+	// Plafonné à 1 : au-delà, le rendu (ACES) blanchit un feu vu de près, et un officier ne distingue plus le vert du blanc.
+	ALBEDO = couleur.rgb * min((coeur * 2.5 + halo) * eclat, 1.0);
 }

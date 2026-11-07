@@ -448,7 +448,7 @@ couleur_superstructure = "#f1f1ec"
 couleur_cheminee = "#2e5a6b"
 couleur_cheminee_bande = "#f1f1ec"
 couleur_cheminee_haut = "#151515"
-salissure = 0.5
+salissure = 0.0                # 0.26.0 (ETDEL, 102) : aucune salissure peinte
 
 # Livrées nommées (0.18.0, « feuilles de style ») : navires non joués du même modèle habillés autrement (choix de
 # l'instructeur ou tirage du serveur). Chaque table ne porte que les clés qui diffèrent de [apparence] ; toutes sont

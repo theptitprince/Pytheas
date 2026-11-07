@@ -17,6 +17,25 @@ dans `phileas/project.godot`, dans les deux README et ici.
 
 ---
 
+## En cours (07/11/2026) — vers 0.25.0 et 0.26.0, jalons non clos
+
+Déposé à la demande d'ETDEL, sans changer de numéro de version : ni l'une ni l'autre de ces versions n'est livrée.
+
+- **Navires de trafic** (0.26.0) : 12 fiches légères `navires/trafic_*`, sans physique propre, jamais jouables. Modèles reçus gardés
+  entiers, à leur échelle, avec leur coque, à flot sur leur trait de peinture ; niveaux de détail réduits seulement au loin. Faces que
+  SketchUp n'écrit que d'un côté dessinées des deux, rambardes et grillages ajourés. `python -m pytheas.outils.importer_modele --fiches`.
+- **Feux et marques des modèles reçus** : feux de mât sur les mâts du modèle, sans mât ajouté ; feux de côté contre le flanc de la
+  passerelle, feux de poupe et de mouillage sur un vrai pont, mouillage arrière plus bas que l'avant (annexe I 2 k), drisse sur le mât qui
+  a la place, lanternes à la taille du navire. Chalutiers du trafic en feux et marques de pêche. Fenêtres éclairées la nuit. Lentille
+  d'un feu cachée hors de son secteur ; vert et rouge restent colorés vus de près.
+- **Consoles de passerelle** reçues (`--consoles`), écrans en images fixes : un seul pupitre par timonerie, en façade ; sur un petit
+  navire, la timonerie reste à sa taille et c'est le pupitre qui est coupé.
+- **E-Flexer** : yeux à 25,5 m, façade reculée, feux de côté sur le toit des ailerons fermés. Plus de salissure peinte sur nos modèles.
+- **Port de Calais et décor** (0.25.0), travail interrompu, carte de Calais à finir : scène assemblée, tracé du trait de côte sur la carte
+  SHOM, ce qui se voit depuis la mer, mentions de source dans « À propos », vue au plus large au départ.
+
+---
+
 ## 0.24.0 — 05/11/2026 — Zones et navires hors du programme, simulateur livré vide
 
 - **Un dossier par zone et par navire**, à côté du programme : `zones\<zone>\` (`zone.toml`, `paquet\`) et `navires\<navire>\`.

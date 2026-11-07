@@ -179,6 +179,8 @@ const ACTIONS: Array[Dictionary] = [
 		"repetee": false, "defaut": [[FIXE, KEY_END]]},
 	{"id": "champ_defaut", "titre": "Champ de vision par défaut (fin des jumelles)", "groupe": "Passerelle 3D",
 		"repetee": false, "defaut": [[FIXE, KEY_END, true]]},
+	{"id": "navire_masque", "titre": "Masquer le navire (voir le décor et le trafic sans ses montants)", "groupe": "Passerelle 3D",
+		"repetee": false, "defaut": [[FIXE, KEY_INSERT, true]]},
 	{"id": "plein_ecran", "titre": "Plein écran", "groupe": "Fenêtres", "repetee": false, "defaut": [[FIXE, KEY_F11]]},
 	{"id": "touches", "titre": "Réglage des touches (cette fenêtre)", "groupe": "Fenêtres", "repetee": false,
 		"defaut": [[FIXE, KEY_F2]]},

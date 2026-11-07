@@ -523,7 +523,7 @@ def description_navire(navire: NavireExercice) -> dict[str, Any]:
         description["passerelle"] = passerelle
     # J7 : feux de navigation (navire à passerelle déclarée) et sifflet (annexes I et III du RIPAM, `feux_navire`).
     # 0.18.0 : feux de pêche d'un navire de pêche ([identite] peche), à la fin de la liste.
-    feux = feux_navire(passerelle, float(donnees["dimensions"]["B"]), genre_peche(donnees))
+    feux = feux_navire(passerelle, float(donnees["dimensions"]["B"]), genre_peche(donnees), donnees.get("postes_de_vue", {}).get("z_feu_cote"))
     if feux:
         description["feux"] = feux
     description["sifflet"] = sifflet_navire(longueur_navire(navire))

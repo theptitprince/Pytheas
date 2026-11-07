@@ -27,7 +27,8 @@ Chaîne :
    scale=/>` des fichiers XML de scène (sources), sinon section SceneryObject des BGL compilés (`bgl_msfs`) ; à
    défaut, glTF en coordonnées géocentriques (ECEF : photogrammétrie exportée telle quelle) posés par leurs
    coordonnées ; sinon « non_place » (rapport).
-5. **Repère** : modèle glTF (Y haut ; au cap 0 : X vers l'Est, −Z vers le Nord, ESTIME, voir `gltf_msfs`), mis à
+5. **Repère** : modèle glTF (Y haut ; au cap 0 : +Z vers le Nord, +X vers l'Ouest, l'avant et la gauche de la norme
+   glTF 2.0 ; contrôlé le 05/11/2026 sur la scène de Calais : 80 modèles posés en un seul point), mis à
    l'échelle, incliné (roulis, tangage : convention ESTIME, signalée quand ils ne sont pas nuls), tourné du cap
    **grille** ψ_g = ψ − γ (convergence du plan, `geo.py`) et posé au point (n, e) du plan ; plan tangent local
    (courbure : 2 cm à 500 m du point de pose, négligée) ; facteur d'échelle de la transverse de Mercator (< 4·10⁻⁵
@@ -57,6 +58,11 @@ Chaîne :
    dessous (MNS absent ou plus bas de plus de 1 m) : les polders plats (Wateringues, 0 à +2 m IGN69) sont gardés
    quand le MNS est donné.
 10. **Masques** : enveloppe convexe (plan) des triangles gardés de chaque objet placé : le décor généré y est retiré.
+
+0.25.0 : **scène assemblée** : un dossier de scène qui contient `index.json` (`"scene_assemblee": true`) est déjà découpé dans
+la grille de la zone (port de Calais : objets du modèle posés au LiDAR, sol et ouvrages du prototype, hors dépôt) : ses tuiles
+sont contrôlées (sommes de contrôle, grille) et recopiées sans rien retirer ni décimer ; le terrain et les bâtiments générés sont
+retirés dans l'emprise de son sol (`emprises`). Niveau unique : la scène n'est pas réduite.
 """
 
 from __future__ import annotations
@@ -82,7 +88,7 @@ import numpy as np
 
 from pytheas.commun.geo import PlanCalcul
 from pytheas.outils import bgl_msfs as bgl
-from pytheas.outils.gltf_msfs import (ErreurGltfMsfs, IndexTextures, ModeleMsfs, SourceTexture, lire_modele,
+from pytheas.outils.gltf_msfs import (_Accesseurs, _conteneur, ErreurGltfMsfs, IndexTextures, ModeleMsfs, SourceTexture, lire_modele,
                                       ouvrir_image)
 from pytheas.outils.modele3d_gltf import Lot, NoeudEcrit, ecrire_glb
 from pytheas.outils.modele3d_scene import Image3D, Materiau, Soupe, concatener, decimer, sans_degeneres, souder
@@ -107,6 +113,16 @@ ACCUMULATION_MAX = 1_500_000                # triangles d'une tuile en mémoire 
 ECART_MSL_IGN69 = 0.0                       # ESTIME : voir le point 6 de l'en-tête
 SOL_DEFAUT_IGN69 = 0.0                      # ESTIME : sol des objets « AGL » sans MNS
 BANDE_MER_IGN69 = (-1.0, 2.0)               # ESTIME : voir le point 9 de l'en-tête
+PLAFOND_EAU_CARTE_IGN69 = 2.0               # m : sur l'eau de la carte, tout triangle entièrement sous cette cote est retiré :
+                                            # nappes de mer, coutures et quadrillage des scènes ; le dessus des jetées, plus
+                                            # haut, reste, et l'estran vient du terrain généré, découvert à la marée
+PAS_RELIEF = 2.0                            # m : maille du relief d'une scène assemblée (ESTIME : le plus mince ouvrage de la zone fait 2 m)
+PART_OUVRAGE_REEL = 0.75                    # ESTIME : part de sa ligne sur la matière de la scène à partir de laquelle un ouvrage de la zone existe (Calais : 0,73 au plus pour les pontons et épis absents, 0,82 au moins pour les ouvrages présents)
+TOLERANCE_RELIEF = 6.0                      # m : ESTIME, écart courant entre une ligne OpenStreetMap et l'ouvrage du modèle ou du LiDAR
+PAS_COUVERTURE = 20.0                       # m : grille de ce que la scène couvre, où le terrain généré est retiré (ESTIME)
+COTE_ATLAS = 4096                           # px : une image par tuile au lieu d'une par morceau (ESTIME : limite de Godot,
+                                            # 256 surfaces par maillage, et une image à afficher au lieu de centaines)
+BORD_ATLAS = 2                              # px de débord autour de chaque case (ESTIME : évite les coutures)
 PENTE_MER = math.cos(math.radians(3.0))
 TERRE_SOUS_MER = 1.0                        # m : MNS plus bas que le triangle de plus de cette valeur : eau
 SEUIL_RECALAGE_VERTICAL = 0.3               # m
@@ -117,6 +133,10 @@ MODELES_EN_MEMOIRE = 48
 RAYON_ECEF = (6_300_000.0, 6_420_000.0)     # m : norme des sommets d'un modèle géocentrique (WGS84 ± relief)
 _GUID = re.compile(r"^\{?[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}\}?$")
 CONVENTIONS_AXES = ((1, 1), (-1, -1), (-1, 1), (1, -1))   # (sx, sz) : droite = sx·X, avant = −sz·Z
+
+
+class ErreurScene(ValueError):
+    """Scène assemblée qui ne correspond pas à la zone, ou fichier modifié depuis son assemblage."""
 
 
 def resultat_vide(rapport: list[str] | None = None) -> dict:
@@ -408,7 +428,7 @@ class Pose:
                              h - self.zh_ign69 + self.h0 + self.dh], axis=1)
         sx, sz = axes or self.axes
         q = p * self.echelle
-        r, u, f = sx * q[:, 0], q[:, 1].copy(), -sz * q[:, 2]
+        r, u, f = -sx * q[:, 0], q[:, 1].copy(), sz * q[:, 2]     # glTF : +Z vers l'avant, +X à gauche
         if self.roulis:
             c, s = math.cos(self.roulis), math.sin(self.roulis)
             r, u = r * c + u * s, -r * s + u * c
@@ -802,6 +822,54 @@ class Textures:
         return sortie
 
 
+def construire_atlas(soupe: Soupe, materiaux: list[Materiau], noms: list[str], textures: "Textures",
+                     cote: int = COTE_ATLAS) -> tuple[Soupe, list[Materiau], list[Image3D]]:
+    """Rassemble les textures d'une tuile en une seule image : une case carrée par texture, avec un débord ; UV ramenés
+    dans leur case. Rend la soupe, les matériaux (couleurs, couleurs double face, atlas, atlas double face) et l'image.
+    Les textures transparentes perdent leur transparence : aucun verre ni feuillage à trier au rendu, plus léger."""
+    from PIL import Image
+
+    groupes = np.array(sorted(int(g) for g in np.unique(soupe.groupe) if materiaux[int(g)].texture is not None), dtype=np.int64)
+    utiles = sorted({materiaux[int(g)].texture for g in groupes})
+    sortie = [materiaux[0], materiaux[1]]
+    if not utiles:
+        return soupe, sortie, []
+    colonnes = math.ceil(math.sqrt(len(utiles)))
+    case = cote // colonnes
+    largeur = colonnes * case
+    atlas = Image.new("RGB", (largeur, math.ceil(len(utiles) / colonnes) * case), (128, 128, 128))
+    interieur = max(1, case - 2 * BORD_ATLAS)
+    place = {}
+    for k, t in enumerate(utiles):
+        x0, y0 = (k % colonnes) * case, (k // colonnes) * case
+        place[t] = (x0, y0)
+        im = textures.image(noms[t])
+        if im is None:
+            continue
+        rgb = im.convert("RGB")
+        atlas.paste(rgb.resize((case, case)), (x0, y0))           # le débord prend les bords de la texture
+        atlas.paste(rgb.resize((interieur, interieur)), (x0 + BORD_ATLAS, y0 + BORD_ATLAS))
+    uv = soupe.uv.copy()
+    groupe = soupe.groupe.copy()
+    hauteur = atlas.size[1]
+    for g in groupes:
+        m = materiaux[int(g)]
+        x0, y0 = place[m.texture]
+        q = soupe.groupe == g
+        p = uv[q]
+        # Texture répétée : chaque triangle est ramené dans [0, 1] par sa moyenne, puis borné à la case.
+        p = np.clip(p - np.floor(p.mean(axis=1, keepdims=True)), 0.0, 1.0)
+        uv[q] = np.stack([(x0 + BORD_ATLAS + p[..., 0] * interieur) / largeur,
+                          (y0 + BORD_ATLAS + p[..., 1] * interieur) / hauteur], axis=-1)
+        groupe[q] = 3 if m.double_face else 2
+    sortie += [Materiau("atlas", (1.0, 1.0, 1.0, 1.0), texture=0, rugosite=0.9),
+               Materiau("atlas_double_face", (1.0, 1.0, 1.0, 1.0), texture=0, rugosite=0.9, double_face=True)]
+    tampon = io.BytesIO()
+    atlas.save(tampon, "JPEG", quality=QUALITE_JPEG)
+    return Soupe(soupe.positions, soupe.normales, uv, soupe.couleurs, groupe), sortie, [
+        Image3D("atlas", tampon.getvalue(), "image/jpeg")]
+
+
 def _lots(soupe: Soupe, materiaux: list[Materiau]) -> list[Lot]:
     lots = []
     for g in np.unique(soupe.groupe):
@@ -836,7 +904,8 @@ def _sol(mns, plan_pts: np.ndarray) -> float | None:
 
 
 def construire_scene(inv: Inventaire, plan: PlanCalcul, bornes: tuple[float, float, float, float], grille: Grille,
-                     zh_ign69: float, sortie: Path, journal, mns=None) -> dict:
+                     zh_ign69: float, sortie: Path, journal, mns=None,
+                    *, fabrique_visibilite=None, fabrique_eau=None, exclusions=()) -> dict:
     """Une scène : tuiles écrites dans sortie/msfs/<scène>/, masques, fiche et lignes du rapport."""
     rapport: list[str] = []
     meta = metadonnees(inv)
@@ -1001,6 +1070,17 @@ def construire_scene(inv: Inventaire, plan: PlanCalcul, bornes: tuple[float, flo
         for i in range(max(0, int(i0[0])), min(grille.ni - 1, int(i1[0])) + 1):
             for j in range(max(0, int(j0[0])), min(grille.nj - 1, int(j1[0])) + 1):
                 par_tuile.setdefault((i, j), []).append(inst)
+    # Ce qui se voit depuis la mer (ETDEL, 05/11/2026) : carte calculée sur l'étendue de la scène, relief compris.
+    visibilite = None
+    eau_carte = None
+    if fabrique_eau is not None and par_tuile:
+        tous = np.concatenate([i.pose.appliquer(i.echantillon) for i in instances])
+        eau_carte = fabrique_eau((float(tous[:, 0].min()) - 200.0, float(tous[:, 0].max()) + 200.0,
+                                  float(tous[:, 1].min()) - 200.0, float(tous[:, 1].max()) + 200.0))
+    if fabrique_visibilite is not None and par_tuile:
+        tous = np.concatenate([i.pose.appliquer(i.echantillon) for i in instances])
+        visibilite = fabrique_visibilite((float(tous[:, 0].min()) - 200.0, float(tous[:, 0].max()) + 200.0,
+                                          float(tous[:, 1].min()) - 200.0, float(tous[:, 1].max()) + 200.0))
     # Passe 2 : tuiles.
     nom = meta["nom"]
     dossier = sortie / "msfs" / nom
@@ -1011,8 +1091,10 @@ def construire_scene(inv: Inventaire, plan: PlanCalcul, bornes: tuple[float, flo
     echant = Echantillonneur(scene.sources)
     textures = Textures(scene.sources)
     contours: dict[int, list[np.ndarray]] = {}
+    couverts: list[np.ndarray] = []
     tuiles = []
-    stats = {"eau_materiaux": 0, "eau_plats": 0, "ecartes": 0, "triangles_0": 0, "triangles_1": 0, "octets": 0}
+    stats = {"eau_materiaux": 0, "eau_plats": 0, "eau_carte": 0, "ecartes": 0, "caches": 0, "exclus": 0, "triangles_0": 0, "triangles_1": 0,
+             "octets": 0}
     for (i, j) in sorted(par_tuile):
         n_c, e_c = grille.centre(i, j)
         acc = [Accumulateur(True), Accumulateur(False)]
@@ -1056,6 +1138,22 @@ def construire_scene(inv: Inventaire, plan: PlanCalcul, bornes: tuple[float, flo
                     if mer.any():
                         stats["eau_plats"] += int(mer.sum()) if niveau == 0 else 0
                         tri, pts = tri[~mer], pts[~mer]
+                    if len(tri) and eau_carte is not None:
+                        cm = w[tri].mean(axis=1)
+                        bas = (w[tri][:, :, 2] + zh_ign69 <= PLAFOND_EAU_CARTE_IGN69).all(axis=1)
+                        sur_eau = bas & eau_carte(cm[:, 0], cm[:, 1])
+                        stats["eau_carte"] += int(sur_eau.sum()) if niveau == 0 else 0
+                        tri, pts = tri[~sur_eau], pts[~sur_eau]
+                    if len(tri) and exclusions:
+                        cm = w[tri].mean(axis=1)
+                        dehors = ~dans_polygones(cm[:, 0], cm[:, 1], exclusions)
+                        stats["exclus"] += int((~dehors).sum()) if niveau == 0 else 0
+                        tri, pts = tri[dehors], pts[dehors]
+                    if len(tri) and visibilite is not None:
+                        sommets = w[tri].reshape(-1, 3)
+                        vu = visibilite.visible(sommets[:, 0], sommets[:, 1], sommets[:, 2]).reshape(-1, 3).any(axis=1)
+                        stats["caches"] += int((~vu).sum()) if niveau == 0 else 0
+                        tri, pts = tri[vu], pts[vu]
                     if len(tri) == 0:
                         continue
                     nrm = _normales_sommets(x, tri)[tri]
@@ -1075,6 +1173,7 @@ def construire_scene(inv: Inventaire, plan: PlanCalcul, bornes: tuple[float, flo
                     if niveau == 0:
                         v = np.unique(tri)
                         contours.setdefault(inst.ident, []).append(_echantillon(w[v][:, :2], 2000))
+                        couverts.append(np.unique(codes_cases(w[v][:, 0], w[v][:, 1])))
         niveaux = []
         for niveau, a in enumerate(acc):
             if not a.soupes:
@@ -1088,13 +1187,7 @@ def construire_scene(inv: Inventaire, plan: PlanCalcul, bornes: tuple[float, flo
             images = []
             materiaux = a.materiaux
             if niveau == 0 and a.textures:
-                transparentes = {a.textures[m.texture] for m in materiaux if m.texture is not None
-                                 and m.alpha != "OPAQUE"}
-                images = textures.encoder(a.textures, transparentes)
-                materiaux = [Materiau(m.nom, m.couleur, m.texture if m.texture is None or images[m.texture]
-                                      is not None else None, m.rugosite, m.metal, m.alpha, m.seuil_alpha,
-                                      m.double_face) for m in materiaux]
-                images = [im if im is not None else Image3D("vide", b"", "image/png") for im in images]
+                soupe, materiaux, images = construire_atlas(soupe, a.materiaux, a.textures, textures)
             relatif = f"msfs/{nom}/{i}_{j}_{niveau}.glb"
             chemin = sortie / relatif
             racine = NoeudEcrit(f"msfs_{nom}_{i}_{j}_{niveau}", lots=_lots(soupe, materiaux))
@@ -1114,7 +1207,13 @@ def construire_scene(inv: Inventaire, plan: PlanCalcul, bornes: tuple[float, flo
         rapport.append(f"  avertissement : {len(textures.illisibles)} texture(s) illisible(s) (format non pris en "
                        "charge) : couleur de base seule")
     rapport.append(f"  eau retirée : {stats['eau_materiaux']} triangles de matériaux d'eau, {stats['eau_plats']} "
-                   f"triangles plats à la cote de la mer ; {stats['ecartes']} triangles de matériaux invisibles")
+                   f"triangles plats à la cote de la mer, {stats['eau_carte']} sur l'eau de la carte ; "
+                   f"{stats['ecartes']} triangles de matériaux invisibles")
+    if visibilite is not None:
+        rapport.append(f"  cachés depuis la mer (œil à 60 m, relief compris) : {stats['caches']} triangles retirés, "
+                       f"{visibilite.observateurs} observateurs")
+    if exclusions:
+        rapport.append(f"  zones exclues : {stats['exclus']} triangles retirés")
     rapport.append(f"  objets placés : {places} ; tuiles écrites : {len(tuiles)} ({stats['triangles_0']} triangles au "
                    f"niveau 0, {stats['triangles_1']} au niveau 1, {stats['octets'] / 1e6:.1f} Mo)")
     sources_pose = {i.source for i in instances if i.ident in contours}
@@ -1125,13 +1224,148 @@ def construire_scene(inv: Inventaire, plan: PlanCalcul, bornes: tuple[float, flo
                   "placement": sorted(sources_pose), "tuiles": len(tuiles), "masques": len(masques)})
     entete = (f"scène {inv.nom} : « {meta['titre']} » de {meta['auteur']}, version {meta['version']} — {meta['lien']} "
               f"— licence : {meta['licence']} — placement : {place_par}")
-    return {"tuiles": tuiles, "masques": masques, "scene": fiche, "rapport": [entete] + rapport}
+    couverture = np.unique(np.concatenate(couverts)) if couverts else np.zeros(0, dtype=np.int64)
+    return {"tuiles": tuiles, "masques": masques, "scene": fiche, "rapport": [entete] + rapport,
+            "couverture": couverture}
 
 
 def _ecef_haut(q: np.ndarray, y_haut: bool) -> np.ndarray:
     x = q[:, [0, 2, 1]] * np.array([1.0, -1.0, 1.0]) if y_haut else q
     h = x / np.maximum(np.linalg.norm(x, axis=1, keepdims=True), 1e-9)
     return h[:, [0, 2, 1]] * np.array([1.0, 1.0, -1.0]) if y_haut else h
+
+
+# --- Scène assemblée --------------------------------------------------------------------------------------------------
+
+def est_scene_assemblee(dossier: Path) -> bool:
+    chemin = Path(dossier) / "index.json"
+    return chemin.is_file() and bool(_lire_json(chemin).get("scene_assemblee"))
+
+
+def construire_scene_assemblee(dossier: Path, nom: str, grille: Grille, sortie: Path, journal=print) -> dict:
+    """Tuiles d'une scène déjà découpée dans la grille de la zone : contrôlées, recopiées dans sortie/msfs/<scène>/ ;
+    emprise de son sol : le terrain et les bâtiments générés y sont retirés. Grille ou somme différente : ErreurScene."""
+    index = _lire_json(Path(dossier) / "index.json")
+    for cle, attendu in (("taille_tuile", grille.taille), ("n_min", grille.n_min), ("e_min", grille.e_min)):
+        if abs(float(index.get(cle, float("nan"))) - attendu) > 0.5:
+            raise ErreurScene(f"scène {nom} : {cle} = {index.get(cle)} au lieu de {attendu} : relancer son assemblage")
+    inv = inventorier(Path(dossier), nom)
+    meta = metadonnees(inv)
+    cible = sortie / "msfs" / meta["nom"]
+    if cible.exists():
+        shutil.rmtree(cible)
+    cible.mkdir(parents=True)
+    tuiles = []
+    octets = 0
+    for t in index["tuiles"]:
+        i, j = int(t["i"]), int(t["j"])
+        n_c, e_c = grille.centre(i, j)
+        if abs(float(t["n_c"]) - n_c) > 0.5 or abs(float(t["e_c"]) - e_c) > 0.5:
+            raise ErreurScene(f"scène {nom} : tuile {i}_{j} hors de la grille de la zone")
+        niveaux = []
+        for k, niveau in enumerate(t["niveaux"]):
+            source = Path(dossier) / niveau["chemin"]
+            if not source.is_file() or _sha256(source) != niveau["sha256"]:
+                raise ErreurScene(f"scène {nom} : {niveau['chemin']} absent ou modifié : relancer son assemblage")
+            relatif = f"msfs/{meta['nom']}/{i}_{j}_{k}.glb"
+            shutil.copyfile(source, sortie / relatif)
+            octets += source.stat().st_size
+            niveaux.append({"chemin": f"{sortie.name}/{relatif}", "taille": source.stat().st_size,
+                            "sha256": niveau["sha256"], "distance_max": float(niveau["distance_max"])})
+        tuiles.append({"i": i, "j": j, "n_c": n_c, "e_c": e_c, "source": f"msfs:{meta['nom']}", "niveaux": niveaux})
+    e = index["emprise_sol"]
+    rectangle = [[float(e["n_min"]), float(e["e_min"])], [float(e["n_min"]), float(e["e_max"])],
+                 [float(e["n_max"]), float(e["e_max"])], [float(e["n_max"]), float(e["e_min"])]]
+    bilan = index.get("bilan", {})
+    rapport = [f"scène {inv.nom} : « {meta['titre']} » de {meta['auteur']}, version {meta['version']} — {meta['lien']} — "
+               f"licence : {meta['licence']} — placement : scène assemblée",
+               f"  {len(tuiles)} tuiles recopiées, {octets / 1e6:.1f} Mo, {bilan.get('triangles', '?')} triangles ; "
+               f"décor généré retiré dans n {e['n_min']:.0f} à {e['n_max']:.0f}, e {e['e_min']:.0f} à {e['e_max']:.0f} m"]
+    for ligne in rapport:
+        journal(ligne)
+    fiche = dict(meta, objets=len(tuiles), objets_places=len(tuiles), place_par="assemblee", placement=["assemblee"],
+                 tuiles=len(tuiles), masques=1)
+    return {"tuiles": tuiles, "masques": [rectangle], "emprises": [rectangle], "scene": fiche, "rapport": rapport,
+            "couverture": np.zeros(0, dtype=np.int64), "dossier": Path(dossier)}
+
+
+def _triangles_tuile(chemin: Path) -> np.ndarray:
+    """Triangles (t, 3, 3) d'une tuile de scène assemblée dans le repère de la tuile (X est, Y haut, Z sud)."""
+    doc, tampons = _conteneur(chemin.read_bytes(), None)
+    lecture = _Accesseurs(doc, tampons)
+    morceaux = []
+
+    def parcourir(k: int, origine: np.ndarray) -> None:
+        noeud = doc["nodes"][k]
+        if "matrix" in noeud or "rotation" in noeud or "scale" in noeud:
+            raise ErreurScene(f"{chemin.name} : nœud {noeud.get('name', k)} tourné ou mis à l'échelle (translation seule attendue)")
+        origine = origine + np.asarray(noeud.get("translation", (0.0, 0.0, 0.0)), dtype=float)
+        if "mesh" in noeud:
+            for prim in doc["meshes"][noeud["mesh"]]["primitives"]:
+                sommets = lecture.lire(prim["attributes"]["POSITION"])
+                indices = lecture.lire(prim["indices"]).reshape(-1, 3)
+                morceaux.append(sommets[indices] + origine)
+        for enfant in noeud.get("children", ()):
+            parcourir(enfant, origine)
+
+    for racine in doc["scenes"][doc.get("scene", 0)]["nodes"]:
+        parcourir(racine, np.zeros(3))
+    return np.concatenate(morceaux) if morceaux else np.zeros((0, 3, 3))
+
+
+def relief_scene(dossier: Path, grille: Grille, seuil: float, pas: float = PAS_RELIEF) -> tuple[float, float, np.ndarray]:
+    """Ce que la scène assemblée dresse au-dessus de `seuil` (m au-dessus du ZH), vu de dessus : (n0, e0, masque), masque
+    [i, j] vrai si la maille de `pas` m au coin (n0 + i·pas, e0 + j·pas) contient de la matière. Chaque triangle dont un
+    sommet dépasse le seuil est échantillonné à moins de `pas` / 2 ; seuls les points au-dessus du seuil marquent."""
+    index = _lire_json(Path(dossier) / "index.json")
+    e = index["emprise_sol"]
+    n0, e0 = float(e["n_min"]), float(e["e_min"])
+    masque = np.zeros((math.ceil((float(e["n_max"]) - n0) / pas) + 1, math.ceil((float(e["e_max"]) - e0) / pas) + 1), dtype=bool)
+    for t in index["tuiles"]:
+        n_c, e_c = grille.centre(int(t["i"]), int(t["j"]))
+        for niveau in t["niveaux"][:1]:
+            tri = _triangles_tuile(Path(dossier) / niveau["chemin"])
+            tri = tri[tri[:, :, 1].max(axis=1) > seuil]
+            if not len(tri):
+                continue
+            aretes = np.max(np.linalg.norm(tri - np.roll(tri, 1, axis=1), axis=2), axis=1)
+            divisions = np.ceil(aretes / (0.5 * pas)).astype(int).clip(1, 256)
+            for d in np.unique(divisions):
+                a, b = np.meshgrid(np.arange(d + 1), np.arange(d + 1), indexing="ij")
+                garde = a + b <= d
+                poids = np.column_stack((a[garde], b[garde], d - a[garde] - b[garde])) / d
+                lot = tri[divisions == d]
+                for debut in range(0, len(lot), 20000):
+                    points = np.einsum("pk,tkc->tpc", poids, lot[debut:debut + 20000]).reshape(-1, 3)
+                    points = points[points[:, 1] > seuil]
+                    i = np.floor((n_c - points[:, 2] - n0) / pas).astype(int)
+                    j = np.floor((e_c + points[:, 0] - e0) / pas).astype(int)
+                    dans = (i >= 0) & (i < masque.shape[0]) & (j >= 0) & (j < masque.shape[1])
+                    masque[i[dans], j[dans]] = True
+    return n0, e0, masque
+
+
+def part_sur_relief(points: np.ndarray, relief: tuple[float, float, np.ndarray], pas: float = PAS_RELIEF,
+                    tolerance: float = TOLERANCE_RELIEF) -> float:
+    """Part de la ligne `points` (n, e), échantillonnée tous les `pas` m, à moins de `tolerance` m de la matière du relief."""
+    n0, e0, masque = relief
+    points = np.asarray(points, dtype=float)
+    echantillons = [points[:1]]
+    for a, b in zip(points[:-1], points[1:]):
+        k = max(1, math.ceil(float(np.hypot(*(b - a))) / pas))
+        echantillons.append(a + (b - a) * (np.arange(1, k + 1) / k)[:, None])
+    points = np.concatenate(echantillons)
+    r = math.ceil(tolerance / pas)
+    touche = np.zeros(len(points), dtype=bool)
+    for di in range(-r, r + 1):
+        for dj in range(-r, r + 1):
+            if di * di + dj * dj > r * r:
+                continue
+            i = np.floor((points[:, 0] - n0) / pas).astype(int) + di
+            j = np.floor((points[:, 1] - e0) / pas).astype(int) + dj
+            dans = (i >= 0) & (i < masque.shape[0]) & (j >= 0) & (j < masque.shape[1])
+            touche[dans] |= masque[i[dans], j[dans]]
+    return float(touche.mean())
 
 
 # --- Point d'entrée de l'atelier --------------------------------------------------------------------------------------
@@ -1151,9 +1385,45 @@ def lister_scenes(dossier_scenes: Path) -> list[tuple[str, Path]]:
     return scenes
 
 
+def codes_cases(n: np.ndarray, e: np.ndarray) -> np.ndarray:
+    """Code entier de la case de couverture de chaque point (n, e)."""
+    i = np.floor(np.asarray(n, dtype=float) / PAS_COUVERTURE).astype(np.int64)
+    j = np.floor(np.asarray(e, dtype=float) / PAS_COUVERTURE).astype(np.int64)
+    return i * 10_000_000 + j
+
+
+def sous_la_scene(n: np.ndarray, e: np.ndarray, couverture: np.ndarray, cases: int = 2) -> np.ndarray:
+    """Vrai pour les points couverts par une scène, à `cases` cases près (les triangles sont plus grands qu'une case)."""
+    n, e = np.asarray(n, dtype=float), np.asarray(e, dtype=float)
+    r = np.zeros(n.shape, dtype=bool)
+    if len(couverture) == 0:
+        return r
+    for a in range(-cases, cases + 1):
+        for b in range(-cases, cases + 1):
+            r |= np.isin(codes_cases(n + a * PAS_COUVERTURE, e + b * PAS_COUVERTURE), couverture)
+    return r
+
+
+def dans_polygones(n: np.ndarray, e: np.ndarray, polygones) -> np.ndarray:
+    """Vrai pour les points (n, e) dans l'un des polygones (k, 2) en (n, e) ; règle du nombre de croisements."""
+    n, e = np.asarray(n, dtype=float), np.asarray(e, dtype=float)
+    dedans = np.zeros(n.shape, dtype=bool)
+    for p in polygones:
+        p = np.asarray(p, dtype=float)
+        impair = np.zeros(n.shape, dtype=bool)
+        for (n1, e1), (n2, e2) in zip(p, np.roll(p, -1, axis=0)):
+            if n1 == n2:
+                continue
+            croise = ((n1 > n) != (n2 > n)) & (e < e1 + (n - n1) * (e2 - e1) / (n2 - n1))
+            impair ^= croise
+        dedans |= impair
+    return dedans
+
+
 def construire_scenes_msfs(dossier_scenes: Path, plan: PlanCalcul, emprise: dict, taille_tuile: float, n_min: float,
                            e_min: float, zh_ign69: float, sortie: Path, journal=print, mns=None, *,
-                           scenes: list[str] | None = None) -> dict:
+                           scenes: list[str] | None = None, fabrique_visibilite=None, fabrique_eau=None,
+                           exclusions=()) -> dict:
     """Spécification J11c, § 3 : tuiles `sortie/msfs/<scène>/<i>_<j>_<niveau>.glb`, masques, fiches et rapport.
     `scenes` : noms des scènes à traiter (toutes par défaut)."""
     dossier_scenes = Path(dossier_scenes)
@@ -1168,9 +1438,17 @@ def construire_scenes_msfs(dossier_scenes: Path, plan: PlanCalcul, emprise: dict
     grille = Grille(float(taille_tuile), float(n_min), float(e_min),
                     max(1, math.ceil((bornes[1] - n_min) / taille_tuile)),
                     max(1, math.ceil((bornes[3] - e_min) / taille_tuile)))
-    resultat = {"tuiles": [], "masques": [], "scenes": [], "rapport": []}
+    resultat = {"tuiles": [], "masques": [], "scenes": [], "emprises": [], "rapport": [],
+                "couverture": np.zeros(0, dtype=np.int64)}
     for nom, dossier in deposees:
         journal(f"scène MSFS {nom}")
+        if est_scene_assemblee(dossier):
+            r = construire_scene_assemblee(dossier, nom, grille, sortie, journal)
+            for cle in ("tuiles", "masques", "emprises", "rapport"):
+                resultat[cle] += r[cle]
+            resultat.setdefault("assemblees", []).append({"dossier": r["dossier"], "grille": grille, "emprise": r["emprises"][0]})
+            resultat["scenes"].append(r["scene"])
+            continue
         if not dossier.exists():                              # archive posée à la racine
             dossier.mkdir(parents=True)
         avertissements = []
@@ -1189,9 +1467,12 @@ def construire_scenes_msfs(dossier_scenes: Path, plan: PlanCalcul, emprise: dict
             resultat["rapport"] += [f"scène {nom} : aucun BGL, XML ni glTF trouvé — non placée"] + \
                 [f"  avertissement : {a}" for a in avertissements]
             continue
-        r = construire_scene(inv, plan, bornes, grille, zh_ign69, sortie, journal, mns)
+        r = construire_scene(inv, plan, bornes, grille, zh_ign69, sortie, journal, mns,
+                             fabrique_visibilite=fabrique_visibilite, fabrique_eau=fabrique_eau,
+                             exclusions=exclusions)
         resultat["tuiles"] += r["tuiles"]
         resultat["masques"] += r["masques"]
+        resultat["couverture"] = np.union1d(resultat["couverture"], r["couverture"])
         resultat["scenes"].append(r["scene"])
         resultat["rapport"] += r["rapport"][:1] + [f"  avertissement : {a}" for a in avertissements] + r["rapport"][1:]
         for ligne in r["rapport"]:
@@ -1264,6 +1545,7 @@ def main(arguments: list[str] | None = None) -> int:
         return 0
     (sortie / "msfs").mkdir(parents=True, exist_ok=True)
     (sortie / "msfs" / "rapport.txt").write_text("\n".join(r["rapport"]) + "\n", encoding="utf-8", newline="\n")
+    r.pop("couverture", None)
     (sortie / "msfs" / "resultat.json").write_text(json.dumps(r, ensure_ascii=False, indent=1) + "\n",
                                                    encoding="utf-8", newline="\n")
     print("\n".join(r["rapport"] if args.rapport else [l for l in r["rapport"] if l.startswith("scène")

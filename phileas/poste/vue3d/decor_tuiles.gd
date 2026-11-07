@@ -15,10 +15,16 @@
 # « murs_* » → vue3d/decor.gdshader à fenêtres (éclairées la nuit, comme le décor simple) ; « amer_* » et matériaux des
 # modèles tiers → decor.gdshader ou tuiles.gdshader à leur couleur (courbure de la Terre partout). Nœuds
 # « feu_obstacle_<portée> » : feux d'obstacle rouges fixes, allumés la nuit par la passerelle (lampes).
+# 0.25.0 : tuiles de scène (source autre que « ouvert ») : même rendu que le visualiseur du décor. Sol et ouvrages à couleurs de
+# sommets ou atlas (« couleurs_* », « atlas* ») : leur lumière est dans le fichier, aucun éclairage ajouté (tuiles_cuites.gdshader) ;
+# objets de modèle : lumière fixe du visualiseur, textures répétées, deux faces (tuiles_modele.gdshader). Aucune ombre portée : la scène n'est pas
+# dessinée deux fois. Une scène à un seul niveau reste entière jusqu'à son distance_max.
 extends RefCounted
 
 const Rendu := preload("res://socle/rendu.gd")
 const SHADER_TUILES := preload("res://poste/vue3d/tuiles.gdshader")
+const SHADER_CUITES := preload("res://poste/vue3d/tuiles_cuites.gdshader")
+const SHADER_MODELE := preload("res://poste/vue3d/tuiles_modele.gdshader")
 const SHADER_DECOR := preload("res://poste/vue3d/decor.gdshader")
 const SHADER_FEU := preload("res://poste/vue3d/feu.gdshader")
 
@@ -37,6 +43,8 @@ const COULEUR_OBSTACLE := Color(1.0, 0.12, 0.08)
 const TAILLE_OBSTACLE_PX := 5.0
 ## Texture du sol au niveau compatibilité : côté maximal (px) gardé en mémoire graphique.
 const TEXTURE_MAX_COMPATIBILITE := 1024
+## 0.25.0 : textures d'une tuile de scène : côté maximal (px) au niveau compatibilité.
+const TEXTURE_MAX_SCENE := 8192
 
 var parent: Node3D
 var racine: Node3D
@@ -45,8 +53,10 @@ var dossier_local := ""                 # dossier contenant decor3d/ (essais ou 
 var demandeur := Callable()             # func(chemin: String, sha256: String, taille: int)
 var maree := 0.0
 var niveau_rendu := Rendu.DEFAUT
-## Matériaux à fenêtres (paramètre « nuit », réglé par la passerelle).
+## Matériaux à fenêtres et de scène (paramètre « nuit », réglé par la passerelle).
 var materiaux_fenetres: Array[ShaderMaterial] = []
+## 0.25.0 : dernier réglage de la nuit, pour les tuiles chargées ensuite.
+var nuit := 0.0
 ## Feux d'obstacle : {noeud, materiau, couleur, portee}, comme DecorZone.lampes.
 var lampes: Array[Dictionary] = []
 ## Tuiles : clé « i_j_source » → {entree, voulu, affiche, noeud, en_cours}.
@@ -154,6 +164,17 @@ func remplaces() -> PackedStringArray:
 	return PackedStringArray(index.get("remplace", []))
 
 
+## 0.25.0 : emprises des scènes assemblées (index « emprises_scene », rectangles de sommets (n, e)), dans le plan (X, Z) = (e, −n).
+func emprises_scene() -> Array[Rect2]:
+	var rectangles: Array[Rect2] = []
+	for sommets: Array in index.get("emprises_scene", []):
+		var boite := Rect2(Vector2(float(sommets[0][1]), -float(sommets[0][0])), Vector2.ZERO)
+		for sommet: Array in sommets:
+			boite = boite.expand(Vector2(float(sommet[1]), -float(sommet[0])))
+		rectangles.append(boite)
+	return rectangles
+
+
 ## Fichier du paquet reçu (client réseau) ou lu sur place : chemin local intact.
 func recevoir_fichier(chemin: String, local: String) -> void:
 	if index.is_empty():
@@ -208,8 +229,8 @@ func mettre_a_jour(n: float, e: float, maintenant: float) -> void:
 static func niveau_voulu(niveaux: Array, d: float, affiche: int, rendu: String) -> int:
 	for k in niveaux.size():
 		var limite := float(niveaux[k]["distance_max"])
-		if k == 0 and rendu == Rendu.COMPATIBILITE:
-			limite = minf(limite, DISTANCE_FINE_COMPATIBILITE)
+		if k == 0 and rendu == Rendu.COMPATIBILITE and niveaux.size() > 1:
+			limite = minf(limite, DISTANCE_FINE_COMPATIBILITE)   # 0.25.0 : une scène à niveau unique n'a pas de niveau plus léger
 		if affiche >= 0 and k < affiche:
 			limite -= HYSTERESIS             # passer à plus fin : un peu plus près
 		elif affiche >= 0 and k == affiche:
@@ -264,19 +285,21 @@ func _charger(tache: Dictionary) -> void:
 	if document.append_from_file(str(tache["local"]), etat) == OK:
 		noeud = document.generate_scene(etat) as Node3D
 	if noeud != null:
-		var materiaux := _preparer(noeud, str(tache["cle"]).is_empty(), str(tache["cle"]).ends_with("_ouvert"))
+		var ouvert := str(tache["cle"]).ends_with("_ouvert")
+		var materiaux := _preparer(noeud, str(tache["cle"]).is_empty(), ouvert)
 		if not materiaux.is_empty():
 			var images := images_glb(str(tache["local"]))
 			for m: ShaderMaterial in materiaux:
 				var nom := str(m.get_meta("materiau_gltf", ""))
 				if images.has(nom):
 					a_texturer[m] = images[nom]
-			for image: Image in images.values():
+			for nom_image: String in images:
+				var image: Image = images[nom_image]
 				if image.has_mipmaps():
 					continue
-				if niveau_rendu == Rendu.COMPATIBILITE and maxi(image.get_width(), image.get_height()) > \
-						TEXTURE_MAX_COMPATIBILITE:
-					image.resize(TEXTURE_MAX_COMPATIBILITE, TEXTURE_MAX_COMPATIBILITE, Image.INTERPOLATE_LANCZOS)
+				var plafond := TEXTURE_MAX_COMPATIBILITE if ouvert else TEXTURE_MAX_SCENE
+				if niveau_rendu == Rendu.COMPATIBILITE and maxi(image.get_width(), image.get_height()) > plafond:
+					image.resize(plafond, plafond, Image.INTERPOLATE_LANCZOS)
 				image.generate_mipmaps()
 	_verrou.lock()
 	_resultats.append({"tache": tache, "noeud": noeud, "a_texturer": a_texturer})
@@ -372,9 +395,23 @@ func _recolter() -> void:
 		racine.add_child(noeud)
 		t["noeud"] = noeud
 		t["affiche"] = int(tache["niveau"])
+		_inscrire_nuit(noeud, cle)
 		_ajouter_feux(noeud, cle)
-		if cle.ends_with("_ouvert"):
-			_marquer(entree, true)
+		_marquer(entree, true)                  # 0.25.0 : scène comprise, le lointain ne passe plus au-dessus
+
+
+## 0.25.0 : matériaux de scène d'une tuile (réglés sur « nuit » comme les fenêtres), mis au réglage en cours ; fil principal.
+func _inscrire_nuit(noeud: Node, cle: String) -> void:
+	var instance := noeud as MeshInstance3D
+	if instance != null and instance.mesh != null:
+		for s in instance.mesh.get_surface_count():
+			var m := instance.mesh.surface_get_material(s) as ShaderMaterial
+			if m != null and m.has_meta("recoit_nuit"):
+				m.set_shader_parameter("nuit", nuit)
+				m.set_meta("cle_tuile", cle)
+				materiaux_fenetres.append(m)
+	for enfant in noeud.get_children():
+		_inscrire_nuit(enfant, cle)
 
 
 func _retirer(cle: String) -> void:
@@ -382,11 +419,19 @@ func _retirer(cle: String) -> void:
 	var noeud: Node3D = t["noeud"]
 	if noeud != null:
 		lampes = lampes.filter(func(l: Dictionary) -> bool: return l.get("cle", "") != cle)
+		materiaux_fenetres = materiaux_fenetres.filter(func(m: ShaderMaterial) -> bool: return m.get_meta("cle_tuile", "") != cle)
 		noeud.queue_free()
 	t["noeud"] = null
 	t["affiche"] = -1
-	if cle.ends_with("_ouvert"):
-		_marquer(t["entree"], false)
+	_marquer(t["entree"], _case_affichee(t["entree"]))
+
+
+## Vrai si une tuile de cette case, de n'importe quelle source, est encore affichée.
+func _case_affichee(entree: Dictionary) -> bool:
+	for t: Dictionary in tuiles.values():
+		if t["noeud"] != null and int(t["entree"]["i"]) == int(entree["i"]) and int(t["entree"]["j"]) == int(entree["j"]):
+			return true
+	return false
 
 
 func _marquer(entree: Dictionary, affichee: bool) -> void:
@@ -442,7 +487,7 @@ func _preparer(noeud: Node, est_lointain: bool, ouvert: bool) -> Array[ShaderMat
 	var instance := noeud as MeshInstance3D
 	if instance == null or instance.mesh == null:
 		return a_texturer
-	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if not est_lointain \
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ouvert and not est_lointain \
 			else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for s in instance.mesh.get_surface_count():
 		var ancien := instance.mesh.surface_get_material(s) as BaseMaterial3D
@@ -453,13 +498,36 @@ func _preparer(noeud: Node, est_lointain: bool, ouvert: bool) -> Array[ShaderMat
 			nouveau = _materiau_lointain
 		elif nom.begins_with("murs_") or nom.begins_with("amer_"):
 			nouveau = _materiau_decor(nom, couleur)
+		elif not ouvert and (nom.begins_with("atlas") or nom.begins_with("couleurs")):
+			# 0.25.0 : scène importée : soleil et ombres déjà dans la photo, aucun éclairage ajouté.
+			var cuit := ShaderMaterial.new()
+			cuit.shader = SHADER_CUITES
+			cuit.set_shader_parameter("couleurs_sommets", 1.0 if nom.begins_with("couleurs") else 0.0)
+			cuit.set_shader_parameter("avec_texture", 0.0)
+			cuit.set_meta("materiau_gltf", nom)
+			cuit.set_meta("recoit_nuit", true)       # comme les fenêtres (_recolter, fil principal)
+			a_texturer.append(cuit)
+			nouveau = cuit
+		elif not ouvert:
+			# 0.25.0 : objet de modèle : matière du fichier, comme au visualiseur.
+			var objet := ShaderMaterial.new()
+			objet.shader = SHADER_MODELE
+			objet.set_shader_parameter("couleur", couleur)
+			if ancien != null:
+				objet.set_shader_parameter("metal", ancien.metallic)
+			objet.set_shader_parameter("avec_texture", 0.0)
+			objet.set_meta("materiau_gltf", nom)
+			objet.set_meta("recoit_nuit", true)
+			a_texturer.append(objet)
+			nouveau = objet
 		else:
 			var m := ShaderMaterial.new()
 			m.shader = SHADER_TUILES
 			m.set_shader_parameter("falaise", 1.0 if ouvert and nom in ["sol", "rivage"] else 0.0)
 			if nom == "rivage":
 				m.set_shader_parameter("couleur_falaise", COULEUR_RIVAGE)
-			m.set_shader_parameter("couleurs_sommets", 0.0)
+			# 0.25.0 : tuiles de scène sans texture (niveau éloigné) : leur couleur est dans les sommets.
+			m.set_shader_parameter("couleurs_sommets", 1.0 if nom.begins_with("couleurs") else 0.0)
 			m.set_shader_parameter("avec_texture", 0.0)
 			m.set_shader_parameter("couleur", couleur)
 			m.set_meta("materiau_gltf", nom)

@@ -322,17 +322,17 @@ static func _poser_lanternes(c: Gabarits.Chantier, modele: ModeleNavire3D, inter
 
 ## Corps d'une lanterne au point q (repère navire) : socle, corps de verre sombre, chapeau ; écran intérieur d'un feu
 ## de côté (annexe I 10 du RIPAM). Aussi pour les modèles tiers (modele_tiers.gd).
-static func lanterne(a: Atelier, feu: Protocole.FeuNavire, q: Vector3) -> void:
+static func lanterne(a: Atelier, feu: Protocole.FeuNavire, q: Vector3, t := 1.0) -> void:
 	a.regler(Gabarits.NOIR, "peinture", Atelier.DETAIL_MOYEN)
-	a.boite(Vector3(q.x, q.y, q.z - 0.3), Vector3(0.5, 0.5, 0.12))
-	a.boite(Vector3(q.x, q.y, q.z + 0.25), Vector3(0.42, 0.42, 0.1))
+	a.boite(Vector3(q.x, q.y, q.z - 0.3 * t), Vector3(0.5, 0.5, 0.12) * t)
+	a.boite(Vector3(q.x, q.y, q.z + 0.25 * t), Vector3(0.42, 0.42, 0.1) * t)
 	a.regler(Color(0.12, 0.13, 0.12), "metal", Atelier.DETAIL_MOYEN)
-	a.cylindre(Vector3(q.x, q.y, q.z - 0.24), Vector3(q.x, q.y, q.z + 0.2), 0.14, 0.14, 8)
+	a.cylindre(Vector3(q.x, q.y, q.z - 0.24 * t), Vector3(q.x, q.y, q.z + 0.2 * t), 0.14 * t, 0.14 * t, 8)
 	if feu.nom.begins_with("cote_"):
 		# Écran intérieur du feu de côté (annexe I 10 du RIPAM), peint en noir mat, contre la lanterne.
 		a.regler(Gabarits.NOIR, "peinture", Atelier.DETAIL_MOYEN)
 		var dedans := -signf(feu.y)
-		a.boite(Vector3(q.x - 0.2, q.y + dedans * 0.28, q.z), Vector3(1.0, 0.06, 0.7))
+		a.boite(Vector3(q.x - 0.2 * t, q.y + dedans * 0.28 * t, q.z), Vector3(1.0, 0.06, 0.7) * t)
 
 
 static func _poser_feux(c: Gabarits.Chantier, modele: ModeleNavire3D) -> void:
@@ -369,7 +369,7 @@ static func _poser_feux(c: Gabarits.Chantier, modele: ModeleNavire3D) -> void:
 		verre.albedo_color = couleur.darkened(0.3)
 		verre.emission_enabled = true
 		verre.emission = couleur
-		verre.emission_energy_multiplier = 2.0
+		verre.emission_energy_multiplier = 0.8     # au-delà, le rendu (ACES) blanchit la lentille : vue de près, le vert doit rester vert
 		lentille.material_override = verre
 		lentille.position = sprite.position
 		lentille.visible = false
@@ -380,6 +380,12 @@ static func _poser_feux(c: Gabarits.Chantier, modele: ModeleNavire3D) -> void:
 		entree["materiau"] = materiau
 		entree["lentille"] = lentille
 		entree["intensite"] = Feux.intensite(ModeleNavire3D.PORTEE_PROJECTEUR if projecteur else feu.portee)
+
+## 0.26.0 (ETDEL, 101 : bien visibles) : m, diamètre d'une boule : 0,6 m à 20 m (minimum de l'annexe I § 6), à l'échelle de la longueur au-dessous ;
+## 1 m à 100 m et plus (ESTIME : grands navires, boules de 0,8 à 1 m), entre les deux selon la longueur.
+static func diametre_marque(L_OA: float) -> float:
+	return 0.6 * minf(L_OA / 20.0, 1.0) + 0.4 * clampf((L_OA - 20.0) / 80.0, 0.0, 1.0)
+
 
 ## Drisse des marques de jour (RIPAM, annexe I § 6) : mât le plus en avant du modèle (mâture avant), au bout tribord de
 ## sa vergue (le mât ne les cache pas vues de l'avant ni de l'arrière ; l'avant du mât porte les bras des feux de mât
@@ -402,5 +408,5 @@ static func _drisse_marques(c: Gabarits.Chantier, p: Protocole.Passerelle) -> Di
 		y += vergue - 0.3 * echelle
 	else:
 		x -= 1.0 * echelle
-	return {"x": x, "y": y, "haut": z_vergue - 0.4 * echelle, "z_vergue": z_vergue, "diametre": 0.6 * echelle,
+	return {"x": x, "y": y, "haut": z_vergue - 0.4 * echelle, "z_vergue": z_vergue, "diametre": diametre_marque(p.L_OA),
 			"ecart": 1.5 * echelle, "x_mat": float(avant["x"]), "y_mat": float(avant["y"])}

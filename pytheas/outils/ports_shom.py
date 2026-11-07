@@ -33,6 +33,7 @@ COTE_CLASSE = {EAU: 3.0, EAU_PALE: 5.0, EAU_BLANC: 10.0}    # ESTIME : borne bas
 DECOUVRANT_DEFAUT = -0.5    # ESTIME : estran de port sans sonde, 0,5 m au-dessus du ZH
 DECOUVRANT_MAX = -4.0       # ESTIME : les altitudes de la surface de l'eau et du sol des MNT sont bornées à 4 m
 CASES_QUAI = 2              # cases de terre, le long de l'eau du port, qui reprennent sa cote (grille bilinéaire au quai)
+RAS_DU_ZERO = 0.3           # ESTIME : cote d'une case qui ne découvre pas sur la carte alors que le levé la disait découvrante
 
 
 @dataclass
@@ -89,6 +90,10 @@ def corriger_terres(ports: PortsZone, terres: list[dict], plan) -> list[dict]:
     ouvertures, ajouts = [], []
     for entree in ports.ports.values():
         c = entree["corrections"]
+        if "directe" in c:          # terres de la carte seule : plus aucune terre d'OSM dans la boîte du port
+            ouvertures.append(c["directe"]["boite_ouverte"])
+            ajouts += c["directe"]["terres"]
+            continue
         ouvertures += c.get("ouvertures", []) + c.get("passages", [])
         ajouts += c.get("ajouts", [])
     return raster_shom.corriger_terres(terres, ouvertures, ajouts, plan)
@@ -112,6 +117,9 @@ def corriger_jetees(ports: PortsZone, terres: list[dict], plan) -> list[dict]:
     ouvertures = []
     for entree in ports.ports.values():
         c = entree["corrections"]
+        if "directe" in c:
+            ouvertures.append(c["directe"]["boite_ouverte"])
+            continue
         ouvertures += c.get("ouvertures", []) + c.get("passages", [])
     return raster_shom.corriger_terres(terres, ouvertures, [], plan)
 
@@ -228,7 +236,46 @@ def appliquer_fonds(ports: PortsZone, cotes: np.ndarray, terre: np.ndarray, plan
                  f"{len(releve.get('zones', []))} zone(s) à contour, {int(vert.sum())} case(s) découvrantes)")
         journal(texte)
         rapport.append(texte)
+    rapport += _estran_carte(ports, cotes, finale, terre, plan, n0, e0, pas, journal)
     return finale, rapport
+
+
+def _estran_carte(ports: PortsZone, cotes: np.ndarray, finale: np.ndarray, terre: np.ndarray, plan, n0: float, e0: float,
+                  pas: float, journal) -> list[str]:
+    """Ports aux terres de la carte seule : plages et bancs de toute la boîte, hors des limites du port comprises. Le
+    découvrant de la carte découvre ; hors de lui, un levé qui découvrirait est ramené au ras du zéro."""
+    rapport = []
+    for port, entree in ports.ports.items():
+        c = entree.get("corrections", {})
+        if "directe" not in c or "classes" not in entree:
+            continue
+        la0, lo0, la1, lo1 = c["boite"]
+        coins_n, coins_e = plan.vers_plan(np.array([la0, la0, la1, la1]), np.array([lo0, lo1, lo0, lo1]))
+        i0, i1 = max(int((float(np.min(coins_n)) - n0) / pas), 0), min(int((float(np.max(coins_n)) - n0) / pas) + 1, cotes.shape[0])
+        j0, j1 = max(int((float(np.min(coins_e)) - e0) / pas), 0), min(int((float(np.max(coins_e)) - e0) / pas) + 1, cotes.shape[1])
+        I, J = np.meshgrid(np.arange(i0, i1), np.arange(j0, j1), indexing="ij")
+        ici = ~terre[i0:i1, j0:j1]
+        ii, jj = I[ici], J[ici]
+        lat, lon = plan.vers_wgs84(n0 + pas * ii, e0 + pas * jj)
+        pi, pj = entree["georef"].vers_pixel(np.asarray(lat), np.asarray(lon))
+        pi, pj = np.round(pi).astype(int), np.round(pj).astype(int)
+        forme = entree["classes"].shape
+        ok = (pi >= 0) & (pi < forme[0]) & (pj >= 0) & (pj < forme[1])
+        ii, jj, pi, pj = ii[ok], jj[ok], pi[ok], pj[ok]
+        classes = entree["classes"][pi, pj]
+        vert = classes == DECOUVRANT
+        anciennes = cotes[ii, jj].astype(float)
+        nouvelles = anciennes.copy()
+        nouvelles[vert] = np.clip(np.minimum(anciennes[vert], DECOUVRANT_DEFAUT), DECOUVRANT_MAX, DECOUVRANT_DEFAUT)
+        mouillee = np.isin(classes, (EAU, EAU_PALE, EAU_BLANC)) & (anciennes < RAS_DU_ZERO)
+        nouvelles[mouillee] = RAS_DU_ZERO
+        cotes[ii, jj] = nouvelles.astype(cotes.dtype)
+        finale[ii, jj] = nouvelles.astype(cotes.dtype)
+        texte = (f"{port} : estran de la carte sur toute la boîte, {int(vert.sum())} case(s) découvrantes, "
+                 f"{int(mouillee.sum())} case(s) d'eau de la carte ramenées au ras du zéro")
+        journal(texte)
+        rapport.append(texte)
+    return rapport
 
 
 def objets_carte(ports: PortsZone, elements: dict) -> int:

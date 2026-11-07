@@ -27,6 +27,7 @@ from pathlib import Path
 
 from pytheas.commun.chemins import RACINE
 from pytheas.outils.osm_extrait import phases_conventionnelles, texte_caractere
+from pytheas.outils.raster_shom import PORTS_CARTE_DIRECTE
 
 # Boîtes (lat_min, lon_min, lat_max, lon_max) ; ESTIME, choix de conception : la surface des ports, rien de plus.
 BOITES = {
@@ -333,6 +334,9 @@ def appliquer_balisage(elements: dict, extraits: Path, ports: tuple[str, ...], r
             nouveaux.append(feu)
         seuls_f = [f["nom"] for f in feux_osm if id(f) not in retires_f]
         seuls_b = [b["nom"] for b in balises_osm if id(b) not in retires_b]
+        if port in PORTS_CARTE_DIRECTE:      # OSM en dernier recours (ETDEL, 05/11/2026) : le SHOM décrit tout le balisage du port
+            retires_f |= {id(f) for f in feux_osm}
+            retires_b |= {id(b) for b in balises_osm}
         elements["feux"] = [f for f in elements["feux"] if id(f) not in retires_f] + nouveaux
         elements["balises"] = [b for b in elements["balises"] if id(b) not in retires_b] + nouvelles
         bilan[port] = {"feux_shom": len(groupes), "marques_shom": len(nouvelles), "feux_osm": len(feux_osm),

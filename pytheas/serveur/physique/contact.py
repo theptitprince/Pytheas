@@ -85,6 +85,7 @@ FROTTEMENT_OUVRAGE = 0.3              # μ, acier sur béton (ESTIME, ordre de g
 PERIODE_MIN = 2.0                     # s : période propre la plus courte d'un contact (stabilité du RK4 à 20 ms)
 V_FROTTEMENT = 0.05                   # m/s, régularisation du frottement (ESTIME)
 PROFONDEUR_QUAI = 50.0                # m : profondeur d'un quai derrière sa face (terre-plein)
+SEUIL_MINCE = 0.85                   # ESTIME : rapport 2·aire/périmètre sur demi-boîte sous lequel un contour est mince (carré droit : 1)
 RAYON_BOUEE = 1.5                     # m : bouée de 3 m de diamètre (ESTIME)
 MARGE_RECHERCHE = 50.0                # m ajoutés à la demi-longueur du navire pour chercher les obstacles proches
 EPAISSEUR_TEST = 0.25                 # m : point d'essai derrière une face pour choisir sa normale
@@ -285,7 +286,16 @@ def _boite_segment(a, b, marge: float) -> tuple[float, float, float, float]:
 
 
 def _dans_polygone(point: tuple[float, float], polygone: list[tuple[float, float]]) -> bool:
-    return distance_point_polygone(point, polygone) == 0.0
+    """Point dans un contour quelconque (règle pair-impair ; `distance_point_polygone` ne vaut que pour un contour convexe :
+    0.25.0, un appontement à encoches y paraissait partout dehors, et ses longues faces regardaient vers l'intérieur)."""
+    dedans = False
+    n, e = point
+    k = len(polygone)
+    for i in range(k):
+        a, b = polygone[i], polygone[(i + 1) % k]
+        if (a[1] > e) != (b[1] > e) and n < a[0] + (e - a[1]) * (b[0] - a[0]) / (b[1] - a[1]):
+            dedans = not dedans
+    return dedans
 
 
 def _ferme(ouvrage: Any) -> bool:
@@ -353,16 +363,19 @@ def obstacles_zone(zone: Any) -> tuple[Obstacle, ...]:
             # 0.19.0 (J11) : ouvrage mince (appontement, jetée étroite d'OpenStreetMap, contour élargi d'une ligne) :
             # épaisseur derrière la face = demi-largeur moyenne 2·aire/périmètre au lieu de la demi-boîte, et normale
             # vers l'extérieur du contour (point d'essai hors du polygone) au lieu de l'éloignement du centre. Un
-            # ouvrage trapu (duc-d'Albe) garde la règle d'avant (2·aire/périmètre ≥ demi-boîte / 2).
+            # ouvrage trapu (duc-d'Albe) garde la règle d'avant. 0.25.0 : seuil 0,85 au lieu de 0,5 : un rectangle de 170 × 27 m
+            # posé en biais gardait une demi-boîte de 41,5 m, et la zone de sa face opposée débordait de 14 m côté eau (carré
+            # ou disque droit : rapport 1).
             mince = 2.0 * _aire_contour(contour) / max(_perimetre(contour), 1e-9)
-            est_mince = mince < 0.5 * demi_cote
+            est_mince = mince < SEUIL_MINCE * demi_cote
             if est_mince:
                 demi_cote = mince
             for a, b in _segments(ouvrage.points, True):
                 milieu = (0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1]))
-                if est_mince:
-                    nu = max(_normales(a, b), key=lambda nu: distance_point_polygone(
-                        (milieu[0] + 1e-3 * nu[0], milieu[1] + 1e-3 * nu[1]), contour))
+                dehors = [nu for nu in _normales(a, b)
+                          if not _dans_polygone((milieu[0] + 1e-3 * nu[0], milieu[1] + 1e-3 * nu[1]), contour)]
+                if len(dehors) == 1:
+                    nu = dehors[0]
                 else:
                     nu = max(_normales(a, b), key=lambda nu: (milieu[0] + nu[0] - centre[0]) * nu[0]
                              + (milieu[1] + nu[1] - centre[1]) * nu[1])

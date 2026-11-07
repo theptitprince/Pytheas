@@ -49,7 +49,7 @@ import numpy as np
 
 import pytheas
 from pytheas.commun.bathymetrie import BathymetrieGrille
-from pytheas.commun.bibliotheque import chemin_zone, dossier_paquet, lire_zone
+from pytheas.commun.bibliotheque import FICHIER_OUVRAGES_SCENE, chemin_zone, dossier_paquet, lire_zone
 from pytheas.commun.chemins import DOSSIER_CARTES, DOSSIER_TELECHARGEMENTS
 from pytheas.commun.geo import PlanCalcul
 from pytheas.commun.zone import ROLE_AFFICHAGE, ROLE_CARTE_S57, charger_zone
@@ -568,7 +568,7 @@ def construire(nom_ou_chemin: str | Path, parties: list[str] | None = None, date
     if cartes is not None:
         enc_externes = [(c.name, sha256_fichier(c)) for c in chercher_cellules(cartes)]
     entrees_carte = [hashlib.sha256(chemin.read_bytes()).hexdigest()]
-    for relatif in (FICHIER_ELEMENTS, FICHIER_BATHYMETRIE):
+    for relatif in (FICHIER_ELEMENTS, FICHIER_BATHYMETRIE, FICHIER_OUVRAGES_SCENE):
         if (paquet / relatif).is_file():
             entrees_carte.append(sha256_fichier(paquet / relatif))
     entrees_carte.append(json.dumps(brut.get("carte", {}), sort_keys=True, ensure_ascii=False))

@@ -127,6 +127,7 @@ var capture := ""                      # chemin du PNG ; "" : aucune capture
 var capture_apres := 8.0               # s d'horloge
 var capture_heure := NAN               # s de simulation ; NAN : capture à capture_apres
 var mesure_ips := false
+var sans_navire := false               # 0.26.0 : navire joué masqué, pour regarder le décor et le trafic sans ses montants
 var sans_pupitre := false
 var onglet := ""                       # J7 : onglet du conning au départ ("" : le dernier gardé)
 var feux_essai := false                # J7
@@ -207,6 +208,8 @@ func lire(arguments: PackedStringArray) -> void:
 				mini_carte = true
 			"--mesure-ips":
 				mesure_ips = true
+			"--sans-navire":
+				sans_navire = true
 			"--sans-pupitre":
 				sans_pupitre = true
 			"--feux-essai":

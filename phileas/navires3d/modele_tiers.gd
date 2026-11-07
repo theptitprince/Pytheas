@@ -30,9 +30,9 @@ const Atelier := preload("res://navires3d/atelier.gd")
 const Gabarits := preload("res://navires3d/gabarits.gd")
 const SHADER_OPAQUE := preload("res://navires3d/modele_tiers.gdshader")
 const SHADER_DOUBLE := preload("res://navires3d/modele_tiers_double.gdshader")
-const SHADER_TRANSPARENT := preload("res://navires3d/modele_tiers_transparent.gdshader")
 
 const DOSSIER := "modeles_tiers"
+const DOSSIER_NAVIRES := "navires"
 const FICHIER_GLB := "modele_importe.glb"
 const FICHIER_MANIFESTE := "manifeste.json"
 const FICHIER_PAQUET := "modele.pck"
@@ -48,6 +48,11 @@ static var dossiers_forces := PackedStringArray()
 ## Modèles chargés (chemin du .glb → {modele (Node3D, gabarit à dupliquer), manifeste, date}).
 static var _cache := {}
 static var _paquets := {}
+## 0.26.0 (ETDEL, 180) : matériaux des fenêtres des modèles reçus, éclairés la nuit (nom du matériau ; ESTIME, couleur et éclat).
+static var _fenetres: Array[ShaderMaterial] = []
+static var _nuit_fenetres := 0.0        # dernière nuit reçue : un modèle chargé la nuit naît éclairé (regler_nuit n'est rappelé que si elle change)
+const MOTS_FENETRE: Array[String] = ["window", "glass", "vitr", "fenetre", "sabord", "hublot"]
+const LUEUR_FENETRE := Vector3(1.0, 0.82, 0.55)
 
 
 ## Navire de la vue : modèle tiers s'il est installé et permis, sinon notre modèle généré.
@@ -78,8 +83,13 @@ static func dossiers() -> PackedStringArray:
 	if OS.has_feature("template"):
 		for d: String in [exe, exe.path_join(".."), exe.path_join("../..")]:
 			liste.append(d.path_join(DOSSIER).simplify_path())
+		# 0.26.0 : le modèle est dans le dossier du navire.
+		for d: String in [exe, exe.path_join(".."), exe.path_join("../Pytheas"), exe.path_join("../..")]:
+			liste.append(d.path_join(DOSSIER_NAVIRES).simplify_path())
 	else:
-		liste.append(ProjectSettings.globalize_path("res://").path_join("..").path_join(DOSSIER).simplify_path())
+		var depot := ProjectSettings.globalize_path("res://").path_join("..")
+		liste.append(depot.path_join(DOSSIER).simplify_path())
+		liste.append(depot.path_join(DOSSIER_NAVIRES).simplify_path())
 	return liste
 
 
@@ -150,22 +160,30 @@ static func construire(description: Protocole.DescriptionNavire, trouve: Diction
 				% [description.modele, float(dim.get("L_OA", 0.0)), p.L_OA, float(dim.get("B", 0.0))]
 				+ " → %.1f m) : modèle remis à l'échelle ; relancer l'import" % description.B)
 	var lod := _regler_lod(noeud, manifeste.get("lod", []))
-	_poser_feux(modele, manifeste, interieur, kL, niveau_rendu)
+	_poser_feux(modele, manifeste, interieur, kL, kB, niveau_rendu)
 	var marques: Variant = manifeste.get("points", {}).get("marques")
 	if typeof(marques) == TYPE_DICTIONARY:
 		var e := minf(p.L_OA / 20.0, 1.0)
 		modele.drisse_marques = {"x": float(marques["x"]) * kL, "y": float(marques["y"]) * kB,
 				"haut": float(marques["haut"]) * kL, "z_vergue": float(marques["z_vergue"]) * kL,
-				"diametre": 0.6 * e, "ecart": 1.5 * e, "x_mat": float(marques["x"]) * kL,
-				"y_mat": (float(marques["y"]) - 1.0) * kB}
+				"diametre": Navire3D.diametre_marque(p.L_OA), "ecart": 1.5 * e, "x_mat": float(marques["x"]) * kL,
+				"y_mat": float(marques.get("y_mat", float(marques["y"]) - 1.0)) * kB}
 	modele.tiers = {"dossier": trouve["dossier"], "fichier": trouve["glb"], "manifeste": manifeste, "lod": lod,
 			"echelle": echelle, "passerelle_remplacee": remplacee}
 	modele.triangles += int(lod[0]["triangles"]) if not lod.is_empty() else 0
 	return modele
 
 
+## Fenêtres des modèles reçus selon la nuit (0 à 1).
+static func regler_nuit(nuit: float) -> void:
+	_nuit_fenetres = nuit
+	for m in _fenetres:
+		m.set_shader_parameter("lueur_fenetre", LUEUR_FENETRE * 0.6 * nuit)
+
+
 ## Vide le cache (essais, ou modèles réimportés pendant que la vue tourne).
 static func oublier() -> void:
+	_fenetres.clear()
 	for cle: String in _cache:
 		var m: Node = _cache[cle]["modele"]
 		if is_instance_valid(m):
@@ -226,9 +244,12 @@ static func _materiau(source: BaseMaterial3D) -> ShaderMaterial:
 	if source == null:
 		return m
 	m.resource_name = source.resource_name
-	if source.transparency in [BaseMaterial3D.TRANSPARENCY_ALPHA, BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS]:
-		m.shader = SHADER_TRANSPARENT
-	elif source.cull_mode == BaseMaterial3D.CULL_DISABLED:
+	var nom := source.resource_name.to_lower()
+	if MOTS_FENETRE.any(func(mot: String) -> bool: return nom.contains(mot)):
+		m.set_shader_parameter("lueur_fenetre", LUEUR_FENETRE * 0.6 * _nuit_fenetres)
+		_fenetres.append(m)
+	# 0.26.0 (ETDEL, 05/11/2026) : sabords et fenêtres opaques sur tous les navires ; seule la passerelle de Phileas, sur le navire conduit, reste ouverte.
+	if source.cull_mode == BaseMaterial3D.CULL_DISABLED:
 		m.shader = SHADER_DOUBLE
 	m.set_shader_parameter("couleur", source.albedo_color)
 	if source.albedo_texture != null:
@@ -272,7 +293,7 @@ static func _instances(noeud: Node) -> Array[MeshInstance3D]:
 ## Feux aux points repérés : position publiée (description) remontée de ce que la chaîne a trouvé (feu pris dans une
 ## superstructure du modèle) ; lanternes, et poteau jusqu'à la surface au-dessous pour un feu qui ne tient à rien du
 ## modèle ; feux de côté du navire joué omis (vus de l'aileron, comme navire_3d.gd).
-static func _poser_feux(modele: ModeleNavire3D, manifeste: Dictionary, interieur: bool, kL: float,
+static func _poser_feux(modele: ModeleNavire3D, manifeste: Dictionary, interieur: bool, kL: float, kB: float,
 		niveau_rendu: int) -> void:
 	var points := {}
 	for f: Dictionary in manifeste.get("points", {}).get("feux", []):
@@ -281,6 +302,8 @@ static func _poser_feux(modele: ModeleNavire3D, manifeste: Dictionary, interieur
 	var plancher := float(boite.get("plancher", NAN)) * kL if typeof(boite) == TYPE_DICTIONARY else NAN
 	var a := Atelier.new()
 	a.finesse = [0.5, 1.0, 1.5][clampi(niveau_rendu, 0, 2)]
+	# 0.26.0 (ETDEL, 06/11/2026 : mâts de signaux démesurés) : lanternes à la taille du navire, ESTIME : pleine taille à partir de 50 m, 40 % à 20 m.
+	var taille := clampf(float(manifeste.get("navire", {}).get("L_OA", 50.0)) * kL / 50.0, 0.3, 1.0)
 	for i in modele.feux.size():
 		var feu: Protocole.FeuNavire = modele.feux[i]["feu"]
 		var q := Vector3(feu.x, feu.y, feu.z)
@@ -289,6 +312,10 @@ static func _poser_feux(modele: ModeleNavire3D, manifeste: Dictionary, interieur
 		var tient := false
 		if not point.is_empty():
 			q.z += (float(point.get("z", feu.z)) - float(point.get("z_publie", feu.z))) * kL
+			# 0.26.0 : feu porté par un mât du modèle reçu (recette `mats`) : abscisse et bord du point repéré, pas ceux de notre gabarit.
+			if point.has("x_modele"):
+				q.x = float(point["x_modele"]) * kL
+				q.y = float(point["y_modele"]) * kB
 			if point.get("sous") != null:
 				sous = float(point["sous"]) * kL
 			tient = bool(point.get("tient", false))
@@ -301,8 +328,8 @@ static func _poser_feux(modele: ModeleNavire3D, manifeste: Dictionary, interieur
 			tient = false
 		if not tient and not is_nan(sous) and q.z - sous > 0.6:
 			a.regler(Gabarits.BLANC, "peinture", Atelier.DETAIL_MOYEN)
-			a.cylindre(Vector3(q.x, q.y, sous), Vector3(q.x, q.y, q.z - 0.3), 0.09, 0.07, 6)
-		Navire3D.lanterne(a, feu, q)
+			a.cylindre(Vector3(q.x, q.y, sous), Vector3(q.x, q.y, q.z - 0.3 * taille), 0.09 * taille, 0.07 * taille, 6)
+		Navire3D.lanterne(a, feu, q, taille)
 	var lanternes := Node3D.new()
 	lanternes.name = "Lanternes"
 	modele.add_child(lanternes)

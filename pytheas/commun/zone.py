@@ -46,7 +46,8 @@ import numpy as np
 
 from pytheas.commun.bathymetrie import Bathymetrie, BathymetrieGrille, Chenal, Plateau
 from pytheas.commun.bibliotheque import (
-    PROFONDEUR_BATHYMETRIE, PROFONDEUR_GRILLE, PROFONDEUR_INFINIE, ErreurBibliotheque, chemin_zone, dossier_paquet,
+    FICHIER_OUVRAGES_SCENE, PROFONDEUR_BATHYMETRIE, PROFONDEUR_GRILLE, PROFONDEUR_INFINIE, ErreurBibliotheque, chemin_zone,
+    dossier_paquet,
     empreinte_dossier,
     lire_zone,
 )
@@ -422,7 +423,7 @@ def _signature(chemin: Path) -> tuple:
     paquet = dossier_paquet(chemin)
     if paquet.is_dir():
         fichiers += [paquet / "empreinte.toml", paquet / "physique" / "elements.json",
-                     paquet / "physique" / "bathymetrie.npz"]
+                     paquet / "physique" / "bathymetrie.npz", paquet / FICHIER_OUVRAGES_SCENE]
     signature = []
     for fichier in fichiers:
         try:

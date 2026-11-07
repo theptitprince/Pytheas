@@ -630,14 +630,17 @@ deviation_E = 0.1
 # J12a : yeux de l'officier sur la passerelle, vue 3D. ESTIME (tout le contenu de cette section et de [silhouette]) :
 # aucun plan d'ensemble ouvert. Hypothèses : timonerie à l'avant des superstructures, elles-mêmes sur la moitié avant
 # du navire (disposition courante des rouliers à passagers ; position exacte sur la classe E-Flexer à vérifier par
-# ETDEL) ; sommet de la timonerie H_BR = 31,32 m (section [vent]).
-# - yeux à H_BR − 2,8 m (un niveau) + 1,80 m (hauteur d'œil d'un officier debout, référence OMI MSC/Circ.982 ;
-#   ESTIME pour la personne réelle) : 30,3 m ;
-# - x : façade à +80 m du milieu de Lpp, yeux 4 m en arrière : +76 m ;
+# ETDEL).
+# - 0.26.0 (ETDEL, 98) : yeux vers 25,5 m, d'après une photographie de profil de la classe (Stena Edda) à la même longueur :
+#   hublots à 15,5 et 18,6 m, vitres de la timonerie à ≈ 24 m. Ni H_BR ni le fardage de [vent] ne changent (physique, règle 1).
+# - x : façade à +77 m du milieu de Lpp, 30 m de l'étrave (reculée, ETDEL ; la photographie donnerait 23 m, recul à fixer) ;
+#   yeux 1,2 m en arrière : +76 m ;
 # - ailerons jusqu'au bordé hors tout : y = 28,43/2 = 14,2 m (NIF : 28,43 m hors tout).
 x = 76.0                       # m
 y_aileron = 14.2               # m
-hauteur_oeil = 30.3            # m au-dessus de la flottaison
+hauteur_oeil = 25.5            # m au-dessus de la flottaison
+# 0.26.0 (ETDEL, 65 et 119) : feux de côté sortis, sur le toit des ailerons fermés : toit 26,5 m + 0,35 m (socle de la lanterne), ESTIME.
+z_feu_cote = 26.85             # m au-dessus de la flottaison
 # J7 (0.14.0) : plages de manœuvre avant et arrière (vue extérieure, onglet Vue du conning). ESTIME : aucun plan
 # d'ensemble ouvert ; disposition courante des rouliers à passagers : postes d'amarrage à l'avant et à l'arrière, au
 # niveau du pont garage supérieur fermé (franc-bord de [silhouette], 14,0 m), yeux à 1,80 m du pont (référence OMI
@@ -666,7 +669,7 @@ L_OA = 214.5                   # m, S (NIF)
 franc_bord = 14.0              # m
 chateau_arriere = -10.0        # m : superstructures de 90 m, de −10 à +80 m
 chateau_avant = 80.0           # m
-chateau_hauteur = 17.3         # m au-dessus de la coque (H_BR − franc-bord)
+chateau_hauteur = 12.5         # m au-dessus de la coque : toit de la timonerie à 26,5 m (yeux à 25,5 m)
 
 [apparence]
 # Livrée du modèle 3D (phileas/navires3d, docs/recherches/j8_navires_3d.md § 4), sans effet sur la physique.
@@ -676,7 +679,7 @@ chateau_hauteur = 17.3         # m au-dessus de la coque (H_BR − franc-bord)
 # et un filet rouge, antisalissure rouge ; grandes formes ondulées bleues au milieu et vers l'arrière (à peu près la
 # place et la masse du texte réel), longues vagues vertes à l'avant et à l'arrière jusqu'à la courbe arrière (dessin
 # propre, vagues_livree.gdshaderinc, sans copier le tracé réel) ; toit bleu (aire d'hélitreuillage verte) ; cheminée
-# rouge et bleue ; salissures légères (règle 10 du cahier : rien qui reproduise une marque). Couleurs en « #rrggbb » ;
+# rouge et bleue ; sans salissure (règle 10 du cahier : rien qui reproduise une marque). Couleurs en « #rrggbb » ;
 # hauteurs en m au-dessus de la flottaison, abscisses en m depuis le milieu de Lpp (avant positif). Clés :
 # phileas/navires3d/livree.gd.
 gabarit = "ferry_eflexer"
@@ -716,7 +719,7 @@ couleur_vague_3 = "#8cc63f"
 couleur_vague_c_1 = "#1f3c8c"
 couleur_vague_c_2 = "#16264a"
 couleur_vague_c_3 = "#2a55a8"
-salissure = 0.5
+salissure = 0.0                # 0.26.0 (ETDEL, 102) : aucune salissure peinte
 
 # Livrées nommées (0.18.0, « feuilles de style ») : navires non joués du même modèle habillés autrement (choix de
 # l'instructeur ou tirage du serveur). Chaque table ne porte que les clés qui diffèrent de [apparence] ; aucune ne
@@ -727,7 +730,7 @@ salissure = 0.5
 
 [apparence.livrees.marine_integrale]
 # Coque bleu marine jusqu'au haut des ponts garages, filet blanc, haut et superstructures blancs, bandeau bleu marine
-# au niveau de la timonerie (yeux à 30,3 m : bandeau de 28,6 à 31,6 m), toits gris, cheminée bleu marine à bande
+# au niveau de la timonerie (yeux à 25,5 m : bandeau de 23,8 à 26,8 m), toits gris, cheminée bleu marine à bande
 # blanche (rappel général des rouliers de la mer du Nord à coque sombre).
 vagues = 0
 couleur_coque = "#14284b"
@@ -738,8 +741,8 @@ bande_epaisseur = 0.0
 couleur_liseret = "#f2f1ec"
 liseret = 0.25
 couleur_bandeau = "#14284b"
-bandeau_bas = 28.6
-bandeau_haut = 31.6
+bandeau_bas = 23.8
+bandeau_haut = 26.8
 couleur_toit = "#5b6770"
 couleur_cheminee = "#14284b"
 couleur_cheminee_bande = "#f2f1ec"
@@ -789,8 +792,8 @@ bande_epaisseur = 0.5
 couleur_liseret = "#e06a1f"
 liseret = 0.3
 couleur_bandeau = "#33383d"
-bandeau_bas = 28.6
-bandeau_haut = 31.6
+bandeau_bas = 23.8
+bandeau_haut = 26.8
 couleur_toit = "#6d757b"
 couleur_cheminee = "#33383d"
 couleur_cheminee_bande = "#e06a1f"

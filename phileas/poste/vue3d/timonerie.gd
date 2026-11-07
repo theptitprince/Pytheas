@@ -11,7 +11,7 @@
 # Contenu (ESTIME, choix d'affichage ; références : OMI MSC/Circ.982 pour la disposition générale d'une passerelle) :
 # pupitre de façade contre l'allège, plan de travail incliné qui part de l'appui de l'allège (aucune pièce ne dépasse
 # l'appui : les montants des vitres restent vus posés dessus, remarque d'ETDEL), écrans sombres encastrés dans le plan
-# (les instruments restent en incrustation 2D), console centrale de conduite, deux fauteuils de pilotage, table à
+# (les instruments restent en incrustation 2D), un seul pupitre par timonerie (ETDEL, 07/11/2026), deux fauteuils de pilotage, table à
 # cartes à l'arrière, portes vers les ailerons quand la timonerie a des cloisons latérales (ailerons fermés de
 # l'E-Flexer : ouverte sur eux), répétiteurs suspendus au plafond devant les vitres (cap, angle de barre, vitesse de
 # giration, vent), plafonniers.
@@ -22,6 +22,7 @@ extends RefCounted
 
 const Geometrie := preload("res://poste/vue3d/geometrie.gd")
 const Rendu := preload("res://socle/rendu.gd")
+const ModeleTiers := preload("res://navires3d/modele_tiers.gd")
 const SHADER_DECOR := preload("res://poste/vue3d/decor.gdshader")
 
 const PUPITRE := Color(0.11, 0.12, 0.13)
@@ -36,12 +37,28 @@ const EPAISSEUR_MURS := 0.12
 ## Plan de travail du pupitre de façade : profondeur (m) et pente vers l'officier (ESTIME, pupitres usuels).
 const PROFONDEUR_PUPITRE := 0.8
 const PENTE_PUPITRE := 0.3490658503988659       # 20°
+## 0.26.0 (ETDEL, 179) : grande console des grands navires, pupitres, et notre petit pupitre en dessous (pêche).
+const CONSOLE_GRANDS := "ships_driving_systems_2"
+const CONSOLE_PUPITRES := "integrated_navigation_system"
+const LARGEUR_GRANDS := 20.0                    # m entre cloisons : ESTIME, sépare l'E-Flexer et le VLCC du ferry de 100 m
+const LARGEUR_PUPITRES := 8.2                   # m entre cloisons : les pupitres (7,68 m) à 94 % de la largeur
+## ETDEL, 07/11/2026 : la timonerie d'un petit navire reste à sa taille, c'est le pupitre qu'on coupe (importer_modele, CONSOLES).
+const CONSOLE_COURTE := "integrated_navigation_system_court"
+const LARGEUR_COURTE := 3.6                     # m entre cloisons : le pupitre coupé (3,4 m) à 94 % de la largeur
+## ESTIME : à son échelle, la grande console (1,65 m de haut) cache l'étrave de la passerelle (façade à 1,1 m des yeux). Réduite, elle garde le
+## dessus des écrans sous 1,30 m, comme une console d'officier assis.
+const ECHELLE_GRANDE_CONSOLE := 0.79
+## Essais : sans les consoles reçues, même si elles sont installées sur ce poste.
+static var sans_consoles := false
 
 var racine: Node3D
 ## m (repère navire) : allège retenue (cote publiée du modèle), pour les essais de cohérence.
 var allege := 0.0
 var _ecrans: Array[ShaderMaterial] = []
 var _plafonniers: Array[ShaderMaterial] = []
+## Matériaux des consoles reçues : avec texture (écrans, panneaux), et unis.
+var _ecrans_recus: Array[ShaderMaterial] = []
+var _unis_recus: Array[ShaderMaterial] = []
 var _lumiere: OmniLight3D
 
 
@@ -60,12 +77,28 @@ func _init(cotes: Dictionary) -> void:
 	var demi := float(cotes["demi_largeur"]) - e
 	var largeur := 2.0 * demi
 	var largeur_pupitre := minf(largeur * 0.78, 14.0)
+	# 0.26.0 : console reçue sur les grands navires (écrans en images fixes, jamais nos instruments), si elle est installée sur ce poste ; un seul pupitre, en façade (ETDEL, 07/11/2026).
+	var console: Node3D = null
+	var sieges_recus := false
+	if largeur >= LARGEUR_GRANDS:
+		console = _console(CONSOLE_GRANDS)
+		sieges_recus = console != null
+	if console == null and largeur >= LARGEUR_PUPITRES:
+		console = _console(CONSOLE_PUPITRES)
+	if console == null and largeur >= LARGEUR_COURTE:
+		console = _console(CONSOLE_COURTE)
+	if sieges_recus:
+		console.scale = Vector3.ONE * ECHELLE_GRANDE_CONSOLE
+	if console != null:
+		_poser_console(console, plancher, avant)
+	var pupitre_genere := console == null
 	# Pupitre de façade contre l'allège : plan de travail qui part de l'appui de l'allège et descend de 20° vers
 	# l'officier ; écrans encastrés dans le plan (sous la ligne de l'appui).
 	var chute := PROFONDEUR_PUPITRE * tan(PENTE_PUPITRE)
-	_piece(_pupitre(largeur_pupitre, PROFONDEUR_PUPITRE, allege - plancher, allege - plancher - chute), _mat(PUPITRE),
-			Vector3(0.0, plancher, avant))
-	var nombre := clampi(int(largeur_pupitre / 1.6), 2, 8)
+	if pupitre_genere:
+		_piece(_pupitre(largeur_pupitre, PROFONDEUR_PUPITRE, allege - plancher, allege - plancher - chute), _mat(PUPITRE),
+				Vector3(0.0, plancher, avant))
+	var nombre := clampi(int(largeur_pupitre / 1.6), 2, 8) if pupitre_genere else 0
 	var milieu_pente := Vector3(0.0, allege - 0.5 * chute, avant + 0.5 * PROFONDEUR_PUPITRE)
 	var normale_pente := Vector3(0.0, cos(PENTE_PUPITRE), sin(PENTE_PUPITRE))
 	for k in nombre:
@@ -78,13 +111,8 @@ func _init(cotes: Dictionary) -> void:
 		var ecran := _piece(Geometrie.boite(0.72, 0.42, 0.01), _ecran(),
 				milieu_pente + Vector3(x, 0.0, 0.0) + normale_pente * 0.025)
 		ecran.rotation.x = PENTE_PUPITRE
-	# Console centrale de conduite, derrière l'officier (barre et transmetteurs : pupitre vu du haut en incrustation).
-	_piece(Geometrie.boite(1.4, 0.7, 1.0), _mat(PUPITRE), Vector3(0.0, plancher + 0.5, avant + 2.0))
-	_piece(Geometrie.boite(1.4, 0.7, 0.04), _mat(PLAN, 0.5), Vector3(0.0, plancher + 1.02, avant + 2.0))
-	var petit := _piece(Geometrie.boite(0.5, 0.03, 0.35), _ecran(), Vector3(0.0, plancher + 1.06, avant + 1.9))
-	petit.rotation.x = deg_to_rad(-30.0)
-	# Fauteuils de pilotage de part et d'autre.
-	for cote: float in [-1.0, 1.0]:
+	# Fauteuils de pilotage de part et d'autre (ceux du modèle, avec la grande console).
+	for cote: float in ([] if sieges_recus else [-1.0, 1.0]):
 		var x := cote * 1.6
 		_piece(Geometrie.cylindre(0.08, 0.08, plancher, plancher + 0.7, 8), _mat(Color(0.4, 0.4, 0.42)),
 				Vector3(x, 0.0, avant + 1.5))
@@ -127,6 +155,32 @@ func _init(cotes: Dictionary) -> void:
 		_lumiere.light_energy = 0.0
 		_lumiere.position = Vector3(0.0, plafond - 0.3, avant + 2.0)
 		racine.add_child(_lumiere)
+
+
+## Console reçue : modeles_tiers/passerelles/<nom>/console.glb ; null si elle n'est pas installée ou illisible.
+static func _console(nom: String) -> Node3D:
+	if sans_consoles or not Rendu.modeles_tiers_permis():
+		return null
+	for d: String in ModeleTiers.dossiers():
+		var chemin := d.path_join("passerelles").path_join(nom).path_join("console.glb")
+		if FileAccess.file_exists(chemin):
+			var gabarit := ModeleTiers._charger(chemin)
+			return gabarit.duplicate() as Node3D if gabarit != null else null
+	return null
+
+
+## Console posée contre la façade (z_mur), centrée, à son échelle (mètres du fichier), écrans vers l'arrière.
+func _poser_console(console: Node3D, plancher: float, z_mur: float) -> void:
+	console.position = Vector3(0.0, plancher, z_mur)
+	racine.add_child(console)
+	for instance in ModeleTiers._instances(console):
+		for i in instance.mesh.get_surface_count() if instance.mesh != null else 0:
+			var m := instance.mesh.surface_get_material(i) as ShaderMaterial
+			if m != null:
+				if m.get_shader_parameter("texture_couleur") != null:
+					_ecrans_recus.append(m)
+				else:
+					_unis_recus.append(m)
 
 
 ## Caisson du pupitre de façade : largeur selon X (centré), de la face du mur (Z = 0) vers l'officier (Z = profondeur),
@@ -191,6 +245,11 @@ func regler_nuit(nuit: float) -> void:
 	for m in _ecrans:
 		m.set_shader_parameter("couleur", ECRAN.lerp(Color(0.12, 0.02, 0.015), nuit))
 		m.set_shader_parameter("emission", 0.35 * nuit)
+	# Écrans en images fixes, baissés la nuit ; le reste de la console à peine visible (ESTIME, choix d'affichage).
+	for m in _ecrans_recus:
+		m.set_shader_parameter("lueur", 0.2 * nuit)
+	for m in _unis_recus:
+		m.set_shader_parameter("lueur", 0.015 * nuit)
 	if _lumiere != null:
 		_lumiere.light_energy = 0.05 * nuit
 		_lumiere.visible = nuit > 0.02
