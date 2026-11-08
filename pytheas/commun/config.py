@@ -10,7 +10,7 @@ frappe), comme une valeur du mauvais type ou un fichier qui n'est pas en UTF-8 :
                                 (défaut, toutes les interfaces : cabines des autres PC), "127.0.0.1" (ce PC seulement)
                port_tcp         0 ou absent : PORT_TCP_DEFAUT du protocole (47300) ; sinon 1 à 65535
                port_udp         0 ou absent : PORT_UDP_DEFAUT du protocole (47301) ; sinon 1 à 65535
-    [chemins]  paquets_zones    dossier des paquets de zone (défaut "zones")
+    [chemins]  paquets_zones    dossier des paquets de zone (défaut "monde")
                enregistrements  dossier des enregistrements (défaut "enregistrements")
                godot            "" (défaut) : variable GODOT_PYTHEAS, puis « godot » du PATH (résolu par le lanceur)
 
@@ -31,7 +31,7 @@ from pytheas.commun.protocole import PORT_TCP_DEFAUT, PORT_UDP_DEFAUT
 FICHIER_CONFIG_LOCALE = "config_locale.toml"
 ADRESSE_DEFAUT = "127.0.0.1"
 ECOUTE_DEFAUT = "0.0.0.0"        # 0.15.1 : le serveur du lanceur écoute sur toutes les interfaces
-PAQUETS_ZONES_DEFAUT = "zones"
+PAQUETS_ZONES_DEFAUT = "monde"
 ENREGISTREMENTS_DEFAUT = "enregistrements"
 PORT_MAX = 65535
 

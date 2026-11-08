@@ -1,11 +1,10 @@
 @echo off
 rem ETDEL (c) 2026 - installation des dependances de Pytheas : environnement Python .venv, paquets, Godot
 rem
-rem Usage : installation\installer_dependances.bat [outils] [modeles] [sans_pause] [a_blanc]
+rem Usage : installation\installer_dependances.bat [modeles] [sans_pause] [a_blanc]
 rem   sans argument  cree .venv a la racine du depot s'il manque, installe le paquet pytheas en mode
-rem                  editable avec les extras serveur, banc, dev et construction, puis Godot
+rem                  editable avec les extras serveur, banc et construction, puis Godot
 rem                  (installer_godot.ps1 : editeur, commande godot, variable GODOT_PYTHEAS)
-rem   outils         ajoute l'extra outils : atelier de zones, rasterio, pyogrio, shapely, laspy...
 rem   modeles        installe aussi les modeles d'export de Godot, environ 1 Go : necessaires pour
 rem                  construire Phileas.exe avec installation\construire.bat
 rem   sans_pause     n'attend pas une touche a la fin : appel depuis un autre script
@@ -23,7 +22,6 @@ setlocal
 rem Dossier de ce script, lu avant tout shift : shift decale aussi %0.
 set "ICI=%~dp0"
 set "CODE=0"
-set "OUTILS="
 set "OPTION_GODOT="
 set "PAUSE_FIN=oui"
 set "A_BLANC="
@@ -34,9 +32,7 @@ set "INCONNU="
 rem Tous les arguments sont lus avant de refuser un inconnu : sans_pause vaut ou qu'il soit.
 :arguments
 if "%~1"=="" goto arguments_lus
-if /i "%~1"=="outils" (
-    set "OUTILS=oui"
-) else if /i "%~1"=="modeles" (
+if /i "%~1"=="modeles" (
     set "OPTION_GODOT=modeles"
 ) else if /i "%~1"=="sans_pause" (
     set "PAUSE_FIN=non"
@@ -52,13 +48,12 @@ rem Messages qui citent un argument ou un chemin : hors de tout bloc entre paren
 rem %VARIABLE% a la lecture du bloc et une parenthese du texte (dossier "Mes projets (2026)") le fermerait.
 if not defined INCONNU goto arguments_valides
 echo ERREUR : argument inconnu : %INCONNU%
-echo Arguments possibles : outils, modeles, sans_pause, a_blanc.
+echo Arguments possibles : modeles, sans_pause, a_blanc.
 set "CODE=2"
 goto fin
 :arguments_valides
 
-set "EXTRAS=serveur,banc,dev,construction"
-if defined OUTILS set "EXTRAS=%EXTRAS%,outils"
+set "EXTRAS=serveur,banc,construction"
 rem A blanc, chaque commande qui cree ou installe quelque chose est affichee au lieu d'etre executee.
 if defined A_BLANC set "FAIRE=call :afficher_a_blanc"
 

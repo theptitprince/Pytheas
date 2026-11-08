@@ -599,8 +599,8 @@ def _bathymetrie_grille(chemin: Path, paquet: dict, emprise: dict) -> Bathymetri
             secteurs = np.array(tableaux["secteurs"]) if "secteurs" in tableaux.files else None
             ecarts = tuple(float(x) for x in tableaux["ecarts_zh"]) if "ecarts_zh" in tableaux.files else ()
     except FileNotFoundError:
-        raise ErreurBibliotheque(f"grille de cotes absente ({fichier}) : le paquet de la zone est à reconstruire "
-                                 f"(python -m pytheas.outils.construire_zone)") from None
+        raise ErreurBibliotheque(f"grille de cotes absente ({fichier}) : le paquet de la zone est à relivrer "
+                                 f"(projet Monde)") from None
     except (OSError, KeyError, ValueError, EOFError, zipfile.BadZipFile) as panne:   # 0.24.0 : fichier tronqué
         raise ErreurBibliotheque(f"{fichier} : grille de cotes illisible ({panne})") from panne
     return BathymetrieGrille(cotes, n0, e0, pas, float(emprise["n_min"]), float(emprise["n_max"]),

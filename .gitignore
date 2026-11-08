@@ -1,7 +1,7 @@
 # ETDEL © 2026 — fichiers jamais versionnés
 
 # --- Données tierces et produits de l'atelier de zones (§ 7.1) : jamais publiés ---
-zones/*/paquet/
+monde/*/paquet/
 bibliotheque/zones/*/paquet/
 donnees/
 enregistrements/
@@ -18,8 +18,6 @@ config_locale.toml
 tests/
 test_*.py
 *_test.py
-phileas/tests/
-phileas/addons/gut/
 .gutconfig.json
 
 # --- Python ---
@@ -33,8 +31,6 @@ dist/
 *.spec
 
 # --- Godot ---
-phileas/.godot/
-phileas/export_presets.cfg
 *.exe
 *.pck
 

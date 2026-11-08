@@ -19,18 +19,12 @@ OpenCPN n'est pas un ECDIS homologué. La zone d'essai est fictive : **ne pas ut
 2. Au premier lancement, OpenCPN ouvre son assistant de configuration initiale : choisir **Profondeur : Mètres**
    (le défaut est en pieds), vitesses en nœuds, positions en degrés et minutes décimales, caps vrais.
 
-## 2. Produire la carte S-57 de la zone
+## 2. La carte S-57 de la zone
 
-Sur un PC qui a les sources de Pytheas (en général le PC du serveur) :
-
-```
-python -m pytheas.outils.carte_s57 --zone essai
-```
-
-La cellule est écrite dans `zones\essai\paquet\ecdis\ENC_ROOT\XX5ESSAI.000` (paquet local de la zone,
-jamais publié). Si OpenCPN tourne sur un autre PC, y copier le dossier `ENC_ROOT` entier (par exemple dans
-`D:\Pytheas\cartes\ENC_ROOT`). Après une modification de la zone, relancer la commande puis, dans OpenCPN, mettre à
-jour la base des cartes (voir § 3).
+Les cellules sont livrées avec la zone, dans son paquet : `monde\essai\paquet\ecdis\ENC_ROOT\XX5ESSAI.000` (jamais
+publié). Si OpenCPN tourne sur un autre PC, y copier le dossier `ENC_ROOT` entier (par exemple dans
+`D:\Pytheas\cartes\ENC_ROOT`). Après une nouvelle livraison de la zone, mettre à jour la base des cartes dans OpenCPN
+(voir § 3).
 
 Caractéristiques de la cellule : norme OHI S-57 édition 3.1, usage « Port », échelle de compilation 1:12 000, WGS 84,
 sondes et hauteurs en mètres au zéro hydrographique. OpenCPN l'affiche sans signaler de zoom excessif jusqu'au 1:4 900
@@ -87,14 +81,14 @@ python -m pytheas.outils.opencpn --zone essai --cabine 1
 python -m pytheas.outils.opencpn --zone essai --cabine 2 --multidiffusion
 ```
 
-écrit `zones\essai\paquet\ecdis\opencpn_cabine<n>.ini`, un fragment au format de la configuration
+écrit `monde\essai\paquet\ecdis\opencpn_cabine<n>.ini`, un fragment au format de la configuration
 d'OpenCPN 5.14 (sections `[Settings/NMEADataSource]` et `[ChartDirectories]`), par exemple :
 
 ```
 [Settings/NMEADataSource]
 DataConnections=1;1;0.0.0.0;10110;0;;4800;1;1;0;;0;;0;0;0;0;1;Pytheas cabine 1;0;;0;0;
 [ChartDirectories]
-ChartDir1=D:\\Pytheas\\zones\\essai\\paquet\\ecdis\\ENC_ROOT
+ChartDir1=D:\\Pytheas\\monde\\essai\\paquet\\ecdis\\ENC_ROOT
 ```
 
 L'outil n'écrit jamais dans une configuration d'OpenCPN. Pour l'utiliser, **OpenCPN fermé**, recopier les deux

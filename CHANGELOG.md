@@ -17,7 +17,25 @@ dans `phileas/project.godot`, dans les deux README et ici.
 
 ---
 
-## En cours (07/11/2026) — vers 0.25.0 et 0.26.0, jalons non clos
+## En cours (08/11/2026) — 0.25.0 Réorganisation et 0.26.0 Navires, jalons non clos
+
+### 0.25.0 — Réorganisation
+
+Décision d'ETDEL : le monde du simulateur (cartes S-57, terre en 3D, décor) repart de zéro dans un projet à part, selon une
+procédure de référence ; Pytheas ne garde que ce qui est validé et exploitable.
+
+- **Projets séparés** : Phileas (poste de conduite, Godot) sort de ce dépôt avec son historique et devient un dépôt à part, à côté de
+  Pytheas ; le lanceur, `installation\construire.ps1` et les messages ouvrent `..\Phileas`. Phileas cherche les modèles des navires et
+  les consoles dans le dossier `Pytheas` voisin.
+- **`monde\` au lieu de `zones\`** (dépôt et livrable) : une zone validée par dossier. Seule la zone d'essai synthétique reste
+  (`monde\essai`) ; les zones Pas-de-Calais, baie de Seine et Calais sont retirées.
+- **Outils de création des zones retirés** (26 modules de `pytheas/outils` : construction des zones, chaîne S-57, SHOM, IGN, OSM,
+  LiDAR, fonds, décor 3D, scènes MSFS, amers, préparation de la marée) ; ils seront réécrits dans le projet du monde. Restent :
+  lecture et rendu des cellules S-57 pour le poste instructeur, configuration d'OpenCPN, tuiles de carte, outils des navires, rejeu,
+  zone d'essai. Extras `outils` et `dev` retirés de `pyproject.toml`.
+- **Tests retirés** (Python et GDScript) : ils seront refaits ; d'ici là, le banc d'essais garde la physique (KVLCC2 : résultats
+  inchangés).
+- Notices `NOTICE_ZONES_NAVIRES.md` et `NOTICE_OPENCPN.md` mises à jour.
 
 ### Prise de commande organe par organe (chantier `commande`)
 
@@ -49,7 +67,7 @@ Déposé à la demande d'ETDEL, sans changer de numéro de version : ni l'une ni
   dessinées des deux, rambardes et grillages ajourés. `python -m pytheas.outils.importer_modele --fiches`.
 - **Fiches de manœuvre génériques** : `python -m pytheas.banc_essais --fiches` écrit une fiche pour tout navire de la bibliothèque qui se conduit (16 aujourd'hui, pas les maquettes du banc), plus de liste de navires : le calcul suit le type de propulsion lu dans `navire.toml`,
   ce que le simulateur ne calcule pas va dans sa section `[fiche]`. Valeurs des 4 navires déjà couverts inchangées au bit près. La page 2 des navires à pas variable ne déborde plus : conditions des essais en page 3, tracés des girations à la place restante.
-  Profil et vue de dessus d'après le modèle 3D du navire, à la même échelle (ETDEL), au lieu de boîtes : `godot --path phileas res://navires3d/vitrine.tscn -- --vues`, images dans le dossier du navire, jamais versionnées ; à défaut, la silhouette simple.
+  Profil et vue de dessus d'après le modèle 3D du navire, à la même échelle (ETDEL), au lieu de boîtes : `godot --path ..\Phileas res://navires3d/vitrine.tscn -- --vues`, images dans le dossier du navire, jamais versionnées ; à défaut, la silhouette simple.
 - **Banc des navires estimés** : arrêt d'urgence et marche arrière établie (E4-15, E4-16) pour chacun. Deux-temps : ancres du KVLCC2 (mesurées) reprises et air de freinage calculé sur le couple de l'eau,
   sinon la machine ne se relançait pas en arrière. Chalutiers : amortissement de lacet calé (`k_N_r`, signalé, question 187).
 - **Passerelle des modèles reçus** : yeux relevés sur chaque modèle, dans sa timonerie. La passerelle du modèle reste montrée au trafic ; sur le navire conduit, elle laisse la place à la nôtre.
@@ -66,13 +84,7 @@ Déposé à la demande d'ETDEL, sans changer de numéro de version : ni l'une ni
 - **Consoles de passerelle** reçues (`--consoles`), écrans en images fixes : un seul pupitre par timonerie, en façade ; sur un petit
   navire, la timonerie reste à sa taille et c'est le pupitre qui est coupé. Plus de sièges, de mobilier à l'arrière ni de répétiteurs suspendus (ETDEL).
 - **E-Flexer** : yeux à 25,5 m, façade reculée, feux de côté sur le toit des ailerons fermés. Plus de salissure peinte sur nos modèles.
-- **Port de Calais et décor** (0.25.0), travail interrompu, carte de Calais à finir : scène assemblée, tracé du trait de côte sur la carte
-  SHOM, ce qui se voit depuis la mer, mentions de source dans « À propos », vue au plus large au départ.
-- **Terrain et constructions séparés** (0.25.0, décision d'ETDEL) : un modèle par construction dans la bibliothèque 3D, une liste de pose
-  par zone (`zones/<zone>/objets.toml` : modèle, position, altitude, cap, échelle), assemblés au chargement, en simulation comme au
-  visualiseur. Modifier un amer se fait en une ligne ou un fichier, sans toucher aux tuiles : `construire_zone --parties objets`, en quelques
-  secondes. Première construction posée : la capitainerie de Calais. Vitres éclairées la nuit.
-- **Clair de lune sur la scène de Calais et les constructions** : elles gardaient le même noir quelle que soit la lune.
+- **Clair de lune sur le décor** : il gardait le même noir quelle que soit la lune.
 
 ---
 

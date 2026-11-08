@@ -127,7 +127,7 @@ try {
     Write-Host "`nVersion installée :"
     & $exe --version
     Write-Host "`nTerminé. Ouvrir une NOUVELLE fenêtre de commande pour que « godot » soit reconnu, puis :"
-    Write-Host "    godot --path phileas"
+    Write-Host "    godot --path ..\Phileas"
     exit 0
 } catch {
     Write-Host "`nERREUR : $($_.Exception.Message)" -ForegroundColor Red

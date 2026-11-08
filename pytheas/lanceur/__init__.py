@@ -159,7 +159,7 @@ ARGUMENTS_CABINE_ESSAI = ("--role", "tout_en_un", "--fenetre")
 # J6a : poste instructeur, exporté à côté de Pytheas.exe (dist\Pytheas), ou scène du projet phileas/ ouverte par Godot.
 INSTRUCTEUR_EXPORTE = "Pytheas-Instructeur.exe"
 SCENE_INSTRUCTEUR = "res://instructeur/instructeur.tscn"
-PROJET_PHILEAS = "phileas"                  # projet Godot, à la racine du dépôt
+PROJET_PHILEAS = "../Phileas"               # projet Godot, dépôt voisin du dépôt Pytheas
 AIDE_INSTALLER_GODOT = r"installation\installer_godot.bat"
 LANCEUR_LOG = "lanceur.log"                 # dans le dossier de session annoncé par le serveur
 POSTE_LOG = "poste.log"

@@ -6,7 +6,7 @@
 
 écrit un fragment au format du fichier de configuration d'OpenCPN (wxFileConfig, comme opencpn.ini) avec :
 - [Settings/NMEADataSource] DataConnections : une connexion réseau UDP en entrée, NMEA 0183, sur le port de la cabine ;
-- [ChartDirectories] ChartDir1 : le dossier ENC_ROOT des cellules S-57 de la zone (`pytheas.outils.carte_s57`) ;
+- [ChartDirectories] ChartDir1 : le dossier ENC_ROOT des cellules S-57 de la zone (livrées par le projet Monde) ;
   J11c : une zone peut en avoir plusieurs ([[carte.cellules]] de zone.toml : approche, port…), toutes dans ce dossier,
   qu'OpenCPN parcourt en entier (il choisit lui-même la cellule selon l'échelle d'affichage).
 Par défaut, le fragment va dans le paquet local de la zone (zones/<zone>/paquet/ecdis/
@@ -31,7 +31,7 @@ import os
 import sys
 from pathlib import Path
 
-from pytheas.outils.carte_s57 import dossier_par_defaut
+from pytheas.commun.bibliotheque import chemin_zone, dossier_paquet
 
 PORT_BASE = 10110                  # port UDP de la cabine 1 ; cabine n : PORT_BASE + n − 1 (schéma proposé)
 ADRESSE_ECOUTE = "0.0.0.0"         # écoute sur toutes les interfaces du PC de la cabine
@@ -93,8 +93,8 @@ def lire_connexion(texte: str) -> dict:
 
 
 def dossier_cartes(nom_zone: str) -> Path:
-    """Dossier ENC_ROOT des cellules S-57 de la zone (paquet local, `pytheas.outils.carte_s57`)."""
-    return dossier_par_defaut(nom_zone) / "ENC_ROOT"
+    """Dossier ENC_ROOT des cellules S-57 de la zone (paquet local de la zone)."""
+    return dossier_paquet(chemin_zone(nom_zone)) / "ecdis" / "ENC_ROOT"
 
 
 def _valeur_chemin(chemin: Path) -> str:
@@ -180,8 +180,7 @@ def main(arguments: list[str] | None = None) -> int:
     print(f"Fragment écrit : {chemin}")
     cellules = sorted(c.name for c in cartes.glob("*.000"))
     if not cellules:
-        print(f"Attention : aucune cellule dans {cartes} ; la produire par "
-              f"python -m pytheas.outils.carte_s57 --zone {args.zone}")
+        print(f"Attention : aucune cellule dans {cartes} ; elles sont livrées avec la zone par le projet Monde")
     else:
         print(f"Cellules S-57 du dossier : {', '.join(cellules)}")
     return 0

@@ -189,7 +189,7 @@ def _fiches(args: argparse.Namespace) -> int:
     sans_vues = [n for n in navires if fiches.lire_vues(n) is None]
     if sans_vues:
         print(f"silhouette simple, vues du modèle 3D absentes : {', '.join(sans_vues)} ; pour les faire, depuis le dépôt : "
-              "godot --path phileas res://navires3d/vitrine.tscn -- --vues")
+              "godot --path ../Phileas res://navires3d/vitrine.tscn -- --vues")
     if echecs:
         print(f"fiches non écrites : {', '.join(echecs)}", file=sys.stderr)
         return 1

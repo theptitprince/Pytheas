@@ -1143,8 +1143,7 @@ def lire_zone(nom_ou_chemin: str | Path) -> dict:
         try:
             elements = json.loads(fichier.read_text(encoding="utf-8"))
         except FileNotFoundError:
-            raise v.erreur(f"paquet de la zone absent ({fichier}) : le construire par python -m "
-                           f"pytheas.outils.construire_zone --zone {chemin.absolute().parent.name}") from None
+            raise v.erreur(f"paquet de la zone absent ({fichier}) : il est livré avec la zone par le projet Monde") from None
         except (OSError, ValueError) as panne:
             raise v.erreur(f"paquet de la zone illisible ({fichier}) : {panne}") from panne
         if not isinstance(elements, dict):

@@ -47,8 +47,8 @@
 #   5. export du poste instructeur et de la cabine, si Godot et ses modèles d'export de la même version sont
 #      installés : Godot est cherché comme le fait le lanceur ([chemins] godot de config_locale.toml, variable
 #      GODOT_PYTHEAS, « godot » du PATH) ; installation\export_presets.modele.cfg est copié en
-#      phileas\export_presets.cfg, puis godot --headless --path phileas --import (première importation des
-#      ressources), puis godot --headless --path phileas --export-debug "Pytheas Instructeur"
+#      ..\Phileas\export_presets.cfg, puis godot --headless --path ..\Phileas --import (première importation des
+#      ressources), puis godot --headless --path ..\Phileas --export-debug "Pytheas Instructeur"
 #      dist\Pytheas\Pytheas-Instructeur.exe, --export-debug "Windows Desktop" dist\Phileas\Phileas-Vue.exe et
 #      --export-debug "Phileas Instruments" dist\Phileas\Phileas-Instruments.exe (dist\Phileas\ vidé avant).
 #      Export de débogage, pas de publication : seul le modèle de débogage signale les erreurs de script GDScript
@@ -63,7 +63,7 @@
 #      (%APPDATA%\Godot\editor_settings-<X.Y>.tres : export/android/java_sdk_path, android_sdk_path, debug_keystore),
 #      sinon variables d'environnement JAVA_HOME, ANDROID_HOME ou ANDROID_SDK_ROOT, GODOT_ANDROID_KEYSTORE_DEBUG_PATH
 #      (clé par défaut : %APPDATA%\Godot\keystores\debug.keystore). Godot lit ses réglages, et à défaut ces
-#      variables. Puis godot --headless --path phileas --export-debug "Phileas Android"
+#      variables. Puis godot --headless --path ..\Phileas --export-debug "Phileas Android"
 #      dist\Phileas-Android\Phileas-Instruments.apk (dist\Phileas-Android\ vidé avant), et la notice à côté. Outil
 #      manquant : l'étape est sautée, le bilan dit ce qui manque et la construction continue, sans échec.
 #
@@ -82,7 +82,7 @@ $build = Join-Path $racine 'build'
 $dist = Join-Path $racine 'dist'
 $sortie = Join-Path $dist 'Pytheas'
 $pytheasExe = Join-Path $sortie 'Pytheas.exe'
-$phileas = Join-Path $racine 'phileas'
+$phileas = Join-Path (Split-Path $racine -Parent) 'Phileas'   # depot voisin
 $sortiePhileas = Join-Path $dist 'Phileas'
 $phileasExe = Join-Path $sortiePhileas 'Phileas-Vue.exe'
 $instrumentsExe = Join-Path $sortiePhileas 'Phileas-Instruments.exe'
@@ -139,18 +139,18 @@ function CopierBibliotheque {
         throw "Bibliotheque incomplete : dossier $origine absent."
     }
     Copy-Item -LiteralPath $origine -Destination $cible -Recurse -Force
-    foreach ($dossier in 'zones', 'navires') {
+    foreach ($dossier in 'monde', 'navires') {
         New-Item -ItemType Directory -Force -Path (Join-Path $sortie $dossier) | Out-Null
     }
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'NOTICE_ZONES_NAVIRES.md') -Destination $sortie -Force
     Copy-Item -LiteralPath (Join-Path $racine 'config_locale.exemple.toml') -Destination $sortie -Force
-    $zones = @(Get-ChildItem -LiteralPath (Join-Path $sortie 'zones') -Directory).Count
+    $zones = @(Get-ChildItem -LiteralPath (Join-Path $sortie 'monde') -Directory).Count
     $navires = @(Get-ChildItem -LiteralPath (Join-Path $sortie 'navires') -Directory).Count
     return "$navires navire(s), $zones zone(s) installes, config_locale.exemple.toml, NOTICE_ZONES_NAVIRES.md"
 }
 
 function ExporterGodot([string]$godot, [string]$preset, [string]$cible) {
-    # Exporte un préréglage du projet phileas vers $cible ; rend $null si c'est fait, sinon le motif de l'échec.
+    # Exporte un préréglage du projet Phileas vers $cible ; rend $null si c'est fait, sinon le motif de l'échec.
     Write-Host "Export de $cible ($preset)..."
     $code = Executer $godot @('--headless', '--path', $phileas, '--export-debug', $preset, $cible)
     if ($code -ne 0 -or -not (Test-Path -LiteralPath $cible -PathType Leaf)) {
@@ -280,7 +280,7 @@ function ExporterPhileas {
     }
 
     Copy-Item -LiteralPath $modelePreset -Destination (Join-Path $phileas 'export_presets.cfg') -Force
-    Write-Host "Importation des ressources du projet phileas..."
+    Write-Host "Importation des ressources du projet Phileas..."
     $code = Executer $godot @('--headless', '--path', $phileas, '--import')
     if ($code -ne 0) {
         return @{ Echec = $true; Etat = "échec de l'importation des ressources par Godot (code $code) : voir les messages ci-dessus." }
@@ -337,7 +337,7 @@ try {
         $configGardee = [IO.File]::ReadAllBytes($configLocale)
     }
     $gardes = @()
-    foreach ($dossier in 'enregistrements', 'zones', 'navires') {     # 0.24.0 : zones et navires aussi
+    foreach ($dossier in 'enregistrements', 'monde', 'navires') {
         $place = Join-Path $sortie $dossier
         $garde = Join-Path $dist "$dossier.garde"
         if (Test-Path -LiteralPath $garde) {

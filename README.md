@@ -11,7 +11,7 @@
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DDL-013243?logo=numpy&logoColor=white)
 ![Plateforme](https://img.shields.io/badge/plateforme-Windows%2010%2F11-4a4a4a)
 ![Licence](https://img.shields.io/badge/licence-%C3%A0%20d%C3%A9finir-lightgrey)
-![Statut](https://img.shields.io/badge/statut-J1b%20clos-2ea44f)
+![Statut](https://img.shields.io/badge/statut-0.25.0%20en%20cours-orange)
 
 </div>
 
@@ -20,16 +20,9 @@
 ---
 
 > [!NOTE]
-> **Jalon J1b (poste 2D minimal) clos : les navires se conduisent au clavier et à la souris sur une carte 2D**,
-> dans une zone d'essai fictive, à travers le réseau, même sur un seul PC, avec un vent et un courant uniformes
-> réglables à chaud. La physique du KVLCC2
-> est celle du jalon J1 (modèle MMG : coque, hélice, safran ; 18 grandeurs sur 20 dans les tolérances des
-> valeurs publiées, tous les critères OMI tenus), plus les efforts du vent (Fujiwara et al., 2005). Deux autres
-> navires : un ferry bi-hélice de 100 m à propulseur d'étrave (0.5.0), conforme au calcul publié de ses auteurs,
-> et un ferry classe E-Flexer estimé (0.6.0) à pas variable. **Depuis la 0.7.0 (jalon J4), les trois navires battent
-> en arrière** : hélice en quatre quadrants, coque de basse vitesse, machines dynamiques (inversion du KVLCC2 à l'air de
-> lancement, pas variable en modes combiné et manœuvre) ; le poste trace un prédicteur ECDIS. Pas encore de petits
-> fonds ni de vraie zone : ils arrivent aux jalons suivants.
+> **Version 0.24.0 ; réorganisation 0.25.0 en cours.** Le serveur de simulation, les navires (physique MMG validée au banc
+> d'essais, modèles 3D) et les postes Phileas sont en place ; le monde (cartes S-57 et décor 3D de la Manche, zone pilote
+> Le Havre) est reproduit à part et arrive par étapes. En attendant, seule la zone d'essai synthétique est livrée.
 
 Pytheas est un simulateur de passerelle et de manœuvre pour navires de commerce, inspiré dans son
 fonctionnement des simulateurs professionnels (fonctions, pas noms ni interfaces). Un **serveur de
@@ -40,24 +33,6 @@ passerelle et transmettent les commandes, sur un ou plusieurs écrans, sur un ou
 Principe technique : **Python calcule, Godot affiche.** Tout passe par le réseau, même sur un seul PC.
 
 Version actuelle : 0.24.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
-
-| Passerelle 3D de l'E-Flexer, force 3, ferry et pétrolier en vue | Force 7, ciel couvert et pluie |
-|---|---|
-| ![Vue de la timonerie de l'E-Flexer par force 3, un ferry et le KVLCC2 au loin](illustrations/passerelle_jour.png) | ![Vue de la timonerie par force 7 sous la pluie, moutons et traînées d'écume](illustrations/passerelle_force7_pluie.png) |
-
-| Nuit : feux de route vus de l'aileron | Ferry classe E-Flexer (modèle 3D du simulateur) |
-|---|---|
-| ![Vue de nuit depuis l'aileron bâbord, feux de route des autres navires](illustrations/passerelle_nuit_feux.png) | ![Ferry classe E-Flexer vu de trois quarts avant](illustrations/eflexer.png) |
-
-| Conning : onglet Conduite | Conning : onglet Feux et marques de jour |
-|---|---|
-| ![Conning : cap, giration, vitesses, régimes et pas, leviers, safrans et propulseurs d'étrave](illustrations/conning_conduite.png) | ![Conning : feux sur le navire vu de dessus, mât de signalisation, programmes et marques de jour](illustrations/conning_feux.png) |
-
-| Poste instructeur : préparation de l'exercice | |
-|---|---|
-| ![Poste instructeur : environnement, heure de début, navires placés et attribués aux cabines](illustrations/poste_instructeur.png) | |
-
-*Captures de la version 0.15.1 sur la zone d'essai, entièrement fictive (Port de la Rade), niveau de rendu standard.*
 
 ## Sommaire
 
@@ -79,10 +54,12 @@ Version actuelle : 0.24.0 — l'historique des livraisons est dans [CHANGELOG.md
 | Nom | Rôle | Origine du nom |
 |---|---|---|
 | **Pytheas** | La suite et son serveur de simulation (Python, dossier `pytheas/`) | Pythéas le Massaliote, navigateur grec, le premier à relier les marées à la Lune |
-| **Phileas** | Le poste de conduite (Godot 4, dossier `phileas/`) : vue passerelle, ECDIS, radar, conning, commandes | Phileas Fogg, le voyageur de Jules Verne : celui qui est à la manœuvre |
+| **Phileas** | Le poste de conduite (Godot 4, dépôt à part, dans le dossier voisin `..\Phileas`) : vue passerelle, ECDIS, radar, conning, commandes | Phileas Fogg, le voyageur de Jules Verne : celui qui est à la manœuvre |
 | **Gnomon** | Le pupitre matériel (barre, leviers, servomoteurs, firmware), dans un dépôt séparé | L'instrument avec lequel Pythéas mesurait la latitude |
 
-Première zone prévue : Calais. Navire de validation : KVLCC2. Premier navire joué : ferry classe E-Flexer.
+Les zones réelles sont produites à part, par un projet distinct (Monde, non publié) ; seule la zone d'essai
+synthétique est dans ce dépôt (`monde\essai`). Zone pilote prévue : Le Havre. Navire de validation : KVLCC2. Premier
+navire joué : ferry classe E-Flexer.
 
 ## 2. Avancement
 
@@ -112,7 +89,7 @@ Première zone prévue : Calais. Navire de validation : KVLCC2. Premier navire j
 | **J12 Environnement** | **Marée prédite** à la date de l'exercice (constantes harmoniques des marégraphes REFMAR et BODC, interpolées entre les ports ; propagation dans la Seine jusqu'à Caudebec, retard et déformation de l'onde), **courants de marée** des atlas du SHOM, **zones de vent, de courant, de visibilité et de rafales dessinées par l'instructeur** (en préparation et en direct), **rafales** (facteur réglable), **effet de berge**, eau de la Seine saumâtre puis douce, Lune du serveur ; poste instructeur : champs façon Windy, courbes de marée, efforts par module ; vue 3D : niveau de la mer qui suit la marée, brume locale ; atelier : `construire_zone --parties maree` ; ne pas utiliser pour la navigation | **livré (0.22.0)**, à valider |
 | **Zones et navires hors du programme** (0.24.0) | Un dossier par zone et par navire à côté du programme, vus sans relancer le serveur ; simulateur livré vide ; scénarios de départ retirés ; « PNJ » devient « trafic » ; notice `NOTICE_ZONES_NAVIRES.md` |
 | **Cartes S-57 des ports** (0.23.0) | Le Havre, Port 2000, Honfleur, Trouville-Deauville, Antifer, Calais, Gravelines, Dunkerque Est et Ouest refaits : terres et fonds des bassins corrigés d'après les cartes SHOM, écluses toutes ouvertes (l'instructeur joue avec la marée), noms des bassins et des quais, balisage et épaves du SHOM, chenal de la Seine sur son tracé |
-| J13 et au-delà | Dans l'ordre : 0.25.0 port pilote de Calais ; 0.26.0 navires ; 0.27.0 fonctionnement et marée ; 0.28.0 instructeur et cabines ; 0.29.0 appareils ; 0.30.0 autres ports et vue 3D ; J13 houle ; J14 mouillage ; J15 amarrage ; J16 capteurs ; J17 rejeu complet ; J18 ECDIS ; J20 radar ; J21 trafic en nombre ; J22 station instructeur ; J23 bibliothèques ; J24 évaluation ; J25 joysticks ; J26+ options |
+| Suite | Dans l'ordre : 0.25.0 réorganisation (en cours : projets séparés, `monde\essai`) ; 0.26.0 navires (clôture) ; 0.27.0 monde, phase 0 : socle (projection Lambert Manche pour tout le monde, marée vives-eaux et mortes-eaux) ; 0.28.0 monde, phase 1 : Le Havre, zone pilote ; 0.29.0 fonctionnement ; 0.30.0 instructeur et cabines ; 0.31.0 appareils ; 0.32.0 monde : patchs suivants et base de la Manche ; puis, de 0.33.0 à 0.45.0 et au-delà : J13 houle ; J14 mouillage ; J15 amarrage ; J16 capteurs sur mesures ; J17 rejeu ; J18 ECDIS ; J20 radar ; J21 trafic en nombre ; J22 instructeur complet ; J23 bibliothèques et éditeurs ; J24 évaluation ; J25 joysticks ; J26+ options |
 
 Chaque jalon livre une version utilisable et testée ; la physique est validée par des essais chiffrés
 avant toute évolution de l'affichage.
@@ -126,10 +103,13 @@ avant toute évolution de l'affichage.
 
 ## 4. Installation
 
+**Phileas** — le poste de conduite est un dépôt à part : son dossier `Phileas` se place à côté du dépôt Pytheas
+(`..\Phileas` vu de Pytheas), où le lanceur et `installation\construire.ps1` le cherchent.
+
 **Le plus simple** — Python installé, double-cliquer sur `installation\installer_dependances.bat`. Le script
 crée l'environnement `.venv` à la racine du dépôt, y installe le paquet `pytheas` (extras `serveur`, `banc`,
-`dev`, `construction`), puis installe Godot. Il peut être relancé sans risque. Arguments, à combiner :
-`outils` (atelier de zones), `modeles` (modèles d'export de Godot, environ 1 Go), `sans_pause`, `a_blanc`
+`construction`), puis installe Godot. Il peut être relancé sans risque. Arguments, à combiner :
+`modeles` (modèles d'export de Godot, environ 1 Go), `sans_pause`, `a_blanc`
 (affiche ce qui serait fait, sans rien installer).
 
 **Python, à la main** — depuis la racine du dépôt :
@@ -137,13 +117,11 @@ crée l'environnement `.venv` à la racine du dépôt, y installe le paquet `pyt
 ```powershell
 py -3 -m venv .venv
 .venv\Scripts\activate
-pip install -e ".[serveur,outils,banc,gnomon,dev,construction]"
+pip install -e ".[serveur,banc,construction]"
 ```
 
-Les dépendances sont déclarées par usage dans `pyproject.toml` : `serveur` (simulation), `outils`
-(atelier de zones : rasterio, pyogrio, pyproj, shapely, requests, laspy), `banc` (graphiques des rapports),
-`gnomon` (port série du pupitre), `dev` (outils de développement), `construction` (PyInstaller). Le cœur
-n'utilise que numpy.
+Les dépendances sont déclarées par usage dans `pyproject.toml` : `serveur` (simulation), `banc` (graphiques des
+rapports), `gnomon` (port série du pupitre), `construction` (PyInstaller). Le cœur n'utilise que numpy.
 
 **Godot, à la main** — double-cliquer sur `installation\installer_godot.bat`, ou :
 
@@ -171,7 +149,8 @@ ni Godot :
   navires ; un `config_locale.toml` et un dossier `enregistrements\` déjà présents y sont gardés d'une construction à
   l'autre ;
 - `dist\Phileas\` (une cabine par PC, ou le même PC) : `Phileas-Vue.exe` (vue 3D, et la tout-en-un d'essai) et
-  `Phileas-Instruments.exe` (conning, onglets, instruments, ECDIS provisoire ; sans 3D), et leur notice.
+  `Phileas-Instruments.exe` (conning, onglets, instruments, ECDIS provisoire ; sans 3D), exportés depuis le dossier
+  voisin `..\Phileas`, et leur notice.
 Les deux exécutables Godot demandent les modèles d'export de Godot (`installer_godot.bat modeles`).
 
 ## 5. Utilisation
@@ -224,7 +203,7 @@ Phileas-Vue.exe -- --serveur 192.168.1.10 --navire eflexer --role vue3d --poste 
 Phileas-Vue.exe -- --serveur 192.168.1.10 --navire eflexer --role vue_conning
 Phileas-Instruments.exe -- --serveur 192.168.1.10 --navire eflexer --role conning
 Phileas-Instruments.exe -- --serveur 192.168.1.10 --navire eflexer --role gps,loch,anemometre
-godot --path phileas -- --navire eflexer --role conning      (développement)
+godot --path ..\Phileas -- --navire eflexer --role conning   (développement)
 ```
 
 **Écrans de cabine et configurateur** (0.17.0) — sur chaque écran de la cabine, lancer Phileas Vue (écran de vue) ou
@@ -239,7 +218,7 @@ configuration est gardée par le serveur (`enregistrements/cabines`), enregistra
 exportable : à la séance suivante, chaque écran reconnu (nom du PC, écran, résolution ; jamais l'adresse IP) reprend
 sa place. Un écran absent ne bloque rien (avertissement par cabine, en rouge sans écran de conduite).
 
-**Trafic** (0.18.0) — au poste instructeur, page **Trafic et routes** du panneau de droite : choisir le modèle, la livrée (« Au hasard » par défaut : deux navires du même modèle ne se ressemblent pas), le cap et la vitesse, puis **Placer sur la carte** et cliquer : le navire est ajouté à la préparation, ou en direct pendant l'exercice (établi en route droite à sa vitesse, en quelques secondes). **Tracer** : chaque clic pose un point tournant (glisser pour le déplacer, Suppr pour le retirer) ; réglages de la route (vitesse du premier segment, départ à une heure d'exercice, fin : stopper, boucler, disparaître, mouiller en J14) et du point choisi (nouvelle vitesse, attente, giration automatique, au rayon ou à l'angle de barre) ; **Appliquer** envoie la route, **Sans route** laisse le navire à son cap et à sa vitesse. Le serveur déplace chaque navire de trafic cinématiquement (route en segments et arcs, vitesse fond, accélérations douces, roulis et tangage illustratifs selon la mer ; un abordage le fige comme un autre navire) et allume ses feux de route de nuit et par visibilité réduite. Scénario d'essai : `essai_pnj` (E-Flexer et trois PNJ).
+**Trafic** (0.18.0) — au poste instructeur, page **Trafic et routes** du panneau de droite : choisir le modèle, la livrée (« Au hasard » par défaut : deux navires du même modèle ne se ressemblent pas), le cap et la vitesse, puis **Placer sur la carte** et cliquer : le navire est ajouté à la préparation, ou en direct pendant l'exercice (établi en route droite à sa vitesse, en quelques secondes). **Tracer** : chaque clic pose un point tournant (glisser pour le déplacer, Suppr pour le retirer) ; réglages de la route (vitesse du premier segment, départ à une heure d'exercice, fin : stopper, boucler, disparaître, mouiller en J14) et du point choisi (nouvelle vitesse, attente, giration automatique, au rayon ou à l'angle de barre) ; **Appliquer** envoie la route, **Sans route** laisse le navire à son cap et à sa vitesse. Le serveur déplace chaque navire de trafic cinématiquement (route en segments et arcs, vitesse fond, accélérations douces, roulis et tangage illustratifs selon la mer ; un abordage le fige comme un autre navire) et allume ses feux de route de nuit et par visibilité réduite.
 
 **Appareils réels** (0.20.0) — au configurateur (onglets au choix) ou à l'écran d'accueil, chaque appareil est un
 onglet : `navipilot`, `rd50`, `fe700`, `ds80`, `gp170`, `fa170`, `rd33` (0.21.0 : anémomètre à l'image du
@@ -250,52 +229,18 @@ navigation, tablette de conduite). Chaque appareil s'utilise par ses propres tou
 fonctionnement de nuit) ; ce qui change le monde (données de voyage AIS, pilote, feux, signaux) part au serveur,
 journalisé et rejoué ; les réglages d'affichage restent dans la cabine.
 
-**Calais schématique et atelier de zones** (0.19.0) — le paquet de la zone se construit une fois sur le PC du
-serveur : sources téléchargées et figées dans `donnees/telechargements/` (extrait OpenStreetMap / OpenSeaMap par
-l'API Overpass, MNT TANDEM du SHOM, Références Altimétriques Maritimes ; liens et licences dans chaque `source.toml`),
-puis `python -m pytheas.outils.construire_zone --zone calais` (quelques minutes ; `--parties carte` pour ne refaire que
-la carte, `--forcer` pour tout refaire ; `--zone essai` : carte S-57 de la zone d'essai). Le paquet
-(`zones/calais/paquet/`, jamais versionné) contient les fonds au zéro hydrographique, les éléments tirés de
-l'extrait, la cellule S-57 (`ecdis/ENC_ROOT/XX5CALAI.000`, et le fragment de configuration d'OpenCPN), la carte S-57
-du poste instructeur, la carte complète des cabines et du décor 3D, le rapport (`rapport.txt` : ce qui a été tiré de
-l'extrait, valeurs ESTIME, ce qui manque) et l'empreinte. Le serveur publie ces fichiers aux postes : un poste du même
-PC les lit sur place, un poste d'un autre PC (ou une tablette) les reçoit du serveur à la connexion et les garde en
-cache. Zone `calais` au choix du poste instructeur ; marée fixe au
-niveau moyen (4,03 m au-dessus du zéro hydrographique), réglable par `[environnement] maree_m` d'un scénario.
-
-**Zones Pas-de-Calais et baie de Seine** (0.21.0) — sources figées dans `donnees/telechargements/` (extraits
-OpenStreetMap des deux zones tirés des extraits régionaux de Geofabrik par `python -m pytheas.outils.osm_pbf`, MNT
-HOMONIM et Litto3D du SHOM, EMODnet, décor de l'IGN et de l'Environment Agency par
-`python -m pytheas.outils.telecharger_decor --zone <zone>`), puis `python -m pytheas.outils.construire_zone --zone
-pas_de_calais` et `--zone baie_de_seine` (quelques minutes chacune ; `--parties physique,carte,decor`). Paquets de 0,8
-et 1,5 Go (décor 3D compris), à copier sur chaque PC (un poste d'un autre PC reçoit sinon les tuiles du serveur au fil
-du trajet, plus lentement). Plusieurs cellules S-57 par zone (`ecdis/ENC_ROOT/`), carte des cabines et décor 3D en
-tuiles chargées autour du navire. Scènes de Microsoft Flight Simulator téléchargées soi-même : à déposer telles
-quelles dans `modeles_tiers/decor_msfs/<nom>/`, puis `python -m pytheas.outils.decor_msfs --zone <zone> --inventaire`
-et `python -m pytheas.outils.construire_zone --zone <zone> --parties decor`.
-
-**Constructions** (0.25.0) — le terrain et les constructions sont séparés et assemblés au chargement : un modèle par fichier dans
-`modeles_tiers/batiments/<modele>/<modele>.glb` (hors dépôt), une liste de pose par zone, `zones/<zone>/objets.toml` (modèle, position, altitude IGN69,
-cap, échelle ; format dans `pytheas/outils/objets_zone.py`). Après un changement : `python -m pytheas.outils.construire_zone --zone <zone> --parties objets`
-(quelques secondes, tuiles intactes). Seuls les fichiers de `objets3d/` changent dans le paquet.
-
-**Ports** (0.23.0) — balisage (`shom_balisage`), informations portuaires (`shom_ports`) et épaves (`shom_epaves`) du SHOM, téléchargés
-une fois dans `donnees/telechargements/`, puis `python -m pytheas.outils.vectoriel_shom` ; cartes raster de la collection
-personnelle (`modeles_tiers/Shom`, facultatif, jamais publié) : `python -m pytheas.outils.raster_shom --zone <zone>`. Tout ce qui en
-dérive reste dans `donnees/shom_extraits/` ; sans ce dossier, l'atelier construit la zone d'OpenStreetMap et des MNT seuls.
-
-**Marée et courants** (0.22.0) — observations des marégraphes REFMAR du SHOM et du BODC (Douvres), atlas de courants
-de marée 2D du SHOM, téléchargés une fois dans `donnees/telechargements/` (`shom_refmar`, `bodc_douvres`,
-`shom_atlas_courants_2d` ; sans compte), puis `python -m pytheas.outils.construire_zone --zone
-<zone> --parties maree` (quelques secondes ; constantes harmoniques, atlas et rapport de validation dans
-`paquet/maree/`). La marée suit alors la date de l'exercice (`[simulation] debut`, ou `--debut`) ; un scénario qui écrit
-`[environnement] maree_m` garde une marée fixe. Nouveaux réglages d'un scénario : `[environnement] rafales` (facteur
-de rafale, 1,23 par défaut ; 1 : aucune rafale) et des zones `[[environnement.zones]]` (nom, `points` en [lat, lon],
-`vent_noeuds`/`vent_direction_deg`, `courant_noeuds`/`courant_direction_deg`, `visibilite_milles`, `rafales`,
-`bordure_m`), que le poste instructeur dessine aussi sur sa carte.
-**Carte marine S-57 au poste instructeur** : en fond de la carte, sous les navires et les routes ; en haut à droite :
-carte S-57 ou carte simple, palette jour, crépuscule ou nuit, profondeur de sécurité. Toute ENC ouverte posée dans
-`donnees/cartes/` est convertie par l'atelier (`--parties carte`) et affichée avec la nôtre.
+**Zones du monde** (0.25.0) — les zones ne se construisent plus dans Pytheas : le monde (fonds, cellules S-57, carte
+des cabines, décor 3D, marée et courants) est produit à part par un projet distinct, Monde (non publié), et une zone
+validée se pose telle quelle dans `monde\<zone>\` (`zone.toml` et `paquet\`), vue du poste instructeur sans relancer le
+serveur (notice `installation/NOTICE_ZONES_NAVIRES.md`). Seule la zone d'essai synthétique, `monde\essai`, est dans le dépôt.
+Le serveur publie le paquet aux postes : un poste du même PC le lit sur place, un poste d'un autre PC (ou une tablette)
+le reçoit à la connexion et le garde en cache. La marée suit la date de l'exercice (`[simulation] debut`, ou `--debut`)
+quand le paquet en donne les constantes ; sinon, ou si le scénario écrit `[environnement] maree_m`, elle reste fixe.
+Réglages d'un scénario : `[environnement] rafales` (facteur de rafale, 1,23 par défaut ; 1 : aucune rafale) et des
+zones `[[environnement.zones]]` (nom, `points` en [lat, lon], `vent_noeuds`/`vent_direction_deg`,
+`courant_noeuds`/`courant_direction_deg`, `visibilite_milles`, `rafales`, `bordure_m`), que le poste instructeur
+dessine aussi sur sa carte. **Carte marine S-57 au poste instructeur** : en fond de la carte, sous les navires et les
+routes ; en haut à droite : carte S-57 ou carte simple, palette jour, crépuscule ou nuit, profondeur de sécurité.
 
 **Modèles 3D téléchargés** (0.18.0) — rien n'est téléchargé sans l'accord d'ETDEL ; un modèle validé se pose dans `modeles_tiers/<navire>/` (hors dépôt) avec sa fiche `source.toml` (titre, auteur, lien, licence, date ; exemple dans `bibliotheque/modeles_tiers_exemple/`), puis `python -m pytheas.outils.importer_modele <navire>` le nettoie, le met à l'échelle de navire.toml, l'oriente, le pose à son tirant d'eau, le réduit (niveaux de détail), repère ses feux et remplace sa passerelle par celle de Phileas (navires pilotables). Phileas Vue le prend s'il est installé (menu « Réglages », « Modèles 3D téléchargés » ; `--modeles-tiers oui|non`), sinon ses modèles générés.
 
@@ -309,11 +254,11 @@ Phileas Instruments seulement, notice `installation/NOTICE_ANDROID.md`.
 
 **ECDIS provisoire par OpenCPN** (0.16.0) : le serveur émet le NMEA de chaque cabine vers son adresse (section `[nmea]`
 de `config_locale.toml`, port 10110 + n − 1 pour la cabine n) ; OpenCPN 5.14.2 (installé à part, https://opencpn.org)
-l'écoute en UDP et affiche les cartes vectorielles S-57 de la zone produites par
-`python -m pytheas.outils.carte_s57 --zone essai` ; notice : `installation/NOTICE_OPENCPN.md`.
+l'écoute en UDP et affiche les cellules S-57 livrées dans le paquet de la zone (zone d'essai :
+`monde\essai\paquet\ecdis\ENC_ROOT\`) ; notice : `installation/NOTICE_OPENCPN.md`.
 
 En développement, sur un clone neuf, importer une fois les ressources de Godot (shaders de l'océan FFT compris) :
-`godot --headless --path phileas --import` ; `construire.bat` le fait de lui-même.
+`godot --headless --path ..\Phileas --import` ; `construire.bat` le fait de lui-même.
 
 **Conning et onglets** (0.14.0, revu en 0.15.1) — le conning se dessine à la taille de sa fenêtre (cibles tactiles),
 en thème sombre, comme le synoptique d'un équipement réel : boutons lumineux (éclairés en service, sombres coupés,
@@ -459,7 +404,7 @@ alors l'autorisation d'ouvrir ces ports dans son pare-feu. Le poste se lance à 
 
 ```powershell
 python -m pytheas.serveur --preparation --instructeur --ecoute 0.0.0.0
-godot --path phileas -- --serveur 192.168.1.20 --navire eflexer
+godot --path ..\Phileas -- --serveur 192.168.1.20 --navire eflexer
 ```
 
 L'adresse du serveur et les ports par défaut de chaque PC se règlent dans `config_locale.toml` (copie de
@@ -488,7 +433,7 @@ page 1 en résumé (dimensions, silhouettes et zone masquée sur l'avant, vitess
 par position du transmetteur ou du levier, temps de réponse et d'inversion de la machine, air de lancement, safrans
 et propulseurs, girations à la vitesse de service et de manœuvre, arrêt d'urgence et arrêt en erre, zig-zags 10°/10°
 et 20°/20°, petits fonds (h/T = 2 ; 1,5 ; 1,2) et squat. Le profil et la vue de dessus sont ceux du modèle 3D du navire (une fois
-pour toutes, `godot --path phileas res://navires3d/vitrine.tscn -- --vues` ; à défaut, une silhouette simple). Toutes les valeurs sont recalculées par le simulateur à
+pour toutes, `godot --path ..\Phileas res://navires3d/vitrine.tscn -- --vues` ; à défaut, une silhouette simple). Toutes les valeurs sont recalculées par le simulateur à
 chaque génération ; les estimations sont marquées ESTIME, et la fiche d'un navire estimé l'est en entier. Valeurs du
 simulateur, zone fictive : **ne pas utiliser pour la navigation**. Fichiers `fiche_<navire>.pdf` (de quelques
 dizaines de secondes à quelques minutes de calcul par navire) ; `installation\construire.bat` les produit aussi dans `dist\Pytheas\fiches\` :
@@ -510,7 +455,7 @@ Pytheas.exe banc_essais --fiches                                                
   Phileas         Phileas         Station         Supervision    Passerelle
   tout-en-un      vue 3D,         instructeur     (Python)       Gnomon
   (1 écran)       instruments     et rejeu                       (Python)
-     └──────── clients Godot (projet phileas/) ────┘
+     └──────── clients Godot (projet ..\Phileas) ──┘
 ```
 
 | Dossier | Contenu |
@@ -520,9 +465,9 @@ Pytheas.exe banc_essais --fiches                                                
 | `pytheas/serveur/navire.py` | Assemblage d'un navire (masses, masses ajoutées, modules) à partir de `navire.toml` |
 | `pytheas/lanceur/` | Lanceur : serveur, puis poste ; `python -m pytheas` aiguille vers lanceur, serveur ou banc |
 | `pytheas/banc_essais/` | Manœuvres scriptées (giration, zig-zag ; arrêts, marche arrière, basse vitesse et air de lancement du jalon J4, `arriere.py`), grandeurs OMI, rapport, rapport complet (`rapport_complet.py`, `essais_j4.py`), fiches des navires en PDF (`fiches.py`, `fiches_pdf.py`) |
-| `pytheas/outils/`, `pytheas/passerelle_gnomon/` | Atelier de zones (générateur de la zone d'essai), rejeu d'une session (`rejouer.py`), passerelle du pupitre (à venir) |
-| `phileas/` | Projet Godot 4.7 : `socle/` (`repere.gd`, seule conversion de repère ; `unites.gd` ; prédicteur ECDIS `predicteur_ecdis.gd`), `reseau/` (client du protocole, lecteur JSON strict `json_strict.gd`), `poste/` (carte 2D, conning, commandes, panneaux de manœuvre et d'environnement) |
-| `zones/`, `navires/` | Un dossier par zone (`zone.toml`, `paquet/` hors dépôt) et par navire (`navire.toml`) ; le simulateur est livré sans eux (`installation/NOTICE_ZONES_NAVIRES.md`) |
+| `pytheas/outils/`, `pytheas/passerelle_gnomon/` | Générateur de la zone d'essai (`zone_essai.py`), lecture et rendu des cellules S-57 du poste instructeur, configuration d'OpenCPN, import des modèles 3D et estimation des navires, rejeu d'une session (`rejouer.py`), passerelle du pupitre (à venir) |
+| `..\Phileas` (dépôt voisin) | Projet Godot 4.7 : `socle/` (`repere.gd`, seule conversion de repère ; `unites.gd` ; prédicteur ECDIS `predicteur_ecdis.gd`), `reseau/` (client du protocole, lecteur JSON strict `json_strict.gd`), `poste/` (carte 2D, conning, commandes, panneaux de manœuvre et d'environnement) |
+| `monde/`, `navires/` | Un dossier par zone validée (`zone.toml`, `paquet/` ; seule `monde/essai` est dans le dépôt) et par navire (`navire.toml`) ; le simulateur est livré sans eux (`installation/NOTICE_ZONES_NAVIRES.md`) |
 | `bibliotheque/` | Exemples de cabines, exemple de fiche de modèle tiers ; `bibliotheque/zones` et `navires` lus en repli (ancienne disposition) |
 | `installation/` | Installation des dépendances et de Godot, construction des exécutables |
 
@@ -569,54 +514,26 @@ sont gelés exactement à zéro.
 
 ## 9. Données, sources et attributions
 
-Pytheas n'utilise que des données ouvertes : IGN (Licence Ouverte 2.0), SHOM en Licence Ouverte 2.0,
-OpenStreetMap (ODbL, © contributeurs OpenStreetMap) et des mesures propres. **Aucune donnée tierce n'est
-versionnée** : les paquets de zone sont construits localement par l'atelier de zones, à partir des sources
-téléchargées. Aucun produit SHOM commercial n'est utilisé. Les mentions de source sont affichées par les
-clients.
+**Aucune donnée tierce n'est versionnée.** Les données du monde (cartes, fonds, décor, marée) sont citées par le
+projet Monde, qui produit les zones, et dans l'écran « À propos » des clients ; **ne pas utiliser pour la
+navigation**.
 
 Les caractéristiques de navire ont toutes une source citée dans leur fichier ; une valeur non publiée est
 marquée `ESTIME` avec sa méthode.
+
+Modèles 3D reçus (navires, consoles de passerelle) : jamais versionnés ni publiés ; titre, auteur, lien et licence de
+chacun dans son `source.toml` (`modeles_tiers/`), recette d'import dans la section `[modele_3d]` du `navire.toml` ;
+crédits dans l'écran « À propos ».
 
 Instruments de la cabine dessinés dans le langage visuel d'OpenBridge Design System — OpenBridge Web Components
 v1.0.1 (OpenBridge Components AS, Ocean Industries Concept Lab / AHO), licence Apache-2.0,
 https://github.com/Ocean-Industries-Concept-Lab/openbridge-webcomponents ; redessinés en Godot, aucun fichier repris.
 
 Mer (océan FFT) : extension GodotOceanWaves d'Ethan Truong (2Retr0), licence MIT,
-https://github.com/2Retr0/GodotOceanWaves — reprise et adaptée dans `phileas/addons/godot_ocean_waves` (avec la FFT
+https://github.com/2Retr0/GodotOceanWaves — reprise et adaptée dans `..\Phileas\addons\godot_ocean_waves` (avec la FFT
 de Stockham d'OTFFT, Takuya Okahisa, licence MIT).
 
-**Calais schématique** (0.19.0) : construit localement par l'atelier de zones, jamais versionné ni publié. Sources
-figées dans `donnees/telechargements/` (chacune avec son `source.toml` : lien, licence, date, taille, empreinte) :
-© contributeurs OpenStreetMap, données sous ODbL (extrait OpenSeaMap du 03/11/2026, API Overpass) ; SHOM, 2016. MNT
-topo-bathymétrique côtier à 20 m du détroit du Pas-de-Calais (Projet TANDEM), Licence Ouverte (Etalab) ; SHOM —
-Références Altimétriques Maritimes, édition 2025, Licence Ouverte 2.0 (Etalab). Cote de dragage du nouveau bassin :
-Calais Port 2015, dossier du débat public (2009). Carte et décor schématiques : **ne pas utiliser pour la
-navigation**.
-
-**Pas-de-Calais et baie de Seine** (0.21.0) : construits localement, jamais versionnés ni publiés. © contributeurs
-OpenStreetMap, ODbL (extraits Geofabrik du 02/11/2026) ; SHOM — MNT TANDEM, MNT de façade HOMONIM, Litto3D partie
-maritime (avec l'IGN), Références Altimétriques Maritimes 2025, Licence Ouverte 2.0 (Etalab) ; EMODnet Bathymetry
-Consortium, DTM, CC-BY 4.0 ; IGN — RGE ALTI, BD ORTHO, BD TOPO, Licence Ouverte 2.0 ; Environment Agency — LIDAR
-Composite DTM/DSM, Open Government Licence v3.0 ; EOX — Sentinel-2 cloudless 2024, CC BY-NC-SA 4.0 ; National
-Oceanography Centre (NTSLF) — zéro des cartes de Douvres. Cotes publiées citées dans zone.toml (Artelia pour le GPMH,
-2017 ; SHOM, Grande commission nautique de Rouen, 2011 ; GIP Seine-Aval, 2010). **Ne pas utiliser pour la
-navigation.**
-
-**Ports** (0.23.0) : Shom, 2026, Balisage maritime, https://dx.doi.org/10.17183/DOI_BALISAGE_MARITIME, Licence Ouverte 2.0 ; Shom, 2021,
-Informations portuaires, Licence Ouverte 2.0 ; ©Shom, Épaves et obstructions, révision du 17/02/2026,
-https://dx.doi.org/10.17183/EPAVES_OBSTRUCTIONS, CC BY-SA 4.0 ; ports relevés sur les cartes SHOM en raster, collection figée, fichiers du
-11/11/2025 (rien de ce qui en dérive n'est publié). **Ne pas utiliser pour la navigation.**
-
-**Marée et courants** (0.22.0) : REFMAR, https://dx.doi.org/10.17183/REFMAR (RONIM et marégraphes partenaires),
-Licence Ouverte 2.0 ; Shom, 2026, Atlas de courants de marée 2D, https://dx.doi.org/10.17183/ATLASCOURANTS2D_NETCDF,
-Licence Ouverte 2.0 ; contains public sector information licensed under the
-Open Government Licence v3.0 : UK National Tide Gauge Network, BODC ; HAROPA PORT, marégraphes de la Seine (Hub'Eau
-Hydrométrie, données ouvertes) ; GIP Seine-Aval (salinités, marée dans l'estuaire) ; Grand Port Maritime de Dunkerque
-(niveau des bassins). **Prédictions de marée et de courant calculées par Pytheas : ne pas utiliser pour la
-navigation.**
-
-La zone d'essai (`zones/essai/`) est entièrement fictive, produite par
+La zone d'essai (`monde/essai/`) est entièrement fictive, produite par
 `python -m pytheas.outils.zone_essai` : elle ne représente aucun lieu réel et ne sert pas à la navigation.
 
 ## 10. Marques citées
@@ -624,8 +541,7 @@ La zone d'essai (`zones/essai/`) est entièrement fictive, produite par
 Kongsberg, K-Sim, Furuno (FA-170, FE-700, RD-50, DS-80, GP-170), Sperry Marine (NAVIPILOT), Zöllner, Glamox, Aqua
 Signal, Wärtsilä, ISSIMS, Google, Stena et DFDS sont cités comme références ; ces noms sont des marques de leurs
 propriétaires respectifs. Les appareils simulés reproduisent l'aspect et la logique d'interface d'appareils réels,
-redessinés, sans logo ni marquage d'homologation. Pytheas n'utilise aucun logo ni aucune livrée de
-compagnie réelle ; ses navires portent des noms génériques (« Ferry classe E-Flexer »).
+redessinés, sans logo ni marquage d'homologation. Les navires et livrées réels repris (dépôt privé, usage personnel) restent des marques de leurs propriétaires.
 
 ## 11. Licence
 
@@ -663,7 +579,7 @@ La licence de Pytheas n'est pas encore choisie. En attendant, le dépôt ne cont
 
 - OMI — RIPAM/COLREG 1972, règles 20 à 30 (feux et marques du trafic, 0.18.0) ; Khronos Group — *glTF 2.0 Specification* (2021) ; ISO/PAS 17506:2012 (COLLADA 1.5) (chaîne d'import des modèles 3D, 0.18.0).
 - OHI — S-57 éd. 3.1, *IHO Transfer Standard for Digital Hydrographic Data* (structure, catalogue d'objets) ; OHI — S-52, *Specifications for Chart Content and Display Aspects of ECDIS* (couleurs jour, crépuscule, nuit, lues dans s57data/chartsymbols.xml d'OpenCPN 5.14.2) (0.19.0).
-- SHOM — MNT TANDEM du détroit du Pas-de-Calais ; Références Altimétriques Maritimes 2025 ; OpenStreetMap — balisage OpenSeaMap (https://wiki.openstreetmap.org/wiki/Seamarks) ; Mapbox — earcut (triangulation, licence ISC, algorithme récrit) ; Calais Port 2015 — dossier du débat public (2009) (0.19.0).
+- Mapbox — earcut (triangulation, licence ISC, algorithme récrit dans `pytheas/outils/triangulation.py`) (0.19.0).
 - Furuno — notices *FA-170* (OME-44900-G), *FE-700* (OME-23660-U2), *RD-50* (OME-44530-D6), *DS-80* (OME-72470-R), guide *GP-170* (OSE-44820-C) ; Sperry Marine — *NAVIPILOT 4000 Heading Control System, Installation and Operation Manual* (5001916 Rev B, 2010) ; ZÖLLNER Signal GmbH — fiches *Signal Automaton 10+SGA* et *6+S* ; Glamox / Aqua Signal — fiche *NL95 Navigation Light Control* : aspect et logique d'interface résumés, rien n'est recopié (0.20.0).
 
 ### Documents utiles
