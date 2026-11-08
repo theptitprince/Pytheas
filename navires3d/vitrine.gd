@@ -11,11 +11,11 @@
 # (« defaut » puis les livrées nommées) de trois quarts avant, de jour, dans livrees_<modele>_<livree>.png, puis la
 # planche de toutes les livrées du modèle côte à côte, livrees_<modele>_planche.png (`--prefixe livrees_`).
 # `--vues` (0.26.0) : vues de la fiche de manœuvre de tous les navires qui en ont une, ou de `--navire` : profil et dessus en
-# projection orthogonale, fond transparent, dans navires/<nom>/ (vue_profil.png, vue_dessus.png, vues.json) ; à relancer quand
+# projection orthogonale, fond transparent, dans Pytheas/navires/<nom>/ (vue_profil.png, vue_dessus.png, vues.json) ; à relancer quand
 # le modèle d'un navire change.
 # Les descriptions des navires sont celles que le serveur publierait (message navires des scénarios d'essai :
-# passerelle, feux) et l'apparence vient de la section [apparence] de leur navire.toml, lues par l'interpréteur Python du projet
-# (.venv) : la vitrine montre les navires tels que la vue 3D les recevra.
+# passerelle, feux) et l'apparence vient de la section [apparence] de leur navire.toml, lues par l'interpréteur Python du dépôt
+# Pytheas voisin (.venv) : la vitrine montre les navires tels que la vue 3D les recevra.
 extends Node3D
 
 const Protocole := preload("res://reseau/protocole.gd")
@@ -168,7 +168,7 @@ func _construire_scene() -> void:
 
 ## Descriptions des navires par l'interpréteur Python du projet (message navires du serveur + [apparence]).
 func _charger_navires() -> bool:
-	var racine := ProjectSettings.globalize_path("res://").path_join("..").simplify_path()
+	var racine := ProjectSettings.globalize_path("res://").path_join("../Pytheas").simplify_path()   # dépôt Pytheas, à côté
 	var python := racine.path_join(".venv/Scripts/python.exe")
 	if not FileAccess.file_exists(python):
 		python = "python"
@@ -177,7 +177,7 @@ func _charger_navires() -> bool:
 	var noms := PackedStringArray()
 	for scenario in SCENARIOS:
 		noms.append("'%s'" % scenario)
-	OS.set_environment("PYTHONPATH", racine)     # le code de ce dépôt ou de ce chantier, pas celui installé dans .venv
+	OS.set_environment("PYTHONPATH", racine)     # le code du dépôt Pytheas, pas celui installé dans .venv
 	var script := SCRIPT_VUES if _vues else SCRIPT_PYTHON % ("[" + ", ".join(noms) + "]")
 	var code := OS.execute(python, ["-c", script], sortie, true)
 	var texte := "\n".join(sortie)
@@ -530,7 +530,7 @@ func _capturer_vues() -> void:
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.keep_aspect = Camera3D.KEEP_HEIGHT
 	vue.add_child(camera)
-	var navires := ProjectSettings.globalize_path("res://").path_join("../navires").simplify_path()
+	var navires := ProjectSettings.globalize_path("res://").path_join("../Pytheas/navires").simplify_path()
 	for d in _navires:
 		var modele := ModeleTiers.construire_navire(d, _rendu, _apparences.get(d.nom, {}), {})
 		add_child(modele)

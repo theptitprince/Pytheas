@@ -11,8 +11,9 @@
 # marques, passerelle), ou les deux dans un paquet `modele.pck` (outils/exporter_navire.gd --empaqueter), monté par
 # ProjectSettings.load_resource_pack sous res://modeles_tiers/<modele>/. Dossiers cherchés, dans l'ordre : variable
 # d'environnement PYTHEAS_MODELES_TIERS (dossiers séparés par « ; »), dossier de l'exécutable et ses deux parents
-# (Phileas exporté : dist\Phileas\…), racine du dépôt (projet lancé par godot --path phileas). Chaque cabine lit ses
-# propres fichiers : sur un réseau de plusieurs PC, le dossier est à installer sur chaque PC qui affiche la vue.
+# (Phileas exporté : dist\Phileas\…), dépôt Pytheas à côté du dépôt Phileas (projet lancé par godot --path). Chaque
+# cabine lit ses propres fichiers : sur un réseau de plusieurs PC, le dossier est à installer sur chaque PC qui affiche
+# la vue.
 #
 # Le modèle rendu reste un ModeleNavire3D (même interface : regler_feux, animer, regler_marques, timonerie…) :
 # Navire3D.construire avec « seulement_passerelle » (seules notre timonerie et nos ailerons sont dessinés, aux cotes de
@@ -89,7 +90,7 @@ static func dossiers() -> PackedStringArray:
 		for d: String in [exe, exe.path_join(".."), exe.path_join("../Pytheas"), exe.path_join("../..")]:
 			liste.append(d.path_join(DOSSIER_NAVIRES).simplify_path())
 	else:
-		var depot := ProjectSettings.globalize_path("res://").path_join("..")
+		var depot := ProjectSettings.globalize_path("res://").path_join("../Pytheas")   # _SIMU/Phileas à côté de _SIMU/Pytheas
 		liste.append(depot.path_join(DOSSIER).simplify_path())
 		liste.append(depot.path_join(DOSSIER_NAVIRES).simplify_path())
 	return liste
