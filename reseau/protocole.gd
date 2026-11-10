@@ -10,7 +10,7 @@
 #      type parmi ceux du protocole, champs obligatoires, types et contraintes, champs inconnus ignorés) puis rendue sous
 #      sa forme canonique (champs documentés seulement, facultatifs absents à leur défaut, nombres en flottants,
 #      zéro négatif ramené à +0.0, null conservé), la même que lire_message de Python : le jeu de trames d'exemple
-#      pytheas/commun/exemples_protocole/ le vérifie (phileas/tests/test_exemples_protocole.gd).
+#      pytheas/commun/exemples_protocole/ le vérifie (outils/verifier_protocole.gd).
 #   2. lire_bienvenue, lire_zone… : le même contrôle (forme canonique), puis un objet typé (Bienvenue, Zone,
 #      Etat…) pour le poste. Un message non conforme est écarté en entier avec son motif, jamais appliqué à moitié.
 #      Règle propre au poste, que la spécification permet : un état dont un nombre est null (calcul divergent) est
@@ -282,7 +282,12 @@ const ROLE_FICHIER_DECOR3D := "decor3d"
 const ROLE_FICHIER_CARTE_TUILES := "carte_tuiles"
 ## 0.25.0 : index des constructions posées sur le terrain, dont les modèles sont des fichiers secondaires.
 const ROLE_FICHIER_OBJETS3D := "objets3d"
-const PREFIXES_SECONDAIRES: Array[String] = ["decor3d/", "carte/tuiles/", "objets3d/"]
+## 0.27.0 : zone livrée par le projet Monde : monde.json (projection, emprise, niveaux), balisage.json et index des
+## tuiles (tuiles/index.json), dont les fichiers sont secondaires.
+const ROLE_FICHIER_MONDE := "monde"
+const ROLE_FICHIER_BALISAGE := "balisage"
+const ROLE_FICHIER_TUILES := "tuiles"
+const PREFIXES_SECONDAIRES: Array[String] = ["decor3d/", "carte/tuiles/", "objets3d/", "tuiles/"]
 const ACTIONS_PNJ: Array[String] = [ACTION_AJOUTER, ACTION_RETIRER]
 const LIVREE_HASARD := "hasard"
 ## 0.22.0 (J12) : zones d'environnement de l'instructeur (client) ; champs de l'environnement et courbes de marée
@@ -499,6 +504,7 @@ const ACTIONS_SCENARIO: Array[String] = [ACTION_CHARGER, ACTION_ENREGISTRER]
 const CAUSES_FIGEAGE: Array[String] = ["echouage", "abordage", "defense", "ouvrage"]
 
 const JsonStrict := preload("res://reseau/json_strict.gd")
+const Geo := preload("res://socle/geo.gd")
 
 
 # --- Messages lus ----------------------------------------------------------------------------
@@ -646,7 +652,30 @@ class Zone:
 	var decor: Decor = null        # (J12a) null : aucun décor
 	var maree := 0.0               # (0.19.0) m au-dessus du zéro hydrographique : marée fixe de l'exercice
 	var paquet: PaquetZone = null  # (0.19.0) null : pas de paquet publié
+	var plan_nom := ""             # (0.27.0) nom du plan de calcul d'une zone du monde (« Lambert Manche »)
+	var plan_proj := ""            # (0.27.0) sa définition PROJ ; "" : plan local centré sur le centre
 	var complete := false          # (0.19.0) vrai : carte complète lue dans le paquet (sinon message allégé)
+
+	## (0.27.0) Conversions du plan de calcul de la zone, en doubles : Lambert Manche (n = y, e = x) si elle a un plan,
+	## transverse de Mercator locale centrée sur le centre sinon. Latitude, longitude WGS84 (degrés) → [n, e] (m).
+	func plan_depuis_wgs84(lat: float, lon: float) -> PackedFloat64Array:
+		if plan_proj.is_empty():
+			return Geo.plan_depuis_wgs84_f64(lat, lon, centre_lat, centre_lon)
+		var xy := Geo.geo_vers_monde(lat, lon)
+		return PackedFloat64Array([xy[1], xy[0]])
+
+	## [n, e] (m) → [latitude, longitude] WGS84 (degrés).
+	func wgs84_depuis_plan(n: float, e: float) -> PackedFloat64Array:
+		if plan_proj.is_empty():
+			return Geo.wgs84_depuis_plan_f64(n, e, centre_lat, centre_lon)
+		return Geo.monde_vers_geo(e, n)
+
+	## Convergence des méridiens γ (rad) au point WGS84 (degrés) ; cap grille = cap vrai − γ.
+	func convergence(lat: float, lon: float) -> float:
+		if plan_proj.is_empty():
+			return Geo.convergence(lat, lon, centre_lat, centre_lon)
+		var xy := Geo.geo_vers_monde(lat, lon)
+		return Geo.convergence_monde(xy[0], xy[1])
 
 
 ## Chenal dragué (zone.bathymetrie.chenaux, 0.10.0) : contour du plafond dans le plan de calcul.
@@ -2939,6 +2968,13 @@ static func _canonique_zone(m: Dictionary, l: Lecteur) -> Dictionary:
 		c["paquet"] = _canonique_paquet(l.objet(m, "paquet"), l)
 		if not l.valide():
 			return {}
+	# 0.27.0 : plan de calcul d'une zone livrée par le monde (défaut null : plan local centré sur « centre »).
+	c["plan"] = null
+	if m.get("plan") != null:
+		var plan := l.objet(m, "plan")
+		c["plan"] = {"nom": l.texte_facultatif(plan, "nom", "", "plan."), "proj": _texte_non_vide(plan, "proj", l, "plan.")}
+		if not l.valide():
+			return {}
 	return c
 
 
@@ -3687,6 +3723,9 @@ static func lire_zone(m: Dictionary, l: Lecteur) -> Zone:
 			fichier.echelle = int(f["echelle"])
 			paquet.fichiers.append(fichier)
 		z.paquet = paquet
+	if c["plan"] != null:
+		z.plan_nom = c["plan"]["nom"]
+		z.plan_proj = c["plan"]["proj"]
 	return z
 
 

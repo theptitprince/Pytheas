@@ -182,6 +182,7 @@ var _mer: MeshInstance3D
 var _materiau_mer: ShaderMaterial
 var _sillages: Sillages
 var _decor_zone: DecorZone
+var _fichiers_monde := {}              # 0.27.0 : monde.json et tuiles/index.json reçus du client (rôle → contenu)
 var _decor3d: Node3D                   # 0.21.0 : décor en tuiles (vue3d/decor_tuiles.gd), hors du décor simple
 var _decor_tuiles: DecorTuiles = null
 var _decor_objets: DecorObjets = null  # 0.25.0 : constructions posées sur le terrain (vue3d/decor_objets.gd)
@@ -422,7 +423,8 @@ func afficher_zone(zone: Protocole.Zone) -> void:
 		_decor_zone.emprises_scene = _decor_tuiles.emprises_scene()
 	if _attend_carte_complete(zone):
 		_decor_zone.remplace.append("terres")
-	_decor_zone.construire(zone)
+	if zone.plan_proj.is_empty():              # 0.27.0 : zone du monde : tout le décor est dans les tuiles
+		_decor_zone.construire(zone)
 	_materiaux_vagues = [_materiau_mer, _sillages.materiau]
 	_materiaux_vagues.append_array(_decor_zone.materiaux_ecume)
 	# 0.15.1 : masque des terres pour l'abri des vagues (fetch).
@@ -482,6 +484,10 @@ func brancher_decor3d(client: Object) -> void:
 	if "index_objets3d" in client and typeof(client.index_objets3d) == TYPE_DICTIONARY \
 			and not (client.index_objets3d as Dictionary).is_empty():
 		recevoir_index_paquet("objets3d", client.index_objets3d)
+	if "index_paquet" in client:               # 0.27.0 : monde.json et index des tuiles reçus avant le branchement
+		for role: String in ["monde", "tuiles"]:
+			if (client.index_paquet as Dictionary).has(role):
+				recevoir_index_paquet(role, client.index_paquet[role])
 
 
 ## Index du paquet reçu : rôle « decor3d » (decor3d/index.json) : décor en tuiles (re)chargé, décor simple reconstruit ;
@@ -491,6 +497,11 @@ func recevoir_index_paquet(role: String, donnees: Dictionary) -> void:
 		_charger_index_decor(donnees, "")
 	elif role == "objets3d":
 		_charger_index_objets(donnees, "")
+	elif role == "monde" or role == "tuiles":      # 0.27.0 : monde au contrat, chargé quand ses deux fichiers sont là
+		_fichiers_monde[role] = donnees
+		if _fichiers_monde.size() == 2:
+			charger_monde(_fichiers_monde["monde"], _fichiers_monde["tuiles"])
+			_fichiers_monde = {}
 
 
 ## Fichier du paquet reçu ou lu sur ce PC (chemin du paquet, chemin local intact).
