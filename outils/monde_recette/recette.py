@@ -224,7 +224,7 @@ def controler(zone: str, godot: Path = BUILD / "godot") -> list[tuple[str, str, 
         return f"{len(tuiles())} tuiles, {len(fichiers)} fichiers indexés", anomalies
 
     def concordance_balisage():
-        livre = json_livre("balisage.json")["objets"]
+        livre, banque = json_livre("balisage.json")["objets"], json_livre("banque/catalogue.json")["modeles"]
         attendus = {i: o for i, o in par_id.items()
                     if o["classe"][:3] in ("BOY", "BCN") or o["classe"] in ("TOPMAR", "LIGHTS")}   # § 7.8.5
         pire, anomalies = comparer(attendus, {i: (e["x"], e["y"]) for i, e in livre.items()})
@@ -236,6 +236,10 @@ def controler(zone: str, godot: Path = BUILD / "godot") -> list[tuple[str, str, 
                 anomalies.append(f"{i} : lat, lon à {ecart * 100:.1f} cm de x, y")
             if i in attendus and e["support"] != attendus[i]["id_support"]:
                 anomalies.append(f"{i} : support {e['support']} au lieu de {attendus[i]['id_support']}")
+            # modèle de la banque livrée avec le monde (§ 7.9.1) : un par bouée, balise ou voyant, aucun pour un feu
+            if (e["modele"] is None) != (e["classe"] == "LIGHTS") or (e["modele"] is not None and not (
+                    godot / "banque" / banque.get(e["modele"], {}).get("chemin", "absent")).is_file()):
+                anomalies.append(f"{i} : modèle {e['modele']} absent de la banque livrée, ou feu à modèle")
         return (f"{len(livre)} objets pour {len(attendus)} attendus ; écart maximal {pire * 1000:.2f} mm, "
                 f"lat, lon ↔ x, y {wgs * 1000:.2f} mm"), anomalies
 

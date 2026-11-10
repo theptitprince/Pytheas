@@ -172,7 +172,7 @@ def dessiner() -> dict[str, list[dict]]:
     for nom, n, e, digue, lateral, couleur in (("Musoir Nord", -125.0, 10000.0, digue_nord, 1, "3"),
                                                ("Musoir Sud", -420.0, 10000.0, digue_sud, 2, "4")):
         tourelle = objet("BCNLAT_P", point(n, e), OBJNAM=nom, BCNSHP=3, CATLAM=lateral, COLOUR=couleur,
-                         x3d_modele="tourelle", id_support=digue)
+                         id_support=digue)   # sans x3d_modele : le balisage se choisit par ses attributs S-57 (§ 7.9.1)
         objet("LIGHTS_P", point(n, e), LITCHR=2, SIGGRP="(2)", SIGPER=6.0, COLOUR=couleur, HEIGHT=hauteur(12.0),
               VALNMR=6.0, id_support=tourelle)
 

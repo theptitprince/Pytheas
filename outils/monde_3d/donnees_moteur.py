@@ -1,4 +1,4 @@
-# ETDEL © 2026 — données du monde hors tuiles, tirées du maître : balisage.json, obstacles.json et grille physique bathy/
+# ETDEL © 2026 — données du monde hors tuiles, tirées du maître : balisage.json et sa banque, obstacles.json, grille bathy/
 """Données que le moteur et Godot lisent hors des tuiles (docs/30_monde.md, § 7.8.5, § 7.6.5, § 7.12.1) :
 
     python -m outils.monde_3d.donnees_moteur --zone essai
@@ -17,6 +17,8 @@ balisage.json : {"format": 1, "objets": {id_monde: entrée}}, une entrée par bo
     hauteur       sommet au-dessus du pied (balise) ou de l'eau (bouée), si le maître la donne : VERLEN, sinon HEIGHT
                   ramené au pied ; null sinon
     attributs     champs non nuls du maître, tels quels : codes S-57, listes en texte (« 6,2,6 »), x3d_…
+    modele        bouée, balise ou voyant : identifiant du modèle de la banque qui le représente, choisi par ses
+                  attributs S-57 (banque_choisir) ; null pour un feu, lumière posée au nœud « feu » de son support
     feu           pour un feu seulement :
         couleur          codes COLOUR, en liste
         caractere        code LITCHR
@@ -25,6 +27,10 @@ balisage.json : {"format": 1, "objets": {id_monde: entrée}}, une entrée par bo
         secteur_vrai     [SECTR1, SECTR2], relèvements vrais du feu pris du large (degrés), ou null
         secteur_grille   les mêmes en relèvements grille : vrai − convergence locale
         sequence         un caractère par pas de 0,1 s sur une période : « 1 » allumé, « 0 » éteint ; feu fixe : « 1 »
+
+banque/catalogue.json : {"format": 1, "modeles": {identifiant: entrée}}, les entrées de banque/catalogue.json (§ 7.9.4)
+des modèles employés par balisage.json, telles quelles ; banque/<chemin de l'entrée> : leurs .glb, copiés tels quels.
+Le dossier banque/ livré est refait à chaque exécution.
 
 obstacles.json : {"format": 1, "objets": {id_monde: entrée}}, une entrée par épave (WRECKS), roche (UWTROC) et
 obstruction (OBSTRN) : classe, x, y, lat, lon, rayon (m), cote (ZH − VALSOU ; null sans VALSOU), decouvrant, attributs.
@@ -40,6 +46,7 @@ import argparse
 import json
 import math
 import re
+import shutil
 import tomllib
 from pathlib import Path
 
@@ -50,7 +57,8 @@ import rasterio
 import shapely
 from pytheas.commun import geo
 
-from outils.chemins import BUILD, CONFIG, MAITRES
+from outils.chemins import BANQUE, BUILD, CONFIG, MAITRES
+from outils.monde_3d import banque_choisir
 from outils.monde_s57 import gabarit
 
 SORTIE = BUILD / "godot"
@@ -173,7 +181,8 @@ def produire(zone: str) -> None:
                     hauteur = o["HEIGHT"] + pm95 - cote   # HEIGHT : au-dessus de la PM du coefficient 95 (§ 7.3.4)
             balisage[id_monde] = entree | {
                 "flottant": flottant, "cote": cote, "support": o.get("id_support"),
-                "cible_radar": classe[:3] in ("BOY", "BCN"), "hauteur": hauteur, "attributs": attributs}
+                "cible_radar": classe[:3] in ("BOY", "BCN"), "hauteur": hauteur, "attributs": attributs,
+                "modele": None if classe == "LIGHTS" else banque_choisir.choisir(classe, o)}
             if classe == "LIGHTS":
                 secteur = [o["SECTR1"], o["SECTR2"]] if "SECTR1" in o else None
                 gamma = float(geo.convergence(o["x"], o["y"]))   # relèvement grille = relèvement vrai − γ (§ 4.7)
@@ -186,6 +195,12 @@ def produire(zone: str) -> None:
                     "secteur_grille": secteur and [(s - gamma) % 360.0 for s in secteur],
                     "sequence": sequence(o)}
     (SORTIE / "bathy").mkdir(parents=True, exist_ok=True)
+    modeles = {m: banque_choisir.catalogue()[m] for m in sorted({e["modele"] for e in balisage.values()} - {None})}
+    shutil.rmtree(SORTIE / "banque", ignore_errors=True)
+    for entree in modeles.values():
+        (SORTIE / "banque" / entree["chemin"]).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(BANQUE / entree["chemin"], SORTIE / "banque" / entree["chemin"])
+    (SORTIE / "banque" / "catalogue.json").write_bytes(texte({"format": FORMAT, "modeles": modeles}))
     (SORTIE / "balisage.json").write_bytes(texte({"format": FORMAT, "objets": balisage}))
     (SORTIE / "obstacles.json").write_bytes(texte({"format": FORMAT, "objets": obstacles}))
     (SORTIE / "bathy" / f"{zone}.bin").write_bytes(mnt[::-1].astype("<f4").tobytes())
@@ -194,7 +209,7 @@ def produire(zone: str) -> None:
         "colonnes": mnt.shape[1], "lignes": mnt.shape[0], "pas_m": t.a,
         "origine": {"x": t.c, "y": t.f - mnt.shape[0] * t.a}, "calage": "centre_de_maille",
         "ordre_lignes": "sud_vers_nord", "unite": "m", "reference": "niveau moyen"}))
-    print(f"Écrit dans {SORTIE} : balisage.json ({len(balisage)} objets), obstacles.json ({len(obstacles)}), "
+    print(f"Écrit dans {SORTIE} : balisage.json ({len(balisage)} objets, {len(modeles)} modèles de la banque), obstacles.json ({len(obstacles)}), "
           f"bathy/{zone}.bin ({mnt.shape[1]} x {mnt.shape[0]} mailles de {t.a:g} m)")
 
 
@@ -224,6 +239,20 @@ def controler(zone: str) -> None:
     ok(all(e["support"] == maitre[i].get("id_support") and e["flottant"] == any(
         maitre.get(j, {}).get("classe", "")[:3] == "BOY" for j in (i, e["support"])) for i, e in balisage.items()),
        "support de chaque objet repris du maître ; flottant : les bouées, leurs feux et leurs voyants")
+    livree = json.loads((SORTIE / "banque" / "catalogue.json").read_text(encoding="utf-8"))["modeles"]
+    ok(all((e["modele"] is None) == (e["classe"] == "LIGHTS") and (e["modele"] is None or (
+        livree[e["modele"]]["s57"]["classe"] == e["classe"] and all(
+            banque_choisir._texte(maitre[i].get(a)) == banque_choisir._texte(v)
+            for a, v in livree[e["modele"]]["s57"]["attributs"].items()))) for i, e in balisage.items()),
+       "modèle de chaque bouée, balise et voyant : au catalogue livré, de sa classe et de ses attributs S-57 ; "
+       "aucun pour un feu")
+    ok(set(livree) == {e["modele"] for e in balisage.values()} - {None}
+       and {f.relative_to(SORTIE / "banque").as_posix() for f in (SORTIE / "banque").rglob("*.glb")}
+       == {m["chemin"] for m in livree.values()}
+       and all((SORTIE / "banque" / m["chemin"]).read_bytes() == (BANQUE / m["chemin"]).read_bytes()
+               and m == banque_choisir.catalogue()[i] for i, m in livree.items()),
+       f"banque livrée : les {len(livree)} modèles employés et eux seuls, entrées et .glb identiques à ceux de la "
+       "banque")
     ok(all(e["cote"] == zh - maitre[i]["VALSOU"] and e["decouvrant"] == (e["cote"] >= zh)
            for i, e in obstacles.items() if "VALSOU" in maitre[i]),
        "obstacles : cote = ZH − VALSOU, découvrant quand elle atteint le ZH")
