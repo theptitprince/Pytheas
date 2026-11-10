@@ -495,7 +495,7 @@ func recevoir_index_paquet(role: String, donnees: Dictionary) -> void:
 
 ## Fichier du paquet reçu ou lu sur ce PC (chemin du paquet, chemin local intact).
 func recevoir_fichier_paquet(chemin: String, local: String) -> void:
-	if _decor_tuiles != null and chemin.begins_with("decor3d/"):
+	if _decor_tuiles != null and (chemin.begins_with("decor3d/") or chemin.begins_with("tuiles/")):
 		_decor_tuiles.recevoir_fichier(chemin, local)
 	elif _decor_objets != null and chemin.begins_with("objets3d/"):
 		_decor_objets.recevoir_fichier(chemin, local)
@@ -542,6 +542,28 @@ func _charger_index_decor(donnees: Dictionary, dossier: String) -> bool:
 	if _zone != null:
 		afficher_zone(_zone)                       # décor simple sans ce que les tuiles remplacent
 	return true
+
+
+## 0.27.0 : monde au contrat (docs/30_monde.md § 7.12.1) : monde.json et tuiles/index.json déjà lus ; `dossier` : dossier
+## local du monde, sinon ses fichiers sont demandés au client réseau. La position du navire est alors celle du plan du
+## monde (Lambert Manche), la marée reste comptée au-dessus du ZH (les tuiles, cotées au niveau moyen, sont posées à
+## −(marée + zh) par decor_tuiles.gd).
+func charger_monde(donnees_monde: Dictionary, index_tuiles: Dictionary, dossier := "") -> bool:
+	if _decor_tuiles == null:
+		_decor_tuiles = DecorTuiles.new(_decor3d)
+	_decor_tuiles.demandeur = _demandeur_paquet
+	_decor_tuiles.maree = maree_affichee()
+	return _decor_tuiles.charger_monde(donnees_monde, index_tuiles, dossier)
+
+
+## Monde au contrat lu dans un dossier de ce PC ; faux s'il est illisible.
+func charger_monde_local(dossier: String) -> bool:
+	var donnees: Variant = JSON.parse_string(FileAccess.get_file_as_string(dossier.path_join("monde.json")))
+	if typeof(donnees) != TYPE_DICTIONARY:
+		return false
+	var chemin_index := str((donnees as Dictionary).get("tuiles", {}).get("index", "tuiles/index.json"))
+	var tuiles: Variant = JSON.parse_string(FileAccess.get_file_as_string(dossier.path_join(chemin_index)))
+	return typeof(tuiles) == TYPE_DICTIONARY and charger_monde(donnees, tuiles, dossier)
 
 
 ## Décor en tuiles (essais) : null tant qu'aucun index n'est chargé.
@@ -1366,12 +1388,15 @@ func _animer_lampes() -> void:
 			(lampe["materiau"] as ShaderMaterial).set_shader_parameter("eclat", eclat)
 
 
-## 0.21.0 : option « --decor3d=DOSSIER_DU_PAQUET » (essais, mesures) : décor en tuiles lu sur ce PC.
+## 0.21.0 : option « --decor3d=DOSSIER_DU_PAQUET » (essais, mesures) : décor en tuiles lu sur ce PC ; « --monde=DOSSIER » :
+## monde au contrat.
 func _lire_decor_essai() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--decor3d="):
 			var dossier := a.substr(10)
 			print("PHILEAS décor 3D lu dans %s : %s" % [dossier, "oui" if charger_decor3d_local(dossier) else "non"])
+		elif a.begins_with("--monde="):            # 0.27.0 : monde au contrat lu sur ce PC
+			print("PHILEAS monde lu dans %s : %s" % [a.substr(8), "oui" if charger_monde_local(a.substr(8)) else "non"])
 
 
 ## 0.15.1 : option d'essai « --meteo-essai=NUAGES,PLUIE » (captures : remplace la météo publiée).
