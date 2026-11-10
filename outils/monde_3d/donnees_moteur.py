@@ -1,0 +1,289 @@
+# ETDEL © 2026 — données du monde hors tuiles, tirées du maître : balisage.json, obstacles.json et grille physique bathy/
+"""Données que le moteur et Godot lisent hors des tuiles (docs/30_monde.md, § 7.8.5, § 7.6.5, § 7.12.1) :
+
+    python -m outils.monde_3d.donnees_moteur --zone essai
+
+Lit maitres/<zone>/ (maitre.gpkg, mnt_maitre.tif) et config/zones/<zone>.toml, écrit dans build/godot/, puis relit ses
+fichiers et les contrôle contre le maître. Ne remplace que ses propres fichiers ; deux exécutions donnent les mêmes
+octets. Partout : x, y en mètres Lambert Manche, lat, lon en degrés WGS84, cotes en mètres au-dessus du niveau moyen.
+
+balisage.json : {"format": 1, "objets": {id_monde: entrée}}, une entrée par bouée (BOY…), balise (BCN…), voyant
+(TOPMAR) et feu (LIGHTS) du maître :
+    classe, x, y, lat, lon
+    flottant      vrai si l'objet ou son porteur est une bouée : il suit le niveau d'eau local (§ 7.6.6)
+    cote          pied d'une balise : dessus de son support (x3d_hauteur), sinon MNT maître ; null pour le reste
+    support       id_support du maître : bouée, balise, amer ou ouvrage porteur, qui peut être hors de ce fichier
+    cible_radar   vrai pour une bouée ou une balise, cible ponctuelle du radar
+    hauteur       sommet au-dessus du pied (balise) ou de l'eau (bouée), si le maître la donne : VERLEN, sinon HEIGHT
+                  ramené au pied ; null sinon
+    attributs     champs non nuls du maître, tels quels : codes S-57, listes en texte (« 6,2,6 »), x3d_…
+    feu           pour un feu seulement :
+        couleur          codes COLOUR, en liste
+        caractere        code LITCHR
+        groupe, periode, portee    SIGGRP, SIGPER (s), VALNMR (milles)
+        cote_foyer       HEIGHT + PM du coefficient 95 ; null sur une bouée ou sans HEIGHT
+        secteur_vrai     [SECTR1, SECTR2], relèvements vrais du feu pris du large (degrés), ou null
+        secteur_grille   les mêmes en relèvements grille : vrai − convergence locale
+        sequence         un caractère par pas de 0,1 s sur une période : « 1 » allumé, « 0 » éteint ; feu fixe : « 1 »
+
+obstacles.json : {"format": 1, "objets": {id_monde: entrée}}, une entrée par épave (WRECKS), roche (UWTROC) et
+obstruction (OBSTRN) : classe, x, y, lat, lon, rayon (m), cote (ZH − VALSOU ; null sans VALSOU), decouvrant, attributs.
+
+bathy/<zone>.bin et bathy/<zone>.json : cote du fond et du terrain, grille du MNT maître. Float32 petit-boutiste sans
+en-tête, ligne après ligne, la première au Sud, chaque ligne d'Ouest en Est. L'en-tête JSON a les champs de celui des
+grilles d'altitude des tuiles : format, fichier, type, boutisme, colonnes, lignes, pas_m, origine (coin Sud-Ouest de la
+grille), calage, ordre_lignes, unite, reference. La valeur de la maille (ligne, colonne) est celle du point
+x = origine.x + (colonne + 0,5) · pas_m, y = origine.y + (ligne + 0,5) · pas_m.
+"""
+
+import argparse
+import json
+import math
+import re
+import tomllib
+from pathlib import Path
+
+import numpy as np
+import pyogrio.raw
+import pyproj
+import rasterio
+import shapely
+from pytheas.commun import geo
+
+from outils.chemins import BUILD, CONFIG, MAITRES
+from outils.monde_s57 import gabarit
+
+SORTIE = BUILD / "godot"
+FORMAT = 1   # format des fichiers livrés (§ 7.12.1) : le numéro qu'écrit le générateur de tuiles dans les siens
+OBSTACLES = ("WRECKS", "UWTROC", "OBSTRN")   # § 7.6.5
+HORS_ATTRIBUTS = ("id_monde", "id_support", "ecart", "ecart_motif", "classe", "x", "y")
+PAS = 0.1    # s : pas de la séquence d'un feu (§ 7.8.5)
+
+# Rythme → séquence, quand le maître ne donne pas SIGSEQ. Codes LITCHR : catalogue OHI S-57 éd. 3.1 (table
+# s57expectedinput.csv livrée avec GDAL). Durées en pas de 0,1 s, d'après AISM, recommandation R0110 éd. 5.0
+# (juin 2021), table 2 : elle borne chaque classe et en donne un exemple, retenu ici. ESTIME pour un feu réel : ses
+# durées sont dans le livre des feux, et se portent alors dans SIGSEQ.
+# Éclat d'un feu à éclats (Fl, classe 4.1 : l = 1 s), éclat long (LFl, 4.2 : l = 2 s), occultation (Oc, 2.1 : d = 1 s).
+ECLAT = {2: 10, 3: 20, 8: 10}
+# Feux scintillants : (éclat, éclipse, éclat long). Q (classe 5) : 60 éclats par minute, l = d = 0,5 s. VQ (classe 6) :
+# 120 par minute, l = d = 0,25 s dans la recommandation ; ESTIME 0,2 s et 0,3 s, le pas de 0,1 s ne portant pas 0,25 s
+# (cadence et d ≥ l gardés). Q+LFl et VQ+LFl (5.2, 6.2) : éclat long l' = 2 s, après la même éclipse que les autres
+# (table 3, cardinale Sud).
+RAPIDE = {4: (5, 5, 0), 5: (2, 3, 0), 25: (5, 5, 20), 26: (2, 3, 20)}
+# WATLEV d'un obstacle qui émerge à un moment de la marée : 1 en partie immergé à pleine mer, 2 toujours à sec,
+# 4 couvre et découvre, 5 à fleur d'eau (même table du catalogue).
+EMERGE = (1, 2, 4, 5)
+
+
+def texte(contenu: dict) -> bytes:
+    return json.dumps(contenu, ensure_ascii=False, indent=1).encode("utf-8")
+
+
+def balise(classe: str) -> bool:
+    return classe[:3] in ("BOY", "BCN") or classe in ("LIGHTS", "TOPMAR")
+
+
+def groupes(o: dict) -> list[int]:
+    """Nombres de SIGGRP : « (2) » → [2], « (2+1) » → [2, 1], « (6)(1) » → [6, 1] ; sans SIGGRP, [1]."""
+    return [int(n) for n in re.findall(r"\d+", o.get("SIGGRP", ""))] or [1]
+
+
+def lire_maitre(chemin: Path) -> dict[str, dict]:
+    """{id_monde: objet} : champs non nuls du maître aux types du gabarit, `classe`, et `x`, `y` pour un point."""
+    objets = {}
+    for couche in gabarit.COUCHES:
+        types = gabarit.SCHEMA[couche][1]
+        meta, _, wkb, colonnes = pyogrio.raw.read(chemin, layer=couche)
+        for forme, *valeurs in zip(shapely.from_wkb(wkb), *colonnes):
+            # une colonne entière qui contient des nuls revient en flottant, ses nuls en NaN
+            o = {champ: int(v) if types[champ] == "int32" else v.item() if isinstance(v, np.generic) else v
+                 for champ, v in zip(meta["fields"], valeurs) if v is not None and v == v}
+            if couche.endswith("_P"):
+                o |= {"x": forme.x, "y": forme.y}
+            objets[o["id_monde"]] = o | {"classe": couche[:6]}
+    return objets
+
+
+def sequence(o: dict) -> str:
+    """Séquence d'un feu sur une période, au pas de 0,1 s : « 1 » allumé, « 0 » éteint (§ 7.8.5)."""
+    caractere, n = o.get("LITCHR"), round(o.get("SIGPER", 0.0) / PAS)
+    if "SIGSEQ" in o:
+        # S-57, attribut SIGSEQ : durées en secondes, lumière nue et éclipse entre parenthèses, « 00.8+(02.2) »
+        seq = "".join(("0" if eclipse else "1") * round(float(duree) / PAS)
+                      for eclipse, duree in re.findall(r"(\(?)(\d+(?:\.\d+)?)", o["SIGSEQ"]))
+    elif caractere == 1:     # F
+        seq, n = "1", 1
+    elif caractere == 7:     # Iso : l = d (R0110, classe 3)
+        seq = ("1" * (n // 2)).ljust(n, "0")
+    elif caractere in RAPIDE:
+        eclat, eclipse, long = RAPIDE[caractere]
+        n = n or eclat + eclipse   # feu continu sans SIGPER
+        seq = (("1" * eclat + "0" * eclipse) * groupes(o)[0] + "1" * long).ljust(n, "0")
+    elif caractere in ECLAT:
+        # R0110, classes 4.1 à 4.4 : éclipse dans un groupe d ≥ l, entre deux groupes d' ≥ 3 d, la dernière au moins
+        # aussi longue. Avec d = l et d' = 3 l, la période borne l à p / (2 × éclats + 2 × groupes) ; le reste de
+        # la période va à la dernière éclipse. Mêmes bornes pour Oc (2.1 à 2.3), lumière et obscurité échangées.
+        # shortcut: Fl(2) 5s d'un danger isolé sort à l + d = 1,6 s pour 1,5 s au plus (table 3) ; à reprendre
+        # (ou SIGSEQ) quand un maître en contient.
+        l = max(1, min(ECLAT[caractere], n // (2 * sum(groupes(o)) + 2 * len(groupes(o)))))
+        seq = ("0" * 3 * l).join(("0" * l).join(["1" * l] * g) for g in groupes(o)).ljust(n, "0")
+        if caractere == 8:
+            seq = seq.translate(str.maketrans("01", "10"))
+    else:
+        raise ValueError(f"{o['id_monde']} : rythme LITCHR {caractere} non traduit, à décrire par SIGSEQ au maître")
+    if not seq or len(seq) != n or abs(n * PAS - o.get("SIGPER", n * PAS)) > 1e-6:
+        raise ValueError(f"{o['id_monde']} : séquence de {len(seq)} pas de {PAS} s pour SIGPER = {o.get('SIGPER')}")
+    return seq
+
+
+def produire(zone: str) -> None:
+    fiche = tomllib.loads((CONFIG / "zones" / f"{zone}.toml").read_text(encoding="utf-8"))
+    zh, pm95 = fiche["niveaux"]["zh"], fiche["niveaux"]["pm95"]
+    # ESTIME : le maître ne donne pas d'étendue à un obstacle ponctuel ; rayon pris égal au pas de la grille physique
+    # du patch, la plus petite forme que le fond porte.
+    rayon = float(fiche["mnt"]["pas_m"])
+    objets = lire_maitre(MAITRES / zone / "maitre.gpkg")
+    balisage, obstacles = {}, {}
+    with rasterio.open(MAITRES / zone / "mnt_maitre.tif") as fichier:
+        mnt, t = fichier.read(1), fichier.transform
+        if (t.a, t.b, t.d) != (-t.e, 0.0, 0.0) or not np.isfinite(mnt).all():
+            raise ValueError("MNT maître : mailles carrées, Nord en haut et sans trou attendus")
+        for id_monde, o in sorted(objets.items()):
+            classe = o["classe"]
+            if not balise(classe) and classe not in OBSTACLES:
+                continue
+            lat, lon = geo.monde_vers_geo(o["x"], o["y"])
+            entree = {"classe": classe, "x": o["x"], "y": o["y"], "lat": float(lat), "lon": float(lon)}
+            attributs = {champ: v for champ, v in o.items() if champ not in HORS_ATTRIBUTS}
+            if classe in OBSTACLES:
+                valsou = o.get("VALSOU")   # sous le ZH ; nulle ou négative : l'obstacle atteint le ZH
+                obstacles[id_monde] = entree | {
+                    "rayon": rayon, "cote": None if valsou is None else zh - valsou,
+                    "decouvrant": o.get("WATLEV") in EMERGE if valsou is None else valsou <= 0.0,
+                    "attributs": attributs}
+                continue
+            porteur = o
+            while "id_support" in porteur:
+                porteur = objets[porteur["id_support"]]
+            flottant, cote, hauteur = porteur["classe"][:3] == "BOY", None, o.get("VERLEN")
+            if classe[:3] == "BCN":
+                cote = objets.get(o.get("id_support"), {}).get(
+                    "x3d_hauteur", float(mnt[fichier.index(o["x"], o["y"])]))
+                if hauteur is None and "HEIGHT" in o:
+                    hauteur = o["HEIGHT"] + pm95 - cote   # HEIGHT : au-dessus de la PM du coefficient 95 (§ 7.3.4)
+            balisage[id_monde] = entree | {
+                "flottant": flottant, "cote": cote, "support": o.get("id_support"),
+                "cible_radar": classe[:3] in ("BOY", "BCN"), "hauteur": hauteur, "attributs": attributs}
+            if classe == "LIGHTS":
+                secteur = [o["SECTR1"], o["SECTR2"]] if "SECTR1" in o else None
+                gamma = float(geo.convergence(o["x"], o["y"]))   # relèvement grille = relèvement vrai − γ (§ 4.7)
+                balisage[id_monde]["feu"] = {
+                    "couleur": [int(c) for c in re.findall(r"\d+", o.get("COLOUR", ""))],
+                    "caractere": o.get("LITCHR"), "groupe": o.get("SIGGRP"), "periode": o.get("SIGPER"),
+                    "portee": o.get("VALNMR"),
+                    "cote_foyer": o["HEIGHT"] + pm95 if "HEIGHT" in o and not flottant else None,
+                    "secteur_vrai": secteur,
+                    "secteur_grille": secteur and [(s - gamma) % 360.0 for s in secteur],
+                    "sequence": sequence(o)}
+    (SORTIE / "bathy").mkdir(parents=True, exist_ok=True)
+    (SORTIE / "balisage.json").write_bytes(texte({"format": FORMAT, "objets": balisage}))
+    (SORTIE / "obstacles.json").write_bytes(texte({"format": FORMAT, "objets": obstacles}))
+    (SORTIE / "bathy" / f"{zone}.bin").write_bytes(mnt[::-1].astype("<f4").tobytes())
+    (SORTIE / "bathy" / f"{zone}.json").write_bytes(texte({
+        "format": FORMAT, "fichier": f"{zone}.bin", "type": "float32", "boutisme": "petit",
+        "colonnes": mnt.shape[1], "lignes": mnt.shape[0], "pas_m": t.a,
+        "origine": {"x": t.c, "y": t.f - mnt.shape[0] * t.a}, "calage": "centre_de_maille",
+        "ordre_lignes": "sud_vers_nord", "unite": "m", "reference": "niveau moyen"}))
+    print(f"Écrit dans {SORTIE} : balisage.json ({len(balisage)} objets), obstacles.json ({len(obstacles)}), "
+          f"bathy/{zone}.bin ({mnt.shape[1]} x {mnt.shape[0]} mailles de {t.a:g} m)")
+
+
+def controler(zone: str) -> None:
+    """Relit les fichiers écrits et arrête à la première anomalie (contrôles du § 7.10.1 possibles ici)."""
+    def ok(condition, libelle: str) -> None:
+        if not condition:
+            raise AssertionError(libelle)
+        print("  ok :", libelle)
+
+    region = tomllib.loads((CONFIG / "region_manche.toml").read_text(encoding="utf-8"))
+    zh = tomllib.loads((CONFIG / "zones" / f"{zone}.toml").read_text(encoding="utf-8"))["niveaux"]["zh"]
+    proj = pyproj.Proj(region["projection"]["proj"])   # PROJ, indépendant du module géo qui a écrit les fichiers
+    maitre = lire_maitre(MAITRES / zone / "maitre.gpkg")
+    balisage = json.loads((SORTIE / "balisage.json").read_text(encoding="utf-8"))["objets"]
+    obstacles = json.loads((SORTIE / "obstacles.json").read_text(encoding="utf-8"))["objets"]
+    livres = balisage | obstacles
+
+    ok(set(balisage) == {i for i, o in maitre.items() if balise(o["classe"])},
+       f"balisage.json : les {len(balisage)} marques et feux du maître, et eux seuls")
+    ok(set(obstacles) == {i for i, o in maitre.items() if o["classe"] in OBSTACLES},
+       f"obstacles.json : les {len(obstacles)} épaves, roches et obstructions du maître, et elles seules")
+    ok(all(math.dist((e["x"], e["y"]), (maitre[i]["x"], maitre[i]["y"])) < 1e-3 for i, e in livres.items()),
+       "chaque objet à la position du maître, au millimètre")
+    ok(all(math.dist(proj(e["lon"], e["lat"]), (e["x"], e["y"])) < 1e-3 for e in livres.values()),
+       "aller-retour : la position WGS84 de chaque objet, reprojetée par PROJ, retombe sur x, y au millimètre")
+    ok(all(e["support"] == maitre[i].get("id_support") and e["flottant"] == any(
+        maitre.get(j, {}).get("classe", "")[:3] == "BOY" for j in (i, e["support"])) for i, e in balisage.items()),
+       "support de chaque objet repris du maître ; flottant : les bouées, leurs feux et leurs voyants")
+    ok(all(e["cote"] == zh - maitre[i]["VALSOU"] and e["decouvrant"] == (e["cote"] >= zh)
+           for i, e in obstacles.items() if "VALSOU" in maitre[i]),
+       "obstacles : cote = ZH − VALSOU, découvrant quand elle atteint le ZH")
+
+    def rythme_tenu(o: dict, seq: str) -> bool:
+        eclats = (seq[-1] + seq).count("01")       # sur la période refermée : autant d'occultations que d'éclats
+        lumiere = seq.count("1") * 2 - len(seq)    # > 0 : plus de lumière que d'obscurité
+        if abs(len(seq) * PAS - o.get("SIGPER", len(seq) * PAS)) > 1e-6:
+            return False
+        if o["LITCHR"] == 1:
+            return "0" not in seq
+        if o["LITCHR"] == 7:
+            return eclats == 1 and abs(lumiere) <= 1
+        attendus = groupes(o)[0] + 1 if o["LITCHR"] in (25, 26) else sum(groupes(o))
+        return eclats == attendus and (lumiere > 0) == (o["LITCHR"] == 8)
+
+    feux = {i: e["feu"] for i, e in balisage.items() if e["classe"] == "LIGHTS"}
+    ok(all(rythme_tenu(maitre[i], f["sequence"]) for i, f in feux.items()),
+       f"{len(feux)} feux : séquence de la durée de SIGPER, nombre d'éclats ou d'occultations de SIGGRP")
+    secteurs = {i: f for i, f in feux.items() if f["secteur_vrai"]}
+    ok(all(abs((vrai - proj.get_factors(balisage[i]["lon"], balisage[i]["lat"]).meridian_convergence - grille + 180.0)
+               % 360.0 - 180.0) < 1e-6
+           for i, f in secteurs.items() for vrai, grille in zip(f["secteur_vrai"], f["secteur_grille"])),
+       f"{len(secteurs)} feux à secteurs : relèvement grille = relèvement vrai − convergence de PROJ")
+
+    def categorie(i: str, code: str) -> bool:
+        return code in balisage[i]["attributs"].get("CATLIT", "").split(",")
+
+    # Signe de la convergence, par la géométrie du plan : d'un feu avant d'alignement (CATLIT 12), le feu arrière le
+    # plus proche (13) se relève dans le secteur grille du feu avant.
+    avants, arrieres = [i for i in secteurs if categorie(i, "12")], [i for i in feux if categorie(i, "13")]
+
+    def aligne(i: str) -> bool:
+        avant, (debut, fin) = balisage[i], secteurs[i]["secteur_grille"]
+        arriere = min((balisage[j] for j in arrieres),
+                      key=lambda a: math.dist((a["x"], a["y"]), (avant["x"], avant["y"])))
+        relevement = math.degrees(math.atan2(arriere["x"] - avant["x"], arriere["y"] - avant["y"]))
+        return (relevement - debut) % 360.0 <= (fin - debut) % 360.0
+
+    ok(all(aligne(i) for i in avants),
+       f"{len(avants)} feu(x) avant d'alignement : le feu arrière se relève dans son secteur grille")
+
+    entete = json.loads((SORTIE / "bathy" / f"{zone}.json").read_text(encoding="utf-8"))
+    grille = np.fromfile(SORTIE / "bathy" / entete["fichier"], dtype="<f4").reshape(
+        entete["lignes"], entete["colonnes"])
+    with rasterio.open(MAITRES / zone / "mnt_maitre.tif") as fichier:
+        ok(np.array_equal(grille[::-1], fichier.read(1))
+           and (entete["origine"]["x"], entete["origine"]["y"]) == (fichier.bounds.left, fichier.bounds.bottom)
+           and entete["pas_m"] == fichier.res[0] == region["resolutions_m"]["bathy_patchs"],
+           f"bathy : grille relue égale au MNT maître, {entete['colonnes']} x {entete['lignes']} mailles de "
+           f"{entete['pas_m']:g} m, de {grille.min():.2f} à {grille.max():.2f} m")
+
+
+def main() -> None:
+    arguments = argparse.ArgumentParser(description="balisage.json, obstacles.json et bathy/ d'une zone, du maître")
+    arguments.add_argument("--zone", required=True, help="nom de la zone : config/zones/<zone>.toml, maitres/<zone>/")
+    zone = arguments.parse_args().zone
+    produire(zone)
+    controler(zone)
+
+
+if __name__ == "__main__":
+    main()
