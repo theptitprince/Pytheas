@@ -1,0 +1,133 @@
+# ETDEL © 2026 — fiche de la zone pilote Le Havre (docs/30_monde.md, § 7.8.1, étape 1 ; § 7.13.2)
+# Emprise réduite : avant-port, digues Nord et Sud, chenal d'accès proche, terminal transmanche. Les bassins à flot,
+# les bassins de marée du Sud (Théophile Ducrocq, René Coty) et Port 2000 viendront plus tard.
+# Proposition à relire par ETDEL avant le gel 1 : l'emprise (question ouverte 3) et les niveaux sont provisoires.
+
+[zone]
+code = "LHV"   # identifiants LHV-<classe>-<numéro> (§ 7.3.7)
+nom = "Le Havre"
+
+[emprise]
+# Mètres Lambert Manche. Rectangle englobant, calé sur la grille de tuiles de 1 km (§ 7.5.2) : tuiles i = 600 à 605,
+# j = 470 à 472 ; il porte les grilles (MNT maître). Coins en WGS84 (module géo) : 49,47197° N 0,04663° E au
+# Sud-Ouest, 49,49792° N 0,13022° E au Nord-Est.
+x_min = 600000
+x_max = 606000
+y_min = 470000
+y_max = 473000
+# Limite du patch (§ 7.5.1), dans le sens des aiguilles d'une montre depuis le Nord-Ouest : en pleine eau ou en
+# terrain plat, jamais le long d'un quai ; elle ne traverse l'eau du port que de rive à rive, aux fermetures que
+# donne OSM (état du 02/11/2026). Choix de tracé ESTIME (lecture de la BD ORTHO et du RGE ALTI), sommet par sommet :
+contour = [
+    [600000.00, 473000.00],   # large, Nord-Ouest : 3,1 km de chenal avant les musoirs, portes LH13-LH14 et LH15-LH16
+    [602800.00, 473000.00],   # large, 230 m devant la plage ; la limite descend vers la ville basse
+    [603400.00, 472650.00],   # plage franchie en 603 112 / 472 818 ; au Nord de y = 472 750 le sol monte (13 à 34 m)
+    [603900.00, 472650.00],   # ville basse, 5 à 8 m IGN69
+    [604560.00, 471760.00],   # ville basse, 110 m au Nord du bassin de la Manche, à l'Ouest de l'anse Notre-Dame
+    [604670.00, 471708.00],   # culée Ouest du pont de l'anse Notre-Dame
+    [604700.00, 471708.00],   # anse Notre-Dame traversée à son goulet, sous le pont, 3 m au Nord de sa limite OSM
+    [604745.00, 471714.00],   # culée Est du pont
+    [604790.00, 471760.00],   # derrière le quai du port de pêche
+    [604925.00, 471760.00],   # entre le port de pêche et le bassin de la Barre
+    [604925.00, 471675.00],   # rive Nord de l'entrée du sas de la Citadelle
+    [604945.00, 471610.00],   # entrée du sas traversée 15 à 25 m avant sa porte Ouest
+    [604985.00, 471572.00],   # entre la forme de radoub n° 3 (hors patch) et la gare maritime
+    [605090.00, 471588.00],   # 11 m au Sud de la pointe du bassin de la Citadelle
+    [605160.00, 471600.00],   # stationnements du terminal transmanche
+    [605060.00, 471440.00],   # 27 m à l'Ouest du bassin Bellot
+    [605060.00, 471360.00],   # môle du sas Quinette de Rochemont, 26 m au Nord de son bajoyer
+    [604781.00, 471360.00],   # sas Quinette de Rochemont traversé 8 à 20 m avant sa porte Ouest
+    [604781.00, 471230.00],   # terre-plein du terminal de croisière (OSM « Cruise Terminal »), entre les deux bassins
+    [604240.99, 471064.46],   # angle Sud-Ouest de ce terre-plein : nœud OSM 311738637
+    [604141.62, 470905.98],   # pointe de la CIM : nœud OSM 30426997 ; entre les deux, limite OSM de l'avant-port
+    [603800.00, 470400.00],   # large ; presqu'île de la CIM coupée sur 290 m, 250 m après la racine de la digue Sud
+    [603800.00, 470000.00],
+    [600000.00, 470000.00],   # large, Sud-Ouest
+]
+
+[echelles]
+# Bandes d'usage produites pour la zone et échelle de compilation (§ 7.3.5 ; config/region_manche.toml).
+u5 = 12000   # port
+u4 = 45000   # approche
+
+[mnt]
+pas_m = 5   # grille d'altitude d'un port (§ 7.3.6)
+
+[niveaux]
+# PROVISOIRES (question ouverte 12), à remplacer par ceux des scénarios de marée dès qu'ils existent. Mètres par
+# rapport au niveau moyen, zéro du monde 3D (§ 7.3.4). Source : SHOM, Références Altimétriques Maritimes, édition
+# 2025, site « Le Havre » (sources/telechargements/shom_ram/extrait/RAM_PACK/CSV/RAM.csv) : au-dessus du zéro
+# hydrographique, NM 4,96 m et PMVE (PM du coefficient 95) 8,00 m ; ZH à −4,375 m NGF-IGN69 (repère N.CP-15, 2016).
+zh = -4.96        # zéro hydrographique : −NM
+pm95 = 3.04       # PMVE − NM = 8,00 − 4,96
+nm_ign69 = 0.585  # altitude NGF-IGN69 du niveau moyen : −4,375 + 4,96 ; cote NM = altitude IGN69 − 0,585
+
+[sources]
+# Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
+# OpenStreetMap, extrait de la baie de Seine tiré de l'extrait Geofabrik haute-normandie-261102, état du 02/11/2026
+# 21:21 UTC, ODbL 1.0 : trait de côte, plans d'eau, digues (source principale du thème, § 7.4.1).
+osm = "telechargements/osm_overpass/baie_de_seine_overpass.json"
+# IGN, LiDAR HD, MNT et MNS (altitudes NGF-IGN69), Licence Ouverte 2.0 : extrait de la Géoplateforme du 10/11/2026
+# sur la boîte [relief], par python -m outils.monde_s57.telecharger_lidar le_havre (accord permanent d'ETDEL,
+# docs/90_organisation.md § 14.6). Le RGE ALTI déjà là (ign_decor_baie_de_seine/mnt) est lissé au bord de l'eau, sur
+# des dizaines de mètres : il ne porte ni l'arête des quais ni les digues.
+relief = "telechargements/ign_lidar_hd_le_havre"
+# IGN, BD ORTHO, extrait de la Géoplateforme du 03/11/2026, Licence Ouverte 2.0, dalles de 2 km, maille d'environ
+# 1 m : fond des aperçus et contrôle à l'œil du squelette (§ 7.4.1).
+ortho = "telechargements/ign_decor_baie_de_seine"
+
+[relief]
+# Boîte du relief téléchargé, en mètres Lambert Manche : les terres du patch ; pas en mètres.
+boite = [603000, 470600, 605200, 472850]
+pas_m = 1.0
+
+[apercus]
+# Vues pour la relecture (build/apercus/le_havre/) : x_min, y_min, x_max, y_max en mètres Lambert Manche, puis le pas
+# de l'image en mètres. La BD ORTHO employée ([sources].ortho) a une maille d'environ 1 m : les vues plus fines
+# l'agrandissent.
+ensemble = [599900, 469900, 605300, 473100, 4.0]
+port = [602950, 470350, 605250, 472750, 1.5]
+musoirs = [603000, 471350, 603500, 472100, 0.5]
+plaisance = [603200, 471650, 604050, 472350, 0.75]
+digue_sud = [603000, 470500, 604300, 471500, 1.0]
+terminal = [604550, 471150, 605250, 471850, 0.5]
+
+[objets]
+# Remarquables candidats (§ 7.9.6), à confirmer sur les publications à l'étape 7 ; positions et hauteurs viendront
+# du maître. Le phare de la Hève est hors de l'emprise (4,5 km au Nord-Ouest des musoirs) : il relève de la base.
+amers = ["Clocher de l'église Saint-Joseph", "Phare de la Hève", "Feu de la digue Nord", "Feu de la digue Sud"]
+
+[terre_pleins]
+# Cote du dessus de chaque terre-plein (bande de quai) et de chaque digue, en mètres par rapport au niveau moyen ;
+# clé : id_monde de la LNDARE. Mesurées par outils/monde_s57/squelette.py sur le relief source ([sources].relief),
+# ramenées au niveau moyen par nm_ign69 : médiane du MNT de 4 à 12 m en retrait de l'arête pour un quai, médiane du
+# MNS dans l'emprise pour une digue (le MNT, sol nu, ne porte pas les digues). Recopiées de la sortie de l'outil ;
+# la cote qui fait foi est x3d_hauteur dans le maître, et l'outil contrôle que les deux concordent.
+"LHV-LNDARE-0007" = 2.65
+"LHV-LNDARE-0008" = 5.05
+"LHV-LNDARE-0009" = 5.35
+"LHV-LNDARE-0010" = 5.30
+"LHV-LNDARE-0011" = 4.00
+"LHV-LNDARE-0012" = 4.95
+"LHV-LNDARE-0013" = 4.00
+"LHV-LNDARE-0014" = 4.75
+"LHV-LNDARE-0015" = 5.15
+"LHV-LNDARE-0016" = 5.80
+"LHV-LNDARE-0017" = 5.70
+"LHV-LNDARE-0018" = 5.10
+"LHV-LNDARE-0019" = 5.05
+"LHV-LNDARE-0020" = 2.60
+"LHV-LNDARE-0021" = 4.60
+"LHV-LNDARE-0022" = 5.05
+"LHV-LNDARE-0023" = 4.25
+"LHV-LNDARE-0024" = 4.50
+"LHV-LNDARE-0025" = 2.85
+"LHV-LNDARE-0026" = 5.15
+"LHV-LNDARE-0027" = 5.50
+"LHV-LNDARE-0028" = 4.70
+"LHV-LNDARE-0029" = 3.90
+"LHV-LNDARE-0030" = 4.00   # Digue Augustin Normand
+"LHV-LNDARE-0031" = 5.15   # Digue Nord
+"LHV-LNDARE-0032" = 4.80   # Digue Sud
+"LHV-LNDARE-0033" = 4.90
+"LHV-LNDARE-0034" = 3.00   # Digue Charles Olsen

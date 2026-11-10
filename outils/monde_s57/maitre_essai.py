@@ -68,6 +68,8 @@ DRAGAGE = 10.0          # m : « Bassin du Port » et « Bassin d'évitage »
 TETE_DUC = 6.0          # m : DUC_D_ALBE_HAUTEUR
 DEFENSE = "defense"     # seule défense de la banque à ce jour (§ 7.9.6) ; identifiant à caler sur son catalogue
 TOLERANCE_SUPPORT = 20.0   # m : accrochage d'une marque fixe à son support (§ 7.6.3)
+TOLERANCE_LIMITE = 0.02    # m : un sommet né de la coupe par une limite de zone oblique tombe sur la grille du
+                           # centimètre du maître (squelette.py), à côté de la limite
 
 
 def cote(hauteur_zh: float) -> float:
@@ -257,14 +259,17 @@ def mnt(objets: dict[str, list[dict]]) -> np.ndarray:
     return z.astype("float32")
 
 
-def controler() -> None:
-    """Relit les deux fichiers écrits et arrête à la première anomalie (contrôles du § 7.10.1 possibles ici)."""
-    def ok(condition, libelle: str) -> None:
-        if not condition:
-            raise AssertionError(libelle)
-        print("  ok :", libelle)
+def ok(condition, libelle: str) -> None:
+    """Arrête à la première anomalie."""
+    if not condition:
+        raise AssertionError(libelle)
+    print("  ok :", libelle)
 
-    chemin, systeme = DOSSIER / "maitre.gpkg", pyproj.CRS(gabarit.scr())
+
+def controler_maitre(chemin, code: str, emprise) -> dict[str, list[dict]]:
+    """Relit un maître et rend ses objets par table. Contrôles communs à tout maître, zone réelle comprise
+    (squelette.py) : schéma du gabarit, identifiants, géométries, sommets partagés et contour terre (§ 7.6.3)."""
+    systeme = pyproj.CRS(gabarit.scr())
     ok(dict(pyogrio.list_layers(chemin).tolist()) == {t: g for t, (g, _) in gabarit.SCHEMA.items()},
        "tables et primitives du gabarit")
     maitre, conforme = {}, True
@@ -277,12 +282,12 @@ def controler() -> None:
 
     lignes = [(table, o) for table in gabarit.SCHEMA if table != "ids" for o in maitre[table]]
     objets = {o["id_monde"]: o for _, o in lignes}
-    ok(len(objets) == len(lignes) and all(o["id_monde"].startswith(f"{CODE}-{t[:6]}-") for t, o in lignes),
-       f"{len(objets)} id_monde uniques, en {CODE}-<classe>-<numéro>")
+    ok(len(objets) == len(lignes) and all(o["id_monde"].startswith(f"{code}-{t[:6]}-") for t, o in lignes),
+       f"{len(objets)} id_monde uniques, en {code}-<classe>-<numéro>")
     ids, fidn = [o["id_monde"] for o in maitre["ids"]], {o["fidn"] for o in maitre["ids"]}
     ok(sorted(ids) == sorted(objets) and len(fidn) == len(ids), "table ids : chaque id_monde une fois, FIDN uniques")
     formes = [o["geometry"] for o in objets.values()]
-    ok(shapely.is_valid(formes).all() and shapely.covered_by(formes, EMPRISE).all(),
+    ok(shapely.is_valid(formes).all() and shapely.covered_by(formes, emprise.buffer(TOLERANCE_LIMITE)).all(),
        "géométries valides, dans l'emprise")
 
     def formes_de(*tables: str) -> list:
@@ -301,12 +306,30 @@ def controler() -> None:
     ok(all(partage(a, b) for a, b in itertools.permutations(limites, 2)),
        "limites communes à sommets partagés : terres, ouvrages, trait de côte, fonds dragués")
     terre = shapely.union_all(terres)
-    contour = terre.boundary.difference(EMPRISE.boundary)
+    # Contour terre : les segments du bord des terres qui ne longent pas la limite de la zone.
+    bord = np.concatenate([shapely.linestrings(np.stack([c[:-1], c[1:]], axis=1))
+                           for c in map(shapely.get_coordinates, shapely.get_parts(terre.boundary))])
+    contour = shapely.union_all(bord[~shapely.dwithin(shapely.line_interpolate_point(bord, 0.5, normalized=True),
+                                                      emprise.boundary, TOLERANCE_LIMITE)])
     naturel, quais = shapely.union_all(formes_de("COALNE_L")), shapely.union_all(formes_de("SLCONS_L"))
     ouvrages = quais.union(shapely.union_all([g.boundary for g in formes_de("SLCONS_A")]))
+    # Un ouvrage en ligne hors du contour est en eau (brise-lames sur pieux), jamais dans les terres.
     ok(contour.difference(naturel.union(ouvrages)).length < 1e-6 and naturel.intersection(ouvrages).length < 1e-6
-       and naturel.union(quais).difference(contour).length < 1e-6,
+       and naturel.difference(terre.boundary).length < 1e-6
+       and quais.difference(terre.boundary).intersection(terre).length < 1e-6,
        "contour terre entièrement COALNE ou SLCONS, jamais les deux")
+    return maitre
+
+
+def controler() -> None:
+    """Relit les deux fichiers écrits et arrête à la première anomalie (contrôles du § 7.10.1 possibles ici)."""
+    maitre, systeme = controler_maitre(DOSSIER / "maitre.gpkg", CODE, EMPRISE), pyproj.CRS(gabarit.scr())
+    objets = {o["id_monde"]: o for table in gabarit.SCHEMA if table != "ids" for o in maitre[table]}
+
+    def formes_de(*tables: str) -> list:
+        return [o["geometry"] for table in tables for o in maitre[table]]
+
+    terre = shapely.union_all(formes_de("LNDARE_A"))
     ok(all(terre.contains(g) for g in formes_de("BUISGL_A")), "chaque bâtiment à terre")
     portes = [o for o in objets.values() if o.get("id_support")]
     ok(portes and all(o["id_support"] in objets
