@@ -1,7 +1,7 @@
 # ETDEL © 2026 — fiche de la zone pilote Le Havre (docs/30_monde.md, § 7.8.1, étape 1 ; § 7.13.2)
 # Emprise réduite : avant-port, digues Nord et Sud, chenal d'accès proche, terminal transmanche. Les bassins à flot,
 # les bassins de marée du Sud (Théophile Ducrocq, René Coty) et Port 2000 viendront plus tard.
-# Proposition à relire par ETDEL avant le gel 1 : l'emprise (question ouverte 3) et les niveaux sont provisoires.
+# Squelette gelé (gel 1) ; fonds en proposition, à relire par ETDEL avant le gel 2.
 
 [zone]
 code = "LHV"   # identifiants LHV-<classe>-<numéro> (§ 7.3.7)
@@ -54,13 +54,19 @@ u4 = 45000   # approche
 pas_m = 5   # grille d'altitude d'un port (§ 7.3.6)
 
 [niveaux]
-# PROVISOIRES (question ouverte 12), à remplacer par ceux des scénarios de marée dès qu'ils existent. Mètres par
-# rapport au niveau moyen, zéro du monde 3D (§ 7.3.4). Source : SHOM, Références Altimétriques Maritimes, édition
-# 2025, site « Le Havre » (sources/telechargements/shom_ram/extrait/RAM_PACK/CSV/RAM.csv) : au-dessus du zéro
-# hydrographique, NM 4,96 m et PMVE (PM du coefficient 95) 8,00 m ; ZH à −4,375 m NGF-IGN69 (repère N.CP-15, 2016).
-zh = -4.96        # zéro hydrographique : −NM
-pm95 = 3.04       # PMVE − NM = 8,00 − 4,96
+# Mètres par rapport au niveau moyen, zéro du monde 3D (§ 7.3.4). ZH et PM du coefficient 95 : surfaces du monde simulé
+# tirées des scénarios de marée (maree/ZH.f32, maree/PM95.f32), lues au site ; outils/monde_s57/fonds.py contrôle
+# que la fiche et les surfaces concordent. Une seule valeur pour tout le patch : les surfaces y varient de 5 cm.
+site = [49.481667, 0.106167]   # latitude, longitude du site « Le Havre » des RAM (ci-dessous)
+zh = -4.79        # zéro hydrographique : BM du coefficient 120
+pm95 = 3.15       # PM du coefficient 95 : trait de côte et référence des hauteurs
+# Rattachement des sources au niveau moyen. SHOM, Références Altimétriques Maritimes, édition 2025, site « Le Havre »
+# (sources/telechargements/shom_ram/extrait/RAM_PACK/CSV/RAM.csv) : au-dessus du zéro hydrographique réel, NM 4,96 m
+# et PBMA 0,30 m ; ZH réel à −4,375 m NGF-IGN69 (repère N.CP-15, 2016). Le niveau moyen du monde est le niveau moyen
+# réel : le ZH du monde (−4,79) est donc 0,17 m au-dessus du ZH réel (−4,96), et sa PM du coefficient 95 0,11 m
+# au-dessus de la PMVE réelle (3,04).
 nm_ign69 = 0.585  # altitude NGF-IGN69 du niveau moyen : −4,375 + 4,96 ; cote NM = altitude IGN69 − 0,585
+pbma_nm = -4.66   # cote des PBMA réelles : 0,30 − 4,96 ; cote NM = altitude au-dessus des PBMA − 4,66
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
@@ -75,6 +81,15 @@ relief = "telechargements/ign_lidar_hd_le_havre"
 # IGN, BD ORTHO, extrait de la Géoplateforme du 03/11/2026, Licence Ouverte 2.0, dalles de 2 km, maille d'environ
 # 1 m : fond des aperçus et contrôle à l'œil du squelette (§ 7.4.1).
 ortho = "telechargements/ign_decor_baie_de_seine"
+# IGN, RGE ALTI de ce même dossier (mnt/, altitudes NGF-IGN69) : relief hors du contour du patch, là où ni le LiDAR HD
+# ni le Litto3D n'existent.
+relief_large = "telechargements/ign_decor_baie_de_seine"
+# SHOM et IGN, Litto3D partie maritime Normandie et Hauts-de-France 2016-2018, MNT à 5 m, Lambert-93, altitudes
+# NGF-IGN69, Licence Ouverte 2.0 : estran et petits fonds. Il ne porte aucun fond sous environ 1,5 m sous le ZH.
+fonds = "telechargements/shom_litto3d_nhdf"
+# SHOM, MNT bathymétrique de façade Atlantique (HOMONIM, 2015), 0,001°, WGS84, altitudes au-dessus des PBMA, Licence
+# Ouverte 2.0 : le large. En deçà des musoirs il interpole la terre à travers le port : il n'y est pas employé.
+large = "telechargements/shom_homonim_atlantique"
 
 [relief]
 # Boîte du relief téléchargé, en mètres Lambert Manche : les terres du patch ; pas en mètres.
@@ -91,6 +106,21 @@ musoirs = [603000, 471350, 603500, 472100, 0.5]
 plaisance = [603200, 471650, 604050, 472350, 0.75]
 digue_sud = [603000, 470500, 604300, 471500, 1.0]
 terminal = [604550, 471150, 605250, 471850, 0.5]
+
+[fonds]
+# Lignes qui ferment les eaux abritées, où le MNT de façade ne vaut rien : ici la passe, du musoir de la digue Nord
+# à celui de la digue Sud (sommets du maître les plus proches l'un de l'autre, LHV-SLCONS-0031 et LHV-SLCONS-0032).
+fermetures = [[[603159.97, 471677.71], [603094.65, 471443.52]]]
+# Profondeur sous le ZH au-delà de laquelle un fond mesuré est tenu pour dragué. ESTIME : creux de l'histogramme des
+# fonds du MNT de façade dans le patch (5 300 à 5 900 mailles par mètre de 9 à 13 m), entre les fonds naturels (2 à
+# 8 m, 28 000 à 56 000 mailles par mètre) et le palier des chenaux (15 à 17 m, 31 000 à 41 000).
+seuil_drague = 12.0
+
+[profils]
+# Profils en travers des aperçus (build/apercus/le_havre/fonds_profils.png) : deux points en mètres Lambert Manche.
+"chenal d'accès, 1,6 km avant les musoirs" = [[601500, 472700], [601500, 471200]]
+"passe, entre les musoirs" = [[603180.0, 471750.0], [603075.0, 471373.0]]   # ligne de fermeture prolongée de 75 m
+"bassin de la Manche, devant le poste transmanche" = [[604800, 471640], [604800, 471380]]   # travers de la ligne de ducs-d'Albe du poste (BD ORTHO)
 
 [objets]
 # Remarquables candidats (§ 7.9.6), à confirmer sur les publications à l'étape 7 ; positions et hauteurs viendront
