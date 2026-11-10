@@ -132,20 +132,32 @@ partages = [
     # quarantaine de mètres, et sa marge), puis droit jusqu'à l'angle Sud de l'entrée du sas Quinette de Rochemont.
     [[604276.03, 471198.83], [604270.08, 471248.48], [604772.35, 471297.55]],
     # Terminaux : à l'Ouest de la ligne de ducs-d'Albe du poste transmanche (BD ORTHO), du quai Nord (quai de
-    # Southampton) à l'angle Nord-Ouest du terre-plein des pilotes, sommets du maître les plus proches.
-    [[604683.25, 471665.56], [604674.84, 471435.09]],
+    # Southampton) à l'angle Nord-Ouest du terre-plein des pilotes, sommets du maître les plus proches ; le point
+    # du milieu, sur cette droite, est le bout Ouest de la ligne suivante.
+    [[604683.25, 471665.56], [604676.41, 471478.00], [604674.84, 471435.09]],
+    # Darse des pilotes : ligne des ducs-d'Albe du poste transmanche lue sur la BD ORTHO (les deux isolés vers
+    # 604 684 / 471 478 et 604 709 / 471 484, puis la file de 604 745 / 471 499 à 604 835 / 471 527), ramenée à une
+    # droite de la ligne précédente, à hauteur du premier duc-d'Albe, au sommet du maître à la racine de la
+    # passerelle (LHV-LNDARE-0027 et 0028) ; elle passe de 0 à 6 m au Sud des ducs-d'Albe.
+    [[604676.41, 471478.00], [604944.76, 471550.78]],
     # Port de pêche : du bout de sa digue (LHV-SLCONS-0033) à l'angle du quai d'en face.
     [[604835.40, 471611.79], [604877.15, 471635.65]],
 ]
 
 # Plans d'eau délimités par ces lignes, le squelette et le contour du patch ; `point` : un point quelconque du plan.
 # `carte` : profondeur lue sur la carte SHOM, sous le ZH réel (docs/recherches/le_havre_fonds_carte_shom.md, seule
-# source des cotes ; lieux retrouvés par leurs noms dans OSM). Sans `carte` : aucune cote, rien n'y est dragué.
+# source des cotes ; lieux retrouvés par leurs noms dans OSM). Sans `carte` : aucune cote, rien n'y est dragué. Hors
+# des digues, les trous entre le Litto3D et le MNT de façade (estran au Sud de la digue Sud) restent interpolés.
 [[fonds.plans]]
 nom = "Chenal de la passe et de l'avant-port"
 point = [603500, 471450]
 carte = 14.5
 mention = "« Profondeur entretenue 14,5 m (voir nota 1) » ; passe entretenue de même (ETDEL, 10/11/2026)"
+# Berges : fonds de la carte hors du fond dragué du maître, à gauche puis à droite de l'axe (profil de ce nom, de la
+# passe vers le fond du port : au Nord, au Sud). ESTIME, sonde voisine la plus profonde (§ 7.4.2) : 3,1 devant la
+# digue Augustin Normand ; 4,8 devant la digue Sud (sondes 4,4 ; 4,8 ; 4,1 ; 3,1).
+axe = "axe de la passe au poste transmanche"
+berges = [3.1, 4.8]
 [[fonds.plans]]
 nom = "Accès au bassin de la Manche"
 point = [604400, 471350]
@@ -162,18 +174,25 @@ point = [604800, 471520]
 carte = 6.5
 mention = "« 6,5 m », devant les deux terminaux"
 [[fonds.plans]]
+nom = "Darse des pilotes et quai de la Marine"
+point = [604800, 471450]
+carte = 2.5   # ESTIME : sondes (2,5) et (0,8) de la carte, la plus profonde (§ 7.4.2)
+mention = "sondes (2,5) et (0,8) au poste des pilotes et au quai de la Marine ; ESTIME : la plus profonde"
+[[fonds.plans]]
 nom = "Port de plaisance (anse de Joinville, anse des Régates)"
 point = [603450, 471900]
+carte = 2.0   # ESTIME : aucune sonde ; borne profonde de la tranche entre les isobathes 0 et 2 m (ETDEL, 10/11/2026)
+mention = "aucune sonde, entre les isobathes 0 et 2 m ; ESTIME : borne profonde de la tranche (ETDEL, 10/11/2026)"
 [[fonds.plans]]
 nom = "Port de pêche"
 point = [604830, 471660]
-[[fonds.plans]]
-nom = "Large : trous de l'estran au Sud de la digue Sud, entre le Litto3D et le MNT de façade"
-point = [603650, 470700]
+carte = 0.8
+mention = "sonde 0,8 devant les cales (« Slip »)"
 
 # Sondes isolées de la carte (même note) : contrôle affiché seulement. `point` et `rayon` ESTIME : le lieu nommé par
-# la note, retrouvé sur le maître, et un rayon qui le couvre ; l'outil y donne les fonds du monde. Non placés : le quai
-# des Abeilles (3,8 et 1,2) et les cales « Slip » (0,8), que ni OSM ni la BD TOPO ne nomment.
+# la note, retrouvé sur le maître, et un rayon qui le couvre ; l'outil y donne les fonds du monde. Non placé : le quai
+# des Abeilles (3,8 et 1,2), que ni OSM ni la BD TOPO ne nomment. La sonde des cales « Slip » (0,8) est la cote du
+# port de pêche.
 [[fonds.sondes]]
 lieu = "Avant-port, rive Nord, devant la digue Augustin Normand"
 carte = [3.1]
@@ -212,6 +231,8 @@ rayon = 150
 "bassin de la Manche, devant le poste transmanche" = [[604800, 471640], [604800, 471380]]   # travers de la ligne de ducs-d'Albe du poste (BD ORTHO)
 # ESTIME : du chenal du large au poste, par le milieu de la passe, de l'avant-port et du bassin de la Manche.
 "axe de la passe au poste transmanche" = [[602800, 471590], [603127, 471561], [604118, 471299], [604600, 471480], [604850, 471520]]
+# ESTIME : travers de l'avant-port par le milieu de la digue Augustin Normand, du Nord au Sud.
+"avant-port, de la digue Augustin Normand à la digue Sud" = [[603480, 471780], [603480, 470960]]
 
 [objets]
 # Remarquables candidats (§ 7.9.6), à confirmer sur les publications à l'étape 7 ; positions et hauteurs viendront

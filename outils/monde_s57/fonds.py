@@ -44,8 +44,11 @@ comme le fond dragué du large. Limites communes avec les quais et les terres l�
 les autres sont gardés, avec leur identifiant.
 
 Dans le MNT, un plan coté est à sa cote partout où le fond est sans mesure, jusqu'au pied des quais, hors de ces
-talus ; il l'est donc aussi au-delà d'un fond dragué rétréci à la main : pour un fond moins profond, donner sa cote
-à un plan de la fiche. Les sondes isolées de la note ([[fonds.sondes]]) ne sont qu'un contrôle affiché.
+talus ; il l'est donc aussi au-delà d'un fond dragué rétréci à la main, sauf si la fiche donne au plan ses berges
+(`berges`, à gauche puis à droite du profil `axe`) : les mailles que le fond dragué du maître ne couvre plus, de
+celles que couvrait le premier jet, sont alors à la cote de la berge, que rejoint un talus à PENTE monté du bord du
+fond dragué ; tant que le fond dragué est celui du premier jet, rien ne change. Les sondes isolées de la note
+([[fonds.sondes]]) ne sont qu'un contrôle affiché. Hors des eaux abritées, un fond sans mesure reste interpolé.
 """
 
 import argparse
@@ -347,9 +350,10 @@ def plans(fiche: dict, milieux: Milieux, dragues: list[dict]) -> list[dict]:
 
 
 def bassiner(fiche: dict, grille: Grille, milieux: Milieux, z: np.ndarray, origine: np.ndarray,
-             cotes: list[dict]) -> np.ndarray:
+             cotes: list[dict], dragues: list[dict] = ()) -> np.ndarray:
     """Fond des plans cotés : à la cote de la carte (DRVAL1, ajouté à chaque plan) là où le fond est sans mesure ou
-    mesuré plus profond (mailles `refaites`), relevé par les talus qui descendent des autres mailles en eau."""
+    mesuré plus profond (mailles `refaites`), relevé par les talus qui descendent des autres mailles en eau. Avec
+    les fonds dragués du maître (`dragues`), un plan à berges est à la cote de sa berge hors du sien."""
     zh, zh_carte = fiche["niveaux"]["zh"], fiche["niveaux"]["zh_carte"]
     haut, libre = np.where(milieux.eau, z, -np.inf).astype(float), np.zeros(grille.forme, bool)
     for p in cotes:
@@ -358,7 +362,22 @@ def bassiner(fiche: dict, grille: Grille, milieux: Milieux, z: np.ndarray, origi
         p["refaites"] = p["dans"] & ((origine == SANS_MESURE) | (z < zh - p["DRVAL1"]))
         haut[p["refaites"]] = zh - p["DRVAL1"]
         libre |= p["dans"] & (origine == SANS_MESURE)
-    return cones(haut, libre, PENTE * grille.pas)
+    talus = cones(haut, libre, PENTE * grille.pas)
+    for p in cotes:
+        fond = [o["geometry"] for o in dragues if o["OBJNAM"] == p["nom"]]
+        if "berges" not in p or not fond:
+            continue
+        # Berge : ce que le maître a retiré du premier jet, et la bande laissée derrière, jusqu'à 2 MARGE (ESTIME : pied
+        # des ouvrages et de leurs talus), que la berge comble.
+        (premier,) = bassins(fiche, grille, milieux, talus, [p])
+        retire, fond = premier["geometry"].difference(shapely.union_all(fond)), grille.trame(fond)
+        berge = p["refaites"] & grille.trame([retire.buffer(2 * MARGE)]) & ~fond
+        gauche = grille.trame([shapely.LineString(fiche["profils"][p["axe"]]).buffer(
+            float(np.hypot(*grille.forme)) * grille.pas, single_sided=True)])
+        bas = np.where(fond, zh - p["DRVAL1"], np.where(
+            berge, zh_carte - np.where(gauche, *p["berges"]), np.inf))   # −inf une fois retourné : sans effet
+        haut[berge] = -cones(-bas, berge, PENTE * grille.pas)[berge]   # talus montant du bord du fond dragué
+    return cones(haut, libre, PENTE * grille.pas)   # talus descendant des fonds mesurés, des berges, des plans voisins
 
 
 def bassins(fiche: dict, grille: Grille, milieux: Milieux, haut: np.ndarray, cotes: list[dict]) -> list[dict]:
@@ -541,8 +560,9 @@ def controler(zone: str, fiche: dict, grille: Grille, milieux: Milieux, chemin: 
     eaux = plans(fiche, m, dragues)
     non_cotes = [p for p in eaux if "carte" not in p]
     sans = m.eau & (origine == SANS_MESURE)
-    ok(not (sans & ~grille.trame([p["geometry"] for p in non_cotes])).any(),
-       f"dans le contour du patch, aucune maille en eau « sans mesure » hors des {len(non_cotes)} plans d'eau sans cote")
+    ok(not (sans & m.abri & ~grille.trame([p["geometry"] for p in non_cotes])).any(),
+       f"eaux abritées du patch : aucune maille « sans mesure » hors des {len(non_cotes)} plans d'eau sans cote ; "
+       f"au large, {(sans & ~m.abri).sum() * grille.pas ** 2 / 1e4:.2f} ha restent interpolés")
     for p in non_cotes:
         dans = sans & grille.trame([p["geometry"]])   # position : barycentre des mailles sans mesure
         x, y = grille.X[dans].mean(), grille.Y[dans].mean()
@@ -624,10 +644,9 @@ def main() -> None:
             o["id_monde"] = id_monde
         dragues = mesures + [o for o in dragues if o["OBJNAM"]]
     cotes = [p for p in plans(fiche, milieux, dragues) if "carte" in p]
-    haut = bassiner(fiche, grille, milieux, z, origine, cotes)
     manquent = [p for p in cotes if arguments.ecraser or p["nom"] not in {o["OBJNAM"] for o in dragues}]
     if refaire or manquent:
-        refaits = bassins(fiche, grille, milieux, haut, manquent)
+        refaits = bassins(fiche, grille, milieux, bassiner(fiche, grille, milieux, z, origine, cotes), manquent)
         for o in refaits:   # un fond dragué refait garde l'identifiant de celui qu'il remplace
             o["id_monde"] = next((a["id_monde"] for a in dragues if a["OBJNAM"] == o["OBJNAM"]), None)
         ecrire_dragues(chemin, fiche["zone"]["code"],
@@ -635,9 +654,10 @@ def main() -> None:
         print(f"Fonds dragués écrits : {chemin}")
     else:
         print(f"Fonds dragués du maître gardés tels quels : {chemin} (--ecraser pour les refaire)")
-    for p in cotes:   # plans cotés : cote de la carte et talus, là où le fond n'est pas mesuré moins profond
-        z[p["refaites"]], origine[p["refaites"]] = haut[p["refaites"]], EN_TALUS
     dragues = lire(chemin, "DRGARE_A")
+    haut = bassiner(fiche, grille, milieux, z, origine, cotes, dragues)
+    for p in cotes:   # plans cotés : cote de la carte, berges et talus, là où le fond n'est pas mesuré moins profond
+        z[p["refaites"]], origine[p["refaites"]] = haut[p["refaites"]], EN_TALUS
     for o in dragues:
         dans = grille.trame([o["geometry"]])
         z[dans], origine[dans] = zh - o["DRVAL1"], DRAGUE
