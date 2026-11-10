@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 from osgeo import gdal
-from qgis.core import (QgsApplication, QgsCoordinateReferenceSystem, QgsFillSymbol, QgsLineSymbol, QgsProject,
+from qgis.core import (Qgis, QgsApplication, QgsCoordinateReferenceSystem, QgsFillSymbol, QgsLineSymbol, QgsProject,
                        QgsRasterLayer, QgsSingleSymbolRenderer, QgsVectorLayer)
 
 gdal.UseExceptions()
@@ -58,6 +58,16 @@ def main(zone: str, dalles: Path) -> None:
             couche.setRenderer(QgsSingleSymbolRenderer(STYLES[nom].clone()))
         projet.addMapLayer(couche)
         projet.setCrs(couche.crs())   # Lambert Manche, celui du maître
+
+    # Édition topologique et accrochage aux sommets de toutes les couches : les limites communes gardent leurs sommets (§ 7.6.3).
+    accrochage = projet.snappingConfig()
+    accrochage.setEnabled(True)
+    accrochage.setMode(Qgis.SnappingMode.AllLayers)
+    accrochage.setTypeFlag(Qgis.SnappingTypes(Qgis.SnappingType.Vertex | Qgis.SnappingType.Segment))
+    accrochage.setTolerance(12)
+    accrochage.setUnits(Qgis.MapToolUnit.Pixels)
+    projet.setSnappingConfig(accrochage)
+    projet.setTopologicalEditing(True)
 
     assert projet.crs().isValid() and projet.crs() != QgsCoordinateReferenceSystem("EPSG:2154"), "plan du projet"
     fichier = sortie / f"relecture_{zone}.qgz"
