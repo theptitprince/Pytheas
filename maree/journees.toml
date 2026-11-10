@@ -1,0 +1,42 @@
+# ETDEL © 2026 — journées des scénarios de marée VE et ME et port de référence (docs/30_monde.md, § 7.7)
+# Lue par outils/monde_socle/maree_telecharger.py (fenêtres à télécharger) et maree_ajuster.py (ajustement).
+#
+# Choix des journées, fait le 2026-11-10 :
+# - Coefficients : prédictions officielles du SHOM pour Brest, lues sur https://maree.info/82/coefficients?d=20260601 ;
+#   les deux valeurs d'un jour sont celles de ses deux pleines mers. On prend un sommet de vives-eaux proche de 95 et un
+#   creux de mortes-eaux proche de 45, où le coefficient ne bouge presque pas d'une marée à la suivante
+#   (15 au 17 juin 2026 : 90 93 | 94 95 | 94 93 ; 23 au 25 juin 2026 : 51 48 | 47 46 | 46 47).
+# - Calme (ESTIME, seuils choisis : vent moyen horaire de 25 km/h au plus, soit 4 Beaufort, et pression au niveau de la
+#   mer variant de 6 hPa au plus dans la journée, soit 6 cm de baromètre inverse) aux stations de Brest-Guipavas (07110),
+#   cap de la Hague (07020), cap de la Hève (07028) et Dunkerque (07010), relevés horaires lus sur
+#   https://www.infoclimat.fr/observations-meteo/archives/<jour>/juin/2026/<station>/<indicatif>.html :
+#     16 juin 2026 : 1016,0 à 1019,3 hPa et 25 km/h au plus à Brest ; 1014,2 à 1018,6 et 22 à la Hague ;
+#                    1014,0 à 1019,0 et 18 à la Hève ; 1011,3 à 1017,3 et 25 à Dunkerque.
+#     24 juin 2026 : 1014,4 à 1017,4 hPa et 18 km/h au plus à Brest ; 1016,4 à 1018,0 et 22 à la Hague ;
+#                    1016,0 à 1018,0 et 18 à la Hève ; 1016,4 à 1019,3 et 14 à Dunkerque.
+#   Le 25 juin est écarté (Brest : pression en baisse jusqu'à 1008,6 hPa, rafale de 88 km/h), le 8 juin aussi
+#   (coefficient 47, mais 29 km/h à Brest et rafales de 55 à 63 km/h).
+# - Archive : le produit ne garde que deux ans d'analyse (manuel du produit, issue 3.0, § 2.a) ; ces journées en sortent
+#   en juin 2028.
+# Une journée se change ici, sans toucher au code ; l'ajustement dit ensuite ce qu'elle vaut (pente et résidu).
+
+[reference]
+# Port de référence de l'heure-marée (§ 7.7.1). Position et hauteurs au-dessus du zéro hydrographique (m) :
+# SHOM, Références Altimétriques Maritimes, édition 2025 (sources\telechargements\shom_ram, RAM.csv, ligne « Brest »).
+port = "Brest"
+latitude = 48.3825
+longitude = -4.494722
+niveau_moyen = 4.14
+pm_ve = 7.05
+bm_ve = 1.15
+pm_me = 5.50
+bm_me = 2.70
+
+# debut : début UTC de la fenêtre de deux cycles (24 h 50) ; coefficient : moyenne des deux pleines mers du jour.
+[VE]
+debut = 2026-06-16T00:00:00Z
+coefficient = 94.5  # SHOM : 94 et 95
+
+[ME]
+debut = 2026-06-24T00:00:00Z
+coefficient = 46.5  # SHOM : 47 et 46
