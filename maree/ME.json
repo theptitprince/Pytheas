@@ -1,0 +1,54 @@
+{
+  "format": "maree_harmoniques",
+  "version": 1,
+  "regime": "ME",
+  "coefficient": 45.0,
+  "periode_s": 44700,
+  "harmoniques": [
+    1,
+    2,
+    3
+  ],
+  "origine_des_temps": "PM de Brest",
+  "grandeurs": [
+    "hauteur (m au-dessus du niveau moyen)",
+    "courant vers l'Est grille (m/s)",
+    "courant vers le Nord grille (m/s)"
+  ],
+  "projection": "+proj=lcc +lat_0=49.75 +lon_0=-1.3333333333 +lat_1=48.8333333333 +lat_2=50.6666666667 +x_0=500000 +y_0=500000 +datum=WGS84 +units=m +no_defs",
+  "x0": 115500.0,
+  "y0": 337500.0,
+  "pas": 1500.0,
+  "nx": 452,
+  "ny": 233,
+  "ordre": "grandeur, harmonique, j (Sud vers Nord), i (Ouest vers Est), partie réelle puis imaginaire",
+  "formule": "valeur(tau) = somme sur k de Re(A_k * exp(i * k * 2 pi * tau / periode_s))",
+  "source": {
+    "produit": "NWSHELF_ANALYSISFORECAST_PHY_004_013",
+    "jeux": [
+      "cmems_mod_nws_phy-ssh_anfc_1.5km-2D_PT15M-i",
+      "cmems_mod_nws_phy-cur_anfc_1.5km-2D_PT15M-i"
+    ],
+    "port": "Brest",
+    "citation": "Generated using E.U. Copernicus Marine Service Information; https://doi.org/10.48670/moi-00054",
+    "ME": {
+      "debut": "2026-06-24T00:00:00Z",
+      "coefficient_du_jour": 46.5,
+      "pm_reference": "2026-06-24T11:31:43Z"
+    },
+    "VE": {
+      "debut": "2026-06-16T00:00:00Z",
+      "coefficient_du_jour": 94.5,
+      "pm_reference": "2026-06-16T04:21:45Z"
+    }
+  },
+  "donnees": "ME.f32",
+  "type": "<f4",
+  "forme": [
+    3,
+    3,
+    233,
+    452,
+    2
+  ]
+}

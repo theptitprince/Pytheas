@@ -10,3 +10,4 @@ pyproj==3.8.0     # PROJ : référence de contrôle du module géo, définition 
 shapely==2.2.0    # géométrie des couches du maître
 pyogrio==0.13.0   # GDAL embarqué : lecture et écriture du GeoPackage du maître
 rasterio==1.5.2   # GDAL embarqué : MNT maître en GeoTIFF
+matplotlib==3.11.2  # figures des rapports de contrôle (marée réelle) ; même paquet que le banc d'essais de Pytheas
