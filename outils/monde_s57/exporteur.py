@@ -4,8 +4,8 @@
     python -m outils.monde_s57.derives --zone essai
     python -m outils.monde_s57.exporteur --zone essai
 
-Sortie : build/enc/ENC_ROOT/<producteur>5<nom>.000, cellule de port (bande 5), et CATALOG.031. On ne retouche pas une
-cellule : on corrige le maître et on relance les deux commandes.
+Sortie : build/enc/ENC_ROOT/<producteur>5<nom>.000, cellule de port (bande 5), et CATALOG.031, catalogue de toutes
+les cellules du dossier. On ne retouche pas une cellule : on corrige le maître et on relance les deux commandes.
 
 Contenu : les objets du maître (attributs S-57 seuls), les dérivés (DEPARE, DEPCNT, SOUNDG) et les méta-objets
 M_COVR, M_NSYS et M_QUAL sur la zone à données ; la cellule est le rectangle de méridiens et de parallèles qui
@@ -41,7 +41,8 @@ from pytheas.outils.catalogue_s57 import CODES_ATTRIBUTS, CODES_CLASSES
 
 from outils.chemins import BUILD, CONFIG, MAITRES
 from outils.monde_s57 import gabarit
-from outils.monde_s57.derives import GRILLE, GROUPE_1, couverture, lire
+from outils.monde_s57.derives import (GRILLE, GROUPE_1, PRECISION_MNT, TOLERANCE_POSITION, couverture,
+                                      groupe_1_maitre, lire)
 
 # Producteur fictif (§ 7.3.5, question ouverte 1), hors liste S-62, jamais FR. Vérifié le 10/11/2026 : « XX » et 65000
 # sont absents de la liste S-62 du 31/10/2021 (copie lue sur readkong.com, le registre registry.iho.int étant en
@@ -63,7 +64,6 @@ ACCROCHAGE = 0.002
 # rayon du parallèle sur le cône (5 409 km à 49°45' N, _LM_RHO0 de pytheas.commun.geo) : 0,9 mm pour 200 m,
 # 0,37 m pour 4 km ; retrouvé par monde_vers_geo au milieu d'un segment Est-Ouest.
 PAS_DENSIFICATION = 200.0
-TOLERANCE_POSITION = 0.05                   # m : concordance maître ↔ cellule (§ 7.10.1)
 # Équipements, esclaves de la structure qui les porte (UOC, § 12.1.1 et 12.1.2).
 EQUIPEMENTS = ("DAYMAR", "FOGSIG", "LIGHTS", "RADSTA", "RDOSTA", "RETRFL", "RTPBCN", "SISTAT", "SISTAW", "TOPMAR")
 # Valeurs de SCAMIN (UOC, § 2.2.7.1, tableau 2.4) : un pas = la valeur suivante vers les petites échelles.
@@ -130,8 +130,9 @@ def _nom(rcnm: int, rcid: int) -> bytes:
 
 
 def _texte(valeur, type_: str) -> str:
-    """Valeur d'attribut S-57, en texte ; un entier à valeurs nulles revient du GeoPackage en réel."""
-    return str(int(valeur)) if type_ == "int32" else f"{float(valeur):.10g}" if type_ == "float64" else str(valeur)
+    """Valeur d'attribut S-57, en texte ; un entier à valeurs nulles revient du GeoPackage en réel, et un réel peut y
+    être entré en simple précision (15,1 devenu 15,100000381) : sept chiffres significatifs."""
+    return str(int(valeur)) if type_ == "int32" else f"{float(valeur):.7g}" if type_ == "float64" else str(valeur)
 
 
 def pas_scamin(classe: str, a: dict[str, str]) -> int | None:
@@ -426,19 +427,20 @@ def _lnam(foid: tuple[int, int, int]) -> bytes:
     return foid[0].to_bytes(2, "little") + foid[1].to_bytes(4, "little") + foid[2].to_bytes(2, "little")
 
 
-def catalogue(dsnm: str, cellule: bytes, isoles, connectes, aretes) -> bytes:
-    """CATALOG.031 : le catalogue lui-même, puis la cellule, ses limites et son CRC-32 (App. B.1, § 5.6.2, 5.9 et
-    6.2.2 ; le CRC est écrit comme le nombre hexadécimal habituel, à contrôler sur un exchange set réel)."""
-    points = np.concatenate([connectes, *(p[:, :2] for p in isoles), *(p for _, _, p in aretes)]) / COMF
-    (sud, ouest), (nord, est) = points.min(axis=0), points.max(axis=0)
+def catalogue(racine: Path) -> bytes:
+    """CATALOG.031 : le catalogue lui-même, puis chaque cellule de l'exchange set, ses limites et son CRC-32
+    (App. B.1, § 5.6.2, 5.9 et 6.2.2 ; le CRC est écrit comme le nombre hexadécimal habituel, à contrôler sur un
+    exchange set réel)."""
     rang = itertools.count(1)
-    return b"".join([
-        iso8211.ecrire_ddr(CHAMPS_CATALOGUE, [("0001", "CATD")]),
-        _dr(CHAMPS_CATALOGUE, rang, ("CATD", ["CD", 1, "CATALOG.031", "", "V01X01", "ASC", "", "", "", "", "",
-                                              "Exchange Set Catalog file"])),
-        _dr(CHAMPS_CATALOGUE, rang, ("CATD", ["CD", 2, dsnm, "", "V01X01", "BIN", f"{sud:.7f}", f"{ouest:.7f}",
-                                              f"{nord:.7f}", f"{est:.7f}", f"{zlib.crc32(cellule):08X}",
-                                              COMMENTAIRE]))])
+    sortie = [iso8211.ecrire_ddr(CHAMPS_CATALOGUE, [("0001", "CATD")]),
+              _dr(CHAMPS_CATALOGUE, rang, ("CATD", ["CD", 1, "CATALOG.031", "", "V01X01", "ASC", "", "", "", "", "",
+                                                    "Exchange Set Catalog file"]))]
+    for rcid, chemin in enumerate(sorted(racine.glob("*.000")), 2):
+        sud, ouest, nord, est = lecteur_s57.lire(chemin).emprise()
+        sortie.append(_dr(CHAMPS_CATALOGUE, rang, ("CATD", [
+            "CD", rcid, chemin.name, "", "V01X01", "BIN", f"{sud:.7f}", f"{ouest:.7f}", f"{nord:.7f}", f"{est:.7f}",
+            f"{zlib.crc32(chemin.read_bytes()):08X}", COMMENTAIRE])))
+    return b"".join(sortie)
 
 
 def controler(zone: str, chemin: Path, zh: float) -> None:
@@ -502,6 +504,16 @@ def controler(zone: str, chemin: Path, zh: float) -> None:
     ok(ecart < TOLERANCE_POSITION, f"écart de position maître ↔ cellule : {ecart * 1000:.1f} mm au plus "
                                    f"(tolérance {TOLERANCE_POSITION * 100:.0f} cm)")
 
+    # --- Attributs S-57 du maître (catégorie des ouvrages, DRVAL1 des fonds dragués…) : relus tels quels.
+    types = {couche[:6]: {c: t for c, t in gabarit.SCHEMA[couche][1].items()
+                          if c != "id_monde" and c not in gabarit.CHAMPS_3D and c not in gabarit.CHAMPS_GESTION}
+             for couche in gabarit.COUCHES}
+    attributs = [(relus[foid[o["id_monde"]]].attributs.get(a), _texte(o[a], t), o["id_monde"], a)
+                 for o in du_maitre for a, t in types[o["classe"]].items() if o[a] is not None]
+    faux = [f"{i} {a} : {relu} au lieu de {attendu_}" for relu, attendu_, i, a in attributs if relu != attendu_]
+    ok(not faux, f"{len(attributs)} attributs du maître relus à l'identique"
+                 f" ({', '.join(sorted({a for *_, a in attributs}))})" + " ; ".join(faux[:5]))
+
     # --- Relations maître-esclave : celles du maître (id_support d'un équipement), ni plus ni moins.
     liens = sorted((foid[o["id_support"]], foid[o["id_monde"]]) for o in du_maitre
                    if o["id_support"] and o["classe"] in EQUIPEMENTS)
@@ -514,8 +526,8 @@ def controler(zone: str, chemin: Path, zh: float) -> None:
     with rasterio.open(MAITRES / zone / "mnt_maitre.tif") as fichier:
         profondeur = zh - fichier.read(1).astype("float64")
         pas, gauche, haut = fichier.res[0], fichier.bounds.left, fichier.bounds.top
-        lat, lon = monde_vers_geo(*np.meshgrid(gauche + pas * (np.arange(fichier.width) + 0.5),
-                                               haut - pas * (np.arange(fichier.height) + 0.5)))
+        x, y = np.meshgrid(gauche + pas * (np.arange(fichier.width) + 0.5),
+                           haut - pas * (np.arange(fichier.height) + 0.5))
 
         def fond(latitude: float, longitude: float) -> float:
             return profondeur[fichier.index(*geo_vers_monde(latitude, longitude))]
@@ -523,12 +535,13 @@ def controler(zone: str, chemin: Path, zh: float) -> None:
         testes = 0
         for o in relus.values():
             if o.classe in ("DEPARE", "DRGARE"):
-                anneaux = [[(lon_, lat_) for lat_, lon_ in a] for a in o.anneaux]    # le premier est l'extérieur
+                # Surface relue ramenée au Lambert Manche (le premier anneau est l'extérieur) et rentrée de la
+                # tolérance de position : un centre de maille posé sur la limite n'est d'aucun côté.
+                anneaux = [np.column_stack(geo_vers_monde(*np.array(a).T)) for a in o.anneaux]
                 surface = shapely.Polygon(anneaux[0], [a for a, usage in zip(anneaux, o.usages) if usage == 2])
-                shapely.prepare(surface)
-                dedans = shapely.contains_xy(surface, lon, lat)
+                dedans = shapely.contains_xy(surface.buffer(-TOLERANCE_POSITION), x, y)
                 testes += dedans.sum()
-                if dedans.any() and profondeur[dedans].min() < o.nombre("DRVAL1"):
+                if dedans.any() and profondeur[dedans].min() < o.nombre("DRVAL1") - PRECISION_MNT:
                     raise AssertionError(f"{o.classe} {o.identifiant} : DRVAL1 {o.nombre('DRVAL1')} m plus profond "
                                          f"que le MNT ({profondeur[dedans].min():.2f} m)")
             elif o.classe == "SOUNDG" or o.nombre("VALSOU") is not None:
@@ -556,13 +569,13 @@ def exporter(zone: str) -> Path:
     dsnm = f"{PRODUCTEUR}{BANDE}{s57.get('cellule', zone.upper())}.000"
     assert len(dsnm) == 12 and dsnm[:8].isalnum() and dsnm.isascii() and dsnm == dsnm.upper(), (
         f"{dsnm} : 8 caractères, chiffres et majuscules (App. B.1, § 5.6.3)")
-    objets = rassembler(zone, couverture(fiche), echelle)
+    objets = rassembler(zone, couverture(fiche, groupe_1_maitre(zone)), echelle)
     isoles, connectes, aretes = topologie(objets)
     cellule = ecrire(dsnm, s57.get("edition", 1), echelle, objets, isoles, connectes, aretes)
     racine = BUILD / "enc" / "ENC_ROOT"
     racine.mkdir(parents=True, exist_ok=True)
     (racine / dsnm).write_bytes(cellule)
-    (racine / "CATALOG.031").write_bytes(catalogue(dsnm, cellule, isoles, connectes, aretes))
+    (racine / "CATALOG.031").write_bytes(catalogue(racine))
     print(f"Cellule {dsnm} de la zone {zone} écrite dans {racine} ({len(cellule)} octets, 1:{echelle})")
     classes = sorted({o["classe"] for o in objets})
     print("  objets :", ", ".join(f"{c} {sum(o['classe'] == c for o in objets)}" for c in classes))

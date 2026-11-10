@@ -1,8 +1,8 @@
 # ETDEL © 2026 — fiche de la zone pilote Le Havre (docs/30_monde.md, § 7.8.1, étape 1 ; § 7.13.2)
 # Emprise réduite : avant-port, digues Nord et Sud, chenal d'accès proche, terminal transmanche. Les bassins à flot,
 # les bassins de marée du Sud (Théophile Ducrocq, René Coty) et Port 2000 viendront plus tard.
-# Squelette gelé (gel 1) ; fonds en proposition (dont ceux de l'intérieur des digues, cotes lues sur la carte SHOM),
-# à relire par ETDEL avant le gel 2.
+# Squelette gelé (gel 1) et fonds gelés (gel 2 ; à l'intérieur des digues, cotes lues sur la carte SHOM). Étape 5,
+# maquette grise : la cellule de port se tire du maître gelé par outils/monde_s57 (derives, exporteur, apercu).
 
 [zone]
 code = "LHV"   # identifiants LHV-<classe>-<numéro> (§ 7.3.7)
@@ -50,6 +50,11 @@ contour = [
 # Bandes d'usage produites pour la zone et échelle de compilation (§ 7.3.5 ; config/region_manche.toml).
 u5 = 12000   # port
 u4 = 45000   # approche
+
+[s57]
+# Cellule de port (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX5LEHAV.000 ; édition (§ 7.11.3).
+cellule = "LEHAV"
+edition = 1
 
 [mnt]
 pas_m = 5   # grille d'altitude d'un port (§ 7.3.6)
@@ -233,6 +238,18 @@ rayon = 150
 "axe de la passe au poste transmanche" = [[602800, 471590], [603127, 471561], [604118, 471299], [604600, 471480], [604850, 471520]]
 # ESTIME : travers de l'avant-port par le milieu de la digue Augustin Normand, du Nord au Sud.
 "avant-port, de la digue Augustin Normand à la digue Sud" = [[603480, 471780], [603480, 470960]]
+
+[vues_3d]
+# Vues de contrôle de la maquette 3D (outils/monde_3d/generer.py, build/apercus/le_havre/<nom>.png) : œil x, y, cote,
+# puis cible x, y, cote, en mètres Lambert Manche et au-dessus du niveau moyen. Œil à 25 m : hauteur de passerelle
+# (demande d'ETDEL). Milieu de la passe : milieu de la fermeture de [fonds] (603 127,31 / 471 560,62). ESTIME (cadrage).
+# Passe vue du large : du chenal d'accès (LHV-DRGARE-0001, branche Ouest-Nord-Ouest), milieu de sa section à 1 km du
+# milieu de la passe (position de départ du scénario de la maquette), vers le milieu de la passe.
+maquette_passe = [602157.03, 471802.59, 25.0, 603127.31, 471560.62, 5.0]
+# Avant-port : du milieu de la passe vers le coude de l'axe [profils] « axe de la passe au poste transmanche ».
+maquette_avant_port = [603127.31, 471560.62, 25.0, 604118.0, 471299.0, 0.0]
+# Poste transmanche : du milieu de l'accès au bassin de la Manche (LHV-DRGARE-0003) vers les terminaux (LHV-DRGARE-0005).
+maquette_poste_transmanche = [604400.0, 471400.0, 25.0, 604850.0, 471560.0, 0.0]
 
 [objets]
 # Remarquables candidats (§ 7.9.6), à confirmer sur les publications à l'étape 7 ; positions et hauteurs viendront

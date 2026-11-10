@@ -39,6 +39,8 @@ GROUPE_1 = ("DEPARE", "DRGARE", "FLODOC", "HULKES", "LNDARE", "PONTON", "UNSARE"
 # m. ESTIME : grille d'accrochage des calculs de géométrie, 50 fois plus fine que la tolérance de position de 5 cm
 # (§ 7.10) ; un éclat plus étroit qu'elle (limites du maître à 1e-11 m de l'emprise, par exemple) disparaît.
 GRILLE = 0.001
+PRECISION_MNT = 1e-5                        # m : le MNT est en simple précision (2e-6 m à 20 m)
+TOLERANCE_POSITION = 0.05                   # m : concordance maître ↔ cellule (§ 7.10.1)
 # m sur la carte. ESTIME : une sonde par carré de 2 cm de carte à l'échelle de compilation, densité lisible entre
 # les isobathes d'une carte de port ; à régler à la vue de la cellule.
 ECART_SONDES = 0.02
@@ -52,12 +54,31 @@ def lire(chemin: Path, table: str) -> list[dict]:
             for *ligne, g in zip(*valeurs, geometries)]
 
 
-def couverture(fiche: dict) -> shapely.Polygon:
+def groupe_1_maitre(zone: str) -> list[dict]:
+    """Surfaces du groupe 1 du maître, sommets ramenés à la grille d'accrochage : c'est au millimètre que l'exporteur
+    les écrit, et les dérivés se calculent sur ces mêmes sommets."""
+    maitre = MAITRES / zone / "maitre.gpkg"
+    return [{**o, "geometry": shapely.set_precision(o["geometry"], GRILLE)}
+            for couche in gabarit.COUCHES if couche[:6] in GROUPE_1 and couche[7] == "A" for o in lire(maitre, couche)]
+
+
+def couverture(fiche: dict, groupe_1: list[dict]) -> shapely.Polygon:
     """Zone à données d'une zone, en Lambert Manche : la limite du patch si sa fiche la donne (contour de l'emprise,
-    § 7.5.1), sinon son emprise."""
+    § 7.5.1), sinon son emprise. La fiche donne sa limite au centimètre et le maître, découpé sur elle, a des sommets
+    plus fins : la limite est alors accrochée aux sommets du maître et élargie à ses surfaces, pour ne laisser entre
+    eux ni débord ni filet d'eau, de moins que la tolérance de position (§ 7.10) ; au-delà, c'est le maître ou la
+    fiche qui est à corriger."""
     e = fiche["emprise"]
-    return shapely.Polygon(e["contour"]) if "contour" in e else shapely.box(e["x_min"], e["y_min"], e["x_max"],
-                                                                            e["y_max"])
+    limite = shapely.Polygon(e["contour"]) if "contour" in e else shapely.box(e["x_min"], e["y_min"], e["x_max"],
+                                                                              e["y_max"])
+    terres = shapely.union_all([o["geometry"] for o in groupe_1], grid_size=GRILLE)
+    if shapely.union(limite, terres, grid_size=GRILLE).equals(limite):
+        return limite
+    elargie = shapely.union(shapely.snap(limite, terres, TOLERANCE_POSITION), terres, grid_size=GRILLE)
+    assert elargie.geom_type == "Polygon" and not elargie.interiors, "zone à données en morceaux ou trouée"
+    debord = shapely.hausdorff_distance(limite.exterior, elargie.exterior)
+    assert debord < TOLERANCE_POSITION, f"le maître déborde la limite de la zone de {debord:.3f} m"
+    return elargie
 
 
 def fond_carte(profondeur: np.ndarray) -> np.ndarray:
@@ -113,10 +134,8 @@ def deriver(zone: str) -> Path:
     region = tomllib.loads((CONFIG / "region_manche.toml").read_text(encoding="utf-8"))
     echelle = next(b["echelle"] for b in region["bandes"] if b["bande"] == 5)   # cellule de port (§ 7.3.5)
     zh, pm95 = fiche["niveaux"]["zh"], fiche["niveaux"]["pm95"]
-    emprise = couverture(fiche)
-    maitre = MAITRES / zone / "maitre.gpkg"
-    groupe_1 = [o for couche in gabarit.COUCHES if couche[:6] in GROUPE_1 and couche[7] == "A"
-                for o in lire(maitre, couche)]
+    groupe_1 = groupe_1_maitre(zone)
+    emprise = couverture(fiche, groupe_1)
     with rasterio.open(MAITRES / zone / "mnt_maitre.tif") as fichier:
         pas, x_min, y_max = fichier.res[0], fichier.bounds.left, fichier.bounds.top
         profondeur = zh - fichier.read(1).astype("float64")
@@ -133,11 +152,24 @@ def deriver(zone: str) -> Path:
     faces = shapely.get_parts(shapely.polygonize([traits]))
     interieurs = shapely.point_on_surface(faces)
     shapely.prepare(eau)
-    en_eau = shapely.contains(eau, interieurs)
-    faces, interieurs = faces[en_eau], interieurs[en_eau]
+    dedans = shapely.contains(eau, interieurs)
+    faces, interieurs = faces[dedans], interieurs[dedans]
     bande = np.searchsorted(ISOBATHES, interpoler(fond, x0, y0, pas, shapely.get_x(interieurs),
                                                   shapely.get_y(interieurs)), side="right")
-    bornes = (round(zh - pm95, 1), *ISOBATHES)
+    # Au décimètre, du côté des hauts-fonds ; plus haut que le trait de côte là où le MNT le dépasse en eau.
+    X, Y = np.meshgrid(x_min + pas * (np.arange(profondeur.shape[1]) + 0.5),
+                       y_max - pas * (np.arange(profondeur.shape[0]) + 0.5))
+    en_eau = shapely.contains_xy(eau, X, Y)
+    # Une face moins large que deux fois la tolérance de position (éclat d'isobathe au coin d'une limite : ses côtés
+    # de quelques millimètres ne s'écrivent pas dans la cellule, § 7.3.5) rejoint la moins profonde de ses voisines.
+    etroites = shapely.is_empty(shapely.buffer(faces, -TOLERANCE_POSITION))
+    arbre = shapely.STRtree(faces)
+    for n in np.flatnonzero(etroites):
+        v = arbre.query(faces[n], predicate="intersects")
+        v = v[~etroites[v] & (shapely.length(shapely.intersection(faces[v], faces[n])) > 0.0)]
+        assert len(v), f"face étroite sans zone de profondeur voisine en {faces[n].representative_point().wkt}"
+        bande[n] = bande[v].min()
+    bornes = (float(np.floor(min(zh - pm95, profondeur[en_eau].min()) * 10.0) / 10.0), *ISOBATHES)
     depare = [{"geometry": g, "DRVAL1": bornes[k], "DRVAL2": bornes[k + 1], "bande": k}
               for k in np.unique(bande) for g in shapely.get_parts(shapely.union_all(faces[bande == k]))]
 
@@ -155,9 +187,8 @@ def deriver(zone: str) -> Path:
     # --- SOUNDG : dans chaque carré entièrement en eau, hors estran et hors groupe 1 du maître, la maille la moins
     # profonde du fond de la carte, arrondie au décimètre par défaut (SOMF = 10, § 7.3.5).
     lignes, colonnes = profondeur.shape
-    X, Y = np.meshgrid(x_min + pas * (np.arange(colonnes) + 0.5), y_max - pas * (np.arange(lignes) + 0.5))
     fond_mailles = fond[1:-1, 1:-1]
-    sondable = shapely.contains_xy(eau, X, Y) & (fond_mailles >= 0.0)
+    sondable = en_eau & (fond_mailles >= 0.0)
     cote = max(1, round(ECART_SONDES * echelle / pas))    # mailles par carré de sondes
     soundg = []
     for i in range(0, lignes, cote):
@@ -189,20 +220,22 @@ def deriver(zone: str) -> Path:
     depare, soundg = lire(sortie, "DEPARE_A"), lire(sortie, "SOUNDG_P")
     ok(shapely.is_valid([o["geometry"] for o in depare + lire(sortie, "DEPCNT_L")]).all(), "géométries valides")
     # Trou et chevauchement se mesurent à la grille d'accrochage, celle qui a posé les sommets des DEPARE sur les
-    # limites du maître : l'écart d'un sommet à la limite qu'il coupe (moins de 1 mm) n'est ni l'un ni l'autre.
+    # limites du maître : l'écart d'un sommet à la limite qu'il coupe (moins de 1 mm) n'est ni l'un ni l'autre, et
+    # l'éclat qu'il laisse le long d'une limite oblique, plus étroit que la grille, disparaît à l'érosion d'une
+    # maille. L'exporteur refait ce contrôle sur la topologie, exactement.
     surfaces = np.array([o["geometry"] for o in groupe_1 + depare])
     couvert = shapely.union_all(surfaces, grid_size=GRILLE)
-    trou = shapely.symmetric_difference(emprise, couvert, grid_size=GRILLE).area
+    trou = shapely.symmetric_difference(emprise, couvert, grid_size=GRILLE)
     i, j = shapely.STRtree(surfaces).query(surfaces, predicate="intersects")
-    chevauchement = shapely.area(shapely.intersection(surfaces[i[i < j]], surfaces[j[i < j]], grid_size=GRILLE)).sum()
-    ok(trou == 0.0 and chevauchement == 0.0,
+    chevauchement = shapely.intersection(surfaces[i[i < j]], surfaces[j[i < j]], grid_size=GRILLE)
+    ok(shapely.is_empty(shapely.buffer(np.append(chevauchement, trou), -GRILLE)).all(),
        f"groupe 1 : {len(surfaces)} surfaces couvrent la zone à données, sans trou ni chevauchement")
     testees = 0
     for o in depare + [o for o in groupe_1 if o.get("DRVAL1") is not None]:    # zones de profondeur, fonds dragués
         shapely.prepare(o["geometry"])
         dedans = shapely.contains_xy(o["geometry"], X, Y)
         testees += dedans.sum()
-        if dedans.any() and profondeur[dedans].min() < o["DRVAL1"]:
+        if dedans.any() and profondeur[dedans].min() < o["DRVAL1"] - PRECISION_MNT:
             raise AssertionError(f"carte plus profonde que le MNT : DRVAL1 {o['DRVAL1']} m, fond "
                                  f"{profondeur[dedans].min():.2f} m")
     ok(testees, f"carte jamais plus profonde que le MNT : DRVAL1 ≤ fond en {testees} centres de mailles")
