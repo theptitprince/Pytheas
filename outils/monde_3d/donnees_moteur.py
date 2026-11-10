@@ -30,7 +30,7 @@ balisage.json : {"format": 1, "objets": {id_monde: entrée}}, une entrée par bo
 
 banque/catalogue.json : {"format": 1, "modeles": {identifiant: entrée}}, les entrées de banque/catalogue.json (§ 7.9.4)
 des modèles employés par balisage.json, telles quelles ; banque/<chemin de l'entrée> : leurs .glb, copiés tels quels.
-Le dossier banque/ livré est refait à chaque exécution.
+Les dossiers banque/ et bathy/ livrés sont refaits à chaque exécution : build/godot/ ne porte qu'une zone à la fois.
 
 obstacles.json : {"format": 1, "objets": {id_monde: entrée}}, une entrée par épave (WRECKS), roche (UWTROC) et
 obstruction (OBSTRN) : classe, x, y, lat, lon, rayon (m), cote (ZH − VALSOU ; null sans VALSOU), decouvrant, attributs.
@@ -194,9 +194,11 @@ def produire(zone: str) -> None:
                     "secteur_vrai": secteur,
                     "secteur_grille": secteur and [(s - gamma) % 360.0 for s in secteur],
                     "sequence": sequence(o)}
-    (SORTIE / "bathy").mkdir(parents=True, exist_ok=True)
+    shutil.rmtree(SORTIE / "bathy", ignore_errors=True)   # une seule grille : celle de la zone produite (le moteur
+    (SORTIE / "bathy").mkdir(parents=True)                # refuse un monde à deux grilles, faute d'index, § 7.12.5)
     modeles = {m: banque_choisir.catalogue()[m] for m in sorted({e["modele"] for e in balisage.values()} - {None})}
     shutil.rmtree(SORTIE / "banque", ignore_errors=True)
+    (SORTIE / "banque").mkdir()   # catalogue livré même sans modèle (maître sans balisage)
     for entree in modeles.values():
         (SORTIE / "banque" / entree["chemin"]).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(BANQUE / entree["chemin"], SORTIE / "banque" / entree["chemin"])

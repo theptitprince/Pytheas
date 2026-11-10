@@ -218,6 +218,8 @@ def vues(zone: dict) -> None:
     # ESTIME (cadrage) : œil élevé du cinquième du recul, soit une plongée de 11°
     oeil = cible + Vector((*vue["large"], 0.2)) * vue["recul"]
     prendre("oblique", oeil, cible, (1600, 900))
+    for nom, (ox, oy, oz, cx, cy, cz) in zone["vues"].items():   # vues de la fiche, en coordonnées du monde
+        prendre(nom, (ox - x_min, oy - y_min, oz), (cx - x_min, cy - y_min, cz), (1600, 900))
 
 
 def main() -> None:

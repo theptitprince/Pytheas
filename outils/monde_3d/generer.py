@@ -17,6 +17,9 @@ Terrain et ouvrages : une plate-forme est une surface du maître qui porte une c
 LNDARE_A ou d'un SLCONS_A). Le MNT maître la porte à plat à cette cote ; le terrain 3D, lui, passe dessous : sous une
 plate-forme il prend la cote du sol libre le plus proche, plafonnée sous la dalle. Le fond d'un bassin arrive ainsi
 à sa cote au pied du quai, et la dalle et les parements de l'ouvrage, aux arêtes exactes du maître, ferment le reste.
+Une cale n'est ni plate-forme ni ouvrage : son plan incliné est dans le MNT maître, le terrain le porte tel quel.
+Vues de contrôle en plus du dessus et de l'oblique : table [vues_3d] de la fiche, nom = [œil x, y, cote, cible x, y,
+cote] en mètres Lambert Manche et au-dessus du niveau moyen.
 """
 
 import argparse
@@ -35,6 +38,7 @@ import shapely
 
 from outils.chemins import BUILD, CONFIG, MAITRES, RACINE
 from outils.monde_s57 import gabarit
+from outils.monde_s57.squelette import PENTES   # CATSLC d'une cale
 
 REGION = tomllib.loads((CONFIG / "region_manche.toml").read_text(encoding="utf-8"))
 COTE = REGION["tuiles"]["pas_m"]   # m : côté d'une tuile (§ 7.5.2)
@@ -72,19 +76,21 @@ def lire_maitre(chemin: Path) -> dict[str, list[dict]]:
     return maitre
 
 
+def cotes(maitre, couche: str) -> list[tuple]:
+    """(objet, cote du dessus) des objets à dessus plat d'une couche : ceux qui ont x3d_hauteur, cales exclues."""
+    return [(o, o["x3d_hauteur"]) for o in maitre[couche]
+            if o["x3d_hauteur"] is not None and o.get("CATSLC") not in PENTES]
+
+
 def plateformes(maitre) -> list[tuple]:
     """(surface, cote du dessus) des plates-formes du maître."""
-    return [(o["geometry"], o["x3d_hauteur"]) for couche in ("LNDARE_A", "SLCONS_A") for o in maitre[couche]
-            if o["x3d_hauteur"] is not None]
+    return [(o["geometry"], haut) for couche in ("LNDARE_A", "SLCONS_A") for o, haut in cotes(maitre, couche)]
 
 
 def ouvrages(maitre, pm95: float) -> list[tuple]:
     """Pièces à construire : (id_monde, catégorie, cote du dessus, géométrie, matière). Une surface donne une dalle à
     plat à cette cote, une ligne un parement vertical de cette cote jusqu'au fond, un point un pieu (§ 7.8.4). La
     matière d'un parement est la surface qu'il retient : sa face regarde de l'autre côté."""
-    def cotes(couche):
-        return [(o, o["x3d_hauteur"]) for o in maitre[couche] if o["x3d_hauteur"] is not None]
-
     pieces = []
 
     def massif(o, categorie, haut, contour=None):
@@ -93,17 +99,17 @@ def ouvrages(maitre, pm95: float) -> list[tuple]:
         if not contour.is_empty:   # vide : terre-plein bordé partout de quais et de digues
             pieces.append((o["id_monde"], categorie, haut, contour, o["geometry"]))
 
-    digues = [o["geometry"] for o, _ in cotes("SLCONS_A")]
-    parements = shapely.union_all([o["geometry"] for o, _ in cotes("SLCONS_L")] + [g.boundary for g in digues])
+    digues = [o["geometry"] for o, _ in cotes(maitre, "SLCONS_A")]
+    parements = shapely.union_all([o["geometry"] for o, _ in cotes(maitre, "SLCONS_L")] + [g.boundary for g in digues])
     terres = shapely.union_all([o["geometry"] for o in maitre["LNDARE_A"]])
-    for o, haut in cotes("SLCONS_A"):   # jetée, digue : dessus et parements tout autour
+    for o, haut in cotes(maitre, "SLCONS_A"):   # jetée, digue : dessus et parements tout autour
         massif(o, "ouvrage", haut)
-    for o, haut in cotes("SLCONS_L"):   # quai : parement de la terre qu'il borde
+    for o, haut in cotes(maitre, "SLCONS_L"):   # quai : parement de la terre qu'il borde
         pieces.append((o["id_monde"], "ouvrage", haut, o["geometry"], terres))
-    for o, haut in cotes("LNDARE_A"):   # terre-plein : dalle, et parement là où ni quai ni digue ne le borde déjà
+    for o, haut in cotes(maitre, "LNDARE_A"):   # terre-plein : dalle, et parement là où ni quai ni digue ne le borde déjà
         if not o["geometry"].covered_by(shapely.union_all(digues)):   # la terre d'une digue : déjà construite
             massif(o, "ouvrage", haut, o["geometry"].boundary.difference(parements))
-    for o, haut in cotes("MORFAC_P"):   # duc-d'Albe, sauf s'il vient de la banque
+    for o, haut in cotes(maitre, "MORFAC_P"):   # duc-d'Albe, sauf s'il vient de la banque
         if o["x3d_modele"] is None:
             pieces.append((o["id_monde"], "ouvrage", haut, o["geometry"], None))
     for o in maitre["BUISGL_A"]:        # bâti extrudé : HEIGHT est la hauteur du sommet sur la PM du coefficient 95
@@ -233,7 +239,7 @@ def decouper(zone: str, fiche: dict, maitre: dict, z: np.ndarray, pas: float, x0
     large = np.array([x0 + pas * (c.mean() + 0.5), y0 + pas * (l.mean() + 0.5)]) - cible
     description = {"sortie": str(sortie / str(COTE)), "apercus": str(BUILD / "apercus" / zone), "cote_m": COTE,
                    "pas_m": pas, "zh": zh, "emprise": emprise,
-                   "tuiles": tuiles,
+                   "tuiles": tuiles, "vues": fiche.get("vues_3d", {}),
                    "vue": {"cible": cible.tolist(), "large": (large / np.hypot(*large)).tolist(),
                            "recul": 1.2 * float(np.hypot(x_max - x_min, y_max - y_min))}}
     (intermediaire / "zone.json").write_bytes(texte(description))
@@ -375,7 +381,8 @@ def main() -> None:
     sans_cote = ({o["id_monde"] for couche in ("SLCONS_L", "SLCONS_A", "BUISGL_A") for o in maitre[couche]}
                  - {piece[0] for piece in ouvrages(maitre, fiche["niveaux"]["pm95"])})
     if sans_cote:
-        print(f"  non construits, sans x3d_hauteur (ouvrage) ou HEIGHT (bâti) : {', '.join(sorted(sans_cote))}")
+        print(f"  non construits, sans x3d_hauteur (ouvrage) ou HEIGHT (bâti), ou cales portées par le terrain : "
+              f"{', '.join(sorted(sans_cote))}")
 
     blender = subprocess.run(
         [str(BLENDER), "--background", "--factory-startup", "--python-exit-code", "1",
