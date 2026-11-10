@@ -1,6 +1,7 @@
 # ETDEL © 2026 — géodésie : WGS84 ↔ plan de calcul local (transverse de Mercator) et Lambert Manche du monde, convergence des méridiens (§ 4.7)
 """Deux plans : le plan de calcul local d'une zone (`PlanCalcul`, ci-dessous) et le Lambert Manche du monde
-(`geo_vers_monde`, `monde_vers_geo`, `convergence`, en fin de fichier ; § 7.3.1, § 7.12.2), où le moteur passe au socle.
+(`geo_vers_monde`, `monde_vers_geo`, `convergence`, en fin de fichier ; § 7.3.1, § 7.12.2), où le moteur passe au socle ;
+`PlanMonde` l'offre sous l'interface de `PlanCalcul`, pour une zone livrée par le monde.
 
 Plan de calcul local d'une zone : projection transverse de Mercator centrée sur la zone.
 
@@ -234,3 +235,25 @@ def convergence(x, y):
     dx, dy = _lm_depuis_sommet(x, y)
     gamma = np.degrees(np.arctan2(dx, dy))
     return _forme(gamma, gamma)
+
+
+@dataclass(frozen=True)
+class PlanMonde:
+    """Plan de calcul d'une zone livrée par le monde : même interface que `PlanCalcul`, (n, e) = (y, x) du
+    Lambert Manche (§ 4.7). Sans paramètre : le plan est le même pour toute la Manche."""
+
+    def vers_plan(self, lat, lon):
+        """Latitude, longitude WGS84 (degrés) → (n, e) dans le plan du monde (m)."""
+        x, y = geo_vers_monde(lat, lon)
+        return y, x
+
+    def vers_wgs84(self, n, e):
+        """(n, e) du plan du monde (m) → latitude, longitude WGS84 (degrés)."""
+        return monde_vers_geo(e, n)
+
+    def convergence(self, lat, lon):
+        """Convergence γ (degrés) en un point WGS84 ; γ > 0 : Nord grille à l'Est du Nord vrai."""
+        return convergence(*geo_vers_monde(lat, lon))   # la fonction du module, en (x, y)
+
+    cap_grille = PlanCalcul.cap_grille   # ψ_g = ψ − γ et ψ = ψ_g + γ : les mêmes définitions, sur `convergence`
+    cap_vrai = PlanCalcul.cap_vrai
