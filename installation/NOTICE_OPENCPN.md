@@ -122,7 +122,7 @@ dans OpenCPN, sondes, balisage avec voyants, feux avec leur caractère et leurs 
 navire propre à sa position GPS avec son cap et son vecteur route-vitesse fond, les cibles AIS et les
 alarmes de rapprochement d'OpenCPN.
 
-Pas montré : le **prédicteur de Pytheas** (OpenCPN ne trace que son propre vecteur route fond), le radar et son
+Pas montré : le **prédicteur de l'ECDIS de Phileas** (OpenCPN ne trace que son propre vecteur route fond), le radar et son
 superposé, la vérité du serveur (OpenCPN ne voit que les mesures des instruments en service : sans GPS, plus de
 position). Les autres phrases émises par le serveur (HDG, VBW, DPT, DBT, MWV, RSA, XDR, ROT) ne s'affichent pas sur la
 carte ; le module « Dashboard » livré avec OpenCPN sait afficher profondeur, vent et cap (non essayé ici).

@@ -4,7 +4,7 @@
 La spécification normative (transport, codage, déroulement d'une session, champs et unités de chaque message,
 règles de lecture, forme canonique, environnement, écarts au cahier) est `PROTOCOLE_RESEAU.md`, à côté de ce
 fichier ; le jeu de trames d'exemple commun à Python et à GDScript est dans `exemples_protocole/`. Ce module en donne :
-- les constantes (mêmes noms et valeurs dans `phileas/reseau/protocole.gd`) ;
+- les constantes (mêmes noms et valeurs dans `Phileas/reseau/protocole.gd`) ;
 - le codage et le décodage JSON des lignes TCP et des datagrammes (`encoder_ligne`, `encoder_datagramme`, `decoder`) ;
 - `lire_message` : toute trame lue selon la spécification et rendue sous sa forme canonique (serveur, essais, futurs
   clients Python : supervision, passerelle Gnomon) ;
@@ -27,8 +27,8 @@ fichier ; le jeu de trames d'exemple commun à Python et à GDScript est dans `e
   (etat.navires[].sondes ; sonde, squat et en_service plus publiés, lus encore) ; points de vue au bordé des plages de
   manœuvre (POSTES_VUE, navires[].passerelle.plage_avant.borde et plage_arriere.borde) ; adresses du serveur pour les
   cabines, publiées au poste instructeur (bienvenue.reseau) ;
-- 0.15.2 : numéro de l'exercice servi (etat.exercice) ; déplacement d'un navire par l'instructeur, exercice en pause
-  ou en préparation (message deplacer, `lire_deplacer`) ; acquittement des alarmes tenu par le serveur, par navire et
+- 0.15.2 : numéro de l'exercice servi (etat.exercice) ; déplacement d'un navire par l'instructeur, à tout moment, en
+  pause ou non (§ 10.2 ; message deplacer, `lire_deplacer`) ; acquittement des alarmes tenu par le serveur, par navire et
   par alarme (message acquitter des fenêtres du navire qui affichent l'alarme, etat_acquittements du serveur à toutes
   ses fenêtres ; codes « genre:nom », `lire_code_alarme`, `fenetres_alarme`) ;
 - les noms des commandes des navires (0.5.0 : `regime_<nom>` par ligne d'arbres, `propulseur_<nom>` par propulseur
@@ -237,9 +237,10 @@ ROLE_FICHIER_CARTE_TUILES = "carte_tuiles"
 ROLE_FICHIER_OBJETS3D = "objets3d"
 PREFIXES_SECONDAIRES = ("decor3d/", "carte/tuiles/", "objets3d/")
 ROUTE_POINTS_MAX = 50
-FIN_STOPPER, FIN_BOUCLER, FIN_DISPARAITRE, FIN_MOUILLER = "stopper", "boucler", "disparaitre", "mouiller"
-FINS_ROUTE = (FIN_STOPPER, FIN_BOUCLER, FIN_DISPARAITRE, FIN_MOUILLER)
-FIN_ROUTE_DEFAUT = FIN_STOPPER
+FIN_CONTINUER, FIN_STOPPER, FIN_BOUCLER, FIN_DISPARAITRE, FIN_MOUILLER = (
+    "continuer", "stopper", "boucler", "disparaitre", "mouiller")
+FINS_ROUTE = (FIN_CONTINUER, FIN_STOPPER, FIN_BOUCLER, FIN_DISPARAITRE, FIN_MOUILLER)
+FIN_ROUTE_DEFAUT = FIN_CONTINUER  # § 9.2 : après le dernier point, le navire garde cap et vitesse
 ROUTE_ATTENTE_MAX = 86400.0       # s : un jour
 PHASES_ROUTE = ("depart", "route", "attente", "fin")
 ACTION_AJOUTER = "ajouter"
@@ -567,7 +568,7 @@ def encoder_datagramme(message: Mapping[str, Any]) -> bytes:
 
 
 def decouper_datagrammes(message: Mapping[str, Any]) -> list[bytes]:
-    """0.18.0 (question 148) : datagrammes d'un message etat ou monde. Un seul s'il tient dans TAILLE_MAX_DATAGRAMME
+    """0.18.0 : datagrammes d'un message etat ou monde. Un seul s'il tient dans TAILLE_MAX_DATAGRAMME
     (trame inchangée, sans « partie » ni « parties ») ; sinon plusieurs, de même en-tête, chacun avec une partie des
     navires (dans leur ordre) et les champs partie (0 à parties − 1) et parties. ErreurProtocole si un navire seul ne
     tient pas dans un datagramme."""
@@ -1399,8 +1400,10 @@ _SCHEMA_NAVIRE_ETAT = {
     "pas": (_tableau(_NOMBRE_OU_NULL), []),
     "drapeaux": (_tableau(_booleen), []),
     "puissances": (_tableau(_NOMBRE_OU_NULL), []),
+    # « poussee » : effort latéral réel du propulseur (N, repère navire, > 0 vers tribord), calculé par le serveur.
     "propulseurs": (_tableau(_objet({"nom": (_chaine, _OBLIGATOIRE), "ordre": (_NOMBRE_OU_NULL, _OBLIGATOIRE),
-                                     "reel": (_NOMBRE_OU_NULL, _OBLIGATOIRE)})), []),
+                                     "reel": (_NOMBRE_OU_NULL, _OBLIGATOIRE), "poussee": (_NOMBRE_OU_NULL, None)})),
+                    []),
     # J4 : leviers (ordres « pas_<nom> » d'une machine à modes) et modes des lignes à pas variable, air de lancement
     # et alarmes de la machine.
     "leviers": (_tableau(_NOMBRE_OU_NULL), []),

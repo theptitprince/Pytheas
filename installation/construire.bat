@@ -7,7 +7,7 @@ rem
 rem Prealables : installation\installer_dependances.bat (environnement .venv avec PyInstaller) ; pour
 rem les cabines, Godot et ses modeles d'export : installation\installer_godot.bat modeles.
 rem Resultat : deux dossiers autonomes a copier tels quels : dist\Pytheas\ (Pytheas.exe, Pytheas-Instructeur.exe,
-rem zones et navires vides) et dist\Phileas\ (Phileas-Vue.exe et Phileas-Instruments.exe, les cabines eleves, pour ce
+rem monde\ et navires\ vides) et dist\Phileas\ (Phileas-Vue.exe et Phileas-Instruments.exe, les cabines eleves, pour ce
 rem PC ou un autre) ; facultatif (0.17.0) : dist\Phileas-Android\ (Phileas-Instruments.apk et NOTICE_ANDROID.md),
 rem si le JDK, le SDK Android et le modele d'export Android de Godot sont installes (sinon le bilan dit ce qui
 rem manque). Sans l'APK : powershell -NoProfile -ExecutionPolicy Bypass -File installation\construire.ps1 -SansAndroid

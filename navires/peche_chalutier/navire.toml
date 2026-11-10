@@ -33,7 +33,7 @@
 # masses / (½ρ·Lpp²·d), inertie / (½ρ·Lpp⁴·d). Navire de référence des estimations (méthode de référence de Taimuri
 # et al. 2020, éq. 24, comme le ferry E-Flexer) : pour les dérivées linéaires, le chalutier de 85 m de K&L (formule
 # modifiée pour les chalutiers, tableau 5) ; pour les masses ajoutées et les termes non linéaires, le KVLCC2
-# (bibliotheque/navires/kvlcc2, seul jeu MMG publié d'un navire à une hélice dans l'axe, safran derrière l'hélice, B/d
+# (navires/kvlcc2, seul jeu MMG publié d'un navire à une hélice dans l'axe, safran derrière l'hélice, B/d
 # 2,79 voisin de celui de ce navire, 2,69 ; Yasukawa & Yoshimura 2015, tableau 3). Domaine : ce navire est HORS DOMAINE de toutes les régressions (L/B 2,1 à 2,2 contre 4,5 à 6,9 pour
 # Kijima, 3,9 à 6,3 pour Holtrop & Mennen sur les chalutiers) : coque très large des navires de moins de 16 m ; limite
 # principale de l'estimation (questions à ETDEL).
@@ -92,8 +92,8 @@ x_G = -0.3                     # m (en arrière du milieu)
 y_G = 0.0                      # m — symétrie
 # ESTIME : k_zz/Lpp = 0,25, comme les autres navires de la bibliothèque (Okuda et al. 2021 ; MSS : R66 ≈ 0,25 L).
 k_zz = 0.25
-# Roulis non modélisé (pas de [roulis] : navire joué en 3DDL) ; GM, KG et amortissement d'un petit chalutier : question
-# à ETDEL (docs/questions_en_attente.md, défaut : 3DDL).
+# Roulis non modélisé (pas de [roulis] : navire joué en 3DDL) ; GM, KG et amortissement d'un petit chalutier :
+# inconnus (défaut : 3DDL).
 
 [coque]
 modele = "MMG"
@@ -273,8 +273,8 @@ C_2_beta_P_negatif = 1.1
 # 0,709. J_lim 0,65 : fin de l'ajustement du polynôme. Couple (sert à la puissance publiée, sans effet sur les efforts) :
 # K_Q(J) ajusté de même sur la série B (P/D 0,650, de J = 0 à 0,65 ; écart maximal 3·10⁻⁵) ; ancres s_Q, ESTIME : le
 # rapport au point fixe de ce K_Q et de celui de la B4-70 bornée (0,02749/0,04296 = 0,640) gardé sur tout le tour.
-# Succion et sillage hors du 1er quadrant : forme simple de Takashina (ESTIME). Efforts déséquilibrés en arrière : valeurs du
-# KVLCC2 (Tanaka & Hori 2015), hélice à droite (ESTIME : sens de rotation non publié).
+# Succion et sillage hors du 1er quadrant : forme simple de Takashina (ESTIME). Efforts déséquilibrés en arrière : moyennes
+# de Kitagawa et Tsukada 2024 (§ 5.4), hélice à droite (ESTIME : sens de rotation non publié).
 [helices.quatre_quadrants]
 serie_P_D = 0.8
 J_lim = 0.65
@@ -285,8 +285,8 @@ ancres_s_Q = [0.640, 0.640, 0.640, 0.640]
 succion = "takashina"
 P_D = 0.650
 main = "droite"
-Y_etoile_arriere = -0.032
-N_etoile_arriere = 0.019
+Y_etoile_arriere = -0.048
+N_etoile_arriere = 0.0166
 
 # Un safran derrière l'hélice, sur le talon de quille. Dimensions, ESTIME : surface de Det Norske Veritas (Molland &
 # Turnock 2007), A_R = T·L/100·(1 + 25·(B/L)²) = 2,6 × 15,0/100 × (1 + 25 × 0,2178) = 2,51 m² (A_R/(Lpp·d) = 1/15,5 :
@@ -408,10 +408,10 @@ chateau_avant = 5.9            # m
 chateau_hauteur = 4.9          # m au-dessus du pont de travail
 
 [apparence]
-# Livrée du modèle 3D (phileas/navires3d, gabarit « peche_chalutier »), sans effet sur la physique. Livrées INVENTÉES,
+# Livrée du modèle 3D (Phileas/navires3d, gabarit « peche_chalutier »), sans effet sur la physique. Livrées INVENTÉES,
 # couleurs courantes des chalutiers de la Manche et de Bretagne (coque de couleur franche sous un liston blanc, haut et
 # timonerie blancs, pont gris), sans nom, numéro ni immatriculation (règle 10 : aucune marque ni navire réel copiés).
-# Clés : phileas/navires3d/livree.gd ; hauteurs en m au-dessus de la flottaison (pont de travail à 1,2 m, shelter à
+# Clés : Phileas/navires3d/livree.gd ; hauteurs en m au-dessus de la flottaison (pont de travail à 1,2 m, shelter à
 # 3,3 m). Par défaut : coque bleu outremer jusqu'au liston blanc du haut des pavois (2,0 m à l'arrière, 3,9 m à
 # l'avant), antisalissure rouge, toits gris clair.
 gabarit = "peche_chalutier"

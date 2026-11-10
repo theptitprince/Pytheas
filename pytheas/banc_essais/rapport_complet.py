@@ -7,10 +7,11 @@ vitesse), les essais J3 du roulis en 4DDL (`essais_j3` : extinction, gîte en gi
 Barrass, passage en chenal dragué ; groupe « petits_fonds »), puis un rapport Markdown unique : synthèse, et par navire et par essai, trajectoires et séries (images),
 tableau de conformité (mesuré, référence, tolérance, verdict) et liste des références (règle 12).
 
-    python -m pytheas.banc_essais --complet --rapport --tracer --sortie donnees/rapports/banc_j2
+    python -m pytheas.banc_essais --complet --rapport --tracer --sortie enregistrements/rapports/banc
 
-Verdicts : « conforme » ; « NON CONFORME » ; « écart consigné » (écart connu, consigné à la clôture de J1 ou à la
-livraison de J4, sans retouche de coefficient) ; « relevé » (grandeur relevée sans critère).
+Verdicts : « conforme » ; « NON CONFORME » ; « écart consigné » (hors tolérance, à la valeur consignée au § 5.13 et
+dans sa bande : `references.ECARTS_CONSIGNES`, sans retouche de coefficient) ; « relevé » (grandeur relevée sans
+critère).
 """
 
 from __future__ import annotations
@@ -26,12 +27,6 @@ from pytheas.banc_essais import essais_j3, essais_j4, essais_j5, rapport, refere
 from pytheas.banc_essais.essais_j4 import Mesure, ResultatEssai, Trace
 from pytheas.commun import bibliotheque
 from pytheas.commun.bibliotheque import chemin_navire
-
-# Écarts consignés à la clôture de J1 (26/10/2026) : giration 35° sur tribord à l'échelle réelle (A′_D −3,1 %,
-# D′_T −4,5 %) ; cause établie en J2 : correction de sillage de l'hélice en giration pour β_P > 0 (C₁, C₂), limite de
-# reproduction de la publication, aucun coefficient retouché. Même liste que l'essai d'acceptation J1 (concordance vérifiée par un essai rapide).
-ECARTS_CONSIGNES_J1 = frozenset({("kvlcc2", "avance", +1), ("kvlcc2", "diametre_tactique", +1)})
-ESSAI_ANNEXE_A = "test_valeurs_calculees_annexe_a"
 
 STATUTS = ("conforme", "écart consigné", "NON CONFORME", "relevé")
 
@@ -119,10 +114,9 @@ def mesures_campagne(c: cp.Campagne) -> list[Mesure]:
             tol = (f"±{rapport._nombre(v.tolerance, 0)}°" if v.angle
                    else f"±{rapport._nombre(100 * v.tolerance, 0)} %")
             ecart = rapport._ecart(ligne).split(" (")[0]
-            consigne = (ESSAI_ANNEXE_A if c.variante is None
-                        and (c.navire, ligne.grandeur, ligne.sens) in ECARTS_CONSIGNES_J1 else None)
             sortie.append(Mesure(f"{libelle} (écart {ecart})", valeur, rapport._nombre(v.reference, d) + unite, tol,
-                                 v.conforme if v.conforme is not None else False, consigne, "valeur publiée"))
+                                 v.conforme if v.conforme is not None else False,
+                                 ((c.cle, ligne.grandeur, ligne.sens), ligne.valeur), "valeur publiée"))
         if ligne.critere_omi is not None:
             sortie.append(Mesure(libelle, valeur, "≤ " + rapport._nombre(ligne.critere_omi, d) + unite, "critère",
                                  ligne.conforme_omi if ligne.conforme_omi is not None else False,
@@ -311,6 +305,12 @@ def tableau_mesures(mesures: list[Mesure], colonne_essai: bool = True) -> list[s
     return lignes
 
 
+def _consigne(m: Mesure) -> str:
+    """Rappel de l'écart consigné d'une mesure (valeur et bande de `references.ECARTS_CONSIGNES`), s'il y en a un."""
+    e = references.ECARTS_CONSIGNES.get(m.consigne[0]) if m.consigne else None
+    return "" if e is None else f" ; écart consigné : {e.source}, bande ±" + f"{e.bande:g}".replace(".", ",")
+
+
 def synthese(blocs: list[BlocNavire]) -> list[list[str]]:
     """Lignes du tableau de synthèse : navire, essais, mesures, puis un décompte par statut et la durée."""
     lignes = [["Navire", "Essais", "Mesures", "Conformes", "Écarts consignés", "NON CONFORMES", "Relevés", "Durée"]]
@@ -344,7 +344,7 @@ def rapport_markdown(blocs: list[BlocNavire], commande: str = "", duree_s: float
           "du navire ou régime imposé selon l'essai (voir chaque section). Essais J1 et J4 en 3DDL (valeurs publiées "
           "en 3DDL) ; essais J3 (E3-1 à E3-3) en 4DDL, roulis couplé ; essais J5 (E5-1 à E5-5) en petits fonds, "
           "3DDL. Verdicts : « conforme », « NON CONFORME », "
-          "« écart consigné » (écart connu, consigné à la clôture de J1 ou à la livraison de J4, sans retouche de "
+          "« écart consigné » (hors tolérance, à la valeur consignée au § 5.13 et dans sa bande, sans retouche de "
           "coefficient), « relevé » (sans critère). Les écarts sont consignés, jamais corrigés.", "",
           "## Synthèse", ""]
     lignes = synthese(blocs)
@@ -355,7 +355,7 @@ def rapport_markdown(blocs: list[BlocNavire], commande: str = "", duree_s: float
         liste = [(b.navire, m) for b in blocs for m in b.mesures() if m.statut == statut]
         md += ["", f"### {titre} ({len(liste)})", ""]
         md += [f"- {n} — {m.essai} — {m.grandeur} : {m.valeur} (référence {m.reference}, {m.tolerance})"
-               for n, m in liste] or ["Aucun."]
+               + _consigne(m) for n, m in liste] or ["Aucun."]
     for b in blocs:
         md += ["", f"## {b.navire}", ""]
         for e in b.erreurs:

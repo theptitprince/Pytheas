@@ -14,10 +14,10 @@ copie_de = "ferry_eflexer"
 
 [dimensions]
 # en.wikipedia.org, E-Flexer-class ferry ; L_OA ESTIME dans la plage de la classe
-Lpp = 202.5     # m, source dans [sources], sinon ESTIME : 93 à 96 % de L_OA
-B = 25.2                    # m, ESTIME : largeur du modèle reçu à son échelle
+Lpp = 202.5     # m, celle de l'E-Flexer (navires/ferry_eflexer/navire.toml : NI Ferry Site)
+B = 25.55                    # m, ESTIME : largeur du modèle reçu à son échelle
 d = 6.4     # m
-C_b = 0.662     # ESTIME, valeur courante du type
+C_b = 0.653     # CALCULÉ : volume de l'E-Flexer (21 617,3 m³) / (Lpp·B·d), avec la largeur du modèle
 deplacement_volume = 21617.3
 
 [masse]
@@ -273,11 +273,11 @@ f_N = [1.0, 0.55, 0.55]
 # au-dessus de la flottaison. C : centre de A_L en avant du milieu de L_OA, H_C : sa hauteur au-dessus de la flottaison.
 methode = "fujiwara_2005"
 L_OA = 214.5
-A_F = 716.4569
-A_L = 4854.258
-A_OD = 2915.946
-C = -2.542933
-H_C = 12.4148
+A_F = 716.5305
+A_L = 4855.34
+A_OD = 2917.028
+C = -2.523852
+H_C = 12.41814
 H_BR = 25.0
 x_milieu_L_OA = 0.0
 

@@ -13,13 +13,35 @@ Toutes les livraisons de Pytheas, de la plus récente à la plus ancienne.
   précédente ne se relisent plus. `0.x` tant que le simulateur n'est pas jouable.
 
 Le numéro vit à un seul endroit dans le code, `__version__` dans `pytheas/__init__.py` ; il est recopié
-dans `phileas/project.godot`, dans les deux README et ici.
+dans `Phileas/project.godot` (dépôt voisin), dans les deux README et ici.
 
 ---
 
-## En cours (08/11/2026) — 0.25.0 Réorganisation et 0.26.0 Navires, jalons non clos
+## En cours — 0.26.0 Navires (clôture)
 
-### 0.25.0 — Réorganisation
+Contenu à confirmer avec ETDEL avant le jalon. Ce qui en est déjà fait est livré dans la 0.25.0 (plus bas, « Navires »).
+
+- **Physique** : protection de survitesse (l'E-Flexer monte à 180 % du régime en réduisant le pas en route) ; E4-10 refait
+  au banc, navire libre ; essais de spirale directe et inverse ; fardage de l'E-Flexer avec les yeux à 25,5 m ; petits fonds
+  des chalutiers et du porte-conteneurs élancé (facteurs bornés au domaine publié) ; Demi en avant du Marco Polo et de
+  l'élancé sous 90 % du régime en 10 min ; lancements alternés des deux-temps estimés ; puissance absorbée des lignes à pas
+  fixe publiée ; fond synthétique propre au banc.
+- **Tests de la physique** : DDL gelés, réduction au MMG sans courant et invariance en courant uniforme, empreintes du banc,
+  critères du banc en échec attendu strict.
+- **Instruments** : pilote réglé à la création de chaque navire ; type AIS 80 du KVLCC2.
+- **Navires** : yeux et plages de nos modèles générés relevés dans leur timonerie ; hauteur d'œil et cotes de la timonerie
+  accordées ; note du chalutier de 16 m retirée de sa fiche ; essai de cohérence géométrique des modèles générés.
+- **Trafic** : statut de navigation à la création et aux points de route, feux et marques qui en découlent ; roulis et
+  tangage selon la mer et le vent ; livrée modifiable en place.
+
+---
+
+## 0.25.0 — 11/11/2026 — Réorganisation, conformité aux consignes, tests refaits
+
+**Ne se rejouent plus au bit près** : les sessions enregistrées avant cette version, dès qu'il y a des rafales, du trafic
+ou des phases lentes (suites aléatoires changées, calcul de la coque à basse vitesse refait).
+
+### Réorganisation
 
 Décision d'ETDEL : le monde du simulateur (cartes S-57, terre en 3D, décor) repart de zéro dans un projet à part, selon une
 procédure de référence ; Pytheas ne garde que ce qui est validé et exploitable.
@@ -33,8 +55,8 @@ procédure de référence ; Pytheas ne garde que ce qui est validé et exploitab
   LiDAR, fonds, décor 3D, scènes MSFS, amers, préparation de la marée) ; ils seront réécrits dans le projet du monde. Restent :
   lecture et rendu des cellules S-57 pour le poste instructeur, configuration d'OpenCPN, tuiles de carte, outils des navires, rejeu,
   zone d'essai. Extras `outils` et `dev` retirés de `pyproject.toml`.
-- **Tests retirés** (Python et GDScript) : ils seront refaits ; d'ici là, le banc d'essais garde la physique (KVLCC2 : résultats
-  inchangés).
+- **Tests** refaits par domaine (noyau, capteurs, environnement, hydro, propulsion, navires, trafic et scénarios), hors du
+  dépôt publié ; les écarts aux consignes y sont des échecs attendus stricts.
 - Notices `NOTICE_ZONES_NAVIRES.md` et `NOTICE_OPENCPN.md` mises à jour.
 
 ### Prise de commande organe par organe (chantier `commande`)
@@ -58,7 +80,48 @@ Demande d'ETDEL : plus de bouton COMMANDE global au conning, la commande se pren
 - **Protocole** (PROTOCOLE reste 1) : `commande.groupe`, nouveau message `etat_commande`, `salle.fenetres[].groupes`,
   `instruments.navire.commande` retiré. Ordres refusés pour un groupe non tenu. Journal et rejeu au bit près inchangés.
 
-Déposé à la demande d'ETDEL, sans changer de numéro de version : ni l'une ni l'autre de ces versions n'est livrée.
+### Conformité du code aux consignes
+
+Décision d'ETDEL : les consignes sont la référence, le code s'y conforme. Revue complète puis corrections, domaine par domaine.
+
+- **Plantages corrigés** : ordre déposé pour un navire de trafic retiré ou arrivé en fin de route au même pas (ignoré) ;
+  coque sur fond sec en travers, après un échouage ; arbre débrayé dont le régime tend vers 0 sans s'annuler (limiteur
+  de charge) ; sondeur au-dessus d'un fond plus haut que la quille (lit 0,0).
+- **Serveur** : un navire se déplace à tout moment, en pause ou non ; éclairage publié aussitôt, journalisé au pas suivant ;
+  configurateur refusé tant que l'exercice est en cours ; abonnement UDP expiré : session coupée, groupes de commande
+  libérés ; une fenêtre de cabine ne reçoit de la salle que ce que son poste connaît. Sessions jamais effacées d'office :
+  l'instructeur les supprime. Fiche refusée au chargement si sa courbe de déviation du compas est invalide ; courbes des
+  propulseurs latéraux facultatives (toutes ou aucune). « Navire joué » défini une seule fois.
+- **Mesures et protocole** : poussée latérale réelle de chaque propulseur publiée (`propulseurs[].poussee`) ;
+  `PROTOCOLE_RESEAU.md` décrit ce que fait le serveur. PROTOCOLE reste 1.
+- **Heure du serveur partout** : Phileas compte durées, âges, cadences, historiques et alarmes temporisées sur l'heure de
+  simulation publiée (`socle/horloge.gd`), figée en pause, accélérée avec le monde ; l'horloge du PC ne sert plus qu'à
+  l'interface et au réseau.
+- **Cadence NMEA et AIS en temps simulé** : périodes comptées en pas, plus aucune phrase en pause ; à ×4, GGA toutes les
+  secondes simulées au lieu de 4 s ; à ×20, toutes les phrases à chaque publication (2 s simulées). Canal AIS alterné A/B.
+- **Générateurs aléatoires** : un par sous-système et par navire (rafales, mouvements du trafic, livrées « hasard »), état
+  gardé dans l'état du navire, repris par la sauvegarde et le rejeu. **`--sans-module <module>`** au lancement du serveur
+  (répétable), noté dans la session et repris par le rejeu.
+- **Propulsion** : propulseurs latéraux alimentés dès qu'une ligne est dans le mode requis ; Y\* et N\* de l'arrêt
+  d'urgence des navires à une hélice d'après Kitagawa (2024) ; limiteur de couple de la machine relevé par navire au lieu
+  de celui du KVLCC2 (Marco Polo, élancé) ; consommation d'air de lancement recalée (12 lancements, le 13e refusé).
+- **Hydro** : intégrale du flux transversal de la coque par Gauss-Legendre là où la forme fermée perdait sa précision.
+- **Navires et feux selon l'annexe I du RIPAM** : feux de mât, de côté, de mouillage et colonne de signalisation des
+  12 modèles reçus placés par l'import selon 2 a, 2 g, 2 i, 2 k, 3 a et 3 b, avec mâts et bras ajoutés au besoin ; mât
+  arrière du Pride of Kent sorti de la cheminée ; largeurs prises sur les modèles reçus, fiches régénérées ; yeux des
+  chalutiers dans leur timonerie. Phileas : plus de chandelier sous les feux portés par le modèle ; la vitrine montre le
+  modèle reçu, de nuit aussi.
+- **Banc d'essais** au § 5.13 : écarts consignés avec leur paragraphe et leur bande ; E4-10 du pas variable mesuré
+  (régime maximal, butée arrière) ; E4-1 continuité et E4-2 non-régression.
+- **Trafic** : fin de route par défaut « garder cap et vitesse » (`continuer`) ; feu de mât d'un chalutier en route
+  (règle 26 b ii).
+- **Scénarios** : une section inconnue à la racine est refusée (un scénario est une situation de départ, sans mission).
+- **Phileas et poste instructeur** : déplacement d'un navire hors pause ; configurateur figé une fois le monde chargé ;
+  RD-33 proposé à l'accueil ; bloc DERNIER SON retiré (un vrai navire ne sait ni qui sonne ni à quelle distance).
+- **Ménage** : options et sections d'essai retirées de Phileas (`--exercice-essai`, `--environnement-essai`, menus d'essai
+  des appareils) ; chemins `phileas/` et `zones/`, renvois aux tests et au prédicteur retirés ; `passerelle_gnomon` retiré.
+
+### Navires, déjà fait pour 0.26.0
 
 - **Tous les navires simulables** (0.26.0, ETDEL : chaque modèle peut être un navire de trafic ou une cabine) : plus de fiche réservée au trafic. Les 12 navires reçus ont
   leur physique complète, écrite par `python -m pytheas.outils.estimer_navire` d'après [estimation] : données publiques (machines, vitesses, hélices), Kijima 1990, Holtrop & Mennen, série B,

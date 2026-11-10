@@ -1,16 +1,13 @@
 # ETDEL © 2026 — banc d'essais : essais du jalon J4 mis en forme pour le rapport complet (mesures, verdicts, séries)
-"""Essais E4-3 à E4-12 du jalon J4 (arrêts, marche arrière, machines, air de lancement, pas variable, coque de basse
-vitesse), rendus sous forme de mesures (mesuré, référence, tolérance, verdict) et de séries à tracer, pour le rapport
-complet du banc (jalon J2, `rapport_complet`).
+"""Essais E4-1 à E4-16 (§ 5.13 : continuité des efforts, non-régression J1, arrêts, marche arrière, machines, air de
+lancement, pas variable, coque de basse vitesse), rendus sous forme de mesures (mesuré, référence, tolérance, verdict)
+et de séries à tracer, pour le rapport complet du banc (`rapport_complet`).
 
-Les manœuvres sont celles des essais de validation J4 (mêmes états de départ, ordres, durées et critères) ; elles
-passent par `arriere` (simulation, mesure d'un arrêt, machine) et prennent leurs valeurs attendues et tolérances dans
-`references` (bloc « Jalon J4 »), sans rien recalculer d'autre. E4-1 (balayages de continuité) et E4-2 (empreintes
-au bit près du banc J1) restent des essais de non-régression, hors du rapport.
+Les manœuvres passent par `arriere` (simulation, mesure d'un arrêt, machine, balayages) et prennent leurs valeurs
+attendues et tolérances dans `references` (bloc « Jalon J4 »), sans rien recalculer d'autre.
 
-Écarts consignés : ceux de la clôture de J1 et de la livraison de J4 (essais de validation marqués « xfail » strict),
-repérés par le nom de l'essai de validation correspondant (`ECARTS_CONSIGNES_J4`) ; une mesure hors tolérance qui en
-fait partie est rapportée « écart consigné », une autre « NON CONFORME ».
+Écarts consignés (§ 5.13) : une mesure hors tolérance qui retrouve la valeur consignée (`references.ECARTS_CONSIGNES`,
+valeur et bande) est rapportée « écart consigné », toute autre « NON CONFORME ».
 """
 
 from __future__ import annotations
@@ -25,8 +22,10 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from pytheas.banc_essais import arriere as ar
+from pytheas.banc_essais import empreintes
 from pytheas.banc_essais import references as ref
 from pytheas.banc_essais.campagne import MODULES_HORS_REFERENCE   # modèle des essais J1 (sans vent)
+from pytheas.banc_essais.campagne import executer as campagne_j1
 from pytheas.banc_essais.manoeuvres import (
     NOEUD, a_pas_variable, etablir_actionneurs, environnement_essai, noms_helices, noms_propulseurs, noms_safrans, ordres_barre,
     ordres_regime, point_autopropulsion, point_autopropulsion_pas, vitesse_essai,
@@ -45,18 +44,6 @@ PECHE = "peche_chalutier"        # 0.18.0 : chalutier côtier de 16 m (pas fixe,
 TR_MIN = ar.TR_MIN
 COQUE_SEULE = ar.sans_modules_sauf("coque")
 
-# Écarts consignés à la livraison de J4 (0.7.0, 28/10/2026), non réglés à l'œil (règle 1) : noms des essais de
-# validation marqués xfail strict dans tests/validation/test_j4.py (concordance vérifiée par un essai rapide).
-ECARTS_CONSIGNES_J4 = frozenset({
-    "test_E4_4_arret_ferry_okuda",                # arrêt du ferry : t_s +15 %
-    "test_E4_5_arret_kvlcc2_critere_omi_15L",     # arrêt du KVLCC2 : 18,4 L (air de freinage sous 30 %)
-    "test_E4_6_arret_maquette_kvlcc2",            # maquette L7 : X/L 4,67 et Y/L 0,99
-    "test_E4_8_chute_au_moulinet",                # chute au moulinet en 13,7 s
-    "test_E4_8_douze_lancements_alternes",        # 5 lancements sur 12 en inversant une machine qui tourne
-    "test_E4_8_montee_en_charge_90_100",          # montée en charge plafonnée à 72,1 tr/min
-    "test_E4_10_regime_tenu_en_arriere_toute_a_24_noeuds",   # 0.13.1 : régime à 89,3 % (poussée arrière 1:1)
-})
-
 
 # --- Résultats -------------------------------------------------------------------------------------------------------
 @dataclass
@@ -68,16 +55,12 @@ class Mesure:
     reference: str = "—"
     tolerance: str = "—"
     verdict: bool | None = None         # None : relevé sans critère
-    consigne: str | None = None         # écart consigné connu (essai de validation marqué xfail strict)
+    consigne: tuple | None = None       # (clé de references.ECARTS_CONSIGNES, valeur mesurée) : écart consigné possible
     essai: str = ""                     # repère de l'essai (E4-5, J1 annexe A, OMI…)
 
     @property
     def statut(self) -> str:
-        if self.verdict is None:
-            return "relevé"
-        if self.verdict:
-            return "conforme (écart consigné résorbé)" if self.consigne else "conforme"
-        return "écart consigné" if self.consigne else "NON CONFORME"
+        return ref.statut(self.verdict, *(self.consigne or ()))
 
 
 @dataclass
@@ -132,7 +115,7 @@ def _pc(fraction: float) -> str:
     return f"±{_n(100.0 * fraction, 0)} %"
 
 
-# --- Navires et modèles (mêmes réglages que les essais de validation J4) ----------------------------------------------
+# --- Navires et modèles ----------------------------------------------------------------------------------------------
 @functools.cache
 def donnees(navire: str) -> dict:
     return lire_navire(navire)
@@ -284,7 +267,8 @@ def essai_E4_3():
     mesures.append(Mesure("coque seule, 1 nœud de travers : |Δψ| en 10 min", f"{_s(coque.delta_psi_deg)}°",
                           f"< {_n(ref.E4_3_ECART_CAP_MAX_DEG, 0)}°", "—",
                           fini(coque.serie) and abs(coque.delta_psi_deg) < ref.E4_3_ECART_CAP_MAX_DEG))
-    mesures.append(Mesure("coque seule, 1 nœud : taux moyen", f"{_s(coque.taux_moyen_deg_min, 3)} °/min",
+    mesures.append(Mesure("coque seule, 1 nœud : taux moyen, en valeur absolue",
+                          f"{_n(abs(coque.taux_moyen_deg_min), 3)} °/min",
                           f"{_n(bas)} à {_n(haut)} °/min (modèle unifié, indicatif)"))
     traces.append(Trace("courant_coque_1nd", coque.serie, "manoeuvre", "KVLCC2 stoppé, coque seule, 1 nœud de travers"))
     for noeuds in ref.E4_3_COURANTS_NOEUDS:
@@ -324,18 +308,18 @@ def arret_okuda(variante: str):
 
 def essai_E4_4(variante: str):
     serie, a = arret_okuda(variante)
-    c, tol, consigne = ref.E4_4_CIBLES, ref.E4_4_TOLERANCE, "test_E4_4_arret_ferry_okuda"
+    c, tol = ref.E4_4_CIBLES, ref.E4_4_TOLERANCE
     if not a.arrete:
         mesures = [Mesure("arrêt (u = 0) en 60 s", f"non (u final {_n(float(serie.rec.nu[-1, 0]), 3)} m/s)",
-                          "arrêt", "—", False, consigne)]
+                          "arrêt", "—", False)]
     else:
         x, y = a.en_L(a.x_s), a.en_L(a.y_s)
         mesures = [
-            Mesure("avance x_s/L", _n(x), _n(c["x_s/L"]), _pc(tol), dans(x, c["x_s/L"], tol), consigne),
+            Mesure("avance x_s/L", _n(x), _n(c["x_s/L"]), _pc(tol), dans(x, c["x_s/L"], tol)),
             Mesure(f"temps d'arrêt t_s (maquette, {'loi imposée' if variante == 'loi' else 'machine'})", f"{_n(a.t_s, 1)} s", f"{_n(c['t_s'], 1)} s", _pc(tol),
-                   dans(a.t_s, c["t_s"], tol), consigne),
-            Mesure("déviation y_s/L", _s(y), _s(c["y_s/L"]), f"|y_s/L| ≤ {_n(ref.E4_4_Y_MAX, 1)}",
-                   abs(y) <= ref.E4_4_Y_MAX, consigne),
+                   dans(a.t_s, c["t_s"], tol), ("E4-4 t_s", a.t_s)),
+            Mesure(f"déviation y_s/L ({'loi imposée' if variante == 'loi' else 'machine'})", _s(y), _s(c["y_s/L"]), _pc(tol),
+                   dans(y, c["y_s/L"], tol)),
         ]
     if variante == "machine":
         attendu = np.array([ref.regime_okuda(t) for t in serie.t])
@@ -402,8 +386,7 @@ def essai_E4_5():
         Mesure("départ établi : régime réel après 45 min", f"{_n(n0 / TR_MIN, 2)} tr/min",
                f"{_n(n_auto / TR_MIN, 2)} tr/min", "±0,5 %", dans(n0, n_auto, 0.005)),
         Mesure("course d'arrêt (track reach)", _texte_arret(a), f"≤ {_n(ref.COURSE_ARRET_MAX_L, 0)} L",
-               "MSC.137(76) § 5.2", a.arrete and course <= ref.COURSE_ARRET_MAX_L,
-               "test_E4_5_arret_kvlcc2_critere_omi_15L"),
+               "MSC.137(76) § 5.2", a.arrete and course <= ref.COURSE_ARRET_MAX_L, ("E4-5 course", course)),
         Mesure("course d'arrêt, navire de grand déplacement", _texte_arret(a),
                f"≤ {_n(ref.COURSE_ARRET_MAX_GRAND_DEPLACEMENT_L, 0)} L", "MSC.137(76) § 5.2",
                a.arrete and course <= ref.COURSE_ARRET_MAX_GRAND_DEPLACEMENT_L),
@@ -425,12 +408,12 @@ def essai_E4_6():
     serie = ar.simuler(m, p.etat, [(0.0, ordres_fpp(KVLCC2_L7, n_ar))], 300.0, env(KVLCC2_L7), arret=arret_u_nul,
                        essai="arrêt maquette KVLCC2", U0=U, Lpp=Lpp)
     a = ar.mesurer_arret(serie.rec, Lpp)
-    c, tol, consigne = ref.E4_6_CIBLES, ref.E4_6_TOLERANCE, "test_E4_6_arret_maquette_kvlcc2"
+    c, tol = ref.E4_6_CIBLES, ref.E4_6_TOLERANCE
     x, y = (a.en_L(a.x_s), a.en_L(a.y_s)) if a.arrete else (None, None)
     mesures = [
         Mesure("conditions transposées (Froude)", f"U = {_n(U, 3)} m/s, n = {_n(n_ar, 2)} tr/s"),
-        Mesure("avance X/L", _n(x), _n(c["X/L"]), _pc(tol), dans(x, c["X/L"], tol), consigne),
-        Mesure("déviation Y/L", _s(y), _s(c["Y/L"]), _pc(tol), dans(y, c["Y/L"], tol), consigne),
+        Mesure("avance X/L", _n(x), _n(c["X/L"]), _pc(tol), dans(x, c["X/L"], tol), ("E4-6 X/L", x)),
+        Mesure("déviation Y/L", _s(y), _s(c["Y/L"]), _pc(tol), dans(y, c["Y/L"], tol), ("E4-6 Y/L", y)),
         Mesure("temps d'arrêt t_s", "—" if a.t_s is None else f"{_n(a.t_s, 1)} s"),
     ]
     return mesures, [Trace("arret_maquette", serie, "manoeuvre", "Maquette L7 du KVLCC2 : arrêt hélice en arrière")]
@@ -489,7 +472,7 @@ def essai_E4_8_moulinet():
     mesures = [
         Mesure(f"90 % de la chute ({_n(n[0] / TR_MIN, 1)} → {_n(n_m / TR_MIN, 1)} tr/min)",
                "—" if t is None else f"{_n(t, 1)} s", f"{_n(ref.E4_8_CHUTE_MOULINET_S, 0)} s", _pc(tol),
-               dans(t, ref.E4_8_CHUTE_MOULINET_S, tol), "test_E4_8_chute_au_moulinet"),
+               dans(t, ref.E4_8_CHUTE_MOULINET_S, tol), ("E4-8 moulinet", t)),
         Mesure("régime de moulinet à 15,5 nœuds", f"{_n(n_m / TR_MIN, 1)} tr/min",
                f"{_n(ref.E4_8_MOULINET_TR_MIN, 0)} tr/min", _pc(tol),
                dans(n_m / TR_MIN, ref.E4_8_MOULINET_TR_MIN, tol)),
@@ -533,13 +516,12 @@ def essai_E4_8_air():
     serie, reussites, chutes = lancements_kvlcc2(ref.E4_8_PRESSION_MAX_BAR, ref.E4_8_LANCEMENTS_MIN)
     chute = float(np.mean(chutes))
     possibles = (ref.E4_8_PRESSION_MAX_BAR - ref.E4_8_PRESSION_MIN_BAR) / chute if chute > 0 else math.inf
-    consigne = "test_E4_8_douze_lancements_alternes"
     mesures.append(Mesure("lancements alternés réussis depuis 30 bar", f"{sum(reussites)}/{len(reussites)}",
                           f"{ref.E4_8_LANCEMENTS_MIN}/{ref.E4_8_LANCEMENTS_MIN}", "IACS UR M61 Rev.3",
-                          all(reussites), consigne))
+                          all(reussites), ("E4-8 lancements", float(sum(reussites)))))
     mesures.append(Mesure("lancements possibles de 30 à 10 bar", f"{_n(possibles, 1)} ({_n(chute, 2)} bar chacun)",
                           f"≥ {ref.E4_8_LANCEMENTS_MIN}", "IACS UR M61 Rev.3",
-                          chute > 0.0 and possibles >= ref.E4_8_LANCEMENTS_MIN, consigne))
+                          chute > 0.0 and possibles >= ref.E4_8_LANCEMENTS_MIN))
     traces.append(Trace("lancements_30bar", serie, "machine", "KVLCC2 : 12 lancements alternés depuis 30 bar"))
     s17, _, _ = lancements_kvlcc2(17.0, 8)
     p = s17.pression / ar.BAR
@@ -584,14 +566,13 @@ def essai_E4_8_montee():
                        sonder_tous=50)
     n = serie.n_P[:, 0]
     t = ar.instant_premier(serie.t, n >= ref.E4_8_FRACTION_MONTEE * n100)
-    consigne = "test_E4_8_montee_en_charge_90_100"
     mesures = [
         Mesure("départ à 90 % du régime MCR", f"{_n(n[0] / TR_MIN, 2)} tr/min", f"{_n(n90 / TR_MIN, 1)} tr/min", "±1 %",
-               abs(n[0] - n90) <= 0.01 * n90, consigne),
+               abs(n[0] - n90) <= 0.01 * n90),
         Mesure("90 → 100 % du régime MCR (99,5 % atteint)",
                f"non atteint en 45 min ({_n(n[-1] / TR_MIN, 1)} tr/min)" if t is None else f"{_n(t / 60, 1)} min",
                f"{_n(ref.E4_8_MONTEE_90_100_S / 60, 0)} min", _pc(ref.E4_8_TOLERANCE),
-               dans(t, ref.E4_8_MONTEE_90_100_S, ref.E4_8_TOLERANCE), consigne),
+               dans(t, ref.E4_8_MONTEE_90_100_S, ref.E4_8_TOLERANCE), ("E4-8 montee", float(n[-1]) / TR_MIN)),
     ]
     return mesures, [Trace("montee_en_charge", serie, "machine", "KVLCC2 : montée en charge de 90 à 100 % du régime")]
 
@@ -751,7 +732,7 @@ def essai_E4_10_avant_arriere():
         t90 = ar.instant_premier(serie.t, p <= p0 - 0.9 * (p0 - p_fin))
         vitesse = (0.8 * (p0 - p_fin) * p_d_max() / (t90 - t10)
                    if t10 is not None and t90 is not None and t90 > t10 else None)
-        n_min = float(np.min(serie.n_P)) / regime_nominal()
+        n_min, n_max = float(np.min(serie.n_P)) / regime_nominal(), float(np.max(serie.n_P)) / regime_nominal()
         t_nul = ar.instant_premier(serie.t, p <= 0.0)
         cas = f"{_n(noeuds, 0)} nœuds"
         mesures += [
@@ -763,15 +744,24 @@ def essai_E4_10_avant_arriere():
                    _pc(tol), dans(vitesse, ref.E4_10_VITESSE_PAS, tol)),
             Mesure(f"{cas} : régime de ligne minimal", f"{_n(100 * n_min, 1)} %",
                    f"≥ {_n(100 * (1 - ref.E4_10_ECART_MANOEUVRE), 0)} %", "IACS UR M3 (cible)",
-                   n_min >= 1.0 - ref.E4_10_ECART_MANOEUVRE,
-                   "test_E4_10_regime_tenu_en_arriere_toute_a_24_noeuds" if noeuds > 0.0 else None),
+                   n_min >= 1.0 - ref.E4_10_ECART_MANOEUVRE, ("E4-10 regime", n_min) if noeuds > 0.0 else None),
+            Mesure(f"{cas} : régime de ligne maximal", f"{_n(100 * n_max, 1)} %",
+                   f"≤ {_n(100 * (1 + ref.E4_10_ECART_MANOEUVRE), 0)} %", "IACS UR M3 (cible)",
+                   n_max <= 1.0 + ref.E4_10_ECART_MANOEUVRE),
         ]
         if noeuds > 0.0:
             attendu = p_d_max() / ref.E4_10_VITESSE_PAS
+            course = (1.0 - ref.EFLEXER_PAS_ARRIERE) * p_d_max()
+            t_butee = ar.instant_premier(serie.t, p <= 0.995 * ref.EFLEXER_PAS_ARRIERE)
             mesures += [
                 Mesure(f"{cas} : départ à la butée avant", _n(p0, 3), "≥ 0,995", "—", p0 >= 0.995),
                 Mesure(f"{cas} : pas nul atteint", "—" if t_nul is None else f"{_n(t_nul, 1)} s",
                        f"{_n(attendu, 1)} s", _pc(tol), dans(t_nul, attendu, tol)),
+                Mesure(f"{cas} : butée avant → butée arrière (course {_n(course, 2)} P/D, soit "
+                       f"{_n(course / ref.E4_10_VITESSE_PAS, 1)} s à {_n(ref.E4_10_VITESSE_PAS, 2)} P/D/s)",
+                       f"non atteinte en 60 s (pas final {_s(p_fin, 3)})" if t_butee is None else f"{_n(t_butee, 1)} s",
+                       f"{_n(ref.E4_10_BUTEE_A_BUTEE_S, 0)} s", _pc(tol),
+                       dans(t_butee, ref.E4_10_BUTEE_A_BUTEE_S, tol)),
             ]
         traces.append(Trace(f"avant_arriere_{noeuds:.0f}nd", serie, "machine",
                             f"E-Flexer, {cas} : En avant toute → En arrière toute (mode manœuvre)"))
@@ -977,6 +967,82 @@ def essai_E4_12():
                      Trace("giration_repos", reel, "manoeuvre", "KVLCC2 coque seule au repos, x_G réel, 10 °/min")]
 
 
+# --- E4-1 : continuité des efforts (note J4 § 7) ----------------------------------------------------------------------
+CONTINUITE_INTERVALLES = 400     # intervalles d'un balayage avant bissection (convention du banc)
+
+
+def essai_E4_1(navire: str):
+    """Efforts (X, Y, N) de tous les modules, barre 0, eau profonde et calme, à régime imposé (pas variable : pas réel
+    imposé, « n » est alors le pas en fraction de P_D_max), sur les balayages de la note J4 § 7 : n de +n₀ à −n₀ à u
+    fixé, u de +U à −U à n fixé, β sur 360° à U fixé, U vers 0 (U = 0 compris). Aucun saut (`arriere.balayer`), aucun
+    effort non fini. U : vitesse d'essai ; n₀ : régime d'autopropulsion à U (pas variable : butée avant)."""
+    m, e = modele(navire, True), env(navire)
+    Lpp, d = dimensions(navire)
+    U = vitesse_reference(navire)
+    cpp = a_pas_variable(donnees(navire))
+    n0 = 1.0 if cpp else point_impose(navire, U).regime
+    n_ar = ref.EFLEXER_PAS_ARRIERE if cpp else -n0
+    taux = ref.E4_12_TAUX_DEG_MIN
+    familles, repos = familles_modele(m), m.etat_initial()
+
+    def torseur(n: float, u: float, v: float = 0.0, r: float = 0.0) -> np.ndarray:
+        etat = ar.avec_vitesses(repos, u, v, r)
+        if cpp:
+            etat = ar.avec_actionneurs(m, etat, {f"pas_{h}": n for h in helices(navire)})
+        ordres = ordres_cpp(navire, n) if cpp else ordres_fpp(navire, n)
+        return ar.torseur_plan(m, etat, Commandes(developper(ordres, familles)), e)
+
+    def derive(n: float, vitesse: float, beta_deg: float, r_deg_min: float = 0.0) -> np.ndarray:
+        beta = math.radians(beta_deg)            # β = atan2(−v, u), convention du MMG
+        return torseur(n, vitesse * math.cos(beta), -vitesse * math.sin(beta), math.radians(r_deg_min) / 60.0)
+
+    balayages = (
+        ("n de +n₀ à −n₀, u = +U", lambda x: torseur(x, U), n0, n_ar),
+        ("n de +n₀ à −n₀, u = −U", lambda x: torseur(x, -U), n0, n_ar),
+        ("u de +U à −U, n = +n₀", lambda x: torseur(n0, x), U, -U),
+        ("u de +U à −U, n = −n₀", lambda x: torseur(n_ar, x), U, -U),
+        ("β sur 360° à U, n = +n₀", lambda x: derive(n0, U, x), 0.0, 360.0),
+        ("β sur 360° à U/10, n = +n₀", lambda x: derive(n0, 0.1 * U, x), 0.0, 360.0),
+        ("U vers 0, β = 0, n = +n₀", lambda x: derive(n0, x, 0.0), U, 0.0),
+        ("U vers 0, β = 90°, n = 0", lambda x: derive(0.0, x, 90.0), U, 0.0),
+        (f"U vers 0, β = 30°, r = {_n(taux, 0)} °/min, n = −n₀", lambda x: derive(n_ar, x, 30.0, taux), U, 0.0),
+    )
+    echelles = ar.echelles_efforts(e.masse_volumique_eau, Lpp, d, U)
+    mesures = []
+    for nom, f, a, b in balayages:
+        s = ar.balayer(nom, f, a, b, CONTINUITE_INTERVALLES, echelles)
+        valeur = "aucun saut"
+        if s.sauts:
+            pire = max(s.sauts, key=lambda saut: saut.ecart)
+            valeur = f"{len(s.sauts)} saut(s), le plus grand {pire.ecart:.1e} de l'échelle en x = {pire.x:.6g}"
+        if s.non_finis:
+            valeur += f" ; {len(s.non_finis)} point(s) non fini(s)"
+        mesures.append(Mesure(nom, valeur, "continu et fini", "saut ≤ 10⁻⁶ de l'échelle",
+                              not s.sauts and not s.non_finis))
+    return mesures, []
+
+
+# --- E4-2 : non-régression J1 au bit près (note J4 § 2.4, § 3.3 et § 7) -----------------------------------------------
+def essai_E4_2(navire: str):
+    """Essais J1 du navire tel qu'il est et du même navire sans les sections facultatives de J4 ([coque.basse_vitesse]
+    et [helices.quatre_quadrants] ôtées : MMG de J1) : même empreinte au bit près (`empreintes`), le poids du MMG valant
+    1 et J restant sous J_lim dans tous les essais J1."""
+    j1 = copy.deepcopy(donnees(navire))
+    j1["coque"].pop("basse_vitesse", None)
+    for helice in j1["helices"]:
+        helice.pop("quatre_quadrants", None)
+    mesures = []
+    for variante in ref.VARIANTES.get(navire, {None: None}):
+        a, b = (empreintes.empreinte_trajectoires(campagne_j1(navire, ("giration", "zigzag"), journal=lambda _: None,
+                                                              variante=variante, donnees=x)) for x in (None, j1))
+        ecarts = [x.split(" : ")[0] for x in empreintes.differences(a, b)]
+        mesures.append(Mesure("empreinte des essais J1" + ("" if variante is None else f" ({variante})")
+                              + " : point d'autopropulsion, girations, zig-zag, tableau",
+                              "identique" if not ecarts else f"différente ({', '.join(ecarts)})",
+                              "celle du MMG de J1 (sections de J4 ôtées)", "au bit près", not ecarts))
+    return mesures, []
+
+
 # --- Catalogue -----------------------------------------------------------------------------------------------------------
 _S_OMI = "OMI MSC.137(76) § 5.2 ; MSC/Circ.1053, appendice 3"
 _S_NOTE = "note de construction J4 (§ 3 à 7)"
@@ -1016,7 +1082,7 @@ def essai_arret_estime(navire: str):
     """Arrêt d'urgence (En avant toute → En arrière toute), critère OMI de 15 L, 20 L pour un navire de grand déplacement (MSC.137(76) § 5.2) ; repère pour un navire de moins de 100 m."""
     serie, a = arret_estime(navire)
     d = donnees(navire)["dimensions"]
-    grand = float(d["deplacement_volume"]) * 1.025 > 100000.0
+    grand = float(d["deplacement_volume"]) * 1.025 > ref.GRAND_DEPLACEMENT_T
     limite = ref.COURSE_ARRET_MAX_GRAND_DEPLACEMENT_L if grand else ref.COURSE_ARRET_MAX_L
     course = a.en_L(a.course) if a.arrete else math.inf
     mesures = [Mesure("états finis", "oui" if fini(serie) else "non", "finis", "—", fini(serie)),
@@ -1093,6 +1159,10 @@ DEFINITIONS: tuple[DefinitionEssai, ...] = (
                     _S_OMI + " (repère) ; ESTIME", essai_E4_14),
     DefinitionEssai(PECHE, "E4-11", "marche_arriere", "Marche arrière établie (En arrière toute depuis l'arrêt)",
                     _S_NOTE, lambda: essai_E4_11(PECHE)),
+    *(DefinitionEssai(n, "E4-1", "continuite", "Continuité des efforts : balayages de n, u, β et U → 0",
+                      _S_NOTE, functools.partial(essai_E4_1, n)) for n in (KVLCC2, FERRY, EFLEXER, PECHE)),
+    *(DefinitionEssai(n, "E4-2", "non_regression", "Non-régression J1 au bit près",
+                      _S_NOTE, functools.partial(essai_E4_2, n)) for n in (KVLCC2, KVLCC2_L7, FERRY_MAQUETTE)),
 )
 GROUPES = tuple(dict.fromkeys(d.groupe for d in DEFINITIONS))
 

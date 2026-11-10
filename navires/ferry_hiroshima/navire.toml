@@ -4,7 +4,7 @@
 # Navire d'étude des auteurs, « développé par eux, jamais exploité » (2021, § 3) : aucun essai en mer. Toutes les
 # valeurs viennent des essais de la maquette au 1/33,333 (L = 3,00 m), relus contre les PDF de J-STAGE le
 # 27/10/2026 ; ce fichier les porte à l'échelle réelle (similitude de Froude) ; la validation se fait sur la maquette
-# (bibliotheque/navires/ferry_hiroshima_maquette). Sources, citées par leur année dans les commentaires :
+# (navires/ferry_hiroshima_maquette). Sources, citées par leur année dans les commentaires :
 #   2019A : Okuda R., Yasukawa H., Sano M., Hirata N., Matsuda A. (2019). 等価一舵モデルによる2軸2舵船の操縦運動
 #           シミュレーション (Maneuvering simulations of a twin-propeller [and twin-rudder] ship by an equivalent
 #           single-rudder model). Conf. Proc. JASNAOE 29:477-482, doi:10.14856/conf.29.0_477 (jeu de coefficients A).
@@ -393,8 +393,7 @@ poussee_max_N = 100000.0
 # seconde ; la durée réelle est fixée par la rampe d'accélération du variateur de fréquence et sa limite de courant
 # (réglage, sans valeur type publiée trouvée). Ordre de grandeur retenu : 5 s ; à remplacer par la donnée d'un
 # navire réel. Avec la zone linéaire par défaut (5 %), τ = 0,25 s : la fin de la rampe est arrondie, 98,2 % du
-# régime à 5 s et 99,9 % à 5,7 s (propulseurs_lateraux.py). Le prédicteur demande τ ≥ 0,2 s : en dessous de 4 s,
-# ajouter zone_lineaire = 0,2/temps_montee_s au moins (sinon le serveur refuse ce navire au démarrage).
+# régime à 5 s et 99,9 % à 5,7 s (propulseurs_lateraux.py).
 temps_montee_s = 5.0
 # Réduction des efforts avec la vitesse : courbes du ferry de 155 m (2011, Fig. 10 et texte § 3.4), seules courbes
 # publiées pour un ferry (même laboratoire, même roue de maquette), transposées à Fn égal (ESTIME). Valeurs écrites
@@ -548,9 +547,9 @@ chateau_avant = 32.0           # m
 chateau_hauteur = 9.0          # m au-dessus du pont (H_BR − franc-bord)
 
 [apparence]
-# Livrée du modèle 3D (phileas/navires3d, docs/recherches/j8_navires_3d.md § 4), sans effet sur la physique. Même
+# Livrée du modèle 3D (Phileas/navires3d, docs/recherches/j8_navires_3d.md § 4), sans effet sur la physique. Même
 # compagnie INVENTÉE que le ferry classe E-Flexer (voir son [apparence]) ; 0.15.1 : aucun nom ni logo. Couleurs en
-# « #rrggbb » ; hauteurs en m au-dessus de la flottaison. Clés : phileas/navires3d/livree.gd.
+# « #rrggbb » ; hauteurs en m au-dessus de la flottaison. Clés : Phileas/navires3d/livree.gd.
 gabarit = "ferry_hiroshima"
 couleur_coque = "#16264a"
 couleur_haut_coque = "#f2f1ec"
@@ -574,7 +573,7 @@ salissure = 0.0                # 0.26.0 (ETDEL, 102) : aucune salissure peinte
 # l'instructeur ou tirage du serveur). Chaque table ne porte que les clés qui diffèrent de [apparence] (une table qui ne
 # veut ni bande ni filet le dit par bande_epaisseur = 0, liseret = 0) ; toutes sont INVENTÉES, à l'inspiration générale
 # des compagnies de ferries côtiers et de traversiers, sans copier la livrée ni la marque d'une compagnie réelle (aucun
-# nom, aucun logo). Clés : phileas/navires3d/livree.gd.
+# nom, aucun logo). Clés : Phileas/navires3d/livree.gd.
 
 [apparence.livrees.blanc_bleu]
 # Coque toute blanche, large bande bleue au milieu du franc-bord et filet bleu au-dessus de l'antisalissure, bandeau

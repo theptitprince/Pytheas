@@ -29,17 +29,17 @@ safran_vent = "Molland & Turnock (2007), Marine Rudders and Control Surfaces ; F
 [dimensions]
 # en.wikipedia.org, CMA CGM Marco Polo
 Lpp = 378.4     # m, source dans [sources], sinon ESTIME : 93 à 96 % de L_OA
-B = 53.6                     # m
+B = 54.84                    # m, ESTIME : largeur du modèle reçu à son échelle (navire réel : 53,6 m)
 d = 14.5     # m, ESTIME : tirant d'eau de service (16,00 m d'été, scheepvaartwest.be)
 C_b = 0.70     # ESTIME, valeur courante du type
-deplacement_volume = 205864.7     # m³ : C_b × Lpp × B × d
+deplacement_volume = 210627.3     # m³ : C_b × Lpp × B × d
 
 [masse]
 # ESTIME : x_G au centre de carène de Guldhammer & Harvald, lcb = 9,4 − 43,8·Fn = 0.23 % de L ; z_G = GM − KM + d, voir [roulis] ; k_xx (rapporté à B) : [estimation] ; k_zz/Lpp = 0,25 (Okuda et al. 2021).
 masse_volumique_eau = 1025.0
 x_G = -3.84
 y_G = 0.0
-z_G = -6.61
+z_G = -7.35
 k_xx = 0.38
 k_zz = 0.25
 
@@ -48,39 +48,39 @@ k_zz = 0.25
 # Söding (m′_x), Clarke 1983 (m′_y, J′_z), Kijima et al. 1990 lues dans Kim & Lee 2021, éq. 7 (dérivées linéaires ; Y′_r par son terme Y′_r − m′ − m′_x ; termes
 # non linéaires par le rapport des termes de Kijima de même nature). X′ et N′_vvv : valeurs du KVLCC2 (Yasukawa & Yoshimura 2015, tableau 3).
 modele = "MMG"
-m_x_prime = 0.008045782
-m_y_prime = 0.1444412
-J_z_prime = 0.008439112
+m_x_prime = 0.008358395
+m_y_prime = 0.1449686
+J_z_prime = 0.008432436
 X_vv_prime = -0.04
 X_vr_prime = 0.002
 X_rr_prime = 0.011
 X_vvvv_prime = 0.771
-Y_v_prime = -0.199267
-Y_r_prime = 0.04924401
+Y_v_prime = -0.2017358
+Y_r_prime = 0.05050971
 N_v_prime = -0.08076517
 N_r_prime = -0.03264643
 N_vvv_prime = -0.03
-Y_vvv_prime = -1.685024
-Y_vvr_prime = 0.4514137
-Y_vrr_prime = -0.6677702
-Y_rrr_prime = -0.001362571
-N_vvr_prime = -0.1379312
-N_vrr_prime = 0.1358566
-N_rrr_prime = -0.03166836
+Y_vvv_prime = -1.674026
+Y_vvr_prime = 0.4412067
+Y_vrr_prime = -0.67949
+Y_rrr_prime = -0.001759028
+N_vvr_prime = -0.1313224
+N_vrr_prime = 0.1295802
+N_rrr_prime = -0.03076982
 
 [coque.resistance]
-# ESTIME : Holtrop & Mennen (1982, 1984, pytheas/outils/holtrop.py). Calage nommé : ΔC_A = -0.000414 (facteur 0.802 sur la résistance à 25.1 nœuds), pour tenir la vitesse de service à 90% du MCR.
-# L_WL 387.9 m, C_M 0.986, C_P 0.693, C_WP 0.796, lcb 0.23 %, safran 165 m² (1 + k2 = 1,4).
+# ESTIME : Holtrop & Mennen (1982, 1984, pytheas/outils/holtrop.py). Calage nommé : ΔC_A = -0.000457 (facteur 0.782 sur la résistance à 25.1 nœuds), pour tenir la vitesse de service à 90% du MCR.
+# L_WL 387.9 m, C_M 0.986, C_P 0.693, C_WP 0.796, lcb 0.23 %, safran 167 m² (1 + k2 = 1,4).
 U_noeuds = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0, 18.0, 19.0, 20.0, 21.0, 22.0, 23.0, 24.0, 25.0, 26.0, 27.0, 28.0, 28.86]
-R_prime = [0.01040978, 0.009453168, 0.008927672, 0.008561765, 0.008277927, 0.008043623, 0.007842256, 0.007664282, 0.007503807, 0.007357147, 0.007222228, 0.007098352, 0.006986058, 0.006886965, 0.006803528, 0.006738746, 0.006695835, 0.006677935, 0.006687861, 0.006727917, 0.006799767, 0.00690447, 0.007042495, 0.007212122, 0.007413453, 0.007652703, 0.007925705, 0.008235777, 0.008512557]
+R_prime = [0.0104127, 0.00943862, 0.008903423, 0.008530687, 0.008241494, 0.008002725, 0.007797482, 0.007616048, 0.007452415, 0.007302812, 0.007165097, 0.007038511, 0.006923566, 0.006821889, 0.006735995, 0.006668994, 0.00662427, 0.006605166, 0.006614726, 0.006655492, 0.00672936, 0.006837591, 0.006980899, 0.00715767, 0.007367706, 0.007617794, 0.007905271, 0.00823344, 0.008525752]
 
 [coque.basse_vitesse]
 # ESTIME : modèle de Yoshimura (2009). C_D : droite de Hoerner en B/(2d) entre le KVLCC2 et l'E-Flexer ; C_rY = 0,520·L/B − 1,062, L/B borné à 6,9 ;
 # C_rN : celui du navire de référence, au rapport des N′_rrr, au moins 0,3 ; k_A et bornes du raccord : valeurs du navire de référence.
 modele = "yoshimura_2009"
-C_D = 0.729
+C_D = 0.717
 C_rY = 2.526
-C_rN = 1.379
+C_rN = 1.34
 k_A = 1.09
 beta1_deg = 25.0
 beta2_deg = 45.0
@@ -92,14 +92,14 @@ r2_prime = 1.4
 type = "regime_constant"
 
 [machine.dynamique]
-# Machine du jeu : deux-temps lent réversible à prise directe. Puissance et régime : [estimation] ; le reste : KVLCC2 (machine.py, séquence MAN), inertie en D⁵, régimes au prorata du MCR, ESTIME. Air de freinage admis sous 31% du MCR : régime de moulinet à 55% de la vitesse de service (J 0.93 de couple nul), ESTIME.
+# Machine du jeu : deux-temps lent réversible à prise directe. Puissance et régime : [estimation] ; le reste : KVLCC2 (machine.py, séquence MAN), inertie en D⁵, régimes au prorata du MCR, ESTIME. Limiteur de couple : forme du KVLCC2, au moins 1,1 fois le couple de l'hélice au point fixe sous 60 % du régime (§ 5.4). Air de freinage admis sous 30% du MCR : régime de moulinet à 55% de la vitesse de service (J 0.93 de couple nul), ESTIME.
 type = "deux_temps_reversible"
 puissance_MCR_kW = 80080.0
 regime_MCR_tr_min = 102.0
 regime_nominal_tr_min = 104.27
 regime_min_tr_min = 24.06
 regime_arriere_max_tr_min = 91.8
-fraction_air_freinage = 0.305
+fraction_air_freinage = 0.301
 fraction_combustible = 0.1
 duree_stabilisation_s = 7.0
 constante_temps_consigne_s = 50.0
@@ -109,7 +109,7 @@ inertie_kg_m2 = 4110000.0
 frottement_fraction_MCR = 0.03
 regulateur_pulsation_rad_s = 1.0
 regulateur_amortissement = 0.8
-limiteur_couple = [0.4, 0.6]
+limiteur_couple = [0.55, 0.45]
 
 [machine.dynamique.air_lancement]
 # Air de lancement : KVLCC2, ESTIME.
@@ -120,7 +120,7 @@ marche_compresseurs_bar = 25.0
 arret_compresseurs_bar = 30.0
 recharge_bar_min_par_compresseur = 0.25
 compresseurs_en_service = 2
-consommation_par_s = 0.0165
+consommation_par_s = 0.016
 couple_air_fraction_MCR = 0.3
 duree_max_lancement_s = 30.0
 pause_relance_s = 3.0
@@ -145,40 +145,40 @@ positions_arriere = [
 regime_min_tr_min = -91.8
 
 [[helices]]
-# ESTIME : une hélice à pas fixe, série B Z = 6, A_E/A_0 = 0.985 (Keller, K = 0,2), P/D = 0.730 pour absorber 90% du MCR à 98.5 tr/min et 25.1 nœuds. K_T(J) : 2e degré sur la série B de J = 0 à 0.689 (écart maxi 0.0015).
-# Sillage et succion : Holtrop & Mennen 1982, w = 0.288, t = 0.166, η_R = 0.985. D_P : [estimation]. Correction de giration, x′_P : KVLCC2.
+# ESTIME : une hélice à pas fixe, série B Z = 6, A_E/A_0 = 1.003 (Keller, K = 0,2), P/D = 0.728 pour absorber 90% du MCR à 98.5 tr/min et 25.1 nœuds. K_T(J) : 2e degré sur la série B de J = 0 à 0.686 (écart maxi 0.0015).
+# Sillage et succion : Holtrop & Mennen 1982, w = 0.293, t = 0.169, η_R = 0.984. D_P : [estimation]. Correction de giration, x′_P : KVLCC2.
 type = "FPP"
 D_P = 10.5
 x_P_prime = -0.48
 y_P = 0.0
-t_P = 0.166
-w_P0 = 0.288
-k_0 = 0.3443937
-k_1 = -0.3103278
-k_2 = -0.1895358
+t_P = 0.169
+w_P0 = 0.293
+k_0 = 0.3423711
+k_1 = -0.3113869
+k_2 = -0.1883191
 C_1 = 2.0
 C_2_beta_P_positif = 1.6
 C_2_beta_P_negatif = 1.1
 
 [helices.quatre_quadrants]
-# ESTIME : quatre quadrants, forme B4-70 et ancres mesurées du KVLCC2 (note j4 § 2.3 à 2.6 ; Kitagawa & Tsukada 2024). Efforts déséquilibrés en arrière : KVLCC2, hélice à droite.
+# ESTIME : quatre quadrants, forme B4-70 et ancres mesurées du KVLCC2 (note j4 § 2.3 à 2.6 ; Kitagawa & Tsukada 2024). Efforts déséquilibrés en arrière : moyennes de Kitagawa et Tsukada 2024, hélice à droite.
 serie_P_D = 0.8
-J_lim = 0.689
+J_lim = 0.686
 ancres_beta_deg = [-180.0, -90.0, 90.0, 140.0, 145.0, 150.0, 155.0, 160.0, 180.0]
 ancres_s_T = [0.7, 0.62, 0.62, 1.0, 0.95, 0.87, 0.78, 0.75, 0.7]
-K_Q = [0.04067365, -0.03095602, -0.01673646]
+K_Q = [0.04043419, -0.03116389, -0.01618161]
 ancres_s_Q = [0.45, 0.62, 0.62, 0.86, 0.809, 0.758, 0.706, 0.655, 0.45]
 succion = "kitagawa_2024"
-P_D = 0.7304578
+P_D = 0.7275462
 main = "droite"
-Y_etoile_arriere = -0.032
-N_etoile_arriere = 0.019
+Y_etoile_arriere = -0.048
+N_etoile_arriere = 0.0166
 
 [[safrans]]
-# ESTIME : surface DNV (Molland & Turnock 2007), 82.4 m² ; H_R = max(1,05·D, 0,76·d), Λ = 1.48, f_α de Fujii ; 1 − t_R = 0,28·C_b + 0,55 (Kijima) ; interactions du KVLCC2 (a_H, x′_H, γ_R, ℓ′_R, ε, κ) ; appareil à gouverner à 2,34 °/s (SOLAS II-1/29) sauf [estimation].
+# ESTIME : surface DNV (Molland & Turnock 2007), 83.7 m² ; H_R = max(1,05·D, 0,76·d), Λ = 1.45, f_α de Fujii ; 1 − t_R = 0,28·C_b + 0,55 (Kijima) ; interactions du KVLCC2 (a_H, x′_H, γ_R, ℓ′_R, ε, κ) ; appareil à gouverner à 2,34 °/s (SOLAS II-1/29) sauf [estimation].
 helice = 0
 H_R = 11.03
-A_R = 82.39
+A_R = 83.68
 x_R_prime = -0.5
 t_R = 0.254
 a_H = 0.312
@@ -188,7 +188,7 @@ gamma_R_beta_R_positif = 0.64
 l_R_prime = -0.71
 epsilon = 1.09
 kappa = 0.5
-f_alpha = 2.428
+f_alpha = 2.405
 vitesse_barre_deg_s = 2.34
 barre_max_deg = 35.0
 k_xPR = 0.15
@@ -228,7 +228,7 @@ f_N = [1.0, 0.55, 0.55]
 # au-dessus de la flottaison. C : centre de A_L en avant du milieu de L_OA, H_C : sa hauteur au-dessus de la flottaison.
 methode = "fujiwara_2005"
 L_OA = 396.0
-A_F = 2378.435
+A_F = 2378.083
 A_L = 12759.78
 A_OD = 7358.534
 C = -7.485746
@@ -241,10 +241,10 @@ x_milieu_L_OA = 0.0
 vitesse_essai_noeuds = 25.1
 
 [roulis]
-# ESTIME : GM de [estimation] ; KM = 23.61 m (Normand, Murray) ; bras et extinction du KVLCC2.
+# ESTIME : GM de [estimation] ; KM = 24.35 m (Normand, Murray) ; bras et extinction du KVLCC2.
 ddl = 4
 GM = 2.5
-KM = 23.61
+KM = 24.35
 z_H_sur_d = 0.5
 z_R_sur_d = 0.62
 z_T_sur_d = 0.5

@@ -2,7 +2,7 @@
 # Format : pytheas/commun/bibliotheque.py. Positions dans le repère O du navire (milieu de Lpp, plan diamétral,
 # flottaison au repos ; x avant, y tribord, z bas). Angles en degrés dans ce fichier (suffixe _deg).
 # Source de toutes les valeurs sans autre mention : Yasukawa & Yoshimura (2015), relu contre le PDF le 16/10/2026
-# (annexe A du cahier des charges). Coefficients sans dimension (′) au sens du MMG : efforts / (½ρ·Lpp·d·U²),
+# (annexe A de docs/10_physique.md). Coefficients sans dimension (′) au sens du MMG : efforts / (½ρ·Lpp·d·U²),
 # moments / (½ρ·Lpp²·d·U²), masses / (½ρ·Lpp²·d), inertie / (½ρ·Lpp⁴·d).
 
 [identite]
@@ -107,7 +107,7 @@ C_2_beta_P_positif = 1.6
 C_2_beta_P_negatif = 1.1
 
 # Maquette L7 : mêmes forme, ancres et succion que le navire au réel (grandeurs sans dimension ; même polynôme
-# K_T ci-dessus), recopiées de bibliotheque/navires/kvlcc2/navire.toml.
+# K_T ci-dessus), recopiées de navires/kvlcc2/navire.toml.
 # Hélice en quatre quadrants (J4, note § 2.3 à 2.6 et § 6.1 ; pytheas/serveur/physique/helices.py et quatre_quadrants.py).
 # Hélice (SIMMAN 2008, géométrie du KVLCC2, LU) : D 9,86 m, P/D 0,721, A_E/A_0 0,431, Z = 4, à droite.
 # Forme : B4-70 à P/D 0,8 (Mournianakis 2015, tableau 7.5, d'après Roddy et al. 2006), la plus proche de P/D 0,721.
@@ -172,6 +172,6 @@ alpha_decrochage_deg = 35.0
 nombre_de_Froude = 0.1423426   # U₀ = Fn·√(g·Lpp) = 1,17935 m/s
 
 [apparence]
-# J8 (0.15.0) : modèle 3D (phileas/navires3d) : gabarit du navire en vraie grandeur, à l'échelle de cette maquette
+# J8 (0.15.0) : modèle 3D (Phileas/navires3d) : gabarit du navire en vraie grandeur, à l'échelle de cette maquette
 # (passerelle estimée à l'échelle de Lpp) ; livrée neutre de bassin d'essais, sans nom ni compagnie.
 gabarit = "petrolier_vlcc"

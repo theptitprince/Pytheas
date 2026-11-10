@@ -273,7 +273,7 @@ def mode_requis_propulseurs(modele: ModeleNavire) -> str | None:
 
 def propulseurs_alimentables(modele: ModeleNavire, ordres: Mapping[str, float]) -> bool:
     """0.15.2 : vrai si, sous ces ordres, les propulseurs ont leur puissance : pas de mode requis, machine sans modes,
-    ou toutes les lignes à modes dans le mode requis (ordre « mode_<nom> », à défaut « mode », puis mode_defaut :
+    ou une ligne à modes au moins dans le mode requis (ordre « mode_<nom> », à défaut « mode », puis mode_defaut :
     `machine.mode`, la règle du module propulseurs_lateraux, qui lit ce mode publié par la machine)."""
     requis = mode_requis_propulseurs(modele)
     if requis is None:
@@ -282,7 +282,8 @@ def propulseurs_alimentables(modele: ModeleNavire, ordres: Mapping[str, float]) 
     if machine is None or not hasattr(machine, "mode"):
         return True
     cmd = Commandes(dict(ordres))
-    return all(machine.mode(cmd, nom) == requis for nom in lignes_mode(modele))
+    lignes = lignes_mode(modele)
+    return not lignes or any(machine.mode(cmd, nom) == requis for nom in lignes)
 
 
 def ordres_initiaux_propulseurs(modele: ModeleNavire) -> dict[str, float]:

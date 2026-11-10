@@ -91,7 +91,7 @@ r2_prime = 1.4
 type = "regime_constant"
 
 [machine.dynamique]
-# Machine du jeu : deux-temps lent réversible à prise directe. Puissance et régime : [estimation] ; le reste : KVLCC2 (machine.py, séquence MAN), inertie en D⁵, régimes au prorata du MCR, ESTIME. Air de freinage admis sous 25% du MCR : régime de moulinet à 55% de la vitesse de service (J 0.88 de couple nul), ESTIME.
+# Machine du jeu : deux-temps lent réversible à prise directe. Puissance et régime : [estimation] ; le reste : KVLCC2 (machine.py, séquence MAN), inertie en D⁵, régimes au prorata du MCR, ESTIME. Limiteur de couple : forme du KVLCC2, au moins 1,1 fois le couple de l'hélice au point fixe sous 60 % du régime (§ 5.4). Air de freinage admis sous 25% du MCR : régime de moulinet à 55% de la vitesse de service (J 0.88 de couple nul), ESTIME.
 type = "deux_temps_reversible"
 puissance_MCR_kW = 6085.0
 regime_MCR_tr_min = 123.0
@@ -119,7 +119,7 @@ marche_compresseurs_bar = 25.0
 arret_compresseurs_bar = 30.0
 recharge_bar_min_par_compresseur = 0.25
 compresseurs_en_service = 2
-consommation_par_s = 0.0165
+consommation_par_s = 0.016
 couple_air_fraction_MCR = 0.3
 duree_max_lancement_s = 30.0
 pause_relance_s = 3.0
@@ -160,7 +160,7 @@ C_2_beta_P_positif = 1.6
 C_2_beta_P_negatif = 1.1
 
 [helices.quatre_quadrants]
-# ESTIME : quatre quadrants, forme B4-70 et ancres mesurées du KVLCC2 (note j4 § 2.3 à 2.6 ; Kitagawa & Tsukada 2024). Efforts déséquilibrés en arrière : KVLCC2, hélice à droite.
+# ESTIME : quatre quadrants, forme B4-70 et ancres mesurées du KVLCC2 (note j4 § 2.3 à 2.6 ; Kitagawa & Tsukada 2024). Efforts déséquilibrés en arrière : moyennes de Kitagawa et Tsukada 2024, hélice à droite.
 serie_P_D = 0.8
 J_lim = 0.715
 ancres_beta_deg = [-180.0, -90.0, 90.0, 140.0, 145.0, 150.0, 155.0, 160.0, 180.0]
@@ -170,8 +170,8 @@ ancres_s_Q = [0.45, 0.62, 0.62, 0.86, 0.809, 0.758, 0.706, 0.655, 0.45]
 succion = "kitagawa_2024"
 P_D = 0.7038142
 main = "droite"
-Y_etoile_arriere = -0.032
-N_etoile_arriere = 0.019
+Y_etoile_arriere = -0.048
+N_etoile_arriere = 0.0166
 
 [[safrans]]
 # ESTIME : surface DNV (Molland & Turnock 2007), 29.9 m² ; H_R = max(1,05·D, 0,76·d), Λ = 1.89, f_α de Fujii ; 1 − t_R = 0,28·C_b + 0,55 (Kijima) ; interactions du KVLCC2 (a_H, x′_H, γ_R, ℓ′_R, ε, κ) ; appareil à gouverner à 2,34 °/s (SOLAS II-1/29) sauf [estimation].
@@ -203,7 +203,7 @@ alpha_decrochage_deg = 35.0
 # au-dessus de la flottaison. C : centre de A_L en avant du milieu de L_OA, H_C : sa hauteur au-dessus de la flottaison.
 methode = "fujiwara_2005"
 L_OA = 176.29
-A_F = 708.896
+A_F = 709.088
 A_L = 2240.211
 A_OD = 809.856
 C = -7.145731

@@ -64,10 +64,11 @@ Chronologie et fins
 -------------------
 « depart » : avant l'heure `depart`, le navire casse son erre (DECELERATION) et attend, cap tenu ; « route » ;
 « attente » : arrêté au point, il y attend `attente` s, puis repart (prend son erre en virant vers le point suivant) ;
-« fin » : après le dernier point : « stopper » et « mouiller » (J14 : mouillage ; en attendant, comme « stopper ») :
-arrêt au dernier point, cap tenu ; « boucler » : le dernier point tourne vers le point 0 et la route recommence
-(`tours` ; une route d'un seul point n'a rien à boucler : elle finit comme « stopper ») ; « disparaitre » : le navire
-passe le dernier point à sa vitesse et demande son retrait au monde.
+« fin » : après le dernier point : « continuer » (défaut, § 9.2) : cap et vitesse gardés ; « stopper » et
+« mouiller » (J14 : mouillage ; en attendant, comme « stopper ») : arrêt au dernier point, cap tenu ; « boucler » :
+le dernier point tourne vers le point 0 et la route recommence (`tours` ; une route d'un seul point n'a rien à
+boucler : elle finit comme « stopper ») ; « disparaitre » : le navire passe le dernier point à sa vitesse et demande
+son retrait au monde.
 Sans route (route None) : cap et vitesse gardés (r = 0, u constante).
 Événements (le monde y ajoute le pas et le navire) : {"genre": "route", "quoi": "depart" | "point" (champ "point") |
 "attente" ("point", "duree") | "reprise" ("point") | "fin" ("fin") | "disparaitre"}.
@@ -76,7 +77,7 @@ Mouvements illustratifs
 -----------------------
 Ni houle physique ni réponse calculée (J13) : mouvements pour la vue, déterministes et rejoués (phases tirées une fois
 de la graine de l'exercice et du nom du navire, rangées dans `discrets["mouvements"]`, avancées chaque pas).
-- Mer du vent : celle de la vue 3D (`phileas/poste/vue3d/etat_mer.gd`) : force de Beaufort continue v = 0,836·B^1,5
+- Mer du vent : celle de la vue 3D (`Phileas/poste/vue3d/etat_mer.gd`) : force de Beaufort continue v = 0,836·B^1,5
   (OMM) ; Hs = hauteur probable des vagues de la table de Beaufort de l'OMM, interpolée selon B (haute mer, mer
   établie ; sans l'abri du fetch que la vue applique au navire joué) ; période de pic Tp = 4·√Hs (DNV-RP-C205,
   § 3.5.5, ESTIME de la vue) ; la mer suit le vent en TAU_MER (comme la vue) ; vagues qui vont où va le vent
@@ -96,19 +97,18 @@ de la graine de l'exercice et du nom du navire, rangées dans `discrets["mouveme
 - Bornes (ESTIME, illustration) : somme des amplitudes ≤ ROULIS_MAX, TANGAGE_MAX.
 Publiés comme `gite` et `p` (roulis) ; pilonnement et tangage sont dans η et ν (z, θ ; ẇ, q) pour la vue.
 
-Valeurs : chaque constante est sourcée ou marquée ESTIME avec sa méthode (note docs/recherches/j10_pnj.md, banc
-`tests/validation/banc_cinematique.py`).
+Valeurs : chaque constante est sourcée ou marquée ESTIME avec sa méthode (note docs/recherches/j10_pnj.md).
 """
 
 from __future__ import annotations
 
 import math
-import zlib
 from dataclasses import dataclass
 from typing import Any, Mapping
 
 import numpy as np
 
+from pytheas.commun.aleas import creer_aleas, tirer_uniforme
 from pytheas.commun.protocole import FIN_ROUTE_DEFAUT, FINS_ROUTE, PHASES_ROUTE, ROUTE_POINTS_MAX
 from pytheas.commun.types import EtatNavire
 
@@ -117,11 +117,12 @@ NOEUD = 1852.0 / 3600.0                       # m/s, exact (mille marin internat
 G = 9.80665                                   # m/s², pesanteur normale (CGPM 1901)
 DEUX_PI = 2.0 * math.pi
 
-FIN_STOPPER, FIN_BOUCLER, FIN_DISPARAITRE, FIN_MOUILLER = FINS_ROUTE
+FIN_CONTINUER, FIN_STOPPER, FIN_BOUCLER, FIN_DISPARAITRE, FIN_MOUILLER = FINS_ROUTE
 PHASE_DEPART, PHASE_ROUTE, PHASE_ATTENTE, PHASE_FIN = PHASES_ROUTE
 GENRE_EVENEMENT = "route"
 CLE_ETAT = "route"                            # EtatNavire.discrets["route"]
 CLE_MOUVEMENTS = "mouvements"                 # EtatNavire.discrets["mouvements"]
+SOUS_SYSTEME = "mouvements"                   # générateur des mouvements illustratifs de chaque PNJ (§ 4.8)
 
 # --- Vitesse (ESTIME) ---------------------------------------------------------------------------------------------
 # Accélération et décélération « douces » (machine manœuvrée sans urgence) : a = A_REFERENCE·(∇_REF/∇)^(1/3), bornées à
@@ -157,7 +158,7 @@ TOLERANCE_CAP_PRES = 1e-4                     # rad : cap aligné à moins de DI
 ITERATIONS_MAX = 12                           # morceaux de trajectoire au plus dans un pas
 # --- Mouvements illustratifs --------------------------------------------------------------------------------------
 # Hauteur probable des vagues (m) pour les forces 0 à 12 (OMM, table de l'échelle de Beaufort, haute mer) : la table de
-# la vue 3D (phileas/poste/vue3d/etat_mer.gd).
+# la vue 3D (Phileas/poste/vue3d/etat_mer.gd).
 HAUTEURS_PROBABLES = (0.0, 0.1, 0.2, 0.6, 1.0, 2.0, 3.0, 4.0, 5.5, 7.0, 9.0, 11.5, 14.0)
 TAU_MER = 30.0                                # s : la mer suit le vent (constante de temps de la vue, ESTIME)
 FREQUENCES = (0.8, 1.0, 1.25)                 # pulsations des trois trains / ω_p (spectre échantillonné, ESTIME)
@@ -393,14 +394,19 @@ def _sortie_arret(nouveau: dict | None, parametres: ParametresCinematiques, pose
     return SortieCinematique(n, e, pose.cap, u1 + 0.0, 0.0, nouveau, tuple(evenements), disparu)
 
 
+def _sortie_libre(nouveau: dict | None, pose: Pose, dt: float, evenements: list[dict] | tuple) -> SortieCinematique:
+    """Navire qui garde cap et vitesse (sans route, fin « continuer »)."""
+    n, e = _droit(pose.n, pose.e, pose.cap, pose.u * dt)
+    return SortieCinematique(n, e, pose.cap, pose.u, 0.0, nouveau, tuple(evenements), False)
+
+
 # --- Pas cinématique ----------------------------------------------------------------------------------------------
 def pas_cinematique(etat: Mapping[str, Any] | None, parametres: ParametresCinematiques, pose: Pose, heure: float,
                     dt: float) -> SortieCinematique:
     """Un pas d'un PNJ (fonction pure ; en-tête) : `etat` : discrets["route"] (None : sans route, cap et vitesse
     gardés) ; `heure` : heure de l'exercice au début du pas (s)."""
     if etat is None:
-        n, e = _droit(pose.n, pose.e, pose.cap, pose.u * dt)
-        return SortieCinematique(n, e, pose.cap, pose.u, 0.0, None, (), False)
+        return _sortie_libre(None, pose, dt, ())
     nouveau = dict(etat)
     route = nouveau["route"]
     evenements: list[dict] = []
@@ -427,6 +433,8 @@ def pas_cinematique(etat: Mapping[str, Any] | None, parametres: ParametresCinema
         nouveau.update(phase=PHASE_ROUTE, virage=False, rayon=None)
         phase = PHASE_ROUTE
     if phase == PHASE_FIN:
+        if _fin(route) == FIN_CONTINUER:
+            return _sortie_libre(nouveau, pose, dt, evenements)
         return _sortie_arret(nouveau, parametres, pose, dt, evenements)
     return _en_route(nouveau, parametres, pose, heure, dt, evenements)
 
@@ -440,7 +448,8 @@ def _passer(nouveau: dict, route: Mapping, k: int, j: int) -> None:
 
 def _terminer(nouveau: dict, parametres: ParametresCinematiques, pose: Pose, dt: float, evenements: list[dict],
               arrive: bool) -> SortieCinematique:
-    """Fin de route (stopper, mouiller : arrêté, cap tenu ; disparaître : retrait demandé)."""
+    """Fin de route (stopper, mouiller : arrêté, cap tenu ; disparaître : retrait demandé ; continuer : cap et vitesse
+    gardés)."""
     fin = _fin(nouveau["route"])
     evenements.append({"genre": GENRE_EVENEMENT, "quoi": "fin", "fin": fin})
     nouveau.update(phase=PHASE_FIN, virage=False, rayon=None)
@@ -448,6 +457,8 @@ def _terminer(nouveau: dict, parametres: ParametresCinematiques, pose: Pose, dt:
         evenements.append({"genre": GENRE_EVENEMENT, "quoi": "disparaitre"})
         nouveau["disparu"] = True
         return SortieCinematique(pose.n, pose.e, pose.cap, pose.u, 0.0, nouveau, tuple(evenements), True)
+    if fin == FIN_CONTINUER:
+        return _sortie_libre(nouveau, pose, dt, evenements)
     return _sortie_arret(nouveau, parametres, pose, dt, evenements)
 
 
@@ -538,8 +549,8 @@ def _en_route(nouveau: dict, parametres: ParametresCinematiques, pose: Pose, heu
                 nouveau.update(phase=PHASE_FIN, disparu=True, virage=False, rayon=None)
                 return SortieCinematique(n, e, cap, u1 + 0.0, (cap - pose.cap) / dt + 0.0, nouveau,
                                          tuple(evenements), True)
-            # Dernier point sans arrêt ni disparition (n'arrive pas : les fins sont stopper, mouiller, boucler,
-            # disparaître) : on garde cap et vitesse.
+            # Dernier point d'une route qui continue : cap et vitesse gardés.
+            evenements.append({"genre": GENRE_EVENEMENT, "quoi": "fin", "fin": fin})
             nouveau.update(phase=PHASE_FIN, virage=False, rayon=None)
             break
         if reste <= 0.0:
@@ -608,14 +619,14 @@ def periode_pic(hs: float) -> float:
     return max(4.0 * math.sqrt(max(hs, 0.0)), 1.0)
 
 
-def mouvements_initiaux(graine: int, nom: str, hs: float = 0.0) -> dict:
-    """discrets["mouvements"] d'un PNJ : phases et pulsations relatives des trois trains tirées une fois (graine de
-    l'exercice, nom du navire ; déterministe), hauteur de mer de départ `hs` (m, mer établie au vent du départ)."""
-    alea = np.random.default_rng(np.random.SeedSequence([int(graine) & 0xFFFFFFFF, zlib.crc32(str(nom).encode())]))
-    phases = alea.uniform(0.0, DEUX_PI, len(FREQUENCES))
-    facteurs = alea.uniform(-ALEA_FREQUENCE, ALEA_FREQUENCE, len(FREQUENCES))
-    return {"phases": [float(x) for x in phases],
-            "frequences": [float(f * (1.0 + x)) for f, x in zip(FREQUENCES, facteurs)], "hs": float(hs)}
+def mouvements_initiaux(graine: int, nom: str, hs: float = 0.0) -> tuple[dict, dict]:
+    """(discrets["mouvements"] d'un PNJ, état de son générateur « mouvements » pour `EtatNavire.aleas`) : phases et
+    pulsations relatives des trois trains tirées une fois de ce générateur (graine de l'exercice, nom du navire,
+    sous-système : § 4.8), hauteur de mer de départ `hs` (m, mer établie au vent du départ)."""
+    u, aleas = tirer_uniforme(creer_aleas(int(graine), str(nom), (SOUS_SYSTEME,)), SOUS_SYSTEME, (2, len(FREQUENCES)))
+    return {"phases": [float(DEUX_PI * x) for x in u[0]],
+            "frequences": [float(f * (1.0 + ALEA_FREQUENCE * (2.0 * x - 1.0))) for f, x in zip(FREQUENCES, u[1])],
+            "hs": float(hs)}, aleas
 
 
 def _sinc(x: float) -> float:
@@ -710,9 +721,10 @@ def direction_vagues(vent_direction: float) -> float:
 
 def etat_depart(nombre_actionneurs: int, n: float, e: float, cap_grille: float, vitesse: float,
                 parametres: ParametresCinematiques, discrets: Mapping[str, Any] | None = None,
-                vent_direction: float = 0.0) -> EtatNavire:
+                vent_direction: float = 0.0, aleas: Mapping[str, Any] | None = None) -> EtatNavire:
     """État de départ d'un PNJ : milieu en (n, e), cap grille, vitesse fond `vitesse` dans l'axe, mouvements
-    illustratifs à leur valeur de départ (discrets["mouvements"] s'il y est) ; actionneurs nuls (jamais lus)."""
+    illustratifs à leur valeur de départ (discrets["mouvements"] s'il y est) ; actionneurs nuls (jamais lus) ;
+    `aleas` : états des générateurs du navire (§ 4.8)."""
     discrets = dict(discrets or {})
     z = phi = theta = w = p = q = 0.0
     if CLE_MOUVEMENTS in discrets:
@@ -720,7 +732,7 @@ def etat_depart(nombre_actionneurs: int, n: float, e: float, cap_grille: float, 
                                                     direction_vagues(vent_direction))
     return EtatNavire(np.array([n, e, z, phi, theta, cap_grille], dtype=float),
                       np.array([vitesse, 0.0, w, p, q, 0.0], dtype=float), np.zeros(int(nombre_actionneurs)),
-                      discrets, {})
+                      discrets, dict(aleas or {}))
 
 
 def avancer_pnj(etat: EtatNavire, parametres: ParametresCinematiques, heure: float, dt: float, vent: float = 0.0,

@@ -17,7 +17,7 @@ près des essais J1 à J4). Profondeur finie mais h/T ≥ H_T_PROFOND : ctx["pet
 les modules n'appliquent rien (même identité, par exemple dans le large de la zone d'essai).
 
 Facteurs (formules de Kijima & Nakiri 1990 et d'Ankudinov et al. 1990 combinées par Taimuri et al. 2020, tableau 7 ;
-sillage et succion d'Amin & Hasegawa 2010 ; originaux non relus, question 23, note § 1) — h = T/H :
+sillage et succion d'Amin & Hasegawa 2010 ; originaux non relus, note § 1) — h = T/H :
 
     Y′_v : f = 1/(1 − h)^n − h,  n = 0,4·C_b·B/T                                 (Kijima & Nakiri)
     N′_r : f = 1/(1 − h)^m − h,  m = 1,5 − 14,28·T/Lpp                            (Kijima & Nakiri)

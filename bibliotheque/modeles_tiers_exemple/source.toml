@@ -1,13 +1,13 @@
-# ETDEL © 2026 — exemple de fiche de source d'un modèle 3D tiers (à copier dans modeles_tiers/<navire>/source.toml)
+# ETDEL © 2026 — exemple de fiche de source d'un modèle 3D reçu (à copier dans modeles_tiers/navires_recus/<source>/source.toml)
 # Le dossier modeles_tiers/ est à la racine de Pytheas, hors dépôt (.gitignore) : les modèles téléchargés n'y sont
-# jamais versionnés (règle 10 ; docs/recherches/ressources_libres.md § 0 et § 14). Un sous-dossier par modèle physique,
-# du nom du navire dans bibliotheque/navires/ (kvlcc2, ferry_eflexer, ferry_hiroshima…) :
-#   modeles_tiers/<navire>/source.toml          cette fiche (titre, auteur, lien, licence, date, notes, fichier)
-#   modeles_tiers/<navire>/<fichier reçu>       .glb, .gltf, .dae, .kmz ou .zip, tel que téléchargé
-#   modeles_tiers/<navire>/modele_importe.glb   écrit par python -m pytheas.outils.importer_modele <navire>
-#   modeles_tiers/<navire>/manifeste.json       idem (transformations, niveaux de détail, points des feux)
-# Phileas Vue charge modele_importe.glb s'il est installé et si le réglage le permet ; sinon nos modèles générés.
-# Les valeurs ci-dessous sont un exemple fictif (aucun modèle n'a été téléchargé).
+# jamais versionnés (règle 10 ; docs/recherches/ressources_libres.md § 0 et § 14). Un sous-dossier par modèle reçu,
+# nommé par la clé `source` de la recette [modele_3d] de la fiche du navire (navires/<navire>/navire.toml) :
+#   modeles_tiers/navires_recus/<source>/source.toml       cette fiche (titre, auteur, lien, licence, date, fichier, notes)
+#   modeles_tiers/navires_recus/<source>/<fichier reçu>    .glb, .gltf, .dae, .kmz ou .zip, tel que téléchargé
+#   navires/<navire>/modele_importe.glb                    écrit par python -m pytheas.outils.importer_modele --fiches <navire>
+#   navires/<navire>/manifeste.json                        idem (transformations, niveaux de détail, points des feux)
+# Phileas charge modele_importe.glb s'il est installé et si le réglage le permet ; sinon nos modèles générés.
+# Les valeurs ci-dessous sont un exemple fictif.
 
 titre = "Ferry roulier d'exemple"
 auteur = "Nom de l'auteur sur le site"

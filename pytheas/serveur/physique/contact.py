@@ -54,7 +54,7 @@ import numpy as np
 from pytheas.commun.types import Commandes, Contexte, Efforts, EnvironnementLocal, EtatNavire, ModuleBase
 
 # Contour de la coque, en fractions de la longueur hors tout (x) et de la largeur (y) : celui de la carte de Phileas
-# (phileas/poste/carte_2d.gd, FORME_COQUE), polygone convexe, de l'étrave vers tribord, l'arrière et bâbord.
+# (Phileas/poste/carte_2d.gd, FORME_COQUE), polygone convexe, de l'étrave vers tribord, l'arrière et bâbord.
 CONTOUR_COQUE: tuple[tuple[float, float], ...] = (
     (0.50, 0.00), (0.45, 0.28), (0.38, 0.46), (0.30, 0.50),
     (-0.38, 0.50), (-0.46, 0.43), (-0.50, 0.30),

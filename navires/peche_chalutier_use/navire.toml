@@ -26,10 +26,10 @@ safran_vent = "Molland & Turnock (2007), Marine Rudders and Control Surfaces ; F
 [dimensions]
 # ESTIME : chalutier hauturier courant ; échelle à fixer d'après le modèle reçu
 Lpp = 23.04     # m, source dans [sources], sinon ESTIME : 93 à 96 % de L_OA
-B = 6.0                     # m, ESTIME : proportions du modèle reçu
+B = 5.73                    # m, ESTIME : largeur du modèle reçu à son échelle
 d = 3.0                     # m
 C_b = 0.52     # ESTIME, valeur courante du type
-deplacement_volume = 215.7     # m³ : C_b × Lpp × B × d
+deplacement_volume = 205.9     # m³ : C_b × Lpp × B × d
 
 [masse]
 # ESTIME : lcb −2 % comme la fiche `peche_chalutier`, G à son aplomb ; k_zz/Lpp = 0,25. Roulis non modélisé (3DDL), comme elle.
@@ -42,36 +42,36 @@ k_zz = 0.25
 # ESTIME : méthode de la fiche `peche_chalutier`. Masses : Söding ; m′_y = π·d/L et J′_z = π·d/(12·L), rapportés au KVLCC2. Dérivées linéaires : Kijima 1990, rapportées au chalutier de 85 m de Kim & Lee 2021 (tableau 5) ;
 # N′_r prolongé linéairement au-delà du bord du domaine (k = 0,1487), puis calage nommé k_N_r = 1.8 (ETDEL, question 187 : moins vive aux petits angles). Termes non linéaires : KVLCC2 × rapport des termes de Kijima. Hors domaine en L/B.
 modele = "MMG"
-m_x_prime = 0.03058229
+m_x_prime = 0.02830178
 m_y_prime = 0.4467147
 J_z_prime = 0.02203526
 X_vv_prime = -0.04
 X_vr_prime = 0.002
 X_rr_prime = 0.011
 X_vvvv_prime = 0.771
-Y_v_prime = -0.5751181
-Y_r_prime = 0.06284531
+Y_v_prime = -0.5669222
+Y_r_prime = 0.05911296
 N_v_prime = -0.2397396
 N_r_prime = -0.1766903
 N_vvv_prime = -0.03
-Y_vvv_prime = -2.637001
-Y_vvr_prime = 1.334939
-Y_vrr_prime = -0.4744351
-Y_rrr_prime = 0.005177559
-N_vvr_prime = -0.2469515
-N_vrr_prime = 0.06486404
-N_rrr_prime = -0.0174639
+Y_vvv_prime = -2.704777
+Y_vvr_prime = 1.397842
+Y_vrr_prime = -0.4409018
+Y_rrr_prime = 0.006311925
+N_vvr_prime = -0.2658607
+N_vrr_prime = 0.07258108
+N_rrr_prime = -0.01985091
 
 [coque.resistance]
-# ESTIME : Holtrop & Mennen, hors domaine en L/B. Calage nommé : k_W = 0.211 sur la résistance de vagues, pour 10.5 nœuds en route libre au régime maximal.
+# ESTIME : Holtrop & Mennen, hors domaine en L/B. Calage nommé : k_W = 0.220 sur la résistance de vagues, pour 10.5 nœuds en route libre au régime maximal.
 # L_WL 24.0 m, T_F 2.31 m, T_A 3.69 m, C_M 0,70, C_P 0.714, lcb -2.0 %, sans bulbe.
 U_noeuds = [1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 9.5, 10.0, 10.5, 11.0, 11.03]
-R_prime = [0.01357137, 0.01279804, 0.01229533, 0.01192912, 0.01164423, 0.0114132, 0.01122208, 0.01106666, 0.01095234, 0.01089395, 0.01091431, 0.01103841, 0.01130788, 0.01173252, 0.01222361, 0.01307097, 0.01453792, 0.01613507, 0.01708286, 0.01744058, 0.01784317, 0.01788143]
+R_prime = [0.01313309, 0.01238596, 0.01190028, 0.01154648, 0.01127125, 0.0110482, 0.01086423, 0.01071623, 0.01061083, 0.01056383, 0.01059845, 0.01073865, 0.01102644, 0.01146124, 0.01196112, 0.01283003, 0.01429415, 0.01582062, 0.01667499, 0.01698088, 0.01736882, 0.01740667]
 
 [coque.basse_vitesse]
 # ESTIME : valeurs de la fiche `peche_chalutier` ; C_D : droite de Hoerner en B/(2d).
 modele = "yoshimura_2009"
-C_D = 0.962
+C_D = 0.975
 C_rY = 1.749
 C_rN = 0.566
 k_A = 1.09
@@ -85,41 +85,41 @@ r2_prime = 1.4
 type = "regime_constant"
 
 [machine.dynamique]
-# Machine du jeu : diesel et inverseur-réducteur, loi à délai et pente de la fiche `peche_chalutier`, ESTIME. Régime maximal : 192 tr/min d'arbre, 95 % de la puissance de [estimation] absorbés à 3.5 nœuds (hélice dessinée pour le chalutage).
+# Machine du jeu : diesel et inverseur-réducteur, loi à délai et pente de la fiche `peche_chalutier`, ESTIME. Régime maximal : 193 tr/min d'arbre, 95 % de la puissance de [estimation] absorbés à 3.5 nœuds (hélice dessinée pour le chalutage).
 type = "loi_inversion"
 delai_s = 1.0
-regime_reference_tr_min = 192.5
+regime_reference_tr_min = 192.6
 pente_fraction_s = 0.18
 zone_lineaire_fraction = 0.01
-regime_max_tr_min = 192.5
-regime_arriere_max_tr_min = 154.0
+regime_max_tr_min = 192.6
+regime_arriere_max_tr_min = 154.1
 
 [transmetteur]
 # ESTIME : régimes calculés à 3, 5 et 7 nœuds (équilibre poussée de la série B × (1 − t) = résistance calée), En avant toute au régime maximal ; crans arrière symétriques, En arrière toute à −80 %.
 positions = [
     { position = "stop", libelle = "Stop (point mort)", regime_tr_min = 0.0 },
-    { position = "tres_lentement_avant", libelle = "Très lentement en avant", regime_tr_min = 52.2 },
-    { position = "lentement_avant", libelle = "Lentement en avant", regime_tr_min = 86.4 },
-    { position = "demi_avant", libelle = "Demi en avant", regime_tr_min = 121.4 },
-    { position = "avant_toute", libelle = "En avant toute", regime_tr_min = 192.5 },
+    { position = "tres_lentement_avant", libelle = "Très lentement en avant", regime_tr_min = 52.3 },
+    { position = "lentement_avant", libelle = "Lentement en avant", regime_tr_min = 86.6 },
+    { position = "demi_avant", libelle = "Demi en avant", regime_tr_min = 121.7 },
+    { position = "avant_toute", libelle = "En avant toute", regime_tr_min = 192.6 },
 ]
-regime_max_tr_min = 192.5
+regime_max_tr_min = 192.6
 positions_arriere = [
-    { position = "tres_lentement_arriere", libelle = "Très lentement en arrière", regime_tr_min = -52.2 },
-    { position = "lentement_arriere", libelle = "Lentement en arrière", regime_tr_min = -86.4 },
-    { position = "demi_arriere", libelle = "Demi en arrière", regime_tr_min = -121.4 },
-    { position = "arriere_toute", libelle = "En arrière toute", regime_tr_min = -154.0 },
+    { position = "tres_lentement_arriere", libelle = "Très lentement en arrière", regime_tr_min = -52.3 },
+    { position = "lentement_arriere", libelle = "Lentement en arrière", regime_tr_min = -86.6 },
+    { position = "demi_arriere", libelle = "Demi en arrière", regime_tr_min = -121.7 },
+    { position = "arriere_toute", libelle = "En arrière toute", regime_tr_min = -154.1 },
 ]
-regime_min_tr_min = -154.0
+regime_min_tr_min = -154.1
 
 [[helices]]
-# ESTIME : une hélice à pas fixe, série B Z = 4, A_E/A_0 = 0.55, P/D = 0.65. Sillage et succion : Holtrop & Mennen, w = 0.107, t = 0.213, hors domaine.
+# ESTIME : une hélice à pas fixe, série B Z = 4, A_E/A_0 = 0.55, P/D = 0.65. Sillage et succion : Holtrop & Mennen, w = 0.100, t = 0.209, hors domaine.
 type = "FPP"
 D_P = 2.5
 x_P_prime = -0.48
 y_P = 0.0
-t_P = 0.213
-w_P0 = 0.107
+t_P = 0.209
+w_P0 = 0.1
 k_0 = 0.2708751
 k_1 = -0.2617384
 k_2 = -0.1599994
@@ -138,14 +138,14 @@ ancres_s_Q = [0.6408963, 0.6408963, 0.6408963, 0.6408963]
 succion = "takashina"
 P_D = 0.65
 main = "droite"
-Y_etoile_arriere = -0.032
-N_etoile_arriere = 0.019
+Y_etoile_arriere = -0.048
+N_etoile_arriere = 0.0166
 
 [[safrans]]
-# ESTIME : surface DNV, 1.86 m² ; H_R = max(1,05·D, 0,76·d), Λ = 3.70, f_α de Fujii ; 1 − t_R = 0,28·C_b + 0,55 ; le reste : fiche `peche_chalutier`.
+# ESTIME : surface DNV, 1.76 m² ; H_R = max(1,05·D, 0,76·d), Λ = 3.92, f_α de Fujii ; 1 − t_R = 0,28·C_b + 0,55 ; le reste : fiche `peche_chalutier`.
 helice = 0
 H_R = 2.62
-A_R = 1.86
+A_R = 1.76
 x_R_prime = -0.5
 t_R = 0.304
 a_H = 0.312
@@ -155,7 +155,7 @@ gamma_R_beta_R_positif = 0.64
 l_R_prime = -0.71
 epsilon = 1.09
 kappa = 0.5
-f_alpha = 3.811
+f_alpha = 3.893
 vitesse_barre_deg_s = 6.0
 barre_max_deg = 35.0
 k_xPR = 0.15
@@ -171,11 +171,11 @@ alpha_decrochage_deg = 35.0
 # au-dessus de la flottaison. C : centre de A_L en avant du milieu de L_OA, H_C : sa hauteur au-dessus de la flottaison.
 methode = "fujiwara_2005"
 L_OA = 24.0
-A_F = 29.9904
-A_L = 73.5552
-A_OD = 36.1984
-C = 1.53863
-H_C = 2.020374
+A_F = 30.4576
+A_L = 73.536
+A_OD = 36.288
+C = 1.53185
+H_C = 2.051231
 H_BR = 5.0
 x_milieu_L_OA = 0.0
 
@@ -207,7 +207,7 @@ type_navire = 30
 [postes_de_vue]
 # ESTIME, d'après le modèle reçu : yeux dans le volume de sa timonerie.
 x = 3.8     # m, ESTIME : façade de la timonerie du modèle, à hauteur des yeux, moins 1,20 m
-y_aileron = 1.8     # m, ESTIME : bout de l'aileron du modèle
+y_aileron = 0.73     # m, ESTIME : poste de côté contre la vitre latérale, 0,4 m en dedans du flanc de la timonerie du modèle, mesuré à hauteur d'œil à l'abscisse des yeux (1,13 m)
 hauteur_oeil = 4.0     # m au-dessus de la flottaison, ESTIME : plancher de la timonerie du modèle + 1,80 m
 x_feu_cote = 4.6     # m, feux de côté pas en avant du feu de mât avant (annexe I 3 b)
 x_plage_arriere = -10.0     # m, ESTIME : sur le modèle

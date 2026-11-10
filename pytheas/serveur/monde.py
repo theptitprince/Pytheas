@@ -125,8 +125,9 @@ l'acquittement est une nouvelle alarme, à acquitter).
   eteints": [...], "ais": {...}}) et `journal_reglages` (pas, navire, clé, valeur).
 - Heure d'éclairage (deux horloges, ETDEL du 29/10/2026) : `eclairage` = décalage (s) de l'heure d'éclairage sur
   l'heure de l'exercice (début + temps écoulé), durée de la transition (s, faite par les vues) et numéro du changement ;
-  `regler_eclairage` (instructeur, à tout moment) le note aussitôt et le journalise (`journal_eclairage`). Aucun effet
-  sur la physique, les marées ni l'heure UTC du GPS (qui suivent l'heure de l'exercice).
+  `regler_eclairage` (instructeur, à tout moment) le publie aussitôt ; il est journalisé (`journal_eclairage`) au
+  début du pas suivant, où la nuit des feux du trafic le prend. Aucun effet sur la physique, les marées ni l'heure
+  UTC du GPS (qui suivent l'heure de l'exercice).
 - Réglage d'environnement accepté au pas 0 d'un exercice lancé en pause (`sans_rampe_au_depart`, posé par la salle :
   avant le déclenchement du temps, les réglages de l'instructeur sont des conditions initiales) : sans rampe.
 - Pilote automatique : loi du pilote des navires neufs (`loi_pilote` ; le rejeu d'une session antérieure pose
@@ -226,8 +227,7 @@ FournisseurEnvironnement = Callable[[str, EtatNavire, int, ReglagesEnvironnement
 """(nom du navire, état, numéro du pas, réglages effectifs à ce pas, rampe comprise) → (environnement local, nouvel état
 des générateurs du navire). Vecteurs d'EnvironnementLocal dans le repère de calcul, sens « vers où va le fluide » ; la conversion des
 directions vraies des réglages vers le repère de calcul se fait par la convergence γ à la position du navire
-(ψ_g = ψ − γ, § 4.7). Fonction pure (§ 4.5) : le monde, la publication et le prédicteur l'appellent chacun de leur
-côté."""
+(ψ_g = ψ − γ, § 4.7). Fonction pure (§ 4.5) : le monde et la publication l'appellent chacun de leur côté."""
 
 
 def environnement_calme(nom: str, etat: EtatNavire, numero_pas: int,
@@ -480,6 +480,9 @@ class Monde:
     eclairage: dict[str, float] = field(default_factory=lambda: {
         "decalage": 0.0, "transition": TRANSITION_ECLAIRAGE_DEFAUT, "changement": 0})
     journal_eclairage: list[tuple[int, float, float]] = field(default_factory=list)
+    # Décalage de l'heure d'éclairage appliqué à la nuit des feux du trafic (s) et réglages en attente du prochain pas.
+    _decalage_nuit: float = 0.0
+    _eclairage_en_attente: list[tuple[float, float]] = field(default_factory=list, repr=False)
     loi_pilote: int = LOI_PILOTE
     # 0.16.0 : réglage d'environnement accepté au pas 0 appliqué sans rampe (condition initiale) : posé par la salle
     # pour un exercice lancé en pause par le poste instructeur (temps pas encore déclenché) et par le rejeu d'une telle
@@ -793,7 +796,7 @@ class Monde:
         """0.18.0 : nuit à l'heure d'éclairage du pas (seconde entière : fonction du pas et de l'éclairage seuls)."""
         if self.nuit is None:
             return False
-        return bool(self.nuit(float(math.floor(self.heure + float(self.eclairage.get("decalage", 0.0))))))
+        return bool(self.nuit(float(math.floor(self.heure + self._decalage_nuit))))
 
     def _feux_pnj(self, visibilite: float) -> None:
         """Feux et marques des PNJ, d'après leur situation, la nuit et la visibilité (en-tête du module)."""
@@ -869,17 +872,17 @@ class Monde:
         """0.16.0 : réglage de cabine du navire (« afficheurs_eteints », « ais »), `defaut` s'il n'a pas été donné."""
         return copy.deepcopy(self.reglages_cabines.get(navire, {}).get(cle, defaut))
 
-    def regler_eclairage(self, decalage: float, transition: float) -> int:
+    def regler_eclairage(self, decalage: float, transition: float) -> None:
         """0.16.0 : heure d'éclairage = heure de l'exercice + `decalage` s (0 : retour à l'heure de l'exercice), atteinte
-        par les vues en `transition` s ; notée aussitôt et journalisée avec le pas en cours ; rend ce pas."""
+        par les vues en `transition` s. Publiée aussitôt (`eclairage` : les vues la suivent aussi en pause) ; la nuit
+        des feux du trafic, qui est dans l'état des navires, la prend au début du prochain pas, où elle est journalisée
+        avec son numéro. Appelable depuis un autre thread."""
         if not (math.isfinite(decalage) and math.isfinite(transition) and transition >= 0.0):
             raise ValueError(f"éclairage : décalage {decalage!r} ou transition {transition!r} invalides")
         with self._verrou_environnement:
-            pas = int(self.numero_pas)
             self.eclairage = {"decalage": float(decalage), "transition": float(transition),
                               "changement": int(self.eclairage.get("changement", 0)) + 1}
-            self.journal_eclairage.append((pas, float(decalage), float(transition)))
-        return pas
+            self._eclairage_en_attente.append((float(decalage), float(transition)))
 
     def _ecrire_discret(self, navire: str, cle: str, valeur: Any) -> None:
         """Un état discret du navire remplacé (None : retiré), dans un nouvel EtatNavire."""
@@ -1050,6 +1053,19 @@ class Monde:
         self._appliquer_pnj()                       # 0.18.0 : PNJ ajoutés ou retirés en direct
         with self._verrou_environnement:
             liberations, self._liberations_en_attente = self._liberations_en_attente, []
+            deplacements, self._deplacements_en_attente = self._deplacements_en_attente, []
+            feux, self._feux_en_attente = self._feux_en_attente, []
+            cabines, self._cabines_en_attente = self._cabines_en_attente, []
+            marques, self._marques_en_attente = self._marques_en_attente, []
+            pilotes, self._pilote_en_attente = self._pilote_en_attente, []
+            eclairages, self._eclairage_en_attente = self._eclairage_en_attente, []
+        # Dépôt pour un navire qui a quitté le monde entre-temps (trafic retiré, fin de route) : ignoré, non journalisé.
+        liberations = [navire for navire in liberations if navire in self.modeles]
+        deplacements, feux, marques, pilotes = ([depot for depot in depots if depot[0] in self.modeles]
+                                                for depots in (deplacements, feux, marques, pilotes))
+        for decalage, transition in eclairages:      # la nuit des feux du trafic change au pas, comme tout réglage
+            self._decalage_nuit = decalage
+            self.journal_eclairage.append((self.numero_pas, decalage, transition))
         liberes: set[str] = set()
         for navire in liberations:
             self.journal_liberations.append((self.numero_pas, navire))
@@ -1062,16 +1078,9 @@ class Monde:
                                         "cause": etat.discrets["fige"].get("cause", "")})
                 if self.remise_a_zero_liberation:
                     self._appliquer(navire, ordres_a_zero(self.modeles[navire]))
-        with self._verrou_environnement:            # 0.15.2 : déplacements par l'instructeur
-            deplacements, self._deplacements_en_attente = self._deplacements_en_attente, []
-        for navire, n, e, cap_grille, vitesse in deplacements:
+        for navire, n, e, cap_grille, vitesse in deplacements:      # 0.15.2 : déplacements par l'instructeur
             self.etats[navire] = etat_deplace(self.etats[navire], n, e, cap_grille, vitesse)
             self.journal_deplacements.append((self.numero_pas, navire, n, e, cap_grille, vitesse))
-        with self._verrou_environnement:
-            feux, self._feux_en_attente = self._feux_en_attente, []
-            cabines, self._cabines_en_attente = self._cabines_en_attente, []
-            marques, self._marques_en_attente = self._marques_en_attente, []
-            pilotes, self._pilote_en_attente = self._pilote_en_attente, []
         for navire, ordre, noms in feux:              # J7 : feux de navigation, figé ou non
             etat = self.etats[navire]
             discrets = dict(etat.discrets)
@@ -1174,7 +1183,7 @@ class Monde:
                 ordres = developper({"barre": float(barre)}, familles_modele(self.modeles[navire]))
                 self.commandes[navire] = self.commandes[navire].avec(ordres)
 
-    # --- Sauvegarde et restauration (retour arrière, prédicteur) ------------------------------
+    # --- Sauvegarde et restauration (retour arrière) ------------------------------------------
     def instantane(self) -> dict:
         """Copie indépendante de tout ce qui évolue : suffit pour repartir au bit près."""
         with self._verrou_environnement:
@@ -1188,6 +1197,7 @@ class Monde:
             pilote_en_attente = copy.deepcopy(self._pilote_en_attente)
             routes_en_attente = copy.deepcopy(self._routes_en_attente)
             pnj_en_attente = list(self._pnj_en_attente)
+            eclairage_en_attente = list(self._eclairage_en_attente)
         return {
             # 0.18.0 : routes et PNJ en attente, navires présents (PNJ ajoutés ou retirés en direct) et leurs paramètres.
             "routes_en_attente": routes_en_attente,
@@ -1202,6 +1212,8 @@ class Monde:
             "geometries": None if self.contacts is None else dict(self.contacts.navires),
             "reglages_cabines": copy.deepcopy(self.reglages_cabines),         # 0.16.0
             "eclairage": dict(self.eclairage),
+            "decalage_nuit": self._decalage_nuit,
+            "eclairage_en_attente": eclairage_en_attente,
             "acquittements": copy.deepcopy(self.acquittements),
             "liberations_en_attente": liberations_en_attente,
             "deplacements_en_attente": deplacements_en_attente,
@@ -1259,6 +1271,7 @@ class Monde:
             self._pilote_en_attente = copy.deepcopy(list(instantane.get("pilote_en_attente", ())))
             self._routes_en_attente = copy.deepcopy(list(instantane.get("routes_en_attente", ())))
             self._pnj_en_attente = list(instantane.get("pnj_en_attente", ()))
+            self._eclairage_en_attente = list(instantane.get("eclairage_en_attente", ()))
         self.journal_routes = [entree for entree in self.journal_routes if entree[0] < self.numero_pas]
         self.journal_pnj = [entree for entree in self.journal_pnj if entree[0] < self.numero_pas]
         self.journal_feux = [entree for entree in self.journal_feux if entree[0] < self.numero_pas]
@@ -1268,6 +1281,7 @@ class Monde:
         self.journal_reglages = [entree for entree in self.journal_reglages if entree[0] < self.numero_pas]
         if "eclairage" in instantane:
             self.eclairage = dict(instantane["eclairage"])
+            self._decalage_nuit = float(instantane.get("decalage_nuit", self.eclairage["decalage"]))
         self.journal_eclairage = [entree for entree in self.journal_eclairage if entree[0] < self.numero_pas]
         self.journal_acquittements = [entree for entree in self.journal_acquittements if entree[0] < self.numero_pas]
         self.journal_pilote = [entree for entree in self.journal_pilote if entree[0] < self.numero_pas]

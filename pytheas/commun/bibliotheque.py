@@ -1,11 +1,12 @@
 # ETDEL © 2026 — bibliothèque : lecture et validation des fichiers navire.toml, zone.toml et scenario.toml
 """Lecture des fichiers de bibliothèque (TOML). Seul Python lit et écrit ces fichiers (§ 3).
 
-Les fichiers sont cherchés sous RACINE_BIBLIOTHEQUE (`pytheas.commun.chemins` : `bibliotheque/` du dépôt en
-développement, du dossier de l'exécutable une fois construit) ; chaque fonction de lecture accepte aussi le chemin
-d'un fichier .toml. Fichiers en UTF-8 (un BOM éventuel est ignoré). Un fichier absent, illisible, mal formé ou
-incomplet lève ErreurBibliotheque, dont le message cite le fichier et la clé fautive. Positions WGS84 en degrés
-décimaux ; angles en degrés (suffixe _deg) dans les fichiers.
+Zones dans `monde/<nom>/`, navires dans `navires/<nom>/` (`pytheas.commun.chemins` : à la racine du dépôt en
+développement, du dossier de l'exécutable une fois construit ; `bibliotheque/` lue en repli), scénarios parmi les
+enregistrements ; chaque fonction de lecture accepte aussi le chemin d'un fichier .toml. Fichiers en UTF-8 (un BOM
+éventuel est ignoré). Un fichier absent, illisible, mal formé ou incomplet lève ErreurBibliotheque, dont le message
+cite le fichier et la clé fautive. Positions WGS84 en degrés décimaux ; angles en degrés (suffixe _deg) dans les
+fichiers.
 
 Format `navire.toml` (version 1) — toutes les positions dans le repère O du navire (§ 4.7) :
 
@@ -71,7 +72,10 @@ Format `navire.toml` (version 1) — toutes les positions dans le repère O du n
                  propulseur_<nom>), x_prime (position longitudinale / Lpp, > 0 vers l'avant, dans [−1, 1]),
                  D_B (m, diamètre de la roue, > 0), poussee_max_N (N, > 0), temps_montee_s (s, de 0 à 100 % du
                  régime, > 0), Fn, f_X, f_Y, f_N : courbes de réduction des efforts avec le nombre de Froude, tableaux
-                 de nombres de même longueur (au moins deux points), Fn ≥ 0 strictement croissant.
+                 de nombres de même longueur (au moins deux points), Fn ≥ 0 strictement croissant ; facultatives,
+                 les quatre ou aucune (à défaut, celles du module : ferry de 155 m, § 5.6).
+    [compas]     facultative : deviation_A … deviation_E (degrés, absents : 0) ; une courbe que le compas ne peut pas
+                 résoudre (|B| + |C| + 2|D| + 2|E| > 0,5 rad, § 6.2) est refusée.
 
     [roulis]     facultative (J3, 0.9.0 ; vérifiée ici, lue par le module roulis) : ddl (entier 3 ou 4 : degrés de
                  liberté du navire joué ; 4 exige z_G et k_xx dans [masse]), GM (m, > 0), z_H_sur_d, z_R_sur_d,
@@ -107,7 +111,7 @@ y_G vaut 0 par défaut (symétrie) ; z_G, k_xx et k_yy ne sont exigés qu'avec l
 en dépendent (roulis, tangage, pilonnement). `noms_helices`, `noms_helices_pas_variable`, `noms_safrans` et
 `noms_propulseurs` rendent les noms d'un navire lu.
 
-Format `zone.toml` (version 1) — zone de navigation (§ 7), dans `zones/<nom>/zone.toml` :
+Format `zone.toml` (version 1) — zone de navigation (§ 7), dans `monde/<nom>/zone.toml` :
 
     [identite]     nom (titre lisible), format = 1, synthetique (booléen), description (facultative)
     [centre]       lat, lon : origine du plan de calcul de la zone (transverse de Mercator locale, § 4.7)
@@ -146,8 +150,8 @@ Format `zone.toml` (version 1) — zone de navigation (§ 7), dans `zones/<nom>/
                    points = [[lat, lon], ...] (ligne d'au moins 2 points : défense le long du quai, arête d'un quai)
     [[alignements]] nom, avant, arriere : noms de deux [[feux]] ; la direction (relèvement vrai de l'arrière depuis
                    l'avant, route d'approche dans l'alignement) est calculée au chargement de la zone
-    [attributions] liste = ["..."] : mentions de source à afficher (§ 9), vide pour une zone synthétique
-    J11 (0.19.0), zones réelles construites par l'atelier de zones (`pytheas.outils.construire_zone`, § 7.3) :
+    [attributions] liste = ["..."] : mentions de source à afficher (§ 3), vide pour une zone synthétique
+    Zones réelles, livrées avec leur paquet par le projet Monde (§ 7.16) :
     [eau]          profondeur = "grille" : cotes de la grille du paquet ([paquet] bathymetrie), au zéro hydrographique
     [paquet]       elements (chemin relatif au paquet de la zone, `paquet/` à côté de zone.toml : fichier JSON des
                    éléments tirés de l'extrait figé, mêmes tables que ci-dessus, en WGS84 : terres, balises, feux,
@@ -160,8 +164,8 @@ Format `zone.toml` (version 1) — zone de navigation (§ 7), dans `zones/<nom>/
                    ([environnement] maree_m)
                    J12 (0.22.0) : modele = "fixe" (défaut), "synthetique" (z0_m, amplitude_m, periode_h, phase_deg :
                    zone d'essai) ou "harmonique" ([[maree.ports]] nom, lat, lon, zh_ign69, role, source… et
-                   [[maree.atlas]] : constantes et atlas de courants construits dans le paquet par
-                   `construire_zone --parties maree`) ; [[eau.masses_volumiques]] lat, lon, masse_volumique (kg/m³) :
+                   [[maree.atlas]] : constantes et atlas de courants du paquet) ;
+                   [[eau.masses_volumiques]] lat, lon, masse_volumique (kg/m³) :
                    eau douce ou saumâtre (Seine), interpolée entre ces points
     [verticale]    facultative, documentaire : zh_ign69 (cote du ZH dans le système IGN69, m), niveaux de la marée
                    (PHMA, PMVE, PMME, NM, BMME, BMVE, PBMA, m au-dessus du ZH), source
@@ -180,7 +184,7 @@ scénarios enregistrés par l'instructeur, `<enregistrements>/scenarios/<nom>.to
                    acceleration (> 0, au plus ACCELERATION_MAX du serveur ; défaut 1.0), pause (défaut false),
                    debut (J12a, facultatif : date et heure du début de l'exercice, ISO 8601 avec fuseau, défaut
                    DEBUT_DEFAUT ; éclairage des vues : jour, crépuscule, nuit)
-    [environnement] facultative (défaut : calme) : vent et courant uniformes au départ de l'exercice (§ 11.1),
+    [environnement] facultative (défaut : calme) : vent et courant uniformes au départ de l'exercice (§ 10.2),
                    modifiables ensuite depuis les postes (message « environnement » du protocole) :
                    vent_noeuds (vent vrai moyen à 10 m, [0, VENT_MAX] du protocole, soit 97,19 nœuds au plus),
                    vent_direction_deg (direction vraie d'où il vient, [0, 360[),
@@ -250,14 +254,13 @@ NOEUD = 1852.0 / 3600.0      # m/s, exact (mille marin international : 1 852 m)
 PROFONDEUR_INFINIE = "infinie"
 PROFONDEUR_BATHYMETRIE = "bathymetrie"     # J5 : cotes de la section [bathymetrie]
 PROFONDEUR_GRILLE = "grille"               # J11 : grille de cotes du paquet de la zone ([paquet] bathymetrie)
-# J11 : tables du décor et de la physique qu'apporte le paquet d'une zone construite par l'atelier.
+# J11 : tables du décor et de la physique qu'apporte le paquet d'une zone réelle.
 FICHIER_OUVRAGES_SCENE = "decor3d/ouvrages_scene.json"
 SECTIONS_ELEMENTS = ("terres", "balises", "feux", "amers", "batiments", "ouvrages", "alignements")
 MAREE_MIN = -5.0             # m au-dessus du ZH (bornes larges : marée de vive-eau exceptionnelle comprise)
 MAREE_MAX = 20.0
 # J12 (0.22.0) : modèles de marée d'une zone ([maree] modele) : fixe (hauteur_m, comme avant), synthétique (zone
-# d'essai : z0_m + amplitude_m·cos(2π·t/periode_h − phase_deg)), harmonique (constantes des ports du paquet,
-# `pytheas.outils.maree_zone`).
+# d'essai : z0_m + amplitude_m·cos(2π·t/periode_h − phase_deg)), harmonique (constantes des ports du paquet).
 MAREE_FIXE = "fixe"
 MAREE_SYNTHETIQUE = "synthetique"
 MAREE_HARMONIQUE = "harmonique"
@@ -336,8 +339,10 @@ _CLES_REGIME_SCENARIO = ("regime", "regime_tr_min", "regimes_tr_min", "pas")    
 # commande du protocole (regime_<nom>, pas_<nom>, barre_<nom>, propulseur_<nom>…), d'où des lettres minuscules sans
 # accent, « _ » et (0.6.0 : etrave_1, etrave_2…) des chiffres, le premier caractère n'étant pas un chiffre.
 MOTIF_NOM_EQUIPEMENT = re.compile(r"[a-z_][a-z0-9_]*")
-_CLES_PROPULSEUR = ("nom", "x_prime", "D_B", "poussee_max_N", "temps_montee_s", "Fn", "f_X", "f_Y", "f_N")
-_COURBES_PROPULSEUR = ("Fn", "f_X", "f_Y", "f_N")
+_CLES_PROPULSEUR = ("nom", "x_prime", "D_B", "poussee_max_N", "temps_montee_s")
+_COURBES_PROPULSEUR = ("Fn", "f_X", "f_Y", "f_N")      # facultatives, les quatre ou aucune (§ 5.6 : courbes par défaut)
+# Sections de navire.toml d'un navire joué, avec [machine.dynamique] (§ 8.1).
+SECTIONS_NAVIRE_JOUE = ("transmetteur", "helices", "safrans", "postes_de_vue", "silhouette")
 
 # Types de machine ([machine] type) et d'hélice ([[helices]] type, 0.6.0).
 MACHINE_REGIME_CONSTANT = "regime_constant"
@@ -351,7 +356,7 @@ class ErreurBibliotheque(ValueError):
 
 
 # --- Chemins ----------------------------------------------------------------------------------------
-# 0.24.0 : point unique de résolution des zones et des navires. Un nom se cherche d'abord dans zones/ ou navires/ à côté
+# 0.24.0 : point unique de résolution des zones et des navires. Un nom se cherche d'abord dans monde/ ou navires/ à côté
 # du programme, puis dans l'ancienne disposition bibliotheque/ (lecture seule) ; le nom d'une zone ou d'un navire est
 # celui de son dossier. Lus à chaque appel : un dossier ajouté serveur ouvert est vu sans relancer.
 def dossiers_navires() -> list[Path]:
@@ -479,8 +484,8 @@ VARIABLE_SCENARIOS = "PYTHEAS_SCENARIOS"
 
 
 def dossiers_scenarios_livres() -> list[Path]:
-    """0.24.0 : bibliotheque/scenarios (ancienne disposition ; plus rien de livré) et les dossiers de la variable
-    d'environnement PYTHEAS_SCENARIOS, séparés par « ; » (scénarios des tests automatiques)."""
+    """Dossiers cherchés avant les scénarios enregistrés (§ 10.1) : bibliotheque/scenarios (vide : rien n'est livré)
+    et ceux de la variable d'environnement PYTHEAS_SCENARIOS, séparés par « ; »."""
     return [chemins.RACINE_BIBLIOTHEQUE / "scenarios",
             *(Path(d) for d in os.environ.get(VARIABLE_SCENARIOS, "").split(";") if d.strip())]
 
@@ -677,7 +682,31 @@ def lire_navire(nom_ou_chemin: str | Path) -> dict:
         _verifier_passerelle(v, donnees)
     if "sondeur" in donnees:
         _verifier_sondeur(v, donnees["sondeur"], float(donnees["dimensions"]["Lpp"]))
+    if "compas" in donnees:
+        _verifier_compas(v, donnees["compas"])
     return donnees
+
+
+def navire_joue(donnees: dict) -> bool:
+    """Vrai pour un navire joué (§ 8.1) : sections de `SECTIONS_NAVIRE_JOUE` et [machine.dynamique] présentes ; faux
+    pour une maquette du banc d'essais, sans cabine ni fiche de manœuvre."""
+    machine = donnees.get("machine")
+    return (all(section in donnees for section in SECTIONS_NAVIRE_JOUE)
+            and isinstance(machine, dict) and "dynamique" in machine)
+
+
+def _verifier_compas(v: _Verification, section: Any) -> None:
+    """[compas] (§ 6.2) : courbe de déviation refusée ici si le compas ne peut pas la résoudre, plutôt qu'à chaque
+    mesure pendant l'exercice."""
+    from pytheas.serveur.capteurs.compas import cap_compas, coefficients_deviation     # la règle est celle du capteur
+
+    try:
+        cap_compas(0.0, coefficients_deviation(v.table("[compas]", section)))
+    except (TypeError, ValueError) as panne:
+        if isinstance(panne, ErreurBibliotheque):
+            raise
+        raise v.erreur(f"[compas] : {panne} (deviation_A à deviation_E en degrés, "
+                       "|B| + |C| + 2|D| + 2|E| ≤ 0,5 rad)") from panne
 
 
 def _verifier_mode_requis(v: _Verification, machine: Any, propulseurs: bool) -> None:
@@ -947,6 +976,9 @@ def _verifier_propulseurs(v: _Verification, section: Any) -> None:
         v.nombre(f"{lieu} x_prime", propulseur["x_prime"], -1.0, 1.0)
         for cle in ("D_B", "poussee_max_N", "temps_montee_s"):
             v.nombre(f"{lieu} {cle}", propulseur[cle], 0.0, bas_exclu=True)
+        if not any(cle in propulseur for cle in _COURBES_PROPULSEUR):
+            continue
+        v.cles(lieu, propulseur, _COURBES_PROPULSEUR)
         courbes = {}
         for cle in _COURBES_PROPULSEUR:
             valeurs = propulseur[cle]
@@ -1056,7 +1088,8 @@ def cle_ouvrage(ouvrage: dict) -> str:
 
 def _sans_ouvrages_absents(chemin: Path, ouvrages: list, v) -> list:
     """0.25.0 : ouvrages de l'extrait OpenStreetMap que la scène assemblée d'un port dément (FICHIER_OUVRAGES_SCENE, écrit
-    par la partie décor de l'atelier) : rien ne les dresse dans la scène, ils ne sont donc ni obstacles ni sur les cartes."""
+    dans le paquet par le projet Monde) : rien ne les dresse dans la scène, ils ne sont donc ni obstacles ni sur les
+    cartes."""
     fichier = dossier_paquet(chemin) / FICHIER_OUVRAGES_SCENE
     if not fichier.is_file():
         return ouvrages
@@ -1068,7 +1101,7 @@ def _sans_ouvrages_absents(chemin: Path, ouvrages: list, v) -> list:
 
 
 def lire_zone(nom_ou_chemin: str | Path) -> dict:
-    """Données d'une zone, par son nom (dossier de `zones/`) ou par le chemin de son zone.toml.
+    """Données d'une zone, par son nom (dossier de `monde/`) ou par le chemin de son zone.toml.
 
     Rend les données complétées : [identite] description ("" par défaut), terres et balises (listes vides).
     """
@@ -1113,7 +1146,7 @@ def lire_zone(nom_ou_chemin: str | Path) -> dict:
     if not isinstance(liste, list) or not all(isinstance(mention, str) and mention.strip() for mention in liste):
         raise v.erreur("[attributions] liste doit être une liste de chaînes non vides")
 
-    # J11 : marée fixe, paquet construit par l'atelier (éléments et grille de cotes).
+    # J11 : marée fixe, paquet de la zone (éléments et grille de cotes).
     maree = v.table("[maree]", donnees.get("maree", {}))
     maree["hauteur_m"] = v.nombre("[maree] hauteur_m", maree.get("hauteur_m", 0.0), MAREE_MIN, MAREE_MAX)
     maree["reference"] = v.chaine("[maree] reference", maree.get("reference", "ZH"))
@@ -1380,7 +1413,7 @@ def _verifier_terre(v: _Verification, lieu: str, terre: dict) -> None:
     croisement = _premier_croisement(sommets)
     if croisement is not None:
         raise v.erreur(f"{lieu} : polygone non simple, les côtés {croisement[0]} et {croisement[1]} se coupent")
-    # J11 : bassins enclos (anneaux d'au moins 3 points, dans la terre ; contrôlés par l'atelier qui les produit).
+    # J11 : bassins enclos (anneaux d'au moins 3 points, dans la terre ; contrôlés par le projet Monde, qui les produit).
     trous = terre.get("trous", [])
     if not isinstance(trous, list):
         raise v.erreur(f"{lieu} trous : liste d'anneaux [[lat, lon], ...] attendue")
@@ -1484,6 +1517,7 @@ def lire_scenario(nom_ou_chemin: str | Path) -> dict:
     chemin = _resoudre(nom_ou_chemin, chemin_scenario)
     donnees = _lire_toml(chemin, "scénario")
     v = _Verification(chemin)
+    v.inconnues("racine", donnees, ("identite", "simulation", "environnement", "navires"))   # § 10.1 : aucune mission
     v.obligatoires(donnees, _OBLIGATOIRES_SCENARIO)
 
     identite = donnees["identite"]

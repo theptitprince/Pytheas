@@ -73,7 +73,8 @@ l'intégrateur (chez Yoshimura, les termes croisés de masse ajoutée sont dans 
     N_U = ½ρ·L²·d·N′_v·v_m·u + ½ρ·L³·d·N′_r·r·|u| − ½ρ·d·C_D·∫ |v_m + C_rN·r·x|·(v_m + C_rN·r·x)·x dx
 
 β = atan2(−v_m, u) sur 360° ; R′(U) = R′₀ effectif du navire, ou la courbe R′(U). Intégrales de −L/2 à +L/2, en forme
-fermée (DÉDUIT, voir integrales_flux_transversal) : aucune quadrature, aucune division par U. À u = v = 0 :
+fermée, par Gauss-Legendre à 2 points là où la différence des primitives s'annule mal (DÉDUIT, voir
+integrales_flux_transversal) : nombre de points fixe, aucune division par U. À u = v = 0 :
 X = Y = 0 et N = −½ρ·L⁴·d·C_D·C_rN²·r·|r|/32 (amortissement de lacet sur place).
 
 Raccord avec le MMG (ESTIME, méthode de la note de construction J4, § 3.3) : F = w·F_MMG + (1 − w)·F_U, w = w_β·w_r,
@@ -154,6 +155,11 @@ COEFFICIENTS_GITE = (
 )
 
 
+# Abscisse de la quadrature de Gauss-Legendre à 2 points sur [−1, 1] (poids 1 et 1), exacte jusqu'au degré 3
+# (Abramowitz & Stegun 1964, table 25.4).
+GAUSS_2 = 1.0 / math.sqrt(3.0)
+
+
 def lissage(x: float) -> float:
     """S(x) = 3x² − 2x³ (pas lissé), x supposé dans [0, 1] : S(0) = 0, S(1) = 1, pentes nulles aux deux bouts."""
     return x * x * (3.0 - 2.0 * x)
@@ -197,13 +203,16 @@ def parametres_raccord(donnees: dict) -> tuple[float, float, float, float] | Non
 
 
 def integrales_flux_transversal(v: float, b: float, L: float) -> tuple[float, float]:
-    """I0 = ∫ s·|s| dx et I1 = ∫ x·s·|s| dx, s = v + b·x, x de −L/2 à +L/2, en forme fermée (DÉDUIT).
+    """I0 = ∫ s·|s| dx et I1 = ∫ x·s·|s| dx, s = v + b·x, x de −L/2 à +L/2, exactes à l'arrondi près (DÉDUIT).
 
     - s de signe constant sur la longueur (|b|·L/2 ≤ |v|, b = 0 compris) : s·|s| = signe(v)·s², polynôme exact,
       I0 = signe(v)·(v²·L + b²·L³/12), I1 = signe(v)·v·b·L³/6 ; aucune soustraction de grands nombres voisins.
-    - s change de signe (|v| < |b|·L/2, donc |b| > 0 et borné loin de 0 devant v/L) : primitives
-      I0 = [s²·|s|/(3b)], I1 = [(s³·|s|/4 − v·s²·|s|/3)/b²] ; les deux bornes sont de signes opposés, les termes
-      dominants s'ajoutent au lieu de se compenser.
+    - s change de signe (|v| < |b|·L/2, donc b ≠ 0) : I1 par la primitive [(s³·|s|/4 − v·s²·|s|/3)/b²], dont les
+      termes dominants s'ajoutent (bornes de signes opposés). Pour I0, la primitive [s²·|s|/(3b)] retranche deux
+      nombres voisins quand |v| ≪ |b|·L/2 (erreur relative de 10⁻⁸ à |v| = 10⁻⁸·|b|·L/2, mesurée contre le calcul
+      exact en fractions) : s·|s| étant impair autour de sa racine, seul compte le bout de longueur 2|v|/|b| où s a le
+      signe de v, et s² y est intégré par Gauss-Legendre à 2 points : I0 = (v/|b|)·[(c + g)² + (c − g)²],
+      c = |b|·L/2, g = |v|/√3, somme de deux carrés.
     Les deux branches sont la même fonction exacte : continuité à la frontière à l'arrondi près.
     """
     demi = 0.5 * L
@@ -213,7 +222,8 @@ def integrales_flux_transversal(v: float, b: float, L: float) -> tuple[float, fl
         return signe * (v * v * L + b * b * L3 / 12.0), signe * v * b * L3 / 6.0
     s_p, s_m = v + b * demi, v - b * demi
     a_p, a_m = s_p * s_p * abs(s_p), s_m * s_m * abs(s_m)            # s²·|s| aux deux bornes
-    I0 = (a_p - a_m) / (3.0 * b)
+    c, g = abs(b) * demi, abs(v) * GAUSS_2
+    I0 = v / abs(b) * ((c + g) * (c + g) + (c - g) * (c - g))
     I1 = ((s_p * a_p - s_m * a_m) / 4.0 - v * (a_p - a_m) / 3.0) / (b * b)
     return I0, I1
 

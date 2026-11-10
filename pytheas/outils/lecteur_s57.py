@@ -1,7 +1,7 @@
 # ETDEL © 2026 — lecteur de cellules ENC S-57 (.000) : objets, attributs et géométrie en latitude et longitude
 """Lecture d'une cellule ENC au format OHI S-57 éd. 3.1 (partie 3 : structure de données ; encapsulation ISO/IEC 8211,
-annexe A), la nôtre (`pytheas.outils.carte_s57`) ou toute ENC ouverte posée dans un dossier de cartes. Bibliothèque
-standard seulement ; les définitions de champs viennent du DDR de chaque fichier (`pytheas.outils.iso8211`).
+annexe A), celle d'une zone (livrée par le projet Monde) ou toute ENC ouverte posée dans un dossier de cartes.
+Bibliothèque standard seulement ; les définitions de champs viennent du DDR de chaque fichier (`pytheas.outils.iso8211`).
 
 Ce qui est lu :
 - DSID (nom, édition, mise à jour, date, usage, commentaire), DSSI (structure), DSPM (COMF, SOMF, échelle de

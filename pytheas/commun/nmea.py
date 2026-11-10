@@ -5,7 +5,7 @@
 (unités marines : nœuds, degrés, mètres) → datagrammes UDP IEC 61162-450 (en-tête « UdPbC\\0 », bloc d'étiquette
 `\\s:<source>,n:<ligne>*hh\\`) ou forme 0183 brute (phrases seules, CR LF).
 Lecture : datagramme (450 ou brut) → phrases dont les sommes de contrôle sont justes → dictionnaire des mesures (SI,
-None : sans objet), cibles AIS. Le lecteur du poste (phileas/reseau/nmea.gd) lit de la même façon ; les trames
+None : sans objet), cibles AIS. Le lecteur du poste (Phileas/reseau/nmea.gd) lit de la même façon ; les trames
 d'exemple communes sont dans pytheas/commun/exemples_nmea/.
 
 Phrases, émetteurs (talker) et sources du bloc d'étiquette :
@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+import unicodedata
 from calendar import timegm
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import datetime, timedelta, timezone
@@ -362,17 +363,19 @@ def pas_par_periode(periode: float, dt: float) -> int:
     return max(1, round(periode / dt))
 
 
-def phrases_a_emettre(mesures: Mapping[str, Mapping[str, Any]], pas: int, dt: float,
+def phrases_a_emettre(mesures: Mapping[str, Mapping[str, Any]], debut: int, fin: int, dt: float,
                       cotes_safrans: Sequence[str] | None = None,
                       periodes: Mapping[str, float] = PERIODES) -> list[tuple[str, str]]:
-    """Phrases (source, phrase) dues au pas `pas` (pas de durée `dt`) : un type de phrase de période P part aux pas
-    multiples de round(P / dt) (pas 0 compris : toutes les phrases partent au premier pas)."""
+    """Phrases (source, phrase) dues entre les pas `debut` exclu et `fin` inclus (pas de durée `dt`) : un type de
+    phrase de période P est dû si un multiple de round(P / dt) tombe dans l'intervalle (debut = −1 : toutes les
+    phrases) ; il part une fois, avec la mesure du pas `fin`."""
     resultat: list[tuple[str, str]] = []
     for instrument, types in PHRASES_INSTRUMENT.items():
         if instrument not in mesures:
             continue
         for type_phrase in types:
-            if pas % pas_par_periode(periodes[type_phrase], dt) == 0:
+            k = pas_par_periode(periodes[type_phrase], dt)
+            if fin // k > debut // k:
                 resultat += phrases_instrument(instrument, mesures[instrument], type_phrase, cotes_safrans)
     return resultat
 
@@ -493,10 +496,15 @@ def _bits(valeur: int, nombre: int) -> str:
     return format(valeur & ((1 << nombre) - 1), f"0{nombre}b")
 
 
+def sans_accents(texte: str) -> str:
+    """Lettres sans leurs accents (« É » → « E ») : la table AIS à 6 bits n'en a pas."""
+    return "".join(c for c in unicodedata.normalize("NFD", texte) if not unicodedata.combining(c))
+
+
 def _texte_6bits(texte: str, longueur: int) -> str:
-    """Texte en caractères AIS 6 bits (majuscules ; caractère hors table : espace), complété par « @ »."""
+    """Texte en caractères AIS 6 bits (majuscules sans accent ; caractère hors table : espace), complété par « @ »."""
     bits = []
-    for caractere in texte.upper()[:longueur].ljust(longueur, "@"):
+    for caractere in sans_accents(texte).upper()[:longueur].ljust(longueur, "@"):
         indice = _TABLE_6BITS.find(caractere)
         bits.append(_bits(indice if indice >= 0 else 32, 6))
     return "".join(bits)

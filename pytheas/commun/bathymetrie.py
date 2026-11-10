@@ -225,11 +225,10 @@ class Bathymetrie:
 
 @dataclass(frozen=True, eq=False)
 class BathymetrieGrille:
-    """J11 (0.19.0) : bathymétrie d'une zone réelle, grille régulière de cotes dans le plan de calcul, produite une
-    fois par l'atelier de zones (`pytheas.outils.construire_zone`, partie physique du paquet) depuis un MNT
-    (SHOM TANDEM pour Calais) : cotes au zéro hydrographique, m, positives vers le bas, négatives au-dessus du ZH
-    (estran, terre). Même interface que `Bathymetrie` (cotes, cote, message, chenaux, isobathes, fond) : la physique,
-    la carte S-57 et la carte des postes s'en servent sans savoir d'où vient le fond.
+    """J11 (0.19.0) : bathymétrie d'une zone réelle, grille régulière de cotes dans le plan de calcul, livrée dans le
+    paquet de la zone par le projet Monde (§ 7.16) : cotes au zéro hydrographique, m, positives vers le bas, négatives
+    au-dessus du ZH (estran, terre). Même interface que `Bathymetrie` (cotes, cote, message, chenaux, isobathes, fond) :
+    la physique, la carte S-57 et la carte des postes s'en servent sans savoir d'où vient le fond.
 
     Évaluation : interpolation bilinéaire sur la grille (n_0 + i·pas, e_0 + j·pas), tenue à sa valeur de bord hors de
     la grille ; les chenaux dragués éventuels approfondissent seulement, comme pour `Bathymetrie`.

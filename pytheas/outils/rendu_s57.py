@@ -1,11 +1,11 @@
 # ETDEL © 2026 — cellule S-57 → données de rendu de la carte marine du poste instructeur (JSON, plan de la zone)
 """Conversion d'une cellule ENC S-57 lue par `pytheas.outils.lecteur_s57` en données de rendu pour Godot : Python
 calcule (projection dans le plan de calcul de la zone, triangulation des aplats, classement des objets, textes des
-feux et des sondes), Godot affiche (`phileas/instructeur/carte_marine/carte_marine.gd` : couleurs jour, crépuscule et
+feux et des sondes), Godot affiche (`Phileas/instructeur/carte_marine/carte_marine.gd` : couleurs jour, crépuscule et
 nuit dans l'esprit S-52, traits fins, symboles à taille constante).
 
-Choix du lecteur en Python plutôt qu'en GDScript (J11) : l'encodage ISO 8211 et la structure S-57 sont déjà écrits et
-testés en Python (`iso8211`, `carte_s57`), la cellule est lue une fois et convertie (cache par empreinte), la
+Choix du lecteur en Python plutôt qu'en GDScript (J11) : l'encodage ISO 8211 et la structure S-57 sont déjà écrits
+en Python (`iso8211`, `lecteur_s57`), la cellule est lue une fois et convertie (cache par empreinte), la
 triangulation des surfaces à trous (`pytheas.outils.triangulation`) et la topologie chaîne-nœud restent du calcul ; le
 poste reçoit des sommets et des triangles prêts à dessiner, par le paquet de la zone ou par le réseau.
 

@@ -3,10 +3,10 @@ rem ETDEL (c) 2026 - installation des dependances de Pytheas : environnement Pyt
 rem
 rem Usage : installation\installer_dependances.bat [modeles] [sans_pause] [a_blanc]
 rem   sans argument  cree .venv a la racine du depot s'il manque, installe le paquet pytheas en mode
-rem                  editable avec les extras serveur, banc et construction, puis Godot
+rem                  editable avec les extras serveur, outils, banc, dev et construction, puis Godot
 rem                  (installer_godot.ps1 : editeur, commande godot, variable GODOT_PYTHEAS)
 rem   modeles        installe aussi les modeles d'export de Godot, environ 1 Go : necessaires pour
-rem                  construire Phileas.exe avec installation\construire.bat
+rem                  construire Phileas-Vue.exe et Phileas-Instruments.exe avec installation\construire.bat
 rem   sans_pause     n'attend pas une touche a la fin : appel depuis un autre script
 rem   a_blanc        affiche ce qui serait fait, sans rien creer ni installer
 rem Les arguments se combinent, dans n'importe quel ordre. Relancable sans risque : ce qui est deja
@@ -53,7 +53,7 @@ set "CODE=2"
 goto fin
 :arguments_valides
 
-set "EXTRAS=serveur,banc,construction"
+set "EXTRAS=serveur,outils,banc,dev,construction"
 rem A blanc, chaque commande qui cree ou installe quelque chose est affichee au lieu d'etre executee.
 if defined A_BLANC set "FAIRE=call :afficher_a_blanc"
 

@@ -73,7 +73,7 @@ Feux de pêche (règle 26, `genre_peche` : [identite] peche = "chalut" ou "filet
 autre navire de pêche, fileyeur (26 c i), 2 milles (règle 22 c) ; sur le mât, blanc à sommet + 1,5 m, vert (rouge) à
 sommet + 2,5 m : écart de 1 m (2 i ii), le plus bas à au moins 2 fois cet écart au-dessus des feux de côté (2 j : 2,1 m),
 sous le feu de mât. Le feu de mât « en arrière du feu vert et plus haut que lui » (26 b ii) n'est pas exigé sous 50 m :
-le feu de mât unique, au sommet du même mât, sert en route ; en pêche, il est éteint (choix pour les PNJ : feux_pnj).
+le feu de mât unique, au sommet du même mât, sert en route et, chalutier en pêche, de feu de mât (PNJ : feux_pnj).
 
 Sifflet (`sifflet_navire`)
 --------------------------
@@ -329,11 +329,12 @@ FEUX_SITUATION = {
 }
 MARQUES_SITUATION = {SITUATION_ROUTE: "", SITUATION_ECHOUE: "BBB", SITUATION_NON_MAITRE: "BB"}
 # 0.18.0 : PNJ de pêche (navire dont les feux comprennent des feux de pêche, FEUX_PECHE) en route : en pêche, faisant
-# route (règle 26 b et c) : feux de pêche, feux de côté et de poupe ; feu de mât éteint (choix : feu de mât facultatif
-# sous 50 m, règle 26 b ii, et le feu de mât unique d'un petit navire de pêche est sur l'avant de ses feux de pêche) ;
+# route (règle 26 b et c) : feux de pêche, feux de côté et de poupe ; chalutier : feu de mât avant allumé (§ 9.3 ; règle
+# 26 b ii, facultatif sous 50 m), éteint pour un autre navire de pêche (règle 26 c ne le prévoit pas) ;
 # de jour, deux cônes réunis par la pointe, de haut en bas « VH » (règle 26 b i et c i ; un panier serait admis sous
 # 20 m, non représenté). Échoué ou non maître de sa manœuvre : comme les autres navires (feux de pêche éteints).
 FEUX_PECHE_ROUTE = ("cote_babord", "cote_tribord", "poupe") + NOMS_FEUX_PECHE
+FEUX_CHALUT_ROUTE = ("mat_avant",) + FEUX_PECHE_ROUTE
 MARQUES_PECHE = "VH"
 
 
@@ -352,12 +353,12 @@ def situation_pnj(fige: Mapping[str, Any] | None) -> str:
 def feux_pnj(noms: tuple[str, ...], situation: str, nuit: bool, visibilite: float) -> int:
     """État des feux (entier, bit i : feu noms[i]) d'un PNJ dans sa situation, de nuit ou par visibilité réduite ;
     0 de jour par bonne visibilité. Un feu que le navire n'a pas est ignoré. 0.18.0 : un PNJ de pêche en route est en
-    pêche (FEUX_PECHE_ROUTE)."""
+    pêche (FEUX_CHALUT_ROUTE ou FEUX_PECHE_ROUTE)."""
     if not (nuit or visibilite < VISIBILITE_REDUITE):
         return 0
     allumes = FEUX_SITUATION.get(situation, ())
     if situation == SITUATION_ROUTE and est_de_peche(noms):
-        allumes = FEUX_PECHE_ROUTE
+        allumes = FEUX_CHALUT_ROUTE if "peche_vert" in noms else FEUX_PECHE_ROUTE
     masque = 0
     for nom in allumes:
         if nom in noms:

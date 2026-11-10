@@ -56,7 +56,7 @@ X_P, beta_P, hors_domaine. Lorsque n_P⁺ = 0, J_P et K_T n'ont pas de valeur fi
 limite (signe de k_2 × ∞) si u_P⁺ > 0, sinon J_P = 0 et K_T = k_0. Le safran ne s'en sert donc pas
 directement : il utilise T, identiquement égal à ρ·n_P²·D_P⁴·K_T.
 
-Hélices à pas variable (`type = "CPP"`, 0.6.0, contrat de l'étape « ferry E-Flexer » § 2.1) — classe HelicesCPP ;
+Hélices à pas variable (`type = "CPP"`, § 5.4) — classe HelicesCPP ;
 toutes les hélices d'un navire sont du même type. La ligne d'arbres tourne à régime constant (module machine,
 `regime_constant_pas_variable`) et le pas est commandé. Clés propres : D_P, Z, AE_A0 (A_E/A_0), P_D_max (pas maximal
 en avant, rapport pas/diamètre), regime_tr_min (régime constant de la ligne embrayée), vitesse_pas_P_D_s (vitesse de
@@ -83,7 +83,7 @@ K_T et K_Q (CourbesCPP) :
   value at about P/D = 1.2 »). En route (J > 0), la courbe à pas nul garde la pente en J de la série à P/D = 0,6 :
   la pale à incidence négative freine (K_T < 0) et l'eau entraîne l'hélice (K_Q diminue, jusqu'à devenir négatif),
   comme une hélice réglée au pas nul en route. K_T et K_Q croissent avec le pas à J fixé et sont continus en
-  P/D = 0,6. Écart au contrat : une courbe à pas nul « traînée seulement » à J > 0 (sans la portance négative)
+  P/D = 0,6. Une courbe à pas nul « traînée seulement » à J > 0 (sans la portance négative)
   donnerait une poussée qui DIMINUE quand le pas augmente de 0 à 0,6 en route (la série B est déjà en poussée
   négative à P/D = 0,6 au-delà de J = 0,66) : rejetée.
 - J : premier quadrant ; J borné à J_MAX_SERIE (1,00 : K_T et K_Q de la série croissent avec le pas jusqu'à
@@ -91,7 +91,8 @@ K_T et K_Q (CourbesCPP) :
   pour cette hélice à son régime constant) ; u_P < 0 (navire culant) : u_P⁺ = 0, drapeau hors_domaine. Pas inversé,
   quatre quadrants : J4.
 - Hélice en drapeau (ligne débrayée) : K_T = K_Q = 0, n = 0, traînée négligée (fiche § 4.2, ESTIME : cela
-  avantage un peu la vitesse sur une seule ligne).
+  avantage un peu la vitesse sur une seule ligne). De même quand n³ ne dépasse pas 0 : le régime d'un arbre débrayé
+  (machine dynamique, ṅ = −n/τ) décroît sans jamais s'annuler, et le limiteur de charge divise par n³.
 
 Limiteur de charge (`machine.pas_limite_charge`, ESTIME, méthode) : le pas effectif est réduit pour que la
 puissance absorbée 2π·n·Q ne dépasse pas la puissance maximale de la ligne (ctx["puissance_max"], [machine]
@@ -204,7 +205,7 @@ CLES_SILLAGE = {
     SILLAGE_GAUSSIEN: ("w_P_max", "beta_P_max", "C_0"),
 }
 # Nom d'une ligne d'arbres (ou d'un safran) : il entre dans le nom des ordres regime_<nom>, pas_<nom>, barre_<nom>…
-# (contrat 0.5.0, § 2.1 ; chiffres admis hors de la tête en 0.6.0, comme pytheas.commun.bibliotheque).
+# (chiffres admis hors de la tête, comme pytheas.commun.bibliotheque).
 MOTIF_NOM = re.compile(r"[a-z_][a-z0-9_]*")
 
 # --- Quatre quadrants (J4) ---------------------------------------------------------------------------------------
@@ -845,7 +846,8 @@ class HelicesCPP(ModuleBase):
                                                                    ctx["drapeaux"], ctx["puissance_max"])):
             w_P, beta_P, u_P = vitesse_axiale_helice(p, u, beta, U, r, self.Lpp, f_w)
             ordre = consignes[i] if consignes is not None else ordre_pas(cmd, p.nom)
-            if p.pas_arriere < 0.0 and not drapeau and n_P > 0.0 and (pas_reel < 0.0 or ordre < 0.0 or u_P < 0.0):
+            n3 = n_P**3      # diviseur de K_Q,max : la ligne tourne si n³ > 0, pas si n_P > 0 (voir l'en-tête, drapeau)
+            if p.pas_arriere < 0.0 and not drapeau and n3 > 0.0 and (pas_reel < 0.0 or ordre < 0.0 or u_P < 0.0):
                 entree = self._quatre_quadrants(p, rho, n_P, pas_reel, ordre, P_max, u, r, w_P, beta_P, c_t)
                 X += entree["X_P"]
                 Y += entree["Y_P"]
@@ -853,7 +855,7 @@ class HelicesCPP(ModuleBase):
                 publication.append(entree)
                 continue
             pas_reel = min(max(pas_reel, 0.0), 1.0)
-            if drapeau or n_P <= 0.0:
+            if drapeau or n3 <= 0.0:
                 # Ligne débrayée, hélice en drapeau : ni poussée ni couple (ESTIME, voir l'en-tête).
                 J_P, K_T, K_Q, T, Q, pas, pas_limite, limite = 0.0, 0.0, 0.0, 0.0, 0.0, pas_reel, 1.0, False
                 hors_domaine = (not drapeau) or u_P < 0.0

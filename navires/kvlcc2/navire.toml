@@ -2,7 +2,7 @@
 # Format : pytheas/commun/bibliotheque.py. Positions dans le repère O du navire (milieu de Lpp, plan diamétral,
 # flottaison au repos ; x avant, y tribord, z bas). Angles en degrés dans ce fichier (suffixe _deg).
 # Source de toutes les valeurs sans autre mention : Yasukawa & Yoshimura (2015), relu contre le PDF le 16/10/2026
-# (annexe A du cahier des charges). Coefficients sans dimension (′) au sens du MMG : efforts / (½ρ·Lpp·d·U²),
+# (annexe A de docs/10_physique.md). Coefficients sans dimension (′) au sens du MMG : efforts / (½ρ·Lpp·d·U²),
 # moments / (½ρ·Lpp²·d·U²), masses / (½ρ·Lpp²·d), inertie / (½ρ·Lpp⁴·d).
 
 [identite]
@@ -157,15 +157,14 @@ limiteur_couple = [0.4, 0.6]
 # file alors 11 nœuds, l'eau entraîne l'hélice bloquée vers l'avant avec environ 0,1 Q_MCR), lancement en arrière
 # réussi au premier essai en 18 s. La note proposait 0,2 × Q_MCR (lancement de l'arrêt en 5 s avec un frottement
 # de 8 %) : le lancement en arrière y échoue trois fois et le navire ne s'arrête pas. Lancement de l'arrêt à 30 bar :
-# 3,3 s (palier de 5 s du diagramme MAN : durée d'admission de l'air, borne haute). Essai :
-# tests/propulsion/test_propulsion_machine.py.
+# 3,3 s (palier de 5 s du diagramme MAN : durée d'admission de l'air, borne haute).
 # Frottement ([machine.dynamique] frottement_fraction_MCR), ESTIME : 3 % du couple MCR, gardé faible pour que l'hélice en
 # moulinet tourne vers 37 tr/min à 15,5 nœuds (K_Q = 0 vers J = 0,85, note § 1.2, DÉDUIT sans frottement ; E4-8) ; la
 # note proposait 8 % (valeur d'un propulseur chez Smogeli 2006).
 # Consommation, ESTIME, CALÉE sur la règle (UR M61.1.5, LU) : débit proportionnel à la pression, vanne ouverte
 # (dp/dt = −k·p) ; 12 lancements consécutifs alternés avant et arrière depuis 30 bar, compresseurs arrêtés, le 13e
-# refusé (pression sous pression_min_bar ; une tentative entreprise va à son terme) : k = 0,0165 par seconde (1,6 bar
-# pour le premier lancement, 2,3 bar vers 11 bar).
+# refusé (pression sous pression_min_bar ; une tentative entreprise va à son terme) : k = 0,016 par seconde, le plus
+# grand au demi-millième qui tient la règle (1,5 bar pour le premier lancement, 2,4 bar pour le 12e, parti de 10,7 bar).
 # La valeur de la note (0,01146 : 1,67 bar pour 5 s à 30 bar) suppose des lancements de 5 s à toute pression.
 [machine.dynamique.air_lancement]
 pression_max_bar = 30.0
@@ -175,7 +174,7 @@ marche_compresseurs_bar = 25.0
 arret_compresseurs_bar = 30.0
 recharge_bar_min_par_compresseur = 0.25
 compresseurs_en_service = 2
-consommation_par_s = 0.0165
+consommation_par_s = 0.016
 couple_air_fraction_MCR = 0.3
 # ESTIME : échec d'un lancement qui n'atteint pas le niveau combustible en 30 s (le lancement en arrière à 11 nœuds
 # en demande 18 à 30 bar) ; relance après 3 s ; refus après
@@ -326,7 +325,6 @@ alpha_decrochage_deg = 35.0
 # - Contrôle : les rapports sans dimension de la méthode tombent dans l'étendue des 15 navires de la catégorie « Tan »
 #   (pont dégagé, passerelle seule : grands pétroliers, vraquiers) du tableau 2 de l'article, sauf A_F/A_L = 0,378
 #   (étendue 0,211 à 0,337 : un VLCC chargé, long et à faible franc-bord, a peu de surface latérale pour sa façade).
-#   Essai : tests/environnement/test_vent.py.
 # Ces valeurs sont à remplacer par celles d'un navire réel (plan d'ensemble, carnet de stabilité) quand ETDEL en
 # fournira.
 methode = "fujiwara_2005"
@@ -445,10 +443,10 @@ chateau_avant = -87.5          # m
 chateau_hauteur = 19.6         # m au-dessus du pont (7 niveaux de 2,8 m)
 
 [apparence]
-# Livrée du modèle 3D (phileas/navires3d, docs/recherches/j8_navires_3d.md § 4), sans effet sur la physique. Couleurs :
+# Livrée du modèle 3D (Phileas/navires3d, docs/recherches/j8_navires_3d.md § 4), sans effet sur la physique. Couleurs :
 # choix de livrée (coque noire, carène rouge, pont vert, château blanc : livrée la plus courante des VLCC), cheminée
 # d'une compagnie INVENTÉE (règle 10 du cahier) ; 0.15.1 : aucun nom ni logo. Couleurs en « #rrggbb » ; hauteurs en m
-# au-dessus de la flottaison. Clés : phileas/navires3d/livree.gd.
+# au-dessus de la flottaison. Clés : Phileas/navires3d/livree.gd.
 gabarit = "petrolier_vlcc"
 couleur_coque = "#1c1e21"
 couleur_carene = "#8a2a22"
@@ -464,7 +462,7 @@ salissure = 0.0                # 0.26.0 (ETDEL, 102) : aucune salissure peinte
 # Livrées nommées (0.18.0, « feuilles de style ») : navires non joués du même modèle habillés autrement (choix de
 # l'instructeur ou tirage du serveur). Chaque table ne porte que les clés qui diffèrent de [apparence] ; toutes sont
 # INVENTÉES, à l'inspiration générale des armements pétroliers, sans copier la livrée ni la marque d'une compagnie
-# réelle (aucun nom, aucun logo). Clés : phileas/navires3d/livree.gd.
+# réelle (aucun nom, aucun logo). Clés : Phileas/navires3d/livree.gd.
 
 [apparence.livrees.bleu_nuit]
 # Coque bleu nuit, pont et toits rouge oxyde, cheminée bleu nuit à bande rouge et haut noir (rappel général des

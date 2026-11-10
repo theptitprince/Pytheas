@@ -88,8 +88,8 @@ l'ordre « barre_<nom> », à défaut « barre » ; sans nom, l'ordre « barre �
 safrans du modèle MMG par safran (classe Safrans, clé `nom` facultative pour un safran, exigée par la bibliothèque sur
 tous dès qu'il y en a plusieurs) : le serveur développe « barre » en « barre_<nom> » dès la réception.
 
-Safrans séparés (0.6.0, clé `modele = "separes"` dans CHAQUE [[safrans]], sans section [safran_equivalent] ; contrat
-de l'étape « ferry E-Flexer » § 2.1, fiche de construction § 4.3 b et c) — classe SafransSepares, navire à deux
+Safrans séparés (0.6.0, clé `modele = "separes"` dans CHAQUE [[safrans]], sans section [safran_equivalent] ; § 5.5,
+fiche de construction § 4.3 b et c) — classe SafransSepares, navire à deux
 lignes d'arbres et deux safrans dont les moyeux d'hélice sont dans le bulbe du safran (safran i dans l'axe de son
 hélice : y_R = y_P). ESTIME (méthode de la fiche) : les coefficients d'interaction identifiés sur le modèle à safran
 unique équivalent (Okuda et al. 2021 ci-dessus : t_R, a_H, x′_H et leurs variations en |β|, γ_R, ℓ′_R, ε, κ, f_α, η)
@@ -104,9 +104,9 @@ Le dernier terme est le moment de X_Ri appliqué hors de l'axe (N = x·Y − y·
 égaux. v_R = U·γ_R·β_R (un seul γ_R) est commun aux deux safrans. Avec deux hélices identiques dans le même état et
 deux barres égales, la somme redonne exactement l'ESR (aux arrondis près) : c'est le cas du navire en route droite ;
 en giration ou en dérive, les deux hélices ne voient plus le même sillage (éq. 14 et 15 de 2021) et le modèle séparé
-s'écarte de l'ESR (la moyenne de l'éq. 20 n'est pas la moyenne des u_Ri) : écart mesuré dans
-tests/propulsion/test_propulsion_safrans_separes.py. Les coefficients de l'ESR ont été identifiés à barres et régimes
-égaux : leur emploi pour des barres ou des pas différents est une extrapolation (fiche § 6, limite 3).
+s'écarte de l'ESR (la moyenne de l'éq. 20 n'est pas la moyenne des u_Ri). Les coefficients de l'ESR ont été identifiés
+à barres et régimes égaux : leur emploi pour des barres ou des pas différents est une extrapolation (fiche § 6,
+limite 3).
 
 Volet (facultatif, fiche § 4.3 c, ESTIME : aucune formule publiée vérifiée de la force normale d'un safran à volet) :
 la déflexion du volet, k_F·δ par rapport au safran, ajoute à l'incidence l'angle τ_eff·k_F·δ (théorie de la plaque

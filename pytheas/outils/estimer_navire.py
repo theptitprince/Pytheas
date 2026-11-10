@@ -19,8 +19,9 @@ Familles ([estimation] famille) : « mono » (une hélice à pas fixe, deux-temp
 pas variable, deux safrans, référence ferry d'Okuda et al. 2021 par la fiche de l'E-Flexer), « peche » (une hélice à pas fixe, inverseur-
 réducteur, référence chalutier de Kim & Lee 2021 et fiche `peche_chalutier`), « copie » (physique d'un navire de la base, reprise telle quelle).
 
-Le fichier garde à la main [identite], [estimation], [dimensions], [ais], [postes_de_vue], [silhouette], [apparence], [modele_3d] ; tout le reste
-est réécrit. Outil hors exécution : il ne tourne jamais dans le serveur. Le résultat ne dépend que des entrées.
+Seules les sections de la physique, des capteurs et [sources] sont réécrites ; toute autre section ([identite], [estimation], [dimensions], [ais],
+[postes_de_vue], [silhouette], [fiche], [apparence], [modele_3d]…) et les commentaires d'en-tête écrits à la main sont gardés.
+Outil hors exécution : il ne tourne jamais dans le serveur. Le résultat ne dépend que des entrées.
 
 Références : voir la section [sources] des fiches écrites, et Yasukawa & Yoshimura (2015), Okuda et al. (2021), Kim & Lee (2021), Taimuri et al. (2020).
 """
@@ -33,6 +34,7 @@ import json
 import math
 import re
 import sys
+import tempfile
 import tomllib
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -48,10 +50,10 @@ from pytheas.serveur.physique.wageningen_b import AE_A0_MAX, AE_A0_MIN, K_Q, K_T
 
 NOEUD = 1852.0 / 3600.0
 RHO = 1025.0
-# Sections écrites à la main dans la fiche, gardées telles quelles (sous-tables comprises).
-SECTIONS_GARDEES = ("identite", "estimation", "dimensions", "ais", "postes_de_vue", "silhouette", "apparence", "modele_3d")
-ORDRE_DEBUT = ("identite", "estimation")
-ORDRE_FIN = ("ais", "postes_de_vue", "silhouette", "apparence", "modele_3d")
+# Sections réécrites par l'outil ; toute autre section de la fiche est gardée telle quelle (sous-tables comprises).
+SECTIONS_ECRITES = ("sources", "masse", "coque", "machine", "transmetteur", "helices", "safrans", "safran_equivalent", "propulseurs", "vent", "roulis", "essais",
+                    "sondeur", "loch", "compas")
+ORDRE_FIN = ("ais", "postes_de_vue", "silhouette", "fiche", "apparence", "modele_3d")
 # Réglages du navire de référence bi-hélice : rapports publié / formule sur le ferry d'Okuda et al. 2021 (fiche de l'E-Flexer, § 3.3 et 3.4).
 RAPPORTS_OKUDA = {"m_x": 0.007 / 0.0152, "m_y": 0.134 / 0.177, "J_z": 0.008 / 0.0089,
                   "Y_v": 1.417, "Y_r": 0.995, "N_v": 1.320, "N_r": 1.538}
@@ -159,7 +161,7 @@ def quatre_quadrants_estimes(P_D: float, poly: dict) -> dict[str, Any]:
     r = poly["K_Q"][0] / serie.K_Q(0.0)
     return {"serie_P_D": serie_P_D, "J_lim": poly["J_lim"], "ancres_beta_deg": [-180.0, -90.0, 90.0, 180.0],
             "ancres_s_T": [s180, s90, s90, s180], "K_Q": poly["K_Q"], "ancres_s_Q": [r, r, r, r], "succion": "takashina", "P_D": P_D,
-            "main": "droite", "Y_etoile_arriere": -0.032, "N_etoile_arriere": 0.019}
+            "main": "droite", "Y_etoile_arriere": -0.048, "N_etoile_arriere": 0.0166}     # moyennes de Kitagawa 2024 (§ 5.4)
 
 
 # --- Carène -------------------------------------------------------------------------------------------------------
@@ -421,7 +423,11 @@ def famille_mono(n: Navire) -> list[tuple[str, Any, list[str]]]:
     bv, tbv = coque_basse_vitesse(n, coque["N_rrr_prime"], cr["basse_vitesse"], cr["N_rrr_prime"], 1.316 if n.Cb >= 0.75 else 1.09)
     KM, z_G = stabilite(n, c)
     dyn = copy.deepcopy(ref["machine"]["dynamique"])
-    dyn.update({"puissance_MCR_kW": MCR / 1e3, "regime_MCR_tr_min": N_MCR, "regime_nominal_tr_min": round(N_MCR * 78.0 / 76.3, 2),
+    # Limiteur de couple min(1 ; a + (1 − a)·n/n_MCR) : forme du KVLCC2, a relevé au vingtième s'il le faut pour garder 1,1 fois le couple
+    # de l'hélice au point fixe de 10 à 60 % du régime MCR (contrôle du § 5.4).
+    q0 = poly["K_Q"][0] * RHO * (N_MCR / 60.0) ** 2 * D ** 5 * 2.0 * math.pi * (N_MCR / 60.0) / MCR
+    a_lim = max(dyn["limiteur_couple"][0], *(math.ceil(20.0 * (1.1 * q0 * f * f - f) / (1.0 - f) - 1e-9) / 20.0 for f in (0.1, 0.2, 0.3, 0.4, 0.5, 0.6)))
+    dyn.update({"puissance_MCR_kW": MCR / 1e3, "limiteur_couple": [a_lim, round(1.0 - a_lim, 2)], "regime_MCR_tr_min": N_MCR, "regime_nominal_tr_min": round(N_MCR * 78.0 / 76.3, 2),
                 "regime_min_tr_min": round(N_MCR * 18.0 / 76.3, 2), "regime_arriere_max_tr_min": round(0.9 * N_MCR, 2), "fraction_air_freinage": round(air_freinage, 3),
                 "inertie_kg_m2": float(f"{3.0e6 * (D / 9.86) ** 5:.3g}")})
     roul = dict(ref["roulis"])
@@ -443,14 +449,14 @@ def famille_mono(n: Navire) -> list[tuple[str, Any, list[str]]]:
         ("coque.basse_vitesse", bv, tbv),
         ("machine", {"type": "regime_constant"}, ["Banc J1 : régime d'hélice imposé par l'ordre « regime »."]),
         ("machine.dynamique", {k: v for k, v in dyn.items() if k != "air_lancement"},
-         [f"Machine du jeu : deux-temps lent réversible à prise directe. Puissance et régime : [estimation] ; le reste : KVLCC2 (machine.py, séquence MAN), inertie en D⁵, régimes au prorata du MCR, ESTIME. Air de freinage admis sous {air_freinage:.0%} du MCR : régime de moulinet à {vitesse_air:.0%} de la vitesse de service (J {J_Q0:.2f} de couple nul), ESTIME."]),
+         [f"Machine du jeu : deux-temps lent réversible à prise directe. Puissance et régime : [estimation] ; le reste : KVLCC2 (machine.py, séquence MAN), inertie en D⁵, régimes au prorata du MCR, ESTIME. Limiteur de couple : forme du KVLCC2, au moins 1,1 fois le couple de l'hélice au point fixe sous 60 % du régime (§ 5.4). Air de freinage admis sous {air_freinage:.0%} du MCR : régime de moulinet à {vitesse_air:.0%} de la vitesse de service (J {J_Q0:.2f} de couple nul), ESTIME."]),
         ("machine.dynamique.air_lancement", dyn["air_lancement"], ["Air de lancement : KVLCC2, ESTIME."]),
         ("transmetteur", transmetteur_mono(N_MCR), ["ESTIME : crans du KVLCC2 au prorata du régime MCR ; En avant toute à 0,966 du MCR (vitesse de service, loi de l'hélice), En arrière toute à 0,9 du MCR."]),
         ("[helices]", {k: v for k, v in hel.items() if k != "quatre_quadrants"},
          [f"ESTIME : une hélice à pas fixe, série B Z = {Z}, A_E/A_0 = {AE:.3f} (Keller, K = 0,2), P/D = {P_D:.3f} pour absorber {PUISSANCE_SERVICE_MONO:.0%} du MCR à {FRACTIONS_REGIME_MONO[3] * N_MCR:.1f} tr/min et {n.V / NOEUD:.1f} nœuds. "
           f"K_T(J) : 2e degré sur la série B de J = 0 à {poly['J_lim']:.3f} (écart maxi {poly['ecart_KT']:.4f}).",
           f"Sillage et succion : Holtrop & Mennen 1982, w = {w:.3f}, t = {t:.3f}, η_R = {eta_R:.3f}. D_P : [estimation]. Correction de giration, x′_P : KVLCC2."]),
-        ("helices.quatre_quadrants", qq4, ["ESTIME : quatre quadrants, forme B4-70 et ancres mesurées du KVLCC2 (note j4 § 2.3 à 2.6 ; Kitagawa & Tsukada 2024). Efforts déséquilibrés en arrière : KVLCC2, hélice à droite."]),
+        ("helices.quatre_quadrants", qq4, ["ESTIME : quatre quadrants, forme B4-70 et ancres mesurées du KVLCC2 (note j4 § 2.3 à 2.6 ; Kitagawa & Tsukada 2024). Efforts déséquilibrés en arrière : moyennes de Kitagawa et Tsukada 2024, hélice à droite."]),
         ("[safrans]", safran, [f"ESTIME : surface DNV (Molland & Turnock 2007), {A_R:.1f} m² ; H_R = max(1,05·D, 0,76·d), Λ = {lam:.2f}, f_α de Fujii ; 1 − t_R = 0,28·C_b + 0,55 (Kijima) ; interactions du KVLCC2 (a_H, x′_H, γ_R, ℓ′_R, ε, κ) ; appareil à gouverner à 2,34 °/s (SOLAS II-1/29) sauf [estimation]."]),
     ]
     for p in propulseurs:
@@ -800,12 +806,15 @@ def estimer(nom: str) -> tuple[str, list[str]]:
     src = {**SOURCES[famille], **({} if famille == "copie" else SOURCES_COMMUNES)}
     if "source_navire" in est:
         src = {"navire_type": str(est["source_navire"]), **src}
+    # Commentaires d'en-tête écrits à la main (« # LICENCE NC : … ») : gardés sous le titre.
+    titre += "".join(l + "\n" for l in tete.splitlines() if l.strip() and not l.startswith("# ETDEL ©") and l not in titre.splitlines())
     morceaux = [titre, identite, blocs["estimation"]]
     if src:
         morceaux.append(bloc_section("sources", src, []))
     morceaux.append(blocs["dimensions"])
     morceaux.extend(bloc_section(a, b, c) for a, b, c in sections)
-    morceaux.extend(blocs[k] for k in ORDRE_FIN if k in blocs)
+    placees = ("identite", "estimation", "dimensions", *SECTIONS_ECRITES, *ORDRE_FIN)
+    morceaux.extend(blocs[k] for k in (*ORDRE_FIN, *(k for k in blocs if k not in placees)) if k in blocs)
     return "\n".join(morceaux), n.notes
 
 
@@ -829,9 +838,12 @@ def principal(arguments: list[str] | None = None) -> int:
     for nom in args.noms or noms_a_estimer():
         try:
             texte, notes = estimer(nom)
-            tomllib.loads(texte)
+            # Relue avant d'être écrite : une fiche refusée par la bibliothèque ne remplace pas la fiche en place.
+            with tempfile.TemporaryDirectory() as dossier:
+                essai = Path(dossier) / "navire.toml"
+                essai.write_text(texte, encoding="utf-8", newline="\n")
+                lire_navire(essai)
             chemin_navire(nom).write_text(texte, encoding="utf-8", newline="\n")
-            lire_navire(nom)
             print("\n".join(notes) if notes else f"{nom} : physique reprise", flush=True)
         except (ErreurEstimation, ValueError, KeyError, OSError, TypeError, ZeroDivisionError) as e:
             echecs += 1

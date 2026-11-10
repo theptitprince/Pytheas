@@ -17,7 +17,10 @@
   φ = asin(K_W/(m·g·GM)) à ±2 % ; navire libre (coque, vent, roulis), gîte relevée et comparée à
   asin((K_W + z_H·Y_W)/(m·g·GM)) (bras entre centre de fardage et centre de dérive) à ±10 %.
 
-Valeurs de navire.toml ([roulis], [masse]) lues ici pour les références : rien n'est recalculé de la physique.
+Références recalculées ici, d'après navire.toml ([roulis], [masse], [dimensions], [coque]) et les formules citées,
+sans appel au code essayé. Exception, E3-3 : K_W et Y_W sont ceux que publie le module vent (méthode de Fujiwara et al.
+2005, dont le tableau 3 n'est retranscrit ni dans la consigne ni dans le banc) ; l'essai juge l'équilibre du roulis
+sous ce moment.
 """
 
 from __future__ import annotations
@@ -31,13 +34,12 @@ from pytheas.banc_essais import arriere as ar
 from pytheas.banc_essais.campagne import MODULES_HORS_REFERENCE
 from pytheas.banc_essais.essais_j4 import DefinitionEssai, Mesure, Trace, _n, _s, donnees
 from pytheas.banc_essais.manoeuvres import (
-    NOEUD, a_pas_variable, environnement_essai, noms_helices, noms_safrans, point_autopropulsion,
+    G_NORMALE, NOEUD, a_pas_variable, environnement_essai, noms_helices, noms_safrans, point_autopropulsion,
     point_autopropulsion_pas, vitesse_essai,
 )
 from pytheas.commun.types import DDL_4, ROULIS, Commandes, EtatNavire
 from pytheas.serveur.integrateur import evaluer
-from pytheas.serveur.navire import masses_ajoutees, modele_depuis_navire
-from pytheas.serveur.physique.roulis import G_PESANTEUR, inertie_roulis
+from pytheas.serveur.navire import modele_depuis_navire
 
 KVLCC2, FERRY, FERRY_MAQUETTE, EFLEXER = "kvlcc2", "ferry_hiroshima", "ferry_hiroshima_maquette", "ferry_eflexer"
 GROUPE = "roulis"
@@ -65,28 +67,32 @@ S_2019A = "Okuda et al. 2019A, éq. (5), (7), (8), tableaux 4 et 5"
 # --- Grandeurs du navire ---------------------------------------------------------------------------------------------
 @functools.cache
 def grandeurs(navire: str) -> dict[str, float]:
-    """m, I_xx, J_xx, m_y, GM, KG, d, B, z_G, α_z, z_H, a, b du navire (navire.toml)."""
+    """m, I_xx, J_xx, m_y, GM, KG, d, B, z_G, α_z, z_H, a, b du navire, d'après navire.toml : m = ρ·∇ ;
+    I_xx = m·(k_xx·B)² ; J_xx = (J_xx/I_xx)·I_xx (note j3_roulis § 3) ; m_y = m′_y·½ρ·Lpp²·d (adimensionnement du MMG,
+    Yasukawa & Yoshimura 2015)."""
     d = donnees(navire)
-    m, I_xx, J_xx = inertie_roulis(d)
-    rl, dim = d["roulis"], d["dimensions"]
-    tirant = float(dim["d"])
-    z_G = float(d["masse"]["z_G"])
-    return {"m": m, "I_xx": I_xx, "J_xx": J_xx, "m_y": float(masses_ajoutees(d)[1, 1]), "GM": float(rl["GM"]),
-            "KG": tirant - z_G, "d": tirant, "B": float(dim["B"]), "Lpp": float(dim["Lpp"]), "z_G": z_G,
+    rl, dim, masse = d["roulis"], d["dimensions"], d["masse"]
+    rho, tirant, B, Lpp = float(masse["masse_volumique_eau"]), float(dim["d"]), float(dim["B"]), float(dim["Lpp"])
+    m = rho * float(dim["deplacement_volume"])
+    I_xx = m * (float(masse["k_xx"]) * B) ** 2
+    z_G = float(masse["z_G"])
+    return {"m": m, "I_xx": I_xx, "J_xx": float(rl["J_xx_sur_I_xx"]) * I_xx,
+            "m_y": float(d["coque"]["m_y_prime"]) * 0.5 * rho * Lpp ** 2 * tirant, "GM": float(rl["GM"]),
+            "KG": tirant - z_G, "d": tirant, "B": B, "Lpp": Lpp, "z_G": z_G,
             "alpha_z": float(rl["alpha_z_sur_d"]) * tirant, "z_H": float(rl["z_H_sur_d"]) * tirant,
             "a": float(rl["a"]), "b": float(rl["b_par_deg"])}
 
 
 def periode_gm(g: dict[str, float]) -> float:
     """T_φ = 2π·√((I_xx + J_xx)/(m·g·GM))."""
-    return 2.0 * math.pi * math.sqrt((g["I_xx"] + g["J_xx"]) / (g["m"] * G_PESANTEUR * g["GM"]))
+    return 2.0 * math.pi * math.sqrt((g["I_xx"] + g["J_xx"]) / (g["m"] * G_NORMALE * g["GM"]))
 
 
 def periode_couplee(g: dict[str, float]) -> float:
     """T_c du modèle couplé, embardée libre (voir l'en-tête)."""
     c = g["m_y"] * g["alpha_z"] + g["m"] * g["z_G"]
     I_eff = g["I_xx"] + g["J_xx"] + g["m"] * g["z_G"] ** 2 - c * c / (g["m"] + g["m_y"])
-    return 2.0 * math.pi * math.sqrt(I_eff / (g["m"] * G_PESANTEUR * g["GM"]))
+    return 2.0 * math.pi * math.sqrt(I_eff / (g["m"] * G_NORMALE * g["GM"]))
 
 
 def modele4(navire: str, desactives: tuple[str, ...] = (), ddl: tuple[int, ...] = DDL_4):
@@ -174,7 +180,7 @@ def analyser_giration(serie: ar.Serie, sens: int, g: dict[str, float]) -> dict[s
     V = np.hypot(rec.nu[etabli, 0], rec.nu[etabli, 1])
     r = np.abs(rec.nu[etabli, 5])
     V_m, R_m = float(np.mean(V)), float(np.mean(V / r))
-    formule = -sens * math.degrees(V_m ** 2 * (g["KG"] - g["d"] / 2.0) / (G_PESANTEUR * R_m * g["GM"]))
+    formule = -sens * math.degrees(V_m ** 2 * (g["KG"] - g["d"] / 2.0) / (G_NORMALE * R_m * g["GM"]))
     return {"interieur": float(np.max(sens * phi[debut])), "exterieur": float(np.min(sens * phi)),
             "etabli": float(np.mean(phi[etabli])), "V": V_m, "R": R_m, "formule": formule,
             "t_interieur": float(rec.t[debut][int(np.argmax(sens * phi[debut]))])}
@@ -235,7 +241,7 @@ def _moments_vent(m, etat, env) -> tuple[float, float]:
 def essai_E3_3(navire: str):
     g = grandeurs(navire)
     env = environnement_vent(navire)
-    raideur = g["m"] * G_PESANTEUR * g["GM"]
+    raideur = g["m"] * G_NORMALE * g["GM"]
     T = periode_gm(g)
     # Navire tenu : roulis seul libre (cavalement, embardée, lacet bloqués).
     tenu = modele4(navire, ar.sans_modules_sauf("coque", "vent", "roulis"), ddl=(ROULIS,))
@@ -258,11 +264,11 @@ def essai_E3_3(navire: str):
     cap = math.degrees(float(serie_libre.rec.psi[-1] - serie_libre.rec.psi[0]))
     mesures = [
         Mesure(f"vent de {_n(VENT_NOEUDS, 0)} nœuds par le travers bâbord, navire tenu : gîte établie",
-               f"{_s(phi_tenu)}°", f"{_s(attendu_tenu)}° = asin(K_W/(m·g·GM))",
+               f"{_s(phi_tenu)}°", f"{_s(attendu_tenu)}° = asin(K_W/(m·g·GM)), K_W du module vent",
                f"±{_n(100 * TOLERANCE_VENT_TENU, 0)} %", _dans(phi_tenu, attendu_tenu, TOLERANCE_VENT_TENU)),
         Mesure(f"navire libre, après {_n(serie_libre.t[-1], 0)} s (dérive {_n(derive / NOEUD)} nœuds, "
                f"cap {_s(cap, 0)}°) : gîte établie", f"{_s(phi_libre)}°",
-               f"{_s(attendu_libre)}° = asin((K_W + z_H·Y_W)/(m·g·GM))",
+               f"{_s(attendu_libre)}° = asin((K_W + z_H·Y_W)/(m·g·GM)), K_W et Y_W du module vent",
                f"±{_n(100 * TOLERANCE_VENT_LIBRE, 0)} %", _dans(phi_libre, attendu_libre, TOLERANCE_VENT_LIBRE)),
     ]
     return mesures, [Trace("j3_vent_tenu", serie_tenu, "roulis", f"{navire} : vent de travers, navire tenu"),

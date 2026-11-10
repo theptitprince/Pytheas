@@ -11,15 +11,14 @@ journalisés avec le numéro du pas et redéposés par le rejeu), puis les ordre
 nommé : E-Flexer à safrans séparés). Cette barre n'est pas journalisée : le rejeu la recalcule au bit près. Le module
 est générique (paramètres du navire, mesures, pas de temps) : le pilote des navires PNJ (J10) le réutilisera.
 
-Modes (MODES_PILOTE du protocole ; décision d'ETDEL du 29/10/2026 : « on reste basique pour le pilote » : ni taux
-fixe, ni rayon fixe, ni barre par impulsions, ni suivi de route)
+Modes (MODES_PILOTE du protocole ; § 6.9 : pilote basique, ni suivi de route, ni barre par impulsions)
 --------------------------------------------------------------------------------------------------------------------
 - manuel : le pilote ne donne aucun ordre ; la barre est celle de la cabine (comme avant la 0.15.1) ;
-- cap (AUTO) : tenue du cap à suivre ; un changement de cap se fait au plus court, à taux de giration limité
-  (`taux_max`).
+- cap (AUTO) : tenue du cap à suivre ; un changement de cap se fait au plus court, selon la méthode de virage (taux
+  ou rayon, plus bas).
 Reprise en manuel : tout ordre de barre (« barre » ou « barre_<nom> ») donné par la fenêtre de conduite remet le
 pilote en manuel, comme sur un vrai pupitre où la barre à main reprend la main (choix retenu : la reprise se fait
-par l'ordre lui-même, sans sélecteur à basculer d'abord ; à confirmer par ETDEL, question C).
+par l'ordre lui-même, sans sélecteur à basculer d'abord).
 
 Source du cap (0.16.0, choix d'ETDEL) : le pilote tient le cap du gyrocompas (« gyro », défaut) ou celui du compas
 magnétique (« magnetique ») ; champ public `source` (SOURCES_CAP). Les mesures passées au pilote (`Mesures.cap`) sont
@@ -63,9 +62,9 @@ Loi 2 (0.16.0). Notations : ψ cap mesuré, r vitesse de giration, u vitesse lon
 Loi 1 (0.15.1) : même structure, générateur parti de l'ancien cap de référence à taux nul et fini dès que ψ_r atteint
 le cap à suivre, a = w/T, intégrale de −(K_p/(6·T))·e hors virage et hors butée seulement, T = L/max(|u|, 2 m/s),
 gain 1,5 et contre-barre 4,5 par défaut.
-Valeurs par défaut et constantes : ESTIME, méthode : banc du pilote (tests/validation/banc_pilote.py,
-test_pilote.py, test_pilote_0160.py ; docs/recherches/j9a_pilote.md), sur les trois navires joués, avec et sans vent
-fort, et rejeu de la session d'ETDEL du 29/10/2026 ; aucun coefficient hydrodynamique retouché.
+Valeurs par défaut et constantes : ESTIME, méthode : banc du pilote (docs/recherches/j9a_pilote.md), sur les trois
+navires joués, avec et sans vent fort, et rejeu de la session d'ETDEL du 29/10/2026 ; aucun coefficient
+hydrodynamique retouché.
 Alarme d'écart de cap (les deux lois) : |e| > ecart_alarme (avec une hystérésis à 80 %), en tenue de cap comme en
 changement de cap (l'écart est pris au cap de référence, pas au cap à suivre : un changement de cap commandé ne
 déclenche pas l'alarme).

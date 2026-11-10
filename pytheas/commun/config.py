@@ -10,8 +10,7 @@ frappe), comme une valeur du mauvais type ou un fichier qui n'est pas en UTF-8 :
                                 (défaut, toutes les interfaces : cabines des autres PC), "127.0.0.1" (ce PC seulement)
                port_tcp         0 ou absent : PORT_TCP_DEFAUT du protocole (47300) ; sinon 1 à 65535
                port_udp         0 ou absent : PORT_UDP_DEFAUT du protocole (47301) ; sinon 1 à 65535
-    [chemins]  paquets_zones    dossier des paquets de zone (défaut "monde")
-               enregistrements  dossier des enregistrements (défaut "enregistrements")
+    [chemins]  enregistrements  dossier des enregistrements (défaut "enregistrements")
                godot            "" (défaut) : variable GODOT_PYTHEAS, puis « godot » du PATH (résolu par le lanceur)
 
 Un chemin relatif se résout depuis la racine de l'installation (`pytheas.commun.chemins.RACINE` : le dépôt en
@@ -31,14 +30,13 @@ from pytheas.commun.protocole import PORT_TCP_DEFAUT, PORT_UDP_DEFAUT
 FICHIER_CONFIG_LOCALE = "config_locale.toml"
 ADRESSE_DEFAUT = "127.0.0.1"
 ECOUTE_DEFAUT = "0.0.0.0"        # 0.15.1 : le serveur du lanceur écoute sur toutes les interfaces
-PAQUETS_ZONES_DEFAUT = "monde"
 ENREGISTREMENTS_DEFAUT = "enregistrements"
 PORT_MAX = 65535
 
 # Clés reconnues, par section.
 _CLES: dict[str, tuple[str, ...]] = {
     "serveur": ("adresse", "ecoute", "port_tcp", "port_udp"),
-    "chemins": ("paquets_zones", "enregistrements", "godot"),
+    "chemins": ("enregistrements", "godot"),
     # 0.16.0 : sortie NMEA des cabines (pytheas.serveur.flux.lire_config_nmea : active, format, adresse, port_base,
     # multidiffusion, adresses par cabine), lue par le serveur.
     "nmea": ("active", "format", "adresse", "port_base", "multidiffusion", "adresses"),
@@ -57,7 +55,6 @@ class ConfigLocale:
     ecoute: str = ECOUTE_DEFAUT                                # 0.15.1 : adresse d'écoute du serveur du lanceur
     port_tcp: int = PORT_TCP_DEFAUT                            # port TCP du serveur
     port_udp: int = PORT_UDP_DEFAUT                            # port UDP du serveur
-    paquets_zones: Path = RACINE / PAQUETS_ZONES_DEFAUT        # absolu
     enregistrements: Path = RACINE / ENREGISTREMENTS_DEFAUT    # absolu
     godot: str = ""                                            # "" : GODOT_PYTHEAS, puis « godot » du PATH
     nmea: dict = field(default_factory=dict, hash=False, compare=False)   # 0.16.0 : [nmea] telle quelle
@@ -107,7 +104,6 @@ def lire_config_locale(chemin: Path | None = None) -> ConfigLocale:
         ecoute=_adresse(chemin, serveur.get("ecoute", ECOUTE_DEFAUT), "[serveur] ecoute"),
         port_tcp=_port(chemin, "port_tcp", serveur.get("port_tcp", 0), PORT_TCP_DEFAUT),
         port_udp=_port(chemin, "port_udp", serveur.get("port_udp", 0), PORT_UDP_DEFAUT),
-        paquets_zones=_dossier(chemin, "paquets_zones", chemins.get("paquets_zones", PAQUETS_ZONES_DEFAUT)),
         enregistrements=_dossier(chemin, "enregistrements", chemins.get("enregistrements", ENREGISTREMENTS_DEFAUT)),
         godot=_texte(chemin, "[chemins] godot", chemins.get("godot", "")),
         nmea=dict(sections["nmea"]),

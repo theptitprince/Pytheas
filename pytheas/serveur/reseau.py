@@ -1,5 +1,5 @@
 # ETDEL © 2026 — serveur réseau : sessions TCP, rôles, abonnements UDP et publication des états (protocole v1)
-"""Serveur réseau de Pytheas (jalon J1b) : sert un exercice à ses clients selon le protocole v0.
+"""Serveur réseau de Pytheas : sert un exercice à ses clients selon le protocole.
 
 Les messages, leurs champs, leurs unités et le déroulement d'une session sont spécifiés dans
 `pytheas/commun/PROTOCOLE_RESEAU.md` (mise en œuvre Python : `pytheas.commun.protocole`) ; ce module n'en est que la
@@ -27,8 +27,8 @@ Une tâche par client, CONNEXIONS_MAX connexions au plus en même temps (une de 
 ligne à ligne, TAILLE_MAX_LIGNE octets au plus, fin de ligne comprise : une ligne trop longue vaut une erreur puis
 la fermeture (la suite du flux ne se resynchronise pas) ; tout autre message invalide vaut une erreur et la
 session continue. Le premier message doit être un bonjour conforme, reçu dans les
-DELAI_PRESENTATION secondes, sinon refus et fermeture. Le rôle annoncé est journalisé ; en J1b, tout client peut
-commander tout navire de l'exercice (droits par rôle : avec la station instructeur). Les messages d'un client sont
+DELAI_PRESENTATION secondes, sinon refus et fermeture. Le rôle annoncé est journalisé ; il fixe les droits de la
+session (« Rôles », plus bas). Les messages d'un client sont
 traités dans l'ordre, la main rendue à la boucle asyncio entre deux. Écritures avec délai : un client qui ne lit
 plus ses messages est abandonné au bout de DELAI_ECRITURE, sans retenir personne d'autre. Les fermetures se font
 en douceur (fin d'émission, puis lecture de ce que le client envoie encore) : un refus, une erreur ou une fin
@@ -54,7 +54,8 @@ l'état publie les valeurs effectives. Chaque réglage accepté est journalisé 
 UDP
 ---
 Un abonnement par session : adresse source du dernier datagramme « abonnement » qui porte le jeton de la
-session ; il expire sans renouvellement pendant DUREE_ABONNEMENT et prend fin avec la session. Toutes les
+session ; sans renouvellement pendant DUREE_ABONNEMENT, il expire et la session est coupée (poste parti sans fermer) ;
+il prend fin avec la session. Toutes les
 `periode_etats` s d'horloge, le message « etat » est construit une fois à partir du dernier instantané, codé une
 fois, puis envoyé à chaque abonné ; un nouvel abonné reçoit aussitôt l'état courant. Les envois UDP ne bloquent
 jamais : si le tampon d'émission déborde, l'état est sauté plutôt que mis en file (un état périmé ne sert à rien).
@@ -66,11 +67,11 @@ Rôles (J6a, protocole 1 ; `pytheas.serveur.salle`) : une session est une **cabi
   comparée en temps constant) ; sans elle, ou avec une fausse clé, refus. Aucune cabine ne peut prendre ce rôle. Il seul
   règle la simulation (pause, accélération), l'environnement, la préparation, le lancement et l'arrêt de l'exercice,
   la libération d'un navire figé et les scénarios ; 0.15.2 : le déplacement d'un navire (message deplacer,
-  exercice en pause ou en préparation) ; il ne conduit aucun navire (ordres refusés).
+  à tout moment, en pause ou non, § 10.2) ; il ne conduit aucun navire (ordres refusés).
 - Une cabine conduit le navire qu'elle a choisi (bonjour.navire, ou message cabine), parmi ceux qu'a attribués
-  l'instructeur ; sans choix, le premier navire attribué. Plusieurs fenêtres peuvent suivre le même navire ; 0.13.2
-  (décision d'ETDEL) : seules les fenêtres tout-en-un et conning (FENETRES_CONDUITE) donnent des ordres, appliqués
-  dans l'ordre d'arrivée (le dernier reçu l'emporte, commande par commande) ; vue 3D, ECDIS, radar et sondeur
+  l'instructeur ; sans choix, le premier navire attribué. Plusieurs fenêtres peuvent suivre le même navire ; seules
+  les fenêtres de conduite (FENETRES_CONDUITE, § 11.8) donnent des ordres, pour les groupes d'organes qu'elles
+  tiennent, appliqués dans l'ordre d'arrivée (le dernier reçu l'emporte, commande par commande) ; les autres
   affichent seulement (ordres refusés). Une fenêtre tout-en-un suit seule son navire : refusée (bonjour : refus ;
   message cabine : erreur) si une autre fenêtre le suit déjà, et toute autre fenêtre est refusée sur un navire que
   suit une tout-en-un. Ses messages d'instructeur sont refusés (erreur « réservé au poste instructeur »), ses ordres
@@ -78,7 +79,8 @@ Rôles (J6a, protocole 1 ; `pytheas.serveur.salle`) : une session est une **cabi
 - 0.13.2 : un seul poste instructeur connecté à la fois (un second est refusé, même avec la clé) ; la clé change à
   chaque ouverture du poste (`changer_cle`) ; le message arret_serveur du poste instructeur demande l'arrêt du serveur
   (`demande_arret`, posé par le point d'entrée).
-- Message salle (état de l'exercice, préparation, cabines, bibliothèque) envoyé à chaque session à l'ouverture, puis à
+- Message salle (état de l'exercice, préparation, cabines, bibliothèque ; réduit, pour une fenêtre de cabine, à ce
+  que son poste connaît : `_salle_cabine`, § 11.10) envoyé à chaque session à l'ouverture, puis à
   toutes à chaque changement (préparation, lancement, arrêt, choix d'un navire par une cabine, départ d'une cabine) ;
   quand la préparation change, zone et navires sont renvoyés avant lui.
 Les commandes de l'instructeur qui reconstruisent l'exercice (préparation, scénario, lancement, arrêt) passent une à
@@ -87,7 +89,7 @@ prend plusieurs secondes à construire, pendant lesquelles le réseau et la publ
 
 Onglets du conning (J7, 0.14.0) : une fenêtre de cabine peut regrouper plusieurs rôles d'onglets (« sondeur,feux » :
 `protocole.roles_fenetre` ; un regroupement qui contient un autre rôle est refusé, `protocole.motif_fenetre`). Droits
-par organe (`protocole.fenetre_admise`) : ordres de conduite des fenêtres tout-en-un et conning (FENETRES_CONDUITE) ;
+par organe (`protocole.fenetre_admise`, § 11.8) : ordres de conduite des fenêtres de conduite (FENETRES_CONDUITE) ;
 feux de navigation (message feux) des fenêtres tout-en-un, conning et feux ; signaux sonores (message signal) des
 fenêtres tout-en-un, conning et signaux ; point de vue de la vue extérieure (message vue) des fenêtres tout-en-un,
 conning et vue ; refus explicites (erreur). Feux : noms vérifiés (`commandes.noms_feux`), valeurs ramenées à 0 ou 1,
@@ -126,9 +128,6 @@ local (`pytheas.serveur.adresses` : IPv4 hors boucle et liaison locales, la prin
 locale), les écrit dans son journal (« Cabines : 192.168.1.10 — port 47300 ») et les publie au poste instructeur
 seulement, dans son bienvenue (`reseau` : adresses, port TCP, écoute locale).
 
-Prédiction : aucune depuis la 0.7.0 (décision d'ETDEL du 27/10/2026) ; le serveur est le monde réel simulé en direct,
-et le prédicteur ECDIS est tracé par le poste à partir de l'état publié.
-
 J9a (0.16.0) :
 - Deux flux (idée d'ETDEL) : chaque session reçoit le flux de son rôle (`pytheas.serveur.flux`) : etat (vérité) au
   poste instructeur et à la tout-en-un (outil d'essai) ; monde aux fenêtres de vue (vue3d, vue_conning) ;
@@ -137,22 +136,22 @@ J9a (0.16.0) :
   [nmea] de config_locale.toml (`flux.SortieNmea`). Octets envoyés comptés par flux (statistiques).
 - Identité des fenêtres (bonjour.poste : PC, bonjour.numero : rang sur ce PC ; bienvenue.fenetre_id), listées par
   cabine et par PC dans le message salle (fenetres).
-- Poste aux commandes : un seul par navire. La première fenêtre de conduite (FENETRES_CONDUITE) liée au navire le
-  prend ; une fenêtre (FENETRES_COMMANDE) le prend par le message commande (transfert direct) ; poste fermé ou parti :
-  commande vacante. Ordres et pilote d'une fenêtre spectatrice : erreur. Feux, signaux, instruments, afficheurs, AIS :
-  depuis toute fenêtre admise. La tout-en-un, exclusive, commande toujours. Journalisé (événement « commande »).
-  07/11/2026 (ETDEL) : poste aux commandes par groupe d'organes (machines, safrans, propulseurs ;
-  `pytheas.serveur.poste_commande`) : vacant au départ, pris seulement par les boutons (message commande, champ groupe) ;
-  état publié à toutes les fenêtres du navire (message etat_commande) ; ordres d'un groupe que la fenêtre ne tient pas :
-  erreur ; pilote : tous les safrans. Plusieurs fenêtres peuvent se partager un navire.
+- Poste aux commandes par groupe d'organes (machines, safrans, propulseurs ; `pytheas.serveur.poste_commande`,
+  § 11.12) : vacant au départ, pris seulement par les boutons (message commande, champ groupe, d'une fenêtre de
+  FENETRES_COMMANDE ; transfert direct) ; état publié à toutes les fenêtres du navire (message etat_commande) ;
+  ordres d'un groupe que la fenêtre ne tient pas : erreur ; pilote : tous les safrans. Plusieurs fenêtres peuvent se
+  partager un navire. Poste fermé, parti sans fermer (abonnement UDP expiré), passé à un autre navire ou à un rôle
+  qui ne commande pas : ses groupes sont vacants, ordres gardés. La tout-en-un, exclusive, tient tout. Feux, signaux,
+  instruments, afficheurs, AIS : depuis toute fenêtre admise. Journalisé (événement « commande »).
 - Afficheurs (message afficheur : interrupteur d'un instrument du navire) et transpondeur AIS (message ais : en
   service, statut de navigation) de toute fenêtre de cabine du navire, exercice lancé ; notés aussitôt dans le monde.
 - Déroulé en quatre temps : préparation (temps figé, cabines sans commande) ; « lancer » ouvre l'exercice en pause, temps
   pas encore déclenché (`salle.declenche` faux) : les cabines règlent instruments et commandes, qui prennent effet au
   premier pas, et les voient aussitôt (`avec_en_attente` : ordres déposés) ; « declencher » (ou une reprise de la
   simulation) déclenche le temps ; ensuite, pause et reprise pour débriefer.
-- Heure d'éclairage (message eclairage de l'instructeur, à tout moment) : décalage sur l'heure de l'exercice, noté
-  aussitôt dans le monde (`Monde.regler_eclairage`), publié dans les flux et dans salle.eclairage.
+- Heure d'éclairage (message eclairage de l'instructeur, à tout moment, en préparation aussi) : décalage sur l'heure
+  de l'exercice, déposé dans le monde (`Monde.regler_eclairage`), publié aussitôt dans les flux et dans
+  salle.eclairage.
 
 J9b (0.17.0) :
 - Écrans de cabine (`pytheas.serveur.cabines`) : une fenêtre de cabine s'annonce par le message ecran (PC, identifiant
@@ -187,6 +186,7 @@ from pytheas.commun.bibliotheque import NOEUD, releve_bibliotheque
 from pytheas.commun.protocole import (
     ACCUSE, ACTION_ARRETER, ACTION_CHARGER, ACTION_ENREGISTRER, ACTION_LANCER, ACTIONS_EXERCICE, ACTIONS_SCENARIO,
     ARRET_SERVEUR, AU_REVOIR, BIENVENUE, BONJOUR, CABINE, DUREE_ABONNEMENT, ENVIRONNEMENT, ERREUR, EXERCICE,
+    PERIODE_ABONNEMENT,
     EXERCICE_EN_COURS, FENETRE_TOUT_EN_UN, FENETRES_CONDUITE, FIN, LIBERER, ORDRES, PERIODE_ETATS, PORT_TCP_DEFAUT, PORT_UDP_DEFAUT, PREPARATION, PROTOCOLE, ROLE_CABINE,
     ROLE_INSTRUCTEUR, ROLES, SALLE, SCENARIO, SIMULATION, TAILLE_MAX_DATAGRAMME, TAILLE_MAX_LIGNE, TYPES_INSTRUCTEUR,
     ACTION_DEBUT, ACTION_FIN, ACTION_MOTIF, ACTIONS_SIGNAL, CHAMP_MAX, CHAMP_MIN, DUREE_SIGNAL_MAX, FENETRES_FEUX,
@@ -249,6 +249,8 @@ ID_MAX = 2**53 - 1          # « id » : entier que Godot relit exactement (il l
 CONNEXIONS_MAX = 64
 # 0.15.2 : modes de la machine en clair, pour le refus d'une mise en service des propulseurs hors du mode requis.
 _MODES_LISIBLES = {"manoeuvre": "manœuvre", "combine": "combiné"}
+# Actions du configurateur qui changent la disposition des cabines : places, rôles, mode de leurs écrans (§ 11.11).
+_ACTIONS_DISPOSITION = ("disposer", "charger", "basculer")
 
 
 # Caractères de commande (C0, DEL, C1) d'un texte venu d'un client, échappés avant d'entrer dans le journal : un nom
@@ -366,6 +368,7 @@ class ServeurReseau:
         self._tache_publication: asyncio.Task | None = None
         self._tache_bibliotheque: asyncio.Task | None = None
         self._connexions = 0
+        self._dernier_examen = 0.0          # horloge asyncio du dernier examen des abonnements (`_expirer`)
         self._arrete = False
         self._derniere_erreur_publication = ""
         # J6a : direction de l'exercice et clé du poste instructeur (None : aucun poste instructeur admis).
@@ -728,11 +731,11 @@ class ServeurReseau:
                   and not autre.terminee and autre.navire == navire]
         if not autres:
             return ""
-        if fenetre == FENETRE_TOUT_EN_UN:
+        if FENETRE_TOUT_EN_UN in roles_fenetre(fenetre):
             roles = ", ".join(sorted({_abreger(autre.fenetre, LONGUEUR_MAX_NOM) or "?" for autre in autres}))
             return (f"fenêtre tout-en-un refusée : le navire « {navire} » est déjà suivi par {len(autres)} autre(s) "
                     f"fenêtre(s) ({roles}) ; une fenêtre tout-en-un doit être seule sur son navire")
-        if any(autre.fenetre == FENETRE_TOUT_EN_UN for autre in autres):
+        if any(FENETRE_TOUT_EN_UN in roles_fenetre(autre.fenetre) for autre in autres):
             return (f"fenêtre {_abreger(fenetre, LONGUEUR_MAX_NOM)} refusée : le navire « {navire} » est suivi par "
                     "une fenêtre tout-en-un, qui doit rester seule sur son navire (la fermer d'abord)")
         return ""
@@ -751,7 +754,8 @@ class ServeurReseau:
         return "", motif
 
     def message_salle(self, session: _Session | None = None) -> dict[str, Any]:
-        """Message salle (J6a) vu par `session` (son navire), avec le nombre de fenêtres de chaque cabine."""
+        """Message salle (J6a) vu par `session` (son navire), avec le nombre de fenêtres de chaque cabine ; une fenêtre
+        de cabine n'en reçoit que ce que son poste connaît (`_salle_cabine`)."""
         if self._bibliotheque is None:
             self._bibliotheque = bibliotheque_salle()
         fenetres: dict[str, int] = {}
@@ -776,6 +780,8 @@ class ServeurReseau:
                          for autre in sorted(self._sessions.values(), key=lambda s: s.numero)
                          if autre.role == ROLE_CABINE and not autre.terminee],
         }
+        if session is not None and session.role == ROLE_CABINE:
+            return self._salle_cabine(message)
         routes = self.salle.routes_en_vigueur() if hasattr(self.salle, "routes_en_vigueur") else {}
         if routes:                       # 0.18.0 : routes des PNJ pendant l'exercice en cours
             message["routes"] = routes
@@ -787,6 +793,24 @@ class ServeurReseau:
                                     "decalage": float(eclairage["decalage"]),
                                     "transition": float(eclairage["transition"])}
         return message
+
+    @staticmethod
+    def _salle_cabine(message: Mapping[str, Any]) -> dict[str, Any]:
+        """§ 11.10 : salle d'une fenêtre de cabine, réduite à ce que son poste connaît et dont elle se sert : état de
+        l'exercice, son navire, navires attribués aux cabines (nom, modèle, titre, cabine), date de début (ciel des
+        vues). Ce que l'instructeur prépare n'y est pas : environnement et position, cap et vitesse de départ, que le
+        protocole rend obligatoires, partent neutres (calme, zéros) ; trafic, zones, routes, heure d'éclairage (elle
+        est dans les flux), bibliothèque et fenêtres des autres postes sont omis."""
+        preparation = message["preparation"]
+        return {"type": SALLE, "etat": message["etat"], "navire": message["navire"],
+                "preparation": {"nom": preparation["nom"], "titre": preparation["titre"], "zone": preparation["zone"],
+                                "debut": preparation["debut"],
+                                "environnement": message_reglages(ReglagesEnvironnement()),
+                                "navires": [{"nom": navire["nom"], "modele": navire["modele"],
+                                             "titre": navire["titre"], "cabine": navire["cabine"], "lat": 0.0,
+                                             "lon": 0.0, "n": 0.0, "e": 0.0, "cap": 0.0, "vitesse": 0.0}
+                                            for navire in preparation["navires"] if navire["cabine"]]},
+                "cabines": message["cabines"], "declenche": message["declenche"]}
 
     async def diffuser_salle(self, description: bool = False, sauf: _Session | None = None) -> None:
         """Salle (précédée de zone et navires si `description`) envoyée à chaque session ouverte ; les cabines dont
@@ -969,14 +993,15 @@ class ServeurReseau:
     def _ordres(self, session: _Session, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:
         """Ordres développés, validés, bornés, déposés pour le pas suivant ; accusé avec les valeurs retenues.
 
-        J6a : seulement d'une cabine, pour son navire, exercice en cours, navire non figé ; 0.13.2 : seulement d'une
-        fenêtre tout-en-un ou conning ; 0.15.2 : mise en service de propulseurs refusée hors du mode requis."""
+        J6a : seulement d'une cabine, pour son navire, exercice en cours, navire non figé ; seulement d'une fenêtre
+        de conduite, pour les groupes qu'elle tient ; 0.15.2 : mise en service de propulseurs refusée hors du mode
+        requis."""
         nom, ordres = lire_ordres(message)
         if session.role != ROLE_CABINE:
             raise ErreurProtocole("ordres : le poste instructeur ne conduit aucun navire")
         if not fenetre_admise(session.fenetre, FENETRES_CONDUITE):
             raise ErreurProtocole(f"ordres refusés : la fenêtre « {_abreger(session.fenetre, LONGUEUR_MAX_NOM)} » "
-                                  "affiche seulement (seules les fenêtres tout-en-un et conning donnent des ordres)")
+                                  f"affiche seulement (fenêtres de conduite : {', '.join(FENETRES_CONDUITE)})")
         navire = self.exercice.navires.get(nom)
         if navire is None:
             raise ErreurProtocole(f"navire inconnu : « {nom} » (navires : {', '.join(self.exercice.navires)})")
@@ -1121,6 +1146,8 @@ class ServeurReseau:
         if motif:
             raise ErreurProtocole(motif)
         changement = "" if fenetre == session.fenetre else f", fenêtre {_abreger(fenetre, LONGUEUR_MAX_NOM)}"
+        if nom != session.navire:
+            self._liberer_commande(session)               # poste passé à un autre navire
         session.navire_demande = nom
         session.navire = nom
         session.fenetre = fenetre
@@ -1449,12 +1476,15 @@ class ServeurReseau:
     async def _configurateur(self, session: _Session, message: Mapping[str, Any],
                              id_message: int | None) -> dict[str, Any]:
         """0.17.0 : action du configurateur du poste instructeur ; accusé, puis affectations, salle et état des
-        cabines envoyés."""
+        cabines envoyés. Monde chargé, la disposition est figée : disposer, charger et basculer sont refusés."""
         lu = lire_client(message, CONFIGURATEUR)
         action, cabine, ident = lu["action"], lu["cabine"], lu["ident"]
         if action not in ACTIONS_CONFIGURATEUR:
             raise ErreurProtocole(f"configurateur : action « {_abreger(action, LONGUEUR_MAX_NOM)} » inconnue "
                                   f"({', '.join(ACTIONS_CONFIGURATEUR)})")
+        if action in _ACTIONS_DISPOSITION and self.salle.etat == EXERCICE_EN_COURS:
+            raise ErreurProtocole(f"configurateur : « {action} » refusé : la disposition des cabines est figée pendant "
+                                  "que le monde est chargé (la changer après Décharger)")
         pilotes: set[str] = set()                     # écrans désormais affectés par l'instructeur
         if action == "disposer":
             if lu["disposition"] is None:
@@ -1490,7 +1520,7 @@ class ServeurReseau:
         else:
             noms = await asyncio.to_thread(self.cabines.importer, lu["archive"], lu["remplacer"])
             texte = f"configurations importées : {', '.join(noms)}"
-        if action in ("basculer", "disposer", "charger"):
+        if action in _ACTIONS_DISPOSITION:
             for autre in self._sessions.values():
                 if autre.ecran_ident in pilotes:
                     autre.ecran_libre = False
@@ -1792,17 +1822,28 @@ class ServeurReseau:
             self._publier(destinataires, cabines=True)
 
     def _expirer(self, maintenant: float) -> None:
-        """Abonnements non renouvelés depuis DUREE_ABONNEMENT : l'envoi des états cesse."""
+        """Abonnement non renouvelé depuis DUREE_ABONNEMENT : le poste est parti sans fermer (PC coupé net, connexion
+        TCP à moitié ouverte) ; sa session est coupée, ce qui rend ses groupes de commande (§ 11.12). Si la boucle
+        asyncio a été retenue, les renouvellements reçus entre-temps ne sont pas encore lus : rien n'expire à cette
+        échéance, le délai repart."""
+        retenue = maintenant - self._dernier_examen > self.periode_etats + PERIODE_ABONNEMENT
+        self._dernier_examen = maintenant
         for session in self._sessions.values():
-            if session.adresse_udp is not None and maintenant - session.renouvellement > DUREE_ABONNEMENT:
+            if session.adresse_udp is None:
+                continue
+            if retenue:
+                session.renouvellement = maintenant
+            elif maintenant - session.renouvellement > DUREE_ABONNEMENT:
                 self._journal(f"{session.nom} : abonnement UDP expiré ({_adresse_texte(session.adresse_udp)}, "
-                              f"rien depuis {DUREE_ABONNEMENT:g} s)")
+                              f"rien depuis {DUREE_ABONNEMENT:g} s) : poste parti sans fermer, session coupée")
                 session.adresse_udp = None
+                session.ecrivain.transport.abort()
 
     def _publier(self, destinataires: Iterable[_Session], cabines: bool = False) -> None:
         """0.16.0 : construit les datagrammes de cette échéance une fois chacun (`flux.Publication`), puis envoie à
-        chaque session ceux de son flux (`flux_session`) ; `cabines` : aussi la sortie NMEA des cabines (échéance
-        périodique). Jamais d'exception."""
+        chaque session ceux de son flux (`flux_session`) ; `cabines` : échéance périodique, avec la sortie NMEA des
+        cabines ; sinon publication hors échéance (premier état d'une session, changement montré en pause), qui n'en
+        compte aucune et ne porte aucune phrase NMEA. Jamais d'exception."""
         transport = self._transport_udp
         if transport is None or transport.is_closing():
             return
@@ -1814,7 +1855,8 @@ class ServeurReseau:
             boucle = self.boucle
             publication = self.flux.publication(self.exercice, instantane, boucle.en_pause, boucle.acceleration,
                                                 boucle.stats.retard, numero_exercice,
-                                                bool(getattr(self.salle, "declenche", True)))
+                                                bool(getattr(self.salle, "declenche", True)),
+                                                hors_echeance=not cabines)
             for session in destinataires:
                 adresse = session.adresse_udp
                 if adresse is None or session.terminee:
@@ -1890,12 +1932,14 @@ class ServeurReseau:
     def _assigner_commande(self, session: _Session) -> None:
         """La tout-en-un, exclusive sur son navire, tient tout. Les autres fenêtres ne prennent la commande que par les
         boutons, sauf `poste_commande.PREMIER_POSTE_PREND_TOUT` (la première liée au navire prend ce qu'elle peut tenir,
-        une fois)."""
-        if (session.role != ROLE_CABINE or not session.navire
-                or not fenetre_admise(session.fenetre, FENETRES_COMMANDE)):
+        une fois). Une fenêtre passée à un rôle qui ne commande pas ne tient plus rien."""
+        if session.role != ROLE_CABINE or not session.navire:
+            return
+        if not fenetre_admise(session.fenetre, FENETRES_COMMANDE):
+            self._liberer_commande(session)
             return
         etat = self._poste_commande(session.navire)
-        if session.fenetre == FENETRE_TOUT_EN_UN:
+        if FENETRE_TOUT_EN_UN in roles_fenetre(session.fenetre):
             if etat.tenus_par(session.fenetre_id):
                 return
         elif not poste_commande.PREMIER_POSTE_PREND_TOUT or session.navire in self._commandes_attribuees:
@@ -1962,7 +2006,7 @@ class ServeurReseau:
         if session.role != ROLE_CABINE or not session.navire:
             return
         etat = self._poste_commande(session.navire)
-        if etat.vacant() or session.fenetre == FENETRE_TOUT_EN_UN:
+        if etat.vacant() or FENETRE_TOUT_EN_UN in roles_fenetre(session.fenetre):
             return
         asyncio.get_running_loop().create_task(
             self._envoyer_a([session], encoder_ligne(self._message_commande(session.navire))))
@@ -2026,7 +2070,7 @@ class ServeurReseau:
     async def _eclairage(self, session: _Session, message: Mapping[str, Any],
                          id_message: int | None) -> dict[str, Any]:
         """0.16.0 : heure d'éclairage de l'instructeur (date et heure ISO 8601 ; null : celle de l'exercice), à tout
-        moment ; transition bornée à TRANSITION_ECLAIRAGE_MAX ; notée aussitôt dans le monde, salle diffusée."""
+        moment ; transition bornée à TRANSITION_ECLAIRAGE_MAX ; déposée dans le monde, salle diffusée."""
         lu = lire_client(message, ECLAIRAGE)
         transition = min(float(lu["transition"]), TRANSITION_ECLAIRAGE_MAX)
         debut = getattr(self.exercice, "debut", None)
@@ -2041,9 +2085,8 @@ class ServeurReseau:
                 raise ErreurProtocole(f"éclairage : date « {_abreger(lu['heure'], LONGUEUR_MAX_NOM)} » : date ISO "
                                       "8601 avec fuseau attendue") from panne
             decalage = (heure - debut).total_seconds() - float(self._instantane.heure)
-        pas = self.exercice.monde.regler_eclairage(decalage, transition)
-        self._journal(f"{session.nom} : heure d'éclairage : décalage {decalage:+.0f} s, transition {transition:g} s "
-                      f"(pas {pas})")
+        self.exercice.monde.regler_eclairage(decalage, transition)
+        self._journal(f"{session.nom} : heure d'éclairage : décalage {decalage:+.0f} s, transition {transition:g} s")
         await self.diffuser_salle()
         return {"type": ACCUSE, "id": id_message}
 

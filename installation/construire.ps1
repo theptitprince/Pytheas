@@ -12,7 +12,7 @@
 #   Pytheas-Instructeur.exe      poste instructeur exporté par Godot (même projet que Phileas, préréglage
 #                                « Pytheas Instructeur », scène instructeur/instructeur.tscn), ouvert par le serveur
 #   _internal\                   Python et les bibliothèques (PyInstaller, mode onedir)
-#   zones\, navires\             vides (0.24.0) : un dossier par zone et par navire, à poser (NOTICE_ZONES_NAVIRES.md)
+#   monde\, navires\             vides (0.24.0) : un dossier par zone et par navire, à poser (NOTICE_ZONES_NAVIRES.md)
 #   bibliotheque\                exemples de cabines
 #   config_locale.exemple.toml   à copier en config_locale.toml pour régler ce poste
 # dist\Phileas\ : les cabines élèves seules (0.16.0 : deux applications du même projet Godot ; plusieurs PC par cabine,
@@ -82,7 +82,14 @@ $build = Join-Path $racine 'build'
 $dist = Join-Path $racine 'dist'
 $sortie = Join-Path $dist 'Pytheas'
 $pytheasExe = Join-Path $sortie 'Pytheas.exe'
-$phileas = Join-Path (Split-Path $racine -Parent) 'Phileas'   # depot voisin
+# Projet Phileas : dépôt voisin ; depuis un chantier (_SIMU\chantiers\<nom>), celui de _SIMU, deux niveaux au-dessus.
+$voisin = Split-Path $racine -Parent
+$phileas = Join-Path $voisin 'Phileas'
+$auDessus = Split-Path $voisin -Parent
+if ($auDessus -and -not (Test-Path -LiteralPath (Join-Path $phileas 'project.godot')) -and
+        (Test-Path -LiteralPath (Join-Path $auDessus 'Phileas\project.godot'))) {
+    $phileas = Join-Path $auDessus 'Phileas'
+}
 $sortiePhileas = Join-Path $dist 'Phileas'
 $phileasExe = Join-Path $sortiePhileas 'Phileas-Vue.exe'
 $instrumentsExe = Join-Path $sortiePhileas 'Phileas-Instruments.exe'
@@ -129,7 +136,7 @@ function LireLigne([string]$programme, [string[]]$arguments) {
 
 function CopierBibliotheque {
     # 0.24.0 : simulateur livré vide : ni navire, ni zone, ni scénario (ETDEL, 04/11/2026). Copie les exemples de cabines et
-    # le modèle de configuration locale, crée zones\ et navires\ avec leur mode d'emploi. Rend le résumé.
+    # le modèle de configuration locale, crée monde\ et navires\ avec leur mode d'emploi. Rend le résumé.
     $source = Join-Path $racine 'bibliotheque'
     $cible = Join-Path $sortie 'bibliotheque'
     if (Test-Path -LiteralPath $cible) { Remove-Item -LiteralPath $cible -Recurse -Force }

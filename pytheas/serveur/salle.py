@@ -26,12 +26,12 @@ Scénarios (0.13.2) : la préparation s'enregistre dans `<enregistrements>/scena
 Pytheas remplace) ; un nom de la bibliothèque est refusé (jamais écrasé). La liste de chargement réunit les deux
 dossiers (`lister_scenarios` : un nom en double désigne le scénario de la bibliothèque).
 
-Déplacement d'un navire par l'instructeur (0.15.2, demande d'ETDEL : « déséchouer un élève échoué ») : exercice en
-pause, `deplacer` contrôle la position (emprise, ni à terre ni échoué, `exercice.controler_position`), libère le navire
+Déplacement d'un navire par l'instructeur (demande d'ETDEL : « déséchouer un élève échoué ») : exercice en cours, en
+pause ou non (§ 10.2), `deplacer` contrôle la position (emprise, ni à terre ni échoué, `exercice.controler_position`), libère le navire
 s'il est figé (règles de la 0.13.2 : ordres remis à zéro) et dépose le déplacement dans le monde (`Monde.deplacer`),
 appliqué au début du pas suivant, journalisé et rejoué au bit près ; en préparation, `preparation_deplacee` rend la
 préparation où ce navire a sa nouvelle position, son cap et sa vitesse de départ (le serveur la fait appliquer comme
-un message preparation) ; exercice en cours hors pause : refusé.
+un message preparation).
 
 PNJ et routes (0.18.0, J10) : un navire sans cabine est un PNJ ; la préparation porte sa livrée (`livree` : "" par
 défaut, le nom d'une livrée du modèle, ou « hasard ») et sa route (`route`, forme canonique du protocole, plan de calcul ;
@@ -67,7 +67,7 @@ from pytheas.commun import chemins
 from pytheas.commun.bibliotheque import (
     DEBUT_DEFAUT, NOEUD, REGIME_AUTOPROPULSION, ErreurBibliotheque, chemin_navire, chemin_scenario, chemin_zone,
     dossier_paquet, dossier_scenarios_enregistres, lire_scenario, lister_navires, lister_scenarios,
-    lister_scenarios_bibliotheque, lister_zones,
+    lister_scenarios_bibliotheque, lister_zones, navire_joue,
 )
 from pytheas.commun.protocole import (
     DECIMALES_METEO, INSTRUMENTS, LIVREE_HASARD, ErreurProtocole, lire_route,
@@ -79,6 +79,7 @@ from pytheas.commun.types import (
     BORDURE_ZONE_DEFAUT, FACTEUR_RAFALE_NUL, NUAGES_DEFAUT, PLUIE_DEFAUT, ReglagesEnvironnement,
 )
 from pytheas.serveur.boucle import Statistiques
+from pytheas.serveur.cabines import LONGUEUR_NOM_CABINE
 from pytheas.serveur.monde import PAS_NOMINAL, Monde
 
 GRAINE_DEFAUT = 20261028          # graine d'une préparation qui ne vient pas d'un scénario (§ 4.8)
@@ -124,8 +125,18 @@ class BoucleArretee:
 
 
 # --- Bibliothèque ------------------------------------------------------------------------------------------
+def maquette_de_bassin(chemin: Path) -> bool:
+    """Vrai pour un navire.toml lisible qui n'a pas les sections d'un navire joué (§ 8.1) : une
+    maquette du banc d'essais, sans cabine, qui ne se conduit pas."""
+    try:
+        return not navire_joue(tomllib.loads(chemin.read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        return False
+
+
 def bibliotheque_salle() -> dict[str, list[dict[str, str]]]:
-    """Zones, navires et scénarios de la bibliothèque, pour le poste instructeur (champ `bibliotheque` de salle)."""
+    """Zones, navires joués et scénarios de la bibliothèque, pour le poste instructeur (champ `bibliotheque` de
+    salle)."""
     def titre(chemin: Path, *section: str) -> str:
         try:
             donnees = tomllib.loads(chemin.read_text(encoding="utf-8"))
@@ -140,9 +151,11 @@ def bibliotheque_salle() -> dict[str, list[dict[str, str]]]:
         chemin = chemin_zone(nom)
         zones.append({"nom": nom, "titre": titre(chemin, "identite", "nom") or nom})
         if _paquet_a_construire(chemin):     # 0.19.0 (J11) : zone réelle sans paquet
-            zones[-1]["titre"] += " — paquet à construire (atelier de zones)"
+            zones[-1]["titre"] += " — paquet à construire"
     for nom in lister_navires():
         chemin = chemin_navire(nom)
+        if maquette_de_bassin(chemin):
+            continue
         navires.append({"modele": nom, "titre": titre(chemin, "identite", "nom") or nom,
                         "livrees": livrees_modele(chemin)})          # 0.18.0 : livrées nommées du modèle
     scenarios = [{"nom": nom, "titre": titre(chemin_scenario(nom), "identite", "nom") or nom}
@@ -331,8 +344,8 @@ def lire_preparation(recue: Mapping[str, Any], precedente: Mapping[str, Any] | N
             raise ErreurPreparation(f"navire « {nom} » : modèle inconnu « {navire['modele']} » "
                                     f"(bibliothèque : {', '.join(modeles)})")
         cabine = navire["cabine"].strip()
-        if len(cabine) > LONGUEUR_NOM_MAX:
-            raise ErreurPreparation(f"navire « {nom} » : nom de cabine de plus de {LONGUEUR_NOM_MAX} caractères")
+        if len(cabine) > LONGUEUR_NOM_CABINE:
+            raise ErreurPreparation(f"navire « {nom} » : nom de cabine de plus de {LONGUEUR_NOM_CABINE} caractères")
         if cabine and cabine in cabines:
             raise ErreurPreparation(f"cabine « {cabine} » attribuée à deux navires ({cabines[cabine]} et {nom}) : "
                                     "une cabine conduit un seul navire")
@@ -638,6 +651,7 @@ class Salle:
             self._apercu_en_secours = False
         else:
             return False
+        self._garder_eclairage(exercice)
         self.exercice = exercice
         self.boucle = BoucleArretee(exercice.monde, self.boucle.acceleration)
         for installer in self.installations:
@@ -658,10 +672,18 @@ class Salle:
             self.preparation, self.scenario_source, self.zone_option = ancienne, ancienne_source, ancienne_option
             raise
         self._apercu_en_secours = False
+        self._garder_eclairage(exercice)
         self.exercice = exercice
         self.boucle = BoucleArretee(exercice.monde, self.boucle.acceleration if self.boucle else self.acceleration)
         for installer in self.installations:
             installer(exercice, self.boucle)
+
+    def _garder_eclairage(self, exercice: Any) -> None:
+        """Heure d'éclairage réglée en préparation (§ 10.2 : à tout moment), redéposée dans le monde qui remplace
+        l'aperçu : au chargement, elle est journalisée au pas 0 et rejouée."""
+        ancien = self.exercice.monde
+        if exercice.monde is not ancien and ancien.eclairage["changement"]:
+            exercice.monde.regler_eclairage(ancien.eclairage["decalage"], ancien.eclairage["transition"])
 
     def charger(self, nom: str) -> None:
         """Scénario de la bibliothèque chargé dans la préparation (en préparation seulement)."""
@@ -711,6 +733,7 @@ class Salle:
             raise ErreurPreparation("aucun navire dans la préparation : rien à lancer")
         acceleration = self.boucle.acceleration if self.boucle is not None else self.acceleration
         exercice = self.construire(apercu=False) if exercice_complet is None else exercice_complet
+        self._garder_eclairage(exercice)
         self.exercice = exercice
         # 0.16.0 : lancé en pause (temps pas encore déclenché) : un réglage d'environnement du pas 0 est une condition
         # initiale, sans rampe.
@@ -775,19 +798,16 @@ class Salle:
             self.session = None
 
     def deplacer(self, nom: str, n: float, e: float, cap: float, vitesse: float = 0.0) -> bool:
-        """0.15.2 : exercice en pause, navire `nom` déplacé au début du pas suivant (journalisé) : milieu en (n, e),
-        cap vrai `cap` (rad), vitesse fond `vitesse` (m/s, en avant) ; un navire figé est libéré d'abord (ordres remis à
-        zéro). Rend vrai s'il a été libéré. ErreurPreparation (motif pour l'instructeur) si l'exercice n'est pas en
-        pause, si le navire est inconnu, si la vitesse sort de [0, 30 nœuds] ou si la position est hors de l'emprise,
+        """Exercice en cours, en pause ou non (§ 10.2) : navire `nom` déplacé au début du pas suivant (journalisé) :
+        milieu en (n, e), cap vrai `cap` (rad), vitesse fond `vitesse` (m/s, en avant) ; un navire figé est libéré
+        d'abord (ordres remis à zéro). Rend vrai s'il a été libéré. ErreurPreparation (motif pour l'instructeur) si
+        aucun exercice n'est en cours, si le navire est inconnu, si la vitesse sort de [0, 30 nœuds] ou si la position est hors de l'emprise,
         à terre ou échouée."""
         from pytheas.commun.bibliotheque import ErreurBibliotheque
         from pytheas.serveur.scenario.exercice import controler_position
 
         if self.etat != EXERCICE_EN_COURS:
             raise ErreurPreparation("aucun exercice en cours")
-        if not getattr(self.boucle, "en_pause", False):
-            raise ErreurPreparation("déplacement d'un navire refusé : exercice en cours, hors pause (mettre en pause "
-                                    "d'abord)")
         exercice = self.exercice
         monde = exercice.monde
         if nom not in monde.etats or nom not in exercice.navires:

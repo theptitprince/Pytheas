@@ -40,8 +40,7 @@ if TYPE_CHECKING:
     from pytheas.serveur.scenario.exercice import NavireExercice
 
 # Choix d'ETDEL (07/11/2026, « uniquement de cette façon ») : personne n'a la commande avant d'avoir pressé un bouton.
-# Vrai : la première fenêtre liée au navire prend tout, comme avant (les essais écrits avant la commande par groupe
-# s'en servent : tests/conftest.py).
+# Vrai : la première fenêtre liée au navire prendrait tout.
 PREMIER_POSTE_PREND_TOUT = False
 
 _FAMILLES_MACHINES = (COMMANDE_REGIME, COMMANDE_PAS, COMMANDE_MODE, FAMILLE_DRAPEAU)

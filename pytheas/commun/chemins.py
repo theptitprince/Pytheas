@@ -1,10 +1,11 @@
 # ETDEL © 2026 — chemins de l'installation : racine (dépôt ou dossier de l'exécutable) et bibliothèque
 """Racine de l'installation et dossiers qui en dépendent.
 
-En développement, la racine est le dépôt (dossier qui contient `pytheas/`, `bibliotheque/`, `monde/`).
+En développement, la racine est le dépôt (dossier qui contient `pytheas/`, `bibliotheque/`, `monde/`, `navires/`).
 Une fois construit par PyInstaller (`installation/construire.bat`), le code est figé (`sys.frozen`) et la racine
 est le dossier de l'exécutable `Pytheas.exe`, à côté duquel la construction copie `bibliotheque/` et
-`config_locale.exemple.toml`. Tout chemin relatif d'un fichier de configuration se résout depuis cette racine.
+`config_locale.exemple.toml`, et crée `monde/` et `navires/`. Tout chemin relatif d'un fichier de configuration se
+résout depuis cette racine.
 """
 
 from __future__ import annotations

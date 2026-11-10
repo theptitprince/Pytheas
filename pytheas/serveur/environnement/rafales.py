@@ -34,7 +34,7 @@ d'un processus gaussien stationnaire sur une durée T₀ (Davenport 1964), appli
 processus (moments du spectre filtré). σ_τ = r·σ_u et ν ne dépendent que de la forme du spectre, d'où
 I = (G − 1)/(g·r) (DÉDUIT de Davenport ; c'est la démarche du modèle ESDU qu'adaptent Harper et al.). Les moments
 sont pris sur les raies effectivement synthétisées : le signal produit a exactement l'écart type σ_u, et son facteur
-de rafale est celui de la théorie de Davenport (essais : `tests/environnement/test_rafales.py`).
+de rafale est celui de la théorie de Davenport.
 
 FACTEUR_RAFALE_DEFAUT = 1,23 : mer ouverte (« at-sea », à plus de 20 km de la côte), rafale de 3 s dans 10 min à
 10 m, Harper, Kepert & Ginger (2008), tableau 1 (recommandations reprises dans WMO/TD-No. 1555, 2010 ; le tableau
@@ -45,15 +45,15 @@ Génération (reproductible au bit près, sans état qui évolue)
 -----------------------------------------------------------
 Somme de NOMBRE_HARMONIQUES raies par composante (méthode de représentation spectrale de Shinozuka & Deodatis 1991,
 fréquences tirées au hasard dans chaque bande pour éviter toute période commune) : bandes en progression géométrique
-sur [1/600, 0,5] Hz ; dans la bande k, fréquence f_k et phase φ_k tirées une fois pour toutes d'un générateur numpy
-issu de la seule graine (`numpy.random.default_rng(SeedSequence(graine))`) ; amplitude a_k = √(2·S(f_k)·Δf_k),
-normalisée pour que Σ a_k²/2 = σ² :
+sur [1/600, 0,5] Hz ; dans la bande k, fréquence f_k et phase φ_k tirées une fois pour toutes du générateur
+« rafales » du navire (`pytheas.commun.aleas`, § 4.8 : graine, navire, sous-système), dont l'état après le tirage est
+rendu pour `EtatNavire.aleas` ; amplitude a_k = √(2·S(f_k)·Δf_k), normalisée pour que Σ a_k²/2 = σ² :
 
     u′(t) = σ_u·Σ â_k·cos(2π·f_k·t + φ_k)
 
-Rien n'évolue : la rafale à l'instant t ne dépend que de (graine, t, vent moyen, facteur) ; sauvegarde, reprise et
-rejeu la redonnent au bit près sans état de générateur. Caches : `depuis_graine` (une instance par graine) et les
-amplitudes normalisées par vitesse du vent (pures, déterministes).
+Rien n'évolue ensuite : la rafale à l'instant t ne dépend que des raies tirées, de t, du vent moyen et du facteur ;
+sauvegarde, reprise et rejeu la redonnent au bit près. Cache : les amplitudes normalisées par vitesse du vent (pures,
+déterministes).
 
 Vecteur rendu, repère de calcul (n, e), m/s, sens « vers où va l'air » comme `vent_ne` : u′·ê + v′·ê⊥, ê = vent_ne/U,
 ê⊥ = (−ê_e, ê_n) (ê tourné de 90° vers la droite, vu du dessus). Vent nul ou facteur ≤ 1 : np.zeros(2) exact.
@@ -66,6 +66,10 @@ import math
 from dataclasses import dataclass
 
 import numpy as np
+
+from pytheas.commun.aleas import creer_aleas, tirer_uniforme
+
+SOUS_SYSTEME = "rafales"           # générateur des rafales de chaque navire (§ 4.8)
 
 # OMM (Harper, Kepert & Ginger 2008, tableau 1 ; WMO/TD-No. 1555, 2010) : rafale de 3 s dans 10 min, mer ouverte.
 FACTEUR_RAFALE_DEFAUT = 1.23
@@ -110,9 +114,8 @@ def facteur_pic(nu_T0: float) -> float:
 
 @dataclass(frozen=True, eq=False)
 class Rafales:
-    """Raies des deux composantes, tirées une fois de la graine ; fonction pure `rafale(t, vent_ne, facteur)`."""
+    """Raies des deux composantes, tirées une fois ; fonction pure `rafale(t, vent_ne, facteur)`."""
 
-    graine: int
     frequences_u: np.ndarray       # Hz
     largeurs_u: np.ndarray         # Hz, largeur de la bande de chaque raie
     phases_u: np.ndarray           # rad
@@ -121,9 +124,21 @@ class Rafales:
     phases_v: np.ndarray
 
     @classmethod
-    def depuis_graine(cls, graine: int) -> Rafales:
-        """Rafales d'une graine (entier ≥ 0) ; les tirages ne dépendent que de la graine (instance en cache)."""
-        return _depuis_graine(int(graine))
+    def tirer(cls, aleas: dict) -> tuple[Rafales, dict]:
+        """Raies tirées du générateur « rafales » de `aleas` : (rafales, nouvel état des générateurs)."""
+        u, aleas = tirer_uniforme(aleas, SOUS_SYSTEME, (4, NOMBRE_HARMONIQUES))
+        bords = np.geomspace(F_MIN, F_MAX, NOMBRE_HARMONIQUES + 1)
+        largeurs = np.diff(bords)
+        raies = (bords[:-1] + u[0] * largeurs, largeurs, 2.0 * math.pi * u[1],
+                 bords[:-1] + u[2] * largeurs, largeurs, 2.0 * math.pi * u[3])
+        for tableau in raies:
+            tableau.flags.writeable = False
+        return cls(*raies), aleas
+
+    @classmethod
+    def depuis_graine(cls, graine: int, navire: str = "") -> Rafales:
+        """Rafales du navire `navire` pour la graine (entier ≥ 0)."""
+        return cls.tirer(creer_aleas(int(graine), navire, (SOUS_SYSTEME,)))[0]
 
     def rafale(self, t: float, vent_ne: np.ndarray, facteur: float) -> np.ndarray:
         """Rafale (n, e) en m/s à l'instant t (s), à ajouter au vent moyen `vent_ne` (n, e, vers où va l'air)."""
@@ -151,26 +166,6 @@ class Rafales:
     def amplitudes(self, U: float) -> tuple[np.ndarray, np.ndarray, float]:
         """(â_u, â_v normalisées à une variance unité, K = g·r) pour un vent moyen U > 0 (lecture seule)."""
         return _amplitudes(self, float(U))
-
-
-def _bandes(rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    bords = np.geomspace(F_MIN, F_MAX, NOMBRE_HARMONIQUES + 1)
-    frequences = rng.uniform(bords[:-1], bords[1:])
-    phases = rng.uniform(0.0, 2.0 * math.pi, NOMBRE_HARMONIQUES)
-    largeurs = np.diff(bords)
-    for tableau in (frequences, phases, largeurs):
-        tableau.flags.writeable = False
-    return frequences, largeurs, phases
-
-
-@functools.lru_cache(maxsize=256)
-def _depuis_graine(graine: int) -> Rafales:
-    if graine < 0:
-        raise ValueError(f"rafales : graine {graine} négative")
-    rng = np.random.default_rng(np.random.SeedSequence(graine))
-    f_u, l_u, p_u = _bandes(rng)
-    f_v, l_v, p_v = _bandes(rng)
-    return Rafales(graine, f_u, l_u, p_u, f_v, l_v, p_v)
 
 
 def _normaliser(poids: np.ndarray) -> np.ndarray:

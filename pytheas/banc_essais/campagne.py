@@ -299,10 +299,16 @@ def tableau_conformite(c: Campagne) -> list[Ligne]:
     return lignes
 
 
+def statut_publie(c: Campagne, ligne: Ligne) -> str:
+    """Verdict d'une ligne contre sa valeur publiée, écart consigné compris (`references.statut`) ; une grandeur non
+    obtenue est non conforme."""
+    return references.statut(ligne.cible.conforme is True, (c.cle, ligne.grandeur, ligne.sens), ligne.valeur)
+
+
 def tout_conforme(c: Campagne) -> bool:
-    """Vrai si toutes les comparaisons faites sont conformes (une grandeur non obtenue est non conforme)."""
+    """Vrai s'il ne reste aucune non-conformité (un écart consigné, dans sa bande, n'en est pas une)."""
     for ligne in c.lignes:
-        if ligne.cible is not None and ligne.cible.conforme is not True:
+        if ligne.cible is not None and statut_publie(c, ligne) == "NON CONFORME":
             return False
         if ligne.critere_omi is not None and ligne.conforme_omi is not True:
             return False

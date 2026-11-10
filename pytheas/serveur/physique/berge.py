@@ -60,7 +60,8 @@ module veut la hauteur d'eau ; l'environnement les place par la position et le c
 `env.profil_berge` (même forme, m, marée comprise, 0 à terre, np.inf en eau profonde), None sans bathymétrie.
 
 Eau libre exacte : profil None, ou aucune hauteur inférieure à T/2 dans le profil, ou berges toutes au-delà de y_infl,
-ou u = 0 → EFFORTS_NULS et rien de publié dans ctx (calcul des autres modules identique au bit près).
+ou u = 0 → EFFORTS_NULS et rien de publié dans ctx (calcul des autres modules identique au bit près). De même sur fond
+sec (h ≤ 0 : tout le travers à terre, navire échoué puis libéré).
 Publié dans ctx["berge"] quand une berge agit : Y, N (N, N·m), eta, y_tribord, y_babord (m, inf sans berge),
 y_infl (m), h (m), h_T, Fr_h, cote (« tribord » ou « babord » : berge la plus proche), hors_domaine (booléen).
 """
@@ -197,6 +198,8 @@ class Berge(ModuleBase):
         if p.shape != (NOMBRE_POINTS,):
             raise ValueError(f"berge : profil de forme {p.shape}, {NOMBRE_POINTS} points attendus")
         h = hauteur_sous_navire(p[:_N_TRAVERS], self.d)
+        if h <= 0.0:
+            return EFFORTS_NULS            # fond sec en travers (navire échoué puis libéré) : pas d'eau, pas d'effort
         Fr_h = abs(u) / math.sqrt(G_PESANTEUR * h)
         y_infl = self.B * (INFLUENCE_PENTE * Fr_h + INFLUENCE_CONSTANTE)
         y_t, contact_t = distance_berge(p[_I_TRIBORD], float(p[_BORD_TRIBORD]), self.distances, self.B, self.seuil)

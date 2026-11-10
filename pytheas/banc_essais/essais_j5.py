@@ -73,8 +73,6 @@ GIRATION_OKUDA_2021 = {         # h/d : ((A_D/L, D_T/L) Cal.(2), (A_D/L, D_T/L) 
 }
 TOLERANCE_VITESSE_OKUDA = 0.03
 TOLERANCE_GIRATION_OKUDA = 0.10
-# Écart consigné (xfail strict de tests/validation/test_j5.py) : vitesse en petits fonds à régime constant.
-ECART_VITESSE_E5_5 = "test_e5_5_vitesse_en_petits_fonds"
 S_OKUDA = "Okuda et al. 2021, § 4.2 et Fig. 8 (essais en eau peu profonde, h/d = 1,5 et 1,2)"
 S_NOTE = "note j5_petits_fonds_squat (§ 5)"
 S_METHODE = ("Kijima & Nakiri 1990 et Ankudinov et al. 1990 (Taimuri et al. 2020, tableau 7) ; Amin & Hasegawa "
@@ -196,10 +194,12 @@ def essai_E5_2():
 
 # --- E5-3 : squat ------------------------------------------------------------------------------------------------------
 def barrass(C_b: float, V_noeuds: float, h: float, T: float) -> float:
-    """Squat maximal de Barrass (m) recalculé ici (voir l'en-tête), sans l'atténuation hors domaine."""
+    """Squat maximal de Barrass (m) recalculé ici (voir l'en-tête) ; hors domaine, de h/T = 1,4 à 3, atténué par
+    S((3 − h/T)/1,6), S(x) = 3x² − 2x³ (§ 5.9, ESTIME ; note § 3)."""
     S = T / (8.0 * h)
     K = min(max(5.74 * S ** 0.76, 1.0), 2.0)
-    return K * C_b * V_noeuds ** 2 / 100.0
+    x = min(max((3.0 - h / T) / 1.6, 0.0), 1.0)
+    return K * C_b * V_noeuds ** 2 / 100.0 * (3.0 - 2.0 * x) * x * x
 
 
 def icorels(navire: str, V_noeuds: float, h: float) -> float:
@@ -213,7 +213,7 @@ def icorels(navire: str, V_noeuds: float, h: float) -> float:
 
 def essai_E5_3(navire: str):
     dim = donnees(navire)["dimensions"]
-    T, C_b = float(dim["d"]), pf.coefficient_bloc(donnees(navire))
+    T, C_b = float(dim["d"]), float(dim["C_b"])
     mesures = []
     for h_T in H_T_SQUAT:
         h = h_T * T
@@ -281,8 +281,7 @@ def essai_E5_4():
     dernier = releves[-1]
     V = dernier["vitesse_surface"] / NOEUD
     T = float(exercice.navires["propre"].donnees["dimensions"]["d"])
-    attendu = round(barrass(0.81, V, dernier["sonde"], T) * pf.squat_barrass(0.81, V, dernier["sonde"], T)[
-        "attenuation"], 2)
+    attendu = round(barrass(0.81, V, dernier["sonde"], T), 2)        # C_b 0,810 : annexe A
     mesures = [
         Mesure(f"KVLCC2 dans le chenal dragué, {_n(DUREE_CHENAL / 60.0, 0)} min barre à zéro : écart à l'axe maximal",
                f"{_n(n_max, 1)} m", f"< {_n(demi_largeur, 0)} m (demi-largeur au plafond)", "reste dans le chenal",
@@ -351,8 +350,8 @@ def essai_E5_5():
     Lpp = float(donnees(FERRY_MAQUETTE)["dimensions"]["Lpp"])
     for h_T, attendue in VITESSES_OKUDA_2021.items():
         _, _, U = point_maquette(h_T)
-        # Écart consigné à la livraison de J5 (note § 5.2, question 27) : perte de vitesse de Lackenby trop forte.
-        consigne = None if math.isinf(h_T) else ECART_VITESSE_E5_5
+        # Écart consigné (§ 5.13 ; note § 5.2) : perte de vitesse de Lackenby trop forte.
+        consigne = None if math.isinf(h_T) else (f"E5-5 vitesse {_n(h_T, 1)}", U)
         mesures.append(Mesure(f"h/d = {_texte_h_T(h_T)} : vitesse du point d'autopropulsion à 9,9 tr/s",
                               f"{_n(U, 3)} m/s", f"{_n(attendue, 3)} m/s (point de maquette)",
                               f"±{_n(100 * TOLERANCE_VITESSE_OKUDA, 0)} %",

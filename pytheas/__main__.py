@@ -1,7 +1,7 @@
 # ETDEL © 2026 — point d'entrée unique : python -m pytheas (lanceur, serveur, banc d'essais) et Pytheas.exe
 """Point d'entrée unique de Pytheas.
 
-    python -m pytheas [options du lanceur]      lanceur : serveur de simulation, puis poste Phileas
+    python -m pytheas [options du lanceur]      lanceur : serveur de simulation et poste instructeur
     python -m pytheas lanceur [options]         idem, sous-commande explicite
     python -m pytheas serveur [options]         = python -m pytheas.serveur
     python -m pytheas banc_essais [options]     = python -m pytheas.banc_essais
@@ -38,7 +38,7 @@ def nom_programme() -> str:
 def usage() -> str:
     prog = nom_programme()
     return (f"Pytheas {pytheas.__version__} — simulateur de passerelle et de manœuvre\n\n"
-            f"    {prog} [options du lanceur]       serveur de simulation, puis poste Phileas\n"
+            f"    {prog} [options du lanceur]       serveur de simulation et poste instructeur\n"
             f"    {prog} lanceur [options]          idem\n"
             f"    {prog} serveur [options]          serveur de simulation seul\n"
             f"    {prog} banc_essais [options]      banc d'essais (giration, zig-zag)\n"

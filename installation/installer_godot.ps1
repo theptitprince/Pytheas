@@ -2,7 +2,8 @@
 #
 # Lancé par installer_godot.bat (double-clic), ou directement :
 #   powershell -NoProfile -ExecutionPolicy Bypass -File installation\installer_godot.ps1 [modeles]
-# L'option « modeles » installe aussi les modèles d'export (nécessaires pour produire Phileas.exe, environ 1 Go).
+# L'option « modeles » installe aussi les modèles d'export (nécessaires pour produire Phileas-Vue.exe et
+# Phileas-Instruments.exe, environ 1 Go).
 #
 # Télécharge la version officielle sur GitHub (godotengine/godot), vérifie son empreinte SHA-512 publiée,
 # l'installe dans %LOCALAPPDATA%\Programs\Godot\<version>\ (aucun droit administrateur), puis :
@@ -18,7 +19,7 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'   # la barre de progression ralentit fortement Invoke-WebRequest
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-# Version figée en J0 (dernière stable au 25/10/2026). À changer ici ET dans phileas/project.godot et les README.
+# Version figée en J0 (dernière stable au 25/10/2026). À changer ici ET dans ..\Phileas\project.godot et les README.
 $GodotVersion = '4.7.2'
 $GodotCanal = 'stable'
 

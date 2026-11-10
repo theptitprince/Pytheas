@@ -21,10 +21,10 @@ Déroulement d'une mesure :
    (sauf `--sans-instructeur`), qui reçoit la vérité (état, et donc le champ `retard`) ;
 4. après `--echauffement` s, pendant `--duree` s, chaque fenêtre lit et compte tout ce qui arrive (datagrammes etat,
    monde, instruments, NMEA, octets ; messages TCP par type) et les fenêtres échangent comme en exercice, par le
-   serveur (ECHANGES) : ordres de barre du poste aux commandes (4 par seconde), point de vue de l'onglet Vue du conning
-   (toutes les 2 s) relayé aux autres fenêtres, gestes des vues 3D (point de vue publié 4 fois par seconde pendant 1 s
-   toutes les 5 s), sifflet (un son bref toutes les 10 s, relayé à toutes les cabines), acquittement de l'alarme du
-   sondeur (toutes les 5 s), feux (éclairage des ponts basculé toutes les 10 s) ;
+   serveur (ECHANGES) : ordres de barre du conning (4 par seconde), qui prend d'abord les safrans, point de vue de
+   l'onglet Vue du conning (toutes les 2 s) relayé aux autres fenêtres, gestes des vues 3D (point de vue publié 4 fois
+   par seconde pendant 1 s toutes les 5 s), sifflet (un son bref toutes les 10 s, relayé à toutes les cabines),
+   acquittement de l'alarme du sondeur (toutes les 5 s), feux (éclairage des ponts basculé toutes les 10 s) ;
 5. on mesure : processeur du serveur (% d'un cœur : moyenne, et pointe sur les fenêtres de 1 s), mémoire (ensemble de
    travail), octets et datagrammes émis par le serveur par seconde (UDP par flux, TCP), retard publié de la boucle
    physique (état reçu par le poste instructeur), latence aller-retour des ordres (envoi → accusé) et des autres
@@ -76,15 +76,15 @@ from typing import Any, Callable
 
 import pytheas
 from pytheas.commun.protocole import (
-    FENETRE_VUE3D, FENETRES_MONDE, FENETRES_VERITE, PERIODE_ABONNEMENT, PROTOCOLE, SEPARATEUR_FENETRES, decoder,
-    encoder_datagramme, encoder_ligne,
+    FENETRE_VUE3D, FENETRES_MONDE, FENETRES_VERITE, GROUPE_SAFRANS, PERIODE_ABONNEMENT, PROTOCOLE, SEPARATEUR_FENETRES,
+    decoder, encoder_datagramme, encoder_ligne,
 )
 
 WINDOWS = sys.platform == "win32"
 
-# Rôles des fenêtres d'une cabine, dans l'ordre d'ouverture (la première fenêtre de conduite prend la commande) :
-# conning (poste aux commandes), deux vues 3D (fenêtres avant), un écran d'onglets sondeur et feux, un écran
-# d'instruments GPS et loch ; au-delà de 5 fenêtres, d'autres regroupements d'onglets et des vues 3D.
+# Rôles des fenêtres d'une cabine, dans l'ordre d'ouverture : conning (poste aux commandes : il prend les safrans avant
+# d'ordonner), deux vues 3D (fenêtres avant), un écran d'onglets sondeur et feux, un écran d'instruments GPS et loch ;
+# au-delà de 5 fenêtres, d'autres regroupements d'onglets et des vues 3D.
 ROLES_FENETRES = ("conning", "vue3d", "sondeur,feux", "vue3d", "gps,loch", "signaux,pilote", "gyro,anemometre",
                   "vue3d", "magnetique,clinometre", "vue3d")
 SERIE = ((0, 0), (1, 1), (1, 5), (2, 5), (4, 5))   # (cabines, fenêtres par cabine) ; (0, 0) : serveur au repos
@@ -852,6 +852,8 @@ class Exercice:
             decalage = 0.137 * fenetre.cabine + 0.011 * fenetre.numero
             roles = fenetre.roles
             if "conning" in roles:
+                # Le serveur refuse les ordres d'un groupe que la fenêtre ne tient pas (§ 11.12).
+                fenetre.envoyer({"type": "commande", "navire": fenetre.navire, "groupe": GROUPE_SAFRANS}, "commande")
                 self.planifier(debut + decalage, self._ordres(fenetre, debut))
                 self.planifier(debut + decalage + 0.5, self._vue_conning(fenetre))
                 self.planifier(debut + decalage + 1.0, self._signal(fenetre))

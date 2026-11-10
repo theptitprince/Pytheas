@@ -14,7 +14,7 @@
  "cotes_safrans": null,
  "description": "AIS, navire propre : !AIVDO message 1 (MMSI fictif de ferry_eflexer)",
  "mesures": {},
- "origine": "généré par tests/noyau/test_nmea.py",
+ "origine": "généré par pytheas/commun/nmea.py",
  "phrases_ecartees": 0,
  "phrases_valides": 1,
  "tolerances": {},

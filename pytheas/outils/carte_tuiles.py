@@ -1,9 +1,9 @@
 # ETDEL © 2026 — carte des postes en tuiles (J11c) : grille des fonds fine, terres détaillées, bâtiments, ouvrages
 """Carte des postes d'une grande zone découpée en tuiles carrées, chargées par les cabines selon la position du navire
-et la vue affichée (`phileas/poste/carte_tuiles.gd`). Python calcule (découpe, triangulation, échantillonnage de la
+et la vue affichée (`Phileas/poste/carte_tuiles.gd`). Python calcule (découpe, triangulation, échantillonnage de la
 grille), Godot affiche.
 
-Appelé par l'atelier de zones (`pytheas.outils.construire_zone`, partie carte) :
+Appel :
 
     construire(zone, brut, paquet, journal) -> [{"chemin": "carte/tuiles/index.json", "role": "carte_tuiles", ...}]
 

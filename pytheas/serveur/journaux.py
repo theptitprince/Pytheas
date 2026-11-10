@@ -1,4 +1,4 @@
-# ETDEL © 2026 — journaux de session du serveur : dossier de session, écritures dans un thread, rotation, anomalies
+# ETDEL © 2026 — journaux de session du serveur : dossier de session, écritures dans un thread, anomalies
 """Journaux de session du serveur de simulation : de quoi retrouver après coup les bogues logiciels ET les erreurs de
 simulation, et rejouer une session au bit près (`pytheas.outils.rejouer`, § 4.8).
 
@@ -8,9 +8,8 @@ Dossier de session
 `<[chemins] enregistrements>/sessions/AAAA-MM-JJ_hhmmss_<scenario>/` (heure locale du début ; suffixe « _2 », « _3 »…
 si deux sessions du même scénario démarrent dans la même seconde). Le serveur l'annonce sur sa sortie standard, seule
 sur sa ligne, avant la ligne PRET : `SESSION dossier=<chemin absolu>` (LIGNE_SESSION) ; le lanceur y écrit ses
-propres journaux (`lanceur.log`, `poste.log`). Rotation : à la création d'une session, seuls les SESSIONS_MAX dossiers
-de session les plus récents sont gardés, la nouvelle comprise ; un dossier dont le nom n'est pas celui d'une session
-n'est jamais compté ni supprimé, et un dossier qu'on ne peut pas supprimer (fichier ouvert) est laissé.
+propres journaux (`lanceur.log`, `poste.log`). Aucune session n'est effacée d'office : l'instructeur les supprime
+quand il le souhaite (§ 10.3).
 
 Fichiers (UTF-8, fins de ligne LF) :
 - `session.json` : versions de Pytheas, de Python et de numpy, plateforme, ligne de commande, empreinte du code
@@ -45,8 +44,8 @@ Fichiers (UTF-8, fins de ligne LF) :
   du même relevé (il est noté au pas en cours), et le journal reste en pas croissants. 0.16.0 : réglages des cabines
   `{"pas", "genre": "reglage", "navire", "cle", "valeur"}` (« afficheurs_eteints » : liste ; « ais » : {en_service,
   statut} ; `Monde.journal_reglages`) et heure d'éclairage `{"pas", "genre": "eclairage", "decalage", "transition"}`
-  (`Monde.journal_eclairage`, s), notés aussitôt comme les acquittements, relevés avec eux dans l'ordre des pas,
-  redéposés par le rejeu ; événements des cabines sans effet `{"pas", "genre": "commande", "navire", "fenetre", "groupes"}`
+  (`Monde.journal_eclairage`, s ; journalisée au pas où le monde la prend), relevés avec les acquittements dans l'ordre
+  des pas, redéposés par le rejeu ; événements des cabines sans effet `{"pas", "genre": "commande", "navire", "fenetre", "groupes"}`
   (prise de commande) et `{"pas", "genre": "declenchement"}` (déclenchement du temps) ; 0.18.0 : PNJ ajoutés ou
   retirés en direct `{"pas", "genre": "pnj", "action", "description"}` (`Monde.journal_pnj` : pour un ajout, le
   navire du message pnj, son état de départ complet et ses ordres) et routes des PNJ `{"pas", "genre": "route",
@@ -111,8 +110,7 @@ d'un client refusé, connexion refusée à la présentation), contact (J6a : év
 `Monde.evenements` relevés après chaque pas par le thread physique : figeage, bouée touchée, appui sur une défense,
 libération ; champs de l'événement, `pytheas.serveur.contacts`), alerte_entree et alerte_sortie (alertes du message « etat »,
 examinées tous les PERIODE_EXAMEN s de simulation), journaux_pertes, erreur_journaux.
-Celles du serveur réseau sont tirées de son journal (`classer_ligne_journal`, motifs de `pytheas.serveur.reseau`) :
-un changement de ces messages se voit dans les essais (`tests/noyau/test_journaux.py`).
+Celles du serveur réseau sont tirées de son journal (`classer_ligne_journal`, motifs de `pytheas.serveur.reseau`).
 """
 
 from __future__ import annotations
@@ -148,7 +146,6 @@ if TYPE_CHECKING:
 
 # --- Réglages ------------------------------------------------------------------------------------------
 DOSSIER_SESSIONS = "sessions"         # sous-dossier de [chemins] enregistrements
-SESSIONS_MAX = 30                     # dossiers de session gardés (rotation)
 LIGNE_SESSION = "SESSION dossier="    # préfixe de la ligne d'annonce du dossier, seule sur sa ligne avant PRET
 FORMAT_SESSION = 1                    # format de session.json
 
@@ -169,7 +166,7 @@ DELAI_GIT = 5.0              # s d'horloge accordées à git describe (empreinte
 PERIODE_SURVEILLANCE = 0.05  # s d'horloge entre deux relevés de la surveillance du temps réel
 # s de simulation : dix pas de 20 ms. Choix d'exploitation : cette surveillance mesure en service normal un retard
 # maximal de 19 à 21 ms à ×1 (un pas : l'heure due avance continûment, l'heure atteinte par pas entiers) et de 32 à
-# 38 ms à ×20 (PC de développement, essai_libre, prédiction de la 0.4.0 en service, 6 s d'horloge, 3 essais par accélération) ;
+# 38 ms à ×20 (PC de développement, essai_libre, 6 s d'horloge, 3 essais par accélération) ;
 # un retard de dix pas est un incident, pas une gigue.
 SEUIL_RETARD = 0.2
 
@@ -194,7 +191,6 @@ _CLASSEMENT: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"^connexion \d+ \(.*\) refusée : "), "message_refuse"),
 )
 
-_MOTIF_SESSION = re.compile(r"\d{4}-\d{2}-\d{2}_\d{6}_.+")
 _NOMS_ETA = ("n", "e", "d", "phi", "theta", "psi_g")
 _NOMS_NU = ("u", "v", "w", "p", "q", "r")
 _FIN = object()               # dernier élément de la file du thread d'écriture
@@ -288,10 +284,8 @@ def nom_dossier_session(scenario: str, debut: datetime) -> str:
     return f"{debut:%Y-%m-%d_%H%M%S}_{propre}"
 
 
-def creer_dossier_session(dossier_sessions: Path, scenario: str, debut: datetime | None = None,
-                          garder: int = SESSIONS_MAX) -> Path:
-    """Crée le dossier d'une nouvelle session dans `dossier_sessions`, puis applique la rotation ; OSError si le dossier
-    ne peut pas être créé."""
+def creer_dossier_session(dossier_sessions: Path, scenario: str, debut: datetime | None = None) -> Path:
+    """Crée le dossier d'une nouvelle session dans `dossier_sessions` ; OSError s'il ne peut pas être créé."""
     debut = datetime.now() if debut is None else debut
     dossier_sessions = Path(dossier_sessions)
     dossier_sessions.mkdir(parents=True, exist_ok=True)
@@ -302,40 +296,8 @@ def creer_dossier_session(dossier_sessions: Path, scenario: str, debut: datetime
             dossier.mkdir()
         except FileExistsError:
             continue
-        tourner_sessions(dossier_sessions, garder, epargner=dossier)
         return dossier.resolve()
     raise OSError(f"{dossier_sessions} : déjà 999 sessions « {base} »")
-
-
-def tourner_sessions(dossier_sessions: Path, garder: int = SESSIONS_MAX, epargner: Path | None = None) -> list[Path]:
-    """Supprime les dossiers de session les plus anciens au-delà de `garder` (nom AAAA-MM-JJ_hhmmss_…, ordre du nom) ;
-    rend ceux qui ont été supprimés.
-
-    Chaque dossier est d'abord renommé (« <nom>.suppression »), puis supprimé : Windows refuse de renommer un dossier
-    dont un fichier est ouvert, si bien que la session d'un autre serveur encore en service est laissée entière,
-    au lieu d'y perdre session.json et la copie du scénario. Un dossier impossible à renommer ou à supprimer est
-    laissé, sans erreur (un reste « .suppression » est repris à la rotation suivante).
-    """
-    try:
-        sessions = sorted((d for d in Path(dossier_sessions).iterdir()
-                           if d.is_dir() and _MOTIF_SESSION.fullmatch(d.name)), key=lambda d: d.name)
-    except OSError:
-        return []
-    supprimes = []
-    for dossier in sessions[:max(0, len(sessions) - garder)]:
-        if epargner is not None and dossier.resolve() == Path(epargner).resolve():
-            continue
-        corbeille = dossier if dossier.name.endswith(".suppression") else dossier.with_name(dossier.name +
-                                                                                            ".suppression")
-        try:
-            if corbeille != dossier:
-                dossier.rename(corbeille)
-        except OSError:
-            continue
-        shutil.rmtree(corbeille, ignore_errors=True)
-        if not corbeille.exists():
-            supprimes.append(dossier)
-    return supprimes
 
 
 def classer_ligne_journal(texte: str) -> str | None:
@@ -701,11 +663,11 @@ class JournauxSession:
     @classmethod
     def creer(cls, enregistrements: Path, exercice: Exercice, scenario: str | Path, zone: str | Path | None,
               ligne_de_commande: Sequence[str], reglages: Mapping[str, Any],
-              signaler: Callable[[str], None] | None = None, garder: int = SESSIONS_MAX) -> JournauxSession:
-        """Crée le dossier de session (rotation comprise), y copie le scénario et écrit session.json ; OSError si le
-        dossier ou ses premiers fichiers ne peuvent pas être écrits (le dossier commencé est alors laissé)."""
+              signaler: Callable[[str], None] | None = None) -> JournauxSession:
+        """Crée le dossier de session, y copie le scénario et écrit session.json ; OSError si le dossier ou ses
+        premiers fichiers ne peuvent pas être écrits (le dossier commencé est alors laissé)."""
         debut = datetime.now()
-        dossier = creer_dossier_session(Path(enregistrements) / DOSSIER_SESSIONS, exercice.nom, debut, garder)
+        dossier = creer_dossier_session(Path(enregistrements) / DOSSIER_SESSIONS, exercice.nom, debut)
         description = decrire_session(exercice, scenario, zone, ligne_de_commande, reglages, debut)
         shutil.copyfile(description["scenario"]["chemin"], dossier / description["scenario"]["copie"])
         _ecrire_json(dossier / SESSION, description)

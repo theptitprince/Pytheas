@@ -87,7 +87,9 @@ def mesure_sondeur(verite: Mapping[str, Any]) -> dict[str, Any]:
     """Sondeur à deux transducteurs au ras de la quille : distance au fond sous chacun (None : pas d'écho)."""
     sondes = verite.get("sondes")
     tirants = verite.get("tirants")
-    return {"avant": _element(sondes, 0), "arriere": _element(sondes, 1),
+    # Fond plus haut que la quille : le sondeur lit 0,0, jamais une distance négative (§ 6.8) ; −0,0 compris.
+    avant, arriere = (0.0 if s is not None and s <= 0.0 else s for s in (_element(sondes, 0), _element(sondes, 1)))
+    return {"avant": avant, "arriere": arriere,
             "tirant_avant": _element(tirants, 0), "tirant_arriere": _element(tirants, 1)}
 
 

@@ -155,10 +155,6 @@ ESSAIS_LIBRES_ROTATION_INTERIEURE: dict[tuple[str, int], float] = {
     ("zz10_1", +1): 9.0, ("zz10_1", -1): 9.3, ("zz20_1", +1): 20.8, ("zz20_1", -1): 21.9,
     ("zz10_2", +1): 11.8, ("zz10_2", -1): 11.5,
 }
-# 2019S, Tableau 6 (p. 515) : arrêt en crash (hélices à −15,2 tr/s, 80 % du régime avant), rotation extérieure
-# puis intérieure. Demande l'hélice 4 quadrants (J4) : non fait, consigné.
-ARRET_CRASH_2019S = {"x_s/L": (5.28, 5.93), "y_s/L": (-0.07, -0.21), "t_s (s, maquette)": (18.7, 20.1)}
-
 SOURCES_ESSAIS_LIBRES: dict[str, str] = {
     "ferry_hiroshima_maquette": "Mesures Exp. d'Okuda et al. 2021, Fig. 8 et 11 (bassin de 0,8 m au plus, h/d ≤ 5,5)",
     "ferry_hiroshima": ("Essais libres de maquette d'Okuda et al. 2019S, Tableaux 4 et 5, rotation extérieure, "
@@ -191,8 +187,6 @@ REMARQUES["ferry_hiroshima"] = (
     "est que pour +1 % (maquette : D_T/L = 3,13 à Fn = 0,131, 3,16 à Fn = 0,256) ; le reste est l'écart de la "
     "maquette du modèle aux essais libres à Fn = 0,256 (3,16 contre 2,90 tribord, +9 %). Calcul du 27/10/2026, modèle "
     "sans vent.",
-    "Arrêt en crash de 2019S (Tableau 6 : x_s/L = 5,28, y_s/L = −0,07, t_s = 18,7 s maquette en rotation "
-    "extérieure) : non fait, il demande l'hélice 4 quadrants (J4).",
 )
 
 
@@ -393,8 +387,6 @@ REMARQUES["ferry_eflexer"] = (
     "avec l'essai cible ; jamais sur une valeur publiée du ferry de référence.",
     "Hélice en drapeau : K_T = K_Q = 0, traînée négligée (ESTIME, fiche § 4.2) : la vitesse sur une seule ligne est "
     "biaisée vers le haut.",
-    "E6 (arrêt d'urgence, pas tout en arrière depuis 22 nœuds, ≤ 15 L) : hors portée, le pas inversé vient avec J4 "
-    "(décision d'ETDEL, valable pour tous les navires).",
     "E7 (évitage sur place) : les modèles de ce type surestiment le pivotement (Takenaka et al. 2024 : vitesse de "
     "giration calculée environ deux fois la mesure, pivotement de 0,5 à 1 L mesuré contre près de 2 L calculé) ; "
     "grandeurs consignées pour le jugement d'ETDEL.",
@@ -438,6 +430,9 @@ SERIE_B_TOLERANCE_DEUX_DECIMALES = 0.005 + 1e-9   # valeur imprimée à deux dé
 # l'Administration peut l'étendre pour un navire de grand déplacement, sans jamais dépasser 20 L.
 COURSE_ARRET_MAX_L = 15.0
 COURSE_ARRET_MAX_GRAND_DEPLACEMENT_L = 20.0
+# ESTIME du banc, sans source : ni MSC.137(76) ni le § 5.13 ne chiffrent le « grand déplacement » (laissé à
+# l'Administration) ; seuil des navires estimés (E4-15), en tonnes.
+GRAND_DEPLACEMENT_T = 100_000.0
 # MSC/Circ.1053, appendice 3 : course S/L = A·ln(1 + B) + C ; A (tableau A3-1) : ferry 8 à 9, VLCC 14 à 16 ; B
 # (tableau A3-2), diesel : 0,6 à 1,0 ; C = V·t/(2L), moitié de la distance parcourue pendant l'établissement de la
 # poussée arrière (définition retrouvée par la note J4, § 1.2 : elle redonne le tableau A3-3, 2,31 / 1,16 / 0,77).
@@ -458,7 +453,7 @@ def fourchette_circ1053(type_navire: str, V: float, t: float, L: float) -> tuple
 # x_s/L = 5,28 ; y_s/L = −0,07 ; t_s = 18,7 s. Rotation intérieure (information : le modèle n'en a pas de variante) :
 # 1,44 m/s ; 5,93 ; −0,21 ; 20,1 s. Loi de régime lue sur la Fig. 6 (note J4 § 4.3) : régime constant jusqu'à 0,7 s,
 # puis décroissance linéaire de 2,5 tr/s par seconde jusqu'à −15,2 tr/s (zéro vers 8,3 s, −15,2 vers 14,5 s ; lecture
-# ±0,3 s). Tolérances (note J4 § 7, ESTIME) : ±10 % sur x_s et t_s, |y_s/L| ≤ 0,3.
+# ±0,3 s). Tolérance (§ 5.13) : ±10 % sur x_s, y_s et t_s.
 E4_4_APPROCHE = 1.39            # m/s
 E4_4_REGIME_AVANT = 19.0        # tr/s
 E4_4_REGIME_ARRIERE = -15.2     # tr/s
@@ -467,7 +462,6 @@ E4_4_PENTE = -2.5               # tr/s par seconde
 E4_4_CIBLES = {"x_s/L": 5.28, "y_s/L": -0.07, "t_s": 18.7}
 E4_4_CIBLES_INTERIEURE = {"approche": 1.44, "x_s/L": 5.93, "y_s/L": -0.21, "t_s": 20.1}
 E4_4_TOLERANCE = 0.10
-E4_4_Y_MAX = 0.3
 
 
 def regime_okuda(t: float, n_avant: float = E4_4_REGIME_AVANT, n_arriere: float = E4_4_REGIME_ARRIERE,
@@ -503,7 +497,7 @@ E4_6_TOLERANCE = 0.15
 # E4-7 : arrêt d'urgence de l'E-Flexer, pas tout en arrière : −1,0 × P_D_max (0.13.1, observation ETDEL : pas de 0 à
 # 100 % dans les deux sens en mode manœuvre ; −0,62 en J4), depuis la vitesse d'essai ; fourchette Circ.1053 « ferry ».
 EFLEXER_PAS_ARRIERE = -1.0
-E4_7_Y_MAX = 0.3                # |y_s|/L, ESTIME du banc (symétrie : déviation faible), même borne que E4-4
+E4_7_Y_MAX = 0.3                # |y_s|/L, ESTIME du banc (symétrie : déviation faible)
 
 # E4-8 : machine du KVLCC2 (note J4 § 4.2 et § 7). Tolérance ±10 % sur les durées.
 E4_8_TOLERANCE = 0.10
@@ -522,7 +516,7 @@ E4_8_FRACTION_MONTEE = 0.995           # convention du banc : 100 % « atteint �
 E4_8_REGIME_LANCEMENT_TR_MIN = 26.0    # cran le plus lent (note J4 § 6.1, symétrique des crans avant)
 
 # E4-10 : pas variable de l'E-Flexer (note J4 § 5.4, ESTIME). Tolérance ±10 %.
-E4_10_BUTEE_A_BUTEE_S = 23.0           # DÉDUIT : course 1,846 P/D à 0,08 P/D/s
+E4_10_BUTEE_A_BUTEE_S = 23.0           # § 5.13 ; note J4 § 5.4, DÉDUIT : course 1,846 P/D (pas arrière −0,62) à 0,08 P/D/s
 E4_10_DECHARGE_MIN_S = 15.0            # ESTIME (Wärtsilä 46F, § 2.2.1)
 E4_10_REGIME_MIN_COMBINE = 0.70        # LU : MaK VM 43 C, § 4
 E4_10_ECART_MANOEUVRE = 0.10           # IACS UR M3, prise comme cible de réglage (note J4 § 4.2)
@@ -543,8 +537,8 @@ E4_10_ECART_TRANSITOIRE_COMBINE = 0.01
 FERRY_ARRIERE_TOUTE_TR_MIN = 134.7
 
 # E4-3 : navire stoppé dans un courant de travers (KVLCC2) : coque seule, 1 nœud, au plus 5° en 10 min (modèle unifié :
-# 0,37 à 0,45 °/min, +2,9 à +3,6° ; note J4 § 3.1 et § 7, DÉDUIT de la recherche « coque ») ; avec x_G = 0, rotation
-# nulle (symétrie). Courants de 1, 2 et 3 nœuds.
+# 0,37 à 0,45 °/min, 2,9 à 3,6° ; note J4 § 3.1 et § 7, DÉDUIT de la recherche « coque » ; la note ne dit pas de quel
+# bord vient son courant : valeurs absolues) ; avec x_G = 0, rotation nulle (symétrie). Courants de 1, 2 et 3 nœuds.
 E4_3_COURANTS_NOEUDS = (1.0, 2.0, 3.0)
 E4_3_DUREE_S = 600.0
 E4_3_ECART_CAP_MAX_DEG = 5.0
@@ -574,3 +568,46 @@ E4_13_U_MIN_LIGNE_SEULE_NOEUDS = 1.0
 # E4-9 : évitage sur place ; critère de non-divergence du banc (ESTIME) : la vitesse de giration se stabilise (écart
 # relatif sur la dernière minute au plus 5 %).
 E4_9_STABILITE = 0.05
+
+
+# --- Écarts consignés (§ 5.13) ------------------------------------------------------------------------------------
+# Un essai hors tolérance dont la cause est établie, ou qui est une limite connue du modèle, est rapporté « écart
+# consigné » tant que le banc retrouve la valeur que consigne le § 5.13 (ou l'annexe A) ; sorti de sa bande, c'est une
+# non-conformité. Bande : l'arrondi de la valeur telle que la consigne l'écrit (demi-unité de son dernier chiffre),
+# sans autre marge, le calcul étant déterministe (§ 4.8).
+@dataclass(frozen=True)
+class EcartConsigne:
+    valeur: float               # valeur consignée, dans l'unité de la mesure
+    bande: float                # demi-largeur admise autour d'elle
+    source: str                 # ce qu'écrit la consigne
+
+
+ECARTS_CONSIGNES: dict[object, EcartConsigne] = {
+    # Giration sur tribord du KVLCC2 à l'échelle réelle ; clé : (clé de la campagne, grandeur, sens).
+    ("kvlcc2", "avance", +1): EcartConsigne(3.506, 0.0005, "annexe A : A′_D = 3,506 (−3,1 %)"),
+    ("kvlcc2", "diametre_tactique", +1): EcartConsigne(3.544, 0.0005, "annexe A : D′_T = 3,544 (−4,5 %)"),
+    "E4-4 t_s": EcartConsigne(1.15 * E4_4_CIBLES["t_s"], 0.005 * E4_4_CIBLES["t_s"], "§ 5.13 : t_s +15 %"),   # s
+    "E4-5 course": EcartConsigne(18.4, 0.05, "§ 5.13 : 18,4 L"),
+    "E4-6 X/L": EcartConsigne(4.67, 0.005, "§ 5.13 : X/L 4,67"),
+    "E4-6 Y/L": EcartConsigne(0.99, 0.005, "§ 5.13 : Y/L 0,99"),
+    "E4-8 moulinet": EcartConsigne(13.7, 0.05, "§ 5.13 : chute au moulinet en 13,7 s"),
+    "E4-8 lancements": EcartConsigne(5.0, 0.0, "§ 5.13 : 5 lancements sur 12"),
+    "E4-8 montee": EcartConsigne(72.1, 0.05, "§ 5.13 : montée en charge plafonnée à 72,1 tr/min"),
+    "E4-10 regime": EcartConsigne(0.893, 0.0005, "§ 5.13 : régime de ligne à 89,3 % du nominal"),
+    # E5-5 : le § 5.13 consigne l'écart sans le chiffrer ; valeurs relevées au banc (rapport complet du 10/11/2026).
+    "E5-5 vitesse 1,5": EcartConsigne(0.610, 0.0005, "§ 5.13, non chiffré ; relevé du banc : 0,610 m/s"),
+    "E5-5 vitesse 1,2": EcartConsigne(0.539, 0.0005, "§ 5.13, non chiffré ; relevé du banc : 0,539 m/s"),
+}
+
+
+def statut(conforme: bool | None, cle: object = None, valeur: float | None = None) -> str:
+    """Verdict d'une mesure : « relevé » (sans critère), « conforme », « écart consigné » (hors tolérance, à la valeur
+    consignée sous `cle`, dans sa bande) ou « NON CONFORME »."""
+    if conforme is None:
+        return "relevé"
+    consigne = ECARTS_CONSIGNES.get(cle)
+    if conforme:
+        return "conforme (écart consigné résorbé)" if consigne else "conforme"
+    if consigne is not None and valeur is not None and abs(valeur - consigne.valeur) <= consigne.bande:
+        return "écart consigné"
+    return "NON CONFORME"

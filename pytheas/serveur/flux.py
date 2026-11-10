@@ -18,9 +18,10 @@ simulé ; il envoie à chaque fenêtre ce que voit ou mesure son poste, rien de 
   les 6 min), reçus en VDM par les autres cabines et en VDO par la sienne.
 
 Ce module ne fait que construire les datagrammes (fonctions du thread réseau, à partir d'un instantané : rien n'y
-touche au monde) ; `pytheas.serveur.reseau` les envoie. Les périodes NMEA se comptent en échéances de publication
-(`periode` s d'horloge chacune), pas en pas de simulation : les capteurs émettent aussi exercice en pause (valeurs
-figées), comme à bord.
+touche au monde) ; `pytheas.serveur.reseau` les envoie. Les périodes NMEA et AIS se comptent en pas de simulation,
+comme celles d'instruments qui vivent dans le temps du monde : une échéance de publication porte les phrases dues
+depuis la précédente, chacune une fois, avec la mesure du dernier pas ; en pause, le temps ne passe pas et aucune
+phrase ne part.
 """
 
 from __future__ import annotations
@@ -31,7 +32,7 @@ from typing import TYPE_CHECKING, Any, Iterable, Mapping
 
 from pytheas.commun.nmea import (
     PERIODE_AIS_STATIQUE, SOURCE_AIS, Emetteur450, charge_ais_5, charge_ais_position, datagramme_brut,
-    mmsi_fictif, periode_ais_classe_a, phrases_a_emettre, phrases_ais,
+    mmsi_fictif, periode_ais_classe_a, phrases_a_emettre, phrases_ais, sans_accents,
 )
 from pytheas.commun.protocole import INSTRUMENT_AIS, INSTRUMENTS, decouper_datagrammes, encoder_datagramme
 from pytheas.serveur.capteurs import mesurer
@@ -53,7 +54,7 @@ PORT_NMEA_DEFAUT = 10110
 GROUPE_NMEA_PREFIXE = "239.192.0."
 FORMATS_NMEA = ("450", "brut")
 # Types AIS (ITU-R M.1371-5, tableau 53) selon le genre du navire (navires[].type_navire) : ESTIME, correspondance
-# simple ; 70 (cargo) par défaut.
+# simple sur le genre écrit sans accent ; 70 (cargo) par défaut.
 TYPE_AIS_DEFAUT = 70
 TYPES_AIS = (("petrol", 80), ("tanker", 80), ("passagers", 60), ("ferry", 60), ("roulier", 60))
 
@@ -91,11 +92,13 @@ def numero_cabine(cabine: str, rang: int) -> int:
 
 @dataclass
 class _NavireNmea:
-    """Émission NMEA d'un navire : compteurs IEC 61162-450, échéances AIS (en échéances de publication)."""
+    """Émission NMEA d'un navire : compteurs IEC 61162-450, échéances AIS (en pas de simulation), canal AIS du
+    prochain message 1 (rapports alternés sur AIS 1 et AIS 2, ITU-R M.1371-5, annexe 2)."""
 
     emetteur: Emetteur450 = field(default_factory=Emetteur450)
     prochain_ais: int = 0
     prochain_statique: int = 0
+    canal_b: bool = False
     # 0.20.0 (J11b) : données de voyage du dernier message 5 émis ; un changement le fait réémettre aussitôt
     # (ITU-R M.1371-5, annexe 2 § 4.3.1 : données statiques et de voyage toutes les 6 min et à chaque changement).
     voyage: tuple[Any, ...] | None = None
@@ -105,15 +108,15 @@ class Flux:
     """Fabrique des datagrammes de chaque flux pour une échéance de publication (thread réseau)."""
 
     def __init__(self, periode: float) -> None:
-        self.periode = float(periode)
-        self.echeance = 0                       # échéances de publication depuis le début de l'exercice servi
+        del periode                             # passée par reseau.py ; les cadences se comptent en pas simulés
+        self.dernier_pas = -1                   # pas de la dernière échéance (−1 : aucune ; tout est dû)
         self._navires: dict[str, _NavireNmea] = {}
         self.octets: dict[str, int] = {FLUX_ETAT: 0, FLUX_MONDE: 0, FLUX_INSTRUMENTS: 0, FLUX_NMEA: 0}
         self.datagrammes: dict[str, int] = {cle: 0 for cle in self.octets}
 
     def reinitialiser(self) -> None:
         """Nouvel exercice servi : compteurs de lignes et échéances AIS repartent."""
-        self.echeance = 0
+        self.dernier_pas = -1
         self._navires = {}
 
     def compter(self, flux: str, donnees: bytes, envois: int = 1) -> None:
@@ -121,12 +124,21 @@ class Flux:
         self.datagrammes[flux] += envois
 
     def publication(self, exercice: Exercice, instantane: Instantane, pause: bool, acceleration: float,
-                    retard: float, numero_exercice: int, declenche: bool) -> Publication:
-        """Datagrammes de cette échéance, construits à la demande ; l'échéance suivante est comptée."""
-        publication = Publication(self, exercice, instantane, pause, acceleration, retard, numero_exercice, declenche,
-                                  self.echeance)
-        self.echeance += 1
-        return publication
+                    retard: float, numero_exercice: int, declenche: bool, hors_echeance: bool = False) -> Publication:
+        """Datagrammes de cette échéance, construits à la demande ; ses phrases sont celles dues depuis le pas de la
+        précédente. `hors_echeance` : publication faite entre deux échéances (premier état d'une session, changement
+        montré en pause) : elle ne porte aucune phrase NMEA, les capteurs et l'AIS n'émettant qu'à leur cadence."""
+        intervalle = None
+        if not hors_echeance:
+            fin = instantane.numero_pas
+            if fin < self.dernier_pas:          # temps revenu en arrière : tout est dû, échéances AIS reprises
+                self.dernier_pas = -1
+                for etat_nmea in self._navires.values():
+                    etat_nmea.prochain_ais = etat_nmea.prochain_statique = 0
+            intervalle = (self.dernier_pas, fin)
+            self.dernier_pas = fin
+        return Publication(self, exercice, instantane, pause, acceleration, retard, numero_exercice, declenche,
+                           intervalle)
 
     def navire_nmea(self, nom: str) -> _NavireNmea:
         if nom not in self._navires:
@@ -138,7 +150,7 @@ class Publication:
     """Datagrammes d'une échéance de publication, construits une fois chacun, à la demande."""
 
     def __init__(self, flux: Flux, exercice: Exercice, instantane: Instantane, pause: bool, acceleration: float,
-                 retard: float, numero_exercice: int, declenche: bool, echeance: int) -> None:
+                 retard: float, numero_exercice: int, declenche: bool, intervalle: tuple[int, int] | None) -> None:
         self.flux = flux
         self.exercice = exercice
         self.instantane = instantane
@@ -147,8 +159,10 @@ class Publication:
         self.retard = retard
         self.numero_exercice = numero_exercice
         self.declenche = declenche
-        self.echeance = echeance
+        # (pas de l'échéance précédente, pas de celle-ci) ; None hors échéance ou en pause : aucune phrase
+        self.intervalle = intervalle if intervalle is not None and intervalle[1] > intervalle[0] else None
         monde = exercice.monde
+        self.dt = float(monde.dt)
         self.eclairage = dict(getattr(monde, "eclairage", {}) or {})
         self._reglages = dict(getattr(monde, "reglages_cabines", {}) or {})
         self._navires: dict[str, dict[str, Any]] | None = None
@@ -157,6 +171,7 @@ class Publication:
         self._instruments: dict[str, bytes | None] = {}
         self._mesures: dict[str, dict[str, Any] | None] = {}
         self._nmea: dict[str, list[tuple[str, str]]] = {}
+        self._nmea_450: dict[str, list[bytes]] = {}
         self._ais: list[tuple[str, list[str], list[str]]] | None = None
 
     @property
@@ -213,27 +228,35 @@ class Publication:
 
     def phrases(self, nom: str) -> list[tuple[str, str]]:
         """Phrases NMEA (source, phrase) dues à cette échéance pour le navire (capteurs, puis AIS : VDO du sien, VDM
-        des autres navires dont le transpondeur émet à cette échéance)."""
+        des autres navires dont le transpondeur émet à cette échéance) ; aucune hors échéance ni en pause."""
+        if self.intervalle is None:
+            return []
         if nom not in self._nmea:
             mesures = self.mesures(nom)
             phrases = ([] if mesures is None else
-                       phrases_a_emettre(mesures, self.echeance, self.flux.periode, cotes_safrans(self.exercice, nom)))
-            for source, vdo, vdm in self._messages_ais():
-                for texte in (vdo if source == nom else vdm):
-                    phrases.append((SOURCE_AIS, texte))
+                       phrases_a_emettre(mesures, *self.intervalle, self.dt, cotes_safrans(self.exercice, nom)))
+            navire = self.exercice.navires.get(nom)
+            # Sans transpondeur parmi ses instruments en service, un navire ne reçoit rien de l'AIS (§ 6.5).
+            if navire is not None and INSTRUMENT_AIS in getattr(navire, "instruments", INSTRUMENTS):
+                for source, vdo, vdm in self._messages_ais():
+                    for texte in (vdo if source == nom else vdm):
+                        phrases.append((SOURCE_AIS, texte))
             self._nmea[nom] = phrases
         return self._nmea[nom]
 
     def nmea_450(self, nom: str) -> list[bytes]:
-        """Datagrammes IEC 61162-450 du navire (un par source ; les phrases AIS d'un même message groupées)."""
-        phrases = self.phrases(nom)
-        emetteur = self.flux.navire_nmea(nom).emetteur
-        capteurs = [(source, texte) for source, texte in phrases if source != SOURCE_AIS]
-        datagrammes = emetteur.datagrammes(capteurs)
-        ais = [texte for source, texte in phrases if source == SOURCE_AIS]
-        for message in _messages_ais_groupes(ais):
-            datagrammes.append(emetteur.datagramme(SOURCE_AIS, message, grouper=True))
-        return datagrammes
+        """Datagrammes IEC 61162-450 du navire (un par source ; les phrases AIS d'un même message groupées), les
+        mêmes pour tous leurs destinataires : le compteur de lignes n: n'avance qu'une fois par publication."""
+        if nom not in self._nmea_450:
+            phrases = self.phrases(nom)
+            emetteur = self.flux.navire_nmea(nom).emetteur
+            capteurs = [(source, texte) for source, texte in phrases if source != SOURCE_AIS]
+            datagrammes = emetteur.datagrammes(capteurs)
+            ais = [texte for source, texte in phrases if source == SOURCE_AIS]
+            for message in _messages_ais_groupes(ais):
+                datagrammes.append(emetteur.datagramme(SOURCE_AIS, message, grouper=True))
+            self._nmea_450[nom] = datagrammes
+        return self._nmea_450[nom]
 
     def nmea_brut(self, nom: str) -> bytes:
         return datagramme_brut(self.phrases(nom))
@@ -243,6 +266,7 @@ class Publication:
         if self._ais is not None:
             return self._ais
         self._ais = []
+        debut, fin = self.intervalle
         for nom, navire in self.exercice.navires.items():
             if INSTRUMENT_AIS not in getattr(navire, "instruments", INSTRUMENTS):
                 continue
@@ -252,26 +276,34 @@ class Publication:
             etat_nmea = self.flux.navire_nmea(nom)
             statut = int(ais.get("statut", 0))
             mesures = None
-            if self.echeance >= etat_nmea.prochain_ais:
+            if fin >= etat_nmea.prochain_ais:
                 mesures = self.mesures(nom)
                 if mesures is not None:
                     mmsi = mmsi_fictif(nom)
                     charge, remplissage = charge_ais_position(mmsi, statut, mesures)
-                    canal = "A" if (self.echeance // 2) % 2 == 0 else "B"
+                    canal = "B" if etat_nmea.canal_b else "A"
+                    etat_nmea.canal_b = not etat_nmea.canal_b
                     self._ais.append((nom, phrases_ais(charge, remplissage, propre=True, canal=canal),
                                       phrases_ais(charge, remplissage, canal=canal)))
                     gps, gyro = mesures.get("gps") or {}, mesures.get("gyro") or {}
                     periode = periode_ais_classe_a(gps.get("sog"), gyro.get("rot"), statut)
-                    etat_nmea.prochain_ais = self.echeance + max(1, round(periode / self.flux.periode))
+                    etat_nmea.prochain_ais = _suivante(etat_nmea.prochain_ais, debut, fin, periode / self.dt)
             voyage = voyage_ais(ais)
-            if self.echeance >= etat_nmea.prochain_statique or voyage != etat_nmea.voyage:
+            if fin >= etat_nmea.prochain_statique or voyage != etat_nmea.voyage:
                 etat_nmea.voyage = voyage
                 charge, remplissage = _charge_statique(navire, nom, ais)
                 sequence = etat_nmea.emetteur.sequence_ais()
                 self._ais.append((nom, phrases_ais(charge, remplissage, propre=True, sequence=sequence),
                                   phrases_ais(charge, remplissage, sequence=sequence)))
-                etat_nmea.prochain_statique = self.echeance + max(1, round(PERIODE_AIS_STATIQUE / self.flux.periode))
+                etat_nmea.prochain_statique = _suivante(etat_nmea.prochain_statique, debut, fin,
+                                                        PERIODE_AIS_STATIQUE / self.dt)
         return self._ais
+
+
+def _suivante(prevue: int, debut: int, fin: int, periode: float) -> int:
+    """Pas de l'émission suivante, une période (en pas) après l'émission prévue si elle tombait dans l'intervalle
+    (debut, fin] (cadence tenue quelle que soit la durée simulée d'une échéance), sinon après `fin`."""
+    return (prevue if debut < prevue <= fin else fin) + max(1, round(periode))
 
 
 def _messages_ais_groupes(phrases: Iterable[str]) -> list[list[str]]:
@@ -326,7 +358,8 @@ def _charge_statique(navire: Any, nom: str, ais: Mapping[str, Any] | None = None
     lpp, largeur = float(dimensions.get("Lpp", 0.0)), float(dimensions.get("B", 0.0))
     apparence = donnees.get("apparence") or {}
     nom_ais = str(apparence.get("nom") or donnees.get("identite", {}).get("nom", nom)).upper()
-    genre = str(donnees.get("identite", {}).get("type", "") or donnees.get("identite", {}).get("nom", "")).lower()
+    genre = sans_accents(str(donnees.get("identite", {}).get("type", "")
+                             or donnees.get("identite", {}).get("nom", ""))).lower()
     type_ais = next((code for mot, code in TYPES_AIS if mot in genre), TYPE_AIS_DEFAUT)
     # 0.18.0 : type AIS donné par navire.toml ([ais] type_navire, ITU-R M.1371-5 tableau 53 : 30, navire en pêche).
     declare = (donnees.get("ais") or {}).get("type_navire") if isinstance(donnees.get("ais"), dict) else None

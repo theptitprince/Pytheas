@@ -48,7 +48,6 @@ from __future__ import annotations
 
 import json
 import math
-import zlib
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -56,6 +55,7 @@ from typing import Any
 
 import numpy as np
 
+from pytheas.commun.aleas import creer_aleas
 from pytheas.commun.maree import (
     ChampAtlas, ConstantesPort, Predicteur, etales_principales, extremes, hauteurs_serie, lire_champ_atlas,
     lire_constantes,
@@ -75,7 +75,6 @@ EXTINCTION = -math.log(0.05)         # Koschmieder : σ·V = −ln 0,05 (seuil d
 # ESTIME (aucune source) : distance (m) à laquelle l'eau de la zone pèse autant qu'un point de masse volumique déclaré
 # ([[eau.masses_volumiques]], inverse du carré de la distance) : les points de la Seine n'adoucissent pas toute la baie.
 RAYON_MASSE_VOLUMIQUE = 5000.0
-GRAINE_RAFALES = 0x52414641          # « RAFA » : sous-système des rafales dans la graine de chaque navire (§ 4.8)
 
 
 # --- Marée ---------------------------------------------------------------------------------------------------------
@@ -417,19 +416,20 @@ class EnvironnementZone(EnvironnementUniforme):
                    masses_volumiques=tuple(masses), zh_reference=float(zone.verticale.get("zh_ign69", 0.0)))
 
     def declarer_navire(self, nom: str, Lpp: float, B: float, longueur_hors_tout: float | None = None,
-                        d: float | None = None, C_b: float | None = None) -> None:
-        """Dimensions du navire (points de carène, obstacles) ; J12 : profil de berge (tirant d'eau d), graine des
-        rafales du navire (graine du scénario, nom du navire, sous-système), coque (enfoncement en eau douce)."""
+                        d: float | None = None, C_b: float | None = None) -> dict:
+        """Dimensions du navire (points de carène, obstacles) ; J12 : profil de berge (tirant d'eau d), coque
+        (enfoncement en eau douce), raies des rafales du navire tirées de son générateur (graine du scénario, nom du
+        navire, sous-système : § 4.8). Rend l'état de ce générateur après le tirage, à ranger dans
+        `EtatNavire.aleas`."""
         super().declarer_navire(nom, Lpp, B, longueur_hors_tout)
-        from pytheas.serveur.environnement.rafales import Rafales
+        from pytheas.serveur.environnement.rafales import SOUS_SYSTEME, Rafales
         from pytheas.serveur.physique.berge import points_profil
 
         if d is not None:
             self.berges[nom] = points_profil(float(Lpp), float(B), float(d))
             self.coques[nom] = (float(d), 0.8 if C_b is None else float(C_b))
-        sequence = np.random.SeedSequence([int(self.graine) & 0xFFFFFFFF, zlib.crc32(nom.encode("utf-8")),
-                                           GRAINE_RAFALES])
-        self.rafales[nom] = Rafales.depuis_graine(int(sequence.generate_state(1, dtype=np.uint64)[0]))
+        self.rafales[nom], aleas = Rafales.tirer(creer_aleas(self.graine, nom, (SOUS_SYSTEME,)))
+        return aleas
 
     # --- Temps, marée --------------------------------------------------------------------------------------------
     def instant(self, numero_pas: int) -> float:
@@ -493,7 +493,7 @@ class EnvironnementZone(EnvironnementUniforme):
         w_zone = 1.0 / RAYON_MASSE_VOLUMIQUE ** 2         # loin des points : l'eau de la zone
         return float((np.sum(w * points[:, 2]) + w_zone * self.masse_volumique_eau) / (np.sum(w) + w_zone))
 
-    def _enfoncement(self, nom: str, rho: float) -> float:
+    def enfoncement(self, nom: str, rho: float) -> float:
         """Enfoncement supplémentaire (m) en eau moins dense que celle de la zone (voir l'en-tête), 0 sinon."""
         if rho >= self.masse_volumique_eau or nom not in self.coques:
             return 0.0
@@ -591,7 +591,7 @@ class EnvironnementZone(EnvironnementUniforme):
         fini = math.isfinite(n) and math.isfinite(e) and math.isfinite(psi)
         champs: dict[str, Any] = {}
         rho = self.masse_volumique(n, e) if fini else self.masse_volumique_eau
-        enfoncement = self._enfoncement(nom, rho) if fini else 0.0
+        enfoncement = self.enfoncement(nom, rho) if fini else 0.0
         zone = self.zone
         if zone is not None and not zone.eau_profonde and fini:
             Lpp, B = self.dimensions.get(nom, (0.0, 0.0))

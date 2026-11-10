@@ -23,7 +23,7 @@ Effort longitudinal : f_X < 0 est un surcroît de résistance, quel que soit le 
 cette traînée contre le mouvement longitudinal quand le navire cule ou dérive, domaine hors des essais publiés (route
 droite en avant) ; X_B = 0 à U = 0, où f_X = 0.
 
-Ordre et montée en régime (contrat 0.5.0, § 2.2) : ordre « propulseur_<nom> » sans dimension, de −1 à +1, fraction
+Ordre et montée en régime (§ 5.6) : ordre « propulseur_<nom> » sans dimension, de −1 à +1, fraction
 du régime maximal de la roue (> 0 pousse l'étrave sur tribord) ; à défaut, l'ordre commun « propulseur » (0.6.0 :
 plusieurs propulseurs, ordre de tous à la fois, développé par le serveur), sinon 0. Actionneur « propulseur_<nom> »
 (même nom) : la fraction réelle ν du régime, intégrée par le RK4 (§ 4.5), qui rejoint l'ordre borné à [−1, 1] :
@@ -42,13 +42,14 @@ relatives à l'eau (ctx["nu_r"], § 5.2) : le courant agit par Fn. Ni gîte, ni 
 tableau 6, pour plus tard), ni interaction entre propulseurs.
 
 Clés de chaque [[propulseurs]] de navire.toml (vérifiées aussi par `pytheas.commun.bibliotheque`) : nom, x_prime,
-D_B (m, pour mémoire : non utilisé par ce modèle), poussee_max_N, temps_montee_s, Fn, f_X, f_Y, f_N (tableaux de
-même longueur, Fn ≥ 0 strictement croissant) ; zone_lineaire (facultative, ZONE_LINEAIRE par défaut).
+D_B (m, pour mémoire : non utilisé par ce modèle), poussee_max_N, temps_montee_s ; Fn, f_X, f_Y, f_N (tableaux de
+même longueur, Fn ≥ 0 strictement croissant ; facultatifs, tous les quatre ou aucun : à défaut, COURBES_DEFAUT, les
+courbes du ferry de 155 m, § 5.6) ; zone_lineaire (facultative, ZONE_LINEAIRE par défaut).
 
 Alimentation (0.15.1, observation ETDEL : « les propulseurs ne peuvent pas fonctionner si on n'est pas en mode
 manœuvre (production d'électricité en mode manœuvre) ») : avec [machine] propulseurs_mode_requis (navire.toml,
 section de la machine du jeu, [machine.dynamique] ; l'un des modes de la machine, « manoeuvre » ou « combine »), les
-propulseurs n'ont de puissance que si toutes les lignes d'une machine à modes sont dans ce mode (mode publié par le
+propulseurs n'ont de puissance que si une ligne au moins d'une machine à modes est dans ce mode (mode publié par le
 module machine, qui le précède dans le registre : ctx["machine"]["lignes"][i]["mode"]) ; sinon leur ordre effectif
 est nul : le régime réel ν redescend vers 0 avec sa montée habituelle (temps_montee_s), l'ordre reste enregistré
 (publié tel quel) et reprend son effet au retour dans le mode requis. Fonction pure des ordres en cours (le mode est
@@ -77,17 +78,21 @@ G_PESANTEUR = 9.80665  # m/s²
 
 PREFIXE = "propulseur_"
 COMMANDE_COMMUNE = "propulseur"   # 0.6.0 : ordre de tous les propulseurs, développé par le serveur
-ORDRE_MAX = 1.0          # ordre et régime réel bornés à ±100 % du régime maximal (contrat 0.5.0, § 2.2)
+ORDRE_MAX = 1.0          # ordre et régime réel bornés à ±100 % du régime maximal (§ 5.6)
 MOTIF_NOM = re.compile(r"[a-z_][a-z0-9_]*")
 
 # ESTIME : largeur de la zone linéaire de la montée en régime, en fraction du régime maximal. Aucune valeur publiée
 # (seul le temps de montée l'est sur un navire réel). Assez étroite pour que le régime monte à vitesse constante sur
-# 95 % de la course ; τ = Δ·t_m = 0,25 s pour le ferry réel (t_m = 5 s). Le prédicteur de manœuvre intègre au pas
-# de 0,5 s (`pytheas.serveur.predicteur`) : le RK4 n'y suit la zone linéaire que si h/τ ≤ 2,5 (2,0 ici), soit
-# τ ≥ 0,2 s et, avec ce Δ, t_m ≥ 4 s. Un navire joué au temps de montée plus court doit élargir zone_lineaire
-# (Δ ≥ 0,2 s / t_m) : sinon le serveur le refuse au démarrage (`predicteur.verifier_stabilite`). Les maquettes,
-# jamais jouées, ne sont intégrées qu'au pas de 20 ms (ferry au 1/33,333 : t_m = 0,866 s, τ = 0,043 s).
+# 95 % de la course ; τ = Δ·t_m = 0,25 s pour le ferry réel (t_m = 5 s), 0,043 s pour sa maquette au 1/33,333
+# (t_m = 0,866 s), au pas d'intégration de 20 ms.
 ZONE_LINEAIRE = 0.05
+# Réduction des efforts avec la vitesse d'un propulseur dont la fiche ne donne pas ses courbes (§ 5.6) : ferry de 155 m
+# de Yasukawa et al. (2011, en-tête), Fig. 10 et texte § 3.4, transposé à Fn égal (ESTIME). Écrit dans le texte :
+# f_y = 0,25 et f_n = 0,55 à Fn = 0,1 ; −f_x ≈ 1,0 à Fn = 0,2 ; en Fn = 0, f_X = 0 et f_Y = f_N = 1 (éq. 19). ESTIME :
+# f_X(0,1) = −0,5, interpolé entre Fn = 0 et 0,2 (la Fig. 10 montre −f_x ≈ 0,5) ; f_Y et f_N tenus de Fn = 0,1 à 0,2
+# (texte : « f_n reste à 0,5 ou plus » ; Fig. 10 : f_y entre 0,1 et 0,3). Lecture détaillée : fiche ferry_hiroshima.
+CLES_COURBES = ("Fn", "f_X", "f_Y", "f_N")
+COURBES_DEFAUT = {"Fn": (0.0, 0.1, 0.2), "f_X": (0.0, -0.5, -1.0), "f_Y": (1.0, 0.25, 0.25), "f_N": (1.0, 0.55, 0.55)}
 # 0.15.1 : clé de la section [machine] du jeu ([machine.dynamique] de navire.toml) : mode sans lequel les propulseurs
 # n'ont pas de puissance (voir l'en-tête) ; modes de la machine à pas variable (`machine.MODE_COMBINE`, MODE_MANOEUVRE).
 CLE_MODE_REQUIS = "propulseurs_mode_requis"
@@ -116,11 +121,13 @@ class ParametresPropulseur:
         if not (isinstance(nom, str) and MOTIF_NOM.fullmatch(nom)):
             raise ValueError(f"[[propulseurs]] nom = {nom!r} : minuscules sans accent, chiffres et « _ » "
                              "attendus (pas de chiffre en tête)")
-        manquantes = [cle for cle in ("x_prime", "D_B", "poussee_max_N", "temps_montee_s", "Fn", "f_X", "f_Y",
-                                      "f_N") if cle not in section]
+        # Courbes : les quatre ou aucune (une courbe de la fiche ne se mêle pas à celles d'un autre navire).
+        attendues = ("x_prime", "D_B", "poussee_max_N", "temps_montee_s") + (
+            CLES_COURBES if any(cle in section for cle in CLES_COURBES) else ())
+        manquantes = [cle for cle in attendues if cle not in section]
         if manquantes:
             raise ValueError(f"[[propulseurs]] {nom} : il manque {manquantes}")
-        courbes = {cle: tuple(float(v) for v in section[cle]) for cle in ("Fn", "f_X", "f_Y", "f_N")}
+        courbes = {cle: tuple(float(v) for v in section.get(cle, COURBES_DEFAUT[cle])) for cle in CLES_COURBES}
         longueurs = {len(v) for v in courbes.values()}
         Fn = courbes["Fn"]
         if len(longueurs) != 1 or len(Fn) < 2:
@@ -193,13 +200,13 @@ class PropulseursLateraux(ModuleBase):
 
     def alimentes(self, ctx: Contexte) -> bool:
         """Vrai si les propulseurs ont leur puissance (0.15.1, voir l'en-tête) : pas de mode requis, machine sans modes
-        publiés, ou toutes les lignes dans le mode requis."""
+        publiés, ou une ligne au moins dans le mode requis (§ 5.6)."""
         if self.mode_requis is None:
             return True
         machine = ctx.get("machine")
         lignes = machine.get("lignes") if isinstance(machine, dict) else None
         modes = [ligne["mode"] for ligne in lignes or () if isinstance(ligne, dict) and "mode" in ligne]
-        return all(mode == self.mode_requis for mode in modes)
+        return not modes or self.mode_requis in modes
 
     def derivees(self, etat: EtatNavire, cmd: Commandes, ctx: Contexte) -> np.ndarray:
         actionneurs = ctx["actionneurs"]

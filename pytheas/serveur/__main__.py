@@ -8,7 +8,7 @@
 
 Avec --scenario (jalon J1b) : charge l'exercice (zone, navires, état initial), ouvre TCP et UDP, écrit sur la
 sortie standard, seule sur sa ligne et aussitôt vidée, « PRET tcp=<port> udp=<port> » (le lanceur attend cette
-ligne), démarre la boucle physique et sert les clients selon le protocole v0 (`pytheas.commun.protocole`). Le
+ligne), démarre la boucle physique et sert les clients selon le protocole (`pytheas.commun.protocole`). Le
 journal qui suit est horodaté par l'heure de simulation et écrit par un thread à part : une sortie qui n'est plus
 lue ne retient jamais le service (au-delà de LIGNES_JOURNAL_MAX lignes en attente, les suivantes sont perdues et
 comptées).
@@ -31,10 +31,6 @@ accès depuis le réseau, aucune demande du pare-feu) ; le lanceur (Pytheas.exe)
 (0.0.0.0, 0.15.1) pour que les cabines des autres PC se connectent. Le journal donne alors les adresses des cabines
 (« Cabines : 192.168.1.10 — port 47300 », `pytheas.serveur.adresses`), publiées aussi au poste instructeur ; le poste
 instructeur ouvert par le serveur se connecte, lui, par la boucle locale (127.0.0.1) quand l'écoute est générale.
-
-Prédiction : aucune depuis la 0.7.0 (décision d'ETDEL du 27/10/2026 : le serveur est le monde réel simulé en
-direct ; le prédicteur ECDIS est tracé par le poste). L'option --horizon-prediction de la 0.4.0 à la 0.6.0 n'existe
-plus : donnée, elle est refusée comme toute option inconnue.
 
 Sous Windows, le serveur se retire dès son démarrage du bridage d'exécution que le système impose aux processus
 d'arrière-plan (EcoQoS : vitesse d'exécution et résolution de minuterie ; `pytheas.commun.systeme`, mesures dans
@@ -101,7 +97,7 @@ LIGNES_JOURNAL_MAX = 1000    # lignes en attente d'écriture ; au-delà (sortie 
 
 # Options propres au service d'un scénario (refusées par l'essai J0).
 _OPTIONS_SCENARIO = ("zone", "ecoute", "port_tcp", "port_udp", "pause", "periode_etats", "enregistrements",
-                     "sans_journaux", "cle_fichier", "godot", "rendu")
+                     "sans_journaux", "cle_fichier", "godot", "rendu", "sans_module")
 
 
 def _nom_programme() -> str:
@@ -120,8 +116,8 @@ def _arguments(argv: list[str] | None) -> argparse.Namespace:
                                 "du scénario donné (sans le lancer), sinon d'une préparation vide")
     analyseur.add_argument("--instructeur", action="store_true",
                            help="J6a : ouvre le poste instructeur (Pytheas-Instructeur.exe, ou Godot et le projet "
-                                "phileas/) avec la clé secrète du serveur ; fermé, il se rouvre par Entrée dans la "
-                                "console (0.13.2), le serveur continuant. Sans --scenario : exercice en préparation")
+                                "voisin ..\\Phileas) avec la clé secrète du serveur ; fermé, il se rouvre par Entrée "
+                                "dans la console, le serveur continuant. Sans --scenario : exercice en préparation")
     analyseur.add_argument("--cle-fichier", metavar="FICHIER",
                            help="J6a : fichier où écrire la clé secrète du poste instructeur (essais ; sinon un "
                                 "dossier temporaire privé avec --instructeur) ; supprimé à l'arrêt")
@@ -154,6 +150,9 @@ def _arguments(argv: list[str] | None) -> argparse.Namespace:
     analyseur.add_argument("--labo", action="store_true",
                            help="mode labo : toute fenêtre de cabine reçoit la vérité (état complet), signalée, au lieu "
                                 "des flux monde, instruments et NMEA (essais, mise au point de la physique)")
+    analyseur.add_argument("--sans-module", action="append", metavar="MODULE",
+                           help="module de forces retiré de tous les navires (essais, débogage ; répétable : vent, "
+                                "berge, petits_fonds… ; noté dans la session et repris par le rejeu)")
     analyseur.add_argument("--sans-nmea", action="store_true",
                            help="sans sortie NMEA des cabines vers leur adresse ([nmea] de config_locale.toml)")
     analyseur.add_argument("--supervision", action="store_true", help="console de supervision (à partir de J6)")
@@ -185,11 +184,17 @@ def _servir(args: argparse.Namespace, arguments: list[str]) -> int:
     """Options vérifiées, salle préparée (exercice du --scenario chargé, ou préparation), puis service en réseau
     jusqu'à l'arrêt."""
     from pytheas.serveur.salle import Salle, preparation_depuis_exercice, preparation_depuis_scenario, preparation_vide
-    from pytheas.serveur.scenario.exercice import charger_exercice
+    from pytheas.serveur.scenario.exercice import charger_exercice, regler_modules_desactives
 
     erreur = _verifier_options(args)
     if erreur:
         print(erreur, file=sys.stderr)
+        return 2
+    modules_desactives = list(dict.fromkeys(args.sans_module or ()))
+    try:
+        regler_modules_desactives(modules_desactives)
+    except ValueError as panne:
+        print(f"--sans-module : {panne}", file=sys.stderr)
         return 2
     try:
         port_tcp, port_udp = _ports(args)
@@ -246,7 +251,8 @@ def _servir(args: argparse.Namespace, arguments: list[str]) -> int:
     options = dict(enregistrements=enregistrements, acceleration=acceleration,
                    ligne_de_commande=list(getattr(sys, "orig_argv", sys.argv)),
                    reglages_session={"options": arguments, "duree": duree, "periode_etats": periode_etats,
-                                     "ecoute": ecoute, "port_tcp": port_tcp, "port_udp": port_udp})
+                                     "ecoute": ecoute, "port_tcp": port_tcp, "port_udp": port_udp,
+                                     "modules_desactives": modules_desactives})
     try:
         if exercice is not None:
             salle = Salle(preparation, exercice, None, scenario_source=args.scenario, zone_option=args.zone,

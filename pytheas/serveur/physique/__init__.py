@@ -37,7 +37,7 @@ suffixe, puis 0 (comme la machine pour « regime » en 0.5.0).
                          pas maximal en avant P_D_max, de 0 à 1. J4 : machine à régime constant à pas inversé, de
                          [[helices]] pas_arriere_max (< 0) à 1 ; machine à modes (pas variable dynamique, « mode_<nom> »
                          parmi ses commandes), POSITION DU LEVIER de la ligne, de −1 (arrière toute) à +1 (avant
-                         toute) : mode manœuvre, pas = levier en avant (comme en 0.6.0), levier·|pas_arriere_levier| en
+                         toute) : mode manœuvre, pas = levier en avant, levier·|pas_arriere_levier| en
                          arrière ; mode combiné, entrée du combinateur ; borné par le serveur
                          (`commandes.borne_basse_pas`)
     "mode"               (J4) mode de toutes les lignes d'une machine à modes, développé en « mode_<nom> »

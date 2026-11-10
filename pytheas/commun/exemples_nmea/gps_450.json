@@ -16,7 +16,7 @@
    "utc": 1793370336.12
   }
  },
- "origine": "généré par tests/noyau/test_nmea.py",
+ "origine": "généré par pytheas/commun/nmea.py",
  "phrases_ecartees": 0,
  "phrases_valides": 4,
  "tolerances": {

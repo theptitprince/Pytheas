@@ -1,4 +1,4 @@
-# ETDEL © 2026 — générateur de la zone d'essai synthétique : zones/essai/zone.toml
+# ETDEL © 2026 — générateur de la zone d'essai synthétique : monde/essai/zone.toml
 """Zone d'essai synthétique « essai » : géographie fictive pensée pour l'entraînement à la manœuvre d'un VLCC.
 
     python -m pytheas.outils.zone_essai [--sortie CHEMIN]
@@ -25,7 +25,7 @@ Dimensionnement pour un VLCC (KVLCC2 : Lpp 320 m, B 58 m, diamètre tactique ≈
 - Côte Est en limite d'emprise, avec l'anse de la rade et la Pointe du Nord ; Île Plate au Nord-Est ;
 - au Sud, la Roche du Sud, danger isolé (tourelle bâtie sur la roche) ;
 - quart Sud-Ouest en eau libre (environ 9 × 11 km) pour la giration et le zig-zag.
-Ces clairances sont vérifiées par les essais de la zone : couloir de la passe et rade libres de terre, balises à
+Clairances de conception : couloir de la passe et rade libres de terre, balises à
 flot (sauf la tourelle du danger isolé, sur sa roche), cardinales du bon côté du plateau.
 
 Bathymétrie (J5, § 7.5 ; section [bathymetrie], `pytheas.commun.bathymetrie`), entièrement synthétique, cotes au zéro
@@ -43,8 +43,8 @@ les trois navires joués : KVLCC2 d = 20,8 m, ferry classe E-Flexer 6,4 m, ferry
 
 Port de la Rade et décor de la passerelle 3D (J12a, 0.11.0), entièrement fictifs, toutes valeurs ESTIME (choix de
 conception, aucune donnée réelle ; justification des rythmes : note docs/recherches/j12a_passerelle_3d.md) :
-- au fond de l'anse de la Côte Est, à plus de 3,5 km du départ des scénarios « arrêt » dans la rade (essais des
-  scénarios : rien à terre à moins de 3,5 km), un port à bassin unique creusé dans la côte : terre-plein en U, jetées
+- au fond de l'anse de la Côte Est, à plus de 3,5 km du départ des scénarios « arrêt » dans la rade (rien à
+  terre à moins de 3,5 km), un port à bassin unique creusé dans la côte : terre-plein en U, jetées
   Nord et Sud, entrée de 250 m ouverte à l'Ouest ; bassin de 450 m × 650 m dragué à 10 m (« Bassin du Port », chenal
   dragué de la section [bathymetrie] prolongé de 500 m vers l'Ouest), assez grand pour l'E-Flexer (214,5 m, T 6,4 m :
   h/T 1,56 ; cercle d'évitage de plus de deux longueurs) et le ferry d'Hiroshima (100 m) ; poste à quai « Poste 1 » de
@@ -67,7 +67,7 @@ d'accostage de 6 m avec défense, deux d'amarrage de 5 m sans défense, en retra
 (plus profonds), les terres, la passe et les bouées étant inchangées.
 Le port ajoute trois terres et une encoche à la Côte Est (talus côtier de la bathymétrie autour d'elles) et le bassin
 dragué : seuls changent les fonds à moins de 1,5 km du port, loin des départs des scénarios et des petits fonds de
-conception (essais de la zone et des scénarios).
+conception.
 """
 
 from __future__ import annotations
@@ -613,7 +613,7 @@ def main(arguments: list[str] | None = None) -> int:
     analyseur = argparse.ArgumentParser(prog="python -m pytheas.outils.zone_essai",
                                         description="Écrit le zone.toml de la zone d'essai synthétique.")
     analyseur.add_argument("--sortie", type=Path, default=chemin_zone(NOM_ZONE),
-                           help="fichier à écrire (défaut : zones/essai/zone.toml)")
+                           help="fichier à écrire (défaut : monde/essai/zone.toml)")
     args = analyseur.parse_args(arguments)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # console Windows (cp1252)

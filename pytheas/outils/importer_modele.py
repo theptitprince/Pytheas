@@ -1,15 +1,18 @@
 # ETDEL © 2026 — chaîne d'import des modèles 3D tiers vers Phileas Vue : nettoyage, échelle, orientation, LOD, feux, passerelle
 """Import d'un modèle 3D téléchargé (3D Warehouse, Sketchfab…) pour un navire de la bibliothèque.
 
-    python -m pytheas.outils.importer_modele <navire> [<fichier>] [options]
+    python -m pytheas.outils.importer_modele --fiches [<navire>...]             # tous les navires à [modele_3d], ou ceux nommés
+    python -m pytheas.outils.importer_modele <navire> [<fichier>] [options]     # un navire, rapport d'import affiché
+    python -m pytheas.outils.importer_modele --consoles                         # consoles de la timonerie
     python -m pytheas.outils.importer_modele --fiche <navire> [--sortie fiche.json]
     python -m pytheas.outils.importer_modele --aide
 
-`<navire>` est le nom d'un modèle physique de `navires/` (kvlcc2, ferry_eflexer, ferry_hiroshima…) ;
-`<fichier>` le modèle reçu : glTF 2.0 (.glb, .gltf) ou Collada (.dae, ou dans un .kmz ou un .zip). Sans `<fichier>`,
-la clé `fichier` de `modeles_tiers/<navire>/source.toml` le désigne. Sortie (dossier hors dépôt) :
-`modeles_tiers/<navire>/modele_importe.glb` et `manifeste.json`, que Phileas Vue charge à l'exécution
-(`phileas/navires3d/modele_tiers.gd`) ; nos modèles générés restent le secours.
+`<navire>` est un navire de `navires/` dont la fiche porte la recette d'import `[modele_3d]` (docs/40_navires.md § 8.5). Sa clé
+`source` nomme le dossier du modèle reçu, `modeles_tiers/navires_recus/<source>/` (fichier reçu et `source.toml`, jamais
+versionnés) ; sa clé `fichier`, le fichier : glTF 2.0 (.glb, .gltf) ou Collada (.dae, ou dans un .kmz ou un .zip). `<fichier>`
+en désigne un autre ; une option remplace, pour cet import, la clé de même nom de la recette. Sortie :
+`navires/<navire>/modele_importe.glb` et `manifeste.json`, que Phileas charge à l'exécution (dépôt voisin,
+`Phileas/navires3d/modele_tiers.gd`) ; nos modèles générés restent le secours.
 
 Étapes (dans l'ordre) :
 1. **lecture** de la scène, aplatie (transformations des nœuds appliquées) ; Collada ramené en mètres et Y vers le haut
@@ -41,8 +44,8 @@ la clé `fichier` de `modeles_tiers/<navire>/source.toml` le désigne. Sortie (d
    images d'origine (PNG, JPEG) intégrées telles quelles au .glb : aucune image n'est recalculée (pas de bibliothèque
    d'images, règle 11 ; atlas et cuisson d'occlusion : atelier Blender, ressources_libres.md § 12.2) ; vitres rendues
    opaques ; texture PNG à canal alpha d'un Collada (rambardes, grillages) : découpée, pas de transparence à calculer ;
-8. **réduction de polygones et niveaux de détail** : LOD0 ramené au budget (`--triangles`, défaut 60 000), LOD1 et LOD2
-   (`--lod`, défaut 10 000 et 2 000) par regroupement des sommets sur une grille et quadriques d'erreur
+8. **réduction de polygones et niveaux de détail** : LOD0 ramené au budget (`--triangles`), LOD suivants
+   (`--lod`) par regroupement des sommets sur une grille et quadriques d'erreur
    (`modele3d_scene.decimer`) ; distances de passage proportionnelles à L_OA (même taille apparente) ; fiches [modele_3d] : le
    LOD0 reste le modèle d'origine, coque entière, les LOD réduits ne servent qu'au loin (ETDEL, 06/11/2026) ;
    faces qu'un Collada de SketchUp n'écrit que d'un côté, souvent retournées : dessinées des deux ;
@@ -51,8 +54,11 @@ la clé `fichier` de `modeles_tiers/<navire>/source.toml` le désigne. Sortie (d
    1,5 m autour) est remonté 1,3 m au-dessus de son toit, comme navire_3d.gd ; la surface sous chaque feu est notée
    (poteau dessiné par Phileas si le feu ne tient à rien) ; nœud `marques` : drisse des marques de jour, 1 m sur
    tribord du feu de mât avant, assez haut pour quatre marques ; fiches [modele_3d] : clé `mats`, les têtes de mât du
-   modèle portent les feux et la drisse, aucun mât n'est ajouté (feux_sur_mats) ; feux de poupe et de mouillage posés
-   sur un pont assez haut, au besoin plus vers le milieu, et mouillage arrière plus bas que l'avant (annexe I 2 k) ;
+   modèle portent les feux et la drisse (feux_sur_mats) ; feux de mât et feux de côté mis en conformité avec l'annexe I
+   du RIPAM, sur un mât ou un bras ajouté au LOD0 quand le modèle n'en offre pas au bon endroit, jamais devant les vitres
+   de la timonerie (tetes_annexe_1, poser_cote, support) ; feux de poupe et de mouillage posés
+   sur un pont assez haut, au besoin plus vers le milieu ; mouillage avant à 6 m au moins au-dessus de la coque, l'arrière
+   4,5 m plus bas (annexe I 2 k) ; feu des ponts pris dans la coque ou une superstructure : au-dessus de son toit ;
 10. **écriture** du .glb (nœuds LOD0, LOD1, LOD2, Points) et du manifeste JSON (source, transformations, nettoyage,
     passerelle, LOD, points, statistiques).
 
@@ -79,7 +85,7 @@ from typing import Any
 import numpy as np
 
 import pytheas
-from pytheas.commun.bibliotheque import ErreurBibliotheque, lire_navire
+from pytheas.commun.bibliotheque import ErreurBibliotheque, chemin_navire, lire_navire, lister_navires
 from pytheas.commun.chemins import RACINE
 from pytheas.outils import modele3d_scene as sc
 from pytheas.outils.modele3d_collada import lire_collada
@@ -111,11 +117,20 @@ RAYON_SUPERSTRUCTURE = 1.5      # m : verticales d'essai autour d'un feu pour di
 TENUE_FEU = 1.5                 # m : feu à moins de cette distance du modèle : il y tient (sinon poteau)
 DECALAGE_DRISSE = 1.0           # m sur tribord du feu de mât avant (ESTIME, drisse au bout d'une vergue courte)
 POTEAU_MAX = 1.5                # m, ESTIME : sur un modèle à mâts, plus haut poteau de feu ajouté (ETDEL, 06/11/2026 : mâts de signaux démesurés)
-POTEAU_MOUILLAGE = 6.0          # m : sauf le feu de mouillage avant, jusqu'à 6 m au-dessus du pont (RIPAM, annexe I 2 k)
+POTEAU_MOUILLAGE = 6.0          # m, ESTIME : sauf le poteau du feu de mouillage avant, jusqu'à 6 m pour tenir l'écart avec l'arrière
+HAUTEUR_MOUILLAGE_AVANT = 6.0   # m au-dessus de la coque, au moins, navire de 50 m et plus (RIPAM, annexe I 2 k)
 ECART_MOUILLAGES = 4.5          # m : mouillage arrière au moins autant plus bas que l'avant (annexe I 2 k)
 HAUTEUR_MOUILLAGE_ARRIERE = 1.0 # m au-dessus du pont arrière (feux_navire.py, au moins 1 m)
 PONT_MINI = 0.5                 # × franc-bord, ESTIME : plus bas, une rampe, une voûte ou un creux du modèle, pas un pont où poser un feu
 FLANC_MINI = 1.5                # m, ESTIME : au-dessus du bord, un flanc de superstructure ; en dessous, le bouge du pont, un pavois
+PRES_DU_BORDE = 1.0             # m, ESTIME : feu de côté « au bordé ou près de lui » (annexe I 3 b, qui ne chiffre pas)
+BRAS_FEU_COTE = 0.1             # × B, ESTIME : plus long bras ajouté pour porter un feu de côté au bordé ; au-delà, le feu se pose au livet du pont
+COTE_BRAS = 0.2                 # m, ESTIME : côté de la section d'un bras ajouté
+DEGAGEMENT_MAT = 2.0            # m, ESTIME : rien du modèle plus haut que le pied d'un mât ajouté à moins de cette distance de son axe (hors d'une cheminée, d'un rouf)
+CAMBRURE_PONT = 1.0             # m, ESTIME : en deçà, le bouge ou la pente du pont autour du pied, pas un volume
+DEGAGEMENT_FEU = 0.5            # m, ESTIME (hauteur d'une lanterne) : feu de mât arrière au-dessus du volume qui le précède (RIPAM, annexe I 2 f i)
+ELANCEMENT_MAT = 30.0           # ESTIME : hauteur / côté de la section d'un mât ajouté, côté de 0,15 à 0,6 m (mât tubulaire de feux)
+COULEUR_SUPPORT = (0.8, 0.8, 0.8, 1.0)   # linéaire, ESTIME : mât ou bras ajouté peint en blanc
 TRIANGLES_LOD_TRAFIC = (30000, 6000, 1500)  # LOD lointains ; le LOD0 reste le modèle d'origine (ETDEL, 06/11/2026)
 DISTANCES_LOD_TRAFIC = (15.0, 40.0, 100.0)  # × L_OA, ESTIME : à 15 L_OA un navire occupe une centaine de pixels ; maille des LOD sous le pixel
 # Timonerie de Phileas (gabarits.gd, `timonerie`, même source que la timonerie intérieure de la vue 3D).
@@ -1038,10 +1053,44 @@ def hauteur_marques(L_OA: float, n: int) -> float:
     return n * diametre_marque(L_OA) + (n - 1) * 1.5 * min(L_OA / 20.0, 1.0)
 
 
+def tetes_annexe_1(fiche: dict, mats: tuple[tuple[float, float], ...], rapport: Rapport) -> tuple[tuple[float, float], ...]:
+    """Places [x, z] des feux de mât, d'après les têtes de mât du modèle (`mats`), mises en conformité avec l'annexe I du RIPAM ; une tête qui change demande un mât
+    ajouté ou prolongé (reperer_points). Le feu de mât avant qui doit monter ou avancer passe sur le toit de la timonerie, à l'aplomb des yeux : rien n'est ajouté
+    devant les vitres, et le navire conduit ne le montre pas (passerelle_du_modele) ; le feu de mât arrière recule du reste."""
+    L, B, passerelle = fiche["L_OA"], fiche["B"], fiche["passerelle"]
+    coque, etrave, x_oeil = float(passerelle["franc_bord"]), 0.5 * L, float(passerelle["x"])
+    grand = L >= 50.0
+    (x_av, z_av), (x_ar, z_ar) = mats[0], mats[-1]
+    # Annexe I 2 a i : 20 m et plus, 6 m au moins au-dessus de la coque, ou la largeur si elle passe 6 m, sans devoir passer 12 m ; 2 a iii : 2,5 m au-dessus du plat-bord sous 20 m.
+    z_av = max(z_av, coque + (max(6.0, min(B, 12.0)) if L >= 20.0 else 2.5))
+    # Annexe I 2 i ii : feu le plus bas de la colonne (feux_sur_mats : 4 ou 3 feux sous la tête) à 4 m au moins au-dessus de la coque ; 2 m au-dessus du plat-bord sous 20 m.
+    colonne = coque + (4.0 if L >= 20.0 else 2.0) + ((2.0 * 4) if grand else (1.0 * 3))
+    if not grand or len(mats) < 2:
+        return ((x_av, max(z_av, colonne)),)
+    ecart = min(0.5 * L, 100.0)                                         # annexe I 3 a : entre les feux de mât, la moitié de la longueur, 100 m au plus exigés
+    if z_av > mats[0][1] or etrave - x_av > 0.25 * L or (x_av - x_ar < ecart and x_av < x_oeil):
+        if etrave - x_oeil <= 0.25 * L:                                 # annexe I 3 a : feu avant à un quart de la longueur de l'étrave au plus
+            x_av = x_oeil
+        else:
+            x_av = max(x_av, etrave - 0.25 * L)
+            rapport.alerter("feux : feu de mât avant monté ou avancé sur l'avant de la timonerie, dans le champ des vitres")
+    x_ar = min(x_ar, x_av - ecart)
+    return ((x_av, z_av), (x_ar, max(z_ar, z_av + 4.5, colonne)))      # annexe I 2 a ii : feu de mât arrière 4,5 m au moins plus haut que l'avant
+
+
+def support(pied: tuple[float, float, float], bout: tuple[float, float, float], cote: float) -> Soupe:
+    """Mât (vertical) ou bras (transversal) ajouté au modèle, de `pied` à `bout` (repère navire, m), de section carrée de côté `cote`."""
+    axe = 2 if abs(bout[2] - pied[2]) >= abs(bout[1] - pied[1]) else 1
+    a, b = (pied, bout) if bout[axe] >= pied[axe] else (bout, pied)
+    axes = np.eye(3)[:, [0, 2, 1]] if axe == 2 else np.eye(3)[:, [1, 2, 0]]     # colonnes : les deux petits axes, puis le grand (modèle : X = y navire, Y = z, Z = −x)
+    demi = 0.5 * cote
+    return _prisme(np.array([a[1], a[2], -a[0]]), axes, np.array([-demi, -demi, 0.0]), np.array([demi, demi, b[axe] - a[axe]]), 0, np.zeros(2), np.array(COULEUR_SUPPORT))
+
+
 def feux_sur_mats(fiche: dict, mats: tuple[tuple[float, float], ...]) -> dict[str, tuple[float, float, float]]:
-    """0.26.0 : feux portés par les mâts du modèle reçu (têtes [x, z], de l'avant vers l'arrière), à la place des positions publiées, faites pour
+    """0.26.0 : feux portés par les mâts du modèle reçu (places [x, z] de tetes_annexe_1, de l'avant vers l'arrière), à la place des positions publiées, faites pour
     notre gabarit : feux de mât aux têtes ; colonne de signalisation et feux de pêche descendant du grand mât, de part et d'autre (écart de 2 m ; 1 m sous
-    50 m, ESTIME : l'annexe I 2 i ii en demande 2 dès 20 m, le mât de ces modèles n'a pas la place) ; pas de mât ajouté sur un modèle qui a les siens (ETDEL, 06/11/2026)."""
+    50 m, ESTIME : l'annexe I 2 i ii en demande 2 dès 20 m, le mât de ces modèles n'a pas la place)."""
     avant, grand = mats[0], mats[-1]
     pas = 2.0 if fiche["L_OA"] >= 50.0 else 1.0
     cote = 0.5 if fiche["L_OA"] >= 50.0 else 0.25
@@ -1057,12 +1106,15 @@ def feux_sur_mats(fiche: dict, mats: tuple[tuple[float, float], ...]) -> dict[st
 
 
 def reperer_points(soupe: Soupe, fiche: dict, passerelle_remplacee: dict | None, rapport: Rapport,
-                   mats: tuple[tuple[float, float], ...] = ()) -> dict:
-    """Points des feux (feux_navire.py) et de la drisse des marques sur le modèle (repère navire, m). `mats` : têtes de mât du modèle, qui portent les
-    feux (feux_sur_mats) ; un feu qui ne tient à rien en est rapproché : jamais plus de POTEAU_MAX de poteau sous lui."""
+                   mats: tuple[tuple[float, float], ...] = ()) -> tuple[dict, list[Soupe]]:
+    """Points des feux (feux_navire.py) et de la drisse des marques sur le modèle (repère navire, m), et mâts et bras ajoutés pour les porter (soupes, dans l'ordre
+    de « supports »). `mats` : têtes de mât du modèle, qui portent les feux (tetes_annexe_1, feux_sur_mats) ; un feu qui ne tient à rien en est rapproché : jamais
+    plus de POTEAU_MAX de poteau sous lui."""
     p = soupe.positions
     feux = []
-    sur_mats = feux_sur_mats(fiche, mats) if mats else {}
+    supports: list[dict] = []
+    soupes: list[Soupe] = []
+    tetes = tetes_annexe_1(fiche, mats, rapport) if mats else ()
     passerelle = fiche.get("passerelle")
     franc_bord = float(passerelle["franc_bord"]) if passerelle else 0.0
     pont_mini = PONT_MINI * franc_bord
@@ -1086,10 +1138,49 @@ def reperer_points(soupe: Soupe, fiche: dict, passerelle_remplacee: dict | None,
             surface = max(surface if surface is not None else -1e9, toit[3])
         return surface
 
-    def poser_cote(x: float, y: float, z: float) -> tuple[float, float]:
+    def ajouter(feu: str, pied: tuple[float, float, float], bout: tuple[float, float, float], cote: float) -> None:
+        nonlocal p
+        soupes.append(support(pied, bout, cote))
+        supports.append({"feu": feu, "pied": [round(v, 3) for v in pied], "bout": [round(v, 3) for v in bout], "cote": round(cote, 3)})
+        p = np.concatenate([p, soupes[-1].positions])                  # le feu tient à son support, la colonne à son mât
+
+    def sommet(x: float) -> float:
+        """Plus haut point du modèle sur les verticales à DEGAGEMENT_MAT au plus de l'axe (x, 0), au pas de 1 m."""
+        pas = np.arange(-DEGAGEMENT_MAT, DEGAGEMENT_MAT + 0.5, 1.0)
+        return max((float(h.max()) for dx in pas for dy in pas if len(h := verticale(x + dx, dy))), default=-math.inf)
+
+    # Mât arrière ajouté : reculé hors de tout volume (cheminée, rouf), puis son feu monté au-dessus du volume contigu qui le précède (annexe I 2 f i : au-dessus
+    # et dégagé de toute obstruction) ; reculer garde 3 a, monter garde 2 a ii.
+    if len(tetes) > 1 and tuple(tetes[-1]) != tuple(mats[-1]):
+        x, z = tetes[-1]
+        pied = sous(x, 0.0, z)
+        while pied is not None and sommet(x) > pied + CAMBRURE_PONT and x > -0.5 * fiche["L_OA"]:
+            x -= 0.5
+            pied = sous(x, 0.0, z)
+        if x != tetes[-1][0] and pied is not None:
+            haut, xk = -math.inf, x + 0.5
+            while (s := sommet(xk)) > pied + CAMBRURE_PONT:
+                haut, xk = max(haut, s), xk + 0.5
+            z = max(z, haut + DEGAGEMENT_FEU)
+            rapport.dire(f"feux : mat_arriere reculé de {tetes[-1][0]:.1f} à {x:.1f} m, hors du volume du modèle (sommet {haut:.1f} m) ; feu à z = {z:.1f} m (annexe I 2 f i)")
+            tetes = (*tetes[:-1], (x, z))
+    sur_mats = feux_sur_mats(fiche, tetes) if mats else {}
+
+    # Mât prolongé (tête montée) ou ajouté (tête déplacée, du pont au-dessous) pour un feu de mât que l'annexe I met ailleurs qu'à la tête du modèle.
+    for nom, (xm, zm), (x, z) in zip(("mat_avant", "mat_arriere"), (mats[0], mats[-1]) if mats else (), tetes):
+        if (x, z) != (xm, zm):
+            pied = zm if x == xm else sous(x, 0.0, z)
+            if pied is None:
+                rapport.alerter(f"feux : {nom} à {x:.1f} m, rien du modèle au-dessous : mât ajouté depuis la coque")
+                pied = franc_bord
+            ajouter(nom, (x, 0.0, pied), (x, 0.0, z), min(max((z - pied) / ELANCEMENT_MAT, 0.15), 0.6))
+            rapport.dire(f"feux : {nom} à x = {x:.1f} m, z = {z:.1f} m (tête du modèle : {xm:.1f} m, {zm:.1f} m), mât de {z - pied:.1f} m ajouté (annexe I 2 a, 2 i, 3 a)")
+
+    def poser_cote(x: float, y: float, z: float) -> tuple[float, float, tuple[float, float] | None, float | None]:
         """Feu de côté sur le modèle (RIPAM, annexe I : 3 b, au bord ou près du bord ; 2 g, aux trois quarts au plus de la hauteur du feu de mât avant au-dessus de la coque) : de l'extérieur vers l'axe,
-        sur les trois cinquièmes extérieurs de chaque bord, contre le premier flanc qui monte jusqu'à lui ; s'il n'y a pas de flanc, seulement un pont, plus ou moins bombé : au bord du pont, 0,3 m au-dessus."""
-        z = min(z, franc_bord + 0.75 * (mats[0][1] - franc_bord))
+        sur les trois cinquièmes extérieurs de chaque bord, contre le premier flanc qui monte jusqu'à lui ; s'il n'y a pas de flanc, seulement un pont, plus ou moins bombé : au bord du pont, 0,3 m au-dessus.
+        Flanc à plus de PRES_DU_BORDE en dedans du bord : feu au bord, sur un bras ajouté depuis ce que le modèle offre à sa hauteur, sinon au bord du pont. Rend y, z, le pied du bras (y, z) et la demi-largeur du modèle à cette abscisse."""
+        z = min(z, franc_bord + 0.75 * (tetes[0][1] - franc_bord))
         debut = max(abs(y), 0.5 * fiche["B"] + 0.5)
         tranche = []
         for k in range(int((debut - 0.2 * fiche["B"]) / 0.25) + 1):
@@ -1098,11 +1189,11 @@ def reperer_points(soupe: Soupe, fiche: dict, passerelle_remplacee: dict | None,
             if len(hits) and hits[-1] > 0.0:
                 tranche.append((yk, float(hits[-1])))
         if not tranche:
-            return y, z
+            return y, z, None, None
         y_bord, h_bord = tranche[0]
         h_max = max(h for _, h in tranche)
         if h_max < h_bord + FLANC_MINI:
-            return math.copysign(y_bord, y), min(z, h_bord + 0.3)
+            return math.copysign(y_bord, y), min(z, h_bord + 0.3), None, y_bord
         hauteur = min(z, h_max)
         montent = [yk for yk, h in tranche if h >= hauteur - 0.3]
 
@@ -1111,7 +1202,18 @@ def reperer_points(soupe: Soupe, fiche: dict, passerelle_remplacee: dict | None,
             return int(np.sum(hits > hauteur)) % 2 == 1
 
         y_flanc = next((yk for yk in montent if enferme(yk)), montent[0])
-        return math.copysign(y_flanc + 0.25, y), hauteur                # la verticale d'avant : contre le flanc, jamais dedans
+        if y_bord - y_flanc <= PRES_DU_BORDE:
+            return math.copysign(y_flanc + 0.25, y), hauteur, None, y_bord      # la verticale d'avant : contre le flanc, jamais dedans
+        # Annexe I 3 b : flanc loin du bord. Bras au niveau du plancher de la passerelle quand le feu est plus haut (Phileas l'y pose sur un chandelier), sinon juste sous le feu.
+        z_bras = min(hauteur - 0.4, float(passerelle["hauteur_oeil"]) - HAUTEUR_YEUX - 0.15)
+        portees = []
+        for dx in (-0.5, 0.0, 0.5):                                     # ESTIME : un aileron dont le bord tombe à l'abscisse du feu
+            h = sc.lancer_vertical(p[:, :, [1, 0, 2]], z_bras, -(x + dx))     # transversale : ordonnées (y navire) où elle coupe le modèle
+            h = np.abs(h[h * y > 0.0])
+            portees.extend(float(v) for v in h[h <= y_bord + 0.5])
+        if portees and 0.3 <= y_bord - max(portees) <= BRAS_FEU_COTE * fiche["B"] and z_bras > h_bord + 0.5:
+            return math.copysign(y_bord, y), hauteur, (math.copysign(max(portees), y), z_bras), y_bord
+        return math.copysign(y_bord, y), min(z, h_bord + 0.3), None, y_bord
 
     def pont_a(x: float, y: float, z: float) -> float | None:
         """Pont à l'abscisse x : le plus haut sous le feu s'il est assez haut (ni rampe, ni voûte, ni creux au ras de l'eau) ; sinon, juste au-dessus de lui, à moins de POTEAU_MOUILLAGE, épaisseur comprise."""
@@ -1143,7 +1245,8 @@ def reperer_points(soupe: Soupe, fiche: dict, passerelle_remplacee: dict | None,
                 return xk, s
         return x, None
 
-    # Feux de poupe et de mouillage d'un modèle à mâts : (x, z, posé sur un pont) ; mouillage arrière au plus bas, avant au moins ECART_MOUILLAGES plus haut, sur un poteau de POTEAU_MOUILLAGE au plus.
+    # Feux de poupe et de mouillage d'un modèle à mâts : (x, z, posé sur un pont) ; mouillage arrière au plus bas ; avant au moins ECART_MOUILLAGES plus haut tant que son poteau
+    # ne passe pas POTEAU_MOUILLAGE, et toujours à HAUTEUR_MOUILLAGE_AVANT au moins au-dessus de la coque (deux feux de mouillage : navire de 50 m et plus).
     sur_pont: dict[str, tuple[float, float, bool]] = {}
     if mats:
         publies = {f["nom"]: f for f in fiche["feux"]}
@@ -1156,32 +1259,38 @@ def reperer_points(soupe: Soupe, fiche: dict, passerelle_remplacee: dict | None,
         if "mouillage_avant" in poses and "mouillage_arriere" in poses and poses["mouillage_avant"][1] is not None:
             xp, s, _ = poses["mouillage_avant"]
             voulu = max(sur_pont["mouillage_avant"][1], sur_pont["mouillage_arriere"][1] + ECART_MOUILLAGES)
-            sur_pont["mouillage_avant"] = (xp, min(voulu, s + POTEAU_MOUILLAGE), True)
+            sur_pont["mouillage_avant"] = (xp, max(min(voulu, s + POTEAU_MOUILLAGE), franc_bord + HAUTEUR_MOUILLAGE_AVANT), True)
             if sur_pont["mouillage_avant"][1] - sur_pont["mouillage_arriere"][1] < ECART_MOUILLAGES - 1e-6:
                 rapport.alerter(f"feux : mouillage avant à moins de {ECART_MOUILLAGES:g} m au-dessus de l'arrière, faute de place sur le modèle")
 
     for feu in fiche["feux"]:
         x, y, z = (float(v) for v in sur_mats.get(feu["nom"], (feu["x"], feu["y"], feu["z"])))
-        releve = False
+        borde = None
+        pris = False                            # dans la coque ou une superstructure : remonté au-dessus de son toit
         sur_un_pont = False
         if mats and feu["nom"].startswith("cote_"):
-            y, z = poser_cote(x, y, z)
+            y, z, bras, borde = poser_cote(x, y, z)
+            if bras is not None:
+                ajouter(feu["nom"], (x, bras[0], bras[1]), (x, y, bras[1]), COTE_BRAS)
+                rapport.dire(f"feux : {feu['nom']} au bordé, y = {y:.2f} m, sur un bras de {abs(y - bras[0]):.1f} m ajouté (annexe I 3 b)")
         elif feu["nom"] in sur_pont:
             x, z, sur_un_pont = sur_pont[feu["nom"]]
         elif mats and feu["nom"] not in sur_mats:
-            s = sous(x, y, z)                   # ponts : posé sur ce qu'il y a dessous
-            if s is not None and z - s > POTEAU_MAX:
-                z = s + POTEAU_MAX
-            sur_un_pont = True
+            s = sous(x, y, z)                   # ponts : posé sur ce qu'il y a dessous, si c'est un pont ou si rien du modèle ne le couvre
+            pris = (s is None or s < pont_mini) and bool(np.any(verticale(x, y) > z))
+            if not pris:
+                if s is not None and z - s > POTEAU_MAX:
+                    z = s + POTEAU_MAX
+                sur_un_pont = True
         if not mats and not feu["nom"].startswith("cote_") and dedans(x, y, z):
             r = RAYON_SUPERSTRUCTURE
-            if all(dedans(x + dx, y + dy, z) for dx, dy in ((r, 0), (-r, 0), (0, r), (0, -r))):
-                hits = verticale(x, y)
-                dessus = hits[hits > z]
-                toit_feu = float(dessus[0])
-                toit_feu = float(dessus[dessus <= toit_feu + 1.0].max())     # épaisseur du toit
-                z = toit_feu + RELEVE_FEU
-                releve = True
+            pris = all(dedans(x + dx, y + dy, z) for dx, dy in ((r, 0), (-r, 0), (0, r), (0, -r)))
+        if pris:
+            hits = verticale(x, y)
+            dessus = hits[hits > z]
+            toit_feu = float(dessus[0])
+            toit_feu = float(dessus[dessus <= toit_feu + 1.0].max())     # épaisseur du toit
+            z = toit_feu + RELEVE_FEU
         point = np.array([y, z, -x])
         distance = sc.distance_min(p, point)
         s = sous(x, y, z)
@@ -1189,12 +1298,14 @@ def reperer_points(soupe: Soupe, fiche: dict, passerelle_remplacee: dict | None,
         if mats and feu["nom"].startswith("cote_") and s is not None and z - s > POTEAU_MAX:
             tient = True                                                # jamais de grand poteau sous un feu de côté
         entree = {"nom": feu["nom"], "x": round(x, 3), "y": round(y, 3), "z": round(z, 3),
-                  "z_publie": float(feu["z"]), "releve": releve, "tient": tient,
+                  "z_publie": float(feu["z"]), "releve": pris, "tient": tient,
                   "sous": None if s is None else round(s, 3)}
         if mats:
             entree.update(x_modele=round(x, 3), y_modele=round(y, 3))
+        if borde is not None:
+            entree["borde"] = round(borde, 3)                           # annexe I 3 b : demi-largeur du modèle à l'abscisse du feu de côté
         feux.append(entree)
-        if releve:
+        if pris:
             rapport.dire(f"feux : {feu['nom']} pris dans une superstructure du modèle, dessiné à {z:.1f} m "
                          f"(publié {feu['z']:.1f} m)")
     marques = None
@@ -1221,33 +1332,28 @@ def reperer_points(soupe: Soupe, fiche: dict, passerelle_remplacee: dict | None,
     seuls = [f["nom"] for f in feux if not f["tient"]]
     rapport.dire(f"feux : {len(feux)} points repérés ; {len(seuls)} ne tiennent à rien du modèle (poteau ou bras "
                  f"dessiné par Phileas) : {', '.join(seuls) if seuls else 'aucun'}")
-    return {"feux": feux, "marques": marques}
+    return {"feux": feux, "marques": marques, "supports": supports}, soupes
 
 
 # --- Import complet -------------------------------------------------------------------------------------------------
 
-def importer(navire: str, fichier: Path | None = None, options: Options | None = None) -> dict[str, Any]:
-    """Chaîne complète ; rend le manifeste écrit (et ses chemins sous « fichiers »)."""
-    options = options or Options()
+def importer(navire: str, fichier: Path, options: Options) -> dict[str, Any]:
+    """Chaîne complète, aux options de la recette du navire (options_recette) ; rend le manifeste écrit (et ses chemins sous « fichiers »)."""
     debut = time.perf_counter()
     rapport = Rapport()
     try:
         fiche = fiche_navire(navire)
     except (ErreurBibliotheque, FileNotFoundError, OSError) as e:
         raise ErreurImport(f"navire {navire} : {e}") from e
-    dossier = Path(options.sortie) if options.sortie else RACINE / DOSSIER_MODELES / navire
-    source = lire_source(Path(options.dossier_source) if options.dossier_source else dossier)
-    if fichier is None:
-        if "fichier" not in source:
-            raise ErreurImport(f"aucun fichier donné, et pas de clé « fichier » dans {dossier / FICHIER_SOURCE}")
-        fichier = dossier / str(source["fichier"])
+    dossier = Path(options.sortie)
+    source = lire_source(Path(options.dossier_source))
     fichier = Path(fichier)
     if not fichier.exists():
         raise ErreurImport(f"{fichier} introuvable")
     if fichier.resolve() == (dossier / FICHIER_GLB).resolve():
         raise ErreurImport(f"le fichier reçu ne peut pas s'appeler {FICHIER_GLB} (nom de la sortie)")
     if not source:
-        rapport.alerter(f"{FICHIER_SOURCE} absent dans {dossier} : titre, auteur, lien, licence à noter")
+        rapport.alerter(f"{FICHIER_SOURCE} absent dans {options.dossier_source} : titre, auteur, lien, licence à noter")
     elif not source.get("licence"):
         rapport.alerter(f"{FICHIER_SOURCE} : licence non notée")
     scene = lire_modele(fichier)
@@ -1314,7 +1420,13 @@ def importer(navire: str, fichier: Path | None = None, options: Options | None =
         f"{d['noeud']} {d['triangles']} triangles" + (f" (maille {d['maille']:.2f} m)" if d["maille"] else "")
         + f", {d['debut']:.0f} à {('%.0f m' % d['fin']) if d['fin'] else '∞'}" for d in lod)
         + f" ({t_lod:.1f} s)")
-    points = reperer_points(lod0, fiche, boite if remplacer else None, rapport, options.mats)
+    points, soupes_supports = reperer_points(lod0, fiche, boite if remplacer else None, rapport, options.mats)
+    # Mâts et bras ajoutés : au LOD0 seul. Sur la passerelle (dans la longueur de notre timonerie, au-dessus de son plancher), ils partent avec elle sur le navire conduit.
+    # shortcut: les LOD lointains n'ont pas ces supports (invisibles au-delà de 15 L_OA) ; les ajouter avant la décimation si un LOD proche est demandé.
+    for s in points["supports"]:
+        s["passerelle"] = bool(separer and boite["x0"] <= s["pied"][0] <= boite["x1"] and s["pied"][2] >= boite["z0"])
+    supports_passerelle = [s for s, d in zip(soupes_supports, points["supports"]) if d["passerelle"]]
+    supports_modele = [s for s, d in zip(soupes_supports, points["supports"]) if not d["passerelle"]]
     # Écriture.
     dossier.mkdir(parents=True, exist_ok=True)
     noeud_points = NoeudEcrit("Points", enfants=[NoeudEcrit(f"feu_{f['nom']}", translation=(f["y"], f["z"], -f["x"]))
@@ -1328,10 +1440,10 @@ def importer(navire: str, fichier: Path | None = None, options: Options | None =
         dedans = passerelle_du_modele(lod0, boite, float(passerelle["x"]))
         retires_passerelle = int(dedans.sum())
         rapport.dire(f"passerelle : {retires_passerelle} triangles à part dans le LOD0 (nœud {NOEUD_PASSERELLE}), montrés au trafic, retirés sur le navire conduit")
-        noeuds_lod.insert(0, NoeudEcrit(lod[0]["noeud"], lots=lots_glb(lod0.extraire(~dedans), materiaux),
-                                        enfants=[NoeudEcrit(NOEUD_PASSERELLE, lots=lots_glb(lod0.extraire(dedans), materiaux))]))
+        noeuds_lod.insert(0, NoeudEcrit(lod[0]["noeud"], lots=lots_glb(sc.concatener([lod0.extraire(~dedans), *supports_modele]), materiaux),
+                                        enfants=[NoeudEcrit(NOEUD_PASSERELLE, lots=lots_glb(sc.concatener([lod0.extraire(dedans), *supports_passerelle]), materiaux))]))
     else:
-        noeuds_lod.insert(0, NoeudEcrit(lod[0]["noeud"], lots=lots_glb(lod0, materiaux)))
+        noeuds_lod.insert(0, NoeudEcrit(lod[0]["noeud"], lots=lots_glb(sc.concatener([lod0, *supports_modele]), materiaux)))
     racine = NoeudEcrit("ModeleTiers", enfants=noeuds_lod + [noeud_points])
     images = scene.images
     taille = ecrire_glb(dossier / FICHIER_GLB, racine, materiaux, images, generateur=f"Pytheas {pytheas.__version__}")
@@ -1522,8 +1634,7 @@ def options_recette(recette: dict, sortie: Path) -> tuple[Path, Options]:
 
 
 def importer_fiches(noms: list[str] | None = None) -> int:
-    """0.26.0 : importe le modèle de chaque navire à [modele_3d], dans le dossier du navire. Rend le nombre d'échecs."""
-    from pytheas.commun.bibliotheque import chemin_navire, lister_navires
+    """Importe le modèle de chaque navire à [modele_3d], dans le dossier du navire. Rend le nombre d'échecs."""
     echecs = 0
     for nom in noms or lister_navires():
         try:
@@ -1567,59 +1678,68 @@ class _Aide(argparse.RawDescriptionHelpFormatter):
         super().add_usage(usage, actions, groups, prefix="utilisation : ")
 
 
+# Options de l'import d'un navire : chacune remplace, pour cet import, la clé de même nom de sa recette [modele_3d].
+REGLAGES = ("retirer", "garder", "seulement", "haut", "etrave", "lacet", "echelle", "sans_carene", "decalage_vertical", "passerelle", "triangles", "lod")
+
+
 def _analyseur() -> argparse.ArgumentParser:
     a = argparse.ArgumentParser(
         prog="python -m pytheas.outils.importer_modele", add_help=False,
-        usage="%(prog)s <navire> [<fichier>] [options]\n"
+        usage="%(prog)s --fiches [NAVIRE ...]\n"
+              "       %(prog)s <navire> [<fichier>] [options]\n"
+              "       %(prog)s --consoles\n"
               "       %(prog)s --fiche <navire> [--sortie fiche.json]",
-        description="Import d'un modèle 3D tiers (glTF .glb/.gltf, Collada .dae/.kmz/.zip) pour un navire de la "
-                    "bibliothèque : nettoyage, orientation (étrave vers −Z), échelle sur L_OA et B, flottaison au "
-                    "tirant d'eau, passerelle de Phileas, niveaux de détail, points des feux. Sortie : "
-                    f"{DOSSIER_MODELES}/<navire>/{FICHIER_GLB} et {FICHIER_MANIFESTE}.",
+        description="Import du modèle 3D reçu d'un navire de la bibliothèque (glTF .glb/.gltf, Collada .dae/.kmz/.zip), d'après la "
+                    "recette [modele_3d] de sa fiche : nettoyage, orientation (étrave vers −Z), échelle sur L_OA, flottaison, "
+                    "passerelle, niveaux de détail, points des feux. Modèle reçu et source.toml : "
+                    f"{DOSSIER_MODELES}/navires_recus/<source>/. Sortie : navires/<navire>/{FICHIER_GLB} et {FICHIER_MANIFESTE}. "
+                    "--fiches importe tous les navires à [modele_3d], ou ceux nommés ; <navire> en importe un et affiche le "
+                    f"rapport de l'import ; --consoles prépare les consoles de la timonerie ({DOSSIER_MODELES}/passerelles).",
         epilog="Exemples :\n"
-               "  python -m pytheas.outils.importer_modele ferry_eflexer telechargements/knossos.zip\n"
-               "  python -m pytheas.outils.importer_modele kvlcc2 --etrave +X --retirer Ocean\n"
+               "  python -m pytheas.outils.importer_modele --fiches\n"
+               "  python -m pytheas.outils.importer_modele --fiches ferry_barfleur roulier_coraggio\n"
+               "  python -m pytheas.outils.importer_modele ferry_barfleur --lacet 0.5 --sortie essai_barfleur\n"
+               "  python -m pytheas.outils.importer_modele --consoles\n"
                "  python -m pytheas.outils.importer_modele --fiche kvlcc2 --sortie kvlcc2.json\n"
-               "Le dossier modeles_tiers/<navire>/ porte aussi source.toml (titre, auteur, lien, licence, date, notes ;"
-               " exemple : bibliotheque/modeles_tiers_exemple/source.toml).",
+               "Une option d'import remplace, pour cet import, la clé de même nom de la recette [modele_3d] ; sans option, "
+               "l'import d'un navire est celui de --fiches.",
         formatter_class=_Aide)
     a._positionals.title = "arguments"
     a._optionals.title = "options"
-    a.add_argument("-h", "--aide", action="help", help="cette aide")
-    a.add_argument("navire", nargs="?", help="modèle physique de navires (kvlcc2, ferry_eflexer…)")
-    a.add_argument("fichier", nargs="?", help="modèle reçu (défaut : clé « fichier » de source.toml)")
-    a.add_argument("--consoles", action="store_true", help="prépare les consoles de modeles_tiers/passerelles (console.glb)")
+    a.add_argument("-h", "--aide", "--help", action="help", help="cette aide")
+    a.add_argument("navire", nargs="?", help="navire de navires/ dont la fiche porte la recette [modele_3d]")
+    a.add_argument("fichier", nargs="?", help="modèle reçu (défaut : clé « fichier » de la recette, dans le dossier du modèle reçu)")
     a.add_argument("--fiches", nargs="*", metavar="NAVIRE", help="importe les navires à [modele_3d], dans leur dossier (tous sans nom)")
+    a.add_argument("--consoles", action="store_true", help=f"prépare les consoles de {DOSSIER_MODELES}/passerelles (console.glb)")
     a.add_argument("--fiche", metavar="NAVIRE", help="écrire la fiche du navire (JSON : dimensions, passerelle, feux, "
                                                      "apparence) pour l'exporteur de Phileas, puis quitter")
-    a.add_argument("--sortie", metavar="CHEMIN", help=f"dossier de sortie (défaut : {DOSSIER_MODELES}/<navire>) ; "
+    a.add_argument("--sortie", metavar="CHEMIN", help="dossier de sortie de l'import d'un navire (défaut : navires/<navire>) ; "
                                                       "avec --fiche : fichier JSON (défaut : sortie standard)")
-    a.add_argument("--retirer", action="append", default=[], metavar="MOTIF",
-                   help="retirer aussi les objets dont le nom (objet, maillage ou matériau) contient ce mot ; « * » "
+    r = a.add_argument_group("options d'import d'un navire (défaut : la recette [modele_3d])", argument_default=argparse.SUPPRESS)
+    r.add_argument("--retirer", action="append", metavar="MOTIF",
+                   help="objets à retirer en plus du nettoyage : nom (objet, maillage ou matériau) qui contient ce mot ; « * » "
                         "pour un motif libre (« Plane* ») ; répétable")
-    a.add_argument("--garder", action="append", default=[], metavar="MOTIF",
-                   help="ne jamais retirer les objets désignés (prime sur le nettoyage) ; répétable")
-    a.add_argument("--seulement", action="append", default=[], metavar="MOTIF",
-                   help="ne garder que les objets désignés (navire extrait d'une scène) ; répétable")
-    a.add_argument("--haut", default="auto", choices=["auto", "+X", "-X", "+Y", "-Y", "+Z", "-Z"],
-                   help="axe vertical du fichier (défaut : celui qu'il déclare ; glTF : +Y)")
-    a.add_argument("--etrave", default="auto", choices=["auto", "+X", "-X", "+Z", "-Z"],
-                   help="côté de l'étrave dans le fichier, Y vers le haut (défaut : reconnue)")
-    a.add_argument("--lacet", type=float, default=0.0, metavar="DEGRES",
+    r.add_argument("--garder", action="append", metavar="MOTIF",
+                   help="objets à ne jamais retirer (prime sur le nettoyage) ; répétable")
+    r.add_argument("--seulement", action="append", metavar="MOTIF",
+                   help="seuls objets à garder (navire extrait d'une scène) ; répétable")
+    r.add_argument("--haut", choices=["auto", "+X", "-X", "+Y", "-Y", "+Z", "-Z"],
+                   help="axe vertical du fichier (auto : celui qu'il déclare ; glTF : +Y)")
+    r.add_argument("--etrave", choices=["auto", "+X", "-X", "+Z", "-Z"],
+                   help="côté de l'étrave dans le fichier, Y vers le haut (auto : reconnue)")
+    r.add_argument("--lacet", type=float, metavar="DEGRES",
                    help="rotation ajoutée autour de la verticale après l'orientation (degrés)")
-    a.add_argument("--echelle", default="auto", choices=["auto", "uniforme", "LB"],
+    r.add_argument("--echelle", choices=["auto", "uniforme", "LB"],
                    help="uniforme : sur L_OA seule ; LB : longueur sur L_OA, largeur sur B ; auto : LB si l'écart de "
                         "largeur dépasse 2 %%")
-    a.add_argument("--sans-carene", action="store_true", help="modèle coupé à la flottaison (sans œuvres vives)")
-    a.add_argument("--decalage-vertical", type=float, default=0.0, metavar="M",
-                   help="m ajoutés à la hauteur après la flottaison")
-    a.add_argument("--passerelle", default="auto", choices=["auto", "remplacer", "separer", "garder"],
-                   help="remplacer la passerelle du modèle par celle de Phileas (défaut : si navire.toml a "
-                        "[postes_de_vue])")
-    a.add_argument("--triangles", type=int, default=TRIANGLES_LOD0,
-                   help="budget du LOD0 (défaut %(default)s ; 0 : LOD0 gardé tel quel)")
-    a.add_argument("--lod", default=",".join(str(n) for n in TRIANGLES_LOD), metavar="N1,N2",
-                   help="budgets des LOD suivants (défaut %(default)s ; vide : aucun)")
+    r.add_argument("--sans-carene", action="store_true", help="modèle coupé à la flottaison (sans œuvres vives)")
+    r.add_argument("--decalage-vertical", type=float, metavar="M", help="m ajoutés à la hauteur après la flottaison")
+    r.add_argument("--passerelle", choices=["auto", "remplacer", "separer", "garder"],
+                   help="passerelle du modèle : separer (à part dans le LOD0, retirée sur le navire conduit), remplacer (retirée), "
+                        "garder ; auto : remplacer si navire.toml a [postes_de_vue]")
+    r.add_argument("--triangles", type=int, help="budget du LOD0 (0 : LOD0 gardé tel quel)")
+    r.add_argument("--lod", type=lambda s: [int(n) for n in s.split(",") if n.strip()], metavar="N1,N2",
+                   help="budgets des LOD suivants (vide : aucun)")
     return a
 
 
@@ -1645,15 +1765,14 @@ def main(argv: list[str] | None = None) -> int:
     if not args.navire:
         _analyseur().print_help()
         return 2
-    options = Options(retirer=tuple(args.retirer), garder=tuple(args.garder), seulement=tuple(args.seulement),
-                      haut=args.haut, etrave=args.etrave, lacet=args.lacet, echelle=args.echelle,
-                      sans_carene=args.sans_carene, decalage_vertical=args.decalage_vertical,
-                      passerelle=args.passerelle, triangles=args.triangles,
-                      lod=tuple(int(n) for n in args.lod.split(",") if n.strip()),
-                      sortie=Path(args.sortie) if args.sortie else None)
     try:
-        manifeste = importer(args.navire, Path(args.fichier) if args.fichier else None, options)
-    except (ErreurImport, ValueError, OSError) as e:
+        recette = lire_navire(args.navire).get("modele_3d")
+        if not recette:
+            raise ErreurImport(f"{args.navire} : pas de recette [modele_3d] dans navire.toml")
+        recette = {**recette, **{k: getattr(args, k) for k in REGLAGES if hasattr(args, k)}}
+        recu, options = options_recette(recette, Path(args.sortie) if args.sortie else chemin_navire(args.navire).parent)
+        manifeste = importer(args.navire, Path(args.fichier) if args.fichier else recu, options)
+    except (ValueError, KeyError, OSError, re.error) as e:
         print(f"importer_modele : {e}", file=sys.stderr)
         return 1
     for e in manifeste["etapes"]:

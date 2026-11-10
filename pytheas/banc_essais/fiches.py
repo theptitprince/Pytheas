@@ -29,7 +29,7 @@ manœuvre ; Rés. MSC.137(76) pour les définitions), sans en reprendre la mise 
 - petits fonds : régime (ou pas) de la vitesse de manœuvre gardé, vitesse établie et giration à h/T = 2 ; 1,5 ; 1,2
   (profondeur uniforme, modules de petits fonds du simulateur, comme les essais J5) ; squat de Barrass tel que calculé
   par le simulateur (`petits_fonds.grandeurs_fond`) selon la vitesse et h/T ;
-- vent : non calculé (voir `VENT_NON_CALCULE` et docs/questions_en_attente.md) ;
+- vent : non calculé (voir `VENT_NON_CALCULE`) ;
 - ce que le simulateur ne calcule pas : section [fiche] de navire.toml (navire estimé, notes, voir `pytheas.commun.bibliotheque`) ;
   un navire à [estimation] est estimé dans son ensemble, ses notes suivent sa famille (`notes_estimation`).
 """
@@ -57,7 +57,7 @@ from pytheas.banc_essais.manoeuvres import (
     INDICE_U, NOEUD, PointAutopropulsion, etablir_actionneurs, point_autopropulsion, point_autopropulsion_pas,
     simuler_giration,
 )
-from pytheas.commun.bibliotheque import ErreurBibliotheque, chemin_navire, lister_navires
+from pytheas.commun.bibliotheque import ErreurBibliotheque, chemin_navire, lister_navires, navire_joue
 from pytheas.commun.types import POINTS_CARENE, Commandes
 from pytheas.serveur.commandes import developper, familles_modele
 from pytheas.serveur.integrateur import evaluer
@@ -65,7 +65,6 @@ from pytheas.serveur.navire import modele_depuis_navire
 from pytheas.serveur.physique import petits_fonds as pf
 from pytheas.serveur.physique.machine import TYPE_DEUX_TEMPS
 
-SECTIONS_NAVIRE_JOUE = ("transmetteur", "helices", "safrans", "postes_de_vue", "silhouette")   # et [machine.dynamique]
 PARTIES = ("vitesses", "machine", "girations", "zigzags", "arrets", "evitage", "petits_fonds", "squat")
 MILLE = 1852.0                   # m, mille marin international (BIPM, brochure SI, 9e édition 2019, tableau 8)
 TONNE = 1000.0                   # kg
@@ -81,7 +80,7 @@ SEUILS_ERRE = (0.50, 0.25)       # arrêt en erre : vitesse réduite à 50 % pui
 DUREE_ARRET_MAX_S = 90 * 60.0
 DUREE_ERRE_MAX_S = 2 * 3600.0
 NOMBRES = {2: "deux", 3: "trois", 4: "quatre"}
-FICHIER_VUES = "vues.json"       # vues du navire d'après son modèle 3D, écrites par la vitrine (phileas/navires3d/vitrine.gd --vues)
+FICHIER_VUES = "vues.json"       # vues du navire d'après son modèle 3D, écrites par la vitrine de Phileas (dépôt voisin, navires3d/vitrine.gd --vues)
 SCENARIO_VUE = """[identite]
 nom = "vue"
 format = 1
@@ -269,12 +268,12 @@ def donnees(navire: str) -> dict:
 
 
 def a_une_fiche(navire: str) -> bool:
-    """Vrai pour un navire joué : sections de `SECTIONS_NAVIRE_JOUE` et [machine.dynamique] présentes."""
+    """Vrai pour un navire joué (`bibliotheque.navire_joue`)."""
     try:
         d = donnees(navire)
     except ErreurBibliotheque:
         return False
-    return all(section in d for section in SECTIONS_NAVIRE_JOUE) and "dynamique" in d.get("machine", {})
+    return navire_joue(d)
 
 
 def navires_a_fiche() -> list[str]:
@@ -296,8 +295,8 @@ def lire_vues(navire: str) -> dict | None:
 
 
 def imprimer_navires_vues() -> None:
-    """Pour la vitrine (`--vues`) : message « navires » de tous les navires à fiche, tels que le serveur les publierait, sur la
-    sortie standard."""
+    """Pour la vitrine de Phileas, dans tous ses modes : message « navires » de tous les navires à fiche, tels que le serveur les
+    publierait, sur la sortie standard."""
     from pytheas.serveur.commandes import message_navires
     from pytheas.serveur.scenario.exercice import charger_exercice
 

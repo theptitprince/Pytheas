@@ -1,5 +1,5 @@
-# ETDEL © 2026 — paquet Python de Pytheas : serveur de simulation, outils des navires, banc d'essais, passerelle Gnomon
-# Installation complète : pip install -e ".[serveur,banc,gnomon,construction]"
+# ETDEL © 2026 — paquet Python de Pytheas : serveur de simulation, outils des navires, banc d'essais
+# Installation complète : pip install -e ".[serveur,outils,banc,dev,construction]"
 # Installation habituelle d'un poste de développement : installation\installer_dependances.bat
 
 [build-system]
@@ -19,10 +19,13 @@ dependencies = ["numpy>=2.1"]
 [project.optional-dependencies]
 # Serveur de simulation : écriture des fichiers de bibliothèque (la lecture TOML est dans la bibliothèque standard).
 serveur = ["tomli-w>=1.0"]
+# Outils des navires : fardage d'estimer_navire, mesuré sur les projections du modèle 3D (première version de Pillow
+# livrée pour Python 3.13).
+outils = ["pillow>=11.0"]
 # Banc d'essais : graphiques des rapports.
 banc = ["matplotlib>=3.9"]
-# Passerelle du pupitre Gnomon : port série.
-gnomon = ["pyserial>=3.5"]
+# Développement : tests.
+dev = ["pytest>=8.3"]
 # Construction de l'exécutable Pytheas.exe (installation\construire.bat).
 construction = ["pyinstaller>=6.10"]
 
@@ -31,4 +34,8 @@ version = { attr = "pytheas.__version__" }
 
 [tool.setuptools.packages.find]
 include = ["pytheas*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["lent: essais longs, exclus par pytest -m \"not lent\""]
 

@@ -21,7 +21,7 @@
 #           cotedopale-delivered-to-dfds (relu le 27/10/2026) : 215,9 m, 27,8 m, 6,6 m, « a third bow thruster ».
 # Coefficients sans dimension (′) au sens du MMG : efforts / (½ρ·Lpp·d·U²), moments / (½ρ·Lpp²·d·U²),
 # masses / (½ρ·Lpp²·d), inertie / (½ρ·Lpp⁴·d). Navire de référence des estimations : le ferry bi-hélice d'Hiroshima
-# (bibliotheque/navires/ferry_hiroshima, coefficients d'Okuda et al. 2021 relus contre le PDF le 27/10/2026).
+# (navires/ferry_hiroshima, coefficients d'Okuda et al. 2021 relus contre le PDF le 27/10/2026).
 # Règle de calage (fiche § 6.7) : seuls des paramètres ESTIMÉS et nommés sont calés, chacun avec son essai cible
 # (courbe de résistance [coque.resistance] par son delta_C_A sur E1, volet_tau_eff sur E3, poussee_max_N des
 # propulseurs sur E7) ; aucune valeur publiée n'est retouchée. Calages faits : dans le commentaire de chaque paramètre,
@@ -70,7 +70,7 @@ masse_volumique_eau = 1025.0   # kg/m³
 x_G = -4.78                    # m (en arrière du milieu)
 y_G = 0.0                      # m — symétrie
 # z_G et k_xx ne servent qu'au roulis (J3, 0.9.0 ; note docs/recherches/j3_roulis.md) ; k_yy (tangage) : J13.
-# GM et KG inconnus (question 21 de docs/questions_en_attente.md). z_G CALCULÉ par z_G = GM − KM + d (Okuda et al. 2021,
+# GM et KG inconnus. z_G CALCULÉ par z_G = GM − KM + d (Okuda et al. 2021,
 # éq. 1) avec GM = 2,32 m et KM = 15,54 m, tous deux ESTIME ([roulis]) : 2,32 − 15,54 + 6,4 = −6,82 m (KG = 13,22 m).
 z_G = -6.82                    # m
 # ESTIME : k_xx/B du ferry de référence (2021, tableau 4, essais d'extinction : rayon apparent, masse ajoutée comprise),
@@ -233,17 +233,17 @@ limiteur_couple = [0.2, 0.8]
 # du MAN 48/60CR, moteur de même classe, note § 4.4).
 pente_regime_fraction_s = 0.02
 # Modes (note § 5.1 à 5.3, question 7, réponses par défaut) : mode manœuvre au port à 100 % du régime (CRPM de Berg,
-# Coastal Inspiration), le levier ne commande que le pas (x en avant, x en arrière, 0.13.1) ; mode combiné en route.
+# Coastal Inspiration), le levier ne commande que le pas ; mode combiné en route.
 # Ordre « mode_<nom> » : 0 combiné, 1 manœuvre ; mode_defaut faute d'ordre.
 regime_manoeuvre_fraction = 1.0
 mode_defaut = "manoeuvre"
-# Pas symétrique (0.13.1, observation ETDEL du 28/10/2026 : « en vrai, le pas va de 0 a 100 en manoeuvre ») : levier
-# −x → pas −x·P_D_max ; remplace −0,62 (ESTIME, note J4 § 5.4). Note docs/recherches/eflexer_pas_symetrique.md.
-pas_arriere_levier = -1.0      # observation ETDEL (pas arrière maximal en mode manœuvre, fraction de P_D_max)
+# Mode manœuvre (mesure ETDEL, § 5.4) : arbre à 100 % de son régime, seul le pas varie, de 0 à 100 % de P_D_max dans
+# les deux sens ; levier ±x → pas ±x·P_D_max. Note docs/recherches/eflexer_pas_symetrique.md.
+pas_arriere_levier = -1.0      # mesure ETDEL (§ 5.4) : pas au levier −100 % en mode manœuvre, fraction de P_D_max
 # 0.15.1, observation ETDEL : « les propulseurs ne peuvent pas fonctionner si on n'est pas en mode manœuvre (production
 # d'électricité en mode manœuvre) ». Les propulseurs d'étrave sont alimentés par les générateurs attelés, qui ne
 # produisent qu'au régime constant du mode manœuvre ; ESTIME pour ce navire (installation électrique non publiée) :
-# propulseurs alimentés seulement quand toutes les lignes sont en mode manœuvre ; en mode combiné, poussée ramenée à zéro
+# propulseurs alimentés dès qu'une ligne est en mode manœuvre (§ 5.6) ; hors de ce mode, poussée ramenée à zéro
 # (montée temps_montee_s de [[propulseurs]]), l'ordre commun restant enregistré. Module propulseurs_lateraux.
 propulseurs_mode_requis = "manoeuvre"
 # Combinateur (ESTIME, note § 5.2) : levier de −1 à +1 ; régime d'arbre (fraction) et pas (fraction de P_D_max).
@@ -679,7 +679,7 @@ chateau_avant = 80.0           # m
 chateau_hauteur = 12.5         # m au-dessus de la coque : toit de la timonerie à 26,5 m (yeux à 25,5 m)
 
 [apparence]
-# Livrée du modèle 3D (phileas/navires3d, docs/recherches/j8_navires_3d.md § 4), sans effet sur la physique.
+# Livrée du modèle 3D (Phileas/navires3d, docs/recherches/j8_navires_3d.md § 4), sans effet sur la physique.
 # 0.15.1 (demandes d'ETDEL) : aucun nom de navire ni de compagnie, aucun port d'attache, aucun logo, aucun texte ; « on
 # rajoute des bandes de couleur ondulées sur l'E-Flexer qui rappellent Stena, pour remplacer le texte Stena » et « du
 # vert, du bleu, du rouge, sur une plus grande partie du bordé » : coque blanche, bas de coque bleu sous un filet blanc
@@ -688,7 +688,7 @@ chateau_hauteur = 12.5         # m au-dessus de la coque : toit de la timonerie 
 # propre, vagues_livree.gdshaderinc, sans copier le tracé réel) ; toit bleu (aire d'hélitreuillage verte) ; cheminée
 # rouge et bleue ; sans salissure (règle 10 du cahier : rien qui reproduise une marque). Couleurs en « #rrggbb » ;
 # hauteurs en m au-dessus de la flottaison, abscisses en m depuis le milieu de Lpp (avant positif). Clés :
-# phileas/navires3d/livree.gd.
+# Phileas/navires3d/livree.gd.
 gabarit = "ferry_eflexer"
 couleur_coque = "#1f3c8c"
 couleur_haut_coque = "#f4f3ee"
@@ -733,7 +733,7 @@ salissure = 0.0                # 0.26.0 (ETDEL, 102) : aucune salissure peinte
 # reprend les rubans ondulés (vagues = 0) ni la bande rouge (bande_epaisseur = 0) de la livrée par défaut si elle ne les
 # redessine pas. Toutes sont INVENTÉES, à l'inspiration générale des compagnies de rouliers à passagers d'Europe du
 # Nord et de l'Atlantique, sans copier la livrée ni la marque d'une compagnie réelle (aucun nom, aucun logo). Franc-bord
-# 14,0 m : les ponts garages montent à ≈ 12 m au-dessus de la flottaison. Clés : phileas/navires3d/livree.gd.
+# 14,0 m : les ponts garages montent à ≈ 12 m au-dessus de la flottaison. Clés : Phileas/navires3d/livree.gd.
 
 [apparence.livrees.marine_integrale]
 # Coque bleu marine jusqu'au haut des ponts garages, filet blanc, haut et superstructures blancs, bandeau bleu marine

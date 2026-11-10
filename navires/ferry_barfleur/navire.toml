@@ -26,17 +26,17 @@ safran_vent = "Molland & Turnock (2007), Marine Rudders and Control Surfaces ; F
 [dimensions]
 # fr.wikipedia.org, Barfleur (ferry)
 Lpp = 146.35     # m, source dans [sources], sinon ESTIME : 93 à 96 % de L_OA
-B = 23.3                     # m
+B = 22.63                    # m, ESTIME : largeur du modèle reçu à son échelle (navire réel : 23,3 m)
 d = 5.4                     # m
 C_b = 0.6     # ESTIME, valeur courante du type
-deplacement_volume = 11048.3     # m³ : C_b × Lpp × B × d
+deplacement_volume = 10730.6     # m³ : C_b × Lpp × B × d
 
 [masse]
 # ESTIME : x_G au centre de carène de Guldhammer & Harvald, lcb = -2.06 % de L ; z_G = GM − KM + d ; k_xx rapporté à B : [estimation] ; k_zz/Lpp = 0,25 (Okuda et al. 2021).
 masse_volumique_eau = 1025.0
 x_G = -4.91
 y_G = 0.0
-z_G = -3.82
+z_G = -3.37
 k_xx = 0.458
 k_zz = 0.25
 
@@ -44,11 +44,11 @@ k_zz = 0.25
 # ESTIME : méthode de référence de Taimuri et al. (2020, éq. 24), ferry bi-hélice d'Okuda et al. (2021) pour référence : Söding, Clarke 1983 et Kijima 1990 × publié/formule (fiche de l'E-Flexer, § 3.3, 3.4).
 # Termes non linéaires et X′ : ferry d'Okuda et al. (2021, tableau 3, profond), repris tels quels (Kijima n'est pas transposable : forme quadratique, le MMG est cubique).
 modele = "MMG"
-m_x_prime = 0.005501857
-m_y_prime = 0.1127638
-J_z_prime = 0.007794484
-Y_v_prime = -0.3537572
-Y_r_prime = 0.0539805
+m_x_prime = 0.005240711
+m_y_prime = 0.1123615
+J_z_prime = 0.007820034
+Y_v_prime = -0.348308
+Y_r_prime = 0.05232534
 N_v_prime = -0.09741032
 N_r_prime = -0.05291315
 X_vv_prime = -0.0821
@@ -65,17 +65,17 @@ N_vrr_prime = -0.145
 N_rrr_prime = -0.0352
 
 [coque.resistance]
-# ESTIME : Holtrop & Mennen (1982, 1984), appendices bi-hélice. Calage nommé : ΔC_A = 0.000911 (facteur 1.320 sur la résistance à 19.5 nœuds), pour tenir la vitesse de service à 87.5% de la puissance.
+# ESTIME : Holtrop & Mennen (1982, 1984), appendices bi-hélice. Calage nommé : ΔC_A = 0.000999 (facteur 1.353 sur la résistance à 19.5 nœuds), pour tenir la vitesse de service à 87.5% de la puissance.
 # L_WL 150.0 m, C_M 0.971, C_P 0.603, C_WP 0.730, lcb -2.06 %.
 U_noeuds = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0, 18.0, 19.0, 20.0, 21.0, 22.0, 22.42]
-R_prime = [0.01988638, 0.01861617, 0.01791167, 0.01741502, 0.01702474, 0.01669852, 0.01641543, 0.01616532, 0.01594541, 0.01575861, 0.01561172, 0.01551329, 0.01547165, 0.01549332, 0.01558293, 0.01574229, 0.01596083, 0.01633303, 0.01683319, 0.01743817, 0.01799058, 0.01835764, 0.01846017]
+R_prime = [0.01986232, 0.01861998, 0.01793121, 0.01744583, 0.01706455, 0.016746, 0.01646974, 0.01622597, 0.01601212, 0.01583114, 0.01568954, 0.01559534, 0.01555615, 0.01557767, 0.01566384, 0.01581519, 0.0160217, 0.01637797, 0.01685455, 0.01741978, 0.01792262, 0.01824968, 0.01834129]
 
 [coque.basse_vitesse]
 # ESTIME : modèle de Yoshimura (2009). C_D : droite de Hoerner en B/(2d) entre le KVLCC2 et l'E-Flexer ; C_rY = 0,520·L/B − 1,062, L/B borné à 6,9 ;
 # C_rN : celui du navire de référence, au rapport des N′_rrr, au moins 0,3 ; k_A et bornes du raccord : valeurs du navire de référence.
 modele = "yoshimura_2009"
-C_D = 0.644
-C_rY = 2.204
+C_D = 0.661
+C_rY = 2.301
 C_rN = 1.08
 k_A = 1.09
 beta1_deg = 25.0
@@ -130,13 +130,13 @@ positions = [
 ]
 
 [[helices]]
-# ESTIME : pas variable, série B Z = 4, A_E/A_0 = 0.469 (Keller, K = 0.1), P/D 1.074 à la vitesse de service, P_D_max = P/D / 0.942. y_P = 0,18·B. Sillage, succion, efforts en arrière : ferry d'Okuda et al. (2021), fiche de l'E-Flexer.
+# ESTIME : pas variable, série B Z = 4, A_E/A_0 = 0.460 (Keller, K = 0.1), P/D 1.074 à la vitesse de service, P_D_max = P/D / 0.942. y_P = 0,18·B. Sillage, succion, efforts en arrière : ferry d'Okuda et al. (2021), fiche de l'E-Flexer.
 nom = "babord"
 type = "CPP"
 D_P = 3.9
 Z = 4
-AE_A0 = 0.469
-P_D_max = 1.1403
+AE_A0 = 0.46
+P_D_max = 1.1401
 regime_tr_min = 177.1
 vitesse_pas_P_D_s = 0.08
 eta_R = 0.979
@@ -150,7 +150,7 @@ main = "gauche"
 Y_etoile_arriere = -0.048
 N_etoile_arriere = 0.0166
 x_P_prime = -0.48
-y_P = -4.19
+y_P = -4.07
 t_P = 0.105
 sillage = "gaussien"
 w_P_max = 0.33
@@ -159,13 +159,13 @@ C_0 = -8.0
 vitesse_axiale_locale = true
 
 [[helices]]
-# ESTIME : pas variable, série B Z = 4, A_E/A_0 = 0.469 (Keller, K = 0.1), P/D 1.074 à la vitesse de service, P_D_max = P/D / 0.942. y_P = 0,18·B. Sillage, succion, efforts en arrière : ferry d'Okuda et al. (2021), fiche de l'E-Flexer.
+# ESTIME : pas variable, série B Z = 4, A_E/A_0 = 0.460 (Keller, K = 0.1), P/D 1.074 à la vitesse de service, P_D_max = P/D / 0.942. y_P = 0,18·B. Sillage, succion, efforts en arrière : ferry d'Okuda et al. (2021), fiche de l'E-Flexer.
 nom = "tribord"
 type = "CPP"
 D_P = 3.9
 Z = 4
-AE_A0 = 0.469
-P_D_max = 1.1403
+AE_A0 = 0.46
+P_D_max = 1.1401
 regime_tr_min = 177.1
 vitesse_pas_P_D_s = 0.08
 eta_R = 0.979
@@ -179,7 +179,7 @@ main = "droite"
 Y_etoile_arriere = -0.048
 N_etoile_arriere = 0.0166
 x_P_prime = -0.48
-y_P = 4.19
+y_P = 4.07
 t_P = 0.105
 sillage = "gaussien"
 w_P_max = 0.33
@@ -268,11 +268,11 @@ f_N = [1.0, 0.55, 0.55]
 # au-dessus de la flottaison. C : centre de A_L en avant du milieu de L_OA, H_C : sa hauteur au-dessus de la flottaison.
 methode = "fujiwara_2005"
 L_OA = 157.65
-A_F = 599.936
-A_L = 3199.923
-A_OD = 1866.502
-C = 0.1733097
-H_C = 11.33971
+A_F = 599.9552
+A_L = 3201.997
+A_OD = 1868.576
+C = 0.2132804
+H_C = 11.34842
 H_BR = 20.7
 x_milieu_L_OA = 0.0
 
@@ -281,10 +281,10 @@ x_milieu_L_OA = 0.0
 vitesse_essai_noeuds = 19.5
 
 [roulis]
-# ESTIME : GM de [estimation] ; KM = 11.02 m (Normand, Murray) ; bras et extinction de l'E-Flexer.
+# ESTIME : GM de [estimation] ; KM = 10.57 m (Normand, Murray) ; bras et extinction de l'E-Flexer.
 ddl = 4
 GM = 1.8
-KM = 11.02
+KM = 10.57
 z_H_sur_d = 0.334
 z_R_sur_d = 0.588
 z_T_sur_d = 0.5

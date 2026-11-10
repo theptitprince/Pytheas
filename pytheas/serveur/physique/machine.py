@@ -15,7 +15,7 @@ Ordres (contrat du registre, 0.5.0) :
 
 Publie ctx["n_P"] : liste des régimes (tr/s), indexée comme [[helices]] de navire.toml.
 
-Pas variable (`type = "regime_constant_pas_variable"`, 0.6.0, contrat de l'étape « ferry E-Flexer » § 2.1) — classe
+Pas variable (`type = "regime_constant_pas_variable"`, § 5.4) — classe
 MachinePasVariable ; toutes les hélices sont à pas variable (type « CPP ») et nommées :
 - Régime : chaque ligne embrayée tourne à son régime constant ([[helices]] regime_tr_min, ESTIME dans le navire.toml)
   quel que soit le pas ; la ligne débrayée (ordre « drapeau_<nom> » = 1) ne tourne pas, hélice en drapeau
@@ -137,8 +137,7 @@ SEUIL_DRAPEAU = 0.5          # ordre « drapeau_<nom> » : 1 débrayée (≥ 0,5
 
 # ESTIME : largeur de la zone linéaire du servomoteur de pas, en fraction du pas maximal. Aucune valeur publiée ;
 # même choix que la montée des propulseurs latéraux (propulseurs_lateraux.ZONE_LINEAIRE) : le pas varie à vitesse
-# constante sur 95 % de la course. Avec la vitesse de pas du ferry (0,10 P/D par seconde, P_D_max ≈ 1), τ ≈ 0,5 s,
-# au-dessus des 0,2 s qu'exige le prédicteur de manœuvre (pas de 0,5 s, `predicteur.verifier_stabilite`).
+# constante sur 95 % de la course. Avec la vitesse de pas du ferry (0,10 P/D par seconde, P_D_max ≈ 1), τ ≈ 0,5 s.
 ZONE_LINEAIRE_PAS = 0.05
 # Dichotomie du limiteur de charge : 52 itérations ramènent l'intervalle sous 2⁻⁵² de la course de pas.
 ITERATIONS_LIMITEUR = 52

@@ -13,7 +13,7 @@ import math
 from pathlib import Path
 
 from pytheas.banc_essais import references
-from pytheas.banc_essais.campagne import Campagne, Ligne, criteres_plausibilite
+from pytheas.banc_essais.campagne import Campagne, Ligne, criteres_plausibilite, statut_publie
 
 REFERENCES_UTILISEES = (
     "Yasukawa H., Yoshimura Y. (2015). Introduction of MMG standard method for ship maneuvering predictions. "
@@ -110,7 +110,7 @@ def lignes_tableau(c: Campagne) -> list[list[str]]:
         lignes.append([
             references.LIBELLES[ligne.grandeur], SENS[ligne.sens], _nombre(ligne.valeur, d),
             "—" if ligne.cible is None else _nombre(ligne.cible.reference, d), _ecart(ligne),
-            "—" if ligne.cible is None else _verdict(ligne.cible.conforme),
+            "—" if ligne.cible is None else statut_publie(c, ligne),
             "—" if ligne.critere_omi is None else "≤ " + _nombre(ligne.critere_omi, d),
             _verdict(ligne.conforme_omi),
         ])
@@ -169,6 +169,11 @@ def resume_texte(c: Campagne) -> str:
                       f"{_nombre(references.LONGUEUR_MIN_OMI, 0)} m (maquette).")
     lignes.append("")
     lignes.append(tableau_texte(c))
+    for l in c.lignes:
+        if l.cible is not None and statut_publie(c, l) == "écart consigné":
+            e = references.ECARTS_CONSIGNES[(c.cle, l.grandeur, l.sens)]
+            lignes.append(f"Écart consigné, {references.LIBELLES[l.grandeur]}, {SENS[l.sens]} : {e.source}, bande "
+                          f"±{_nombre(e.bande, 4)}")
     libres = [l for l in c.lignes if l.essai_libre is not None]
     if libres:
         lignes.append("")

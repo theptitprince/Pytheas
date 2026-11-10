@@ -20,7 +20,7 @@ Table titrée « Re = 2 x 10^6 » : pas de correction d'échelle (les correction
 Oossanen pour Re > 2·10⁶ ne sont pas transcrites ; ESTIME : valeurs de maquette gardées à l'échelle réelle, ce
 qui surestime un peu le couple du navire).
 
-Vérification sur des valeurs publiées (tests/propulsion/test_propulsion_cpp.py) : exemple 1 du livre de Kuiper
+Vérification sur des valeurs publiées : exemple 1 du livre de Kuiper
 (1992), The Wageningen Propeller Series, MARIN publication 92-001, hélice B4-55, repris au tableau A3 de
 Helma S. (2020), Surprising behaviour of the Wageningen B-screw series polynomials, J. Mar. Sci. Eng. 8(3):211,
 doi:10.3390/jmse8030211 (CC BY 4.0) : ces polynômes redonnent K_T et K_Q publiés à 0,2 % près (arrondis du
@@ -28,7 +28,7 @@ tableau) et la « solution exacte » (P/D 1,004 ; J 0,7007 ; K_T 0,1823 ; K_Q 0,
 
 Domaine de la série (en dehors : extrapolation, signalée par `dans_le_domaine`) :
 - Z de 2 à 7 et A_E/A_0 de 0,30 à 1,05 : hélices essayées (Helma 2020, tableau 1) ;
-- P/D de 0,6 à 1,4 : plage retenue par le contrat de l'étape (0.6.0, § 2.1), celle des données B4-70 d'Oosterveld
+- P/D de 0,6 à 1,4 : plage des données B4-70 d'Oosterveld
   & van Oossanen (1975) reprises par Smogeli Ø.N. (2006), Control of marine propellers, thèse NTNU 2006:187,
   § 2.1.5 et § 8.1.2 (« 0.6 ≤ P/D ≤ 1.4 ») ;
 - J ≥ 0 (premier quadrant). Contrôle numérique de ce fichier (27/10/2026, Z = 4) : K_T et K_Q croissent avec P/D

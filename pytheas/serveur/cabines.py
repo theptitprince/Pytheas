@@ -61,6 +61,7 @@ DISTANCE_MIN = 0.1        # m : l'œil doit être au moins à cette distance dev
 OEIL_DEFAUT = {"x": 0.0, "y": 0.0, "hauteur": 1.2}   # ESTIME : œil d'un officier assis devant un bureau (m)
 LONGUEUR_NOM_POSTE = 40
 LONGUEUR_NOM_PLACE = 40
+LONGUEUR_NOM_CABINE = 40      # la même à la préparation (salle) et au configurateur : la cabine y retrouve son navire
 CABINES_MAX = 8
 
 
@@ -301,7 +302,7 @@ class Cabines:
     def disposer(self, cabine: str, recue: Mapping[str, Any]) -> set[str]:
         """Nouvelle disposition de la cabine ; un écran placé ici quitte sa place d'une autre cabine. Rend les
         identifiants des écrans dont l'affectation a pu changer."""
-        cabine = _texte_sur(cabine, 30)
+        cabine = _texte_sur(cabine, LONGUEUR_NOM_CABINE)
         if not cabine:
             raise ErreurCabines("configurateur : cabine attendue")
         if cabine not in self.dispositions and len(self.dispositions) >= CABINES_MAX:
@@ -333,7 +334,7 @@ class Cabines:
             cibles = {ident}
         elif cabine:
             if cabine not in self.dispositions:
-                raise ErreurCabines(f"cabine « {_texte_sur(cabine, 30)} » sans disposition")
+                raise ErreurCabines(f"cabine « {_texte_sur(cabine, LONGUEUR_NOM_CABINE)} » sans disposition")
             cibles = {p["ident"] for p in self.dispositions[cabine]["places"] if p["ident"]}
         else:
             cibles = {p["ident"] for d in self.dispositions.values() for p in d["places"] if p["ident"]}
@@ -447,7 +448,7 @@ class Cabines:
         nom = self._nom(nom)
         disposition = dict(self.dispositions.get(cabine) or disposition_vide())
         if not disposition["places"]:
-            raise ErreurCabines(f"cabine « {_texte_sur(cabine, 30)} » sans place à enregistrer")
+            raise ErreurCabines(f"cabine « {_texte_sur(cabine, LONGUEUR_NOM_CABINE)} » sans place à enregistrer")
         disposition["nom"] = nom
         if type_navire:
             disposition["type_navire"] = type_navire

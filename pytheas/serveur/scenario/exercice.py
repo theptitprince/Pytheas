@@ -67,14 +67,21 @@ réel, bouteilles d'air pleines, séquence en marche), puis les actionneurs sont
 Environnement : le monde reçoit le fournisseur d'environnement de l'exercice (`fournisseur_environnement`, seul
 endroit qui le choisit) et les réglages initiaux de la section [environnement] du scénario (vent et courant
 uniformes, calme par défaut ; nœuds et degrés vrais du fichier → m/s et radians). Le fournisseur est un objet
-picklable (il l'était pour le processus ouvrier du prédicteur de manœuvre, supprimé en 0.7.0). C'est
+picklable. C'est
 `EnvironnementUniforme` (`pytheas.serveur.environnement`) : le vent et le courant
 réglés, les mêmes partout, convertis du vrai vers le repère de calcul par la convergence à la position du navire ;
 masse volumique de la zone ; J5 : hauteurs d'eau de la zone (bathymétrie ou profondeur unique) aux points de carène de
 chaque navire, déclaré au fournisseur (`declarer_navire`) ; un navire dont un point de carène a moins d'eau que son
 tirant d'eau au départ est refusé (échoué) ; le point d'autopropulsion se cherche dans l'eau calme du départ, avec
-ses hauteurs d'eau (petits fonds compris). Aucun sous-système ne tire d'aléa en J1b : la graine du scénario est gardée dans l'exercice
-pour les générateurs de l'environnement (§ 4.8), à partir de J7 (rafales).
+ses hauteurs d'eau (petits fonds compris).
+
+Aléas (§ 4.8) : un générateur par sous-système et par navire, créé et tiré par `pytheas.commun.aleas` (graine du
+scénario, nom du navire, sous-système) : « rafales » (raies tirées par le fournisseur à la déclaration du navire),
+« mouvements » (mouvements illustratifs d'un PNJ). Leurs états sont dans `EtatNavire.aleas`. « livree » (livrée
+« hasard ») est tiré une fois avant que le navire existe : il ne décide que de l'apparence et n'a pas d'état gardé.
+
+Modules désactivés (§ 4.5) : `regler_modules_desactives` écarte des modules de forces de tous les navires des
+exercices construits ensuite par ce processus (option --sans-module du serveur, notée dans session.json).
 
 Courant au départ : vitesse_noeuds est une vitesse surface. Le navire part en équilibre dans la masse d'eau (§ 5.2 :
 en courant uniforme, le mouvement relatif à l'eau est celui de l'eau calme) : sa vitesse fond est la vitesse
@@ -114,12 +121,12 @@ PNJ (0.18.0, J10 ; décision d'ETDEL du 02/11/2026 : PNJ cinématiques) : les na
 d'éclairage : `Monde.nuit`) ; ils ne suivent pas la physique (`trafic.cinematique`) : ni point d'autopropulsion, ni
 établissement des actionneurs, ni ordres initiaux, ni évaluation de module ; chacun reçoit ses paramètres cinématiques
 (`cinematique.parametres_cinematiques`, tirés de navire.toml), un état de départ cinématique (position, cap, vitesse
-fond du scénario dans l'axe ; mouvements illustratifs tirés de la graine du scénario et du nom du navire, mer établie au
+fond du scénario dans l'axe ; mouvements illustratifs tirés du générateur « mouvements » du navire, mer établie au
 vent du départ) et, s'il en a une ([navires.route] du scénario, points en WGS84 convertis dans le plan de calcul), sa
 route dès le pas 0 (`discrets["route"]`, état de départ, sans journal : le scénario la porte). Le modèle du navire
 (`ModeleNavire`) est construit comme pour un navire joué (description, commandes, actionneurs nuls) mais jamais
 évalué. Livrée (`[[navires]] livree`) : "" (celle de [apparence]), le nom d'une livrée du modèle, ou "hasard" : tirage
-déterministe (`resoudre_livrees` : graine du scénario et modèle ; les navires d'un même modèle prennent des livrées
+déterministe (`resoudre_livrees` : générateur « livree » du navire ; les navires d'un même modèle prennent des livrées
 différentes tant qu'il en reste). `preparer_pnj` prépare un PNJ ajouté en direct (`Monde.ajouter_en_direct`), en
 quelques millisecondes. `charger_exercice(..., pnj_physiques=True)` (rejeu d'une session antérieure à la 0.18.0) : les
 navires non joués sont préparés et intégrés comme en 0.17.0 (point d'autopropulsion, RK4), sans feux automatiques."""
@@ -127,17 +134,17 @@ navires non joués sont préparés et intégrés comme en 0.17.0 (point d'autopr
 from __future__ import annotations
 
 import math
-import zlib
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Iterable, Mapping
 
 import numpy as np
 
 from pytheas.banc_essais.manoeuvres import (
     INDICE_U, NOEUD, PasInsuffisant, etablir_actionneurs, point_autopropulsion, point_autopropulsion_pas,
 )
+from pytheas.commun.aleas import creer_aleas, tirer_uniforme
 from pytheas.commun.bibliotheque import DEBUT_DEFAUT, ErreurBibliotheque, chemin_navire, lire_navire, lire_scenario
 from pytheas.commun.bibliotheque import REGIME_AUTOPROPULSION
 from pytheas.commun.soleil import lire_date, position_soleil
@@ -172,6 +179,7 @@ from pytheas.serveur.monde import PAS_NOMINAL, FournisseurEnvironnement, Monde
 from pytheas.serveur.navire import ddl_navire, modele_depuis_navire
 from pytheas.serveur.pilote import ParametresPilote
 from pytheas.serveur.capteurs import annee_decimale, coefficients_deviation, declinaison_zone
+from pytheas.serveur.physique import ordonner
 from pytheas.serveur.physique.contact import dimensions_contour
 from pytheas.serveur.physique.machine import avec_machine_dynamique, etablir_machine
 
@@ -183,6 +191,18 @@ ITERATIONS_LEVIER = 40
 TOLERANCE_LEVIER = 1e-9
 PAS_MIN = ORDRE_PAS_MIN
 PAS_MAX = ORDRE_PAS_MAX
+SOUS_SYSTEME_LIVREE = "livree"       # générateur de la livrée « hasard » de chaque navire (§ 4.8)
+
+_modules_desactives: tuple[str, ...] = ()
+
+
+def regler_modules_desactives(noms: Iterable[str]) -> None:
+    """§ 4.5 : modules de forces écartés de tous les navires des exercices construits ensuite (essais, débogage) ;
+    ValueError pour un nom inconnu du registre."""
+    global _modules_desactives
+    noms = tuple(noms)
+    ordonner((), noms)
+    _modules_desactives = noms
 
 
 @dataclass
@@ -475,14 +495,15 @@ class NuitZone:
 def _etat_pnj(navire: NavireExercice, etat: EtatNavire, parametres: Any, graine: int,
               reglages: ReglagesEnvironnement, route: Mapping[str, Any] | None) -> EtatNavire:
     """0.18.0 : état de départ cinématique d'un PNJ (position et cap grille de `etat`, vitesse fond dans l'axe) :
-    mouvements illustratifs tirés de la graine et du nom du navire, mer établie au vent `reglages` ; route (None :
-    sans route)."""
-    discrets: dict[str, Any] = {CLE_MOUVEMENTS: mouvements_initiaux(
-        graine, navire.nom, hauteur_significative(float(reglages.vent_vitesse)))}
+    mouvements illustratifs tirés du générateur « mouvements » du navire (ajouté aux générateurs de `etat`), mer
+    établie au vent `reglages` ; route (None : sans route)."""
+    mouvements, aleas = mouvements_initiaux(graine, navire.nom, hauteur_significative(float(reglages.vent_vitesse)))
+    discrets: dict[str, Any] = {CLE_MOUVEMENTS: mouvements}
     if route is not None:
         discrets[CLE_ROUTE] = route_initiale(route)
     return etat_depart(len(navire.modele.variables), float(etat.eta[0]), float(etat.eta[1]), float(etat.eta[5]),
-                       float(etat.nu[0]), parametres, discrets, float(reglages.vent_direction))
+                       float(etat.nu[0]), parametres, discrets, float(reglages.vent_direction),
+                       {**etat.aleas, **aleas})
 
 
 def route_scenario(section: Mapping[str, Any], zone: Zone) -> dict[str, Any]:
@@ -527,9 +548,9 @@ def section_route(route: Mapping[str, Any], zone: Zone) -> dict[str, Any]:
 
 def resoudre_livrees(navires: list[Mapping[str, Any]], graine: int) -> dict[str, str]:
     """0.18.0 : livrée appliquée à chaque navire (nom → livrée, "" : celle de [apparence]) : la livrée demandée si le
-    modèle l'a ("" sinon) ; « hasard » : tirage déterministe (graine du scénario, modèle), parmi la livrée par défaut et
-    les livrées nommées du modèle, sans reprendre une livrée déjà prise par un autre navire du même modèle tant qu'il
-    en reste (deux PNJ d'un même modèle ne se ressemblent pas)."""
+    modèle l'a ("" sinon) ; « hasard » : tirage déterministe (`_ordre_livrees`), parmi la livrée par défaut et les
+    livrées nommées du modèle, sans reprendre une livrée déjà prise par un autre navire du même modèle tant qu'il en
+    reste (deux PNJ d'un même modèle ne se ressemblent pas)."""
     resultat: dict[str, str] = {}
     pris: dict[str, set[str]] = {}
     for navire in navires:                    # livrées demandées par leur nom
@@ -540,18 +561,21 @@ def resoudre_livrees(navires: list[Mapping[str, Any]], graine: int) -> dict[str,
         livree = demande if demande in noms else ""
         resultat[navire["nom"]] = livree
         pris.setdefault(navire["modele"], set()).add(livree)
-    tirages: dict[str, list[str]] = {}
     for navire in navires:                    # livrées tirées, dans l'ordre du scénario
         if str(navire.get("livree", "") or "") != LIVREE_HASARD:
             continue
         modele = navire["modele"]
-        if modele not in tirages:
-            choix = ["", *noms_livrees(lire_navire(modele))]
-            ordre = np.random.default_rng(np.random.SeedSequence([int(graine) & 0xFFFFFFFF,
-                                                                  zlib.crc32(modele.encode())])).permutation(len(choix))
-            tirages[modele] = [choix[int(i)] for i in ordre]
-        resultat[navire["nom"]] = tirer_livree(tirages[modele], pris.setdefault(modele, set()))
+        ordre = _ordre_livrees(graine, navire["nom"], noms_livrees(lire_navire(modele)))
+        resultat[navire["nom"]] = tirer_livree(ordre, pris.setdefault(modele, set()))
     return resultat
+
+
+def _ordre_livrees(graine: int, nom: str, noms: Iterable[str]) -> list[str]:
+    """Livrée par défaut ("") et livrées nommées du modèle, dans l'ordre tiré par le générateur « livree » du navire
+    (graine de l'exercice, nom du navire, sous-système : § 4.8)."""
+    choix = ["", *noms]
+    u, _ = tirer_uniforme(creer_aleas(int(graine), nom, (SOUS_SYSTEME_LIVREE,)), SOUS_SYSTEME_LIVREE, len(choix))
+    return [choix[int(i)] for i in np.argsort(u, kind="stable")]
 
 
 def tirer_livree(ordre: list[str], prises: set[str]) -> str:
@@ -565,9 +589,9 @@ def tirer_livree(ordre: list[str], prises: set[str]) -> str:
 def preparer_pnj(exercice: Exercice, navire: Mapping[str, Any]) -> tuple[DepotPnj, NavireExercice]:
     """0.18.0 : PNJ ajouté en direct (message pnj « ajouter », forme canonique : nom, modele, titre, n, e, cap vrai,
     vitesse, livree, route), cinématique : à sa vitesse (fond, dans l'axe) et à son cap, mouvements illustratifs tirés
-    de la graine de l'exercice et du nom du navire, mer établie au vent retenu (`Monde.reglages_retenus`) ; quelques
+    du générateur « mouvements » du navire, mer établie au vent retenu (`Monde.reglages_retenus`) ; quelques
     millisecondes (ni point d'autopropulsion ni évaluation de module). Livrée « hasard » tirée parmi celles que n'ont
-    pas les navires présents du même modèle (graine de l'exercice, nom du navire). ErreurBibliotheque pour un modèle
+    pas les navires présents du même modèle (`_ordre_livrees`). ErreurBibliotheque pour un modèle
     inconnu, une position hors de l'emprise, à terre ou échouée."""
     zone, monde = exercice.zone, exercice.monde
     nom, modele = str(navire["nom"]), str(navire["modele"])
@@ -583,10 +607,7 @@ def preparer_pnj(exercice: Exercice, navire: Mapping[str, Any]) -> tuple[DepotPn
     noms = noms_livrees(navire_ex.donnees)
     if livree == LIVREE_HASARD:
         prises = {autre.livree for autre in exercice.navires.values() if autre.modele_bibliotheque == modele}
-        choix = ["", *noms]
-        ordre = np.random.default_rng(np.random.SeedSequence([int(exercice.graine) & 0xFFFFFFFF,
-                                                              zlib.crc32(nom.encode())])).permutation(len(choix))
-        livree = tirer_livree([choix[int(i)] for i in ordre], prises)
+        livree = tirer_livree(_ordre_livrees(exercice.graine, nom, noms), prises)
     navire_ex.livree = livree if livree in noms else ""
     route = navire.get("route")
     parametres = parametres_cinematiques(navire_ex.donnees)
@@ -647,8 +668,9 @@ def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement
         # J4 : machine réelle du jeu ; machine à régime imposé pour chercher le point d'autopropulsion.
         # J3 : degrés de liberté du navire ([roulis] ddl : 4DDL pour un navire joué qui a ses données de roulis).
         ddl = ddl_navire(donnees)
-        modele = modele_depuis_navire(avec_machine_dynamique(donnees), ddl)
-        modele_statique = (modele_depuis_navire(donnees, ddl) if isinstance(donnees.get("machine"), dict)
+        modele = modele_depuis_navire(avec_machine_dynamique(donnees), ddl, _modules_desactives)
+        modele_statique = (modele_depuis_navire(donnees, ddl, _modules_desactives)
+                           if isinstance(donnees.get("machine"), dict)
                            and "dynamique" in donnees["machine"] else modele)
     except KeyError as erreur:
         raise ErreurBibliotheque(f"{lieu} : modèle physique incomplet, clé {erreur.args[0]!r} absente "
@@ -779,9 +801,10 @@ def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement
     # Vitesse fond : vitesse relative à l'eau de la route droite établie, plus le courant au milieu (repère navire).
     dans_l_eau = modele.etat_initial(eta=eta, nu=(vitesse, 0.0, 0.0, 0.0, 0.0, 0.0))
     declarer = getattr(monde.environnement, "declarer_navire", None)
+    aleas: dict = {}                    # états des générateurs du navire (§ 4.8)
     if isinstance(monde.environnement, EnvironnementZone):     # J12 : profil de berge, rafales, enfoncement
-        declarer(nom, dimensions["Lpp"], dimensions["B"], dimensions_contour(donnees)[0], d=dimensions["d"],
-                 C_b=coefficient_bloc(donnees))
+        aleas = declarer(nom, dimensions["Lpp"], dimensions["B"], dimensions_contour(donnees)[0], d=dimensions["d"],
+                         C_b=coefficient_bloc(donnees))
     elif declarer is not None:          # J5 : points de carène du navire pour les hauteurs d'eau ; J6a : obstacles
         declarer(nom, dimensions["Lpp"], dimensions["B"], dimensions_contour(donnees)[0])
     if cinematique:                     # 0.18.0 : PNJ cinématique (vitesse fond dans l'axe, ni machine ni ordres)
@@ -796,6 +819,7 @@ def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement
         etat = etablir_machine(modele, depart, Commandes(ordres))
         if not apercu:
             etat = etablir_actionneurs(modele, etat, Commandes(ordres), env_depart, dt)
+    etat = replace(etat, aleas=aleas)
     navire = NavireExercice(
         nom=nom,
         modele_bibliotheque=modele_bibliotheque,

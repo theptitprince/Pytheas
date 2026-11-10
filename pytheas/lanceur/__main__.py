@@ -1,5 +1,5 @@
 # ETDEL © 2026 — point d'entrée du lanceur : python -m pytheas.lanceur
-"""Démarre le serveur de simulation, puis le poste Phileas (voir `pytheas.lanceur`).
+"""Démarre le serveur de simulation, qui ouvre le poste instructeur (voir `pytheas.lanceur`).
 
     python -m pytheas.lanceur
     python -m pytheas.lanceur --scenario mon_exercice

@@ -10,7 +10,7 @@ et en route E8 (« propulseur »), évitage sur place E7 (« evitage »).
     python -m pytheas.banc_essais --navire kvlcc2_l7 --essais giration --tracer
     python -m pytheas.banc_essais --navire ferry_hiroshima_maquette ferry_hiroshima --rapport --tracer
     python -m pytheas.banc_essais --navire ferry_eflexer --rapport --tracer
-    python -m pytheas.banc_essais --complet --rapport --tracer --sortie donnees/rapports/banc_j2
+    python -m pytheas.banc_essais --complet --rapport --tracer --sortie enregistrements/rapports/banc
     python -m pytheas.banc_essais --complet --navire kvlcc2 --essais arret machine --rapport
     python -m pytheas.banc_essais --complet --essais roulis --rapport --tracer      # J3 : roulis 4DDL seul
     python -m pytheas.banc_essais --complet --essais petits_fonds --rapport --tracer   # J5 : petits fonds seuls
@@ -23,17 +23,17 @@ Un navire qui ne passe pas n'empêche pas les suivants ; code de sortie 1 s'il y
 
 Rapport complet (jalon J2, --complet) : tous les navires de la bibliothèque (ou ceux de --navire ; « tous » les
 désigne aussi), essais J1 et essais J4 pertinents pour chacun (« arret », « marche_arriere », « machine », « modes »,
-« evitage », « basse_vitesse »), essais J3 du roulis en 4DDL (« roulis » : extinction, gîte en giration et sous le
-vent) et essais J5 des petits fonds (« petits_fonds » : giration et zig-zag du KVLCC2 en petits fonds, squat, chenal
+« evitage », « basse_vitesse », « crabe », « continuite », « non_regression »), essais J3 du roulis en 4DDL
+(« roulis » : extinction, gîte en giration et sous le vent) et essais J5 des petits fonds (« petits_fonds » : giration et zig-zag du KVLCC2 en petits fonds, squat, chenal
 dragué, ferry d'Hiroshima contre Okuda et al. 2021) ; un seul rapport Markdown, progression affichée. Les essais J3,
 J4 ou J5 demandés sans --complet le déclenchent.
 
 Un navire qui a des variantes de calcul publiées (references.VARIANTES : Cal.(1) et Cal.(2) du ferry
 d'Okuda et al. 2021) est essayé dans chacune.
 
-Code de sortie : 0 si tout est conforme, 1 si un écart dépasse la tolérance, un critère OMI ou un critère chiffré
-des essais de plausibilité (E1, E2, E8 du ferry E-Flexer), 2 si un navire n'a pas les modules physiques nécessaires.
-Avec --complet : 1 seulement s'il reste une mesure NON CONFORME (les écarts consignés de J1 et J4 n'y comptent pas).
+Code de sortie : 0 s'il ne reste aucune mesure NON CONFORME (valeur publiée, critère OMI, critère chiffré d'un essai),
+1 sinon, 2 si un navire n'a pas les modules physiques nécessaires. Un écart consigné (§ 5.13) qui retrouve sa valeur
+consignée, dans sa bande (`references.ECARTS_CONSIGNES`), n'est pas une non-conformité ; sorti de sa bande, il l'est.
 """
 
 from __future__ import annotations
@@ -92,7 +92,7 @@ def analyser(arguments: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--apercus", type=Path, default=None,
                    help="avec --fiches : écrit aussi chaque page en PNG dans ce dossier (contrôle de la mise en page)")
     p.add_argument("--sortie", type=Path, default=None,
-                   help="dossier du rapport et des graphiques, ou des fiches (hors git) ; enregistrements/banc_essais "
+                   help="dossier du rapport et des graphiques, ou des fiches (hors git) ; enregistrements/rapports "
                         "par défaut, enregistrements/fiches avec --fiches")
     return p.parse_args(arguments)
 
@@ -106,7 +106,7 @@ def principal(arguments: list[str] | None = None) -> int:
     if args.fiches:
         return _fiches(args)
     if args.sortie is None:
-        args.sortie = RACINE / "enregistrements" / "banc_essais"
+        args.sortie = RACINE / "enregistrements" / "rapports"
     from pytheas.banc_essais import campagne as cp
     from pytheas.banc_essais import rapport
 
@@ -116,8 +116,10 @@ def principal(arguments: list[str] | None = None) -> int:
     from pytheas.banc_essais import rapport_complet as rc
     from pytheas.banc_essais import references
 
-    if args.essais is not None and any(e not in cp.ESSAIS for e in args.essais):
-        args.complet = True              # essais J4 demandés : rapport complet
+    from pytheas.banc_essais import essais_j3, essais_j4, essais_j5
+    if args.essais is not None and any(e in essais_j4.GROUPES + essais_j3.GROUPES + essais_j5.GROUPES
+                                       for e in args.essais):
+        args.complet = True              # groupe du rapport complet demandé (« evitage » est aussi un essai J1)
     if args.navire is not None and "tous" in args.navire:
         args.navire = rc.lister_navires()
         if not args.navire:
@@ -154,7 +156,7 @@ def principal(arguments: list[str] | None = None) -> int:
         chemin.write_text(rapport.rapport_markdown(campagnes, images), encoding="utf-8")
         print(f"rapport : {chemin}")
     if code == 1:
-        print("Au moins une grandeur hors tolérance ou hors critère : écart consigné, sans correction.")
+        print("Au moins une grandeur NON CONFORME (hors tolérance ou hors critère, sans écart consigné).")
     return code
 
 

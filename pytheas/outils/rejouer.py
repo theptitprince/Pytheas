@@ -446,7 +446,7 @@ def rejouer(session: Session, jusqu_au_pas: int | None = None, chaque_pas: bool 
     from pytheas.commun.types import ReglagesEnvironnement
     from pytheas.serveur.publication import Instantane, instantane_initial, prendre_instantane
     from pytheas.serveur.commandes import noms_feux
-    from pytheas.serveur.scenario.exercice import charger_exercice, pnj_depuis_journal
+    from pytheas.serveur.scenario.exercice import charger_exercice, pnj_depuis_journal, regler_modules_desactives
 
     debut = time.perf_counter()
     d = session.description
@@ -454,6 +454,7 @@ def rejouer(session: Session, jusqu_au_pas: int | None = None, chaque_pas: bool 
     if zone is not None and Path(zone).suffix == ".toml":
         zone = d["zone"]["chemin"]
     try:
+        regler_modules_desactives(d.get("modules_desactives", ()))    # option --sans-module de la session
         exercice = charger_exercice(session.copie_scenario, zone=zone,
                                     pnj_physiques=version_avant(d.get("pytheas"), VERSION_PNJ_CINEMATIQUES),
                                     environnement_j12=not version_avant(d.get("pytheas"), VERSION_ENVIRONNEMENT_J12),

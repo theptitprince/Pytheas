@@ -11,6 +11,7 @@ rem l installe au configurateur (onglet Cabines) ; un ecran deja installe repren
 rem n est pas la, chaque fenetre attend et se reconnecte d elle-meme.
 rem Demarrage automatique (propose, pas installe) : Win+R, shell:startup, y deposer un RACCOURCI vers ce fichier.
 
+setlocal
 set SERVEUR=192.168.1.10
 set PORT=47300
 cd /d "%~dp0"

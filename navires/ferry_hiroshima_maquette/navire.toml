@@ -2,7 +2,7 @@
 # Format : pytheas/commun/bibliotheque.py. Positions dans le repère O du navire (milieu de Lpp, plan diamétral,
 # flottaison au repos ; x avant, y tribord, z bas). Angles en degrés dans ce fichier (suffixe _deg).
 # Navire de validation du modèle bi-hélice (banc d'essais) : maquette de 3 m des essais captifs et libres, en eau
-# profonde. Mêmes sources et même jeu de coefficients que l'échelle réelle (bibliotheque/navires/ferry_hiroshima,
+# profonde. Mêmes sources et même jeu de coefficients que l'échelle réelle (navires/ferry_hiroshima,
 # où chaque choix est détaillé) ; seules les grandeurs dimensionnelles changent (valeurs « Model » des tableaux) :
 #   2019A : Okuda et al. (2019), Conf. Proc. JASNAOE 29:477-482, doi:10.14856/conf.29.0_477 (jeu de coefficients A).
 #   2019S : Okuda et al. (2019), Conf. Proc. JASNAOE 28:511-516, doi:10.14856/conf.28.0_511 (essais libres).
@@ -240,7 +240,7 @@ D_B = 0.039                    # m, 2019S, § 2.2
 poussee_max_N = 2.700                  # N : 100 000 N / 33,333³ (CALCULÉ)
 # ESTIME : rampe de 5 s au réel (voir l'échelle réelle), en similitude de Froude 5/√33,333 = 0,866 s ; avec la zone
 # linéaire par défaut (5 %), τ = 0,043 s, au-dessus du pas de 20 ms du banc (h/τ = 0,46). Maquette de validation,
-# jamais jouée : trop raide pour le pas de 0,5 s du prédicteur (refusée au démarrage d'un serveur).
+# jamais jouée.
 temps_montee_s = 0.866
 # Courbes du ferry de 155 m (2011, Fig. 10 et texte § 3.4), à Fn égal, ESTIME : voir l'échelle réelle.
 Fn = [0.0, 0.1, 0.2]
@@ -295,6 +295,6 @@ N_vphiphi_prime = -0.0821
 N_rphiphi_prime = 0.112
 
 [apparence]
-# J8 (0.15.0) : modèle 3D (phileas/navires3d) : gabarit du navire en vraie grandeur, à l'échelle de cette maquette
+# J8 (0.15.0) : modèle 3D (Phileas/navires3d) : gabarit du navire en vraie grandeur, à l'échelle de cette maquette
 # (passerelle estimée à l'échelle de Lpp) ; livrée neutre de bassin d'essais, sans nom ni compagnie.
 gabarit = "ferry_hiroshima"

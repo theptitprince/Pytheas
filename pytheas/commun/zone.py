@@ -3,7 +3,7 @@
 
 Le fichier donne les positions en WGS84 (degrés décimaux) ; la zone les projette une fois pour toutes dans son
 plan de calcul (`PlanCalcul` centré sur [centre], § 4.7) : n vers le Nord grille, e vers l'Est (m). Le serveur
-calcule dans ce plan ; les clients reçoivent les deux (message « zone » du protocole v0).
+calcule dans ce plan ; les clients reçoivent les deux (message « zone » du protocole).
 
 Terres : polygones simples, fermés implicitement, de sens quelconque. Un point est à terre s'il est dans l'un
 d'eux, selon la règle pair-impair (nombre de côtés coupés par une demi-droite issue du point vers l'Est), calculée
@@ -21,10 +21,10 @@ Ouvrages physiques (J6a) : les [[ouvrages]] (défenses, quais, ducs-d'Albe) sont
 dans `Zone.ouvrages`, avec la fiche physique facultative des défenses (energie_kJ, ecrasement_m, frottement) : ce sont
 les obstacles des contacts (`pytheas.serveur.physique.contact`, `pytheas.serveur.contacts`).
 
-Zones réelles (J11, 0.19.0) : construites par l'atelier de zones (`pytheas.outils.construire_zone`) dans le paquet de la
-zone (`paquet/`, hors git) : éléments (terres à trous, balises, feux, amers, bâtiments, ouvrages) ajoutés aux tables de
-zone.toml par `lire_zone`, grille de cotes au zéro hydrographique (`BathymetrieGrille`), marée fixe ([maree] hauteur_m,
-hauteur d'eau = cote + marée), empreinte du paquet (`paquet/empreinte.toml`) et fichiers d'affichage publiés aux postes
+Zones réelles (J11, 0.19.0) : livrées par le projet Monde avec leur paquet (`paquet/`, hors git, § 7.16) : éléments
+(terres à trous, balises, feux, amers, bâtiments, ouvrages) ajoutés aux tables de zone.toml par `lire_zone`, grille de
+cotes au zéro hydrographique (`BathymetrieGrille`), marée fixe ([maree] hauteur_m, hauteur d'eau = cote + marée),
+empreinte du paquet (`paquet/empreinte.toml`) et fichiers d'affichage publiés aux postes
 (message « zone », champ « paquet ») : la carte complète des postes (`carte/zone_affichage.json`, le message « zone »
 complet, trop long pour une ligne du protocole) et les cartes S-57 du poste instructeur (`carte/rendu_s57/*.json`).
 Le message « zone » d'une telle zone est allégé (terres simplifiées sans trous, sans bâtiments ni ouvrages, grille au
@@ -558,10 +558,10 @@ def _charger(chemin: Path) -> Zone:
 
 
 def _paquet(chemin: Path, declare: bool) -> dict | None:
-    """J11 : paquet de la zone construit par l'atelier (empreinte.toml) : dossier, empreinte et fichiers publiés aux
+    """J11 : paquet de la zone (empreinte.toml) : dossier, empreinte et fichiers publiés aux
     postes (rôles « affichage » et « carte_s57 », avec taille et SHA-256) ; None sans empreinte pour une zone qui ne
     déclare pas de [paquet] (zone d'essai). Une zone qui déclare un [paquet] (zone réelle) a toujours le message
-    « zone » allégé (« allege »), même avant que l'atelier n'ait publié sa carte complète."""
+    « zone » allégé (« allege »), même sans carte complète publiée."""
     dossier = dossier_paquet(chemin)
     fichier = dossier / "empreinte.toml"
     if not fichier.is_file():
@@ -589,11 +589,11 @@ def _paquet(chemin: Path, declare: bool) -> dict | None:
 
 
 def _bathymetrie_grille(chemin: Path, paquet: dict, emprise: dict) -> BathymetrieGrille:
-    """J11 : grille de cotes du paquet (fichier .npz de l'atelier : cotes (lignes, colonnes), n0, e0, pas)."""
+    """J11 : grille de cotes du paquet (fichier .npz : cotes (lignes, colonnes), n0, e0, pas)."""
     fichier = dossier_paquet(chemin) / paquet["bathymetrie"]
     try:
         with np.load(fichier) as tableaux:
-            cotes = np.array(tableaux["cotes"])       # float32 de l'atelier, gardé tel quel (J11c, mémoire)
+            cotes = np.array(tableaux["cotes"])       # float32 du paquet, gardé tel quel (J11c, mémoire)
             n0, e0, pas = float(tableaux["n0"]), float(tableaux["e0"]), float(tableaux["pas"])
             # J11c : secteurs de zéro hydrographique (cotes au ZH local, écarts au ZH de référence de la zone).
             secteurs = np.array(tableaux["secteurs"]) if "secteurs" in tableaux.files else None
