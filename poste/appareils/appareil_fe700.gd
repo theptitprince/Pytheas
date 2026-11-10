@@ -58,8 +58,7 @@ const LIGNES_MENU: Array[String] = ["transducteur", "seuil", "tirant"]
 
 var _echo: Array[float] = []                         # profondeur sous le transducteur (m ; NAN : fond perdu)
 var _historique: Array[float] = []
-var _horloge := -1.0                                 # s, horloge des échantillons (essais : imposée)
-var _prochain_echo := 0.0
+var _prochain_echo := 0.0                            # s de simulation, échéance du prochain échantillon
 var _prochain_historique := 0.0
 var _fenetre := ""                                   # fenêtre de réglage ouverte : « tirant », « seuil » ou ""
 var _ligne_menu := 0
@@ -101,7 +100,7 @@ func palette() -> Dictionary:
 
 ## Profondeur sous le transducteur choisi (m) ; NAN : pas de mesure (fond perdu).
 func profondeur_transducteur() -> float:
-	return mesure(INSTRUMENT, "arriere" if str(reglage("transducteur")) == "arriere" else "avant")
+	return profondeur("arriere" if str(reglage("transducteur")) == "arriere" else "avant")
 
 
 ## Profondeur affichée (m) : sous le transducteur (NAV), ou sous la surface (DBS : + tirant réglé).
@@ -113,26 +112,36 @@ func profondeur_affichee() -> float:
 
 
 func apres_etat() -> void:
-	echantillonner(maintenant() if _horloge < 0.0 else _horloge)
+	echantillonner(Horloge.heure)
 	if bool(reglage("auto")):
 		_regler_auto()
 
 
-## Échantillon de l'écho et de l'historique à l'instant `t` (s).
+func oublier_dates() -> void:
+	_echo.clear()
+	_historique.clear()
+	_prochain_echo = Horloge.heure
+	_prochain_historique = Horloge.heure
+
+
+## Échantillons de l'écho et de l'historique dus à l'heure de simulation `t` (s). Échéances fixes : en accéléré,
+## plusieurs périodes passent entre deux états et donnent autant d'échantillons, l'axe du temps du tracé reste juste.
 func echantillonner(t: float) -> void:
 	if not allume():
+		_prochain_echo = t
+		_prochain_historique = t
 		return
 	var d := profondeur_transducteur()
-	if t >= _prochain_echo:
+	while t >= _prochain_echo:
 		_echo.append(d)
 		if _echo.size() > ECHANTILLONS_ECHO:
 			_echo.pop_front()
-		_prochain_echo = t + PERIODE_ECHO
-	if t >= _prochain_historique:
+		_prochain_echo += PERIODE_ECHO
+	while t >= _prochain_historique:
 		_historique.append(d)
 		if _historique.size() > ECHANTILLONS_HISTORIQUE:
 			_historique.pop_front()
-		_prochain_historique = t + PERIODE_HISTORIQUE
+		_prochain_historique += PERIODE_HISTORIQUE
 
 
 ## Tendance du fond (m/min, > 0 : le fond descend, la profondeur augmente) sur DUREE_TENDANCE s ; NAN sans données.
@@ -503,35 +512,3 @@ func _message_alarme(zone: Rect2) -> void:
 		return
 	draw_rect(r, couleur("alarme"))
 	texte_milieu(r.get_center(), message, 12.0, Color.WHITE if eclairage != NUIT else Color("1a0402"))
-
-
-# --- Essais --------------------------------------------------------------------------------------------------------
-
-## Essais : horloge imposée des échantillons (s ; < 0 : horloge réelle).
-func regler_horloge(t: float) -> void:
-	_horloge = t
-
-
-## Essais et captures : écho d'exemple (fond qui remonte de 34 à 27,6 m sur 2 min) et historique de 24 h.
-func preparer_essai() -> void:
-	_echo.clear()
-	_historique.clear()
-	for i in ECHANTILLONS_ECHO:
-		_echo.append(34.0 - 6.4 * i / ECHANTILLONS_ECHO + 0.25 * sin(i * 0.31))
-	for i in 3000:
-		_historique.append(30.0 + 9.0 * sin(i / 400.0) + 2.0 * sin(i / 37.0))
-	_fenetre = ""
-	_reglages["mode"] = "NAV"
-
-
-func ouvrir_menu_essai() -> void:
-	_reglages["mode"] = "MENU"
-	_ligne_menu = 1
-	queue_redraw()
-
-
-func alarme_essai() -> void:
-	_reglages["mode"] = "NAV"
-	poser_reglage("seuil", 30.0)
-	_relever_alarmes()
-	queue_redraw()

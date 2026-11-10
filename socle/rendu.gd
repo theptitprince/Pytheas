@@ -198,13 +198,13 @@ static func sans_options(arguments: PackedStringArray, a_valeur: Array, sans_val
 ## 0.15.1 (demande d'ETDEL : le niveau de rendu se règle aussi dans la cabine, bouton « Réglages » du bandeau) :
 ## arguments de Phileas pour relancer une fenêtre de cabine au niveau `nom`, au même rôle, sur le même navire, au même
 ## serveur et aux mêmes ports : ceux de la ligne de commande `utilisateur` sans --serveur, --port-tcp, --port-udp,
-## --navire, --role, --rendu, --accueil, --relance ni --reglages-essai, puis ceux de la fenêtre en cours ; `navire`
+## --navire, --role, --rendu, --accueil ni --relance, puis ceux de la fenêtre en cours ; `navire`
 ## vide : aucun navire encore suivi (--accueil si `accueil` : l'écran d'accueil se rouvre, connecté à ce serveur).
 ## OPTION_RELANCE est ajoutée par arguments_relance.
 static func arguments_cabine(utilisateur: PackedStringArray, nom: String, serveur: String, port_tcp: int,
 		port_udp: int, navire: String, role: String, accueil := false) -> PackedStringArray:
 	var resultat := sans_options(utilisateur, ["--serveur", "--port-tcp", "--port-udp", "--navire", "--role", "--rendu"],
-			["--accueil", OPTION_RELANCE, "--reglages-essai"])
+			["--accueil", OPTION_RELANCE])
 	resultat.append_array(["--serveur", serveur, "--port-tcp", str(port_tcp), "--port-udp", str(port_udp)])
 	if not navire.is_empty():
 		resultat.append_array(["--navire", navire])

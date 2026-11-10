@@ -6,7 +6,7 @@
 # L'état ouvert ou fermé est gardé dans fichier_reglages (ConfigFile de user://) ; les valeurs de vent et de
 # courant ne le sont jamais : elles appartiennent à l'exercice, donc au serveur.
 #
-# Réglages (J1b, § 11.1 ; protocole : message environnement, champ environnement de l'état), en convention
+# Réglages (J1b, § 10.2 ; protocole : message environnement, champ environnement de l'état), en convention
 # marine : vent vrai à 10 m, direction d'où il vient en degrés vrais et force en nœuds ; courant, direction vers
 # où il porte en degrés vrais et vitesse en nœuds. Boutons − et + : vent 10° et 5 nd, courant 10° et 0,5 nd ;
 # une valeur hors de cette grille (réglage du scénario, d'un autre poste) va d'abord à la valeur ronde voisine.

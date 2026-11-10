@@ -4,7 +4,7 @@
 # change ou que les données changent. Pour chaque PNJ qui a une route : segments entre les points tournants, points
 # numérotés (1 à n), segment de départ en tirets depuis la position du navire (vers le premier point en préparation ;
 # vers le point visé pendant l'exercice, les segments déjà parcourus pâlis), segment de retour en tirets si la route
-# boucle, symbole de fin au dernier point (barre : stopper ; croix : disparaître ; ancre : mouiller). Le point visé
+# boucle, symbole de fin au dernier point (barre : stopper ; croix : disparaître ; ancre : mouiller ; rien : continuer). Le point visé
 # (etat.navires[].route.point) est plein. Route du PNJ choisi en évidence (orange, réglages écrits à côté des points),
 # les autres en ocre pâle ; point choisi dans l'éditeur cerclé de blanc. En traçage : segment élastique du point
 # d'insertion au curseur, avec route vraie et distance ; en placement d'un PNJ : silhouette au curseur, au cap réglé.
@@ -120,7 +120,7 @@ func _dessiner_route(r: Dictionary, couleur: Color, en_evidence: bool, police: F
 						Habillage.TEXTE_CARTE)
 
 
-## Symbole de fin au dernier point : barre (stopper), croix (disparaître), ancre (mouiller) ; rien si la route boucle.
+## Symbole de fin au dernier point : barre (stopper), croix (disparaître), ancre (mouiller) ; rien si la route boucle ou continue.
 func _dessiner_fin(route: Dictionary, ecrans: PackedVector2Array, couleur: Color) -> void:
 	var dernier := ecrans[ecrans.size() - 1]
 	var direction := Vector2.UP

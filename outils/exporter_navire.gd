@@ -1,8 +1,9 @@
 # ETDEL © 2026 — outil hors jeu : export d'un navire généré en glTF (.glb), paquet .pck d'un modèle tiers importé
 #
-#   godot --headless --path phileas --script res://outils/exporter_navire.gd -- --fiche <fiche.json> --sortie <x.glb>
+# Depuis le dépôt Pytheas :
+#   godot --headless --path ..\Phileas --script res://outils/exporter_navire.gd -- --fiche <fiche.json> --sortie <x.glb>
 #           [--niveau compatibilite|standard|eleve] [--livree <nom>]
-#   godot --headless --path phileas --script res://outils/exporter_navire.gd -- --empaqueter <modeles_tiers/<modele>>
+#   godot --headless --path ..\Phileas --script res://outils/exporter_navire.gd -- --empaqueter <navires\<modele>>
 #           [--sortie <modele.pck>]
 #
 # Export : la fiche du navire (python -m pytheas.outils.importer_modele --fiche <modele>) donne sa description
@@ -11,11 +12,12 @@
 # StandardMaterial3D à couleurs des sommets ; la livrée du bordé (coque.gdshader : carène, coque, filets, haut de
 # coque selon la hauteur) est cuite dans les couleurs des sommets ; couleurs passées de sRGB en linéaire (convention
 # de glTF 2.0) ; points lumineux des feux et lentilles omis (Phileas les dessine), projecteurs gardés (lumières).
-# Sert d'essai à la chaîne d'import (le modèle exporté, déguisé, est réimporté comme un modèle tiers).
+# Sert d'essai à la chaîne d'import (le modèle exporté se réimporte comme un modèle reçu, d'après la recette [modele_3d]
+# d'un navire : python -m pytheas.outils.importer_modele <navire> <x.glb> --sortie <dossier>).
 #
-# Empaquetage : modele_importe.glb et manifeste.json d'un dossier modeles_tiers/<modele>/ rangés dans un paquet
-# Godot (PCKPacker) sous res://modeles_tiers/<modele>/ ; Phileas Vue monte `modele.pck` s'il le trouve dans le dossier
-# du modèle (modele_tiers.gd) : les fichiers du modèle ne restent pas en vrac (licences « royalty free » et 3D
+# Empaquetage : modele_importe.glb et manifeste.json du dossier d'un navire (navires/<modele>/ du dépôt Pytheas) rangés dans un
+# paquet Godot (PCKPacker) sous res://modeles_tiers/<modele>/ ; Phileas Vue monte `modele.pck` s'il le trouve dans le dossier
+# du navire (modele_tiers.gd) : les fichiers du modèle ne restent pas en vrac (licences « royalty free » et 3D
 # Warehouse, docs/recherches/ressources_libres.md § 0).
 extends SceneTree
 
@@ -189,7 +191,7 @@ static func ecrire_glb(racine: Node3D, sortie: String) -> int:
 	return doc.write_to_filesystem(etat, sortie)
 
 
-## Paquet .pck du modèle importé d'un dossier modeles_tiers/<modele>/ ; 0 si réussi.
+## Paquet .pck du modèle importé du dossier d'un navire (navires/<modele>/) ; 0 si réussi.
 static func empaqueter(dossier: String, sortie := "") -> int:
 	dossier = dossier.trim_suffix("/").trim_suffix("\\")
 	var modele := dossier.replace("\\", "/").get_file()

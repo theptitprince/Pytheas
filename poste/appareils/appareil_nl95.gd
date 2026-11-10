@@ -346,17 +346,3 @@ func _groupes(r: Rect2) -> void:
 			draw_rect(case, couleur("alarme"))
 			texte_milieu(case.get_center(), "ALL OFF", clampf(h * 0.26, 4.5, 7.5), Color("f4f4f0"))
 			cible(case, tout_eteindre)
-
-
-# --- Essais --------------------------------------------------------------------------------------------------------
-
-## Le tableau n'a pas de menu : l'écran des groupes en tient lieu ; pour la capture, le groupe « NUC en route » publié.
-func ouvrir_menu_essai() -> void:
-	if etat == null or description == null:
-		return
-	var noms: Array = groupes()[3][2]
-	var masque := 0
-	for nom: String in noms:
-		masque |= 1 << description.indice_feu(nom)
-	etat.feux = masque
-	queue_redraw()

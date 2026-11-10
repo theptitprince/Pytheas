@@ -18,13 +18,14 @@ const GIRATION_BARRE := "barre"
 const GIRATIONS: Array[String] = [GIRATION_AUTO, GIRATION_RAYON, GIRATION_BARRE]
 const LIBELLES_GIRATION := {GIRATION_AUTO: "Automatique", GIRATION_RAYON: "Rayon (M)", GIRATION_BARRE: "Barre (°)"}
 ## Fins de route affichées (mouiller : J14 ; en attendant, le serveur stoppe).
-const LIBELLES_FIN := {"stopper": "Stopper", "boucler": "Boucler", "disparaitre": "Disparaître",
-		"mouiller": "Mouiller (J14)"}
+const LIBELLES_FIN := {"continuer": "Garder cap et vitesse", "stopper": "Stopper", "boucler": "Boucler",
+		"disparaitre": "Disparaître", "mouiller": "Mouiller (J14)"}
 ## Phases publiées (etat.navires[].route.phase).
 const LIBELLES_PHASE := {"depart": "attend le départ", "route": "vers le point %d", "attente": "attend au point %d",
 		"fin": "fin de route"}
-## Bornes de l'éditeur : vitesse de 0 à 30 nœuds (interfaces J10 § 1), rayon et barre de giration (choix d'interface :
-## 0,01 à 5 M ; 1 à 45° de barre, au-delà de la barre maximale des navires de la bibliothèque).
+## Bornes de l'éditeur : vitesse de 0 à 30 nœuds (celle des vitesses de départ de la préparation), rayon et barre de
+## giration (choix d'interface : 0,01 à 5 M ; 1 à 45° de barre, au-delà de la barre maximale des navires de la
+## bibliothèque).
 const VITESSE_MAX_NOEUDS := 30.0
 const RAYON_MIN_MILLES := 0.01
 const RAYON_MAX_MILLES := 5.0

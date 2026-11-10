@@ -14,7 +14,10 @@
 #   acquittement de son code la couvre ;
 # - l'acquittement qui a couvert une occurrence finie ne couvre pas la suivante, même au même pas (alarme qui cesse et
 #   revient en pause, ou entre deux états) : il en faut un plus récent, ou celui de cette fenêtre ;
-# - un autre navire ou un nouvel exercice (etat.exercice) repart de rien (le serveur aussi).
+# - un autre navire ou un nouvel exercice (etat.exercice) repart de rien (le serveur aussi) ;
+# - une alarme est présente tant qu'un onglet ou un appareil de la fenêtre la donne : deux afficheurs d'un même
+#   instrument (onglet Sondeur et FE-700, aux seuils réglés chacun de son côté) suivent la même occurrence, acquittée
+#   une fois pour les deux (docs/20_instruments.md § 6.10).
 # Les onglets donnent leurs alarmes présentes par genres (`relever`) ; le conning donne le pas et l'exercice
 # (`regler_pas`) et les acquittements du serveur (`recevoir`) ; ACQUITTER (`acquitter`) acquitte localement et envoie
 # un message acquitter par alarme (`envoyer`, posé par le poste ; sans session, l'acquittement reste local).
@@ -27,8 +30,8 @@ var pas_courant := -1
 var _exercice := -1
 var _acquittements := {}               # code → pas du dernier acquittement connu
 var _debuts := {}                      # code → pas du début de l'occurrence suivie (−1 : début inconnu)
-var _presentes := {}                   # codes présents au dernier relevé de leur genre
-var _genres_releves := {}              # genres déjà relevés (le premier relevé d'un genre : début inconnu)
+var _presentes := {}                   # code → sources (identifiants) qui le donnent présent à leur dernier relevé
+var _genres_releves := {}              # genres déjà relevés par chaque source (le premier relevé : début inconnu)
 var _consommes := {}                   # code → pas de l'acquittement qui a couvert l'occurrence précédente, finie
 var _locales := {}                     # codes dont l'occurrence suivie a été acquittée dans cette fenêtre
 
@@ -64,20 +67,32 @@ func recevoir(acquittements: Dictionary) -> void:
 	_nettoyer()
 
 
-## Alarmes présentes des `genres` (codes « genre:nom ») : début des nouvelles occurrences, fin des passées.
-func relever(genres: Array, presentes: PackedStringArray) -> void:
+## Alarmes présentes des `genres` (codes « genre:nom ») selon `source`, l'onglet ou l'appareil qui relève : début des
+## nouvelles occurrences, fin de celles que plus aucune source ne donne.
+func relever(genres: Array, presentes: PackedStringArray, source: Object) -> void:
+	var id := source.get_instance_id()
 	var premier := false
 	for g: String in genres:
-		if not _genres_releves.has(g):
+		var cle := "%s|%d" % [g, id]
+		if not _genres_releves.has(cle):
 			premier = true
-			_genres_releves[g] = true
+			_genres_releves[cle] = true
 	for code in presentes:
 		if not _presentes.has(code):
-			_presentes[code] = true
+			_presentes[code] = {}
 			if not _debuts.has(code):
 				_debuts[code] = -1 if premier else pas_courant
+		_presentes[code][id] = true
 	for code: String in _presentes.keys():
-		if genres.has(genre(code)) and not presentes.has(code):
+		if not genres.has(genre(code)):
+			continue
+		var sources: Dictionary = _presentes[code]
+		if not presentes.has(code):
+			sources.erase(id)
+		for autre: int in sources.keys():
+			if not is_instance_id_valid(autre):
+				sources.erase(autre)        # onglet refait (la fenêtre a changé de rôle)
+		if sources.is_empty():
 			_presentes.erase(code)
 	_nettoyer()
 

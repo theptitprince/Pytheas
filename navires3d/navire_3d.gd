@@ -43,8 +43,8 @@ const NOMS_RENDU := {"compatibilite": RENDU_COMPATIBILITE, "standard": RENDU_STA
 const REFERENCES := {
 	Gabarits.PETROLIER: {"Lpp": 320.0, "B": 58.0, "d": 20.8, "x": -90.5, "y_aileron": 28.0, "hauteur_oeil": 27.8,
 		"L_OA": 333.0, "franc_bord": 9.2, "chateau_arriere": -113.5, "chateau_avant": -87.5, "chateau_hauteur": 19.6},
-	Gabarits.FERRY_EFLEXER: {"Lpp": 202.5, "B": 27.8, "d": 6.4, "x": 76.0, "y_aileron": 14.2, "hauteur_oeil": 30.3,
-		"L_OA": 214.5, "franc_bord": 14.0, "chateau_arriere": -10.0, "chateau_avant": 80.0, "chateau_hauteur": 17.3},
+	Gabarits.FERRY_EFLEXER: {"Lpp": 202.5, "B": 27.8, "d": 6.4, "x": 76.0, "y_aileron": 14.2, "hauteur_oeil": 25.5,
+		"L_OA": 214.5, "franc_bord": 14.0, "chateau_arriere": -10.0, "chateau_avant": 80.0, "chateau_hauteur": 12.5},
 	Gabarits.FERRY_100M: {"Lpp": 100.0, "B": 18.0, "d": 4.85, "x": 29.0, "y_aileron": 9.0, "hauteur_oeil": 14.8,
 		"L_OA": 108.0, "franc_bord": 6.8, "chateau_arriere": -40.0, "chateau_avant": 32.0, "chateau_hauteur": 9.0},
 	Gabarits.PECHE: {"Lpp": 15.0, "B": 7.0, "d": 2.6, "x": 4.7, "y_aileron": 1.7, "hauteur_oeil": 5.1,

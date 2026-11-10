@@ -50,11 +50,6 @@
 # écrivant sur la sortie standard la ligne de bilan (contrat J1b § 3.6, complétée en 0.4.0) :
 #   PHILEAS bilan connecte=<true|false> etats=<n> zone=<true|false> navires=<true|false> dernier_pas=<n> erreurs=<n>
 # (« predictions=<n> », de la 0.4.0 à la 0.6.0, a disparu avec le message prediction en J4).
-# --ordres-essai : barre et régime d'une position médiane (« ordres d'essai accusés … barre=… regime=… ») ; pour un
-# navire à plusieurs lignes d'arbres (0.5.0), régime de chaque ligne (positions voisines) et propulseurs à 30 %
-# vers tribord, accusés de même (« barre=… regime_babord=… regime_tribord=… propulseur_etrave=… », clés triées) ;
-# à pas variable (0.6.0), pas de chaque ligne (pas_babord=… pas_tribord=…), barre commune que le serveur développe
-# pour des safrans nommés (l'accusé porte alors barre_babord=… barre_tribord=…).
 # connecte, zone, navires : session en cours au moment du bilan ; etats : états acceptés depuis le
 # démarrage ; dernier_pas : −1 sans état ; erreurs : messages illisibles, erreurs et refus du serveur.
 # Le journal du poste (sortie standard) préfixe chaque ligne par « PHILEAS ».
@@ -69,16 +64,15 @@
 # d'alarme du sondeur. Vue 3D : le message vue relayé par le serveur (onglet Vue d'une autre fenêtre du navire) change
 # son point de vue, son regard et son champ ; dans la tout-en-un, l'onglet Vue pilote sa propre passerelle 3D.
 # 0.15.1 : onglet Pilote auto (rôle de fenêtre pilote, regroupable ; message pilote, état du pilote reçu par
-# etat_pilote ou l'accusé) ; marques de jour envoyées par l'onglet Feux (message marques) ; essais : --marques-essai,
-# --pilote-essai.
+# etat_pilote ou l'accusé) ; marques de jour envoyées par l'onglet Feux (message marques).
 # 0.15.1, fenêtre ECDIS provisoire (règle 4 : la cabine lit le monde comme un vrai navire) : la carte 2D en pleine
 # fenêtre avec le navire propre (position publiée, comme un ECDIS alimenté par le GPS), son vecteur, le prédicteur et
 # le sillage, les fonds, le balisage et le décor ; ni les autres navires (un ECDIS ne les voit que par l'AIS ou le
 # radar, à venir), ni l'indicateur du vent et du courant de l'exercice ; zoom et déplacement libres ; aucun ordre, ni
 # pupitre ni panneau de droite ; petit bandeau « ECDIS provisoire » sous l'anémomètre. ECDIS « a minima » (demande
 # d'ETDEL) : panneau de manœuvre (M : vitesses transversales avant et arrière, longitudinale, fond ; réglages du
-# prédicteur) et répétiteur d'anémomètre discret dans le coin haut droit (vent apparent mesuré, vent vrai calculé par
-# l'appareil : indicateur_environnement.gd, regler_anemometre).
+# prédicteur) et répétiteur d'anémomètre discret dans le coin haut droit (vent apparent et vent vrai mesurés, tels que
+# le serveur les publie : indicateur_environnement.gd, regler_mesure_anemometre).
 # 0.15.1 (demande d'ETDEL) : la pause publiée s'affiche dans le bandeau du haut de toutes les fenêtres de cabine, par
 # un badge « PAUSE » à côté de l'état de l'exercice (navire figé compris).
 # 0.15.2 (remarque d'ETDEL : en pause ou navire figé, à 1600 px et 125 %, le bandeau débordait) : le bandeau tient dans
@@ -89,8 +83,7 @@
 # bouton « Réglages » du bandeau (fenêtres à vue 3D : tout-en-un, vue 3D), menu du niveau de rendu de la vue 3D
 # (socle/rendu.gd), gardé dans user://rendu.cfg sauf --sans-reglages ; même moteur (standard ↔ élevé) : appliqué tout
 # de suite ; autre moteur (Compatibility ↔ Forward+) : la fenêtre le dit, se relance au même rôle, sur le même navire,
-# au même serveur et aux mêmes ports (Rendu.arguments_cabine), et quitte avec Rendu.CODE_SORTIE_RELANCE ; option
-# d'essai --reglages-essai[=NIVEAU] (menu ouvert au départ ; NIVEAU choisi au premier état du navire suivi).
+# au même serveur et aux mêmes ports (Rendu.arguments_cabine), et quitte avec Rendu.CODE_SORTIE_RELANCE.
 # Passerelle 3D (J12a, poste/passerelle_3d.gd) : touche F3 par défaut (table des touches, réglable par F2), la vue
 # de la passerelle prend la place de la carte, sous les mêmes incrustations (indicateur du vent, bandeau d'alerte,
 # notifications, mentions de source, pupitre vu du haut par Tab, masqué par défaut) ; mini-carte ECDIS en
@@ -228,13 +221,11 @@ const AIDE := [
 ## J6a : actions de la table qui donnent un ordre au navire (0.13.2 : sans effet hors des fenêtres tout-en-un et
 ## conning).
 const PREFIXES_ORDRES: Array[String] = ["barre_", "transmetteur", "propulseur", "safran_", "drapeau_"]
-const PROPULSEUR_ESSAI := 0.3           # fraction, propulseurs d'essai (--ordres-essai), vers tribord
 const DUREE_NOTIFICATION := 6.0        # s
 const HAUT_BANDEAU_ALERTE := 14.0      # px du haut de la carte (poste.tscn) quand il ne coupe pas l'indicateur
 const ECART_BANDEAU_ALERTE := 8.0      # px entre le bandeau d'alerte et l'indicateur de vent et de courant
 const ETATS_ABSENTS := 2.0             # s sans état en session (au moins 3 périodes de publication) : signalé
 const RETARD_SIGNALE := 0.5            # s de simulation de retard du serveur : signalé dans le bandeau
-const BARRE_ESSAI := 10.0              # degrés, ordre d'essai (--ordres-essai)
 const HAUT_NOTIFICATION := 36.0         # px, notification en bas de la carte (poste.tscn)
 const BAS_NOTIFICATION := 48.0          # px du bas de la carte, sans pupitre
 ## Carte étroite (0.6.0 : canevas non étiré, panneaux M et E ouverts dans une fenêtre de moins de 1 500 px de large
@@ -267,13 +258,10 @@ var application := Applications.COMPLETE
 var _onglets: ConningOnglets = null
 var _incrustation: ColorRect = null
 var _sons: Sons = null
-var _feux_essai_envoyes := false
-var _vue_essai_envoyee := false
-var _marques_essai_envoyees := false     # 0.15.1
-var _pilote_essai_envoye := false
 var _couverture: ColorRect = null     # rôles à venir : fond uni sur la carte (créé au besoin)
 var _badge_ecdis: Label = null        # 0.15.1 : « ECDIS provisoire » (créé au besoin)
 var _badge_pause: Label                # 0.15.1 : « PAUSE » dans le bandeau
+var _badge_verite: Label               # « VÉRITÉ » dans le bandeau : flux etat reçu (serveur en mode labo)
 ## 0.18.0 : identifiant de l'article « Modèles 3D téléchargés » du menu « Réglages ».
 const ID_MODELES_TIERS := 110
 const ID_A_PROPOS := 111
@@ -288,7 +276,6 @@ var relance_effective := true
 var permission_relance := func() -> bool: return Rendu.relance_cabine_permise(OS.get_cmdline_user_args())
 ## 0.15.1 : arguments de Phileas de la dernière relance demandée par « Réglages » (vide : aucune).
 var derniere_relance := PackedStringArray()
-var _reglages_essai_choisi := false
 @onready var _fenetre_touches: FenetreTouches = %FenetreTouches
 
 ## Table des touches du poste (relue de user://touches.cfg au démarrage).
@@ -304,8 +291,6 @@ var _fin_notification_ms := 0
 var _compte_etats := 0
 var _etats_par_seconde := 0
 var _fin_seconde_ms := 0
-var _id_ordres_essai := -1
-var _ordres_essai := {}                 # ordres d'essai envoyés (journal de l'accusé)
 ## J6a : salle (état de l'exercice), navire suivi par cette fenêtre, rôle de la fenêtre, écran d'accueil.
 var _salle: Protocole.Salle = null
 var _navire_lie := "-"                  # "-" : aucun encore lié ; "" : aucun navire attribué à la session
@@ -326,7 +311,6 @@ var _exercice_journalise := -1         # 0.15.2 : exercice et pause du dernier �
 var _pause_journalisee := false
 var _commandes_figees := false
 var _bip_journalise := false            # 0.15.2 : dernier état du buzzer écrit au journal
-var _acquittement_essai_fait := false    # 0.15.2 : --acquitter-essai
 var _texte_fige := ""                   # bandeau d'un navire figé, repris dans le bandeau du haut (toutes fenêtres)
 var _prochaine_disposition_ms := 0
 var _quitte := false
@@ -351,7 +335,6 @@ var _poignee: Control = null
 ## bande, onglets sur deux rangées et pupitre à part, était illisible à 1 600 × 900).
 var _bande: HBoxContainer = null
 var fraction_bande := BANDE_DEFAUT
-var _commande_essai_demandee := false
 var _gamma_connu := 0.0
 var mode_passerelle := false
 var mini_carte_ouverte := false
@@ -472,6 +455,16 @@ func _ready() -> void:
 	var simulation := %Simulation as Control
 	simulation.get_parent().add_child(_badge_pause)
 	simulation.get_parent().move_child(_badge_pause, simulation.get_index())
+	# § 6.1 : la vérité est signalée dans toute fenêtre qui la reçoit (mode labo du serveur) ; la tout-en-un a son
+	# badge « OUTIL D'ESSAI » sur la carte.
+	_badge_verite = Label.new()
+	_badge_verite.name = "BadgeVerite"
+	_badge_verite.theme_type_variation = &"Badge"
+	_badge_verite.text = "VÉRITÉ"
+	_badge_verite.tooltip_text = "Serveur en mode labo : cette fenêtre reçoit la vérité du serveur"
+	_badge_verite.visible = false
+	simulation.get_parent().add_child(_badge_verite)
+	simulation.get_parent().move_child(_badge_verite, simulation.get_index())
 	# 0.16.0 : tout-en-un, outil d'essai (vérité du serveur) : petit badge sur la carte (et la vue 3D), sous l'indicateur
 	# du vent et du courant ; pas dans le bandeau, qui doit tenir dans 1280 px (0.15.2).
 	_badge_essai = Label.new()
@@ -509,8 +502,6 @@ func _ready() -> void:
 	_commandes.activer(false)
 	_afficher_alertes(null)
 	appliquer_role(role)
-	if _arguments.reglages_essai and _bouton_reglages.visible:
-		ouvrir_reglages.call_deferred()
 
 	print("PHILEAS %s — %s, fenêtre %s (PC %s, n° %d) ; serveur %s, port TCP %d ; rendu %s (%s)" % [
 		ProjectSettings.get_setting("application/config/version", ""), Applications.NOMS[application], role,
@@ -600,11 +591,6 @@ func _process(_delta: float) -> void:
 	if _sons.bip != _bip_journalise:
 		_bip_journalise = _sons.bip             # 0.15.2 : chaque marche et arrêt du buzzer, au journal du poste
 		print("PHILEAS buzzer : %s (pas %d)" % ["marche" if _sons.bip else "arrêt", _client.dernier_pas])
-	if not is_nan(_arguments.acquitter_essai) and not _acquittement_essai_fait 			and maintenant - _debut_ms >= _arguments.acquitter_essai * 1000.0 and _onglets != null:
-		_acquittement_essai_fait = true         # 0.15.2 : --acquitter-essai
-		var onglet := _onglets.appuyer_acquitter()
-		print("PHILEAS essai : ACQUITTER de l'onglet %s (pas %d)" % [onglet if not onglet.is_empty()
-				else "« aucun bouton »", _client.dernier_pas])
 	_publier_vue(maintenant)
 	_suivre_ecran(maintenant)
 
@@ -953,11 +939,8 @@ func ouvrir_touches() -> void:
 # --- Messages du client ------------------------------------------------------------------------------
 
 func _sur_etat_connexion(etat: String, _message: String) -> void:
-	var etablie := etat == ClientPytheas.ETABLIE
 	_activer_commandes()
-	if etablie:
-		_envoyer_ordres_essai()
-	elif etat == ClientPytheas.HORS_LIGNE:
+	if etat == ClientPytheas.HORS_LIGNE:
 		# Plus d'état publié : rien de l'ancienne session ne doit paraître actuel (la carte garde la
 		# dernière position connue du navire, sous le message de connexion).
 		_conning.effacer()
@@ -971,6 +954,7 @@ func _sur_etat_connexion(etat: String, _message: String) -> void:
 		(%Heure as Label).text = "--:--:--"
 		(%Retard as Control).visible = false
 		(%Acceleration as Control).visible = false
+		_badge_verite.visible = false
 		_salle = null
 		_rafraichir_exercice()
 	_rafraichir_connexion()
@@ -982,8 +966,6 @@ func _sur_bienvenue(bienvenue: Protocole.Bienvenue) -> void:
 	_choix_envoye = ""
 	_salle = null
 	_lier_navire()
-	_id_ordres_essai = -1
-	_ordres_essai = {}
 	var scenario := bienvenue.scenario_titre
 	if bienvenue.scenario_titre != bienvenue.scenario_nom:
 		scenario += "  (%s)" % bienvenue.scenario_nom
@@ -1052,6 +1034,7 @@ func _sur_etat(etat: Protocole.Etat) -> void:
 	var pour_vue := etat.flux != Protocole.INSTRUMENTS_FLUX
 	var pour_cabine := etat.flux != Protocole.MONDE or role == Protocole.FENETRE_VUE3D
 	var pour_pose := pour_vue if role_avec_3d(role) else etat.flux != Protocole.MONDE
+	_badge_verite.visible = etat.flux == Protocole.ETAT and role != Protocole.FENETRE_TOUT_EN_UN
 	if pour_pose:
 		_recevoir_pose(etat, navire)
 	if pour_vue and _passerelle != null:
@@ -1107,7 +1090,7 @@ func _recevoir_pose(etat: Protocole.Etat, navire: Protocole.EtatNavire) -> void:
 
 
 ## 0.16.0 : partie « cabine » d'un état (vérité, ou flux instruments) : conning, onglets, pupitre, commandes, panneau
-## de manœuvre, alertes, répétiteur d'anémomètre, essais automatiques.
+## de manœuvre, alertes, répétiteur d'anémomètre.
 func _recevoir_cabine(etat: Protocole.Etat, navire: Protocole.EtatNavire) -> void:
 	if navire != null and role == Protocole.FENETRE_TOUT_EN_UN:
 		_conning.afficher_etat(navire)          # conning en texte de la tout-en-un (vérité)
@@ -1115,69 +1098,19 @@ func _recevoir_cabine(etat: Protocole.Etat, navire: Protocole.EtatNavire) -> voi
 		_onglets.afficher_etat(etat, navire)
 	_pupitre.afficher_etat(navire)
 	_manoeuvre.afficher_etat(navire)
-	_essais_automatiques(navire)
 	_commandes.afficher_etat(etat, navire)
-	# 0.15.1 et 0.16.0 (règle 4) : indicateur du vent et du courant de l'exercice dans la tout-en-un seulement ; ECDIS
-	# provisoire : répétiteur d'anémomètre, de la mesure de l'anémomètre (flux instruments), ou calculé sur la vérité
-	# (mode labo, comme en 0.15.1).
+	# Règle 4 : indicateur du vent et du courant de l'exercice (vérité publiée) dans la tout-en-un, et à l'ECDIS
+	# provisoire d'un serveur en mode labo, qui ne reçoit que la vérité ; ECDIS provisoire d'une fenêtre d'instruments :
+	# répétiteur d'anémomètre, de la mesure publiée de l'anémomètre. Rien n'est calculé ici.
 	var gamma := navire.convergence() if navire != null and is_finite(navire.convergence()) else _gamma_connu
-	if role_avec_environnement(role):
+	if role_avec_environnement(role) or (role == Protocole.FENETRE_ECDIS and etat.flux == Protocole.ETAT):
 		_indicateur.regler(etat.environnement, gamma)
-	elif role == Protocole.FENETRE_ECDIS and etat.flux == Protocole.INSTRUMENTS_FLUX:
+	elif role == Protocole.FENETRE_ECDIS:
 		var mesure: Dictionary = navire.mesures.get(Protocole.INSTRUMENT_ANEMOMETRE, {}) if navire != null else {}
 		_indicateur.regler_mesure_anemometre(mesure, navire.cap_vrai if navire != null else NAN, gamma)
-	elif role == Protocole.FENETRE_ECDIS:
-		_indicateur.regler_anemometre(etat.environnement, navire, gamma)
 	else:
 		_indicateur.regler(null, 0.0)
 	_afficher_alertes(navire)
-
-
-## Essais automatiques (options --feux-essai, --vue-essai, --marques-essai, --pilote-essai, --reglages-essai,
-## --commande-essai).
-func _essais_automatiques(navire: Protocole.EtatNavire) -> void:
-	if _arguments.commande_essai and not _commande_essai_demandee and navire != null and _commandes.par_groupe \
-			and _commandes.actif():
-		_commande_essai_demandee = true     # 0.16.0, essais : boutons pressés comme à la souris ; sans bouton : tout
-		if _arguments.commande_essai_boutons.is_empty():
-			_client.prendre_commande(navire.nom)
-		for bouton: String in _arguments.commande_essai_boutons:
-			_commandes.presser(bouton)
-		print("PHILEAS commande d'essai demandée (navire %s)" % navire.nom)
-	if _arguments.feux_essai and not _feux_essai_envoyes and navire != null and _description != null \
-			and _salle != null and _salle.en_cours() and not _description.feux.is_empty():
-		_feux_essai_envoyes = true          # J7, essais : feux de route
-		var route := {}
-		for nom: String in ["mat_avant", "mat_arriere", "cote_babord", "cote_tribord", "poupe"]:
-			route[nom] = 1
-		print("PHILEAS feux d'essai envoyés (id %d)" % _client.envoyer_feux(navire.nom, route))
-	if not _arguments.vue_essai.is_empty() and not _vue_essai_envoyee and navire != null and _onglets != null \
-			and _onglets.vue != null and _onglets.vue.actif:
-		_vue_essai_envoyee = true           # J7, essais : point de vue (et relèvement) envoyé par l'onglet Vue
-		var parties := _arguments.vue_essai.split(":")
-		_onglets.vue.choisir_poste(parties[0])
-		if parties.size() > 1:
-			_onglets.vue.orienter(parties[1].to_float())
-		print("PHILEAS vue d'essai envoyée : %s" % _arguments.vue_essai)
-	if not _arguments.marques_essai.is_empty() and not _marques_essai_envoyees and navire != null and _salle != null \
-			and _salle.en_cours():
-		_marques_essai_envoyees = true      # 0.15.1, essais : marques de jour
-		print("PHILEAS marques d'essai envoyées (id %d)" % _client.envoyer_marques(navire.nom,
-				"" if _arguments.marques_essai == "aucune" else _arguments.marques_essai))
-	if not _arguments.pilote_essai.is_empty() and not _pilote_essai_envoye and navire != null and _salle != null \
-			and _salle.en_cours():
-		_pilote_essai_envoye = true         # 0.15.1, essais : « cap:030 » (mode et cap à suivre) ou « manuel »
-		var morceaux := _arguments.pilote_essai.split(":")
-		var reglages := {"mode": morceaux[0]}
-		if morceaux.size() > 1:
-			reglages["cap"] = deg_to_rad(morceaux[1].to_float())
-		print("PHILEAS pilote d'essai envoyé (id %d) : %s" % [_client.envoyer_pilote(navire.nom, reglages),
-				_arguments.pilote_essai])
-	if not _arguments.reglages_essai_niveau.is_empty() and not _reglages_essai_choisi and navire != null \
-			and _bouton_reglages.visible:
-		_reglages_essai_choisi = true       # 0.15.1, essais : niveau de rendu choisi comme par le menu « Réglages »
-		print("PHILEAS réglages d'essai : rendu %s choisi (%s)" % [_arguments.reglages_essai_niveau,
-				choisir_rendu(_arguments.reglages_essai_niveau)])
 
 
 ## 0.16.0 : convergence des méridiens γ (rad) du navire propre d'une fenêtre d'instruments : celle du client (cap
@@ -1250,12 +1183,6 @@ func _sur_accuse(accuse: Protocole.Accuse) -> void:
 	if not accuse.navire.is_empty():
 		_choix_envoye = ""
 		_lier_navire()
-	if accuse.id == _id_ordres_essai:
-		if _ordres_essai.has("regime"):
-			print("PHILEAS ordres d'essai accusés (id %d) : barre=%.6f regime=%.6f" % [
-				accuse.id, float(accuse.ordres.get("barre", NAN)), float(accuse.ordres.get("regime", NAN))])
-		else:
-			print("PHILEAS ordres d'essai accusés (id %d) : %s" % [accuse.id, _texte_ordres(accuse.ordres)])
 
 
 func _sur_erreur(erreur: Protocole.ErreurServeur) -> void:
@@ -1618,49 +1545,7 @@ func _appliquer_touches() -> void:
 		_fenetre_touches.rafraichir()
 
 
-# --- Essais et fin -----------------------------------------------------------------------------------
-
-## --ordres-essai : une barre et un régime fixes, envoyés à l'ouverture de la session ; pour un navire à plusieurs
-## lignes d'arbres, la position médiane à la première ligne, la position au-dessous aux autres (leur pas pour un
-## navire à pas variable), et les propulseurs commandés à PROPULSEUR_ESSAI vers tribord.
-func _envoyer_ordres_essai() -> void:
-	if not _arguments.ordres_essai or _description == null or _id_ordres_essai >= 0:
-		return
-	var regime := 0.5 * _description.regime_max
-	var milieu := floori(_description.transmetteur.size() / 2.0)
-	if not _description.transmetteur.is_empty():
-		regime = _description.transmetteur[milieu].regime
-	var barre := deg_to_rad(minf(BARRE_ESSAI, rad_to_deg(_description.barre_max)))
-	if _commandes.nombre_lignes() < 2 and _commandes.propulseurs_commandes().is_empty() \
-			and not _commandes.pas_variable():
-		_ordres_essai = {"barre": barre, "regime": regime}
-		_id_ordres_essai = _client.envoyer_ordres(_description.nom, _ordres_essai)
-		print("PHILEAS ordres d'essai envoyés (id %d) : barre=%.6f regime=%.6f" % [_id_ordres_essai, barre, regime])
-		return
-	_ordres_essai = {"barre": barre}
-	for ligne in _commandes.nombre_lignes():
-		var position := maxi(milieu - (0 if ligne == 0 else 1), 0)
-		var levier := regime if _description.transmetteur.is_empty() \
-				else _commandes.valeur_position(_description.transmetteur[position])
-		_ordres_essai[_commandes.commande_ligne(ligne)] = levier
-	var propulseurs := _commandes.propulseurs_commandes()
-	if propulseurs.size() == 1:
-		_ordres_essai[Protocole.PREFIXE_PROPULSEUR + propulseurs[0].nom] = PROPULSEUR_ESSAI
-	elif propulseurs.size() > 1:
-		_ordres_essai[Protocole.COMMANDE_PROPULSEUR] = PROPULSEUR_ESSAI      # J6a : ordre commun
-	_id_ordres_essai = _client.envoyer_ordres(_description.nom, _ordres_essai)
-	print("PHILEAS ordres d'essai envoyés (id %d) : %s" % [_id_ordres_essai, _texte_ordres(_ordres_essai)])
-
-
-## Ordres en SI pour le journal, clés triées : « barre=0.174533 propulseur_etrave=0.300000 regime_babord=… ».
-static func _texte_ordres(ordres: Dictionary) -> String:
-	var cles := ordres.keys()
-	cles.sort()
-	var parties := PackedStringArray()
-	for cle: Variant in cles:
-		parties.append("%s=%.6f" % [cle, float(ordres[cle])])
-	return " ".join(parties)
-
+# --- Fin ---------------------------------------------------------------------------------------------
 
 func _quitter(avec_bilan: bool) -> void:
 	if _quitte:
@@ -2287,12 +2172,6 @@ func ouvrir_a_propos() -> void:
 	dialogue.canceled.connect(dialogue.queue_free)
 	add_child(dialogue)
 	dialogue.popup_centered()
-
-
-## Ouvre le menu « Réglages » (--reglages-essai).
-func ouvrir_reglages() -> void:
-	if _bouton_reglages.visible:
-		_bouton_reglages.show_popup()
 
 
 ## Niveau de rendu choisi dans « Réglages » : gardé (sauf --sans-reglages) ; même moteur : appliqué à la vue 3D tout de

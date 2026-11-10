@@ -197,7 +197,7 @@ func texte_vitesse_vent(vitesse: float) -> String:
 
 
 func _ecran_cadran(zone: Rect2) -> void:
-	var vent := vent_affiche(-1.0, "theorique" if vent_vrai_choisi() else "relatif")
+	var vent := vent_affiche("theorique" if vent_vrai_choisi() else "relatif")
 	var angle: float = vent[0]
 	var cote := zone.size.y
 	var centre := Vector2(zone.position.x + cote * 0.5 + 2.0, zone.position.y + cote * 0.5)
@@ -230,7 +230,7 @@ func _ecran_cadran(zone: Rect2) -> void:
 				true)
 		draw_circle(centre, rayon * 0.06, couleur("accent"))
 	# Direction du vent vrai sous le cadran.
-	var vrai := vent_affiche(-1.0, "vrai")
+	var vrai := vent_affiche("vrai")
 	var boite := Rect2(centre.x - rayon * 0.42, centre.y + rayon * 0.6, rayon * 0.84, rayon * 0.36)
 	draw_rect(boite, couleur("fond"))
 	draw_rect(boite, couleur("grille"), false, 1.0)
@@ -250,8 +250,8 @@ func _ecran_cadran(zone: Rect2) -> void:
 func _ecran_chiffres(zone: Rect2) -> void:
 	var p := zone.grow(-4.0)
 	var demi := (p.size - Vector2(4.0, 4.0)) * 0.5
-	var apparent := vent_affiche(-1.0, "relatif")
-	var vrai := vent_affiche(-1.0, "theorique")
+	var apparent := vent_affiche("relatif")
+	var vrai := vent_affiche("theorique")
 	var unite := str(reglage("unite_vent"))
 	var a_app := texte_angle(apparent[0])
 	var a_vrai := texte_angle(vrai[0])
@@ -280,15 +280,3 @@ func _fenetre_luminosite(zone: Rect2) -> void:
 	for i in NIVEAUX_LUMINOSITE:
 		var b := Rect2(r.position.x + 10.0 + i * 20.5, r.position.y + 24.0, 16.0, 16.0)
 		draw_rect(b, couleur("fort") if i < luminosite else Color(couleur("fort"), 0.2))
-
-
-# --- Essais --------------------------------------------------------------------------------------------------------
-
-func preparer_essai() -> void:
-	for i in 5:
-		ajouter_vent(maintenant() - 4.0 + i)
-
-
-func ouvrir_menu_essai() -> void:
-	_menu = LIGNES_VENT[0]
-	queue_redraw()

@@ -59,6 +59,7 @@ extends Node
 const Protocole := preload("res://reseau/protocole.gd")
 const Nmea := preload("res://reseau/nmea.gd")
 const Geo := preload("res://socle/geo.gd")
+const Horloge := preload("res://socle/horloge.gd")
 const PaquetZone := preload("res://reseau/paquet_zone.gd")
 
 ## Changement d'état de la connexion (HORS_LIGNE, CONNEXION, PRESENTATION, ETABLIE) et son motif.
@@ -117,8 +118,9 @@ const LECTURE_MAX_TCP := 1048576       # octets lus au plus par image
 const DATAGRAMMES_MAX := 256           # datagrammes lus au plus par image
 const ENVOI_MAX_EN_ATTENTE := 1048576  # octets : au-delà, le serveur ne lit plus, la session est perdue
 const PERIODE_JOURNAL_DEFAUTS := 10.0  # s : un même message écarté n'est journalisé qu'une fois par période
-## 0.16.0 : s ; une mesure NMEA plus vieille est oubliée (instrument devenu muet : hors service, panne) : ESTIME, trois
-## périodes des phrases les plus lentes (GGA, RMC, ZDA, DPT, DBT, MWD à 1 Hz, pytheas/commun/nmea.py PERIODES).
+## 0.16.0 : s de simulation ; une mesure NMEA plus vieille est oubliée (instrument devenu muet : hors service, panne) :
+## ESTIME, trois périodes des phrases les plus lentes (GGA, RMC, ZDA, DPT, DBT, MWD à 1 Hz, pytheas/commun/nmea.py
+## PERIODES).
 const AGE_MAX_MESURE := 3.0
 ## 0.16.0 : clé des mesures de la barre (RSA, toujours émis, pas un instrument de Protocole.INSTRUMENTS).
 const MESURE_BARRE := "barre"
@@ -201,8 +203,8 @@ var parties_abandonnees := 0
 var datagrammes_nmea_lus := 0
 var datagrammes_nmea_ecartes := 0
 ## 0.16.0 : mesures reçues en NMEA dans cette session (dernières valeurs de chaque instrument, heure de réception,
-## cibles AIS : mesures_nmea.cibles_ais, navire propre : mesures_nmea.ais_propre) ; neuve à chaque session et à chaque
-## changement de navire.
+## cibles AIS : mesures_nmea.cibles_ais, navire propre : mesures_nmea.ais_propre) ; neuve à chaque session, à chaque
+## changement de navire et à chaque nouvel exercice.
 var mesures_nmea: Nmea.MesuresNmea = Nmea.MesuresNmea.new()
 
 ## Essais de connexion échoués depuis la dernière session établie, et motif du dernier échec ou de
@@ -661,17 +663,23 @@ static func _plus_ancien(exercice: int, pas: int, exercice_ref: int, pas_ref: in
 
 
 ## État d'un flux (etat, monde, instruments) lu : écarté s'il est illisible ou déréglé, sinon assemblé (instruments)
-## et émis par etat_recu.
+## et émis par etat_recu. Son heure devient l'heure de simulation du poste (socle/horloge.gd, § 4.4).
 func _recevoir_flux(etat: Protocole.Etat, lecteur: Protocole.Lecteur, nature: String) -> void:
 	if not lecteur.valide():
 		_illisible("%s mal formé : %s" % [nature, lecteur.erreur])
 		return
 	if etat_connexion != ETABLIE:
 		return   # état arrivé avant la fin de la présentation : le suivant suffira
+	var exercice_precedent := dernier_exercice
 	if not accepter_etat(etat.exercice, etat.pas, etat.flux):
 		etats_ecartes += 1
 		etats_ecartes_par_flux[etat.flux] = int(etats_ecartes_par_flux.get(etat.flux, 0)) + 1
 		return
+	if exercice_precedent >= 0 and etat.exercice != exercice_precedent:
+		# Nouvel exercice sur la même session : l'heure repart de 0, mesures et cibles AIS de l'ancien sont oubliées.
+		mesures_nmea = Nmea.MesuresNmea.new()
+		_regler_cotes_safrans()
+	Horloge.heure = etat.heure
 	if etat.flux == Protocole.INSTRUMENTS_FLUX:
 		for etat_navire in etat.navires:
 			assembler_mesures(etat_navire)
@@ -704,7 +712,7 @@ func accepter_etat(exercice: int, pas: int, flux := Protocole.ETAT) -> bool:
 
 
 ## 0.16.0 : EtatNavire du flux instruments complété par les mesures NMEA reçues (dernières valeurs des instruments en
-## service, de moins de AGE_MAX_MESURE s ; `maintenant_ms` : horloge Time.get_ticks_msec, −1 : maintenant) :
+## service, de moins de AGE_MAX_MESURE s de simulation) :
 ##   mesures : instrument → dictionnaire du contrat des mesures (copie ; « barre » : RSA, toujours émis) ;
 ##   lat, lon (GPS) et n, e (projetés dans le plan de calcul de la zone, centre de `zone`) ; vitesse_fond (SOG),
 ##   route_fond (COG) ; cap_vrai, r (gyrocompas) ; cap_grille = cap_vrai − γ (convergence au point GPS, au centre de
@@ -712,8 +720,8 @@ func accepter_etat(exercice: int, pas: int, flux := Protocole.ETAT) -> bool:
 ##   v = leur moyenne (milieu du navire : transducteurs à ±Lpp/2 dans la bibliothèque), vitesse_surface = norme de la
 ##   vitesse surface au milieu (loch) ; gite (clinomètre) ; sondes = [avant, arriere] (sondeur, [] sans lui) ;
 ##   NAN pour toute grandeur sans mesure ; aux_commandes = la fenêtre tient tous les safrans (tient_safrans).
-func assembler_mesures(en: Protocole.EtatNavire, maintenant_ms := -1) -> void:
-	var maintenant := Time.get_ticks_msec() if maintenant_ms < 0 else maintenant_ms
+func assembler_mesures(en: Protocole.EtatNavire) -> void:
+	var maintenant := Horloge.ms()
 	en.aux_commandes = tient_safrans()
 	var mesures := {}
 	for instrument: String in mesures_nmea.mesures:
@@ -1344,8 +1352,9 @@ func _reinitialiser_session() -> void:
 	_parties_en_cours.clear()
 	_dernier_etat_ms = -1
 	_dernier_illisible_ms = -1
-	# 0.16.0 : mesures NMEA neuves à chaque session.
+	# 0.16.0 : mesures NMEA neuves à chaque session ; hors session, pas d'heure de simulation.
 	mesures_nmea = Nmea.MesuresNmea.new()
+	Horloge.heure = 0.0
 	# 0.22.0 : champs et marées de la session précédente oubliés.
 	derniers_champs = {}
 	dernieres_marees = {}

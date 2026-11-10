@@ -78,9 +78,9 @@ const ROLES_COCHES: Array[Array] = [[Protocole.FENETRE_CONDUITE, "Conduite"], [P
 		[Protocole.FENETRE_AMARRAGE, "Amarrage"], [Protocole.FENETRE_CONNING, "Conning complet"],
 		# 0.20.0 (J11b) : appareils à l'image des appareils réels ; côte à côte (pupitre).
 		[Protocole.APPAREIL_NAVIPILOT, "NAVIPILOT 4000"], [Protocole.APPAREIL_RD50, "RD-50"],
-		[Protocole.APPAREIL_FE700, "FE-700"], [Protocole.APPAREIL_DS80, "DS-80"], [Protocole.APPAREIL_GP170, "GP-170"],
-		[Protocole.APPAREIL_FA170, "FA-170"], [Protocole.APPAREIL_ZOELLNER, "Signaux auto"],
-		[Protocole.APPAREIL_NL95, "Tableau feux"], [Protocole.FENETRE_MOSAIQUE, "Côte à côte"]]
+		[Protocole.APPAREIL_RD33, "RD-33"], [Protocole.APPAREIL_FE700, "FE-700"], [Protocole.APPAREIL_DS80, "DS-80"],
+		[Protocole.APPAREIL_GP170, "GP-170"], [Protocole.APPAREIL_FA170, "FA-170"],
+		[Protocole.APPAREIL_ZOELLNER, "Signaux auto"], [Protocole.FENETRE_MOSAIQUE, "Côte à côte"]]
 
 static var fichier_reglages := "user://accueil.cfg"
 

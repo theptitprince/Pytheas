@@ -47,8 +47,6 @@ var _voix: Array[Dictionary] = []      # {navire, frequence, gain, plages: [[deb
 var _phase_bip := 0.0
 var _debut_bip := -1.0
 var _silence := 0.0
-## Dernier son entendu : [navire, distance (m), heure d'horloge en ms].
-var dernier := []
 
 
 func _ready() -> void:
@@ -99,7 +97,6 @@ func jouer(son: Protocole.Son) -> void:
 	if not is_nan(position_propre.x):
 		distance = position_propre.distance_to(Vector2(son.n, son.e))
 	var g := gain(distance, son.portee)
-	dernier = [son.navire, distance, Time.get_ticks_msec()]
 	var retard := 0.0 if is_nan(distance) else distance / VITESSE_SON
 	var debut := _temps + TAMPON + retard
 	match son.action:

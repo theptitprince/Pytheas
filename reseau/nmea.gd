@@ -2,8 +2,7 @@
 #
 # Pendant GDScript de la lecture de pytheas/commun/nmea.py (J9a) : mêmes phrases, mêmes règles, même dictionnaire
 # des mesures (unités SI, angles en rad dans [0, 2π[ sauf déviation, déclinaison, gîte, assiette et barres, signés ;
-# NAN : sans objet ou pas encore reçu). Essai commun : phileas/tests/test_nmea.gd relit les trames de
-# pytheas/commun/exemples_nmea/.
+# NAN : sans objet ou pas encore reçu). Trames d'exemple communes : pytheas/commun/exemples_nmea/.
 #
 # Datagramme : forme IEC 61162-450 (en-tête « UdPbC » + octet nul, chaque phrase précédée d'un bloc d'étiquette
 # \s:<source>,n:<ligne>*hh\) ou forme 0183 brute (phrases seules). Fins de ligne CR LF ou LF seul. Une ligne dont le
@@ -12,7 +11,7 @@
 # d'étiquette) = avant.
 #
 # Usage : const Nmea := preload("res://reseau/nmea.gd") ; var lecteur := Nmea.MesuresNmea.new() ;
-# lecteur.recevoir(octets) ; lecteur.dictionnaire() ; lecteur.heures["gps"] (Time.get_ticks_msec à la réception) ;
+# lecteur.recevoir(octets) ; lecteur.dictionnaire() ; lecteur.heures["gps"] (heure de simulation à la réception, ms) ;
 # lecteur.cibles_ais[mmsi] (messages 1, 2, 3 et 5 des autres navires, VDM) ; lecteur.ais_propre (VDO).
 extends RefCounted
 
@@ -254,10 +253,11 @@ class MesuresNmea:
 	extends RefCounted
 
 	const Nmea := preload("res://reseau/nmea.gd")
+	const Horloge := preload("res://socle/horloge.gd")
 
 	## instrument → Dictionary (clés de Nmea.CLES ; « barre » : {"barres": Array de float}).
 	var mesures := {}
-	## instrument → Time.get_ticks_msec() de la dernière phrase lue de cet instrument.
+	## instrument → heure de simulation (ms, socle/horloge.gd) de la dernière phrase lue de cet instrument.
 	var heures := {}
 	## MMSI → Dictionary (messages 1, 2, 3, 5 des autres navires, !AIVDM).
 	var cibles_ais := {}
@@ -268,8 +268,6 @@ class MesuresNmea:
 	var cotes_safrans := PackedStringArray()
 	var phrases_lues := 0
 	var phrases_ecartees := 0
-	## 0.20.0 : horloge des essais (ms) ; −1 : Time.get_ticks_msec.
-	var horloge_ms := -1
 	var _date: Array = []
 	var _fragments := {}
 
@@ -288,10 +286,6 @@ class MesuresNmea:
 	func dictionnaire() -> Dictionary:
 		return mesures.duplicate(true)
 
-	## Millisecondes depuis la dernière phrase de l'instrument (-1 : jamais reçu).
-	func age_ms(instrument: String) -> int:
-		return Time.get_ticks_msec() - int(heures[instrument]) if heures.has(instrument) else -1
-
 	func _instrument(nom: String) -> Dictionary:
 		if not mesures.has(nom):
 			var valeurs := {}
@@ -300,7 +294,7 @@ class MesuresNmea:
 			if nom == "barre":
 				valeurs["barres"] = []
 			mesures[nom] = valeurs
-		heures[nom] = Time.get_ticks_msec()
+		heures[nom] = Horloge.ms()
 		return mesures[nom]
 
 	## Lit une phrase (somme vérifiée) ; faux si elle est écartée ou d'un type inconnu.
@@ -458,11 +452,9 @@ class MesuresNmea:
 		if message.is_empty():
 			return false
 		message.erase("type")
-		# 0.20.0 (J11b) : heure de réception (Time.get_ticks_msec ; `horloge_ms` ≥ 0 : horloge des essais) du dernier
-		# message de position (« recu_ms ») et du dernier message statique (« recu_statique_ms ») : âge et perte des
-		# cibles au moniteur AIS.
-		var maintenant := Time.get_ticks_msec() if horloge_ms < 0 else horloge_ms
-		message["recu_statique_ms" if message.has("nom") else "recu_ms"] = maintenant
+		# Heure de simulation à la réception du dernier message de position (« recu_ms ») et du dernier message
+		# statique (« recu_statique_ms ») : âge et perte des cibles au moniteur AIS.
+		message["recu_statique_ms" if message.has("nom") else "recu_ms"] = Horloge.ms()
 		if type_phrase == "VDO":
 			ais_propre.merge(message, true)
 		else:

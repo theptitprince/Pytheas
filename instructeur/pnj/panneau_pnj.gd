@@ -23,7 +23,7 @@ const TraceRoutes := preload("res://instructeur/pnj/trace_routes.gd")
 signal pnj_choisi(nom: String)
 
 const NOEUD := Unites.METRES_PAR_SECONDE_PAR_NOEUD
-## Vitesse proposée pour un PNJ ajouté et pour une nouvelle route (choix d'interface, question à ETDEL).
+## Vitesse proposée pour un PNJ ajouté et pour une nouvelle route (10 nœuds proposés : § 10.2).
 const VITESSE_DEFAUT_NOEUDS := 10.0
 
 var client: Node = null               # ClientPytheas

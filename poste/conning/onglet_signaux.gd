@@ -11,16 +11,16 @@
 #   PERIODE_BRUME s par cette fenêtre (intervalle de 2 min au plus) tant que l'automatique est en service ;
 # - boutons lumineux (0.15.1, sans mot d'état) : éclairés quand la fonction est en service (AUTO, son) ;
 # - son de cette fenêtre : en service ou coupé (plusieurs fenêtres d'une cabine sur un même PC jouent chacune le son :
-#   n'en garder qu'une), gardé dans les réglages locaux ; dernier son entendu (navire, distance).
+#   n'en garder qu'une), gardé dans les réglages locaux.
 # Le feu de manœuvre (onglet Feux), couplé au sifflet, s'allume avec chaque son dans la vue 3D (J8).
 # 0.17.0 (J9b, Android ; mode tactile, panneau_dessine.gd) : place plus étroite que le dessin paysage : sifflet, puis
 # signaux sur une seule colonne à la largeur de la place (deux s'ils y tiennent) ; on glisse pour défiler.
 extends "res://poste/conning/panneau_dessine.gd"
 
 const Protocole := preload("res://reseau/protocole.gd")
-const Unites := preload("res://socle/unites.gd")
 const Sons := preload("res://poste/conning/sons.gd")
 const ReglagesLocaux := preload("res://socle/reglages_locaux.gd")
+const Horloge := preload("res://socle/horloge.gd")
 
 const BREF := 1.0                       # s, son bref (règle 32 b : environ une seconde)
 const PROLONGE := 5.0                   # s, son prolongé (règle 32 c : 4 à 6 s)
@@ -57,9 +57,9 @@ var sons: Sons = null
 ## Clé du réglage du son de cette fenêtre dans fichier_reglages (une par rôle : « actif_conning »…), posée par le poste.
 var cle_son := "actif"
 var tenu := false
-## Signal de brume automatique en service (indice dans SIGNAUX), −1 : aucun ; prochain envoi (horloge, ms).
+## Signal de brume automatique en service (indice dans SIGNAUX), −1 : aucun ; prochain envoi (s de simulation).
 var brume := -1
-var _prochaine_brume := 0
+var _prochaine_brume := 0.0
 
 
 ## 0.17.0 : dessin paysage (px de référence) : sifflet et liste des signaux ; rangés en blocs sous LARGEUR_PAYSAGE.
@@ -89,10 +89,12 @@ func calculer_reference() -> void:
 
 func _process(delta: float) -> void:
 	super._process(delta)
-	if brume >= 0 and Time.get_ticks_msec() >= _prochaine_brume:
+	# Cadence en temps simulé ; une heure qui recule (nouvel exercice) ne retarde pas le signal.
+	_prochaine_brume = minf(_prochaine_brume, Horloge.heure + PERIODE_BRUME)
+	if brume >= 0 and Horloge.heure >= _prochaine_brume:
 		if actif:
 			_envoyer_motif(SIGNAUX[brume][3] as Array)
-		_prochaine_brume = Time.get_ticks_msec() + roundi(PERIODE_BRUME * 1000.0)
+		_prochaine_brume = Horloge.heure + PERIODE_BRUME
 
 
 func appuyer_sifflet() -> void:
@@ -121,7 +123,7 @@ func basculer_brume(indice: int) -> void:
 		brume = -1
 		return
 	brume = indice
-	_prochaine_brume = 0
+	_prochaine_brume = 0.0
 
 
 func basculer_son() -> void:
@@ -143,7 +145,7 @@ func dessiner() -> void:
 	_signaux(BLOC_LISTE, 2)
 
 
-## Sifflet, sons bref et prolongé, haut-parleur, dernier son (BLOC_SIFFLET).
+## Sifflet, sons bref et prolongé, haut-parleur (BLOC_SIFFLET).
 func _sifflet() -> void:
 	groupe(BLOC_SIFFLET, "SIFFLET")
 	var etat_sifflet := "tenu" if tenu else ("" if actif else "inactif")
@@ -155,16 +157,6 @@ func _sifflet() -> void:
 	var son_actif := sons != null and sons.actif
 	bouton_lumineux(Rect2(20.0, 380.0, 290.0, 56.0), "HAUT-PARLEUR", basculer_son, son_actif, palette.accent,
 			false, 14)
-	texte(Vector2(20.0, 470.0), "DERNIER SON", 12, palette.texte_attenue)
-	if sons != null and not sons.dernier.is_empty():
-		var distance := float(sons.dernier[1])
-		var age := (Time.get_ticks_msec() - int(sons.dernier[2])) / 1000.0
-		var ou := "ici" if is_nan(distance) or distance < 100.0 else "à %s M" % Unites.nombre(
-				distance / Unites.METRES_PAR_MILLE, 2)
-		texte(Vector2(20.0, 496.0), "%s, %s" % [str(sons.dernier[0]), ou], 15, palette.texte_fort)
-		texte(Vector2(20.0, 518.0), "%d s" % roundi(age), 12, palette.texte_attenue)
-	else:
-		texte(Vector2(20.0, 496.0), "—", 15, palette.texte_attenue)
 	if not actif:
 		texte(Vector2(20.0, 620.0), "Hors exercice", 12, palette.texte_attenue)
 

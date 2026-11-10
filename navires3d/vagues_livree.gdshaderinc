@@ -4,7 +4,7 @@
 // texte, ni logo, ni copie du dessin réel) : trois groupes de trois rubans en fuseau qui montent en ondulant du début à
 // la fin de leur groupe : A et B dans les couleurs couleur_vague_1 à 3 (vagues vertes de l'arrière et de l'avant), C
 // dans les couleurs couleur_vague_c_1 à 3 (grandes formes bleues à la place et à peu près de la masse du texte réel),
-// chacun avec son épaisseur. Paramètres : [apparence] de navire.toml (phileas/navires3d/livree.gd).
+// chacun avec son épaisseur. Paramètres : [apparence] de navire.toml (navires3d/livree.gd).
 uniform float vagues = 0.0;                  // 1 : rubans peints
 uniform vec4 vagues_x = vec4(0.0);           // m (x navire) : début et fin du groupe A, puis du groupe B
 uniform vec4 vagues_z = vec4(0.0);           // m au-dessus de la flottaison : bas (au début) et haut (à la fin) de A, de B

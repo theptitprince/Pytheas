@@ -17,7 +17,7 @@
 # séparées) : une rangée par safran dans la case de la barre (jauge, ordre, réelle). J6a (demande d'ETDEL :
 # propulseurs d'étrave à commande commune) : une seule case, ordre commun et réel (celui du premier propulseur,
 # toujours en service), jauge, et dessous le nombre de propulseurs en service et la poussée réelle totale (somme des
-# poussee_max·réel·|réel| des propulseurs, la poussée suivant ordre·|ordre|), en kN, avec son bord.
+# poussées publiées par le serveur, rien n'est recalculé), en kN, avec son bord.
 # Marche arrière (J4) : régimes et pas négatifs en arrière, jauges de regime_min (ou du pas arrière maximal) à
 # regime_max (ou 100 %), côté arrière en orange. Pas variable : sous chaque ligne, régime réel et ordonné, puissance et
 # mode (manœuvre, combiné). Air de lancement (navire qui le publie) : case « AIR DE LANCEMENT » (pression en bar, jauge
@@ -84,7 +84,7 @@ var _colonne_barre: VBoxContainer
 var _safrans: Array[Dictionary] = []          # par safran nommé : {"rangee", "ordre", "reel" : Label, "jauge"}
 var _legendes_safrans: Array[Label] = []
 var _cases_propulseurs: Array[PanelContainer] = []
-var _propulseurs: Array[Dictionary] = []      # J6a : une case, {"noms", "poussees", "ordre", "reel", "detail", "jauge"}
+var _propulseurs: Array[Dictionary] = []      # J6a : une case, {"noms", "ordre", "reel", "detail", "jauge"}
 var _case_position: PanelContainer
 var _position: Label
 var _alertes: HBoxContainer
@@ -251,7 +251,7 @@ func afficher_etat(etat: Protocole.EtatNavire) -> void:
 		_ecrire(propulseur["reel"], Unites.texte_propulseur(reel) if not is_nan(reel) else "--- %")
 		(propulseur["jauge"] as Jauge).consigne = ordre * 100.0
 		(propulseur["jauge"] as Jauge).valeur = reel * 100.0
-		_ecrire(propulseur["detail"], texte_propulseurs(etat, noms, propulseur["poussees"]))
+		_ecrire(propulseur["detail"], texte_propulseurs(etat, noms))
 
 	_ecrire(_position, Unites.texte_position(etat.lat, etat.lon))
 	if _description_air != null:
@@ -452,11 +452,9 @@ func _construire_propulseurs(description: Protocole.DescriptionNavire) -> void:
 	var plusieurs := description.propulseurs.size() > 1
 	var tous_d_etrave := true
 	var noms := PackedStringArray()
-	var poussees := PackedFloat64Array()
 	for propulseur in description.propulseurs:
 		tous_d_etrave = tous_d_etrave and propulseur.x > 0.0
 		noms.append(propulseur.nom)
-		poussees.append(propulseur.poussee_max)
 	var titre := ("PROPULSEURS D'ÉTRAVE" if tous_d_etrave else "PROPULSEURS") if plusieurs \
 			else "PROPULSEUR " + Commandes.nom_propulseur(description.propulseurs[0].nom).to_upper()
 	var colonne := _case_large(titre)
@@ -470,20 +468,22 @@ func _construire_propulseurs(description: Protocole.DescriptionNavire) -> void:
 	jauge.regler(-100.0, 100.0, 10.0, 50.0)
 	var detail := _etiquette("", &"Legende")
 	colonne.add_child(detail)
-	_propulseurs.append({"noms": noms, "poussees": poussees, "ordre": ordre, "reel": reel, "jauge": jauge,
-			"detail": detail})
+	_propulseurs.append({"noms": noms, "ordre": ordre, "reel": reel, "jauge": jauge, "detail": detail})
 
 
 ## J6a : « 2 en service sur 3 — poussée 310 kN Td » ; un seul propulseur : « 1 en service — poussée … ». Poussée
-## réelle : somme des poussee_max·réel·|réel| (N), bord de l'étrave poussée.
-static func texte_propulseurs(etat: Protocole.EtatNavire, noms: PackedStringArray, poussees: PackedFloat64Array) -> String:
+## réelle : somme des poussées publiées par le serveur (N, > 0 vers tribord), jamais recalculée ici (§ 11.5) ; une
+## poussée non publiée (null : calcul impossible, serveur antérieur) : rien après le nombre en service.
+static func texte_propulseurs(etat: Protocole.EtatNavire, noms: PackedStringArray) -> String:
 	var total := 0.0
-	for i in noms.size():
-		var publie := etat.propulseur(noms[i])
+	for nom in noms:
+		var publie := etat.propulseur(nom)
 		if publie != null:
-			total += poussees[i] * publie.reel * absf(publie.reel)
+			total += publie.poussee
 	var en_service := nombre_en_service(etat, noms.size())
 	var texte := "%d en service" % en_service + (" sur %d" % noms.size() if noms.size() > 1 else "")
+	if is_nan(total):
+		return texte
 	var kilonewtons := absf(total) / 1000.0
 	var bord := "" if kilonewtons < 0.5 else (" Td" if total > 0.0 else " Bd")
 	return "%s — poussée %s kN%s" % [texte, Unites.nombre(kilonewtons, 0), bord]

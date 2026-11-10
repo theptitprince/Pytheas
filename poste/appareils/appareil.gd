@@ -34,6 +34,7 @@ const Protocole := preload("res://reseau/protocole.gd")
 const Habillage := preload("res://poste/habillage.gd")
 const AlarmesPartagees := preload("res://poste/conning/alarmes_partagees.gd")
 const Segments := preload("res://poste/appareils/segments.gd")
+const Horloge := preload("res://socle/horloge.gd")
 
 const ECHELLE_MIN := 0.15
 const ECHELLE_MAX := 6.0
@@ -84,6 +85,7 @@ var _appui: Dictionary = {}                # cible appuyée : {cible, instant, p
 var _attente_redessin := 0.0
 var _marche_demandee: Variant = null
 var _instant_marche := 0.0
+var _heure_vue := INF                      # heure de simulation au dernier état reçu (INF : aucun)
 var _reglages := {}                        # réglages propres à l'appareil (reglages_defaut)
 
 
@@ -152,6 +154,12 @@ func apres_etat() -> void:
 	pass
 
 
+## Premier état, ou heure de simulation qui recule (nouvel exercice) : l'appareil oublie ce qu'il a daté (moyennes,
+## tracés, minuteries).
+func oublier_dates() -> void:
+	pass
+
+
 ## Genres d'alarme de l'appareil (codes « genre:nom ») et alarmes présentes (vides : aucune).
 func genres_alarmes() -> Array:
 	return []
@@ -172,6 +180,9 @@ func afficher_etat(etat_navire: Protocole.EtatNavire) -> void:
 	etat = etat_navire
 	if _marche_demandee != null and en_marche() == bool(_marche_demandee):
 		_marche_demandee = null
+	if Horloge.heure < _heure_vue:
+		oublier_dates()
+	_heure_vue = Horloge.heure
 	apres_etat()
 	_relever_alarmes()
 	queue_redraw()
@@ -225,7 +236,7 @@ func _relever_alarmes() -> void:
 	if not allume():
 		alarmes.oublier_genres(genres)      # appareil éteint ou hors service : plus d'alarme
 		return
-	alarmes.relever(genres, alarmes_presentes())
+	alarmes.relever(genres, alarmes_presentes(), self)
 
 
 # --- Interrupteur et gradation ---------------------------------------------------------------------------------------
@@ -349,11 +360,20 @@ func mesure(nom: String, cle: String) -> float:
 	return NAN
 
 
+## Profondeur mesurée par le transducteur `cote` (« avant », « arriere ») du sondeur, m ; un transducteur ne mesure pas
+## de distance négative : elle se lit 0,0 (docs/20_instruments.md § 6.8) ; NAN sans mesure.
+func profondeur(cote: String) -> float:
+	var d := mesure("sondeur", cote)
+	return maxf(d, 0.0) if is_finite(d) else NAN
+
+
 ## Vrai si l'instrument `nom` est en service sur le navire (sans état : supposé en service).
 func instrument_en_service(nom: String) -> bool:
 	return etat == null or etat.instruments.has(nom)
 
 
+## Horloge du PC (s), pour l'interface seulement : clignotement, appui long, attente d'une publication. Le temps
+## simulé (durées, âges, cadences, historiques) se compte sur Horloge.heure.
 static func maintenant() -> float:
 	return Time.get_ticks_msec() / 1000.0
 
@@ -653,42 +673,3 @@ func relacher(_point: Vector2) -> void:
 		relache.call()
 	_appui = {}
 	queue_redraw()
-
-
-## Clic complet (appui et relâchement) au point `point` ; vrai si une cible l'a pris.
-func cliquer(point: Vector2) -> bool:
-	var pris := appuyer(point)
-	relacher(point)
-	return pris
-
-
-## Essais : point d'écran au centre de la `indice`-ième cible dont l'action (ou l'appui long) est la méthode `methode`
-## de cet appareil au dernier dessin ; (NAN, NAN) s'il n'y en a pas.
-func point_cible(methode: String, indice := 0) -> Vector2:
-	var trouves := 0
-	for c in _cibles:
-		for cle: String in ["action", "long", "molette"]:
-			var action: Callable = c[cle]
-			if action.is_valid() and action.get_object() == self and action.get_method() == methode:
-				if trouves == indice:
-					return _origine + (c["rect"] as Rect2).get_center() * _e
-				trouves += 1
-				break
-	return Vector2(NAN, NAN)
-
-
-## Essais : clic sur la cible de la méthode `methode` ; vrai si elle existe.
-func presser(methode: String, indice := 0) -> bool:
-	var point := point_cible(methode, indice)
-	if is_nan(point.x):
-		return false
-	return cliquer(point)
-
-
-## Essais : rectangles des cibles (px d'écran) au dernier dessin.
-func cibles_ecran() -> Array[Rect2]:
-	var rects: Array[Rect2] = []
-	for c in _cibles:
-		var r: Rect2 = c["rect"]
-		rects.append(Rect2(_origine + r.position * _e, r.size * _e))
-	return rects

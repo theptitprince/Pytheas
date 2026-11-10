@@ -297,25 +297,3 @@ func cliquer(point: Vector2) -> bool:
 			queue_redraw()
 			return true
 	return false
-
-
-## Essais : point d'écran au centre de la cible dont l'action est la méthode `methode` (liée ou non) de cet
-## instrument au dernier dessin ; (NAN, NAN) s'il n'y en a pas.
-func point_cible(methode: String, indice := 0) -> Vector2:
-	var trouves := 0
-	for c in _cibles:
-		var action: Callable = c["action"]
-		if action.get_object() == self and action.get_method() == methode:
-			if trouves == indice:
-				return (c["rect"] as Rect2).get_center() * _e
-			trouves += 1
-	return Vector2(NAN, NAN)
-
-
-## Essais : rectangles des cibles (px d'écran) au dernier dessin.
-func cibles_ecran() -> Array[Rect2]:
-	var rects: Array[Rect2] = []
-	for c in _cibles:
-		var r: Rect2 = c["rect"]
-		rects.append(Rect2(r.position * _e, r.size * _e))
-	return rects

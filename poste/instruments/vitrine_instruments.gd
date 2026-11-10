@@ -1,6 +1,6 @@
 # ETDEL © 2026 — vitrine des instruments de la cabine : démonstration avec des mesures d'exemple, et captures
 #
-# J9a (0.16.0). Affiche tous les instruments de phileas/poste/instruments/ avec des mesures d'exemple (valeurs de
+# J9a (0.16.0). Affiche tous les instruments de poste/instruments/ avec des mesures d'exemple (valeurs de
 # démonstration, sans physique : elles ne viennent pas du serveur) qui varient lentement ; l'interrupteur et l'AIS
 # répondent comme le ferait le serveur (état publié une demi-seconde après l'ordre). Captures (fenêtre ouverte, pas
 # en mode sans écran : le rendu hors écran en a besoin) :

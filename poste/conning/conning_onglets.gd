@@ -9,7 +9,7 @@
 # envoyer_signal, envoyer_voyage_ais (en plus de envoyer_afficheur, envoyer_ais et prendre_commande).
 #
 # 0.16.0 (J9a, « on joue le vrai ») : un onglet par instrument (GPS, Gyro, Compas, Loch, Anémo, Clino, AIS), qui
-# instancie phileas/poste/instruments/instrument_<nom>.gd (contrat du chantier des instruments : afficher_navire,
+# instancie poste/instruments/instrument_<nom>.gd (contrat du chantier des instruments : afficher_navire,
 # afficher_etat, Callables envoyer_afficheur et envoyer_ais, interface commune des alarmes) ; rôles de fenêtre
 # Protocole.FENETRES_INSTRUMENTS (regroupables : « gps,loch ») ; la tout-en-un (vérité, outil d'essai) n'a pas ces
 # onglets. Les Callables du poste (envoyer_afficheur, envoyer_ais, prendre_commande) sont posées ici et transmises aux
@@ -389,25 +389,6 @@ func choisir_onglet(onglet: String) -> void:
 		choisir(indice)
 
 
-## 0.15.2 (essais, --acquitter-essai) : appui sur le bouton ACQUITTER de l'onglet ouvert, par un clic à son centre comme
-## à la souris (bouton dessiné et actif) ; rend l'onglet, "" s'il n'y avait pas de bouton à presser.
-func appuyer_acquitter() -> String:
-	var onglet := onglet_choisi()
-	var panneau: Control = _panneaux.get(onglet)
-	if panneau == null or not panneau.has_method("point_cible"):
-		return ""
-	var point: Vector2 = panneau.call("point_cible", "acquitter_alarmes")
-	if is_nan(point.x):
-		return ""
-	for presse: bool in [true, false]:
-		var clic := InputEventMouseButton.new()
-		clic.button_index = MOUSE_BUTTON_LEFT
-		clic.pressed = presse
-		clic.position = point
-		panneau.call("_gui_input", clic)
-	return onglet
-
-
 func onglet_choisi() -> String:
 	return onglets[choisi] if choisi >= 0 and choisi < onglets.size() else ""
 
@@ -580,7 +561,7 @@ func afficher_etat(etat: Protocole.Etat, etat_navire: Protocole.EtatNavire) -> v
 	if conduite != null:
 		conduite.etat = etat_navire
 	if sondeur != null:
-		sondeur.afficher_etat(etat_navire, etat.heure if etat != null else 0.0)
+		sondeur.afficher_etat(etat_navire)
 	if feux != null:
 		feux.afficher_etat(etat_navire, etat.soleil_hauteur if etat != null else NAN)
 	if pilote != null:

@@ -559,26 +559,3 @@ static func _barre(angle: float) -> String:
 		return "--"
 	var d := rad_to_deg(angle)
 	return "%s %.1f°" % ["P" if d < -0.05 else ("S" if d > 0.05 else " "), absf(d)]
-
-
-# --- Essais --------------------------------------------------------------------------------------------------------
-
-func preparer_essai() -> void:
-	if etat != null:
-		etat.aux_commandes = true
-
-
-func ouvrir_menu_essai() -> void:
-	_page = PAGE_VIRAGE
-	_edition = ""
-	_preset = 92.0
-	queue_redraw()
-
-
-func alarme_essai() -> void:
-	_preset = NAN
-	_page = PAGE_PARAMETRES
-	if etat_pilote != null:
-		etat_pilote.alarme = true
-	_relever_alarmes()
-	queue_redraw()

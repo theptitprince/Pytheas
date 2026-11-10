@@ -3,14 +3,14 @@
 # Pendant GDScript de pytheas/commun/protocole.py. La spécification normative est
 # pytheas/commun/PROTOCOLE_RESEAU.md (transport, codage, déroulement, champs, unités, règles de lecture, forme
 # canonique) : ce fichier la suit à la lettre et n'y ajoute aucun message. Les constantes portent les mêmes noms et
-# valeurs (vérifié par tests/interface/test_phileas.py).
+# valeurs.
 #
 # Lecture, en deux niveaux :
 #   1. lire_message(trame) : la trame est validée selon le § 4 de la spécification (JSON strict en UTF-8, taille,
 #      type parmi ceux du protocole, champs obligatoires, types et contraintes, champs inconnus ignorés) puis rendue sous
 #      sa forme canonique (champs documentés seulement, facultatifs absents à leur défaut, nombres en flottants,
-#      zéro négatif ramené à +0.0, null conservé), la même que lire_message de Python : le jeu de trames d'exemple
-#      pytheas/commun/exemples_protocole/ le vérifie (phileas/tests/test_exemples_protocole.gd).
+#      zéro négatif ramené à +0.0, null conservé), la même que lire_message de Python (jeu de trames d'exemple :
+#      pytheas/commun/exemples_protocole/).
 #   2. lire_bienvenue, lire_zone… : le même contrôle (forme canonique), puis un objet typé (Bienvenue, Zone,
 #      Etat…) pour le poste. Un message non conforme est écarté en entier avec son motif, jamais appliqué à moitié.
 #      Règle propre au poste, que la spécification permet : un état dont un nombre est null (calcul divergent) est
@@ -264,8 +264,8 @@ const POSES_ECRAN: Array[String] = [POSE_DEBOUT, POSE_PLAT]
 const PNJ := "pnj"
 const ROUTE := "route"
 const ROUTE_POINTS_MAX := 50
-const FINS_ROUTE: Array[String] = ["stopper", "boucler", "disparaitre", "mouiller"]
-const FIN_ROUTE_DEFAUT := "stopper"
+const FINS_ROUTE: Array[String] = ["continuer", "stopper", "boucler", "disparaitre", "mouiller"]
+const FIN_ROUTE_DEFAUT := "continuer"
 const ROUTE_ATTENTE_MAX := 86400.0
 const PHASES_ROUTE: Array[String] = ["depart", "route", "attente", "fin"]
 const ACTION_AJOUTER := "ajouter"
@@ -743,7 +743,7 @@ class DescriptionNavire:
 	## (J7) puissance maximale d'une ligne d'arbres (kW) ; NAN : non donnée.
 	var puissance_max := NAN
 	## (J8) apparence du modèle 3D (section [apparence] de navire.toml : gabarit, livrée, nom peint…), chaînes et
-	## nombres ; {} : livrée neutre du gabarit (phileas/navires3d/livree.gd).
+	## nombres ; {} : livrée neutre du gabarit (navires3d/livree.gd).
 	var apparence := {}
 	## (0.15.1) mode de la machine (MODES_PAS_VARIABLE) sans lequel les propulseurs n'ont pas de puissance ; "" :
 	## alimentés en tout mode.
@@ -917,7 +917,7 @@ class EtatNavire:
 	var ais_statut := 0
 	## 0.20.0 (J11b) : données de voyage du transpondeur publiées (destination, tirant d'eau en m, heure d'arrivée
 	## « MMJJhhmm » en UTC, personnes à bord ; "" et 0 : non disponibles) ; cibles AIS reçues par la fenêtre (MMSI →
-	## messages 1, 2, 3 et 5 décodés, « recu_ms » : Time.get_ticks_msec de la dernière réception), navire propre (VDO) :
+	## messages 1, 2, 3 et 5 décodés, « recu_ms » : heure de simulation de la dernière réception), navire propre (VDO) :
 	## rien que ce qu'un moniteur AIS reçoit (règle 4), remplis par client_pytheas.assembler_mesures.
 	var ais_destination := ""
 	var ais_tirant := 0.0
@@ -947,11 +947,13 @@ class EtatNavire:
 		return null
 
 
-## État publié d'un propulseur latéral : fractions du régime maximal, de −1 à +1 (> 0 : l'étrave vers tribord).
+## État publié d'un propulseur latéral : fractions du régime maximal, de −1 à +1 (> 0 : l'étrave vers tribord), et
+## poussée réelle calculée par le serveur.
 class EtatPropulseur:
 	var nom := ""
 	var ordre := 0.0               # ordonnée
 	var reel := 0.0                # réelle (montée du propulseur)
+	var poussee := NAN             # N, effort latéral appliqué, > 0 vers tribord ; NAN : non publiée (null)
 
 
 ## Vent ou courant uniforme, en convention marine : vitesse (m/s) et direction vraie (rad) ; le vent par la
@@ -3361,7 +3363,8 @@ static func _canonique_commandes(o: Dictionary, chemin: String, nv: Dictionary, 
 	nv["propulseurs"] = _objets_facultatifs(o, "propulseurs", chemin, l,
 			func(p: Dictionary, ch: String) -> Dictionary:
 				return {"nom": l.texte(p, "nom", ch), "ordre": l.nombre_ou_null(p, "ordre", ch),
-						"reel": l.nombre_ou_null(p, "reel", ch)})
+						"reel": l.nombre_ou_null(p, "reel", ch),
+						"poussee": l.nombre_ou_null_facultatif(p, "poussee", ch)})
 	# Pas variable (0.6.0) : pas ordonnés et réels, puissances (défaut : [], navire à pas fixe ou serveur
 	# antérieur), drapeaux (défaut : []) ; barres ordonnées par safran (défaut : barre_ordonnee répétée autant de
 	# fois que barres).
@@ -3996,6 +3999,7 @@ static func _lire_commandes(o: Dictionary, chemin: String, en: EtatNavire, l: Le
 		ep.nom = p["nom"]
 		ep.ordre = _fini(p, "ordre", chemin_propulseur, l)
 		ep.reel = _fini(p, "reel", chemin_propulseur, l)
+		ep.poussee = NAN if p["poussee"] == null else float(p["poussee"])
 		en.propulseurs.append(ep)
 	en.pas_ordonnes = _finis(o, "pas_ordonnes", chemin, l)
 	en.pas = _finis(o, "pas", chemin, l)

@@ -55,13 +55,11 @@ const MOTIF_SOS: Array[float] = [1.0, 1.0, 1.0, 1.0, 1.0, 3.0, 3.0, 1.0, 3.0, 1.
 const MOTIF_ALARME_GENERALE: Array[float] = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0,
 		5.0]
 
-## Horloge (s) ; les essais en posent une autre (Callable() -> float) ; invalide : maintenant().
-var horloge := Callable()
 var _pre34 := "tribord"
 var _pre35 := "erre"
 var _auto35 := false
-var _prochain_35 := INF                    # s, prochain signal automatique
-var _fin_son := -INF                       # s, fin estimée du dernier signal envoyé (voyant du sifflet)
+var _prochain_35 := INF                    # s de simulation, prochain signal automatique
+var _fin_son := -INF                       # s d'horloge, fin du dernier signal envoyé, joué en temps réel (voyant)
 var _sifflet_tenu := false
 
 
@@ -92,10 +90,6 @@ func palette() -> Dictionary:
 			"accent": Color("ff4a2a"), "alarme": Color("ff4a2a"), "grille": Color("2a0806")}
 
 
-func _t() -> float:
-	return float(horloge.call()) if horloge.is_valid() else maintenant()
-
-
 # --- Fonctions de l'automate ---------------------------------------------------------------------------------------
 
 func presel_34() -> String:
@@ -116,7 +110,7 @@ func intervalle() -> int:
 
 ## Vrai pendant la durée estimée du dernier signal envoyé, ou sifflet tenu (voyant du sifflet).
 func sonne() -> bool:
-	return _sifflet_tenu or _t() < _fin_son
+	return _sifflet_tenu or maintenant() < _fin_son
 
 
 func choisir_34(code: String) -> void:
@@ -144,12 +138,12 @@ func basculer_automatique() -> void:
 	elif actif and envoyer_signal.is_valid():
 		_auto35 = true
 		_sonner(SIGNAUX_35[_pre35][0])
-		_prochain_35 = _t() + intervalle()
+		_prochain_35 = Horloge.heure + intervalle()
 	queue_redraw()
 
 
-## Minuteur de l'automatique à l'instant `t` (s) : signal dû, puis le suivant à l'intervalle réglé. Exercice arrêté :
-## l'automatique s'arrête.
+## Minuteur de l'automatique à l'heure de simulation `t` (s) : signal dû, puis le suivant à l'intervalle réglé.
+## Exercice arrêté : l'automatique s'arrête.
 func verifier_minuteur(t: float) -> void:
 	if not _auto35:
 		return
@@ -166,7 +160,7 @@ func regler_intervalle(sens: int) -> void:
 	var nouveau := clampi(intervalle() + sens * PAS_INTERVALLE, INTERVALLE_MIN, INTERVALLE_MAX)
 	poser_reglage("intervalle", nouveau)
 	if _auto35:
-		_prochain_35 = minf(_prochain_35, _t() + nouveau)
+		_prochain_35 = minf(_prochain_35, Horloge.heure + nouveau)
 
 
 func intervalle_plus() -> void:
@@ -220,13 +214,17 @@ func _sonner(motif: Array) -> bool:
 	var duree := 0.0
 	for d: float in motif:
 		duree += d
-	_fin_son = _t() + duree
+	_fin_son = maintenant() + duree
 	queue_redraw()
 	return true
 
 
+func oublier_dates() -> void:
+	_prochain_35 = minf(_prochain_35, Horloge.heure + intervalle())
+
+
 func _process(delta: float) -> void:
-	verifier_minuteur(_t())
+	verifier_minuteur(Horloge.heure)
 	super(delta)
 
 
@@ -413,21 +411,3 @@ func _cloche_alarme(centre: Vector2, r: float, c: Color) -> void:
 			centre + Vector2(r * 0.55, r * 0.25), centre + Vector2(r * 0.8, r * 0.5), centre + Vector2(-r * 0.8, r * 0.5),
 			centre + Vector2(-r * 0.55, r * 0.25)]), c)
 	draw_circle(centre + Vector2(0.0, r * 0.7), r * 0.15, c)
-
-
-# --- Essais --------------------------------------------------------------------------------------------------------
-
-## Essais et captures : règle 35 c présélectionnée, automatique en marche (voyant), sans rien envoyer.
-func preparer_essai() -> void:
-	if not envoyer_signal.is_valid():
-		envoyer_signal = func(_action: String, _motif: PackedFloat64Array) -> int: return 1
-	_pre34 = "babord"
-	_pre35 = "restreint"
-	_auto35 = true
-	_prochain_35 = _t() + intervalle()
-
-
-## L'automate n'a pas de menu à écran : la présélection et le réglage de l'intervalle en tiennent lieu.
-func ouvrir_menu_essai() -> void:
-	_pre35 = "remorque"
-	poser_reglage("intervalle", 90)

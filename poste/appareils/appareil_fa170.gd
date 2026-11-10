@@ -91,9 +91,6 @@ const ENTREES_REGLAGES: Array[String] = ["COLLISION ALERT", "CPA", "TCPA"]
 const DUREE_FENETRE_BRILL := 4.0          # s, fenêtre de luminosité (ESTIME)
 const DELAI_ATTENTE := 3.0                # s, ordre envoyé montré en attente
 
-## Horloge des essais (ms) ; −1 : Time.get_ticks_msec.
-var horloge_ms := -1
-
 var ecran := TRACEUR
 var fiche := false                        # fiche de la cible choisie ouverte
 var onglet_fiche := 0
@@ -144,10 +141,6 @@ func couleur(cle: String) -> Color:
 	if eclairage == JOUR:
 		return c.lerp(Color("c8ced3"), 0.4 * (1.0 - float(luminosite) / NIVEAUX_LUMINOSITE)) if cle == "fond" else c
 	return lum(c)
-
-
-func _maintenant_ms() -> int:
-	return Time.get_ticks_msec() if horloge_ms < 0 else horloge_ms
 
 
 # --- Calculs du moniteur -------------------------------------------------------------------------------------------
@@ -212,7 +205,7 @@ func analyser() -> Array[Dictionary]:
 		return resultat
 	var propre := position_propre()
 	var v_propre := vitesse_kn(_nombre(etat.ais_propre, "sog"), _nombre(etat.ais_propre, "cog"))
-	var maintenant_ms := _maintenant_ms()
+	var maintenant_ms := Horloge.ms()        # âge et perte des cibles en temps simulé
 	var seuil_cpa := float(reglage("cpa"))
 	var seuil_tcpa := float(int(reglage("tcpa")))
 	for mmsi: Variant in etat.cibles_ais:
@@ -1170,38 +1163,6 @@ func _saisie(ou: Vector2) -> void:
 		texte(Vector2(x, ou.y), affiche[i], 10.0, couleur("fond") if i == curseur else couleur("fort"))
 	var unite := {"eta": "  MMDDhhmm", "tirant": "  dm", "personnes": ""}.get(str(edition["champ"]), "") as String
 	texte(Vector2(ou.x + affiche.length() * l, ou.y), unite, 8.0, couleur("faible"))
-
-
-# --- Essais ----------------------------------------------------------------------------------------------------------
-
-func preparer_essai() -> void:
-	apres_etat()
-	var liste := cibles()
-	if not liste.is_empty() and choisie == 0:
-		choisie = int(liste[0]["mmsi"])
-
-
-func ouvrir_menu_essai() -> void:
-	menu = MENU_VOYAGE
-	ligne_menu = 0
-	commencer_edition("destination")
-	edition["curseur"] = 2
-	queue_redraw()
-
-
-func alarme_essai() -> void:
-	menu = MENU_FERME
-	edition = {}
-	fiche = false
-	ecran = TRACEUR
-	poser_reglage("portee", 7)               # 12 NM : la cible dangereuse au traceur
-	poser_reglage("tcpa", 20)                # TCPA de la cible d'exemple : 16 min
-	apres_etat()
-	_relever_alarmes()
-	var danger := dangereuses()
-	if not danger.is_empty():
-		choisie = int(danger[0]["mmsi"])     # fiche rapide de la cible dangereuse
-	queue_redraw()
 
 
 ## Portée du traceur (milles, point décimal comme l'appareil réel, sans zéro inutile).

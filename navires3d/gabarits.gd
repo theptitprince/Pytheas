@@ -1315,8 +1315,7 @@ static func eflexer(c: Chantier) -> void:
 	var toit := plancher + 2.8
 	# Étages (§ 3.2.1, point 3) : ponts 8 et 9 de 3,4 m (P1 : rangées de hublots à 3,1 m l'une de l'autre, ESTIME)
 	# sous le pont 10 (niveau de la timonerie) ; entre le pont garage et le pont 8, bordé plein (sur le navire réel, le
-	# pont 8 est au ras du bordé : les yeux de navire.toml, plus hauts que ceux des photographies, laissent ici 7,7 m de
-	# bordé plein ; il disparaît de lui-même si les yeux sont abaissés : docs/questions_en_attente.md, chantier A).
+	# pont 8 est au ras du bordé : la hauteur du bordé plein suit ici celle des yeux de navire.toml).
 	var z8 := maxf(fb, plancher - 2.0 * 3.4)
 	var pas := 0.5 * (plancher - z8)
 	var z9 := z8 + pas

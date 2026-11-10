@@ -12,9 +12,9 @@
 #   déplacement de O dans le repère du navire à t = 0 :  Δx = t·(u·S − v·C)   Δy = t·(u·C + v·S)
 #   dans le plan de calcul (Repere.vecteur_plan, rotation Rz(ψ0)) ;  cap ψ(t) = ψ0 + r·t
 #
-# Contrôles (phileas/tests/test_predicteur_ecdis.gd) : r = 0 donne le vecteur droit ; demi-tour (θ = π) : Δx = 0,
+# Contrôles : r = 0 donne le vecteur droit ; demi-tour (θ = π) : Δx = 0,
 # Δy = 2u/r ; continuité en r = 0 ; dérive ; symétrie bâbord-tribord ; navire stoppé immobile.
-# Aucune singularité à basse vitesse ni à r = 0. Pas de seuil de vitesse (§ 5.5 : en option chez Furuno, non retenu).
+# Aucune singularité à basse vitesse ni à r = 0. Pas de seuil de vitesse (§ 6.4 : en option chez Furuno, non retenu).
 class_name PredicteurEcdis
 extends RefCounted
 

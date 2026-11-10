@@ -12,7 +12,6 @@
 #                          Vue) ou instruments (Phileas Instruments) ; un exécutable exporté garde la sienne (fonction
 #                          personnalisée de son préréglage d'export), que cette option ne change pas
 #   --quitter-apres S      essais automatiques : quitte après S s d'horloge, avec une ligne de bilan
-#   --ordres-essai         essais automatiques : envoie une barre et un régime fixes à l'ouverture de session
 #   --role ROLE            (J6a) rôle de la fenêtre de cabine : tout_en_un (défaut), conning, vue3d ; radar : rôle à
 #                          venir ; 0.13.2 : seuls tout_en_un et conning conduisent, vue3d affiche seulement ;
 #                          tout_en_un est seule sur son navire ; J7 : sondeur, feux, signaux, vue (onglets du conning),
@@ -27,8 +26,6 @@
 #   --accueil              (J6a) écran d'accueil même avec d'autres options (essais, captures)
 #   --sans-reglages        (J6a) aucun réglage de l'utilisateur écrit dans user:// (impliqué par --capture)
 #   --cle-fichier FICHIER  (J6a, poste instructeur) fichier où le serveur a écrit la clé secrète (première ligne)
-#   --environnement-essai  (poste instructeur, essais automatiques) envoie un vent et un courant fixes à l'ouverture
-#                          de la session (J6a : la cabine ne règle plus l'environnement)
 #   --meteo-essai[=N,P]    (0.15.1, essais) poste instructeur : envoie nuages N et pluie P (0 à 1 ; défaut 0,875 et
 #                          0,6) à l'ouverture ; passerelle 3D de la cabine (chantier B) : remplace la météo publiée
 #   --seuil-hsq M          seuil d'alarme de la hauteur sous quille, en mètres (J5 ; défaut : 10 % du tirant d'eau,
@@ -46,31 +43,11 @@
 #                          (rythme des feux) ; remplace --capture-apres
 #   --mesure-ips           (J12a) essais : images par seconde (moyenne, minimum par seconde) dans la ligne de bilan
 #   --onglet NOM           (J7) onglet du conning au départ : conduite, sondeur, feux, signaux, vue, mouillage, amarrage
-#   --feux-essai           (J7) essais : feux de route allumés à l'ouverture de la session (message feux)
-#   --vue-essai POSTE[:DEG] (J7) essais : l'onglet Vue envoie ce point de vue (et ce relèvement relatif) au départ
-#   --marques-essai LETTRES (0.15.1) essais : marques de jour hissées à l'ouverture de la session (« aucune » : amenées)
-#   --pilote-essai MODE[:CAP] (0.15.1) essais : pilote réglé à l'ouverture (« cap:030 », « manuel »)
 #   --sans-pupitre         (J12a) essais : pupitre vu du haut masqué au départ, sans changer le réglage gardé
 #   --rendu NIVEAU         (J8) niveau de rendu de la vue 3D : compatibilite, standard, eleve (socle/rendu.gd), sans
 #                          changer le réglage gardé ; Phileas se relance avec le moteur de Godot du niveau au besoin
 #   --relance              (J8) posée par Phileas sur la ligne de commande d'une relance (pas de seconde relance)
-#   --reglages-essai[=NIVEAU] (0.15.1) essais : menu « Réglages » du bandeau ouvert au départ (fenêtres à vue 3D) ;
-#                          NIVEAU (compatibilite, standard, eleve) : choisi comme par le menu au premier état du navire
 #   --champ DEG            (J8) essais : champ de vision de la passerelle au départ (7 : jumelles)
-#   --sondeur-essai=VALEUR (0.15.1) essais : sondeur réglé au départ, sans l'enregistrer : quille, surface ou eteint
-#                          (les tirants d'eau sont mesurés par le navire, publiés par le serveur) ; forme « = »
-#                          seulement (lue aussi par poste/conning/onglet_sondeur.gd)
-#   --exercice-essai=SUITE (0.15.2) essais, poste instructeur : actions faites comme par ses boutons et sa carte, à
-#                          leur instant (s d'horloge depuis le départ), séparées par des virgules : lancer@T,
-#                          pause@T et reprendre@T (bouton Pause/Reprendre), arreter@T,
-#                          deplacer:NAVIRE:N:E:CAP[:VITESSE]@T (navire choisi, cap vrai en degrés et vitesse en nœuds
-#                          réglés au panneau de déplacement, puis clic sur la carte au point N, E du plan de calcul, m)
-#   --acquitter-essai S    (0.15.2) essais, cabine : à S s d'horloge, appui sur le bouton ACQUITTER de l'onglet ouvert
-#                          (clic à son centre, comme à la souris) ; le journal du poste dit chaque marche et arrêt du
-#                          buzzer (« PHILEAS buzzer : … »)
-#   --commande-essai[=BOUTONS]  (0.16.0) essais, fenêtre qui peut conduire : prise de commande au premier état ;
-#                          07/11/2026 : BOUTONS, séparés par des virgules (machines, safran_babord, synchro, safran_tribord,
-#                          propulseurs, barre), pressés dans cet ordre comme à la souris ; sans BOUTONS : tous les groupes
 #   --ecran N              (0.17.0, J9b) écran du PC où s'ouvre la fenêtre (0 : le premier, numérotation de Windows,
 #                          celle de DisplayServer), en plein écran sans bordure
 #   --panorama SPEC        (0.17.0) vue panoramique : écrans de vue de ce PC, « E:AZ:G:D:B:H » séparés par « ; » :
@@ -105,7 +82,6 @@ var poste := ""                        # 0.16.0 : nom du PC ("" : celui de l'ord
 var numero := 0                        # 0.16.0 : numéro de la fenêtre sur le PC (0 : défaut du client)
 var application := ""                  # 0.16.0, essais : application simulée ("" : celle de l'exécutable)
 var quitter_apres := 0.0               # s d'horloge ; 0 : jamais
-var ordres_essai := false
 var role := Protocole.FENETRE_DEFAUT    # J6a
 var role_donne := false                # 0.16.0 : vrai si --role est sur la ligne de commande (et admis)
 var navire := ""                       # J6a : "" : le premier navire attribué
@@ -113,7 +89,6 @@ var sans_reglages := false             # J6a
 var accueil := false                   # J6a
 var pupitre := false                   # J6a
 var cle_fichier := ""                  # J6a, poste instructeur
-var environnement_essai := false       # poste instructeur (essais)
 var meteo_essai := false               # 0.15.1 : essais : nuages et pluie
 var meteo_essai_valeurs := ""          # 0.15.1 : « N,P » de --meteo-essai=N,P ; "" : valeurs par défaut
 ## J6a : vrai si la ligne de commande ne porte aucun argument (écran d'accueil de Phileas).
@@ -131,20 +106,9 @@ var mesure_ips := false
 var sans_navire := false               # 0.26.0 : navire joué masqué, pour regarder le décor et le trafic sans ses montants
 var sans_pupitre := false
 var onglet := ""                       # J7 : onglet du conning au départ ("" : le dernier gardé)
-var feux_essai := false                # J7
-var vue_essai := ""                    # J7 : « plage_avant » ou « plage_avant:30 » ; "" : aucun
-var marques_essai := ""                # 0.15.1 : « BLB », « aucune » ; "" : aucune marque envoyée
-var pilote_essai := ""                 # 0.15.1 : « cap:030 » ; "" : pilote non réglé
 var rendu := ""                        # J8 : niveau de rendu demandé ("" : le réglage gardé)
 var relance := false                   # J8
-var reglages_essai := false            # 0.15.1
-var reglages_essai_niveau := ""        # 0.15.1 : niveau de --reglages-essai=NIVEAU ; "" : aucun choix
 var champ := NAN                       # J8 : degrés ; NAN : champ par défaut
-var sondeur_essai := ""                # 0.15.1 : « quille », « surface », « eteint » ; "" : aucun réglage
-var exercice_essai := ""               # 0.15.2 : suite d'actions du poste instructeur ("" : aucune)
-var acquitter_essai := NAN             # 0.15.2 : s d'horloge de l'appui sur ACQUITTER ; NAN : aucun
-var commande_essai := false            # 0.16.0 : prise de commande demandée au départ (essais, captures)
-var commande_essai_boutons := PackedStringArray()   # 07/11/2026 : boutons pressés, dans l'ordre ; vide : tous les groupes
 ## 0.17.0 (J9b) : écran du PC (−1 : celui du système) ; écrans de vue panoramique de ce PC et de toute la cabine
 ## ({ecran, azimut (rad), gauche, droite, bas, haut}) ; vue liée ; écran de cabine piloté par le serveur.
 var ecran := -1
@@ -185,19 +149,12 @@ func lire(arguments: PackedStringArray) -> void:
 				plein_ecran = true
 			"--fenetre":
 				fenetre = true
-			"--commande-essai":
-				commande_essai = true
-				commande_essai_boutons = valeur.split(",", false)
 			"--vue-liee":
 				vue_liee = true
 			"--configuration":
 				configuration = true
-			"--ordres-essai":
-				ordres_essai = true
 			"--sans-reglages":
 				sans_reglages = true
-			"--environnement-essai":
-				environnement_essai = true
 			"--meteo-essai":
 				meteo_essai = true
 				meteo_essai_valeurs = valeur
@@ -215,34 +172,11 @@ func lire(arguments: PackedStringArray) -> void:
 				sans_navire = true
 			"--sans-pupitre":
 				sans_pupitre = true
-			"--feux-essai":
-				feux_essai = true
 			"--relance":
 				relance = true
-			"--sondeur-essai":
-				if not valeur_jointe:
-					erreurs.append("--sondeur-essai : forme --sondeur-essai=quille|surface|eteint attendue")
-				elif not sondeur_essai_valide(valeur):
-					erreurs.append("--sondeur-essai : quille, surface ou eteint attendu (reçu « %s »)"
-							% valeur)
-				else:
-					sondeur_essai = valeur
-			"--exercice-essai":
-				if not valeur_jointe:
-					if i >= arguments.size() or arguments[i].begins_with("--"):
-						erreurs.append("--exercice-essai : valeur manquante")
-						continue
-					valeur = arguments[i]
-					i += 1
-				exercice_essai = valeur.strip_edges()
-			"--reglages-essai":
-				reglages_essai = true
-				if not valeur.is_empty() and valeur not in ["compatibilite", "standard", "eleve"]:
-					erreurs.append("--reglages-essai : compatibilite, standard ou eleve attendu (reçu « %s »)" % valeur)
-				else:
-					reglages_essai_niveau = valeur
 			"--serveur", "--port-tcp", "--port-udp", "--quitter-apres", "--seuil-hsq", "--vue", "--regard", "--site", \
-					"--capture", "--capture-apres", "--capture-heure", "--role", "--navire", "--cle-fichier", "--onglet", 					"--vue-essai", "--rendu", "--champ", "--marques-essai", "--pilote-essai", "--acquitter-essai", \
+					"--capture", "--capture-apres", "--capture-heure", "--role", "--navire", "--cle-fichier", "--onglet", \
+					"--rendu", "--champ", \
 					"--poste", "--numero", "--application", "--ecran", "--panorama", "--arc-panorama":
 				if not valeur_jointe:
 					if i >= arguments.size() or arguments[i].begins_with("--"):
@@ -297,11 +231,6 @@ func _appliquer(option: String, valeur: String) -> void:
 				erreurs.append("--application : vue ou instruments attendu (reçu « %s »)" % valeur)
 			else:
 				application = valeur
-		"--acquitter-essai":
-			if not valeur.is_valid_float() or valeur.to_float() < 0.0:
-				erreurs.append("--acquitter-essai : instant en secondes attendu (reçu « %s »)" % valeur)
-			else:
-				acquitter_essai = valeur.to_float()
 		"--seuil-hsq":
 			if not valeur.is_valid_float() or valeur.to_float() <= 0.0:
 				erreurs.append("--seuil-hsq : hauteur positive en mètres attendue (reçu « %s »)" % valeur)
@@ -341,20 +270,6 @@ func _appliquer(option: String, valeur: String) -> void:
 				role_donne = true
 		"--onglet":
 			onglet = valeur
-		"--vue-essai":
-			vue_essai = valeur
-		"--marques-essai":
-			if valeur != "aucune" and (valeur.is_empty() or not Protocole.marques_valides(valeur)):
-				erreurs.append("--marques-essai : lettres parmi %s (%d au plus) ou « aucune » attendues (reçu « %s »)"
-						% [Protocole.LETTRES_MARQUES, Protocole.MARQUES_MAX, valeur])
-			else:
-				marques_essai = valeur
-		"--pilote-essai":
-			if not Protocole.MODES_PILOTE.has(valeur.split(":")[0]):
-				erreurs.append("--pilote-essai : %s attendu, suivi de « :CAP » (reçu « %s »)" % [
-						", ".join(Protocole.MODES_PILOTE), valeur])
-			else:
-				pilote_essai = valeur
 		"--champ":
 			if not valeur.is_valid_float() or valeur.to_float() <= 0.0:
 				erreurs.append("--champ : angle positif en degrés attendu (reçu « %s »)" % valeur)
@@ -420,12 +335,6 @@ static func ecrire_panorama(ecrans: Array) -> String:
 		morceaux.append("%d:%.4f:%.5f:%.5f:%.5f:%.5f" % [int(e.get("ecran", 0)), rad_to_deg(float(e["azimut"])),
 				float(e["gauche"]), float(e["droite"]), float(e["bas"]), float(e["haut"])])
 	return ";".join(morceaux)
-
-
-## 0.15.1 : valeur de --sondeur-essai : « quille », « surface » ou « eteint » (plus de tirant d'eau saisi : il est
-## mesuré par le navire et publié par le serveur, navires[].tirants).
-static func sondeur_essai_valide(valeur: String) -> bool:
-	return valeur in ["quille", "eteint", "surface"]
 
 
 ## J6a : clé secrète de l'instructeur, première ligne du fichier --cle-fichier (espaces retirés) ; "" si elle n'a pas

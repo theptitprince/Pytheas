@@ -27,7 +27,6 @@
 # Réglages (marche, référence, seuil, alarme) gardés par navire de la bibliothèque dans les réglages locaux de Phileas
 # (fichier_reglages, jamais écrit avec --sans-reglages ou --capture). Défauts : en marche, sous la quille, seuil de
 # 10 % du tirant d'eau, au moins 1 m (ESTIME, conning.gd, comme en J5 ; ou --seuil-hsq), alarme en service.
-# Essais (captures) : --sondeur-essai=quille|surface|eteint règle l'appareil au départ, sans l'enregistrer.
 # 0.17.0 (J9b, Android ; mode tactile, panneau_dessine.gd) : place plus étroite que LARGEUR_BASCULE (téléphone en
 # portrait) : l'écran des profondeurs, réduit à la largeur, puis les commandes de l'appareil dessous.
 extends "res://poste/conning/panneau_dessine.gd"
@@ -44,14 +43,12 @@ const QUILLE := "quille"
 const SURFACE := "surface"
 const PAS_SEUIL := 0.5                # m, réglage du seuil
 const SEUIL_MAX := 100.0              # m
-const OPTION_ESSAI := "--sondeur-essai="
 
 ## Fichier des réglages (les essais en prennent un autre).
 static var fichier_reglages := "user://sondeur.cfg"
 
 var description: Protocole.DescriptionNavire = null
 var etat: Protocole.EtatNavire = null
-var heure := 0.0
 ## Défaut du seuil donné par --seuil-hsq (NAN : défaut du tirant d'eau).
 var seuil_option := NAN
 ## Afficheur allumé (en_marche) ; l'affecter règle l'interrupteur local.
@@ -97,10 +94,9 @@ func afficher_navire(nouvelle: Protocole.DescriptionNavire) -> void:
 	charger_reglages()
 
 
-## État publié du navire suivi et heure de simulation.
-func afficher_etat(etat_navire: Protocole.EtatNavire, heure_simulation: float) -> void:
+## État publié du navire suivi.
+func afficher_etat(etat_navire: Protocole.EtatNavire) -> void:
 	etat = etat_navire
-	heure = heure_simulation
 	_relever_alarme()
 
 
@@ -196,7 +192,7 @@ func _relever_alarme() -> void:
 		alarmes.oublier_genres(GENRES_ALARMES)     # appareil hors tension ou hors service : plus d'alarme
 		return
 	alarmes.relever(GENRES_ALARMES, PackedStringArray([Protocole.ALARME_SONDEUR]) if alarme_active()
-			else PackedStringArray())
+			else PackedStringArray(), self)
 
 
 # --- Réglages ----------------------------------------------------------------------------------------------------
@@ -218,22 +214,7 @@ func charger_reglages() -> void:
 		reference_mesure = lue if lue in [QUILLE, SURFACE] else QUILLE
 		seuil = _nombre(fichier.get_value(_modele, "seuil", seuil), seuil)
 		alarme = _booleen(fichier.get_value(_modele, "alarme", alarme), alarme)
-	_appliquer_essai()
 	_relever_alarme()
-
-
-## --sondeur-essai=quille|surface|eteint (captures) : réglages du départ, jamais enregistrés.
-func _appliquer_essai() -> void:
-	for argument in OS.get_cmdline_user_args():
-		if not argument.begins_with(OPTION_ESSAI):
-			continue
-		var parties := argument.substr(OPTION_ESSAI.length()).split(":")
-		match parties[0]:
-			"eteint":
-				marche = false
-			QUILLE, SURFACE:
-				marche = true
-				reference_mesure = parties[0]
 
 
 func _enregistrer() -> void:

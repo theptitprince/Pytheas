@@ -49,7 +49,7 @@ var position_curseur := Vector2.ZERO                          # NM depuis le nav
 var trace: Array[Vector2] = []                                # [lat, lon] (degrés) mémorisés
 var marques: Array[Vector2] = []
 var mob := Vector2(NAN, NAN)
-var _instant_trace := -1.0e9
+var _instant_trace := -1.0e9                                  # s de simulation du dernier point de la trace
 var _perte_depuis := -1.0                                     # s : début de la perte de position (−1 : position)
 var _perte_acquittee := false
 
@@ -119,10 +119,14 @@ func distance_relevement(point: Vector2) -> Array[float]:
 
 
 func apres_etat() -> void:
-	enregistrer_position(maintenant())
+	enregistrer_position(Horloge.heure)
 
 
-## Échantillon reçu à l'instant `t` (s) : trace mémorisée à l'intervalle réglé, perte de position.
+func oublier_dates() -> void:
+	_instant_trace = -1.0e9
+
+
+## Échantillon reçu à l'instant `t` (s de simulation) : trace mémorisée à l'intervalle réglé, perte de position.
 func enregistrer_position(t: float) -> void:
 	if not allume():
 		return
@@ -571,43 +575,3 @@ func _menu(centre: Rect2) -> void:
 		texte(Vector2(r.position.x + 6.0, r.position.y + 14.0), ENTREES_MENU[i], 9.5, c)
 		texte(Vector2(r.end.x - 6.0, r.position.y + 14.0), valeurs[i], 9.5, c, 1)
 		cible(r, choisir_ligne.bind(i))
-
-
-# --- Essais ----------------------------------------------------------------------------------------------------------
-
-## Essais et captures : trace d'une demi-heure le long de la route reçue, deux marques, un point MOB, traceur.
-func preparer_essai() -> void:
-	trace.clear()
-	marques.clear()
-	if not a_une_position():
-		return
-	var cog := _route_affichage()
-	var sog := mesure(INSTRUMENT, "sog")
-	var kn := sog / NOEUD if is_finite(sog) else 10.0
-	for i in range(60, 0, -1):
-		var d := kn * i * 6.0 / 3600.0 + 0.01 * sin(i * 0.4)        # NM parcourus il y a i × 6 s
-		var lat := latitude() - d * cos(cog + 0.15 * sin(i * 0.07)) / 60.0
-		var lon := longitude() - d * sin(cog) / (60.0 * cos(deg_to_rad(latitude())))
-		trace.append(Vector2(lat, lon))
-	marques.append(trace[10])
-	marques.append(trace[40])
-	mob = trace[50]
-	_reglages["echelle"] = 4
-	page = DONNEES if eclairage == CREPUSCULE else TRACEUR       # captures : les deux pages
-
-
-func ouvrir_menu_essai() -> void:
-	menu_ouvert = true
-	ligne_menu = 4
-	queue_redraw()
-
-
-## Essais et captures : perte de la position (phrases du GPS absentes), alerte locale non acquittée.
-func alarme_essai() -> void:
-	if etat != null:
-		etat.mesures.erase(INSTRUMENT)
-	_perte_depuis = -1.0
-	enregistrer_position(maintenant())
-	page = DONNEES
-	menu_ouvert = false
-	queue_redraw()

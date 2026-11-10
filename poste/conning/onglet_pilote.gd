@@ -148,7 +148,7 @@ func afficher_pilote(nouveau: Protocole.EtatPilote) -> void:
 	if pilote.source == _source_demandee:
 		_source_demandee = ""
 	alarmes.relever(GENRES_ALARMES, PackedStringArray([Protocole.ALARME_PILOTE]) if alarme_active()
-			else PackedStringArray())
+			else PackedStringArray(), self)
 
 
 ## Mode du pilote ("manuel" tant qu'il n'est pas connu).

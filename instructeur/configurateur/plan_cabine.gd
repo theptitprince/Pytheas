@@ -48,6 +48,8 @@ const COULEUR_ARC_ABSENT := Color(0.48, 0.53, 0.59, 0.08)
 var disposition: Dictionary = {}
 var ecrans: Dictionary = {}
 var choisi := -1
+## Disposition figée (monde chargé) : un clic choisit encore un écran, rien ne se déplace ni ne s'oriente.
+var figee := false
 
 var _echelle := 200.0               # px par m
 var _centre_m := Vector2.ZERO       # point du plan au centre du contrôle
@@ -167,7 +169,7 @@ func _gui_input(event: InputEvent) -> void:
 			else:
 				_terminer()
 			accept_event()
-		elif bouton.pressed and bouton.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		elif not figee and bouton.pressed and bouton.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			var rang := place_au_point(bouton.position)
 			if rang < 0:
 				rang = _poignee_au_point(bouton.position)
@@ -209,7 +211,7 @@ func _commencer(px: Vector2) -> void:
 
 
 func _suivre(px: Vector2) -> void:
-	if not _bouge and px.distance_to(_depart_px) < SEUIL_CLIC:
+	if figee or (not _bouge and px.distance_to(_depart_px) < SEUIL_CLIC):
 		return
 	_bouge = true
 	var m := vers_m(px)

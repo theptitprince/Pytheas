@@ -17,7 +17,7 @@
 # couleur_toit, couleur_pont, couleur_cheminee, couleur_cheminee_haut, couleur_cheminee_bande (« #rrggbb »),
 # limite_coque_ar, limite_coque_av, ligne_carene, bande_epaisseur, liseret (filet au-dessus de l'antisalissure),
 # bandeau_bas, bandeau_haut (bandeau des superstructures, vitrages compris) (m), salissure (0 à 1 : salissures légères
-# des bordés et des murs ; défaut 0,5), vagues (1 : rubans ondulés sur les flancs, vagues_livree.gdshaderinc ; 0 : sans),
+# des bordés et des murs ; défaut 0, aucune), vagues (1 : rubans ondulés sur les flancs, vagues_livree.gdshaderinc ; 0 : sans),
 # vagues_a_debut, vagues_a_fin, vagues_a_bas, vagues_a_haut, et de même pour les groupes b et c (m), vagues_a_epaisseur,
 # vagues_b_epaisseur, vagues_c_epaisseur (multiplicateurs), couleur_vague_1 à 3 (groupes a et b), couleur_vague_c_1 à 3
 # (groupe c). Une clé inconnue est ignorée (les clés de la 0.15.0 — nom_peint, port_attache, compagnie,

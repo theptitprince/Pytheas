@@ -1,11 +1,11 @@
 # ETDEL © 2026 — poste instructeur (J11, 0.19.0) : carte marine S-57 dans l'esprit S-52, fond de la carte 2D
 #
-# Demande d'ETDEL du 02/11/2026 : le poste instructeur affiche les cellules S-57 de la zone (la nôtre, produite par
-# l'atelier de zones, et toute ENC ouverte posée dans le dossier de cartes), pour organiser les exercices sur la vraie
-# carte. Python calcule, Godot affiche : l'atelier lit chaque cellule et en écrit le rendu (pytheas/outils/rendu_s57.py :
-# positions dans le plan de calcul de la zone, aplats triangulés, contours, symboles et textes) ; le poste le reçoit par
-# le paquet de la zone (client_pytheas.carte_s57_recue) et le dessine ici, sous tout ce que la carte 2D dessine par
-# dessus (navires, PNJ et leurs routes, vecteurs) : couche de fond externe de Carte2D (regler_fond_externe).
+# Demande d'ETDEL du 02/11/2026 : le poste instructeur affiche les cellules S-57 de la zone, pour organiser les
+# exercices sur la vraie carte. Python calcule, Godot affiche : Python lit chaque cellule et en écrit le rendu
+# (pytheas/outils/rendu_s57.py : positions dans le plan de calcul de la zone, aplats triangulés, contours, symboles
+# et textes) ; le poste le reçoit par le paquet de la zone (client_pytheas.carte_s57_recue) et le dessine ici, sous
+# tout ce que la carte 2D dessine par dessus (navires, PNJ et leurs routes, vecteurs) : couche de fond externe de
+# Carte2D (regler_fond_externe).
 #
 # Rendu (inspiré de la Bibliothèque de présentation S-52 de l'OHI, sans la recopier) :
 #   - aplats : zones de profondeur DEPARE et chenaux dragués DRGARE en quatre teintes selon les profondeurs faible, de
@@ -181,7 +181,6 @@ var _zone: Protocole.Zone = null
 var _actives: Array[Dictionary] = []  # rendus de la zone affichée, petite échelle d'abord
 var _cellules: Array[CelluleRendu] = []   # J11c : cellules préparées de la zone affichée
 var _dessinees: Array[CelluleRendu] = []  # J11c : cellules choisies au dernier dessin
-var _mentions := PackedStringArray()
 var _aplats_a_refaire := true
 var _isobathe_securite := NAN
 var _cible: CanvasItem = self          # J11c : élément où dessinent les fonctions de dessin (fond, couche, dessus)
@@ -346,7 +345,6 @@ func _preparer() -> void:
 	_actives.clear()
 	_cellules.clear()
 	_dessinees.clear()
-	_mentions = PackedStringArray()
 	_aplats_a_refaire = true
 	_valeurs_isobathes = []
 	if _zone == null or not _rendus.has(_zone.nom):
@@ -358,9 +356,6 @@ func _preparer() -> void:
 	var valeurs_isobathes := {}
 	for chemin: String in _rendus[_zone.nom]:
 		var rendu: Dictionary = _rendus[_zone.nom][chemin]
-		for mention: Variant in rendu.get("mentions", []):
-			if not _mentions.has(str(mention)):
-				_mentions.append(str(mention))
 		# J11c : une cellule n'est préparée qu'une fois (cache par zone et fichier, refait si le rendu change).
 		var cle := _zone.nom + "|" + chemin
 		if not _preparees.has(cle):

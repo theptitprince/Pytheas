@@ -6,14 +6,15 @@
 # (secours, Navire3D.construire). La livrée nommée publiée (`description.livree`, lue par `get` : propriété ajoutée
 # au protocole en 0.18.0) est passée à Navire3D en option « livree ».
 #
-# Installation (hors dépôt) : dossier `modeles_tiers/<modele>/`, écrit par `python -m pytheas.outils.importer_modele
-# <modele>` : `modele_importe.glb` (nœuds LOD0, LOD1…, Points) et `manifeste.json` (LOD, points des feux et des
-# marques, passerelle), ou les deux dans un paquet `modele.pck` (outils/exporter_navire.gd --empaqueter), monté par
-# ProjectSettings.load_resource_pack sous res://modeles_tiers/<modele>/. Dossiers cherchés, dans l'ordre : variable
-# d'environnement PYTHEAS_MODELES_TIERS (dossiers séparés par « ; »), dossier de l'exécutable et ses deux parents
-# (Phileas exporté : dist\Phileas\…), dépôt Pytheas à côté du dépôt Phileas (projet lancé par godot --path). Chaque
-# cabine lit ses propres fichiers : sur un réseau de plusieurs PC, le dossier est à installer sur chaque PC qui affiche
-# la vue.
+# Installation (jamais versionnée) : `modele_importe.glb` (nœuds LOD0, LOD1…, Points) et `manifeste.json` (LOD, points des
+# feux et des marques, passerelle) dans le dossier du navire, `navires/<modele>/` du dépôt Pytheas, écrits par `python -m
+# pytheas.outils.importer_modele --fiches`, ou les deux dans un paquet `modele.pck` (outils/exporter_navire.gd --empaqueter),
+# monté par ProjectSettings.load_resource_pack sous res://modeles_tiers/<modele>/. Cherchés dans `navires/<modele>/`, puis
+# `modeles_tiers/<modele>/`, de chaque racine, dans l'ordre : celles de la variable d'environnement PYTHEAS_MODELES_TIERS
+# (séparées par « ; ») ; Phileas exporté : dossier de l'exécutable, son parent, `..\Pytheas`, deux niveaux au-dessus ; projet
+# lancé par godot --path : dépôt Pytheas à côté du dépôt Phileas. Les consoles de la timonerie (poste/vue3d/timonerie.gd) se
+# cherchent dans les mêmes dossiers (`modeles_tiers/passerelles/<nom>/`). Chaque cabine lit ses propres fichiers : sur un
+# réseau de plusieurs PC, ils sont à installer sur chaque PC qui affiche la vue.
 #
 # Le modèle rendu reste un ModeleNavire3D (même interface : regler_feux, animer, regler_marques, timonerie…) :
 # Navire3D.construire avec « seulement_passerelle » (seules notre timonerie et nos ailerons sont dessinés, aux cotes de
@@ -45,8 +46,6 @@ const ECART_DIMENSIONS := 0.002
 ## Marge des portées de vue des niveaux de détail (hystérésis, fraction de la distance de passage).
 const MARGE_LOD := 0.05
 
-## Essais : dossiers cherchés à la place des dossiers habituels (vide : dossiers habituels).
-static var dossiers_forces := PackedStringArray()
 ## Modèles chargés (chemin du .glb → {modele (Node3D, gabarit à dupliquer), manifeste, date}).
 static var _cache := {}
 static var _paquets := {}
@@ -74,25 +73,21 @@ static func construire_navire(description: Protocole.DescriptionNavire, niveau_r
 	return Navire3D.construire(description, niveau_rendu, apparence, opts)
 
 
-## Dossiers où chercher les modèles tiers, dans l'ordre (voir l'en-tête).
+## Dossiers où chercher les modèles reçus et les consoles, dans l'ordre : `navires` puis `modeles_tiers` de chaque racine (voir l'en-tête).
 static func dossiers() -> PackedStringArray:
-	if not dossiers_forces.is_empty():
-		return dossiers_forces
-	var liste := PackedStringArray()
-	var variable := OS.get_environment(VARIABLE)
-	for d in variable.split(";", false):
-		liste.append(d.strip_edges())
-	var exe := OS.get_executable_path().get_base_dir()
+	var racines := PackedStringArray()
+	for d in OS.get_environment(VARIABLE).split(";", false):
+		racines.append(d.strip_edges())
 	if OS.has_feature("template"):
-		for d: String in [exe, exe.path_join(".."), exe.path_join("../..")]:
-			liste.append(d.path_join(DOSSIER).simplify_path())
-		# 0.26.0 : le modèle est dans le dossier du navire.
+		var exe := OS.get_executable_path().get_base_dir()
 		for d: String in [exe, exe.path_join(".."), exe.path_join("../Pytheas"), exe.path_join("../..")]:
-			liste.append(d.path_join(DOSSIER_NAVIRES).simplify_path())
+			racines.append(d)
 	else:
-		var depot := ProjectSettings.globalize_path("res://").path_join("../Pytheas")   # _SIMU/Phileas à côté de _SIMU/Pytheas
-		liste.append(depot.path_join(DOSSIER).simplify_path())
-		liste.append(depot.path_join(DOSSIER_NAVIRES).simplify_path())
+		racines.append(ProjectSettings.globalize_path("res://").path_join("../Pytheas"))   # _SIMU/Phileas à côté de _SIMU/Pytheas
+	var liste := PackedStringArray()
+	for racine in racines:
+		liste.append(racine.path_join(DOSSIER_NAVIRES).simplify_path())
+		liste.append(racine.path_join(DOSSIER).simplify_path())
 	return liste
 
 
@@ -326,14 +321,14 @@ static func _sans_support(q: Vector3, boite: Dictionary, kL: float, kB: float) -
 
 ## Feux aux points repérés : position publiée (description) remontée de ce que la chaîne a trouvé (feu pris dans une
 ## superstructure du modèle) ; lanternes, et poteau jusqu'à la surface au-dessous pour un feu qui ne tient à rien du
-## modèle ; feux de côté du navire joué omis (vus de l'aileron, comme navire_3d.gd), et lanternes sans support.
+## modèle ni à un support ajouté par l'import ; feux de côté du navire joué omis (vus de l'aileron, comme navire_3d.gd),
+## et lanternes sans support.
 static func _poser_feux(modele: ModeleNavire3D, manifeste: Dictionary, interieur: bool, kL: float, kB: float,
 		niveau_rendu: int) -> void:
 	var points := {}
 	for f: Dictionary in manifeste.get("points", {}).get("feux", []):
 		points[str(f.get("nom", ""))] = f
 	var boite: Variant = manifeste.get("passerelle", {}).get("boite")
-	var plancher := float(boite.get("plancher", NAN)) * kL if typeof(boite) == TYPE_DICTIONARY else NAN
 	var a := Atelier.new()
 	a.finesse = [0.5, 1.0, 1.5][clampi(niveau_rendu, 0, 2)]
 	# 0.26.0 (ETDEL, 06/11/2026 : mâts de signaux démesurés) : lanternes à la taille du navire, ESTIME : pleine taille à partir de 50 m, 40 % à 20 m.
@@ -359,12 +354,12 @@ static func _poser_feux(modele: ModeleNavire3D, manifeste: Dictionary, interieur
 			continue
 		if interieur and typeof(boite) == TYPE_DICTIONARY and _sans_support(q, boite, kL, kB):
 			continue
-		if cote and not is_nan(plancher):
-			sous = plancher                         # sur le pavois de nos ailerons
-			tient = false
+		# Feu porté par le modèle ou par un support ajouté à l'import (points.supports, tous « tient ») : rien à dessiner dessous.
 		if not tient and not is_nan(sous) and q.z - sous > 0.6:
+			# Poteau à l'échelle comme les mâts ajoutés (§ 8.7, ESTIME) : côté = hauteur / 30, de 0,15 à 0,6 m.
+			var r := clampf((q.z - sous) / 30.0, 0.15, 0.6) / 2.0
 			a.regler(Gabarits.BLANC, "peinture", Atelier.DETAIL_MOYEN)
-			a.cylindre(Vector3(q.x, q.y, sous), Vector3(q.x, q.y, q.z - 0.3 * taille), 0.09 * taille, 0.07 * taille, 6)
+			a.cylindre(Vector3(q.x, q.y, sous), Vector3(q.x, q.y, q.z - 0.3 * taille), r, 0.8 * r, 6)
 		Navire3D.lanterne(a, feu, q, taille)
 	var lanternes := Node3D.new()
 	lanternes.name = "Lanternes"

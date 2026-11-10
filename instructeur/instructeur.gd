@@ -1,6 +1,6 @@
 # ETDEL © 2026 — poste instructeur de Pytheas (J6a) : préparation et suivi de l'exercice, en vérité, sans conduite
 #
-# Application à part (scène instructeur/instructeur.tscn du projet phileas, exportée en Pytheas-Instructeur.exe),
+# Application à part (scène instructeur/instructeur.tscn du projet Phileas, exportée en Pytheas-Instructeur.exe),
 # ouverte par le serveur lui-même au démarrage : il lui remet sa clé secrète par un fichier local (--cle-fichier), et
 # seul le client qui la présente obtient le rôle instructeur. Le poste instructeur paramètre et suit l'exercice ; il ne
 # conduit jamais un navire (aucune commande de barre, de machine ni de propulseur ; le serveur refuserait ses ordres).
@@ -72,10 +72,10 @@
 # ajouté en direct (absent de la préparation).
 #
 # 0.19.0 (J11, demande d'ETDEL du 02/11/2026) : carte marine S-57 en fond de la carte (instructeur/carte_marine/ :
-# cellules de la zone, la nôtre et les ENC ouvertes du dossier de cartes, converties par l'atelier de zones et reçues
-# par le paquet de la zone), sous les navires, les PNJ et leurs routes ; réglages en haut à droite de la carte : carte
-# S-57 ou carte simple, palette (jour, crépuscule, nuit) et profondeur de sécurité (m). Sans carte S-57 publiée, la
-# carte 2D d'avant. Mention « ne pas utiliser pour la navigation » et sources en bas à droite de la carte.
+# cellules de la zone, rendues par Python (pytheas/outils/rendu_s57.py) et reçues par le paquet de la zone), sous les
+# navires, les PNJ et leurs routes ; réglages en haut à droite de la carte : carte S-57 ou carte simple, palette
+# (jour, crépuscule, nuit) et profondeur de sécurité (m). Sans carte S-57 publiée, la carte 2D d'avant. Mention
+# « Ne pas utiliser pour la navigation » en bas à droite de la carte.
 # J11c (0.21.0) : grandes zones à plusieurs cellules (choix de la cellule selon l'échelle, SCAMIN, niveaux de détail :
 # carte_marine.gd) ; carte simple en tuiles (poste/carte_tuiles.gd) quand la carte S-57 n'est pas choisie.
 #
@@ -89,12 +89,7 @@
 #
 # Arguments (poste/arguments.gd) : --serveur, --port-tcp, --port-udp, --cle-fichier, --capture, --capture-apres,
 # --quitter-apres, --sans-reglages (impliqué par --capture : aucun réglage de l'utilisateur écrit dans user://),
-# --environnement-essai (essais : vent du 270° à 20 nd et courant portant au 090° à 1,5 nd, valeurs d'essai sans source,
-# envoyés à l'ouverture de la session ; accusé écrit sur la sortie standard) ; 0.15.1 : --meteo-essai (ciel à 7/8 et
-# pluie modérée) ; 0.15.2 : --exercice-essai=SUITE (lancer, pause, reprendre, arreter, deplacer, à leur instant : les
-# mêmes fonctions que les boutons et la carte ; une ligne « INSTRUCTEUR essai » par action, avec l'état affiché) ;
-# 0.16.0 : action declencher ; pause et reprendre demandent explicitement la pause ou la reprise (une reprise avant le
-# déclenchement déclenche le temps, règle du serveur).
+# --meteo-essai (ciel à 7/8 et pluie modérée).
 # Panneau d'environnement : vent, courant, visibilité et (0.15.1) météo visuelle (nuages, pluie).
 # Journal (sortie standard) : lignes préfixées par « INSTRUCTEUR ». Avec --quitter-apres S, ligne de bilan :
 #   INSTRUCTEUR bilan connecte=<true|false> etats=<n> zone=<true|false> navires=<true|false> dernier_pas=<n>
@@ -109,7 +104,6 @@ const Habillage := preload("res://poste/habillage.gd")
 const Unites := preload("res://socle/unites.gd")
 const Carte2D := preload("res://poste/carte_2d.gd")
 const Environnement := preload("res://poste/environnement.gd")
-const Manoeuvre := preload("res://poste/manoeuvre.gd")
 const ReglagesLocaux := preload("res://socle/reglages_locaux.gd")
 const EchelleTexte := preload("res://socle/echelle_texte.gd")
 const BandeauSouple := preload("res://socle/bandeau_souple.gd")
@@ -147,11 +141,6 @@ const SEPARATION_BANDEAU := 6
 const PLANCHER_CONNEXION := 160.0
 const PLANCHER_ETAT := 90.0
 const DUREE_NOTIFICATION := 6.0
-## --environnement-essai (valeurs d'essai sans source, les mêmes que Phileas jusqu'en 0.12.0).
-const VENT_ESSAI_NOEUDS := 20.0
-const VENT_ESSAI_DIRECTION := 270.0     # degrés vrais, d'où il vient
-const COURANT_ESSAI_NOEUDS := 1.5
-const COURANT_ESSAI_DIRECTION := 90.0   # degrés vrais, vers où il porte
 
 ## Faux pour les essais : aucune connexion n'est ouverte au démarrage.
 var connexion_automatique := true
@@ -224,16 +213,14 @@ var _eclairage_en_attente := false     # réglage envoyé : la saisie garde l'he
 var _eclairage_accuse := false
 var _cases_instruments := {}           # instrument → CheckBox
 var _message_refus: Label                  # 0.13.2 : refus du serveur (second poste instructeur), sur la carte
-var _id_environnement_essai := -1
 var _id_meteo_essai := -1
-# 0.15.2 : déplacement d'un navire pendant la pause.
+# Déplacement d'un navire pendant l'exercice.
 var _aide_deplacement: Label
 var _cap_deplacement: SpinBox
 var _vitesse_deplacement: SpinBox
 var _bouton_sur_place: Button
-var _pause_affichee := false
+var _deplacement_affiche := false
 var _id_deplacement := -1
-var _actions_essai: Array[Dictionary] = []     # --exercice-essai : {"instant", "action", "parametres"}, dans l'ordre
 var _maj_en_cours := false             # remplissage des contrôles depuis la salle : leurs signaux ne renvoient rien
 # 0.17.0 : onglets Exercice et Cabines, configurateur des cabines, avertissements des cabines.
 const ONGLET_EXERCICE := 0
@@ -322,9 +309,6 @@ func _ready() -> void:
 		print("INSTRUCTEUR option ignorée : " + erreur)
 	print("INSTRUCTEUR %s — serveur %s, port TCP %d" % [
 		ProjectSettings.get_setting("application/config/version", ""), arguments.serveur, arguments.port_tcp])
-	_actions_essai = lire_actions_essai(arguments.exercice_essai)
-	if _actions_essai.is_empty() and not arguments.exercice_essai.is_empty():
-		print("INSTRUCTEUR option ignorée : --exercice-essai illisible (« %s »)" % arguments.exercice_essai)
 	if connexion_automatique:
 		client.connecter(arguments.serveur, arguments.port_tcp)
 	_rafraichir()
@@ -339,8 +323,6 @@ func _process(_delta: float) -> void:
 			and maintenant - _debut_ms >= arguments.capture_apres * 1000.0:
 		_capture_faite = true
 		_capturer(arguments.capture)
-	while not _actions_essai.is_empty() and maintenant - _debut_ms >= float(_actions_essai[0]["instant"]) * 1000.0:
-		executer_action_essai(_actions_essai.pop_front())
 	if arguments.quitter_apres > 0.0 and maintenant - _debut_ms >= arguments.quitter_apres * 1000.0:
 		_quitter()
 
@@ -634,8 +616,7 @@ func _construire() -> void:
 	_bouton_retirer = _bouton("Retirer le navire", retirer_navire)
 	colonne.add_child(_bouton_retirer)
 
-	# 0.15.2 : déplacement d'un navire pendant la pause.
-	colonne.add_child(_titre("DÉPLACER UN NAVIRE (PAUSE)"))
+	colonne.add_child(_titre("DÉPLACER UN NAVIRE"))
 	_aide_deplacement = _etiquette("")
 	_aide_deplacement.name = "AideDeplacement"
 	_aide_deplacement.theme_type_variation = &"Legende"
@@ -986,12 +967,6 @@ func _spin(minimum: float, maximum: float, pas: float) -> SpinBox:
 
 func _sur_etat_connexion(etat: String, _message: String) -> void:
 	environnement.activer(etat == ClientPytheas.ETABLIE)
-	if etat == ClientPytheas.ETABLIE and arguments.environnement_essai and _id_environnement_essai < 0:
-		var noeud := Unites.METRES_PAR_SECONDE_PAR_NOEUD
-		_id_environnement_essai = client.regler_environnement(
-				Protocole.Fluide.new(VENT_ESSAI_NOEUDS * noeud, deg_to_rad(VENT_ESSAI_DIRECTION)),
-				Protocole.Fluide.new(COURANT_ESSAI_NOEUDS * noeud, deg_to_rad(COURANT_ESSAI_DIRECTION)))
-		print("INSTRUCTEUR environnement d'essai envoyé (id %d)" % _id_environnement_essai)
 	if etat == ClientPytheas.ETABLIE and arguments.meteo_essai and _id_meteo_essai < 0:
 		# 0.15.1, essais : ciel couvert à 7/8, pluie modérée (valeurs d'essai sans source).
 		var meteo := arguments.meteo_essai_valeurs.split(",")
@@ -1042,10 +1017,6 @@ func _sur_accuse(accuse: Protocole.Accuse) -> void:
 		notifier("« %s » déplacé" % navire_choisi)
 	if accuse.id == _id_arret_serveur and _id_arret_serveur >= 0:
 		arret_serveur_accepte = true
-	if accuse.id == _id_environnement_essai and accuse.environnement != null:
-		var r := accuse.environnement
-		print("INSTRUCTEUR environnement d'essai accusé (id %d) : vent=%.6f/%.6f courant=%.6f/%.6f" % [accuse.id,
-				r.vent.vitesse, r.vent.direction, r.courant.vitesse, r.courant.direction])
 
 
 func _sur_erreur(erreur: Protocole.ErreurServeur) -> void:
@@ -1174,8 +1145,8 @@ func retirer_navire() -> void:
 	_rafraichir()
 
 
-## Clic gauche sur la carte (n, e en m) : pendant la préparation, place le navire choisi à ce point ; 0.15.2 : exercice
-## en pause, l'y déplace (deplacer_navire).
+## Clic gauche sur la carte (n, e en m) : pendant la préparation, place le navire choisi à ce point ; exercice en cours,
+## en pause ou non (§ 10.2), l'y déplace (deplacer_navire).
 func placer_navire(n: float, e: float) -> void:
 	if deplacement_possible():
 		deplacer_navire(n, e)
@@ -1209,15 +1180,14 @@ func navire_publie(nom: String) -> bool:
 	return dernier_etat != null and dernier_etat.navire(nom) != null
 
 
-# --- Déplacement pendant la pause (0.15.2) ---------------------------------------------------------------------
+# --- Déplacement pendant l'exercice ---------------------------------------------------------------------
 
-## Vrai si un navire peut être déplacé : session établie, exercice en cours et en pause (dernier état publié).
+## Vrai si un navire peut être déplacé : session établie, exercice en cours, en pause ou non (§ 10.2).
 func deplacement_possible() -> bool:
-	return client != null and client.session_etablie() and salle != null and salle.en_cours() \
-			and dernier_etat != null and dernier_etat.pause
+	return client != null and client.session_etablie() and salle != null and salle.en_cours()
 
 
-## Exercice en pause : déplace le navire choisi au point (n, e) (m, plan de calcul), au cap et à la vitesse du panneau
+## Exercice en cours : déplace le navire choisi au point (n, e) (m, plan de calcul), au cap et à la vitesse du panneau
 ## « Déplacer un navire » ; rend l'id du message, ou −1.
 func deplacer_navire(n: float, e: float) -> int:
 	if not deplacement_possible() or navire_choisi.is_empty():
@@ -1246,54 +1216,6 @@ func _initialiser_deplacement() -> void:
 	if etat != null:
 		_cap_deplacement.value = fposmod(roundf(rad_to_deg(etat.cap_vrai)), 360.0)
 	_vitesse_deplacement.value = 0.0
-
-
-# --- Essais : --exercice-essai (0.15.2) -------------------------------------------------------------------------
-
-## Suite d'actions de --exercice-essai (« lancer@3,pause@12,deplacer:a:-300:8300:90:0@15,reprendre@20 ») : liste
-## triée par instant de {"instant", "action", "parametres"} ; vide si une action est illisible.
-static func lire_actions_essai(texte: String) -> Array[Dictionary]:
-	var actions: Array[Dictionary] = []
-	var vide: Array[Dictionary] = []
-	for morceau in texte.split(",", false):
-		var parties := morceau.strip_edges().split("@")
-		if parties.size() != 2 or not parties[1].is_valid_float():
-			return vide
-		var champs := parties[0].split(":")
-		var action := champs[0]
-		if not action in ["lancer", "declencher", "pause", "reprendre", "arreter", "deplacer"]:
-			return vide
-		if action == "deplacer" and not (champs.size() in [5, 6]):
-			return vide
-		if action != "deplacer" and champs.size() != 1:
-			return vide
-		actions.append({"instant": parties[1].to_float(), "action": action, "parametres": Array(champs.slice(1))})
-	actions.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["instant"]) < float(b["instant"]))
-	return actions
-
-
-## Une action de --exercice-essai, faite par les mêmes fonctions que les boutons et la carte.
-func executer_action_essai(action: Dictionary) -> void:
-	var avant := "%s ; bouton %s" % [_etat_exercice.text, texte_bouton_exercice()]
-	match str(action["action"]):
-		"lancer":
-			lancer()
-		"declencher":
-			declencher()
-		"arreter":
-			_commander(Protocole.ACTION_ARRETER)
-		"pause", "reprendre":
-			# 0.16.0 : explicites (une reprise avant le déclenchement déclenche le temps : règle du serveur).
-			client.regler_simulation(str(action["action"]) == "pause")
-		"deplacer":
-			var p: Array = action["parametres"]
-			choisir_navire(str(p[0]))
-			_cap_deplacement.value = str(p[3]).to_float()
-			_vitesse_deplacement.value = str(p[4]).to_float() if p.size() > 4 else 0.0
-			placer_navire(str(p[1]).to_float(), str(p[2]).to_float())
-	print("INSTRUCTEUR essai : %s %s à %.1f s (avant : %s ; dernier exercice %d, dernier pas %d)" % [action["action"],
-			":".join(PackedStringArray(action["parametres"])), (Time.get_ticks_msec() - _debut_ms) / 1000.0, avant,
-			client.dernier_exercice, client.dernier_pas])
 
 
 ## 0.16.0 : instruments en service du navire choisi, depuis ses cases (préparation seulement).
@@ -1421,14 +1343,6 @@ func etat_affiche() -> String:
 	if not salle.declenche:
 		return LANCE
 	return EN_PAUSE if dernier_etat != null and dernier_etat.pause else EN_COURS
-
-
-## Texte du bouton d'exercice visible (Lancer, Déclencher, Pause ou Reprendre), pour le journal des essais.
-func texte_bouton_exercice() -> String:
-	for bouton: Button in [_bouton_lancer, _bouton_declencher, _bouton_pause]:
-		if bouton.visible:
-			return bouton.text
-	return ""
 
 
 func _basculer_pause() -> void:
@@ -1738,8 +1652,12 @@ func _rafraichir_cabines() -> void:
 			pc.add_theme_color_override("font_color", Habillage.ACCENT)
 			_cabines.add_child(pc)
 			for f: Dictionary in p["fenetres"]:
-				# Repère de la fenêtre aux commandes : pastille verte à gauche, ligne en vert.
+				# Repère de la fenêtre aux commandes : pastille verte à gauche, ligne en vert, groupes d'organes tenus.
 				var commande := bool(f.get("commande", false))
+				var organes := ", ".join(PackedStringArray(f.get("groupes", []))).replace("_", " ")
+				var tenue := ""
+				if commande:
+					tenue = " — aux commandes" + ("" if organes.is_empty() else " : " + organes)
 				var ligne := HBoxContainer.new()
 				ligne.add_theme_constant_override("separation", 4)
 				var repere := _etiquette("●" if commande else "")
@@ -1747,7 +1665,7 @@ func _rafraichir_cabines() -> void:
 				repere.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 				ligne.add_child(repere)
 				var texte := _etiquette("%d · %s%s" % [int(f.get("numero", 1)), texte_roles(str(f.get("fenetre", ""))),
-						" — aux commandes" if commande else ""])
+						tenue])
 				texte.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				texte.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				texte.tooltip_text = "Fenêtre %s" % str(f.get("id", ""))
@@ -1787,11 +1705,10 @@ func _rafraichir_boutons() -> void:
 		texte += " — " + str(preparation.get("titre", ""))
 	_etat_exercice.text = texte
 	_etat_exercice.tooltip_text = texte
-	# 0.15.2 : déplacement d'un navire pendant la pause.
 	var deplacement := deplacement_possible()
-	if deplacement and not _pause_affichee:
-		_initialiser_deplacement()              # la pause commence : cap du navire choisi, vitesse 0
-	_pause_affichee = deplacement
+	if deplacement and not _deplacement_affiche:
+		_initialiser_deplacement()              # l'exercice commence : cap du navire choisi, vitesse 0
+	_deplacement_affiche = deplacement
 	for controle: Control in [_cap_deplacement, _vitesse_deplacement, _bouton_sur_place]:
 		_activer(controle, deplacement)
 	if preparation_modifiable():
@@ -1800,13 +1717,13 @@ func _rafraichir_boutons() -> void:
 		_aide_placement.text = ("Exercice lancé, temps figé : clic gauche sur la carte : déplace le navire choisi " +
 				"(ci-dessous) ; Déclencher pour faire partir le temps.")
 	elif deplacement:
-		_aide_placement.text = "Exercice en pause : clic gauche sur la carte : déplace le navire choisi (ci-dessous)."
+		_aide_placement.text = ("Exercice en cours : clic gauche sur la carte : déplace le navire choisi " +
+				"(ci-dessous) ; Arrêter pour changer la préparation.")
 	else:
-		_aide_placement.text = ("Exercice en cours : la préparation est figée (Pause pour déplacer un navire, " +
-				"Arrêter pour changer la préparation).")
+		_aide_placement.text = "La préparation n'est pas modifiable."
 	_aide_deplacement.text = ("Clic gauche sur la carte : le navire choisi y est déplacé, au cap et à la vitesse " +
 			"ci-dessous ; les ordres de sa cabine ne changent pas ; un navire figé est libéré (ordres remis à zéro)."
-			if deplacement else "Exercice en pause seulement (bouton Pause), n'importe quel navire, figé compris.")
+			if deplacement else "Exercice en cours seulement, n'importe quel navire, figé compris.")
 
 
 ## 0.16.0 : section des cabines et fenêtres juste au-dessus des navires pendant l'exercice, en dernier sinon.
@@ -1890,7 +1807,7 @@ func _alerte_bibliotheque() -> String:
 	if salle == null:
 		return ""
 	if salle.zones.is_empty() or salle.modeles.is_empty():
-		return ("Aucune zone ou aucun navire installé : poser un dossier dans « zones » ou « navires », " +
+		return ("Aucune zone ou aucun navire installé : poser un dossier dans « monde » ou « navires », " +
 				"à côté de Pytheas.exe (NOTICE_ZONES_NAVIRES.md). Il apparaîtra ici en quelques secondes.")
 	var zone := str(preparation.get("zone", ""))
 	if _zone_listee() or zone.ends_with(".toml"):
@@ -1933,6 +1850,8 @@ func _nom_de_ligne(indice: int) -> String:
 
 
 func notifier(texte: String) -> void:
+	if onglet == ONGLET_CABINES:                # la carte, qui porte la notification, est cachée sous cet onglet
+		configurateur.montrer_message(texte)
 	_texte_notification.text = "  %s  " % texte
 	_texte_notification.visible = true
 	_fin_notification_ms = Time.get_ticks_msec() + roundi(DUREE_NOTIFICATION * 1000.0)
@@ -1953,9 +1872,6 @@ func _quitter() -> void:
 	if _quitte:
 		return
 	_quitte = true
-	if not arguments.exercice_essai.is_empty():
-		print("INSTRUCTEUR état affiché : %s ; bouton %s ; dernier exercice %d, dernier pas %d" % [_etat_exercice.text,
-				texte_bouton_exercice(), client.dernier_exercice, client.dernier_pas])
 	print("INSTRUCTEUR bilan connecte=%s etats=%d zone=%s navires=%s dernier_pas=%d erreurs=%d salle=%s" % [
 			str(client.session_etablie()), client.etats_recus, str(client.zone != null), str(client.navires != null),
 			client.dernier_pas, client.erreurs, str(salle != null)])

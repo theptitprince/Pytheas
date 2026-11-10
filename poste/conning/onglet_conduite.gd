@@ -198,7 +198,7 @@ func acquitter_alarmes() -> void:
 
 
 func _relever_alarmes() -> void:
-	alarmes.relever(GENRES_ALARMES, codes_alarmes())
+	alarmes.relever(GENRES_ALARMES, codes_alarmes(), self)
 
 
 # --- Dispositions -----------------------------------------------------------------------------------------------

@@ -55,7 +55,7 @@ const MENU_UNITE := 9
 const LIGNES_MENU := 10
 
 var _menu := -1                            # ligne choisie du menu (−1 : fermé)
-var _echantillons_vent: Array = []         # [t, référentiel → Vector2 (vitesse × direction)]
+var _echantillons_vent: Array = []         # [t (s de simulation), référentiel → Vector2 (vitesse × direction)]
 
 
 func taille_facade() -> Vector2:
@@ -175,10 +175,14 @@ func vent_mesure(ref: String) -> Vector2:
 
 
 func apres_etat() -> void:
-	ajouter_vent(maintenant())
+	ajouter_vent(Horloge.heure)
 
 
-## Échantillon du vent à l'instant `t` (s), pour la moyenne.
+func oublier_dates() -> void:
+	_echantillons_vent.clear()
+
+
+## Échantillon du vent à l'instant `t` (s de simulation), pour la moyenne.
 func ajouter_vent(t: float) -> void:
 	var echantillon := {}
 	for ref in REFERENTIELS:
@@ -190,10 +194,10 @@ func ajouter_vent(t: float) -> void:
 
 ## Vent affiché dans le référentiel réglé (ou `referentiel` s'il est donné), moyenne vectorielle sur la durée réglée :
 ## [angle (rad, [0, 2π[), vitesse (m/s)] ; [NAN, NAN] sans mesure.
-func vent_affiche(t := -1.0, referentiel := "") -> Array:
+func vent_affiche(referentiel := "") -> Array:
 	var ref := str(reglage("referentiel")) if referentiel.is_empty() else referentiel
 	var duree := float(int(reglage("moyenne_vent")))
-	var instant := maintenant() if t < 0.0 else t
+	var instant := Horloge.heure
 	var somme := Vector2.ZERO
 	var n := 0
 	for i in range(_echantillons_vent.size() - 1, -1, -1):
@@ -749,7 +753,7 @@ func _zone_vitesse(r: Rect2, mode: String) -> void:
 
 
 func _zone_profondeur(r: Rect2, mode: String) -> void:
-	var fond := mesure("sondeur", "avant")
+	var fond := profondeur("avant")
 	var t := "- - -" if not is_finite(fond) else "%.1f" % fond
 	if mode == GRAPHIQUE:
 		# Colonne d'eau : surface en haut, fond à sa profondeur sur une échelle de 0 à 50 m (ESTIME, choix d'affichage).
@@ -762,24 +766,3 @@ func _zone_profondeur(r: Rect2, mode: String) -> void:
 		_valeur(Rect2(colonne.end.x + 4.0, r.position.y, r.end.x - colonne.end.x - 4.0, r.size.y), t, "m")
 	else:
 		_valeur(r, t, "m")
-
-
-# --- Essais --------------------------------------------------------------------------------------------------------
-
-## Essais et captures : un écran de quatre zones (vent, cap, barre en graphique ; vitesse en numérique).
-func preparer_essai() -> void:
-	if str(reglage("ecrans")) == ECRANS_DEFAUT:
-		_ecrire_ecrans([[["vent", GRAPHIQUE], ["cap", GRAPHIQUE], ["barre", GRAPHIQUE], ["vitesse", NUMERIQUE]]]
-				+ (ecrans().slice(1) as Array))
-	for i in 5:
-		ajouter_vent(maintenant() - 4.0 + i)
-
-
-func ouvrir_menu_essai() -> void:
-	_menu = MENU_REFERENTIEL
-	queue_redraw()
-
-
-## Essais : ligne du menu choisie (−1 : fermé).
-func ligne_menu() -> int:
-	return _menu

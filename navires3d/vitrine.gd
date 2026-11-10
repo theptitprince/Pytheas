@@ -1,8 +1,8 @@
 # ETDEL © 2026 — vitrine des navires 3D (outil hors jeu) : chaque navire de profil, de trois quarts avant et arrière,
 # de jour et de nuit avec ses feux, ses marques de jour (0.15.1), ses livrées nommées (0.18.0), capturé en images
 #
-# Lancement (avec une fenêtre : le rendu n'existe pas en --headless) :
-#   godot --path phileas res://navires3d/vitrine.tscn -- --sortie <dossier> [--navire kvlcc2] [--plan profil_jour]
+# Lancement, depuis le dépôt Pytheas (avec une fenêtre : le rendu n'existe pas en --headless) :
+#   godot --path ..\Phileas res://navires3d/vitrine.tscn -- --sortie <dossier> [--navire kvlcc2] [--plan profil_jour]
 #         [--prefixe coherence_] [--rendu standard] [--livree <nom>]
 # Sans --sortie, la vitrine reste ouverte sur le premier plan (Espace : plan suivant). `--prefixe` : plans dont le nom
 # commence ainsi ; les plans « coherence_* » (audit de cohérence géométrique de la 0.15.1) font le tour de chaque
@@ -13,37 +13,20 @@
 # `--vues` (0.26.0) : vues de la fiche de manœuvre de tous les navires qui en ont une, ou de `--navire` : profil et dessus en
 # projection orthogonale, fond transparent, dans Pytheas/navires/<nom>/ (vue_profil.png, vue_dessus.png, vues.json) ; à relancer quand
 # le modèle d'un navire change.
-# Les descriptions des navires sont celles que le serveur publierait (message navires des scénarios d'essai :
-# passerelle, feux) et l'apparence vient de la section [apparence] de leur navire.toml, lues par l'interpréteur Python du dépôt
-# Pytheas voisin (.venv) : la vitrine montre les navires tels que la vue 3D les recevra.
+# Dans tous les modes, les navires sont ceux qui ont une fiche de manœuvre (navires joués), ou celui de `--navire`. Leurs descriptions
+# sont celles que le serveur publierait (message navires : passerelle, feux) et l'apparence vient de la section [apparence] de leur
+# navire.toml, lues par l'interpréteur Python du dépôt Pytheas voisin (.venv) : la vitrine montre les navires tels que la vue 3D les recevra.
 extends Node3D
 
 const Protocole := preload("res://reseau/protocole.gd")
 const Timonerie := preload("res://poste/vue3d/timonerie.gd")
 const ModeleTiers := preload("res://navires3d/modele_tiers.gd")
 
-const SCENARIOS: Array[String] = ["essai_libre", "essai_eflexer_libre", "essai_ferry_libre", "essai_peche_libre"]
 ## 0.18.0 : feux d'un navire en pêche, faisant route (règle 26 : feux de pêche, de côté et de poupe ; feu de mât
 ## éteint), plans « peche_* » des navires qui portent des feux de pêche.
 const FEUX_EN_PECHE: Array[String] = ["cote_babord", "cote_tribord", "poupe", "peche_vert", "peche_rouge", "peche_blanc"]
-const SCRIPT_PYTHON := """
-import json
-from pytheas.serveur.scenario.exercice import charger_exercice
-from pytheas.serveur.commandes import message_navires
-from pytheas.commun.bibliotheque import lire_navire
-navires, vus = [], set()
-for scenario in %s:
-    for n in message_navires(charger_exercice(scenario, apercu=True))['navires']:
-        if n['modele'] in vus:
-            continue
-        vus.add(n['modele'])
-        n['nom'] = n['modele']
-        n['apparence'] = lire_navire(n['modele']).get('apparence', {})
-        navires.append(n)
-print('NAVIRES_JSON:' + json.dumps({'type': 'navires', 'navires': navires}))
-"""
-## 0.26.0 : tous les navires qui ont une fiche de manœuvre (`--vues`).
-const SCRIPT_VUES := "from pytheas.banc_essais.fiches import imprimer_navires_vues; imprimer_navires_vues()"
+## Tous les navires qui ont une fiche de manœuvre, tels que le serveur les publierait.
+const SCRIPT_NAVIRES := "from pytheas.banc_essais.fiches import imprimer_navires_vues; imprimer_navires_vues()"
 const VUE_LARGEUR_MAX := 3000.0      # pixels
 const VUE_HAUTEUR_MAX := 1400.0
 const VUE_MARGE := 1.0               # m autour du navire
@@ -173,13 +156,8 @@ func _charger_navires() -> bool:
 	if not FileAccess.file_exists(python):
 		python = "python"
 	var sortie := []
-	# Noms entre apostrophes : Windows retire les guillemets d'un argument de ligne de commande.
-	var noms := PackedStringArray()
-	for scenario in SCENARIOS:
-		noms.append("'%s'" % scenario)
 	OS.set_environment("PYTHONPATH", racine)     # le code du dépôt Pytheas, pas celui installé dans .venv
-	var script := SCRIPT_VUES if _vues else SCRIPT_PYTHON % ("[" + ", ".join(noms) + "]")
-	var code := OS.execute(python, ["-c", script], sortie, true)
+	var code := OS.execute(python, ["-c", SCRIPT_NAVIRES], sortie, true)
 	var texte := "\n".join(sortie)
 	var debut := texte.find("NAVIRES_JSON:")
 	if code != 0 or debut < 0:
@@ -227,6 +205,8 @@ func _preparer_plans() -> void:
 				"cible": Vector3(0.0, 0.0, 0.5 * p.franc_bord), "heure": "jour", "mer": false},
 			{"nom": "vue_timonerie", "oeil": Vector3(p.x, 0.0, p.hauteur_oeil), "regard": Vector3(1.0, 0.0, -0.18),
 				"heure": "jour", "interieur": true},
+			{"nom": "profil_nuit", "azimut": 90.0, "site": 3.0, "distance": 1.25, "cible": milieu, "heure": "nuit",
+				"feux": route},
 			{"nom": "trois_quarts_avant_nuit", "azimut": 35.0, "site": 3.0, "distance": 1.2, "cible": milieu,
 				"heure": "nuit", "feux": route},
 			{"nom": "trois_quarts_arriere_nuit", "azimut": 145.0, "site": 3.0, "distance": 1.2, "cible": milieu,
@@ -396,7 +376,7 @@ func _montrer(i: int) -> void:
 	if _modele != null:
 		_modele.queue_free()
 	var options := {"interieur": bool(plan.get("interieur", false)), "livree": str(plan.get("livree", _livree))}
-	_modele = Navire3D.construire(d, _rendu, _apparences.get(d.nom, {}), options)
+	_modele = ModeleTiers.construire_navire(d, _rendu, _apparences.get(d.nom, {}), options)   # comme la vue 3D : modèle reçu s'il est installé
 	add_child(_modele)
 	var p := Navire3D.passerelle_de(d, _apparences.get(d.nom, {}))
 	_camera.near = 0.05 if plan.has("oeil") or plan.has("plage") else 0.5
@@ -444,6 +424,7 @@ func _montrer(i: int) -> void:
 		var indice := d.indice_feu(nom)
 		if indice >= 0:
 			masque |= 1 << indice
+	ModeleTiers.regler_nuit(1.0 if plan["heure"] == "nuit" else 0.0)
 	Navire3D.regler_feux(_modele, masque)
 	Navire3D.regler_marques(_modele, str(plan.get("marques", "")))
 	Navire3D.animer(_modele, _camera.global_position, hauteur_soleil)

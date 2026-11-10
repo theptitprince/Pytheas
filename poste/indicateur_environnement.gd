@@ -10,22 +10,16 @@
 # Masqué hors session ; un serveur 0.3.0, qui ne publie pas l'environnement, montre le calme (défaut de la
 # spécification). Redessiné seulement si une valeur change. Ne capte pas la souris : la carte se glisse et se
 # zoome au travers.
-# 0.15.1, répétiteur d'anémomètre (fenêtre ECDIS provisoire, demande d'ETDEL : « on a souvent un répétiteur
-# d'anémo » ; règle 4 : un instrument, pas la vérité ; ni courant) : regler_anemometre. Deux lignes :
+# Répétiteur d'anémomètre (fenêtre ECDIS provisoire, demande d'ETDEL : « on a souvent un répétiteur d'anémo » ;
+# règle 4 : un instrument, pas la vérité ; ni courant). Deux lignes :
 #   APPARENT  035° Td · 12 nd   (gisement d'où vient le vent apparent, depuis l'avant, Bd ou Td ; force en nœuds)
-#   VRAI      du 270° · 10 nd   (vent vrai calculé par l'appareil)
-# Le vent publié par le serveur est la vérité de l'exercice (vent uniforme, sur le fond) : on en tire d'abord ce que
-# mesure l'anémomètre, le vent apparent (vent vrai moins la vitesse fond du navire, u et v publiés, au cap vrai) ;
-# puis l'appareil calcule le vent vrai comme un anémomètre de bord, à partir de ce seul vent apparent, du cap (compas)
-# et de la vitesse longitudinale u (loch) : la dérive du navire (v) n'entre pas dans ce calcul, si bien que le vent
-# vrai affiché s'écarte du vent de l'exercice quand le navire dérive ou crabe, comme sur un vrai navire (choix de
-# modèle ; capteurs bruités : J16).
-# 0.16.0 (J9a, « on joue le vrai ») : l'indicateur du vent et du courant de l'exercice (vérité) ne reste que dans la
-# tout-en-un, outil d'essai ; l'ECDIS provisoire d'une fenêtre d'instruments (flux « instruments ») prend le répétiteur
-# d'anémomètre de la mesure de l'anémomètre du navire (regler_mesure_anemometre : vent apparent mesuré, vent vrai calculé
-# par l'appareil, comme publiés ; flèche du vent apparent orientée par le cap gyro) ; sans anémomètre en service, rien ;
-# une valeur NAN (sans gyro : pas de vent vrai) s'affiche « --- ». Le mode labo (vérité à toutes les fenêtres) garde le
-# calcul de la 0.15.1 (regler_anemometre).
+#   VRAI      du 270° · 10 nd   (vent vrai calculé par l'anémomètre du serveur)
+# « On joue le vrai » : l'indicateur du vent et du courant de l'exercice (vérité) ne reste que là où la fenêtre reçoit
+# la vérité (tout-en-un, outil d'essai ; mode labo du serveur, signalé) ; l'ECDIS provisoire d'une fenêtre d'instruments
+# (flux « instruments ») prend le répétiteur d'anémomètre de la mesure de l'anémomètre du navire
+# (regler_mesure_anemometre : vent apparent et vent vrai tels que le serveur les publie, rien n'est calculé ici ; flèche
+# du vent apparent orientée par le cap gyro) ; sans anémomètre en service, rien ; une valeur NAN (sans gyro : pas de
+# vent vrai) s'affiche « --- ».
 class_name IndicateurEnvironnement
 extends Control
 
@@ -43,9 +37,9 @@ const INTERIEUR := 7.0                 # px, marge intérieure
 
 var _reglages: Protocole.ReglagesEnvironnement = null
 var _gamma := 0.0                      # rad, convergence au navire joué
-## 0.15.1 : vrai : répétiteur d'anémomètre (regler_anemometre) au lieu du vent et du courant de l'exercice.
+## Vrai : répétiteur d'anémomètre (regler_mesure_anemometre) au lieu du vent et du courant de l'exercice.
 var anemometre := false
-var _mesure := {}                      # 0.15.1 : sortie de mesure_anemometre ; {} : pas de mesure
+var _mesure := {}                      # mesure affichée (regler_mesure_anemometre) ; {} : pas de mesure
 
 
 func _ready() -> void:
@@ -69,26 +63,6 @@ func regler(reglages: Protocole.ReglagesEnvironnement, gamma: float) -> void:
 	if _reglages != null and _reglages.egal(reglages) and absf(gamma - _gamma) < 1e-6 and visible:
 		return
 	_reglages = reglages
-	_gamma = gamma
-	visible = true
-	queue_redraw()
-
-
-## 0.15.1 : répétiteur d'anémomètre du navire `navire` (état publié) sous le vent publié par `reglages` (null :
-## masqué) ; voir l'en-tête.
-func regler_anemometre(reglages: Protocole.ReglagesEnvironnement, navire: Protocole.EtatNavire, gamma: float) -> void:
-	anemometre = true
-	if reglages == null or reglages.vent == null or navire == null:
-		_mesure = {}
-		visible = false
-		return
-	var mesure := mesure_anemometre(reglages.vent, navire.cap_vrai, navire.u, navire.v)
-	var meme := visible and not _mesure.is_empty() and absf(gamma - _gamma) < 1e-6 \
-			and texte_apparent(mesure) == texte_apparent(_mesure) and texte_vrai(mesure) == texte_vrai(_mesure) \
-			and absf(angle_difference(float(mesure["apparent_vers"]), float(_mesure["apparent_vers"]))) < 0.01
-	if meme:
-		return
-	_mesure = mesure
 	_gamma = gamma
 	visible = true
 	queue_redraw()
@@ -121,28 +95,6 @@ func regler_mesure_anemometre(mesure: Dictionary, cap: float, gamma: float) -> v
 	_gamma = gamma if is_finite(gamma) else 0.0
 	visible = true
 	queue_redraw()
-
-
-## 0.15.1 : anémomètre de bord sous le vent `vent` (vérité publiée : m/s, rad vrai d'où il vient), au cap vrai `cap`
-## (rad) et aux vitesses fond `u`, `v` (m/s, repère navire, v > 0 vers tribord). Rend :
-##   apparent_vitesse (m/s), apparent_gisement (rad, d'où vient le vent apparent depuis l'avant, ]−π, π], > 0 tribord),
-##   apparent_vers (rad vrai, vers où souffle le vent apparent : flèche),
-##   vrai_vitesse (m/s), vrai_de (rad vrai, d'où vient le vent vrai calculé par l'appareil, [0, 2π[).
-## Mesure : vent apparent = vent vrai − vitesse fond (u, v) ; calcul de l'appareil : vent vrai = vent apparent +
-## vitesse du loch u portée au cap (sans la dérive v).
-static func mesure_anemometre(vent: Protocole.Fluide, cap: float, u: float, v: float) -> Dictionary:
-	# Vecteurs (Nord, Est) « vers où va l'air ».
-	var air := -vent.vitesse * Vector2(cos(vent.direction), sin(vent.direction))
-	var avant := Vector2(cos(cap), sin(cap))
-	var tribord := Vector2(-sin(cap), cos(cap))
-	var apparent := air - (u * avant + v * tribord)          # ce que mesure l'anémomètre
-	var gisement := atan2(-apparent.dot(tribord), -apparent.dot(avant))
-	# Calcul de l'appareil : depuis le seul vent apparent (gisement, force), le cap et la vitesse du loch.
-	var mesure_apparent := -apparent.length() * Vector2(cos(cap + gisement), sin(cap + gisement))
-	var vrai := mesure_apparent + u * avant
-	return {"apparent_vitesse": apparent.length(), "apparent_gisement": gisement,
-		"apparent_vers": atan2(mesure_apparent.y, mesure_apparent.x),
-		"vrai_vitesse": vrai.length(), "vrai_de": fposmod(atan2(-vrai.y, -vrai.x), TAU)}
 
 
 ## 0.15.1 : « 035° Td · 12 nd », « 120° Bd · 8 nd », « calme ».

@@ -384,16 +384,6 @@ static func ranger(tailles: Array[Vector2], largeur: float, ecart := ECART_BLOCS
 	return {"rects": rects, "taille": Vector2(largeur, maxf(y - ecart, 0.0))}
 
 
-## 0.15.2 (essais) : point de l'écran du panneau (px, comme un clic de souris) au centre de la cible dont l'action est
-## la méthode `methode` de ce panneau, au dernier dessin ; (NAN, NAN) s'il n'y en a pas (bouton inactif, pas dessiné).
-func point_cible(methode: String) -> Vector2:
-	for c in _cibles:
-		var action: Callable = c["action"]
-		if action.get_object() == self and action.get_method() == methode:
-			return (c["rect"] as Rect2).get_center() * _echelle + _decalage
-	return Vector2(NAN, NAN)
-
-
 ## Rectangles des cibles (essais).
 func cibles() -> Array[Rect2]:
 	var rects: Array[Rect2] = []

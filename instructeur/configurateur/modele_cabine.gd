@@ -47,16 +47,17 @@ const LIBELLES_CHOIX := {CHOIX_VUE3D: "Vue 3D", CHOIX_VUE_CONNING: "Vue et conni
 ## Protocole.FENETRES_ONGLETS.
 ## 0.20.0 (J11b) : appareils à l'image des appareils réels (à côté des instruments OpenBridge) et « mosaique » (les
 ## onglets côte à côte sur l'écran : pupitre d'appareils).
+## Le tableau des feux NL95 n'est jamais proposé : feux et marques du navire se règlent à l'onglet Feux.
 const ONGLETS_LIBRES: Array[String] = ["conduite", "pilote", "sondeur", "gps", "gyro", "magnetique", "loch",
 		"anemometre", "clinometre", "ais", "feux", "signaux", "vue", "mouillage", "amarrage", "navipilot", "rd50",
-		"fe700", "ds80", "gp170", "fa170", "rd33", "zoellner", "nl95", "mosaique"]
+		"fe700", "ds80", "gp170", "fa170", "rd33", "zoellner", "mosaique"]
 const LIBELLES_ONGLETS := {"conduite": "Conduite", "pilote": "Pilote", "sondeur": "Sondeur", "gps": "GPS",
 		"gyro": "Gyro", "magnetique": "Compas", "loch": "Loch", "anemometre": "Anémo", "clinometre": "Clino",
 		"ais": "AIS", "feux": "Feux", "signaux": "Signaux", "vue": "Vue", "mouillage": "Mouillage",
 		"amarrage": "Amarrage", "navipilot": "Pilote NAVIPILOT 4000", "rd50": "Afficheur RD-50",
 		"fe700": "Sondeur FE-700", "ds80": "Loch DS-80", "gp170": "GPS GP-170", "fa170": "AIS FA-170",
 		"rd33": "Anémo RD-33",
-		"zoellner": "Automate de signaux", "nl95": "Tableau des feux", "mosaique": "Côte à côte (pupitre)"}
+		"zoellner": "Automate de signaux", "mosaique": "Côte à côte (pupitre)"}
 const LIBELLES_INSTRUMENTS := {"gps": "GPS", "gyro": "Gyro", "magnetique": "Compas", "loch": "Loch",
 		"sondeur": "Sondeur", "anemometre": "Anémo", "clinometre": "Clino", "ais": "AIS"}
 

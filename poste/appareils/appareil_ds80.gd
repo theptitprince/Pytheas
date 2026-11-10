@@ -24,6 +24,7 @@ const MOYENNES: Array[int] = [15, 30, 45, 60]       # s (notice, menu système)
 const ERREUR_ETOILES := 30.0                         # s : « **.* » après 30 s sans vitesse (notice)
 const ENTREES_MENU: Array[String] = ["MOYENNE", "RAZ VOYAGE"]
 
+## Instants en s de simulation (Horloge.heure) : moyenne, erreur de vitesse et totalisateurs suivent le temps simulé.
 var _echantillons: Array = []                        # [instant (s), u_eau (m/s)] sur la durée de moyenne
 var _derniere_vitesse := NAN                         # m/s, vitesse affichée (figée en cas d'erreur)
 var _instant_erreur := -1.0                          # s, début de l'erreur de vitesse (−1 : pas d'erreur)
@@ -72,7 +73,13 @@ func vitesse_mesuree() -> float:
 
 
 func apres_etat() -> void:
-	integrer(maintenant(), vitesse_mesuree())
+	integrer(Horloge.heure, vitesse_mesuree())
+
+
+func oublier_dates() -> void:
+	_echantillons.clear()
+	_instant_erreur = -1.0
+	_instant_integration = -1.0
 
 
 ## Échantillon reçu à l'instant `t` (s) : moyenne glissante, totalisateurs, erreur de vitesse.
@@ -92,7 +99,7 @@ func integrer(t: float, u: float) -> void:
 		somme += float(e[1])
 	_derniere_vitesse = somme / _echantillons.size()
 	if _instant_integration >= 0.0 and allume():
-		var d := absf(u) * clampf(t - _instant_integration, 0.0, 2.0)
+		var d := absf(u) * maxf(t - _instant_integration, 0.0)   # sans plafond : l'écart croît avec l'accélération
 		_reglages["total_m"] = float(reglage("total_m")) + d
 		_reglages["voyage_m"] = float(reglage("voyage_m")) + d
 	_instant_integration = t
@@ -103,11 +110,11 @@ func vitesse_affichee() -> float:
 	return _derniere_vitesse
 
 
-## Erreur de vitesse en cours depuis (s) ; −1 : pas d'erreur.
-func duree_erreur(t := -1.0) -> float:
+## Erreur de vitesse en cours depuis (s de simulation) ; −1 : pas d'erreur.
+func duree_erreur() -> float:
 	if _instant_erreur < 0.0:
 		return -1.0
-	return (maintenant() if t < 0.0 else t) - _instant_erreur
+	return Horloge.heure - _instant_erreur
 
 
 # --- Touches -------------------------------------------------------------------------------------------------------
@@ -225,17 +232,3 @@ func dessiner_ecran(zone: Rect2) -> void:
 		texte(Vector2(p.end.x, y + 16.0), "%.1f NM" % (float(reglage("total_m")) / MILLE), 13.0, fort, 1)
 		texte(Vector2(p.position.x, y + 34.0), "TRIP", 9.0, faible)
 		texte(Vector2(p.end.x, y + 34.0), "%.2f NM" % (float(reglage("voyage_m")) / MILLE), 13.0, fort, 1)
-
-
-# --- Essais --------------------------------------------------------------------------------------------------------
-
-## Essais et captures : distances d'exemple, menu ouvert.
-func preparer_essai() -> void:
-	_reglages["total_m"] = 15234.0 * MILLE / 1000.0
-	_reglages["voyage_m"] = 21.4 * MILLE
-	integrer(maintenant() - 1.0, vitesse_mesuree())
-	integrer(maintenant(), vitesse_mesuree())
-
-
-func ouvrir_menu_essai() -> void:
-	choisir_menu(0)

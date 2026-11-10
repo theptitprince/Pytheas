@@ -14,6 +14,8 @@
 # Python calcule, Godot affiche : chaque geste modifie une copie de travail de la disposition, envoyée en entier au
 # serveur à la fin du geste (action disposer) ; le message cabines qui suit fait foi (vues des écrans calculées par le
 # serveur) et remplace la copie de travail ; un refus du serveur la ramène à son dernier état.
+# Monde chargé (exercice lancé : salle.en_cours), la disposition est figée : disposer, charger et basculer ne sont
+# plus proposés, le serveur les refuse ; identifier, enregistrer, renommer, supprimer, exporter et importer restent.
 # Retirer un écran garde sa place (vide, réglages gardés : un écran déposé dessus les reprend) ; « Supprimer la place »
 # la retire de la cabine.
 extends HBoxContainer
@@ -24,8 +26,6 @@ const Habillage := preload("res://poste/habillage.gd")
 const Modele := preload("res://instructeur/configurateur/modele_cabine.gd")
 const PlanCabine := preload("res://instructeur/configurateur/plan_cabine.gd")
 
-## Message bref à montrer à l'instructeur (refus du serveur, action faite).
-signal message_affiche(texte: String)
 ## Avertissements des cabines changés (Modele.avertissements).
 signal avertissements_changes(avertissements: Array)
 
@@ -50,6 +50,8 @@ var _maj := false                  # remplissage des contrôles : leurs signaux 
 var _fin_message_ms := 0
 var _signature_listes := ""
 var _avertissements: Array[Dictionary] = []
+var _gestes_figes: Array[Control] = []   # contrôles inactifs pendant que la disposition est figée
+var _mention_figee: Label
 
 var _liste_ecrans: VBoxContainer
 var _liste_libres: VBoxContainer
@@ -102,7 +104,7 @@ func brancher(c: ClientPytheas) -> void:
 	client.cabines_recues.connect(recevoir_cabines)
 	client.salle_recue.connect(func(s: Protocole.Salle) -> void:
 		salle = s
-		_publier_avertissements())
+		_rafraichir())                    # la disposition se fige et se libère avec l'exercice
 	client.accuse_recu.connect(_sur_accuse)
 	client.erreur_recue.connect(_sur_erreur)
 
@@ -149,7 +151,6 @@ func _sur_erreur(erreur: Protocole.ErreurServeur) -> void:
 
 
 func montrer_message(texte: String, alerte := false) -> void:
-	message_affiche.emit(texte)
 	if _message == null:
 		return
 	_message.text = "  %s  " % texte
@@ -163,6 +164,13 @@ func montrer_message(texte: String, alerte := false) -> void:
 func _envoyer(action: String, champs := {}) -> int:
 	if client == null:
 		return -1
+	# Geste fini après le chargement du monde (glisser, molette commencés avant) : rien n'est envoyé, copie reprise.
+	if disposition_figee() and action in ["disposer", "charger", "basculer"]:
+		if action == "disposer":
+			_reprendre_disposition()
+			_rafraichir()
+		montrer_message("Disposition figée : monde chargé (exercice lancé)", true)
+		return -1
 	var id := client.configurateur(action, champs)
 	if id >= 0:
 		_ids[id] = action
@@ -174,6 +182,12 @@ func _envoyer(action: String, champs := {}) -> int:
 ## Type de navire de la cabine choisie (message cabines ; "" si elle n'a pas de navire).
 func type_navire() -> String:
 	return str(Modele.cabine_etat(etat, cabine).get("type_navire", ""))
+
+
+## Vrai pendant que le monde est chargé (exercice lancé, en pause ou non) : la disposition des cabines est figée, le
+## serveur refuse disposer, charger et basculer jusqu'à l'arrêt de l'exercice.
+func disposition_figee() -> bool:
+	return salle != null and salle.en_cours()
 
 
 ## Envoie la copie de travail de la cabine choisie (action disposer) ; rend l'id, ou −1.
@@ -430,8 +444,9 @@ func _construire() -> void:
 	gauche.add_child(_liste_libres)
 	gauche.add_child(_titre("TOUS LES ÉCRANS"))
 	var tous := HBoxContainer.new()
-	tous.add_child(_bouton("Simulation", func() -> void: basculer(Protocole.MODE_SIMULATION), "BoutonTousSimulation"))
-	tous.add_child(_bouton("Configuration", func() -> void: basculer(Protocole.MODE_CONFIGURATION),
+	tous.add_child(_bouton_fige("Simulation", func() -> void: basculer(Protocole.MODE_SIMULATION),
+			"BoutonTousSimulation"))
+	tous.add_child(_bouton_fige("Configuration", func() -> void: basculer(Protocole.MODE_CONFIGURATION),
 			"BoutonTousConfiguration"))
 	gauche.add_child(tous)
 
@@ -454,18 +469,24 @@ func _construire() -> void:
 	outils.add_child(_legende("Œil (m)"))
 	_hauteur_oeil = _spin(0.5, 2.5, 0.01, "HauteurOeil")
 	_hauteur_oeil.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_gestes_figes.append(_hauteur_oeil)
 	_hauteur_oeil.value_changed.connect(func(v: float) -> void:
 		if not _maj:
 			regler_hauteur_oeil(v))
 	outils.add_child(_hauteur_oeil)
-	outils.add_child(_bouton("Raccorder les vues", raccorder_vues, "BoutonRaccorder"))
+	outils.add_child(_bouton_fige("Raccorder les vues", raccorder_vues, "BoutonRaccorder"))
 	var bascule_cabine := HBoxContainer.new()      # légende et boutons passent à la ligne ensemble
 	bascule_cabine.add_child(_legende("  Cabine"))
-	bascule_cabine.add_child(_bouton("Simulation", func() -> void: basculer(Protocole.MODE_SIMULATION, cabine),
+	bascule_cabine.add_child(_bouton_fige("Simulation", func() -> void: basculer(Protocole.MODE_SIMULATION, cabine),
 			"BoutonCabineSimulation"))
-	bascule_cabine.add_child(_bouton("Configuration", func() -> void: basculer(Protocole.MODE_CONFIGURATION, cabine),
-			"BoutonCabineConfiguration"))
+	bascule_cabine.add_child(_bouton_fige("Configuration",
+			func() -> void: basculer(Protocole.MODE_CONFIGURATION, cabine), "BoutonCabineConfiguration"))
 	outils.add_child(bascule_cabine)
+	_mention_figee = _legende("Disposition figée : monde chargé (exercice lancé).")
+	_mention_figee.name = "MentionFigee"
+	_mention_figee.add_theme_color_override("font_color", Habillage.AVERTISSEMENT)
+	_mention_figee.visible = false
+	centre.add_child(_mention_figee)
 	_avertissement = Label.new()
 	_avertissement.name = "Avertissement"
 	_avertissement.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -626,7 +647,7 @@ func _construire() -> void:
 	droite.add_child(_configurations)
 	var ligne_configuration := HFlowContainer.new()
 	droite.add_child(ligne_configuration)
-	ligne_configuration.add_child(_bouton("Charger", _sur_charger, "BoutonCharger"))
+	ligne_configuration.add_child(_bouton_fige("Charger", _sur_charger, "BoutonCharger"))
 	ligne_configuration.add_child(_bouton("Supprimer", _sur_supprimer, "BoutonSupprimer"))
 	ligne_configuration.add_child(_bouton("Exporter", _sur_exporter, "BoutonExporter"))
 	ligne_configuration.add_child(_bouton("Tout exporter", func() -> void: exporter_configurations(""),
@@ -668,7 +689,7 @@ func _sur_configuration_choisie(rang: int) -> void:
 
 func _sur_charger() -> void:
 	var nom := configuration_choisie()
-	if not nom.is_empty():
+	if not nom.is_empty() and not disposition_figee():      # le double-clic sur la liste passe aussi par ici
 		charger_configuration(nom)
 
 
@@ -754,6 +775,13 @@ func _bouton(texte: String, action: Callable, nom := "") -> Button:
 	return bouton
 
 
+## Bouton inactif pendant que la disposition est figée (_rafraichir).
+func _bouton_fige(texte: String, action: Callable, nom: String) -> Button:
+	var bouton := _bouton(texte, action, nom)
+	_gestes_figes.append(bouton)
+	return bouton
+
+
 func _case(texte: String, nom: String) -> CheckBox:
 	var case := CheckBox.new()
 	case.text = texte
@@ -794,12 +822,19 @@ func _rafraichir() -> void:
 	var ecrans := Modele.ecrans_par_ident(etat)
 	_rafraichir_cabines()
 	_rafraichir_listes()
+	var figee := disposition_figee()
 	_hauteur_oeil.set_value_no_signal(float(disposition["oeil"]["hauteur"]))
+	plan.figee = figee
 	plan.montrer(disposition, ecrans, choisi)
 	_rafraichir_place(ecrans)
 	var en_service: Array = disposition.get("instruments", Protocole.INSTRUMENTS)
 	for instrument: String in Protocole.INSTRUMENTS:
-		(_cases_instruments[instrument] as CheckBox).set_pressed_no_signal(instrument in en_service)
+		var case: CheckBox = _cases_instruments[instrument]
+		case.set_pressed_no_signal(instrument in en_service)
+		case.disabled = figee
+	for controle in _gestes_figes:
+		_activer(controle, not figee)
+	_mention_figee.visible = figee
 	_rafraichir_configurations()
 	_maj = false
 	_publier_avertissements()
@@ -824,7 +859,7 @@ func _rafraichir_cabines() -> void:
 
 ## Listes des écrans (reconstruites seulement quand elles changent).
 func _rafraichir_listes() -> void:
-	var signature := var_to_str([etat.get("ecrans", []), cabine])
+	var signature := var_to_str([etat.get("ecrans", []), cabine, disposition_figee()])
 	if signature == _signature_listes:
 		return
 	_signature_listes = signature
@@ -888,10 +923,11 @@ static func texte_mode(ecran: Dictionary) -> String:
 ## Écran non attribué : glissé sur le plan, ou « Placer » (position proposée) ; « Identifier ».
 func _ligne_libre(ecran: Dictionary) -> PanelContainer:
 	var ident := str(ecran["ident"])
+	var figee := disposition_figee()
 	var cadre := PanelContainer.new()
 	cadre.name = "Libre_%d" % int(ecran["numero"])
 	cadre.mouse_filter = Control.MOUSE_FILTER_STOP
-	cadre.mouse_default_cursor_shape = Control.CURSOR_DRAG
+	cadre.mouse_default_cursor_shape = Control.CURSOR_ARROW if figee else Control.CURSOR_DRAG
 	cadre.tooltip_text = ident
 	var ligne := HBoxContainer.new()
 	cadre.add_child(ligne)
@@ -913,9 +949,12 @@ func _ligne_libre(ecran: Dictionary) -> PanelContainer:
 	var boutons := VBoxContainer.new()
 	boutons.add_theme_constant_override("separation", 1)
 	ligne.add_child(boutons)
-	boutons.add_child(_bouton("Placer", func() -> void: attribuer_ecran(ident), "Placer"))
+	var placer := _bouton("Placer", func() -> void: attribuer_ecran(ident), "Placer")
+	placer.disabled = figee
+	boutons.add_child(placer)
 	boutons.add_child(_bouton("Identifier", func() -> void: identifier(ident), "Identifier"))
-	cadre.set_drag_forwarding(_donnees_glisser.bind(ecran), Callable(), Callable())
+	if not figee:
+		cadre.set_drag_forwarding(_donnees_glisser.bind(ecran), Callable(), Callable())
 	return cadre
 
 
@@ -931,14 +970,17 @@ func _donnees_glisser(_position: Vector2, ecran: Dictionary) -> Variant:
 func _rafraichir_place(ecrans: Dictionary) -> void:
 	var place := place_choisie()
 	var active := not place.is_empty()
+	var modifiable := active and not disposition_figee()
 	_titre_place.text = "PLACE" if not active else "PLACE — %s" % str(place.get("nom", ""))
 	for controle in _details_place:
 		controle.visible = active
 	for controle: Control in [_nom_place, _choix_role, _pose, _distance, _orientation, _largeur, _hauteur, _bas]:
-		_activer(controle, active)
+		_activer(controle, modifiable)
+	var avec_ecran := not str(place.get("ident", "")).is_empty()
 	for bouton in _boutons_place:
-		_activer(bouton, active and not str(place.get("ident", "")).is_empty())
-	_activer(_boutons_place[2], active)              # supprimer la place, même vide
+		_activer(bouton, modifiable and avec_ecran)
+	_activer(_boutons_place[0], active and avec_ecran)   # identifier : jamais figé
+	_activer(_boutons_place[2], modifiable)              # supprimer la place, même vide
 	if not active:
 		_nom_place.text = ""
 		_ecran_place.text = "—"
@@ -967,7 +1009,7 @@ func _rafraichir_place(ecrans: Dictionary) -> void:
 	for onglet in Modele.ONGLETS_LIBRES:
 		var case: CheckBox = _cases_onglets[onglet]
 		case.set_pressed_no_signal(onglet in choix["onglets"])
-		_activer(case, choix["choix"] == Modele.CHOIX_ONGLETS)
+		_activer(case, modifiable and choix["choix"] == Modele.CHOIX_ONGLETS)
 	var oeil := Modele.position_oeil(disposition)
 	_distance.set_value_no_signal(Modele.distance_oeil(place, oeil))
 	_orientation.set_value_no_signal(rad_to_deg(float(place.get("orientation", 0.0))))
