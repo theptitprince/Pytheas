@@ -36,7 +36,8 @@ Zone livrée par le projet Monde (0.27.0, contrat du § 7.12.1), repérée par s
 par la grille `bathy/` (altitudes au niveau moyen ramenées en cotes au ZH de `niveaux.zh`) ; marée fixe du scénario
 comptée depuis ce ZH ; à terre : cote de la grille au-dessus de la PM du coefficient 95 (`niveaux.pm95`) ; balises
 tirées de `balisage.json` ; obstacles de `obstacles.json` gardés tels quels (`obstacles_monde`) ; `monde.json`,
-`balisage.json` et l'index des tuiles publiés aux postes, les fichiers des tuiles demandables (fichiers secondaires).
+`balisage.json`, l'index des tuiles et le catalogue de la banque (`banque/catalogue.json`) publiés aux postes, les
+fichiers des tuiles et les modèles de la banque demandables (fichiers secondaires).
 Pas d'ouvrages de contact (faces de quais et défenses non livrées, § 7.12.5) : échouage par la grille seulement.
 """
 
@@ -64,7 +65,7 @@ from pytheas.commun.bibliotheque import (
 )
 from pytheas.commun.geo import NOM_LAMBERT_MANCHE, PROJ_LAMBERT_MANCHE, PlanCalcul, PlanMonde, monde_vers_geo
 from pytheas.commun.protocole import (
-    ALTITUDE_TERRE_DEFAUT, ROLE_FICHIER_BALISAGE, ROLE_FICHIER_MONDE, ROLE_FICHIER_TUILES, ZONE, ErreurProtocole,
+    ALTITUDE_TERRE_DEFAUT, ROLE_FICHIER_BALISAGE, ROLE_FICHIER_BANQUE, ROLE_FICHIER_MONDE, ROLE_FICHIER_TUILES, ZONE, ErreurProtocole,
     angle_0_2pi, encoder_ligne,
 )
 
@@ -86,6 +87,7 @@ ROLE_OBJETS3D = "objets3d"             # 0.25.0 : objets3d/index.json : construc
 ROLES_PUBLIES = (ROLE_AFFICHAGE, ROLE_CARTE_S57, ROLE_DECOR3D, ROLE_CARTE_TUILES, ROLE_OBJETS3D)
 # 0.27.0 : fichiers d'une zone livrée par le projet Monde (§ 7.12.1) : monde.json, balisage.json, index des tuiles.
 ROLE_MONDE, ROLE_BALISAGE, ROLE_TUILES = ROLE_FICHIER_MONDE, ROLE_FICHIER_BALISAGE, ROLE_FICHIER_TUILES
+FICHIER_BANQUE = "banque/catalogue.json"   # 0.28.0 : catalogue des modèles de la banque livrés avec le monde (§ 7.9.4)
 # ESTIME : masse volumique usuelle de l'eau de mer (~35 g/kg, ~15 °C), comme la zone d'essai ; le monde ne la livre pas
 # encore (§ 7.12.5).
 MASSE_VOLUMIQUE_MONDE = 1025.0
@@ -94,7 +96,7 @@ MASSE_VOLUMIQUE_MONDE = 1025.0
 COTES_MESSAGE_MAX = 4000
 # J11c : fichiers du paquet qui se demandent sans être publiés (tuiles listées par les index) : chemins sous ces
 # dossiers listés dans [[fichiers]] de l'empreinte (taille, SHA-256). 0.25.0 : modèles des constructions.
-PREFIXES_SECONDAIRES = ("decor3d/", "carte/tuiles/", "objets3d/", "tuiles/")
+PREFIXES_SECONDAIRES = ("decor3d/", "carte/tuiles/", "objets3d/", "tuiles/", "banque/")
 
 
 @dataclass(frozen=True, eq=False)
@@ -695,11 +697,18 @@ def _charger_monde(chemin: Path) -> Zone:
                           for tuile in tuiles[niveau] for fichier in tuile["fichiers"]]
     except (KeyError, TypeError) as panne:
         raise ErreurBibliotheque(f"{dossier / index} : tuile sans « dossier » ou « fichiers » ({panne})") from panne
+    # 0.28.0 : modèles de la banque employés par balisage.json, chemins relatifs au dossier du catalogue.
+    banque = lire_json_monde(dossier / FICHIER_BANQUE, {"modeles": ()})["modeles"]
+    try:
+        chemins_banque = [f"banque/{banque[modele]['chemin']}" for modele in sorted(banque)]
+    except (KeyError, TypeError) as panne:
+        raise ErreurBibliotheque(f"{dossier / FICHIER_BANQUE} : modèle sans « chemin » ({panne})") from panne
     # shortcut: pas de manifeste dans le contrat (§ 7.12.5) : tailles et SHA-256 calculés ici, chaque fichier lu en
     # entier à chaque chargement ; à remplacer par la lecture du manifeste quand le monde le livre (zones de plusieurs Go).
     publies = [_fichier_monde(dossier, FICHIER_MONDE, ROLE_MONDE),
-               _fichier_monde(dossier, "balisage.json", ROLE_BALISAGE), _fichier_monde(dossier, index, ROLE_TUILES)]
-    secondaires = {c: _fichier_monde(dossier, c) for c in chemins_tuiles
+               _fichier_monde(dossier, "balisage.json", ROLE_BALISAGE), _fichier_monde(dossier, index, ROLE_TUILES),
+               _fichier_monde(dossier, FICHIER_BANQUE, ROLE_FICHIER_BANQUE)]
+    secondaires = {c: _fichier_monde(dossier, c) for c in (*chemins_tuiles, *chemins_banque)
                    if c.startswith(PREFIXES_SECONDAIRES) and ".." not in c.split("/")}
     employes = [_fichier_monde(dossier, c) for c in ("obstacles.json", f"bathy/{entetes[0]}",
                                                      f"bathy/{Path(entetes[0]).with_suffix('.bin').name}")]

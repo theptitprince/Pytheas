@@ -240,7 +240,10 @@ ROLE_FICHIER_OBJETS3D = "objets3d"
 ROLE_FICHIER_MONDE = "monde"
 ROLE_FICHIER_BALISAGE = "balisage"
 ROLE_FICHIER_TUILES = "tuiles"
-PREFIXES_SECONDAIRES = ("decor3d/", "carte/tuiles/", "objets3d/", "tuiles/")
+# 0.28.0 : catalogue de la banque 3D livrée avec le monde (banque/catalogue.json : modèles du balisage), dont les
+# modèles (banque/<chemin de l'entrée>) sont secondaires.
+ROLE_FICHIER_BANQUE = "banque"
+PREFIXES_SECONDAIRES = ("decor3d/", "carte/tuiles/", "objets3d/", "tuiles/", "banque/")
 ROUTE_POINTS_MAX = 50
 FIN_STOPPER, FIN_BOUCLER, FIN_DISPARAITRE, FIN_MOUILLER = "stopper", "boucler", "disparaitre", "mouiller"
 FINS_ROUTE = (FIN_STOPPER, FIN_BOUCLER, FIN_DISPARAITRE, FIN_MOUILLER)
