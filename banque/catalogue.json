@@ -1,0 +1,713 @@
+{
+ "bouee_cardinale_est": {
+  "famille": "bouee",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 3.0,
+   "longueur": 3.0,
+   "hauteur": 6.04,
+   "enfoncement": 1.945
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {
+   "voyant": 6.04,
+   "feu": 6.265
+  },
+  "classe_radar": "metal",
+  "s57": {
+   "classe": "BOYCAR",
+   "attributs": {
+    "BOYSHP": 4,
+    "CATCAM": 2,
+    "COLPAT": "1",
+    "COLOUR": "2,6,2"
+   }
+  },
+  "placement": "niveau_eau",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "AISM, Système de balisage maritime, région A ; coque et bandes : AISM G1094 éd. 2.0, § 8.1.4 et 8.5.4 ; franc-bord et tirant d'eau : Sealite TRIDENT-3000, Purchase Specifications V1 (2012)",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/bouee_cardinale_est.glb",
+  "triangles": 288
+ },
+ "bouee_cardinale_nord": {
+  "famille": "bouee",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 3.0,
+   "longueur": 3.0,
+   "hauteur": 6.04,
+   "enfoncement": 1.945
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {
+   "voyant": 6.04,
+   "feu": 6.265
+  },
+  "classe_radar": "metal",
+  "s57": {
+   "classe": "BOYCAR",
+   "attributs": {
+    "BOYSHP": 4,
+    "CATCAM": 1,
+    "COLPAT": "1",
+    "COLOUR": "2,6"
+   }
+  },
+  "placement": "niveau_eau",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "AISM, Système de balisage maritime, région A ; coque et bandes : AISM G1094 éd. 2.0, § 8.1.4 et 8.5.4 ; franc-bord et tirant d'eau : Sealite TRIDENT-3000, Purchase Specifications V1 (2012)",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/bouee_cardinale_nord.glb",
+  "triangles": 240
+ },
+ "bouee_cardinale_ouest": {
+  "famille": "bouee",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 3.0,
+   "longueur": 3.0,
+   "hauteur": 6.04,
+   "enfoncement": 1.945
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {
+   "voyant": 6.04,
+   "feu": 6.265
+  },
+  "classe_radar": "metal",
+  "s57": {
+   "classe": "BOYCAR",
+   "attributs": {
+    "BOYSHP": 4,
+    "CATCAM": 4,
+    "COLPAT": "1",
+    "COLOUR": "6,2,6"
+   }
+  },
+  "placement": "niveau_eau",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "AISM, Système de balisage maritime, région A ; coque et bandes : AISM G1094 éd. 2.0, § 8.1.4 et 8.5.4 ; franc-bord et tirant d'eau : Sealite TRIDENT-3000, Purchase Specifications V1 (2012)",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/bouee_cardinale_ouest.glb",
+  "triangles": 288
+ },
+ "bouee_cardinale_sud": {
+  "famille": "bouee",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 3.0,
+   "longueur": 3.0,
+   "hauteur": 6.04,
+   "enfoncement": 1.945
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {
+   "voyant": 6.04,
+   "feu": 6.265
+  },
+  "classe_radar": "metal",
+  "s57": {
+   "classe": "BOYCAR",
+   "attributs": {
+    "BOYSHP": 4,
+    "CATCAM": 3,
+    "COLPAT": "1",
+    "COLOUR": "6,2"
+   }
+  },
+  "placement": "niveau_eau",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "AISM, Système de balisage maritime, région A ; coque et bandes : AISM G1094 éd. 2.0, § 8.1.4 et 8.5.4 ; franc-bord et tirant d'eau : Sealite TRIDENT-3000, Purchase Specifications V1 (2012)",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/bouee_cardinale_sud.glb",
+  "triangles": 240
+ },
+ "bouee_danger_isole": {
+  "famille": "bouee",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 3.0,
+   "longueur": 3.0,
+   "hauteur": 6.04,
+   "enfoncement": 1.945
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {
+   "voyant": 6.04,
+   "feu": 6.265
+  },
+  "classe_radar": "metal",
+  "s57": {
+   "classe": "BOYISD",
+   "attributs": {
+    "BOYSHP": 4,
+    "COLPAT": "1",
+    "COLOUR": "2,3,2"
+   }
+  },
+  "placement": "niveau_eau",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "AISM, Système de balisage maritime, région A ; coque et bandes : AISM G1094 éd. 2.0, § 8.1.4 et 8.5.4 ; franc-bord et tirant d'eau : Sealite TRIDENT-3000, Purchase Specifications V1 (2012)",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/bouee_danger_isole.glb",
+  "triangles": 288
+ },
+ "bouee_eaux_saines": {
+  "famille": "bouee",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 3.0,
+   "longueur": 3.0,
+   "hauteur": 6.04,
+   "enfoncement": 1.945
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {
+   "voyant": 6.04,
+   "feu": 6.265
+  },
+  "classe_radar": "metal",
+  "s57": {
+   "classe": "BOYSAW",
+   "attributs": {
+    "BOYSHP": 4,
+    "COLPAT": "2",
+    "COLOUR": "3,1"
+   }
+  },
+  "placement": "niveau_eau",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "AISM, Système de balisage maritime, région A ; coque et bandes : AISM G1094 éd. 2.0, § 8.1.4 et 8.5.4 ; franc-bord et tirant d'eau : Sealite TRIDENT-3000, Purchase Specifications V1 (2012)",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/bouee_eaux_saines.glb",
+  "triangles": 192
+ },
+ "bouee_laterale_babord_cylindrique": {
+  "famille": "bouee",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 2.6,
+   "longueur": 2.6,
+   "hauteur": 3.43,
+   "enfoncement": 0.69
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {
+   "voyant": 3.43,
+   "feu": 3.655
+  },
+  "classe_radar": "metal",
+  "s57": {
+   "classe": "BOYLAT",
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3"
+   }
+  },
+  "placement": "niveau_eau",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "AISM, Système de balisage maritime, région A ; flotteur et hauteur : Sealite ATLANTIC-2600, Purchase Specifications V2 (2012) ; marque de jour : AISM G1094 éd. 2.0, § 8.5.1 et 8.5.2",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/bouee_laterale_babord_cylindrique.glb",
+  "triangles": 192
+ },
+ "bouee_laterale_babord_espar": {
+  "famille": "bouee",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 0.5,
+   "longueur": 0.5,
+   "hauteur": 2.6,
+   "enfoncement": 4.8
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {
+   "voyant": 2.6,
+   "feu": 2.825
+  },
+  "classe_radar": "metal",
+  "s57": {
+   "classe": "BOYLAT",
+   "attributs": {
+    "BOYSHP": 5,
+    "CATLAM": 1,
+    "COLOUR": "3"
+   }
+  },
+  "placement": "niveau_eau",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "AISM, Système de balisage maritime, région A ; Arctia, Coastal Buoy VPU500, fiche technique",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/bouee_laterale_babord_espar.glb",
+  "triangles": 96
+ },
+ "bouee_laterale_tribord_conique": {
+  "famille": "bouee",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 2.6,
+   "longueur": 2.6,
+   "hauteur": 3.43,
+   "enfoncement": 0.69
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {
+   "voyant": 3.43,
+   "feu": 3.655
+  },
+  "classe_radar": "metal",
+  "s57": {
+   "classe": "BOYLAT",
+   "attributs": {
+    "BOYSHP": 1,
+    "CATLAM": 2,
+    "COLOUR": "4"
+   }
+  },
+  "placement": "niveau_eau",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "AISM, Système de balisage maritime, région A ; flotteur et hauteur : Sealite ATLANTIC-2600, Purchase Specifications V2 (2012) ; marque de jour : AISM G1094 éd. 2.0, § 8.5.1 et 8.5.2",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/bouee_laterale_tribord_conique.glb",
+  "triangles": 144
+ },
+ "bouee_laterale_tribord_espar": {
+  "famille": "bouee",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 0.5,
+   "longueur": 0.5,
+   "hauteur": 2.6,
+   "enfoncement": 4.8
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {
+   "voyant": 2.6,
+   "feu": 2.825
+  },
+  "classe_radar": "metal",
+  "s57": {
+   "classe": "BOYLAT",
+   "attributs": {
+    "BOYSHP": 5,
+    "CATLAM": 2,
+    "COLOUR": "4"
+   }
+  },
+  "placement": "niveau_eau",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "AISM, Système de balisage maritime, région A ; Arctia, Coastal Buoy VPU500, fiche technique",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/bouee_laterale_tribord_espar.glb",
+  "triangles": 96
+ },
+ "bouee_marque_speciale": {
+  "famille": "bouee",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 3.0,
+   "longueur": 3.0,
+   "hauteur": 6.04,
+   "enfoncement": 1.945
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {
+   "voyant": 6.04,
+   "feu": 6.265
+  },
+  "classe_radar": "metal",
+  "s57": {
+   "classe": "BOYSPP",
+   "attributs": {
+    "BOYSHP": 4,
+    "COLOUR": "6"
+   }
+  },
+  "placement": "niveau_eau",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "AISM, Système de balisage maritime, région A ; coque et bandes : AISM G1094 éd. 2.0, § 8.1.4 et 8.5.4 ; franc-bord et tirant d'eau : Sealite TRIDENT-3000, Purchase Specifications V1 (2012)",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/bouee_marque_speciale.glb",
+  "triangles": 192
+ },
+ "perche_laterale_babord": {
+  "famille": "perche",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 0.2,
+   "longueur": 0.2,
+   "hauteur": 8.0,
+   "enfoncement": 0.0
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {
+   "voyant": 8.0,
+   "feu": 8.225
+  },
+  "classe_radar": "metal",
+  "s57": {
+   "classe": "BCNLAT",
+   "attributs": {
+    "BCNSHP": 1,
+    "CATLAM": 1,
+    "COLOUR": "3"
+   }
+  },
+  "placement": "sol_ou_dessus_du_support",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "AISM, Système de balisage maritime, région A ; ESTIME, sans source : tube de 0,20 m, 8 m de haut",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/perche_laterale_babord.glb",
+  "triangles": 96
+ },
+ "perche_laterale_tribord": {
+  "famille": "perche",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 0.2,
+   "longueur": 0.2,
+   "hauteur": 8.0,
+   "enfoncement": 0.0
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {
+   "voyant": 8.0,
+   "feu": 8.225
+  },
+  "classe_radar": "metal",
+  "s57": {
+   "classe": "BCNLAT",
+   "attributs": {
+    "BCNSHP": 1,
+    "CATLAM": 2,
+    "COLOUR": "4"
+   }
+  },
+  "placement": "sol_ou_dessus_du_support",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "AISM, Système de balisage maritime, région A ; ESTIME, sans source : tube de 0,20 m, 8 m de haut",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/perche_laterale_tribord.glb",
+  "triangles": 96
+ },
+ "tourelle_laterale_babord": {
+  "famille": "tourelle",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 3.0,
+   "longueur": 3.0,
+   "hauteur": 6.0,
+   "enfoncement": 0.0
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {
+   "voyant": 6.0,
+   "feu": 6.225
+  },
+  "classe_radar": "beton",
+  "s57": {
+   "classe": "BCNLAT",
+   "attributs": {
+    "BCNSHP": 3,
+    "CATLAM": 1,
+    "COLOUR": "3"
+   }
+  },
+  "placement": "sol_ou_dessus_du_support",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "AISM, Système de balisage maritime, région A ; hauteur : Région Bretagne, Inventaire du patrimoine, dossier IA29133697 (tourelles de la Louve et des Renards, 6 m) ; diamètres ESTIME",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/tourelle_laterale_babord.glb",
+  "triangles": 96
+ },
+ "tourelle_laterale_tribord": {
+  "famille": "tourelle",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 3.0,
+   "longueur": 3.0,
+   "hauteur": 6.0,
+   "enfoncement": 0.0
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {
+   "voyant": 6.0,
+   "feu": 6.225
+  },
+  "classe_radar": "beton",
+  "s57": {
+   "classe": "BCNLAT",
+   "attributs": {
+    "BCNSHP": 3,
+    "CATLAM": 2,
+    "COLOUR": "4"
+   }
+  },
+  "placement": "sol_ou_dessus_du_support",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "AISM, Système de balisage maritime, région A ; hauteur : Région Bretagne, Inventaire du patrimoine, dossier IA29133697 (tourelles de la Louve et des Renards, 6 m) ; diamètres ESTIME",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/tourelle_laterale_tribord.glb",
+  "triangles": 96
+ },
+ "voyant_cardinal_est": {
+  "famille": "voyant",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 0.75,
+   "longueur": 0.75,
+   "hauteur": 2.175,
+   "enfoncement": 0.0
+  },
+  "variantes": [],
+  "collision": null,
+  "noeuds": {},
+  "classe_radar": "metal",
+  "s57": {
+   "classe": "TOPMAR",
+   "attributs": {
+    "TOPSHP": 11,
+    "COLOUR": "2"
+   }
+  },
+  "placement": "noeud_voyant_du_support",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "AISM, Système de balisage maritime, région A ; AISM G1094 éd. 2.0, § 8.1.8.2 et figure 30, X = 0,75 m (§ 8.5.4)",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/voyant_cardinal_est.glb",
+  "triangles": 288
+ },
+ "voyant_cardinal_nord": {
+  "famille": "voyant",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 0.75,
+   "longueur": 0.75,
+   "hauteur": 2.175,
+   "enfoncement": 0.0
+  },
+  "variantes": [],
+  "collision": null,
+  "noeuds": {},
+  "classe_radar": "metal",
+  "s57": {
+   "classe": "TOPMAR",
+   "attributs": {
+    "TOPSHP": 13,
+    "COLOUR": "2"
+   }
+  },
+  "placement": "noeud_voyant_du_support",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "AISM, Système de balisage maritime, région A ; AISM G1094 éd. 2.0, § 8.1.8.2 et figure 30, X = 0,75 m (§ 8.5.4)",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/voyant_cardinal_nord.glb",
+  "triangles": 288
+ },
+ "voyant_cardinal_ouest": {
+  "famille": "voyant",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 0.75,
+   "longueur": 0.75,
+   "hauteur": 2.175,
+   "enfoncement": 0.0
+  },
+  "variantes": [],
+  "collision": null,
+  "noeuds": {},
+  "classe_radar": "metal",
+  "s57": {
+   "classe": "TOPMAR",
+   "attributs": {
+    "TOPSHP": 10,
+    "COLOUR": "2"
+   }
+  },
+  "placement": "noeud_voyant_du_support",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "AISM, Système de balisage maritime, région A ; AISM G1094 éd. 2.0, § 8.1.8.2 et figure 30, X = 0,75 m (§ 8.5.4)",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/voyant_cardinal_ouest.glb",
+  "triangles": 288
+ },
+ "voyant_cardinal_sud": {
+  "famille": "voyant",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 0.75,
+   "longueur": 0.75,
+   "hauteur": 2.175,
+   "enfoncement": 0.0
+  },
+  "variantes": [],
+  "collision": null,
+  "noeuds": {},
+  "classe_radar": "metal",
+  "s57": {
+   "classe": "TOPMAR",
+   "attributs": {
+    "TOPSHP": 14,
+    "COLOUR": "2"
+   }
+  },
+  "placement": "noeud_voyant_du_support",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "AISM, Système de balisage maritime, région A ; AISM G1094 éd. 2.0, § 8.1.8.2 et figure 30, X = 0,75 m (§ 8.5.4)",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/voyant_cardinal_sud.glb",
+  "triangles": 288
+ },
+ "voyant_danger_isole": {
+  "famille": "voyant",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 0.75,
+   "longueur": 0.75,
+   "hauteur": 2.325,
+   "enfoncement": 0.0
+  },
+  "variantes": [],
+  "collision": null,
+  "noeuds": {},
+  "classe_radar": "metal",
+  "s57": {
+   "classe": "TOPMAR",
+   "attributs": {
+    "TOPSHP": 4,
+    "COLOUR": "2"
+   }
+  },
+  "placement": "noeud_voyant_du_support",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "AISM, Système de balisage maritime, région A ; AISM G1094 éd. 2.0, § 8.1.8.2 et figure 30, X = 0,75 m (§ 8.5.4)",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/voyant_danger_isole.glb",
+  "triangles": 672
+ },
+ "voyant_eaux_saines": {
+  "famille": "voyant",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 0.75,
+   "longueur": 0.75,
+   "hauteur": 1.2,
+   "enfoncement": 0.0
+  },
+  "variantes": [],
+  "collision": null,
+  "noeuds": {},
+  "classe_radar": "metal",
+  "s57": {
+   "classe": "TOPMAR",
+   "attributs": {
+    "TOPSHP": 3,
+    "COLOUR": "3"
+   }
+  },
+  "placement": "noeud_voyant_du_support",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "AISM, Système de balisage maritime, région A ; AISM G1094 éd. 2.0, § 8.1.8.2 et figure 30, X = 0,75 m (§ 8.5.4)",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/voyant_eaux_saines.glb",
+  "triangles": 336
+ },
+ "voyant_lateral_babord": {
+  "famille": "voyant",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 0.75,
+   "longueur": 0.75,
+   "hauteur": 1.387,
+   "enfoncement": 0.0
+  },
+  "variantes": [],
+  "collision": null,
+  "noeuds": {},
+  "classe_radar": "metal",
+  "s57": {
+   "classe": "TOPMAR",
+   "attributs": {
+    "TOPSHP": 5,
+    "COLOUR": "3"
+   }
+  },
+  "placement": "noeud_voyant_du_support",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "AISM, Système de balisage maritime, région A ; AISM G1094 éd. 2.0, § 8.1.8.2 et figure 30, X = 0,75 m (§ 8.5.4)",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/voyant_lateral_babord.glb",
+  "triangles": 192
+ },
+ "voyant_lateral_tribord": {
+  "famille": "voyant",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 0.75,
+   "longueur": 0.75,
+   "hauteur": 1.125,
+   "enfoncement": 0.0
+  },
+  "variantes": [],
+  "collision": null,
+  "noeuds": {},
+  "classe_radar": "metal",
+  "s57": {
+   "classe": "TOPMAR",
+   "attributs": {
+    "TOPSHP": 1,
+    "COLOUR": "4"
+   }
+  },
+  "placement": "noeud_voyant_du_support",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "AISM, Système de balisage maritime, région A ; AISM G1094 éd. 2.0, § 8.1.8.2 et figure 30, X = 0,75 m (§ 8.5.4)",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/voyant_lateral_tribord.glb",
+  "triangles": 144
+ },
+ "voyant_marque_speciale": {
+  "famille": "voyant",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 0.75,
+   "longueur": 0.75,
+   "hauteur": 1.2,
+   "enfoncement": 0.0
+  },
+  "variantes": [],
+  "collision": null,
+  "noeuds": {},
+  "classe_radar": "metal",
+  "s57": {
+   "classe": "TOPMAR",
+   "attributs": {
+    "TOPSHP": 7,
+    "COLOUR": "6"
+   }
+  },
+  "placement": "noeud_voyant_du_support",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "AISM, Système de balisage maritime, région A ; AISM G1094 éd. 2.0, § 8.1.8.2 et figure 30, X = 0,75 m (§ 8.5.4)",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/voyant_marque_speciale.glb",
+  "triangles": 144
+ }
+}
