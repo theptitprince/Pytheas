@@ -1,0 +1,217 @@
+# ETDEL © 2026 — dérivés cartographiques d'une zone : isobathes, zones de profondeur et sondes tirées du MNT maître
+"""Dérivés cartographiques (docs/30_monde.md, § 7.8.2), du maître vers build/derives/<zone>/derives.gpkg :
+
+    python -m outils.monde_s57.derives --zone essai
+
+Le maître n'est que lu. Trois couches en Lambert Manche, à ouvrir dans QGIS, que l'exporteur S-57 reprend :
+- DEPARE_A (DRVAL1, DRVAL2) : zone à données − objets du groupe 1 du maître, découpée par les isobathes ;
+- DEPCNT_L (VALDCO) : isobathes, limites entre deux zones de profondeur ;
+- SOUNDG_P (sonde) : la sonde la moins profonde de chaque carré de carte entièrement en eau.
+
+Profondeurs en mètres sous le zéro hydrographique (§ 7.3.4) : profondeur = zh − cote du MNT.
+Règle de sécurité, « la carte n'est jamais plus profonde que le fond » : tout se tire du fond de la carte, qui vaut en
+chaque maille le moins profond des fonds du MNT sur elle et ses huit voisines. Isobathes et sondes sont ainsi du côté
+des hauts-fonds, d'une maille au plus, que le fond 3D soit lu maille par maille ou interpolé entre centres de mailles.
+Les isobathes sont les lignes de niveau de ce fond, interpolé linéairement sur les deux triangles de chaque carré de
+quatre centres de mailles. Un triangle que touche une zone de profondeur a un sommet où le fond de la carte atteint
+la borne de la zone : les neuf mailles du MNT autour de ce sommet, dont les quatre du carré, sont donc au moins aussi
+profondes que cette borne.
+La commande se termine par ses contrôles (§ 7.10.1) et s'arrête à la première anomalie.
+"""
+
+import argparse
+import tomllib
+from pathlib import Path
+
+import numpy as np
+import pyogrio.raw
+import rasterio
+import shapely
+
+from outils.chemins import BUILD, CONFIG, MAITRES
+from outils.monde_s57 import gabarit
+
+# m sous le ZH : valeurs standard des isobathes (§ 7.8.2) ; la Manche n'atteint pas la dernière.
+ISOBATHES = (0.0, 2.0, 5.0, 10.0, 20.0, 30.0, 50.0, 100.0, 200.0)
+# Classes dont les surfaces forment le groupe 1, qui couvre toute la zone à données sans chevauchement : S-57 App. B.1
+# (spécification de produit ENC, éd. 2.0), § 3.10.1.
+GROUPE_1 = ("DEPARE", "DRGARE", "FLODOC", "HULKES", "LNDARE", "PONTON", "UNSARE")
+# m. ESTIME : grille d'accrochage des calculs de géométrie, 50 fois plus fine que la tolérance de position de 5 cm
+# (§ 7.10) ; un éclat plus étroit qu'elle (limites du maître à 1e-11 m de l'emprise, par exemple) disparaît.
+GRILLE = 0.001
+# m sur la carte. ESTIME : une sonde par carré de 2 cm de carte à l'échelle de compilation, densité lisible entre
+# les isobathes d'une carte de port ; à régler à la vue de la cellule.
+ECART_SONDES = 0.02
+
+
+def lire(chemin: Path, table: str) -> list[dict]:
+    """Lignes d'une table d'un GeoPackage : {champ: valeur, None si nulle} et « geometry » (shapely ou None)."""
+    meta, _, wkb, valeurs = pyogrio.raw.read(chemin, layer=table)
+    geometries = [None] * len(valeurs[0]) if wkb is None else shapely.from_wkb(wkb)
+    return [{**{c: None if v is None or v != v else v for c, v in zip(meta["fields"], ligne)}, "geometry": g}
+            for *ligne, g in zip(*valeurs, geometries)]
+
+
+def couverture(fiche: dict) -> shapely.Polygon:
+    """Zone à données d'une zone, en Lambert Manche : la limite du patch si sa fiche la donne (contour de l'emprise,
+    § 7.5.1), sinon son emprise."""
+    e = fiche["emprise"]
+    return shapely.Polygon(e["contour"]) if "contour" in e else shapely.box(e["x_min"], e["y_min"], e["x_max"],
+                                                                            e["y_max"])
+
+
+def fond_carte(profondeur: np.ndarray) -> np.ndarray:
+    """Fond de la carte : en chaque maille, le moins profond des fonds du MNT sur elle et ses huit voisines. Rendu
+    sur la grille du MNT élargie d'une maille de chaque côté, pour que ses nœuds (centres de mailles) couvrent
+    l'emprise."""
+    p = np.pad(profondeur, 2, mode="edge")
+    lignes, colonnes = p.shape
+    return np.minimum.reduce([p[i:lignes - 2 + i, j:colonnes - 2 + j] for i in range(3) for j in range(3)])
+
+
+def interpoler(fond: np.ndarray, x0: float, y0: float, pas: float, x, y) -> np.ndarray:
+    """Fond de la carte en (x, y), linéaire sur les deux triangles de chaque carré de nœuds : ceux des isobathes."""
+    u, v = (np.asarray(x) - x0) / pas, (y0 - np.asarray(y)) / pas
+    j = np.clip(np.floor(u).astype(int), 0, fond.shape[1] - 2)
+    i = np.clip(np.floor(v).astype(int), 0, fond.shape[0] - 2)
+    u, v = u - j, v - i
+    a, b, c, e = fond[i, j], fond[i, j + 1], fond[i + 1, j], fond[i + 1, j + 1]
+    return np.where(u + v <= 1.0, a + u * (b - a) + v * (c - a), e + (1.0 - u) * (c - e) + (1.0 - v) * (b - e))
+
+
+def isobathes(fond: np.ndarray, x0: float, y0: float, pas: float) -> np.ndarray:
+    """Segments (n, 2, 2) des lignes de niveau ISOBATHES du fond de la carte. Le point de passage d'un niveau sur un
+    côté de triangle est calculé une fois par côté : deux triangles voisins s'y raccordent au bit près. Un nœud à la
+    cote exacte du niveau compte du côté profond."""
+    lignes, colonnes = fond.shape
+    xy = np.stack(np.meshgrid(x0 + pas * np.arange(colonnes), y0 - pas * np.arange(lignes)), axis=-1)
+    tout, debut, fin = slice(None), slice(None, -1), slice(1, None)
+    segments = []
+    for niveau in ISOBATHES:
+        def passage(a, b):
+            """Point du côté a-b où le fond vaut le niveau ; NaN si le côté ne le franchit pas."""
+            franchi = (fond[a] >= niveau) != (fond[b] >= niveau)
+            with np.errstate(divide="ignore", invalid="ignore"):    # côtés non franchis : écartés par np.where
+                t = (niveau - fond[a]) / (fond[b] - fond[a])
+                return np.where(franchi[..., None], xy[a] + t[..., None] * (xy[b] - xy[a]), np.nan)
+
+        horizontal = passage((tout, debut), (tout, fin))    # côté Ouest-Est de chaque ligne de nœuds
+        vertical = passage((debut, tout), (fin, tout))      # côté Nord-Sud de chaque colonne
+        diagonale = passage((debut, fin), (fin, debut))     # diagonale Nord-Est → Sud-Ouest de chaque carré
+        # Triangle Nord-Ouest puis triangle Sud-Est du carré : un triangle franchi l'est par deux côtés sur trois.
+        for p, q in ((horizontal[:-1], vertical[:, :-1]), (horizontal[1:], vertical[:, 1:])):
+            sans_p, sans_q = np.isnan(p[..., 0]), np.isnan(q[..., 0])
+            a = np.where(sans_p[..., None], q, p)
+            b = np.where((sans_p | sans_q)[..., None], diagonale, q)
+            garde = ~np.isnan(a[..., 0]) & ~np.isnan(b[..., 0]) & (a != b).any(axis=-1)
+            segments.append(np.stack([a[garde], b[garde]], axis=1))
+    return np.concatenate(segments)
+
+
+def deriver(zone: str) -> Path:
+    fiche = tomllib.loads((CONFIG / "zones" / f"{zone}.toml").read_text(encoding="utf-8"))
+    region = tomllib.loads((CONFIG / "region_manche.toml").read_text(encoding="utf-8"))
+    echelle = next(b["echelle"] for b in region["bandes"] if b["bande"] == 5)   # cellule de port (§ 7.3.5)
+    zh, pm95 = fiche["niveaux"]["zh"], fiche["niveaux"]["pm95"]
+    emprise = couverture(fiche)
+    maitre = MAITRES / zone / "maitre.gpkg"
+    groupe_1 = [o for couche in gabarit.COUCHES if couche[:6] in GROUPE_1 and couche[7] == "A"
+                for o in lire(maitre, couche)]
+    with rasterio.open(MAITRES / zone / "mnt_maitre.tif") as fichier:
+        pas, x_min, y_max = fichier.res[0], fichier.bounds.left, fichier.bounds.top
+        profondeur = zh - fichier.read(1).astype("float64")
+    assert profondeur.max() < ISOBATHES[-1], "fond plus profond que la dernière isobathe : allonger ISOBATHES"
+    fond = fond_carte(profondeur)
+    x0, y0 = x_min - pas / 2, y_max + pas / 2    # nœud du coin Nord-Ouest du fond de la carte
+
+    # --- DEPARE : l'eau hors du groupe 1 du maître, découpée par les isobathes, chaque morceau classé par le fond
+    # de la carte en un point intérieur. Bornes : −H (hauteur du trait de côte au-dessus du zéro des sondes) pour
+    # l'estran, puis les isobathes (UOC éd. 4.4.0, S-57 App. B.1 annexe A, § 5.4.3 et note (a) de la figure 6).
+    eau = shapely.difference(emprise, shapely.union_all([o["geometry"] for o in groupe_1]), grid_size=GRILLE)
+    traits = shapely.union_all(np.append(shapely.linestrings(isobathes(fond, x0, y0, pas)), eau.boundary),
+                               grid_size=GRILLE)
+    faces = shapely.get_parts(shapely.polygonize([traits]))
+    interieurs = shapely.point_on_surface(faces)
+    shapely.prepare(eau)
+    en_eau = shapely.contains(eau, interieurs)
+    faces, interieurs = faces[en_eau], interieurs[en_eau]
+    bande = np.searchsorted(ISOBATHES, interpoler(fond, x0, y0, pas, shapely.get_x(interieurs),
+                                                  shapely.get_y(interieurs)), side="right")
+    bornes = (round(zh - pm95, 1), *ISOBATHES)
+    depare = [{"geometry": g, "DRVAL1": bornes[k], "DRVAL2": bornes[k + 1], "bande": k}
+              for k in np.unique(bande) for g in shapely.get_parts(shapely.union_all(faces[bande == k]))]
+
+    # --- DEPCNT : limite commune aux zones plus profondes et moins profondes que chaque isobathe.
+    depcnt = []
+    for k, niveau in enumerate(ISOBATHES):
+        dessus = [o["geometry"] for o in depare if o["bande"] <= k]
+        dessous = [o["geometry"] for o in depare if o["bande"] > k]
+        if dessus and dessous:
+            limite = shapely.line_merge(shapely.intersection(shapely.union_all(dessus).boundary,
+                                                             shapely.union_all(dessous).boundary))
+            depcnt += [{"geometry": g, "VALDCO": niveau} for g in shapely.get_parts(limite)
+                       if g.geom_type == "LineString"]
+
+    # --- SOUNDG : dans chaque carré entièrement en eau, hors estran et hors groupe 1 du maître, la maille la moins
+    # profonde du fond de la carte, arrondie au décimètre par défaut (SOMF = 10, § 7.3.5).
+    lignes, colonnes = profondeur.shape
+    X, Y = np.meshgrid(x_min + pas * (np.arange(colonnes) + 0.5), y_max - pas * (np.arange(lignes) + 0.5))
+    fond_mailles = fond[1:-1, 1:-1]
+    sondable = shapely.contains_xy(eau, X, Y) & (fond_mailles >= 0.0)
+    cote = max(1, round(ECART_SONDES * echelle / pas))    # mailles par carré de sondes
+    soundg = []
+    for i in range(0, lignes, cote):
+        for j in range(0, colonnes, cote):
+            carre = (slice(i, i + cote), slice(j, j + cote))
+            if sondable[carre].all():
+                di, dj = np.unravel_index(np.argmin(fond_mailles[carre]), fond_mailles[carre].shape)
+                soundg.append({"geometry": shapely.Point(X[i + di, j + dj], Y[i + di, j + dj]),
+                               "sonde": float(np.floor(fond_mailles[i + di, j + dj] * 10.0) / 10.0)})
+
+    sortie = BUILD / "derives" / zone / "derives.gpkg"
+    sortie.parent.mkdir(parents=True, exist_ok=True)
+    sortie.unlink(missing_ok=True)
+    for table, geometrie, champs, objets in (("DEPARE_A", "Polygon", ("DRVAL1", "DRVAL2"), depare),
+                                             ("DEPCNT_L", "LineString", ("VALDCO",), depcnt),
+                                             ("SOUNDG_P", "Point", ("sonde",), soundg)):
+        pyogrio.raw.write(sortie, shapely.to_wkb(np.array([o["geometry"] for o in objets], dtype=object)),
+                          [np.array([o[c] for o in objets], dtype="float64") for c in champs], list(champs),
+                          layer=table, driver="GPKG", geometry_type=geometrie, crs=gabarit.scr())
+    print(f"Dérivés de la zone {zone} écrits dans {sortie}")
+    print(f"  DEPARE {len(depare)}, DEPCNT {len(depcnt)}, SOUNDG {len(soundg)} (une par carré de {cote * pas:.0f} m)")
+
+    # --- Contrôles (§ 7.8.2, § 7.10.1), sur le fichier relu.
+    def ok(condition, libelle: str) -> None:
+        if not condition:
+            raise AssertionError(libelle)
+        print("  ok :", libelle)
+
+    depare, soundg = lire(sortie, "DEPARE_A"), lire(sortie, "SOUNDG_P")
+    ok(shapely.is_valid([o["geometry"] for o in depare + lire(sortie, "DEPCNT_L")]).all(), "géométries valides")
+    # Trou et chevauchement se mesurent à la grille d'accrochage, celle qui a posé les sommets des DEPARE sur les
+    # limites du maître : l'écart d'un sommet à la limite qu'il coupe (moins de 1 mm) n'est ni l'un ni l'autre.
+    surfaces = np.array([o["geometry"] for o in groupe_1 + depare])
+    couvert = shapely.union_all(surfaces, grid_size=GRILLE)
+    trou = shapely.symmetric_difference(emprise, couvert, grid_size=GRILLE).area
+    i, j = shapely.STRtree(surfaces).query(surfaces, predicate="intersects")
+    chevauchement = shapely.area(shapely.intersection(surfaces[i[i < j]], surfaces[j[i < j]], grid_size=GRILLE)).sum()
+    ok(trou == 0.0 and chevauchement == 0.0,
+       f"groupe 1 : {len(surfaces)} surfaces couvrent la zone à données, sans trou ni chevauchement")
+    testees = 0
+    for o in depare + [o for o in groupe_1 if o.get("DRVAL1") is not None]:    # zones de profondeur, fonds dragués
+        shapely.prepare(o["geometry"])
+        dedans = shapely.contains_xy(o["geometry"], X, Y)
+        testees += dedans.sum()
+        if dedans.any() and profondeur[dedans].min() < o["DRVAL1"]:
+            raise AssertionError(f"carte plus profonde que le MNT : DRVAL1 {o['DRVAL1']} m, fond "
+                                 f"{profondeur[dedans].min():.2f} m")
+    ok(testees, f"carte jamais plus profonde que le MNT : DRVAL1 ≤ fond en {testees} centres de mailles")
+    ok(all(o["sonde"] <= profondeur[int((y_max - o["geometry"].y) // pas), int((o["geometry"].x - x_min) // pas)]
+           for o in soundg), f"{len(soundg)} sondes, aucune plus profonde que le MNT")
+    return sortie
+
+
+if __name__ == "__main__":
+    arguments = argparse.ArgumentParser(description="Dérivés cartographiques d'une zone (§ 7.8.2)")
+    arguments.add_argument("--zone", required=True, help="nom de la fiche de zone : config/zones/<zone>.toml")
+    deriver(arguments.parse_args().zone)

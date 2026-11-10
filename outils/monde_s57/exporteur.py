@@ -1,0 +1,577 @@
+# ETDEL © 2026 — exporteur S-57 : cellule de port d'une zone, du maître et de ses dérivés à l'exchange set
+"""Export S-57 (docs/30_monde.md, § 7.8.3 ; paramètres du § 7.3.5), après les dérivés cartographiques :
+
+    python -m outils.monde_s57.derives --zone essai
+    python -m outils.monde_s57.exporteur --zone essai
+
+Sortie : build/enc/ENC_ROOT/<producteur>5<nom>.000, cellule de port (bande 5), et CATALOG.031. On ne retouche pas une
+cellule : on corrige le maître et on relance les deux commandes.
+
+Contenu : les objets du maître (attributs S-57 seuls), les dérivés (DEPARE, DEPCNT, SOUNDG) et les méta-objets
+M_COVR, M_NSYS et M_QUAL sur la zone à données ; la cellule est le rectangle de méridiens et de parallèles qui
+entoure cette zone, sans données hors d'elle (M_COVR, CATCOV 2). Hors champ pour l'instant : MAGVAR, TS_PAD, TS_FEB.
+Normes citées : S-57 éd. 3.1 (parties 2 et 3), sa spécification de produit ENC éd. 2.0 (« App. B.1 ») et l'UOC
+éd. 4.4.0 (App. B.1, annexe A), lues sur iho.int.
+Topologie chaîne-nœud (S-57, partie 2, § 2.2.1.2) construite ici : limites ramenées au millimètre, sommet posé
+sur la limite d'un autre objet inséré dans cette limite, puis une arête par tronçon que les mêmes objets empruntent,
+entre deux nœuds connectés ; une arête commune n'est écrite qu'une fois. Un objet ponctuel pointe un nœud isolé, ou
+le nœud connecté de même position ; les objets d'une même aide à la navigation pointent le même nœud.
+Sérialisation : encapsulation ISO/IEC 8211 de Pytheas (pytheas.outils.iso8211), par import. Le pilote S-57 de GDAL
+n'écrit que par l'API OGR (pas de liaisons osgeo pour ce Python, CreateLayer refusé par pyogrio) : il sert à relire.
+La commande se termine par ses contrôles (§ 7.10.1) et s'arrête à la première anomalie.
+"""
+
+import argparse
+import collections
+import datetime
+import itertools
+import tomllib
+import warnings
+import zlib
+from pathlib import Path
+
+import numpy as np
+import pyogrio
+import pyogrio.raw
+import rasterio
+import shapely
+from pytheas.commun.geo import geo_vers_monde, monde_vers_geo
+from pytheas.outils import iso8211, lecteur_s57
+from pytheas.outils.catalogue_s57 import CODES_ATTRIBUTS, CODES_CLASSES
+
+from outils.chemins import BUILD, CONFIG, MAITRES
+from outils.monde_s57 import gabarit
+from outils.monde_s57.derives import GRILLE, GROUPE_1, couverture, lire
+
+# Producteur fictif (§ 7.3.5, question ouverte 1), hors liste S-62, jamais FR. Vérifié le 10/11/2026 : « XX » et 65000
+# sont absents de la liste S-62 du 31/10/2021 (copie lue sur readkong.com, le registre registry.iho.int étant en
+# maintenance : XA à XW attribués, plus grand code numérique 44446) et de la table s57agencies.csv de GDAL 3.12
+# (65534 : producteur inconnu) ; la liste cumulative des changements de S-62 (iho.int, jusqu'au 09/10/2026) n'ajoute
+# aucun code en X ni en Z, mais ne donne pas les codes numériques des entrées nouvelles.
+PRODUCTEUR, AGENCE = "XX", 65000
+BANDE = 5                                   # port (§ 7.3.5)
+COMF, SOMF = 10_000_000, 10                 # § 7.3.5 ; App. B.1, § 4.4 : 1e-7 degré (1 cm), sondes au décimètre
+# § 7.3.5, valeurs confirmées par l'UOC (§ 2.1.1 ; § 2.1.2, tableau 2.1 ; § 2.1.3, tableau 2.2) : WGS 84 ; pleine mer
+# moyenne de vive-eau (PM du coefficient 95) ; plus basse mer astronomique (ZH, BM du coefficient 120).
+HDAT, VDAT, SDAT = 2, 17, 23
+# « NOT FOR NAVIGATION — simulation » (§ 7.3.5) ; le tiret long n'existe pas au niveau lexical 0 (ASCII) de DSID.
+COMMENTAIRE = "NOT FOR NAVIGATION - simulation"
+# m. ESTIME : un sommet posé par les dérivés sur une limite du maître s'en écarte de deux arrondis au millimètre
+# au plus (0,7 mm chacun) ; deux limites distinctes à moins de 2 mm l'une de l'autre sont une erreur de dessin.
+ACCROCHAGE = 0.002
+# m. ESTIME : entre deux sommets, une droite du Lambert Manche s'écarte de la loxodromie d'une flèche L²/(8ρ), ρ
+# rayon du parallèle sur le cône (5 409 km à 49°45' N, _LM_RHO0 de pytheas.commun.geo) : 0,9 mm pour 200 m,
+# 0,37 m pour 4 km ; retrouvé par monde_vers_geo au milieu d'un segment Est-Ouest.
+PAS_DENSIFICATION = 200.0
+TOLERANCE_POSITION = 0.05                   # m : concordance maître ↔ cellule (§ 7.10.1)
+# Équipements, esclaves de la structure qui les porte (UOC, § 12.1.1 et 12.1.2).
+EQUIPEMENTS = ("DAYMAR", "FOGSIG", "LIGHTS", "RADSTA", "RDOSTA", "RETRFL", "RTPBCN", "SISTAT", "SISTAW", "TOPMAR")
+# Valeurs de SCAMIN (UOC, § 2.2.7.1, tableau 2.4) : un pas = la valeur suivante vers les petites échelles.
+VALEURS_SCAMIN = (19999999, 9999999, 4999999, 2999999, 1499999, 999999, 699999, 499999, 349999, 259999, 179999,
+                  119999, 89999, 59999, 44999, 29999, 21999, 17999, 11999, 7999, 3999, 1999, 999)
+
+
+def _champ(etiquette: str, nom: str, sous_champs: str, formats: str, tableau: bool = False, type_: str = "mixte"):
+    return iso8211.DefinitionChamp(etiquette, nom, tuple(sous_champs.split("!")), formats, repetitif=tableau,
+                                   structure="tableau" if tableau else "vecteur", type_donnees=type_)
+
+
+# Champs d'une cellule (S-57, partie 3, § 7 et annexe A) : mêmes champs, même ordre et mêmes contrôles que le DDR
+# du pilote S-57 de GDAL (s57writer.cpp, CreateS57File), champs de contrôle des mises à jour compris.
+IDENTIFIANT = "ISO/IEC 8211 Record Identifier"
+CONTROLE = "(b11,2b12)"
+CHAMPS = [
+    iso8211.DefinitionChamp("0001", IDENTIFIANT, (), "(b12)", structure="elementaire", type_donnees="binaire"),
+    _champ("DSID", "Data set identification field",
+           "RCNM!RCID!EXPP!INTU!DSNM!EDTN!UPDN!UADT!ISDT!STED!PRSP!PSDN!PRED!PROF!AGEN!COMT",
+           "(b11,b14,2b11,3A,2A(8),R(4),b11,2A,b11,b12,A)"),
+    _champ("DSSI", "Data set structure information field",
+           "DSTR!AALL!NALL!NOMR!NOCR!NOGR!NOLR!NOIN!NOCN!NOED!NOFA", "(3b11,8b14)"),
+    _champ("DSPM", "Data set parameter field",
+           "RCNM!RCID!HDAT!VDAT!SDAT!CSCL!DUNI!HUNI!PUNI!COUN!COMF!SOMF!COMT", "(b11,b14,3b11,b14,4b11,2b14,A)"),
+    _champ("VRID", "Vector record identifier field", "RCNM!RCID!RVER!RUIN", "(b11,b14,b12,b11)"),
+    _champ("VRPC", "Vector record pointer control field", "VPUI!VPIX!NVPT", CONTROLE),
+    _champ("VRPT", "Vector record pointer field", "NAME!ORNT!USAG!TOPI!MASK", "(B(40),4b11)", tableau=True),
+    _champ("ATTV", "Vector record attribute field", "ATTL!ATVL", "(b12,A)", tableau=True),
+    _champ("SGCC", "Coordinate control field", "CCUI!CCIX!CCNC", CONTROLE),
+    _champ("SG2D", "2-D coordinate field", "YCOO!XCOO", "(2b24)", tableau=True, type_="binaire"),
+    _champ("SG3D", "3-D coordinate (sounding array) field", "YCOO!XCOO!VE3D", "(3b24)", tableau=True,
+           type_="binaire"),
+    _champ("FRID", "Feature record identifier field", "RCNM!RCID!PRIM!GRUP!OBJL!RVER!RUIN",
+           "(b11,b14,2b11,2b12,b11)"),
+    _champ("FOID", "Feature object identifier field", "AGEN!FIDN!FIDS", "(b12,b14,b12)"),
+    _champ("ATTF", "Feature record attribute field", "ATTL!ATVL", "(b12,A)", tableau=True),
+    _champ("NATF", "Feature record national attribute field", "ATTL!ATVL", "(b12,A)", tableau=True),
+    _champ("FFPC", "Feature record to feature object pointer control field", "FFUI!FFIX!NFPT", CONTROLE),
+    _champ("FFPT", "Feature record to feature object pointer field", "LNAM!RIND!COMT", "(B(64),b11,A)",
+           tableau=True),
+    _champ("FSPC", "Feature record to spatial record pointer control field", "FSUI!FSIX!NSPT", CONTROLE),
+    _champ("FSPT", "Feature record to spatial record pointer field", "NAME!ORNT!USAG!MASK", "(B(40),3b11)",
+           tableau=True),
+]
+ARBRE = [("0001", "DSID"), ("DSID", "DSSI"), ("0001", "DSPM"), ("0001", "VRID"), ("VRID", "ATTV"), ("VRID", "VRPC"),
+         ("VRID", "VRPT"), ("VRID", "SGCC"), ("VRID", "SG2D"), ("VRID", "SG3D"), ("0001", "FRID"), ("FRID", "FOID"),
+         ("FRID", "ATTF"), ("FRID", "NATF"), ("FRID", "FFPC"), ("FRID", "FFPT"), ("FRID", "FSPC"), ("FRID", "FSPT")]
+# Catalogue de l'exchange set, tout en ASCII (App. B.1, § 6.2).
+CHAMPS_CATALOGUE = [
+    iso8211.DefinitionChamp("0001", IDENTIFIANT, (), "(I(5))", structure="elementaire", type_donnees="entier"),
+    _champ("CATD", "Catalog directory field", "RCNM!RCID!FILE!LFIL!VOLM!IMPL!SLAT!WLON!NLAT!ELON!CRCS!COMT",
+           "(A(2),I(10),3A,A(3),4R,2A)"),
+]
+
+
+def _dr(champs_ddr: list, rang, *champs) -> bytes:
+    return iso8211.ecrire_dr({c.etiquette: c for c in champs_ddr}, [("0001", next(rang)), *champs])
+
+
+def _nom(rcnm: int, rcid: int) -> bytes:
+    """NAME d'un enregistrement vecteur : RCNM (110 nœud isolé, 120 nœud connecté, 130 arête) et RCID."""
+    return bytes([rcnm]) + rcid.to_bytes(4, "little")
+
+
+def _texte(valeur, type_: str) -> str:
+    """Valeur d'attribut S-57, en texte ; un entier à valeurs nulles revient du GeoPackage en réel."""
+    return str(int(valeur)) if type_ == "int32" else f"{float(valeur):.10g}" if type_ == "float64" else str(valeur)
+
+
+def pas_scamin(classe: str, a: dict[str, str]) -> int | None:
+    """Nombre de pas de SCAMIN d'un objet, None pour un objet toujours affiché : UOC, § 2.2.7.1, tableau 2.5, lignes
+    des classes du gabarit et des dérivés. Une classe qui n'y est pas relevée arrête l'export."""
+    remarquable = a.get("CONVIS") == "1" or a.get("CONRAD") == "1"
+    fonctions = a.get("FUNCTN", "").split(",")
+    profond = float(a.get("VALSOU", 0.0)) > 30.0 and a.get("EXPSOU") != "2"
+    match classe:
+        case "BCNLAT" | "BOYCAR" | "BOYLAT" | "TOPMAR":
+            return 3
+        case "LIGHTS":
+            return 4
+        case "BERTHS" | "SBDARE" | "SOUNDG":
+            return 1
+        case "BUISGL":
+            secondaire = "2" in fonctions or "3" in fonctions or a.get("CONVIS") == "2"
+            return 3 if remarquable or "33" in fonctions else 2 if secondaire else 1
+        case "DEPCNT":      # laisse de basse mer et isobathe de sécurité par défaut de S-52 : 4 pas
+            return 4 if float(a["VALDCO"]) in (0.0, 30.0) else 2
+        case "LNDMRK":
+            return None if remarquable or "33" in fonctions else 1
+        case "MORFAC":
+            return None if remarquable else 2
+        case "OBSTRN" | "UWTROC":    # ligne « covered by an area OBSTRN » non reprise : pas d'OBSTRN en surface
+            return 4 if profond else None
+        case "WRECKS":
+            return 3 if (a.get("CATWRK") == "1" or profond) and not remarquable else None
+        case "COALNE" | "SLCONS" | "TSSLPT" | "DEPARE" | "DRGARE" | "LNDARE" | "M_COVR" | "M_NSYS" | "M_QUAL":
+            return None     # « NOT SET » au tableau ; jamais de SCAMIN sur le groupe 1 et les méta-objets (§ 2.2.7)
+    raise ValueError(f"{classe} : pas de SCAMIN à relever au tableau 2.5 de l'UOC")
+
+
+def rassembler(zone: str, donnees, echelle: int) -> list[dict]:
+    """Objets de la cellule sur la zone à données `donnees`, dans l'ordre d'écriture (méta-objets, puis les esclaves
+    avant leurs maîtres : App. B.1, § 6.1.1) : classe, prim (1 point, 2 ligne, 3 surface), geometrie, attributs
+    {acronyme: texte}, foid, id_monde, id_support (d'un équipement), esclaves."""
+    maitre, derives = MAITRES / zone / "maitre.gpkg", BUILD / "derives" / zone / "derives.gpkg"
+    fidn = {ligne["id_monde"]: int(ligne["fidn"]) for ligne in lire(maitre, "ids")}
+    objets = []
+
+    def objet(classe: str, geometrie, attributs: dict, id_monde: str | None = None, **autres) -> None:
+        # FOID : FIDN de la table ids et FIDS 1 pour un objet du maître (§ 7.3.7) ; les dérivés et les méta-objets,
+        # refaits à chaque export, sont numérotés à part sous FIDS 2.
+        foid = (AGENCE, fidn[id_monde], 1) if id_monde else (AGENCE, 1 + sum(o["foid"][2] == 2 for o in objets), 2)
+        prim = {"Point": 1, "MultiPoint": 1, "LineString": 2, "Polygon": 3}[geometrie.geom_type]
+        objets.append({"classe": classe, "prim": prim, "geometrie": geometrie, "attributs": attributs, "foid": foid,
+                       "id_monde": id_monde, "id_support": None, "esclaves": [], **autres})
+
+    # CATCOV 1 : couverte ; MARSYS 1 : AISM région A ; CATZOC 1 : A1, la carte est exacte par construction (§ 7.3.5).
+    for classe, attribut in (("M_COVR", "CATCOV"), ("M_NSYS", "MARSYS"), ("M_QUAL", "CATZOC")):
+        objet(classe, donnees, {attribut: "1"})
+    # Une cellule est un rectangle de méridiens et de parallèles, et M_COVR y dit aussi où il n'y a pas de données
+    # (CATCOV 2 ; App. B.1, § 2.2) : entre la zone à données, tracée en Lambert Manche, et le rectangle qui
+    # l'entoure. Ce rectangle passe par les sommets extrêmes de la zone, au Sud, à l'Est, au Nord et à l'Ouest, et
+    # ses côtés sont densifiés en latitude et longitude (1 minute de latitude = 1 mille = 1 852 m).
+    sommets = shapely.get_coordinates(donnees)[:-1]
+    lat, lon = monde_vers_geo(*sommets.T)
+    sud, est, nord, ouest = lat.argmin(), lon.argmax(), lat.argmax(), lon.argmin()
+    cadre = shapely.get_coordinates(shapely.segmentize(shapely.LinearRing(
+        [(lon[ouest], lat[sud]), (lon[sud], lat[sud]), (lon[est], lat[sud]), (lon[est], lat[est]),
+         (lon[est], lat[nord]), (lon[nord], lat[nord]), (lon[ouest], lat[nord]), (lon[ouest], lat[ouest])]),
+        PAS_DENSIFICATION / (60 * 1852.0)))
+    en_plan = np.column_stack(geo_vers_monde(cadre[:, 1], cadre[:, 0]))
+    for k in (sud, est, nord, ouest):    # le rectangle touche la zone en ces sommets mêmes
+        en_plan[(cadre == (lon[k], lat[k])).all(axis=1)] = sommets[k]
+    for vide in shapely.get_parts(shapely.difference(shapely.Polygon(en_plan), donnees, grid_size=GRILLE)):
+        objet("M_COVR", vide, {"CATCOV": "2"})
+    for o in lire(derives, "DEPARE_A"):
+        objet("DEPARE", o["geometry"], {a: _texte(o[a], "float64") for a in ("DRVAL1", "DRVAL2")})
+    for o in lire(derives, "DEPCNT_L"):
+        objet("DEPCNT", o["geometry"], {"VALDCO": _texte(o["VALDCO"], "float64")})
+    sondes = lire(derives, "SOUNDG_P")
+    objet("SOUNDG", shapely.MultiPoint([o["geometry"] for o in sondes]), {}, sondes=[o["sonde"] for o in sondes])
+    for couche in gabarit.COUCHES:
+        types = {c: t for c, t in gabarit.SCHEMA[couche][1].items()
+                 if c != "id_monde" and c not in gabarit.CHAMPS_3D and c not in gabarit.CHAMPS_GESTION}
+        for o in lire(maitre, couche):
+            # id_support d'une marque fixe (l'ouvrage où elle est posée) n'est pas une relation de la cellule.
+            objet(couche[:6], o["geometry"], {a: _texte(o[a], t) for a, t in types.items() if o[a] is not None},
+                  o["id_monde"], id_support=o["id_support"] if couche[:6] in EQUIPEMENTS else None)
+
+    # Aides à la navigation : l'équipement est l'esclave de son support (§ 7.8.3), et tous portent le même SCAMIN,
+    # celui du plus grand nombre de pas, ou aucun dès qu'un des objets n'en a pas (UOC, § 2.2.7.1, notes 3 et 4 ;
+    # relation portée par le maître : App. B.1, § 3.9).
+    par_id = {o["id_monde"]: o for o in objets if o["id_monde"]}
+    pas = {id(o): pas_scamin(o["classe"], o["attributs"]) for o in objets}
+    for o in objets:
+        if o["id_support"]:
+            support = par_id[o["id_support"]]
+            assert not support["id_support"], f"{o['id_support']} : à la fois maître et esclave (UOC, § 12.1.2)"
+            support["esclaves"].append(o)
+    for o in objets:
+        groupe = [o, *o["esclaves"]]
+        commun = None if None in [pas[id(g)] for g in groupe] else max(pas[id(g)] for g in groupe)
+        for g in groupe:
+            pas[id(g)] = commun
+    for o in objets:
+        if pas[id(o)] is not None:
+            o["attributs"]["SCAMIN"] = str(VALEURS_SCAMIN[VALEURS_SCAMIN.index(echelle - 1) - pas[id(o)]])
+    return sorted(objets, key=lambda o: 0 if o["classe"].startswith("M_") else 1 if o["id_support"] else 2)
+
+
+def _groupe_1(o: dict) -> bool:
+    """Surfaces du groupe 1, qui couvrent sans se chevaucher toute la zone à données (App. B.1, § 3.10.1)."""
+    return o["classe"] in GROUPE_1 and o["prim"] == 3
+
+
+def _millimetres(coordonnees) -> np.ndarray:
+    return np.rint(np.asarray(coordonnees, dtype="float64") * 1000.0).astype(np.int64)
+
+
+def _positions(metres: np.ndarray) -> np.ndarray:
+    """(x, y) Lambert Manche → (YCOO, XCOO) : latitude et longitude WGS84 en entiers, multipliées par COMF."""
+    lat, lon = monde_vers_geo(metres[:, 0], metres[:, 1])
+    return np.rint(np.stack([lat, lon], axis=1) * COMF).astype(np.int64)
+
+
+def topologie(objets: list[dict]) -> tuple[list[np.ndarray], np.ndarray, list[tuple[int, int, np.ndarray]]]:
+    """Construit les nœuds et les arêtes, pose dans chaque objet « fspt », ses pointeurs (RCNM, RCID, ORNT, USAG,
+    MASK), et rend (nœuds isolés, nœuds connectés, arêtes : nœud de début, nœud de fin, points intermédiaires)."""
+    # --- Limites : anneaux des surfaces (extérieur en sens horaire puis intérieurs en sens inverse, la surface à
+    # droite : S-57, partie 3, § 4.7.3.1 et 4.7.3.2) et lignes, sommets en millimètres entiers.
+    lignes, proprietaires = [], []
+    for n, o in enumerate(objets):
+        if o["prim"] == 1:
+            continue
+        g = shapely.orient_polygons(o["geometrie"], exterior_cw=True) if o["prim"] == 3 else o["geometrie"]
+        for ligne in ([g.exterior, *g.interiors] if o["prim"] == 3 else [g]):
+            sommets = _millimetres(ligne.coords)
+            lignes.append(sommets[np.r_[True, (np.diff(sommets, axis=0) != 0).any(axis=1)]])
+            proprietaires.append(n)
+            assert len(lignes[-1]) >= (4 if o["prim"] == 3 else 2), f"{o['classe']} {o['foid']} : moins d'un millimètre"
+    sommets, inverse = np.unique(np.concatenate(lignes), axis=0, return_inverse=True)
+    inverse, metres = inverse.ravel(), sommets / 1000.0
+
+    # --- Tout sommet posé sur le côté d'une autre limite y est inséré.
+    arbre, chaines, debut = shapely.STRtree(shapely.points(metres)), [], 0
+    for ligne in lignes:
+        ids = inverse[debut:debut + len(ligne)]
+        debut += len(ligne)
+        p = metres[ids]
+        cotes = shapely.linestrings(np.stack([p[:-1], p[1:]], axis=1))
+        k, s = arbre.query(cotes, predicate="dwithin", distance=ACCROCHAGE)
+        d = p[1:] - p[:-1]
+        t = ((metres[s] - p[k]) * d[k]).sum(axis=1) / (d[k] ** 2).sum(axis=1)    # abscisse sur le côté, de 0 à 1
+        garde = (t > 0.0) & (t < 1.0) & (s != ids[k]) & (s != ids[k + 1])
+        k, s, t = k[garde], s[garde], t[garde]
+        ordre = np.lexsort((t, k))
+        chaines.append(np.insert(ids, k[ordre] + 1, s[ordre]).tolist())
+
+    # --- Côtés (paires de sommets) : objets qui les empruntent, voisins de chaque sommet.
+    usages, voisins = {}, {}
+    for n, chaine in zip(proprietaires, chaines):
+        for a, b in itertools.pairwise(chaine):
+            usages.setdefault((min(a, b), max(a, b)), set()).add(n)
+            voisins.setdefault(a, set()).add(b)
+            voisins.setdefault(b, set()).add(a)
+    cotes = np.array(list(usages))
+    assert shapely.is_simple(shapely.multilinestrings(metres[cotes])), "limites qui se croisent hors d'un sommet"
+
+    # --- Nœuds connectés : sommets où les limites se rejoignent ou changent d'objets, et positions d'objets
+    # ponctuels. Arêtes : suites de côtés d'un nœud au suivant ; une boucle isolée prend pour nœud un de ses sommets.
+    indice = {tuple(s): n for n, s in enumerate(sommets.tolist())}
+    points = {id(o): tuple(_millimetres(o["geometrie"].coords[0]).tolist())
+              for o in objets if o["prim"] == 1 and "sondes" not in o}
+    noeuds = {indice[p] for p in points.values() if p in indice}
+    for v, autour in voisins.items():
+        if len(autour) != 2 or len({frozenset(usages[min(v, w), max(v, w)]) for w in autour}) != 1:
+            noeuds.add(v)
+    chemins, de_cote = [], {}
+
+    def suivre(a: int, b: int) -> None:
+        chemin = [a, b]
+        while b not in noeuds:
+            a, b = b, next(v for v in voisins[b] if v != a)
+            chemin.append(b)
+        for a, b in itertools.pairwise(chemin):
+            de_cote[a, b], de_cote[b, a] = (len(chemins), 1), (len(chemins), 2)    # (arête, ORNT)
+        chemins.append(chemin)
+
+    for a in sorted(noeuds):
+        for b in sorted(voisins[a]):
+            if (a, b) not in de_cote:
+                suivre(a, b)
+    for a, b in sorted(usages):
+        if (a, b) not in de_cote:
+            noeuds.add(a)
+            suivre(a, b)
+
+    # --- Pointeurs des lignes et des surfaces : arêtes dans l'ordre du parcours (S-57, partie 3, § 4.7.2 et 4.7.3).
+    # Surface : USAG 1 contour extérieur, 2 intérieur, MASK 2 tracé ; sur la limite des données (arêtes de M_COVR,
+    # CATCOV 1), le monde continue au-delà : USAG 3, tronqué, et MASK 255 (App. B.1, § 3.8). Ligne : sans objet.
+    parcours = []
+    for chaine in chaines:
+        aretes = [de_cote[cote] for cote in itertools.pairwise(chaine)]
+        aretes = [a for a, precedente in zip(aretes, [None, *aretes]) if a != precedente]
+        parcours.append(aretes[:-1] if len(aretes) > 1 and aretes[0] == aretes[-1] else aretes)
+    limite = {arete for n, p in zip(proprietaires, parcours) if objets[n]["attributs"].get("CATCOV") == "1"
+              for arete, _ in p}
+    for o in objets:
+        o["fspt"] = []
+    for rang, (n, p) in enumerate(zip(proprietaires, parcours)):
+        o = objets[n]
+        interieur = o["prim"] == 3 and rang > 0 and proprietaires[rang - 1] == n
+        for arete, sens in p:
+            tronque = o["prim"] == 3 and arete in limite and o["classe"] != "M_COVR"
+            usag, mask = (255, 255) if o["prim"] == 2 else (3, 255) if tronque else (2 if interieur else 1, 2)
+            o["fspt"].append((130, arete + 1, sens, usag, mask))
+
+    # --- Groupe 1 sans trou ni chevauchement (§ 7.8.2 ; App. B.1, § 3.10.1) : chaque arête d'une de ses surfaces
+    # en borde deux, une de chaque côté, ou une seule sur la limite des données.
+    bords = {}
+    for o in objets:
+        if _groupe_1(o):
+            for _, rcid, sens, _, _ in o["fspt"]:
+                bords.setdefault(rcid - 1, []).append(sens)
+    assert all(sens == [1] or sens == [2] if arete in limite else sorted(sens) == [1, 2]
+               for arete, sens in bords.items()) and limite <= set(bords), "groupe 1 : trou ou chevauchement"
+
+    # --- Coordonnées : nœuds, puis arêtes densifiées sur la droite du Lambert Manche avant conversion.
+    rcid_noeud = {v: rcid for rcid, v in enumerate(sorted(noeuds), 1)}
+    connectes = _positions(metres[sorted(noeuds)])
+    assert len(np.unique(connectes, axis=0)) == len(connectes), "deux nœuds connectés à la même position S-57"
+    aretes = []
+    for chemin in chemins:
+        trace = _positions(shapely.get_coordinates(shapely.segmentize(shapely.linestrings(metres[chemin]),
+                                                                      PAS_DENSIFICATION)))
+        trace = trace[np.r_[True, (np.diff(trace, axis=0) != 0).any(axis=1)]]
+        assert len(trace) >= (4 if chemin[0] == chemin[-1] else 2), "arête réduite à un point à la précision S-57"
+        aretes.append((rcid_noeud[chemin[0]], rcid_noeud[chemin[-1]], trace[1:-1]))
+
+    # --- Objets ponctuels (S-57, partie 3, § 4.7.1) : nœud connecté de même position, sinon nœud isolé, commun
+    # aux objets de même position (UOC, § 12.1.2). Les sondes forment le premier nœud isolé, à trois coordonnées.
+    isoles, rcid_isole = [], {}
+    for o in objets:
+        if "sondes" in o:
+            xy = shapely.get_coordinates(o["geometrie"])
+            isoles.append(np.column_stack([_positions(xy), np.rint(np.array(o["sondes"]) * SOMF).astype(np.int64)]))
+            o["fspt"] = [(110, len(isoles), 255, 255, 255)]
+    for o in objets:
+        if id(o) in points:
+            p = points[id(o)]
+            if p in indice:
+                o["fspt"] = [(120, rcid_noeud[indice[p]], 255, 255, 255)]
+            else:
+                if p not in rcid_isole:
+                    isoles.append(_positions(np.array([p]) / 1000.0))
+                    rcid_isole[p] = len(isoles)
+                o["fspt"] = [(110, rcid_isole[p], 255, 255, 255)]
+    return isoles, connectes, aretes
+
+
+def ecrire(dsnm: str, edition: int, echelle: int, objets: list[dict], isoles, connectes, aretes) -> bytes:
+    """Cellule de base : DDR, DSID et DSSI, DSPM, nœuds isolés (sondes d'abord), nœuds connectés, arêtes, objets
+    (App. B.1, § 6.1.1 ; valeurs des champs : § 6.3.2).
+    shortcut: l'identifiant 0001 (b12) s'arrête à 65 535 enregistrements et un enregistrement à 99 999 octets (une
+    arête de 12 000 points), iso8211 le refuse au-delà ; à reprendre si une cellule de la base y arrive."""
+    rang, jour = itertools.count(1), datetime.date.today().strftime("%Y%m%d")
+    meta = sum(o["classe"].startswith("M_") for o in objets)
+    # EXPP 1 : nouvelle cellule ; UPDN 0 et UADT = ISDT : aucune mise à jour (§ 7.11.3) ; STED 03.1 ; PRSP 1 et
+    # PRED 2.0 : spécification de produit ENC éd. 2.0 ; PROF 1 : profil EN.
+    # DSTR 2 : chaîne-nœud ; AALL 1 : attributs en ISO 8859-1 ; NALL 0 : pas d'attributs nationaux.
+    # DUNI, HUNI et PUNI 1 : mètres ; COUN 1 : latitude et longitude.
+    sortie = [iso8211.ecrire_ddr(CHAMPS, ARBRE),
+              _dr(CHAMPS, rang, ("DSID", [10, 1, 1, BANDE, dsnm, str(edition), "0", jour, jour, "03.1", 1, "", "2.0",
+                                          1, AGENCE, COMMENTAIRE]),
+                  ("DSSI", [2, 1, 0, meta, 0, len(objets) - meta, 0, len(isoles), len(connectes), len(aretes), 0])),
+              _dr(CHAMPS, rang, ("DSPM", [20, 1, HDAT, VDAT, SDAT, echelle, 1, 1, 1, 1, COMF, SOMF, ""]))]
+    for rcid, points in enumerate(isoles, 1):
+        sortie.append(_dr(CHAMPS, rang, ("VRID", [110, rcid, 1, 1]),
+                          ("SG3D" if points.shape[1] == 3 else "SG2D", points.tolist())))
+    for rcid, point in enumerate(connectes.tolist(), 1):
+        sortie.append(_dr(CHAMPS, rang, ("VRID", [120, rcid, 1, 1]), ("SG2D", [point])))
+    for rcid, (debut, fin, points) in enumerate(aretes, 1):    # TOPI 1 : nœud de début, 2 : nœud de fin
+        bouts = ("VRPT", [[_nom(120, debut), 255, 255, 1, 255], [_nom(120, fin), 255, 255, 2, 255]])
+        sortie.append(_dr(CHAMPS, rang, ("VRID", [130, rcid, 1, 1]), bouts,
+                          *([("SG2D", points.tolist())] if len(points) else [])))
+    for rcid, o in enumerate(objets, 1):
+        champs = [("FRID", [100, rcid, o["prim"], 1 if _groupe_1(o) else 2, CODES_CLASSES[o["classe"]], 1, 1]),
+                  ("FOID", list(o["foid"]))]
+        if o["attributs"]:
+            champs.append(("ATTF", [[CODES_ATTRIBUTS[a], v] for a, v in o["attributs"].items()]))
+        if o["esclaves"]:    # RIND 2 : l'objet pointé est l'esclave
+            champs.append(("FFPT", [[_lnam(e["foid"]), 2, ""] for e in o["esclaves"]]))
+        champs.append(("FSPT", [[_nom(rcnm, cible), ornt, usag, mask] for rcnm, cible, ornt, usag, mask in o["fspt"]]))
+        sortie.append(_dr(CHAMPS, rang, *champs))
+    return b"".join(sortie)
+
+
+def _lnam(foid: tuple[int, int, int]) -> bytes:
+    return foid[0].to_bytes(2, "little") + foid[1].to_bytes(4, "little") + foid[2].to_bytes(2, "little")
+
+
+def catalogue(dsnm: str, cellule: bytes, isoles, connectes, aretes) -> bytes:
+    """CATALOG.031 : le catalogue lui-même, puis la cellule, ses limites et son CRC-32 (App. B.1, § 5.6.2, 5.9 et
+    6.2.2 ; le CRC est écrit comme le nombre hexadécimal habituel, à contrôler sur un exchange set réel)."""
+    points = np.concatenate([connectes, *(p[:, :2] for p in isoles), *(p for _, _, p in aretes)]) / COMF
+    (sud, ouest), (nord, est) = points.min(axis=0), points.max(axis=0)
+    rang = itertools.count(1)
+    return b"".join([
+        iso8211.ecrire_ddr(CHAMPS_CATALOGUE, [("0001", "CATD")]),
+        _dr(CHAMPS_CATALOGUE, rang, ("CATD", ["CD", 1, "CATALOG.031", "", "V01X01", "ASC", "", "", "", "", "",
+                                              "Exchange Set Catalog file"])),
+        _dr(CHAMPS_CATALOGUE, rang, ("CATD", ["CD", 2, dsnm, "", "V01X01", "BIN", f"{sud:.7f}", f"{ouest:.7f}",
+                                              f"{nord:.7f}", f"{est:.7f}", f"{zlib.crc32(cellule):08X}",
+                                              COMMENTAIRE]))])
+
+
+def controler(zone: str, chemin: Path, zh: float) -> None:
+    """Relit la cellule écrite, par GDAL et par le lecteur de Pytheas, la compare au maître et à ses dérivés relus
+    de leur côté, et arrête à la première anomalie."""
+    def ok(condition, libelle: str) -> None:
+        if not condition:
+            raise AssertionError(libelle)
+        print("  ok :", libelle)
+
+    maitre, derives = MAITRES / zone / "maitre.gpkg", BUILD / "derives" / zone / "derives.gpkg"
+    du_maitre = [{**o, "classe": couche[:6]} for couche in gabarit.COUCHES for o in lire(maitre, couche)]
+    foid = {ligne["id_monde"]: (AGENCE, int(ligne["fidn"]), 1) for ligne in lire(maitre, "ids")}
+    attendu = collections.Counter([o["classe"] for o in du_maitre] + ["SOUNDG", "M_NSYS", "M_QUAL"]
+                                  + ["DEPARE"] * len(lire(derives, "DEPARE_A"))
+                                  + ["DEPCNT"] * len(lire(derives, "DEPCNT_L")))
+
+    # --- GDAL : une erreur est une exception ; les avertissements (assemblage d'une surface manqué…) sont relevés.
+    par_gdal, lnam_gdal = {}, {}
+    with warnings.catch_warnings(record=True) as avertissements:
+        warnings.simplefilter("always")
+        for classe, _ in pyogrio.list_layers(chemin):
+            if classe != "DSID":
+                meta, _, wkb, valeurs = pyogrio.raw.read(chemin, layer=classe, RETURN_LINKAGES="ON", LNAM_REFS="ON")
+                colonnes = dict(zip(meta["fields"], valeurs))
+                par_gdal[classe] = wkb
+                lnam_gdal.update(zip(colonnes["LNAM"], colonnes["LNAM_REFS"]))
+    ok(not avertissements, "GDAL relit la cellule sans erreur ni avertissement"
+       + "".join(f" ; {a.message}" for a in avertissements))
+    par_gdal = {classe: shapely.from_wkb(wkb) for classe, wkb in par_gdal.items()}
+    m_covr = par_gdal.pop("M_COVR")
+    ok({c: len(g) for c, g in par_gdal.items()} == attendu
+       and all(shapely.is_valid(g).all() and not shapely.is_empty(g).any() for g in [m_covr, *par_gdal.values()]),
+       f"GDAL : {attendu.total()} objets de {len(attendu)} classes et {len(m_covr)} M_COVR, géométries assemblées "
+       "et valides")
+    cadre = shapely.union_all(m_covr)
+    ok(abs(cadre.area - cadre.envelope.area) <= cadre.envelope.length / COMF,
+       "M_COVR : zone à données et zones sans données forment un rectangle de méridiens et de parallèles, à une "
+       "unité de coordonnée près")
+
+    # --- Lecteur de Pytheas.
+    cellule = lecteur_s57.lire(chemin)
+    relus = cellule.par_identifiant()
+    compte = cellule.compter()
+    ok(not cellule.avertissements and len(relus) == len(cellule.objets) and compte.pop("M_COVR") == len(m_covr)
+       and compte == attendu and [o.attribut("CATCOV") for o in cellule.objets].count("1") == 1,
+       f"lecteur de Pytheas : {len(relus)} objets, FOID tous distincts, une seule zone à données, aucun avertissement")
+
+    def relu_en_lambert(o) -> shapely.Geometry:
+        suites = [o.points] if o.primitive == 1 else o.lignes if o.primitive == 2 else [[*a, a[0]] for a in o.anneaux]
+        en_plan = [np.column_stack(geo_vers_monde(*np.array(s)[:, :2].T)) for s in suites]
+        return shapely.MultiPoint(en_plan[0]) if o.primitive == 1 else shapely.MultiLineString(en_plan)
+
+    # --- Chaque objet du maître retrouvé par son FOID (table ids), dans sa classe et à sa position : écart de
+    # Hausdorff entre la géométrie du maître (le contour d'une surface) et celle relue, ramenée au Lambert Manche.
+    ok(all(foid[o["id_monde"]] in relus and relus[foid[o["id_monde"]]].classe == o["classe"] for o in du_maitre),
+       f"{len(du_maitre)} objets du maître retrouvés par leur FOID, chacun dans sa classe")
+    ecart = max(shapely.hausdorff_distance(o["geometry"].boundary if o["geometry"].geom_type == "Polygon"
+                                           else o["geometry"], relu_en_lambert(relus[foid[o["id_monde"]]]))
+                for o in du_maitre)
+    ok(ecart < TOLERANCE_POSITION, f"écart de position maître ↔ cellule : {ecart * 1000:.1f} mm au plus "
+                                   f"(tolérance {TOLERANCE_POSITION * 100:.0f} cm)")
+
+    # --- Relations maître-esclave : celles du maître (id_support d'un équipement), ni plus ni moins.
+    liens = sorted((foid[o["id_support"]], foid[o["id_monde"]]) for o in du_maitre
+                   if o["id_support"] and o["classe"] in EQUIPEMENTS)
+    ok(liens == sorted((maitre_, esclave) for maitre_, o in relus.items() for esclave in o.lies)
+       and liens == sorted((a, b) for a in foid.values() for b in foid.values()
+                           if lnam_gdal[_lnam_gdal(a)] is not None and _lnam_gdal(b) in lnam_gdal[_lnam_gdal(a)]),
+       f"{len(liens)} relations maître-esclave relues par GDAL et par le lecteur de Pytheas")
+
+    # --- Fonds : la carte relue jamais plus profonde que le MNT, en chaque centre de maille, sonde et VALSOU.
+    with rasterio.open(MAITRES / zone / "mnt_maitre.tif") as fichier:
+        profondeur = zh - fichier.read(1).astype("float64")
+        pas, gauche, haut = fichier.res[0], fichier.bounds.left, fichier.bounds.top
+        lat, lon = monde_vers_geo(*np.meshgrid(gauche + pas * (np.arange(fichier.width) + 0.5),
+                                               haut - pas * (np.arange(fichier.height) + 0.5)))
+
+        def fond(latitude: float, longitude: float) -> float:
+            return profondeur[fichier.index(*geo_vers_monde(latitude, longitude))]
+
+        testes = 0
+        for o in relus.values():
+            if o.classe in ("DEPARE", "DRGARE"):
+                anneaux = [[(lon_, lat_) for lat_, lon_ in a] for a in o.anneaux]    # le premier est l'extérieur
+                surface = shapely.Polygon(anneaux[0], [a for a, usage in zip(anneaux, o.usages) if usage == 2])
+                shapely.prepare(surface)
+                dedans = shapely.contains_xy(surface, lon, lat)
+                testes += dedans.sum()
+                if dedans.any() and profondeur[dedans].min() < o.nombre("DRVAL1"):
+                    raise AssertionError(f"{o.classe} {o.identifiant} : DRVAL1 {o.nombre('DRVAL1')} m plus profond "
+                                         f"que le MNT ({profondeur[dedans].min():.2f} m)")
+            elif o.classe == "SOUNDG" or o.nombre("VALSOU") is not None:
+                for p in o.points:
+                    testes += 1
+                    sonde = p[2] if o.classe == "SOUNDG" else o.nombre("VALSOU")
+                    if sonde > fond(p[0], p[1]):
+                        raise AssertionError(f"{o.classe} {o.identifiant} : {sonde} m plus profond que le MNT "
+                                             f"({fond(p[0], p[1]):.2f} m)")
+    ok(testes, f"carte jamais plus profonde que le MNT en {testes} points : centres de mailles sous DEPARE et "
+               "DRGARE, sondes, VALSOU")
+
+
+def _lnam_gdal(foid: tuple[int, int, int]) -> str:
+    """LNAM tel que GDAL l'écrit : AGEN, FIDN et FIDS en hexadécimal."""
+    return f"{foid[0]:04X}{foid[1]:08X}{foid[2]:04X}"
+
+
+def exporter(zone: str) -> Path:
+    fiche = tomllib.loads((CONFIG / "zones" / f"{zone}.toml").read_text(encoding="utf-8"))
+    region = tomllib.loads((CONFIG / "region_manche.toml").read_text(encoding="utf-8"))
+    echelle = next(b["echelle"] for b in region["bandes"] if b["bande"] == BANDE)
+    # Nom de cellule (5 caractères) et édition (§ 7.11.3) : table [s57] de la fiche de zone si elle existe.
+    s57 = fiche.get("s57", {})
+    dsnm = f"{PRODUCTEUR}{BANDE}{s57.get('cellule', zone.upper())}.000"
+    assert len(dsnm) == 12 and dsnm[:8].isalnum() and dsnm.isascii() and dsnm == dsnm.upper(), (
+        f"{dsnm} : 8 caractères, chiffres et majuscules (App. B.1, § 5.6.3)")
+    objets = rassembler(zone, couverture(fiche), echelle)
+    isoles, connectes, aretes = topologie(objets)
+    cellule = ecrire(dsnm, s57.get("edition", 1), echelle, objets, isoles, connectes, aretes)
+    racine = BUILD / "enc" / "ENC_ROOT"
+    racine.mkdir(parents=True, exist_ok=True)
+    (racine / dsnm).write_bytes(cellule)
+    (racine / "CATALOG.031").write_bytes(catalogue(dsnm, cellule, isoles, connectes, aretes))
+    print(f"Cellule {dsnm} de la zone {zone} écrite dans {racine} ({len(cellule)} octets, 1:{echelle})")
+    classes = sorted({o["classe"] for o in objets})
+    print("  objets :", ", ".join(f"{c} {sum(o['classe'] == c for o in objets)}" for c in classes))
+    print(f"  vecteurs : {len(isoles)} nœuds isolés, {len(connectes)} nœuds connectés, {len(aretes)} arêtes")
+    controler(zone, racine / dsnm, fiche["niveaux"]["zh"])
+    return racine / dsnm
+
+
+if __name__ == "__main__":
+    arguments = argparse.ArgumentParser(description="Export S-57 de la cellule de port d'une zone (§ 7.8.3)")
+    arguments.add_argument("--zone", required=True, help="nom de la fiche de zone : config/zones/<zone>.toml")
+    exporter(arguments.parse_args().zone)
