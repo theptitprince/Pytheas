@@ -7,7 +7,7 @@ Entrée : sources\\telechargements\\copernicus_maree\\ (python -m outils.monde_s
 Sortie, dans maree/ : VE et ME (amplitudes), ZH et PM95 (surfaces du § 7.7.4), chacun en .json (en-tête) et .f32.
 
 Par journée : 1. moindres carrés en chaque point de la grille du produit, sur deux cycles : constante, pente, onde
-diurne et trois harmoniques de 12 h 25 ; constante, pente et onde diurne (niveau moyen du jour, surcote lente, dérive
+diurne et les termes K de 12 h 25 ; constante, pente et onde diurne (niveau moyen du jour, surcote lente, dérive
 non tidale, inégalité diurne) sont ajustées pour ne pas fausser les harmoniques, puis écartées ; 2. prolongement vers
 la terre, de proche en proche ; 3. passage aux nœuds du Lambert Manche, courant tourné dans les axes de la grille ;
 4. origine des temps à la PM du port de référence. Les deux journées sont ensuite ramenées aux coefficients 95 et 45
@@ -30,7 +30,7 @@ from outils.monde_socle.maree_telecharger import DOSSIER, DUREE, FICHE, JEUX, PA
 PAS = 1500.0                             # m : résolution en latitude du produit (manuel du produit, issue 3.0, § 2.a)
 COEFFICIENTS = {"ME": 45.0, "VE": 95.0}  # § 7.7.1
 COEFFICIENT_ZH = 120.0                   # § 7.3.4 : zéro hydrographique = BM du coefficient 120
-K = np.array([1, 2, 3])                  # fondamentale et deux premières harmoniques (§ 7.7.1)
+K = np.arange(1, 7)                      # fondamentale et cinq premières harmoniques (§ 7.7.1) ; seul endroit où ce nombre est écrit
 OMEGA = 2 * np.pi / PERIODE
 GRANDEURS = ["hauteur (m au-dessus du niveau moyen)", "courant vers l'Est grille (m/s)", "courant vers le Nord grille (m/s)"]
 
@@ -65,7 +65,7 @@ def lire(chemin: Path, variable: str):
 def ajuster(t: np.ndarray, serie: np.ndarray):
     """Moindres carrés par point : serie(t) ≈ c0 + c1·t + onde diurne (période de deux cycles) + Σ_k Re(A_k·exp(i·k·ω·t)).
 
-    Renvoie A (3, ...), origine des temps au premier pas, la pente c1 (par jour) et l'écart-type du résidu.
+    Renvoie A (len(K), ...), origine des temps au premier pas, la pente c1 (par jour) et l'écart-type du résidu.
     Constante, pente et onde diurne ne sont là que pour ne pas fausser A : sans le terme diurne, la pente prend une
     onde diurne pour une dérive et en reporte plus du tiers sur les harmoniques (mesuré : 37 mm pour 100 mm ; 3 mm avec).
     """
@@ -74,7 +74,8 @@ def ajuster(t: np.ndarray, serie: np.ndarray):
     s = serie.reshape(len(t), -1)
     c = np.linalg.pinv(m) @ s  # un point à terre (NaN) reste NaN sans toucher ses voisins
     forme = serie.shape[1:]
-    return (c[4:7] - 1j * c[7:10]).reshape(3, *forme), c[1].reshape(forme), (s - m @ c).std(axis=0).reshape(forme)
+    n = len(K)
+    return (c[4:4 + n] - 1j * c[4 + n:]).reshape(n, *forme), c[1].reshape(forme), (s - m @ c).std(axis=0).reshape(forme)
 
 
 def prolonger(a: np.ndarray) -> np.ndarray:
@@ -104,7 +105,7 @@ def vers_grille(a: np.ndarray, transformation, g: dict) -> np.ndarray:
 
 
 def scenario(t, zos, uo, vo, transformation, g: dict, reference: dict):
-    """Chaîne d'une journée : séries du produit → amplitudes [3, 3, ny, nx] aux nœuds du monde, heure-marée 0 à la PM du port de référence.
+    """Chaîne d'une journée : séries du produit → amplitudes [3, len(K), ny, nx] aux nœuds du monde, heure-marée 0 à la PM du port de référence.
 
     Renvoie aussi l'instant de cette PM (s depuis le premier pas), les pentes et les résidus de l'ajustement.
     """

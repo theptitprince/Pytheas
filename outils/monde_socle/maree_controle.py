@@ -28,18 +28,20 @@ TOLERANCE = 2e-3                   # ESTIME : m et m/s ; l'erreur de la chaîne 
 
 
 def verite(lat, lon, e, echelle, retard):
-    """Amplitudes complexes synthétiques [3 grandeurs, 3 harmoniques] : onde qui remonte la Manche, harmoniques croissant vers l'Est."""
+    """Amplitudes complexes synthétiques [3 grandeurs, len(K) termes] : onde qui remonte la Manche, harmoniques croissant vers l'Est."""
     s, n = (lon - e["ouest"]) / (e["est"] - e["ouest"]), (lat - e["sud"]) / (e["nord"] - e["sud"])
     f = s / ((PORT[1] - e["ouest"]) / (e["est"] - e["ouest"]))  # 1 au port : sommet de la courbe de hauteur aplati au mieux
     onde = np.exp(-1j * (retard + 2.5 * s + 0.4 * n))
     h1 = echelle * (2.0 + 1.5 * s) * onde
     h = [h1, -0.4 * f * h1 * onde, f / 15 * h1 * onde**2]
     u1, v1 = echelle * (1.0 + 0.5 * n) * onde * np.exp(-0.8j), echelle * 0.4 * (1.2 - s) * onde * np.exp(0.5j)
-    return np.array([h, [u1, 0.10 * u1 * onde, 0.03 * u1 * onde**2], [v1, 0.08 * v1 * onde, 0.02 * v1 * onde**2]])
+    a = [h, [u1, 0.10 * u1 * onde, 0.03 * u1 * onde**2], [v1, 0.08 * v1 * onde, 0.02 * v1 * onde**2]]
+    # Rangs au-delà du troisième : décroissants, pour que chaque terme de K soit éprouvé ; nuls en hauteur au port, dont le plein reste aplati.
+    return np.array([[*g[:len(aj.K)], *(0.02 / (k - 2) * p * g[0] * onde ** (k - 1) for k in aj.K[3:])] for g, p in zip(a, (1 - f, 1, 1))])
 
 
 def courbe(a, tau):
-    """Σ_k Re(A_k·exp(i·k·ω·τ)) pour des amplitudes [..., 3, points] et des instants tau → [..., instants, points]."""
+    """Σ_k Re(A_k·exp(i·k·ω·τ)) pour des amplitudes [..., len(K), points] et des instants tau → [..., instants, points]."""
     return np.einsum("...kp,kt->...tp", a, np.exp(1j * aj.OMEGA * np.outer(aj.K, tau))).real
 
 
@@ -56,8 +58,8 @@ def main() -> None:
 
     # 1. L'ajustement retrouve des amplitudes connues, malgré un niveau moyen et une pente ; un point à terre reste seul NaN.
     alea = np.random.default_rng(1)
-    a_vrai = alea.normal(size=(3, 4, 5)) + 1j * alea.normal(size=(3, 4, 5))
-    serie = 0.3 + 0.05 * t[:, None, None] / 86400 + courbe(a_vrai.reshape(3, -1), t).reshape(len(t), 4, 5)
+    a_vrai = alea.normal(size=(len(aj.K), 4, 5)) + 1j * alea.normal(size=(len(aj.K), 4, 5))
+    serie = 0.3 + 0.05 * t[:, None, None] / 86400 + courbe(a_vrai.reshape(len(aj.K), -1), t).reshape(len(t), 4, 5)
     serie[:, 2, 3] = np.nan
     a, pente, residu = aj.ajuster(t, serie)
     mer = np.isfinite(a[0])
@@ -79,7 +81,7 @@ def main() -> None:
     verites = {"ME": lambda la, lo: verite(la, lo, e, 0.5, 1.0), "VE": lambda la, lo: verite(la, lo, e, 1.0, 0.7)}
     journees, t_pm = {}, {}
     for regime, v in verites.items():
-        champs = courbe(v(lat2, lon2).reshape(3, 3, -1), t).reshape(3, len(t), *lon2.shape)
+        champs = courbe(v(lat2, lon2).reshape(3, len(aj.K), -1), t).reshape(3, len(t), *lon2.shape)
         champs += np.array([0.3, 0.1, -0.05])[:, None, None, None] + 0.04 * t[None, :, None, None] / 86400
         champs[:, :, terre] = np.nan
         amplitudes, t_pm[regime], _, residus = aj.scenario(t, *champs, transformation, g, reference)
@@ -89,7 +91,7 @@ def main() -> None:
         aj.produire(Path(tmp), g, journees, {"port": reference["port"]})
         sc = evaluation.charger(tmp)
         zh, pm95 = (np.fromfile(Path(tmp) / f"{nom}.f32", dtype="<f4").reshape(g["ny"], g["nx"]) for nom in ("ZH", "PM95"))
-    assert sc["coefficients"] == (45.0, 95.0) and sc["amplitudes"].shape == (2, 3, 3, g["ny"], g["nx"])
+    assert sc["coefficients"] == (45.0, 95.0) and sc["amplitudes"].shape == (2, 3, len(aj.K), g["ny"], g["nx"]) and sc["harmoniques"] == aj.K.tolist()
 
     def evaluer(x, y, tau, coefficient):
         return np.array([evaluation.maree(sc, x, y, s, coefficient) for s in tau])  # [instants, 3, points]
@@ -144,7 +146,7 @@ def main() -> None:
     dizaine = np.arange(0.0, PERIODE, 10.0)
     h = evaluer(xp, yp, dizaine, 94.5)[:, 0]
     h_vraie = courbe(verites["VE"](*PORT)[0][:, None], dizaine + t_pm["VE"])[:, 0]
-    seule = courbe(verites["VE"](*PORT)[0][:, None] * np.array([1, 0, 0])[:, None], dizaine)[:, 0]
+    seule = courbe(verites["VE"](*PORT)[0][:, None] * (aj.K == 1)[:, None], dizaine)[:, 0]
     assert np.abs(h - h_vraie).max() < TOLERANCE and abs(tenue(h, 10.0) - tenue(h_vraie, 10.0)) <= 120
     assert tenue(h, 10.0) > 2 * tenue(seule, 10.0)
     print(f"6. tenue du plein au port synthétique : {tenue(h, 10.0) / 60:.0f} min à moins de 10 cm de la PM ({tenue(h_vraie, 10.0) / 60:.0f} dans la marée synthétique, {tenue(seule, 10.0) / 60:.0f} avec la fondamentale seule)")
@@ -158,7 +160,7 @@ def main() -> None:
     assert np.isfinite(zh).all() and np.isfinite(pm95).all() and (zh < 0).all() and (pm95 > 0).all()
     assert (zh[k] < h95.min(axis=0)).all()
     print(f"7. surfaces : ZH de {zh.min():.2f} à {zh.max():.2f} m, PM95 de {pm95.min():+.2f} à {pm95.max():+.2f} m par rapport au niveau moyen ; ZH sous la BM du coefficient 95 ; aucun trou, terre comprise")
-    print(f"contrôle de la marée synthétique conforme ; grille {g['nx']} × {g['ny']} au pas de {g['pas']:g} m, {sc['amplitudes'].nbytes / 2e6:.1f} Mo par scénario")
+    print(f"contrôle de la marée synthétique conforme ; grille {g['nx']} × {g['ny']} au pas de {g['pas']:g} m, {len(aj.K)} termes, {sc['amplitudes'].nbytes / 2e6:.1f} Mo par scénario")
 
 
 if __name__ == "__main__":

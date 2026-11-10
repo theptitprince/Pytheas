@@ -4,7 +4,7 @@
 Un scénario = un en-tête JSON (`VE.json`) et un fichier float32 petit-boutiste brut (`VE.f32`) des amplitudes
 complexes A[g, k, j, i], partie réelle puis partie imaginaire :
   g : hauteur (m), courant vers l'Est grille (m/s), courant vers le Nord grille (m/s), sens « vers où va l'eau » ;
-  k : fondamentale de 12 h 25 et ses deux premières harmoniques ;
+  k : fondamentale de 12 h 25 et ses premières harmoniques, rangs donnés par `harmoniques` dans l'en-tête ;
   j, i : nœuds du Lambert Manche, du Sud au Nord puis d'Ouest en Est, x = x0 + i·pas, y = y0 + j·pas.
 
     valeur(τ) = Σ_k Re(A_k · exp(i · k · 2π · τ / période)),   τ = heure-marée, en secondes depuis la PM de Brest

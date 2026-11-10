@@ -92,7 +92,7 @@ def resume(h: np.ndarray, pas_s: float) -> dict:
             "t10": np.count_nonzero(h > h.max() - 0.10) * pas_s / 60, "t20": np.count_nonzero(h > h.max() - 0.20) * pas_s / 60}
 
 
-def moindres_carres(t: np.ndarray, serie: np.ndarray, harmoniques: int = 3):
+def moindres_carres(t: np.ndarray, serie: np.ndarray, harmoniques: int = len(aj.K)):
     """Même forme que maree_ajuster.ajuster, tous les termes rendus : constante, pente, onde diurne, harmoniques (cos puis sin)."""
     phase = aj.OMEGA * np.outer(t, np.arange(1, harmoniques + 1))
     m = np.column_stack([np.ones_like(t), t / 86400.0, np.cos(aj.OMEGA * t / 2), np.sin(aj.OMEGA * t / 2), np.cos(phase), np.sin(phase)])
@@ -202,7 +202,7 @@ def main() -> None:
         # Sans pente ni onde diurne : ce que ces termes changent à la fondamentale (ce que coûterait de les ignorer).
         m0 = np.delete(m, [1, 2, 3], axis=1)
         c0 = np.linalg.pinv(m0) @ zos.reshape(len(t), -1)
-        effet = np.abs((c[4] - 1j * c[7]) - (c0[1] - 1j * c0[4])).reshape(forme)
+        effet = np.abs((c[4] - 1j * c[4 + len(aj.K)]) - (c0[1] - 1j * c0[1 + len(aj.K)])).reshape(forme)
         mer = np.isfinite(zos[0])
         jj, ii = np.nonzero(mer)
         lat_mer, lon_mer = (tr * (ii + 0.5, jj + 0.5))[1], (tr * (ii + 0.5, jj + 0.5))[0]
@@ -286,21 +286,21 @@ def main() -> None:
     i_pm = int(h_modele.argmax())
     heures = decalage(TAU - TAU[i_pm]) / 3600  # heures autour de la PM du Havre du modèle
     ordre = np.argsort(heures)
-    # Journée du produit au point de mer le plus proche, non tidal retiré, repliée sur le cycle ; et la même avec 6 harmoniques.
+    # Journée du produit au point de mer le plus proche, non tidal retiré, repliée sur le cycle, avec les termes du scénario ; et la même avec 3 termes, l'ancien format.
     k = np.argmin(np.hypot(x_mer - ports["Le Havre"]["x"], y_mer - ports["Le Havre"]["y"]))
     serie = zos[:, jj[k], ii[k]]
     t_pm_brest = (np.datetime64(entete["source"]["VE"]["pm_reference"][:19]) - np.datetime64(entete["source"]["VE"]["debut"][:19])) / np.timedelta64(1, "s")
-    lignes = [["scénario VE (3 harmoniques), coefficient 95", f"{h_modele.max():+.2f}", f"{h_modele.min():+.2f}", *(f"{resume(h_modele, 10.0)[c]:.0f}" for c in ("t10", "t20"))]]
+    lignes = [[f"scénario VE ({len(aj.K)} termes), coefficient 95", f"{h_modele.max():+.2f}", f"{h_modele.min():+.2f}", *(f"{resume(h_modele, 10.0)[c]:.0f}" for c in ("t10", "t20"))]]
     courbes_produit = {}
-    for n in (3, 6):
+    for n in (3, len(aj.K)):
         m, c = moindres_carres(t, serie, n)
-        if n == 3:
+        if n == len(aj.K):
             detide = serie - m[:, :4] @ c[:4, 0]  # le produit, moins constante, pente et onde diurne
         k_n = np.arange(1, n + 1)
         h_n = (np.exp(1j * aj.OMEGA * np.outer(TAU + t_pm_brest, k_n)) @ (c[4:4 + n, 0] - 1j * c[4 + n:, 0])).real
         courbes_produit[n] = h_n
         r = resume(h_n, 10.0)
-        lignes.append([f"journée du produit ({fiche['VE']['coefficient']:g}), point de mer à {ports['Le Havre']['distance'] / 1000:.1f} km, {n} harmoniques",
+        lignes.append([f"journée du produit ({fiche['VE']['coefficient']:g}), point de mer à {ports['Le Havre']['distance'] / 1000:.1f} km, {n} termes",
                        f"{r['pm']:+.2f}", f"{r['bm']:+.2f}", f"{r['t10']:.0f}", f"{r['t20']:.0f}"])
         lignes[-1].append(f"{np.std(serie - m @ c[:, 0]):.3f}")
     lignes[0].append("")
@@ -313,13 +313,15 @@ def main() -> None:
     print(f"Montant du modèle : {montant:.0f} min, perdant : {PERIODE / 60 - montant:.0f} min. Marégraphe (courbe médiane, PM au milieu du plein à 10 cm) : voir la figure.\n")
     figure, axes = plt.subplots(1, 2, figsize=(14, 5.5), constrained_layout=True)
     # Les marées observées sont calées sur leur propre PM de Brest ; le modèle l'est par son décalage Brest → Le Havre.
-    h_obs = (10.0 * np.arange(75) - 370 + o["centre_min"] - modele(lat, lon, 95.0)["decalage_min"]) / 60
+    # Écart ramené dans le cycle : la PM du Havre observée précède celle de Brest (−360 min), celle du modèle est comptée après.
+    h_obs = decalage((10.0 * np.arange(75) - 370 + o["centre_min"] - modele(lat, lon, 95.0)["decalage_min"]) * 60) / 3600
+    ordre_obs = np.argsort(h_obs)
     for ax, limites in zip(axes, ((-6.3, 6.3), (-3.0, 3.0))):
         for c in o["cycles"]:
-            ax.plot(h_obs, c - nm, color="0.8", lw=0.5)
-        ax.plot(h_obs, mediane - nm, color="k", lw=2, label=f"marégraphe du Havre, {o['n']} marées de 2024 de vives-eaux (médiane ; chaque marée en gris)")
-        ax.plot(heures[ordre], h_modele[ordre], color="C3", lw=2, label="scénario VE, coefficient 95 (3 harmoniques)")
-        ax.plot(heures[ordre], courbes_produit[6][ordre], color="C0", lw=1.2, ls="--", label="journée du produit, 6 harmoniques")
+            ax.plot(h_obs[ordre_obs], c[ordre_obs] - nm, color="0.8", lw=0.5)
+        ax.plot(h_obs[ordre_obs], mediane[ordre_obs] - nm, color="k", lw=2, label=f"marégraphe du Havre, {o['n']} marées de 2024 de vives-eaux (médiane ; chaque marée en gris)")
+        ax.plot(heures[ordre], h_modele[ordre], color="C3", lw=2, label=f"scénario VE, coefficient 95 ({len(aj.K)} termes)")
+        ax.plot(heures[ordre], courbes_produit[3][ordre], color="C0", lw=1.2, ls="--", label="journée du produit, 3 termes (ancien format)")
         ax.plot(decalage(t - t_pm_brest - TAU[i_pm]) / 3600, detide, ".", color="C0", ms=4, label="journée du produit, valeurs au quart d'heure, non tidal retiré")
         ax.set_xlim(*limites)
         ax.set_xlabel("heures autour de la PM du Havre du scénario (les observations calées par la PM de Brest)")
