@@ -1,0 +1,107 @@
+# ETDEL © 2026 — gabarit du maître d'une zone : schéma du GeoPackage et création d'un maître à ce schéma
+"""Source unique du schéma du maître (docs/30_monde.md, § 7.6) : tout outil qui lit ou écrit un maître le prend ici.
+
+Un maître est un GeoPackage en Lambert Manche (§ 7.3.1) qui contient :
+- une couche par classe S-57 et par primitive, `<CLASSE>_<P|L|A>` (point, ligne, surface), listées dans COUCHES ;
+- la couche `plans_eau` : un polygone par plan d'eau à régime propre (§ 7.6.6) ;
+- la table `ids`, sans géométrie : identifiant monde ↔ FIDN de la cellule S-57 (§ 7.3.7).
+
+Champs d'une couche de classe, dans l'ordre :
+- `id_monde` : `<zone>-<classe>-<numéro>` (§ 7.3.7), unique dans le maître ;
+- les attributs S-57 de la classe sous leurs acronymes, tous ceux du catalogue (A, B et C, donc SORIND et SORDAT, la
+  provenance du § 7.4.3), relevés dans les tables du catalogue OHI S-57 éd. 3.1 livrées avec GDAL (s57objectclasses.csv,
+  s57attributes.csv) : énuméré (E) et entier (I) en entier, flottant (F) en réel, liste (L) en texte « 3,1 », le reste
+  en texte ;
+- les attributs 3D, ignorés à l'export S-57 (§ 7.6.2) : CHAMPS_3D ;
+- `id_support` : `id_monde` de l'objet qui porte celui-ci (§ 7.6.3, § 7.8.3). Feu ou voyant : la bouée, la balise ou
+  l'amer dont il est l'esclave dans la cellule ; marque fixe : l'ouvrage (musoir, quai, tourelle) sur lequel elle est
+  posée, à moins de 20 m. Vide pour un objet qui n'est porté par rien ;
+- `ecart` (oui/non) et `ecart_motif` : écart volontaire à la source, protégé à la réimportation (§ 7.11.4).
+"""
+
+import csv
+import tomllib
+from pathlib import Path
+
+import numpy as np
+import pyogrio
+import pyogrio.raw
+import pyproj
+import shapely
+
+from outils.chemins import CONFIG
+
+# § 7.6.1, puis les classes ajoutées pour le maître d'essai (cardinale, balises des musoirs, voyant, bâti).
+COUCHES = ("SLCONS_L", "SLCONS_A", "LNDARE_A", "COALNE_L", "DRGARE_A", "BOYLAT_P", "LIGHTS_P", "MORFAC_P", "BERTHS_P",
+           "LNDMRK_P", "WRECKS_P", "UWTROC_P", "OBSTRN_P", "SBDARE_A", "TSSLPT_A",
+           "BOYCAR_P", "BCNLAT_P", "TOPMAR_P", "BUISGL_A")
+PRIMITIVES = {"P": ("Point", "Point"), "L": ("Line", "LineString"), "A": ("Area", "Polygon")}  # nom S-57, type OGR
+TYPES_S57 = {"E": "int32", "I": "int32", "F": "float64", "A": "object", "L": "object", "S": "object"}
+
+CHAMPS_3D = {
+    "x3d_hauteur": "float64",  # cote du dessus, m au-dessus du NM : couronnement de quai (§ 7.8.4), crête de digue,
+                               # tête de duc-d'Albe, surface d'un terre-plein (§ 7.8.1, étape 3)
+    "x3d_defense": "object",   # type de défense le long de l'ouvrage : famille du catalogue de la banque (§ 7.9.4)
+    "x3d_gabarit": "object",   # gabarit du bâti générique extrudé (§ 7.9.6)
+    "x3d_modele": "object",    # modèle de la banque posé à la place de l'objet : identifiant du catalogue (§ 7.9.4)
+}
+CHAMPS_GESTION = {"id_support": "object", "ecart": "bool", "ecart_motif": "object"}
+
+
+def _schema() -> dict[str, tuple[str | None, dict[str, str]]]:
+    """{table: (type de géométrie OGR ou None, {champ: type numpy})}, dans l'ordre d'écriture."""
+    donnees = Path(pyogrio.get_gdal_data_path())
+    with open(donnees / "s57attributes.csv", newline="", encoding="latin-1") as fichier:
+        types = {ligne["Acronym"]: ligne["Attributetype"] for ligne in csv.DictReader(fichier)}
+    with open(donnees / "s57objectclasses.csv", newline="", encoding="latin-1") as fichier:
+        classes = {ligne["Acronym"]: ligne for ligne in csv.DictReader(fichier)}
+    schema = {}
+    for couche in COUCHES:
+        classe, (primitive, geometrie) = classes[couche[:6]], PRIMITIVES[couche[7]]
+        if primitive not in classe["Primitives"]:
+            raise ValueError(f"{couche} : primitive {primitive} hors catalogue S-57")
+        attributs = (classe["Attribute_A"] + classe["Attribute_B"] + classe["Attribute_C"]).split(";")
+        schema[couche] = (geometrie, {"id_monde": "object", **{a: TYPES_S57[types[a]] for a in attributs if a},
+                                      **CHAMPS_3D, **CHAMPS_GESTION})
+    # regime : « maree », « niveau_fixe » ou « ecluse » (§ 7.6.1) ; niveau : cote d'un plan d'eau à niveau fixe, m NM.
+    schema["plans_eau"] = ("Polygon", {"id_monde": "object", "nom": "object", "regime": "object", "niveau": "float64",
+                                       "SORIND": "object", "SORDAT": "object", "ecart": "bool",
+                                       "ecart_motif": "object"})
+    schema["ids"] = (None, {"id_monde": "object", "fidn": "int64"})   # FIDN : 1 à 2^32 − 2 (S-57, FOID)
+    return schema
+
+
+SCHEMA = _schema()
+
+
+def scr() -> str:
+    """Lambert Manche en WKT, d'après la définition PROJ de config/region_manche.toml (§ 7.3.1)."""
+    projection = tomllib.loads((CONFIG / "region_manche.toml").read_text(encoding="utf-8"))["projection"]
+    definition = pyproj.CRS(projection["proj"]).to_json_dict()
+    definition["name"] = projection["nom"]
+    return pyproj.CRS.from_json_dict(definition).to_wkt()
+
+
+def creer(chemin: Path, objets: dict[str, list[dict]] | None = None) -> None:
+    """Écrit à `chemin` un maître au schéma, vide ou rempli de `objets` : {table: [{"geometry": géométrie shapely,
+    champ: valeur, …}]}. Un champ absent ou à None est nul ; un champ ou une table hors gabarit est refusé.
+    Un fichier déjà là est remplacé."""
+    objets = objets or {}
+    if inconnues := set(objets) - set(SCHEMA):
+        raise ValueError(f"tables hors gabarit : {sorted(inconnues)}")
+    chemin.unlink(missing_ok=True)
+    systeme = scr()
+    for table, (geometrie, champs) in SCHEMA.items():
+        lignes = objets.get(table, [])
+        if inconnus := {champ for ligne in lignes for champ in ligne} - set(champs) - {"geometry"}:
+            raise ValueError(f"{table} : champs hors gabarit {sorted(inconnus)}")
+        valeurs = {champ: [ligne.get(champ) for ligne in lignes] for champ in champs}
+        pyogrio.raw.write(
+            chemin,
+            shapely.to_wkb(np.array([ligne["geometry"] for ligne in lignes], dtype=object)) if geometrie else None,
+            # un nul est écrit par le masque ; le zéro du type ne fait que tenir sa place dans le tableau
+            [np.array([np.zeros(1, type_)[0] if v is None else v for v in valeurs[champ]], dtype=type_)
+             for champ, type_ in champs.items()],
+            list(champs),
+            field_mask=[np.array([v is None for v in valeurs[champ]], dtype=bool) for champ in champs],
+            layer=table, driver="GPKG", geometry_type=geometrie, crs=systeme if geometrie else None)
