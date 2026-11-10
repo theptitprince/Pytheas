@@ -1,0 +1,16 @@
+# ETDEL © 2026 — fichiers jamais versionnés du projet Monde (docs/30_monde.md, § 7.11.2)
+
+# Données brutes : retéléchargeables par script ; seul le registre est versionné (§ 7.4.3).
+/sources/*
+!/sources/registre.csv
+
+# Sorties régénérées.
+/build/
+
+# Maître d'essai fictif : produit par script (outils/monde_s57), jamais dessiné à la main.
+/maitres/essai/
+
+# Environnement et caches Python.
+/.venv/
+__pycache__/
+*.pyc

@@ -1,0 +1,61 @@
+# ETDEL © 2026 — région Manche : conventions du socle du monde (docs/30_monde.md, § 7.3 et § 7.5)
+# Toutes les valeurs viennent de la procédure de référence ; le § est cité à chaque table.
+
+[projection]
+# Lambert Manche : conique conforme de Lambert à deux parallèles, sur WGS84 (§ 7.3.1).
+nom = "Lambert Manche"
+proj = "+proj=lcc +lat_0=49.75 +lon_0=-1.3333333333 +lat_1=48.8333333333 +lat_2=50.6666666667 +x_0=500000 +y_0=500000 +datum=WGS84 +units=m +no_defs"
+
+[emprise]
+# Région (§ 7.3.1) : 6°30' O à 2°36' E, 48°18' N à 51°18' N ; degrés décimaux WGS84.
+ouest = -6.5
+est = 2.6
+sud = 48.3
+nord = 51.3
+
+[fenetre_demarrage]
+# Baie de Seine (§ 7.5.1) : 0°24' O à 0°30' E, 49°15' N à 49°45' N ; degrés décimaux WGS84.
+ouest = -0.4
+est = 0.5
+sud = 49.25
+nord = 49.75
+
+[tuiles]
+# Grille fixe (§ 7.5.2) : i = ⌊x / pas⌋, j = ⌊y / pas⌋ ; niveaux grossiers par agrégation.
+pas_m = 1000
+niveaux_grossiers_m = [2000, 4000, 8000]
+
+[resolutions_m]
+# § 7.3.6
+grille_port = 5
+grille_bande_cotiere = 10
+grille_arriere_pays = 25
+bande_terrestre = 15000
+bathy_large = 50
+bathy_patchs = 5
+
+# Bandes d'usage S-57 et échelles de compilation (§ 7.3.5).
+[[bandes]]
+bande = 2
+usage = "general"
+echelle = 700000
+
+[[bandes]]
+bande = 3
+usage = "cotier"
+echelle = 180000
+
+[[bandes]]
+bande = 4
+usage = "approche"
+echelle = 45000
+
+[[bandes]]
+bande = 5
+usage = "port"
+echelle = 12000
+
+[[bandes]]
+bande = 6
+usage = "poste"
+echelle = 4000
