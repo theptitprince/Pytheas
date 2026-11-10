@@ -177,6 +177,9 @@ def _forme(valeurs: np.ndarray, modele: np.ndarray):
 #   +x_0=500000 +y_0=500000 +datum=WGS84 +units=m
 # Formules : Snyder J. P. (1987), Map Projections — A Working Manual, USGS PP 1395, éq. 15-1 à 15-11 et 7-9.
 # Coordonnées : x vers l'Est, y vers le Nord grille (m), positives sur toute la région.
+PROJ_LAMBERT_MANCHE = ("+proj=lcc +lat_0=49.75 +lon_0=-1.3333333333 +lat_1=48.8333333333 +lat_2=50.6666666667 "
+                       "+x_0=500000 +y_0=500000 +datum=WGS84 +units=m +no_defs")   # § 7.3.1, chaîne de monde.json
+NOM_LAMBERT_MANCHE = "Lambert Manche"
 DEMI_GRAND_AXE_WGS84 = 6378137.0
 APLATISSEMENT_WGS84 = 1.0 / 298.257223563   # NIMA TR8350.2 (WGS84)
 _LM_LAT0, _LM_LON0 = 49.75, -1.3333333333
@@ -240,7 +243,11 @@ def convergence(x, y):
 @dataclass(frozen=True)
 class PlanMonde:
     """Plan de calcul d'une zone livrée par le monde : même interface que `PlanCalcul`, (n, e) = (y, x) du
-    Lambert Manche (§ 4.7). Sans paramètre : le plan est le même pour toute la Manche."""
+    Lambert Manche (§ 4.7). Le plan est le même pour toute la Manche ; `lat0`, `lon0` (degrés WGS84) sont le centre
+    de la zone, pour ce qui se calcule une fois par zone (soleil, lune, nuit), sans effet sur la projection."""
+
+    lat0: float = _LM_LAT0
+    lon0: float = _LM_LON0
 
     def vers_plan(self, lat, lon):
         """Latitude, longitude WGS84 (degrés) → (n, e) dans le plan du monde (m)."""

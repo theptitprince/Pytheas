@@ -76,7 +76,7 @@ from pytheas.serveur.pilote import LOI_0151
 from pytheas.serveur.physique.propulseurs_lateraux import ignorer_mode_requis
 from pytheas.serveur.journaux import (
     ANOMALIES, COLONNES_NON_REJOUEES, COLONNES_TRACE, DOSSIER_SESSIONS, ORDRES, SESSION, TRACE, empreinte_code,
-    empreinte_fichier, lignes_trace,
+    empreinte_fichier, empreinte_zone, lignes_trace,
 )
 
 PERIODE_FINE = 0.1                 # s de simulation entre deux lignes de la trace fine (sans --chaque-pas)
@@ -323,7 +323,7 @@ def controler(session: Session) -> list[str]:
     fichiers = [("zone", d["zone"])] + [(f"navire « {n.get('nom')} »", n) for n in d.get("navires", [])]
     for quoi, fiche in fichiers:
         chemin = fiche.get("chemin")
-        courante = empreinte_fichier(Path(chemin)) if chemin else None
+        courante = (empreinte_zone if quoi == "zone" else empreinte_fichier)(Path(chemin)) if chemin else None
         if courante is None:
             avertissements.append(f"{quoi} : {chemin} introuvable ici")
         elif courante != fiche.get("empreinte"):

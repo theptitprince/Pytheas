@@ -52,6 +52,7 @@ Fils d'exécution : les méthodes sont appelées une à la fois (le serveur rés
 
 from __future__ import annotations
 
+import json
 import math
 import re
 import shutil
@@ -65,7 +66,7 @@ from typing import Any, Callable, Collection, Mapping, Sequence
 
 from pytheas.commun import chemins
 from pytheas.commun.bibliotheque import (
-    DEBUT_DEFAUT, NOEUD, REGIME_AUTOPROPULSION, ErreurBibliotheque, chemin_navire, chemin_scenario, chemin_zone,
+    DEBUT_DEFAUT, FICHIER_MONDE, NOEUD, REGIME_AUTOPROPULSION, ErreurBibliotheque, chemin_navire, chemin_scenario, chemin_zone,
     dossier_paquet, dossier_scenarios_enregistres, lire_scenario, lister_navires, lister_scenarios,
     lister_scenarios_bibliotheque, lister_zones,
 )
@@ -128,6 +129,8 @@ def bibliotheque_salle() -> dict[str, list[dict[str, str]]]:
     """Zones, navires et scénarios de la bibliothèque, pour le poste instructeur (champ `bibliotheque` de salle)."""
     def titre(chemin: Path, *section: str) -> str:
         try:
+            if chemin.name == FICHIER_MONDE:              # zone livrée par le monde : « nom » de monde.json
+                return str(json.loads(chemin.read_text(encoding="utf-8"))["nom"])
             donnees = tomllib.loads(chemin.read_text(encoding="utf-8"))
             for cle in section:
                 donnees = donnees[cle]
@@ -270,7 +273,8 @@ def zone_installee(nom: str) -> bool:
     """Le nom comme `charger_zone` le résout : le chemin d'un zone.toml, ou un nom de dossier."""
     if not nom:
         return False
-    return Path(nom).is_file() if Path(nom).suffix == ".toml" else chemin_zone(nom).is_file()
+    direct = Path(nom).suffix == ".toml" or Path(nom).name == FICHIER_MONDE
+    return Path(nom).is_file() if direct else chemin_zone(nom).is_file()
 
 
 def zones_de_depart() -> list[str]:

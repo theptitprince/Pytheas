@@ -229,7 +229,7 @@ from typing import Any
 
 import numpy as np
 
-from pytheas.commun import chemins
+from pytheas.commun import chemins, geo
 from pytheas.commun.chemins import DOSSIER_SCENARIOS_ENREGISTRES, RACINE, RACINE_BIBLIOTHEQUE   # réexportés
 from pytheas.commun.chemins import DOSSIER_CABINES
 from pytheas.commun.protocole import (
@@ -244,6 +244,8 @@ from pytheas.commun.types import VISIBILITE_DEFAUT
 FORMAT_NAVIRE = 1
 FORMAT_ZONE = 1
 FORMAT_SCENARIO = 1
+FICHIER_MONDE = "monde.json"   # zone livrée par le projet Monde (contrat du § 7.12.1), à côté du format zone.toml
+FORMAT_MONDE = 1
 
 NOEUD = 1852.0 / 3600.0      # m/s, exact (mille marin international : 1 852 m)
 
@@ -418,7 +420,9 @@ def chemin_navire(nom: str) -> Path:
 
 
 def chemin_zone(nom: str) -> Path:
-    return _chemin_element(nom, dossiers_zones(), "zone.toml")
+    """zone.toml de la zone, ou monde.json d'une zone livrée par le projet Monde (contrat du § 7.12.1)."""
+    monde = _chemin_element(nom, dossiers_zones(), FICHIER_MONDE)
+    return monde if monde.is_file() else _chemin_element(nom, dossiers_zones(), "zone.toml")
 
 
 def lister_navires() -> list[str]:
@@ -427,13 +431,16 @@ def lister_navires() -> list[str]:
 
 
 def lister_zones() -> list[str]:
-    """Noms des zones installées (dossiers qui contiennent un zone.toml), triés ; liste vide si aucune."""
-    return _lister_elements(dossiers_zones(), "zone.toml")
+    """Noms des zones installées (dossiers qui contiennent un zone.toml ou un monde.json), triés ; liste vide si
+    aucune."""
+    return sorted({*_lister_elements(dossiers_zones(), "zone.toml"), *_lister_elements(dossiers_zones(), FICHIER_MONDE)})
 
 
 def dossier_paquet(chemin_zone_toml: str | Path) -> Path:
-    """J11 : paquet d'une zone (§ 7.1, hors git), `paquet/` à côté de son zone.toml."""
-    return Path(chemin_zone_toml).absolute().parent / "paquet"
+    """J11 : paquet d'une zone (§ 7.1, hors git), `paquet/` à côté de son zone.toml ; pour une zone livrée par le
+    monde, le dossier de son monde.json."""
+    dossier = Path(chemin_zone_toml).absolute().parent
+    return dossier if Path(chemin_zone_toml).name == FICHIER_MONDE else dossier / "paquet"
 
 
 # 0.13.2 : scénarios enregistrés par l'instructeur, dans <enregistrements>/scenarios (jamais dans
@@ -647,6 +654,31 @@ class _Verification:
 
     def longitude(self, lieu: str, valeur: Any) -> float:
         return self.nombre(f"{lieu} (longitude)", valeur, -180.0, 180.0)
+
+
+# --- Fichiers livrés par le monde (§ 7.12.1) ----------------------------------------------------------
+def lire_json_monde(chemin: Path, cles: dict[str, tuple[str, ...]], cles_objets: tuple[str, ...] = ()) -> dict:
+    """Fichier JSON d'une zone livrée par le monde : `"format": 1`, les `cles` attendues ({clé: sous-clés}) et, pour
+    chaque objet de « objets », les `cles_objets` ; un défaut cite le fichier et la clé fautive. `projection.proj`,
+    s'il est demandé, doit être la chaîne du module géo."""
+    v = _Verification(chemin)
+    try:
+        donnees = json.loads(chemin.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        raise v.erreur("fichier absent : la zone est à relivrer (projet Monde)") from None
+    except (OSError, ValueError) as panne:
+        raise v.erreur(f"illisible ({panne})") from panne
+    v.cles("le fichier", v.table("le fichier", donnees), ("format", *cles))
+    v.format(donnees, FORMAT_MONDE)
+    for cle, sous_cles in cles.items():
+        if sous_cles:
+            v.cles(f"« {cle} »", v.table(f"« {cle} »", donnees[cle]), sous_cles)
+    for identifiant, objet in (donnees["objets"].items() if cles_objets else ()):
+        v.cles(f"objet « {identifiant} »", v.table(f"objet « {identifiant} »", objet), cles_objets)
+    if "proj" in cles.get("projection", ()) and donnees["projection"]["proj"] != geo.PROJ_LAMBERT_MANCHE:
+        raise v.erreur(f"« projection.proj » = {donnees['projection']['proj']!r} : seul le Lambert Manche du module "
+                       f"géo est calculé ({geo.PROJ_LAMBERT_MANCHE})")
+    return donnees
 
 
 # --- Navires ----------------------------------------------------------------------------------------
