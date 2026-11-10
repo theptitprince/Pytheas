@@ -23,6 +23,7 @@ Méthode, tout depuis OSM, source principale du thème (§ 7.4.1) :
 - terre-plein : ruban de BANDE mètres derrière les quais cotés, partagé entre les tronçons, chacun à sa cote ; le
   reste des terres n'a pas de cote, son relief viendra du MNT maître (étape 4).
 CATSLC n'est donné que là où OSM le dit (digues) ; noms, catégories des quais et perrés se saisissent à la main.
+Une cale se saisit à la main en surface SLCONS_A de CATSLC 12 ou 13, en eau, accolée au contour terre par sa tête.
 Appontements sur pieux et pontons (man_made=pier) ne sont pas du squelette terre/mer : ils viennent avec les postes.
 Les aperçus sont faits avant les contrôles : une anomalie se voit sur l'image avant d'arrêter l'outil.
 """
@@ -60,6 +61,7 @@ ECART = 0.3            # m : ESTIME ; un tronçon de quai est coupé quand la co
 LONGUEUR_MIN = 20.0    # m : … sur un segment d'au moins cette longueur
 PAS_RELIEF = 1.0       # m : rééchantillonnage du relief source pour les mesures
 CATSLC = {"breakwater": 1, "groyne": 2}   # man_made OSM → CATSLC (catalogue S-57 livré avec GDAL : 1 digue, 2 épi)
+PENTES = (12, 13)      # CATSLC d'une cale (12 rampe, 13 cale de halage) : surface en eau, x3d_hauteur = cote de sa tête
 # shortcut: man_made=quay n'est pas lu (aucun dans le contour du Havre) ; à lire, avec son nom, pour la zone qui en a.
 VUE = ((0, 255, 0), (255, 255, 0), (255, 0, 0), (255, 0, 255))   # aperçus : LNDARE, COALNE_L, SLCONS_L, SLCONS_A
 
@@ -325,14 +327,18 @@ def controler(chemin: Path, fiche: dict, emprise) -> None:
     maitre = controler_maitre(chemin, fiche["zone"]["code"], emprise)
     print("  objets :", ", ".join(f"{table} {len(lignes)}" for table, lignes in maitre.items() if lignes))
     terres = {o["id_monde"]: o for o in maitre["LNDARE_A"]}
+    digues = [o for o in maitre["SLCONS_A"] if o["CATSLC"] not in PENTES]
     ok(all(np.isfinite(o["x3d_hauteur"]) and any(o["geometry"].equals(t["geometry"])
                                                   and o["x3d_hauteur"] == t["x3d_hauteur"] for t in terres.values())
-           for o in maitre["SLCONS_A"]),
-       f"{len(maitre['SLCONS_A'])} digues : chacune sa cote et sa terre de même emprise")
+           for o in digues), f"{len(digues)} digues : chacune sa cote et sa terre de même emprise")
+    cales, terre = [o for o in maitre["SLCONS_A"] if o["CATSLC"] in PENTES], shapely.union_all(
+        [t["geometry"] for t in terres.values()])
+    ok(all(np.isfinite(o["x3d_hauteur"]) and o["geometry"].relate_pattern(terre, "F***1****") for o in cales),
+       f"{len(cales)} cales : chacune sa cote de tête, hors des terres et accolée au contour terre")
     sans_cote = [o["id_monde"] for o in maitre["SLCONS_L"] if not np.isfinite(o["x3d_hauteur"])]
     print(f"  {len(maitre['SLCONS_L']) - len(sans_cote)} ouvrages en ligne cotés ; sans cote : {sans_cote or 'aucun'}")
     pm95 = fiche["niveaux"]["pm95"]
-    bas = [o["id_monde"] for o in maitre["SLCONS_L"] + maitre["SLCONS_A"] if o["x3d_hauteur"] < pm95]
+    bas = [o["id_monde"] for o in maitre["SLCONS_L"] + digues if o["x3d_hauteur"] < pm95]
     print(f"  ouvrages cotés sous la PM du coefficient 95 ({pm95:+.2f} m), à vérifier : {bas or 'aucun'}")
     cotes = {i: float(o["x3d_hauteur"]) for i, o in terres.items() if np.isfinite(o["x3d_hauteur"])}
     if cotes != fiche["terre_pleins"]:

@@ -102,8 +102,8 @@ amers = ["Clocher de l'église Saint-Joseph", "Phare de la Hève", "Feu de la di
 # clé : id_monde de la LNDARE. Mesurées par outils/monde_s57/squelette.py sur le relief source ([sources].relief),
 # ramenées au niveau moyen par nm_ign69 : médiane du MNT de 4 à 12 m en retrait de l'arête pour un quai, médiane du
 # MNS dans l'emprise pour une digue (le MNT, sol nu, ne porte pas les digues). Recopiées de la sortie de l'outil ;
-# la cote qui fait foi est x3d_hauteur dans le maître, et l'outil contrôle que les deux concordent.
-"LHV-LNDARE-0007" = 2.65
+# la cote qui fait foi est x3d_hauteur dans le maître, et l'outil contrôle que les deux concordent. Relecture d'ETDEL
+# du 10/11/2026 : LHV-LNDARE-0007, une cale prise pour un terre-plein, est retirée (cale LHV-SLCONS-0037).
 "LHV-LNDARE-0008" = 5.05
 "LHV-LNDARE-0009" = 5.35
 "LHV-LNDARE-0010" = 5.30
@@ -116,12 +116,12 @@ amers = ["Clocher de l'église Saint-Joseph", "Phare de la Hève", "Feu de la di
 "LHV-LNDARE-0017" = 5.70
 "LHV-LNDARE-0018" = 5.10
 "LHV-LNDARE-0019" = 5.05
-"LHV-LNDARE-0020" = 2.60
+"LHV-LNDARE-0020" = 4.30   # jetée de la CIM : médiane du MNT sur sa crête (écart au maître)
 "LHV-LNDARE-0021" = 4.60
 "LHV-LNDARE-0022" = 5.05
 "LHV-LNDARE-0023" = 4.25
 "LHV-LNDARE-0024" = 4.50
-"LHV-LNDARE-0025" = 2.85
+"LHV-LNDARE-0025" = 4.90   # quai redressé devant le parc à bouées (écart au maître)
 "LHV-LNDARE-0026" = 5.15
 "LHV-LNDARE-0027" = 5.50
 "LHV-LNDARE-0028" = 4.70
