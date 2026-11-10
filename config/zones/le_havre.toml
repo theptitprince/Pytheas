@@ -1,7 +1,8 @@
 # ETDEL © 2026 — fiche de la zone pilote Le Havre (docs/30_monde.md, § 7.8.1, étape 1 ; § 7.13.2)
 # Emprise réduite : avant-port, digues Nord et Sud, chenal d'accès proche, terminal transmanche. Les bassins à flot,
 # les bassins de marée du Sud (Théophile Ducrocq, René Coty) et Port 2000 viendront plus tard.
-# Squelette gelé (gel 1) ; fonds en proposition, à relire par ETDEL avant le gel 2.
+# Squelette gelé (gel 1) ; fonds en proposition (dont ceux de l'intérieur des digues, cotes lues sur la carte SHOM),
+# à relire par ETDEL avant le gel 2.
 
 [zone]
 code = "LHV"   # identifiants LHV-<classe>-<numéro> (§ 7.3.7)
@@ -67,6 +68,7 @@ pm95 = 3.15       # PM du coefficient 95 : trait de côte et référence des hau
 # au-dessus de la PMVE réelle (3,04).
 nm_ign69 = 0.585  # altitude NGF-IGN69 du niveau moyen : −4,375 + 4,96 ; cote NM = altitude IGN69 − 0,585
 pbma_nm = -4.66   # cote des PBMA réelles : 0,30 − 4,96 ; cote NM = altitude au-dessus des PBMA − 4,66
+zh_carte = -4.96  # zéro hydrographique réel, celui des cartes SHOM : cote NM = −4,96 − profondeur lue sur la carte
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
@@ -115,12 +117,101 @@ fermetures = [[[603159.97, 471677.71], [603094.65, 471443.52]]]
 # fonds du MNT de façade dans le patch (5 300 à 5 900 mailles par mètre de 9 à 13 m), entre les fonds naturels (2 à
 # 8 m, 28 000 à 56 000 mailles par mètre) et le palier des chenaux (15 à 17 m, 31 000 à 41 000).
 seuil_drague = 12.0
+# Lignes de partage des plans d'eau, ESTIME : droites entre sommets du maître, aucune n'est tirée d'une carte.
+partages = [
+    # Passe : de chaque musoir (bouts de la fermeture) au sommet le plus proche du fond dragué du large LHV-DRGARE-0001.
+    [[603159.97, 471677.71], [603106.53, 471615.38]],
+    [[603094.65, 471443.52], [603075.85, 471480.01]],
+    # Port de plaisance : l'épi LHV-SLCONS-0035 (prolongé de 10 m, jusque dans la digue Nord dont le maître le laisse à
+    # 4,6 m), puis de son bout au bout Ouest de la digue Augustin Normand.
+    [[603188.83, 471791.28], [603272.34, 471735.46], [603301.70, 471811.56]],
+    # Avant-port / bassin de la Manche : limite Ouest du bassin dans OSM (way 48502075) ramenée à une droite, de
+    # l'angle du quai au pied de la vigie à l'angle Nord-Ouest du môle Nord (pointe de Floride).
+    [[603961.32, 471402.27], [604276.03, 471198.83]],
+    # Souille du quai Roger Meunier : 50 m devant le quai à son bout Ouest (ESTIME : bau d'un grand paquebot, une
+    # quarantaine de mètres, et sa marge), puis droit jusqu'à l'angle Sud de l'entrée du sas Quinette de Rochemont.
+    [[604276.03, 471198.83], [604270.08, 471248.48], [604772.35, 471297.55]],
+    # Terminaux : à l'Ouest de la ligne de ducs-d'Albe du poste transmanche (BD ORTHO), du quai Nord (quai de
+    # Southampton) à l'angle Nord-Ouest du terre-plein des pilotes, sommets du maître les plus proches.
+    [[604683.25, 471665.56], [604674.84, 471435.09]],
+    # Port de pêche : du bout de sa digue (LHV-SLCONS-0033) à l'angle du quai d'en face.
+    [[604835.40, 471611.79], [604877.15, 471635.65]],
+]
+
+# Plans d'eau délimités par ces lignes, le squelette et le contour du patch ; `point` : un point quelconque du plan.
+# `carte` : profondeur lue sur la carte SHOM, sous le ZH réel (docs/recherches/le_havre_fonds_carte_shom.md, seule
+# source des cotes ; lieux retrouvés par leurs noms dans OSM). Sans `carte` : aucune cote, rien n'y est dragué.
+[[fonds.plans]]
+nom = "Chenal de la passe et de l'avant-port"
+point = [603500, 471450]
+carte = 14.5
+mention = "« Profondeur entretenue 14,5 m (voir nota 1) » ; passe entretenue de même (ETDEL, 10/11/2026)"
+[[fonds.plans]]
+nom = "Accès au bassin de la Manche"
+point = [604400, 471350]
+carte = 9.5
+mention = "« 9,5 m (voir nota 1) », du quai des Abeilles au sas Quinette de Rochemont"
+[[fonds.plans]]
+nom = "Quai Roger Meunier"
+point = [604500, 471245]
+carte = 9.2
+mention = "« 9,2 m », le long du quai"
+[[fonds.plans]]
+nom = "Terminaux d'Irlande et de Grande-Bretagne"
+point = [604800, 471520]
+carte = 6.5
+mention = "« 6,5 m », devant les deux terminaux"
+[[fonds.plans]]
+nom = "Port de plaisance (anse de Joinville, anse des Régates)"
+point = [603450, 471900]
+[[fonds.plans]]
+nom = "Port de pêche"
+point = [604830, 471660]
+[[fonds.plans]]
+nom = "Large : trous de l'estran au Sud de la digue Sud, entre le Litto3D et le MNT de façade"
+point = [603650, 470700]
+
+# Sondes isolées de la carte (même note) : contrôle affiché seulement. `point` et `rayon` ESTIME : le lieu nommé par
+# la note, retrouvé sur le maître, et un rayon qui le couvre ; l'outil y donne les fonds du monde. Non placés : le quai
+# des Abeilles (3,8 et 1,2) et les cales « Slip » (0,8), que ni OSM ni la BD TOPO ne nomment.
+[[fonds.sondes]]
+lieu = "Avant-port, rive Nord, devant la digue Augustin Normand"
+carte = [3.1]
+point = [603473, 471719]   # 40 m au Sud du milieu de la digue
+rayon = 40
+[[fonds.sondes]]
+lieu = "Angle Nord-Ouest du môle Nord"
+carte = [0.5]
+point = [604274, 471196]
+rayon = 40
+[[fonds.sondes]]
+lieu = "Poste des pilotes et quai de la Marine"
+carte = [2.5, 0.8]
+point = [604750, 471426]   # face Nord du terre-plein des pilotes (OSM « Pilotage Le Havre »)
+rayon = 40
+[[fonds.sondes]]
+lieu = "Avant-port, rive Sud, devant la digue Sud, jusqu'au bord du chenal"
+carte = [4.4, 4.8, 4.1, 3.1, 13.9]
+point = [603480, 471057]   # 60 m devant le milieu du grand côté de la digue
+rayon = 100
+[[fonds.sondes]]
+lieu = "Pied extérieur du musoir Sud (épave)"
+carte = [9.7]
+point = [603094.65, 471443.52]
+rayon = 40
+[[fonds.sondes]]
+lieu = "Sud-Ouest de la passe, entre les deux branches du chenal"
+carte = [8.1, 7.5, 3.3, 3.2, 3.4, 3.1]
+point = [602900, 471300]   # creux du contour de LHV-DRGARE-0001 entre ses deux branches
+rayon = 150
 
 [profils]
-# Profils en travers des aperçus (build/apercus/le_havre/fonds_profils.png) : deux points en mètres Lambert Manche.
+# Profils des aperçus (build/apercus/le_havre/fonds_profils.png) : deux points ou plus, en mètres Lambert Manche.
 "chenal d'accès, 1,6 km avant les musoirs" = [[601500, 472700], [601500, 471200]]
 "passe, entre les musoirs" = [[603180.0, 471750.0], [603075.0, 471373.0]]   # ligne de fermeture prolongée de 75 m
 "bassin de la Manche, devant le poste transmanche" = [[604800, 471640], [604800, 471380]]   # travers de la ligne de ducs-d'Albe du poste (BD ORTHO)
+# ESTIME : du chenal du large au poste, par le milieu de la passe, de l'avant-port et du bassin de la Manche.
+"axe de la passe au poste transmanche" = [[602800, 471590], [603127, 471561], [604118, 471299], [604600, 471480], [604850, 471520]]
 
 [objets]
 # Remarquables candidats (§ 7.9.6), à confirmer sur les publications à l'étape 7 ; positions et hauteurs viendront
