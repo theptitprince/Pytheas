@@ -270,6 +270,10 @@ amers = ["Clocher de l'église Saint-Joseph", "Phare de la Hève", "Feu de la di
 # MNS dans l'emprise pour une digue (le MNT, sol nu, ne porte pas les digues). Recopiées de la sortie de l'outil ;
 # la cote qui fait foi est x3d_hauteur dans le maître, et l'outil contrôle que les deux concordent. Relecture d'ETDEL
 # du 10/11/2026 : LHV-LNDARE-0007, une cale prise pour un terre-plein, est retirée (cale LHV-SLCONS-0037).
+# Cotes corrigées le 11/11/2026, validées par ETDEL (audit outils/monde_s57/audit_cotes.py : la médiane sur l'emprise
+# sous-cote les ouvrages étroits) : LHV-LNDARE-0021, 0030, 0032 et 0034 ; au maître seul, sans terre de même
+# emprise : LHV-SLCONS-0021 (4,15) et l'épi LHV-SLCONS-0035 (5,05, ESTIME : estacade vue par le MNS sur la moitié
+# de sa longueur).
 "LHV-LNDARE-0008" = 5.05
 "LHV-LNDARE-0009" = 5.35
 "LHV-LNDARE-0010" = 5.30
@@ -283,7 +287,7 @@ amers = ["Clocher de l'église Saint-Joseph", "Phare de la Hève", "Feu de la di
 "LHV-LNDARE-0018" = 5.10
 "LHV-LNDARE-0019" = 5.05
 "LHV-LNDARE-0020" = 4.30   # jetée de la CIM : médiane du MNT sur sa crête (écart au maître)
-"LHV-LNDARE-0021" = 4.60
+"LHV-LNDARE-0021" = 5.00   # audit des cotes du 11/11/2026 : profils en travers (écart au maître)
 "LHV-LNDARE-0022" = 5.05
 "LHV-LNDARE-0023" = 4.25
 "LHV-LNDARE-0024" = 4.50
@@ -292,11 +296,11 @@ amers = ["Clocher de l'église Saint-Joseph", "Phare de la Hève", "Feu de la di
 "LHV-LNDARE-0027" = 5.50
 "LHV-LNDARE-0028" = 4.70
 "LHV-LNDARE-0029" = 3.90
-"LHV-LNDARE-0030" = 4.00   # Digue Augustin Normand
+"LHV-LNDARE-0030" = 4.55   # Digue Augustin Normand : sommet des bordures, quantile 90 % du MNT sur l'emprise (4,54)
 "LHV-LNDARE-0031" = 5.15   # Digue Nord
-"LHV-LNDARE-0032" = 4.80   # Digue Sud
+"LHV-LNDARE-0032" = 5.15   # Digue Sud : audit des cotes du 11/11/2026, profils en travers (écart au maître)
 "LHV-LNDARE-0033" = 4.90
-"LHV-LNDARE-0034" = 3.00   # Digue Charles Olsen
+"LHV-LNDARE-0034" = 4.10   # Digue Charles Olsen : audit des cotes du 11/11/2026, paliers du MNT à la racine
 
 [navigation]
 # Étape 6 (§ 7.8.1) : ce que outils/monde_s57/navigation.py ne tire pas seul des sources. Positions du balisage : SHOM,

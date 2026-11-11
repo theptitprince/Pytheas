@@ -102,6 +102,7 @@ ISOBATHES = (0, 2, 5, 10, 20)   # m sous le ZH : valeurs standard de l'UOC (§ 7
 ORIGINES = ("sans mesure : interpolé", "LiDAR HD", "Litto3D", "MNT de façade à 100 m", "RGE ALTI",
             "maître : cote d'ouvrage", "maître : fond dragué", "fiche : cote de la carte et talus")
 SANS_MESURE, FACADE, OUVRAGE, DRAGUE, EN_TALUS = 0, 3, 5, 6, 7
+GELEES = ("SLCONS_L", "SLCONS_A", "LNDARE_A", "COALNE_L", "plans_eau")   # squelette, gel 1 (§ 7.8.1, étape 3)
 
 
 def lire(chemin: Path, table: str) -> list[dict]:
@@ -600,27 +601,41 @@ def controler(zone: str, fiche: dict, grille: Grille, milieux: Milieux, chemin: 
         print(f"  cale {o['id_monde']} : tête ({tete[0]:.0f}, {tete[1]:.0f}) {o['x3d_hauteur']:+.2f}, pied "
               f"({pied[0]:.0f}, {pied[1]:.0f}) {bas_cale:+.2f} m NM")
 
+    resultat = subprocess.run([sys.executable, "-m", "outils.monde_s57.squelette", zone], cwd=RACINE,
+                              capture_output=True, text=True, encoding="utf-8", errors="replace")
+    print("\n".join("    " + ligne for ligne in resultat.stdout.splitlines()))
+    ok(resultat.returncode == 0, f"python -m outils.monde_s57.squelette {zone} passe" if resultat.returncode == 0
+       else resultat.stderr[-800:])
+    # Squelette face au repère du gel 1, en dernier : tous les écarts sont listés avant l'arrêt.
     gel = f"{zone}-gel-1"
     with tempfile.TemporaryDirectory() as temporaire:
         ancien = Path(temporaire) / "maitre.gpkg"
         ancien.write_bytes(subprocess.run(["git", "show", f"{gel}:maitres/{zone}/maitre.gpkg"], cwd=RACINE,
                                           capture_output=True, check=True).stdout)
 
-        def contenu(fichier: Path, table: str) -> list:
-            meta, _, wkb, valeurs = pyogrio.raw.read(fichier, layer=table)
-            return [list(meta["fields"]), [] if wkb is None else wkb.tolist(),
-                    [[None if v != v else v for v in colonne.tolist()] for colonne in valeurs]]
+        def contenu(fichier: Path, table: str) -> dict[str, dict]:
+            """{id_monde: {champ: valeur, nul : None ; geometry: WKB}} ; table absente : vide."""
+            if table not in pyogrio.list_layers(fichier)[:, 0]:
+                return {}
+            return {o["id_monde"]: {c: v.wkb if c == "geometry" else None if v != v else v for c, v in o.items()}
+                    for o in lire(fichier, table)}
 
-        gelees = [t for t in gabarit.SCHEMA if t not in ("DRGARE_A", "ids")]
-        identique = all(contenu(ancien, t) == contenu(chemin, t) for t in gelees)
-        avant, apres = (list(zip(*contenu(f, "ids")[2])) for f in (ancien, chemin))
-    ok(identique and set(avant) <= set(apres),
-       f"squelette inchangé depuis {gel} : géométries, cotes et attributs de {len(gelees)} couches, {len(avant)} ids")
-    resultat = subprocess.run([sys.executable, "-m", "outils.monde_s57.squelette", zone], cwd=RACINE,
-                              capture_output=True, text=True, encoding="utf-8", errors="replace")
-    print("\n".join("    " + ligne for ligne in resultat.stdout.splitlines()))
-    ok(resultat.returncode == 0, f"python -m outils.monde_s57.squelette {zone} passe" if resultat.returncode == 0
-       else resultat.stderr[-800:])
+        ecarts = []   # (objet, champ, avant, après)
+        for table in GELEES:
+            avant, apres = contenu(ancien, table), contenu(chemin, table)
+            ecarts += [(i, "objet", "présent" if i in avant else "absent", "présent" if i in apres else "absent")
+                       for i in sorted(avant.keys() ^ apres.keys())]
+            ecarts += [(i, c, "…" if c == "geometry" else avant[i].get(c), "…" if c == "geometry" else apres[i].get(c))
+                       for i in sorted(avant.keys() & apres.keys()) for c in avant[i] | apres[i]
+                       if avant[i].get(c) != apres[i].get(c)]
+        avant, apres = (dict(zip(*(c.tolist() for c in pyogrio.raw.read(f, layer="ids")[3])))   # id_monde : fidn
+                        for f in (ancien, chemin))
+        ecarts += [(i, "fidn", n, apres.get(i)) for i, n in avant.items() if apres.get(i) != n]
+    for ecart in ecarts:
+        print("  écart au gel : {} | {} | {} → {}".format(*ecart))
+    ok(not ecarts, f"squelette inchangé depuis {gel} : objets, géométries, cotes et attributs de {len(GELEES)} couches "
+       f"({', '.join(GELEES)}), {len(avant)} ids" if not ecarts else
+       f"squelette changé depuis {gel} : {len(ecarts)} écarts sur {len({e[0] for e in ecarts})} objets, listés ci-dessus")
 
 
 def main() -> None:

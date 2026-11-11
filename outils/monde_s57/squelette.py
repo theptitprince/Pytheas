@@ -18,8 +18,9 @@ Méthode, tout depuis OSM, source principale du thème (§ 7.4.1) :
 - contour terre hors digues : côte naturelle (COALNE) là où il suit le trait de côte OSM, ouvrage (SLCONS) là où il
   suit un plan d'eau du port, jamais les deux ; un ouvrage est coupé en tronçons de cote homogène ;
 - cotes (x3d_hauteur, m au-dessus du niveau moyen) : relief source de la fiche (telecharger_lidar.py), ramené au
-  niveau moyen par nm_ign69. Quai : médiane du MNT en retrait de l'arête ; digue : médiane du MNS dans son emprise,
-  le MNT, sol nu, ne portant pas les digues ;
+  niveau moyen par nm_ign69. Quai : médiane du MNT en retrait de l'arête ; digue : quantile QUANTILE_DIGUE du MNT
+  dans son emprise (sommet du couronnement : la médiane tombe sur le tablier, le talus ou l'eau dès que l'emprise
+  déborde), du MNS là où le sol nu ne porte pas la digue (ce quantile du MNT sous la PM du coefficient 95) ;
 - terre-plein : ruban de BANDE mètres derrière les quais cotés, partagé entre les tronçons, chacun à sa cote ; le
   reste des terres n'a pas de cote, son relief viendra du MNT maître (étape 4).
 CATSLC n'est donné que là où OSM le dit (digues) ; noms, catégories des quais et perrés se saisissent à la main.
@@ -60,6 +61,8 @@ RETRAIT = (4.0, 12.0)  # m : ESTIME ; cote d'un quai relevée entre ces retraits
 ECART = 0.3            # m : ESTIME ; un tronçon de quai est coupé quand la cote s'écarte de plus de cela…
 LONGUEUR_MIN = 20.0    # m : … sur un segment d'au moins cette longueur
 PAS_RELIEF = 1.0       # m : rééchantillonnage du relief source pour les mesures
+QUANTILE_DIGUE = 0.9   # cote d'une digue : ce quantile du relief sur son emprise. Audit des cotes du Havre du 11/11/2026
+                       # (audit_cotes.py), validé par ETDEL : 4,54 à la digue Augustin Normand, sommet de ses bordures
 CATSLC = {"breakwater": 1, "groyne": 2}   # man_made OSM → CATSLC (catalogue S-57 livré avec GDAL : 1 digue, 2 épi)
 PENTES = (12, 13)      # CATSLC d'une cale (12 rampe, 13 cale de halage) : surface en eau, x3d_hauteur = cote de sa tête
 # shortcut: man_made=quay n'est pas lu (aucun dans le contour du Havre) ; à lire, avec son nom, pour la zone qui en a.
@@ -195,7 +198,7 @@ def mesurer(ligne, terre, mnt: np.ndarray, transformation) -> list[np.ndarray]:
 
 def dessiner(fiche: dict, emprise) -> dict[str, list[dict]]:
     """Objets du squelette par table, pour gabarit.creer."""
-    code, nm_ign69 = fiche["zone"]["code"], fiche["niveaux"]["nm_ign69"]
+    code, nm_ign69, pm95 = fiche["zone"]["code"], fiche["niveaux"]["nm_ign69"], fiche["niveaux"]["pm95"]
     voies, eaux, rives, date = lire_osm(SOURCES / fiche["sources"]["osm"])
     terres, digues, jetees, cote = terre_mer(voies, eaux, emprise)
 
@@ -225,9 +228,19 @@ def dessiner(fiche: dict, emprise) -> dict[str, list[dict]]:
     (mnt, transformation), (mns, _) = (mosaique(SOURCES / relief, genre, boite, PAS_RELIEF) for genre in ("mnt", "mns"))
     shapely.prepare(sec)
 
-    def cote_nm(altitudes) -> float | None:
-        """Cote au-dessus du niveau moyen, arrondie à 5 cm, de la médiane d'altitudes NGF-IGN69 ; None sans mesure."""
-        return round(round((np.median(altitudes) - nm_ign69) / 0.05) * 0.05, 2) if len(altitudes) >= 5 else None
+    def cote_nm(altitudes, quantile: float = 0.5) -> float | None:
+        """Cote au-dessus du niveau moyen, arrondie à 5 cm, de la médiane (ou d'un autre quantile) d'altitudes
+        NGF-IGN69 ; None sans mesure."""
+        return (round(round((np.quantile(altitudes, quantile) - nm_ign69) / 0.05) * 0.05, 2)
+                if len(altitudes) >= 5 else None)
+
+    def crete(forme) -> tuple[float | None, str]:
+        """Cote d'une digue et relief qui la donne : le MNT s'il la porte, sinon le MNS."""
+        dans = rasterio.features.rasterize([forme], mnt.shape, transform=transformation).astype(bool)
+        sol = cote_nm(mnt[dans & np.isfinite(mnt)], QUANTILE_DIGUE)
+        if sol is not None and sol >= pm95:
+            return sol, "mnt"
+        return cote_nm(mns[dans & np.isfinite(mns)], QUANTILE_DIGUE), "mns"
 
     quais, cloisons = [], []   # (ligne, cote) ; cloison : bissectrice entre deux tronçons qui se suivent
     for ouvrage in ouvrages:
@@ -248,8 +261,7 @@ def dessiner(fiche: dict, emprise) -> dict[str, list[dict]]:
                 quais.append((shapely.LineString(sommets[debut:k + 1]), cote_nm(np.concatenate(courant))))
                 debut, courant = k, []
             courant.append(mesure)
-    cretes = [cote_nm(mns[rasterio.features.rasterize([g], mns.shape, transform=transformation).astype(bool)
-                          & np.isfinite(mns)]) for g in formes_digues]
+    cretes = [crete(g) for g in formes_digues]
 
     # --- Terre-pleins : ruban de BANDE m derrière les quais cotés, partagé entre les tronçons au plus proche. Terres,
     # digues, ruban, cloisons et digues en ligne sont noués ensemble ; tout objet est refait de ces faces et arêtes.
@@ -303,10 +315,10 @@ def dessiner(fiche: dict, emprise) -> dict[str, list[dict]]:
             objet("SLCONS_L", partie, source, x3d_hauteur=hauteur)
         if rang in bandes:
             objet("LNDARE_A", bandes[rang], f"{source} ; bande de quai de {BANDE:.0f} m", x3d_hauteur=hauteur)
-    for (voie, _), forme, crete in zip(digues, formes_digues, cretes):
+    for (voie, _), forme, (hauteur, genre) in zip(digues, formes_digues, cretes):
         etiquettes = voies[voie][0]
-        commun = {"OBJNAM": etiquettes.get("name"), "x3d_hauteur": crete}
-        source = f"OSM way/{voie}" + (f" ; cote {relief.name}/mns" if crete is not None else "")
+        commun = {"OBJNAM": etiquettes.get("name"), "x3d_hauteur": hauteur}
+        source = f"OSM way/{voie}" + (f" ; cote {relief.name}/{genre}" if hauteur is not None else "")
         objet("LNDARE_A", forme, source, **commun)
         objet("SLCONS_A", forme, source, CATSLC=CATSLC[etiquettes["man_made"]], **commun)
     for ligne in cotes_naturelles:
