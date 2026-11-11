@@ -117,8 +117,9 @@ def construire(identifiant: str, modele: dict) -> int:
 
 
 def planche(modeles: dict) -> None:
-    """Planche de contrôle, rendue depuis les .glb : les supports seuls, les mêmes avec le voyant que l'AISM leur
-    donne, posé à leur nœud « voyant », et les voyants seuls ; même échelle partout, mire graduée au mètre."""
+    """Planche de contrôle, rendue depuis les .glb : les supports seuls (bouées, puis marques fixes), les mêmes avec
+    le voyant que l'AISM leur donne, posé à leur nœud « voyant », et les voyants seuls ; même échelle partout, mire
+    graduée au mètre."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
 
@@ -149,18 +150,23 @@ def planche(modeles: dict) -> None:
         ecrit.location, ecrit.rotation_euler = (x, 0.0, z), (math.pi / 2, 0.0, 0.0)   # debout, face à la vue
         scene.collection.objects.link(ecrit)
 
+    def dimension(identifiant: str, nom: str) -> float:
+        return modeles[identifiant]["catalogue"]["dimensions"][nom]
+
     supports = [i for i, m in modeles.items() if m["voyant"]]
     voyants = [i for i in modeles if i not in supports]
-    fond = min(-m["catalogue"]["dimensions"]["enfoncement"] for m in modeles.values())
-    haut = max(m["catalogue"]["dimensions"]["hauteur"] for m in modeles.values())
-    haut_voyant = max(modeles[i]["catalogue"]["dimensions"]["hauteur"] for i in voyants)
+    bouees = [i for i in supports if modeles[i]["catalogue"]["placement"] == "niveau_eau"]
+    fixes = [i for i in supports if i not in bouees]
+    haut_voyant = max(dimension(i, "hauteur") for i in voyants)
     # (titre, cote du zéro du rang, modèles, pas, voyant monté, du fond au sommet du rang)
     rangs, z = [], 0.0
-    for titre, identifiants, pas, monte, bas, sommet in (
-            ("Supports seuls", supports, PAS, False, fond, haut),
-            ("Supports avec le voyant de leur marque, posé au nœud « voyant »", supports, PAS, True, fond,
-             haut + haut_voyant),
-            ("Voyants seuls", voyants, PAS_VOYANT, False, 0.0, haut_voyant)):
+    for titre, identifiants, pas, monte in (
+            ("Bouées seules", bouees, PAS, False), ("Marques fixes seules", fixes, PAS, False),
+            ("Bouées avec le voyant de leur marque, posé au nœud « voyant »", bouees, PAS, True),
+            ("Marques fixes avec le voyant de leur marque, posé au nœud « voyant »", fixes, PAS, True),
+            ("Voyants seuls", voyants, PAS_VOYANT, False)):
+        bas = min(-dimension(i, "enfoncement") for i in identifiants)
+        sommet = max(dimension(i, "hauteur") for i in identifiants) + monte * haut_voyant
         z -= sommet + 2.0
         rangs.append((titre, z, identifiants, pas, monte, bas, sommet))
         z += bas - 3.0   # place des étiquettes, trois lignes
@@ -182,7 +188,7 @@ def planche(modeles: dict) -> None:
             texte(identifiant.removeprefix("bouee_").replace("_", "\n"), position.x, z + bas - 0.4, 0.42)
 
     # Rendu des matériaux des .glb eux-mêmes, sous un soleil de face et un ciel uni.
-    largeur = len(supports) * PAS + 6.0
+    largeur = max(len(bouees), len(fixes)) * PAS + 6.0
     scene.render.engine = "BLENDER_EEVEE"
     scene.view_settings.view_transform = "Standard"   # couleurs de la palette sans courbe de rendu
     scene.world = bpy.data.worlds.new("ciel")

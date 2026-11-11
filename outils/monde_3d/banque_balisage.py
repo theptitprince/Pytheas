@@ -11,8 +11,11 @@
 4. Contrôle (ici, bibliothèque standard) : les .glb sont relus et comparés au catalogue ; arrêt à la première anomalie.
 
 Charte (§ 7.9.3) : 1 unité = 1 m ; bouée : origine à la flottaison, dans l'axe (elle suit le niveau d'eau, § 7.6.6) ;
-perche et tourelle : origine au pied ; voyant : origine au pied de sa hampe. Aucune texture : cinq matériaux unis,
-« balisage_<couleur> », les mêmes dans tous les fichiers. Dans chaque .glb : « corps », sa collision simplifiée
+perche, pieu et tourelle : origine au pied ; voyant : origine au pied de sa hampe. Aucune texture : six matériaux unis,
+« balisage_<couleur> », les mêmes dans tous les fichiers. Une marque fixe à fût haut (perche, pieu, tourelle à
+bandes ou grise) porte ses bandes en haut ; sa bande du bas se prolonge jusqu'au pied, qui s'enfonce dans le support,
+ou dans l'eau, jusqu'à ce que le sommet soit à sa cote (donnees_moteur.py) : « visible », au catalogue, est la hauteur
+laissée hors du support quand ni feu coté ni hauteur du maître ne la fixe. Dans chaque .glb : « corps », sa collision simplifiée
 « collision-colonly » et, sur un support, deux nœuds vides dans l'axe : « voyant » au sommet, où se pose la hampe
 du voyant, et « feu », où le poste pose la lumière. Un voyant n'a ni collision ni nœud.
 Rien n'est retouché à la main : on corrige cette table, puis on relance. Ce module ne lit que la bibliothèque
@@ -58,7 +61,10 @@ BLENDER = (next(p for p in RACINE.parents if (p / "outils" / "blender").is_dir()
 # ESTIME : leur approximation sRGB, sur 255, relevée dans [RAL] ; une teinte RAL ne se définit pas en sRGB.
 PALETTE = {"blanc": (241, 240, 234), "noir": (42, 41, 42), "rouge": (201, 43, 38), "vert": (0, 140, 39),
            "jaune": (247, 181, 0)}
-COLOUR = {"blanc": 1, "noir": 2, "rouge": 3, "vert": 4, "jaune": 6}   # codes de l'attribut COLOUR, S-57 éd. 3.1
+# Gris (COLOUR 7) : maçonnerie ou béton nu d'une marque fixe, hors des couleurs de l'AISM. ESTIME, sans source : milieu
+# du blanc et du noir de la palette.
+PALETTE["gris"] = tuple((b + n) // 2 for b, n in zip(PALETTE["blanc"], PALETTE["noir"]))
+COLOUR = {"blanc": 1, "noir": 2, "rouge": 3, "vert": 4, "jaune": 6, "gris": 7}   # attribut COLOUR, S-57 éd. 3.1
 
 # ESTIME, à fixer avec les budgets de la banque (§ 7.9.3) : facettes d'un tour. Multiple de 4, pour que la boîte
 # englobante soit le diamètre exact, et de 6, pour les bandes verticales de la marque d'eaux saines.
@@ -88,8 +94,17 @@ SOMMET_ESPAR = 7.4 - 4.8       # m sur l'eau : « Overall length 7.4 m » moins 
 H_TOURELLE = 6.0               # m : tourelles de la Louve et des Renards, « 6 m de haut » [CONQUET]
 D_TOURELLE = (3.0, 2.4)        # m, au pied et au sommet. ESTIME : le dossier ne donne pas de diamètre ; moitié de la
                                # hauteur au pied, fruit de 5 % (maçonnerie de moellon)
-H_PERCHE, D_PERCHE = 8.0, 0.2  # m. ESTIME, sans source : tube d'acier. Le fût est de section constante : le sommet
-                               # se cale à la cote voulue en enfonçant le pied dans le sol (règle de placement)
+H_PERCHE, D_PERCHE = 8.0, 0.2  # m. ESTIME, sans source : tube d'acier, et hauteur qu'il laisse hors du sol
+# --- Marques fixes à fût haut (perche, pieu, tourelle à bandes) : le sommet se cale à sa cote en enfonçant le pied.
+H_FUT = 23.0                   # m. ESTIME : assez pour que le pied reste sous les plus basses mers même si la marque
+                               # est dans l'eau, à côté de son support : au Havre, le plus haut foyer sur balise est
+                               # à 18,04 m sur le niveau moyen (feux des musoirs, SHOM) et le zéro hydrographique à
+                               # −4,79 m, soit 22,6 m sous la lanterne
+D_PIEU = 0.6                   # m. ESTIME, sans source : pieu tubulaire d'acier, trois fois le tube de la perche
+MARQUE_FUT = 3.0               # m : haut d'une perche ou d'un pieu peint en bandes, et hauteur laissée visible.
+                               # ESTIME : VERLEN = 3 m des balises sur pieu LHV-BCNLAT-0006 et 0009 du maître du
+                               # Havre (SHOM, Balisage maritime), seules petites balises dont la hauteur est donnée
+FRUIT_TOURELLE = (D_TOURELLE[0] - D_TOURELLE[1]) / H_TOURELLE   # m de diamètre par mètre : le fruit de la tourelle
 # --- Voyants, [G1094] § 8.1.8.2 et figure 30 : tout se compte en X, largeur du voyant.
 X = 0.25 * D_CHARPENTE         # m : 25 % du diamètre de la coque, [G1094] § 8.5.4 ; une seule taille pour tous
 LIBRE = 0.6 * X                # espace libre sous le voyant : c'est la hampe, et la place de la lanterne
@@ -108,9 +123,13 @@ SOURCES = {
     "charpente": "coque et bandes : AISM G1094 éd. 2.0, § 8.1.4 et 8.5.4 ; franc-bord et tirant d'eau : Sealite "
                  "TRIDENT-3000, Purchase Specifications V1 (2012)",
     "espar": "Arctia, Coastal Buoy VPU500, fiche technique",
-    "perche": "ESTIME, sans source : tube de 0,20 m, 8 m de haut",
+    "perche": "ESTIME, sans source : tube de 0,20 m, 8 m hors du sol, fût de 23 m à pied enfoncé ; bandes sur les "
+              "3 m du haut",
+    "pieu": "ESTIME : tube de 0,60 m, fût de 23 m à pied enfoncé ; bandes sur les 3 m du haut (VERLEN des balises "
+            "sur pieu du maître du Havre, SHOM)",
     "tourelle": "hauteur : Région Bretagne, Inventaire du patrimoine, dossier IA29133697 (tourelles de la Louve et "
-                "des Renards, 6 m) ; diamètres ESTIME",
+                "des Renards, 6 m) ; diamètres ESTIME ; à bandes ou grise : fût de 23 m au même fruit, pied enfoncé, "
+                "bandes sur les 6 m du haut, ESTIME",
     "voyant": "AISM G1094 éd. 2.0, § 8.1.8.2 et figure 30, X = 0,75 m (§ 8.5.4)",
 }
 
@@ -132,6 +151,14 @@ def charpente(couleurs: tuple) -> list[tuple]:
     """Coque, de la couleur de la bande du bas, et marque de jour cylindrique en bandes égales."""
     return [tronc(D_CHARPENTE, D_CHARPENTE, -TIRANT_CHARPENTE, FRANC_BORD_CHARPENTE, couleurs[-1]),
             *bandes(D_MARQUE_CHARPENTE, FRANC_BORD_CHARPENTE, FRANC_BORD_CHARPENTE + H_MARQUE_CHARPENTE, couleurs)]
+
+
+def fut(d_sommet: float, fruit: float, hauteur: float, marque: float, couleurs: tuple) -> list[tuple]:
+    """Fût d'une marque fixe, du pied au sommet, qui s'élargit de `fruit` par mètre vers le bas : les `marque` mètres
+    du haut en bandes égales ([G1094] § 8.1.4), couleurs de haut en bas ; la bande du bas se prolonge jusqu'au pied."""
+    cotes = [0.0, *(hauteur - marque * k / len(couleurs) for k in range(len(couleurs) - 1, -1, -1))]
+    return [tronc(d_sommet + fruit * (hauteur - bas), d_sommet + fruit * (hauteur - haut), bas, haut, c)
+            for bas, haut, c in zip(cotes, cotes[1:], reversed(couleurs))]
 
 
 def hampe(z_bas: float, z_haut: float, c) -> tuple:
@@ -167,8 +194,10 @@ FORMES = {
     "espar": lambda c: [tronc(D_ESPAR, D_ESPAR, -TIRANT_ESPAR, SOMMET_ESPAR, c[0])],
     "charpente": charpente,
     "charpente_rayee": lambda c: charpente((c,)),   # bandes verticales, sur la coque comme sur la marque de jour
-    "perche": lambda c: [tronc(D_PERCHE, D_PERCHE, 0.0, H_PERCHE, c[0])],
+    "perche": lambda c: fut(D_PERCHE, 0.0, H_FUT, MARQUE_FUT, c),
+    "pieu": lambda c: fut(D_PIEU, 0.0, H_FUT, MARQUE_FUT, c),
     "tourelle": lambda c: [tronc(*D_TOURELLE, 0.0, H_TOURELLE, c[0])],
+    "tourelle_haute": lambda c: fut(D_TOURELLE[1], FRUIT_TOURELLE, H_FUT, H_TOURELLE, c),
     "voyant_cylindre": lambda c: [hampe(0.0, LIBRE, c[0]), tronc(X, X, LIBRE, LIBRE + H_CYLINDRE, c[0])],
     "voyant_cone": lambda c: [hampe(0.0, LIBRE, c[0]), cone(LIBRE, True, c[0])],
     "voyant_cones_nord": lambda c: deux([cone(LIBRE, True, c[0])], lambda z: [cone(z, True, c[0])], c[0]),
@@ -181,10 +210,12 @@ FORMES = {
 }
 # Croix de Saint-André, seule pièce qui n'est pas de révolution : (cote basse, côté du carré, bras, tôle).
 CROIX = {"voyant_croix": (LIBRE, X, BRAS_CROIX, TOLE_CROIX)}
+# Hauteur laissée hors du support par une marque à pied enfoncé ; les autres formes sont posées entières.
+VISIBLE = {"perche": H_PERCHE, "pieu": MARQUE_FUT, "tourelle_haute": H_TOURELLE}
 
 # Identifiant, forme, couleurs de haut en bas, voyant que l'AISM donne à la marque (pour la planche), classe S-57 et
 # attributs S-57 représentés ; COLOUR, tiré des couleurs, s'y ajoute. BOYSHP : 1 conique, 2 cylindrique, 4 charpente,
-# 5 espar ; BCNSHP : 1 perche, 3 tourelle ; CATLAM : 1 bâbord, 2 tribord ; CATCAM : 1 N, 2 E, 3 S, 4 O ; COLPAT :
+# 5 espar ; BCNSHP : 1 perche, 3 tourelle, 5 pieu ; CATLAM : 1 bâbord, 2 tribord ; CATCAM : 1 N, 2 E, 3 S, 4 O ; COLPAT :
 # 1 bandes horizontales, 2 verticales ; TOPSHP : 1 cône pointe en haut, 3 sphère, 4 deux sphères, 5 cylindre,
 # 7 croix de Saint-André, 10 deux cônes opposés par la pointe, 11 par la base, 13 pointes en haut, 14 en bas.
 TABLE = (
@@ -196,6 +227,10 @@ TABLE = (
      "BOYLAT", {"BOYSHP": 5, "CATLAM": 1}),
     ("bouee_laterale_tribord_espar", "espar", ("vert",), "voyant_lateral_tribord",
      "BOYLAT", {"BOYSHP": 5, "CATLAM": 2}),
+    ("bouee_laterale_babord_charpente", "charpente", ("rouge",), "voyant_lateral_babord",
+     "BOYLAT", {"BOYSHP": 4, "CATLAM": 1}),
+    ("bouee_laterale_tribord_charpente", "charpente", ("vert",), "voyant_lateral_tribord",
+     "BOYLAT", {"BOYSHP": 4, "CATLAM": 2}),
     ("bouee_cardinale_nord", "charpente", ("noir", "jaune"), "voyant_cardinal_nord",
      "BOYCAR", {"BOYSHP": 4, "CATCAM": 1, "COLPAT": "1"}),
     ("bouee_cardinale_est", "charpente", ("noir", "jaune", "noir"), "voyant_cardinal_est",
@@ -209,12 +244,33 @@ TABLE = (
     ("bouee_eaux_saines", "charpente_rayee", ("rouge", "blanc"), "voyant_eaux_saines",
      "BOYSAW", {"BOYSHP": 4, "COLPAT": "2"}),
     ("bouee_marque_speciale", "charpente", ("jaune",), "voyant_marque_speciale", "BOYSPP", {"BOYSHP": 4}),
+    ("bouee_marque_speciale_conique", "chenal_conique", ("jaune",), "voyant_marque_speciale",
+     "BOYSPP", {"BOYSHP": 1}),
     ("perche_laterale_babord", "perche", ("rouge",), "voyant_lateral_babord", "BCNLAT", {"BCNSHP": 1, "CATLAM": 1}),
     ("perche_laterale_tribord", "perche", ("vert",), "voyant_lateral_tribord", "BCNLAT", {"BCNSHP": 1, "CATLAM": 2}),
     ("tourelle_laterale_babord", "tourelle", ("rouge",), "voyant_lateral_babord",
      "BCNLAT", {"BCNSHP": 3, "CATLAM": 1}),
     ("tourelle_laterale_tribord", "tourelle", ("vert",), "voyant_lateral_tribord",
      "BCNLAT", {"BCNSHP": 3, "CATLAM": 2}),
+    # Marques fixes du maître du Havre (étape 6) : balise blanche à sommet rouge ou vert (bandes horizontales,
+    # COLPAT 1), balises sur pieu, cardinale Ouest sur duc-d'Albe, tourelle grise d'une marque spéciale.
+    ("perche_laterale_babord_bandes", "perche", ("rouge", "blanc"), "voyant_lateral_babord",
+     "BCNLAT", {"BCNSHP": 1, "CATLAM": 1, "COLPAT": "1"}),
+    ("perche_laterale_tribord_bandes", "perche", ("vert", "blanc"), "voyant_lateral_tribord",
+     "BCNLAT", {"BCNSHP": 1, "CATLAM": 2, "COLPAT": "1"}),
+    ("pieu_lateral_babord", "pieu", ("rouge",), "voyant_lateral_babord", "BCNLAT", {"BCNSHP": 5, "CATLAM": 1}),
+    ("pieu_lateral_tribord", "pieu", ("vert",), "voyant_lateral_tribord", "BCNLAT", {"BCNSHP": 5, "CATLAM": 2}),
+    ("pieu_lateral_babord_bandes", "pieu", ("rouge", "blanc"), "voyant_lateral_babord",
+     "BCNLAT", {"BCNSHP": 5, "CATLAM": 1, "COLPAT": "1"}),
+    ("pieu_lateral_tribord_bandes", "pieu", ("vert", "blanc"), "voyant_lateral_tribord",
+     "BCNLAT", {"BCNSHP": 5, "CATLAM": 2, "COLPAT": "1"}),
+    ("pieu_cardinal_ouest", "pieu", ("jaune", "noir", "jaune"), "voyant_cardinal_ouest",
+     "BCNCAR", {"BCNSHP": 5, "CATCAM": 4, "COLPAT": "1"}),
+    ("tourelle_laterale_babord_bandes", "tourelle_haute", ("rouge", "blanc"), "voyant_lateral_babord",
+     "BCNLAT", {"BCNSHP": 3, "CATLAM": 1, "COLPAT": "1"}),
+    ("tourelle_laterale_tribord_bandes", "tourelle_haute", ("vert", "blanc"), "voyant_lateral_tribord",
+     "BCNLAT", {"BCNSHP": 3, "CATLAM": 2, "COLPAT": "1"}),
+    ("tourelle_speciale", "tourelle_haute", ("gris",), "voyant_marque_speciale", "BCNSPP", {"BCNSHP": 3}),
     ("voyant_lateral_babord", "voyant_cylindre", ("rouge",), None, "TOPMAR", {"TOPSHP": 5}),
     ("voyant_lateral_tribord", "voyant_cone", ("vert",), None, "TOPMAR", {"TOPSHP": 1}),
     ("voyant_cardinal_nord", "voyant_cones_nord", ("noir",), None, "TOPMAR", {"TOPSHP": 13}),
@@ -226,8 +282,9 @@ TABLE = (
     ("voyant_marque_speciale", "voyant_croix", ("jaune",), None, "TOPMAR", {"TOPSHP": 7}),
 )
 # Règle de placement et classe radar (§ 7.9.4) par famille, premier mot de l'identifiant. Radar : une bouée porte
-# un réflecteur ([ATLANTIC], [TRIDENT], [VPU500]) ; perche en acier ; tourelle maçonnée ([CONQUET]).
+# un réflecteur ([ATLANTIC], [TRIDENT], [VPU500]) ; perche et pieu en acier ; tourelle maçonnée ([CONQUET]).
 FAMILLES = {"bouee": ("niveau_eau", "metal"), "perche": ("sol_ou_dessus_du_support", "metal"),
+            "pieu": ("sol_ou_dessus_du_support", "metal"),
             "tourelle": ("sol_ou_dessus_du_support", "beton"), "voyant": ("noeud_voyant_du_support", "metal")}
 
 
@@ -246,7 +303,8 @@ def modeles() -> dict[str, dict]:
                 "famille": famille,
                 "categorie": "balisage",
                 "dimensions": {"largeur": round(largeur, 3), "longueur": round(largeur, 3),
-                               "hauteur": round(sommet, 3), "enfoncement": round(0.0 - troncs[0][2], 3)},
+                               "hauteur": round(sommet, 3), "enfoncement": round(0.0 - troncs[0][2], 3),
+                               "visible": round(VISIBLE.get(forme, sommet), 3)},
                 "variantes": [],
                 "collision": "collision-colonly" if support else None,
                 "noeuds": {"voyant": round(sommet, 3), "feu": round(sommet + FEU, 3)} if support else {},

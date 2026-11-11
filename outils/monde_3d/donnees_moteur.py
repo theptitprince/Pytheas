@@ -11,17 +11,24 @@ balisage.json : {"format": 1, "objets": {id_monde: entrée}}, une entrée par bo
 (TOPMAR) et feu (LIGHTS) du maître :
     classe, x, y, lat, lon
     flottant      vrai si l'objet ou son porteur est une bouée : il suit le niveau d'eau local (§ 7.6.6)
-    cote          pied d'une balise : dessus de son support (x3d_hauteur), sinon MNT maître ; null pour le reste
+    cote          pied du modèle d'une balise ; null pour le reste. Le pied s'enfonce dans le support (son dessus :
+                  x3d_hauteur, tête d'un duc-d'Albe, sinon MNT maître) jusqu'à ce que le sommet du modèle soit à sa
+                  cote : sous le foyer du feu que porte la balise, pour que le nœud « feu » du modèle soit à
+                  cote_foyer ; sans feu coté, à `hauteur` du support, ou à défaut à la hauteur « visible » du modèle
     support       id_support du maître : bouée, balise, amer ou ouvrage porteur, qui peut être hors de ce fichier
     cible_radar   vrai pour une bouée ou une balise, cible ponctuelle du radar
-    hauteur       sommet au-dessus du pied (balise) ou de l'eau (bouée), si le maître la donne : VERLEN, sinon HEIGHT
-                  ramené au pied ; null sinon
+    hauteur       sommet au-dessus du support (balise) ou de l'eau (bouée), si le maître la donne : VERLEN, sinon
+                  HEIGHT ramené au dessus du support ; null sinon
     attributs     champs non nuls du maître, tels quels : codes S-57, listes en texte (« 6,2,6 »), x3d_…
     modele        bouée, balise ou voyant : identifiant du modèle de la banque qui le représente, choisi par ses
-                  attributs S-57 (banque_choisir) ; null pour un feu, lumière posée au nœud « feu » de son support
+                  attributs S-57 (banque_choisir) ; une marque que la banque ne sait pas représenter prend le modèle
+                  le plus proche de sa classe, et l'outil le dit ; null faute de modèle de sa classe, et pour un feu,
+                  lumière posée au nœud « feu » de son support
     feu           pour un feu seulement :
         couleur          codes COLOUR, en liste
         caractere        code LITCHR
+        categories       codes CATLIT, en liste : 1 directionnel, 4 d'alignement, 12 antérieur, 13 postérieur…
+        exhibition       code EXCLIT : 2 feu de jour, 4 feu de nuit… ; null : allumé de nuit, sans autre précision
         groupe, periode, portee    SIGGRP, SIGPER (s), VALNMR (milles)
         cote_foyer       HEIGHT + PM du coefficient 95 ; null sur une bouée ou sans HEIGHT
         secteur_vrai     [SECTR1, SECTR2], relèvements vrais du feu pris du large (degrés), ou null
@@ -40,6 +47,8 @@ en-tête, ligne après ligne, la première au Sud, chaque ligne d'Ouest en Est. 
 grilles d'altitude des tuiles : format, fichier, type, boutisme, colonnes, lignes, pas_m, origine (coin Sud-Ouest de la
 grille), calage, ordre_lignes, unite, reference. La valeur de la maille (ligne, colonne) est celle du point
 x = origine.x + (colonne + 0,5) · pas_m, y = origine.y + (ligne + 0,5) · pas_m.
+
+Pour finir, les vues de contrôle de generer.py sont refaites avec le balisage posé (build/apercus/<zone>/).
 """
 
 import argparse
@@ -47,6 +56,7 @@ import json
 import math
 import re
 import shutil
+import subprocess
 import tomllib
 from pathlib import Path
 
@@ -58,7 +68,8 @@ import shapely
 from pytheas.commun import geo
 
 from outils.chemins import BANQUE, BUILD, CONFIG, MAITRES
-from outils.monde_3d import banque_choisir
+from outils.monde_3d import banque_choisir, generer
+from outils.monde_3d.generer import BLENDER, ECART_MAX, balise, tetes_ducs
 from outils.monde_s57 import gabarit
 
 SORTIE = BUILD / "godot"
@@ -87,8 +98,12 @@ def texte(contenu: dict) -> bytes:
     return json.dumps(contenu, ensure_ascii=False, indent=1).encode("utf-8")
 
 
-def balise(classe: str) -> bool:
-    return classe[:3] in ("BOY", "BCN") or classe in ("LIGHTS", "TOPMAR")
+def modele(o: dict) -> tuple[str | None, bool]:
+    """Modèle de la banque d'un objet du maître, et vrai si c'est le sien : à défaut, le plus proche de sa classe."""
+    try:
+        return banque_choisir.choisir(o["classe"], o), True
+    except LookupError:
+        return banque_choisir.proche(o["classe"], o), False
 
 
 def groupes(o: dict) -> list[int]:
@@ -151,7 +166,15 @@ def produire(zone: str) -> None:
     # du patch, la plus petite forme que le fond porte.
     rayon = float(fiche["mnt"]["pas_m"])
     objets = lire_maitre(MAITRES / zone / "maitre.gpkg")
-    balisage, obstacles = {}, {}
+    catalogue = banque_choisir.catalogue()
+    ducs = tetes_ducs([(i, o["x"], o["y"], o.get("CATMOR"), o.get("x3d_hauteur"))
+                       for i, o in objets.items() if o["classe"] == "MORFAC"])
+    foyers = {}   # {support: cote du plus haut foyer coté qu'il porte} ; un modèle n'a qu'un nœud « feu »
+    for o in objets.values():
+        if o["classe"] == "LIGHTS" and "HEIGHT" in o and "id_support" in o:
+            foyers[o["id_support"]] = max(o["HEIGHT"] + pm95, foyers.get(o["id_support"], -math.inf))
+    dalles = generer.plateformes(generer.lire_maitre(MAITRES / zone / "maitre.gpkg"))   # (surface, cote du dessus)
+    balisage, obstacles, approches, en_l_air = {}, {}, [], []
     with rasterio.open(MAITRES / zone / "mnt_maitre.tif") as fichier:
         mnt, t = fichier.read(1), fichier.transform
         if (t.a, t.b, t.d) != (-t.e, 0.0, 0.0) or not np.isfinite(mnt).all():
@@ -174,21 +197,40 @@ def produire(zone: str) -> None:
             while "id_support" in porteur:
                 porteur = objets[porteur["id_support"]]
             flottant, cote, hauteur = porteur["classe"][:3] == "BOY", None, o.get("VERLEN")
+            choisi, sien = (None, True) if classe == "LIGHTS" else modele(o)
+            if not sien:
+                decrit = ", ".join(f"{a}={o[a]}" for a in ("BOYSHP", "BCNSHP", "TOPSHP", "CATLAM", "CATCAM", "COLOUR",
+                                                           "COLPAT") if a in o)
+                approches.append(f"{id_monde} {o.get('OBJNAM', '')} ({decrit}) : {choisi}")
             if classe[:3] == "BCN":
-                cote = objets.get(o.get("id_support"), {}).get(
-                    "x3d_hauteur", float(mnt[fichier.index(o["x"], o["y"])]))
+                fond = float(mnt[fichier.index(o["x"], o["y"])])
+                dessus = ducs.get(o.get("id_support"), objets.get(o.get("id_support"), {}).get("x3d_hauteur", fond))
                 if hauteur is None and "HEIGHT" in o:
-                    hauteur = o["HEIGHT"] + pm95 - cote   # HEIGHT : au-dessus de la PM du coefficient 95 (§ 7.3.4)
+                    hauteur = o["HEIGHT"] + pm95 - dessus   # HEIGHT : au-dessus de la PM du coefficient 95 (§ 7.3.4)
+                cote = dessus
+                if choisi:   # le sommet du modèle à sa cote, le pied enfoncé d'autant
+                    d, noeud_feu = catalogue[choisi]["dimensions"], catalogue[choisi]["noeuds"]["feu"]
+                    sommet = (foyers[id_monde] - (noeud_feu - d["hauteur"]) if id_monde in foyers
+                              else dessus + (d["visible"] if hauteur is None else hauteur))
+                    cote = sommet - d["hauteur"]
+                    # En l'air : le pied dépasse de ce qui le cache, la tête du duc-d'Albe porteur, la dalle où est la
+                    # balise, sinon le fond, ou les plus basses mers (une balise peut être à côté de son support).
+                    sol = ducs.get(o.get("id_support"), max(
+                        (h for surface, h in dalles if surface.covers(shapely.Point(o["x"], o["y"]))), default=fond))
+                    if cote > max(sol, zh) + ECART_MAX:
+                        en_l_air.append(f"{id_monde} : pied à {cote:.2f} m, sol à {sol:.2f} m : {choisi} trop court")
             balisage[id_monde] = entree | {
                 "flottant": flottant, "cote": cote, "support": o.get("id_support"),
                 "cible_radar": classe[:3] in ("BOY", "BCN"), "hauteur": hauteur, "attributs": attributs,
-                "modele": None if classe == "LIGHTS" else banque_choisir.choisir(classe, o)}
+                "modele": choisi}
             if classe == "LIGHTS":
                 secteur = [o["SECTR1"], o["SECTR2"]] if "SECTR1" in o else None
                 gamma = float(geo.convergence(o["x"], o["y"]))   # relèvement grille = relèvement vrai − γ (§ 4.7)
                 balisage[id_monde]["feu"] = {
                     "couleur": [int(c) for c in re.findall(r"\d+", o.get("COLOUR", ""))],
-                    "caractere": o.get("LITCHR"), "groupe": o.get("SIGGRP"), "periode": o.get("SIGPER"),
+                    "caractere": o.get("LITCHR"),
+                    "categories": [int(c) for c in re.findall(r"\d+", o.get("CATLIT", ""))],
+                    "exhibition": o.get("EXCLIT"), "groupe": o.get("SIGGRP"), "periode": o.get("SIGPER"),
                     "portee": o.get("VALNMR"),
                     "cote_foyer": o["HEIGHT"] + pm95 if "HEIGHT" in o and not flottant else None,
                     "secteur_vrai": secteur,
@@ -196,7 +238,7 @@ def produire(zone: str) -> None:
                     "sequence": sequence(o)}
     shutil.rmtree(SORTIE / "bathy", ignore_errors=True)   # une seule grille : celle de la zone produite (le moteur
     (SORTIE / "bathy").mkdir(parents=True)                # refuse un monde à deux grilles, faute d'index, § 7.12.5)
-    modeles = {m: banque_choisir.catalogue()[m] for m in sorted({e["modele"] for e in balisage.values()} - {None})}
+    modeles = {m: catalogue[m] for m in sorted({e["modele"] for e in balisage.values()} - {None})}
     shutil.rmtree(SORTIE / "banque", ignore_errors=True)
     (SORTIE / "banque").mkdir()   # catalogue livré même sans modèle (maître sans balisage)
     for entree in modeles.values():
@@ -213,6 +255,9 @@ def produire(zone: str) -> None:
         "ordre_lignes": "sud_vers_nord", "unite": "m", "reference": "niveau moyen"}))
     print(f"Écrit dans {SORTIE} : balisage.json ({len(balisage)} objets, {len(modeles)} modèles de la banque), obstacles.json ({len(obstacles)}), "
           f"bathy/{zone}.bin ({mnt.shape[1]} x {mnt.shape[0]} mailles de {t.a:g} m)")
+    for titre, lignes in (("marques que la banque ne sait pas représenter, au modèle le plus proche de leur classe",
+                           approches), ("balises en l'air", en_l_air)):
+        print(f"  {titre} : {len(lignes)}" + "".join("\n    " + ligne for ligne in lignes))
 
 
 def controler(zone: str) -> None:
@@ -223,7 +268,8 @@ def controler(zone: str) -> None:
         print("  ok :", libelle)
 
     region = tomllib.loads((CONFIG / "region_manche.toml").read_text(encoding="utf-8"))
-    zh = tomllib.loads((CONFIG / "zones" / f"{zone}.toml").read_text(encoding="utf-8"))["niveaux"]["zh"]
+    niveaux = tomllib.loads((CONFIG / "zones" / f"{zone}.toml").read_text(encoding="utf-8"))["niveaux"]
+    zh, pm95 = niveaux["zh"], niveaux["pm95"]
     proj = pyproj.Proj(region["projection"]["proj"])   # PROJ, indépendant du module géo qui a écrit les fichiers
     maitre = lire_maitre(MAITRES / zone / "maitre.gpkg")
     balisage = json.loads((SORTIE / "balisage.json").read_text(encoding="utf-8"))["objets"]
@@ -242,12 +288,16 @@ def controler(zone: str) -> None:
         maitre.get(j, {}).get("classe", "")[:3] == "BOY" for j in (i, e["support"])) for i, e in balisage.items()),
        "support de chaque objet repris du maître ; flottant : les bouées, leurs feux et leurs voyants")
     livree = json.loads((SORTIE / "banque" / "catalogue.json").read_text(encoding="utf-8"))["modeles"]
-    ok(all((e["modele"] is None) == (e["classe"] == "LIGHTS") and (e["modele"] is None or (
-        livree[e["modele"]]["s57"]["classe"] == e["classe"] and all(
-            banque_choisir._texte(maitre[i].get(a)) == banque_choisir._texte(v)
-            for a, v in livree[e["modele"]]["s57"]["attributs"].items()))) for i, e in balisage.items()),
+    def represente(i: str, e: dict) -> bool:
+        attendu, sien = (None, True) if e["classe"] == "LIGHTS" else modele(maitre[i])
+        s57 = livree[attendu]["s57"] if attendu in livree else {"classe": e["classe"], "attributs": {}}
+        return e["modele"] == attendu and s57["classe"] == e["classe"] and (not sien or all(
+            banque_choisir._texte(maitre[i].get(a)) == banque_choisir._texte(v) for a, v in s57["attributs"].items()))
+
+    approches = sorted(i for i, e in balisage.items() if e["classe"] != "LIGHTS" and not modele(maitre[i])[1])
+    ok(all(represente(i, e) for i, e in balisage.items()),
        "modèle de chaque bouée, balise et voyant : au catalogue livré, de sa classe et de ses attributs S-57 ; "
-       "aucun pour un feu")
+       f"aucun pour un feu ; faute du leur, au plus proche de leur classe : {', '.join(approches) or 'aucun'}")
     ok(set(livree) == {e["modele"] for e in balisage.values()} - {None}
        and {f.relative_to(SORTIE / "banque").as_posix() for f in (SORTIE / "banque").rglob("*.glb")}
        == {m["chemin"] for m in livree.values()}
@@ -274,6 +324,16 @@ def controler(zone: str) -> None:
     feux = {i: e["feu"] for i, e in balisage.items() if e["classe"] == "LIGHTS"}
     ok(all(rythme_tenu(maitre[i], f["sequence"]) for i, f in feux.items()),
        f"{len(feux)} feux : séquence de la durée de SIGPER, nombre d'éclats ou d'occultations de SIGGRP")
+    cotes = {i: f["cote_foyer"] for i, f in feux.items() if f["cote_foyer"] is not None}
+    ok(cotes == {i: maitre[i]["HEIGHT"] + pm95 for i in feux if "HEIGHT" in maitre[i] and not balisage[i]["flottant"]},
+       f"{len(cotes)} feux fixes cotés : foyer à HEIGHT au-dessus de la PM du coefficient 95")
+    portes = {}   # {balise à modèle : cote du plus haut foyer qu'elle porte}
+    for i, cote in cotes.items():
+        if balisage.get(balisage[i]["support"], {}).get("modele"):
+            portes[balisage[i]["support"]] = max(cote, portes.get(balisage[i]["support"], -math.inf))
+    ok(all(abs(balisage[s]["cote"] + livree[balisage[s]["modele"]]["noeuds"]["feu"] - cote) < 1e-3
+           for s, cote in portes.items()),
+       f"{len(portes)} balises à feu coté : nœud « feu » de leur modèle à la cote du foyer (du plus haut)")
     secteurs = {i: f for i, f in feux.items() if f["secteur_vrai"]}
     ok(all(abs((vrai - proj.get_factors(balisage[i]["lon"], balisage[i]["lat"]).meridian_convergence - grille + 180.0)
                % 360.0 - 180.0) < 1e-6
@@ -284,8 +344,9 @@ def controler(zone: str) -> None:
         return code in balisage[i]["attributs"].get("CATLIT", "").split(",")
 
     # Signe de la convergence, par la géométrie du plan : d'un feu avant d'alignement (CATLIT 12), le feu arrière le
-    # plus proche (13) se relève dans le secteur grille du feu avant.
-    avants, arrieres = [i for i in secteurs if categorie(i, "12")], [i for i in feux if categorie(i, "13")]
+    # plus proche (13) se relève dans le secteur grille du feu avant. Sans feu arrière dans la zone, rien à relever.
+    arrieres = [i for i in feux if categorie(i, "13")]
+    avants = [i for i in secteurs if categorie(i, "12") and arrieres]
 
     def aligne(i: str) -> bool:
         avant, (debut, fin) = balisage[i], secteurs[i]["secteur_grille"]
@@ -295,7 +356,8 @@ def controler(zone: str) -> None:
         return (relevement - debut) % 360.0 <= (fin - debut) % 360.0
 
     ok(all(aligne(i) for i in avants),
-       f"{len(avants)} feu(x) avant d'alignement : le feu arrière se relève dans son secteur grille")
+       f"{len(avants)} feu(x) avant d'alignement dont la zone porte le feu arrière : il se relève dans son secteur "
+       "grille")
 
     entete = json.loads((SORTIE / "bathy" / f"{zone}.json").read_text(encoding="utf-8"))
     grille = np.fromfile(SORTIE / "bathy" / entete["fichier"], dtype="<f4").reshape(
@@ -308,12 +370,28 @@ def controler(zone: str) -> None:
            f"{entete['pas_m']:g} m, de {grille.min():.2f} à {grille.max():.2f} m")
 
 
+def apercus(zone: str) -> None:
+    """Vues de contrôle de generer.py refaites avec le balisage posé, depuis les fichiers livrés."""
+    description = BUILD / "monde_3d" / zone / "zone.json"   # écrit par generer.py avec les tuiles
+    if not description.exists():
+        print(f"Vues de contrôle non refaites : {description} absent, generer.py d'abord")
+        return
+    blender = subprocess.run(
+        [str(BLENDER), "--background", "--factory-startup", "--python-exit-code", "1",
+         "--python", str(Path(__file__).with_name("construire_blender.py")), "--", str(description), "--balisage"],
+        capture_output=True, text=True, encoding="utf-8")
+    if blender.returncode:
+        raise SystemExit(blender.stdout + blender.stderr + "\nBlender a échoué")
+    print(f"Vues de contrôle avec le balisage : {BUILD / 'apercus' / zone}")
+
+
 def main() -> None:
     arguments = argparse.ArgumentParser(description="balisage.json, obstacles.json et bathy/ d'une zone, du maître")
     arguments.add_argument("--zone", required=True, help="nom de la zone : config/zones/<zone>.toml, maitres/<zone>/")
     zone = arguments.parse_args().zone
     produire(zone)
     controler(zone)
+    apercus(zone)
 
 
 if __name__ == "__main__":

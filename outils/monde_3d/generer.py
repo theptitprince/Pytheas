@@ -20,6 +20,10 @@ plate-forme il prend la cote du sol libre le plus proche, plafonnée sous la dal
 Une cale (SLCONS_A de CATSLC 12 ou 13) est un ouvrage en plan incliné, de sa tête à `x3d_hauteur` à son pied, flancs
 fermés par des parements : le même plan que dans le MNT maître (fonds.pente), aux arêtes exactes du maître ; le terrain
 passe dessous. Aucun jour : une dalle a un parement sur tout bord où son voisin est plus bas (contrôle `jours`).
+Navigation (étape 6) : chaque duc-d'Albe (MORFAC_P) est un pieu à la cote de sa tête ; un amer sans modèle de la banque
+(LNDMRK_P, support de feu) un fût du sol à son sommet (HEIGHT), dans `ouvrages.glb`. Un ponton (PONTON_L) flotte
+(§ 7.6.6) : il sort à part dans `flottants.glb`, coté depuis sa flottaison (0 = niveau de l'eau, que le poste donne).
+Bouées, balises, voyants et feux ne sont pas du mobilier : ils sont dans balisage.json (donnees_moteur.py).
 Vues de contrôle en plus du dessus et de l'oblique : table [vues_3d] de la fiche, nom = [œil x, y, cote, cible x, y,
 cote] en mètres Lambert Manche et au-dessus du niveau moyen.
 """
@@ -59,8 +63,14 @@ ENFOUISSEMENT = 1.0        # m : un parement descend d'autant sous le sol le plu
                            # n'apparaisse sous lui après simplification du terrain (dix fois sa tolérance de 0,1 m)
 PAS_JOUR = 1.0             # m : pas du contrôle des jours le long du bord d'une dalle ; le plus court tronçon de
                            # quai du maître du Havre fait 20 m
-RAYON_DUC = 1.5           # m : duc-d'Albe en pieu cylindrique, ordre de grandeur d'un monopieu tubulaire (2 à 4 m de
-                           # diamètre) ; le maître ne porte que sa position et la cote de sa tête
+# m : rayon du pieu d'un objet ponctuel, par classe ; le maître ne porte que sa position et sa cote. Duc-d'Albe : ordre
+# de grandeur d'un monopieu tubulaire (2 à 4 m de diamètre). Amer support de feu : sans source, le rayon du sommet de
+# la tourelle de la banque (banque_balisage.D_TOURELLE).
+RAYONS = {"MORFAC": 1.5, "LNDMRK": 1.2}
+# Ponton flottant, tracé au maître par son axe. Sans source : ordres de grandeur d'un ponton de plaisance.
+LARGEUR_PONTON = 2.5       # m
+FRANC_BORD_PONTON = 0.5    # m au-dessus de l'eau
+TIRANT_PONTON = 0.5        # m sous l'eau : avec le franc-bord, 1 m d'épaisseur
 # Drapeaux d'un placement de mobilier, en attendant ceux du catalogue de la banque (§ 7.9.4) : objet plein, qui
 # renvoie un écho, posé d'aplomb.
 DRAPEAUX = {"collision": True, "radar": True, "epouse_terrain": False}
@@ -68,6 +78,20 @@ DRAPEAUX = {"collision": True, "radar": True, "epouse_terrain": False}
 
 def texte(contenu) -> bytes:
     return json.dumps(contenu, ensure_ascii=False, indent=1).encode("utf-8")
+
+
+def balise(classe: str) -> bool:
+    """Vrai pour une classe que porte balisage.json : bouée, balise, voyant, feu."""
+    return classe[:3] in ("BOY", "BCN") or classe in ("LIGHTS", "TOPMAR")
+
+
+def tetes_ducs(ducs: list[tuple]) -> dict[str, float]:
+    """{id_monde: cote de la tête} des ducs-d'Albe donnés par (id_monde, x, y, CATMOR, x3d_hauteur ou None) : celle
+    du maître. ESTIME quand il n'en a pas : celle du duc-d'Albe coté le plus proche, de même CATMOR d'abord (les
+    ducs-d'Albe d'un même poste sont de même facture) ; aucun n'est coté : pas de cote, le pieu n'est pas construit."""
+    cotes = [duc for duc in ducs if duc[4] is not None]
+    return {i: h if h is not None else min(cotes, key=lambda c: (c[3] != categorie, np.hypot(c[1] - x, c[2] - y)))[4]
+            for i, x, y, categorie, h in ducs if h is not None or cotes}
 
 
 def lire_maitre(chemin: Path) -> dict[str, list[dict]]:
@@ -104,7 +128,7 @@ def ouvrages(maitre, pm95: float) -> list[tuple]:
     """Pièces à construire : (id_monde, catégorie, cote du dessus, géométrie, matière). Une surface donne une dalle à
     plat à cette cote (en plan incliné depuis cette cote pour une cale), une ligne un parement vertical de cette cote
     jusqu'au fond, un point un pieu (§ 7.8.4). La matière d'un parement est la surface qu'il retient : sa face
-    regarde de l'autre côté."""
+    regarde de l'autre côté. Catégorie « flottant » : cotes comptées depuis la flottaison."""
     pieces = []
 
     def massif(o, categorie, haut, contour=None):
@@ -130,22 +154,30 @@ def ouvrages(maitre, pm95: float) -> list[tuple]:
         if not o["geometry"].covered_by(shapely.union_all(digues)):   # la terre d'une digue : déjà construite
             massif(o, "ouvrage", haut, o["geometry"].boundary.difference(
                 shapely.union_all([g for g, h in bords if h >= haut])))
-    for o, haut in cotes(maitre, "MORFAC_P"):   # duc-d'Albe, sauf s'il vient de la banque
-        if o["x3d_modele"] is None:
-            pieces.append((o["id_monde"], "ouvrage", haut, o["geometry"], None))
+    ducs = tetes_ducs([(o["id_monde"], o["geometry"].x, o["geometry"].y, o["CATMOR"], o["x3d_hauteur"])
+                       for o in maitre["MORFAC_P"]])
+    for o in maitre["MORFAC_P"]:        # duc-d'Albe, sauf s'il vient de la banque
+        if o["x3d_modele"] is None and o["id_monde"] in ducs:
+            pieces.append((o["id_monde"], "ouvrage", ducs[o["id_monde"]], o["geometry"], None))
     for o in maitre["BUISGL_A"]:        # bâti extrudé : HEIGHT est la hauteur du sommet sur la PM du coefficient 95
         if o["HEIGHT"] is not None:
             massif(o, "bati", o["HEIGHT"] + pm95)
+    for o in maitre["LNDMRK_P"]:        # amer sans modèle de la banque (support de feu) : fût du sol à son sommet
+        if o["x3d_modele"] is None and o["HEIGHT"] is not None:
+            pieces.append((o["id_monde"], "bati", o["HEIGHT"] + pm95, o["geometry"], None))
+    for o in maitre["PONTON_L"]:        # ponton : son axe élargi, bouts droits et angles coupés
+        massif(o | {"geometry": o["geometry"].buffer(LARGEUR_PONTON / 2, cap_style="flat", join_style="bevel")},
+               "flottant", FRANC_BORD_PONTON)
     return pieces
 
 
 def placements(maitre) -> list[dict]:
-    """Objets ponctuels à modèle de la banque : position monde, modèle, référence de cote. L'objet posé sur un
-    support qui a une cote de dessus la prend (cote absolue) ; sinon il est posé sur le sol."""
+    """Objets ponctuels à modèle de la banque, hors balisage : position monde, modèle, référence de cote. L'objet
+    posé sur un support qui a une cote de dessus la prend (cote absolue) ; sinon il est posé sur le sol."""
     par_id = {o["id_monde"]: o for objets in maitre.values() for o in objets}
     poses = []
     for couche, objets in maitre.items():
-        for o in objets if couche.endswith("_P") else ():
+        for o in objets if couche.endswith("_P") and not balise(couche[:6]) else ():
             if o["x3d_modele"] is not None:
                 dessus = par_id.get(o["id_support"], {}).get("x3d_hauteur")
                 # rotation : cap grille vers lequel regarde la façade (§ 7.9.3), 0 faute de champ dans le maître
@@ -197,16 +229,20 @@ def cote_dessus(haut: float, pente, x, y):
 
 def pieces_cotees(maitre, fiche: dict, z: np.ndarray, pas: float, x0: float, y0: float) -> tuple:
     """Nœuds du terrain 3D et pièces à construire, chacune suivie de la cote où elle s'arrête : un ouvrage descend
-    jusqu'au terrain 3D ; le bâti, posé sur les plates-formes, jusqu'au sol du MNT maître."""
+    jusqu'au terrain 3D ; le bâti, posé sur les plates-formes, jusqu'au sol du MNT maître ; un flottant, jusqu'à
+    son tirant d'eau."""
     noeuds, sol_maitre = aux_noeuds(sol(z, pas, x0, y0, plateformes(maitre))), aux_noeuds(z)
-    return noeuds, [(*piece, fond(sol_maitre if piece[1] == "bati" else noeuds, pas, x0, y0, piece[3]))
+    return noeuds, [(*piece, -TIRANT_PONTON if piece[1] == "flottant" else
+                     fond(sol_maitre if piece[1] == "bati" else noeuds, pas, x0, y0, piece[3]))
                     for piece in ouvrages(maitre, fiche["niveaux"]["pm95"])]
 
 
 def jours(pieces: list[tuple], pentes: dict, noeuds: np.ndarray, pas: float, x0: float, y0: float) -> list[str]:
     """Jours au bord des dalles, un texte par dalle et par cause. Tous les PAS_JOUR le long du bord de chaque dalle :
     ce qui la jouxte au-dehors (une autre dalle, sinon le terrain 3D, au plus bas des quatre nœuds de la maille) est
-    aussi haut qu'elle, ou bien un parement posé sur ce bord va du dessus de la dalle jusqu'à ce plancher."""
+    aussi haut qu'elle, ou bien un parement posé sur ce bord va du dessus de la dalle jusqu'à ce plancher. Les
+    flottants, cotés depuis l'eau, n'y entrent pas."""
+    pieces = [piece for piece in pieces if piece[1] != "flottant"]
     dalles = [(i, h, g) for i, _, h, g, matiere, _ in pieces if matiere is None and g.geom_type == "Polygon"]
     murs = [(i, h, bas, g) for i, _, h, g, matiere, bas in pieces if matiere is not None]
     arbre_dalles, arbre_murs = shapely.STRtree([d[2] for d in dalles]), shapely.STRtree([m[3] for m in murs])
@@ -280,7 +316,8 @@ def decouper(zone: str, fiche: dict, maitre: dict, z: np.ndarray, pas: float, x0
             entites = [{"type": "Feature",
                         "geometry": json.loads(shapely.to_geojson(en_pente(morceau, id_monde, haut, i, j))),
                         "properties": {"id_monde": id_monde, "categorie": categorie, "haut": haut, "bas": bas,
-                                       **({"rayon": RAYON_DUC} if morceau.geom_type == "Point" else {})}}
+                                       **({"rayon": RAYONS[id_monde.split("-")[1]]}
+                                          if morceau.geom_type == "Point" else {})}}
                        for id_monde, categorie, haut, geometrie, matiere, bas in pieces
                        for morceau in morceaux(geometrie, matiere, i, j)]
             mobilier = [{**p, "position": [p["position"][0] - i * COTE, p["position"][1] - j * COTE]}
@@ -303,7 +340,9 @@ def decouper(zone: str, fiche: dict, maitre: dict, z: np.ndarray, pas: float, x0
                 for fichier, contenu in contenus.items():
                     (dossier / fichier).write_bytes(contenu)
             tuiles.append({"i": i, "j": j, "dossier": f"{COTE}/{nom}", "source": "base" if zone == "base" else "patch",
-                           "fichiers": sorted([*fichiers, "terrain.glb", *(["ouvrages.glb"] if entites else [])])})
+                           "fichiers": sorted({*fichiers, "terrain.glb", *(
+                               "flottants.glb" if e["properties"]["categorie"] == "flottant" else "ouvrages.glb"
+                               for e in entites)})})
 
     # Vue oblique de contrôle : vers le centre des ouvrages, depuis le large (côté du barycentre des mailles sous le
     # zéro hydrographique), à 1,2 fois la diagonale de leur emprise ; sans ouvrage, toute la zone. ESTIME (cadrage).
@@ -397,37 +436,50 @@ def controler(zone: str, fiche: dict, maitre: dict) -> None:
 
     # Ouvrages : chaque sommet sur un sommet du maître, ou sur la coupe d'une tuile et alors sur l'objet ; chaque
     # sommet du maître retrouvé ; dessus à sa cote. Un pieu se juge à son axe.
+    # Un ponton se juge à son bord, à une demi-largeur de son axe (en deçà sur une coupe).
     par_id = {o["id_monde"]: o["geometry"] for objets in maitre.values() for o in objets}
     attendus = {id_monde: haut for id_monde, _, haut, _, _ in ouvrages(maitre, fiche["niveaux"]["pm95"])}
-    vus, dans_carre, ecart, ecart_cote = {}, True, 0.0, 0.0
+    vus, dans_carre, ecart, ecart_cote, fichiers = {}, True, 0.0, 0.0, {}
     for (i, j), dossier in dossiers.items():
-        if not (dossier / "ouvrages.glb").exists():
-            continue
-        noeuds, poids[i, j][1] = lire_glb(dossier / "ouvrages.glb")
-        for nom, sommets in noeuds.items():
-            id_monde, local = nom.removesuffix("-colonly"), sommets[:, :2]
-            geometrie, monde_xy = par_id[id_monde], sommets[:, :2] + (i * COTE, j * COTE)
-            marge = 1e-3 + (RAYON_DUC if geometrie.geom_type == "Point" else 0.0)
-            dans_carre &= (local >= -marge).all() and (local <= COTE + marge).all()
-            ecart_cote = max(ecart_cote, abs(sommets[:, 2].max() - attendus[id_monde]))
-            vus.setdefault(id_monde, []).append(monde_xy)
-            if geometrie.geom_type == "Point":
-                axe = np.unique(np.round(monde_xy, 4), axis=0).mean(axis=0)
-                ecart = max(ecart, float(np.hypot(*(axe - (geometrie.x, geometrie.y)))))
+        for fichier in ("ouvrages.glb", "flottants.glb"):
+            if not (dossier / fichier).exists():
                 continue
-            points = shapely.points(monde_xy)
-            coupe = (np.abs(local) < 1e-3).any(axis=1) | (np.abs(local - COTE) < 1e-3).any(axis=1)
-            ecart = max(ecart, np.where(coupe, shapely.distance(points, geometrie), shapely.distance(
-                points, shapely.multipoints(shapely.get_coordinates(geometrie)))).max())
+            noeuds, triangles = lire_glb(dossier / fichier)
+            poids[i, j][1] += triangles
+            for nom, sommets in noeuds.items():
+                id_monde, local = nom.removesuffix("-colonly"), sommets[:, :2]
+                geometrie, monde_xy = par_id[id_monde], sommets[:, :2] + (i * COTE, j * COTE)
+                marge = 1e-3 + (RAYONS[id_monde.split("-")[1]] if geometrie.geom_type == "Point" else 0.0)
+                dans_carre &= (local >= -marge).all() and (local <= COTE + marge).all()
+                ecart_cote = max(ecart_cote, abs(sommets[:, 2].max() - attendus[id_monde]))
+                vus.setdefault(id_monde, []).append(monde_xy)
+                fichiers.setdefault(id_monde, set()).add(fichier)
+                if geometrie.geom_type == "Point":
+                    axe = np.unique(np.round(monde_xy, 4), axis=0).mean(axis=0)
+                    ecart = max(ecart, float(np.hypot(*(axe - (geometrie.x, geometrie.y)))))
+                    continue
+                points = shapely.points(monde_xy)
+                coupe = (np.abs(local) < 1e-3).any(axis=1) | (np.abs(local - COTE) < 1e-3).any(axis=1)
+                if fichier == "flottants.glb":
+                    au_bord = shapely.distance(points, geometrie) - LARGEUR_PONTON / 2
+                    ecart = max(ecart, np.where(coupe, np.maximum(au_bord, 0.0), np.abs(au_bord)).max())
+                else:
+                    ecart = max(ecart, np.where(coupe, shapely.distance(points, geometrie), shapely.distance(
+                        points, shapely.multipoints(shapely.get_coordinates(geometrie)))).max())
     for id_monde, paquets in vus.items():
         if par_id[id_monde].geom_type != "Point":
             ecart = max(ecart, shapely.distance(shapely.points(shapely.get_coordinates(par_id[id_monde])),
-                                                shapely.multipoints(np.concatenate(paquets))).max())
+                                                shapely.multipoints(np.concatenate(paquets))).max()
+                        - (LARGEUR_PONTON / 2 if "flottants.glb" in fichiers[id_monde] else 0.0))
+    flottants = {id_monde for id_monde, categorie, *_ in ouvrages(maitre, fiche["niveaux"]["pm95"])
+                 if categorie == "flottant"}
     ok(dans_carre, "ouvrages de chaque tuile dans son carré")
-    ok(set(attendus) == set(vus) and ecart < ECART_MAX,
+    ok(set(attendus) == set(vus) and ecart < ECART_MAX
+       and all((fichiers[i] == {"flottants.glb"}) == (i in flottants) for i in vus),
        f"{len(attendus)} ouvrages, nommés par leur id_monde, à leur position du maître : écart max "
-       f"{ecart * 1000:.2f} mm")
-    ok(ecart_cote < 1e-3, f"dessus de chaque ouvrage à sa cote (x3d_hauteur, HEIGHT du bâti) : écart max "
+       f"{ecart * 1000:.2f} mm ; {len(flottants)} flottants à part, bord à {LARGEUR_PONTON / 2:g} m de leur axe")
+    ok(ecart_cote < 1e-3, f"dessus de chaque ouvrage à sa cote (x3d_hauteur, HEIGHT du bâti et des amers, tête "
+                          f"ESTIME d'un duc-d'Albe non coté, franc-bord d'un ponton) : écart max "
                           f"{ecart_cote * 1000:.3f} mm")
     # Jours : sur les pièces passées à Blender (leurs positions et leurs dessus viennent d'être relus dans les .glb).
     noeuds, pieces = pieces_cotees(maitre, fiche, z[::-1], mnt.res[0], *mnt.bounds[:2])
@@ -463,6 +515,9 @@ def main() -> None:
                  - {piece[0] for piece in ouvrages(maitre, fiche["niveaux"]["pm95"])})
     if sans_cote:
         print(f"  non construits, sans x3d_hauteur (ouvrage) ou HEIGHT (bâti) : {', '.join(sorted(sans_cote))}")
+    estimes = sorted(o["id_monde"] for o in maitre["MORFAC_P"] if o["x3d_hauteur"] is None)
+    if estimes:
+        print(f"  ducs-d'Albe sans cote au maître, tête ESTIME à celle du plus proche coté : {', '.join(estimes)}")
 
     blender = subprocess.run(
         [str(BLENDER), "--background", "--factory-startup", "--python-exit-code", "1",

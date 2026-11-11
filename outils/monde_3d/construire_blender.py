@@ -3,8 +3,10 @@
 
     blender --background --factory-startup --python-exit-code 1 --python construire_blender.py -- <zone.json>
 
-Pour chaque tuile décrite par zone.json : `terrain.glb` depuis les nœuds du terrain (sol.bin, maillage adaptatif) et
-`ouvrages.glb` depuis les pièces de maitre.geojson. Puis deux vues de contrôle, rendues depuis les .glb relus.
+Pour chaque tuile décrite par zone.json : `terrain.glb` depuis les nœuds du terrain (sol.bin, maillage adaptatif),
+`ouvrages.glb` et `flottants.glb` (pontons, cotés depuis leur flottaison) depuis les pièces de maitre.geojson. Puis
+les vues de contrôle, rendues depuis les .glb relus. Avec `--balisage` après <zone.json> (donnees_moteur.py) : les
+vues seulement, refaites avec les modèles de la banque posés d'après le balisage.json livré.
 Deux tuiles voisines ont au bord commun les mêmes sommets et les mêmes normales : ni jour ni couture d'éclairage.
 Repères (§ 7.3.3) : ici X = Est, Y = Nord, Z = haut, en mètres depuis le coin sud-ouest de la tuile, cotes sur le
 niveau moyen ; l'export glTF « +Y up » en fait X = Est, Y = haut, −Z = Nord. Maquette grise : aucune texture.
@@ -30,7 +32,8 @@ PAVE = 8           # nœuds : à chaque passe, le terrain reçoit au plus un nœ
 PANS_PIEU = 12     # pans du cylindre d'un pieu
 # Matériaux unis de la maquette grise, un par catégorie ; « mer » ne sert qu'aux vues de contrôle. ESTIME (lisibilité).
 COULEURS = {"terrain_emerge": (0.55, 0.55, 0.55, 1.0), "fond": (0.30, 0.30, 0.30, 1.0),
-            "ouvrage": (0.75, 0.75, 0.75, 1.0), "bati": (0.92, 0.92, 0.92, 1.0), "mer": (0.20, 0.35, 0.45, 0.6)}
+            "ouvrage": (0.75, 0.75, 0.75, 1.0), "bati": (0.92, 0.92, 0.92, 1.0), "flottant": (0.65, 0.60, 0.50, 1.0),
+            "mer": (0.20, 0.35, 0.45, 0.6)}
 
 
 def materiau(nom: str):
@@ -174,20 +177,41 @@ def ouvrages(entites: list[dict]) -> None:
         bpy.context.scene.collection.objects.link(collision)
 
 
-def vues(zone: dict) -> None:
+def vues(zone: dict, balisage: bool) -> None:
     """Vues de contrôle de la zone assemblée, rendues depuis les .glb produits : dessus (orthographique, Nord en
-    haut) et oblique (depuis le large vers les ouvrages), avec un plan d'eau au niveau moyen."""
+    haut) et oblique (depuis le large vers les ouvrages), avec un plan d'eau au niveau moyen, où flottent pontons et
+    bouées. `balisage` : chaque bouée, balise et voyant du balisage.json livré, au modèle de la banque livrée."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene, cote = bpy.context.scene, zone["cote_m"]
     x_min, y_min, x_max, y_max = zone["emprise"]
     largeur, hauteur = x_max - x_min, y_max - y_min
+
+    def importer(fichier: Path, position: Vector) -> None:
+        bpy.ops.import_scene.gltf(filepath=str(fichier))
+        for importe in bpy.context.selected_objects:
+            if importe.parent is None:
+                importe.location += position
+            importe.hide_render = "-colonly" in importe.name
+
     for tuile in zone["tuiles"]:
         for fichier in sorted((Path(zone["sortie"]) / f"{tuile['i']}_{tuile['j']}").glob("*.glb")):
-            bpy.ops.import_scene.gltf(filepath=str(fichier))
-            for importe in bpy.context.selected_objects:
-                if importe.parent is None:
-                    importe.location += Vector((tuile["i"] * cote - x_min, tuile["j"] * cote - y_min, 0.0))
-                importe.hide_render = "-colonly" in importe.name
+            importer(fichier, Vector((tuile["i"] * cote - x_min, tuile["j"] * cote - y_min, 0.0)))
+    if balisage:
+        livre = Path(zone["sortie"]).parents[1]   # build/godot
+        objets = json.loads((livre / "balisage.json").read_text(encoding="utf-8"))["objets"]
+        modeles = json.loads((livre / "banque" / "catalogue.json").read_text(encoding="utf-8"))["modeles"]
+
+        def pied(e: dict) -> Vector:
+            """Pied d'un objet : au nœud « voyant » du modèle de son support, sinon à sa place, sur l'eau ou à sa
+            cote."""
+            porteur = objets.get(e["support"])
+            if porteur and porteur["modele"]:
+                return pied(porteur) + Vector((0.0, 0.0, modeles[porteur["modele"]]["noeuds"]["voyant"]))
+            return Vector((e["x"] - x_min, e["y"] - y_min, 0.0 if e["flottant"] else e["cote"]))
+
+        for e in objets.values():
+            if e["modele"]:
+                importer(livre / "banque" / modeles[e["modele"]]["chemin"], pied(e))
     objet("mer", [(0, 0, 0), (largeur, 0, 0), (largeur, hauteur, 0), (0, hauteur, 0)], [(0, 1, 2, 3)], ["mer"])
     scene.world = bpy.data.worlds.new("ciel")
     scene.world.color = (0.75, 0.80, 0.85)
@@ -225,9 +249,10 @@ def vues(zone: dict) -> None:
 
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
-    zone = json.loads(Path(sys.argv[sys.argv.index("--") + 1]).read_text(encoding="utf-8"))
-    entree, n = Path(sys.argv[-1]).parent, round(zone["cote_m"] / zone["pas_m"])
-    for tuile in zone["tuiles"]:
+    description, *options = sys.argv[sys.argv.index("--") + 1:]
+    zone = json.loads(Path(description).read_text(encoding="utf-8"))
+    entree, n = Path(description).parent, round(zone["cote_m"] / zone["pas_m"])
+    for tuile in () if options else zone["tuiles"]:
         nom = f"{tuile['i']}_{tuile['j']}"
         sortie = Path(zone["sortie"]) / nom
         bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -235,13 +260,15 @@ def main() -> None:
         ecart, gardes = terrain(marge, zone["pas_m"], zone["zh"])
         exporter(sortie / "terrain.glb")
         entites = json.loads((entree / nom / "maitre.geojson").read_text(encoding="utf-8"))["features"]
-        if entites:
-            bpy.ops.wm.read_factory_settings(use_empty=True)
-            ouvrages(entites)
-            exporter(sortie / "ouvrages.glb")
+        for fichier, flottant in (("ouvrages.glb", False), ("flottants.glb", True)):
+            pieces = [e for e in entites if (e["properties"]["categorie"] == "flottant") == flottant]
+            if pieces:
+                bpy.ops.wm.read_factory_settings(use_empty=True)
+                ouvrages(pieces)
+                exporter(sortie / fichier)
         print(f">> {nom} : terrain sur {gardes} nœuds gardés de {(n + 1) ** 2}, écart max {ecart:.3f} m ; "
               f"{len({e['properties']['id_monde'] for e in entites})} ouvrages")
-    vues(zone)
+    vues(zone, "--balisage" in options)
     print(f">> vues de contrôle : {zone['apercus']}")
 
 

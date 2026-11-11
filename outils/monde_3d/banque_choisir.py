@@ -38,6 +38,15 @@ def choisir(classe: str, attributs: dict) -> str:
     return trouves[0]
 
 
+def proche(classe: str, attributs: dict) -> str | None:
+    """Pour un objet que la banque ne sait pas représenter (choisir lève LookupError) : le modèle de sa classe qui
+    représente le plus de ses attributs, le premier dans l'ordre des identifiants à égalité ; None si la banque n'a
+    aucun modèle de cette classe. L'appelant dit qu'il l'emploie : ce n'est pas le modèle de l'objet."""
+    communs = {identifiant: sum(_texte(attributs.get(a)) == _texte(v) for a, v in entree["s57"]["attributs"].items())
+               for identifiant, entree in sorted(catalogue().items()) if entree.get("s57", {}).get("classe") == classe}
+    return max(communs, key=communs.get, default=None)
+
+
 # Objets du maître d'essai que la banque représente (outils/monde_s57/maitre_essai.py) : quatre latérales, la
 # cardinale Ouest de la Roche du Nord et son voyant, les tourelles des deux musoirs.
 ATTENDU = {

@@ -6,7 +6,8 @@
    "largeur": 3.0,
    "longueur": 3.0,
    "hauteur": 6.04,
-   "enfoncement": 1.945
+   "enfoncement": 1.945,
+   "visible": 6.04
   },
   "variantes": [],
   "collision": "collision-colonly",
@@ -38,7 +39,8 @@
    "largeur": 3.0,
    "longueur": 3.0,
    "hauteur": 6.04,
-   "enfoncement": 1.945
+   "enfoncement": 1.945,
+   "visible": 6.04
   },
   "variantes": [],
   "collision": "collision-colonly",
@@ -70,7 +72,8 @@
    "largeur": 3.0,
    "longueur": 3.0,
    "hauteur": 6.04,
-   "enfoncement": 1.945
+   "enfoncement": 1.945,
+   "visible": 6.04
   },
   "variantes": [],
   "collision": "collision-colonly",
@@ -102,7 +105,8 @@
    "largeur": 3.0,
    "longueur": 3.0,
    "hauteur": 6.04,
-   "enfoncement": 1.945
+   "enfoncement": 1.945,
+   "visible": 6.04
   },
   "variantes": [],
   "collision": "collision-colonly",
@@ -134,7 +138,8 @@
    "largeur": 3.0,
    "longueur": 3.0,
    "hauteur": 6.04,
-   "enfoncement": 1.945
+   "enfoncement": 1.945,
+   "visible": 6.04
   },
   "variantes": [],
   "collision": "collision-colonly",
@@ -165,7 +170,8 @@
    "largeur": 3.0,
    "longueur": 3.0,
    "hauteur": 6.04,
-   "enfoncement": 1.945
+   "enfoncement": 1.945,
+   "visible": 6.04
   },
   "variantes": [],
   "collision": "collision-colonly",
@@ -189,6 +195,38 @@
   "chemin": "balisage/bouee_eaux_saines.glb",
   "triangles": 192
  },
+ "bouee_laterale_babord_charpente": {
+  "famille": "bouee",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 3.0,
+   "longueur": 3.0,
+   "hauteur": 6.04,
+   "enfoncement": 1.945,
+   "visible": 6.04
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {
+   "voyant": 6.04,
+   "feu": 6.265
+  },
+  "classe_radar": "metal",
+  "s57": {
+   "classe": "BOYLAT",
+   "attributs": {
+    "BOYSHP": 4,
+    "CATLAM": 1,
+    "COLOUR": "3"
+   }
+  },
+  "placement": "niveau_eau",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "AISM, Système de balisage maritime, région A ; coque et bandes : AISM G1094 éd. 2.0, § 8.1.4 et 8.5.4 ; franc-bord et tirant d'eau : Sealite TRIDENT-3000, Purchase Specifications V1 (2012)",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/bouee_laterale_babord_charpente.glb",
+  "triangles": 192
+ },
  "bouee_laterale_babord_cylindrique": {
   "famille": "bouee",
   "categorie": "balisage",
@@ -196,7 +234,8 @@
    "largeur": 2.6,
    "longueur": 2.6,
    "hauteur": 3.43,
-   "enfoncement": 0.69
+   "enfoncement": 0.69,
+   "visible": 3.43
   },
   "variantes": [],
   "collision": "collision-colonly",
@@ -227,7 +266,8 @@
    "largeur": 0.5,
    "longueur": 0.5,
    "hauteur": 2.6,
-   "enfoncement": 4.8
+   "enfoncement": 4.8,
+   "visible": 2.6
   },
   "variantes": [],
   "collision": "collision-colonly",
@@ -251,6 +291,38 @@
   "chemin": "balisage/bouee_laterale_babord_espar.glb",
   "triangles": 96
  },
+ "bouee_laterale_tribord_charpente": {
+  "famille": "bouee",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 3.0,
+   "longueur": 3.0,
+   "hauteur": 6.04,
+   "enfoncement": 1.945,
+   "visible": 6.04
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {
+   "voyant": 6.04,
+   "feu": 6.265
+  },
+  "classe_radar": "metal",
+  "s57": {
+   "classe": "BOYLAT",
+   "attributs": {
+    "BOYSHP": 4,
+    "CATLAM": 2,
+    "COLOUR": "4"
+   }
+  },
+  "placement": "niveau_eau",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "AISM, Système de balisage maritime, région A ; coque et bandes : AISM G1094 éd. 2.0, § 8.1.4 et 8.5.4 ; franc-bord et tirant d'eau : Sealite TRIDENT-3000, Purchase Specifications V1 (2012)",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/bouee_laterale_tribord_charpente.glb",
+  "triangles": 192
+ },
  "bouee_laterale_tribord_conique": {
   "famille": "bouee",
   "categorie": "balisage",
@@ -258,7 +330,8 @@
    "largeur": 2.6,
    "longueur": 2.6,
    "hauteur": 3.43,
-   "enfoncement": 0.69
+   "enfoncement": 0.69,
+   "visible": 3.43
   },
   "variantes": [],
   "collision": "collision-colonly",
@@ -289,7 +362,8 @@
    "largeur": 0.5,
    "longueur": 0.5,
    "hauteur": 2.6,
-   "enfoncement": 4.8
+   "enfoncement": 4.8,
+   "visible": 2.6
   },
   "variantes": [],
   "collision": "collision-colonly",
@@ -320,7 +394,8 @@
    "largeur": 3.0,
    "longueur": 3.0,
    "hauteur": 6.04,
-   "enfoncement": 1.945
+   "enfoncement": 1.945,
+   "visible": 6.04
   },
   "variantes": [],
   "collision": "collision-colonly",
@@ -343,20 +418,52 @@
   "chemin": "balisage/bouee_marque_speciale.glb",
   "triangles": 192
  },
+ "bouee_marque_speciale_conique": {
+  "famille": "bouee",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 2.6,
+   "longueur": 2.6,
+   "hauteur": 3.43,
+   "enfoncement": 0.69,
+   "visible": 3.43
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {
+   "voyant": 3.43,
+   "feu": 3.655
+  },
+  "classe_radar": "metal",
+  "s57": {
+   "classe": "BOYSPP",
+   "attributs": {
+    "BOYSHP": 1,
+    "COLOUR": "6"
+   }
+  },
+  "placement": "niveau_eau",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "AISM, Système de balisage maritime, région A ; flotteur et hauteur : Sealite ATLANTIC-2600, Purchase Specifications V2 (2012) ; marque de jour : AISM G1094 éd. 2.0, § 8.5.1 et 8.5.2",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/bouee_marque_speciale_conique.glb",
+  "triangles": 144
+ },
  "perche_laterale_babord": {
   "famille": "perche",
   "categorie": "balisage",
   "dimensions": {
    "largeur": 0.2,
    "longueur": 0.2,
-   "hauteur": 8.0,
-   "enfoncement": 0.0
+   "hauteur": 23.0,
+   "enfoncement": 0.0,
+   "visible": 8.0
   },
   "variantes": [],
   "collision": "collision-colonly",
   "noeuds": {
-   "voyant": 8.0,
-   "feu": 8.225
+   "voyant": 23.0,
+   "feu": 23.225
   },
   "classe_radar": "metal",
   "s57": {
@@ -369,10 +476,43 @@
   },
   "placement": "sol_ou_dessus_du_support",
   "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
-  "source": "AISM, Système de balisage maritime, région A ; ESTIME, sans source : tube de 0,20 m, 8 m de haut",
+  "source": "AISM, Système de balisage maritime, région A ; ESTIME, sans source : tube de 0,20 m, 8 m hors du sol, fût de 23 m à pied enfoncé ; bandes sur les 3 m du haut",
   "licence": "production ETDEL, aucun élément tiers",
   "chemin": "balisage/perche_laterale_babord.glb",
   "triangles": 96
+ },
+ "perche_laterale_babord_bandes": {
+  "famille": "perche",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 0.2,
+   "longueur": 0.2,
+   "hauteur": 23.0,
+   "enfoncement": 0.0,
+   "visible": 8.0
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {
+   "voyant": 23.0,
+   "feu": 23.225
+  },
+  "classe_radar": "metal",
+  "s57": {
+   "classe": "BCNLAT",
+   "attributs": {
+    "BCNSHP": 1,
+    "CATLAM": 1,
+    "COLPAT": "1",
+    "COLOUR": "3,1"
+   }
+  },
+  "placement": "sol_ou_dessus_du_support",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "AISM, Système de balisage maritime, région A ; ESTIME, sans source : tube de 0,20 m, 8 m hors du sol, fût de 23 m à pied enfoncé ; bandes sur les 3 m du haut",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/perche_laterale_babord_bandes.glb",
+  "triangles": 144
  },
  "perche_laterale_tribord": {
   "famille": "perche",
@@ -380,14 +520,15 @@
   "dimensions": {
    "largeur": 0.2,
    "longueur": 0.2,
-   "hauteur": 8.0,
-   "enfoncement": 0.0
+   "hauteur": 23.0,
+   "enfoncement": 0.0,
+   "visible": 8.0
   },
   "variantes": [],
   "collision": "collision-colonly",
   "noeuds": {
-   "voyant": 8.0,
-   "feu": 8.225
+   "voyant": 23.0,
+   "feu": 23.225
   },
   "classe_radar": "metal",
   "s57": {
@@ -400,10 +541,206 @@
   },
   "placement": "sol_ou_dessus_du_support",
   "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
-  "source": "AISM, Système de balisage maritime, région A ; ESTIME, sans source : tube de 0,20 m, 8 m de haut",
+  "source": "AISM, Système de balisage maritime, région A ; ESTIME, sans source : tube de 0,20 m, 8 m hors du sol, fût de 23 m à pied enfoncé ; bandes sur les 3 m du haut",
   "licence": "production ETDEL, aucun élément tiers",
   "chemin": "balisage/perche_laterale_tribord.glb",
   "triangles": 96
+ },
+ "perche_laterale_tribord_bandes": {
+  "famille": "perche",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 0.2,
+   "longueur": 0.2,
+   "hauteur": 23.0,
+   "enfoncement": 0.0,
+   "visible": 8.0
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {
+   "voyant": 23.0,
+   "feu": 23.225
+  },
+  "classe_radar": "metal",
+  "s57": {
+   "classe": "BCNLAT",
+   "attributs": {
+    "BCNSHP": 1,
+    "CATLAM": 2,
+    "COLPAT": "1",
+    "COLOUR": "4,1"
+   }
+  },
+  "placement": "sol_ou_dessus_du_support",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "AISM, Système de balisage maritime, région A ; ESTIME, sans source : tube de 0,20 m, 8 m hors du sol, fût de 23 m à pied enfoncé ; bandes sur les 3 m du haut",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/perche_laterale_tribord_bandes.glb",
+  "triangles": 144
+ },
+ "pieu_cardinal_ouest": {
+  "famille": "pieu",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 0.6,
+   "longueur": 0.6,
+   "hauteur": 23.0,
+   "enfoncement": 0.0,
+   "visible": 3.0
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {
+   "voyant": 23.0,
+   "feu": 23.225
+  },
+  "classe_radar": "metal",
+  "s57": {
+   "classe": "BCNCAR",
+   "attributs": {
+    "BCNSHP": 5,
+    "CATCAM": 4,
+    "COLPAT": "1",
+    "COLOUR": "6,2,6"
+   }
+  },
+  "placement": "sol_ou_dessus_du_support",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "AISM, Système de balisage maritime, région A ; ESTIME : tube de 0,60 m, fût de 23 m à pied enfoncé ; bandes sur les 3 m du haut (VERLEN des balises sur pieu du maître du Havre, SHOM)",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/pieu_cardinal_ouest.glb",
+  "triangles": 192
+ },
+ "pieu_lateral_babord": {
+  "famille": "pieu",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 0.6,
+   "longueur": 0.6,
+   "hauteur": 23.0,
+   "enfoncement": 0.0,
+   "visible": 3.0
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {
+   "voyant": 23.0,
+   "feu": 23.225
+  },
+  "classe_radar": "metal",
+  "s57": {
+   "classe": "BCNLAT",
+   "attributs": {
+    "BCNSHP": 5,
+    "CATLAM": 1,
+    "COLOUR": "3"
+   }
+  },
+  "placement": "sol_ou_dessus_du_support",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "AISM, Système de balisage maritime, région A ; ESTIME : tube de 0,60 m, fût de 23 m à pied enfoncé ; bandes sur les 3 m du haut (VERLEN des balises sur pieu du maître du Havre, SHOM)",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/pieu_lateral_babord.glb",
+  "triangles": 96
+ },
+ "pieu_lateral_babord_bandes": {
+  "famille": "pieu",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 0.6,
+   "longueur": 0.6,
+   "hauteur": 23.0,
+   "enfoncement": 0.0,
+   "visible": 3.0
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {
+   "voyant": 23.0,
+   "feu": 23.225
+  },
+  "classe_radar": "metal",
+  "s57": {
+   "classe": "BCNLAT",
+   "attributs": {
+    "BCNSHP": 5,
+    "CATLAM": 1,
+    "COLPAT": "1",
+    "COLOUR": "3,1"
+   }
+  },
+  "placement": "sol_ou_dessus_du_support",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "AISM, Système de balisage maritime, région A ; ESTIME : tube de 0,60 m, fût de 23 m à pied enfoncé ; bandes sur les 3 m du haut (VERLEN des balises sur pieu du maître du Havre, SHOM)",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/pieu_lateral_babord_bandes.glb",
+  "triangles": 144
+ },
+ "pieu_lateral_tribord": {
+  "famille": "pieu",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 0.6,
+   "longueur": 0.6,
+   "hauteur": 23.0,
+   "enfoncement": 0.0,
+   "visible": 3.0
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {
+   "voyant": 23.0,
+   "feu": 23.225
+  },
+  "classe_radar": "metal",
+  "s57": {
+   "classe": "BCNLAT",
+   "attributs": {
+    "BCNSHP": 5,
+    "CATLAM": 2,
+    "COLOUR": "4"
+   }
+  },
+  "placement": "sol_ou_dessus_du_support",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "AISM, Système de balisage maritime, région A ; ESTIME : tube de 0,60 m, fût de 23 m à pied enfoncé ; bandes sur les 3 m du haut (VERLEN des balises sur pieu du maître du Havre, SHOM)",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/pieu_lateral_tribord.glb",
+  "triangles": 96
+ },
+ "pieu_lateral_tribord_bandes": {
+  "famille": "pieu",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 0.6,
+   "longueur": 0.6,
+   "hauteur": 23.0,
+   "enfoncement": 0.0,
+   "visible": 3.0
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {
+   "voyant": 23.0,
+   "feu": 23.225
+  },
+  "classe_radar": "metal",
+  "s57": {
+   "classe": "BCNLAT",
+   "attributs": {
+    "BCNSHP": 5,
+    "CATLAM": 2,
+    "COLPAT": "1",
+    "COLOUR": "4,1"
+   }
+  },
+  "placement": "sol_ou_dessus_du_support",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "AISM, Système de balisage maritime, région A ; ESTIME : tube de 0,60 m, fût de 23 m à pied enfoncé ; bandes sur les 3 m du haut (VERLEN des balises sur pieu du maître du Havre, SHOM)",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/pieu_lateral_tribord_bandes.glb",
+  "triangles": 144
  },
  "tourelle_laterale_babord": {
   "famille": "tourelle",
@@ -412,7 +749,8 @@
    "largeur": 3.0,
    "longueur": 3.0,
    "hauteur": 6.0,
-   "enfoncement": 0.0
+   "enfoncement": 0.0,
+   "visible": 6.0
   },
   "variantes": [],
   "collision": "collision-colonly",
@@ -431,10 +769,43 @@
   },
   "placement": "sol_ou_dessus_du_support",
   "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
-  "source": "AISM, Système de balisage maritime, région A ; hauteur : Région Bretagne, Inventaire du patrimoine, dossier IA29133697 (tourelles de la Louve et des Renards, 6 m) ; diamètres ESTIME",
+  "source": "AISM, Système de balisage maritime, région A ; hauteur : Région Bretagne, Inventaire du patrimoine, dossier IA29133697 (tourelles de la Louve et des Renards, 6 m) ; diamètres ESTIME ; à bandes ou grise : fût de 23 m au même fruit, pied enfoncé, bandes sur les 6 m du haut, ESTIME",
   "licence": "production ETDEL, aucun élément tiers",
   "chemin": "balisage/tourelle_laterale_babord.glb",
   "triangles": 96
+ },
+ "tourelle_laterale_babord_bandes": {
+  "famille": "tourelle",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 4.7,
+   "longueur": 4.7,
+   "hauteur": 23.0,
+   "enfoncement": 0.0,
+   "visible": 6.0
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {
+   "voyant": 23.0,
+   "feu": 23.225
+  },
+  "classe_radar": "beton",
+  "s57": {
+   "classe": "BCNLAT",
+   "attributs": {
+    "BCNSHP": 3,
+    "CATLAM": 1,
+    "COLPAT": "1",
+    "COLOUR": "3,1"
+   }
+  },
+  "placement": "sol_ou_dessus_du_support",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "AISM, Système de balisage maritime, région A ; hauteur : Région Bretagne, Inventaire du patrimoine, dossier IA29133697 (tourelles de la Louve et des Renards, 6 m) ; diamètres ESTIME ; à bandes ou grise : fût de 23 m au même fruit, pied enfoncé, bandes sur les 6 m du haut, ESTIME",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/tourelle_laterale_babord_bandes.glb",
+  "triangles": 144
  },
  "tourelle_laterale_tribord": {
   "famille": "tourelle",
@@ -443,7 +814,8 @@
    "largeur": 3.0,
    "longueur": 3.0,
    "hauteur": 6.0,
-   "enfoncement": 0.0
+   "enfoncement": 0.0,
+   "visible": 6.0
   },
   "variantes": [],
   "collision": "collision-colonly",
@@ -462,9 +834,73 @@
   },
   "placement": "sol_ou_dessus_du_support",
   "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
-  "source": "AISM, Système de balisage maritime, région A ; hauteur : Région Bretagne, Inventaire du patrimoine, dossier IA29133697 (tourelles de la Louve et des Renards, 6 m) ; diamètres ESTIME",
+  "source": "AISM, Système de balisage maritime, région A ; hauteur : Région Bretagne, Inventaire du patrimoine, dossier IA29133697 (tourelles de la Louve et des Renards, 6 m) ; diamètres ESTIME ; à bandes ou grise : fût de 23 m au même fruit, pied enfoncé, bandes sur les 6 m du haut, ESTIME",
   "licence": "production ETDEL, aucun élément tiers",
   "chemin": "balisage/tourelle_laterale_tribord.glb",
+  "triangles": 96
+ },
+ "tourelle_laterale_tribord_bandes": {
+  "famille": "tourelle",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 4.7,
+   "longueur": 4.7,
+   "hauteur": 23.0,
+   "enfoncement": 0.0,
+   "visible": 6.0
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {
+   "voyant": 23.0,
+   "feu": 23.225
+  },
+  "classe_radar": "beton",
+  "s57": {
+   "classe": "BCNLAT",
+   "attributs": {
+    "BCNSHP": 3,
+    "CATLAM": 2,
+    "COLPAT": "1",
+    "COLOUR": "4,1"
+   }
+  },
+  "placement": "sol_ou_dessus_du_support",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "AISM, Système de balisage maritime, région A ; hauteur : Région Bretagne, Inventaire du patrimoine, dossier IA29133697 (tourelles de la Louve et des Renards, 6 m) ; diamètres ESTIME ; à bandes ou grise : fût de 23 m au même fruit, pied enfoncé, bandes sur les 6 m du haut, ESTIME",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/tourelle_laterale_tribord_bandes.glb",
+  "triangles": 144
+ },
+ "tourelle_speciale": {
+  "famille": "tourelle",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 4.7,
+   "longueur": 4.7,
+   "hauteur": 23.0,
+   "enfoncement": 0.0,
+   "visible": 6.0
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {
+   "voyant": 23.0,
+   "feu": 23.225
+  },
+  "classe_radar": "beton",
+  "s57": {
+   "classe": "BCNSPP",
+   "attributs": {
+    "BCNSHP": 3,
+    "COLOUR": "7"
+   }
+  },
+  "placement": "sol_ou_dessus_du_support",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "AISM, Système de balisage maritime, région A ; hauteur : Région Bretagne, Inventaire du patrimoine, dossier IA29133697 (tourelles de la Louve et des Renards, 6 m) ; diamètres ESTIME ; à bandes ou grise : fût de 23 m au même fruit, pied enfoncé, bandes sur les 6 m du haut, ESTIME",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/tourelle_speciale.glb",
   "triangles": 96
  },
  "voyant_cardinal_est": {
@@ -474,7 +910,8 @@
    "largeur": 0.75,
    "longueur": 0.75,
    "hauteur": 2.175,
-   "enfoncement": 0.0
+   "enfoncement": 0.0,
+   "visible": 2.175
   },
   "variantes": [],
   "collision": null,
@@ -501,7 +938,8 @@
    "largeur": 0.75,
    "longueur": 0.75,
    "hauteur": 2.175,
-   "enfoncement": 0.0
+   "enfoncement": 0.0,
+   "visible": 2.175
   },
   "variantes": [],
   "collision": null,
@@ -528,7 +966,8 @@
    "largeur": 0.75,
    "longueur": 0.75,
    "hauteur": 2.175,
-   "enfoncement": 0.0
+   "enfoncement": 0.0,
+   "visible": 2.175
   },
   "variantes": [],
   "collision": null,
@@ -555,7 +994,8 @@
    "largeur": 0.75,
    "longueur": 0.75,
    "hauteur": 2.175,
-   "enfoncement": 0.0
+   "enfoncement": 0.0,
+   "visible": 2.175
   },
   "variantes": [],
   "collision": null,
@@ -582,7 +1022,8 @@
    "largeur": 0.75,
    "longueur": 0.75,
    "hauteur": 2.325,
-   "enfoncement": 0.0
+   "enfoncement": 0.0,
+   "visible": 2.325
   },
   "variantes": [],
   "collision": null,
@@ -609,7 +1050,8 @@
    "largeur": 0.75,
    "longueur": 0.75,
    "hauteur": 1.2,
-   "enfoncement": 0.0
+   "enfoncement": 0.0,
+   "visible": 1.2
   },
   "variantes": [],
   "collision": null,
@@ -636,7 +1078,8 @@
    "largeur": 0.75,
    "longueur": 0.75,
    "hauteur": 1.387,
-   "enfoncement": 0.0
+   "enfoncement": 0.0,
+   "visible": 1.387
   },
   "variantes": [],
   "collision": null,
@@ -663,7 +1106,8 @@
    "largeur": 0.75,
    "longueur": 0.75,
    "hauteur": 1.125,
-   "enfoncement": 0.0
+   "enfoncement": 0.0,
+   "visible": 1.125
   },
   "variantes": [],
   "collision": null,
@@ -690,7 +1134,8 @@
    "largeur": 0.75,
    "longueur": 0.75,
    "hauteur": 1.2,
-   "enfoncement": 0.0
+   "enfoncement": 0.0,
+   "visible": 1.2
   },
   "variantes": [],
   "collision": null,
