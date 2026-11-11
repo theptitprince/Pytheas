@@ -147,7 +147,8 @@ def formes(geometrie: dict, proprietes: dict) -> list[tuple]:
 
 def ouvrages(entites: list[dict]) -> None:
     """Un objet par id_monde (§ 7.3.7), aux arêtes exactes des pièces : dalle à plat à la cote « haut » pour une
-    surface, parement vertical de « haut » à « bas » le long d'une ligne. Chaque objet a pour enfant sa collision,
+    surface, parement vertical de « haut » à « bas » le long d'une ligne ; un sommet à trois composantes (cale en
+    plan incliné) porte sa propre cote de dessus, à la place de « haut ». Chaque objet a pour enfant sa collision,
     de suffixe -colonly, qui partage son maillage : il est déjà réduit aux arêtes du maître."""
     par_id = {}
     for entite in entites:
@@ -162,11 +163,11 @@ def ouvrages(entites: list[dict]) -> None:
                     plats = [point for anneau in anneaux for point in anneau]
                     faces += [tuple(len(sommets) + k for k in f)
                               for f in vers_le_haut(plats, tessellate_polygon(anneaux))]
-                    sommets += [(x, y, haut) for x, y in plats]
+                    sommets += [(*p[:2], [*p, haut][2]) for p in plats]
                 else:   # face tournée vers la gauche du parcours
-                    for (x1, y1), (x2, y2) in zip(coordonnees, coordonnees[1:]):
+                    for a, b in zip(coordonnees, coordonnees[1:]):
                         faces.append(tuple(range(len(sommets), len(sommets) + 4)))
-                        sommets += [(x1, y1, haut), (x2, y2, haut), (x2, y2, bas), (x1, y1, bas)]
+                        sommets += [(*a[:2], [*a, haut][2]), (*b[:2], [*b, haut][2]), (*b[:2], bas), (*a[:2], bas)]
         visible = objet(id_monde, sommets, faces, [pieces[0]["properties"]["categorie"]])
         collision = bpy.data.objects.new(id_monde + "-colonly", visible.data)
         collision.parent = visible

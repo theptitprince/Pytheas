@@ -17,7 +17,9 @@ Terrain et ouvrages : une plate-forme est une surface du maître qui porte une c
 LNDARE_A ou d'un SLCONS_A). Le MNT maître la porte à plat à cette cote ; le terrain 3D, lui, passe dessous : sous une
 plate-forme il prend la cote du sol libre le plus proche, plafonnée sous la dalle. Le fond d'un bassin arrive ainsi
 à sa cote au pied du quai, et la dalle et les parements de l'ouvrage, aux arêtes exactes du maître, ferment le reste.
-Une cale n'est ni plate-forme ni ouvrage : son plan incliné est dans le MNT maître, le terrain le porte tel quel.
+Une cale (SLCONS_A de CATSLC 12 ou 13) est un ouvrage en plan incliné, de sa tête à `x3d_hauteur` à son pied, flancs
+fermés par des parements : le même plan que dans le MNT maître (fonds.pente), aux arêtes exactes du maître ; le terrain
+passe dessous. Aucun jour : une dalle a un parement sur tout bord où son voisin est plus bas (contrôle `jours`).
 Vues de contrôle en plus du dessus et de l'oblique : table [vues_3d] de la fiche, nom = [œil x, y, cote, cible x, y,
 cote] en mètres Lambert Manche et au-dessus du niveau moyen.
 """
@@ -38,6 +40,7 @@ import shapely
 
 from outils.chemins import BUILD, CONFIG, MAITRES, RACINE
 from outils.monde_s57 import gabarit
+from outils.monde_s57.fonds import pente   # tête, pied et cote du pied d'une cale : le plan du MNT maître
 from outils.monde_s57.squelette import PENTES   # CATSLC d'une cale
 
 REGION = tomllib.loads((CONFIG / "region_manche.toml").read_text(encoding="utf-8"))
@@ -54,7 +57,9 @@ RETRAIT_SOUS_DALLE = 0.5   # m : sous une plate-forme, le terrain reste au moins
                            # que deux surfaces ne se disputent pas le même plan ; toute valeur positive convient
 ENFOUISSEMENT = 1.0        # m : un parement descend d'autant sous le sol le plus bas à son pied, pour qu'aucun jour
                            # n'apparaisse sous lui après simplification du terrain (dix fois sa tolérance de 0,1 m)
-RAYON_DUC = 1.5            # m : duc-d'Albe en pieu cylindrique, ordre de grandeur d'un monopieu tubulaire (2 à 4 m de
+PAS_JOUR = 1.0             # m : pas du contrôle des jours le long du bord d'une dalle ; le plus court tronçon de
+                           # quai du maître du Havre fait 20 m
+RAYON_DUC = 1.5           # m : duc-d'Albe en pieu cylindrique, ordre de grandeur d'un monopieu tubulaire (2 à 4 m de
                            # diamètre) ; le maître ne porte que sa position et la cote de sa tête
 # Drapeaux d'un placement de mobilier, en attendant ceux du catalogue de la banque (§ 7.9.4) : objet plein, qui
 # renvoie un écho, posé d'aplomb.
@@ -82,15 +87,24 @@ def cotes(maitre, couche: str) -> list[tuple]:
             if o["x3d_hauteur"] is not None and o.get("CATSLC") not in PENTES]
 
 
+def pentes(maitre) -> dict:
+    """{id_monde: (tête, pied, cote du pied)} des cales du maître."""
+    terres = shapely.union_all([o["geometry"] for o in maitre["LNDARE_A"]])
+    return {o["id_monde"]: pente(o, terres) for o in maitre["SLCONS_A"] if o["CATSLC"] in PENTES}
+
+
 def plateformes(maitre) -> list[tuple]:
-    """(surface, cote du dessus) des plates-formes du maître."""
-    return [(o["geometry"], haut) for couche in ("LNDARE_A", "SLCONS_A") for o, haut in cotes(maitre, couche)]
+    """(surface, cote sous laquelle passe le terrain) des plates-formes du maître : leur dessus, le pied d'une cale."""
+    cales = pentes(maitre)
+    return ([(o["geometry"], haut) for couche in ("LNDARE_A", "SLCONS_A") for o, haut in cotes(maitre, couche)]
+            + [(o["geometry"], cales[o["id_monde"]][2]) for o in maitre["SLCONS_A"] if o["id_monde"] in cales])
 
 
 def ouvrages(maitre, pm95: float) -> list[tuple]:
     """Pièces à construire : (id_monde, catégorie, cote du dessus, géométrie, matière). Une surface donne une dalle à
-    plat à cette cote, une ligne un parement vertical de cette cote jusqu'au fond, un point un pieu (§ 7.8.4). La
-    matière d'un parement est la surface qu'il retient : sa face regarde de l'autre côté."""
+    plat à cette cote (en plan incliné depuis cette cote pour une cale), une ligne un parement vertical de cette cote
+    jusqu'au fond, un point un pieu (§ 7.8.4). La matière d'un parement est la surface qu'il retient : sa face
+    regarde de l'autre côté."""
     pieces = []
 
     def massif(o, categorie, haut, contour=None):
@@ -100,15 +114,22 @@ def ouvrages(maitre, pm95: float) -> list[tuple]:
             pieces.append((o["id_monde"], categorie, haut, contour, o["geometry"]))
 
     digues = [o["geometry"] for o, _ in cotes(maitre, "SLCONS_A")]
-    parements = shapely.union_all([o["geometry"] for o, _ in cotes(maitre, "SLCONS_L")] + [g.boundary for g in digues])
+    bords = [(o["geometry"], h) for o, h in cotes(maitre, "SLCONS_L")] + [
+        (o["geometry"].boundary, h) for o, h in cotes(maitre, "SLCONS_A")]
     terres = shapely.union_all([o["geometry"] for o in maitre["LNDARE_A"]])
     for o, haut in cotes(maitre, "SLCONS_A"):   # jetée, digue : dessus et parements tout autour
         massif(o, "ouvrage", haut)
+    for o in maitre["SLCONS_A"]:        # cale : plan incliné et flancs tout autour
+        if o["CATSLC"] in PENTES:
+            massif(o, "ouvrage", o["x3d_hauteur"])
     for o, haut in cotes(maitre, "SLCONS_L"):   # quai : parement de la terre qu'il borde
         pieces.append((o["id_monde"], "ouvrage", haut, o["geometry"], terres))
-    for o, haut in cotes(maitre, "LNDARE_A"):   # terre-plein : dalle, et parement là où ni quai ni digue ne le borde déjà
+    # terre-plein : dalle, et parement là où ni quai ni digue ne le borde déjà à sa cote ou plus haut ; sous un quai
+    # ou une digue plus bas que lui, son propre parement ferme le jour entre les deux cotes
+    for o, haut in cotes(maitre, "LNDARE_A"):
         if not o["geometry"].covered_by(shapely.union_all(digues)):   # la terre d'une digue : déjà construite
-            massif(o, "ouvrage", haut, o["geometry"].boundary.difference(parements))
+            massif(o, "ouvrage", haut, o["geometry"].boundary.difference(
+                shapely.union_all([g for g, h in bords if h >= haut])))
     for o, haut in cotes(maitre, "MORFAC_P"):   # duc-d'Albe, sauf s'il vient de la banque
         if o["x3d_modele"] is None:
             pieces.append((o["id_monde"], "ouvrage", haut, o["geometry"], None))
@@ -164,6 +185,55 @@ def fond(noeuds: np.ndarray, pas: float, x0: float, y0: float, geometrie) -> flo
     return float(noeuds[l, c][shapely.dwithin(shapely.points(X, Y), geometrie, 1.5 * pas)].min()) - ENFOUISSEMENT
 
 
+def cote_dessus(haut: float, pente, x, y):
+    """Cote du dessus d'une pièce en (x, y) : `haut`, ou pour une cale le plan incliné de sa tête, à `haut`, à son
+    pied (pente = tête, pied, cote du pied : celle du MNT maître, outils/monde_s57/fonds.py)."""
+    if pente is None:
+        return haut + 0 * x
+    tete, pied, bas = pente
+    t = ((x - tete[0]) * (pied - tete)[0] + (y - tete[1]) * (pied - tete)[1]) / ((pied - tete) ** 2).sum()
+    return haut + np.clip(t, 0.0, 1.0) * (bas - haut)
+
+
+def pieces_cotees(maitre, fiche: dict, z: np.ndarray, pas: float, x0: float, y0: float) -> tuple:
+    """Nœuds du terrain 3D et pièces à construire, chacune suivie de la cote où elle s'arrête : un ouvrage descend
+    jusqu'au terrain 3D ; le bâti, posé sur les plates-formes, jusqu'au sol du MNT maître."""
+    noeuds, sol_maitre = aux_noeuds(sol(z, pas, x0, y0, plateformes(maitre))), aux_noeuds(z)
+    return noeuds, [(*piece, fond(sol_maitre if piece[1] == "bati" else noeuds, pas, x0, y0, piece[3]))
+                    for piece in ouvrages(maitre, fiche["niveaux"]["pm95"])]
+
+
+def jours(pieces: list[tuple], pentes: dict, noeuds: np.ndarray, pas: float, x0: float, y0: float) -> list[str]:
+    """Jours au bord des dalles, un texte par dalle et par cause. Tous les PAS_JOUR le long du bord de chaque dalle :
+    ce qui la jouxte au-dehors (une autre dalle, sinon le terrain 3D, au plus bas des quatre nœuds de la maille) est
+    aussi haut qu'elle, ou bien un parement posé sur ce bord va du dessus de la dalle jusqu'à ce plancher."""
+    dalles = [(i, h, g) for i, _, h, g, matiere, _ in pieces if matiere is None and g.geom_type == "Polygon"]
+    murs = [(i, h, bas, g) for i, _, h, g, matiere, bas in pieces if matiere is not None]
+    arbre_dalles, arbre_murs = shapely.STRtree([d[2] for d in dalles]), shapely.STRtree([m[3] for m in murs])
+    trouves = {}
+    for id_monde, haut, surface in dalles:
+        c = shapely.get_coordinates(shapely.get_parts(shapely.segmentize(surface.boundary, PAS_JOUR)))
+        a, b = c[:-1], c[1:]
+        garde = np.hypot(*(b - a).T) > 1e-6   # d'un anneau au suivant, et sommets doubles
+        p, n = (a + b)[garde] / 2, (0.05 * (b - a)[:, ::-1] * (1, -1) / np.hypot(*(b - a).T)[:, None])[garde]
+        dehors = np.where(shapely.contains_xy(surface, *(p + n).T)[:, None], p - n, p + n)   # à 5 cm du bord
+        for (x, y), (xd, yd) in zip(p, dehors):
+            dessus = float(cote_dessus(haut, pentes.get(id_monde), x, y))
+            voisines = [dalles[k] for k in arbre_dalles.query(shapely.Point(xd, yd), predicate="intersects")]
+            l, k = int((yd - y0) / pas), int((xd - x0) / pas)
+            plancher = max((float(cote_dessus(h, pentes.get(i), xd, yd)) for i, h, _ in voisines),
+                           default=float(noeuds[l:l + 2, k:k + 2].min()))
+            if plancher >= dessus - 1e-3:
+                continue
+            ici = [murs[k] for k in arbre_murs.query(shapely.Point(x, y), predicate="dwithin", distance=0.01)]
+            hauts = {i: float(cote_dessus(h, pentes.get(i), x, y)) for i, h, bas, _ in ici if bas <= plancher}
+            if max(hauts.values(), default=plancher) < dessus - 1e-3:
+                cause = max(hauts, key=hauts.get, default="aucun parement")
+                trouves.setdefault((id_monde, cause), []).append((dessus - hauts.get(cause, plancher), x, y))
+    return [f"{id_monde} sur {len(cas) * PAS_JOUR:.0f} m, jour de {max(cas)[0]:.2f} m au plus vers "
+            f"({max(cas)[1]:.0f} ; {max(cas)[2]:.0f}), {cause}" for (id_monde, cause), cas in sorted(trouves.items())]
+
+
 def morceaux(geometrie, matiere, i: int, j: int) -> list:
     """Parties simples de la géométrie dans la tuile (i, j), en coordonnées locales à son coin sud-ouest. Un point
     appartient à la tuile de ses indices ; un simple contact d'une ligne ou d'une surface avec le bord ne compte pas.
@@ -192,17 +262,23 @@ def decouper(zone: str, fiche: dict, maitre: dict, z: np.ndarray, pas: float, x0
     for dossier in (intermediaire, sortie):
         shutil.rmtree(dossier, ignore_errors=True)
     zh, n = fiche["niveaux"]["zh"], round(COTE / pas)
-    noeuds, sol_maitre = aux_noeuds(sol(z, pas, x0, y0, plateformes(maitre))), aux_noeuds(z)
-    # un ouvrage descend jusqu'au terrain 3D ; le bâti, posé sur les plates-formes, jusqu'au sol du MNT maître
-    pieces = [(*piece, fond(sol_maitre if piece[1] == "bati" else noeuds, pas, x0, y0, piece[3]))
-              for piece in ouvrages(maitre, fiche["niveaux"]["pm95"])]
+    noeuds, pieces = pieces_cotees(maitre, fiche, z, pas, x0, y0)
     marges = np.pad(noeuds, 1, mode="edge")   # un rang de nœuds de plus autour de chaque tuile, pour ses normales
-    poses, tuiles = placements(maitre), []
+    poses, tuiles, cales = placements(maitre), [], pentes(maitre)
+
+    def en_pente(morceau, id_monde, haut, i, j):
+        """Morceau d'une cale : chaque sommet reçoit sa cote sur le plan incliné (coordonnées à trois composantes)."""
+        if id_monde not in cales:
+            return morceau
+        return shapely.transform(shapely.force_3d(morceau), lambda p: np.column_stack([p[:, :2], cote_dessus(
+            haut, cales[id_monde], p[:, 0] + i * COTE, p[:, 1] + j * COTE)]), include_z=True)
+
     for i in range(int(x0 // COTE), int(x0 // COTE) + z.shape[1] // n):
         for j in range(int(y0 // COTE), int(y0 // COTE) + z.shape[0] // n):
             l, c = round((j * COTE - y0) / pas), round((i * COTE - x0) / pas)
             terrain = marges[l:l + n + 3, c:c + n + 3]
-            entites = [{"type": "Feature", "geometry": json.loads(shapely.to_geojson(morceau)),
+            entites = [{"type": "Feature",
+                        "geometry": json.loads(shapely.to_geojson(en_pente(morceau, id_monde, haut, i, j))),
                         "properties": {"id_monde": id_monde, "categorie": categorie, "haut": haut, "bas": bas,
                                        **({"rayon": RAYON_DUC} if morceau.geom_type == "Point" else {})}}
                        for id_monde, categorie, haut, geometrie, matiere, bas in pieces
@@ -353,6 +429,11 @@ def controler(zone: str, fiche: dict, maitre: dict) -> None:
        f"{ecart * 1000:.2f} mm")
     ok(ecart_cote < 1e-3, f"dessus de chaque ouvrage à sa cote (x3d_hauteur, HEIGHT du bâti) : écart max "
                           f"{ecart_cote * 1000:.3f} mm")
+    # Jours : sur les pièces passées à Blender (leurs positions et leurs dessus viennent d'être relus dans les .glb).
+    noeuds, pieces = pieces_cotees(maitre, fiche, z[::-1], mnt.res[0], *mnt.bounds[:2])
+    ouverts = jours(pieces, pentes(maitre), noeuds, mnt.res[0], *mnt.bounds[:2])
+    ok(not ouverts, "aucun jour au bord d'une dalle (voisin aussi haut, ou parement jusqu'à lui)"
+       + "".join("\n    " + cas for cas in ouverts))
 
     print(f"  monde {monde['version']} ; tuile : version, triangles du terrain et des ouvrages, octets par fichier")
     for cle, t in sorted(tuiles.items()):
@@ -381,8 +462,7 @@ def main() -> None:
     sans_cote = ({o["id_monde"] for couche in ("SLCONS_L", "SLCONS_A", "BUISGL_A") for o in maitre[couche]}
                  - {piece[0] for piece in ouvrages(maitre, fiche["niveaux"]["pm95"])})
     if sans_cote:
-        print(f"  non construits, sans x3d_hauteur (ouvrage) ou HEIGHT (bâti), ou cales portées par le terrain : "
-              f"{', '.join(sorted(sans_cote))}")
+        print(f"  non construits, sans x3d_hauteur (ouvrage) ou HEIGHT (bâti) : {', '.join(sorted(sans_cote))}")
 
     blender = subprocess.run(
         [str(BLENDER), "--background", "--factory-startup", "--python-exit-code", "1",
