@@ -34,7 +34,10 @@ from outils.chemins import CONFIG
 # § 7.6.1, puis les classes ajoutées pour le maître d'essai (cardinale, balises des musoirs, voyant, bâti).
 COUCHES = ("SLCONS_L", "SLCONS_A", "LNDARE_A", "COALNE_L", "DRGARE_A", "BOYLAT_P", "LIGHTS_P", "MORFAC_P", "BERTHS_P",
            "LNDMRK_P", "WRECKS_P", "UWTROC_P", "OBSTRN_P", "SBDARE_A", "TSSLPT_A",
-           "BOYCAR_P", "BCNLAT_P", "TOPMAR_P", "BUISGL_A")
+           "BOYCAR_P", "BCNLAT_P", "TOPMAR_P", "BUISGL_A",
+           # navigation d'une zone réelle (navigation.py) : marques spéciales, balise cardinale, brume, réflecteurs,
+           # alignement et route recommandée, pontons flottants (§ 7.6.6)
+           "BOYSPP_P", "BCNCAR_P", "BCNSPP_P", "FOGSIG_P", "RADRFL_P", "NAVLNE_L", "RECTRC_L", "PONTON_L")
 PRIMITIVES = {"P": ("Point", "Point"), "L": ("Line", "LineString"), "A": ("Area", "Polygon")}  # nom S-57, type OGR
 TYPES_S57 = {"E": "int32", "I": "int32", "F": "float64", "A": "object", "L": "object", "S": "object"}
 

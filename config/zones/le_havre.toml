@@ -250,6 +250,13 @@ maquette_passe = [602157.03, 471802.59, 25.0, 603127.31, 471560.62, 5.0]
 maquette_avant_port = [603127.31, 471560.62, 25.0, 604118.0, 471299.0, 0.0]
 # Poste transmanche : du milieu de l'accès au bassin de la Manche (LHV-DRGARE-0003) vers les terminaux (LHV-DRGARE-0005).
 maquette_poste_transmanche = [604400.0, 471400.0, 25.0, 604850.0, 471560.0, 0.0]
+# Vues rapprochées des jonctions relues par ETDEL sur la maquette (cales, racines de digues, relief hors patch), œil
+# à 110–170 m de la cible. Cibles : sommets du maître (têtes des cales LHV-SLCONS-0036 et 0037) ; buttes : sommet du
+# MNT maître hors du contour (604 050 / 470 700).
+retouche_racine_normand = [603570.0, 471620.0, 25.0, 603674.0, 471704.0, 2.0]   # de l'avant-port, vers le Nord-Est
+retouche_cale_normand = [603600.0, 471800.0, 30.0, 603665.0, 471720.0, 1.0]     # du port de plaisance, vers le Sud-Est
+retouche_racine_olsen = [603500.0, 472090.0, 30.0, 603624.0, 472050.0, 1.0]     # du port de plaisance, vers l'Est
+retouche_buttes = [603750.0, 471000.0, 25.0, 604120.0, 470660.0, 10.0]          # de l'avant-port, vers le Sud-Est
 
 [objets]
 # Remarquables candidats (§ 7.9.6), à confirmer sur les publications à l'étape 7 ; positions et hauteurs viendront
@@ -290,3 +297,90 @@ amers = ["Clocher de l'église Saint-Joseph", "Phare de la Hève", "Feu de la di
 "LHV-LNDARE-0032" = 4.80   # Digue Sud
 "LHV-LNDARE-0033" = 4.90
 "LHV-LNDARE-0034" = 3.00   # Digue Charles Olsen
+
+[navigation]
+# Étape 6 (§ 7.8.1) : ce que outils/monde_s57/navigation.py ne tire pas seul des sources. Positions du balisage : SHOM,
+# Balisage maritime (§ 7.4.1) ; attributs comparés à OpenSeaMap ; épaves et obstructions : SHOM (CC BY-SA 4.0, usage
+# interne, attribution dans SORIND).
+# PM de vives-eaux réelle, m au-dessus du niveau moyen : référence des hauteurs des sources (RAM 2025, site « Le
+# Havre » : PMVE 8,00 − NM 4,96). Une hauteur du monde (au-dessus de la PM du coefficient 95) = hauteur source − 0,11.
+pm_carte = 3.04
+# Alignement d'entrée : voie OSM qui en porte l'orientation (seamark:navigation_line:orientation, 106,8° ; Pub 114 :
+# 106°48') et le bout Est de la route à suivre ; feu antérieur : identifiant SHOM de son support. Le feu postérieur,
+# 1 370 m derrière, est hors du patch.
+alignement = { osm = 1232274956, feu_avant = "FR000002586900001" }
+date_ortho = "20261110"   # BD ORTHO à 20 cm ([sources] du registre : ign_bd_ortho_le_havre), date du téléchargement
+
+[navigation.vues]
+# Vues rapprochées sur la BD ORTHO à 20 cm (build/apercus/le_havre/navigation_<nom>.png) : x_min, y_min, x_max, y_max
+# en mètres Lambert Manche, puis le pas de l'image en mètres. ESTIME (cadrage).
+passe = [602950, 471250, 603450, 471900, 0.4]
+transmanche = [604540, 471280, 604960, 471640, 0.25]
+plaisance = [603200, 471650, 603750, 472300, 0.4]
+
+# Ducs-d'Albe absents du SHOM, relevés sur la BD ORTHO à 20 cm (centre de la tête, ESTIME à 1 m près) : poste
+# transmanche, quatre ducs-d'Albe d'accostage reliés par une passerelle (OSM node/7366065861, 7366065860, 7366065859,
+# 7366065858, à 1 à 2 m) et le pieu qui porte le coude de la passerelle, absent d'OSM. CATMOR : 1 duc-d'Albe, 5 pieu.
+[[navigation.ducs]]
+point = [604745.0, 471500.0]
+catmor = 1
+[[navigation.ducs]]
+point = [604774.5, 471509.5]
+catmor = 1
+[[navigation.ducs]]
+point = [604804.5, 471517.5]
+catmor = 1
+[[navigation.ducs]]
+point = [604835.0, 471525.5]
+catmor = 1
+[[navigation.ducs]]
+point = [604858.0, 471519.0]
+catmor = 5
+
+# Pontons flottants absents d'OSM, axe relevé sur la BD ORTHO à 20 cm (ESTIME à 1 m près).
+[[navigation.pontons]]
+lieu = "pilotes, ponton Ouest"
+ligne = [[604684.0, 471446.5], [604754.5, 471445.0]]
+[[navigation.pontons]]
+lieu = "pilotes, ponton du milieu"
+ligne = [[604761.5, 471447.0], [604817.0, 471438.5]]
+[[navigation.pontons]]
+lieu = "parc à bouées (retiré du trait de quai au gel 1)"
+ligne = [[604896.5, 471410.5], [604925.5, 471413.0]]
+
+# Postes sans objet « berth » dans OSM : nom d'après OSM, point ESTIME.
+[[navigation.postes]]
+nom = "Terminal de Grande-Bretagne"
+source = "OSM node/848497788 (nom)"
+point = [604790.0, 471513.0]   # ESTIME : milieu de la file des quatre ducs-d'Albe d'accostage
+[[navigation.postes]]
+nom = "Quai de Southampton"
+source = "OSM way/538773530 (nom de la rue qui longe le quai, à 62 m)"
+point = [604526.45, 471570.82]   # ESTIME : point de LHV-SLCONS-0011 le plus proche du milieu de cette rue
+
+# Contrôle des feux sur la NGA Pub 114 (capture du 14/09/2026, lue le 11/11/2026 ; § 7.4.2 : caractéristiques
+# seulement) : numéro, identifiant SHOM du feu, puis rythme, groupe, période (s), couleur, hauteur (m), portée (M).
+[[navigation.pub114]]
+numero = "8632 Munier Quai d'Escale, range front"
+feu = "FR000003824600001"
+attendu = [1, "", 0.0, "1", 36.0, 24.0]
+[[navigation.pub114]]
+numero = "8648 Digue Nord, outer head"
+feu = "FR000003817900001"
+attendu = [2, "(1)", 4.0, "3", 15.0, 8.0]
+[[navigation.pub114]]
+numero = "8652 Yacht basin"
+feu = "FR000003819000001"
+attendu = [2, "(2)", 6.0, "4", 5.0, 2.0]
+[[navigation.pub114]]
+numero = "8656 Digue Sud, outer head"
+feu = "FR000003818500001"
+attendu = [2, "(1)", 4.0, "4", 15.0, 8.0]
+[[navigation.pub114]]
+numero = "8660 N. mole, SW. spur"
+feu = "FR000003825800001"
+attendu = [8, "(2)", 6.0, "3", 7.0, 6.0]
+[[navigation.pub114]]
+numero = "8664 S. mole"
+feu = "FR000003826400001"
+attendu = [8, "(2)", 6.0, "4", 7.0, 6.0]
