@@ -39,9 +39,10 @@ tracé. Le plan est l'eau du maître coupée par les lignes de partage de la fic
 n'atteint aucun talus descendant, à PENTE, des fonds mesurés du plan (dans les eaux abritées, un fond mesuré à la PM
 ou isolé sur moins d'ILOT est écarté : bateau, ponton, mur), des plans voisins moins profonds et des plans sans
 cote ; un fond mesuré plus profond que la cote y est mis à la cote. Il reste à MARGE des digues et des enrochements,
-comme le fond dragué du large. Limites communes avec les quais et les terres là où aucun talus ne s'interpose, quittées
-à un sommet du maître seulement. Un plan coté dont le fond dragué manque au maître (OBJNAM = nom du plan) le reçoit ;
-les autres sont gardés, avec leur identifiant.
+comme le fond dragué du large, sauf dans un plan à `estran` (ci-dessous), dont le talus tient lieu de marge. Limites
+communes avec les quais et les terres là où aucun talus ne s'interpose, quittées à un sommet du maître seulement. Un
+plan coté dont le fond dragué manque au maître (OBJNAM = nom du plan) le reçoit ; les autres sont gardés, avec leur
+identifiant.
 
 Dans le MNT, un plan coté est à sa cote partout où le fond est sans mesure, jusqu'au pied des quais, hors de ces
 talus ; il l'est donc aussi au-delà d'un fond dragué rétréci à la main, sauf si la fiche donne au plan ses berges
@@ -49,6 +50,16 @@ talus ; il l'est donc aussi au-delà d'un fond dragué rétréci à la main, sau
 celles que couvrait le premier jet, sont alors à la cote de la berge, que rejoint un talus à PENTE monté du bord du
 fond dragué ; tant que le fond dragué est celui du premier jet, rien ne change. Les sondes isolées de la note
 ([[fonds.sondes]]) ne sont qu'un contrôle affiché. Hors des eaux abritées, un fond sans mesure reste interpolé.
+
+Estran d'un plan coté (§ 7.4.2 : sous l'eau et sur l'estran la carte prime), quand la fiche lui donne `estran`, la
+largeur de la bande découvrante mesurée sur la carte au pied de chaque ouvrage du maître (id_monde → mètres, de l'axe
+d'un ouvrage en surface, du trait d'un ouvrage en ligne ; pour un feu, deux largeurs comptées de lui, par son travers
+puis au-delà dans l'axe ; un ouvrage non cité prend celle de son voisin cité le plus proche). Le fond mesuré n'est
+alors gardé que dans cette bande, au-dessus du ZH et sous un talus à VASE qui passe au ZH au bord de la bande et
+descend à la cote du plan, à laquelle est tout le reste : aucun talus de fond mesuré n'y descend plus. La bande du
+MNT s'arrête à RECUL mailles en deçà de la largeur lue : l'isobathe 0 de la cellule, que les dérivés tirent du côté
+profond, passe ainsi à cette largeur. Contrôle : aucun ponton du maître au-dessus d'un fond plus haut que le ZH, hors
+le bout qui tient à un ouvrage (passerelle). Un plan sans `estran` ne change pas.
 """
 
 import argparse
@@ -94,6 +105,13 @@ TOLERANCE = 10.0   # m : ESTIME, un dixième de maille du MNT de façade ; simpl
 AIRE_MIN = 40000.0   # m² : ESTIME, six mailles du MNT de façade ; fosse plus petite laissée au fond naturel
 RETRAIT = 100.0    # m : une maille du MNT de façade ; la cote se mesure hors des flancs
 QUANTILE = 0.95    # ESTIME : part des mailles mesurées au moins aussi profondes que la cote retenue (cote prudente)
+RECUL = 2.5        # mailles : ESTIME, recul vers le profond de l'isobathe 0 de la cellule sur celle du MNT (derives.py,
+#                    le moins profond des neuf mailles voisines, puis lissé), mesuré sur le port de plaisance du Havre :
+#                    12,6 m en médiane à la maille de 5 m, de 11,1 à 14,2 m. L'estran du MNT s'arrête d'autant en deçà
+#                    de la largeur lue sur la carte, pour que celui de la cellule s'arrête à cette largeur
+VASE = 1 / 5       # ESTIME : talus au pied de l'estran d'un plan abrité, à la borne douce de PENTE (vases), faute de
+#                    lecture ; à 1/3 son pied, donc le contour du fond dragué, tombe sur l'isobathe 0 de la cellule et
+#                    la hache en éclats
 PENTE = 1 / 3      # ESTIME : talus d'un fond dragué dans le sable et les graviers, entre le 3/2 d'un enrochement et le
 #                    1/5 des vases ; le MNT de façade donne 130 m de passe à plus de 14,5 m, ce talus aussi
 ILOT = 500.0       # m² : ESTIME, vingt mailles ; fond mesuré plus petit, isolé en eau abritée : bateau, ponton, mur
@@ -236,6 +254,7 @@ class Milieux:
         lignes = lire(chemin, "SLCONS_L")
         self.quais = [o for o in lignes if o["CATSLC"] not in TALUS]   # CATSLC nul : mur droit
         self.enroches = shapely.union_all([o["geometry"] for o in [*ouvrages, *lignes] if o["CATSLC"] in TALUS])
+        self.ouvrages, self.feux = [*ouvrages, *lignes], lire(chemin, "LIGHTS_P")   # estran d'un plan coté
         self.terre_maitre = shapely.union_all([o["geometry"] for o in self.terres])
         boite = shapely.box(*grille.boite)
         voies, eaux, _, _ = squelette.lire_osm(SOURCES / fiche["sources"]["osm"])
@@ -350,16 +369,62 @@ def plans(fiche: dict, milieux: Milieux, dragues: list[dict]) -> list[dict]:
     return resultat
 
 
+def talus_estran(grille: Grille, milieux: Milieux, p: dict, zh: float) -> np.ndarray:
+    """Talus qui borne l'estran d'un plan (`estran` de la fiche : largeurs lues sur la carte), en chaque maille du
+    plan (−inf ailleurs) : la plus haute des pentes à VASE qui passent au ZH à RECUL en deçà de la largeur de chaque
+    ouvrage qui borde le plan. La largeur se compte du trait d'un ouvrage en ligne et de l'axe d'un ouvrage en surface
+    (sa demi-largeur, aire sur périmètre, s'ajoute à la distance à son bord) ; un ouvrage non cité prend, de son bord,
+    celle de l'ouvrage cité le plus proche de lui, la plus étroite s'il en touche plusieurs. Un feu cité porte deux
+    largeurs, par son travers et dans l'axe : au-delà de lui (du bout le plus lointain de l'ouvrage cité le plus proche
+    vers le feu), la distance se compte du feu et la largeur passe de l'une à l'autre avec l'angle.
+    `p["bords"]` : largeur retenue pour chaque ouvrage, de son bord."""
+    cites = {i: next(o["geometry"] for o in [*milieux.ouvrages, *milieux.feux] if o["id_monde"] == i)
+             for i in p["estran"]}
+    bords = {i: p["estran"][i] - g.area / g.length for i, g in cites.items() if g.geom_type != "Point"}
+    porteurs = {i: min(bords, key=lambda j: cites[j].distance(g)) for i, g in cites.items() if i not in bords}
+    x, y = grille.X[p["dans"]], grille.Y[p["dans"]]
+    points, hauts, p["bords"] = shapely.points(x, y), [], {}
+    for o in milieux.ouvrages:
+        g = o["geometry"]
+        if g.distance(p["geometry"]) > 2 * squelette.PRECISION:   # ne borde pas le plan
+            continue
+        cite = min(bords, key=lambda j: (j != o["id_monde"], round(cites[j].distance(g), 2), bords[j]))
+        largeur, d = np.full(x.shape, bords[cite]), shapely.distance(points, g)
+        for feu in (i for i, j in porteurs.items() if j == o["id_monde"]):
+            f, (travers, bout) = shapely.get_coordinates(cites[feu])[0], p["estran"][feu]
+            axe = f - max(shapely.get_coordinates(g), key=lambda s: np.hypot(*(s - f)))
+            s, r = ((x - f[0]) * axe[0] + (y - f[1]) * axe[1]) / np.hypot(*axe), np.hypot(x - f[0], y - f[1])
+            largeur = np.where(s > 0.0, travers + (bout - travers) * (s / np.maximum(r, 1e-9)) ** 2, largeur)
+            d = np.where(s > 0.0, r, d)
+        hauts.append(zh + VASE * (largeur - RECUL * grille.pas - d))
+        p["bords"][o["id_monde"]] = bords[cite]
+    talus = np.full(grille.forme, -np.inf)
+    talus[p["dans"]] = np.max(hauts, axis=0)
+    return talus
+
+
 def bassiner(fiche: dict, grille: Grille, milieux: Milieux, z: np.ndarray, origine: np.ndarray,
              cotes: list[dict], dragues: list[dict] = ()) -> np.ndarray:
     """Fond des plans cotés : à la cote de la carte (DRVAL1, ajouté à chaque plan) là où le fond est sans mesure ou
     mesuré plus profond (mailles `refaites`), relevé par les talus qui descendent des autres mailles en eau. Avec
-    les fonds dragués du maître (`dragues`), un plan à berges est à la cote de sa berge hors du sien."""
+    les fonds dragués du maître (`dragues`), un plan à berges est à la cote de sa berge hors du sien. Un plan à
+    `estran` ne garde son fond mesuré que dans la bande découvrante de la carte (talus_estran), au-dessus du ZH et
+    sous ce talus ; une maille de la bande sans un tel fond prend celui de ses voisines, le talus à défaut."""
     zh, zh_carte = fiche["niveaux"]["zh"], fiche["niveaux"]["zh_carte"]
     haut, libre = np.where(milieux.eau, z, -np.inf).astype(float), np.zeros(grille.forme, bool)
     for p in cotes:
         p["DRVAL1"] = np.floor((zh - zh_carte + p["carte"]) * 10.0 + 1e-6) / 10.0
         p["dans"] = milieux.eau & grille.trame([p["geometry"]])
+        if "estran" in p:   # la carte prime (§ 7.4.2) : hors de la bande, talus puis cote du plan
+            # shortcut: aucun talus n'y descend d'un plan voisin moins profond (aucun au Havre) ; rendre `libre` les
+            # mailles hors de la bande le jour où un tel voisin existe, sauf le long d'un ouvrage en ligne (épi).
+            talus = talus_estran(grille, milieux, p, zh)
+            bande = talus >= zh
+            garde = bande & (origine != SANS_MESURE) & (z > zh)
+            haut[p["dans"]] = np.where(bande, np.minimum(prolonger(np.where(garde, z, np.inf), bande & ~garde, bande),
+                                                         talus), np.maximum(talus, zh - p["DRVAL1"]))[p["dans"]]
+            p["refaites"] = p["dans"] & ~(garde & (z <= talus))
+            continue
         p["refaites"] = p["dans"] & ((origine == SANS_MESURE) | (z < zh - p["DRVAL1"]))
         haut[p["refaites"]] = zh - p["DRVAL1"]
         libre |= p["dans"] & (origine == SANS_MESURE)
@@ -387,7 +452,9 @@ def bassins(fiche: dict, grille: Grille, milieux: Milieux, haut: np.ndarray, cot
     objets = []
     for p in cotes:
         talus = shapely.union_all(grille.polygones(p["dans"] & (haut > zh - p["DRVAL1"] + 1e-3)))
-        talus = talus.buffer(grille.pas).simplify(grille.pas / 2).union(milieux.enroches.buffer(MARGE))
+        talus = talus.buffer(grille.pas).simplify(grille.pas / 2)
+        if "estran" not in p:   # faute de largeur d'estran lue sur la carte : à MARGE des digues et des enrochements
+            talus = talus.union(milieux.enroches.buffer(MARGE))
         reste = shapely.set_precision(p["geometry"].difference(talus), squelette.PRECISION)
         forme, *autres = sorted(squelette.morceaux(reste, 2), key=shapely.area, reverse=True)
         if any(g.area >= MIETTE for g in autres):
@@ -414,8 +481,9 @@ def bassins(fiche: dict, grille: Grille, milieux: Milieux, haut: np.ndarray, cot
             "SORIND": "SHOM, carte marine (RasterMarine), valeur seule : docs/recherches/le_havre_fonds_carte_shom.md ; "
                       "limites outils/monde_s57/fonds.py",
             "SORDAT": "202608", "ecart": True,
-            "ecart_motif": "cote lue sur la carte SHOM ; limite estimée : squelette, pied des talus des fonds mesurés "
-                           "(Litto3D), lignes de partage de la fiche"})
+            "ecart_motif": "cote lue sur la carte SHOM ; limite estimée : squelette, " + (
+                "pied du talus de l'estran (largeurs lues sur la carte, ouvrage par ouvrage)" if "estran" in p else
+                "pied des talus des fonds mesurés (Litto3D)") + ", lignes de partage de la fiche"})
     return objets
 
 
@@ -580,15 +648,33 @@ def controler(zone: str, fiche: dict, grille: Grille, milieux: Milieux, chemin: 
               f"{np.median(monde):.1f} ; carte " + ", ".join(
                   f"{c:g} (au plus proche {v:.1f}, écart {v - c:+.1f})" for c, v in zip(s["carte"], proche)))
 
+    solide = shapely.union_all([m.terre_maitre, *(o["geometry"] for o in m.cales)])
+    for p in (p for p in eaux if "estran" in p):
+        # Seul passe au-dessus de l'estran le bout d'un ponton qui tient à un ouvrage : sa passerelle.
+        pontons, passerelles, echoues = lire(chemin, "PONTON_L"), 0, []
+        pontons = [o for o in pontons if o["geometry"].intersects(p["geometry"])]
+        for o in pontons:
+            sec = profil(grille, z, o["geometry"])[1] > zh
+            tient = [shapely.Point(b).distance(solide) < PIED for b in shapely.get_coordinates(o["geometry"])[[0, -1]]]
+            n = sec.sum()
+            passerelles += bool(n)
+            if n and not ((tient[0] and sec[:n].all()) or (tient[1] and sec[-n:].all())):
+                echoues.append(o["id_monde"])
+        ok(not echoues, f"{p['nom']} : {len(pontons)} pontons, aucun au-dessus d'un fond plus haut que le ZH, hors le "
+           f"bout de {passerelles} d'entre eux qui tient à un ouvrage (passerelle)" if not echoues else
+           f"{p['nom']} : pontons au-dessus d'un fond plus haut que le ZH {echoues}")
+
+    # Hors des plans à estran : la bande découvrante de la carte y est au pied des quais, plus haute que le fond devant.
+    ailleurs = m.eau & ~grille.trame([p["geometry"] for p in eaux if "estran" in p])
     murs, pires = grille.trame([o["geometry"].buffer(PIED) for o in m.quais]), []
     for o in m.quais:
-        pres = m.eau & grille.trame([o["geometry"].buffer(PIED)])
+        pres = ailleurs & grille.trame([o["geometry"].buffer(PIED)])
         devant = m.eau & ~murs & grille.trame([o["geometry"].buffer(3 * PIED)])
         if pres.any() and devant.any():
             pires.append((float(z[pres].max() - z[devant].max()), o["id_monde"]))
-    ok(max(pires)[0] <= 0.01, f"pied de quai : devant {len(pires)} ouvrages droits, aucune maille à moins de "
-       f"{PIED:g} m du mur n'est plus haute que le fond entre {PIED:g} et {3 * PIED:g} m (pire écart "
-       f"{max(pires)[0]:+.2f} m, {max(pires)[1]})")
+    ok(max(pires)[0] <= 0.01, f"pied de quai : devant {len(pires)} ouvrages droits hors des plans à estran, aucune "
+       f"maille à moins de {PIED:g} m du mur n'est plus haute que le fond entre {PIED:g} et {3 * PIED:g} m (pire "
+       f"écart {max(pires)[0]:+.2f} m, {max(pires)[1]})")
 
     sans_cote = m.dedans & m.terre & (origine != OUVRAGE)
     ok(z[m.eau].max() <= pm95 + 1e-4 and z[sans_cote].min() >= pm95 - 1e-4,
@@ -673,6 +759,9 @@ def main() -> None:
     haut = bassiner(fiche, grille, milieux, z, origine, cotes, dragues)
     for p in cotes:   # plans cotés : cote de la carte, berges et talus, là où le fond n'est pas mesuré moins profond
         z[p["refaites"]], origine[p["refaites"]] = haut[p["refaites"]], EN_TALUS
+        if "estran" in p:
+            print(f"  estran de « {p['nom']} », largeur lue sur la carte comptée du bord de l'ouvrage (MNT : "
+                  f"{RECUL * grille.pas:g} m de moins) : " + ", ".join(f"{i} {v:.1f} m" for i, v in p["bords"].items()))
     for o in dragues:
         dans = grille.trame([o["geometry"]])
         z[dans], origine[dans] = zh - o["DRVAL1"], DRAGUE

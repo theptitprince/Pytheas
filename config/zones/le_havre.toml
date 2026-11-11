@@ -188,6 +188,26 @@ nom = "Port de plaisance (anse de Joinville, anse des Régates)"
 point = [603450, 471900]
 carte = 2.0   # ESTIME : aucune sonde ; borne profonde de la tranche entre les isobathes 0 et 2 m (ETDEL, 10/11/2026)
 mention = "aucune sonde, entre les isobathes 0 et 2 m ; ESTIME : borne profonde de la tranche (ETDEL, 10/11/2026)"
+# Estran : largeur de la bande découvrante au pied de chaque ouvrage du maître, en mètres, mesurée sur la carte SHOM
+# (docs/recherches/le_havre_fonds_carte_shom.md, « Estran des eaux abritées », lecture du 11/11/2026, à 3 m près ; la
+# carte prime, § 7.4.2) : de l'axe d'une digue (ouvrage en surface), du trait d'un quai (ouvrage en ligne). Un feu
+# porte deux largeurs comptées de lui : par son travers, puis au-delà de lui dans l'axe de la digue. Un ouvrage non
+# cité (cale, bout de quai) prend la largeur de son voisin. Hors de cette bande, le plan est à sa cote.
+[fonds.plans.estran]
+"LHV-SLCONS-0034" = 21.0           # digue Charles Olsen, de chaque côté de l'axe
+"LHV-LIGHTS-0009" = [21.0, 29.0]   # son feu : 29 m au-delà du feu
+"LHV-SLCONS-0031" = 33.0           # digue Nord, côté port
+"LHV-SLCONS-0030" = 44.0           # digue Augustin Normand, côté port
+"LHV-LIGHTS-0017" = [37.0, 24.0]   # son feu : 24 à 37 m autour du feu. ESTIME : 37 m par le travers, du côté des 44 m
+#                                    de la digue, 24 m dans l'axe
+"LHV-SLCONS-0009" = 45.0           # rive Est de l'anse de Joinville : 42 à 50 m, 45 m retenus par la note
+"LHV-SLCONS-0003" = 31.0           # rive Est de l'anse des Régates
+"LHV-SLCONS-0004" = 17.0           # fond de l'anse des Régates, trois ouvrages
+"LHV-SLCONS-0005" = 17.0
+"LHV-SLCONS-0006" = 17.0
+"LHV-SLCONS-0007" = 30.0           # angle Sud-Est, deux ouvrages
+"LHV-SLCONS-0008" = 30.0
+"LHV-SLCONS-0035" = 0.0            # épi, côté port : aucun estran
 [[fonds.plans]]
 nom = "Port de pêche"
 point = [604830, 471660]
