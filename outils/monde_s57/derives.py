@@ -10,8 +10,9 @@ Le maître n'est que lu. Trois couches en Lambert Manche, à ouvrir dans QGIS, q
 
 Profondeurs en mètres sous le zéro hydrographique (§ 7.3.4) : profondeur = zh − cote du MNT.
 Règle de sécurité, « la carte n'est jamais plus profonde que le fond » : tout se tire du fond de la carte, qui vaut en
-chaque maille le moins profond des fonds du MNT sur elle et ses huit voisines. Isobathes et sondes sont ainsi du côté
-des hauts-fonds, d'une maille au plus, que le fond 3D soit lu maille par maille ou interpolé entre centres de mailles.
+chaque maille le moins profond des fonds du MNT sur elle et ses huit voisines, puis lissé sans jamais devenir plus
+profond (lisser) pour que les isobathes soient des courbes et non les marches de la maille. Isobathes et sondes sont
+ainsi du côté des hauts-fonds, que le fond 3D soit lu maille par maille ou interpolé entre centres de mailles.
 Les isobathes sont les lignes de niveau de ce fond, interpolé linéairement sur les deux triangles de chaque carré de
 quatre centres de mailles. Un triangle que touche une zone de profondeur a un sommet où le fond de la carte atteint
 la borne de la zone : les neuf mailles du MNT autour de ce sommet, dont les quatre du carré, sont donc au moins aussi
@@ -44,6 +45,10 @@ TOLERANCE_POSITION = 0.05                   # m : concordance maître ↔ cellul
 # m sur la carte. ESTIME : une sonde par carré de 2 cm de carte à l'échelle de compilation, densité lisible entre
 # les isobathes d'une carte de port ; à régler à la vue de la cellule.
 ECART_SONDES = 0.02
+# Passes de lissage du fond de la carte. ESTIME : essais à 1, 2 et 3 passes sur la cellule du Havre (MNT à 5 m),
+# relus au 1 : 1 500 ; une passe efface les marches de la maille du MNT le long des talus et des digues, chaque
+# passe de plus fait gagner à l'estran et aux petits fonds une à deux mailles de plus sur les talus.
+PASSES_LISSAGE = 1
 
 
 def lire(chemin: Path, table: str) -> list[dict]:
@@ -88,6 +93,18 @@ def fond_carte(profondeur: np.ndarray) -> np.ndarray:
     p = np.pad(profondeur, 2, mode="edge")
     lignes, colonnes = p.shape
     return np.minimum.reduce([p[i:lignes - 2 + i, j:colonnes - 2 + j] for i in range(3) for j in range(3)])
+
+
+def lisser(fond: np.ndarray) -> np.ndarray:
+    """Fond de la carte lissé, jamais plus profond que lui : à chaque passe, la moyenne (poids 1-2-1 dans chaque
+    sens) des moins profonds des neuf voisins. Chaque valeur moyennée autour d'un nœud est le moins profond d'un
+    voisinage qui contient ce nœud : la moyenne ne dépasse donc pas le fond en ce nœud, et les lignes de niveau, qui
+    ne reculent que vers le côté profond (de deux mailles par passe au plus sur un talus raide), sont des courbes."""
+    for _ in range(PASSES_LISSAGE):
+        p = np.pad(fond_carte(fond)[1:-1, 1:-1], 1, mode="edge")
+        p = (p[:, :-2] + 2.0 * p[:, 1:-1] + p[:, 2:]) / 4.0
+        fond = np.minimum(fond, (p[:-2] + 2.0 * p[1:-1] + p[2:]) / 4.0)    # minimum : garde contre l'arrondi
+    return fond
 
 
 def interpoler(fond: np.ndarray, x0: float, y0: float, pas: float, x, y) -> np.ndarray:
@@ -140,7 +157,7 @@ def deriver(zone: str) -> Path:
         pas, x_min, y_max = fichier.res[0], fichier.bounds.left, fichier.bounds.top
         profondeur = zh - fichier.read(1).astype("float64")
     assert profondeur.max() < ISOBATHES[-1], "fond plus profond que la dernière isobathe : allonger ISOBATHES"
-    fond = fond_carte(profondeur)
+    fond = lisser(fond_carte(profondeur))
     x0, y0 = x_min - pas / 2, y_max + pas / 2    # nœud du coin Nord-Ouest du fond de la carte
 
     # --- DEPARE : l'eau hors du groupe 1 du maître, découpée par les isobathes, chaque morceau classé par le fond
@@ -238,6 +255,7 @@ def deriver(zone: str) -> Path:
         if dedans.any() and profondeur[dedans].min() < o["DRVAL1"] - PRECISION_MNT:
             raise AssertionError(f"carte plus profonde que le MNT : DRVAL1 {o['DRVAL1']} m, fond "
                                  f"{profondeur[dedans].min():.2f} m")
+    ok((fond <= fond_carte(profondeur)).all(), "fond lissé jamais plus profond que le fond de la carte, en chaque nœud")
     ok(testees, f"carte jamais plus profonde que le MNT : DRVAL1 ≤ fond en {testees} centres de mailles")
     ok(all(o["sonde"] <= profondeur[int((y_max - o["geometry"].y) // pas), int((o["geometry"].x - x_min) // pas)]
            for o in soundg), f"{len(soundg)} sondes, aucune plus profonde que le MNT")
