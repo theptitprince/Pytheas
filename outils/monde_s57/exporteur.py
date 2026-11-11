@@ -10,6 +10,10 @@ les cellules du dossier. On ne retouche pas une cellule : on corrige le maître 
 Contenu : les objets du maître (attributs S-57 seuls), les dérivés (DEPARE, DEPCNT, SOUNDG) et les méta-objets
 M_COVR, M_NSYS et M_QUAL sur la zone à données ; la cellule est le rectangle de méridiens et de parallèles qui
 entoure cette zone, sans données hors d'elle (M_COVR, CATCOV 2). Hors champ pour l'instant : MAGVAR, TS_PAD, TS_FEB.
+Navigation : un équipement (voyant, feu, signal de brume) est l'esclave de la structure qui le porte (id_support) ;
+un réflecteur radar porté par une aide n'est pas un objet mais CONRAD 3 sur sa structure ; un alignement (NAVLNE, les
+RECTRC qui la touchent, les structures des feux d'alignement posées sur son tracé) est agrégé par un C_AGGR. Un
+attribut obligatoire absent du maître n'arrête pas l'export : il est listé, à compléter au maître.
 Normes citées : S-57 éd. 3.1 (parties 2 et 3), sa spécification de produit ENC éd. 2.0 (« App. B.1 ») et l'UOC
 éd. 4.4.0 (App. B.1, annexe A), lues sur iho.int.
 Topologie chaîne-nœud (S-57, partie 2, § 2.2.1.2) construite ici : limites ramenées au millimètre, sommet posé
@@ -66,6 +70,20 @@ ACCROCHAGE = 0.002
 PAS_DENSIFICATION = 200.0
 # Équipements, esclaves de la structure qui les porte (UOC, § 12.1.1 et 12.1.2).
 EQUIPEMENTS = ("DAYMAR", "FOGSIG", "LIGHTS", "RADSTA", "RDOSTA", "RETRFL", "RTPBCN", "SISTAT", "SISTAW", "TOPMAR")
+# Classes dont les lignes croisent librement les autres limites : en chaîne-nœud deux arêtes peuvent se croiser hors
+# d'un nœud, seul le graphe planaire l'interdit (S-57, partie 2, § 2.2.1.2 et 2.2.1.3).
+LIBRES = ("NAVLNE", "PONTON", "RECTRC")
+# Attributs obligatoires des classes du gabarit et des dérivés (App. B.1, § 3.5.2, tableau 3.2) ; « A|B » : au moins
+# un des deux. LIGHTS et COLPAT : manquants(). TSSLPT (ORIENT, sauf jonction) n'est pas contrôlé.
+OBLIGATOIRES = {
+    "BCNCAR": ("BCNSHP", "CATCAM", "COLOUR"), "BCNLAT": ("BCNSHP", "CATLAM", "COLOUR"),
+    "BCNSPP": ("BCNSHP", "CATSPM", "COLOUR"), "BERTHS": ("OBJNAM",), "BOYCAR": ("BOYSHP", "CATCAM", "COLOUR"),
+    "BOYLAT": ("BOYSHP", "CATLAM", "COLOUR"), "BOYSPP": ("BOYSHP", "CATSPM", "COLOUR"), "DEPARE": ("DRVAL1", "DRVAL2"),
+    "DEPCNT": ("VALDCO",), "DRGARE": ("DRVAL1",), "FOGSIG": ("CATFOG",), "LNDMRK": ("CATLMK", "CONVIS"),
+    "M_COVR": ("CATCOV",), "M_NSYS": ("MARSYS",), "M_QUAL": ("CATZOC",), "MORFAC": ("CATMOR",),
+    "NAVLNE": ("CATNAV", "ORIENT"), "OBSTRN": ("VALSOU", "WATLEV"), "RECTRC": ("ORIENT", "TRAFIC", "CATTRK"),
+    "SBDARE": ("NATSUR|NATQUA",), "TOPMAR": ("TOPSHP",), "UWTROC": ("VALSOU", "WATLEV"),
+    "WRECKS": ("WATLEV", "CATWRK|VALSOU")}
 # Valeurs de SCAMIN (UOC, § 2.2.7.1, tableau 2.4) : un pas = la valeur suivante vers les petites échelles.
 VALEURS_SCAMIN = (19999999, 9999999, 4999999, 2999999, 1499999, 999999, 699999, 499999, 349999, 259999, 179999,
                   119999, 89999, 59999, 44999, 29999, 21999, 17999, 11999, 7999, 3999, 1999, 999)
@@ -142,8 +160,11 @@ def pas_scamin(classe: str, a: dict[str, str]) -> int | None:
     fonctions = a.get("FUNCTN", "").split(",")
     profond = float(a.get("VALSOU", 0.0)) > 30.0 and a.get("EXPSOU") != "2"
     match classe:
-        case "BCNLAT" | "BOYCAR" | "BOYLAT" | "TOPMAR":
+        case ("BCNCAR" | "BCNLAT" | "BCNSPP" | "BOYCAR" | "BOYLAT" | "BOYSPP" | "FOGSIG" | "NAVLNE" | "RADRFL"
+              | "RECTRC" | "TOPMAR"):
             return 3
+        case "PONTON":      # en ligne ; en surface (groupe 1, « NOT SET ») il n'a pas de couche au gabarit
+            return None if remarquable else 2
         case "LIGHTS":
             return 4
         case "BERTHS" | "SBDARE" | "SOUNDG":
@@ -161,15 +182,38 @@ def pas_scamin(classe: str, a: dict[str, str]) -> int | None:
             return 4 if profond else None
         case "WRECKS":
             return 3 if (a.get("CATWRK") == "1" or profond) and not remarquable else None
-        case "COALNE" | "SLCONS" | "TSSLPT" | "DEPARE" | "DRGARE" | "LNDARE" | "M_COVR" | "M_NSYS" | "M_QUAL":
+        case ("COALNE" | "SLCONS" | "TSSLPT" | "DEPARE" | "DRGARE" | "LNDARE" | "M_COVR" | "M_NSYS" | "M_QUAL"
+              | "C_AGGR"):
             return None     # « NOT SET » au tableau ; jamais de SCAMIN sur le groupe 1 et les méta-objets (§ 2.2.7)
     raise ValueError(f"{classe} : pas de SCAMIN à relever au tableau 2.5 de l'UOC")
 
 
+def manquants(classe: str, a: dict[str, str]) -> list[str]:
+    """Attributs obligatoires absents d'un objet : OBLIGATOIRES ; feux (même tableau), hors feux d'obstacle aérien
+    et détecteurs de brume, que les maîtres n'ont pas ; COLPAT dès qu'il y a plusieurs couleurs, sauf pour un feu
+    (UOC, § 2.4). ORIENT d'un feu directionnel est présent même vide (UOC, § 12.8.6.5)."""
+    voulus = list(OBLIGATOIRES.get(classe, ()))
+    if classe == "LIGHTS":
+        voulus = ["COLOUR", "LITCHR"] + ["SIGPER", "SIGGRP"] * (a.get("LITCHR") != "1")    # 1 : feu fixe
+        voulus += ["SECTR1", "SECTR2"] * ("SECTR1" in a or "SECTR2" in a)
+        voulus += ["ORIENT"] * bool({"1", "16"} & set(a.get("CATLIT", "").split(",")))
+    elif "," in a.get("COLOUR", ""):
+        voulus.append("COLPAT")
+    return [v for v in voulus if not any(a.get(x) or (classe == "LIGHTS" and x == "ORIENT" and x in a)
+                                         for x in v.split("|"))]
+
+
+def couches_maitre(maitre: Path) -> list[str]:
+    """Couches de classe présentes dans un maître : un maître plus ancien que le gabarit n'a pas les dernières."""
+    presentes = set(pyogrio.list_layers(maitre)[:, 0])
+    return [couche for couche in gabarit.COUCHES if couche in presentes]
+
+
 def rassembler(zone: str, donnees, echelle: int) -> list[dict]:
     """Objets de la cellule sur la zone à données `donnees`, dans l'ordre d'écriture (méta-objets, puis les esclaves
-    avant leurs maîtres : App. B.1, § 6.1.1) : classe, prim (1 point, 2 ligne, 3 surface), geometrie, attributs
-    {acronyme: texte}, foid, id_monde, id_support (d'un équipement), esclaves."""
+    avant leurs maîtres, puis les collections : App. B.1, § 6.1.1) : classe, prim (1 point, 2 ligne, 3 surface, 255
+    sans géométrie), geometrie, attributs {acronyme: texte}, foid, id_monde, id_support (d'un équipement), esclaves,
+    pairs (objets qu'agrège une collection)."""
     maitre, derives = MAITRES / zone / "maitre.gpkg", BUILD / "derives" / zone / "derives.gpkg"
     fidn = {ligne["id_monde"]: int(ligne["fidn"]) for ligne in lire(maitre, "ids")}
     objets = []
@@ -178,9 +222,10 @@ def rassembler(zone: str, donnees, echelle: int) -> list[dict]:
         # FOID : FIDN de la table ids et FIDS 1 pour un objet du maître (§ 7.3.7) ; les dérivés et les méta-objets,
         # refaits à chaque export, sont numérotés à part sous FIDS 2.
         foid = (AGENCE, fidn[id_monde], 1) if id_monde else (AGENCE, 1 + sum(o["foid"][2] == 2 for o in objets), 2)
-        prim = {"Point": 1, "MultiPoint": 1, "LineString": 2, "Polygon": 3}[geometrie.geom_type]
+        prim = 255 if geometrie is None else {"Point": 1, "MultiPoint": 1, "LineString": 2,
+                                              "Polygon": 3}[geometrie.geom_type]
         objets.append({"classe": classe, "prim": prim, "geometrie": geometrie, "attributs": attributs, "foid": foid,
-                       "id_monde": id_monde, "id_support": None, "esclaves": [], **autres})
+                       "id_monde": id_monde, "id_support": None, "esclaves": [], "pairs": [], **autres})
 
     # CATCOV 1 : couverte ; MARSYS 1 : AISM région A ; CATZOC 1 : A1, la carte est exacte par construction (§ 7.3.5).
     for classe, attribut in (("M_COVR", "CATCOV"), ("M_NSYS", "MARSYS"), ("M_QUAL", "CATZOC")):
@@ -207,33 +252,57 @@ def rassembler(zone: str, donnees, echelle: int) -> list[dict]:
         objet("DEPCNT", o["geometry"], {"VALDCO": _texte(o["VALDCO"], "float64")})
     sondes = lire(derives, "SOUNDG_P")
     objet("SOUNDG", shapely.MultiPoint([o["geometry"] for o in sondes]), {}, sondes=[o["sonde"] for o in sondes])
-    for couche in gabarit.COUCHES:
+    for couche in couches_maitre(maitre):
         types = {c: t for c, t in gabarit.SCHEMA[couche][1].items()
                  if c != "id_monde" and c not in gabarit.CHAMPS_3D and c not in gabarit.CHAMPS_GESTION}
         for o in lire(maitre, couche):
             # id_support d'une marque fixe (l'ouvrage où elle est posée) n'est pas une relation de la cellule.
             objet(couche[:6], o["geometry"], {a: _texte(o[a], t) for a, t in types.items() if o[a] is not None},
-                  o["id_monde"], id_support=o["id_support"] if couche[:6] in EQUIPEMENTS else None)
+                  o["id_monde"], id_support=o["id_support"] if couche[:6] in (*EQUIPEMENTS, "RADRFL") else None)
 
-    # Aides à la navigation : l'équipement est l'esclave de son support (§ 7.8.3), et tous portent le même SCAMIN,
-    # celui du plus grand nombre de pas, ou aucun dès qu'un des objets n'en a pas (UOC, § 2.2.7.1, notes 3 et 4 ;
-    # relation portée par le maître : App. B.1, § 3.9).
     par_id = {o["id_monde"]: o for o in objets if o["id_monde"]}
-    pas = {id(o): pas_scamin(o["classe"], o["attributs"]) for o in objets}
+    # Réflecteur radar d'une aide à la navigation : pas d'objet, CONRAD 3 sur sa structure (UOC, § 12.1.1 et 12.12).
+    for o in [o for o in objets if o["classe"] == "RADRFL" and o["id_support"]]:
+        support = par_id[o["id_support"]]
+        assert "CONRAD" in gabarit.SCHEMA[f"{support['classe']}_P"][1], f"{o['id_support']} : classe sans CONRAD"
+        support["attributs"]["CONRAD"] = "3"
+        objets.remove(o)
+    # Feu directionnel ou à effet moiré (CATLIT 1, 16) à secteur : ORIENT présent et vide (UOC, § 12.8.6.5, 12.8.6.6).
+    for o in objets:
+        a = o["attributs"]
+        if o["classe"] == "LIGHTS" and {"1", "16"} & set(a.get("CATLIT", "").split(",")) and "SECTR1" in a:
+            a.setdefault("ORIENT", "")
+    # Aides à la navigation : l'équipement est l'esclave de son support (§ 7.8.3 ; relation portée par le maître :
+    # App. B.1, § 3.9).
     for o in objets:
         if o["id_support"]:
             support = par_id[o["id_support"]]
             assert not support["id_support"], f"{o['id_support']} : à la fois maître et esclave (UOC, § 12.1.2)"
             support["esclaves"].append(o)
-    for o in objets:
-        groupe = [o, *o["esclaves"]]
+    # Alignement (UOC, § 10.1.2 et 15) : la NAVLNE, les structures des feux d'alignement ou directionnels (CATLIT 4,
+    # 1, 16 : § 12.8.6.4 à 12.8.6.6) posées sur son tracé et les RECTRC qui la touchent, agrégées par un C_AGGR. Le
+    # gabarit du maître n'a pas de champ pour cette relation : elle se lit à la géométrie.
+    for ligne in [o for o in objets if o["classe"] == "NAVLNE"]:
+        aides = [o for o in objets if any(
+            e["classe"] == "LIGHTS" and {"1", "4", "16"} & set(e["attributs"].get("CATLIT", "").split(","))
+            for e in o["esclaves"]) and o["geometrie"].distance(ligne["geometrie"]) < TOLERANCE_POSITION]
+        assert aides, f"{ligne['id_monde']} : aucun feu d'alignement sur son tracé (UOC, § 10.1.1, tableau 10.1)"
+        objet("C_AGGR", None, {}, pairs=[ligne, *aides, *(o for o in objets if o["classe"] == "RECTRC" and o[
+            "geometrie"].distance(ligne["geometrie"]) < ACCROCHAGE)])
+
+    # SCAMIN : le même pour une structure et ses équipements, puis pour tout un alignement, celui du plus grand
+    # nombre de pas, ou aucun dès qu'un des objets n'en a pas (UOC, § 2.2.7.1, notes 3 et 4).
+    pas = {id(o): pas_scamin(o["classe"], o["attributs"]) for o in objets}
+    for groupe in ([[o, *o["esclaves"]] for o in objets]
+                   + [[m for p in o["pairs"] for m in (p, *p["esclaves"])] for o in objets if o["pairs"]]):
         commun = None if None in [pas[id(g)] for g in groupe] else max(pas[id(g)] for g in groupe)
         for g in groupe:
             pas[id(g)] = commun
     for o in objets:
         if pas[id(o)] is not None:
             o["attributs"]["SCAMIN"] = str(VALEURS_SCAMIN[VALEURS_SCAMIN.index(echelle - 1) - pas[id(o)]])
-    return sorted(objets, key=lambda o: 0 if o["classe"].startswith("M_") else 1 if o["id_support"] else 2)
+    return sorted(objets, key=lambda o: 0 if o["classe"].startswith("M_") else 3 if o["classe"].startswith("C_")
+                  else 1 if o["id_support"] else 2)
 
 
 def _groupe_1(o: dict) -> bool:
@@ -258,7 +327,7 @@ def topologie(objets: list[dict]) -> tuple[list[np.ndarray], np.ndarray, list[tu
     # droite : S-57, partie 3, § 4.7.3.1 et 4.7.3.2) et lignes, sommets en millimètres entiers.
     lignes, proprietaires = [], []
     for n, o in enumerate(objets):
-        if o["prim"] == 1:
+        if o["prim"] not in (2, 3):
             continue
         g = shapely.orient_polygons(o["geometrie"], exterior_cw=True) if o["prim"] == 3 else o["geometrie"]
         for ligne in ([g.exterior, *g.interiors] if o["prim"] == 3 else [g]):
@@ -291,7 +360,7 @@ def topologie(objets: list[dict]) -> tuple[list[np.ndarray], np.ndarray, list[tu
             usages.setdefault((min(a, b), max(a, b)), set()).add(n)
             voisins.setdefault(a, set()).add(b)
             voisins.setdefault(b, set()).add(a)
-    cotes = np.array(list(usages))
+    cotes = np.array([cote for cote, qui in usages.items() if not all(objets[n]["classe"] in LIBRES for n in qui)])
     assert shapely.is_simple(shapely.multilinestrings(metres[cotes])), "limites qui se croisent hors d'un sommet"
 
     # --- Nœuds connectés : sommets où les limites se rejoignent ou changent d'objets, et positions d'objets
@@ -392,7 +461,7 @@ def ecrire(dsnm: str, edition: int, echelle: int, objets: list[dict], isoles, co
     shortcut: l'identifiant 0001 (b12) s'arrête à 65 535 enregistrements et un enregistrement à 99 999 octets (une
     arête de 12 000 points), iso8211 le refuse au-delà ; à reprendre si une cellule de la base y arrive."""
     rang, jour = itertools.count(1), datetime.date.today().strftime("%Y%m%d")
-    meta = sum(o["classe"].startswith("M_") for o in objets)
+    meta, collections_ = (sum(o["classe"].startswith(p) for o in objets) for p in ("M_", "C_"))
     # EXPP 1 : nouvelle cellule ; UPDN 0 et UADT = ISDT : aucune mise à jour (§ 7.11.3) ; STED 03.1 ; PRSP 1 et
     # PRED 2.0 : spécification de produit ENC éd. 2.0 ; PROF 1 : profil EN.
     # DSTR 2 : chaîne-nœud ; AALL 1 : attributs en ISO 8859-1 ; NALL 0 : pas d'attributs nationaux.
@@ -400,7 +469,8 @@ def ecrire(dsnm: str, edition: int, echelle: int, objets: list[dict], isoles, co
     sortie = [iso8211.ecrire_ddr(CHAMPS, ARBRE),
               _dr(CHAMPS, rang, ("DSID", [10, 1, 1, BANDE, dsnm, str(edition), "0", jour, jour, "03.1", 1, "", "2.0",
                                           1, AGENCE, COMMENTAIRE]),
-                  ("DSSI", [2, 1, 0, meta, 0, len(objets) - meta, 0, len(isoles), len(connectes), len(aretes), 0])),
+                  ("DSSI", [2, 1, 0, meta, 0, len(objets) - meta - collections_, collections_, len(isoles),
+                            len(connectes), len(aretes), 0])),
               _dr(CHAMPS, rang, ("DSPM", [20, 1, HDAT, VDAT, SDAT, echelle, 1, 1, 1, 1, COMF, SOMF, ""]))]
     for rcid, points in enumerate(isoles, 1):
         sortie.append(_dr(CHAMPS, rang, ("VRID", [110, rcid, 1, 1]),
@@ -416,9 +486,12 @@ def ecrire(dsnm: str, edition: int, echelle: int, objets: list[dict], isoles, co
                   ("FOID", list(o["foid"]))]
         if o["attributs"]:
             champs.append(("ATTF", [[CODES_ATTRIBUTS[a], v] for a, v in o["attributs"].items()]))
-        if o["esclaves"]:    # RIND 2 : l'objet pointé est l'esclave
-            champs.append(("FFPT", [[_lnam(e["foid"]), 2, ""] for e in o["esclaves"]]))
-        champs.append(("FSPT", [[_nom(rcnm, cible), ornt, usag, mask] for rcnm, cible, ornt, usag, mask in o["fspt"]]))
+        if o["esclaves"] or o["pairs"]:    # RIND 2 : l'objet pointé est l'esclave ; 3 : un pair (App. B.1, § 3.9)
+            champs.append(("FFPT", [[_lnam(e["foid"]), rind, ""] for rind, lies in ((2, o["esclaves"]), (3, o["pairs"]))
+                                    for e in lies]))
+        if o["fspt"]:    # une collection n'a pas de géométrie
+            champs.append(("FSPT", [[_nom(rcnm, cible), ornt, usag, mask]
+                                    for rcnm, cible, ornt, usag, mask in o["fspt"]]))
         sortie.append(_dr(CHAMPS, rang, *champs))
     return b"".join(sortie)
 
@@ -452,27 +525,35 @@ def controler(zone: str, chemin: Path, zh: float) -> None:
         print("  ok :", libelle)
 
     maitre, derives = MAITRES / zone / "maitre.gpkg", BUILD / "derives" / zone / "derives.gpkg"
-    du_maitre = [{**o, "classe": couche[:6]} for couche in gabarit.COUCHES for o in lire(maitre, couche)]
+    du_maitre = [{**o, "classe": couche[:6]} for couche in couches_maitre(maitre) for o in lire(maitre, couche)]
+    # Un réflecteur radar porté par une aide n'est pas un objet de la cellule (rassembler).
+    reflecteurs = [o for o in du_maitre if o["classe"] == "RADRFL" and o["id_support"]]
+    du_maitre = [o for o in du_maitre if not (o["classe"] == "RADRFL" and o["id_support"])]
     foid = {ligne["id_monde"]: (AGENCE, int(ligne["fidn"]), 1) for ligne in lire(maitre, "ids")}
+    id_monde = {f: i for i, f in foid.items()}
     attendu = collections.Counter([o["classe"] for o in du_maitre] + ["SOUNDG", "M_NSYS", "M_QUAL"]
                                   + ["DEPARE"] * len(lire(derives, "DEPARE_A"))
-                                  + ["DEPCNT"] * len(lire(derives, "DEPCNT_L")))
+                                  + ["DEPCNT"] * len(lire(derives, "DEPCNT_L"))
+                                  + ["C_AGGR"] * sum(o["classe"] == "NAVLNE" for o in du_maitre))
 
     # --- GDAL : une erreur est une exception ; les avertissements (assemblage d'une surface manqué…) sont relevés.
-    par_gdal, lnam_gdal = {}, {}
+    # lnam_gdal : objets pointés par chaque objet et leur RIND (2 esclave, 3 pair).
+    par_gdal, compte_gdal, lnam_gdal = {}, {}, {}
     with warnings.catch_warnings(record=True) as avertissements:
         warnings.simplefilter("always")
         for classe, _ in pyogrio.list_layers(chemin):
             if classe != "DSID":
                 meta, _, wkb, valeurs = pyogrio.raw.read(chemin, layer=classe, RETURN_LINKAGES="ON", LNAM_REFS="ON")
                 colonnes = dict(zip(meta["fields"], valeurs))
-                par_gdal[classe] = wkb
-                lnam_gdal.update(zip(colonnes["LNAM"], colonnes["LNAM_REFS"]))
+                compte_gdal[classe] = len(colonnes["LNAM"])
+                if wkb is not None:    # une collection n'a pas de géométrie
+                    par_gdal[classe] = shapely.from_wkb(wkb)
+                lnam_gdal.update(zip(colonnes["LNAM"], zip(colonnes["LNAM_REFS"], colonnes["FFPT_RIND"])))
     ok(not avertissements, "GDAL relit la cellule sans erreur ni avertissement"
        + "".join(f" ; {a.message}" for a in avertissements))
-    par_gdal = {classe: shapely.from_wkb(wkb) for classe, wkb in par_gdal.items()}
     m_covr = par_gdal.pop("M_COVR")
-    ok({c: len(g) for c, g in par_gdal.items()} == attendu
+    del compte_gdal["M_COVR"]
+    ok(compte_gdal == attendu
        and all(shapely.is_valid(g).all() and not shapely.is_empty(g).any() for g in [m_covr, *par_gdal.values()]),
        f"GDAL : {attendu.total()} objets de {len(attendu)} classes et {len(m_covr)} M_COVR, géométries assemblées "
        "et valides")
@@ -514,13 +595,39 @@ def controler(zone: str, chemin: Path, zh: float) -> None:
     ok(not faux, f"{len(attributs)} attributs du maître relus à l'identique"
                  f" ({', '.join(sorted({a for *_, a in attributs}))})" + " ; ".join(faux[:5]))
 
-    # --- Relations maître-esclave : celles du maître (id_support d'un équipement), ni plus ni moins.
+    # --- Relations maître-esclave : celles du maître (id_support d'un équipement), ni plus ni moins, RIND 2, et le
+    # même SCAMIN de part et d'autre (UOC, § 2.2.7.1, note 3).
+    def selon_gdal(objet, rind: int) -> bool:
+        """GDAL lit de l'objet les mêmes pointeurs que le lecteur de Pytheas, tous de ce RIND."""
+        refs, rinds = ([] if v is None else list(v) for v in lnam_gdal[_lnam_gdal(objet.identifiant)])
+        return sorted(refs) == sorted(map(_lnam_gdal, objet.lies)) and set(rinds) <= {rind}
+
     liens = sorted((foid[o["id_support"]], foid[o["id_monde"]]) for o in du_maitre
                    if o["id_support"] and o["classe"] in EQUIPEMENTS)
-    ok(liens == sorted((maitre_, esclave) for maitre_, o in relus.items() for esclave in o.lies)
-       and liens == sorted((a, b) for a in foid.values() for b in foid.values()
-                           if lnam_gdal[_lnam_gdal(a)] is not None and _lnam_gdal(b) in lnam_gdal[_lnam_gdal(a)]),
-       f"{len(liens)} relations maître-esclave relues par GDAL et par le lecteur de Pytheas")
+    geo = [o for o in relus.values() if o.classe != "C_AGGR"]
+    ok(liens == sorted((o.identifiant, esclave) for o in geo for esclave in o.lies)
+       and all(selon_gdal(o, 2) for o in geo)
+       and all(relus[a].attribut("SCAMIN") == relus[b].attribut("SCAMIN") for a, b in liens),
+       f"{len(liens)} relations maître-esclave relues par GDAL et par le lecteur de Pytheas, même SCAMIN des deux "
+       "côtés")
+    ok(all(relus[foid[o["id_support"]]].attribut("CONRAD") == "3" and foid[o["id_monde"]] not in relus
+           for o in reflecteurs),
+       f"{len(reflecteurs)} réflecteurs radar du maître : CONRAD 3 sur la structure, pas d'objet")
+    # --- Alignements : un C_AGGR par NAVLNE du maître, pairs (RIND 3) au même SCAMIN (UOC, § 2.2.7.1, note 4).
+    for o in relus.values():
+        if o.classe == "C_AGGR":
+            pairs = [relus[p] for p in o.lies]
+            ok([p.classe for p in pairs].count("NAVLNE") == 1 and selon_gdal(o, 3)
+               and len({p.attribut("SCAMIN") for p in pairs}) == 1,
+               "alignement relu par GDAL et par le lecteur de Pytheas, même SCAMIN partout : "
+               + ", ".join(id_monde[p] for p in o.lies))
+    # --- Attributs obligatoires et interdits : rien n'arrête l'export, le maître est à compléter.
+    defauts = [f"{id_monde.get(o.identifiant, o.classe)} sans {m}" for o in relus.values()
+               for m in manquants(o.classe, o.attributs)]
+    defauts += [f"{id_monde[b]} avec HEIGHT, interdit à un feu flottant (UOC, § 12.8.1)" for a, b in liens
+                if relus[a].classe.startswith("BOY") and relus[b].classe == "LIGHTS" and relus[b].attribut("HEIGHT")]
+    print("  ok : aucun attribut obligatoire absent (App. B.1, § 3.5.2)" if not defauts else
+          f"  À CORRIGER AU MAÎTRE, {len(defauts)} défauts d'attributs (App. B.1, § 3.5.2) : " + " ; ".join(defauts))
 
     # --- Fonds : la carte relue jamais plus profonde que le MNT, en chaque centre de maille, sonde et VALSOU.
     with rasterio.open(MAITRES / zone / "mnt_maitre.tif") as fichier:

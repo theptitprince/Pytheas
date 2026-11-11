@@ -8,6 +8,8 @@ Sorties : build/apercus/<zone>/cellule.png (toute la cellule) et cellule_<vue>.p
 par le pilote S-57 de GDAL et ramenée au Lambert Manche ; rien du maître ni des dérivés.
 Teintes : ESTIME, proches de celles d'un ECDIS de jour (estran vert, bleus du moins profond au plus profond, terre
 chamois), sans valeur de norme ; fonds dragués en tireté avec leur DRVAL1.
+Navigation : symboles de relecture de outils/monde_s57/navigation.py, sans valeur de norme (une forme par classe, à
+la première couleur de la marque), nom ou brassiage, caractère des feux, limites des secteurs, alignement, pontons.
 """
 
 import argparse
@@ -24,15 +26,20 @@ import shapely   # noqa: E402
 from matplotlib.collections import LineCollection, PatchCollection   # noqa: E402
 from matplotlib.patches import PathPatch   # noqa: E402
 from matplotlib.path import Path as Trace   # noqa: E402
-from pytheas.commun.geo import geo_vers_monde   # noqa: E402
+from pytheas.commun.geo import convergence, geo_vers_monde   # noqa: E402
 
 from outils.chemins import BUILD, CONFIG   # noqa: E402
 from outils.monde_s57.exporteur import BANDE, PRODUCTEUR   # noqa: E402
+from outils.monde_s57.navigation import TEINTES as COULEURS, caractere   # noqa: E402
 
 # (profondeur minimale de la tranche, teinte) : la teinte d'une surface est celle de la dernière borne ≤ son DRVAL1.
 TEINTES = ((-99.0, "#8fbf8f"), (0.0, "#7fb6e6"), (2.0, "#9fcbee"), (5.0, "#bfdcf4"), (10.0, "#d9eafa"),
            (20.0, "#eef6fd"))
 TERRE, OUVRAGE = "#e8d9a0", "#b9a56a"
+# Forme et taille du symbole de chaque classe ponctuelle : celles de navigation.tracer.
+MARQUES = {"BOYLAT": ("o", 7), "BOYCAR": ("D", 7), "BOYSPP": ("X", 7), "BCNLAT": ("^", 6), "BCNCAR": ("^", 6),
+           "BCNSPP": ("^", 6), "MORFAC": ("s", 4), "LNDMRK": ("*", 9), "WRECKS": ("+", 9), "OBSTRN": ("x", 7),
+           "UWTROC": ("+", 7), "BERTHS": ("$B$", 7)}
 
 
 def relire(chemin) -> dict[str, tuple[np.ndarray, dict]]:
@@ -55,6 +62,56 @@ def _surfaces(axe, geometries, couleurs, **style) -> None:
 
 def _lignes(axe, geometries, **style) -> None:
     axe.add_collection(LineCollection([np.asarray(g.coords)[:, :2] for g in shapely.get_parts(geometries)], **style))
+
+
+def _balisage(axe, couches: dict, visible) -> None:
+    """Navigation de la cellule relue ; rien n'est écrit hors de la vue."""
+    def objets(classe: str) -> list[tuple]:
+        geometries, a = couches.get(classe, ((), {}))
+        return [(g, {c: v[i] for c, v in a.items()}) for i, g in enumerate(geometries)]
+
+    def ecrire(texte: str, g, decalage, **style) -> None:
+        if texte and visible.contains(g):
+            axe.annotate(texte, (g.x, g.y), xytext=decalage, textcoords="offset points", fontsize=6, zorder=9,
+                         bbox={"fc": "white", "ec": "none", "alpha": 0.6, "pad": 0.5}, **style)
+
+    def couleur(a: dict, defaut: str) -> str:    # COLOUR : liste de codes, ou rien
+        return defaut if a.get("COLOUR") is None else COULEURS.get(a["COLOUR"][0], defaut)
+
+    for classe, style in (("PONTON", {"colors": "#c06000", "linewidths": 1.5}),
+                          ("RECTRC", {"colors": "black", "linewidths": 1.0}),
+                          ("NAVLNE", {"colors": "black", "linewidths": 1.0, "linestyles": "--"})):
+        for g, a in objets(classe):
+            _lignes(axe, g, zorder=6, **style)
+            vu = shapely.intersection(g, visible)
+            if classe != "PONTON" and not vu.is_empty:    # orientation de l'alignement, au milieu de sa part visible
+                ecrire(f"{a['ORIENT']:g}°".replace(".", ","), vu.interpolate(0.5, normalized=True), (0, 3), ha="center")
+    for classe, (forme, taille) in MARQUES.items():
+        for g, a in objets(classe):
+            axe.plot(g.x, g.y, marker=forme, ls="none", mfc=couleur(a, "white"), mec="black", mew=0.6, ms=taille,
+                     zorder=7)
+            brassiage = a.get("VALSOU")
+            ecrire(" ".join(([a["OBJNAM"]] if a.get("OBJNAM") else [])
+                            + ([f"{brassiage:g}".replace(".", ",")] if brassiage is not None and brassiage == brassiage
+                               else [])), g, (4, -9))
+    for g, a in objets("TOPMAR"):
+        ecrire("T", g, (-3, 5), color=couleur(a, "black"), fontweight="bold")
+    for g, a in objets("FOGSIG"):
+        ecrire(f"brume {a['SIGPER']:g} s".replace(".", ","), g, (4, -17), color="darkmagenta")
+    feux = {}
+    for g, a in objets("LIGHTS"):
+        teinte = couleur(a, "magenta")
+        a["COLOUR"] = ",".join(a["COLOUR"] if a["COLOUR"] is not None else ())    # écriture du maître, pour caractere()
+        feux.setdefault((g.x, g.y), []).append(caractere(a))
+        if a["SECTR1"] == a["SECTR1"]:    # relèvements vrais pris du large : limites tracées du feu vers le large, en
+            portee = 1852.0 * min(a["VALNMR"] if a["VALNMR"] == a["VALNMR"] else 1.0, 1.0)    # grille, sur 1 M au plus
+            for limite in (a["SECTR1"], a["SECTR2"]):
+                cap = np.radians(limite + 180.0 - convergence(g.x, g.y))
+                axe.plot([g.x, g.x + portee * np.sin(cap)], [g.y, g.y + portee * np.cos(cap)], color=teinte, lw=0.8,
+                         ls=":", zorder=6)
+    for (x, y), caracteres in feux.items():
+        axe.plot(x, y, marker=(3, 0, 200), ms=11, mfc="none", mec="magenta", mew=1.2, zorder=8)
+        ecrire(" ; ".join(dict.fromkeys(caracteres)), shapely.Point(x, y), (4, 4), color="darkmagenta")
 
 
 def dessiner(couches: dict, boite, chemin, titre: str) -> None:
@@ -98,6 +155,7 @@ def dessiner(couches: dict, boite, chemin, titre: str) -> None:
     if "M_COVR" in couches:
         geometries, a = couches["M_COVR"]
         _surfaces(axe, geometries[a["CATCOV"] == 2], "#d0d0d0", edgecolors="none", hatch="///", zorder=0)
+    _balisage(axe, couches, visible)
     axe.set(xlim=(x_min, x_max), ylim=(y_min, y_max), aspect="equal", title=titre,
             xlabel="x Lambert Manche (m)", ylabel="y Lambert Manche (m)")
     axe.legend(loc="lower left", fontsize=7)
