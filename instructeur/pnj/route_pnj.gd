@@ -1,10 +1,11 @@
 # ETDEL © 2026 — poste instructeur (J10, 0.18.0) : route d'un PNJ, forme canonique et retouches, textes ; aucune physique
 #
 # Forme canonique (PROTOCOLE_RESEAU.md, route d'un PNJ ; la même dans le message route, la préparation et la salle) :
-#   {"points": [{"n", "e", "vitesse", "attente", "rayon", "barre"}, ...], "vitesse", "depart", "fin"}
+#   {"points": [{"n", "e", "vitesse", "attente", "rayon", "barre"[, "statut"]}, ...], "vitesse", "depart", "fin"}
 # positions en m dans le plan de calcul, vitesses en m/s (null au point : celle du segment précédent), attente en s,
 # rayon en m ou barre en rad (au plus l'un des deux ; tous deux null : rayon automatique du modèle cinématique du
-# serveur), depart en s d'exercice (null : aussitôt), fin parmi Protocole.FINS_ROUTE. Le poste ne fait que composer
+# serveur), statut pris au passage du point (Protocole.STATUTS_TRAFIC ; absent : inchangé), depart en s d'exercice
+# (null : aussitôt), fin parmi Protocole.FINS_ROUTE. Le poste ne fait que composer
 # la route : c'est le serveur qui la vérifie et la conduit, et la salle qu'il renvoie fait foi.
 extends RefCounted
 
@@ -23,6 +24,10 @@ const LIBELLES_FIN := {"continuer": "Garder cap et vitesse", "stopper": "Stopper
 ## Phases publiées (etat.navires[].route.phase).
 const LIBELLES_PHASE := {"depart": "attend le départ", "route": "vers le point %d", "attente": "attend au point %d",
 		"fin": "fin de route"}
+## 0.26.0 : statuts de navigation du trafic (Protocole.STATUTS_TRAFIC ; "" : par défaut), en clair au poste instructeur.
+const LIBELLES_STATUT := {"": "Par défaut", "route": "En route", "mouillage": "Au mouillage",
+		"non_maitre": "Non maître de sa manœuvre", "manoeuvre_restreinte": "Capacité de manœuvre restreinte",
+		"tirant_eau": "Handicapé par son tirant d'eau", "peche": "En pêche", "echoue": "Échoué"}
 ## Bornes de l'éditeur : vitesse de 0 à 30 nœuds (celle des vitesses de départ de la préparation), rayon et barre de
 ## giration (choix d'interface : 0,01 à 5 M ; 1 à 45° de barre, au-delà de la barre maximale des navires de la
 ## bibliothèque).
@@ -56,9 +61,12 @@ static func copie(route: Variant) -> Dictionary:
 	var r: Dictionary = route
 	var points := []
 	for p: Dictionary in r.get("points", []):
-		points.append({"n": float(p.get("n", 0.0)), "e": float(p.get("e", 0.0)),
+		var c := {"n": float(p.get("n", 0.0)), "e": float(p.get("e", 0.0)),
 				"vitesse": _nombre_ou_null(p.get("vitesse")), "attente": float(p.get("attente", 0.0)),
-				"rayon": _nombre_ou_null(p.get("rayon")), "barre": _nombre_ou_null(p.get("barre"))})
+				"rayon": _nombre_ou_null(p.get("rayon")), "barre": _nombre_ou_null(p.get("barre"))}
+		if p.get("statut") != null:               # 0.26.0 : statut au passage, absent quand il est inchangé
+			c["statut"] = str(p["statut"])
+		points.append(c)
 	var fin := str(r.get("fin", Protocole.FIN_ROUTE_DEFAUT))
 	return {"points": points, "vitesse": float(r.get("vitesse", 0.0)), "depart": _nombre_ou_null(r.get("depart")),
 			"fin": fin if fin in Protocole.FINS_ROUTE else Protocole.FIN_ROUTE_DEFAUT}
@@ -154,7 +162,8 @@ static func texte_point(route: Dictionary, rang: int, depart: Vector2, gamma: fl
 	return "  ".join(morceaux)
 
 
-## Réglages d'un point en clair (vitesse, attente, giration), pour la liste et la carte ; vide s'il n'y en a aucun.
+## Réglages d'un point en clair (vitesse, attente, giration, statut pris au passage), pour la liste et la carte ; vide
+## s'il n'y en a aucun.
 static func textes_reglages_point(p: Dictionary) -> PackedStringArray:
 	var textes := PackedStringArray()
 	if p.get("vitesse") != null:
@@ -166,7 +175,14 @@ static func textes_reglages_point(p: Dictionary) -> PackedStringArray:
 			textes.append("R " + Unites.texte_distance(float(p["rayon"])))
 		GIRATION_BARRE:
 			textes.append("barre %d°" % roundi(rad_to_deg(float(p["barre"]))))
+	if p.get("statut") != null:
+		textes.append("→ " + texte_statut(str(p["statut"])).to_lower())
 	return textes
+
+
+## Statut de navigation en clair (« manoeuvre_restreinte » → « Capacité de manœuvre restreinte » ; "" : « Par défaut »).
+static func texte_statut(statut: String) -> String:
+	return str(LIBELLES_STATUT.get(statut, statut))
 
 
 ## Durée (s) : « 45 s », « 5 min », « 2 h 30 ».

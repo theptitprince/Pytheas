@@ -199,6 +199,7 @@ var _environnement: Environment
 var _materiau_ciel: ShaderMaterial
 var _feux: Array[Dictionary] = []      # {feu: Protocole.Feu, noeud, materiau, intensite}
 var _autres := {}                      # nom → ModeleNavire3D
+var _modeles_tiers := false            # modèles téléchargés permis à la dernière construction des navires
 ## Sifflets en cours (message son, J7) : nom du navire → plages [début, fin] en s d'horloge ; le feu de manœuvre
 ## s'allume pendant chaque son (Navire3D.signal_sonore).
 var _sifflets := {}
@@ -385,8 +386,22 @@ func _construire_scene() -> void:
 
 # --- Données de la session -------------------------------------------------------------------------------------
 
-## Nouvelle zone : décor reconstruit (vue3d/decor_zone.gd), feux, profondeurs de la mer (petits fonds).
+## Zone publiée : décor reconstruit si c'est un autre monde ; la même zone renvoyée (le serveur la renvoie avec navires
+## à chaque changement de la préparation et du trafic en direct, § 9.4) garde le sien : pas d'à-coup de la vue.
 func afficher_zone(zone: Protocole.Zone) -> void:
+	if zone != null and _zone != null and zone.nom == _zone.nom and zone.complete == _zone.complete \
+			and _empreinte(zone) == _empreinte(_zone):
+		_zone = zone                           # marée fixe de l'exercice à jour (repli de regler_maree)
+		return
+	_construire_zone(zone)
+
+
+static func _empreinte(zone: Protocole.Zone) -> String:
+	return zone.paquet.empreinte if zone.paquet != null else ""
+
+
+## Nouvelle zone : décor reconstruit (vue3d/decor_zone.gd), feux, profondeurs de la mer (petits fonds).
+func _construire_zone(zone: Protocole.Zone) -> void:
 	for racine: Node3D in [_decor, _decor_flottant]:
 		for enfant in racine.get_children():
 			racine.remove_child(enfant)
@@ -540,7 +555,7 @@ func _charger_index_decor(donnees: Dictionary, dossier: String) -> bool:
 	if not _decor_tuiles.charger_index(donnees, dossier):
 		return false
 	if _zone != null:
-		afficher_zone(_zone)                       # décor simple sans ce que les tuiles remplacent
+		_construire_zone(_zone)                    # décor simple sans ce que les tuiles remplacent
 	return true
 
 
@@ -622,36 +637,57 @@ func _regler_niveau_mer() -> void:
 	_signature_mer = PackedFloat64Array()
 
 
-## Navires de l'exercice : navire joué reconstruit à l'échelle de sa description, autres navires de même.
+## Navires de l'exercice, mis à jour en place (§ 9.4 : le serveur renvoie ce message à chaque changement du trafic en
+## direct) : un navire de même nom et de même modèle garde son nœud (navire joué : timonerie, poste et regard compris),
+## repeint si sa livrée a changé ; les autres sont reconstruits, les absents libérés ; les nouveaux autres navires sont
+## construits au premier état (_poser_autre).
 func afficher_navires(navires: Protocole.Navires, navire_joue: String) -> void:
-	_navire_joue = navire_joue
 	_descriptions.clear()
-	for nom: String in _autres:
-		(_autres[nom] as Node3D).queue_free()
-	_autres.clear()
-	if navires == null:
-		return
-	for description in navires.liste:
-		_descriptions[description.nom] = description
-	_description = navires.navire(navire_joue)
-	if _modele != null:
+	if navires != null:
+		for description in navires.liste:
+			_descriptions[description.nom] = description
+	# Modèles téléchargés permis ou non (poste.choisir_modeles_tiers, qui rappelle cette fonction) : tout est refait.
+	var refaire := Rendu.modeles_tiers_permis() != _modeles_tiers
+	_modeles_tiers = Rendu.modeles_tiers_permis()
+	for nom: String in _autres.keys():
+		if refaire or nom == navire_joue or not _garder(_autres[nom], _descriptions.get(nom)):
+			(_autres[nom] as Node3D).queue_free()
+			_autres.erase(nom)
+		if not _descriptions.has(nom):
+			_sillages.oublier(nom)              # navire retiré : son sillage resterait figé à sa dernière place
+	_description = _descriptions.get(navire_joue)
+	if _modele != null and (refaire or navire_joue != _navire_joue or not _garder(_modele, _description)):
 		_modele.queue_free()
 		_modele = null
-	if _description != null:
-		_passerelle_estimee = _description.passerelle == null
-		# J8 : modèle réaliste (navires3d/), vu de sa timonerie (faces intérieures, plafond, montants, ailerons) ;
-		# le mobilier de la timonerie est ajouté aux cotes de la timonerie du modèle (vue3d/timonerie.gd).
-		# 0.18.0 : modèle tiers s'il est installé et permis (passerelle de Phileas posée dessus), sinon le nôtre ;
-		# livrée nommée publiée.
-		_modele = ModeleTiers.construire_navire(_description, Navire3D.niveau_rendu(Rendu.niveau),
-				_description.apparence, {"interieur": true})
-		_modele.visible = not navire_masque
-		_navire.add_child(_modele)
-		_interieur = Timonerie.new(_modele.timonerie)
-		_modele.add_child(_interieur.racine)
-		_interieur.regler_nuit(maxf(_nuit, 0.0))
-		_plages_coque = plages_de_la_coque(passerelle_de(_description), _modele)
-		_placer_tete()                      # poste et regard gardés (nouveau navire, même session)
+		_interieur = null
+	_navire_joue = navire_joue
+	if _description == null or _modele != null:
+		return
+	_passerelle_estimee = _description.passerelle == null
+	# J8 : modèle réaliste (navires3d/), vu de sa timonerie (faces intérieures, plafond, montants, ailerons) ;
+	# le mobilier de la timonerie est ajouté aux cotes de la timonerie du modèle (vue3d/timonerie.gd).
+	# 0.18.0 : modèle tiers s'il est installé et permis (passerelle de Phileas posée dessus), sinon le nôtre ;
+	# livrée nommée publiée.
+	_modele = ModeleTiers.construire_navire(_description, Navire3D.niveau_rendu(Rendu.niveau),
+			_description.apparence, {"interieur": true})
+	_modele.visible = not navire_masque
+	_navire.add_child(_modele)
+	_interieur = Timonerie.new(_modele.timonerie)
+	_modele.add_child(_interieur.racine)
+	_interieur.regler_nuit(maxf(_nuit, 0.0))
+	_plages_coque = plages_de_la_coque(passerelle_de(_description), _modele)
+	_placer_tete()                      # poste et regard gardés (nouveau navire, même session)
+
+
+## Vrai si le modèle d'un navire redécrit reste : même modèle physique, même niveau de rendu ; repeint en place si sa
+## livrée a changé (Navire3D.repeindre : nœud, pose, feux, marques et timonerie gardés).
+static func _garder(modele: ModeleNavire3D, description: Protocole.DescriptionNavire) -> bool:
+	if description == null or description.modele != modele.description.modele \
+			or modele.niveau_rendu != Navire3D.niveau_rendu(Rendu.niveau):
+		return false
+	if description.livree != modele.description.livree:
+		Navire3D.repeindre(modele, description)
+	return true
 
 
 ## État publié : autres navires, gîte, vitesse, visibilité, soleil, convergence.

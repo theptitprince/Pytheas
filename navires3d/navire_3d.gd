@@ -7,6 +7,7 @@
 #   Navire3D.animer(modele, camera.global_position, soleil_hauteur, visibilite)   # à chaque image
 #   Navire3D.signal_sonore(modele, actif)                           # début et fin d'un son du sifflet
 #   Navire3D.regler_marques(modele, etat.marques)                   # marques de jour publiées (0.15.1), à chaque état
+#   Navire3D.repeindre(modele, description)                         # 0.26.0 : livrée changée (navires[].livree)
 # (`maj(modele, etat, oeil, soleil_hauteur, visibilite)` fait regler_feux, regler_marques et animer d'un coup.)
 # Le modèle rendu est un Node3D (modele_navire_3d.gd) dont l'origine est O (milieu de Lpp, plan diamétral,
 # flottaison), l'avant vers −Z local, le tribord vers +X, le haut vers +Y : il se pose par Repere.transform_godot comme
@@ -41,13 +42,13 @@ const NOMS_RENDU := {"compatibilite": RENDU_COMPATIBILITE, "standard": RENDU_STA
 ## Proportions des passerelles de référence (navire.toml des navires joués), pour estimer celle d'un navire du même
 ## gabarit qui n'en déclare pas (maquettes) : longueurs rapportées à Lpp, largeurs à B, hauteurs au tirant d'eau.
 const REFERENCES := {
-	Gabarits.PETROLIER: {"Lpp": 320.0, "B": 58.0, "d": 20.8, "x": -90.5, "y_aileron": 28.0, "hauteur_oeil": 27.8,
+	Gabarits.PETROLIER: {"Lpp": 320.0, "B": 58.0, "d": 20.8, "x": -88.7, "y_aileron": 28.0, "hauteur_oeil": 27.7,
 		"L_OA": 333.0, "franc_bord": 9.2, "chateau_arriere": -113.5, "chateau_avant": -87.5, "chateau_hauteur": 19.6},
 	Gabarits.FERRY_EFLEXER: {"Lpp": 202.5, "B": 27.8, "d": 6.4, "x": 76.0, "y_aileron": 14.2, "hauteur_oeil": 25.5,
-		"L_OA": 214.5, "franc_bord": 14.0, "chateau_arriere": -10.0, "chateau_avant": 80.0, "chateau_hauteur": 12.5},
-	Gabarits.FERRY_100M: {"Lpp": 100.0, "B": 18.0, "d": 4.85, "x": 29.0, "y_aileron": 9.0, "hauteur_oeil": 14.8,
+		"L_OA": 214.5, "franc_bord": 14.0, "chateau_arriere": -10.0, "chateau_avant": 80.0, "chateau_hauteur": 12.6},
+	Gabarits.FERRY_100M: {"Lpp": 100.0, "B": 18.0, "d": 4.85, "x": 29.0, "y_aileron": 9.0, "hauteur_oeil": 14.7,
 		"L_OA": 108.0, "franc_bord": 6.8, "chateau_arriere": -40.0, "chateau_avant": 32.0, "chateau_hauteur": 9.0},
-	Gabarits.PECHE: {"Lpp": 15.0, "B": 7.0, "d": 2.6, "x": 4.7, "y_aileron": 1.7, "hauteur_oeil": 5.1,
+	Gabarits.PECHE: {"Lpp": 15.0, "B": 7.0, "d": 2.6, "x": 4.7, "y_aileron": 1.7, "hauteur_oeil": 5.0,
 		"L_OA": 15.95, "franc_bord": 1.2, "chateau_arriere": 0.15, "chateau_avant": 5.9, "chateau_hauteur": 4.9},
 }
 
@@ -74,11 +75,7 @@ static func construire(description: Protocole.DescriptionNavire, niveau_rendu :=
 		apparence := {}, options := {}) -> ModeleNavire3D:
 	var gabarit := gabarit_de(description, apparence)
 	var p := passerelle_de(description, apparence)
-	var livree := Livree.depuis(apparence, gabarit, str(options.get("livree", ""))) as Livree
-	if livree.limite_coque_ar < 0.0:
-		livree.limite_coque_ar = 0.62 * p.franc_bord
-	if livree.limite_coque_av < 0.0:
-		livree.limite_coque_av = 0.78 * p.franc_bord
+	var livree := _livree(description, apparence, str(options.get("livree", "")))
 	var coque := Coque.new(Gabarits.forme(gabarit, description, p))
 	var atelier := Atelier.new()
 	atelier.finesse = [0.5, 1.0, 1.5][clampi(niveau_rendu, 0, 2)]
@@ -114,6 +111,7 @@ static func construire(description: Protocole.DescriptionNavire, niveau_rendu :=
 			Gabarits.ferry(c)
 	var modele := ModeleNavire3D.new()
 	modele.name = "Navire3D_" + description.nom.validate_node_name()
+	modele.set_meta("options", options.duplicate())        # repeindre : mêmes formes, autre livrée
 	modele.gabarit = gabarit
 	modele.description = description
 	modele.passerelle = p
@@ -144,6 +142,28 @@ static func construire(description: Protocole.DescriptionNavire, niveau_rendu :=
 			modele.add_child(lumiere)
 			modele.projecteurs.append(lumiere)
 	return modele
+
+
+## 0.26.0 (§ 9.4) : livrée repeinte en place d'après la description nouvelle du même navire (navires[].livree et
+## apparence ; message navires qui suit un changement de livrée) : mêmes formes, couleurs des sommets et des matériaux
+## refaites ; le nœud, sa pose, ses feux, ses marques et ce que la vue y a ajouté (timonerie intérieure, modèle tiers)
+## restent. Les couleurs sont portées par les sommets : les maillages sont refaits par l'atelier (le coût d'une
+## construction), puis échangés.
+static func repeindre(modele: ModeleNavire3D, description: Protocole.DescriptionNavire) -> void:
+	var options: Dictionary = (modele.get_meta("options", {}) as Dictionary).duplicate()
+	options["livree"] = description.livree
+	var neuf := construire(description, modele.niveau_rendu, description.apparence, options)
+	var mailles := {}
+	for enfant in neuf.get_children():
+		if enfant is MeshInstance3D and (enfant as MeshInstance3D).mesh is ArrayMesh:     # lots de l'atelier
+			mailles[enfant.name] = (enfant as MeshInstance3D).mesh
+	for enfant in modele.get_children():
+		if enfant is MeshInstance3D and mailles.has(enfant.name):
+			(enfant as MeshInstance3D).mesh = mailles[enfant.name]
+	_peindre(modele.materiaux, _livree(description, description.apparence, description.livree))
+	modele.set_meta("options", options)
+	modele.description = description
+	neuf.free()
 
 
 ## Feux allumés publiés (etat.navires[].feux).
@@ -229,9 +249,40 @@ static func passerelle_de(description: Protocole.DescriptionNavire, apparence :=
 
 # --- Construction ------------------------------------------------------------------------------------------------
 
+## Livrée `nom_livree` du navire ("" : celle de [apparence]) ; limites de la couleur de coque laissées au gabarit
+## (−1) prises d'après le franc-bord.
+static func _livree(description: Protocole.DescriptionNavire, apparence: Dictionary, nom_livree: String) -> Livree:
+	var p := passerelle_de(description, apparence)
+	var livree := Livree.depuis(apparence, gabarit_de(description, apparence), nom_livree) as Livree
+	if livree.limite_coque_ar < 0.0:
+		livree.limite_coque_ar = 0.62 * p.franc_bord
+	if livree.limite_coque_av < 0.0:
+		livree.limite_coque_av = 0.78 * p.franc_bord
+	return livree
+
+
 static func _materiaux(livree: Livree, nom: String) -> Dictionary:
 	var coque := ShaderMaterial.new()
 	coque.shader = SHADER_COQUE
+	coque.set_shader_parameter("graine", float(hash(nom) % 997))
+	var facade := ShaderMaterial.new()
+	facade.shader = SHADER_FACADE
+	facade.set_shader_parameter("graine", float(hash(nom) % 997))
+	var peinture := ShaderMaterial.new()
+	peinture.shader = SHADER_PEINTURE
+	var metal := ShaderMaterial.new()
+	metal.shader = SHADER_PEINTURE
+	metal.set_shader_parameter("rugosite", 0.35)
+	metal.set_shader_parameter("metal", 0.5)
+	var materiaux := {"coque": coque, "peinture": peinture, "metal": metal, "facade": facade}
+	_peindre(materiaux, livree)
+	return materiaux
+
+
+## Paramètres de la livrée sur les matériaux de la coque et des façades (les autres couleurs sont aux sommets).
+static func _peindre(materiaux: Dictionary, livree: Livree) -> void:
+	var coque: ShaderMaterial = materiaux["coque"]
+	var facade: ShaderMaterial = materiaux["facade"]
 	coque.set_shader_parameter("couleur_carene", livree.carene)
 	coque.set_shader_parameter("ligne_carene", livree.ligne_carene)
 	coque.set_shader_parameter("couleur_coque", livree.coque)
@@ -243,8 +294,6 @@ static func _materiaux(livree: Livree, nom: String) -> Dictionary:
 	coque.set_shader_parameter("liseret", livree.liseret)
 	coque.set_shader_parameter("couleur_liseret", livree.liseret_couleur)
 	coque.set_shader_parameter("salissure", livree.salissure)
-	var facade := ShaderMaterial.new()
-	facade.shader = SHADER_FACADE
 	for m: ShaderMaterial in [coque, facade]:
 		m.set_shader_parameter("vagues", livree.vagues)
 		m.set_shader_parameter("vagues_x", livree.vagues_x)
@@ -257,19 +306,10 @@ static func _materiaux(livree: Livree, nom: String) -> Dictionary:
 		m.set_shader_parameter("couleur_vague_c_1", livree.couleur_vague_c_1)
 		m.set_shader_parameter("couleur_vague_c_2", livree.couleur_vague_c_2)
 		m.set_shader_parameter("couleur_vague_c_3", livree.couleur_vague_c_3)
-	coque.set_shader_parameter("graine", float(hash(nom) % 997))
-	var peinture := ShaderMaterial.new()
-	peinture.shader = SHADER_PEINTURE
-	var metal := ShaderMaterial.new()
-	metal.shader = SHADER_PEINTURE
-	metal.set_shader_parameter("rugosite", 0.35)
-	metal.set_shader_parameter("metal", 0.5)
-	facade.set_shader_parameter("graine", float(hash(nom) % 997))
 	facade.set_shader_parameter("couleur_bandeau", livree.bandeau)
 	facade.set_shader_parameter("bandeau_bas", livree.bandeau_bas)
 	facade.set_shader_parameter("bandeau_haut", livree.bandeau_haut)
 	facade.set_shader_parameter("salissure", livree.salissure)
-	return {"coque": coque, "peinture": peinture, "metal": metal, "facade": facade}
 
 
 ## Corps des lanternes (boîtier, écran des feux de côté) et support : bras depuis un mât proche, sinon poteau depuis la

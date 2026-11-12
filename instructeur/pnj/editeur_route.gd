@@ -7,10 +7,12 @@
 # après le point choisi (à la fin s'il n'y en a pas) ; un clic sur un point le choisit, glisser le déplace ; Suppr
 # supprime le point choisi, Échap quitte le traçage. Réglages : vitesse du premier segment, départ à une heure
 # d'exercice (temps écoulé, hh:mm:ss ; décoché : aussitôt), fin de route ; au point choisi : nouvelle vitesse, attente,
-# giration (automatique, rayon en milles ou angle de barre). « Appliquer » envoie le brouillon (message route ; le
+# giration (automatique, rayon en milles ou angle de barre), statut de navigation pris au passage (0.26.0 ; inchangé
+# par défaut). « Appliquer » envoie le brouillon (message route ; le
 # serveur l'applique en préparation ou au pas suivant en direct, journalisé), « Sans route » envoie null (le PNJ
 # garde cap et vitesse), « Annuler » revient à la route en vigueur. L'accusé du serveur clôt la modification ; la salle
-# qui suit fait foi. Le poste ne calcule rien de physique.
+# qui suit fait foi ; un refus laisse son motif sous l'éditeur jusqu'à l'envoi suivant. Le poste ne calcule rien de
+# physique.
 extends VBoxContainer
 
 const Protocole := preload("res://reseau/protocole.gd")
@@ -40,6 +42,8 @@ var gamma := 0.0
 var vitesse_defaut := 10.0 * NOEUD
 ## Vrai quand le poste permet d'envoyer (session établie, salle reçue).
 var envoi_possible := false
+## Motif du dernier envoi refusé par le serveur ("" : aucun), gardé jusqu'à l'envoi suivant ou à « Annuler ».
+var refus := ""
 
 var _route_serveur := {}
 var _id_envoi := -1
@@ -66,6 +70,8 @@ var _vitesse_point: SpinBox
 var _attente: SpinBox
 var _giration: OptionButton
 var _valeur_giration: SpinBox
+var _statut_point: OptionButton
+var _motif_refus: Label
 
 
 func _init() -> void:
@@ -95,6 +101,11 @@ func _construire() -> void:
 	for b: Button in [_bouton_tracer, _bouton_sans_route, _bouton_annuler, _bouton_appliquer]:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		actions.add_child(b)
+	_motif_refus = _etiquette("")                  # sous « Appliquer » : vu sans faire défiler le panneau
+	_motif_refus.name = "MotifRefusRoute"
+	_motif_refus.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_motif_refus.add_theme_color_override("font_color", Habillage.ALERTE)
+	add_child(_motif_refus)
 	var grille := GridContainer.new()
 	grille.columns = 2
 	add_child(grille)
@@ -177,6 +188,20 @@ func _construire() -> void:
 	_valeur_giration.name = "ValeurGiration"
 	_valeur_giration.value_changed.connect(func(_v: float) -> void: _changer_point())
 	ligne_attente.add_child(_valeur_giration)
+	var ligne_statut := HBoxContainer.new()
+	ligne_statut.add_theme_constant_override("separation", 4)
+	add_child(ligne_statut)
+	ligne_statut.add_child(_etiquette("Statut au passage"))
+	_statut_point = OptionButton.new()
+	_statut_point.name = "StatutPoint"
+	_statut_point.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_statut_point.clip_text = true
+	_statut_point.add_item("Inchangé")
+	for statut: String in Protocole.STATUTS_TRAFIC:
+		_statut_point.add_item(RoutePnj.texte_statut(statut))
+	_statut_point.tooltip_text = "Statut de navigation (feux, marques, AIS) que le navire prend en passant ce point"
+	_statut_point.item_selected.connect(func(_i: int) -> void: _changer_point())
+	ligne_statut.add_child(_statut_point)
 	_afficher()
 
 
@@ -192,6 +217,7 @@ func editer(nom_pnj: String, route_serveur: Variant) -> void:
 		modifie = false
 		point_choisi = -1
 		_id_envoi = -1
+		refus = ""
 		if nom.is_empty():
 			regler_tracer(false)
 	elif not modifie:
@@ -209,10 +235,12 @@ func recevoir_accuse(id: int) -> void:
 		_afficher()
 
 
-## Refus du serveur : le brouillon reste modifié (à corriger, ou Annuler).
-func recevoir_erreur(id: int) -> void:
-	if id >= 0 and id == _id_envoi:
+## Refus du serveur : le brouillon reste modifié (à corriger, ou Annuler), le motif affiché sous l'éditeur.
+func recevoir_erreur(erreur: Protocole.ErreurServeur) -> void:
+	if erreur.id >= 0 and erreur.id == _id_envoi:
 		_id_envoi = -1
+		refus = erreur.message
+		_afficher()
 
 
 ## Brouillon prêt à recevoir des points (nouvelle route à la vitesse par défaut s'il n'y en a pas).
@@ -282,8 +310,10 @@ func appliquer() -> int:
 	var contenu: Variant = RoutePnj.message(route)
 	_id_envoi = client.call("envoyer_route", nom, contenu)
 	if _id_envoi >= 0:
+		refus = ""
 		print("INSTRUCTEUR route de %s envoyée (id %d) : %s" % [nom, _id_envoi,
 				RoutePnj.resume(route if contenu != null else {})])
+	_afficher()
 	return _id_envoi
 
 
@@ -297,6 +327,7 @@ func sans_route() -> int:
 	_id_envoi = client.call("envoyer_route", nom, null)
 	modifie = _id_envoi >= 0
 	if _id_envoi >= 0:
+		refus = ""
 		print("INSTRUCTEUR route de %s retirée (id %d)" % [nom, _id_envoi])
 	_afficher()
 	change.emit()
@@ -307,6 +338,7 @@ func sans_route() -> int:
 func annuler() -> void:
 	route = _route_serveur.duplicate(true)
 	modifie = false
+	refus = ""
 	point_choisi = mini(point_choisi, RoutePnj.nombre_points(route) - 1)
 	_afficher()
 	change.emit()
@@ -343,6 +375,10 @@ func _changer_point() -> void:
 	var valeur := _valeur_giration.value * Unites.METRES_PAR_MILLE if mode == RoutePnj.GIRATION_RAYON \
 			else deg_to_rad(_valeur_giration.value)
 	RoutePnj.regler_giration(p, mode, valeur)
+	if _statut_point.selected > 0:
+		p["statut"] = Protocole.STATUTS_TRAFIC[_statut_point.selected - 1]
+	else:
+		p.erase("statut")
 	_modifier()
 
 
@@ -420,6 +456,9 @@ func _afficher() -> void:
 	elif mode == RoutePnj.GIRATION_BARRE:
 		valeur = rad_to_deg(float(p["barre"]))
 	_regler_bornes_giration(mode, valeur)
+	_statut_point.select(Protocole.STATUTS_TRAFIC.find(str(p.get("statut", ""))) + 1)
+	_motif_refus.text = "Refusé : " + refus
+	_motif_refus.visible = not refus.is_empty()
 	# États des boutons et des contrôles.
 	_bouton_tracer.disabled = not actif
 	_bouton_tracer.theme_type_variation = &"BoutonActif" if tracer else &""
@@ -431,7 +470,7 @@ func _afficher() -> void:
 	for controle: Control in [_vitesse_route, _case_depart, _fin]:
 		_activer(controle, actif)
 	_activer(_depart, actif and _case_depart.button_pressed)
-	for controle: Control in [_bouton_supprimer, _case_vitesse_point, _attente, _giration]:
+	for controle: Control in [_bouton_supprimer, _case_vitesse_point, _attente, _giration, _statut_point]:
 		_activer(controle, not p.is_empty())
 	_activer(_vitesse_point, not p.is_empty() and _case_vitesse_point.button_pressed)
 	_maj = false

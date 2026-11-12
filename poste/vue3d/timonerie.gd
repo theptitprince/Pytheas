@@ -5,7 +5,7 @@
 # ouvertes) et les ailerons viennent du modèle du navire (navires3d/, option « interieur »). Repère du navire (avant
 # −Z, tribord +X, haut +Y, origine au milieu de Lpp à la flottaison), aux cotes de la timonerie du modèle
 # (`modele.timonerie` : x_avant, x_arriere, plancher, allege, linteau, plafond, toit, demi_largeur, epaisseur_murs,
-# cloisons_laterales ; plancher 1,80 m sous les yeux, façade 1,2 m devant les yeux, fond 5,0 m derrière) : les cotes de
+# cloisons_laterales ; plancher 1,70 m sous les yeux, façade 1,2 m devant les yeux, fond 5,0 m derrière) : les cotes de
 # vitrage sont celles du modèle (audit 0.15.1 : le mobilier supposait une allège à 1,0 m ; à défaut de cote publiée,
 # plancher + 1,0 m et murs de EPAISSEUR_MURS).
 # Contenu (ESTIME, choix d'affichage ; références : OMI MSC/Circ.982 pour la disposition générale d'une passerelle) :

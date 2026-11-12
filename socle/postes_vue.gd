@@ -53,10 +53,13 @@ const PENCHE_DEHORS := 0.35
 const PENCHE_BAISSE := 0.25
 const PENCHE_DEBUT := -10.0
 const PENCHE_PLEIN := -40.0
-## J7 : plage non déclarée (ESTIME, choix d'affichage) : à 6 % de L_OA de l'étrave ou du tableau, yeux à 1,80 m
+## J7 : plage non déclarée (ESTIME, choix d'affichage) : à 6 % de L_OA de l'étrave ou du tableau, yeux à HAUTEUR_YEUX
 ## au-dessus du pont (franc-bord).
 const PLAGE_ESTIMEE_RECUL := 0.06
-const HAUTEUR_YEUX := 1.8
+## m : yeux de l'officier debout au-dessus du plancher ou du pont, ESTIME (décision d'ETDEL du 12/11/2026) ; seule
+## définition de Phileas (timonerie et plages des modèles générés : navires3d/gabarits.gd ; chaîne d'import : Pytheas,
+## importer_modele.py).
+const HAUTEUR_YEUX := 1.7
 ## Arrière de la passerelle : yeux 4 m en arrière de ceux de la timonerie, dans l'axe (ESTIME).
 const RECUL_ARRIERE := 4.0
 ## Regard par défaut de chaque poste (relèvement relatif, degrés) : droit devant ; des ailerons, le long du bord

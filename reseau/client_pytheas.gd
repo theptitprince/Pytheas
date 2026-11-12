@@ -453,15 +453,16 @@ func deplacer(navire: String, n: float, e: float, cap: float, vitesse := 0.0) ->
 
 
 ## 0.18.0 (J10), instructeur : ajoute un PNJ (`action` « ajouter », `navire` : Dictionary {nom, modele, titre, n, e,
-## cap, vitesse, livree, route}) ou en retire un (« retirer », `navire` : son nom, String) ; rend l'id, ou −1.
-func envoyer_pnj(action: String, navire: Variant) -> int:
+## cap, vitesse, livree, route, statut}) ou en retire un (« retirer », `navire` : son nom, String) ; 0.26.0 : change
+## sa livrée en place (« livree », `navire` : son nom ; `livree`) ; rend l'id, ou −1.
+func envoyer_pnj(action: String, navire: Variant, livree := "") -> int:
 	if not session_etablie() or not Protocole.ACTIONS_PNJ.has(action):
 		return -1
 	if action == Protocole.ACTION_AJOUTER and typeof(navire) != TYPE_DICTIONARY:
 		return -1
-	if action == Protocole.ACTION_RETIRER and (typeof(navire) != TYPE_STRING or str(navire).is_empty()):
+	if action != Protocole.ACTION_AJOUTER and (typeof(navire) != TYPE_STRING or str(navire).is_empty()):
 		return -1
-	return _envoyer_avec_id(Protocole.pnj(_prochain_id, action, navire))
+	return _envoyer_avec_id(Protocole.pnj(_prochain_id, action, navire, livree))
 
 
 ## 0.18.0 (J10), instructeur : route d'un PNJ (Dictionary, forme canonique) ou null (sans route) ; rend l'id, ou −1.

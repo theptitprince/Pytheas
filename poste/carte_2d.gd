@@ -266,15 +266,23 @@ func regler_dessin(visible_dessin: bool) -> void:
 	_dessus.visible = visible_dessin
 
 
-## Nouvelle zone : maillage des terres, contours, balises ; la vue montre toute la zone si elle change.
+## Nouvelle zone : maillage des terres, contours, balises ; la vue montre toute la zone si elle change. La même zone
+## renvoyée (avec navires, à chaque changement de la préparation et du trafic en direct) garde sa préparation.
 func afficher_zone(zone: Protocole.Zone) -> void:
 	var meme_zone := _zone != null and _zone.nom == zone.nom
+	var meme_monde := meme_zone and zone.complete == _zone.complete and _empreinte(zone) == _empreinte(_zone)
 	_zone = zone
+	if meme_monde:
+		return
 	_preparer_zone()
 	if not meme_zone:
 		_cadrage_initial = true
 		voir_zone()
 	_changer_vue()
+
+
+static func _empreinte(zone: Protocole.Zone) -> String:
+	return zone.paquet.empreinte if zone.paquet != null else ""
 
 
 ## Descriptions des navires (dimensions des coques) et nom du navire joué.

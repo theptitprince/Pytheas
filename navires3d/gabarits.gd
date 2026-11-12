@@ -14,6 +14,7 @@ const Atelier := preload("res://navires3d/atelier.gd")
 const Coque := preload("res://navires3d/coque.gd")
 const Protocole := preload("res://reseau/protocole.gd")
 const Livree := preload("res://navires3d/livree.gd")
+const PostesVue := preload("res://socle/postes_vue.gd")
 
 const PETROLIER := "petrolier_vlcc"
 const FERRY_EFLEXER := "ferry_eflexer"
@@ -24,7 +25,7 @@ const GABARITS: Array[String] = [PETROLIER, FERRY_EFLEXER, FERRY_100M, PECHE]
 ## Inclinaison des vitres de façade de la timonerie (haut vers l'avant) : 15°, comme la timonerie intérieure de la
 ## passerelle 3D (passerelle_3d.gd, INCLINAISON_VITRES).
 const INCLINAISON_VITRES := 0.2617993877991494
-const HAUTEUR_YEUX := 1.8              # m au-dessus du plancher (OMI MSC/Circ.982, comme passerelle_3d.gd)
+const HAUTEUR_YEUX := PostesVue.HAUTEUR_YEUX     # m au-dessus du plancher et du pont des plages
 ## m : pavois et flancs autour des plages de manœuvre (audit 0.15.1, ETDEL : « ≈ 1 à 1,2 m », un homme debout au bordé
 ## doit voir l'eau et le bordé en se penchant ; ESTIME, hauteur usuelle des pavois, au moins 1 m : ILLC 1966 règle 25).
 const PAVOIS_PLAGES := 1.2
@@ -266,7 +267,7 @@ static func etage(c: Chantier, contour: PackedVector2Array, z0: float, z1: float
 	c.etages.append({"contour": contour, "z0": z0, "z1": z1})
 
 
-## Timonerie vue du dehors : plancher à hauteur d'œil − 1,80 m, allège à 1,0 m, vitres de 1,45 m inclinées de 15° vers
+## Timonerie vue du dehors : plancher HAUTEUR_YEUX sous les yeux, allège à 1,0 m, vitres de 1,45 m inclinées de 15° vers
 ## l'avant, toit à 2,8 m avec visière ; façade à x + 1,2 m et fond à x − 5,0 m, comme la timonerie intérieure de la
 ## passerelle 3D (choix d'affichage, mêmes dimensions pour que l'une remplace l'autre) ; ailerons ouverts jusqu'aux
 ## feux de côté (y_aileron + 0,6 m), pavois de 1,1 m, posés sur le toit de la superstructure au-dessous et tenus par

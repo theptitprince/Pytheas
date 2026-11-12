@@ -282,7 +282,7 @@ func _plans_coherence(d: Protocole.DescriptionNavire, p: Protocole.Passerelle) -
 	var fb := p.franc_bord
 	var av := 0.5 * L
 	var ar := -0.5 * L
-	var plancher := p.hauteur_oeil - 1.8
+	var plancher := p.hauteur_oeil - Navire3D.Gabarits.HAUTEUR_YEUX
 	var toit := plancher + 2.8
 	var x_mat_ar := p.chateau_arriere
 	var z_mat_ar := toit + 6.0

@@ -493,7 +493,7 @@ func _cadran_pas(centre: Vector2, rayon: float, ligne: int) -> void:
 
 
 ## Jauge de charge verticale : puissance absorbée / puissance maximale de la ligne (navires[].puissance_max), en
-## orange au-delà de 85 %, rouge au-delà de 100 % ; sans puissance publiée : régime réel / régime maximal (« RÉG. »).
+## orange au-delà de 85 %, rouge au-delà de 100 % ; sans puissance publiée : régime réel / régime maximal (« RPM »).
 func _jauge_charge(rect: Rect2, ligne: int) -> void:
 	var fraction := NAN
 	var titre := "LOAD"

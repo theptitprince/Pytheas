@@ -67,9 +67,9 @@
 # livrée ou « Au hasard », cap et vitesse, en préparation comme en direct, message pnj ; retrait ; éditeur de la route
 # du PNJ choisi, message route ; « Sans route »). Les routes de tous les PNJ sont tracées sur la carte (couche de
 # Carte2D, sous les navires), point visé publié en évidence, route du PNJ choisi en orange. La copie de travail de la
-# préparation garde la livrée et la route de chaque navire (preparation.navires[].livree, .route : un message
-# preparation ne les efface pas) ; un navire attribué à une cabine perd sa route. Le navire choisi peut être un PNJ
-# ajouté en direct (absent de la préparation).
+# préparation garde la livrée, la route et (0.26.0) le statut de chaque navire (preparation.navires[].livree, .route,
+# .statut : un message preparation ne les efface pas) ; un navire attribué à une cabine perd sa route et son statut.
+# Le navire choisi peut être un PNJ ajouté en direct (absent de la préparation).
 #
 # 0.19.0 (J11, demande d'ETDEL du 02/11/2026) : carte marine S-57 en fond de la carte (instructeur/carte_marine/ :
 # cellules de la zone, rendues par Python (pytheas/outils/rendu_s57.py) et reçues par le paquet de la zone), sous les
@@ -313,6 +313,7 @@ func _ready() -> void:
 	panneau_pnj.brancher(client, carte)           # 0.18.0
 	panneau_pnj.notifier = notifier
 	panneau_pnj.pnj_choisi.connect(choisir_navire)
+	panneau_pnj.statut_change.connect(_changer_statut)   # 0.26.0
 	client.navires_recus.connect(panneau_pnj.actualiser_navires)
 	# 0.22.0 : page Environnement (couche des champs, zones, marée) ; ses gestes passent avant ceux des PNJ.
 	panneau_environnement.brancher(client, carte)
@@ -1084,6 +1085,8 @@ static func preparation_depuis_salle(s: Protocole.Salle) -> Dictionary:
 		# 0.18.0 : la route d'un navire sans cabine (PNJ) est gardée ; absente : sans route (défaut null).
 		if nv.cabine.is_empty() and not nv.route.is_empty():
 			copie["route"] = RoutePnj.copie(nv.route)
+		if nv.cabine.is_empty() and not nv.statut.is_empty():     # 0.26.0 : statut au départ (défaut "")
+			copie["statut"] = nv.statut
 		navires.append(copie)
 	var reglages := p.environnement
 	# 0.22.0 (J12) : facteur de rafale et zones d'environnement de la préparation gardés (un message preparation sans
@@ -1312,7 +1315,18 @@ func _changer_navire() -> void:
 			if autre["nom"] != navire_choisi and autre["cabine"] == cabine:
 				autre["cabine"] = ""
 		nv.erase("route")                      # 0.18.0 : un navire de cabine n'a pas de route (PNJ seulement)
+		nv.erase("statut")                     # 0.26.0 : ni de statut de trafic
 	nv["cabine"] = cabine
+	envoyer_preparation()
+
+
+## 0.26.0 : statut au départ d'un navire de trafic de la préparation ("" : par défaut), page « Trafic et routes ».
+func _changer_statut(nom: String, statut: String) -> void:
+	var nv := navire_prepare(nom)
+	if nv.is_empty() or not preparation_modifiable() or not str(nv["cabine"]).is_empty():
+		return
+	nv["statut"] = statut
+	print("INSTRUCTEUR statut de %s au départ : %s" % [nom, RoutePnj.texte_statut(statut)])
 	envoyer_preparation()
 
 

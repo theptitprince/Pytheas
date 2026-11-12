@@ -11,6 +11,12 @@
 # ajoutés en direct compris, avec la phase de la route publiée (etat.navires[].route). Le PNJ choisi est aussi le
 # navire choisi du poste (cercle sur la carte, déplacement en pause). Le poste n'envoie que des demandes ; la salle et
 # l'état renvoyés par le serveur font foi.
+# 0.26.0 : statut de navigation au départ (« Par défaut » : en pêche pour un navire de pêche, en route sinon) envoyé à
+# l'ajout ; navire choisi : livrée changée en place (message pnj « livree », préparation ou en direct) et, en
+# préparation, statut au départ (signal statut_change : le poste change sa préparation) ; en cours d'exercice, le statut
+# ne change qu'au passage d'un point de route (editeur_route.gd). Liste : statut en vigueur (vérité de l'état ; statut
+# de la préparation avant le lancement) et livrée appliquée ; navire invalide de la préparation en rouge, motif en
+# infobulle.
 extends VBoxContainer
 
 const Protocole := preload("res://reseau/protocole.gd")
@@ -22,6 +28,8 @@ const TraceRoutes := preload("res://instructeur/pnj/trace_routes.gd")
 
 ## PNJ choisi dans la liste (le poste en fait son navire choisi).
 signal pnj_choisi(nom: String)
+## 0.26.0 : statut au départ du navire `nom` choisi en préparation ("" : par défaut) ; le poste change sa préparation.
+signal statut_change(nom: String, statut: String)
 
 const NOEUD := Unites.METRES_PAR_SECONDE_PAR_NOEUD
 ## Vitesse proposée pour un PNJ ajouté et pour une nouvelle route (10 nœuds proposés : § 10.2).
@@ -43,6 +51,9 @@ var noms: Array[String] = []
 
 var _modeles: OptionButton
 var _livrees: OptionButton
+var _statut: OptionButton
+var _livree_choisi: OptionButton      # navire choisi : livrée changée en place
+var _statut_choisi: OptionButton      # navire choisi : statut au départ (préparation), statut en vigueur (exercice)
 var _cap: SpinBox
 var _vitesse: SpinBox
 var _bouton_placer: Button
@@ -73,6 +84,11 @@ func _construire() -> void:
 	_livrees.name = "LivreesPnj"
 	_livrees.tooltip_text = "Livrée : au hasard (tirée par le serveur) ou l'une des livrées du modèle"
 	ligne_modele.add_child(_livrees)
+	_statut = _liste_statuts()
+	_statut.name = "StatutPnj"
+	_statut.tooltip_text = "Statut de navigation au départ (feux, marques, AIS) ; par défaut : en pêche pour un " \
+			+ "navire de pêche, en route sinon"
+	add_child(_statut)
 	var ligne_cap := HBoxContainer.new()
 	ligne_cap.add_theme_constant_override("separation", 4)
 	add_child(ligne_cap)
@@ -105,6 +121,21 @@ func _construire() -> void:
 	_liste.focus_mode = Control.FOCUS_NONE
 	_liste.item_selected.connect(func(i: int) -> void: choisir(noms[i] if i >= 0 and i < noms.size() else "", true))
 	add_child(_liste)
+	var ligne_choisi := HBoxContainer.new()
+	ligne_choisi.add_theme_constant_override("separation", 4)
+	add_child(ligne_choisi)
+	_livree_choisi = _liste_deroulante()
+	_livree_choisi.name = "LivreeChoisi"
+	_livree_choisi.tooltip_text = "Livrée du navire choisi, changée en place (préparation ou en direct)"
+	_livree_choisi.item_selected.connect(func(i: int) -> void:
+			changer_livree(str(_livree_choisi.get_item_metadata(i))))
+	ligne_choisi.add_child(_livree_choisi)
+	_statut_choisi = _liste_statuts()
+	_statut_choisi.name = "StatutChoisi"
+	_statut_choisi.item_selected.connect(func(i: int) -> void:
+			if not choisi.is_empty():
+				statut_change.emit(choisi, "" if i <= 0 else Protocole.STATUTS_TRAFIC[i - 1]))
+	ligne_choisi.add_child(_statut_choisi)
 	_bouton_retirer = _bouton("Retirer le navire", func() -> void: retirer())
 	_bouton_retirer.name = "BoutonRetirerPnj"
 	_bouton_retirer.tooltip_text = "Retirer le navire de trafic choisi (préparation, ou en direct)"
@@ -136,11 +167,11 @@ func brancher(client_pytheas: Node, carte_2d: Control) -> void:
 			print("INSTRUCTEUR TRAFIC %s ajouté (accusé)" % _nom_ajoute)
 			regler_placement(false))
 	client.connect("erreur_recue", func(erreur: Protocole.ErreurServeur) -> void:
-		editeur.recevoir_erreur(erreur.id)
+		editeur.recevoir_erreur(erreur)
 		if erreur.id == _id_ajout and _id_ajout >= 0:
 			_id_ajout = -1
 			_nom_ajoute = ""
-			_motif_refus.text = "Point refusé : " + erreur.message     # le mode reste armé : un autre point
+			_motif_refus.text = "Refusé : " + erreur.message     # le mode reste armé : un autre point
 			_motif_refus.visible = true)
 
 
@@ -315,6 +346,51 @@ func livree_choisie() -> String:
 	return str(_livrees.get_item_metadata(_livrees.selected))
 
 
+## 0.26.0 : statut au départ choisi ("" : par défaut, sinon l'un de Protocole.STATUTS_TRAFIC).
+func statut_choisi() -> String:
+	return "" if _statut.selected <= 0 else Protocole.STATUTS_TRAFIC[_statut.selected - 1]
+
+
+## 0.26.0 : livrée du navire choisi changée en place (message pnj « livree » : "", une livrée du modèle ou
+## LIVREE_HASARD) ; rend l'id du message, ou −1 (rien à changer).
+func changer_livree(livree: String) -> int:
+	if choisi.is_empty() or not envoi_possible() or (livree == livree_de(choisi) and livree != Protocole.LIVREE_HASARD):
+		return -1
+	var id: int = client.call("envoyer_pnj", Protocole.ACTION_LIVREE, choisi, livree)
+	if id >= 0:
+		print("INSTRUCTEUR TRAFIC livrée de %s : %s (id %d)" % [choisi, texte_livree(livree), id])
+	return id
+
+
+## Livrée d'un navire : appliquée (description publiée) pendant l'exercice, demandée par la préparation avant.
+func livree_de(nom: String) -> String:
+	var description := navires.navire(nom) if navires != null else null
+	var prepare := salle.preparation.navire(nom) if salle != null else null
+	if en_cours() and description != null:
+		return description.livree
+	if prepare != null:
+		return prepare.livree
+	return description.livree if description != null else ""
+
+
+## Modèle d'un navire (préparation, sinon description publiée) ; "" s'il est inconnu.
+func modele_de(nom: String) -> String:
+	var prepare := salle.preparation.navire(nom) if salle != null else null
+	if prepare != null:
+		return prepare.modele
+	var description := navires.navire(nom) if navires != null else null
+	return description.modele if description != null else ""
+
+
+## Statut d'un navire : en vigueur (vérité de l'état) pendant l'exercice, au départ (préparation) avant.
+func statut_de(nom: String) -> String:
+	var etat_navire := etat.navire(nom) if etat != null and en_cours() else null
+	if etat_navire != null:
+		return etat_navire.statut
+	var prepare := salle.preparation.navire(nom) if salle != null and not en_cours() else null
+	return prepare.statut if prepare != null else ""
+
+
 ## Ajoute un PNJ au point (n, e) du plan de calcul, au cap et à la vitesse du panneau, sans route (message pnj
 ## « ajouter ») ; rend son nom ("" si rien n'est envoyé). Le PNJ devient le PNJ choisi.
 func ajouter_au_point(n: float, e: float) -> String:
@@ -327,16 +403,16 @@ func ajouter_au_point(n: float, e: float) -> String:
 			titre = str(m.get("titre", modele))
 	var nom := nom_libre(modele)
 	var navire := {"nom": nom, "modele": modele, "titre": titre, "n": n, "e": e, "cap": deg_to_rad(_cap.value),
-			"vitesse": _vitesse.value * NOEUD, "livree": livree_choisie(), "route": null}
+			"vitesse": _vitesse.value * NOEUD, "livree": livree_choisie(), "route": null, "statut": statut_choisi()}
 	var id: int = client.call("envoyer_pnj", "ajouter", navire)
 	if id < 0:
 		return ""
 	_id_ajout = id
 	_nom_ajoute = nom
 	_motif_refus.visible = false
-	print("INSTRUCTEUR TRAFIC %s (%s, livrée %s) ajouté (id %d) en n=%.1f e=%.1f, cap %03d°, %s nd%s" % [nom, modele,
-			navire["livree"], id, n, e, roundi(_cap.value) % 360, Unites.nombre(_vitesse.value, 1),
-			" en direct" if en_cours() else ""])
+	print("INSTRUCTEUR TRAFIC %s (%s, livrée %s, statut %s) ajouté (id %d) en n=%.1f e=%.1f, cap %03d°, %s nd%s" % [nom,
+			modele, navire["livree"], RoutePnj.texte_statut(navire["statut"]), id, n, e, roundi(_cap.value) % 360,
+			Unites.nombre(_vitesse.value, 1), " en direct" if en_cours() else ""])
 	choisi = nom
 	pnj_choisi.emit(nom)
 	_actualiser()
@@ -429,8 +505,8 @@ static func texte_livree(livree: String) -> String:
 	return texte.substr(0, 1).to_upper() + texte.substr(1)
 
 
-## Ligne de la liste : « kvlcc2_2 — KVLCC2 · vers le point 2 · 4 points, boucler · Ligne bleue » (phase publiée
-## pendant l'exercice seulement).
+## Ligne de la liste : « kvlcc2_2 — KVLCC2 · vers le point 2 · En route · 4 points, boucler · Ligne bleue » (phase
+## publiée pendant l'exercice seulement ; statut en vigueur, ou au départ s'il est donné en préparation).
 func texte_ligne(nom: String) -> String:
 	var morceaux := PackedStringArray([nom])
 	var description := navires.navire(nom) if navires != null else null
@@ -439,14 +515,11 @@ func texte_ligne(nom: String) -> String:
 			else (prepare.titre if prepare != null else "")
 	if not titre.is_empty() and titre != nom:
 		morceaux[0] = "%s — %s" % [nom, titre]
-	var livree := ""
-	if en_cours() and description != null:
-		livree = description.livree
-	elif prepare != null:
-		livree = prepare.livree
-	elif description != null:
-		livree = description.livree
+	var statut := statut_de(nom)
+	if not statut.is_empty():
+		morceaux.append(RoutePnj.texte_statut(statut))
 	morceaux.append(RoutePnj.resume(route_en_vigueur(nom)))
+	var livree := livree_de(nom)
 	if not livree.is_empty():
 		morceaux.append(texte_livree(livree))
 	var etat_navire := etat.navire(nom) if etat != null and en_cours() else null
@@ -463,13 +536,20 @@ func _afficher() -> void:
 	var lignes := PackedStringArray()
 	for nom in noms:
 		lignes.append(texte_ligne(nom))
-	var signature := "\n".join(lignes) + "|" + choisi
+	var motifs := PackedStringArray()
+	for nom in noms:
+		var prepare := salle.preparation.navire(nom) if salle != null and not en_cours() else null
+		motifs.append(prepare.motif if prepare != null else "")
+	var signature := "\n".join(lignes) + "|" + "\n".join(motifs) + "|" + choisi
 	if signature != _signature_liste:
 		_signature_liste = signature
 		_liste.clear()
 		for i in lignes.size():
 			_liste.add_item(lignes[i])
 			_liste.set_item_tooltip(i, lignes[i])
+			if not motifs[i].is_empty():          # 0.30.0 : navire invalide de la préparation, gardé sans être construit
+				_liste.set_item_custom_fg_color(i, Habillage.ALERTE)
+				_liste.set_item_tooltip(i, "Invalide, non chargé : " + motifs[i])
 			if noms[i] == choisi:
 				_liste.select(i)
 	var possible := envoi_possible()
@@ -477,6 +557,39 @@ func _afficher() -> void:
 	_bouton_placer.theme_type_variation = &"BoutonActif" if placement else &""
 	_bouton_placer.text = "Clic sur la carte — Échap : annuler" if placement else "Placer sur la carte"
 	_bouton_retirer.disabled = not possible or choisi.is_empty()
+	_afficher_choisi(possible)
+
+
+## 0.26.0 : livrée et statut du navire choisi ; le statut ne se change qu'en préparation.
+func _afficher_choisi(possible: bool) -> void:
+	var modele := modele_de(choisi) if not choisi.is_empty() else ""
+	var livrees: Variant = PackedStringArray()
+	if salle != null:
+		for m: Dictionary in salle.modeles:
+			if m["modele"] == modele:
+				livrees = m.get("livrees", PackedStringArray())
+	var signature := modele + "|" + var_to_str(livrees)
+	if _livree_choisi.get_meta("signature", "") != signature:
+		_livree_choisi.set_meta("signature", signature)
+		_livree_choisi.clear()
+		_livree_choisi.add_item("Livrée du modèle")
+		_livree_choisi.set_item_metadata(0, "")
+		_livree_choisi.add_item("Au hasard")
+		_livree_choisi.set_item_metadata(1, Protocole.LIVREE_HASARD)
+		for livree: Variant in livrees:
+			_livree_choisi.add_item(texte_livree(str(livree)))
+			_livree_choisi.set_item_metadata(_livree_choisi.item_count - 1, str(livree))
+	var actuelle := livree_de(choisi) if not choisi.is_empty() else ""
+	var rang := 0
+	for i in _livree_choisi.item_count:
+		if str(_livree_choisi.get_item_metadata(i)) == actuelle:
+			rang = i
+	_livree_choisi.select(rang)
+	_livree_choisi.disabled = not possible or choisi.is_empty()
+	_statut_choisi.select(Protocole.STATUTS_TRAFIC.find(statut_de(choisi)) + 1 if not choisi.is_empty() else 0)
+	_statut_choisi.disabled = not possible or choisi.is_empty() or en_cours()
+	_statut_choisi.tooltip_text = ("Statut en vigueur (vérité) ; il change au passage d'un point de route" if en_cours()
+			else "Statut de navigation au départ du navire choisi (préparation)")
 
 
 ## Données du tracé : routes de tous les PNJ (brouillon de l'éditeur pour le PNJ choisi), point visé publié.
@@ -538,4 +651,13 @@ func _liste_deroulante() -> OptionButton:
 	liste.clip_text = true
 	liste.fit_to_longest_item = false
 	liste.custom_minimum_size = Vector2(80.0, 0.0)
+	return liste
+
+
+## Liste des statuts : « Par défaut », puis Protocole.STATUTS_TRAFIC en clair.
+func _liste_statuts() -> OptionButton:
+	var liste := _liste_deroulante()
+	liste.add_item(RoutePnj.texte_statut(""))
+	for statut: String in Protocole.STATUTS_TRAFIC:
+		liste.add_item(RoutePnj.texte_statut(statut))
 	return liste

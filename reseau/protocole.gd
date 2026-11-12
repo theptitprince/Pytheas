@@ -79,6 +79,9 @@
 # (champs de l'environnement, vérité : lire_champs) et marees (courbes de marée des ports : lire_marees) du serveur,
 # demandés par bonjour.champs ; Lune publiée (etat, monde, instruments : lune) ; marée et visibilité locales des
 # navires du flux monde (navires[].maree, navires[].visibilite).
+# 0.26.0 (ajouts compatibles) : statut de navigation du trafic (STATUTS_TRAFIC) : preparation.navires[].statut,
+# pnj.navire.statut, statut d'un point de route (absent quand il est null), etat.navires[].statut (vérité) ; action
+# livree du message pnj (champ livree : livrée changée en place).
 # Un type de message inconnu reçu par le client est ignoré (ajout compatible d'un serveur plus récent).
 # Unités : SI, radians, tr/s ; positions (n, e) du plan de calcul en m, WGS84 en degrés.
 class_name Protocole
@@ -286,8 +289,14 @@ const ROLE_FICHIER_CARTE_TUILES := "carte_tuiles"
 ## 0.25.0 : index des constructions posées sur le terrain, dont les modèles sont des fichiers secondaires.
 const ROLE_FICHIER_OBJETS3D := "objets3d"
 const PREFIXES_SECONDAIRES: Array[String] = ["decor3d/", "carte/tuiles/", "objets3d/"]
-const ACTIONS_PNJ: Array[String] = [ACTION_AJOUTER, ACTION_RETIRER]
+## 0.26.0 : livrée d'un navire changée en place (message pnj, action livree) ; statuts de navigation d'un navire de
+## trafic (au départ et au passage d'un point de route ; "" : par défaut, en pêche pour un navire de pêche, en route
+## sinon).
+const ACTION_LIVREE := "livree"
+const ACTIONS_PNJ: Array[String] = [ACTION_AJOUTER, ACTION_RETIRER, ACTION_LIVREE]
 const LIVREE_HASARD := "hasard"
+const STATUTS_TRAFIC: Array[String] = ["route", "mouillage", "non_maitre", "manoeuvre_restreinte", "tirant_eau", "peche",
+		"echoue"]
 ## 0.22.0 (J12) : zones d'environnement de l'instructeur (client) ; champs de l'environnement et courbes de marée
 ## (serveur, au poste qui les demande par bonjour.champs).
 const ZONES := "zones"
@@ -935,6 +944,8 @@ class EtatNavire:
 	## 0.18.0 (J10, vérité : poste instructeur et tout-en-un) : route d'un PNJ, {"point": int (indice du point visé),
 	## "phase": String (PHASES_ROUTE)} ; {} : navire sans route.
 	var route := {}
+	## 0.26.0 (vérité) : statut de navigation en vigueur d'un navire de trafic (STATUTS_TRAFIC) ; "" : navire de cabine.
+	var statut := ""
 
 	## Vrai si le navire est figé (contact qui l'a arrêté, en attente de sa libération par l'instructeur).
 	func fige() -> bool:
@@ -1167,6 +1178,8 @@ class NavirePrepare:
 	## le serveur) ; route d'un navire sans cabine (forme canonique, nombres en float ; {} : sans route).
 	var livree := ""
 	var route := {}
+	## 0.26.0 : statut de navigation au départ d'un navire sans cabine (STATUTS_TRAFIC ; "" : par défaut).
+	var statut := ""
 	## 0.30.0 : motif d'un navire invalide, gardé dans la préparation sans être construit ("" : valide).
 	var motif := ""
 
@@ -1807,13 +1820,16 @@ static func deplacer(id: int, navire: String, n: float, e: float, cap: float, vi
 
 
 ## 0.18.0 (J10), instructeur : ajouter un PNJ (`navire_ou_nom` : dictionnaire {nom, modele, titre, n, e, cap,
-## vitesse, livree, route}, envoyé tel quel) ou en retirer un (`navire_ou_nom` : son nom).
-static func pnj(id: int, action: String, navire_ou_nom: Variant) -> Dictionary:
+## vitesse, livree, route, statut}, envoyé tel quel) ou en retirer un (`navire_ou_nom` : son nom) ; 0.26.0 : changer sa
+## livrée en place (`navire_ou_nom` : son nom ; `livree` : "", une livrée du modèle ou LIVREE_HASARD).
+static func pnj(id: int, action: String, navire_ou_nom: Variant, livree := "") -> Dictionary:
 	var message := {"type": PNJ, "id": id, "action": action}
 	if action == ACTION_AJOUTER:
 		message["navire"] = navire_ou_nom
 	else:
 		message["nom"] = str(navire_ou_nom)
+	if action == ACTION_LIVREE:
+		message["livree"] = livree
 	return message
 
 
@@ -2642,10 +2658,13 @@ static func _canonique_preparation(p: Dictionary, chemin: String, serveur: bool,
 		# 0.18.0 : livrée (chaîne, défaut "") ; route (objet ou null, défaut null), seulement sans cabine.
 		nv["livree"] = l.texte_facultatif(o, "livree", "", ch)
 		nv["route"] = _route_ou_null(o, "route", ch, l)
+		nv["statut"] = _statut_trafic(o, ch, l)                     # 0.26.0 : statut au départ, seulement sans cabine
 		if serveur:
 			nv["motif"] = l.texte_facultatif(o, "motif", "", ch)    # 0.30.0 : navire invalide, gardé sans être construit
 		if l.valide() and nv["route"] != null and not str(nv["cabine"]).is_empty():
 			l.echouer(ch + "route", "route seulement pour un navire sans cabine")
+		if l.valide() and not str(nv["statut"]).is_empty() and not str(nv["cabine"]).is_empty():
+			l.echouer(ch + "statut", "statut seulement pour un navire sans cabine")
 		if not l.valide():
 			return {}
 		navires.append(nv)
@@ -2732,6 +2751,13 @@ static func _canonique_route(r: Dictionary, chemin: String, l: Lecteur) -> Dicti
 				l.echouer(ch + cle, "nombre > 0, ou null, attendu")
 		if l.valide() and p["rayon"] != null and p["barre"] != null:
 			l.echouer(ch + "barre", "rayon ou barre, pas les deux")
+		# 0.26.0 : statut pris au passage du point ; null ou absent : inchangé, absent de la forme canonique.
+		var statut: Variant = o.get("statut")
+		if l.valide() and statut != null:
+			if typeof(statut) != TYPE_STRING or not STATUTS_TRAFIC.has(statut):
+				l.echouer(ch + "statut", "statut parmi %s, ou null, attendu" % ", ".join(STATUTS_TRAFIC))
+			else:
+				p["statut"] = statut
 		points.append(p)
 	var c := {"points": points}
 	c["vitesse"] = l.nombre(r, "vitesse", chemin)
@@ -2751,6 +2777,14 @@ static func _route_ou_null(o: Dictionary, cle: String, chemin: String, l: Lecteu
 	return _canonique_route(l.objet(o, cle, chemin), chemin + cle + ".", l)
 
 
+## 0.26.0 : statut de navigation d'un navire de trafic (chaîne, défaut "" : par défaut ; sinon l'un de STATUTS_TRAFIC).
+static func _statut_trafic(o: Dictionary, chemin: String, l: Lecteur) -> String:
+	var statut := l.texte_facultatif(o, "statut", "", chemin)
+	if l.valide() and not statut.is_empty() and not STATUTS_TRAFIC.has(statut):
+		l.echouer(chemin + "statut", "statut parmi %s, ou \"\" (par défaut), attendu" % ", ".join(STATUTS_TRAFIC))
+	return statut
+
+
 ## 0.18.0 : nombre ≥ 0 ou null, facultatif (défaut null).
 static func _non_negatif_ou_null(o: Dictionary, cle: String, chemin: String, l: Lecteur) -> Variant:
 	var valeur: Variant = l.nombre_ou_null_facultatif(o, cle, chemin)
@@ -2760,7 +2794,7 @@ static func _non_negatif_ou_null(o: Dictionary, cle: String, chemin: String, l: 
 
 
 ## 0.18.0 : navire d'un message pnj « ajouter » : nom (non vide), modele, titre (défaut modele), n, e, cap (vrai, rad),
-## vitesse (m/s, ≥ 0), livree (défaut ""), route (défaut null).
+## vitesse (m/s, ≥ 0), livree (défaut ""), route (défaut null), statut (0.26.0, défaut "").
 static func _canonique_navire_pnj(o: Dictionary, chemin: String, l: Lecteur) -> Dictionary:
 	var nv := {"nom": _texte_non_vide(o, "nom", l, chemin)}
 	var modele := _texte_non_vide(o, "modele", l, chemin)
@@ -2772,13 +2806,14 @@ static func _canonique_navire_pnj(o: Dictionary, chemin: String, l: Lecteur) -> 
 		l.echouer(chemin + "vitesse", "nombre ≥ 0 attendu")
 	nv["livree"] = l.texte_facultatif(o, "livree", "", chemin)
 	nv["route"] = _route_ou_null(o, "route", chemin, l)
+	nv["statut"] = _statut_trafic(o, chemin, l)
 	return nv
 
 
-## 0.18.0 : message pnj de l'instructeur : « ajouter » (navire) ou « retirer » (nom).
+## 0.18.0 : message pnj de l'instructeur : « ajouter » (navire) ou « retirer » (nom) ; 0.26.0 : « livree » (nom, livree).
 static func _canonique_pnj(m: Dictionary, l: Lecteur) -> Dictionary:
 	var c := {"type": PNJ, "id": l.entier_ou_null_facultatif(m, "id"), "action": l.texte(m, "action"), "navire": null,
-			"nom": null}
+			"nom": null, "livree": null}
 	if not l.valide():
 		return c
 	match str(c["action"]):
@@ -2786,6 +2821,9 @@ static func _canonique_pnj(m: Dictionary, l: Lecteur) -> Dictionary:
 			c["navire"] = _canonique_navire_pnj(l.objet(m, "navire"), "navire.", l)
 		ACTION_RETIRER:
 			c["nom"] = _texte_non_vide(m, "nom", l)
+		ACTION_LIVREE:
+			c["nom"] = _texte_non_vide(m, "nom", l)
+			c["livree"] = l.texte(m, "livree")
 		_:
 			l.echouer("action", "action parmi %s attendue" % ", ".join(ACTIONS_PNJ))
 	return c
@@ -3370,6 +3408,7 @@ static func _canonique_etat(m: Dictionary, l: Lecteur) -> Dictionary:
 		nv["en_service"] = l.entier_ou_null_facultatif(o, "en_service", chemin)
 		# 0.18.0 : route d'un PNJ (objet {point, phase}, défaut null : sans route).
 		nv["route"] = _etat_route(o, chemin, l)
+		nv["statut"] = _statut_trafic(o, chemin, l)        # 0.26.0 : statut en vigueur du trafic (défaut "")
 		if not l.valide():
 			return {}
 		navires.append(nv)
@@ -3946,6 +3985,7 @@ static func lire_etat(m: Dictionary, l: Lecteur) -> Etat:
 		en.en_service = -1 if o["en_service"] == null else int(o["en_service"])
 		if o["route"] != null:
 			en.route = {"point": int(o["route"]["point"]), "phase": str(o["route"]["phase"])}
+		en.statut = o["statut"]
 		if not l.valide():
 			return etat
 		etat.navires.append(en)
@@ -4210,6 +4250,7 @@ static func lire_salle(m: Dictionary, l: Lecteur) -> Salle:
 		np.instruments = PackedStringArray(o["instruments"])
 		np.livree = o["livree"]
 		np.route = {} if o["route"] == null else (o["route"] as Dictionary).duplicate(true)
+		np.statut = o["statut"]
 		np.motif = str(o.get("motif", ""))
 		salle.preparation.navires.append(np)
 	salle.preparation.zones = (p["zones"] as Array).duplicate(true)
