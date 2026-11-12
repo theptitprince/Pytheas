@@ -13,7 +13,8 @@ entoure cette zone, sans données hors d'elle (M_COVR, CATCOV 2). Hors champ pou
 Navigation : un équipement (voyant, feu, signal de brume) est l'esclave de la structure qui le porte (id_support) ;
 un réflecteur radar porté par une aide n'est pas un objet mais CONRAD 3 sur sa structure ; un alignement (NAVLNE, les
 RECTRC qui la touchent, les structures des feux d'alignement posées sur son tracé) est agrégé par un C_AGGR. Un
-attribut obligatoire absent du maître n'arrête pas l'export : il est listé, à compléter au maître.
+attribut obligatoire absent du maître arrête l'export : le maître est à compléter. Un objet du maître hors de la zone
+à données (aide admise hors du patch par la fiche de zone) reste dans la cellule, qui s'étend jusqu'à lui.
 Normes citées : S-57 éd. 3.1 (parties 2 et 3), sa spécification de produit ENC éd. 2.0 (« App. B.1 ») et l'UOC
 éd. 4.4.0 (App. B.1, annexe A), lues sur iho.int.
 Topologie chaîne-nœud (S-57, partie 2, § 2.2.1.2) construite ici : limites ramenées au millimètre, sommet posé
@@ -68,6 +69,8 @@ ACCROCHAGE = 0.002
 # rayon du parallèle sur le cône (5 409 km à 49°45' N, _LM_RHO0 de pytheas.commun.geo) : 0,9 mm pour 200 m,
 # 0,37 m pour 4 km ; retrouvé par monde_vers_geo au milieu d'un segment Est-Ouest.
 PAS_DENSIFICATION = 200.0
+# m. ESTIME : un objet du maître hors de la zone à données n'est pas posé sur le bord de la cellule (8 mm de carte).
+MARGE_CADRE = 100.0
 # Équipements, esclaves de la structure qui les porte (UOC, § 12.1.1 et 12.1.2).
 EQUIPEMENTS = ("DAYMAR", "FOGSIG", "LIGHTS", "RADSTA", "RDOSTA", "RETRFL", "RTPBCN", "SISTAT", "SISTAW", "TOPMAR")
 # Classes dont les lignes croisent librement les autres limites : en chaîne-nœud deux arêtes peuvent se croiser hors
@@ -237,12 +240,27 @@ def rassembler(zone: str, donnees, echelle: int) -> list[dict]:
     sommets = shapely.get_coordinates(donnees)[:-1]
     lat, lon = monde_vers_geo(*sommets.T)
     sud, est, nord, ouest = lat.argmin(), lon.argmax(), lat.argmax(), lon.argmin()
+    # Objets du maître hors de la zone à données (aides que la fiche d'une zone admet hors de son patch) : le
+    # rectangle s'étend jusqu'à eux, à MARGE_CADRE près, et ils sont dans une zone sans données. Écart, provisoire,
+    # à l'App. B.1 (§ 2.2 : zone « ne contenant pas de données ») et à l'UOC (§ 2.8.1 : rectangle borné aux données).
+    dehors = [o for couche in couches_maitre(maitre) for o in lire(maitre, couche)
+              if not o["geometry"].covered_by(donnees.buffer(TOLERANCE_POSITION))]
+    bas, haut, gauche, droite = lat[sud], lat[nord], lon[ouest], lon[est]
+    if dehors:
+        print("  hors de la zone à données, cellule étendue jusqu'à eux (M_COVR, CATCOV 2) : "
+              + ", ".join(o["id_monde"] for o in dehors))
+        autour = shapely.buffer([o["geometry"] for o in dehors], MARGE_CADRE)
+        lat_d, lon_d = monde_vers_geo(*shapely.get_coordinates(autour).T)
+        bas, haut = min(bas, lat_d.min()), max(haut, lat_d.max())
+        gauche, droite = min(gauche, lon_d.min()), max(droite, lon_d.max())
     cadre = shapely.get_coordinates(shapely.segmentize(shapely.LinearRing(
-        [(lon[ouest], lat[sud]), (lon[sud], lat[sud]), (lon[est], lat[sud]), (lon[est], lat[est]),
-         (lon[est], lat[nord]), (lon[nord], lat[nord]), (lon[ouest], lat[nord]), (lon[ouest], lat[ouest])]),
+        [(gauche, bas), (lon[sud], bas), (droite, bas), (droite, lat[est]),
+         (droite, haut), (lon[nord], haut), (gauche, haut), (gauche, lat[ouest])]),
         PAS_DENSIFICATION / (60 * 1852.0)))
     en_plan = np.column_stack(geo_vers_monde(cadre[:, 1], cadre[:, 0]))
-    for k in (sud, est, nord, ouest):    # le rectangle touche la zone en ces sommets mêmes
+    # Un côté qui touche encore la zone passe par son sommet extrême, ce sommet même ; un côté étendu n'en porte
+    # aucun (ses deux coordonnées ne sont celles d'aucun sommet de la zone) : le cadre reste un rectangle.
+    for k in (sud, est, nord, ouest):
         en_plan[(cadre == (lon[k], lat[k])).all(axis=1)] = sommets[k]
     for vide in shapely.get_parts(shapely.difference(shapely.Polygon(en_plan), donnees, grid_size=GRILLE)):
         objet("M_COVR", vide, {"CATCOV": "2"})
@@ -548,6 +566,8 @@ def controler(zone: str, chemin: Path, zh: float) -> None:
                 compte_gdal[classe] = len(colonnes["LNAM"])
                 if wkb is not None:    # une collection n'a pas de géométrie
                     par_gdal[classe] = shapely.from_wkb(wkb)
+                if classe == "M_COVR":
+                    catcov = colonnes["CATCOV"]
                 lnam_gdal.update(zip(colonnes["LNAM"], zip(colonnes["LNAM_REFS"], colonnes["FFPT_RIND"])))
     ok(not avertissements, "GDAL relit la cellule sans erreur ni avertissement"
        + "".join(f" ; {a.message}" for a in avertissements))
@@ -557,10 +577,22 @@ def controler(zone: str, chemin: Path, zh: float) -> None:
        and all(shapely.is_valid(g).all() and not shapely.is_empty(g).any() for g in [m_covr, *par_gdal.values()]),
        f"GDAL : {attendu.total()} objets de {len(attendu)} classes et {len(m_covr)} M_COVR, géométries assemblées "
        "et valides")
-    cadre = shapely.union_all(m_covr)
-    ok(abs(cadre.area - cadre.envelope.area) <= cadre.envelope.length / COMF,
-       "M_COVR : zone à données et zones sans données forment un rectangle de méridiens et de parallèles, à une "
-       "unité de coordonnée près")
+    # --- M_COVR (App. B.1, § 2.2) : la cellule est un rectangle de méridiens et de parallèles, que la zone à données
+    # (CATCOV 1) et les zones sans données (CATCOV 2) couvrent sans trou ni recouvrement, à une unité de coordonnée
+    # (1e-7 degré) près le long du contour : l'union remplit son rectangle englobant, la somme des surfaces est celle
+    # de l'union, et tout sommet du contour est sur un des quatre côtés. À l'appui, les aires en Lambert Manche.
+    cadre, vers_plan = shapely.union_all(m_covr), lambda p: np.column_stack(geo_vers_monde(p[:, 1], p[:, 0]))
+    tour = cadre.envelope.length / COMF
+    hors_cotes = shapely.distance(shapely.points(shapely.get_coordinates(cadre)), cadre.envelope.exterior).max()
+    aires = shapely.area(shapely.transform(m_covr, vers_plan)) / 1e4
+    ouest, sud, est, nord = cadre.bounds
+    ok(cadre.envelope.area - cadre.area <= tour and shapely.area(m_covr).sum() - cadre.area <= tour
+       and hors_cotes < 1.5 / COMF,
+       f"M_COVR : la cellule est un rectangle à quatre côtés droits, de {sud:.7f}° à {nord:.7f}° de latitude et de "
+       f"{ouest:.7f}° à {est:.7f}° de longitude ; la zone à données ({aires[catcov == 1].sum():.2f} ha) et "
+       f"{(catcov == 2).sum()} zones sans données ({aires[catcov == 2].sum():.2f} ha) le couvrent sans trou ni "
+       f"recouvrement, à une unité de coordonnée près : {aires.sum():.2f} ha pour un rectangle de "
+       f"{shapely.transform(shapely.segmentize(cadre.envelope, 1e-3), vers_plan).area / 1e4:.2f} ha")
 
     # --- Lecteur de Pytheas.
     cellule = lecteur_s57.lire(chemin)
@@ -621,13 +653,13 @@ def controler(zone: str, chemin: Path, zh: float) -> None:
                and len({p.attribut("SCAMIN") for p in pairs}) == 1,
                "alignement relu par GDAL et par le lecteur de Pytheas, même SCAMIN partout : "
                + ", ".join(id_monde[p] for p in o.lies))
-    # --- Attributs obligatoires et interdits : rien n'arrête l'export, le maître est à compléter.
+    # --- Attributs obligatoires et interdits : un défaut arrête l'export, le maître est à compléter.
     defauts = [f"{id_monde.get(o.identifiant, o.classe)} sans {m}" for o in relus.values()
                for m in manquants(o.classe, o.attributs)]
     defauts += [f"{id_monde[b]} avec HEIGHT, interdit à un feu flottant (UOC, § 12.8.1)" for a, b in liens
                 if relus[a].classe.startswith("BOY") and relus[b].classe == "LIGHTS" and relus[b].attribut("HEIGHT")]
-    print("  ok : aucun attribut obligatoire absent (App. B.1, § 3.5.2)" if not defauts else
-          f"  À CORRIGER AU MAÎTRE, {len(defauts)} défauts d'attributs (App. B.1, § 3.5.2) : " + " ; ".join(defauts))
+    ok(not defauts, "aucun attribut obligatoire absent ni interdit (App. B.1, § 3.5.2 ; UOC, § 12.8.1)"
+       + "".join(f" ; À CORRIGER AU MAÎTRE : {d}" for d in defauts))
 
     # --- Fonds : la carte relue jamais plus profonde que le MNT, en chaque centre de maille, sonde et VALSOU.
     with rasterio.open(MAITRES / zone / "mnt_maitre.tif") as fichier:

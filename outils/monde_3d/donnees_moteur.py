@@ -14,7 +14,9 @@ balisage.json : {"format": 1, "objets": {id_monde: entrée}}, une entrée par bo
     cote          pied du modèle d'une balise ; null pour le reste. Le pied s'enfonce dans le support (son dessus :
                   x3d_hauteur, tête d'un duc-d'Albe, sinon MNT maître) jusqu'à ce que le sommet du modèle soit à sa
                   cote : sous le foyer du feu que porte la balise, pour que le nœud « feu » du modèle soit à
-                  cote_foyer ; sans feu coté, à `hauteur` du support, ou à défaut à la hauteur « visible » du modèle
+                  cote_foyer ; sans feu coté, à `hauteur` du support, ou à défaut à la hauteur « visible » du modèle.
+                  Hors de la grille du MNT (aide que la fiche admet hors du patch, § 7.6.5) : pas de fond lu, pied
+                  déduit de même du foyer, sans le contrôle « en l'air » ; l'outil liste ces aides
     support       id_support du maître : bouée, balise, amer ou ouvrage porteur, qui peut être hors de ce fichier
     cible_radar   vrai pour une bouée ou une balise, cible ponctuelle du radar
     hauteur       sommet au-dessus du support (balise) ou de l'eau (bouée), si le maître la donne : VERLEN, sinon
@@ -174,7 +176,7 @@ def produire(zone: str) -> None:
         if o["classe"] == "LIGHTS" and "HEIGHT" in o and "id_support" in o:
             foyers[o["id_support"]] = max(o["HEIGHT"] + pm95, foyers.get(o["id_support"], -math.inf))
     dalles = generer.plateformes(generer.lire_maitre(MAITRES / zone / "maitre.gpkg"))   # (surface, cote du dessus)
-    balisage, obstacles, approches, en_l_air = {}, {}, [], []
+    balisage, obstacles, approches, en_l_air, hors_terrain = {}, {}, [], [], []
     with rasterio.open(MAITRES / zone / "mnt_maitre.tif") as fichier:
         mnt, t = fichier.read(1), fichier.transform
         if (t.a, t.b, t.d) != (-t.e, 0.0, 0.0) or not np.isfinite(mnt).all():
@@ -202,10 +204,14 @@ def produire(zone: str) -> None:
                 decrit = ", ".join(f"{a}={o[a]}" for a in ("BOYSHP", "BCNSHP", "TOPSHP", "CATLAM", "CATCAM", "COLOUR",
                                                            "COLPAT") if a in o)
                 approches.append(f"{id_monde} {o.get('OBJNAM', '')} ({decrit}) : {choisi}")
+            ligne, colonne = fichier.index(o["x"], o["y"])
+            dans_grille = 0 <= ligne < mnt.shape[0] and 0 <= colonne < mnt.shape[1]
             if classe[:3] == "BCN":
-                fond = float(mnt[fichier.index(o["x"], o["y"])])
+                fond = float(mnt[ligne, colonne]) if dans_grille else None   # hors de la grille : pas de fond lu
                 dessus = ducs.get(o.get("id_support"), objets.get(o.get("id_support"), {}).get("x3d_hauteur", fond))
-                if hauteur is None and "HEIGHT" in o:
+                if dessus is None and id_monde not in foyers:
+                    raise ValueError(f"{id_monde} : hors de la grille du MNT, sans support ni feu cotés : pas de pied")
+                if hauteur is None and "HEIGHT" in o and dessus is not None:
                     hauteur = o["HEIGHT"] + pm95 - dessus   # HEIGHT : au-dessus de la PM du coefficient 95 (§ 7.3.4)
                 cote = dessus
                 if choisi:   # le sommet du modèle à sa cote, le pied enfoncé d'autant
@@ -217,8 +223,12 @@ def produire(zone: str) -> None:
                     # balise, sinon le fond, ou les plus basses mers (une balise peut être à côté de son support).
                     sol = ducs.get(o.get("id_support"), max(
                         (h for surface, h in dalles if surface.covers(shapely.Point(o["x"], o["y"]))), default=fond))
-                    if cote > max(sol, zh) + ECART_MAX:
+                    if dans_grille and cote > max(sol, zh) + ECART_MAX:
                         en_l_air.append(f"{id_monde} : pied à {cote:.2f} m, sol à {sol:.2f} m : {choisi} trop court")
+            if not dans_grille:
+                hors_terrain.append(f"{id_monde} : feu de {o.get('id_support')}" if classe == "LIGHTS" else
+                                    f"{id_monde} {o.get('OBJNAM', '')} : {choisi}, sans fond lu"
+                                    + ("" if cote is None else f", pied à {cote:.2f} m"))
             balisage[id_monde] = entree | {
                 "flottant": flottant, "cote": cote, "support": o.get("id_support"),
                 "cible_radar": classe[:3] in ("BOY", "BCN"), "hauteur": hauteur, "attributs": attributs,
@@ -256,7 +266,8 @@ def produire(zone: str) -> None:
     print(f"Écrit dans {SORTIE} : balisage.json ({len(balisage)} objets, {len(modeles)} modèles de la banque), obstacles.json ({len(obstacles)}), "
           f"bathy/{zone}.bin ({mnt.shape[1]} x {mnt.shape[0]} mailles de {t.a:g} m)")
     for titre, lignes in (("marques que la banque ne sait pas représenter, au modèle le plus proche de leur classe",
-                           approches), ("balises en l'air", en_l_air)):
+                           approches), ("balises en l'air", en_l_air),
+                          ("aides hors du terrain (hors de la grille du MNT)", hors_terrain)):
         print(f"  {titre} : {len(lignes)}" + "".join("\n    " + ligne for ligne in lignes))
 
 
@@ -268,8 +279,9 @@ def controler(zone: str) -> None:
         print("  ok :", libelle)
 
     region = tomllib.loads((CONFIG / "region_manche.toml").read_text(encoding="utf-8"))
-    niveaux = tomllib.loads((CONFIG / "zones" / f"{zone}.toml").read_text(encoding="utf-8"))["niveaux"]
-    zh, pm95 = niveaux["zh"], niveaux["pm95"]
+    fiche = tomllib.loads((CONFIG / "zones" / f"{zone}.toml").read_text(encoding="utf-8"))
+    zh, pm95 = fiche["niveaux"]["zh"], fiche["niveaux"]["pm95"]
+    admis = fiche.get("navigation", {}).get("hors_patch", {})   # identifiants SHOM des aides admises hors du patch
     proj = pyproj.Proj(region["projection"]["proj"])   # PROJ, indépendant du module géo qui a écrit les fichiers
     maitre = lire_maitre(MAITRES / zone / "maitre.gpkg")
     balisage = json.loads((SORTIE / "balisage.json").read_text(encoding="utf-8"))["objets"]
@@ -368,6 +380,13 @@ def controler(zone: str) -> None:
            and entete["pas_m"] == fichier.res[0] == region["resolutions_m"]["bathy_patchs"],
            f"bathy : grille relue égale au MNT maître, {entete['colonnes']} x {entete['lignes']} mailles de "
            f"{entete['pas_m']:g} m, de {grille.min():.2f} à {grille.max():.2f} m")
+        gauche, bas, droite, haut = fichier.bounds
+    # Hors de la grille, donc sans terrain ni fond lu : seulement ce que la fiche admet hors du patch (SORIND du maître,
+    # règle de outils/monde_s57/navigation.py) ; un objet du patch hors de la grille arrête.
+    hors = sorted(i for i, e in livres.items() if not (gauche <= e["x"] < droite and bas <= e["y"] < haut))
+    ok(all(any(str(maitre[i].get("SORIND")).startswith(f"SHOM Balisage maritime {a}") for a in admis) for i in hors),
+       "objets hors de la grille du MNT, tous admis hors du patch par la fiche ([navigation.hors_patch]) : "
+       + (", ".join(hors) or "aucun"))
 
 
 def apercus(zone: str) -> None:

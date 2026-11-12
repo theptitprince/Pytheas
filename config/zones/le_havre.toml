@@ -408,6 +408,10 @@ retouche_racine_normand = [603570.0, 471620.0, 25.0, 603674.0, 471704.0, 2.0]   
 retouche_cale_normand = [603600.0, 471800.0, 30.0, 603665.0, 471720.0, 1.0]     # du port de plaisance, vers le Sud-Est
 retouche_racine_olsen = [603500.0, 472090.0, 30.0, 603624.0, 472050.0, 1.0]     # du port de plaisance, vers l'Est
 retouche_buttes = [603750.0, 471000.0, 25.0, 604120.0, 470660.0, 10.0]          # de l'avant-port, vers le Sud-Est
+# Alignement d'entrée (106,8°), de la passe vers l'Est : œil sur l'axe, au bout de la route recommandée (premier sommet
+# de LHV-NAVLNE-0001), visée sur le foyer du feu postérieur (LHV-LNDMRK-0002 ; 77,89 m + PM du coefficient 95). Le
+# pylône postérieur doit se voir derrière le pylône antérieur, plus haut que lui.
+alignement_passe = [603103.88, 471569.56, 25.0, 605744.90, 470826.80, 81.04]
 
 [objets]
 # Remarquables candidats (§ 7.9.6), à confirmer sur les publications à l'étape 7 ; positions et hauteurs viendront
@@ -461,10 +465,53 @@ amers = ["Clocher de l'église Saint-Joseph", "Phare de la Hève", "Feu de la di
 # Havre » : PMVE 8,00 − NM 4,96). Une hauteur du monde (au-dessus de la PM du coefficient 95) = hauteur source − 0,11.
 pm_carte = 3.04
 # Alignement d'entrée : voie OSM qui en porte l'orientation (seamark:navigation_line:orientation, 106,8° ; Pub 114 :
-# 106°48') et le bout Est de la route à suivre ; feu antérieur : identifiant SHOM de son support. Le feu postérieur,
-# 1 370 m derrière, est hors du patch.
-alignement = { osm = 1232274956, feu_avant = "FR000002586900001" }
+# 106°48') et le bout Est de la route à suivre ; feux antérieur et postérieur : identifiants SHOM de leurs supports.
+# L'axe est la droite des deux feux. Le feu postérieur, 1 350 m derrière (Pub 114 : 1 370 m), est hors du patch.
+alignement = { osm = 1232274956, feu_avant = "FR000002586900001", feu_arriere = "FR000002585800001" }
 date_ortho = "20261110"   # BD ORTHO à 20 cm ([sources] du registre : ign_bd_ortho_le_havre), date du téléchargement
+
+# Aides hors du contour du patch qui servent dans la zone : elles entrent au maître avec leur support, à leur position
+# du SHOM (décision d'ETDEL du 12/11/2026 ; LH19 et LH20, de Port 2000, ne sont pas reprises). Identifiant SHOM du
+# support et de chacun de ses feux, puis le motif ; les contrôles n'admettent qu'elles hors du patch et sans support
+# du squelette, et le disent ; la cellule s'étend jusqu'à elles, sans données autour. Provisoire : elles rentreront
+# dans les patchs du reste du port.
+[navigation.hors_patch]
+"FR000002585800001" = "feu postérieur de l'alignement d'entrée (106,8°) : amer"
+"FR000003825200001" = "feu postérieur de l'alignement d'entrée : feu de nuit"
+"FR000009473700001" = "feu postérieur de l'alignement d'entrée : feu de jour"
+"FR000002650900001" = "feu directionnel du bassin René Coty, dont les secteurs barrent la passe : balise"
+"FR000003835500001" = "feu directionnel du bassin René Coty : secteur vert, 118-119°"
+"FR000003835600001" = "feu directionnel du bassin René Coty : secteur blanc, 119-120°"
+"FR000003835700001" = "feu directionnel du bassin René Coty : secteur rouge, 120-121°"
+
+# Sommet des deux amers de l'alignement, en m au-dessus du NM (décision du 12/11/2026). Le `height` que le SHOM leur
+# donne (45 et 87 m) vaut VERLEN + 10 m, la cote du terre-plein au-dessus du zéro hydrographique (5,2 m NM) : il est
+# rapporté au ZH et non à la pleine mer. L'outil en tire HEIGHT (cote − PM du coefficient 95), cite `source` dans
+# SORIND et marque l'amer `ecart` avec ce motif ; VERLEN reste celui du SHOM. Clé : identifiant SHOM de l'amer. Les
+# hauteurs des feux et des balises gardent la règle générale (source − 0,11 m).
+[navigation.sommets."FR000002585800001"]   # pylône postérieur (LHV-LNDMRK-0002)
+cote = 82.84   # mesure : plus haute maille du MNS LiDAR HD à 0,5 m (fenêtre des amers), à 1,4 m de la position du SHOM
+source = "IGN LiDAR HD (MNS) : sommet à 82,84 m au-dessus du NM"
+motif = "hauteur du SHOM (87 m) rapportée au zéro hydrographique et non à la pleine mer : remplacée par le sommet mesuré au MNS LiDAR HD (82,84 m NM)"
+[navigation.sommets."FR000002586900001"]   # pylône antérieur (LHV-LNDMRK-0001), que le LiDAR HD ne voit pas
+# ESTIME : sol au LiDAR HD (MNT, médiane de 3 à 12 m autour de l'amer : 5,24 m NM) + structure de 35,05 m (NGA Pub
+# 114 n° 8632 : 115 ft du sommet au sol ; VERLEN 35 du SHOM).
+cote = 40.29
+source = "ESTIME : sol IGN LiDAR HD (MNT), 5,24 m NM, + structure de 35,05 m (NGA Pub 114 n° 8632)"
+motif = "hauteur du SHOM (45 m) rapportée au zéro hydrographique et non à la pleine mer : remplacée par le sommet estimé, sol au LiDAR HD (5,24 m NM) + structure de 35,05 m (Pub 114 n° 8632) = 40,29 m NM"
+
+# Attributs obligatoires (App. B.1, § 3.5.2) que les sources ne donnent pas : propositions du 12/11/2026, à soumettre
+# à ETDEL à la relecture. L'outil les écrit au maître et marque l'objet `ecart` avec ce motif (dans QGIS : filtre
+# ecart = vrai). Clé : id_monde. Codes : catalogue S-57 (CATSPM 52, marque de but inconnu ; TRAFIC 4, double sens).
+[navigation.propositions."LHV-BOYSPP-0001"]
+CATSPM = "52"
+motif = "proposition du 12/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie ; « SRH » peut être la Société des Régates du Havre (marque de régate, CATSPM 46) : non confirmé"
+[navigation.propositions."LHV-BCNSPP-0001"]
+CATSPM = "52"
+motif = "proposition du 12/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie"
+[navigation.propositions."LHV-RECTRC-0001"]
+TRAFIC = 4
+motif = "proposition du 12/11/2026, à valider par ETDEL : TRAFIC 4 (double sens), aucune source ne donne le sens de la route"
 
 [navigation.vues]
 # Vues rapprochées sur la BD ORTHO à 20 cm (build/apercus/le_havre/navigation_<nom>.png) : x_min, y_min, x_max, y_max
@@ -472,6 +519,7 @@ date_ortho = "20261110"   # BD ORTHO à 20 cm ([sources] du registre : ign_bd_or
 passe = [602950, 471250, 603450, 471900, 0.4]
 transmanche = [604540, 471280, 604960, 471640, 0.25]
 plaisance = [603200, 471650, 603750, 472300, 0.4]
+abeilles = [604240, 471380, 604420, 471480, 0.1]   # pieux du quai des Abeilles
 
 # Ducs-d'Albe absents du SHOM, relevés sur la BD ORTHO à 20 cm (centre de la tête, ESTIME à 1 m près) : poste
 # transmanche, quatre ducs-d'Albe d'accostage reliés par une passerelle (OSM node/7366065861, 7366065860, 7366065859,
@@ -491,6 +539,31 @@ catmor = 1
 [[navigation.ducs]]
 point = [604858.0, 471519.0]
 catmor = 5
+# Pieux du quai des Abeilles : le plan du SHOM à 1 m en dessine cinq en file ; le premier est au SHOM
+# (LHV-MORFAC-0007), les quatre autres sont ici, dans l'ordre vers le Nord-Est, CATMOR 5 comme lui. Le plan donne leur
+# nombre et leur ordre, pas leur position : il écarte ses symboles du trait de quai, de 6 à 8 m vers le bassin (centres
+# de ses pastilles, lus sur la carte : 604 292,5 / 471 416,5 ; 604 317,5 / 471 427,75 ; 604 340,85 / 471 439,3 ;
+# 604 355,25 / 471 446,5), alors que la BD ORTHO à 20 cm les montre à 3 à 4 m du quai LHV-SLCONS-0011.
+# Position : centre de la tête sur la BD ORTHO (604 294,5 / 471 424,0 ; 604 315,0 / 471 434,5 ; 604 338,5 / 471 446,0 ;
+# 604 353,0 / 471 452,0), ramené de son dévers, + 1,2 m en x et − 1,8 m en y : celui des deux premiers pieux, seuls que
+# voie le MNS LiDAR HD, plus ancien (tête de la BD ORTHO → centre des mailles à plus de 6 m du MNS : + 1,5 / − 2,1 pour
+# le premier, + 0,8 / − 1,4 pour le deuxième). ESTIME à 2 m près.
+# `cote` : tête que le LiDAR HD ne voit pas, ESTIME à celle des deux premiers (8,21 et 8,39 m au-dessus du NM).
+[[navigation.ducs]]
+point = [604295.5, 471422.0]
+catmor = 5
+[[navigation.ducs]]
+point = [604316.0, 471432.5]
+catmor = 5
+cote = 8.3
+[[navigation.ducs]]
+point = [604339.5, 471444.0]
+catmor = 5
+cote = 8.3
+[[navigation.ducs]]
+point = [604354.0, 471450.0]
+catmor = 5
+cote = 8.3
 
 # Pontons flottants absents d'OSM, axe relevé sur la BD ORTHO à 20 cm (ESTIME à 1 m près).
 [[navigation.pontons]]
@@ -503,22 +576,46 @@ ligne = [[604761.5, 471447.0], [604817.0, 471438.5]]
 lieu = "parc à bouées (retiré du trait de quai au gel 1)"
 ligne = [[604896.5, 471410.5], [604925.5, 471413.0]]
 
-# Postes sans objet « berth » dans OSM : nom d'après OSM, point ESTIME.
+# Postes sans objet « berth » dans OSM : nom d'après OSM ou le plan du SHOM, point ESTIME. `id_monde` : le poste garde
+# cet identifiant quand sa source ou son nom change ; `date` : celle de la source, à défaut celle de l'extrait OSM.
 [[navigation.postes]]
 nom = "Terminal de Grande-Bretagne"
 source = "OSM node/848497788 (nom)"
 point = [604790.0, 471513.0]   # ESTIME : milieu de la file des quatre ducs-d'Albe d'accostage
+# Terminal d'Irlande : nom que le plan du SHOM à 1 m écrit le long de ce quai (lu sur la carte) ; d'abord nommé
+# « Quai de Southampton », d'après une rue d'OSM, et posé à terre. Point ESTIME, en eau : au droit du milieu
+# (604 486,4 / 471 493,1) du front d'accostage, pris sur LHV-SLCONS-0011 de son sommet 604 441,23 / 471 468,00 à
+# l'angle du feu Fl(2)R.6s (604 533,07 / 471 515,82), à 19 m du quai comme les postes RMN 1 à 3 du leur.
 [[navigation.postes]]
-nom = "Quai de Southampton"
-source = "OSM way/538773530 (nom de la rue qui longe le quai, à 62 m)"
-point = [604526.45, 471570.82]   # ESTIME : point de LHV-SLCONS-0011 le plus proche du milieu de cette rue
+nom = "Terminal d'Irlande"
+id_monde = "LHV-BERTHS-0005"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : nom ; point ESTIME, devant le milieu du quai"
+date = "20261111"   # vues du plan ([fonds.carte])
+point = [604495.2, 471476.2]
 
-# Contrôle des feux sur la NGA Pub 114 (capture du 14/09/2026, lue le 11/11/2026 ; § 7.4.2 : caractéristiques
-# seulement) : numéro, identifiant SHOM du feu, puis rythme, groupe, période (s), couleur, hauteur (m), portée (M).
+# Contrôle des feux sur la NGA Pub 114 (capture du 14/09/2026, lue le 11/11/2026, et le 12 pour les n° 8636 et 8702 ;
+# § 7.4.2 : caractéristiques seulement) : numéro, identifiant SHOM du feu, puis rythme, groupe, période (s), couleur,
+# hauteur (m), portée (M). N° 8702 : la Pub 114 donne 11 M aux secteurs vert et rouge, le SHOM et son plan 8 M.
 [[navigation.pub114]]
 numero = "8632 Munier Quai d'Escale, range front"
 feu = "FR000003824600001"
 attendu = [1, "", 0.0, "1", 36.0, 24.0]
+[[navigation.pub114]]
+numero = "8636 Munier Quai d'Escale, range rear"
+feu = "FR000003825200001"
+attendu = [1, "", 0.0, "1", 78.0, 24.0]
+[[navigation.pub114]]
+numero = "8702 Digue Charles Laroche, Dir. Lt., W."
+feu = "FR000003835600001"
+attendu = [8, "(1)", 4.0, "1", 8.0, 12.0]
+[[navigation.pub114]]
+numero = "8702 Digue Charles Laroche, Dir. Lt., G."
+feu = "FR000003835500001"
+attendu = [8, "(1)", 4.0, "4", 8.0, 11.0]
+[[navigation.pub114]]
+numero = "8702 Digue Charles Laroche, Dir. Lt., R."
+feu = "FR000003835700001"
+attendu = [8, "(1)", 4.0, "3", 8.0, 11.0]
 [[navigation.pub114]]
 numero = "8648 Digue Nord, outer head"
 feu = "FR000003817900001"

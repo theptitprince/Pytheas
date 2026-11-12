@@ -266,9 +266,11 @@ def ok(condition, libelle: str) -> None:
     print("  ok :", libelle)
 
 
-def controler_maitre(chemin, code: str, emprise) -> dict[str, list[dict]]:
+def controler_maitre(chemin, code: str, emprise, hors_patch=()) -> dict[str, list[dict]]:
     """Relit un maître et rend ses objets par table. Contrôles communs à tout maître, zone réelle comprise
-    (squelette.py) : schéma du gabarit, identifiants, géométries, sommets partagés et contour terre (§ 7.6.3)."""
+    (squelette.py) : schéma du gabarit, identifiants, géométries, sommets partagés et contour terre (§ 7.6.3).
+    `hors_patch` : identifiants de source que la fiche d'une zone admet hors de son contour ([navigation.hors_patch]) ;
+    seuls les objets dont SORIND en cite un peuvent en sortir."""
     systeme = pyproj.CRS(gabarit.scr())
     # Les tables du relevé d'une carte (gabarit.RELEVE), qu'une zone réelle peut porter, s'y ajoutent.
     couches = dict(pyogrio.list_layers(chemin).tolist())
@@ -292,8 +294,10 @@ def controler_maitre(chemin, code: str, emprise) -> dict[str, list[dict]]:
     ok(set(objets) <= set(ids) and len(set(ids)) == len(ids) == len(fidn),
        f"table ids : chaque id_monde une fois, FIDN uniques ; {len(ids) - len(objets)} identifiants d'objets retirés, gardés")
     formes = [o["geometry"] for o in objets.values()]
-    ok(shapely.is_valid(formes).all() and shapely.covered_by(formes, emprise.buffer(TOLERANCE_LIMITE)).all(),
-       "géométries valides, dans l'emprise")
+    dehors = [o for o in objets.values() if not o["geometry"].covered_by(emprise.buffer(TOLERANCE_LIMITE))]
+    ok(shapely.is_valid(formes).all() and all(any(i in str(o.get("SORIND")) for i in hors_patch) for o in dehors),
+       "géométries valides, dans l'emprise" + (f", sauf {len(dehors)} que la fiche admet hors du patch : "
+                                               + ", ".join(o["id_monde"] for o in dehors) if dehors else ""))
 
     def formes_de(*tables: str) -> list:
         return [o["geometry"] for table in tables for o in maitre[table]]
