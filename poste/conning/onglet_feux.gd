@@ -1,5 +1,6 @@
-# ETDEL © 2026 — onglet Feux du conning : navire vu de dessus, mât de signalisation, feux et marques de jour
+# ETDEL © 2026 — onglet LIGHTS du conning : navire vu de dessus, mât de signalisation, feux et marques de jour
 #
+# Libellés de bord en anglais (docs/50_postes.md § 11.9) ; les règles du RIPAM restent en commentaire des tables.
 # J7 (0.14.0) : tableau des feux de navigation du navire propre (navires[].feux, décrits par le serveur d'après
 # l'annexe I du RIPAM), combinaisons du RIPAM en un appui. 0.15.1 (retour d'ETDEL : « on devrait voir la forme du
 # navire et voir ce qui s'allume, et une illustration du mât de feux pour voir ce qu'on y allume. Il manque les marques
@@ -35,46 +36,46 @@ const Protocole := preload("res://reseau/protocole.gd")
 
 ## Groupes de boutons : [titre, noms des feux].
 const GROUPES := [
-	["ROUTE", ["mat_avant", "mat_arriere", "cote_babord", "cote_tribord", "poupe"]],
-	["MOUILLAGE", ["mouillage_avant", "mouillage_arriere", "ponts"]],
-	["MANŒUVRE", ["manoeuvre"]],
-	["SIGNALISATION", ["rouge_1", "blanc_2", "rouge_3", "rouge_4"]],
+	["NAVIGATION", ["mat_avant", "mat_arriere", "cote_babord", "cote_tribord", "poupe"]],
+	["ANCHOR", ["mouillage_avant", "mouillage_arriere", "ponts"]],
+	["MANOEUVRING", ["manoeuvre"]],
+	["SIGNAL", ["rouge_1", "blanc_2", "rouge_3", "rouge_4"]],
 	# 0.18.0 : feux de pêche (règle 26) d'un navire de pêche, sur la ligne du mouillage (il n'a pas de feu de manœuvre).
-	["PÊCHE", ["peche_vert", "peche_rouge", "peche_blanc"]],
+	["FISHING", ["peche_vert", "peche_rouge", "peche_blanc"]],
 ]
 ## Feux de la colonne de signalisation, de haut en bas.
 const COLONNE := ["rouge_1", "blanc_2", "rouge_3", "rouge_4"]
 ## Combinaisons du RIPAM : [libellé court (seul affiché), règle (source), feux allumés, marques de jour hissées de
 ## jour] ; les autres feux (sauf « manoeuvre ») sont éteints.
 const COMBINAISONS := [
-	["Route", "règle 23", ["mat_avant", "mat_arriere", "cote_babord", "cote_tribord", "poupe"], ""],
-	["Mouillage", "règle 30", ["mouillage_avant", "mouillage_arriere", "ponts"], "B"],
-	["NUC stoppé", "règle 27 a", ["rouge_1", "rouge_3"], "BB"],
-	["NUC en route", "règle 27 a", ["rouge_1", "rouge_3", "cote_babord", "cote_tribord", "poupe"], "BB"],
-	["RAM en route", "règle 27 b", ["rouge_1", "blanc_2", "rouge_3", "mat_avant", "mat_arriere",
+	["UNDERWAY", "règle 23", ["mat_avant", "mat_arriere", "cote_babord", "cote_tribord", "poupe"], ""],
+	["ANCHORED", "règle 30", ["mouillage_avant", "mouillage_arriere", "ponts"], "B"],
+	["NUC\nSTOPPED", "règle 27 a", ["rouge_1", "rouge_3"], "BB"],
+	["NUC\nUNDERWAY", "règle 27 a", ["rouge_1", "rouge_3", "cote_babord", "cote_tribord", "poupe"], "BB"],
+	["RAM\nUNDERWAY", "règle 27 b", ["rouge_1", "blanc_2", "rouge_3", "mat_avant", "mat_arriere",
 			"cote_babord", "cote_tribord", "poupe"], "BLB"],
-	["Tirant d'eau", "règle 28", ["mat_avant", "mat_arriere", "cote_babord", "cote_tribord", "poupe", "rouge_1",
+	["CBD", "règle 28", ["mat_avant", "mat_arriere", "cote_babord", "cote_tribord", "poupe", "rouge_1",
 			"rouge_3", "rouge_4"], "C"],
-	["Échoué", "règle 30 d", ["mouillage_avant", "mouillage_arriere", "rouge_1", "rouge_3"], "BBB"],
-	["Aucun", "", [], ""],
+	["AGROUND", "règle 30 d", ["mouillage_avant", "mouillage_arriere", "rouge_1", "rouge_3"], "BBB"],
+	["ALL OFF", "", [], ""],
 ]
 ## 0.18.0 : combinaison de la pêche (règle 26 : vert ou rouge sur blanc, feux de côté et de poupe ; deux cônes pointes
 ## réunies de jour), à la place de « Tirant d'eau » (règle 28) pour un navire de pêche (feu « peche_blanc » décrit).
-const COMBINAISON_PECHE := ["Pêche", "règle 26", ["peche_vert", "peche_rouge", "peche_blanc", "cote_babord",
+const COMBINAISON_PECHE := ["FISHING", "règle 26", ["peche_vert", "peche_rouge", "peche_blanc", "cote_babord",
 		"cote_tribord", "poupe"], "VH"]
 const RANG_TIRANT_EAU := 5
 ## Marques de jour du RIPAM : [libellé court (seul affiché), règle (source), lettres de haut en bas].
 const MARQUES_RIPAM := [
-	["Aucune", "", ""],
-	["Mouillage", "30 a", "B"],
+	["NONE", "", ""],
+	["ANCHORED", "30 a", "B"],
 	["NUC", "27 a", "BB"],
 	["RAM", "27 b", "BLB"],
-	["Tirant d'eau", "28", "C"],
-	["Échoué", "30 d", "BBB"],
-	["Pêche", "26", "VH"],
+	["CBD", "28", "C"],
+	["AGROUND", "30 d", "BBB"],
+	["FISHING", "26", "VH"],
 ]
 ## Formes proposées à la composition : [lettre, nom] (le bouton ne montre que la forme).
-const FORMES := [["B", "Boule"], ["L", "Losange"], ["C", "Cylindre"], ["H", "Cône ▲"], ["V", "Cône ▼"]]
+const FORMES := [["B", "Ball"], ["L", "Diamond"], ["C", "Cylinder"], ["H", "Cone ▲"], ["V", "Cone ▼"]]
 const FEU_MANOEUVRE := "manoeuvre"
 ## Hauteur apparente du soleil au lever et au coucher (rad, −0,833° : réfraction et demi-diamètre) : au-dessus, il
 ## fait jour au sens du RIPAM (marques de jour).
@@ -253,8 +254,8 @@ func marques_ripam_publiees() -> String:
 
 func dessiner() -> void:
 	if description == null or description.feux.is_empty():
-		groupe(Rect2(0.0, 0.0, reference.x, reference.y), "FEUX")
-		texte_centre(reference.x * 0.5, reference.y * 0.5, "Sans feux" if description != null else "Hors session", 18,
+		groupe(Rect2(0.0, 0.0, reference.x, reference.y), "LIGHTS")
+		texte_centre(reference.x * 0.5, reference.y * 0.5, "NO LIGHTS" if description != null else "OFFLINE", 18,
 				palette.texte_attenue)
 		return
 	if en_blocs():
@@ -281,7 +282,7 @@ func _vue_de_dessus(cadre: Rect2) -> void:
 	var echelle := (cadre.size.y - 150.0) / maxf(longueur, 1.0)
 	# Largeur exagérée (au plus 2,5 fois) pour que les feux de côté et le château se lisent.
 	var exageration := clampf(120.0 / maxf(description.B * echelle, 1.0), 1.0, 2.5)
-	groupe(cadre, "FEUX")
+	groupe(cadre, "LIGHTS")
 	var centre := Vector2(cadre.get_center().x, cadre.position.y + 70.0 + longueur * echelle * 0.5)
 	var point := func(x: float, y: float) -> Vector2:
 		return centre + Vector2(y * echelle * exageration, -x * echelle)
@@ -359,7 +360,7 @@ func _secteur(centre: Vector2, debut: float, fin: float, rayon: float, couleur: 
 # --- Mât de signalisation -------------------------------------------------------------------------------------
 
 func _mat(cadre: Rect2) -> void:
-	groupe(cadre, "MÂT")
+	groupe(cadre, "MAST")
 	var x_mat := cadre.position.x + 96.0
 	var haut := cadre.position.y + 70.0
 	var bas := cadre.end.y - 40.0
@@ -480,7 +481,7 @@ func _boutons_feux(cadre: Rect2) -> void:
 		if presents.is_empty():
 			continue
 		var largeur_groupe := 16.0 + presents.size() * 100.0
-		if groupe_feux[0] == "MANŒUVRE" or groupe_feux[0] == "PÊCHE":
+		if groupe_feux[0] == "MANOEUVRING" or groupe_feux[0] == "FISHING":
 			# Sur la ligne du mouillage.
 			x = cadre.position.x + 16.0 + 3.0 * 100.0 + 12.0
 			y -= 100.0
@@ -492,7 +493,7 @@ func _boutons_feux(cadre: Rect2) -> void:
 		y += 100.0
 		ligne += 1
 	if not actif:
-		texte(Vector2(cadre.position.x + 330.0, cadre.position.y + 290.0), "Hors exercice", 12, palette.texte_attenue)
+		texte(Vector2(cadre.position.x + 330.0, cadre.position.y + 290.0), "STANDBY", 12, palette.texte_attenue)
 
 
 ## Bouton lumineux d'un feu : éclairé de la couleur du feu s'il est publié allumé, sombre (filet de sa couleur) sinon ;
@@ -506,7 +507,7 @@ func _bouton_lumineux(rect: Rect2, nom: String) -> void:
 # --- Combinaisons et marques ------------------------------------------------------------------------------------
 
 func _combinaisons(cadre: Rect2) -> void:
-	groupe(cadre, "PROGRAMMES")
+	groupe(cadre, "PROGRAMS")
 	var publiee := combinaison_publiee()
 	var liste := combinaisons()
 	for i in liste.size():
@@ -530,7 +531,7 @@ func _combinaisons(cadre: Rect2) -> void:
 
 
 func _marques(cadre: Rect2) -> void:
-	groupe(cadre, "MARQUES")
+	groupe(cadre, "SHAPES")
 	var etat_bouton := "" if actif else "inactif"
 	# Composition forme par forme.
 	for i in FORMES.size():
@@ -539,9 +540,9 @@ func _marques(cadre: Rect2) -> void:
 		var plein := marques_courantes().length() >= Protocole.MARQUES_MAX
 		bouton(rect, "", ajouter_forme.bind(str(forme[0])), "inactif" if plein else etat_bouton, 12)
 		dessiner_marque(rect.get_center(), str(forme[0]), 18.0)
-	bouton(Rect2(cadre.position.x + 422.0, cadre.position.y + 26.0, 92.0, 66.0), "Retirer", retirer_forme,
+	bouton(Rect2(cadre.position.x + 422.0, cadre.position.y + 26.0, 92.0, 66.0), "REMOVE", retirer_forme,
 			etat_bouton, 12)
-	bouton(Rect2(cadre.position.x + 520.0, cadre.position.y + 26.0, 94.0, 66.0), "Amener", hisser.bind(""),
+	bouton(Rect2(cadre.position.x + 520.0, cadre.position.y + 26.0, 94.0, 66.0), "LOWER ALL", hisser.bind(""),
 			etat_bouton, 12)
 	# Marques du RIPAM.
 	var publiees := marques_publiees()
@@ -569,38 +570,35 @@ func couleur_feu(couleur: String) -> Color:
 static func _libelle_court(nom: String) -> String:
 	match nom:
 		"mat_avant":
-			return "Mât\navant"
+			return "MAST\nFWD"
 		"mat_arriere":
-			return "Mât\narrière"
+			return "MAST\nAFT"
 		"cote_babord":
-			return "Côté\nbâbord"
+			return "SIDE\nPORT"
 		"cote_tribord":
-			return "Côté\ntribord"
+			return "SIDE\nSTBD"
 		"poupe":
-			return "Poupe"
+			return "STERN"
 		"mouillage_avant":
-			return "Mouillage\navant"
+			return "ANCHOR\nFWD"
 		"mouillage_arriere":
-			return "Mouillage\narrière"
+			return "ANCHOR\nAFT"
 		"ponts":
-			return "Éclairage\nponts"
+			return "DECK\nLIGHTS"
 		"rouge_1":
-			return "Rouge 1"
+			return "RED 1"
 		"blanc_2":
-			return "Blanc 2"
+			return "WHITE 2"
 		"rouge_3":
-			return "Rouge 3"
+			return "RED 3"
 		"rouge_4":
-			return "Rouge 4"
+			return "RED 4"
 		"manoeuvre":
-			return "Manœuvre"
+			return "MANOEUVRE"
 		"peche_vert":
-			return "Pêche
-vert"
+			return "FISHING\nGREEN"
 		"peche_rouge":
-			return "Pêche
-rouge"
+			return "FISHING\nRED"
 		"peche_blanc":
-			return "Pêche
-blanc"
+			return "FISHING\nWHITE"
 	return nom

@@ -11,7 +11,7 @@
 # - erreur de vitesse (mesure absente : instrument muet ou hors service) : la vitesse se fige, « kn » clignote, puis
 #   « **.* » après 30 s (notice) ;
 # - DIM : gradation jour, crépuscule, nuit ; ★ : luminosité (le contraste du LCD réel, 0 à 63, est ramené à la
-#   luminosité de l'écran) ; POWER : afficheur du loch (message afficheur, partagé avec l'onglet Loch).
+#   luminosité de l'écran) ; POWER : afficheur du loch (message afficheur, partagé avec l'onglet LOG).
 # Non simulé (n'apparaît pas) : choix de la source Doppler / GPS, profondeur de suivi, décalage de vitesse
 # (étalonnage), mode simulation de l'appareil, sorties IEC 61162.
 extends "res://poste/appareils/appareil.gd"
@@ -22,7 +22,7 @@ const NOEUD := 1852.0 / 3600.0
 const MILLE := 1852.0
 const MOYENNES: Array[int] = [15, 30, 45, 60]       # s (notice, menu système)
 const ERREUR_ETOILES := 30.0                         # s : « **.* » après 30 s sans vitesse (notice)
-const ENTREES_MENU: Array[String] = ["MOYENNE", "RAZ VOYAGE"]
+const ENTREES_MENU: Array[String] = ["AVERAGE", "TRIP RESET"]
 
 ## Instants en s de simulation (Horloge.heure) : moyenne, erreur de vitesse et totalisateurs suivent le temps simulé.
 var _echantillons: Array = []                        # [instant (s), u_eau (m/s)] sur la durée de moyenne

@@ -18,7 +18,7 @@ var piste := FOND
 
 
 func titre() -> String:
-	return "LOCH"
+	return "LOG"
 
 
 func choisir_piste(choix: String) -> void:
@@ -42,8 +42,8 @@ func dessiner(zone: Rect2) -> void:
 	var parts := decouper(zone, 0.62)
 	_schema(parts[0])
 	var cases := grille(parts[1], 2, 2.2, 150.0)
-	_touche(cases[0], "SURFACE", SURFACE)
-	_touche(cases[1], "FOND", FOND)
+	_touche(cases[0], "WATER", SURFACE)
+	_touche(cases[1], "GROUND", FOND)
 
 
 ## Touche lumineuse d'une référence, avec sa vitesse longitudinale.
@@ -55,9 +55,9 @@ func _touche(rect: Rect2, libelle: String, choix: String) -> void:
 	else:
 		Style.boite(self, rect, Style.SECTION, Style.BORDURE, 1.0)
 	var u := vitesse("u", choix)
-	Style.champ(self, _e, rect.grow(-2.0), libelle, [[texte_vitesse(u), "nd"]], Style.TAILLE_VALEUR,
+	Style.champ(self, _e, rect.grow(-2.0), libelle, [[texte_vitesse(u), "kn"]], Style.TAILLE_VALEUR,
 			Color(0.0, 0.0, 0.0, 0.0))
-	if u < 0.0 and Style.chiffres(absf(u), 1) != "0,0":
+	if u < 0.0 and Style.chiffres(absf(u), 1) != "0.0":
 		Style.fleche_triangle(self, Vector2(rect.end.x - 18.0, rect.get_center().y + 10.0), Vector2.DOWN, 16.0, 12.0,
 				Style.TEXTE)
 	cible(rect, choisir_piste.bind(choix))
@@ -83,14 +83,14 @@ func _valeur(centre: Vector2, taille_case: Vector2, noeuds: float, transversale:
 	Style.boite(self, rect, Style.FOND, Style.BORDURE, 1.0)
 	var texte := texte_vitesse(noeuds)
 	var couleur := Style.couleur_bord(noeuds, 1) if transversale else Style.TEXTE_FORT
-	var taille := Style.taille_ajustee(self, _e, texte + " nd", taille_case.y * 0.62, taille_case.x - 10.0)
+	var taille := Style.taille_ajustee(self, _e, texte + " kn", taille_case.y * 0.62, taille_case.x - 10.0)
 	var l_valeur := Style.largeur(self, _e, texte, taille)
-	var l_unite := Style.largeur(self, _e, " nd", taille * 0.45)
+	var l_unite := Style.largeur(self, _e, " kn", taille * 0.45)
 	var x := centre.x - (l_valeur + l_unite) * 0.5
 	Style.texte_milieu(self, _e, Vector2(x, centre.y), texte, taille, couleur, -1)
-	Style.texte(self, _e, Vector2(x + l_valeur + taille * 0.1, centre.y + taille * 0.36), "nd", taille * 0.45,
+	Style.texte(self, _e, Vector2(x + l_valeur + taille * 0.1, centre.y + taille * 0.36), "kn", taille * 0.45,
 			Style.TEXTE_SECONDAIRE)
-	if is_nan(noeuds) or texte == "0,0":
+	if is_nan(noeuds) or texte == "0.0":
 		return
 	var l := clampf(taille_case.y * 0.5, 12.0, 30.0)
 	if transversale:

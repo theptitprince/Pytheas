@@ -73,14 +73,15 @@ func signal_sonore(actif: bool) -> void:
 	signal_actif = actif
 
 
-## Vrai si le feu i est allumé (bit de l'état ; feu de manœuvre : seulement pendant un son).
+## Vrai si le feu i est allumé (bit de l'état) ; feu de manœuvre : pendant chaque son du sifflet, sans mise en service
+## préalable, même après ALL OFF (RIPAM, règle 34 b ; docs/50_postes.md § 11.9).
 func feu_allume(i: int) -> bool:
-	if i < 0 or i >= feux.size() or (masque_feux >> i) & 1 == 0:
+	if i < 0 or i >= feux.size():
 		return false
 	var feu: Protocole.FeuNavire = feux[i]["feu"]
 	if feu.nom == "manoeuvre":
 		return signal_actif
-	return true
+	return (masque_feux >> i) & 1 == 1
 
 
 ## Vrai si un observateur au relèvement relatif `relevement` (rad, depuis l'avant, > 0 vers tribord) est dans le

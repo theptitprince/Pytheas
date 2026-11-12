@@ -22,7 +22,7 @@ var _etait_en_marche := true
 
 
 func titre() -> String:
-	return "CLINOMÈTRE"
+	return "CLINOMETER"
 
 
 func apres_etat() -> void:
@@ -46,18 +46,18 @@ func remettre_a_zero() -> void:
 	queue_redraw()
 
 
-## Gîte (rad) au dixième et son bord : ["3,2°", "Td"].
+## Gîte (rad) au dixième et son bord : ["3.2°", "STBD"].
 static func texte_gite(gite: float) -> Array[String]:
 	var d := rad_to_deg(gite)
 	return [Style.chiffres(absf(d), 1) + ("°" if not is_nan(d) else ""), Style.bord(d, 1)]
 
 
-## Assiette (rad) au dixième et le côté enfoncé : ["0,4°", "AR"] (l'avant se lève : navire sur l'arrière).
+## Assiette (rad) au dixième et le côté enfoncé : ["0.4°", "STERN"] (l'avant se lève : navire sur l'arrière).
 static func texte_assiette(assiette: float) -> Array[String]:
 	var d := rad_to_deg(assiette)
 	var cote := Style.bord(d, 1)
 	return [Style.chiffres(absf(d), 1) + ("°" if not is_nan(d) else ""),
-			"AR" if cote == "Td" else ("AV" if cote == "Bd" else "")]
+			"STERN" if cote == "STBD" else ("HEAD" if cote == "PORT" else "")]
 
 
 func dessiner(zone: Rect2) -> void:
@@ -100,11 +100,11 @@ func _dessiner_bande(zone: Rect2) -> void:
 func _maximum(rect: Rect2) -> void:
 	var bd := Style.chiffres(gite_max_babord, 1) + "°"
 	var td := Style.chiffres(gite_max_tribord, 1) + "°"
-	Style.champ(self, _e, rect, "MAX", [[bd, "Bd", Style.BABORD], [td, "Td", Style.TRIBORD]], 40.0)
+	Style.champ(self, _e, rect, "MAX", [[bd, "PORT", Style.BABORD], [td, "STBD", Style.TRIBORD]], 40.0)
 
 
 func _touche_raz(rect: Rect2) -> void:
-	Style.bouton_lumineux(self, _e, rect, "RAZ", false, Style.ACCENT)
+	Style.bouton_lumineux(self, _e, rect, "RESET", false, Style.ACCENT)
 	cible(rect, remettre_a_zero)
 
 
@@ -114,7 +114,7 @@ func _cadran(cellule: Rect2, gite: bool) -> void:
 	var angle := mesure("gite" if gite else "assiette")
 	var textes := texte_gite(angle) if gite else texte_assiette(angle)
 	Style.texte(self, _e, cellule.position + Vector2(12.0, 6.0 + Style.TAILLE_ETIQUETTE),
-			"GÎTE" if gite else "ASSIETTE", Style.TAILLE_ETIQUETTE, Style.TEXTE_SECONDAIRE)
+			"HEEL" if gite else "TRIM", Style.TAILLE_ETIQUETTE, Style.TEXTE_SECONDAIRE)
 	var couleur := Style.couleur_bord(rad_to_deg(angle), 1) if gite else Style.TEXTE_FORT
 	var haut_titre := Style.TAILLE_ETIQUETTE + 8.0
 	var place: Rect2

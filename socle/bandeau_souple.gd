@@ -21,6 +21,7 @@ const META_LARGEUR := &"bandeau_souple_largeur"
 static func preparer(libelle: Label) -> void:
 	libelle.clip_text = true
 	libelle.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	libelle.mouse_filter = Control.MOUSE_FILTER_PASS      # un Label ignore la souris : sans cela, pas d'infobulle
 
 
 ## Largeur (px) du texte entier du libellé, cadre de son style compris.

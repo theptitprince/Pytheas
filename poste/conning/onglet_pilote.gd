@@ -1,5 +1,8 @@
-# ETDEL © 2026 — onglet Pilote auto du conning : cap, cap à suivre, taux de giration, ordre de barre, réglages
+# ETDEL © 2026 — onglet AUTOPILOT du conning : cap, cap à suivre, taux de giration, ordre de barre, réglages
 #
+# Libellés de bord en anglais (docs/50_postes.md § 11.9) : HAND, AUTO, SET HDG, OFF HDG, ACK… ; point décimal. Gain et
+# contre-barre se règlent à la création du navire, pas à bord (docs/20_instruments.md § 6.9) : réglages de l'onglet
+# réduits à la limite de barre, au taux limite et à l'écart d'alarme.
 # 0.15.1 (retour d'ETDEL : « On a oublié l'instrument pilote automatique !! » ; référence : panneau de barre d'un
 # simulateur, docs/references_visuelles/radar_barre_pilote_automatique.webp, inspiration seulement, rien n'est
 # recopié ; décision d'ETDEL du 29/10/2026 : « on reste basique pour le pilote » : manuel et tenue de cap seulement, le
@@ -14,8 +17,9 @@
 #   d'ETDEL : ni voyant VIRAGE, ni flèches de virage ±10° aussitôt, doublons du taux de giration et des boutons ±10) ;
 # - taux de giration publié (barre, bâbord en rouge, tribord en vert) ; ordre de barre (barre ordonnée publiée,
 #   chiffres rouges à bâbord, verts à tribord) et barre réelle ;
-# - alarme d'écart de cap (calculée par le serveur) : voyant clignotant ; 0.15.2 (ETDEL) : acquittement tenu par le
-#   serveur pour toutes les fenêtres du navire (alarmes_partagees.gd, « pilote:ecart_cap ») ; interface commune des
+# - alarmes d'écart de cap (OFF HDG) et de source du cap absente (HDG FAIL), calculées par le serveur : voyant
+#   clignotant ; 0.15.2 (ETDEL) : acquittement tenu par le serveur pour toutes les fenêtres du navire
+#   (alarmes_partagees.gd, « pilote:ecart_cap », « pilote:source ») ; interface commune des
 #   onglets (alarme_active, alarme_a_acquitter, acquitter_alarmes : le titre de l'onglet clignote, le buzzer sonne) ;
 # - réglages de gouverne : gain (barre par degré d'écart), contre-barre, limite de barre, taux de giration limite,
 #   écart d'alarme (− et +, bornés par le serveur).
@@ -44,26 +48,24 @@ const Protocole := preload("res://reseau/protocole.gd")
 const Unites := preload("res://socle/unites.gd")
 const AlarmesPartagees := preload("res://poste/conning/alarmes_partagees.gd")
 const Cmd := preload("res://poste/instruments/commandes_openbridge.gd")
-## 0.15.2 : genre du code d'alarme du pilote (Protocole.ALARME_PILOTE).
+## 0.15.2 : genre des codes d'alarme du pilote (Protocole.ALARME_PILOTE, ALARME_PILOTE_SOURCE).
 const GENRES_ALARMES: Array[String] = ["pilote"]
 
 ## Modes : [mode du protocole, libellé].
-const MODES := [[Protocole.MODE_PILOTE_MANUEL, "MANUEL"], [Protocole.MODE_PILOTE_CAP, "CAP"]]
+const MODES := [[Protocole.MODE_PILOTE_MANUEL, "HAND"], [Protocole.MODE_PILOTE_CAP, "AUTO"]]
 ## 0.16.0 : sources du cap (Protocole.SOURCES_CAP) : [source, libellé].
 const SOURCES := [["gyro", "GYRO"], ["magnetique", "MAG"]]
 ## 0.16.0 : pas du cap à suivre (degrés) et leurs libellés.
-const PAS_CAP := [[-10.0, "−10"], [-1.0, "−1"], [-0.1, "−0,1"], [0.1, "+0,1"], [1.0, "+1"], [10.0, "+10"]]
-const SEPARATEUR := ","
+const PAS_CAP := [[-10.0, "−10"], [-1.0, "−1"], [-0.1, "−0.1"], [0.1, "+0.1"], [1.0, "+1"], [10.0, "+10"]]
+const SEPARATEUR := "."
 const CHIFFRES_ENTIERS := 3
 ## Ordre de source envoyé pas encore publié : bord qui clignote au plus ce temps (ms).
 const ATTENTE_SOURCE_MS := 5000
 ## Réglages : [champ du protocole, libellé, pas d'un appui (unités affichées), unité affichée].
 const REGLAGES := [
-	["gain", "Gain", 0.1, ""],
-	["contre_barre", "Contre-barre", 0.1, ""],
-	["limite", "Limite de barre", 1.0, "°"],
-	["taux_max", "Taux limite", 5.0, "°/min"],
-	["ecart_alarme", "Écart d'alarme", 1.0, "°"],
+	["limite", "RUDDER LIMIT", 1.0, "°"],
+	["taux_max", "RATE LIMIT", 5.0, "°/min"],
+	["ecart_alarme", "OFF HDG", 1.0, "°"],
 ]
 const ECHELLE_GIRATION_MIN := 30.0       # °/min, demi-échelle de la barre de giration au moins
 ## 0.17.0 : dessin paysage (px de référence) ; rose du cap, cap à suivre et barre, rangés en blocs sous cette largeur ;
@@ -147,8 +149,7 @@ func afficher_pilote(nouveau: Protocole.EtatPilote) -> void:
 	pilote = nouveau
 	if pilote.source == _source_demandee:
 		_source_demandee = ""
-	alarmes.relever(GENRES_ALARMES, PackedStringArray([Protocole.ALARME_PILOTE]) if alarme_active()
-			else PackedStringArray(), self)
+	alarmes.relever(GENRES_ALARMES, codes_presents(), self)
 
 
 ## Mode du pilote ("manuel" tant qu'il n'est pas connu).
@@ -228,9 +229,9 @@ static func dixieme(degres: float) -> float:
 ## Cap (degrés) au dixième : « 095,3 » (sans unité) ; NAN : « ---,- ».
 static func texte_dixieme(degres: float) -> String:
 	if is_nan(degres) or is_inf(degres):
-		return "---,-"
+		return "---.-"
 	var dixiemes := posmod(roundi(degres * 10.0), 3600)
-	return "%03d,%d" % [int(dixiemes / 10.0), dixiemes % 10]
+	return "%03d.%d" % [int(dixiemes / 10.0), dixiemes % 10]
 
 
 ## Pavé ou clavier : un chiffre, ou le séparateur décimal (« , » ou « . ») ; trois chiffres entiers et un décimal au
@@ -334,9 +335,19 @@ func regler(champ: String, sens: int) -> void:
 
 # --- Alarme (interface commune des onglets, 0.15.1 : le conning fait clignoter le titre et sonner le buzzer) -----
 
-## Vrai si l'alarme d'écart de cap (calculée par le serveur) est présente.
+## Codes des alarmes du pilote présentes (calculées par le serveur) : écart de cap, source du cap absente.
+func codes_presents() -> PackedStringArray:
+	var codes := PackedStringArray()
+	if pilote != null and pilote.alarme:
+		codes.append(Protocole.ALARME_PILOTE)
+	if pilote != null and pilote.source_absente:
+		codes.append(Protocole.ALARME_PILOTE_SOURCE)
+	return codes
+
+
+## Vrai si une alarme du pilote (écart de cap, source absente) est présente.
 func alarme_active() -> bool:
-	return pilote != null and pilote.alarme
+	return not codes_presents().is_empty()
 
 
 ## Vrai si l'alarme, présente ou passée, n'a pas été acquittée (ici ou dans une autre fenêtre du navire).
@@ -350,15 +361,11 @@ func acquitter_alarmes() -> void:
 	alarmes.acquitter(GENRES_ALARMES)
 
 
-## Valeur affichée d'un réglage (gain, contre-barre ; degrés ; °/min).
+## Valeur affichée d'un réglage (degrés ; °/min).
 func valeur_affichee(champ: String) -> float:
 	if pilote == null:
 		return NAN
 	match champ:
-		"gain":
-			return pilote.gain
-		"contre_barre":
-			return pilote.contre_barre
 		"limite":
 			return rad_to_deg(pilote.limite)
 		"ecart_alarme":
@@ -371,8 +378,6 @@ func valeur_affichee(champ: String) -> float:
 ## Valeur du protocole d'un réglage affiché (arrondie au pas de l'affichage).
 static func valeur_protocole(champ: String, affiche: float) -> float:
 	match champ:
-		"gain", "contre_barre":
-			return snappedf(affiche, 0.1)
 		"limite", "ecart_alarme":
 			return deg_to_rad(roundf(affiche))
 		"taux_max":
@@ -404,8 +409,8 @@ func _annuler_saisie() -> void:
 
 func dessiner() -> void:
 	if description == null:
-		groupe(Rect2(Vector2.ZERO, reference), "PILOTE")
-		texte_centre(reference.x * 0.5, reference.y * 0.5, "Hors session", 18, palette.texte_attenue)
+		groupe(Rect2(Vector2.ZERO, reference), "AUTOPILOT")
+		texte_centre(reference.x * 0.5, reference.y * 0.5, "OFFLINE", 18, palette.texte_attenue)
 		return
 	if en_blocs():
 		dessiner_blocs([_modes.bind(Rect2(Vector2.ZERO, Vector2(reference.x, hauteur_modes(reference.x)))),
@@ -444,9 +449,10 @@ func _modes(cadre: Rect2) -> void:
 		_touche_lumineuse(rect, str(s[1]), choisir_source.bind(str(s[0])), s[0] == en_vigueur,
 				source_en_attente(str(s[0])), 16, commande)
 	var a_acquitter := alarme_a_acquitter()
-	voyant(Rect2(origine_alarme.x + 8.0, origine_alarme.y + 12.0, 150.0, 46.0), "ALARME CAP",
+	voyant(Rect2(origine_alarme.x + 8.0, origine_alarme.y + 12.0, 150.0, 46.0),
+			"HDG FAIL" if pilote != null and pilote.source_absente else "OFF HDG",
 			alarme_active() or a_acquitter, palette.alerte, a_acquitter)
-	_touche(Rect2(origine_alarme.x + 166.0, origine_alarme.y + 8.0, 134.0, 54.0), "ACQUITTER", acquitter_alarmes,
+	_touche(Rect2(origine_alarme.x + 166.0, origine_alarme.y + 8.0, 134.0, 54.0), "ACK", acquitter_alarmes,
 			a_acquitter, 13)
 
 
@@ -480,7 +486,7 @@ func _cap(cadre: Rect2) -> void:
 
 
 func _giration(rect: Rect2) -> void:
-	texte(rect.position + Vector2(0.0, 12.0), "GIRATION", 12, palette.texte_attenue)
+	texte(rect.position + Vector2(0.0, 12.0), "ROT", 12, palette.texte_attenue)
 	var echelle := ECHELLE_GIRATION_MIN
 	if pilote != null:
 		echelle = maxf(echelle, ceilf(Unites.degres_par_minute(pilote.taux_max) * 1.5 / 30.0) * 30.0)
@@ -509,9 +515,9 @@ func _giration(rect: Rect2) -> void:
 
 
 func _cap_a_suivre(cadre: Rect2) -> void:
-	groupe(cadre, "CAP À SUIVRE")
+	groupe(cadre, "SET HDG")
 	var prepare := not is_nan(_cap_prepare)
-	var affiche := "---,-"
+	var affiche := "---.-"
 	if prepare:
 		affiche = texte_dixieme(_cap_prepare) if _saisie.is_empty() else _saisie
 	elif pilote != null:
@@ -523,7 +529,7 @@ func _cap_a_suivre(cadre: Rect2) -> void:
 	texte_centre(ecran.get_center().x, ecran.end.y - 16.0, affiche + "°", 44,
 			Cmd.CONSIGNE if prepare else palette.texte_fort, true)
 	var commande := commande_active()
-	_touche(Rect2(ecran.end.x + 8.0, ecran.position.y, 88.0, 70.0), "ENTRÉE", valider, commande and prepare, 15,
+	_touche(Rect2(ecran.end.x + 8.0, ecran.position.y, 88.0, 70.0), "ENTER", valider, commande and prepare, 15,
 			"choisi")
 	# ±0,1, ±1 et ±10.
 	for i in PAS_CAP.size():
@@ -536,13 +542,13 @@ func _cap_a_suivre(cadre: Rect2) -> void:
 		var rect := Rect2(cadre.position.x + 60.0 + (i % 3) * 86.0, cadre.position.y + 172.0 + floori(i / 3.0) * 54.0,
 				80.0, 48.0)
 		if t == "C":
-			_touche(rect, "Effacer", effacer_saisie, commande, 13)
+			_touche(rect, "CLR", effacer_saisie, commande, 13)
 		else:
 			_touche(rect, t, taper.bind(t), commande, 20)
 
 
 func _barre_et_reglages(cadre: Rect2) -> void:
-	groupe(cadre, "BARRE")
+	groupe(cadre, "RUDDER")
 	# Barre ordonnée : chiffres rouges à bâbord, verts à tribord.
 	var ordre := rad_to_deg(etat.barre_ordonnee) if etat != null else NAN
 	var ecran := Rect2(cadre.position.x + 20.0, cadre.position.y + 40.0, 230.0, 56.0)
@@ -553,8 +559,8 @@ func _barre_et_reglages(cadre: Rect2) -> void:
 			palette.babord if babord else Color(palette.babord, 0.3), true)
 	texte_centre(ecran.position.x + 173.0, ecran.end.y - 15.0, "%02d" % roundi(absf(ordre)) if tribord else "00", 38,
 			palette.tribord if tribord else Color(palette.tribord, 0.3), true)
-	texte_centre(ecran.position.x + 57.0, ecran.position.y - 3.0, "BÂBORD", 10, palette.babord)
-	texte_centre(ecran.position.x + 173.0, ecran.position.y - 3.0, "TRIBORD", 10, palette.tribord)
+	texte_centre(ecran.position.x + 57.0, ecran.position.y - 3.0, "PORT", 10, palette.babord)
+	texte_centre(ecran.position.x + 173.0, ecran.position.y - 3.0, "STBD", 10, palette.tribord)
 	# Barre réelle (moyenne des safrans).
 	var reelle := NAN
 	if etat != null and not etat.barres.is_empty():
@@ -568,12 +574,12 @@ func _barre_et_reglages(cadre: Rect2) -> void:
 		var x := piste.get_center().x + piste.size.x * 0.5 * clampf(reelle / description.barre_max, -1.0, 1.0)
 		draw_rect(Rect2(minf(x, piste.get_center().x), piste.position.y + 3.0, absf(x - piste.get_center().x),
 				piste.size.y - 6.0), palette.tribord if reelle > 0.0 else palette.babord)
-		texte_centre(piste.get_center().x, piste.position.y - 6.0, "RÉELLE", 10, palette.texte_attenue)
+		texte_centre(piste.get_center().x, piste.position.y - 6.0, "ACTUAL", 10, palette.texte_attenue)
 		texte_centre(piste.get_center().x, piste.end.y + 18.0, Unites.texte_barre(reelle), 14, palette.texte_fort, true)
 	# Réglages de gouverne.
 	var y := cadre.position.y + 124.0
 	draw_line(Vector2(cadre.position.x + 8.0, y - 8.0), Vector2(cadre.end.x - 8.0, y - 8.0), palette.bordure, 1.0)
-	texte(Vector2(cadre.position.x + 12.0, y + 8.0), "RÉGLAGES", 12, palette.texte_attenue)
+	texte(Vector2(cadre.position.x + 12.0, y + 8.0), "SETTINGS", 12, palette.texte_attenue)
 	y += 22.0
 	var reglable := commande_active() and pilote != null
 	for reglage: Array in REGLAGES:
@@ -581,8 +587,7 @@ func _barre_et_reglages(cadre: Rect2) -> void:
 		texte(Vector2(cadre.position.x + 14.0, y + 30.0), str(reglage[1]), 14, palette.texte)
 		_touche(Rect2(cadre.position.x + 214.0, y + 4.0, 44.0, 44.0), "−", regler.bind(champ, -1), reglable, 18)
 		var valeur := valeur_affichee(champ)
-		var decimales := 1 if champ == "gain" or champ == "contre_barre" else 0
-		var chaine := "—" if is_nan(valeur) else Unites.nombre(valeur, decimales) + " " + str(reglage[3])
+		var chaine := "—" if is_nan(valeur) else Unites.nombre(valeur, 0) + " " + str(reglage[3])
 		texte_centre(cadre.position.x + 312.0, y + 32.0, chaine.strip_edges(), 15, palette.texte_fort, true)
 		_touche(Rect2(cadre.position.x + 366.0, y + 4.0, 44.0, 44.0), "+", regler.bind(champ, 1), reglable, 18)
 		y += 62.0

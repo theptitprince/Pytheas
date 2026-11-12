@@ -1,5 +1,10 @@
 # ETDEL © 2026 — sondeur de navigation à l'image du Furuno FE-700 (J11b) : écho, profondeur, alarmes, gradation
 #
+# Onglet ECHO SOUNDER du conning et FE-700 communs (docs/20_instruments.md § 6.8) : l'onglet est cet appareil. Mêmes
+# informations : profondeur avant et arrière au décimètre (FWD, AFT), sous le transducteur, au ras de la quille (NAV),
+# ou sous la surface (DBS : tirants d'eau mesurés par le navire ajoutés, lus à DRAFT, en lecture seule) ; mesure
+# négative lue 0.0 ; alarme de petits fonds réglable (ALARM : en service ou non ; seuil SEUIL_DEFAUT, désactivée par
+# défaut ; MUTE ALARM : acquittement) ; POWER. Seuil et alarme repartent des défauts à chaque ouverture.
 # 0.20.0 (J11b). D'après la description publique de l'afficheur FE-701 du FE-700 (notice OME-23660-U2, § 1.1 commandes,
 # § 1.6 modes, § 1.9 automatique, § 1.11 alarmes ; résumé dans docs/recherches/appareils_reels_references.md § 2),
 # redessiné, sans logo ni marque d'homologation :
@@ -8,16 +13,16 @@
 #   profondeur en grands chiffres en bas à gauche avec sa référence (BELOW TRANSDUCER, ou BELOW SURFACE en DBS),
 #   tendance du fond en haut à gauche ;
 # - sélecteur de mode rotatif : NAV (profondeur sous le transducteur), DBS (profondeur sous la surface = sous le
-#   transducteur + tirant d'eau réglé par DRAFT, de 0 à 30 m au dixième), HISTORY (contour de la profondeur sur 24 h,
+#   transducteur + tirant d'eau mesuré par le navire), HISTORY (contour de la profondeur sur 24 h,
 #   enregistré par l'afficheur depuis son allumage), OS DATA (position, route et vitesse fond, heure UTC répétées du
-#   GPS), MENU (transducteur avant ou arrière, alarme de petits fonds, tirant d'eau) ;
+#   GPS), MENU (transducteur du tracé, avant ou arrière ; alarme de petits fonds) ;
 # - commandes RANGE et GAIN (0,0 à 10,0 par pas de 0,5) ; touches POWER (afficheur du sondeur, message afficheur :
-#   partagé avec l'onglet Sondeur), BRILL (luminosité de l'écran), DIM (jour, crépuscule, nuit), AUTO (portée et gain
+#   partagé avec l'onglet ECHO SOUNDER), BRILL (luminosité de l'écran), DIM (jour, crépuscule, nuit), AUTO (portée et gain
 #   réglés par l'appareil pour garder le fond dans la moitié basse de l'écran ; RANGE ou GAIN à la main l'annule),
-#   COLOR (palettes), DRAFT, MUTE ALARM (coupe le bip, sinon ouvre le réglage de l'alarme de petits fonds), + et − ;
-# - alarmes : petits fonds (profondeur affichée sous le seuil, 20 m par défaut en NAV comme l'appareil livré ;
-#   « sondeur:seuil », partagée avec l'onglet Sondeur) et fond perdu (sondeur en service et allumé sans mesure :
-#   « sondeur:fond_perdu ») : message clignotant tant qu'elle n'est pas acquittée, fixe ensuite.
+#   COLOR (palettes), DRAFT (tirants mesurés), ALARM, MUTE ALARM (coupe le bip, sinon ouvre le réglage du seuil), + et − ;
+# - alarmes : petits fonds (la plus petite des deux profondeurs affichées sous le seuil, alarme en service ;
+#   « sondeur:seuil ») et fond perdu (sondeur en service et allumé sans mesure : « sondeur:fond_perdu ») : message
+#   clignotant tant qu'elle n'est pas acquittée, fixe ensuite.
 # L'écho est un tracé de la profondeur mesurée (pas de simulation acoustique) : le gain ne change que le dessin.
 # Non simulé (n'apparaît pas) : double fréquence 50 / 200 kHz, strata (nature du fond), LOGBOOK, bruit et
 # interférences, avance d'image et intervalle réglables, chute de tension, menu système (unités, son), afficheur
@@ -33,8 +38,8 @@ const MODES: Array[String] = ["NAV", "DBS", "HISTORY", "OS DATA", "MENU"]
 const PORTEES: Array[float] = [5.0, 10.0, 20.0, 40.0, 80.0, 160.0, 320.0, 640.0]
 const GAIN_MAX := 10.0
 const PAS_GAIN := 0.5
-const SEUIL_DEFAUT := 20.0                           # m, alarme de petits fonds en NAV (notice § 1.11)
-const TIRANT_MAX := 30.0                             # m (notice, touche DRAFT)
+const SEUIL_DEFAUT := 6.0                            # m, alarme de petits fonds (docs/20_instruments.md § 6.8)
+const PAS_SEUIL := 0.5                               # m (ESTIME : réglage au demi-mètre)
 ## Écho : un échantillon toutes les PERIODE_ECHO s, ECHANTILLONS_ECHO à l'écran (ESTIME : défilement de 2 min).
 const PERIODE_ECHO := 0.5
 const ECHANTILLONS_ECHO := 240
@@ -54,14 +59,23 @@ const PALETTES := {
 	"WHITE": [Color("f2f2ee"), Color("b01a10"), Color("e07020"), Color("8aa0c0")],
 }
 const NOMS_PALETTES: Array[String] = ["BLUE", "BLACK", "AMBER", "WHITE"]
-const LIGNES_MENU: Array[String] = ["transducteur", "seuil", "tirant"]
+const LIGNES_MENU: Array[String] = ["transducteur", "seuil"]
 
 var _echo: Array[float] = []                         # profondeur sous le transducteur (m ; NAN : fond perdu)
 var _historique: Array[float] = []
 var _prochain_echo := 0.0                            # s de simulation, échéance du prochain échantillon
 var _prochain_historique := 0.0
-var _fenetre := ""                                   # fenêtre de réglage ouverte : « tirant », « seuil » ou ""
+var _fenetre := ""                                   # fenêtre ouverte : « tirant » (lecture), « seuil » ou ""
 var _ligne_menu := 0
+## Alarme de petits fonds : seuil (m) et mise en service, jamais gardés d'une séance à l'autre.
+var seuil := SEUIL_DEFAUT
+var alarme_en_service := false
+## Seuil par défaut donné par --seuil-hsq (posé par le poste ; NAN : SEUIL_DEFAUT).
+var seuil_option := NAN:
+	set(valeur):
+		seuil_option = valeur
+		if is_finite(valeur):
+			seuil = valeur
 
 
 func taille_facade() -> Vector2:
@@ -73,8 +87,7 @@ func rect_ecran() -> Rect2:
 
 
 func reglages_defaut() -> Dictionary:
-	return {"mode": "NAV", "portee": 40.0, "gain": 5.0, "auto": true, "palette": "BLUE", "seuil": SEUIL_DEFAUT,
-			"tirant": 0.0, "transducteur": "avant"}
+	return {"mode": "NAV", "portee": 40.0, "gain": 5.0, "auto": true, "palette": "BLUE", "transducteur": "avant"}
 
 
 func palette() -> Dictionary:
@@ -103,12 +116,25 @@ func profondeur_transducteur() -> float:
 	return profondeur("arriere" if str(reglage("transducteur")) == "arriere" else "avant")
 
 
-## Profondeur affichée (m) : sous le transducteur (NAV), ou sous la surface (DBS : + tirant réglé).
-func profondeur_affichee() -> float:
-	var d := profondeur_transducteur()
-	if str(reglage("mode")) == "DBS":
-		return d + float(reglage("tirant"))
-	return d
+## Tirant d'eau mesuré à l'avant ou à l'arrière (m) : celui du sondeur s'il le donne, sinon celui des capteurs de
+## tirant d'eau du navire (navires[].tirants) ; NAN sans navire.
+func tirant(cote: String) -> float:
+	var t := mesure(INSTRUMENT, "tirant_" + cote)
+	if is_finite(t):
+		return t
+	return description.tirant_eau_mesure(0 if cote == "avant" else 1) if description != null else NAN
+
+
+## Profondeur affichée au transducteur `cote` (m) : sous le transducteur (NAV), ou sous la surface (DBS : + tirant
+## mesuré).
+func profondeur_affichee(cote: String) -> float:
+	var d := profondeur(cote)
+	return d + tirant(cote) if str(reglage("mode")) == "DBS" else d
+
+
+## Transducteur du tracé (« avant » ou « arriere »).
+func transducteur() -> String:
+	return "arriere" if str(reglage("transducteur")) == "arriere" else "avant"
 
 
 func apres_etat() -> void:
@@ -157,6 +183,11 @@ func tendance() -> float:
 	return (b - a) / ((_echo.size() - 1 - debut) * PERIODE_ECHO) * 60.0
 
 
+## Divisions de l'échelle de profondeur : quarts, ou mètres quand le quart n'est pas entier (5 m : 0 1 2 3 4 5).
+static func divisions(portee: float) -> int:
+	return 4 if is_equal_approx(fmod(portee, 4.0), 0.0) else int(portee)
+
+
 ## Portée AUTO : la plus petite où le fond reste au-dessus de FRACTION_AUTO de l'écran (dans sa moitié basse).
 static func portee_auto(profondeur: float) -> float:
 	if not is_finite(profondeur):
@@ -182,12 +213,17 @@ func alarmes_presentes() -> PackedStringArray:
 	var presentes := PackedStringArray()
 	if not allume() or etat == null:
 		return presentes
-	var d := profondeur_affichee()
-	if not is_finite(d):
+	# Fond perdu : phrase du sondeur reçue sans écho (DPT vide), pas avant la première phrase.
+	if etat.mesures.get(INSTRUMENT) is Dictionary and not is_finite(profondeur_transducteur()):
 		presentes.append(Protocole.ALARME_FOND_PERDU)
-	elif d < float(reglage("seuil")):
+	elif alarme_en_service and minf(_ou_inf(profondeur_affichee("avant")), _ou_inf(profondeur_affichee("arriere"))) \
+			< seuil:
 		presentes.append(Protocole.ALARME_SONDEUR)
 	return presentes
+
+
+static func _ou_inf(valeur: float) -> float:
+	return valeur if is_finite(valeur) else INF
 
 
 # --- Commandes -----------------------------------------------------------------------------------------------------
@@ -239,6 +275,13 @@ func touche_tirant() -> void:
 	queue_redraw()
 
 
+## ALARM : alarme de petits fonds en service ou non.
+func touche_alarme_service() -> void:
+	alarme_en_service = not alarme_en_service
+	_relever_alarmes()
+	queue_redraw()
+
+
 ## MUTE ALARM : coupe le bip (acquitte) ; sans alarme à acquitter, ouvre ou ferme le réglage de l'alarme.
 func touche_alarme() -> void:
 	if alarme_a_acquitter():
@@ -248,16 +291,16 @@ func touche_alarme() -> void:
 	queue_redraw()
 
 
-## + et − : réglage ouvert (tirant, seuil), ou ligne choisie du menu.
+## + et − : seuil (fenêtre ouverte), ou ligne choisie du menu ; les tirants mesurés ne se règlent pas.
 func touche_plus_moins(sens: int) -> void:
 	var champ := _fenetre
 	if champ.is_empty() and str(reglage("mode")) == "MENU":
 		champ = LIGNES_MENU[_ligne_menu]
 	match champ:
-		"tirant":
-			poser_reglage("tirant", clampf(snappedf(float(reglage("tirant")) + 0.1 * sens, 0.1), 0.0, TIRANT_MAX))
 		"seuil":
-			poser_reglage("seuil", clampf(float(reglage("seuil")) + 1.0 * sens, 1.0, PORTEES[PORTEES.size() - 1]))
+			seuil = clampf(snappedf(seuil + PAS_SEUIL * sens, PAS_SEUIL), PAS_SEUIL, PORTEES[PORTEES.size() - 1])
+			_relever_alarmes()
+			queue_redraw()
 		"transducteur":
 			poser_reglage("transducteur", "arriere" if str(reglage("transducteur")) == "avant" else "avant")
 
@@ -303,7 +346,9 @@ func dessiner_facade(taille: Vector2) -> void:
 			"voyant": Color("40c060") if bool(reglage("auto")) else Color("1c2a1c")})
 	touche(Rect2(256.0, y1, l, 28.0), "COLOR", touche_couleur, TOUCHE_FE)
 	touche(Rect2(334.0, y1, 68.0, 28.0), "DRAFT", touche_tirant, TOUCHE_FE)
-	touche(Rect2(22.0, y2, 148.0, 28.0), "MUTE ALARM", touche_alarme, {"couleur": Color("5a3a34")})
+	touche(Rect2(22.0, y2, l, 28.0), "ALARM", touche_alarme_service, {"couleur": TOUCHE_FE["couleur"],
+			"voyant": Color("e8a020") if alarme_en_service else Color("2a2214")})
+	touche(Rect2(100.0, y2, l, 28.0), "MUTE\nALARM", touche_alarme, {"couleur": Color("5a3a34"), "taille": 8.5})
 	touche(Rect2(178.0, y2, l, 28.0), "@moins", touche_plus_moins.bind(-1), TOUCHE_FE)
 	touche(Rect2(256.0, y2, l, 28.0), "@plus", touche_plus_moins.bind(1), TOUCHE_FE)
 	touche(Rect2(432.0, 322.0, 104.0, 64.0), "POWER", basculer_marche, {"couleur": Color("4a3a3a"),
@@ -335,8 +380,7 @@ func _bandeau(zone: Rect2, mode: String) -> void:
 	texte(Vector2(zone.position.x + 164.0, y), "G %.1f" % float(reglage("gain")), 11.0, t)
 	if bool(reglage("auto")):
 		texte(Vector2(zone.position.x + 222.0, y), "AUTO", 11.0, couleur("accent"))
-	texte(Vector2(zone.end.x - 6.0, y), "TD " + ("AFT" if str(reglage("transducteur")) == "arriere" else "FWD"), 11.0,
-			t, 1)
+	texte(Vector2(zone.end.x - 6.0, y), "TD " + ("AFT" if transducteur() == "arriere" else "FWD"), 11.0, t, 1)
 
 
 func _ecran_echo(zone: Rect2, mode: String) -> void:
@@ -344,7 +388,9 @@ func _ecran_echo(zone: Rect2, mode: String) -> void:
 	var portee := float(reglage("portee"))
 	var echelle := Rect2(zone.end.x - 40.0, zone.position.y + 22.0, 40.0, zone.size.y - 22.0)
 	var graphe := Rect2(zone.position.x, zone.position.y + 22.0, zone.size.x - 42.0, zone.size.y - 22.0)
-	var decalage := float(reglage("tirant")) if mode == "DBS" else 0.0   # DBS : 0 de l'écran à la surface
+	var decalage := tirant(transducteur()) if mode == "DBS" else 0.0   # DBS : 0 de l'écran à la surface
+	if not is_finite(decalage):
+		decalage = 0.0
 	# Ligne d'émission (zéro du transducteur).
 	var y0 := graphe.position.y + graphe.size.y * decalage / portee
 	draw_rect(Rect2(graphe.position.x, y0, graphe.size.x, 3.0), couleur("echo_fort"))
@@ -375,14 +421,14 @@ func _ecran_echo(zone: Rect2, mode: String) -> void:
 	var t := couleur("texte")
 	draw_line(Vector2(echelle.position.x, echelle.position.y), Vector2(echelle.position.x, echelle.end.y),
 			couleur("grille"), 1.0)
-	for k in 5:
-		var valeur := portee * k / 4.0
-		var y := echelle.position.y + echelle.size.y * k / 4.0
+	var n := divisions(portee)
+	for k in n + 1:
+		var valeur := portee * k / n
+		var y := echelle.position.y + echelle.size.y * k / n
 		draw_line(Vector2(echelle.position.x, y), Vector2(echelle.position.x + 6.0, y), t, 1.0)
 		texte(Vector2(echelle.end.x - 3.0, minf(y + 12.0, echelle.end.y - 2.0)), "%.0f" % valeur, 10.0, t, 1)
-	# Ligne d'alarme de petits fonds (profondeur affichée).
-	var seuil := float(reglage("seuil"))
-	if seuil < portee:
+	# Ligne d'alarme de petits fonds (profondeur affichée), alarme en service.
+	if alarme_en_service and seuil < portee:
 		var ya := graphe.position.y + graphe.size.y * seuil / portee
 		var x := graphe.position.x
 		while x < graphe.end.x:
@@ -397,14 +443,19 @@ func _ecran_echo(zone: Rect2, mode: String) -> void:
 			draw_line(c - Vector2(9.0, 0.0), c + Vector2(9.0, 0.0), couleur("fort"), 3.0)
 		else:
 			symbole(c, 9.0, "bas" if sens > 0 else "haut", couleur("fort"))
-	var d := profondeur_affichee()
-	var cadre := Rect2(zone.position.x + 6.0, zone.end.y - 74.0, 168.0, 68.0)
-	draw_rect(cadre, Color(couleur("fond"), 0.82))
-	var chaine := "---.-" if not is_finite(d) else ("%.1f" % d if d < 100.0 else "%.0f" % d)
-	var couleur_profondeur := couleur("alarme") if alarmes_presentes().has(Protocole.ALARME_SONDEUR) else couleur("fort")
-	texte(Vector2(cadre.end.x - 22.0, cadre.position.y + 46.0), chaine, 40.0, couleur_profondeur, 1)
-	texte(Vector2(cadre.end.x - 4.0, cadre.position.y + 46.0), "m", 13.0, couleur("fort"), 1)
-	texte(Vector2(cadre.position.x + 2.0, cadre.end.y - 4.0), "BELOW SURFACE" if mode == "DBS"
+	# Profondeurs avant et arrière en grands chiffres (en bas à gauche), au décimètre.
+	var sous_seuil := alarmes_presentes().has(Protocole.ALARME_SONDEUR)
+	for i in 2:
+		var cote: String = ["avant", "arriere"][i]
+		var d := profondeur_affichee(cote)
+		var cadre := Rect2(zone.position.x + 6.0 + i * 130.0, zone.end.y - 74.0, 124.0, 68.0)
+		draw_rect(cadre, Color(couleur("fond"), 0.82))
+		var chaine := "---.-" if not is_finite(d) else ("%.1f" % d if d < 100.0 else "%.0f" % d)
+		var couleur_d := couleur("alarme") if sous_seuil and is_finite(d) and d < seuil else couleur("fort")
+		texte(Vector2(cadre.position.x + 2.0, cadre.position.y + 12.0), "FWD" if i == 0 else "AFT", 10.0, t)
+		texte(Vector2(cadre.end.x - 16.0, cadre.position.y + 46.0), chaine, 32.0, couleur_d, 1)
+		texte(Vector2(cadre.end.x - 3.0, cadre.position.y + 46.0), "m", 12.0, couleur("fort"), 1)
+	texte(Vector2(zone.position.x + 8.0, zone.end.y - 78.0), "BELOW SURFACE" if mode == "DBS"
 			else "BELOW TRANSDUCER", 9.0, t)
 
 
@@ -430,9 +481,10 @@ func _ecran_historique(zone: Rect2) -> void:
 		if is_finite(precedent.x):
 			draw_line(precedent, p, couleur("echo_fort"), 1.5)
 		precedent = p
-	for k in 5:
-		var y := graphe.position.y + graphe.size.y * k / 4.0
-		texte(Vector2(zone.end.x - 4.0, y + 4.0), "%.0f" % (portee * k / 4.0), 10.0, t, 1)
+	var divisions_echelle := divisions(portee)
+	for k in divisions_echelle + 1:
+		var y := graphe.position.y + graphe.size.y * k / divisions_echelle
+		texte(Vector2(zone.end.x - 4.0, y + 4.0), "%.0f" % (portee * k / divisions_echelle), 10.0, t, 1)
 	for h: int in [0, 6, 12, 18, 24]:
 		var x := graphe.end.x - graphe.size.x * h / 24.0
 		draw_line(Vector2(x, graphe.end.y), Vector2(x, graphe.end.y + 4.0), t, 1.0)
@@ -471,9 +523,9 @@ func _ecran_menu(zone: Rect2) -> void:
 	_bandeau(zone, "MENU")
 	var t := couleur("texte")
 	var f := couleur("fort")
-	var valeurs := ["FWD" if str(reglage("transducteur")) == "avant" else "AFT", "%.0f m" % float(reglage("seuil")),
-			"%.1f m" % float(reglage("tirant"))]
-	var libelles := ["TRANSDUCER", "SHALLOW ALARM", "DRAFT"]
+	var valeurs := ["FWD" if transducteur() == "avant" else "AFT",
+			("%.1f m" % seuil) + ("" if alarme_en_service else "  OFF")]
+	var libelles := ["TRANSDUCER", "SHALLOW ALARM"]
 	for i in LIGNES_MENU.size():
 		var r := Rect2(zone.position.x + 16.0, zone.position.y + 44.0 + i * 40.0, zone.size.x - 32.0, 32.0)
 		if i == _ligne_menu:
@@ -486,15 +538,21 @@ func _ecran_menu(zone: Rect2) -> void:
 		cible(r, choisir_ligne_menu.bind(i))
 
 
-## Fenêtre de réglage (DRAFT, MUTE ALARM) au milieu de l'écran.
+## Fenêtre au milieu de l'écran : tirants mesurés (DRAFT, lecture seule) ou seuil de l'alarme (MUTE ALARM).
 func _fenetre_reglage(zone: Rect2) -> void:
 	var r := Rect2(zone.get_center() - Vector2(110.0, 34.0), Vector2(220.0, 68.0))
 	draw_rect(r, couleur("fond"))
 	draw_rect(r, couleur("fort"), false, 2.0)
-	var titre := "DRAFT" if _fenetre == "tirant" else "SHALLOW ALARM"
-	var valeur := "%.1f m" % float(reglage("tirant")) if _fenetre == "tirant" else "%.0f m" % float(reglage("seuil"))
+	var titre := "DRAFT" if _fenetre == "tirant" else "SHALLOW ALARM" + ("" if alarme_en_service else "  OFF")
+	var valeur := "%.1f m" % seuil
+	if _fenetre == "tirant":
+		var avant := tirant("avant")
+		var arriere := tirant("arriere")
+		valeur = "FWD %s  AFT %s" % ["--.-" if is_nan(avant) else "%.1f" % avant,
+				"--.-" if is_nan(arriere) else "%.1f" % arriere]
 	texte_milieu(Vector2(r.get_center().x, r.position.y + 18.0), titre, 12.0, couleur("texte"))
-	texte_milieu(Vector2(r.get_center().x, r.position.y + 46.0), valeur, 22.0, couleur("fort"))
+	texte_milieu(Vector2(r.get_center().x, r.position.y + 46.0), valeur, 16.0 if _fenetre == "tirant" else 22.0,
+			couleur("fort"))
 
 
 ## Message d'alarme en haut de l'écran : clignotant tant qu'elle n'est pas acquittée, fixe ensuite.

@@ -1162,13 +1162,14 @@ static func nom_court_propulseur(nom: String) -> String:
 	return nom_propulseur(nom)
 
 
-## Ligne d'arbres (ou safran) affichée : « Bd » et « Td » pour babord et tribord, sinon le nom.
+## Ligne d'arbres (ou safran) affichée, en anglais comme à bord : « PORT » et « STBD » pour babord et tribord, sinon
+## le nom.
 static func nom_ligne(nom: String) -> String:
 	match nom:
 		"babord":
-			return "Bd"
+			return "PORT"
 		"tribord":
-			return "Td"
+			return "STBD"
 	return nom.capitalize()
 
 

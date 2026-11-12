@@ -346,10 +346,10 @@ func _navire_et_giration(cadre: Rect2) -> void:
 	# Vitesse longitudinale (loch) au milieu.
 	var u := etat.u if etat != null else NAN
 	var y_long := (epaule + bas) * 0.5
-	texte_centre(cx, y_long - 14.0, "LONG.", 10, palette.texte_attenue)
+	texte_centre(cx, y_long - 14.0, "LONG", 10, palette.texte_attenue)
 	var fleche := "" if is_nan(u) or absf(Unites.noeuds(u)) < 0.05 else ("↑ " if u > 0.0 else "↓ ")
 	texte_centre(cx, y_long + 8.0, fleche + Unites.nombre(absf(Unites.noeuds(u)), 1), 18, palette.texte_fort, true)
-	texte_centre(cx, y_long + 24.0, "nd", 11, palette.texte_attenue)
+	texte_centre(cx, y_long + 24.0, "kn", 11, palette.texte_attenue)
 	# Vitesses transversales à l'avant et à l'arrière.
 	_transversale(Vector2(cx, epaule - 6.0), demi_largeur, etat.v_avant if etat != null else NAN)
 	_transversale(Vector2(cx, bas - 22.0), demi_largeur, etat.v_arriere if etat != null else NAN)
@@ -378,13 +378,13 @@ func _transversale(point: Vector2, demi_largeur: float, vitesse: float) -> void:
 ## Vitesses du GPS (fond, route fond) et du loch (surface), gîte du clinomètre, en champs d'instrument ; dessous, le
 ## bouton ACQUITTER des alarmes de conduite.
 func _bloc_vitesses(cadre: Rect2) -> void:
-	groupe(cadre, "VITESSES")
+	groupe(cadre, "SPEED")
 	var e := etat
 	var lignes := [
-		["FOND", Unites.nombre(Unites.noeuds(e.vitesse_fond if e != null else NAN), 1), "nd"],
-		["ROUTE FOND", Unites.texte_cap(e.route_fond if e != null else NAN), ""],
-		["SURFACE", Unites.nombre(Unites.noeuds(e.vitesse_surface if e != null else NAN), 1), "nd"],
-		["GÎTE", texte_gite(e.gite if e != null else NAN), ""],
+		["SOG", Unites.nombre(Unites.noeuds(e.vitesse_fond if e != null else NAN), 1), "kn"],
+		["COG", Unites.texte_cap(e.route_fond if e != null else NAN), ""],
+		["STW", Unites.nombre(Unites.noeuds(e.vitesse_surface if e != null else NAN), 1), "kn"],
+		["HEEL", texte_gite(e.gite if e != null else NAN), ""],
 	]
 	for i in lignes.size():
 		var ligne: Array = lignes[i]
@@ -398,7 +398,7 @@ func _bloc_vitesses(cadre: Rect2) -> void:
 		etat_bouton = "alerte"
 	var rect := Rect2(cadre.position.x + 10.0, cadre.end.y - 56.0, cadre.size.x - 20.0, 44.0)
 	Cmd.bouton(self, police(), rect, "", 15, etat_bouton != "inactif", etat_bouton)
-	texte_centre(rect.get_center().x, rect.get_center().y + 15.0 * 0.36, "ACQUITTER", 15,
+	texte_centre(rect.get_center().x, rect.get_center().y + 15.0 * 0.36, "ACK", 15,
 			Cmd.encre_bouton(etat_bouton != "inactif", etat_bouton))
 	if etat_bouton != "inactif":
 		cible(rect, acquitter_alarmes)
@@ -410,7 +410,7 @@ func _machines(cadre: Rect2) -> void:
 	if commandes != null and description != null:
 		lignes = maxi(commandes.nombre_lignes(), 1)
 	var pas_variable := commandes != null and description != null and commandes.pas_variable()
-	groupe(cadre, "MACHINES")
+	groupe(cadre, "ENGINES")
 	var largeur_ligne := (cadre.size.x - 12.0) / lignes
 	for ligne in lignes:
 		var x := cadre.position.x + 6.0 + ligne * largeur_ligne
@@ -420,7 +420,7 @@ func _machines(cadre: Rect2) -> void:
 		var largeur_cadrans := largeur_ligne - 40.0
 		var cx := x + largeur_cadrans * 0.5 + 4.0
 		if lignes > 1:
-			texte_centre(cx, cadre.position.y + 38.0, "LIGNE " + nom.to_upper(), 13,
+			texte_centre(cx, cadre.position.y + 38.0, nom.to_upper(), 13,
 					palette.babord if ligne == 0 else palette.tribord)
 		var rayon := minf(largeur_cadrans * 0.5 - 12.0, (cadre.size.y - 92.0) / (4.3 if pas_variable else 2.4))
 		rayon = maxf(rayon, 30.0)
@@ -435,7 +435,7 @@ func _machines(cadre: Rect2) -> void:
 ## Régime (tr/min) : arc de 270° de regime_min à regime_max (côté arrière en orange), aiguille au réel, triangle à la
 ## consigne de la machine.
 func _cadran_regime(centre: Vector2, rayon: float, ligne: int) -> void:
-	face_cadran(centre, rayon, "RÉGIME tr/min")
+	face_cadran(centre, rayon, "RPM")
 	var bas := Unites.tours_par_minute(description.regime_min) if description != null else 0.0
 	var haut := Unites.tours_par_minute(description.regime_max) if description != null else 100.0
 	if description != null and ligne < description.helices.size() and not is_nan(description.helices[ligne].regime):
@@ -470,9 +470,9 @@ func _cadran_regime(centre: Vector2, rayon: float, ligne: int) -> void:
 func _cadran_pas(centre: Vector2, rayon: float, ligne: int) -> void:
 	var drapeau := etat != null and ligne < etat.drapeaux.size() and etat.drapeaux[ligne]
 	# 0.16.0 : dans la bande (police plus grande), « DRAPEAU » en titre du cadran, chiffres tous les 100 %.
-	face_cadran(centre, rayon, "" if en_bande and drapeau else "PAS %")
+	face_cadran(centre, rayon, "" if en_bande and drapeau else "PITCH %")
 	if en_bande and drapeau:
-		texte_centre(centre.x, centre.y - rayon - 12.0, "DRAPEAU", 12, palette.avertissement)
+		texte_centre(centre.x, centre.y - rayon - 12.0, "FEATHERED", 12, palette.avertissement)
 	var debut := deg_to_rad(150.0)
 	var fin := deg_to_rad(390.0)
 	var milieu := (debut + fin) * 0.5
@@ -489,20 +489,20 @@ func _cadran_pas(centre: Vector2, rayon: float, ligne: int) -> void:
 				3.0)
 	texte_centre(centre.x, centre.y + rayon * 0.8, Unites.pour_cent(reel / 100.0), 15, palette.texte_fort, true)
 	if drapeau and not en_bande:
-		texte_centre(centre.x, centre.y + rayon * 0.42, "DRAPEAU", 11, palette.avertissement)
+		texte_centre(centre.x, centre.y + rayon * 0.42, "FEATHERED", 11, palette.avertissement)
 
 
 ## Jauge de charge verticale : puissance absorbée / puissance maximale de la ligne (navires[].puissance_max), en
 ## orange au-delà de 85 %, rouge au-delà de 100 % ; sans puissance publiée : régime réel / régime maximal (« RÉG. »).
 func _jauge_charge(rect: Rect2, ligne: int) -> void:
 	var fraction := NAN
-	var titre := "CHARGE"
+	var titre := "LOAD"
 	if etat != null and description != null:
 		if ligne < etat.puissances.size() and not is_nan(description.puissance_max) and description.puissance_max > 0.0:
 			fraction = absf(etat.puissances[ligne]) / description.puissance_max
 		elif ligne < etat.regimes.size() and description.regime_max > 0.0:
 			fraction = absf(etat.regimes[ligne]) / description.regime_max
-			titre = "RÉG."
+			titre = "RPM"
 	boite(rect, palette.cadran, palette.cadran_bord, 1.0, 3.0)
 	if not is_nan(fraction):
 		var hauteur := rect.size.y * clampf(fraction, 0.0, 1.0)

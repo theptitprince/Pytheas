@@ -74,7 +74,7 @@ func dessiner(zone: Rect2) -> void:
 				Rect2(zone.position.x, zone.position.y + h + ECART, zone.size.x, zone.size.y - h - ECART)]
 	_position(parts[0])
 	var cases := grille(parts[1], 4, 2.2, 150.0)
-	Style.champ(self, _e, cases[0], "SOG", [[texte_sog(), "nd"]])
+	Style.champ(self, _e, cases[0], "SOG", [[texte_sog(), "kn"]])
 	Style.champ(self, _e, cases[1], "COG", [[texte_cog(), ""]])
 	Style.champ(self, _e, cases[2], "UTC", [[texte_heure(), ""]])
 	Style.champ(self, _e, cases[3], "DATE", [[texte_date(), ""]])
@@ -90,7 +90,7 @@ func _position(rect: Rect2) -> void:
 	var ligne := haut * 0.5
 	var lat := texte_latitude()
 	var lon := texte_longitude()
-	var echantillon := "000°00,000′ W"
+	var echantillon := "000°00.000′ W"
 	var taille := Style.taille_ajustee(self, _e, echantillon, minf(ligne * 0.62, 64.0), rect.size.x - 2.0 * marge)
 	var x := rect.end.x - marge
 	var pas := minf(ligne, taille * 1.45)

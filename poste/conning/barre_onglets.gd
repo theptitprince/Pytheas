@@ -23,8 +23,8 @@ const HAUTEUR := 48.0                  # px à l'échelle 1 : cible tactile
 const HAUTEUR_COMPACTE := 32.0
 const LARGEUR_ONGLET := 138.0
 const LARGEUR_MIN := 88.0              # px, largeur d'un onglet au moins avant de passer à la rangée suivante
-const COURTS := {"Conduite": "Cond.", "Sondeur": "Sond.", "Signaux": "Sign.", "Pilote auto": "Pilote",
-		"Mouillage": "Mouil.", "Amarrage": "Amarr."}
+const COURTS := {"CONNING": "CONN.", "ECHO SOUNDER": "SOUNDER", "AUTOPILOT": "A/P", "SIGNALS": "SIGN.",
+		"MOORING": "MOOR.", "GYRO / COMPASS": "GYRO"}
 ## 0.16.0 : barre en rangée (bande de vue_conning) : hauteur, largeur au plus d'un onglet, police.
 const HAUTEUR_RANGEE := 36.0
 const LARGEUR_ONGLET_RANGEE := 132.0

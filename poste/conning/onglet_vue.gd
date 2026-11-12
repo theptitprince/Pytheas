@@ -87,7 +87,7 @@ static func texte_azimut(degres: float) -> String:
 		return "0°"
 	if absi(arrondi) == 180:
 		return "180°"
-	return "%d° %s" % [absi(arrondi), "Td" if arrondi > 0 else "Bd"]
+	return "%d° %s" % [absi(arrondi), "STBD" if arrondi > 0 else "PORT"]
 
 
 ## 0.17.0 (J9b) : écrans de vue de toute la cabine ({ecran, azimut (rad), gauche, droite, bas, haut}) : l'arc couvre
@@ -298,25 +298,25 @@ func _notification(quoi: int) -> void:
 # --- Dessin -------------------------------------------------------------------------------------------------------
 
 func dessiner() -> void:
-	groupe(Rect2(0.0, 0.0, 420.0, 640.0), "POINT DE VUE")
+	groupe(Rect2(0.0, 0.0, 420.0, 640.0), "VIEWPOINT")
 	_plan(Rect2(0.0, 30.0, 420.0, 560.0))
 	texte_centre(210.0, 620.0, str(PostesVue.NOMS_COURTS.get(PostesVue.poste_du_protocole(poste), poste)), 18,
 			palette.accent)
-	groupe(Rect2(432.0, 0.0, 748.0, 640.0), "REGARD")
+	groupe(Rect2(432.0, 0.0, 748.0, 640.0), "LOOK")
 	_cercle()
 	# Site et champ.
 	var x := 960.0
 	var etat_bouton := "" if actif else "inactif"
-	bouton(Rect2(x, 40.0, 200.0, 64.0), "Site +%d°  ▲" % roundi(PAS_SITE), lever.bind(1.0), etat_bouton, 16)
-	texte_centre(x + 100.0, 136.0, "site %+d°" % roundi(site), 18, palette.texte_fort, true)
-	bouton(Rect2(x, 152.0, 200.0, 64.0), "Site −%d°  ▼" % roundi(PAS_SITE), lever.bind(-1.0), etat_bouton, 16)
-	bouton(Rect2(x, 236.0, 200.0, 64.0), "Horizon", horizon, etat_bouton, 16)
-	bouton(Rect2(x, 320.0, 200.0, 64.0), "Droit devant", droit_devant, etat_bouton, 16)
+	bouton(Rect2(x, 40.0, 200.0, 64.0), "TILT +%d°  ▲" % roundi(PAS_SITE), lever.bind(1.0), etat_bouton, 16)
+	texte_centre(x + 100.0, 136.0, "TILT %+d°" % roundi(site), 18, palette.texte_fort, true)
+	bouton(Rect2(x, 152.0, 200.0, 64.0), "TILT −%d°  ▼" % roundi(PAS_SITE), lever.bind(-1.0), etat_bouton, 16)
+	bouton(Rect2(x, 236.0, 200.0, 64.0), "HORIZON", horizon, etat_bouton, 16)
+	bouton(Rect2(x, 320.0, 200.0, 64.0), "AHEAD", droit_devant, etat_bouton, 16)
 	var jumelles := champ <= CHAMP_JUMELLES + 0.01
-	bouton_lumineux(Rect2(x, 420.0, 200.0, 80.0), "JUMELLES\n%d°" % roundi(CHAMP_JUMELLES), basculer_jumelles, jumelles,
+	bouton_lumineux(Rect2(x, 420.0, 200.0, 80.0), "BINOCULARS\n%d°" % roundi(CHAMP_JUMELLES), basculer_jumelles, jumelles,
 			palette.accent, false, 16, actif)
 	if not actif:
-		texte(Vector2(452.0, 610.0), "Hors session", 13, palette.avertissement)
+		texte(Vector2(452.0, 610.0), "OFFLINE", 13, palette.avertissement)
 
 
 ## Cercle du regard : graduations, contour du navire (l'avant en haut) et poste choisi, arc du champ horizontal centré
@@ -381,7 +381,7 @@ func _cercle() -> void:
 ## Plan du navire, l'avant en haut, avec les points de vue cliquables : schéma de PlanPostes (pas à l'échelle).
 func _plan(cadre: Rect2) -> void:
 	if description == null:
-		texte_centre(cadre.get_center().x, cadre.get_center().y, "Hors session", 16, palette.texte_attenue)
+		texte_centre(cadre.get_center().x, cadre.get_center().y, "OFFLINE", 16, palette.texte_attenue)
 		return
 	var p := PostesVue.passerelle_de(description)
 	var longueur := minf(cadre.size.y - 2.0 * RAYON_POINT - 20.0, (cadre.size.x - 60.0) / (2.0 * PlanPostes.PROPORTION))

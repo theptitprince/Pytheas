@@ -11,8 +11,13 @@
 # 0.15.2 (décision d'ETDEL : « on annule la mesure en encablure partout, on reste en mille et décimales de mille ;
 # 0,3 M ne me choque pas, personne ne dit 3 encablures ») : distances en milles et décimales de mille ; les mètres
 # restent pour le tirant d'eau, la sonde et la distance au quai.
+# À bord (fenêtres de cabine, `a_bord` posé par le poste), tout est en anglais comme sur une vraie passerelle
+# (docs/00_cadre.md § 3) : point décimal, « kn », « rpm », « STBD » et « PORT » ; le poste instructeur reste en français.
 class_name Unites
 extends RefCounted
+
+## Vrai dans une fenêtre de cabine (posé par le poste) : textes de bord en anglais.
+static var a_bord := false
 
 ## Mille marin international, en mètres (BIPM, brochure SI, 9e édition 2019, tableau 8).
 const METRES_PAR_MILLE := 1852.0
@@ -63,20 +68,20 @@ static func nombre(valeur: float, decimales: int) -> String:
 	if absf(valeur) < 0.5 * unite:
 		valeur = 0.0
 	var texte := ("%." + str(decimales) + "f") % valeur
-	return texte.replace(".", ",")
+	return texte if a_bord else texte.replace(".", ",")
 
 
 ## Cap, route ou relèvement (rad) : « 005,3° », dans [0, 360[ ; NaN : « ---,-° ».
 static func texte_cap(angle: float) -> String:
 	if is_nan(angle) or is_inf(angle):
-		return "---,-°"
+		return "---.-°" if a_bord else "---,-°"
 	var dixiemes := posmod(roundi(degres_0_360(angle) * 10.0), 3600)
-	return "%03d,%d°" % [int(dixiemes / 10.0), dixiemes % 10]
+	return ("%03d.%d°" if a_bord else "%03d,%d°") % [int(dixiemes / 10.0), dixiemes % 10]
 
 
 ## Vitesse (m/s) en nœuds : « 10,0 nd ».
 static func texte_vitesse(vitesse: float) -> String:
-	return nombre(noeuds(vitesse), 1) + " nd"
+	return nombre(noeuds(vitesse), 1) + (" kn" if a_bord else " nd")
 
 
 ## Taux de giration (rad/s) : « 12,5 °/min Td » (r > 0, abattée sur tribord), « Bd » sur bâbord.
@@ -100,7 +105,7 @@ static func texte_barre(barre: float) -> String:
 
 ## Régime (tr/s) en tr/min : « 55,3 tr/min ».
 static func texte_regime(regime: float) -> String:
-	return nombre(tours_par_minute(regime), 1) + " tr/min"
+	return nombre(tours_par_minute(regime), 1) + (" rpm" if a_bord else " tr/min")
 
 
 ## Propulseur latéral (fraction du régime maximal, > 0 : l'étrave vers tribord) en pour cent : « 30 % Td »,
@@ -145,6 +150,13 @@ static func texte_distance(distance: float) -> String:
 	return nombre(milles(distance), 2) + " M"
 
 
+## Distance au poste instructeur (§ 10.2) : en mètres sous 0,1 mille (« 150 m »), en milles au-delà.
+static func texte_distance_instructeur(distance: float) -> String:
+	if is_finite(distance) and absf(distance) < 0.1 * METRES_PAR_MILLE:
+		return "%d m" % roundi(distance)
+	return texte_distance(distance)
+
+
 ## Latitude (degrés décimaux WGS84) : « 46°12,345'N ».
 static func texte_latitude(lat: float) -> String:
 	return _degres_minutes(lat, 2, "N", "S")
@@ -176,16 +188,18 @@ static func texte_heure(secondes: float) -> String:
 static func _bord(valeur: float, decimales: int) -> String:
 	if absf(valeur) < 0.5 * pow(10.0, -decimales):
 		return ""
+	if a_bord:
+		return " STBD" if valeur > 0.0 else " PORT"
 	return " Td" if valeur > 0.0 else " Bd"
 
 
 ## Degrés et minutes décimales au millième de minute ; hémisphère par le signe (0 : positif).
 static func _degres_minutes(valeur: float, chiffres_degres: int, positif: String, negatif: String) -> String:
 	if is_nan(valeur) or is_inf(valeur):
-		return "--°--,---'" + positif
+		return ("--°--.---'" if a_bord else "--°--,---'") + positif
 	var milliemes := roundi(absf(valeur) * 60000.0)   # millièmes de minute
 	var degres := floori(milliemes / 60000.0)
 	var reste := milliemes - degres * 60000
 	var hemisphere := positif if valeur >= 0.0 or milliemes == 0 else negatif
-	var format := "%0" + str(chiffres_degres) + "d°%02d,%03d'"
+	var format := "%0" + str(chiffres_degres) + "d°%02d" + ("." if a_bord else ",") + "%03d'"
 	return format % [degres, floori(reste / 1000.0), reste % 1000] + hemisphere

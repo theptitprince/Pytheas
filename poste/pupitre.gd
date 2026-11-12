@@ -137,7 +137,7 @@ var plein := false
 ## J7 : couleurs (thème sombre ; le conning à onglets donne la sienne, la même depuis la 0.15.1).
 var palette := Palette.new()
 ## J7 : titre du pupitre (« COMMANDES » dans l'onglet Conduite du conning).
-var titre := "PUPITRE"
+var titre := "CONTROLS"
 ## J7 : placé et mis à l'échelle par son parent (onglet Conduite du conning) : placer() n'y touche pas.
 var place_par_parent := false
 ## 0.16.0 : bande d'instruments de vue_conning (posé par le poste) : sans titre, leviers de COURSE_BANDE px.
@@ -363,15 +363,15 @@ func _draw() -> void:
 	Cmd.boite(self, Rect2(Vector2.ZERO, taille), Color(Style.SURFACE, 0.97), Style.BORDURE, 1.0, 8.0)
 	var police := get_theme_default_font()
 	if not bande:
-		_texte(police, Vector2(MARGE + 2.0, MARGE + 14.0), titre + " — AFFICHAGE" if lecture_seule else titre, 14,
+		_texte(police, Vector2(MARGE + 2.0, MARGE + 14.0), titre + " — DISPLAY ONLY" if lecture_seule else titre, 14,
 				Style.TEXTE)
 	if not touche.is_empty() and not plein and not place_par_parent and not bande:
-		var rappel := "%s  masquer" % touche
+		var rappel := "%s  hide" % touche
 		var largeur := police.get_string_size(rappel, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(Habillage.TAILLE_LEGENDE)).x
 		_texte(police, Vector2(taille.x - MARGE - largeur, MARGE + 14.0), rappel, Habillage.TAILLE_LEGENDE,
 				Style.TEXTE_SECONDAIRE)
 	if _description == null:
-		_texte(police, Vector2(MARGE, MARGE + _haut_titre() + 30.0), "Hors session", Habillage.TAILLE_TEXTE,
+		_texte(police, Vector2(MARGE, MARGE + _haut_titre() + 30.0), "OFFLINE", Habillage.TAILLE_TEXTE,
 				Style.TEXTE_SECONDAIRE)
 		return
 	var x := MARGE
@@ -387,7 +387,7 @@ func _draw() -> void:
 	var safrans := _safrans()
 	if safrans.is_empty():
 		_organe_tenu = _tient(Protocole.GROUPE_BARRE)
-		_dessiner_barre(police, x, haut, -1, "BARRE", LARGEUR_CADRAN, RAYON_CADRAN)
+		_dessiner_barre(police, x, haut, -1, "RUDDER", LARGEUR_CADRAN, RAYON_CADRAN)
 		_griser(Rect2(x, haut, LARGEUR_CADRAN, hauteur_organes))
 		_organe_tenu = true
 		_prise_commande(police, Rect2(x + (LARGEUR_CADRAN - LARGEUR_PRISE_PROPULSEURS) * 0.5,
@@ -397,7 +397,7 @@ func _draw() -> void:
 		for i in safrans.size():
 			var x_safran := x + i * (LARGEUR_CADRAN_SAFRAN + ECART_CADRANS)
 			_organe_tenu = commandes.safran_actif(i)
-			_dessiner_barre(police, x_safran, haut, i, "SAFRAN " + _nom_bord(safrans[i].nom).to_upper(),
+			_dessiner_barre(police, x_safran, haut, i, "RUDDER " + Commandes.nom_ligne(safrans[i].nom).to_upper(),
 					LARGEUR_CADRAN_SAFRAN, RAYON_CADRAN_SAFRAN)
 			if not commandes.safran_suit(i):
 				_griser(Rect2(x_safran, haut, LARGEUR_CADRAN_SAFRAN, hauteur_organes))
@@ -464,7 +464,7 @@ func _dessiner_transmetteurs(police: Font, x: float, haut: float) -> void:
 		_dessiner_leviers_continus(police, x, haut)
 		return
 	var positions := _description.transmetteur
-	_titre_organe(police, x, haut, "TRANSMETTEUR" if _lignes == 1 else "TRANSMETTEURS")
+	_titre_organe(police, x, haut, "TELEGRAPH" if _lignes == 1 else "TELEGRAPHS")
 	var y_haut := haut + HAUT_SECTION + HAUT_NOMS + 11.0
 	var x_libelles := x + (LARGEUR_LEVIER if _lignes > 1 else 0.0)
 	var actif := _actif()
@@ -528,16 +528,16 @@ func _dessiner_levier(police: Font, ligne: int, cadre: Rect2, voulu: float, reel
 	var y_valeurs := _y_valeurs(y_haut)
 	if not _pas_variable():
 		_valeurs_centrees(police, milieu, y_valeurs, Unites.nombre(Unites.tours_par_minute(voulu), 1),
-				"réel " + Unites.nombre(Unites.tours_par_minute(reel), 1))
+				"act " + Unites.nombre(Unites.tours_par_minute(reel), 1))
 		return
-	_valeurs_centrees(police, milieu, y_valeurs, Unites.texte_pas(voulu), "réel " + Unites.texte_pas(reel))
+	_valeurs_centrees(police, milieu, y_valeurs, Unites.texte_pas(voulu), "act " + Unites.texte_pas(reel))
 	_details_pas(police, ligne, milieu, y_valeurs)
 
 
 ## Leviers continus (J4) : colonnes des lignes de part et d'autre de l'échelle de −100 à +100 % ; sous l'échelle, le
 ## mode de la machine (pas variable à modes).
 func _dessiner_leviers_continus(police: Font, x: float, haut: float) -> void:
-	_titre_organe(police, x, haut, "LEVIERS")
+	_titre_organe(police, x, haut, "LEVERS")
 	var y_haut := haut + HAUT_SECTION + HAUT_NOMS + 11.0
 	var x_echelle := x + LARGEUR_LEVIER
 	var actif := _actif()
@@ -545,7 +545,7 @@ func _dessiner_leviers_continus(police: Font, x: float, haut: float) -> void:
 	for k in range(-10, 11):
 		var y := _y_fraction(k / 10.0, y_haut)
 		if k % 5 == 0:
-			var texte := "Stop" if k == 0 else ("%s %d" % ["AV" if k > 0 else "AR", absi(k) * 10] if absi(k) == 10
+			var texte := "STOP" if k == 0 else ("%s %d" % ["AHD" if k > 0 else "AST", absi(k) * 10] if absi(k) == 10
 					else str(absi(k) * 10))
 			var taille := _t(Habillage.TAILLE_LEGENDE + (1 if k == 0 else 0))
 			Cmd.texte_centre(self, police, Vector2(milieu, y), texte, taille, Style.TEXTE_FORT if k == 0 else Style.TEXTE)
@@ -581,7 +581,7 @@ func _dessiner_mode(police: Font, rect: Rect2) -> void:
 	var indice_publie := _indice_mode(publie)
 	var attente := actif and not lecture_seule and indice_voulu >= 0 and indice_voulu != indice_publie
 	_en_attente = _en_attente or attente
-	var rects := Cmd.segments(self, police, rect, ["MANŒUVRE", "COMBINÉ"], indice_publie, _t(12),
+	var rects := Cmd.segments(self, police, rect, ["CONST RPM", "COMBINATOR"], indice_publie, _t(12),
 			indice_voulu if attente else -1, _clignote(), actif and not lecture_seule)
 	if actif:
 		for i in rects.size():
@@ -616,10 +616,10 @@ func _dessiner_levier_continu(police: Font, ligne: int, cadre: Rect2, voulu: flo
 	if not _pas_variable():
 		var regime := _etat.regimes[ligne] if _etat != null and ligne < _etat.regimes.size() else NAN
 		_valeurs_centrees(police, milieu, y_valeurs, Commandes.texte_fraction(voulu),
-				"réel " + Unites.nombre(Unites.tours_par_minute(regime), 0))
+				"act " + Unites.nombre(Unites.tours_par_minute(regime), 0))
 		return
 	var pas := _etat.pas[ligne] if _etat != null and ligne < _etat.pas.size() else NAN
-	_valeurs_centrees(police, milieu, y_valeurs, Commandes.texte_fraction(voulu), "pas " + Unites.texte_pas(pas))
+	_valeurs_centrees(police, milieu, y_valeurs, Commandes.texte_fraction(voulu), "pitch " + Unites.texte_pas(pas))
 	_details_pas(police, ligne, milieu, y_valeurs)
 
 
@@ -641,7 +641,7 @@ func _details_pas(police: Font, ligne: int, milieu: float, y_valeurs: float) -> 
 	var regime := _etat.regimes[ligne] if _etat != null and ligne < _etat.regimes.size() else NAN
 	var puissance := _etat.puissances[ligne] if _etat != null and ligne < _etat.puissances.size() else NAN
 	for k in 2:
-		var texte := Unites.nombre(Unites.tours_par_minute(regime), 0) + " tr/min" if k == 0 \
+		var texte := Unites.nombre(Unites.tours_par_minute(regime), 0) + " rpm" if k == 0 \
 				else Unites.texte_puissance(puissance)
 		var largeur := police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, _t(Habillage.TAILLE_LEGENDE)).x
 		_texte(police, Vector2(milieu - largeur * 0.5, y_valeurs + 36.0 + 16.0 * k), texte, Habillage.TAILLE_LEGENDE,
@@ -654,7 +654,7 @@ func _details_pas(police: Font, ligne: int, milieu: float, y_valeurs: float) -> 
 		var attente := _actif() and not lecture_seule and _etat != null and voulu_drapeau != publie
 		_en_attente = _en_attente or attente
 		var rect := Rect2(milieu - LARGEUR_LEVIER * 0.5 + 4.0, y_valeurs + 60.0, LARGEUR_LEVIER - 8.0, HAUT_BOUTON)
-		Cmd.bouton_lumineux(self, police, rect, "DRAPEAU", _t(11), publie, Style.AVERTISSEMENT, attente, _clignote(),
+		Cmd.bouton_lumineux(self, police, rect, "FEATHER", _t(11), publie, Style.AVERTISSEMENT, attente, _clignote(),
 				_actif() and not lecture_seule)
 		_cible(rect, _basculer_drapeau.bind(ligne))
 
@@ -663,7 +663,7 @@ func _details_pas(police: Font, ligne: int, milieu: float, y_valeurs: float) -> 
 ## lancement) et orange (jusqu'à l'alarme), aiguille à la pression publiée ; voyant des compresseurs et alarmes dessous.
 func _dessiner_manometre(police: Font, x: float, haut: float) -> void:
 	var air := _air()
-	_titre_organe(police, x, haut, "AIR DE LANCEMENT")
+	_titre_organe(police, x, haut, "STARTING AIR")
 	var maximum := air.pression_max / PASCALS_PAR_BAR
 	var minimum := air.pression_min / PASCALS_PAR_BAR
 	var alarme := air.pression_alarme / PASCALS_PAR_BAR
@@ -686,7 +686,7 @@ func _dessiner_manometre(police: Font, x: float, haut: float) -> void:
 	var y_voyant := y_valeur + 20.0
 	var en_marche := _etat != null and _etat.compresseurs_air
 	Cmd.voyant(self, Vector2(x + 14.0, y_voyant - 4.0), 6.0, en_marche, Style.MARCHE)
-	_texte(police, Vector2(x + 26.0, y_voyant), "COMPRESSEURS", 11, Style.TEXTE if en_marche else Style.TEXTE_SECONDAIRE)
+	_texte(police, Vector2(x + 26.0, y_voyant), "COMPRESSORS", 11, Style.TEXTE if en_marche else Style.TEXTE_SECONDAIRE)
 	if _etat != null:
 		for i in _etat.alarmes_machine.size():
 			var ligne := Conning.texte_alarme(_etat.alarmes_machine[i])
@@ -720,7 +720,7 @@ func _dessiner_barre(police: Font, x: float, haut: float, safran: int, titre_bar
 	_zone_glisser(zone, _glisser_barre.bind(safran, centre, barre_max))
 	_valeurs_centrees(police, centre.x, centre.y + rayon + 38.0,
 			Unites.texte_barre(deg_to_rad(voulue)) if not is_nan(voulue) else "--°",
-			"réelle " + (Unites.texte_barre(deg_to_rad(reelle)) if not is_nan(reelle) else "--°"))
+			"act " + (Unites.texte_barre(deg_to_rad(reelle)) if not is_nan(reelle) else "--°"))
 
 
 ## Levier commun des propulseurs (J6a) : piste couchée graduée tous les 10 % (zéro au milieu, tribord à droite), réel
@@ -734,8 +734,7 @@ func _dessiner_propulseur(police: Font, x: float, haut: float, hauteur: float) -
 	var propulseur := propulseurs[montre]
 	var plusieurs := propulseurs.size() > 1
 	var alimentes := commandes.propulseurs_alimentes()
-	_titre_organe(police, x, haut, "PROPULSEURS D'ÉTRAVE" if plusieurs
-			else "PROPULSEUR " + Commandes.nom_propulseur(propulseur.nom).to_upper())
+	_titre_organe(police, x, haut, "BOW THRUSTERS" if plusieurs else _nom_propulseur(propulseur.nom))
 	var avec_plan := commandes.choix_commande()
 	var y := haut + Y_LEVIER_PROPULSEUR if avec_plan else haut + maxf(HAUT_SECTION + HAUT_NOMS + 30.0, hauteur * 0.45)
 	_zone_molette(Rect2(x, haut, LARGEUR_PROPULSEUR, y + 60.0 - haut), _molette_propulseur)
@@ -757,12 +756,12 @@ func _dessiner_propulseur(police: Font, x: float, haut: float, hauteur: float) -
 	Cmd.levier_horizontal(self, Rect2(gauche - 6.0, y - 7.0, droite - gauche + 12.0, 14.0), graduations,
 			_x_fraction(0.0, gauche, droite), _x_fraction(reel, gauche, droite) if not is_nan(reel) else NAN,
 			_x_fraction(voulu, gauche, droite) if not is_nan(voulu) else NAN, alimentes)
-	_texte(police, Vector2(gauche - 14.0, y + 32.0), "Bd", Habillage.TAILLE_LEGENDE, Style.BABORD)
-	_texte(police, Vector2(droite - 4.0, y + 32.0), "Td", Habillage.TAILLE_LEGENDE, Style.TRIBORD)
+	_texte(police, Vector2(gauche - 14.0, y + 32.0), "P", Habillage.TAILLE_LEGENDE, Style.BABORD)
+	_texte(police, Vector2(droite - 4.0, y + 32.0), "S", Habillage.TAILLE_LEGENDE, Style.TRIBORD)
 	Cmd.texte_centre(self, police, Vector2((gauche + droite) * 0.5, y + 27.0), "0", _t(Habillage.TAILLE_LEGENDE),
 			Style.TEXTE_SECONDAIRE)
 	var texte_voulu := Unites.texte_propulseur(voulu) if not is_nan(voulu) else "--- %"
-	var texte_reel := "réel " + (Unites.texte_propulseur(reel) if not is_nan(reel) else "--- %")
+	var texte_reel := "act " + (Unites.texte_propulseur(reel) if not is_nan(reel) else "--- %")
 	_valeurs_centrees(police, (gauche + droite) * 0.5, y + 50.0, texte_voulu, texte_reel, alimentes)
 	if avec_plan:
 		_dessiner_plan_propulseurs(police, Rect2(x + 8.0, y + Y_PLAN_PROPULSEURS, LARGEUR_PROPULSEUR - 16.0,
@@ -795,7 +794,8 @@ func _dessiner_plan_propulseurs(police: Font, cadre: Rect2, alimentes: bool) -> 
 		var rect := rects[i]
 		var hauteur := minf(maxf(rect.size.y, HAUT_BOUTON + 2.0), cadre.size.y - 4.0)
 		rect = Rect2(rect.position.x, rect.get_center().y - hauteur * 0.5, rect.size.x, hauteur)
-		Cmd.bouton_lumineux(self, police, rect, Commandes.nom_court_propulseur(propulseurs[i].nom), _t(15), publie,
+		Cmd.bouton_lumineux(self, police, rect, _nom_propulseur(propulseurs[i].nom).replace(" THRUSTER", "")
+				.trim_prefix("BOW "), _t(15), publie,
 				Style.ACCENT, attente, _clignote(), actif and not lecture_seule)
 		if actif:
 			_cible(rect, _basculer_propulseur.bind(i))
@@ -914,9 +914,13 @@ static func _y_couplage(haut: float) -> float:
 	return _y_pivot(haut) + RAYON_CADRAN_SAFRAN + ECART_COUPLAGE
 
 
-## Nom d'un bord pour les titres : « bâbord », « tribord », sinon le nom.
-static func _nom_bord(nom: String) -> String:
-	return "bâbord" if nom == "babord" else nom
+## Titre d'un propulseur seul, en anglais : « BOW THRUSTER », « BOW THRUSTER 2 », « STERN THRUSTER ».
+static func _nom_propulseur(nom: String) -> String:
+	if nom.begins_with("etrave"):
+		return ("BOW THRUSTER " + nom.substr(7)).strip_edges()
+	if nom.begins_with("arriere"):
+		return ("STERN THRUSTER " + nom.substr(8)).strip_edges()
+	return nom.replace("_", " ").to_upper() + " THRUSTER"
 
 
 func _couleur_bord(nom: String) -> Color:

@@ -48,12 +48,13 @@ const LIBELLES_CHOIX := {CHOIX_VUE3D: "Vue 3D", CHOIX_VUE_CONNING: "Vue et conni
 ## 0.20.0 (J11b) : appareils à l'image des appareils réels (à côté des instruments OpenBridge) et « mosaique » (les
 ## onglets côte à côte sur l'écran : pupitre d'appareils).
 ## Le tableau des feux NL95 n'est jamais proposé : feux et marques du navire se règlent à l'onglet Feux.
-const ONGLETS_LIBRES: Array[String] = ["conduite", "pilote", "sondeur", "gps", "gyro", "magnetique", "loch",
-		"anemometre", "clinometre", "ais", "feux", "signaux", "vue", "mouillage", "amarrage", "navipilot", "rd50",
-		"fe700", "ds80", "gp170", "fa170", "rd33", "zoellner", "mosaique"]
+## AIS et anémomètre : FA-170 et RD-33 seulement ; gyro : gyrocompas et compas magnétique sur une même fenêtre.
+const ONGLETS_LIBRES: Array[String] = ["conduite", "pilote", "sondeur", "gps", "gyro", "loch", "clinometre", "feux",
+		"signaux", "vue", "mouillage", "amarrage", "navipilot", "rd50", "fe700", "ds80", "gp170", "fa170", "rd33",
+		"zoellner", "mosaique"]
 const LIBELLES_ONGLETS := {"conduite": "Conduite", "pilote": "Pilote", "sondeur": "Sondeur", "gps": "GPS",
-		"gyro": "Gyro", "magnetique": "Compas", "loch": "Loch", "anemometre": "Anémo", "clinometre": "Clino",
-		"ais": "AIS", "feux": "Feux", "signaux": "Signaux", "vue": "Vue", "mouillage": "Mouillage",
+		"gyro": "Gyro et compas", "loch": "Loch", "clinometre": "Clino",
+		"feux": "Feux", "signaux": "Signaux", "vue": "Vue", "mouillage": "Mouillage",
 		"amarrage": "Amarrage", "navipilot": "Pilote NAVIPILOT 4000", "rd50": "Afficheur RD-50",
 		"fe700": "Sondeur FE-700", "ds80": "Loch DS-80", "gp170": "GPS GP-170", "fa170": "AIS FA-170",
 		"rd33": "Anémo RD-33",
@@ -292,10 +293,14 @@ static func diagonale_pouces(ecran: Dictionary) -> float:
 	return mm.length() / 25.4 if mm.x > 0.0 and mm.y > 0.0 else 0.0
 
 
-## Description d'un écran : « écran 1 · 1920×1080 · 27″ · vue ».
+## Description d'un écran : « écran 1 · 1920×1080 · 27″ · vue » ; numéro d'écran compté à partir de 1, comme sur
+## l'écran de configuration (le message ecran le compte à partir de 0). 0.30.0 : taille de la fenêtre si elle diffère.
 static func texte_ecran(ecran: Dictionary) -> String:
-	var morceaux := PackedStringArray(["écran %d" % int(ecran.get("ecran", 0)),
+	var morceaux := PackedStringArray(["écran %d" % (int(ecran.get("ecran", 0)) + 1),
 			"%d×%d" % [int(ecran.get("largeur", 0)), int(ecran.get("hauteur", 0))]])
+	var fenetre := Vector2i(int(ecran.get("fenetre_largeur", 0)), int(ecran.get("fenetre_hauteur", 0)))
+	if fenetre.x > 0 and fenetre.y > 0 and fenetre != Vector2i(int(ecran.get("largeur", 0)), int(ecran.get("hauteur", 0))):
+		morceaux.append("fenêtre %d×%d" % [fenetre.x, fenetre.y])
 	var pouces := diagonale_pouces(ecran)
 	if pouces > 0.0:
 		morceaux.append("%d″" % roundi(pouces))
@@ -304,6 +309,34 @@ static func texte_ecran(ecran: Dictionary) -> String:
 	if bool(ecran.get("libre", false)):
 		morceaux.append("libre")
 	return " · ".join(morceaux)
+
+
+## 0.30.0 : écart entre le sens choisi pour la place (`portrait`) et celui que donne Windows (résolution annoncée) :
+## « \n… », "" sans écart, ou pour un appareil Android (il s'oriente seul) ou une résolution inconnue.
+static func ecart_sens(ecran: Dictionary, portrait: bool) -> String:
+	var taille := Vector2i(int(ecran.get("largeur", 0)), int(ecran.get("hauteur", 0)))
+	if str(ecran.get("plateforme", "")) == "android" or taille.x <= 0 or taille.y <= 0 or (taille.y > taille.x) == portrait:
+		return ""
+	return "\nWindows le donne en %s : le régler de même (Paramètres, Affichage)" % ("paysage" if portrait else "portrait")
+
+
+## 0.30.0 : écrans joints d'une place saisis comme affichés (« 2, 3 » : numéros comptés à partir de 1) → numéros du
+## protocole (à partir de 0), triés, sans doublon.
+static func lire_ecrans_joints(texte: String) -> Array:
+	var ecrans := []
+	for morceau in texte.replace(";", ",").replace(" ", ",").split(",", false):
+		if morceau.is_valid_int() and int(morceau) >= 1 and not ecrans.has(float(int(morceau) - 1)):
+			ecrans.append(float(int(morceau) - 1))
+	ecrans.sort()
+	return ecrans.slice(0, Protocole.ECRANS_JOINTS_MAX)
+
+
+## 0.30.0 : écrans joints d'une place tels qu'affichés (« 2, 3 »).
+static func texte_ecrans_joints(ecrans: Array) -> String:
+	var textes := PackedStringArray()
+	for numero: Variant in ecrans:
+		textes.append(str(int(numero) + 1))
+	return ", ".join(textes)
 
 
 # --- Disposition --------------------------------------------------------------------------------------------
@@ -530,12 +563,13 @@ static func avertissements(etat: Dictionary, conduite_ailleurs := {}) -> Array[D
 	return liste
 
 
-## Configurations enregistrées proposées à une cabine : celles de son type de navire (toutes si `toutes`, ou si la
-## cabine n'a pas de type), par nom.
+## Configurations enregistrées proposées à une cabine : celles de son type de navire et celles de tout navire (toutes
+## si `toutes`, ou si la cabine n'a pas de type), par nom.
 static func configurations_proposees(etat: Dictionary, type_navire: String, toutes: bool) -> Array[Dictionary]:
 	var liste: Array[Dictionary] = []
 	for e: Dictionary in etat.get("enregistrees", []):
-		if toutes or type_navire.is_empty() or str(e.get("type_navire", "")) == type_navire:
+		var type := str(e.get("type_navire", ""))
+		if toutes or type_navire.is_empty() or type.is_empty() or type == type_navire:
 			liste.append(e)
 	liste.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a["nom"]) < str(b["nom"]))
 	return liste

@@ -249,7 +249,10 @@ const MODE_CONFIGURATION := "configuration"
 const MODE_SIMULATION := "simulation"
 const MODES_ECRAN: Array[String] = [MODE_CONFIGURATION, MODE_SIMULATION]
 const ACTIONS_CONFIGURATEUR: Array[String] = ["disposer", "basculer", "identifier", "enregistrer", "charger",
-		"supprimer", "renommer", "exporter", "importer"]
+		"supprimer", "renommer", "exporter", "importer", "renommer_cabine", "supprimer_cabine"]
+## 0.30.0 : écrans de Windows du même PC couverts en plus par la fenêtre d'une place ; longueur d'une copie d'afficheur.
+const ECRANS_JOINTS_MAX := 8
+const LONGUEUR_COPIE := 80
 const APPLICATIONS_ECRAN: Array[String] = ["vue", "instruments", ""]
 const PLACES_MAX := 16
 const BAS_ECRAN_DEFAUT := 0.75
@@ -290,11 +293,14 @@ const LIVREE_HASARD := "hasard"
 const ZONES := "zones"
 const CHAMPS := "champs"
 const MAREES := "marees"
+## 0.30.0 : efforts par module (vérité, mode labo), toutes les PERIODE_EFFORTS s d'horloge (courbes en direct).
+const EFFORTS := "efforts"
+const PERIODE_EFFORTS := 0.5
 const TYPES_CLIENT_TCP: Array[String] = [BONJOUR, ORDRES, SIMULATION, ENVIRONNEMENT, AU_REVOIR, CABINE, PREPARATION,
 		EXERCICE, LIBERER, SCENARIO, ARRET_SERVEUR, FEUX, SIGNAL, VUE, MARQUES, PILOTE, DEPLACER, ACQUITTER,
 		COMMANDE, AFFICHEUR, AIS, ECLAIRAGE, ECRAN, CONFIGURATEUR, PNJ, ROUTE, FICHIER, ZONES]
 const TYPES_SERVEUR_TCP: Array[String] = [BIENVENUE, REFUS, ZONE, NAVIRES, SALLE, ACCUSE, ERREUR, FIN, SON, VUE,
-		ETAT_PILOTE, ETAT_ACQUITTEMENTS, ETAT_COMMANDE, AFFECTATION, CABINES, FICHIER_MORCEAU, CHAMPS, MAREES]
+		ETAT_PILOTE, ETAT_ACQUITTEMENTS, ETAT_COMMANDE, AFFECTATION, CABINES, FICHIER_MORCEAU, CHAMPS, MAREES, EFFORTS]
 const TYPES_UDP: Array[String] = [ABONNEMENT, ETAT, MONDE, INSTRUMENTS_FLUX]
 
 ## Balisage AISM, région A (§ 7).
@@ -371,28 +377,22 @@ const INSTRUMENT_CLINOMETRE := "clinometre"
 const INSTRUMENT_AIS := "ais"
 const INSTRUMENTS: Array[String] = [INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_MAGNETIQUE, INSTRUMENT_LOCH,
 		INSTRUMENT_SONDEUR, INSTRUMENT_ANEMOMETRE, INSTRUMENT_CLINOMETRE, INSTRUMENT_AIS]
-## 0.16.0 : rôles de fenêtre des instruments ajoutés au sondeur (même nom que l'instrument).
-const FENETRES_INSTRUMENTS: Array[String] = [INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_MAGNETIQUE, INSTRUMENT_LOCH,
-		INSTRUMENT_ANEMOMETRE, INSTRUMENT_CLINOMETRE, INSTRUMENT_AIS]
+## Rôles de fenêtre des instruments OpenBridge (même nom que l'instrument) ; gyro : gyrocompas et compas magnétique sur
+## une même fenêtre ; AIS et anémomètre se lisent sur le FA-170 et le RD-33 (docs/20_instruments.md § 6.8).
+const FENETRES_INSTRUMENTS: Array[String] = [INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_LOCH, INSTRUMENT_CLINOMETRE]
 ## 0.16.0 : source du cap du pilote automatique (gyrocompas ou compas magnétique ; choix d'ETDEL).
 const SOURCES_CAP: Array[String] = ["gyro", "magnetique"]
-## 0.16.0 : statuts de navigation de l'AIS (ITU-R M.1371-5, message 1, champ « navigational status »), libellés courts.
-const STATUTS_AIS: Array[String] = ["En route moteur", "Au mouillage", "Non maître de sa manœuvre",
-		"Manœuvre restreinte", "Handicapé par son tirant d'eau", "Amarré", "Échoué", "En pêche", "En route à la voile",
-		"Réservé (9)", "Réservé (10)", "Remorquage arrière", "Remorquage avant ou à couple", "Réservé (13)",
-		"AIS-SART actif", "Non défini"]
 const FENETRES: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_ECDIS, FENETRE_CONNING, FENETRE_VUE3D, FENETRE_RADAR,
 		FENETRE_SONDEUR, FENETRE_FEUX, FENETRE_SIGNAUX, FENETRE_VUE, FENETRE_PILOTE, FENETRE_VUE_CONNING,
-		INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_MAGNETIQUE, INSTRUMENT_LOCH, INSTRUMENT_ANEMOMETRE,
-		INSTRUMENT_CLINOMETRE, INSTRUMENT_AIS, FENETRE_CONDUITE, FENETRE_MOUILLAGE, FENETRE_AMARRAGE, FENETRE_ECRAN,
+		INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_LOCH, INSTRUMENT_CLINOMETRE, FENETRE_CONDUITE, FENETRE_MOUILLAGE,
+		FENETRE_AMARRAGE, FENETRE_ECRAN,
 		APPAREIL_FA170, APPAREIL_FE700, APPAREIL_RD50, APPAREIL_DS80, APPAREIL_GP170, APPAREIL_NAVIPILOT,
 		APPAREIL_ZOELLNER, APPAREIL_NL95, APPAREIL_RD33, FENETRE_MOSAIQUE]
 ## J7 : rôles qu'une fenêtre peut regrouper en onglets, séparés par SEPARATEUR_FENETRES (« sondeur,feux ») ; 0.16.0 :
 ## avec les instruments.
 const FENETRES_ONGLETS: Array[String] = [FENETRE_CONNING, FENETRE_SONDEUR, FENETRE_FEUX, FENETRE_SIGNAUX, FENETRE_VUE,
-		FENETRE_PILOTE, INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_MAGNETIQUE, INSTRUMENT_LOCH,
-		INSTRUMENT_ANEMOMETRE, INSTRUMENT_CLINOMETRE, INSTRUMENT_AIS, FENETRE_CONDUITE, FENETRE_MOUILLAGE,
-		FENETRE_AMARRAGE, APPAREIL_FA170, APPAREIL_FE700, APPAREIL_RD50, APPAREIL_DS80, APPAREIL_GP170,
+		FENETRE_PILOTE, INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_LOCH, INSTRUMENT_CLINOMETRE, FENETRE_CONDUITE,
+		FENETRE_MOUILLAGE, FENETRE_AMARRAGE, APPAREIL_FA170, APPAREIL_FE700, APPAREIL_RD50, APPAREIL_DS80, APPAREIL_GP170,
 		APPAREIL_NAVIPILOT, APPAREIL_ZOELLNER, APPAREIL_NL95, APPAREIL_RD33, FENETRE_MOSAIQUE]
 const SEPARATEUR_FENETRES := ","
 ## J7 : fenêtres admises pour les messages feux, signal et vue.
@@ -436,9 +436,11 @@ const FENETRES_ALARMES := {
 }
 const ALARME_SONDEUR := "sondeur:seuil"
 const ALARME_PILOTE := "pilote:ecart_cap"
-## 0.20.0 (J11b) : fond perdu (sondeur FE-700), collision par CPA et TCPA et cible perdue (moniteur AIS FA-170).
+## Source du cap du pilote absente (instrument hors service ; un afficheur éteint n'y fait rien) :
+## etat_pilote.pilote.source_absente.
+const ALARME_PILOTE_SOURCE := "pilote:source"
+## 0.20.0 (J11b) : fond perdu (sondeur FE-700), cible perdue et statut incohérent (moniteur AIS FA-170).
 const ALARME_FOND_PERDU := "sondeur:fond_perdu"
-const ALARME_AIS_CPA := "ais:cpa"
 const ALARME_AIS_PERDUE := "ais:perdue"
 const ALARME_AIS_STATUT := "ais:statut"
 const ALARME_NOM_MAX := 48
@@ -495,7 +497,8 @@ const ACTION_DECLENCHER := "declencher"
 const ACTIONS_EXERCICE: Array[String] = [ACTION_LANCER, ACTION_ARRETER, ACTION_DECLENCHER]
 const ACTION_CHARGER := "charger"
 const ACTION_ENREGISTRER := "enregistrer"
-const ACTIONS_SCENARIO: Array[String] = [ACTION_CHARGER, ACTION_ENREGISTRER]
+const ACTION_SUPPRIMER := "supprimer"
+const ACTIONS_SCENARIO: Array[String] = [ACTION_CHARGER, ACTION_ENREGISTRER, ACTION_SUPPRIMER]
 const CAUSES_FIGEAGE: Array[String] = ["echouage", "abordage", "defense", "ouvrage"]
 
 const JsonStrict := preload("res://reseau/json_strict.gd")
@@ -908,11 +911,13 @@ class EtatNavire:
 	var marques := ""
 	## 0.16.0 (J9a, fenêtres d'instruments : flux « instruments » et NMEA) : mesures des instruments en service
 	## (instrument → dictionnaire de ses grandeurs, SI ; absent : rien reçu), instruments en service sur le navire,
-	## afficheurs éteints (instrument → false ; absent : allumé), transpondeur AIS (en service, statut de navigation),
+	## afficheurs allumés (0.30.0 : « instrument/copie » → true, tous éteints au départ, publiés par le flux instruments
+	## seulement : `afficheurs_publies`), transpondeur AIS (en service, statut de navigation),
 	## fenêtre aux commandes du navire (identifiant ; "" : commande vacante) et vrai si c'est cette fenêtre.
 	var mesures := {}
 	var instruments := PackedStringArray(INSTRUMENTS)
 	var afficheurs := {}
+	var afficheurs_publies := false
 	var ais_en_service := true
 	var ais_statut := 0
 	## 0.20.0 (J11b) : données de voyage du transpondeur publiées (destination, tirant d'eau en m, heure d'arrivée
@@ -934,6 +939,11 @@ class EtatNavire:
 	## Vrai si le navire est figé (contact qui l'a arrêté, en attente de sa libération par l'instructeur).
 	func fige() -> bool:
 		return not fige_cause.is_empty()
+
+	## 0.30.0 (§ 6.5) : afficheur `instrument` de la copie `copie` allumé ; sans flux instruments (vérité : tout-en-un,
+	## labo), allumé.
+	func afficheur_allume(instrument: String, copie: String) -> bool:
+		return not afficheurs_publies or afficheurs.has("%s/%s" % [instrument, copie.left(LONGUEUR_COPIE)])
 
 	## Convergence des méridiens γ = cap vrai − cap grille, ramenée dans ]−π, π].
 	func convergence() -> float:
@@ -1088,6 +1098,8 @@ class EtatPilote:
 	var virage := false
 	## 0.16.0 : source du cap tenu (SOURCES_CAP : « gyro » ou « magnetique » ; le cap à suivre est alors un cap compas).
 	var source := "gyro"
+	## Alarme « pilote:source » : source du cap en vigueur absente (mode cap refusé ou pilote revenu en manuel).
+	var source_absente := false
 	## 0.20.0 : méthode de virage (METHODES_VIRAGE) et rayon des virages en méthode « rayon » (m).
 	var methode := METHODE_TAUX
 	var rayon := RAYON_PILOTE_DEFAUT
@@ -1109,6 +1121,7 @@ class EtatPilote:
 		p.alarme = c["alarme"]
 		p.virage = c["virage"]
 		p.source = c.get("source", SOURCES_CAP[0])
+		p.source_absente = c.get("source_absente", false)
 		p.methode = c.get("methode", METHODE_TAUX)
 		p.rayon = c.get("rayon", RAYON_PILOTE_DEFAUT)
 		return p
@@ -1154,6 +1167,8 @@ class NavirePrepare:
 	## le serveur) ; route d'un navire sans cabine (forme canonique, nombres en float ; {} : sans route).
 	var livree := ""
 	var route := {}
+	## 0.30.0 : motif d'un navire invalide, gardé dans la préparation sans être construit ("" : valide).
+	var motif := ""
 
 
 ## J6a : préparation de l'exercice (situation de départ) telle que la tient le serveur.
@@ -1520,6 +1535,7 @@ class Lecteur:
 		c["virage"] = booleen(o, "virage", ch) if o.has("virage") else false
 		# 0.16.0 : source du cap tenu (chaîne, défaut SOURCES_CAP[0]).
 		c["source"] = texte_facultatif(o, "source", SOURCES_CAP[0], ch)
+		c["source_absente"] = booleen(o, "source_absente", ch) if o.has("source_absente") else false
 		# 0.20.0 : méthode de virage (chaîne, défaut METHODE_TAUX) et rayon (m, nombre positif, défaut).
 		c["methode"] = texte_facultatif(o, "methode", METHODE_TAUX, ch)
 		c["rayon"] = nombre_positif(o, "rayon", ch) if o.has("rayon") else RAYON_PILOTE_DEFAUT
@@ -1667,9 +1683,11 @@ static func commande(id: int, navire: String, groupe := "") -> Dictionary:
 	return {"type": COMMANDE, "id": id, "navire": navire, "groupe": groupe}
 
 
-## 0.16.0 : interrupteur de l'afficheur d'un instrument (INSTRUMENTS).
-static func afficheur(id: int, navire: String, instrument: String, marche: bool) -> Dictionary:
-	return {"type": AFFICHEUR, "id": id, "navire": navire, "instrument": instrument, "marche": marche}
+## 0.16.0 : interrupteur de l'afficheur d'un instrument (INSTRUMENTS) ; 0.30.0 : de sa copie `copie` (appareil ou
+## onglet et fenêtre, § 6.5), bornée comme par le serveur.
+static func afficheur(id: int, navire: String, instrument: String, marche: bool, copie := "") -> Dictionary:
+	return {"type": AFFICHEUR, "id": id, "navire": navire, "instrument": instrument, "marche": marche,
+			"copie": copie.left(LONGUEUR_COPIE)}
 
 
 ## 0.16.0 : transpondeur AIS (en_service : bool ou null ; statut : entier de 0 à STATUT_AIS_MAX ou null).
@@ -1938,7 +1956,7 @@ static func forme_canonique(m: Dictionary, l: Lecteur) -> Dictionary:
 		AFFICHEUR:
 			resultat = {"type": AFFICHEUR, "id": l.entier_ou_null_facultatif(m, "id"),
 					"navire": _texte_non_vide(m, "navire", l), "instrument": l.texte(m, "instrument"),
-					"marche": l.booleen(m, "marche")}
+					"marche": l.booleen(m, "marche"), "copie": l.texte_facultatif(m, "copie", "")}
 		AIS:
 			var id_ais: Variant = l.entier_ou_null_facultatif(m, "id")
 			var navire_ais := _texte_non_vide(m, "navire", l)
@@ -2034,6 +2052,8 @@ static func forme_canonique(m: Dictionary, l: Lecteur) -> Dictionary:
 			resultat = _canonique_champs(m, l)
 		MAREES:
 			resultat = _canonique_marees(m, l)
+		EFFORTS:
+			resultat = _canonique_efforts(m, l)
 		SON:
 			resultat = {"type": SON, "navire": _texte_non_vide(m, "navire", l), "action": l.texte(m, "action"),
 					"motif": _positifs_facultatifs(m, "motif", l), "n": l.nombre(m, "n"), "e": l.nombre(m, "e"),
@@ -2139,6 +2159,43 @@ static func _latitude(o: Dictionary, cle: String, chemin: String, l: Lecteur) ->
 
 ## Message champs (serveur, vérité) : grille, courant et vent (2 entiers par case), marée (1 par case), coefficient,
 ## ports, navires (grandeurs locales, efforts par module), sources, zones en vigueur (forme du message zones).
+## Efforts par module d'un navire (champs.navires[].efforts, efforts.navires[].efforts) : module → [X, Y, N].
+static func _efforts_par_module(o: Dictionary, ch: String, l: Lecteur) -> Dictionary:
+	var efforts := {}
+	if l.valide() and o.has("efforts"):
+		var e := l.objet(o, "efforts", ch)
+		for module: Variant in e:
+			if not l.valide():
+				break
+			var lieu := "%sefforts.%s" % [ch, module]
+			if typeof(e[module]) != TYPE_ARRAY:
+				l.echouer(lieu, "tableau attendu")
+				break
+			var valeurs := []
+			for j in (e[module] as Array).size():
+				var valeur: Variant = e[module][j]
+				if not est_nombre(valeur):
+					l.echouer("%s[%d]" % [lieu, j], "nombre fini attendu")
+					break
+				valeurs.append(Lecteur.nombre_canonique(valeur))
+			efforts[module] = valeurs
+	return efforts
+
+
+## 0.30.0 : efforts par module de chaque navire (mode labo).
+static func _canonique_efforts(m: Dictionary, l: Lecteur) -> Dictionary:
+	var c := {"type": EFFORTS, "pas": float(l.entier(m, "pas")), "heure": l.nombre(m, "heure")}
+	c["navires"] = _objets_facultatifs(m, "navires", "", l, func(o: Dictionary, ch: String) -> Dictionary:
+			return {"nom": l.texte(o, "nom", ch), "efforts": _efforts_par_module(o, ch, l)})
+	return c
+
+
+## 0.30.0 : efforts → forme canonique ; défaut consigné dans le lecteur ({} alors).
+static func lire_efforts(m: Dictionary, l: Lecteur) -> Dictionary:
+	var c := _canonique_efforts(m, l)
+	return c if l.valide() else {}
+
+
 static func _canonique_champs(m: Dictionary, l: Lecteur) -> Dictionary:
 	var c := {"type": CHAMPS, "pas": float(l.entier(m, "pas")), "heure": l.nombre(m, "heure"),
 			"utc": l.texte_facultatif(m, "utc", "")}
@@ -2163,25 +2220,7 @@ static func _canonique_champs(m: Dictionary, l: Lecteur) -> Dictionary:
 					"masse_volumique": l.nombre_ou_null_facultatif(o, "masse_volumique", ch)}
 			if l.valide() and nv["visibilite"] != null and float(nv["visibilite"]) <= 0.0:
 				l.echouer(ch + "visibilite", "nombre > 0 attendu")
-			var efforts := {}
-			if l.valide() and o.has("efforts"):
-				var e := l.objet(o, "efforts", ch)
-				for module: Variant in e:
-					if not l.valide():
-						break
-					var lieu := "%sefforts.%s" % [ch, module]
-					if typeof(e[module]) != TYPE_ARRAY:
-						l.echouer(lieu, "tableau attendu")
-						break
-					var valeurs := []
-					for j in (e[module] as Array).size():
-						var valeur: Variant = e[module][j]
-						if not est_nombre(valeur):
-							l.echouer("%s[%d]" % [lieu, j], "nombre fini attendu")
-							break
-						valeurs.append(Lecteur.nombre_canonique(valeur))
-					efforts[module] = valeurs
-			nv["efforts"] = efforts
+			nv["efforts"] = _efforts_par_module(o, ch, l)
 			return nv)
 	c["sources"] = l.textes(m, "sources") if m.has("sources") else []
 	c["zones"] = _zones_environnement(m, "zones", "", false, l) if m.has("zones") else []
@@ -2249,6 +2288,20 @@ static func _entier_facultatif(o: Dictionary, cle: String, defaut: float, chemin
 	return float(l.entier(o, cle, chemin)) if o.has(cle) else defaut
 
 
+## 0.30.0 : tableau d'entiers facultatif (défaut []), en flottants.
+static func _entiers_facultatifs(o: Dictionary, cle: String, chemin: String, l: Lecteur) -> Array:
+	var resultat := []
+	if not o.has(cle) or not l.valide():
+		return resultat
+	var elements := l.tableau(o, cle, chemin)
+	for i in elements.size():
+		if not Lecteur.est_nombre(elements[i]) or not Lecteur._entier_valide(float(elements[i])):
+			l.echouer("%s%s[%d]" % [chemin, cle, i], "entier de 0 à 2⁵³ − 1 attendu")
+			return []
+		resultat.append(float(elements[i]))
+	return resultat
+
+
 ## Nombre facultatif (défaut `defaut`).
 static func _nombre_facultatif(o: Dictionary, cle: String, defaut: float, chemin: String, l: Lecteur) -> float:
 	return l.nombre(o, cle, chemin) if o.has(cle) else defaut
@@ -2288,6 +2341,10 @@ static func _canonique_place(o: Dictionary, ch: String, l: Lecteur) -> Dictionar
 	if l.valide() and not POSES_ECRAN.has(c["pose"]):
 		l.echouer(ch + "pose", "pose parmi %s attendue" % ", ".join(POSES_ECRAN))
 	c["vue"] = _vue_ecran_ou_null(o, "vue", ch, l)
+	# 0.30.0 : écrans de Windows couverts en plus par la fenêtre ; sortie son de la cabine ; écran tourné en portrait.
+	c["ecrans"] = _entiers_facultatifs(o, "ecrans", ch, l)
+	c["son"] = _booleen_facultatif(o, "son", false, ch, l)
+	c["portrait"] = _booleen_facultatif(o, "portrait", false, ch, l)
 	return c
 
 
@@ -2312,7 +2369,9 @@ static func _canonique_ecran(m: Dictionary, l: Lecteur) -> Dictionary:
 			"largeur_mm": _non_negatif_facultatif(m, "largeur_mm", 0.0, "", l),
 			"hauteur_mm": _non_negatif_facultatif(m, "hauteur_mm", 0.0, "", l),
 			"application": l.texte_facultatif(m, "application", ""), "plateforme": l.texte_facultatif(m, "plateforme", ""),
-			"libre": _booleen_facultatif(m, "libre", false, "", l)}
+			"libre": _booleen_facultatif(m, "libre", false, "", l),
+			"fenetre_largeur": _entier_facultatif(m, "fenetre_largeur", 0.0, "", l),
+			"fenetre_hauteur": _entier_facultatif(m, "fenetre_hauteur", 0.0, "", l)}
 	return c
 
 
@@ -2331,6 +2390,9 @@ static func _canonique_affectation(m: Dictionary, l: Lecteur) -> Dictionary:
 			panorama.append(_canonique_vue_ecran(o, "panorama[%d]." % i, l))
 	c["panorama"] = panorama
 	c["clignoter"] = _booleen_facultatif(m, "clignoter", false, "", l)
+	c["ecrans"] = _entiers_facultatifs(m, "ecrans", "", l)
+	c["son"] = _booleen_facultatif(m, "son", true, "", l)
+	c["portrait"] = _booleen_facultatif(m, "portrait", false, "", l)
 	return c
 
 
@@ -2350,7 +2412,7 @@ static func _canonique_cabines(m: Dictionary, l: Lecteur) -> Dictionary:
 	c["ecrans"] = _objets_facultatifs(m, "ecrans", "", l, func(o: Dictionary, ch: String) -> Dictionary:
 			var e := {"ident": _texte_non_vide(o, "ident", l, ch), "numero": float(l.entier(o, "numero", ch)),
 					"poste": l.texte_facultatif(o, "poste", "", ch)}
-			for cle: String in ["ecran", "largeur", "hauteur"]:
+			for cle: String in ["ecran", "largeur", "hauteur", "fenetre_largeur", "fenetre_hauteur"]:
 				e[cle] = _entier_facultatif(o, cle, 0.0, ch, l)
 			for cle: String in ["largeur_mm", "hauteur_mm"]:
 				e[cle] = _non_negatif_facultatif(o, cle, 0.0, ch, l)
@@ -2393,10 +2455,12 @@ static func lire_cabines(m: Dictionary, l: Lecteur) -> Dictionary:
 
 ## 0.17.0, fenêtre de cabine : annonce de l'écran (forme canonique du message, champs facultatifs à leur défaut).
 static func ecran(id: int, poste: String, appareil: String, numero_ecran: int, largeur: int, hauteur: int,
-		largeur_mm := 0.0, hauteur_mm := 0.0, application := "", plateforme := "", libre := false) -> Dictionary:
+		largeur_mm := 0.0, hauteur_mm := 0.0, application := "", plateforme := "", libre := false,
+		fenetre := Vector2i.ZERO) -> Dictionary:
 	return {"type": ECRAN, "id": id, "appareil": appareil, "poste": poste, "ecran": maxi(numero_ecran, 0),
 			"largeur": maxi(largeur, 0), "hauteur": maxi(hauteur, 0), "largeur_mm": maxf(largeur_mm, 0.0),
-			"hauteur_mm": maxf(hauteur_mm, 0.0), "application": application, "plateforme": plateforme, "libre": libre}
+			"hauteur_mm": maxf(hauteur_mm, 0.0), "application": application, "plateforme": plateforme, "libre": libre,
+			"fenetre_largeur": maxi(fenetre.x, 0), "fenetre_hauteur": maxi(fenetre.y, 0)}
 
 
 ## 0.17.0, poste instructeur : action du configurateur (`champs` : cabine, ident, mode, nom, nouveau_nom, archive,
@@ -2578,6 +2642,8 @@ static func _canonique_preparation(p: Dictionary, chemin: String, serveur: bool,
 		# 0.18.0 : livrée (chaîne, défaut "") ; route (objet ou null, défaut null), seulement sans cabine.
 		nv["livree"] = l.texte_facultatif(o, "livree", "", ch)
 		nv["route"] = _route_ou_null(o, "route", ch, l)
+		if serveur:
+			nv["motif"] = l.texte_facultatif(o, "motif", "", ch)    # 0.30.0 : navire invalide, gardé sans être construit
 		if l.valide() and nv["route"] != null and not str(nv["cabine"]).is_empty():
 			l.echouer(ch + "route", "route seulement pour un navire sans cabine")
 		if not l.valide():
@@ -3495,7 +3561,7 @@ static func _canonique_instruments(m: Dictionary, l: Lecteur) -> Dictionary:
 	var nv := {"nom": l.texte(o, "nom", ch)}
 	_canonique_commandes(o, ch, nv, l)
 	nv["instruments"] = l.textes(o, "instruments", ch) if o.has("instruments") else _instruments_defaut()
-	nv["afficheurs_eteints"] = l.textes(o, "afficheurs_eteints", ch) if o.has("afficheurs_eteints") else []
+	nv["afficheurs_allumes"] = l.textes(o, "afficheurs_allumes", ch) if o.has("afficheurs_allumes") else []
 	nv["ais"] = {"en_service": true, "statut": 0.0, "destination": "", "tirant": 0.0, "eta": "", "personnes": 0.0}
 	if l.valide() and o.has("ais"):
 		var a := l.objet(o, "ais", ch)
@@ -3924,7 +3990,7 @@ static func lire_monde(m: Dictionary, l: Lecteur) -> Etat:
 
 ## 0.16.0 : instruments → Etat (flux INSTRUMENTS_FLUX) au seul navire de la cabine : état des commandes rempli,
 ## grandeurs mesurées à NAN (n, e, lat, lon, caps, u, v, r, vitesses fond et surface, route, v_avant, v_arriere, gîte ;
-## sondes vides), instruments en service, afficheurs (false pour chaque afficheur éteint), AIS (en service, statut),
+## sondes vides), instruments en service, afficheurs allumés (« instrument/copie » → true), AIS (en service, statut),
 ## fenêtre aux commandes. Le client y range ensuite les mesures reçues en NMEA (ClientPytheas.assembler_mesures).
 static func lire_instruments(m: Dictionary, l: Lecteur) -> Etat:
 	var etat := Etat.new()
@@ -3942,8 +4008,9 @@ static func lire_instruments(m: Dictionary, l: Lecteur) -> Etat:
 	en.p = 0.0
 	_lire_commandes(o, "navire.", en, l)
 	en.instruments = PackedStringArray(o["instruments"])
-	for instrument: Variant in o["afficheurs_eteints"]:
-		en.afficheurs[str(instrument)] = false
+	en.afficheurs_publies = true
+	for cle: Variant in o["afficheurs_allumes"]:
+		en.afficheurs[str(cle)] = true
 	en.ais_en_service = o["ais"]["en_service"]
 	en.ais_statut = int(o["ais"]["statut"])
 	en.ais_destination = str(o["ais"].get("destination", ""))
@@ -4143,6 +4210,7 @@ static func lire_salle(m: Dictionary, l: Lecteur) -> Salle:
 		np.instruments = PackedStringArray(o["instruments"])
 		np.livree = o["livree"]
 		np.route = {} if o["route"] == null else (o["route"] as Dictionary).duplicate(true)
+		np.motif = str(o.get("motif", ""))
 		salle.preparation.navires.append(np)
 	salle.preparation.zones = (p["zones"] as Array).duplicate(true)
 	for o: Dictionary in c["cabines"]:

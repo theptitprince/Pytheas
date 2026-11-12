@@ -75,6 +75,8 @@ static var fichier_reglages := "user://environnement.cfg"
 ## Client réseau de la session (posé par le poste).
 var client: ClientPytheas = null
 var ouvert := false
+## Largeur du contenu ouvert (px de la fenêtre de référence) ; à régler avant l'entrée dans l'arbre.
+var largeur_contenu := Manoeuvre.LARGEUR_CONTENU
 ## Touche du panneau (rappels de l'onglet et du titre), posée par le poste.
 var touche_panneau := "E"
 
@@ -133,7 +135,7 @@ func _ready() -> void:
 
 	_contenu = PanelContainer.new()
 	_contenu.theme_type_variation = &"Panneau"
-	_contenu.custom_minimum_size = Vector2(Manoeuvre.LARGEUR_CONTENU, 0.0)
+	_contenu.custom_minimum_size = Vector2(largeur_contenu, 0.0)
 	add_child(_contenu)
 	var colonne := VBoxContainer.new()
 	colonne.add_theme_constant_override("separation", 5)
@@ -169,7 +171,7 @@ func _ready() -> void:
 	_boutons.append(_bouton_calme)
 	_texte_statut = _etiquette("", &"Legende")
 	_texte_statut.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_texte_statut.custom_minimum_size = Vector2(Manoeuvre.LARGEUR_CONTENU - 30.0, 0.0)
+	_texte_statut.custom_minimum_size = Vector2(largeur_contenu - 30.0, 0.0)
 	colonne.add_child(_texte_statut)
 
 	regler_touche(touche_panneau)

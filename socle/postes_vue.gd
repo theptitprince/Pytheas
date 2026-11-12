@@ -23,10 +23,10 @@ const PLAGES: Array[String] = [PLAGE_AVANT_BABORD, PLAGE_AVANT_TRIBORD, PLAGE_AR
 ## nomment encore (le message vue les donne au bordé tribord : poste_du_protocole).
 const PLAGE_AVANT := "plage_avant"
 const PLAGE_ARRIERE := "plage_arriere"
-## 0.15.1 : noms courts des postes (plan des points de vue, onglet Vue, notifications).
-const NOMS_COURTS := {TIMONERIE: "Timonerie", AILERON_BABORD: "Aileron Bd", AILERON_TRIBORD: "Aileron Td",
-		ARRIERE: "Arrière passerelle", PLAGE_AVANT_BABORD: "Plage AV Bd", PLAGE_AVANT_TRIBORD: "Plage AV Td",
-		PLAGE_ARRIERE_BABORD: "Plage AR Bd", PLAGE_ARRIERE_TRIBORD: "Plage AR Td"}
+## 0.15.1 : noms courts des postes (plan des points de vue, onglet VIEW), en anglais comme à bord.
+const NOMS_COURTS := {TIMONERIE: "WHEELHOUSE", AILERON_BABORD: "PORT WING", AILERON_TRIBORD: "STBD WING",
+		ARRIERE: "AFT BRIDGE", PLAGE_AVANT_BABORD: "FCLE PORT", PLAGE_AVANT_TRIBORD: "FCLE STBD",
+		PLAGE_ARRIERE_BABORD: "AFT DECK PORT", PLAGE_ARRIERE_TRIBORD: "AFT DECK STBD"}
 ## 0.15.1 : noms en clair des postes (notifications de la passerelle 3D).
 const NOMS_POSTES := {TIMONERIE: "timonerie", AILERON_BABORD: "aileron bâbord", AILERON_TRIBORD: "aileron tribord",
 		ARRIERE: "arrière de la passerelle", PLAGE_AVANT_BABORD: "plage avant, bordé bâbord",

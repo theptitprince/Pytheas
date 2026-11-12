@@ -7,7 +7,8 @@
 # Gestes : glisser un écran le déplace ; glisser sa poignée (rond derrière l'écran) ou la molette sur l'écran
 # l'oriente (1° par cran, 5° avec Maj) ; glisser l'œil le déplace ; un clic sur un écran le choisit (place_cliquee :
 # le configurateur fait clignoter son numéro sur le vrai écran) ; un écran de la liste des non attribués déposé sur le
-# plan y est attribué (ecran_depose). Pendant le geste, le plan redessine la copie de travail (aperçu de l'arc,
+# plan y est attribué (ecran_depose) ; un écran déplacé près d'un autre s'y joint par son coin (magnetisme) ; clic
+# droit sur un écran : menu du configurateur (menu_demande). Pendant le geste, le plan redessine la copie de travail (aperçu de l'arc,
 # calcul d'affichage) ; à la fin du geste (geste_termine), le configurateur envoie la disposition au serveur, dont le
 # message cabines fait foi.
 extends Control
@@ -19,6 +20,8 @@ signal place_choisie(rang: int)
 signal place_cliquee(rang: int)
 signal geste_termine
 signal ecran_depose(ident: String, position: Vector2)
+## Clic droit sur l'écran `rang` (position à l'écran, pour le menu du configurateur).
+signal menu_demande(rang: int, position_ecran: Vector2)
 
 const ETENDUE_MIN := 1.0            # m : demi-largeur minimale montrée autour de l'œil (0,4 en arrière, 1 en avant)
 const MARGE := 0.3                  # m autour des écrans
@@ -50,6 +53,8 @@ var ecrans: Dictionary = {}
 var choisi := -1
 ## Disposition figée (monde chargé) : un clic choisit encore un écran, rien ne se déplace ni ne s'oriente.
 var figee := false
+## Écart (m) sous lequel un coin de l'écran déplacé rejoint celui d'un autre écran ; 0 : sans magnétisme.
+var magnetisme := 0.0
 
 var _echelle := 200.0               # px par m
 var _centre_m := Vector2.ZERO       # point du plan au centre du contrôle
@@ -163,7 +168,12 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton:
 		var bouton := event as InputEventMouseButton
-		if bouton.button_index == MOUSE_BUTTON_LEFT:
+		if bouton.button_index == MOUSE_BUTTON_RIGHT and bouton.pressed and _geste.is_empty():
+			var rang := place_au_point(bouton.position)
+			if rang >= 0:
+				menu_demande.emit(rang, get_screen_transform() * bouton.position)
+				accept_event()
+		elif bouton.button_index == MOUSE_BUTTON_LEFT:
 			if bouton.pressed:
 				_commencer(bouton.position)
 			else:
@@ -221,6 +231,9 @@ func _suivre(px: Vector2) -> void:
 			var c := _origine_m + (m - _depart_m)
 			place["x"] = c.x
 			place["y"] = c.y
+			var aimant := _aimant(_rang_geste)
+			place["x"] += aimant.x
+			place["y"] += aimant.y
 		"orienter":
 			var c := Modele.centre(disposition["places"][_rang_geste])
 			var d := m - c
@@ -246,6 +259,22 @@ func _terminer() -> void:
 		geste_termine.emit()
 	elif rang >= 0:
 		place_cliquee.emit(rang)
+
+
+## Déplacement (m) qui joint le coin le plus proche de la place `rang` à celui d'un autre écran, dans `magnetisme`.
+func _aimant(rang: int) -> Vector2:
+	var places: Array = disposition.get("places", [])
+	var meilleur := Vector2.ZERO
+	var ecart := magnetisme
+	for autre in places.size():
+		if autre == rang:
+			continue
+		for a in Modele.contour(places[autre]):
+			for m in Modele.contour(places[rang]):
+				if a.distance_to(m) < ecart:
+					ecart = a.distance_to(m)
+					meilleur = a - m
+	return meilleur
 
 
 ## Oriente la place `rang` (rad, ramené dans ]−π, π]).

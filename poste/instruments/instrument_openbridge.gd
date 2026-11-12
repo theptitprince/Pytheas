@@ -4,8 +4,9 @@
 # seul dans son rectangle, dans le langage visuel d'OpenBridge (style_openbridge.gd, palette nuit). Contrat suivi par
 # le conning et le poste (document d'interfaces J9a, § 7) :
 #   var description: Protocole.DescriptionNavire ; var etat: Protocole.EtatNavire
-#   var envoyer_afficheur := Callable()   # (INSTRUMENT, marche: bool), posée par le poste
-#   var envoyer_ais := Callable()         # transpondeur AIS seulement : (en_service: bool, statut: int)
+#   var envoyer_afficheur := Callable()   # (INSTRUMENT, marche: bool, copie: String), posée par le poste
+#   var copie := ""                       # copie de l'afficheur (onglet et fenêtre), posée par le conning
+
 #   func afficher_navire(description) ; func afficher_etat(etat_navire)
 #   func en_marche() -> bool ; func alarme_active() -> bool ; func alarme_a_acquitter() -> bool
 #   func acquitter_alarmes()
@@ -40,10 +41,11 @@ const REDESSINS_PAR_SECONDE := 10.0
 
 var description: Protocole.DescriptionNavire = null
 var etat: Protocole.EtatNavire = null
-## Posée par le poste : envoyer_afficheur.call(INSTRUMENT, marche) (interrupteur de l'afficheur).
+## Posée par le poste : envoyer_afficheur.call(INSTRUMENT, marche, copie) (interrupteur de l'afficheur) ; 0.30.0 :
+## copie de l'afficheur (onglet et fenêtre), son interrupteur propre (§ 6.5).
 var envoyer_afficheur := Callable()
-## Posée par le poste (transpondeur AIS seulement) : envoyer_ais.call(en_service, statut).
-var envoyer_ais := Callable()
+var copie := ""
+
 
 var _nom := ""
 var _e := 1.0
@@ -84,9 +86,9 @@ func afficher_etat(etat_navire: Protocole.EtatNavire) -> void:
 	queue_redraw()
 
 
-## Afficheur allumé (interrupteur) : absent de etat.afficheurs, ou vrai.
+## Afficheur allumé (interrupteur de sa copie).
 func en_marche() -> bool:
-	return etat == null or bool(etat.afficheurs.get(nom_instrument(), true))
+	return etat == null or etat.afficheur_allume(nom_instrument(), copie)
 
 
 ## Instrument installé et en service sur le navire (sans état reçu : supposé en service).
@@ -135,7 +137,7 @@ func basculer_marche() -> void:
 	var voulu := not (bool(_marche_demandee) if marche_en_attente() else en_marche())
 	_marche_demandee = voulu
 	_instant_marche = _maintenant()
-	envoyer_afficheur.call(nom_instrument(), voulu)
+	envoyer_afficheur.call(nom_instrument(), voulu, copie)
 
 
 ## Vrai tant qu'un ordre de l'interrupteur est envoyé et pas encore publié (DELAI_ATTENTE au plus).

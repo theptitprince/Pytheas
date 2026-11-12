@@ -29,21 +29,21 @@ const INTERVALLE_RAPIDE := 0.5          # s, sons brefs et rapides du signal de 
 const PERIODE_BRUME := 110.0            # s : « à des intervalles ne dépassant pas 2 minutes » (règle 35), marge de 10 s
 ## Signaux : [libellé court (affiché), règle (source, non affichée), notation (• bref, — prolongé), motif (s), brume].
 const SIGNAUX := [
-	["Tribord", "34 a", "•", [BREF], false],
-	["Bâbord", "34 a", "• •", [BREF, INTERVALLE, BREF], false],
-	["Arrière", "34 a", "• • •", [BREF, INTERVALLE, BREF, INTERVALLE, BREF], false],
-	["Doute", "34 d", "• • • • •", [BREF, INTERVALLE_RAPIDE, BREF, INTERVALLE_RAPIDE, BREF,
+	["STBD", "34 a", "•", [BREF], false],
+	["PORT", "34 a", "• •", [BREF, INTERVALLE, BREF], false],
+	["ASTERN", "34 a", "• • •", [BREF, INTERVALLE, BREF, INTERVALLE, BREF], false],
+	["DOUBT", "34 d", "• • • • •", [BREF, INTERVALLE_RAPIDE, BREF, INTERVALLE_RAPIDE, BREF,
 			INTERVALLE_RAPIDE, BREF, INTERVALLE_RAPIDE, BREF], false],
-	["Coude", "34 e", "—", [PROLONGE], false],
-	["Dépassement Td", "34 c i", "— — •", [PROLONGE, INTERVALLE, PROLONGE, INTERVALLE, BREF], false],
-	["Dépassement Bd", "34 c i", "— — • •", [PROLONGE, INTERVALLE, PROLONGE, INTERVALLE, BREF, INTERVALLE, BREF],
+	["BEND", "34 e", "—", [PROLONGE], false],
+	["OVERTAKE STBD", "34 c i", "— — •", [PROLONGE, INTERVALLE, PROLONGE, INTERVALLE, BREF], false],
+	["OVERTAKE PORT", "34 c i", "— — • •", [PROLONGE, INTERVALLE, PROLONGE, INTERVALLE, BREF, INTERVALLE, BREF],
 			false],
-	["Accord", "34 c ii", "— • — •", [PROLONGE, INTERVALLE, BREF, INTERVALLE, PROLONGE, INTERVALLE,
+	["AGREE", "34 c ii", "— • — •", [PROLONGE, INTERVALLE, BREF, INTERVALLE, PROLONGE, INTERVALLE,
 			BREF], false],
-	["Brume route", "35 a", "—", [PROLONGE], true],
-	["Brume stoppé", "35 b", "— —", [PROLONGE, 2.0, PROLONGE], true],
-	["Brume NUC RAM", "35 c", "— • •", [PROLONGE, INTERVALLE, BREF, INTERVALLE, BREF], true],
-	["Mouillé", "35 g", "• — •", [BREF, INTERVALLE, PROLONGE, INTERVALLE, BREF], false],
+	["FOG UNDERWAY", "35 a", "—", [PROLONGE], true],
+	["FOG STOPPED", "35 b", "— —", [PROLONGE, 2.0, PROLONGE], true],
+	["FOG NUC RAM", "35 c", "— • •", [PROLONGE, INTERVALLE, BREF, INTERVALLE, BREF], true],
+	["ANCHORED", "35 g", "• — •", [BREF, INTERVALLE, PROLONGE, INTERVALLE, BREF], false],
 ]
 
 ## Fichier des réglages locaux (son de la fenêtre).
@@ -147,23 +147,23 @@ func dessiner() -> void:
 
 ## Sifflet, sons bref et prolongé, haut-parleur (BLOC_SIFFLET).
 func _sifflet() -> void:
-	groupe(BLOC_SIFFLET, "SIFFLET")
+	groupe(BLOC_SIFFLET, "WHISTLE")
 	var etat_sifflet := "tenu" if tenu else ("" if actif else "inactif")
-	bouton(Rect2(20.0, 40.0, 290.0, 200.0), "SIFFLET", appuyer_sifflet, etat_sifflet, 26, relacher_sifflet)
-	bouton(Rect2(20.0, 256.0, 140.0, 64.0), "BREF\n•", _envoyer_motif.bind([BREF]), "" if actif else "inactif",
+	bouton(Rect2(20.0, 40.0, 290.0, 200.0), "WHISTLE", appuyer_sifflet, etat_sifflet, 26, relacher_sifflet)
+	bouton(Rect2(20.0, 256.0, 140.0, 64.0), "SHORT\n•", _envoyer_motif.bind([BREF]), "" if actif else "inactif",
 			14)
-	bouton(Rect2(170.0, 256.0, 140.0, 64.0), "PROLONGÉ\n—", _envoyer_motif.bind([PROLONGE]),
+	bouton(Rect2(170.0, 256.0, 140.0, 64.0), "PROLONGED\n—", _envoyer_motif.bind([PROLONGE]),
 			"" if actif else "inactif", 14)
 	var son_actif := sons != null and sons.actif
-	bouton_lumineux(Rect2(20.0, 380.0, 290.0, 56.0), "HAUT-PARLEUR", basculer_son, son_actif, palette.accent,
+	bouton_lumineux(Rect2(20.0, 380.0, 290.0, 56.0), "SPEAKER", basculer_son, son_actif, palette.accent,
 			false, 14)
 	if not actif:
-		texte(Vector2(20.0, 620.0), "Hors exercice", 12, palette.texte_attenue)
+		texte(Vector2(20.0, 620.0), "STANDBY", 12, palette.texte_attenue)
 
 
 ## Signaux du RIPAM dans `cadre`, sur `colonnes` colonnes (2 : dessin paysage ; 1 : à la largeur du cadre).
 func _signaux(cadre: Rect2, colonnes: int) -> void:
-	groupe(cadre, "SIGNAUX")
+	groupe(cadre, "SIGNALS")
 	var largeur_signal := 402.0 if colonnes == 2 else cadre.size.x - 24.0
 	for i in SIGNAUX.size():
 		var signal_ripam: Array = SIGNAUX[i]

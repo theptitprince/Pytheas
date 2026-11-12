@@ -17,7 +17,7 @@
 #                          tout_en_un est seule sur son navire ; J7 : sondeur, feux, signaux, vue (onglets du conning),
 #                          regroupables en une fenêtre : --role sondeur,feux ; 0.15.1 : ecdis, carte 2D provisoire
 #                          (navire propre seul, sans ordre) en attendant l'ECDIS de J18 ; 0.16.0 : vue_conning (vue 3D
-#                          et bande d'instruments, conduit), gps, gyro, magnetique, loch, anemometre, clinometre, ais
+#                          et bande d'instruments, conduit), gps, gyro (gyrocompas et compas), loch, clinometre
 #                          (onglets d'instruments, regroupables) ; chaque application n'admet que ses rôles (poste.gd) ;
 #                          sans --role : tout_en_un dans le projet, vue3d dans Phileas Vue, conning dans Phileas
 #                          Instruments
@@ -28,8 +28,8 @@
 #   --cle-fichier FICHIER  (J6a, poste instructeur) fichier où le serveur a écrit la clé secrète (première ligne)
 #   --meteo-essai[=N,P]    (0.15.1, essais) poste instructeur : envoie nuages N et pluie P (0 à 1 ; défaut 0,875 et
 #                          0,6) à l'ouverture ; passerelle 3D de la cabine (chantier B) : remplace la météo publiée
-#   --seuil-hsq M          seuil d'alarme de la hauteur sous quille, en mètres (J5 ; défaut : 10 % du tirant d'eau,
-#                          au moins 1 m, conning.gd)
+#   --seuil-hsq M          seuil par défaut de l'alarme de petits fonds du sondeur (FE-700 et onglet ECHO SOUNDER),
+#                          en mètres (défaut : 6 m, docs/20_instruments.md § 6.8)
 #   --passerelle           (J12a) démarre sur la passerelle 3D au lieu de la carte
 #   --vue POSTE            (J12a) poste de vue de la passerelle : timonerie (défaut), babord, tribord, arriere ;
 #                          0.15.1 : plage_avant_babord, plage_avant_tribord, plage_arriere_babord,
@@ -76,6 +76,8 @@ const POSTES_VUE_ESSAI: Array[String] = ["timonerie", "babord", "tribord", "arri
 var serveur := "127.0.0.1"
 var port_tcp := Protocole.PORT_TCP_DEFAUT
 var port_udp := Protocole.PORT_UDP_DEFAUT
+## Vrai si --serveur ou --port-tcp est sur la ligne de commande ; sinon la fenêtre reprend l'adresse saisie à l'accueil.
+var serveur_donne := false
 var plein_ecran := false
 var fenetre := false                   # 0.16.0 : Phileas Vue en fenêtre
 var poste := ""                        # 0.16.0 : nom du PC ("" : celui de l'ordinateur)
@@ -196,11 +198,13 @@ func _appliquer(option: String, valeur: String) -> void:
 				erreurs.append("--serveur : adresse vide")
 			else:
 				serveur = valeur
+				serveur_donne = true
 		"--port-tcp", "--port-udp":
 			if not valeur.is_valid_int() or valeur.to_int() < 1 or valeur.to_int() > 65535:
 				erreurs.append("%s : port entier de 1 à 65535 attendu (reçu « %s »)" % [option, valeur])
 			elif option == "--port-tcp":
 				port_tcp = valeur.to_int()
+				serveur_donne = true
 			else:
 				port_udp = valeur.to_int()
 		"--poste":

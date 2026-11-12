@@ -11,14 +11,14 @@ const INSTRUMENT := "magnetique"
 
 
 func titre() -> String:
-	return "COMPAS"
+	return "MAG COMPASS"
 
 
 func texte_cap() -> String:
 	return Style.cap_demi_degre(mesure("cap"))
 
 
-## Angle Est/Ouest au dixième de degré : « 1,2° E », « 0,6° W », « 0,0° » ; NAN : tirets.
+## Angle Est/Ouest au dixième de degré : « 1.2° E », « 0.6° W », « 0.0° » ; NAN : tirets.
 static func texte_est_ouest(angle: float) -> String:
 	if is_nan(angle):
 		return Style.TIRETS
@@ -39,6 +39,6 @@ func dessiner(zone: Rect2) -> void:
 	var interieur := rayon - anneau - clampf(rayon * 0.085, 10.0, 20.0) * 2.0
 	Style.navire_dessus(self, centre, interieur * 0.8, interieur * 0.24, -PI * 0.5, Style.GRADUATION, Style.SECTION)
 	var cases := grille(parts[1], 3, 2.2, 150.0)
-	Style.champ(self, _e, cases[0], "Cc", [[texte_cap(), ""]], 56.0)
-	Style.champ(self, _e, cases[1], "DÉV", [[texte_est_ouest(mesure("deviation")), ""]])
-	Style.champ(self, _e, cases[2], "DÉCL", [[texte_est_ouest(mesure("declinaison")), ""]])
+	Style.champ(self, _e, cases[0], "HDG", [[texte_cap(), ""]], 56.0)
+	Style.champ(self, _e, cases[1], "DEV", [[texte_est_ouest(mesure("deviation")), ""]])
+	Style.champ(self, _e, cases[2], "VAR", [[texte_est_ouest(mesure("declinaison")), ""]])

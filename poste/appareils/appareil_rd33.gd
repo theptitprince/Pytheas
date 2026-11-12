@@ -12,7 +12,7 @@
 # - APP/TRUE : vent apparent (relatif) ou vrai (angle relatif du vent vrai : « théorique » du RD-50) ;
 # - MENU : échelle de l'angle, moyenne, unité ; ▲▼ ligne, ◀▶ et ENT valeur ;
 # - BRILL : appui court, fenêtre de luminosité (BRILL niveau suivant, DISP jour / crépuscule / nuit) ou mise en marche
-#   si éteint ; appui long, arrêt : afficheur « anemometre » (partagé avec l'onglet Anémo ; le capteur continue) ;
+#   si éteint ; appui long, arrêt : afficheur « anemometre » (le capteur continue) ;
 # - START/CLEAR (minuteur, distance du trajet) : touche présente, sans effet (non simulé).
 # Calculs de l'afficheur RD-50 dont ce script hérite (référentiels, moyenne vectorielle glissante, unité) ; seules les
 # mesures de l'anémomètre (rien de la vérité) ; anémomètre hors service ou muet : tirets, éteint : écran noir.

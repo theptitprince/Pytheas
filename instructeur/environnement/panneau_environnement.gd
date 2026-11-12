@@ -4,7 +4,8 @@
 # legende_champs.gd). Vérité, signalée comme telle (règle 4 : elle ne va jamais aux cabines).
 #   - Navire choisi : grandeurs locales publiées (champs.navires : courant vers où il porte, vent d'où il vient, rafale,
 #     marée au-dessus du ZH de référence, visibilité, masse volumique de l'eau) ; efforts par module (X, Y en kN, N en
-#     kN·m, repère navire) quand le serveur les publie (contrôle de la physique).
+#     kN·m, repère navire) quand le serveur les publie (contrôle de la physique), en vecteurs sur le navire et en
+#     courbes (efforts_modules.gd).
 #   - Zones de l'instructeur (editeur_zones.gd) : liste, nouvelle zone dessinée à la souris sur la carte (un clic par
 #     sommet ; clic sur le premier sommet, double-clic ou Entrée : fermeture ; Échap : abandon), sommets de la zone
 #     choisie déplacés à la souris, sommet ajouté en tirant le milieu d'un côté, retiré par un clic droit ; réglages
@@ -28,6 +29,7 @@ const EditeurZones := preload("res://instructeur/environnement/editeur_zones.gd"
 const CoucheChamps := preload("res://instructeur/environnement/couche_champs.gd")
 const LegendeChamps := preload("res://instructeur/environnement/legende_champs.gd")
 const CourbeMaree := preload("res://instructeur/environnement/courbe_maree.gd")
+const EffortsModules := preload("res://instructeur/environnement/efforts_modules.gd")
 
 const NOEUD := Unites.METRES_PAR_SECONDE_PAR_NOEUD
 const MILLE := Unites.METRES_PAR_MILLE
@@ -74,6 +76,10 @@ var _grandeurs: GridContainer
 var _valeurs_navire := {}
 var _bouton_efforts: CheckButton
 var _efforts: GridContainer
+var _vecteurs: EffortsModules.Vecteurs
+var _courbes: EffortsModules.Courbes
+var _heure := NAN                       # heure de simulation du dernier état (courbes des efforts)
+var _efforts_directs := false          # 0.30.0 : message efforts reçu (labo) : les courbes ne suivent que lui
 var _ports: OptionButton
 var _extremes: Label
 var _sources: Label
@@ -102,6 +108,11 @@ func brancher(client_pytheas: Node, carte_2d: Control) -> void:
 	if fond != null:
 		carte.move_child(couche, fond.get_index() + 1)
 	carte.connect("vue_changee", couche.queue_redraw)
+	_vecteurs = EffortsModules.Vecteurs.new()
+	_vecteurs.name = "VecteursEfforts"
+	_vecteurs.carte = carte
+	carte.call("ajouter_couche", _vecteurs)
+	carte.connect("vue_changee", _vecteurs.queue_redraw)
 	legende = LegendeChamps.new()
 	legende.name = "LegendeChamps"
 	carte.add_child(legende)
@@ -113,6 +124,7 @@ func brancher(client_pytheas: Node, carte_2d: Control) -> void:
 	legende.particules_choisies.connect(regler_particules)
 	client.connect("champs_recus", recevoir_champs)
 	client.connect("marees_recues", recevoir_marees)
+	client.connect("efforts_recus", recevoir_efforts)
 	client.connect("zone_recue", func(zone: Protocole.Zone) -> void:
 		editeur.lat0 = zone.centre_lat
 		editeur.lon0 = zone.centre_lon
@@ -135,6 +147,7 @@ func regler_particules(actives: bool) -> void:
 
 func choisir_navire(nom: String) -> void:
 	navire = nom
+	_courbes.historique.clear()
 	_afficher_navire()
 
 
@@ -148,6 +161,14 @@ func actualiser_salle(nouvelle: Protocole.Salle) -> void:
 
 
 func actualiser_etat(etat: Protocole.Etat) -> void:
+	_heure = etat.heure
+	if _vecteurs != null:
+		_vecteurs.position_plan = Vector2(NAN, NAN)
+		for nv in etat.navires:
+			if nv.nom == navire:
+				_vecteurs.position_plan = Vector2(nv.n, nv.e)
+				_vecteurs.cap_grille = nv.cap_grille
+		_vecteurs.queue_redraw()
 	if courbe.heure != etat.heure:
 		courbe.heure = etat.heure
 		courbe.queue_redraw()
@@ -167,6 +188,19 @@ func recevoir_champs(nouveaux: Dictionary) -> void:
 		_afficher_zones()
 	_afficher_navire()
 	_afficher_sources()
+	if _vecteurs != null and not _vecteurs.efforts.is_empty() and not _efforts_directs:
+		_courbes.ajouter(_heure, _vecteurs.efforts)
+
+
+## 0.30.0, mode labo : efforts par module publiés toutes les PERIODE_EFFORTS s (courbes en direct, à l'heure de
+## simulation du message) ; le tableau suit le message champs.
+func recevoir_efforts(message: Dictionary) -> void:
+	_efforts_directs = true
+	for nv: Dictionary in message.get("navires", []):
+		if str(nv["nom"]) == navire and _vecteurs != null and _efforts.visible:
+			_vecteurs.efforts = nv["efforts"]
+			_vecteurs.queue_redraw()
+			_courbes.ajouter(float(message["heure"]), nv["efforts"])
 
 
 func recevoir_marees(nouvelles: Dictionary) -> void:
@@ -382,6 +416,9 @@ func _construire() -> void:
 	_efforts.columns = 4
 	_efforts.add_theme_constant_override("h_separation", 10)
 	add_child(_efforts)
+	_courbes = EffortsModules.Courbes.new()
+	_courbes.name = "CourbesEfforts"
+	add_child(_courbes)
 
 	add_child(_titre("ZONES DE L'INSTRUCTEUR"))
 	_liste_zones = ItemList.new()
@@ -608,6 +645,10 @@ func _afficher_navire() -> void:
 	var efforts: Dictionary = donnees.get("efforts", {})
 	_bouton_efforts.visible = not efforts.is_empty()
 	_efforts.visible = _bouton_efforts.button_pressed and not efforts.is_empty()
+	_courbes.visible = _efforts.visible
+	if _vecteurs != null:
+		_vecteurs.efforts = efforts if _efforts.visible else {}
+		_vecteurs.queue_redraw()
 	for enfant in _efforts.get_children():
 		_efforts.remove_child(enfant)
 		enfant.queue_free()
@@ -645,10 +686,7 @@ func _afficher_sources() -> void:
 		for source: Variant in liste:
 			if not sources.has(str(source)):
 				sources.append(str(source))
-	var texte := "Vérité du serveur. Ne pas utiliser pour la navigation."
-	if not sources.is_empty():
-		texte += "\nSources : " + " ; ".join(sources)
-	_sources.text = texte
+	_sources.text = "Sources : " + " ; ".join(sources) if not sources.is_empty() else ""
 
 
 ## Polygones des terres de la zone (plan : x = n, y = e), recalculés quand la zone change.

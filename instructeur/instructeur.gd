@@ -73,9 +73,10 @@
 #
 # 0.19.0 (J11, demande d'ETDEL du 02/11/2026) : carte marine S-57 en fond de la carte (instructeur/carte_marine/ :
 # cellules de la zone, rendues par Python (pytheas/outils/rendu_s57.py) et reçues par le paquet de la zone), sous les
-# navires, les PNJ et leurs routes ; réglages en haut à droite de la carte : carte S-57 ou carte simple, palette
-# (jour, crépuscule, nuit) et profondeur de sécurité (m). Sans carte S-57 publiée, la carte 2D d'avant. Mention
-# « Ne pas utiliser pour la navigation » en bas à droite de la carte.
+# navires, les PNJ et leurs routes ; réglages en haut à droite de la carte : carte S-57 ou carte simple, limites des
+# quatre teintes des fonds (palette unique, sans profondeur de sécurité : § 10.2). Sans carte S-57 publiée, la carte 2D
+# d'avant. Mention « Ne pas utiliser pour la navigation » en bas à droite de la carte, seule ; la vérité est dite au
+# bandeau (« Vérité du serveur »). Distances en mètres sous 0,1 mille. Regard des vues 3D des cabines (regards_vues.gd).
 # J11c (0.21.0) : grandes zones à plusieurs cellules (choix de la cellule selon l'échelle, SCAMIN, niveaux de détail :
 # carte_marine.gd) ; carte simple en tuiles (poste/carte_tuiles.gd) quand la carte S-57 n'est pas choisie.
 #
@@ -113,6 +114,7 @@ const PanneauPnj := preload("res://instructeur/pnj/panneau_pnj.gd")
 const RoutePnj := preload("res://instructeur/pnj/route_pnj.gd")
 const CarteMarine := preload("res://instructeur/carte_marine/carte_marine.gd")
 const PanneauEnvironnement := preload("res://instructeur/environnement/panneau_environnement.gd")
+const RegardsVues := preload("res://instructeur/regards_vues.gd")
 
 ## 0.16.0 : libellés courts des instruments (cases de la préparation) et des rôles de fenêtre (liste des fenêtres).
 const LIBELLES_INSTRUMENTS := {"gps": "GPS", "gyro": "Gyro", "magnetique": "Compas", "loch": "Loch",
@@ -131,9 +133,13 @@ const EN_PAUSE := "pause"
 const PAS_ECLAIRAGE: Array[int] = [-3600, -600, 600, 3600]
 
 ## Cabines proposées à l'attribution (rang 0 : aucune, navire non joué).
-const CABINES: Array[String] = ["", "Cabine 1", "Cabine 2", "Cabine 3", "Cabine 4"]
+const CABINE_DEFAUT := "Cabine 1"
 const ACCELERATIONS: Array[float] = [1.0, 2.0, 5.0, 10.0, 20.0]
-const LARGEUR_PANNEAU := 430.0
+const LARGEUR_PANNEAU := 330.0
+## § 10.2 : la carte a la plus grande place : polices et colonne d'environnement réduites au poste instructeur.
+const TAILLE_TEXTE := 12
+const TAILLE_LEGENDE := 11
+const LARGEUR_ENVIRONNEMENT := 230.0
 const TAILLE_ACCES := 17               # px : adresse des cabines dans le bandeau (0.15.1)
 ## 0.15.2 : px entre les éléments du bandeau (10 jusqu'à la 0.15.1) et planchers des libellés souples (adresse des
 ## cabines ou connexion, état de l'exercice) : le bandeau tient dans 1280 px logiques dans tous les états.
@@ -179,6 +185,7 @@ var _accelerations: OptionButton
 var _zones: OptionButton
 var _scenarios: OptionButton
 var _bouton_charger: Button
+var _confirmation_suppression: ConfirmationDialog
 var _nom_scenario: LineEdit
 var _titre_scenario: LineEdit
 var _remplacer: CheckBox
@@ -242,8 +249,9 @@ var panneau_environnement: PanneauEnvironnement
 var carte_marine: CarteMarine
 var carte_s57_choisie := true
 var _bouton_s57: CheckButton
-var _palettes: OptionButton
-var _securite: SpinBox
+var _teintes: Array[SpinBox] = []
+var regards: RegardsVues                   # regard des vues 3D des cabines
+var _mention_carte: Label                  # carte simple : la carte S-57 porte sa propre mention
 var page := PAGE_GENERAL
 var _pages: Array[Control] = []
 var _boutons_pages: Array[Button] = []
@@ -252,6 +260,10 @@ var _boutons_pages: Array[Button] = []
 func _enter_tree() -> void:
 	if theme == null:
 		theme = Habillage.creer_theme()
+		theme.default_font_size = TAILLE_TEXTE
+		for variation: String in ["Legende", "Titre"]:
+			theme.set_font_size("font_size", variation, TAILLE_LEGENDE)
+		theme.set_font_size("font_size", "Badge", TAILLE_TEXTE)
 
 
 func _ready() -> void:
@@ -286,6 +298,13 @@ func _ready() -> void:
 	client.fin_recue.connect(_sur_fin)
 	environnement.client = client
 	configurateur.brancher(client)                # 0.17.0
+	regards = RegardsVues.new()
+	regards.name = "RegardsVues"
+	regards.carte = carte
+	carte.ajouter_couche(regards)
+	carte.vue_changee.connect(regards.queue_redraw)
+	client.vue_recue.connect(regards.recevoir)
+	client.cabines_recues.connect(func(_etat: Dictionary) -> void: _rafraichir())   # cabines créées au configurateur
 	carte_tuiles = CarteTuiles.new()              # J11c : carte simple en tuiles (grandes zones)
 	carte_tuiles.name = "CarteTuiles"
 	add_child(carte_tuiles)
@@ -377,8 +396,7 @@ func _construire() -> void:
 	_connexion.custom_minimum_size = Vector2(PLANCHER_CONNEXION, 0.0)
 	_connexion.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	ligne.add_child(_connexion)
-	# 0.15.1 : titre raccourci (« vue en vérité » → « vérité ») pour laisser la place à l'adresse des cabines.
-	var titre := _etiquette("POSTE INSTRUCTEUR — vérité")
+	var titre := _etiquette("Vérité du serveur")
 	titre.add_theme_color_override("font_color", Habillage.ACCENT)
 	ligne.add_child(titre)
 	_etat_exercice = _etiquette("")
@@ -452,6 +470,7 @@ func _construire() -> void:
 	carte.name = "Carte"
 	carte.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	carte.etiquettes_navires = true
+	carte.metres_sous_dixieme = true
 	carte.clic_carte.connect(placer_navire)
 	corps.add_child(carte)
 	_construire_carte_marine()
@@ -475,6 +494,7 @@ func _construire() -> void:
 	environnement = Environnement.new()
 	environnement.name = "Environnement"
 	environnement.touche_panneau = ""
+	environnement.largeur_contenu = LARGEUR_ENVIRONNEMENT
 	corps.add_child(environnement)
 	environnement.ouvert = true
 	environnement._appliquer_ouverture()
@@ -539,7 +559,20 @@ func _construire() -> void:
 	_bouton_charger = _bouton("Charger", _charger_scenario)
 	_bouton_charger.tooltip_text = "Partir d'un scénario de la bibliothèque (remplace la préparation)"
 	ligne_scenario.add_child(_bouton_charger)
+	var supprimer := _bouton("Supprimer", func() -> void:
+			if _scenarios.selected >= 0 and salle != null:
+				var nom := str(salle.scenarios[_scenarios.selected]["nom"])
+				_confirmation_suppression.dialog_text = "Supprimer le scénario enregistré « %s » ?" % nom
+				_confirmation_suppression.popup_centered())
+	supprimer.tooltip_text = "Supprimer le scénario enregistré choisi (jamais un scénario de la bibliothèque)"
+	ligne_scenario.add_child(supprimer)
 	colonne.add_child(ligne_scenario)
+	_confirmation_suppression = ConfirmationDialog.new()
+	_confirmation_suppression.title = "Supprimer le scénario"
+	_confirmation_suppression.ok_button_text = "Supprimer"
+	_confirmation_suppression.cancel_button_text = "Annuler"
+	_confirmation_suppression.confirmed.connect(_supprimer_scenario)
+	add_child(_confirmation_suppression)
 	var ligne_enregistrer := HBoxContainer.new()
 	_nom_scenario = LineEdit.new()
 	_nom_scenario.placeholder_text = "nom_du_scenario"
@@ -590,8 +623,8 @@ func _construire() -> void:
 	grille.add_child(_vitesse)
 	grille.add_child(_etiquette("Cabine"))
 	_cabine = OptionButton.new()
-	for cabine in CABINES:
-		_cabine.add_item("Aucune (non joué)" if cabine.is_empty() else cabine)
+	_cabine.name = "CabineNavire"
+	_cabine.focus_mode = Control.FOCUS_NONE
 	_cabine.item_selected.connect(func(_i: int) -> void: _changer_navire())
 	grille.add_child(_cabine)
 	# 0.16.0 : instruments en service du navire choisi (tous par défaut), réglés au chargement.
@@ -682,18 +715,29 @@ func _construire_carte_marine() -> void:
 		carte_s57_choisie = actif
 		_actualiser_carte_marine())
 	reglages.add_child(_bouton_s57)
-	_palettes = _liste_deroulante()
-	for nom: String in ["Jour", "Crépuscule", "Nuit"]:
-		_palettes.add_item(nom)
-	_palettes.selected = 1
-	_palettes.item_selected.connect(func(indice: int) -> void: regler_palette(CarteMarine.PALETTES_NOMS[indice]))
-	reglages.add_child(_palettes)
-	reglages.add_child(_etiquette("Sécurité"))
-	_securite = _spin(0.0, 50.0, 0.5)
-	_securite.value = carte_marine.profondeur_securite
-	_securite.suffix = "m"
-	_securite.value_changed.connect(func(valeur: float) -> void: carte_marine.profondeur_securite = valeur)
-	reglages.add_child(_securite)
+	# § 10.2 : palette unique (crépuscule, thème sombre), four shades réglables sans profondeur de sécurité.
+	carte_marine.securite_marquee = false
+	_mention_carte = _etiquette("Ne pas utiliser pour la navigation")
+	_mention_carte.name = "MentionCarte"
+	_mention_carte.theme_type_variation = &"Legende"
+	carte.add_child(_mention_carte)
+	_mention_carte.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_mention_carte.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_mention_carte.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_mention_carte.offset_right = -12.0
+	_mention_carte.offset_bottom = -8.0
+	var teintes := _etiquette("Teintes (m)")
+	teintes.tooltip_text = "Limites des quatre teintes des fonds : faible, moyenne, grande profondeur"
+	reglages.add_child(teintes)
+	for champ: String in ["profondeur_faible", "profondeur_securite", "profondeur_grande"]:
+		var spin := _spin(0.0, 50.0, 0.5)
+		spin.name = "Teinte_" + champ
+		spin.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		spin.custom_minimum_size = Vector2(58.0, 0.0)
+		spin.value = carte_marine.get(champ)
+		spin.value_changed.connect(func(valeur: float) -> void: carte_marine.set(champ, valeur))
+		reglages.add_child(spin)
+		_teintes.append(spin)
 	_actualiser_carte_marine()
 
 
@@ -710,17 +754,10 @@ func afficher_zone_marine(zone: Protocole.Zone) -> void:
 	_actualiser_carte_marine()
 
 
-## Palette de la carte marine (jour, crépuscule, nuit) ; les autres navires sont foncés sur la palette de jour.
-func regler_palette(nom: String) -> void:
-	carte_marine.palette = nom
-	if _palettes != null:
-		_palettes.selected = CarteMarine.PALETTES_NOMS.find(nom)
-	carte.couleur_autres_navires = Color("26303a") if nom == CarteMarine.PALETTE_JOUR else Habillage.AUTRE_NAVIRE
-
-
 func _actualiser_carte_marine() -> void:
 	var actif := carte_s57_choisie and carte_marine.a_une_carte()
 	carte_marine.visible = actif
+	_mention_carte.visible = not actif
 	carte.fond_externe_actif = actif
 	if _bouton_s57 != null:
 		_bouton_s57.disabled = not carte_marine.a_une_carte()
@@ -988,6 +1025,8 @@ func _sur_etat(etat: Protocole.Etat) -> void:
 	_heure.text = Unites.texte_heure(etat.heure)
 	panneau_pnj.actualiser_etat(etat)             # 0.18.0
 	panneau_environnement.actualiser_etat(etat)   # 0.22.0
+	regards.navires = etat.navires
+	regards.queue_redraw()
 	_rafraichir_figes()
 	_rafraichir_boutons()
 	_rafraichir_heures()
@@ -1087,6 +1126,15 @@ func envoyer_preparation() -> int:
 	return id
 
 
+## 0.30.0 : motif d'invalidité du navire `nom` publié par le serveur ("" : valide).
+func _motif_navire(nom: String) -> String:
+	if salle != null:
+		for nv in salle.preparation.navires:
+			if nv.nom == nom:
+				return nv.motif
+	return ""
+
+
 ## Nom libre pour un nouveau navire du modèle `modele` : « modele_1 », « modele_2 »…
 func nom_libre(modele: String) -> String:
 	var k := 1
@@ -1095,11 +1143,24 @@ func nom_libre(modele: String) -> String:
 	return "%s_%d" % [modele, k]
 
 
+## Cabines créées au configurateur (message cabines) et celles de la préparation ; « Cabine 1 » sur un serveur neuf.
+func noms_cabines() -> Array[String]:
+	var noms: Array[String] = []
+	for c: Dictionary in configurateur.etat.get("cabines", []):
+		noms.append(str(c["cabine"]))
+	for nv: Dictionary in preparation.get("navires", []):
+		var nom := str(nv.get("cabine", ""))
+		if not nom.is_empty() and not noms.has(nom):
+			noms.append(nom)
+	if noms.is_empty():
+		noms.append(CABINE_DEFAUT)
+	noms.sort()
+	return noms
+
+
 ## Première cabine libre (aucun navire de la préparation ne l'a), "" s'il n'y en a plus.
 func cabine_libre() -> String:
-	for cabine in CABINES:
-		if cabine.is_empty():
-			continue
+	for cabine in noms_cabines():
 		var prise := false
 		for nv: Dictionary in preparation.get("navires", []):
 			prise = prise or nv["cabine"] == cabine
@@ -1244,7 +1305,7 @@ func _changer_navire() -> void:
 		return
 	nv["cap"] = deg_to_rad(_cap.value)
 	nv["vitesse"] = _vitesse.value * Unites.METRES_PAR_SECONDE_PAR_NOEUD
-	var cabine := CABINES[maxi(_cabine.selected, 0)]
+	var cabine := _cabine.get_item_text(_cabine.selected) if _cabine.selected > 0 else ""
 	# Une cabine ne conduit qu'un navire : celui qui l'avait la perd.
 	if not cabine.is_empty():
 		for autre: Dictionary in preparation["navires"]:
@@ -1285,6 +1346,15 @@ func _enregistrer_scenario() -> void:
 	client.commander_scenario(Protocole.ACTION_ENREGISTRER, nom, _titre_scenario.text.strip_edges(),
 			_remplacer.button_pressed)
 	print("INSTRUCTEUR préparation enregistrée comme scénario %s" % nom)
+
+
+## 0.30.0 : le scénario enregistré choisi est supprimé (le serveur refuse ceux de la bibliothèque).
+func _supprimer_scenario() -> void:
+	if _scenarios.selected < 0 or salle == null:
+		return
+	var nom := str(salle.scenarios[_scenarios.selected]["nom"])
+	client.commander_scenario(Protocole.ACTION_SUPPRIMER, nom)
+	print("INSTRUCTEUR scénario %s supprimé" % nom)
 
 
 # --- Arrêt du serveur (0.13.2) -------------------------------------------------------------------------------
@@ -1497,13 +1567,18 @@ func _rafraichir() -> void:
 				"  ·  sans " + ", ".join(hors_service) if not hors_service.is_empty() else ""])
 		_liste_navires.set_item_tooltip(_liste_navires.item_count - 1, _liste_navires.get_item_text(
 				_liste_navires.item_count - 1))
+		# 0.30.0 : navire invalide, gardé sans être construit : en rouge, motif en infobulle.
+		var motif := _motif_navire(str(nv["nom"]))
+		if not motif.is_empty():
+			_liste_navires.set_item_custom_fg_color(_liste_navires.item_count - 1, Habillage.ALERTE)
+			_liste_navires.set_item_tooltip(_liste_navires.item_count - 1, "Invalide, non chargé : " + motif)
 		if nv["nom"] == navire_choisi:
 			_liste_navires.select(_liste_navires.item_count - 1)
 	var choisi := navire_prepare(navire_choisi)
 	if not choisi.is_empty():
 		_cap.value = fposmod(roundf(rad_to_deg(float(choisi["cap"]))), 360.0)
 		_vitesse.value = float(choisi["vitesse"]) / Unites.METRES_PAR_SECONDE_PAR_NOEUD
-		_cabine.select(maxi(CABINES.find(str(choisi["cabine"])), 0))
+		_remplir_cabines(str(choisi["cabine"]))
 	var en_service: Variant = choisi.get("instruments", Protocole.INSTRUMENTS)
 	for instrument: String in Protocole.INSTRUMENTS:
 		(_cases_instruments[instrument] as CheckBox).set_pressed_no_signal(instrument in en_service)
@@ -1535,6 +1610,18 @@ static func instruments_hors_service(en_service: Variant) -> PackedStringArray:
 
 
 ## 0.16.0 : heures de l'exercice et d'éclairage, réglages de l'heure d'éclairage (actifs à tout moment en session).
+## Liste des cabines du navire choisi (« Aucune » d'abord), `cabine` choisie.
+func _remplir_cabines(cabine: String) -> void:
+	_cabine.clear()
+	_cabine.add_item("Aucune (non joué)")
+	for nom in noms_cabines():
+		_cabine.add_item(nom)
+		if nom == cabine:
+			_cabine.select(_cabine.item_count - 1)
+	if cabine.is_empty():
+		_cabine.select(0)
+
+
 func _rafraichir_heures() -> void:
 	if _heure_exercice == null:
 		return

@@ -4,7 +4,8 @@
 # Ajout : modèle de la bibliothèque (salle.bibliotheque.navires), livrée (« Au hasard » par défaut, tirée par le
 # serveur, ou l'une des livrées nommées du modèle), cap vrai et vitesse ; « Placer sur la carte » enclenché, un clic
 # gauche sur la carte envoie le PNJ à ce point (message pnj « ajouter », positions n, e du plan de calcul comme
-# deplacer ; nom libre « modele_k »), en préparation (la préparation change) comme pendant l'exercice, en pause ou non
+# deplacer ; nom libre « modele_k » ; mode armé visible : bouton allumé et son texte, silhouette au curseur ; Échap ou
+# un second appui désarme ; armé jusqu'à l'accusé, un point refusé laisse son motif sous le bouton), en préparation (la préparation change) comme pendant l'exercice, en pause ou non
 # (le serveur l'ajoute au pas suivant, journalisé). Retrait : message pnj « retirer ». Liste des PNJ : préparation :
 # navires de salle.preparation sans cabine ; exercice en cours : navires de l'état publié (vérité) sans cabine, PNJ
 # ajoutés en direct compris, avec la phase de la route publiée (etat.navires[].route). Le PNJ choisi est aussi le
@@ -45,6 +46,7 @@ var _livrees: OptionButton
 var _cap: SpinBox
 var _vitesse: SpinBox
 var _bouton_placer: Button
+var _motif_refus: Label               # motif du dernier point refusé, gardé jusqu'au point suivant ou au désarmement
 var _liste: ItemList
 var _bouton_retirer: Button
 var _id_ajout := -1
@@ -90,6 +92,12 @@ func _construire() -> void:
 	_bouton_placer.name = "BoutonPlacerPnj"
 	_bouton_placer.tooltip_text = "Un clic gauche sur la carte ajoute le navire de trafic à ce point (préparation ou en direct)"
 	add_child(_bouton_placer)
+	_motif_refus = _etiquette("")
+	_motif_refus.name = "MotifRefusPnj"
+	_motif_refus.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_motif_refus.add_theme_color_override("font_color", Habillage.ALERTE)
+	_motif_refus.visible = false
+	add_child(_motif_refus)
 	add_child(_titre("TRAFIC"))
 	_liste = ItemList.new()
 	_liste.name = "ListePnj"
@@ -125,12 +133,15 @@ func brancher(client_pytheas: Node, carte_2d: Control) -> void:
 		editeur.recevoir_accuse(accuse.id)
 		if accuse.id == _id_ajout and _id_ajout >= 0:
 			_id_ajout = -1
-			print("INSTRUCTEUR TRAFIC %s ajouté (accusé)" % _nom_ajoute))
+			print("INSTRUCTEUR TRAFIC %s ajouté (accusé)" % _nom_ajoute)
+			regler_placement(false))
 	client.connect("erreur_recue", func(erreur: Protocole.ErreurServeur) -> void:
 		editeur.recevoir_erreur(erreur.id)
 		if erreur.id == _id_ajout and _id_ajout >= 0:
 			_id_ajout = -1
-			_nom_ajoute = "")
+			_nom_ajoute = ""
+			_motif_refus.text = "Point refusé : " + erreur.message     # le mode reste armé : un autre point
+			_motif_refus.visible = true)
 
 
 # --- Données reçues ----------------------------------------------------------------------------------------
@@ -261,6 +272,8 @@ func choisir(nom: String, depuis_liste := false) -> void:
 
 func regler_placement(actif: bool) -> void:
 	placement = actif and envoi_possible()
+	if not placement:
+		_motif_refus.visible = false
 	if placement:
 		editeur.regler_tracer(false)
 	_afficher()
@@ -320,10 +333,10 @@ func ajouter_au_point(n: float, e: float) -> String:
 		return ""
 	_id_ajout = id
 	_nom_ajoute = nom
+	_motif_refus.visible = false
 	print("INSTRUCTEUR TRAFIC %s (%s, livrée %s) ajouté (id %d) en n=%.1f e=%.1f, cap %03d°, %s nd%s" % [nom, modele,
 			navire["livree"], id, n, e, roundi(_cap.value) % 360, Unites.nombre(_vitesse.value, 1),
 			" en direct" if en_cours() else ""])
-	regler_placement(false)
 	choisi = nom
 	pnj_choisi.emit(nom)
 	_actualiser()
@@ -355,7 +368,7 @@ func souris(event: InputEventMouse) -> bool:
 		return false
 	if placement:
 		if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
-			if (event as InputEventMouseButton).pressed:
+			if (event as InputEventMouseButton).pressed and _id_ajout < 0:     # un ajout à la fois
 				var point: Vector2 = carte.call("plan_depuis_ecran", event.position)
 				ajouter_au_point(point.x, point.y)
 			return true
@@ -462,6 +475,7 @@ func _afficher() -> void:
 	var possible := envoi_possible()
 	_bouton_placer.disabled = not possible or modele_choisi().is_empty()
 	_bouton_placer.theme_type_variation = &"BoutonActif" if placement else &""
+	_bouton_placer.text = "Clic sur la carte — Échap : annuler" if placement else "Placer sur la carte"
 	_bouton_retirer.disabled = not possible or choisi.is_empty()
 
 

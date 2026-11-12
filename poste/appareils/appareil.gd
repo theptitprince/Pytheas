@@ -7,7 +7,7 @@
 #
 # Contrat suivi par le conning à onglets (comme les instruments OpenBridge, contrat J9a § 7) :
 #   var description: Protocole.DescriptionNavire ; var etat: Protocole.EtatNavire ; var etat_pilote: Protocole.EtatPilote
-#   Callables posées par le poste : envoyer_afficheur(instrument, marche) ; envoyer_ais(en_service, statut) ;
+#   Callables posées par le poste : envoyer_afficheur(instrument, marche, copie) ; envoyer_ais(en_service, statut) ;
 #   envoyer_voyage_ais(voyage) -> int ;
 #   envoyer_pilote(reglages) -> int ; envoyer_feux(feux) -> int ; envoyer_signal(action, motif) -> int ;
 #   prendre_commande() -> int ; alarmes : suivi partagé des alarmes (alarmes_partagees.gd) ; actif : exercice en cours ;
@@ -22,10 +22,12 @@
 # Façade : dessinée dans un repère de référence propre à l'appareil (`taille_facade`, px de référence aux proportions
 # de l'appareil réel), mise à l'échelle uniformément et centrée dans la place (nette à toute taille : texte dessiné à la
 # taille d'écran). Interrupteur : l'afficheur de l'instrument (`INSTRUMENT`, message afficheur : partagé avec
-# l'instrument OpenBridge de même nom) ou, sans instrument, un interrupteur local gardé avec les réglages de la fenêtre.
+# l'instrument OpenBridge de même nom) ou, sans instrument, un interrupteur local jamais gardé d'une séance à l'autre
+# (§ 6.5).
 # Éteint ou hors service : écran noir. Gradation (touche DIM, BRILL ou DAY/NT selon l'appareil) : jour, crépuscule,
-# nuit (`eclairage`, palettes de l'appareil) et luminosité (`luminosite`, 1 à NIVEAUX_LUMINOSITE) ; réglages
-# d'affichage gardés côté cabine (user://appareils.cfg, par appareil et par fenêtre), jamais envoyés au serveur.
+# nuit (`eclairage`, palettes de l'appareil) et luminosité (`luminosite`, 1 à NIVEAUX_LUMINOSITE) ; écran toujours
+# ouvert de nuit (passerelle sombre), la gradation « jour » reste à la touche (docs/20_instruments.md § 6.8) ; autres
+# réglages d'affichage gardés côté cabine (user://appareils.cfg, par appareil et par fenêtre), jamais envoyés au serveur.
 # Touches : cibles tactiles (au moins CIBLE_MIN px d'écran), appui simple, appui long (`touche` avec `long`), maintien
 # (sifflet : `maintien` et `relache`), molettes (glisser au doigt ou molette de la souris : `molette`).
 extends Control
@@ -49,7 +51,6 @@ const NIVEAUX_LUMINOSITE := 8
 const JOUR := 0
 const CREPUSCULE := 1
 const NUIT := 2
-const NOMS_ECLAIRAGE: Array[String] = ["JOUR", "CRÉPUSCULE", "NUIT"]
 
 ## Fichier des réglages d'affichage (les essais en prennent un autre).
 static var fichier_reglages := "user://appareils.cfg"
@@ -58,6 +59,8 @@ var description: Protocole.DescriptionNavire = null
 var etat: Protocole.EtatNavire = null
 var etat_pilote: Protocole.EtatPilote = null
 var envoyer_afficheur := Callable()
+## 0.30.0 : copie de l'afficheur (appareil et fenêtre), posée par le conning : son interrupteur propre (§ 6.5).
+var copie := ""
 var envoyer_ais := Callable()
 ## 0.20.0 : données de voyage du transpondeur (voyage: Dictionary : destination, tirant, eta, personnes) -> int.
 var envoyer_voyage_ais := Callable()
@@ -71,10 +74,10 @@ var actif := true
 var spectatrice := false
 ## Clé des réglages de cette fenêtre (posée par le conning : rôles de la fenêtre) ; "" : réglages non gardés.
 var cle_reglages := ""
-## Réglages d'affichage (gardés côté cabine).
-var eclairage := JOUR
+## Réglages d'affichage : gradation, toujours de nuit à l'ouverture ; luminosité (gardée côté cabine).
+var eclairage := NUIT
 var luminosite := NIVEAUX_LUMINOSITE
-var sous_tension := true                   # appareil sans instrument : interrupteur local
+var sous_tension := true                   # appareil sans instrument : toujours allumé, ou interrupteur local (RD-50)
 
 var _nom := ""
 var _instrument := ""
@@ -202,7 +205,7 @@ func en_service() -> bool:
 func en_marche() -> bool:
 	if instrument().is_empty():
 		return sous_tension
-	return etat == null or bool(etat.afficheurs.get(instrument(), true))
+	return etat == null or etat.afficheur_allume(instrument(), copie)
 
 
 ## Écran éclairé : en service et allumé.
@@ -245,7 +248,6 @@ func _relever_alarmes() -> void:
 func basculer_marche() -> void:
 	if instrument().is_empty():
 		sous_tension = not sous_tension
-		enregistrer_reglages()
 		_relever_alarmes()
 		queue_redraw()
 		return
@@ -254,7 +256,7 @@ func basculer_marche() -> void:
 	var voulu := not (bool(_marche_demandee) if marche_en_attente() else en_marche())
 	_marche_demandee = voulu
 	_instant_marche = maintenant()
-	envoyer_afficheur.call(instrument(), voulu)
+	envoyer_afficheur.call(instrument(), voulu, copie)
 
 
 func marche_en_attente() -> bool:
@@ -267,11 +269,6 @@ func changer_eclairage() -> void:
 	enregistrer_reglages()
 	queue_redraw()
 
-
-func regler_eclairage(valeur: int) -> void:
-	eclairage = clampi(valeur, JOUR, NUIT)
-	enregistrer_reglages()
-	queue_redraw()
 
 
 ## Luminosité (BRILL ▲▼) de 1 à NIVEAUX_LUMINOSITE.
@@ -320,9 +317,7 @@ func charger_reglages() -> void:
 	if fichier.load(fichier_reglages) != OK:
 		return
 	var section := _section()
-	eclairage = clampi(int(fichier.get_value(section, "eclairage", eclairage)), JOUR, NUIT)
 	luminosite = clampi(int(fichier.get_value(section, "luminosite", luminosite)), 1, NIVEAUX_LUMINOSITE)
-	sous_tension = bool(fichier.get_value(section, "sous_tension", sous_tension))
 	var defauts := reglages_defaut()
 	for cle: String in defauts:
 		var lu: Variant = fichier.get_value(section, cle, defauts[cle])
@@ -337,9 +332,7 @@ func enregistrer_reglages() -> void:
 	var fichier := ConfigFile.new()
 	fichier.load(fichier_reglages)
 	var section := _section()
-	fichier.set_value(section, "eclairage", eclairage)
 	fichier.set_value(section, "luminosite", luminosite)
-	fichier.set_value(section, "sous_tension", sous_tension)
 	for cle: String in _reglages:
 		fichier.set_value(section, cle, _reglages[cle])
 	fichier.save(fichier_reglages)
@@ -364,6 +357,10 @@ func mesure(nom: String, cle: String) -> float:
 ## de distance négative : elle se lit 0,0 (docs/20_instruments.md § 6.8) ; NAN sans mesure.
 func profondeur(cote: String) -> float:
 	var d := mesure("sondeur", cote)
+	if is_nan(d) and etat != null:
+		# Flux de vérité (tout-en-un, outil d'essai) : sondes publiées ; ailleurs, elles viennent des mêmes mesures.
+		var i := 0 if cote == "avant" else 1
+		d = etat.sondes[i] if i < etat.sondes.size() else NAN
 	return maxf(d, 0.0) if is_finite(d) else NAN
 
 

@@ -157,6 +157,9 @@ const FORME_COQUE: Array[Vector2] = [
 var touche_suivi := "C"
 ## J6a : noms des autres navires écrits à côté d'eux (poste instructeur, cabines).
 var etiquettes_navires := false
+## Poste instructeur (§ 10.2) : échelle graphique et distance du curseur en mètres sous 0,1 mille (l'ECDIS et la
+## tout-en-un restent en milles).
+var metres_sous_dixieme := false
 ## 0.15.1 : faux : aucun autre navire n'est gardé ni dessiné (fenêtre ECDIS provisoire : navire propre seul).
 var autres_navires := true:
 	set(valeur):
@@ -1139,7 +1142,15 @@ func _voyant_sphere(c: Object, centre: Vector2, couleur: Color) -> void:
 ## encore (0.6.0, petite fenêtre), le poste les place sur toute la largeur au-dessus d'elle (Poste._placer_attributions).
 func _dessiner_echelle(c: CanvasItem) -> void:
 	var indice := _pas_quadrillage()
-	var longueur := PAS_QUADRILLAGE[indice] * _echelle
+	var pas := PAS_QUADRILLAGE[indice]
+	var texte := NOMS_QUADRILLAGE[indice]
+	if metres_sous_dixieme and pas < 0.1 * Unites.METRES_PAR_MILLE:
+		for metres: float in [10.0, 20.0, 50.0, 100.0]:      # longueur ronde en mètres, assez longue pour se lire
+			pas = metres
+			if metres * _echelle >= ECART_QUADRILLAGE_MIN:
+				break
+		texte = "%d m" % roundi(pas)
+	var longueur := pas * _echelle
 	var origine := Vector2(16.5, _net(size.y - 16.0))
 	var fin := origine + Vector2(roundf(longueur), 0.0)
 	c.draw_rect(Rect2(origine - Vector2(8.5, 28.5), Vector2(longueur + 16.0, 36.0)), Habillage.FOND_ETIQUETTE)
@@ -1147,7 +1158,6 @@ func _dessiner_echelle(c: CanvasItem) -> void:
 	c.draw_line(origine + Vector2(0.0, -6.0), origine + Vector2(0.0, 2.0), Habillage.TEXTE_CARTE, TRAIT_FIN, true)
 	c.draw_line(fin + Vector2(0.0, -6.0), fin + Vector2(0.0, 2.0), Habillage.TEXTE_CARTE, TRAIT_FIN, true)
 	var police := get_theme_default_font()
-	var texte := NOMS_QUADRILLAGE[indice]
 	var largeur := police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, Habillage.TAILLE_CARTE).x
 	c.draw_string(police, Vector2(origine.x + (longueur - largeur) * 0.5, origine.y - 10.0), texte,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, Habillage.TAILLE_CARTE, Habillage.TEXTE_CARTE)
@@ -1429,8 +1439,8 @@ func _dessiner_curseur(c: CanvasItem, vue: Transform2D, o: Vector2) -> void:
 	var gamma := _gamma                    # 0.16.0 : dernière convergence finie (instruments sans gyro)
 	var relevement := atan2(ecart.y, ecart.x) + gamma
 	var lignes := PackedStringArray([
-		"Rlv " + Unites.texte_cap(relevement) + " V",
-		"Dist " + Unites.texte_distance(distance),
+		"BRG " + Unites.texte_cap(relevement) + " T",
+		"RNG " + (Unites.texte_distance_instructeur(distance) if metres_sous_dixieme else Unites.texte_distance(distance)),
 	])
 	var police := Habillage.police_chasse_fixe()
 	var taille := Habillage.TAILLE_CARTE + 1

@@ -1,5 +1,9 @@
-# ETDEL © 2026 — conning à onglets (J7) : Conduite, Pilote, Sondeur, instruments, Feux, Signaux, Vue, Mouillage, Amarrage
+# ETDEL © 2026 — conning à onglets (J7) : CONNING, AUTOPILOT, ECHO SOUNDER, LIGHTS, SIGNALS, VIEW, ANCHOR, MOORING
 #
+# Titres et libellés en anglais, comme tout ce qui est à bord (docs/50_postes.md § 11.9). Conning complet : les onglets
+# du § 11.9 seulement, sans doublon OpenBridge ; instruments OpenBridge (GPS, gyrocompas et compas sur une même
+# fenêtre, loch, clinomètre) et appareils : rôles à part. ECHO SOUNDER : l'écran du FE-700 lui-même (onglet et FE-700
+# communs, docs/20_instruments.md § 6.8).
 # 0.20.0 (J11b, demande d'ETDEL du 02/11/2026) : appareils à l'image des appareils réels (poste/appareils/
 # appareil_<nom>.tscn : FA-170, FE-700, RD-50, DS-80, GP-170, NAVIPILOT 4000, automate de signaux Zöllner, tableau des
 # feux NL95), un onglet chacun (rôle de fenêtre Protocole.APPAREILS, regroupable), à côté des instruments OpenBridge qui
@@ -57,7 +61,6 @@ const Palette := preload("res://poste/conning/palette.gd")
 const ReglagesLocaux := preload("res://socle/reglages_locaux.gd")
 const BarreOnglets := preload("res://poste/conning/barre_onglets.gd")
 const OngletConduite := preload("res://poste/conning/onglet_conduite.gd")
-const OngletSondeur := preload("res://poste/conning/onglet_sondeur.gd")
 const OngletFeux := preload("res://poste/conning/onglet_feux.gd")
 const OngletSignaux := preload("res://poste/conning/onglet_signaux.gd")
 const OngletVue := preload("res://poste/conning/onglet_vue.gd")
@@ -77,30 +80,25 @@ const VUE := "vue"
 const PILOTE := "pilote"
 const MOUILLAGE := "mouillage"
 const AMARRAGE := "amarrage"
-## 0.16.0 : onglets des instruments (même nom que l'instrument et que le rôle de fenêtre, Protocole.INSTRUMENTS).
+## 0.16.0 : onglets des instruments OpenBridge (même nom que l'instrument et que le rôle de fenêtre) ; GYRO : gyrocompas
+## et compas magnétique sur une même fenêtre.
 const GPS := "gps"
 const GYRO := "gyro"
-const MAGNETIQUE := "magnetique"
 const LOCH := "loch"
-const ANEMOMETRE := "anemometre"
 const CLINOMETRE := "clinometre"
-const AIS := "ais"
-const INSTRUMENTS: Array[String] = [GPS, GYRO, MAGNETIQUE, LOCH, ANEMOMETRE, CLINOMETRE, AIS]
 ## 0.20.0 (J11b) : appareils réels (même nom que le rôle de fenêtre, Protocole.APPAREILS) ; scène de chacun.
 const CHEMIN_APPAREIL := "res://poste/appareils/appareil_%s.tscn"
 const TITRES_APPAREILS := {"fa170": "FA-170", "fe700": "FE-700", "rd50": "RD-50", "ds80": "DS-80", "gp170": "GP-170",
-		"navipilot": "NAVIPILOT", "zoellner": "Signaux auto", "nl95": "Tableau feux",
-		"rd33": "RD-33"}
+		"navipilot": "NAVIPILOT", "zoellner": "AUTO SIGNALS", "nl95": "LIGHT PANEL", "rd33": "RD-33"}
 ## Script d'un instrument (chantier des instruments OpenBridge), chargé à la configuration.
 const CHEMIN_INSTRUMENT := "res://poste/instruments/instrument_%s.gd"
-const TITRES := {CONDUITE: "Conduite", SONDEUR: "Sondeur", FEUX: "Feux", SIGNAUX: "Signaux", VUE: "Vue",
-		PILOTE: "Pilote", MOUILLAGE: "Mouillage", AMARRAGE: "Amarrage", GPS: "GPS", GYRO: "Gyro",
-		MAGNETIQUE: "Compas", LOCH: "Loch", ANEMOMETRE: "Anémo", CLINOMETRE: "Clino", AIS: "AIS"}
-## Fenêtre conning : tous les onglets, dans cet ordre (conduite, instruments, puis le reste).
-const TOUS: Array[String] = [CONDUITE, PILOTE, SONDEUR, GPS, GYRO, MAGNETIQUE, LOCH, ANEMOMETRE, CLINOMETRE, AIS, FEUX,
-		SIGNAUX, VUE, MOUILLAGE, AMARRAGE]
-## Tout-en-un (vérité, outil d'essai ; barre compacte qui ne défile pas) : sans les onglets des instruments.
-const TOUT_EN_UN: Array[String] = [CONDUITE, SONDEUR, FEUX, SIGNAUX, VUE, PILOTE, MOUILLAGE, AMARRAGE]
+const TITRES := {CONDUITE: "CONNING", SONDEUR: "ECHO SOUNDER", FEUX: "LIGHTS", SIGNAUX: "SIGNALS", VUE: "VIEW",
+		PILOTE: "AUTOPILOT", MOUILLAGE: "ANCHOR", AMARRAGE: "MOORING", GPS: "GPS", GYRO: "GYRO / COMPASS",
+		LOCH: "LOG", CLINOMETRE: "CLINOMETER"}
+## Fenêtre conning : les onglets du § 11.9, dans cet ordre (docs/50_postes.md).
+const TOUS: Array[String] = [CONDUITE, SONDEUR, PILOTE, FEUX, SIGNAUX, VUE, MOUILLAGE, AMARRAGE]
+## Tout-en-un (vérité, outil d'essai ; barre compacte qui ne défile pas) : les mêmes.
+const TOUT_EN_UN: Array[String] = TOUS
 ## 0.17.0, mode tactile : hauteur (px logiques) sous laquelle la barre n'a qu'une rangée (téléphone en paysage).
 const HAUTEUR_DEUX_RANGEES := 600.0
 
@@ -112,7 +110,6 @@ var onglets: Array[String] = []
 var choisi := 0
 var barre: BarreOnglets
 var conduite: OngletConduite = null
-var sondeur: OngletSondeur = null
 var feux: OngletFeux = null
 var signaux: OngletSignaux = null
 var vue: OngletVue = null
@@ -141,8 +138,15 @@ var peut_prendre_commande := false
 var spectatrice := false
 var _etat_navire: Protocole.EtatNavire = null
 
+## 0.30.0 : identité de la fenêtre (posée par le poste) : chaque appareil et onglet d'instrument est une copie de son
+## afficheur, « <nom>@<identité> », avec son propre interrupteur (§ 6.5).
+var identite_fenetre := "":
+	set(valeur):
+		identite_fenetre = valeur
+		_transmettre_callables()
+
 ## 0.16.0, Callables posées par le poste et transmises aux onglets : interrupteur d'un afficheur
-## (instrument: String, marche: bool), transpondeur AIS (en_service: bool, statut: int), prise de commande des safrans ().
+## (instrument: String, marche: bool, copie: String), transpondeur AIS (en_service: bool, statut: int), prise de commande des safrans ().
 var envoyer_afficheur := Callable():
 	set(valeur):
 		envoyer_afficheur = valeur
@@ -233,7 +237,6 @@ func configurer(fenetre: String, en_tete: bool, pupitre: Pupitre, commandes: Com
 		panneau.queue_free()
 	_panneaux.clear()
 	conduite = null
-	sondeur = null
 	feux = null
 	signaux = null
 	vue = null
@@ -262,8 +265,8 @@ func configurer(fenetre: String, en_tete: bool, pupitre: Pupitre, commandes: Com
 					conduite.pupitre = pupitre
 				panneau = conduite
 			SONDEUR:
-				sondeur = OngletSondeur.new()
-				panneau = sondeur
+				panneau = _nouvel_appareil(Protocole.APPAREIL_FE700, fenetre)
+				appareils[onglet] = panneau
 			FEUX:
 				feux = OngletFeux.new()
 				panneau = feux
@@ -277,18 +280,17 @@ func configurer(fenetre: String, en_tete: bool, pupitre: Pupitre, commandes: Com
 			PILOTE:
 				pilote = OngletPilote.new()
 				panneau = pilote
-			GPS, GYRO, MAGNETIQUE, LOCH, ANEMOMETRE, CLINOMETRE, AIS:
+			GYRO:
+				panneau = _gyro_et_compas()
+			GPS, LOCH, CLINOMETRE:
 				panneau = _nouvel_instrument(onglet)
 				instruments[onglet] = panneau
-			"fa170", "fe700", "rd50", "ds80", "gp170", "navipilot", "zoellner", "nl95", "rd33":
+			_ when Protocole.APPAREILS.has(onglet):
 				panneau = _nouvel_appareil(onglet, fenetre)
 				appareils[onglet] = panneau
 			_:
 				var a_venir := OngletAVenir.new()
 				a_venir.titre = TITRES[onglet]
-				a_venir.jalon = "jalon J14" if onglet == MOUILLAGE else "jalon J15"
-				a_venir.detail = ("Ancres, chaîne, guindeau, tenue selon la nature du fond, évitage." if onglet == MOUILLAGE
-						else "Amarres, treuils, bollards des quais, efforts sur le navire amarré.")
 				panneau = a_venir
 		panneau.name = titre(onglet)
 		if "alarmes" in panneau and panneau.get("alarmes") is AlarmesPartagees:
@@ -325,6 +327,21 @@ func _nouvel_instrument(nom: String) -> Control:
 	return noir
 
 
+## Fenêtre GYRO / COMPASS : gyrocompas et compas magnétique côte à côte (l'un sous l'autre sur une place plus haute
+## que large), chacun avec son interrupteur d'afficheur.
+func _gyro_et_compas() -> Control:
+	var boite := BoxContainer.new()
+	boite.add_theme_constant_override("separation", 6)
+	boite.resized.connect(func() -> void: boite.vertical = boite.size.y > boite.size.x)
+	for nom: String in [Protocole.INSTRUMENT_GYRO, Protocole.INSTRUMENT_MAGNETIQUE]:
+		var instrument := _nouvel_instrument(nom)
+		instrument.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		instrument.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		boite.add_child(instrument)
+		instruments[nom] = instrument
+	return boite
+
+
 ## Titre d'un onglet (barre d'onglets).
 static func titre(onglet: String) -> String:
 	return str(TITRES_APPAREILS.get(onglet, TITRES.get(onglet, onglet)))
@@ -348,20 +365,21 @@ func _nouvel_appareil(nom: String, fenetre: String) -> Control:
 
 ## Callables du poste transmises aux onglets (afficheurs : sondeur et instruments ; AIS ; commande).
 func _transmettre_callables() -> void:
-	for appareil: Control in appareils.values():
+	for nom: String in appareils:
+		var appareil: Control = appareils[nom]
+		if "copie" in appareil:
+			appareil.set("copie", "%s@%s" % [nom, identite_fenetre])
 		for cle: String in ["envoyer_afficheur", "envoyer_ais", "prendre_commande", "envoyer_pilote", "envoyer_feux",
 				"envoyer_signal", "envoyer_voyage_ais"]:
 			if cle in appareil:
 				appareil.set(cle, get(cle))
-	if sondeur != null:
-		sondeur.envoyer_afficheur = envoyer_afficheur
 	if pilote != null:
 		pilote.prendre_commande = prendre_commande
-	for instrument: Control in instruments.values():
+	for nom: String in instruments:
+		var instrument: Control = instruments[nom]
 		if "envoyer_afficheur" in instrument:
 			instrument.set("envoyer_afficheur", envoyer_afficheur)
-		if "envoyer_ais" in instrument:
-			instrument.set("envoyer_ais", envoyer_ais)
+			instrument.set("copie", "%s@%s" % [nom, identite_fenetre])
 
 
 ## Onglet choisi (indice dans `onglets`) ; gardé dans les réglages. Tout-en-un : l'onglet déjà ouvert se referme (−1).
@@ -378,8 +396,17 @@ func choisir(indice: int) -> void:
 		conduite.pupitre.visible = onglet_choisi() == CONDUITE
 	if incrustation != null:
 		incrustation.visible = compact and choisi >= 0
+	if not compact and not bande:
+		Android.orienter(_taille_dessin(_panneaux[onglets[choisi]] as Control) if not mosaique else Vector2.ZERO)
 	_disposer()
 	_enregistrer()
+
+
+## Taille de référence du dessin d'un onglet (façade d'un appareil, dessin d'un onglet) ; nulle : sans proportions fixes.
+static func _taille_dessin(panneau: Control) -> Vector2:
+	if panneau.has_method("taille_facade"):
+		return panneau.call("taille_facade")
+	return panneau.get("reference") if panneau.get("reference") is Vector2 else Vector2.ZERO
 
 
 ## Onglet par son nom ("" s'il n'existe pas dans cette fenêtre).
@@ -525,8 +552,6 @@ func afficher_navire(description: Protocole.DescriptionNavire) -> void:
 		_navire_suivi = navire
 	if conduite != null:
 		conduite.description = description
-	if sondeur != null:
-		sondeur.afficher_navire(description)
 	if feux != null:
 		feux.afficher_navire(description)
 	if signaux != null:
@@ -560,8 +585,6 @@ func afficher_etat(etat: Protocole.Etat, etat_navire: Protocole.EtatNavire) -> v
 			appareil.call("afficher_etat", etat_navire)
 	if conduite != null:
 		conduite.etat = etat_navire
-	if sondeur != null:
-		sondeur.afficher_etat(etat_navire)
 	if feux != null:
 		feux.afficher_etat(etat_navire, etat.soleil_hauteur if etat != null else NAN)
 	if pilote != null:

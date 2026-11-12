@@ -16,8 +16,8 @@
 # de Godot relance Phileas (même écran d'accueil), un changement sans changement de moteur s'applique tout de suite.
 # 0.16.0 (J9a) : deux applications (poste/applications.gd) : l'écran ne propose que les rôles de la sienne (Phileas Vue :
 # vue 3D, vue + conning, et la tout-en-un, outil d'essai ; Phileas Instruments : conning, onglets et instruments, ECDIS
-# provisoire, sans niveau de rendu puisqu'il n'a pas de vue 3D) ; nouveaux rôles vue_conning et instruments (GPS, gyro,
-# compas, loch, anémomètre, clinomètre, AIS, aussi en cases à cocher). Le serveur, le navire et le rôle de l'embarquement
+# provisoire, sans niveau de rendu puisqu'il n'a pas de vue 3D) ; nouveaux rôles vue_conning et instruments (GPS, gyro et
+# compas, loch, clinomètre, aussi en cases à cocher). Le serveur, le navire et le rôle de l'embarquement
 # sont gardés (choix_garde) : Phileas Vue relancé sans option les reprend sans écran d'accueil (ni clavier ni souris).
 # 0.17.0 (J9b) : bouton « Écran de cabine » : la fenêtre se signale au serveur comme un écran de la cabine (grand
 # numéro) et attend que l'instructeur l'installe au configurateur ; ce choix est gardé (ecran_garde) : l'exécutable
@@ -54,12 +54,9 @@ const ROLES: Array[Array] = [
 	[Protocole.FENETRE_PILOTE, "Pilote automatique"],
 	[Protocole.FENETRE_SONDEUR, "Sondeur"],
 	[Protocole.INSTRUMENT_GPS, "GPS"],
-	[Protocole.INSTRUMENT_GYRO, "Gyrocompas"],
-	[Protocole.INSTRUMENT_MAGNETIQUE, "Compas magnétique"],
+	[Protocole.INSTRUMENT_GYRO, "Gyrocompas et compas magnétique"],
 	[Protocole.INSTRUMENT_LOCH, "Loch"],
-	[Protocole.INSTRUMENT_ANEMOMETRE, "Anémomètre"],
 	[Protocole.INSTRUMENT_CLINOMETRE, "Clinomètre"],
-	[Protocole.INSTRUMENT_AIS, "AIS"],
 	[Protocole.FENETRE_FEUX, "Feux de navigation"],
 	[Protocole.FENETRE_SIGNAUX, "Signaux sonores"],
 	[Protocole.FENETRE_VUE, "Vue (pilote la vue 3D du navire)"],
@@ -70,10 +67,9 @@ const ROLES: Array[Array] = [
 ]
 ## Rôles regroupables proposés en cases à cocher (Protocole.FENETRES_ONGLETS).
 const ROLES_COCHES: Array[Array] = [[Protocole.FENETRE_CONDUITE, "Conduite"], [Protocole.FENETRE_PILOTE, "Pilote auto"],
-		[Protocole.FENETRE_SONDEUR, "Sondeur"], [Protocole.INSTRUMENT_GPS, "GPS"], [Protocole.INSTRUMENT_GYRO, "Gyro"],
-		[Protocole.INSTRUMENT_MAGNETIQUE, "Compas"], [Protocole.INSTRUMENT_LOCH, "Loch"],
-		[Protocole.INSTRUMENT_ANEMOMETRE, "Anémo"], [Protocole.INSTRUMENT_CLINOMETRE, "Clino"],
-		[Protocole.INSTRUMENT_AIS, "AIS"], [Protocole.FENETRE_FEUX, "Feux"], [Protocole.FENETRE_SIGNAUX, "Signaux"],
+		[Protocole.FENETRE_SONDEUR, "Sondeur"], [Protocole.INSTRUMENT_GPS, "GPS"],
+		[Protocole.INSTRUMENT_GYRO, "Gyro et compas"], [Protocole.INSTRUMENT_LOCH, "Loch"],
+		[Protocole.INSTRUMENT_CLINOMETRE, "Clino"], [Protocole.FENETRE_FEUX, "Feux"], [Protocole.FENETRE_SIGNAUX, "Signaux"],
 		[Protocole.FENETRE_VUE, "Vue"], [Protocole.FENETRE_MOUILLAGE, "Mouillage"],
 		[Protocole.FENETRE_AMARRAGE, "Amarrage"], [Protocole.FENETRE_CONNING, "Conning complet"],
 		# 0.20.0 (J11b) : appareils à l'image des appareils réels ; côte à côte (pupitre).
@@ -385,6 +381,16 @@ static func garder_choix(adresse: String, port: int, navire: String, role: Strin
 	fichier.set_value("cabine", "navire", navire)
 	fichier.set_value("cabine", "role", role)
 	fichier.save(fichier_reglages)
+
+
+## Adresse et port du serveur saisis à l'accueil {"adresse", "port_tcp"}, communs à toutes les fenêtres du PC (même
+## dossier user:// pour Phileas Vue et Phileas Instruments) ; {} si aucune n'a été saisie.
+static func adresse_gardee() -> Dictionary:
+	var fichier := ConfigFile.new()
+	if fichier.load(fichier_reglages) != OK or str(fichier.get_value("serveur", "adresse", "")).is_empty():
+		return {}
+	return {"adresse": str(fichier.get_value("serveur", "adresse", "")),
+			"port_tcp": int(fichier.get_value("serveur", "port_tcp", Protocole.PORT_TCP_DEFAUT))}
 
 
 ## 0.17.0 : écran de cabine gardé {"adresse", "port_tcp"} (dernier choix : « Écran de cabine ») ; {} sinon.

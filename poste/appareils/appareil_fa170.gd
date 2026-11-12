@@ -1,4 +1,4 @@
-# ETDEL © 2026 — moniteur AIS à l'image du Furuno FA-170 (J11b) : traceur, listes, CPA/TCPA, voyage, alertes
+# ETDEL © 2026 — moniteur AIS à l'image du Furuno FA-170 (J11b) : traceur, liste des cibles, voyage, alertes
 #
 # 0.20.0 (J11b). D'après la description publique du moniteur du transpondeur de classe A FA-170 (notice OME-44900-G :
 # § 1.1 touches, § 1.4 écran, § 1.6 données de voyage, § 1.7 et annexe 2 alertes, § 1.8 écrans ; résumé dans
@@ -8,26 +8,23 @@
 # - écran : barre d'état en haut (indicateur tournant de l'appareil vivant, CLASS A, TX/RX, alerte, MMSI propre),
 #   écran courant au centre, bandeau des touches utiles en bas ;
 # - boucle DISP : traceur nord en haut (portées 0,125 à 24 NM, cibles en triangles creux, cible choisie encadrée,
-#   fiche rapide), liste des cibles (triée par distance), liste des cibles dangereuses (CPA, TCPA), propre navire
-#   (capteurs, voyage, identité, dimensions), alertes ; ENT : fiche de la cible (capteurs, voyage, identité,
-#   dimensions ; DANGER, LOST) ;
+#   fiche rapide), liste des cibles (triée par distance), propre navire (capteurs, voyage, identité, dimensions),
+#   alertes ; ENT : fiche de la cible (capteurs, voyage, identité, dimensions ; LOST) ;
 # - NAV STATUS : statut de navigation (message ais) ; MENU : données de voyage (destination, heure d'arrivée, tirant
-#   d'eau, personnes à bord ; message ais, contrôlé par le serveur) et réglages de l'utilisateur (seuils CPA et TCPA de
-#   l'alerte de collision, alerte en service) gardés côté cabine ;
+#   d'eau, personnes à bord ; message ais, contrôlé par le serveur) ;
+# Ni CPA ni TCPA, ni alerte de collision ni liste des cibles dangereuses (docs/20_instruments.md § 6.8) ; sans cible
+# dangereuse, l'alerte de perte de l'appareil réel (cible dangereuse perdue) ne se déclenche pas : une cible perdue
+# porte seulement l'étiquette LOST.
 # - BRILL : fenêtre de luminosité (BRILL : niveau suivant ; DISP pendant la fenêtre : jour, crépuscule, nuit) ;
 #   MENU/ESC appui long : écran des alertes ; ENT/ACK : acquitte les alertes ; POWER : afficheur « ais » (message
-#   afficheur, partagé avec l'onglet AIS ; le transpondeur continue d'émettre).
+#   afficheur, le transpondeur continue d'émettre).
 # « On joue le vrai » : le moniteur ne connaît que les messages AIS reçus (etat.cibles_ais : VDM des autres navires ;
-# etat.ais_propre : VDO de son transpondeur) ; distance, relèvement, CPA et TCPA sont calculés ici, sur les dernières
-# positions, routes et vitesses fond reçues, jamais sur la vérité du serveur (règle 4). Calcul : plan local
-# équirectangulaire centré sur la position propre (x = Δλ·cos φ₀·60, y = Δφ·60, milles ; erreur négligeable aux
-# portées du traceur), mouvement rectiligne uniforme : p position relative de la cible, v = v_cible − v_propre (nœuds),
-# TCPA = −p·v / |v|² (h), CPA = |p + v·TCPA| ; mouvement relatif nul : CPA = distance, TCPA indéfini ; TCPA négatif :
-# cibles qui s'éloignent (CPA passé). Positions non extrapolées depuis le dernier message (âge affiché).
-# Alertes calculées par le moniteur (genre « ais », acquittées pour toutes les fenêtres du navire) :
-# - « ais:cpa » : une cible non perdue a CPA ≤ seuil et 0 ≤ TCPA ≤ seuil (alerte de collision, notice § 1.7) ;
-# - « ais:perdue » : une cible qui était dangereuse n'est plus reçue (délais de perte de la notice selon sa vitesse et
-#   son statut ; effacée de l'écran à 7 min) ;
+# etat.ais_propre : VDO de son transpondeur) ; distance et relèvement sont calculés ici, sur les dernières positions
+# reçues, jamais sur la vérité du serveur (règle 4). Calcul : plan local équirectangulaire centré sur la position
+# propre (x = Δλ·cos φ₀·60, y = Δφ·60, milles ; erreur négligeable aux portées du traceur). Positions non extrapolées
+# depuis le dernier message (âge affiché) ; cible perdue selon les délais de la notice (vitesse et statut), effacée de
+# l'écran à 7 min.
+# Alerte calculée par le moniteur (genre « ais », acquittée pour toutes les fenêtres du navire) :
 # - « ais:statut » : statut de navigation propre au mouillage ou amarré alors que la vitesse fond reçue dépasse 3 nœuds
 #   (alerte « état de navigation incohérent » de la notice, annexe 2 ; seuil ESTIME, celui des cadences ITU-R M.1371).
 # Non simulé (n'apparaît pas) : messages adressés et diffusés, dispositifs de localisation (SART, MOB, EPIRB), canaux
@@ -45,11 +42,9 @@ const PORTEES: Array[float] = [0.125, 0.25, 0.5, 0.75, 1.5, 3.0, 6.0, 12.0, 24.0
 ## Écrans de la boucle DISP.
 const TRACEUR := 0
 const LISTE := 1
-const DANGEREUSES := 2
-const PROPRE := 3
-const ALERTES := 4
-const TITRES_ECRANS: Array[String] = ["PLOTTER", "TARGET LIST", "DANGEROUS TARGET LIST", "OWN SHIP DATA",
-		"ALERT LIST"]
+const PROPRE := 2
+const ALERTES := 3
+const TITRES_ECRANS: Array[String] = ["PLOTTER", "TARGET LIST", "OWN SHIP DATA", "ALERT LIST"]
 ## Onglets de la fiche et du propre navire (notice § 1.8.4 : Sensor, Voyage, Identity, Scale).
 const ONGLETS: Array[String] = ["SENSOR", "VOYAGE", "IDENTITY", "SCALE"]
 ## Gradation affichée dans la fenêtre BRILL (jour, crépuscule, nuit).
@@ -71,10 +66,7 @@ const STATUTS_MOUILLE: Array[int] = [1, 5]
 const VITESSE_STATUT_MAX := 3.0           # nœuds (ESTIME : seuil des cadences ITU-R M.1371-5 au mouillage)
 ## Statuts proposés par NAV STATUS (ceux qu'un transpondeur de classe A laisse choisir, comme instrument_ais.gd).
 const STATUTS_CHOISIS: Array[int] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 15]
-## Seuils de l'alerte de collision proposés (ESTIME : pas de la notice non relevés ; 6,0 NM et 60 min : exemple de
-## la notice).
-const SEUILS_CPA: Array[float] = [0.1, 0.2, 0.3, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 5.0, 6.0]
-const SEUILS_TCPA: Array[int] = [1, 2, 3, 5, 6, 10, 12, 15, 20, 30, 40, 50, 60]
+
 ## Caractères de la destination (table AIS à 6 bits, ceux qu'on saisit à la croix ; espace en tête).
 const CARACTERES_DESTINATION := " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-./"
 const CHIFFRES := "0123456789"
@@ -82,12 +74,12 @@ const CHIFFRES := "0123456789"
 const MENU_FERME := ""
 const MENU_RACINE := "racine"
 const MENU_VOYAGE := "voyage"
-const MENU_REGLAGES := "reglages"
+
 const MENU_STATUT := "statut"
-const ENTREES_RACINE: Array[String] = ["VOYAGE DATA", "USER SETTINGS"]
+const ENTREES_RACINE: Array[String] = ["VOYAGE DATA"]
 const CHAMPS_VOYAGE: Array[String] = ["destination", "eta", "tirant", "personnes"]
 const LIBELLES_VOYAGE: Array[String] = ["DESTINATION", "ETA (UTC)", "DRAUGHT", "PERSONS ON BOARD (POB)"]
-const ENTREES_REGLAGES: Array[String] = ["COLLISION ALERT", "CPA", "TCPA"]
+
 const DUREE_FENETRE_BRILL := 4.0          # s, fenêtre de luminosité (ESTIME)
 const DELAI_ATTENTE := 3.0                # s, ordre envoyé montré en attente
 
@@ -101,7 +93,7 @@ var ligne_menu := 0
 var edition := {}                          # {champ, texte, curseur} : saisie en cours
 var _fenetre_brill := -100.0
 var _analyse: Array[Dictionary] = []       # cibles analysées (triées par distance)
-var _etaient_dangereuses := {}             # MMSI → vrai : cibles vues dangereuses (perte surveillée)
+
 var _demande := {}                         # ordre envoyé pas encore publié : {cle: valeur, "instant": s}
 
 
@@ -114,8 +106,7 @@ func rect_ecran() -> Rect2:
 
 
 func reglages_defaut() -> Dictionary:
-	# ESTIME : seuils par défaut d'un ferry en Manche (1 NM, 12 min), à régler par l'officier.
-	return {"portee": 6, "alerte_collision": true, "cpa": 1.0, "tcpa": 12}
+	return {"portee": 6}
 
 
 func palette() -> Dictionary:
@@ -152,24 +143,6 @@ static func vecteur_nm(lat0: float, lon0: float, lat: float, lon: float) -> Vect
 			(lat - lat0) * MINUTES_PAR_DEGRE)
 
 
-## Vitesse (nœuds, x vers l'Est, y vers le Nord) d'une vitesse fond (m/s) et d'une route fond (rad) ; nulle si
-## l'une manque.
-static func vitesse_kn(sog: float, cog: float) -> Vector2:
-	if not is_finite(sog) or not is_finite(cog):
-		return Vector2.ZERO
-	return Vector2(sin(cog), cos(cog)) * (sog / NOEUD)
-
-
-## [CPA (NM), TCPA (min ; NAN : mouvement relatif nul)] d'une cible en position relative `p` (NM) et vitesse relative
-## `v` (nœuds).
-static func cpa_tcpa(p: Vector2, v: Vector2) -> Array[float]:
-	var v2 := v.length_squared()
-	if v2 < 1e-9:
-		return [p.length(), NAN]
-	var t := -p.dot(v) / v2
-	return [(p + v * t).length(), t * 60.0]
-
-
 ## Délai de perte (s) d'une cible selon sa vitesse fond (m/s) et son statut (notice § 1.8.4).
 static func delai_perte(sog: float, statut: int) -> float:
 	var kn := sog / NOEUD if is_finite(sog) else 0.0
@@ -196,25 +169,22 @@ func position_propre() -> Array:
 	return [lat, lon] if is_finite(lat) and is_finite(lon) else []
 
 
-## Cibles reçues analysées, triées par distance : {mmsi, nom, donnees, dist, rlv, cpa, tcpa, age, perdue, dangereuse,
-## position (Vector2, NM)} ; distance et relèvement NAN sans position propre.
+## Cibles reçues analysées, triées par distance : {mmsi, nom, donnees, dist, rlv, age, perdue, position (Vector2,
+## NM)} ; distance et relèvement NAN sans position propre.
 func analyser() -> Array[Dictionary]:
 	var resultat: Array[Dictionary] = []
 	if etat == null:
 		_analyse = resultat
 		return resultat
 	var propre := position_propre()
-	var v_propre := vitesse_kn(_nombre(etat.ais_propre, "sog"), _nombre(etat.ais_propre, "cog"))
 	var maintenant_ms := Horloge.ms()        # âge et perte des cibles en temps simulé
-	var seuil_cpa := float(reglage("cpa"))
-	var seuil_tcpa := float(int(reglage("tcpa")))
 	for mmsi: Variant in etat.cibles_ais:
 		var d: Dictionary = etat.cibles_ais[mmsi]
 		var age := (maintenant_ms - int(d.get("recu_ms", d.get("recu_statique_ms", maintenant_ms)))) / 1000.0
 		if age >= EFFACEMENT or not d.has("recu_ms"):
 			continue            # effacée (7 min), ou seulement des données statiques
 		var c := {"mmsi": int(mmsi), "nom": str(d.get("nom", "")).strip_edges(), "donnees": d, "age": age,
-				"dist": NAN, "rlv": NAN, "cpa": NAN, "tcpa": NAN, "position": Vector2(NAN, NAN), "dangereuse": false}
+				"dist": NAN, "rlv": NAN, "position": Vector2(NAN, NAN)}
 		c["perdue"] = age > delai_perte(_nombre(d, "sog"), int(d.get("statut", 15)))
 		var lat := _nombre(d, "lat")
 		var lon := _nombre(d, "lon")
@@ -223,11 +193,6 @@ func analyser() -> Array[Dictionary]:
 			c["position"] = p
 			c["dist"] = p.length()
 			c["rlv"] = fposmod(atan2(p.x, p.y), TAU)
-			var r := cpa_tcpa(p, vitesse_kn(_nombre(d, "sog"), _nombre(d, "cog")) - v_propre)
-			c["cpa"] = r[0]
-			c["tcpa"] = r[1]
-			c["dangereuse"] = bool(reglage("alerte_collision")) and not bool(c["perdue"]) and r[0] <= seuil_cpa \
-					and is_finite(r[1]) and r[1] >= 0.0 and r[1] <= seuil_tcpa
 		resultat.append(c)
 	resultat.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		var da: float = a["dist"]
@@ -240,38 +205,13 @@ func analyser() -> Array[Dictionary]:
 
 
 func apres_etat() -> void:
-	var presentes := {}
-	for c in analyser():
-		presentes[int(c["mmsi"])] = c
-		if bool(c["dangereuse"]):
-			_etaient_dangereuses[int(c["mmsi"])] = true
-	for mmsi: int in _etaient_dangereuses.keys():
-		var c: Dictionary = presentes.get(mmsi, {})
-		if c.is_empty() or (not bool(c["perdue"]) and not bool(c["dangereuse"])):
-			_etaient_dangereuses.erase(mmsi)     # effacée, ou reçue de nouveau sans danger
+	analyser()
 	if not _demande.is_empty() and (_demande_publiee() or maintenant() - float(_demande["instant"]) > DELAI_ATTENTE):
 		_demande = {}
 
 
 func cibles() -> Array[Dictionary]:
 	return _analyse
-
-
-func dangereuses() -> Array[Dictionary]:
-	var r: Array[Dictionary] = []
-	for c in _analyse:
-		if bool(c["dangereuse"]):
-			r.append(c)
-	return r
-
-
-## Cibles perdues qui étaient dangereuses (alerte de perte).
-func perdues() -> Array[Dictionary]:
-	var r: Array[Dictionary] = []
-	for c in _analyse:
-		if bool(c["perdue"]) and _etaient_dangereuses.has(int(c["mmsi"])):
-			r.append(c)
-	return r
 
 
 ## Statut propre incohérent : au mouillage ou amarré, vitesse fond reçue au-delà de VITESSE_STATUT_MAX.
@@ -290,10 +230,6 @@ func alarmes_presentes() -> PackedStringArray:
 	var codes := PackedStringArray()
 	if not allume():
 		return codes
-	if not dangereuses().is_empty():
-		codes.append(Protocole.ALARME_AIS_CPA)
-	if not perdues().is_empty():
-		codes.append(Protocole.ALARME_AIS_PERDUE)
 	if statut_incoherent():
 		codes.append(Protocole.ALARME_AIS_STATUT)
 	return codes
@@ -443,7 +379,7 @@ func touche_ent() -> void:
 		return
 	match menu:
 		MENU_RACINE:
-			menu = MENU_VOYAGE if ligne_menu == 0 else MENU_REGLAGES
+			menu = MENU_VOYAGE
 			ligne_menu = 0
 		MENU_STATUT:
 			envoyer_statut(STATUTS_CHOISIS[ligne_menu])
@@ -453,10 +389,8 @@ func touche_ent() -> void:
 				commencer_edition(CHAMPS_VOYAGE[ligne_menu])
 			else:
 				valider_edition()
-		MENU_REGLAGES:
-			_changer_reglage(ligne_menu, 1)
 		_:
-			if ecran == TRACEUR or ecran == LISTE or ecran == DANGEREUSES:
+			if ecran == TRACEUR or ecran == LISTE:
 				if choisie != 0 and _cible(choisie) != {}:
 					fiche = not fiche
 					onglet_fiche = 0
@@ -498,11 +432,6 @@ func _croix(dx: int, dy: int) -> void:
 					MENU_STATUT: STATUTS_CHOISIS.size()}[menu] as int
 			if dy != 0:
 				ligne_menu = posmod(ligne_menu + dy, n)
-		MENU_REGLAGES:
-			if dy != 0:
-				ligne_menu = posmod(ligne_menu + dy, ENTREES_REGLAGES.size())
-			else:
-				_changer_reglage(ligne_menu, dx)
 		_:
 			if fiche:
 				if dx != 0:
@@ -512,7 +441,7 @@ func _croix(dx: int, dy: int) -> void:
 					poser_reglage("portee", clampi(int(reglage("portee")) + dy, 0, PORTEES.size() - 1))
 				else:
 					_choisir_voisine(dx)
-			elif ecran == LISTE or ecran == DANGEREUSES:
+			elif ecran == LISTE:
 				if dy != 0:
 					_choisir_voisine(dy)
 			elif ecran == PROPRE and dx != 0:
@@ -520,9 +449,9 @@ func _croix(dx: int, dy: int) -> void:
 	queue_redraw()
 
 
-## Cible voisine de la cible choisie dans l'ordre de l'écran (liste, ou dangereuses).
+## Cible voisine de la cible choisie dans l'ordre de la liste.
 func _choisir_voisine(sens: int) -> void:
-	var liste := dangereuses() if ecran == DANGEREUSES else cibles()
+	var liste := cibles()
 	if liste.is_empty():
 		choisie = 0
 		return
@@ -543,21 +472,6 @@ func _cible(mmsi: int) -> Dictionary:
 		if int(c["mmsi"]) == mmsi:
 			return c
 	return {}
-
-
-func _changer_reglage(ligne: int, sens: int) -> void:
-	if sens == 0:
-		return
-	match ligne:
-		0:
-			poser_reglage("alerte_collision", not bool(reglage("alerte_collision")))
-		1:
-			var i := SEUILS_CPA.find(float(reglage("cpa")))
-			poser_reglage("cpa", SEUILS_CPA[clampi((i if i >= 0 else 4) + sens, 0, SEUILS_CPA.size() - 1)])
-		2:
-			var i := SEUILS_TCPA.find(int(reglage("tcpa")))
-			poser_reglage("tcpa", SEUILS_TCPA[clampi((i if i >= 0 else 6) + sens, 0, SEUILS_TCPA.size() - 1)])
-	apres_etat()
 
 
 # --- Saisie des données de voyage -------------------------------------------------------------------------------------
@@ -654,12 +568,6 @@ static func texte_angle(a: float) -> String:
 
 static func texte_nm(d: float, decimales := 2) -> String:
 	return ("%." + str(decimales) + "f NM") % d if is_finite(d) else "--.-- NM"
-
-
-static func texte_tcpa(t: float) -> String:
-	if not is_finite(t):
-		return "---.- min"
-	return "%.1f min" % t if t >= 0.0 else "---.- min"
 
 
 static func texte_age(age: float) -> String:
@@ -761,8 +669,8 @@ func dessiner_ecran(zone: Rect2) -> void:
 		match ecran:
 			TRACEUR:
 				_traceur(centre)
-			LISTE, DANGEREUSES:
-				_liste(centre, ecran == DANGEREUSES)
+			LISTE:
+				_liste(centre)
 			PROPRE:
 				_propre(centre)
 			ALERTES:
@@ -811,7 +719,7 @@ func _guide(guide: Rect2) -> void:
 		match ecran:
 			TRACEUR:
 				elements = [["@haut", "RANGE"], ["@droite", "TARGET"], ["ENT", "DETAIL"], ["DISP", "SCREEN"]]
-			LISTE, DANGEREUSES:
+			LISTE:
 				elements = [["@haut", "TARGET"], ["ENT", "DETAIL"], ["DISP", "SCREEN"]]
 			PROPRE:
 				elements = [["@droite", "TAB"], ["DISP", "SCREEN"]]
@@ -854,9 +762,6 @@ func _traceur(centre: Rect2) -> void:
 	var cote := minf(centre.size.y, centre.size.x * 0.62)
 	var carre := Rect2(centre.position, Vector2(cote, cote))
 	var info := Rect2(carre.end.x + 4.0, centre.position.y, centre.end.x - carre.end.x - 4.0, centre.size.y)
-	var danger := not dangereuses().is_empty()
-	if danger and (not alarme_a_acquitter() or clignote()):
-		draw_rect(carre.grow(-1.0), couleur("alarme"), false, 2.5)
 	var c := carre.get_center()
 	var rayon := cote * 0.5 - 6.0
 	var portee: float = PORTEES[clampi(int(reglage("portee")), 0, PORTEES.size() - 1)]
@@ -873,16 +778,14 @@ func _traceur(centre: Rect2) -> void:
 	_symbole_navire(c, cap_propre if is_finite(cap_propre) else 0.0, 7.0, couleur("propre"), true)
 	for cible_ in _analyse:
 		var p: Vector2 = cible_["position"]
-		if is_nan(p.x) or (danger and not bool(cible_["dangereuse"]) and int(cible_["mmsi"]) != choisie):
-			continue        # cibles non dangereuses masquées tant qu'il y a un danger (notice § 1.8.3)
-		if p.length() > portee:
+		if is_nan(p.x) or p.length() > portee:
 			continue
 		var ecran_ := c + Vector2(p.x, -p.y) / portee * rayon
 		var d: Dictionary = cible_["donnees"]
 		var cap := _nombre(d, "cap")
 		if not is_finite(cap):
 			cap = _nombre(d, "cog")
-		var couleur_cible := couleur("alarme") if bool(cible_["dangereuse"]) else couleur("cible")
+		var couleur_cible := couleur("cible")
 		_symbole_navire(ecran_, cap if is_finite(cap) else 0.0, 6.0, couleur_cible, false)
 		if bool(cible_["perdue"]):
 			draw_line(ecran_ - Vector2(5, 5), ecran_ + Vector2(5, 5), couleur_cible, 1.2)
@@ -909,7 +812,7 @@ func _symbole_navire(c: Vector2, cap: float, r: float, couleur_: Color, plein: b
 func _fiche_rapide(info: Rect2) -> void:
 	var c := _cible(choisie)
 	draw_rect(info, couleur("grille"), false, 1.0)       # cadre de la fiche (comme l'appareil réel)
-	var pas := clampf(info.size.y / 12.0, 12.0, 22.0)   # 11 lignes dans la hauteur de l'écran
+	var pas := clampf(info.size.y / 12.0, 12.0, 22.0)   # 9 lignes et l'étiquette dans la hauteur de l'écran
 	var y := info.position.y + pas * 0.85
 	var faible := couleur("faible")
 	var fort := couleur("fort")
@@ -920,31 +823,28 @@ func _fiche_rapide(info: Rect2) -> void:
 	var lignes: Array = [["MMSI", str(c["mmsi"])], ["NAME", str(c["nom"]) if str(c["nom"]) != "" else "---"],
 			["LAT", texte_position(_nombre(d, "lat"), "N", "S", 2)], ["LON", texte_position(_nombre(d, "lon"), "E", "W", 3)],
 			["HDG", texte_angle(_nombre(d, "cap")).replace(".0°", "°")], ["SOG", texte_sog(_nombre(d, "sog"))],
-			["COG", texte_angle(_nombre(d, "cog"))], ["RNG", texte_nm(c["dist"])], ["BRG", texte_angle(c["rlv"])],
-			["CPA", texte_nm(c["cpa"])], ["TCPA", texte_tcpa(c["tcpa"])]]
+			["COG", texte_angle(_nombre(d, "cog"))], ["RNG", texte_nm(c["dist"])], ["BRG", texte_angle(c["rlv"])]]
 	for ligne: Array in lignes:
 		texte(Vector2(info.position.x + 3.0, y), str(ligne[0]), pas * 0.48, faible)
 		texte(Vector2(info.end.x - 3.0, y), str(ligne[1]), pas * 0.6, fort, 1)
 		y += pas
-	if bool(c["dangereuse"]):
-		texte(Vector2(info.position.x + 2.0, y), "DANGER", 9.0, couleur("alarme"))
-	elif bool(c["perdue"]):
+	if bool(c["perdue"]):
 		texte(Vector2(info.position.x + 2.0, y), "LOST", 9.0, couleur("alarme"))
 
 
-func _liste(centre: Rect2, seulement_dangereuses: bool) -> void:
-	var y := _titre(centre, TITRES_ECRANS[DANGEREUSES if seulement_dangereuses else LISTE])
+func _liste(centre: Rect2) -> void:
+	var y := _titre(centre, TITRES_ECRANS[LISTE])
 	var faible := couleur("faible")
 	var colonnes: Array[float] = [centre.position.x + 2.0, centre.position.x + 182.0, centre.position.x + 240.0,
 			centre.end.x - 2.0]
-	var entetes := ["NAME / MMSI", "CPA", "TCPA", "AGE"] if seulement_dangereuses else ["NAME / MMSI", "RNG", "BRG", "AGE"]
+	var entetes := ["NAME / MMSI", "RNG", "BRG", "AGE"]
 	y += 10.0
 	texte(Vector2(colonnes[0], y), entetes[0], 7.5, faible)
 	texte(Vector2(colonnes[1] + 40.0, y), entetes[1], 7.5, faible, 1)
 	texte(Vector2(colonnes[2] + 46.0, y), entetes[2], 7.5, faible, 1)
 	texte(Vector2(colonnes[3], y), entetes[3], 7.5, faible, 1)
 	y += 4.0
-	var liste := dangereuses() if seulement_dangereuses else cibles()
+	var liste := cibles()
 	if liste.is_empty():
 		texte(Vector2(colonnes[0], y + 16.0), "NO TARGET", 9.0, faible)
 	var h := 17.0
@@ -953,19 +853,15 @@ func _liste(centre: Rect2, seulement_dangereuses: bool) -> void:
 		var c: Dictionary = liste[i]
 		var haut := y + i * h
 		var choisie_ici := int(c["mmsi"]) == choisie
-		var fort := couleur("fond") if choisie_ici else (couleur("alarme") if bool(c["dangereuse"]) else couleur("fort"))
+		var fort := couleur("fond") if choisie_ici else couleur("fort")
 		if choisie_ici:
 			draw_rect(Rect2(centre.position.x, haut + 1.0, centre.size.x, h - 1.0), couleur("accent"))
 		var base := haut + 12.0
 		var nom := str(c["nom"]) if str(c["nom"]) != "" else str(c["mmsi"])
 		texte(Vector2(colonnes[0], base), nom.left(20), 9.0, fort)
-		if seulement_dangereuses:
-			texte(Vector2(colonnes[1] + 40.0, base), "%.2f" % float(c["cpa"]), 9.0, fort, 1)
-			texte(Vector2(colonnes[2] + 46.0, base), texte_tcpa(c["tcpa"]).trim_suffix(" min"), 9.0, fort, 1)
-		else:
-			texte(Vector2(colonnes[1] + 40.0, base), "%.2f" % float(c["dist"]) if is_finite(c["dist"]) else "--.--", 9.0,
-					fort, 1)
-			texte(Vector2(colonnes[2] + 46.0, base), texte_angle(c["rlv"]), 9.0, fort, 1)
+		texte(Vector2(colonnes[1] + 40.0, base), "%.2f" % float(c["dist"]) if is_finite(c["dist"]) else "--.--", 9.0,
+				fort, 1)
+		texte(Vector2(colonnes[2] + 46.0, base), texte_angle(c["rlv"]), 9.0, fort, 1)
 		texte(Vector2(colonnes[3], base), "LOST" if bool(c["perdue"]) else texte_age(c["age"]), 8.0, fort, 1)
 		cible(Rect2(centre.position.x, haut, centre.size.x, h), choisir_cible.bind(int(c["mmsi"])))
 
@@ -1000,11 +896,10 @@ func _fiche(centre: Rect2, c: Dictionary) -> void:
 	var d: Dictionary = c["donnees"]
 	var nom := str(c["nom"]) if str(c["nom"]) != "" else str(c["mmsi"])
 	texte(centre.position + Vector2(2.0, 10.0), nom, 10.0, couleur("accent"))
-	if bool(c["dangereuse"]) or bool(c["perdue"]):
-		var etiquette := "DANGER" if bool(c["dangereuse"]) else "LOST"
+	if bool(c["perdue"]):
 		var r := Rect2(centre.end.x - 52.0, centre.position.y, 50.0, 13.0)
 		draw_rect(r, couleur("alarme"))
-		texte_milieu(r.get_center(), etiquette, 8.0, Color.WHITE)
+		texte_milieu(r.get_center(), "LOST", 8.0, Color.WHITE)
 	var y := _onglets(Rect2(centre.position.x, centre.position.y + 15.0, centre.size.x, centre.size.y), onglet_fiche)
 	var lignes: Array = []
 	match onglet_fiche:
@@ -1014,8 +909,7 @@ func _fiche(centre: Rect2, c: Dictionary) -> void:
 					["ROT", ("%+.0f°/min" % rad_to_deg(_nombre(d, "rot") * 60.0)) if is_finite(_nombre(d, "rot")) else "---"],
 					["SOG", texte_sog(_nombre(d, "sog"))], ["COG", texte_angle(_nombre(d, "cog"))],
 					["HDG", texte_angle(_nombre(d, "cap"))], ["RNG / BRG", "%s  %s" % [texte_nm(c["dist"]),
-					texte_angle(c["rlv"])]], ["CPA", texte_nm(c["cpa"]), c["dangereuse"]],
-					["TCPA", texte_tcpa(c["tcpa"]), c["dangereuse"]]]
+					texte_angle(c["rlv"])]]]
 		1:
 			lignes = [["NAV STATUS", _libelle_statut(int(d.get("statut", 15)))],
 					["DESTINATION", str(d.get("destination", "")) if str(d.get("destination", "")) != "" else "---"],
@@ -1073,12 +967,6 @@ func _propre(centre: Rect2) -> void:
 func _alertes(centre: Rect2) -> void:
 	var y := _titre(centre, TITRES_ECRANS[ALERTES])
 	var lignes: Array = []
-	for c in dangereuses():
-		lignes.append(["COLLISION ALERT", "%s  CPA %s  TCPA %s" % [str(c["nom"]) if str(c["nom"]) != "" else str(c["mmsi"]),
-				texte_nm(c["cpa"]), texte_tcpa(c["tcpa"])], Protocole.ALARME_AIS_CPA])
-	for c in perdues():
-		lignes.append(["LOST TARGET", str(c["nom"]) if str(c["nom"]) != "" else str(c["mmsi"]),
-				Protocole.ALARME_AIS_PERDUE])
 	if statut_incoherent():
 		lignes.append(["NAV STATUS INCORRECT", _libelle_statut(statut()), Protocole.ALARME_AIS_STATUT])
 	if lignes.is_empty():
@@ -1118,12 +1006,6 @@ func _menu(centre: Rect2) -> void:
 					_saisie(Vector2(centre.position.x + 14.0, y + i * 34.0 + 30.0))
 				else:
 					texte(Vector2(centre.position.x + 14.0, y + i * 34.0 + 30.0), valeur, 10.0, couleur("fort"))
-		MENU_REGLAGES:
-			var y := _titre(centre, "USER SETTINGS")
-			var valeurs := ["ON" if bool(reglage("alerte_collision")) else "OFF",
-					("%.1f NM" % float(reglage("cpa"))), "%d min" % int(reglage("tcpa"))]
-			for i in ENTREES_REGLAGES.size():
-				_ligne_menu(centre, y + i * 20.0, i, ENTREES_REGLAGES[i], valeurs[i])
 
 
 func _ligne_menu(centre: Rect2, y: float, i: int, libelle: String, valeur: String, h := 18.0) -> void:

@@ -16,6 +16,8 @@
 # serveur) et remplace la copie de travail ; un refus du serveur la ramène à son dernier état.
 # Monde chargé (exercice lancé : salle.en_cours), la disposition est figée : disposer, charger et basculer ne sont
 # plus proposés, le serveur les refuse ; identifier, enregistrer, renommer, supprimer, exporter et importer restent.
+# Cabines créées par leur nom (« Nouvelle cabine », Créer : disposition vide envoyée au serveur) ; un clic droit sur un
+# écran du plan propose de le retirer ou de supprimer sa place ; magnétisme réglable entre bords d'écrans (plan_cabine).
 # Retirer un écran garde sa place (vide, réglages gardés : un écran déposé dessus les reprend) ; « Supprimer la place »
 # la retire de la cabine.
 extends HBoxContainer
@@ -29,7 +31,7 @@ const PlanCabine := preload("res://instructeur/configurateur/plan_cabine.gd")
 ## Avertissements des cabines changés (Modele.avertissements).
 signal avertissements_changes(avertissements: Array)
 
-const CABINES_PROPOSEES: Array[String] = ["Cabine 1", "Cabine 2", "Cabine 3", "Cabine 4"]
+const MAGNETISME_DEFAUT := 5.0     # cm : écart sous lequel deux bords d'écrans se joignent (ESTIME, choix d'affichage)
 const LARGEUR_LISTE := 320.0
 const LARGEUR_PLACE := 330.0
 const DUREE_MESSAGE := 6.0
@@ -40,7 +42,8 @@ var client: ClientPytheas
 var appliquer_instruments := Callable()
 var etat := {}                     # dernier message cabines (forme canonique)
 var salle: Protocole.Salle = null
-var cabine := "Cabine 1"
+const CABINE_NEUVE := "Cabine 1"        # cabine proposée sur un serveur neuf
+var cabine := CABINE_NEUVE
 var disposition := {}              # copie de travail de la cabine choisie
 var choisi := -1                   # rang de la place choisie
 var plan: PlanCabine
@@ -56,6 +59,8 @@ var _mention_figee: Label
 var _liste_ecrans: VBoxContainer
 var _liste_libres: VBoxContainer
 var _cabines: OptionButton
+var _nouvelle_cabine: LineEdit
+var _menu_place: PopupMenu
 var _hauteur_oeil: SpinBox
 var _avertissement: Label
 var _message: Label
@@ -64,6 +69,10 @@ var _nom_place: LineEdit
 var _ecran_place: Label
 var _choix_role: OptionButton
 var _pose: OptionButton
+var _ecrans_joints: LineEdit          # 0.30.0 : écrans de Windows couverts en plus par la fenêtre (numéros affichés)
+var _son: CheckBox                    # 0.30.0 : sortie son de la cabine
+var _sens: OptionButton               # 0.30.0 : écran en paysage ou en portrait
+var _confirmation_suppression: ConfirmationDialog
 var _onglets: GridContainer
 var _cases_onglets := {}
 var _distance: SpinBox
@@ -114,6 +123,14 @@ func brancher(c: ClientPytheas) -> void:
 ## État des écrans et des cabines reçu : il fait foi (copie de travail remplacée, sauf pendant un geste du plan).
 func recevoir_cabines(nouvel: Dictionary) -> void:
 	etat = nouvel
+	# Poste ouvert sur un serveur qui n'a pas « Cabine 1 » (renommée ou supprimée) : sa première cabine.
+	var cabines: Array = etat.get("cabines", [])
+	if cabine == CABINE_NEUVE and not cabines.is_empty() \
+			and not cabines.any(func(c: Dictionary) -> bool: return str(c["cabine"]) == cabine):
+		var noms := cabines.map(func(c: Dictionary) -> String: return str(c["cabine"]))
+		noms.sort()
+		cabine = str(noms[0])
+		choisi = -1
 	if plan == null or not plan.geste_en_cours():
 		_reprendre_disposition()
 	_rafraichir()
@@ -165,7 +182,7 @@ func _envoyer(action: String, champs := {}) -> int:
 	if client == null:
 		return -1
 	# Geste fini après le chargement du monde (glisser, molette commencés avant) : rien n'est envoyé, copie reprise.
-	if disposition_figee() and action in ["disposer", "charger", "basculer"]:
+	if disposition_figee() and action in ["disposer", "charger", "basculer", "renommer_cabine", "supprimer_cabine"]:
 		if action == "disposer":
 			_reprendre_disposition()
 			_rafraichir()
@@ -275,7 +292,7 @@ func regler_roles(choix: String, onglets: Array) -> int:
 
 
 ## Réglage d'un champ de la place choisie : "nom", "distance" (m), "orientation" (degrés), "largeur", "hauteur",
-## "bas" (m).
+## "bas" (m), "ecrans" (numéros affichés), "son", "portrait" (booléens).
 func regler_place(champ: String, valeur: Variant) -> int:
 	var place := place_choisie()
 	if place.is_empty():
@@ -293,6 +310,24 @@ func regler_place(champ: String, valeur: Variant) -> int:
 			place["orientation"] = atan2(sin(deg_to_rad(float(valeur))), cos(deg_to_rad(float(valeur))))
 		"largeur", "hauteur", "bas":
 			place[champ] = float(valeur)
+		"ecrans":
+			var ecrans := Modele.lire_ecrans_joints(str(valeur))
+			if ecrans == place.get("ecrans", []):
+				return -1
+			place["ecrans"] = ecrans
+		"son":
+			for autre: Dictionary in disposition["places"]:      # une seule sortie son par cabine
+				autre["son"] = false
+			place["son"] = bool(valeur)
+		"portrait":
+			if bool(valeur) == bool(place.get("portrait", false)):
+				return -1
+			place["portrait"] = bool(valeur)
+			# Écran tourné d'un quart de tour : l'image garde ses dimensions, permutées.
+			if bool(valeur) != (float(place["hauteur"]) > float(place["largeur"])):
+				var largeur := float(place["largeur"])
+				place["largeur"] = float(place["hauteur"])
+				place["hauteur"] = largeur
 		_:
 			return -1
 	_rafraichir()
@@ -343,6 +378,52 @@ func regler_instruments(instruments: Array) -> int:
 func basculer_ecran_choisi(mode: String) -> int:
 	var ident := str(place_choisie().get("ident", ""))
 	return basculer(mode, "", ident) if not ident.is_empty() else -1
+
+
+## 0.30.0 : la cabine choisie prend le nom `nom` (la préparation suit, côté serveur) ; rend l'id, ou −1.
+func renommer_cabine(nom: String) -> int:
+	nom = nom.strip_edges()
+	if nom.is_empty() or nom == cabine:
+		return -1
+	if not Modele.cabine_etat(etat, nom).is_empty():
+		montrer_message("La cabine « %s » existe déjà" % nom, true)
+		return -1
+	var id := _envoyer("renommer_cabine", {"cabine": cabine, "nouveau_nom": nom})
+	if id >= 0:
+		cabine = nom
+	return id
+
+
+## 0.30.0 : la cabine choisie est supprimée (écrans non attribués, navires sans cabine) ; rend l'id, ou −1.
+func supprimer_cabine() -> int:
+	var id := _envoyer("supprimer_cabine", {"cabine": cabine})
+	if id >= 0:
+		var autres: Array[String] = []
+		for c: Dictionary in etat.get("cabines", []):
+			if str(c["cabine"]) != cabine:
+				autres.append(str(c["cabine"]))
+		autres.sort()
+		cabine = autres[0] if not autres.is_empty() else CABINE_NEUVE
+		choisi = -1
+	return id
+
+
+## Crée la cabine `nom` (disposition vide envoyée au serveur) et la choisit ; rend l'id, ou −1.
+func creer_cabine(nom: String) -> int:
+	nom = nom.strip_edges()
+	if nom.is_empty():
+		return -1
+	if not Modele.cabine_etat(etat, nom).is_empty():
+		montrer_message("La cabine « %s » existe déjà" % nom, true)
+		return -1
+	if disposition_figee():
+		montrer_message("Disposition figée : monde chargé (exercice lancé)", true)
+		return -1
+	cabine = nom
+	choisi = -1
+	disposition = Modele.disposition_vide()
+	_rafraichir()
+	return envoyer_disposition()
 
 
 func choisir_cabine(nom: String) -> void:
@@ -466,6 +547,31 @@ func _construire() -> void:
 		if not _maj:
 			choisir_cabine(_cabines.get_item_text(i).get_slice(" — ", 0)))
 	outils.add_child(_cabines)
+	var creation := HBoxContainer.new()
+	_nouvelle_cabine = LineEdit.new()
+	_nouvelle_cabine.name = "NouvelleCabine"
+	_nouvelle_cabine.placeholder_text = "Nouvelle cabine"
+	_nouvelle_cabine.custom_minimum_size = Vector2(120.0, 0.0)
+	_nouvelle_cabine.text_submitted.connect(func(_t: String) -> void: _sur_creer_cabine())
+	creation.add_child(_nouvelle_cabine)
+	creation.add_child(_bouton_fige("Créer", _sur_creer_cabine, "BoutonCreerCabine"))
+	var renommer := _bouton_fige("Renommer", func() -> void:
+			if renommer_cabine(_nouvelle_cabine.text) >= 0:
+				_nouvelle_cabine.clear(), "BoutonRenommerCabine")
+	renommer.tooltip_text = "Donner à la cabine choisie le nom saisi (les navires de la préparation suivent)"
+	creation.add_child(renommer)
+	creation.add_child(_bouton_fige("Supprimer", func() -> void:
+			_confirmation_suppression.dialog_text = ("Supprimer la cabine « %s » ?
+Ses écrans redeviennent non " +
+					"attribués, ses navires n'ont plus de cabine.") % cabine
+			_confirmation_suppression.popup_centered(), "BoutonSupprimerCabine"))
+	outils.add_child(creation)
+	_confirmation_suppression = ConfirmationDialog.new()
+	_confirmation_suppression.title = "Supprimer la cabine"
+	_confirmation_suppression.ok_button_text = "Supprimer"
+	_confirmation_suppression.cancel_button_text = "Annuler"
+	_confirmation_suppression.confirmed.connect(func() -> void: supprimer_cabine())
+	add_child(_confirmation_suppression)
 	outils.add_child(_legende("Œil (m)"))
 	_hauteur_oeil = _spin(0.5, 2.5, 0.01, "HauteurOeil")
 	_hauteur_oeil.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -475,6 +581,13 @@ func _construire() -> void:
 			regler_hauteur_oeil(v))
 	outils.add_child(_hauteur_oeil)
 	outils.add_child(_bouton_fige("Raccorder les vues", raccorder_vues, "BoutonRaccorder"))
+	outils.add_child(_legende("Magnétisme (cm)"))
+	var magnetisme := _spin(0.0, 30.0, 1.0, "Magnetisme")
+	magnetisme.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	magnetisme.value = MAGNETISME_DEFAUT
+	magnetisme.tooltip_text = "Écart sous lequel le bord d'un écran déplacé rejoint celui d'un autre (0 : aucun)"
+	magnetisme.value_changed.connect(func(v: float) -> void: plan.magnetisme = v / 100.0)
+	outils.add_child(magnetisme)
 	var bascule_cabine := HBoxContainer.new()      # légende et boutons passent à la ligne ensemble
 	bascule_cabine.add_child(_legende("  Cabine"))
 	bascule_cabine.add_child(_bouton_fige("Simulation", func() -> void: basculer(Protocole.MODE_SIMULATION, cabine),
@@ -506,7 +619,25 @@ func _construire() -> void:
 		_rafraichir()
 		envoyer_disposition())
 	plan.ecran_depose.connect(func(ident: String, position: Vector2) -> void: attribuer_ecran(ident, position))
+	plan.magnetisme = MAGNETISME_DEFAUT / 100.0
 	centre.add_child(plan)
+	# Clic droit sur un écran du plan : le retirer ou supprimer sa place.
+	_menu_place = PopupMenu.new()
+	_menu_place.name = "MenuPlace"
+	_menu_place.add_item("Retirer l'écran", 0)
+	_menu_place.add_item("Supprimer la place", 1)
+	_menu_place.id_pressed.connect(func(id: int) -> void:
+		if id == 0:
+			retirer_ecran()
+		else:
+			supprimer_place())
+	add_child(_menu_place)
+	plan.menu_demande.connect(func(rang: int, position_ecran: Vector2) -> void:
+		if disposition_figee():
+			return
+		choisir_place(rang)
+		_menu_place.set_item_disabled(0, str(place_choisie().get("ident", "")).is_empty())
+		_menu_place.popup(Rect2i(Vector2i(position_ecran), Vector2i.ZERO)))
 	_message = Label.new()
 	_message.name = "Message"
 	_message.theme_type_variation = &"Badge"
@@ -564,6 +695,38 @@ func _construire() -> void:
 		if not _maj:
 			regler_pose(Protocole.POSES_ECRAN[i]))
 	grille.add_child(_pose)
+	grille.add_child(_legende("Sens"))
+	_sens = OptionButton.new()
+	_sens.name = "Sens"
+	_sens.focus_mode = Control.FOCUS_NONE
+	_sens.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_sens.tooltip_text = "Écran d'un PC (Windows réglé de même) ; un téléphone ou une tablette s'oriente seul"
+	_sens.add_item("Paysage")
+	_sens.add_item("Portrait")
+	_sens.item_selected.connect(func(i: int) -> void:
+		if not _maj:
+			regler_place("portrait", i == 1))
+	grille.add_child(_sens)
+	grille.add_child(_legende("Écrans joints"))
+	_ecrans_joints = LineEdit.new()
+	_ecrans_joints.name = "EcransJoints"
+	_ecrans_joints.placeholder_text = "aucun"
+	_ecrans_joints.tooltip_text = ("Autres écrans du même PC couverts par la fenêtre (numéros de Windows, séparés par " +
+			"des virgules) : une copie de Phileas par fenêtre, une fenêtre sur plusieurs écrans")
+	_ecrans_joints.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ecrans_joints.text_submitted.connect(func(t: String) -> void:
+		_ecrans_joints.release_focus()
+		regler_place("ecrans", t))
+	_ecrans_joints.focus_exited.connect(func() -> void:
+		if not _maj:
+			regler_place("ecrans", _ecrans_joints.text))
+	grille.add_child(_ecrans_joints)
+	grille.add_child(_legende("Son"))
+	_son = _case("sortie son de la cabine", "Son")
+	_son.toggled.connect(func(b: bool) -> void:
+		if not _maj:
+			regler_place("son", b))
+	grille.add_child(_son)
 	_onglets = GridContainer.new()
 	_onglets.name = "Onglets"
 	_onglets.columns = 3
@@ -670,6 +833,11 @@ func _construire() -> void:
 	_remplacer_import = _case("remplacer", "RemplacerImport")
 	ligne_import.add_child(_remplacer_import)
 	ligne_import.add_child(_bouton("Importer", _sur_importer, "BoutonImporter"))
+
+
+func _sur_creer_cabine() -> void:
+	if creer_cabine(_nouvelle_cabine.text) >= 0:
+		_nouvelle_cabine.clear()
 
 
 func _sur_enregistrer() -> void:
@@ -841,7 +1009,7 @@ func _rafraichir() -> void:
 
 
 func _rafraichir_cabines() -> void:
-	var noms: Array[String] = CABINES_PROPOSEES.duplicate()
+	var noms: Array[String] = []
 	for c: Dictionary in etat.get("cabines", []):
 		if not noms.has(str(c["cabine"])):
 			noms.append(str(c["cabine"]))
@@ -974,8 +1142,9 @@ func _rafraichir_place(ecrans: Dictionary) -> void:
 	_titre_place.text = "PLACE" if not active else "PLACE — %s" % str(place.get("nom", ""))
 	for controle in _details_place:
 		controle.visible = active
-	for controle: Control in [_nom_place, _choix_role, _pose, _distance, _orientation, _largeur, _hauteur, _bas]:
+	for controle: Control in [_nom_place, _choix_role, _pose, _distance, _orientation, _largeur, _hauteur, _bas, _son, _sens]:
 		_activer(controle, modifiable)
+	_activer(_ecrans_joints, modifiable and not str(place.get("ident", "")).is_empty())
 	var avec_ecran := not str(place.get("ident", "")).is_empty()
 	for bouton in _boutons_place:
 		_activer(bouton, modifiable and avec_ecran)
@@ -994,8 +1163,9 @@ func _rafraichir_place(ecrans: Dictionary) -> void:
 		_ecran_place.text = "aucun (place libre)"
 	elif ecrans.has(ident):
 		var ecran: Dictionary = ecrans[ident]
-		_ecran_place.text = "%d · PC %s\n%s\n%s%s" % [int(ecran["numero"]), str(ecran.get("poste", "")),
-				Modele.texte_ecran(ecran), texte_mode(ecran), "" if bool(ecran.get("present", false)) else " · absent"]
+		_ecran_place.text = "%d · PC %s\n%s\n%s%s%s" % [int(ecran["numero"]), str(ecran.get("poste", "")),
+				Modele.texte_ecran(ecran), texte_mode(ecran), "" if bool(ecran.get("present", false)) else " · absent",
+				Modele.ecart_sens(ecran, bool(place.get("portrait", false)))]
 	else:
 		_ecran_place.text = ident + " · absent"
 	var choix := Modele.choix_de(str(place.get("roles", "")))
@@ -1016,6 +1186,10 @@ func _rafraichir_place(ecrans: Dictionary) -> void:
 	_largeur.set_value_no_signal(float(place["largeur"]))
 	_hauteur.set_value_no_signal(float(place["hauteur"]))
 	_bas.set_value_no_signal(float(place.get("bas", Protocole.BAS_ECRAN_DEFAUT)))
+	if not _ecrans_joints.has_focus():
+		_ecrans_joints.text = Modele.texte_ecrans_joints(place.get("ecrans", []))
+	_son.set_pressed_no_signal(bool(place.get("son", false)))
+	_sens.select(1 if bool(place.get("portrait", false)) else 0)
 
 
 func _rafraichir_configurations() -> void:

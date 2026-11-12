@@ -353,6 +353,8 @@ var _ecran_conf: Control = null
 var _ecran_annonce := -1
 var _prochain_controle_ecran_ms := 0
 var affectation := {}
+## 0.30.0 : écrans de Windows couverts par la fenêtre (affectation.ecrans ; [] : son écran seul).
+var _ecrans_couverts := []
 
 
 func _enter_tree() -> void:
@@ -362,7 +364,12 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	_debut_ms = Time.get_ticks_msec()
+	Unites.a_bord = true                       # textes de bord en anglais (docs/00_cadre.md § 3)
 	_arguments.lire(OS.get_cmdline_user_args())
+	var adresse_gardee := Accueil.adresse_gardee() if not _arguments.serveur_donne else {}
+	if not adresse_gardee.is_empty():           # adresse saisie une fois à l'accueil, reprise par toute fenêtre
+		_arguments.serveur = str(adresse_gardee["adresse"])
+		_arguments.port_tcp = int(adresse_gardee["port_tcp"])
 	if application == Applications.COMPLETE:      # posée avant l'ajout à l'arbre par un essai : gardée
 		application = Applications.courante(_arguments.application)
 	if not _arguments.capture.is_empty():
@@ -386,8 +393,7 @@ func _ready() -> void:
 		print("PHILEAS rôle %s : absent de %s ; rôle %s" % [role, Applications.NOMS[application],
 				Applications.role_defaut(application)])
 		role = Applications.role_defaut(application)
-	if "seuil_hsq" in _conning:              # 0.15.1 : retiré du conning (« on joue le vrai ») : poste compilable avec ou sans
-		_conning.set("seuil_hsq", _arguments.seuil_hsq)
+
 	for erreur in _arguments.erreurs:
 		print("PHILEAS option ignorée : " + erreur)
 	get_tree().auto_accept_quit = false
@@ -608,6 +614,12 @@ func devenir_ecran_de_cabine() -> void:
 	_annoncer_ecran(false)
 
 
+## 0.30.0 : identité stable de la fenêtre (écran affecté, sinon PC et rang), qui distingue les copies de ses afficheurs.
+func identite_fenetre() -> String:
+	var ident := str(affectation.get("ident", ""))
+	return ident if not ident.is_empty() else "%s#%d" % [_client.poste_fenetre, _client.numero_fenetre]
+
+
 ## 0.17.0 : annonce de l'écran de la fenêtre (à chaque session : le client la renvoie à la reconnexion).
 func _annoncer_ecran(libre: bool) -> void:
 	var annonce := EcranConfiguration.annonce_fenetre(get_window(), _arguments.poste, application, libre)
@@ -617,15 +629,46 @@ func _annoncer_ecran(libre: bool) -> void:
 		_ecran_conf.annonce = annonce
 
 
-## 0.17.0 : la fenêtre a changé d'écran (déplacée, ou écran débranché) : nouvelle annonce.
+## 0.17.0 : la fenêtre a changé d'écran (déplacée, ou écran débranché) : nouvelle annonce. Une fenêtre étendue à
+## plusieurs écrans garde l'écran de sa place.
 func _suivre_ecran(maintenant: int) -> void:
-	if maintenant < _prochain_controle_ecran_ms or _client.annonce_ecran.is_empty():
+	if maintenant < _prochain_controle_ecran_ms or _client.annonce_ecran.is_empty() or not _ecrans_couverts.is_empty():
 		return
 	_prochain_controle_ecran_ms = maintenant + 1000
 	if get_window().current_screen != _ecran_annonce:
 		_annoncer_ecran(bool(_client.annonce_ecran.get("libre", false)) and not pilotee)
 	if _ecran_conf != null and _ecran_conf.visible and not _ecran_conf.transitoire:
 		_ecran_conf.connexion = "" if _client.session_etablie() else _client.message_connexion
+
+
+## 0.30.0 : fenêtre étendue sans bordure au rectangle des écrans de Windows `ecrans` (le sien d'abord, une copie de
+## Phileas par fenêtre) ; moins de deux : son écran seul, en plein écran. La taille de la fenêtre est réannoncée.
+func _couvrir_ecrans(ecrans: Array) -> void:
+	if _arguments.fenetre or Android.mobile() or ecrans == _ecrans_couverts:
+		return
+	var fenetre := get_window()
+	var rectangle := Rect2i()
+	for numero: Variant in ecrans:
+		if int(numero) < DisplayServer.get_screen_count():
+			var r := Rect2i(DisplayServer.screen_get_position(int(numero)), DisplayServer.screen_get_size(int(numero)))
+			rectangle = r if rectangle.size == Vector2i.ZERO else rectangle.merge(r)
+	if ecrans.size() < 2 or rectangle.size == Vector2i.ZERO:
+		if not _ecrans_couverts.is_empty():
+			_ecrans_couverts = []
+			fenetre.borderless = false
+			fenetre.current_screen = _ecran_annonce
+			fenetre.mode = Window.MODE_FULLSCREEN
+		return
+	_ecrans_couverts = ecrans.duplicate()
+	fenetre.mode = Window.MODE_WINDOWED
+	fenetre.borderless = true
+	fenetre.position = rectangle.position
+	fenetre.size = rectangle.size
+	var annonce := _client.annonce_ecran.duplicate()
+	annonce["fenetre_largeur"] = rectangle.size.x
+	annonce["fenetre_hauteur"] = rectangle.size.y
+	_client.annoncer_ecran(annonce)
+	print("PHILEAS fenêtre sur les écrans %s : %s" % [str(ecrans), str(rectangle)])
 
 
 func _montrer_ecran_conf(montrer: bool) -> void:
@@ -675,6 +718,16 @@ func _sur_affectation(recue: Dictionary) -> void:
 				else Applications.INSTRUMENTS]]
 	print("PHILEAS écran %d : %s%s" % [int(recue["numero"]), "simulation, " + roles if simulation else "configuration",
 			"" if str(recue["nom"]).is_empty() else " (%s, %s)" % [recue["cabine"], recue["nom"]]])
+	# 0.30.0 (§ 11.8, § 11.11) : une seule sortie son par cabine ; fenêtre étendue aux écrans de sa place.
+	AudioServer.set_bus_mute(0, not bool(recue.get("son", true)))
+	_couvrir_ecrans(recue.get("ecrans", []) if simulation else [])
+	# Sens de l'écran choisi au configurateur : sous Windows, c'est Windows qui tourne l'image (un appareil Android
+	# s'oriente seul, conning_onglets.gd) ; un écart est seulement signalé.
+	var taille_ecran := DisplayServer.screen_get_size(get_window().current_screen)
+	var portrait := bool(recue.get("portrait", false))
+	if not Android.mobile() and taille_ecran != Vector2i.ZERO and portrait != (taille_ecran.y > taille_ecran.x):
+		print("PHILEAS écran %d attendu en %s : Windows le donne en %s" % [int(recue["numero"]),
+				"portrait" if portrait else "paysage", "paysage" if portrait else "portrait"])
 	if not simulation:
 		_client.fenetre = Protocole.FENETRE_ECRAN
 		if mode_passerelle and _passerelle != null:
@@ -713,12 +766,11 @@ func _publier_vue(maintenant: int) -> void:
 			or _client.navire_conduit.is_empty():
 		return
 	var actuelle := vue_passerelle()
-	if _vue_connue.is_empty():
-		_vue_connue = actuelle
+	# 0.30.0 : la première vue part aussi, entière (regard des vues sur la carte du poste instructeur, § 10.2).
+	var premiere := _vue_connue.is_empty()
+	if not premiere and (actuelle == _vue_connue or maintenant < _prochaine_vue_ms):
 		return
-	if actuelle == _vue_connue or maintenant < _prochaine_vue_ms:
-		return
-	var nouveau_poste: String = actuelle[0] if actuelle[0] != _vue_connue[0] else ""
+	var nouveau_poste: String = actuelle[0] if premiere or actuelle[0] != _vue_connue[0] else ""
 	_vue_connue = actuelle
 	_prochaine_vue_ms = maintenant + roundi(PERIODE_VUE_PUBLIEE * 1000.0)
 	_client.envoyer_vue(_client.navire_conduit, nouveau_poste, deg_to_rad(actuelle[1]), deg_to_rad(actuelle[2]),
@@ -769,8 +821,6 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		executer(action)
 
 
-## 0.15.1 : alarme sonore de l'onglet Sondeur (bip), tant que l'onglet la propose (conning en cours de refonte :
-## appel dynamique, poste compilable avec ou sans elle).
 ## Exécute une action de la table des touches ; 0.13.2 : seules les fenêtres tout-en-un et conning donnent des ordres
 ## (vue 3D, ECDIS provisoire, onglets sans conduite, radar à venir) ; 0.16.0 : et vue_conning ; 07/11/2026 : les ordres d'un
 ## groupe que la fenêtre ne tient pas ne partent pas (commandes.gd ; aucun message à l'écran) ; actions de la vue 3D sans
@@ -1739,17 +1789,11 @@ static func texte_role(nom_role: String) -> String:
 		Protocole.INSTRUMENT_GPS:
 			return "GPS"
 		Protocole.INSTRUMENT_GYRO:
-			return "gyrocompas"
-		Protocole.INSTRUMENT_MAGNETIQUE:
-			return "compas magnétique"
+			return "gyrocompas et compas magnétique"
 		Protocole.INSTRUMENT_LOCH:
 			return "loch"
-		Protocole.INSTRUMENT_ANEMOMETRE:
-			return "anémomètre"
 		Protocole.INSTRUMENT_CLINOMETRE:
 			return "clinomètre"
-		Protocole.INSTRUMENT_AIS:
-			return "AIS"
 		Protocole.FENETRE_CONDUITE:
 			return "conduite"
 		Protocole.FENETRE_MOUILLAGE:
@@ -1898,7 +1942,7 @@ func _placer_pupitre(pleine: bool, a_venir: bool) -> void:
 		_pupitre.place_par_parent = true
 		_pupitre.plein = role == Protocole.FENETRE_VUE_CONNING
 		_pupitre.bande = role == Protocole.FENETRE_VUE_CONNING
-		_pupitre.titre = "COMMANDES"
+		_pupitre.titre = "COMMAND"
 		_pupitre.palette = _onglets.palette
 		_pupitre.visible = _onglets.onglet_choisi() == ConningOnglets.CONDUITE
 		conduite.placer_pupitre()
@@ -1908,7 +1952,7 @@ func _placer_pupitre(pleine: bool, a_venir: bool) -> void:
 		_pupitre.place_par_parent = false
 		_pupitre.plein = false
 		_pupitre.bande = false
-		_pupitre.titre = "PUPITRE"
+		_pupitre.titre = "CONTROLS"
 		_pupitre.palette = Palette.new()
 		_pupitre.visible = _pupitre.affiche and not a_venir and not pleine
 		_pupitre.placer()
@@ -1963,8 +2007,9 @@ func _installer_onglets(nom_role: String, tout_en_un: bool, pleine: bool, bande 
 	_onglets.bande = bande
 	_onglets.configurer(nom_role, tout_en_un, _pupitre if pleine or bande else null, _commandes, _sons)
 	# 0.16.0 : Callables du poste (contrat J9a § 5) : afficheurs, transpondeur AIS, prise de commande.
-	_onglets.envoyer_afficheur = func(instrument: String, marche: bool) -> int:
-		return _client.envoyer_afficheur(_client.navire_conduit, instrument, marche)
+	_onglets.identite_fenetre = identite_fenetre()
+	_onglets.envoyer_afficheur = func(instrument: String, marche: bool, copie: String) -> int:
+		return _client.envoyer_afficheur(_client.navire_conduit, instrument, marche, copie)
 	_onglets.envoyer_ais = func(en_service: Variant, statut: Variant) -> int:
 		return _client.envoyer_ais(_client.navire_conduit, en_service, statut)
 	_onglets.prendre_commande = func() -> int:
@@ -1980,9 +2025,9 @@ func _installer_onglets(nom_role: String, tout_en_un: bool, pleine: bool, bande 
 	_onglets.envoyer_signal = func(action: String, motif: PackedFloat64Array) -> int:
 		return _client.envoyer_signal(_client.navire_conduit, action, motif)
 	_placer_bande()
-	var sondeur: Object = _onglets.get("sondeur")
-	if sondeur != null and "seuil_option" in sondeur:
-		sondeur.set("seuil_option", _arguments.seuil_hsq)       # 0.15.1 : tant que l'onglet Sondeur l'a
+	for appareil: Control in _onglets.appareils.values():
+		if "seuil_option" in appareil:
+			appareil.set("seuil_option", _arguments.seuil_hsq)    # --seuil-hsq : seuil par défaut du sondeur
 	if _onglets.feux != null:
 		_onglets.feux.envoyer = func(ordre: Dictionary) -> int:
 			return _client.envoyer_feux(_client.navire_conduit, ordre)

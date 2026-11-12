@@ -123,7 +123,8 @@ static func nom_poste(poste := "") -> String:
 
 
 ## Annonce de l'écran de la fenêtre `fenetre` (message ecran) : PC, appareil, numéro d'écran, résolution, taille (mm,
-## d'après la densité sur Android seulement : Windows ne la donne pas de façon sûre), application, plateforme, libre.
+## d'après la densité sur Android seulement : Windows ne la donne pas de façon sûre ; la taille de l'image de la place,
+## saisie au configurateur, en tient lieu), application, plateforme, libre, taille de la fenêtre (px).
 static func annonce_fenetre(fenetre: Window, poste: String, application: String, libre: bool) -> Dictionary:
 	var numero_ecran := fenetre.current_screen if fenetre != null else 0
 	var taille := DisplayServer.screen_get_size(numero_ecran)
@@ -136,4 +137,6 @@ static func annonce_fenetre(fenetre: Window, poste: String, application: String,
 			mm = Vector2(taille) / dpi * 25.4
 	return {"poste": nom_poste(poste), "appareil": identifiant_appareil(), "ecran": numero_ecran,
 			"largeur": taille.x, "hauteur": taille.y, "largeur_mm": snappedf(mm.x, 1.0), "hauteur_mm": snappedf(mm.y, 1.0),
-			"application": application, "plateforme": OS.get_name().to_lower(), "libre": libre}
+			"application": application, "plateforme": OS.get_name().to_lower(), "libre": libre,
+			"fenetre_largeur": fenetre.size.x if fenetre != null else 0,
+			"fenetre_hauteur": fenetre.size.y if fenetre != null else 0}

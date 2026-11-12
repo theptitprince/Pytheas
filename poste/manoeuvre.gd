@@ -194,7 +194,7 @@ func _ready() -> void:
 	_contenu.add_child(colonne)
 
 	# Vitesses : pictogramme et valeurs en regard de l'avant, du milieu et de l'arrière.
-	var titre_manoeuvre := _titre("MANŒUVRE", "")
+	var titre_manoeuvre := _titre("MANOEUVRING", "")
 	_aide_panneau = titre_manoeuvre.get_child(1) as Label
 	colonne.add_child(titre_manoeuvre)
 	var vitesses := _case(colonne)
@@ -207,32 +207,32 @@ func _ready() -> void:
 	valeurs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	valeurs.add_theme_constant_override("separation", 0)
 	ligne.add_child(valeurs)
-	_texte_avant = _valeur(valeurs, "TRANSVERSALE AVANT")
+	_texte_avant = _valeur(valeurs, "TRANSVERSE FWD")
 	valeurs.add_child(_ressort())
-	_texte_u = _valeur(valeurs, "LONGITUDINALE")
+	_texte_u = _valeur(valeurs, "LONGITUDINAL")
 	valeurs.add_child(_ressort())
-	_texte_arriere = _valeur(valeurs, "TRANSVERSALE ARRIÈRE")
-	_texte_fond = _valeur(vitesses, "VITESSE FOND")
-	vitesses.add_child(_etiquette("Vitesses fond, en nœuds", &"Legende"))
+	_texte_arriere = _valeur(valeurs, "TRANSVERSE AFT")
+	_texte_fond = _valeur(vitesses, "SOG")
+	vitesses.add_child(_etiquette("Ground speeds, kn", &"Legende"))
 
 	# Prédicteur : silhouettes (marche ou arrêt, intervalle, durée), vecteur courbe, principe.
-	var titre_prediction := _titre("PRÉDICTEUR", "")
+	var titre_prediction := _titre("PREDICTOR", "")
 	_aide_silhouettes = titre_prediction.get_child(1) as Label
 	colonne.add_child(titre_prediction)
 	var reglages := _case(colonne)
 	_bouton_prediction = _bouton("")
 	_bouton_prediction.pressed.connect(basculer_prediction)
 	reglages.add_child(_bouton_prediction)
-	var ligne_intervalle := _ligne_reglage(reglages, "Intervalle", intervalle_suivant)
+	var ligne_intervalle := _ligne_reglage(reglages, "Interval", intervalle_suivant)
 	_bouton_intervalle_moins = ligne_intervalle.get_child(1) as Button
 	_texte_intervalle = ligne_intervalle.get_child(2) as Label
 	_bouton_intervalle_plus = ligne_intervalle.get_child(3) as Button
-	var ligne_duree := _ligne_reglage(reglages, "Durée", duree_suivante)
+	var ligne_duree := _ligne_reglage(reglages, "Time", duree_suivante)
 	_bouton_duree_moins = ligne_duree.get_child(1) as Button
 	_texte_duree = ligne_duree.get_child(2) as Label
 	_bouton_duree_plus = ligne_duree.get_child(3) as Button
 	_bouton_courbe = _bouton("")
-	_bouton_courbe.tooltip_text = "Vecteur vitesse fond courbe de 6 min, au taux de giration actuel"
+	_bouton_courbe.tooltip_text = "Curved 6 min ground speed vector, at the present rate of turn"
 	_bouton_courbe.pressed.connect(basculer_vecteur_courbe)
 	reglages.add_child(_bouton_courbe)
 	_texte_statut = _etiquette("", &"Legende")
@@ -252,12 +252,12 @@ func regler_touches(panneau: String, silhouettes: String) -> void:
 	touche_silhouettes = silhouettes
 	if _onglet == null:
 		return
-	_onglet.texte = "MANŒUVRE" + ("  ·  " + panneau if not panneau.is_empty() else "")
+	_onglet.texte = "MANOEUVRING" + ("  ·  " + panneau if not panneau.is_empty() else "")
 	_onglet.custom_minimum_size = Vector2(30.0, maxf(170.0, Onglet.longueur(_onglet, _onglet.texte) + 36.0))
-	_onglet.tooltip_text = "Panneau de manœuvre : ouvrir, fermer" + (" (%s)" % panneau if not panneau.is_empty() else "")
+	_onglet.tooltip_text = "Manoeuvring panel: open, close" + (" (%s)" % panneau if not panneau.is_empty() else "")
 	_onglet.queue_redraw()
-	_ecrire(_aide_panneau, (panneau + "  fermer") if not panneau.is_empty() else "")
-	_ecrire(_aide_silhouettes, (silhouettes + "  afficher, masquer") if not silhouettes.is_empty() else "")
+	_ecrire(_aide_panneau, (panneau + "  close") if not panneau.is_empty() else "")
+	_ecrire(_aide_silhouettes, (silhouettes + "  show, hide") if not silhouettes.is_empty() else "")
 	_rafraichir()
 
 
@@ -391,7 +391,7 @@ static func texte_transversale(vitesse: float) -> String:
 	if is_nan(vitesse):
 		return "---"
 	var noeuds := Unites.noeuds(vitesse)
-	return Unites.nombre(absf(noeuds), 2) + " nd" + _sens(noeuds, " Td", " Bd")
+	return Unites.nombre(absf(noeuds), 2) + " kn" + _sens(noeuds, " STBD", " PORT")
 
 
 ## Vitesse longitudinale (m/s) : « 10,02 nd AV » (> 0 : en avant), « 0,40 nd AR » ; NAN : « --- ».
@@ -399,14 +399,14 @@ static func texte_longitudinale(vitesse: float) -> String:
 	if is_nan(vitesse):
 		return "---"
 	var noeuds := Unites.noeuds(vitesse)
-	return Unites.nombre(absf(noeuds), 2) + " nd" + _sens(noeuds, " AV", " AR")
+	return Unites.nombre(absf(noeuds), 2) + " kn" + _sens(noeuds, " FWD", " AFT")
 
 
 ## 0.15.1 : vitesse fond (m/s) : « 6,02 nd » ; NAN : « --- ».
 static func texte_vitesse_fond(vitesse: float) -> String:
 	if is_nan(vitesse):
 		return "---"
-	return Unites.nombre(Unites.noeuds(vitesse), 2) + " nd"
+	return Unites.nombre(Unites.noeuds(vitesse), 2) + " kn"
 
 
 ## Durée (s) : « 15 s », « 6 min », « 9 min 50 s ».
@@ -453,9 +453,9 @@ func _rafraichir() -> void:
 	if _texte_statut == null:
 		return
 	var rappel := " (%s)" % touche_silhouettes if not touche_silhouettes.is_empty() else ""
-	_bouton_prediction.text = ("Silhouettes affichées" if prediction_active else "Silhouettes masquées") + rappel
+	_bouton_prediction.text = ("Predictor shown" if prediction_active else "Predictor hidden") + rappel
 	_bouton_prediction.theme_type_variation = &"BoutonActif" if prediction_active else &""
-	_bouton_courbe.text = "Vecteur courbe affiché" if vecteur_courbe else "Vecteur courbe masqué"
+	_bouton_courbe.text = "Curved vector shown" if vecteur_courbe else "Curved vector hidden"
 	_bouton_courbe.theme_type_variation = &"BoutonActif" if vecteur_courbe else &""
 	var valeur_intervalle := intervalle()
 	var valeur_duree := duree()
@@ -465,7 +465,7 @@ func _rafraichir() -> void:
 	_bouton_intervalle_plus.disabled = valeur_intervalle >= INTERVALLES[-1]
 	_bouton_duree_moins.disabled = valeur_duree - PAS_DUREE < _duree_min(valeur_intervalle)
 	_bouton_duree_plus.disabled = valeur_duree + PAS_DUREE > DUREE_MAX
-	_ecrire(_texte_statut, "Vitesse fond, dérive et taux de giration actuels tenus constants.")
+	_ecrire(_texte_statut, "Present ground speed, drift and rate of turn held constant.")
 	_colorer(_texte_statut, Habillage.TEXTE_ATTENUE)
 
 

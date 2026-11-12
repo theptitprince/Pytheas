@@ -114,15 +114,29 @@ var palette := PALETTE_CREPUSCULE:
 		palette = valeur
 		_aplats_a_refaire = true
 		queue_redraw()
-## Profondeurs (m, zéro hydrographique) des teintes : faible, de sécurité, grande (réglages du poste ; ESTIME, choix
-## d'affichage pour un ferry : isobathe de sécurité 10 m).
-var profondeur_faible := 2.0
+## Profondeurs (m, zéro hydrographique) des quatre teintes : faible, de sécurité, grande (réglages du poste ; ESTIME,
+## choix d'affichage pour un ferry : isobathe de sécurité 10 m).
+var profondeur_faible := 2.0:
+	set(valeur):
+		profondeur_faible = maxf(valeur, 0.0)
+		_aplats_a_refaire = true
+		queue_redraw()
 var profondeur_securite := 10.0:
 	set(valeur):
 		profondeur_securite = maxf(valeur, 0.0)
 		_aplats_a_refaire = true
 		queue_redraw()
-var profondeur_grande := 20.0
+var profondeur_grande := 20.0:
+	set(valeur):
+		profondeur_grande = maxf(valeur, 0.0)
+		_aplats_a_refaire = true
+		queue_redraw()
+## Isobathe de sécurité renforcée et sondes plus foncées au-dessous ; faux au poste instructeur, qui ne navigue pas
+## (§ 10.2 : four shades sans profondeur de sécurité) : la teinte médiane n'y est qu'un seuil de teinte.
+var securite_marquee := true:
+	set(valeur):
+		securite_marquee = valeur
+		_refaire()
 ## Carte 2D hôte (vue, échelle, conversion du plan à l'écran).
 var carte: Control = null
 
@@ -182,7 +196,6 @@ var _actives: Array[Dictionary] = []  # rendus de la zone affichée, petite éch
 var _cellules: Array[CelluleRendu] = []   # J11c : cellules préparées de la zone affichée
 var _dessinees: Array[CelluleRendu] = []  # J11c : cellules choisies au dernier dessin
 var _aplats_a_refaire := true
-var _isobathe_securite := NAN
 var _cible: CanvasItem = self          # J11c : élément où dessinent les fonctions de dessin (fond, couche, dessus)
 var _couche := Node2D.new()            # J11c : traits, symboles, sondes (refaits au besoin, déplacés sinon)
 var _vue_couche := SubViewport.new()   # J11c : image de la couche (rendue une fois à chaque redessin)
@@ -686,7 +699,7 @@ func _dessiner_couche() -> void:
 	var d := denominateur(echelle)
 	var rect := _rect_ref
 	var ecran := Rect2(vue * rect.position, rect.size * echelle)
-	var securite := isobathe_securite()
+	var securite := isobathe_securite() if securite_marquee else NAN
 	for rang in _dessinees.size():
 		var cellule := _dessinees[rang]
 		var exclusions: Array[Rect2] = []
@@ -715,7 +728,8 @@ func _dessiner_couche() -> void:
 					liste.append([p, position])
 	_dessiner_points(liste, echelle >= ECHELLE_NOMS, occupation)
 	if echelle >= ECHELLE_SONDES:
-		_dessiner_sondes(vue, rect, d, securite if is_finite(securite) else profondeur_securite, occupation, ecran)
+		_dessiner_sondes(vue, rect, d, securite if is_finite(securite) or not securite_marquee else profondeur_securite,
+				occupation, ecran)
 	_cible = self
 
 
@@ -933,7 +947,7 @@ func _dessiner_sondes(vue: Transform2D, vue_carte: Rect2, d: float, securite: fl
 				var morceaux := texte_sonde(cotes[k])
 				if morceaux.is_empty():
 					continue
-				var teinte := c("SNDG2") if cotes[k] < securite else c("SNDG1")
+				var teinte := c("SNDG2") if cotes[k] < securite else c("SNDG1")      # NAN : aucune sonde marquée
 				if palette != PALETTE_JOUR:
 					teinte = teinte.lightened(0.3 if palette == PALETTE_CREPUSCULE else 0.15)
 				var largeur := _largeur(police, morceaux[0], TAILLE_SONDE)

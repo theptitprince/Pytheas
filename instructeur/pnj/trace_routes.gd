@@ -156,7 +156,7 @@ func _dessiner_elastique(choisie: Dictionary, police: Font) -> void:
 			var suivant: Dictionary = points[insertion]
 			_tirets(bout, _ecran(float(suivant["n"]), float(suivant["e"])), COULEUR_SELECTION, Carte2D.TRAIT_FIN)
 		var texte := "%03d° %s" % [roundi(rad_to_deg(RoutePnj.route_vraie(origine, curseur, gamma))) % 360,
-				Unites.texte_distance(origine.distance_to(curseur))]
+				Unites.texte_distance_instructeur(origine.distance_to(curseur))]
 		var taille := Habillage.TAILLE_CARTE + 1
 		var largeur := police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, taille).x
 		var cadre := Rect2(bout + Vector2(14.0, 10.0), Vector2(largeur + 10.0, taille + 8.0))

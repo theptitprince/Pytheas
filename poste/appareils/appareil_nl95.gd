@@ -27,9 +27,8 @@ const ETIQUETTES := {"mat_avant": "MH1", "mat_arriere": "MH2", "cote_babord": "P
 		"peche_blanc": "FW"}
 ## Groupes d'allumage : libellés d'écran des combinaisons de l'onglet Feux (dans le même ordre ; « Aucun » devient
 ## ALL OFF).
-const LIBELLES_GROUPES := {"Route": "NAVIGATION", "Mouillage": "ANCHOR", "NUC stoppé": "NUC STOP",
-		"NUC en route": "NUC UNDERWAY", "RAM en route": "RAM", "Tirant d'eau": "CBD", "Échoué": "AGROUND",
-		"Pêche": "FISHING"}
+const LIBELLES_GROUPES := {"UNDERWAY": "NAVIGATION", "ANCHORED": "ANCHOR", "NUC\nSTOPPED": "NUC STOP",
+		"NUC\nUNDERWAY": "NUC UNDERWAY", "RAM\nUNDERWAY": "RAM"}
 const RAYON_ICONE := 7.0
 
 var _voulus := {}                          # nom → vrai ou faux, ordres envoyés pas encore publiés

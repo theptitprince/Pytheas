@@ -5,7 +5,8 @@
 # récents (préréglage d'export « Phileas Android », installation/export_presets.modele.cfg ; notice
 # installation/NOTICE_ANDROID.md). Rendu Compatibility (project.godot : rendering_method.mobile), écran toujours allumé
 # (project.godot : display/window/energy_saving/keep_screen_on, et preparer() au démarrage), orientation selon le
-# capteur, portrait et paysage (display/window/handheld/orientation).
+# capteur, portrait et paysage (display/window/handheld/orientation) ; une fenêtre qui montre un appareil ou un onglet
+# prend le sens qui le montre le plus grand (`orienter`, appelé par le conning à onglets).
 # Échelle : sur PC, celle du texte du poste (socle/echelle_texte.gd), inchangée. Sur un appareil mobile, un pixel
 # logique du canevas vaut un « dp » d'Android (densité de l'écran rapportée à 160 ppp, DPI_ANDROID), multiplié par
 # l'échelle du texte si l'utilisateur l'a réglée ; le petit côté du canevas garde au moins COTE_MIN dp (sinon l'échelle
@@ -93,6 +94,20 @@ static func appliquer_echelle(echelle_texte: EchelleTexte, fenetre: Window) -> v
 ## Mode tactile d'un conning à onglets de `taille` px logiques : appareil mobile, ou place plus haute que large.
 static func tactile(taille: Vector2) -> bool:
 	return mobile() or taille.y > taille.x
+
+
+## Sens de l'écran qui montre le plus grand un dessin de proportions fixes `taille` (décision d'ETDEL du 11/11/2026 :
+## FE-700 en paysage sur un téléphone) : la place la plus large le reçoit dès qu'il est au moins aussi large que haut.
+static func sens_pour(taille: Vector2) -> DisplayServer.ScreenOrientation:
+	return DisplayServer.SCREEN_SENSOR_LANDSCAPE if taille.x >= taille.y else DisplayServer.SCREEN_SENSOR_PORTRAIT
+
+
+## Sur un vrai appareil mobile, tourne l'écran pour le dessin de `taille` px de référence (nulle : selon le capteur,
+## portrait et paysage). Rien sur PC, ni dans un appareil simulé (PHILEAS_DENSITE).
+static func orienter(taille: Vector2) -> void:
+	if not (OS.has_feature("android") or OS.has_feature("mobile")) or DisplayServer.get_name() == "headless":
+		return
+	DisplayServer.screen_set_orientation(DisplayServer.SCREEN_SENSOR if taille == Vector2.ZERO else sens_pour(taille))
 
 
 ## Au démarrage du poste (poste.gd, _ready) : sur un appareil mobile, l'écran ne se met pas en veille (le réglage du

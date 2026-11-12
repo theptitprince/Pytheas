@@ -58,6 +58,11 @@ var _menu := -1                            # ligne choisie du menu (−1 : ferm�
 var _echantillons_vent: Array = []         # [t (s de simulation), référentiel → Vector2 (vitesse × direction)]
 
 
+func _init() -> void:
+	super()
+	sous_tension = false                   # interrupteur PWR local : éteint à la création de la cabine (§ 6.5)
+
+
 func taille_facade() -> Vector2:
 	return Vector2(320.0, 230.0)            # ESTIME : boîtier DIN d'un écran de 8,4 pouces, touches à droite
 

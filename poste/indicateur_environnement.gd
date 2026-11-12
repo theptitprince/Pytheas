@@ -97,27 +97,28 @@ func regler_mesure_anemometre(mesure: Dictionary, cap: float, gamma: float) -> v
 	queue_redraw()
 
 
-## 0.15.1 : « 035° Td · 12 nd », « 120° Bd · 8 nd », « calme ».
+## Répétiteur de l'ECDIS (à bord, en anglais) : « 035° STBD · 12 kn », « 120° PORT · 8 kn », « CALM ».
 static func texte_apparent(mesure: Dictionary) -> String:
 	if not is_finite(float(mesure["apparent_vitesse"])) or not is_finite(float(mesure["apparent_gisement"])):
 		return "---"
 	var noeuds := Unites.noeuds(float(mesure["apparent_vitesse"]))
 	if noeuds < 0.5:
-		return "calme"
+		return "CALM"
 	var gisement := rad_to_deg(float(mesure["apparent_gisement"]))
-	var cote := "" if roundi(absf(gisement)) % 180 == 0 else (" Td" if gisement > 0.0 else " Bd")
-	return "%03d°%s · %s" % [roundi(absf(gisement)), cote, Environnement.texte_noeuds(noeuds, 0)]
+	var cote := "" if roundi(absf(gisement)) % 180 == 0 else (" STBD" if gisement > 0.0 else " PORT")
+	return "%03d°%s · %d kn" % [roundi(absf(gisement)), cote, roundi(noeuds)]
 
 
-## 0.15.1 : « du 270° · 10 nd », « calme ».
+## Répétiteur de l'ECDIS : « 270° · 10 kn » (direction d'où vient le vent vrai), « CALM ».
 static func texte_vrai(mesure: Dictionary) -> String:
 	if not is_finite(float(mesure["vrai_vitesse"])):
 		return "---"                         # 0.16.0 : sans gyro (ou sans vitesse), pas de vent vrai
-	if Unites.noeuds(float(mesure["vrai_vitesse"])) < 0.5:
-		return "calme"                       # vent vrai calme : sans direction (NAN)
+	var noeuds := Unites.noeuds(float(mesure["vrai_vitesse"]))
+	if noeuds < 0.5:
+		return "CALM"                        # vent vrai calme : sans direction (NAN)
 	if not is_finite(float(mesure["vrai_de"])):
 		return "---"
-	return Environnement.texte_vent(Protocole.Fluide.new(float(mesure["vrai_vitesse"]), float(mesure["vrai_de"])))
+	return "%03d° · %d kn" % [roundi(Unites.degres_0_360(float(mesure["vrai_de"]))) % 360, roundi(noeuds)]
 
 
 ## Texte de la ligne du vent ou du courant (« du 270° · 20 nd », « calme ») ; "" sans réglages.
@@ -144,7 +145,7 @@ func _draw() -> void:
 		_ligne(0, "APPARENT", texte_apparent(_mesure), float(_mesure["apparent_vers"]),
 				Unites.noeuds(float(_mesure["apparent_vitesse"])) >= 0.5 and is_finite(float(_mesure["apparent_vers"])),
 				Habillage.VENT)
-		_ligne(1, "VRAI", texte_vrai(_mesure), float(_mesure["vrai_de"]) + PI,
+		_ligne(1, "TRUE", texte_vrai(_mesure), float(_mesure["vrai_de"]) + PI,
 				Unites.noeuds(float(_mesure["vrai_vitesse"])) >= 0.5 and is_finite(float(_mesure["vrai_de"])),
 				Habillage.VENT)
 		return

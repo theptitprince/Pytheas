@@ -4,8 +4,8 @@
 # (Courant, Vent, Marée ; un second appui sur la couche affichée l'éteint), case « Particules » (courant et vent :
 # particules animées au lieu des flèches), échelle des couleurs graduée (nœuds ; m au-dessus du ZH de référence pour la
 # marée), valeur sous le curseur (courant en nœuds et direction vers où il porte, vent en nœuds et direction d'où il
-# vient, marée en m), heure UTC et coefficient de l'instantané, mention de la vérité et « Ne pas utiliser pour la
-# navigation ».
+# vient, marée en m), heure UTC et coefficient de l'instantané (la vérité est dite au bandeau du poste, la mention
+# « Ne pas utiliser pour la navigation » sur la carte).
 extends PanelContainer
 
 const Habillage := preload("res://poste/habillage.gd")
@@ -61,8 +61,6 @@ func _ready() -> void:
 	colonne.add_child(_curseur)
 	_instant = _etiquette("", Habillage.TEXTE_ATTENUE)
 	colonne.add_child(_instant)
-	var verite := _etiquette("Vérité du serveur · ne pas utiliser pour la navigation", Habillage.AVERTISSEMENT)
-	colonne.add_child(verite)
 	regler_couche(couche)
 
 

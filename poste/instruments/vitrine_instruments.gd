@@ -1,8 +1,7 @@
 # ETDEL © 2026 — vitrine des instruments de la cabine : démonstration avec des mesures d'exemple, et captures
 #
 # J9a (0.16.0). Affiche tous les instruments de poste/instruments/ avec des mesures d'exemple (valeurs de
-# démonstration, sans physique : elles ne viennent pas du serveur) qui varient lentement ; l'interrupteur et l'AIS
-# répondent comme le ferait le serveur (état publié une demi-seconde après l'ordre). Captures (fenêtre ouverte, pas
+# démonstration, sans physique : elles ne viennent pas du serveur) qui varient lentement ; l'interrupteur répond comme le ferait le serveur (état publié une demi-seconde après l'ordre). Captures (fenêtre ouverte, pas
 # en mode sans écran : le rendu hors écran en a besoin) :
 #   "$GODOT_PYTHEAS" --path phileas res://poste/instruments/vitrine_instruments.tscn -- --capture <dossier>
 # écrit dans <dossier> instrument_<nom>.png (tablette 1280 × 800) et instrument_<nom>_telephone.png (412 × 915) ;
@@ -12,7 +11,7 @@ extends Control
 const Protocole := preload("res://reseau/protocole.gd")
 const Style := preload("res://poste/instruments/style_openbridge.gd")
 
-const NOMS: Array[String] = ["gps", "gyro", "magnetique", "loch", "anemometre", "clinometre", "ais"]
+const NOMS: Array[String] = ["gps", "gyro", "magnetique", "loch", "clinometre"]
 const TAILLES := {"": Vector2i(1280, 800), "_telephone": Vector2i(412, 915)}
 const TAILLES_VARIANTES := {"_bande": Vector2i(1600, 260), "_carre": Vector2i(480, 480)}
 const DELAI_SERVEUR := 0.5                 # s, état « publié » après un ordre (démonstration)
@@ -55,8 +54,7 @@ static func mesures_exemple(t := 0.0) -> Dictionary:
 				"declinaison": declinaison},
 		"loch": {"u_eau": 6.4, "v_eau_avant": 0.15, "v_eau_arriere": -0.21, "u_fond": 6.2, "v_fond_avant": 0.36,
 				"v_fond_arriere": -0.05},
-		"anemometre": {"apparent_angle": deg_to_rad(35.0 + 3.0 * sin(t)), "apparent_vitesse": 9.4,
-				"vrai_angle": deg_to_rad(62.0), "vrai_vitesse": 5.0, "vrai_direction": deg_to_rad(157.0)},
+
 		"clinometre": {"gite": gite, "assiette": deg_to_rad(-0.4)},
 	}
 
@@ -64,7 +62,6 @@ static func mesures_exemple(t := 0.0) -> Dictionary:
 func _ready() -> void:
 	description = description_exemple()
 	etat.mesures = mesures_exemple()
-	etat.ais_statut = 0
 	var arguments := OS.get_cmdline_user_args()
 	var i := arguments.find("--capture")
 	if i >= 0 and i + 1 < arguments.size():
@@ -86,7 +83,6 @@ func _ready() -> void:
 func _nouvel_instrument(nom: String) -> Control:
 	var instrument: Control = script_instrument(nom).new()
 	instrument.set("envoyer_afficheur", _afficheur)
-	instrument.set("envoyer_ais", _ais)
 	instrument.call("afficher_navire", description)
 	instrument.call("afficher_etat", etat)
 	return instrument
@@ -120,21 +116,18 @@ func _process(delta: float) -> void:
 
 
 ## Ce que ferait le serveur : afficheur allumé ou éteint, publié après DELAI_SERVEUR.
-func _afficheur(nom: String, marche: bool) -> void:
+func _afficheur(nom: String, marche: bool, copie: String) -> void:
 	var publier := func() -> void:
+		if not etat.afficheurs_publies:            # premier interrupteur : les autres copies, allumées jusque-là
+			etat.afficheurs_publies = true
+			for instrument: Control in _instruments:
+				etat.afficheurs["%s/%s" % [instrument.call("nom_instrument"), instrument.get("copie")]] = true
 		if marche:
-			etat.afficheurs.erase(nom)
+			etat.afficheurs["%s/%s" % [nom, copie]] = true
 		else:
-			etat.afficheurs[nom] = false
+			etat.afficheurs.erase("%s/%s" % [nom, copie])
 	_a_publier.append({"instant": _temps + DELAI_SERVEUR, "action": publier})
 
-
-## Ce que ferait le serveur : transpondeur AIS réglé, publié après DELAI_SERVEUR.
-func _ais(en_service: bool, statut: int) -> void:
-	var publier := func() -> void:
-		etat.ais_en_service = en_service
-		etat.ais_statut = statut
-	_a_publier.append({"instant": _temps + DELAI_SERVEUR, "action": publier})
 
 
 # --- Captures ---------------------------------------------------------------------------------------------------------
@@ -166,7 +159,7 @@ func _capture(nom: String, taille: Vector2i, chemin: String, variante: String) -
 	var e := Protocole.EtatNavire.new()
 	e.mesures = {} if variante == "sans_mesure" else mesures_exemple()
 	if variante == "eteint":
-		e.afficheurs[nom] = false
+		e.afficheurs_publies = true          # publiés, aucun allumé
 	if variante == "hors_service":
 		var liste := PackedStringArray(Protocole.INSTRUMENTS)
 		liste.remove_at(liste.find(nom))

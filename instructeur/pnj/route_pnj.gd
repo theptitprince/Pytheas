@@ -149,7 +149,7 @@ static func texte_point(route: Dictionary, rang: int, depart: Vector2, gamma: fl
 	var morceaux := PackedStringArray(["%d" % (rang + 1)])
 	if is_finite(avant.x) and is_finite(avant.y) and avant.distance_to(ici) >= 0.5:
 		morceaux.append("%03d° %s" % [roundi(rad_to_deg(route_vraie(avant, ici, gamma))) % 360,
-				Unites.texte_distance(avant.distance_to(ici))])
+				Unites.texte_distance_instructeur(avant.distance_to(ici))])
 	morceaux.append_array(textes_reglages_point(p))
 	return "  ".join(morceaux)
 

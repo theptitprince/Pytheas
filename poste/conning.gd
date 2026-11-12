@@ -29,9 +29,8 @@
 # Petits fonds : pastille « ÉCHOUAGE » (rouge, alerte du serveur). 0.15.1 (principe d'ETDEL, « on joue le vrai » :
 # chaque instrument montre ce qu'il montrerait à bord, rien de plus) : la case FOND de la 0.10.0 (sonde au milieu,
 # hauteur sous quille, squat : valeurs vraies sans instrument) et la pastille SOUS QUILLE sont retirées ; la profondeur
-# se lit au sondeur (onglet Sondeur). La route fond reste une valeur du GPS, dans sa case, jamais sur le cap. Le seuil
-# par défaut de l'alarme du sondeur (seuil_hsq_defaut : 10 % du tirant d'eau du navire, au moins 1 m, ESTIME) reste
-# ici. Propulseurs d'étrave au choix (0.15.1, etat.navires[].choisis : masque des propulseurs en service) : nombre en
+# se lit au sondeur (onglet ECHO SOUNDER). La route fond reste une valeur du GPS, dans sa case, jamais sur le cap.
+# Propulseurs d'étrave au choix (0.15.1, etat.navires[].choisis : masque des propulseurs en service) : nombre en
 # service, et ordre commun lu sur le premier propulseur en service dont l'ordre n'est pas nul.
 # Compact (0.6.0) : polices et marges réduites (poste/habillage.gd), cases serrées ; dans une case à plusieurs rangées
 # (safrans, lignes, propulseurs), seule la dernière jauge porte les étiquettes de l'échelle, commune aux rangées.
@@ -56,10 +55,7 @@ const RECOUVREMENT_LEGENDE := 6
 const RECOUVREMENT_GIRATION := 6       # px : la jauge de giration (sans consigne) remonte sous la valeur
 const ECART_TETE_JAUGE := 2            # px : sous la valeur d'une case à une jauge, le triangle de la consigne
 const PASCALS_PAR_BAR := 1e5
-## ESTIME (J5, choix de conception, à valider par ETDEL) : seuil d'alarme de la hauteur sous quille, fraction du tirant
-## d'eau, avec un plancher en mètres (le plus grand des deux).
-const SEUIL_HSQ_FRACTION := 0.10
-const SEUIL_HSQ_MIN := 1.0
+
 
 var _titre: Label
 var _cap: Label
@@ -269,13 +265,6 @@ func afficher_etat(etat: Protocole.EtatNavire) -> void:
 	_lancement_refuse.visible = refuse
 	_alertes.visible = a_terre or hors_zone or echouage or air_bas or refuse
 
-
-## Seuil d'alarme par défaut de la hauteur sous quille (m) : SEUIL_HSQ_FRACTION du tirant d'eau, au moins
-## SEUIL_HSQ_MIN (tirant d'eau inconnu : SEUIL_HSQ_MIN).
-static func seuil_hsq_defaut(tirant_eau: float) -> float:
-	if is_nan(tirant_eau):
-		return SEUIL_HSQ_MIN
-	return maxf(SEUIL_HSQ_FRACTION * tirant_eau, SEUIL_HSQ_MIN)
 
 
 ## Air de lancement : pression (bar), jauge (repère de l'alarme en consigne), compresseurs ; orange sous l'alarme,

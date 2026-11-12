@@ -99,6 +99,8 @@ signal fichier_paquet_recu(chemin: String, local: String)
 ## comprises) et courbes de marée des ports (Protocole.lire_marees), reçus quand le bonjour les demande (champs_voulus).
 signal champs_recus(champs: Dictionary)
 signal marees_recues(marees: Dictionary)
+## 0.30.0 : efforts par module (forme canonique de Protocole.lire_efforts), mode labo, toutes les PERIODE_EFFORTS s.
+signal efforts_recus(efforts: Dictionary)
 
 ## États de la connexion.
 const HORS_LIGNE := "hors_ligne"       # pas de session : en attente du prochain essai, ou déconnecté
@@ -347,7 +349,8 @@ func annoncer_ecran(annonce: Dictionary) -> int:
 	return _envoyer_avec_id(Protocole.ecran(_prochain_id, str(annonce.get("poste", "")),
 			str(annonce.get("appareil", "")), int(annonce.get("ecran", 0)), int(annonce.get("largeur", 0)),
 			int(annonce.get("hauteur", 0)), float(annonce.get("largeur_mm", 0.0)), float(annonce.get("hauteur_mm", 0.0)),
-			str(annonce.get("application", "")), str(annonce.get("plateforme", "")), bool(annonce.get("libre", false))))
+			str(annonce.get("application", "")), str(annonce.get("plateforme", "")), bool(annonce.get("libre", false)),
+			Vector2i(int(annonce.get("fenetre_largeur", 0)), int(annonce.get("fenetre_hauteur", 0)))))
 
 
 ## 0.17.0 : vrai si le serveur de la session connaît les écrans de cabine (version 0.17.0 ou plus récente) : un serveur
@@ -370,10 +373,10 @@ func configurateur(action: String, champs := {}) -> int:
 
 
 ## 0.16.0 : interrupteur de l'afficheur d'un instrument du navire (Protocole.INSTRUMENTS) ; rend l'id, ou −1.
-func envoyer_afficheur(navire: String, instrument: String, marche: bool) -> int:
+func envoyer_afficheur(navire: String, instrument: String, marche: bool, copie := "") -> int:
 	if not session_etablie() or navire.is_empty() or not Protocole.INSTRUMENTS.has(instrument):
 		return -1
-	return _envoyer_avec_id(Protocole.afficheur(_prochain_id, navire, instrument, marche))
+	return _envoyer_avec_id(Protocole.afficheur(_prochain_id, navire, instrument, marche, copie))
 
 
 ## 0.16.0 : transpondeur AIS (en_service : bool ou null ; statut de 0 à STATUT_AIS_MAX ou null) ; rend l'id, ou −1.
@@ -1039,6 +1042,10 @@ func _traiter_ligne(ligne: PackedByteArray) -> void:
 			if lecteur.valide():
 				dernieres_marees = marees_lues
 				marees_recues.emit(marees_lues)
+		Protocole.EFFORTS:
+			var efforts_lus := Protocole.lire_efforts(message, lecteur)
+			if lecteur.valide():
+				efforts_recus.emit(efforts_lus)
 		Protocole.REFUS:
 			erreurs += 1
 			_perte("refusé par le serveur : " + Protocole.lire_motif(message, lecteur))

@@ -7,16 +7,16 @@
 #   si cette fenêtre a la commande du navire (message commande), source du cap (HDG GYRO ou HDG MAG), cap mesuré par la
 #   source en vigueur (« **** » sans mesure), SET HEADING (cap à suivre publié par le serveur), PRESET HEADING (cap
 #   pré-affiché, local), méthode de virage (RUD LIM : limite de barre ; RATE : taux en °/min ou RADIUS : rayon en NM),
-#   indicateur ALARM (vidéo inverse clignotante, fixe une fois acquitté) et OFF HDG, ligne du bas au choix (ordre de
-#   barre publié, barre réelle mesurée, taux de giration du gyrocompas), libellés des quatre touches programmables ;
-# - touches MODE, MENU (fait défiler les menus des touches programmables), PRESET puis ACCEPT, 1/10° (le bouton
-#   rotatif passe au dixième de degré), TAKE OVER (prise de commande de la fenêtre), luminosité ▲▼ (au bout de
-#   l'échelle, palette suivante : jour, crépuscule, nuit) ; bouton rotatif du cap ordonné (un cran = 1°, ou 0,1°,
-#   sens horaire = augmente ; sans PRESET, le cap à suivre change aussitôt) ;
+#   indicateur ALARM (vidéo inverse clignotante, fixe une fois acquitté) et OFF HDG (ou HDG FAIL : source du cap
+#   absente), ligne du bas au choix (ordre de barre publié, barre réelle mesurée, taux de giration du gyrocompas), libellés des quatre touches programmables ;
+# - touches MODE, MENU (fait défiler les menus des touches programmables), PRESET puis ACCEPT, 1/10° (+ et − passent
+#   au dixième de degré), TAKE OVER (prise de commande de la fenêtre), luminosité ▲▼ (au bout de l'échelle, palette
+#   suivante : jour, crépuscule, nuit) ; cap ordonné réglé par les touches + et − (1° ou 0,1° par appui ; sans PRESET,
+#   le cap à suivre change aussitôt ; docs/20_instruments.md § 6.8 : elles remplacent le bouton rotatif) ;
 # - à côté, le sélecteur de mode de barre (HAND ↔ AUTO) du panneau de commande de barre : modes du serveur
 #   « manuel » et « cap » (tout ordre de barre à la main remet le serveur en manuel : le sélecteur le montre).
-# Menus des touches programmables (MENU) : PARAMETER (RUDDER = gain, COUNTER RUDDER = contre-barre, RUD LIM = limite de
-# barre, OFF HDG = écart d'alarme ; − et + puis EXIT), TURN (RATE ou RADIUS : méthode de virage du serveur ; RADIUS
+# Menus des touches programmables (MENU) : PARAMETER (RUD LIM = limite de barre, OFF HDG = écart d'alarme ; − et +
+# puis EXIT ; gain et contre-barre se règlent à la création du navire, pas à bord), TURN (RATE ou RADIUS : méthode de virage du serveur ; RADIUS
 # offert seulement avec le loch en service, comme sur l'appareil réel ; − et + sur la valeur de la méthode en vigueur),
 # HDG SOURCE (GYRO, MAG), DISPLAY (ligne du bas). Alarme d'écart de cap calculée par le serveur (« pilote:ecart_cap »),
 # acquittée par la touche programmable ACK, partagée avec les autres fenêtres du navire.
@@ -40,8 +40,7 @@ const PAGE_SOURCE := "HDG SOURCE"
 const PAGE_AFFICHAGE := "DISPLAY"
 const PAGES_MENU: Array[String] = [PAGE_PARAMETRES, PAGE_VIRAGE, PAGE_SOURCE, PAGE_AFFICHAGE]
 ## Réglages de la page PARAMETER : [champ du protocole, libellé de la touche, libellé à l'écran, pas, unité].
-const PARAMETRES := [["gain", "RUDDER", "RUDDER", 0.1, ""], ["contre_barre", "C-RUDDER", "COUNTER RUDDER", 0.1, ""],
-		["limite", "RUD LIM", "RUD LIM", 1.0, "°"], ["ecart_alarme", "OFF HDG", "OFF HDG LIMIT", 1.0, "°"]]
+const PARAMETRES := [["limite", "RUD LIM", "RUD LIM", 1.0, "°"], ["ecart_alarme", "OFF HDG", "OFF HDG LIMIT", 1.0, "°"]]
 const PAS_TAUX := 5.0                                # °/min (comme l'onglet Pilote)
 const PAS_RAYON := 0.05                              # NM (ESTIME, pas d'affichage au centième de mille)
 ## Ligne du bas (DISPLAY OPTIONS de la notice) : ordre de barre, barre réelle, taux de giration.
@@ -49,7 +48,7 @@ const LIGNES_BAS: Array[String] = ["ordre", "barre", "rot"]
 
 var _page := PAGE_PARAMETRES
 var _edition := ""                                   # champ de PARAMETER en cours de réglage ("" : aucun)
-var _dixieme := false                                # bouton rotatif au dixième de degré
+var _dixieme := false                                # + et − au dixième de degré
 var _preset := NAN                                   # degrés, cap pré-affiché (NAN : aucun)
 var _cap_demande := NAN                              # degrés, cap envoyé pas encore publié
 var _instant_cap := 0.0
@@ -148,9 +147,12 @@ func genres_alarmes() -> Array:
 
 
 func alarmes_presentes() -> PackedStringArray:
+	var codes := PackedStringArray()
 	if etat_pilote != null and etat_pilote.alarme:
-		return PackedStringArray([Protocole.ALARME_PILOTE])
-	return PackedStringArray()
+		codes.append(Protocole.ALARME_PILOTE)
+	if etat_pilote != null and etat_pilote.source_absente:
+		codes.append(Protocole.ALARME_PILOTE_SOURCE)
+	return codes
 
 
 func _envoyer(reglages: Dictionary) -> int:
@@ -161,8 +163,8 @@ func _envoyer(reglages: Dictionary) -> int:
 
 # --- Touches -------------------------------------------------------------------------------------------------------
 
-## Bouton rotatif : un cran (sens > 0 : horaire) ; 1° ou 0,1° ; PRESET engagé : cap pré-affiché seulement.
-func tourner(sens: int) -> void:
+## Touche + (sens > 0) ou − : 1° ou 0,1° ; PRESET engagé : cap pré-affiché seulement.
+func pas_cap(sens: int) -> void:
 	var pas := (0.1 if _dixieme else 1.0) * signf(sens)
 	if not is_nan(_preset):
 		_preset = fposmod(snappedf(_preset + pas, 0.1), 360.0)
@@ -263,7 +265,7 @@ func _libelles_page() -> PackedStringArray:
 		PAGE_MODE:
 			return PackedStringArray(["AUTO", "", "", ""])
 		PAGE_PARAMETRES:
-			return PackedStringArray([PARAMETRES[0][1], PARAMETRES[1][1], PARAMETRES[2][1], PARAMETRES[3][1]])
+			return PackedStringArray([PARAMETRES[0][1], PARAMETRES[1][1], "", ""])
 		PAGE_VIRAGE:
 			return PackedStringArray(["RATE", "RADIUS" if loch_disponible() else "", "−", "+"])
 		PAGE_SOURCE:
@@ -293,7 +295,8 @@ func touche_programmable(indice: int) -> void:
 			if indice == 0:
 				selecteur(Protocole.MODE_PILOTE_CAP)
 		PAGE_PARAMETRES:
-			_edition = str(PARAMETRES[indice][0])
+			if indice < PARAMETRES.size():
+				_edition = str(PARAMETRES[indice][0])
 		PAGE_VIRAGE:
 			match indice:
 				0:
@@ -322,22 +325,18 @@ func regler(champ: String, sens: int) -> void:
 	var affiche := valeur_affichee(champ)
 	if is_nan(affiche):
 		return
-	var pas := PAS_RAYON if champ == "rayon" else (PAS_TAUX if champ == "taux_max" else 0.1)
+	var pas := PAS_RAYON if champ == "rayon" else (PAS_TAUX if champ == "taux_max" else 1.0)
 	for p: Array in PARAMETRES:
 		if p[0] == champ:
 			pas = float(p[3])
 	_envoyer({champ: valeur_protocole(champ, affiche + pas * sens)})
 
 
-## Valeur affichée d'un réglage publié (sans dimension ; degrés ; °/min ; NM).
+## Valeur affichée d'un réglage publié (degrés ; °/min ; NM).
 func valeur_affichee(champ: String) -> float:
 	if etat_pilote == null:
 		return NAN
 	match champ:
-		"gain":
-			return etat_pilote.gain
-		"contre_barre":
-			return etat_pilote.contre_barre
 		"limite":
 			return rad_to_deg(etat_pilote.limite)
 		"ecart_alarme":
@@ -352,8 +351,6 @@ func valeur_affichee(champ: String) -> float:
 ## Valeur du protocole d'un réglage affiché (arrondie au pas de l'affichage).
 static func valeur_protocole(champ: String, affiche: float) -> float:
 	match champ:
-		"gain", "contre_barre":
-			return maxf(snappedf(affiche, 0.1), 0.0)
 		"limite", "ecart_alarme":
 			return deg_to_rad(roundf(affiche))
 		"taux_max":
@@ -370,7 +367,7 @@ const TOUCHE_CDU := {"couleur": Color("50555c")}
 
 
 func dessiner_facade(taille: Vector2) -> void:
-	# CDU : boîtier gris foncé, écran à gauche, touches et bouton rotatif à droite, touches programmables dessous.
+	# CDU : boîtier gris foncé, écran à gauche, touches et + − du cap à droite, touches programmables dessous.
 	var cdu := Rect2(0.0, 0.0, 576.0, taille.y)
 	boitier(cdu, GRIS_CDU, 14.0)
 	draw_rect(rect_ecran().grow(6.0), Color("15171a"))
@@ -397,8 +394,9 @@ func dessiner_facade(taille: Vector2) -> void:
 	for i in 8:
 		var a := TAU * i / 8.0
 		draw_line(soleil + Vector2.from_angle(a) * 5.5, soleil + Vector2.from_angle(a) * 8.0, gris_soleil, 1.2)
-	molette(Vector2(500.0, 210.0), 52.0, tourner, Color("26292d"))
-	texte_milieu(Vector2(500.0, 146.0), "SET HDG", 9.0, Color("b8bcc0") if eclairage != NUIT else Color("d89a3a"), 0,
+	touche(Rect2(446.0, 164.0, 50.0, 64.0), "@moins", pas_cap.bind(-1), TOUCHE_CDU)
+	touche(Rect2(504.0, 164.0, 50.0, 64.0), "@plus", pas_cap.bind(1), TOUCHE_CDU)
+	texte_milieu(Vector2(500.0, 150.0), "SET HDG", 9.0, Color("b8bcc0") if eclairage != NUIT else Color("d89a3a"), 0,
 			police_facade())
 	# Sélecteur de mode de barre (panneau de commande de barre), à droite du CDU.
 	_selecteur(Rect2(590.0, 0.0, 170.0, taille.y))
@@ -482,9 +480,8 @@ func dessiner_ecran(zone: Rect2) -> void:
 				libelle = prm[2]
 				unite = prm[4]
 		var v := valeur_affichee(_edition)
-		var format := "%.1f" if _edition in ["gain", "contre_barre"] else "%.0f"
 		texte(Vector2(p.position.x + 4.0, y + 18.0), libelle, 13.0, fort)
-		texte(Vector2(p.end.x, y + 18.0), "--" if is_nan(v) else (format % v) + unite, 16.0, fort, 1)
+		texte(Vector2(p.end.x, y + 18.0), "--" if is_nan(v) else ("%.0f" % v) + unite, 16.0, fort, 1)
 	else:
 		var limite := valeur_affichee("limite")
 		texte(Vector2(p.position.x + 4.0, y + 16.0), "RUD LIM %s" % ("--" if is_nan(limite) else "%.0f°" % limite),
@@ -498,7 +495,8 @@ func dessiner_ecran(zone: Rect2) -> void:
 			texte(Vector2(p.end.x, y + 16.0), "RATE %s" % ("--" if is_nan(taux) else "%.0f°/min" % taux), 12.0,
 					texte_c, 1)
 	if alarme:
-		texte(Vector2(p.position.x + 4.0, y + 33.0), "OFF HDG", 12.0, couleur("alarme"))
+		texte(Vector2(p.position.x + 4.0, y + 33.0), "HDG FAIL" if etat_pilote.source_absente else "OFF HDG", 12.0,
+				couleur("alarme"))
 	texte(Vector2(p.end.x, y + 33.0), _ligne_bas(), 12.0, texte_c, 1)
 	# Libellés des touches programmables, au bas de l'écran, au-dessus des touches.
 	var bas := zone.end.y - 20.0

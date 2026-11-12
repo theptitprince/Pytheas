@@ -97,7 +97,7 @@ static func texte_milieu(ci: Control, e: float, centre: Vector2, chaine: String,
 	texte(ci, e, Vector2(centre.x, centre.y + decalage), chaine, taille, couleur, alignement)
 
 
-# --- Mise en forme des valeurs (affichage marin, virgule décimale) -----------------------------------------------
+# --- Mise en forme des valeurs (affichage de bord, en anglais : point décimal) ------------------------------------
 
 ## Nombre à `decimales` ; NAN : tirets.
 static func chiffres(valeur: float, decimales: int) -> String:
@@ -106,7 +106,7 @@ static func chiffres(valeur: float, decimales: int) -> String:
 	var unite := pow(10.0, -decimales)
 	if absf(valeur) < 0.5 * unite:
 		valeur = 0.0
-	return (("%." + str(decimales) + "f") % valeur).replace(".", ",")
+	return ("%." + str(decimales) + "f") % valeur
 
 
 ## Cap ou route (rad) sur trois chiffres au dixième : « 095,3° » ; NAN : tirets.
@@ -114,7 +114,7 @@ static func cap_dixieme(angle: float) -> String:
 	if is_nan(angle) or is_inf(angle):
 		return TIRETS
 	var dixiemes := posmod(roundi(fposmod(rad_to_deg(angle), 360.0) * 10.0), 3600)
-	return "%03d,%d°" % [floori(dixiemes / 10.0), dixiemes % 10]
+	return "%03d.%d°" % [floori(dixiemes / 10.0), dixiemes % 10]
 
 
 ## Cap (rad) au demi-degré : « 093,5° », « 094,0° » ; NAN : tirets.
@@ -122,7 +122,7 @@ static func cap_demi_degre(angle: float) -> String:
 	if is_nan(angle) or is_inf(angle):
 		return TIRETS
 	var demis := posmod(roundi(fposmod(rad_to_deg(angle), 360.0) * 2.0), 720)
-	return "%03d,%d°" % [floori(demis / 2.0), 5 * (demis % 2)]
+	return "%03d.%d°" % [floori(demis / 2.0), 5 * (demis % 2)]
 
 
 ## Direction (rad) au degré : « 250° » ; NAN : tirets.
@@ -141,7 +141,7 @@ static func degres_minutes(valeur: float, chiffres_degres: int, positif: String,
 	var degres := floori(milliemes / 60000.0)
 	var reste := milliemes - degres * 60000
 	var hemisphere := positif if valeur >= 0.0 or milliemes == 0 else negatif
-	var format := "%0" + str(chiffres_degres) + "d°%02d,%03d′ "
+	var format := "%0" + str(chiffres_degres) + "d°%02d.%03d′ "
 	return format % [degres, floori(reste / 1000.0), reste % 1000] + hemisphere
 
 
@@ -153,20 +153,20 @@ static func longitude(lon: float) -> String:
 	return degres_minutes(lon, 3, "E", "W")
 
 
-## Bord d'une valeur signée (> 0 : tribord) telle qu'affichée à `decimales` : « Td », « Bd », ou "" si elle s'affiche
-## nulle ou sans objet.
+## Bord d'une valeur signée (> 0 : tribord) telle qu'affichée à `decimales` : « STBD », « PORT », ou "" si elle
+## s'affiche nulle ou sans objet.
 static func bord(valeur: float, decimales: int) -> String:
 	if is_nan(valeur) or absf(valeur) < 0.5 * pow(10.0, -decimales):
 		return ""
-	return "Td" if valeur > 0.0 else "Bd"
+	return "STBD" if valeur > 0.0 else "PORT"
 
 
 ## Couleur d'une valeur signée : rouge bâbord, vert tribord, texte fort si nulle ou sans objet.
 static func couleur_bord(valeur: float, decimales: int) -> Color:
 	match bord(valeur, decimales):
-		"Td":
+		"STBD":
 			return TRIBORD
-		"Bd":
+		"PORT":
 			return BABORD
 	return TEXTE_FORT
 
