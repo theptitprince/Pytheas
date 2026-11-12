@@ -1,0 +1,42 @@
+{
+  "description": "0.26.0 : route d'un navire de trafic dont le statut change au passage de points : pêche au point 1, en route au point 2",
+  "trame": "{\"type\":\"route\",\"id\":13,\"navire\":\"chalut_1\",\"route\":{\"points\":[{\"n\":-5500.0,\"e\":-3200.0},{\"n\":-3500.0,\"e\":-2500.0,\"vitesse\":1.54,\"statut\":\"peche\"},{\"n\":-3000.0,\"e\":-4000.0,\"vitesse\":4.12,\"statut\":\"route\"}],\"vitesse\":4.12,\"fin\":\"continuer\"}}",
+  "lu": {
+    "id": 13.0,
+    "navire": "chalut_1",
+    "route": {
+      "depart": null,
+      "fin": "continuer",
+      "points": [
+        {
+          "attente": 0.0,
+          "barre": null,
+          "e": -3200.0,
+          "n": -5500.0,
+          "rayon": null,
+          "vitesse": null
+        },
+        {
+          "attente": 0.0,
+          "barre": null,
+          "e": -2500.0,
+          "n": -3500.0,
+          "rayon": null,
+          "statut": "peche",
+          "vitesse": 1.54
+        },
+        {
+          "attente": 0.0,
+          "barre": null,
+          "e": -4000.0,
+          "n": -3000.0,
+          "rayon": null,
+          "statut": "route",
+          "vitesse": 4.12
+        }
+      ],
+      "vitesse": 4.12
+    },
+    "type": "route"
+  }
+}

@@ -4,6 +4,7 @@
   "lu": {
     "action": "retirer",
     "id": 8.0,
+    "livree": null,
     "navire": null,
     "nom": "kvlcc2_1",
     "type": "pnj"

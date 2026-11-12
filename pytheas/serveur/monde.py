@@ -155,9 +155,10 @@ l'acquittement est une nouvelle alarme, à acquitter).
   `evenements` avec le pas et le navire ; un PNJ dont la route finit par « disparaître » est retiré au début du pas
   suivant (`_retirer`).
 - Feux et marques des PNJ (`pnj` : navires sans cabine, posés par l'exercice ; `feux_navire.feux_pnj`) : chaque pas,
-  avant les ordres, l'état des feux et des marques de chaque PNJ est tiré de sa situation (en route, échoué, non
-  maître de sa manœuvre quand il est figé par un autre contact) et de la nuit (`nuit` : heure d'éclairage → vrai de
-  nuit, posé par l'exercice, évalué à la seconde d'éclairage entière pour rester une fonction du pas) ou de la
+  avant les ordres, l'état des feux et des marques de chaque PNJ est tiré de son statut (0.26.0, `statut_pnj` :
+  discrets["statut"], ou échoué, non maître de sa manœuvre quand il est figé), de son erre et de la nuit (`nuit` :
+  heure d'éclairage → vrai de nuit, posé par l'exercice, évalué à la seconde d'éclairage entière pour rester une
+  fonction du pas) ou de la
   visibilité réduite ; non journalisé (fonction de l'état, des réglages d'environnement et de l'éclairage
   journalisés : refait au rejeu).
 - PNJ ajoutés et retirés en direct (instructeur, 4e temps du déroulé) : `ajouter_en_direct` dépose un navire déjà
@@ -811,8 +812,19 @@ class Monde:
                 self._ecrire_discret(navire, cinematique.CLE_ETAT, None)
 
     def est_cinematique(self, navire: str) -> bool:
-        """0.18.0 : le navire est un PNJ cinématique (ni RK4, ni barre, ni machine)."""
-        return navire in self.pnj and navire in self.parametres_cinematiques
+        """0.18.0 : le navire est un PNJ cinématique (ni RK4, ni barre, ni machine) ; 0.26.0 : un PNJ ajouté en direct
+        et pas encore au monde aussi (aperçu publié en pause, `apercu_en_attente`)."""
+        if navire in self.modeles:
+            return navire in self.pnj and navire in self.parametres_cinematiques
+        depot = self._depot_en_attente(navire)
+        return depot is not None and depot.parametres_cinematiques is not None
+
+    def _depot_en_attente(self, navire: str) -> DepotPnj | None:
+        """PNJ ajouté en direct et pas encore au monde (`ajouter_en_direct`) ; None sinon. Tout fil (liste copiée)."""
+        if navire in self.modeles:
+            return None
+        return next((depot for action, depot in list(self._pnj_en_attente)
+                     if action == "ajouter" and depot.nom == navire), None)
 
     def _avancer_pnj(self, nom: str, etat: EtatNavire, reglages: ReglagesEnvironnement) -> EtatNavire:
         """Un pas d'un PNJ cinématique non figé (en-tête du module) ; événements notés, retrait au pas suivant."""
@@ -831,8 +843,15 @@ class Monde:
             return False
         return bool(self.nuit(float(math.floor(self.heure + self._decalage_nuit))))
 
+    def statut_pnj(self, nom: str, etat: EtatNavire) -> str:
+        """0.26.0 : statut appliqué du navire de trafic `nom` dans l'état `etat` (`feux_navire.situation_pnj`) ; feux
+        d'un PNJ déposé et pas encore au monde : ceux de son dépôt (statut par défaut de l'aperçu publié en pause)."""
+        depot = self._depot_en_attente(nom)
+        noms = self.noms_feux.get(nom, ()) if depot is None else tuple(depot.noms_feux)
+        return situation_pnj(etat.discrets.get("fige"), str(etat.discrets.get(cinematique.CLE_STATUT, "")), noms)
+
     def _feux_pnj(self, visibilite: float) -> None:
-        """Feux et marques des PNJ, d'après leur situation, la nuit et la visibilité (en-tête du module)."""
+        """Feux et marques des PNJ, d'après leur statut, leur erre, la nuit et la visibilité (en-tête du module)."""
         if not self.pnj:
             return
         nuit = self.est_nuit()
@@ -840,9 +859,10 @@ class Monde:
             if nom not in self.etats:
                 continue
             etat = self.etats[nom]
-            situation = situation_pnj(etat.discrets.get("fige"))
-            masque = feux_pnj(self.noms_feux.get(nom, ()), situation, nuit, visibilite)
-            marques = marques_pnj(situation, self.noms_feux.get(nom, ()))
+            situation = self.statut_pnj(nom, etat)
+            erre = "fige" not in etat.discrets and float(etat.nu[0]) != 0.0
+            masque = feux_pnj(self.noms_feux.get(nom, ()), situation, erre, nuit, visibilite)
+            marques = marques_pnj(situation)
             if int(etat.discrets.get("feux", 0)) != masque:
                 self._ecrire_discret(nom, "feux", masque or None)
             if str(etat.discrets.get("marques", "")) != marques:

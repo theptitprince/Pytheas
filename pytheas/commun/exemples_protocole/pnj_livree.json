@@ -1,0 +1,12 @@
+{
+  "description": "0.26.0 : l'instructeur change en place la livrée d'un navire de trafic (préparation ou en direct) ; « hasard » : tirée par le serveur",
+  "trame": "{\"type\":\"pnj\",\"id\":11,\"action\":\"livree\",\"nom\":\"kvlcc2_1\",\"livree\":\"hasard\"}",
+  "lu": {
+    "action": "livree",
+    "id": 11.0,
+    "livree": "hasard",
+    "navire": null,
+    "nom": "kvlcc2_1",
+    "type": "pnj"
+  }
+}

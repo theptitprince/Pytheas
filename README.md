@@ -5,13 +5,13 @@
 
 **La physique d'abord : un navire qui répond comme le vrai, puis la passerelle autour.**
 
-![Version](https://img.shields.io/badge/version-0.25.0-2ea44f)
+![Version](https://img.shields.io/badge/version-0.26.0-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DDL-013243?logo=numpy&logoColor=white)
 ![Plateforme](https://img.shields.io/badge/plateforme-Windows%2010%2F11-4a4a4a)
 ![Licence](https://img.shields.io/badge/licence-%C3%A0%20d%C3%A9finir-lightgrey)
-![Statut](https://img.shields.io/badge/statut-0.26.0%20en%20cours-orange)
+![Statut](https://img.shields.io/badge/statut-0.27.0%20en%20cours-orange)
 
 </div>
 
@@ -20,7 +20,7 @@
 ---
 
 > [!NOTE]
-> **Version 0.25.0 ; clôture des navires (0.26.0) en cours.** Le serveur de simulation, les navires (physique MMG validée au banc
+> **Version 0.26.0 ; socle du monde (0.27.0) en cours.** Le serveur de simulation, les navires (physique MMG validée au banc
 > d'essais, modèles 3D) et les postes Phileas sont en place ; le monde (cartes S-57 et décor 3D de la Manche, zone pilote
 > Le Havre) est reproduit à part et arrive par étapes. En attendant, seule la zone d'essai synthétique est livrée.
 
@@ -32,7 +32,7 @@ passerelle et transmettent les commandes, sur un ou plusieurs écrans, sur un ou
 
 Principe technique : **Python calcule, Godot affiche.** Tout passe par le réseau, même sur un seul PC.
 
-Version actuelle : 0.25.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
+Version actuelle : 0.26.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
 
 ## Sommaire
 
@@ -88,9 +88,10 @@ navire joué : ferry classe E-Flexer.
 | **J11c Zones Pas-de-Calais et baie de Seine** | Deux grandes zones réelles construites par l'atelier de zones en données ouvertes : **Pas-de-Calais** (de 10 milles au Nord de Dunkerque à 10 milles au Sud du cap Blanc-Nez, de Folkestone à la frontière belge : Dunkerque Est et Ouest, Gravelines, Calais, Douvres, Folkestone, DST du détroit) et **baie de Seine** (de 10 milles au Nord d'Antifer à Deauville : Antifer, Le Havre et Port 2000, Honfleur, Trouville-Deauville, l'estuaire et la Seine jusqu'en amont de Port-Jérôme) ; fonds de plusieurs MNT fusionnés par priorité (SHOM TANDEM, HOMONIM et Litto3D, EMODnet, IGN), sondes au zéro hydrographique de chaque port, chenal de la Seine à sa cote publiée ; plusieurs cellules S-57 (côtière, approches, ports) pour OpenCPN et le poste instructeur (niveaux de détail, SCAMIN) ; carte des cabines et **décor 3D réel en tuiles** (relief et falaises du RGE ALTI et du LiDAR de l'Environment Agency, orthophoto, bâtiments de la BD TOPO, ponts de Normandie et de Tancarville, phares et amers) chargées autour du navire, transmises par le réseau à la demande ; chaîne d'import des scènes de Microsoft Flight Simulator déposées par l'utilisateur ; scénarios d'exemple ; ne pas utiliser pour la navigation | **livré (0.21.0)**, à valider ; zones et atelier de zones retirés en 0.25.0, le monde étant produit à part |
 | **J12 Environnement** | **Marée prédite** à la date de l'exercice (constantes harmoniques des marégraphes REFMAR et BODC, interpolées entre les ports ; propagation dans la Seine jusqu'à Caudebec, retard et déformation de l'onde), **courants de marée** des atlas du SHOM, **zones de vent, de courant, de visibilité et de rafales dessinées par l'instructeur** (en préparation et en direct), **rafales** (facteur réglable), **effet de berge**, eau de la Seine saumâtre puis douce, Lune du serveur ; poste instructeur : champs façon Windy, courbes de marée, efforts par module ; vue 3D : niveau de la mer qui suit la marée, brume locale ; atelier : `construire_zone --parties maree` ; ne pas utiliser pour la navigation | **livré (0.22.0)**, à valider ; atelier de zones retiré en 0.25.0 |
 | **Réorganisation** (0.25.0) | Projets séparés (Pytheas, Phileas, Monde, Gnomon), `monde\essai` seule zone livrée ; code conforme aux consignes : heure du serveur partout, cadences NMEA en temps simulé, générateurs aléatoires par sous-système, `--sans-module`, feux des navires selon l'annexe I du RIPAM, fin de route « garder cap et vitesse » | **livré (0.25.0)** |
+| **Navires, clôture** (0.26.0) | Pas variable en mode manœuvre et limiteur de charge, pilote réglé par navire, statut de navigation et livrée du trafic changés en direct (feux, marques, AIS), hauteur d'œil et feux des modèles, tests de la physique (réduction au MMG, empreintes et critères du banc) | **livré (0.26.0)** |
 | **Zones et navires hors du programme** (0.24.0) | Un dossier par zone et par navire à côté du programme, vus sans relancer le serveur ; simulateur livré vide ; scénarios de départ retirés ; « PNJ » devient « trafic » ; notice `NOTICE_ZONES_NAVIRES.md` | **livré (0.24.0)** |
 | **Cartes S-57 des ports** (0.23.0) | Le Havre, Port 2000, Honfleur, Trouville-Deauville, Antifer, Calais, Gravelines, Dunkerque Est et Ouest refaits : terres et fonds des bassins corrigés d'après les cartes SHOM, écluses toutes ouvertes (l'instructeur joue avec la marée), noms des bassins et des quais, balisage et épaves du SHOM, chenal de la Seine sur son tracé | **livré (0.23.0)** ; cartes retirées en 0.25.0 avec leurs zones |
-| Suite | Dans l'ordre : 0.26.0 navires (clôture, en cours) ; 0.27.0 monde, phase 0 : socle (projection Lambert Manche pour tout le monde, marée vives-eaux et mortes-eaux) ; 0.28.0 monde, phase 1 : Le Havre, zone pilote ; 0.29.0 fonctionnement ; 0.30.0 instructeur et cabines ; 0.31.0 appareils ; 0.32.0 monde : patchs suivants et base de la Manche ; puis, de 0.33.0 à 0.45.0 et au-delà : J13 houle ; J14 mouillage ; J15 amarrage ; J16 capteurs sur mesures ; J17 rejeu ; J18 ECDIS ; J20 radar ; J21 trafic en nombre ; J22 instructeur complet ; J23 bibliothèques et éditeurs ; J24 évaluation ; J25 joysticks ; J26+ options |
+| Suite | Dans l'ordre : 0.27.0 monde, phase 0 : socle, en cours (projection Lambert Manche pour tout le monde, marée vives-eaux et mortes-eaux) ; 0.28.0 monde, phase 1 : Le Havre, zone pilote ; 0.29.0 fonctionnement ; 0.30.0 instructeur et cabines ; 0.31.0 appareils ; 0.32.0 monde : patchs suivants et base de la Manche ; puis, de 0.33.0 à 0.45.0 et au-delà : J13 houle ; J14 mouillage ; J15 amarrage ; J16 capteurs sur mesures ; J17 rejeu ; J18 ECDIS ; J20 radar ; J21 trafic en nombre ; J22 instructeur complet ; J23 bibliothèques et éditeurs ; J24 évaluation ; J25 joysticks ; J26+ options |
 
 Chaque jalon livre une version utilisable et testée ; la physique est validée par des essais chiffrés
 avant toute évolution de l'affichage.

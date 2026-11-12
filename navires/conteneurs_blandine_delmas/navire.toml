@@ -253,13 +253,13 @@ type_navire = 70
 # ESTIME, d'après le modèle reçu : yeux dans le volume de sa timonerie.
 x = -57.6     # m, ESTIME : façade de la timonerie du modèle, à hauteur des yeux, moins 1,20 m
 y_aileron = 13.3     # m, ESTIME : bout de l'aileron du modèle
-hauteur_oeil = 22.0     # m au-dessus de la flottaison, ESTIME : plancher de la timonerie du modèle + 1,80 m
+hauteur_oeil = 21.9     # m au-dessus de la flottaison, ESTIME : plancher de la timonerie du modèle + 1,70 m
 x_plage_avant = 78.45     # m, ESTIME : sur le modèle
-hauteur_plage_avant = 12.75     # m : pont du modèle + 1,80 m
+hauteur_plage_avant = 12.65     # m : pont du modèle + 1,70 m
 x_borde_plage_avant = 78.45     # m
 y_borde_plage_avant = 12.1     # m : 0,3 m en dedans du bord du pont du modèle
 x_plage_arriere = -81.09     # m, ESTIME : sur le modèle
-hauteur_plage_arriere = 12.67     # m : pont du modèle + 1,80 m
+hauteur_plage_arriere = 12.57     # m : pont du modèle + 1,70 m
 x_borde_plage_arriere = -81.09     # m
 y_borde_plage_arriere = 14.0     # m : 0,3 m en dedans du bord du pont du modèle
 

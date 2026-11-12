@@ -250,8 +250,13 @@ ROUTE_ATTENTE_MAX = 86400.0       # s : un jour
 PHASES_ROUTE = ("depart", "route", "attente", "fin")
 ACTION_AJOUTER = "ajouter"
 ACTION_RETIRER = "retirer"
-ACTIONS_PNJ = (ACTION_AJOUTER, ACTION_RETIRER)
+ACTION_LIVREE = "livree"          # 0.26.0 : livrée d'un navire changée en place
+ACTIONS_PNJ = (ACTION_AJOUTER, ACTION_RETIRER, ACTION_LIVREE)
 LIVREE_HASARD = "hasard"
+# 0.26.0 : statut de navigation d'un navire de trafic (§ 9.3 : feux, marques et statut AIS qui en découlent,
+# `feux_navire.STATUTS`), donné à sa création et changé au passage d'un point de route ; "" : par défaut (pêche pour
+# un navire de pêche, en route sinon).
+STATUTS_TRAFIC = ("route", "mouillage", "non_maitre", "manoeuvre_restreinte", "tirant_eau", "peche", "echoue")
 MODE_CONFIGURATION = "configuration"
 MODE_SIMULATION = "simulation"
 MODES_ECRAN = (MODE_CONFIGURATION, MODE_SIMULATION)
@@ -1313,14 +1318,31 @@ def _phase_route(valeur: Any, lieu: str) -> str:
     return texte
 
 
+def _statut_trafic(valeur: Any, lieu: str) -> str:
+    texte = _chaine(valeur, lieu)
+    if texte not in ("", *STATUTS_TRAFIC):
+        raise _defaut(lieu, f"statut parmi {', '.join(STATUTS_TRAFIC)}, ou \"\" (par défaut), attendu")
+    return texte
+
+
+def _statut_au_point(valeur: Any, lieu: str) -> str | None:
+    if valeur is not None and valeur not in STATUTS_TRAFIC:
+        raise _defaut(lieu, f"statut parmi {', '.join(STATUTS_TRAFIC)}, ou null, attendu")
+    return valeur
+
+
 def _point_coherent(lus: dict[str, Any], lieu: str) -> None:
     if lus["rayon"] is not None and lus["barre"] is not None:
         raise _defaut((f"{lieu}." if lieu else "") + "barre", "rayon ou barre, pas les deux")
+    if lus["statut"] is None:            # absent : inchangé ; une route sans statut garde sa forme canonique
+        del lus["statut"]
 
 
 _POINT_ROUTE = _objet({"n": (_nombre, _OBLIGATOIRE), "e": (_nombre, _OBLIGATOIRE),
                        "vitesse": (_nombre_non_negatif_ou_null, None), "attente": (_attente, 0.0),
-                       "rayon": (_nombre_positif_ou_null, None), "barre": (_nombre_positif_ou_null, None)},
+                       "rayon": (_nombre_positif_ou_null, None), "barre": (_nombre_positif_ou_null, None),
+                       # 0.26.0 : statut pris par le navire quand il passe ce point.
+                       "statut": (_statut_au_point, None)},
                       _point_coherent)
 
 
@@ -1343,8 +1365,9 @@ def lire_route(valeur: Any, lieu: str = "route") -> dict[str, Any]:
 
 
 def _route_sans_cabine(lus: dict[str, Any], lieu: str) -> None:
-    if lus["route"] is not None and lus["cabine"]:
-        raise _defaut((f"{lieu}." if lieu else "") + "route", "route seulement pour un navire sans cabine")
+    for cle in ("route", "statut"):
+        if lus[cle] and lus["cabine"]:
+            raise _defaut((f"{lieu}." if lieu else "") + cle, f"{cle} seulement pour un navire sans cabine")
 
 
 def _schema_navire_prepare(serveur: bool) -> dict[str, tuple[Lecteur, Any]]:
@@ -1357,6 +1380,8 @@ def _schema_navire_prepare(serveur: bool) -> dict[str, tuple[Lecteur, Any]]:
             "instruments": (_tableau(_chaine), list(INSTRUMENTS)),
             # 0.18.0 : livrée ("" : par défaut du modèle ; LIVREE_HASARD : tirée par le serveur) ; route (sans cabine).
             "livree": (_chaine, ""), "route": (_ROUTE_OU_NULL, None),
+            # 0.26.0 : statut de navigation au départ (sans cabine).
+            "statut": (_statut_trafic, ""),
             # 0.30.0 : navire invalide gardé dans la préparation sans être construit (motif ; "" : valide).
             **({"motif": (_chaine, "")} if serveur else {})}
 
@@ -1449,6 +1474,8 @@ _SCHEMA_NAVIRE_ETAT = {
     "marques": (_marques, ""),
     # 0.18.0 : route d'un PNJ (point visé, phase ; null : sans route), vérité du poste instructeur.
     "route": (_ou_null(_objet({"point": (_entier, _OBLIGATOIRE), "phase": (_phase_route, _OBLIGATOIRE)})), None),
+    # 0.26.0 : statut de navigation en vigueur d'un navire de trafic, vérité ("" : navire de cabine).
+    "statut": (_statut_trafic, ""),
 }
 
 _SCHEMA_DESCRIPTION_NAVIRE = {
@@ -1623,18 +1650,23 @@ def _vitesse_pnj(valeur: Any, lieu: str) -> float:
 _NAVIRE_PNJ = _objet({"nom": (_chaine_non_vide, _OBLIGATOIRE), "modele": (_chaine_non_vide, _OBLIGATOIRE),
                       "titre": (_chaine, _Comme("modele")), "n": (_nombre, _OBLIGATOIRE), "e": (_nombre, _OBLIGATOIRE),
                       "cap": (_nombre, _OBLIGATOIRE), "vitesse": (_vitesse_pnj, _OBLIGATOIRE),
-                      "livree": (_chaine, ""), "route": (_ROUTE_OU_NULL, None)})
+                      "livree": (_chaine, ""), "route": (_ROUTE_OU_NULL, None),
+                      "statut": (_statut_trafic, "")})
 
 
 def _pnj_complet(lus: dict[str, Any], lieu: str) -> None:
     if lus["action"] == ACTION_AJOUTER:
         if lus["navire"] is None:
             raise _defaut("navire", "champ absent")
-        lus["nom"] = None
-    elif lus["action"] == ACTION_RETIRER:
+        lus["nom"] = lus["livree"] = None
+    elif lus["action"] in (ACTION_RETIRER, ACTION_LIVREE):
         if not lus["nom"]:
             raise _defaut("nom", "chaîne non vide attendue")
+        if lus["action"] == ACTION_LIVREE and lus["livree"] is None:
+            raise _defaut("livree", "chaîne attendue")
         lus["navire"] = None
+        if lus["action"] == ACTION_RETIRER:
+            lus["livree"] = None
     else:
         raise _defaut("action", f"action parmi {', '.join(ACTIONS_PNJ)} attendue")
 
@@ -1749,8 +1781,9 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
              # 0.18.0 : routes en vigueur pendant l'exercice en cours (nom du navire → route).
              "routes": (_table_de_routes, {})}, None),
     # 0.18.0 (J10) : PNJ ajouté (navire) ou retiré (nom) par l'instructeur ; route d'un PNJ (null : sans route).
+    # 0.26.0 : action livree : livrée du navire `nom` changée en place.
     PNJ: ({"id": _ID, "action": (_chaine, _OBLIGATOIRE), "navire": (_ou_null(_NAVIRE_PNJ), None),
-           "nom": (_CHAINE_OU_NULL, None)}, _pnj_complet),
+           "nom": (_CHAINE_OU_NULL, None), "livree": (_CHAINE_OU_NULL, None)}, _pnj_complet),
     ROUTE: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "route": (_ROUTE_OU_NULL, _OBLIGATOIRE)}, None),
     ORDRES: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE),
               "ordres": (_table_de_nombres(non_vide=True), _OBLIGATOIRE)}, None),

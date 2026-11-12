@@ -52,7 +52,6 @@ precision_helice = "en voûte"
 notes = [
     "Navire ESTIME dans son ensemble (chalutier coquillier de 16 m de la Manche) : dimensions, déplacement lège et puissance publiés pour un navire réel du type ; carène, hélice, safran, machine et superstructures estimés par des méthodes empiriques hors de leur domaine (coque très large : L/B 2,1).",
     "Résistance calée sur 9,5 nœuds en route libre au régime maximal (chalutier de la Manche de même époque) ; hélice dessinée pour le chalutage : en route libre, elle n'absorbe qu'environ 60 % de la puissance.",
-    "Navire instable de route (comme les chalutiers essayés en mer par Kim et Lee, 2021) : grands dépassements aux zig-zags ; le barreur (ou le pilote) corrige sans cesse.",
     "Roulis non modélisé dans cette version (3 degrés de liberté) ; feux et marques de pêche (règle 26) au tableau des feux.",
 ]
 
@@ -376,21 +375,21 @@ type_navire = 30
 # Timonerie et points de vue, ESTIME (disposition courante des chalutiers côtiers de 16 m : pont de travail sur la
 # moitié arrière, shelter fermé à l'avant, timonerie sur le shelter, portique arrière ; aucun plan publié) :
 # - pont de travail à 1,2 m au-dessus de la flottaison au milieu ([silhouette] franc_bord), shelter 2,1 m plus haut
-#   (3,3 m), de x = 0,15 m à l'étrave ; timonerie posée sur le shelter : plancher à 3,3 m, yeux à 1,80 m du plancher
-#   (référence OMI MSC/Circ.982, comme les autres navires) : 5,1 m ;
+#   (3,3 m), de x = 0,15 m à l'étrave ; timonerie posée sur le shelter : plancher à 3,3 m, yeux 1,70 m au-dessus
+#   (ESTIME, homme debout, comme les autres navires) : 5,0 m ;
 # - timonerie et rouf de 5,5 m de long (x de 0,35 à 5,9 m : poste de conduite, carré derrière lui ; le poste de vue
 #   vers l'arrière de Phileas est 4,0 m derrière les yeux) et 4,2 m de large ; yeux 1,2 m en arrière de la façade :
 #   x = 4,7 m ;
 # - pas d'aileron : les postes de côté sont contre les vitres latérales, 0,4 m en dedans du flanc : y = 1,7 m.
 x = 4.7                        # m
 y_aileron = 1.7                # m
-hauteur_oeil = 5.1             # m au-dessus de la flottaison
+hauteur_oeil = 5.0             # m au-dessus de la flottaison
 # Plages, ESTIME : avant sur le pont du shelter (gaillard), devant la timonerie ; arrière sur le pont de travail, devant
-# le portique (yeux à 1,80 m du pont, hauteur du pont du modèle 3D, tonture comprise).
+# le portique (yeux à 1,70 m du pont, hauteur du pont du modèle 3D, tonture comprise : 3,44 et 1,2 m).
 x_plage_avant = 6.9            # m
-hauteur_plage_avant = 5.24     # m au-dessus de la flottaison
+hauteur_plage_avant = 5.14     # m au-dessus de la flottaison
 x_plage_arriere = -5.0         # m
-hauteur_plage_arriere = 3.0    # m au-dessus de la flottaison
+hauteur_plage_arriere = 2.9    # m au-dessus de la flottaison
 # Points de vue au bordé (homme contre le pavois, yeux 0,3 m en dedans du bordé du modèle 3D).
 x_borde_plage_avant = 6.9      # m
 y_borde_plage_avant = 1.45     # m

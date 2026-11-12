@@ -599,15 +599,18 @@ ECARTS_CONSIGNES: dict[object, EcartConsigne] = {
     ("kvlcc2", "avance", +1): EcartConsigne(3.506, 0.0005, "annexe A : A′_D = 3,506 (−3,1 %)"),
     ("kvlcc2", "diametre_tactique", +1): EcartConsigne(3.544, 0.0005, "annexe A : D′_T = 3,544 (−4,5 %)"),
     "E4-4 t_s": EcartConsigne(1.15 * E4_4_CIBLES["t_s"], 0.005 * E4_4_CIBLES["t_s"], "§ 5.13 : t_s +15 %"),   # s
+    "E4-4 y_s/L": EcartConsigne(0.0, 0.005, "§ 5.13 : y_s/L 0,00 (modèle symétrique à barre 0)"),
     "E4-5 course": EcartConsigne(18.4, 0.05, "§ 5.13 : 18,4 L"),
     "E4-6 X/L": EcartConsigne(4.67, 0.005, "§ 5.13 : X/L 4,67"),
     "E4-6 Y/L": EcartConsigne(0.99, 0.005, "§ 5.13 : Y/L 0,99"),
     "E4-8 moulinet": EcartConsigne(13.7, 0.05, "§ 5.13 : chute au moulinet en 13,7 s"),
     "E4-8 lancements": EcartConsigne(5.0, 0.0, "§ 5.13 : 5 lancements sur 12"),
+    "E4-8 possibles": EcartConsigne(5.1, 0.05, "§ 5.13 : 5,1 lancements possibles de 30 à 10 bar"),
     "E4-8 montee": EcartConsigne(72.1, 0.05, "§ 5.13 : montée en charge plafonnée à 72,1 tr/min"),
-    # E5-5 : le § 5.13 consigne l'écart sans le chiffrer ; valeurs relevées au banc (rapport complet du 10/11/2026).
-    "E5-5 vitesse 1,5": EcartConsigne(0.610, 0.0005, "§ 5.13, non chiffré ; relevé du banc : 0,610 m/s"),
-    "E5-5 vitesse 1,2": EcartConsigne(0.539, 0.0005, "§ 5.13, non chiffré ; relevé du banc : 0,539 m/s"),
+    # E5-5 : le § 5.13 consigne l'écart sans le chiffrer ; valeurs relevées au banc le 12/11/2026, après le facteur de
+    # 1 − t_P d'Amin & Hasegawa rapporté à l'eau profonde (÷ 1,0074 pour la maquette : vitesse −0,37 %).
+    "E5-5 vitesse 1,5": EcartConsigne(0.608, 0.0005, "§ 5.13, non chiffré ; relevé du banc : 0,608 m/s"),
+    "E5-5 vitesse 1,2": EcartConsigne(0.537, 0.0005, "§ 5.13, non chiffré ; relevé du banc : 0,537 m/s"),
 }
 
 

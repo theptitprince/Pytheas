@@ -1,0 +1,5 @@
+{
+  "description": "0.26.0 : statut inconnu à un point de route",
+  "trame": "{\"type\":\"route\",\"id\":15,\"navire\":\"chalut_1\",\"route\":{\"points\":[{\"n\":0.0,\"e\":0.0,\"statut\":\"ancre\"}],\"vitesse\":3.0}}",
+  "motif": "statut"
+}

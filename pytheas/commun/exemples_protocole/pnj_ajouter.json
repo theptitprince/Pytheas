@@ -4,6 +4,7 @@
   "lu": {
     "action": "ajouter",
     "id": 7.0,
+    "livree": null,
     "navire": {
       "cap": 3.1416,
       "e": -6200.0,
@@ -50,6 +51,7 @@
         ],
         "vitesse": 6.17
       },
+      "statut": "",
       "titre": "kvlcc2",
       "vitesse": 5.14
     },

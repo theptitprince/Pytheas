@@ -318,14 +318,14 @@ type_navire = 60
 # ESTIME, d'après le modèle reçu : yeux dans le volume de sa timonerie.
 x = 61.9     # m, ESTIME : façade de la timonerie du modèle, à hauteur des yeux, moins 1,20 m
 y_aileron = 11.0     # m, ESTIME : bout de l'aileron du modèle
-hauteur_oeil = 19.7     # m au-dessus de la flottaison, ESTIME : plancher de la timonerie du modèle + 1,80 m
+hauteur_oeil = 19.6     # m au-dessus de la flottaison, ESTIME : plancher de la timonerie du modèle + 1,70 m
 x_feu_cote = 44.14     # m, feux de côté pas en avant du feu de mât avant (annexe I 3 b)
 x_plage_avant = 70.15     # m, ESTIME : sur le modèle
-hauteur_plage_avant = 11.02     # m : pont du modèle + 1,80 m
+hauteur_plage_avant = 10.92     # m : pont du modèle + 1,70 m
 x_borde_plage_avant = 70.15     # m
 y_borde_plage_avant = 6.9     # m : 0,3 m en dedans du bord du pont du modèle
 x_plage_arriere = -72.52     # m, ESTIME : sur le modèle
-hauteur_plage_arriere = 11.54     # m : pont du modèle + 1,80 m
+hauteur_plage_arriere = 11.44     # m : pont du modèle + 1,70 m
 x_borde_plage_arriere = -72.52     # m
 y_borde_plage_arriere = 5.9     # m : 0,3 m en dedans du bord du pont du modèle
 

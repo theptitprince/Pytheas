@@ -45,7 +45,7 @@ reference_bihelice = "Okuda R., Yasukawa H., Sano M., Hirata N., Furukawa Y., Ma
 regressions = "Kijima K., Katsuno T., Nakiri Y., Furukawa Y. (1990). J. SNAJ 168:141-148, formules lues dans Kim S.-H., Lee C.-K. (2021), J. Mar. Sci. Eng. 9:854, éq. 7 ; Clarke D., Gedling P., Hine G. (1983) et Söding H. (1982), lus dans le code MSS (Fossen), clarke83.m et addedMassSurge.m ; méthode de référence de Taimuri G. et al. (2020), Ocean Eng. 218:108103, éq. 24"
 helices = "Série B de Wageningen : Oosterveld M.W.C., van Oossanen P. (1975), International Shipbuilding Progress 22(251):251-262 (pytheas/serveur/physique/wageningen_b.py) ; Holtrop J., Mennen G.G.J. (1982, 1984), formules bi-hélice et Keller lues dans Chalfant J.S. et al., Decarbonization of the cargo shipping fleet, MIT Sea Grant"
 propulseurs = "Yasukawa H., Hirata N., Tanaka S., Ito S. (2011). J. Japan Inst. Navig. 125:209-219, doi:10.9749/jin.125.209 (réduction des efforts avec la vitesse, roue de 2,42 m)"
-vent = "Fujiwara T., Ueno M., Ikeda Y. (2005). J. Japan Soc. Naval Archit. Ocean Eng. 2:243-255, doi:10.2534/jjasnaoe.2.243, tableau 2 (catégorie Pas)"
+vent = "Fujiwara T., Ueno M., Ikeda Y. (2005). J. Japan Soc. Naval Archit. Ocean Eng. 2:243-255, doi:10.2534/jjasnaoe.2.243, tableau 3 (pytheas/serveur/physique/vent.py) ; surfaces mesurées sur le modèle 3D généré du navire ([vent])"
 
 [dimensions]
 Lpp = 202.5                    # m, S (NIF ; fiche Galicia du même site : 202,5 m)
@@ -561,24 +561,27 @@ f_N = [1.0, 0.55, 0.55]
 
 [vent]
 # Efforts du vent : méthode de Fujiwara, Ueno et Ikeda (2005), pytheas/serveur/physique/vent.py. ESTIME (toute la
-# section) : aucune silhouette ni plan d'ensemble ouverts ; aucune hauteur de superstructure vérifiée (NIF ne donne que
-# les hauteurs libres des ponts garages, 4,8 et 5,2 m). Méthode du ferry d'Hiroshima : navire moyen de la catégorie
-# « Pas » (ferries, paquebots, transporteurs de voitures, rouliers) du tableau 2 de l'article, colonne « Ave » (rapports
-# relevés pour le ferry d'Hiroshima, non relus ici), rapportés à la longueur hors tout de ce navire, 214,5 m (S, NIF) :
-#   H_BR = 0,146 × 214,5 = 31,32 m ; H_C = 0,064 × 214,5 = 13,73 m ; C = −0,010 × 214,5 = −2,15 m ;
-#   A_L = 0,116 × 214,5² = 5 337 m² ; A_OD = 0,480 × A_L = 2 562 m² ; A_F = 0,144 × 214,5 × 27,8 = 859 m²
-#   (A_F/(B·H_BR) = 0,986 contre 0,987, autre moyenne de la catégorie).
-# Contrôle : coque émergée A_L − A_OD = 2 775 m² sur ≈ 210 m, soit ≈ 13 m de hauteur moyenne au-dessus de la flottaison,
-# au-delà du creux de 9,5 m (forum, fiche) : pour un roulier, la coque fermée monte jusqu'au pont garage supérieur.
-# Porte-à-faux avant et arrière supposés égaux : milieu de L_OA au milieu de Lpp.
+# section) : aucune silhouette ni plan d'ensemble ouverts. Surfaces mesurées en projection sur le modèle 3D généré du
+# navire (Phileas, navires3d/gabarits.gd, gabarit « ferry_eflexer » : silhouette de la classe d'après photographies,
+# aux cotes de [postes_de_vue] et [silhouette]), au-dessus de la flottaison, mailles de 0,086 m (L_OA/2500), mâts,
+# radars, cheminée, embarcations et garde-corps compris : même mesure que celle d'un modèle reçu (estimer_navire.py,
+# fardage), faite sur tous les objets du modèle exporté au niveau de rendu standard
+# (godot --headless --path ..\Phileas --script res://outils/exporter_navire.gd -- --fiche <fiche.json> --sortie <x.glb>,
+# fiche par python -m pytheas.outils.importer_modele --fiche ferry_eflexer) :
+#   A_F 851,7 m² ; A_L 5 331,4 m² ; A_OD 2 376,8 m² (au-dessus du franc-bord de [silhouette], 14,0 m : la coque fermée
+#   monte jusqu'au pont garage supérieur) ; centre de A_L 1,215 m en arrière du milieu de L_OA (C) et à 13,341 m
+#   au-dessus de la flottaison (H_C).
+# H_BR : toit de la timonerie, yeux à 25,5 m ([postes_de_vue]) − 1,70 + 2,80 = 26,6 m (A_F/(B·H_BR) = 1,15 : mâts et
+# radars au-dessus du toit).
+# Porte-à-faux avant et arrière égaux sur le modèle : milieu de L_OA au milieu de Lpp.
 methode = "fujiwara_2005"
 L_OA = 214.5                   # m
-A_F = 859.0                    # m²
-A_L = 5337.0                   # m²
-A_OD = 2562.0                  # m²
-C = -2.15                      # m
-H_C = 13.73                    # m
-H_BR = 31.32                   # m
+A_F = 851.7                    # m²
+A_L = 5331.4                   # m²
+A_OD = 2376.8                  # m²
+C = -1.215                     # m
+H_C = 13.341                   # m
+H_BR = 26.6                    # m
 x_milieu_L_OA = 0.0            # m
 
 [essais]
@@ -640,25 +643,26 @@ deviation_E = 0.1
 # du navire (disposition courante des rouliers à passagers ; position exacte sur la classe E-Flexer à vérifier par
 # ETDEL).
 # - 0.26.0 (ETDEL, 98) : yeux vers 25,5 m, d'après une photographie de profil de la classe (Stena Edda) à la même longueur :
-#   hublots à 15,5 et 18,6 m, vitres de la timonerie à ≈ 24 m. Ni H_BR ni le fardage de [vent] ne changent (physique, règle 1).
+#   hublots à 15,5 et 18,6 m, vitres de la timonerie à ≈ 24 m ; plancher 1,70 m sous les yeux (23,8 m), toit 2,80 m
+#   au-dessus du plancher (26,6 m, celui de la photographie : gabarits.gd, TOIT_REEL_EFLEXER).
 # - x : façade à +77 m du milieu de Lpp, 30 m de l'étrave (reculée, ETDEL ; la photographie donnerait 23 m, recul à fixer) ;
 #   yeux 1,2 m en arrière : +76 m ;
 # - ailerons jusqu'au bordé hors tout : y = 28,43/2 = 14,2 m (NIF : 28,43 m hors tout).
 x = 76.0                       # m
 y_aileron = 14.2               # m
 hauteur_oeil = 25.5            # m au-dessus de la flottaison
-# 0.26.0 (ETDEL, 65 et 119) : feux de côté sortis, sur le toit des ailerons fermés : toit 26,5 m + 0,35 m (socle de la lanterne), ESTIME.
-z_feu_cote = 26.85             # m au-dessus de la flottaison
+# 0.26.0 (ETDEL, 65 et 119) : feux de côté sortis, sur le toit des ailerons fermés : toit 26,6 m + 0,35 m (socle de la lanterne), ESTIME.
+z_feu_cote = 26.95             # m au-dessus de la flottaison
 # J7 (0.14.0) : plages de manœuvre avant et arrière (vue extérieure, onglet Vue du conning). ESTIME : aucun plan
 # d'ensemble ouvert ; disposition courante des rouliers à passagers : postes d'amarrage à l'avant et à l'arrière, au
-# niveau du pont garage supérieur fermé (franc-bord de [silhouette], 14,0 m), yeux à 1,80 m du pont (référence OMI
-# MSC/Circ.982, comme la timonerie) : 15,8 m ;
+# niveau du pont garage supérieur fermé (franc-bord de [silhouette], 14,0 m, pont du modèle 3D), yeux à 1,70 m du pont
+# (comme la timonerie) : 15,7 m ;
 # - avant : 12 m en arrière de l'étrave (L_OA/2 = 107,25 m, coque centrée sur Lpp) : x = +95 m ;
 # - arrière : 10 m en avant du tableau, au-dessus des portes arrière : x = −97 m.
 x_plage_avant = 95.0           # m
-hauteur_plage_avant = 15.8     # m au-dessus de la flottaison
+hauteur_plage_avant = 15.7     # m au-dessus de la flottaison
 x_plage_arriere = -97.0        # m
-hauteur_plage_arriere = 15.8   # m au-dessus de la flottaison
+hauteur_plage_arriere = 15.7   # m au-dessus de la flottaison
 # 0.15.1 (demande d'ETDEL) : points de vue au bordé des plages, bâbord et tribord, à la place du point dans
 # l'axe : homme debout contre le pavois, à l'écart des apparaux. ESTIME : yeux 0,3 m en dedans du bordé (pavois et
 # sa lisse, homme appuyé ; choix d'affichage), à la demi-largeur au livet de la coque du modèle 3D (Phileas,
@@ -677,7 +681,7 @@ L_OA = 214.5                   # m, S (NIF)
 franc_bord = 14.0              # m
 chateau_arriere = -10.0        # m : superstructures de 90 m, de −10 à +80 m
 chateau_avant = 80.0           # m
-chateau_hauteur = 12.5         # m au-dessus de la coque : toit de la timonerie à 26,5 m (yeux à 25,5 m)
+chateau_hauteur = 12.6         # m au-dessus de la coque : toit de la timonerie à 26,6 m (yeux à 25,5 m)
 
 [apparence]
 # Livrée du modèle 3D (Phileas/navires3d, docs/recherches/j8_navires_3d.md § 4), sans effet sur la physique.

@@ -82,6 +82,7 @@
           "n": 0.0,
           "nom": "eflexer",
           "route": null,
+          "statut": "",
           "titre": "ferry_eflexer",
           "vitesse": 0.0
         }

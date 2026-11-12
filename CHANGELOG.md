@@ -17,24 +17,40 @@ dans `Phileas/project.godot` (dépôt voisin), dans les deux README et ici.
 
 ---
 
-## En cours — 0.26.0 Navires (clôture)
+## En cours
 
-Contenu à confirmer avec ETDEL avant le jalon. Ce qui en est déjà fait est livré dans la 0.25.0 (plus bas, « Navires »).
+Travail vers 0.27.0, 0.30.0 et 0.31.0, livré à la clôture de son jalon : rien encore depuis la 0.26.0.
+
+---
+
+## 0.26.0 — 12/11/2026 — Navires (clôture)
 
 - **Dossier d'essai** : `installation\construire.bat` construit dans `_SIMU_ESSAI` (`Pytheas`, `Phileas`, `Phileas-Android`), à côté du dossier
   qui contient `Pytheas` et `Phileas`, et plus dans `dist\` ; depuis un chantier, dans le `dist\` du chantier.
-- **Physique** : protection de survitesse (l'E-Flexer monte à 180 % du régime en réduisant le pas en route) ; E4-10 refait
-  au banc, navire libre ; essais de spirale directe et inverse ; fardage de l'E-Flexer avec les yeux à 25,5 m ; petits fonds
-  des chalutiers et du porte-conteneurs élancé (facteurs bornés au domaine publié) ; Demi en avant du Marco Polo et de
-  l'élancé sous 90 % du régime en 10 min ; lancements alternés des deux-temps estimés ; puissance absorbée des lignes à pas
-  fixe publiée ; fond synthétique propre au banc.
-- **Tests de la physique** : DDL gelés, réduction au MMG sans courant et invariance en courant uniforme, empreintes du banc,
-  critères du banc en échec attendu strict.
-- **Instruments** : pilote réglé à la création de chaque navire ; type AIS 80 du KVLCC2.
-- **Navires** : yeux et plages de nos modèles générés relevés dans leur timonerie ; hauteur d'œil et cotes de la timonerie
-  accordées ; note du chalutier de 16 m retirée de sa fiche ; essai de cohérence géométrique des modèles générés.
-- **Trafic** : statut de navigation à la création et aux points de route, feux et marques qui en découlent ; roulis et
-  tangage selon la mer et le vent ; livrée modifiable en place.
+- **Physique** : protection de survitesse (l'E-Flexer monte à 180 % du régime en réduisant le pas en route) ; pas variable :
+  en mode manœuvre, le pas suit l'ordre à la vitesse hydraulique dans les deux sens (programme normal et décharge en mode
+  combiné), le limiteur de charge réduit le pas, régime tenu ; E4-10 refait au banc, navire libre, dans les deux sens ;
+  essais de spirale directe et inverse ; fardage de l'E-Flexer remesuré sur son modèle (gîte sous 40 nœuds de travers
+  2,6° au lieu de 2,4°) ; petits fonds des chalutiers et du porte-conteneurs élancé (facteurs bornés au domaine publié),
+  facteur de 1 − t_P rapporté à l'eau profonde ; Demi en avant du Marco Polo et de l'élancé sous 90 % du régime en
+  10 min ; lancements alternés des deux-temps estimés ; puissance absorbée des lignes à pas fixe publiée.
+- **Banc d'essais** : écarts consignés ajoutés, déviation y_s/L de l'arrêt du ferry d'Hiroshima (modèle symétrique à
+  barre 0) et 5,1 lancements possibles de 30 à 10 bar du KVLCC2 ; bande de l'E5-5 relevée (0,608 et 0,537 m/s) ;
+  lancements alternés de la fiche de manœuvre décrits et comptés juste (lancements tentés seuls, air mesuré jusqu'à la
+  fin de chacun).
+- **Tests de la physique** : DDL gelés, réduction au MMG de 2015 sans courant et invariance en courant uniforme,
+  empreintes du banc au bit près sur tous les navires, critères du banc, écarts consignés en échec attendu strict.
+- **Instruments** : pilote réglé par navire (gain et contre-barre de la fiche, `--regler-pilote`), réglages de départ
+  notés dans la session et repris au rejeu ; type AIS 80 du KVLCC2 ; jauge LOAD des deux-temps.
+- **Navires** : yeux et plages de nos modèles générés relevés dans leur timonerie ; hauteur d'œil (1,70 m au-dessus du
+  plancher) et cotes de la timonerie accordées, timonerie du KVLCC2 avancée de 1,8 m ; feux de côté à 1,4 m au-dessus du
+  plancher de l'aileron ; note du chalutier de 16 m retirée de sa fiche ; essai de cohérence géométrique des modèles
+  générés.
+- **Trafic** : statut de navigation à la création et aux points de route, feux, marques et statut AIS qui en découlent ;
+  livrée modifiable en place, repeinte sans reconstruire la vue 3D ; un changement du trafic en direct n'envoie plus que
+  les navires aux postes ouverts, sans recharger la zone.
+- **Postes (avance de 0.30.0)** : cabines renommées et supprimées, écrans joints, orientation, afficheurs allumés,
+  efforts en mode labo, suppression de scénario.
 
 ---
 

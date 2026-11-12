@@ -54,7 +54,9 @@ Grandeurs publiées (conventions du § 4.7) :
   grandeurs calculées viennent d'une évaluation des modules (`integrateur.evaluer`, fonction pure) sur l'état et les
   ordres de l'instantané, avec l'environnement du monde : sans effet sur la simulation ; une panne de cette
   évaluation (calcul divergent) laisse les replis ci-dessus et retire « puissances ». Champs absents pour un navire
-  à pas fixe ;
+  à pas fixe, sauf « puissances » (0.26.0) : à pas fixe, machine dynamique dont la puissance maximale est donnée
+  (`commandes.puissance_max_ligne`, jauge de charge du conning), « puissance » de chaque hélice en quatre quadrants
+  (2π·n·Q), en kW, absent si une hélice ne la publie pas ; une ligne de deux-temps : 39 octets au plus ;
 - machine (J4, machine dynamique de `pytheas.serveur.physique.machine` : ctx["n_P"], ctx["pas_consigne"],
   ctx["drapeaux"] et ctx["machine"] = {"lignes": [...], "air": {...}}), grandeurs calculées par une évaluation des
   modules comme pour le pas variable : régime réel de chaque ligne (actionneurs « regime_reel_<i> », signé,
@@ -165,8 +167,9 @@ vitesses (u : vitesse fond dans l'axe, v nul, r), vitesse et route fond, vitesse
 repère horizontal du cap), v_avant et v_arriere, gîte et vitesse de roulis (« gite », « p » : roulis illustratif,
 toujours publiés), « barre_ordonnee » et « regime_ordonne » nuls, « barres » et « regimes » vides (ni safran ni hélice
 publiés ; ni pas, ni leviers, ni propulseurs, ni air de lancement), hauteur sous quille et sondes (fonds de la zone,
-comme un navire joué), figé, feux, marques, route, alertes. Pilonnement et tangage illustratifs sont dans l'état du
-monde (η : z, θ ; ν : ẇ, q) mais pas dans le protocole 1 (à ajouter par l'agent principal s'il le décide)."""
+comme un navire joué), figé, feux, marques, route, statut (0.26.0, appliqué : `Monde.statut_pnj`), alertes.
+Pilonnement et tangage illustratifs sont dans l'état du monde (η : z, θ ; ν : ẇ, q) mais pas dans le protocole 1 (à
+ajouter par l'agent principal s'il le décide)."""
 
 from __future__ import annotations
 
@@ -189,7 +192,7 @@ from pytheas.commun.types import ROULIS, Commandes, EnvironnementLocal, EtatNavi
 from pytheas.serveur.commandes import (
     MODULE_MACHINE, PASCALS_PAR_BAR, SEUIL_DRAPEAU, commande_barre, commande_drapeau, commande_pas,
     commande_propulseur, commande_regime, lignes_mode, lignes_pas_variable, masque_en_service,
-    propulseurs_commandables, tirants_eau,
+    propulseurs_commandables, puissance_max_ligne, tirants_eau,
 )
 from pytheas.serveur.integrateur import angles_repere, evaluer, matrice_rotation
 from pytheas.serveur.monde import Monde
@@ -335,6 +338,7 @@ def _navire_pnj(exercice: Exercice, navire: NavireExercice, nom: str, etat: Etat
         "barre_ordonnee": 0.0, "barres": [], "regime_ordonne": 0.0, "regimes": [],
         **_fond(fond, _sondes(exercice, navire, nom, env, n, e, psi_g, fond, instantane.numero_pas)),
         **_fige(etat), **_feux(etat), **_marques(etat), **_route(etat),
+        "statut": exercice.monde.statut_pnj(nom, etat),             # 0.26.0 : vérité (§ 9.3)
         "alertes": _alertes(exercice, navire, n, e, psi_g) + ([ECHOUAGE] if fond is not None and fond["echouage"]
                                                               else []),
     }
@@ -418,6 +422,12 @@ def _navire(exercice: Exercice, navire: NavireExercice, nom: str, etat: EtatNavi
         consignes_pas = _liste(ctx.get("pas_consigne") if ctx is not None and modes else None, nombre)
         if consignes_pas is not None:          # J4 : consigne de pas de la machine (mode manœuvre ou combinateur)
             supplements["pas_ordonnes"] = [_fini(consignes_pas[noms_helices.index(ligne)]) for ligne in lignes_pas]
+    elif ctx is not None and puissance_max_ligne(navire.donnees) is not None:
+        # Pas fixe (0.26.0) : puissance absorbée de chaque hélice, pour la jauge de charge (voir l'en-tête).
+        puissances = _liste([h.get("puissance") if isinstance(h, dict) else None for h in ctx.get("helices", ())],
+                            nombre)
+        if puissances is not None:
+            supplements["puissances"] = [_fini(puissance / 1000.0) for puissance in puissances]       # W → kW
     supplements.update(_machine(commandes, noms_helices, modes, machine))
     if propulseurs:         # propulseurs latéraux (0.5.0) : ordre, ordre réel (montée de la poussée) et poussée
         efforts = ctx_modules.get("propulseurs") if ctx_modules is not None else None

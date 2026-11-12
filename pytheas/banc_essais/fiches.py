@@ -76,6 +76,7 @@ LEVIER_MANOEUVRE = 0.50          # vitesse de manœuvre au levier : 50 % (mode m
 POSITION_MANOEUVRE = "demi_avant"     # vitesse de manœuvre aux crans du transmetteur, et temps de réponse d'un deux-temps
 POSITION_AVANT_TOUTE = "avant_toute"
 SEUILS_ERRE = (0.50, 0.25)       # arrêt en erre : vitesse réduite à 50 % puis à 25 % de la vitesse initiale
+PERIODE_LANCEMENTS = 45.0        # s, lancements alternés : période de l'essai E4-8 du banc
 # Bornes de simulation, jamais atteintes par les navires de la bibliothèque : les essais s'arrêtent à u = 0 ou au dernier seuil.
 DUREE_ARRET_MAX_S = 90 * 60.0
 DUREE_ERRE_MAX_S = 2 * 3600.0
@@ -602,17 +603,19 @@ def _machine_deux_temps(f: Fiche, journal) -> None:
     f.valeurs["t90_demi_s"] = math.nan if t90 is None else t90
     air = dyn["air_lancement"]
     pression = float(air["pression_max_bar"])
-    _, reussites, chutes = j4.lancements(navire, pression, ref.E4_8_LANCEMENTS_MIN)
-    chute = float(np.mean(chutes))
+    _, reussites, chutes = j4.lancements(navire, pression, ref.E4_8_LANCEMENTS_MIN, PERIODE_LANCEMENTS)
+    chute = float(np.mean(chutes)) if chutes else 0.0
     possibles = (pression - air["pression_min_bar"]) / chute if chute > 0 else math.inf
     compresseurs = int(air["compresseurs_en_service"])
     f.temps_machine += [
         Ligne("Air de lancement", f"bouteilles à {nombre(pression, 0)} bar, alarme à "
                                   f"{nombre(air['alarme_bar'], 0)} bar, lancement refusé sous "
                                   f"{nombre(air['pression_min_bar'], 0)} bar", True),
-        Ligne(f"Lancements alternés avant/arrière depuis {nombre(pression, 0)} bar (machine stoppée)",
-              f"{nombre(possibles, 1)} possibles ({nombre(chute, 2)} bar chacun) ; "
-              f"{sum(reussites)}/{len(reussites)} réussis en {len(reussites)} inversions de 45 s", True),
+        Ligne(f"Lancements alternés avant/arrière depuis {nombre(pression, 0)} bar, un toutes les "
+              f"{nombre(PERIODE_LANCEMENTS, 0)} s, chacun inversant la machine en marche (le premier depuis l'arrêt), "
+              "navire stoppé",
+              f"{sum(reussites)}/{len(reussites)} réussis ; {nombre(possibles, 1)} possibles sans recharge "
+              f"({nombre(chute, 2)} bar chacun)", True),
         Ligne(f"Recharge ({NOMBRES.get(compresseurs, compresseurs)} compresseurs)",
               f"{nombre(air['recharge_bar_min_par_compresseur'] * compresseurs, 2)} bar/min", True),
     ]

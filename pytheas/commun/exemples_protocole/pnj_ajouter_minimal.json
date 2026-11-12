@@ -4,6 +4,7 @@
   "lu": {
     "action": "ajouter",
     "id": null,
+    "livree": null,
     "navire": {
       "cap": 0.0,
       "e": -6000.0,
@@ -12,6 +13,7 @@
       "n": 0.0,
       "nom": "ferry_1",
       "route": null,
+      "statut": "",
       "titre": "ferry_hiroshima",
       "vitesse": 0.0
     },

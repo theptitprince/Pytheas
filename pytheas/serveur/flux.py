@@ -38,6 +38,7 @@ from pytheas.commun.nmea import (
 )
 from pytheas.commun.protocole import INSTRUMENT_AIS, INSTRUMENTS, decouper_datagrammes, encoder_datagramme
 from pytheas.serveur.capteurs import mesurer
+from pytheas.serveur.feux_navire import statut_ais
 from pytheas.serveur.publication import (
     Instantane, message_etat, message_instruments, message_monde, navires_publies, verite_capteurs,
 )
@@ -268,6 +269,9 @@ class Publication:
                 continue
             etat_nmea = self.flux.navire_nmea(nom)
             statut = int(ais.get("statut", 0))
+            monde, etat = self.exercice.monde, self.instantane.etats.get(nom)
+            if nom in monde.pnj and etat is not None:          # 0.26.0 : trafic : état accordé à son statut (§ 9.3)
+                statut = statut_ais(monde.statut_pnj(nom, etat))
             mesures = None
             if fin >= etat_nmea.prochain_ais:
                 mesures = self.mesures(nom)

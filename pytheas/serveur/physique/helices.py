@@ -147,9 +147,10 @@ Calcul :
   u_ax : vitesse axiale avant sillage, u (ou u − y_P·r avec vitesse_axiale_locale).
 - Efforts déséquilibrés hélice en arrière (n < 0, note § 2.6, forme de Kitagawa & Tsukada 2024) :
   Y_P = ρ·n²·D⁴·Y*, N_P = ρ·n²·D⁴·Lpp·N*, signe de la main (nuls en n = 0 : continus).
-Publie en plus dans ctx["helices"][i] : K_Q, Q (N·m, couple absorbé, > 0 s'oppose à n > 0), beta_4q (rad, β),
-quadrant (1 à 4) ; en n = 0 avec u_P ≠ 0, J_P = +∞ et K_T = K_Q = 0 (sans valeur : T et Q font foi) ;
-un_moins_t_P, Y_P, N_P ; hors_domaine = hors du domaine du polynôme (information).
+Publie en plus dans ctx["helices"][i] : K_Q, Q (N·m, couple absorbé, > 0 s'oppose à n > 0), puissance (W, 2π·n·Q,
+absorbée par l'hélice ; jauge de charge du conning, sans effet sur les efforts), beta_4q (rad, β), quadrant (1 à 4) ;
+en n = 0 avec u_P ≠ 0, J_P = +∞ et K_T = K_Q = 0 (sans valeur : T et Q font foi) ; un_moins_t_P, Y_P, N_P ;
+hors_domaine = hors du domaine du polynôme (information).
 
 QUATRE QUADRANTS — hélices à pas variable (note § 2.8, ESTIME)
 ------------------------------------------------------------
@@ -605,8 +606,9 @@ def helice_quatre_quadrants(p: ParametresHelice, rho: float, n_P: float, u: floa
     else:
         quadrant = 4 if beta_4q >= -0.5 * math.pi else 3
     return {
-        "n_P": n_P, "J_P": J_P, "K_T": K_T, "K_Q": K_Q, "w_P": w_publie, "T": T, "Q": Q, "u_P": u_P,
-        "X_P": X_P, "Y_P": Y_P, "N_P": N_P, "beta_P": beta_P, "beta_4q": beta_4q, "quadrant": quadrant,
+        "n_P": n_P, "J_P": J_P, "K_T": K_T, "K_Q": K_Q, "w_P": w_publie, "T": T, "Q": Q,
+        "puissance": 2.0 * math.pi * n_P * Q, "u_P": u_P, "X_P": X_P, "Y_P": Y_P, "N_P": N_P, "beta_P": beta_P,
+        "beta_4q": beta_4q, "quadrant": quadrant,
         "un_moins_t_P": un_moins_t, "hors_domaine": not dans_domaine, "N_total": -p.y_P * X_P + N_P,
     }
 

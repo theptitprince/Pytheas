@@ -304,7 +304,8 @@ def fardage(n: Navire, H_BR: float) -> tuple[dict[str, float], str]:
 
 
 def section_vent(n: Navire) -> tuple[dict, list[str]]:
-    H_BR = float(n.postes["hauteur_oeil"]) + 1.0     # toit de la timonerie, 2,8 m au-dessus du plancher, yeux à 1,8 m du plancher
+    from pytheas.outils.importer_modele import HAUTEUR_YEUX, TOIT_TIMONERIE
+    H_BR = float(n.postes["hauteur_oeil"]) - HAUTEUR_YEUX + TOIT_TIMONERIE     # toit de la timonerie
     surfaces, methode = fardage(n, H_BR)
     valeurs = {"methode": "fujiwara_2005", "L_OA": n.L_OA, **surfaces, "x_milieu_L_OA": 0.0}
     return valeurs, [f"ESTIME : méthode de Fujiwara, Ueno et Ikeda (2005) (pytheas/serveur/physique/vent.py) ; {methode} ; H_BR : toit de la timonerie, ",

@@ -240,7 +240,7 @@ from pytheas.commun.protocole import (
     ALTITUDE_TERRE_DEFAUT, COULEURS_FEUX, COURANT_MAX, GENRES_BALISES, HELICE_PAS_FIXE, HELICE_PAS_VARIABLE,
     INSTRUMENTS, MODES_PAS_VARIABLE, ORDRE_PAS_MAX, ORDRE_PAS_MIN, ORDRE_PROPULSEUR_MAX, VENT_MAX, VISIBILITE_MAX, VISIBILITE_MIN,
     RAFALES_MAX, RAFALES_MIN, ZONE_POINTS_MAX,
-    FIN_ROUTE_DEFAUT, FINS_ROUTE, ROUTE_ATTENTE_MAX, ROUTE_POINTS_MAX, VITESSE_DEPLACEMENT_MAX,
+    FIN_ROUTE_DEFAUT, FINS_ROUTE, ROUTE_ATTENTE_MAX, ROUTE_POINTS_MAX, STATUTS_TRAFIC, VITESSE_DEPLACEMENT_MAX,
 )
 from pytheas.commun.soleil import lire_date
 from pytheas.commun.types import VISIBILITE_DEFAUT
@@ -327,10 +327,13 @@ _CLES_NAVIRE_SCENARIO_FACULTATIVES = ("barre_deg", "regime", "regime_tr_min", "r
                                       # 0.16.0 : instruments en service sur le navire (défaut : tous).
                                       "instruments",
                                       # 0.18.0 : livrée ("" : par défaut ; "hasard" : tirée), route d'un navire non joué.
-                                      "livree", "route")
-# 0.18.0 (J10) : route d'un navire non joué ([navires.route] et [[navires.route.points]]) : clés et bornes.
+                                      "livree", "route",
+                                      # 0.26.0 : statut de navigation d'un navire non joué ("" : par défaut).
+                                      "statut")
+# 0.18.0 (J10) : route d'un navire non joué ([navires.route] et [[navires.route.points]]) : clés et bornes ; 0.26.0 :
+# statut pris au passage du point.
 _CLES_ROUTE = ("points", "vitesse_noeuds", "depart_s", "fin")
-_CLES_POINT_ROUTE = ("lat", "lon", "vitesse_noeuds", "attente_s", "rayon_m", "barre_deg")
+_CLES_POINT_ROUTE = ("lat", "lon", "vitesse_noeuds", "attente_s", "rayon_m", "barre_deg", "statut")
 # J6a : cabine par défaut d'un navire joué sans clé cabine : « Cabine <i> », i rang parmi les navires joués (1, 2…).
 PREFIXE_CABINE = "Cabine"
 _CLES_REGIME_SCENARIO = ("regime", "regime_tr_min", "regimes_tr_min", "pas")     # exactement l'une des quatre
@@ -1627,6 +1630,10 @@ def lire_scenario(nom_ou_chemin: str | Path) -> dict:
             _verifier_table_de_noms(v, f"{lieu} propulseurs", navire["propulseurs"], -ORDRE_PROPULSEUR_MAX,
                                     ORDRE_PROPULSEUR_MAX, vide_permise=True)
         navire["livree"] = v.chaine(f"{lieu} livree", navire.get("livree", ""), vide_permise=True)       # 0.18.0
+        navire["statut"] = v.chaine(f"{lieu} statut", navire.get("statut", ""), vide_permise=True)       # 0.26.0
+        if navire["statut"] and (navire["joue"] or navire["statut"] not in STATUTS_TRAFIC):
+            raise v.erreur(f"{lieu} statut = {navire['statut']!r} : l'un de {', '.join(STATUTS_TRAFIC)}, pour un "
+                           "navire non joué (joue = false), attendu")
         if "route" in navire:
             if navire["joue"]:
                 raise v.erreur(f"{lieu} route : seul un navire non joué (joue = false) suit une route")
@@ -1642,7 +1649,8 @@ def lire_scenario(nom_ou_chemin: str | Path) -> dict:
 def _verifier_route(v: _Verification, lieu: str, route: Any) -> None:
     """0.18.0 : [navires.route] d'un navire non joué : vitesse_noeuds (premier segment), depart_s (facultatif, s
     d'exercice), fin (facultative, FINS_ROUTE), [[navires.route.points]] (1 à ROUTE_POINTS_MAX : lat, lon ;
-    vitesse_noeuds, attente_s, rayon_m, barre_deg facultatifs, rayon_m et barre_deg exclusifs). Défauts complétés."""
+    vitesse_noeuds, attente_s, rayon_m, barre_deg, statut facultatifs, rayon_m et barre_deg exclusifs). Défauts
+    complétés."""
     v.table(lieu, route)
     v.inconnues(lieu, route, _CLES_ROUTE)
     v.cles(lieu, route, ("points", "vitesse_noeuds"))
@@ -1671,6 +1679,8 @@ def _verifier_route(v: _Verification, lieu: str, route: Any) -> None:
             raise v.erreur(f"{ici} rayon_m : nombre > 0 attendu")
         if "barre_deg" in point and not 0.0 < v.nombre(f"{ici} barre_deg", point["barre_deg"], 0.0, 90.0):
             raise v.erreur(f"{ici} barre_deg : nombre > 0 attendu")
+        if "statut" in point and point["statut"] not in STATUTS_TRAFIC:
+            raise v.erreur(f"{ici} statut = {point['statut']!r} : l'un de {', '.join(STATUTS_TRAFIC)} attendu")
 
 
 def _verifier_table_de_noms(v: _Verification, lieu: str, table: Any, bas: float | None, haut: float | None,

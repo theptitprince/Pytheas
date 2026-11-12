@@ -319,7 +319,7 @@ def essai_E4_4(variante: str):
             Mesure(f"temps d'arrêt t_s (maquette, {'loi imposée' if variante == 'loi' else 'machine'})", f"{_n(a.t_s, 1)} s", f"{_n(c['t_s'], 1)} s", _pc(tol),
                    dans(a.t_s, c["t_s"], tol), ("E4-4 t_s", a.t_s)),
             Mesure(f"déviation y_s/L ({'loi imposée' if variante == 'loi' else 'machine'})", _s(y), _s(c["y_s/L"]), _pc(tol),
-                   dans(y, c["y_s/L"], tol)),
+                   dans(y, c["y_s/L"], tol), ("E4-4 y_s/L", y)),
         ]
     if variante == "machine":
         attendu = np.array([ref.regime_okuda(t) for t in serie.t])
@@ -491,7 +491,9 @@ def essai_E4_8_moulinet():
 
 @functools.cache
 def lancements(navire: str, pression_bar: float, cycles: int, periode: float = 45.0):
-    """Lancements alternés avant et arrière d'un deux-temps stoppé, au cran le plus lent du transmetteur."""
+    """Lancements alternés avant et arrière d'un deux-temps, navire stoppé, au cran le plus lent du transmetteur : le
+    premier depuis l'arrêt, chacun des suivants inversant la machine en marche. Chutes de pression (bar) des seuls
+    lancements tentés, chacune jusqu'au minimum de sa période (un lancement dure plus de 10 s quand la pression baisse)."""
     m, etat = deux_temps_au_repos(navire, pression_bar)
     n_l = float(donnees(navire)["transmetteur"]["positions"][1]["regime_tr_min"]) * TR_MIN
     programme = [(k * periode, ordres_fpp(navire, n_l if k % 2 == 0 else -n_l)) for k in range(cycles)]
@@ -501,9 +503,9 @@ def lancements(navire: str, pression_bar: float, cycles: int, periode: float = 4
         dans_periode = (serie.t >= k * periode) & (serie.t < (k + 1) * periode)
         signe = 1.0 if k % 2 == 0 else -1.0
         reussites.append(bool(np.any(signe * serie.n_P[dans_periode, 0] >= 0.5 * n_l)))
-        debut = int(np.argmax(dans_periode))
-        fin = int(np.searchsorted(serie.t, k * periode + 10.0))
-        chutes.append(float(serie.pression[debut] - np.min(serie.pression[debut:fin + 1])) / ar.BAR)
+        p = np.asarray(serie.pression)[dans_periode] / ar.BAR
+        if p.min() < p[0]:                     # période refusée : aucun air consommé, hors de la moyenne
+            chutes.append(float(p[0] - p.min()))
     return serie, reussites, chutes
 
 
@@ -514,14 +516,14 @@ def lancements_kvlcc2(pression_bar: float, cycles: int, periode: float = 45.0):
 def essai_E4_8_air():
     mesures, traces = [], []
     serie, reussites, chutes = lancements_kvlcc2(ref.E4_8_PRESSION_MAX_BAR, ref.E4_8_LANCEMENTS_MIN)
-    chute = float(np.mean(chutes))
+    chute = float(np.mean(chutes)) if chutes else 0.0
     possibles = (ref.E4_8_PRESSION_MAX_BAR - ref.E4_8_PRESSION_MIN_BAR) / chute if chute > 0 else math.inf
     mesures.append(Mesure("lancements alternés réussis depuis 30 bar", f"{sum(reussites)}/{len(reussites)}",
                           f"{ref.E4_8_LANCEMENTS_MIN}/{ref.E4_8_LANCEMENTS_MIN}", "IACS UR M61 Rev.3",
                           all(reussites), ("E4-8 lancements", float(sum(reussites)))))
     mesures.append(Mesure("lancements possibles de 30 à 10 bar", f"{_n(possibles, 1)} ({_n(chute, 2)} bar chacun)",
                           f"≥ {ref.E4_8_LANCEMENTS_MIN}", "IACS UR M61 Rev.3",
-                          chute > 0.0 and possibles >= ref.E4_8_LANCEMENTS_MIN))
+                          chute > 0.0 and possibles >= ref.E4_8_LANCEMENTS_MIN, ("E4-8 possibles", possibles)))
     traces.append(Trace("lancements_30bar", serie, "machine", "KVLCC2 : 12 lancements alternés depuis 30 bar"))
     s17, _, _ = lancements_kvlcc2(17.0, 8)
     p = s17.pression / ar.BAR

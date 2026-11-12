@@ -27,17 +27,18 @@ J12a ; coque hors tout centrée sur Lpp, comme la vue 3D) :
   l'étrave (3 a) ; navire à passerelle avant (château qui finit sur l'avant du milieu, ferries) : sur le mât de la
   timonerie, 4 m au-dessus du sommet du château ; passerelle arrière (pétrolier) : sur le mât avant, à 8 % de L_OA de
   l'étrave ; dans les deux cas assez haut pour que les feux de côté, sur les ailerons, restent sous les trois quarts de
-  sa hauteur au-dessus de la coque (2 g ; 1 m de marge) ;
+  sa hauteur au-dessus de la coque (2 g ; 1 m de marge), comptés au moins à REPERE_COTE (1,8 m) au-dessus du plancher
+  de la passerelle ;
 - feu de mât arrière au moins 4,5 m plus haut que l'avant (2 a ii), à au moins L/2 (100 m au plus) en arrière de
   lui (3 a) ; passerelle arrière : sur le mât de la timonerie, 5 m au-dessus du château ;
-- feux de côté sortis des ailerons (0.26.0, ETDEL) : aileron ouvert, sur le pavois de son bout (y_aileron + 0,5 m, 0,4 m
-  sous les yeux) ; aileron fermé, sur son toit ([postes_de_vue] z_feu_cote) ; sous les trois quarts de la hauteur du feu
-  de mât avant au-dessus de la coque (2 g) ;
+- feux de côté sortis des ailerons (0.26.0, ETDEL) : aileron ouvert, sur le pavois de son bout (y_aileron + 0,5 m,
+  COTE_SUR_PLANCHER, 1,4 m, au-dessus du plancher, lui-même HAUTEUR_YEUX sous les yeux) ; aileron fermé, sur son toit
+  ([postes_de_vue] z_feu_cote) ; sous les trois quarts de la hauteur du feu de mât avant au-dessus de la coque (2 g) ;
 - feu de poupe à 1 m du tableau, 1,5 m au-dessus du pont arrière ;
 - feu de mouillage avant à 3 m de l'étrave, 6,5 m au-dessus de la coque (au moins 6 m, 2 k) et au moins 1 m au-dessus
   du pont avant ; arrière à 3 m du tableau, 4,5 m plus bas (2 k), au moins 1 m au-dessus du pont arrière (l'avant est
   remonté d'autant s'il le faut) ;
-- ponts avant et arrière (J8, 0.15.0) : ceux des plages de manœuvre déclarées, 1,80 m sous leurs yeux (dunette et
+- ponts avant et arrière (J8, 0.15.0) : ceux des plages de manœuvre déclarées, HAUTEUR_YEUX sous leurs yeux (dunette et
   gaillard du pétrolier, 2,8 m au-dessus de la coque), sinon la coque (franc-bord) ; avant la 0.15.0, le feu de poupe
   et le feu de mouillage arrière du KVLCC2 tombaient sous sa dunette (question 79) ;
 - colonne de signalisation sur le mât de la timonerie, 2 m en arrière des yeux : le plus bas à 4 m au-dessus du sommet
@@ -89,8 +90,12 @@ from __future__ import annotations
 import math
 from typing import Any, Mapping
 
+from pytheas.commun.protocole import STATUTS_TRAFIC
+
 MILLE = 1852.0                 # m
-HAUTEUR_YEUX = 1.8             # m au-dessus du pont (OMI MSC/Circ.982), comme la vue 3D (passerelle_3d.gd)
+HAUTEUR_YEUX = 1.7             # m, yeux au-dessus du plancher ou du pont, ESTIME (décision d'ETDEL du 12/11/2026), comme la vue 3D
+COTE_SUR_PLANCHER = 1.4        # m, ESTIME : feu de côté d'un aileron ouvert au-dessus de son plancher (pavois de 1,1 m)
+REPERE_COTE = 1.8              # m au-dessus du plancher de la passerelle, ESTIME : repère des feux de côté pour 2 g (marge)
 
 # Feux, dans l'ordre des bits de l'état : (nom, libellé, couleur, secteur relatif (degrés, de début à fin dans le
 # sens des aiguilles d'une montre ; None : tout l'horizon), portée (milles)). Règles 21 et 22 b (navire de 50 m ou
@@ -231,10 +236,14 @@ def _feux_grand_navire(passerelle: Mapping[str, Any], B: float, z_feu_cote: floa
     x_oeil, y_aileron, oeil = float(passerelle["x"]), float(passerelle["y_aileron"]), float(passerelle["hauteur_oeil"])
     x_cote = x_oeil if x_feu_cote is None else float(x_feu_cote)
     etrave, tableau = 0.5 * L_OA, -0.5 * L_OA
-    y_cote, z_cote = (y_aileron + 0.5, oeil - 0.4) if z_feu_cote is None else (y_aileron, float(z_feu_cote))
-    # Annexe I 2 a i (au moins B, de 6 à 12 m, au-dessus de la coque) et 2 g (feux de côté sous les trois quarts de la
-    # hauteur du feu de mât avant au-dessus de la coque ; 1 m de marge).
-    hauteur_mini = max(franc_bord + min(max(B, 6.0), 12.0), franc_bord + (max(oeil, z_cote) - franc_bord) / 0.75 + 1.0)
+    plancher = oeil - HAUTEUR_YEUX
+    y_cote, z_cote = ((y_aileron + 0.5, plancher + COTE_SUR_PLANCHER) if z_feu_cote is None
+                      else (y_aileron, float(z_feu_cote)))
+    # Annexe I 2 a i (au moins B, de 6 à 12 m, au-dessus de la coque) et 2 g (feux de côté, au plus haut à REPERE_COTE
+    # au-dessus du plancher de la passerelle, sous les trois quarts de la hauteur du feu de mât avant au-dessus de la
+    # coque ; 1 m de marge).
+    hauteur_mini = max(franc_bord + min(max(B, 6.0), 12.0),
+                       franc_bord + (max(plancher + REPERE_COTE, z_cote) - franc_bord) / 0.75 + 1.0)
     if chateau_avant > 0.0:                                             # passerelle sur l'avant (ferries)
         mat_avant = (chateau_avant - 3.0, max(sommet + 4.0, hauteur_mini))
         mat_arriere = (mat_avant[0] - min(0.5 * L_OA, 100.0), mat_avant[1] + 4.5)
@@ -305,37 +314,37 @@ def sifflet_navire(longueur: float) -> dict[str, float]:
     return {"frequence": float(round(math.sqrt(bas * haut))), "portee": portee * MILLE}
 
 
-# --- 0.18.0 (J10) : feux et marques des PNJ, tenus par le serveur ---------------------------------------------------
-# Règle simple (RIPAM, règles 20, 21, 23, 27 et 30) : un PNJ (navire sans cabine) allume ses feux du coucher au lever
-# du soleil et par visibilité réduite (règle 20 b), éteints sinon ; il porte les feux et les marques de sa situation :
-# - « route » : navire à propulsion mécanique faisant route (règle 23 a : feux de mât avant et arrière, feux de côté,
-#   feu de poupe ; un navire stoppé en fin de route est encore « en route », sans erre) ; aucune marque ;
-# - « echoue » (figé par un échouage) : règle 30 d : deux feux rouges superposés (rouge 1 et rouge 3 de la colonne) et
-#   les feux de mouillage, feux de route éteints ; trois boules de jour ;
-# - « non_maitre » (figé par un autre contact : abordage, défense, ouvrage) : non maître de sa manœuvre, sans erre
-#   (règle 27 a : deux feux rouges superposés, feux de côté et de poupe éteints) ; deux boules de jour ;
-# - « mouillage » (J14) : à venir.
+# --- Feux, marques et statut AIS du trafic, tenus par le serveur (§ 9.3) ----------------------------------------------
+# Un navire de trafic allume ses feux du coucher au lever du soleil et par visibilité réduite (règle 20 b), éteints
+# sinon ; ses marques restent hissées jour et nuit (seule la vue les montre selon la lumière). Feux, marques et statut
+# AIS (ITU-R M.1371-5, message 1, état de navigation) découlent de son statut (protocole.STATUTS_TRAFIC), donné à sa
+# création et changé au passage d'un point de route ; figé par un contact, il prend celui de sa situation : échoué
+# (échouage), non maître de sa manœuvre sans erre (abordage, défense, ouvrage). « En erre » : vitesse non nulle (un
+# navire de trafic stoppé l'est exactement) ; une règle qui ne dépend que de l'erre dans l'eau est appliquée à la
+# vitesse fond, le trafic n'ayant pas de dérive (§ 9.1).
 # Nuit : soleil sous l'horizon, hauteur du centre sous HAUTEUR_COUCHER (coucher et lever au sens des éphémérides :
 # bord supérieur à l'horizon, réfraction comprise ; Meeus 1998, ch. 15). Visibilité réduite : sous VISIBILITE_REDUITE.
 HAUTEUR_COUCHER = math.radians(-0.8333)         # rad (Meeus 1998, ch. 15 : −0°50′)
 # ESTIME : visibilité réduite sous 2 milles (le RIPAM ne la chiffre pas ; seuil courant des consignes de passerelle
 # pour allumer les feux et commencer les signaux de brume), à confirmer par ETDEL.
 VISIBILITE_REDUITE = 2.0 * MILLE                # m
-SITUATION_ROUTE, SITUATION_ECHOUE, SITUATION_NON_MAITRE = "route", "echoue", "non_maitre"
-FEUX_SITUATION = {
-    SITUATION_ROUTE: ("mat_avant", "mat_arriere", "cote_babord", "cote_tribord", "poupe"),
-    SITUATION_ECHOUE: ("rouge_1", "rouge_3", "mouillage_avant", "mouillage_arriere"),
-    SITUATION_NON_MAITRE: ("rouge_1", "rouge_3"),
+(STATUT_ROUTE, STATUT_MOUILLAGE, STATUT_NON_MAITRE, STATUT_MANOEUVRE_RESTREINTE, STATUT_TIRANT_EAU, STATUT_PECHE,
+ STATUT_ECHOUE) = STATUTS_TRAFIC
+_ROUTE = ("mat_avant", "mat_arriere", "cote_babord", "cote_tribord", "poupe")
+_COTES_POUPE = ("cote_babord", "cote_tribord", "poupe")
+# Statut → (feux, feux de plus en erre, marques de haut en bas, état de navigation AIS). Un feu que le navire n'a pas
+# est ignoré (sous 50 m : un seul feu de mât, un seul feu de mouillage, pas de rouge 4).
+STATUTS = {
+    STATUT_ROUTE: (_ROUTE, (), "", 0),                                          # r. 23 a ; AIS 0 au moteur
+    STATUT_MOUILLAGE: (("mouillage_avant", "mouillage_arriere", "ponts"), (), "B", 1),       # r. 30 a à c
+    STATUT_NON_MAITRE: (("rouge_1", "rouge_3"), _COTES_POUPE, "BB", 2),                     # r. 27 a
+    STATUT_MANOEUVRE_RESTREINTE: (("rouge_1", "blanc_2", "rouge_3"), _ROUTE, "BLB", 3),     # r. 27 b
+    STATUT_TIRANT_EAU: (_ROUTE + ("rouge_1", "rouge_3", "rouge_4"), (), "C", 4),            # r. 28
+    # r. 26 : vert sur blanc (chalut) ou rouge sur blanc ; deux cônes réunis par la pointe (un panier serait admis
+    # sous 20 m, non représenté) ; chalutier : feu de mât (26 b ii, facultatif sous 50 m ; § 9.3), ajouté par feux_pnj.
+    STATUT_PECHE: (NOMS_FEUX_PECHE, _COTES_POUPE, "VH", 7),
+    STATUT_ECHOUE: (("rouge_1", "rouge_3", "mouillage_avant", "mouillage_arriere"), (), "BBB", 6),   # r. 30 d
 }
-MARQUES_SITUATION = {SITUATION_ROUTE: "", SITUATION_ECHOUE: "BBB", SITUATION_NON_MAITRE: "BB"}
-# 0.18.0 : PNJ de pêche (navire dont les feux comprennent des feux de pêche, FEUX_PECHE) en route : en pêche, faisant
-# route (règle 26 b et c) : feux de pêche, feux de côté et de poupe ; chalutier : feu de mât avant allumé (§ 9.3 ; règle
-# 26 b ii, facultatif sous 50 m), éteint pour un autre navire de pêche (règle 26 c ne le prévoit pas) ;
-# de jour, deux cônes réunis par la pointe, de haut en bas « VH » (règle 26 b i et c i ; un panier serait admis sous
-# 20 m, non représenté). Échoué ou non maître de sa manœuvre : comme les autres navires (feux de pêche éteints).
-FEUX_PECHE_ROUTE = ("cote_babord", "cote_tribord", "poupe") + NOMS_FEUX_PECHE
-FEUX_CHALUT_ROUTE = ("mat_avant",) + FEUX_PECHE_ROUTE
-MARQUES_PECHE = "VH"
 
 
 def est_de_peche(noms: tuple[str, ...]) -> bool:
@@ -343,22 +352,22 @@ def est_de_peche(noms: tuple[str, ...]) -> bool:
     return any(nom in NOMS_FEUX_PECHE for nom in noms)
 
 
-def situation_pnj(fige: Mapping[str, Any] | None) -> str:
-    """Situation d'un PNJ d'après son état figé (EtatNavire.discrets["fige"], None : libre)."""
-    if fige is None:
-        return SITUATION_ROUTE
-    return SITUATION_ECHOUE if fige.get("cause") == "echouage" else SITUATION_NON_MAITRE
+def situation_pnj(fige: Mapping[str, Any] | None, statut: str, noms: tuple[str, ...]) -> str:
+    """Statut appliqué d'un navire de trafic : celui de sa situation s'il est figé (EtatNavire.discrets["fige"]),
+    sinon `statut` ("" : par défaut, pêche pour un navire de feux `noms` de pêche, en route sinon)."""
+    if fige is not None:
+        return STATUT_ECHOUE if fige.get("cause") == "echouage" else STATUT_NON_MAITRE
+    return statut or (STATUT_PECHE if est_de_peche(noms) else STATUT_ROUTE)
 
 
-def feux_pnj(noms: tuple[str, ...], situation: str, nuit: bool, visibilite: float) -> int:
-    """État des feux (entier, bit i : feu noms[i]) d'un PNJ dans sa situation, de nuit ou par visibilité réduite ;
-    0 de jour par bonne visibilité. Un feu que le navire n'a pas est ignoré. 0.18.0 : un PNJ de pêche en route est en
-    pêche (FEUX_CHALUT_ROUTE ou FEUX_PECHE_ROUTE)."""
+def feux_pnj(noms: tuple[str, ...], situation: str, erre: bool, nuit: bool, visibilite: float) -> int:
+    """État des feux (entier, bit i : feu noms[i]) d'un navire de trafic dans sa situation (`situation_pnj`), en erre
+    ou non, de nuit ou par visibilité réduite ; 0 de jour par bonne visibilité."""
     if not (nuit or visibilite < VISIBILITE_REDUITE):
         return 0
-    allumes = FEUX_SITUATION.get(situation, ())
-    if situation == SITUATION_ROUTE and est_de_peche(noms):
-        allumes = FEUX_CHALUT_ROUTE if "peche_vert" in noms else FEUX_PECHE_ROUTE
+    feux, en_erre, _, _ = STATUTS[situation]
+    allumes = feux + (en_erre if erre else ()) + (("mat_avant",) if situation == STATUT_PECHE
+                                                     and "peche_vert" in noms else ())
     masque = 0
     for nom in allumes:
         if nom in noms:
@@ -366,10 +375,11 @@ def feux_pnj(noms: tuple[str, ...], situation: str, nuit: bool, visibilite: floa
     return masque
 
 
-def marques_pnj(situation: str, noms: tuple[str, ...] = ()) -> str:
-    """Marques de jour d'un PNJ dans sa situation (lettres de haut en bas, "" : aucune), de jour comme de nuit (les
-    marques restent hissées ; seule la vue les montre selon la lumière). 0.18.0 : `noms`, feux du navire ; un PNJ de
-    pêche en route porte la marque de pêche (MARQUES_PECHE)."""
-    if situation == SITUATION_ROUTE and est_de_peche(noms):
-        return MARQUES_PECHE
-    return MARQUES_SITUATION.get(situation, "")
+def marques_pnj(situation: str) -> str:
+    """Marques de jour d'un navire de trafic dans sa situation (lettres de haut en bas, "" : aucune)."""
+    return STATUTS[situation][2]
+
+
+def statut_ais(situation: str) -> int:
+    """État de navigation du message AIS 1 d'un navire de trafic dans sa situation."""
+    return STATUTS[situation][3]

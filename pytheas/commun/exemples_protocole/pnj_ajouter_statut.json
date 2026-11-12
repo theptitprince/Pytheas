@@ -1,0 +1,23 @@
+{
+  "description": "0.26.0 : navire de trafic ajouté avec son statut de navigation (chalutier en pêche)",
+  "trame": "{\"type\":\"pnj\",\"id\":12,\"action\":\"ajouter\",\"navire\":{\"nom\":\"chalut_1\",\"modele\":\"peche_chalutier\",\"n\":-500.0,\"e\":-6200.0,\"cap\":1.5708,\"vitesse\":1.54,\"statut\":\"peche\"}}",
+  "lu": {
+    "action": "ajouter",
+    "id": 12.0,
+    "livree": null,
+    "navire": {
+      "cap": 1.5708,
+      "e": -6200.0,
+      "livree": "",
+      "modele": "peche_chalutier",
+      "n": -500.0,
+      "nom": "chalut_1",
+      "route": null,
+      "statut": "peche",
+      "titre": "peche_chalutier",
+      "vitesse": 1.54
+    },
+    "nom": null,
+    "type": "pnj"
+  }
+}

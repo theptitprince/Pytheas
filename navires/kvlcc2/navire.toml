@@ -407,24 +407,26 @@ deviation_E = 0.0
 # le KVLCC2 est une carène d'étude, sans superstructure publiée ; mêmes hypothèses que la section [vent] : château
 # arrière de 7 niveaux de 2,8 m au-dessus du pont, façade (ailerons) à 79,0 m de l'arrière de L_OA (carnet « VLCC 2 »
 # cité dans [vent]), 26 m de long, 44 m de large ; franc-bord 9,2 m (SIMMAN 2008 : D 30,0 m, T 20,8 m).
-# - timonerie au 7e niveau : plancher à 9,2 + 6 × 2,8 = 26,0 m de la flottaison, yeux à 1,80 m du plancher (hauteur
-#   d'œil d'un officier debout prise comme référence des règles de visibilité de la passerelle, OMI MSC/Circ.982 ;
-#   ESTIME pour la personne réelle) : 27,8 m ;
-# - x : façade à −166,5 + 79,0 = −87,5 m du milieu de Lpp (L_OA centrée sur Lpp), yeux 3 m en arrière : −90,5 m ;
-# - ailerons jusqu'au bordé : y = B/2 − 1 m = 28,0 m.
-x = -90.5                      # m
+# Yeux relevés dans le volume de la timonerie du modèle 3D (gabarit « petrolier_vlcc », Phileas navires3d/gabarits.gd),
+# comme sur un modèle reçu :
+# - timonerie au 7e niveau : plancher sur le toit du 6e, à 9,2 + 6 × 2,8 = 26,0 m de la flottaison ; yeux 1,70 m
+#   au-dessus du plancher (ESTIME, officier debout) : 27,7 m ;
+# - x : façade de la timonerie et des ailerons sur celle du château, à −166,5 + 79,0 = −87,5 m du milieu de Lpp (L_OA
+#   centrée sur Lpp), yeux 1,20 m en arrière : −88,7 m ;
+# - ailerons jusqu'au bordé : y = B/2 − 1 m = 28,0 m (bout de l'aileron 0,6 m au-delà, au feu de côté).
+x = -88.7                      # m
 y_aileron = 28.0               # m
-hauteur_oeil = 27.8            # m au-dessus de la flottaison
+hauteur_oeil = 27.7            # m au-dessus de la flottaison
 # J7 (0.14.0) : plages de manœuvre avant et arrière (vue extérieure, onglet Vue du conning). ESTIME : disposition
 # courante des pétroliers (VLCC) : postes d'amarrage sur le gaillard avant et sur la dunette, chacun à un niveau
-# (2,8 m, comme les niveaux du château) au-dessus du pont principal (franc-bord 9,2 m, SIMMAN 2008) ; yeux à 1,80 m
-# du pont (référence OMI MSC/Circ.982) : 13,8 m ;
+# (2,8 m, comme les niveaux du château) au-dessus du pont principal (franc-bord 9,2 m, SIMMAN 2008), pont du modèle 3D
+# à 12,0 m ; yeux à 1,70 m du pont : 13,7 m ;
 # - avant : 15 m en arrière de l'étrave (L_OA/2 = 166,5 m, coque centrée sur Lpp) : x = +151,5 m ;
 # - arrière : 12 m en avant du tableau : x = −154,5 m.
 x_plage_avant = 151.5          # m
-hauteur_plage_avant = 13.8     # m au-dessus de la flottaison
+hauteur_plage_avant = 13.7     # m au-dessus de la flottaison
 x_plage_arriere = -154.5       # m
-hauteur_plage_arriere = 13.8   # m au-dessus de la flottaison
+hauteur_plage_arriere = 13.7   # m au-dessus de la flottaison
 # 0.15.1 (demande d'ETDEL) : points de vue au bordé des plages, bâbord et tribord, à la place du point dans
 # l'axe : homme debout contre le pavois, à l'écart des apparaux. ESTIME : yeux 0,3 m en dedans du bordé (pavois et
 # sa lisse, homme appuyé ; choix d'affichage), à la demi-largeur au livet de la coque du modèle 3D (Phileas,

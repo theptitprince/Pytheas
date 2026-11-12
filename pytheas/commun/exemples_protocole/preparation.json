@@ -41,6 +41,7 @@
           "n": -300.0,
           "nom": "eflexer",
           "route": null,
+          "statut": "",
           "titre": "ferry_eflexer",
           "vitesse": 3.0866667
         },
@@ -65,6 +66,7 @@
           "n": null,
           "nom": "ferry_100m",
           "route": null,
+          "statut": "",
           "titre": "ferry_hiroshima",
           "vitesse": 0.0
         }

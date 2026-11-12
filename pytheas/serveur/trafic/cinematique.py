@@ -21,8 +21,13 @@ après les environnements locaux et l'examen des contacts : déterministe, rejou
 route et ses changements sont journalisés par le monde).
 
 Route canonique (interfaces de J10 § 1, protocole) :
-    {"points": [{"n", "e", "vitesse": m/s | None, "attente": s, "rayon": m | None, "barre": rad | None}, …],
+    {"points": [{"n", "e", "vitesse": m/s | None, "attente": s, "rayon": m | None, "barre": rad | None,
+                 "statut" (facultatif)}, …],
      "vitesse": m/s, "depart": s | None, "fin": "stopper" | "boucler" | "disparaitre" | "mouiller"}
+
+Statut de navigation (§ 9.3) : `discrets["statut"]` (absent : par défaut), posé à la création ; quand le navire
+passe un point qui porte un `statut` (événement « point »), il le prend (événement « statut »). Feux, marques et
+statut AIS en découlent (`feux_navire.STATUTS`).
 
 Vitesse
 -------
@@ -71,7 +76,7 @@ boucler : elle finit comme « stopper ») ; « disparaitre » : le navire passe 
 son retrait au monde.
 Sans route (route None) : cap et vitesse gardés (r = 0, u constante).
 Événements (le monde y ajoute le pas et le navire) : {"genre": "route", "quoi": "depart" | "point" (champ "point") |
-"attente" ("point", "duree") | "reprise" ("point") | "fin" ("fin") | "disparaitre"}.
+"attente" ("point", "duree") | "reprise" ("point") | "fin" ("fin") | "disparaitre" | "statut" ("point", "statut")}.
 
 Mouvements illustratifs
 -----------------------
@@ -122,6 +127,7 @@ PHASE_DEPART, PHASE_ROUTE, PHASE_ATTENTE, PHASE_FIN = PHASES_ROUTE
 GENRE_EVENEMENT = "route"
 CLE_ETAT = "route"                            # EtatNavire.discrets["route"]
 CLE_MOUVEMENTS = "mouvements"                 # EtatNavire.discrets["mouvements"]
+CLE_STATUT = "statut"                         # EtatNavire.discrets["statut"] ; clé « statut » d'un point de route
 SOUS_SYSTEME = "mouvements"                   # générateur des mouvements illustratifs de chaque PNJ (§ 4.8)
 
 # --- Vitesse (ESTIME) ---------------------------------------------------------------------------------------------
@@ -742,8 +748,16 @@ def avancer_pnj(etat: EtatNavire, parametres: ParametresCinematiques, heure: flo
     pose = Pose(float(etat.eta[0]), float(etat.eta[1]), float(etat.eta[5]), float(etat.nu[0]))
     sortie = pas_cinematique(etat.discrets.get(CLE_ETAT), parametres, pose, heure, dt)
     discrets = dict(etat.discrets)
+    evenements = list(sortie.evenements)
     if sortie.route is not None:
         discrets[CLE_ETAT] = sortie.route
+        for evenement in sortie.evenements:          # statut pris au passage d'un point qui en porte un
+            statut = (sortie.route["route"]["points"][evenement["point"]].get(CLE_STATUT)
+                      if evenement["quoi"] == "point" else None)
+            if statut is not None and statut != discrets.get(CLE_STATUT):
+                discrets[CLE_STATUT] = statut
+                evenements.append({"genre": GENRE_EVENEMENT, "quoi": "statut", "point": evenement["point"],
+                                   "statut": statut})
     z = phi = theta = w = p = q = 0.0
     mouvements = discrets.get(CLE_MOUVEMENTS)
     if mouvements is not None:
@@ -753,4 +767,4 @@ def avancer_pnj(etat: EtatNavire, parametres: ParametresCinematiques, heure: flo
         z, phi, theta, w, p, q = valeurs_mouvements(mouvements, parametres, sortie.cap, sortie.u, direction)
     eta = np.array([sortie.n, sortie.e, z, phi, theta, sortie.cap], dtype=float)
     nu = np.array([sortie.u, 0.0, w, p, q, sortie.r], dtype=float)
-    return EtatNavire(eta, nu, etat.actionneurs, discrets, etat.aleas), sortie.evenements, sortie.disparu
+    return EtatNavire(eta, nu, etat.actionneurs, discrets, etat.aleas), tuple(evenements), sortie.disparu

@@ -5,13 +5,13 @@
 
 **Physics first: a ship that answers like the real one, then the bridge around it.**
 
-![Version](https://img.shields.io/badge/version-0.25.0-2ea44f)
+![Version](https://img.shields.io/badge/version-0.26.0-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DOF-013243?logo=numpy&logoColor=white)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-4a4a4a)
 ![Licence](https://img.shields.io/badge/licence-to%20be%20decided-lightgrey)
-![Status](https://img.shields.io/badge/status-0.26.0%20in%20progress-orange)
+![Status](https://img.shields.io/badge/status-0.27.0%20in%20progress-orange)
 
 </div>
 
@@ -20,7 +20,7 @@
 ---
 
 > [!NOTE]
-> **Version 0.25.0; 0.26.0 ships closing in progress.** The simulation server, the ships (MMG physics validated on the
+> **Version 0.26.0; world foundation (0.27.0) in progress.** The simulation server, the ships (MMG physics validated on the
 > test bench, 3D models) and the Phileas stations are in place; the world (S-57 charts and 3D scenery of the English
 > Channel, pilot area Le Havre) is produced separately and arrives step by step. Meanwhile only the synthetic test area ships.
 
@@ -33,7 +33,7 @@ on one or several screens, on one or several PCs.
 Technical principle: **Python computes, Godot displays.** Everything goes through the network, even on a
 single PC.
 
-Current version: 0.25.0 — the release history is in [CHANGELOG.md](CHANGELOG.md) (in French).
+Current version: 0.26.0 — the release history is in [CHANGELOG.md](CHANGELOG.md) (in French).
 
 ## Contents
 
@@ -88,9 +88,10 @@ repository (`monde\essai`). Planned pilot area: Le Havre. Validation ship: KVLCC
 | **J11c Dover Strait and Seine Bay areas** | Two large real areas built by the area workshop from open data: **Dover Strait** (from 10 nautical miles north of Dunkirk to 10 miles south of Cap Blanc-Nez, from Folkestone to the Belgian border: Dunkirk East and West, Gravelines, Calais, Dover, Folkestone, the Dover Strait TSS) and **Seine Bay** (from 10 miles north of Antifer to Deauville: Antifer, Le Havre and Port 2000, Honfleur, Trouville-Deauville, the estuary and the Seine up beyond Port-Jérôme); depths merged by priority from several DEMs (SHOM TANDEM, HOMONIM and Litto3D, EMODnet, IGN), soundings referred to each port's chart datum, Seine channel at its published depth; several S-57 cells (coastal, approach, harbour) for OpenCPN and the instructor station (levels of detail, SCAMIN); cabin chart and **real 3D scenery in tiles** (relief and cliffs from IGN RGE ALTI and Environment Agency LiDAR, orthophotos, BD TOPO buildings, Normandie and Tancarville bridges, lighthouses and landmarks) loaded around the ship and sent over the network on demand; import chain for Microsoft Flight Simulator sceneries supplied by the user; example scenarios; not for navigation | **delivered (0.21.0)**, to be validated; areas and area workshop removed in 0.25.0, the world being produced separately |
 | **J12 Environment** | **Predicted tide** at the exercise date (harmonic constants from the REFMAR and BODC tide gauges, interpolated between ports; propagation up the Seine to Caudebec, with delay and wave distortion), **tidal streams** from the SHOM atlases, **wind, current, visibility and gust areas drawn by the instructor** (in preparation and live), **gusts** (adjustable gust factor), **bank effect**, brackish then fresh water in the Seine, Moon computed by the server; instructor station: Windy-style fields, tide curves, forces per module; 3D view: sea level follows the tide, local fog; zone workshop: `construire_zone --parties maree`; not for navigation | **delivered (0.22.0)**, to be validated; zone workshop removed in 0.25.0 |
 | **Reorganisation** (0.25.0) | Separate projects (Pytheas, Phileas, Monde, Gnomon), `monde\essai` the only area shipped; code brought in line with the specifications: server time everywhere, NMEA rates in simulated time, one random generator per subsystem, `--sans-module`, ship lights per COLREG Annex I, route end "keep course and speed" | **delivered (0.25.0)** |
+| **Ships, closing** (0.26.0) | Controllable pitch in manoeuvring mode and load limiter, autopilot tuned per ship, navigation status and livery of traffic changed live (lights, shapes, AIS), eye height and lights of the models, physics tests (MMG reduction, test-bench fingerprints and criteria) | **delivered (0.26.0)** |
 | **Areas and ships outside the program** (0.24.0) | One folder per area and per ship next to the program, seen without restarting the server; simulator delivered empty; starter scenarios removed; “PNJ” becomes “trafic”; `NOTICE_ZONES_NAVIRES.md` | **delivered (0.24.0)** |
 | **S-57 charts of the ports** (0.23.0) | Le Havre, Port 2000, Honfleur, Trouville-Deauville, Antifer, Calais, Gravelines, Dunkirk East and West redone: land and dock depths corrected from SHOM charts, all lock gates open (the instructor plays with the tide), names of docks and quays, SHOM aids to navigation and wrecks, Seine channel on its charted line | **delivered (0.23.0)**; charts removed in 0.25.0 with their areas |
-| Next | In order: 0.26.0 ships (closing, in progress); 0.27.0 world, phase 0: foundation (Lambert Channel projection for the whole world, spring and neap tides); 0.28.0 world, phase 1: Le Havre, pilot area; 0.29.0 operation; 0.30.0 instructor and cabins; 0.31.0 instruments; 0.32.0 world: further patches and Channel base; then, from 0.33.0 to 0.45.0 and beyond: J13 swell; J14 anchoring; J15 mooring; J16 sensors on measurements; J17 replay; J18 ECDIS; J20 radar; J21 dense traffic; J22 full instructor station; J23 libraries and editors; J24 assessment; J25 joysticks; J26+ options |
+| Next | In order: 0.27.0 world, phase 0: foundation, in progress (Lambert Channel projection for the whole world, spring and neap tides); 0.28.0 world, phase 1: Le Havre, pilot area; 0.29.0 operation; 0.30.0 instructor and cabins; 0.31.0 instruments; 0.32.0 world: further patches and Channel base; then, from 0.33.0 to 0.45.0 and beyond: J13 swell; J14 anchoring; J15 mooring; J16 sensors on measurements; J17 replay; J18 ECDIS; J20 radar; J21 dense traffic; J22 full instructor station; J23 libraries and editors; J24 assessment; J25 joysticks; J26+ options |
 
 Each milestone delivers a usable, tested version; the physics is validated by quantified trials before
 any change to the display.

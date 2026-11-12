@@ -200,7 +200,7 @@ from pytheas.commun.protocole import (
     COMMANDE_BARRE, ETAT_COMMANDE, GROUPE_SAFRANS,
     ACTIONS_CONFIGURATEUR, CONFIGURATEUR, ECRAN, FENETRE_ECRAN, MODE_SIMULATION,
     FICHIER, FICHIER_MORCEAU, TAILLE_MORCEAU,
-    LONGUEUR_COPIE, PERIODE_EFFORTS, ACTION_SUPPRIMER, ACTION_RETIRER,
+    LONGUEUR_COPIE, PERIODE_EFFORTS, ACTION_SUPPRIMER, ACTION_RETIRER, ACTION_LIVREE,
     PERIODE_CHAMPS, PERIODE_MAREES, ZONES, lire_rafales, lire_zones, message_zone_environnement, zones_retenues,
     ErreurProtocole, angle_0_2pi, borner_environnement, decoder, encoder_datagramme, encoder_ligne, erreur, est_nombre,
     fenetre_admise, lire_abonnement, lire_bonjour_complet, lire_client, lire_environnement, lire_id, lire_ordres,
@@ -368,6 +368,9 @@ class ServeurReseau:
         self._environnement_accepte: ReglagesEnvironnement = exercice.monde.reglages_retenus()
         self._lignes_description = (encoder_ligne(exercice.zone.message_zone())
                                     + encoder_ligne(message_navires(exercice)))
+        # 0.26.0 : à la prochaine diffusion avec description, seul `navires` part (trafic changé en direct, zone inchangée :
+        # les postes ouverts ne refont pas leur décor) ; vide : description entière.
+        self._navires_seuls = b""
         self._serveur_tcp: asyncio.Server | None = None
         self._transport_udp: asyncio.DatagramTransport | None = None
         self._boucle_asyncio: asyncio.AbstractEventLoop | None = None
@@ -430,6 +433,7 @@ class ServeurReseau:
         self.numero_exercice += 1
         self._environnement_accepte = exercice.monde.reglages_retenus()
         self._lignes_description = lignes
+        self._navires_seuls = b""
         self._pilotes_publies = {}
         self.flux.reinitialiser()                  # 0.16.0 : compteurs NMEA et échéances AIS
         self._ordres_apercu = {}
@@ -856,8 +860,11 @@ class ServeurReseau:
             if anciens.get(session.jeton) != session.navire:
                 self._liberer_commande(session, anciens.get(session.jeton, ""))
             self._assigner_commande(session)
+        lignes = (self._navires_seuls or self._lignes_description) if description else b""
+        if description:
+            self._navires_seuls = b""
         for session in sessions:
-            donnees = (self._lignes_description if description else b"") + encoder_ligne(self.message_salle(session))
+            donnees = lignes + encoder_ligne(self.message_salle(session))
             try:
                 await self._envoyer(session.ecrivain, donnees)
             except (_ClientAbandonne, OSError, RuntimeError):
@@ -1735,12 +1742,16 @@ class ServeurReseau:
         return {"type": ACCUSE, "id": id_message}
 
     async def _pnj_route(self, type_message: str, lu: Mapping[str, Any]) -> tuple[str, bool]:
-        """0.18.0 : PNJ ajouté ou retiré, route d'un PNJ ; en préparation, par la préparation ; en cours, en direct
+        """0.18.0 : PNJ ajouté ou retiré, route d'un PNJ (0.26.0 : livrée changée en place) ; en préparation, par la
+        préparation ; en cours, en direct
         (journalisé ; un ajout se prépare hors de la boucle asyncio). Rend (texte du journal, description à diffuser)."""
         biblio = ([zone["nom"] for zone in self._biblio()["zones"]],
                   {navire["modele"]: navire["titre"] for navire in self._biblio()["navires"]})
         if self.salle.etat == EXERCICE_PREPARATION:
-            if type_message == PNJ:
+            if type_message == PNJ and lu["action"] == ACTION_LIVREE:          # 0.26.0
+                recue = self.salle.preparation_livree(lu["nom"], lu["livree"])
+                texte = f"livrée de « {lu['nom']} » dans la préparation"
+            elif type_message == PNJ:
                 recue = self.salle.preparation_pnj(lu["action"], lu["navire"], lu["nom"])
                 texte = (f"Trafic : « {lu['navire']['nom']} » ajouté à la préparation" if lu["action"] == ACTION_AJOUTER
                          else f"« {lu['nom']} » retiré de la préparation")
@@ -1767,9 +1778,15 @@ class ServeurReseau:
             depot, navire = await asyncio.to_thread(self.salle.preparer_pnj, lu["navire"])
             self.salle.ajouter_pnj(depot, navire)
             texte = f"Trafic : « {depot.nom} » ajouté en direct"
+        elif lu["action"] == ACTION_LIVREE:                 # 0.26.0 : livrée changée en place
+            texte = f"Trafic : livrée de « {lu['nom']} » : « {self.salle.regler_livree(lu['nom'], lu['livree'])} »"
         else:
             self.salle.retirer_pnj(lu["nom"])
             texte = f"Trafic : « {lu['nom']} » retiré en direct"
+        # Description recodée : navires du trafic ajoutés, retirés ou repeints en direct ; les postes ouverts ne reçoivent
+        # que `navires`, ceux qui arrivent la description entière.
+        self._navires_seuls = encoder_ligne(message_navires(self.exercice))
+        self._lignes_description = encoder_ligne(self.exercice.zone.message_zone()) + self._navires_seuls
         self._montrer_en_attente()
         return texte, True
 

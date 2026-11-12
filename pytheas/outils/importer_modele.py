@@ -34,7 +34,7 @@ en désigne un autre ; une option remplace, pour cet import, la clé de même no
    `--sans-carene` pour un modèle coupé à la flottaison, `--decalage-vertical`) ; fiches [modele_3d] : clé `flottaison`, le
    trait de peinture du modèle compté de son point le plus bas ;
 6. **remplacement de la passerelle** (navire à [postes_de_vue], option `--passerelle garder` pour s'en passer) : le
-   volume de la timonerie et des ailerons aux cotes de Phileas (gabarits.gd, `timonerie` : plancher 1,80 m sous les
+   volume de la timonerie et des ailerons aux cotes de Phileas (gabarits.gd, `timonerie` : plancher 1,70 m sous les
    yeux, toit 2,80 m au-dessus du plancher, façade 1,2 m devant les yeux, fond 5,0 m derrière, ailerons jusqu'aux feux
    de côté), élargi d'une marge, est vidé des triangles du modèle (centre dedans) ; Phileas y pose la sienne ; fiches
    [modele_3d] (`--passerelle separer`) : ces triangles, coupés aux faces du volume, vont à part dans le LOD0 (nœud
@@ -135,7 +135,7 @@ TRIANGLES_LOD_TRAFIC = (30000, 6000, 1500)  # LOD lointains ; le LOD0 reste le m
 DISTANCES_LOD_TRAFIC = (15.0, 40.0, 100.0)  # × L_OA, ESTIME : à 15 L_OA un navire occupe une centaine de pixels ; maille des LOD sous le pixel
 # Timonerie de Phileas (gabarits.gd, `timonerie`, même source que la timonerie intérieure de la vue 3D).
 NOEUD_PASSERELLE = "PasserelleModele"      # 0.26.0 : passerelle du modèle, à part dans le LOD0 (modele_tiers.gd)
-HAUTEUR_YEUX = 1.8
+HAUTEUR_YEUX = 1.7                      # yeux au-dessus du plancher, ESTIME (décision d'ETDEL du 12/11/2026 ; postes_vue.gd)
 TOIT_TIMONERIE = 2.8
 FACADE_OEIL = 1.2                       # façade devant les yeux
 FACADE_TIMONERIE = FACADE_OEIL + 0.39 + 0.7     # façade, haut des vitres (15°) et visière
