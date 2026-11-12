@@ -270,7 +270,10 @@ def controler_maitre(chemin, code: str, emprise) -> dict[str, list[dict]]:
     """Relit un maître et rend ses objets par table. Contrôles communs à tout maître, zone réelle comprise
     (squelette.py) : schéma du gabarit, identifiants, géométries, sommets partagés et contour terre (§ 7.6.3)."""
     systeme = pyproj.CRS(gabarit.scr())
-    ok(dict(pyogrio.list_layers(chemin).tolist()) == {t: g for t, (g, _) in gabarit.SCHEMA.items()},
+    # Les tables du relevé d'une carte (gabarit.RELEVE), qu'une zone réelle peut porter, s'y ajoutent.
+    couches = dict(pyogrio.list_layers(chemin).tolist())
+    ok(couches == {t: g for t, (g, _) in (gabarit.SCHEMA | {t: gabarit.RELEVE[t] for t in gabarit.RELEVE
+                                                           if t in couches}).items()},
        "tables et primitives du gabarit")
     maitre, conforme = {}, True
     for table, (geometrie, champs) in gabarit.SCHEMA.items():
@@ -285,7 +288,9 @@ def controler_maitre(chemin, code: str, emprise) -> dict[str, list[dict]]:
     ok(len(objets) == len(lignes) and all(o["id_monde"].startswith(f"{code}-{t[:6]}-") for t, o in lignes),
        f"{len(objets)} id_monde uniques, en {code}-<classe>-<numéro>")
     ids, fidn = [o["id_monde"] for o in maitre["ids"]], {o["fidn"] for o in maitre["ids"]}
-    ok(sorted(ids) == sorted(objets) and len(fidn) == len(ids), "table ids : chaque id_monde une fois, FIDN uniques")
+    # Un identifiant dont l'objet a été retiré reste dans la table : il n'est jamais réattribué (§ 7.3.7).
+    ok(set(objets) <= set(ids) and len(set(ids)) == len(ids) == len(fidn),
+       f"table ids : chaque id_monde une fois, FIDN uniques ; {len(ids) - len(objets)} identifiants d'objets retirés, gardés")
     formes = [o["geometry"] for o in objets.values()]
     ok(shapely.is_valid(formes).all() and shapely.covered_by(formes, emprise.buffer(TOLERANCE_LIMITE)).all(),
        "géométries valides, dans l'emprise")

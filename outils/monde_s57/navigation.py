@@ -48,7 +48,7 @@ import shapely
 from outils.chemins import BUILD, CONFIG, MAITRES, RACINE, SOURCES
 from outils.monde_3d import banque_choisir
 from outils.monde_s57 import gabarit
-from outils.monde_s57.fonds import lire
+from outils.monde_s57.fonds import ecarts_au_gel, lire
 from outils.monde_s57.maitre_essai import TOLERANCE_SUPPORT, controler_maitre, ok
 from outils.monde_s57.squelette import mosaique
 from outils.monde_socle.ecarts_balisage import PREFIXES, RAYON_M, SUFFIXES, apparier
@@ -397,18 +397,11 @@ def controler(zone: str, fiche: dict, emprise, chemin: Path) -> dict[str, list[d
     print("  objets :", ", ".join(f"{table} {len(maitre[table])}" for table in NAVIGATION if maitre[table]))
     objets = {o["id_monde"]: o | {"table": table} for table in gabarit.COUCHES for o in maitre[table]}
 
-    # Gels : squelette, fonds et identifiants tels qu'au repère git.
+    # Gels : identifiants tels qu'au repère git ; squelette et fonds : écarts listés par main, sans arrêt.
     gel = subprocess.run(["git", "show", f"{REPERE.format(zone=zone)}:maitres/{zone}/maitre.gpkg"], cwd=RACINE,
                          capture_output=True, check=True).stdout
     with tempfile.TemporaryDirectory() as dossier:
         (Path(dossier) / "gel.gpkg").write_bytes(gel)
-
-        def brut(fichier: Path, table: str) -> list:
-            _, _, wkb, valeurs = pyogrio.raw.read(fichier, layer=table)
-            return [None if wkb is None else wkb.tolist(), *([texte(v) for v in colonne] for colonne in valeurs)]
-
-        ok(all(brut(chemin, t) == brut(Path(dossier) / "gel.gpkg", t) for t in GELEES),
-           f"squelette et fonds inchangés depuis {REPERE.format(zone=zone)} : {', '.join(GELEES)}")
         avant = lire_ids(Path(dossier) / "gel.gpkg")
     apres = {o["id_monde"]: o["fidn"] for o in maitre["ids"]}
     ok(all(apres.get(i) == f for i, f in avant.items()),
@@ -579,7 +572,12 @@ def main() -> None:
         print(f"Navigation écrite : {chemin}")
     maitre = controler(arguments.zone, fiche, emprise, chemin)
     apercus(BUILD / "apercus" / arguments.zone, fiche, emprise, chemin, maitre)
-    echecs = []   # les étages gelés passent toujours leurs contrôles
+    # Squelette et fonds face au repère du gel : tous les écarts sont listés (objet, champ), sans arrêt.
+    gel = REPERE.format(zone=arguments.zone)
+    ecarts = ecarts_au_gel(arguments.zone, gel, GELEES, chemin)
+    print(f"  squelette et fonds face à {gel} ({', '.join(GELEES)}) : " + (
+        f"{len(ecarts)} écarts sur {sorted({e[0] for e in ecarts})}, listés ci-dessus" if ecarts else "inchangés"))
+    echecs = [f"le gel ({gel})"] * bool(ecarts)   # les étages gelés passent toujours leurs contrôles
     for outil in ("squelette", "fonds"):
         resultat = subprocess.run([sys.executable, "-m", f"outils.monde_s57.{outil}", arguments.zone], cwd=RACINE,
                                   capture_output=True, text=True, encoding="utf-8", errors="replace")

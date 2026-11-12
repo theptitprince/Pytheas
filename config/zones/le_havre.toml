@@ -117,137 +117,268 @@ terminal = [604550, 471150, 605250, 471850, 0.5]
 [fonds]
 # Lignes qui ferment les eaux abritées, où le MNT de façade ne vaut rien : ici la passe, du musoir de la digue Nord
 # à celui de la digue Sud (sommets du maître les plus proches l'un de l'autre, LHV-SLCONS-0031 et LHV-SLCONS-0032).
+# Elles ne servent plus qu'au fond mesuré, gardé là où la carte ne dit rien.
 fermetures = [[[603159.97, 471677.71], [603094.65, 471443.52]]]
-# Profondeur sous le ZH au-delà de laquelle un fond mesuré est tenu pour dragué. ESTIME : creux de l'histogramme des
-# fonds du MNT de façade dans le patch (5 300 à 5 900 mailles par mètre de 9 à 13 m), entre les fonds naturels (2 à
-# 8 m, 28 000 à 56 000 mailles par mètre) et le palier des chenaux (15 à 17 m, 31 000 à 41 000).
-seuil_drague = 12.0
-# Lignes de partage des plans d'eau, ESTIME : droites entre sommets du maître, aucune n'est tirée d'une carte.
-partages = [
-    # Passe : de chaque musoir (bouts de la fermeture) au sommet le plus proche du fond dragué du large LHV-DRGARE-0001.
-    [[603159.97, 471677.71], [603106.53, 471615.38]],
-    [[603094.65, 471443.52], [603075.85, 471480.01]],
-    # Port de plaisance : l'épi LHV-SLCONS-0035 (prolongé de 10 m, jusque dans la digue Nord dont le maître le laisse à
-    # 4,6 m), puis de son bout au bout Ouest de la digue Augustin Normand.
-    [[603188.83, 471791.28], [603272.34, 471735.46], [603301.70, 471811.56]],
-    # Avant-port / bassin de la Manche : limite Ouest du bassin dans OSM (way 48502075) ramenée à une droite, de
-    # l'angle du quai au pied de la vigie à l'angle Nord-Ouest du môle Nord (pointe de Floride).
-    [[603961.32, 471402.27], [604276.03, 471198.83]],
-    # Souille du quai Roger Meunier : 50 m devant le quai à son bout Ouest (ESTIME : bau d'un grand paquebot, une
-    # quarantaine de mètres, et sa marge), puis droit jusqu'à l'angle Sud de l'entrée du sas Quinette de Rochemont.
-    [[604276.03, 471198.83], [604270.08, 471248.48], [604772.35, 471297.55]],
-    # Terminaux : à l'Ouest de la ligne de ducs-d'Albe du poste transmanche (BD ORTHO), du quai Nord (quai de
-    # Southampton) à l'angle Nord-Ouest du terre-plein des pilotes, sommets du maître les plus proches ; le point
-    # du milieu, sur cette droite, est le bout Ouest de la ligne suivante.
-    [[604683.25, 471665.56], [604676.41, 471478.00], [604674.84, 471435.09]],
-    # Darse des pilotes : ligne des ducs-d'Albe du poste transmanche lue sur la BD ORTHO (les deux isolés vers
-    # 604 684 / 471 478 et 604 709 / 471 484, puis la file de 604 745 / 471 499 à 604 835 / 471 527), ramenée à une
-    # droite de la ligne précédente, à hauteur du premier duc-d'Albe, au sommet du maître à la racine de la
-    # passerelle (LHV-LNDARE-0027 et 0028) ; elle passe de 0 à 6 m au Sud des ducs-d'Albe.
-    [[604676.41, 471478.00], [604944.76, 471550.78]],
-    # Port de pêche : du bout de sa digue (LHV-SLCONS-0033) à l'angle du quai d'en face.
-    [[604835.40, 471611.79], [604877.15, 471635.65]],
+
+# Relevé de la carte marine du SHOM recalée sur le monde (§ 7.4.2 : sous l'eau et sur l'estran la carte prime), pour
+# toute l'eau du patch : python -m outils.monde_s57.releve_carte le_havre en tire les tables carte_* du maître, et
+# outils/monde_s57/fonds.py les fonds dragués et le fond du MNT maître. `source` : dossier de carte.tif sous sources/
+# (outils/monde_s57/carte_shom.py), plan du port au niveau 10 du service RasterMarine d'Esri France, 1 m par pixel,
+# vues prises à la date `date` ; `secours` : la carte au niveau 9 (2,5 m par pixel), employée seulement là où la
+# première manque dans l'eau du patch (9,0 ha : bande du bord Ouest, x < 600 146 et y < 471 715, et deux coins
+# vers 600 020 / 472 010 et 600 010 / 472 600). Ce que l'outil ne tire pas seul de l'image est ici, lu sur des
+# extraits de carte.tif à grille Lambert Manche. Profondeurs en mètres sous le ZH de la carte. Jamais diffusé.
+[fonds.carte]
+source = "telechargements/shom_raster_marine_le_havre_1m"
+secours = "telechargements/shom_raster_marine_le_havre"
+date = "20261111"
+# Sondes : x, y, valeur ; négative : sonde soulignée, découvrante. Toutes celles du plan dans l'eau du patch, lues
+# carré par carré (750 m) sur des extraits à 1,4 pixel par mètre ; position : centre des pixels noirs des chiffres
+# (à 3 m près ; à 8 m près pour les 18 que croise un trait, lues sur la grille de
+# l'extrait). Les six sondes entre parenthèses (hors position) sont à part, plus bas.
+# Les cotes d'épave et d'obstruction (cercles pointillés)
+# n'y sont pas : ce sont des objets du maître. Elles disent de quel côté de l'isobathe 2 m est un fond de 0 à 5 m ;
+# quatre sur cinq entrent dans le fond du MNT maître, une sur cinq (rang multiple de 5) le contrôle.
+sondes = [
+    [600174, 472957, 2.9], [600236, 472802, 1.8], [600309, 472771, 2.7], [600486, 472775, 6.1],   # lu sur la carte
+    [600491, 472971, 6.4], [600677, 472878, 6.6], [600936, 472918, 6.9], [601092, 472768, 6.8],   # lu sur la carte
+    [601266, 472989, 6.8], [601556, 472988, 5.9], [601585, 472764, 6.2], [602033, 472851, 3.7],   # lu sur la carte
+    [602231, 472906, 0.8], [602349, 472957, -0.5], [602565, 472969, 0.5], [602610, 472774, -0.8],   # lu sur la carte
+    [602701, 472930, -1.2], [602778, 472954, -0.8], [602805, 472759, 0.4], [602980, 472873, -3.4],   # lu sur la carte
+    [600134, 472737, 5.3], [600162, 472575, 6.9], [600245, 472614, 5.7], [600347, 472650, 1.0],   # lu sur la carte
+    [600408, 472658, 1.7], [600536, 472539, 1.6], [600698, 472589, 5.9], [600874, 472694, 6.8],   # lu sur la carte
+    [600984, 472501, 6.7], [601273, 472636, 6.6], [601847, 472602, 5.8], [602293, 472622, 3.9],   # lu sur la carte
+    [602492, 472721, 1.4], [602669, 472598, 1.3], [602820, 472570, -0.7], [602948, 472541, -0.8],   # lu sur la carte
+    [602981, 472735, -2.0], [603141, 472503, -3.9], [600566, 472464, 7.5], [600744, 472456, 5.7],   # lu sur la carte
+    [601092, 472376, 7.5], [601212, 472438, 6.4], [601432, 472275, 8.5], [601603, 472443, 6.1],   # lu sur la carte
+    [602089, 472411, 5.2], [602477, 472455, 3.6], [602806, 472353, 1.3], [602945, 472272, 0.7],   # lu sur la carte
+    [603007, 472379, -0.7], [603149, 472253, -2.3], [601651, 472222, 7.4], [601889, 472233, 5.7],   # lu sur la carte
+    [601954, 472149, 6.3], [602140, 472179, 4.9], [602239, 472037, 6.0], [602294, 472216, 4.5],   # lu sur la carte
+    [602546, 472166, 3.9], [602766, 472184, 2.4], [602941, 472108, 1.3], [603202, 472075, -3.2],   # lu sur la carte
+    [600087, 471844, 5.8], [600241, 471987, 5.6], [600303, 471828, 5.2], [600389, 471978, 6.2],   # lu sur la carte
+    [600596, 471919, 6.3], [600854, 471810, 3.1], [602486, 471943, 5.7], [602674, 471938, 3.7],   # lu sur la carte
+    [602819, 471842, 2.6], [602991, 471765, 1.3], [600142, 471638, 4.5], [600350, 471516, 4.3],   # lu sur la carte
+    [600439, 471692, 4.7], [600585, 471524, 4.1], [600756, 471661, 4.3], [600818, 471509, 4.3],   # lu sur la carte
+    [600938, 471661, 3.9], [601232, 471633, 4.2], [602330, 471584, 12.0], [603280, 471670, 2.0],   # lu sur la carte
+    [603440, 471723, -1.0], [603595, 471576, 3.1], [603666, 471627, -1.2], [603824, 471506, -0.8],   # lu sur la carte
+    [604822, 471636, 0.8], [600187, 471389, 4.1], [600527, 471367, 4.2], [600929, 471354, 4.3],   # lu sur la carte
+    [601146, 471494, 3.9], [601361, 471480, 3.9], [601559, 471426, 3.8], [601653, 471288, 2.4],   # lu sur la carte
+    [602479, 471479, 8.1], [602705, 471326, 3.3], [602786, 471416, 7.5], [602795, 471318, 3.2],   # lu sur la carte
+    [602939, 471342, 3.4], [603188, 471262, -0.7], [603268, 471295, 4.4], [603510, 471284, 13.9],   # lu sur la carte
+    [603907, 471428, -1.1], [600184, 471245, 4.0], [600389, 471091, 4.1], [600427, 471227, 4.2],   # lu sur la carte
+    [600792, 471213, 4.2], [600839, 471042, 4.6], [601070, 471041, 4.5], [601148, 471195, 4.2],   # lu sur la carte
+    [601423, 471180, 4.1], [601652, 471020, 2.5], [601940, 471079, 2.4], [602974, 471055, 2.8],   # lu sur la carte
+    [602998, 471231, 3.1], [603098, 471234, 2.0], [603113, 471041, 2.7], [603441, 471104, -0.7],   # lu sur la carte
+    [603474, 471195, 4.8], [603717, 471056, 4.1], [604246, 471161, 0.5], [600191, 470992, 5.5],   # lu sur la carte
+    [600307, 470793, 7.6], [600445, 470930, 6.7], [600603, 470766, 6.2], [600679, 470918, 4.4],   # lu sur la carte
+    [600880, 470754, 6.3], [601235, 470891, 5.9], [601384, 470877, 4.6], [601825, 470857, 2.6],   # lu sur la carte
+    [602090, 470851, 1.7], [602142, 470982, 3.7], [602273, 470785, 3.6], [603226, 470827, 2.7],   # lu sur la carte
+    [603318, 470948, 2.2], [603428, 470758, 3.0], [603528, 470858, 2.2], [603633, 470768, 2.8],   # lu sur la carte
+    [603644, 470948, -2.0], [603786, 470915, -2.5], [603894, 470970, 3.1], [603984, 470935, 3.0],   # lu sur la carte
+    [600156, 470533, 4.1], [600176, 470688, 5.4], [600588, 470624, 5.6], [601108, 470742, 5.6],   # lu sur la carte
+    [601254, 470587, 3.4], [601337, 470731, 3.7], [601590, 470717, 2.2], [601591, 470565, 2.6],   # lu sur la carte
+    [601837, 470553, 1.2], [602123, 470693, 1.0], [602206, 470537, 0.8], [602517, 470674, 2.2],   # lu sur la carte
+    [602755, 470543, 2.6], [603467, 470616, 2.6], [603842, 470681, 2.1], [600212, 470337, 5.1],   # lu sur la carte
+    [600494, 470325, 5.4], [600606, 470467, 5.8], [600786, 470328, 3.7], [600903, 470455, 1.8],   # lu sur la carte
+    [601130, 470443, 2.3], [601143, 470293, 2.3], [601323, 470284, 2.5], [601486, 470426, 2.3],   # lu sur la carte
+    [601753, 470412, 0.9], [601849, 470259, 1.8], [602097, 470397, 1.8], [602468, 470377, 1.2],   # lu sur la carte
+    [602649, 470368, 1.4], [602808, 470352, 1.5], [603017, 470333, 2.4], [603659, 470444, 2.3],   # lu sur la carte
+    [603852, 470481, 2.3], [600663, 470013, 5.7], [601000, 470144, 3.2], [601297, 470137, 3.4],   # lu sur la carte
+    [601520, 470121, 3.0], [601756, 470006, 3.8], [601828, 470107, 2.3], [602131, 470201, 2.2],   # lu sur la carte
+    [602134, 470089, 1.9], [602223, 470014, 3.0], [602511, 470072, 1.9], [602751, 470061, 2.5],   # lu sur la carte
+    [602783, 470206, 2.2], [603130, 470080, 2.0], [603233, 470154, 2.5],   # lu sur la carte
+]
+# Sondes entre parenthèses sur le plan (hors position) : lues, non employées, leur position n'étant pas celle du fond.
+hors_position = [[602628, 472890, -0.8], [603156, 471816, -3.1], [604167, 471401, 3.8], [604246, 471397, 1.2], [604823, 471461, 2.5], [604944, 471445, 0.8]]   # lu sur la carte
+
+# Cercles de danger (pointillés, teintés) autour d'une épave ou d'une obstruction : x, y du centre, rayon. La teinte
+# y est celle du symbole : elle se bouche avec celle qui l'entoure.
+cercles = [
+    [601923, 472352, 70], [602730, 472540, 20], [600101, 471944, 30], [603127, 471417, 30],   # lu sur la carte
+    [603035, 470970, 30], [600233, 470126, 30], [601257, 470035, 30], [602319, 470392, 30],   # lu sur la carte
 ]
 
-# Plans d'eau délimités par ces lignes, le squelette et le contour du patch ; `point` : un point quelconque du plan.
-# `carte` : profondeur lue sur la carte SHOM, sous le ZH réel (docs/recherches/le_havre_fonds_carte_shom.md, seule
-# source des cotes ; lieux retrouvés par leurs noms dans OSM). Sans `carte` : aucune cote, rien n'y est dragué. Hors
-# des digues, les trous entre le Litto3D et le MNT de façade (estran au Sud de la digue Sud) restent interpolés.
-[[fonds.plans]]
-nom = "Chenal de la passe et de l'avant-port"
-point = [603500, 471450]
-carte = 14.5
-mention = "« Profondeur entretenue 14,5 m (voir nota 1) » ; passe entretenue de même (ETDEL, 10/11/2026)"
-# Berges : fonds de la carte hors du fond dragué du maître, à gauche puis à droite de l'axe (profil de ce nom, de la
-# passe vers le fond du port : au Nord, au Sud). ESTIME, sonde voisine la plus profonde (§ 7.4.2) : 3,1 devant la
-# digue Augustin Normand ; 4,8 devant la digue Sud (sondes 4,4 ; 4,8 ; 4,1 ; 3,1).
-axe = "axe de la passe au poste transmanche"
-berges = [3.1, 4.8]
-[[fonds.plans]]
-nom = "Accès au bassin de la Manche"
-point = [604400, 471350]
-carte = 9.5
-mention = "« 9,5 m (voir nota 1) », du quai des Abeilles au sas Quinette de Rochemont"
-[[fonds.plans]]
-nom = "Quai Roger Meunier"
-point = [604500, 471245]
-carte = 9.2
-mention = "« 9,2 m », le long du quai"
-[[fonds.plans]]
-nom = "Terminaux d'Irlande et de Grande-Bretagne"
-point = [604800, 471520]
-carte = 6.5
-mention = "« 6,5 m », devant les deux terminaux"
-[[fonds.plans]]
-nom = "Darse des pilotes et quai de la Marine"
-point = [604800, 471450]
-carte = 2.5   # ESTIME : sondes (2,5) et (0,8) de la carte, la plus profonde (§ 7.4.2)
-mention = "sondes (2,5) et (0,8) au poste des pilotes et au quai de la Marine ; ESTIME : la plus profonde"
-[[fonds.plans]]
-nom = "Port de plaisance (anse de Joinville, anse des Régates)"
-point = [603450, 471900]
-carte = 2.0   # ESTIME : aucune sonde ; borne profonde de la tranche entre les isobathes 0 et 2 m (ETDEL, 10/11/2026)
-mention = "aucune sonde, entre les isobathes 0 et 2 m ; ESTIME : borne profonde de la tranche (ETDEL, 10/11/2026)"
-# Estran : largeur de la bande découvrante au pied de chaque ouvrage du maître, en mètres, mesurée sur la carte SHOM
-# (docs/recherches/le_havre_fonds_carte_shom.md, « Estran des eaux abritées », lecture du 11/11/2026, à 3 m près ; la
-# carte prime, § 7.4.2) : de l'axe d'une digue (ouvrage en surface), du trait d'un quai (ouvrage en ligne). Un feu
-# porte deux largeurs comptées de lui : par son travers, puis au-delà de lui dans l'axe de la digue. Un ouvrage non
-# cité (cale, bout de quai) prend la largeur de son voisin. Hors de cette bande, le plan est à sa cote.
-[fonds.plans.estran]
-"LHV-SLCONS-0034" = 21.0           # digue Charles Olsen, de chaque côté de l'axe
-"LHV-LIGHTS-0009" = [21.0, 29.0]   # son feu : 29 m au-delà du feu
-"LHV-SLCONS-0031" = 33.0           # digue Nord, côté port
-"LHV-SLCONS-0030" = 44.0           # digue Augustin Normand, côté port
-"LHV-LIGHTS-0017" = [37.0, 24.0]   # son feu : 24 à 37 m autour du feu. ESTIME : 37 m par le travers, du côté des 44 m
-#                                    de la digue, 24 m dans l'axe
-"LHV-SLCONS-0009" = 45.0           # rive Est de l'anse de Joinville : 42 à 50 m, 45 m retenus par la note
-"LHV-SLCONS-0003" = 31.0           # rive Est de l'anse des Régates
-"LHV-SLCONS-0004" = 17.0           # fond de l'anse des Régates, trois ouvrages
-"LHV-SLCONS-0005" = 17.0
-"LHV-SLCONS-0006" = 17.0
-"LHV-SLCONS-0007" = 30.0           # angle Sud-Est, deux ouvrages
-"LHV-SLCONS-0008" = 30.0
-"LHV-SLCONS-0035" = 0.0            # épi, côté port : aucun estran
-[[fonds.plans]]
-nom = "Port de pêche"
-point = [604830, 471660]
-carte = 0.8
-mention = "sonde 0,8 devant les cales (« Slip »)"
+# Traits d'isobathe vus sans effet sur les tranches de 0 à 5 m, et pourquoi (l'outil s'arrête sur tout autre) : x, y.
+traits_vus = [
+    [601382, 471534],   # lu sur la carte : trait à 8 à 12 m du bord de la teinte de 5 à 10 m, sondes 3,8 et 3,9 du côté du large
+    [600506, 472518],   # lu sur la carte : boucle autour de la sonde 1,6, à l'intérieur du contour de 2 m du banc de l'Éclat
+    [603226, 471668],   # isobathes 2 et 5 m à moins de 12 m l'une de l'autre, du musoir Nord à l'entrée du port de plaisance
+    [603754, 471492],   # les mêmes, au pied de la digue Augustin Normand
+    [604580, 471556],   # trait à moins de 12 m du quai du terminal d'Irlande
+    [604903, 471596],   # bande de 2 à 5 m de moins de 12 m de large, devant le port de pêche
+]
 
-# Sondes isolées de la carte (même note) : contrôle affiché seulement. `point` et `rayon` ESTIME : le lieu nommé par
-# la note, retrouvé sur le maître, et un rayon qui le couvre ; l'outil y donne les fonds du monde. Non placé : le quai
-# des Abeilles (3,8 et 1,2), que ni OSM ni la BD TOPO ne nomment. La sonde des cales « Slip » (0,8) est la cote du
-# port de pêche.
-[[fonds.sondes]]
-lieu = "Avant-port, rive Nord, devant la digue Augustin Normand"
-carte = [3.1]
-point = [603473, 471719]   # 40 m au Sud du milieu de la digue
-rayon = 40
-[[fonds.sondes]]
-lieu = "Angle Nord-Ouest du môle Nord"
-carte = [0.5]
-point = [604274, 471196]
-rayon = 40
-[[fonds.sondes]]
-lieu = "Poste des pilotes et quai de la Marine"
-carte = [2.5, 0.8]
-point = [604750, 471426]   # face Nord du terre-plein des pilotes (OSM « Pilotage Le Havre »)
-rayon = 40
-[[fonds.sondes]]
-lieu = "Avant-port, rive Sud, devant la digue Sud, jusqu'au bord du chenal"
-carte = [4.4, 4.8, 4.1, 3.1, 13.9]
-point = [603480, 471057]   # 60 m devant le milieu du grand côté de la digue
-rayon = 100
-[[fonds.sondes]]
-lieu = "Pied extérieur du musoir Sud (épave)"
-carte = [9.7]
-point = [603094.65, 471443.52]
-rayon = 40
-[[fonds.sondes]]
-lieu = "Sud-Ouest de la passe, entre les deux branches du chenal"
-carte = [8.1, 7.5, 3.3, 3.2, 3.4, 3.1]
-point = [602900, 471300]   # creux du contour de LHV-DRGARE-0001 entre ses deux branches
-rayon = 150
+# Vues de relecture de la cellule posée sur le plan (build/apercus/le_havre/plan_shom_cellule_<vue>.png, et la cellule
+# seule au même cadrage, cellule_plan_<vue>.png) : x_min, y_min, x_max, y_max. ESTIME (cadrage). Les trois vues de
+# l'Est et du Sud du port sont hors du patch : la cellule n'y porte rien.
+[fonds.carte.vues]
+chenal_eclat = [600300, 471800, 601900, 472900]
+jonction_port2000 = [600000, 471600, 601400, 472400]
+passe = [602600, 471300, 603400, 471900]
+lh18 = [602800, 470600, 603500, 471200]
+digue_sud = [603000, 470500, 604000, 471500]
+avant_port_nord = [603200, 471100, 604300, 471750]
+plaisance = [603100, 471600, 603800, 472300]
+manche_peche = [604000, 471100, 604900, 471800]
+plage_nord = [602300, 472150, 603400, 473000]
+bassin_theophile_ducrocq = [604100, 470500, 605300, 471150]
+bassins_aux_petroles = [604300, 470000, 605500, 470700]
+bassins_de_l_est = [604900, 471100, 606000, 472300]
+
+# Secteurs où l'estran de la cellule est comparé à celui du plan (releve_carte --cellule) : contours ESTIME, tracés
+# le long des axes des digues du maître ; le reste de l'eau du patch forme le secteur « reste ».
+[fonds.carte.secteurs]
+plaisance = [[603189, 471791], [603330, 472195], [603330, 472300], [603800, 472300], [603700, 471690], [603302, 471812],
+             [603272, 471735]]
+avant_port_nord = [[603165, 471690], [603272, 471735], [603302, 471812], [603700, 471690], [603965, 471410],
+                   [604000, 471400], [604000, 471366], [603803, 471375], [603710, 471447], [603585, 471506],
+                   [603130, 471652]]
+digue_sud_cote_large = [[603060, 471460], [603095, 471445], [603118, 471270], [603141, 471226], [603780, 470835],
+                        [603830, 470790], [603760, 470650], [603050, 471100], [602980, 471350]]
+digue_sud_cote_avant_port = [[603095, 471445], [603118, 471270], [603141, 471226], [603780, 470835], [604140, 470905],
+                             [604150, 470935], [603352, 471376], [603073, 471461]]
+peche_pilotes_manche = [[604000, 471100], [604960, 471100], [604960, 471800], [604000, 471800]]
+plage_et_platier_nord = [[603165, 471690], [603189, 471791], [603330, 472195], [603330, 472300], [603420, 472650],
+                         [602800, 473000], [602200, 473000], [602200, 472300], [603000, 471700]]
+
+# Retouches à l'œil, là où l'outil ne peut pas dire la tranche : contour tracé sur la carte et une profondeur de la
+# tranche qu'elle y montre. L'outil y pose cette tranche et n'y passe aucun morceau de fond : une bande le long d'un
+# trait caché le referme.
+[[fonds.carte.retouches]]   # entrée du port de plaisance : l'isobathe 2 m passe sous « Fl(2)R.6s » ; bande de 6 m du
+profondeur = 1.0            # côté du port, du musoir de la digue Nord à 603 440, pour que le port ne rejoigne pas l'avant-port
+contour = [[603164, 471677], [603196, 471673], [603223, 471670], [603259, 471657], [603284, 471653], [603307, 471659],
+           [603334, 471671], [603351, 471675], [603390, 471663], [603440, 471646],   # lu sur la carte : isobathe 2 m
+           [603440, 471652], [603390, 471669], [603351, 471681], [603334, 471677], [603307, 471665], [603284, 471659],
+           [603259, 471663], [603223, 471676], [603196, 471679], [603164, 471683]]   # 6 m plus au Nord
+[[fonds.carte.retouches]]   # pied intérieur de la digue Nord : l'isobathe 0 longe le symbole d'enrochement, dont les boucles
+profondeur = -1.0           # portent seules la teinte de l'estran ; bande découvrante du trait à l'axe de la digue
+contour = [[603218, 471800], [603254, 471893], [603289, 471993], [603329, 472100], [603368, 472182],   # lu sur la carte : isobathe 0, à 3 m près
+           [603345, 472188], [603305, 472100], [603266, 471993], [603231, 471893], [603195, 471800]]   # axe de la digue
+[[fonds.carte.retouches]]   # petite boucle fermée de l'isobathe 2 m (50 m sur 82 m), qui porte la sonde « 2 » : une
+profondeur = 1.0            # sonde de 2,0 m ne dit pas de quel côté de l'isobathe elle est ; le fond autour est de 2,3 à 2,5 m
+contour = [[603151, 470078], [603144, 470106], [603128, 470117], [603112, 470106], [603105, 470078], [603112, 470050],
+           [603128, 470039], [603144, 470050]]   # lu sur la carte : 2 m en deçà du trait
+
+# Étendues draguées du plan, à limites en longs tirets noirs, chacune avec sa mention. `contour` : sommets lus à l'œil
+# sur des extraits à 2,6 pixels par mètre (à 4 m près), dans le sens des aiguilles d'une montre ; l'outil ramène chaque
+# côté à la droite ajustée sur ses tirets et chaque sommet au croisement de ces droites, puis ne garde que la part en
+# eau. Deux étendues voisines portent les mêmes sommets lus le long de leur limite commune. Un sommet à terre ou hors
+# du patch ne fait que fermer le contour. `id_monde` : fond dragué du maître qui correspond à l'étendue ; sans lui,
+# l'étendue reçoit un identifiant neuf.
+[[fonds.carte.chenaux]]
+nom = "Chenal d'accès et chenal de Port 2000"
+id_monde = "LHV-DRGARE-0001"
+profondeur = 15.0
+mention = "« Profondeur entretenue 15,0 m (voir nota 1) », le long de la branche de Port 2000"
+contour = [
+    [600000.00, 472596.90],   # lu sur la carte : limite Nord, au bord Ouest du patch
+    [602800.00, 471811.00],   # lu sur la carte : la limite Nord s'incurve vers le musoir Nord (quatre sommets)
+    [602900.00, 471768.50],   # lu sur la carte
+    [602996.00, 471722.00],   # lu sur la carte
+    [603042.00, 471701.00],   # lu sur la carte
+    [603130.00, 471652.00],   # lu sur la carte : coin Nord de la ligne de tirets qui barre la passe, d'un musoir à l'autre
+    [603073.00, 471461.00],   # lu sur la carte : coin Sud de cette ligne
+    [603001.00, 471452.00],   # lu sur la carte : limite Sud, en arc du musoir Sud à la bouée LH2000 (sept sommets)
+    [602894.00, 471449.00],   # lu sur la carte
+    [602787.00, 471454.00],   # lu sur la carte
+    [602680.00, 471474.00],   # lu sur la carte
+    [602580.00, 471506.00],   # lu sur la carte
+    [602480.00, 471549.00],   # lu sur la carte
+    [602387.00, 471591.00],   # lu sur la carte
+    [602245.00, 471650.00],   # lu sur la carte : pointe de la fourche, 140 m au Nord-Ouest de la bouée LH2000
+    [602277.00, 471602.60],   # lu sur la carte : limite Nord-Est de la branche de Port 2000
+    [603800.00, 470192.50],   # lu sur la carte : la même, au bord Est du patch (bouée LH20)
+    [603800.00, 470000.00],   # coin Sud-Est du patch
+    [603524.00, 470000.00],   # lu sur la carte : limite Sud-Ouest de la branche de Port 2000, au bord Sud du patch
+    [602982.00, 470472.00],   # lu sur la carte : coude, 40 m à l'Est de la bouée LH17
+    [601011.00, 471885.00],   # lu sur la carte : coude, 46 m à l'Est et 10 m au Nord de la bouée LH13
+    [600000.00, 472166.00],   # lu sur la carte : limite Sud, droite du bord Ouest du patch à ce coude
+]
+[[fonds.carte.chenaux]]
+nom = "Chenal de la passe et de l'avant-port"
+id_monde = "LHV-DRGARE-0002"
+profondeur = 14.5
+mention = "« Profondeur entretenue 14,5 m (voir nota 1) », de la passe au bassin Théophile Ducrocq"
+contour = [
+    [603130.00, 471652.00],   # coin Nord de la ligne de la passe (sommet du chenal d'accès)
+    [603585.00, 471506.00],   # lu sur la carte : la limite Nord s'incurve devant la digue Augustin Normand
+    [603710.00, 471447.00],   # lu sur la carte
+    [603806.00, 471373.00],   # lu sur la carte : la limite Nord de l'accès au bassin de la Manche en part vers l'Est
+    [604192.00, 471078.00],   # lu sur la carte : pied de l'arc de tirets qui entoure le haut-fond du môle Nord
+    [604262.00, 471024.00],   # hors du patch (bassin Théophile Ducrocq), sur la même limite
+    [604200.00, 470903.00],   # hors du patch, sur la limite Sud
+    [603352.00, 471376.00],   # lu sur la carte : coude de la limite Sud
+    [603073.00, 471461.00],   # coin Sud de la ligne de la passe
+]
+[[fonds.carte.chenaux]]
+nom = "Accès au bassin de la Manche"
+id_monde = "LHV-DRGARE-0003"
+profondeur = 9.5
+mention = "« 9,5 m (voir nota 1) », de l'avant-port au sas Quinette de Rochemont"
+contour = [
+    [603806.00, 471373.00],   # sommet de la limite Nord du chenal de l'avant-port
+    [603915.00, 471386.00],   # lu sur la carte : coude, devant le feu de la digue Augustin Normand
+    [604253.00, 471356.00],   # lu sur la carte : la limite des terminaux en part vers le Nord-Est
+    [604511.00, 471347.00],   # lu sur la carte : décrochement devant la balise des pilotes (trois sommets)
+    [604515.00, 471337.00],   # lu sur la carte
+    [604526.00, 471335.00],   # lu sur la carte
+    [604756.00, 471303.00],   # lu sur la carte : bout des tirets, 17 m avant l'entrée du sas Quinette de Rochemont
+    [604752.00, 471289.00],   # lu sur la carte : bout des tirets de la souille du quai Roger Meunier
+    [604268.00, 471231.00],   # lu sur la carte : bout Ouest de la limite de la souille du quai Roger Meunier
+    [604262.00, 471203.00],   # lu sur la carte : pied du décrochement, à l'angle du quai
+    [604223.00, 471197.00],   # lu sur la carte : arc de tirets autour du haut-fond du môle Nord (sonde 0,5), cinq sommets
+    [604197.00, 471169.00],   # lu sur la carte
+    [604191.00, 471143.00],   # lu sur la carte
+    [604193.00, 471130.00],   # lu sur la carte
+    [604192.00, 471078.00],   # sommet du chenal de l'avant-port
+]
+[[fonds.carte.chenaux]]
+nom = "Quai Roger Meunier"
+id_monde = "LHV-DRGARE-0004"
+profondeur = 9.2
+mention = "« 9,2 m », le long du quai"
+contour = [
+    [604268.00, 471231.00],   # sommet de l'accès au bassin de la Manche
+    [604752.00, 471289.00],   # sommet de l'accès au bassin de la Manche
+    [604770.11, 471293.67],   # sommet du maître : angle Sud de l'entrée du sas (LHV-LNDARE-0022)
+    [604776.00, 471280.00],   # à terre : le mur du sas puis le quai ferment l'étendue (trois sommets)
+    [604776.00, 471250.00],   # à terre
+    [604334.00, 471198.00],   # à terre
+    [604274.09, 471195.90],   # sommet du maître : angle Ouest du quai (LHV-LNDARE-0022)
+    [604262.00, 471203.00],   # sommet de l'accès au bassin de la Manche
+]
+[[fonds.carte.chenaux]]
+nom = "Terminaux d'Irlande et de Grande-Bretagne"
+id_monde = "LHV-DRGARE-0005"
+profondeur = 6.5
+mention = "« 6,5 m », du quai des Abeilles aux deux terminaux"
+contour = [
+    [604253.00, 471356.00],   # sommet de l'accès au bassin de la Manche
+    [604441.23, 471468.00],   # sommet du maître (LHV-LNDARE-0014) : la limite rejoint le quai du terminal d'Irlande
+    [604490.00, 471505.00],   # à terre : le quai ferme l'étendue jusqu'à son angle
+    [604533.07, 471515.82],   # sommet du maître (LHV-LNDARE-0014) : angle du quai, au feu Fl(2)R.6s
+    [604658.00, 471598.50],   # lu sur la carte : la limite longe le terminal d'Irlande, puis tourne à l'Est
+    [604856.00, 471602.00],   # lu sur la carte
+    [604852.00, 471533.00],   # lu sur la carte : côté Est, en accolade autour de la passerelle (ramené à une droite)
+    [604831.00, 471525.00],   # lu sur la carte : file des ducs-d'Albe du terminal de Grande-Bretagne (tirets et points)
+    [604683.00, 471476.00],   # lu sur la carte
+    [604637.00, 471454.00],   # lu sur la carte : duc-d'Albe isolé (« Dn »)
+    [604526.00, 471358.00],   # lu sur la carte : bout de la limite, devant la balise des pilotes
+    [604511.00, 471347.00],   # sommet de l'accès au bassin de la Manche
+]
+# Port de plaisance : le plan n'y porte ni tirets ni sonde ; il est entre les isobathes 0 et 2 m, l'isobathe 2 m
+# restant à son entrée. Plan d'eau sans lecture (§ 7.4.2, ETDEL, 10/11/2026) : coté à la borne profonde de sa tranche.
+# `tranche` : l'étendue est, dans ce contour, la tranche de cette profondeur sur le plan, en retrait de son talus.
+# Contour ESTIME : axes des digues Nord et Augustin Normand du maître, fermé à l'entrée du bout de l'épi
+# LHV-SLCONS-0035 au bout Ouest de la digue Augustin Normand.
+[[fonds.carte.chenaux]]
+nom = "Port de plaisance (anse de Joinville, anse des Régates)"
+id_monde = "LHV-DRGARE-0007"
+profondeur = 2.0   # ESTIME : borne profonde de la tranche de 0 à 2 m
+mention = "ni tirets ni sonde sur le plan, entre les isobathes 0 et 2 m ; ESTIME : borne profonde de la tranche (ETDEL, 10/11/2026)"
+tranche = true
+contour = [[603189, 471791], [603330, 472195], [603330, 472300], [603800, 472300], [603700, 471690], [603302, 471812],
+           [603272, 471735]]
 
 [profils]
 # Profils des aperçus (build/apercus/le_havre/fonds_profils.png) : deux points ou plus, en mètres Lambert Manche.

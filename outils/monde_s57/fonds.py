@@ -4,9 +4,9 @@
     python -m outils.monde_s57.fonds le_havre [--ecraser]
 
 Écrit maitres/<zone>/mnt_maitre.tif (m au-dessus du niveau moyen, float32, pas et emprise rectangulaire de la fiche,
-sans trou), pose au maître le premier jet des fonds dragués (DRGARE_A), fait les aperçus (build/apercus/<zone>/
-fonds_*.png) puis les contrôles. Des fonds dragués déjà au maître sont gardés (ils se corrigent à la main dans QGIS) ;
---ecraser les refait depuis les fonds mesurés et la fiche. Le squelette (gel 1) n'est jamais touché.
+sans trou), pose au maître les fonds dragués (DRGARE_A), fait les aperçus (build/apercus/<zone>/fonds_*.png) puis les
+contrôles. Des fonds dragués déjà au maître sont gardés (ils se corrigent à la main dans QGIS) ; --ecraser les refait
+depuis le relevé de la carte. Le squelette (gel 1) n'est jamais touché.
 
 Sources, chacune ramenée au niveau moyen par la fiche ([niveaux]) :
 - relief à terre : LiDAR HD ([sources].relief), altitude IGN69 − nm_ign69 ; à défaut le Litto3D, puis le RGE ALTI
@@ -24,42 +24,31 @@ Dans le contour, le maître fait foi :
 - terre-pleins et digues à plat à leur cote (x3d_hauteur ; question ouverte 11) ;
 - cale : plan incliné de sa tête (x3d_hauteur, bout du côté des terres) à son pied (« bas » de son INFORM) ;
 - pied de quai : à moins de PIED d'un ouvrage droit (SLCONS_L hors enrochement et digue), le fond mesuré, mêlé au mur,
-  est remplacé par le fond devant lui, prolongé jusqu'au mur ;
-- fond dragué : à plat à sa cote, ZH − DRVAL1.
+  est remplacé par le fond devant lui, prolongé jusqu'au mur.
 
-Fonds dragués, premier jet, en deux temps. Fosse : là où le fond mesuré du large (MNT de façade) dépasse
-[fonds].seuil_drague sous le ZH ; DRVAL1 = profondeur que QUANTILE de ses mailles mesurées atteignent, à plus de
-RETRAIT de son bord, arrondie au décimètre vers le haut-fond. Fond dragué : la part de la fosse mesurée au moins à
-DRVAL1, contour lissé et simplifié, tenu à MARGE des terres et des ouvrages (leurs talus ne sont pas dragués : aucune
-limite commune) ; ses flancs restent ceux du fond mesuré. Rien n'est tiré d'une carte.
-
-Fonds dragués des eaux sans fond mesuré (intérieur des digues ; § 7.4.2, exception « fonds des ports »), un par plan
-d'eau coté de la fiche ([[fonds.plans]]) : la cote est lue sur la carte SHOM et ramenée au ZH du monde, jamais le
-tracé. Le plan est l'eau du maître coupée par les lignes de partage de la fiche ; le fond dragué en est la part que
-n'atteint aucun talus descendant, à PENTE, des fonds mesurés du plan (dans les eaux abritées, un fond mesuré à la PM
-ou isolé sur moins d'ILOT est écarté : bateau, ponton, mur), des plans voisins moins profonds et des plans sans
-cote ; un fond mesuré plus profond que la cote y est mis à la cote. Il reste à MARGE des digues et des enrochements,
-comme le fond dragué du large, sauf dans un plan à `estran` (ci-dessous), dont le talus tient lieu de marge. Limites
-communes avec les quais et les terres là où aucun talus ne s'interpose, quittées à un sommet du maître seulement. Un
-plan coté dont le fond dragué manque au maître (OBJNAM = nom du plan) le reçoit ; les autres sont gardés, avec leur
-identifiant.
-
-Dans le MNT, un plan coté est à sa cote partout où le fond est sans mesure, jusqu'au pied des quais, hors de ces
-talus ; il l'est donc aussi au-delà d'un fond dragué rétréci à la main, sauf si la fiche donne au plan ses berges
-(`berges`, à gauche puis à droite du profil `axe`) : les mailles que le fond dragué du maître ne couvre plus, de
-celles que couvrait le premier jet, sont alors à la cote de la berge, que rejoint un talus à PENTE monté du bord du
-fond dragué ; tant que le fond dragué est celui du premier jet, rien ne change. Les sondes isolées de la note
-([[fonds.sondes]]) ne sont qu'un contrôle affiché. Hors des eaux abritées, un fond sans mesure reste interpolé.
-
-Estran d'un plan coté (§ 7.4.2 : sous l'eau et sur l'estran la carte prime), quand la fiche lui donne `estran`, la
-largeur de la bande découvrante mesurée sur la carte au pied de chaque ouvrage du maître (id_monde → mètres, de l'axe
-d'un ouvrage en surface, du trait d'un ouvrage en ligne ; pour un feu, deux largeurs comptées de lui, par son travers
-puis au-delà dans l'axe ; un ouvrage non cité prend celle de son voisin cité le plus proche). Le fond mesuré n'est
-alors gardé que dans cette bande, au-dessus du ZH et sous un talus à VASE qui passe au ZH au bord de la bande et
-descend à la cote du plan, à laquelle est tout le reste : aucun talus de fond mesuré n'y descend plus. La bande du
-MNT s'arrête à RECUL mailles en deçà de la largeur lue : l'isobathe 0 de la cellule, que les dérivés tirent du côté
-profond, passe ainsi à cette largeur. Contrôle : aucun ponton du maître au-dessus d'un fond plus haut que le ZH, hors
-le bout qui tient à un ouvrage (passerelle). Un plan sans `estran` ne change pas.
+Sous l'eau et sur l'estran, la carte marine recalée prime (§ 7.4.2) : le maître en porte le relevé (tables carte_*,
+python -m outils.monde_s57.releve_carte <zone>, à faire avant), et le fond mesuré n'y sert plus que là où la carte ne
+dit rien.
+- Fonds dragués (DRGARE_A) : les étendues draguées de la carte (carte_chenaux), à ses limites, à la cote de sa
+  mention ramenée au ZH du monde et arrondie au décimètre vers le haut-fond ; chacune garde l'identifiant que la
+  fiche lui donne, une étendue nouvelle en reçoit un neuf, aucun n'est réattribué. Un fond dragué du maître est à
+  plat à sa cote, ZH − DRVAL1.
+- Fond de chaque maille en eau sous le relevé : interpolé (triangulation linéaire) entre les points semés tous les
+  SEMIS le long des isobathes de la carte (à leur valeur : une isobathe de la carte est l'isobathe de même valeur
+  du monde, sans les 0,17 m qui séparent les deux ZH) et des limites des fonds dragués (à leur cote), et les sondes
+  de la carte (ramenées au ZH du monde), quatre sur cinq : une sur TEMOIN, hors de l'interpolation, la contrôle.
+  Chaque valeur est d'abord ramenée dans la tranche de la maille (carte_tranches) : le fond y reste donc, sans
+  palier d'écrêtage, et une limite de fond dragué y vaut au plus la borne de la tranche : le talus du fond dragué
+  est la pente qui monte de sa limite aux isobathes de la carte, aussi raide qu'elle les serre contre elle (un talus
+  estimé creusait les hauts-fonds que la carte sonde au ras des tirets). Sur l'estran
+  seul s'ajoute le trait de côte du maître, à la PM du coefficient 95. Une maille hors de l'enveloppe des points
+  prend le fond de ses voisines. Sous une épave, une roche ou une obstruction du maître, le fond n'est pas plus haut
+  que sa cote.
+- Recul : les dérivés (derives.py) tirent leurs isobathes du moins profond des mailles en eau voisines, deux fois,
+  et les reculent ainsi vers le profond de RECUL mailles en ligne et en colonne ; chaque maille hors des fonds
+  dragués prend donc ici, deux fois, le plus profond de ses neuf voisines en eau hors des fonds dragués (leurs
+  contours sont au maître : leur cote n'en déborde pas), et l'isobathe de la cellule retombe sur celle de la carte. Deux
+  isobathes de la carte à moins de 2 RECUL + 1 mailles l'une de l'autre ne sont plus séparées.
 """
 
 import argparse
@@ -73,6 +62,7 @@ import tomllib
 from pathlib import Path
 
 import matplotlib
+import matplotlib.tri
 import numpy as np
 import pyogrio.raw
 import rasterio
@@ -99,27 +89,19 @@ FONDU_TERRE = 10   # mailles : ESTIME, 50 m ; deux levés LiDAR en IGN69 ne diff
 FONDU_MER = 10     # mailles : ESTIME, 50 m, une demi-maille du MNT de façade
 PIED = 10.0        # m : ESTIME, deux mailles ; le Litto3D rééchantillonné mêle le mur au fond sur cette largeur
 TALUS = (1, 2, 8, 9)   # CATSLC sans mur droit (catalogue S-57 : digue, épi, enrochement, perré) : fond mesuré gardé
-MARGE = 25.0       # m : ESTIME, pied des talus de digue (3/2 sur 16 m de fond) ; un fond dragué en reste à l'écart
-LISSAGE = 25.0     # m : ESTIME, un quart de maille du MNT de façade ; ouverture puis fermeture du contour dragué
-TOLERANCE = 10.0   # m : ESTIME, un dixième de maille du MNT de façade ; simplification du contour dragué
-AIRE_MIN = 40000.0   # m² : ESTIME, six mailles du MNT de façade ; fosse plus petite laissée au fond naturel
-RETRAIT = 100.0    # m : une maille du MNT de façade ; la cote se mesure hors des flancs
-QUANTILE = 0.95    # ESTIME : part des mailles mesurées au moins aussi profondes que la cote retenue (cote prudente)
-RECUL = 2.5        # mailles : ESTIME, recul vers le profond de l'isobathe 0 de la cellule sur celle du MNT (derives.py,
-#                    le moins profond des neuf mailles voisines, puis lissé), mesuré sur le port de plaisance du Havre :
-#                    12,6 m en médiane à la maille de 5 m, de 11,1 à 14,2 m. L'estran du MNT s'arrête d'autant en deçà
-#                    de la largeur lue sur la carte, pour que celui de la cellule s'arrête à cette largeur
-VASE = 1 / 5       # ESTIME : talus au pied de l'estran d'un plan abrité, à la borne douce de PENTE (vases), faute de
-#                    lecture ; à 1/3 son pied, donc le contour du fond dragué, tombe sur l'isobathe 0 de la cellule et
-#                    la hache en éclats
-PENTE = 1 / 3      # ESTIME : talus d'un fond dragué dans le sable et les graviers, entre le 3/2 d'un enrochement et le
-#                    1/5 des vases ; le MNT de façade donne 130 m de passe à plus de 14,5 m, ce talus aussi
+SEMIS = 5.0        # m : une maille ; pas des points semés le long des isobathes et des limites de fonds dragués
+TEMOIN = 5         # une sonde de la carte sur TEMOIN reste hors de l'interpolation, pour la contrôler
+MARCHE = 0.01      # m : ESTIME ; une maille reste de ce peu en deçà de la valeur des isobathes qui bornent sa tranche (le
+#                    MNT, en simple précision, porte 1e-6 m)
+RECUL = 2          # mailles : recul vers le profond des isobathes des dérivés (derives.py : le moins profond des
+#                    neuf mailles voisines, deux fois), mesuré sur le port de plaisance du Havre : 12,6 m en
+#                    médiane à la maille de 5 m, de 11,1 à 14,2 m
+PALIER = 0.05      # part des mailles d'une tranche de la carte qu'une même valeur ne doit pas dépasser (consigne)
 ILOT = 500.0       # m² : ESTIME, vingt mailles ; fond mesuré plus petit, isolé en eau abritée : bateau, ponton, mur
-MIETTE = 2500.0    # m² : ESTIME, carré de 50 m, moins qu'un poste ; reste de fond dragué plus petit abandonné
 ISOBATHES = (0, 2, 5, 10, 20)   # m sous le ZH : valeurs standard de l'UOC (§ 7.8.2)
 ORIGINES = ("sans mesure : interpolé", "LiDAR HD", "Litto3D", "MNT de façade à 100 m", "RGE ALTI",
-            "maître : cote d'ouvrage", "maître : fond dragué", "fiche : cote de la carte et talus")
-SANS_MESURE, FACADE, OUVRAGE, DRAGUE, EN_TALUS = 0, 3, 5, 6, 7
+            "maître : cote d'ouvrage", "maître : fond dragué", "carte : isobathes, sondes et talus")
+SANS_MESURE, FACADE, OUVRAGE, DRAGUE, CARTE = 0, 3, 5, 6, 7
 GELEES = ("SLCONS_L", "SLCONS_A", "LNDARE_A", "COALNE_L", "plans_eau")   # squelette, gel 1 (§ 7.8.1, étape 3)
 
 
@@ -254,7 +236,6 @@ class Milieux:
         lignes = lire(chemin, "SLCONS_L")
         self.quais = [o for o in lignes if o["CATSLC"] not in TALUS]   # CATSLC nul : mur droit
         self.enroches = shapely.union_all([o["geometry"] for o in [*ouvrages, *lignes] if o["CATSLC"] in TALUS])
-        self.ouvrages, self.feux = [*ouvrages, *lignes], lire(chemin, "LIGHTS_P")   # estran d'un plan coté
         self.terre_maitre = shapely.union_all([o["geometry"] for o in self.terres])
         boite = shapely.box(*grille.boite)
         voies, eaux, _, _ = squelette.lire_osm(SOURCES / fiche["sources"]["osm"])
@@ -269,7 +250,6 @@ class Milieux:
         self.eau_maitre = self.emprise.difference(solide)
         parts = sorted(shapely.get_parts(self.eau_maitre.difference(
             shapely.MultiLineString(fiche["fonds"]["fermetures"]).buffer(0.5))), key=shapely.area)
-        self.large_maitre = parts[-1].difference(solide.buffer(MARGE))
         self.abri = grille.trame(parts[:-1])
         self.pied = self.eau & grille.trame([o["geometry"].buffer(PIED) for o in self.quais])
 
@@ -323,168 +303,70 @@ def pente(cale: dict, terre) -> tuple[np.ndarray, np.ndarray, float]:
     return tete, pied, float(bas.group(1).replace("−", "-").replace(",", "."))
 
 
-def draguer(fiche: dict, grille: Grille, milieux: Milieux, z: np.ndarray, origine: np.ndarray) -> list[dict]:
-    """Premier jet des fonds dragués, d'après les fonds mesurés du large (voir l'en-tête)."""
-    zh, seuil = fiche["niveaux"]["zh"], fiche["fonds"]["seuil_drague"]
-    mesure = milieux.eau & (origine == FACADE)
-
-    def contours(masque: np.ndarray) -> list:
-        """Régions du masque de plus d'AIRE_MIN, lissées, simplifiées, à l'écart des ouvrages, sans petit îlot."""
-        lisse = shapely.union_all(grille.polygones(masque)).buffer(-LISSAGE).buffer(2 * LISSAGE).buffer(-LISSAGE)
-        lisse = shapely.set_precision(lisse.simplify(TOLERANCE).intersection(milieux.large_maitre), squelette.PRECISION)
-        formes = [shapely.Polygon(g.exterior, [t for t in g.interiors if shapely.Polygon(t).area >= AIRE_MIN])
-                  for g in squelette.morceaux(lisse, 2)]
-        return sorted((g for g in formes if g.area >= AIRE_MIN), key=lambda g: g.bounds)
-
-    objets = []
-    for fosse in contours(mesure & (zh - z >= seuil)):
-        coeur = fosse.buffer(-RETRAIT)
-        fond = z[mesure & grille.trame([coeur if not coeur.is_empty else fosse])]
-        drval1 = np.floor((zh - np.quantile(fond, QUANTILE)) * 10.0 + 1e-6) / 10.0
-        for forme in contours(mesure & (zh - z >= drval1) & grille.trame([fosse])):
-            objets.append({
-                "geometry": forme, "DRVAL1": drval1, "OBJNAM": None,
-                "INFORM": f"Fosse mesurée à plus de {seuil:g} m sous le ZH ; cote atteinte par {QUANTILE:.0%} de ses "
-                          f"{len(fond)} mailles à plus de {RETRAIT:g} m du bord (médiane {zh - np.median(fond):.1f} m, "
-                          f"de {zh - fond.max():.1f} à {zh - fond.min():.1f} m) ; contour : fond mesuré à cette cote "
-                          "au moins",
-                "SORIND": f"SHOM MNT de façade HOMONIM ({Path(fiche['sources']['large']).name}) ; "
-                          "contour et cote outils/monde_s57/fonds.py",
-                "SORDAT": "2015", "ecart": False})
-    return objets
-
-
-def plans(fiche: dict, milieux: Milieux, dragues: list[dict]) -> list[dict]:
-    """Plans d'eau de la fiche ([[fonds.plans]]) : l'eau du maître, hors des fonds dragués tirés des mesures (sans
-    OBJNAM), coupée par les lignes de partage ; chaque plan est la part qui contient son point."""
-    eau = milieux.eau_maitre.difference(shapely.union_all([o["geometry"] for o in dragues if not o["OBJNAM"]]))
-    lignes = shapely.snap(shapely.MultiLineString(fiche["fonds"]["partages"]), shapely.extract_unique_points(eau),
-                          2 * squelette.PRECISION)   # bouts des lignes : sommets du maître, au bit près
-    parts = [p for p in shapely.get_parts(shapely.polygonize([shapely.union_all([eau.boundary, lignes])]))
-             if eau.contains(p.representative_point())]
-    resultat = []
-    for plan in fiche["fonds"]["plans"]:
-        (forme,) = [p for p in parts if p.contains(shapely.Point(plan["point"]))]
-        resultat.append({**plan, "geometry": forme})
-    return resultat
-
-
-def talus_estran(grille: Grille, milieux: Milieux, p: dict, zh: float) -> np.ndarray:
-    """Talus qui borne l'estran d'un plan (`estran` de la fiche : largeurs lues sur la carte), en chaque maille du
-    plan (−inf ailleurs) : la plus haute des pentes à VASE qui passent au ZH à RECUL en deçà de la largeur de chaque
-    ouvrage qui borde le plan. La largeur se compte du trait d'un ouvrage en ligne et de l'axe d'un ouvrage en surface
-    (sa demi-largeur, aire sur périmètre, s'ajoute à la distance à son bord) ; un ouvrage non cité prend, de son bord,
-    celle de l'ouvrage cité le plus proche de lui, la plus étroite s'il en touche plusieurs. Un feu cité porte deux
-    largeurs, par son travers et dans l'axe : au-delà de lui (du bout le plus lointain de l'ouvrage cité le plus proche
-    vers le feu), la distance se compte du feu et la largeur passe de l'une à l'autre avec l'angle.
-    `p["bords"]` : largeur retenue pour chaque ouvrage, de son bord."""
-    cites = {i: next(o["geometry"] for o in [*milieux.ouvrages, *milieux.feux] if o["id_monde"] == i)
-             for i in p["estran"]}
-    bords = {i: p["estran"][i] - g.area / g.length for i, g in cites.items() if g.geom_type != "Point"}
-    porteurs = {i: min(bords, key=lambda j: cites[j].distance(g)) for i, g in cites.items() if i not in bords}
-    x, y = grille.X[p["dans"]], grille.Y[p["dans"]]
-    points, hauts, p["bords"] = shapely.points(x, y), [], {}
-    for o in milieux.ouvrages:
-        g = o["geometry"]
-        if g.distance(p["geometry"]) > 2 * squelette.PRECISION:   # ne borde pas le plan
-            continue
-        cite = min(bords, key=lambda j: (j != o["id_monde"], round(cites[j].distance(g), 2), bords[j]))
-        largeur, d = np.full(x.shape, bords[cite]), shapely.distance(points, g)
-        for feu in (i for i, j in porteurs.items() if j == o["id_monde"]):
-            f, (travers, bout) = shapely.get_coordinates(cites[feu])[0], p["estran"][feu]
-            axe = f - max(shapely.get_coordinates(g), key=lambda s: np.hypot(*(s - f)))
-            s, r = ((x - f[0]) * axe[0] + (y - f[1]) * axe[1]) / np.hypot(*axe), np.hypot(x - f[0], y - f[1])
-            largeur = np.where(s > 0.0, travers + (bout - travers) * (s / np.maximum(r, 1e-9)) ** 2, largeur)
-            d = np.where(s > 0.0, r, d)
-        hauts.append(zh + VASE * (largeur - RECUL * grille.pas - d))
-        p["bords"][o["id_monde"]] = bords[cite]
-    talus = np.full(grille.forme, -np.inf)
-    talus[p["dans"]] = np.max(hauts, axis=0)
-    return talus
-
-
-def bassiner(fiche: dict, grille: Grille, milieux: Milieux, z: np.ndarray, origine: np.ndarray,
-             cotes: list[dict], dragues: list[dict] = ()) -> np.ndarray:
-    """Fond des plans cotés : à la cote de la carte (DRVAL1, ajouté à chaque plan) là où le fond est sans mesure ou
-    mesuré plus profond (mailles `refaites`), relevé par les talus qui descendent des autres mailles en eau. Avec
-    les fonds dragués du maître (`dragues`), un plan à berges est à la cote de sa berge hors du sien. Un plan à
-    `estran` ne garde son fond mesuré que dans la bande découvrante de la carte (talus_estran), au-dessus du ZH et
-    sous ce talus ; une maille de la bande sans un tel fond prend celui de ses voisines, le talus à défaut."""
-    zh, zh_carte = fiche["niveaux"]["zh"], fiche["niveaux"]["zh_carte"]
-    haut, libre = np.where(milieux.eau, z, -np.inf).astype(float), np.zeros(grille.forme, bool)
-    for p in cotes:
-        p["DRVAL1"] = np.floor((zh - zh_carte + p["carte"]) * 10.0 + 1e-6) / 10.0
-        p["dans"] = milieux.eau & grille.trame([p["geometry"]])
-        if "estran" in p:   # la carte prime (§ 7.4.2) : hors de la bande, talus puis cote du plan
-            # shortcut: aucun talus n'y descend d'un plan voisin moins profond (aucun au Havre) ; rendre `libre` les
-            # mailles hors de la bande le jour où un tel voisin existe, sauf le long d'un ouvrage en ligne (épi).
-            talus = talus_estran(grille, milieux, p, zh)
-            bande = talus >= zh
-            garde = bande & (origine != SANS_MESURE) & (z > zh)
-            haut[p["dans"]] = np.where(bande, np.minimum(prolonger(np.where(garde, z, np.inf), bande & ~garde, bande),
-                                                         talus), np.maximum(talus, zh - p["DRVAL1"]))[p["dans"]]
-            p["refaites"] = p["dans"] & ~(garde & (z <= talus))
-            continue
-        p["refaites"] = p["dans"] & ((origine == SANS_MESURE) | (z < zh - p["DRVAL1"]))
-        haut[p["refaites"]] = zh - p["DRVAL1"]
-        libre |= p["dans"] & (origine == SANS_MESURE)
-    talus = cones(haut, libre, PENTE * grille.pas)
-    for p in cotes:
-        fond = [o["geometry"] for o in dragues if o["OBJNAM"] == p["nom"]]
-        if "berges" not in p or not fond:
-            continue
-        # Berge : ce que le maître a retiré du premier jet, et la bande laissée derrière, jusqu'à 2 MARGE (ESTIME : pied
-        # des ouvrages et de leurs talus), que la berge comble.
-        (premier,) = bassins(fiche, grille, milieux, talus, [p])
-        retire, fond = premier["geometry"].difference(shapely.union_all(fond)), grille.trame(fond)
-        berge = p["refaites"] & grille.trame([retire.buffer(2 * MARGE)]) & ~fond
-        gauche = grille.trame([shapely.LineString(fiche["profils"][p["axe"]]).buffer(
-            float(np.hypot(*grille.forme)) * grille.pas, single_sided=True)])
-        bas = np.where(fond, zh - p["DRVAL1"], np.where(
-            berge, zh_carte - np.where(gauche, *p["berges"]), np.inf))   # −inf une fois retourné : sans effet
-        haut[berge] = -cones(-bas, berge, PENTE * grille.pas)[berge]   # talus montant du bord du fond dragué
-    return cones(haut, libre, PENTE * grille.pas)   # talus descendant des fonds mesurés, des berges, des plans voisins
-
-
-def bassins(fiche: dict, grille: Grille, milieux: Milieux, haut: np.ndarray, cotes: list[dict]) -> list[dict]:
-    """Fonds dragués des plans cotés : la part de chaque plan restée à sa cote (voir l'en-tête)."""
-    zh, zh_carte = fiche["niveaux"]["zh"], fiche["niveaux"]["zh_carte"]
-    objets = []
-    for p in cotes:
-        talus = shapely.union_all(grille.polygones(p["dans"] & (haut > zh - p["DRVAL1"] + 1e-3)))
-        talus = talus.buffer(grille.pas).simplify(grille.pas / 2)
-        if "estran" not in p:   # faute de largeur d'estran lue sur la carte : à MARGE des digues et des enrochements
-            talus = talus.union(milieux.enroches.buffer(MARGE))
-        reste = shapely.set_precision(p["geometry"].difference(talus), squelette.PRECISION)
-        forme, *autres = sorted(squelette.morceaux(reste, 2), key=shapely.area, reverse=True)
-        if any(g.area >= MIETTE for g in autres):
-            raise ValueError(f"{p['nom']} : fond dragué en plusieurs parts de plus de {MIETTE:g} m², plan à recouper")
-        sommets = {tuple(s) for s in np.round(shapely.get_coordinates(p["geometry"]), 2)}
-
-        def anneau(ligne) -> np.ndarray:
-            """Sans les sommets nés sur le bord du plan, au milieu d'un côté : le fond dragué ne quitte une limite
-            commune (quai, terre, ligne de partage) qu'à un sommet du maître."""
-            c = shapely.get_coordinates(ligne)
-            ne = shapely.distance(shapely.points(c), p["geometry"].boundary) < 2 * squelette.PRECISION
-            return c[~ne | np.array([tuple(s) in sommets for s in np.round(c, 2)])]
-
-        forme, *autres = sorted(squelette.morceaux(shapely.make_valid(shapely.Polygon(   # un côté recroisé : boucle ôtée
-            anneau(forme.exterior), [anneau(t) for t in forme.interiors if shapely.Polygon(t).area >= ILOT])), 2),
-            key=shapely.area, reverse=True)
-        if any(g.area >= MIETTE for g in autres) or not p["geometry"].buffer(squelette.PRECISION).covers(forme):
-            raise ValueError(f"{p['nom']} : fond dragué à reprendre une fois ramené aux sommets du maître")
+def chenaux(fiche: dict, chemin: Path) -> list[dict]:
+    """Fonds dragués d'après le relevé de la carte (carte_chenaux) : ses limites, la cote de sa mention, l'identifiant
+    du fond dragué du maître qui correspond à l'étendue (aucun : identifiant neuf)."""
+    zh, zh_carte, objets = fiche["niveaux"]["zh"], fiche["niveaux"]["zh_carte"], []
+    for c in lire(chemin, "carte_chenaux"):
+        estime = c["tranche"] == 1   # champ nul : nan ; plan d'eau sans tirets ni lecture : coté par estime à la borne de sa tranche
         objets.append({
-            "geometry": forme,
-            "DRVAL1": p["DRVAL1"], "OBJNAM": p["nom"],
-            "INFORM": f"Carte : {p['mention']}, sous le ZH réel ({zh_carte:+.2f} m NM) ; ZH du monde {zh:+.2f} m NM : "
-                      f"{zh - zh_carte + p['carte']:.2f} m, arrondi au décimètre vers le haut-fond",
-            "SORIND": "SHOM, carte marine (RasterMarine), valeur seule : docs/recherches/le_havre_fonds_carte_shom.md ; "
-                      "limites outils/monde_s57/fonds.py",
-            "SORDAT": "202608", "ecart": True,
-            "ecart_motif": "cote lue sur la carte SHOM ; limite estimée : squelette, " + (
-                "pied du talus de l'estran (largeurs lues sur la carte, ouvrage par ouvrage)" if "estran" in p else
-                "pied des talus des fonds mesurés (Litto3D)") + ", lignes de partage de la fiche"})
+            "geometry": c["geometry"], "id_monde": c["id_monde"], "OBJNAM": c["nom"],
+            "DRVAL1": np.floor((zh - zh_carte + c["profondeur"]) * 10.0 + 1e-6) / 10.0,
+            "INFORM": f"Carte : {c['mention']}, sous le ZH réel ({zh_carte:+.2f} m NM) ; ZH du monde {zh:+.2f} m NM : "
+                      f"{zh - zh_carte + c['profondeur']:.2f} m, arrondi au décimètre vers le haut-fond ; limites : "
+                      + ("isobathes de la carte, en retrait du talus" if estime else "tirets de la carte"),
+            "SORIND": c["SORIND"], "SORDAT": c["SORDAT"], "ecart": estime,
+            "ecart_motif": "cote estimée : plan d'eau sans lecture, borne profonde de sa tranche (§ 7.4.2)" if estime else None})
     return objets
+
+
+def caler(fiche: dict, grille: Grille, milieux: Milieux, chemin: Path, z: np.ndarray, dragues: list[dict]) -> np.ndarray:
+    """Sous l'eau et sur l'estran, le fond du relevé de la carte (voir l'en-tête) ; z est modifié en place. Rend les
+    mailles calées."""
+    zh, zh_carte, pm95 = (fiche["niveaux"][c] for c in ("zh", "zh_carte", "pm95"))
+    tranches, isobathes, sondes = (lire(chemin, t) for t in ("carte_tranches", "carte_isobathes", "carte_sondes"))
+    bornes = sorted({o["VALDCO"] for o in isobathes})
+    rang = np.full(grille.forme, -1)   # tranche de chaque maille : 0 estran (DRVAL1 nul), puis de borne en borne
+    for o in tranches:
+        rang[grille.trame([o["geometry"]])] = 0 if o["DRVAL1"] != o["DRVAL1"] else bornes.index(o["DRVAL1"]) + 1
+    ou = milieux.eau & (rang >= 0)
+    # Aucune maille à la valeur même d'une isobathe : les dérivés y feraient passer la ligne par les centres de mailles.
+    bas, haut = np.array([zh - pm95 - MARCHE, *bornes]) + MARCHE, np.array([*bornes, np.inf]) - MARCHE
+
+    def semer(lignes) -> np.ndarray:
+        return shapely.get_coordinates(shapely.segmentize(lignes, SEMIS))
+
+    semis = [(semer(o["geometry"]), o["VALDCO"]) for o in isobathes]
+    semis += [(semer(o["geometry"].boundary), o["DRVAL1"]) for o in dragues]
+    semis += [(shapely.get_coordinates(s["geometry"]), s["sonde"] + zh - zh_carte) for i, s in enumerate(sondes) if i % TEMOIN]
+    eau = sum(len(p) for p, _ in semis)   # au-delà : le trait de côte, pour l'estran seul
+    solide = shapely.union_all([milieux.terre_maitre, *(o["geometry"] for o in milieux.cales)])
+    semis.append((semer(shapely.union_all([o["geometry"].boundary for o in tranches if o["DRVAL1"] != o["DRVAL1"]])
+                        .intersection(solide.buffer(1.0))), zh - pm95))
+    points, valeurs = np.concatenate([p for p, _ in semis]), np.concatenate([np.full(len(p), v) for p, v in semis])
+    fond = np.full(grille.forme, np.nan)
+    for k in range(len(bas)):
+        ici, n = ou & (rang == k), eau if k else len(points)
+        _, u = np.unique(points[:n].round(2), axis=0, return_index=True)   # un point par lieu : le premier semé
+        fond[ici] = matplotlib.tri.LinearTriInterpolator(matplotlib.tri.Triangulation(*points[u].T), np.clip(
+            valeurs[u], bas[k], haut[k]))(grille.X[ici], grille.Y[ici]).filled(np.nan)
+    fond = np.clip(combler(fond, ou), bas[rang], haut[rang])
+    # Épave, roche ou obstruction du maître : le fond n'est pas plus haut que sa cote (VALSOU, sous le ZH du monde).
+    for o in (o for table in ("WRECKS_P", "OBSTRN_P", "UWTROC_P") for o in lire(chemin, table) if o["VALSOU"] == o["VALSOU"]):
+        maille = rasterio.transform.rowcol(grille.transformation, o["geometry"].x, o["geometry"].y)
+        if ou[maille] and fond[maille] < o["VALSOU"]:
+            print(f"  {o['id_monde']} : cote {o['VALSOU']:+.2f} m sous le ZH, fond de la carte {fond[maille]:+.2f} m, abaissé "
+                  "à sa cote")
+            fond[maille] = o["VALSOU"] + MARCHE   # le MNT, en simple précision, ne la porte pas au bit près
+    libre = ou & ~grille.trame([o["geometry"] for o in dragues])   # un fond dragué ne déborde pas de ses limites
+    for _ in range(RECUL):
+        b = np.pad(np.where(libre, fond, -np.inf), 1, constant_values=-np.inf)
+        fond = np.where(libre, np.maximum.reduce([b[i:i + grille.forme[0], j:j + grille.forme[1]]
+                                                  for i in range(3) for j in range(3)]), fond)
+    for o in dragues:
+        fond[grille.trame([o["geometry"]])] = o["DRVAL1"]
+    z[ou] = (zh - fond)[ou]
+    return ou
 
 
 def ecrire_dragues(chemin: Path, code: str, objets: list[dict]) -> None:
@@ -626,55 +508,50 @@ def controler(zone: str, fiche: dict, grille: Grille, milieux: Milieux, chemin: 
        + ", ".join(f"{o['id_monde']} {o['DRVAL1']:.1f} m sous le ZH, {zh - o['DRVAL1']:+.2f} m NM" for o in dragues)
        + ")")
 
-    eaux = plans(fiche, m, dragues)
-    non_cotes = [p for p in eaux if "carte" not in p]
-    sans = m.eau & (origine == SANS_MESURE)
-    ok(not (sans & m.abri & ~grille.trame([p["geometry"] for p in non_cotes])).any(),
-       f"eaux abritées du patch : aucune maille « sans mesure » hors des {len(non_cotes)} plans d'eau sans cote ; "
-       f"au large, {(sans & ~m.abri).sum() * grille.pas ** 2 / 1e4:.2f} ha restent interpolés")
-    for p in non_cotes:
-        dans = sans & grille.trame([p["geometry"]])   # position : barycentre des mailles sans mesure
-        x, y = grille.X[dans].mean(), grille.Y[dans].mean()
-        lat, lon = geo.monde_vers_geo(x, y)
-        print(f"  sans cote : {p['nom']}, vers {lat:.5f}° N {lon:.5f}° E ({x:.0f}, {y:.0f}), plan d'eau de "
-              f"{p['geometry'].area / 1e4:.1f} ha dont {dans.sum() * grille.pas ** 2 / 1e4:.2f} sans mesure, "
-              f"interpolés de {zh - z[dans].max():+.1f} à {zh - z[dans].min():+.1f} m sous le ZH")
-    for s in fiche["fonds"]["sondes"]:   # contrôle affiché : fonds du monde sous le ZH de la carte, au lieu nommé
-        pres = m.eau & (np.hypot(grille.X - s["point"][0], grille.Y - s["point"][1]) <= s["rayon"])
-        monde = fiche["niveaux"]["zh_carte"] - z[pres]
-        proche = [float(monde[np.abs(monde - c).argmin()]) for c in s["carte"]]
-        print(f"  sonde de contrôle, {s['lieu']} (à moins de {s['rayon']:g} m de {s['point'][0]:.0f}, "
-              f"{s['point'][1]:.0f}) : monde de {monde.min():.1f} à {monde.max():.1f} m, médiane "
-              f"{np.median(monde):.1f} ; carte " + ", ".join(
-                  f"{c:g} (au plus proche {v:.1f}, écart {v - c:+.1f})" for c, v in zip(s["carte"], proche)))
+    # Relevé de la carte : paliers par tranche, hors des fonds dragués ; puis sondes (témoins : hors
+    # de l'interpolation). Un fond que borde seule une isobathe, sans sonde, reste au niveau de cette isobathe : ce
+    # palier-là est compté à part.
+    libre = m.eau & ~grille.trame([o["geometry"] for o in dragues])
+    tranches, pires = lire(chemin, "carte_tranches"), []
+    for bas in sorted({o["DRVAL1"] for o in tranches if o["DRVAL1"] == o["DRVAL1"]} | {-np.inf}):
+        dans = [o for o in tranches if o["DRVAL1"] == bas or (bas == -np.inf and o["DRVAL1"] != o["DRVAL1"])]
+        fond = np.round(zh - z[libre & grille.trame([o["geometry"] for o in dans])].astype(float), 2)
+        valeurs, nombres = np.unique(fond, return_counts=True)
+        bornes = np.isin(valeurs, np.round([bas + MARCHE, dans[0]["DRVAL2"] - MARCHE], 2))
+        pires.append(nombres[~bornes].max() / len(fond))
+        print(f"  tranche {'estran' if bas == -np.inf else f'à partir de {bas:g} m'} : {len(fond)} mailles hors des fonds "
+              f"dragués, {100.0 * nombres[bornes].sum() / len(fond):.1f} % au niveau d'une isobathe qui la borne ; autre "
+              f"valeur la plus fréquente {valeurs[~bornes][nombres[~bornes].argmax()]:.2f} m, {100.0 * pires[-1]:.1f} %")
+    ok(max(pires) <= PALIER, f"paliers : hors du niveau des isobathes, aucune valeur (au centimètre) ne tient plus de "
+       f"{PALIER:.0%} des mailles d'une tranche de la carte, hors des fonds dragués")
+    sondes = lire(chemin, "carte_sondes")
+    ecarts = np.array([float(fiche["niveaux"]["zh_carte"] - z[rasterio.transform.rowcol(
+        grille.transformation, s["geometry"].x, s["geometry"].y)]) - s["sonde"] for s in sondes])
+    temoin = np.arange(len(sondes)) % TEMOIN == 0
+    drague = shapely.union_all([o["geometry"] for o in dragues]).buffer(grille.pas)   # la cote du fond dragué y prime
+    for s, ecart, t in zip(sondes, ecarts, temoin):
+        if t or abs(ecart) > 1.0:
+            print(f"  sonde {'témoin' if t else 'employée'} {s['sonde']:5.1f} en ({s['geometry'].x:.0f}, "
+                  f"{s['geometry'].y:.0f}) : monde {s['sonde'] + ecart:5.1f} m sous le ZH de la carte, écart {ecart:+.1f}"
+                  + (" (dans un fond dragué)" if drague.contains(s["geometry"]) else ""))
+    for nom, lot in (("témoins, hors de l'interpolation", temoin), ("employées", ~temoin)):
+        e = np.abs(ecarts[lot])
+        print(f"  {lot.sum()} sondes {nom} : écart médian {np.median(ecarts[lot]):+.2f} m, en valeur absolue médian "
+              f"{np.median(e):.2f} m, 90 % sous {np.quantile(e, 0.9):.2f} m, maximal {e.max():.2f} m")
 
+    # Seul passe au-dessus de l'estran le bout d'un ponton qui tient à un ouvrage : sa passerelle.
     solide = shapely.union_all([m.terre_maitre, *(o["geometry"] for o in m.cales)])
-    for p in (p for p in eaux if "estran" in p):
-        # Seul passe au-dessus de l'estran le bout d'un ponton qui tient à un ouvrage : sa passerelle.
-        pontons, passerelles, echoues = lire(chemin, "PONTON_L"), 0, []
-        pontons = [o for o in pontons if o["geometry"].intersects(p["geometry"])]
-        for o in pontons:
-            sec = profil(grille, z, o["geometry"])[1] > zh
-            tient = [shapely.Point(b).distance(solide) < PIED for b in shapely.get_coordinates(o["geometry"])[[0, -1]]]
-            n = sec.sum()
-            passerelles += bool(n)
-            if n and not ((tient[0] and sec[:n].all()) or (tient[1] and sec[-n:].all())):
-                echoues.append(o["id_monde"])
-        ok(not echoues, f"{p['nom']} : {len(pontons)} pontons, aucun au-dessus d'un fond plus haut que le ZH, hors le "
-           f"bout de {passerelles} d'entre eux qui tient à un ouvrage (passerelle)" if not echoues else
-           f"{p['nom']} : pontons au-dessus d'un fond plus haut que le ZH {echoues}")
-
-    # Hors des plans à estran : la bande découvrante de la carte y est au pied des quais, plus haute que le fond devant.
-    ailleurs = m.eau & ~grille.trame([p["geometry"] for p in eaux if "estran" in p])
-    murs, pires = grille.trame([o["geometry"].buffer(PIED) for o in m.quais]), []
-    for o in m.quais:
-        pres = ailleurs & grille.trame([o["geometry"].buffer(PIED)])
-        devant = m.eau & ~murs & grille.trame([o["geometry"].buffer(3 * PIED)])
-        if pres.any() and devant.any():
-            pires.append((float(z[pres].max() - z[devant].max()), o["id_monde"]))
-    ok(max(pires)[0] <= 0.01, f"pied de quai : devant {len(pires)} ouvrages droits hors des plans à estran, aucune "
-       f"maille à moins de {PIED:g} m du mur n'est plus haute que le fond entre {PIED:g} et {3 * PIED:g} m (pire "
-       f"écart {max(pires)[0]:+.2f} m, {max(pires)[1]})")
+    pontons, passerelles, echoues = lire(chemin, "PONTON_L"), 0, []
+    for o in pontons:
+        sec = profil(grille, z, o["geometry"])[1] > zh
+        tient = [shapely.Point(b).distance(solide) < PIED for b in shapely.get_coordinates(o["geometry"])[[0, -1]]]
+        n = sec.sum()
+        passerelles += bool(n)
+        if n and not ((tient[0] and sec[:n].all()) or (tient[1] and sec[-n:].all())):
+            echoues.append(o["id_monde"])
+    ok(not echoues, f"{len(pontons)} pontons, aucun au-dessus d'un fond plus haut que le ZH, hors le bout de "
+       f"{passerelles} d'entre eux qui tient à un ouvrage (passerelle)" if not echoues else
+       f"pontons au-dessus d'un fond plus haut que le ZH : {echoues}")
 
     sans_cote = m.dedans & m.terre & (origine != OUVRAGE)
     ok(z[m.eau].max() <= pm95 + 1e-4 and z[sans_cote].min() >= pm95 - 1e-4,
@@ -694,6 +571,15 @@ def controler(zone: str, fiche: dict, grille: Grille, milieux: Milieux, chemin: 
        else resultat.stderr[-800:])
     # Squelette face au repère du gel 1, en dernier : tous les écarts sont listés avant l'arrêt.
     gel = f"{zone}-gel-1"
+    ecarts = ecarts_au_gel(zone, gel, GELEES, chemin)
+    ok(not ecarts, f"squelette inchangé depuis {gel} : objets, géométries, cotes et attributs de {len(GELEES)} couches "
+       f"({', '.join(GELEES)}), et identifiants" if not ecarts else
+       f"squelette changé depuis {gel} : {len(ecarts)} écarts sur {len({e[0] for e in ecarts})} objets, listés ci-dessus")
+
+
+def ecarts_au_gel(zone: str, gel: str, tables: tuple, chemin: Path) -> list[tuple]:
+    """Écarts du maître au repère git `gel`, listés un par un : (objet, champ, avant, après) sur ces tables, et tout
+    identifiant du repère dont le FIDN a changé."""
     with tempfile.TemporaryDirectory() as temporaire:
         ancien = Path(temporaire) / "maitre.gpkg"
         ancien.write_bytes(subprocess.run(["git", "show", f"{gel}:maitres/{zone}/maitre.gpkg"], cwd=RACINE,
@@ -706,8 +592,8 @@ def controler(zone: str, fiche: dict, grille: Grille, milieux: Milieux, chemin: 
             return {o["id_monde"]: {c: v.wkb if c == "geometry" else None if v != v else v for c, v in o.items()}
                     for o in lire(fichier, table)}
 
-        ecarts = []   # (objet, champ, avant, après)
-        for table in GELEES:
+        ecarts = []
+        for table in tables:
             avant, apres = contenu(ancien, table), contenu(chemin, table)
             ecarts += [(i, "objet", "présent" if i in avant else "absent", "présent" if i in apres else "absent")
                        for i in sorted(avant.keys() ^ apres.keys())]
@@ -719,54 +605,32 @@ def controler(zone: str, fiche: dict, grille: Grille, milieux: Milieux, chemin: 
         ecarts += [(i, "fidn", n, apres.get(i)) for i, n in avant.items() if apres.get(i) != n]
     for ecart in ecarts:
         print("  écart au gel : {} | {} | {} → {}".format(*ecart))
-    ok(not ecarts, f"squelette inchangé depuis {gel} : objets, géométries, cotes et attributs de {len(GELEES)} couches "
-       f"({', '.join(GELEES)}), {len(avant)} ids" if not ecarts else
-       f"squelette changé depuis {gel} : {len(ecarts)} écarts sur {len({e[0] for e in ecarts})} objets, listés ci-dessus")
+    return ecarts
 
 
 def main() -> None:
     analyse = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     analyse.add_argument("zone", help="nom de la fiche config/zones/<zone>.toml et du dossier maitres/<zone>")
     analyse.add_argument("--ecraser", action="store_true",
-                         help="refait les fonds dragués du maître depuis les fonds mesurés et la fiche : les corrections "
-                              "sont perdues, les identifiants gardés")
+                         help="refait les fonds dragués du maître depuis le relevé de la carte : les corrections sont "
+                              "perdues, les identifiants gardés")
     arguments = analyse.parse_args()
     fiche = tomllib.loads((CONFIG / "zones" / f"{arguments.zone}.toml").read_text(encoding="utf-8"))
     chemin, zh = MAITRES / arguments.zone / "maitre.gpkg", fiche["niveaux"]["zh"]
     grille = Grille(fiche)
     milieux = Milieux(fiche, grille, chemin)
     z, origine = composer(fiche, grille, milieux)
-    dragues = lire(chemin, "DRGARE_A")
-    refaire = arguments.ecraser or not dragues
-    if refaire:   # fonds dragués tirés des mesures refaits ; ils reprennent les identifiants
-        anciens = [o["id_monde"] for o in dragues if not o["OBJNAM"]]
-        mesures = draguer(fiche, grille, milieux, z, origine)
-        for o, id_monde in zip(mesures, anciens):
-            o["id_monde"] = id_monde
-        dragues = mesures + [o for o in dragues if o["OBJNAM"]]
-    cotes = [p for p in plans(fiche, milieux, dragues) if "carte" in p]
-    manquent = [p for p in cotes if arguments.ecraser or p["nom"] not in {o["OBJNAM"] for o in dragues}]
-    if refaire or manquent:
-        refaits = bassins(fiche, grille, milieux, bassiner(fiche, grille, milieux, z, origine, cotes), manquent)
-        for o in refaits:   # un fond dragué refait garde l'identifiant de celui qu'il remplace
-            o["id_monde"] = next((a["id_monde"] for a in dragues if a["OBJNAM"] == o["OBJNAM"]), None)
-        ecrire_dragues(chemin, fiche["zone"]["code"],
-                       [o for o in dragues if o["OBJNAM"] not in {p["nom"] for p in manquent}] + refaits)
+    if arguments.ecraser or not lire(chemin, "DRGARE_A"):
+        ecrire_dragues(chemin, fiche["zone"]["code"], chenaux(fiche, chemin))
         print(f"Fonds dragués écrits : {chemin}")
     else:
         print(f"Fonds dragués du maître gardés tels quels : {chemin} (--ecraser pour les refaire)")
     dragues = lire(chemin, "DRGARE_A")
-    haut = bassiner(fiche, grille, milieux, z, origine, cotes, dragues)
-    for p in cotes:   # plans cotés : cote de la carte, berges et talus, là où le fond n'est pas mesuré moins profond
-        z[p["refaites"]], origine[p["refaites"]] = haut[p["refaites"]], EN_TALUS
-        if "estran" in p:
-            print(f"  estran de « {p['nom']} », largeur lue sur la carte comptée du bord de l'ouvrage (MNT : "
-                  f"{RECUL * grille.pas:g} m de moins) : " + ", ".join(f"{i} {v:.1f} m" for i, v in p["bords"].items()))
+    origine[caler(fiche, grille, milieux, chemin, z, dragues)] = CARTE
     for o in dragues:
-        dans = grille.trame([o["geometry"]])
-        z[dans], origine[dans] = zh - o["DRVAL1"], DRAGUE
-        print(f"  {o['id_monde']} : {o['geometry'].area / 1e4:.1f} ha, DRVAL1 {o['DRVAL1']:.1f} m — "
-              f"{o['OBJNAM'] or 'large'} — {o['INFORM']}")
+        origine[grille.trame([o["geometry"]])] = DRAGUE
+        print(f"  {o['id_monde']} : {o['geometry'].area / 1e4:.2f} ha, DRVAL1 {o['DRVAL1']:.1f} m — {o['OBJNAM']} — "
+              f"{o['INFORM']}")
     with rasterio.open(chemin.with_name("mnt_maitre.tif"), "w", driver="GTiff", height=grille.forme[0],
                        width=grille.forme[1], count=1, dtype="float32", crs=gabarit.scr(),
                        transform=grille.transformation, compress="deflate") as fichier:

@@ -76,6 +76,21 @@ def _schema() -> dict[str, tuple[str | None, dict[str, str]]]:
 
 SCHEMA = _schema()
 
+# Tables du relevé d'une carte marine recalée sur le monde (§ 7.4.2 : sous l'eau et sur l'estran la carte prime), écrites
+# au maître d'une zone réelle par releve_carte.py. Hors des classes S-57 : ni id_monde, ni FIDN, ni export ; un maître
+# neuf ne les porte pas. Profondeurs en m sous le zéro hydrographique de la carte ; SORIND, SORDAT : provenance (§ 7.4.3).
+_SOURCE = {"SORIND": "object", "SORDAT": "object"}
+RELEVE = {
+    # tranche de profondeur d'après les teintes et l'isobathe 2 m ; borne nulle : estran (DRVAL1), plus de 10 m (DRVAL2)
+    "carte_tranches": ("Polygon", {"DRVAL1": "float64", "DRVAL2": "float64", **_SOURCE}),
+    "carte_isobathes": ("LineString", {"VALDCO": "float64", **_SOURCE}),   # limites entre deux tranches
+    # étendue draguée à limites en tirets et sa mention ; id_monde : fond dragué du maître qui lui correspond ; tranche :
+    # plan d'eau sans tirets ni lecture, coté par estime à la borne de sa tranche
+    "carte_chenaux": ("Polygon", {"nom": "object", "id_monde": "object", "profondeur": "float64", "mention": "object",
+                                  "tranche": "bool", **_SOURCE}),
+    "carte_sondes": ("Point", {"sonde": "float64", **_SOURCE}),   # négative : découvrante
+}
+
 
 def scr() -> str:
     """Lambert Manche en WKT, d'après la définition PROJ de config/region_manche.toml (§ 7.3.1)."""
