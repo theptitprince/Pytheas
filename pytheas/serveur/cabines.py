@@ -48,9 +48,10 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from pytheas.commun.protocole import (
-    BAS_ECRAN_DEFAUT, FENETRE_ECRAN, FENETRE_TOUT_EN_UN, FENETRES, FENETRES_CONDUITE, FENETRES_MONDE, INSTRUMENTS,
-    MODE_CONFIGURATION, MODE_SIMULATION, MODES_ECRAN, PLACES_MAX, POSE_DEBOUT, POSE_PLAT, POSES_ECRAN, ErreurProtocole,
-    motif_fenetre, roles_fenetre,
+    BAS_ECRAN_DEFAUT, ECRANS_JOINTS_MAX, FENETRE_CONNING, FENETRE_ECRAN, FENETRE_SIGNAUX, FENETRE_TOUT_EN_UN,
+    FENETRE_VUE3D, FENETRE_VUE_CONNING, FENETRES, FENETRES_CONDUITE, FENETRES_MONDE, INSTRUMENTS, MODE_CONFIGURATION,
+    MODE_SIMULATION, MODES_ECRAN, PLACES_MAX, POSE_DEBOUT, POSE_PLAT, POSES_ECRAN, ErreurProtocole, motif_fenetre,
+    roles_fenetre,
 )
 
 FICHIER_ETAT = "etat.json"
@@ -63,6 +64,8 @@ LONGUEUR_NOM_POSTE = 40
 LONGUEUR_NOM_PLACE = 40
 LONGUEUR_NOM_CABINE = 40      # la même à la préparation (salle) et au configurateur : la cabine y retrouve son navire
 CABINES_MAX = 8
+# § 11.8 : son en service par défaut (aucune place choisie) pour ces rôles, dans cet ordre ; une seule sortie par cabine.
+ROLES_SON = (FENETRE_VUE3D, FENETRE_VUE_CONNING, FENETRE_CONNING, FENETRE_SIGNAUX)
 
 
 class ErreurCabines(ErreurProtocole):
@@ -132,10 +135,23 @@ def motif_roles(roles: str) -> str:
         return ""
     for role in roles_fenetre(roles):
         if role not in FENETRES:
-            return f"rôle « {_texte_sur(role, 30)} » inconnu"
+            return motif_fenetre(role) or f"rôle « {_texte_sur(role, 30)} » inconnu"
         if role in (FENETRE_TOUT_EN_UN, FENETRE_ECRAN):
             return f"rôle « {role} » refusé dans une cabine"
     return motif_fenetre(roles)
+
+
+def rang_son(places: list[Mapping[str, Any]]) -> int:
+    """Rang de la place qui a la sortie son de la cabine : celle choisie, sinon la première dont un rôle est dans
+    ROLES_SON (dans l'ordre de ROLES_SON) ; −1 : aucune."""
+    for rang, place in enumerate(places):
+        if place.get("son", False):
+            return rang
+    for role in ROLES_SON:
+        for rang, place in enumerate(places):
+            if role in roles_fenetre(str(place.get("roles", ""))):
+                return rang
+    return -1
 
 
 def disposition_vide() -> dict[str, Any]:
@@ -240,6 +256,8 @@ class Cabines:
                       "largeur": int(annonce["largeur"]), "hauteur": int(annonce["hauteur"]),
                       "largeur_mm": float(annonce.get("largeur_mm", 0.0)),
                       "hauteur_mm": float(annonce.get("hauteur_mm", 0.0)),
+                      "fenetre_largeur": int(annonce.get("fenetre_largeur", 0)),
+                      "fenetre_hauteur": int(annonce.get("fenetre_hauteur", 0)),
                       "application": _texte_sur(annonce.get("application", ""), 20),
                       "plateforme": _texte_sur(annonce.get("plateforme", ""), 20)})
         if self.place_de(ident) is None:
@@ -285,19 +303,45 @@ class Cabines:
                 raise ErreurCabines(f"place « {nom} » : écran déjà placé dans cette cabine")
             if ident:
                 idents.add(ident)
+            ecrans = self._ecrans_joints(nom, ident, place.get("ecrans", []))
             propre = {"nom": nom, "ident": ident, "roles": roles, "x": float(place["x"]), "y": float(place["y"]),
                       "orientation": math.atan2(math.sin(float(place.get("orientation", 0.0))),
                                                 math.cos(float(place.get("orientation", 0.0)))) + 0.0,
                       "largeur": float(place["largeur"]), "hauteur": float(place["hauteur"]),
-                      "bas": float(place.get("bas", BAS_ECRAN_DEFAUT)), "pose": pose, "vue": None}
+                      "bas": float(place.get("bas", BAS_ECRAN_DEFAUT)), "pose": pose, "vue": None,
+                      "ecrans": ecrans, "son": bool(place.get("son", False)),
+                      "portrait": bool(place.get("portrait", False))}
             if role_de_vue(roles):
                 propre["vue"] = vue_place(oeil, propre)
                 if propre["vue"] is None:
                     raise ErreurCabines(f"place « {nom} » : l'œil n'est pas devant cet écran de vue")
             places.append(propre)
+        if sum(place["son"] for place in places) > 1:
+            raise ErreurCabines("une seule sortie son par cabine")
+        couverts: dict[tuple[str, int], str] = {}    # (PC, écran de Windows) → place qui le couvre
+        for place in places:
+            ecran = self.ecrans.get(place["ident"])
+            if ecran is None:
+                continue
+            for numero in [int(ecran.get("ecran", 0)), *place["ecrans"]]:
+                cle = (str(ecran.get("poste", "")), numero)
+                if cle in couverts:
+                    raise ErreurCabines(f"place « {place['nom']} » : écran {numero + 1} de {cle[0]} déjà couvert par "
+                                        f"« {couverts[cle]} »")
+                couverts[cle] = place["nom"]
         instruments = [nom for nom in recue.get("instruments", INSTRUMENTS) if nom in INSTRUMENTS]
         return {"oeil": oeil, "places": places, "instruments": instruments,
                 "type_navire": _texte_sur(recue.get("type_navire", ""), 40), "nom": _texte_sur(recue.get("nom", ""), 40)}
+
+    def _ecrans_joints(self, nom: str, ident: str, recus: Any) -> list[int]:
+        """Écrans de Windows du même PC couverts en plus par la fenêtre de la place (triés, sans le sien)."""
+        propre = self.ecrans.get(ident, {}).get("ecran")
+        ecrans = sorted({int(n) for n in recus} - ({int(propre)} if propre is not None else set()))
+        if len(ecrans) > ECRANS_JOINTS_MAX or any(n < 0 for n in ecrans):
+            raise ErreurCabines(f"place « {nom} » : de 0 à {ECRANS_JOINTS_MAX} écrans joints, numéros positifs")
+        if ecrans and not ident:
+            raise ErreurCabines(f"place « {nom} » : écrans joints seulement à une place qui a son écran")
+        return ecrans
 
     def disposer(self, cabine: str, recue: Mapping[str, Any]) -> set[str]:
         """Nouvelle disposition de la cabine ; un écran placé ici quitte sa place d'une autre cabine. Rend les
@@ -322,6 +366,33 @@ class Cabines:
                 self.ecrans[ident]["mode"] = MODE_CONFIGURATION   # renvoyé dans les non attribués par l'instructeur
         self.sauver()
         return touches | nouveaux
+
+    def renommer_cabine(self, cabine: str, nouveau: str) -> set[str]:
+        """Cabine renommée (disposition gardée) ; rend les écrans de ses places (leur affectation nomme la cabine).
+        Une cabine sans disposition (seulement nommée dans la préparation) n'a rien à renommer ici."""
+        nouveau = _texte_sur(nouveau, LONGUEUR_NOM_CABINE)
+        if not nouveau:
+            raise ErreurCabines("renommer la cabine : nouveau nom attendu")
+        if nouveau != cabine and nouveau in self.dispositions:
+            raise ErreurCabines(f"cabine « {nouveau} » déjà existante")
+        disposition = self.dispositions.pop(cabine, None)
+        if disposition is None:
+            return set()
+        self.dispositions[nouveau] = disposition
+        self.sauver()
+        return {p["ident"] for p in disposition["places"] if p["ident"]}
+
+    def supprimer_cabine(self, cabine: str) -> set[str]:
+        """Cabine supprimée : ses écrans redeviennent non attribués (mode configuration) ; rend leurs identifiants."""
+        disposition = self.dispositions.pop(cabine, None)
+        if disposition is None:
+            return set()
+        idents = {p["ident"] for p in disposition["places"] if p["ident"]}
+        for ident in idents:
+            if ident in self.ecrans and self.place_de(ident) is None:
+                self.ecrans[ident]["mode"] = MODE_CONFIGURATION
+        self.sauver()
+        return idents
 
     def basculer(self, mode: str, cabine: str = "", ident: str = "") -> set[str]:
         """Mode configuration ou simulation d'un écran (`ident`), d'une cabine, ou de tous les écrans attribués ; un
@@ -354,15 +425,18 @@ class Cabines:
         ecran = self.ecrans.get(ident, {})
         message = {"type": "affectation", "ident": ident, "numero": float(ecran.get("numero", 0)),
                    "mode": MODE_CONFIGURATION, "nom": "", "cabine": "", "navire": "", "roles": "", "vue": None,
-                   "panorama": [], "clignoter": bool(clignoter)}
+                   "panorama": [], "clignoter": bool(clignoter), "ecrans": [], "son": True, "portrait": False}
         lieu = self.place_de(ident)
         if lieu is None:
             return message
         cabine, rang = lieu
-        place = self.dispositions[cabine]["places"][rang]
+        places = self.dispositions[cabine]["places"]
+        place = places[rang]
         message.update({"mode": self.mode(ident), "nom": place["nom"], "cabine": cabine,
                         "navire": navires.get(cabine, ""), "roles": place["roles"], "vue": place["vue"],
-                        "panorama": [p["vue"] for p in self.dispositions[cabine]["places"] if p["vue"] is not None]})
+                        "panorama": [p["vue"] for p in places if p["vue"] is not None],
+                        "ecrans": [float(ecran.get("ecran", 0)), *map(float, place["ecrans"])] if place["ecrans"]
+                        else [], "son": rang_son(places) == rang, "portrait": place["portrait"]})
         return message
 
     def etat(self, presents: Mapping[str, Mapping[str, Any]], navires: Mapping[str, str],
@@ -379,6 +453,8 @@ class Cabines:
                 "ecran": float(ecran.get("ecran", 0)), "largeur": float(ecran.get("largeur", 0)),
                 "hauteur": float(ecran.get("hauteur", 0)), "largeur_mm": float(ecran.get("largeur_mm", 0.0)),
                 "hauteur_mm": float(ecran.get("hauteur_mm", 0.0)), "application": str(ecran.get("application", "")),
+                "fenetre_largeur": float(ecran.get("fenetre_largeur", 0)),
+                "fenetre_hauteur": float(ecran.get("fenetre_hauteur", 0)),
                 "plateforme": str(ecran.get("plateforme", "")), "present": present is not None,
                 "libre": bool(present is not None and present.get("libre", False)),
                 "adresse": "" if present is None else str(present.get("adresse", "")),
@@ -553,7 +629,9 @@ def ecrire_configuration(cabine: str, disposition: Mapping[str, Any]) -> str:
                  "hauteur": disposition["oeil"]["hauteur"]},
         "places": [{"nom": p["nom"], "ident": p["ident"], "roles": p["roles"], "x": p["x"], "y": p["y"],
                     "orientation_deg": round(math.degrees(p["orientation"]), 6), "largeur": p["largeur"],
-                    "hauteur": p["hauteur"], "bas": p["bas"], "pose": p.get("pose", POSE_DEBOUT)}
+                    "hauteur": p["hauteur"], "bas": p["bas"], "pose": p.get("pose", POSE_DEBOUT),
+                    "ecrans": list(p.get("ecrans", [])), "son": bool(p.get("son", False)),
+                    "portrait": bool(p.get("portrait", False))}
                    for p in disposition["places"]],
     }
     entete = ("# ETDEL © 2026 — configuration de cabine (configurateur du poste instructeur)\n"
@@ -561,7 +639,9 @@ def ecrire_configuration(cabine: str, disposition: Mapping[str, Any]) -> str:
               "# orientation_deg : direction du regard vers l'écran, relative à l'avant, > 0 vers tribord ;\n"
               "# ident : écran de la place (nom du PC, numéro d'écran de Windows, résolution) ; \"\" : place libre ;\n"
               "# pose : \"debout\" (défaut) ou \"plat\" (posé sur le pupitre : hauteur = profondeur de l'image, bas = "
-              "hauteur du plan).\n")
+              "hauteur du plan) ;\n"
+              "# ecrans : écrans de Windows du même PC couverts en plus par la fenêtre ; son : sortie son de la cabine ;\n"
+              "# portrait : écran tourné en portrait (faux : paysage).\n")
     return entete + tomli_w.dumps(contenu)
 
 
@@ -576,7 +656,9 @@ def lire_configuration(texte: str) -> tuple[str, dict[str, Any]]:
                        "roles": str(place.get("roles", "")), "x": float(place["x"]), "y": float(place["y"]),
                        "orientation": math.radians(float(place.get("orientation_deg", 0.0))),
                        "largeur": float(place["largeur"]), "hauteur": float(place["hauteur"]),
-                       "bas": float(place.get("bas", BAS_ECRAN_DEFAUT)), "pose": str(place.get("pose", POSE_DEBOUT))})
+                       "bas": float(place.get("bas", BAS_ECRAN_DEFAUT)), "pose": str(place.get("pose", POSE_DEBOUT)),
+                       "ecrans": [int(n) for n in place.get("ecrans", [])], "son": bool(place.get("son", False)),
+                       "portrait": bool(place.get("portrait", False))})
     disposition = {"oeil": {"x": float(oeil.get("x", 0.0)), "y": float(oeil.get("y", 0.0)),
                             "hauteur": float(oeil.get("hauteur", OEIL_DEFAUT["hauteur"]))},
                    "places": places, "instruments": list(section.get("instruments", INSTRUMENTS)),

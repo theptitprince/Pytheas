@@ -39,6 +39,8 @@ facultatif, nouveau message) garde la version.
 | 0.22.0 (J12) | Environnement, ajouts compatibles (PROTOCOLE reste 1) : facteur de rafale `environnement.rafales` (bornes `RAFALES_MIN`, `RAFALES_MAX`) et dans les réglages publiés (`accuse.environnement`, `etat.environnement`, `monde.environnement`, `salle.preparation.environnement` ; publié hors défaut seulement, défaut 1 : aucune rafale) ; message **`zones`** de l'instructeur (zones d'environnement dessinées : vent, courant, visibilité, rafales ; le jeu complet ; en préparation ou en direct, rampe de 60 s, journalisé et rejoué), `accuse.zones`, `salle.preparation.zones` et `preparation.zones` ; messages **`champs`** (champs de l'environnement façon Windy : courant, vent, marée sur une grille, ports, navires et efforts par module, zones en vigueur ; vérité) et **`marees`** (courbes de marée des ports, pleines et basses mers, coefficients) du serveur, envoyés au poste instructeur (et aux fenêtres de cabine en mode labo pour `champs`) qui les demande par **`bonjour.champs`** ; **`lune`** (hauteur, azimut, fraction éclairée, croissante) dans `etat`, `monde` et `instruments` (la Lune est calculée par le serveur) ; `monde.navires[].maree` (hauteur de la marée au navire au-dessus du ZH de référence de la zone, marée prédite) et `monde.navires[].visibilite` (visibilité locale d'une zone de l'instructeur) |
 | 0.25.0 | Ajout compatible (PROTOCOLE reste 1) : rôle de fichier publié `objets3d` (`ROLE_FICHIER_OBJETS3D`, `objets3d/index.json` : constructions posées sur le terrain) ; ses modèles sont des fichiers secondaires (`PREFIXES_SECONDAIRES`). Un poste antérieur ignore ce rôle. `etat.navires[].propulseurs[].poussee` (et `instruments.navire.propulseurs[].poussee`) : effort latéral réel de chaque propulseur (N, repère navire, > 0 vers tribord, efficacité selon la vitesse comprise ; facultatif, `null`), calculé par le serveur : le poste l'affiche sans rien recalculer. Fin de route `continuer` (`FINS_ROUTE`), devenue `FIN_ROUTE_DEFAUT` à la place de `stopper` : après le dernier point, le navire garde cap et vitesse (§ 9.2) ; une route sans `fin` se lit désormais `continuer`. |
 | En cours (07/11/2026) | **Commande par groupe d'organes** (ETDEL, mêmes boutons que le pupitre Gnomon), PROTOCOLE reste 1, poste et serveur vont ensemble : message `commande` : champ `groupe`, ce que la fenêtre prend ; nouveau message `etat_commande` du serveur à toutes les fenêtres du navire ; `instruments.navire.commande` retiré ; `salle.fenetres[].groupes` ; poste aux commandes vacant au départ (tout-en-un exceptée) ; la synchro des safrans est locale à la fenêtre. |
+| En cours (11/11/2026) | PROTOCOLE reste 1, poste et serveur vont ensemble : rôles de fenêtre `ais`, `anemometre`, `magnetique` retirés (`FENETRES_RETIREES` : refusés avec `fa170`, `rd33`, `gyro`), code `ais:cpa` retiré (le FA-170 ne calcule ni CPA ni TCPA) ; pilote : source du cap absente, code `pilote:source` (`ALARME_PILOTE_SOURCE`), `etat_pilote.pilote.source_absente` |
+| 0.30.0 (en cours) | Instructeur et cabines, PROTOCOLE reste 1 ; ajouts compatibles sauf un, signalé : **`instruments.navire.afficheurs_eteints` est remplacé par `afficheurs_allumes`** (un interrupteur par copie d'afficheur, tous éteints au départ, § 6.5 : un poste antérieur lit tout allumé) ; `afficheur.copie` ; `scenario` action `supprimer` ; `configurateur` actions `renommer_cabine`, `supprimer_cabine` ; places : `ecrans` (fenêtre sur plusieurs écrans du PC), `son` (sortie son de la cabine) et `portrait` (écran tourné en portrait), relayés dans `affectation.ecrans`, `affectation.son` et `affectation.portrait` ; `ecran.fenetre_largeur`, `fenetre_hauteur` (et dans `cabines.ecrans[]`) ; `salle.preparation.navires[].motif` (navire invalide gardé, non construit ; la préparation n'est plus refusée en bloc pour lui) ; message `vue` relayé aussi au poste instructeur ; nouveau message `efforts` du serveur (mode labo, toutes les `PERIODE_EFFORTS` s) |
 | 0.15.2 | Ajouts compatibles (PROTOCOLE reste 1) : `etat.exercice`, numéro de l'exercice servi (entier, facultatif, défaut 0), augmenté à chaque préparation, lancement ou arrêt, où le pas repart de 0 : un client accepte l'état d'un exercice plus récent quel que soit son pas et écarte celui d'un exercice plus ancien (§ 7) ; message `deplacer` de l'instructeur (navire déplacé exercice en cours ou en préparation, journalisé et rejoué), `VITESSE_DEPLACEMENT_MAX` ; acquittement des alarmes tenu par le serveur (ETDEL : « l'alarme acquittée sur une fenêtre devrait l'être sur toutes les fenêtres et stopper le buzzer ») : message `acquitter` d'une fenêtre de cabine (navire, code d'alarme « genre:nom »), message `etat_acquittements` du serveur aux fenêtres du navire (alarmes acquittées et pas de leur dernier acquittement), `FENETRES_ALARMES`, `ALARME_SONDEUR`, `ALARME_PILOTE`, `ALARME_NOM_MAX`, `ACQUITTEMENTS_MAX` ; propulseurs d'étrave d'un navire à `propulseurs_mode_requis` (ETDEL : « le mode manœuvre ne doit pas allumer les propulseurs ; il doit permettre de les allumer ») : aucun en service au départ (`choisis` 0), mise en service refusée hors du mode requis (`erreur`), déclenchés au passage dans un autre mode (règle du monde, absente au rejeu d'une session antérieure) |
 
 ## 1. Transport
@@ -159,7 +161,8 @@ salle, zone ou navires envoyé par le serveur entre deux peut précéder l'accus
   fois). Un regroupement qui contient un autre rôle (`tout_en_un`, `vue3d` — vue extérieure, affichage pur, sans
   onglets —, `ecdis`, `radar`, ou un rôle inconnu) est refusé : `refus` au bonjour, `erreur` au message `cabine`
   (« rôle de fenêtre « vue3d,feux » refusé : seuls conning, sondeur, feux, signaux, vue se regroupent… »). Un rôle
-  seul inconnu reste lu tel quel et n'affiche que (0.13.2). **Droits par organe** : une fenêtre a les droits de
+  seul inconnu reste lu tel quel et n'affiche que (0.13.2). Un rôle retiré (`FENETRES_RETIREES` : `ais`, `anemometre`,
+  `magnetique`), seul ou regroupé, est refusé avec le rôle qui le remplace (`fa170`, `rd33`, `gyro`). **Droits par organe** : une fenêtre a les droits de
   chacun de ses rôles ; ordres de conduite (`ordres`) : `tout_en_un`, `conning`, `vue_conning`, `conduite` (`FENETRES_CONDUITE`) ; feux de
   navigation (`feux`) : `tout_en_un`, `conning`, `feux` (`FENETRES_FEUX`) ; signaux sonores (`signal`) :
   `tout_en_un`, `conning`, `signaux` (`FENETRES_SIGNAUX`) ; point de vue de la vue extérieure (`vue`) : `tout_en_un`,
@@ -261,7 +264,8 @@ moitié.
    (`prediction`, retiré en 0.7.0, est un type inconnu) ; 0.16.0 : trente-sept, avec `commande`, `afficheur`,
    `ais`, `eclairage` (TCP, client) et `monde`, `instruments` (UDP, serveur) ; 0.17.0 : quarante et une, avec `ecran`,
    `configurateur` (TCP, client), `affectation` et `cabines` (TCP, serveur) ; 0.18.0 : quarante-trois, avec `pnj` et
-   `route` (TCP, instructeur) ; 07/11/2026 : `etat_commande` (TCP, serveur).
+   `route` (TCP, instructeur) ; 07/11/2026 : `etat_commande` (TCP, serveur) ; 0.30.0 : cinquante, avec `efforts` (TCP,
+   serveur).
 4. Chaque champ **obligatoire** est présent ; chaque champ présent, obligatoire ou facultatif, a le type documenté ;
    `null` n'est admis que pour un champ « ou null » ; les contraintes documentées sont tenues.
 5. Les champs inconnus, à tout niveau d'un objet documenté, sont ignorés.
@@ -502,7 +506,7 @@ Objet `preparation` (le même dans `salle.preparation`, où les quatre coordonn�
 | zone | chaîne | obligatoire | zone de la bibliothèque (`salle.bibliotheque.zones`) |
 | debut | chaîne | obligatoire | date et heure UTC du début de l'exercice, ISO 8601 avec fuseau (éclairage des vues) ; réglée en préparation seulement, l'exercice en cours n'en change pas |
 | environnement | réglages | obligatoire | vent, courant et visibilité de départ (§ 8) |
-| navires | tableau d'objets `{nom, modele, titre, cabine, lat, lon, n, e, cap, vitesse, instruments, livree, route}` | obligatoire | `nom` : chaîne non vide (1 à 40 lettres sans accent, chiffres, `_` ou `-`) ; `modele` : navire de la bibliothèque ; `titre` : chaîne, facultatif (la valeur de `modele`) ; `cabine` : chaîne, facultatif (`""` : navire non joué), au plus une cabine par navire et un navire par cabine ; `lat`, `lon` (degrés WGS84) et `n`, `e` (m, plan de calcul) : nombres ou null, facultatifs (`null`) dans ce message, l'une des deux paires au moins (l'autre est calculée par le serveur ; les deux données : `n`, `e` font foi) ; `cap` : nombre, cap vrai (rad) ; `vitesse` : nombre, vitesse de départ (m/s, de 0 à 30 nœuds), le navire étant établi en route droite au lancement ; (0.16.0) `instruments` ; (0.18.0) `livree` : chaîne, facultatif (`""` : celle de `[apparence]` ; le nom d'une livrée du modèle ; `LIVREE_HASARD` : tirée par le serveur, déterministe, deux navires du même modèle n'ayant pas la même tant qu'il en reste) ; `route` : route ou null, facultatif (`null`), **seulement pour un navire sans cabine** (sinon la trame est refusée) |
+| navires | tableau d'objets `{nom, modele, titre, cabine, lat, lon, n, e, cap, vitesse, instruments, livree, route}` | obligatoire | `nom` : chaîne non vide (1 à 40 lettres sans accent, chiffres, `_` ou `-`) ; `modele` : navire de la bibliothèque ; `titre` : chaîne, facultatif (la valeur de `modele`) ; `cabine` : chaîne, facultatif (`""` : navire non joué), au plus une cabine par navire et un navire par cabine ; `lat`, `lon` (degrés WGS84) et `n`, `e` (m, plan de calcul) : nombres ou null, facultatifs (`null`) dans ce message, l'une des deux paires au moins (l'autre est calculée par le serveur ; les deux données : `n`, `e` font foi) ; `cap` : nombre, cap vrai (rad) ; `vitesse` : nombre, vitesse de départ (m/s, de 0 à 30 nœuds), le navire étant établi en route droite au lancement ; (0.16.0) `instruments` ; (0.30.0, `salle.preparation` seulement) `motif` : chaîne, `""` : navire valide ; sinon navire gardé dans la préparation mais jamais construit (modèle inconnu, hors de l'emprise, à terre, contact au départ…), le reste de la préparation est accepté ; (0.18.0) `livree` : chaîne, facultatif (`""` : celle de `[apparence]` ; le nom d'une livrée du modèle ; `LIVREE_HASARD` : tirée par le serveur, déterministe, deux navires du même modèle n'ayant pas la même tant qu'il en reste) ; `route` : route ou null, facultatif (`null`), **seulement pour un navire sans cabine** (sinon la trame est refusée) |
 
 ### exercice
 
@@ -645,7 +649,8 @@ scénario enregistré existant n'est remplacé qu'avec `remplacer`), relue avant
 scénarios de l'instructeur sont écrits dans `<enregistrements>/scenarios/<nom>.toml` (à côté de `sessions/` ;
 `[chemins] enregistrements` de `config_locale.toml`), **jamais dans `bibliotheque/scenarios`**, que remplace une mise à
 jour du dossier de Pytheas : un nom de la bibliothèque est refusé (`erreur`), un scénario de la bibliothèque n'est
-jamais écrasé. `salle.bibliotheque.scenarios` réunit les deux dossiers ; un nom présent dans les deux désigne le
+jamais écrasé. 0.30.0 : `supprimer` : le scénario enregistré `nom` est effacé (un scénario de la bibliothèque, jamais :
+`erreur`) ; la liste `salle.bibliotheque.scenarios` suit. `salle.bibliotheque.scenarios` réunit les deux dossiers ; un nom présent dans les deux désigne le
 scénario de la bibliothèque.
 
 | Champ | Type | Présence (défaut) | Sens |
@@ -735,7 +740,9 @@ inchangé ; une vue reçue n'est pas renvoyée) ; le serveur le relaie aux autre
 (deux vues 3D d'un même navire ne se recopient pas) : l'onglet Vue le montre. Accepté aussi en préparation (non
 journalisé). Refus (`erreur`) : fenêtre hors de `FENETRES_VUE`, autre navire, poste inconnu. 0.17.0 : le point de vue
 d'une vue liée (`bonjour.vue_liee`, ou écran de vue affecté en simulation) est relayé aussi aux autres vues liées du
-navire (panoramique : regards et jumelles liés) ; deux vues 3D non liées ne se recopient toujours pas.
+navire (panoramique : regards et jumelles liés) ; deux vues 3D non liées ne se recopient toujours pas. 0.30.0 (§ 10.2) :
+le point de vue va aussi au poste instructeur (regard des vues sur sa carte), complet (champs `null` repris du
+précédent) ; le dernier de chaque navire lui est envoyé à son arrivée.
 
 | Champ | Type | Présence (défaut) | Sens |
 |---|---|---|---|
@@ -813,6 +820,12 @@ de référence) ; la limite de barre (RUD LIM), le gain (RUDDER), la contre-barr
 (OFF HDG) existaient déjà. Un pilote jamais réglé en méthode garde un état sans champ `methode` (rejeu au bit près des
 sessions antérieures) ; il est publié `taux`.
 
+Source du cap absente (instrument de la source hors service ; un afficheur éteint ne la retire pas) : au pas où le
+réglage s'applique, le passage en mode `cap` et le passage à cette source sont refusés (le reste du réglage
+s'applique) ; le mode `cap` refusé lève l'alarme `pilote:source` (`etat_pilote.pilote.source_absente`) ; si la source
+en vigueur disparaît en mode `cap`, le pilote repasse en manuel avec la même alarme ; elle tombe quand la source
+revient ou qu'on en choisit une présente. L'accusé donne l'état prévu.
+
 0.16.0 : le cap à suivre est transmis, retenu, publié et journalisé tel quel (radians, sans arrondi ; saisie au
 dixième de degré dans l'onglet Pilote). Le pilote d'une fenêtre qui ne tient pas tous les safrans du navire (message
 `commande`) est refusé (`erreur`) ; la fenêtre `pilote` peut les prendre (bouton `safrans`).
@@ -874,7 +887,9 @@ safrans (bouton « safrans ») »). Groupe que le navire n'a pas : `erreur` (« 
 (0.16.0, cabine) Interrupteur marche/arrêt d'un afficheur d'instrument du navire (toute fenêtre de cabine du navire).
 Éteint : écran noir, pas d'alarme ; le capteur continue de mesurer (le NMEA part toujours, vers les fenêtres et
 OpenCPN). Exercice lancé seulement (`erreur` en préparation) ; noté aussitôt (aussi en pause) et journalisé
-(`Monde.regler_afficheur`), publié dans `instruments.navire.afficheurs_eteints`.
+(`Monde.regler_afficheur`), publié dans `instruments.navire.afficheurs_allumes`. 0.30.0 (§ 6.5) : un interrupteur par
+copie (`copie` : appareil ou onglet et fenêtre, choisi par le poste), toutes éteintes au départ de chaque exercice ;
+l'information n'est perdue que si toutes les copies d'un instrument sont éteintes.
 
 | Champ | Type | Présence (défaut) | Sens |
 |---|---|---|---|
@@ -882,6 +897,7 @@ OpenCPN). Exercice lancé seulement (`erreur` en préparation) ; noté aussitôt
 | navire | chaîne non vide | obligatoire | navire de la cabine |
 | instrument | chaîne | obligatoire | l'un de `INSTRUMENTS` (sinon `erreur`) |
 | marche | booléen | obligatoire | `true` : allumé |
+| copie | chaîne | facultatif (`""`) | (0.30.0) copie de l'afficheur, au plus `LONGUEUR_COPIE` caractères imprimables ; `""` : copie commune |
 
 ### ais
 
@@ -946,7 +962,7 @@ salle à toutes les sessions.
 buzzer ») Acquittement d'une alarme du navire de la cabine (bouton ACQUITTER d'un onglet). Code d'alarme
 « genre:nom » : `alerte:<alerte>` (`ALERTES`), `machine:<alarme>` (`ALARMES_MACHINE`), `fige:<cause>`
 (`CAUSES_FIGEAGE`) de l'onglet Conduite ; `sondeur:seuil` (`ALARME_SONDEUR` : valeur affichée sous le seuil réglé
-dans la fenêtre) ; `pilote:ecart_cap` (`ALARME_PILOTE` : `etat_pilote.pilote.alarme`) ; (0.20.0) `sondeur:fond_perdu` (`ALARME_FOND_PERDU`, sondeur FE-700 : fond perdu), `ais:cpa`, `ais:perdue`, `ais:statut` (`ALARME_AIS_CPA`, `ALARME_AIS_PERDUE`, `ALARME_AIS_STATUT` : alertes calculées par le moniteur FA-170 sur les messages AIS reçus : collision par CPA et TCPA, cible dangereuse perdue, état de navigation incohérent avec la vitesse) ; nom de 1 à `ALARME_NOM_MAX`
+dans la fenêtre) ; `pilote:ecart_cap` (`ALARME_PILOTE` : `etat_pilote.pilote.alarme`) ; `pilote:source` (`ALARME_PILOTE_SOURCE` : `etat_pilote.pilote.source_absente`) ; (0.20.0) `sondeur:fond_perdu` (`ALARME_FOND_PERDU`, sondeur FE-700 : fond perdu), `ais:perdue`, `ais:statut` (`ALARME_AIS_PERDUE`, `ALARME_AIS_STATUT` : alertes calculées par le moniteur FA-170 sur les messages AIS reçus : cible perdue, état de navigation incohérent avec la vitesse ; ni CPA ni TCPA) ; nom de 1 à `ALARME_NOM_MAX`
 caractères parmi `a`–`z`, `0`–`9`, `_`. Le serveur ne juge pas de la présence de l'alarme ; il note aussitôt (même en
 pause, sans attendre le pas suivant) le numéro du pas en cours pour ce navire et cette alarme
 (`Monde.acquitter`), journalisé et rejoué (sans effet physique), accuse (`{"type": "accuse", "id": 47}`), puis envoie
@@ -983,6 +999,7 @@ et l'état des cabines au poste instructeur. Refus (`erreur`) : poste instructeu
 | application | chaîne | facultatif (`""`) | `vue` (Phileas Vue), `instruments` (Phileas Instruments), `""` (projet complet) |
 | plateforme | chaîne | facultatif (`""`) | `windows`, `android`… |
 | libre | booléen | facultatif (`false`) | fenêtre à rôle propre (ligne de commande, écran d'accueil) : listée, affectée seulement à la demande de l'instructeur |
+| fenetre_largeur, fenetre_hauteur | entiers | facultatifs (`0`) | (0.30.0) px, taille de la fenêtre (0 : inconnue) |
 
 ### configurateur
 
@@ -1005,6 +1022,8 @@ chargé (la changer après Décharger) ») ; les autres actions restent admises.
 | `enregistrer` | `cabine`, `nom`, `remplacer` | disposition de la cabine enregistrée sous `nom` (`[a-z0-9_]`, 40 au plus), avec le type du navire attribué à la cabine |
 | `charger` | `cabine`, `nom` | configuration enregistrée appliquée à la cabine (comme `disposer`) |
 | `supprimer`, `renommer` | `nom` ; `nouveau_nom` | configuration enregistrée supprimée, renommée |
+| `renommer_cabine` | `cabine`, `nouveau_nom` | (0.30.0) cabine renommée (disposition gardée) ; les navires de la préparation attribués à cette cabine la suivent ; refusé si le nom est déjà pris |
+| `supprimer_cabine` | `cabine` | (0.30.0) cabine supprimée : ses écrans redeviennent non attribués (en configuration), ses navires n'ont plus de cabine |
 | `exporter` | `nom` (`""` : toutes) | archive zip dans `<enregistrements>/cabines/archives` (son nom : `cabines.archive`) |
 | `importer` | `archive`, `remplacer` | configurations d'une archive de ce dossier ajoutées aux enregistrées (refusée en entier si l'une est illisible, ou déjà enregistrée sans `remplacer`) |
 
@@ -1014,7 +1033,7 @@ chargé (la changer après Décharger) ») ; les autres actions restent admises.
 | action | chaîne | obligatoire | l'une de `ACTIONS_CONFIGURATEUR` |
 | cabine, ident, mode, nom, nouveau_nom, archive | chaînes | facultatifs (`""`) | selon l'action |
 | remplacer | booléen | facultatif (`false`) | écraser une configuration enregistrée du même nom |
-| disposition | objet ou null | facultatif (`null`) | `{oeil, places, instruments, type_navire, nom}` : `oeil` (objet `{x, y, hauteur}`, obligatoire : m dans le repère de la cabine vue de dessus, x vers tribord, y vers l'avant ; `hauteur` > 0 au-dessus du plancher, obligatoire ; `x`, `y` défaut 0) ; `places` (tableau, défaut `[]`) d'objets `{nom, ident, roles, x, y, orientation, largeur, hauteur, bas, pose, vue}` : nom lisible (chaîne, `""`), écran qui l'occupe (chaîne, `""` : place libre), rôles de la fenêtre (chaîne, `""`), centre de l'écran (nombres, obligatoires, m), orientation (nombre, défaut 0 : direction du regard de l'officier qui fait face à l'écran, rad, > 0 vers tribord), taille de l'image (nombres > 0, obligatoires, m), bord bas au-dessus du plancher (nombre, défaut `BAS_ECRAN_DEFAUT`), (0.18.0) `pose` (chaîne parmi `POSES_ECRAN`, défaut `debout` : écran debout, image verticale ; `plat` : écran posé à plat sur le pupitre, image horizontale à la hauteur `bas`, `hauteur` étant sa profondeur le long de la normale, haut de l'image du côté opposé à l'officier ; jamais pour un écran de vue, refusé par le serveur), `vue` (vue d'écran ou null, défaut null, calculée par le serveur pour un écran de vue) ; `instruments` (tableau de chaînes, défaut `INSTRUMENTS`) ; `type_navire`, `nom` (chaînes, défaut `""`) |
+| disposition | objet ou null | facultatif (`null`) | `{oeil, places, instruments, type_navire, nom}` : `oeil` (objet `{x, y, hauteur}`, obligatoire : m dans le repère de la cabine vue de dessus, x vers tribord, y vers l'avant ; `hauteur` > 0 au-dessus du plancher, obligatoire ; `x`, `y` défaut 0) ; `places` (tableau, défaut `[]`) d'objets `{nom, ident, roles, x, y, orientation, largeur, hauteur, bas, pose, vue}` : nom lisible (chaîne, `""`), écran qui l'occupe (chaîne, `""` : place libre), rôles de la fenêtre (chaîne, `""`), centre de l'écran (nombres, obligatoires, m), orientation (nombre, défaut 0 : direction du regard de l'officier qui fait face à l'écran, rad, > 0 vers tribord), taille de l'image (nombres > 0, obligatoires, m), bord bas au-dessus du plancher (nombre, défaut `BAS_ECRAN_DEFAUT`), (0.18.0) `pose` (chaîne parmi `POSES_ECRAN`, défaut `debout` : écran debout, image verticale ; `plat` : écran posé à plat sur le pupitre, image horizontale à la hauteur `bas`, `hauteur` étant sa profondeur le long de la normale, haut de l'image du côté opposé à l'officier ; jamais pour un écran de vue, refusé par le serveur), `vue` (vue d'écran ou null, défaut null, calculée par le serveur pour un écran de vue), (0.30.0) `ecrans` (tableau d'entiers, défaut `[]` : écrans de Windows du même PC couverts en plus par la fenêtre de la place, au plus `ECRANS_JOINTS_MAX`, seulement pour une place qui a son écran ; un même écran couvert par deux places est refusé), `son` (booléen, défaut faux : sortie son de la cabine, une seule place par cabine), (0.30.0) `portrait` (booléen, défaut faux : écran d'un PC tourné en portrait, Windows réglé de même ; un appareil Android s'oriente seul) ; `instruments` (tableau de chaînes, défaut `INSTRUMENTS`) ; `type_navire`, `nom` (chaînes, défaut `""`) |
 
 Vue d'un écran (objet `{azimut, gauche, droite, bas, haut}`, nombres obligatoires) : azimut de la normale de l'écran
 vu de l'œil (rad, > 0 vers tribord) ; bords gauche, droit, bas, haut de l'image en projection décentrée sur le plan de
@@ -1270,6 +1289,7 @@ Le serveur relaie aussi le message `vue` (§ 5) aux autres fenêtres du navire, 
 
 ```json
 {"type": "etat_pilote", "navire": "eflexer", "pilote": {"mode": "cap", "cap": 0.5236, "gain": 1.5, "contre_barre": 3.0, "limite": 0.349066, "taux_max": 0.008727, "ecart_alarme": 0.174533, "alarme": false, "virage": true}}
+{"type": "etat_pilote", "navire": "eflexer", "pilote": {"mode": "manuel", "cap": 0.5236, "gain": 3.0, "contre_barre": 3.0, "limite": 0.349066, "taux_max": 0.008727, "ecart_alarme": 0.174533, "source": "gyro", "source_absente": true}}
 ```
 
 (0.15.1) État du pilote automatique d'un navire, envoyé à ses fenêtres de cabine à l'embarquement (après bienvenue, ou
@@ -1282,7 +1302,7 @@ barre est la barre ordonnée de l'état (`etat.navires[].barre_ordonnee`, `barre
 | Champ | Type | Présence (défaut) | Sens |
 |---|---|---|---|
 | navire | chaîne non vide | obligatoire | navire |
-| pilote | objet | obligatoire | `mode` (chaîne, obligatoire, l'un de `MODES_PILOTE`) ; `cap` (nombre, obligatoire : cap à suivre, rad vrai) ; `gain`, `limite`, `taux_max`, `ecart_alarme` (nombres > 0, obligatoires) ; `contre_barre` (nombre, obligatoire) ; `alarme` (booléen, facultatif, false : écart de cap au-delà de l'écart d'alarme, hystérésis à 80 %) ; `virage` (booléen, facultatif, false : changement de cap en cours) ; (0.16.0) `source` (chaîne, facultative, `gyro`) ; (0.20.0) `methode` (chaîne, facultative, `taux`), `rayon` (nombre > 0, facultatif, `RAYON_PILOTE_DEFAUT`) ; unités du message `pilote` |
+| pilote | objet | obligatoire | `mode` (chaîne, obligatoire, l'un de `MODES_PILOTE`) ; `cap` (nombre, obligatoire : cap à suivre, rad vrai) ; `gain`, `limite`, `taux_max`, `ecart_alarme` (nombres > 0, obligatoires) ; `contre_barre` (nombre, obligatoire) ; `alarme` (booléen, facultatif, false : écart de cap au-delà de l'écart d'alarme, hystérésis à 80 %) ; `virage` (booléen, facultatif, false : changement de cap en cours) ; (0.16.0) `source` (chaîne, facultative, `gyro`) ; `source_absente` (booléen, facultatif, false : alarme `pilote:source`, la source du cap en vigueur est absente) ; (0.20.0) `methode` (chaîne, facultative, `taux`), `rayon` (nombre > 0, facultatif, `RAYON_PILOTE_DEFAUT`) ; unités du message `pilote` |
 
 ### etat_commande
 
@@ -1344,6 +1364,9 @@ l'instructeur (et suit dès lors ses affectations, sauf une simple identificatio
 | vue | vue d'écran ou null | facultatif (`null`) | écran de vue : sa vue (message `configurateur`) |
 | panorama | tableau de vues d'écran | facultatif (`[]`) | vues de tous les écrans de vue de la cabine (arc de l'onglet Vue) |
 | clignoter | booléen | facultatif (`false`) | faire clignoter le grand numéro (identification) |
+| ecrans | tableau d'entiers | facultatif (`[]`) | (0.30.0) écrans de Windows que couvre la fenêtre, le sien d'abord (`[]` : le sien seul) ; la fenêtre s'étend sur leur rectangle |
+| son | booléen | facultatif (`true`) | (0.30.0) sortie son de la cabine (faux : fenêtre muette) : la place choisie, sinon la première vue 3D, vue + conning, conning, signaux |
+| portrait | booléen | facultatif (`false`) | (0.30.0) écran de la place tourné en portrait (`places[].portrait`) ; sous Windows, l'orientation de l'écran est celle de Windows (la fenêtre signale un écart dans son journal) ; un appareil Android prend seul l'orientation qui montre l'instrument le plus grand |
 
 ### cabines
 
@@ -1357,7 +1380,7 @@ attributions des navires). Exemple : `exemples_protocole/cabines.json`.
 
 | Champ | Type | Présence (défaut) | Sens |
 |---|---|---|---|
-| ecrans | tableau d'objets | facultatif (`[]`) | écrans connus, par grand numéro : `ident` (chaîne non vide), `numero` (entier) obligatoires ; `poste`, `application`, `plateforme`, `adresse` (IP de la fenêtre présente, pour la joindre seulement), `fenetre_id`, `cabine`, `place` (chaînes, `""`), `ecran`, `largeur`, `hauteur` (entiers, 0), `largeur_mm`, `hauteur_mm` (nombres ≥ 0, 0), `present`, `libre` (booléens, faux), `mode` (chaîne, `configuration`) ; un écran sans `cabine` est non attribué |
+| ecrans | tableau d'objets | facultatif (`[]`) | écrans connus, par grand numéro : `ident` (chaîne non vide), `numero` (entier) obligatoires ; `poste`, `application`, `plateforme`, `adresse` (IP de la fenêtre présente, pour la joindre seulement), `fenetre_id`, `cabine`, `place` (chaînes, `""`), `ecran`, `largeur`, `hauteur` (entiers, 0), `largeur_mm`, `hauteur_mm` (nombres ≥ 0, 0), (0.30.0) `fenetre_largeur`, `fenetre_hauteur` (entiers, 0), `present`, `libre` (booléens, faux), `mode` (chaîne, `configuration`) ; un écran sans `cabine` est non attribué |
 | cabines | tableau d'objets | facultatif (`[]`) | cabines qui ont un navire attribué ou une disposition : `cabine` (chaîne non vide, obligatoire), `navire`, `type_navire` (chaînes, `""` ; type du navire : premier mot de `[identite] type` de navire.toml, sans accents : `ferry`, `petrolier`), `disposition` (obligatoire, forme du message `configurateur`, vues calculées), `absents` (tableau des noms des places dont l'écran n'est pas connecté, `[]`), `conduite` (booléen, faux : la cabine a au moins un écran de conduite présent ; faux : elle ne pourra pas manœuvrer) |
 | enregistrees | tableau d'objets | facultatif (`[]`) | configurations enregistrées, puis exemples de la bibliothèque (`bibliotheque/cabines`, places sans écran) : `nom` (chaîne non vide), `cabine`, `type_navire` (chaînes, `""`), `places` (entier, 0), `exemple` (booléen, faux : exemple de la bibliothèque, chargeable, jamais écrasé) |
 | archives | tableau de chaînes | facultatif (`[]`) | archives de `<enregistrements>/cabines/archives` |
@@ -1406,6 +1429,21 @@ antérieure (environnement uniforme). Jamais aux cabines hors mode labo (règle 
 | navires | tableau d'objets | facultatif (`[]`) | par navire : `nom` ; `courant`, `vent` (vecteurs ou null : courant vers où il porte, vent d'où il vient, au navire) ; `rafale` (m/s, vent instantané, rafale comprise) ; `maree` (m au-dessus du ZH de référence) ; `visibilite` (m, locale) ; `masse_volumique` (kg/m³) ; `efforts` (objet : module → [X, Y, N] en N et N·m, repère navire : mode labo et contrôle de la physique) |
 | sources | tableau de chaînes | facultatif (`[]`) | mentions de source des données de marée et de courant (à afficher, avec « Ne pas utiliser pour la navigation ») |
 | zones | tableau d'objets zone | facultatif (`[]`) | zones d'environnement en vigueur (ou déposées), forme du message `zones` |
+
+### efforts
+
+```json
+{"type": "efforts", "pas": 1500, "heure": 30.0, "navires": [{"nom": "eflexer", "efforts": {"coque": [-152000.0, 3400.0, -81000.0], "helices": [160000.0, 0.0, 0.0]}}]}
+```
+
+(0.30.0, mode labo) Efforts par module de chaque navire joué (**vérité**), aux destinataires du message `champs` (poste
+instructeur, fenêtres de cabine qui demandent les champs), toutes les `PERIODE_EFFORTS` s d'horloge, rien tant que le
+pas ne change pas : courbes en direct (le message `champs` ne passe que toutes les `PERIODE_CHAMPS` s).
+
+| Champ | Type | Présence (défaut) | Sens |
+|---|---|---|---|
+| pas, heure | entier, nombre | obligatoires | pas et heure de l'exercice des efforts (comme `etat`) |
+| navires | tableau d'objets `{nom, efforts}` | facultatif (`[]`) | `efforts` : module → `[X, Y, N]` (N, N·m, repère du navire), comme `champs.navires[].efforts` |
 
 ### marees
 
@@ -1635,7 +1673,7 @@ au 1/100 000 de rad, vitesses au mm/s, giration au µrad/s, régimes et pas au m
 ### instruments (serveur → fenêtres d'instruments et de commande, 0.16.0)
 
 ```json
-{"type": "instruments", "pas": 1500, "heure": 30.0, "pause": false, "navire": {"nom": "eflexer", "barre_ordonnee": 0.0, "barres": [0.0, 0.0], "regime_ordonne": 2.0, "regimes": [2.0, 2.0], "alertes": [], "afficheurs_eteints": ["gps"], "ais": {"en_service": true, "statut": 0}}, "soleil": {...}}
+{"type": "instruments", "pas": 1500, "heure": 30.0, "pause": false, "navire": {"nom": "eflexer", "barre_ordonnee": 0.0, "barres": [0.0, 0.0], "regime_ordonne": 2.0, "regimes": [2.0, 2.0], "alertes": [], "afficheurs_allumes": ["gyro/conning@GROS-PC#2"], "ais": {"en_service": true, "statut": 0}}, "soleil": {...}}
 ```
 
 Fenêtres de cabine autres que les vues (conning, onglets, instruments, ECDIS provisoire) et `vue_conning` : le seul
@@ -1647,7 +1685,7 @@ de navire.
 |---|---|---|---|
 | pas, heure, pause | comme `etat` | obligatoires | |
 | exercice, declenche, soleil, lune | comme `etat` | facultatifs (mêmes défauts) | `soleil` : à l'heure d'éclairage (le jour et la nuit se voient de la passerelle) ; `lune` : 0.22.0 |
-| navire | objet | obligatoire | `nom` ; les champs d'état des commandes de `etat.navires[]` (`CHAMPS_ETAT_COMMANDES` : barres ordonnées et réelles, régimes, pas, leviers, modes, propulseurs, puissances, drapeaux, air, alarmes machine, alertes, fige, choisis, feux, marques ; mêmes types, présences et défauts) ; `instruments` (tableau de chaînes, défaut `INSTRUMENTS`) : instruments en service ; `afficheurs_eteints` (tableau de chaînes, défaut `[]`) ; `ais` (objet `{en_service: booléen, défaut vrai ; statut: entier, défaut 0}`, défaut en service, statut 0 ; (0.20.0) données de voyage `destination` (chaîne, défaut `""`), `tirant` (nombre ≥ 0, défaut 0), `eta` (chaîne, défaut `""`), `personnes` (entier, défaut 0), publiées seulement si elles ont été réglées) |
+| navire | objet | obligatoire | `nom` ; les champs d'état des commandes de `etat.navires[]` (`CHAMPS_ETAT_COMMANDES` : barres ordonnées et réelles, régimes, pas, leviers, modes, propulseurs, puissances, drapeaux, air, alarmes machine, alertes, fige, choisis, feux, marques ; mêmes types, présences et défauts) ; `instruments` (tableau de chaînes, défaut `INSTRUMENTS`) : instruments en service ; (0.30.0) `afficheurs_allumes` (tableau de chaînes « instrument/copie », défaut `[]` : tous éteints) ; `ais` (objet `{en_service: booléen, défaut vrai ; statut: entier, défaut 0}`, défaut en service, statut 0 ; (0.20.0) données de voyage `destination` (chaîne, défaut `""`), `tirant` (nombre ≥ 0, défaut 0), `eta` (chaîne, défaut `""`), `personnes` (entier, défaut 0), publiées seulement si elles ont été réglées) |
 
 ### Datagrammes NMEA (serveur → fenêtres d'instruments, 0.16.0)
 
@@ -1739,14 +1777,14 @@ par le poste à partir de `u`, `v`, `r` et du cap de l'état.
 |---|---|---|
 | PROTOCOLE | 1 | version du protocole (0 jusqu'à la 0.12.0) |
 | ROLES | `cabine`, `instructeur` | rôles d'une session (J6a, `ROLE_CABINE`, `ROLE_INSTRUCTEUR`) |
-| FENETRES, FENETRE_DEFAUT | `tout_en_un`, `ecdis`, `conning`, `vue3d`, `radar`, `sondeur`, `feux`, `signaux`, `vue`, `pilote`, `vue_conning`, `gps`, `gyro`, `magnetique`, `loch`, `anemometre`, `clinometre`, `ais`, `conduite`, `mouillage`, `amarrage`, `ecran`, `fa170`, `fe700`, `rd50`, `ds80`, `gp170`, `navipilot`, `zoellner`, `nl95`, `rd33`, `mosaique` ; `tout_en_un` | rôles de la fenêtre d'une cabine (J6a ; `radar` à venir ; `sondeur` 0.13.2, livré en J7 ; `feux`, `signaux`, `vue` : J7 ; `pilote` : 0.15.1 ; `vue_conning` et instruments : 0.16.0 ; `conduite`, `mouillage`, `amarrage` (à venir), `ecran` (écran en configuration) : 0.17.0 ; `APPAREILS` et `mosaique` : 0.20.0, `rd33` : 0.21.0) |
+| FENETRES, FENETRE_DEFAUT | `tout_en_un`, `ecdis`, `conning`, `vue3d`, `radar`, `sondeur`, `feux`, `signaux`, `vue`, `pilote`, `vue_conning`, `gps`, `gyro`, `loch`, `clinometre`, `conduite`, `mouillage`, `amarrage`, `ecran`, `fa170`, `fe700`, `rd50`, `ds80`, `gp170`, `navipilot`, `zoellner`, `nl95`, `rd33`, `mosaique` ; `tout_en_un` | rôles de la fenêtre d'une cabine (J6a ; `radar` à venir ; `sondeur` 0.13.2, livré en J7 ; `feux`, `signaux`, `vue` : J7 ; `pilote` : 0.15.1 ; `vue_conning` et instruments : 0.16.0 ; `conduite`, `mouillage`, `amarrage` (à venir), `ecran` (écran en configuration) : 0.17.0 ; `APPAREILS` et `mosaique` : 0.20.0, `rd33` : 0.21.0) |
 | FENETRES_CONDUITE | `tout_en_un`, `conning`, `vue_conning`, `conduite` | fenêtres qui donnent des ordres (0.13.2 ; `vue_conning` : 0.16.0, quand elles sont aux commandes ; `conduite` : 0.17.0) ; `tout_en_un` est exclusive sur son navire |
-| FENETRES_ONGLETS, SEPARATEUR_FENETRES | `conning`, `sondeur`, `feux`, `signaux`, `vue`, `pilote`, `gps`, `gyro`, `magnetique`, `loch`, `anemometre`, `clinometre`, `ais`, `conduite`, `mouillage`, `amarrage`, `fa170`, `fe700`, `rd50`, `ds80`, `gp170`, `navipilot`, `zoellner`, `nl95`, `rd33`, `mosaique` ; `,` | (J7) rôles qu'une fenêtre peut regrouper en onglets, et leur séparateur dans `fenetre` (`pilote` : 0.15.1 ; instruments : 0.16.0 ; `conduite`, `mouillage`, `amarrage` : 0.17.0 ; `APPAREILS` et `mosaique` : 0.20.0, `rd33` : 0.21.0) |
-| MODES_ECRAN, ACTIONS_CONFIGURATEUR | `configuration`, `simulation` ; `disposer`, `basculer`, `identifier`, `enregistrer`, `charger`, `supprimer`, `renommer`, `exporter`, `importer` | (0.17.0) modes d'un écran de cabine ; actions du configurateur |
+| FENETRES_ONGLETS, SEPARATEUR_FENETRES | `conning`, `sondeur`, `feux`, `signaux`, `vue`, `pilote`, `gps`, `gyro`, `loch`, `clinometre`, `conduite`, `mouillage`, `amarrage`, `fa170`, `fe700`, `rd50`, `ds80`, `gp170`, `navipilot`, `zoellner`, `nl95`, `rd33`, `mosaique` ; `,` | (J7) rôles qu'une fenêtre peut regrouper en onglets, et leur séparateur dans `fenetre` (`pilote` : 0.15.1 ; instruments : 0.16.0 ; `conduite`, `mouillage`, `amarrage` : 0.17.0 ; `APPAREILS` et `mosaique` : 0.20.0, `rd33` : 0.21.0) |
+| MODES_ECRAN, ACTIONS_CONFIGURATEUR | `configuration`, `simulation` ; `disposer`, `basculer`, `identifier`, `enregistrer`, `charger`, `supprimer`, `renommer`, `exporter`, `importer`, `renommer_cabine`, `supprimer_cabine` (0.30.0) | (0.17.0) modes d'un écran de cabine ; actions du configurateur |
 | APPLICATIONS_ECRAN, PLACES_MAX, BAS_ECRAN_DEFAUT | `vue`, `instruments`, `""` ; 16 ; 0.75 | (0.17.0) applications d'un écran annoncé ; places au plus par cabine ; m, bord bas d'un écran au-dessus du plancher par défaut (ESTIME : écran posé sur un bureau) |
 | POSES_ECRAN | `debout`, `plat` | (0.18.0) pose d'un écran de cabine (`place.pose`, défaut `debout`) : debout, ou à plat sur le pupitre (jamais un écran de vue) |
 | FENETRES_ALARMES | `alerte`, `machine`, `fige` : `tout_en_un`, `conning`, `vue_conning`, `conduite` ; `sondeur` : `tout_en_un`, `conning`, `sondeur`, `vue_conning`, `fe700` ; `pilote` : `tout_en_un`, `conning`, `pilote`, `vue_conning`, `navipilot` ; `ais` : `fa170` | (0.15.2) genres des codes d'alarme et fenêtres admises à les acquitter (celles qui les affichent ; `vue_conning` : 0.16.0 ; `fe700`, `navipilot` et genre `ais` : 0.20.0) |
-| ALARME_SONDEUR, ALARME_PILOTE | `sondeur:seuil` ; `pilote:ecart_cap` | (0.15.2) codes des alarmes du sondeur et du pilote automatique |
+| ALARME_SONDEUR, ALARME_PILOTE, ALARME_PILOTE_SOURCE | `sondeur:seuil` ; `pilote:ecart_cap` ; `pilote:source` | (0.15.2) codes des alarmes du sondeur et du pilote automatique (`pilote:source` : source du cap absente) |
 | ALARME_NOM_MAX, ACQUITTEMENTS_MAX | 48 ; 32 | (0.15.2) caractères au plus du nom d'une alarme ; alarmes acquittées au plus par navire |
 | FENETRES_MARQUES, FENETRES_PILOTE | `tout_en_un`, `conning`, `feux`, `vue_conning`, `nl95` ; `tout_en_un`, `conning`, `pilote`, `vue_conning`, `navipilot` | (0.15.1) fenêtres admises pour les messages `marques` et `pilote` (`vue_conning` : 0.16.0 ; `nl95`, `navipilot` : 0.20.0) |
 | LETTRES_MARQUES, MARQUES_MAX | `BLCHV` ; 4 | (0.15.1) marques de jour : boule, losange, cylindre, cône pointe en haut, cône pointe en bas ; marques au plus |
@@ -1755,6 +1793,7 @@ par le poste à partir de `u`, `v`, `r` et du cap de l'état.
 | RAFALES_MIN, RAFALES_MAX | 1.0 ; 2.0 | (0.22.0) bornes du facteur de rafale (1 : aucune rafale) |
 | ZONES_MAX, ZONE_POINTS_MAX, BORDURE_ZONE_MAX, BORDURE_ZONE_DEFAUT | 16 ; 64 ; 20000.0 ; 500.0 | (0.22.0) zones d'environnement au plus, sommets au plus d'une zone, bordure de raccord la plus large (m), bordure par défaut (m, ESTIME) |
 | CHAMPS_CASES_MAX, CHAMPS_PAS_MIN, PERIODE_CHAMPS | 1600 ; 500.0 ; 2.0 | (0.22.0) cases au plus de la grille du message `champs`, pas le plus fin (m), période d'envoi (s d'horloge) |
+| PERIODE_EFFORTS, ECRANS_JOINTS_MAX, LONGUEUR_COPIE | 0.5 ; 8 ; 80 | (0.30.0) période du message `efforts` (s d'horloge, mode labo) ; écrans joints d'une place ; longueur de `afficheur.copie` |
 | PAS_MAREES, MAREES_AVANT, MAREES_APRES, PERIODE_MAREES | 600.0 ; 21600.0 ; 64800.0 ; 600.0 | (0.22.0) message `marees` : pas des hauteurs (s), étendue avant et après l'heure de l'exercice (s), période d'envoi (s de temps de l'exercice) |
 | TAILLE_MORCEAU | 45000 | (0.19.0) octets au plus d'un morceau de fichier (`fichier_morceau`) avant base64 (60 000 caractères) |
 | ROLE_FICHIER_AFFICHAGE, ROLE_FICHIER_CARTE_S57 | `affichage` ; `carte_s57` | (0.19.0) rôles des fichiers publiés du paquet de la zone |
@@ -1770,14 +1809,15 @@ par le poste à partir de `u`, `v`, `r` et du cap de l'état.
 | CHAMP_MIN, CHAMP_MAX | 0.0872664626, 1.5707963268 | (J7) rad, bornes du champ de vision (5° et 90°) |
 | COULEURS_FEUX_NAVIRE | `blanc`, `rouge`, `vert`, `projecteur` | (J7) couleurs des feux de navigation d'un navire |
 | ETATS_EXERCICE | `preparation`, `en_cours` | état de l'exercice (`salle.etat`, J6a) |
-| ACTIONS_EXERCICE, ACTIONS_SCENARIO | `lancer`, `arreter`, `declencher` ; `charger`, `enregistrer` | actions de l'instructeur (J6a ; `declencher` : 0.16.0) |
+| ACTIONS_EXERCICE, ACTIONS_SCENARIO | `lancer`, `arreter`, `declencher` ; `charger`, `enregistrer`, `supprimer` (0.30.0) | actions de l'instructeur (J6a ; `declencher` : 0.16.0) |
 | CAUSES_FIGEAGE | `echouage`, `abordage`, `defense`, `ouvrage` | causes du figeage d'un navire (`etat.navires[].fige.cause`, J6a) |
 | LONGUEUR_CLE | 32 | chiffres hexadécimaux de la clé du poste instructeur (J6a) |
 | COMMANDE_EN_SERVICE | `propulseurs_en_service` | commande commune des propulseurs d'étrave : nombre en service (J6a ; refusée aux cabines depuis la 0.15.1, relue au rejeu) |
 | COMMANDE_CHOIX_PROPULSEURS | `propulseurs_choisis` | (0.15.1) propulseurs d'étrave en service, au choix : masque de bits |
 | TYPES_INSTRUCTEUR | `simulation`, `environnement`, `preparation`, `exercice`, `liberer`, `scenario`, `arret_serveur`, `deplacer`, `eclairage`, `zones`, `configurateur`, `pnj`, `route` | messages réservés au poste instructeur (J6a ; `arret_serveur` : 0.13.2 ; `deplacer` : 0.15.2 ; `eclairage` : 0.16.0 ; `configurateur` : 0.17.0 ; `pnj`, `route` : 0.18.0 ; `zones` : 0.22.0) |
 | INSTRUMENTS | `gps`, `gyro`, `magnetique`, `loch`, `sondeur`, `anemometre`, `clinometre`, `ais` | (0.16.0) instruments d'un navire (tous en service par défaut) |
-| FENETRES_INSTRUMENTS, FENETRE_VUE_CONNING | `gps`, `gyro`, `magnetique`, `loch`, `anemometre`, `clinometre`, `ais` ; `vue_conning` | (0.16.0) rôles de fenêtre des instruments (le sondeur l'est depuis J7) ; vue 3D et bande d'instruments sur un écran |
+| FENETRES_INSTRUMENTS, FENETRE_VUE_CONNING | `gps`, `gyro`, `loch`, `clinometre` ; `vue_conning` | (0.16.0) rôles de fenêtre des instruments (le sondeur l'est depuis J7 ; `gyro` : gyrocompas et compas magnétique) ; vue 3D et bande d'instruments sur un écran |
+| FENETRES_RETIREES | `ais` : `fa170` ; `anemometre` : `rd33` ; `magnetique` : `gyro` | rôles de fenêtre retirés (Furuno partout), refusés avec le rôle qui les remplace |
 | FENETRES_COMMANDE | `tout_en_un`, `conning`, `vue_conning`, `conduite`, `pilote`, `navipilot` | (0.16.0) fenêtres qui peuvent prendre la commande (`conduite` : 0.17.0 ; `navipilot` : 0.20.0) ; celles qui ne conduisent pas ne prennent que les safrans (07/11/2026) |
 | GROUPE_MACHINES, GROUPE_BARRE, GROUPE_PROPULSEURS, PREFIXE_GROUPE_SAFRAN | `machines`, `barre`, `propulseurs`, `safran_` | (07/11/2026) groupes d'organes d'un navire |
 | GROUPE_SAFRANS | `safrans` | (07/11/2026) message `commande` : tous les safrans |
@@ -1815,7 +1855,7 @@ par le poste à partir de `u`, `v`, `r` et du cap de l'état.
 | ACTIONS_PNJ, LIVREE_HASARD | `ajouter`, `retirer` ; `hasard` | (0.18.0) actions du message `pnj` ; livrée tirée par le serveur |
 | ALARMES_MACHINE | `air_bas`, `lancement_refuse` | pression d'air de lancement sous le seuil d'alarme ; lancement refusé ou échoué (0.7.0) |
 | APPAREILS, FENETRE_MOSAIQUE | `fa170`, `fe700`, `rd50`, `ds80`, `gp170`, `navipilot`, `zoellner`, `nl95`, `rd33` ; `mosaique` | (0.20.0 ; `rd33` : 0.21.0) rôles de fenêtre des appareils réels et onglets côte à côte (§ 3.1) |
-| ALARME_FOND_PERDU, ALARME_AIS_CPA, ALARME_AIS_PERDUE, ALARME_AIS_STATUT | `sondeur:fond_perdu` ; `ais:cpa` ; `ais:perdue` ; `ais:statut` | (0.20.0) codes d'alarme des appareils (message `acquitter`) |
+| ALARME_FOND_PERDU, ALARME_AIS_PERDUE, ALARME_AIS_STATUT | `sondeur:fond_perdu` ; `ais:perdue` ; `ais:statut` | (0.20.0) codes d'alarme des appareils (message `acquitter`) |
 | DESTINATION_AIS_MAX, TIRANT_AIS_MAX, PERSONNES_AIS_MAX | 20 ; 25.5 ; 8191 | (0.20.0) bornes des données de voyage AIS (ITU-R M.1371-5, message 5 ; personnes : message 8 IMO 289) |
 | TABLE_AIS_6BITS | `@A…Z[\]^_ !"#$%&'()*+,-./0…9:;<=>?` | (0.20.0) caractères AIS à 6 bits (ITU-R M.1371-5, tableau 47) |
 | METHODES_VIRAGE, RAYON_PILOTE_DEFAUT, RAYON_PILOTE_MIN, RAYON_PILOTE_MAX | `taux`, `rayon` ; 926.0 ; 92.6 ; 18520.0 | (0.20.0) méthode de virage du pilote ; m, rayon des virages (0,5 mille ; 0,05 à 10 milles, ESTIME) |
@@ -1971,6 +2011,11 @@ de `monde`, `zones` (`[]`) de la préparation, `champs` (faux) du bonjour.
 0.25.0 : `poussee` des propulseurs dans les trames `etat_bihelice`, `etat_pas_variable`, `etat_modes`, `instruments`
 (valeurs du modèle des navires), `etat_pas_variable_divergent` et `etat_propulseur_divergent` (null) ; les `lu` de
 `etat_fige` et `etat_roulis`, trames inchangées, ont gagné son défaut (null).
+
+0.30.0 : ajouts valides `afficheur_copie`, `scenario_supprimer`, `configurateur_renommer_cabine`,
+`configurateur_supprimer_cabine`, `affectation_ecrans_joints`, `ecran_fenetre`, `efforts` ; `instruments` porte
+`afficheurs_allumes` ; les `lu` des trames `afficheur`, `ecran`, `affectation`, `cabines`, `configurateur`, `salle` et
+`instruments`, inchangées, ont gagné les défauts des nouveaux champs.
 
 ## 12. Écarts au cahier des charges
 

@@ -143,24 +143,24 @@ installation\installer_godot.bat modeles
 installation\construire.bat
 ```
 
-`construire.bat` produces **two folders**, each self-contained and copyable as is to another Windows PC, without
+`construire.bat` produces, in the `_SIMU_ESSAI` folder (next to the folder that holds `Pytheas` and `Phileas`), **two folders**, each self-contained and copyable as is to another Windows PC, without
 Python or Godot:
-- `dist\Pytheas\` (instructor PC): `Pytheas.exe` (launcher, server, test bench and replay, built by PyInstaller),
+- `_SIMU_ESSAI\Pytheas\` (instructor PC): `Pytheas.exe` (launcher, server, test bench and replay, built by PyInstaller),
   `Pytheas-Instructeur.exe` (instructor station, exported by Godot), the cabin examples (`bibliotheque\`), empty
   `monde\` and `navires\` folders to fill (`NOTICE_ZONES_NAVIRES.md`); a `config_locale.toml` and `enregistrements\`,
   `monde\` and `navires\` folders already there are kept from one build to the next;
-- `dist\Phileas\` (one cabin per PC, or the same PC): `Phileas-Vue.exe` (3D view, and the all-in-one test window)
+- `_SIMU_ESSAI\Phileas\` (one cabin per PC, or the same PC): `Phileas-Vue.exe` (3D view, and the all-in-one test window)
   and `Phileas-Instruments.exe` (conning, tabs, instruments, provisional ECDIS; no 3D), exported from the
   neighbouring `..\Phileas` folder, and their notice.
 
-`dist\Phileas-Android\` (`Phileas-Instruments.apk` and its notice) is added when the Godot Android export template,
+`_SIMU_ESSAI\Phileas-Android\` (`Phileas-Instruments.apk` and its notice) is added when the Godot Android export template,
 a JDK 17 and the Android SDK are found (`installation/NOTICE_ANDROID.md`).
 Both Godot executables need the Godot export templates (`installer_godot.bat modeles`).
 
 ## 5. Usage
 
 **Preparing the exercise: the instructor station** (0.13.0) — double-click `lancer_pytheas.bat` (or
-`dist\Pytheas\Pytheas.exe`): the server starts and opens the **instructor station** itself, handing it a secret
+`_SIMU_ESSAI\Pytheas\Pytheas.exe`): the server starts and opens the **instructor station** itself, handing it a secret
 key (no other window can take that role). The instructor sets up and follows the exercise, in ground truth (all
 ships); the instructor never steers a ship:
 - **area**; library **ships** added, placed **with a click on the chart**, initial heading and speed, **assigned to a
@@ -192,7 +192,7 @@ ship's instruments in service and the state of the controls, never the ground tr
 (`--poste`) and its rank on that PC (`--numero`); the instructor station lists them by cabin and by PC. Command
 is taken control by control, with the TAKE COMMAND and SYNCHRO buttons of the conning: several windows share a ship,
 and a control a window does not hold is greyed out there (lights, signals and instruments remain usable everywhere). The all-in-one stays a test tool, flagged as such. Each trainee starts these applications
-(`dist\Phileas` folder, on this PC or another).
+(`_SIMU_ESSAI\Phileas` folder, on this PC or another).
 Without options, a welcome screen asks for the server address (127.0.0.1 on the same PC) and port, then the **ship**
 (among those the instructor assigned to cabins) and the **window role**: **all-in-one** (chart, conning, controls,
 3D bridge with F3; tab bar at the top of the panel, tabs opened over the chart), **conduite** (Conduite tab alone; it
@@ -247,7 +247,7 @@ routes; top right: S-57 or simple chart, day, dusk or night palette, safety dept
 
 **Downloaded 3D models** (0.18.0) — nothing is downloaded without ETDEL's consent; a received model goes into `modeles_tiers\navires_recus\<model>\` (outside the repository) with its `source.toml` (title, author, link, licence, date; example in `bibliotheque/modeles_tiers_exemple/`) and its import recipe is written in the `[modele_3d]` section of the `navire.toml`; then `python -m pytheas.outils.importer_modele --fiches [ships]` cleans it, scales it to navire.toml, orients it, sets it at its waterline, reduces it (levels of detail), locates its lights and sets its bridge apart, replaced by Phileas's own on the conned ship; the result goes into the ship's folder (`navires\<ship>\modele_importe.glb` and `manifeste.json`, outside the repository). Received wheelhouse consoles (`modeles_tiers\passerelles\<name>\`) are prepared with `python -m pytheas.outils.importer_modele --consoles`. Phileas Vue uses the model when installed (« Réglages » menu, « Modèles 3D téléchargés »; `--modeles-tiers oui|non`), otherwise its generated models.
 
-**Installing a cabin on several PCs**: (1) copy the `dist\Phileas` folder to each PC of the cabin; (2) Windows
+**Installing a cabin on several PCs**: (1) copy the `_SIMU_ESSAI\Phileas` folder to each PC of the cabin; (2) Windows
 firewall: allow Phileas, and Pytheas on the server PC, on **private networks**; (3) the server address is shown at the
 instructor station; (4) automatic start is **offered, not installed**: adapt `ecran_cabine.bat` (one line per screen
 of the PC) and put a shortcut to it in `shell:startup`; (5) if the server is not there yet, each window waits and
@@ -338,7 +338,7 @@ over, then outward heel in a steady turn, heel under a beam wind, damped return 
 conning display shows the **heel** next to the rate of turn (“gîte 3,2° Td”). Model of Okuda et al. (2019); stability
 data of the KVLCC2 (SIMMAN 2008) and of the Hiroshima ferry published, E-Flexer estimated.
 
-**Shallow water** (0.10.0) — in shallow water the ship keeps her course better and turns less readily: hull derivatives, wake, thrust deduction and resistance are corrected for the water depth under the hull (formulas of Kijima, Ankudinov, Amin & Hasegawa and Lackenby), below four draughts; deeper, nothing changes. Squat follows Barrass's formula. The conning display shows the **depth**, the **under-keel clearance** (orange below the alarm threshold, 10 % of the draught and at least 1 m, set with `--seuil-hsq`) and the **squat**; a negative clearance raises the `ÉCHOUAGE` alert. The chart tints the shoals and draws depth contours, the dredged channel and soundings. The test area now has an entirely fictitious bathymetry: 18 m bar across the entrance, Chenal de la Rade dredged to 30 m, 32 m roadstead, banks and shoals for each ship.
+**Shallow water** (0.10.0) — in shallow water the ship keeps her course better and turns less readily: hull derivatives, wake, thrust deduction and resistance are corrected for the water depth under the hull (formulas of Kijima, Ankudinov, Amin & Hasegawa and Lackenby), below four draughts; deeper, nothing changes. Squat follows Barrass's formula. The conning display shows the **depth**, the **under-keel clearance** (echo sounder shallow alarm at 6 m by default, another default with Phileas's `--seuil-hsq` option) and the **squat**; a negative clearance raises the `ÉCHOUAGE` alert. The chart tints the shoals and draws depth contours, the dredged channel and soundings. The test area now has an entirely fictitious bathymetry: 18 m bar across the entrance, Chenal de la Rade dredged to 30 m, 32 m roadstead, banks and shoals for each ship.
 
 **3D bridge** (0.11.0) — F3 switches from the chart to the bridge of the played ship: fixed viewpoints in the
 wheelhouse and on both bridge wings (F5, F6, F7), 360° look-around with the mouse or the keyboard, mouse wheel for
@@ -466,7 +466,7 @@ Pytheas.exe banc_essais --fiches                                                
 | `pytheas/banc_essais/` | Scripted manoeuvres (turning, zig-zag; milestone J4 stopping, astern, low-speed and starting-air trials, `arriere.py`), IMO quantities, report, full report (`rapport_complet.py`, `essais_j4.py`), ship data sheets in PDF (`fiches.py`, `fiches_pdf.py`) |
 | `pytheas/outils/` | Test area generator (`zone_essai.py`), reading and rendering of S-57 cells for the instructor station, OpenCPN configuration, 3D model import and ship estimation, session replay (`rejouer.py`) |
 | `..\Phileas` (neighbouring repository) | Godot 4.7 project: `socle/` (`repere.gd`, the only frame conversion; `unites.gd`; ECDIS predictor `predicteur_ecdis.gd`), `reseau/` (protocol client, strict JSON reader `json_strict.gd`), `poste/` (cabin: 2D chart, conning, equipment, instruments, 3D view, controls, manoeuvring and environment panels), `instructeur/` (instructor station), `navires3d/` (3D ship models) |
-| `monde/`, `navires/` | One folder per validated area (`zone.toml`, `paquet/` never versioned; only `monde/essai` is in the repository) and per ship (`navire.toml`); the built `dist\Pytheas` folder ships without them (`installation/NOTICE_ZONES_NAVIRES.md`) |
+| `monde/`, `navires/` | One folder per validated area (`zone.toml`, `paquet/` never versioned; only `monde/essai` is in the repository) and per ship (`navire.toml`); the built `_SIMU_ESSAI\Pytheas` folder ships without them (`installation/NOTICE_ZONES_NAVIRES.md`) |
 | `bibliotheque/` | Cabin examples, third-party model card example |
 | `installation/` | Installation of the dependencies and of Godot, build of the executables |
 

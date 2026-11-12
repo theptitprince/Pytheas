@@ -362,3 +362,13 @@ recolorer = [
     { motif = "^knossos_palace$", couleur = "#f2f1ec" },
     { motif = "^Color_D02$", couleur = "#14224a" },
 ]
+
+[pilote]
+# ESTIME, méthode : banc du pilote (python -m pytheas.banc_essais --regler-pilote, 2026-11-11), grille gain × contre-barre
+# puis affinage ; barre la plus calme (course la plus petite) qui tient les critères du § 6.9 : dépassement < 2°,
+# écart résiduel < 0,5°, cap tenu à ±0,5° moins de 2 min après le virage ; changements de cap de ±30° et ±90° à
+# 22,4 nœuds, sans vent et avec vent de 30 nœuds du travers tribord du cap à suivre.
+# Mesures, pire des cas sans vent / avec vent : dépassement 0,75° / 1,61°, écart résiduel 0,01° / 0,04°,
+# tenue à ±0,5° 36 s / 105 s ; course de barre 162° sur les huit cas.
+gain = 1.41
+contre_barre = 0.71

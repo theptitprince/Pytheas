@@ -7,7 +7,7 @@
     "heure": 0.2,
     "lune": null,
     "navire": {
-      "afficheurs_eteints": [],
+      "afficheurs_allumes": [],
       "ais": {
         "destination": "",
         "en_service": true,

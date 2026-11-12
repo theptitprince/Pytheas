@@ -7,7 +7,7 @@
     "heure": 30.0,
     "lune": null,
     "navire": {
-      "afficheurs_eteints": [],
+      "afficheurs_allumes": [],
       "ais": {
         "destination": "DOVER",
         "en_service": true,

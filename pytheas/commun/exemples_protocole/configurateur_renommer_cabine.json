@@ -1,0 +1,17 @@
+{
+  "description": "0.30.0 : cabine renommée (la préparation suit)",
+  "trame": "{\"type\":\"configurateur\",\"id\":54,\"action\":\"renommer_cabine\",\"cabine\":\"Cabine 1\",\"nouveau_nom\":\"Passerelle B\"}",
+  "lu": {
+    "action": "renommer_cabine",
+    "archive": "",
+    "cabine": "Cabine 1",
+    "disposition": null,
+    "id": 54.0,
+    "ident": "",
+    "mode": "",
+    "nom": "",
+    "nouveau_nom": "Passerelle B",
+    "remplacer": false,
+    "type": "configurateur"
+  }
+}

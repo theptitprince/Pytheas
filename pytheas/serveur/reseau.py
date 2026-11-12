@@ -10,7 +10,8 @@ Threads (§ 4.8)
 ---------------
 - Boucle physique : son propre thread (`BouclePhysique`), que le réseau ne retient jamais. Elle ne parle à ce
   module que par `rappel_apres_pas`, qui remplace la référence du dernier instantané (affectation atomique) : ni
-  verrou, ni file, ni réveil de la boucle asyncio.
+  verrou, ni file, ni réveil de la boucle asyncio. Aux pas qui précèdent l'échéance de publication (FENETRE_MESURES),
+  ce rappel y joint les mesures des capteurs (`flux.instantane_mesure`) : asyncio ne calcule aucune mesure.
 - Réseau : asyncio, dans le thread principal. Les ordres repartent vers la boucle physique par `boucle.envoyer`
   (file sûre entre threads), appliqués au début du pas suivant et journalisés avec son numéro ; les réglages
   d'environnement par `Monde.regler_environnement` (dépôt protégé par un verrou), appliqués et journalisés de même ;
@@ -199,6 +200,7 @@ from pytheas.commun.protocole import (
     COMMANDE_BARRE, ETAT_COMMANDE, GROUPE_SAFRANS,
     ACTIONS_CONFIGURATEUR, CONFIGURATEUR, ECRAN, FENETRE_ECRAN, MODE_SIMULATION,
     FICHIER, FICHIER_MORCEAU, TAILLE_MORCEAU,
+    LONGUEUR_COPIE, PERIODE_EFFORTS, ACTION_SUPPRIMER, ACTION_RETIRER,
     PERIODE_CHAMPS, PERIODE_MAREES, ZONES, lire_rafales, lire_zones, message_zone_environnement, zones_retenues,
     ErreurProtocole, angle_0_2pi, borner_environnement, decoder, encoder_datagramme, encoder_ligne, erreur, est_nombre,
     fenetre_admise, lire_abonnement, lire_bonjour_complet, lire_client, lire_environnement, lire_id, lire_ordres,
@@ -217,12 +219,12 @@ from pytheas.serveur.commandes import (
 from pytheas.commun.soleil import lire_date
 from pytheas.serveur.feux_navire import sifflet_navire
 from pytheas.serveur.flux import (
-    FLUX_ETAT, FLUX_INSTRUMENTS, FLUX_MONDE, FLUX_NMEA, ConfigNmea, Flux, SortieNmea,
+    FLUX_ETAT, FLUX_INSTRUMENTS, FLUX_MONDE, FLUX_NMEA, ConfigNmea, Flux, SortieNmea, instantane_mesure,
 )
 from pytheas.serveur.monde import Monde
-from pytheas.serveur.publication_champs import message_champs, message_marees
+from pytheas.serveur.publication_champs import message_champs, message_efforts, message_marees
 from pytheas.serveur.pilote import (
-    borner_reglage, etat_public, pilote_initial, regler as regler_pilote, source as source_pilote,
+    borner_reglage, etat_public, pilote_initial, regler as regler_pilote, source_retenue,
 )
 from pytheas.serveur.publication import Instantane, instantane_initial, prendre_instantane
 from pytheas.serveur.salle import (
@@ -250,13 +252,16 @@ CONNEXIONS_MAX = 64
 # 0.15.2 : modes de la machine en clair, pour le refus d'une mise en service des propulseurs hors du mode requis.
 _MODES_LISIBLES = {"manoeuvre": "manœuvre", "combine": "combiné"}
 # Actions du configurateur qui changent la disposition des cabines : places, rôles, mode de leurs écrans (§ 11.11).
-_ACTIONS_DISPOSITION = ("disposer", "charger", "basculer")
+_ACTIONS_DISPOSITION = ("disposer", "charger", "basculer", "renommer_cabine", "supprimer_cabine")
 
 
 # Caractères de commande (C0, DEL, C1) d'un texte venu d'un client, échappés avant d'entrer dans le journal : un nom
 # de client ou un type de message ne peut ni couper une ligne du journal ni en forger une (la ligne PRET, que le
 # lanceur cherche dans la sortie du serveur).
 _ECHAPPEMENTS = {code: f"\\x{code:02x}" for code in (*range(0x20), *range(0x7F, 0xA0))}
+# Pas d'horloge avant l'échéance de publication à partir desquels le thread physique joint les mesures des capteurs à
+# l'instantané : le dernier pas avant l'échéance en porte, sans calcul à chaque pas (choix de mise en œuvre).
+FENETRE_MESURES = 1.5
 PERIODE_BIBLIOTHEQUE = 2.0       # s entre deux regards sur les dossiers des zones, des navires et des scénarios
 
 
@@ -352,7 +357,11 @@ class ServeurReseau:
         # J12 : échéance du prochain message champs (horloge asyncio) ; courbes de marée envoyées (exercice, tranche
         # de PERIODE_MAREES s) et à quels postes.
         self._prochains_champs = 0.0
+        self._prochains_efforts = 0.0              # 0.30.0 : message efforts (mode labo) et pas du dernier envoyé
+        self._pas_efforts = -1
         self._cle_marees: tuple[int, int] | None = None
+        # 0.30.0 : dernier regard relayé de chaque navire (message vue complet), envoyé au poste instructeur qui arrive.
+        self._regards: dict[str, dict[str, Any]] = {}
         self._marees_envoyees: set = set()
         # Derniers réglages d'environnement acceptés (cibles, appliquées ou en attente) : ceux du scénario au départ.
         # L'instantané publie, lui, l'environnement effectif (rampe en cours comprise).
@@ -391,7 +400,11 @@ class ServeurReseau:
         # commandes de chaque navire (07/11/2026 : par groupe, identifiants de fenêtre ; navires attribués d'office, voir
         # `_assigner_commande`) ; ordres déposés depuis le dernier pas, montrés pendant la pause ; sortie NMEA des cabines
         # (None : aucune).
-        self.flux = Flux(self.periode_etats)
+        self.flux = Flux()
+        # Échéance de publication (time.perf_counter) que vise le calcul des mesures ; panne de ce calcul (thread
+        # physique), signalée par la publication.
+        self._echeance_mesures = 0.0
+        self._panne_mesures: Exception | None = None
         self._commandes: dict[str, PosteCommande] = {}
         self._commandes_attribuees: set[str] = set()
         self._ordres_apercu: dict[str, dict[str, float]] = {}
@@ -518,7 +531,15 @@ class ServeurReseau:
         des libérations et des déplacements déposés pendant ce pas, `avec_en_attente`). 0.16.0 : les ordres déposés
         avant ce pas y sont appliqués : leur aperçu est oublié."""
         self._ordres_apercu = {}
-        self._instantane = self.avec_en_attente(prendre_instantane(monde), monde)
+        instantane = self.avec_en_attente(prendre_instantane(monde), monde)
+        exercice, boucle = self.exercice, self.boucle
+        if (exercice.monde is monde and time.perf_counter()
+                >= self._echeance_mesures - FENETRE_MESURES * float(monde.dt) / boucle.acceleration):
+            try:
+                instantane = instantane_mesure(exercice, instantane)
+            except Exception as panne:      # jamais d'exception dans la boucle physique : la publication la signale
+                self._panne_mesures = panne
+        self._instantane = instantane
 
     def avec_en_attente(self, instantane: Instantane, monde: Monde | None = None) -> Instantane:
         """0.15.2 : instantané complété des libérations et des déplacements déposés et pas encore appliqués
@@ -722,7 +743,8 @@ class ServeurReseau:
     # --- Salle (J6a) ---------------------------------------------------------------------------------
     def _attribues(self) -> dict[str, str]:
         """Navires attribués à une cabine dans la préparation : nom → cabine, dans l'ordre de la préparation."""
-        return {navire["nom"]: navire["cabine"] for navire in self.salle.preparation["navires"] if navire["cabine"]}
+        return {navire["nom"]: navire["cabine"] for navire in self.salle.preparation["navires"]
+                if navire["cabine"] and not navire.get("motif")}
 
     def _motif_exclusivite(self, navire: str, fenetre: str, sauf: _Session | None) -> str:
         """0.13.2 : motif du refus d'une fenêtre `fenetre` sur `navire` (fenêtre tout-en-un exclusive), "" si elle
@@ -809,7 +831,8 @@ class ServeurReseau:
                                 "navires": [{"nom": navire["nom"], "modele": navire["modele"],
                                              "titre": navire["titre"], "cabine": navire["cabine"], "lat": 0.0,
                                              "lon": 0.0, "n": 0.0, "e": 0.0, "cap": 0.0, "vitesse": 0.0}
-                                            for navire in preparation["navires"] if navire["cabine"]]},
+                                            for navire in preparation["navires"]
+                                            if navire["cabine"] and not navire.get("motif")]},
                 "cabines": message["cabines"], "declenche": message["declenche"]}
 
     async def diffuser_salle(self, description: bool = False, sauf: _Session | None = None) -> None:
@@ -889,6 +912,9 @@ class ServeurReseau:
         if session.role == ROLE_INSTRUCTEUR and (self.cabines.ecrans or self.cabines.dispositions):
             # 0.17.0 : état des écrans et des cabines (configurateur), s'il y en a ; sinon au premier changement.
             await self._envoyer(session.ecrivain, encoder_ligne(self.message_cabines()))
+        if session.role == ROLE_INSTRUCTEUR:
+            for regard in list(self._regards.values()):
+                await self._envoyer(session.ecrivain, encoder_ligne(regard))
         if session.role == ROLE_CABINE:
             await self.diffuser_salle(sauf=session)     # une fenêtre de plus sur ce navire (elle l'a déjà)
             self._envoyer_pilote(session)               # 0.15.1 : état du pilote de son navire
@@ -1130,6 +1156,24 @@ class ServeurReseau:
         except Exception as panne:              # publication : jamais d'exception dans la boucle asyncio
             self._signaler_panne_publication(panne)
 
+    def _envoyer_efforts(self, maintenant: float) -> None:
+        """0.30.0, mode labo : efforts par module (message efforts) aux destinataires des champs, toutes les
+        PERIODE_EFFORTS s d'horloge, pour les courbes en direct ; rien en pause (pas inchangé). Jamais d'exception."""
+        if not self.labo or maintenant < self._prochains_efforts:
+            return
+        self._prochains_efforts = maintenant + PERIODE_EFFORTS
+        instantane = self._instantane
+        destinataires = [s for s in self._sessions.values() if not s.terminee and s.champs]
+        if not destinataires or instantane.numero_pas == self._pas_efforts:
+            return
+        try:
+            efforts = message_efforts(self.exercice, instantane)
+            if efforts is not None:
+                self._pas_efforts = instantane.numero_pas
+                asyncio.get_running_loop().create_task(self._envoyer_a(destinataires, encoder_ligne(efforts)))
+        except Exception as panne:              # publication : jamais d'exception dans la boucle asyncio
+            self._signaler_panne_publication(panne)
+
     async def _cabine(self, session: _Session, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:
         """J6a : une cabine choisit le navire qu'elle conduit (attribué par l'instructeur) ; 0.13.2 : et, s'il est donné,
         le rôle de sa fenêtre (écran d'accueil), sous la règle de la fenêtre tout-en-un exclusive."""
@@ -1193,8 +1237,9 @@ class ServeurReseau:
         actuel = None if etat is None else etat.discrets.get("pilote")
         initial = pilote_initial(parametres, getattr(monde, "loi_pilote", 2))
         avant = actuel if actuel is not None else initial
-        source = retenu.get("source", source_pilote(avant))       # 0.16.0 : mesures de la source retenue
-        prevu = (regler_pilote(avant, retenu, monde.mesures_pilote(nom, etat, source=source))
+        absentes = monde.sources_absentes(nom)
+        source = source_retenue(avant, retenu, absentes)       # 0.16.0 : mesures de la source retenue
+        prevu = (regler_pilote(avant, retenu, monde.mesures_pilote(nom, etat, source=source), absentes)
                  if etat is not None else initial)
         texte = ", ".join(f"{cle} {valeur}" if isinstance(valeur, str) else f"{cle} {valeur:.4g}"
                           for cle, valeur in retenu.items())
@@ -1394,6 +1439,11 @@ class ServeurReseau:
                   and not (depuis_vue3d and FENETRE_VUE3D in roles_fenetre(autre.fenetre)
                            and not (liee and self._vue_liee(autre)))]
         asyncio.get_running_loop().create_task(self._envoyer_a(autres, encoder_ligne(relais)))
+        # § 10.2 (question 6, défaut) : le regard de chaque vue va aussi au poste instructeur, complet (champs inchangés
+        # repris du précédent), qui le dessine sur sa carte.
+        self._regards[nom] = {**self._regards.get(nom, {}), **{c: v for c, v in relais.items() if v is not None}}
+        instructeurs = [s for s in self._sessions.values() if s.role == ROLE_INSTRUCTEUR and not s.terminee]
+        asyncio.get_running_loop().create_task(self._envoyer_a(instructeurs, encoder_ligne(self._regards[nom])))
         if self.salle.etat == EXERCICE_EN_COURS:
             self.boucle.monde.noter_cabine({"genre": "vue", "navire": nom, "poste": poste, "azimut": relais["azimut"],
                                             "site": relais["site"], "champ": relais["champ"],
@@ -1419,7 +1469,7 @@ class ServeurReseau:
     def _modeles_cabines(self) -> dict[str, str]:
         modeles: dict[str, str] = {}
         for navire in self.salle.preparation["navires"]:
-            if navire["cabine"]:
+            if navire["cabine"] and not navire.get("motif"):
                 modeles.setdefault(navire["cabine"], navire["modele"])
         return modeles
 
@@ -1514,6 +1564,19 @@ class ServeurReseau:
         elif action == "renommer":
             await asyncio.to_thread(self.cabines.renommer, lu["nom"], lu["nouveau_nom"])
             texte = f"configuration « {lu['nom']} » renommée « {lu['nouveau_nom']} »"
+        elif action in ("renommer_cabine", "supprimer_cabine"):
+            # La préparation suit : ses navires de cette cabine passent à la nouvelle (ou à aucune).
+            nouveau = lu["nouveau_nom"].strip() if action == "renommer_cabine" else ""
+            if action == "renommer_cabine" and nouveau != cabine and (nouveau in self._navires_cabines()
+                                                                      or nouveau in self.cabines.dispositions):
+                raise ErreurProtocole(f"configurateur : cabine « {_abreger(nouveau, LONGUEUR_MAX_NOM)} » déjà existante")
+            if action == "renommer_cabine" and not nouveau:
+                raise ErreurProtocole("configurateur : nouveau nom de la cabine attendu")
+            await self._cabine_dans_preparation(cabine, nouveau)     # avant les cabines : un refus ne change rien
+            pilotes = (self.cabines.renommer_cabine(cabine, nouveau) if action == "renommer_cabine"
+                       else self.cabines.supprimer_cabine(cabine))
+            texte = (f"cabine « {_abreger(cabine, LONGUEUR_MAX_NOM)} » "
+                     + (f"renommée « {_abreger(nouveau, LONGUEUR_MAX_NOM)} »" if nouveau else "supprimée"))
         elif action == "exporter":
             archive = await asyncio.to_thread(self.cabines.exporter, lu["nom"])
             texte = f"configurations exportées : {archive}"
@@ -1528,6 +1591,21 @@ class ServeurReseau:
         await self.diffuser_salle()
         await self._diffuser_cabines()
         return {"type": ACCUSE, "id": id_message}
+
+    async def _cabine_dans_preparation(self, cabine: str, nouvelle: str) -> None:
+        """Navires de la préparation attribués à `cabine` passés à `nouvelle` ("" : sans cabine), aperçu reconstruit."""
+        recue = preparation_publiee(self.salle.preparation)
+        if not any(navire["cabine"] == cabine for navire in recue["navires"]):
+            return
+        for navire in recue["navires"]:
+            if navire["cabine"] == cabine:
+                navire["cabine"] = nouvelle
+        preparation = lire_preparation(recue, self.salle.preparation, [zone["nom"] for zone in self._biblio()["zones"]],
+                                       {navire["modele"]: navire["titre"] for navire in self._biblio()["navires"]})
+        if self._verrou_direction is None:
+            self._verrou_direction = asyncio.Lock()
+        async with self._verrou_direction:
+            await asyncio.to_thread(self.salle.preparer, preparation)
 
     async def _envoyer_a(self, sessions: list[_Session], ligne: bytes) -> None:
         """Une ligne envoyée à plusieurs sessions ; un client qui ne lit plus est laissé à sa tâche."""
@@ -1639,6 +1717,10 @@ class ServeurReseau:
                                                          lu["remplacer"])
                         self._bibliotheque = None          # liste des scénarios à relire
                         texte, description = f"préparation enregistrée : {chemin}", False
+                    elif action == ACTION_SUPPRIMER:
+                        chemin = await asyncio.to_thread(self.salle.supprimer, lu["nom"])
+                        self._bibliotheque = None
+                        texte, description = f"scénario supprimé : {chemin}", False
                     else:
                         raise ErreurProtocole(f"scenario : action « {_abreger(action, LONGUEUR_MAX_NOM)} » inconnue "
                                               f"({', '.join(ACTIONS_SCENARIO)})")
@@ -1667,6 +1749,15 @@ class ServeurReseau:
                 texte = f"route de « {lu['navire']} » dans la préparation"
             preparation = lire_preparation(recue, self.salle.preparation, *biblio)
             await asyncio.to_thread(self.salle.preparer, preparation)
+            if type_message == PNJ and lu["action"] == ACTION_AJOUTER:
+                # § 10.2 : un point refusé n'ajoute rien (le poste garde le mode armé et montre le motif).
+                nom = lu["navire"]["nom"]
+                motif = next((n.get("motif", "") for n in self.salle.preparation["navires"] if n["nom"] == nom), "")
+                if motif:
+                    retiree = lire_preparation(self.salle.preparation_pnj(ACTION_RETIRER, None, nom),
+                                               self.salle.preparation, *biblio)
+                    await asyncio.to_thread(self.salle.preparer, retiree)
+                    raise ErreurProtocole(f"Trafic : « {nom} » refusé : {motif}")
             return texte, True
         if type_message == ROUTE:
             self.salle.regler_route(lu["navire"], lu["route"])
@@ -1814,10 +1905,12 @@ class ServeurReseau:
             echeance += self.periode_etats
             if boucle_asyncio.time() - echeance > self.periode_etats:
                 echeance = boucle_asyncio.time()    # boucle retenue plus d'une période : recalage, sans rafale
+            self._echeance_mesures = time.perf_counter() + echeance - boucle_asyncio.time()
             await asyncio.sleep(max(echeance - boucle_asyncio.time(), 0.0))
             self._expirer(boucle_asyncio.time())
             self._diffuser_pilotes()                    # 0.15.1 : état du pilote à chaque changement (TCP)
             self._envoyer_champs(boucle_asyncio.time())  # J12 : champs et marées au poste instructeur
+            self._envoyer_efforts(boucle_asyncio.time())
             destinataires = [s for s in self._sessions.values() if s.adresse_udp is not None]
             self._publier(destinataires, cabines=True)
 
@@ -1848,6 +1941,9 @@ class ServeurReseau:
         if transport is None or transport.is_closing():
             return
         s = self.statistiques
+        if self._panne_mesures is not None:
+            panne, self._panne_mesures = self._panne_mesures, None
+            self._signaler_panne_publication(panne)
         try:
             debut = time.perf_counter()
             numero_exercice = self.numero_exercice   # avant l'instantané (voir installer)
@@ -2045,8 +2141,9 @@ class ServeurReseau:
                                   f"({', '.join(INSTRUMENTS)})")
         if self.salle.etat != EXERCICE_EN_COURS:
             raise ErreurProtocole("exercice en préparation : afficheurs réglés après le lancement")
-        pas = self.exercice.monde.regler_afficheur(nom, instrument, lu["marche"])
-        self._journal(f"{session.nom} : afficheur « {instrument} » de « {nom} » "
+        copie = "".join(c for c in lu["copie"] if c.isprintable())[:LONGUEUR_COPIE]
+        pas = self.exercice.monde.regler_afficheur(nom, instrument, lu["marche"], copie)
+        self._journal(f"{session.nom} : afficheur « {instrument}/{copie} » de « {nom} » "
                       f"{'allumé' if lu['marche'] else 'éteint'} (pas {pas})")
         return {"type": ACCUSE, "id": id_message}
 

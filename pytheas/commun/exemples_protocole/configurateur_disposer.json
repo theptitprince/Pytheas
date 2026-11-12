@@ -21,26 +21,32 @@
       "places": [
         {
           "bas": 1.03,
+          "ecrans": [],
           "hauteur": 0.336,
           "ident": "GROS-PC#1@1920x1080",
           "largeur": 0.598,
           "nom": "vue centre",
           "orientation": 0.0,
+          "portrait": false,
           "pose": "debout",
           "roles": "vue3d",
+          "son": false,
           "vue": null,
           "x": 0.0,
           "y": 0.7
         },
         {
           "bas": 0.75,
+          "ecrans": [],
           "hauteur": 0.194,
           "ident": "",
           "largeur": 0.344,
           "nom": "conduite",
           "orientation": 0.0,
+          "portrait": false,
           "pose": "debout",
           "roles": "conduite,pilote",
+          "son": false,
           "vue": null,
           "x": 0.0,
           "y": 0.5

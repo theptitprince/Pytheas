@@ -5,6 +5,8 @@
     "appareil": "",
     "application": "",
     "ecran": 0.0,
+    "fenetre_hauteur": 0.0,
+    "fenetre_largeur": 0.0,
     "hauteur": 800.0,
     "hauteur_mm": 0.0,
     "id": null,

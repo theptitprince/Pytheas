@@ -1,11 +1,11 @@
-﻿# ETDEL © 2026 — construction en deux dossiers : dist\Pytheas (serveur, instructeur) et dist\Phileas (cabines)
+﻿# ETDEL © 2026 — construction en deux dossiers : _SIMU_ESSAI\Pytheas (serveur, instructeur) et _SIMU_ESSAI\Phileas (cabines)
 #
 # Lancé par construire.bat (double-clic), ou directement, depuis n'importe quel dossier :
 #   powershell -NoProfile -ExecutionPolicy Bypass -File installation\construire.ps1 [-SansAndroid]
 #
 # Résultat en deux dossiers (ignorés par git), chacun autonome et copiable tel quel sur un autre PC (J6a, demande
 # d'ETDEL du 28/10/2026) :
-# dist\Pytheas\ : le serveur et le poste instructeur (PC de l'instructeur)
+# _SIMU_ESSAI\Pytheas\ : le serveur et le poste instructeur (PC de l'instructeur)
 #   Pytheas.exe                  lanceur (serveur et poste instructeur), serveur, banc d'essais et rejeu (mêmes
 #                                sous-commandes que python -m pytheas) ; Pytheas.exe sans argument démarre le serveur
 #                                en préparation, qui ouvre le poste instructeur
@@ -15,7 +15,7 @@
 #   monde\, navires\             vides (0.24.0) : un dossier par zone et par navire, à poser (NOTICE_ZONES_NAVIRES.md)
 #   bibliotheque\                exemples de cabines
 #   config_locale.exemple.toml   à copier en config_locale.toml pour régler ce poste
-# dist\Phileas\ : les cabines élèves seules (0.16.0 : deux applications du même projet Godot ; plusieurs PC par cabine,
+# _SIMU_ESSAI\Phileas\ : les cabines élèves seules (0.16.0 : deux applications du même projet Godot ; plusieurs PC par cabine,
 # ou le même PC) :
 #   Phileas-Vue.exe              vue 3D (préréglage « Windows Desktop », fonction « vue ») : rôles vue3d et vue_conning
 #                                (vue 3D et bande d'instruments sur un écran), et la tout-en-un, outil d'essai ; plein
@@ -26,15 +26,15 @@
 #                                --serveur, --navire, --role, --poste, --numero
 #   LISEZMOI.txt                 lancement et options des cabines
 #   ecran_cabine.bat             (0.17.0) modèle : une fenêtre Phileas par écran du PC, en écran de cabine
-# dist\Phileas-Android\ (0.17.0, J9b, facultatif) : Phileas Instruments pour tablette et téléphone Android (jamais la
+# _SIMU_ESSAI\Phileas-Android\ (0.17.0, J9b, facultatif) : Phileas Instruments pour tablette et téléphone Android (jamais la
 # vue du monde sur Android, consigne d'ETDEL) :
 #   Phileas-Instruments.apk      APK de débogage signé avec la clé de débogage de Godot (préréglage « Phileas Android »)
 #   NOTICE_ANDROID.md            installation sur l'appareil, première connexion, mise à jour
 # 0.16.0 : plus de Phileas.exe (la cabine d'essai du lanceur, --cabine, est la tout-en-un de Phileas-Vue.exe) ; un
-# Phileas.exe d'une construction antérieure disparaît avec l'ancien dossier dist\Phileas.
-# Les deux exportations Godot demandent ses modèles d'export de la même version ; sans eux, seul dist\Pytheas\ est
+# Phileas.exe d'une construction antérieure disparaît avec l'ancien dossier _SIMU_ESSAI\Phileas.
+# Les deux exportations Godot demandent ses modèles d'export de la même version ; sans eux, seul _SIMU_ESSAI\Pytheas\ est
 # construit, sans son poste instructeur (le bilan dit comment y remédier).
-# PyInstaller recrée dist\Pytheas\ à chaque construction ; un config_locale.toml et un dossier enregistrements\
+# PyInstaller recrée _SIMU_ESSAI\Pytheas\ à chaque construction ; un config_locale.toml et un dossier enregistrements\
 # (rapports du banc d'essais de Pytheas.exe) qu'on y a posés sont gardés.
 #
 # Étapes :
@@ -43,14 +43,14 @@
 #      --collect-submodules pytheas (les modules physiques sont chargés par importlib, invisibles à l'analyse
 #      des imports), fichiers de travail dans build\ ;
 #   3. copie de la bibliothèque et du modèle de configuration locale à côté de l'exécutable ;
-#   4. contrôle : dist\Pytheas\Pytheas.exe --version ;
+#   4. contrôle : _SIMU_ESSAI\Pytheas\Pytheas.exe --version ;
 #   5. export du poste instructeur et de la cabine, si Godot et ses modèles d'export de la même version sont
 #      installés : Godot est cherché comme le fait le lanceur ([chemins] godot de config_locale.toml, variable
 #      GODOT_PYTHEAS, « godot » du PATH) ; installation\export_presets.modele.cfg est copié en
 #      ..\Phileas\export_presets.cfg, puis godot --headless --path ..\Phileas --import (première importation des
 #      ressources), puis godot --headless --path ..\Phileas --export-debug "Pytheas Instructeur"
-#      dist\Pytheas\Pytheas-Instructeur.exe, --export-debug "Windows Desktop" dist\Phileas\Phileas-Vue.exe et
-#      --export-debug "Phileas Instruments" dist\Phileas\Phileas-Instruments.exe (dist\Phileas\ vidé avant).
+#      _SIMU_ESSAI\Pytheas\Pytheas-Instructeur.exe, --export-debug "Windows Desktop" _SIMU_ESSAI\Phileas\Phileas-Vue.exe et
+#      --export-debug "Phileas Instruments" _SIMU_ESSAI\Phileas\Phileas-Instruments.exe (_SIMU_ESSAI\Phileas\ vidé avant).
 #      Export de débogage, pas de publication : seul le modèle de débogage signale les erreurs de script GDScript
 #      (SCRIPT ERROR et pile d'appels sur la sortie d'erreur, donc dans poste.log par le lanceur, et dans
 #      user://logs/godot.log) et interrompt la fonction fautive ; le modèle de publication les tait toutes et
@@ -64,7 +64,7 @@
 #      sinon variables d'environnement JAVA_HOME, ANDROID_HOME ou ANDROID_SDK_ROOT, GODOT_ANDROID_KEYSTORE_DEBUG_PATH
 #      (clé par défaut : %APPDATA%\Godot\keystores\debug.keystore). Godot lit ses réglages, et à défaut ces
 #      variables. Puis godot --headless --path ..\Phileas --export-debug "Phileas Android"
-#      dist\Phileas-Android\Phileas-Instruments.apk (dist\Phileas-Android\ vidé avant), et la notice à côté. Outil
+#      _SIMU_ESSAI\Phileas-Android\Phileas-Instruments.apk (_SIMU_ESSAI\Phileas-Android\ vidé avant), et la notice à côté. Outil
 #      manquant : l'étape est sautée, le bilan dit ce qui manque et la construction continue, sans échec.
 #
 # Code de sortie : 0 si Pytheas.exe est construit et que les deux cabines le
@@ -79,9 +79,6 @@ $ErrorActionPreference = 'Stop'
 $racine = Split-Path -Parent $PSScriptRoot
 $python = Join-Path $racine '.venv\Scripts\python.exe'
 $build = Join-Path $racine 'build'
-$dist = Join-Path $racine 'dist'
-$sortie = Join-Path $dist 'Pytheas'
-$pytheasExe = Join-Path $sortie 'Pytheas.exe'
 # Projet Phileas : dépôt voisin ; depuis un chantier (_SIMU\chantiers\<nom>), celui de _SIMU, deux niveaux au-dessus.
 $voisin = Split-Path $racine -Parent
 $phileas = Join-Path $voisin 'Phileas'
@@ -90,6 +87,12 @@ if ($auDessus -and -not (Test-Path -LiteralPath (Join-Path $phileas 'project.god
         (Test-Path -LiteralPath (Join-Path $auDessus 'Phileas\project.godot'))) {
     $phileas = Join-Path $auDessus 'Phileas'
 }
+# Dossier d'essai (règle d'ETDEL du 11/11/2026) : _SIMU_ESSAI, à côté du dossier qui contient Pytheas et Phileas
+# (_SIMU). Depuis un chantier, la construction reste dans son dist\ : le dossier d'essai ne reçoit que le dépôt principal.
+$dist = Join-Path $racine 'dist'
+if ($auDessus -and $voisin -eq (Split-Path $phileas -Parent)) { $dist = Join-Path $auDessus '_SIMU_ESSAI' }
+$sortie = Join-Path $dist 'Pytheas'
+$pytheasExe = Join-Path $sortie 'Pytheas.exe'
 $sortiePhileas = Join-Path $dist 'Phileas'
 $phileasExe = Join-Path $sortiePhileas 'Phileas-Vue.exe'
 $instrumentsExe = Join-Path $sortiePhileas 'Phileas-Instruments.exe'
@@ -194,7 +197,7 @@ function TrouverOutil([object[]]$candidats, [string]$controle) {
 }
 
 function ExporterAndroid([string]$godot, [string]$versionModeles) {
-    # 0.17.0 (J9b, facultatif) : Phileas-Instruments.apk dans dist\Phileas-Android, si le modèle d'export Android, le
+    # 0.17.0 (J9b, facultatif) : Phileas-Instruments.apk dans _SIMU_ESSAI\Phileas-Android, si le modèle d'export Android, le
     # JDK, le SDK et la clé de débogage sont trouvés (en-tête, étape 5 bis). Rend @{ Etat = texte du bilan ;
     # Echec = $true si l'export a été tenté et a échoué }. Outil manquant : pas d'échec, l'état dit ce qui manque.
     $modeles = Join-Path $env:APPDATA "Godot\export_templates\$versionModeles"
@@ -259,7 +262,7 @@ function ExporterAndroid([string]$godot, [string]$versionModeles) {
 }
 
 function ExporterPhileas {
-    # Exporte Pytheas-Instructeur.exe (dist\Pytheas), Phileas-Vue.exe et Phileas-Instruments.exe (dist\Phileas). Rend
+    # Exporte Pytheas-Instructeur.exe (_SIMU_ESSAI\Pytheas), Phileas-Vue.exe et Phileas-Instruments.exe (_SIMU_ESSAI\Phileas). Rend
     # @{ Etat = texte du bilan ;
     # Echec = $true si l'export a été tenté et a échoué ; Android = bilan de l'APK (0.17.0) }. Godot ou modèles
     # d'export absents : pas d'échec, l'état dit comment y remédier.
@@ -294,7 +297,7 @@ function ExporterPhileas {
     }
     $motif = ExporterGodot $godot 'Pytheas Instructeur' $instructeurExe
     if ($motif) { return @{ Echec = $true; Etat = "poste instructeur : $motif" } }
-    # dist\Phileas : recréé à chaque construction (les cabines autonomes, rien d'autre que leurs exécutables et la
+    # _SIMU_ESSAI\Phileas : recréé à chaque construction (les cabines autonomes, rien d'autre que leurs exécutables et la
     # notice ; un Phileas.exe d'avant la 0.16.0 disparaît).
     if (Test-Path -LiteralPath $sortiePhileas) { Remove-Item -LiteralPath $sortiePhileas -Recurse -Force }
     New-Item -ItemType Directory -Force -Path $sortiePhileas | Out-Null
@@ -336,7 +339,7 @@ try {
     Write-Host "PyInstaller $versionPyInstaller"
 
     # --- 2. Pytheas.exe -----------------------------------------------------------------------
-    # PyInstaller recrée dist\Pytheas : la configuration locale et les enregistrements qu'on y a posés (rapports du
+    # PyInstaller recrée _SIMU_ESSAI\Pytheas : la configuration locale et les enregistrements qu'on y a posés (rapports du
     # banc d'essais de Pytheas.exe) sont mis de côté, puis remis, même si PyInstaller échoue.
     $configLocale = Join-Path $sortie 'config_locale.toml'
     $configGardee = $null
@@ -366,12 +369,12 @@ try {
         if ($null -ne $configGardee -and -not (Test-Path -LiteralPath $configLocale)) {
             New-Item -ItemType Directory -Force -Path $sortie | Out-Null
             [IO.File]::WriteAllBytes($configLocale, $configGardee)
-            Write-Host "config_locale.toml de dist\Pytheas gardé."
+            Write-Host "config_locale.toml de _SIMU_ESSAI\Pytheas gardé."
         }
         foreach ($g in $gardes) {
             New-Item -ItemType Directory -Force -Path $sortie | Out-Null
             Move-Item -LiteralPath $g[0] -Destination $g[1]
-            Write-Host "$($g[2])\ de dist\Pytheas garde."
+            Write-Host "$($g[2])\ de _SIMU_ESSAI\Pytheas garde."
         }
     }
     if ($code -ne 0 -or -not (Test-Path -LiteralPath $pytheasExe -PathType Leaf)) {

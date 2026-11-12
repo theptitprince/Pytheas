@@ -13,7 +13,8 @@ Déroulement :
    ligne inachevée (serveur arrêté net) est écartée et signalée ;
 2. contrôle de ce dont dépend le bit près (§ 4.8 : même machine, mêmes versions) : versions de Pytheas, de Python et
    de numpy, empreinte du code (`journaux.empreinte_code` : le code change en cours de jalon sans changer de
-   version), empreintes des navire.toml et zone.toml de la session, copie du scénario intacte, journal complet
+   version), empreintes des navire.toml et zone.toml de la session, édition de la zone et empreinte de son paquet
+   (§ 10.3 : message si le monde a changé), copie du scénario intacte, journal complet
    (aucune perte), session terminée, et sans erreur (code de sortie, exception de la boucle physique). Un écart est
    signalé (ATTENTION) ; le rejeu a lieu quand même ;
 3. exercice reconstruit à partir de la copie du scénario (avec la zone de l'option --zone de la session s'il y en
@@ -27,7 +28,9 @@ Déroulement :
    `Monde.lever_regle_service_propulseurs`). 0.15.2 : les déplacements par l'instructeur et les acquittements des
    alarmes (sans effet sur la physique) sont redéposés à leur pas. 0.18.0 : PNJ ajoutés ou retirés en direct (état de
    départ relu du journal) et routes des PNJ redéposés à leur pas ; une session antérieure à la 0.18.0 se rejoue avec
-   ses navires non joués physiques (`charger_exercice(..., pnj_physiques=True)`), comme quand elle a été jouée. Les
+   ses navires non joués physiques (`charger_exercice(..., pnj_physiques=True)`), comme quand elle a été jouée.
+   Gain et contre-barre de départ du pilote de chaque navire : ceux de session.json (réglages par défaut pour une
+   session qui ne les note pas). Les
    ordres initiaux du scénario, que le journal contient aussi (pas 0), sont redéposés après ceux de
    l'exercice : redonner les mêmes valeurs ne change rien ;
 4. à chaque ligne de trace_etats.csv (état de départ, chaque seconde, état final), l'état rejoué est mis en ligne de
@@ -66,17 +69,17 @@ import multiprocessing
 import sys
 import time
 import traceback
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Iterable, Sequence
 
 import pytheas  # fixe OPENBLAS_NUM_THREADS avant l'import de numpy (§ 4.8)
 from pytheas.commun.protocole import ErreurProtocole, lire_code_alarme, lire_zones, zones_retenues
-from pytheas.serveur.pilote import LOI_0151
+from pytheas.serveur.pilote import CONTRE_BARRE_DEFAUT, GAIN_DEFAUT, LOI_0151
 from pytheas.serveur.physique.propulseurs_lateraux import ignorer_mode_requis
 from pytheas.serveur.journaux import (
     ANOMALIES, COLONNES_NON_REJOUEES, COLONNES_TRACE, DOSSIER_SESSIONS, ORDRES, SESSION, TRACE, empreinte_code,
-    empreinte_fichier, lignes_trace,
+    edition_zone, empreinte_fichier, lignes_trace,
 )
 
 PERIODE_FINE = 0.1                 # s de simulation entre deux lignes de la trace fine (sans --chaque-pas)
@@ -329,6 +332,12 @@ def controler(session: Session) -> list[str]:
         elif courante != fiche.get("empreinte"):
             avertissements.append(f"{quoi} : {chemin} a changé depuis la session (empreinte différente) : le rejeu "
                                   "ne peut pas être identique")
+    if d["zone"].get("chemin") and "editions" in d["zone"]:
+        ici = edition_zone(Path(d["zone"]["chemin"]))
+        if ici["editions"] != d["zone"]["editions"] or ici["empreinte_paquet"] != d["zone"].get("empreinte_paquet"):
+            avertissements.append(f"le monde a changé depuis la session : zone « {d['zone'].get('nom')} » en édition "
+                                  f"{ici['editions'] or 'sans carte'} ici, {d['zone']['editions'] or 'sans carte'} "
+                                  "pour la session (paquet différent) : le rejeu peut ne pas être identique")
     fin = d.get("fin")
     if fin is None:
         avertissements.append("session sans « fin » dans session.json (serveur arrêté net) : journal et trace peuvent "
@@ -480,6 +489,13 @@ def rejouer(session: Session, jusqu_au_pas: int | None = None, chaque_pas: bool 
         monde.loi_pilote = LOI_0151
     else:                   # 0.16.0 : exercice lancé en pause, environnement du pas 0 sans rampe (salle.lancer)
         monde.sans_rampe_au_depart = bool(d.get("pause", False))
+    # Gain et contre-barre de départ du pilote notés dans session.json, pas ceux de la fiche d'aujourd'hui ; une
+    # session qui ne les note pas a été jouée avec les réglages par défaut.
+    departs = {navire.get("nom"): navire.get("pilote", {}) for navire in d.get("navires", ())}
+    for nom, parametres in monde.parametres_pilote.items():
+        depart = departs.get(nom, {})
+        monde.parametres_pilote[nom] = replace(parametres, gain=float(depart.get("gain", GAIN_DEFAUT)),
+                                               contre_barre=float(depart.get("contre_barre", CONTRE_BARRE_DEFAUT)))
     if monde.dt != float(d["dt"]):
         raise ErreurRejeu(f"pas de la session {d['dt']} s, pas de l'exercice reconstruit {monde.dt} s")
 

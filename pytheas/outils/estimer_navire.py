@@ -19,6 +19,10 @@ Familles ([estimation] famille) : « mono » (une hélice à pas fixe, deux-temp
 pas variable, deux safrans, référence ferry d'Okuda et al. 2021 par la fiche de l'E-Flexer), « peche » (une hélice à pas fixe, inverseur-
 réducteur, référence chalutier de Kim & Lee 2021 et fiche `peche_chalutier`), « copie » (physique d'un navire de la base, reprise telle quelle).
 
+En fin de fiche, le pilote automatique des navires écrits est réglé : gain et contre-barre cherchés au banc du pilote,
+écrits dans leur section [pilote] (§ 6.9, `pytheas.banc_essais.essais_pilote`, comme `python -m pytheas.banc_essais
+--regler-pilote`).
+
 Seules les sections de la physique, des capteurs et [sources] sont réécrites ; toute autre section ([identite], [estimation], [dimensions], [ais],
 [postes_de_vue], [silhouette], [fiche], [apparence], [modele_3d]…) et les commentaires d'en-tête écrits à la main sont gardés.
 Outil hors exécution : il ne tourne jamais dans le serveur. Le résultat ne dépend que des entrées.
@@ -834,7 +838,7 @@ def principal(arguments: list[str] | None = None) -> int:
     a = argparse.ArgumentParser(prog="python -m pytheas.outils.estimer_navire", description="Fiche physique complète d'un navire, par estimation.")
     a.add_argument("noms", nargs="*", help="navires à [estimation] ; tous sans nom")
     args = a.parse_args(arguments)
-    echecs = 0
+    echecs, ecrits = 0, []
     for nom in args.noms or noms_a_estimer():
         try:
             texte, notes = estimer(nom)
@@ -844,10 +848,17 @@ def principal(arguments: list[str] | None = None) -> int:
                 essai.write_text(texte, encoding="utf-8", newline="\n")
                 lire_navire(essai)
             chemin_navire(nom).write_text(texte, encoding="utf-8", newline="\n")
+            ecrits.append(nom)
             print("\n".join(notes) if notes else f"{nom} : physique reprise", flush=True)
         except (ErreurEstimation, ValueError, KeyError, OSError, TypeError, ZeroDivisionError) as e:
             echecs += 1
             print(f"{nom} : ÉCHEC {type(e).__name__} {e}", flush=True)
+    if ecrits:      # pilote réglé en fin de fiche, sur la physique écrite (§ 6.9)
+        from pytheas.banc_essais import essais_pilote
+
+        hors = essais_pilote.regler(ecrits, journal=lambda texte: print(texte, flush=True))
+        if hors:
+            print(f"pilote hors critères du § 6.9, meilleur réglage écrit : {', '.join(hors)}", flush=True)
     return 1 if echecs else 0
 
 

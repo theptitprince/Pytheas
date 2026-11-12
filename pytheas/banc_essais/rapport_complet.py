@@ -4,7 +4,9 @@ d'autopropulsion, giration, zig-zag, essais bi-hélice et à pas variable, coût
 (`essais_j4` : arrêts, marche arrière, machines, air de lancement, modes du pas variable, évitage, coque de basse
 vitesse), les essais J3 du roulis en 4DDL (`essais_j3` : extinction, gîte en giration et sous le vent ; groupe
 « roulis ») et les essais J5 des petits fonds (`essais_j5` : giration et zig-zag du KVLCC2 en petits fonds, squat de
-Barrass, passage en chenal dragué ; groupe « petits_fonds »), puis un rapport Markdown unique : synthèse, et par navire et par essai, trajectoires et séries (images),
+Barrass, passage en chenal dragué ; groupe « petits_fonds ») et les spirales directe et inverse des navires joués
+(`spirale`, groupe « spirale ») et le banc du pilote automatique (`essais_pilote`, groupe « pilote »), puis un
+rapport Markdown unique : synthèse, et par navire et par essai, trajectoires et séries (images),
 tableau de conformité (mesuré, référence, tolérance, verdict) et liste des références (règle 12).
 
     python -m pytheas.banc_essais --complet --rapport --tracer --sortie enregistrements/rapports/banc
@@ -23,7 +25,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from pytheas.banc_essais import campagne as cp
-from pytheas.banc_essais import essais_j3, essais_j4, essais_j5, rapport, references
+from pytheas.banc_essais import essais_j3, essais_j4, essais_j5, essais_pilote, rapport, references, spirale
 from pytheas.banc_essais.essais_j4 import Mesure, ResultatEssai, Trace
 from pytheas.commun import bibliotheque
 from pytheas.commun.bibliotheque import chemin_navire
@@ -142,6 +144,8 @@ def executer_complet(navires: list[str], essais: list[str], dt: float, cap_girat
         plan += [(navire, d) for d in essais_j4.definitions(navire, essais)]
         plan += [(navire, d) for d in essais_j3.definitions(navire, essais)]
         plan += [(navire, d) for d in essais_j5.definitions(navire, essais)]
+        plan += [(navire, d) for d in spirale.definitions(navire, essais)]
+        plan += [(navire, d) for d in essais_pilote.definitions(navire, essais)]
     total, debut = len(plan), time.perf_counter()
     blocs: dict[str, BlocNavire] = {n: BlocNavire(n) for n in navires}
     j1_impossible: set[str] = set()
@@ -198,6 +202,12 @@ def tracer_trace(trace: Trace, chemin: Path, navire: str) -> Path:
         return chemin
     if trace.genre == "roulis":
         tracer_roulis(trace, chemin)
+        return chemin
+    if trace.genre == spirale.GROUPE:
+        spirale.tracer(trace, chemin)
+        return chemin
+    if trace.genre == essais_pilote.GROUPE:
+        essais_pilote.tracer(trace, chemin)
         return chemin
     if trace.genre == "petits_fonds":
         tracer_petits_fonds(trace, chemin, Lpp)
@@ -375,15 +385,20 @@ def rapport_markdown(blocs: list[BlocNavire], commande: str = "", duree_s: float
     navires = {b.navire for b in blocs}
     ferry = any(n.startswith("ferry_hiroshima") for n in navires)
     eflexer = "ferry_eflexer" in navires
-    j4 = any(not r.cle.startswith(("E3", "E5")) for b in blocs for r in b.resultats)
+    j4 = any(not r.cle.startswith(("E3", "E5", "spirale", "pilote")) for b in blocs for r in b.resultats)
+    spirales = any(r.groupe == spirale.GROUPE for b in blocs for r in b.resultats)
+    pilote = any(r.groupe == essais_pilote.GROUPE for b in blocs for r in b.resultats)
     j3 = any(r.cle.startswith("E3") for b in blocs for r in b.resultats)
     j5 = any(r.cle.startswith("E5") for b in blocs for r in b.resultats)
     utilises = (rapport.REFERENCES_UTILISEES + (rapport.REFERENCES_FERRY if ferry else ())
                 + (rapport.REFERENCES_EFLEXER if eflexer else ()) + (REFERENCES_J4 if j4 else ())
-                + (essais_j3.REFERENCES_J3 if j3 else ()) + (essais_j5.REFERENCES_J5 if j5 else ()))
+                + (essais_j3.REFERENCES_J3 if j3 else ()) + (essais_j5.REFERENCES_J5 if j5 else ())
+                + (spirale.REFERENCES if spirales else ()) + (essais_pilote.REFERENCES if pilote else ()))
     utiles = (rapport.REFERENCES_UTILES + (rapport.REFERENCES_FERRY_UTILES if ferry else ())
               + (rapport.REFERENCES_EFLEXER_UTILES if eflexer else ()) + (REFERENCES_J4_UTILES if j4 else ())
-              + (essais_j3.REFERENCES_J3_UTILES if j3 else ()) + (essais_j5.REFERENCES_J5_UTILES if j5 else ()))
+              + (essais_j3.REFERENCES_J3_UTILES if j3 else ()) + (essais_j5.REFERENCES_J5_UTILES if j5 else ())
+              + (spirale.REFERENCES_UTILES if spirales else ())
+              + (essais_pilote.REFERENCES_UTILES if pilote else ()))
     md += ["", "## Références", "", "### Documents utilisés"]
     md += [f"- {r}" for r in dict.fromkeys(utilises)]
     md += ["", "### Documents utiles"]

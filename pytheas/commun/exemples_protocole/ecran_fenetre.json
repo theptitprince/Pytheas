@@ -1,0 +1,20 @@
+{
+  "description": "0.30.0 : annonce d'un écran avec la taille de la fenêtre",
+  "trame": "{\"type\":\"ecran\",\"id\":71,\"appareil\":\"3f2a1c9e5b7d40a1\",\"poste\":\"GROS-PC\",\"ecran\":0,\"largeur\":1920,\"hauteur\":1080,\"application\":\"instruments\",\"plateforme\":\"windows\",\"libre\":false,\"fenetre_largeur\":3840,\"fenetre_hauteur\":1080}",
+  "lu": {
+    "appareil": "3f2a1c9e5b7d40a1",
+    "application": "instruments",
+    "ecran": 0.0,
+    "fenetre_hauteur": 1080.0,
+    "fenetre_largeur": 3840.0,
+    "hauteur": 1080.0,
+    "hauteur_mm": 0.0,
+    "id": 71.0,
+    "largeur": 1920.0,
+    "largeur_mm": 0.0,
+    "libre": false,
+    "plateforme": "windows",
+    "poste": "GROS-PC",
+    "type": "ecran"
+  }
+}

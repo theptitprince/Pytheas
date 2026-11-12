@@ -39,8 +39,8 @@ Valeurs (toutes ESTIME, méthode dans docs/recherches/j6a_contacts_accostage.md)
   (proportionnelle à la masse : quelques centimètres d'écrasement à faible vitesse, toujours stable au pas de 20 ms),
   ζ = AMORTISSEMENT_OUVRAGE, μ = FROTTEMENT_OUVRAGE ;
 - raideur de toute défense bornée à m·(2π/PERIODE_MIN)² : une maquette de quelques mètres reste intégrable.
-L'énergie absorbée par une défense est celle du ressort à l'écrasement courant, E(δ) = ½·k·δ² ; au-delà de E_nom
-(δ > δ_nom), le navire est figé (`pytheas.serveur.contacts`).
+L'énergie absorbée par une défense est celle du ressort à l'écrasement courant, E(δ) = ½·k·δ², k borné ; au-delà de
+E_nom, le navire est figé (`pytheas.serveur.contacts`).
 """
 
 from __future__ import annotations

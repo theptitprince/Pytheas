@@ -11,7 +11,8 @@ testés. Interfaces dont se sert ce module :
   « propulseur_<nom> » (registre 0.6.0) ; mode de l'E-Flexer : ordre « mode_<nom> » (registre J4 : 0 combiné,
   1 manœuvre, codes `protocole.MODE_COMBINE` et `MODE_MANOEUVRE`), cherché dans les commandes du modèle (`ordres_mode`) ;
 - régime réel de chaque hélice : `ctx["helices"][i]["n_P"]` (tr/s, signé) ; poussée `T` ; pas réel : actionneur
-  « pas_<nom> » (fraction de P_D_max) ;
+  « pas_<nom> » (fraction de P_D_max) ; limiteur de charge : `pas_limite`, `pas_limite_arriere` (fractions de P_D_max)
+  et `limite_charge` du même contexte ;
 - pression des bouteilles d'air de lancement : actionneur « pression_air » du registre, **en bar** (registre J4 ;
   publiée en Pa aux postes) ; le banc la convertit et ne manipule que des Pa (`pression_air_pa`, `avec_pression_air`) ;
   alarmes et refus de lancement : clés des états discrets (`EtatNavire.discrets`) ou du contexte `ctx["machine"]`
@@ -165,7 +166,8 @@ class Serie:
     """Enregistrement d'une manœuvre et grandeurs sondées dans le contexte (un échantillon tous les `sonder_tous` pas).
 
     n_P, T : (N, nombre d'hélices), tr/s et N ; pression : Pa (NaN sans air de lancement) ; machine : alarmes et refus
-    (`etats_machine`) à chaque échantillon ; tau : torseur total (X, Y, N)."""
+    (`etats_machine`) à chaque échantillon ; tau : torseur total (X, Y, N) ; limiteur : grandeurs `SONDES_LIMITEUR` de
+    chaque hélice à chaque échantillon (absentes si l'hélice ne les publie pas)."""
 
     rec: Enregistrement
     n_P: np.ndarray
@@ -174,6 +176,7 @@ class Serie:
     tau: np.ndarray
     machine: list[dict]
     ordres: list[tuple[float, dict]] = field(default_factory=list)
+    limiteur: list[list[dict]] = field(default_factory=list)
 
     @property
     def t(self) -> np.ndarray:
@@ -181,6 +184,10 @@ class Serie:
 
     def regime_tr_min(self, i: int = 0) -> np.ndarray:
         return self.n_P[:, i] / TR_MIN
+
+
+# Limiteur de charge du pas variable (§ 5.4) : bornes avant et arrière du pas (fractions de P_D_max), drapeau.
+SONDES_LIMITEUR = ("pas_limite", "pas_limite_arriere", "limite_charge")
 
 
 def simuler(modele: ModeleNavire, etat: EtatNavire, programme: Sequence[tuple[float, Mapping]] = (),
@@ -204,7 +211,7 @@ def simuler(modele: ModeleNavire, etat: EtatNavire, programme: Sequence[tuple[fl
         nom_air = None
     a_donner = sorted(((float(i), dict(o)) for i, o in programme), key=lambda x: x[0])
     courantes = Commandes()
-    n_P, T, pression, tau, machine, donnes = [], [], [], [], [], []
+    n_P, T, pression, tau, machine, donnes, limiteur = [], [], [], [], [], [], []
     barre = 0.0
     nombre_pas = int(math.ceil(duree / dt - 1e-9))
     debut = time.perf_counter()
@@ -236,6 +243,7 @@ def simuler(modele: ModeleNavire, etat: EtatNavire, programme: Sequence[tuple[fl
             pression.append(pression_air_pa(m, etat_courant) if nom_air else math.nan)
             tau.append(np.asarray(ctx["tau"], dtype=float)[[0, 1, 5]])
             machine.append(etats_machine(etat_courant, ctx))
+            limiteur.append([{c: h[c] for c in SONDES_LIMITEUR if c in h} for h in helices])
         if dernier:
             break
         monde.avancer()
@@ -243,7 +251,7 @@ def simuler(modele: ModeleNavire, etat: EtatNavire, programme: Sequence[tuple[fl
                              {"essai": essai, "pas": monde.numero_pas})
     nh = max((len(x) for x in n_P), default=0)
     return Serie(rec_final, np.array(n_P, dtype=float).reshape(len(n_P), nh),
-                 np.array(T, dtype=float).reshape(len(T), nh), np.array(pression), np.array(tau), machine, donnes)
+                 np.array(T, dtype=float).reshape(len(T), nh), np.array(pression), np.array(tau), machine, donnes, limiteur)
 
 
 def en_service(modele: ModeleNavire, etat: EtatNavire, ordres: Mapping) -> EtatNavire:

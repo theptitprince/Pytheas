@@ -28,7 +28,8 @@ sillage et succion d'Amin & Hasegawa 2010 ; originaux non relus, note § 1) — 
     K2 = 0,0342/F (B/T ≤ 4) ou 0,137·(T/B)/F (B/T > 4, lecture DÉDUITE, note § 2.3),  F = H/T − 1,
     B1 = C_b·B·(1 + B/Lpp)²
     w_P : w_P·[1 + (−4,932 + 0,6425·C_b·L/T − 0,0165·(C_b·L/T)²)·h^1,655]         (Amin & Hasegawa)
-    1 − t_P : c·(1 − t_P), c = 1 + (29,495 − 14,089·C_b·L/B + 1,6486·(C_b·L/B)²)·(1/250 − 7h/200 − 13h²/125)
+    1 − t_P : c·(1 − t_P), c = [1 + p·(1/250 − 7h/200 − 13h²/125)]/(1 + p/250),
+              p = 29,495 − 14,089·C_b·L/B + 1,6486·(C_b·L/B)²                        (Amin & Hasegawa)
     R′ : R′·1/(1 − ΔV/V)², ΔV/V = 0,1242·(A_M/H² − 0,05) + 1 − √tanh(g·H/V²)   (Lackenby 1963, forme de l'ITTC)
 
 Résistance (note § 2.5) : perte de vitesse de Lackenby, dans la forme des procédures de l'ITTC pour la correction des
@@ -45,6 +46,8 @@ Domaine (ESTIME, note § 2.4) :
 - au-dessus de h/T = H_T_PLEIN = 3 (eau profonde dans la classification usuelle), raccord progressif vers l'eau
   profonde : f_eff = 1 + (f − 1)·w, w = S((H_T_PROFOND − h/T)/(H_T_PROFOND − H_T_PLEIN)), S(x) = 3x² − 2x³, w = 0 à
   partir de H_T_PROFOND = 4 ; entre 1,2 et 3, les formules publiées sont prises telles quelles (w = 1).
+- paramètres de forme (T/Lpp, C_b·B/T, C_b·L/T, C_b·L/B) tenus au domaine de leur formule (bornes *_DOMAINE) ;
+- facteur de 1 − t_P divisé par sa valeur à T/H = 0, que la régression laisse à 1 + p/250 (ESTIME) ;
 - non corrigés (note § 2.5) : masses ajoutées (constantes dans l'intégrateur), γ_R et interactions coque-safran (la
   correction transcrite de γ_R ne tend pas vers 1 en eau profonde : écartée).
 - coque basse vitesse (Yoshimura 2009) : ses dérivées du MMG sont corrigées comme celles du MMG ; le coefficient de
@@ -90,6 +93,16 @@ LACKENBY_COEFFICIENT = 0.1242
 LACKENBY_SEUIL = 0.05             # A_M/H² : domaine de la formule au-dessus
 DV_V_MAX = 0.5                    # ESTIME : garde-fou numérique (voir l'en-tête)
 
+# ESTIME : domaine de chaque formule, sur le paramètre de forme qui y entre. Le domaine publié est introuvable :
+# Taimuri et al. (2020, tableau 7) donnent les formules sans domaine, Kijima et al. (1990) et Amin & Hasegawa (2010)
+# sont inaccessibles. Méthode : étendue des carènes de commerce conventionnelles (L/B de 5 à 8) des fiches MMG de la
+# bibliothèque, dont le KVLCC2 et le ferry d'Hiroshima validés en petits fonds (§ 5.9), arrondie vers l'extérieur.
+# Hors de ces bornes (chalutiers, porte-conteneurs élancé), le paramètre est tenu à la borne.
+T_LPP_DOMAINE = (0.03, 0.07)          # Kijima, N′_r (exposant 1,5 − 14,28·T/Lpp) : bibliothèque 0,0316 à 0,0677
+CB_B_T_DOMAINE = (2.0, 2.7)           # Kijima, Y′_v (exposant 0,4·C_b·B/T) : bibliothèque 2,04 à 2,67
+CB_L_T_DOMAINE = (11.0, 21.0)         # Amin & Hasegawa, sillage : bibliothèque 11,3 à 20,7
+CB_L_B_DOMAINE = (3.0, 6.5)           # Amin & Hasegawa, succion : bibliothèque 3,05 à 6,34
+
 # Dérivées de coque corrigées (clés de [coque] du MMG) et nom du facteur appliqué (note § 2.2).
 FACTEURS_COQUE = {
     "Y_v_prime": "kijima_Yv", "Y_r_prime": "ankudinov_yr", "N_v_prime": "ankudinov_nv", "N_r_prime": "kijima_Nr",
@@ -116,13 +129,18 @@ def poids_correction(h_T: float) -> float:
     return lissage((H_T_PROFOND - h_T) / (H_T_PROFOND - H_T_PLEIN))
 
 
+def borner(x: float, domaine: tuple[float, float]) -> float:
+    """x tenu dans [domaine[0], domaine[1]]."""
+    return min(max(x, domaine[0]), domaine[1])
+
+
 def facteurs_bruts(h: float, Lpp: float, B: float, T: float, C_b: float) -> dict[str, float]:
     """Facteurs publiés (avant raccord) pour h = T/H dans [0, 1/H_T_MIN] : voir l'en-tête du module."""
-    cbt = C_b * B / T                      # C_b·B/T
+    cbt = borner(C_b * B / T, CB_B_T_DOMAINE)
     h2 = h * h
     # Kijima & Nakiri (1990) : Y′_v et N′_r seulement (note § 2.2)
     f_Yv = 1.0 / (1.0 - h) ** (0.4 * cbt) - h
-    f_Nr = 1.0 / (1.0 - h) ** (1.5 - 14.28 * T / Lpp) - h
+    f_Nr = 1.0 / (1.0 - h) ** (1.5 - 14.28 * borner(T / Lpp, T_LPP_DOMAINE)) - h
     # Ankudinov et al. (1990)
     if h > 0.0:
         F = 1.0 / h - 1.0                  # H/T − 1
@@ -138,11 +156,12 @@ def facteurs_bruts(h: float, Lpp: float, B: float, T: float, C_b: float) -> dict
     f_nv = K0 + K1 * b1 + K2 * b1 * b1
     f_yv = 1.5 * f_nr - 0.5
     # Amin & Hasegawa (2010)
-    cl_t = C_b * Lpp / T
+    cl_t = borner(C_b * Lpp / T, CB_L_T_DOMAINE)
     f_wP = 1.0 + (-4.932 + 0.6425 * cl_t - 0.0165 * cl_t * cl_t) * h ** 1.655
-    cl_b = C_b * Lpp / B
-    c_tP = 1.0 + (29.495 - 14.089 * cl_b + 1.6486 * cl_b * cl_b) * (1.0 / 250.0 - 7.0 * h / 200.0
-                                                                  - 13.0 * h2 / 125.0)
+    cl_b = borner(C_b * Lpp / B, CB_L_B_DOMAINE)
+    p_tP = 29.495 - 14.089 * cl_b + 1.6486 * cl_b * cl_b
+    # Rapporté à sa valeur à T/H = 0 (1 + p/250), pour que l'effet soit nul en eau profonde (ESTIME, § 5.9)
+    c_tP = (1.0 + p_tP * (1.0 / 250.0 - 7.0 * h / 200.0 - 13.0 * h2 / 125.0)) / (1.0 + p_tP / 250.0)
     return {
         "kijima_Yv": f_Yv, "kijima_Nr": f_Nr,
         "ankudinov_nv": f_nv, "ankudinov_yv": f_yv, "ankudinov_yr": f_yr, "ankudinov_nr": f_nr,

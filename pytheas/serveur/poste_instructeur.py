@@ -7,7 +7,7 @@ privé créé par `tempfile.mkdtemp`, lisible par le seul utilisateur, supprimé
 `--cle-fichier <chemin>`. Le poste lit la clé et la présente dans son bonjour, sur la connexion locale ; elle ne
 circule jamais ailleurs. Aucune fenêtre Phileas ne peut prendre ce rôle : elle n'a pas la clé.
 
-Programme : `Pytheas-Instructeur.exe` exporté à côté de Pytheas.exe (dist\\Pytheas), sinon Godot avec le projet
+Programme : `Pytheas-Instructeur.exe` exporté à côté de Pytheas.exe (_SIMU_ESSAI\\Pytheas), sinon Godot avec le projet
 phileas/ et la scène du poste instructeur (`pytheas.lanceur.trouver_instructeur`). Ses sorties sont relayées dans le
 journal du serveur, préfixées « [instructeur] ». 0.13.2 (décision d'ETDEL) : sa fermeture n'arrête plus le serveur ;
 le point d'entrée du serveur (`pytheas.serveur.__main__`, gardien du poste) le dit dans la console et le rouvre sur

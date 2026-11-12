@@ -5,6 +5,8 @@
     "appareil": "3f2a1c9e5b7d40a1",
     "application": "vue",
     "ecran": 1.0,
+    "fenetre_hauteur": 0.0,
+    "fenetre_largeur": 0.0,
     "hauteur": 1080.0,
     "hauteur_mm": 336.0,
     "id": 70.0,

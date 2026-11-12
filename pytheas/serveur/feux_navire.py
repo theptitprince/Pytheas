@@ -13,8 +13,8 @@ feux que l'élève allume et éteint au tableau des feux (onglet Feux du conning
   (tout l'horizon, 3 milles) : non maître de sa manœuvre (règle 27 a : deux rouges, 1 et 3), capacité de manœuvre
   restreinte (règle 27 b : rouge, blanc, rouge, 1 à 3), handicapé par son tirant d'eau (règle 28 : trois rouges, 1, 3
   et 4), échoué (règle 30 d : deux rouges, 1 et 3, et les feux de mouillage) ;
-- feu de manœuvre (règle 34 b : blanc, tout l'horizon, 5 milles), couplé au sifflet : son interrupteur le met en
-  service, il s'allume avec chaque son (vue 3D, J8).
+- feu de manœuvre (règle 34 b : blanc, tout l'horizon, 5 milles), couplé au sifflet : il s'allume avec chaque son,
+  sans interrupteur, même après ALL OFF (vue 3D).
 L'état des feux est un entier publié (`etat.navires[].feux`) : le bit i vaut 1 quand le feu i de la description
 (`navires[].feux`, ordre de FEUX) est allumé. Il vit dans `EtatNavire.discrets["feux"]` (absent : 0, tous éteints) :
 le monde l'y écrit au début du pas suivant l'ordre (message `feux`), le journalise avec le numéro de ce pas

@@ -177,7 +177,7 @@ from pytheas.serveur.physique.petits_fonds import coefficient_bloc
 from pytheas.serveur.integrateur import ModeleNavire, evaluer, matrice_rotation
 from pytheas.serveur.monde import PAS_NOMINAL, FournisseurEnvironnement, Monde
 from pytheas.serveur.navire import ddl_navire, modele_depuis_navire
-from pytheas.serveur.pilote import ParametresPilote
+from pytheas.serveur.pilote import parametres_fiche
 from pytheas.serveur.capteurs import annee_decimale, coefficients_deviation, declinaison_zone
 from pytheas.serveur.physique import ordonner
 from pytheas.serveur.physique.contact import dimensions_contour
@@ -444,9 +444,8 @@ def charger_exercice(scenario: str | Path, zone: str | Path | None = None, aperc
                      else None)
             etat = _etat_pnj(navire, etat, parametres, int(simulation["graine"]), reglages, route)
         monde.ajouter_navire(navire.nom, navire.modele, etat)
-        # 0.15.1 : pilote automatique (longueur entre perpendiculaires, barre maximale du navire).
-        monde.parametres_pilote[navire.nom] = ParametresPilote(float(navire.donnees["dimensions"]["Lpp"]),
-                                                               float(navire.barre_max))
+        # 0.15.1 : pilote automatique (Lpp, barre maximale du navire, gain et contre-barre de sa fiche).
+        monde.parametres_pilote[navire.nom] = parametres_fiche(navire.donnees, navire.barre_max)
         if ordres:
             monde.recevoir(navire.nom, ordres)
         navires[navire.nom] = navire
@@ -460,6 +459,7 @@ def charger_exercice(scenario: str | Path, zone: str | Path | None = None, aperc
     declinaison = declinaison_zone(zone_exercice.magnetisme, annee_decimale(debut))
     monde.magnetisme = {nom_navire: (declinaison, coefficients_deviation(navire.donnees.get("compas")))
                         for nom_navire, navire in navires.items()}
+    monde.instruments = {nom_navire: navire.instruments for nom_navire, navire in navires.items()}   # pilote
     _verifier_contacts_depart(nom, monde)
     monde.nuit = NuitZone(debut, float(zone_exercice.plan.lat0), float(zone_exercice.plan.lon0))      # 0.18.0
     return Exercice(
@@ -617,8 +617,7 @@ def preparer_pnj(exercice: Exercice, navire: Mapping[str, Any]) -> tuple[DepotPn
     journal = {"navire": {**dict(navire), "livree": navire_ex.livree}, "etat": etat_journal(etat),
                "ordres": {cle: float(valeur) for cle, valeur in ordres.items()}}
     return DepotPnj(nom=nom, modele=navire_ex.modele, etat=etat, ordres=dict(ordres),
-                    parametres_pilote=ParametresPilote(float(navire_ex.donnees["dimensions"]["Lpp"]),
-                                                       float(navire_ex.barre_max)),
+                    parametres_pilote=parametres_fiche(navire_ex.donnees, navire_ex.barre_max),
                     parametres_cinematiques=parametres, geometrie=GeometrieNavire.depuis_navire(navire_ex.donnees),
                     magnetisme=(declinaison, coefficients_deviation(navire_ex.donnees.get("compas"))),
                     noms_feux=noms_feux(navire_ex), description=journal), navire_ex

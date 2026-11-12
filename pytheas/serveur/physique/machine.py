@@ -93,9 +93,10 @@ Pas variable dynamique (type = "pas_variable_dynamique", E-Flexer) — ordres :
                          pas : x en avant, |pas_arriere_levier|·x en arrière) ; à défaut « mode », puis mode_defaut
     « drapeau_<nom> »    1 : mise en drapeau (pas à 0, ligne débrayée, duree_drapeau_s) ; 0 : sortie du drapeau
                          (duree_drapeau_s, puis embrayage)
-  Pas : programme normal de montée en avant (programme_pas_*), décharge en duree_decharge_min_s au moins, vitesse
-  hydraulique seule en arrière et en urgence (levier passé de ≥ seuil_urgence_levier à ≤ −seuil en un ordre ;
-  levée quand il revient en avant). Charge : enveloppe charge_admise qui monte selon le programme (urgence : pente
+  Pas, en mode combiné : programme normal de montée en avant (programme_pas_*), décharge en duree_decharge_min_s au
+  moins, vitesse hydraulique seule en arrière et en urgence (levier passé de ≥ seuil_urgence_levier à ≤ −seuil en un
+  ordre ; levée quand il revient en avant). En mode manœuvre : vitesse hydraulique seule dans les deux sens. Le mode
+  lu à chaque pas règle la vitesse du pas : un changement de mode pendant une course change la pente, jamais le pas. Charge : enveloppe charge_admise qui monte selon le programme (urgence : pente
   d'urgence) et redescend vers la charge réelle + marge ; la puissance admise (ctx["puissance_max"]) en découle,
   bornée par la régulation de charge ci-dessous ; le module hélices borne le pas en conséquence (en arrière :
   fraction_puissance_arriere). Publie aussi ctx["pas_consigne"].
@@ -149,7 +150,8 @@ def ordre_pas(cmd: Commandes, nom: str) -> float:
 
 
 def pas_limite_charge(K_Q_de_pas: Callable[[float], float], K_Q_max: float, haut: float) -> float:
-    """Plus grand pas p de [0, haut] tel que K_Q(p) ≤ K_Q_max, K_Q étant croissant en p (limiteur de charge).
+    """Plus grand pas p de [0, haut] tel que K_Q(p) ≤ K_Q_max, ensemble qui est un intervalle
+    issu de 0 (limiteur de charge).
 
     `haut` si ce pas ne surcharge pas la machine (cas courant : aucune recherche) ; 0 si même le pas nul la
     surcharge ; sinon la racine de K_Q(p) = K_Q_max, par dichotomie (ITERATIONS_LIMITEUR itérations, nombre fixe :
@@ -965,11 +967,11 @@ class MachinePasVariableDynamique(ModuleBase):
                 dx.append(-x / TAU_ANTI_EMBALLEMENT)
                 dn.append(-n / p.tau_arbre_debraye)
                 horloge_en_marche |= ligne_d["embrayage"] in (MISE_EN_DRAPEAU, SORTIE_DRAPEAU)
-            # Pas : consigne du combinateur bornée par le limiteur de charge, programmes de pas.
+            # Pas : consigne du levier bornée par le limiteur de charge ; programmes de pas en mode combiné seulement.
             consigne = min(max(v["pas_consigne"], h.get("pas_limite_arriere", ligne.pas_arriere)),
                            h.get("pas_limite", 1.0))
             hydraulique = ligne.vitesse_pas
-            if urgence:
+            if urgence or v["mode"] == MODE_MANOEUVRE:
                 montee = descente = hydraulique
             else:
                 decharge = min(hydraulique, 1.0 / p.duree_decharge)

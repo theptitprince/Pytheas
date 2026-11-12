@@ -14,8 +14,8 @@ plus loin du port) :
   hauteur d'eau nulle : y entrer, c'est s'échouer ;
 - **abordage** : contours des deux coques qui se coupent (`physique.contact.polygones_se_coupent`) : les deux sont
   figés (un navire déjà figé reste un obstacle et garde sa cause) ;
-- **défense** surchargée : écrasement au-delà de l'écrasement nominal, c'est-à-dire énergie ½·k·δ² au-delà de
-  l'énergie nominale de la défense ;
+- **défense** surchargée : énergie ½·k·δ² au-delà de l'énergie nominale de la défense, k étant la raideur bornée
+  pour le pas (`physique.contact.raideur`) ;
 - **ouvrage** sans défense (quai nu, duc-d'Albe sans défense) touché à une vitesse normale d'approche au-delà de
   V_SEUIL_OUVRAGE (ESTIME) ; plus lentement, le contact est simulé (pénalité du module contacts) ;
 - **bouée** touchée (disque de RAYON_BOUEE) : événement journalisé, sans effet sur le navire ni sur la bouée.
@@ -143,7 +143,7 @@ class ControleurContacts:
                     ancien = appuis[nom].get(obstacle.nom)
                     if ancien is None or delta > ancien[0]:
                         appuis[nom][obstacle.nom] = (delta, energie, approche)
-                    if delta > obstacle.ecrasement_nominal:
+                    if energie > obstacle.energie_nominale:
                         cle = f"defense:{obstacle.nom}"
                         presents[nom][cle] = {"cause": "defense", "objet": obstacle.nom, "point": point,
                                               "vitesse_normale": approche, "energie": energie}

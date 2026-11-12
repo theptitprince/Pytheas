@@ -1,0 +1,12 @@
+{
+  "description": "0.30.0 : scénario enregistré supprimé (jamais un de la bibliothèque)",
+  "trame": "{\"type\":\"scenario\",\"id\":53,\"action\":\"supprimer\",\"nom\":\"entree_le_havre\"}",
+  "lu": {
+    "action": "supprimer",
+    "id": 53.0,
+    "nom": "entree_le_havre",
+    "remplacer": false,
+    "titre": "",
+    "type": "scenario"
+  }
+}

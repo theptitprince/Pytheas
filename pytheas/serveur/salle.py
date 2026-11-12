@@ -340,17 +340,15 @@ def lire_preparation(recue: Mapping[str, Any], precedente: Mapping[str, Any] | N
         if nom in noms:
             raise ErreurPreparation(f"navire « {nom} » donné deux fois")
         noms.add(nom)
+        # 0.30.0 (§ 10.2) : un navire invalide ne bloque pas la préparation : gardé avec son motif, jamais construit.
+        motifs: list[str] = []
         if navire["modele"] not in modeles:
-            raise ErreurPreparation(f"navire « {nom} » : modèle inconnu « {navire['modele']} » "
-                                    f"(bibliothèque : {', '.join(modeles)})")
+            motifs.append(f"modèle inconnu « {navire['modele']} » (bibliothèque : {', '.join(modeles)})")
         cabine = navire["cabine"].strip()
         if len(cabine) > LONGUEUR_NOM_CABINE:
-            raise ErreurPreparation(f"navire « {nom} » : nom de cabine de plus de {LONGUEUR_NOM_CABINE} caractères")
-        if cabine and cabine in cabines:
-            raise ErreurPreparation(f"cabine « {cabine} » attribuée à deux navires ({cabines[cabine]} et {nom}) : "
-                                    "une cabine conduit un seul navire")
-        if cabine:
-            cabines[cabine] = nom
+            motifs.append(f"nom de cabine de plus de {LONGUEUR_NOM_CABINE} caractères")
+        elif cabine and cabine in cabines:
+            motifs.append(f"cabine « {cabine} » déjà attribuée à {cabines[cabine]} : une cabine conduit un seul navire")
         if navire["n"] is not None and navire["e"] is not None:
             n, e = float(navire["n"]), float(navire["e"])
             lat, lon = (float(valeur) for valeur in zone.plan.vers_wgs84(n, e))
@@ -358,31 +356,35 @@ def lire_preparation(recue: Mapping[str, Any], precedente: Mapping[str, Any] | N
             lat, lon = float(navire["lat"]), float(navire["lon"])
             n, e = (float(valeur) for valeur in zone.plan.vers_plan(lat, lon))
         if not zone.dans_emprise(n, e):
-            raise ErreurPreparation(f"navire « {nom} » hors de l'emprise de la zone « {zone_nom} » "
-                                    f"(n = {n:.0f} m, e = {e:.0f} m)")
+            motifs.append(f"hors de l'emprise de la zone « {zone_nom} » (n = {n:.0f} m, e = {e:.0f} m)")
         vitesse = float(navire["vitesse"])
         if not 0.0 <= vitesse <= 30.0 * NOEUD:
-            raise ErreurPreparation(f"navire « {nom} » : vitesse de départ de 0 à 30 nœuds attendue")
+            motifs.append("vitesse de départ de 0 à 30 nœuds attendue")
         demandes = navire.get("instruments", INSTRUMENTS)
         instruments = [instrument for instrument in INSTRUMENTS if instrument in demandes]
         inconnus = sorted(set(demandes) - set(INSTRUMENTS))
         if inconnus:
-            raise ErreurPreparation(f"navire « {nom} » : instrument(s) inconnu(s) {', '.join(inconnus)} "
-                                    f"({', '.join(INSTRUMENTS)})")
+            motifs.append(f"instrument(s) inconnu(s) {', '.join(inconnus)} ({', '.join(INSTRUMENTS)})")
         livree = str(navire.get("livree", "") or "")
-        if livree and livree != LIVREE_HASARD and livree not in livrees_modele(
+        if livree and livree != LIVREE_HASARD and navire["modele"] in modeles and livree not in livrees_modele(
                 chemin_navire(navire["modele"])):
-            raise ErreurPreparation(f"navire « {nom} » : livrée inconnue « {livree} » du modèle {navire['modele']}")
+            motifs.append(f"livrée inconnue « {livree} » du modèle {navire['modele']}")
         route = navire.get("route")
         if route is not None:
             if cabine:
-                raise ErreurPreparation(f"navire « {nom} » : une route seulement pour un navire de trafic, sans cabine")
-            controler_route(route, zone, nom)
-        nouveau = {"nom": nom, "modele": navire["modele"], "titre": modeles[navire["modele"]], "cabine": cabine,
-                   "lat": lat, "lon": lon, "n": n, "e": e, "cap": angle_0_2pi(float(navire["cap"])),
+                motifs.append("une route seulement pour un navire de trafic, sans cabine")
+            else:
+                try:
+                    controler_route(route, zone, nom)
+                except ErreurPreparation as panne:
+                    motifs.append(str(panne))
+        if cabine and not motifs:
+            cabines[cabine] = nom
+        nouveau = {"nom": nom, "modele": navire["modele"], "titre": modeles.get(navire["modele"], navire["modele"]),
+                   "cabine": cabine, "lat": lat, "lon": lon, "n": n, "e": e, "cap": angle_0_2pi(float(navire["cap"])),
                    "vitesse": vitesse, "instruments": instruments,
                    # 0.18.0 : livrée et route (PNJ).
-                   "livree": livree, "route": None if route is None else dict(route)}
+                   "livree": livree, "route": None if route is None else dict(route), "motif": " ; ".join(motifs)}
         ancien = anciens.get(nom)
         if ancien is not None and ancien["modele"] == nouveau["modele"] and ancien["vitesse"] == vitesse:
             nouveau["_gardees"] = dict(ancien.get("_gardees", {}))
@@ -397,6 +399,11 @@ def lire_preparation(recue: Mapping[str, Any], precedente: Mapping[str, Any] | N
             "_graine": (precedente or {}).get("_graine", GRAINE_DEFAUT),
             "_description": (precedente or {}).get("_description", ""),
             "_maree": (precedente or {}).get("_maree") if (precedente or {}).get("zone") == zone_nom else None}
+
+
+def navires_valides(preparation: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """Navires de la préparation qui seront construits (sans motif d'invalidité)."""
+    return [navire for navire in preparation["navires"] if not navire.get("motif")]
 
 
 def controler_route(route: Mapping[str, Any], zone: Any, nom: str) -> None:
@@ -432,7 +439,7 @@ def scenario_toml(preparation: Mapping[str, Any]) -> dict[str, Any]:
     environnement["vent_noeuds"] = min(environnement["vent_noeuds"], VENT_MAX / NOEUD)
     environnement["courant_noeuds"] = min(environnement["courant_noeuds"], COURANT_MAX / NOEUD)
     navires = []
-    for navire in preparation["navires"]:
+    for navire in navires_valides(preparation):
         entree: dict[str, Any] = {"nom": navire["nom"], "modele": navire["modele"], "joue": bool(navire["cabine"])}
         if navire["cabine"]:
             entree["cabine"] = navire["cabine"]
@@ -597,7 +604,7 @@ class Salle:
         """Exercice de la préparation (aperçu ou complet) ; ErreurBibliotheque si la bibliothèque le refuse."""
         from pytheas.serveur.scenario.exercice import charger_exercice
 
-        if not self.preparation["navires"]:
+        if not navires_valides(self.preparation):
             return exercice_vide(self.preparation)
         if self.scenario_source is not None and not apercu:
             # 0.22.0 : date de la préparation (option --debut comprise) : marée, courants, soleil, Lune.
@@ -667,7 +674,10 @@ class Salle:
         ancienne, ancienne_source, ancienne_option = self.preparation, self.scenario_source, self.zone_option
         self.preparation, self.scenario_source, self.zone_option = dict(preparation), None, None
         try:
-            exercice = self.construire(apercu=True)
+            try:
+                exercice = self.construire(apercu=True)
+            except Exception:
+                exercice = self._marquer_fautifs()
         except Exception:
             self.preparation, self.scenario_source, self.zone_option = ancienne, ancienne_source, ancienne_option
             raise
@@ -677,6 +687,20 @@ class Salle:
         self.boucle = BoucleArretee(exercice.monde, self.boucle.acceleration if self.boucle else self.acceleration)
         for installer in self.installations:
             installer(exercice, self.boucle)
+
+    def _marquer_fautifs(self) -> Any:
+        """Aperçu refusé : navires ajoutés un à un, ceux qui le font refuser marqués de leur motif (à terre, contact,
+        modèle illisible…) ; rend l'aperçu des autres. L'exception remonte si même sans eux il est impossible (zone)."""
+        complete, retenus = self.preparation, []
+        for navire in navires_valides(complete):
+            self.preparation = {**complete, "navires": [*retenus, navire]}
+            try:
+                self.construire(apercu=True)
+                retenus.append(navire)
+            except Exception as panne:
+                navire["motif"] = str(panne)
+        self.preparation = complete
+        return self.construire(apercu=True)
 
     def _garder_eclairage(self, exercice: Any) -> None:
         """Heure d'éclairage réglée en préparation (§ 10.2 : à tout moment), redéposée dans le monde qui remplace
@@ -698,8 +722,8 @@ class Salle:
         dont un nom est refusé) ; rend le chemin."""
         if not MOTIF_NOM_SCENARIO.fullmatch(nom):
             raise ErreurPreparation(f"nom de scénario « {nom} » : lettres minuscules sans accent, chiffres et _")
-        if not self.preparation["navires"]:
-            raise ErreurPreparation("préparation sans navire : rien à enregistrer")
+        if not navires_valides(self.preparation):
+            raise ErreurPreparation("préparation sans navire valide : rien à enregistrer")
         if nom in lister_scenarios_bibliotheque():
             raise ErreurPreparation(f"« {nom} » est un scénario de la bibliothèque, qui n'est jamais remplacé : "
                                     "choisir un autre nom")
@@ -717,6 +741,18 @@ class Salle:
         shutil.copyfile(temporaire, chemin)
         return chemin
 
+    @staticmethod
+    def supprimer(nom: str) -> Path:
+        """Scénario enregistré supprimé (<enregistrements>/scenarios/<nom>.toml) ; un scénario de la bibliothèque ne
+        l'est jamais. Rend le chemin supprimé ; ErreurPreparation sinon."""
+        if nom in lister_scenarios_bibliotheque():
+            raise ErreurPreparation(f"« {nom} » est un scénario de la bibliothèque, qui n'est jamais supprimé")
+        chemin = dossier_scenarios_enregistres() / f"{nom}.toml"
+        if not MOTIF_NOM_SCENARIO.fullmatch(nom) or not chemin.is_file():
+            raise ErreurPreparation(f"scénario enregistré inconnu : « {nom} »")
+        chemin.unlink()
+        return chemin
+
     # --- Lancement et arrêt ----------------------------------------------------------------------------
     def lancer(self, exercice_complet: Any | None = None, pause: bool = False) -> None:
         """Préparation → en cours : exercice complet construit (sauf s'il est donné), journaux de session ouverts,
@@ -729,8 +765,8 @@ class Salle:
 
         if self.etat == EXERCICE_EN_COURS:
             raise RuntimeError("exercice déjà en cours")
-        if not self.preparation["navires"]:
-            raise ErreurPreparation("aucun navire dans la préparation : rien à lancer")
+        if not navires_valides(self.preparation):
+            raise ErreurPreparation("aucun navire valide dans la préparation : rien à lancer")
         acceleration = self.boucle.acceleration if self.boucle is not None else self.acceleration
         exercice = self.construire(apercu=False) if exercice_complet is None else exercice_complet
         self._garder_eclairage(exercice)
@@ -810,7 +846,7 @@ class Salle:
             raise ErreurPreparation("aucun exercice en cours")
         exercice = self.exercice
         monde = exercice.monde
-        if nom not in monde.etats or nom not in exercice.navires:
+        if not monde.present(nom) or nom not in exercice.navires:
             raise ErreurPreparation(f"navire inconnu : « {nom} »")
         n, e, cap, vitesse = float(n), float(e), float(cap), float(vitesse)
         if not 0.0 <= vitesse <= VITESSE_DEPLACEMENT_MAX:
@@ -827,7 +863,7 @@ class Salle:
                                else (lambda pn, pe: hauteurs_points(monde.numero_pas, pn, pe)))
         except ErreurBibliotheque as panne:
             raise ErreurPreparation(str(panne)) from panne
-        libere = "fige" in monde.etats[nom].discrets
+        libere = nom in monde.etats and "fige" in monde.etats[nom].discrets     # PNJ ajouté en pause : pas encore au monde
         if libere:
             monde.liberer(nom)
         monde.deplacer(nom, n, e, cap_grille, vitesse)
@@ -935,7 +971,7 @@ class Salle:
         """En cours : navire sans cabine retiré au début du pas suivant (journalisé) ; ErreurPreparation sinon."""
         exercice = self._controler_pnj_direct()
         navire = exercice.navires.get(nom)
-        if navire is None or nom not in exercice.monde.modeles:
+        if navire is None or not exercice.monde.present(nom):
             raise ErreurPreparation(f"navire inconnu : « {nom} »")
         if navire.joue:
             raise ErreurPreparation(f"navire « {nom} » attribué à une cabine : seul un navire de trafic se retire en direct")
@@ -948,7 +984,7 @@ class Salle:
         (journalisée) ; ErreurPreparation sinon."""
         exercice = self._controler_pnj_direct()
         navire = exercice.navires.get(nom)
-        if navire is None or nom not in exercice.monde.modeles:
+        if navire is None or not exercice.monde.present(nom):
             raise ErreurPreparation(f"navire inconnu : « {nom} »")
         if navire.joue:
             raise ErreurPreparation(f"navire « {nom} » attribué à une cabine : une route seulement pour un navire de trafic")

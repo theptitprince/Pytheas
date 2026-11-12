@@ -282,3 +282,13 @@ flottaison = 14.94             # m au-dessus du point le plus bas du modèle : t
 mats = [[139.8, 23.4], [-119.3, 38.0]]   # têtes de mât du modèle, x et z en m, de l'avant vers l'arrière : elles portent les feux, aucun mât n'est ajouté
 etrave_plus = true   # sens de l'axe long, vu en images (revue du 07/11/2026) : le score de l'import, souvent proche de zéro, ne décide plus
 lacet = 180.0                  # étrave mal reconnue à l'import : vue sur le profil
+
+[pilote]
+# ESTIME, méthode : banc du pilote (python -m pytheas.banc_essais --regler-pilote, 2026-11-11), grille gain × contre-barre
+# puis affinage ; barre la plus calme (course la plus petite) qui tient les critères du § 6.9 : dépassement < 2°,
+# écart résiduel < 0,5°, cap tenu à ±0,5° moins de 2 min après le virage ; changements de cap de ±30° et ±90° à
+# 15,5 nœuds, sans vent et avec vent de 30 nœuds du travers tribord du cap à suivre.
+# Mesures, pire des cas sans vent / avec vent : dépassement 0,57° / 0,55°, écart résiduel 0,13° / 0,15°,
+# tenue à ±0,5° 70 s / 64 s ; course de barre 589° sur les huit cas.
+gain = 8.0
+contre_barre = 2.0

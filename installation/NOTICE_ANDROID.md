@@ -7,7 +7,7 @@ n'existe pas sur Android : elle reste sur les PC de la cabine. L'appareil est un
 comme une autre : il se connecte au serveur de l'instructeur par le Wi-Fi et ne montre que ce que montrent les
 instruments en service du navire.
 
-Fichier à installer : `Phileas-Instruments.apk` (dossier `dist\Phileas-Android\` de la construction, une trentaine de
+Fichier à installer : `Phileas-Instruments.apk` (dossier `_SIMU_ESSAI\Phileas-Android\` de la construction, une trentaine de
 Mo). Appareils : Android 7.0 ou plus récent, processeur 64 bits (arm64, tous les appareils récents), OpenGL ES 3.0.
 
 Les noms des menus d'Android changent un peu d'un fabricant et d'une version à l'autre (Samsung, Xiaomi, Pixel…) :

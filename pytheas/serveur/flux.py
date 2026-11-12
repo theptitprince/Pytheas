@@ -7,7 +7,7 @@ simulé ; il envoie à chaque fenêtre ce que voit ou mesure son poste, rien de 
 - **monde** (fenêtres de vue : Phileas Vue) : pose et mouvement de tous les navires, feux et marques, mer et météo
   visibles, éclairage ; aucune commande, aucune mesure ;
 - **instruments** (fenêtres d'instruments et de commande : Phileas Instruments) : le seul navire de la cabine, état
-  de ses commandes, alarmes, instruments en service, afficheurs éteints, AIS ; jamais une
+  de ses commandes, alarmes, instruments en service, afficheurs allumés, AIS ; jamais une
   grandeur du monde ;
 - **NMEA 0183** au format IEC 61162-450 (datagrammes « UdPbC\\0 », bloc d'étiquette, phrases) : les mesures des
   capteurs en service du navire (`pytheas.serveur.capteurs`, `pytheas.commun.nmea`), envoyées aux mêmes fenêtres
@@ -17,17 +17,19 @@ simulé ; il envoie à chaque fenêtre ce que voit ou mesure son poste, rien de 
   émet ses messages 1 (rapport de position, période de la classe A selon la vitesse) et 5 (données statiques, toutes
   les 6 min), reçus en VDM par les autres cabines et en VDO par la sienne.
 
-Ce module ne fait que construire les datagrammes (fonctions du thread réseau, à partir d'un instantané : rien n'y
-touche au monde) ; `pytheas.serveur.reseau` les envoie. Les périodes NMEA et AIS se comptent en pas de simulation,
+Les mesures des capteurs se calculent dans le thread physique (`instantane_mesure`, § 4.8 : asyncio pour le réseau
+seulement), aux pas qui précèdent une échéance de publication ; le reste du module construit les datagrammes (thread
+réseau, à partir d'un instantané : rien n'y touche au monde), que `pytheas.serveur.reseau` envoie. Les périodes NMEA et AIS se comptent en pas de simulation,
 comme celles d'instruments qui vivent dans le temps du monde : une échéance de publication porte les phrases dues
 depuis la précédente, chacune une fois, avec la mesure du dernier pas ; en pause, le temps ne passe pas et aucune
-phrase ne part.
+phrase ne part. Une échéance dont l'instantané n'a pas de mesures (pas tombé hors de la fenêtre) n'en porte aucune :
+ses phrases partent à la suivante, sans en perdre.
 """
 
 from __future__ import annotations
 
 import socket
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any, Iterable, Mapping
 
 from pytheas.commun.nmea import (
@@ -107,8 +109,7 @@ class _NavireNmea:
 class Flux:
     """Fabrique des datagrammes de chaque flux pour une échéance de publication (thread réseau)."""
 
-    def __init__(self, periode: float) -> None:
-        del periode                             # passée par reseau.py ; les cadences se comptent en pas simulés
+    def __init__(self) -> None:
         self.dernier_pas = -1                   # pas de la dernière échéance (−1 : aucune ; tout est dû)
         self._navires: dict[str, _NavireNmea] = {}
         self.octets: dict[str, int] = {FLUX_ETAT: 0, FLUX_MONDE: 0, FLUX_INSTRUMENTS: 0, FLUX_NMEA: 0}
@@ -127,9 +128,10 @@ class Flux:
                     retard: float, numero_exercice: int, declenche: bool, hors_echeance: bool = False) -> Publication:
         """Datagrammes de cette échéance, construits à la demande ; ses phrases sont celles dues depuis le pas de la
         précédente. `hors_echeance` : publication faite entre deux échéances (premier état d'une session, changement
-        montré en pause) : elle ne porte aucune phrase NMEA, les capteurs et l'AIS n'émettant qu'à leur cadence."""
+        montré en pause) : elle ne porte aucune phrase NMEA, les capteurs et l'AIS n'émettant qu'à leur cadence ; de
+        même un instantané sans mesures, dont les phrases restent dues à l'échéance suivante."""
         intervalle = None
-        if not hors_echeance:
+        if not hors_echeance and instantane.mesures is not None:
             fin = instantane.numero_pas
             if fin < self.dernier_pas:          # temps revenu en arrière : tout est dû, échéances AIS reprises
                 self.dernier_pas = -1
@@ -169,7 +171,6 @@ class Publication:
         self._etat: list[bytes] | None = None
         self._monde: list[bytes] | None = None
         self._instruments: dict[str, bytes | None] = {}
-        self._mesures: dict[str, dict[str, Any] | None] = {}
         self._nmea: dict[str, list[tuple[str, str]]] = {}
         self._nmea_450: dict[str, list[bytes]] = {}
         self._ais: list[tuple[str, list[str], list[str]]] | None = None
@@ -177,7 +178,8 @@ class Publication:
     @property
     def navires(self) -> dict[str, dict[str, Any]]:
         if self._navires is None:
-            self._navires = navires_publies(self.exercice, self.instantane)
+            self._navires = (self.instantane.navires if self.instantane.navires is not None
+                             else navires_publies(self.exercice, self.instantane))
         return self._navires
 
     # --- JSON ------------------------------------------------------------------------------------------------
@@ -214,17 +216,8 @@ class Publication:
 
     # --- Capteurs et NMEA --------------------------------------------------------------------------------------
     def mesures(self, nom: str) -> dict[str, Any] | None:
-        """Mesures des instruments en service du navire (dictionnaire du contrat des capteurs)."""
-        if nom not in self._mesures:
-            mesures = None
-            navire = self.exercice.navires.get(nom)
-            verite = (verite_capteurs(self.exercice, self.instantane, nom, self.navires.get(nom))
-                      if navire is not None and nom in self.navires else None)
-            if verite is not None:
-                declinaison, deviation = getattr(self.exercice.monde, "magnetisme", {}).get(nom, (0.0, (0.0,) * 5))
-                mesures = mesurer(verite, getattr(navire, "instruments", INSTRUMENTS), declinaison, deviation)
-            self._mesures[nom] = mesures
-        return self._mesures[nom]
+        """Mesures des instruments en service du navire, prises dans le thread physique (`instantane_mesure`)."""
+        return (self.instantane.mesures or {}).get(nom)
 
     def phrases(self, nom: str) -> list[tuple[str, str]]:
         """Phrases NMEA (source, phrase) dues à cette échéance pour le navire (capteurs, puis AIS : VDO du sien, VDM
@@ -298,6 +291,22 @@ class Publication:
                 etat_nmea.prochain_statique = _suivante(etat_nmea.prochain_statique, debut, fin,
                                                         PERIODE_AIS_STATIQUE / self.dt)
         return self._ais
+
+
+def instantane_mesure(exercice: Exercice, instantane: Instantane) -> Instantane:
+    """Thread physique (§ 4.8) : instantané complété des navires publiés et des mesures des instruments en service de
+    chaque navire (dictionnaire du contrat des capteurs ; None pour un navire sans vérité publiable)."""
+    navires = navires_publies(exercice, instantane)
+    mesures: dict[str, dict[str, Any] | None] = {}
+    for nom, publie in navires.items():
+        navire = exercice.navires.get(nom)
+        verite = verite_capteurs(exercice, instantane, nom, publie) if navire is not None else None
+        if verite is None:
+            mesures[nom] = None
+            continue
+        declinaison, deviation = getattr(exercice.monde, "magnetisme", {}).get(nom, (0.0, (0.0,) * 5))
+        mesures[nom] = mesurer(verite, getattr(navire, "instruments", INSTRUMENTS), declinaison, deviation)
+    return replace(instantane, navires=navires, mesures=mesures)
 
 
 def _suivante(prevue: int, debut: int, fin: int, periode: float) -> int:

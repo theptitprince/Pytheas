@@ -87,7 +87,7 @@ pose = "plat"
 [[places]]
 nom = "téléphone 1"
 ident = ""
-roles = "gps,loch,anemometre"
+roles = "gps,loch,rd33"
 x = 0.1539
 y = 0.4229
 orientation_deg = 20.0
@@ -98,7 +98,7 @@ bas = 0.78
 [[places]]
 nom = "téléphone 2"
 ident = ""
-roles = "gyro,ais"
+roles = "gyro,fa170"
 x = -0.1165
 y = 0.4347
 orientation_deg = -15.0

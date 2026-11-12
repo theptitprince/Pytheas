@@ -4,6 +4,7 @@
   "lu": {
     "cabine": "Cabine 1",
     "clignoter": false,
+    "ecrans": [],
     "ident": "GROS-PC#1@1920x1080",
     "mode": "simulation",
     "navire": "eflexer",
@@ -25,7 +26,9 @@
         "haut": 0.237
       }
     ],
+    "portrait": false,
     "roles": "vue3d",
+    "son": true,
     "type": "affectation",
     "vue": {
       "azimut": 0.0,

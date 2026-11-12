@@ -223,6 +223,11 @@ FICHIER = "fichier"
 FICHIER_MORCEAU = "fichier_morceau"
 TYPES_CLIENT_TCP = (*TYPES_CLIENT_TCP, FICHIER)
 TYPES_SERVEUR_TCP = (*TYPES_SERVEUR_TCP, FICHIER_MORCEAU)
+# 0.30.0 : efforts par module de chaque navire (vérité), publiés toutes les PERIODE_EFFORTS s d'horloge en mode labo,
+# au poste instructeur et aux fenêtres de cabine qui demandent les champs (courbes en direct ; message champs : 2 s).
+EFFORTS = "efforts"
+TYPES_SERVEUR_TCP = (*TYPES_SERVEUR_TCP, EFFORTS)
+PERIODE_EFFORTS = 0.5
 TAILLE_MORCEAU = 45000            # octets d'un morceau avant base64 (60 000 caractères : une ligne TCP de moins de 64 Kio)
 # Rôles des fichiers publiés (zone.paquet.fichiers[].role) : carte complète des postes (message « zone » complet,
 # décor 3D compris) ; rendu d'une cellule S-57 (poste instructeur).
@@ -251,7 +256,11 @@ MODE_CONFIGURATION = "configuration"
 MODE_SIMULATION = "simulation"
 MODES_ECRAN = (MODE_CONFIGURATION, MODE_SIMULATION)
 ACTIONS_CONFIGURATEUR = ("disposer", "basculer", "identifier", "enregistrer", "charger", "supprimer", "renommer",
-                         "exporter", "importer")
+                         "exporter", "importer", "renommer_cabine", "supprimer_cabine")
+# 0.30.0 : écrans de Windows du même PC couverts en plus par la fenêtre d'une place (une copie de Phileas par fenêtre,
+# une fenêtre sur plusieurs écrans) ; copie d'un afficheur (appareil ou onglet d'une fenêtre), longueur bornée.
+ECRANS_JOINTS_MAX = 8
+LONGUEUR_COPIE = 80
 APPLICATIONS_ECRAN = ("vue", "instruments", "")
 PLACES_MAX = 16                   # places (écrans) d'une cabine
 BAS_ECRAN_DEFAUT = 0.75           # m : bord bas d'un écran au-dessus du plancher (ESTIME : écran posé sur un bureau)
@@ -286,8 +295,8 @@ FENETRE_VUE3D = "vue3d"
 # 0.16.0 (J9a) : Phileas Vue sur un seul écran : vue 3D en haut, bande d'instruments à onglets en bas ; elle conduit.
 FENETRE_VUE_CONNING = "vue_conning"
 # 0.16.0 (J9a, « on joue le vrai ») : instruments d'un navire, tous en service par défaut (l'instructeur en retire au
-# chargement : salle.preparation.navires[].instruments). Chacun est aussi un rôle de fenêtre (onglet du conning,
-# regroupable), le sondeur l'étant depuis J7. La cabine ne voit une grandeur que par un instrument en service.
+# chargement : salle.preparation.navires[].instruments). La cabine ne voit une grandeur que par un instrument en
+# service.
 INSTRUMENT_GPS = "gps"
 INSTRUMENT_GYRO = "gyro"
 INSTRUMENT_MAGNETIQUE = "magnetique"
@@ -298,8 +307,9 @@ INSTRUMENT_CLINOMETRE = "clinometre"
 INSTRUMENT_AIS = "ais"
 INSTRUMENTS = (INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_MAGNETIQUE, INSTRUMENT_LOCH, INSTRUMENT_SONDEUR,
                INSTRUMENT_ANEMOMETRE, INSTRUMENT_CLINOMETRE, INSTRUMENT_AIS)
-FENETRES_INSTRUMENTS = (INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_MAGNETIQUE, INSTRUMENT_LOCH, INSTRUMENT_ANEMOMETRE,
-                        INSTRUMENT_CLINOMETRE, INSTRUMENT_AIS)
+# Rôles de fenêtre des instruments OpenBridge (même nom que l'instrument) ; gyro : gyrocompas et compas magnétique sur
+# une même fenêtre ; AIS et anémomètre se lisent sur le FA-170 et le RD-33 (Furuno partout, § 6.8).
+FENETRES_INSTRUMENTS = (INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_LOCH, INSTRUMENT_CLINOMETRE)
 # 0.16.0 : source du cap du pilote automatique (choix d'ETDEL) ; statuts de navigation de l'AIS, 0 à STATUT_AIS_MAX
 # (ITU-R M.1371-5, message 1 : 15 = non défini).
 SOURCES_CAP = ("gyro", "magnetique")
@@ -349,6 +359,10 @@ FENETRES_ONGLETS = (FENETRE_CONNING, FENETRE_SONDEUR, FENETRE_FEUX, FENETRE_SIGN
                     *FENETRES_INSTRUMENTS, FENETRE_CONDUITE, FENETRE_MOUILLAGE, FENETRE_AMARRAGE, *APPAREILS,
                     FENETRE_MOSAIQUE)
 SEPARATEUR_FENETRES = ","
+# Rôles de fenêtre retirés (§ 6.8, Furuno partout) et le rôle qui les remplace : refusés avec ce motif (une
+# configuration de cabine enregistrée peut encore les nommer).
+FENETRES_RETIREES = {INSTRUMENT_AIS: APPAREIL_FA170, INSTRUMENT_ANEMOMETRE: APPAREIL_RD33,
+                     INSTRUMENT_MAGNETIQUE: INSTRUMENT_GYRO}
 # 0.13.2 (décision d'ETDEL) : seules ces fenêtres donnent des ordres ; les autres (vue 3D, ECDIS, radar, sondeur) ne
 # font qu'afficher. Une fenêtre tout-en-un suit seule son navire (exclusive). 0.16.0 : vue_conning aussi ; un seul
 # poste aux commandes par navire (message commande), les autres fenêtres de conduite sont spectatrices.
@@ -377,8 +391,9 @@ FENETRES_MONDE = (FENETRE_VUE3D, FENETRE_VUE_CONNING)
 # qui affichent l'alarme. Au plus ACQUITTEMENTS_MAX alarmes acquittées par navire (les codes connus sont bien moins).
 # 0.20.0 (J11b) : le sondeur FE-700 affiche les alarmes du sondeur (petits fonds « sondeur:seuil », fond perdu
 # « sondeur:fond_perdu ») ; genre « ais » : alarmes calculées par le moniteur AIS FA-170 sur les messages reçus
-# (collision par CPA et TCPA : « ais:cpa » ; cible perdue : « ais:perdue » ; état de navigation incohérent avec la
-# vitesse : « ais:statut »).
+# (cible perdue : « ais:perdue » ; état de navigation incohérent avec la vitesse : « ais:statut » ; ni CPA ni TCPA,
+# § 6.10). Pilote : source du cap absente (« pilote:source » : instrument hors service, un afficheur éteint n'y fait rien ; mode AUTO
+# et passage à cette source refusés, retour en manuel).
 FENETRES_ALARMES = {
     "alerte": FENETRES_CONDUITE, "machine": FENETRES_CONDUITE, "fige": FENETRES_CONDUITE,
     "sondeur": (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_SONDEUR, FENETRE_VUE_CONNING, APPAREIL_FE700),
@@ -388,7 +403,7 @@ FENETRES_ALARMES = {
 ALARME_SONDEUR = "sondeur:seuil"
 ALARME_PILOTE = "pilote:ecart_cap"
 ALARME_FOND_PERDU = "sondeur:fond_perdu"
-ALARME_AIS_CPA = "ais:cpa"
+ALARME_PILOTE_SOURCE = "pilote:source"
 ALARME_AIS_PERDUE = "ais:perdue"
 ALARME_AIS_STATUT = "ais:statut"
 ALARME_NOM_MAX = 48
@@ -447,7 +462,8 @@ TRANSITION_ECLAIRAGE_DEFAUT = 5.0
 TRANSITION_ECLAIRAGE_MAX = 60.0
 ACTION_CHARGER = "charger"
 ACTION_ENREGISTRER = "enregistrer"
-ACTIONS_SCENARIO = (ACTION_CHARGER, ACTION_ENREGISTRER)
+ACTION_SUPPRIMER = "supprimer"            # 0.30.0 : scénario enregistré (jamais un de la bibliothèque)
+ACTIONS_SCENARIO = (ACTION_CHARGER, ACTION_ENREGISTRER, ACTION_SUPPRIMER)
 # Causes du figeage d'un navire par un contact (etat.navires[].fige.cause ; docs/10 § 5.10).
 CAUSES_FIGEAGE = ("echouage", "abordage", "defense", "ouvrage")
 # Longueur d'une clé d'instructeur : 32 chiffres hexadécimaux (128 bits), comme un jeton de session.
@@ -1238,8 +1254,9 @@ _PILOTE = _objet({
     "ecart_alarme": (_nombre_positif, _OBLIGATOIRE),
     "alarme": (_booleen, False),
     "virage": (_booleen, False),
-    # 0.16.0 : source du cap tenu (SOURCES_CAP).
+    # 0.16.0 : source du cap tenu (SOURCES_CAP) ; source_absente : alarme « pilote:source ».
     "source": (_chaine, SOURCES_CAP[0]),
+    "source_absente": (_booleen, False),
     # 0.20.0 : méthode de virage (METHODES_VIRAGE) et rayon des virages en méthode « rayon » (m).
     "methode": (_chaine, METHODE_TAUX),
     "rayon": (_nombre_positif, RAYON_PILOTE_DEFAUT),
@@ -1339,7 +1356,9 @@ def _schema_navire_prepare(serveur: bool) -> dict[str, tuple[Lecteur, Any]]:
             # 0.16.0 : instruments en service sur le navire (INSTRUMENTS par défaut).
             "instruments": (_tableau(_chaine), list(INSTRUMENTS)),
             # 0.18.0 : livrée ("" : par défaut du modèle ; LIVREE_HASARD : tirée par le serveur) ; route (sans cabine).
-            "livree": (_chaine, ""), "route": (_ROUTE_OU_NULL, None)}
+            "livree": (_chaine, ""), "route": (_ROUTE_OU_NULL, None),
+            # 0.30.0 : navire invalide gardé dans la préparation sans être construit (motif ; "" : valide).
+            **({"motif": (_chaine, "")} if serveur else {})}
 
 
 def _navire_prepare_client(lus: dict[str, Any], lieu: str) -> None:
@@ -1510,7 +1529,8 @@ _SCHEMA_NAVIRE_INSTRUMENTS = {
     "nom": (_chaine, _OBLIGATOIRE),
     **{cle: _SCHEMA_NAVIRE_ETAT[cle] for cle in CHAMPS_ETAT_COMMANDES},
     "instruments": (_tableau(_chaine), list(INSTRUMENTS)),
-    "afficheurs_eteints": (_tableau(_chaine), []),
+    # 0.30.0 : afficheurs allumés, un par copie (« instrument/copie ») ; tous éteints au départ (§ 6.5).
+    "afficheurs_allumes": (_tableau(_chaine), []),
     "ais": (_objet({"en_service": (_booleen, True), "statut": (_entier, 0.0),
                     # 0.20.0 (J11b) : données de voyage (défauts : non disponibles).
                     "destination": (_chaine, ""), "tirant": (_nombre_non_negatif, 0.0), "eta": (_chaine, ""),
@@ -1556,6 +1576,9 @@ _PLACE = _objet({
     "x": (_nombre, _OBLIGATOIRE), "y": (_nombre, _OBLIGATOIRE), "orientation": (_nombre, 0.0),
     "largeur": (_nombre_positif, _OBLIGATOIRE), "hauteur": (_nombre_positif, _OBLIGATOIRE),
     "bas": (_nombre, BAS_ECRAN_DEFAUT), "pose": (_pose_ecran, POSE_DEBOUT), "vue": (_ou_null(_VUE_ECRAN), None),
+    # 0.30.0 : écrans de Windows du même PC couverts en plus par la fenêtre ; sortie son de la cabine ; écran d'un PC
+    # tourné en portrait (faux : paysage ; un appareil Android s'oriente seul).
+    "ecrans": (_tableau(_entier), []), "son": (_booleen, False), "portrait": (_booleen, False),
 })
 # Disposition d'une cabine : œil de l'officier (m, hauteur au-dessus du plancher), places, instruments en service de
 # la configuration, type de navire et nom de la configuration enregistrée dont elle vient ("" : aucune).
@@ -1572,6 +1595,7 @@ _ECRAN_ETAT = _objet({
     "ecran": (_entier, 0.0), "largeur": (_entier, 0.0), "hauteur": (_entier, 0.0),
     "largeur_mm": (_nombre_non_negatif, 0.0), "hauteur_mm": (_nombre_non_negatif, 0.0),
     "application": (_chaine, ""), "plateforme": (_chaine, ""), "present": (_booleen, False),
+    "fenetre_largeur": (_entier, 0.0), "fenetre_hauteur": (_entier, 0.0),
     "libre": (_booleen, False), "adresse": (_chaine, ""), "fenetre_id": (_chaine, ""),
     "cabine": (_chaine, ""), "place": (_chaine, ""), "mode": (_chaine, MODE_CONFIGURATION),
 })
@@ -1668,7 +1692,9 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
     COMMANDE: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "groupe": (_chaine, "")}, None),
     ETAT_COMMANDE: ({"navire": (_chaine_non_vide, _OBLIGATOIRE), "groupes": (_groupes_commande, _OBLIGATOIRE)}, None),
     AFFICHEUR: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "instrument": (_chaine, _OBLIGATOIRE),
-                 "marche": (_booleen, _OBLIGATOIRE)}, None),
+                 "marche": (_booleen, _OBLIGATOIRE),
+                 # 0.30.0 : copie de l'afficheur (appareil ou onglet et fenêtre ; "" : copie commune).
+                 "copie": (_chaine, "")}, None),
     AIS: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "en_service": (_ou_null(_booleen), None),
            "statut": (_ou_null(_entier), None),
            # 0.20.0 (J11b) : données de voyage (null : inchangées), bornées par le serveur.
@@ -1683,11 +1709,18 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
     ECRAN: ({"id": _ID, "appareil": (_chaine, ""), "poste": (_chaine_non_vide, _OBLIGATOIRE), "ecran": (_entier, 0.0),
              "largeur": (_entier, _OBLIGATOIRE), "hauteur": (_entier, _OBLIGATOIRE),
              "largeur_mm": (_nombre_non_negatif, 0.0), "hauteur_mm": (_nombre_non_negatif, 0.0),
-             "application": (_chaine, ""), "plateforme": (_chaine, ""), "libre": (_booleen, False)}, None),
+             "application": (_chaine, ""), "plateforme": (_chaine, ""), "libre": (_booleen, False),
+             # 0.30.0 : taille de la fenêtre (px ; 0 : inconnue).
+             "fenetre_largeur": (_entier, 0.0), "fenetre_hauteur": (_entier, 0.0)}, None),
     AFFECTATION: ({"ident": (_chaine_non_vide, _OBLIGATOIRE), "numero": (_entier, _OBLIGATOIRE),
                    "mode": (_chaine, _OBLIGATOIRE), "nom": (_chaine, ""), "cabine": (_chaine, ""),
                    "navire": (_chaine, ""), "roles": (_chaine, ""), "vue": (_ou_null(_VUE_ECRAN), None),
-                   "panorama": (_tableau(_VUE_ECRAN), []), "clignoter": (_booleen, False)}, None),
+                   "panorama": (_tableau(_VUE_ECRAN), []), "clignoter": (_booleen, False),
+                   # 0.30.0 : écrans de Windows couverts par la fenêtre (le sien d'abord ; [] : le sien seul) ; sortie
+                   # son de la cabine (faux : fenêtre muette).
+                   "ecrans": (_tableau(_entier), []), "son": (_booleen, True),
+                   # 0.30.0 : écran de la place tourné en portrait (faux : paysage).
+                   "portrait": (_booleen, False)}, None),
     CONFIGURATEUR: ({"id": _ID, "action": (_chaine, _OBLIGATOIRE), "cabine": (_chaine, ""), "ident": (_chaine, ""),
                      "mode": (_chaine, ""), "nom": (_chaine, ""), "nouveau_nom": (_chaine, ""),
                      "archive": (_chaine, ""), "remplacer": (_booleen, False),
@@ -1730,6 +1763,10 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
                      # J12 : facteur de rafale (nombre, borné par le serveur à [RAFALES_MIN, RAFALES_MAX]).
                      "rafales": (_NOMBRE_OU_NULL, None)},
                     _au_moins_un("vent", "courant", "visibilite", "nuages", "pluie", "rafales")),
+    # 0.30.0 : efforts X, Y, N (N, N·m) de chaque module, par navire (mode labo).
+    EFFORTS: ({"pas": (_entier, _OBLIGATOIRE), "heure": (_nombre, _OBLIGATOIRE),
+               "navires": (_tableau(_objet({"nom": (_chaine, _OBLIGATOIRE), "efforts": (_table_de_listes, {})})),
+                           [])}, None),
     # J12 (0.22.0) : zones d'environnement de l'instructeur (le jeu complet, qui remplace le précédent).
     ZONES: ({"id": _ID, "zones": (_tableau(_ZONE_ENVIRONNEMENT), _OBLIGATOIRE)}, _zones_coherentes),
     # J12 : champs de l'environnement (vérité) au poste instructeur, façon Windy : grille dans le plan de calcul,
@@ -2078,8 +2115,12 @@ def roles_fenetre(fenetre: str) -> tuple[str, ...]:
 def motif_fenetre(fenetre: str) -> str:
     """J7 : motif du refus d'un rôle de fenêtre regroupé, "" s'il est admis. Un rôle seul est toujours admis (un rôle
     inconnu est lu tel quel et n'affiche que, comme en 0.13.2) ; plusieurs rôles ne se regroupent que parmi
-    FENETRES_ONGLETS (ni la tout-en-un, ni la vue 3D, affichage pur, ni l'ECDIS, ni le radar)."""
+    FENETRES_ONGLETS (ni la tout-en-un, ni la vue 3D, affichage pur, ni l'ECDIS, ni le radar). Un rôle retiré
+    (FENETRES_RETIREES) est refusé, seul ou regroupé."""
     roles = roles_fenetre(fenetre)
+    for role in roles:
+        if role in FENETRES_RETIREES:
+            return f"rôle de fenêtre « {role} » retiré : prendre « {FENETRES_RETIREES[role]} »"
     if len(roles) <= 1:
         return ""
     autres = [role for role in roles if role not in FENETRES_ONGLETS]

@@ -647,3 +647,13 @@ couleur_superstructure = "#e8e8e3"
 couleur_toit = "#80878c"
 couleur_cheminee = "#c9cdcf"
 couleur_cheminee_bande = "#e06a1f"
+
+[pilote]
+# ESTIME, méthode : banc du pilote (python -m pytheas.banc_essais --regler-pilote, 2026-11-11), grille gain × contre-barre
+# puis affinage ; barre la plus calme (course la plus petite) qui tient les critères du § 6.9 : dépassement < 2°,
+# écart résiduel < 0,5°, cap tenu à ±0,5° moins de 2 min après le virage ; changements de cap de ±30° et ±90° à
+# 8,0 nœuds, sans vent et avec vent de 30 nœuds du travers tribord du cap à suivre.
+# Mesures, pire des cas sans vent / avec vent : dépassement 0,30° / 1,33°, écart résiduel 0,00° / 0,16°,
+# tenue à ±0,5° 0 s / 114 s ; course de barre 405° sur les huit cas.
+gain = 8.94
+contre_barre = 0.5

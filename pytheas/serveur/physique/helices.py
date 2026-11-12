@@ -75,15 +75,22 @@ K_T et K_Q (CourbesCPP) :
 - Petits pas, de 0 à 0,6 (ESTIME, méthode) : interpolation linéaire en P/D entre la série B à P/D = 0,6 et la courbe
   à pas nul, définie par
       K_T(J, 0) = K_T,B(J, 0,6) − K_T,B(0, 0,6)
-      K_Q(J, 0) = K_Q,B(J, 0,6) − K_Q,B(0, 0,6) + K_Q0
-  soit K_T(J, P/D) = K_T,B(J, 0,6) − (1 − P/D/0,6)·K_T,B(0, 0,6), et de même pour K_Q avec K_Q,B(0, 0,6) − K_Q0.
+      K_Q(J, 0) = K_Q0
+  soit K_T(J, P/D) = K_T,B(J, 0,6) − (1 − P/D/0,6)·K_T,B(0, 0,6) et K_Q(J, P/D) = K_Q0 + P/D/0,6·(K_Q,B(J, 0,6) − K_Q0).
   Au point fixe (J = 0), le pas nul ne donne aucune poussée (c'est la définition du « pas nul » du transmetteur :
   Stop = poussée nulle) et seule la traînée des pales, tangentielle, demande un couple K_Q0 ; K_Q0 = 10 % de
   K_Q,B(0, 1,2), hypothèse de Smogeli (2006, § 8.1.2) pour une B4-70 (« a propeller power consumption of 10 % of the
-  value at about P/D = 1.2 »). En route (J > 0), la courbe à pas nul garde la pente en J de la série à P/D = 0,6 :
-  la pale à incidence négative freine (K_T < 0) et l'eau entraîne l'hélice (K_Q diminue, jusqu'à devenir négatif),
-  comme une hélice réglée au pas nul en route. K_T et K_Q croissent avec le pas à J fixé et sont continus en
-  P/D = 0,6. Une courbe à pas nul « traînée seulement » à J > 0 (sans la portance négative)
+  value at about P/D = 1.2 »). En route (J > 0), la poussée à pas nul garde la pente en J de la série à P/D = 0,6 :
+  la pale à incidence négative freine (K_T < 0). Le couple à pas nul reste K_Q0, positif, quel que soit J : essais
+  d'hélices à pas variable hors projet de Hawdon, Carlton & Leathard (1976, fig. 4 et 12, maquette n° 120, 4 pales,
+  A_E/A_0 = 0,665) : aux deux calages qui encadrent le pas nul (projet −20° et −30,87°, P/D ≈ +0,22 et −0,19 en
+  0,7R), lus sur les figures à ±0,002 près : K_Q ≈ 0,008 à J = 0, puis −0,005 et +0,020 à J = 0,8, soit ≈ 0,008
+  interpolé au pas nul ; la traînée y fait l'essentiel de la force tangentielle (p. 165) ; leur poussée à J = 0,8
+  (≈ −0,2 et −0,5) encadre K_T(0,8, 0) ≈ −0,3 ci-dessus. K_T croît avec le pas à J fixé ; K_Q, linéaire en pas de 0 à 0,6, décroît avec le pas en route quand
+  K_Q,B(J, 0,6) < K_Q0 (au-delà de J ≈ 0,5 pour l'hélice du ferry E-Flexer) ; tous deux sont continus en P/D = 0,6.
+  Écart connu : aux pas intermédiaires, Hawdon mesure un couple de turbine (K_Q ≈ −0,005 à J = 0,8 au calage
+  projet −20°) que l'interpolation linéaire ne rend pas (K_Q > 0). Une courbe à pas nul « traînée seulement » à
+  J > 0 pour la poussée (sans la portance négative)
   donnerait une poussée qui DIMINUE quand le pas augmente de 0 à 0,6 en route (la série B est déjà en poussée
   négative à P/D = 0,6 au-delà de J = 0,66) : rejetée.
 - J : premier quadrant ; J borné à J_MAX_SERIE (1,00 : K_T et K_Q de la série croissent avec le pas jusqu'à
@@ -96,7 +103,8 @@ K_T et K_Q (CourbesCPP) :
 
 Limiteur de charge (`machine.pas_limite_charge`, ESTIME, méthode) : le pas effectif est réduit pour que la
 puissance absorbée 2π·n·Q ne dépasse pas la puissance maximale de la ligne (ctx["puissance_max"], [machine]
-puissance_max_kW). Au coefficient d'avance J du moment, K_Q croît avec le pas : le plus grand pas admissible
+puissance_max_kW). Au coefficient d'avance J du moment, {pas : K_Q ≤ K_Q,max} est un intervalle [0, pas_limite]
+dès que le pas nul ne surcharge pas (K_Q linéaire en pas sous 0,6, croissant au-dessus) : le plus grand pas admissible
 `pas_limite` (fraction) est la racine de K_Q(J, pas) = K_Q,max, avec K_Q,max = P_max·η_R/(2π·ρ·n³·D⁵), cherchée
 par dichotomie sur [0, max(pas réel, pas ordonné)] seulement quand ce pas surcharge la machine. Pas effectif =
 min(pas réel, pas_limite) : la puissance n'excède jamais P_max ; le module machine ramène aussi le pas réel vers
@@ -611,14 +619,12 @@ class CourbesCPP:
 
     serie: wageningen_b.PolynomesSerieB
     K_T_serie_0: float      # K_T,B(0, 0,6) : poussée au point fixe au plus petit pas de la série
-    K_Q_serie_0: float      # K_Q,B(0, 0,6)
-    K_Q_pas_nul: float      # K_Q0 = K_Q(0, 0), ESTIME (Smogeli 2006, § 8.1.2)
+    K_Q_pas_nul: float      # K_Q0 = K_Q(J, 0), ESTIME (Smogeli 2006, § 8.1.2 ; Hawdon et al. 1976)
 
     @classmethod
     def creer(cls, AE_A0: float, Z: int) -> CourbesCPP:
         serie = wageningen_b.PolynomesSerieB.creer(AE_A0, Z)
         return cls(serie=serie, K_T_serie_0=serie.K_T(0.0, wageningen_b.P_D_MIN),
-                   K_Q_serie_0=serie.K_Q(0.0, wageningen_b.P_D_MIN),
                    K_Q_pas_nul=FRACTION_COUPLE_PAS_NUL * serie.K_Q(0.0, P_D_REFERENCE_COUPLE_PAS_NUL))
 
     def en_pas(self, J: float) -> tuple[tuple[float, ...], tuple[float, ...]]:
@@ -635,7 +641,8 @@ class CourbesCPP:
         if P_D >= wageningen_b.P_D_MIN:
             return self.serie.valeur_en_pas(c_Q, P_D)
         manque = 1.0 - P_D / wageningen_b.P_D_MIN
-        return self.serie.valeur_en_pas(c_Q, wageningen_b.P_D_MIN) - manque * (self.K_Q_serie_0 - self.K_Q_pas_nul)
+        K_Q_serie = self.serie.valeur_en_pas(c_Q, wageningen_b.P_D_MIN)
+        return K_Q_serie - manque * (K_Q_serie - self.K_Q_pas_nul)
 
     # --- Quatre quadrants (J4, ESTIME : voir l'en-tête du module) ---
     def avant(self, J: float, P_D: float) -> tuple[float, float]:

@@ -1480,21 +1480,30 @@ def importer(navire: str, fichier: Path, options: Options) -> dict[str, Any]:
 
 
 # 0.26.0 : consoles de passerelle (modeles_tiers/passerelles/<nom>/<nom>.zip → console.glb). Repère de sortie : X tribord, Y haut, façade côté
-# vitres à Z = 0, officier vers +Z, plancher à Y = 0, axe au milieu de la largeur. Écrans : images fixes du modèle, jamais nos instruments.
+# vitres à Z = 0, officier vers +Z, plancher à Y = 0, axe au milieu de la largeur. Écrans éteints (règle 4 : aucune image inventée), jamais nos instruments.
 # `vers_vitres` : axe du fichier tourné vers les vitres ; `sol` : m au-dessus du bas du fichier, tout objet plus bas est retiré (tapis, platines) ;
 # `garder_x`, `garder_z` : bornes du centre des objets, en m du fichier (`garder_z` : depuis la façade), hors desquelles un objet est retiré ;
 # `retirer_boites` : (x min, x max, z min, z max) du centre des objets à retirer (sièges des ailes) ;
+# `ecrans` : images d'origine des écrans et afficheurs (captures d'écran, cadrans figés), remplacées par ECRAN_ETEINT ;
 # `source` : console d'origine, si ce n'est pas `<nom>` ; `troncons_z` : (z min, z max) du fichier, en m : pupitre coupé à ces tronçons, mis bout à bout (garder_troncons).
+ECRANS_INS = ("texture.png", "texture_0.png", "texture_1.png", "texture_2.png", "texture_3.png", "texture_4.png", "texture_5.png", "texture_6.png",
+              "NavionicsChart.jpg", "Navionics_20Platinum_201_small.jpg")
+# Écran éteint : verre noir, un peu brillant, sans émission, vu des deux faces (sens des faces d'origine inconnu) ; « vitre » dans le nom le garde hors de la fusion des unis. ESTIME : à l'œil.
+ECRAN_ETEINT = Materiau("vitre_ecran", (0.01, 0.01, 0.012, 1.0), rugosite=0.15, metal=0.0, double_face=True)
 CONSOLES = {
     # Le pupitre seul (ETDEL, 07/11/2026 : on ne garde que le pupitre de commande avant) : retirés, tous les sièges, petit pupitre arrière, bibliothèque.
     "ships_driving_systems_2": {"vers_vitres": "+Z", "sol": 0.06, "garder_z": (-2.9, 0.0),
                                 "retirer_boites": ((33.2, 35.6, -5.6, -4.1), (24.7, 27.0, -5.6, -4.1), (28.55, 29.45, -4.95, -3.9), (30.6, 31.55, -4.95, -3.9)),
                                 # Matière par défaut de SketchUp (blanche) sur les joues du pupitre central : même sombre que le reste.
-                                "recolorer": ({"motif": "material_2", "couleur": "#12161c"},)},
+                                "recolorer": ({"motif": "material_2", "couleur": "#12161c"},),
+                                # Cadrans du compte-tours (Beige_2, Redwood_1) : afficheurs rétroéclairés, figés sur une valeur.
+                                "ecrans": ("texture.png", "texture_0.png", "_0011_1_.png", "EnginePanelSI_1_.png", "_20100623023551_AIS_Manche_Est_1_.png",
+                                           "scu-image_1_.jpg", "radar-screen-small_1_.jpg", "boats-colour-radar-systems-104628_1_.jpg", "controls-small_1_.jpg",
+                                           "__DarkGoldenrod_1.JPG", "__Beige_2.jpg", "__Redwood_1.jpg")},
     # Le pupitre seul : sièges (x > 2,05 m du fichier) et tapis retirés.
-    "integrated_navigation_system": {"vers_vitres": "-X", "sol": 0.02, "garder_x": (-0.5, 2.05)},
+    "integrated_navigation_system": {"vers_vitres": "-X", "sol": 0.02, "garder_x": (-0.5, 2.05), "ecrans": ECRANS_INS},
     # ETDEL, 07/11/2026 : sur un petit navire, la timonerie reste à sa taille et c'est le pupitre qu'on coupe : ses deux parties droites, sans les ailes ni l'avancée du milieu (3,4 m de large).
-    "integrated_navigation_system_court": {"source": "integrated_navigation_system", "vers_vitres": "-X", "sol": 0.02, "garder_x": (-0.5, 2.05), "troncons_z": ((-7.65, -5.95), (-4.6, -2.9))},
+    "integrated_navigation_system_court": {"source": "integrated_navigation_system", "vers_vitres": "-X", "sol": 0.02, "garder_x": (-0.5, 2.05), "troncons_z": ((-7.65, -5.95), (-4.6, -2.9)), "ecrans": ECRANS_INS},
 }
 TRIANGLES_CONSOLE = 30000
 
@@ -1605,6 +1614,11 @@ def importer_console(nom: str) -> dict[str, Any]:
     lo, hi = sc.boite(sc.sommets_utiles(scene.objets))
     _transformer(scene, sc.matrice_translation([-0.5 * (lo[0] + hi[0]), -lo[1], -lo[2]]))
     preparer_materiaux(scene, Options(recolorer=recette.get("recolorer", ())), rapport)
+    ecrans = {k for k, m in enumerate(scene.materiaux) if m.texture is not None and scene.images[m.texture].nom in recette["ecrans"]}
+    scene.materiaux.append(ECRAN_ETEINT)
+    for o in scene.objets:
+        if o.materiau in ecrans:
+            o.materiau = len(scene.materiaux) - 1
     soupe, materiaux, stats = lots_sortie(scene, rapport)
     s0, _ = sc.decimer(soupe, TRIANGLES_CONSOLE, {0, 1})
     racine = NoeudEcrit("ModeleTiers", enfants=[NoeudEcrit("LOD0", lots=lots_glb(s0, materiaux))])

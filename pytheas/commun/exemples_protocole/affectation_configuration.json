@@ -4,13 +4,16 @@
   "lu": {
     "cabine": "",
     "clignoter": false,
+    "ecrans": [],
     "ident": "GROS-PC#1@1920x1080",
     "mode": "configuration",
     "navire": "",
     "nom": "",
     "numero": 3.0,
     "panorama": [],
+    "portrait": false,
     "roles": "",
+    "son": true,
     "type": "affectation",
     "vue": null
   }

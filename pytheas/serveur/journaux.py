@@ -15,7 +15,8 @@ Fichiers (UTF-8, fins de ligne LF) :
 - `session.json` : versions de Pytheas, de Python et de numpy, plateforme, ligne de commande, empreinte du code
   (« code » : `empreinte_code`, que le rejeu compare, car le code change en cours de jalon sans changer de version ;
   et `git describe --always --dirty` du dépôt quand il est disponible, pour information), scénario (chemin,
-  empreinte SHA-256 et nom de sa copie dans le dossier), zone et navires (chemins et empreintes), graine, dt, réglages
+  empreinte SHA-256 et nom de sa copie dans le dossier), zone et navires (chemins et empreintes ; zone : aussi son
+  édition, `edition_zone`, § 10.3 ; navires : aussi gain et contre-barre de départ de leur pilote), graine, dt, réglages
   de départ, heure de début. Complété à l'arrêt par « fin » (heure, pas, motif, code de sortie,
   lignes écrites, pertes, erreurs d'écriture) ; réécrit en entier (fichier temporaire, puis remplacement).
 - `<scenario>.toml` : copie du scénario servi, que le rejeu recharge.
@@ -42,7 +43,7 @@ Fichiers (UTF-8, fins de ligne LF) :
   "alarme"}` (`Monde.journal_acquittements`, pas où l'acquittement a été noté, aussitôt, même en pause), redéposés par
   le rejeu, relevés après tous les autres genres : le pas d'un acquittement n'est jamais inférieur à celui des lignes
   du même relevé (il est noté au pas en cours), et le journal reste en pas croissants. 0.16.0 : réglages des cabines
-  `{"pas", "genre": "reglage", "navire", "cle", "valeur"}` (« afficheurs_eteints » : liste ; « ais » : {en_service,
+  `{"pas", "genre": "reglage", "navire", "cle", "valeur"}` (« afficheurs_allumes » : liste ; « ais » : {en_service,
   statut} ; `Monde.journal_reglages`) et heure d'éclairage `{"pas", "genre": "eclairage", "decalage", "transition"}`
   (`Monde.journal_eclairage`, s ; journalisée au pas où le monde la prend), relevés avec les acquittements dans l'ordre
   des pas, redéposés par le rejeu ; événements des cabines sans effet `{"pas", "genre": "commande", "navire", "fenetre", "groupes"}`
@@ -234,6 +235,29 @@ def empreinte_fichier(chemin: Path) -> str | None:
         return hashlib.sha256(Path(chemin).read_bytes()).hexdigest()
     except OSError:
         return None
+
+
+def edition_zone(chemin_zone: Path) -> dict[str, Any]:
+    """§ 10.3 : édition de la zone : {"editions": {cellule: EDTN} des cellules S-57 publiées du paquet (lues dans
+    leur rendu), "empreinte_paquet": empreinte de paquet/empreinte.toml} ; vides pour une zone sans paquet."""
+    import tomllib
+
+    from pytheas.commun.bibliotheque import dossier_paquet
+
+    dossier = dossier_paquet(chemin_zone)
+    try:
+        paquet = tomllib.loads((dossier / "empreinte.toml").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"editions": {}, "empreinte_paquet": ""}
+    editions = {}
+    for publie in paquet.get("publies", []):
+        if isinstance(publie, dict) and publie.get("role") == "carte_s57":
+            try:
+                rendu = json.loads((dossier / str(publie.get("chemin", ""))).read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            editions[str(rendu.get("cellule", ""))] = str(rendu.get("edition", ""))
+    return {"editions": dict(sorted(editions.items())), "empreinte_paquet": str(paquet.get("empreinte", ""))}
 
 
 @functools.lru_cache(maxsize=1)
@@ -584,8 +608,11 @@ def decrire_session(exercice: Exercice, scenario: str | Path, zone: str | Path |
         # Modèle donné par le chemin de son navire.toml (lire_navire l'admet) ou par son nom dans la bibliothèque.
         modele = Path(navire.modele_bibliotheque)
         chemin = modele.resolve() if modele.suffix == ".toml" else chemin_navire(navire.modele_bibliotheque)
+        # Réglages de départ du pilote (fiche du navire, § 6.9), repris par le rejeu même si la fiche change ensuite.
+        pilote = exercice.monde.parametres_pilote[nom]
         navires.append({"nom": nom, "modele": navire.modele_bibliotheque, "joue": navire.joue, "chemin": str(chemin),
-                        "empreinte": empreinte_fichier(chemin)})
+                        "empreinte": empreinte_fichier(chemin),
+                        "pilote": {"gain": pilote.gain, "contre_barre": pilote.contre_barre}})
     return {
         "format": FORMAT_SESSION,
         "pytheas": pytheas.__version__,
@@ -601,7 +628,7 @@ def decrire_session(exercice: Exercice, scenario: str | Path, zone: str | Path |
                      "chemin": str(chemin_scenario), "empreinte": empreinte_fichier(chemin_scenario),
                      "copie": chemin_scenario.name},
         "zone": {"nom": exercice.zone.nom, "option": None if zone is None else str(zone), "chemin": str(chemin_zone),
-                 "empreinte": empreinte_fichier(chemin_zone)},
+                 "empreinte": empreinte_fichier(chemin_zone), **edition_zone(chemin_zone)},
         "navires": navires,
         "navire_joue": exercice.navire_joue,
         "graine": exercice.graine,

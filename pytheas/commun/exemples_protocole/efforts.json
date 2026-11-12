@@ -1,0 +1,26 @@
+{
+  "description": "0.30.0 : efforts par module (mode labo, 2 Hz) : X, Y, N en N et N·m",
+  "trame": "{\"type\":\"efforts\",\"pas\":1500,\"heure\":30.0,\"navires\":[{\"nom\":\"eflexer\",\"efforts\":{\"coque\":[-152000.0,3400.0,-81000.0],\"helices\":[160000.0,0.0,0.0]}}]}",
+  "lu": {
+    "heure": 30.0,
+    "navires": [
+      {
+        "efforts": {
+          "coque": [
+            -152000.0,
+            3400.0,
+            -81000.0
+          ],
+          "helices": [
+            160000.0,
+            0.0,
+            0.0
+          ]
+        },
+        "nom": "eflexer"
+      }
+    ],
+    "pas": 1500.0,
+    "type": "efforts"
+  }
+}

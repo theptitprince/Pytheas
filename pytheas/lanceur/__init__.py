@@ -6,12 +6,12 @@ r"""Lanceur de Pytheas : un double-clic pour démarrer le serveur et son poste i
                               [--rendu compatibilite|standard|eleve] [--ecoute ADRESSE]
     python -m pytheas [options]          même chose (point d'entrée unique)
     lancer_pytheas.bat [options]         double-clic, à la racine du dépôt
-    Pytheas.exe [options]                exécutable construit (installation/construire.bat), dans dist\Pytheas
+    Pytheas.exe [options]                exécutable construit (installation/construire.bat), dans _SIMU_ESSAI\Pytheas
 
 J6a (0.13.0, séparation de Pytheas et de Phileas, décision d'ETDEL du 28/10/2026) : le lanceur démarre le serveur
 **en préparation** (`--preparation`), et c'est le serveur lui-même qui ouvre le **poste instructeur** avec sa clé
 secrète (`--instructeur`, `pytheas.serveur.poste_instructeur`) : l'instructeur choisit la zone, place et attribue les
-navires, règle l'environnement et l'heure de début, puis lance l'exercice. Les cabines (dossier dist\Phileas,
+navires, règle l'environnement et l'heure de début, puis lance l'exercice. Les cabines (dossier _SIMU_ESSAI\Phileas,
 éventuellement sur d'autres PC ; 0.16.0 : Phileas-Vue.exe et Phileas-Instruments.exe) se lancent à part et se
 connectent au serveur. 0.13.2 (décision
 d'ETDEL) : fermer le poste instructeur n'arrête plus le serveur ; l'exercice continue et la console affiche « Poste
@@ -25,7 +25,7 @@ ci-dessous, et sa fermeture arrête le serveur comme avant. 0.13.2 : un scénari
 les deux ; un nom en double désigne celui de la bibliothèque). `--sans-instructeur` (ou `--sans-poste`) : serveur seul,
 jusqu'à Ctrl+C.
 0.16.0 (J9a : deux applications de cabine, Phileas Vue et Phileas Instruments) : la cabine d'essai de `--cabine` est la
-tout-en-un, outil d'essai de Phileas Vue : `Phileas-Vue.exe` exporté (dist\Phileas), sinon Godot avec le projet du
+tout-en-un, outil d'essai de Phileas Vue : `Phileas-Vue.exe` exporté (_SIMU_ESSAI\Phileas), sinon Godot avec le projet du
 dépôt voisin `..\Phileas` (toutes les applications en une) ; elle reçoit `--role tout_en_un --fenetre`
 (ARGUMENTS_CABINE_ESSAI : Phileas Vue démarre sinon en plein écran, dans son rôle vue3d). Plus de `Phileas.exe`.
 
@@ -151,12 +151,12 @@ METHODES_RENDU = {RENDU_COMPATIBILITE: "gl_compatibility", RENDU_STANDARD: "forw
 def niveau_rendu(rendu: str) -> str:
     """Niveau de rendu de Phileas d'une valeur de --rendu (« forward_plus » de J12a : « standard »)."""
     return RENDU_STANDARD if rendu == "forward_plus" else rendu
-# 0.16.0 : deux applications de cabine exportées dans dist\Phileas ; la cabine d'essai (--cabine) est la tout-en-un de
+# 0.16.0 : deux applications de cabine exportées dans _SIMU_ESSAI\Phileas ; la cabine d'essai (--cabine) est la tout-en-un de
 # Phileas Vue, en fenêtre (ARGUMENTS_CABINE_ESSAI).
 PHILEAS_EXPORTE = "Phileas-Vue.exe"         # vue 3D et tout-en-un (préréglage « Windows Desktop », fonction « vue »)
 PHILEAS_INSTRUMENTS_EXPORTE = "Phileas-Instruments.exe"   # conning et instruments, sans 3D (fonction « instruments »)
 ARGUMENTS_CABINE_ESSAI = ("--role", "tout_en_un", "--fenetre")
-# J6a : poste instructeur, exporté à côté de Pytheas.exe (dist\Pytheas), ou scène du projet Phileas ouverte par Godot.
+# J6a : poste instructeur, exporté à côté de Pytheas.exe (_SIMU_ESSAI\Pytheas), ou scène du projet Phileas ouverte par Godot.
 INSTRUCTEUR_EXPORTE = "Pytheas-Instructeur.exe"
 SCENE_INSTRUCTEUR = "res://instructeur/instructeur.tscn"
 PROJET_PHILEAS = "Phileas"                  # dossier du projet Godot, dépôt voisin du dépôt Pytheas

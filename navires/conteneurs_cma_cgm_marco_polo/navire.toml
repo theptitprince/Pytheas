@@ -317,3 +317,13 @@ repeindre_zones = [
     { matiere = "Color_M00", vers = "Color_M08", x = [-130.5, -129.0], z = [7.0, 8.5], cote = "babord" },
     { matiere = "Color_M00", vers = "Color_M08", x = [77.0, 78.0], z = [8.4, 9.4], cote = "babord" },
 ]
+
+[pilote]
+# ESTIME, méthode : banc du pilote (python -m pytheas.banc_essais --regler-pilote, 2026-11-11), grille gain × contre-barre
+# puis affinage ; barre la plus calme (course la plus petite) qui tient les critères du § 6.9 : dépassement < 2°,
+# écart résiduel < 0,5°, cap tenu à ±0,5° moins de 2 min après le virage ; changements de cap de ±30° et ±90° à
+# 25,1 nœuds, sans vent et avec vent de 30 nœuds du travers tribord du cap à suivre.
+# Mesures, pire des cas sans vent / avec vent : dépassement 0,33° / 0,44°, écart résiduel 0,05° / 0,43°,
+# tenue à ±0,5° 0 s / 0 s ; course de barre 322° sur les huit cas.
+gain = 2.0
+contre_barre = 8.0

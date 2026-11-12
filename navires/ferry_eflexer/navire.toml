@@ -260,9 +260,10 @@ propulseurs_mode_requis = "manoeuvre"
 combinateur_levier = [-1.0, -0.4, 0.0, 0.3, 0.5, 0.7, 0.8, 0.86, 0.9, 1.0]
 combinateur_regime = [1.0, 0.7, 0.7, 0.7, 0.8, 0.9, 0.95, 0.98, 1.0, 1.0]
 combinateur_pas = [-0.62, -0.62, 0.0, 0.6713, 0.7679, 0.8531, 0.8919, 0.9137, 0.9282, 1.0]
-# Programme de pas normal en avant (ESTIME, exemple de réglage Berg ERC3000, note § 5.4) : 50 % du pas en 8 s, 80 % en
-# 16 s, 95 % en 25 s, 100 % en 40 s ; décharge en 15 s au moins (Wärtsilä 46F, § 2.2.1) ; en arrière et en urgence,
-# vitesse hydraulique seule ([[helices]] vitesse_pas_P_D_s ; réglage « emergency manoeuvre » de Coastal Inspiration).
+# Programme de pas normal en avant, mode combiné (ESTIME, exemple de réglage Berg ERC3000, note § 5.4) : 50 % du pas en
+# 8 s, 80 % en 16 s, 95 % en 25 s, 100 % en 40 s ; décharge en 15 s au moins (Wärtsilä 46F, § 2.2.1) ; en arrière et en
+# urgence, vitesse hydraulique seule ([[helices]] vitesse_pas_P_D_s ; réglage « emergency manoeuvre » de Coastal
+# Inspiration). Mode manœuvre : vitesse hydraulique seule dans les deux sens (décision ETDEL, § 5.4).
 programme_pas_fractions = [0.0, 0.5, 0.8, 0.95, 1.0]
 programme_pas_temps_s = [0.0, 8.0, 16.0, 25.0, 40.0]
 duree_decharge_min_s = 15.0
@@ -818,3 +819,13 @@ couleur_toit = "#a8adb0"
 couleur_cheminee = "#f4f3ee"
 couleur_cheminee_bande = "#f4f3ee"
 couleur_cheminee_haut = "#141414"
+
+[pilote]
+# ESTIME, méthode : banc du pilote (python -m pytheas.banc_essais --regler-pilote, 2026-11-11), grille gain × contre-barre
+# puis affinage ; barre la plus calme (course la plus petite) qui tient les critères du § 6.9 : dépassement < 2°,
+# écart résiduel < 0,5°, cap tenu à ±0,5° moins de 2 min après le virage ; changements de cap de ±30° et ±90° à
+# 22,4 nœuds, sans vent et avec vent de 30 nœuds du travers tribord du cap à suivre.
+# Mesures, pire des cas sans vent / avec vent : dépassement 0,74° / 1,69°, écart résiduel 0,01° / 0,04°,
+# tenue à ±0,5° 36 s / 108 s ; course de barre 162° sur les huit cas.
+gain = 1.41
+contre_barre = 0.71

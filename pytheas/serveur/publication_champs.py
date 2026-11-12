@@ -16,6 +16,8 @@ instantané, sans rien lire de ce qui évolue dans le monde (comme `publication`
   chaque port à hauteurs (rôle « hauteurs » des constantes du paquet), de MAREES_AVANT avant à MAREES_APRES après
   l'heure de l'exercice, au pas PAS_MAREES (cm au-dessus du ZH du port), pleines et basses mers, coefficients des PM
   du port du coefficient.
+- **efforts** (mode labo, mêmes destinataires que champs, toutes les PERIODE_EFFORTS s) : efforts de chaque module
+  par navire, pour les courbes en direct.
 
 Sans fournisseur d'environnement J12 (rejeu d'une session antérieure, essais) : None.
 """
@@ -30,7 +32,7 @@ import numpy as np
 
 from pytheas.commun.maree import extremes
 from pytheas.commun.protocole import (
-    CHAMPS, CHAMPS_CASES_MAX, CHAMPS_PAS_MIN, MAREES, MAREES_APRES, MAREES_AVANT, PAS_MAREES,
+    CHAMPS, CHAMPS_CASES_MAX, CHAMPS_PAS_MIN, EFFORTS, MAREES, MAREES_APRES, MAREES_AVANT, PAS_MAREES,
 )
 from pytheas.commun.types import Commandes
 from pytheas.serveur.environnement.champs import EnvironnementZone, donnees_maree
@@ -115,6 +117,18 @@ def message_champs(exercice: Exercice, instantane: Instantane, efforts: bool = T
     message["navires"] = [_navire(exercice, fournisseur, nom, instantane, efforts) for nom in exercice.navires
                           if nom in instantane.etats]
     return message
+
+
+def message_efforts(exercice: Exercice, instantane: Instantane) -> dict[str, Any] | None:
+    """Message « efforts » (mode labo) : efforts par module de chaque navire, comme dans « champs » ; None sans
+    fournisseur J12."""
+    fournisseur = _fournisseur(exercice)
+    if fournisseur is None:
+        return None
+    navires = [_navire(exercice, fournisseur, nom, instantane, True) for nom in exercice.navires
+               if nom in instantane.etats]
+    return {"type": EFFORTS, "pas": int(instantane.numero_pas), "heure": float(instantane.heure),
+            "navires": [{"nom": n["nom"], "efforts": n["efforts"]} for n in navires if "efforts" in n]}
 
 
 def _navire(exercice: Exercice, fournisseur: EnvironnementZone, nom: str, instantane: Instantane,

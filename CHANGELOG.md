@@ -21,6 +21,8 @@ dans `Phileas/project.godot` (dépôt voisin), dans les deux README et ici.
 
 Contenu à confirmer avec ETDEL avant le jalon. Ce qui en est déjà fait est livré dans la 0.25.0 (plus bas, « Navires »).
 
+- **Dossier d'essai** : `installation\construire.bat` construit dans `_SIMU_ESSAI` (`Pytheas`, `Phileas`, `Phileas-Android`), à côté du dossier
+  qui contient `Pytheas` et `Phileas`, et plus dans `dist\` ; depuis un chantier, dans le `dist\` du chantier.
 - **Physique** : protection de survitesse (l'E-Flexer monte à 180 % du régime en réduisant le pas en route) ; E4-10 refait
   au banc, navire libre ; essais de spirale directe et inverse ; fardage de l'E-Flexer avec les yeux à 25,5 m ; petits fonds
   des chalutiers et du porte-conteneurs élancé (facteurs bornés au domaine publié) ; Demi en avant du Marco Polo et de

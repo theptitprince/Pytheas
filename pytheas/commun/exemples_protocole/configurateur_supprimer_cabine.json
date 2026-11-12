@@ -1,0 +1,17 @@
+{
+  "description": "0.30.0 : cabine supprimée (écrans non attribués, navires sans cabine)",
+  "trame": "{\"type\":\"configurateur\",\"id\":55,\"action\":\"supprimer_cabine\",\"cabine\":\"Passerelle B\"}",
+  "lu": {
+    "action": "supprimer_cabine",
+    "archive": "",
+    "cabine": "Passerelle B",
+    "disposition": null,
+    "id": 55.0,
+    "ident": "",
+    "mode": "",
+    "nom": "",
+    "nouveau_nom": "",
+    "remplacer": false,
+    "type": "configurateur"
+  }
+}

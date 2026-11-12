@@ -31,18 +31,29 @@ Le poste choisit le niveau dont la tolérance reste sous un demi-pixel à l'éch
 Symboles (k) : famille de la marque d'après la classe, sa forme (BOYSHP, BCNSHP) et sa catégorie, que Godot dessine ;
 texte (x) : nom (OBJNAM) d'une marque, caractère abrégé d'un feu (« Fl(2)R.6s12m17M », ordre de la symbologie S-52 :
 caractère, groupe, couleur, période, hauteur, portée).
+
+Commande (§ 7.16 : la carte marine de l'instructeur se refait depuis les cellules du paquet) :
+
+    python -m pytheas.outils.rendu_s57 --zone essai
+
+rend chaque cellule de `paquet/ecdis/ENC_ROOT` qui recoupe la zone en `paquet/carte/rendu_s57/<cellule>.json` (rôle
+publié `carte_s57`, les anciens rendus retirés) et tient à jour `paquet/empreinte.toml` (fichiers publiés, taille et
+SHA-256 de chaque fichier, empreinte globale), que le serveur publie aux postes au chargement de la zone.
 """
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
+import sys
+import tomllib
 from pathlib import Path
 
 import numpy as np
 
 from pytheas.commun.geo import PlanCalcul
-from pytheas.outils.lecteur_s57 import CelluleS57, ObjetS57, lire
+from pytheas.outils.lecteur_s57 import CelluleS57, ObjetS57, chercher_cellules, lire
 from pytheas.outils.triangulation import trianguler
 
 FORMAT_RENDU = 1
@@ -312,3 +323,84 @@ def convertir(chemin_cellule: Path, plan: PlanCalcul, sortie: Path, nom_zone: st
     return {"nom": cellule.nom, "titre": cellule.commentaire, "echelle": cellule.echelle,
             "objets": len(cellule.objets), "avertissements": cellule.avertissements}
 
+
+DOSSIER_CELLULES = "ecdis/ENC_ROOT"
+DOSSIER_RENDUS = "carte/rendu_s57"
+ROLE_CARTE_S57 = "carte_s57"
+
+
+def rendre_paquet(nom_zone: str, journal=print) -> list[dict]:
+    """Rendus S-57 du paquet de la zone et son empreinte.toml (voir la docstring du module) ; rend les fichiers publiés
+    de rôle carte_s57. ValueError (ErreurBibliotheque) pour une zone introuvable ou un paquet sans empreinte.toml."""
+    import tomli_w
+
+    import pytheas
+    from pytheas.commun.bibliotheque import chemin_zone, dossier_paquet
+    from pytheas.commun.zone import charger_zone
+
+    zone = charger_zone(nom_zone)
+    paquet = dossier_paquet(chemin_zone(nom_zone))
+    fichier_empreinte = paquet / "empreinte.toml"
+    try:
+        empreinte = tomllib.loads(fichier_empreinte.read_text(encoding="utf-8"))
+    except OSError as panne:
+        raise ValueError(f"{fichier_empreinte} : illisible ({panne}) ; le paquet est livré avec la zone") from panne
+    for ancien in (paquet / DOSSIER_RENDUS).glob("*.json"):
+        ancien.unlink()
+    emprise = {"n_min": zone.n_min, "n_max": zone.n_max, "e_min": zone.e_min, "e_max": zone.e_max}
+    publies = []
+    for chemin_cellule in chercher_cellules(paquet / DOSSIER_CELLULES):
+        relatif = f"{DOSSIER_RENDUS}/{chemin_cellule.stem}.json"
+        try:
+            resume = convertir(chemin_cellule, zone.plan, paquet / relatif, zone.nom, emprise)
+        except (ValueError, OSError) as panne:
+            journal(f"{chemin_cellule.name} : illisible ({panne}), ignorée")
+            continue
+        if resume is None:
+            journal(f"{chemin_cellule.name} : hors de la zone, ignorée")
+            continue
+        for avertissement in resume["avertissements"]:
+            journal(f"{chemin_cellule.name} : {avertissement}")
+        publies.append({"chemin": relatif, "role": ROLE_CARTE_S57, "titre": resume["titre"] or resume["nom"],
+                        "echelle": int(resume["echelle"])})
+        journal(f"Rendu S-57 : {relatif} ({resume['objets']} objets)")
+    fichiers = [{"chemin": chemin.relative_to(paquet).as_posix(), "taille": chemin.stat().st_size,
+                 "sha256": empreinte_fichier(chemin)}
+                for chemin in sorted(p for p in paquet.rglob("*") if p.is_file() and p.name != "empreinte.toml")]
+    par_chemin = {f["chemin"]: f for f in fichiers}
+    publies = [{**publie, "taille": par_chemin[publie["chemin"]]["taille"],
+                "sha256": par_chemin[publie["chemin"]]["sha256"]} for publie in publies]
+    empreinte.update({
+        "version_pytheas": pytheas.__version__,
+        # même calcul que celui qui a produit le paquet : chemin et SHA-256 de chaque fichier, une ligne chacun
+        "empreinte": hashlib.sha256("\n".join(f"{f['chemin']} {f['sha256']}" for f in fichiers).encode()).hexdigest(),
+        "publies": [p for p in empreinte.get("publies", []) if p.get("role") != ROLE_CARTE_S57] + publies,
+        "fichiers": fichiers,
+    })
+    entete = (f"# ETDEL © 2026 — empreinte du paquet de la zone « {zone.nom} » ; rendus S-57 et empreinte tenus par\n"
+              "# python -m pytheas.outils.rendu_s57 : ne pas retoucher.\n")
+    fichier_empreinte.write_text(entete + tomli_w.dumps(empreinte), encoding="utf-8", newline="\n")
+    return publies
+
+
+def main(arguments: list[str] | None = None) -> int:
+    analyseur = argparse.ArgumentParser(prog="python -m pytheas.outils.rendu_s57",
+                                        description="Carte marine S-57 du poste instructeur, rendue depuis les "
+                                                    "cellules du paquet de la zone.")
+    analyseur.add_argument("--zone", default="essai", help="zone de la bibliothèque (défaut : essai)")
+    args = analyseur.parse_args(arguments)
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # console Windows (cp1252)
+    try:
+        publies = rendre_paquet(args.zone)
+    except ValueError as erreur:
+        print(f"Erreur : {erreur}", file=sys.stderr)
+        return 2
+    if not publies:
+        print(f"Attention : aucune cellule rendue (dossier {DOSSIER_CELLULES} du paquet de la zone {args.zone})")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

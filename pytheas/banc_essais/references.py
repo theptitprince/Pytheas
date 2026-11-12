@@ -515,15 +515,27 @@ E4_8_MONTEE_90_100_S = 30.0 * 60.0     # LU : MAN fig. 16.01.08a, environ 30 min
 E4_8_FRACTION_MONTEE = 0.995           # convention du banc : 100 % « atteint » à 0,5 % près
 E4_8_REGIME_LANCEMENT_TR_MIN = 26.0    # cran le plus lent (note J4 § 6.1, symétrique des crans avant)
 
-# E4-10 : pas variable de l'E-Flexer (note J4 § 5.4, ESTIME). Tolérance ±10 %.
-E4_10_BUTEE_A_BUTEE_S = 23.0           # § 5.13 ; note J4 § 5.4, DÉDUIT : course 1,846 P/D (pas arrière −0,62) à 0,08 P/D/s
+# E4-10 : pas variable de l'E-Flexer. Tolérance ±10 %.
+# § 5.13 et § 5.4 (décision ETDEL du 11/11/2026 : c'est le pas qui cède à la charge, le régime reste ; mêmes règles en avant
+# et en arrière) : navire libre, mode manœuvre, En avant toute établi → En arrière toute, puis En arrière toute établi →
+# En avant toute ; le pas suit l'ordre à la vitesse de la fiche tant que le limiteur de charge ne le borne pas, et atteint
+# ±P_D_max en marche établie à 0,98 près (pas arrière −1,0 : mesure ETDEL ; +0,986 en avant admis, décision d'ETDEL du 11/11/2026).
+EFLEXER_VITESSE_PAS_P_D_S = 0.08       # § 5.4 : vitesse de variation du pas de l'E-Flexer (ESTIME de la fiche)
+FRACTION_BUTEE = 0.98                  # § 5.13 : pas en marche établie, |pas| ≥ 0,98 de P_D_max (« environ 100 % », ETDEL)
+E4_10_ETABLISSEMENT_S = 900.0          # ESTIME du banc : chaque marche (avant toute, arrière toute, avant toute) tenue 15 min
+# ESTIME du banc : le pas est « borné » quand il est à moins de 0,05 (fraction de P_D_max) de la borne du limiteur vers
+# laquelle il va ; la même marge écarte l'approche de l'ordre, où le servomoteur ralentit (fin de rampe).
+E4_10_MARGE_BORNE = 0.05
+# Symétrie des deux sens (temps du pas et bornes atteintes) : ±10 %, la tolérance d'E4-10. Le limiteur borne le pas selon
+# le coefficient d'avance, donc selon la vitesse du navire, qui n'évolue pas de même en avant et en arrière : la résistance
+# de coque en arrière diffère (§ 5.3, k_A ESTIME) et aucune mesure ne la fixe (ESTIME du banc).
+E4_10_SYMETRIE = 0.10
 E4_10_DECHARGE_MIN_S = 15.0            # ESTIME (Wärtsilä 46F, § 2.2.1)
 E4_10_REGIME_MIN_COMBINE = 0.70        # LU : MaK VM 43 C, § 4
 E4_10_ECART_MANOEUVRE = 0.10           # IACS UR M3, prise comme cible de réglage (note J4 § 4.2)
 E4_10_RETOUR_MANOEUVRE_S = 5.0
 E4_10_TOLERANCE = 0.10
-E4_10_VITESSE_PAS = 0.08                # P/D par seconde (note J4 § 5.4, ESTIME : Coastal Inspiration, TSB)
-# Vitesse imposée de l'essai « en route » : au-dessus de la vitesse d'essai (22,4 nœuds), où la régulation de charge
+# Vitesse imposée de la décharge normale (E4-10, modes) : au-dessus de la vitesse d'essai (22,4 nœuds), où la régulation de charge
 # laisse le pas à la butée avant (à 22,4 nœuds le pas établi est 0,973 : P_D_max absorbe 100 % de la puissance vers
 # 23,4 nœuds, la ligne n'en rend que 98 %, frottement compris). Relevé du 28/10/2026.
 E4_10_VITESSE_EN_ROUTE_NOEUDS = 24.0
@@ -593,7 +605,6 @@ ECARTS_CONSIGNES: dict[object, EcartConsigne] = {
     "E4-8 moulinet": EcartConsigne(13.7, 0.05, "§ 5.13 : chute au moulinet en 13,7 s"),
     "E4-8 lancements": EcartConsigne(5.0, 0.0, "§ 5.13 : 5 lancements sur 12"),
     "E4-8 montee": EcartConsigne(72.1, 0.05, "§ 5.13 : montée en charge plafonnée à 72,1 tr/min"),
-    "E4-10 regime": EcartConsigne(0.893, 0.0005, "§ 5.13 : régime de ligne à 89,3 % du nominal"),
     # E5-5 : le § 5.13 consigne l'écart sans le chiffrer ; valeurs relevées au banc (rapport complet du 10/11/2026).
     "E5-5 vitesse 1,5": EcartConsigne(0.610, 0.0005, "§ 5.13, non chiffré ; relevé du banc : 0,610 m/s"),
     "E5-5 vitesse 1,2": EcartConsigne(0.539, 0.0005, "§ 5.13, non chiffré ; relevé du banc : 0,539 m/s"),

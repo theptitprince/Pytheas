@@ -27,6 +27,14 @@ mesures de la NOUVELLE source), reprise sans à-coup : cap à suivre et cap de r
 nouvelle source, intégrale remise à zéro, pas de virage. Un état sans champ « source » (session antérieure) se lit
 comme « gyro ». Le cap à suivre n'est jamais arrondi (retenu, publié et journalisé tel qu'il est donné en radians).
 
+Source absente (§ 6.9, § 6.10 ; sources absentes données par le monde : instrument hors service ; un afficheur
+éteint ne retire pas la source, § 6.5) : le passage en mode cap et le passage à une source absente sont refusés
+(`regler` : le reste du réglage s'applique) ;
+la source en vigueur qui disparaît en mode cap remet le pilote en manuel (`surveiller_source`). Mode cap refusé ou
+retour en manuel : alarme « source manquante » (champ « source_absente », code ALARME_PILOTE_SOURCE du protocole),
+tombée quand la source en vigueur est présente (revenue, ou une autre choisie). Champ absent : pas d'alarme (état
+inchangé au bit près tant qu'aucune source ne manque).
+
 Lois du pilote (champ interne « loi » de l'état)
 ------------------------------------------------
 L'état du pilote porte le numéro de sa loi : LOI_0160 (2, défaut depuis la 0.16.0) ; un état sans champ « loi » suit
@@ -64,7 +72,9 @@ le cap à suivre, a = w/T, intégrale de −(K_p/(6·T))·e hors virage et hors 
 gain 1,5 et contre-barre 4,5 par défaut.
 Valeurs par défaut et constantes : ESTIME, méthode : banc du pilote (docs/recherches/j9a_pilote.md), sur les trois
 navires joués, avec et sans vent fort, et rejeu de la session d'ETDEL du 29/10/2026 ; aucun coefficient
-hydrodynamique retouché.
+hydrodynamique retouché. Gain et contre-barre de départ propres à chaque navire : section [pilote] de sa fiche
+(`parametres_fiche`), cherchés à sa création par le banc du pilote (`pytheas.banc_essais.essais_pilote`) ; le pilote
+neuf les prend (`pilote_initial`), un message `pilote` peut toujours les changer.
 Alarme d'écart de cap (les deux lois) : |e| > ecart_alarme (avec une hystérésis à 80 %), en tenue de cap comme en
 changement de cap (l'écart est pris au cap de référence, pas au cap à suivre : un changement de cap commandé ne
 déclenche pas l'alarme).
@@ -110,6 +120,9 @@ SOURCE_DEFAUT = SOURCE_GYRO
 
 # Réglages par défaut de la loi 2 (ESTIME, méthode : banc du pilote sur les trois navires joués, avec et sans vent fort,
 # et rejeu de la session d'ETDEL ; docs/recherches/j9a_pilote.md § 4). Loi 1 : 1,5 et 4,5 (constantes _0151).
+# Gain et contre-barre : défauts d'un navire sans section [pilote] et des sessions enregistrées sans réglages de départ
+# du pilote ; chaque navire reçoit les siens à sa création (banc du pilote, `python -m pytheas.banc_essais
+# --regler-pilote`).
 GAIN_DEFAUT = 3.0                             # degrés de barre par degré d'écart (banc : 1,5 laisse le KVLCC2 traîner)
 CONTRE_BARRE_DEFAUT = 3.0                     # T_d / T (banc : 1,5 fait dépasser le KVLCC2 de 2 à 6° ; 4,5 rend lent)
 LIMITE_DEFAUT = 20.0 * DEGRE                  # barre maximale du pilote (bornée à la barre maximale du navire)
@@ -154,16 +167,29 @@ ECART_ALARME_BORNES = (1.0 * DEGRE, 90.0 * DEGRE)
 RAYON_BORNES = (RAYON_PILOTE_MIN, RAYON_PILOTE_MAX)    # m (protocole, 0.20.0)
 # Champs publics (etat_pilote, accuse.pilote) ; les autres sont internes (loi, générateur de consigne, intégrale).
 CHAMPS_PUBLICS = ("mode", "cap", "gain", "contre_barre", "limite", "taux_max", "ecart_alarme", "alarme", "virage",
-                  "source", "methode", "rayon")
+                  "source", "source_absente", "methode", "rayon")
 REGLAGES = ("gain", "contre_barre", "limite", "taux_max", "ecart_alarme", "methode", "rayon")
 
 
 @dataclass(frozen=True)
 class ParametresPilote:
-    """Grandeurs du navire dont se sert le pilote : longueur (m, Lpp), barre maximale (rad)."""
+    """Grandeurs du navire dont se sert le pilote : longueur (m, Lpp), barre maximale (rad), gain et contre-barre de
+    départ (section [pilote] de la fiche, réglés à la création du navire ; défauts s'ils manquent)."""
 
     longueur: float
     barre_max: float
+    gain: float = GAIN_DEFAUT
+    contre_barre: float = CONTRE_BARRE_DEFAUT
+
+
+def parametres_fiche(donnees: Mapping[str, Any], barre_max: float) -> ParametresPilote:
+    """Paramètres du pilote d'un navire lu (`bibliotheque.lire_navire`) : Lpp, `barre_max` (rad), gain et contre-barre
+    de sa section [pilote] ramenés dans leurs bornes (défauts s'ils manquent) ; ValueError pour une valeur non
+    numérique."""
+    fiche = donnees.get("pilote", {})
+    return ParametresPilote(float(donnees["dimensions"]["Lpp"]), float(barre_max),
+                            _borner(fiche.get("gain", GAIN_DEFAUT), GAIN_BORNES),
+                            _borner(fiche.get("contre_barre", CONTRE_BARRE_DEFAUT), CONTRE_BARRE_BORNES))
 
 
 @dataclass(frozen=True)
@@ -223,14 +249,15 @@ def taux_defaut(parametres: ParametresPilote) -> float:
 
 
 def pilote_initial(parametres: ParametresPilote, loi_pilote: int = LOI_PILOTE) -> dict[str, Any]:
-    """État d'un pilote jamais réglé : manuel, réglages par défaut (limite bornée à la barre du navire, taux limite
-    selon sa longueur). `loi_pilote` = LOI_0151 : état de la 0.15.x, au bit près (ni « loi » ni « source »)."""
+    """État d'un pilote jamais réglé : manuel, gain et contre-barre du navire (`parametres`), autres réglages par
+    défaut (limite bornée à la barre du navire, taux limite selon sa longueur). `loi_pilote` = LOI_0151 : état de la
+    0.15.x, au bit près (ni « loi » ni « source », réglages de la 0.15.x)."""
     if loi_pilote not in LOIS_PILOTE:
         raise ValueError(f"loi du pilote inconnue : {loi_pilote!r}")
     etat: dict[str, Any] = {
         "mode": MODE_PILOTE_MANUEL, "cap": 0.0,
-        "gain": GAIN_DEFAUT_0151 if loi_pilote == LOI_0151 else GAIN_DEFAUT,
-        "contre_barre": CONTRE_BARRE_DEFAUT_0151 if loi_pilote == LOI_0151 else CONTRE_BARRE_DEFAUT,
+        "gain": GAIN_DEFAUT_0151 if loi_pilote == LOI_0151 else parametres.gain,
+        "contre_barre": CONTRE_BARRE_DEFAUT_0151 if loi_pilote == LOI_0151 else parametres.contre_barre,
         "limite": max(min(LIMITE_DEFAUT, parametres.barre_max), min(LIMITE_MIN, parametres.barre_max)),
         "taux_max": taux_defaut(parametres), "ecart_alarme": ECART_ALARME_DEFAUT, "alarme": False, "virage": False,
         "ref": 0.0, "r_ref": 0.0, "reste": 0.0, "integrale": 0.0,
@@ -284,9 +311,12 @@ def borner_reglage(reglage: Mapping[str, Any], parametres: ParametresPilote) -> 
     return retenu
 
 
-def regler(pilote: Mapping[str, Any], reglage: Mapping[str, Any], mesures: Mesures) -> dict[str, Any]:
+def regler(pilote: Mapping[str, Any], reglage: Mapping[str, Any], mesures: Mesures,
+           absentes: tuple[str, ...] = ()) -> dict[str, Any]:
     """Nouvel état du pilote après un réglage retenu (`borner_reglage`), au début d'un pas (fonction pure). `mesures` :
-    celles de la source en vigueur APRÈS le réglage (au changement de source, celles de la nouvelle).
+    celles de la source en vigueur APRÈS le réglage (au changement de source, celles de la nouvelle, sauf si elle est
+    absente : `source_retenue`). `absentes` : sources du cap absentes (en-tête : passage à l'une d'elles et passage
+    en mode cap sur l'une d'elles refusés).
 
     Changement de source : cap à suivre et cap de référence = cap mesuré par la nouvelle source, taux de référence et
     intégrale nuls, pas de virage (puis un cap donné dans le même réglage s'applique comme ci-dessous).
@@ -294,8 +324,20 @@ def regler(pilote: Mapping[str, Any], reglage: Mapping[str, Any], mesures: Mesur
     mesuré, taux nul), intégrale nulle ; cap à suivre = celui du réglage, sinon le cap mesuré. Un cap à suivre donné
     en mode cap relance le générateur de consigne par le plus court (loi 2 : depuis le cap et le taux mesurés ; loi 1 :
     depuis le cap de référence en cours) ; en manuel, il est seulement retenu."""
+    refus = "source" in reglage and reglage["source"] != source(pilote) and reglage["source"] in absentes
+    if refus:
+        reglage = {cle: valeur for cle, valeur in reglage.items() if cle != "source"}
+    if (reglage.get("mode") == MODE_PILOTE_CAP and pilote["mode"] != MODE_PILOTE_CAP
+            and reglage.get("source", source(pilote)) in absentes):
+        reglage = {cle: valeur for cle, valeur in reglage.items() if cle != "mode"}
+        refus = True
+    if refus:
+        nouveau = regler(pilote, reglage, mesures)
+        if source(nouveau) in absentes:                 # mode cap refusé : alarme ; source refusée seule : aucune
+            nouveau["source_absente"] = True
+        return nouveau
     if loi(pilote) == LOI_0151 and "source" not in reglage:
-        return _regler_0151(pilote, reglage, mesures)
+        return surveiller_source(_regler_0151(pilote, reglage, mesures), absentes)
     nouveau = dict(pilote)
     for cle in REGLAGES:
         if cle in reglage:
@@ -322,7 +364,24 @@ def regler(pilote: Mapping[str, Any], reglage: Mapping[str, Any], mesures: Mesur
             nouveau["cap"] = reglage["cap"]
         nouveau.update(virage=False, alarme=False, r_ref=0.0, reste=0.0, integrale=0.0)
     nouveau["mode"] = mode
-    return nouveau
+    return surveiller_source(nouveau, absentes)
+
+
+def source_retenue(pilote: Mapping[str, Any], reglage: Mapping[str, Any], absentes: tuple[str, ...]) -> str:
+    """Source du cap en vigueur après le réglage : celle du réglage, sauf si elle est absente (refusée)."""
+    demandee = reglage.get("source", source(pilote))
+    return source(pilote) if demandee in absentes else demandee
+
+
+def surveiller_source(pilote: Mapping[str, Any], absentes: tuple[str, ...]) -> dict[str, Any]:
+    """Source du cap en vigueur parmi `absentes` : pilote en mode cap remis en manuel, alarme « source_absente » ;
+    source présente : alarme tombée (champ retiré). Rend une copie, inchangée sinon (fonction pure)."""
+    absente = source(pilote) in absentes
+    if absente and pilote["mode"] != MODE_PILOTE_MANUEL:
+        return {**reprendre_manuel(pilote), "source_absente": True}
+    if not absente and "source_absente" in pilote:
+        return {cle: valeur for cle, valeur in pilote.items() if cle != "source_absente"}
+    return dict(pilote)
 
 
 def _recaler(pilote: dict[str, Any], mesures: Mesures) -> None:
@@ -489,6 +548,8 @@ def etat_public(pilote: Mapping[str, Any]) -> dict[str, Any]:
             valeur = methode(pilote)
         elif cle == "rayon":
             valeur = rayon(pilote)
+        elif cle == "source_absente":
+            valeur = bool(pilote.get(cle, False))
         else:
             valeur = pilote[cle]
         public[cle] = valeur if isinstance(valeur, (str, bool)) else float(valeur) + 0.0

@@ -706,11 +706,13 @@ def eflexer_au_repos(mode: str | None, pas: float):
 
 
 @functools.cache
-def eflexer_avant_toute(noeuds: float):
+def eflexer_avant_toute(noeuds: float, mode: str | None = None):
     m = modele(EFLEXER)
     etat = m.etat_initial()
     etat.nu[0] = noeuds * NOEUD
     ordres = ordres_levier(EFLEXER, 1.0)
+    if mode is not None:
+        ordres.update(ar.ordres_mode(m, helices(EFLEXER), mode))
     return ar.preparer(m, etat, ordres, 300.0, env(EFLEXER)), ordres
 
 
@@ -718,54 +720,98 @@ def pas_reel(serie: ar.Serie, navire: str = EFLEXER) -> np.ndarray:
     return np.mean([serie.rec.actionneur(f"pas_{h}") for h in helices(navire)], axis=0)
 
 
+def vitesses_pas_libres(t: np.ndarray, P: np.ndarray, lim: np.ndarray, borne: np.ndarray, ordre: float,
+                        marge: float = ref.E4_10_MARGE_BORNE) -> tuple[np.ndarray, float]:
+    """Vitesses du pas (|Δpas|/Δt, fraction de P_D_max par seconde) entre deux échantillons où il n'est ni borné par le
+    limiteur de charge (`lim` vrai, `borne` plus restrictive que l'`ordre` et pas à moins de `marge` d'elle) ni à moins de
+    `marge` de l'ordre ; et la durée couverte (s). P, lim, borne : (échantillons, lignes)."""
+    signe = 1.0 if ordre > 0.0 else -1.0
+    borne_vise = lim & (signe * (ordre - borne) > 0.0) & (np.abs(P - borne) <= marge)
+    libre = ~borne_vise & (np.abs(P - ordre) > marge)
+    deux = libre[:-1] & libre[1:]
+    dt = np.diff(t)
+    return (np.abs(np.diff(P, axis=0)) / dt[:, None])[deux], float(np.sum(dt[:, None] * deux) / P.shape[1])
+
+
+def _sens_E4_10(serie: ar.Serie, debut: float, signe: float, sens: str):
+    """Un sens d'E4-10 : ordre ±100 % (`signe`) donné à `debut` et tenu E4_10_ETABLISSEMENT_S. Rend les mesures et, pour
+    la symétrie, (pas nul, |pas| ≥ FRACTION_BUTEE, |pas| extrême) ; instants en s depuis l'ordre, None si non atteint."""
+    k = (serie.t >= debut - 1e-9) & (serie.t <= debut + ref.E4_10_ETABLISSEMENT_S + 1e-9)
+    t = serie.t[k] - debut
+    P = np.column_stack([serie.rec.actionneur(f"pas_{h}") for h in helices(EFLEXER)])[k]   # pas réel de chaque ligne
+    sondes = [x for x, garder in zip(serie.limiteur, k) if garder]
+    lim = np.array([[h["limite_charge"] for h in x] for x in sondes])
+    haut = np.array([[h["pas_limite"] for h in x] for x in sondes])
+    bas = np.array([[h["pas_limite_arriere"] for h in x] for x in sondes])
+    ordre = ref.EFLEXER_PAS_ARRIERE if signe < 0 else 1.0     # § 5.4 : levier ±100 % → pas ±P_D_max
+    v, libre = vitesses_pas_libres(t, P, lim, bas if signe < 0 else haut, ordre)
+    v = v * p_d_max()                                         # P/D par seconde
+    v_ref = ref.EFLEXER_VITESSE_PAS_P_D_S
+    ecart = None if v.size == 0 else float(np.max(np.abs(v - v_ref))) / v_ref
+    depasse = float(np.max(np.maximum(np.maximum(P - haut, bas - P), 0.0)))
+    n = serie.n_P[k] / regime_nominal()
+    n_min, n_max = float(np.min(n)), float(np.max(n))
+    p = np.mean(P, axis=1)
+    t_nul = ar.instant_premier(t, signe * p >= 0.0)
+    t_butee = ar.instant_premier(t, signe * p >= ref.FRACTION_BUTEE * abs(ordre))
+    i_ext = int(np.argmax(signe * p))
+    u_fin = float(serie.rec.nu[k][-1, 0]) / NOEUD
+    mesures = [
+        Mesure(f"{sens} : vitesse du pas hors limiteur (sur {_n(libre, 1)} s)",
+               "aucun instant libre" if v.size == 0 else f"{_n(float(np.min(v)), 4)} à {_n(float(np.max(v)), 4)} P/D/s",
+               f"{_n(v_ref, 2)} P/D/s", _pc(ref.E4_10_TOLERANCE), ecart is not None and ecart <= ref.E4_10_TOLERANCE),
+        Mesure(f"{sens} : pas réel au-delà de la borne du limiteur (au plus)", _n(depasse, 4)),
+        Mesure(f"{sens} : régime de ligne minimal", f"{_n(100 * n_min, 1)} %",
+               f"≥ {_n(100 * (1 - ref.E4_10_ECART_MANOEUVRE), 0)} %", "régime tenu", n_min >= 1.0 - ref.E4_10_ECART_MANOEUVRE),
+        Mesure(f"{sens} : régime de ligne maximal", f"{_n(100 * n_max, 1)} %",
+               f"≤ {_n(100 * (1 + ref.E4_10_ECART_MANOEUVRE), 0)} %", "régime tenu", n_max <= 1.0 + ref.E4_10_ECART_MANOEUVRE),
+        Mesure(f"{sens} : pas le plus extrême atteint ; instant", f"{_s(float(p[i_ext]), 3)} ; {_n(float(t[i_ext]), 1)} s"),
+        Mesure(f"{sens} : pas nul ; pas ≥ {_n(ref.FRACTION_BUTEE, 3)} en valeur absolue",
+               f"{_n(t_nul, 1)} s ; " + (f"non atteint en {_n(ref.E4_10_ETABLISSEMENT_S, 0)} s" if t_butee is None
+                                         else f"{_n(t_butee, 1)} s")),
+        Mesure(f"{sens} : vitesse à {_n(ref.E4_10_ETABLISSEMENT_S, 0)} s", f"{_s(u_fin, 2)} nœuds"),
+    ]
+    return mesures, (t_nul, t_butee, abs(float(p[i_ext])))
+
+
 def essai_E4_10_avant_arriere():
-    mesures, traces = [], []
-    tol = ref.E4_10_TOLERANCE
-    for noeuds in (0.0, ref.E4_10_VITESSE_EN_ROUTE_NOEUDS):
-        etat, ordres = eflexer_avant_toute(noeuds)
-        serie = ar.simuler(modele(EFLEXER), etat,
-                           [(0.0, {**ordres, **ordres_levier(EFLEXER, ref.EFLEXER_PAS_ARRIERE)})], 60.0,
-                           env(EFLEXER), cinematique=True)
-        p = pas_reel(serie)
-        p0, p_fin = float(p[0]), float(p[-1])
-        t10 = ar.instant_premier(serie.t, p <= p0 - 0.1 * (p0 - p_fin))
-        t90 = ar.instant_premier(serie.t, p <= p0 - 0.9 * (p0 - p_fin))
-        vitesse = (0.8 * (p0 - p_fin) * p_d_max() / (t90 - t10)
-                   if t10 is not None and t90 is not None and t90 > t10 else None)
-        n_min, n_max = float(np.min(serie.n_P)) / regime_nominal(), float(np.max(serie.n_P)) / regime_nominal()
-        t_nul = ar.instant_premier(serie.t, p <= 0.0)
-        cas = f"{_n(noeuds, 0)} nœuds"
+    """§ 5.13 : navire libre, mode manœuvre, depuis la vitesse d'essai : En avant toute établi → En arrière toute, puis En
+    arrière toute établi → En avant toute, chaque marche tenue E4_10_ETABLISSEMENT_S. Le pas suit l'ordre à la vitesse de
+    la fiche tant que le limiteur de charge (§ 5.4) ne le borne pas, régime tenu, mêmes temps et mêmes bornes dans les
+    deux sens, ±P_D_max atteint en marche établie."""
+    d = ref.E4_10_ETABLISSEMENT_S
+    programme = [(0.0, ordres_levier(EFLEXER, 1.0)), (d, ordres_levier(EFLEXER, ref.EFLEXER_PAS_ARRIERE)),
+                 (2 * d, ordres_levier(EFLEXER, 1.0))]
+    serie = ar.simuler(modele(EFLEXER), point_eflexer().etat, programme, 3 * d, env(EFLEXER), sonder_tous=5,
+                       essai="E4-10")
+    u = serie.rec.nu[:, 0] / NOEUD
+    p = pas_reel(serie)
+    mesures = [Mesure("états finis", "oui" if fini(serie) else "non", "finis", "—", fini(serie))]
+    for debut, nom, butee in ((d, "En avant toute", 1.0), (2 * d, "En arrière toute", ref.EFLEXER_PAS_ARRIERE)):
+        i = int(np.searchsorted(serie.t, debut - 1e-9))         # échantillon à l'ordre suivant, avant son effet
+        minute = (serie.t >= debut - 60.0) & (serie.t < debut - 1e-9)
         mesures += [
-            Mesure(f"{cas} : pas {_s(p0, 3)} → {_s(p_fin, 3)}, établi en fin d'essai",
-                   f"{_n(abs(float(p[-1]) - float(p[-50])), 4)}", "≤ 0,002", "—",
-                   abs(float(p[-1]) - float(p[-50])) <= 0.002),
-            Mesure(f"{cas} : vitesse du pas (10 à 90 % de la course)",
-                   "—" if vitesse is None else f"{_n(vitesse, 4)} P/D/s", f"{_n(ref.E4_10_VITESSE_PAS, 2)} P/D/s",
-                   _pc(tol), dans(vitesse, ref.E4_10_VITESSE_PAS, tol)),
-            Mesure(f"{cas} : régime de ligne minimal", f"{_n(100 * n_min, 1)} %",
-                   f"≥ {_n(100 * (1 - ref.E4_10_ECART_MANOEUVRE), 0)} %", "IACS UR M3 (cible)",
-                   n_min >= 1.0 - ref.E4_10_ECART_MANOEUVRE, ("E4-10 regime", n_min) if noeuds > 0.0 else None),
-            Mesure(f"{cas} : régime de ligne maximal", f"{_n(100 * n_max, 1)} %",
-                   f"≤ {_n(100 * (1 + ref.E4_10_ECART_MANOEUVRE), 0)} %", "IACS UR M3 (cible)",
-                   n_max <= 1.0 + ref.E4_10_ECART_MANOEUVRE),
+            Mesure(f"{nom} établi : vitesse ; variation sur la dernière minute",
+                   f"{_s(float(u[i]), 2)} nœuds ; {_n(float(np.ptp(u[minute])), 3)} nœud"),
+            Mesure(f"{nom} établi : pas (fraction de P_D_max)", _s(float(p[i]), 3),
+                   f"{'≥' if butee > 0 else '≤'} {_s(ref.FRACTION_BUTEE * butee, 3)}", "§ 5.13 et § 5.4",
+                   butee * float(p[i]) >= ref.FRACTION_BUTEE),
         ]
-        if noeuds > 0.0:
-            attendu = p_d_max() / ref.E4_10_VITESSE_PAS
-            course = (1.0 - ref.EFLEXER_PAS_ARRIERE) * p_d_max()
-            t_butee = ar.instant_premier(serie.t, p <= 0.995 * ref.EFLEXER_PAS_ARRIERE)
-            mesures += [
-                Mesure(f"{cas} : départ à la butée avant", _n(p0, 3), "≥ 0,995", "—", p0 >= 0.995),
-                Mesure(f"{cas} : pas nul atteint", "—" if t_nul is None else f"{_n(t_nul, 1)} s",
-                       f"{_n(attendu, 1)} s", _pc(tol), dans(t_nul, attendu, tol)),
-                Mesure(f"{cas} : butée avant → butée arrière (course {_n(course, 2)} P/D, soit "
-                       f"{_n(course / ref.E4_10_VITESSE_PAS, 1)} s à {_n(ref.E4_10_VITESSE_PAS, 2)} P/D/s)",
-                       f"non atteinte en 60 s (pas final {_s(p_fin, 3)})" if t_butee is None else f"{_n(t_butee, 1)} s",
-                       f"{_n(ref.E4_10_BUTEE_A_BUTEE_S, 0)} s", _pc(tol),
-                       dans(t_butee, ref.E4_10_BUTEE_A_BUTEE_S, tol)),
-            ]
-        traces.append(Trace(f"avant_arriere_{noeuds:.0f}nd", serie, "machine",
-                            f"E-Flexer, {cas} : En avant toute → En arrière toute (mode manœuvre)"))
-    return mesures, traces
+    aller, (nul_1, butee_1, ext_1) = _sens_E4_10(serie, d, -1.0, "avant → arrière")
+    retour, (nul_2, butee_2, ext_2) = _sens_E4_10(serie, 2 * d, 1.0, "arrière → avant")
+    tol = ref.E4_10_SYMETRIE
+    mesures += aller + retour + [
+        Mesure("symétrie : pas nul (arrière → avant rapporté à avant → arrière)", f"{_n(nul_2, 1)} s",
+               f"{_n(nul_1, 1)} s", _pc(tol), nul_1 is not None and dans(nul_2, nul_1, tol)),
+        # Relevé seulement (décision d'ETDEL, 12/11/2026) : le limiteur ne laisse atteindre 0,98 qu'une fois le navire
+        # lancé, et la coque ne reprend pas sa vitesse de même en avant et en arrière (§ 5.3, k_A).
+        Mesure(f"symétrie : pas ≥ {_n(ref.FRACTION_BUTEE, 3)} en valeur absolue (relevé)",
+               "non atteint" if butee_2 is None else f"{_n(butee_2, 1)} s", "non atteint" if butee_1 is None else f"{_n(butee_1, 1)} s",
+               "—", None),
+        Mesure("symétrie : pas le plus extrême atteint, en valeur absolue", _n(ext_2, 3), _n(ext_1, 3), _pc(tol), dans(ext_2, ext_1, tol)),
+    ]
+    return mesures, [Trace("avant_arriere", serie, "machine", "E-Flexer, navire libre, mode manœuvre : En avant toute "
+                           "établi → En arrière toute établi → En avant toute")]
 
 
 def essai_E4_10_modes():
@@ -820,8 +866,8 @@ def essai_E4_10_modes():
                retour <= ref.E4_10_RETOUR_MANOEUVRE_S * (1.0 + ref.E4_10_TOLERANCE)),
     ]
     traces.append(Trace("mode_manoeuvre", serie, "machine", "E-Flexer, mode manœuvre : pas de 0 à 1 au repos"))
-    # Décharge normale : de la butée avant au pas nul.
-    etat, ordres = eflexer_avant_toute(ref.E4_10_VITESSE_EN_ROUTE_NOEUDS)
+    # Décharge normale (mode combiné seulement, § 5.4) : de la butée avant au pas nul.
+    etat, ordres = eflexer_avant_toute(ref.E4_10_VITESSE_EN_ROUTE_NOEUDS, "combine")
     serie = ar.simuler(modele(EFLEXER), etat, [(0.0, {**ordres, **ordres_levier(EFLEXER, 0.0)})], 60.0, env(EFLEXER),
                        cinematique=True)
     p = pas_reel(serie)
@@ -877,6 +923,11 @@ def essai_E4_11(navire: str):
                                        f"{_s(math.degrees(float(rec.nu[-1, 5])) * 60, 2)} °/min"),
         Mesure("régime final", " / ".join(f"{_n(x / TR_MIN, 1)}" for x in s.n_P[-1]) + " tr/min"),
     ]
+    if navire == EFLEXER:
+        p_fin = float(pas_reel(s)[-1])
+        mesures.append(Mesure("pas en marche arrière établie (fraction de P_D_max)", _s(p_fin, 3),
+                              f"≤ {_s(ref.FRACTION_BUTEE * ref.EFLEXER_PAS_ARRIERE, 3)}", "§ 5.13 et § 5.4",
+                              p_fin <= ref.FRACTION_BUTEE * ref.EFLEXER_PAS_ARRIERE))
     if navire == KVLCC2:
         quart = s.t >= 0.75 * s.t[-1]
         n_q = float(np.max(s.n_P[quart, 0])) / TR_MIN
@@ -1144,8 +1195,9 @@ DEFINITIONS: tuple[DefinitionEssai, ...] = (
                     _S_OMI + " ; " + _S_NOTE, essai_E4_7),
     DefinitionEssai(EFLEXER, "E4-11", "marche_arriere", "Marche arrière établie (pas −1,0 depuis l'arrêt)",
                     _S_NOTE, lambda: essai_E4_11(EFLEXER)),
-    DefinitionEssai(EFLEXER, "E4-10", "modes", "Pas variable : En avant toute → En arrière toute",
-                    "IACS UR M3 ; " + _S_NOTE, essai_E4_10_avant_arriere),
+    DefinitionEssai(EFLEXER, "E4-10", "modes", "Pas variable, navire libre : avant toute ⇄ arrière toute",
+                    "§ 5.13 et § 5.4 (décision ETDEL du 11/11/2026) ; mesure ETDEL (pas arrière −1,0) ; " + _S_NOTE,
+                    essai_E4_10_avant_arriere),
     DefinitionEssai(EFLEXER, "E4-10", "modes", "Modes combiné et manœuvre, régulation de charge, décharge",
                     "MaK VM 43 C § 4 ; Wärtsilä 46F § 2.2.1 ; IACS UR M3 ; " + _S_NOTE, essai_E4_10_modes),
     DefinitionEssai(EFLEXER, "E4-9", "evitage", "Évitage sur place aux trois propulseurs",

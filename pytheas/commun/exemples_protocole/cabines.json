@@ -24,13 +24,16 @@
           "places": [
             {
               "bas": 1.03,
+              "ecrans": [],
               "hauteur": 0.336,
               "ident": "GROS-PC#1@1920x1080",
               "largeur": 0.598,
               "nom": "vue centre",
               "orientation": 0.0,
+              "portrait": false,
               "pose": "debout",
               "roles": "vue3d",
+              "son": false,
               "vue": {
                 "azimut": 0.0,
                 "bas": -0.243,
@@ -54,7 +57,9 @@
         "application": "vue",
         "cabine": "Cabine 1",
         "ecran": 1.0,
+        "fenetre_hauteur": 0.0,
         "fenetre_id": "f7",
+        "fenetre_largeur": 0.0,
         "hauteur": 1080.0,
         "hauteur_mm": 336.0,
         "ident": "GROS-PC#1@1920x1080",

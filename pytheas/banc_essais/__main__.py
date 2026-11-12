@@ -14,6 +14,9 @@ et en route E8 (« propulseur »), évitage sur place E7 (« evitage »).
     python -m pytheas.banc_essais --complet --navire kvlcc2 --essais arret machine --rapport
     python -m pytheas.banc_essais --complet --essais roulis --rapport --tracer      # J3 : roulis 4DDL seul
     python -m pytheas.banc_essais --complet --essais petits_fonds --rapport --tracer   # J5 : petits fonds seuls
+    python -m pytheas.banc_essais --complet --essais spirale --rapport --tracer   # spirales directe et inverse
+    python -m pytheas.banc_essais --complet --essais pilote --rapport --tracer    # banc du pilote automatique
+    python -m pytheas.banc_essais --regler-pilote [NOM...]                         # réglages du pilote → fiches
     python -m pytheas.banc_essais --fiches [--navire NOM... | tous] --sortie DOSSIER
 
 Fiches des navires (jalon J5b, --fiches) : une fiche PDF de manœuvre par navire de la bibliothèque qui se conduit (pas les
@@ -25,8 +28,13 @@ Rapport complet (jalon J2, --complet) : tous les navires de la bibliothèque (ou
 désigne aussi), essais J1 et essais J4 pertinents pour chacun (« arret », « marche_arriere », « machine », « modes »,
 « evitage », « basse_vitesse », « crabe », « continuite », « non_regression »), essais J3 du roulis en 4DDL
 (« roulis » : extinction, gîte en giration et sous le vent) et essais J5 des petits fonds (« petits_fonds » : giration et zig-zag du KVLCC2 en petits fonds, squat, chenal
-dragué, ferry d'Hiroshima contre Okuda et al. 2021) ; un seul rapport Markdown, progression affichée. Les essais J3,
-J4 ou J5 demandés sans --complet le déclenchent.
+dragué, ferry d'Hiroshima contre Okuda et al. 2021) et les spirales directe et inverse des navires joués (« spirale »,
+MSC/Circ.1053 app. 4) ; un seul rapport Markdown, progression affichée. Les essais J3,
+J4, J5 ou les spirales demandés sans --complet le déclenchent.
+
+Réglages du pilote automatique (--regler-pilote, § 6.9) : gain et contre-barre de chaque navire joué cités (tous sans
+nom) cherchés au banc du pilote (`essais_pilote`) et écrits dans la section [pilote] de sa fiche ; code de sortie 1
+si un navire reste hors des critères (meilleur réglage trouvé écrit quand même).
 
 Un navire qui a des variantes de calcul publiées (references.VARIANTES : Cal.(1) et Cal.(2) du ferry
 d'Okuda et al. 2021) est essayé dans chacune.
@@ -66,6 +74,8 @@ def analyser(arguments: list[str] | None = None) -> argparse.Namespace:
     from pytheas.banc_essais.essais_j3 import GROUPES as GROUPES_J3
     from pytheas.banc_essais.essais_j4 import GROUPES
     from pytheas.banc_essais.essais_j5 import GROUPES as GROUPES_J5
+    from pytheas.banc_essais.spirale import GROUPES as GROUPES_SPIRALE
+    from pytheas.banc_essais.essais_pilote import GROUPES as GROUPES_PILOTE
     from pytheas.serveur.monde import PAS_NOMINAL
 
     p = argparse.ArgumentParser(prog=_nom_programme(),
@@ -76,7 +86,8 @@ def analyser(arguments: list[str] | None = None) -> argparse.Namespace:
                    help="navire(s) de la bibliothèque (ex. kvlcc2 kvlcc2_l7) ou « tous » ; kvlcc2 par défaut, "
                         "tous avec --complet")
     p.add_argument("--essais", nargs="+",
-                   choices=tuple(dict.fromkeys(ESSAIS + GROUPES + GROUPES_J3 + GROUPES_J5)),
+                   choices=tuple(dict.fromkeys(ESSAIS + GROUPES + GROUPES_J3 + GROUPES_J5 + GROUPES_SPIRALE
+                                               + GROUPES_PILOTE)),
                    default=None,
                    help="essais à faire (le point d'autopropulsion est toujours calculé) ; essais J1 par défaut, "
                         "tous avec --complet")
@@ -89,6 +100,9 @@ def analyser(arguments: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--tracer", action="store_true", help="trace trajectoires et séries (matplotlib) dans --sortie")
     p.add_argument("--fiches", action="store_true",
                    help="fiches PDF des navires (J5b) : tous ceux de la bibliothèque qui se conduisent, ou ceux de --navire")
+    p.add_argument("--regler-pilote", nargs="*", default=None, metavar="NAVIRE",
+                   help="cherche le gain et la contre-barre du pilote de ces navires joués (tous sans nom) et les "
+                        "écrit dans leur fiche")
     p.add_argument("--apercus", type=Path, default=None,
                    help="avec --fiches : écrit aussi chaque page en PNG dans ce dossier (contrôle de la mise en page)")
     p.add_argument("--sortie", type=Path, default=None,
@@ -105,6 +119,8 @@ def principal(arguments: list[str] | None = None) -> int:
             flux.reconfigure(encoding="utf-8", errors="replace")
     if args.fiches:
         return _fiches(args)
+    if args.regler_pilote is not None:
+        return _regler_pilote(args.regler_pilote)
     if args.sortie is None:
         args.sortie = RACINE / "enregistrements" / "rapports"
     from pytheas.banc_essais import campagne as cp
@@ -116,9 +132,9 @@ def principal(arguments: list[str] | None = None) -> int:
     from pytheas.banc_essais import rapport_complet as rc
     from pytheas.banc_essais import references
 
-    from pytheas.banc_essais import essais_j3, essais_j4, essais_j5
+    from pytheas.banc_essais import essais_j3, essais_j4, essais_j5, essais_pilote, spirale
     if args.essais is not None and any(e in essais_j4.GROUPES + essais_j3.GROUPES + essais_j5.GROUPES
-                                       for e in args.essais):
+                                       + spirale.GROUPES + essais_pilote.GROUPES for e in args.essais):
         args.complet = True              # groupe du rapport complet demandé (« evitage » est aussi un essai J1)
     if args.navire is not None and "tous" in args.navire:
         args.navire = rc.lister_navires()
@@ -198,6 +214,22 @@ def _fiches(args: argparse.Namespace) -> int:
     return 0
 
 
+def _regler_pilote(navires: list[str]) -> int:
+    """Réglages du pilote des navires joués cités (tous sans nom), écrits dans leur fiche."""
+    from pytheas.banc_essais import essais_pilote
+
+    joues = essais_pilote.navires_joues()
+    navires = joues if not navires or "tous" in navires else navires
+    inconnus = [n for n in navires if n not in joues]
+    if inconnus:
+        print(f"navire(s) non joué(s) ou absent(s) : {inconnus} ; navires joués : {', '.join(joues)}", file=sys.stderr)
+        return 2
+    hors = essais_pilote.regler(navires, journal=lambda texte: print(texte, flush=True))
+    if hors:
+        print(f"hors critères du § 6.9, meilleur réglage trouvé écrit : {', '.join(hors)}")
+    return 1 if hors else 0
+
+
 def _complet(args: argparse.Namespace, rc) -> int:
     """Rapport complet (J2) : tous les navires retenus, essais J1, J3 et J4, un seul rapport Markdown."""
     import time
@@ -206,12 +238,15 @@ def _complet(args: argparse.Namespace, rc) -> int:
     from pytheas.banc_essais.essais_j3 import GROUPES as GROUPES_J3
     from pytheas.banc_essais.essais_j4 import GROUPES
     from pytheas.banc_essais.essais_j5 import GROUPES as GROUPES_J5
+    from pytheas.banc_essais.spirale import GROUPES as GROUPES_SPIRALE
+    from pytheas.banc_essais.essais_pilote import GROUPES as GROUPES_PILOTE
 
     navires = args.navire or rc.lister_navires()
     if not navires:
         print("aucun navire installé : poser un dossier dans « navires »", file=sys.stderr)
         return 2
-    essais = args.essais or list(dict.fromkeys(ESSAIS + GROUPES + GROUPES_J3 + GROUPES_J5))
+    essais = args.essais or list(dict.fromkeys(ESSAIS + GROUPES + GROUPES_J3 + GROUPES_J5 + GROUPES_SPIRALE
+                                               + GROUPES_PILOTE))
     inconnus = [n for n in navires if n not in rc.lister_navires()]
     if inconnus:
         print(f"navire(s) absent(s) de la bibliothèque : {inconnus}", file=sys.stderr)

@@ -144,25 +144,25 @@ installation\installer_godot.bat modeles
 installation\construire.bat
 ```
 
-`construire.bat` produit **deux dossiers**, chacun autonome et copiable tel quel sur un autre PC Windows, sans Python
+`construire.bat` produit, dans le dossier `_SIMU_ESSAI` (à côté du dossier qui contient `Pytheas` et `Phileas`), **deux dossiers**, chacun autonome et copiable tel quel sur un autre PC Windows, sans Python
 ni Godot :
-- `dist\Pytheas\` (PC de l'instructeur) : `Pytheas.exe` (lanceur, serveur, banc d'essais et rejeu, construit par
+- `_SIMU_ESSAI\Pytheas\` (PC de l'instructeur) : `Pytheas.exe` (lanceur, serveur, banc d'essais et rejeu, construit par
   PyInstaller), `Pytheas-Instructeur.exe` (poste instructeur, exporté par Godot), les exemples de cabines
   (`bibliotheque\`), des dossiers `monde\` et `navires\` vides, à remplir (`NOTICE_ZONES_NAVIRES.md`) ; un
   `config_locale.toml` et des dossiers `enregistrements\`, `monde\` et `navires\` déjà présents y sont gardés d'une
   construction à l'autre ;
-- `dist\Phileas\` (une cabine par PC, ou le même PC) : `Phileas-Vue.exe` (vue 3D, et la tout-en-un d'essai) et
+- `_SIMU_ESSAI\Phileas\` (une cabine par PC, ou le même PC) : `Phileas-Vue.exe` (vue 3D, et la tout-en-un d'essai) et
   `Phileas-Instruments.exe` (conning, onglets, instruments, ECDIS provisoire ; sans 3D), exportés depuis le dossier
   voisin `..\Phileas`, et leur notice.
 
-S'y ajoute `dist\Phileas-Android\` (`Phileas-Instruments.apk` et sa notice) quand le modèle d'export Android de Godot,
+S'y ajoute `_SIMU_ESSAI\Phileas-Android\` (`Phileas-Instruments.apk` et sa notice) quand le modèle d'export Android de Godot,
 un JDK 17 et le SDK Android sont trouvés (`installation/NOTICE_ANDROID.md`).
 Les deux exécutables Godot demandent les modèles d'export de Godot (`installer_godot.bat modeles`).
 
 ## 5. Utilisation
 
 **Préparer l'exercice : le poste instructeur** (0.13.0) — double-cliquer sur `lancer_pytheas.bat` (ou
-`dist\Pytheas\Pytheas.exe`) : le serveur démarre et ouvre lui-même le **poste instructeur**, qui reçoit de lui une
+`_SIMU_ESSAI\Pytheas\Pytheas.exe`) : le serveur démarre et ouvre lui-même le **poste instructeur**, qui reçoit de lui une
 clé secrète (aucune autre fenêtre ne peut prendre ce rôle). L'instructeur paramètre et suit l'exercice, en vérité
 (tous les navires) ; il ne conduit aucun navire :
 - **zone** ; **navires** de la bibliothèque ajoutés, placés **d'un clic sur la carte**, cap et vitesse initiale,
@@ -194,7 +194,7 @@ service de leur navire et l'état des commandes, jamais la vérité. Chaque fen�
 son rang sur ce PC (`--numero`) ; le poste instructeur les liste par cabine et par PC. La commande se prend organe par
 organe, par les boutons TAKE COMMAND et SYNCHRO du conning : plusieurs fenêtres se partagent un navire, un organe qu'une
 fenêtre ne tient pas y est grisé (feux, signaux et instruments restent utilisables partout). La tout-en-un reste un outil d'essai, signalé. Chaque élève lance donc ces applications (dossier
-`dist\Phileas`, sur ce PC ou un autre). Sans option, un écran d'accueil demande l'adresse du serveur (127.0.0.1 sur le même PC) et son port, puis le
+`_SIMU_ESSAI\Phileas`, sur ce PC ou un autre). Sans option, un écran d'accueil demande l'adresse du serveur (127.0.0.1 sur le même PC) et son port, puis le
 **navire** (parmi ceux que l'instructeur a attribués aux cabines) et le **rôle de la fenêtre** : **tout-en-un**
 (carte, conning, commandes, passerelle 3D par F3 ; barre des onglets en tête du panneau, onglets ouverts sur la
 carte), **conduite** (onglet Conduite seul ; il conduit), **conning** (conning complet : tous les onglets ; il conduit), **vue 3D** (passerelle
@@ -251,7 +251,7 @@ routes ; en haut à droite : carte S-57 ou carte simple, palette jour, crépuscu
 
 **Modèles 3D téléchargés** (0.18.0) — rien n'est téléchargé sans l'accord d'ETDEL ; un modèle reçu se pose dans `modeles_tiers\navires_recus\<modèle>\` (hors dépôt) avec sa fiche `source.toml` (titre, auteur, lien, licence, date ; exemple dans `bibliotheque/modeles_tiers_exemple/`) et sa recette d'import s'écrit dans la section `[modele_3d]` du `navire.toml` ; puis `python -m pytheas.outils.importer_modele --fiches [navires]` le nettoie, le met à l'échelle de navire.toml, l'oriente, le pose à sa flottaison, le réduit (niveaux de détail), repère ses feux et met à part sa passerelle, que celle de Phileas remplace sur le navire conduit ; le résultat va dans le dossier du navire (`navires\<navire>\modele_importe.glb` et `manifeste.json`, hors dépôt). Les consoles de timonerie reçues (`modeles_tiers\passerelles\<nom>\`) se préparent par `python -m pytheas.outils.importer_modele --consoles`. Phileas Vue prend le modèle s'il est installé (menu « Réglages », « Modèles 3D téléchargés » ; `--modeles-tiers oui|non`), sinon ses modèles générés.
 
-**Installer une cabine sur plusieurs PC** : (1) copier le dossier `dist\Phileas` sur chaque PC de la cabine ; (2)
+**Installer une cabine sur plusieurs PC** : (1) copier le dossier `_SIMU_ESSAI\Phileas` sur chaque PC de la cabine ; (2)
 pare-feu de Windows : autoriser Phileas, et Pytheas sur le PC du serveur, sur les **réseaux privés** (le réseau de la
 cabine doit être « privé ») ; (3) l'adresse du serveur est affichée au poste instructeur (« Cabines : 192.168.x.y —
 port N ») ; (4) démarrage automatique **proposé, pas installé** : adapter `ecran_cabine.bat` (une ligne par écran du
@@ -346,7 +346,7 @@ moment de la barre puis vers l'extérieur en giration, gîte sous le vent de tra
 propre du navire. Le conning donne la **gîte** à côté du taux de giration (« gîte 3,2° Td »). Modèle d'Okuda et al.
 (2019) ; données de stabilité du KVLCC2 (SIMMAN 2008) et du ferry d'Hiroshima publiées, E-Flexer estimé.
 
-**Petits fonds** (0.10.0) — en petits fonds, le navire tient mieux sa route et tourne plus difficilement : dérivées de coque, sillage, succion et résistance sont corrigés selon la hauteur d'eau sous la coque (formules de Kijima, d'Ankudinov, d'Amin et Hasegawa et de Lackenby), à partir de quatre tirants d'eau ; au-delà, rien ne change. Le squat est calculé par la formule de Barrass. Le conning montre la **sonde**, la **hauteur sous quille** (orange sous le seuil d'alarme, 10 % du tirant d'eau et au moins 1 m, réglable par `--seuil-hsq`) et le **squat** ; une hauteur sous quille négative déclenche l'alerte `ÉCHOUAGE`. La carte teinte les petits fonds, trace les isobathes, le chenal dragué et les sondes. La zone d'essai a maintenant une bathymétrie entièrement fictive : seuil de la passe à 18 m, Chenal de la Rade dragué à 30 m, rade à 32 m, bancs et basses pour chaque navire.
+**Petits fonds** (0.10.0) — en petits fonds, le navire tient mieux sa route et tourne plus difficilement : dérivées de coque, sillage, succion et résistance sont corrigés selon la hauteur d'eau sous la coque (formules de Kijima, d'Ankudinov, d'Amin et Hasegawa et de Lackenby), à partir de quatre tirants d'eau ; au-delà, rien ne change. Le squat est calculé par la formule de Barrass. Le conning montre la **sonde**, la **hauteur sous quille** (alarme de petits fonds du sondeur à 6 m par défaut, autre défaut par l'option `--seuil-hsq` de Phileas) et le **squat** ; une hauteur sous quille négative déclenche l'alerte `ÉCHOUAGE`. La carte teinte les petits fonds, trace les isobathes, le chenal dragué et les sondes. La zone d'essai a maintenant une bathymétrie entièrement fictive : seuil de la passe à 18 m, Chenal de la Rade dragué à 30 m, rade à 32 m, bancs et basses pour chaque navire.
 
 **Passerelle 3D** (0.11.0) — F3 passe de la carte à la passerelle du navire joué : vues fixes de la timonerie et des
 deux ailerons (F5, F6, F7), regard orientable sur 360° à la souris ou au clavier, molette pour les jumelles. La
@@ -477,7 +477,7 @@ Pytheas.exe banc_essais --fiches                                                
 | `pytheas/banc_essais/` | Manœuvres scriptées (giration, zig-zag ; arrêts, marche arrière, basse vitesse et air de lancement du jalon J4, `arriere.py`), grandeurs OMI, rapport, rapport complet (`rapport_complet.py`, `essais_j4.py`), fiches des navires en PDF (`fiches.py`, `fiches_pdf.py`) |
 | `pytheas/outils/` | Générateur de la zone d'essai (`zone_essai.py`), lecture et rendu des cellules S-57 du poste instructeur, configuration d'OpenCPN, import des modèles 3D et estimation des navires, rejeu d'une session (`rejouer.py`) |
 | `..\Phileas` (dépôt voisin) | Projet Godot 4.7 : `socle/` (`repere.gd`, seule conversion de repère ; `unites.gd` ; prédicteur ECDIS `predicteur_ecdis.gd`), `reseau/` (client du protocole, lecteur JSON strict `json_strict.gd`), `poste/` (cabine : carte 2D, conning, appareils, instruments, vue 3D, commandes, panneaux de manœuvre et d'environnement), `instructeur/` (poste instructeur), `navires3d/` (modèles 3D des navires) |
-| `monde/`, `navires/` | Un dossier par zone validée (`zone.toml`, `paquet/` jamais versionné ; seule `monde/essai` est dans le dépôt) et par navire (`navire.toml`) ; le dossier construit `dist\Pytheas` est livré sans eux (`installation/NOTICE_ZONES_NAVIRES.md`) |
+| `monde/`, `navires/` | Un dossier par zone validée (`zone.toml`, `paquet/` jamais versionné ; seule `monde/essai` est dans le dépôt) et par navire (`navire.toml`) ; le dossier construit `_SIMU_ESSAI\Pytheas` est livré sans eux (`installation/NOTICE_ZONES_NAVIRES.md`) |
 | `bibliotheque/` | Exemples de cabines, exemple de fiche de modèle tiers |
 | `installation/` | Installation des dépendances et de Godot, construction des exécutables |
 

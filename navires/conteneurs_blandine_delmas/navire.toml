@@ -289,3 +289,13 @@ repeindre_zones = [
     { jumelles_de = "Color_B01", x = [-65.5, -58.5], z = [12.5, 15.0], cote = "tribord" },      # embarcation de sauvetage
     { jumelles_de = "material", x = [-65.5, -58.5], z = [12.5, 15.0], cote = "tribord" },
 ]
+
+[pilote]
+# ESTIME, méthode : banc du pilote (python -m pytheas.banc_essais --regler-pilote, 2026-11-11), grille gain × contre-barre
+# puis affinage ; barre la plus calme (course la plus petite) qui tient les critères du § 6.9 : dépassement < 2°,
+# écart résiduel < 0,5°, cap tenu à ±0,5° moins de 2 min après le virage ; changements de cap de ±30° et ±90° à
+# 13,5 nœuds, sans vent et avec vent de 30 nœuds du travers tribord du cap à suivre.
+# Mesures, pire des cas sans vent / avec vent : dépassement 1,92° / 1,59°, écart résiduel 0,04° / 0,12°,
+# tenue à ±0,5° 56 s / 118 s ; course de barre 472° sur les huit cas.
+gain = 5.66
+contre_barre = 0.5

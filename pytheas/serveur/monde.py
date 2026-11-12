@@ -119,10 +119,11 @@ acquittement n'est pas antérieur au début de l'occurrence qu'elle voit (une al
 l'acquittement est une nouvelle alarme, à acquitter).
 0.16.0 (J9a) :
 - Réglages des cabines sans effet sur la physique, notés aussitôt et journalisés avec le pas en cours, comme les
-  acquittements (l'exercice peut être en pause ; le rejeu les redépose avant ce pas) : afficheurs éteints de chaque
-  navire (`regler_afficheur`, interrupteur d'un instrument : un afficheur éteint ne coupe pas le capteur) et
-  transpondeur AIS (`regler_ais` : en service, statut de navigation), dans `reglages_cabines` (navire → {"afficheurs_
-  eteints": [...], "ais": {...}}) et `journal_reglages` (pas, navire, clé, valeur).
+  acquittements (l'exercice peut être en pause ; le rejeu les redépose avant ce pas) : afficheurs allumés de chaque
+  navire (`regler_afficheur`, interrupteur de chaque copie d'un afficheur, tous éteints au départ : un afficheur éteint
+  ne coupe pas le capteur, ni la source du pilote) et transpondeur AIS (`regler_ais` : en service, statut de
+  navigation), dans `reglages_cabines` (navire → {"afficheurs_allumes": ["instrument/copie", ...], "ais": {...}}) et
+  `journal_reglages` (pas, navire, clé, valeur).
 - Heure d'éclairage (deux horloges, ETDEL du 29/10/2026) : `eclairage` = décalage (s) de l'heure d'éclairage sur
   l'heure de l'exercice (début + temps écoulé), durée de la transition (s, faite par les vues) et numéro du changement ;
   `regler_eclairage` (instructeur, à tout moment) le publie aussitôt ; il est journalisé (`journal_eclairage`) au
@@ -133,7 +134,9 @@ l'acquittement est une nouvelle alarme, à acquitter).
 - Pilote automatique : loi du pilote des navires neufs (`loi_pilote` ; le rejeu d'une session antérieure pose
   `pilote.LOI_0151`) ; source du cap (gyrocompas ou compas magnétique : `mesures_pilote(source=…)`, cap compas tiré
   de la déclinaison de la zone et de la déviation du navire, `magnetisme`, posés par l'exercice) ; au changement de
-  source, `regler` reçoit les mesures de la nouvelle source (reprise sans à-coup).
+  source, `regler` reçoit les mesures de la nouvelle source (reprise sans à-coup) ; sources absentes
+  (`sources_absentes` : instrument hors service, `instruments` posés par l'exercice) : réglage refusé, retour en
+  manuel, alarme (`pilote.surveiller_source`).
 - `apercu_en_attente` compte aussi les ordres déposés (exercice lancé en pause : les cabines règlent leurs commandes,
   qui prennent effet au déclenchement du temps, et les voient aussitôt) et, au pas 0, l'environnement déposé.
 0.18.0 (J10, navires PNJ cinématiques ; décision d'ETDEL du 02/11/2026) :
@@ -174,7 +177,8 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping
 
 from pytheas.commun.protocole import (
-    COMMANDE_CHOIX_PROPULSEURS, COMMANDE_EN_SERVICE, PREFIXE_BARRE, TRANSITION_ECLAIRAGE_DEFAUT, angle_0_2pi,
+    COMMANDE_CHOIX_PROPULSEURS, COMMANDE_EN_SERVICE, INSTRUMENTS, PREFIXE_BARRE, TRANSITION_ECLAIRAGE_DEFAUT,
+    angle_0_2pi,
 )
 from pytheas.commun.types import (
     Commandes, EnvironnementLocal, EtatNavire, ReglagesEnvironnement, ZoneEnvironnement,
@@ -186,8 +190,9 @@ from pytheas.serveur.commandes import (
 from pytheas.serveur.feux_navire import appliquer_feux
 from pytheas.serveur.integrateur import ModeleNavire, pas_rk4
 from pytheas.serveur.pilote import (
-    LOI_PILOTE, MODE_PILOTE_MANUEL, SOURCE_MAGNETIQUE, Mesures, ParametresPilote, pas_pilote, pilote_initial,
-    regler as regler_pilote_etat, reprendre_manuel, source as source_pilote,
+    LOI_PILOTE, MODE_PILOTE_MANUEL, SOURCE_MAGNETIQUE, SOURCES_CAP, Mesures, ParametresPilote, pas_pilote,
+    pilote_initial, regler as regler_pilote_etat, reprendre_manuel, source as source_pilote, source_retenue,
+    surveiller_source,
 )
 from pytheas.serveur.capteurs import cap_compas
 from pytheas.serveur.feux_navire import feux_pnj, marques_pnj, situation_pnj
@@ -489,6 +494,8 @@ class Monde:
     # session (session.json « pause ») ; faux sinon (rampe dès le pas 0, comme jusqu'à la 0.15.2).
     sans_rampe_au_depart: bool = False
     magnetisme: dict[str, tuple[float, tuple[float, ...]]] = field(default_factory=dict)
+    # Instruments en service de chaque navire, posés par l'exercice (absent : tous) : sources du cap du pilote.
+    instruments: dict[str, tuple[str, ...]] = field(default_factory=dict)
     _pilote_en_attente: list[tuple[str, dict]] = field(default_factory=list, repr=False)
     # 0.18.0 (J10) : PNJ cinématiques (paramètres de chaque PNJ) ; routes des PNJ (journal (pas, navire, route), dépôts
     # en attente) ; PNJ dont le serveur tient les feux et les marques, noms de leurs feux (ordre des bits), nuit selon
@@ -561,12 +568,28 @@ class Monde:
         with self._verrou_environnement:
             self._liberations_en_attente.append(navire)
 
+    def present(self, navire: str) -> bool:
+        """Navire au monde au prochain pas : présent, ou ajouté en direct et pas encore appliqué (pause), sans les
+        retraits déposés. Appelable depuis un autre thread."""
+        with self._verrou_environnement:
+            return navire in self._noms_au_prochain_pas()
+
+    def _noms_au_prochain_pas(self) -> set[str]:
+        """Sous le verrou : navires du monde après application des PNJ ajoutés ou retirés en direct, dans l'ordre."""
+        noms = set(self.modeles)
+        for action, element in self._pnj_en_attente:
+            if action == "ajouter":
+                noms.add(element.nom)
+            else:
+                noms.discard(element)
+        return noms
+
     def deplacer(self, navire: str, n: float, e: float, cap_grille: float, vitesse: float = 0.0) -> None:
         """0.15.2 : navire déplacé par l'instructeur (milieu en (n, e), cap grille, vitesse fond en avant) au début du
         prochain pas, journalisé avec son numéro (`etat_deplace`). Appelable depuis un autre thread ; KeyError pour un
-        navire inconnu, ValueError pour une valeur non finie. Ne libère pas un navire figé à lui seul : le serveur dépose
-        d'abord sa libération (`liberer`), qui remet ses ordres à zéro."""
-        if navire not in self.modeles:
+        navire inconnu (un PNJ ajouté en pause est connu), ValueError pour une valeur non finie. Ne libère pas un navire
+        figé à lui seul : le serveur dépose d'abord sa libération (`liberer`), qui remet ses ordres à zéro."""
+        if not self.present(navire):
             raise KeyError(f"navire inconnu : {navire}")
         valeurs = (float(n), float(e), float(cap_grille), float(vitesse))
         if not all(math.isfinite(valeur) for valeur in valeurs):
@@ -684,16 +707,26 @@ class Monde:
             cap = angle_0_2pi(cap_compas(angle_0_2pi(cap - declinaison), deviation)[0])
         return Mesures(cap, float(etat.nu[5]), float(etat.nu[0]), barre)
 
+    def sources_absentes(self, navire: str) -> tuple[str, ...]:
+        """Sources du cap absentes pour le pilote du navire : instrument hors service (§ 6.10 ; un afficheur éteint ne
+        retire pas la source, § 6.5)."""
+        en_service = self.instruments.get(navire, INSTRUMENTS)
+        return tuple(nom for nom in SOURCES_CAP if nom not in en_service)
+
     # --- 0.18.0 (J10) : routes des PNJ, PNJ ajoutés et retirés en direct ------------------------------
     def regler_route(self, navire: str, route: Mapping[str, Any] | None) -> None:
         """0.18.0 : route canonique du navire (`protocole.lire_route` ; None : sans route), appliquée au début du
         prochain pas et journalisée avec son numéro. Appelable depuis un autre thread ; KeyError pour un navire inconnu
-        ou qui n'est pas un PNJ cinématique ; ValueError pour une route sans point ou de fin inconnue."""
-        if navire not in self.modeles or (route is not None and navire not in self.parametres_cinematiques):
-            raise KeyError(f"navire inconnu ou qui n'est pas un navire de trafic : {navire}")
+        ou qui n'est pas un PNJ cinématique (un PNJ ajouté en pause est connu) ; ValueError pour une route sans point ou
+        de fin inconnue."""
         if route is not None:
             cinematique.route_initiale(route)           # ValueError avant tout dépôt
         with self._verrou_environnement:
+            cinematiques = set(self.parametres_cinematiques) | {
+                depot.nom for action, depot in self._pnj_en_attente
+                if action == "ajouter" and depot.parametres_cinematiques is not None}
+            if navire not in self._noms_au_prochain_pas() or (route is not None and navire not in cinematiques):
+                raise KeyError(f"navire inconnu ou qui n'est pas un navire de trafic : {navire}")
             self._routes_en_attente.append((navire, copy.deepcopy(dict(route)) if route is not None else None))
 
     def route(self, navire: str) -> dict | None:
@@ -705,17 +738,16 @@ class Monde:
         """0.18.0 : PNJ préparé (`DepotPnj`) ajouté au tout début du prochain pas, journalisé avec son numéro.
         Appelable depuis un autre thread ; ValueError pour un nom déjà pris (ou déjà déposé)."""
         with self._verrou_environnement:
-            deposes = {element.nom for action, element in self._pnj_en_attente if action == "ajouter"}
-            if depot.nom in self.modeles or depot.nom in deposes:
+            if depot.nom in self._noms_au_prochain_pas():
                 raise ValueError(f"navire « {depot.nom} » déjà présent")
             self._pnj_en_attente.append(("ajouter", depot))
 
     def retirer_en_direct(self, navire: str) -> None:
         """0.18.0 : navire retiré au tout début du prochain pas, journalisé avec son numéro. Appelable depuis un
-        autre thread ; KeyError pour un navire inconnu."""
-        if navire not in self.modeles:
-            raise KeyError(f"navire inconnu : {navire}")
+        autre thread ; KeyError pour un navire inconnu (un PNJ ajouté en pause est connu)."""
         with self._verrou_environnement:
+            if navire not in self._noms_au_prochain_pas():
+                raise KeyError(f"navire inconnu : {navire}")
             self._pnj_en_attente.append(("retirer", navire))
 
     def _ajouter_pnj(self, depot: DepotPnj) -> None:
@@ -751,18 +783,19 @@ class Monde:
 
     def _appliquer_pnj(self) -> None:
         """Début du pas : fins de route « disparaître » du pas précédent, puis PNJ ajoutés ou retirés en direct."""
+        # Sous le verrou de bout en bout : `present` ne voit jamais un PNJ ni déposé ni au monde.
         with self._verrou_environnement:
             pnj, self._pnj_en_attente = self._pnj_en_attente, []
-        for nom in self._a_retirer:
-            self._retirer(nom)
-        self._a_retirer = []
-        for action, element in pnj:
-            if action == "ajouter":
-                if element.nom not in self.modeles:
-                    self._ajouter_pnj(element)
-            elif element in self.modeles:
-                self.journal_pnj.append((self.numero_pas, "retirer", {"nom": element}))
-                self._retirer(element)
+            for nom in self._a_retirer:
+                self._retirer(nom)
+            self._a_retirer = []
+            for action, element in pnj:
+                if action == "ajouter":
+                    if element.nom not in self.modeles:
+                        self._ajouter_pnj(element)
+                elif element in self.modeles:
+                    self.journal_pnj.append((self.numero_pas, "retirer", {"nom": element}))
+                    self._retirer(element)
 
     def _appliquer_routes(self) -> None:
         """Routes déposées (après le pilote, avant les ordres) : état initial, ou retrait (cap et vitesse gardés)."""
@@ -816,19 +849,20 @@ class Monde:
                 self._ecrire_discret(nom, "marques", marques or None)
 
     # --- 0.16.0 : réglages des cabines et heure d'éclairage (sans effet physique) ----------------------
-    def regler_afficheur(self, navire: str, instrument: str, marche: bool) -> int:
-        """0.16.0 : interrupteur de l'afficheur `instrument` du navire (éteint : écran noir, pas d'alarme ; le capteur
-        continue de mesurer), noté aussitôt et journalisé avec le pas en cours ; rend ce pas. KeyError pour un navire
-        inconnu."""
+    def regler_afficheur(self, navire: str, instrument: str, marche: bool, copie: str = "") -> int:
+        """Interrupteur de la copie `copie` de l'afficheur `instrument` du navire (§ 6.5 : chaque copie a le sien,
+        toutes éteintes au départ ; éteint : écran noir, pas d'alarme ; le capteur continue de mesurer), noté aussitôt
+        et journalisé avec le pas en cours ; rend ce pas. KeyError pour un navire inconnu."""
         if navire not in self.modeles:
             raise KeyError(f"navire inconnu : {navire}")
+        cle = f"{instrument}/{copie}"
         with self._verrou_environnement:
             reglages = dict(self.reglages_cabines.get(navire, {}))
-            eteints = [nom for nom in reglages.get("afficheurs_eteints", []) if nom != instrument]
-            if not marche:
-                eteints.append(str(instrument))
-            reglages["afficheurs_eteints"] = sorted(eteints)
-            return self._noter_reglage(navire, "afficheurs_eteints", reglages)
+            allumes = {nom for nom in reglages.get("afficheurs_allumes", []) if nom != cle}
+            if marche:
+                allumes.add(cle)
+            reglages["afficheurs_allumes"] = sorted(allumes)
+            return self._noter_reglage(navire, "afficheurs_allumes", reglages)
 
     def regler_ais(self, navire: str, en_service: bool | None, statut: int | None,
                    voyage: Mapping[str, Any] | None = None) -> int:
@@ -869,7 +903,7 @@ class Monde:
             return self._noter_reglage(navire, str(cle), reglages)
 
     def reglage_cabine(self, navire: str, cle: str, defaut: Any = None) -> Any:
-        """0.16.0 : réglage de cabine du navire (« afficheurs_eteints », « ais »), `defaut` s'il n'a pas été donné."""
+        """0.16.0 : réglage de cabine du navire (« afficheurs_allumes », « ais »), `defaut` s'il n'a pas été donné."""
         return copy.deepcopy(self.reglages_cabines.get(navire, {}).get(cle, defaut))
 
     def regler_eclairage(self, decalage: float, transition: float) -> None:
@@ -1095,8 +1129,9 @@ class Monde:
         for navire, reglage in pilotes:              # 0.15.1 : réglages du pilote automatique
             # 0.16.0 : mesures de la source du cap retenue après ce réglage (reprise sans à-coup au changement).
             actuel = self.pilote(navire)
-            source_apres = reglage.get("source", source_pilote(actuel))
-            nouveau = regler_pilote_etat(actuel, reglage, self.mesures_pilote(navire, source=source_apres))
+            absentes = self.sources_absentes(navire)
+            nouveau = regler_pilote_etat(actuel, reglage, self.mesures_pilote(
+                navire, source=source_retenue(actuel, reglage, absentes)), absentes)
             self._ecrire_discret(navire, "pilote", nouveau)
             self.journal_pilote.append((self.numero_pas, navire, dict(reglage)))
         self._appliquer_routes()                     # 0.18.0 : routes des PNJ
@@ -1168,10 +1203,16 @@ class Monde:
 
     def _piloter(self) -> None:
         """0.15.1 : barre du pilote automatique de chaque navire non figé qui n'est pas en manuel, posée comme ordre de
-        barre (non journalisé : recalculé au rejeu) ; nouvel état du pilote."""
+        barre (non journalisé : recalculé au rejeu) ; nouvel état du pilote. Source du cap absente : retour en
+        manuel et alarme (`pilote.surveiller_source`)."""
         for navire in self.modeles:
             etat = self.etats[navire]
             pilote = etat.discrets.get("pilote")
+            if pilote is not None:
+                surveille = surveiller_source(pilote, self.sources_absentes(navire))
+                if surveille != pilote:
+                    self._ecrire_discret(navire, "pilote", surveille)
+                    etat, pilote = self.etats[navire], surveille
             if pilote is None or pilote["mode"] == MODE_PILOTE_MANUEL or "fige" in etat.discrets:
                 continue
             if self.est_cinematique(navire):

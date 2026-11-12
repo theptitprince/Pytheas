@@ -213,6 +213,10 @@ class Instantane:
     commandes: dict[str, Commandes]      # ordres en cours (immuables)
     # Vent et courant effectifs au pas (immuables) : rampe en cours comprise (`Monde.environnement_effectif`).
     environnement: ReglagesEnvironnement = ReglagesEnvironnement()
+    # Navires publiés et mesures des capteurs par navire, calculés dans le thread physique aux pas qui précèdent une
+    # échéance de publication (`flux.instantane_mesure`, § 4.8) ; None aux autres pas.
+    navires: dict[str, dict[str, Any]] | None = None
+    mesures: dict[str, dict[str, Any] | None] | None = None
 
 
 def prendre_instantane(monde: Monde) -> Instantane:
@@ -730,7 +734,8 @@ def navires_publies(exercice: Exercice, instantane: Instantane) -> dict[str, dic
     navires (les fonctions de geo.py sont vectorisées) ; une position non finie donne des NaN, publiés null, sans
     avertissement de numpy à chaque publication."""
     zone = exercice.zone
-    noms = [nom for nom in exercice.navires if nom in instantane.etats]
+    navires = dict(exercice.navires)        # copie : le thread réseau ajoute ou retire du trafic pendant ce calcul
+    noms = [nom for nom in navires if nom in instantane.etats]
     if not noms:
         return {}
     etats = [instantane.etats[nom] for nom in noms]
@@ -739,7 +744,7 @@ def navires_publies(exercice: Exercice, instantane: Instantane) -> dict[str, dic
     with np.errstate(invalid="ignore", over="ignore"):
         lat, lon = zone.plan.vers_wgs84(n, e)
         gamma = np.radians(zone.plan.convergence(lat, lon))
-    return {nom: _navire(exercice, exercice.navires[nom], nom, etat, instantane, float(lat[indice]),
+    return {nom: _navire(exercice, navires[nom], nom, etat, instantane, float(lat[indice]),
                          float(lon[indice]), float(gamma[indice]))
             for indice, (nom, etat) in enumerate(zip(noms, etats))}
 
@@ -807,7 +812,7 @@ def message_instruments(exercice: Exercice, instantane: Instantane, nom: str, pa
                         eclairage: Mapping[str, Any] | None = None,
                         navires: Mapping[str, dict[str, Any]] | None = None) -> dict[str, Any] | None:
     """0.16.0 (J9a) : message « instruments » du navire `nom` (fenêtres d'instruments et de commande de sa cabine) :
-    état des commandes, alarmes, feux et marques, instruments en service, afficheurs éteints, transpondeur AIS ;
+    état des commandes, alarmes, feux et marques, instruments en service, afficheurs allumés, transpondeur AIS ;
     aucune grandeur mesurée (elles partent en NMEA, des instruments en service). None si le navire
     n'est pas publié."""
     publie = navires_publies_ou(exercice, instantane, navires).get(nom)
@@ -818,9 +823,9 @@ def message_instruments(exercice: Exercice, instantane: Instantane, nom: str, pa
     if instruments != list(INSTRUMENTS):
         navire["instruments"] = instruments
     reglages = reglages or {}
-    eteints = list(reglages.get("afficheurs_eteints", ()))
-    if eteints:
-        navire["afficheurs_eteints"] = eteints
+    allumes = list(reglages.get("afficheurs_allumes", ()))
+    if allumes:
+        navire["afficheurs_allumes"] = allumes
     ais = reglages.get("ais")
     if ais is not None:
         navire["ais"] = {"en_service": bool(ais.get("en_service", True)), "statut": int(ais.get("statut", 0))}

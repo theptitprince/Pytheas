@@ -345,3 +345,13 @@ fichier = "barfleur.zip"
 flottaison = 4.5             # m au-dessus du point le plus bas du modèle : trait de peinture (ETDEL : coque d'origine, entière)
 mats = [[47.1, 28.0], [-23.6, 32.6]]   # têtes de mât du modèle, x et z en m, de l'avant vers l'arrière : elles portent les feux, aucun mât n'est ajouté
 etrave_plus = false   # sens de l'axe long, vu en images (revue du 07/11/2026) : le score de l'import, souvent proche de zéro, ne décide plus
+
+[pilote]
+# ESTIME, méthode : banc du pilote (python -m pytheas.banc_essais --regler-pilote, 2026-11-11), grille gain × contre-barre
+# puis affinage ; barre la plus calme (course la plus petite) qui tient les critères du § 6.9 : dépassement < 2°,
+# écart résiduel < 0,5°, cap tenu à ±0,5° moins de 2 min après le virage ; changements de cap de ±30° et ±90° à
+# 19,5 nœuds, sans vent et avec vent de 30 nœuds du travers tribord du cap à suivre.
+# Mesures, pire des cas sans vent / avec vent : dépassement 0,77° / 1,74°, écart résiduel 0,00° / 0,02°,
+# tenue à ±0,5° 25 s / 86 s ; course de barre 185° sur les huit cas.
+gain = 2.0
+contre_barre = 0.71
