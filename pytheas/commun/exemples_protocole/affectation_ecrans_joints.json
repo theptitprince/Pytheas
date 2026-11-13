@@ -1,5 +1,5 @@
 {
-  "description": "0.30.0 : fenêtre de conning sur deux écrans du PC (0 et 1) tournés en portrait, sortie son de la cabine",
+  "description": "0.31.0 : fenêtre de conning sur deux écrans du PC (0 et 1) tournés en portrait, sortie son de la cabine",
   "trame": "{\"type\":\"affectation\",\"ident\":\"GROS-PC#0@1080x1920\",\"numero\":2,\"mode\":\"simulation\",\"nom\":\"conning\",\"cabine\":\"Cabine 1\",\"navire\":\"eflexer\",\"roles\":\"conning\",\"vue\":null,\"panorama\":[],\"clignoter\":false,\"ecrans\":[0,1],\"son\":true,\"portrait\":true}",
   "lu": {
     "cabine": "Cabine 1",

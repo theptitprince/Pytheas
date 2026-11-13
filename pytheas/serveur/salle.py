@@ -342,7 +342,7 @@ def lire_preparation(recue: Mapping[str, Any], precedente: Mapping[str, Any] | N
         if nom in noms:
             raise ErreurPreparation(f"navire « {nom} » donné deux fois")
         noms.add(nom)
-        # 0.30.0 (§ 10.2) : un navire invalide ne bloque pas la préparation : gardé avec son motif, jamais construit.
+        # 0.31.0 (§ 10.2) : un navire invalide ne bloque pas la préparation : gardé avec son motif, jamais construit.
         motifs: list[str] = []
         if navire["modele"] not in modeles:
             motifs.append(f"modèle inconnu « {navire['modele']} » (bibliothèque : {', '.join(modeles)})")

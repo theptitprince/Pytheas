@@ -19,7 +19,31 @@ dans `Phileas/project.godot` (dépôt voisin), dans les deux README et ici.
 
 ## En cours
 
-Travail vers 0.27.0, 0.30.0 et 0.31.0, livré à la clôture de son jalon : rien encore depuis la 0.26.0.
+Travail vers 0.28.0 et 0.31.0, livré à la clôture de son jalon : rien encore depuis la 0.27.0.
+
+---
+
+## 0.27.0 — 13/11/2026 — Appareils
+
+Jalon prévu en 0.31.0, clos le premier : livré sous le numéro suivant la 0.26.0 ; la feuille de route est renumérotée
+(socle du monde 0.28.0, Le Havre 0.29.0, fonctionnement 0.30.0, instructeur et cabines 0.31.0).
+
+- **Furuno partout** : AIS et anémomètre se lisent sur le FA-170 et le RD-33 ; rôles de fenêtre `ais`, `anemometre` et
+  `magnetique` retirés (refusés par le serveur avec la fenêtre qui les remplace) ; conning complet sans doublon OpenBridge ;
+  gyrocompas et compas magnétique sur une même fenêtre (GYRO / COMPASS).
+- **Sondeur** : onglet ECHO SOUNDER et FE-700 communs : avant et arrière au décimètre, sous la quille ou sous la surface
+  (tirants d'eau mesurés, DRAFT en lecture seule), seuil de 6 m désactivé par défaut (ALARM), MUTE ALARM ; échelle de
+  profondeur graduée régulièrement à toutes les portées.
+- **AIS FA-170** : ni CPA ni TCPA, ni liste des cibles dangereuses, ni alerte de cible perdue (codes `ais:cpa` et
+  `ais:perdue` retirés) ; étiquette LOST de la fiche d'une cible gardée.
+- **Pilote** : NAVIPILOT réglé par les touches − et + ; gain et contre-barre retirés de la cabine (réglés par navire depuis
+  la 0.26.0) ; source du cap absente (instrument hors service) : AUTO et passage à cette source refusés, retour en manuel,
+  alarme `pilote:source`.
+- **Feux** : feu de manœuvre allumé avec chaque son du sifflet, sans mise en service, même après ALL OFF ; bouton MANOEUVRE
+  de l'onglet LIGHTS retiré.
+- **À bord en anglais** : conning et ses onglets, pupitre, appareils, instruments, ECDIS provisoire ; point décimal, kn,
+  rpm, STBD et PORT ; le poste instructeur reste en français. Écrans des appareils ouverts de nuit, gradation à la touche
+  de l'appareil.
 
 ---
 
@@ -49,7 +73,7 @@ Travail vers 0.27.0, 0.30.0 et 0.31.0, livré à la clôture de son jalon : rien
 - **Trafic** : statut de navigation à la création et aux points de route, feux, marques et statut AIS qui en découlent ;
   livrée modifiable en place, repeinte sans reconstruire la vue 3D ; un changement du trafic en direct n'envoie plus que
   les navires aux postes ouverts, sans recharger la zone.
-- **Postes (avance de 0.30.0)** : cabines renommées et supprimées, écrans joints, orientation, afficheurs allumés,
+- **Postes (avance de 0.31.0)** : cabines renommées et supprimées, écrans joints, orientation, afficheurs allumés,
   efforts en mode labo, suppression de scénario.
 
 ---

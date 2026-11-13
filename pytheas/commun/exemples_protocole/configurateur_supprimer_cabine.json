@@ -1,5 +1,5 @@
 {
-  "description": "0.30.0 : cabine supprimée (écrans non attribués, navires sans cabine)",
+  "description": "0.31.0 : cabine supprimée (écrans non attribués, navires sans cabine)",
   "trame": "{\"type\":\"configurateur\",\"id\":55,\"action\":\"supprimer_cabine\",\"cabine\":\"Passerelle B\"}",
   "lu": {
     "action": "supprimer_cabine",

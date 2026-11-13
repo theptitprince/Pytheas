@@ -1,5 +1,5 @@
 {
-  "description": "0.30.0 : FE-700 de l'écran 2 du gros PC allumé (une copie du sondeur parmi d'autres)",
+  "description": "0.31.0 : FE-700 de l'écran 2 du gros PC allumé (une copie du sondeur parmi d'autres)",
   "trame": "{\"type\":\"afficheur\",\"id\":52,\"navire\":\"eflexer\",\"instrument\":\"sondeur\",\"marche\":true,\"copie\":\"fe700@GROS-PC#1@1920x1080\"}",
   "lu": {
     "copie": "fe700@GROS-PC#1@1920x1080",

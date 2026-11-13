@@ -357,10 +357,10 @@ class ServeurReseau:
         # J12 : échéance du prochain message champs (horloge asyncio) ; courbes de marée envoyées (exercice, tranche
         # de PERIODE_MAREES s) et à quels postes.
         self._prochains_champs = 0.0
-        self._prochains_efforts = 0.0              # 0.30.0 : message efforts (mode labo) et pas du dernier envoyé
+        self._prochains_efforts = 0.0              # 0.31.0 : message efforts (mode labo) et pas du dernier envoyé
         self._pas_efforts = -1
         self._cle_marees: tuple[int, int] | None = None
-        # 0.30.0 : dernier regard relayé de chaque navire (message vue complet), envoyé au poste instructeur qui arrive.
+        # 0.31.0 : dernier regard relayé de chaque navire (message vue complet), envoyé au poste instructeur qui arrive.
         self._regards: dict[str, dict[str, Any]] = {}
         self._marees_envoyees: set = set()
         # Derniers réglages d'environnement acceptés (cibles, appliquées ou en attente) : ceux du scénario au départ.
@@ -1164,7 +1164,7 @@ class ServeurReseau:
             self._signaler_panne_publication(panne)
 
     def _envoyer_efforts(self, maintenant: float) -> None:
-        """0.30.0, mode labo : efforts par module (message efforts) aux destinataires des champs, toutes les
+        """0.31.0, mode labo : efforts par module (message efforts) aux destinataires des champs, toutes les
         PERIODE_EFFORTS s d'horloge, pour les courbes en direct ; rien en pause (pas inchangé). Jamais d'exception."""
         if not self.labo or maintenant < self._prochains_efforts:
             return

@@ -223,7 +223,7 @@ FICHIER = "fichier"
 FICHIER_MORCEAU = "fichier_morceau"
 TYPES_CLIENT_TCP = (*TYPES_CLIENT_TCP, FICHIER)
 TYPES_SERVEUR_TCP = (*TYPES_SERVEUR_TCP, FICHIER_MORCEAU)
-# 0.30.0 : efforts par module de chaque navire (vérité), publiés toutes les PERIODE_EFFORTS s d'horloge en mode labo,
+# 0.31.0 : efforts par module de chaque navire (vérité), publiés toutes les PERIODE_EFFORTS s d'horloge en mode labo,
 # au poste instructeur et aux fenêtres de cabine qui demandent les champs (courbes en direct ; message champs : 2 s).
 EFFORTS = "efforts"
 TYPES_SERVEUR_TCP = (*TYPES_SERVEUR_TCP, EFFORTS)
@@ -262,7 +262,7 @@ MODE_SIMULATION = "simulation"
 MODES_ECRAN = (MODE_CONFIGURATION, MODE_SIMULATION)
 ACTIONS_CONFIGURATEUR = ("disposer", "basculer", "identifier", "enregistrer", "charger", "supprimer", "renommer",
                          "exporter", "importer", "renommer_cabine", "supprimer_cabine")
-# 0.30.0 : écrans de Windows du même PC couverts en plus par la fenêtre d'une place (une copie de Phileas par fenêtre,
+# 0.31.0 : écrans de Windows du même PC couverts en plus par la fenêtre d'une place (une copie de Phileas par fenêtre,
 # une fenêtre sur plusieurs écrans) ; copie d'un afficheur (appareil ou onglet d'une fenêtre), longueur bornée.
 ECRANS_JOINTS_MAX = 8
 LONGUEUR_COPIE = 80
@@ -396,9 +396,9 @@ FENETRES_MONDE = (FENETRE_VUE3D, FENETRE_VUE_CONNING)
 # qui affichent l'alarme. Au plus ACQUITTEMENTS_MAX alarmes acquittées par navire (les codes connus sont bien moins).
 # 0.20.0 (J11b) : le sondeur FE-700 affiche les alarmes du sondeur (petits fonds « sondeur:seuil », fond perdu
 # « sondeur:fond_perdu ») ; genre « ais » : alarmes calculées par le moniteur AIS FA-170 sur les messages reçus
-# (cible perdue : « ais:perdue » ; état de navigation incohérent avec la vitesse : « ais:statut » ; ni CPA ni TCPA,
-# § 6.10). Pilote : source du cap absente (« pilote:source » : instrument hors service, un afficheur éteint n'y fait rien ; mode AUTO
-# et passage à cette source refusés, retour en manuel).
+# (état de navigation incohérent avec la vitesse : « ais:statut » ; ni CPA ni TCPA, ni cible perdue, § 6.10).
+# Pilote : source du cap absente (« pilote:source » : instrument hors service, un afficheur éteint n'y fait rien ;
+# mode AUTO et passage à cette source refusés, retour en manuel).
 FENETRES_ALARMES = {
     "alerte": FENETRES_CONDUITE, "machine": FENETRES_CONDUITE, "fige": FENETRES_CONDUITE,
     "sondeur": (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_SONDEUR, FENETRE_VUE_CONNING, APPAREIL_FE700),
@@ -409,7 +409,6 @@ ALARME_SONDEUR = "sondeur:seuil"
 ALARME_PILOTE = "pilote:ecart_cap"
 ALARME_FOND_PERDU = "sondeur:fond_perdu"
 ALARME_PILOTE_SOURCE = "pilote:source"
-ALARME_AIS_PERDUE = "ais:perdue"
 ALARME_AIS_STATUT = "ais:statut"
 ALARME_NOM_MAX = 48
 ACQUITTEMENTS_MAX = 32
@@ -467,7 +466,7 @@ TRANSITION_ECLAIRAGE_DEFAUT = 5.0
 TRANSITION_ECLAIRAGE_MAX = 60.0
 ACTION_CHARGER = "charger"
 ACTION_ENREGISTRER = "enregistrer"
-ACTION_SUPPRIMER = "supprimer"            # 0.30.0 : scénario enregistré (jamais un de la bibliothèque)
+ACTION_SUPPRIMER = "supprimer"            # 0.31.0 : scénario enregistré (jamais un de la bibliothèque)
 ACTIONS_SCENARIO = (ACTION_CHARGER, ACTION_ENREGISTRER, ACTION_SUPPRIMER)
 # Causes du figeage d'un navire par un contact (etat.navires[].fige.cause ; docs/10 § 5.10).
 CAUSES_FIGEAGE = ("echouage", "abordage", "defense", "ouvrage")
@@ -1382,7 +1381,7 @@ def _schema_navire_prepare(serveur: bool) -> dict[str, tuple[Lecteur, Any]]:
             "livree": (_chaine, ""), "route": (_ROUTE_OU_NULL, None),
             # 0.26.0 : statut de navigation au départ (sans cabine).
             "statut": (_statut_trafic, ""),
-            # 0.30.0 : navire invalide gardé dans la préparation sans être construit (motif ; "" : valide).
+            # 0.31.0 : navire invalide gardé dans la préparation sans être construit (motif ; "" : valide).
             **({"motif": (_chaine, "")} if serveur else {})}
 
 
@@ -1556,7 +1555,7 @@ _SCHEMA_NAVIRE_INSTRUMENTS = {
     "nom": (_chaine, _OBLIGATOIRE),
     **{cle: _SCHEMA_NAVIRE_ETAT[cle] for cle in CHAMPS_ETAT_COMMANDES},
     "instruments": (_tableau(_chaine), list(INSTRUMENTS)),
-    # 0.30.0 : afficheurs allumés, un par copie (« instrument/copie ») ; tous éteints au départ (§ 6.5).
+    # 0.31.0 : afficheurs allumés, un par copie (« instrument/copie ») ; tous éteints au départ (§ 6.5).
     "afficheurs_allumes": (_tableau(_chaine), []),
     "ais": (_objet({"en_service": (_booleen, True), "statut": (_entier, 0.0),
                     # 0.20.0 (J11b) : données de voyage (défauts : non disponibles).
@@ -1603,7 +1602,7 @@ _PLACE = _objet({
     "x": (_nombre, _OBLIGATOIRE), "y": (_nombre, _OBLIGATOIRE), "orientation": (_nombre, 0.0),
     "largeur": (_nombre_positif, _OBLIGATOIRE), "hauteur": (_nombre_positif, _OBLIGATOIRE),
     "bas": (_nombre, BAS_ECRAN_DEFAUT), "pose": (_pose_ecran, POSE_DEBOUT), "vue": (_ou_null(_VUE_ECRAN), None),
-    # 0.30.0 : écrans de Windows du même PC couverts en plus par la fenêtre ; sortie son de la cabine ; écran d'un PC
+    # 0.31.0 : écrans de Windows du même PC couverts en plus par la fenêtre ; sortie son de la cabine ; écran d'un PC
     # tourné en portrait (faux : paysage ; un appareil Android s'oriente seul).
     "ecrans": (_tableau(_entier), []), "son": (_booleen, False), "portrait": (_booleen, False),
 })
@@ -1725,7 +1724,7 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
     ETAT_COMMANDE: ({"navire": (_chaine_non_vide, _OBLIGATOIRE), "groupes": (_groupes_commande, _OBLIGATOIRE)}, None),
     AFFICHEUR: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "instrument": (_chaine, _OBLIGATOIRE),
                  "marche": (_booleen, _OBLIGATOIRE),
-                 # 0.30.0 : copie de l'afficheur (appareil ou onglet et fenêtre ; "" : copie commune).
+                 # 0.31.0 : copie de l'afficheur (appareil ou onglet et fenêtre ; "" : copie commune).
                  "copie": (_chaine, "")}, None),
     AIS: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "en_service": (_ou_null(_booleen), None),
            "statut": (_ou_null(_entier), None),
@@ -1742,16 +1741,16 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
              "largeur": (_entier, _OBLIGATOIRE), "hauteur": (_entier, _OBLIGATOIRE),
              "largeur_mm": (_nombre_non_negatif, 0.0), "hauteur_mm": (_nombre_non_negatif, 0.0),
              "application": (_chaine, ""), "plateforme": (_chaine, ""), "libre": (_booleen, False),
-             # 0.30.0 : taille de la fenêtre (px ; 0 : inconnue).
+             # 0.31.0 : taille de la fenêtre (px ; 0 : inconnue).
              "fenetre_largeur": (_entier, 0.0), "fenetre_hauteur": (_entier, 0.0)}, None),
     AFFECTATION: ({"ident": (_chaine_non_vide, _OBLIGATOIRE), "numero": (_entier, _OBLIGATOIRE),
                    "mode": (_chaine, _OBLIGATOIRE), "nom": (_chaine, ""), "cabine": (_chaine, ""),
                    "navire": (_chaine, ""), "roles": (_chaine, ""), "vue": (_ou_null(_VUE_ECRAN), None),
                    "panorama": (_tableau(_VUE_ECRAN), []), "clignoter": (_booleen, False),
-                   # 0.30.0 : écrans de Windows couverts par la fenêtre (le sien d'abord ; [] : le sien seul) ; sortie
+                   # 0.31.0 : écrans de Windows couverts par la fenêtre (le sien d'abord ; [] : le sien seul) ; sortie
                    # son de la cabine (faux : fenêtre muette).
                    "ecrans": (_tableau(_entier), []), "son": (_booleen, True),
-                   # 0.30.0 : écran de la place tourné en portrait (faux : paysage).
+                   # 0.31.0 : écran de la place tourné en portrait (faux : paysage).
                    "portrait": (_booleen, False)}, None),
     CONFIGURATEUR: ({"id": _ID, "action": (_chaine, _OBLIGATOIRE), "cabine": (_chaine, ""), "ident": (_chaine, ""),
                      "mode": (_chaine, ""), "nom": (_chaine, ""), "nouveau_nom": (_chaine, ""),
@@ -1796,7 +1795,7 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
                      # J12 : facteur de rafale (nombre, borné par le serveur à [RAFALES_MIN, RAFALES_MAX]).
                      "rafales": (_NOMBRE_OU_NULL, None)},
                     _au_moins_un("vent", "courant", "visibilite", "nuages", "pluie", "rafales")),
-    # 0.30.0 : efforts X, Y, N (N, N·m) de chaque module, par navire (mode labo).
+    # 0.31.0 : efforts X, Y, N (N, N·m) de chaque module, par navire (mode labo).
     EFFORTS: ({"pas": (_entier, _OBLIGATOIRE), "heure": (_nombre, _OBLIGATOIRE),
                "navires": (_tableau(_objet({"nom": (_chaine, _OBLIGATOIRE), "efforts": (_table_de_listes, {})})),
                            [])}, None),

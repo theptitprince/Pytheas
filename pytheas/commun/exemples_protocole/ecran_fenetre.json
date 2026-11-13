@@ -1,5 +1,5 @@
 {
-  "description": "0.30.0 : annonce d'un écran avec la taille de la fenêtre",
+  "description": "0.31.0 : annonce d'un écran avec la taille de la fenêtre",
   "trame": "{\"type\":\"ecran\",\"id\":71,\"appareil\":\"3f2a1c9e5b7d40a1\",\"poste\":\"GROS-PC\",\"ecran\":0,\"largeur\":1920,\"hauteur\":1080,\"application\":\"instruments\",\"plateforme\":\"windows\",\"libre\":false,\"fenetre_largeur\":3840,\"fenetre_hauteur\":1080}",
   "lu": {
     "appareil": "3f2a1c9e5b7d40a1",
