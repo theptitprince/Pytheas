@@ -13,7 +13,9 @@
 # - schéma du mât de signalisation : mât, vergue et drisse, feux de la colonne (rouge 1, blanc 2, rouge 3, rouge 4, de
 #   haut en bas) allumés ou non, marques de jour hissées à la drisse (de haut en bas, à l'échelle du RIPAM, annexe I
 #   § 6 : boule de 0,6 m, losange et cylindre de deux diamètres de haut, cône d'un diamètre ; 1,5 m d'écart) ;
-# - boutons lumineux par feu (feux de route, mouillage, manœuvre, signalisation) : éclairés de la couleur du feu quand
+# - feu de manœuvre sans bouton ni clic : il s'allume avec chaque son du sifflet, sans mise en service (RIPAM r. 34 b,
+#   docs/50_postes.md § 11.9) ; l'onglet ne reçoit pas les sons et le dessine éteint ;
+# - boutons lumineux par feu (feux de route, mouillage, signalisation) : éclairés de la couleur du feu quand
 #   le SERVEUR le publie allumé (etat.navires[].feux : l'état fait foi, pas l'appui), sombres avec un filet de leur
 #   couleur sinon, sans mot d'état (ETDEL : « "allumé" ou "éteint", ça n'existe pas sur de vrais boutons ») ; bord qui
 #   clignote vite tant qu'un ordre envoyé n'est pas publié ;
@@ -38,7 +40,6 @@ const Protocole := preload("res://reseau/protocole.gd")
 const GROUPES := [
 	["NAVIGATION", ["mat_avant", "mat_arriere", "cote_babord", "cote_tribord", "poupe"]],
 	["ANCHOR", ["mouillage_avant", "mouillage_arriere", "ponts"]],
-	["MANOEUVRING", ["manoeuvre"]],
 	["SIGNAL", ["rouge_1", "blanc_2", "rouge_3", "rouge_4"]],
 	# 0.18.0 : feux de pêche (règle 26) d'un navire de pêche, sur la ligne du mouillage (il n'a pas de feu de manœuvre).
 	["FISHING", ["peche_vert", "peche_rouge", "peche_blanc"]],
@@ -318,7 +319,7 @@ func _vue_de_dessus(cadre: Rect2) -> void:
 		var ou: Vector2 = point.call(feu.x, feu.y)
 		if feu.nom == FEU_MANOEUVRE:
 			ou += Vector2(12.0, 0.0)
-		var lumiere := allume(feu.nom)
+		var lumiere := allume(feu.nom) and feu.nom != FEU_MANOEUVRE   # bit publié sans objet pour ce feu
 		var couleur := couleur_feu(feu.couleur)
 		if feu.couleur == "projecteur":
 			if lumiere:
@@ -334,7 +335,7 @@ func _vue_de_dessus(cadre: Rect2) -> void:
 				draw_arc(ou, 6.0, 0.0, TAU, 20, Color(couleur, 0.8), 1.5, true)
 		if en_attente(feu.nom) and clignotement_rapide():
 			draw_arc(ou, 12.0, 0.0, TAU, 24, palette.accent, 2.0, true)
-		if actif:
+		if actif and feu.nom != FEU_MANOEUVRE:
 			cible(Rect2(ou - Vector2(12.0, 12.0), Vector2(24.0, 24.0)), basculer.bind(feu.nom))
 	if description.indice_feu(COLONNE[0]) >= 0:
 		var mat: Vector2 = point.call(colonne_x, 0.0) - Vector2(16.0, 0.0)
@@ -413,7 +414,7 @@ static func _libelle_mat(nom: String) -> String:
 		"rouge_1":
 			return "R1"
 		"blanc_2":
-			return "B2"
+			return "W2"
 		"rouge_3":
 			return "R3"
 		"rouge_4":
@@ -481,7 +482,7 @@ func _boutons_feux(cadre: Rect2) -> void:
 		if presents.is_empty():
 			continue
 		var largeur_groupe := 16.0 + presents.size() * 100.0
-		if groupe_feux[0] == "MANOEUVRING" or groupe_feux[0] == "FISHING":
+		if groupe_feux[0] == "FISHING":
 			# Sur la ligne du mouillage.
 			x = cadre.position.x + 16.0 + 3.0 * 100.0 + 12.0
 			y -= 100.0
@@ -593,8 +594,6 @@ static func _libelle_court(nom: String) -> String:
 			return "RED 3"
 		"rouge_4":
 			return "RED 4"
-		"manoeuvre":
-			return "MANOEUVRE"
 		"peche_vert":
 			return "FISHING\nGREEN"
 		"peche_rouge":

@@ -1129,7 +1129,7 @@ func envoyer_preparation() -> int:
 	return id
 
 
-## 0.30.0 : motif d'invalidité du navire `nom` publié par le serveur ("" : valide).
+## 0.31.0 : motif d'invalidité du navire `nom` publié par le serveur ("" : valide).
 func _motif_navire(nom: String) -> String:
 	if salle != null:
 		for nv in salle.preparation.navires:
@@ -1362,7 +1362,7 @@ func _enregistrer_scenario() -> void:
 	print("INSTRUCTEUR préparation enregistrée comme scénario %s" % nom)
 
 
-## 0.30.0 : le scénario enregistré choisi est supprimé (le serveur refuse ceux de la bibliothèque).
+## 0.31.0 : le scénario enregistré choisi est supprimé (le serveur refuse ceux de la bibliothèque).
 func _supprimer_scenario() -> void:
 	if _scenarios.selected < 0 or salle == null:
 		return
@@ -1581,7 +1581,7 @@ func _rafraichir() -> void:
 				"  ·  sans " + ", ".join(hors_service) if not hors_service.is_empty() else ""])
 		_liste_navires.set_item_tooltip(_liste_navires.item_count - 1, _liste_navires.get_item_text(
 				_liste_navires.item_count - 1))
-		# 0.30.0 : navire invalide, gardé sans être construit : en rouge, motif en infobulle.
+		# 0.31.0 : navire invalide, gardé sans être construit : en rouge, motif en infobulle.
 		var motif := _motif_navire(str(nv["nom"]))
 		if not motif.is_empty():
 			_liste_navires.set_item_custom_fg_color(_liste_navires.item_count - 1, Habillage.ALERTE)

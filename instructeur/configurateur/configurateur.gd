@@ -69,9 +69,9 @@ var _nom_place: LineEdit
 var _ecran_place: Label
 var _choix_role: OptionButton
 var _pose: OptionButton
-var _ecrans_joints: LineEdit          # 0.30.0 : écrans de Windows couverts en plus par la fenêtre (numéros affichés)
-var _son: CheckBox                    # 0.30.0 : sortie son de la cabine
-var _sens: OptionButton               # 0.30.0 : écran en paysage ou en portrait
+var _ecrans_joints: LineEdit          # 0.31.0 : écrans de Windows couverts en plus par la fenêtre (numéros affichés)
+var _son: CheckBox                    # 0.31.0 : sortie son de la cabine
+var _sens: OptionButton               # 0.31.0 : écran en paysage ou en portrait
 var _confirmation_suppression: ConfirmationDialog
 var _onglets: GridContainer
 var _cases_onglets := {}
@@ -380,7 +380,7 @@ func basculer_ecran_choisi(mode: String) -> int:
 	return basculer(mode, "", ident) if not ident.is_empty() else -1
 
 
-## 0.30.0 : la cabine choisie prend le nom `nom` (la préparation suit, côté serveur) ; rend l'id, ou −1.
+## 0.31.0 : la cabine choisie prend le nom `nom` (la préparation suit, côté serveur) ; rend l'id, ou −1.
 func renommer_cabine(nom: String) -> int:
 	nom = nom.strip_edges()
 	if nom.is_empty() or nom == cabine:
@@ -394,7 +394,7 @@ func renommer_cabine(nom: String) -> int:
 	return id
 
 
-## 0.30.0 : la cabine choisie est supprimée (écrans non attribués, navires sans cabine) ; rend l'id, ou −1.
+## 0.31.0 : la cabine choisie est supprimée (écrans non attribués, navires sans cabine) ; rend l'id, ou −1.
 func supprimer_cabine() -> int:
 	var id := _envoyer("supprimer_cabine", {"cabine": cabine})
 	if id >= 0:

@@ -294,7 +294,7 @@ static func diagonale_pouces(ecran: Dictionary) -> float:
 
 
 ## Description d'un écran : « écran 1 · 1920×1080 · 27″ · vue » ; numéro d'écran compté à partir de 1, comme sur
-## l'écran de configuration (le message ecran le compte à partir de 0). 0.30.0 : taille de la fenêtre si elle diffère.
+## l'écran de configuration (le message ecran le compte à partir de 0). 0.31.0 : taille de la fenêtre si elle diffère.
 static func texte_ecran(ecran: Dictionary) -> String:
 	var morceaux := PackedStringArray(["écran %d" % (int(ecran.get("ecran", 0)) + 1),
 			"%d×%d" % [int(ecran.get("largeur", 0)), int(ecran.get("hauteur", 0))]])
@@ -311,7 +311,7 @@ static func texte_ecran(ecran: Dictionary) -> String:
 	return " · ".join(morceaux)
 
 
-## 0.30.0 : écart entre le sens choisi pour la place (`portrait`) et celui que donne Windows (résolution annoncée) :
+## 0.31.0 : écart entre le sens choisi pour la place (`portrait`) et celui que donne Windows (résolution annoncée) :
 ## « \n… », "" sans écart, ou pour un appareil Android (il s'oriente seul) ou une résolution inconnue.
 static func ecart_sens(ecran: Dictionary, portrait: bool) -> String:
 	var taille := Vector2i(int(ecran.get("largeur", 0)), int(ecran.get("hauteur", 0)))
@@ -320,7 +320,7 @@ static func ecart_sens(ecran: Dictionary, portrait: bool) -> String:
 	return "\nWindows le donne en %s : le régler de même (Paramètres, Affichage)" % ("paysage" if portrait else "portrait")
 
 
-## 0.30.0 : écrans joints d'une place saisis comme affichés (« 2, 3 » : numéros comptés à partir de 1) → numéros du
+## 0.31.0 : écrans joints d'une place saisis comme affichés (« 2, 3 » : numéros comptés à partir de 1) → numéros du
 ## protocole (à partir de 0), triés, sans doublon.
 static func lire_ecrans_joints(texte: String) -> Array:
 	var ecrans := []
@@ -331,7 +331,7 @@ static func lire_ecrans_joints(texte: String) -> Array:
 	return ecrans.slice(0, Protocole.ECRANS_JOINTS_MAX)
 
 
-## 0.30.0 : écrans joints d'une place tels qu'affichés (« 2, 3 »).
+## 0.31.0 : écrans joints d'une place tels qu'affichés (« 2, 3 »).
 static func texte_ecrans_joints(ecrans: Array) -> String:
 	var textes := PackedStringArray()
 	for numero: Variant in ecrans:

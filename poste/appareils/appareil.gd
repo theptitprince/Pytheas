@@ -59,7 +59,7 @@ var description: Protocole.DescriptionNavire = null
 var etat: Protocole.EtatNavire = null
 var etat_pilote: Protocole.EtatPilote = null
 var envoyer_afficheur := Callable()
-## 0.30.0 : copie de l'afficheur (appareil et fenêtre), posée par le conning : son interrupteur propre (§ 6.5).
+## 0.31.0 : copie de l'afficheur (appareil et fenêtre), posée par le conning : son interrupteur propre (§ 6.5).
 var copie := ""
 var envoyer_ais := Callable()
 ## 0.20.0 : données de voyage du transpondeur (voyage: Dictionary : destination, tirant, eta, personnes) -> int.

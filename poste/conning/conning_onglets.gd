@@ -138,7 +138,7 @@ var peut_prendre_commande := false
 var spectatrice := false
 var _etat_navire: Protocole.EtatNavire = null
 
-## 0.30.0 : identité de la fenêtre (posée par le poste) : chaque appareil et onglet d'instrument est une copie de son
+## 0.31.0 : identité de la fenêtre (posée par le poste) : chaque appareil et onglet d'instrument est une copie de son
 ## afficheur, « <nom>@<identité> », avec son propre interrupteur (§ 6.5).
 var identite_fenetre := "":
 	set(valeur):

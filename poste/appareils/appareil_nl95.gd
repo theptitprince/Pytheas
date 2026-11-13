@@ -7,7 +7,8 @@
 #   feu décrit par le serveur (navires[].feux) en icône à sa place (feux superposés, comme ceux de la colonne de
 #   signalisation, rangés en pile) : remplie de sa couleur et voyant vert quand le serveur le publie allumé
 #   (etat.navires[].feux : l'état fait foi, pas l'appui), éteinte sinon ; un appui bascule le feu (message feux) ;
-#   l'icône clignote tant que l'ordre n'est pas publié ;
+#   l'icône clignote tant que l'ordre n'est pas publié ; feu de manœuvre éteint et sans appui (allumé par le sifflet,
+#   RIPAM r. 34 b, comme à l'onglet LIGHTS) ;
 # - groupes d'allumage : les combinaisons du RIPAM de l'onglet Feux (route, mouillage, NUC stoppé ou en route,
 #   capacité de manœuvre restreinte, handicapé par son tirant d'eau ou pêche, échoué ; onglet_feux.gd), qui fixent
 #   tous les feux sauf celui de manœuvre (couplé au sifflet), et ALL OFF ; le groupe publié est éclairé ;
@@ -297,7 +298,7 @@ func _occupe(point: Vector2, poses: Array[Vector2]) -> bool:
 
 ## Icône d'un feu : disque de sa couleur s'il est publié allumé, cerclé sinon ; voyant vert ; clignote en attente.
 func _icone(centre: Vector2, feu: Protocole.FeuNavire, etiquette_a_droite := false) -> void:
-	var allume_ := allume_feu(feu.nom)
+	var allume_ := allume_feu(feu.nom) and feu.nom != FEU_MANOEUVRE   # bit publié sans objet pour ce feu
 	var attente := en_attente(feu.nom)
 	var c := couleur_feu(feu.couleur)
 	draw_circle(centre, RAYON_ICONE, couleur("bouton"))
@@ -316,8 +317,9 @@ func _icone(centre: Vector2, feu: Protocole.FeuNavire, etiquette_a_droite := fal
 		texte_milieu(centre + Vector2(RAYON_ICONE + 3.0, 0.0), etiquette, 4.6, couleur("texte"), -1)
 	else:
 		texte_milieu(centre + Vector2(0.0, RAYON_ICONE + 4.0), etiquette, 4.6, couleur("texte"))
-	cible(Rect2(centre - Vector2(RAYON_ICONE, RAYON_ICONE), Vector2(RAYON_ICONE, RAYON_ICONE) * 2.0),
-			basculer_feu.bind(feu.nom))
+	if feu.nom != FEU_MANOEUVRE:
+		cible(Rect2(centre - Vector2(RAYON_ICONE, RAYON_ICONE), Vector2(RAYON_ICONE, RAYON_ICONE) * 2.0),
+				basculer_feu.bind(feu.nom))
 
 
 ## Boutons des groupes d'allumage (deux colonnes) et ALL OFF.

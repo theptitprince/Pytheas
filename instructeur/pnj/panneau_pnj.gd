@@ -547,7 +547,7 @@ func _afficher() -> void:
 		for i in lignes.size():
 			_liste.add_item(lignes[i])
 			_liste.set_item_tooltip(i, lignes[i])
-			if not motifs[i].is_empty():          # 0.30.0 : navire invalide de la préparation, gardé sans être construit
+			if not motifs[i].is_empty():          # 0.31.0 : navire invalide de la préparation, gardé sans être construit
 				_liste.set_item_custom_fg_color(i, Habillage.ALERTE)
 				_liste.set_item_tooltip(i, "Invalide, non chargé : " + motifs[i])
 			if noms[i] == choisi:

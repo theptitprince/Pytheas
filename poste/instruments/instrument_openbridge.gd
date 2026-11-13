@@ -41,7 +41,7 @@ const REDESSINS_PAR_SECONDE := 10.0
 
 var description: Protocole.DescriptionNavire = null
 var etat: Protocole.EtatNavire = null
-## Posée par le poste : envoyer_afficheur.call(INSTRUMENT, marche, copie) (interrupteur de l'afficheur) ; 0.30.0 :
+## Posée par le poste : envoyer_afficheur.call(INSTRUMENT, marche, copie) (interrupteur de l'afficheur) ; 0.31.0 :
 ## copie de l'afficheur (onglet et fenêtre), son interrupteur propre (§ 6.5).
 var envoyer_afficheur := Callable()
 var copie := ""

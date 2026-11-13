@@ -99,7 +99,7 @@ signal fichier_paquet_recu(chemin: String, local: String)
 ## comprises) et courbes de marée des ports (Protocole.lire_marees), reçus quand le bonjour les demande (champs_voulus).
 signal champs_recus(champs: Dictionary)
 signal marees_recues(marees: Dictionary)
-## 0.30.0 : efforts par module (forme canonique de Protocole.lire_efforts), mode labo, toutes les PERIODE_EFFORTS s.
+## 0.31.0 : efforts par module (forme canonique de Protocole.lire_efforts), mode labo, toutes les PERIODE_EFFORTS s.
 signal efforts_recus(efforts: Dictionary)
 
 ## États de la connexion.

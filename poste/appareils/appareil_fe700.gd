@@ -183,9 +183,11 @@ func tendance() -> float:
 	return (b - a) / ((_echo.size() - 1 - debut) * PERIODE_ECHO) * 60.0
 
 
-## Divisions de l'échelle de profondeur : quarts, ou mètres quand le quart n'est pas entier (5 m : 0 1 2 3 4 5).
+## Divisions de l'échelle de profondeur (ESTIME, pas de graduation absent de la notice : quarts de la portée,
+## cinquièmes quand le quart n'est pas un nombre entier de mètres, soit le pas entier le plus proche du quart :
+## 5 m : 0 1 2 3 4 5 ; 10 m : 0 2 4 6 8 10 ; 20 m : 0 5 10 15 20 ; … ; 640 m : 0 160 320 480 640).
 static func divisions(portee: float) -> int:
-	return 4 if is_equal_approx(fmod(portee, 4.0), 0.0) else int(portee)
+	return 4 if is_equal_approx(fmod(portee, 4.0), 0.0) else 5
 
 
 ## Portée AUTO : la plus petite où le fond reste au-dessus de FRACTION_AUTO de l'écran (dans sa moitié basse).
@@ -426,7 +428,8 @@ func _ecran_echo(zone: Rect2, mode: String) -> void:
 		var valeur := portee * k / n
 		var y := echelle.position.y + echelle.size.y * k / n
 		draw_line(Vector2(echelle.position.x, y), Vector2(echelle.position.x + 6.0, y), t, 1.0)
-		texte(Vector2(echelle.end.x - 3.0, minf(y + 12.0, echelle.end.y - 2.0)), "%.0f" % valeur, 10.0, t, 1)
+		# Chiffre en face de son trait ; celui de la portée remonté juste assez pour rester dans l'écran.
+		texte_milieu(Vector2(echelle.end.x - 3.0, minf(y, echelle.end.y - 5.0)), "%.0f" % valeur, 10.0, t, 1)
 	# Ligne d'alarme de petits fonds (profondeur affichée), alarme en service.
 	if alarme_en_service and seuil < portee:
 		var ya := graphe.position.y + graphe.size.y * seuil / portee

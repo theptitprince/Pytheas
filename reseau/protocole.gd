@@ -253,7 +253,7 @@ const MODE_SIMULATION := "simulation"
 const MODES_ECRAN: Array[String] = [MODE_CONFIGURATION, MODE_SIMULATION]
 const ACTIONS_CONFIGURATEUR: Array[String] = ["disposer", "basculer", "identifier", "enregistrer", "charger",
 		"supprimer", "renommer", "exporter", "importer", "renommer_cabine", "supprimer_cabine"]
-## 0.30.0 : écrans de Windows du même PC couverts en plus par la fenêtre d'une place ; longueur d'une copie d'afficheur.
+## 0.31.0 : écrans de Windows du même PC couverts en plus par la fenêtre d'une place ; longueur d'une copie d'afficheur.
 const ECRANS_JOINTS_MAX := 8
 const LONGUEUR_COPIE := 80
 const APPLICATIONS_ECRAN: Array[String] = ["vue", "instruments", ""]
@@ -302,7 +302,7 @@ const STATUTS_TRAFIC: Array[String] = ["route", "mouillage", "non_maitre", "mano
 const ZONES := "zones"
 const CHAMPS := "champs"
 const MAREES := "marees"
-## 0.30.0 : efforts par module (vérité, mode labo), toutes les PERIODE_EFFORTS s d'horloge (courbes en direct).
+## 0.31.0 : efforts par module (vérité, mode labo), toutes les PERIODE_EFFORTS s d'horloge (courbes en direct).
 const EFFORTS := "efforts"
 const PERIODE_EFFORTS := 0.5
 const TYPES_CLIENT_TCP: Array[String] = [BONJOUR, ORDRES, SIMULATION, ENVIRONNEMENT, AU_REVOIR, CABINE, PREPARATION,
@@ -448,9 +448,8 @@ const ALARME_PILOTE := "pilote:ecart_cap"
 ## Source du cap du pilote absente (instrument hors service ; un afficheur éteint n'y fait rien) :
 ## etat_pilote.pilote.source_absente.
 const ALARME_PILOTE_SOURCE := "pilote:source"
-## 0.20.0 (J11b) : fond perdu (sondeur FE-700), cible perdue et statut incohérent (moniteur AIS FA-170).
+## 0.20.0 (J11b) : fond perdu (sondeur FE-700) et statut incohérent (moniteur AIS FA-170).
 const ALARME_FOND_PERDU := "sondeur:fond_perdu"
-const ALARME_AIS_PERDUE := "ais:perdue"
 const ALARME_AIS_STATUT := "ais:statut"
 const ALARME_NOM_MAX := 48
 const ACQUITTEMENTS_MAX := 32
@@ -920,7 +919,7 @@ class EtatNavire:
 	var marques := ""
 	## 0.16.0 (J9a, fenêtres d'instruments : flux « instruments » et NMEA) : mesures des instruments en service
 	## (instrument → dictionnaire de ses grandeurs, SI ; absent : rien reçu), instruments en service sur le navire,
-	## afficheurs allumés (0.30.0 : « instrument/copie » → true, tous éteints au départ, publiés par le flux instruments
+	## afficheurs allumés (0.31.0 : « instrument/copie » → true, tous éteints au départ, publiés par le flux instruments
 	## seulement : `afficheurs_publies`), transpondeur AIS (en service, statut de navigation),
 	## fenêtre aux commandes du navire (identifiant ; "" : commande vacante) et vrai si c'est cette fenêtre.
 	var mesures := {}
@@ -951,7 +950,7 @@ class EtatNavire:
 	func fige() -> bool:
 		return not fige_cause.is_empty()
 
-	## 0.30.0 (§ 6.5) : afficheur `instrument` de la copie `copie` allumé ; sans flux instruments (vérité : tout-en-un,
+	## 0.31.0 (§ 6.5) : afficheur `instrument` de la copie `copie` allumé ; sans flux instruments (vérité : tout-en-un,
 	## labo), allumé.
 	func afficheur_allume(instrument: String, copie: String) -> bool:
 		return not afficheurs_publies or afficheurs.has("%s/%s" % [instrument, copie.left(LONGUEUR_COPIE)])
@@ -1180,7 +1179,7 @@ class NavirePrepare:
 	var route := {}
 	## 0.26.0 : statut de navigation au départ d'un navire sans cabine (STATUTS_TRAFIC ; "" : par défaut).
 	var statut := ""
-	## 0.30.0 : motif d'un navire invalide, gardé dans la préparation sans être construit ("" : valide).
+	## 0.31.0 : motif d'un navire invalide, gardé dans la préparation sans être construit ("" : valide).
 	var motif := ""
 
 
@@ -1696,7 +1695,7 @@ static func commande(id: int, navire: String, groupe := "") -> Dictionary:
 	return {"type": COMMANDE, "id": id, "navire": navire, "groupe": groupe}
 
 
-## 0.16.0 : interrupteur de l'afficheur d'un instrument (INSTRUMENTS) ; 0.30.0 : de sa copie `copie` (appareil ou
+## 0.16.0 : interrupteur de l'afficheur d'un instrument (INSTRUMENTS) ; 0.31.0 : de sa copie `copie` (appareil ou
 ## onglet et fenêtre, § 6.5), bornée comme par le serveur.
 static func afficheur(id: int, navire: String, instrument: String, marche: bool, copie := "") -> Dictionary:
 	return {"type": AFFICHEUR, "id": id, "navire": navire, "instrument": instrument, "marche": marche,
@@ -2198,7 +2197,7 @@ static func _efforts_par_module(o: Dictionary, ch: String, l: Lecteur) -> Dictio
 	return efforts
 
 
-## 0.30.0 : efforts par module de chaque navire (mode labo).
+## 0.31.0 : efforts par module de chaque navire (mode labo).
 static func _canonique_efforts(m: Dictionary, l: Lecteur) -> Dictionary:
 	var c := {"type": EFFORTS, "pas": float(l.entier(m, "pas")), "heure": l.nombre(m, "heure")}
 	c["navires"] = _objets_facultatifs(m, "navires", "", l, func(o: Dictionary, ch: String) -> Dictionary:
@@ -2206,7 +2205,7 @@ static func _canonique_efforts(m: Dictionary, l: Lecteur) -> Dictionary:
 	return c
 
 
-## 0.30.0 : efforts → forme canonique ; défaut consigné dans le lecteur ({} alors).
+## 0.31.0 : efforts → forme canonique ; défaut consigné dans le lecteur ({} alors).
 static func lire_efforts(m: Dictionary, l: Lecteur) -> Dictionary:
 	var c := _canonique_efforts(m, l)
 	return c if l.valide() else {}
@@ -2304,7 +2303,7 @@ static func _entier_facultatif(o: Dictionary, cle: String, defaut: float, chemin
 	return float(l.entier(o, cle, chemin)) if o.has(cle) else defaut
 
 
-## 0.30.0 : tableau d'entiers facultatif (défaut []), en flottants.
+## 0.31.0 : tableau d'entiers facultatif (défaut []), en flottants.
 static func _entiers_facultatifs(o: Dictionary, cle: String, chemin: String, l: Lecteur) -> Array:
 	var resultat := []
 	if not o.has(cle) or not l.valide():
@@ -2357,7 +2356,7 @@ static func _canonique_place(o: Dictionary, ch: String, l: Lecteur) -> Dictionar
 	if l.valide() and not POSES_ECRAN.has(c["pose"]):
 		l.echouer(ch + "pose", "pose parmi %s attendue" % ", ".join(POSES_ECRAN))
 	c["vue"] = _vue_ecran_ou_null(o, "vue", ch, l)
-	# 0.30.0 : écrans de Windows couverts en plus par la fenêtre ; sortie son de la cabine ; écran tourné en portrait.
+	# 0.31.0 : écrans de Windows couverts en plus par la fenêtre ; sortie son de la cabine ; écran tourné en portrait.
 	c["ecrans"] = _entiers_facultatifs(o, "ecrans", ch, l)
 	c["son"] = _booleen_facultatif(o, "son", false, ch, l)
 	c["portrait"] = _booleen_facultatif(o, "portrait", false, ch, l)
@@ -2660,7 +2659,7 @@ static func _canonique_preparation(p: Dictionary, chemin: String, serveur: bool,
 		nv["route"] = _route_ou_null(o, "route", ch, l)
 		nv["statut"] = _statut_trafic(o, ch, l)                     # 0.26.0 : statut au départ, seulement sans cabine
 		if serveur:
-			nv["motif"] = l.texte_facultatif(o, "motif", "", ch)    # 0.30.0 : navire invalide, gardé sans être construit
+			nv["motif"] = l.texte_facultatif(o, "motif", "", ch)    # 0.31.0 : navire invalide, gardé sans être construit
 		if l.valide() and nv["route"] != null and not str(nv["cabine"]).is_empty():
 			l.echouer(ch + "route", "route seulement pour un navire sans cabine")
 		if l.valide() and not str(nv["statut"]).is_empty() and not str(nv["cabine"]).is_empty():

@@ -353,7 +353,7 @@ var _ecran_conf: Control = null
 var _ecran_annonce := -1
 var _prochain_controle_ecran_ms := 0
 var affectation := {}
-## 0.30.0 : écrans de Windows couverts par la fenêtre (affectation.ecrans ; [] : son écran seul).
+## 0.31.0 : écrans de Windows couverts par la fenêtre (affectation.ecrans ; [] : son écran seul).
 var _ecrans_couverts := []
 
 
@@ -614,7 +614,7 @@ func devenir_ecran_de_cabine() -> void:
 	_annoncer_ecran(false)
 
 
-## 0.30.0 : identité stable de la fenêtre (écran affecté, sinon PC et rang), qui distingue les copies de ses afficheurs.
+## 0.31.0 : identité stable de la fenêtre (écran affecté, sinon PC et rang), qui distingue les copies de ses afficheurs.
 func identite_fenetre() -> String:
 	var ident := str(affectation.get("ident", ""))
 	return ident if not ident.is_empty() else "%s#%d" % [_client.poste_fenetre, _client.numero_fenetre]
@@ -641,7 +641,7 @@ func _suivre_ecran(maintenant: int) -> void:
 		_ecran_conf.connexion = "" if _client.session_etablie() else _client.message_connexion
 
 
-## 0.30.0 : fenêtre étendue sans bordure au rectangle des écrans de Windows `ecrans` (le sien d'abord, une copie de
+## 0.31.0 : fenêtre étendue sans bordure au rectangle des écrans de Windows `ecrans` (le sien d'abord, une copie de
 ## Phileas par fenêtre) ; moins de deux : son écran seul, en plein écran. La taille de la fenêtre est réannoncée.
 func _couvrir_ecrans(ecrans: Array) -> void:
 	if _arguments.fenetre or Android.mobile() or ecrans == _ecrans_couverts:
@@ -718,7 +718,7 @@ func _sur_affectation(recue: Dictionary) -> void:
 				else Applications.INSTRUMENTS]]
 	print("PHILEAS écran %d : %s%s" % [int(recue["numero"]), "simulation, " + roles if simulation else "configuration",
 			"" if str(recue["nom"]).is_empty() else " (%s, %s)" % [recue["cabine"], recue["nom"]]])
-	# 0.30.0 (§ 11.8, § 11.11) : une seule sortie son par cabine ; fenêtre étendue aux écrans de sa place.
+	# 0.31.0 (§ 11.8, § 11.11) : une seule sortie son par cabine ; fenêtre étendue aux écrans de sa place.
 	AudioServer.set_bus_mute(0, not bool(recue.get("son", true)))
 	_couvrir_ecrans(recue.get("ecrans", []) if simulation else [])
 	# Sens de l'écran choisi au configurateur : sous Windows, c'est Windows qui tourne l'image (un appareil Android
@@ -766,7 +766,7 @@ func _publier_vue(maintenant: int) -> void:
 			or _client.navire_conduit.is_empty():
 		return
 	var actuelle := vue_passerelle()
-	# 0.30.0 : la première vue part aussi, entière (regard des vues sur la carte du poste instructeur, § 10.2).
+	# 0.31.0 : la première vue part aussi, entière (regard des vues sur la carte du poste instructeur, § 10.2).
 	var premiere := _vue_connue.is_empty()
 	if not premiere and (actuelle == _vue_connue or maintenant < _prochaine_vue_ms):
 		return

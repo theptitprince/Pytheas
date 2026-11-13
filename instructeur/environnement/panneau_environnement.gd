@@ -79,7 +79,7 @@ var _efforts: GridContainer
 var _vecteurs: EffortsModules.Vecteurs
 var _courbes: EffortsModules.Courbes
 var _heure := NAN                       # heure de simulation du dernier état (courbes des efforts)
-var _efforts_directs := false          # 0.30.0 : message efforts reçu (labo) : les courbes ne suivent que lui
+var _efforts_directs := false          # 0.31.0 : message efforts reçu (labo) : les courbes ne suivent que lui
 var _ports: OptionButton
 var _extremes: Label
 var _sources: Label
@@ -192,7 +192,7 @@ func recevoir_champs(nouveaux: Dictionary) -> void:
 		_courbes.ajouter(_heure, _vecteurs.efforts)
 
 
-## 0.30.0, mode labo : efforts par module publiés toutes les PERIODE_EFFORTS s (courbes en direct, à l'heure de
+## 0.31.0, mode labo : efforts par module publiés toutes les PERIODE_EFFORTS s (courbes en direct, à l'heure de
 ## simulation du message) ; le tableau suit le message champs.
 func recevoir_efforts(message: Dictionary) -> void:
 	_efforts_directs = true
