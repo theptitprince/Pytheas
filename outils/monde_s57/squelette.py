@@ -26,6 +26,8 @@ Méthode, tout depuis OSM, source principale du thème (§ 7.4.1) :
 CATSLC n'est donné que là où OSM le dit (digues) ; noms, catégories des quais et perrés se saisissent à la main.
 Une cale se saisit à la main en surface SLCONS_A de CATSLC 12 ou 13, en eau, accolée au contour terre par sa tête.
 Appontements sur pieux et pontons (man_made=pier) ne sont pas du squelette terre/mer : ils viennent avec les postes.
+Ouvrages qu'OSM ne donne pas et que la fiche ajoute ([[squelette.ouvrages]] : passerelles d'un terminal) : écrits au
+maître sous l'identifiant que la fiche leur donne, où elle fait foi (ajouter).
 Les aperçus sont faits avant les contrôles : une anomalie se voit sur l'image avant d'arrêter l'outil.
 """
 
@@ -362,6 +364,38 @@ def controler(chemin: Path, fiche: dict, emprise) -> None:
        f"{min(cotes.values()):.2f} à {max(cotes.values()):.2f} m NM")
 
 
+def ajouter(chemin: Path, fiche: dict) -> None:
+    """Ouvrages que la fiche ajoute au squelette ([[squelette.ouvrages]]), écrits au maître sous leur identifiant à la
+    place de ce qu'il y portait : une ligne (SLCONS_L : `ligne`, `cote`), ou une surface (SLCONS_A : `contour`) et sa
+    terre de même emprise (LNDARE_A : `terre`), toutes deux à la cote de [terre_pleins]. Rien n'est écrit quand le
+    maître les porte déjà tels quels."""
+    from outils.monde_s57.fonds import lire   # imports tardifs : fonds et navigation importent ce module
+    from outils.monde_s57.navigation import ecrire, lire_ids
+    voulus = {"SLCONS_L": [], "SLCONS_A": [], "LNDARE_A": []}
+    for o in fiche.get("squelette", {}).get("ouvrages", []):
+        surface = "contour" in o
+        commun = {"geometry": shapely.Polygon(o["contour"]) if surface else shapely.LineString(o["ligne"]),
+                  "x3d_hauteur": fiche["terre_pleins"][o["terre"]] if surface else o["cote"], "SORIND": o["source"],
+                  "SORDAT": o["date"], "ecart": True, "ecart_motif": o["motif"]}
+        voulus["SLCONS_A" if surface else "SLCONS_L"].append(
+            commun | {"id_monde": o["id"], "CATSLC": o["catslc"], "INFORM": o["quoi"]})
+        if surface:
+            voulus["LNDARE_A"].append(commun | {"id_monde": o["terre"]})
+    au_maitre = {table: {o["id_monde"]: o for o in lire(chemin, table)} for table in voulus}
+    if all(o["id_monde"] in au_maitre[table] and all(
+            au_maitre[table][o["id_monde"]][c].equals_exact(v, 0) if c == "geometry" else
+            au_maitre[table][o["id_monde"]][c] == v for c, v in o.items()) for table in voulus for o in voulus[table]):
+        return
+    ids = lire_ids(chemin)
+    for table, lignes in voulus.items():
+        for o in lignes:
+            ids.setdefault(o["id_monde"], 1 + max(ids.values()))
+            au_maitre[table][o["id_monde"]] = o   # un identifiant déjà là garde son rang, un nouveau va au bout
+    ecrire(chemin, {table: list(objets.values()) for table, objets in au_maitre.items()}
+           | {"ids": [{"id_monde": i, "fidn": f} for i, f in ids.items()]})
+    print(f"  ouvrages de la fiche écrits au maître : {', '.join(o['id_monde'] for t in voulus for o in voulus[t])}")
+
+
 def apercus(dossier: Path, fiche: dict, emprise, chemin: Path) -> None:
     """Squelette superposé à la BD ORTHO, une image géoréférencée par vue de la fiche, et limite du patch pour QGIS."""
     dossier.mkdir(parents=True, exist_ok=True)
@@ -401,6 +435,7 @@ def main() -> None:
         chemin.parent.mkdir(parents=True, exist_ok=True)
         gabarit.creer(chemin, dessiner(fiche, emprise))
         print(f"Squelette écrit : {chemin}")
+    ajouter(chemin, fiche)
     apercus(BUILD / "apercus" / arguments.zone, fiche, emprise, chemin)   # avant les contrôles : on voit ce qui cloche
     controler(chemin, fiche, emprise)
 

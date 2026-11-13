@@ -3,10 +3,13 @@
 
     python -m outils.monde_s57.derives --zone essai
 
+Un fichier par bande d'usage de la fiche de zone ([echelles], § 7.3.5) : derives.gpkg pour le port, derives_u4.gpkg
+pour l'approche (§ 7.8.1, étape 11), tirée du même maître et du même MNT par généralisation (BANDE_PORT, plus bas).
 Le maître n'est que lu. Trois couches en Lambert Manche, à ouvrir dans QGIS, que l'exporteur S-57 reprend :
 - DEPARE_A (DRVAL1, DRVAL2) : zone à données − objets du groupe 1 du maître, découpée par les isobathes ;
 - DEPCNT_L (VALDCO) : isobathes, limites entre deux zones de profondeur ;
-- SOUNDG_P (sonde) : la sonde la moins profonde de chaque carré de carte entièrement en eau.
+- SOUNDG_P (sonde) : la sonde la moins profonde de chaque carré de carte entièrement en eau ;
+- BUAARE_A, hors de la bande du port : zones bâties, qui remplacent le bâti du maître (zones_baties).
 
 Profondeurs en mètres sous le zéro hydrographique (§ 7.3.4) : profondeur = zh − cote du MNT.
 Règle de sécurité, « la carte n'est jamais plus profonde que le fond » : tout se tire du fond de la carte, qui vaut en
@@ -51,6 +54,39 @@ ECART_SONDES = 0.02
 # relus au 1 : 1 500 ; une passe efface les marches de la maille du MNT le long des talus et des digues, chaque
 # passe de plus fait gagner à l'estran et aux petits fonds une à deux mailles de plus sur les talus.
 PASSES_LISSAGE = 1
+BANDE_PORT = 5                              # bande de la cellule de port (§ 7.3.5), que porte toute zone
+# Généralisation d'une bande plus petite que le port (§ 7.8.2 : « généralisation croissante par bande »). ESTIME : au
+# port le fond de la carte prend le moins profond à une maille près (5 m, 0,4 mm de carte au 1:12 000) et se lisse
+# d'une passe ; une autre bande garde ce même fond (voir `deriver`). Essayé le 13/11/2026 au Havre puis abandonné :
+# autant de mailles et de passes que le rapport des échelles (4 au 1:45 000), qui élargissait l'estran de 57 à 80 ha.
+# Zones bâties (BUAARE ; UOC éd. 4.4.0, § 4.8.14), en mm de carte, ESTIME : deux bâtiments que sépare moins de
+# 2 × FERMETURE_BATI (0,6 mm : une rue) sont de la même zone, et une zone de moins de ZONE_BATIE_MIN de côté (2 mm)
+# ne se dessine pas ; la zone reste à RETRAIT_BATI mètre du bord des terres, pour n'en partager aucune limite.
+FERMETURE_BATI, ZONE_BATIE_MIN, RETRAIT_BATI = 0.3, 2.0, 1.0
+
+
+def sortie_derives(zone: str, bande: int = BANDE_PORT) -> Path:
+    """Dérivés d'une zone à une bande d'usage."""
+    return BUILD / "derives" / zone / ("derives.gpkg" if bande == BANDE_PORT else f"derives_u{bande}.gpkg")
+
+
+def bandes(fiche: dict) -> list[int]:
+    """Bandes d'usage d'une zone, du port vers les petites échelles : table [echelles] de sa fiche (u5, u4…) ; le
+    port seul sans elle."""
+    return sorted((int(cle[1:]) for cle in fiche.get("echelles", {f"u{BANDE_PORT}": 0})), reverse=True)
+
+
+def zones_baties(zone: str, emprise, terres, echelle: int) -> list:
+    """Zones bâties d'une bande plus petite que le port : le bâti en surface du maître dans la zone à données
+    (gabarit.BATI), fermé de FERMETURE_BATI, simplifié d'autant et gardé sur les terres."""
+    mm = echelle / 1000.0    # mètres par millimètre de carte
+    bati = [o["geometry"] for couche in gabarit.BATI for o in lire(MAITRES / zone / "maitre.gpkg", couche)
+            if o["geometry"].covered_by(emprise)]
+    fermees = shapely.buffer(shapely.buffer(shapely.union_all(bati), FERMETURE_BATI * mm, join_style="mitre"),
+                             -FERMETURE_BATI * mm, join_style="mitre")
+    zones = shapely.intersection(shapely.simplify(fermees, FERMETURE_BATI * mm), shapely.buffer(terres, -RETRAIT_BATI))
+    return [g for g in shapely.get_parts(shapely.set_precision(zones, GRILLE))
+            if g.geom_type == "Polygon" and g.area >= (ZONE_BATIE_MIN * mm) ** 2]
 
 
 def lire(chemin: Path, table: str) -> list[dict]:
@@ -127,14 +163,14 @@ def fond_carte(profondeur: np.ndarray, libres: list | None = None) -> np.ndarray
     return np.minimum.reduce(voisines if libres is None else [np.where(l, v, np.inf) for l, v in zip(libres, voisines)])
 
 
-def lisser(fond: np.ndarray, libres: list | None = None) -> np.ndarray:
+def lisser(fond: np.ndarray, libres: list | None = None, passes: int = PASSES_LISSAGE) -> np.ndarray:
     """Fond de la carte lissé, jamais plus profond que lui : à chaque passe, la moyenne (poids 1-2-1 dans chaque
     sens) des moins profonds des neuf voisins. Chaque valeur moyennée autour d'un nœud est le moins profond d'un
     voisinage qui contient ce nœud : la moyenne ne dépasse donc pas le fond en ce nœud, et les lignes de niveau, qui
     ne reculent que vers le côté profond (de deux mailles par passe au plus sur un talus raide), sont des courbes.
     Un voisin que `libres` écarte (fond_carte), ou sans fond, n'entre pas dans la moyenne."""
     libres = libres or [np.ones(fond.shape, bool)] * 9
-    for _ in range(PASSES_LISSAGE):
+    for _ in range(passes):
         p = np.pad(fond_carte(fond, [np.pad(l, 1, mode="edge") for l in libres])[1:-1, 1:-1], 1, mode="edge")
         somme, poids = np.zeros(fond.shape), np.zeros(fond.shape)
         for k, libre in enumerate(libres):
@@ -186,10 +222,15 @@ def isobathes(fond: np.ndarray, x0: float, y0: float, pas: float) -> np.ndarray:
     return np.concatenate(segments)
 
 
-def deriver(zone: str) -> Path:
+def deriver(zone: str, usage: int = BANDE_PORT) -> Path:
     fiche = tomllib.loads((CONFIG / "zones" / f"{zone}.toml").read_text(encoding="utf-8"))
     region = tomllib.loads((CONFIG / "region_manche.toml").read_text(encoding="utf-8"))
-    echelle = next(b["echelle"] for b in region["bandes"] if b["bande"] == 5)   # cellule de port (§ 7.3.5)
+    echelles = {b["bande"]: b["echelle"] for b in region["bandes"]}    # § 7.3.5
+    # Décision du 13/11/2026 (remarque d'ETDEL sur l'estran de l'approche) : le fond d'une bande plus petite est celui
+    # du port. Remonté de 4 mailles et lissé de 4 passes (rapport des échelles), l'estran passait de 57 à 80 ha et le
+    # port de pêche y entrait ; or l'estran vient de la carte du SHOM et a été validé au gel 2. Seules les sondes et
+    # les objets s'éclaircissent d'une bande à l'autre.
+    echelle, rang = echelles[usage], 1
     zh, pm95 = fiche["niveaux"]["zh"], fiche["niveaux"]["pm95"]
     groupe_1 = groupe_1_maitre(zone)
     emprise = couverture(fiche, groupe_1)
@@ -218,7 +259,10 @@ def deriver(zone: str) -> Path:
     libres = [~shapely.contains_xy(solide, XN + (j - 1) * pas / 2, YN - (i - 1) * pas / 2)
               & ~a_terre[i:i + XN.shape[0], j:j + XN.shape[1]] for i in range(3) for j in range(3)]
     libres[4] = np.ones(XN.shape, bool)   # la maille elle-même
-    fond = np.minimum(sans_terre(lisser(fond_carte(en_mer, libres), libres)),
+    carte = fond_carte(en_mer, libres)
+    for _ in range(rang - 1):    # le moins profond à `rang` mailles près, de proche en proche entre mailles voisines
+        carte = fond_carte(carte, [np.pad(l, 1, mode="edge") for l in libres])[1:-1, 1:-1]
+    fond = np.minimum(sans_terre(lisser(carte, libres, PASSES_LISSAGE * rang)),
                       np.pad(np.where(ouvrage, profondeur, np.inf), 1, constant_values=np.inf))
 
     # --- DEPARE : l'eau hors du groupe 1 du maître, découpée par les isobathes, chaque morceau classé par le fond
@@ -296,17 +340,20 @@ def deriver(zone: str) -> Path:
                 soundg.append({"geometry": shapely.Point(X[i + di, j + dj], Y[i + di, j + dj]),
                                "sonde": float(np.floor(fond_mailles[i + di, j + dj] * 10.0) / 10.0)})
 
-    sortie = BUILD / "derives" / zone / "derives.gpkg"
+    baties = [] if usage == BANDE_PORT else [{"geometry": g} for g in zones_baties(zone, emprise, solide, echelle)]
+    sortie = sortie_derives(zone, usage)
     sortie.parent.mkdir(parents=True, exist_ok=True)
     sortie.unlink(missing_ok=True)
     for table, geometrie, champs, objets in (("DEPARE_A", "Polygon", ("DRVAL1", "DRVAL2"), depare),
                                              ("DEPCNT_L", "LineString", ("VALDCO",), depcnt),
-                                             ("SOUNDG_P", "Point", ("sonde",), soundg)):
+                                             ("SOUNDG_P", "Point", ("sonde",), soundg),
+                                             *([("BUAARE_A", "Polygon", (), baties)] if baties else [])):
         pyogrio.raw.write(sortie, shapely.to_wkb(np.array([o["geometry"] for o in objets], dtype=object)),
                           [np.array([o[c] for o in objets], dtype="float64") for c in champs], list(champs),
                           layer=table, driver="GPKG", geometry_type=geometrie, crs=gabarit.scr())
-    print(f"Dérivés de la zone {zone} écrits dans {sortie}")
-    print(f"  DEPARE {len(depare)}, DEPCNT {len(depcnt)}, SOUNDG {len(soundg)} (une par carré de {cote * pas:.0f} m)")
+    print(f"Dérivés de la zone {zone} au 1:{echelle} écrits dans {sortie}")
+    print(f"  DEPARE {len(depare)}, DEPCNT {len(depcnt)}, SOUNDG {len(soundg)} (une par carré de {cote * pas:.0f} m)"
+          + f", BUAARE {len(baties)}" * bool(baties))
 
     # --- Contrôles (§ 7.8.2, § 7.10.1), sur le fichier relu.
     def ok(condition, libelle: str) -> None:
@@ -315,7 +362,8 @@ def deriver(zone: str) -> Path:
         print("  ok :", libelle)
 
     depare, soundg = lire(sortie, "DEPARE_A"), lire(sortie, "SOUNDG_P")
-    ok(shapely.is_valid([o["geometry"] for o in depare + lire(sortie, "DEPCNT_L")]).all(), "géométries valides")
+    ok(shapely.is_valid([o["geometry"] for o in depare + lire(sortie, "DEPCNT_L") + baties]).all(),
+       "géométries valides")
     # Trou et chevauchement se mesurent à la grille d'accrochage, celle qui a posé les sommets des DEPARE sur les
     # limites du maître : l'écart d'un sommet à la limite qu'il coupe (moins de 1 mm) n'est ni l'un ni l'autre, et
     # l'éclat qu'il laisse le long d'une limite oblique, plus étroit que la grille, disparaît à l'érosion d'une
@@ -336,6 +384,10 @@ def deriver(zone: str) -> Path:
             raise AssertionError(f"carte plus profonde que le MNT : DRVAL1 {o['DRVAL1']} m, fond "
                                  f"{profondeur[dedans].min():.2f} m")
     ok((fond <= fond_carte(en_mer, libres)).all(), "fond lissé jamais plus profond que le fond de la carte, en chaque nœud")
+    if usage != BANDE_PORT:    # raccord des bandes : la carte généralisée n'est pas plus profonde que celle du port
+        ok((fond <= np.minimum(sans_terre(lisser(fond_carte(en_mer, libres), libres)), np.pad(
+            np.where(ouvrage, profondeur, np.inf), 1, constant_values=np.inf))).all(),
+           f"fond de la bande {usage} jamais plus profond que celui de la carte du port, en chaque nœud")
     ok(testees, f"carte jamais plus profonde que le MNT : DRVAL1 ≤ fond en {testees} centres de mailles")
     ok(all(o["sonde"] <= profondeur[int((y_max - o["geometry"].y) // pas), int((o["geometry"].x - x_min) // pas)]
            for o in soundg), f"{len(soundg)} sondes, aucune plus profonde que le MNT")
@@ -345,4 +397,6 @@ def deriver(zone: str) -> Path:
 if __name__ == "__main__":
     arguments = argparse.ArgumentParser(description="Dérivés cartographiques d'une zone (§ 7.8.2)")
     arguments.add_argument("--zone", required=True, help="nom de la fiche de zone : config/zones/<zone>.toml")
-    deriver(arguments.parse_args().zone)
+    zone_ = arguments.parse_args().zone
+    for bande_ in bandes(tomllib.loads((CONFIG / "zones" / f"{zone_}.toml").read_text(encoding="utf-8"))):
+        deriver(zone_, bande_)

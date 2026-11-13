@@ -4,8 +4,9 @@
     python -m outils.monde_3d.donnees_moteur --zone essai
 
 Lit maitres/<zone>/ (maitre.gpkg, mnt_maitre.tif) et config/zones/<zone>.toml, écrit dans build/godot/, puis relit ses
-fichiers et les contrôle contre le maître. Ne remplace que ses propres fichiers ; deux exécutions donnent les mêmes
-octets. Partout : x, y en mètres Lambert Manche, lat, lon en degrés WGS84, cotes en mètres au-dessus du niveau moyen.
+fichiers et les contrôle contre le maître. Ne remplace que ses propres fichiers, puis refait le manifeste du monde et
+sa version dans monde.json (generer.sceller : generer.py d'abord) ; deux exécutions donnent les mêmes octets.
+Partout : x, y en mètres Lambert Manche, lat, lon en degrés WGS84, cotes en mètres au-dessus du niveau moyen.
 
 balisage.json : {"format": 1, "objets": {id_monde: entrée}}, une entrée par bouée (BOY…), balise (BCN…), voyant
 (TOPMAR) et feu (LIGHTS) du maître :
@@ -267,6 +268,7 @@ def produire(zone: str) -> None:
         "colonnes": mnt.shape[1], "lignes": mnt.shape[0], "pas_m": t.a,
         "origine": {"x": t.c, "y": t.f - mnt.shape[0] * t.a}, "calage": "centre_de_maille",
         "ordre_lignes": "sud_vers_nord", "unite": "m", "reference": "niveau moyen"}))
+    generer.sceller(SORTIE)   # manifeste et version du monde, tous les fichiers étant là
     print(f"Écrit dans {SORTIE} : balisage.json ({len(balisage)} objets, {len(modeles)} modèles de la banque), obstacles.json ({len(obstacles)}), "
           f"bathy/{zone}.bin ({mnt.shape[1]} x {mnt.shape[0]} mailles de {t.a:g} m)")
     for titre, lignes in (("marques que la banque ne sait pas représenter, au modèle le plus proche de leur classe",
@@ -393,6 +395,7 @@ def controler(zone: str) -> None:
     ok(all(any(str(maitre[i].get("SORIND")).startswith(f"SHOM Balisage maritime {a}") for a in admis) for i in hors),
        "objets hors de la grille du MNT, tous admis hors du patch par la fiche ([navigation.hors_patch]) : "
        + (", ".join(hors) or "aucun"))
+    generer.controler_manifeste(SORTIE, ok)
 
 
 def apercus(zone: str) -> None:

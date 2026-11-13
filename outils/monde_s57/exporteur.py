@@ -1,11 +1,18 @@
-# ETDEL © 2026 — exporteur S-57 : cellule de port d'une zone, du maître et de ses dérivés à l'exchange set
+# ETDEL © 2026 — exporteur S-57 : cellules d'une zone, du maître et de ses dérivés à l'exchange set
 """Export S-57 (docs/30_monde.md, § 7.8.3 ; paramètres du § 7.3.5), après les dérivés cartographiques :
 
     python -m outils.monde_s57.derives --zone essai
     python -m outils.monde_s57.exporteur --zone essai
 
-Sortie : build/enc/ENC_ROOT/<producteur>5<nom>.000, cellule de port (bande 5), et CATALOG.031, catalogue de toutes
-les cellules du dossier. On ne retouche pas une cellule : on corrige le maître et on relance les deux commandes.
+Sortie : build/enc/ENC_ROOT/<producteur><bande><nom>.000, une cellule par bande d'usage de la fiche ([echelles] :
+port, bande 5 ; approche, bande 4, § 7.8.1, étape 11), et CATALOG.031, catalogue de toutes les cellules du dossier.
+Une zone sans table [s57] (zone d'essai, hors du monde) a son dossier, build/enc/<zone>/ENC_ROOT. Nom, édition et
+date d'édition : table [s57] de la fiche (cellule, cellule_u4, edition, date ; § 7.11.3) ; à contenu égal, deux
+éditions ne diffèrent que par EDTN, UADT et ISDT de l'en-tête (DSID). On ne retouche pas une cellule : on corrige le
+maître et on relance les deux commandes.
+Approche : même zone à données que le port (la bande 4 couvre les patchs, § 7.3.5 ; la base, qui portera le reste,
+n'existe pas encore), par généralisation : RETIRES pour le maître, derives.py pour les fonds et les zones bâties.
+Raccords de couverture du dossier : raccords().
 
 Contenu : les objets du maître (attributs S-57 seuls), les dérivés (DEPARE, DEPCNT, SOUNDG) et les méta-objets
 M_COVR, M_NSYS et M_QUAL sur la zone à données ; la cellule est le rectangle de méridiens et de parallèles qui
@@ -47,8 +54,8 @@ from pytheas.outils.catalogue_s57 import CODES_ATTRIBUTS, CODES_CLASSES
 
 from outils.chemins import BUILD, CONFIG, MAITRES
 from outils.monde_s57 import gabarit
-from outils.monde_s57.derives import (GRILLE, GROUPE_1, PRECISION_MNT, TOLERANCE_POSITION, couverture,
-                                      groupe_1_maitre, lire)
+from outils.monde_s57.derives import (BANDE_PORT, GRILLE, GROUPE_1, PRECISION_MNT, TOLERANCE_POSITION, bandes,
+                                      couverture, groupe_1_maitre, lire, sortie_derives)
 
 # Producteur fictif (§ 7.3.5, question ouverte 1), hors liste S-62, jamais FR. Vérifié le 10/11/2026 : « XX » et 65000
 # sont absents de la liste S-62 du 31/10/2021 (copie lue sur readkong.com, le registre registry.iho.int étant en
@@ -56,7 +63,20 @@ from outils.monde_s57.derives import (GRILLE, GROUPE_1, PRECISION_MNT, TOLERANCE
 # (65534 : producteur inconnu) ; la liste cumulative des changements de S-62 (iho.int, jusqu'au 09/10/2026) n'ajoute
 # aucun code en X ni en Z, mais ne donne pas les codes numériques des entrées nouvelles.
 PRODUCTEUR, AGENCE = "XX", 65000
-BANDE = 5                                   # port (§ 7.3.5)
+BANDE = BANDE_PORT                          # port (§ 7.3.5)
+# Généralisation d'une bande plus petite que le port (§ 7.8.1, étape 11 ; § 7.8.2) : ce que sa cellule ne garde pas
+# du maître. Aucune géométrie n'est simplifiée : un objet gardé est à la même position à toutes les bandes (§ 7.10).
+# Gardés : groupe 1, trait de côte et ouvrages qui le forment, balisage, feux, brume, alignement, amers et leurs
+# stations, épaves et obstructions, ponts. Retirés (ESTIME, choix de généralisation : détail que porte la cellule de
+# port) : pontons, ducs-d'Albe et pieux, postes, grues ; le bâti en surface, que remplacent les zones bâties des
+# dérivés (BUAARE) ; un ouvrage en eau (épi, passerelle, cale : plus de sa moitié hors des terres) de moins de
+# PETIT_OUVRAGE mm de carte dans sa plus grande dimension (ESTIME : 45 m au 1:45 000). Un objet remarquable
+# (CONVIS 1) reste. Le SCAMIN est celui du tableau 2.5 de l'UOC à l'échelle de la bande.
+RETIRES = ("PONTON_L", "MORFAC_P", "BERTHS_P", "CRANES_P", *gabarit.BATI)
+PETIT_OUVRAGE = 1.0
+# Aides à la navigation et amers : aucune bande n'en retire (controler).
+AIDES = ("BCNCAR", "BCNLAT", "BCNSPP", "BOYCAR", "BOYLAT", "BOYSPP", "FOGSIG", "LIGHTS", "LNDMRK", "NAVLNE", "RADRFL",
+         "RADSTA", "RECTRC", "SISTAT", "TOPMAR")
 COMF, SOMF = 10_000_000, 10                 # § 7.3.5 ; App. B.1, § 4.4 : 1e-7 degré (1 cm), sondes au décimètre
 # § 7.3.5, valeurs confirmées par l'UOC (§ 2.1.1 ; § 2.1.2, tableau 2.1 ; § 2.1.3, tableau 2.2) : WGS 84 ; pleine mer
 # moyenne de vive-eau (PM du coefficient 95) ; plus basse mer astronomique (ZH, BM du coefficient 120).
@@ -78,12 +98,14 @@ EQUIPEMENTS = ("DAYMAR", "FOGSIG", "LIGHTS", "RADSTA", "RDOSTA", "RETRFL", "RTPB
 # d'un nœud, seul le graphe planaire l'interdit (S-57, partie 2, § 2.2.1.2 et 2.2.1.3). Le bâti d'une zone réelle en
 # est : ses emprises, d'une autre source que le squelette, croisent les limites des terres et se recouvrent entre
 # voisines de quelques décimètres carrés.
-LIBRES = ("NAVLNE", "PONTON", "RECTRC", "BUISGL", "SILTNK", "BRIDGE")   # un pont franchit rives et limites
+LIBRES = ("NAVLNE", "PONTON", "RECTRC", "BUISGL", "SILTNK", "BRIDGE",   # un pont franchit rives et limites
+          "BUAARE")                                                     # une zone bâtie s'étend sur plusieurs terres
 # Attributs obligatoires des classes du gabarit et des dérivés (App. B.1, § 3.5.2, tableau 3.2) ; « A|B » : au moins
 # un des deux. LIGHTS et COLPAT : manquants(). TSSLPT (ORIENT, sauf jonction) n'est pas contrôlé. BRIDGE, sur eau
 # navigable (UOC, § 4.8.10) : CATBRG ; la hauteur libre (VERCLR d'un pont fixe, VERCCL d'un pont ouvrant), obligatoire
-# elle aussi, n'est pas exigée ici : aucune source ouverte ne la donne, le maître la portera quand ETDEL la donnera
-# (terre.py liste le pont qui n'en a pas).
+# elle aussi, n'est pas exigée ici : les ponts des ports sont mobiles et se dessinent ouverts, sans hauteur libre
+# calculée ni estimée (ordre d'ETDEL du 13/11/2026) ; celle d'un pont fixe n'est dans aucune source ouverte (terre.py
+# liste le pont qui n'en a pas).
 OBLIGATOIRES = {
     "BCNCAR": ("BCNSHP", "CATCAM", "COLOUR"), "BCNLAT": ("BCNSHP", "CATLAM", "COLOUR"),
     "BCNSPP": ("BCNSHP", "CATSPM", "COLOUR"), "BERTHS": ("OBJNAM",), "BOYCAR": ("BOYSHP", "CATCAM", "COLOUR"),
@@ -201,6 +223,8 @@ def pas_scamin(classe: str, a: dict[str, str]) -> int | None:
         case ("COALNE" | "SLCONS" | "TSSLPT" | "DEPARE" | "DRGARE" | "LNDARE" | "M_COVR" | "M_NSYS" | "M_QUAL"
               | "C_AGGR"):
             return None     # « NOT SET » au tableau ; jamais de SCAMIN sur le groupe 1 et les méta-objets (§ 2.2.7)
+        case "BUAARE":      # ligne du tableau non relevée (étape 11, sans consultation en ligne) : À RELEVER ; d'ici
+            return None     # là sans SCAMIN, la zone bâtie est toujours affichée
     raise ValueError(f"{classe} : pas de SCAMIN à relever au tableau 2.5 de l'UOC")
 
 
@@ -225,23 +249,39 @@ def couches_maitre(maitre: Path) -> list[str]:
     return [couche for couche in gabarit.COUCHES if couche in presentes]
 
 
-def objets_maitre(maitre: Path, donnees) -> tuple[list[tuple[str, dict]], int]:
+def objets_maitre(maitre: Path, donnees, echelle: int = 0) -> tuple[list[tuple[str, dict]], int]:
     """Objets du maître qui entrent dans la cellule, (couche, objet), et nombre de ceux qui n'y entrent pas : le bâti
     en surface qui sort de la zone à données (gabarit.BATI : il couvre tout le rectangle de la zone, la cellule n'en
-    porte que la part du patch)."""
+    porte que la part du patch). `echelle` : celle d'une bande plus petite que le port, qui ne garde pas RETIRES."""
     tous = [(couche, o) for couche in couches_maitre(maitre) for o in lire(maitre, couche)]
     dedans = donnees.buffer(TOLERANCE_POSITION)
     gardes = [(couche, o) for couche, o in tous if couche not in gabarit.BATI or o["geometry"].covered_by(dedans)]
-    return gardes, len(tous) - len(gardes)
+    laisses = len(tous) - len(gardes)
+    if echelle:
+        terres = shapely.union_all([o["geometry"] for couche, o in tous if couche == "LNDARE_A"]).buffer(ACCROCHAGE)
+
+        def petit(g) -> bool:
+            mesure = shapely.area if g.geom_type == "Polygon" else shapely.length
+            return (max(g.bounds[2] - g.bounds[0], g.bounds[3] - g.bounds[1]) < PETIT_OUVRAGE * echelle / 1000.0
+                    and mesure(shapely.difference(g, terres)) > mesure(g) / 2)
+
+        gardes = [(couche, o) for couche, o in gardes if o.get("CONVIS") == 1
+                  or not (couche in RETIRES or couche[:6] == "SLCONS" and petit(o["geometry"]))]
+    return gardes, laisses
 
 
-def rassembler(zone: str, donnees, echelle: int) -> list[dict]:
+def baties_derivees(derives: Path) -> list[dict]:
+    """Zones bâties des dérivés d'une bande plus petite que le port ; le port n'en a pas."""
+    return lire(derives, "BUAARE_A") if "BUAARE_A" in pyogrio.list_layers(derives)[:, 0] else []
+
+
+def rassembler(zone: str, donnees, echelle: int, bande: int = BANDE_PORT) -> list[dict]:
     """Objets de la cellule sur la zone à données `donnees`, dans l'ordre d'écriture (méta-objets, puis les esclaves
     avant leurs maîtres, puis les collections : App. B.1, § 6.1.1) : classe, prim (1 point, 2 ligne, 3 surface, 255
     sans géométrie), geometrie, attributs {acronyme: texte}, foid, id_monde, id_support (d'un équipement), esclaves,
     pairs (objets qu'agrège une collection)."""
-    maitre, derives = MAITRES / zone / "maitre.gpkg", BUILD / "derives" / zone / "derives.gpkg"
-    fidn = {ligne["id_monde"]: int(ligne["fidn"]) for ligne in lire(maitre, "ids")}
+    maitre, derives = MAITRES / zone / "maitre.gpkg", sortie_derives(zone, bande)
+    fidn ={ligne["id_monde"]: int(ligne["fidn"]) for ligne in lire(maitre, "ids")}
     objets = []
 
     def objet(classe: str, geometrie, attributs: dict, id_monde: str | None = None, **autres) -> None:
@@ -266,7 +306,7 @@ def rassembler(zone: str, donnees, echelle: int) -> list[dict]:
     # Objets du maître hors de la zone à données (aides que la fiche d'une zone admet hors de son patch) : le
     # rectangle s'étend jusqu'à eux, à MARGE_CADRE près, et ils sont dans une zone sans données. Écart, provisoire,
     # à l'App. B.1 (§ 2.2 : zone « ne contenant pas de données ») et à l'UOC (§ 2.8.1 : rectangle borné aux données).
-    gardes, laisses = objets_maitre(maitre, donnees)
+    gardes, laisses = objets_maitre(maitre, donnees, echelle * (bande != BANDE_PORT))
     if laisses:
         print(f"  bâti hors de la zone à données, laissé hors de la cellule : {laisses} bâtiments et réservoirs")
     dehors = [o for _, o in gardes if not o["geometry"].covered_by(donnees.buffer(TOLERANCE_POSITION))]
@@ -295,6 +335,8 @@ def rassembler(zone: str, donnees, echelle: int) -> list[dict]:
         objet("DEPCNT", o["geometry"], {"VALDCO": _texte(o["VALDCO"], "float64")})
     sondes = lire(derives, "SOUNDG_P")
     objet("SOUNDG", shapely.MultiPoint([o["geometry"] for o in sondes]), {}, sondes=[o["sonde"] for o in sondes])
+    for o in baties_derivees(derives):
+        objet("BUAARE", o["geometry"], {})
     for couche, o in gardes:
         types = {c: t for c, t in gabarit.SCHEMA[couche][1].items()
                  if c != "id_monde" and c not in gabarit.CHAMPS_3D and c not in gabarit.CHAMPS_GESTION}
@@ -497,19 +539,20 @@ def topologie(objets: list[dict]) -> tuple[list[np.ndarray], np.ndarray, list[tu
     return isoles, connectes, aretes
 
 
-def ecrire(dsnm: str, edition: int, echelle: int, objets: list[dict], isoles, connectes, aretes) -> bytes:
+def ecrire(dsnm: str, edition: int, jour: str, bande: int, echelle: int, objets: list[dict], isoles, connectes,
+           aretes) -> bytes:
     """Cellule de base : DDR, DSID et DSSI, DSPM, nœuds isolés (sondes d'abord), nœuds connectés, arêtes, objets
-    (App. B.1, § 6.1.1 ; valeurs des champs : § 6.3.2).
+    (App. B.1, § 6.1.1 ; valeurs des champs : § 6.3.2). `jour` : date d'édition, AAAAMMJJ.
     shortcut: l'identifiant 0001 (b12) s'arrête à 65 535 enregistrements et un enregistrement à 99 999 octets (une
     arête de 12 000 points), iso8211 le refuse au-delà ; à reprendre si une cellule de la base y arrive."""
-    rang, jour = itertools.count(1), datetime.date.today().strftime("%Y%m%d")
+    rang = itertools.count(1)
     meta, collections_ = (sum(o["classe"].startswith(p) for o in objets) for p in ("M_", "C_"))
     # EXPP 1 : nouvelle cellule ; UPDN 0 et UADT = ISDT : aucune mise à jour (§ 7.11.3) ; STED 03.1 ; PRSP 1 et
     # PRED 2.0 : spécification de produit ENC éd. 2.0 ; PROF 1 : profil EN.
     # DSTR 2 : chaîne-nœud ; AALL 1 : attributs en ISO 8859-1 ; NALL 0 : pas d'attributs nationaux.
     # DUNI, HUNI et PUNI 1 : mètres ; COUN 1 : latitude et longitude.
     sortie = [iso8211.ecrire_ddr(CHAMPS, ARBRE),
-              _dr(CHAMPS, rang, ("DSID", [10, 1, 1, BANDE, dsnm, str(edition), "0", jour, jour, "03.1", 1, "", "2.0",
+              _dr(CHAMPS, rang, ("DSID", [10, 1, 1, bande, dsnm, str(edition), "0", jour, jour, "03.1", 1, "", "2.0",
                                           1, AGENCE, COMMENTAIRE]),
                   ("DSSI", [2, 1, 0, meta, 0, len(objets) - meta - collections_, collections_, len(isoles),
                             len(connectes), len(aretes), 0])),
@@ -558,16 +601,20 @@ def catalogue(racine: Path) -> bytes:
     return b"".join(sortie)
 
 
-def controler(zone: str, chemin: Path, zh: float, donnees) -> None:
+def controler(zone: str, chemin: Path, zh: float, donnees, echelle: int = 0, bande: int = BANDE_PORT) -> None:
     """Relit la cellule écrite, par GDAL et par le lecteur de Pytheas, la compare au maître (ses objets de la zone à
-    données `donnees`) et à ses dérivés relus de leur côté, et arrête à la première anomalie."""
+    données `donnees` gardés à cette bande, objets_maitre) et à ses dérivés relus de leur côté, et arrête à la
+    première anomalie."""
     def ok(condition, libelle: str) -> None:
         if not condition:
             raise AssertionError(libelle)
         print("  ok :", libelle)
 
-    maitre, derives = MAITRES / zone / "maitre.gpkg", BUILD / "derives" / zone / "derives.gpkg"
-    du_maitre = [{**o, "classe": couche[:6]} for couche, o in objets_maitre(maitre, donnees)[0]]
+    maitre, derives = MAITRES / zone / "maitre.gpkg", sortie_derives(zone, bande)
+    du_maitre = [{**o, "classe": couche[:6]}
+                 for couche, o in objets_maitre(maitre, donnees, echelle * (bande != BANDE_PORT))[0]]
+    aides = [o["id_monde"] for couche, o in objets_maitre(maitre, donnees)[0]
+             if couche[:6] in AIDES and not (couche[:6] == "RADRFL" and o["id_support"])]
     # Un réflecteur radar porté par une aide n'est pas un objet de la cellule (rassembler).
     reflecteurs = [o for o in du_maitre if o["classe"] == "RADRFL" and o["id_support"]]
     du_maitre = [o for o in du_maitre if not (o["classe"] == "RADRFL" and o["id_support"])]
@@ -576,6 +623,7 @@ def controler(zone: str, chemin: Path, zh: float, donnees) -> None:
     attendu = collections.Counter([o["classe"] for o in du_maitre] + ["SOUNDG", "M_NSYS", "M_QUAL"]
                                   + ["DEPARE"] * len(lire(derives, "DEPARE_A"))
                                   + ["DEPCNT"] * len(lire(derives, "DEPCNT_L"))
+                                  + ["BUAARE"] * len(baties_derivees(derives))
                                   + ["C_AGGR"] * sum(o["classe"] == "NAVLNE" for o in du_maitre))
 
     # --- GDAL : une erreur est une exception ; les avertissements (assemblage d'une surface manqué…) sont relevés.
@@ -640,6 +688,8 @@ def controler(zone: str, chemin: Path, zh: float, donnees) -> None:
                 for o in du_maitre)
     ok(ecart < TOLERANCE_POSITION, f"écart de position maître ↔ cellule : {ecart * 1000:.1f} mm au plus "
                                    f"(tolérance {TOLERANCE_POSITION * 100:.0f} cm)")
+    ok(all(foid[i] in relus for i in aides),
+       f"{len(aides)} aides à la navigation et amers du maître, tous dans la cellule ({', '.join(AIDES)})")
 
     # --- Attributs S-57 du maître (catégorie des ouvrages, DRVAL1 des fonds dragués…) : relus tels quels.
     types = {couche[:6]: {c: t for c, t in gabarit.SCHEMA[couche][1].items()
@@ -698,11 +748,9 @@ def controler(zone: str, chemin: Path, zh: float, donnees) -> None:
         testes = 0
         for o in relus.values():
             if o.classe in ("DEPARE", "DRGARE"):
-                # Surface relue ramenée au Lambert Manche (le premier anneau est l'extérieur) et rentrée de la
-                # tolérance de position : un centre de maille posé sur la limite n'est d'aucun côté.
-                anneaux = [np.column_stack(geo_vers_monde(*np.array(a).T)) for a in o.anneaux]
-                surface = shapely.Polygon(anneaux[0], [a for a, usage in zip(anneaux, o.usages) if usage == 2])
-                dedans = shapely.contains_xy(surface.buffer(-TOLERANCE_POSITION), x, y)
+                # Surface relue, rentrée de la tolérance de position : un centre de maille posé sur la limite n'est
+                # d'aucun côté.
+                dedans = shapely.contains_xy(_surface(o).buffer(-TOLERANCE_POSITION), x, y)
                 testes += dedans.sum()
                 if dedans.any() and profondeur[dedans].min() < o.nombre("DRVAL1") - PRECISION_MNT:
                     raise AssertionError(f"{o.classe} {o.identifiant} : DRVAL1 {o.nombre('DRVAL1')} m plus profond "
@@ -723,32 +771,90 @@ def _lnam_gdal(foid: tuple[int, int, int]) -> str:
     return f"{foid[0]:04X}{foid[1]:08X}{foid[2]:04X}"
 
 
-def exporter(zone: str) -> Path:
-    fiche = tomllib.loads((CONFIG / "zones" / f"{zone}.toml").read_text(encoding="utf-8"))
-    region = tomllib.loads((CONFIG / "region_manche.toml").read_text(encoding="utf-8"))
-    echelle = next(b["echelle"] for b in region["bandes"] if b["bande"] == BANDE)
-    # Nom de cellule (5 caractères) et édition (§ 7.11.3) : table [s57] de la fiche de zone si elle existe.
+def _surface(o) -> shapely.Polygon:
+    """Surface d'un objet relu par le lecteur de Pytheas, ramenée au Lambert Manche (le premier anneau est
+    l'extérieur ; USAG 2 : intérieur)."""
+    anneaux = [np.column_stack(geo_vers_monde(*np.array(a).T)) for a in o.anneaux]
+    return shapely.Polygon(anneaux[0], [a for a, usage in zip(anneaux, o.usages) if usage == 2])
+
+
+def dossier(zone: str, fiche: dict) -> Path:
+    """Dossier des cellules d'une zone : l'exchange set du monde ; une zone sans table [s57] (zone d'essai, fictive
+    et hors de la région) a le sien, pour ne pas entrer au catalogue du monde."""
+    return BUILD / "enc" / ("ENC_ROOT" if "s57" in fiche else f"{zone}/ENC_ROOT")
+
+
+def nom_cellule(zone: str, fiche: dict, bande: int = BANDE_PORT) -> str:
+    """Nom de la cellule d'une zone à une bande (§ 7.3.5) : les 5 caractères viennent de la table [s57] de la fiche,
+    `cellule_u<bande>` ou à défaut `cellule`, sinon du nom de la zone."""
     s57 = fiche.get("s57", {})
-    dsnm = f"{PRODUCTEUR}{BANDE}{s57.get('cellule', zone.upper())}.000"
+    dsnm = f"{PRODUCTEUR}{bande}{s57.get(f'cellule_u{bande}', s57.get('cellule', zone.upper()))}.000"
     assert len(dsnm) == 12 and dsnm[:8].isalnum() and dsnm.isascii() and dsnm == dsnm.upper(), (
         f"{dsnm} : 8 caractères, chiffres et majuscules (App. B.1, § 5.6.3)")
+    return dsnm
+
+
+def raccords(racine: Path) -> None:
+    """Raccords de couverture des cellules d'un dossier (§ 7.8.1, étape 11 ; App. B.1, § 2.2 : les données de deux
+    cellules de même bande ne se recouvrent pas), sur les zones à données relues (M_COVR, CATCOV 1) : aucun
+    recouvrement dans une bande ; aucun trou sous une cellule, que la bande plus petite suivante couvre en entier.
+    Tolérance : une unité de coordonnée (1e-7 degré, 11 mm) le long du contour, chaque cellule arrondissant à cette
+    unité les sommets que ses propres objets posent sur la limite."""
+    zones = collections.defaultdict(dict)    # {bande: {cellule: zone à données en Lambert Manche}}
+    for chemin in sorted(racine.glob("*.000")):
+        cellule = lecteur_s57.lire(chemin)
+        zones[cellule.usage][chemin.name] = shapely.union_all(
+            [_surface(o) for o in cellule.objets if o.classe == "M_COVR" and o.attribut("CATCOV") == "1"])
+    unite = 60 * 1852.0 / COMF    # m
+    for bande, cellules in sorted(zones.items(), reverse=True):
+        for (a, za), (b, zb) in itertools.combinations(cellules.items(), 2):
+            assert shapely.intersection(za, zb).area < za.length * unite, f"{a} et {b}, de même bande, se recouvrent"
+        dessous = max((k for k in zones if k < bande), default=None)
+        if dessous:
+            couvert = shapely.union_all(list(zones[dessous].values()))
+            for nom, zone in cellules.items():
+                trou, plus = shapely.difference(zone, couvert).area, shapely.difference(couvert, zone).area
+                assert trou < zone.length * unite, f"{nom} : {trou:.0f} m² hors de la bande {dessous}"
+                print(f"  ok : raccord : la zone à données de {nom} ({zone.area / 1e4:.2f} ha, {zone.length:.0f} m de "
+                      f"contour) est couverte par {', '.join(zones[dessous])} (bande {dessous}) : {trou:.1f} m² hors "
+                      f"d'elle, pour {zone.length * unite:.0f} m² de tolérance ; {plus:.1f} m² de la bande {dessous} "
+                      "au-delà")
+    print("  ok : raccord : " + " ; ".join(f"bande {k} : {', '.join(c)}" for k, c in sorted(zones.items()))
+          + " ; aucun recouvrement de données dans une même bande")
+
+
+def exporter(zone: str) -> list[Path]:
+    fiche = tomllib.loads((CONFIG / "zones" / f"{zone}.toml").read_text(encoding="utf-8"))
+    region = tomllib.loads((CONFIG / "region_manche.toml").read_text(encoding="utf-8"))
+    # Édition et date d'édition (§ 7.11.3) : table [s57] de la fiche de zone si elle existe ; sans date, le jour même.
+    s57 = fiche.get("s57", {})
+    jour = s57.get("date", datetime.date.today()).strftime("%Y%m%d")
     donnees = couverture(fiche, groupe_1_maitre(zone))
-    objets = rassembler(zone, donnees, echelle)
-    isoles, connectes, aretes = topologie(objets)
-    cellule = ecrire(dsnm, s57.get("edition", 1), echelle, objets, isoles, connectes, aretes)
-    racine = BUILD / "enc" / "ENC_ROOT"
+    racine = dossier(zone, fiche)
     racine.mkdir(parents=True, exist_ok=True)
-    (racine / dsnm).write_bytes(cellule)
+    cellules = []
+    for bande in bandes(fiche):
+        echelle = next(b["echelle"] for b in region["bandes"] if b["bande"] == bande)
+        dsnm = nom_cellule(zone, fiche, bande)
+        (racine / dsnm).unlink(missing_ok=True)    # un export qui s'arrête ne laisse pas la cellule d'avant
+        objets = rassembler(zone, donnees, echelle, bande)
+        isoles, connectes, aretes = topologie(objets)
+        cellule = ecrire(dsnm, s57.get("edition", 1), jour, bande, echelle, objets, isoles, connectes, aretes)
+        (racine / dsnm).write_bytes(cellule)
+        print(f"Cellule {dsnm} de la zone {zone} écrite dans {racine} ({len(cellule)} octets, 1:{echelle}, édition "
+              f"{s57.get('edition', 1)} du {jour})")
+        classes = sorted({o["classe"] for o in objets})
+        print("  objets :", ", ".join(f"{c} {sum(o['classe'] == c for o in objets)}" for c in classes))
+        print(f"  vecteurs : {len(isoles)} nœuds isolés, {len(connectes)} nœuds connectés, {len(aretes)} arêtes")
+        controler(zone, racine / dsnm, fiche["niveaux"]["zh"], donnees, echelle, bande)
+        cellules.append(racine / dsnm)
     (racine / "CATALOG.031").write_bytes(catalogue(racine))
-    print(f"Cellule {dsnm} de la zone {zone} écrite dans {racine} ({len(cellule)} octets, 1:{echelle})")
-    classes = sorted({o["classe"] for o in objets})
-    print("  objets :", ", ".join(f"{c} {sum(o['classe'] == c for o in objets)}" for c in classes))
-    print(f"  vecteurs : {len(isoles)} nœuds isolés, {len(connectes)} nœuds connectés, {len(aretes)} arêtes")
-    controler(zone, racine / dsnm, fiche["niveaux"]["zh"], donnees)
-    return racine / dsnm
+    print(f"Catalogue de {racine} : {', '.join(c.name for c in sorted(racine.glob('*.000')))}")
+    raccords(racine)
+    return cellules
 
 
 if __name__ == "__main__":
-    arguments = argparse.ArgumentParser(description="Export S-57 de la cellule de port d'une zone (§ 7.8.3)")
+    arguments = argparse.ArgumentParser(description="Export S-57 des cellules d'une zone (§ 7.8.3)")
     arguments.add_argument("--zone", required=True, help="nom de la fiche de zone : config/zones/<zone>.toml")
     exporter(arguments.parse_args().zone)

@@ -20,6 +20,9 @@ le 12/11/2026).
 - Sans aucune hauteur à la BD TOPO : toit plat à la médiane du MNS de l'IGN (mns/ du même dossier) sur l'emprise,
   ESTIME, dit dans SORIND, si elle dépasse de VU le sol (`altitude_minimale_sol`, à défaut la médiane du MNT du même
   dossier) ; sinon le bâtiment n'entre pas, et il est listé.
+- Faîtage qui n'est pas au-dessus du terrain du MNT maître le long des murs (son plus bas, lu tous les PAS entre les
+  coins des mailles, chacun à la moyenne de ses quatre mailles : le sol de la 3D) : rien à construire, le bâtiment
+  n'entre pas, et il est listé (recette croisée du 13/11/2026 ; presque tous ont leur hauteur prise au MNS).
 - Style (x3d_gabarit) : « <murs>/<toit> », un mot par texture de la 3D (§ 7.9.3). Matériaux : `materiaux_des_murs` et
   `materiaux_de_la_toiture`, que la BD TOPO tient des fichiers fonciers ; codes : Cerema, fiche 16 « DMATGM / DMATTO »
   des fichiers fonciers (mai 2018), tables MURS et TOITS : deux chiffres, un par matériau, sans ordre entre eux,
@@ -201,10 +204,22 @@ def dessiner(fiche: dict, chemin: Path) -> tuple[dict[str, list[dict]], list[str
     boite = tuple(fiche["emprise"][c] for c in ("x_min", "y_min", "x_max", "y_max"))
     reliefs = {}   # MNS et MNT du dossier sur le rectangle, lus seulement s'il manque une hauteur
     absents = []
+    with rasterio.open(chemin.with_name("mnt_maitre.tif")) as fichier:   # terrain du monde, ligne 0 au Sud
+        bord, (x0, y0), maille = np.pad(fichier.read(1)[::-1], 1, mode="edge"), fichier.bounds[:2], fichier.res[0]
+    noeuds = (bord[:-1, :-1] + bord[1:, :-1] + bord[:-1, 1:] + bord[1:, 1:]) / 4   # coins des mailles
+
+    def terrain(g) -> float:
+        """Plus bas du terrain du MNT maître le long des murs, en m au-dessus du NM (interpolation bilinéaire)."""
+        c, l = ((shapely.get_coordinates(shapely.segmentize(g.boundary, PAS)) - (x0, y0)) / maille).T
+        k, m = np.clip(c.astype(int), 0, noeuds.shape[1] - 2), np.clip(l.astype(int), 0, noeuds.shape[0] - 2)
+        u, v = c - k, l - m
+        return float((noeuds[m, k] * (1 - u) * (1 - v) + noeuds[m, k + 1] * u * (1 - v)
+                      + noeuds[m + 1, k] * (1 - u) * v + noeuds[m + 1, k + 1] * u * v).min())
 
     def cotes(o: dict) -> bool:
         """Pose `sol`, `egout`, `faitage` (m NGF-IGN69), `mns` (hauteur prise au MNS) et `fiche` (motif des cotes que
-        la fiche met à la place de celles de la source) ; faux : l'objet n'entre pas."""
+        la fiche met à la place de celles de la source) ; faux : l'objet n'entre pas (sans hauteur, exclu, ou faîtage
+        qui n'est pas au-dessus du terrain du MNT maître)."""
         o["sol"], o["egout"], o["mns"] = o["altitude_minimale_sol"], o["altitude_minimale_toit"], False
         if not o["egout"] and o["sol"] is not None and o["hauteur"]:   # 0 : hauteur ou altitude inconnue
             o["egout"] = o["sol"] + o["hauteur"]
@@ -221,9 +236,9 @@ def dessiner(fiche: dict, chemin: Path) -> tuple[dict[str, list[dict]], list[str
                 o["egout"], o["mns"] = round(sommet, 2), True
             raison = "sans hauteur à la BD TOPO, " + ("sans MNS ou sans sol sur l'emprise" if np.isnan(sommet - sol)
                                                        else f"et le MNS n'est qu'à {sommet - sol:.2f} m du sol")
+        nom = f"{o['cleabs']} ({o['centre'].x:.0f} / {o['centre'].y:.0f}, {o['aire']:.0f} m²)"
         if o["geometry"].geom_type != "Polygon" or not (o["egout"] or donne):
-            absents.append((o["aire"], f"{o['cleabs']} ({o['centre'].x:.0f} / {o['centre'].y:.0f}, {o['aire']:.0f} "
-                                       f"m²) : {raison}"))
+            absents.append((o["aire"], f"{nom} : {raison}"))
             return False
         o["faitage"] = o["egout"] and max(o["altitude_maximale_toit"] or o["egout"], o["egout"])
         o["fiche"] = donne and (
@@ -232,7 +247,11 @@ def dessiner(fiche: dict, chemin: Path) -> tuple[dict[str, list[dict]], list[str
             + donne["source"])
         if donne:   # cotes de la fiche, en m au-dessus du NM
             o["egout"], o["faitage"], o["mns"] = donne["egout"] + nm, donne["faitage"] + nm, False
-        return True
+        faitage, sol = round(o["faitage"] - nm, 2), terrain(o["geometry"])
+        if faitage <= sol:
+            absents.append((o["aire"], f"{nom} : faîtage à {faitage:.2f} m NM, pas au-dessus du terrain du MNT maître "
+                                       f"le long de ses murs ({sol:.2f} m NM)"))
+        return faitage > sol
 
     lus = {table: lire_source(dossier, theme, shapely.box(*boite))
            for table, theme in zip(gabarit.BATI, ("batiment", "reservoir"))}

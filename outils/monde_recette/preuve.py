@@ -1,22 +1,30 @@
-# ETDEL © 2026 — preuve que la recette croisée sait échouer : défauts injectés dans une copie temporaire du monde livré
-"""Chaque défaut est injecté seul dans une copie temporaire de build/godot/, jamais dans le monde livré ; la recette
-doit le relever sur le bon contrôle, en nommant l'objet touché (docs/30_monde.md, § 7.10.1) :
+# ETDEL © 2026 — preuve que la recette croisée sait échouer : défauts injectés dans des copies temporaires
+"""Chaque défaut est injecté seul dans une copie temporaire de build/godot/ ou du maître, jamais dans le monde livré
+ni dans le maître ; la recette doit le relever sur le bon contrôle, en nommant l'objet touché, par un écart que le
+monde intact ne donne pas (docs/30_monde.md, § 7.10.1) :
 
-    python -m outils.monde_recette.preuve --zone essai         # code de sortie 0 (tous détectés) ou 1
+    python -m outils.monde_recette.preuve --zone le_havre      # code de sortie 0 (tous détectés) ou 1
 
-Le maître, la cellule et les dérivés ne sont pas copiés : aucun défaut n'y est injecté.
+Au moins un défaut par contrôle de la recette. La cellule et les dérivés ne sont pas copiés : c'est le maître de la
+copie qui s'en écarte. Un défaut sans objet dans la zone (pas de ponton, pas de pont) est dit et ne compte pas.
 """
 
 import argparse
+import contextlib
 import json
+import re
 import shutil
+import sqlite3
 import sys
 import tempfile
+import tomllib
 from pathlib import Path
 
+import numpy as np
 import pyogrio
+import shapely
 
-from outils.chemins import BUILD, MAITRES
+from outils.chemins import BUILD, CONFIG, MAITRES
 from outils.monde_recette import recette
 
 DECALAGE = 0.10   # m : le double de la tolérance de 5 cm (§ 7.10.1)
@@ -28,46 +36,148 @@ def retoucher(chemin: Path, retouche) -> None:
     chemin.write_text(json.dumps(contenu), encoding="utf-8")
 
 
+def sql(maitre: Path, requete: str, *valeurs) -> None:
+    """Retouche la copie du maître. Les déclencheurs de l'index spatial d'un GeoPackage appellent des fonctions que
+    sqlite3 n'a pas : ils sont retirés de la copie."""
+    with contextlib.closing(sqlite3.connect(maitre)) as base:
+        for (nom,) in base.execute("SELECT name FROM sqlite_master WHERE type = 'trigger'").fetchall():
+            base.execute(f'DROP TRIGGER "{nom}"')
+        base.execute(requete, valeurs)
+        base.commit()
+
+
 def defauts(zone: str):
-    """(défaut, contrôle qui doit échouer, objet qu'il doit nommer, injection dans la copie)."""
-    godot = BUILD / "godot"
+    """(défaut, début du nom du contrôle qui doit échouer, objet qu'il doit nommer ou None si la zone n'en a pas,
+    injection dans la copie du monde et dans celle du maître)."""
+    godot, chemin = BUILD / "godot", MAITRES / zone / "maitre.gpkg"
+    emprise = tomllib.loads((CONFIG / "zones" / f"{zone}.toml").read_text(encoding="utf-8"))["emprise"]
+    objets = {o["id_monde"]: dict(o, couche=c) for c, _ in pyogrio.list_layers(chemin)
+              if re.fullmatch(r"[A-Z_]{6}_[PLA]", c) for o in recette.lire_couche(chemin, c)}
     balisage = json.loads((godot / "balisage.json").read_text(encoding="utf-8"))["objets"]
     bouee = next(i for i, b in balisage.items() if b["classe"].startswith("BOY"))
+    secteur = next((i for i, b in balisage.items() if "feu" in b and b["feu"]["secteur_grille"]), None)
+    foyer = next(i for i, b in balisage.items() if "feu" in b and b["feu"]["cote_foyer"] is not None)
     obstacle = next(iter(json.loads((godot / "obstacles.json").read_text(encoding="utf-8"))["objets"]))
     index = json.loads((godot / "tuiles" / "index.json").read_text(encoding="utf-8"))["niveaux"][str(recette.COTE)]
-    ouvrages = next(f"tuiles/{t['dossier']}/ouvrages.glb" for t in index if "ouvrages.glb" in t["fichiers"])
-    ouvrage = next(iter(recette.lire_glb((godot / ouvrages).read_bytes())))
-    mobilier = next(f"tuiles/{t['dossier']}/mobilier.json" for t in index if "mobilier.json" in t["fichiers"])
-    pose = json.loads((godot / mobilier).read_text(encoding="utf-8"))["placements"][0]["id_monde"]
-    chemin = MAITRES / zone / "maitre.gpkg"
-    quai = next(o["geom"].representative_point() for couche, _ in pyogrio.list_layers(chemin) if couche == "LNDARE_A"
-                for o in recette.lire_couche(chemin, couche) if o["x3d_hauteur"] is not None)
+    # nœuds d'une seule partie : leurs sommets sont une vue sur le fichier, qu'une retouche modifie (recette.lire_glb)
+    noeuds = [(t, fichier, nom) for t in index for fichier in ("ouvrages.glb", "flottants.glb")
+              if fichier in t["fichiers"]
+              for nom, s in recette.lire_glb((godot / "tuiles" / t["dossier"] / fichier).read_bytes()).items()
+              if not s.flags.owndata]
+    mobilier, rang, pose = next((f"tuiles/{t['dossier']}/mobilier.json", k, p["id_monde"])
+                                for t in index if "mobilier.json" in t["fichiers"] for k, p in enumerate(json.loads(
+                                    (godot / "tuiles" / t["dossier"] / "mobilier.json").read_text(encoding="utf-8"))[
+                                        "placements"]) if p["id_monde"] in objets)
+    bati = min((godot / "remarquables").glob("bati_*.glb"), key=lambda f: f.stat().st_size, default=None)
+    quais = max((godot / "remarquables").glob("mobilier_*.glb"), key=lambda f: f.stat().st_size, default=None)
+    decor, rang_decor, pose_decor = next(
+        ((f"tuiles/{t['dossier']}/mobilier.json", k, p) for t in index if "mobilier.json" in t["fichiers"]
+         for k, p in enumerate(json.loads((godot / "tuiles" / t["dossier"] / "mobilier.json").read_text(
+             encoding="utf-8"))["placements"]) if p["modele"] == "decor"), (None, None, None))
+    quai = next(o["geom"].representative_point() for o in objets.values()
+                if o["couche"] == "LNDARE_A" and o["x3d_hauteur"] is not None)
+    grille = json.loads((godot / "bathy" / f"{zone}.json").read_text(encoding="utf-8"))
+    drague = next((o["geom"].representative_point() for o in objets.values() if o["couche"] == "DRGARE_A"), None)
+    porte = next(o for o in objets.values() if o["id_support"] in objets and o["couche"].startswith("BCN"))
+    loin = max(objets.values(), key=lambda o: o["geom"].distance(porte["geom"]))
+    marque = next(o for o in objets.values() if o["ecart"])
+    dehors = next((o for o in objets.values() if o["couche"].endswith("_P") and "contour" in emprise
+                   and not o["geom"].within(shapely.Polygon(emprise["contour"]))), None)
 
-    def deplacer_ouvrage(copie):
-        octets = bytearray((copie / ouvrages).read_bytes())
-        recette.lire_glb(octets)[ouvrage][:, 0] += DECALAGE
-        (copie / ouvrages).write_bytes(octets)
+    def noeud(fichier, classe=None):
+        """(tuile, nom) du premier nœud d'un fichier de tuile, d'une classe donnée s'il en faut une."""
+        return next(((t, nom) for t, f, nom in noeuds if f == fichier and classe in (None, nom.split("-")[1])),
+                    (None, None))
 
-    def creuser(copie):   # première maille de la grille physique 10 cm plus bas que le MNT maître
-        octets = bytearray((copie / "bathy" / f"{zone}.bin").read_bytes())
-        memoryview(octets).cast("f")[0] -= DECALAGE
-        (copie / "bathy" / f"{zone}.bin").write_bytes(octets)
+    def deplacer(fichier, tuile, nom, retouche=lambda s: s[:, 0].__iadd__(DECALAGE)):
+        def injecter(copie, _):
+            octets = bytearray((copie / "tuiles" / tuile["dossier"] / fichier).read_bytes())
+            retouche(recette.lire_glb(octets)[nom])
+            (copie / "tuiles" / tuile["dossier"] / fichier).write_bytes(octets)
+        return injecter
 
+    def refermer(s):   # tablier ramené sur son emprise du maître : le déplacement que mesure la recette, défait
+        coin = np.array([pont[0]["i"], pont[0]["j"]]) * recette.COTE
+        plan = coin + np.column_stack([s[:, 0], -s[:, 2]]).astype(float)
+        angle, pivot, _ = recette.deplacement(shapely.get_coordinates(objets[pont[1]]["geom"].exterior)[:-1],
+                                              np.unique(np.round(plan, 3), axis=0))
+        ferme = recette.tourner(plan - pivot, *pivot, -angle) - coin
+        s[:, 0], s[:, 2] = ferme[:, 0], -ferme[:, 1]
+
+    def grille_physique(rang, ecart):   # une maille de la grille physique, relevée ou creusée
+        def injecter(copie, _):
+            octets = bytearray((copie / "bathy" / f"{zone}.bin").read_bytes())
+            memoryview(octets).cast("f")[rang] += ecart
+            (copie / "bathy" / f"{zone}.bin").write_bytes(octets)
+        return injecter
+
+    def colle(fichier, axe, ecart, matiere=None):   # fichier collé (bâti, mobilier) déplacé le long d'un axe du .glb
+        def injecter(copie, _):
+            octets = bytearray((copie / "remarquables" / fichier.name).read_bytes())
+            corps = recette.lire_glb(octets, matiere=matiere)["corps"]
+            assert not corps.flags.owndata, f"{fichier.name} : plusieurs parties, nommer un matériau"
+            corps[:, axe] += ecart
+            (copie / "remarquables" / fichier.name).write_bytes(octets)
+        return injecter
+
+    ouvrage, ponton, pont = noeud("ouvrages.glb"), noeud("flottants.glb"), noeud("ouvrages.glb", "BRIDGE")
+    maille = drague and (int((drague.y - grille["origine"]["y"]) // grille["pas_m"]) * grille["colonnes"]
+                         + int((drague.x - grille["origine"]["x"]) // grille["pas_m"]))
     return (
+        ("support absent du maître", "Maître", porte["id_monde"], lambda c, m: sql(
+            m, f'UPDATE "{porte["couche"]}" SET id_support = ? WHERE id_monde = ?', "XXX-ABSENT-0000",
+            porte["id_monde"])),
+        ("objet hors du patch que la fiche n'admet plus (source effacée)", "Maître", dehors and dehors["id_monde"],
+         lambda c, m: sql(m, f'UPDATE "{dehors["couche"]}" SET SORIND = ? WHERE id_monde = ?', "source inconnue",
+                          dehors["id_monde"])),
+        ("fichier étranger déposé dans le monde", "Monde livré", "intrus.glb",
+         lambda c, m: (c / "remarquables" / "intrus.glb").write_bytes(b"glTF")),
         ("bouée déplacée de 10 cm dans balisage.json", "Concordance maître ↔ balisage.json", bouee,
-         lambda c: retoucher(c / "balisage.json", lambda b: b["objets"][bouee].update(x=balisage[bouee]["x"] + DECALAGE))),
-        ("ouvrage déplacé de 10 cm dans ouvrages.glb", "Concordance maître ↔ ouvrages.glb", ouvrage, deplacer_ouvrage),
+         lambda c, m: retoucher(c / "balisage.json",
+                                lambda b: b["objets"][bouee].update(x=balisage[bouee]["x"] + DECALAGE))),
+        ("secteur d'un feu tourné de 1° dans balisage.json", "Concordance maître ↔ balisage.json", secteur,
+         lambda c, m: retoucher(c / "balisage.json", lambda b: b["objets"][secteur]["feu"][
+             "secteur_grille"].__setitem__(0, b["objets"][secteur]["feu"]["secteur_grille"][0] + 1.0))),
+        ("obstacle retiré d'obstacles.json", "Obstacles", obstacle,
+         lambda c, m: retoucher(c / "obstacles.json", lambda o: o["objets"].pop(obstacle))),
         ("placement déplacé de 10 cm dans mobilier.json", "Concordance maître ↔ mobilier.json", pose,
-         lambda c: retoucher(c / mobilier, lambda m: m["placements"][0]["position"].__setitem__(
-             0, m["placements"][0]["position"][0] + DECALAGE))),
+         lambda c, m: retoucher(c / mobilier, lambda p: p["placements"][rang]["position"].__setitem__(
+             0, p["placements"][rang]["position"][0] + DECALAGE))),
+        ("remarquable tourné de 1° dans mobilier.json", "Concordance maître ↔ mobilier.json", pose,
+         lambda c, m: retoucher(c / mobilier, lambda p: p["placements"][rang].update(
+             rotation_deg=p["placements"][rang]["rotation_deg"] + 1.0))),
+        ("ouvrage déplacé de 10 cm dans ouvrages.glb", "Concordance maître ↔ ouvrages.glb", ouvrage[1],
+         deplacer("ouvrages.glb", *ouvrage)),
+        ("ponton déplacé de 10 cm dans flottants.glb", "Concordance maître ↔ ouvrages.glb", ponton[1],
+         deplacer("flottants.glb", *ponton)),
+        ("pont tournant refermé dans ouvrages.glb", "Concordance maître ↔ ouvrages.glb", pont[1],
+         deplacer("ouvrages.glb", *pont, refermer)),
+        ("placement que ni le maître ni la fiche ne connaissent", "Concordance maître ↔ mobilier.json",
+         decor and "decor_intrus", lambda c, m: retoucher(c / decor, lambda p: p["placements"].append(
+             pose_decor | {"id_monde": "decor_intrus"}))),
+        ("décor de la fiche déplacé de 10 cm dans mobilier.json", "Habillage", decor and pose_decor["id_monde"],
+         lambda c, m: retoucher(c / decor, lambda p: p["placements"][rang_decor]["position"].__setitem__(
+             0, p["placements"][rang_decor]["position"][0] + DECALAGE))),
+        ("mobilier d'une tuile poussé de 2 m vers l'Est, bollards à l'eau", "Habillage", quais and quais.stem,
+         quais and colle(quais, 0, 2.0, "mobilier_bollard")),
+        ("bâti d'une tuile relevé de 10 cm", "Bâti collé", bati and bati.stem, bati and colle(bati, 1, DECALAGE)),
+        ("FIDN d'une bouée changé dans la table ids du maître", "Concordance maître ↔ cellule", bouee,
+         lambda c, m: sql(m, "UPDATE ids SET fidn = fidn + 100000 WHERE id_monde = ?", bouee)),
+        ("hauteur d'un feu relevée de 1 m au maître", "Concordance maître ↔ cellule", foyer,
+         lambda c, m: sql(m, "UPDATE LIGHTS_P SET HEIGHT = HEIGHT + 1 WHERE id_monde = ?", foyer)),
+        ("grille physique creusée de 10 cm sur une maille", "Fonds : grilles", "bathy", grille_physique(0, -DECALAGE)),
+        ("fond dragué relevé de 10 cm sur une maille de la grille physique", "Fonds : profondeur", drague and "DRVAL1",
+         grille_physique(maille, DECALAGE)),
         ("bouée posée sur un terre-plein", "Bouées en eau", bouee,
-         lambda c: retoucher(c / "balisage.json", lambda b: b["objets"][bouee].update(x=quai.x, y=quai.y))),
-        ("obstacle retiré d'obstacles.json", "Obstacles du maître dans obstacles.json", obstacle,
-         lambda c: retoucher(c / "obstacles.json", lambda o: o["objets"].pop(obstacle))),
+         lambda c, m: retoucher(c / "balisage.json", lambda b: b["objets"][bouee].update(x=quai.x, y=quai.y))),
+        ("marque rattachée à un support lointain", "Marques fixes", porte["id_monde"], lambda c, m: sql(
+            m, f'UPDATE "{porte["couche"]}" SET id_support = ? WHERE id_monde = ?', loin["id_monde"],
+            porte["id_monde"])),
         ("cote d'un obstacle relevée de 10 cm", "Cotes", obstacle,
-         lambda c: retoucher(c / "obstacles.json", lambda o: o["objets"][obstacle].update(
+         lambda c, m: retoucher(c / "obstacles.json", lambda o: o["objets"][obstacle].update(
              cote=o["objets"][obstacle]["cote"] + DECALAGE))),
-        ("grille physique creusée de 10 cm sur une maille", "Fonds : grilles égales au MNT maître", "bathy", creuser),
+        ("motif d'un écart effacé au maître", "Journal", marque["id_monde"], lambda c, m: sql(
+            m, f'UPDATE "{marque["couche"]}" SET ecart_motif = NULL WHERE id_monde = ?', marque["id_monde"])),
     )
 
 
@@ -76,16 +186,26 @@ if __name__ == "__main__":
     arguments = argparse.ArgumentParser(description="Preuve que la recette croisée détecte des défauts injectés")
     arguments.add_argument("--zone", required=True)
     zone = arguments.parse_args().zone
-    manques = 0
+    intact = {(nom, a) for nom, _, _, anomalies, *_ in recette.controler(zone) for a in anomalies}
+    manques, prouves = 0, set()
     for defaut, attendu, objet, injecter in defauts(zone):
+        if objet is None:
+            print(f"[SANS OBJET] {defaut} : rien de tel dans la zone")
+            continue
         with tempfile.TemporaryDirectory() as dossier:
             copie = Path(shutil.copytree(BUILD / "godot", Path(dossier) / "godot"))
-            injecter(copie)
-            anomalies = {nom: a for nom, etat, _, a in recette.controler(zone, copie) if etat == "ECHEC"}
-        releve = next((a for a in anomalies.get(attendu, ()) if objet in a), None)
+            maitre = Path(shutil.copy(MAITRES / zone / "maitre.gpkg", dossier))
+            injecter(copie, maitre)
+            neufs = {}
+            for nom, _, _, anomalies, *_ in recette.controler(zone, copie, maitre):
+                neufs[nom] = [a for a in anomalies if (nom, a) not in intact]
+        nom = next(n for n in neufs if n.startswith(attendu))
+        releve = next((a for a in neufs[nom] if objet in a), None)
         manques += releve is None
-        print(f"[{'DETECTE' if releve else 'MANQUE'}] {defaut} → {attendu} : {releve}")
-        for nom in sorted(set(anomalies) - {attendu}):
-            print(f"    relevé aussi par : {nom}")
-    print(f"Preuve {'INCOMPLETE' if manques else 'FAITE'} : {manques} défaut(s) non détecté(s)")
-    sys.exit(1 if manques else 0)
+        prouves.add(nom)
+        print(f"[{'DETECTE' if releve else 'MANQUE'}] {defaut} → {nom} : {releve}")
+        print("    relevé aussi par : " + " ; ".join(n.split(" : ")[0] for n, a in neufs.items() if a and n != nom))
+    sans = [n for n in neufs if n not in prouves]
+    print(f"Contrôles sans défaut injecté : {', '.join(sans) or 'aucun'}")
+    print(f"Preuve {'INCOMPLETE' if manques or sans else 'FAITE'} : {manques} défaut(s) non détecté(s)")
+    sys.exit(1 if manques or sans else 0)

@@ -643,7 +643,8 @@ def main() -> None:
     gel = REPERE.format(zone=arguments.zone)
     ecarts = ecarts_au_gel(arguments.zone, gel, GELEES, chemin)
     print(f"  squelette et fonds face à {gel} ({', '.join(GELEES)}) : " + (
-        f"{len(ecarts)} écarts sur {sorted({e[0] for e in ecarts})}, listés ci-dessus" if ecarts else "inchangés"))
+        f"{len(ecarts)} écarts sur {sorted({e[0] for e in ecarts})}, listés ci-dessus" if ecarts else
+        "inchangés, hors les écarts admis listés ci-dessus"))
     echecs = [f"le gel ({gel})"] * bool(ecarts)   # les étages gelés passent toujours leurs contrôles
     for outil in ("squelette", "fonds"):
         resultat = subprocess.run([sys.executable, "-m", f"outils.monde_s57.{outil}", arguments.zone], cwd=RACINE,

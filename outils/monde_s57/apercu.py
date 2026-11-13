@@ -4,8 +4,10 @@
     python -m outils.monde_s57.apercu --zone le_havre
 
 Sorties : build/apercus/<zone>/cellule.png (toute la cellule) et cellule_<vue>.png pour chaque vue de la table
-[apercus] de la fiche (x_min, y_min, x_max, y_max en mètres Lambert Manche). Tout vient de la cellule écrite, relue
-par le pilote S-57 de GDAL et ramenée au Lambert Manche ; rien du maître ni des dérivés.
+[apercus] de la fiche (x_min, y_min, x_max, y_max en mètres Lambert Manche) ; pour une autre bande que le port
+(approche, bande 4), cellule_u4.png et cellule_u4_<vue>.png aux mêmes cadrages : le raccord se lit d'une image à
+l'autre. Tout vient de la cellule écrite, relue par le pilote S-57 de GDAL et ramenée au Lambert Manche ; rien du
+maître ni des dérivés.
 Teintes : ESTIME, proches de celles d'un ECDIS de jour (estran vert, bleus du moins profond au plus profond, terre
 chamois), sans valeur de norme ; fonds dragués en tireté avec leur DRVAL1.
 Navigation et amers : symboles de relecture de outils/monde_s57/navigation.py, sans valeur de norme (une forme par
@@ -30,7 +32,8 @@ from matplotlib.path import Path as Trace   # noqa: E402
 from pytheas.commun.geo import convergence, geo_vers_monde   # noqa: E402
 
 from outils.chemins import BUILD, CONFIG   # noqa: E402
-from outils.monde_s57.exporteur import BANDE, PRODUCTEUR   # noqa: E402
+from outils.monde_s57.derives import bandes   # noqa: E402
+from outils.monde_s57.exporteur import BANDE, dossier, nom_cellule   # noqa: E402
 from outils.monde_s57.navigation import TEINTES as COULEURS, caractere   # noqa: E402
 
 # (profondeur minimale de la tranche, teinte) : la teinte d'une surface est celle de la dernière borne ≤ son DRVAL1.
@@ -140,7 +143,7 @@ def dessiner(couches: dict, boite, chemin, titre: str) -> None:
             axe.text(p.x, p.y, f"dragué {v:g} m", ha="center", fontsize=8, style="italic", color="#303030", zorder=6)
     if "LNDARE" in couches:
         _surfaces(axe, couches["LNDARE"][0], TERRE, edgecolors="none", zorder=2)
-    for classe, teinte in (("BUISGL", BATIMENT), ("SILTNK", BATIMENT), ("BRIDGE", "#707070")):
+    for classe, teinte in (("BUAARE", "#d2b48c"), ("BUISGL", BATIMENT), ("SILTNK", BATIMENT), ("BRIDGE", "#707070")):
         geometries = couches.get(classe, ((), {}))[0]    # bâti et ponts en surface ; en point, un symbole (_balisage)
         if len(geometries):
             _surfaces(axe, geometries[shapely.get_type_id(geometries) == 3], teinte, edgecolors="none", zorder=2)
@@ -176,16 +179,17 @@ def dessiner(couches: dict, boite, chemin, titre: str) -> None:
 
 def apercevoir(zone: str) -> None:
     fiche = tomllib.loads((CONFIG / "zones" / f"{zone}.toml").read_text(encoding="utf-8"))
-    nom = f"{PRODUCTEUR}{BANDE}{fiche.get('s57', {}).get('cellule', zone.upper())}.000"
-    couches = relire(BUILD / "enc" / "ENC_ROOT" / nom)
-    dossier = BUILD / "apercus" / zone
-    dossier.mkdir(parents=True, exist_ok=True)
+    sortie = BUILD / "apercus" / zone
+    sortie.mkdir(parents=True, exist_ok=True)
     e = fiche["emprise"]
     vues = {"": (e["x_min"], e["y_min"], e["x_max"], e["y_max"]),
             **{f"_{vue}": boite[:4] for vue, boite in fiche.get("apercus", {}).items()}}
-    for suffixe, boite in vues.items():
-        dessiner(couches, boite, dossier / f"cellule{suffixe}.png",
-                 f"{nom} relue par GDAL — Ne pas utiliser pour la navigation")
+    for bande in bandes(fiche):
+        nom = nom_cellule(zone, fiche, bande)
+        couches = relire(dossier(zone, fiche) / nom)
+        for suffixe, boite in vues.items():
+            dessiner(couches, boite, sortie / f"cellule{'' if bande == BANDE else f'_u{bande}'}{suffixe}.png",
+                     f"{nom} relue par GDAL — Ne pas utiliser pour la navigation")
 
 
 if __name__ == "__main__":

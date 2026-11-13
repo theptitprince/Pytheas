@@ -46,8 +46,10 @@ Méthode :
   § 4.8.10), à la géométrie de leur nœud ou de leur voie fermée d'OSM, attributs et sources de la fiche ; une grue
   prend sommet (HEIGHT) et hauteur de structure (VERLEN) au MNS LiDAR HD comme un amer : fenêtres à 0,5 m, à défaut
   le relief à 1 m de la zone, qui écrête les objets fins (minorant) ; un pont qui déborde du contour est admis par
-  la fiche comme un amer ([terre.hors_patch]) ; ce qui n'entre pas est à la fiche avec son motif
-  ([terre.port_ecartes]) et dans l'inventaire.
+  la fiche comme un amer ([terre.hors_patch]) ; les ponts des ports sont mobiles et se dessinent ouverts (ordre
+  d'ETDEL du 13/11/2026) : aucune hauteur libre, et pour la 3D le dessus du tablier (x3d_hauteur), médiane du MNS
+  LiDAR HD à 1 m sur l'emprise ; ce qui n'entre pas est à la fiche avec son motif ([terre.port_ecartes]) et dans
+  l'inventaire.
 Codes S-57 : catalogue OHI S-57 éd. 3.1, table livrée avec GDAL ; classes : UOC éd. 4.4.0, § 4.6.9.3, 4.8.10, 4.8.15,
 12.11.3 et 13.4.
 """
@@ -65,7 +67,7 @@ import pyogrio
 import shapely
 
 from outils.chemins import BUILD, CONFIG, MAITRES, RACINE, SOURCES
-from outils.monde_s57 import bati, gabarit, navigation
+from outils.monde_s57 import bati, gabarit, navigation, squelette
 from outils.monde_s57.fonds import ecarts_au_gel, lire
 from outils.monde_s57.maitre_essai import admis_hors_patch, controler_maitre, ok
 from outils.monde_s57.navigation import DATE_SHOM, GELEES, NAVIGATION, SHOM, ecrire, lire_ids, lire_shom, nul, texte
@@ -193,6 +195,11 @@ def mesurer(dossier: Path, xy, rayon: float, nm_ign69: float) -> tuple[float, fl
             float(np.median(mnt)) - nm_ign69 if mnt.size else np.nan)
 
 
+def mobile(pont: dict) -> bool:
+    """Pont ouvrant : CATBRG, liste du catalogue S-57, porte 2 (« opening bridge » ; UOC, § 4.8.10, tableau 4.1)."""
+    return "2" in str(pont["CATBRG"]).split(",")
+
+
 # --- Dessin ----------------------------------------------------------------------------------------------------------
 
 def dessiner(fiche: dict, emprise, chemin: Path) -> tuple[dict[str, list[dict]], dict[str, dict]]:
@@ -313,6 +320,10 @@ def dessiner(fiche: dict, emprise, chemin: Path) -> tuple[dict[str, list[dict]],
             attributs = {"HEIGHT": round(sommet - niveaux["pm95"], 2), "VERLEN": round(sommet - sol, 2)}
             origine += (f" ; HEIGHT et VERLEN IGN LiDAR HD (MNS à {maille} m) : sommet à {fr(sommet)} m au-dessus du "
                         f"NM, sol à {fr(sol)}")
+        else:   # pont : dessus du tablier, pour la 3D
+            boite = (*np.floor(forme.bounds[:2]), *np.ceil(forme.bounds[2:]))
+            mns = squelette.mosaique(SOURCES / fiche["sources"]["relief"], "mns", boite, bati.PAS)[0]
+            attributs = {"x3d_hauteur": round(bati.mediane(mns, boite, forme) - niveaux["nm_ign69"], 2)}
         objet(p["table"], forme, f"{origine} ; {p['source']}", _osm(SOURCES / fiche["sources"]["osm"])[1],
               **attributs, **p.get("attributs", {}))
     # --- Amers porteurs de feu, de l'étape 6 : gardés tels quels, après les autres comme
@@ -410,11 +421,14 @@ def controler(zone: str, fiche: dict, emprise, chemin: Path) -> dict[str, list[d
     solide = shapely.union_all([o["geometry"] for table in ("LNDARE_A", "SLCONS_A") for o in maitre[table]])
     eau = emprise.difference(solide)
     ok(all(texte(objets[o["id_monde"]].get(c)) == texte(o.get(c)) for table in PORT for o in attendus[table]
-           for c in ("HEIGHT", "VERLEN", "CATBRG", "OBJNAM"))
+           for c in ("HEIGHT", "VERLEN", "CATBRG", "OBJNAM", "x3d_hauteur"))
        and all(solide.contains(o["geometry"]) and o["VERLEN"] > VU for o in maitre["CRANES_P"])
-       and all(o["geometry"].intersects(eau) and not nul(o["CATBRG"]) for o in maitre["BRIDGE_A"]),
+       and all(o["geometry"].intersects(eau) and not nul(o["CATBRG"]) and np.isfinite(o["x3d_hauteur"])
+               and not (mobile(o) and any(not nul(o.get(c)) for c in ("VERCLR", "VERCCL", "VERCOP")))
+               for o in maitre["BRIDGE_A"]),
        f"port : {len(maitre['CRANES_P'])} grues sur les terres du maître, sommet et hauteur de structure mesurés au "
-       f"LiDAR HD ; {len(maitre['BRIDGE_A'])} ponts sur l'eau navigable du patch, catégorie présente : " + ", ".join(
+       f"LiDAR HD ; {len(maitre['BRIDGE_A'])} ponts sur l'eau navigable du patch, catégorie présente, dessus du "
+       "tablier coté, aucune hauteur libre aux ponts mobiles : " + ", ".join(
            f"{o['id_monde']} {o['OBJNAM']}, {o['geometry'].intersection(eau).area:.0f} m² sur l'eau du patch"
            for o in maitre["BRIDGE_A"]))
 
@@ -447,9 +461,10 @@ def controler(zone: str, fiche: dict, emprise, chemin: Path) -> dict[str, list[d
         centre = o["geometry"].centroid
         print(f"    {o['id_monde']} {o['OBJNAM'] or ''} ({centre.x:.2f} / {centre.y:.2f})"
               + "".join(f" {c} {o[c]:g}" if isinstance(o[c], float) else f" {c} {o[c]}"
-                        for c in ("CATCRN", "HEIGHT", "VERLEN", "CATBRG", "VERCLR") if not nul(o.get(c)))
-              + (" ; sans hauteur libre (VERCLR), qu'aucune source ne donne" if "VERCCL" in o and nul(o["VERCLR"])
-                 and nul(o["VERCCL"]) else "") + f" ; {o['SORIND']}"
+                        for c in ("CATCRN", "HEIGHT", "VERLEN", "CATBRG", "VERCLR", "x3d_hauteur") if not nul(o.get(c)))
+              + ("" if "VERCCL" not in o or not nul(o["VERCLR"]) else
+                 " ; pont mobile, dessiné ouvert : sans hauteur libre (ordre d'ETDEL du 13/11/2026)" if mobile(o) else
+                 " ; sans hauteur libre (VERCLR), qu'aucune source ne donne") + f" ; {o['SORIND']}"
               + (" ; déborde du patch, admis par la fiche" if any(a in o["SORIND"] for a in hors) else ""))
     for quoi, motif in terre.get("port_ecartes", {}).items():
         print(f"    écarté : {quoi} : {motif}")
@@ -535,7 +550,8 @@ def rapport(zone: str, fiche: dict, emprise, maitre: dict) -> None:
     for o in (o for table in PORT for o in maitre[table]):
         centre = o["geometry"].centroid
         attributs = ", ".join(f"{c} {dit(o[c]) if isinstance(o[c], float) else o[c]}"
-                              for c in ("CATCRN", "HEIGHT", "VERLEN", "CATBRG", "VERCLR") if not nul(o.get(c)))
+                              for c in ("CATCRN", "HEIGHT", "VERLEN", "CATBRG", "VERCLR", "x3d_hauteur")
+                              if not nul(o.get(c)))
         lignes.append(f"| {o['id_monde']} | {o['id_monde'].split('-')[1]} | {o['OBJNAM'] or ''} | {centre.x:.2f} / "
                       f"{centre.y:.2f} | {attributs} | {o['SORIND']} |")
     lignes += ["", "Écartés par la fiche (`[terre.port_ecartes]`) :", ""]
@@ -619,7 +635,8 @@ def main() -> None:
     gel = navigation.REPERE.format(zone=arguments.zone)
     ecarts = ecarts_au_gel(arguments.zone, gel, GELEES, chemin)
     print(f"  squelette et fonds face à {gel} ({', '.join(GELEES)}) : " + (
-        f"{len(ecarts)} écarts sur {sorted({e[0] for e in ecarts})}, listés ci-dessus" if ecarts else "inchangés"))
+        f"{len(ecarts)} écarts sur {sorted({e[0] for e in ecarts})}, listés ci-dessus" if ecarts else
+        "inchangés, hors les écarts admis listés ci-dessus"))
     resultat = subprocess.run([sys.executable, "-m", "outils.monde_s57.navigation", arguments.zone], cwd=RACINE,
                               capture_output=True, text=True, encoding="utf-8", errors="replace")
     print(f"  python -m outils.monde_s57.navigation {arguments.zone} : "

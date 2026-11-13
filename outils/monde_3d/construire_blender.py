@@ -9,7 +9,10 @@ les vues de contrôle, rendues depuis les .glb relus. Avec `--balisage` après <
 vues seulement, refaites avec les modèles de la banque posés d'après le balisage.json livré.
 Deux tuiles voisines ont au bord commun les mêmes sommets et les mêmes normales : ni jour ni couture d'éclairage.
 Repères (§ 7.3.3) : ici X = Est, Y = Nord, Z = haut, en mètres depuis le coin sud-ouest de la tuile, cotes sur le
-niveau moyen ; l'export glTF « +Y up » en fait X = Est, Y = haut, −Z = Nord. Maquette grise : aucune texture.
+niveau moyen ; l'export glTF « +Y up » en fait X = Est, Y = haut, −Z = Nord.
+Maquette grise : aucune texture. Habillage (outils/monde_3d/sol.py), quand la tuile a son image du sol (sol.png) : le
+matériau « terrain_emerge » la porte, sans répétition, coordonnées de 0 à 1 d'après la position dans la tuile ; il
+habille le terrain émergé et le dessus des ouvrages ; les autres matériaux prennent les couleurs de zone.json.
 Ce script ne lit que la bibliothèque standard, numpy et Blender ; les lignes « >> » sont reprises par generer.py.
 """
 
@@ -32,8 +35,9 @@ PAVE = 8           # nœuds : à chaque passe, le terrain reçoit au plus un nœ
 PANS_PIEU = 12     # pans du cylindre d'un pieu
 # Matériaux unis de la maquette grise, un par catégorie ; « mer » ne sert qu'aux vues de contrôle. ESTIME (lisibilité).
 COULEURS = {"terrain_emerge": (0.55, 0.55, 0.55, 1.0), "fond": (0.30, 0.30, 0.30, 1.0),
-            "ouvrage": (0.75, 0.75, 0.75, 1.0), "bati": (0.92, 0.92, 0.92, 1.0), "flottant": (0.65, 0.60, 0.50, 1.0),
-            "mer": (0.20, 0.35, 0.45, 0.6)}
+            "ouvrage": (0.75, 0.75, 0.75, 1.0), "tablier": (0.75, 0.75, 0.75, 1.0), "bati": (0.92, 0.92, 0.92, 1.0),
+            "flottant": (0.65, 0.60, 0.50, 1.0), "mer": (0.20, 0.35, 0.45, 0.6)}
+SOL, COTE = None, 1000.0   # image du sol de la tuile en cours (None : maquette grise) et côté de la tuile, fixés par main
 SOLEIL, CIEL = 2.5, 0.5   # vues de contrôle : éclairement du soleil et du ciel, comme la planche du balisage. ESTIME
 
 
@@ -41,25 +45,38 @@ def materiau(nom: str):
     m = bpy.data.materials.get(nom)
     if m is None:
         m = bpy.data.materials.new(nom)
-        m.diffuse_color = COULEURS[nom]   # affichage des vues de contrôle
+        couleur = COULEURS.get(nom, COULEURS["ouvrage"])
+        m.diffuse_color = couleur   # affichage des vues de contrôle
         surface = m.node_tree.nodes["Principled BSDF"].inputs   # ce que l'export glTF écrit
-        surface["Base Color"].default_value, surface["Roughness"].default_value = COULEURS[nom], 1.0
+        surface["Base Color"].default_value, surface["Roughness"].default_value = couleur, 1.0
+        if SOL and nom == "terrain_emerge":   # image du sol, sans répétition : l'export en recopie les octets
+            image = m.node_tree.nodes.new("ShaderNodeTexImage")
+            image.image, image.extension = bpy.data.images.load(str(SOL)), "EXTEND"
+            m.node_tree.links.new(image.outputs["Color"], surface["Base Color"])
     return m
 
 
-def objet(nom: str, sommets, faces, materiaux):
-    """Objet à maillage, sans transformation, dans la scène courante."""
+def objet(nom: str, sommets, faces, materiaux, rangs=None):
+    """Objet à maillage, sans transformation, dans la scène courante ; `rangs` : matériau de chaque face. Quand la
+    tuile a son image du sol, chaque sommet en reçoit les coordonnées : sa position dans la tuile, de 0 à 1."""
     maillage = bpy.data.meshes.new(nom)
     maillage.from_pydata(sommets, [], faces)
     for m in materiaux:
         maillage.materials.append(materiau(m))
+    if rangs:
+        maillage.polygons.foreach_set("material_index", rangs)
+    if SOL:
+        coins = np.empty(len(maillage.loops), "int32")
+        maillage.loops.foreach_get("vertex_index", coins)
+        maillage.uv_layers.new(name="sol").data.foreach_set(
+            "uv", (np.array(sommets, float)[coins, :2] / COTE).ravel())
     cree = bpy.data.objects.new(nom, maillage)
     bpy.context.scene.collection.objects.link(cree)
     return cree
 
 
 def exporter(chemin: Path) -> None:
-    bpy.ops.export_scene.gltf(filepath=str(chemin), export_format="GLB", export_yup=True, export_texcoords=False,
+    bpy.ops.export_scene.gltf(filepath=str(chemin), export_format="GLB", export_yup=True, export_texcoords=bool(SOL),
                               export_animations=False, export_skins=False, export_morph=False)
 
 
@@ -153,26 +170,35 @@ def ouvrages(entites: list[dict]) -> None:
     """Un objet par id_monde (§ 7.3.7), aux arêtes exactes des pièces : dalle à plat à la cote « haut » pour une
     surface, parement vertical de « haut » à « bas » le long d'une ligne ; un sommet à trois composantes (cale en
     plan incliné) porte sa propre cote de dessus, à la place de « haut ». Chaque objet a pour enfant sa collision,
-    de suffixe -colonly, qui partage son maillage : il est déjà réduit aux arêtes du maître."""
+    de suffixe -colonly, qui partage son maillage : il est déjà réduit aux arêtes du maître. Habillage : le dessus
+    d'un ouvrage en surface porte l'image du sol, le reste la couleur de son matériau (« materiau » de la pièce)."""
     par_id = {}
     for entite in entites:
         par_id.setdefault(entite["properties"]["id_monde"], []).append(entite)
     for id_monde, pieces in par_id.items():
-        sommets, faces = [], []
-        for piece in pieces:
+        sommets, faces, categorie = [], [], pieces[0]["properties"]["categorie"]
+        dessine = 0   # nombre de faces qui portent l'image du sol : les premières
+        for piece in sorted(pieces, key=lambda p: not (SOL and categorie == "ouvrage"
+                                                       and p["geometry"]["type"] == "Polygon")):
             haut, bas = piece["properties"]["haut"], piece["properties"]["bas"]
             for forme, coordonnees in formes(piece["geometry"], piece["properties"]):
                 if forme == "Polygon":
                     anneaux = [anneau[:-1] for anneau in coordonnees]   # GeoJSON referme chaque anneau
                     plats = [point for anneau in anneaux for point in anneau]
-                    faces += [tuple(len(sommets) + k for k in f)
-                              for f in vers_le_haut(plats, tessellate_polygon(anneaux))]
+                    dessus = vers_le_haut(plats, tessellate_polygon(anneaux))
+                    faces += [tuple(len(sommets) + k for k in f) for f in dessus]
                     sommets += [(*p[:2], [*p, haut][2]) for p in plats]
+                    if SOL and categorie == "ouvrage" and piece["geometry"]["type"] == "Polygon":
+                        dessine = len(faces)
+                    if categorie == "tablier":   # en l'air : son dessous, tourné vers le bas
+                        faces += [tuple(len(sommets) + k for k in f[::-1]) for f in dessus]
+                        sommets += [(*p[:2], bas) for p in plats]
                 else:   # face tournée vers la gauche du parcours
                     for a, b in zip(coordonnees, coordonnees[1:]):
                         faces.append(tuple(range(len(sommets), len(sommets) + 4)))
                         sommets += [(*a[:2], [*a, haut][2]), (*b[:2], [*b, haut][2]), (*b[:2], bas), (*a[:2], bas)]
-        visible = objet(id_monde, sommets, faces, [pieces[0]["properties"]["categorie"]])
+        visible = objet(id_monde, sommets, faces, ["terrain_emerge", pieces[0]["properties"].get("materiau", categorie)]
+                        [not dessine:], [0] * dessine + [1] * (len(faces) - dessine) if dessine else None)
         collision = bpy.data.objects.new(id_monde + "-colonly", visible.data)
         collision.parent = visible
         bpy.context.scene.collection.objects.link(collision)
@@ -264,14 +290,18 @@ def vues(zone: dict, balisage: bool) -> None:
 
 
 def main() -> None:
+    global SOL, COTE
     sys.stdout.reconfigure(encoding="utf-8")
     description, *options = sys.argv[sys.argv.index("--") + 1:]
     zone = json.loads(Path(description).read_text(encoding="utf-8"))
+    COTE = zone["cote_m"]
+    COULEURS.update({nom: tuple(c) for nom, c in zone.get("couleurs", {}).items()})
     entree, n = Path(description).parent, round(zone["cote_m"] / zone["pas_m"])
     for tuile in () if options else zone["tuiles"]:
         nom = f"{tuile['i']}_{tuile['j']}"
         sortie = Path(zone["sortie"]) / nom
         bpy.ops.wm.read_factory_settings(use_empty=True)
+        SOL = entree / nom / "sol.png" if (entree / nom / "sol.png").exists() else None
         marge = np.fromfile(entree / nom / "sol.bin", "<f4").reshape(n + 3, n + 3)
         ecart, gardes = terrain(marge, zone["pas_m"], zone["zh"])
         exporter(sortie / "terrain.glb")
@@ -284,6 +314,7 @@ def main() -> None:
                 exporter(sortie / fichier)
         print(f">> {nom} : terrain sur {gardes} nœuds gardés de {(n + 1) ** 2}, écart max {ecart:.3f} m ; "
               f"{len({e['properties']['id_monde'] for e in entites})} ouvrages")
+    SOL = None
     vues(zone, "--balisage" in options)
     print(f">> vues de contrôle : {zone['apercus']}")
 

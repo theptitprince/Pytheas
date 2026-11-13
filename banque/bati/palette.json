@@ -98,8 +98,8 @@
     113,
     118
    ],
-   "pixels_mesures": 69195,
-   "emprises": 1722
+   "pixels_mesures": 69117,
+   "emprises": 1716
   },
   "bac": {
    "couleur": [
@@ -107,8 +107,8 @@
     152,
     147
    ],
-   "pixels_mesures": 180293,
-   "emprises": 1354
+   "pixels_mesures": 179847,
+   "emprises": 1338
   },
   "terrasse": {
    "couleur": [
@@ -116,8 +116,8 @@
     145,
     142
    ],
-   "pixels_mesures": 72628,
-   "emprises": 373
+   "pixels_mesures": 72584,
+   "emprises": 371
   },
   "tuile": {
    "couleur": [
@@ -134,8 +134,8 @@
     138,
     139
    ],
-   "pixels_mesures": 6490,
-   "emprises": 134
+   "pixels_mesures": 6479,
+   "emprises": 132
   }
  }
 }

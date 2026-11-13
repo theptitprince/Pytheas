@@ -8,7 +8,8 @@ toute l'eau du patch, d'après la fiche config/zones/<zone>.toml ([fonds.carte])
 Entrée : sources/<[fonds.carte].source>/carte.tif (outils/monde_s57/carte_shom.py), image de capture au pas le plus
 fin ; là où elle manque, celle de `secours`. Textes, sondes, symboles et tirets couvrent les teintes. Sortie : quatre
 tables du maître, hors des classes S-57 (gabarit.RELEVE), profondeurs sous le zéro hydrographique de la carte, dans
-l'eau du maître que la carte couvre. Rien n'en sort du dépôt Monde.
+l'eau du maître que la carte couvre, et sous les ouvrages portés au-dessus d'elle ([[squelette.ouvrages]] à `terre`).
+Rien n'en sort du dépôt Monde.
 - carte_chenaux : étendues draguées, à limites en longs tirets noirs, chacune avec sa mention. La fiche donne le
   contour lu à l'œil ; chaque côté est ramené à la droite ajustée sur les pixels noirs de ses tirets (à moins de
   COULOIR du côté lu, hors de ses bouts ; pixels à plus de 2 m de la droite écartés, puis droite refaite), chaque
@@ -30,8 +31,10 @@ l'eau du maître que la carte couvre. Rien n'en sort du dépôt Monde.
   5 m de 2 à 5 m ; les autres suivent leurs voisins. Le trait s'arrête au symbole d'enrochement d'une digue : à moins
   d'ENROCHE d'elle, l'encre noire (les boucles du symbole) borne les morceaux. Là où un texte ou un symbole cache le trait, une retouche de la fiche
   ([[fonds.carte.retouches]] : contour tracé sur la carte et une profondeur de la tranche qu'elle y montre) sépare
-  les morceaux et l'emporte. Une étendue draguée est dans la
-  tranche de sa mention. Contours lissés (ouverture puis fermeture de rayon LISSAGE, simplification à FINESSE),
+  les morceaux et l'emporte. Une surface de la fiche ([[fonds.carte.surfaces]] : contour et une profondeur de sa
+  tranche), hors des étendues draguées, est posée telle quelle sur les tranches lissées : là où la carte ne peut pas
+  dire la tranche (symbole d'enrochement d'une digue, sur ordre), sans rien changer ailleurs. Une étendue draguée est
+  dans la tranche de sa mention. Contours lissés (ouverture puis fermeture de rayon LISSAGE, simplification à FINESSE),
   taches et lacunes de moins de MIETTE écartées.
 - carte_isobathes : limites entre tranches (0, 2, 5 et 10 m), hors des limites des étendues draguées.
 - carte_sondes : sondes lues à l'œil, recopiées de la fiche.
@@ -236,7 +239,13 @@ def relever(zone: str, fiche: dict, chemin) -> None:
     carte = fiche["fonds"]["carte"]
     milieux = Milieux(fiche, Grille(fiche), chemin)
     image, transformation = lire_carte(carte)
-    domaine = milieux.eau_maitre.intersection(surface(image[3] == 255, transformation))
+    # Un ouvrage porté au-dessus de l'eau, que la fiche ajoute au squelette avec sa terre ([[squelette.ouvrages]]),
+    # n'est pas une rive : la carte se relève sous lui. Sans cela, relevé rejoué le 13/11/2026, l'entrée des passerelles
+    # du terminal de Grande-Bretagne faisait passer 3,8 ha du port de pêche de la tranche de 0 à 2 m à celle de 2 à 5 m.
+    portes = {o.get("terre") for o in fiche.get("squelette", {}).get("ouvrages", [])}
+    terre = shapely.union_all([shapely.union_all([o["geometry"] for o in milieux.terres if o["id_monde"] not in portes]),
+                               *(o["geometry"] for o in milieux.cales)])
+    domaine = milieux.emprise.difference(terre).intersection(surface(image[3] == 255, transformation))
     print(f"Relevé de la carte : {domaine.area / 1e4:.1f} ha, {100.0 * domaine.area / milieux.eau_maitre.area:.1f} % de "
           "l'eau du patch")
 
@@ -249,7 +258,6 @@ def relever(zone: str, fiche: dict, chemin) -> None:
     ok(all(domaine.contains(s["geometry"]) for s in sondes), f"{len(sondes)} sondes de la fiche dans le relevé")
     chenaux = [dict(c) for c in carte["chenaux"]]
     tirets = [c for c in chenaux if not c.get("tranche")]
-    terre = shapely.union_all([milieux.terre_maitre, *(o["geometry"] for o in milieux.cales)])
     draguees(tirets, (image[:3].max(0) < SOMBRE) & franc, transformation, {tuple(s) for s in shapely.get_coordinates(terre)})
     for c in tirets:
         (forme,) = parts(c["geometry"].intersection(domaine), MIETTE)   # d'un seul tenant, sinon contour à revoir
@@ -348,6 +356,13 @@ def relever(zone: str, fiche: dict, chemin) -> None:
         forme = forme.union(shapely.union_all([c["geometry"] for c in tirets if c["profondeur"] >= borne]))
         profond = etendues[borne] = profond.union(forme.difference(shapely.union_all(
             [c["geometry"] for c in tirets if c["profondeur"] < borne])))
+    # Surfaces de la fiche : posées à leur contour après le lissage, qui porte sur tout le contour d'une étendue (une
+    # retouche à la digue Olsen déplaçait des isobathes de 0,5 m au plus dans toute la zone, et le fond jusqu'à 2 km de
+    # là) : le relevé ne change que sous elles.
+    for s in carte.get("surfaces", []):
+        for borne in BORNES:
+            etendues[borne] = (etendues[borne].union if borne <= s["profondeur"] else etendues[borne].difference)(
+                shapely.Polygon(s["contour"]))
     dans = domaine
     for borne in BORNES:
         forme = shapely.union_all(parts(etendues[borne].intersection(dans), MIETTE))

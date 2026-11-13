@@ -1,4 +1,28 @@
 {
+ "bollard": {
+  "famille": "bollard",
+  "categorie": "portuaire",
+  "dimensions": {
+   "largeur": 0.7,
+   "longueur": 0.7,
+   "hauteur": 0.8,
+   "enfoncement": 0.0
+  },
+  "variantes": [],
+  "collision": null,
+  "noeuds": {},
+  "classe_radar": "metal",
+  "s57": {
+   "classe": null,
+   "attributs": {}
+  },
+  "placement": "mobilier d'habillage : le long des quais d'accostage, en retrait de l'arête, pied au sol du monde",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_portuaire.py",
+  "source": "aucune mesure : dimensions et couleur estimées",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "portuaire/bollard.glb",
+  "triangles": 24
+ },
  "bouee_cardinale_est": {
   "famille": "bouee",
   "categorie": "balisage",
@@ -643,6 +667,30 @@
    }
   ]
  },
+ "defense": {
+  "famille": "defense",
+  "categorie": "portuaire",
+  "dimensions": {
+   "largeur": 2.0,
+   "longueur": 0.4,
+   "hauteur": 3.0,
+   "enfoncement": 0.0
+  },
+  "variantes": [],
+  "collision": null,
+  "noeuds": {},
+  "classe_radar": "beton",
+  "s57": {
+   "classe": null,
+   "attributs": {}
+  },
+  "placement": "mobilier d'habillage : aux postes de ferry, plaquée au parement ou à un duc-d'Albe, dessus à la cote du quai ou de la tête",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_portuaire.py",
+  "source": "aucune mesure : dimensions et couleur estimées",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "portuaire/defense.glb",
+  "triangles": 12
+ },
  "feu_arriere_munier": {
   "famille": "phare_feu",
   "categorie": "remarquables",
@@ -1070,6 +1118,30 @@
     "octets_video": 65536
    }
   ]
+ },
+ "grue_a_fleche": {
+  "famille": "grue",
+  "categorie": "portuaire",
+  "dimensions": {
+   "largeur": 7.65,
+   "longueur": 0.9,
+   "hauteur": 11.68,
+   "enfoncement": 0.0
+  },
+  "variantes": [],
+  "collision": null,
+  "noeuds": {},
+  "classe_radar": "metal",
+  "s57": {
+   "classe": "CRANES",
+   "attributs": {}
+  },
+  "placement": "au point du maître, grand axe (+X) à l'Est à cap nul ; à l'échelle uniforme qui met son sommet à la cote du maître (HEIGHT), pied au sol du monde",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_portuaire.py",
+  "source": "IGN LiDAR HD (MNS à 1 m) : hauteur ; IGN BD ORTHO à 20 cm : ombre portée du fût et de la flèche ; Licence Ouverte 2.0",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "portuaire/grue_a_fleche.glb",
+  "triangles": 36
  },
  "hotel_de_ville_le_havre": {
   "famille": "bati",

@@ -91,6 +91,8 @@ PIED = 10.0        # m : ESTIME, deux mailles ; le Litto3D rééchantillonné m�
 TALUS = (1, 2, 8, 9)   # CATSLC sans mur droit (catalogue S-57 : digue, épi, enrochement, perré) : fond mesuré gardé
 SEMIS = 5.0        # m : une maille ; pas des points semés le long des isobathes et des limites de fonds dragués
 TEMOIN = 5         # une sonde de la carte sur TEMOIN reste hors de l'interpolation, pour la contrôler
+PLAT = 1e-6        # m² : ESTIME, un millimètre carré ; triangle plus petit : trois points alignés (mesuré au Havre : 35
+#                    triangles de moins de 1e-9 m², bruit du calcul, aucun entre 1e-9 et 1e-6 m²)
 MARCHE = 0.01      # m : ESTIME ; une maille reste de ce peu en deçà de la valeur des isobathes qui bornent sa tranche (le
 #                    MNT, en simple précision, porte 1e-6 m)
 RECUL = 2          # mailles : recul vers le profond des isobathes des dérivés (derives.py : le moins profond des
@@ -348,8 +350,13 @@ def caler(fiche: dict, grille: Grille, milieux: Milieux, chemin: Path, z: np.nda
     for k in range(len(bas)):
         ici, n = ou & (rang == k), eau if k else len(points)
         _, u = np.unique(points[:n].round(2), axis=0, return_index=True)   # un point par lieu : le premier semé
-        fond[ici] = matplotlib.tri.LinearTriInterpolator(matplotlib.tri.Triangulation(*points[u].T), np.clip(
-            valeurs[u], bas[k], haut[k]))(grille.X[ici], grille.Y[ici]).filled(np.nan)
+        triangles = matplotlib.tri.Triangulation(*points[u].T)
+        # Triangles plats, nés des points alignés d'une limite droite au bord du semis : aucune maille n'y tombe, mais
+        # selon le semis la recherche du triangle d'une maille s'arrêtait sur eux (« Triangulation is invalid »).
+        a, b, c = (points[u][triangles.triangles[:, i]] for i in range(3))
+        triangles.set_mask(np.abs((b - a)[:, 0] * (c - a)[:, 1] - (c - a)[:, 0] * (b - a)[:, 1]) < 2 * PLAT)
+        fond[ici] = matplotlib.tri.LinearTriInterpolator(triangles, np.clip(valeurs[u], bas[k], haut[k]))(
+            grille.X[ici], grille.Y[ici]).filled(np.nan)
     fond = np.clip(combler(fond, ou), bas[rang], haut[rang])
     # Épave, roche ou obstruction du maître : le fond n'est pas plus haut que sa cote (VALSOU, sous le ZH du monde).
     for o in (o for table in ("WRECKS_P", "OBSTRN_P", "UWTROC_P") for o in lire(chemin, table) if o["VALSOU"] == o["VALSOU"]):
@@ -572,8 +579,8 @@ def controler(zone: str, fiche: dict, grille: Grille, milieux: Milieux, chemin: 
     # Squelette face au repère du gel 1, en dernier : tous les écarts sont listés avant l'arrêt.
     gel = f"{zone}-gel-1"
     ecarts = ecarts_au_gel(zone, gel, GELEES, chemin)
-    ok(not ecarts, f"squelette inchangé depuis {gel} : objets, géométries, cotes et attributs de {len(GELEES)} couches "
-       f"({', '.join(GELEES)}), et identifiants" if not ecarts else
+    ok(not ecarts, f"squelette inchangé depuis {gel}, hors les écarts admis listés ci-dessus : objets, géométries, "
+       f"cotes et attributs de {len(GELEES)} couches ({', '.join(GELEES)}), et identifiants" if not ecarts else
        f"squelette changé depuis {gel} : {len(ecarts)} écarts sur {len({e[0] for e in ecarts})} objets, listés ci-dessus")
 
 
@@ -581,7 +588,11 @@ def ecarts_au_gel(zone: str, gel: str, tables: tuple, chemin: Path, admis=lambda
     """Écarts du maître au repère git `gel`, listés un par un : (objet, champ, avant, après) sur ces tables, et tout
     identifiant du repère dont le FIDN a changé. Un champ ajouté au gabarit depuis le gel, nul partout, n'est pas un
     écart. `admis(objet, champ)` : écarts qu'un étage postérieur au gel fait à dessein, listés comme tels et non
-    rendus."""
+    rendus ; de même l'entrée au maître d'un objet que la fiche déclare admis après les gels ([gels.admis] : id_monde
+    et l'ordre qui l'admet), et elle seule : tout autre écart sur cet objet est rendu, sauf celui d'un champ que la
+    fiche admet de même (clé « id_monde | champ »)."""
+    fiche = tomllib.loads((CONFIG / "zones" / f"{zone}.toml").read_text(encoding="utf-8"))
+    ordres = fiche.get("gels", {}).get("admis", {})
     with tempfile.TemporaryDirectory() as temporaire:
         ancien = Path(temporaire) / "maitre.gpkg"
         ancien.write_bytes(subprocess.run(["git", "show", f"{gel}:maitres/{zone}/maitre.gpkg"], cwd=RACINE,
@@ -605,9 +616,13 @@ def ecarts_au_gel(zone: str, gel: str, tables: tuple, chemin: Path, admis=lambda
         avant, apres = (dict(zip(*(c.tolist() for c in pyogrio.raw.read(f, layer="ids")[3])))   # id_monde : fidn
                         for f in (ancien, chemin))
         ecarts += [(i, "fidn", n, apres.get(i)) for i, n in avant.items() if apres.get(i) != n]
+    rendus = []
     for ecart in ecarts:
-        print(f"  écart au gel{' (admis)' if admis(*ecart[:2]) else ''} : " + "{} | {} | {} → {}".format(*ecart))
-    return [ecart for ecart in ecarts if not admis(*ecart[:2])]
+        ordre = ordres.get(ecart[0] if ecart[1:] == ("objet", "absent", "présent") else f"{ecart[0]} | {ecart[1]}")
+        print(f"  écart au gel{f' (admis : {ordre})' if ordre else ' (admis)' if admis(*ecart[:2]) else ''} : "
+              + "{} | {} | {} → {}".format(*ecart))
+        rendus += [] if ordre or admis(*ecart[:2]) else [ecart]
+    return rendus
 
 
 def main() -> None:
