@@ -266,10 +266,17 @@ def ok(condition, libelle: str) -> None:
     print("  ok :", libelle)
 
 
+def admis_hors_patch(fiche: dict) -> dict[str, str]:
+    """Identifiants de source que la fiche d'une zone admet hors du contour de son patch, et leur motif : aides de
+    l'étape 6 ([navigation.hors_patch]) et amers de l'étape 7 ([terre.hors_patch])."""
+    return {i: motif for etape in ("navigation", "terre")
+            for i, motif in fiche.get(etape, {}).get("hors_patch", {}).items()}
+
+
 def controler_maitre(chemin, code: str, emprise, hors_patch=()) -> dict[str, list[dict]]:
     """Relit un maître et rend ses objets par table. Contrôles communs à tout maître, zone réelle comprise
     (squelette.py) : schéma du gabarit, identifiants, géométries, sommets partagés et contour terre (§ 7.6.3).
-    `hors_patch` : identifiants de source que la fiche d'une zone admet hors de son contour ([navigation.hors_patch]) ;
+    `hors_patch` : identifiants de source que la fiche d'une zone admet hors de son contour (admis_hors_patch(fiche)) ;
     seuls les objets dont SORIND en cite un peuvent en sortir."""
     systeme = pyproj.CRS(gabarit.scr())
     # Les tables du relevé d'une carte (gabarit.RELEVE), qu'une zone réelle peut porter, s'y ajoutent.
@@ -294,10 +301,14 @@ def controler_maitre(chemin, code: str, emprise, hors_patch=()) -> dict[str, lis
     ok(set(objets) <= set(ids) and len(set(ids)) == len(ids) == len(fidn),
        f"table ids : chaque id_monde une fois, FIDN uniques ; {len(ids) - len(objets)} identifiants d'objets retirés, gardés")
     formes = [o["geometry"] for o in objets.values()]
-    dehors = [o for o in objets.values() if not o["geometry"].covered_by(emprise.buffer(TOLERANCE_LIMITE))]
-    ok(shapely.is_valid(formes).all() and all(any(i in str(o.get("SORIND")) for i in hors_patch) for o in dehors),
-       "géométries valides, dans l'emprise" + (f", sauf {len(dehors)} que la fiche admet hors du patch : "
-                                               + ", ".join(o["id_monde"] for o in dehors) if dehors else ""))
+    # Le bâti en surface n'est pas admis un à un : il couvre tout le rectangle de la zone (bati.py, qui le contrôle).
+    dehors = [(t, o) for t, o in lignes if not o["geometry"].covered_by(emprise.buffer(TOLERANCE_LIMITE))]
+    un_a_un = [o for t, o in dehors if t not in gabarit.BATI]
+    ok(shapely.is_valid(formes).all() and all(any(i in str(o.get("SORIND")) for i in hors_patch) for o in un_a_un),
+       "géométries valides, dans l'emprise" + (f", sauf {len(un_a_un)} que la fiche admet hors du patch : "
+                                               + ", ".join(o["id_monde"] for o in un_a_un) if un_a_un else "")
+       + (f", et {len(dehors) - len(un_a_un)} bâtiments et réservoirs hors du patch (règle du bâti)"
+          if len(dehors) > len(un_a_un) else ""))
 
     def formes_de(*tables: str) -> list:
         return [o["geometry"] for table in tables for o in maitre[table]]

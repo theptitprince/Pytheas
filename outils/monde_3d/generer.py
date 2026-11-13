@@ -21,9 +21,34 @@ Une cale (SLCONS_A de CATSLC 12 ou 13) est un ouvrage en plan incliné, de sa t�
 fermés par des parements : le même plan que dans le MNT maître (fonds.pente), aux arêtes exactes du maître ; le terrain
 passe dessous. Aucun jour : une dalle a un parement sur tout bord où son voisin est plus bas (contrôle `jours`).
 Navigation (étape 6) : chaque duc-d'Albe (MORFAC_P) est un pieu à la cote de sa tête ; un amer sans modèle de la banque
-(LNDMRK_P, support de feu) un fût du sol à son sommet (HEIGHT), dans `ouvrages.glb`. Un ponton (PONTON_L) flotte
+(LNDMRK_P) un fût du sol à son sommet (HEIGHT), dans `ouvrages.glb`. Un ponton (PONTON_L) flotte
 (§ 7.6.6) : il sort à part dans `flottants.glb`, coté depuis sa flottaison (0 = niveau de l'eau, que le poste donne).
 Bouées, balises, voyants et feux ne sont pas du mobilier : ils sont dans balisage.json (donnees_moteur.py).
+Remarquables (étape 7, § 7.9.1) : un objet ponctuel qui nomme un modèle hors de la banque de balisage (`x3d_modele` :
+amer, bâtiment, tour d'un feu) n'est ni un fût ni une tourelle. Son modèle, à la charte dans la banque
+(banque_remarquables.py, à lancer avant), est livré tel quel dans build/godot/remarquables/<modèle>.glb, et sa pose
+dans `mobilier.json` de la tuile de son point, {"format": 1, "placements": [pose]} :
+    id_monde, modele   identifiant du maître ; modèle de la banque : celui du maître, ou sa variante à l'échelle quand
+                       sa hauteur s'écarte de plus de ECART_ECHELLE de celle de l'amer (`variante`)
+    fichier            chemin du .glb depuis la racine du monde : « remarquables/<modèle>.glb »
+    position           [x, y] du point du maître, en mètres depuis le coin sud-ouest de la tuile
+    rotation_deg       cap grille vers lequel regarde la façade du modèle (son −Z) : `x3d_cap` du maître (0 s'il est
+                       nul) − convergence au point ; dans Godot, rotation.y = −rotation_deg (§ 7.3.3)
+    cote               cote de l'origine du modèle, son pied, en mètres au-dessus du niveau moyen, calculée ici
+    reference_cote     d'où vient la cote (décision d'ETDEL du 12/11/2026) : « sol », le sol du monde au point du
+                       maître (dessus d'une plate-forme, sinon terrain 3D) : la jupe du modèle, gardée, comble la
+                       pente sous son pied ; « absolue », la cote que la fiche du modèle donne à son origine quand
+                       elle n'est pas au sol (musoirs : au niveau de la mer), ramenée au niveau moyen
+    collision, radar, epouse_terrain   drapeaux du § 7.8.4
+Un objet qui en désigne un autre (`x3d_dans`) est déjà dans le modèle de celui-ci : rien n'est construit pour lui.
+Bâti (étape 7, § 7.9.3) : bâtiments (BUISGL_A) et réservoirs (SILTNK_A) ne sont plus dans `ouvrages.glb`. Ceux d'une
+tuile (celle de leur centre) sont collés par outils/monde_3d/bati.py dans build/godot/remarquables/bati_<i>_<j>.glb, que
+pose un placement de plus dans `mobilier.json` : `id_monde` « bati_<i>_<j> », `modele` « bati », position [0, 0] (coin
+sud-ouest de la tuile), cap 0, cote 0 (« absolue » : les sommets sont cotés sur le niveau moyen), sans collision. Un
+.glb de tuile perdrait ses images dans Phileas, un placement les garde (§ 7.8.4). Un bâtiment couvert pour plus de la
+moitié par l'emprise au sol d'un remarquable posé n'est pas construit : le modèle le porte déjà.
+Port (étape 7) : une grue sans modèle (CRANES_P) est un fût provisoire du sol à son sommet, comme un amer sans modèle ;
+un pont (BRIDGE_A), sans cote au maître, n'est pas construit, et l'outil le liste.
 Vues de contrôle en plus du dessus et de l'oblique : table [vues_3d] de la fiche, nom = [œil x, y, cote, cible x, y,
 cote] en mètres Lambert Manche et au-dessus du niveau moyen.
 """
@@ -31,18 +56,24 @@ cote] en mètres Lambert Manche et au-dessus du niveau moyen.
 import argparse
 import hashlib
 import json
+import re
 import shutil
 import struct
 import subprocess
 import tomllib
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
 import pyogrio.raw
+import pyproj
 import rasterio
 import shapely
+from pytheas.commun import geo
 
-from outils.chemins import BUILD, CONFIG, MAITRES, RACINE
+from outils.chemins import BANQUE, BUILD, CONFIG, MAITRES, RACINE, SOURCES
+from outils.monde_3d import bati
+from outils.monde_3d.inventaire_bibliotheque import lire_gltf, taille_image
 from outils.monde_s57 import gabarit
 from outils.monde_s57.fonds import pente   # tête, pied et cote du pied d'une cale : le plan du MNT maître
 from outils.monde_s57.squelette import PENTES   # CATSLC d'une cale
@@ -65,8 +96,20 @@ PAS_JOUR = 1.0             # m : pas du contrôle des jours le long du bord d'un
                            # quai du maître du Havre fait 20 m
 # m : rayon du pieu d'un objet ponctuel, par classe ; le maître ne porte que sa position et sa cote. Duc-d'Albe : ordre
 # de grandeur d'un monopieu tubulaire (2 à 4 m de diamètre). Amer support de feu : sans source, le rayon du sommet de
-# la tourelle de la banque (banque_balisage.D_TOURELLE).
-RAYONS = {"MORFAC": 1.5, "LNDMRK": 1.2}
+# la tourelle de la banque (banque_balisage.D_TOURELLE). Grue sans modèle : fût provisoire, au rayon d'un amer sans
+# modèle, en attendant son modèle de la banque (étape 8).
+RAYONS = {"MORFAC": 1.5, "LNDMRK": 1.2, "CRANES": 1.2}
+JUPE = "jupe_beton"        # matériau de la jupe sous le pied des modèles de la bibliothèque d'ETDEL, gardée à la charte
+                           # (décision d'ETDEL du 12/11/2026) : elle comble la pente sous le pied
+PAS_PIED = 1.0             # m : pas des points où le sol est lu le long du bas d'un remarquable (comme PAS_JOUR)
+ECART_SOMMET = 1.0         # m : écart admis du sommet d'un remarquable posé à la cote du maître, et du sol du monde
+                           # à l'altitude de sol de la fiche du modèle ; au-delà il est listé, le modèle n'étant pas
+                           # retouché (consigne de l'étape 7)
+ECART_ECHELLE = 0.25       # ESTIME : écart de hauteur, rapporté à celle de l'amer, au-delà duquel un modèle n'est plus
+                           # celui de cet amer et reçoit une variante à l'échelle (décision d'ETDEL du 12/11/2026). Au
+                           # Havre : 0,83 pour le mât de 19 m au modèle de 35 m, 0,13 au plus pour les autres (musoir Sud)
+ACCROCHAGE = 20.0          # m : tolérance d'accrochage d'une marque à son support (§ 7.6.3), reprise pour dire quelle
+                           # partie d'un modèle qui représente plusieurs objets est celle d'un objet
 # Ponton flottant, tracé au maître par son axe. Sans source : ordres de grandeur d'un ponton de plaisance.
 LARGEUR_PONTON = 2.5       # m
 FRANC_BORD_PONTON = 0.5    # m au-dessus de l'eau
@@ -159,11 +202,10 @@ def ouvrages(maitre, pm95: float) -> list[tuple]:
     for o in maitre["MORFAC_P"]:        # duc-d'Albe, sauf s'il vient de la banque
         if o["x3d_modele"] is None and o["id_monde"] in ducs:
             pieces.append((o["id_monde"], "ouvrage", ducs[o["id_monde"]], o["geometry"], None))
-    for o in maitre["BUISGL_A"]:        # bâti extrudé : HEIGHT est la hauteur du sommet sur la PM du coefficient 95
-        if o["HEIGHT"] is not None:
-            massif(o, "bati", o["HEIGHT"] + pm95)
-    for o in maitre["LNDMRK_P"]:        # amer sans modèle de la banque (support de feu) : fût du sol à son sommet
-        if o["x3d_modele"] is None and o["HEIGHT"] is not None:
+    # amer ou grue sans modèle, ni dans celui d'un autre objet : fût du sol à son sommet (HEIGHT : au-dessus de la PM
+    # du coefficient 95). Le bâti en surface n'est pas ici : bati.py le colle par tuile.
+    for o in maitre["LNDMRK_P"] + maitre["CRANES_P"]:
+        if o["x3d_modele"] is None and o.get("x3d_dans") is None and o["HEIGHT"] is not None:
             pieces.append((o["id_monde"], "bati", o["HEIGHT"] + pm95, o["geometry"], None))
     for o in maitre["PONTON_L"]:        # ponton : son axe élargi, bouts droits et angles coupés
         massif(o | {"geometry": o["geometry"].buffer(LARGEUR_PONTON / 2, cap_style="flat", join_style="bevel")},
@@ -171,21 +213,133 @@ def ouvrages(maitre, pm95: float) -> list[tuple]:
     return pieces
 
 
-def placements(maitre) -> list[dict]:
-    """Objets ponctuels à modèle de la banque, hors balisage : position monde, modèle, référence de cote. L'objet
-    posé sur un support qui a une cote de dessus la prend (cote absolue) ; sinon il est posé sur le sol."""
-    par_id = {o["id_monde"]: o for objets in maitre.values() for o in objets}
+def tableau(gltf: dict, binaire: bytes, i: int) -> np.ndarray:
+    """Valeurs de l'accesseur i d'un glTF, une ligne par élément."""
+    acces = gltf["accessors"][i]
+    vue = gltf["bufferViews"][acces["bufferView"]]
+    n = {"SCALAR": 1, "VEC2": 2, "VEC3": 3}[acces["type"]]
+    assert "byteStride" not in vue and "sparse" not in acces, "accesseur entrelacé ou creux"
+    return np.frombuffer(binaire, {5123: "<u2", 5125: "<u4", 5126: "<f4"}[acces["componentType"]], acces["count"] * n,
+                         vue.get("byteOffset", 0) + acces.get("byteOffset", 0)).reshape(acces["count"], n)
+
+
+def a_modele(maitre: dict, catalogue: dict) -> list[tuple]:
+    """(classe, objet) des objets ponctuels qui nomment un remarquable : un modèle (`x3d_modele`) qui n'est pas celui
+    d'une marque dans la banque de balisage."""
+    return [(couche[:6], o) for couche, objets in maitre.items() if couche.endswith("_P") for o in objets
+            if o["x3d_modele"] is not None and not (
+                balise(couche[:6]) and catalogue.get(o["x3d_modele"], {}).get("categorie") == "balisage")]
+
+
+def hauteur_amer(o: dict, maitre: dict, pm95: float, cote: float) -> float | None:
+    """Hauteur, au-dessus du pied posé à `cote`, du plus haut sommet que représente le modèle de l'objet : le sien
+    et ceux des objets qui le désignent (`x3d_dans`) ; None sans sommet au maître (HEIGHT)."""
+    hauts = [p["HEIGHT"] for objets in maitre.values() for p in objets
+             if (p is o or p.get("x3d_dans") == o["id_monde"]) and p.get("HEIGHT") is not None]
+    return max(hauts) + pm95 - cote if hauts else None
+
+
+def variante(modele: str, hauteur: float, amer: float | None) -> tuple[str, float]:
+    """Modèle à poser, et son échelle, pour un amer haut de `amer` (hauteur_amer) quand le modèle est haut de
+    `hauteur` : lui-même, ou au-delà de ECART_ECHELLE sa variante à l'échelle uniforme, nommée de sa hauteur au mètre."""
+    if amer is None or abs(hauteur - amer) <= ECART_ECHELLE * amer:
+        return modele, 1.0
+    return f"{modele}_{round(amer)}m", round(amer) / hauteur
+
+
+def bas(chemin: Path) -> tuple[np.ndarray, np.ndarray]:
+    """Bas d'un modèle de la banque : points (Est, Nord à cap nul, haut, depuis son origine) pris tous les PAS_PIED le
+    long des arêtes de ses triangles dont chaque bout est le plus bas sommet de son aplomb (au centimètre), et vrai
+    pour ceux de la jupe. C'est le bas de la jupe là où le modèle en a une, le pied des murs ailleurs, et la base de
+    ce qui est posé sur une autre partie du modèle."""
+    g, (binaire,) = lire_gltf(chemin)
+    primitives = g["meshes"][next(n["mesh"] for n in g["nodes"] if n["name"] == "corps")]["primitives"]
+    sommets = [tableau(g, binaire, q["attributes"]["POSITION"]).astype(float) for q in primitives]
+    rangs = np.cumsum([0, *map(len, sommets)])
+    t = np.concatenate([tableau(g, binaire, q["indices"]).astype(int).reshape(-1, 3) + r
+                        for q, r in zip(primitives, rangs)])
+    jupe = np.concatenate([np.full(len(s), g["materials"][q["material"]]["name"] == JUPE)
+                           for q, s in zip(primitives, sommets)])
+    p = np.concatenate(sommets)
+    aplomb = np.unique(np.round(p[:, [0, 2]], 2), axis=0, return_inverse=True)[1].ravel()
+    plancher = np.full(aplomb.max() + 1, np.inf)
+    np.minimum.at(plancher, aplomb, p[:, 1])
+    aretes = np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]])
+    aretes = aretes[(p[aretes, 1] < plancher[aplomb[aretes]] + 1e-3).all(axis=1)]
+    nombres = [int(np.hypot(*(b - a)[[0, 2]]) // PAS_PIED) + 2 for a, b in p[aretes]]
+    points = np.concatenate([a + np.linspace(0.0, 1.0, n)[:, None] * (b - a) for (a, b), n in zip(p[aretes], nombres)])
+    return points[:, [0, 2, 1]] * (1, -1, 1), np.repeat(jupe[aretes[:, 0]], nombres)
+
+
+def emprise_sol(chemin: Path):
+    """Emprise au sol d'un modèle de la banque (Est, Nord à cap nul, depuis son origine) : ses triangles vus de
+    dessus, réunis."""
+    g, (binaire,) = lire_gltf(chemin)
+    primitives = g["meshes"][next(n["mesh"] for n in g["nodes"] if n["name"] == "corps")]["primitives"]
+    triangles = shapely.polygons(np.concatenate([
+        tableau(g, binaire, q["attributes"]["POSITION"]).astype(float)[
+            tableau(g, binaire, q["indices"]).astype(int).reshape(-1, 3)][:, :, [0, 2]] * (1, -1) for q in primitives]))
+    return shapely.union_all(triangles[shapely.area(triangles) > 1e-4])   # un mur vertical n'a pas d'emprise
+
+
+def poser(geometrie, x: float, y: float, cap: float):
+    """Géométrie du repère d'un modèle (Est, Nord à cap nul) posée au point (x, y), façade au cap grille `cap`."""
+    c, s = np.cos(np.radians(cap)), np.sin(np.radians(cap))
+    return shapely.transform(geometrie, lambda p: np.column_stack([x + p[:, 0] * c + p[:, 1] * s,
+                                                                   y - p[:, 0] * s + p[:, 1] * c]))
+
+
+def sol_visible(maitre, noeuds: np.ndarray, pas: float, x0: float, y0: float):
+    """Fonction (x, y) → cote de ce qu'on voit au sol : le dessus de la plus haute plate-forme à plat qui couvre le
+    point, sinon le terrain 3D, interpolé entre ses nœuds."""
+    dalles = [(o["geometry"], haut) for couche in ("LNDARE_A", "SLCONS_A") for o, haut in cotes(maitre, couche)]
+    arbre = shapely.STRtree([g for g, _ in dalles])
+
+    def lire(x: np.ndarray, y: np.ndarray) -> np.ndarray:
+        c, l = (x - x0) / pas, (y - y0) / pas
+        k, m = np.clip(c.astype(int), 0, noeuds.shape[1] - 2), np.clip(l.astype(int), 0, noeuds.shape[0] - 2)
+        u, v = c - k, l - m
+        cote = (noeuds[m, k] * (1 - u) * (1 - v) + noeuds[m, k + 1] * u * (1 - v)
+                + noeuds[m + 1, k] * (1 - u) * v + noeuds[m + 1, k + 1] * u * v)
+        for point, dalle in zip(*arbre.query(shapely.points(x, y), predicate="intersects")):
+            cote[point] = max(cote[point], dalles[dalle][1])
+        return cote
+    return lire
+
+
+def placements(maitre, sol, niveaux: dict) -> list[dict]:
+    """Poses des objets ponctuels qui nomment un remarquable (format : en tête du fichier). L'origine du modèle va au
+    sol du monde au point du maître (`sol` : sol_visible) ; celle d'un modèle dont la fiche la met ailleurs qu'au sol
+    (`charte.origine_ign69_m` du catalogue), à cette altitude ramenée au niveau moyen. Arrêt si le modèle, ou sa
+    variante à l'échelle, n'est pas un remarquable de la banque : rien ne le livrerait."""
+    catalogue = json.loads((BANQUE / "catalogue.json").read_text(encoding="utf-8"))
+
+    def en_banque(o: dict, modele: str) -> dict:
+        if catalogue.get(modele, {}).get("categorie") != "remarquables":
+            raise SystemExit(f"{o['id_monde']} : modèle {modele} absent des remarquables de la banque "
+                             "(python -m outils.monde_3d.banque_remarquables d'abord)")
+        return catalogue[modele]
+
     poses = []
-    for couche, objets in maitre.items():
-        for o in objets if couche.endswith("_P") and not balise(couche[:6]) else ():
-            if o["x3d_modele"] is not None:
-                dessus = par_id.get(o["id_support"], {}).get("x3d_hauteur")
-                # rotation : cap grille vers lequel regarde la façade (§ 7.9.3), 0 faute de champ dans le maître
-                poses.append({"id_monde": o["id_monde"], "modele": o["x3d_modele"],
-                              "position": [o["geometry"].x, o["geometry"].y], "rotation_deg": 0.0,
-                              "reference_cote": "sol" if dessus is None else "absolue", "cote": dessus or 0.0,
-                              **DRAPEAUX})
+    for _, o in a_modele(maitre, catalogue):
+        x, y, entree = o["geometry"].x, o["geometry"].y, en_banque(o, o["x3d_modele"])
+        absolue = entree["charte"].get("origine_ign69_m")
+        cote = float(sol(np.array([x]), np.array([y]))[0]) if absolue is None else absolue - niveaux["nm_ign69"]
+        modele = variante(o["x3d_modele"], entree["dimensions"]["hauteur"],
+                          hauteur_amer(o, maitre, niveaux["pm95"], cote))[0]
+        en_banque(o, modele)   # la variante à l'échelle, elle aussi
+        poses.append({"id_monde": o["id_monde"], "modele": modele, "fichier": f"remarquables/{modele}.glb",
+                      "position": [x, y],   # cap grille = cap vrai − convergence (§ 4.7)
+                      "rotation_deg": ((o["x3d_cap"] or 0.0) - float(geo.convergence(x, y))) % 360.0,
+                      "reference_cote": "sol" if absolue is None else "absolue", "cote": cote, **DRAPEAUX})
     return poses
+
+
+def sol_zone(zone: str, maitre: dict):
+    """Fonction (x, y) → cote du sol du monde d'une zone (sol_visible), depuis son MNT maître."""
+    with rasterio.open(MAITRES / zone / "mnt_maitre.tif") as mnt:
+        z, pas, (x0, y0, _, _) = mnt.read(1)[::-1], mnt.res[0], mnt.bounds   # ligne 0 au Sud
+    return sol_visible(maitre, aux_noeuds(sol(z, pas, x0, y0, plateformes(maitre))), pas, x0, y0)
 
 
 def sol(z: np.ndarray, pas: float, x0: float, y0: float, surfaces: list[tuple]) -> np.ndarray:
@@ -294,13 +448,27 @@ def morceaux(geometrie, matiere, i: int, j: int) -> list:
 def decouper(zone: str, fiche: dict, maitre: dict, z: np.ndarray, pas: float, x0: float, y0: float) -> dict:
     """Premier temps : écrit pour chaque tuile qui a une 3D sa grille d'altitude, ses placements et les entrées de
     Blender ; rend la description de la zone passée à Blender, dont les tuiles telles que les liste l'index."""
-    intermediaire, sortie = BUILD / "monde_3d" / zone, BUILD / "godot" / "tuiles"
-    for dossier in (intermediaire, sortie):
+    intermediaire, sortie, modeles = BUILD / "monde_3d" / zone, BUILD / "godot" / "tuiles", BUILD / "godot" / "remarquables"
+    for dossier in (intermediaire, sortie, modeles):
         shutil.rmtree(dossier, ignore_errors=True)
     zh, n = fiche["niveaux"]["zh"], round(COTE / pas)
     noeuds, pieces = pieces_cotees(maitre, fiche, z, pas, x0, y0)
     marges = np.pad(noeuds, 1, mode="edge")   # un rang de nœuds de plus autour de chaque tuile, pour ses normales
-    poses, tuiles, cales = placements(maitre), [], pentes(maitre)
+    sol_monde, tuiles, cales = sol_visible(maitre, noeuds, pas, x0, y0), [], pentes(maitre)
+    poses = placements(maitre, sol_monde, fiche["niveaux"])
+    # shortcut: les .glb de remarquables/, bâti collé compris, n'entrent dans aucune version du monde ; à reprendre avec
+    # le manifeste (§ 7.12.5)
+    for modele in sorted({p["modele"] for p in poses}):
+        modeles.mkdir(exist_ok=True)
+        shutil.copyfile(BANQUE / "remarquables" / f"{modele}.glb", modeles / f"{modele}.glb")
+    # Bâti collé : un .glb par tuile, livré comme un remarquable et posé au coin de sa tuile (en tête du fichier).
+    batis, registre = bati.construire(
+        maitre, fiche["niveaux"]["pm95"], sol_monde,
+        [(p["id_monde"], p["modele"], poser(emprise_sol(BANQUE / p["fichier"]), *p["position"], p["rotation_deg"]))
+         for p in poses], COTE, ENFOUISSEMENT)
+    for (i, j), octets in batis.items():
+        modeles.mkdir(exist_ok=True)
+        (modeles / f"bati_{i}_{j}.glb").write_bytes(octets)
 
     def en_pente(morceau, id_monde, haut, i, j):
         """Morceau d'une cale : chaque sommet reçoit sa cote sur le plan incliné (coordonnées à trois composantes)."""
@@ -322,6 +490,11 @@ def decouper(zone: str, fiche: dict, maitre: dict, z: np.ndarray, pas: float, x0
                        for morceau in morceaux(geometrie, matiere, i, j)]
             mobilier = [{**p, "position": [p["position"][0] - i * COTE, p["position"][1] - j * COTE]}
                         for p in poses if (p["position"][0] // COTE, p["position"][1] // COTE) == (i, j)]
+            if (i, j) in batis:
+                mobilier.append({"id_monde": f"bati_{i}_{j}", "modele": "bati",
+                                 "fichier": f"remarquables/bati_{i}_{j}.glb", "position": [0.0, 0.0],
+                                 "rotation_deg": 0.0, "reference_cote": "absolue", "cote": 0.0,
+                                 **DRAPEAUX, "collision": False})
             if terrain[1:-1, 1:-1].max() < zh and not entites and not mobilier:
                 continue   # entièrement sous le zéro hydrographique et sans ouvrage : pas de 3D (§ 7.5.2)
             entrees = {"sol.bin": terrain.astype("<f4").tobytes(),
@@ -358,6 +531,7 @@ def decouper(zone: str, fiche: dict, maitre: dict, z: np.ndarray, pas: float, x0
                    "vue": {"cible": cible.tolist(), "large": (large / np.hypot(*large)).tolist(),
                            "recul": 1.2 * float(np.hypot(x_max - x_min, y_max - y_min))}}
     (intermediaire / "zone.json").write_bytes(texte(description))
+    (intermediaire / "bati.json").write_bytes(texte(registre))   # pour le contrôle : où est chaque bâtiment
     return description
 
 
@@ -368,19 +542,11 @@ def lire_glb(chemin: Path) -> tuple[dict[str, np.ndarray], int]:
     magie, _, longueur, taille_json = struct.unpack_from("<4sIII", octets)
     assert magie == b"glTF" and longueur == len(octets), f"{chemin} : pas un .glb entier"
     gltf, binaire = json.loads(octets[20:20 + taille_json]), octets[20 + taille_json + 8:]
-
-    def tableau(indice, type_):
-        acces = gltf["accessors"][indice]
-        vue = gltf["bufferViews"][acces["bufferView"]]
-        assert "byteStride" not in vue, f"{chemin} : tampon entrelacé"
-        return np.frombuffer(binaire, type_, acces["count"] * (3 if acces["type"] == "VEC3" else 1),
-                             vue.get("byteOffset", 0) + acces.get("byteOffset", 0))
-
     noeuds = {}
     for noeud in gltf["nodes"]:
         assert not {"translation", "rotation", "scale", "matrix"} & set(noeud), f"{chemin} : {noeud['name']} déplacé"
         if "mesh" in noeud:
-            p = np.concatenate([tableau(primitive["attributes"]["POSITION"], "<f4").reshape(-1, 3)
+            p = np.concatenate([tableau(gltf, binaire, primitive["attributes"]["POSITION"])
                                 for primitive in gltf["meshes"][noeud["mesh"]]["primitives"]])
             noeuds[noeud["name"]] = np.column_stack([p[:, 0], -p[:, 2], p[:, 1]]).astype(float)
     triangles = sum(gltf["accessors"][primitive["indices"]]["count"] // 3
@@ -487,13 +653,282 @@ def controler(zone: str, fiche: dict, maitre: dict) -> None:
     ok(not ouverts, "aucun jour au bord d'une dalle (voisin aussi haut, ou parement jusqu'à lui)"
        + "".join("\n    " + cas for cas in ouverts))
 
+    # Remarquables : relus dans mobilier.json et remarquables/, posés comme le dit le contrat, puis comparés au maître
+    # et à la bibliothèque, placée comme elle se plaçait (X à l'Est vrai, Z au Sud vrai, origine à la position de sa
+    # fiche) par PROJ, et non par le module géo qui a posé.
+    proj, sol = pyproj.Proj(REGION["projection"]["proj"]), sol_visible(maitre, noeuds, mnt.res[0], *mnt.bounds[:2])
+    niveaux, objets = fiche["niveaux"], {o["id_monde"]: o for couche in maitre.values() for o in couche}
+    pm95, catalogue = niveaux["pm95"], json.loads((BANQUE / "catalogue.json").read_text(encoding="utf-8"))
+    poses = {p["id_monde"]: (p, np.array([i * COTE, j * COTE]) + p["position"])
+             for (i, j), dossier in dossiers.items() if (dossier / "mobilier.json").exists()
+             for p in json.loads((dossier / "mobilier.json").read_text(encoding="utf-8"))["placements"]}
+    colles = {i: p for i, (p, _) in poses.items() if p["modele"] == "bati"}   # bâti collé : contrôlé à part
+    poses = {i: pose for i, pose in poses.items() if i not in colles}
+    nombre = Counter(p["modele"] for p, _ in poses.values())
+    sources = Counter(catalogue[p["modele"]].get("variante_de", p["modele"]) for p, _ in poses.values())
+    contenus = {o["id_monde"]: o["x3d_dans"] for o in objets.values() if o.get("x3d_dans") is not None}
+    posees = {}   # {id_monde: sommets du modèle posé (x, y, cote)}
+
+    def cime(id_monde: str, point) -> tuple[float, float]:
+        """Cote du plus haut sommet du modèle posé pour un objet, et distance du point à son aplomb ; d'un modèle
+        qui représente plusieurs objets, sa partie à moins de ACCROCHAGE du point."""
+        pose = posees[id_monde]
+        if id_monde in contenus.values():
+            pose = pose[np.hypot(*(pose[:, :2] - point).T) < ACCROCHAGE]
+        haut = pose[pose[:, 2] > pose[:, 2].max() - 1e-3]
+        return float(haut[:, 2].max()), float(np.hypot(*(haut[:, :2].mean(axis=0) - point)))
+
+    ecart, ecart_cap, ecart_place, lignes, mal, foyers, sans_fiche = 0.0, 0.0, 0.0, [], [], [], []
+    listes = {titre: [] for titre in (
+        f"sommets à plus de {ECART_SOMMET:g} m de la cote du maître (HEIGHT + PM du coefficient 95), modèles non retouchés",
+        f"sol du monde au point à plus de {ECART_SOMMET:g} m de l'altitude de sol de la fiche du modèle (poses que la "
+        "fiche place)",
+        "caps corrigés par la fiche de zone : place de la bibliothèque tournée d'autant autour du point",
+        "pied des immeubles sans jupe d'un groupe, face au sol du monde (ils ne comptent pas parmi les remarquables en "
+        "l'air)",
+        "dessus de la plate-forme du modèle (fiche du modèle) face au dessus de l'ouvrage du maître qui le porte",
+        "objets dans le modèle d'un autre (x3d_dans) : sommet du modèle près de leur point, face à leur sommet au maître")}
+    sommets_hors, sols_hors, corriges, immeubles, dessus, dans_autre = listes.values()
+    for id_monde, (p, xy) in sorted(poses.items()):
+        o, modele, entree = objets[id_monde], p["modele"], catalogue[p["modele"]]
+        corps = lire_glb(racine / p["fichier"])[0]["corps"]   # (Est, Nord, haut) à cap nul, depuis l'origine
+        pose = posees[id_monde] = np.column_stack([shapely.get_coordinates(poser(
+            shapely.multipoints(corps[:, :2]), *xy, p["rotation_deg"])), p["cote"] + corps[:, 2]])
+        lon, lat = proj(*xy, inverse=True)
+        ecart = max(ecart, float(np.hypot(*(xy - (o["geometry"].x, o["geometry"].y)))))
+        vrai = (p["rotation_deg"] + proj.get_factors(lon, lat).meridian_convergence) % 360.0
+        ecart_cap = max(ecart_cap, abs((vrai - (o["x3d_cap"] or 0.0) + 180.0) % 360.0 - 180.0))
+        ici, de_fiche = float(sol(np.array([xy[0]]), np.array([xy[1]]))[0]), ""
+        if "bibliotheque" in fiche.get("sources", {}):   # zone sans bibliothèque : rien à quoi comparer
+            nom = entree.get("variante_de", modele)
+            source = SOURCES / fiche["sources"]["bibliotheque"] / nom / nom
+            lieu = json.loads(source.with_suffix(".json").read_text(encoding="utf-8"))["position"]
+            g, (binaire,) = lire_gltf(source.with_suffix(".glb"))
+            v = np.concatenate([tableau(g, binaire, q["attributes"]["POSITION"]) for q in g["meshes"][0]["primitives"]
+                                ]).astype(float) * entree["charte"].get("echelle", 1.0)
+            origine = np.array(proj(lieu["lon"], lieu["lat"]))
+            if (sources[nom] > 1 or nom != modele) and np.hypot(*(origine - xy)) > ECART_MAX:
+                origine = xy   # autre pose d'un modèle posé plusieurs fois, ou variante : la fiche ne la place pas
+                sans_fiche.append(id_monde)
+            else:
+                sol_fiche = lieu["altitude_sol_ign69_m"] - niveaux["nm_ign69"]
+                de_fiche = f", fiche {sol_fiche:.2f} m ({ici - sol_fiche:+.2f})"
+                if abs(ici - sol_fiche) > ECART_SOMMET:
+                    sols_hors.append(f"{id_monde} {modele} : sol du monde {ici:.2f} m, fiche {sol_fiche:.2f} m, écart "
+                                     f"{ici - sol_fiche:+.2f} m ; origine posée à {p['cote']:.2f} m "
+                                     f"({p['reference_cote']})")
+            g_ = np.radians(proj.get_factors(lieu["lon"], lieu["lat"]).meridian_convergence)
+            place = np.column_stack([origine[0] + v[:, 0] * np.cos(g_) + v[:, 2] * np.sin(g_),   # Nord vrai = −Z
+                                     origine[1] + v[:, 0] * np.sin(g_) - v[:, 2] * np.cos(g_), p["cote"] + v[:, 1]])
+            tourne = ((o["x3d_cap"] or 0.0) - entree["charte"]["cap_deg"]) % 360.0
+            if tourne:
+                place[:, :2] = shapely.get_coordinates(poser(shapely.multipoints(place[:, :2] - xy), *xy, tourne))
+                corriges.append(f"{id_monde} {modele} : {o['x3d_cap']:g}° au maître pour "
+                                f"{entree['charte']['cap_deg']:g}° d'après la fiche du modèle")
+            ecart_place = max(ecart_place, float(np.linalg.norm(pose - place, axis=1).max())
+                              if len(pose) == len(place) else np.inf)
+            plateforme = re.search(r"plateforme à ([\d,]+) m", lieu.get("note", ""))
+            porteur = objets.get(o["id_support"], {}).get("x3d_hauteur")
+            if plateforme and porteur is not None:
+                haut = p["cote"] + float(plateforme[1].replace(",", "."))
+                dessus.append(f"{id_monde} {modele} : plate-forme à {haut:.2f} m ({plateforme[1]} m sur l'origine), "
+                              f"{o['id_support']} à {porteur:.2f} m, sol du monde au point {ici:.2f} m : "
+                              f"{haut - porteur:+.2f} m")
+        sommet, au_maitre = cime(id_monde, xy)[0], "sans sommet au maître"
+        if o["HEIGHT"] is not None:
+            au_maitre = f"maître {o['HEIGHT'] + pm95:.2f} m ({sommet - o['HEIGHT'] - pm95:+.2f})"
+            if abs(sommet - o["HEIGHT"] - pm95) > ECART_SOMMET:
+                sommets_hors.append(f"{id_monde} {modele} : sommet à {sommet:.2f} m, {au_maitre}")
+        # Bas du modèle posé : `sous`, ce dont il passe sous le sol du monde (négatif : au-dessus) ; `cache`, le même
+        # face aux plus basses mers là où le sol est plus bas qu'elles : ce qui reste sous l'eau ne se voit jamais.
+        points, de_jupe = bas(racine / p["fichier"])
+        au_sol = shapely.get_coordinates(poser(shapely.multipoints(points[:, :2]), *xy, p["rotation_deg"]))
+        sous = sol(au_sol[:, 0], au_sol[:, 1]) - p["cote"] - points[:, 2]
+        cache = np.maximum(sous, niveaux["zh"] - p["cote"] - points[:, 2])
+        if de_jupe.any():
+            jupe = f"bas de la jupe {cache[de_jupe].min():.2f} m sous le sol au moins"
+            if cache[de_jupe].min() < 0.0:
+                mal.append(f"{id_monde} {modele} : bas de la jupe {-cache[de_jupe].min():.2f} m au-dessus du sol")
+            elif sous[de_jupe].min() < 0.0:
+                jupe += f" (sous le zéro hydrographique, {-sous[de_jupe].min():.2f} m au-dessus du fond au plus)"
+        else:
+            plus_bas = cache[points[:, 2].argmin()]
+            jupe = f"sans jupe, plus bas point {abs(plus_bas):.2f} m {'sous le' if plus_bas >= 0.0 else 'au-dessus du'} sol"
+            if plus_bas < 0.0 and "immeubles" not in entree["dimensions"]:
+                mal.append(f"{id_monde} {modele} : {jupe}")
+        if "immeubles" in entree["dimensions"]:
+            pieds = sous[~de_jupe]
+            immeubles.append(f"{id_monde} {modele} : en l'air sur {(pieds < -ECART_MAX).mean():.0%} du pied, de plus de "
+                             f"{ECART_SOMMET:g} m sur {(pieds < -ECART_SOMMET).mean():.0%} (jusqu'à "
+                             f"{max(-pieds.min(), 0.0):.2f} m) ; enterré de plus de {ECART_SOMMET:g} m sur "
+                             f"{(pieds > ECART_SOMMET).mean():.0%} (jusqu'à {max(pieds.max(), 0.0):.2f} m)")
+        if p["reference_cote"] == "sol" and ici < pm95:
+            mal.append(f"{id_monde} : sol du monde au point à {ici:.2f} m, sous la PM du coefficient 95")
+        for feu in maitre["LIGHTS_P"]:
+            if feu["id_support"] == id_monde and feu["HEIGHT"] is not None:
+                foyer, point = feu["HEIGHT"] + pm95, feu["geometry"]
+                dans = all(len(part) and shapely.MultiPoint(part[:, :2]).convex_hull.covers(point)
+                           for part in (pose[pose[:, 2] >= foyer], pose[pose[:, 2] <= foyer]))
+                foyers.append((dans and foyer < sommet, f"{feu['id_monde']} à {foyer:.2f} m, {sommet - foyer:.2f} m "
+                                                        f"sous le sommet de {id_monde}"))
+        lignes.append(f"{id_monde} {modele} : cap {o['x3d_cap'] or 0.0:g}° vrai, {p['rotation_deg']:.2f}° grille ; "
+                      f"origine à {p['cote']:.2f} m ({p['reference_cote']}), sol du monde au point {ici:.2f} m{de_fiche}"
+                      f" ; {jupe} ; sommet à {sommet:.2f} m, {au_maitre}")
+    for id_monde, hote in sorted(contenus.items()):
+        o = objets[id_monde]
+        sommet, distance = cime(hote, np.array([o["geometry"].x, o["geometry"].y]))
+        dans_autre.append(f"{id_monde} dans {poses[hote][0]['modele']} ({hote}) : sommet du modèle à {sommet:.2f} m, à "
+                          f"{distance:.2f} m du point du maître ; maître {o['HEIGHT'] + pm95:.2f} m "
+                          f"({sommet - o['HEIGHT'] - pm95:+.2f})")
+    ok(set(poses) == {o["id_monde"] for _, o in a_modele(maitre, catalogue)} and ecart < ECART_MAX and all(
+        (racine / p["fichier"]).read_bytes() == (BANQUE / p["fichier"]).read_bytes() for p, _ in poses.values()),
+       f"{len(poses)} remarquables posés, ceux du maître, chacun à son point : écart max {ecart * 1000:.2f} mm ; "
+       f"{len(nombre)} modèles livrés, identiques à ceux de la banque" + "".join("\n    " + l for l in lignes))
+    ok(ecart_cap < 1e-6, "cap de chaque remarquable : cap grille + convergence de PROJ = x3d_cap du maître (0 s'il "
+                         f"est nul), écart max {ecart_cap:.1e}°")
+    ok(ecart_place < ECART_MAX, "chaque modèle posé occupe la place que la bibliothèque lui donnait (origine à la "
+       f"position de sa fiche, X à l'Est vrai, Z au Sud vrai), jupe comprise : écart max {ecart_place * 1000:.1f} mm "
+       "sur tous les sommets ; poses que la fiche ne place pas (autre pose, variante à l'échelle), comparées à leur "
+       f"point : {', '.join(sans_fiche) or 'aucune'}")
+    ok(not mal, "aucun remarquable en l'air (bas de la jupe, ou plus bas point d'un modèle sans jupe, sous le sol du "
+                "monde ou sous les plus basses mers, partout le long du pied) ni sous l'eau (sol au point du maître "
+                "au-dessus de la PM du coefficient 95)" + "".join("\n    " + l for l in mal))
+    ok(all(bon for bon, _ in foyers), f"{len(foyers)} feux portés par un remarquable, foyer sous son sommet et dans "
+                                      "le modèle : " + " ; ".join(l for _, l in foyers))
+    for titre, cas in listes.items():
+        print(f"  {titre} : {len(cas)}" + "".join("\n    " + l for l in cas))
+
     print(f"  monde {monde['version']} ; tuile : version, triangles du terrain et des ouvrages, octets par fichier")
     for cle, t in sorted(tuiles.items()):
         tailles = ", ".join(f"{f} {(dossiers[cle] / f).stat().st_size}" for f in t["fichiers"])
         print(f"    {cle[0]}_{cle[1]} : {t['version']}, {poids[cle][0]} + {poids[cle][1]} triangles ; {tailles}")
     total = sum(f.stat().st_size for f in (racine / "tuiles").rglob("*") if f.is_file())
-    print(f"  total : {sum(a for a, _ in poids.values())} + {sum(b for _, b in poids.values())} triangles, "
+    print(f"  tuiles : {sum(a for a, _ in poids.values())} + {sum(b for _, b in poids.values())} triangles, "
           f"{total} octets")
+    print("  remarquables : modèle, poses, triangles (dont 12 de collision), octets")
+    triangles = {m: lire_glb(racine / "remarquables" / f"{m}.glb")[1] for m in sorted(nombre)}
+    for m, n in triangles.items():
+        print(f"    {m} : {nombre[m]} pose(s), {n} triangles, {(racine / 'remarquables' / f'{m}.glb').stat().st_size} "
+              "octets")
+    octets = sum((racine / "remarquables" / f"{m}.glb").stat().st_size for m in triangles)
+    print(f"  remarquables : {sum(triangles.values())} triangles pour {len(triangles)} modèles, "
+          f"{sum(nombre[m] * n for m, n in triangles.items())} une fois posés, {octets} octets ; zone, hors bâti : "
+          f"{total + octets} octets")
+    controler_bati(zone, fiche, maitre, sol, colles, ok)
+
+
+def controler_bati(zone: str, fiche: dict, maitre: dict, sol, colles: dict, ok) -> None:
+    """Bâti collé (bati.py), relu dans ses .glb et comparé au maître à l'aide du registre de sa construction
+    (build/monde_3d/<zone>/bati.json : où est chaque bâtiment dans les fichiers) ; puis ses comptes. `sol` : fonction
+    (x, y) → cote du sol du monde ; `colles` : placements du bâti lus dans les mobilier.json ; `ok` : celui de
+    controler."""
+    racine, pm95 = BUILD / "godot", fiche["niveaux"]["pm95"]
+    registre = json.loads((BUILD / "monde_3d" / zone / "bati.json").read_text(encoding="utf-8"))
+    palette = json.loads(bati.PALETTE.read_text(encoding="utf-8"))
+    objets = {o["id_monde"]: o for couche in gabarit.BATI for o in maitre[couche]}
+    construits = {i: e for i, e in registre.items() if "plages" in e}
+    motifs = {}
+    for id_monde, e in registre.items():
+        if "motif" in e:
+            motifs.setdefault(e["motif"], []).append(id_monde)
+    ok(set(registre) == set(objets) and len(construits) + sum(map(len, motifs.values())) == len(objets),
+       f"{len(objets)} bâtiments et réservoirs du maître : {len(construits)} construits, "
+       f"{len(objets) - len(construits)} non construits, chacun avec son motif (tous dans build/monde_3d/{zone}/bati.json)"
+       + "".join(f"\n    {motif} : {len(ids)}" + ("" if motif.startswith("emprise") else " — " + ", ".join(
+           i + (f" ({registre[i]['part']:.0%})" if "part" in registre[i] else
+                f" (faîtage {registre[i]['faitage']:.2f} m, sol {registre[i]['sol']:.2f} m)") for i in ids))
+                 for motif, ids in sorted(motifs.items())))
+    tuiles = sorted({tuple(e["tuile"]) for e in construits.values()})
+    fichiers = {t: racine / "remarquables" / f"bati_{t[0]}_{t[1]}.glb" for t in tuiles}
+    ok({f.stem for f in (racine / "remarquables").glob("bati_*.glb")} == set(colles) == {f.stem for f in fichiers.values()}
+       and all(p == {"id_monde": i, "modele": "bati", "fichier": f"remarquables/{i}.glb", "position": [0.0, 0.0],
+                     "rotation_deg": 0.0, "reference_cote": "absolue", "cote": 0.0, **DRAPEAUX, "collision": False}
+               for i, p in colles.items()),
+       f"bâti collé : {len(fichiers)} fichiers remarquables/bati_<i>_<j>.glb, un par tuile qui porte un bâtiment, chacun "
+       "posé par un placement au coin de sa tuile, cap 0, cote 0, sans collision")
+
+    # Maillages : un nœud « corps », une primitive par matériau ; positions ramenées à (Est, Nord, cote).
+    lus, valides, images, video, dessus = {}, True, True, {}, lambda v: np.column_stack([v[:, 0], -v[:, 2], v[:, 1]])
+    for tuile, chemin in fichiers.items():
+        g, (binaire,) = lire_gltf(chemin)
+        valides &= g["nodes"] == [{"name": "corps", "mesh": 0}] and len(g["meshes"]) == 1
+        for q in g["meshes"][0]["primitives"]:
+            nom = g["materials"][q["material"]]["name"]
+            p, n = (dessus(tableau(g, binaire, q["attributes"][a]).astype(float)) for a in ("POSITION", "NORMAL"))
+            t = tableau(g, binaire, q["indices"]).reshape(-1, 3)
+            uv = tableau(g, binaire, q["attributes"]["TEXCOORD_0"]) if "TEXCOORD_0" in q["attributes"] else np.zeros(1)
+            lus[*tuile, nom] = p, n, t
+            a, b, c = (p[t[:, k]] for k in range(3))
+            geometrique = np.cross(b - a, c - a)
+            valides &= (t.max() < len(p) and all(np.isfinite(v).all() for v in (p, n, uv))
+                        and (np.linalg.norm(geometrique, axis=1) > 0.0).all()   # aucun triangle sans aire
+                        and np.allclose(np.linalg.norm(n, axis=1), 1.0, atol=1e-3)
+                        and ((geometrique * n[t[:, 0]]).sum(axis=1) > 0.0).all()   # sens des triangles : celui des normales
+                        and (n[:, 2] > 0.0 if nom.startswith("toit_") else np.abs(n[:, 2]) < 1e-6 if nom != "mur_reservoir"
+                             else n[:, 2] >= 0.0).all())   # toits vers le haut, murs d'aplomb
+        attendues = [(bati.PALETTE.parent / palette["murs"][m["name"][4:]]["image"]).read_bytes()
+                     for m in g["materials"] if "baseColorTexture" in m["pbrMetallicRoughness"]]
+        relues = [binaire[v.get("byteOffset", 0):v.get("byteOffset", 0) + v["byteLength"]]
+                  for v in (g["bufferViews"][i["bufferView"]] for i in g.get("images", []))]
+        images &= relues == attendues
+        video[tuile] = sum(taille_image(o)[0] * taille_image(o)[1] * 4 * 4 // 3 for o in relues)
+    ok(valides, "maillages du bâti valides : un nœud « corps » par fichier, indices dans les sommets, valeurs finies, "
+                "aucun triangle sans aire, normales unitaires, sens des triangles conforme aux normales, toits tournés "
+                "vers le haut et murs d'aplomb")
+    ok(images, "images de chaque fichier : celles de la palette de la banque, octet pour octet, une par style de murs "
+               "de la tuile, toutes employées")
+
+    ecart_faite, ecart_place, ecart_aire, marge, triangles, par_tuile = 0.0, 0.0, 0.0, np.inf, {}, Counter()
+    for id_monde, e in construits.items():
+        o, (i, j) = objets[id_monde], e["tuile"]
+        mur = "mur_" + o["x3d_gabarit"].split("/")[0]
+        sommets = np.concatenate([lus[i, j, nom][0][v:v + nv] for nom, (v, nv, _, _) in e["plages"].items()])
+        sommets[:, :2] += (i * COTE, j * COTE)
+        ecart_faite = max(ecart_faite, abs(sommets[:, 2].max() - o["HEIGHT"] - pm95))
+        ecart_place = max(ecart_place, float(shapely.distance(shapely.points(sommets[:, :2]), o["geometry"]).max()))
+        # murs du bas : pans (quatre sommets à normale horizontale) qui partent du pied ; leur tour donne l'aire de
+        # l'emprise construite (matière à gauche du parcours), et le sol est lu tous les PAS_PIED le long d'eux
+        v, nv = e["plages"][mur][:2]
+        pans = (lus[i, j, mur][0][v:v + nv] + (i * COTE, j * COTE, 0.0))[np.abs(lus[i, j, mur][1][v:v + nv, 2]) < 1e-6]
+        pans = pans.reshape(-1, 4, 3)
+        pans = pans[np.abs(pans[:, 0, 2] - e["bas"]) < 1e-3]
+        a, b = pans[:, 0, :2], pans[:, 1, :2]
+        aire = float((a[:, 0] * b[:, 1] - b[:, 0] * a[:, 1]).sum()) / 2
+        ecart_aire = max(ecart_aire, abs(aire - o["geometry"].area) / (o["geometry"].length * bati.TOLERANCE))
+        pied = np.concatenate([p + np.linspace(0.0, 1.0, int(np.hypot(*(q - p)) // PAS_PIED) + 2)[:, None] * (q - p)
+                               for p, q in zip(a, b)])
+        marge = min(marge, float((sol(pied[:, 0], pied[:, 1]) - sommets[:, 2].min()).min()))
+        triangles[id_monde] = sum(nt for _, _, _, nt in e["plages"].values())
+        par_tuile[i, j] += triangles[id_monde]
+    ok(ecart_faite < 0.01, f"faîtage de chaque bâtiment construit à sa cote (HEIGHT + PM du coefficient 95) : écart max "
+                           f"{ecart_faite * 1000:.2f} mm")
+    ok(ecart_place < 0.01 and ecart_aire < 1.0,
+       f"chaque bâtiment à sa place : tous ses sommets dans l'emprise du maître, écart max {ecart_place * 1000:.2f} mm ; "
+       f"tour de ses murs fermé, tourné vers le dehors, d'une aire à moins de (périmètre × {bati.TOLERANCE:g} m) de "
+       f"celle du maître : {ecart_aire:.0%} de cette borne au plus")
+    ok(marge > 0.0, f"pied des murs de chaque bâtiment sous le sol du monde, partout le long d'eux : {marge:.2f} m au moins")
+
+    formes = Counter(e["forme"] for e in construits.values())
+    retombes = sorted(i for i, e in construits.items() if "retombe" in e)
+    print("  toits : " + ", ".join(f"{n} {f}" for f, n in sorted(formes.items()))
+          + f" ; retombés en toit plat, le retrait ayant échoué : {len(retombes)}"
+          + (" — " + ", ".join(f"{i} ({registre[i]['retombe']})" for i in retombes) if retombes else ""))
+    mordent = sorted((e["mord"][1], f"{i} ({e['mord'][0]:.0%})") for i, e in construits.items() if "mord" in e)
+    print(f"  construits bien qu'un remarquable couvre de 10 à 50 % de leur emprise (à voir sur les vues) : {len(mordent)}"
+          + "".join(f"\n    {r} : " + ", ".join(b for s, b in mordent if s == r) for r in sorted({s for s, _ in mordent})))
+    nombres = np.array(list(triangles.values()))
+    plus_lourd = max(triangles, key=triangles.get)
+    print(f"  triangles par bâtiment : {nombres.mean():.1f} en moyenne, {int(np.median(nombres))} en médiane, "
+          f"{nombres.max()} au plus ({plus_lourd}, {objets[plus_lourd]['geometry'].area:.0f} m²)")
+    print("  bâti collé : tuile, bâtiments, triangles, primitives, octets du fichier, mémoire vidéo de ses images")
+    for (i, j), chemin in fichiers.items():
+        print(f"    {i}_{j} : {sum(tuple(e['tuile']) == (i, j) for e in construits.values())} bâtiments, "
+              f"{par_tuile[i, j]} triangles, {sum(k[:2] == (i, j) for k in lus)} primitives, {chemin.stat().st_size} octets, "
+              f"{video[i, j]} octets d'images")
+    unique = sum(m.get("octets_video", 0) for m in palette["murs"].values())
+    print(f"  bâti de la zone : {sum(par_tuile.values())} triangles, {sum(f.stat().st_size for f in fichiers.values())} "
+          f"octets ; palette : {unique} octets en mémoire vidéo pour ses {sum('image' in m for m in palette['murs'].values())} "
+          f"images, {sum(video.values())} si chaque fichier charge les siennes")
 
 
 def main() -> None:
@@ -511,10 +946,10 @@ def main() -> None:
 
     tuiles = decouper(zone, fiche, maitre, z, pas, x0, y0)["tuiles"]
     print(f"Découpe de {zone} : {len(tuiles)} tuiles à construire")
-    sans_cote = ({o["id_monde"] for couche in ("SLCONS_L", "SLCONS_A", "BUISGL_A") for o in maitre[couche]}
+    sans_cote = ({o["id_monde"] for couche in ("SLCONS_L", "SLCONS_A", "BRIDGE_A") for o in maitre[couche]}
                  - {piece[0] for piece in ouvrages(maitre, fiche["niveaux"]["pm95"])})
     if sans_cote:
-        print(f"  non construits, sans x3d_hauteur (ouvrage) ou HEIGHT (bâti) : {', '.join(sorted(sans_cote))}")
+        print(f"  non construits, sans cote au maître (x3d_hauteur d'un ouvrage ; pont) : {', '.join(sorted(sans_cote))}")
     estimes = sorted(o["id_monde"] for o in maitre["MORFAC_P"] if o["x3d_hauteur"] is None)
     if estimes:
         print(f"  ducs-d'Albe sans cote au maître, tête ESTIME à celle du plus proche coté : {', '.join(estimes)}")

@@ -28,9 +28,10 @@ def _texte(valeur) -> str | None:
 def choisir(classe: str, attributs: dict) -> str:
     """Identifiant du modèle dont l'entrée au catalogue porte cette classe S-57 et dont chaque attribut représenté
     est celui de l'objet ; les autres attributs de l'objet ne comptent pas. LookupError si aucun modèle, ou
-    plusieurs, ne le représentent : la banque ou le maître est à compléter, rien n'est choisi par défaut."""
+    plusieurs, ne le représentent : la banque ou le maître est à compléter, rien n'est choisi par défaut. Un
+    remarquable n'est jamais choisi ainsi : c'est le maître qui le nomme (`x3d_modele`)."""
     trouves = [identifiant for identifiant, entree in catalogue().items()
-               if entree.get("s57", {}).get("classe") == classe
+               if entree["categorie"] != "remarquables" and entree.get("s57", {}).get("classe") == classe
                and all(_texte(attributs.get(a)) == _texte(v) for a, v in entree["s57"]["attributs"].items())]
     if len(trouves) != 1:
         decrit = ", ".join(f"{a}={v}" for a, v in attributs.items() if _texte(v) is not None)
@@ -43,7 +44,8 @@ def proche(classe: str, attributs: dict) -> str | None:
     représente le plus de ses attributs, le premier dans l'ordre des identifiants à égalité ; None si la banque n'a
     aucun modèle de cette classe. L'appelant dit qu'il l'emploie : ce n'est pas le modèle de l'objet."""
     communs = {identifiant: sum(_texte(attributs.get(a)) == _texte(v) for a, v in entree["s57"]["attributs"].items())
-               for identifiant, entree in sorted(catalogue().items()) if entree.get("s57", {}).get("classe") == classe}
+               for identifiant, entree in sorted(catalogue().items())
+               if entree["categorie"] != "remarquables" and entree.get("s57", {}).get("classe") == classe}
     return max(communs, key=communs.get, default=None)
 
 
@@ -62,7 +64,7 @@ def main() -> None:
 
     from outils.monde_s57 import gabarit
 
-    classes = {entree["s57"]["classe"] for entree in catalogue().values() if "s57" in entree}
+    classes = {entree["s57"]["classe"] for entree in catalogue().values() if entree["categorie"] != "remarquables"}
     choisis = {}
     for couche in gabarit.COUCHES:
         if couche[:6] in classes:

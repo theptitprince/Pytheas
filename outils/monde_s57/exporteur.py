@@ -14,7 +14,8 @@ Navigation : un équipement (voyant, feu, signal de brume) est l'esclave de la s
 un réflecteur radar porté par une aide n'est pas un objet mais CONRAD 3 sur sa structure ; un alignement (NAVLNE, les
 RECTRC qui la touchent, les structures des feux d'alignement posées sur son tracé) est agrégé par un C_AGGR. Un
 attribut obligatoire absent du maître arrête l'export : le maître est à compléter. Un objet du maître hors de la zone
-à données (aide admise hors du patch par la fiche de zone) reste dans la cellule, qui s'étend jusqu'à lui.
+à données (aide admise hors du patch par la fiche de zone) reste dans la cellule, qui s'étend jusqu'à lui ; le bâti
+en surface, lui, couvre tout le rectangle d'une zone réelle : seul celui de la zone à données est dans la cellule.
 Normes citées : S-57 éd. 3.1 (parties 2 et 3), sa spécification de produit ENC éd. 2.0 (« App. B.1 ») et l'UOC
 éd. 4.4.0 (App. B.1, annexe A), lues sur iho.int.
 Topologie chaîne-nœud (S-57, partie 2, § 2.2.1.2) construite ici : limites ramenées au millimètre, sommet posé
@@ -74,18 +75,24 @@ MARGE_CADRE = 100.0
 # Équipements, esclaves de la structure qui les porte (UOC, § 12.1.1 et 12.1.2).
 EQUIPEMENTS = ("DAYMAR", "FOGSIG", "LIGHTS", "RADSTA", "RDOSTA", "RETRFL", "RTPBCN", "SISTAT", "SISTAW", "TOPMAR")
 # Classes dont les lignes croisent librement les autres limites : en chaîne-nœud deux arêtes peuvent se croiser hors
-# d'un nœud, seul le graphe planaire l'interdit (S-57, partie 2, § 2.2.1.2 et 2.2.1.3).
-LIBRES = ("NAVLNE", "PONTON", "RECTRC")
+# d'un nœud, seul le graphe planaire l'interdit (S-57, partie 2, § 2.2.1.2 et 2.2.1.3). Le bâti d'une zone réelle en
+# est : ses emprises, d'une autre source que le squelette, croisent les limites des terres et se recouvrent entre
+# voisines de quelques décimètres carrés.
+LIBRES = ("NAVLNE", "PONTON", "RECTRC", "BUISGL", "SILTNK", "BRIDGE")   # un pont franchit rives et limites
 # Attributs obligatoires des classes du gabarit et des dérivés (App. B.1, § 3.5.2, tableau 3.2) ; « A|B » : au moins
-# un des deux. LIGHTS et COLPAT : manquants(). TSSLPT (ORIENT, sauf jonction) n'est pas contrôlé.
+# un des deux. LIGHTS et COLPAT : manquants(). TSSLPT (ORIENT, sauf jonction) n'est pas contrôlé. BRIDGE, sur eau
+# navigable (UOC, § 4.8.10) : CATBRG ; la hauteur libre (VERCLR d'un pont fixe, VERCCL d'un pont ouvrant), obligatoire
+# elle aussi, n'est pas exigée ici : aucune source ouverte ne la donne, le maître la portera quand ETDEL la donnera
+# (terre.py liste le pont qui n'en a pas).
 OBLIGATOIRES = {
     "BCNCAR": ("BCNSHP", "CATCAM", "COLOUR"), "BCNLAT": ("BCNSHP", "CATLAM", "COLOUR"),
     "BCNSPP": ("BCNSHP", "CATSPM", "COLOUR"), "BERTHS": ("OBJNAM",), "BOYCAR": ("BOYSHP", "CATCAM", "COLOUR"),
+    "BRIDGE": ("CATBRG",),
     "BOYLAT": ("BOYSHP", "CATLAM", "COLOUR"), "BOYSPP": ("BOYSHP", "CATSPM", "COLOUR"), "DEPARE": ("DRVAL1", "DRVAL2"),
     "DEPCNT": ("VALDCO",), "DRGARE": ("DRVAL1",), "FOGSIG": ("CATFOG",), "LNDMRK": ("CATLMK", "CONVIS"),
     "M_COVR": ("CATCOV",), "M_NSYS": ("MARSYS",), "M_QUAL": ("CATZOC",), "MORFAC": ("CATMOR",),
     "NAVLNE": ("CATNAV", "ORIENT"), "OBSTRN": ("VALSOU", "WATLEV"), "RECTRC": ("ORIENT", "TRAFIC", "CATTRK"),
-    "SBDARE": ("NATSUR|NATQUA",), "TOPMAR": ("TOPSHP",), "UWTROC": ("VALSOU", "WATLEV"),
+    "SBDARE": ("NATSUR|NATQUA",), "SISTAT": ("CATSIT",), "TOPMAR": ("TOPSHP",), "UWTROC": ("VALSOU", "WATLEV"),
     "WRECKS": ("WATLEV", "CATWRK|VALSOU")}
 # Valeurs de SCAMIN (UOC, § 2.2.7.1, tableau 2.4) : un pas = la valeur suivante vers les petites échelles.
 VALEURS_SCAMIN = (19999999, 9999999, 4999999, 2999999, 1499999, 999999, 699999, 499999, 349999, 259999, 179999,
@@ -170,8 +177,10 @@ def pas_scamin(classe: str, a: dict[str, str]) -> int | None:
             return None if remarquable else 2
         case "LIGHTS":
             return 4
-        case "BERTHS" | "SBDARE" | "SOUNDG":
+        case "BERTHS" | "SBDARE" | "SISTAT" | "SOUNDG":
             return 1
+        case "RADSTA":
+            return 2
         case "BUISGL":
             secondaire = "2" in fonctions or "3" in fonctions or a.get("CONVIS") == "2"
             return 3 if remarquable or "33" in fonctions else 2 if secondaire else 1
@@ -181,6 +190,10 @@ def pas_scamin(classe: str, a: dict[str, str]) -> int | None:
             return None if remarquable or "33" in fonctions else 1
         case "MORFAC":
             return None if remarquable else 2
+        case "SILTNK" | "CRANES":
+            return None if remarquable else 1
+        case "BRIDGE":      # sur DEPARE ou DRGARE : seul cas du maître, qui ne porte que les ponts sur l'eau navigable
+            return None if remarquable else 4
         case "OBSTRN" | "UWTROC":    # ligne « covered by an area OBSTRN » non reprise : pas d'OBSTRN en surface
             return 4 if profond else None
         case "WRECKS":
@@ -210,6 +223,16 @@ def couches_maitre(maitre: Path) -> list[str]:
     """Couches de classe présentes dans un maître : un maître plus ancien que le gabarit n'a pas les dernières."""
     presentes = set(pyogrio.list_layers(maitre)[:, 0])
     return [couche for couche in gabarit.COUCHES if couche in presentes]
+
+
+def objets_maitre(maitre: Path, donnees) -> tuple[list[tuple[str, dict]], int]:
+    """Objets du maître qui entrent dans la cellule, (couche, objet), et nombre de ceux qui n'y entrent pas : le bâti
+    en surface qui sort de la zone à données (gabarit.BATI : il couvre tout le rectangle de la zone, la cellule n'en
+    porte que la part du patch)."""
+    tous = [(couche, o) for couche in couches_maitre(maitre) for o in lire(maitre, couche)]
+    dedans = donnees.buffer(TOLERANCE_POSITION)
+    gardes = [(couche, o) for couche, o in tous if couche not in gabarit.BATI or o["geometry"].covered_by(dedans)]
+    return gardes, len(tous) - len(gardes)
 
 
 def rassembler(zone: str, donnees, echelle: int) -> list[dict]:
@@ -243,8 +266,10 @@ def rassembler(zone: str, donnees, echelle: int) -> list[dict]:
     # Objets du maître hors de la zone à données (aides que la fiche d'une zone admet hors de son patch) : le
     # rectangle s'étend jusqu'à eux, à MARGE_CADRE près, et ils sont dans une zone sans données. Écart, provisoire,
     # à l'App. B.1 (§ 2.2 : zone « ne contenant pas de données ») et à l'UOC (§ 2.8.1 : rectangle borné aux données).
-    dehors = [o for couche in couches_maitre(maitre) for o in lire(maitre, couche)
-              if not o["geometry"].covered_by(donnees.buffer(TOLERANCE_POSITION))]
+    gardes, laisses = objets_maitre(maitre, donnees)
+    if laisses:
+        print(f"  bâti hors de la zone à données, laissé hors de la cellule : {laisses} bâtiments et réservoirs")
+    dehors = [o for _, o in gardes if not o["geometry"].covered_by(donnees.buffer(TOLERANCE_POSITION))]
     bas, haut, gauche, droite = lat[sud], lat[nord], lon[ouest], lon[est]
     if dehors:
         print("  hors de la zone à données, cellule étendue jusqu'à eux (M_COVR, CATCOV 2) : "
@@ -270,13 +295,12 @@ def rassembler(zone: str, donnees, echelle: int) -> list[dict]:
         objet("DEPCNT", o["geometry"], {"VALDCO": _texte(o["VALDCO"], "float64")})
     sondes = lire(derives, "SOUNDG_P")
     objet("SOUNDG", shapely.MultiPoint([o["geometry"] for o in sondes]), {}, sondes=[o["sonde"] for o in sondes])
-    for couche in couches_maitre(maitre):
+    for couche, o in gardes:
         types = {c: t for c, t in gabarit.SCHEMA[couche][1].items()
                  if c != "id_monde" and c not in gabarit.CHAMPS_3D and c not in gabarit.CHAMPS_GESTION}
-        for o in lire(maitre, couche):
-            # id_support d'une marque fixe (l'ouvrage où elle est posée) n'est pas une relation de la cellule.
-            objet(couche[:6], o["geometry"], {a: _texte(o[a], t) for a, t in types.items() if o[a] is not None},
-                  o["id_monde"], id_support=o["id_support"] if couche[:6] in (*EQUIPEMENTS, "RADRFL") else None)
+        # id_support d'une marque fixe (l'ouvrage où elle est posée) n'est pas une relation de la cellule.
+        objet(couche[:6], o["geometry"], {a: _texte(o[a], t) for a, t in types.items() if o[a] is not None},
+              o["id_monde"], id_support=o["id_support"] if couche[:6] in (*EQUIPEMENTS, "RADRFL") else None)
 
     par_id = {o["id_monde"]: o for o in objets if o["id_monde"]}
     # Réflecteur radar d'une aide à la navigation : pas d'objet, CONRAD 3 sur sa structure (UOC, § 12.1.1 et 12.12).
@@ -534,16 +558,16 @@ def catalogue(racine: Path) -> bytes:
     return b"".join(sortie)
 
 
-def controler(zone: str, chemin: Path, zh: float) -> None:
-    """Relit la cellule écrite, par GDAL et par le lecteur de Pytheas, la compare au maître et à ses dérivés relus
-    de leur côté, et arrête à la première anomalie."""
+def controler(zone: str, chemin: Path, zh: float, donnees) -> None:
+    """Relit la cellule écrite, par GDAL et par le lecteur de Pytheas, la compare au maître (ses objets de la zone à
+    données `donnees`) et à ses dérivés relus de leur côté, et arrête à la première anomalie."""
     def ok(condition, libelle: str) -> None:
         if not condition:
             raise AssertionError(libelle)
         print("  ok :", libelle)
 
     maitre, derives = MAITRES / zone / "maitre.gpkg", BUILD / "derives" / zone / "derives.gpkg"
-    du_maitre = [{**o, "classe": couche[:6]} for couche in couches_maitre(maitre) for o in lire(maitre, couche)]
+    du_maitre = [{**o, "classe": couche[:6]} for couche, o in objets_maitre(maitre, donnees)[0]]
     # Un réflecteur radar porté par une aide n'est pas un objet de la cellule (rassembler).
     reflecteurs = [o for o in du_maitre if o["classe"] == "RADRFL" and o["id_support"]]
     du_maitre = [o for o in du_maitre if not (o["classe"] == "RADRFL" and o["id_support"])]
@@ -708,7 +732,8 @@ def exporter(zone: str) -> Path:
     dsnm = f"{PRODUCTEUR}{BANDE}{s57.get('cellule', zone.upper())}.000"
     assert len(dsnm) == 12 and dsnm[:8].isalnum() and dsnm.isascii() and dsnm == dsnm.upper(), (
         f"{dsnm} : 8 caractères, chiffres et majuscules (App. B.1, § 5.6.3)")
-    objets = rassembler(zone, couverture(fiche, groupe_1_maitre(zone)), echelle)
+    donnees = couverture(fiche, groupe_1_maitre(zone))
+    objets = rassembler(zone, donnees, echelle)
     isoles, connectes, aretes = topologie(objets)
     cellule = ecrire(dsnm, s57.get("edition", 1), echelle, objets, isoles, connectes, aretes)
     racine = BUILD / "enc" / "ENC_ROOT"
@@ -719,7 +744,7 @@ def exporter(zone: str) -> Path:
     classes = sorted({o["classe"] for o in objets})
     print("  objets :", ", ".join(f"{c} {sum(o['classe'] == c for o in objets)}" for c in classes))
     print(f"  vecteurs : {len(isoles)} nœuds isolés, {len(connectes)} nœuds connectés, {len(aretes)} arêtes")
-    controler(zone, racine / dsnm, fiche["niveaux"]["zh"])
+    controler(zone, racine / dsnm, fiche["niveaux"]["zh"], donnees)
     return racine / dsnm
 
 

@@ -46,7 +46,7 @@ import shapely
 
 from outils.chemins import BUILD, CONFIG, MAITRES, SOURCES
 from outils.monde_s57 import gabarit
-from outils.monde_s57.maitre_essai import controler_maitre, ok
+from outils.monde_s57.maitre_essai import admis_hors_patch, controler_maitre, ok
 from pytheas.commun import geo
 
 PRECISION = 0.01       # m : grille des coordonnées du maître ; deux sommets communs y sont égaux au bit près
@@ -336,7 +336,7 @@ def dessiner(fiche: dict, emprise) -> dict[str, list[dict]]:
 
 def controler(chemin: Path, fiche: dict, emprise) -> None:
     """Contrôles du maître d'essai qui valent à cet étage, puis ceux des cotes."""
-    maitre = controler_maitre(chemin, fiche["zone"]["code"], emprise, fiche.get("navigation", {}).get("hors_patch", ()))
+    maitre = controler_maitre(chemin, fiche["zone"]["code"], emprise, admis_hors_patch(fiche))
     print("  objets :", ", ".join(f"{table} {len(lignes)}" for table, lignes in maitre.items() if lignes))
     terres = {o["id_monde"]: o for o in maitre["LNDARE_A"]}
     digues = [o for o in maitre["SLCONS_A"] if o["CATSLC"] not in PENTES]

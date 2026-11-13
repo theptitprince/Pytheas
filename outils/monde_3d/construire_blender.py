@@ -34,6 +34,7 @@ PANS_PIEU = 12     # pans du cylindre d'un pieu
 COULEURS = {"terrain_emerge": (0.55, 0.55, 0.55, 1.0), "fond": (0.30, 0.30, 0.30, 1.0),
             "ouvrage": (0.75, 0.75, 0.75, 1.0), "bati": (0.92, 0.92, 0.92, 1.0), "flottant": (0.65, 0.60, 0.50, 1.0),
             "mer": (0.20, 0.35, 0.45, 0.6)}
+SOLEIL, CIEL = 2.5, 0.5   # vues de contrôle : éclairement du soleil et du ciel, comme la planche du balisage. ESTIME
 
 
 def materiau(nom: str):
@@ -180,24 +181,32 @@ def ouvrages(entites: list[dict]) -> None:
 def vues(zone: dict, balisage: bool) -> None:
     """Vues de contrôle de la zone assemblée, rendues depuis les .glb produits : dessus (orthographique, Nord en
     haut) et oblique (depuis le large vers les ouvrages), avec un plan d'eau au niveau moyen, où flottent pontons et
-    bouées. `balisage` : chaque bouée, balise et voyant du balisage.json livré, au modèle de la banque livrée."""
+    bouées, et chaque remarquable de mobilier.json à son modèle livré. `balisage` : chaque bouée, balise et voyant
+    du balisage.json livré, au modèle de la banque livrée."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene, cote = bpy.context.scene, zone["cote_m"]
     x_min, y_min, x_max, y_max = zone["emprise"]
     largeur, hauteur = x_max - x_min, y_max - y_min
 
-    def importer(fichier: Path, position: Vector) -> None:
+    def importer(fichier: Path, position: Vector, cap: float = 0.0) -> None:
         bpy.ops.import_scene.gltf(filepath=str(fichier))
         for importe in bpy.context.selected_objects:
             if importe.parent is None:
                 importe.location += position
+                importe.rotation_mode = "XYZ"
+                importe.rotation_euler.z = -math.radians(cap)   # façade (+Y ici) au cap grille, compté vers l'Est
             importe.hide_render = "-colonly" in importe.name
 
+    livre = Path(zone["sortie"]).parents[1]   # build/godot
     for tuile in zone["tuiles"]:
-        for fichier in sorted((Path(zone["sortie"]) / f"{tuile['i']}_{tuile['j']}").glob("*.glb")):
-            importer(fichier, Vector((tuile["i"] * cote - x_min, tuile["j"] * cote - y_min, 0.0)))
+        dossier, coin = Path(zone["sortie"]) / f"{tuile['i']}_{tuile['j']}", Vector((
+            tuile["i"] * cote - x_min, tuile["j"] * cote - y_min, 0.0))
+        for fichier in sorted(dossier.glob("*.glb")):
+            importer(fichier, coin)
+        if (dossier / "mobilier.json").exists():   # remarquables : leur modèle livré, posé comme le dit le contrat
+            for p in json.loads((dossier / "mobilier.json").read_text(encoding="utf-8"))["placements"]:
+                importer(livre / p["fichier"], coin + Vector((*p["position"], p["cote"])), p["rotation_deg"])
     if balisage:
-        livre = Path(zone["sortie"]).parents[1]   # build/godot
         objets = json.loads((livre / "balisage.json").read_text(encoding="utf-8"))["objets"]
         modeles = json.loads((livre / "banque" / "catalogue.json").read_text(encoding="utf-8"))["modeles"]
 
@@ -212,13 +221,22 @@ def vues(zone: dict, balisage: bool) -> None:
         for e in objets.values():
             if e["modele"]:
                 importer(livre / "banque" / modeles[e["modele"]]["chemin"], pied(e))
-    objet("mer", [(0, 0, 0), (largeur, 0, 0), (largeur, hauteur, 0), (0, hauteur, 0)], [(0, 1, 2, 3)], ["mer"])
+    eau = objet("mer", [(0, 0, 0), (largeur, 0, 0), (largeur, hauteur, 0), (0, hauteur, 0)], [(0, 1, 2, 3)],
+                ["mer"]).data.materials[0]
+    eau.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = COULEURS["mer"][3]
+    eau.surface_render_method = "BLENDED"   # le fond se voit sous l'eau
+    # Rendu des matériaux des .glb eux-mêmes, images et découpes des remarquables comprises (le rendu « Workbench »
+    # ne découpe pas un matériau à masque : garde-corps, cages et fenêtres de nuit y sortent en aplats noirs), sous
+    # un soleil au Sud-Ouest, qui éclaire les faces vues du large, et un ciel uni.
+    scene.render.engine = "BLENDER_EEVEE"
+    scene.view_settings.view_transform = "Standard"   # couleurs des matériaux sans courbe de rendu
     scene.world = bpy.data.worlds.new("ciel")
-    scene.world.color = (0.75, 0.80, 0.85)
-    scene.render.engine = "BLENDER_WORKBENCH"
-    scene.display.shading.light, scene.display.shading.color_type = "STUDIO", "MATERIAL"
-    scene.display.shading.show_shadows = scene.display.shading.show_cavity = True
-    scene.display.shading.shadow_intensity = 0.3   # ESTIME (lisibilité) : une face à l'ombre reste grise
+    ciel = scene.world.node_tree.nodes["Background"].inputs
+    ciel["Color"].default_value, ciel["Strength"].default_value = (0.75, 0.80, 0.85, 1.0), CIEL
+    soleil = bpy.data.objects.new("soleil", bpy.data.lights.new("soleil", "SUN"))
+    soleil.data.energy = SOLEIL
+    soleil.rotation_euler = Vector((0.5, 0.7, -0.5)).to_track_quat("-Z", "Y").to_euler()   # rayons vers le Nord-Est
+    scene.collection.objects.link(soleil)
 
     def prendre(nom: str, position, visee, resolution, ortho=None) -> None:
         optique = bpy.data.cameras.new(nom)
@@ -231,8 +249,6 @@ def vues(zone: dict, balisage: bool) -> None:
         camera.rotation_euler = (Vector(visee) - Vector(position)).to_track_quat("-Z", "Y").to_euler()
         scene.camera, scene.render.filepath = camera, str(Path(zone["apercus"]) / f"{nom}.png")
         scene.render.resolution_x, scene.render.resolution_y = resolution
-        # vue oblique : éclairage fixe dans le monde, qui détache les parements ; dessus : éclairage de face
-        scene.display.shading.use_world_space_lighting = not ortho
         bpy.ops.render.render(write_still=True)
 
     centre = (largeur / 2, hauteur / 2)

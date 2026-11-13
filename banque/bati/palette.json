@@ -1,0 +1,141 @@
+{
+ "format": 1,
+ "mesure": "zone le_havre, telechargements/ign_decor_baie_de_seine (IGN, BD ORTHO), médiane au pas de 1 m",
+ "murs": {
+  "reconstruction": {
+   "image": "reconstruction.png",
+   "pixels": [
+    64,
+    64
+   ],
+   "octets_video": 21845,
+   "travee_m": 3.1,
+   "etage_m": 3.1
+  },
+  "beton": {
+   "image": "beton.png",
+   "pixels": [
+    64,
+    64
+   ],
+   "octets_video": 21845,
+   "travee_m": 3.0,
+   "etage_m": 2.8
+  },
+  "brique": {
+   "image": "brique.png",
+   "pixels": [
+    64,
+    64
+   ],
+   "octets_video": 21845,
+   "travee_m": 2.6,
+   "etage_m": 3.0
+  },
+  "pierre": {
+   "image": "pierre.png",
+   "pixels": [
+    64,
+    64
+   ],
+   "octets_video": 21845,
+   "travee_m": 3.2,
+   "etage_m": 3.4
+  },
+  "agglomere": {
+   "image": "agglomere.png",
+   "pixels": [
+    64,
+    64
+   ],
+   "octets_video": 21845,
+   "travee_m": 3.0,
+   "etage_m": 2.7
+  },
+  "bois": {
+   "image": "bois.png",
+   "pixels": [
+    64,
+    64
+   ],
+   "octets_video": 21845,
+   "travee_m": 2.5,
+   "etage_m": 2.7
+  },
+  "bardage": {
+   "image": "bardage.png",
+   "pixels": [
+    64,
+    64
+   ],
+   "octets_video": 21845,
+   "travee_m": 6.0,
+   "etage_m": 4.0
+  },
+  "leger": {
+   "image": "leger.png",
+   "pixels": [
+    64,
+    64
+   ],
+   "octets_video": 21845,
+   "travee_m": 3.0,
+   "etage_m": 2.5
+  },
+  "reservoir": {
+   "couleur": [
+    249,
+    252,
+    252
+   ],
+   "pixels_mesures": 29129
+  }
+ },
+ "toits": {
+  "ardoise": {
+   "couleur": [
+    108,
+    113,
+    118
+   ],
+   "pixels_mesures": 69195,
+   "emprises": 1722
+  },
+  "bac": {
+   "couleur": [
+    161,
+    152,
+    147
+   ],
+   "pixels_mesures": 180293,
+   "emprises": 1354
+  },
+  "terrasse": {
+   "couleur": [
+    145,
+    145,
+    142
+   ],
+   "pixels_mesures": 72628,
+   "emprises": 373
+  },
+  "tuile": {
+   "couleur": [
+    143,
+    126,
+    121
+   ],
+   "pixels_mesures": 8226,
+   "emprises": 154
+  },
+  "zinc": {
+   "couleur": [
+    134,
+    138,
+    139
+   ],
+   "pixels_mesures": 6490,
+   "emprises": 134
+  }
+ }
+}

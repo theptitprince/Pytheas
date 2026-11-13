@@ -37,16 +37,32 @@ COUCHES = ("SLCONS_L", "SLCONS_A", "LNDARE_A", "COALNE_L", "DRGARE_A", "BOYLAT_P
            "BOYCAR_P", "BCNLAT_P", "TOPMAR_P", "BUISGL_A",
            # navigation d'une zone réelle (navigation.py) : marques spéciales, balise cardinale, brume, réflecteurs,
            # alignement et route recommandée, pontons flottants (§ 7.6.6)
-           "BOYSPP_P", "BCNCAR_P", "BCNSPP_P", "FOGSIG_P", "RADRFL_P", "NAVLNE_L", "RECTRC_L", "PONTON_L")
+           "BOYSPP_P", "BCNCAR_P", "BCNSPP_P", "FOGSIG_P", "RADRFL_P", "NAVLNE_L", "RECTRC_L", "PONTON_L",
+           # terre d'une zone réelle (terre.py) : stations de signaux et station radar, équipements du mât ou de la
+           # tour qui les porte (UOC, § 12.1.1) ; bâtiment remarquable et silo en point (UOC, § 4.8.15)
+           "SISTAT_P", "RADSTA_P", "BUISGL_P", "SILTNK_P",
+           # bâti d'une zone réelle (bati.py) : réservoirs en surface, à côté des bâtiments (BUISGL_A)
+           "SILTNK_A",
+           # port d'une zone réelle (terre.py) : grue (UOC, § 4.6.9.3), pont sur l'eau navigable (UOC, § 4.8.10)
+           "CRANES_P", "BRIDGE_A")
+# Bâti en surface : celui de tout le rectangle d'une zone entre au maître, dans le patch et hors du patch (bati.py) ;
+# seul celui de la zone à données est dans la cellule (exporteur.py).
+BATI = ("BUISGL_A", "SILTNK_A")
 PRIMITIVES = {"P": ("Point", "Point"), "L": ("Line", "LineString"), "A": ("Area", "Polygon")}  # nom S-57, type OGR
 TYPES_S57 = {"E": "int32", "I": "int32", "F": "float64", "A": "object", "L": "object", "S": "object"}
 
 CHAMPS_3D = {
     "x3d_hauteur": "float64",  # cote du dessus, m au-dessus du NM : couronnement de quai (§ 7.8.4), crête de digue,
-                               # tête de duc-d'Albe, surface d'un terre-plein (§ 7.8.1, étape 3)
+                               # tête de duc-d'Albe, surface d'un terre-plein (§ 7.8.1, étape 3) ; égout d'un bâtiment,
+                               # haut de ses murs (bati.py), son faîtage étant HEIGHT
     "x3d_defense": "object",   # type de défense le long de l'ouvrage : famille du catalogue de la banque (§ 7.9.4)
-    "x3d_gabarit": "object",   # gabarit du bâti générique extrudé (§ 7.9.6)
+    "x3d_gabarit": "object",   # gabarit du bâti générique extrudé (§ 7.9.6) ; zone réelle : style « <murs>/<toit> »
+                               # (vocabulaire : bati.py), une texture partagée par mot (§ 7.9.3)
     "x3d_modele": "object",    # modèle de la banque posé à la place de l'objet : identifiant du catalogue (§ 7.9.4)
+    "x3d_cap": "float64",      # relèvement vrai, en degrés, vers lequel regarde la façade principale du modèle posé
+                               # (§ 7.9.3 ; question ouverte 14) ; nul pour un objet de révolution
+    "x3d_dans": "object",      # id_monde de l'objet dont le modèle représente déjà celui-ci (mât de signaux dans le
+                               # modèle du feu d'un musoir) : rien n'est construit en 3D pour lui (§ 7.8.4)
 }
 CHAMPS_GESTION = {"id_support": "object", "ecart": "bool", "ecart_motif": "object"}
 

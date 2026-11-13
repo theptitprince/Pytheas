@@ -97,6 +97,18 @@ fonds = "telechargements/shom_litto3d_nhdf"
 # SHOM, MNT bathymétrique de façade Atlantique (HOMONIM, 2015), 0,001°, WGS84, altitudes au-dessus des PBMA, Licence
 # Ouverte 2.0 : le large. En deçà des musoirs il interpole la terre à travers le port : il n'y est pas employé.
 large = "telechargements/shom_homonim_atlantique"
+# IGN, LiDAR HD, MNS et MNT à 0,5 m dans des fenêtres autour des amers (index.json du dossier : boîte WGS84 de chaque
+# fenêtre ; altitudes NGF-IGN69), Licence Ouverte 2.0, téléchargé les 07 et 08/11/2026 (registre : ign_lidar_hd_amers) :
+# sommet et sol des amers (étape 7). La dalle à 1 m de `relief`, rééchantillonnée, écrête les sommets (tour de
+# Saint-Joseph : 107,79 m NM au lieu de 109,74).
+amers = "telechargements/ign_lidar_hd_amers"
+# Bibliothèque 3D d'ETDEL (§ 7.9.3, § 7.11.1) : un dossier par modèle, son .glb et sa fiche .json (position, azimut de
+# son grand axe, sources). Modèle et cap des amers (étape 7). Lecture seule, jamais diffusée.
+bibliotheque = "bibliotheque_3d_ancienne"
+# IGN, BD TOPO, thèmes bâtiment et réservoir (bdtopo/ de ce dossier : dalles GeoJSON, extrait de la Géoplateforme du
+# 03/11/2026, Licence Ouverte 2.0) : emprise, hauteurs et attributs du bâti (étape 7, [terre.bati]). MNS et MNT du même
+# dossier (mns/, mnt/ : maille de 2 m, altitudes NGF-IGN69), pour un bâtiment sans hauteur à la BD TOPO.
+bati = "telechargements/ign_decor_baie_de_seine"
 
 [relief]
 # Boîte du relief téléchargé, en mètres Lambert Manche : les terres du patch ; pas en mètres.
@@ -412,10 +424,45 @@ retouche_buttes = [603750.0, 471000.0, 25.0, 604120.0, 470660.0, 10.0]          
 # de LHV-NAVLNE-0001), visée sur le foyer du feu postérieur (LHV-LNDMRK-0002 ; 77,89 m + PM du coefficient 95). Le
 # pylône postérieur doit se voir derrière le pylône antérieur, plus haut que lui.
 alignement_passe = [603103.88, 471569.56, 25.0, 605744.90, 470826.80, 81.04]
+# Amers en situation (étape 7), œil à 25 m ; champ de l'objectif des vues : 39,6° en largeur. ESTIME (cadrage).
+# Du chenal, 1 km avant les musoirs (œil de maquette_passe), visée au milieu de la tour Saint-Joseph (LHV-LNDMRK-0007) et
+# de la vigie (LHV-LNDMRK-0006), à 40 m : de l'hôtel de ville, à gauche, aux pylônes de l'alignement et aux silos, à droite.
+amers_chenal = [602157.03, 471802.59, 25.0, 603981.78, 471816.88, 40.0]
+# Du milieu de la passe, visée sur la tour Saint-Joseph à 60 m : la tour, l'hôtel de ville, la résidence de France.
+amers_passe = [603127.31, 471560.62, 25.0, 603913.25, 472187.65, 60.0]
+# De l'avant-port vers le Nord : du coude de l'axe [profils] (cible de maquette_avant_port), visée sur la tour
+# Saint-Joseph à 60 m ; la vigie au premier plan, à gauche (ses deux mâts restent hors du champ).
+amers_avant_port = [604118.0, 471299.0, 25.0, 603913.25, 472187.65, 60.0]
+# Musoirs (décision d'ETDEL du 12/11/2026 : ses modèles feu_digue_nord et feu_digue_sud), œil à 25 m. ESTIME (cadrage).
+# Les deux, du chenal : œil sur la droite de maquette_passe, 500 m avant le milieu de la passe, visée sur ce milieu.
+amers_musoirs = [602642.17, 471681.61, 25.0, 603127.31, 471560.62, 10.0]
+# Chacun, de la passe : œil sur la même droite, 100 m avant le milieu de la passe, visée sur l'axe de la tour
+# (LHV-BCNLAT-0011, LHV-BCNLAT-0013) à 12 m.
+amers_musoir_nord = [603030.28, 471584.82, 25.0, 603162.13, 471687.82, 12.0]
+amers_musoir_sud = [603030.28, 471584.82, 25.0, 603091.87, 471435.79, 12.0]
+# Chacun, en plongée, Nord en haut (œil 5 m au Sud de la visée, à 160 m) : l'emprise du modèle face à la digue du
+# monde. Nord : visée 15 m au Nord de la tour, le fort courant vers le mât ; Sud : visée sur la tour.
+amers_musoir_nord_dessus = [603165.0, 471698.0, 160.0, 603165.0, 471703.0, 5.0]
+amers_musoir_sud_dessus = [603091.87, 471430.79, 160.0, 603091.87, 471435.79, 5.0]
+# Fronts Perret vus de l'eau (décision d'ETDEL du 12/11/2026), œil à 25 m. ESTIME (cadrage).
+# Front de mer sud (LHV-BUISGL-0002), du milieu de l'avant-port, visée sur le point du groupe à 15 m.
+amers_perret_sud = [603600.0, 471350.0, 25.0, 604237.51, 471668.62, 15.0]
+# Front de mer ouest et Porte Océane (LHV-BUISGL-0003, -0005), du large de la plage, 750 m à l'Ouest, visée entre les
+# deux groupes à 20 m ; les tours de l'avenue Foch (LHV-BUISGL-0004) derrière.
+amers_perret_ouest = [602900.0, 472325.0, 25.0, 603650.0, 472325.0, 20.0]
+# Bâti collé (étape 7, § 7.9.3), œil à 25 m. ESTIME (cadrage).
+# Centre reconstruit, de l'avant-port vers le Nord-Est : le front de mer sud de face, la ville derrière lui jusqu'à la
+# tour de l'hôtel de ville, à gauche.
+bati_centre = [603800.0, 471420.0, 25.0, 604400.0, 472100.0, 20.0]
+# Port de plaisance, de son entrée vers le Nord-Nord-Est : pontons, grue (LHV-CRANES-0001), front de la plage.
+bati_plaisance = [603330.0, 471720.0, 25.0, 603560.0, 472200.0, 10.0]
+# Terminal transmanche, du bassin de la Manche vers l'Est-Nord-Est : postes, gare maritime, ville derrière.
+bati_transmanche = [604600.0, 471400.0, 25.0, 605000.0, 471600.0, 8.0]
 
 [objets]
 # Remarquables candidats (§ 7.9.6), à confirmer sur les publications à l'étape 7 ; positions et hauteurs viendront
 # du maître. Le phare de la Hève est hors de l'emprise (4,5 km au Nord-Ouest des musoirs) : il relève de la base.
+# Étape 7 : les amers entrés au maître, leurs sources et leurs modèles sont à [terre].
 amers = ["Clocher de l'église Saint-Joseph", "Phare de la Hève", "Feu de la digue Nord", "Feu de la digue Sud"]
 
 [terre_pleins]
@@ -636,3 +683,325 @@ attendu = [8, "(2)", 6.0, "3", 7.0, 6.0]
 numero = "8664 S. mole"
 feu = "FR000003826400001"
 attendu = [8, "(2)", 6.0, "4", 7.0, 6.0]
+
+[terre]
+# Étape 7 (§ 7.8.1), première partie : les amers. Ce que outils/monde_s57/terre.py ne tire pas seul des sources : SHOM,
+# Balisage maritime (position, catégorie, fonction, couleur, visibilité, nom, hauteur de structure ; ses stations de
+# signaux et de radar) ; IGN LiDAR HD à 0,5 m ([sources].amers : sommet et sol mesurés, d'où HEIGHT) ; bibliothèque 3D
+# d'ETDEL ([sources].bibliotheque : modèle, azimut de son grand axe, d'où le cap). La hauteur du SHOM n'est jamais
+# reprise : confrontée au sommet mesuré, elle se lit au-dessus du zéro hydrographique pour les tours (Saint-Joseph,
+# vigie, hôtel de ville, silos, pylônes de l'alignement), comme une altitude du sol plus la structure pour les trois
+# mâts du port, et ne se retrouve pas pour Saint-Vincent-de-Paul ni pour le mât de la digue Nord.
+# `autres` : lectures faites à côté des amers du SHOM (plan à 1 m par pixel de [fonds.carte], Pub 114, Pub 191), pour
+# l'inventaire (build/rapports/le_havre_amers.md).
+autres = [
+    "plan du SHOM : « Pyl » vers 604 944 / 471 616, à l'entrée du sas de la Citadelle, sans objet lndmrk au SHOM vectoriel",
+    "plan du SHOM : « Gare maritime », « P.A.H. », « Pilotes », « Réservoirs » : bâtiments nommés, sans objet lndmrk (bâti, tâche suivante)",
+    "Pub 191 § 5.12 : « prominent tower, 15m high » sur le musoir de la digue Nord, la tourelle du feu (LHV-BCNLAT-0011 ; Pub 114 n° 8648 : « White tower, red top », 36 ft) ; Pub 114 n° 8656, digue Sud : « White tower, green top », 46 ft (LHV-BCNLAT-0013)",
+    "Pub 191 § 5.12 : « numerous prominent oil tanks » sur la digue Ouest, au Sud du port : réservoirs du SHOM (siltnk), hors du patch",
+    "Pub 191 § 5.10 : deux cheminées « conspicuous » de 250 m près de la centrale, hors du rectangle (section 3 de l'inventaire)",
+]
+
+# Amers hors du contour du patch, dans le rectangle de la zone, que la bibliothèque sait représenter : ils entrent au
+# maître comme les aides de [navigation.hors_patch], même règle (identifiant SHOM, motif). Les autres amers du SHOM
+# hors du patch (mât du sas Quinette de Rochemont et sa station de signaux, tour radar du bassin Théophile Ducrocq) et
+# tout amer hors du rectangle sont seulement listés dans l'inventaire.
+[terre.hors_patch]
+"FR000002610200001" = "amer visible de la zone : tour de l'hôtel de ville"
+"FR000002580300001" = "amer visible de la zone : église Saint-Vincent-de-Paul"
+"FR000002612600001" = "amer visible de la zone : silos"
+# Pont sur l'eau navigable du patch, à cheval sur son contour (clé : sa voie d'OSM, citée dans SORIND) : [[terre.port]].
+"way/1300045597" = "pont Docteur Paul Denis, sur le goulet de l'anse Notre-Dame : 56 m² de son tablier sont sur l'eau du patch, le reste hors du contour"
+
+# Par amer du SHOM (clé : son identifiant), ce que la fiche ajoute. `modele` : modèle de la bibliothèque qui le
+# représente (sa fiche donne l'azimut de son grand axe, d'où le cap ; aucun axe : objet de révolution, cap nul) ;
+# `rayon` : rayon en mètres où chercher le sommet d'un amer étendu ; `position = "modele"` : amer placé au point de son
+# modèle et non à celui du SHOM ; `motif` : ce qui s'ajoute, en tête, au motif de l'écart ; `sommet` : sommet estimé
+# d'un amer dont le pied n'est pas le sol (`pied` et `structure` en mètres, `source`, `recoupement`) ; `objnam` : nom
+# préféré à celui du SHOM (`nom`, `source`) ; `lu` : ce que le plan du SHOM et les Pub 114 et 191 en disent (lu sur la
+# carte, pour l'inventaire) ; `dans` : id_monde de l'objet dont le modèle représente déjà cet amer (x3d_dans : rien
+# n'est construit en 3D pour lui). L'objet qui est à l'origine d'un modèle le nomme : la tour d'un feu (balise de
+# l'étape 6, clé : son identifiant SHOM) ne reçoit ici que `modele`, qui remplace celui de la banque de balisage.
+[terre.amers."FR000002580500001"]   # tour de l'église Saint-Joseph
+modele = "saint_joseph_le_havre"
+lu = "plan : « Tr(115) St-Joseph », emprise et rond de position ; Pub 191 § 5.12 : « conspicuous tower »"
+[terre.amers."FR000002586600001"]   # vigie de la capitainerie, qui porte la station radar
+modele = "vigie_le_havre"
+lu = "plan : « Vigie / Lookout station (65) », tour, cercle « Ra » ; Pub 191 § 5.12 : « prominent signal station (Port Control tower) »"
+[terre.amers."FR100002612100001"]   # mât de 35 m près de la vigie, station de signaux
+modele = "colonne_champignon_port"   # première pose de la fiche du modèle
+lu = "plan : « SS(INT) », rond de mât, feu, « Pyl »"
+[terre.amers."FR000002611600001"]   # mât de 19 m près de la vigie
+modele = "colonne_champignon_port"   # troisième pose de la fiche du modèle, haut de 35 m : à mettre à l'échelle
+lu = "plan : second rond de mât, accolé au premier"
+[terre.amers."FR100002612300001"]   # mât de 35 m du môle Sud, station de signaux
+modele = "colonne_champignon_port"   # deuxième pose de la fiche du modèle (« non vue : forme supposée »)
+lu = "plan : « SS(INT) (39) », rond de mât, feu"
+[terre.amers."FR100002610900001"]   # mât du musoir de la digue Nord, station de signaux : dans le modèle du feu
+# Décision d'ETDEL du 12/11/2026 : son modèle feu_digue_nord, nommé par la tour du feu, porte aussi ce mât (31,3 m au
+# Nord de la tour au SHOM ; emprise du .glb : jusqu'à 43,4 m au Nord de son origine).
+dans = "LHV-BCNLAT-0011"
+lu = "plan : « SS(INT) », rond de mât, feu"
+# Sommet estimé (décision de conception du 12/11/2026) : le MNS LiDAR HD ne voit ce mât qu'en partie (32,38 m NM),
+# et la liste des amers d'ETDEL dit qu'il perd les objets fins. `pied` : mesure, dessus du bloc du fort au pied du mât,
+# médiane du MNS LiDAR HD à 0,5 m dans la couronne de 1 à 2 m autour du point du SHOM (40 mailles, quartiles 13,26 et
+# 13,46 m NM, quatre mailles du mât comprises ; le bloc est à plat à 13,2–13,3 m NM tout autour). `structure` : ETDEL,
+# sources/releves_amers/le_havre/LISTE_AMERS.md, § 1, « mât 27 m ». ESTIME : 13,28 + 27 = 40,28 m NM.
+[terre.amers."FR100002610900001".sommet]
+pied = 13.28
+structure = 27.0
+source = "dessus du bloc du fort au pied du mât, 13,28 m NM (MNS IGN LiDAR HD), + mât de 27 m (liste des amers d'ETDEL)"
+recoupement = "recoupement : hauteur du SHOM (48 m) lue au zéro hydrographique, 48 − 4,96 = 43,04 m NM"
+# Tours des feux des musoirs (décision d'ETDEL du 12/11/2026) : ses modèles remplacent les tourelles de la banque de
+# balisage. Fiche de chaque modèle : origine dans l'axe de la tour (à 0,03 et 0,02 m du point du SHOM), au niveau de
+# la mer ; azimut du grand axe 20° et 90°, d'où les caps 290° et 0°, à 180° près ; celui du musoir Sud est corrigé
+# plus bas.
+[terre.amers."FR000002576900001"]   # tour du feu du musoir Nord (LHV-BCNLAT-0011, étape 6) : modèle seulement
+modele = "feu_digue_nord"   # ancien fort, tambour, bloc, tour du feu et mât de signaux en un seul modèle
+[terre.amers."FR000002587700001"]   # tour du feu du musoir Sud (LHV-BCNLAT-0013, étape 6) : modèle seulement
+modele = "feu_digue_sud"    # plate-forme, bloc et tour du feu, sans mât
+# Décision de conception du 12/11/2026, montré à ETDEL au gel 4, validé le 13/11/2026 : la fiche du modèle met sa plate-forme
+# d'Est en Ouest (grand axe 90°, « lu sur le LiDAR au pas de 2 m »), le musoir du maître court du Sud-Sud-Est au
+# Nord-Nord-Ouest (grand axe 169° au MNS LiDAR HD à 0,5 m). ESTIME : cap où l'emprise du modèle (669 m²), tournée
+# autour de l'axe de la tour, déborde le moins des terres et ouvrages du maître, cherché de degré en degré : 264°,
+# 163 m² dehors, contre 450 m² au cap de la fiche du modèle (0°). La tour ne bouge pas.
+cap = 264.0
+[terre.amers."FR000002586900001"]   # pylône antérieur de l'alignement (LHV-LNDMRK-0001, étape 6) : modèle seulement
+modele = "feu_avant_munier"
+lu = "plan : « Dir F.36m24M » ; Pub 114 n° 8632 : « Grey tower, green top », 115 ft"
+[terre.amers."FR000002585800001"]   # pylône postérieur de l'alignement (LHV-LNDMRK-0002, étape 6) : modèle seulement
+modele = "feu_arriere_munier"
+lu = "plan : « Dir F.78m24M » ; Pub 114 n° 8636 : « Grey tower, green top », 253 ft"
+[terre.amers."FR000002610200001"]   # tour de l'hôtel de ville, hors du patch
+modele = "hotel_de_ville_le_havre"
+# Décision d'ETDEL du 12/11/2026 : le nom que porte la carte, non celui du SHOM vectoriel (« Le Havre »).
+objnam = { nom = "Hôtel de ville", source = "la carte marine du SHOM, décision d'ETDEL du 12/11/2026" }
+lu = "plan à 1 m : hors de l'image ; carte à 2,5 m par pixel : « Tr(85) Hôtel de ville », rond de position"
+[terre.amers."FR000002580300001"]   # église Saint-Vincent-de-Paul, hors du patch
+modele = "saint_vincent_de_paul"
+# Décision d'ETDEL du 12/11/2026 : la tour-lanterne existe, le MNS LiDAR HD la tronque (42,83 m NM, 31 m au-dessus du
+# sol, 51 % de la structure du SHOM) ; l'outil estime donc son sommet, sol mesuré + structure du SHOM. Trois sources
+# écrites concordent ; la troisième a été consultée le 12/11/2026, non relue ici (aucune connexion).
+motif = "tour-lanterne à la croisée : structure de 61 m au SHOM, de 60 m dans la liste des amers d'ETDEL, de 59 m pour la Ville du Havre (lehavre.fr, page du 03/11/2016, citée par l'article « Église Saint-Vincent-de-Paul du Havre » de Wikipédia, consulté le 12/11/2026)"
+lu = "plan : « Sp(72) St-Vincent-de-Paul », croix d'église"
+[terre.amers."FR000002612600001"]   # silos, hors du patch
+modele = "silos_le_havre"
+rayon = 60.0   # ESTIME : demi-longueur de la file des quatre cylindres (BD ORTHO) ; la tête, point le plus haut, est à 39 m
+# Décision d'ETDEL du 08/11/2026 (sources/releves_amers/le_havre/LISTE_AMERS.md, § 4) : « les silos actuels, le point
+# (71) du SHOM étant en retard ». Au point du SHOM (605 270,01 / 471 007,63) le MNS LiDAR HD et la BD ORTHO montrent un
+# terre-plein nu ; les silos sont 137 m plus à l'Est, où la fiche du modèle les place d'après le LiDAR HD.
+position = "modele"
+motif = "position : silos actuels, 137 m à l'Est du point du SHOM (605 270,01 / 471 007,63), où le LiDAR HD et la BD ORTHO montrent un terre-plein nu (décision d'ETDEL du 08/11/2026)"
+lu = "plan : « Silo (71) », rond de position et bâtiment au point du SHOM ; deux gros points à l'Est (deux des quatre cylindres actuels)"
+[terre.amers."FR100002611900001"]   # mât du sas Quinette de Rochemont, station de signaux : 68 m hors du patch, non repris
+lu = "plan : « SS(INT) », rond de mât, feu"
+[terre.amers."FR000002653100001"]   # tour radar du bassin Théophile Ducrocq : hors du patch, non reprise
+lu = "plan : tour à ondes (radar), sans nom"
+
+# Modèles de la bibliothèque sans amer dans les sources : ils entrent au maître à la date de leur fiche, marqués
+# `ecart` avec ce motif, pour la relecture d'ETDEL. `attributs` : attributs S-57 que la fiche du modèle ne donne pas,
+# proposés (CATLMK 9 : monument ; CONVIS 2, non remarquable, comme tous les amers du SHOM de la zone).
+# Position calée sur l'IGN ou OSM (demande d'ETDEL du 12/11/2026). `osm` : voie d'OSM qui dessine l'objet ; l'outil en
+# prend le centre de l'emprise s'il s'écarte de plus de 2 m du point de la fiche du modèle, et la cite dans SORIND.
+# `position` : ce qui recoupe le point de la fiche du modèle quand ni OSM ni la BD TOPO ne portent l'objet.
+# Catène : absente de l'extrait OSM de la zone (sa requête ne demande pas les œuvres d'art : à refaire pour le savoir)
+# et de la BD TOPO (sous-dossier bdtopo de [sources].ortho : ni bâtiment ni construction ponctuelle à moins de 48 m). Mesure au MNS
+# LiDAR HD à 0,5 m (fenêtre catene, mailles à plus de 7 m NM, 301 m²) : centre du rectangle englobant de l'emprise
+# 604 361,18 / 471 516,10, à 1,91 m du point de la fiche ; barycentre 604 361,35 / 471 515,13, à 2,56 m ; sommet à
+# 2,76 m. Sur la BD ORTHO à 20 cm le point est à la croisée des deux arches. Point de la fiche gardé.
+[[terre.ajouts]]
+table = "LNDMRK_P"
+nom = "Catène de containers"
+modele = "catene_de_containers"
+position = "de la fiche du modèle, recoupée par IGN LiDAR HD (MNS) : centre de l'emprise à 1,91 m"
+cap = 228.7   # la fiche du modèle donne l'azimut de la grande arche (318,7°), pris pour grand axe : 318,7 − 90
+attributs = { CATLMK = "9", CONVIS = 2 }
+motif = "absent du SHOM : modèle de la bibliothèque d'ETDEL (catène de containers, quai de Southampton), à valider par ETDEL ; CATLMK 9 (monument) et CONVIS 2 proposés"
+# Résidence de France : OSM way/69981610 (building=apartments, 13 niveaux, name « Résidence de France », source
+# cadastre 2010) dessine tout l'ensemble en une seule emprise de 11 686 m², toutes barres réunies ; la BD TOPO en
+# six bâtiments (BATIMENT0000000239663954 à 3957, 239665541 et 5542 ; 21,1 à 37,3 m de haut) de même contour (50 m²
+# d'écart), centre de leur union à 0,05 m de celui d'OSM. Ce centre (603 792,58 / 471 911,61) est dans la cour, à
+# 31 m de la barre la plus proche, comme le point de la fiche du modèle (« milieu de l'ensemble »), 5,98 m à l'Ouest.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Résidence de France"
+modele = "residence_de_france"
+osm = "way/69981610"
+rayon = 150.0   # ESTIME : l'ensemble tient dans 225 × 320 m (fiche du modèle), ses barres hautes à moins de 150 m du point
+cap = 0.0       # la fiche du modèle dit son axe u à l'Est : façade vers le Nord, à 180° près
+motif = "absent du SHOM : modèle de la bibliothèque d'ETDEL (ensemble d'immeubles du front de mer), à valider par ETDEL"
+# Fronts Perret (décision d'ETDEL du 12/11/2026 : ce qui est très caractéristique d'une ville ou d'un port modélisé est
+# gardé, § 7.9.3) : quatre groupes d'immeubles de la bibliothèque, sous le nom de leur fiche, chacun au point de sa
+# fiche (« centre du groupe »), non recalé sur OSM : un groupe de quinze à vingt-neuf immeubles n'a pas une emprise
+# unique. Les quatre points sont dans le contour du patch ; les immeubles en débordent. Cap : leur fiche dit « u :
+# est », comme la résidence. CONVIS 2 proposé, comme pour tous les amers de la zone. Sans HEIGHT : aucune fenêtre de
+# [sources].amers ne couvre ces points (la fiche des modèles donne la hauteur du plus haut immeuble au-dessus de son
+# pied, 38,1, 25,9, 38,6 et 49,8 m, estimée à 80 % d'un MNS à 2 m : non reprise, ce n'est pas un sommet mesuré).
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Immeubles Perret du front de mer sud"
+modele = "perret_front_sud"
+position = "de la fiche du modèle (centre d'un groupe de 29 immeubles), non recalée"
+cap = 0.0
+attributs = { CONVIS = 2 }
+motif = "décision d'ETDEL du 12/11/2026 : front caractéristique du Havre"
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Immeubles Perret du front de mer ouest"
+modele = "perret_front_ouest"
+position = "de la fiche du modèle (centre d'un groupe de 17 immeubles), non recalée"
+cap = 0.0
+attributs = { CONVIS = 2 }
+motif = "décision d'ETDEL du 12/11/2026 : front caractéristique du Havre"
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Tours Perret vues de l'eau, avenue Foch et centre"
+modele = "perret_avenue_foch"
+position = "de la fiche du modèle (centre d'un groupe de 16 immeubles), non recalée"
+cap = 0.0
+attributs = { CONVIS = 2 }
+motif = "décision d'ETDEL du 12/11/2026 : front caractéristique du Havre"
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Immeubles Perret de la Porte Océane"
+modele = "perret_porte_oceane"
+position = "de la fiche du modèle (centre d'un groupe de 15 immeubles), non recalée"
+cap = 0.0
+attributs = { CONVIS = 2 }
+motif = "décision d'ETDEL du 12/11/2026 : front caractéristique du Havre"
+
+# Modèles positionnés de la bibliothèque dans le rectangle de la zone qui ne sont le modèle d'aucun objet du maître, et
+# pourquoi. Aucun depuis les décisions d'ETDEL du 12/11/2026 (musoirs et fronts Perret posés).
+[terre.non_repris]
+
+# Port (étape 7 ; outils/monde_s57/terre.py) : grues et ponts sur l'eau navigable du patch, à la géométrie de leur nœud
+# (point) ou de leur voie fermée (surface) d'OSM ; `attributs` : attributs S-57, leur source dans `source`. Classes :
+# catalogue S-57 éd. 3.1 et UOC éd. 4.4.0, § 4.6.9.3 (CRANES) et § 4.8.10 (BRIDGE). Relevé du 13/11/2026 sur l'extrait
+# OSM, la BD TOPO (bâtiments, routes hors sol), la BD ORTHO à 20 cm, le LiDAR HD à 1 m, le plan du SHOM à 1 m
+# ([fonds.carte]) et les Informations portuaires du SHOM (telechargements/shom_ports, données du 16/06/2021 : ni
+# grue, ni pont, ni porte, ni terminal de ferry dans le rectangle de la zone).
+# Grue du port de plaisance, sur le terre-plein, à 3 m du bord du quai : OSM man_made=crane ; la BD ORTHO à 20 cm
+# montre l'ombre d'un fût et d'une flèche, le MNS LiDAR HD à 1 m une masse de 6 m sur 4, haute de 11,7 m, sommet à
+# 0,45 m du nœud d'OSM. Grue fixe à flèche : aucune catégorie du catalogue ne lui convient (CATCRN 2 « container
+# crane/gantry », 3 « sheerlegs », 4 « travelling crane », 5 « A-frame ») : CATCRN reste vide. HEIGHT et VERLEN :
+# l'outil, au MNS LiDAR HD à 1 m, aucune fenêtre à 0,5 m ne couvrant la grue (minorant : il écrête les objets fins).
+[[terre.port]]
+table = "CRANES_P"
+osm = "node/7816091786"
+source = "en place sur IGN BD ORTHO 20 cm (ombre du fût et de la flèche) et au MNS LiDAR HD (sommet à 0,45 m du point d'OSM)"   # pas de « œ » : SORIND s'exporte en ISO 8859-1
+# Pont Docteur Paul Denis : pont-route de 40 m sur 14 sur le goulet qui ouvre l'anse Notre-Dame au bassin de la Manche.
+# Le contour du patch passe sous lui : 73 m² du tablier d'OSM sont dans le patch, dont 56 m² sur son eau. Nom : BD
+# TOPO, tronçon de route hors sol (dessus du tablier de 5,4 à 6,1 m IGN69). Pont fixe : OSM le dit à poutres, sans
+# la mention de pont mobile qu'il porte ailleurs dans le port, et la BD ORTHO ne montre aucun mécanisme. Hauteur libre
+# (VERCLR, obligatoire pour un pont fixe sur eau navigable, UOC § 4.8.10) : aucune source ne la donne, elle reste
+# vide et l'outil le dit ; à donner par ETDEL.
+[[terre.port]]
+table = "BRIDGE_A"
+osm = "way/1300045597"
+attributs = { OBJNAM = "Pont Docteur Paul Denis", CATBRG = "1" }
+source = "OBJNAM IGN BD TOPO TRONROUT0000000059618036 ; CATBRG 1 (pont fixe) : OSM bridge:structure=beam, aucun mécanisme sur IGN BD ORTHO 20 cm"
+
+# Ce qui a été regardé pour le port et n'entre pas au maître, avec le motif (inventaire : build/rapports).
+[terre.port_ecartes]
+"Terminal de Grande-Bretagne, passerelles (IGN BD TOPO TRONROUT0000000317756387 et TRONROUT0000000317756389, rampes de 5,2 à 11,0 et de 6,7 à 13,9 m IGN69 ; sentier TRONROUT0000002003613588, 8,5 à 14,1 m ; tête : OSM way/69879695 ; portique : BATIMENT0000000241150272, exclu du bâti)" = "ouvrage d'accostage sur l'eau, que le plan du SHOM à 1 m dessine en appontement (teinte de terre, trait fort) : classe SLCONS (UOC § 4.5.2 et 4.6.2 ; CATSLC 4 ou 12), table du squelette gelé (gel 1), et une surface d'ouvrage entrerait au MNT maître ; n'entre pas sans réouverture du gel 1 par ETDEL"
+"Terminal de Grande-Bretagne, passerelle des ducs-d'Albe (IGN BD ORTHO 20 cm ; trait fort du plan du SHOM, de 604 745 / 471 498 à 604 890 / 471 533)" = "SLCONS en ligne, même motif ; ses ducs-d'Albe et son pieu sont au maître (LHV-MORFAC-0011 à 0015)"
+"Terminal d'Irlande" = "rien sur l'eau entre le quai et le navire (IGN BD ORTHO 20 cm, plan du SHOM à 1 m, BD TOPO, OSM) : quai nu et son décrochement, déjà au maître (LHV-SLCONS-0011)"
+"OSM way/1300045594, pont de la Manche (IGN BD TOPO TRONROUT0000000222530126 et 0127)" = "sur l'entrée du sas de la Citadelle, à 1,6 m hors du contour : ne touche pas l'eau du patch ; patch des bassins à flot"
+"OSM way/1341503805, way/1341503806, way/1300045595 et way/1300045593, portes d'écluse (GATCON, UOC § 4.6.6.4)" = "sas Quinette de Rochemont et sas de la Citadelle, à 8, 27, 19 et 93 m hors du contour : patch des bassins à flot"
+"OSM node/3897013888, grue" = "à 1 018 m du contour du patch"
+"OSM way/529208314, appontement de 37 m (man_made=pier) en 604 980 / 471 472" = "en eau du patch, relié au quai par une passerelle (IGN BD ORTHO 20 cm), absent du maître : pontons et appontements sont à l'étape 6 (gel 3), à voir par ETDEL"
+
+[terre.vues]
+# Vues rapprochées sur la BD ORTHO à 20 cm (build/apercus/le_havre/terre_<nom>.png), une par amer ou groupe d'amers :
+# x_min, y_min, x_max, y_max en mètres Lambert Manche, puis le pas de l'image en mètres. ESTIME (cadrage).
+grue_plaisance = [603469, 472188, 603519, 472228, 0.05]   # grue du port de plaisance (LHV-CRANES-0001)
+pont_paul_denis = [604670, 471670, 604780, 471755, 0.1]   # pont Docteur Paul Denis (LHV-BRIDGE-0001)
+saint_joseph = [603850, 472135, 603980, 472240, 0.2]
+vigie = [603975, 471385, 604085, 471475, 0.1]          # vigie, mâts de 35 et de 19 m
+mole_sud = [603960, 470835, 604025, 470885, 0.1]
+digue_nord = [603125, 471665, 603205, 471745, 0.1]     # tour du feu (feu_digue_nord) et mât de signaux
+digue_sud = [603050, 471400, 603130, 471470, 0.1]      # tour du feu (feu_digue_sud)
+perret = [603400, 471500, 604500, 472650, 0.5]         # les quatre fronts Perret
+catene = [604320, 471480, 604400, 471550, 0.1]
+residence = [603620, 471720, 603960, 472100, 0.5]
+alignement_avant = [604410, 471165, 604480, 471220, 0.1]
+hotel_de_ville = [604250, 472500, 604420, 472620, 0.2]
+saint_vincent = [603530, 472785, 603640, 472885, 0.2]
+silos = [605220, 470920, 605500, 471070, 0.25]
+alignement_arriere = [605710, 470800, 605780, 470855, 0.1]
+
+# Bâti (étape 7, seconde partie : outils/monde_s57/bati.py, appelé par terre.py). Règle du bâti (décisions de conception
+# du 12/11/2026, au gel 4 validé par ETDEL le 13/11/2026) : il n'est pas admis un à un comme les amers. Tout bâtiment
+# et tout réservoir de la BD TOPO ([sources].bati) dont le centre est dans le rectangle de la zone entre au maître
+# (BUISGL_A ; réservoirs en SILTNK_A), dans le patch et hors du patch, amers compris : la 3D ne construit pas ce que
+# couvre un modèle. Seul le bâti du patch s'exporte dans la cellule.
+# Écart à la table des sources (docs/30_monde.md, § 7.4.1 : emprises d'OSM, attributs complétés ailleurs) : la BD TOPO
+# donne ici l'emprise et les attributs. Elle porte pour chaque bâtiment sa hauteur, son usage, ses matériaux et sa
+# date, qu'il faudrait sinon apparier à OSM ; la règle d'une seule source d'emprises par secteur est respectée.
+# Égout (x3d_hauteur), faîtage (HEIGHT), style « <murs>/<toit> » (x3d_gabarit) et ce qui en est ESTIME : règles et
+# seuils en tête de l'outil. Cette table fait entrer le bâti.
+[terre.bati]
+# Années de la reconstruction de la ville : un bâtiment de ces années aux murs de béton a un style à lui,
+# « reconstruction », celui du centre reconstruit par l'atelier d'Auguste Perret, qui fait Le Havre (consigne de
+# l'étape 7 : 1945-1965).
+reconstruction = [1945, 1965]
+
+[terre.bati.vues]
+# Aperçus du bâti teinté par style de murs sur la BD ORTHO ([sources].ortho ; build/apercus/le_havre/bati_<nom>.png) :
+# x_min, y_min, x_max, y_max en mètres Lambert Manche, puis le pas de l'image en mètres. ESTIME (cadrage).
+ensemble = [603000, 470000, 606000, 473000, 1.5]   # les terres du rectangle, des musoirs au bord Est
+centre = [603400, 471450, 604750, 472700, 0.5]     # le centre reconstruit, du front de mer sud à l'hôtel de ville
+
+# Bâtiments de la BD TOPO qui n'entrent pas au maître, et pourquoi (décision de conception du 13/11/2026, au
+# gel 4 validé par ETDEL le 13/11/2026) ; clé : identifiant de la BD TOPO (cleabs). L'outil les liste avec ce motif ; une clé
+# qui ne désigne aucun bâtiment de la source l'arrête. L'identifiant du maître d'un bâtiment exclu reste dans la
+# table ids, jamais réattribué (§ 7.3.7).
+[terre.bati.exclus]
+# LHV-BUISGL-8193, 512 m², 604 876 / 471 556 : portique de la passerelle du terminal de Grande-Bretagne, en eau.
+"BATIMENT0000000241150272" = "portique de passerelle sur l'eau : sera un modèle du port, pas un bâtiment"
+# Blocs et blockhaus des digues et des musoirs (LHV-BUISGL-0054, -0114, -0130 à -0136 ; à l'Ouest de x = 603 420 et au
+# Sud de y = 471 800) : la 3D en faisait des immeubles à fenêtres, l'un aux murs dans l'eau ; ceux des musoirs sont
+# déjà dans les modèles d'ETDEL (feu_digue_nord, feu_digue_sud).
+"BATIMENT0000000239663884" = "bloc de digue (digue Sud, 613 m²) : ouvrage du port, pas un bâtiment de ville"
+"BATIMENT0000000239663947" = "bloc de digue (digue Sud) : ouvrage du port, pas un bâtiment de ville"
+"BATIMENT0000000239663964" = "bloc du musoir Sud : déjà dans le modèle feu_digue_sud"
+"BATIMENT0000000239663965" = "bloc du musoir Sud : déjà dans le modèle feu_digue_sud"
+"BATIMENT0000000239663966" = "bloc de digue (digue Sud) : ouvrage du port, pas un bâtiment de ville"
+"BATIMENT0000000239663967" = "bloc du musoir Sud : déjà dans le modèle feu_digue_sud"
+"BATIMENT0000000239663968" = "bloc de digue (digue Sud) : ouvrage du port, pas un bâtiment de ville"
+"BATIMENT0000000239663969" = "bloc du musoir Nord : déjà dans le modèle feu_digue_nord"
+"BATIMENT0000000239663970" = "fort du musoir Nord : déjà dans le modèle feu_digue_nord"
+# Bâtiments qu'un modèle d'ETDEL couvre de 20 à 42 % et qui mordent sur lui dans les vues (generer.py les liste).
+"BATIMENT0000000239670045" = "aile de l'hôtel de ville (LHV-BUISGL-3497) : déjà dans le modèle hotel_de_ville_le_havre"
+"BATIMENT0000000239670048" = "aile de l'hôtel de ville (LHV-BUISGL-3500) : déjà dans le modèle hotel_de_ville_le_havre"
+"BATIMENT0000000241150243" = "annexe des silos (LHV-BUISGL-8183) : déjà dans le modèle silos_le_havre"
+"BATIMENT0000000241150246" = "annexe des silos (LHV-BUISGL-8184) : déjà dans le modèle silos_le_havre"
+"BATIMENT0000000241150247" = "annexe des silos (LHV-BUISGL-8185) : déjà dans le modèle silos_le_havre"
+"BATIMENT0000000239665176" = "immeuble du front de mer ouest (LHV-BUISGL-1160) : déjà dans le modèle perret_front_ouest"
+"BATIMENT0000000239665177" = "immeuble du front de mer ouest (LHV-BUISGL-1161) : déjà dans le modèle perret_front_ouest"
+
+# Hauteurs mesurées à la place de celles de la BD TOPO ; clé : identifiant de la BD TOPO (cleabs) ; `egout` et
+# `faitage` en mètres au-dessus du niveau moyen, `source` : la mesure. L'objet est marqué `ecart`, son motif garde
+# les cotes de la BD TOPO, SORIND cite la source. Règle (décision de conception du 13/11/2026) : parmi les
+# bâtiments dont l'égout de la BD TOPO s'écarte de plus de 10 m de la médiane du MNS de l'IGN à 2 m ([sources].bati)
+# sur l'emprise, liste « à relire » de l'outil, ceux-là seuls où la médiane du MNS LiDAR HD à 1 m ([sources].relief)
+# s'accorde à 3 m près avec celle du MNS à 2 m et où la BD TOPO dépasse les deux de plus de 10 m : toit plat à la
+# médiane du LiDAR HD. Mesures du 13/11/2026 ; en commentaire, l'objet du maître et les cotes de la BD TOPO (m NM).
+# Les autres restent tels quels et dans la liste : MNS au-dessus de la BD TOPO (arbres, tour sur corps bas), MNS en
+# désaccord entre eux, emprise hors du LiDAR HD. Le premier est la capitainerie, à laquelle la BD TOPO donne la
+# hauteur de la vigie.
+[terre.bati.hauteurs]
+"BATIMENT0000000064078488" = { egout = 14.38, faitage = 14.38, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 14,38 m NM ; MNS IGN à 2 m : 14,32 m NM" }   # LHV-BUISGL-0008, 582 m², 604060 / 471436 ; BD TOPO : égout 55,21, faîtage 55,21
+"BATIMENT0000000239664505" = { egout = 9.04, faitage = 9.04, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 9,04 m NM ; MNS IGN à 2 m : 9,32 m NM" }   # LHV-BUISGL-0546, 35 m², 603756 / 472557 ; BD TOPO : égout 19,91, faîtage 24,41
+"BATIMENT0000000239665190" = { egout = 8.03, faitage = 8.03, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 8,03 m NM ; MNS IGN à 2 m : 7,70 m NM" }   # LHV-BUISGL-1174, 297 m², 603942 / 472187 ; BD TOPO : égout 19,31, faîtage 19,31
+"BATIMENT0000000239665545" = { egout = 12.94, faitage = 12.94, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 12,94 m NM ; MNS IGN à 2 m : 12,45 m NM" }   # LHV-BUISGL-1497, 27 m², 603521 / 472572 ; BD TOPO : égout 23,61, faîtage 23,61
+"BATIMENT0000000239668837" = { egout = 18.99, faitage = 18.99, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 18,99 m NM ; MNS IGN à 2 m : 21,49 m NM" }   # LHV-BUISGL-2369, 9 m², 604482 / 471654 ; BD TOPO : égout 37,21, faîtage 39,41
+"BATIMENT0000000239668838" = { egout = 9.97, faitage = 9.97, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 9,97 m NM ; MNS IGN à 2 m : 11,00 m NM" }   # LHV-BUISGL-2370, 32 m², 604485 / 471658 ; BD TOPO : égout 28,81, faîtage 38,02
+"BATIMENT0000000239668839" = { egout = 11.65, faitage = 11.65, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 11,65 m NM ; MNS IGN à 2 m : 11,72 m NM" }   # LHV-BUISGL-2371, 9 m², 604481 / 471656 ; BD TOPO : égout 32,41, faîtage 34,41
+"BATIMENT0000000239668873" = { egout = 11.82, faitage = 11.82, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 11,82 m NM ; MNS IGN à 2 m : 11,95 m NM" }   # LHV-BUISGL-2404, 16 m², 604270 / 471554 ; BD TOPO : égout 22,41, faîtage 31,62
+"BATIMENT0000000239669158" = { egout = 8.18, faitage = 8.18, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 8,18 m NM ; MNS IGN à 2 m : 8,36 m NM" }   # LHV-BUISGL-2669, 45 m², 604188 / 472513 ; BD TOPO : égout 21,81, faîtage 27,02
+"BATIMENT0000000239669159" = { egout = 8.16, faitage = 8.16, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 8,16 m NM ; MNS IGN à 2 m : 7,68 m NM" }   # LHV-BUISGL-2670, 86 m², 604198 / 472513 ; BD TOPO : égout 20,21, faîtage 27,02
+"BATIMENT0000000239669160" = { egout = 4.76, faitage = 4.76, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 4,76 m NM ; MNS IGN à 2 m : 6,09 m NM" }   # LHV-BUISGL-2671, 162 m², 604173 / 472513 ; BD TOPO : égout 20,61, faîtage 27,02
+"BATIMENT0000000239670220" = { egout = 9.07, faitage = 9.07, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 9,07 m NM ; MNS IGN à 2 m : 10,47 m NM" }   # LHV-BUISGL-3669, 35 m², 604515 / 472227 ; BD TOPO : égout 20,81, faîtage 28,02
+"BATIMENT0000000239670844" = { egout = 4.73, faitage = 4.73, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 4,73 m NM ; MNS IGN à 2 m : 4,92 m NM" }   # LHV-BUISGL-4276, 7 m², 604842 / 472483 ; BD TOPO : égout 16,41, faîtage 18,41
+"BATIMENT0000000239671461" = { egout = 6.07, faitage = 6.07, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 6,07 m NM ; MNS IGN à 2 m : 5,40 m NM" }   # LHV-BUISGL-4839, 127 m², 604132 / 472515 ; BD TOPO : égout 20,02, faîtage 26,81

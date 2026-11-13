@@ -577,9 +577,11 @@ def controler(zone: str, fiche: dict, grille: Grille, milieux: Milieux, chemin: 
        f"squelette changé depuis {gel} : {len(ecarts)} écarts sur {len({e[0] for e in ecarts})} objets, listés ci-dessus")
 
 
-def ecarts_au_gel(zone: str, gel: str, tables: tuple, chemin: Path) -> list[tuple]:
+def ecarts_au_gel(zone: str, gel: str, tables: tuple, chemin: Path, admis=lambda objet, champ: False) -> list[tuple]:
     """Écarts du maître au repère git `gel`, listés un par un : (objet, champ, avant, après) sur ces tables, et tout
-    identifiant du repère dont le FIDN a changé."""
+    identifiant du repère dont le FIDN a changé. Un champ ajouté au gabarit depuis le gel, nul partout, n'est pas un
+    écart. `admis(objet, champ)` : écarts qu'un étage postérieur au gel fait à dessein, listés comme tels et non
+    rendus."""
     with tempfile.TemporaryDirectory() as temporaire:
         ancien = Path(temporaire) / "maitre.gpkg"
         ancien.write_bytes(subprocess.run(["git", "show", f"{gel}:maitres/{zone}/maitre.gpkg"], cwd=RACINE,
@@ -604,8 +606,8 @@ def ecarts_au_gel(zone: str, gel: str, tables: tuple, chemin: Path) -> list[tupl
                         for f in (ancien, chemin))
         ecarts += [(i, "fidn", n, apres.get(i)) for i, n in avant.items() if apres.get(i) != n]
     for ecart in ecarts:
-        print("  écart au gel : {} | {} | {} → {}".format(*ecart))
-    return ecarts
+        print(f"  écart au gel{' (admis)' if admis(*ecart[:2]) else ''} : " + "{} | {} | {} → {}".format(*ecart))
+    return [ecart for ecart in ecarts if not admis(*ecart[:2])]
 
 
 def main() -> None:

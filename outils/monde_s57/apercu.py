@@ -8,8 +8,9 @@ Sorties : build/apercus/<zone>/cellule.png (toute la cellule) et cellule_<vue>.p
 par le pilote S-57 de GDAL et ramenée au Lambert Manche ; rien du maître ni des dérivés.
 Teintes : ESTIME, proches de celles d'un ECDIS de jour (estran vert, bleus du moins profond au plus profond, terre
 chamois), sans valeur de norme ; fonds dragués en tireté avec leur DRVAL1.
-Navigation : symboles de relecture de outils/monde_s57/navigation.py, sans valeur de norme (une forme par classe, à
-la première couleur de la marque), nom ou brassiage, caractère des feux, limites des secteurs, alignement, pontons.
+Navigation et amers : symboles de relecture de outils/monde_s57/navigation.py, sans valeur de norme (une forme par
+classe, à la première couleur de la marque), nom ou brassiage, caractère des feux, limites des secteurs, alignement,
+pontons, sigle des stations de signaux (SS) et de radar (Ra).
 """
 
 import argparse
@@ -35,11 +36,11 @@ from outils.monde_s57.navigation import TEINTES as COULEURS, caractere   # noqa:
 # (profondeur minimale de la tranche, teinte) : la teinte d'une surface est celle de la dernière borne ≤ son DRVAL1.
 TEINTES = ((-99.0, "#8fbf8f"), (0.0, "#7fb6e6"), (2.0, "#9fcbee"), (5.0, "#bfdcf4"), (10.0, "#d9eafa"),
            (20.0, "#eef6fd"))
-TERRE, OUVRAGE = "#e8d9a0", "#b9a56a"
+TERRE, OUVRAGE, BATIMENT = "#e8d9a0", "#b9a56a", "#a0703c"
 # Forme et taille du symbole de chaque classe ponctuelle : celles de navigation.tracer.
 MARQUES = {"BOYLAT": ("o", 7), "BOYCAR": ("D", 7), "BOYSPP": ("X", 7), "BCNLAT": ("^", 6), "BCNCAR": ("^", 6),
            "BCNSPP": ("^", 6), "MORFAC": ("s", 4), "LNDMRK": ("*", 9), "WRECKS": ("+", 9), "OBSTRN": ("x", 7),
-           "UWTROC": ("+", 7), "BERTHS": ("$B$", 7)}
+           "UWTROC": ("+", 7), "BERTHS": ("$B$", 7), "BUISGL": ("p", 8), "SILTNK": ("h", 8), "CRANES": ("P", 7)}
 
 
 def relire(chemin) -> dict[str, tuple[np.ndarray, dict]]:
@@ -88,6 +89,8 @@ def _balisage(axe, couches: dict, visible) -> None:
                 ecrire(f"{a['ORIENT']:g}°".replace(".", ","), vu.interpolate(0.5, normalized=True), (0, 3), ha="center")
     for classe, (forme, taille) in MARQUES.items():
         for g, a in objets(classe):
+            if g.geom_type != "Point":    # bâtiment ou silo en surface : pas de symbole
+                continue
             axe.plot(g.x, g.y, marker=forme, ls="none", mfc=couleur(a, "white"), mec="black", mew=0.6, ms=taille,
                      zorder=7)
             brassiage = a.get("VALSOU")
@@ -96,6 +99,9 @@ def _balisage(axe, couches: dict, visible) -> None:
                                else [])), g, (4, -9))
     for g, a in objets("TOPMAR"):
         ecrire("T", g, (-3, 5), color=couleur(a, "black"), fontweight="bold")
+    for classe, sigle in (("SISTAT", "SS"), ("RADSTA", "Ra")):    # sigles de la carte : station de signaux, radar
+        for g, a in objets(classe):
+            ecrire(sigle, g, (-14, 5), color="darkmagenta", fontweight="bold")
     for g, a in objets("FOGSIG"):
         ecrire(f"brume {a['SIGPER']:g} s".replace(".", ","), g, (4, -17), color="darkmagenta")
     feux = {}
@@ -134,6 +140,10 @@ def dessiner(couches: dict, boite, chemin, titre: str) -> None:
             axe.text(p.x, p.y, f"dragué {v:g} m", ha="center", fontsize=8, style="italic", color="#303030", zorder=6)
     if "LNDARE" in couches:
         _surfaces(axe, couches["LNDARE"][0], TERRE, edgecolors="none", zorder=2)
+    for classe, teinte in (("BUISGL", BATIMENT), ("SILTNK", BATIMENT), ("BRIDGE", "#707070")):
+        geometries = couches.get(classe, ((), {}))[0]    # bâti et ponts en surface ; en point, un symbole (_balisage)
+        if len(geometries):
+            _surfaces(axe, geometries[shapely.get_type_id(geometries) == 3], teinte, edgecolors="none", zorder=2)
     if "DEPCNT" in couches:
         geometries, a = couches["DEPCNT"]
         for valeur in np.unique(a["VALDCO"]):    # isobathe 0 en vert sombre, les autres en bleu ; cote en légende

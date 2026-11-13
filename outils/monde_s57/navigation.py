@@ -58,7 +58,7 @@ from outils.chemins import BUILD, CONFIG, MAITRES, RACINE, SOURCES
 from outils.monde_3d import banque_choisir
 from outils.monde_s57 import gabarit
 from outils.monde_s57.fonds import ecarts_au_gel, lire
-from outils.monde_s57.maitre_essai import TOLERANCE_SUPPORT, controler_maitre, ok
+from outils.monde_s57.maitre_essai import TOLERANCE_SUPPORT, admis_hors_patch, controler_maitre, ok
 from outils.monde_s57.squelette import mosaique
 from outils.monde_socle.ecarts_balisage import PREFIXES, RAYON_M, SUFFIXES, apparier
 from pytheas.commun import geo
@@ -248,13 +248,15 @@ def dessiner(fiche: dict, emprise, chemin: Path) -> dict[str, list[dict]]:
     # suivante ; tenir un compteur par classe dans le maître le jour où une marque est retirée.
     ids = lire_ids(chemin)
     presentes = set(pyogrio.list_layers(chemin)[:, 0])
-    anciens, vus, remontees = {}, {}, {}
+    anciens, vus, remontees, poses = {}, {}, {}, {}
     for table in NAVIGATION:
         for o in lire(chemin, table) if table in presentes else []:
             if table != "LNDMRK_P" or o["FUNCTN"] == "33":
                 cle = (table, o["SORIND"].split(" ; ")[0], o.get("OBJNAM"))
                 anciens[(*cle, vus.setdefault(cle, 0))] = o["id_monde"]
                 vus[cle] += 1
+            if table == "LNDMRK_P":   # modèle, cap et modèle porteur d'un amer : étape 7 (terre.py), gardés ici
+                poses[o["id_monde"]] = {c: o.get(c) for c in ("x3d_modele", "x3d_cap", "x3d_dans")}
             if table in ("WRECKS_P", "OBSTRN_P") and o["ecart"]:
                 remontees[o["SORIND"]] = o   # épave ou obstruction déjà remontée au fond : écart protégé (§ 7.11.4)
     garde = {i: f for i, f in ids.items() if i not in anciens.values()}
@@ -282,7 +284,7 @@ def dessiner(fiche: dict, emprise, chemin: Path) -> dict[str, list[dict]]:
         if id_monde not in ids:
             fidn += 1
         objets[couche].append({"geometry": geometrie, "id_monde": id_monde, "SORIND": source, "SORDAT": date,
-                               "ecart": False, **attributs})
+                               "ecart": False, **poses.get(id_monde, {}), **attributs})
         objets["ids"].append({"id_monde": id_monde, "fidn": ids.get(id_monde, fidn)})
         return id_monde
 
@@ -440,7 +442,7 @@ def ecrire(chemin: Path, objets: dict[str, list[dict]]) -> None:
 
 def controler(zone: str, fiche: dict, emprise, chemin: Path) -> dict[str, list[dict]]:
     niveaux, nav = fiche["niveaux"], fiche["navigation"]
-    admis = nav.get("hors_patch", {})   # identifiants SHOM des aides admises hors du patch, et leur motif
+    admis = admis_hors_patch(fiche)   # identifiants SHOM des aides et des amers admis hors du patch, et leur motif
     maitre = controler_maitre(chemin, fiche["zone"]["code"], emprise, admis)
     print("  objets :", ", ".join(f"{table} {len(maitre[table])}" for table in NAVIGATION if maitre[table]))
     objets = {o["id_monde"]: o | {"table": table} for table in gabarit.COUCHES for o in maitre[table]}
@@ -509,7 +511,7 @@ def controler(zone: str, fiche: dict, emprise, chemin: Path) -> dict[str, list[d
         return (f"{o['id_monde']} {o.get('OBJNAM') or porteur.get('OBJNAM') or ''} "
                 f"({o['geometry'].centroid.x:.0f} / {o['geometry'].centroid.y:.0f})")
 
-    liste("aides hors du contour du patch, admises par la fiche", [f"{nom(objets[i])} : {motif}"
+    liste("aides et amers hors du contour du patch, admis par la fiche", [f"{nom(objets[i])} : {motif}"
                                                                    for i, motif in hors.items()])
 
     liste("feux (caractère, support)", [f"{nom(o)} {caractere(o)}"
@@ -586,7 +588,10 @@ def tracer(axe, maitre: dict, convergence: float, noms: bool) -> None:
                          bbox={"fc": "white", "ec": "none", "alpha": 0.6, "pad": 0.5})
 
 
-def apercus(dossier: Path, fiche: dict, emprise, chemin: Path, maitre: dict) -> None:
+def apercus(dossier: Path, fiche: dict, emprise, chemin: Path, maitre: dict, etape="navigation",
+            dessin=tracer) -> None:
+    """Aperçus d'un étage du maître : <etape>.png sur les sondes du MNT maître, <etape>_<vue>.png sur la BD ORTHO
+    pour chaque vue de [<etape>.vues] de la fiche ; `dessin` y trace les objets."""
     niveaux = fiche["niveaux"]
     convergence = geo.convergence(*emprise.centroid.coords[0])
 
@@ -599,7 +604,7 @@ def apercus(dossier: Path, fiche: dict, emprise, chemin: Path, maitre: dict) -> 
             for o in maitre[table] if rendu else []:
                 axe.fill(*np.array(o["geometry"].exterior.coords).T, **style)
         axe.plot(*np.array(emprise.exterior.coords).T, color="white", lw=0.6)
-        tracer(axe, maitre, convergence, True)
+        dessin(axe, maitre, convergence, True)
         axe.set(xlim=(x0, x1), ylim=(y0, y1))
         axe.axis("off")
         axe.text(0.5, 0.005, "Ne pas utiliser pour la navigation", transform=axe.transAxes, ha="center", fontsize=7)
@@ -607,15 +612,15 @@ def apercus(dossier: Path, fiche: dict, emprise, chemin: Path, maitre: dict) -> 
         plt.close(figure)
 
     with rasterio.open(chemin.with_name("mnt_maitre.tif")) as fichier:   # sondes sous le ZH, de 0 à 20 m
-        image("navigation", tuple(fichier.bounds), niveaux["zh"] - fichier.read(1), cmap="Blues_r", vmin=-2, vmax=20)
+        image(etape, tuple(fichier.bounds), niveaux["zh"] - fichier.read(1), cmap="Blues_r", vmin=-2, vmax=20)
     ortho = dossier / "ortho.vrt"   # BD ORTHO à 20 cm assemblée par outils/monde_recette/projet_qgis.py
     assert ortho.is_file(), f"{ortho} absent : lancer d'abord outils/monde_recette/projet_qgis.py"
-    for nom, (x0, y0, x1, y1, pas) in fiche["navigation"]["vues"].items():
+    for nom, (x0, y0, x1, y1, pas) in fiche[etape]["vues"].items():
         with rasterio.open(ortho) as source, rasterio.vrt.WarpedVRT(
                 source, crs=gabarit.scr(), transform=rasterio.transform.from_origin(x0, y1, pas, pas),
                 width=round((x1 - x0) / pas), height=round((y1 - y0) / pas)) as vue:
-            image(f"navigation_{nom}", (x0, y0, x1, y1), vue.read([1, 2, 3]).transpose(1, 2, 0))
-    print(f"  aperçus : {dossier}/navigation*.png")
+            image(f"{etape}_{nom}", (x0, y0, x1, y1), vue.read([1, 2, 3]).transpose(1, 2, 0))
+    print(f"  aperçus : {dossier}/{etape}*.png")
 
 
 def main() -> None:

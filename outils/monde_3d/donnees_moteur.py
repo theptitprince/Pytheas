@@ -101,7 +101,11 @@ def texte(contenu: dict) -> bytes:
 
 
 def modele(o: dict) -> tuple[str | None, bool]:
-    """Modèle de la banque d'un objet du maître, et vrai si c'est le sien : à défaut, le plus proche de sa classe."""
+    """Modèle de la banque d'un objet du maître, et vrai si c'est le sien : à défaut, le plus proche de sa classe.
+    Aucun pour une marque qui nomme un remarquable (`x3d_modele`, tour d'un feu de musoir) : generer.py pose ce
+    modèle, la banque de balisage ne construit rien ; ses feux restent, à la cote de leur foyer."""
+    if banque_choisir.catalogue().get(o.get("x3d_modele"), {}).get("categorie") == "remarquables":
+        return None, True
     try:
         return banque_choisir.choisir(o["classe"], o), True
     except LookupError:
@@ -307,9 +311,11 @@ def controler(zone: str) -> None:
             banque_choisir._texte(maitre[i].get(a)) == banque_choisir._texte(v) for a, v in s57["attributs"].items()))
 
     approches = sorted(i for i, e in balisage.items() if e["classe"] != "LIGHTS" and not modele(maitre[i])[1])
+    remarquables = sorted(i for i, e in balisage.items() if e["classe"] != "LIGHTS" and modele(maitre[i]) == (None, True))
     ok(all(represente(i, e) for i, e in balisage.items()),
        "modèle de chaque bouée, balise et voyant : au catalogue livré, de sa classe et de ses attributs S-57 ; "
-       f"aucun pour un feu ; faute du leur, au plus proche de leur classe : {', '.join(approches) or 'aucun'}")
+       f"aucun pour un feu ; faute du leur, au plus proche de leur classe : {', '.join(approches) or 'aucun'} ; "
+       f"aucun pour une marque qui nomme un remarquable, posé par generer.py : {', '.join(remarquables) or 'aucune'}")
     ok(set(livree) == {e["modele"] for e in balisage.values()} - {None}
        and {f.relative_to(SORTIE / "banque").as_posix() for f in (SORTIE / "banque").rglob("*.glb")}
        == {m["chemin"] for m in livree.values()}
