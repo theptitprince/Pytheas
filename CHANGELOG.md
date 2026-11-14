@@ -19,7 +19,12 @@ dans `Phileas/project.godot` (dépôt voisin), dans les deux README et ici.
 
 ## En cours
 
-Travail vers 0.28.0 et 0.31.0, livré à la clôture de son jalon : rien encore depuis la 0.27.0.
+Travail vers 0.28.0 et 0.31.0, livré à la clôture de son jalon :
+- **Feu de manœuvre retiré** (RIPAM r. 34 b, facultatif) : plus de lanterne au-dessus du feu de mât avant ni d'éclat
+  avec le sifflet ; les feux suivants de la description publiée remontent d'un rang (éclairage des ponts : bit 11).
+  Une session antérieure ne se rejoue plus au bit près si l'éclairage des ponts y était allumé.
+- **Indicateurs d'angle de barre et de giration** (rôle `indicateurs`) : cadrans côte à côte, comme au plafond au
+  centre d'une passerelle.
 
 ---
 

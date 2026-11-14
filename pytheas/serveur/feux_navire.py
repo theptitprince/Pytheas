@@ -12,9 +12,8 @@ feux que l'élève allume et éteint au tableau des feux (onglet Feux du conning
 - colonne de feux de signalisation sur le mât de la passerelle, de haut en bas : rouge 1, blanc 2, rouge 3, rouge 4
   (tout l'horizon, 3 milles) : non maître de sa manœuvre (règle 27 a : deux rouges, 1 et 3), capacité de manœuvre
   restreinte (règle 27 b : rouge, blanc, rouge, 1 à 3), handicapé par son tirant d'eau (règle 28 : trois rouges, 1, 3
-  et 4), échoué (règle 30 d : deux rouges, 1 et 3, et les feux de mouillage) ;
-- feu de manœuvre (règle 34 b : blanc, tout l'horizon, 5 milles), couplé au sifflet : il s'allume avec chaque son,
-  sans interrupteur, même après ALL OFF (vue 3D).
+  et 4), échoué (règle 30 d : deux rouges, 1 et 3, et les feux de mouillage).
+Pas de feu de manœuvre (règle 34 b : facultatif ; retiré par décision d'ETDEL du 14/11/2026).
 L'état des feux est un entier publié (`etat.navires[].feux`) : le bit i vaut 1 quand le feu i de la description
 (`navires[].feux`, ordre de FEUX) est allumé. Il vit dans `EtatNavire.discrets["feux"]` (absent : 0, tous éteints) :
 le monde l'y écrit au début du pas suivant l'ordre (message `feux`), le journalise avec le numéro de ce pas
@@ -43,7 +42,6 @@ J12a ; coque hors tout centrée sur Lpp, comme la vue 3D) :
   et le feu de mouillage arrière du KVLCC2 tombaient sous sa dunette (question 79) ;
 - colonne de signalisation sur le mât de la timonerie, 2 m en arrière des yeux : le plus bas à 4 m au-dessus du sommet
   du château (au moins 4 m au-dessus de la coque, 2 i ii), 2 m d'écart (2 i ii) ;
-- feu de manœuvre 2 m au-dessus du feu de mât avant (annexe I 12) ;
 - éclairage des ponts au milieu, 8 m au-dessus du pont.
 Un navire sans [postes_de_vue] ni [silhouette] (maquettes, navires d'essai) n'a pas de feux décrits (`[]`) : son
 tableau des feux est vide, et un ordre de feux pour lui est refusé.
@@ -53,7 +51,7 @@ moins de 50 m (et de 12 à 20 m), portées de la règle 22 c ; la liste des navi
 des bits publié). Liste (FEUX_PETIT, sous-liste de FEUX dans le même ordre) : un seul feu de mât (règle 23 a ii : le
 feu de mât arrière n'est pas exigé sous 50 m), feux de côté, feu de poupe, un seul feu de mouillage (règle 30 b), la
 colonne rouge 1, blanc 2, rouge 3 (non maître de sa manœuvre, capacité restreinte ; rouge 4 de la règle 28 sans objet),
-éclairage du pont de travail ; ni feu de manœuvre (règle 34 b : facultatif) ni feu de mouillage arrière. Positions,
+éclairage du pont de travail ; pas de feu de mouillage arrière. Positions,
 ESTIME (méthode : règles de l'annexe I appliquées à la silhouette de navire.toml, mât unique sur le toit de la
 timonerie, au milieu de sa longueur, x_oeil − 0,6 m ; sommet = franc_bord + chateau_hauteur, toit de la timonerie) :
 - feu de mât au sommet du mât, sommet + 3,3 m : au moins 2,5 m au-dessus du plat-bord (annexe I 2 a iii, navire de 12
@@ -99,7 +97,7 @@ REPERE_COTE = 1.8              # m au-dessus du plancher de la passerelle, ESTIM
 
 # Feux, dans l'ordre des bits de l'état : (nom, libellé, couleur, secteur relatif (degrés, de début à fin dans le
 # sens des aiguilles d'une montre ; None : tout l'horizon), portée (milles)). Règles 21 et 22 b (navire de 50 m ou
-# plus), 27, 28, 30, 34 b.
+# plus), 27, 28, 30.
 FEUX = (
     ("mat_avant", "Feu de mât avant", "blanc", (-112.5, 112.5), 6.0),
     ("mat_arriere", "Feu de mât arrière", "blanc", (-112.5, 112.5), 6.0),
@@ -112,7 +110,6 @@ FEUX = (
     ("blanc_2", "Blanc 2", "blanc", None, 3.0),
     ("rouge_3", "Rouge 3", "rouge", None, 3.0),
     ("rouge_4", "Rouge 4 (bas)", "rouge", None, 3.0),
-    ("manoeuvre", "Feu de manœuvre (couplé au sifflet)", "blanc", None, 5.0),
     ("ponts", "Éclairage des ponts", "projecteur", None, 0.0),
 )
 NOMS_FEUX = tuple(feu[0] for feu in FEUX)
@@ -267,7 +264,6 @@ def _feux_grand_navire(passerelle: Mapping[str, Any], B: float, z_feu_cote: floa
         "blanc_2": (x_oeil - 2.0, 0.0, colonne + 4.0),
         "rouge_3": (x_oeil - 2.0, 0.0, colonne + 2.0),
         "rouge_4": (x_oeil - 2.0, 0.0, colonne),
-        "manoeuvre": (mat_avant[0], 0.0, mat_avant[1] + 2.0),
         "ponts": (0.0, 0.0, franc_bord + 8.0),
     }
     description = []

@@ -1094,7 +1094,7 @@ def feux_sur_mats(fiche: dict, mats: tuple[tuple[float, float], ...]) -> dict[st
     avant, grand = mats[0], mats[-1]
     pas = 2.0 if fiche["L_OA"] >= 50.0 else 1.0
     cote = 0.5 if fiche["L_OA"] >= 50.0 else 0.25
-    places = {"mat_avant": (avant[0], 0.0, avant[1]), "manoeuvre": (avant[0], cote, avant[1] - pas)}
+    places = {"mat_avant": (avant[0], 0.0, avant[1])}
     if len(mats) > 1:
         places["mat_arriere"] = (grand[0], 0.0, grand[1])
     for k, nom in enumerate(("rouge_1", "blanc_2", "rouge_3", "rouge_4")):
