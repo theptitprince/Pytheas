@@ -89,7 +89,8 @@ const CLINOMETRE := "clinometre"
 ## 0.20.0 (J11b) : appareils réels (même nom que le rôle de fenêtre, Protocole.APPAREILS) ; scène de chacun.
 const CHEMIN_APPAREIL := "res://poste/appareils/appareil_%s.tscn"
 const TITRES_APPAREILS := {"fa170": "FA-170", "fe700": "FE-700", "rd50": "RD-50", "ds80": "DS-80", "gp170": "GP-170",
-		"navipilot": "NAVIPILOT", "zoellner": "AUTO SIGNALS", "nl95": "LIGHT PANEL", "rd33": "RD-33"}
+		"navipilot": "NAVIPILOT", "zoellner": "AUTO SIGNALS", "nl95": "LIGHT PANEL", "rd33": "RD-33",
+		"indicateurs": "RUDDER / ROT"}
 ## Script d'un instrument (chantier des instruments OpenBridge), chargé à la configuration.
 const CHEMIN_INSTRUMENT := "res://poste/instruments/instrument_%s.gd"
 const TITRES := {CONDUITE: "CONNING", SONDEUR: "ECHO SOUNDER", FEUX: "LIGHTS", SIGNAUX: "SIGNALS", VUE: "VIEW",

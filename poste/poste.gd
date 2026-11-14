@@ -2117,12 +2117,9 @@ func _sur_vue(vue: Protocole.Vue) -> void:
 	_notifier("Vue pilotée par l'onglet Vue — " + _texte_poste())
 
 
-## J7 : signal sonore d'un navire relayé par le serveur : joué atténué selon la distance (sons.gd) ; J8 : feu de
-## manœuvre de la vue 3D.
+## J7 : signal sonore d'un navire relayé par le serveur : joué atténué selon la distance (sons.gd).
 func _sur_son(son: Protocole.Son) -> void:
 	_sons.jouer(son)
-	if _passerelle != null:
-		_passerelle.recevoir_son(son)  # J8 : feu de manœuvre allumé pendant chaque son
 
 
 ## J7 : son de cette fenêtre (réglage local par rôle, user://signaux.cfg) ; défaut : en service pour les fenêtres qui

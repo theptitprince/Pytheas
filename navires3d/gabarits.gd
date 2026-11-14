@@ -888,7 +888,7 @@ static func petrolier(c: Chantier) -> void:
 	var y_tableau := maxf(k.demi_largeur(x_tableau, z_tableau - 0.05) - 0.2, 0.5)
 	a.regler(GRIS, "peinture", Atelier.DETAIL_MOYEN)
 	a.garde_corps([Vector3(x_tableau, -y_tableau, z_tableau), Vector3(x_tableau, y_tableau, z_tableau)], 1.0, 1.6)
-	# Gaillard : guindeaux, treuils, bittes, mât avant (feu de mât avant, mouillage, manœuvre).
+	# Gaillard : guindeaux, treuils, bittes, mât avant (feu de mât avant, mouillage).
 	for cote: float in [-1.0, 1.0]:
 		treuil(c, k.x_av - 0.04 * L, y_dans(c, k.x_av - 0.04 * L, cote * 0.1 * B, 3.0), z_gaillard, 4.5,
 				Color(0.25, 0.35, 0.5))
@@ -903,9 +903,6 @@ static func petrolier(c: Chantier) -> void:
 	if i_mat >= 0:
 		x_mat_av = c.description.feux[i_mat].x
 		haut_mat_av = c.description.feux[i_mat].z + 2.5
-	var i_man := c.description.indice_feu("manoeuvre")
-	if i_man >= 0:
-		haut_mat_av = maxf(haut_mat_av, c.description.feux[i_man].z + 2.5)
 	mat(c, x_mat_av, 0.0, z_gaillard, haut_mat_av, 0.6, BLANC, 2.5)
 	a.etiquette = "plateforme_mat_avant"
 	a.regler(BLANC, "peinture", Atelier.DETAIL_MOYEN)

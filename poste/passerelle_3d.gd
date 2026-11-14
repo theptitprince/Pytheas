@@ -30,8 +30,7 @@
 # J8 (navires réalistes, 0.15.0) : les navires sont les modèles de navires3d/ (Navire3D : coque paramétrique,
 # superstructures, livrée de navires[].apparence, feux de navigation publiés, niveaux de détail ; le navire joué vu de
 # sa timonerie, à laquelle vue3d/timonerie.gd n'ajoute que le mobilier) ; feux des navires réglés à chaque état
-# (etat.navires[].feux), animés à chaque image depuis l'œil, feu de manœuvre allumé pendant les sons du sifflet
-# (message son). Note : docs/recherches/j8_navires_3d.md.
+# (etat.navires[].feux), animés à chaque image depuis l'œil. Note : docs/recherches/j8_navires_3d.md.
 # 0.15.1 (eau et météo visuelle, remarque d'ETDEL sur la 0.15.0) : mer du vent d'après le vent publié (vagues,
 # moutons, traînées d'écume, abri des bassins : vue3d/etat_mer.gd, vagues.gdshaderinc, abri.gd), océan FFT de
 # l'extension libre godot_ocean_waves aux niveaux standard et élevé (vue3d/mer_fft.gd), vagues de Gerstner du même
@@ -200,10 +199,6 @@ var _materiau_ciel: ShaderMaterial
 var _feux: Array[Dictionary] = []      # {feu: Protocole.Feu, noeud, materiau, intensite}
 var _autres := {}                      # nom → ModeleNavire3D
 var _modeles_tiers := false            # modèles téléchargés permis à la dernière construction des navires
-## Sifflets en cours (message son, J7) : nom du navire → plages [début, fin] en s d'horloge ; le feu de manœuvre
-## s'allume pendant chaque son (Navire3D.signal_sonore).
-var _sifflets := {}
-var _sifflet_actif := {}               # nom → bool, dernier état donné au modèle
 
 var _description: Protocole.DescriptionNavire = null
 var _descriptions := {}                # nom → DescriptionNavire
@@ -802,57 +797,6 @@ func nouvelle_session() -> void:
 		(_autres[nom] as Node3D).queue_free()
 	_autres.clear()
 	_sillages.vider()
-	_sifflets.clear()
-	_sifflet_actif.clear()
-
-
-## J8 : signal sonore relayé par le serveur (message son) : le feu de manœuvre du navire qui siffle s'allume pendant
-## chaque son (s'il est en service), à l'arrivée du message (la lumière n'attend pas le son) ; sifflet tenu : de
-## « debut » à « fin » (SIFFLET_TENU_MAX s au plus).
-func recevoir_son(son: Protocole.Son) -> void:
-	if son == null:
-		return
-	var maintenant := Time.get_ticks_msec() / 1000.0
-	match son.action:
-		Protocole.ACTION_MOTIF:
-			var plages := []
-			for plage: Array in Sons.plages(son.motif):
-				plages.append([maintenant + float(plage[0]), maintenant + float(plage[1])])
-			_sifflets[son.navire] = plages
-		Protocole.ACTION_DEBUT:
-			_sifflets[son.navire] = [[maintenant, maintenant + Protocole.SIFFLET_TENU_MAX]]
-		Protocole.ACTION_FIN:
-			_sifflets.erase(son.navire)
-	_regler_sifflets()
-
-
-## Feu de manœuvre de chaque navire selon ses plages de son en cours (début et fin de chaque son).
-func _regler_sifflets() -> void:
-	var maintenant := Time.get_ticks_msec() / 1000.0
-	for nom: String in _sifflets.keys():
-		var actif := false
-		var fini := true
-		for plage: Array in _sifflets[nom]:
-			if maintenant < float(plage[1]):
-				fini = false
-				if maintenant >= float(plage[0]):
-					actif = true
-		if fini:
-			_sifflets.erase(nom)
-		_donner_sifflet(nom, actif)
-	for nom: String in _sifflet_actif.keys():
-		if not _sifflets.has(nom):
-			_donner_sifflet(nom, false)
-			_sifflet_actif.erase(nom)
-
-
-func _donner_sifflet(nom: String, actif: bool) -> void:
-	if _sifflet_actif.has(nom) and bool(_sifflet_actif[nom]) == actif:
-		return
-	_sifflet_actif[nom] = actif
-	var modele := modele_navire(nom)
-	if modele != null:
-		Navire3D.signal_sonore(modele, actif)
 
 
 ## J8 : modèle 3D d'un navire de l'exercice (le navire joué ou un autre déjà posé) ; null s'il n'y en a pas.
@@ -1325,8 +1269,6 @@ func _process(delta: float) -> void:
 		Navire3D.animer(_modele, oeil, _soleil_hauteur, _visibilite)
 	for nom: String in _autres:
 		Navire3D.animer(_autres[nom], oeil, _soleil_hauteur, _visibilite)
-	if not _sifflets.is_empty() or not _sifflet_actif.is_empty():
-		_regler_sifflets()
 	_animer_feux()
 	_animer_lampes()
 	_deriver_nuages(delta)

@@ -7,11 +7,10 @@
 #   feu décrit par le serveur (navires[].feux) en icône à sa place (feux superposés, comme ceux de la colonne de
 #   signalisation, rangés en pile) : remplie de sa couleur et voyant vert quand le serveur le publie allumé
 #   (etat.navires[].feux : l'état fait foi, pas l'appui), éteinte sinon ; un appui bascule le feu (message feux) ;
-#   l'icône clignote tant que l'ordre n'est pas publié ; feu de manœuvre éteint et sans appui (allumé par le sifflet,
-#   RIPAM r. 34 b, comme à l'onglet LIGHTS) ;
+#   l'icône clignote tant que l'ordre n'est pas publié ;
 # - groupes d'allumage : les combinaisons du RIPAM de l'onglet Feux (route, mouillage, NUC stoppé ou en route,
 #   capacité de manœuvre restreinte, handicapé par son tirant d'eau ou pêche, échoué ; onglet_feux.gd), qui fixent
-#   tous les feux sauf celui de manœuvre (couplé au sifflet), et ALL OFF ; le groupe publié est éclairé ;
+#   tous les feux, et ALL OFF ; le groupe publié est éclairé ;
 # - gradation de l'écran (jour, crépuscule, nuit) et luminosité, en touches de l'écran.
 # Non simulé (n'apparaît pas) : contrôle du courant de chaque lampe, alarme de défaut et bascule sur le feu de réserve,
 # double alimentation (principal et secours), feux de réserve ; marques de jour (onglet Feux).
@@ -20,11 +19,10 @@ extends "res://poste/appareils/appareil.gd"
 const OngletFeux := preload("res://poste/conning/onglet_feux.gd")
 
 const APPAREIL := "nl95"
-const FEU_MANOEUVRE := "manoeuvre"
 ## Inscriptions courtes des icônes (choix d'affichage).
 const ETIQUETTES := {"mat_avant": "MH1", "mat_arriere": "MH2", "cote_babord": "PS", "cote_tribord": "SB",
 		"poupe": "ST", "mouillage_avant": "AN1", "mouillage_arriere": "AN2", "rouge_1": "R1", "blanc_2": "W2",
-		"rouge_3": "R3", "rouge_4": "R4", "manoeuvre": "MAN", "ponts": "DECK", "peche_vert": "FG", "peche_rouge": "FR",
+		"rouge_3": "R3", "rouge_4": "R4", "ponts": "DECK", "peche_vert": "FG", "peche_rouge": "FR",
 		"peche_blanc": "FW"}
 ## Groupes d'allumage : libellés d'écran des combinaisons de l'onglet Feux (dans le même ordre ; « Aucun » devient
 ## ALL OFF).
@@ -104,8 +102,7 @@ func basculer_feu(nom: String) -> void:
 	_ordonner({nom: 1 if voulu else 0})
 
 
-## Groupe d'allumage d'indice `indice` (combinaisons de l'onglet Feux) : ses feux allumés, les autres éteints, sauf
-## le feu de manœuvre.
+## Groupe d'allumage d'indice `indice` (combinaisons de l'onglet Feux) : ses feux allumés, les autres éteints.
 func appliquer_groupe(indice: int) -> void:
 	var liste := groupes()
 	if indice < 0 or indice >= liste.size() or description == null:
@@ -113,12 +110,11 @@ func appliquer_groupe(indice: int) -> void:
 	var noms: Array = liste[indice][2]
 	var ordre := {}
 	for feu in description.feux:
-		if feu.nom != FEU_MANOEUVRE:
-			ordre[feu.nom] = 1 if noms.has(feu.nom) else 0
+		ordre[feu.nom] = 1 if noms.has(feu.nom) else 0
 	_ordonner(ordre)
 
 
-## ALL OFF : tous les feux éteints (feu de manœuvre compris).
+## ALL OFF : tous les feux éteints.
 func tout_eteindre() -> void:
 	if description == null:
 		return
@@ -141,7 +137,7 @@ func groupes() -> Array:
 	return liste
 
 
-## Indice du groupe publié en ce moment (feux hors manœuvre exactement ceux du groupe) ; −1 : aucun.
+## Indice du groupe publié en ce moment (feux exactement ceux du groupe) ; −1 : aucun.
 func groupe_publie() -> int:
 	if description == null or etat == null:
 		return -1
@@ -150,7 +146,7 @@ func groupe_publie() -> int:
 		var noms: Array = liste[i][2]
 		var egal := true
 		for feu in description.feux:
-			if feu.nom != FEU_MANOEUVRE and allume_feu(feu.nom) != noms.has(feu.nom):
+			if allume_feu(feu.nom) != noms.has(feu.nom):
 				egal = false
 				break
 		if egal:
@@ -220,8 +216,7 @@ func dessiner_ecran(zone: Rect2) -> void:
 
 ## Navire vu de dessus, étrave à droite, et icônes des feux à leur place : feux de côté hors de la coque de leur bord,
 ## feux de l'axe sur la coque (poussés vers le milieu s'ils se recouvrent, ceux des extrémités placés d'abord) ; feux
-## de la colonne de signalisation en pile au-dessus de la coque, au droit du mât (rouge 1 en haut), le feu de manœuvre
-## à côté du haut de la pile.
+## de la colonne de signalisation en pile au-dessus de la coque, au droit du mât (rouge 1 en haut).
 func _maquette(r: Rect2) -> void:
 	var longueur := description.Lpp if description.Lpp > 0.0 else 100.0
 	if description.passerelle != null and description.passerelle.L_OA > 0.0:
@@ -256,9 +251,6 @@ func _maquette(r: Rect2) -> void:
 	var places := {}
 	for k in colonne.size():
 		places[colonne[k]] = Vector2(x_mat, bas_pile - pas * (colonne.size() - 1 - k))
-	if description.indice_feu(FEU_MANOEUVRE) >= 0:
-		var haut: float = bas_pile - pas * maxi(colonne.size() - 1, 0)
-		places[FEU_MANOEUVRE] = Vector2(x_mat - pas - 4.0, haut)
 	for nom: String in places:
 		poses.append(places[nom])
 	# Feux de l'axe et de côté : les extrémités d'abord, puis les autres poussés vers le milieu s'ils se recouvrent.
@@ -298,7 +290,7 @@ func _occupe(point: Vector2, poses: Array[Vector2]) -> bool:
 
 ## Icône d'un feu : disque de sa couleur s'il est publié allumé, cerclé sinon ; voyant vert ; clignote en attente.
 func _icone(centre: Vector2, feu: Protocole.FeuNavire, etiquette_a_droite := false) -> void:
-	var allume_ := allume_feu(feu.nom) and feu.nom != FEU_MANOEUVRE   # bit publié sans objet pour ce feu
+	var allume_ := allume_feu(feu.nom)
 	var attente := en_attente(feu.nom)
 	var c := couleur_feu(feu.couleur)
 	draw_circle(centre, RAYON_ICONE, couleur("bouton"))
@@ -317,9 +309,8 @@ func _icone(centre: Vector2, feu: Protocole.FeuNavire, etiquette_a_droite := fal
 		texte_milieu(centre + Vector2(RAYON_ICONE + 3.0, 0.0), etiquette, 4.6, couleur("texte"), -1)
 	else:
 		texte_milieu(centre + Vector2(0.0, RAYON_ICONE + 4.0), etiquette, 4.6, couleur("texte"))
-	if feu.nom != FEU_MANOEUVRE:
-		cible(Rect2(centre - Vector2(RAYON_ICONE, RAYON_ICONE), Vector2(RAYON_ICONE, RAYON_ICONE) * 2.0),
-				basculer_feu.bind(feu.nom))
+	cible(Rect2(centre - Vector2(RAYON_ICONE, RAYON_ICONE), Vector2(RAYON_ICONE, RAYON_ICONE) * 2.0),
+			basculer_feu.bind(feu.nom))
 
 
 ## Boutons des groupes d'allumage (deux colonnes) et ALL OFF.

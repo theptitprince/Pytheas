@@ -13,14 +13,12 @@
 # - schéma du mât de signalisation : mât, vergue et drisse, feux de la colonne (rouge 1, blanc 2, rouge 3, rouge 4, de
 #   haut en bas) allumés ou non, marques de jour hissées à la drisse (de haut en bas, à l'échelle du RIPAM, annexe I
 #   § 6 : boule de 0,6 m, losange et cylindre de deux diamètres de haut, cône d'un diamètre ; 1,5 m d'écart) ;
-# - feu de manœuvre sans bouton ni clic : il s'allume avec chaque son du sifflet, sans mise en service (RIPAM r. 34 b,
-#   docs/50_postes.md § 11.9) ; l'onglet ne reçoit pas les sons et le dessine éteint ;
 # - boutons lumineux par feu (feux de route, mouillage, signalisation) : éclairés de la couleur du feu quand
 #   le SERVEUR le publie allumé (etat.navires[].feux : l'état fait foi, pas l'appui), sombres avec un filet de leur
 #   couleur sinon, sans mot d'état (ETDEL : « "allumé" ou "éteint", ça n'existe pas sur de vrais boutons ») ; bord qui
 #   clignote vite tant qu'un ordre envoyé n'est pas publié ;
 # - combinaisons du RIPAM (route, mouillage, NUC, capacité de manœuvre restreinte, tirant d'eau, échoué, aucun feu),
-#   qui fixent tous les feux sauf celui de manœuvre et, DE JOUR (soleil publié au-dessus de −0,83°, lever et coucher
+#   qui fixent tous les feux et, DE JOUR (soleil publié au-dessus de −0,83°, lever et coucher
 #   apparents), hissent aussi les marques de jour correspondantes (règles 27 à 30) ; de nuit, elles ne touchent pas aux
 #   marques ;
 # - marques de jour (message marques, etat.navires[].marques : lettres de haut en bas, B boule, L losange, C cylindre,
@@ -41,13 +39,13 @@ const GROUPES := [
 	["NAVIGATION", ["mat_avant", "mat_arriere", "cote_babord", "cote_tribord", "poupe"]],
 	["ANCHOR", ["mouillage_avant", "mouillage_arriere", "ponts"]],
 	["SIGNAL", ["rouge_1", "blanc_2", "rouge_3", "rouge_4"]],
-	# 0.18.0 : feux de pêche (règle 26) d'un navire de pêche, sur la ligne du mouillage (il n'a pas de feu de manœuvre).
+	# 0.18.0 : feux de pêche (règle 26) d'un navire de pêche, sur la ligne du mouillage .
 	["FISHING", ["peche_vert", "peche_rouge", "peche_blanc"]],
 ]
 ## Feux de la colonne de signalisation, de haut en bas.
 const COLONNE := ["rouge_1", "blanc_2", "rouge_3", "rouge_4"]
 ## Combinaisons du RIPAM : [libellé court (seul affiché), règle (source), feux allumés, marques de jour hissées de
-## jour] ; les autres feux (sauf « manoeuvre ») sont éteints.
+## jour] ; les autres feux sont éteints.
 const COMBINAISONS := [
 	["UNDERWAY", "règle 23", ["mat_avant", "mat_arriere", "cote_babord", "cote_tribord", "poupe"], ""],
 	["ANCHORED", "règle 30", ["mouillage_avant", "mouillage_arriere", "ponts"], "B"],
@@ -77,7 +75,6 @@ const MARQUES_RIPAM := [
 ]
 ## Formes proposées à la composition : [lettre, nom] (le bouton ne montre que la forme).
 const FORMES := [["B", "Ball"], ["L", "Diamond"], ["C", "Cylinder"], ["H", "Cone ▲"], ["V", "Cone ▼"]]
-const FEU_MANOEUVRE := "manoeuvre"
 ## Hauteur apparente du soleil au lever et au coucher (rad, −0,833° : réfraction et demi-diamètre) : au-dessus, il
 ## fait jour au sens du RIPAM (marques de jour).
 const HAUTEUR_JOUR := -0.01454
@@ -169,15 +166,14 @@ func basculer(nom: String) -> void:
 	_ordonner({nom: 1 if voulu else 0})
 
 
-## Combinaison du RIPAM : les feux nommés allumés, tous les autres éteints, sauf le feu de manœuvre ; `marques`
+## Combinaison du RIPAM : les feux nommés allumés, tous les autres éteints ; `marques`
 ## (lettres, ou null) : marques hissées en même temps.
 func combiner(noms: Array, marques: Variant = null) -> void:
 	if description == null:
 		return
 	var ordre := {}
 	for feu in description.feux:
-		if feu.nom != FEU_MANOEUVRE:
-			ordre[feu.nom] = 1 if noms.has(feu.nom) else 0
+		ordre[feu.nom] = 1 if noms.has(feu.nom) else 0
 	_ordonner(ordre)
 	if marques != null:
 		hisser(str(marques))
@@ -237,7 +233,7 @@ func combinaison_publiee() -> String:
 		var noms: Array = combinaison[2]
 		var egale := true
 		for feu in description.feux:
-			if feu.nom != FEU_MANOEUVRE and allume(feu.nom) != noms.has(feu.nom):
+			if allume(feu.nom) != noms.has(feu.nom):
 				egale = false
 				break
 		if egale:
@@ -317,9 +313,7 @@ func _vue_de_dessus(cadre: Rect2) -> void:
 			colonne_x = feu.x
 			continue
 		var ou: Vector2 = point.call(feu.x, feu.y)
-		if feu.nom == FEU_MANOEUVRE:
-			ou += Vector2(12.0, 0.0)
-		var lumiere := allume(feu.nom) and feu.nom != FEU_MANOEUVRE   # bit publié sans objet pour ce feu
+		var lumiere := allume(feu.nom)
 		var couleur := couleur_feu(feu.couleur)
 		if feu.couleur == "projecteur":
 			if lumiere:
@@ -335,7 +329,7 @@ func _vue_de_dessus(cadre: Rect2) -> void:
 				draw_arc(ou, 6.0, 0.0, TAU, 20, Color(couleur, 0.8), 1.5, true)
 		if en_attente(feu.nom) and clignotement_rapide():
 			draw_arc(ou, 12.0, 0.0, TAU, 24, palette.accent, 2.0, true)
-		if actif and feu.nom != FEU_MANOEUVRE:
+		if actif:
 			cible(Rect2(ou - Vector2(12.0, 12.0), Vector2(24.0, 24.0)), basculer.bind(feu.nom))
 	if description.indice_feu(COLONNE[0]) >= 0:
 		var mat: Vector2 = point.call(colonne_x, 0.0) - Vector2(16.0, 0.0)

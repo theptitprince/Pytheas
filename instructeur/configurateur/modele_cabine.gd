@@ -51,13 +51,13 @@ const LIBELLES_CHOIX := {CHOIX_VUE3D: "Vue 3D", CHOIX_VUE_CONNING: "Vue et conni
 ## AIS et anémomètre : FA-170 et RD-33 seulement ; gyro : gyrocompas et compas magnétique sur une même fenêtre.
 const ONGLETS_LIBRES: Array[String] = ["conduite", "pilote", "sondeur", "gps", "gyro", "loch", "clinometre", "feux",
 		"signaux", "vue", "mouillage", "amarrage", "navipilot", "rd50", "fe700", "ds80", "gp170", "fa170", "rd33",
-		"zoellner", "mosaique"]
+		"zoellner", "indicateurs", "mosaique"]
 const LIBELLES_ONGLETS := {"conduite": "Conduite", "pilote": "Pilote", "sondeur": "Sondeur", "gps": "GPS",
 		"gyro": "Gyro et compas", "loch": "Loch", "clinometre": "Clino",
 		"feux": "Feux", "signaux": "Signaux", "vue": "Vue", "mouillage": "Mouillage",
 		"amarrage": "Amarrage", "navipilot": "Pilote NAVIPILOT 4000", "rd50": "Afficheur RD-50",
 		"fe700": "Sondeur FE-700", "ds80": "Loch DS-80", "gp170": "GPS GP-170", "fa170": "AIS FA-170",
-		"rd33": "Anémo RD-33",
+		"rd33": "Anémo RD-33", "indicateurs": "Indicateurs barre et giration",
 		"zoellner": "Automate de signaux", "mosaique": "Côte à côte (pupitre)"}
 const LIBELLES_INSTRUMENTS := {"gps": "GPS", "gyro": "Gyro", "magnetique": "Compas", "loch": "Loch",
 		"sondeur": "Sondeur", "anemometre": "Anémo", "clinometre": "Clino", "ais": "AIS"}

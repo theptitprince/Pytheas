@@ -5,8 +5,6 @@
 # viennent de l'état publié (etat.navires[].feux, bit i = feu i de la description) ; l'éclat de chaque feu suit la
 # loi d'Allard (socle/feux.gd), la visibilité et la hauteur du soleil publiées ; son secteur (relatif à l'avant, sens
 # des aiguilles d'une montre) est lu depuis l'œil, dans le repère du navire.
-# Feu de manœuvre (RIPAM, règle 34 b) : allumé seulement pendant les sons du sifflet quand son interrupteur (bit) est
-# mis : `signal_sonore(true/false)` au début et à la fin de chaque son.
 # Marques de jour (RIPAM, annexe I § 6 ; 0.15.1) : `regler_marques("BLB")`, lettres de haut en bas (B boule, L losange
 # ou bicône, C cylindre, H cône pointe en haut, V cône pointe en bas ; autre lettre ignorée), formes noires hissées en
 # ligne verticale sur la drisse du mât avant (navire_3d.gd, _drisse_marques) : boule et cônes de 0,6 m de diamètre,
@@ -39,7 +37,6 @@ var coque: Coque = null
 var timonerie := {}
 var niveau_rendu := 1
 var masque_feux := 0
-var signal_actif := false
 var nuit := 0.0
 ## Un feu par entrée de description.feux : {feu, sprite, materiau, lentille, intensite, position (repère navire, où le
 ## feu est dessiné), releve (vrai si le feu a été remonté au-dessus d'un pont qui le cachait)}.
@@ -68,19 +65,10 @@ func regler_feux(masque: int) -> void:
 	masque_feux = masque
 
 
-## Sifflet en train de sonner (début ou fin d'un son) : commande le feu de manœuvre.
-func signal_sonore(actif: bool) -> void:
-	signal_actif = actif
-
-
-## Vrai si le feu i est allumé (bit de l'état) ; feu de manœuvre : pendant chaque son du sifflet, sans mise en service
-## préalable, même après ALL OFF (RIPAM, règle 34 b ; docs/50_postes.md § 11.9).
+## Vrai si le feu i est allumé (bit de l'état).
 func feu_allume(i: int) -> bool:
 	if i < 0 or i >= feux.size():
 		return false
-	var feu: Protocole.FeuNavire = feux[i]["feu"]
-	if feu.nom == "manoeuvre":
-		return signal_actif
 	return (masque_feux >> i) & 1 == 1
 
 

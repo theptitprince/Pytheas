@@ -12,7 +12,6 @@
 # - boutons lumineux (0.15.1, sans mot d'état) : éclairés quand la fonction est en service (AUTO, son) ;
 # - son de cette fenêtre : en service ou coupé (plusieurs fenêtres d'une cabine sur un même PC jouent chacune le son :
 #   n'en garder qu'une), gardé dans les réglages locaux.
-# Le feu de manœuvre (onglet Feux), couplé au sifflet, s'allume avec chaque son dans la vue 3D (J8).
 # 0.17.0 (J9b, Android ; mode tactile, panneau_dessine.gd) : place plus étroite que le dessin paysage : sifflet, puis
 # signaux sur une seule colonne à la largeur de la place (deux s'ils y tiennent) ; on glisse pour défiler.
 extends "res://poste/conning/panneau_dessine.gd"

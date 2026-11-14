@@ -5,7 +5,6 @@
 #           {"interieur": joue})
 #   Navire3D.regler_feux(modele, etat.feux)                         # à chaque état reçu (10 Hz)
 #   Navire3D.animer(modele, camera.global_position, soleil_hauteur, visibilite)   # à chaque image
-#   Navire3D.signal_sonore(modele, actif)                           # début et fin d'un son du sifflet
 #   Navire3D.regler_marques(modele, etat.marques)                   # marques de jour publiées (0.15.1), à chaque état
 #   Navire3D.repeindre(modele, description)                         # 0.26.0 : livrée changée (navires[].livree)
 # (`maj(modele, etat, oeil, soleil_hauteur, visibilite)` fait regler_feux, regler_marques et animer d'un coup.)
@@ -175,11 +174,6 @@ static func regler_feux(modele: ModeleNavire3D, masque: int) -> void:
 static func animer(modele: ModeleNavire3D, oeil: Vector3, soleil_hauteur: float,
 		visibilite := Protocole.VISIBILITE_DEFAUT) -> void:
 	modele.animer(oeil, soleil_hauteur, visibilite)
-
-
-## Sifflet : début (true) ou fin (false) d'un son ; le feu de manœuvre s'allume avec chaque son s'il est en service.
-static func signal_sonore(modele: ModeleNavire3D, actif: bool) -> void:
-	modele.signal_sonore(actif)
 
 
 ## Marques de jour publiées (etat.navires[].marques, 0.15.1) : 1 à 4 lettres de haut en bas (B boule, L losange, C

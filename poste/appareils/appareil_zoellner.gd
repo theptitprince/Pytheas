@@ -16,7 +16,7 @@
 #   main (tenu : début à l'appui, fin au relâchement) ;
 # - variateur d'éclairage du clavier : DIM (jour, crépuscule, nuit) et luminosité ▲▼.
 # Les signaux partent au serveur (message signal : motif de durées son, silence…, ou sifflet tenu), qui les relaie à
-# toutes les cabines et les journalise ; le feu de manœuvre est couplé au sifflet par le serveur. Durées : son bref
+# toutes les cabines et les journalise. Durées : son bref
 # 1 s et prolongé 5 s (règle 32 : bref « environ une seconde », prolongé « de quatre à six secondes ») ; intervalles
 # entre sons : 1 s (règle 34 a « environ une seconde »), 2 s pour 35 b (« environ 2 secondes ») ; morse : point 1 s,
 # trait 3 s, 1 s entre les éléments, 3 s entre les lettres (ESTIME, rapports du code morse appliqués au son bref).
