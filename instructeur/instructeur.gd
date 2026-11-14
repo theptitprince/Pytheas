@@ -74,7 +74,8 @@
 # 0.19.0 (J11, demande d'ETDEL du 02/11/2026) : carte marine S-57 en fond de la carte (instructeur/carte_marine/ :
 # cellules de la zone, rendues par Python (pytheas/outils/rendu_s57.py) et reçues par le paquet de la zone), sous les
 # navires, les PNJ et leurs routes ; réglage en haut à droite de la carte : limites des quatre teintes des fonds,
-# strictement croissantes (sans profondeur de sécurité : § 10.2). ETDEL, 14/11/2026 : toujours la carte S-57, en
+# strictement croissantes (sans profondeur de sécurité : § 10.2), et dessous les informations affichées (cases :
+# sondes, isobathes, balisage, feux, noms ; ETDEL, 14/11/2026). ETDEL, 14/11/2026 : toujours la carte S-57, en
 # couleurs de jour, sans bascule ; zone sans rendu S-57 : carte de situation (carte 2D, § 11.1). Mention « Ne pas
 # utiliser pour la navigation » en bas à droite de la carte, seule ; la vérité est dite au bandeau (« Vérité du
 # serveur »). Distances en mètres sous 0,1 mille. Regard des vues 3D des cabines (regards_vues.gd).
@@ -703,12 +704,16 @@ func _construire_carte_marine() -> void:
 	carte_marine.carte = carte
 	carte.regler_fond_externe(carte_marine)
 	carte.vue_changee.connect(carte_marine.queue_redraw)
+	var lignes := VBoxContainer.new()
+	lignes.add_theme_constant_override("separation", 2)
 	var reglages := HBoxContainer.new()
 	reglages.name = "ReglagesCarteMarine"
+	reglages.alignment = BoxContainer.ALIGNMENT_END
 	reglages.add_theme_constant_override("separation", 6)
+	lignes.add_child(reglages)
 	var fond := PanelContainer.new()
 	fond.theme_type_variation = &"Badge"
-	fond.add_child(reglages)
+	fond.add_child(lignes)
 	carte.add_child(fond)
 	fond.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	fond.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -741,6 +746,22 @@ func _construire_carte_marine() -> void:
 		reglages.add_child(spin)
 		_teintes.append(spin)
 	_borner_teintes()
+	# ETDEL, 14/11/2026 : informations affichées au choix, comme les catégories d'affichage d'un ECDIS (choix gardé par
+	# la carte marine).
+	var cases := HBoxContainer.new()
+	cases.name = "AffichageCarteMarine"
+	cases.alignment = BoxContainer.ALIGNMENT_END
+	cases.add_theme_constant_override("separation", 6)
+	lignes.add_child(cases)
+	for categorie: Array in CarteMarine.CATEGORIES:
+		var case := CheckBox.new()
+		case.name = "Afficher_" + categorie[0]
+		case.text = categorie[1]
+		case.tooltip_text = categorie[2]
+		case.focus_mode = Control.FOCUS_NONE
+		case.button_pressed = carte_marine.montre(categorie[0])
+		case.toggled.connect(func(oui: bool) -> void: carte_marine.montrer(categorie[0], oui))
+		cases.add_child(case)
 	_actualiser_carte_marine()
 
 

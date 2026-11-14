@@ -13,10 +13,15 @@
 #   - traits fins antialiasés, largeur fixe à l'écran : isobathes (isobathe de sécurité renforcée), trait de côte,
 #     ouvrages, bords des bâtiments ; tirets pour les limites réglementaires, chenaux, câbles, alignements ;
 #   - sondes en chiffres fins (décimale en indice sous 31 m ; plus foncées au-dessous de la profondeur de sécurité),
-#     sans chevauchement ;
+#     sans chevauchement ; valeurs des isobathes sur leur ligne ;
 #   - balisage à taille constante (bouées par forme et couleurs, voyants, balises fixes), feux (éclat coloré, secteurs
-#     et caractère abrégé), amers, postes à quai, ducs-d'Albe ; noms sans chevauchement à partir d'une certaine échelle ;
+#     et caractère abrégé), amers, postes à quai, ducs-d'Albe ; noms sans chevauchement ;
 #   - canevas de latitudes et de longitudes (minutes), mentions de la carte (dont « ne pas utiliser pour la navigation »).
+# Sondes et textes s'écrivent à toute échelle où leur cellule est dessinée, comme sur un ECDIS : seuls le SCAMIN (S-52)
+# et la place (ni chevauchement, ni sonde sur un symbole) les retirent ; aucun seuil d'échelle propre au poste (ETDEL,
+# 14/11/2026 : les anciens seuils en px par m masquaient sondes et textes sur la vue d'ensemble de la zone d'essai).
+# Informations affichées au choix de l'instructeur (CATEGORIES : sondes, isobathes, balisage, caractères des feux, noms),
+# comme les catégories d'affichage d'un ECDIS ; toutes montrées au départ, choix gardé dans fichier_reglages (user://).
 # Couleurs de jour seulement (ETDEL, 14/11/2026 : « QUE S57, aux couleurs jour ») : table DAY_BRIGHT de la S-52 (valeurs
 # RVB lues dans s57data/chartsymbols.xml d'OpenCPN 5.14.2).
 #
@@ -39,6 +44,18 @@ const Protocole := preload("res://reseau/protocole.gd")
 const Repere := preload("res://socle/repere.gd")
 const Geo := preload("res://socle/geo.gd")
 const Habillage := preload("res://poste/habillage.gd")
+const ReglagesLocaux := preload("res://socle/reglages_locaux.gd")
+
+## Informations que l'instructeur choisit d'afficher : [clé, libellé de la case, infobulle], dans l'ordre des cases.
+const CATEGORIES := [
+	["sondes", "Sondes", "Sondes (m au zéro hydrographique)"],
+	["isobathes", "Isobathes", "Isobathes et leurs valeurs (m)"],
+	["balisage", "Balisage", "Bouées, balises, voyants et feux, avec leurs noms et caractères"],
+	["feux", "Feux", "Caractères abrégés des feux"],
+	["noms", "Noms", "Noms des marques, amers et lieux"],
+]
+## Fichier des choix d'affichage (ConfigFile de user://, section « affichage »).
+static var fichier_reglages := "user://carte_marine.cfg"
 
 ## Couleurs S-52 (R, V, B) : DAY_BRIGHT.
 const PALETTE := {"NODTA": [163, 180, 183], "CHBLK": [7, 7, 7], "CHGRD": [125, 137, 140], "CHGRF": [163, 180, 183],
@@ -60,8 +77,9 @@ const TIRET := 7.0
 const BLANC := 4.0
 const RAYON_SECTEUR := 46.0          # px : arcs des secteurs des feux (ESTIME, choix d'affichage)
 const ECART_SONDES := 30.0           # px entre deux sondes écrites, au moins
-const ECHELLE_NOMS := 0.06           # px par m au-dessus de laquelle les noms sont écrits (1 km = 60 px)
-const ECHELLE_SONDES := 0.025        # px par m au-dessus de laquelle les sondes sont écrites
+## px de ligne à l'écran entre deux valeurs d'une isobathe (ESTIME, choix d'affichage : environ 8 cm à 0,28 mm le
+## pixel, une à deux valeurs par isobathe d'une île de la zone d'essai à sa vue d'ensemble).
+const PAS_VALEURS_ISOBATHES := 300.0
 const ECHELLE_BORDS_BATIMENTS := 0.4 # px par m au-dessus de laquelle les bords des bâtiments sont tracés
 const ECART_CANEVAS := 110.0         # px entre deux lignes du canevas, au moins
 const PAS_CANEVAS_MINUTES: Array[float] = [0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 15.0, 30.0, 60.0]
@@ -125,6 +143,7 @@ class CelluleRendu:
 	var traits: Array = []                   # par niveau : {style → {Vector2i → PackedVector2Array (segments)}}
 	var scamins := {}                        # style → SCAMIN (0 : aucun)
 	var tirets: Array = []                   # par niveau : [{jeton, points, boite, scamin}]
+	var isobathes: Array = []                # par niveau : [{valeur, points, boite, scamin}] (valeurs écrites)
 	var sondes := {}                         # Vector2i → [PackedVector2Array, PackedFloat32Array]
 	var scamin_sondes := 0.0
 	var points: Array[Dictionary] = []       # {c, k, x, a, position, scamin}
@@ -180,6 +199,15 @@ var _vue_ref := Transform2D.IDENTITY
 var _echelle_ref := 0.0
 var _taille_ref := Vector2.ZERO
 var _rect_ref := Rect2()
+var _affichage := {}                   # catégorie (CATEGORIES) → montrée
+
+
+func _init() -> void:
+	var fichier := ConfigFile.new()
+	fichier.load(fichier_reglages)         # fichier absent ou illisible : tout montré
+	for categorie: Array in CATEGORIES:
+		var valeur: Variant = fichier.get_value("affichage", categorie[0], true)
+		_affichage[categorie[0]] = valeur if valeur is bool else true
 
 
 func _ready() -> void:
@@ -253,6 +281,24 @@ func afficher_zone(zone: Protocole.Zone) -> void:
 ## Vrai si la zone affichée a au moins une carte S-57.
 func a_une_carte() -> bool:
 	return not _actives.is_empty()
+
+
+## Vrai si la catégorie d'informations (CATEGORIES) est affichée.
+func montre(categorie: String) -> bool:
+	return _affichage.get(categorie, true)
+
+
+## Montre ou masque une catégorie d'informations ; le choix est gardé (sauf --sans-reglages, --capture).
+func montrer(categorie: String, oui: bool) -> void:
+	if montre(categorie) == oui:
+		return
+	_affichage[categorie] = oui
+	if ReglagesLocaux.ecriture_permise():
+		var fichier := ConfigFile.new()
+		fichier.load(fichier_reglages)
+		fichier.set_value("affichage", categorie, oui)
+		fichier.save(fichier_reglages)
+	_refaire()
 
 
 func cellules() -> PackedStringArray:
@@ -374,6 +420,7 @@ static func preparer_cellule(rendu: Dictionary, isobathes: Dictionary) -> Cellul
 	for k in niveaux:
 		cellule.traits.append({})
 		cellule.tirets.append([])
+		cellule.isobathes.append([])
 	for s: Dictionary in rendu.get("surfaces", []):
 		var indices := PackedInt32Array()
 		for i: Variant in s["t"]:
@@ -397,6 +444,8 @@ static func preparer_cellule(rendu: Dictionary, isobathes: Dictionary) -> Cellul
 		positions.append(position)
 		cotes.append(float(s[k + 2]))
 		cellule.sondes[cle] = [positions, cotes]
+	for cle: Vector2i in cellule.sondes:
+		cellule.sondes[cle] = _au_plus_faible(cellule.sondes[cle])
 	for p: Dictionary in rendu.get("points", []):
 		var a: Dictionary = p.get("a", {})
 		var position := Repere.point_carte(float(p["n"]), float(p["e"]))
@@ -407,6 +456,21 @@ static func preparer_cellule(rendu: Dictionary, isobathes: Dictionary) -> Cellul
 		indices.append(cellule.points.size() - 1)
 		cellule.blocs_points[cle] = indices
 	return cellule
+
+
+## Sondes d'un bloc [positions, cotes] rangées de la plus faible à la plus forte : là où la place manque, la plus faible
+## est écrite (sondes généralisées au plus faible, comme sur une carte marine).
+static func _au_plus_faible(bloc: Array) -> Array:
+	var positions: PackedVector2Array = bloc[0]
+	var cotes: PackedFloat32Array = bloc[1]
+	var ordre := range(cotes.size())
+	ordre.sort_custom(func(i: int, j: int) -> bool: return cotes[i] < cotes[j])
+	var rangees := PackedVector2Array()
+	var rangees_cotes := PackedFloat32Array()
+	for i: int in ordre:
+		rangees.append(positions[i])
+		rangees_cotes.append(cotes[i])
+	return [rangees, rangees_cotes]
 
 
 static func _cle_bloc(point: Vector2, cote: float) -> Vector2i:
@@ -457,12 +521,16 @@ static func _ajouter_ligne(cellule: CelluleRendu, o: Dictionary, contour: bool) 
 		precedent = points
 		if points.size() < 2:
 			continue
-		if not jeton.is_empty():
-			var boite := Rect2(points[0], Vector2.ZERO)
+		var boite := Rect2(points[0], Vector2.ZERO)
+		if not jeton.is_empty() or classe == "DEPCNT":
 			for point in points:
 				boite = boite.expand(point)
+		if not jeton.is_empty():
 			cellule.tirets[niveau].append({"jeton": jeton, "points": points, "boite": boite, "scamin": scamin})
 			continue
+		if classe == "DEPCNT" and attributs.has("VALDCO"):
+			cellule.isobathes[niveau].append({"valeur": float(attributs["VALDCO"]), "points": points, "boite": boite,
+					"scamin": scamin})
 		var blocs: Dictionary = cellule.traits[niveau].get(style, {})
 		var cote := CelluleRendu.bloc(niveau)
 		for k in points.size() - 1:
@@ -680,8 +748,8 @@ func _dessiner_couche() -> void:
 		_dessiner_traits(cellule, niveau, vue, rect, d, echelle, securite, exclusions)
 		_dessiner_tirets(cellule.tirets[niveau], vue, rect, d, ecran, exclusions)
 	var occupation := {}
-	# Symboles et textes d'abord (leurs places réservées), puis les sondes là où il reste de la place ; cellules fines
-	# d'abord, objets d'une cellule lâche omis dans l'emprise d'une cellule plus fine dessinée.
+	# Symboles et textes d'abord (leurs places réservées), puis les valeurs des isobathes et les sondes là où il reste de
+	# la place ; cellules fines d'abord, objets d'une cellule lâche omis dans l'emprise d'une cellule plus fine dessinée.
 	var liste := []
 	var marge := rect.grow(60.0 / maxf(echelle, 1e-9))
 	for rang in range(_dessinees.size() - 1, -1, -1):
@@ -691,13 +759,17 @@ func _dessiner_couche() -> void:
 				var p: Dictionary = cellule.points[indice]
 				if p["scamin"] > 0.0 and d > p["scamin"]:
 					continue
+				if not montre("balisage") and est_balisage(p):
+					continue
 				if _dans_plus_fine(p["position"], rang):
 					continue
 				var position: Vector2 = vue * (p["position"] as Vector2)
 				if ecran.grow(60.0).has_point(position):
 					liste.append([p, position])
-	_dessiner_points(liste, echelle >= ECHELLE_NOMS, occupation)
-	if echelle >= ECHELLE_SONDES:
+	_dessiner_points(liste, occupation)
+	if montre("isobathes"):
+		_dessiner_valeurs_isobathes(vue, rect, d, ecran, occupation)
+	if montre("sondes"):
 		_dessiner_sondes(vue, rect, d, securite if is_finite(securite) or not securite_marquee else profondeur_securite,
 				occupation, ecran)
 	_cible = self
@@ -755,6 +827,11 @@ func _dessiner_traits(cellule: CelluleRendu, niveau: int, vue: Transform2D, vue_
 		var base := style.get_slice("@", 0)
 		if base == "batiment" and echelle < ECHELLE_BORDS_BATIMENTS:
 			continue
+		var isobathe := base.begins_with("isobathe:")
+		var valeur := float(base.trim_prefix("isobathe:")) if isobathe else NAN
+		var de_securite := is_finite(securite) and absf(valeur - securite) < 1e-6
+		if isobathe and not de_securite and not montre("isobathes"):
+			continue                                     # l'isobathe de sécurité reste, comme sur un ECDIS
 		var blocs: Dictionary = cellule.traits[niveau][style]
 		var segments := PackedVector2Array()
 		for cle: Vector2i in _blocs(rect, cote, blocs):
@@ -769,10 +846,9 @@ func _dessiner_traits(cellule: CelluleRendu, niveau: int, vue: Transform2D, vue_
 		segments = vue * segments
 		var jeton := "CHGRD"
 		var largeur := TRAIT_FIN
-		if base.begins_with("isobathe:"):
+		if isobathe:
 			jeton = "DEPCN"
-			var valeur := float(base.trim_prefix("isobathe:"))
-			if is_finite(securite) and absf(valeur - securite) < 1e-6:
+			if de_securite:
 				jeton = "DEPSC"
 				largeur = TRAIT_FORT
 		elif base == "cote":
@@ -872,24 +948,28 @@ static func _moins_rect(a: Vector2, b: Vector2, r: Rect2) -> Array[Vector2]:
 	return sortie
 
 
+## Vrai si le cadre (px) recoupe une place prise ; sinon il est pris (`_reserver`).
 func _occupe(occupation: Dictionary, cadre: Rect2) -> bool:
-	var cellule := 24.0
-	var i0 := floori(cadre.position.x / cellule)
-	var i1 := floori(cadre.end.x / cellule)
-	var j0 := floori(cadre.position.y / cellule)
-	var j1 := floori(cadre.end.y / cellule)
-	for i in range(i0, i1 + 1):
-		for j in range(j0, j1 + 1):
+	for i in range(floori(cadre.position.x / CASE_OCCUPATION), floori(cadre.end.x / CASE_OCCUPATION) + 1):
+		for j in range(floori(cadre.position.y / CASE_OCCUPATION), floori(cadre.end.y / CASE_OCCUPATION) + 1):
 			for autre: Rect2 in occupation.get(Vector2i(i, j), []):
 				if autre.intersects(cadre):
 					return true
-	for i in range(i0, i1 + 1):
-		for j in range(j0, j1 + 1):
+	_reserver(occupation, cadre)
+	return false
+
+
+## Cadre (px) pris sans condition (symboles : ni texte ni sonde par-dessus).
+func _reserver(occupation: Dictionary, cadre: Rect2) -> void:
+	for i in range(floori(cadre.position.x / CASE_OCCUPATION), floori(cadre.end.x / CASE_OCCUPATION) + 1):
+		for j in range(floori(cadre.position.y / CASE_OCCUPATION), floori(cadre.end.y / CASE_OCCUPATION) + 1):
 			var cle := Vector2i(i, j)
 			if not occupation.has(cle):
 				occupation[cle] = []
 			occupation[cle].append(cadre)
-	return false
+
+
+const CASE_OCCUPATION := 24.0          # px : côté des cases de rangement des places prises
 
 
 ## Sondes des cellules dessinées (blocs de la vue), cellules fines d'abord, à ECART_SONDES px au moins les unes des
@@ -911,25 +991,59 @@ func _dessiner_sondes(vue: Transform2D, vue_carte: Rect2, d: float, securite: fl
 				if not ecran.has_point(p):
 					continue
 				var case := Vector2i(floori(p.x / ECART_SONDES), floori(p.y / ECART_SONDES))
-				if dernieres.has(case) or _dans_plus_fine(positions[k], rang):
-					continue
-				dernieres[case] = true
 				var morceaux := texte_sonde(cotes[k])
-				if morceaux.is_empty():
-					continue
+				if morceaux.is_empty() or dernieres.has(case) or _dans_plus_fine(positions[k], rang):
+					continue                      # cote découvrante (non écrite) : la case reste à une autre sonde
+				dernieres[case] = true
 				var teinte := c("SNDG2") if cotes[k] < securite else c("SNDG1")      # NAN : aucune sonde marquée
-				var largeur := _largeur(police, morceaux[0], TAILLE_SONDE)
-				var largeur_decimale := 0.0
-				if not morceaux[1].is_empty():
-					largeur_decimale = _largeur(police, morceaux[1], TAILLE_SONDE - 3)
-				var origine := Vector2(p.x - (largeur + largeur_decimale) * 0.5, p.y + TAILLE_SONDE * 0.35)
-				if _occupe(occupation, Rect2(origine - Vector2(0.0, TAILLE_SONDE), Vector2(largeur + largeur_decimale,
-						TAILLE_SONDE + 3.0))):
-					continue
-				_cible.draw_string(police, origine, morceaux[0], HORIZONTAL_ALIGNMENT_LEFT, -1, TAILLE_SONDE, teinte)
-				if not morceaux[1].is_empty():
-					_cible.draw_string(police, origine + Vector2(largeur, 3.0), morceaux[1], HORIZONTAL_ALIGNMENT_LEFT, -1,
-							TAILLE_SONDE - 3, teinte)
+				_ecrire_cote(police, p, morceaux, teinte, occupation)
+
+
+## Cote (sonde ou valeur d'isobathe : partie entière, décimale en indice) centrée sur `p` (px), si sa place est libre.
+func _ecrire_cote(police: Font, p: Vector2, morceaux: PackedStringArray, teinte: Color, occupation: Dictionary) -> void:
+	if morceaux.is_empty():
+		return
+	var largeur := _largeur(police, morceaux[0], TAILLE_SONDE)
+	var largeur_decimale := 0.0
+	if not morceaux[1].is_empty():
+		largeur_decimale = _largeur(police, morceaux[1], TAILLE_SONDE - 3)
+	var origine := Vector2(p.x - (largeur + largeur_decimale) * 0.5, p.y + TAILLE_SONDE * 0.35)
+	if _occupe(occupation, Rect2(origine - Vector2(0.0, TAILLE_SONDE), Vector2(largeur + largeur_decimale,
+			TAILLE_SONDE + 3.0))):
+		return
+	_cible.draw_string(police, origine, morceaux[0], HORIZONTAL_ALIGNMENT_LEFT, -1, TAILLE_SONDE, teinte)
+	if not morceaux[1].is_empty():
+		_cible.draw_string(police, origine + Vector2(largeur, 3.0), morceaux[1], HORIZONTAL_ALIGNMENT_LEFT, -1,
+				TAILLE_SONDE - 3, teinte)
+
+
+## Valeurs des isobathes (VALDCO) sur leur ligne, tous les PAS_VALEURS_ISOBATHES px à l'écran, là où il reste de la
+## place ; parties dans l'emprise d'une cellule plus fine dessinée omises.
+func _dessiner_valeurs_isobathes(vue: Transform2D, vue_carte: Rect2, d: float, ecran: Rect2,
+		occupation: Dictionary) -> void:
+	var police := get_theme_default_font()
+	var teinte := c("DEPCN")
+	for rang in range(_dessinees.size() - 1, -1, -1):
+		var cellule := _dessinees[rang]
+		for ligne: Dictionary in cellule.isobathes[cellule.niveau(_echelle_ref)]:
+			if ligne["scamin"] > 0.0 and d > ligne["scamin"]:
+				continue
+			if not (ligne["boite"] as Rect2).grow(1.0).intersects(vue_carte):
+				continue
+			var morceaux := texte_sonde(ligne["valeur"])
+			var points: PackedVector2Array = ligne["points"]
+			var ecrans := vue * points
+			var prochaine := PAS_VALEURS_ISOBATHES * 0.5        # abscisse curviligne (px) de la prochaine valeur
+			var parcouru := 0.0
+			for k in ecrans.size() - 1:
+				var longueur := ecrans[k].distance_to(ecrans[k + 1])
+				while prochaine <= parcouru + longueur:
+					var t := (prochaine - parcouru) / longueur
+					var p := ecrans[k].lerp(ecrans[k + 1], t)
+					if ecran.has_point(p) and not _dans_plus_fine(points[k].lerp(points[k + 1], t), rang):
+						_ecrire_cote(police, p, morceaux, teinte, occupation)
+					prochaine += PAS_VALEURS_ISOBATHES
+				parcouru += longueur
 
 
 var _largeurs := {}                   # J11c : largeur des textes (taille|texte → px)
@@ -961,10 +1075,26 @@ func _couleurs_marque(a: Dictionary) -> Array[Color]:
 var _couleurs_marques := {}
 
 
+## Vrai pour une aide à la navigation (case « Balisage ») : bouée, balise, voyant, feu.
+static func est_balisage(p: Dictionary) -> bool:
+	var k: String = p["k"]
+	return p["c"] == "LIGHTS" or k.begins_with("bouee:") or k.begins_with("balise:") or k == "voyant"
+
+
+## Place (px) d'un symbole dessiné à `o`, prise avant les textes et les sondes ; vide pour un nom seul, un voyant ou un
+## feu (éclat et secteurs laissés libres : le caractère du feu s'écrit à côté de l'éclat).
+static func cadre_symbole(k: String, o: Vector2) -> Rect2:
+	if k == "nom" or k == "voyant" or k == "feu":
+		return Rect2()
+	if k.begins_with("bouee:") or k.begins_with("balise:"):
+		return Rect2(o + Vector2(-7.0, -22.0), Vector2(14.0, 23.0))     # corps, voyant et flottaison
+	return Rect2(o - Vector2(6.0, 6.0), Vector2(12.0, 12.0))             # amers, postes et petits symboles (rayon 6 au plus)
+
+
 ## Symboles et textes des objets ponctuels visibles (`liste` : [objet, position à l'écran]).
-func _dessiner_points(liste: Array, noms: bool, occupation: Dictionary) -> void:
+func _dessiner_points(liste: Array, occupation: Dictionary) -> void:
 	var police := get_theme_default_font()
-	# Secteurs et éclats des feux d'abord, symboles ensuite, textes à la fin.
+	# Secteurs et éclats des feux d'abord, symboles ensuite (leur place prise), textes à la fin.
 	for element: Array in liste:
 		var p: Dictionary = element[0]
 		if p["c"] == "LIGHTS":
@@ -973,16 +1103,19 @@ func _dessiner_points(liste: Array, noms: bool, occupation: Dictionary) -> void:
 		var p: Dictionary = element[0]
 		if p["c"] != "LIGHTS":
 			_dessiner_symbole(p, element[1])
+			var cadre := cadre_symbole(p["k"], element[1])
+			if cadre.has_area():
+				_reserver(occupation, cadre)
 	_vider_lot()
-	if not noms:
-		return
 	# 0.23.0 : textes par priorité (noms de plans d'eau, grands feux, autres feux, le reste) ; chacun essaie plusieurs
 	# places autour de son objet, sans jamais en recouvrir un autre : il disparaît s'il n'y en a plus.
+	var feux := montre("feux")
+	var noms := montre("noms")
 	var textes := []
 	for element: Array in liste:
 		var p: Dictionary = element[0]
 		var texte: String = p["x"]
-		if texte.is_empty() or p["c"] in ["TOPMAR", "DAYMAR"]:
+		if texte.is_empty() or p["c"] in ["TOPMAR", "DAYMAR"] or not (feux if p["c"] == "LIGHTS" else noms):
 			continue
 		textes.append([_priorite_texte(p), element])
 	textes.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
