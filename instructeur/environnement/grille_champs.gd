@@ -6,7 +6,7 @@
 # la zone). Ce script ne fait que les ranger en unités SI (m/s, m), les interpoler entre les cases pour l'affichage
 # (bilinéaire, cases à terre écartées) et donner les couleurs des légendes.
 # Masque des terres : une case dont le centre est dans une terre de la zone (message zone, polygones dans le plan) est
-# à terre : ni teinte, ni flèche, ni particule (le serveur publie aussi le vent et la marée sur la terre).
+# à terre : ni teinte, ni flèche (le serveur publie aussi le vent et la marée sur la terre).
 # Couleurs (choix d'affichage, inspirées des cartes de vent et de courant grand public) : du bleu (faible) au violet
 # (fort) par le vert, le jaune et le rouge, aux vitesses en nœuds de ECHELLE_COURANT et ECHELLE_VENT ; marée du bleu
 # nuit (basse) au jaune pâle (haute), sur l'étendue des hauteurs de la grille (au moins ETENDUE_MAREE_MIN m).

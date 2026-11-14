@@ -17,8 +17,8 @@
 #   - balisage à taille constante (bouées par forme et couleurs, voyants, balises fixes), feux (éclat coloré, secteurs
 #     et caractère abrégé), amers, postes à quai, ducs-d'Albe ; noms sans chevauchement à partir d'une certaine échelle ;
 #   - canevas de latitudes et de longitudes (minutes), mentions de la carte (dont « ne pas utiliser pour la navigation »).
-# Palettes jour, crépuscule et nuit : couleurs des tables DAY_BRIGHT, DUSK et NIGHT de la S-52 (valeurs RVB lues dans
-# s57data/chartsymbols.xml d'OpenCPN 5.14.2), crépuscule par défaut (thème sombre du poste instructeur).
+# Couleurs de jour seulement (ETDEL, 14/11/2026 : « QUE S57, aux couleurs jour ») : table DAY_BRIGHT de la S-52 (valeurs
+# RVB lues dans s57data/chartsymbols.xml d'OpenCPN 5.14.2).
 #
 # J11c (0.21.0), grandes zones à plusieurs cellules (approche, port…) : comme un ECDIS, la carte choisit à chaque image
 # les cellules à dessiner (choisir_cellules) : celles qui recoupent la vue et dont l'échelle de compilation convient à
@@ -40,37 +40,15 @@ const Repere := preload("res://socle/repere.gd")
 const Geo := preload("res://socle/geo.gd")
 const Habillage := preload("res://poste/habillage.gd")
 
-const PALETTE_JOUR := "jour"
-const PALETTE_CREPUSCULE := "crepuscule"
-const PALETTE_NUIT := "nuit"
-const PALETTES_NOMS: Array[String] = [PALETTE_JOUR, PALETTE_CREPUSCULE, PALETTE_NUIT]
-## Couleurs S-52 (R, V, B) : DAY_BRIGHT, DUSK, NIGHT.
-const PALETTES := {
-	"jour": {"NODTA": [163, 180, 183], "CHBLK": [7, 7, 7], "CHGRD": [125, 137, 140], "CHGRF": [163, 180, 183],
+## Couleurs S-52 (R, V, B) : DAY_BRIGHT.
+const PALETTE := {"NODTA": [163, 180, 183], "CHBLK": [7, 7, 7], "CHGRD": [125, 137, 140], "CHGRF": [163, 180, 183],
 		"CHRED": [241, 84, 105], "CHGRN": [104, 228, 86], "CHYLW": [244, 218, 72], "CHMGD": [197, 69, 195],
 		"CHMGF": [211, 166, 233], "CHBRN": [177, 145, 57], "CHWHT": [212, 234, 238], "LITRD": [241, 84, 105],
 		"LITGN": [104, 228, 86], "LITYW": [244, 218, 72], "LANDA": [201, 185, 122], "LANDF": [139, 102, 31],
 		"CSTLN": [82, 90, 92], "SNDG1": [125, 137, 140], "SNDG2": [7, 7, 7], "DEPSC": [82, 90, 92],
 		"DEPCN": [125, 137, 140], "DEPDW": [212, 234, 238], "DEPMD": [186, 213, 225], "DEPMS": [152, 197, 242],
 		"DEPVS": [115, 182, 239], "DEPIT": [131, 178, 149], "TRFCD": [197, 69, 195], "TRFCF": [211, 166, 233],
-		"RESBL": [58, 120, 240], "NINFO": [235, 125, 54], "UINFD": [7, 7, 7]},
-	"crepuscule": {"NODTA": [41, 46, 46], "CHBLK": [54, 60, 61], "CHGRD": [54, 60, 61], "CHGRF": [41, 46, 46],
-		"CHRED": [80, 28, 35], "CHGRN": [35, 76, 29], "CHYLW": [81, 73, 24], "CHMGD": [74, 58, 81],
-		"CHMGF": [58, 20, 57], "CHBRN": [54, 44, 17], "CHWHT": [71, 78, 79], "LITRD": [80, 28, 35],
-		"LITGN": [35, 76, 29], "LITYW": [81, 73, 24], "LANDA": [44, 41, 27], "LANDF": [76, 56, 17],
-		"CSTLN": [54, 60, 61], "SNDG1": [41, 46, 46], "SNDG2": [71, 78, 79], "DEPSC": [54, 60, 61],
-		"DEPCN": [41, 46, 46], "DEPDW": [7, 7, 7], "DEPMD": [12, 14, 15], "DEPMS": [21, 27, 33],
-		"DEPVS": [22, 35, 47], "DEPIT": [21, 37, 31], "TRFCD": [74, 58, 81], "TRFCF": [58, 20, 57],
-		"RESBL": [19, 40, 80], "NINFO": [75, 38, 19], "UINFD": [71, 78, 79]},
-	"nuit": {"NODTA": [7, 7, 7], "CHBLK": [31, 34, 35], "CHGRD": [31, 34, 35], "CHGRF": [16, 18, 18],
-		"CHRED": [59, 17, 10], "CHGRN": [22, 34, 7], "CHYLW": [41, 33, 10], "CHMGD": [52, 18, 52],
-		"CHMGF": [52, 18, 52], "CHBRN": [15, 13, 5], "CHWHT": [37, 41, 41], "LITRD": [59, 17, 10],
-		"LITGN": [22, 34, 7], "LITYW": [41, 33, 10], "LANDA": [13, 10, 8], "LANDF": [23, 17, 5],
-		"CSTLN": [37, 41, 41], "SNDG1": [31, 34, 35], "SNDG2": [43, 48, 48], "DEPSC": [37, 41, 41],
-		"DEPCN": [31, 34, 35], "DEPDW": [7, 7, 7], "DEPMD": [7, 7, 7], "DEPMS": [3, 4, 19],
-		"DEPVS": [3, 4, 19], "DEPIT": [8, 11, 9], "TRFCD": [58, 20, 58], "TRFCF": [52, 18, 52],
-		"RESBL": [21, 29, 69], "NINFO": [52, 28, 12], "UINFD": [43, 48, 48]},
-}
+		"RESBL": [58, 120, 240], "NINFO": [235, 125, 54], "UINFD": [7, 7, 7]}
 ## Couleurs S-57 (COLOUR) → jetons de palette.
 const COULEURS_S57 := {"1": "CHWHT", "2": "CHBLK", "3": "CHRED", "4": "CHGRN", "6": "CHYLW", "5": "RESBL",
 		"7": "CHGRD", "8": "CHBRN", "11": "NINFO", "12": "CHMGD"}
@@ -107,13 +85,6 @@ const BORDS_TIRETS := {"RESARE": "CHMGD", "DMPGRD": "CHMGD", "ISTZNE": "TRFCD", 
 const LIGNES_TIRETS := {"CBLSUB": "CHMGD", "PIPSOL": "CHMGD", "NAVLNE": "CHBLK", "RECTRC": "CHBLK",
 		"TSELNE": "TRFCD", "TSSBND": "TRFCD", "FERYRT": "CHMGD"}
 
-var palette := PALETTE_CREPUSCULE:
-	set(valeur):
-		if valeur not in PALETTES_NOMS or valeur == palette:
-			return
-		palette = valeur
-		_aplats_a_refaire = true
-		queue_redraw()
 ## Profondeurs (m, zéro hydrographique) des quatre teintes : faible, de sécurité, grande (réglages du poste ; ESTIME,
 ## choix d'affichage pour un ferry : isobathe de sécurité 10 m).
 var profondeur_faible := 2.0:
@@ -253,7 +224,7 @@ func _process(_delta: float) -> void:
 		_refaire()
 
 
-## J11c : la couche des traits et symboles est refaite à la prochaine image (données, palette, profondeurs).
+## J11c : la couche des traits et symboles est refaite à la prochaine image (données, profondeurs).
 func _refaire() -> void:
 	_a_refaire = true
 	queue_redraw()
@@ -291,16 +262,15 @@ func cellules() -> PackedStringArray:
 	return noms
 
 
-static func couleur(jeton: String, nom_palette: String) -> Color:
-	var rvb: Array = PALETTES[nom_palette].get(jeton, [255, 0, 255])
+static func couleur(jeton: String) -> Color:
+	var rvb: Array = PALETTE.get(jeton, [255, 0, 255])
 	return Color8(int(rvb[0]), int(rvb[1]), int(rvb[2]))
 
 
 func c(jeton: String) -> Color:
-	var cle := palette + jeton             # J11c : couleurs de la palette en cache
-	if not _teintes.has(cle):
-		_teintes[cle] = couleur(jeton, palette)
-	return _teintes[cle]
+	if not _teintes.has(jeton):            # J11c : couleurs de la palette en cache
+		_teintes[jeton] = couleur(jeton)
+	return _teintes[jeton]
 
 
 var _teintes := {}
@@ -540,7 +510,7 @@ func _jeton_surface(s: Dictionary) -> String:
 	return ""
 
 
-## Aplats d'une cellule en un maillage (couleurs de la palette et des profondeurs en vigueur).
+## Aplats d'une cellule en un maillage (couleurs des profondeurs en vigueur).
 func _construire_aplats(cellule: CelluleRendu) -> void:
 	var sommets := PackedVector2Array()
 	var couleurs := PackedColorArray()
@@ -812,7 +782,7 @@ func _dessiner_traits(cellule: CelluleRendu, niveau: int, vue: Transform2D, vue_
 			_cible.draw_multiline(segments, c("CHBRN").darkened(0.35), TRAIT_FIN, true)
 			continue
 		elif base == "ouvrage":
-			jeton = "CHBLK" if palette == PALETTE_JOUR else "CHGRD"
+			jeton = "CHBLK"
 		_cible.draw_multiline(segments, c(jeton), largeur, true)
 
 
@@ -948,8 +918,6 @@ func _dessiner_sondes(vue: Transform2D, vue_carte: Rect2, d: float, securite: fl
 				if morceaux.is_empty():
 					continue
 				var teinte := c("SNDG2") if cotes[k] < securite else c("SNDG1")      # NAN : aucune sonde marquée
-				if palette != PALETTE_JOUR:
-					teinte = teinte.lightened(0.3 if palette == PALETTE_CREPUSCULE else 0.15)
 				var largeur := _largeur(police, morceaux[0], TAILLE_SONDE)
 				var largeur_decimale := 0.0
 				if not morceaux[1].is_empty():
@@ -978,7 +946,7 @@ func _largeur(police: Font, texte: String, taille: int) -> float:
 
 ## Couleurs d'une marque (attribut COLOUR) en couleurs de la palette ; au moins une.
 func _couleurs_marque(a: Dictionary) -> Array[Color]:
-	var cle := palette + "|" + str(a.get("COLOUR", ""))     # J11c : en cache par palette et couleurs
+	var cle := str(a.get("COLOUR", ""))     # J11c : en cache par couleurs
 	if _couleurs_marques.has(cle):
 		return _couleurs_marques[cle]
 	var couleurs: Array[Color] = []
@@ -1048,15 +1016,9 @@ func _priorite_texte(p: Dictionary) -> float:
 	return 3.0 if p["c"] == "LNDRGN" else 2.5
 
 
-## Couleur des noms et des caractères des feux : celle de la S-52 de jour ; plus claire au crépuscule et la nuit, pour
-## rester lisible au poste instructeur (choix d'affichage).
+## Couleur des noms et des caractères des feux : celle de la S-52 de jour.
 func couleur_texte(feu: bool) -> Color:
-	match palette:
-		PALETTE_JOUR:
-			return c("CHMGD") if feu else c("CHBLK")
-		PALETTE_CREPUSCULE:
-			return c("CHMGD").lightened(0.45) if feu else Habillage.TEXTE_CARTE
-	return c("CHMGD").lightened(0.3) if feu else Habillage.TEXTE_CARTE.darkened(0.4)
+	return c("CHMGD") if feu else c("CHBLK")
 
 
 func _jeton_feu(a: Dictionary) -> String:
@@ -1119,8 +1081,7 @@ func _dessiner_symbole(p: Dictionary, o: Vector2) -> void:
 	if k == "nom":          # 0.23.0 : plan d'eau, quai, ouvrage : leur nom seul
 		return
 	var a: Dictionary = p["a"]
-	var noir := c("CHBLK")
-	var encre := noir if palette == PALETTE_JOUR else c("CHGRD").lightened(0.3)
+	var encre := c("CHBLK")
 	if k.begins_with("bouee:") or k.begins_with("balise:"):
 		_dessiner_marque(k, a, o, encre)
 		return
@@ -1339,7 +1300,7 @@ func _dessiner_canevas() -> void:
 		var large := _bornes_wgs84(vue.affine_inverse(), Rect2(-size, size * 3.0))
 		_canevas = {"pas": pas, "zone": _zone.nom, "lignes": _lignes_canevas(large, pas),
 				"etendue": Rect2(large[1], large[0], 0.0, 0.0).expand(Vector2(large[3], large[2]))}
-	var teinte := c("CHGRD") if palette == PALETTE_JOUR else c("CHGRD").lightened(0.2)
+	var teinte := c("CHGRD")
 	teinte.a = 0.8
 	var police := get_theme_default_font()
 	var segments := PackedVector2Array()

@@ -252,7 +252,7 @@ const MODE_CONFIGURATION := "configuration"
 const MODE_SIMULATION := "simulation"
 const MODES_ECRAN: Array[String] = [MODE_CONFIGURATION, MODE_SIMULATION]
 const ACTIONS_CONFIGURATEUR: Array[String] = ["disposer", "basculer", "identifier", "enregistrer", "charger",
-		"supprimer", "renommer", "exporter", "importer", "renommer_cabine", "supprimer_cabine"]
+		"supprimer", "renommer", "exporter", "importer", "renommer_cabine", "supprimer_cabine", "supprimer_ecran"]
 ## 0.31.0 : écrans de Windows du même PC couverts en plus par la fenêtre d'une place ; longueur d'une copie d'afficheur.
 const ECRANS_JOINTS_MAX := 8
 const LONGUEUR_COPIE := 80

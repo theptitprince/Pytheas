@@ -14,9 +14,10 @@
 # 0.26.0 : statut de navigation au départ (« Par défaut » : en pêche pour un navire de pêche, en route sinon) envoyé à
 # l'ajout ; navire choisi : livrée changée en place (message pnj « livree », préparation ou en direct) et, en
 # préparation, statut au départ (signal statut_change : le poste change sa préparation) ; en cours d'exercice, le statut
-# ne change qu'au passage d'un point de route (editeur_route.gd). Liste : statut en vigueur (vérité de l'état ; statut
-# de la préparation avant le lancement) et livrée appliquée ; navire invalide de la préparation en rouge, motif en
-# infobulle.
+# ne change qu'au passage d'un point de route (editeur_route.gd). ETDEL, 14/11/2026 : à côté, cap vrai initial du navire
+# choisi, changé en place en préparation (signal cap_change) ; en cours, cap vrai publié, grisé ; la vitesse au départ
+# reste celle de l'éditeur de route. Liste : statut en vigueur (vérité de l'état ; statut de la préparation avant le
+# lancement) et livrée appliquée ; navire invalide de la préparation en rouge, motif en infobulle.
 extends VBoxContainer
 
 const Protocole := preload("res://reseau/protocole.gd")
@@ -30,6 +31,8 @@ const TraceRoutes := preload("res://instructeur/pnj/trace_routes.gd")
 signal pnj_choisi(nom: String)
 ## 0.26.0 : statut au départ du navire `nom` choisi en préparation ("" : par défaut) ; le poste change sa préparation.
 signal statut_change(nom: String, statut: String)
+## Cap vrai initial (rad) du navire `nom` choisi en préparation ; le poste change sa préparation.
+signal cap_change(nom: String, cap: float)
 
 const NOEUD := Unites.METRES_PAR_SECONDE_PAR_NOEUD
 ## Vitesse proposée pour un PNJ ajouté et pour une nouvelle route (10 nœuds proposés : § 10.2).
@@ -54,6 +57,7 @@ var _livrees: OptionButton
 var _statut: OptionButton
 var _livree_choisi: OptionButton      # navire choisi : livrée changée en place
 var _statut_choisi: OptionButton      # navire choisi : statut au départ (préparation), statut en vigueur (exercice)
+var _cap_choisi: SpinBox              # navire choisi : cap vrai initial (préparation), cap vrai publié (exercice)
 var _cap: SpinBox
 var _vitesse: SpinBox
 var _bouton_placer: Button
@@ -136,6 +140,14 @@ func _construire() -> void:
 			if not choisi.is_empty():
 				statut_change.emit(choisi, "" if i <= 0 else Protocole.STATUTS_TRAFIC[i - 1]))
 	ligne_choisi.add_child(_statut_choisi)
+	_cap_choisi = _spin(0.0, 359.0, 1.0)
+	_cap_choisi.name = "CapChoisi"
+	_cap_choisi.suffix = "°"
+	_cap_choisi.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_cap_choisi.value_changed.connect(func(valeur: float) -> void:
+			if not choisi.is_empty():
+				cap_change.emit(choisi, deg_to_rad(valeur)))
+	ligne_choisi.add_child(_cap_choisi)
 	_bouton_retirer = _bouton("Retirer le navire", func() -> void: retirer())
 	_bouton_retirer.name = "BoutonRetirerPnj"
 	_bouton_retirer.tooltip_text = "Retirer le navire de trafic choisi (préparation, ou en direct)"
@@ -590,6 +602,21 @@ func _afficher_choisi(possible: bool) -> void:
 	_statut_choisi.disabled = not possible or choisi.is_empty() or en_cours()
 	_statut_choisi.tooltip_text = ("Statut en vigueur (vérité) ; il change au passage d'un point de route" if en_cours()
 			else "Statut de navigation au départ du navire choisi (préparation)")
+	var cap := cap_de(choisi) if not choisi.is_empty() else NAN
+	if is_finite(cap) and not _cap_choisi.get_line_edit().has_focus():
+		_cap_choisi.set_value_no_signal(fposmod(roundf(rad_to_deg(cap)), 360.0))
+	_cap_choisi.editable = possible and not choisi.is_empty() and not en_cours()
+	_cap_choisi.tooltip_text = ("Cap vrai en vigueur (vérité)" if en_cours()
+			else "Cap vrai initial du navire choisi (préparation) ; vitesse au départ : éditeur de route")
+
+
+## Cap vrai (rad) d'un navire : publié (vérité de l'état) pendant l'exercice, initial (préparation) avant ; NAN inconnu.
+func cap_de(nom: String) -> float:
+	var etat_navire := etat.navire(nom) if etat != null and en_cours() else null
+	if etat_navire != null:
+		return etat_navire.cap_vrai
+	var prepare := salle.preparation.navire(nom) if salle != null and not en_cours() else null
+	return prepare.cap if prepare != null else NAN
 
 
 ## Données du tracé : routes de tous les PNJ (brouillon de l'éditeur pour le PNJ choisi), point visé publié.

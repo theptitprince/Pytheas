@@ -663,42 +663,31 @@ func _zone_cap(r: Rect2, mode: String) -> void:
 		_valeur(r, texte_cap(cap), "°")
 
 
-## Arc gradué de ±`echelle` (degrés de l'affichage) sur ±`ouverture` degrés du cadran, aiguille à `valeur` et repère à
-## `repere` (NAN : sans) ; `pas_fin` > 0 : petites graduations à ce pas. Ouverture de plus de 90° : cadran rond centré
-## dans `r` (indicateurs de barre et de giration, appareil_indicateurs.gd).
-func _arc_bord(r: Rect2, valeur: float, repere: float, echelle: float, pas: float, ouverture := 60.0,
-		pas_fin := 0.0) -> void:
-	var rond := ouverture > 90.0
-	var rayon := minf(r.size.x, r.size.y) * 0.46 if rond else minf(r.size.x * 0.46, r.size.y * 0.85)
-	var centre := r.get_center() if rond else Vector2(r.get_center().x, r.position.y + rayon + 4.0)
-	var demi := deg_to_rad(ouverture)
-	var debut := -PI / 2.0 - demi
-	var fin := -PI / 2.0 + demi
-	var points := 48 if rond else 24
-	draw_arc(centre, rayon, debut, -PI / 2.0, points, couleur("babord"), 3.0, true)
-	draw_arc(centre, rayon, -PI / 2.0, fin, points, couleur("tribord"), 3.0, true)
-	if pas_fin > 0.0:
-		var m := int(roundf(echelle / pas_fin))
-		for i in range(-m, m + 1):
-			var dir := Vector2.from_angle(-PI / 2.0 + demi * i / m)
-			draw_line(centre + dir * rayon, centre + dir * rayon * 0.95, couleur("texte"), 1.0, true)
+## Arc gradué de ±`echelle` (degrés de l'affichage), aiguille à `valeur` et repère à `repere` (NAN : sans).
+func _arc_bord(r: Rect2, valeur: float, repere: float, echelle: float, pas: float) -> void:
+	var rayon := minf(r.size.x * 0.46, r.size.y * 0.85)
+	var centre := Vector2(r.get_center().x, r.position.y + rayon + 4.0)
+	var debut := -PI / 2.0 - deg_to_rad(60.0)
+	var fin := -PI / 2.0 + deg_to_rad(60.0)
+	draw_arc(centre, rayon, debut, -PI / 2.0, 24, couleur("babord"), 3.0, true)
+	draw_arc(centre, rayon, -PI / 2.0, fin, 24, couleur("tribord"), 3.0, true)
 	var n := int(roundf(echelle / pas))
 	for i in range(-n, n + 1):
-		var a := -PI / 2.0 + demi * i / n
+		var a := -PI / 2.0 + deg_to_rad(60.0) * i / n
 		var dir := Vector2.from_angle(a)
 		draw_line(centre + dir * rayon, centre + dir * rayon * (0.86 if i % 2 == 0 else 0.92), couleur("texte"), 1.0, true)
 		if i % 2 == 0 and rayon > 40.0:
-			texte_milieu(centre + dir * rayon * 0.74, str(absi(roundi(pas * i))),
-					rayon * 0.15 if rond else clampf(rayon * 0.09, 5.0, 9.0), couleur("texte"))
+			texte_milieu(centre + dir * rayon * 0.74, str(absi(roundi(pas * i))), clampf(rayon * 0.09, 5.0, 9.0),
+					couleur("texte"))
 	if is_finite(repere):
-		var a := -PI / 2.0 + demi * clampf(repere / echelle, -1.05, 1.05)
+		var a := -PI / 2.0 + deg_to_rad(60.0) * clampf(repere / echelle, -1.05, 1.05)
 		var dir := Vector2.from_angle(a)
 		var cote := Vector2(-dir.y, dir.x)
 		var p0 := centre + dir * rayon * 1.02
 		draw_colored_polygon(PackedVector2Array([p0, p0 + dir * rayon * 0.12 + cote * rayon * 0.06,
 				p0 + dir * rayon * 0.12 - cote * rayon * 0.06]), couleur("accent"))
 	if is_finite(valeur):
-		var a := -PI / 2.0 + demi * clampf(valeur / echelle, -1.05, 1.05)
+		var a := -PI / 2.0 + deg_to_rad(60.0) * clampf(valeur / echelle, -1.05, 1.05)
 		draw_line(centre, centre + Vector2.from_angle(a) * rayon * 0.95, couleur("fort"), maxf(rayon * 0.035, 1.5), true)
 	draw_circle(centre, maxf(rayon * 0.05, 2.0), couleur("fort"))
 

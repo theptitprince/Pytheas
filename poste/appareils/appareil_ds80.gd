@@ -150,9 +150,8 @@ func touche_ent() -> void:
 
 
 func touche_etoile() -> void:
-	luminosite = luminosite % NIVEAUX_LUMINOSITE + 1
-	enregistrer_reglages()
-	queue_redraw()
+	# ETDEL, 14/11/2026 : pas de gradation, appareil toujours de nuit à pleine luminosité.
+	pass
 
 
 func menu_ouvert() -> bool:

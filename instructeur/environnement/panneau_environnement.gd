@@ -121,7 +121,6 @@ func brancher(client_pytheas: Node, carte_2d: Control) -> void:
 	legende.offset_left = 10.0
 	legende.offset_bottom = -44.0
 	legende.couche_choisie.connect(regler_couche)
-	legende.particules_choisies.connect(regler_particules)
 	client.connect("champs_recus", recevoir_champs)
 	client.connect("marees_recues", recevoir_marees)
 	client.connect("efforts_recus", recevoir_efforts)
@@ -138,11 +137,6 @@ func regler_couche(nom: String) -> void:
 	couche.regler_couche(nom)
 	legende.regler_couche(nom)
 	legende.regler_curseur(couche.curseur.x, couche.curseur.y)
-
-
-func regler_particules(actives: bool) -> void:
-	couche.regler_particules(actives)
-	legende.regler_particules(actives)
 
 
 func choisir_navire(nom: String) -> void:

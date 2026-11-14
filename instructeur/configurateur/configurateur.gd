@@ -261,6 +261,11 @@ func identifier(ident: String) -> int:
 	return _envoyer("identifier", {"ident": ident})
 
 
+## Oublie l'écran `ident`, absent et non attribué (ETDEL, 14/11/2026).
+func supprimer_ecran(ident: String) -> int:
+	return _envoyer("supprimer_ecran", {"ident": ident})
+
+
 ## Bascule en `mode` (Protocole.MODES_ECRAN) l'écran `ident`, sinon la cabine `nom_cabine`, sinon tous les écrans.
 func basculer(mode: String, nom_cabine := "", ident := "") -> int:
 	var champs := {"mode": mode}
@@ -1088,7 +1093,8 @@ static func texte_mode(ecran: Dictionary) -> String:
 	return "simulation" if str(ecran.get("mode", "")) == Protocole.MODE_SIMULATION else "configuration"
 
 
-## Écran non attribué : glissé sur le plan, ou « Placer » (position proposée) ; « Identifier ».
+## Écran non attribué : glissé sur le plan, ou « Placer » (position proposée) ; « Identifier », ou « Supprimer » s'il
+## est absent.
 func _ligne_libre(ecran: Dictionary) -> PanelContainer:
 	var ident := str(ecran["ident"])
 	var figee := disposition_figee()
@@ -1120,7 +1126,10 @@ func _ligne_libre(ecran: Dictionary) -> PanelContainer:
 	var placer := _bouton("Placer", func() -> void: attribuer_ecran(ident), "Placer")
 	placer.disabled = figee
 	boutons.add_child(placer)
-	boutons.add_child(_bouton("Identifier", func() -> void: identifier(ident), "Identifier"))
+	if bool(ecran.get("present", false)):
+		boutons.add_child(_bouton("Identifier", func() -> void: identifier(ident), "Identifier"))
+	else:
+		boutons.add_child(_bouton("Supprimer", func() -> void: supprimer_ecran(ident), "Supprimer"))
 	if not figee:
 		cadre.set_drag_forwarding(_donnees_glisser.bind(ecran), Callable(), Callable())
 	return cadre

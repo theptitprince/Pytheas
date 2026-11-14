@@ -1,11 +1,10 @@
 # ETDEL © 2026 — poste instructeur (J12, 0.22.0) : choix de la couche des champs, légende et valeur sous le curseur
 #
 # Incrustation en bas à gauche de la carte du poste instructeur, au-dessus de l'échelle graphique : boutons des couches
-# (Courant, Vent, Marée ; un second appui sur la couche affichée l'éteint), case « Particules » (courant et vent :
-# particules animées au lieu des flèches), échelle des couleurs graduée (nœuds ; m au-dessus du ZH de référence pour la
-# marée), valeur sous le curseur (courant en nœuds et direction vers où il porte, vent en nœuds et direction d'où il
-# vient, marée en m), heure UTC et coefficient de l'instantané (la vérité est dite au bandeau du poste, la mention
-# « Ne pas utiliser pour la navigation » sur la carte).
+# (Courant, Vent, Marée ; aucune au départ ; un second appui sur la couche affichée l'éteint), échelle des couleurs
+# graduée (nœuds ; m au-dessus du ZH de référence pour la marée), valeur sous le curseur (courant en nœuds et direction
+# vers où il porte, vent en nœuds et direction d'où il vient, marée en m), heure UTC et coefficient de l'instantané (la
+# vérité est dite au bandeau du poste, la mention « Ne pas utiliser pour la navigation » sur la carte).
 extends PanelContainer
 
 const Habillage := preload("res://poste/habillage.gd")
@@ -13,15 +12,13 @@ const Unites := preload("res://socle/unites.gd")
 const GrilleChamps := preload("res://instructeur/environnement/grille_champs.gd")
 
 signal couche_choisie(nom: String)
-signal particules_choisies(actives: bool)
 
 const LARGEUR := 330.0
 const LIBELLES := {GrilleChamps.COURANT: "Courant", GrilleChamps.VENT: "Vent", GrilleChamps.MAREE: "Marée"}
 
-var couche := GrilleChamps.COURANT
+var couche := ""                        # aucune au départ (couche_champs.gd)
 var grille: RefCounted = null
 var _boutons := {}
-var _particules: CheckBox
 var _barre: Control
 var _curseur: Label
 var _instant: Label
@@ -45,12 +42,6 @@ func _ready() -> void:
 		bouton.toggled.connect(func(actif: bool) -> void: _choisir(nom, actif))
 		ligne.add_child(bouton)
 		_boutons[nom] = bouton
-	_particules = CheckBox.new()
-	_particules.name = "Particules"
-	_particules.text = "Particules"
-	_particules.focus_mode = Control.FOCUS_NONE
-	_particules.toggled.connect(func(actives: bool) -> void: particules_choisies.emit(actives))
-	ligne.add_child(_particules)
 	_barre = Control.new()
 	_barre.name = "Echelle"
 	_barre.custom_minimum_size = Vector2(LARGEUR, 30.0)
@@ -77,13 +68,8 @@ func regler_couche(nom: String) -> void:
 	couche = nom
 	for cle: String in _boutons:
 		(_boutons[cle] as Button).set_pressed_no_signal(cle == nom)
-	_particules.disabled = nom == GrilleChamps.MAREE or nom.is_empty()
 	_barre.visible = not nom.is_empty()
 	_barre.queue_redraw()
-
-
-func regler_particules(actives: bool) -> void:
-	_particules.set_pressed_no_signal(actives)
 
 
 func _choisir(nom: String, actif: bool) -> void:

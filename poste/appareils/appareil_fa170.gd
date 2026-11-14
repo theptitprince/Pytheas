@@ -321,11 +321,8 @@ func fenetre_brill_ouverte() -> bool:
 
 
 func touche_brill() -> void:
-	if fenetre_brill_ouverte():
-		luminosite = luminosite % NIVEAUX_LUMINOSITE + 1
-		enregistrer_reglages()
-	_fenetre_brill = maintenant()
-	queue_redraw()
+	# ETDEL, 14/11/2026 : pas de gradation, appareil toujours de nuit à pleine luminosité.
+	pass
 
 
 func touche_disp() -> void:

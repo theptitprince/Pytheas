@@ -229,18 +229,10 @@ func touche_menu() -> void:
 	queue_redraw()
 
 
-## Luminosité ▲▼ ; au bout de l'échelle, palette suivante (plus claire en montant, plus sombre en descendant).
-func touche_lumiere(sens: int) -> void:
-	if sens > 0 and luminosite >= NIVEAUX_LUMINOSITE and eclairage > JOUR:
-		eclairage -= 1
-		luminosite = 1
-	elif sens < 0 and luminosite <= 1 and eclairage < NUIT:
-		eclairage += 1
-		luminosite = NIVEAUX_LUMINOSITE
-	else:
-		luminosite = clampi(luminosite + sens, 1, NIVEAUX_LUMINOSITE)
-	enregistrer_reglages()
-	queue_redraw()
+## Luminosité ▲▼ : sans effet (pas de gradation).
+func touche_lumiere(_sens: int) -> void:
+	# ETDEL, 14/11/2026 : pas de gradation, appareil toujours de nuit à pleine luminosité.
+	pass
 
 
 ## Sélecteur de mode de barre : HAND (manuel) ou AUTO (cap).

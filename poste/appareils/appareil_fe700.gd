@@ -267,9 +267,8 @@ func touche_couleur() -> void:
 
 
 func touche_brill() -> void:
-	luminosite = luminosite % NIVEAUX_LUMINOSITE + 1
-	enregistrer_reglages()
-	queue_redraw()
+	# ETDEL, 14/11/2026 : pas de gradation, appareil toujours de nuit à pleine luminosité.
+	pass
 
 
 func touche_tirant() -> void:

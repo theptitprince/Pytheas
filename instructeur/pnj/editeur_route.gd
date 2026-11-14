@@ -167,16 +167,16 @@ func _construire() -> void:
 	_vitesse_point.name = "VitessePoint"
 	_vitesse_point.value_changed.connect(func(_v: float) -> void: _changer_point())
 	grille_point.add_child(_vitesse_point)
+	# Attente sur sa ligne de la grille : préfixe et suffixe ne tenaient pas à côté de la giration (texte coupé).
+	grille_point.add_child(_etiquette("Attente (min)"))
+	_attente = _spin(0.0, Protocole.ROUTE_ATTENTE_MAX / 60.0, 0.5)
+	_attente.name = "Attente"
+	_attente.tooltip_text = "Arrêt au point avant de repartir"
+	_attente.value_changed.connect(func(_v: float) -> void: _changer_point())
+	grille_point.add_child(_attente)
 	var ligne_attente := HBoxContainer.new()
 	ligne_attente.add_theme_constant_override("separation", 4)
 	add_child(ligne_attente)
-	_attente = _spin(0.0, Protocole.ROUTE_ATTENTE_MAX / 60.0, 0.5)
-	_attente.name = "Attente"
-	_attente.prefix = "Attente"
-	_attente.suffix = "min"
-	_attente.tooltip_text = "Arrêt au point avant de repartir"
-	_attente.value_changed.connect(func(_v: float) -> void: _changer_point())
-	ligne_attente.add_child(_attente)
 	_giration = OptionButton.new()
 	_giration.name = "Giration"
 	for mode: String in RoutePnj.GIRATIONS:

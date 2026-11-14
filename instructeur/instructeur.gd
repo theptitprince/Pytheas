@@ -73,24 +73,26 @@
 #
 # 0.19.0 (J11, demande d'ETDEL du 02/11/2026) : carte marine S-57 en fond de la carte (instructeur/carte_marine/ :
 # cellules de la zone, rendues par Python (pytheas/outils/rendu_s57.py) et reçues par le paquet de la zone), sous les
-# navires, les PNJ et leurs routes ; réglages en haut à droite de la carte : carte S-57 ou carte simple, limites des
-# quatre teintes des fonds (palette unique, sans profondeur de sécurité : § 10.2). Sans carte S-57 publiée, la carte 2D
-# d'avant. Mention « Ne pas utiliser pour la navigation » en bas à droite de la carte, seule ; la vérité est dite au
-# bandeau (« Vérité du serveur »). Distances en mètres sous 0,1 mille. Regard des vues 3D des cabines (regards_vues.gd).
+# navires, les PNJ et leurs routes ; réglage en haut à droite de la carte : limites des quatre teintes des fonds,
+# strictement croissantes (sans profondeur de sécurité : § 10.2). ETDEL, 14/11/2026 : toujours la carte S-57, en
+# couleurs de jour, sans bascule ; zone sans rendu S-57 : carte de situation (carte 2D, § 11.1). Mention « Ne pas
+# utiliser pour la navigation » en bas à droite de la carte, seule ; la vérité est dite au bandeau (« Vérité du
+# serveur »). Distances en mètres sous 0,1 mille. Regard des vues 3D des cabines (regards_vues.gd).
 # J11c (0.21.0) : grandes zones à plusieurs cellules (choix de la cellule selon l'échelle, SCAMIN, niveaux de détail :
-# carte_marine.gd) ; carte simple en tuiles (poste/carte_tuiles.gd) quand la carte S-57 n'est pas choisie.
+# carte_marine.gd) ; carte de situation en tuiles (poste/carte_tuiles.gd) pour une zone sans rendu S-57.
 #
 # J12 (0.22.0) : environnement réel de la zone et zones de l'instructeur. Le poste demande au bonjour les messages
 # champs et marees (vérité). Troisième page du panneau de droite, « Environnement » (instructeur/environnement/) :
 # grandeurs locales du navire choisi (et efforts par module), zones d'environnement dessinées sur la carte (vent,
 # courant, visibilité, rafales, bordure ; message zones, en préparation comme en direct), courbe de marée d'un port,
-# sources. Sur la carte : couche des champs façon Windy (courant, vent, marée ; flèches ou particules), légende, valeur
+# sources. Sur la carte : couche des champs façon Windy (courant, vent, marée ; flèches), légende, valeur
 # sous le curseur, zones. Panneau d'environnement : facteur de rafale sous le vent. La copie de travail de la
 # préparation garde le facteur de rafale et les zones (un message preparation sans zones les effacerait).
 #
 # Arguments (poste/arguments.gd) : --serveur, --port-tcp, --port-udp, --cle-fichier, --capture, --capture-apres,
 # --quitter-apres, --sans-reglages (impliqué par --capture : aucun réglage de l'utilisateur écrit dans user://),
-# --meteo-essai (ciel à 7/8 et pluie modérée).
+# --meteo-essai (ciel à 7/8 et pluie modérée) ; captures : --onglet cabines, ou trafic, environnement (page du panneau
+# de droite), --navire NOM (navire choisi au départ).
 # Panneau d'environnement : vent, courant, visibilité et (0.15.1) météo visuelle (nuages, pluie).
 # Journal (sortie standard) : lignes préfixées par « INSTRUCTEUR ». Avec --quitter-apres S, ligne de bilan :
 #   INSTRUCTEUR bilan connecte=<true|false> etats=<n> zone=<true|false> navires=<true|false> dernier_pas=<n>
@@ -147,13 +149,17 @@ const SEPARATION_BANDEAU := 6
 const PLANCHER_CONNEXION := 160.0
 const PLANCHER_ETAT := 90.0
 const DUREE_NOTIFICATION := 6.0
+## Borne haute des limites des teintes des fonds (m ; ESTIME, choix d'affichage) ; autres navires, foncés sur la carte
+## S-57 de jour (choix d'affichage).
+const PROFONDEUR_TEINTE_MAX := 50.0
+const COULEUR_NAVIRES_S57 := Color("26303a")
 
 ## Faux pour les essais : aucune connexion n'est ouverte au démarrage.
 var connexion_automatique := true
 
 var client: ClientPytheas
 var carte: Carte2D
-var carte_tuiles: CarteTuiles                     # J11c : tuiles de la carte simple (sans carte S-57 choisie)
+var carte_tuiles: CarteTuiles                     # J11c : tuiles de la carte de situation (zone sans rendu S-57)
 var environnement: Environnement
 var arguments := ArgumentsPoste.new()
 var echelle_texte := EchelleTexte.new()
@@ -187,7 +193,6 @@ var _scenarios: OptionButton
 var _bouton_charger: Button
 var _confirmation_suppression: ConfirmationDialog
 var _nom_scenario: LineEdit
-var _titre_scenario: LineEdit
 var _remplacer: CheckBox
 var _bouton_enregistrer: Button
 var _modeles: OptionButton
@@ -247,11 +252,10 @@ var panneau_pnj: PanneauPnj
 var panneau_environnement: PanneauEnvironnement
 # 0.19.0 : carte marine S-57 en fond de la carte, et ses réglages.
 var carte_marine: CarteMarine
-var carte_s57_choisie := true
-var _bouton_s57: CheckButton
+var _reglages_carte_marine: Control        # teintes des fonds (carte S-57 seulement)
 var _teintes: Array[SpinBox] = []
 var regards: RegardsVues                   # regard des vues 3D des cabines
-var _mention_carte: Label                  # carte simple : la carte S-57 porte sa propre mention
+var _mention_carte: Label                  # carte de situation : la carte S-57 porte sa propre mention
 var page := PAGE_GENERAL
 var _pages: Array[Control] = []
 var _boutons_pages: Array[Button] = []
@@ -305,7 +309,7 @@ func _ready() -> void:
 	carte.vue_changee.connect(regards.queue_redraw)
 	client.vue_recue.connect(regards.recevoir)
 	client.cabines_recues.connect(func(_etat: Dictionary) -> void: _rafraichir())   # cabines créées au configurateur
-	carte_tuiles = CarteTuiles.new()              # J11c : carte simple en tuiles (grandes zones)
+	carte_tuiles = CarteTuiles.new()              # J11c : carte de situation en tuiles (grandes zones sans S-57)
 	carte_tuiles.name = "CarteTuiles"
 	add_child(carte_tuiles)
 	carte_tuiles.brancher(client)
@@ -314,6 +318,7 @@ func _ready() -> void:
 	panneau_pnj.notifier = notifier
 	panneau_pnj.pnj_choisi.connect(choisir_navire)
 	panneau_pnj.statut_change.connect(_changer_statut)   # 0.26.0
+	panneau_pnj.cap_change.connect(_changer_cap)         # ETDEL, 14/11/2026 : cap initial du trafic
 	client.navires_recus.connect(panneau_pnj.actualiser_navires)
 	# 0.22.0 : page Environnement (couche des champs, zones, marée) ; ses gestes passent avant ceux des PNJ.
 	panneau_environnement.brancher(client, carte)
@@ -323,6 +328,9 @@ func _ready() -> void:
 		return panneau_environnement.souris(event) or (souris_pnj.is_valid() and bool(souris_pnj.call(event)))
 	if arguments.onglet == "cabines":
 		choisir_onglet(ONGLET_CABINES)
+	elif arguments.onglet in ["trafic", "environnement"]:
+		choisir_page(PAGE_PNJ if arguments.onglet == "trafic" else PAGE_ENVIRONNEMENT)
+	navire_choisi = arguments.navire
 	if connexion_automatique:
 		client.cle = arguments.lire_cle()
 	for erreur in arguments.erreurs:
@@ -588,9 +596,6 @@ func _construire() -> void:
 			"jamais dans la bibliothèque, dont les noms sont refusés)")
 	ligne_enregistrer.add_child(_bouton_enregistrer)
 	colonne.add_child(ligne_enregistrer)
-	_titre_scenario = LineEdit.new()
-	_titre_scenario.placeholder_text = "Titre du scénario"
-	colonne.add_child(_titre_scenario)
 	_construire_debut()
 
 	_titre_navires = _titre("NAVIRES")
@@ -709,14 +714,8 @@ func _construire_carte_marine() -> void:
 	fond.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	fond.offset_right = -8.0
 	fond.offset_top = 8.0
-	_bouton_s57 = CheckButton.new()
-	_bouton_s57.text = "Carte S-57"
-	_bouton_s57.button_pressed = true
-	_bouton_s57.toggled.connect(func(actif: bool) -> void:
-		carte_s57_choisie = actif
-		_actualiser_carte_marine())
-	reglages.add_child(_bouton_s57)
-	# § 10.2 : palette unique (crépuscule, thème sombre), four shades réglables sans profondeur de sécurité.
+	_reglages_carte_marine = fond
+	# § 10.2 : couleurs de jour seulement, four shades réglables sans profondeur de sécurité.
 	carte_marine.securite_marquee = false
 	_mention_carte = _etiquette("Ne pas utiliser pour la navigation")
 	_mention_carte.name = "MentionCarte"
@@ -731,15 +730,27 @@ func _construire_carte_marine() -> void:
 	teintes.tooltip_text = "Limites des quatre teintes des fonds : faible, moyenne, grande profondeur"
 	reglages.add_child(teintes)
 	for champ: String in ["profondeur_faible", "profondeur_securite", "profondeur_grande"]:
-		var spin := _spin(0.0, 50.0, 0.5)
+		var spin := _spin(0.0, PROFONDEUR_TEINTE_MAX, 0.5)
 		spin.name = "Teinte_" + champ
 		spin.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		spin.custom_minimum_size = Vector2(58.0, 0.0)
 		spin.value = carte_marine.get(champ)
-		spin.value_changed.connect(func(valeur: float) -> void: carte_marine.set(champ, valeur))
+		spin.value_changed.connect(func(valeur: float) -> void:
+			carte_marine.set(champ, valeur)
+			_borner_teintes())
 		reglages.add_child(spin)
 		_teintes.append(spin)
+	_borner_teintes()
 	_actualiser_carte_marine()
+
+
+## ETDEL, 14/11/2026 : limites des teintes strictement croissantes : chaque champ est borné par ses voisins, au pas du
+## champ (une saisie au-delà est ramenée à la borne, sans message).
+func _borner_teintes() -> void:
+	for k in _teintes.size():
+		var spin := _teintes[k]
+		spin.min_value = _teintes[k - 1].value + spin.step if k > 0 else 0.0
+		spin.max_value = _teintes[k + 1].value - spin.step if k < _teintes.size() - 1 else PROFONDEUR_TEINTE_MAX
 
 
 ## Rendu S-57 reçu par le paquet de la zone servie.
@@ -755,14 +766,15 @@ func afficher_zone_marine(zone: Protocole.Zone) -> void:
 	_actualiser_carte_marine()
 
 
+## Carte S-57 dès que la zone en a une ; sinon carte de situation (carte 2D), jamais une carte inventée.
 func _actualiser_carte_marine() -> void:
-	var actif := carte_s57_choisie and carte_marine.a_une_carte()
+	var actif := carte_marine.a_une_carte()
 	carte_marine.visible = actif
 	_mention_carte.visible = not actif
 	carte.fond_externe_actif = actif
-	if _bouton_s57 != null:
-		_bouton_s57.disabled = not carte_marine.a_une_carte()
-		_bouton_s57.get_parent().get_parent().visible = carte_marine.a_une_carte()
+	carte.couleur_autres_navires = COULEUR_NAVIRES_S57 if actif else Habillage.AUTRE_NAVIRE
+	if _reglages_carte_marine != null:
+		_reglages_carte_marine.visible = actif
 	carte_marine.queue_redraw()
 
 
@@ -1112,6 +1124,12 @@ func preparation_modifiable() -> bool:
 	return client != null and client.session_etablie() and salle != null and not salle.en_cours()
 
 
+## Navires de la copie de travail attribués à une cabine (liste de « Général »), dans leur ordre.
+func navires_joues() -> Array:
+	return (preparation.get("navires", []) as Array).filter(func(nv: Dictionary) -> bool:
+		return not str(nv["cabine"]).is_empty())
+
+
 ## Navire de la copie de travail par son nom ({} s'il n'y est pas).
 func navire_prepare(nom: String) -> Dictionary:
 	for nv: Dictionary in preparation.get("navires", []):
@@ -1187,8 +1205,11 @@ func ajouter_navire(modele := "") -> String:
 			titre = m["titre"]
 	var centre := carte.centre_plan()
 	var nom := nom_libre(modele)
-	(preparation["navires"] as Array).append({"nom": nom, "modele": modele, "titre": titre, "cabine": cabine_libre(),
+	var cabine := cabine_libre()
+	(preparation["navires"] as Array).append({"nom": nom, "modele": modele, "titre": titre, "cabine": cabine,
 			"n": centre.x, "e": centre.y, "cap": 0.0, "vitesse": 0.0, "instruments": instruments_ordonnes(Protocole.INSTRUMENTS)})
+	if cabine.is_empty():
+		notifier("Aucune cabine libre : « %s » ajouté au trafic (page « Trafic et routes »)" % nom)
 	navire_choisi = nom
 	envoyer_preparation()
 	_rafraichir()
@@ -1299,12 +1320,12 @@ func _changer_instruments() -> void:
 	_rafraichir()
 
 
-## Cap, vitesse et cabine du navire choisi, depuis les contrôles.
+## Cap, vitesse et cabine du navire joué choisi, depuis les contrôles (un navire de trafic se règle dans sa page).
 func _changer_navire() -> void:
 	if _maj_en_cours or not preparation_modifiable():
 		return
 	var nv := navire_prepare(navire_choisi)
-	if nv.is_empty():
+	if nv.is_empty() or str(nv["cabine"]).is_empty():
 		return
 	nv["cap"] = deg_to_rad(_cap.value)
 	nv["vitesse"] = _vitesse.value * Unites.METRES_PAR_SECONDE_PAR_NOEUD
@@ -1316,6 +1337,8 @@ func _changer_navire() -> void:
 				autre["cabine"] = ""
 		nv.erase("route")                      # 0.18.0 : un navire de cabine n'a pas de route (PNJ seulement)
 		nv.erase("statut")                     # 0.26.0 : ni de statut de trafic
+	elif not str(nv["cabine"]).is_empty():
+		notifier("« %s » passe au trafic (page « Trafic et routes »)" % navire_choisi)
 	nv["cabine"] = cabine
 	envoyer_preparation()
 
@@ -1327,6 +1350,16 @@ func _changer_statut(nom: String, statut: String) -> void:
 		return
 	nv["statut"] = statut
 	print("INSTRUCTEUR statut de %s au départ : %s" % [nom, RoutePnj.texte_statut(statut)])
+	envoyer_preparation()
+
+
+## ETDEL, 14/11/2026 : cap vrai initial (rad) d'un navire de trafic de la préparation, page « Trafic et routes ».
+func _changer_cap(nom: String, cap: float) -> void:
+	var nv := navire_prepare(nom)
+	if nv.is_empty() or not preparation_modifiable() or not str(nv["cabine"]).is_empty():
+		return
+	nv["cap"] = cap
+	print("INSTRUCTEUR cap initial de %s : %03d°" % [nom, roundi(rad_to_deg(cap)) % 360])
 	envoyer_preparation()
 
 
@@ -1357,8 +1390,8 @@ func _enregistrer_scenario() -> void:
 	if nom.is_empty() or salle == null:
 		notifier("Nom du scénario à enregistrer : lettres minuscules, chiffres et _")
 		return
-	client.commander_scenario(Protocole.ACTION_ENREGISTRER, nom, _titre_scenario.text.strip_edges(),
-			_remplacer.button_pressed)
+	# ETDEL, 14/11/2026 : titre vide, le serveur prend le nom d'enregistrement (la liste montre le nom seul).
+	client.commander_scenario(Protocole.ACTION_ENREGISTRER, nom, "", _remplacer.button_pressed)
 	print("INSTRUCTEUR préparation enregistrée comme scénario %s" % nom)
 
 
@@ -1567,15 +1600,11 @@ func _rafraichir() -> void:
 				if _modeles.selected >= 0 else "")
 		if not _debut.has_focus():
 			_debut.text = str(preparation.get("debut", ""))
-		if _titre_scenario.text.is_empty():
-			_titre_scenario.text = str(preparation.get("titre", ""))
-	# Navires de la préparation.
+	# Navires joués de la préparation (ETDEL, 14/11/2026 : le trafic n'est que dans « Trafic et routes »).
 	_liste_navires.clear()
-	for nv: Dictionary in preparation.get("navires", []):
-		var cabine := str(nv["cabine"])
+	for nv: Dictionary in navires_joues():
 		var hors_service := instruments_hors_service(nv.get("instruments", Protocole.INSTRUMENTS))
-		_liste_navires.add_item("%s — %s%s  ·  %03d°  %s nd%s" % [nv["nom"], nv["titre"],
-				"  [%s]" % cabine if not cabine.is_empty() else "  [non joué]",
+		_liste_navires.add_item("%s — %s  [%s]  ·  %03d°  %s nd%s" % [nv["nom"], nv["titre"], nv["cabine"],
 				roundi(rad_to_deg(float(nv["cap"]))) % 360,
 				Unites.nombre(float(nv["vitesse"]) / Unites.METRES_PAR_SECONDE_PAR_NOEUD, 1),
 				"  ·  sans " + ", ".join(hors_service) if not hors_service.is_empty() else ""])
@@ -1589,6 +1618,9 @@ func _rafraichir() -> void:
 		if nv["nom"] == navire_choisi:
 			_liste_navires.select(_liste_navires.item_count - 1)
 	var choisi := navire_prepare(navire_choisi)
+	# Les réglages de « Général » ne valent que pour un navire joué ; un navire de trafic y est montré grisé et se
+	# règle dans « Trafic et routes ».
+	var joue := not str(choisi.get("cabine", "")).is_empty()
 	if not choisi.is_empty():
 		_cap.value = fposmod(roundf(rad_to_deg(float(choisi["cap"]))), 360.0)
 		_vitesse.value = float(choisi["vitesse"]) / Unites.METRES_PAR_SECONDE_PAR_NOEUD
@@ -1600,11 +1632,12 @@ func _rafraichir() -> void:
 	panneau_pnj.choisir(navire_choisi)            # 0.18.0 : le PNJ choisi suit le navire choisi
 	if panneau_environnement.navire != navire_choisi:
 		panneau_environnement.choisir_navire(navire_choisi)   # 0.22.0 : grandeurs locales du navire choisi
-	for controle: Control in [_zones, _scenarios, _bouton_charger, _modeles, _bouton_ajouter, _cap, _vitesse,
-			_cabine, _bouton_retirer, _debut, _bouton_debut]:
+	for controle: Control in [_zones, _scenarios, _bouton_charger, _modeles, _bouton_ajouter, _debut, _bouton_debut]:
 		_activer(controle, modifiable)
+	for controle: Control in [_cap, _vitesse, _cabine, _bouton_retirer]:
+		_activer(controle, modifiable and joue)
 	for case: CheckBox in _cases_instruments.values():
-		_activer(case, modifiable and not choisi.is_empty())
+		_activer(case, modifiable and joue)
 	_activer(_bouton_enregistrer, salle != null and client.session_etablie())
 	_activer(_bouton_arreter_serveur, client.session_etablie())
 	_rafraichir_cabines()
@@ -1946,7 +1979,7 @@ static func _activer(controle: Control, actif: bool) -> void:
 
 
 func _nom_de_ligne(indice: int) -> String:
-	var navires: Array = preparation.get("navires", [])
+	var navires := navires_joues()
 	return str(navires[indice]["nom"]) if indice >= 0 and indice < navires.size() else ""
 
 

@@ -74,7 +74,7 @@ var actif := true
 var spectatrice := false
 ## Clé des réglages de cette fenêtre (posée par le conning : rôles de la fenêtre) ; "" : réglages non gardés.
 var cle_reglages := ""
-## Réglages d'affichage : gradation, toujours de nuit à l'ouverture ; luminosité (gardée côté cabine).
+## Réglages d'affichage : toujours de nuit, à la luminosité la plus forte (ETDEL, 14/11/2026 : pas de gradation).
 var eclairage := NUIT
 var luminosite := NIVEAUX_LUMINOSITE
 var sous_tension := true                   # appareil sans instrument : toujours allumé, ou interrupteur local (RD-50)
@@ -263,19 +263,14 @@ func marche_en_attente() -> bool:
 	return _marche_demandee != null and maintenant() - _instant_marche < 3.0
 
 
-## Touche de gradation (DIM, DAY/NT…) : jour → crépuscule → nuit → jour.
+## Touches de gradation (DIM, DAY/NT…, BRILL ▲▼) : dessinées comme sur l'appareil réel, sans effet (ETDEL, 14/11/2026).
 func changer_eclairage() -> void:
-	eclairage = (eclairage + 1) % 3
-	enregistrer_reglages()
-	queue_redraw()
+	pass
 
 
 
-## Luminosité (BRILL ▲▼) de 1 à NIVEAUX_LUMINOSITE.
-func regler_luminosite(sens: int) -> void:
-	luminosite = clampi(luminosite + sens, 1, NIVEAUX_LUMINOSITE)
-	enregistrer_reglages()
-	queue_redraw()
+func regler_luminosite(_sens: int) -> void:
+	pass
 
 
 ## Couleur `c` de l'écran à la luminosité réglée (fond noir : la luminosité assombrit).
@@ -317,7 +312,6 @@ func charger_reglages() -> void:
 	if fichier.load(fichier_reglages) != OK:
 		return
 	var section := _section()
-	luminosite = clampi(int(fichier.get_value(section, "luminosite", luminosite)), 1, NIVEAUX_LUMINOSITE)
 	var defauts := reglages_defaut()
 	for cle: String in defauts:
 		var lu: Variant = fichier.get_value(section, cle, defauts[cle])
@@ -332,7 +326,6 @@ func enregistrer_reglages() -> void:
 	var fichier := ConfigFile.new()
 	fichier.load(fichier_reglages)
 	var section := _section()
-	fichier.set_value(section, "luminosite", luminosite)
 	for cle: String in _reglages:
 		fichier.set_value(section, cle, _reglages[cle])
 	fichier.save(fichier_reglages)

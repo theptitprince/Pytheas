@@ -5,8 +5,7 @@
 #   - couche choisie (courant, vent ou marée) en teintes lissées sur la grille du message champs (une case par texel,
 #     filtrage linéaire ; cases à terre transparentes) ;
 #   - courant et vent : flèches sur un réseau régulier de l'écran (ECART_FLECHES px, longueur et pointe selon la
-#     vitesse), ou particules animées qui suivent le champ (PARTICULES, vitesse à l'écran proportionnelle à celle du
-#     fluide, traînée qui s'efface) ;
+#     vitesse) ; particules retirées (ETDEL, 14/11/2026 : « pas vraiment utile ») ;
 #   - marée : hauteur aux ports (champs.ports : nom, hauteur au-dessus du ZH du port, montante ou descendante) ;
 #   - zones de l'instructeur (editeur_zones.gd) : polygone teinté, bordure intérieure de raccord en tirets, nom et
 #     réglages ; zone choisie en évidence avec ses sommets ; dessin en cours (sommets posés, côté élastique au curseur).
@@ -25,13 +24,6 @@ const AUCUNE := ""
 const COUCHES: Array[String] = [AUCUNE, GrilleChamps.COURANT, GrilleChamps.VENT, GrilleChamps.MAREE]
 const OPACITE_TEINTES := 0.55
 const ECART_FLECHES := 56.0             # px entre deux flèches
-const PARTICULES := 1000
-const TRAINEE := 0.35                   # s : longueur de la traînée d'une particule (à sa vitesse à l'écran)
-const VIE_MIN := 1.5                    # s
-const VIE_MAX := 4.0
-## Vitesse des particules à l'écran (px/s par nœud) : choix d'affichage.
-const PX_PAR_NOEUD_COURANT := 22.0
-const PX_PAR_NOEUD_VENT := 3.0
 const COULEUR_ZONE := Color("d68fe8")
 const COULEUR_ZONE_CHOISIE := Color("f0a020")
 const RAYON_SOMMET := 5.0
@@ -41,25 +33,18 @@ const BLANC := 5.0
 var carte: Control = null               # Carte2D
 var grille: RefCounted = null           # GrilleChamps ; null : aucun champ reçu
 var editeur: RefCounted = null          # EditeurZones
-var couche := GrilleChamps.COURANT
-var particules := false
+var couche := AUCUNE                    # aucune au départ : la carte S-57 de jour reste lisible
 var ports: Array = []                   # champs.ports (forme canonique)
 var curseur := Vector2(NAN, NAN)        # (n, e) du curseur sur la carte ; NAN : hors carte
 var gamma := 0.0                        # rad, convergence au centre de la zone
 
 var _texture: ImageTexture = null
 var _texture_couche := "-"
-var _p_n := PackedFloat64Array()
-var _p_e := PackedFloat64Array()
-var _p_age := PackedFloat32Array()
-var _p_vie := PackedFloat32Array()
-var _hasard := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	_hasard.seed = 20261112                  # affichage seul : tirage fixe, captures reproductibles
 
 
 ## Nouvelle grille (message champs reçu) : teintes refaites au prochain dessin.
@@ -75,26 +60,7 @@ func regler_couche(nom: String) -> void:
 		return
 	couche = nom
 	_texture_couche = "-"
-	_p_n.clear()
 	queue_redraw()
-
-
-func regler_particules(actives: bool) -> void:
-	particules = actives
-	_p_n.clear()
-	queue_redraw()
-
-
-## Vrai si des particules s'animent (couche courant ou vent, grille reçue).
-func anime() -> bool:
-	return particules and visible and grille != null and (couche == GrilleChamps.COURANT or couche == GrilleChamps.VENT) \
-			and grille.call("porte", couche)
-
-
-func _process(delta: float) -> void:
-	if anime():
-		_avancer_particules(minf(delta, 0.1))
-		queue_redraw()
 
 
 func _ecran(n: float, e: float) -> Vector2:
@@ -118,8 +84,6 @@ func _draw() -> void:
 		_dessiner_teintes()
 		if couche == GrilleChamps.MAREE:
 			_dessiner_ports()
-		elif particules:
-			_dessiner_particules()
 		else:
 			_dessiner_fleches()
 	_dessiner_zones()
@@ -171,74 +135,6 @@ func _fleche(debut: Vector2, fin: Vector2, couleur: Color) -> void:
 	draw_colored_polygon(pointe, couleur)
 	pointe.append(fin)
 	draw_polyline(pointe, ombre, 1.0, true)
-
-
-# --- Particules ----------------------------------------------------------------------------------------------
-
-func _px_par_noeud() -> float:
-	return PX_PAR_NOEUD_COURANT if couche == GrilleChamps.COURANT else PX_PAR_NOEUD_VENT
-
-
-func _nouvelle_particule(k: int) -> void:
-	for _essai in 6:
-		var ecran := Vector2(_hasard.randf() * size.x, _hasard.randf() * size.y)
-		var plan := _plan(ecran)
-		var v: Vector2 = grille.call("vecteur", couche, plan.x, plan.y)
-		if not is_nan(v.x) and v.length() > 0.0:
-			_p_n[k] = plan.x
-			_p_e[k] = plan.y
-			_p_age[k] = 0.0
-			_p_vie[k] = _hasard.randf_range(VIE_MIN, VIE_MAX)
-			return
-	_p_age[k] = INF                          # place sans eau ni courant : la particule attend
-
-
-func _avancer_particules(dt: float) -> void:
-	if _p_n.size() != PARTICULES:
-		_p_n.resize(PARTICULES)
-		_p_e.resize(PARTICULES)
-		_p_age.resize(PARTICULES)
-		_p_vie.resize(PARTICULES)
-		for k in PARTICULES:
-			_nouvelle_particule(k)
-			_p_age[k] = _hasard.randf() * _p_vie[k] if is_finite(_p_age[k]) else INF
-	var echelle: float = carte.call("echelle_px_par_m")
-	for k in PARTICULES:
-		_p_age[k] += dt
-		if not is_finite(_p_age[k]) or _p_age[k] >= _p_vie[k]:
-			_nouvelle_particule(k)
-			continue
-		var v: Vector2 = grille.call("vecteur", couche, _p_n[k], _p_e[k])
-		if is_nan(v.x):
-			_p_age[k] = INF
-			continue
-		# Vitesse à l'écran proportionnelle à celle du fluide, convertie en m du plan à l'échelle de la vue.
-		var d := direction_ecran(v)
-		var metres := Unites.noeuds(v.length()) * _px_par_noeud() * dt / maxf(echelle, 1e-9)
-		_p_n[k] -= d.y * metres
-		_p_e[k] += d.x * metres
-
-
-func _dessiner_particules() -> void:
-	if _p_n.size() != PARTICULES:
-		return
-	var segments := PackedVector2Array()
-	var couleurs := PackedColorArray()
-	for k in PARTICULES:
-		if not is_finite(_p_age[k]):
-			continue
-		var v: Vector2 = grille.call("vecteur", couche, _p_n[k], _p_e[k])
-		if is_nan(v.x):
-			continue
-		var tete := _ecran(_p_n[k], _p_e[k])
-		var longueur := clampf(Unites.noeuds(v.length()) * _px_par_noeud() * TRAINEE, 2.0, 26.0)
-		var queue := tete - direction_ecran(v) * longueur
-		var vie := _p_age[k] / _p_vie[k]
-		var alpha := clampf(minf(vie * 5.0, (1.0 - vie) * 3.0), 0.0, 1.0) * 0.8
-		segments.append_array([queue, tete])
-		couleurs.append(Color(1, 1, 1, alpha))
-	if not segments.is_empty():
-		draw_multiline_colors(segments, couleurs, 1.3, true)
 
 
 # --- Marée aux ports -----------------------------------------------------------------------------------------

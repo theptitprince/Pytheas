@@ -95,12 +95,7 @@ func fenetre_brill_ouverte() -> bool:
 func touche_brill() -> void:
 	if not en_marche():
 		basculer_marche()
-		return
-	if fenetre_brill_ouverte():
-		luminosite = luminosite % NIVEAUX_LUMINOSITE + 1
-		enregistrer_reglages()
-	_fenetre_brill = maintenant()
-	queue_redraw()
+	# Allumé : ETDEL, 14/11/2026 : pas de gradation, appareil toujours de nuit à pleine luminosité.
 
 
 ## Appui long sur BRILL : arrêt.
