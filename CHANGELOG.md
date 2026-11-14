@@ -29,7 +29,8 @@ Travail vers 0.28.0 et 0.31.0, livré à la clôture de son jalon :
   qu'elle tourne ; relancée, elle prend ceux de l'écran où elle s'ouvre.
 - **Appareils** : plus de gradation ; tous en mode nuit à pleine luminosité, touches DIM, BRILL, DAY/NT sans effet.
 - **Configurateur** : bouton « Supprimer » sur un écran non attribué dont la fenêtre est fermée.
-- **Poste instructeur** : carte S-57 seule, aux couleurs de jour ; particules retirées ; page « Général » limitée aux
+- **Poste instructeur** : carte S-57 seule, aux couleurs de jour, sondes, feux et noms écrits dès la vue d'ensemble,
+  cases Sondes, Isobathes, Balisage, Feux, Noms ; particules retirées ; page « Général » limitée aux
   navires joués ; cap initial du trafic changé dans « Trafic et routes » ; un scénario enregistré porte son nom
   (plus de « Exercice en préparation »).
 
