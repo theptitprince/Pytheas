@@ -132,11 +132,11 @@ l'acquittement est une nouvelle alarme, à acquitter).
 - Réglage d'environnement accepté au pas 0 d'un exercice lancé en pause (`sans_rampe_au_depart`, posé par la salle :
   avant le déclenchement du temps, les réglages de l'instructeur sont des conditions initiales) : sans rampe.
 - Pilote automatique : loi du pilote des navires neufs (`loi_pilote` ; le rejeu d'une session antérieure pose
-  `pilote.LOI_0151`) ; source du cap (gyrocompas ou compas magnétique : `mesures_pilote(source=…)`, cap compas tiré
-  de la déclinaison de la zone et de la déviation du navire, `magnetisme`, posés par l'exercice) ; au changement de
-  source, `regler` reçoit les mesures de la nouvelle source (reprise sans à-coup) ; sources absentes
-  (`sources_absentes` : instrument hors service, `instruments` posés par l'exercice) : réglage refusé, retour en
-  manuel, alarme (`pilote.surveiller_source`).
+  `pilote.LOI_0151`) ; source du cap (GYRO 1, GYRO 2, mêmes mesures jusqu'à J16, ou compas magnétique :
+  `mesures_pilote(source=…)`, cap compas tiré de la déclinaison de la zone et de la déviation du navire, `magnetisme`,
+  posés par l'exercice) ; au changement de source, `regler` reçoit les mesures de la nouvelle source (reprise sans
+  à-coup) ; sources absentes (`sources_absentes` : instrument hors service, `instruments` posés par l'exercice) :
+  réglage refusé, retour en manuel, alarme (`pilote.surveiller_source`).
 - `apercu_en_attente` compte aussi les ordres déposés (exercice lancé en pause : les cabines règlent leurs commandes,
   qui prennent effet au déclenchement du temps, et les voient aussitôt) et, au pas 0, l'environnement déposé.
 0.18.0 (J10, navires PNJ cinématiques ; décision d'ETDEL du 02/11/2026) :

@@ -241,6 +241,7 @@ from pytheas.commun.protocole import (
     INSTRUMENTS, MODES_PAS_VARIABLE, ORDRE_PAS_MAX, ORDRE_PAS_MIN, ORDRE_PROPULSEUR_MAX, VENT_MAX, VISIBILITE_MAX, VISIBILITE_MIN,
     RAFALES_MAX, RAFALES_MIN, ZONE_POINTS_MAX,
     FIN_ROUTE_DEFAUT, FINS_ROUTE, ROUTE_ATTENTE_MAX, ROUTE_POINTS_MAX, STATUTS_TRAFIC, VITESSE_DEPLACEMENT_MAX,
+    lire_instruments,
 )
 from pytheas.commun.soleil import lire_date
 from pytheas.commun.types import VISIBILITE_DEFAUT
@@ -1623,9 +1624,12 @@ def lire_scenario(nom_ou_chemin: str | Path) -> dict:
             _verifier_drapeaux(v, f"{lieu} drapeaux", navire["drapeaux"])
         if "instruments" in navire:          # 0.16.0 : instruments en service (noms de protocole.INSTRUMENTS)
             instruments = navire["instruments"]
-            if not isinstance(instruments, list) or any(nom not in INSTRUMENTS for nom in instruments):
+            # 0.31.0 : anciens noms gps, gyro d'un scénario enregistré lus GPS 1 et 2, GYRO 1 et 2.
+            if not isinstance(instruments, list) or any(nom not in INSTRUMENTS
+                                                        for nom in lire_instruments(instruments)):
                 raise v.erreur(f"{lieu} instruments = {instruments!r} : liste de noms parmi "
                                f"{', '.join(INSTRUMENTS)} attendue")
+            navire["instruments"] = lire_instruments(instruments)
         if "propulseurs" in navire:
             _verifier_table_de_noms(v, f"{lieu} propulseurs", navire["propulseurs"], -ORDRE_PROPULSEUR_MAX,
                                     ORDRE_PROPULSEUR_MAX, vide_permise=True)

@@ -1,0 +1,5 @@
+{
+  "description": "0.31.0 : gyro de la place hors de 1 et 2",
+  "trame": "{\"type\":\"configurateur\",\"id\":82,\"action\":\"disposer\",\"cabine\":\"Cabine 1\",\"disposition\":{\"oeil\":{\"hauteur\":1.2},\"places\":[{\"x\":0.0,\"y\":0.5,\"largeur\":0.3,\"hauteur\":0.2,\"gyro\":0}]}}",
+  "motif": "gyro"
+}

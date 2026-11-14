@@ -196,7 +196,7 @@ from pytheas.commun.protocole import (
     DEPLACER, EXERCICE_PREPARATION, PNJ, ROUTE, ACTION_AJOUTER, COMMANDE_CHOIX_PROPULSEURS, ACQUITTER, ACQUITTEMENTS_MAX, ETAT_ACQUITTEMENTS,
     fenetres_alarme,
     ACTION_DECLENCHER, AFFICHEUR, AIS, COMMANDE, ECLAIRAGE, FENETRES_COMMANDE, FENETRES_MONDE, FENETRES_VERITE,
-    INSTRUMENTS, STATUT_AIS_MAX, TRANSITION_ECLAIRAGE_MAX, lire_voyage_ais,
+    AFFICHEURS, STATUT_AIS_MAX, TRANSITION_ECLAIRAGE_MAX, lire_voyage_ais,
     COMMANDE_BARRE, ETAT_COMMANDE, GROUPE_SAFRANS,
     ACTIONS_CONFIGURATEUR, CONFIGURATEUR, ECRAN, FENETRE_ECRAN, MODE_SIMULATION,
     FICHIER, FICHIER_MORCEAU, TAILLE_MORCEAU,
@@ -2158,9 +2158,9 @@ class ServeurReseau:
         nom = self._navire_cabine(session, lu["navire"], AFFICHEUR, tuple(roles_fenetre(session.fenetre)),
                                   "d'afficheur")
         instrument = lu["instrument"]
-        if instrument not in INSTRUMENTS:
+        if instrument not in AFFICHEURS:            # 0.31.0 : codes d'afficheur (gps, gyro…), pas les capteurs
             raise ErreurProtocole(f"afficheur : instrument « {_abreger(instrument, LONGUEUR_MAX_NOM)} » inconnu "
-                                  f"({', '.join(INSTRUMENTS)})")
+                                  f"({', '.join(AFFICHEURS)})")
         if self.salle.etat != EXERCICE_EN_COURS:
             raise ErreurProtocole("exercice en préparation : afficheurs réglés après le lancement")
         copie = "".join(c for c in lu["copie"] if c.isprintable())[:LONGUEUR_COPIE]

@@ -8,12 +8,14 @@ Lecture : datagramme (450 ou brut) → phrases dont les sommes de contrôle sont
 None : sans objet), cibles AIS. Le lecteur du poste (Phileas/reseau/nmea.gd) lit de la même façon ; les trames
 d'exemple communes sont dans pytheas/commun/exemples_nmea/.
 
-Phrases, émetteurs (talker) et sources du bloc d'étiquette :
-    GP0001 : GGA, RMC, VTG, ZDA (récepteur GNSS)          HE0001 : HDT, ROT (gyrocompas)
+Phrases, émetteurs (talker) et sources du bloc d'étiquette (0.31.0 : GPS 1 et 2, GYRO 1 et 2, § 6.5) :
+    GP0001 / GP0002 : GGA, RMC, VTG, ZDA (GPS 1 / GPS 2)  HE0001 / HE0002 : HDT, ROT (GYRO 1 / GYRO 2)
     HC0001 : HDG (compas magnétique transmetteur)          VD0001 : VBW (loch Doppler)
     SD0001 : DPT, DBT transducteur avant                   SD0002 : DPT, DBT transducteur arrière
     WI0001 : MWV (R et T), MWD (anémomètre)                II0001 : RSA (angles de barre), XDR (tangage, roulis)
     AI0001 : !AIVDO (navire propre), !AIVDM (autres navires)
+Clés des mesures : noms des instruments du protocole (gps1, gps2, gyro1, gyro2, magnetique…) ; la forme 0183 brute,
+sans source, ne porte que GPS 1, GYRO 1 et le transducteur avant du sondeur (et se lit comme telle).
 Conventions de signe (NMEA 0183 v4.11 et notes) : ROT négatif = l'avant vient sur bâbord ; RSA négatif = barre à
 bâbord ; HDG : cap capteur (cap compas), déviation et déclinaison avec E/W (cap magnétique = cap compas + déviation
 Est ; cap vrai = magnétique + déclinaison Est) ; VBW transversale négative = vers bâbord, longitudinale négative =
@@ -51,9 +53,10 @@ DECIMALES_INCLINAISON = 2    # tangage et roulis au centième de degré
 
 # Tolérances de relecture (demi-résolution du champ, en SI, avec une petite marge d'arrondi) : servent aux essais et
 # sont écrites dans les JSON des trames d'exemple.
+_TOLERANCES_GPS = {"lat": 1e-7, "lon": 1e-7, "sog": 0.0026, "cog": 9e-5, "utc": 0.0051, "qualite": 0.0}
+_TOLERANCES_GYRO = {"cap": 9e-5, "rot": 1.5e-6}
 TOLERANCES = {
-    "gps": {"lat": 1e-7, "lon": 1e-7, "sog": 0.0026, "cog": 9e-5, "utc": 0.0051, "qualite": 0.0},
-    "gyro": {"cap": 9e-5, "rot": 1.5e-6},
+    "gps1": _TOLERANCES_GPS, "gps2": _TOLERANCES_GPS, "gyro1": _TOLERANCES_GYRO, "gyro2": _TOLERANCES_GYRO,
     "magnetique": {"cap": 9e-5, "deviation": 9e-5, "declinaison": 9e-5},
     "loch": {"u_eau": 0.0026, "v_eau_avant": 0.0026, "v_eau_arriere": 0.0026, "u_fond": 0.0026,
              "v_fond_avant": 0.0026, "v_fond_arriere": 0.0026},
@@ -66,8 +69,10 @@ TOLERANCES = {
 CLES = {instrument: tuple(cles) for instrument, cles in TOLERANCES.items()}
 
 # --- Sources (IEC 61162-450 : talker de l'émetteur + numéro d'instance sur 4 chiffres) ---
-SOURCE_GPS = "GP0001"
-SOURCE_GYRO = "HE0001"
+SOURCE_GPS1 = "GP0001"
+SOURCE_GPS2 = "GP0002"
+SOURCE_GYRO1 = "HE0001"
+SOURCE_GYRO2 = "HE0002"
 SOURCE_MAGNETIQUE = "HC0001"
 SOURCE_LOCH = "VD0001"
 SOURCE_SONDEUR_AVANT = "SD0001"
@@ -75,6 +80,7 @@ SOURCE_SONDEUR_ARRIERE = "SD0002"
 SOURCE_ANEMOMETRE = "WI0001"
 SOURCE_INTEGRE = "II0001"
 SOURCE_AIS = "AI0001"
+SOURCES_CAPTEURS = {"gps1": SOURCE_GPS1, "gps2": SOURCE_GPS2, "gyro1": SOURCE_GYRO1, "gyro2": SOURCE_GYRO2}
 
 # --- Périodes d'émission (s) — ESTIME, d'après l'usage courant des équipements (note docs/recherches/
 # j9a_capteurs_nmea.md, § 4) ; multiples du pas de 20 ms. ---
@@ -91,8 +97,10 @@ PERIODES = {
     "XDR": 0.2,                                        # ESTIME : clinomètre, 5 Hz (≥ 25 points par roulis de 5 s)
 }
 PHRASES_INSTRUMENT = {
-    "gps": ("GGA", "RMC", "VTG", "ZDA"),
-    "gyro": ("HDT", "ROT"),
+    "gps1": ("GGA", "RMC", "VTG", "ZDA"),
+    "gps2": ("GGA", "RMC", "VTG", "ZDA"),
+    "gyro1": ("HDT", "ROT"),
+    "gyro2": ("HDT", "ROT"),
     "magnetique": ("HDG",),
     "loch": ("VBW",),
     "sondeur": ("DPT", "DBT"),
@@ -316,11 +324,11 @@ def phrases_instrument(instrument: str, mesure: Mapping[str, Any], type_phrase: 
     """Phrases (source, phrase) d'un type pour un instrument (DPT, DBT : deux transducteurs ; MWV : apparent, puis
     vrai s'il est calculé ; MWD : seulement si le vent vrai est calculé)."""
     m = mesure
-    if instrument == "gps":
+    if instrument in ("gps1", "gps2"):
         fonction = {"GGA": phrase_gga, "RMC": phrase_rmc, "VTG": phrase_vtg, "ZDA": phrase_zda}[type_phrase]
-        return [(SOURCE_GPS, fonction(m))]
-    if instrument == "gyro":
-        return [(SOURCE_GYRO, phrase_hdt(m) if type_phrase == "HDT" else phrase_rot(m))]
+        return [(SOURCES_CAPTEURS[instrument], fonction(m))]
+    if instrument in ("gyro1", "gyro2"):
+        return [(SOURCES_CAPTEURS[instrument], phrase_hdt(m) if type_phrase == "HDT" else phrase_rot(m))]
     if instrument == "magnetique":
         return [(SOURCE_MAGNETIQUE, phrase_hdg(m))]
     if instrument == "loch":
@@ -436,10 +444,10 @@ class Emetteur450:
 
 
 def datagramme_brut(phrases: Iterable[tuple[str, str] | str],
-                    sources_exclues: Iterable[str] = (SOURCE_SONDEUR_ARRIERE,)) -> bytes:
+                    sources_exclues: Iterable[str] = (SOURCE_SONDEUR_ARRIERE, SOURCE_GPS2, SOURCE_GYRO2)) -> bytes:
     """Forme NMEA 0183 brute (sans en-tête ni bloc d'étiquette) : phrases suivies de CR LF. Sans source, deux
     transducteurs du même sondeur ne se distinguent plus : le transducteur arrière est écarté par défaut (un
-    logiciel de carte comme OpenCPN affiche alors la sonde avant seule)."""
+    logiciel de carte comme OpenCPN affiche alors la sonde avant seule) ; de même GPS 2 et GYRO 2 (0.31.0)."""
     exclues = set(sources_exclues)
     lignes = []
     for element in phrases:
@@ -567,9 +575,10 @@ def charge_ais_1(mmsi: int, statut: int, lat: float | None, lon: float | None, s
 
 def charge_ais_position(mmsi: int, statut: int, mesures: Mapping[str, Mapping[str, Any]]) -> tuple[str, int]:
     """Message 1 du navire propre à partir du dictionnaire des mesures : position, SOG, COG et seconde UTC du GPS,
-    cap et ROT du gyro ; instrument hors service : champs « non disponible »."""
-    gps = mesures.get("gps") or {}
-    gyro = mesures.get("gyro") or {}
+    cap et ROT du gyro (0.31.0 : le premier en service, GPS 1 sinon GPS 2, GYRO 1 sinon GYRO 2) ; aucun en service :
+    champs « non disponible »."""
+    gps = mesures.get("gps1") or mesures.get("gps2") or {}
+    gyro = mesures.get("gyro1") or mesures.get("gyro2") or {}
     utc = gps.get("utc")
     seconde = int(math.floor(float(utc))) % 60 if _fini(utc) else None
     return charge_ais_1(mmsi, statut, gps.get("lat"), gps.get("lon"), gps.get("sog"), gps.get("cog"),
@@ -781,7 +790,7 @@ class LecteurNmea:
         self.ais_propre: dict[str, Any] = {}
         self.phrases_lues = 0
         self.phrases_ecartees = 0
-        self._date: tuple[int, int, int] | None = None
+        self._dates: dict[str, tuple[int, int, int]] = {}      # date tenue par chaque récepteur GPS (RMC, ZDA)
         self._fragments: dict[tuple[str, str, str], list[str | None]] = {}
 
     def recevoir(self, octets: bytes) -> int:
@@ -816,41 +825,44 @@ class LecteurNmea:
             return False
 
     def _lire(self, adresse: str, type_phrase: str, f: list[str], source: str) -> bool:
+        # 0.31.0 : source GP0002 / HE0002 : GPS 2 / GYRO 2 ; toute autre (GP0001, HE0001, forme brute) : 1.
+        nom_gps = "gps2" if source == SOURCE_GPS2 else "gps1"
+        nom_gyro = "gyro2" if source == SOURCE_GYRO2 else "gyro1"
         if type_phrase == "GGA":
-            gps = self._instrument("gps")
+            gps = self._instrument(nom_gps)
             qualite = int(f[5]) if f[5].isdigit() else 0
             gps["qualite"] = qualite if qualite else None
             if qualite:
                 gps["lat"] = _coordonnee(f[1], f[2], "S")
                 gps["lon"] = _coordonnee(f[3], f[4], "W")
-            utc = _utc(self._date, f[0])
+            utc = _utc(self._dates.get(nom_gps), f[0])
             if utc is not None:
                 gps["utc"] = utc
         elif type_phrase == "RMC":
-            gps = self._instrument("gps")
+            gps = self._instrument(nom_gps)
             if len(f[8]) == 6 and f[8].isdigit():
-                self._date = (2000 + int(f[8][4:6]) if int(f[8][4:6]) < 80 else 1900 + int(f[8][4:6]),
-                              int(f[8][2:4]), int(f[8][0:2]))
-            gps["utc"] = _utc(self._date, f[0])
+                self._dates[nom_gps] = (2000 + int(f[8][4:6]) if int(f[8][4:6]) < 80 else 1900 + int(f[8][4:6]),
+                                        int(f[8][2:4]), int(f[8][0:2]))
+            gps["utc"] = _utc(self._dates.get(nom_gps), f[0])
             if f[1] == "A":
                 gps["lat"] = _coordonnee(f[2], f[3], "S")
                 gps["lon"] = _coordonnee(f[4], f[5], "W")
                 gps["sog"] = _ms(f[6])
                 gps["cog"] = _rad(f[7])
         elif type_phrase == "VTG":
-            gps = self._instrument("gps")
+            gps = self._instrument(nom_gps)
             gps["cog"] = _rad(f[0])
             gps["sog"] = _ms(f[4])
         elif type_phrase == "ZDA":
-            gps = self._instrument("gps")
+            gps = self._instrument(nom_gps)
             if f[1].isdigit() and f[2].isdigit() and f[3].isdigit():
-                self._date = (int(f[3]), int(f[2]), int(f[1]))
-            gps["utc"] = _utc(self._date, f[0])
+                self._dates[nom_gps] = (int(f[3]), int(f[2]), int(f[1]))
+            gps["utc"] = _utc(self._dates.get(nom_gps), f[0])
         elif type_phrase == "HDT":
-            self._instrument("gyro")["cap"] = _rad(f[0])
+            self._instrument(nom_gyro)["cap"] = _rad(f[0])
         elif type_phrase == "ROT":
             x = _flottant(f[0]) if f[1] == "A" else None
-            self._instrument("gyro")["rot"] = None if x is None else math.radians(x) / 60.0
+            self._instrument(nom_gyro)["rot"] = None if x is None else math.radians(x) / 60.0
         elif type_phrase == "HDG":
             m = self._instrument("magnetique")
             m["cap"] = _rad(f[0])

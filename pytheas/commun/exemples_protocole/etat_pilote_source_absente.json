@@ -1,6 +1,6 @@
 {
   "description": "état du pilote revenu en manuel, gyrocompas absent : alarme pilote:source",
-  "trame": "{\"type\":\"etat_pilote\",\"navire\":\"eflexer\",\"pilote\":{\"mode\":\"manuel\",\"cap\":0.5236,\"gain\":3.0,\"contre_barre\":3.0,\"limite\":0.349066,\"taux_max\":0.008727,\"ecart_alarme\":0.174533,\"source\":\"gyro\",\"source_absente\":true}}",
+  "trame": "{\"type\":\"etat_pilote\",\"navire\":\"eflexer\",\"pilote\":{\"mode\":\"manuel\",\"cap\":0.5236,\"gain\":3.0,\"contre_barre\":3.0,\"limite\":0.349066,\"taux_max\":0.008727,\"ecart_alarme\":0.174533,\"source\":\"gyro1\",\"source_absente\":true}}",
   "lu": {
     "navire": "eflexer",
     "pilote": {
@@ -13,7 +13,7 @@
       "methode": "taux",
       "mode": "manuel",
       "rayon": 926.0,
-      "source": "gyro",
+      "source": "gyro1",
       "source_absente": true,
       "taux_max": 0.008727,
       "virage": false

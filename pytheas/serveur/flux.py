@@ -282,7 +282,9 @@ class Publication:
                     etat_nmea.canal_b = not etat_nmea.canal_b
                     self._ais.append((nom, phrases_ais(charge, remplissage, propre=True, canal=canal),
                                       phrases_ais(charge, remplissage, canal=canal)))
-                    gps, gyro = mesures.get("gps") or {}, mesures.get("gyro") or {}
+                    # 0.31.0 : premier GPS et premier gyro en service (GPS 1, sinon GPS 2), comme le message 1.
+                    gps = mesures.get("gps1") or mesures.get("gps2") or {}
+                    gyro = mesures.get("gyro1") or mesures.get("gyro2") or {}
                     periode = periode_ais_classe_a(gps.get("sog"), gyro.get("rot"), statut)
                     etat_nmea.prochain_ais = _suivante(etat_nmea.prochain_ais, debut, fin, periode / self.dt)
             voyage = voyage_ais(ais)

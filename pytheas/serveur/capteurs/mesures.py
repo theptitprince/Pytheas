@@ -22,10 +22,9 @@ from collections.abc import Iterable, Mapping
 from datetime import datetime, timezone
 from typing import Any
 
+from pytheas.commun.protocole import INSTRUMENTS
 from pytheas.serveur.capteurs.anemometre import vent_apparent, vent_vrai_a_bord
 from pytheas.serveur.capteurs.compas import angle_0_2pi, angle_signe, cap_compas
-
-INSTRUMENTS = ("gps", "gyro", "magnetique", "loch", "sondeur", "anemometre", "clinometre", "ais")
 
 # Route fond sans objet sous cette vitesse fond (Protocole.VITESSE_ROUTE_MIN, protocole du serveur).
 VITESSE_ROUTE_MIN = 0.01  # m/s
@@ -147,10 +146,14 @@ def mesurer(verite: Mapping[str, Any], instruments: Iterable[str], declinaison: 
     if inconnus:
         raise ValueError(f"instruments inconnus : {sorted(inconnus)}")
     mesures: dict[str, dict[str, Any]] = {}
-    if "gps" in en_service:
-        mesures["gps"] = mesure_gps(verite)
-    if "gyro" in en_service:
-        mesures["gyro"] = mesure_gyro(verite)
+    # shortcut: GPS 1 et GPS 2 (GYRO 1 et GYRO 2) donnent la même mesure tant que les capteurs sont parfaits ; une
+    # mesure par capteur, avec son générateur et ses pannes (et son antenne pour le GPS), à J16 (0.36.0).
+    for nom in ("gps1", "gps2"):
+        if nom in en_service:
+            mesures[nom] = mesure_gps(verite)
+    for nom in ("gyro1", "gyro2"):
+        if nom in en_service:
+            mesures[nom] = mesure_gyro(verite)
     if "magnetique" in en_service:
         mesures["magnetique"] = mesure_magnetique(verite, declinaison, deviation)
     if "loch" in en_service:
@@ -158,7 +161,9 @@ def mesurer(verite: Mapping[str, Any], instruments: Iterable[str], declinaison: 
     if "sondeur" in en_service:
         mesures["sondeur"] = mesure_sondeur(verite)
     if "anemometre" in en_service:
-        mesures["anemometre"] = mesure_anemometre(verite, mesures.get("gps"), mesures.get("gyro"), mesures.get("loch"))
+        # 0.31.0 : le calculateur de vent prend le premier GPS et le premier gyro en service.
+        mesures["anemometre"] = mesure_anemometre(verite, mesures.get("gps1") or mesures.get("gps2"),
+                                                  mesures.get("gyro1") or mesures.get("gyro2"), mesures.get("loch"))
     if "clinometre" in en_service:
         mesures["clinometre"] = mesure_clinometre(verite)
     mesures["barre"] = {"barres": [float(b) for b in verite.get("barres") or []]}

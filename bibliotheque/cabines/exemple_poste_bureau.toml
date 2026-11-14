@@ -10,8 +10,10 @@ nom = "exemple_poste_bureau"
 cabine = ""
 type_navire = ""
 instruments = [
-    "gps",
-    "gyro",
+    "gps1",
+    "gps2",
+    "gyro1",
+    "gyro2",
     "magnetique",
     "loch",
     "sondeur",

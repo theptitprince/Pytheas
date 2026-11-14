@@ -1,0 +1,22 @@
+{
+  "description": "0.31.0 : place d'instruments sur GPS 2 et GYRO 2 (ses afficheurs montrent les mesures de GP0002 et HE0002)",
+  "trame": "{\"type\":\"affectation\",\"ident\":\"GROS-PC#2@1920x1080\",\"numero\":4,\"mode\":\"simulation\",\"nom\":\"gps babord\",\"cabine\":\"Cabine 1\",\"navire\":\"eflexer\",\"roles\":\"gp170,navipilot\",\"gps\":2,\"gyro\":2}",
+  "lu": {
+    "cabine": "Cabine 1",
+    "clignoter": false,
+    "ecrans": [],
+    "gps": 2.0,
+    "gyro": 2.0,
+    "ident": "GROS-PC#2@1920x1080",
+    "mode": "simulation",
+    "navire": "eflexer",
+    "nom": "gps babord",
+    "numero": 4.0,
+    "panorama": [],
+    "portrait": false,
+    "roles": "gp170,navipilot",
+    "son": true,
+    "type": "affectation",
+    "vue": null
+  }
+}

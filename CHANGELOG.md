@@ -33,6 +33,13 @@ Travail vers 0.28.0 et 0.31.0, livré à la clôture de son jalon :
   cases Sondes, Isobathes, Balisage, Feux, Noms ; particules retirées ; page « Général » limitée aux
   navires joués ; cap initial du trafic changé dans « Trafic et routes » ; un scénario enregistré porte son nom
   (plus de « Exercice en préparation »).
+- **Deux GPS et deux gyrocompas** : GPS 1 et GPS 2, GYRO 1 et GYRO 2, en service ou hors service chacun au poste
+  instructeur ; chaque place de cabine montre le GPS et le gyro choisis au configurateur (1 par défaut) ; sources NMEA
+  GP0002 et HE0002 (NMEA 0183 brut : GPS 1 et gyro 1) ; pilote sur GYRO1, GYRO2 ou MAG. Même mesure pour les deux
+  jusqu'à J16. Scénarios et configurations enregistrés aux anciens noms relus ; une session antérieure ne se rejoue
+  plus au bit près (source du cap du pilote renommée).
+- **Configurateur** : la sortie son, l'écran en portrait et les écrans joints d'une place ne se perdent plus au geste
+  suivant.
 
 ---
 

@@ -5,6 +5,8 @@
     "cabine": "Cabine 1",
     "clignoter": false,
     "ecrans": [],
+    "gps": 1.0,
+    "gyro": 1.0,
     "ident": "GROS-PC#1@1920x1080",
     "mode": "simulation",
     "navire": "eflexer",

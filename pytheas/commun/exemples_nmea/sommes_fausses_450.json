@@ -4,7 +4,7 @@
  "cotes_safrans": null,
  "description": "première ligne : bloc d'étiquette à somme fausse ; deuxième : phrase à somme fausse ; seule la troisième (cap 030) est lue",
  "mesures": {
-  "gyro": {
+  "gyro1": {
    "cap": 0.5235987755982988,
    "rot": null
   }
@@ -13,7 +13,7 @@
  "phrases_ecartees": 2,
  "phrases_valides": 1,
  "tolerances": {
-  "gyro": {
+  "gyro1": {
    "cap": 9e-05,
    "rot": 1.5e-06
   }

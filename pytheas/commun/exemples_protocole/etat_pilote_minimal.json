@@ -13,7 +13,7 @@
       "methode": "taux",
       "mode": "manuel",
       "rayon": 926.0,
-      "source": "gyro",
+      "source": "gyro1",
       "source_absente": false,
       "taux_max": 0.005454,
       "virage": false

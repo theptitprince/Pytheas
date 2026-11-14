@@ -8,6 +8,8 @@
       0.0,
       1.0
     ],
+    "gps": 1.0,
+    "gyro": 1.0,
     "ident": "GROS-PC#0@1080x1920",
     "mode": "simulation",
     "navire": "eflexer",
