@@ -1,0 +1,18 @@
+# ETDEL © 2026 — radar du serveur : antenne et émetteur-récepteur, échos depuis le monde, vidéo brute en UDP (§ 6.3)
+"""Radar du serveur (J20, étape provisoire) : le serveur est l'antenne et l'émetteur-récepteur d'un radar de navire.
+
+- `antenne.py` : antenne et émetteur (valeurs publiées d'un radar de passerelle bande X), propagation, équation radar,
+  seuil de détection ;
+- `grille.py` : grille de hauteurs 2,5D de la zone, fabriquée au chargement dans le processus radar ;
+- `echos.py` : échos d'un lot de rayons sur l'instantané du monde (fonctions pures) ;
+- `video.py` : format binaire de la vidéo brute (codage, décodage) ;
+- `processus.py` : processus séparé et son pendant dans le serveur (`ServeurRadar`, rappel du thread physique).
+
+Lancement : `python -m pytheas.serveur --scenario … --radar <navire> [--radar-video adresse:port]
+[--radar-reglages fichier.toml]` (notice : `installation/NOTICE_RADAR.md`).
+"""
+
+from pytheas.serveur.capteurs.radar.processus import Reglages, ServeurRadar
+from pytheas.serveur.capteurs.radar.video import PORT_VIDEO_DEFAUT
+
+__all__ = ["PORT_VIDEO_DEFAUT", "Reglages", "ServeurRadar"]

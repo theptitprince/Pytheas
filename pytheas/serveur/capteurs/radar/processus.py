@@ -1,0 +1,433 @@
+# ETDEL © 2026 — radar : processus séparé, instantanés du thread physique, réglages de l'émetteur, envoi de la vidéo
+"""Processus radar (§ 4.2, § 4.8) et son pendant dans le serveur.
+
+Côté serveur (`ServeurRadar`) :
+- `rappel(monde)`, ajouté à `Salle.rappels_apres_pas`, tourne dans le thread physique : tous les PAS_PAR_INSTANTANE
+  pas (0,1 s simulée), il ajoute à une `collections.deque` bornée (ajout atomique, sans verrou ni appel système) un
+  instantané léger (numéro de l'exercice, numéro du pas, heure, nom, pose et vitesses de chaque navire du monde, trafic
+  compris) ; un thread du serveur (« radar-envoi ») le passe à la file `multiprocessing` du processus. File pleine :
+  les plus vieux sont jetés et comptés ; la physique n'attend jamais, le radar ne rétroagit jamais sur elle ;
+- `installer(exercice, boucle)`, ajouté à `Salle.installations` : données fixes d'un nouvel exercice (zone vue par le
+  radar, antenne du navire désigné, dimensions et σ des navires, graine), envoyées une fois ; le radar repart de zéro ;
+- `commander(**reglages)` : réglages de l'émetteur-récepteur (émission ou veille, portée, impulsion), appliqués au
+  premier rayon calculé après leur réception (interface du futur message du protocole) ;
+- `arreter()` : fin du processus, bilan.
+
+Côté processus (`boucle_radar`, contexte « spawn », numpy seul, aucune bibliothèque graphique) : à chaque instantané,
+les rayons que l'antenne balaie de cet instantané au suivant (gisement tiré de l'heure de simulation : angle =
+heure × vitesse de rotation, phase nulle) sont calculés sur lui (`echos.py`) et partent en UDP (`video.py`). En retard,
+le processus ne prend que le dernier instantané reçu et calcule depuis lui les rayons manqués (un tour au plus) :
+l'image reste continue, au prix du déterminisme pendant la surcharge. En pause, aucun pas, aucun rayon : l'image du
+client reste figée. En veille, rien n'est émis.
+
+Bruit : un générateur par tour d'antenne, dérivé de (graine, navire, « radar_<tour> ») par `pytheas.commun.aleas`.
+"""
+
+from __future__ import annotations
+
+import math
+import multiprocessing
+import os
+import queue
+import socket
+import sys
+import time
+import threading
+import tomllib
+from collections import deque
+from dataclasses import dataclass, field, replace
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+from pytheas.commun.aleas import creer_aleas, tirer_normale
+from pytheas.serveur.capteurs.radar.antenne import (
+    IMPULSIONS, MILLE, NOMBRE_CASES, RAYONS_PAR_TOUR, Antenne, antenne_du_navire, impulsion_choisie,
+)
+from pytheas.serveur.capteurs.radar.echos import DB_PAS, DB_ZERO, Coques, Diffuseurs, snr_rayons, video
+from pytheas.serveur.capteurs.radar.grille import construire_grille, monde_radar
+from pytheas.serveur.capteurs.radar.video import coder
+
+PAS_PAR_INSTANTANE = 5               # 0,1 s simulée à 20 ms
+TAILLE_FILE = 50                     # instantanés en attente (5 s simulées) ; au-delà, les plus vieux sont jetés
+PERIODE_ENVOI = 0.02                 # s d'horloge entre deux passages du thread d'envoi
+# Balise (bouée, perche) : « typical navigation buoy » de MSC.192(79), tableau 2 et note 3 : σ 5,0 m² en bande X,
+# hauteur 3,5 m. ESTIME : zone.toml ne dit pas si une marque porte un réflecteur (le `balisage.json` du monde le dira,
+# RADRFL) : toutes sans réflecteur.
+SIGMA_BALISE = 5.0
+HAUTEUR_BALISE = 3.5
+# Sommet d'un navire sans [silhouette] : ESTIME, rapport toit de la timonerie / L_OA de l'E-Flexer (26,6 / 214,5 m).
+RAPPORT_SOMMET = 0.124
+# Diffuseurs d'une coque : espacés d'un tiers d'ouverture horizontale à leur distance, entre 1 et DIFFUSEURS_MAX.
+DIFFUSEURS_MAX = 64
+PORTEE_DEFAUT = 6.0                  # milles
+
+
+def sigma_navire(deplacement_kt: float, frequence: float) -> float:
+    """σ médiane d'un navire à incidence rasante (m²) : 52·f^½·D^{3/2}, f en MHz, D déplacement en kilotonnes
+    (Skolnik M. I., 1974, *An empirical formula for the radar cross section of ships at grazing incidence*, IEEE
+    Trans. AES-10 (2) ; Skolnik, Radar Handbook, 3e éd., chap. 14). Mesurée sur des navires de quelques kilotonnes à
+    quelques dizaines ; extrapolée au-delà. Sans effet d'aspect (σ médiane)."""
+    return 52.0 * math.sqrt(frequence / 1e6) * max(deplacement_kt, 0.0) ** 1.5
+
+
+def dimensions_navire(donnees: dict, frequence: float) -> tuple[float, float, float, float]:
+    """(demi-longueur, demi-largeur, sommet au-dessus de l'eau, σ) d'un navire depuis sa fiche lue."""
+    dimensions = donnees["dimensions"]
+    silhouette = donnees.get("silhouette")
+    longueur = float(silhouette["L_OA"]) if silhouette else float(dimensions["Lpp"])
+    if silhouette:
+        sommet = float(silhouette["franc_bord"]) + float(silhouette["chateau_hauteur"])
+    else:
+        sommet = max(2.0, RAPPORT_SOMMET * longueur)
+    deplacement = float(dimensions["deplacement_volume"]) * float(donnees["masse"]["masse_volumique_eau"]) / 1e6
+    return longueur / 2.0, float(dimensions["B"]) / 2.0, sommet, sigma_navire(deplacement, frequence)
+
+
+@dataclass(frozen=True)
+class Reglages:
+    """Réglages de l'émetteur-récepteur."""
+
+    emission: bool = True
+    portee_milles: float = PORTEE_DEFAUT
+    impulsion: float | None = None    # s ; None : selon la portée (`antenne.IMPULSION_AUTO`)
+
+
+def appliquer_reglages(reglages: Reglages, demande: dict, antenne: Antenne | None = None) -> Reglages:
+    """Réglages modifiés par une demande {emission, portee_milles, impulsion_us (nombre ou « auto »)} ;
+    ValueError si une valeur est refusée (rien n'est changé)."""
+    inconnues = set(demande) - {"emission", "portee_milles", "impulsion_us"}
+    if inconnues:
+        raise ValueError(f"réglages radar inconnus : {', '.join(sorted(inconnues))}")
+    nouveaux = reglages
+    if "emission" in demande:
+        if not isinstance(demande["emission"], bool):
+            raise ValueError("emission : vrai ou faux")
+        nouveaux = replace(nouveaux, emission=demande["emission"])
+    if "portee_milles" in demande:
+        portees = antenne.portees_milles if antenne is not None else Antenne().portees_milles
+        portee = float(demande["portee_milles"])
+        if portee not in portees:
+            raise ValueError(f"portee_milles {portee:g} : une des portées {', '.join(f'{p:g}' for p in portees)}")
+        nouveaux = replace(nouveaux, portee_milles=portee)
+    if "impulsion_us" in demande:
+        valeur = demande["impulsion_us"]
+        if valeur == "auto":
+            nouveaux = replace(nouveaux, impulsion=None)
+        else:
+            impulsion = next((i for i in IMPULSIONS if abs(i * 1e6 - float(valeur)) < 1e-9), None)
+            if impulsion is None:
+                raise ValueError(f"impulsion_us {valeur} : « auto » ou une de "
+                                 f"{', '.join(f'{i * 1e6:g}' for i in IMPULSIONS)}")
+            nouveaux = replace(nouveaux, impulsion=impulsion)
+    return nouveaux
+
+
+def lire_reglages(chemin: Path, reglages: Reglages) -> Reglages:
+    """Réglages d'un fichier TOML (mêmes clés que `appliquer_reglages`) ; ValueError ou OSError sinon."""
+    with open(chemin, "rb") as fichier:
+        return appliquer_reglages(reglages, tomllib.load(fichier))
+
+
+def rayons_a(pas: int, antenne: Antenne, pas_par_seconde: int) -> int:
+    """Nombre de rayons balayés depuis le début de l'exercice jusqu'au pas `pas` (entier, sans dérive) :
+    pas × tr/min × 2048 / (60 × pas par seconde), arrondi en dessous."""
+    return (pas * antenne.rotation_tr_min * RAYONS_PAR_TOUR) // (60 * pas_par_seconde)
+
+
+# --- Côté serveur -------------------------------------------------------------------------------------------------
+class ServeurRadar:
+    """Radar d'un navire du serveur (voir l'en-tête du module)."""
+
+    def __init__(self, navire: str, destination: tuple[str, int], reglages: Reglages = Reglages(),
+                 fichier_reglages: Path | None = None, journal: Any = print) -> None:
+        self.navire = navire
+        self.destination = destination
+        self.reglages = reglages
+        self.fichier_reglages = fichier_reglages
+        self.journal = journal
+        self._numero = 0
+        self._exercice: Any = None
+        self._noms: tuple[str, ...] = ()
+        self._processus: Any = None
+        self._entree: Any = None
+        self._controle: Any = None
+        self._resultats: Any = None
+        self._depots: deque = deque(maxlen=TAILLE_FILE)
+        self._fin_envoi = threading.Event()
+        self._envoi: threading.Thread | None = None
+        # Coût dans le thread physique (pas qui déposent un instantané) et instantanés jetés (file pleine).
+        self.depots = 0
+        self.jetes = 0
+        self.duree_totale = 0.0
+        self.duree_max = 0.0
+
+    def demarrer(self) -> None:
+        contexte = multiprocessing.get_context("spawn")
+        self._entree = contexte.Queue(TAILLE_FILE)
+        self._controle = contexte.Queue()
+        self._resultats = contexte.Queue()
+        self._processus = contexte.Process(
+            target=boucle_radar, name="radar", daemon=True,
+            args=(self._entree, self._controle, self._resultats, self.destination, self.reglages,
+                  None if self.fichier_reglages is None else str(self.fichier_reglages)))
+        self._processus.start()
+        self._envoi = threading.Thread(target=self._envoyer, name="radar-envoi", daemon=True)
+        self._envoi.start()
+
+    def _envoyer(self) -> None:
+        """Thread d'envoi : instantanés déposés par le thread physique passés à la file du processus."""
+        while not self._fin_envoi.wait(PERIODE_ENVOI):
+            while self._depots:
+                instantane = self._depots.popleft()
+                try:
+                    self._entree.put_nowait(instantane)
+                except queue.Full:
+                    self.jetes += 1
+
+    def installer(self, exercice: Any, boucle: Any = None) -> None:
+        """Nouvel exercice servi : données fixes envoyées une fois, radar remis à zéro."""
+        self._numero += 1
+        nom = self.navire if self.navire in exercice.navires else next(
+            (n for n, navire in exercice.navires.items() if navire.modele_bibliotheque == self.navire), None)
+        if nom is None and exercice.navires:
+            self.journal(f"radar : navire « {self.navire} » absent de l'exercice : aucun rayon")
+        antenne = antenne_du_navire(exercice.navires[nom].donnees) if nom is not None else None
+        self._exercice = exercice
+        self._noms = tuple(exercice.monde.etats)
+        self._controle.put(("exercice", self._numero, {
+            "monde": monde_radar(exercice.zone), "navire": nom, "antenne": antenne, "graine": int(exercice.graine),
+            "pas_par_seconde": int(round(1.0 / float(exercice.monde.dt))),
+            "navires": self._dimensions(exercice)}))
+        if nom is not None:
+            self.journal(f"radar de « {nom} » : antenne à {antenne.hauteur:.1f} m, x = {antenne.x:.1f} m, "
+                         f"vidéo vers {self.destination[0]}:{self.destination[1]}")
+
+    def _dimensions(self, exercice: Any) -> dict[str, tuple]:
+        frequence = Antenne().frequence
+        return {nom: dimensions_navire(navire.donnees, frequence) for nom, navire in list(exercice.navires.items())}
+
+    def rappel(self, monde: Any) -> None:
+        """Thread physique, après chaque pas : instantané léger déposé tous les PAS_PAR_INSTANTANE pas."""
+        if monde.numero_pas % PAS_PAR_INSTANTANE:
+            return
+        debut = time.perf_counter()
+        exercice = self._exercice
+        if exercice is None or exercice.monde is not monde:
+            return
+        etats = monde.etats
+        noms = tuple(etats)
+        if noms != self._noms:          # trafic ajouté ou retiré en direct (rare)
+            self._noms = noms
+            self._controle.put(("navires", self._numero, self._dimensions(exercice)))
+        poses = tuple((float(e.eta[0]), float(e.eta[1]), float(e.eta[5]), float(e.nu[0]), float(e.nu[1]),
+                       float(e.nu[5])) for e in etats.values())
+        if len(self._depots) == TAILLE_FILE:
+            self.jetes += 1                  # le plus vieux part à l'ajout
+        self._depots.append((self._numero, int(monde.numero_pas), float(monde.heure), noms, poses))
+        duree = time.perf_counter() - debut
+        self.depots += 1
+        self.duree_totale += duree
+        self.duree_max = max(self.duree_max, duree)
+
+    def commander(self, **demande: Any) -> None:
+        """Réglages de l'émetteur-récepteur (clés de `appliquer_reglages`), appliqués au rayon suivant."""
+        self._controle.put(("reglages", demande))
+
+    def arreter(self, attente: float = 5.0) -> str:
+        """Processus arrêté ; rend le bilan (une ligne)."""
+        bilan: dict[str, Any] = {}
+        if self._envoi is not None:
+            self._fin_envoi.set()
+            self._envoi.join(attente)
+            self._envoi = None
+        if self._processus is not None:
+            self._controle.put(("fin",))
+            try:
+                bilan = self._resultats.get(timeout=attente)
+            except queue.Empty:
+                pass
+            self._processus.join(attente)
+            if self._processus.is_alive():
+                self._processus.terminate()
+            self._processus = None
+        moyenne = self.duree_totale / self.depots * 1e6 if self.depots else 0.0
+        texte = (f"Radar : {self.depots} instantanés déposés par le thread physique ({moyenne:.1f} µs en moyenne, "
+                 f"{self.duree_max * 1e6:.1f} µs au plus), {self.jetes} jetés (file pleine)")
+        if bilan:
+            texte += (f" ; processus : {bilan['lots']} lots, {bilan['rayons']} rayons envoyés en "
+                      f"{bilan['octets'] / 1e6:.1f} Mo, calcul moyen {bilan['calcul_moyen'] * 1e3:.1f} ms par lot "
+                      f"({bilan['calcul_max'] * 1e3:.1f} ms au plus), {bilan['sautes']} instantanés sautés, "
+                      f"{bilan['erreurs']} erreurs d'envoi, grille {bilan['grille']}")
+        return texte
+
+
+# --- Côté processus -----------------------------------------------------------------------------------------------
+@dataclass
+class _Exercice:
+    numero: int
+    donnees: dict
+    grille: Any
+    antenne: Antenne | None
+    navires: dict
+    dernier: int | None = None        # prochain rayon à calculer (numéro absolu depuis le début de l'exercice)
+    bruits: dict = field(default_factory=dict)
+
+
+def _bruit_tour(exercice: _Exercice, tour: int) -> np.ndarray:
+    """Tirages normaux (RAYONS_PAR_TOUR, NOMBRE_CASES, 2) du tour d'antenne : générateur (graine, navire, tour)."""
+    if tour not in exercice.bruits:
+        nom = f"radar_{tour}"
+        aleas = creer_aleas(exercice.donnees["graine"], exercice.donnees["navire"], (nom,))
+        valeurs, _ = tirer_normale(aleas, nom, (RAYONS_PAR_TOUR, NOMBRE_CASES, 2))
+        exercice.bruits = {t: b for t, b in exercice.bruits.items() if t >= tour - 1}
+        exercice.bruits[tour] = valeurs.astype(np.float32)
+    return exercice.bruits[tour]
+
+
+def cibles(exercice: _Exercice, noms: tuple, poses: tuple, n_a: float, e_a: float) -> tuple[Coques, Diffuseurs]:
+    """Coques des autres navires et diffuseurs (navires et balises) d'un instantané."""
+    antenne = exercice.antenne
+    cn, ce, ccap, cl, cb, ch = [], [], [], [], [], []
+    dn, de, ds, dbas, dhaut, dprop = [], [], [], [], [], []
+    for nom, (n, e, cap, _u, _v, _r) in zip(noms, poses):
+        if nom == exercice.donnees["navire"] or nom not in exercice.navires:
+            continue
+        demi_l, demi_b, sommet, sigma = exercice.navires[nom]
+        indice = len(cn)
+        cn.append(n), ce.append(e), ccap.append(cap), cl.append(demi_l), cb.append(demi_b), ch.append(sommet)
+        distance = max(math.hypot(n - n_a, e - e_a), 1.0)
+        nombre = int(min(DIFFUSEURS_MAX, max(1, math.ceil(2.0 * demi_l / (distance * antenne.ouverture_h / 3.0)))))
+        for t in (np.arange(nombre) + 0.5) / nombre * 2.0 - 1.0:
+            dn.append(n + t * demi_l * math.cos(cap)), de.append(e + t * demi_l * math.sin(cap))
+            ds.append(sigma / nombre), dbas.append(0.0), dhaut.append(sommet), dprop.append(indice)
+    for _nom, _genre, n, e in exercice.donnees["monde"]["balises"]:
+        dn.append(n), de.append(e), ds.append(SIGMA_BALISE), dbas.append(HAUTEUR_BALISE), dhaut.append(HAUTEUR_BALISE)
+        dprop.append(-1)
+    a = np.asarray
+    return (Coques(a(cn, float), a(ce, float), a(ccap, float), a(cl, float), a(cb, float), a(ch, float)),
+            Diffuseurs(a(dn, float), a(de, float), a(ds, float), a(dbas, float), a(dhaut, float), a(dprop, int)))
+
+
+def calculer_lot(exercice: _Exercice, reglages: Reglages, pas: int, heure: float, noms: tuple, poses: tuple
+                 ) -> list[bytes]:
+    """Datagrammes des rayons balayés de l'instantané `pas` au suivant (un rayon par datagramme) ; avance
+    `exercice.dernier`. Aucun en veille ou sans navire porteur."""
+    antenne, navire = exercice.antenne, exercice.donnees["navire"]
+    pps = exercice.donnees["pas_par_seconde"]
+    if antenne is None or navire not in noms:
+        return []
+    fin = rayons_a(pas + PAS_PAR_INSTANTANE, antenne, pps)
+    debut = rayons_a(pas, antenne, pps) if exercice.dernier is None else exercice.dernier
+    debut = max(debut, fin - RAYONS_PAR_TOUR)
+    exercice.dernier = max(fin, debut)
+    if fin <= debut or not reglages.emission:
+        return []
+    n, e, cap, *_ = poses[noms.index(navire)]
+    n_a = n + antenne.x * math.cos(cap) - antenne.y * math.sin(cap)
+    e_a = e + antenne.x * math.sin(cap) + antenne.y * math.cos(cap)
+    portee = reglages.portee_milles * MILLE
+    impulsion = impulsion_choisie(reglages.portee_milles, reglages.impulsion)
+    coques, diffuseurs = cibles(exercice, noms, poses, n_a, e_a)
+    rayons = np.arange(debut, fin)
+    snr = snr_rayons(exercice.grille, antenne, portee, impulsion, n_a, e_a, cap, coques, diffuseurs, rayons)
+    tours = rayons // RAYONS_PAR_TOUR
+    bruit = np.empty((len(rayons), NOMBRE_CASES, 2), np.float32)
+    for tour in np.unique(tours):
+        dans = tours == tour
+        bruit[dans] = _bruit_tour(exercice, int(tour))[rayons[dans] % RAYONS_PAR_TOUR]
+    codes = video(snr, bruit)
+    plan = exercice.donnees["monde"]["plan"]
+    lat, lon = plan.vers_wgs84(n, e)
+    cap_vrai = (cap + math.radians(float(plan.convergence(lat, lon)))) % (2.0 * math.pi)
+    return [coder(int(m // RAYONS_PAR_TOUR), pas, heure, int(m % RAYONS_PAR_TOUR), cap_vrai, portee, impulsion,
+                  DB_ZERO, DB_PAS, codes[k:k + 1]) for k, m in enumerate(rayons)]
+
+
+def preparer_exercice(numero: int, donnees: dict) -> _Exercice:
+    """Exercice du processus radar : grille fabriquée depuis la zone vue par le radar."""
+    monde = donnees["monde"]
+    vide = not (monde["terres"] or monde["batiments"] or monde["amers"] or monde["ouvrages"])
+    grille = None if vide else construire_grille(monde)
+    return _Exercice(numero, donnees, grille, donnees["antenne"], dict(donnees["navires"]))
+
+
+def boucle_radar(entree: Any, controle: Any, resultats: Any, destination: tuple[str, int], reglages: Reglages,
+                 fichier_reglages: str | None) -> None:
+    """Corps du processus radar (voir l'en-tête du module)."""
+    prise = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    exercice: _Exercice | None = None
+    bilan = {"lots": 0, "rayons": 0, "octets": 0, "calcul_moyen": 0.0, "calcul_max": 0.0, "sautes": 0,
+             "erreurs": 0, "grille": "aucune"}
+    calcul_total = 0.0
+    date_fichier = None
+    try:
+        while True:
+            fin = False
+            while True:                                   # messages de commande, dans l'ordre
+                try:
+                    message = controle.get_nowait()
+                except queue.Empty:
+                    break
+                genre = message[0]
+                if genre == "fin":
+                    fin = True
+                    break
+                if genre == "exercice":
+                    debut = time.perf_counter()
+                    exercice = preparer_exercice(message[1], message[2])
+                    g = exercice.grille
+                    bilan["grille"] = ("aucune" if g is None else
+                                       f"{g.hauteur.shape[0]}×{g.hauteur.shape[1]} au pas de {g.pas:g} m en "
+                                       f"{time.perf_counter() - debut:.2f} s")
+                elif genre == "navires" and exercice is not None and message[1] == exercice.numero:
+                    exercice.navires = dict(message[2])
+                elif genre == "reglages":
+                    try:
+                        reglages = appliquer_reglages(reglages, message[1],
+                                                      exercice.antenne if exercice is not None else None)
+                    except ValueError as panne:
+                        print(f"radar : {panne}", file=sys.stderr, flush=True)
+            if fin:
+                break
+            if fichier_reglages is not None:              # réglages du fichier, relus quand il change
+                try:
+                    date = os.stat(fichier_reglages).st_mtime_ns
+                    if date != date_fichier:
+                        date_fichier = date
+                        reglages = lire_reglages(Path(fichier_reglages), reglages)
+                except (OSError, ValueError, tomllib.TOMLDecodeError) as panne:
+                    print(f"radar : réglages {fichier_reglages} : {panne}", file=sys.stderr, flush=True)
+            try:
+                dernier = entree.get(timeout=0.05)
+            except queue.Empty:
+                continue
+            while True:                                   # en retard : seul le dernier instantané compte
+                try:
+                    suivant = entree.get_nowait()
+                except queue.Empty:
+                    break
+                bilan["sautes"] += 1
+                dernier = suivant
+            numero, pas, heure, noms, poses = dernier
+            if exercice is None or numero != exercice.numero:
+                continue
+            debut = time.perf_counter()
+            datagrammes = calculer_lot(exercice, reglages, pas, heure, noms, poses)
+            for datagramme in datagrammes:
+                try:
+                    prise.sendto(datagramme, destination)
+                    bilan["octets"] += len(datagramme)
+                except OSError:
+                    bilan["erreurs"] += 1
+            duree = time.perf_counter() - debut
+            if datagrammes:
+                bilan["lots"] += 1
+                bilan["rayons"] += len(datagrammes)
+                calcul_total += duree
+                bilan["calcul_max"] = max(bilan["calcul_max"], duree)
+                bilan["calcul_moyen"] = calcul_total / bilan["lots"]
+    finally:
+        prise.close()
+        resultats.put(bilan)
