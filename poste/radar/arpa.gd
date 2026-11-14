@@ -103,9 +103,10 @@ func propre_a(t: float) -> Vector2:
 	return propre + vitesse_propre * (t - heure_propre)
 
 
-## Position relative à l'antenne (m, Est, Nord vrais) à l'heure t ; une cible perdue reste à sa dernière position.
+## Position relative à l'antenne (m, Est, Nord vrais) à l'heure t, prédite à vitesse constante (cible perdue comprise,
+## jusqu'à l'acquittement de LOST TARGET : décision d'ETDEL).
 func relative(c: Cible, t: float) -> Vector2:
-	return c.position + (Vector2.ZERO if c.perdue else c.vitesse * (t - c.heure_maj)) - propre_a(t)
+	return c.position + c.vitesse * (t - c.heure_maj) - propre_a(t)
 
 
 func vitesse_relative(c: Cible) -> Vector2:

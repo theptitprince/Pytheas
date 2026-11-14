@@ -12,7 +12,7 @@ uniform sampler2D traite : filter_nearest;
 uniform sampler2D trainees : filter_nearest;
 uniform sampler2D trainees_vraies : filter_nearest;
 uniform vec3 couleur_echo = vec3(1.0, 1.0, 0.24);
-uniform float intensite = 1.0;          // palette (BRILL)
+
 uniform float pas_r = 0.002;            // rayon du PPI (1) par pixel d'écran
 uniform float maintenant_cs = 0.0;      // heure de simulation (cs) modulo 2^24
 uniform float duree_trainees_cs = 0.0;  // 0 : traînées masquées
@@ -73,5 +73,5 @@ void fragment() {
 			}
 		}
 	}
-	COLOR = vec4(couleur_echo * intensite * v, 1.0);
+	COLOR = vec4(couleur_echo * v, 1.0);
 }

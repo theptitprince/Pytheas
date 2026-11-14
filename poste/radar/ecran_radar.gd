@@ -39,15 +39,17 @@ const CERCLES := {0.25: [0.05, 5], 0.5: [0.1, 5], 0.75: [0.25, 3], 1.5: [0.25, 6
 		12.0: [2.0, 6], 24.0: [4.0, 6]}
 ## Traînées SHORT et LONG (s) selon l'échelle (UG 5.8–5.9, note radar_bridgemaster_e.md) : [échelle max, SHORT, LONG].
 const DUREES_TRAINEES := [[0.25, 10.0, 30.0], [0.75, 15.0, 45.0], [3.0, 30.0, 90.0], [INF, 60.0, 180.0]]
-const TRAINEES := ["OFF", "SHORT", "LONG"]
+const TRAINEES := ["OFF", "SHORT", "LONG", "PERM"]
+## PERM : traînée sans effacement (UG 5.8) ; affichée « PERM » au-delà de 99 min.
+const DUREE_PERM := 1.0e7
+const PERM_AFFICHEE := 99.0 * 60.0
+## Durée maximale montrée quelques secondes après un choix, avant le compteur (UG 5.9). ESTIME : 3 s.
+const MONTRE_DUREE_MS := 3000
 ## Impulsions SP, MP, LP (UG 3.6 : SP jusqu'à 3 NM, MP de 0,5 à 24, LP dès 3) sur les six du FAR-2127 du serveur (bandes
 ## courte, moyenne, longue d'antenne.py) : [code, échelle min, échelle max, impulsion jusqu'au seuil, seuil (NM),
 ## impulsion au-delà]. ESTIME : la plus courte de la bande sur les petites échelles.
 const IMPULSIONS := [["SP", 0.0, 3.0, 0.07e-6, 0.75, 0.15e-6], ["MP", 0.5, 24.0, 0.3e-6, 3.0, 0.5e-6],
 		["LP", 3.0, 24.0, 0.7e-6, 6.0, 1.2e-6]]
-## Palettes (UG 3.22–3.23 : intensités seules). ESTIME : intensités relatives.
-const PALETTES := ["DAY", "NIGHT 1", "NIGHT 2", "NIGHT 3"]
-const INTENSITES := [1.0, 0.7, 0.45, 0.28]
 ## Couleurs mesurées sur les images d'ETDEL : écritures vertes (PCBME), échos jaunes (BridgeMaster E), fond des barres
 ## gris (PCBME) ; curseur, EBL et VRM blancs, données en défaut rouges (UG 2.7, 4.2, 6.2 ; rouge : ESTIME).
 const VERT := Color8(95, 189, 95)
@@ -69,11 +71,11 @@ const COURSE_BARRE := 200.0
 ## Toute valeur chiffrée se règle par un clic dessus (elle passe en jaune), puis la molette (pas fin) ou Maj + molette
 ## (pas gros) ; clic gauche, ou REGLAGE_VALIDE_MS sans action : validée ; clic droit : annulée (demande d'ETDEL,
 ## 14/11/2026 ; UG 2.8–2.11). [min, max, pas fin, pas gros] : barres de 0 à 1 ; durée des vecteurs en minutes, 1 à 60
-## (UG 5.7) ; seuils CPA (milles) et TCPA (minutes) de la fiche (UG 7.21) ; traînées (OFF, SHORT, LONG) et échelle (rang
-## dans ECHELLES), par crans. Étendues des seuils et pas : ESTIME. Hors barres, valeur arrondie au pas fin.
+## (UG 5.7) ; seuils CPA (milles) et TCPA (minutes) de la fiche (UG 7.21) ; durée des traînées (SHORT, LONG : OFF n'est
+## pas un cran, il se met par un clic droit sur la case) et échelle (rang dans ECHELLES), par crans. Étendues des seuils et pas : ESTIME. Hors barres, valeur arrondie au pas fin.
 const REGLAGES := {"gain": [0.0, 1.0, 0.02, 0.1], "rain": [0.0, 1.0, 0.02, 0.1], "sea": [0.0, 1.0, 0.02, 0.1],
 		"vecteurs": [1.0, 60.0, 0.5, 5.0], "cpa": [0.1, 6.0, 0.1, 0.5], "tcpa": [1.0, 60.0, 0.5, 5.0],
-		"trainees": [0.0, 2.0, 1.0, 1.0], "echelle": [0.0, 7.0, 1.0, 1.0]}
+		"trainees": [1.0, 3.0, 1.0, 1.0], "echelle": [0.0, 7.0, 1.0, 1.0]}
 const BARRES := ["gain", "rain", "sea"]
 ## Réglages suivis aussi par le déplacement horizontal de la souris (les autres : molette seule).
 const GLISSES := ["gain", "rain", "sea", "vecteurs", "cpa", "tcpa"]
@@ -82,6 +84,18 @@ const GLISSES := ["gain", "rain", "sea", "vecteurs", "cpa", "tcpa"]
 const PAS_EBL := [0.1, 1.0]
 const PAS_VRM := {0.25: 0.01, 0.5: 0.01, 0.75: 0.01, 1.5: 0.01, 3.0: 0.01, 6.0: 0.02, 12.0: 0.05, 24.0: 0.1}
 const REGLAGE_VALIDE_MS := 10000
+## Pavé numérique déroulant au clic droit sur une valeur (UG 5.7, 6.2–6.7, 7.21, 11.5, 15) : bornes de la saisie, refusée
+## au-delà (message dans la case du bas). EBL et relèvement d'un index : 0 à 359,9° ; VRM et distance d'un index : 0 à
+## 24 NM (plus grande échelle du radar ; ESTIME) ; durée des vecteurs, seuils CPA et TCPA : étendues de REGLAGES.
+const BORNES_PAVE := {"ebl": [0.0, 359.9], "vrm": [0.0, 24.0], "vecteurs": [1.0, 60.0], "cpa": [0.1, 6.0],
+		"tcpa": [1.0, 60.0], "pi_d": [0.0, 24.0], "pi_g": [0.0, 359.9]}
+const TOUCHES_PAVE := [["7", "8", "9", "DEL"], ["4", "5", "6", "."], ["1", "2", "3", "0"], ["ENTER", "", "CANCEL", ""]]
+## Pavé : touches de 28 × 18 unités, pas de 30 × 20 ; message d'aide montré 3 s. ESTIME.
+const TOUCHE_PAVE := Vector2(28, 18)
+const PAS_PAVE := Vector2(30, 20)
+const AIDE_MS := 3000
+## Case TRAILS : libellé (R/T TRAILS et le cran) sur les LIBELLE_TRAILS premières unités, durée à droite. ESTIME.
+const LIBELLE_TRAILS := 150.0
 ## Vecteurs : durée par défaut 6 min (image du PCBME d'ETDEL, « 06.0 MIN »).
 const DUREE_VECTEURS_DEFAUT := 6.0
 ## Seuils d'alarme par défaut. CPA 1,0 mille : menu LIMITS & SETTINGS de l'UG 8.11 ; TCPA : ESTIME, 12 min, deux fois la
@@ -114,6 +128,8 @@ const DECENTRAGE_MAX := 2.0 / 3.0
 const TM_ALERTE := 0.6
 ## Saisie du navire pour le décentrer (unités de référence). ESTIME.
 const PRISE_NAVIRE := 8.0
+## Écart minimal entre deux chiffres de l'échelle de relèvement (unités de référence ; largeur de « 000 »). ESTIME.
+const ECART_CHIFFRES := 30.0
 ## Traînées vraies : image du fond de TRAINEES_VRAIES² texels et de COTE_TRAINEES rayons de côté, ancrée sur le fond ; le
 ## cercle vidéo (décentré au plus de 2/3 de rayon) y reste tant que l'antenne est à moins de ANCRE_MAX rayons de l'ancre ;
 ## au-delà, l'image est réancrée et effacée. ESTIME.
@@ -131,8 +147,14 @@ const PAS_TIRET_PI := 4.0
 const MAGENTA := Color8(255, 60, 255)
 const BLEU_CLAIR := Color8(120, 200, 255)
 const LIGNES_PI := ["INDEX LINES", "DISPLAY", "ADD LINE", "REMOVE LINE", "REMOVE ALL LINES", "LINE BEING EDITED:",
-		"TYPE", "RANGE", "BRG", "EXIT INDEX LINES"]
-const CADRE_PI := Rect2(757, 272, 206, 172)
+		"TYPE", "RANGE", "BRG"]
+## Menus (index parallèles, cibles) à la place de la fiche et de la zone de données, au-dessus des touches ; tant
+## qu'un menu est ouvert, sa touche de sortie (EXIT INDEX LINES, EXIT TARGET) remplace la rangée de touches (UG 8.2,
+## 11.3).
+const CADRE_MENU := Rect2(757, 272, 206, 153)
+const TOUCHE_SORTIE := Rect2(740, 581, 223, 18)
+## Menu TARGET réduit à ce qui sert (UG 8.2, 8.10–8.11) : seuils CPA et TCPA, abandon de toutes les cibles.
+const LIGNES_CIBLES := ["TARGET", "LIMITS & SETTINGS", "CPA LIMIT", "TCPA LIMIT", "CANCEL TRK TARGETS"]
 ## Cap du gyro absent depuis ce délai (ms) : retour en cap en haut. ESTIME (trois périodes des phrases du gyro et plus).
 const PERTE_CAP_MS := 5000
 ## Saisie directe d'une EBL ou d'un VRM dans le PPI : distance au trait (unités de référence). ESTIME.
@@ -152,10 +174,10 @@ const ZONES := {
 	"mouvement": Rect2(657, 6, 63, 32), "presentation": Rect2(667, 46, 63, 18), "hdg": Rect2(738, 6, 225, 34),
 	"sog": Rect2(738, 46, 225, 34), "vecteurs_mode": Rect2(728, 98, 127, 18), "vecteurs_duree": Rect2(855, 98, 108, 18),
 	"trails": Rect2(728, 123, 235, 18), "alarme": Rect2(757, 232, 206, 28), "fiche": Rect2(757, 272, 206, 155),
-	"brill": Rect2(887, 581, 76, 18), "curseur": Rect2(600, 608, 363, 34),
-	# Touches du bas à droite : seules celles qui servent (image du PCBME d'ETDEL : PI sur la première rangée, CENTRE
-	# sur la dernière avec BRILL).
-	"pi": Rect2(812, 529, 51, 18), "centre": Rect2(652, 581, 70, 18),
+	"curseur": Rect2(600, 608, 363, 34),
+	# Touches du bas à droite : seules celles qui servent, sur une ligne, aux trois dernières places de la rangée du bas
+	# de l'image du PCBME d'ETDEL (tailles et espacement relevés).
+	"target": Rect2(740, 581, 56, 18), "pi": Rect2(812, 581, 51, 18), "centre": Rect2(887, 581, 76, 18),
 }
 ## Fiche cible (UG 7.20, image du PCBME d'ETDEL) : lignes de 17 unités ; valeur alignée à droite à 111 unités du bord,
 ## unité à 117.
@@ -184,13 +206,16 @@ var echelle := ECHELLE_DEFAUT
 var impulsion_choisie := 0.0           # s ; 0 : selon l'échelle (serveur)
 var cercles := true
 var nord_en_haut := false
-var palette := 0
 var automatique := false
 var gain_man := GAIN_DEFAUT            # gain gardé à part en MAN et en AUTO (UG 3.13)
 var gain_auto := GAIN_DEFAUT
 var mer := 0.0
 var pluie := 0.0
 var trainees := 0                      # indice de TRAINEES
+var trainees_choisies := 1             # durée reprise au clic qui rallume les traînées ; SHORT au premier usage (UG 5.9)
+var _trainees_debut := NAN             # heure de simulation où les traînées ont commencé à se former
+var _trainees_choix_ms := -100000      # dernier choix (horloge) : durée maximale montrée
+var _liste_trainees: PopupMenu
 var ebl_actif := [false, false]
 var ebl_valeur := [NAN, NAN]           # rad ; vrai si ebl_vrai, sinon relatif
 var ebl_vrai := [false, false]
@@ -226,6 +251,9 @@ var _portee_demandee := NAN            # milles : portée de vidéo demandée au
 var pi_lignes := []
 var pi_affiche := false
 var pi_menu := false
+var cibles_menu := false               # menu TARGET ouvert
+var cibles_affichees := true           # symboles et vecteurs de l'ARPA (clic droit sur TARGET, UG 8.2)
+var _liste_cibles: PopupMenu
 var pi_edition := -1
 var pi_retrait := false
 var _glisse_pi := ""                   # distance (pivot tiré) ou releve (ligne tournée autour du pivot)
@@ -237,6 +265,12 @@ var _vue_vraies: SubViewport
 var _reglage_essai := []               # --radar-essai : [heure (s), réglage]
 var _liste_fiche: PopupMenu
 var _reglage_ms := 0                   # dernière action sur le réglage en cours (horloge, ms)
+var _limite_vue := ""                  # cpa, tcpa : limite montrée dans la fiche, bouton gauche tenu (UG 7.21)
+var _pave := ""                        # valeur saisie au pavé (ebl0, vrm1, vecteurs, cpa, tcpa, pi_d, pi_g) ; "" : fermé
+var _pave_texte := ""
+var _pave_origine := Vector2.ZERO      # coin haut gauche du pavé (unités de référence)
+var _aide := ""                        # message de la case du bas
+var _aide_ms := -100000
 var _base_reglage := 0.0               # valeur au dernier cran de molette (le glissé repart d'elle)
 var _acquisitions_essai := []          # --radar-essai : [heure (s), gisement relatif (°), distance (milles)]
 var _acquitter_essai := INF
@@ -251,7 +285,6 @@ var _vue_trainees: SubViewport
 var _materiaux: Array[ShaderMaterial] = []
 var _ppi: ColorRect
 var _dessus: Control
-var _liste_brill: PopupMenu
 var _police := SystemFont.new()
 var _e := 1.0                          # px d'écran par unité de référence
 var _origine := Vector2.ZERO
@@ -296,11 +329,6 @@ func _ready() -> void:
 	_dessus.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_dessus.draw.connect(_dessiner)
 	add_child(_dessus)
-	_liste_brill = PopupMenu.new()
-	for i in PALETTES.size():
-		_liste_brill.add_item(PALETTES[i], i)
-	_liste_brill.id_pressed.connect(func(i: int) -> void: palette = i)
-	add_child(_liste_brill)
 	_liste_fiche = PopupMenu.new()
 	for i in FICHES.size():
 		_liste_fiche.add_item(FICHES[i], i)
@@ -308,6 +336,8 @@ func _ready() -> void:
 	add_child(_liste_fiche)
 	_liste_mouvement = _liste(MOUVEMENTS, _choisir_mouvement)
 	_liste_centre = _liste(["MAX VIEW"], func(_i: int) -> void: _max_view())
+	_liste_cibles = _liste(["ACCEPT"], func(_i: int) -> void: arpa.abandonner_tout())
+	_liste_trainees = _liste(["SHORT", "LONG", "PERM", "OFF", "RESET"], _choisir_trainees)
 	_liste_pi = _liste(["ACCEPT"], func(_i: int) -> void:
 		pi_lignes.clear()
 		pi_edition = -1)
@@ -379,6 +409,7 @@ func _process(_delta: float) -> void:
 	_suivre_mouvement()
 	if video.effacee:
 		video.effacee = false
+		_trainees_debut = video.heure   # traînées effacées avec l'image : le compteur repart
 		_vue_traite.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE
 		_vue_trainees.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE
 	if is_finite(video.portee) and video.portee != _portee_journal:
@@ -400,8 +431,9 @@ func _process(_delta: float) -> void:
 	_regler("pluie", pluie)
 	_regler("automatique", automatique)
 	_regler("couleur_echo", Vector3(JAUNE.r, JAUNE.g, JAUNE.b))
-	_regler("intensite", INTENSITES[palette])
 	_regler("duree_trainees_cs", duree_trainees(_echelle_affichee(), trainees) * 100.0)
+	if trainees > 0 and is_nan(_trainees_debut) and is_finite(video.heure):
+		_trainees_debut = video.heure
 	var vraies := _mouvement_effectif() != 0 and trainees > 0 and is_finite(_ancre.x)
 	_vue_vraies.render_target_update_mode = SubViewport.UPDATE_ALWAYS if vraies else SubViewport.UPDATE_DISABLED
 	_regler("vraies", vraies)
@@ -499,6 +531,18 @@ func _poursuivre() -> void:
 		if nom == "maxview":
 			_max_view()
 			continue
+		if nom.begins_with("pave:"):
+			_ouvrir_pave(nom.get_slice(":", 1), TABLE_EBL)
+			_pave_texte = nom.get_slice(":", 2)
+			continue
+		if nom.begins_with("clic_droit:"):
+			_souris = Vector2(nom.get_slice(":", 1).to_float(), nom.get_slice(":", 2).to_float())
+			_clic_droit(Vector2.ZERO)
+			continue
+		if nom.begins_with("clic:"):
+			_souris = Vector2(nom.get_slice(":", 1).to_float(), nom.get_slice(":", 2).to_float())
+			_clic_gauche()              # essais : clic gauche simulé au point de référence donné
+			continue
 		if nom.begins_with("pi_") and pi_lignes.is_empty():
 			continue
 		_commencer_reglage(nom)
@@ -524,8 +568,8 @@ func _poursuivre() -> void:
 			if not alarmes.has(cle):
 				alarmes[cle] = false
 	if video.heure >= _acquitter_essai:
-		for cle: String in alarmes:
-			alarmes[cle] = true
+		for cle: String in alarmes.keys():
+			_acquitter(cle)
 	if _bilan_arpa and Time.get_ticks_msec() - _bilan_ms >= 20000:
 		_bilan_ms = Time.get_ticks_msec()
 		var tours := 20.0 / video.periode
@@ -533,6 +577,16 @@ func _poursuivre() -> void:
 				arpa.extractions, arpa.cout_us / 1000.0 / tours])
 		arpa.cout_us = 0
 		arpa.extractions = 0
+
+
+## Alarme acquittée ; LOST TARGET acquittée : la cible est abandonnée, son numéro n'est pas repris avant le maximum
+## (UG 7.12 ; la notice ne dit rien de l'acquittement d'une cible perdue : décision d'ETDEL, 14/11/2026).
+func _acquitter(cle: String) -> void:
+	if cle.begins_with("perdue:"):
+		arpa.abandonner(int(cle.get_slice(":", 1)))
+		alarmes.erase(cle)
+	else:
+		alarmes[cle] = true
 
 
 func _dangereuse(c: Arpa.Cible) -> bool:
@@ -605,6 +659,8 @@ func afficher_navire(navire: Protocole.EtatNavire) -> void:
 
 ## Durée des traînées (s) à l'échelle `milles` (indice de TRAINEES ; 0 : aucune).
 static func duree_trainees(milles: float, indice: int) -> float:
+	if indice == 3:
+		return DUREE_PERM
 	if indice == 0:
 		return 0.0
 	for ligne: Array in DUREES_TRAINEES:
@@ -702,6 +758,8 @@ func _gui_input(evenement: InputEvent) -> void:
 		if bouton.button_index == MOUSE_BUTTON_WHEEL_UP or bouton.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			if bouton.pressed and not _reglage.is_empty():
 				_molette(1.0 if bouton.button_index == MOUSE_BUTTON_WHEEL_UP else -1.0, bouton.shift_pressed)
+		elif bouton.button_index == MOUSE_BUTTON_LEFT and bouton.pressed and not _pave.is_empty():
+			_clic_pave()
 		elif bouton.button_index == MOUSE_BUTTON_LEFT:
 			if bouton.pressed:
 				_clic_gauche()
@@ -709,6 +767,7 @@ func _gui_input(evenement: InputEvent) -> void:
 				hl_tenu = false
 				_glisse_navire = false
 				_glisse_pi = ""
+				_limite_vue = ""
 				if _glisse:
 					_glisse = false
 					_reglage = ""
@@ -718,8 +777,12 @@ func _gui_input(evenement: InputEvent) -> void:
 
 
 func _zone(point: Vector2) -> String:
-	if pi_menu and CADRE_PI.has_point(point):
+	if pi_menu and CADRE_MENU.has_point(point):
 		return "menu_pi"
+	if cibles_menu and CADRE_MENU.has_point(point):
+		return "menu_cibles"
+	if (pi_menu or cibles_menu) and TOUCHE_SORTIE.has_point(point):
+		return "sortie"
 	for nom: String in ZONES:
 		if (ZONES[nom] as Rect2).has_point(point):
 			return nom
@@ -754,7 +817,12 @@ func _clic_gauche() -> void:
 				if not nord_en_haut and mouvement == 2:
 					mouvement = 1           # en H UP, mouvement relatif seul (UG 5.5)
 		"trails":
-			_commencer_reglage("trainees")
+			# Éteintes : un clic les rallume à la dernière durée ; allumées : clic sur la durée (à droite), réglage à la
+			# molette ; clic droit sur la case : OFF (demande d'ETDEL).
+			if trainees == 0:
+				_choisir_trainees(trainees_choisies - 1)
+			elif _souris.x >= (ZONES["trails"] as Rect2).position.x + LIBELLE_TRAILS:
+				_commencer_reglage("trainees")
 		"gain":
 			_commencer_reglage(zone)
 		"rain", "sea":
@@ -764,8 +832,6 @@ func _clic_gauche() -> void:
 			automatique = not automatique
 		"hl":
 			hl_tenu = true
-		"brill":
-			palette = 1 if palette == 0 or palette == PALETTES.size() - 1 else palette + 1
 		"ppi":
 			# Cible sous le curseur : dans la fiche (UG 7.20) ; sinon EBL ou VRM saisi ; sinon acquisition (UG 7.12).
 			var numero := _cible_proche(_souris)
@@ -783,7 +849,7 @@ func _clic_gauche() -> void:
 		"alarme":
 			var cle := _alarme_affichee()
 			if not cle.is_empty():
-				alarmes[cle] = true         # acquittée ; la suivante prend sa place (UG 13.3)
+				_acquitter(cle)             # la suivante prend sa place (UG 13.3)
 		"vecteurs_mode":
 			if emission:
 				vecteurs_vrais = not vecteurs_vrais
@@ -793,10 +859,19 @@ func _clic_gauche() -> void:
 			decalage = Vector2.ZERO
 			_ancrer_tm()
 		"pi":
-			pi_menu = not pi_menu
+			pi_menu = true
+			cibles_menu = false
+		"target":
+			cibles_menu = true
+			pi_menu = false
+		"sortie":
+			pi_menu = false                 # EXIT INDEX LINES, EXIT TARGET
+			cibles_menu = false
 			pi_retrait = false
 		"menu_pi":
 			_clic_menu_pi()
+		"menu_cibles":
+			_clic_menu_cibles()
 		"vecteurs_duree":
 			if emission:
 				_commencer_reglage("vecteurs")
@@ -809,13 +884,135 @@ func _clic_gauche() -> void:
 				_commencer_reglage(zone.left(4))
 
 
+## Pavé ouvert : chiffres, point, effacement, Entrée et Échap du clavier aussi.
+func _input(evenement: InputEvent) -> void:
+	if _pave.is_empty() or not evenement is InputEventKey or not (evenement as InputEventKey).pressed:
+		return
+	var touche := evenement as InputEventKey
+	var code := touche.keycode
+	if code >= KEY_0 and code <= KEY_9:
+		_touche_pave(str(code - KEY_0))
+	elif code >= KEY_KP_0 and code <= KEY_KP_9:
+		_touche_pave(str(code - KEY_KP_0))
+	elif code in [KEY_PERIOD, KEY_KP_PERIOD, KEY_COMMA]:
+		_touche_pave(".")
+	elif code == KEY_BACKSPACE:
+		_touche_pave("DEL")
+	elif code in [KEY_ENTER, KEY_KP_ENTER]:
+		_touche_pave("ENTER")
+	elif code == KEY_ESCAPE:
+		_touche_pave("CANCEL")
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+
+## Ouvre le pavé pour la valeur `nom`, sous la case `case` (unités de référence), dans l'écran.
+func _ouvrir_pave(nom: String, case: Rect2) -> void:
+	_pave = nom
+	_pave_texte = ""
+	var taille := Vector2(4 * PAS_PAVE.x + 4, 5 * PAS_PAVE.y + 4)
+	var y := case.end.y if case.end.y + taille.y <= HAUTEUR_REF else case.position.y - taille.y
+	_pave_origine = Vector2(clampf(case.end.x - taille.x, 0.0, LARGEUR_REF - taille.x), y)
+
+
+func _rect_touche(ligne: int, colonne: int) -> Rect2:
+	var largeur := TOUCHE_PAVE.x + (PAS_PAVE.x if TOUCHES_PAVE[ligne][colonne] in ["ENTER", "CANCEL"] else 0.0)
+	return Rect2(_pave_origine + Vector2(2, 2) + Vector2(colonne, ligne + 1) * PAS_PAVE, Vector2(largeur, TOUCHE_PAVE.y))
+
+
+func _clic_pave() -> void:
+	for ligne in TOUCHES_PAVE.size():
+		for colonne in 4:
+			if TOUCHES_PAVE[ligne][colonne] != "" and _rect_touche(ligne, colonne).has_point(_souris):
+				_touche_pave(TOUCHES_PAVE[ligne][colonne])
+				return
+	if not Rect2(_pave_origine, Vector2(4 * PAS_PAVE.x + 4, 5 * PAS_PAVE.y + 4)).has_point(_souris):
+		_pave = ""                      # clic hors du pavé : fermé sans rien changer
+
+
+func _touche_pave(touche: String) -> void:
+	match touche:
+		"DEL":
+			_pave_texte = _pave_texte.left(-1)
+		"CANCEL":
+			_pave = ""
+		"ENTER":
+			_valider_pave()
+		".":
+			if not "." in _pave_texte:
+				_pave_texte += "."
+		_:
+			if _pave_texte.length() < 6:
+				_pave_texte += touche
+
+
+## Saisie bornée : hors de l'étendue, refusée avec un message ; sinon appliquée et le pavé fermé.
+func _valider_pave() -> void:
+	var cle := _pave.left(3) if _pave.left(3) in ["ebl", "vrm"] else _pave
+	var bornes: Array = BORNES_PAVE[cle]
+	var v := _pave_texte.to_float()
+	if _pave_texte.is_empty() or _pave_texte == "." or v < float(bornes[0]) or v > float(bornes[1]):
+		_aide = "ENTRY OUT OF RANGE %s - %s" % [str(bornes[0]), str(bornes[1])]
+		_aide_ms = Time.get_ticks_msec()
+		_pave_texte = ""
+		return
+	var i := int(_pave.right(1))
+	match cle:
+		"ebl":
+			ebl_valeur[i] = deg_to_rad(v)
+		"vrm":
+			vrm_distance[i] = v * MILLE
+		"vecteurs":
+			duree_vecteurs = v
+		"cpa":
+			cpa_limite = v
+		"tcpa":
+			tcpa_limite = v
+		"pi_d", "pi_g":
+			if pi_edition >= 0 and pi_edition < pi_lignes.size():
+				var ligne: Dictionary = pi_lignes[pi_edition]
+				if cle == "pi_d":
+					ligne["d"] = (-1.0 if float(ligne["d"]) < 0.0 else 1.0) * v * MILLE
+				else:
+					ligne["g"] = deg_to_rad(v)
+	_pave = ""
+
+
+func _dessiner_pave() -> void:
+	if _pave.is_empty():
+		return
+	var cadre := Rect2(_pave_origine, Vector2(4 * PAS_PAVE.x + 4, 5 * PAS_PAVE.y + 4))
+	_dessus.draw_rect(_rect(cadre), FOND)
+	_dessus.draw_rect(_rect(cadre), VERT, false, maxf(1.0, _e))
+	_texte(Rect2(_pave_origine + Vector2(2, 2), Vector2(4 * PAS_PAVE.x, TOUCHE_PAVE.y)), _pave_texte + "_", JAUNE, 1)
+	for ligne in TOUCHES_PAVE.size():
+		for colonne in 4:
+			var touche: String = TOUCHES_PAVE[ligne][colonne]
+			if touche != "":
+				var rect := _rect_touche(ligne, colonne)
+				_dessus.draw_rect(_rect(rect), BLANC if rect.has_point(_souris) else VERT, false, maxf(1.0, _e))
+				_texte(rect, touche, VERT)
+
+
 func _clic_droit(position_ecran: Vector2) -> void:
 	var zone := _zone(_souris)
-	if not _reglage.is_empty():
+	if not _pave.is_empty():
+		_pave = ""                      # clic droit : pavé fermé sans rien changer
+	elif not _reglage.is_empty():
 		_annuler_reglage()
-	elif zone == "brill":
-		_liste_brill.position = Vector2i(position_ecran)
-		_liste_brill.popup()
+	elif zone.ends_with("_valeur") and _synthetique_actif(zone.left(4)):
+		var ligne := 2 * int(zone.substr(3, 1)) + (0 if zone.begins_with("ebl") else 1)
+		var hauteur := TABLE_EBL.size.y / 4.0
+		_ouvrir_pave(zone.left(4), Rect2(TABLE_EBL.position.x + COLONNE_VALEUR, TABLE_EBL.position.y + ligne * hauteur,
+				TABLE_EBL.size.x - COLONNE_VALEUR, hauteur))
+	elif zone == "vecteurs_duree" and emission:
+		_ouvrir_pave("vecteurs", ZONES["vecteurs_duree"])
+	elif zone == "trails" and trainees > 0 and _souris.x >= (ZONES["trails"] as Rect2).position.x + LIBELLE_TRAILS:
+		_liste_trainees.position = Vector2i(position_ecran)   # SHORT, LONG, PERM, OFF, RESET (UG 5.9)
+		_liste_trainees.popup()
+	elif zone == "trails":
+		trainees = 0                    # OFF ; la durée est gardée pour le prochain clic gauche
 	elif zone == "ppi" and _cible_proche(_souris) > 0:
 		arpa.abandonner(_cible_proche(_souris))   # UG 7.12
 	elif zone == "mouvement":
@@ -826,28 +1023,36 @@ func _clic_droit(position_ecran: Vector2) -> void:
 		_liste_centre.popup()
 	elif zone == "pi":
 		pi_affiche = not pi_affiche and not pi_lignes.is_empty()
+	elif zone == "target":
+		cibles_affichees = not cibles_affichees   # TARGET DISPLAY (UG 8.2)
+	elif zone == "menu_cibles" and _ligne_menu() in [2, 3]:
+		_ouvrir_pave("cpa" if _ligne_menu() == 2 else "tcpa", _ligne_cadre(_ligne_menu()))
 	elif zone == "menu_pi" and pi_edition >= 0 and _ligne_menu_pi() in [7, 8]:
-		_commencer_reglage("pi_d" if _ligne_menu_pi() == 7 else "pi_g")
+		_ouvrir_pave("pi_d" if _ligne_menu_pi() == 7 else "pi_g", _ligne_cadre(_ligne_menu_pi()))
 	elif zone == "fiche" and emission and _ligne_fiche() == 0:
 		_liste_fiche.position = Vector2i(position_ecran)
 		_liste_fiche.popup()
 	elif zone == "fiche" and emission and fiche_multi == 0 and _ligne_fiche() in [3, 4]:
-		_commencer_reglage("cpa" if _ligne_fiche() == 3 else "tcpa")   # UG 7.21 (pavé numérique sur l'appareil)
+		_ouvrir_pave("cpa" if _ligne_fiche() == 3 else "tcpa", _ligne_cadre(_ligne_fiche()))   # UG 7.21
 
 
-## Clic gauche dans la fiche : en-tête, liste des fiches (demande d'ETDEL ; l'UG 7.21 bascule par ce clic entre une
-## cible et la dernière multicible) ; ligne CPA ou TCPA d'une cible : seuil montré en jaune et réglé (UG 7.21) ; ligne
-## d'une multicible : fiche de cette cible (UG 7.22).
+## Ligne k de la fiche ou d'un menu (même cadre), en unités de référence.
+func _ligne_cadre(k: int) -> Rect2:
+	return Rect2(CADRE_MENU.position.x, CADRE_MENU.position.y + k * HAUTEUR_LIGNE_FICHE, CADRE_MENU.size.x,
+			HAUTEUR_LIGNE_FICHE)
+
+
+## Clic gauche dans la fiche : en-tête, affichage suivant (SINGLE, BY CPA, BY RANGE ; la liste au clic droit ; ETDEL) ;
+## ligne CPA ou TCPA : la limite en jaune tant que le bouton est tenu, rien ne se règle (pavé au clic droit ; molette dans
+## TARGET > LIMITS & SETTINGS) ; ligne d'une multicible : fiche de cette cible (UG 7.22).
 func _clic_fiche() -> void:
 	if not emission:
 		return
 	var ligne := _ligne_fiche()
 	if ligne == 0:
-		var r: Rect2 = _rect(ZONES["fiche"])
-		_liste_fiche.position = Vector2i(get_screen_position() + r.position + Vector2(0, HAUTEUR_LIGNE_FICHE * _e))
-		_liste_fiche.popup()
+		fiche_multi = (fiche_multi + 1) % FICHES.size()   # affichage suivant ; la liste au clic droit (ETDEL)
 	elif fiche_multi == 0 and ligne in [3, 4]:
-		_commencer_reglage("cpa" if ligne == 3 else "tcpa")
+		_limite_vue = "cpa" if ligne == 3 else "tcpa"   # limite montrée tant que le bouton est tenu (UG 7.21)
 	elif fiche_multi > 0:
 		var liste := _cibles_multi()
 		if ligne >= 2 and ligne - 2 < liste.size():
@@ -871,7 +1076,7 @@ func _clic_menu_pi() -> void:
 			pi_retrait = not pi_retrait     # REMOVE LINE en jaune : clic sur une ligne pour l'ôter
 		4:
 			if not pi_lignes.is_empty():
-				var r: Rect2 = _rect(CADRE_PI)
+				var r: Rect2 = _rect(CADRE_MENU)
 				_liste_pi.position = Vector2i(get_screen_position() + r.position + Vector2(0, 5 * HAUTEUR_LIGNE_FICHE * _e))
 				_liste_pi.popup()
 		5:
@@ -883,13 +1088,26 @@ func _clic_menu_pi() -> void:
 		7, 8:
 			if pi_edition >= 0:
 				_commencer_reglage("pi_d" if _ligne_menu_pi() == 7 else "pi_g")
-		9:
-			pi_menu = false
-			pi_retrait = false
 
 
 func _ligne_menu_pi() -> int:
-	return int((_souris.y - CADRE_PI.position.y) / HAUTEUR_LIGNE_FICHE)
+	return _ligne_menu()
+
+
+func _ligne_menu() -> int:
+	return int((_souris.y - CADRE_MENU.position.y) / HAUTEUR_LIGNE_FICHE)
+
+
+## Menu TARGET : seuils CPA et TCPA à la molette ; CANCEL TRK TARGETS après ACCEPT (UG 8.4).
+func _clic_menu_cibles() -> void:
+	match _ligne_menu():
+		2, 3:
+			_commencer_reglage("cpa" if _ligne_menu() == 2 else "tcpa")
+		4:
+			if not arpa.cibles.is_empty():
+				var r: Rect2 = _rect(CADRE_MENU)
+				_liste_cibles.position = Vector2i(get_screen_position() + r.position + Vector2(0, 5 * HAUTEUR_LIGNE_FICHE * _e))
+				_liste_cibles.popup()
 
 
 ## Pivot (pied de la perpendiculaire depuis le navire) et direction d'un index parallèle, dans le repère de référence.
@@ -947,6 +1165,26 @@ func _cibles_multi() -> Array:
 		return arpa.cpa_tcpa(c, t).x if fiche_multi == 1 else arpa.relative(c, t).length()
 	liste.sort_custom(func(a: Arpa.Cible, b: Arpa.Cible) -> bool: return cle.call(a) < cle.call(b))
 	return liste.slice(0, CIBLES_MULTI)
+
+
+## Liste des traînées (indice de SHORT, LONG, PERM, OFF, RESET) : SHORT à PERM gardent les traînées formées et montrent
+## la durée maximale quelques secondes ; RESET garde le mode, efface les traînées et remet le compteur à zéro (UG 5.9).
+func _choisir_trainees(i: int) -> void:
+	if i == 3:
+		trainees = 0
+		return
+	if i == 4 or trainees == 0:
+		_effacer_trainees()
+	if i < 3:
+		trainees = i + 1
+		trainees_choisies = trainees
+	_trainees_choix_ms = Time.get_ticks_msec()
+
+
+func _effacer_trainees() -> void:
+	_vue_trainees.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE
+	_vue_vraies.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE
+	_trainees_debut = video.heure
 
 
 func _changer_echelle(i: int) -> void:
@@ -1130,7 +1368,8 @@ func _regler_barre(valeur: float) -> void:
 		"tcpa":
 			tcpa_limite = valeur
 		"trainees":
-			trainees = int(valeur)
+			if int(valeur) != trainees:
+				_choisir_trainees(int(valeur) - 1)
 		"echelle":
 			_changer_echelle(int(valeur))
 		"gain":
@@ -1154,8 +1393,6 @@ func appliquer_essai(spec: String) -> void:
 				emission = valeur == "1"
 			"portee":
 				echelle = valeur.to_float() if ECHELLES.has(valeur.to_float()) else echelle
-			"palette":
-				palette = clampi(valeur.to_int(), 0, PALETTES.size() - 1)
 			"gain":
 				gain_man = clampf(valeur.to_float(), 0.0, 1.0)
 				gain_auto = gain_man
@@ -1167,6 +1404,8 @@ func appliquer_essai(spec: String) -> void:
 				automatique = valeur == "1"
 			"trainees":
 				trainees = maxi(TRAINEES.find(valeur.to_upper()), 0)
+				_trainees_choix_ms = Time.get_ticks_msec()
+				trainees_choisies = maxi(trainees, 1)
 			"nup":
 				_presenter(valeur == "1")
 			"rr":
@@ -1224,11 +1463,6 @@ func appliquer_essai(spec: String) -> void:
 
 # --- Dessin ----------------------------------------------------------------------------------------------------------
 
-func _couleur(c: Color) -> Color:
-	var k: float = INTENSITES[palette]
-	return Color(c.r * k, c.g * k, c.b * k, c.a)
-
-
 func _taille(facteur := 1.0) -> int:
 	return maxi(roundi(TAILLE_TEXTE * facteur * _e), 6)
 
@@ -1245,20 +1479,28 @@ func _texte(r: Rect2, texte: String, couleur: Color, alignement := 0, facteur :=
 	elif alignement > 0:
 		x = rect.end.x - marge - largeur
 	var y := rect.position.y + (rect.size.y + _police.get_ascent(taille) - _police.get_descent(taille)) / 2.0
-	_dessus.draw_string(_police, Vector2(x, y), texte, HORIZONTAL_ALIGNMENT_LEFT, -1, taille, _couleur(couleur))
+	_dessus.draw_string(_police, Vector2(x, y), texte, HORIZONTAL_ALIGNMENT_LEFT, -1, taille, couleur)
 
 
 func _cadre(r: Rect2, nom := "") -> void:
 	var couleur := BLANC if not nom.is_empty() and nom == _survol and _reglage.is_empty() else VERT
-	_dessus.draw_rect(_rect(r), _couleur(couleur), false, maxf(1.0, _e))
+	_dessus.draw_rect(_rect(r), couleur, false, maxf(1.0, _e))
 
 
 func _trait(a: Vector2, b: Vector2, couleur: Color, epaisseur := 1.0) -> void:
-	_dessus.draw_line(_p(a), _p(b), _couleur(couleur), maxf(1.0, epaisseur * _e))
+	_dessus.draw_line(_p(a), _p(b), couleur, maxf(1.0, epaisseur * _e))
 
 
 func _point_ppi(gisement: float, rayon: float) -> Vector2:
 	return CENTRE + Vector2(sin(gisement), -cos(gisement)) * rayon
+
+
+## Angle, vu du centre du cercle vidéo, du point où la demi-droite partie du navire au gisement `gisement` coupe le bord.
+func _angle_bord(gisement: float) -> float:
+	if decalage == Vector2.ZERO:
+		return gisement
+	var bord := _couper(_navire_ecran(), _point_navire(gisement, 3.0 * R_VIDEO)) - CENTRE
+	return atan2(bord.x, -bord.y)
 
 
 ## Navire (antenne) dans le repère de référence : centre du cercle vidéo, ou décentré.
@@ -1285,7 +1527,7 @@ func _couper(a: Vector2, b: Vector2) -> Vector2:
 ## Cercle autour du navire, gardé dans le cercle vidéo (cercles fixes, VRM).
 func _cercle_navire(rayon: float, couleur: Color, tirete: bool) -> void:
 	if not tirete and decalage.length() + rayon <= R_VIDEO:
-		_dessus.draw_arc(_p(_navire_ecran()), rayon * _e, 0.0, TAU, 128, _couleur(couleur), 1.0)
+		_dessus.draw_arc(_p(_navire_ecran()), rayon * _e, 0.0, TAU, 128, couleur, 1.0)
 		return                          # tout entier dans le cercle vidéo : un seul arc
 	var segments := maxi(int(TAU * rayon / 4.0), 16)
 	var morceau := PackedVector2Array()
@@ -1305,7 +1547,7 @@ func _cercle_navire(rayon: float, couleur: Color, tirete: bool) -> void:
 
 func _tracer(points: PackedVector2Array, couleur: Color) -> void:
 	if points.size() >= 2:
-		_dessus.draw_polyline(points, _couleur(couleur), 1.0)
+		_dessus.draw_polyline(points, couleur, 1.0)
 
 
 func _dessiner() -> void:
@@ -1313,18 +1555,29 @@ func _dessiner() -> void:
 	_dessiner_haut_gauche()
 	_dessiner_bas_gauche()
 	_dessiner_colonne()
+	_dessiner_pave()
 
 
 func _dessiner_ppi() -> void:
 	# Échelle des relèvements fixe : relatifs en cap en haut (ligne de foi sur 000), vrais en nord en haut ; cercle du bord
 	# de la vidéo (images d'ETDEL).
-	_dessus.draw_arc(_p(CENTRE), (R_VIDEO + 1.0) * _e, 0.0, TAU, 256, _couleur(VERT), 1.0)
+	_dessus.draw_arc(_p(CENTRE), (R_VIDEO + 1.0) * _e, 0.0, TAU, 256, VERT, 1.0)
+	# Navire décentré : chaque graduation θ là où la demi-droite partie du navire au relèvement θ coupe le bord ; chiffres
+	# de 10 en 10°, sautés s'ils chevauchent le précédent (ETDEL, 14/11/2026). Navire centré : échelle régulière.
+	var dernier_chiffre := Vector2(INF, INF)
+	var premier_chiffre := Vector2(INF, INF)
 	for degre in 360:
-		var a := deg_to_rad(degre)
+		var a := _angle_bord(deg_to_rad(degre))
 		var longueur := 9.0 if degre % 10 == 0 else (6.0 if degre % 5 == 0 else 3.0)
 		_trait(_point_ppi(a, R_VIDEO + 2.0), _point_ppi(a, R_VIDEO + 2.0 + longueur), VERT)
 		if degre % 10 == 0:
 			var centre_texte := _point_ppi(a, R_VIDEO + 24.0)
+			if centre_texte.distance_to(dernier_chiffre) < ECART_CHIFFRES \
+					or (degre > 300 and centre_texte.distance_to(premier_chiffre) < ECART_CHIFFRES):
+				continue
+			dernier_chiffre = centre_texte
+			if degre == 0:
+				premier_chiffre = centre_texte
 			_texte(Rect2(centre_texte - Vector2(20, 8), Vector2(40, 16)), "%03d" % degre, VERT, 0, 0.9)
 	if not emission:
 		_texte(Rect2(CENTRE - Vector2(100, 12), Vector2(200, 24)), "STANDBY", VERT, 0, 1.6)
@@ -1338,7 +1591,10 @@ func _dessiner_ppi() -> void:
 		_trait(navire, _couper(navire, _point_navire(cap_foi, 3.0 * R_VIDEO)), VERT)
 	if cercles:
 		var cercle: Array = CERCLES.get(_echelle_affichee(), [])
-		for k in range(1, int(cercle[1]) + 1 if not cercle.is_empty() else 0):
+		# Au pas RR, du navire au bord le plus éloigné du cercle vidéo (navire décentré : jusqu'à 5/3 du rayon).
+		var nombre := 0 if cercle.is_empty() else maxi(int(cercle[1]), floori((R_VIDEO + decalage.length()) /
+				(float(cercle[0]) * MILLE / portee * R_VIDEO) + 1e-6))
+		for k in range(1, nombre + 1):
 			_cercle_navire(float(cercle[0]) * k * MILLE / portee * R_VIDEO, VERT, false)
 	for i in 2:
 		if ebl_actif[i] and is_finite(_ecran_ebl(i)):
@@ -1347,7 +1603,7 @@ func _dessiner_ppi() -> void:
 			_cercle_navire(float(vrm_distance[i]) / portee * R_VIDEO, BLANC, true)
 	if pi_affiche:
 		_dessiner_pi()
-	if is_finite(hdg) and _echelle_affichee() > 0.25:
+	if is_finite(hdg) and _echelle_affichee() > 0.25 and cibles_affichees:
 		_dessiner_cibles()              # pas de symboles de poursuite à 0,25 mille (UG 7.2)
 
 
@@ -1392,7 +1648,7 @@ func _dessiner_pi() -> void:
 				_trait(a0 + u * x, a0 + u * minf(x + int(motif[0]) * PAS_TIRET_PI, longueur), couleur)
 				x += periode
 		if edition and _dans_ppi(pivot):
-			_dessus.draw_circle(_p(pivot), 2.5 * _e, _couleur(couleur))
+			_dessus.draw_circle(_p(pivot), 2.5 * _e, couleur)
 
 
 ## Cibles de l'ARPA : symbole, vecteur T ou R (UG 5.5–5.7), carré de la fiche avec son numéro (UG 7.20), alarmes rouges
@@ -1414,11 +1670,11 @@ func _dessiner_cibles() -> void:
 		var allume: bool = not alarmes.has(cle) or alarmes[cle] or _clignote()
 		if c.perdue:
 			if allume:
-				_dessus.draw_arc(_p(centre), RAYON_CIBLE * _e, 0.0, TAU, 24, _couleur(ROUGE), maxf(1.0, _e))
+				_dessus.draw_arc(_p(centre), RAYON_CIBLE * _e, 0.0, TAU, 24, ROUGE, maxf(1.0, _e))
 				_trait(centre + Vector2(-1, -1) * RAYON_ALARME * 0.7, centre + Vector2(1, 1) * RAYON_ALARME * 0.7, ROUGE)
 				_trait(centre + Vector2(-1, 1) * RAYON_ALARME * 0.7, centre + Vector2(1, -1) * RAYON_ALARME * 0.7, ROUGE)
 		elif arpa.vecteur_pret(c):
-			_dessus.draw_arc(_p(centre), RAYON_CIBLE * _e, 0.0, TAU, 24, _couleur(VERT), maxf(1.0, _e))
+			_dessus.draw_arc(_p(centre), RAYON_CIBLE * _e, 0.0, TAU, 24, VERT, maxf(1.0, _e))
 			var vecteur := c.vitesse if vecteurs_vrais else arpa.vitesse_relative(c)
 			var bout := _vers_ecran(rel + vecteur * minutes)
 			var depart := centre + (bout - centre).limit_length(RAYON_CIBLE)
@@ -1428,11 +1684,11 @@ func _dessiner_cibles() -> void:
 				var sommets := PackedVector2Array()
 				for k in 4:
 					sommets.append(_p(centre + Vector2(sin(TAU * k / 3.0), -cos(TAU * k / 3.0)) * RAYON_ALARME))
-				_dessus.draw_polyline(sommets, _couleur(ROUGE), maxf(1.5, 1.5 * _e))
+				_dessus.draw_polyline(sommets, ROUGE, maxf(1.5, 1.5 * _e))
 		else:
 			for k in 4:                 # acquisition : cercle en quatre segments
 				_dessus.draw_arc(_p(centre), RAYON_CIBLE * _e, TAU * k / 4.0 + 0.3, TAU * (k + 1) / 4.0 - 0.3, 6,
-						_couleur(VERT), maxf(1.0, _e))
+						VERT, maxf(1.0, _e))
 		if c.numero in marquees:
 			for sx in [-1.0, 1.0]:
 				for sy in [-1.0, 1.0]:
@@ -1443,7 +1699,7 @@ func _dessiner_cibles() -> void:
 
 
 func _tirets(a: Vector2, b: Vector2) -> void:
-	_dessus.draw_dashed_line(_p(a), _p(b), _couleur(BLANC), maxf(1.0, _e), 8.0 * _e)
+	_dessus.draw_dashed_line(_p(a), _p(b), BLANC, maxf(1.0, _e), 8.0 * _e)
 
 
 func _dessiner_haut_gauche() -> void:
@@ -1477,7 +1733,7 @@ func _dessiner_bas_gauche() -> void:
 		var actif := nom == "gain" or not automatique
 		if actif:
 			_dessus.draw_rect(_rect(Rect2(r.position, Vector2(r.size.x * _valeur_barre(nom), r.size.y))),
-					_couleur(GRIS_BARRE))
+					GRIS_BARRE)
 		_cadre(r, nom)
 		_texte(r, nom.to_upper(), JAUNE if _reglage == nom else (VERT if actif else Color(VERT, 0.4)))
 	_cadre(ZONES["mode"], "mode")
@@ -1517,7 +1773,7 @@ func _dessiner_colonne() -> void:
 	else:
 		# T : traînées vraies en RM(T) et TM, R sinon (UG 5.8).
 		_texte(r, "%s TRAILS %s" % ["R" if _mouvement_effectif() == 0 else "T", TRAINEES[trainees]], couleur_trainees, -1)
-		_texte(r, _duree(duree_trainees(echelle, trainees)), couleur_trainees, 1)
+		_texte(r, _texte_trainees(), couleur_trainees, 1)
 	# EBL et VRM (UG 6.2) : valeur, ou OFF.
 	var hauteur := TABLE_EBL.size.y / 4.0
 	_cadre(TABLE_EBL)
@@ -1553,17 +1809,25 @@ func _dessiner_colonne() -> void:
 		_texte(ZONES["alarme"], "ALARMS" if not alarmes.is_empty() else "NO ALARMS", ROUGE if not alarmes.is_empty() else VERT)
 	if pi_menu:
 		_dessiner_menu_pi()
+	elif cibles_menu:
+		_dessiner_menu_cibles()
 	elif emission:
 		_dessiner_fiche()
 	if emission:
 		_dessiner_vecteurs()
-	for nom: String in ["pi", "centre", "brill"]:
-		_cadre(ZONES[nom], nom)
-		_texte(ZONES[nom], nom.to_upper(), VERT)
+	if pi_menu or cibles_menu:
+		_cadre(TOUCHE_SORTIE, "sortie")
+		_texte(TOUCHE_SORTIE, "EXIT INDEX LINES" if pi_menu else "EXIT TARGET", VERT)
+	else:
+		for nom: String in ["target", "pi", "centre"]:
+			_cadre(ZONES[nom], nom)
+			_texte(ZONES[nom], nom.to_upper(), VERT)
 	# Lecture du curseur quand il est dans le PPI : distance et relèvement (vrai avec le gyro, sinon relatif).
 	r = ZONES["curseur"]
 	_cadre(r)
-	if _dans_ppi(_souris) and emission:
+	if Time.get_ticks_msec() - _aide_ms < AIDE_MS:
+		_texte(r, _aide, JAUNE)         # aide en jaune (UG 2.9)
+	elif _dans_ppi(_souris) and emission:
 		var polaire := _polaire(_souris)
 		var vrai := _vrai(polaire.x)
 		var releve := vrai if is_finite(vrai) else _relatif(polaire.x)
@@ -1604,12 +1868,13 @@ func _dessiner_fiche_multi() -> void:
 
 
 ## Menu des index parallèles à la place de la fiche (UG 11.3) : DISPLAY, ADD, REMOVE, REMOVE ALL, ligne en édition,
-## TYPE, RANGE, BRG (T en N UP, R en H UP, réciproque entre parenthèses), EXIT ; valeur réglée en jaune.
+## TYPE, RANGE, BRG (T en N UP, R en H UP, réciproque entre parenthèses) ; valeur réglée en jaune ; sortie par la
+## touche EXIT INDEX LINES.
 func _dessiner_menu_pi() -> void:
-	_cadre(CADRE_PI)
+	_cadre(CADRE_MENU)
 	var ligne: Dictionary = pi_lignes[pi_edition] if pi_edition >= 0 and pi_edition < pi_lignes.size() else {}
 	for k in LIGNES_PI.size():
-		var rect := Rect2(CADRE_PI.position.x, CADRE_PI.position.y + k * HAUTEUR_LIGNE_FICHE, CADRE_PI.size.x,
+		var rect := Rect2(CADRE_MENU.position.x, CADRE_MENU.position.y + k * HAUTEUR_LIGNE_FICHE, CADRE_MENU.size.x,
 				HAUTEUR_LIGNE_FICHE)
 		var libelle: String = LIGNES_PI[k]
 		var valeur := ""
@@ -1633,16 +1898,26 @@ func _dessiner_menu_pi() -> void:
 				libelle = "%s BRG (%05.1f°)" % ["T" if nord_en_haut else "R", fposmod(g + 180.0, 360.0)] \
 						if not ligne.is_empty() else "%s BRG" % ("T" if nord_en_haut else "R")
 				valeur = "%05.1f°" % fposmod(g, 360.0) if not ligne.is_empty() else ""
-			9:
-				_texte(rect, libelle, VERT)
-				continue
 		_texte(rect, libelle, couleur, -1)
 		var reglee := (k == 7 and _reglage == "pi_d") or (k == 8 and _reglage == "pi_g")
 		_texte(rect, valeur, JAUNE if reglee else VERT, 1)
 
 
+## Menu TARGET à la place de la fiche (UG 8.2, 8.10–8.11) : seuils en jaune pendant leur réglage.
+func _dessiner_menu_cibles() -> void:
+	_cadre(CADRE_MENU)
+	for k in LIGNES_CIBLES.size():
+		var rect := Rect2(CADRE_MENU.position.x, CADRE_MENU.position.y + k * HAUTEUR_LIGNE_FICHE, CADRE_MENU.size.x,
+				HAUTEUR_LIGNE_FICHE)
+		_texte(rect, LIGNES_CIBLES[k], VERT, 0 if k == 0 else -1)
+		if k == 2:
+			_texte(rect, "%.1f NM" % cpa_limite, JAUNE if _reglage == "cpa" else VERT, 1)
+		elif k == 3:
+			_texte(rect, "%.1f MIN" % tcpa_limite, JAUNE if _reglage == "tcpa" else VERT, 1)
+
+
 ## Fiche cible (UG 7.20) : données de la cible choisie ; tirets avant le vecteur (16 relevés) ; données douteuses en
-## rouge (gyro absent ; COG et SOG sans GPS) ; seuil CPA ou TCPA en jaune pendant son réglage (UG 7.21) ; ou fiche
+## rouge (gyro absent ; COG et SOG sans GPS) ; limite CPA ou TCPA en jaune, bouton tenu (UG 7.21) ; ou fiche
 ## multicible.
 func _dessiner_fiche() -> void:
 	var r: Rect2 = ZONES["fiche"]
@@ -1670,15 +1945,15 @@ func _dessiner_fiche() -> void:
 			if is_finite(bc.x):
 				valeurs[6] = _distance_fiche(bc.x)
 				valeurs[7] = "%.1f" % (bc.y / 60.0)
-	if _reglage == "cpa":
+	if _limite_vue == "cpa":
 		valeurs[2] = "%.1f" % cpa_limite
-	if _reglage == "tcpa":
+	if _limite_vue == "tcpa":
 		valeurs[3] = "%.1f" % tcpa_limite
 	var sans_gps := not is_finite(sog)      # COG absente à l'arrêt, GPS présent
 	for i in 8:
 		var y := r.position.y + (i + 1) * HAUTEUR_LIGNE_FICHE
 		var couleur := VERT
-		if (i == 2 and _reglage == "cpa") or (i == 3 and _reglage == "tcpa"):
+		if (i == 2 and _limite_vue == "cpa") or (i == 3 and _limite_vue == "tcpa"):
 			couleur = JAUNE
 		elif c != null and i >= 1 and (not is_finite(hdg) or (i in [4, 5] and sans_gps)):
 			couleur = ROUGE
@@ -1697,6 +1972,22 @@ static func _milles(valeur: float) -> String:
 
 static func _distance(metres: float) -> String:
 	return "%.2f" % (metres / MILLE) if metres < 10.0 * MILLE else "%.1f" % (metres / MILLE)
+
+
+## Durée de la case TRAILS : maximale quelques secondes après un choix, puis compteur de montée jusqu'à la durée
+## maximale ; PERM au-delà de 99 min (UG 5.9).
+func _texte_trainees() -> String:
+	var maximum := duree_trainees(echelle, trainees)
+	var age := video.heure - _trainees_debut if is_finite(video.heure) and is_finite(_trainees_debut) else 0.0
+	if trainees == 3:
+		return "PERM" if age > PERM_AFFICHEE else _compteur(age)
+	if Time.get_ticks_msec() - _trainees_choix_ms < MONTRE_DUREE_MS or age >= maximum:
+		return _duree(maximum)
+	return _compteur(age)
+
+
+static func _compteur(secondes: float) -> String:
+	return "%d S" % floori(secondes) if secondes < 120.0 else "%d MIN" % floori(secondes / 60.0)
 
 
 static func _duree(secondes: float) -> String:
