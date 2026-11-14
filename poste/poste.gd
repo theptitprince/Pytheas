@@ -6,8 +6,7 @@
 # Rôle de la fenêtre (--role ; écran d'accueil sans option) : tout_en_un (défaut, disposition ci-dessous), conning
 # (0.13.1, demande d'ETDEL : le pupitre en grand au centre, le conning à droite, sans le panneau de commandes), vue3d
 # (passerelle 3D, pupitre vu du haut par Tab, mini-carte F4) ; radar : rôle à venir, la fenêtre le dit et ne donne aucun
-# ordre ; ecdis (0.15.1, demande d'ETDEL : « pour l'instant on peut le remplacer par juste la 2D ») : carte 2D provisoire
-# en attendant l'ECDIS de J18, voir plus bas. Le navire suivi est celui que le serveur attribue à la session (bienvenue, salle, accusé
+# ordre ; ecdis (J18, application Phileas ECDIS) : écran ECDIS à la manière du VisionMaster FT, voir plus bas. Le navire suivi est celui que le serveur attribue à la session (bienvenue, salle, accusé
 # d'un message cabine) : --navire, sinon le premier navire attribué à une cabine ; plusieurs fenêtres peuvent suivre
 # le même navire (le serveur applique leurs ordres dans l'ordre d'arrivée).
 # 0.15.1 (décision d'ETDEL : « dans la vue passerelle, Tab n'a aucun intérêt ») : la fenêtre vue 3D n'a plus de
@@ -65,14 +64,11 @@
 # son point de vue, son regard et son champ ; dans la tout-en-un, l'onglet Vue pilote sa propre passerelle 3D.
 # 0.15.1 : onglet Pilote auto (rôle de fenêtre pilote, regroupable ; message pilote, état du pilote reçu par
 # etat_pilote ou l'accusé) ; marques de jour envoyées par l'onglet Feux (message marques).
-# 0.15.1, fenêtre ECDIS provisoire (règle 4 : la cabine lit le monde comme un vrai navire) : la carte 2D en pleine
-# fenêtre avec le navire propre (position publiée, comme un ECDIS alimenté par le GPS), son vecteur, le prédicteur et
-# le sillage, les fonds, le balisage et le décor ; ni les autres navires (un ECDIS ne les voit que par l'AIS ou le
-# radar, à venir), ni l'indicateur du vent et du courant de l'exercice ; zoom et déplacement libres ; aucun ordre, ni
-# pupitre ni panneau de droite ; petit bandeau « ECDIS provisoire » sous l'anémomètre. ECDIS « a minima » (demande
-# d'ETDEL) : panneau de manœuvre (M : vitesses transversales avant et arrière, longitudinale, fond ; réglages du
-# prédicteur) et répétiteur d'anémomètre discret dans le coin haut droit (vent apparent et vent vrai mesurés, tels que
-# le serveur les publie : indicateur_environnement.gd, regler_mesure_anemometre).
+# J18, fenêtre ECDIS (règle 4 : la cabine lit le monde comme un vrai navire) : écran ECDIS (poste/ecdis/ecran_ecdis.gd)
+# sur toute la carte, à la place de la carte 2D provisoire de la 0.15.1 (plus dessinée dans ce rôle) : cartes S-57 du
+# paquet de la zone (client.vouloir_cartes_s57), navire propre tel que le donnent ses instruments (etat_carte_mesure),
+# pose interpolée ; ni autres navires, ni vent et courant de l'exercice, ni panneau de manœuvre, ni anémomètre ; aucun
+# ordre, ni pupitre ni panneau de droite.
 # 0.15.1 (demande d'ETDEL) : la pause publiée s'affiche dans le bandeau du haut de toutes les fenêtres de cabine, par
 # un badge « PAUSE » à côté de l'état de l'exercice (navire figé compris).
 # 0.15.2 (remarque d'ETDEL : en pause ou navire figé, à 1600 px et 125 %, le bandeau débordait) : le bandeau tient dans
@@ -95,19 +91,19 @@
 # 0.16.0 (J9a, consigne § 1, 3 et 4) : deux applications exportées du même projet (poste/applications.gd) : Phileas Vue
 # (vue3d, vue_conning et la tout-en-un, outil d'essai signalé « OUTIL D'ESSAI » dans le bandeau ; plein écran d'office,
 # --fenetre pour une fenêtre ; relancé sans option, il reprend le serveur, le navire et le rôle de son dernier
-# embarquement) et Phileas Instruments (conning, onglets, instruments, ECDIS provisoire ; aucune 3D) ; chacune ne
+# embarquement) et Phileas Instruments (conning, onglets, instruments ; aucune 3D ; J18 : l'ECDIS dans Phileas ECDIS) ; chacune ne
 # prend que ses rôles. La vue 3D (passerelle_3d.gd, vue3d/, navires3d/, mer) n'est plus préchargée : chargée à la
 # demande (load) par les rôles qui l'affichent. Identifiant de la fenêtre : --poste (nom du PC) et --numero, annoncés au
 # bonjour par le client. Rôle vue_conning (un écran) : vue 3D en haut, bande d'instruments à onglets en bas (le conning
 # à onglets, sa hauteur réglable à la poignée, BANDE_DEFAUT de la fenêtre par défaut, gardée), qui conduit. Trois flux
 # du serveur (contrat J9a § 4) : « etat » (vérité : tout-en-un, mode labo) sert à tout ; « monde » (vues) à la vue 3D et
 # à la pose ; « instruments » (navire de la cabine : commandes, alarmes et mesures, champs NAN sans instrument) aux
-# onglets, aux commandes et à l'ECDIS provisoire. Le poste branche les Callables du conning (afficheurs, AIS, prise de
+# onglets, aux commandes et à l'ECDIS. Le poste branche les Callables du conning (afficheurs, AIS, prise de
 # commande) ; 07/11/2026 : commande par groupe d'organes (commandes.gd, pupitre.gd) ; fenêtre spectatrice, pour le pilote seulement (ne tient pas tous les safrans, EtatNavire.aux_commandes posé par le client) :
 # touches de conduite et pilote sans envoi. « On joue le vrai » : indicateur du vent et du courant de l'exercice et
-# mini-carte (positions de vérité) dans la tout-en-un seulement ; ECDIS provisoire d'une fenêtre d'instruments : navire
+# mini-carte (positions de vérité) dans la tout-en-un seulement ; ECDIS : navire
 # propre tel que le donnent ses instruments (etat_carte_mesure : position GPS, cap gyro, vitesses du GPS), carte vide
-# sans GPS, répétiteur d'anémomètre de la mesure de l'anémomètre.
+# sans GPS.
 class_name Poste
 extends Control
 
@@ -161,6 +157,8 @@ const ConningOnglets := preload("res://poste/conning/conning_onglets.gd")
 const Sons := preload("res://poste/conning/sons.gd")
 const Palette := preload("res://poste/conning/palette.gd")
 const OngletSignaux := preload("res://poste/conning/onglet_signaux.gd")
+## J18 : écran ECDIS (rôle ecdis), sans 3D.
+const EcranEcdis := preload("res://poste/ecdis/ecran_ecdis.gd")
 
 ## Lignes de l'aide F1 : actions de la table des touches (touches en vigueur : toutes pour une action seule, la
 ## première de chacune pour un groupe ; « — » sans touche) ou geste fixe, rôle, et condition éventuelle : "une" pour
@@ -259,7 +257,7 @@ var _onglets: ConningOnglets = null
 var _incrustation: ColorRect = null
 var _sons: Sons = null
 var _couverture: ColorRect = null     # rôles à venir : fond uni sur la carte (créé au besoin)
-var _badge_ecdis: Label = null        # 0.15.1 : « ECDIS provisoire » (créé au besoin)
+var _ecdis: EcranEcdis = null         # J18 : écran ECDIS sur la carte (créé au besoin)
 var _badge_pause: Label                # 0.15.1 : « PAUSE » dans le bandeau
 var _badge_verite: Label               # « VÉRITÉ » dans le bandeau : flux etat reçu (serveur en mode labo)
 ## 0.18.0 : identifiant de l'article « Modèles 3D téléchargés » du menu « Réglages ».
@@ -560,6 +558,8 @@ func _process(_delta: float) -> void:
 		_carte.poser_navire(pose, heure)
 		if _mini_carte != null:
 			_mini_carte.poser_navire(pose, heure)
+		if _ecdis != null:
+			_ecdis.poser_navire(pose, heure)
 		if _passerelle != null:
 			_passerelle.poser(pose, _interpolateur.heure_affichee())
 	_compter_images(maintenant)
@@ -713,9 +713,11 @@ func _sur_affectation(recue: Dictionary) -> void:
 	var simulation: bool = recue["mode"] == Protocole.MODE_SIMULATION and not roles.is_empty()
 	if simulation and not Applications.role_admis(roles, application):
 		simulation = false
-		_ecran_conf.message = "Rôle « %s » : lancer %s sur cet écran" % [texte_role(roles),
-				Applications.NOMS[Applications.VUE if Applications.role_admis(roles, Applications.VUE)
-				else Applications.INSTRUMENTS]]
+		var sienne := Applications.INSTRUMENTS
+		for autre: String in [Applications.VUE, Applications.ECDIS]:
+			if Applications.role_admis(roles, autre):
+				sienne = autre
+		_ecran_conf.message = "Rôle « %s » : lancer %s sur cet écran" % [texte_role(roles), Applications.NOMS[sienne]]
 	print("PHILEAS écran %d : %s%s" % [int(recue["numero"]), "simulation, " + roles if simulation else "configuration",
 			"" if str(recue["nom"]).is_empty() else " (%s, %s)" % [recue["cabine"], recue["nom"]]])
 	# 0.31.0 (§ 11.8, § 11.11) : une seule sortie son par cabine ; fenêtre étendue aux écrans de sa place.
@@ -822,7 +824,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 ## Exécute une action de la table des touches ; 0.13.2 : seules les fenêtres tout-en-un et conning donnent des ordres
-## (vue 3D, ECDIS provisoire, onglets sans conduite, radar à venir) ; 0.16.0 : et vue_conning ; 07/11/2026 : les ordres d'un
+## (vue 3D, ECDIS, onglets sans conduite, radar à venir) ; 0.16.0 : et vue_conning ; 07/11/2026 : les ordres d'un
 ## groupe que la fenêtre ne tient pas ne partent pas (commandes.gd ; aucun message à l'écran) ; actions de la vue 3D sans
 ## effet sans elle.
 func executer(action: String) -> void:
@@ -997,6 +999,8 @@ func _sur_etat_connexion(etat: String, _message: String) -> void:
 		_carte.oublier_etat()
 		if _mini_carte != null:
 			_mini_carte.oublier_etat()
+		if _ecdis != null:
+			_ecdis.oublier_etat()
 		_manoeuvre.effacer()
 		_pupitre.afficher_etat(null)
 		_indicateur.regler(null, 0.0)
@@ -1029,6 +1033,8 @@ func _sur_bienvenue(bienvenue: Protocole.Bienvenue) -> void:
 
 func _sur_zone(zone: Protocole.Zone) -> void:
 	_carte.afficher_zone(zone)
+	if _ecdis != null:
+		_ecdis.afficher_zone(zone)
 	if _mini_carte != null:
 		_mini_carte.afficher_zone(zone)
 	if _passerelle != null:
@@ -1060,6 +1066,8 @@ func _sur_navires(navires: Protocole.Navires) -> void:
 	_conning.afficher_navire(_description)
 	if _onglets != null:
 		_onglets.afficher_navire(_description)
+	if _ecdis != null:
+		_ecdis.afficher_description(_description)
 	_commandes.afficher_navire(_description)
 	_manoeuvre.afficher_navire(_description)
 	_pupitre.afficher_navire(_description)
@@ -1125,6 +1133,8 @@ func _recevoir_pose(etat: Protocole.Etat, navire: Protocole.EtatNavire) -> void:
 	_carte.recevoir_etat(etat_carte)
 	if _mini_carte != null:
 		_mini_carte.recevoir_etat(etat_carte)
+	if _ecdis != null:
+		_ecdis.recevoir_etat(etat_carte, navire)
 	var propre := etat_carte.navire(_client.navire_conduit) if navire != null else null
 	if propre != null and Carte2D.position_connue(propre):
 		_interpolateur.ajouter(propre, etat.heure, etat.pause, etat.acceleration, Time.get_ticks_usec() / 1e6)
@@ -1136,6 +1146,8 @@ func _recevoir_pose(etat: Protocole.Etat, navire: Protocole.EtatNavire) -> void:
 		_carte.oublier_pose()
 		if _mini_carte != null:
 			_mini_carte.oublier_pose()
+		if _ecdis != null:
+			_ecdis.oublier_pose()
 		_sons.position_propre = Vector2(NAN, NAN)
 
 
@@ -1149,15 +1161,11 @@ func _recevoir_cabine(etat: Protocole.Etat, navire: Protocole.EtatNavire) -> voi
 	_pupitre.afficher_etat(navire)
 	_manoeuvre.afficher_etat(navire)
 	_commandes.afficher_etat(etat, navire)
-	# Règle 4 : indicateur du vent et du courant de l'exercice (vérité publiée) dans la tout-en-un, et à l'ECDIS
-	# provisoire d'un serveur en mode labo, qui ne reçoit que la vérité ; ECDIS provisoire d'une fenêtre d'instruments :
-	# répétiteur d'anémomètre, de la mesure publiée de l'anémomètre. Rien n'est calculé ici.
+	# Règle 4 : indicateur du vent et du courant de l'exercice (vérité publiée) dans la tout-en-un seulement (J18 : plus
+	# d'anémomètre à l'ECDIS). Rien n'est calculé ici.
 	var gamma := navire.convergence() if navire != null and is_finite(navire.convergence()) else _gamma_connu
-	if role_avec_environnement(role) or (role == Protocole.FENETRE_ECDIS and etat.flux == Protocole.ETAT):
+	if role_avec_environnement(role):
 		_indicateur.regler(etat.environnement, gamma)
-	elif role == Protocole.FENETRE_ECDIS:
-		var mesure: Dictionary = navire.mesures.get(Protocole.INSTRUMENT_ANEMOMETRE, {}) if navire != null else {}
-		_indicateur.regler_mesure_anemometre(mesure, navire.cap_vrai if navire != null else NAN, gamma)
 	else:
 		_indicateur.regler(null, 0.0)
 	_afficher_alertes(navire)
@@ -1177,7 +1185,7 @@ static func convergence_mesuree(navire: Protocole.EtatNavire, zone: Protocole.Zo
 
 
 ## 0.16.0 (règle 4 : la cabine lit le monde comme un vrai navire) : état pour la carte 2D d'une fenêtre d'instruments
-## (ECDIS provisoire) : le navire propre tel que le donnent ses instruments : position du GPS ; cap du gyro, à défaut la
+## (ECDIS) : le navire propre tel que le donnent ses instruments : position du GPS ; cap du gyro, à défaut la
 ## route fond du GPS (à défaut, Nord) ; vitesses fond du GPS rapportées au cap (vecteur et prédicteur), à défaut celles
 ## du loch, à défaut nulles ; giration du gyro, à défaut nulle. Sans position GPS : aucun navire (carte vide). Ni vent
 ## ni courant de l'exercice (environnement calme).
@@ -1306,8 +1314,8 @@ func _rafraichir_connexion() -> void:
 	if role_a_venir(role):
 		titre.text = "Rôle %s : à venir" % texte_role(role).trim_suffix(" (à venir)")
 		var prevu := "Le client radar (vidéo brute calculée par le serveur, ARPA) viendra dans un jalon ultérieur."
-		detail.text = prevu + ("\nRôles disponibles : tout_en_un, conning (ils conduisent), vue3d, ecdis (carte 2D " +
-				"provisoire) (affichage), sondeur, feux, signaux, vue, pilote (onglets du conning, regroupables : " +
+		detail.text = prevu + ("\nRôles disponibles : tout_en_un, conning (ils conduisent), vue3d, ecdis " +
+				"(affichage), sondeur, feux, signaux, vue, pilote (onglets du conning, regroupables : " +
 				"« sondeur,feux »).")
 		return
 	if attente_navire:
@@ -1443,9 +1451,8 @@ func _placer_indicateur() -> void:
 		_indicateur.offset_bottom = haut + hauteur
 		_indicateur.offset_left = gauche
 		_indicateur.offset_right = gauche + largeur
-	# 0.15.1 : bandeau « ECDIS provisoire » sous l'anémomètre (au coin haut droit sans lui) ; 0.16.0 : de même, badge
-	# « OUTIL D'ESSAI » de la tout-en-un sous l'indicateur du vent et du courant.
-	for badge: Label in [_badge_ecdis, _badge_essai]:
+	# 0.16.0 : badge « OUTIL D'ESSAI » de la tout-en-un sous l'indicateur du vent et du courant.
+	for badge: Label in [_badge_essai]:
 		if badge != null and badge.visible:
 			var sous := _indicateur.offset_bottom + 8.0 if _indicateur.visible else marge
 			if badge.offset_top != sous:
@@ -1515,7 +1522,7 @@ func lignes_aide() -> Array:
 		if ligne[0] is Array and (ligne[0] as Array).has("pupitre") and not role_avec_pupitre(role):
 			continue                        # 0.15.1 : pas de pupitre en vue 3D
 		if role == Protocole.FENETRE_ECDIS and not ligne_aide_ecdis(ligne):
-			continue                        # 0.15.1 : ECDIS provisoire, carte seule
+			continue                        # J18 : écran ECDIS, commandé à la souris
 		if ligne_aide_3d(ligne) and (not role_avec_3d(role) or (ligne[0] is Array and (ligne[0] as Array).has(
 				"mini_carte") and not role_avec_mini_carte(role))):
 			continue                        # 0.16.0 : vue 3D et mini-carte, seulement là où elles sont
@@ -1530,16 +1537,13 @@ func lignes_aide() -> Array:
 	return lignes
 
 
-## 0.15.1 : vrai si la ligne de l'aide vaut pour l'ECDIS provisoire : ni ordre au navire, ni pupitre, ni passerelle 3D
-## (le panneau de manœuvre, M, y est).
+## J18 : vrai si la ligne de l'aide vaut pour l'écran ECDIS (commandé à la souris) : plein écran, texte, touches, aide.
 static func ligne_aide_ecdis(ligne: Array) -> bool:
 	if ligne[0] is Array:
 		for action: String in ligne[0]:
-			if est_ordre(action) or action == "pupitre":
-				return false
-	var geste := str(ligne[0])
-	return not str(ligne[1]).begins_with("Passerelle 3D") and not geste.begins_with("Molette sur une commande") \
-			and not geste.begins_with("Bouton droit tenu")
+			if action in ["plein_ecran", "texte_plus", "touches", "aide"]:
+				return true
+	return str(ligne[0]) == "Échap"
 
 
 ## 0.16.0 : vrai si la ligne de l'aide concerne la vue 3D (passerelle, mini-carte, points de vue, regard).
@@ -1605,7 +1609,7 @@ func _quitter(avec_bilan: bool) -> void:
 		var duree := (Time.get_ticks_msec() - _ips_debut_ms) / 1000.0
 		print("PHILEAS images par seconde : moyenne %.1f, minimum sur une seconde %d (%d images en %.1f s, %s, %s)" % [
 				_ips_images / maxf(duree, 0.001), int(_ips_min) if is_finite(_ips_min) else 0, _ips_images, duree,
-				"passerelle 3D" if mode_passerelle else "carte 2D",
+				"passerelle 3D" if mode_passerelle else ("ECDIS" if _ecdis != null and _ecdis.visible else "carte 2D"),
 				RenderingServer.get_current_rendering_method()])
 	if avec_bilan:
 		print("PHILEAS bilan connecte=%s etats=%d zone=%s navires=%s dernier_pas=%d erreurs=%d" % [
@@ -1767,7 +1771,7 @@ static func texte_role(nom_role: String) -> String:
 		return " + ".join(parties)
 	match nom_role:
 		Protocole.FENETRE_ECDIS:
-			return "ECDIS provisoire (carte 2D)"
+			return "ECDIS"
 		Protocole.FENETRE_CONNING:
 			return "conning"
 		Protocole.FENETRE_VUE3D:
@@ -1812,7 +1816,7 @@ static func role_a_venir(nom_role: String) -> bool:
 
 
 ## 0.15.1 (décision d'ETDEL) : faux pour la fenêtre vue 3D, qui n'a pas de pupitre (Tab sans effet), et pour l'ECDIS
-## provisoire (aucun ordre, ni pupitre ni panneaux) ; la tout-en-un et les autres rôles le gardent. 0.16.0 : faux aussi
+## (aucun ordre, ni pupitre ni panneaux) ; la tout-en-un et les autres rôles le gardent. 0.16.0 : faux aussi
 ## pour vue_conning, dont le pupitre est toujours affiché dans la bande d'instruments (Tab sans effet).
 static func role_avec_pupitre(nom_role: String) -> bool:
 	return nom_role != Protocole.FENETRE_VUE3D and nom_role != Protocole.FENETRE_ECDIS \
@@ -1825,8 +1829,8 @@ static func role_avec_3d(nom_role: String) -> bool:
 	return Applications.ROLES_VUE.has(nom_role)
 
 
-## 0.15.1 (règle 4) : faux pour l'ECDIS provisoire, sans indicateur du vent et du courant de l'exercice (vent et
-## courant ne se lisent qu'aux instruments) : répétiteur d'anémomètre à la place. 0.16.0 : vrai pour la tout-en-un
+## 0.15.1 (règle 4) : faux pour l'ECDIS, sans indicateur du vent et du courant de l'exercice (vent et courant ne se
+## lisent qu'aux instruments). 0.16.0 : vrai pour la tout-en-un
 ## seulement (outil d'essai, vérité) : ni la vue 3D ni la vue + conning ne montrent le vent ou le courant de l'exercice.
 static func role_avec_environnement(nom_role: String) -> bool:
 	return nom_role == Protocole.FENETRE_TOUT_EN_UN
@@ -1844,8 +1848,8 @@ static func role_conduit(nom_role: String) -> bool:
 
 
 ## Disposition selon le rôle de la fenêtre : tout_en_un (tout), conning (pupitre en grand dans la console, conning à
-## droite, sans panneau de commandes), vue3d (passerelle 3D seule, mini-carte par F4) ; ecdis (0.15.1) : carte 2D seule,
-## navire propre seul, sans indicateur du vent ni pupitre ni panneaux ; radar, à venir : message seul (carte non
+## droite, sans panneau de commandes), vue3d (passerelle 3D seule, mini-carte par F4) ; ecdis (J18) : écran ECDIS sur
+## toute la carte, carte 2D non dessinée, sans indicateur du vent ni pupitre ni panneaux ; radar, à venir : message seul (carte non
 ## dessinée, sans pupitre ni panneaux).
 func appliquer_role(nom_role: String) -> void:
 	role = nom_role
@@ -1862,7 +1866,7 @@ func appliquer_role(nom_role: String) -> void:
 		_creer_passerelle()
 	_carte.visible = not pleine
 	_couvrir_carte(a_venir)
-	_manoeuvre.visible = tout_en_un or nom_role == Protocole.FENETRE_ECDIS     # 0.15.1 : ECDIS « a minima »
+	_manoeuvre.visible = tout_en_un
 	panneau.visible = tout_en_un
 	_conning.visible = tout_en_un          # J7 : conning en texte de la tout-en-un (fenêtre conning : à onglets)
 	_commandes.visible = tout_en_un
@@ -1881,38 +1885,40 @@ func appliquer_role(nom_role: String) -> void:
 	_carte.etiquettes_navires = true
 	if _mini_carte != null:
 		_mini_carte.etiquettes_navires = true
-	# 0.15.1 : ECDIS provisoire : navire propre seul, anémomètre au lieu du vent et du courant, petit bandeau.
+	# J18 : écran ECDIS sur la carte, carte 2D non dessinée dessous.
 	var ecdis := nom_role == Protocole.FENETRE_ECDIS
 	_carte.autres_navires = not ecdis
 	if not role_avec_environnement(nom_role):
 		_indicateur.regler(null, 0.0)
-	_marquer_ecdis(ecdis)
+	_afficher_ecdis(ecdis)
+	_carte.regler_dessin(not ecdis and not mode_passerelle)
 	_bouton_reglages.visible = role_avec_3d(nom_role) and Applications.avec_3d(application)
 	_badge_essai.visible = tout_en_un
 	get_window().title = "%s — %s" % [Applications.NOMS[application], texte_role(nom_role)]
 	_activer_commandes()
 
 
-## 0.15.1 : petit bandeau « ECDIS provisoire » dans le coin haut droit de la carte, sous le répétiteur d'anémomètre
-## (_placer_indicateur).
-func _marquer_ecdis(marquer: bool) -> void:
-	if marquer and _badge_ecdis == null:
-		_badge_ecdis = Label.new()
-		_badge_ecdis.name = "BadgeEcdis"
-		_badge_ecdis.theme_type_variation = &"BadgeDiscret"
-		_badge_ecdis.text = "ECDIS provisoire — carte 2D"
-		_badge_ecdis.tooltip_text = "En attendant l'ECDIS (jalon J18) : navire propre, fonds, balisage ; ni AIS ni radar."
-		_badge_ecdis.mouse_filter = Control.MOUSE_FILTER_PASS
-		_badge_ecdis.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-		_badge_ecdis.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-		_badge_ecdis.offset_left = -12.0
-		_badge_ecdis.offset_right = -12.0
-		_badge_ecdis.offset_top = 12.0
-		_badge_ecdis.offset_bottom = 12.0
-		_carte.add_child(_badge_ecdis)
-		_carte.move_child(_badge_ecdis, (%BandeauAlerte as Control).get_index())
-	if _badge_ecdis != null:
-		_badge_ecdis.visible = marquer
+## J18 : écran ECDIS sur la carte et ses incrustations (rôle ecdis) ; le bandeau d'alerte, les notifications et le
+## message de connexion restent au-dessus. Il reçoit la zone, les cartes S-57 du paquet et la description déjà connues.
+func _afficher_ecdis(afficher: bool) -> void:
+	if afficher and _ecdis == null:
+		_ecdis = EcranEcdis.new()
+		_ecdis.name = "EcranEcdis"
+		_ecdis.client = _client
+		_ecdis.essai = _arguments.ecdis_essai
+		_carte.add_child(_ecdis)
+		_carte.move_child(_ecdis, (%BandeauAlerte as Control).get_index())
+		_client.carte_s57_recue.connect(func(fichier: Protocole.FichierPaquet, donnees: Dictionary) -> void:
+			if _client.zone != null:
+				_ecdis.ajouter_rendu(_client.zone.nom, fichier.chemin, donnees))
+		if _client.zone != null:
+			_ecdis.afficher_zone(_client.zone)
+		if _description != null:
+			_ecdis.afficher_description(_description)
+		_client.vouloir_cartes_s57()
+	if _ecdis != null:
+		_ecdis.visible = afficher
+		_ecdis.set_process(afficher)
 
 
 ## Rôles à venir : un fond uni couvre la carte et ses incrustations ; le bandeau d'alerte, les notifications et le

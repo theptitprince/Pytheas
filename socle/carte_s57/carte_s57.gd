@@ -1,4 +1,12 @@
-# ETDEL © 2026 — poste instructeur (J11, 0.19.0) : carte marine S-57 dans l'esprit S-52, fond de la carte 2D
+# ETDEL © 2026 — rendu de la carte marine S-57 dans l'esprit S-52 : fond de la carte du poste instructeur et de l'ECDIS
+#
+# Commun au poste instructeur (J11, 0.19.0 : instructeur/instructeur.gd, fond de la carte 2D) et à Phileas ECDIS (J18 :
+# poste/ecdis/ecran_ecdis.gd), d'où sa place dans le socle (les exports d'instruments n'emportent pas instructeur/).
+# L'hôte (`carte`) donne la vue (vue_ecran : Transform2D du repère de la carte à l'écran, rotation permise, présentation
+# cap en haut de l'ECDIS) et l'échelle (echelle_px_par_m). Réglages de l'ECDIS (J18, Chart Settings du VisionMaster FT,
+# docs/recherches/ecdis_visionmaster_ft.md) : palette (Day Bright, Dusk, Night), catégorie d'affichage (Display Base,
+# Standard, All), filtrage SCAMIN, quatre ou deux teintes, profondeur de sécurité des sondes, échelle du texte, canevas ;
+# leurs défauts gardent le rendu du poste instructeur tel quel.
 #
 # Demande d'ETDEL du 02/11/2026 : le poste instructeur affiche les cellules S-57 de la zone, pour organiser les
 # exercices sur la vraie carte. Python calcule, Godot affiche : Python lit chaque cellule et en écrit le rendu
@@ -57,7 +65,7 @@ const CATEGORIES := [
 ## Fichier des choix d'affichage (ConfigFile de user://, section « affichage »).
 static var fichier_reglages := "user://carte_marine.cfg"
 
-## Couleurs S-52 (R, V, B) : DAY_BRIGHT.
+## Couleurs S-52 (R, V, B) : DAY_BRIGHT (table de jour du poste instructeur).
 const PALETTE := {"NODTA": [163, 180, 183], "CHBLK": [7, 7, 7], "CHGRD": [125, 137, 140], "CHGRF": [163, 180, 183],
 		"CHRED": [241, 84, 105], "CHGRN": [104, 228, 86], "CHYLW": [244, 218, 72], "CHMGD": [197, 69, 195],
 		"CHMGF": [211, 166, 233], "CHBRN": [177, 145, 57], "CHWHT": [212, 234, 238], "LITRD": [241, 84, 105],
@@ -65,7 +73,40 @@ const PALETTE := {"NODTA": [163, 180, 183], "CHBLK": [7, 7, 7], "CHGRD": [125, 1
 		"CSTLN": [82, 90, 92], "SNDG1": [125, 137, 140], "SNDG2": [7, 7, 7], "DEPSC": [82, 90, 92],
 		"DEPCN": [125, 137, 140], "DEPDW": [212, 234, 238], "DEPMD": [186, 213, 225], "DEPMS": [152, 197, 242],
 		"DEPVS": [115, 182, 239], "DEPIT": [131, 178, 149], "TRFCD": [197, 69, 195], "TRFCF": [211, 166, 233],
-		"RESBL": [58, 120, 240], "NINFO": [235, 125, 54], "UINFD": [7, 7, 7]}
+		"RESBL": [58, 120, 240], "NINFO": [235, 125, 54], "UINFD": [7, 7, 7],
+		"SHIPS": [7, 7, 7], "PSTRK": [7, 7, 7], "SCLBR": [235, 125, 54], "CURSR": [235, 125, 54], "UIBCK": [212, 234, 238]}
+## J18 (ECDIS) : tables DUSK et NIGHT, mêmes jetons, valeurs RVB lues comme DAY_BRIGHT dans s57data/chartsymbols.xml
+## d'OpenCPN 5.14.2.
+const PALETTE_DUSK := {"NODTA": [41, 46, 46], "CHBLK": [54, 60, 61], "CHGRD": [54, 60, 61], "CHGRF": [41, 46, 46],
+		"CHRED": [80, 28, 35], "CHGRN": [35, 76, 29], "CHYLW": [81, 73, 24], "CHMGD": [74, 58, 81],
+		"CHMGF": [58, 20, 57], "CHBRN": [54, 44, 17], "CHWHT": [71, 78, 79], "LITRD": [80, 28, 35],
+		"LITGN": [35, 76, 29], "LITYW": [81, 73, 24], "LANDA": [44, 41, 27], "LANDF": [76, 56, 17],
+		"CSTLN": [54, 60, 61], "SNDG1": [41, 46, 46], "SNDG2": [71, 78, 79], "DEPSC": [54, 60, 61],
+		"DEPCN": [41, 46, 46], "DEPDW": [7, 7, 7], "DEPMD": [12, 14, 15], "DEPMS": [21, 27, 33],
+		"DEPVS": [22, 35, 47], "DEPIT": [21, 37, 31], "TRFCD": [74, 58, 81], "TRFCF": [58, 20, 57],
+		"RESBL": [19, 40, 80], "NINFO": [75, 38, 19], "UINFD": [71, 78, 79],
+		"SHIPS": [71, 78, 79], "PSTRK": [71, 78, 79], "SCLBR": [75, 38, 19], "CURSR": [75, 38, 19], "UIBCK": [7, 7, 7]}
+const PALETTE_NIGHT := {"NODTA": [7, 7, 7], "CHBLK": [31, 34, 35], "CHGRD": [31, 34, 35], "CHGRF": [16, 18, 18],
+		"CHRED": [59, 17, 10], "CHGRN": [22, 34, 7], "CHYLW": [41, 33, 10], "CHMGD": [52, 18, 52],
+		"CHMGF": [52, 18, 52], "CHBRN": [15, 13, 5], "CHWHT": [37, 41, 41], "LITRD": [59, 17, 10],
+		"LITGN": [22, 34, 7], "LITYW": [41, 33, 10], "LANDA": [13, 10, 8], "LANDF": [23, 17, 5],
+		"CSTLN": [37, 41, 41], "SNDG1": [31, 34, 35], "SNDG2": [43, 48, 48], "DEPSC": [37, 41, 41],
+		"DEPCN": [31, 34, 35], "DEPDW": [7, 7, 7], "DEPMD": [7, 7, 7], "DEPMS": [3, 4, 19],
+		"DEPVS": [3, 4, 19], "DEPIT": [8, 11, 9], "TRFCD": [58, 20, 58], "TRFCF": [52, 18, 52],
+		"RESBL": [21, 29, 69], "NINFO": [52, 28, 12], "UINFD": [43, 48, 48],
+		"SHIPS": [37, 41, 41], "PSTRK": [37, 41, 41], "SCLBR": [52, 28, 12], "CURSR": [52, 28, 12], "UIBCK": [7, 7, 7]}
+const JOUR := "DAY_BRIGHT"
+const PALETTES := {JOUR: PALETTE, "DUSK": PALETTE_DUSK, "NIGHT": PALETTE_NIGHT}
+## J18 : catégories d'affichage S-52 (0 Display Base, 1 Standard, 2 Other) des classes du rendu : la plus visible des
+## entrées de la table de présentation de chaque classe (s57data/chartsymbols.xml d'OpenCPN 5.14.2, tables Plain, Paper,
+## Simplified et Lines) ; une classe absente est Standard (entrée « ###### » de la même table). Isobathe de sécurité :
+## Display Base (S-52, procédure conditionnelle DEPCNT) ; sondes : Other.
+const BASE := 0
+const STANDARD := 1
+const TOUT := 2
+const CATEGORIE_CLASSES := {"DEPARE": 0, "LNDARE": 0, "SLCONS": 0, "PONTON": 0, "MORFAC": 0, "FLODOC": 0, "GATCON": 0,
+		"COALNE": 0, "LOKBSN": 0, "OBSTRN": 0, "BRIDGE": 0, "DEPCNT": 2, "PIPSOL": 2, "DRYDOC": 2, "BERTHS": 2,
+		"WRECKS": 2, "UWTROC": 2, "HRBFAC": 2, "SBDARE": 2, "LNDELV": 2, "RDOSTA": 2, "RADSTA": 2, "RSCSTA": 2}
 ## Couleurs S-57 (COLOUR) → jetons de palette.
 const COULEURS_S57 := {"1": "CHWHT", "2": "CHBLK", "3": "CHRED", "4": "CHGRN", "6": "CHYLW", "5": "RESBL",
 		"7": "CHGRD", "8": "CHBRN", "11": "NINFO", "12": "CHMGD"}
@@ -128,6 +169,51 @@ var securite_marquee := true:
 		_refaire()
 ## Carte 2D hôte (vue, échelle, conversion du plan à l'écran).
 var carte: Control = null
+## J18 (ECDIS) : palette (clé de PALETTES), quatre teintes (faux : deux, de part et d'autre de l'isobathe de sécurité,
+## S-52), profondeur de sécurité des sondes (NAN : celle de l'isobathe de sécurité, poste instructeur), catégorie
+## d'affichage la plus haute montrée (BASE, STANDARD, TOUT), SCAMIN appliqué, échelle des textes (noms, caractères des
+## feux), canevas des latitudes et longitudes, choix d'affichage gardés dans fichier_reglages (faux : l'hôte les garde).
+var palette := JOUR:
+	set(valeur):
+		if not PALETTES.has(valeur) or valeur == palette:
+			return
+		palette = valeur
+		_teintes.clear()
+		_couleurs_marques.clear()
+		_aplats_a_refaire = true
+		queue_redraw()
+var quatre_teintes := true:
+	set(valeur):
+		quatre_teintes = valeur
+		_aplats_a_refaire = true
+		queue_redraw()
+var profondeur_sondes := NAN:
+	set(valeur):
+		profondeur_sondes = valeur
+		_refaire()
+var categorie_max := TOUT:
+	set(valeur):
+		if valeur == categorie_max:
+			return
+		categorie_max = valeur
+		_aplats_a_refaire = true
+		queue_redraw()
+var scamin_actif := true:
+	set(valeur):
+		scamin_actif = valeur
+		_refaire()
+var echelle_texte := 1.0:
+	set(valeur):
+		echelle_texte = clampf(valeur, 1.0, 2.5)
+		_largeurs.clear()
+		_refaire()
+var canevas := true:
+	set(valeur):
+		canevas = valeur
+		_dessus.queue_redraw()
+var garder_reglages := true
+## J18 (ECDIS) : appelée avec la couche du dessus avant les mentions (trame d'Overscale, sous la mention de la carte).
+var avant_mentions := Callable()
 
 ## J11c : une cellule préparée pour le dessin (repère de la carte : socle/repere.gd point_carte).
 class CelluleRendu:
@@ -199,6 +285,7 @@ var _vue_ref := Transform2D.IDENTITY
 var _echelle_ref := 0.0
 var _taille_ref := Vector2.ZERO
 var _rect_ref := Rect2()
+var _cadre_ref := Rect2()               # J18 : vue élargie de la couche, repère de l'écran
 var _affichage := {}                   # catégorie (CATEGORIES) → montrée
 
 
@@ -293,7 +380,7 @@ func montrer(categorie: String, oui: bool) -> void:
 	if montre(categorie) == oui:
 		return
 	_affichage[categorie] = oui
-	if ReglagesLocaux.ecriture_permise():
+	if garder_reglages and ReglagesLocaux.ecriture_permise():
 		var fichier := ConfigFile.new()
 		fichier.load(fichier_reglages)
 		fichier.set_value("affichage", categorie, oui)
@@ -308,14 +395,14 @@ func cellules() -> PackedStringArray:
 	return noms
 
 
-static func couleur(jeton: String) -> Color:
-	var rvb: Array = PALETTE.get(jeton, [255, 0, 255])
+static func couleur(jeton: String, nom_palette := JOUR) -> Color:
+	var rvb: Array = (PALETTES.get(nom_palette, PALETTE) as Dictionary).get(jeton, [255, 0, 255])
 	return Color8(int(rvb[0]), int(rvb[1]), int(rvb[2]))
 
 
 func c(jeton: String) -> Color:
 	if not _teintes.has(jeton):            # J11c : couleurs de la palette en cache
-		_teintes[jeton] = couleur(jeton)
+		_teintes[jeton] = couleur(jeton, palette)
 	return _teintes[jeton]
 
 
@@ -334,6 +421,16 @@ static func jeton_profondeur(drval1: float, drval2: float, faible: float, securi
 	if drval1 < grande:
 		return "DEPMD"
 	return "DEPDW"
+
+
+## J18 : catégorie d'affichage S-52 d'une classe (CATEGORIE_CLASSES ; Standard par défaut).
+static func categorie(classe: String) -> int:
+	return CATEGORIE_CLASSES.get(classe, STANDARD)
+
+
+## J18 : vrai si un objet de SCAMIN `scamin` est masqué au dénominateur d'affichage `d` (filtrage SCAMIN en vigueur).
+func _sous_scamin(scamin: float, d: float) -> bool:
+	return scamin_actif and scamin > 0.0 and d > scamin
 
 
 ## Texte d'une sonde : partie entière et décimale en indice sous 31 m (comme la S-52), "" pour une cote négative.
@@ -450,7 +547,7 @@ static func preparer_cellule(rendu: Dictionary, isobathes: Dictionary) -> Cellul
 		var a: Dictionary = p.get("a", {})
 		var position := Repere.point_carte(float(p["n"]), float(p["e"]))
 		cellule.points.append({"c": str(p["c"]), "k": str(p.get("k", "point")), "x": str(p.get("x", "")), "a": a,
-				"position": position, "scamin": float(a.get("SCAMIN", "0"))})
+				"position": position, "scamin": float(a.get("SCAMIN", "0")), "cat": categorie(str(p["c"]))})
 		var cle := _cle_bloc(position, BLOC)
 		var indices: PackedInt32Array = cellule.blocs_points.get(cle, PackedInt32Array())
 		indices.append(cellule.points.size() - 1)
@@ -506,6 +603,9 @@ static func _ajouter_ligne(cellule: CelluleRendu, o: Dictionary, contour: bool) 
 			style = "batiment"
 		"MORFAC", "CAUSWY", "DRYDOC", "FLODOC", "GATCON":
 			style = "ouvrage"
+	var cat := categorie(classe)
+	if cat != STANDARD:
+		style += "#%d" % cat                 # J18 : catégorie d'affichage (Standard sans suffixe)
 	if scamin > 0.0:
 		style += "@%d" % int(scamin)
 	cellule.scamins[style] = scamin
@@ -526,7 +626,8 @@ static func _ajouter_ligne(cellule: CelluleRendu, o: Dictionary, contour: bool) 
 			for point in points:
 				boite = boite.expand(point)
 		if not jeton.is_empty():
-			cellule.tirets[niveau].append({"jeton": jeton, "points": points, "boite": boite, "scamin": scamin})
+			cellule.tirets[niveau].append({"jeton": jeton, "points": points, "boite": boite, "scamin": scamin,
+					"cat": cat})
 			continue
 		if classe == "DEPCNT" and attributs.has("VALDCO"):
 			cellule.isobathes[niveau].append({"valeur": float(attributs["VALDCO"]), "points": points, "boite": boite,
@@ -564,6 +665,8 @@ func _jeton_surface(s: Dictionary) -> String:
 		"DEPARE", "DRGARE":
 			var d1 := float(a.get("DRVAL1", "0"))
 			var d2 := float(a.get("DRVAL2", str(d1)))
+			if not quatre_teintes:              # J18 : deux teintes de part et d'autre de la profondeur de sécurité
+				return jeton_profondeur(d1, d2, profondeur_securite, profondeur_securite, profondeur_securite)
 			return jeton_profondeur(d1, d2, profondeur_faible, profondeur_securite, profondeur_grande)
 		"UNSARE":
 			return "NODTA"
@@ -585,7 +688,7 @@ func _construire_aplats(cellule: CelluleRendu) -> void:
 	var indices := PackedInt32Array()
 	for s in cellule.surfaces:
 		var jeton := _jeton_surface(s)
-		if jeton.is_empty():
+		if jeton.is_empty() or categorie(str(s["c"])) > categorie_max:
 			continue
 		var teinte := c(jeton)
 		if str(s["c"]) == "TSEZNE":
@@ -649,6 +752,22 @@ func cellules_dessinees() -> PackedStringArray:
 	return noms
 
 
+## J18 (ECDIS) : cellules dessinées à la dernière image (emprise, échelle de compilation : mention Overscale).
+func cellules_rendu_dessinees() -> Array[CelluleRendu]:
+	return _dessinees
+
+
+## J18 (ECDIS, échelle automatique) : échelle de compilation de la cellule d'usage le plus grand qui contient le point
+## (repère de la carte) ; 0 : aucune.
+func echelle_au_point(point: Vector2) -> float:
+	var choisie: CelluleRendu = null
+	for cellule in _cellules:
+		if cellule.echelle > 0.0 and (cellule.illimitee or cellule.emprise.has_point(point)) \
+				and (choisie == null or cellule.usage > choisie.usage):
+			choisie = cellule
+	return choisie.echelle if choisie != null else 0.0
+
+
 # --- Dessin ------------------------------------------------------------------------------------------------------
 
 func _vue() -> Transform2D:
@@ -659,12 +778,15 @@ func _echelle() -> float:
 	return float(carte.call("echelle_px_par_m")) if carte != null else 1.0
 
 
-## Rectangle de l'écran dans le repère de la carte.
-func _vue_carte(vue: Transform2D) -> Rect2:
+## Rectangle (boîte englobante) de l'écran, ou du rectangle `ecran` de l'écran, dans le repère de la carte ; J18 : par
+## ses quatre coins (vue tournée, cap en haut).
+func _vue_carte(vue: Transform2D, ecran := Rect2()) -> Rect2:
+	var r := ecran if ecran.has_area() else Rect2(Vector2.ZERO, size)
 	var inverse := vue.affine_inverse()
-	var a := inverse * Vector2.ZERO
-	var b := inverse * size
-	return Rect2(a, Vector2.ZERO).expand(b)
+	var boite := Rect2(inverse * r.position, Vector2.ZERO)
+	for coin: Vector2 in [Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]:
+		boite = boite.expand(inverse * coin)
+	return boite
 
 
 ## Couche du fond (chaque image) : fond sans donnée et aplats des cellules choisies ; la couche des traits et symboles
@@ -691,8 +813,11 @@ func _draw() -> void:
 			_cible.draw_mesh(cellule.aplats, null, vue)
 	var rapport := echelle / maxf(_echelle_ref, 1e-12)
 	var facteur := _facteur_ecran()
-	var meme_contenu := not _a_refaire and choisies == _dessinees and size == _taille_ref and facteur == _facteur_ref
-	if meme_contenu and echelle == _echelle_ref and _rect_ref.encloses(vue_carte):
+	var meme_contenu := not _a_refaire and choisies == _dessinees and size == _taille_ref and facteur == _facteur_ref \
+			and is_equal_approx(vue.get_rotation(), _vue_ref.get_rotation())
+	# J18 : la vue doit rester dans l'image déplacée (repère de l'écran : vaut aussi pour une vue tournée).
+	if meme_contenu and echelle == _echelle_ref and Rect2(_cadre_ref.position + vue.origin - _vue_ref.origin,
+			_cadre_ref.size).encloses(Rect2(Vector2.ZERO, size)):
 		_image_couche.position = _origine_image + (vue.origin - _vue_ref.origin)        # déplacement seul
 		_image_couche.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	elif meme_contenu and rapport > 1.0 / RAPPORT_ZOOM_MAX and rapport < RAPPORT_ZOOM_MAX:
@@ -710,9 +835,9 @@ func _draw() -> void:
 		_taille_ref = size
 		_facteur_ref = facteur
 		var marge := minf(MARGE_COUCHE, maxf(0.0, (COTE_IMAGE_MAX / (maxf(size.x, size.y) * facteur) - 1.0) * 0.5))
-		_rect_ref = vue_carte.grow_individual(vue_carte.size.x * marge, vue_carte.size.y * marge,
-				vue_carte.size.x * marge, vue_carte.size.y * marge)
-		var cadre := Rect2(vue * _rect_ref.position, _rect_ref.size * echelle)
+		var cadre := Rect2(-size * marge, size * (1.0 + 2.0 * marge))      # vue élargie, repère de l'écran
+		_cadre_ref = cadre
+		_rect_ref = _vue_carte(vue, cadre)
 		_origine_image = cadre.position.floor()
 		# Image aux pixels de l'écran (échelle du texte du poste : content_scale_factor), affichée à la taille logique.
 		_vue_couche.size = Vector2i(clampi(ceili((cadre.end.x - _origine_image.x) * facteur), 1, COTE_IMAGE_MAX),
@@ -736,7 +861,7 @@ func _dessiner_couche() -> void:
 	var echelle := _echelle_ref
 	var d := denominateur(echelle)
 	var rect := _rect_ref
-	var ecran := Rect2(vue * rect.position, rect.size * echelle)
+	var ecran := _cadre_ref
 	var securite := isobathe_securite() if securite_marquee else NAN
 	for rang in _dessinees.size():
 		var cellule := _dessinees[rang]
@@ -757,7 +882,7 @@ func _dessiner_couche() -> void:
 		for cle: Vector2i in _blocs(marge, BLOC, cellule.blocs_points):
 			for indice: int in cellule.blocs_points[cle]:
 				var p: Dictionary = cellule.points[indice]
-				if p["scamin"] > 0.0 and d > p["scamin"]:
+				if _sous_scamin(p["scamin"], d) or int(p["cat"]) > categorie_max:
 					continue
 				if not montre("balisage") and est_balisage(p):
 					continue
@@ -767,11 +892,11 @@ func _dessiner_couche() -> void:
 				if ecran.grow(60.0).has_point(position):
 					liste.append([p, position])
 	_dessiner_points(liste, occupation)
-	if montre("isobathes"):
+	if montre("isobathes") and categorie_max >= TOUT:
 		_dessiner_valeurs_isobathes(vue, rect, d, ecran, occupation)
-	if montre("sondes"):
-		_dessiner_sondes(vue, rect, d, securite if is_finite(securite) or not securite_marquee else profondeur_securite,
-				occupation, ecran)
+	if montre("sondes") and categorie_max >= TOUT:
+		var seuil := securite if is_finite(securite) or not securite_marquee else profondeur_securite
+		_dessiner_sondes(vue, rect, d, profondeur_sondes if is_finite(profondeur_sondes) else seuil, occupation, ecran)
 	_cible = self
 
 
@@ -780,7 +905,10 @@ func _dessiner_dessus() -> void:
 	if _actives.is_empty():
 		return
 	_cible = _dessus
-	_dessiner_canevas()
+	if canevas:
+		_dessiner_canevas()
+	if avant_mentions.is_valid():
+		avant_mentions.call(_dessus)
 	_dessiner_mentions()
 	_cible = self
 
@@ -822,16 +950,19 @@ func _dessiner_traits(cellule: CelluleRendu, niveau: int, vue: Transform2D, vue_
 	var rect := vue_carte.grow(cote * 0.5)
 	for style: String in cellule.traits[niveau]:
 		var scamin: float = cellule.scamins.get(style, 0.0)
-		if scamin > 0.0 and d > scamin:
+		if _sous_scamin(scamin, d):
 			continue
-		var base := style.get_slice("@", 0)
+		var base := style.get_slice("@", 0).get_slice("#", 0)
+		var cat := style.get_slice("@", 0).get_slice("#", 1).to_int() if "#" in style else STANDARD
 		if base == "batiment" and echelle < ECHELLE_BORDS_BATIMENTS:
 			continue
 		var isobathe := base.begins_with("isobathe:")
 		var valeur := float(base.trim_prefix("isobathe:")) if isobathe else NAN
 		var de_securite := is_finite(securite) and absf(valeur - securite) < 1e-6
-		if isobathe and not de_securite and not montre("isobathes"):
+		if isobathe and not de_securite and (not montre("isobathes") or categorie_max < TOUT):
 			continue                                     # l'isobathe de sécurité reste, comme sur un ECDIS
+		if not isobathe and cat > categorie_max:
+			continue                                     # J18 : catégorie d'affichage non montrée
 		var blocs: Dictionary = cellule.traits[niveau][style]
 		var segments := PackedVector2Array()
 		for cle: Vector2i in _blocs(rect, cote, blocs):
@@ -870,7 +1001,7 @@ func _dessiner_tirets(tirets: Array, vue: Transform2D, vue_carte: Rect2, d: floa
 		var boite_ligne := (ligne["boite"] as Rect2).grow(1.0)
 		if not boite_ligne.intersects(vue_carte):
 			continue
-		if ligne["scamin"] > 0.0 and d > ligne["scamin"]:
+		if _sous_scamin(ligne["scamin"], d) or int(ligne["cat"]) > categorie_max:
 			continue
 		if exclusions.any(func(e: Rect2) -> bool: return e.encloses(boite_ligne)):
 			continue                                     # sous une cellule plus fine
@@ -980,7 +1111,7 @@ func _dessiner_sondes(vue: Transform2D, vue_carte: Rect2, d: float, securite: fl
 	var dernieres := {}
 	for rang in range(_dessinees.size() - 1, -1, -1):
 		var cellule := _dessinees[rang]
-		if cellule.scamin_sondes > 0.0 and d > cellule.scamin_sondes:
+		if _sous_scamin(cellule.scamin_sondes, d):
 			continue
 		for cle: Vector2i in _blocs(vue_carte, BLOC, cellule.sondes):
 			var positions: PackedVector2Array = cellule.sondes[cle][0]
@@ -1026,7 +1157,7 @@ func _dessiner_valeurs_isobathes(vue: Transform2D, vue_carte: Rect2, d: float, e
 	for rang in range(_dessinees.size() - 1, -1, -1):
 		var cellule := _dessinees[rang]
 		for ligne: Dictionary in cellule.isobathes[cellule.niveau(_echelle_ref)]:
-			if ligne["scamin"] > 0.0 and d > ligne["scamin"]:
+			if _sous_scamin(ligne["scamin"], d):
 				continue
 			if not (ligne["boite"] as Rect2).grow(1.0).intersects(vue_carte):
 				continue
@@ -1124,7 +1255,8 @@ func _dessiner_points(liste: Array, occupation: Dictionary) -> void:
 		var o: Vector2 = rang[1][1]
 		var texte: String = p["x"]
 		var est_feu: bool = p["c"] == "LIGHTS"
-		var largeur := _largeur(police, texte, TAILLE_TEXTE)
+		var taille := roundi(TAILLE_TEXTE * echelle_texte)          # J18 : Text Scale de l'ECDIS (1 au poste instructeur)
+		var largeur := _largeur(police, texte, taille)
 		var places: Array[Vector2]
 		if p["k"] == "nom":
 			places = [Vector2(-0.5 * largeur, 4.0), Vector2(-0.5 * largeur, 18.0), Vector2(-0.5 * largeur, -10.0)]
@@ -1135,8 +1267,8 @@ func _dessiner_points(liste: Array, occupation: Dictionary) -> void:
 			places = [Vector2(9.0, -6.0), Vector2(9.0, 14.0), Vector2(-9.0 - largeur, -6.0), Vector2(-9.0 - largeur, 14.0)]
 		for place: Vector2 in places:
 			var position := o + place
-			if not _occupe(occupation, Rect2(position - Vector2(0.0, TAILLE_TEXTE), Vector2(largeur, TAILLE_TEXTE + 3.0))):
-				_cible.draw_string(police, position, texte, HORIZONTAL_ALIGNMENT_LEFT, -1, TAILLE_TEXTE, couleur_texte(est_feu))
+			if not _occupe(occupation, Rect2(position - Vector2(0.0, taille), Vector2(largeur, taille + 3.0))):
+				_cible.draw_string(police, position, texte, HORIZONTAL_ALIGNMENT_LEFT, -1, taille, couleur_texte(est_feu))
 				break
 
 
@@ -1174,8 +1306,8 @@ func _dessiner_feu(p: Dictionary, o: Vector2) -> void:
 		while fin <= debut:
 			fin += TAU
 		var gamma := _convergence(p["position"])
-		var a0 := debut - gamma - PI * 0.5
-		var a1 := fin - gamma - PI * 0.5
+		var a0 := debut - gamma - PI * 0.5 + _vue_ref.get_rotation()      # J18 : vue tournée (cap en haut)
+		var a1 := fin - gamma - PI * 0.5 + _vue_ref.get_rotation()
 		_cible.draw_arc(o, RAYON_SECTEUR, a0, a1, maxi(8, int((a1 - a0) * 24.0)), teinte, 3.0, true)
 		for angle: float in [a0, a1]:
 			var bout := o + Vector2.from_angle(angle) * RAYON_SECTEUR * 1.25
@@ -1528,8 +1660,11 @@ func _dessiner_mentions() -> void:
 		largeur = maxf(largeur, police.get_string_size(ligne, HORIZONTAL_ALIGNMENT_LEFT, -1, TAILLE_TEXTE - 1).x)
 	largeur = minf(largeur, size.x * 0.6)
 	var origine := Vector2(size.x - largeur - 12.0, size.y - lignes.size() * hauteur - 8.0)
+	# J18 : hors du jour, fond et texte de la palette (Dusk, Night : pas de blanc vif à la passerelle de nuit).
+	var jour := palette == JOUR
 	_cible.draw_rect(Rect2(origine - Vector2(6.0, 4.0), Vector2(largeur + 12.0, lignes.size() * hauteur + 8.0)),
-			Habillage.FOND_ETIQUETTE)
+			Habillage.FOND_ETIQUETTE if jour else Color(c("UIBCK"), 0.8))
 	for i in lignes.size():
 		_cible.draw_string(police, origine + Vector2(0.0, (i + 1) * hauteur - 3.0), lignes[i], HORIZONTAL_ALIGNMENT_LEFT,
-				largeur, TAILLE_TEXTE - 1, Habillage.AVERTISSEMENT if i == 0 else Habillage.TEXTE_CARTE)
+				largeur, TAILLE_TEXTE - 1, (Habillage.AVERTISSEMENT if i == 0 else Habillage.TEXTE_CARTE) if jour
+				else c("CHRED"))

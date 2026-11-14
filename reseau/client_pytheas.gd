@@ -1113,6 +1113,16 @@ func _preparer_paquet(z: Protocole.Zone) -> void:
 			_journal("paquet de la zone : %s demandé au serveur (%d octets)" % [fichier.chemin, fichier.taille])
 
 
+## J18 (ECDIS) : cartes S-57 du paquet voulues dès maintenant ; la zone déjà reçue (rôle choisi après la connexion, à
+## l'écran d'accueil) voit ses cartes lues ou demandées tout de suite.
+func vouloir_cartes_s57() -> void:
+	if cartes_s57_voulues:
+		return
+	cartes_s57_voulues = true
+	if zone != null:
+		_preparer_paquet(zone)
+
+
 func _recevoir_morceau(morceau: Dictionary) -> void:
 	var octets := paquet_zone.recevoir(morceau)
 	if not paquet_zone.erreur.is_empty():

@@ -5,7 +5,7 @@
 # dernière adresse gardée dans fichier_reglages, sauf
 # --sans-reglages), bouton « Se connecter ». Étape 2, session établie : navires attribués à une cabine par l'instructeur
 # (salle.cabines, avec le nombre de fenêtres qui les suivent déjà), rôle de la fenêtre (tout-en-un, conning, vue 3D ;
-# ECDIS provisoire depuis la 0.15.1 ; radar : à venir, grisé), bouton « Embarquer ». Sans navire attribué, l'écran le dit et attend la salle
+# ECDIS de Phileas ECDIS depuis J18 ; radar : à venir, grisé), bouton « Embarquer ». Sans navire attribué, l'écran le dit et attend la salle
 # suivante. Rien n'est calculé ici : le poste se connecte (connexion_demandee) et demande le navire (embarquement_demande).
 # 0.13.2 : la session de l'écran d'accueil n'occupe aucun navire ; navire et rôle partent ensemble à l'embarquement.
 # Rôles : tout-en-un (seule sur son navire) et conning conduisent ; vue 3D et ECDIS affichent ; radar : à venir. J7 :
@@ -15,9 +15,9 @@
 # J8 : niveau de rendu de la vue 3D (compatibilité, standard, élevé ; socle/rendu.gd), gardé ; un changement de moteur
 # de Godot relance Phileas (même écran d'accueil), un changement sans changement de moteur s'applique tout de suite.
 # 0.16.0 (J9a) : deux applications (poste/applications.gd) : l'écran ne propose que les rôles de la sienne (Phileas Vue :
-# vue 3D, vue + conning, et la tout-en-un, outil d'essai ; Phileas Instruments : conning, onglets et instruments, ECDIS
-# provisoire, sans niveau de rendu puisqu'il n'a pas de vue 3D) ; nouveaux rôles vue_conning et instruments (GPS, gyro et
-# compas, loch, clinomètre, aussi en cases à cocher). Le serveur, le navire et le rôle de l'embarquement
+# vue 3D, vue + conning, et la tout-en-un, outil d'essai ; Phileas Instruments : conning, onglets et instruments ;
+# J18, Phileas ECDIS : l'ECDIS ; sans niveau de rendu hors de Phileas Vue) ; nouveaux rôles vue_conning et
+# instruments (GPS, gyro et compas, loch, clinomètre, aussi en cases à cocher). Le serveur, le navire et le rôle de l'embarquement
 # sont gardés (choix_garde) : Phileas Vue relancé sans option les reprend sans écran d'accueil (ni clavier ni souris).
 # 0.17.0 (J9b) : bouton « Écran de cabine » : la fenêtre se signale au serveur comme un écran de la cabine (grand
 # numéro) et attend que l'instructeur l'installe au configurateur ; ce choix est gardé (ecran_garde) : l'exécutable
@@ -43,8 +43,8 @@ signal rendu_change(niveau: String)
 ## 0.17.0 : « Écran de cabine » choisi : le poste se connecte en écran piloté par le serveur (mode configuration).
 signal configuration_demandee(adresse: String, port: int)
 
-## Rôles proposés, dans l'ordre (radar : à venir, non disponible ; 0.15.1 : ECDIS provisoire, carte 2D en attendant
-## l'ECDIS de J18) ; ROLE_ONGLETS : cases à cocher.
+## Rôles proposés, dans l'ordre (radar : à venir, non disponible ; J18 : ECDIS, application Phileas ECDIS) ;
+## ROLE_ONGLETS : cases à cocher.
 const ROLE_ONGLETS := "onglets"
 const ROLES: Array[Array] = [
 	[Protocole.FENETRE_VUE3D, "Vue 3D (passerelle) — affichage seul"],
@@ -61,7 +61,7 @@ const ROLES: Array[Array] = [
 	[Protocole.FENETRE_SIGNAUX, "Signaux sonores"],
 	[Protocole.FENETRE_VUE, "Vue (pilote la vue 3D du navire)"],
 	[ROLE_ONGLETS, "Plusieurs onglets dans cette fenêtre (cocher ci-dessous)"],
-	[Protocole.FENETRE_ECDIS, "ECDIS provisoire (carte 2D, navire propre seul) — affichage seul"],
+	[Protocole.FENETRE_ECDIS, "ECDIS (Phileas ECDIS) — affichage seul"],
 	[Protocole.FENETRE_RADAR, "Radar (à venir)"],
 	[Protocole.FENETRE_TOUT_EN_UN, "Tout-en-un — OUTIL D'ESSAI (vérité du serveur) — seule sur son navire"],
 ]
