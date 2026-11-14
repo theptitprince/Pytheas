@@ -322,6 +322,7 @@ def _demarrer_radar(args: argparse.Namespace, salle: Salle) -> Any:
     radar.demarrer()
     salle.installations.append(radar.installer)
     salle.rappels_apres_pas.append(radar.rappel)
+    salle.radar = radar
     radar.installer(salle.exercice)
     return radar
 

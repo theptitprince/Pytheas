@@ -172,6 +172,10 @@ ECLAIRAGE = "eclairage"
 MONDE = "monde"
 INSTRUMENTS_FLUX = "instruments"
 TYPES_CLIENT_TCP = (*TYPES_CLIENT_TCP, COMMANDE, AFFICHEUR, AIS, ECLAIRAGE)
+# J20 (0.39.0) : réglages de l'émetteur-récepteur du radar (émission, échelle, impulsion), envoyés par la fenêtre radar.
+REGLAGES_RADAR = "radar"
+FENETRES_RADAR = ("radar",)
+TYPES_CLIENT_TCP = (*TYPES_CLIENT_TCP, REGLAGES_RADAR)
 # Commande par groupe d'organes (ETDEL, 07/11/2026) : le poste aux commandes est tenu par groupe ; message commande de la
 # cabine (`groupe` : ce qu'elle prend), état publié par etat_commande à toutes les fenêtres du navire. Groupes d'un navire :
 # machines (leviers, mode, drapeaux), barre (barre commune) ou safran_<nom> (safrans commandés un à un), propulseurs (ordre
@@ -1735,6 +1739,10 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
            "destination": (_CHAINE_OU_NULL, None), "tirant": (_NOMBRE_OU_NULL, None),
            "eta": (_CHAINE_OU_NULL, None), "personnes": (_ou_null(_entier), None)},
           _au_moins_un("en_service", "statut", "destination", "tirant", "eta", "personnes")),
+    # J20 : portée en m (une des échelles du radar), impulsion en s (0 : choisie selon l'échelle) ; null : inchangé.
+    REGLAGES_RADAR: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "emission": (_ou_null(_booleen), None),
+                      "portee": (_NOMBRE_OU_NULL, None), "impulsion": (_NOMBRE_OU_NULL, None)},
+                     _au_moins_un("emission", "portee", "impulsion")),
     ECLAIRAGE: ({"id": _ID, "heure": (_CHAINE_OU_NULL, None),
                  "transition": (_nombre_non_negatif, TRANSITION_ECLAIRAGE_DEFAUT)}, None),
     ETAT_PILOTE: ({"navire": (_chaine_non_vide, _OBLIGATOIRE), "pilote": (_PILOTE, _OBLIGATOIRE)}, None),

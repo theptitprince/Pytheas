@@ -143,6 +143,7 @@ class ServeurRadar:
     def __init__(self, navire: str, destination: tuple[str, int], reglages: Reglages = Reglages(),
                  fichier_reglages: Path | None = None, journal: Any = print) -> None:
         self.navire = navire
+        self.nom_navire: str | None = None             # nom du navire dans l'exercice servi (installer)
         self.destination = destination
         self.reglages = reglages
         self.fichier_reglages = fichier_reglages
@@ -193,6 +194,7 @@ class ServeurRadar:
             (n for n, navire in exercice.navires.items() if navire.modele_bibliotheque == self.navire), None)
         if nom is None and exercice.navires:
             self.journal(f"radar : navire « {self.navire} » absent de l'exercice : aucun rayon")
+        self.nom_navire = nom
         antenne = antenne_du_navire(exercice.navires[nom].donnees) if nom is not None else None
         self._exercice = exercice
         self._noms = tuple(exercice.monde.etats)

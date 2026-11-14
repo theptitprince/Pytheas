@@ -195,7 +195,7 @@ from pytheas.commun.protocole import (
     CHAMPS_PILOTE, ETAT_PILOTE, FENETRES_MARQUES, FENETRES_PILOTE, MARQUES, PILOTE, lire_meteo,
     DEPLACER, EXERCICE_PREPARATION, PNJ, ROUTE, ACTION_AJOUTER, COMMANDE_CHOIX_PROPULSEURS, ACQUITTER, ACQUITTEMENTS_MAX, ETAT_ACQUITTEMENTS,
     fenetres_alarme,
-    ACTION_DECLENCHER, AFFICHEUR, AIS, COMMANDE, ECLAIRAGE, FENETRES_COMMANDE, FENETRES_MONDE, FENETRES_VERITE,
+    ACTION_DECLENCHER, AFFICHEUR, AIS, COMMANDE, ECLAIRAGE, FENETRES_RADAR, REGLAGES_RADAR, FENETRES_COMMANDE, FENETRES_MONDE, FENETRES_VERITE,
     INSTRUMENTS, STATUT_AIS_MAX, TRANSITION_ECLAIRAGE_MAX, lire_voyage_ais,
     COMMANDE_BARRE, ETAT_COMMANDE, GROUPE_SAFRANS,
     ACTIONS_CONFIGURATEUR, CONFIGURATEUR, ECRAN, FENETRE_ECRAN, MODE_SIMULATION,
@@ -1001,6 +1001,8 @@ class ServeurReseau:
                 return self._afficheur(session, message, id_message)
             if type_message == AIS:
                 return self._ais(session, message, id_message)
+            if type_message == REGLAGES_RADAR:            # J20
+                return self._radar(session, message, id_message)
             if type_message == ECLAIRAGE:
                 return await self._eclairage(session, message, id_message)
             if type_message == ECRAN:                     # 0.17.0
@@ -2167,6 +2169,32 @@ class ServeurReseau:
         pas = self.exercice.monde.regler_afficheur(nom, instrument, lu["marche"], copie)
         self._journal(f"{session.nom} : afficheur « {instrument}/{copie} » de « {nom} » "
                       f"{'allumé' if lu['marche'] else 'éteint'} (pas {pas})")
+        return {"type": ACCUSE, "id": id_message}
+
+    def _radar(self, session: _Session, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:
+        """J20 : réglages de l'émetteur-récepteur du radar du navire de la cabine (fenêtre radar), appliqués au rayon
+        suivant par le processus radar."""
+        from pytheas.serveur.capteurs.radar.processus import Reglages, appliquer_reglages
+
+        lu = lire_client(message, REGLAGES_RADAR)
+        nom = self._navire_cabine(session, lu["navire"], REGLAGES_RADAR, FENETRES_RADAR, "de radar")
+        radar = self.salle.radar
+        if radar is None or radar.nom_navire != nom:
+            raise ErreurProtocole(f"radar : « {nom} » n'a pas de radar en service sur ce serveur")
+        demande: dict[str, Any] = {}
+        if lu["emission"] is not None:
+            demande["emission"] = lu["emission"]
+        if lu["portee"] is not None:
+            demande["portee_milles"] = round(lu["portee"] / 1852.0, 3)
+        if lu["impulsion"] is not None:
+            demande["impulsion_us"] = "auto" if lu["impulsion"] == 0 else round(lu["impulsion"] * 1e6, 3)
+        try:
+            # shortcut: contrôlé avec les échelles de l'antenne par défaut ; à revoir quand [[radars]] en donnera d'autres.
+            appliquer_reglages(Reglages(), demande)
+        except ValueError as panne:
+            raise ErreurProtocole(f"radar : {panne}") from panne
+        radar.commander(**demande)
+        self._journal(f"{session.nom} : radar de « {nom} » : {demande}")
         return {"type": ACCUSE, "id": id_message}
 
     def _ais(self, session: _Session, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:

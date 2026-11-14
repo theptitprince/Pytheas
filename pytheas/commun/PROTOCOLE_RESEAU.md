@@ -945,6 +945,25 @@ du navire, réémis aussitôt à leur changement (ITU-R M.1371-5 : à chaque cha
 de voyage sont publiées dans `instruments.navire.ais` (absentes : non disponibles) et journalisées avec le réglage
 « ais » de la cabine (rejeu : redéposé tel quel).
 
+### radar
+
+```json
+{"type": "radar", "id": 70, "navire": "propre", "emission": true, "portee": 11112.0, "impulsion": 0}
+```
+
+(J20, 0.39.0, cabine, fenêtre `radar` : `FENETRES_RADAR`) Réglages de l'émetteur-récepteur du radar du navire, lancé
+par `--radar` (§ 6.3 des consignes) : appliqués par le processus radar au rayon suivant ; accusé, ou `erreur` (navire
+sans radar en service, échelle ou impulsion inconnue). Au moins l'un des trois champs. Non journalisés pour le rejeu
+(à venir). La vidéo part en UDP (§ 7, « vidéo radar »).
+
+| Champ | Type | Présence (défaut) | Sens |
+|---|---|---|---|
+| id | entier ou null | facultatif (`null`) | rendu dans l'accusé ou l'erreur |
+| navire | chaîne non vide | obligatoire | navire de la cabine |
+| emission | booléen ou null | facultatif (`null` : inchangée) | vrai : émission ; faux : veille, plus aucun rayon |
+| portee | nombre ou null | facultatif (`null` : inchangée) | m, une des échelles du radar (0,25 à 24 NM ; ramenée en milles au millième) |
+| impulsion | nombre ou null | facultatif (`null` : inchangée) | s, une des impulsions de l'antenne ; 0 : choisie selon l'échelle |
+
 ### eclairage
 
 ```json
@@ -1735,6 +1754,35 @@ l'option, le champ `bienvenue.prediction` et les constantes `HORIZON_PREDICTION_
 `PERIODE_PREDICTION` (décision d'ETDEL du 27/10/2026). Reçu d'un ancien serveur, c'est un type inconnu : la trame est
 refusée et le datagramme ignoré (§ 10). Le prédicteur ECDIS (arc à vitesse et taux de giration constants) est tracé
 par le poste à partir de `u`, `v`, `r` et du cap de l'état.
+
+### vidéo radar (processus radar → client radar)
+
+(J20, 0.39.0) Vidéo brute du radar de `--radar`, calculée depuis l'antenne (§ 6.3 des consignes), en UDP vers
+`--radar-video adresse:port` (127.0.0.1:47302 par défaut, `PORT_VIDEO_DEFAUT`), hors abonnement : un rayon par
+datagramme de 1 072 octets (sous 1 400 : pas de fragmentation ; un rayon perdu reste celui du tour précédent chez le
+client), binaire petit-boutiste, codé et décodé par `pytheas/serveur/capteurs/radar/video.py` (`coder`, `decoder`).
+8 bits par case : 0,88 Mo/s par radar à 24 tr/min (réseau filaire). Cases de l'antenne vers la portée ; valeur d'une
+case en dB au-dessus du bruit = `zero + code × pas_db` (vidéo brute, avant gain, STC et FTC, faits par le client).
+
+| Octets | Type | Champ | Contenu |
+|---|---|---|---|
+| 0–3 | 4 car. | magique | `PYRV` |
+| 4 | u8 | version | 1 |
+| 5 | u8 | bits | bits par case (8) |
+| 6 | u8 | radar | numéro du radar du navire (0) |
+| 7 | u8 | réservé | 0 |
+| 8–11 | u32 | balayage | numéro du tour d'antenne depuis le début de l'exercice |
+| 12–15 | u32 | pas | numéro du pas de l'instantané du calcul |
+| 16–23 | f64 | heure | heure de simulation de cet instantané (s) |
+| 24–25 | u16 | gisement | premier gisement, en 1/2 048 de tour depuis l'avant, sens horaire |
+| 26–27 | u16 | rayons | nombre de rayons du datagramme (1) |
+| 28–31 | f32 | cap | cap vrai du navire à cet instantané (rad, [0, 2π[) |
+| 32–35 | f32 | portée | bord extérieur de la dernière case (m) |
+| 36–37 | u16 | cases | cases par rayon (1 024) |
+| 38–39 | u16 | impulsion | durée d'impulsion (ns) |
+| 40–43 | f32 | zéro | dB au-dessus du bruit du code 0 (−10) |
+| 44–47 | f32 | pas_db | dB par code (0,375) |
+| 48– | u8 × n | cases | rayons × cases |
 
 ## 8. Environnement : réglages, marée, courants, zones et rafales
 
