@@ -241,8 +241,8 @@ func _appliquer(option: String, valeur: String) -> void:
 			else:
 				arc_panorama = lus
 		"--application":
-			if valeur not in ["vue", "instruments"]:
-				erreurs.append("--application : vue ou instruments attendu (reçu « %s »)" % valeur)
+			if valeur not in ["vue", "instruments", "radar"]:
+				erreurs.append("--application : vue, instruments ou radar attendu (reçu « %s »)" % valeur)
 			else:
 				application = valeur
 		"--seuil-hsq":

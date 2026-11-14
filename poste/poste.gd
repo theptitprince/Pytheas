@@ -715,7 +715,8 @@ func _sur_affectation(recue: Dictionary) -> void:
 		simulation = false
 		_ecran_conf.message = "Rôle « %s » : lancer %s sur cet écran" % [texte_role(roles),
 				Applications.NOMS[Applications.VUE if Applications.role_admis(roles, Applications.VUE)
-				else Applications.INSTRUMENTS]]
+				else (Applications.RADAR if Applications.role_admis(roles, Applications.RADAR)
+				else Applications.INSTRUMENTS)]]
 	print("PHILEAS écran %d : %s%s" % [int(recue["numero"]), "simulation, " + roles if simulation else "configuration",
 			"" if str(recue["nom"]).is_empty() else " (%s, %s)" % [recue["cabine"], recue["nom"]]])
 	# 0.31.0 (§ 11.8, § 11.11) : une seule sortie son par cabine ; fenêtre étendue aux écrans de sa place.

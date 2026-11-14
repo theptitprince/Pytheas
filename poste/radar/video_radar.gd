@@ -6,7 +6,8 @@
 # Image polaire RAYONS_PAR_TOUR lignes × CASES colonnes (R8, code brut de chaque case) : une ligne par gisement à
 # l'écran (cap en haut : gisement depuis l'avant ; nord en haut : gisement tourné du cap porté par le rayon), mise à jour
 # rayon par rayon ; un rayon perdu garde la ligne du tour précédent. Masque des lignes reçues depuis l'image précédente
-# (1 × RAYONS_PAR_TOUR) : seules ces lignes sont retraitées par les shaders.
+# (1 × RAYONS_PAR_TOUR) : seules ces lignes sont retraitées par les shaders. Pour l'ARPA (arpa.gd), le dernier rayon de
+# chaque gisement depuis l'avant, avec son heure et le cap du gyro à sa réception.
 # Le serveur envoie les rayons par lots (82 rayons d'un coup toutes les 0,1 s à 24 tr/min, 88 Ko), plus que le tampon
 # de réception de Windows (64 Kio) : un fil dédié vide la prise au fil de l'eau (sans lui, environ 10 % de rayons perdus
 # à l'essai, en secteurs noirs).
@@ -39,6 +40,14 @@ var datagrammes_ecartes := 0
 ## Vrai quand l'image a été vidée (nouvelle échelle, autre présentation) : l'écran efface ses images traitées.
 var effacee := false
 var port := 0
+## Pour l'ARPA (arpa.gd) : dernier rayon reçu de chaque gisement depuis l'avant (jamais tourné), son heure de
+## simulation (−INF : aucun à l'échelle en cours) et le cap du gyro à sa réception (`cap_gyro`, posé par l'écran ; NAN :
+## pas de gyro). Période du tour (s) estimée sur les rayons reçus ; au départ 2,5 s, 24 tr/min (NOTICE_RADAR.md § 2).
+var lignes: Array[PackedByteArray] = []
+var heures_lignes := PackedFloat64Array()
+var caps_lignes := PackedFloat64Array()
+var cap_gyro := NAN
+var periode := 2.5
 
 var _udp := PacketPeerUDP.new()
 var _fil := Thread.new()
@@ -51,6 +60,11 @@ var _masque_envoye := false
 
 func _init() -> void:
 	_masque.resize(RAYONS_PAR_TOUR)
+	lignes.resize(RAYONS_PAR_TOUR)
+	heures_lignes.resize(RAYONS_PAR_TOUR)
+	heures_lignes.fill(-INF)
+	caps_lignes.resize(RAYONS_PAR_TOUR)
+	caps_lignes.fill(NAN)
 
 
 ## Écoute la vidéo sur `port_video` (toutes les interfaces : le serveur peut être sur un autre PC) ; rend l'erreur.
@@ -122,6 +136,7 @@ func vider() -> void:
 func _placer(rayons: Dictionary) -> int:
 	if not is_finite(portee) or absf(float(rayons["portee"]) - portee) > 0.5:
 		vider()                         # autre échelle : les rayons de l'ancienne ne valent plus
+		heures_lignes.fill(-INF)
 	portee = rayons["portee"]
 	zero_db = rayons["zero"]
 	pas_db = rayons["pas_db"]
@@ -132,9 +147,17 @@ func _placer(rayons: Dictionary) -> int:
 	var decalage := roundi(cap / TAU * RAYONS_PAR_TOUR) if nord_en_haut else 0
 	for k in int(rayons["rayons"]):
 		var ligne := posmod(int(rayons["gisement"]) + k + decalage, RAYONS_PAR_TOUR)
-		var rayon := Image.create_from_data(CASES, 1, false, Image.FORMAT_R8, donnees.slice(k * CASES, (k + 1) * CASES))
+		var octets := donnees.slice(k * CASES, (k + 1) * CASES)
+		var rayon := Image.create_from_data(CASES, 1, false, Image.FORMAT_R8, octets)
 		image.blit_rect(rayon, Rect2i(0, 0, CASES, 1), Vector2i(0, ligne))
 		_masque[ligne] = 255
+		var g := posmod(int(rayons["gisement"]) + k, RAYONS_PAR_TOUR)
+		var ecart := heure - heures_lignes[g]
+		if ecart > 0.5 and ecart < 30.0:
+			periode += 0.05 * (ecart - periode)   # moyenne glissante sur une vingtaine de rayons
+		lignes[g] = octets
+		heures_lignes[g] = heure
+		caps_lignes[g] = cap_gyro
 	return int(rayons["rayons"])
 
 
