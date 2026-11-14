@@ -1,0 +1,58 @@
+# ETDEL © 2026 — scénario d'essai J20 : radar et ARPA, ferry classe E-Flexer en eau libre avec deux navires de trafic
+# Format : pytheas/commun/bibliotheque.py (scenario.toml, version 1). Positions WGS84 en degrés décimaux.
+
+[identite]
+nom = "Essai radar — deux cibles"
+format = 1
+description = "Ferry classe E-Flexer (estimé) à 12 nœuds au 000 en eau libre de la zone d'essai, deux navires de trafic à acquérir au radar : un ferry venant de tribord au 270 à 10 nœuds, en route de collision, et un chalutier rattrapé droit devant, au 000 à 5 nœuds. Lancer le serveur avec --radar ferry_eflexer."
+
+[simulation]
+zone = "essai"
+graine = 20261114
+acceleration = 1.0
+pause = false
+
+[[navires]]
+nom = "propre"
+modele = "ferry_eflexer"
+joue = true
+lat = 45.9189931
+lon = -6.0902338
+cap_vrai_deg = 0.0
+vitesse_noeuds = 12.0
+barre_deg = 0.0
+regime = "autopropulsion"
+
+[[navires]]
+nom = "ferry"
+modele = "ferry_cote_d_opale"
+joue = false
+lat = 45.9700808
+lon = -6.0288785
+cap_vrai_deg = 270.5
+vitesse_noeuds = 10.0
+barre_deg = 0.0
+regime = "autopropulsion"
+[navires.route]
+vitesse_noeuds = 10.0
+fin = "continuer"
+[[navires.route.points]]
+lat = 45.9719738
+lon = -6.8030204
+
+[[navires]]
+nom = "chalutier"
+modele = "peche_chalutier"
+joue = false
+lat = 45.9604939
+lon = -6.0850955
+cap_vrai_deg = 0.0
+vitesse_noeuds = 5.0
+barre_deg = 0.0
+regime = "autopropulsion"
+[navires.route]
+vitesse_noeuds = 5.0
+fin = "continuer"
+[[navires.route.points]]
+lat = 46.5002761
+lon = -6.0859338
