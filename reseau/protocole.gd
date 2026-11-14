@@ -378,22 +378,34 @@ const APPAREILS: Array[String] = [APPAREIL_FA170, APPAREIL_FE700, APPAREIL_RD50,
 		APPAREIL_NAVIPILOT, APPAREIL_ZOELLNER, APPAREIL_NL95,
 		APPAREIL_RD33, APPAREIL_INDICATEURS]
 const FENETRE_MOSAIQUE := "mosaique"
-## 0.16.0 (J9a) : instruments d'un navire (INSTRUMENTS), chacun aussi rôle de fenêtre (onglet du conning, regroupable).
+## 0.16.0 (J9a) : instruments d'un navire ; « gps » et « gyro » sont des sortes d'affichage (rôles de fenêtre, onglets du
+## conning regroupables, codes d'afficheur) ; 0.31.0 (ETDEL, 14/11/2026, § 6.5) : deux récepteurs GPS et deux gyrocompas,
+## chacun en service ou non (INSTRUMENTS).
 const INSTRUMENT_GPS := "gps"
 const INSTRUMENT_GYRO := "gyro"
+const INSTRUMENT_GPS1 := "gps1"
+const INSTRUMENT_GPS2 := "gps2"
+const INSTRUMENT_GYRO1 := "gyro1"
+const INSTRUMENT_GYRO2 := "gyro2"
 const INSTRUMENT_MAGNETIQUE := "magnetique"
 const INSTRUMENT_LOCH := "loch"
 const INSTRUMENT_SONDEUR := "sondeur"
 const INSTRUMENT_ANEMOMETRE := "anemometre"
 const INSTRUMENT_CLINOMETRE := "clinometre"
 const INSTRUMENT_AIS := "ais"
-const INSTRUMENTS: Array[String] = [INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_MAGNETIQUE, INSTRUMENT_LOCH,
+const INSTRUMENTS: Array[String] = [INSTRUMENT_GPS1, INSTRUMENT_GPS2, INSTRUMENT_GYRO1, INSTRUMENT_GYRO2,
+		INSTRUMENT_MAGNETIQUE, INSTRUMENT_LOCH, INSTRUMENT_SONDEUR, INSTRUMENT_ANEMOMETRE, INSTRUMENT_CLINOMETRE,
+		INSTRUMENT_AIS]
+## 0.31.0 : codes d'afficheur (message afficheur, « instrument/copie » de afficheurs_allumes) : sortes d'affichage.
+const AFFICHEURS: Array[String] = [INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_MAGNETIQUE, INSTRUMENT_LOCH,
 		INSTRUMENT_SONDEUR, INSTRUMENT_ANEMOMETRE, INSTRUMENT_CLINOMETRE, INSTRUMENT_AIS]
+## 0.31.0 : capteur attribué à une place (places[].gps, places[].gyro ; affectation) : 1 ou 2.
+const NUMEROS_CAPTEUR: Array[int] = [1, 2]
 ## Rôles de fenêtre des instruments OpenBridge (même nom que l'instrument) ; gyro : gyrocompas et compas magnétique sur
 ## une même fenêtre ; AIS et anémomètre se lisent sur le FA-170 et le RD-33 (docs/20_instruments.md § 6.8).
 const FENETRES_INSTRUMENTS: Array[String] = [INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_LOCH, INSTRUMENT_CLINOMETRE]
-## 0.16.0 : source du cap du pilote automatique (gyrocompas ou compas magnétique ; choix d'ETDEL).
-const SOURCES_CAP: Array[String] = ["gyro", "magnetique"]
+## 0.16.0 : source du cap du pilote automatique (choix d'ETDEL ; 0.31.0 : GYRO 1, GYRO 2 ou compas magnétique).
+const SOURCES_CAP: Array[String] = [INSTRUMENT_GYRO1, INSTRUMENT_GYRO2, INSTRUMENT_MAGNETIQUE]
 const FENETRES: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_ECDIS, FENETRE_CONNING, FENETRE_VUE3D, FENETRE_RADAR,
 		FENETRE_SONDEUR, FENETRE_FEUX, FENETRE_SIGNAUX, FENETRE_VUE, FENETRE_PILOTE, FENETRE_VUE_CONNING,
 		INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_LOCH, INSTRUMENT_CLINOMETRE, FENETRE_CONDUITE, FENETRE_MOUILLAGE,
@@ -927,6 +939,9 @@ class EtatNavire:
 	## fenêtre aux commandes du navire (identifiant ; "" : commande vacante) et vrai si c'est cette fenêtre.
 	var mesures := {}
 	var instruments := PackedStringArray(INSTRUMENTS)
+	## 0.31.0 (§ 6.5) : capteur montré par la fenêtre pour chaque sorte d'affichage (AFFICHEURS « gps », « gyro ») : GPS
+	## et gyro de sa place, posés par le client (affectation ; GPS 1 et GYRO 1 sans place et sur la vérité).
+	var capteurs := {INSTRUMENT_GPS: INSTRUMENT_GPS1, INSTRUMENT_GYRO: INSTRUMENT_GYRO1}
 	var afficheurs := {}
 	var afficheurs_publies := false
 	var ais_en_service := true
@@ -957,6 +972,11 @@ class EtatNavire:
 	## labo), allumé.
 	func afficheur_allume(instrument: String, copie: String) -> bool:
 		return not afficheurs_publies or afficheurs.has("%s/%s" % [instrument, copie.left(LONGUEUR_COPIE)])
+
+	## 0.31.0 : clé des mesures et de `instruments` pour `nom` : le capteur de la fenêtre pour une sorte d'affichage
+	## (« gps » → « gps2 »…), `nom` lui-même pour un capteur (« gyro2 », « loch »…).
+	func capteur(nom: String) -> String:
+		return capteurs.get(nom, nom)
 
 	## Convergence des méridiens γ = cap vrai − cap grille, ramenée dans ]−π, π].
 	func convergence() -> float:
@@ -1109,8 +1129,8 @@ class EtatPilote:
 	var ecart_alarme := 0.0
 	var alarme := false
 	var virage := false
-	## 0.16.0 : source du cap tenu (SOURCES_CAP : « gyro » ou « magnetique » ; le cap à suivre est alors un cap compas).
-	var source := "gyro"
+	## 0.16.0 : source du cap tenu (SOURCES_CAP ; « magnetique » : le cap à suivre est alors un cap compas).
+	var source := INSTRUMENT_GYRO1
 	## Alarme « pilote:source » : source du cap en vigueur absente (mode cap refusé ou pilote revenu en manuel).
 	var source_absente := false
 	## 0.20.0 : méthode de virage (METHODES_VIRAGE) et rayon des virages en méthode « rayon » (m).
@@ -2306,6 +2326,15 @@ static func _entier_facultatif(o: Dictionary, cle: String, defaut: float, chemin
 	return float(l.entier(o, cle, chemin)) if o.has(cle) else defaut
 
 
+## 0.31.0 : capteur attribué à une place (GPS ou gyro), l'un de NUMEROS_CAPTEUR (défaut 1), en flottant.
+static func _numero_capteur(o: Dictionary, cle: String, chemin: String, l: Lecteur) -> float:
+	var numero := _entier_facultatif(o, cle, 1.0, chemin, l)
+	if l.valide() and not NUMEROS_CAPTEUR.has(int(numero)):
+		l.echouer(chemin + cle, "l'un de 1, 2 attendu")
+	return numero
+
+
+
 ## 0.31.0 : tableau d'entiers facultatif (défaut []), en flottants.
 static func _entiers_facultatifs(o: Dictionary, cle: String, chemin: String, l: Lecteur) -> Array:
 	var resultat := []
@@ -2363,6 +2392,9 @@ static func _canonique_place(o: Dictionary, ch: String, l: Lecteur) -> Dictionar
 	c["ecrans"] = _entiers_facultatifs(o, "ecrans", ch, l)
 	c["son"] = _booleen_facultatif(o, "son", false, ch, l)
 	c["portrait"] = _booleen_facultatif(o, "portrait", false, ch, l)
+	# 0.31.0 : GPS et gyro dont la fenêtre de la place montre les mesures (GPS 1 ou 2, GYRO 1 ou 2).
+	c["gps"] = _numero_capteur(o, "gps", ch, l)
+	c["gyro"] = _numero_capteur(o, "gyro", ch, l)
 	return c
 
 
@@ -2411,6 +2443,8 @@ static func _canonique_affectation(m: Dictionary, l: Lecteur) -> Dictionary:
 	c["ecrans"] = _entiers_facultatifs(m, "ecrans", "", l)
 	c["son"] = _booleen_facultatif(m, "son", true, "", l)
 	c["portrait"] = _booleen_facultatif(m, "portrait", false, "", l)
+	c["gps"] = _numero_capteur(m, "gps", "", l)
+	c["gyro"] = _numero_capteur(m, "gyro", "", l)
 	return c
 
 

@@ -372,9 +372,10 @@ func configurateur(action: String, champs := {}) -> int:
 	return _envoyer_avec_id(Protocole.configurateur(_prochain_id, action, champs))
 
 
-## 0.16.0 : interrupteur de l'afficheur d'un instrument du navire (Protocole.INSTRUMENTS) ; rend l'id, ou −1.
+## 0.16.0 : interrupteur de l'afficheur d'un instrument du navire (0.31.0 : code d'afficheur, Protocole.AFFICHEURS) ;
+## rend l'id, ou −1.
 func envoyer_afficheur(navire: String, instrument: String, marche: bool, copie := "") -> int:
-	if not session_etablie() or navire.is_empty() or not Protocole.INSTRUMENTS.has(instrument):
+	if not session_etablie() or navire.is_empty() or not Protocole.AFFICHEURS.has(instrument):
 		return -1
 	return _envoyer_avec_id(Protocole.afficheur(_prochain_id, navire, instrument, marche, copie))
 
@@ -724,9 +725,12 @@ func accepter_etat(exercice: int, pas: int, flux := Protocole.ETAT) -> bool:
 ##   v = leur moyenne (milieu du navire : transducteurs à ±Lpp/2 dans la bibliothèque), vitesse_surface = norme de la
 ##   vitesse surface au milieu (loch) ; gite (clinomètre) ; sondes = [avant, arriere] (sondeur, [] sans lui) ;
 ##   NAN pour toute grandeur sans mesure ; aux_commandes = la fenêtre tient tous les safrans (tient_safrans).
+## 0.31.0 : GPS et gyro de la fenêtre (capteur_fenetre, EtatNavire.capteurs) : position, vitesses fond et cap en viennent.
 func assembler_mesures(en: Protocole.EtatNavire) -> void:
 	var maintenant := Horloge.ms()
 	en.aux_commandes = tient_safrans()
+	for sorte: String in [Protocole.INSTRUMENT_GPS, Protocole.INSTRUMENT_GYRO]:
+		en.capteurs[sorte] = capteur_fenetre(sorte)
 	var mesures := {}
 	for instrument: String in mesures_nmea.mesures:
 		if instrument != MESURE_BARRE and not en.instruments.has(instrument):
@@ -741,7 +745,7 @@ func assembler_mesures(en: Protocole.EtatNavire) -> void:
 	en.sondes = PackedFloat64Array()
 	var centre_lat := NAN if zone == null else zone.centre_lat
 	var centre_lon := NAN if zone == null else zone.centre_lon
-	var gps: Dictionary = mesures.get(Protocole.INSTRUMENT_GPS, {})
+	var gps: Dictionary = mesures.get(en.capteur(Protocole.INSTRUMENT_GPS), {})
 	if not gps.is_empty():
 		en.lat = _mesure(gps, "lat")
 		en.lon = _mesure(gps, "lon")
@@ -751,7 +755,7 @@ func assembler_mesures(en: Protocole.EtatNavire) -> void:
 			var ne := Geo.plan_depuis_wgs84_f64(en.lat, en.lon, centre_lat, centre_lon)
 			en.n = ne[0]
 			en.e = ne[1]
-	var gyro: Dictionary = mesures.get(Protocole.INSTRUMENT_GYRO, {})
+	var gyro: Dictionary = mesures.get(en.capteur(Protocole.INSTRUMENT_GYRO), {})
 	if not gyro.is_empty():
 		en.cap_vrai = _mesure(gyro, "cap")
 		en.r = _mesure(gyro, "rot")
@@ -791,6 +795,14 @@ func assembler_mesures(en: Protocole.EtatNavire) -> void:
 static func _mesure(mesure: Dictionary, cle: String) -> float:
 	var valeur: Variant = mesure.get(cle)
 	return float(valeur) if typeof(valeur) == TYPE_FLOAT or typeof(valeur) == TYPE_INT else NAN
+
+
+## 0.31.0 (§ 6.5) : capteur (« gps2 »…) que montre cette fenêtre pour la sorte d'affichage `sorte` (« gps », « gyro ») :
+## celui de sa place (affectation.gps, affectation.gyro) quand le serveur la pilote ; 1 sans place (ligne de commande,
+## fenêtre libre, que l'identification d'un écran ne fait pas changer).
+func capteur_fenetre(sorte: String) -> String:
+	var placee := not derniere_affectation.is_empty() and not bool(annonce_ecran.get("libre", false))
+	return sorte + str(int(derniere_affectation.get(sorte, 1.0)) if placee else 1)
 
 
 ## 0.16.0 : côté de chaque safran d'un navire dans l'ordre de ses safrans (lecture de la phrase RSA), comme le serveur

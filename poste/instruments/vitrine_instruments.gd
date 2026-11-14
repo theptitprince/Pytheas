@@ -47,9 +47,9 @@ static func mesures_exemple(t := 0.0) -> Dictionary:
 	var declinaison := deg_to_rad(0.6)
 	var deviation := deg_to_rad(1.2)
 	return {
-		"gps": {"lat": 50.966612 + t * 1e-6, "lon": 1.851210 + t * 2e-6, "sog": 6.2, "cog": deg_to_rad(118.4),
+		"gps1": {"lat": 50.966612 + t * 1e-6, "lon": 1.851210 + t * 2e-6, "sog": 6.2, "cog": deg_to_rad(118.4),
 				"utc": 1793361803.0 + t, "qualite": 1},
-		"gyro": {"cap": cap, "rot": rot},
+		"gyro1": {"cap": cap, "rot": rot},
 		"magnetique": {"cap": fposmod(cap - declinaison - deviation, TAU), "deviation": deviation,
 				"declinaison": declinaison},
 		"loch": {"u_eau": 6.4, "v_eau_avant": 0.15, "v_eau_arriere": -0.21, "u_fond": 6.2, "v_fond_avant": 0.36,
@@ -162,7 +162,7 @@ func _capture(nom: String, taille: Vector2i, chemin: String, variante: String) -
 		e.afficheurs_publies = true          # publiés, aucun allumé
 	if variante == "hors_service":
 		var liste := PackedStringArray(Protocole.INSTRUMENTS)
-		liste.remove_at(liste.find(nom))
+		liste.remove_at(liste.find(e.capteur(nom)))
 		e.instruments = liste
 	var instrument := _nouvel_instrument(nom)
 	instrument.size = Vector2(taille)
