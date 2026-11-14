@@ -74,8 +74,9 @@ const PALETTE := {"NODTA": [163, 180, 183], "CHBLK": [7, 7, 7], "CHGRD": [125, 1
 		"DEPCN": [125, 137, 140], "DEPDW": [212, 234, 238], "DEPMD": [186, 213, 225], "DEPMS": [152, 197, 242],
 		"DEPVS": [115, 182, 239], "DEPIT": [131, 178, 149], "TRFCD": [197, 69, 195], "TRFCF": [211, 166, 233],
 		"RESBL": [58, 120, 240], "NINFO": [235, 125, 54], "UINFD": [7, 7, 7],
-		"SHIPS": [7, 7, 7], "PSTRK": [7, 7, 7], "SCLBR": [235, 125, 54], "CURSR": [235, 125, 54], "UIBCK": [212, 234, 238]}
-## J18 (ECDIS) : tables DUSK et NIGHT, mêmes jetons, valeurs RVB lues comme DAY_BRIGHT dans s57data/chartsymbols.xml
+		"SHIPS": [7, 7, 7], "PSTRK": [7, 7, 7], "SCLBR": [235, 125, 54], "CURSR": [235, 125, 54], "UIBCK": [212, 234, 238],
+		"ARPAT": [63, 165, 111], "DNGHL": [241, 84, 105]}
+## J18 (ECDIS) : cibles ARPAT (vert) et DNGHL (rouge, dangereuse) ajoutés aux trois tables. Tables DUSK et NIGHT, mêmes jetons, valeurs RVB lues comme DAY_BRIGHT dans s57data/chartsymbols.xml
 ## d'OpenCPN 5.14.2.
 const PALETTE_DUSK := {"NODTA": [41, 46, 46], "CHBLK": [54, 60, 61], "CHGRD": [54, 60, 61], "CHGRF": [41, 46, 46],
 		"CHRED": [80, 28, 35], "CHGRN": [35, 76, 29], "CHYLW": [81, 73, 24], "CHMGD": [74, 58, 81],
@@ -85,7 +86,8 @@ const PALETTE_DUSK := {"NODTA": [41, 46, 46], "CHBLK": [54, 60, 61], "CHGRD": [5
 		"DEPCN": [41, 46, 46], "DEPDW": [7, 7, 7], "DEPMD": [12, 14, 15], "DEPMS": [21, 27, 33],
 		"DEPVS": [22, 35, 47], "DEPIT": [21, 37, 31], "TRFCD": [74, 58, 81], "TRFCF": [58, 20, 57],
 		"RESBL": [19, 40, 80], "NINFO": [75, 38, 19], "UINFD": [71, 78, 79],
-		"SHIPS": [71, 78, 79], "PSTRK": [71, 78, 79], "SCLBR": [75, 38, 19], "CURSR": [75, 38, 19], "UIBCK": [7, 7, 7]}
+		"SHIPS": [71, 78, 79], "PSTRK": [71, 78, 79], "SCLBR": [75, 38, 19], "CURSR": [75, 38, 19], "UIBCK": [7, 7, 7],
+		"ARPAT": [26, 69, 47], "DNGHL": [80, 28, 35]}
 const PALETTE_NIGHT := {"NODTA": [7, 7, 7], "CHBLK": [31, 34, 35], "CHGRD": [31, 34, 35], "CHGRF": [16, 18, 18],
 		"CHRED": [59, 17, 10], "CHGRN": [22, 34, 7], "CHYLW": [41, 33, 10], "CHMGD": [52, 18, 52],
 		"CHMGF": [52, 18, 52], "CHBRN": [15, 13, 5], "CHWHT": [37, 41, 41], "LITRD": [59, 17, 10],
@@ -94,17 +96,19 @@ const PALETTE_NIGHT := {"NODTA": [7, 7, 7], "CHBLK": [31, 34, 35], "CHGRD": [31,
 		"DEPCN": [31, 34, 35], "DEPDW": [7, 7, 7], "DEPMD": [7, 7, 7], "DEPMS": [3, 4, 19],
 		"DEPVS": [3, 4, 19], "DEPIT": [8, 11, 9], "TRFCD": [58, 20, 58], "TRFCF": [52, 18, 52],
 		"RESBL": [21, 29, 69], "NINFO": [52, 28, 12], "UINFD": [43, 48, 48],
-		"SHIPS": [37, 41, 41], "PSTRK": [37, 41, 41], "SCLBR": [52, 28, 12], "CURSR": [52, 28, 12], "UIBCK": [7, 7, 7]}
+		"SHIPS": [37, 41, 41], "PSTRK": [37, 41, 41], "SCLBR": [52, 28, 12], "CURSR": [52, 28, 12], "UIBCK": [7, 7, 7],
+		"ARPAT": [12, 31, 21], "DNGHL": [59, 17, 10]}
 const JOUR := "DAY_BRIGHT"
 const PALETTES := {JOUR: PALETTE, "DUSK": PALETTE_DUSK, "NIGHT": PALETTE_NIGHT}
 ## J18 : catégories d'affichage S-52 (0 Display Base, 1 Standard, 2 Other) des classes du rendu : la plus visible des
 ## entrées de la table de présentation de chaque classe (s57data/chartsymbols.xml d'OpenCPN 5.14.2, tables Plain, Paper,
 ## Simplified et Lines) ; une classe absente est Standard (entrée « ###### » de la même table). Isobathe de sécurité :
-## Display Base (S-52, procédure conditionnelle DEPCNT) ; sondes : Other.
+## Display Base (S-52, procédure conditionnelle DEPCNT) ; sondes : Other. DRGARE et UNSARE : Display Base d'après leur
+## groupe de vue (13030 et 11050 ; S-52 : groupes 1xxxx = Display Base), bien que la table d'OpenCPN les dise Standard.
 const BASE := 0
 const STANDARD := 1
 const TOUT := 2
-const CATEGORIE_CLASSES := {"DEPARE": 0, "LNDARE": 0, "SLCONS": 0, "PONTON": 0, "MORFAC": 0, "FLODOC": 0, "GATCON": 0,
+const CATEGORIE_CLASSES := {"DEPARE": 0, "DRGARE": 0, "UNSARE": 0, "LNDARE": 0, "SLCONS": 0, "PONTON": 0, "MORFAC": 0, "FLODOC": 0, "GATCON": 0,
 		"COALNE": 0, "LOKBSN": 0, "OBSTRN": 0, "BRIDGE": 0, "DEPCNT": 2, "PIPSOL": 2, "DRYDOC": 2, "BERTHS": 2,
 		"WRECKS": 2, "UWTROC": 2, "HRBFAC": 2, "SBDARE": 2, "LNDELV": 2, "RDOSTA": 2, "RADSTA": 2, "RSCSTA": 2}
 ## Couleurs S-57 (COLOUR) → jetons de palette.
@@ -148,16 +152,22 @@ const LIGNES_TIRETS := {"CBLSUB": "CHMGD", "PIPSOL": "CHMGD", "NAVLNE": "CHBLK",
 ## choix d'affichage pour un ferry : isobathe de sécurité 10 m).
 var profondeur_faible := 2.0:
 	set(valeur):
+		if maxf(valeur, 0.0) == profondeur_faible:
+			return
 		profondeur_faible = maxf(valeur, 0.0)
 		_aplats_a_refaire = true
 		queue_redraw()
 var profondeur_securite := 10.0:
 	set(valeur):
+		if maxf(valeur, 0.0) == profondeur_securite:
+			return
 		profondeur_securite = maxf(valeur, 0.0)
 		_aplats_a_refaire = true
 		queue_redraw()
 var profondeur_grande := 20.0:
 	set(valeur):
+		if maxf(valeur, 0.0) == profondeur_grande:
+			return
 		profondeur_grande = maxf(valeur, 0.0)
 		_aplats_a_refaire = true
 		queue_redraw()
@@ -165,6 +175,8 @@ var profondeur_grande := 20.0:
 ## (§ 10.2 : four shades sans profondeur de sécurité) : la teinte médiane n'y est qu'un seuil de teinte.
 var securite_marquee := true:
 	set(valeur):
+		if valeur == securite_marquee:
+			return
 		securite_marquee = valeur
 		_refaire()
 ## Carte 2D hôte (vue, échelle, conversion du plan à l'écran).
@@ -184,11 +196,15 @@ var palette := JOUR:
 		queue_redraw()
 var quatre_teintes := true:
 	set(valeur):
+		if valeur == quatre_teintes:
+			return
 		quatre_teintes = valeur
 		_aplats_a_refaire = true
 		queue_redraw()
 var profondeur_sondes := NAN:
 	set(valeur):
+		if valeur == profondeur_sondes or (is_nan(valeur) and is_nan(profondeur_sondes)):
+			return
 		profondeur_sondes = valeur
 		_refaire()
 var categorie_max := TOUT:
@@ -200,18 +216,26 @@ var categorie_max := TOUT:
 		queue_redraw()
 var scamin_actif := true:
 	set(valeur):
+		if valeur == scamin_actif:
+			return
 		scamin_actif = valeur
 		_refaire()
 var echelle_texte := 1.0:
 	set(valeur):
+		if clampf(valeur, 1.0, 2.5) == echelle_texte:
+			return
 		echelle_texte = clampf(valeur, 1.0, 2.5)
 		_largeurs.clear()
 		_refaire()
 var canevas := true:
 	set(valeur):
+		if valeur == canevas:
+			return
 		canevas = valeur
 		_dessus.queue_redraw()
 var garder_reglages := true
+## J18 (ECDIS) : mention « Ne pas utiliser pour la navigation » petite, sans fond, en bas au milieu (hors des menus).
+var mention_discrete := false
 ## J18 (ECDIS) : appelée avec la couche du dessus avant les mentions (trame d'Overscale, sous la mention de la carte).
 var avant_mentions := Callable()
 
@@ -755,6 +779,11 @@ func cellules_dessinees() -> PackedStringArray:
 ## J18 (ECDIS) : cellules dessinées à la dernière image (emprise, échelle de compilation : mention Overscale).
 func cellules_rendu_dessinees() -> Array[CelluleRendu]:
 	return _dessinees
+
+
+## J18 (Chart Query de l'ECDIS) : données de rendu des cellules de la zone affichée (petite échelle d'abord).
+func rendus_zone() -> Array[Dictionary]:
+	return _actives
 
 
 ## J18 (ECDIS, échelle automatique) : échelle de compilation de la cellule d'usage le plus grand qui contient le point
@@ -1654,6 +1683,12 @@ func _etiquette(police: Font, position: Vector2, texte: String) -> void:
 func _dessiner_mentions() -> void:
 	var police := get_theme_default_font()
 	var lignes := PackedStringArray(["Ne pas utiliser pour la navigation"])
+	if mention_discrete:
+		var taille := TAILLE_TEXTE - 2
+		var l := police.get_string_size(lignes[0], HORIZONTAL_ALIGNMENT_LEFT, -1, taille).x
+		_cible.draw_string(police, Vector2((size.x - l) * 0.5, size.y - 6.0), lignes[0], HORIZONTAL_ALIGNMENT_LEFT, -1,
+				taille, Color(c("CHGRD"), 0.8))
+		return
 	var hauteur := TAILLE_TEXTE + 3.0
 	var largeur := 0.0
 	for ligne in lignes:

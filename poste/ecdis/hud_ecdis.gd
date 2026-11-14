@@ -1,0 +1,164 @@
+# ETDEL © 2026 — Phileas ECDIS : HUD widgets (True Wind, Relative Wind, Rudder), objets semi-transparents sur la carte
+#
+# VisionMaster FT ECDIS-E, UG 12-4 et 12-5 (figure True Wind vue) : objet semi-transparent sur la carte, barre de titre
+# visible au survol seulement (déplacement en la tirant, fermeture X), opacité au clic droit de 20 à 80 % (60 % par
+# défaut) ; la carte reste cliquable dessous (clics non pris rendus à l'écran ECDIS). Valeurs posées par l'écran ECDIS,
+# mesures seules : vent de l'anémomètre, angle de barre mesuré (RSA). Capteur absent : petits tirets rouges (UG 12-6).
+# Bow Thrusters : aucune mesure des propulseurs ne parvient à la fenêtre ECDIS (pas de phrase NMEA) : absent ; Azipod :
+# aucun navire n'en a.
+extends Control
+
+const TITRES := {"true_wind": "True Wind", "relative_wind": "Relative Wind", "rudder": "Rudder"}
+const OPACITES: Array[float] = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8]
+const H_TITRE := 18.0
+## Teintes (ESTIME, à l'œil sur la figure UG 12-4) : fond bleu-gris translucide, cadran bleu, valeurs vertes.
+const FOND := Color8(70, 80, 110)
+const CADRAN := Color8(60, 90, 190)
+const TRAIT := Color8(225, 230, 240)
+const VERT := Color8(12, 202, 15)
+const ROUGE := Color8(220, 50, 50)
+const TITRE := Color8(132, 130, 135)          # barre de titre grise (relevé de pixels de l'agent principal, # ESTIME)
+
+signal ferme
+
+var genre := "true_wind"
+var opacite := 0.6
+var police: Font
+## Posées par l'écran : angle (rad ; vrai : direction d'où vient le vent ; relatif : depuis l'avant), vitesse (m/s), cap
+## (rad vrai, cadran du vent vrai), barres (Array de rad), absent (capteur hors service).
+var valeurs := {}
+var _survol := false
+var _tire := false
+var _menu: PopupMenu
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_PASS
+	size = Vector2(170.0, 190.0) if genre != "rudder" else Vector2(190.0, 140.0)
+	mouse_entered.connect(func() -> void:
+		_survol = true
+		queue_redraw())
+	mouse_exited.connect(func() -> void:
+		_survol = false
+		_tire = false
+		queue_redraw())
+	_menu = PopupMenu.new()
+	for o in OPACITES:
+		_menu.add_check_item("HUD Opacity %d%%" % roundi(o * 100.0))
+	_menu.id_pressed.connect(func(i: int) -> void:
+		opacite = OPACITES[i]
+		queue_redraw())
+	add_child(_menu)
+
+
+func _gui_input(event: InputEvent) -> void:
+	var b := event as InputEventMouseButton
+	if b != null and b.pressed and b.button_index == MOUSE_BUTTON_RIGHT:
+		for i in OPACITES.size():
+			_menu.set_item_checked(i, is_equal_approx(OPACITES[i], opacite))
+		_menu.position = Vector2i(get_screen_transform() * b.position)
+		_menu.popup()
+		accept_event()
+		return
+	if b != null and b.button_index == MOUSE_BUTTON_LEFT and b.position.y <= H_TITRE:
+		if b.pressed and b.position.x >= size.x - H_TITRE:
+			visible = false
+			ferme.emit()
+		else:
+			_tire = b.pressed
+		accept_event()
+		return
+	var m := event as InputEventMouseMotion
+	if m != null and _tire:
+		var parent := get_parent() as Control
+		position = (position + m.relative).clamp(Vector2.ZERO, parent.size - size) if parent != null else position + m.relative
+		accept_event()
+
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(FOND, opacite * 0.6))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(TRAIT, opacite * 0.5), false, 1.0)
+	if _survol:
+		draw_rect(Rect2(0.0, 0.0, size.x, H_TITRE), Color(TITRE, 0.9))
+		draw_string(police, Vector2(4.0, 13.0), TITRES[genre], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
+		var x := Rect2(size.x - H_TITRE + 3.0, 3.0, H_TITRE - 6.0, H_TITRE - 6.0)
+		draw_rect(x, Color.WHITE, false, 1.0)
+		draw_line(x.position, x.end, Color.WHITE, 1.0)
+		draw_line(Vector2(x.position.x, x.end.y), Vector2(x.end.x, x.position.y), Color.WHITE, 1.0)
+	var a := opacite + 0.2
+	_texte(Vector2(size.x * 0.5, H_TITRE + 14.0), TITRES[genre], Color(TRAIT, a * 0.7), 13, HORIZONTAL_ALIGNMENT_CENTER)
+	var absent := bool(valeurs.get("absent", false))
+	if genre == "rudder":
+		_dessiner_barre(a, absent)
+		return
+	var c := Vector2(size.x * 0.5, H_TITRE + 82.0)
+	var vrai := genre == "true_wind"
+	cadran_vent(self, c, 56.0, float(valeurs.get("cap", NAN)) if vrai else 0.0, float(valeurs.get("angle", NAN)),
+			Color(CADRAN, a * 0.6), Color(TRAIT, a), Color(VERT, minf(a + 0.2, 1.0)))
+	var angle := float(valeurs.get("angle", NAN))
+	var vitesse := float(valeurs.get("vitesse", NAN))
+	var y := size.y - 8.0
+	if absent or not is_finite(angle):
+		_texte(Vector2(size.x * 0.27, y), "- - -", ROUGE if absent else Color(1.0, 0.55, 0.2), 14, HORIZONTAL_ALIGNMENT_CENTER)
+	else:
+		_texte(Vector2(size.x * 0.27, y), "%05.1f" % fposmod(rad_to_deg(angle), 360.0), VERT, 15, HORIZONTAL_ALIGNMENT_CENTER)
+	if absent or not is_finite(vitesse):
+		_texte(Vector2(size.x * 0.73, y), "- - -", ROUGE if absent else Color(1.0, 0.55, 0.2), 14, HORIZONTAL_ALIGNMENT_CENTER)
+	else:
+		_texte(Vector2(size.x * 0.73, y), "%.1f kn" % (vitesse * 3600.0 / 1852.0), VERT, 15, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+## Angle de barre : échelle de 35° à bâbord à 35° à tribord, aiguille par safran, valeur et sens (P, S).
+func _dessiner_barre(a: float, absent: bool) -> void:
+	var c := Vector2(size.x * 0.5, H_TITRE + 26.0)
+	var r := 64.0
+	var teinte_trait := Color(TRAIT, a)
+	draw_arc(c, r, deg_to_rad(90.0 - 35.0), deg_to_rad(90.0 + 35.0), 24, teinte_trait, 1.5, true)
+	for d in range(-35, 36, 5):
+		var dir := Vector2(sin(deg_to_rad(-d)), cos(deg_to_rad(-d)))
+		draw_line(c + dir * r, c + dir * (r - (8.0 if d % 10 == 0 else 4.0)), teinte_trait, 1.0, true)
+	var barres: Array = valeurs.get("barres", [])
+	var y := size.y - 8.0
+	if absent or barres.is_empty():
+		_texte(Vector2(size.x * 0.5, y), "- - -", ROUGE, 14, HORIZONTAL_ALIGNMENT_CENTER)
+		return
+	var moyenne := 0.0
+	for barre: Variant in barres:
+		var d := clampf(float(barre), deg_to_rad(-35.0), deg_to_rad(35.0))
+		var dir := Vector2(sin(d), cos(d))                    # barre à tribord (> 0) : aiguille vers la droite, en bas
+		draw_line(c, c + dir * (r - 2.0), Color(VERT, minf(a + 0.2, 1.0)), 2.0, true)
+		moyenne += float(barre) / barres.size()
+	var deg := rad_to_deg(moyenne)
+	_texte(Vector2(size.x * 0.5, y), "%.1f° %s" % [absf(deg), "S" if deg > 0.05 else ("P" if deg < -0.05 else "")],
+			VERT, 15, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+func _texte(p: Vector2, t: String, couleur: Color, taille: int, alignement: HorizontalAlignment) -> void:
+	var l := police.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, taille).x
+	var x := p.x - l * 0.5 if alignement == HORIZONTAL_ALIGNMENT_CENTER else p.x
+	draw_string(police, Vector2(x, p.y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, taille, couleur)
+
+
+## Cadran du vent (aussi pages Environment et Sea du CID) : cercle gradué tous les 30°, silhouette du navire orientée au
+## cap `cap` (0 : avant en haut), flèche du vent venant de `angle` (même repère que le cap ; NAN : pas de flèche).
+static func cadran_vent(cv: CanvasItem, c: Vector2, r: float, cap: float, angle: float, fond: Color, teinte_trait: Color,
+		fleche: Color) -> void:
+	cv.draw_circle(c, r, fond)
+	cv.draw_arc(c, r, 0.0, TAU, 48, teinte_trait, 1.0, true)
+	for k in 12:
+		var dir := Vector2.from_angle(k * TAU / 12.0)
+		cv.draw_line(c + dir * r, c + dir * (r - 6.0), teinte_trait, 1.0, true)
+	var avant := Vector2(sin(cap), -cos(cap)) if is_finite(cap) else Vector2(0.0, -1.0)
+	var cote := Vector2(-avant.y, avant.x)
+	var l := r * 0.62
+	var b := r * 0.26
+	var coque := PackedVector2Array([c + avant * l, c + avant * l * 0.45 + cote * b, c - avant * l * 0.9 + cote * b,
+			c - avant * l * 0.9 - cote * b, c + avant * l * 0.45 - cote * b])
+	cv.draw_colored_polygon(coque, Color(teinte_trait, teinte_trait.a * 0.35))
+	cv.draw_polyline(coque + PackedVector2Array([coque[0]]), teinte_trait, 1.0, true)
+	if is_finite(angle):
+		var d := Vector2(sin(angle), -cos(angle))
+		var bout := c + d * (r * 0.25)
+		cv.draw_line(c + d * r, bout, fleche, 2.5, true)
+		var t := Vector2(-d.y, d.x)
+		cv.draw_colored_polygon(PackedVector2Array([bout, bout + d * 10.0 + t * 6.0, bout + d * 10.0 - t * 6.0]), fleche)

@@ -1670,6 +1670,8 @@ func _lier_navire() -> void:
 		_mini_carte.nouvelle_session(nom)
 	if _passerelle != null:
 		_passerelle.nouvelle_session()
+	if _ecdis != null:
+		_ecdis.nouvelle_session()
 	_description = null
 	_conning.effacer()
 	_manoeuvre.effacer()
@@ -1888,6 +1890,8 @@ func appliquer_role(nom_role: String) -> void:
 	# J18 : écran ECDIS sur la carte, carte 2D non dessinée dessous.
 	var ecdis := nom_role == Protocole.FENETRE_ECDIS
 	_carte.autres_navires = not ecdis
+	# J18 : l'écran ECDIS occupe toute la fenêtre, comme l'appareil (F1 et F2 restent actifs, en surimpression).
+	(get_node("Disposition/Bandeau") as Control).visible = not ecdis
 	if not role_avec_environnement(nom_role):
 		_indicateur.regler(null, 0.0)
 	_afficher_ecdis(ecdis)
@@ -1904,7 +1908,6 @@ func _afficher_ecdis(afficher: bool) -> void:
 	if afficher and _ecdis == null:
 		_ecdis = EcranEcdis.new()
 		_ecdis.name = "EcranEcdis"
-		_ecdis.client = _client
 		_ecdis.essai = _arguments.ecdis_essai
 		_carte.add_child(_ecdis)
 		_carte.move_child(_ecdis, (%BandeauAlerte as Control).get_index())

@@ -1,39 +1,28 @@
 # ETDEL © 2026 — Phileas ECDIS : écran ECDIS à la manière du Sperry VisionMaster FT (rôle de fenêtre ecdis, J18)
 #
-# Étape 1 (contenu validé par ETDEL le 14/11/2026) : carte S-57, navire propre, configuration de l'affichage. Ni cibles,
-# ni outils, ni routes, ni alertes. Zones, libellés et comportements d'après la note docs/recherches/ecdis_visionmaster_ft.md
-# (Sperry Marine, VisionMaster FT ECDIS User Guide 65900012 rév. A, « UG c-p », lue sans ses figures) ; rien n'est
-# recopié d'une figure, sans logo ; libellés à bord en anglais, ceux de la notice.
+# Zones, libellés et comportements d'après la notice ECDIS-E 65934012 rév. B (figures vues, « UG c-p ») et la note
+# docs/recherches/ecdis_visionmaster_ft.md ; rien n'est recopié d'une figure, sans logo ; libellés à bord en anglais.
+# Étape 1 (validée par ETDEL le 14/11/2026) : carte S-57, navire propre, configuration de l'affichage. Étape 2 : cibles
+# AIS, CPA et TCPA calculés sur les messages AIS reçus, ERBL, Distance Line, Chart Query ; panneau CID complet (pages,
+# fenêtre Docking, HUD widgets). Ni pistes radar, ni routes, ni alertes (étapes 3 et 4).
 #
-# Carte : rendu S-57 commun (socle/carte_s57/carte_s57.gd), cellules du paquet de la zone (client_pytheas
-# carte_s57_recue), choisies selon l'échelle ; palettes Day Bright, Dusk, Night (S-52) ; « Overscale » orange en haut à
-# droite quand l'échelle dépasse celle de la cellule dessinée, trame de pointillés verticaux au-delà du double (UG 4-5 à
-# 4-7) ; « No Chart » sans cellule ; barre d'échelle verticale en bas à gauche (UG 3-48) ; flèche du nord (UG 3-19).
-# Présentation : TM seul, navire replacé quand il sort des limites TM (90 % de la fenêtre, UG 3-20) ; N UP (défaut) et
-# C UP (cap du moment, figé), retour en N UP après 30 s de cap invalide (UG 3-18, 6-5) ; échelle A (celle de la cellule
-# sous le navire) ou manuelle, 1:500 à 1:20 000 000 (UG 3-26) ; clic droit sur la carte : Pan, Off-centre Own Ship,
-# Zoom Here, Centre (UG 3-23).
-# Aspect (ETDEL : l'étape 1 était trop loin d'un VisionMaster FT) d'après l'écran complet de la notice ECDIS-E 65934012
-# rév. B (UG 2-7, 2-9, 2-10, ch. 12, figures vues), et la photo officielle Sperry de l'écran large (ibs2.png, regardée
-# seulement) pour les couleurs : thème aubergine, champs en creux à valeurs vertes, boutons mauves en relief.
-# Panneau CID à gauche, sur toute la hauteur (écran large, UG 2-7) : onglets Default (HDG et règle, STW, POS, COG et
-# règle, SOG avant, au milieu et arrière), Docking (HDG, COG, ROT et son échelle, SOG) et Environment (vent vrai et
-# relatif, profondeur et son historique avec l'isobathe de sécurité, tangage et roulis) ; date et heure UTC en bas.
-# Upper Toolbar au-dessus de la carte, en deux lignes : HDG/COG et STW/SOG (valeur, unité, source ; un capteur de chaque
-# sorte par navire : pas de menu Sensors), T Vector et sa durée, S-57 - Metres, N UP / C UP et TM, ◄ échelle (A) ►,
-# affichage de la carte. Lower Toolbar (surgit au bas de l'écran) : position, source, qualité ; Curs (fenêtre Cursor) et
-# date-heure UTC ; Display Base et Display Chart (à maintien) ; Centre ; STD (clic droit : Chart Settings) ; CID
-# (panneau montré ou masqué) ; Show Menu. Main Menu en grille en bas à droite au survol de Show Menu, réduit à
-# Charts → Settings, NAV Tools → Display Settings, Brilliance → Day Night Modes ; fenêtres flottantes déplaçables
-# (barre de titre, ^ et X).
+# Carte : rendu S-57 commun (socle/carte_s57/carte_s57.gd), palettes Day Bright, Dusk, Night (S-52) ; « Overscale »
+# orange quand l'échelle dépasse celle de la cellule sous le navire, trame de pointillés verticaux au-delà du double
+# (UG 4-5 à 4-7) ; « No Chart » ; barre d'échelle en bas à gauche (UG 3-48) ; flèche du nord (UG 3-19). La carte
+# remplit toute la fenêtre à droite du CID, sous l'Upper Toolbar compacte calée à droite (UG 2-7).
+# Présentation : TM, limites à 90 % (UG 3-20) ; N UP et C UP (cap du moment, figé ; N UP après 30 s de cap invalide,
+# UG 3-18, 6-5) ; échelle A ou manuelle, 1:500 à 1:20 000 000 (UG 3-26).
 # Navire propre (règle 4 : mesures seules, etat_carte_mesure du poste ; sans GPS : ni navire ni prédicteur) : contour à
-# l'échelle (Lpp × B de la description), double cercle de 6 et 3 mm s'il ferait moins de 6 mm ; ligne de foi jusqu'au
-# bord ; vecteur depuis O (UG : depuis le CCRP), graduations d'une minute, la sixième doublée, flèche double fond,
-# simple eau ; prédicteur (socle/predicteur_ecdis.gd, § 6.4) en contours orange fins ; trace ; navire orange si le cap
-# est invalide (UG 3-5 à 3-8, 3-17, 5-25 à 5-41).
-# Commande à la souris comme la boule et ses deux touches (UG 2-3, 2-14 à 2-18) : clic gauche choisir ou basculer, clic
-# droit liste ; données vertes, invalides en tirets orange, absentes en tirets rouges, commandes blanches, survol jaune
-# (UG 3-8, 3-12).
+# l'échelle, double cercle sous 6 mm ; ligne de foi, vecteur gradué depuis O, prédicteur (§ 6.4), trace. Sans cap
+# mesuré : ni ligne de foi ni prédicteur, contour orange orienté au COG (UG 3-8), cercles seuls sans COG. Connexion
+# perdue : navire gardé à sa dernière place, orange, sans vecteur.
+# Cibles AIS (UG 9-1 à 9-40) : messages reçus par le transpondeur du navire (rien sans AIS en service), position estimée
+# depuis le dernier message (COG, SOG) ; Sleeping, Activated, Selected, à l'échelle, Dangerous (rouge fixe), Lost
+# (croix, délais du FA-170 : socle/cibles_ais.gd) ; CPA, TCPA, BCR, BCT sur les mesures propres (GPS) ; fenêtres
+# Selected Target, Multiple Targets, AIS Display, Limits and Settings.
+# Outils : ERBL 1 et 2 (UG 10-1 à 10-7), Distance Line (UG 5-33), Chart Query (UG 4-67 à 4-71, poste/ecdis/requete_s57.gd).
+# Commande à la souris comme la boule (UG 2-3, 2-14 à 2-18) : clic gauche choisir, clic droit liste ; données vertes,
+# invalides en tirets orange, absentes en tirets rouges, survol jaune (UG 3-8, 3-12, 12-6).
 # Réglages gardés côté poste (fichier_reglages, user://), sauf --capture et --sans-reglages.
 extends Control
 
@@ -41,150 +30,190 @@ const Protocole := preload("res://reseau/protocole.gd")
 const CarteS57 := preload("res://socle/carte_s57/carte_s57.gd")
 const Repere := preload("res://socle/repere.gd")
 const Geo := preload("res://socle/geo.gd")
+const Horloge := preload("res://socle/horloge.gd")
+const CiblesAis := preload("res://socle/cibles_ais.gd")
 const PredicteurEcdis := preload("res://socle/predicteur_ecdis.gd")
 const ReglagesLocaux := preload("res://socle/reglages_locaux.gd")
 const Interpolateur := preload("res://poste/interpolateur.gd")
 const Manoeuvre := preload("res://poste/manoeuvre.gd")
 const Carte2D := preload("res://poste/carte_2d.gd")
+const CalculsEcdis := preload("res://poste/ecdis/calculs_ecdis.gd")
+const RequeteS57 := preload("res://poste/ecdis/requete_s57.gd")
+const HudEcdis := preload("res://poste/ecdis/hud_ecdis.gd")
 
 static var fichier_reglages := "user://ecdis.cfg"
 
 const NOEUD := 1852.0 / 3600.0
 const MILLE := 1852.0
-## Hauteur des barres d'outils (px logiques). ESTIME : deux lignes de texte de 14 px.
-const HAUT_BARRE := 46.0
-## La Lower Toolbar surgit quand le curseur arrive à ce nombre de px du bas, et se replie quand il remonte au-dessus
-## d'elle (UG 2-12). ESTIME.
+## Upper Toolbar : deux lignes fines ; Lower Toolbar : deux rangées de petits boutons (px ; ESTIME, figure UG 2-7).
+const H_HAUT := 36.0
+const H_BAS := 40.0
+## La Lower Toolbar surgit quand le curseur arrive à ce nombre de px du bas (UG 2-12). ESTIME.
 const ZONE_SURGIR := 6.0
-## Limites TM : 90 % de la fenêtre (UG 3-20) ; le navire replacé est posé à 95 % de la limite, à l'opposé de sa route.
 const LIMITE_TM := 0.9
 const REPLACEMENT_TM := 0.95
-## Échelles des touches Up/Down et de la molette, de 1:500 à 1:20 000 000 (bornes : UG 3-26). ESTIME : suite 1-2-5.
 const ECHELLES: Array[float] = [500.0, 1000.0, 2000.0, 5000.0, 10000.0, 20000.0, 50000.0, 100000.0, 200000.0,
 		500000.0, 1e6, 2e6, 5e6, 1e7, 2e7]
-const ECHELLE_DEFAUT := 20000.0        # ESTIME : échelle manuelle sans cellule sous le navire
-## Cap invalide depuis 30 s : retour en N UP (UG 3-18, 6-5).
+const ECHELLE_DEFAUT := 20000.0
 const CAP_PERDU_MS := 30000
-## COG en tirets sous 0,5 nœud (UG 3-12).
 const COG_MIN := 0.5 * NOEUD
-## Navire à l'échelle s'il fait au moins 6 mm, sinon deux cercles de 6 et 3 mm de diamètre (UG 3-5) ; mm → px logiques
-## au pixel de CarteS57.TAILLE_PIXEL_M (0,28 mm, ESTIME du rendu commun).
 const NAVIRE_MIN_MM := 6.0
 const CERCLES_MM: Array[float] = [6.0, 3.0]
-## Vecteur : 6 min par défaut (MSC.1/Circ.1609, § 6.4), de 1 à 60 min (ESTIME, comme le radar) ; graduations d'une
-## minute, la sixième doublée (UG 3-6). Longueur des graduations et des flèches (px) : ESTIME.
 const DUREE_VECTEUR_DEFAUT := 6.0
 const DUREE_VECTEUR_MIN := 1.0
 const DUREE_VECTEUR_MAX := 60.0
 const DEMI_GRADUATION := 4.0
 const FLECHE := 10.0
-## Réglage de la durée au déplacement de la souris (boule) : px par minute. ESTIME.
+## Réglage au déplacement de la souris (boule) : px par minute de vecteur, px par degré d'EBL. ESTIME.
 const PX_PAR_MINUTE := 10.0
-## Trace (Ownship History, Live : de 6 min à 24 h, UG 5-25) ; durées proposées et défaut ESTIME ; un point toutes les
-## PAS_TRACE s de simulation (ESTIME).
+const PX_PAR_DEGRE := 2.0
 const DUREES_TRACE: Array[float] = [6.0, 12.0, 30.0, 60.0, 120.0, 180.0, 360.0, 720.0, 1440.0]
 const DUREE_TRACE_DEFAUT := 60.0
 const PAS_TRACE := 10.0
-## Profondeurs (Chart Settings, Depths, UG 4-75 à 4-83 d'après la note) : Safety depth, Safety contour 30 m, Shallow
-## 2 m, Deep 30 m. Bornes ESTIME (champ de trois chiffres) ; pas 0,1 m.
 const PROFONDEUR_MAX := 99.9
 const DEFAUTS_PROFONDEURS := {"securite_sondes": 30.0, "securite": 30.0, "faible": 2.0, "grande": 30.0}
-## Échelle du texte de 1,0 à 2,5 (UG, Chart Settings, Text Scale).
 const TEXTE_MIN := 1.0
 const TEXTE_MAX := 2.5
-## Palettes (UG 12-2, Day Night Modes ; Day Black hors de cette étape) : clé de CarteS57.PALETTES, libellé, intensité des
-## barres et des menus (ESTIME, comme les palettes du radar).
 const PALETTES := [["DAY_BRIGHT", "Day Bright", 1.0], ["DUSK", "Dusk", 0.7], ["NIGHT", "Night", 0.45]]
-## Couleurs de l'interface (# ESTIME : mesurées sur la photo officielle Sperry de l'écran ECDIS large, ibs2.png, à
-## l'écran, sans l'enregistrer ; moyennes de 2 × 2 à 3 × 3 pixels, compression comprise ; complétées à l'œil sur les
-## figures de la notice) : fond aubergine des panneaux et bandeaux, bloc un ton plus clair, ligne du vecteur en vigueur
-## violette, ligne de l'autre sorte gris mauve, onglets gris mauve, sources en relief mauve clair, graphe bleu nuit,
-## valeurs vertes (19,166,27 dans le panneau ; 5,239,3 dans le bandeau : moyenne retenue), libellés gris clair.
-const AUBERGINE := Color8(55, 39, 65)
-const BLOC := Color8(64, 44, 75)
-const BANDE_ACTIVE := Color8(138, 96, 165)
-const BANDE := Color8(86, 76, 98)
-const ONGLET := Color8(114, 107, 125)
+## Couleurs de l'interface (# ESTIME). Relevé de pixels de l'agent principal sur un écran de jour public du VisionMaster
+## FT (aeromarine.es, vmft_ecdis_screen_day.png, regardé seulement) : fond du CID, filet des groupes, creux et leur bord
+## haut, onglets, Upper Toolbar (fond, cases de libellé, cases de texte gris-mauve), barre de titre grise et corps des
+## fenêtres. Relevé sur la figure UG 2-7 (PDF p. 31, rendue à ×6, moyennes de 3 × 3 pixels) : boutons de la Lower
+## Toolbar, fond, cases et rubrique choisie du Main Menu. À l'œil : le reste.
+const FOND_CID := Color8(0x38, 0x2C, 0x44)
+const FILET_CID := Color8(0x48, 0x37, 0x59)
+const CHAMP := Color8(0x2B, 0x1D, 0x36)
+const BORD_CHAMP := Color8(0x5C, 0x51, 0x62)
+const ONGLET := Color8(0x41, 0x38, 0x4B)
+const ONGLET_ACTIF := Color8(0x4E, 0x45, 0x58)
+const FOND_HAUT := Color8(0x52, 0x3D, 0x64)
+const LIBELLE_HAUT := Color8(0x6E, 0x51, 0x91)
+const LIBELLE_HAUT_INACTIF := Color8(0x5E, 0x48, 0x78)   # à l'œil : ligne du vecteur hors service, un ton plus sombre
+const CASE_TEXTE := Color8(0x70, 0x67, 0x78)
+const TITRE_FENETRE := Color8(0x84, 0x82, 0x87)
+const CORPS_FENETRE := Color8(0x32, 0x26, 0x3A)
+const BOUTON := Color8(64, 44, 70)
+const BOUTON_ENCLENCHE := Color8(88, 68, 98)               # à l'œil : un ton plus clair
+const FOND_MENU := Color8(36, 25, 38)
+const CASE_MENU := Color8(53, 45, 67)
+const CHOISI_MENU := Color8(157, 130, 178)
+const BOUTON_FENETRE := Color8(0x6A, 0x60, 0x72)           # à l'œil : gris-mauve des cases, sans violet saturé
+const BOUTON_FENETRE_ACTIF := Color8(0x8C, 0x82, 0x96)
 const GRAPHE := Color8(21, 11, 72)
 const VERT := Color8(12, 202, 15)
 const LIBELLE := Color8(160, 164, 173)
-const FILET_SOMBRE := Color8(25, 18, 30)             # barre de titre de la fenêtre Cursor de la photo
-## À l'œil sur la photo (ESTIME) : creux plus foncé que le fond, filet clair des creux et reliefs, bouton mauve, tirets
-## rouges d'un capteur absent (Pitch et Roll de la photo).
-const CHAMP := Color8(36, 25, 44)
+const FILET_SOMBRE := Color8(25, 18, 30)
 const FILET_CLAIR := Color8(112, 98, 126)
-const BOUTON := Color8(84, 64, 100)
 const ROUGE := Color8(220, 50, 50)
-## Orange des données invalides et de la mention Overscale (UG 3-12, 4-5) : jeton CURSR de la S-52 (DAY_BRIGHT).
-const ORANGE := Color8(235, 125, 54)
-## Survol jaune (UG 2-14 : texte blanc → jaune).
+const ORANGE := Color8(235, 125, 54)                      # CURSR de la S-52 (données invalides, Overscale, outils)
 const JAUNE := Color8(255, 255, 60)
 const BLANC := Color(1, 1, 1)
 const TAILLE := 13
 const TAILLE_PETITE := 11
-## Upper Toolbar : largeur d'un bloc HDG/COG ou STW/SOG (px). ESTIME, proportions de la figure UG 2-7.
-const LARGEUR_DONNEE := 160.0
+const LARGEUR_MENU := 96.0
 ## Panneau CID : environ 20 % de la largeur (figure UG 2-7), borné (px). ESTIME.
 const PART_CID := 0.2
 const CID_MIN := 250.0
 const CID_MAX := 340.0
-## Pages du CID de cette étape (UG ch. 12 ; Route, Sea & PSP : étapes suivantes).
-const PAGES := [["default", "Default"], ["docking", "Docking"], ["environment", "Environment"]]
-## ROT sous lequel le sens s'écrit « Steady » (°/min). ESTIME.
+const H_ONGLETS := 16.0
+## Pages du CID (UG 12-6 à 12-9 ; Route : étape 3).
+const PAGES := [["default", "Default"], ["docking", "Docking"], ["environment", "Environment"], ["sea", "Sea"]]
 const ROT_STABLE := 0.5
-## Historique de la profondeur : 10 min (axe « History Time in Minutes » de la photo), un point toutes les 5 s de
-## simulation (ESTIME), échelle 0 à 50 m (axe de la photo).
 const HISTORIQUE_PROFONDEUR := 600.0
 const PAS_PROFONDEUR := 5.0
 const PROFONDEUR_GRAPHE := 50.0
 const MOIS := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-## Main Menu de cette étape : entrée, [sous-entrée, fonction].
-const SOUS_MENUS := [["Charts", [["Settings", "chart"]]], ["NAV Tools", [["Display Settings", "display"]]],
+## Main Menu : entrée, [sous-entrée, fonction] (UG 9-1, 4-67, 5-33).
+const SOUS_MENUS := [["Targets", [["Selected Target", "cible"], ["Multiple Targets", "liste"], ["AIS Display", "ais"],
+		["Limits and Settings", "limites"]]], ["Charts", [["Settings", "chart"], ["Chart Query", "requete"]]],
+		["NAV Tools", [["Distance Line", "distance"], ["Display Settings", "display"]]],
 		["Brilliance", [["Day Night Modes", "brilliance"]]]]
-## Trame d'Overscale : traits verticaux tous les PAS_TRAME px, pointillés TIRET_TRAME / VIDE_TRAME (ESTIME, d'après le
-## motif OVERSC01 de la S-52 : pointillés verticaux).
 const PAS_TRAME := 12.0
 const TIRET_TRAME := 2.0
 const VIDE_TRAME := 4.0
-## Barre d'échelle (UG 3-48, S-52 SCALEB10 et SCALEB11) : 1 mille en dixièmes, ou 10 milles en milles ; ici la plus
-## longue de 0,1 à 100 milles qui tient dans 40 % de la hauteur de la carte (ESTIME), en dix segments.
 const LONGUEURS_BARRE: Array[float] = [0.1, 1.0, 10.0, 100.0]
+## Cibles : limites CPA (NM) et TCPA (min) par défaut de la note (UG 65900012 10-55 : 2 NM, 12 min) ; bornes UG 9-38
+## (0,1 à 20 NM, 1 à 99 min). La notice ECDIS-E donne 0,2 NM et 10 min (question ouverte).
+const LIMITE_CPA_DEFAUT := 2.0
+const LIMITE_TCPA_DEFAUT := 12.0
+## Symboles AIS (mm, ESTIME d'après les symboles AIS de la S-52 : triangle activé plus grand que le dormant), ligne de
+## cap au-delà de la pointe, carré de sélection (côté), rayon de prise au clic (px).
+const TRIANGLE_ACTIF_MM := Vector2(7.0, 4.0)
+const TRIANGLE_DORMANT_MM := Vector2(4.5, 2.6)
+const LIGNE_CAP_MM := 7.0
+const CARRE_SELECTION_MM := 9.0
+const PRISE_CIBLE := 14.0
+const CIBLES_LISTE_MAX := 8                  # Multiple Targets : huit cibles (UG 9-17)
+## ERBL : VRM par défaut 2,5 et 4,5 NM, EBL à 5° de part et d'autre du cap (UG 10-2, 10-7) ; tirets (px, ESTIME) :
+## ERBL 1 et 2 de rapports différents, VRM en tirets longs.
+const VRM_DEFAUT: Array[float] = [2.5, 4.5]
+const EBL_DEFAUT: Array[float] = [5.0, -5.0]
+const TIRETS_EBL := [[10.0, 5.0], [4.0, 4.0]]
+const TIRETS_VRM := [[16.0, 6.0], [8.0, 6.0]]
+const VRM_MAX := 96.0                         # NM, ESTIME
+## Chart Query : rayon de recherche (px, ESTIME : « Small », UG 4-70) ; Query On repasse à Off après 15 s (UG 4-69).
+const RAYON_REQUETE := 10.0
+const REQUETE_MS := 15000
+## Types (ITU-R M.1371-5, tableau 53) et statuts de navigation, libellés de la fiche.
+const STATUTS := ["Under way using engine", "At anchor", "Not under command", "Restricted manoeuvrability",
+		"Constrained by draught", "Moored", "Aground", "Engaged in fishing", "Under way sailing", "Reserved", "Reserved",
+		"Towing astern", "Pushing ahead / towing alongside", "Reserved", "AIS-SART active", "Not defined"]
+## Menu contextuel de la carte (UG 2-12).
+enum {CTX_DORMIR, CTX_ERBL, CTX_DECENTRER, CTX_PAN, CTX_ZOOM, CTX_CENTRE, CTX_REQUETE, CTX_DEBUT_LIGNE, CTX_FIN_LIGNE}
 
-## Posés par le poste avant l'ajout à l'arbre.
-var client: Node = null                # ClientPytheas
+## Posé par le poste avant l'ajout à l'arbre.
 var essai := ""                        # --ecdis-essai
 
 ## Réglages (gardés).
 var nord_en_haut := true
 var auto := true
 var denominateur := ECHELLE_DEFAUT
-var vecteur_fond := true               # faux : vecteur sur l'eau
+var vecteur_fond := true
 var duree_vecteur := DUREE_VECTEUR_DEFAUT
 var graduations := true
 var trace_active := true
-var duree_trace := DUREE_TRACE_DEFAUT  # min
+var duree_trace := DUREE_TRACE_DEFAUT
 var silhouettes := true
 var intervalle := Manoeuvre.INTERVALLE_DEFAUT
 var duree_prediction := Manoeuvre.DUREE_DEFAUT
 var vecteur_courbe := false
-var palette := 0                       # indice de PALETTES
-var couches := CarteS57.STANDARD       # Layers : Standard ou All (CarteS57.TOUT)
+var palette := 0
+var couches := CarteS57.STANDARD
 var scamin := true
 var quatre_teintes := true
-var texte_important := true
 var noms := true
 var feux := true
 var echelle_texte := 1.0
 var profondeurs := DEFAUTS_PROFONDEURS.duplicate()
+var limite_cpa := LIMITE_CPA_DEFAUT          # NM
+var limite_tcpa := LIMITE_TCPA_DEFAUT        # min
+var ais_entree := true                       # AIS Display : Enable Input
+var dormantes := true                        # AIS Display : cibles dormantes montrées
+var activer_auto := true                     # AIS Display : Activate on CPA/TCPA/BCR
+var tri := "cpa"                             # Multiple Targets : cpa, tcpa, range
 
 var carte: CarteS57
-var _zone_carte: Control                # carte sous l'Upper Toolbar
-var _dessus: Control                    # navire, trame, barre d'échelle, mentions (repère de _zone_carte)
-var _barres: Control                    # Upper et Lower Toolbar
+var _zone_carte: Control
+var _dessus: Control
+var _barres: Control
+var _cv: CanvasItem                          # toile des aides au dessin des barres et du CID
+var _lp := 0.0                               # largeur du panneau en cours de dessin
 var _menu: PanelContainer
-var _fenetre: PanelContainer
-var _fenetre_curseur: PanelContainer
+var _fenetre: PanelContainer                 # fenêtre des réglages (chart, display, brilliance, ais, limites)
+var _f_curseur: PanelContainer
+var _f_cible: PanelContainer
+var _f_liste: PanelContainer
+var _f_distance: PanelContainer
+var _f_requete: PanelContainer
+var _f_docking: PanelContainer
+var _fenetres: Array[PanelContainer] = []
 var _valeurs_curseur: Array[Label] = []
+var _valeurs_fiche := {}                     # clé → Label
+var _liste_lignes: GridContainer
+var _distance_lignes: VBoxContainer
+var _requete_liste: ItemList
+var _requete_texte: Label
+var _requete_bouton: Button
 var _fenetres_placees := false
 var _titre_sous_menu: Label
 var _liste_sous_menu: VBoxContainer
@@ -192,43 +221,75 @@ var _boutons_menu := {}
 var _titre_fenetre: Label
 var _corps_fenetre: VBoxContainer
 var _fonction := ""
-var _liste_carte: PopupMenu
+var _contexte: PopupMenu
 var _liste_presentation: PopupMenu
+var _liste_cid: PopupMenu
 var _confirmation: ConfirmationDialog
 var _theme := Theme.new()
+var _theme_popups := Theme.new()
 var _police := SystemFont.new()
+var _police_grasse := SystemFont.new()
 var _etiquette_securite: Label
+var _huds := {}                              # genre → HudEcdis
 
 var _zone: Protocole.Zone = null
 var _description: Protocole.DescriptionNavire = null
-var _propre: Protocole.EtatNavire = null      # navire de la carte (etat_carte_mesure)
-var _mesure: Protocole.EtatNavire = null      # navire du flux (mesures, sources)
+var _propre: Protocole.EtatNavire = null
+var _mesure: Protocole.EtatNavire = null
 var _pose: Interpolateur.Pose = null
+var _hors_ligne := false
 var _heure := NAN
-var _trace := PackedVector3Array()            # (n, e, heure)
-var _centre := Vector2.ZERO                   # point de la carte au centre de la zone de carte
-var _rotation := 0.0                          # rad, rotation de la vue (C UP : −cap grille au choix)
-var _libre := false                           # vue déplacée (Pan, Zoom Here) : plus de replacement TM
-var _cadre := false                           # premier cadrage sur le navire fait
-var _mode := ""                               # "", pan, decentrer
+var _heure_etat := NAN
+var _exercice := ""
+var _trace := PackedVector3Array()
+var _centre := Vector2.ZERO
+var _rotation := 0.0
+var _libre := false
+var _cadre := false
+var _mode := ""
 var _souris := Vector2(-1, -1)
 var _survol := ""
-var _zones := {}                              # zone cliquable → Rect2 (repère de l'écran)
+var _zones := {}
+var _rect_haut := Rect2()
 var _bas_visible := false
 var _bas_force := false
 var _menu_ms := 0
-var _reglage_duree := false
-var _duree_avant := 0.0                       # durée avant le réglage (clic droit : rendue)
-var _base_duree := 0.0                        # durée au dernier cran de molette (le déplacement repart d'elle)
+var _reglage := ""                           # duree, ebl0, vrm0, ebl1, vrm1 : valeur réglée à la souris
+var _reglage_avant := 0.0
+var _reglage_base := 0.0
 var _x_reglage := 0.0
 var _base_tenue := false
 var _carte_tenue := false
 var _cap_vu_ms := 0
 var _essai_cup := false
-var _cid := true                              # panneau CID montré (bouton CID)
-var _page := "default"                        # page du CID
-var _l_panneau := 0.0                         # largeur du panneau CID (0 : masqué)
-var _profondeurs_hist := PackedVector2Array() # (heure, profondeur)
+var _cid := true
+var _page := "default"
+var _l_panneau := 0.0
+var _profondeurs_hist := PackedVector2Array()
+## Cibles AIS analysées au dernier état ; MMSI activés, choisi, numéros attribués.
+var _cibles: Array[Dictionary] = []
+var _activees := {}
+var _choisie := 0
+var _numeros := {}
+var _numero_suivant := 1
+var _liste_ms := 0
+var _liste_mmsi := PackedInt64Array([-1])     # suite des MMSI des lignes de Multiple Targets
+## ERBL : allumé, relèvement vrai (rad), VRM (NM).
+var _erbl_on: Array[bool] = [false, false]
+var _ebl: Array[float] = [NAN, NAN]
+var _vrm: Array[float] = [2.5, 4.5]
+## Distance Line : points (n, e du plan).
+var _distance := PackedVector2Array()
+## Chart Query : résultats, objet choisi, mode Query On.
+var _requete: Array[Dictionary] = []
+var _requete_bord := PackedVector2Array()
+var _requete_on := false
+var _requete_ms := 0
+var _essai_activer := PackedStringArray()
+var _essai_choisir := ""
+var _essai_journal := false
+var _essai_points := ""
+var _journal_ms := 0
 
 
 func _ready() -> void:
@@ -236,9 +297,15 @@ func _ready() -> void:
 	focus_mode = Control.FOCUS_NONE
 	clip_contents = true
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if OS.is_debug_build():
+		CiblesAis.controler()
+		CalculsEcdis.controler()
 	# ESTIME : police sans empattement, comme les écritures du VisionMaster.
 	_police.font_names = PackedStringArray(["Arial", "Segoe UI", "Liberation Sans", "sans-serif"])
-	_construire_theme()
+	_police_grasse.font_names = _police.font_names
+	_police_grasse.font_weight = 700
+	_remplir_theme(_theme, 1.0)
+	_remplir_theme(_theme_popups, 1.0)
 	_zone_carte = Control.new()
 	_zone_carte.name = "ZoneCarte"
 	_zone_carte.clip_contents = true
@@ -248,7 +315,8 @@ func _ready() -> void:
 	carte.name = "CarteS57"
 	carte.carte = self
 	carte.garder_reglages = false
-	carte.canevas = false                 # ESTIME : pas de canevas sur l'ECDIS (aucune mention dans la note)
+	carte.canevas = false
+	carte.mention_discrete = true
 	carte.avant_mentions = _dessiner_trame
 	carte.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_zone_carte.add_child(carte)
@@ -266,14 +334,18 @@ func _ready() -> void:
 	_barres.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_barres.draw.connect(_dessiner_barres)
 	_construire_menu()
-	_construire_fenetre()
-	_liste_carte = _liste(["Pan", "Off-centre Own Ship", "Zoom Here", "Centre"], _choisir_liste_carte)
+	_construire_fenetres()
+	_contexte = _liste([], _choisir_contexte)
 	_liste_presentation = _liste(["N UP", "C UP"], func(i: int) -> void: _presenter(i == 0))
+	_liste_cid = _liste([], _choisir_cid)
 	_confirmation = ConfirmationDialog.new()
-	_confirmation.theme = _theme
+	_confirmation.theme = _theme_popups
 	_confirmation.title = "Day Night Modes"
 	_confirmation.dialog_text = "Select Night mode?"
 	_confirmation.confirmed.connect(func() -> void: _choisir_palette(2, true))
+	_confirmation.canceled.connect(func() -> void:
+		if _fonction == "brilliance" and _fenetre.visible:
+			_ouvrir_fonction("brilliance"))
 	add_child(_confirmation)
 	resized.connect(_placer)
 	charger_reglages()
@@ -286,7 +358,7 @@ func _ready() -> void:
 
 func _liste(elements: Array, choix: Callable) -> PopupMenu:
 	var liste := PopupMenu.new()
-	liste.theme = _theme
+	liste.theme = _theme_popups
 	for i in elements.size():
 		liste.add_item(elements[i], i)
 	liste.id_pressed.connect(choix)
@@ -298,10 +370,15 @@ func _placer() -> void:
 	if _zone_carte == null:
 		return
 	_l_panneau = clampf(size.x * PART_CID, CID_MIN, CID_MAX) if _cid else 0.0
-	_zone_carte.position = Vector2(_l_panneau, HAUT_BARRE)
-	_zone_carte.size = Vector2(maxf(size.x - _l_panneau, 1.0), maxf(size.y - HAUT_BARRE, 1.0))
+	_zone_carte.position = Vector2(_l_panneau, 0.0)
+	_zone_carte.size = Vector2(maxf(size.x - _l_panneau, 1.0), maxf(size.y, 1.0))
 	_placer_fenetres()
 	_vue_changee()
+
+
+func _redessiner_barres() -> void:
+	if _barres != null:
+		_barres.queue_redraw()
 
 
 # --- Interface du poste ----------------------------------------------------------------------------------------------
@@ -322,69 +399,103 @@ func afficher_description(description: Protocole.DescriptionNavire) -> void:
 
 
 ## État de la carte (navire propre tel que le donnent ses instruments : etat_carte_mesure du poste) et navire du flux
-## (mesures, instruments en service) ; null : aucun.
+## (mesures, instruments en service, messages AIS reçus) ; null : aucun.
 func recevoir_etat(etat_carte: Protocole.Etat, navire: Protocole.EtatNavire) -> void:
 	_mesure = navire
-	_propre = null
-	if navire != null:
-		_propre = etat_carte.navire(navire.nom)
-		if _propre != null and not Carte2D.position_connue(_propre):
-			_propre = null
+	_hors_ligne = false
+	if str(etat_carte.exercice) != _exercice:
+		_exercice = str(etat_carte.exercice)
+		_trace.clear()                        # nouvel exercice : trace et historiques repartent de zéro
+		_profondeurs_hist.clear()
+	var propre := etat_carte.navire(navire.nom) if navire != null else null
+	_propre = propre if propre != null and Carte2D.position_connue(propre) else null
 	if _cap_valide():
 		_cap_vu_ms = Time.get_ticks_msec()
+	_heure_etat = etat_carte.heure
 	var d := navire.sondes[0] if navire != null and navire.sondes.size() > 0 else NAN
 	var h := etat_carte.heure
 	if not _profondeurs_hist.is_empty() and h < _profondeurs_hist[-1].x:
-		_profondeurs_hist.clear()             # heure revenue en arrière : nouvel exercice
+		_profondeurs_hist.clear()
 	if is_finite(d) and (_profondeurs_hist.is_empty() or h - _profondeurs_hist[-1].x >= PAS_PROFONDEUR):
 		_profondeurs_hist.append(Vector2(h, d))
 		while _profondeurs_hist.size() > 1 and h - _profondeurs_hist[0].x > HISTORIQUE_PROFONDEUR:
 			_profondeurs_hist.remove_at(0)
+	_analyser_cibles()
+	_maj_fenetres_cibles()
+	_maj_huds()
+	_redessiner_barres()
+	if _f_docking != null and _f_docking.visible:
+		_f_docking.queue_redraw()
+		for enfant in _f_docking.find_children("*", "Control", true, false):
+			(enfant as Control).queue_redraw()
 
 
-## Pose interpolée du navire propre (poste : interpolateur) et heure de simulation affichée.
 func poser_navire(pose: Interpolateur.Pose, heure: float) -> void:
 	_pose = pose
 	_heure = heure
 	if trace_active and is_finite(heure) and (_trace.is_empty() or heure - _trace[-1].z >= PAS_TRACE
 			or heure < _trace[-1].z):
 		if not _trace.is_empty() and heure < _trace[-1].z:
-			_trace.clear()                  # heure revenue en arrière : nouvel exercice
+			_trace.clear()
 		_trace.append(Vector3(pose.n, pose.e, heure))
 		var plus_vieille := heure - DUREES_TRACE[-1] * 60.0
-		var garder := 0
-		while garder < _trace.size() and _trace[garder].z < plus_vieille:
-			garder += 1
+		var garder := _premier_point(plus_vieille)
 		if garder > 0:
 			_trace = _trace.slice(garder)
 	if not _cadre and size.x > 0.0:
 		_cadre = true
 		_centrer()
+	_dessus.queue_redraw()
 
 
-## Position inconnue (pas de GPS) : ni navire, ni prédicteur ; la trace reste.
 func oublier_pose() -> void:
 	_pose = null
 	_propre = null
 
 
-## Plus d'état publié : le navire reste à sa dernière place connue, sans vecteur ni prédicteur.
+## Plus d'état publié (connexion perdue) : le navire reste à sa dernière place connue, orange, sans vecteur ni
+## prédicteur ; plus de cible.
 func oublier_etat() -> void:
-	_propre = null
+	_hors_ligne = true
 	_mesure = null
+	_cibles.clear()
+	_dessus.queue_redraw()
+	_redessiner_barres()
 
 
 func nouvelle_session() -> void:
 	_trace.clear()
+	_profondeurs_hist.clear()
 	_pose = null
 	_propre = null
 	_mesure = null
+	_hors_ligne = false
 	_cadre = false
+	_cibles.clear()
+	_activees.clear()
+	_numeros.clear()
+	_numero_suivant = 1
+	_choisie = 0
+	_distance.clear()
+	_maj_distance()
+	_liste_mmsi = PackedInt64Array([-1])
+
+
+## Indice du premier point de la trace d'heure ≥ `heure` (recherche par dichotomie).
+func _premier_point(heure: float) -> int:
+	var bas := 0
+	var haut := _trace.size()
+	while bas < haut:
+		var m := (bas + haut) >> 1
+		if _trace[m].z < heure:
+			bas = m + 1
+		else:
+			haut = m
+	return bas
 
 
 # --- Hôte du rendu S-57 ----------------------------------------------------------------------------------------------
 
-## Vue : repère de la carte → repère de _zone_carte (rotation de la présentation, échelle, centre).
 func vue_ecran() -> Transform2D:
 	return Transform2D(_rotation, Vector2(echelle_px_par_m(), echelle_px_par_m()), 0.0, _zone_carte.size * 0.5) \
 			* Transform2D(0.0, -_centre)
@@ -397,6 +508,8 @@ func echelle_px_par_m() -> float:
 func _vue_changee() -> void:
 	if carte != null:
 		carte.queue_redraw()
+	if _dessus != null:
+		_dessus.queue_redraw()
 
 
 # --- Boucle ----------------------------------------------------------------------------------------------------------
@@ -409,29 +522,35 @@ func _process(_delta: float) -> void:
 	if _essai_cup and _pose != null and _cap_valide():
 		_essai_cup = false
 		_presenter(false)
+	if not _essai_points.is_empty() and _pose != null:
+		_poser_essai_points()
 	if not nord_en_haut and Time.get_ticks_msec() - _cap_vu_ms > CAP_PERDU_MS:
-		_presenter(true)                   # cap invalide depuis 30 s (UG 3-18)
+		_presenter(true)
 	_suivre_tm()
-	# Souris lue à chaque image (elle peut être sur le menu ou une fenêtre, qui prennent ses événements).
+	if _requete_on and Time.get_ticks_msec() - _requete_ms > REQUETE_MS:
+		_requete_on = false                    # Query On repasse à Off (UG 4-69)
+		_maj_bouton_requete()
 	_souris = get_local_mouse_position()
-	_survol = _zone_sous(_souris) if Rect2(Vector2.ZERO, size).has_point(_souris) else ""
-	if _survol == "menu":
-		_menu.visible = true                # menu au survol de Show Menu (UG 2-15)
-	_bas_visible = _bas_force or _menu.visible or (_bas_visible and _souris.y >= size.y - HAUT_BARRE - 4.0) \
+	var survol := _zone_sous(_souris) if Rect2(Vector2.ZERO, size).has_point(_souris) else ""
+	var bas := _bas_force or _menu.visible or (_bas_visible and _souris.y >= size.y - H_BAS - 4.0) \
 			or (_souris.y >= size.y - ZONE_SURGIR and _souris.y <= size.y + 2.0)
+	if survol != _survol or bas != _bas_visible:
+		_survol = survol
+		_bas_visible = bas
+		_redessiner_barres()
+		_dessus.queue_redraw()
+	if _survol == "menu":
+		_menu.visible = true
 	_suivre_menu()
-	if _fenetre_curseur.visible:
+	if _f_curseur.visible:
 		var lignes := _textes_curseur()
 		for i in lignes.size():
 			_valeurs_curseur[i].text = lignes[i]
 	if _etiquette_securite != null and is_instance_valid(_etiquette_securite):
 		var valeur := carte.isobathe_securite()
 		_etiquette_securite.text = "Safety contour shown: %s" % ("%.1f m" % valeur if is_finite(valeur) else "none")
-	_dessus.queue_redraw()
-	_barres.queue_redraw()
 
 
-## TM : navire replacé à l'opposé de sa route quand il sort des limites (90 % de la zone de carte).
 func _suivre_tm() -> void:
 	if _pose == null or _libre or _zone_carte.size.x <= 0.0:
 		return
@@ -450,16 +569,14 @@ func _suivre_tm() -> void:
 	_poser_navire_ecran(demi - direction * t * REPLACEMENT_TM)
 
 
-## Route vraie du navire (COG du GPS, à défaut cap) ; rad.
 func _route_vraie() -> float:
 	if _mesure != null and is_finite(_mesure.route_fond) and _mesure.vitesse_fond >= COG_MIN:
 		return _mesure.route_fond
 	if _mesure != null and is_finite(_mesure.cap_vrai):
 		return _mesure.cap_vrai
-	return _pose.cap_grille + _convergence() if _pose != null else 0.0
+	return 0.0
 
 
-## Convergence des méridiens au navire (rad) : du gyro, sinon du point GPS, sinon nulle.
 func _convergence() -> float:
 	if _mesure != null and is_finite(_mesure.cap_vrai) and is_finite(_mesure.cap_grille):
 		return _mesure.convergence()
@@ -472,7 +589,11 @@ func _cap_valide() -> bool:
 	return _mesure != null and is_finite(_mesure.cap_vrai)
 
 
-## Vue décalée pour que le navire soit au point `ecran` de la zone de carte.
+func _cog_valide() -> bool:
+	return _mesure != null and is_finite(_mesure.route_fond) and is_finite(_mesure.vitesse_fond) \
+			and _mesure.vitesse_fond >= COG_MIN
+
+
 func _poser_navire_ecran(ecran: Vector2) -> void:
 	if _pose == null:
 		return
@@ -482,7 +603,6 @@ func _poser_navire_ecran(ecran: Vector2) -> void:
 	_vue_changee()
 
 
-## Centre : navire au centre de la carte, TM repris.
 func _centrer() -> void:
 	_libre = false
 	_mode = ""
@@ -491,19 +611,18 @@ func _centrer() -> void:
 	_vue_changee()
 
 
-## N UP ou C UP (cap du moment, figé ; refusé sans cap valide).
 func _presenter(nord: bool) -> void:
 	if not nord and (not _cap_valide() or _pose == null):
 		return
 	var ancre := _ancre()
 	var point := vue_ecran().affine_inverse() * ancre
 	nord_en_haut = nord
-	_rotation = 0.0 if nord else -_pose.cap_grille
+	_rotation = 0.0 if nord else -(_mesure.cap_vrai - _convergence())
 	_garder_point(point, ancre)
+	_redessiner_barres()
 	_enregistrer()
 
 
-## Point de l'écran gardé fixe pendant un changement de vue : le navire s'il est sur la carte et suivi, sinon le centre.
 func _ancre() -> Vector2:
 	var centre := _zone_carte.size * 0.5
 	if _pose == null or _libre:
@@ -523,9 +642,10 @@ func _changer_echelle(d: float) -> void:
 	var point := vue_ecran().affine_inverse() * ancre
 	denominateur = clampf(d, ECHELLES[0], ECHELLES[-1])
 	_garder_point(point, ancre)
+	_effacer_requete()                        # résultats effacés au changement d'échelle (UG 4-69)
+	_redessiner_barres()
 
 
-## Échelle suivante (sens > 0 : plus petite, dénominateur plus grand) ; passe en manuel.
 func _echelle_suivante(sens: int) -> void:
 	auto = false
 	var choisie := denominateur
@@ -549,14 +669,14 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		var m := event as InputEventMouseMotion
 		_souris = m.position
-		_survol = _zone_sous(m.position)
-		mouse_default_cursor_shape = Control.CURSOR_CROSS if _survol.is_empty() and _sur_carte(m.position) \
+		var sur_carte := _zone_sous(m.position).is_empty() and _sur_carte(m.position)
+		mouse_default_cursor_shape = (Control.CURSOR_HELP if _requete_on else Control.CURSOR_CROSS) if sur_carte \
 				else Control.CURSOR_ARROW
 		if _mode == "pan":
 			_centre -= vue_ecran().basis_xform_inv(m.relative) / (echelle_px_par_m() * echelle_px_par_m())
 			_vue_changee()
-		elif _reglage_duree:
-			_regler_duree(_base_duree + (m.position.x - _x_reglage) / PX_PAR_MINUTE)
+		elif not _reglage.is_empty():
+			_regler(_reglage_base, m.position.x - _x_reglage)
 		accept_event()
 		return
 	if not event is InputEventMouseButton:
@@ -567,27 +687,31 @@ func _gui_input(event: InputEvent) -> void:
 	if b.button_index == MOUSE_BUTTON_WHEEL_UP or b.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 		if b.pressed:
 			var sens := 1 if b.button_index == MOUSE_BUTTON_WHEEL_UP else -1
-			if _reglage_duree:
-				_regler_duree(duree_vecteur + sens)
-				_base_duree = duree_vecteur
+			if not _reglage.is_empty():
+				_regler(_valeur_reglee(), sens * _pas_molette())
+				_reglage_base = _valeur_reglee()
 				_x_reglage = b.position.x
 			elif zone == "echelle" or zone == "plus" or zone == "moins" or (zone.is_empty() and _sur_carte(b.position)):
-				_echelle_suivante(-sens)    # molette vers le haut : échelle plus grande
+				_echelle_suivante(-sens)
 		accept_event()
 		return
 	if b.button_index == MOUSE_BUTTON_LEFT and not b.pressed:
-		_base_tenue = false
 		_carte_tenue = false
-		_appliquer_carte()
+		if _base_tenue:
+			_base_tenue = false
+			_appliquer_carte()
+		_vue_changee()
+		_redessiner_barres()
 		accept_event()
 		return
 	if not b.pressed:
 		return
 	accept_event()
-	if _reglage_duree:
+	_redessiner_barres()
+	if not _reglage.is_empty():
 		if b.button_index == MOUSE_BUTTON_RIGHT:
-			duree_vecteur = _duree_avant       # annulé
-		_reglage_duree = false
+			_poser_valeur(_reglage_avant)        # annulé
+		_reglage = ""
 		_enregistrer()
 		return
 	if b.button_index == MOUSE_BUTTON_RIGHT:
@@ -598,19 +722,31 @@ func _gui_input(event: InputEvent) -> void:
 				_ouvrir_fonction("chart")
 			"":
 				if _sur_carte(b.position):
-					_ouvrir_liste(_liste_carte, b.position)
+					_ouvrir_contexte(b.position)
 		return
 	if b.button_index != MOUSE_BUTTON_LEFT:
 		return
 	if not zone.is_empty():
 		_cliquer(zone)
 		return
+	if not _sur_carte(b.position):
+		return
+	var dans_carte := b.position - _zone_carte.position
 	if _mode == "pan":
 		_mode = ""
-	elif _mode == "decentrer" and _sur_carte(b.position):
+		return
+	if _mode == "decentrer":
 		_mode = ""
 		_libre = false
-		_poser_navire_ecran(b.position - _zone_carte.position)
+		_poser_navire_ecran(dans_carte)
+		return
+	var mmsi := _cible_sous(dans_carte)
+	if mmsi != 0:
+		_cliquer_cible(mmsi)
+	elif _requete_on:
+		_interroger(dans_carte)
+	elif _f_distance.visible:
+		_ajouter_point_distance(dans_carte)
 
 
 func _cliquer(zone: String) -> void:
@@ -619,11 +755,15 @@ func _cliquer(zone: String) -> void:
 			vecteur_fond = false
 		"cog":
 			vecteur_fond = true
-		"duree":
-			_reglage_duree = true
-			_duree_avant = duree_vecteur
-			_base_duree = duree_vecteur
+		"duree", "ebl0", "vrm0", "ebl1", "vrm1":
+			if zone != "duree" and not _erbl_on[int(zone.right(1))]:
+				return
+			_reglage = zone
+			_reglage_avant = _valeur_reglee()
+			_reglage_base = _reglage_avant
 			_x_reglage = _souris.x
+		"erbl0", "erbl1":
+			_basculer_erbl(int(zone.right(1)))
 		"presentation":
 			_presenter(not nord_en_haut)
 		"mouvement", "centre":
@@ -631,7 +771,7 @@ func _cliquer(zone: String) -> void:
 		"echelle":
 			auto = not auto
 		"plus":
-			_echelle_suivante(1)                # ► : dénominateur plus grand
+			_echelle_suivante(1)
 		"moins":
 			_echelle_suivante(-1)
 		"base":
@@ -639,75 +779,188 @@ func _cliquer(zone: String) -> void:
 			_appliquer_carte()
 		"chart":
 			_carte_tenue = true
+			_vue_changee()
 		"stnd":
-			couches = CarteS57.STANDARD
-			_appliquer_carte()
+			if couches != CarteS57.STANDARD:
+				couches = CarteS57.STANDARD
+				_appliquer_carte()
 		"menu":
 			_menu.visible = true
 			_menu_ms = Time.get_ticks_msec()
 		"curs":
-			_basculer_curseur()
+			_basculer(_f_curseur)
+		"query":
+			if _f_requete.visible:
+				_f_requete.visible = false
+				_requete_on = false
+			else:
+				_ouvrir_fonction("requete")
+				_requete_on = true
+				_requete_ms = Time.get_ticks_msec()
+				_maj_bouton_requete()
 		"cid":
-			_cid = not _cid
-			_placer()
+			_ouvrir_liste_cid()
+		"ais":
+			_ouvrir_fonction("ais")
+		"onglet_prec", "onglet_suiv":
+			var i := 0
+			for k in PAGES.size():
+				if PAGES[k][0] == _page:
+					i = k
+			_page = PAGES[posmod(i + (1 if zone == "onglet_suiv" else -1), PAGES.size())][0]
 		_:
 			if zone.begins_with("onglet:"):
 				_page = zone.get_slice(":", 1)
+	_redessiner_barres()
 	_enregistrer()
 
 
-func _choisir_liste_carte(i: int) -> void:
-	var point: Vector2 = _liste_carte.get_meta("position", _zone_carte.size * 0.5)
-	match i:
-		0:
+func _ouvrir_contexte(p: Vector2) -> void:
+	_contexte.clear()
+	var mmsi := _cible_sous(p - _zone_carte.position)
+	_contexte.set_meta("mmsi", mmsi)
+	if mmsi != 0 and _activees.has(mmsi):
+		_contexte.add_item("Set to Sleeping", CTX_DORMIR)
+	_contexte.add_item("Adjust EBL/VRM1", CTX_ERBL)
+	_contexte.add_item("Off-centre Own Ship", CTX_DECENTRER)
+	_contexte.add_item("Pan", CTX_PAN)
+	_contexte.add_item("Zoom Here", CTX_ZOOM)
+	_contexte.add_item("Centre", CTX_CENTRE)
+	_contexte.add_item("Query Chart", CTX_REQUETE)
+	if _f_distance.visible:
+		_contexte.add_item("Place Distance Line Start", CTX_DEBUT_LIGNE)
+		_contexte.add_item("Place Distance Line End", CTX_FIN_LIGNE)
+	_contexte.reset_size()
+	_ouvrir_liste(_contexte, p)
+
+
+func _choisir_contexte(id: int) -> void:
+	var point: Vector2 = _contexte.get_meta("position", _zone_carte.size * 0.5)
+	match id:
+		CTX_DORMIR:
+			_activees.erase(int(_contexte.get_meta("mmsi", 0)))
+		CTX_ERBL:
+			_regler_erbl_au_point(point)
+		CTX_DECENTRER:
+			_mode = "decentrer"
+		CTX_PAN:
 			_mode = "pan"
 			_libre = true
-		1:
-			_mode = "decentrer"
-		2:
-			auto = false
-			var p := vue_ecran().affine_inverse() * point
-			var plus_grande := denominateur
-			for k in range(ECHELLES.size() - 1, -1, -1):
-				if ECHELLES[k] < denominateur * 0.9999:
-					plus_grande = ECHELLES[k]
-					break
-			denominateur = plus_grande
+		CTX_ZOOM:
 			_libre = true
-			_centre = p
-			_vue_changee()
-			_enregistrer()
-		3:
+			_centre = vue_ecran().affine_inverse() * point
+			_echelle_suivante(-1)
+		CTX_CENTRE:
 			_centrer()
+		CTX_REQUETE:
+			_ouvrir_fonction("requete")
+			_interroger(point)
+		CTX_DEBUT_LIGNE:
+			_distance.clear()
+			_ajouter_point_distance(point)
+		CTX_FIN_LIGNE:
+			_ajouter_point_distance(point)
+	_vue_changee()
+	_redessiner_barres()
 
 
 func _ouvrir_liste(liste: PopupMenu, position_locale: Vector2) -> void:
 	liste.set_meta("position", position_locale - _zone_carte.position)
-	liste.position = Vector2i(get_screen_position() + position_locale)
+	liste.position = Vector2i(get_screen_transform() * position_locale)
 	liste.popup()
 
 
+## Bouton CID (UG 12-1) : Side Panel, fenêtre Docking, HUD widgets.
+func _ouvrir_liste_cid() -> void:
+	_liste_cid.clear()
+	_liste_cid.add_check_item("Side Panel", 0)
+	_liste_cid.set_item_checked(0, _cid)
+	_liste_cid.add_separator()
+	_liste_cid.add_item("Docking", 1)
+	_liste_cid.add_separator("HUD Widgets")
+	var i := 2
+	for genre: String in HudEcdis.TITRES:
+		_liste_cid.add_check_item(HudEcdis.TITRES[genre], i)
+		_liste_cid.set_item_checked(_liste_cid.get_item_index(i), _huds.has(genre) and (_huds[genre] as Control).visible)
+		i += 1
+	_liste_cid.reset_size()
+	var r: Rect2 = _zones.get("bas_cid", Rect2(_souris, Vector2.ZERO))
+	_ouvrir_liste(_liste_cid, r.position - Vector2(0.0, 150.0))
+
+
+func _choisir_cid(id: int) -> void:
+	match id:
+		0:
+			_cid = not _cid
+			_placer()
+		1:
+			_basculer(_f_docking)
+		_:
+			_basculer_hud(HudEcdis.TITRES.keys()[id - 2])
+	_redessiner_barres()
+	_enregistrer()
+
+
 func _sur_carte(p: Vector2) -> bool:
-	return p.x >= _l_panneau and p.y >= HAUT_BARRE and not (_bas_visible and p.y >= size.y - HAUT_BARRE)
+	return p.x >= _l_panneau and not _rect_haut.has_point(p) and not (_bas_visible and p.y >= size.y - H_BAS)
 
 
 func _zone_sous(p: Vector2) -> String:
 	for nom: String in _zones:
-		if (nom.begins_with("bas_") and not _bas_visible):
+		if nom.begins_with("bas_") and not _bas_visible:
 			continue
 		if (_zones[nom] as Rect2).has_point(p):
 			return nom.trim_prefix("bas_")
 	return ""
 
 
-func _regler_duree(valeur: float) -> void:
-	duree_vecteur = clampf(roundf(valeur * 2.0) / 2.0, DUREE_VECTEUR_MIN, DUREE_VECTEUR_MAX)
+func _valeur_reglee() -> float:
+	match _reglage:
+		"duree":
+			return duree_vecteur
+		"ebl0", "ebl1":
+			return _ebl[int(_reglage.right(1))]
+		"vrm0", "vrm1":
+			return _vrm[int(_reglage.right(1))]
+	return 0.0
+
+
+func _pas_molette() -> float:
+	if _reglage.begins_with("ebl"):
+		return 1.0 * PX_PAR_DEGRE
+	if _reglage.begins_with("vrm"):
+		return 10.0
+	return PX_PAR_MINUTE
+
+
+## Valeur réglée depuis `base` après `dx` px de déplacement (boule) : durée du vecteur (½ min), EBL (½°), VRM (au pixel
+## de la carte).
+func _regler(base: float, dx: float) -> void:
+	match _reglage:
+		"duree":
+			_poser_valeur(base + dx / PX_PAR_MINUTE)
+		"ebl0", "ebl1":
+			_poser_valeur(base + deg_to_rad(dx / PX_PAR_DEGRE))
+		"vrm0", "vrm1":
+			_poser_valeur(base + dx / (echelle_px_par_m() * MILLE))
+	_redessiner_barres()
+	_dessus.queue_redraw()
+
+
+func _poser_valeur(valeur: float) -> void:
+	match _reglage:
+		"duree":
+			duree_vecteur = clampf(roundf(valeur * 2.0) / 2.0, DUREE_VECTEUR_MIN, DUREE_VECTEUR_MAX)
+		"ebl0", "ebl1":
+			_ebl[int(_reglage.right(1))] = fposmod(deg_to_rad(roundf(rad_to_deg(valeur) * 2.0) / 2.0), TAU)
+		"vrm0", "vrm1":
+			_vrm[int(_reglage.right(1))] = clampf(snappedf(valeur, 0.01), 0.0, VRM_MAX)
 
 
 func _suivre_menu() -> void:
 	if not _menu.visible:
 		return
-	_menu.position = size - _menu.size - Vector2(2.0, HAUT_BARRE + 2.0)
+	_menu.position = size - _menu.size - Vector2(2.0, H_BAS + 2.0)
 	var dedans := Rect2(_menu.global_position - global_position, _menu.size).grow(4.0).has_point(_souris) \
 			or _survol == "menu"
 	if dedans:
@@ -716,9 +969,273 @@ func _suivre_menu() -> void:
 		_menu.visible = false
 
 
+# --- Cibles AIS ------------------------------------------------------------------------------------------------------
+
+## Cibles reçues analysées (UG 9-2 à 9-12) : position estimée depuis le dernier message (COG, SOG ; plan de la zone,
+## vitesse ramenée au Nord grille par la convergence au navire propre), distance, relèvement vrai, CPA, TCPA, BCR, BCT
+## (propre : GPS, COG et SOG ; étrave à Lpp/2 en avant de O sur le cap gyro), perte, danger, activation d'office.
+func _analyser_cibles() -> void:
+	_cibles.clear()
+	if _mesure == null or _zone == null or not ais_entree:
+		return                                  # entrée AIS coupée (UG 9-23) : ni dessin, ni liste, ni fiche
+	var maintenant := Horloge.ms()
+	var gamma := _convergence()
+	var o := Vector2(_mesure.n, _mesure.e)
+	var propre_connu := is_finite(o.x) and is_finite(o.y)
+	# shortcut: convergence du navire propre pour toutes les cibles (écart Δλ·sin φ : 6 m de CPA à 5 NM dans la zone
+	# d'essai) ; à prendre au point de chaque cible quand les zones s'étendront sur plusieurs degrés de longitude.
+	var v_propre := _vitesse_grille(_mesure.vitesse_fond, _mesure.route_fond, gamma)
+	var etrave := Vector2(cos(_mesure.cap_vrai - gamma), sin(_mesure.cap_vrai - gamma)) if _cap_valide() \
+			else Vector2.ZERO
+	var avance := _description.Lpp * 0.5 if _description != null and _description.Lpp > 0.0 else 0.0
+	for cle: Variant in _mesure.cibles_ais:
+		var d: Dictionary = _mesure.cibles_ais[cle]
+		if not d.has("recu_ms"):
+			continue                        # seulement des données statiques
+		var age := (maintenant - int(d["recu_ms"])) / 1000.0
+		var lat := CiblesAis.nombre(d, "lat")
+		var lon := CiblesAis.nombre(d, "lon")
+		if age >= CiblesAis.EFFACEMENT or not is_finite(lat) or not is_finite(lon):
+			continue
+		var mmsi := int(cle)
+		if not _numeros.has(mmsi):
+			_numeros[mmsi] = _numero_suivant
+			_numero_suivant += 1
+		var sog := CiblesAis.nombre(d, "sog")
+		var v := _vitesse_grille(sog, CiblesAis.nombre(d, "cog"), gamma)
+		var ne := Geo.plan_depuis_wgs84_f64(lat, lon, _zone.centre_lat, _zone.centre_lon)
+		var p := Vector2(ne[0], ne[1]) + (v * age if is_finite(v.x) else Vector2.ZERO)
+		var cap := CiblesAis.nombre(d, "cap")
+		var c := {"mmsi": mmsi, "num": _numeros[mmsi], "nom": str(d.get("nom", "")).strip_edges(), "d": d, "age": age,
+				"p": p, "v": v, "cap_g": cap - gamma if is_finite(cap) else NAN,
+				"perdue": age > CiblesAis.delai_perte(sog, int(d.get("statut", 15))),
+				"dist": NAN, "rlv": NAN, "cpa": NAN, "tcpa": NAN, "bcr": NAN, "bct": NAN, "dangereuse": false}
+		if propre_connu:
+			var rel := p - o
+			c["dist"] = rel.length()
+			c["rlv"] = fposmod(atan2(rel.y, rel.x) + gamma, TAU)
+			if is_finite(v.x) and is_finite(v_propre.x):
+				c.merge(CiblesAis.rapprochement(rel, v_propre, v, etrave, avance), true)
+		var tcpa: float = c["tcpa"]
+		# Infraction : CPA et TCPA positifs, sous les limites (UG 9-10) ; une cible perdue n'en donne pas (UG 9-7).
+		c["dangereuse"] = not bool(c["perdue"]) and is_finite(tcpa) and tcpa > 0.0 \
+				and float(c["cpa"]) <= limite_cpa * MILLE and tcpa <= limite_tcpa * 60.0
+		if bool(c["dangereuse"]) and activer_auto:
+			_activees[mmsi] = true
+		for texte in _essai_activer:
+			if str(c["nom"]).to_lower().contains(texte) or str(mmsi) == texte:
+				_activees[mmsi] = true
+		if not _essai_choisir.is_empty() and (str(c["nom"]).to_lower().contains(_essai_choisir) or str(mmsi) == _essai_choisir):
+			_essai_choisir = ""
+			_choisir(mmsi)
+		_cibles.append(c)
+	if _essai_journal and Time.get_ticks_msec() - _journal_ms >= 5000:
+		_journal_ms = Time.get_ticks_msec()
+		_ecrire_journal()
+
+
+## Vitesse (n, e du plan, m/s) depuis la SOG (m/s) et le COG (rad vrai) ; nulle à l'arrêt sans COG ; NAN sinon.
+static func _vitesse_grille(sog: float, cog: float, gamma: float) -> Vector2:
+	if is_finite(sog) and is_finite(cog):
+		return Vector2(cos(cog - gamma), sin(cog - gamma)) * sog
+	if is_finite(sog) and sog < 0.01:
+		return Vector2.ZERO
+	return Vector2(NAN, NAN)
+
+
+## --ecdis-essai journal : cibles reçues et calculs, pour le contrôle à la main du CPA et du TCPA.
+func _ecrire_journal() -> void:
+	var gps := _instrument(Protocole.INSTRUMENT_GPS)
+	print("PHILEAS ECDIS propre h=%.1f lat=%.7f lon=%.7f cog=%.3f sog=%.4f montrees=%d" % [_heure_etat,
+			float(gps.get("lat", NAN)), float(gps.get("lon", NAN)), rad_to_deg(float(gps.get("cog", NAN))),
+			float(gps.get("sog", NAN)) / NOEUD, _cibles_montrees().size()])
+	for c in _cibles:
+		var d: Dictionary = c["d"]
+		print("PHILEAS ECDIS cible %d %s mmsi=%d lat=%.7f lon=%.7f cog=%.2f sog=%.2f age=%.1f etat=%s cpa=%.4f tcpa=%.3f" % [
+				int(c["num"]), str(c["nom"]), int(c["mmsi"]), CiblesAis.nombre(d, "lat"), CiblesAis.nombre(d, "lon"),
+				rad_to_deg(CiblesAis.nombre(d, "cog")), CiblesAis.nombre(d, "sog") / NOEUD, float(c["age"]), _etat_cible(c),
+				float(c["cpa"]) / MILLE, float(c["tcpa"]) / 60.0])
+
+
+func _etat_cible(c: Dictionary) -> String:
+	var mmsi := int(c["mmsi"])
+	var etats := PackedStringArray(["activated" if _activees.has(mmsi) else "sleeping"])
+	if mmsi == _choisie:
+		etats.append("selected")
+	if bool(c["dangereuse"]):
+		etats.append("dangerous")
+	if bool(c["perdue"]):
+		etats.append("lost")
+	return "+".join(etats)
+
+
+func _cible(mmsi: int) -> Dictionary:
+	for c in _cibles:
+		if int(c["mmsi"]) == mmsi:
+			return c
+	return {}
+
+
+## Cibles dessinées : conditions de rendu (UG 9-2 : position et cap propres valides, entrée AIS) et filtre des dormantes.
+func _cibles_montrees() -> Array[Dictionary]:
+	var montrees: Array[Dictionary] = []
+	if not ais_entree or _pose == null or _propre == null or not _cap_valide():
+		return montrees
+	for c in _cibles:
+		if dormantes or _activees.has(int(c["mmsi"])):
+			montrees.append(c)
+	return montrees
+
+
+## MMSI de la cible dessinée la plus proche du point `p` de la carte (0 : aucune à PRISE_CIBLE px).
+func _cible_sous(p: Vector2) -> int:
+	var vue := vue_ecran()
+	var meilleure := 0
+	var ecart := PRISE_CIBLE
+	for c in _cibles_montrees():
+		var q: Vector2 = c["p"]
+		var e := (vue * Repere.point_carte(q.x, q.y)).distance_to(p)
+		if e < ecart:
+			ecart = e
+			meilleure = int(c["mmsi"])
+	return meilleure
+
+
+## Clic sur une cible (UG 9-5) : dormante → activée ; activée → choisie (fiche Selected Target).
+func _cliquer_cible(mmsi: int) -> void:
+	if not _activees.has(mmsi):
+		_activees[mmsi] = true
+	else:
+		_choisir(mmsi)
+	_dessus.queue_redraw()
+
+
+func _choisir(mmsi: int) -> void:
+	_activees[mmsi] = true
+	_choisie = mmsi
+	_maj_fiche()
+	_f_cible.visible = true
+	_f_cible.reset_size()
+
+
+# --- Outils : ERBL, Distance Line, Chart Query ----------------------------------------------------------------------
+
+func _basculer_erbl(i: int) -> void:
+	_erbl_on[i] = not _erbl_on[i]
+	if _erbl_on[i] and not is_finite(_ebl[i]):
+		var cap := _mesure.cap_vrai if _cap_valide() else 0.0
+		_ebl[i] = fposmod(cap + deg_to_rad(EBL_DEFAUT[i]), TAU)
+	_dessus.queue_redraw()
+
+
+## Adjust EBL/VRM1 (menu contextuel, UG 10-7) : ERBL 1 allumé, passant par le point (relèvement et distance depuis O).
+func _regler_erbl_au_point(point: Vector2) -> void:
+	if _pose == null:
+		return
+	var q := Repere.plan_depuis_carte(vue_ecran().affine_inverse() * point)
+	var d := q - Vector2(_pose.n, _pose.e)
+	_ebl[0] = fposmod(atan2(d.y, d.x) + _convergence(), TAU)
+	_vrm[0] = clampf(snappedf(d.length() / MILLE, 0.01), 0.0, VRM_MAX)
+	_erbl_on[0] = true
+
+
+func _ajouter_point_distance(point: Vector2) -> void:
+	_distance.append(Repere.plan_depuis_carte(vue_ecran().affine_inverse() * point))
+	_maj_distance()
+	_dessus.queue_redraw()
+
+
+## Relèvement vrai (rad) et distance (m) de a vers b (plan de la zone ; loxodromie confondue avec la droite du plan aux
+## distances de la zone : shortcut, à reprendre au-delà de 75 NM, où la notice trace aussi l'orthodromie).
+func _relevement(a: Vector2, b: Vector2) -> Vector2:
+	var d := b - a
+	var gamma := 0.0
+	if _zone != null:
+		var wgs := Geo.wgs84_depuis_plan_f64(a.x, a.y, _zone.centre_lat, _zone.centre_lon)
+		gamma = Geo.convergence(wgs[0], wgs[1], _zone.centre_lat, _zone.centre_lon)
+	return Vector2(fposmod(atan2(d.y, d.x) + gamma, TAU), d.length())
+
+
+func _interroger(point: Vector2) -> void:
+	var q := Repere.plan_depuis_carte(vue_ecran().affine_inverse() * point)
+	var noms := {}
+	for cellule: CarteS57.CelluleRendu in carte.cellules_rendu_dessinees():
+		noms[cellule.nom] = true
+	var rendus: Array = []
+	for rendu: Dictionary in carte.rendus_zone():
+		if noms.has(str(rendu.get("cellule", ""))):
+			rendus.append(rendu)
+	_requete = RequeteS57.chercher(rendus, q, RAYON_REQUETE / echelle_px_par_m())
+	_requete_on = false
+	_requete_liste.clear()
+	for objet in _requete:
+		_requete_liste.add_item(RequeteS57.nom_classe(str(objet["c"])))
+	_requete_liste.set_meta("point", q)
+	if not _requete.is_empty():
+		_requete_liste.select(0)
+	_choisir_objet(0)
+	_maj_bouton_requete()
+	_f_requete.visible = true
+
+
+func _choisir_objet(i: int) -> void:
+	_requete_bord = PackedVector2Array()
+	if i < 0 or i >= _requete.size():
+		_requete_texte.text = "No object found" if _requete_liste.has_meta("point") else ""
+		_dessus.queue_redraw()
+		return
+	var objet := _requete[i]
+	if not objet.has("carte"):
+		var carte_pts := PackedVector2Array()
+		for p in (objet["points"] as PackedVector2Array):
+			carte_pts.append(Repere.point_carte(p.x, p.y))
+		objet["carte"] = carte_pts
+		if str(objet["genre"]) == "surface":
+			var couleurs := PackedColorArray()
+			couleurs.resize(carte_pts.size())
+			couleurs.fill(Color(1, 1, 1, 0.25))
+			objet["couleurs"] = couleurs
+	if str(objet["genre"]) == "surface":
+		for p in RequeteS57.bord(objet["points"], objet["triangles"]):
+			_requete_bord.append(Repere.point_carte(p.x, p.y))
+	var position_objet: Vector2 = (objet["points"] as PackedVector2Array)[0] if str(objet["genre"]) == "point" \
+			else _requete_liste.get_meta("point", Vector2.ZERO)
+	var lignes := PackedStringArray([RequeteS57.nom_classe(str(objet["c"]))])
+	if _zone != null:
+		var wgs := Geo.wgs84_depuis_plan_f64(position_objet.x, position_objet.y, _zone.centre_lat, _zone.centre_lon)
+		lignes.append("Position: %s  %s" % [_latitude(wgs[0]), _longitude(wgs[1])])
+	lignes.append("Dataset: %s" % str(objet["cellule"]))
+	var attributs: Dictionary = objet["a"]
+	for cle: String in attributs:
+		lignes.append("%s (%s): %s" % [RequeteS57.nom_attribut(cle), cle, str(attributs[cle])])
+	_requete_texte.text = "\n".join(lignes)
+	_f_requete.reset_size()
+	_dessus.queue_redraw()
+
+
+func _effacer_requete() -> void:
+	if _requete.is_empty() and _requete_liste == null:
+		return
+	_requete.clear()
+	_requete_bord = PackedVector2Array()
+	if _requete_liste != null:
+		_requete_liste.clear()
+		_requete_liste.remove_meta("point")
+		_requete_texte.text = ""
+	if _dessus != null:
+		_dessus.queue_redraw()
+
+
+func _maj_bouton_requete() -> void:
+	if _requete_bouton != null:
+		_requete_bouton.text = "Query On" if _requete_on else "Query Off"
+		_requete_bouton.set_pressed_no_signal(_requete_on)
+
+
 # --- Réglages de la carte ------------------------------------------------------------------------------------------
 
-## Réglages en vigueur appliqués au rendu S-57 (Display Base tenu : catégorie de base seule).
+## Réglages en vigueur appliqués au rendu S-57 (sans effet s'ils n'ont pas changé : gardes des setters) et intensité de
+## l'interface (Dusk, Night) : modulate des contrôles, thème des listes et dialogues (fenêtres à part).
 func _appliquer_carte() -> void:
 	if carte == null:
 		return
@@ -734,16 +1251,19 @@ func _appliquer_carte() -> void:
 	carte.montrer("noms", noms)
 	carte.montrer("feux", feux)
 	for categorie: String in ["sondes", "isobathes", "balisage"]:
-		carte.montrer(categorie, true)  # sondes et isobathes : catégorie All (Layers)
-	var intensite: float = PALETTES[palette][2]
-	for element: CanvasItem in [_barres, _menu, _fenetre, _fenetre_curseur]:
+		carte.montrer(categorie, true)
+	var k: float = PALETTES[palette][2]
+	for element: CanvasItem in [_barres, _menu] + _fenetres + _huds.values():
 		if element != null:
-			element.modulate = Color(intensite, intensite, intensite)
+			element.modulate = Color(k, k, k)
+	_remplir_theme(_theme_popups, k)
+	_redessiner_barres()
+	_vue_changee()
 
 
 func _choisir_palette(indice: int, confirme := false) -> void:
 	if indice == 2 and not confirme and palette != 2:
-		_confirmation.popup_centered()      # passage en Night confirmé (UG 12-2)
+		_confirmation.popup_centered()
 		return
 	palette = indice
 	_appliquer_carte()
@@ -756,7 +1276,7 @@ func charger_reglages() -> void:
 	var f := ConfigFile.new()
 	if f.load(fichier_reglages) != OK:
 		return
-	nord_en_haut = true                    # C UP ne se garde pas (cap du moment)
+	nord_en_haut = true
 	auto = _lire(f, "auto", auto)
 	denominateur = clampf(_lire(f, "echelle", denominateur), ECHELLES[0], ECHELLES[-1])
 	vecteur_fond = _lire(f, "vecteur_fond", vecteur_fond)
@@ -775,7 +1295,6 @@ func charger_reglages() -> void:
 	couches = CarteS57.TOUT if int(_lire(f, "couches", couches)) == CarteS57.TOUT else CarteS57.STANDARD
 	scamin = _lire(f, "scamin", scamin)
 	quatre_teintes = _lire(f, "quatre_teintes", quatre_teintes)
-	texte_important = _lire(f, "texte_important", texte_important)
 	noms = _lire(f, "noms", noms)
 	feux = _lire(f, "feux", feux)
 	echelle_texte = clampf(_lire(f, "echelle_texte", echelle_texte), TEXTE_MIN, TEXTE_MAX)
@@ -786,9 +1305,17 @@ func charger_reglages() -> void:
 		profondeurs[cle] = clampf(_lire(f, "profondeur_" + cle, profondeurs[cle]), 0.0, PROFONDEUR_MAX)
 	profondeurs["faible"] = minf(profondeurs["faible"], profondeurs["securite"])
 	profondeurs["grande"] = maxf(profondeurs["grande"], profondeurs["securite"])
+	limite_cpa = clampf(_lire(f, "limite_cpa", limite_cpa), 0.1, 20.0)
+	limite_tcpa = clampf(_lire(f, "limite_tcpa", limite_tcpa), 1.0, 99.0)
+	ais_entree = _lire(f, "ais_entree", ais_entree)
+	dormantes = _lire(f, "dormantes", dormantes)
+	activer_auto = _lire(f, "activer_auto", activer_auto)
+	var t_ri: String = _lire(f, "tri", tri)
+	tri = t_ri if t_ri in ["cpa", "tcpa", "range"] else "cpa"
+	for k in 2:
+		_vrm[k] = clampf(_lire(f, "vrm%d" % (k + 1), VRM_DEFAUT[k]), 0.0, VRM_MAX)
 
 
-## Valeur du fichier, du type du défaut ; le défaut si elle manque ou n'a pas son type.
 static func _lire(f: ConfigFile, cle: String, defaut: Variant) -> Variant:
 	var valeur: Variant = f.get_value("ecdis", cle, defaut)
 	if typeof(defaut) == TYPE_FLOAT and (typeof(valeur) == TYPE_INT or typeof(valeur) == TYPE_FLOAT):
@@ -803,9 +1330,10 @@ func _enregistrer() -> void:
 	var valeurs := {"auto": auto, "echelle": denominateur, "vecteur_fond": vecteur_fond, "duree_vecteur": duree_vecteur,
 			"graduations": graduations, "trace": trace_active, "duree_trace": duree_trace, "silhouettes": silhouettes,
 			"intervalle": intervalle, "duree_prediction": duree_prediction, "vecteur_courbe": vecteur_courbe,
-			"palette": palette, "couches": couches, "scamin": scamin, "quatre_teintes": quatre_teintes,
-			"texte_important": texte_important, "noms": noms, "feux": feux, "echelle_texte": echelle_texte,
-			"cid": _cid, "page": _page}
+			"palette": palette, "couches": couches, "scamin": scamin, "quatre_teintes": quatre_teintes, "noms": noms,
+			"feux": feux, "echelle_texte": echelle_texte, "cid": _cid, "page": _page, "limite_cpa": limite_cpa,
+			"limite_tcpa": limite_tcpa, "ais_entree": ais_entree, "dormantes": dormantes, "activer_auto": activer_auto,
+			"tri": tri, "vrm1": _vrm[0], "vrm2": _vrm[1]}
 	for cle: String in profondeurs:
 		valeurs["profondeur_" + cle] = profondeurs[cle]
 	for cle: String in valeurs:
@@ -816,9 +1344,10 @@ func _enregistrer() -> void:
 
 
 ## --ecdis-essai : « cle=valeur » séparés par « , » : palette=day|dusk|night, presentation=cup, echelle=N (0 : A),
-## couches=base|standard|all, quatre=0|1, securite=M, sondes=M, texte=X, bas, menu=chart|display|brilliance|liste,
-## garder (réglages enregistrés comme par l'utilisateur, si l'écriture est permise : essai de relecture),
-## page=default|docking|environment, curseur (fenêtre Cursor ouverte), cid=0 (panneau masqué).
+## couches=base|standard|all, quatre=0|1, securite=M, sondes=M, texte=X, bas, menu=<fonction>|charts|targets, garder,
+## page=default|docking|environment|sea, curseur, cid=0, activer=<nom ou MMSI> (répétable), choisir=<nom ou MMSI>,
+## journal (cibles et calculs dans la sortie), ais=0 (Enable Input décoché), erbl (ERBL 1 et 2 allumés), distance (trois points posés autour du
+## navire), requete=x:y (Chart Query au point, fractions de la carte), hud=<genre> (répétable), docking.
 func appliquer_essai(spec: String) -> void:
 	for morceau in spec.split(",", false):
 		var cle := morceau.get_slice("=", 0).strip_edges()
@@ -852,21 +1381,56 @@ func appliquer_essai(spec: String) -> void:
 			"page":
 				_page = valeur
 			"curseur":
-				_basculer_curseur()
+				_basculer(_f_curseur)
 			"cid":
 				_cid = valeur != "0"
 				_placer()
+			"activer":
+				_essai_activer.append(valeur.to_lower())
+			"choisir":
+				_essai_choisir = valeur.to_lower()
+			"journal":
+				_essai_journal = true
+			"ais":
+				ais_entree = valeur != "0"
+			"erbl", "distance":
+				_essai_points += cle + ";"
+			"requete":
+				_essai_points += "requete:%s;" % valeur
+			"hud":
+				_basculer_hud(valeur)
+			"docking":
+				_basculer(_f_docking)
 			"menu":
-				if valeur == "liste":
+				if valeur == "charts" or valeur == "targets":
 					_menu.visible = true
-					_choisir_sous_menu("Charts")
+					_choisir_sous_menu(valeur.capitalize())
 					_menu_ms = Time.get_ticks_msec() + 3600000
 				else:
 					_ouvrir_fonction(valeur)
 	_appliquer_carte()
 
 
-# --- Dessin de la carte : navire, trame, mentions --------------------------------------------------------------------
+## Essais qui attendent le navire : ERBL allumés, points de la Distance Line, Chart Query.
+func _poser_essai_points() -> void:
+	var o := Vector2(_pose.n, _pose.e)
+	for morceau in _essai_points.split(";", false):
+		if morceau == "erbl":
+			_basculer_erbl(0)
+			_basculer_erbl(1)
+		elif morceau == "distance":
+			_f_distance.visible = true
+			for d: Vector2 in [Vector2(0.0, 0.0), Vector2(900.0, 1300.0), Vector2(300.0, 2600.0)]:
+				_distance.append(o + d)
+			_maj_distance()
+		elif morceau.begins_with("requete:"):
+			var f := Vector2(morceau.get_slice(":", 1).to_float(), morceau.get_slice(":", 2).to_float())
+			_ouvrir_fonction("requete")
+			_interroger(_zone_carte.size * f)
+	_essai_points = ""
+
+
+# --- Dessin de la carte : navire, cibles, outils, mentions ----------------------------------------------------------
 
 func _px_mm(mm: float) -> float:
 	return mm / 1000.0 / CarteS57.TAILLE_PIXEL_M
@@ -876,36 +1440,36 @@ func _c(jeton: String) -> Color:
 	return carte.c(jeton)
 
 
-func _dessiner_dessus() -> void:
-	var vue := vue_ecran()
-	var taille := _zone_carte.size
-	var dessinees := carte.cellules_rendu_dessinees()
-	if dessinees.is_empty():
-		_texte_centre(_dessus, taille * 0.5, "No Chart", Color(ORANGE * _intensite(), 1.0), 22)
-	var plus_fine := INF
-	for cellule: CarteS57.CelluleRendu in dessinees:
-		if cellule.echelle > 0.0:
-			plus_fine = minf(plus_fine, cellule.echelle)
-	if denominateur < plus_fine * 0.999:
-		var texte := "Overscale (x%s)" % String.num(plus_fine / denominateur, 1)
-		var largeur := _police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, TAILLE).x
-		_dessus.draw_string(_police, Vector2(_zone_carte.size.x - largeur - 12.0, 22.0), texte, HORIZONTAL_ALIGNMENT_LEFT,
-				-1, TAILLE, Color(ORANGE * _intensite(), 1.0))
-	_dessiner_nord(vue)
-	_dessiner_barre_echelle()
-	if _carte_tenue:
-		return                             # Display Chart tenu : la carte seule
-	_dessiner_trace(vue)
-	if _pose != null and _propre != null:
-		_dessiner_navire(vue)
-
-
 func _intensite() -> float:
 	return PALETTES[palette][2]
 
 
-## Trame d'Overscale (pointillés verticaux) sur les cellules dessinées à plus du double de leur échelle, tracée par le
-## rendu S-57 sous sa mention (avant_mentions) ; la mention « Overscale » est au-dessus (_dessiner_dessus).
+func _dessiner_dessus() -> void:
+	var vue := vue_ecran()
+	var taille := _zone_carte.size
+	if carte.cellules_rendu_dessinees().is_empty():
+		_texte_centre(_dessus, taille * 0.5, "No Chart", Color(ORANGE * _intensite(), 1.0), 22)
+	# Overscale : échelle de la cellule sous le navire, à défaut au centre de la carte (UG 4-5).
+	var point := Repere.point_carte(_pose.n, _pose.e) if _pose != null else _centre
+	var cellule := carte.echelle_au_point(point)
+	if cellule > 0.0 and denominateur < cellule * 0.999:
+		var texte := "Overscale (x%s)" % String.num(cellule / denominateur, 1)
+		var largeur := _police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, TAILLE).x
+		_dessus.draw_string(_police, Vector2(taille.x - largeur - 12.0, H_HAUT + 20.0), texte, HORIZONTAL_ALIGNMENT_LEFT,
+				-1, TAILLE, Color(ORANGE * _intensite(), 1.0))
+	_dessiner_nord(vue)
+	_dessiner_barre_echelle()
+	if _carte_tenue:
+		return
+	_dessiner_requete(vue)
+	_dessiner_trace(vue)
+	_dessiner_distance(vue)
+	if _pose != null and _propre != null:
+		_dessiner_navire(vue)
+		_dessiner_erbl(vue)
+	_dessiner_cibles(vue)
+
+
 func _dessiner_trame(cible: CanvasItem) -> void:
 	var vue := vue_ecran()
 	var segments := PackedVector2Array()
@@ -923,7 +1487,6 @@ func _dessiner_trame(cible: CanvasItem) -> void:
 		cible.draw_multiline(segments, _c("CHGRD"), 1.0)
 
 
-## Pointillés verticaux tous les PAS_TRAME px dans le polygone convexe `coins` (repère de la zone de carte).
 func _trame_verticale(coins: PackedVector2Array, segments: PackedVector2Array) -> void:
 	var x0 := INF
 	var x1 := -INF
@@ -953,7 +1516,6 @@ func _trame_verticale(coins: PackedVector2Array, segments: PackedVector2Array) -
 		x += PAS_TRAME
 
 
-## Flèche du nord vrai, en haut à gauche de la carte (UG 3-19).
 func _dessiner_nord(vue: Transform2D) -> void:
 	var gamma := _convergence()
 	var direction := vue.basis_xform(Repere.point_carte(cos(-gamma), sin(-gamma))).normalized()
@@ -967,7 +1529,6 @@ func _dessiner_nord(vue: Transform2D) -> void:
 	_texte_centre(_dessus, centre - direction * 28.0 + Vector2(0.0, 4.0), "N", teinte, TAILLE_PETITE)
 
 
-## Barre d'échelle verticale en bas à gauche (UG 3-48) : dix segments alternés.
 func _dessiner_barre_echelle() -> void:
 	var px_par_mille := echelle_px_par_m() * MILLE
 	var longueur := LONGUEURS_BARRE[0]
@@ -975,7 +1536,7 @@ func _dessiner_barre_echelle() -> void:
 		if l * px_par_mille <= _zone_carte.size.y * 0.4:
 			longueur = l
 	var hauteur := longueur * px_par_mille
-	var bas := _zone_carte.size.y - (HAUT_BARRE + 14.0 if _bas_visible else 14.0)
+	var bas := _zone_carte.size.y - (H_BAS + 14.0 if _bas_visible else 14.0)
 	var x := 14.0
 	var teinte := _c("SCLBR")
 	for k in 10:
@@ -985,17 +1546,15 @@ func _dessiner_barre_echelle() -> void:
 	_dessus.draw_rect(Rect2(x, bas - hauteur, 4.0, hauteur), teinte, false, 1.0)
 	var texte := ("%s NM" % ("%.1f" % longueur if longueur < 1.0 else "%d" % int(longueur)))
 	_dessus.draw_string(_police, Vector2(x + 8.0, bas - hauteur + 10.0), texte, HORIZONTAL_ALIGNMENT_LEFT, -1,
-			TAILLE_PETITE, Color(BLANC * _intensite(), 1.0))
+			TAILLE_PETITE, _c("CHBLK"))
 
 
 func _dessiner_trace(vue: Transform2D) -> void:
 	if not trace_active or _trace.size() < 2 or not is_finite(_heure):
 		return
-	var depuis := _heure - duree_trace * 60.0
 	var points := PackedVector2Array()
-	for p in _trace:
-		if p.z >= depuis:
-			points.append(vue * Repere.point_carte(p.x, p.y))
+	for k in range(_premier_point(_heure - duree_trace * 60.0), _trace.size()):
+		points.append(vue * Repere.point_carte(_trace[k].x, _trace[k].y))
 	if _pose != null:
 		points.append(vue * Repere.point_carte(_pose.n, _pose.e))
 	if points.size() >= 2:
@@ -1004,10 +1563,22 @@ func _dessiner_trace(vue: Transform2D) -> void:
 
 func _dessiner_navire(vue: Transform2D) -> void:
 	var o := vue * Repere.point_carte(_pose.n, _pose.e)
-	var teinte := _c("SHIPS") if _cap_valide() else _c("CURSR")    # cap invalide : orange (UG 3-8)
+	var cap_ok := _cap_valide() and not _hors_ligne
+	var teinte := _c("SHIPS") if cap_ok else _c("CURSR")             # cap invalide, hors ligne : orange (UG 3-8)
 	var orange := _c("CURSR")
 	var gamma := _convergence()
-	# Prédicteur (§ 6.4) : silhouettes en contours orange fins, vecteur courbe en tirets.
+	if _hors_ligne:
+		_dessiner_coque(vue, _pose.n, _pose.e, _pose.cap_grille, orange, 1.5)     # dernière place connue
+		return
+	if not cap_ok:
+		# Sans cap mesuré : ni ligne de foi ni prédicteur ; contour orienté au COG, à défaut cercles seuls.
+		if _cog_valide():
+			_dessiner_coque(vue, _pose.n, _pose.e, _mesure.route_fond - gamma, teinte, 1.5)
+		else:
+			for diametre: float in CERCLES_MM:
+				_dessus.draw_arc(o, _px_mm(diametre) * 0.5, 0.0, TAU, 32, teinte, 1.5, true)
+		_vecteur_navire(vue, o, gamma, teinte)
+		return
 	if Carte2D.cinematique_connue(_propre):
 		if silhouettes:
 			for p in PredicteurEcdis.silhouettes(_pose.n, _pose.e, _pose.cap_grille, _propre.u, _propre.v, _propre.r,
@@ -1021,21 +1592,21 @@ func _dessiner_navire(vue: Transform2D) -> void:
 				points.append(vue * Repere.point_carte(p.x, p.y))
 			for k in range(0, points.size() - 1, 2):
 				_dessus.draw_line(points[k], points[k + 1], orange, 1.0, true)
-	# Ligne de foi jusqu'au bord de la carte.
 	var foi := vue.basis_xform(Repere.point_carte(cos(_pose.cap_grille), sin(_pose.cap_grille))).normalized()
 	_dessus.draw_line(o, o + foi * _zone_carte.size.length() * 2.0, teinte, 1.0, true)
 	_dessiner_coque(vue, _pose.n, _pose.e, _pose.cap_grille, teinte, 1.5)
-	# Vecteur : fond (COG, SOG du GPS) ou eau (cap et vitesse sur l'eau du loch).
+	_vecteur_navire(vue, o, gamma, teinte)
+
+
+func _vecteur_navire(vue: Transform2D, o: Vector2, gamma: float, teinte: Color) -> void:
 	var vecteur := _vecteur_vrai()
 	if vecteur.length() > 0.0:
-		var bout_carte := vecteur * duree_vecteur * 60.0      # (n, e) vrais, m
-		var grille := bout_carte.rotated(-gamma)              # vrai → grille : cap grille = cap vrai − γ
+		var grille := (vecteur * duree_vecteur * 60.0).rotated(-gamma)
 		var v := vue.basis_xform(Repere.point_carte(grille.x, grille.y))
 		if v.length() >= 3.0:
 			_dessiner_vecteur(o, v, teinte)
 
 
-## Vecteur vitesse vrai (n, e en m/s) du réglage fond ou eau ; nul sans les mesures.
 func _vecteur_vrai() -> Vector2:
 	if _mesure == null:
 		return Vector2.ZERO
@@ -1044,28 +1615,28 @@ func _vecteur_vrai() -> Vector2:
 			return Vector2.ZERO
 		return Vector2(cos(_mesure.route_fond), sin(_mesure.route_fond)) * _mesure.vitesse_fond
 	var eau := _vitesse_eau()
+	if not is_finite(eau.y):
+		eau.y = 0.0                             # transversale inconnue : vecteur eau sur la ligne de foi
 	if not _cap_valide() or not is_finite(eau.x) or eau == Vector2.ZERO:
 		return Vector2.ZERO
 	var route := _mesure.cap_vrai + atan2(eau.y, eau.x)
 	return Vector2(cos(route), sin(route)) * eau.length()
 
 
-## Vitesse sur l'eau dans le repère du navire (x avant, y tribord ; m/s) : loch (moyenne des transversales avant et
-## arrière) ; vérité (mode labo) : vitesse surface, longitudinale ; NAN sans mesure.
 func _vitesse_eau() -> Vector2:
 	if _mesure == null:
 		return Vector2(NAN, NAN)
 	var loch: Dictionary = _mesure.mesures.get(Protocole.INSTRUMENT_LOCH, {})
 	if not loch.is_empty():
 		var u := float(loch.get("u_eau", NAN))
+		# Transversale au milieu : moyenne de l'avant et de l'arrière ; NAN si l'une manque (tirets, pas de Set and Drift).
 		var v := (float(loch.get("v_eau_avant", NAN)) + float(loch.get("v_eau_arriere", NAN))) * 0.5
-		return Vector2(u, v if is_finite(v) else 0.0) if is_finite(u) else Vector2(NAN, NAN)
+		return Vector2(u, v) if is_finite(u) else Vector2(NAN, NAN)
 	if _mesure.mesures.is_empty() and is_finite(_mesure.vitesse_surface):
 		return Vector2(_mesure.vitesse_surface, 0.0)
 	return Vector2(NAN, NAN)
 
 
-## Vecteur depuis O : graduations d'une minute (la sixième doublée), flèche double sur le fond, simple sur l'eau (UG 3-6).
 func _dessiner_vecteur(o: Vector2, v: Vector2, teinte: Color) -> void:
 	var bout := o + v
 	_dessus.draw_line(o, bout, teinte, 1.5, true)
@@ -1086,10 +1657,7 @@ func _dessiner_vecteur(o: Vector2, v: Vector2, teinte: Color) -> void:
 				pointe - dir * FLECHE - travers * FLECHE * 0.45]), teinte, 1.5, true)
 
 
-## Contour du navire au point (n, e) et au cap grille, à l'échelle, ou deux cercles de 6 et 3 mm s'il ferait moins de
-## 6 mm (UG 3-5).
 func _dessiner_coque(vue: Transform2D, n: float, e: float, cap_grille: float, teinte: Color, largeur: float) -> void:
-	# Sans description reçue : symbole de 100 × 20 m, comme la carte 2D (Carte2D._points_coque).
 	var lpp := _description.Lpp if _description != null and _description.Lpp > 0.0 else 100.0
 	var b := _description.B if _description != null and _description.B > 0.0 else 20.0
 	var o := vue * Repere.point_carte(n, e)
@@ -1105,25 +1673,234 @@ func _dessiner_coque(vue: Transform2D, n: float, e: float, cap_grille: float, te
 	_dessus.draw_polyline(points, teinte, largeur, true)
 
 
-# --- Dessin des barres et du panneau CID -----------------------------------------------------------------------------
+## Cibles AIS (UG 9-4 à 9-7) : triangle orienté au cap (à défaut au COG) ; dormante petite sans vecteur ; activée avec
+## ligne de cap et vecteur COG/SOG en tirets depuis le centre (durée du vecteur propre, vrai), contour à l'échelle si
+## sa longueur dépasse le triangle ; choisie : carré tireté ; dangereuse : rouge ; perdue (activée) : croix.
+func _dessiner_cibles(vue: Transform2D) -> void:
+	var px_m := echelle_px_par_m()
+	for c in _cibles_montrees():
+		var mmsi := int(c["mmsi"])
+		var q: Vector2 = c["p"]
+		var o := vue * Repere.point_carte(q.x, q.y)
+		if not Rect2(Vector2(-60.0, -60.0), _zone_carte.size + Vector2(120.0, 120.0)).has_point(o):
+			continue
+		var active := _activees.has(mmsi)
+		var teinte := _c("DNGHL") if bool(c["dangereuse"]) else _c("ARPAT")
+		var v: Vector2 = c["v"]
+		var cap: float = c["cap_g"]
+		var angle := cap if is_finite(cap) else (atan2(v.y, v.x) if is_finite(v.x) and v != Vector2.ZERO else 0.0)
+		var avant := vue.basis_xform(Repere.point_carte(cos(angle), sin(angle))).normalized()
+		var travers := Vector2(-avant.y, avant.x)
+		var taille := Vector2(_px_mm(TRIANGLE_ACTIF_MM.x), _px_mm(TRIANGLE_ACTIF_MM.y)) if active \
+				else Vector2(_px_mm(TRIANGLE_DORMANT_MM.x), _px_mm(TRIANGLE_DORMANT_MM.y))
+		# Triangle centré sur la position (centre de gravité) : pointe aux deux tiers de la hauteur en avant.
+		var pointe := o + avant * taille.x * 2.0 / 3.0
+		var base := o - avant * taille.x / 3.0
+		var tri := PackedVector2Array([pointe, base + travers * taille.y * 0.5, base - travers * taille.y * 0.5, pointe])
+		_dessus.draw_polyline(tri, teinte, 1.5 if active else 1.0, true)
+		if active:
+			var d: Dictionary = c["d"]
+			var l := CiblesAis.nombre(d, "a") + CiblesAis.nombre(d, "b")
+			var largeur := CiblesAis.nombre(d, "c") + CiblesAis.nombre(d, "d")
+			if is_finite(cap) and l > 0.0 and largeur > 0.0 and l * px_m > taille.x:
+				_dessiner_contour_cible(vue, q, cap, d, teinte)
+			if is_finite(cap):
+				_dessus.draw_line(pointe, pointe + avant * _px_mm(LIGNE_CAP_MM), teinte, 1.5, true)
+			if is_finite(v.x) and v != Vector2.ZERO:
+				var g := v * duree_vecteur * 60.0
+				_tirets(_dessus, o, o + vue.basis_xform(Repere.point_carte(g.x, g.y)), 6.0, 4.0, teinte, 1.5, _visible())
+			if bool(c["perdue"]):
+				var r := taille.x * 0.6
+				var rouge := _c("DNGHL")
+				_dessus.draw_line(o - Vector2(r, r), o + Vector2(r, r), rouge, 2.0, true)
+				_dessus.draw_line(o + Vector2(-r, r), o + Vector2(r, -r), rouge, 2.0, true)
+		if mmsi == _choisie:
+			var a := _px_mm(CARRE_SELECTION_MM) * 0.5
+			var coins := [o + Vector2(-a, -a), o + Vector2(a, -a), o + Vector2(a, a), o + Vector2(-a, a)]
+			for k in 4:
+				_tirets(_dessus, coins[k], coins[(k + 1) % 4], 4.0, 3.0, _c("ARPAT"), 1.0)
 
-## Panneau CID (à gauche, sur toute la hauteur), Upper Toolbar (au-dessus de la carte), Lower Toolbar (surgie).
+
+## Contour à l'échelle d'une cible (dimensions A, B, C, D depuis l'antenne, message 5), orienté à son cap.
+func _dessiner_contour_cible(vue: Transform2D, q: Vector2, cap: float, d: Dictionary, teinte: Color) -> void:
+	var a := CiblesAis.nombre(d, "a")
+	var b := CiblesAis.nombre(d, "b")
+	var bab := CiblesAis.nombre(d, "c")
+	var tri := CiblesAis.nombre(d, "d")
+	var pointe := a - 0.15 * (a + b)
+	var t := vue * Repere.transform_carte(q.x, q.y, cap)
+	var points := PackedVector2Array()
+	for s: Vector2 in [Vector2(a, (tri - bab) * 0.5), Vector2(pointe, tri), Vector2(-b, tri), Vector2(-b, -bab),
+			Vector2(pointe, -bab), Vector2(a, (tri - bab) * 0.5)]:
+		points.append(t * Repere.point_navire_carte(s.x, s.y))
+	_dessus.draw_polyline(points, teinte, 1.0, true)
+
+
+## ERBL (UG 10-1 à 10-7) : EBL en tirets orange depuis O jusqu'au bord, VRM en cercle à tirets longs, trait à leur
+## croisement ; motifs différents pour 1 et 2.
+func _dessiner_erbl(vue: Transform2D) -> void:
+	var o := vue * Repere.point_carte(_pose.n, _pose.e)
+	var gamma := _convergence()
+	var orange := _c("CURSR")
+	for i in 2:
+		if not _erbl_on[i] or not is_finite(_ebl[i]):
+			continue
+		var dir := vue.basis_xform(Repere.point_carte(cos(_ebl[i] - gamma), sin(_ebl[i] - gamma))).normalized()
+		_tirets(_dessus, o, o + dir * (_zone_carte.size.length() + o.length()), TIRETS_EBL[i][0], TIRETS_EBL[i][1], orange, 1.5,
+				_visible())
+		var r := _vrm[i] * MILLE * echelle_px_par_m()
+		if r > 2.0:
+			_cercle_tirets(_dessus, o, r, TIRETS_VRM[i][0], TIRETS_VRM[i][1], orange, 1.5, _visible())
+			var x := o + dir * r
+			var t := Vector2(-dir.y, dir.x) * 6.0
+			_dessus.draw_line(x - t, x + t, orange, 2.0, true)
+
+
+func _dessiner_distance(vue: Transform2D) -> void:
+	if not _f_distance.visible or _distance.is_empty():
+		return
+	var orange := _c("CURSR")
+	var points := PackedVector2Array()
+	for p in _distance:
+		points.append(vue * Repere.point_carte(p.x, p.y))
+	for k in points.size() - 1:
+		_tirets(_dessus, points[k], points[k + 1], 8.0, 5.0, orange, 1.5, _visible())
+	for p in points:
+		_dessus.draw_circle(p, 3.5, orange)
+
+
+## Objet choisi du Chart Query (UG 4-69) : point dans un carré blanc à fond clair, surface claire à bord blanc, ligne
+## blanche.
+func _dessiner_requete(vue: Transform2D) -> void:
+	var i := _requete_liste.get_selected_items()[0] if _requete_liste != null and not _requete_liste.get_selected_items().is_empty() else -1
+	if i < 0 or i >= _requete.size() or not _f_requete.visible:
+		return
+	var objet := _requete[i]
+	if not objet.has("carte"):
+		return
+	var carte_pts: PackedVector2Array = objet["carte"]
+	match str(objet["genre"]):
+		"point":
+			var r := Rect2(vue * carte_pts[0] - Vector2(12.0, 12.0), Vector2(24.0, 24.0))
+			_dessus.draw_rect(r, Color(1, 1, 1, 0.3))
+			_dessus.draw_rect(r, Color.WHITE, false, 1.5)
+		_:
+			# Géométrie en coordonnées de la carte (faite une fois, au choix de l'objet) ; la vue transforme le dessin.
+			_dessus.draw_set_transform_matrix(vue)
+			if str(objet["genre"]) == "ligne":
+				_dessus.draw_polyline(carte_pts, Color.WHITE, -1.0)
+			else:
+				RenderingServer.canvas_item_add_triangle_array(_dessus.get_canvas_item(), objet["triangles"], carte_pts,
+						objet["couleurs"])
+				if not _requete_bord.is_empty():
+					_dessus.draw_multiline(_requete_bord, Color.WHITE, -1.0)
+			_dessus.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+## Rectangle de la carte où l'on dessine (marge de 20 px) : tirets et cercles découpés à lui.
+func _visible() -> Rect2:
+	return Rect2(Vector2.ZERO, _zone_carte.size).grow(20.0)
+
+
+## Trait en tirets de a à b, seulement sur sa partie dans le cadre (découpe de Liang-Barsky), motif calé sur a.
+static func _tirets(cv: CanvasItem, a: Vector2, b: Vector2, tiret: float, vide: float, teinte: Color, largeur: float,
+		cadre := Rect2()) -> void:
+	var l := a.distance_to(b)
+	if l < 0.5:
+		return
+	var d := b - a
+	var t0 := 0.0
+	var t1 := 1.0
+	if cadre.has_area():
+		var ps := [-d.x, d.x, -d.y, d.y]
+		var qs := [a.x - cadre.position.x, cadre.end.x - a.x, a.y - cadre.position.y, cadre.end.y - a.y]
+		for k in 4:
+			var p: float = ps[k]
+			var q: float = qs[k]
+			if absf(p) < 1e-9:
+				if q < 0.0:
+					return
+				continue
+			var r := q / p
+			if p < 0.0:
+				t0 = maxf(t0, r)
+			else:
+				t1 = minf(t1, r)
+		if t0 >= t1:
+			return
+	var dir := d / l
+	var pas := tiret + vide
+	var segments := PackedVector2Array()
+	var s := floorf(t0 * l / pas) * pas
+	var fin := t1 * l
+	while s < fin:
+		segments.append(a + dir * maxf(s, t0 * l))
+		segments.append(a + dir * minf(s + tiret, fin))
+		s += pas
+	if not segments.is_empty():
+		cv.draw_multiline(segments, teinte, largeur, true)
+
+
+## Cercle en tirets (centre o, rayon r, px), seulement sur l'arc vu dans le cadre ; tirets à angles fixes (motif stable).
+static func _cercle_tirets(cv: CanvasItem, o: Vector2, r: float, tiret: float, vide: float, teinte: Color, largeur: float,
+		cadre: Rect2) -> void:
+	var coins := [cadre.position, Vector2(cadre.end.x, cadre.position.y), cadre.end, Vector2(cadre.position.x, cadre.end.y)]
+	var loin := 0.0
+	for c: Vector2 in coins:
+		loin = maxf(loin, o.distance_to(c))
+	var proche := o.distance_to(o.clamp(cadre.position, cadre.end))
+	if r > loin or r < proche:
+		return                                  # cercle entièrement hors du cadre
+	var a0 := 0.0
+	var a1 := TAU
+	if not cadre.has_point(o):
+		var milieu := (cadre.get_center() - o).angle()
+		var bas := 0.0
+		var haut := 0.0
+		for c: Vector2 in coins:
+			var e := wrapf((c - o).angle() - milieu, -PI, PI)
+			bas = minf(bas, e)
+			haut = maxf(haut, e)
+		a0 = milieu + bas
+		a1 = milieu + haut
+	var pas := (tiret + vide) / r
+	var morceaux := 1 if r > 200.0 else 3
+	var segments := PackedVector2Array()
+	for k in range(floori(a0 / pas), ceili(a1 / pas) + 1):
+		var debut := k * pas
+		var fin := debut + tiret / r
+		for j in morceaux:
+			segments.append(o + Vector2.from_angle(lerpf(debut, fin, float(j) / morceaux)) * r)
+			segments.append(o + Vector2.from_angle(lerpf(debut, fin, float(j + 1) / morceaux)) * r)
+	if not segments.is_empty():
+		cv.draw_multiline(segments, teinte, largeur)
+
+
+# --- Barres et panneau CID -------------------------------------------------------------------------------------------
+
 func _dessiner_barres() -> void:
 	_zones.clear()
+	_cv = _barres
 	if _l_panneau > 0.0:
+		_lp = _l_panneau
 		_dessiner_panneau()
 	_dessiner_haut()
 	if _bas_visible:
 		_dessiner_bas()
 
 
-## Upper Toolbar en deux lignes au-dessus de la carte (UG 2-7, 2-9) : HDG/COG et STW/SOG (valeur, unité, source ; la
-## ligne du vecteur en vigueur surlignée : HDG/STW sur l'eau, COG/SOG sur le fond), T Vector et sa durée, type de carte,
-## N UP/C UP et TM, échelle (◄ ►, A), affichage de la carte. Alertes, routes, outils : étapes suivantes (absents).
+## Upper Toolbar compacte calée à droite (UG 2-7, 2-9) : HDG/COG et STW/SOG (libellé sur fond mauve, valeur en creux,
+## unité, source ; ligne du vecteur en vigueur plus claire), AIS (UG 3-26), S-57 - Metres et T Vector, N UP/C UP, TM,
+## échelle, affichage de la carte. Pas de case vide ; alertes : étape 4.
 func _dessiner_haut() -> void:
-	var x0 := _l_panneau
-	var h := HAUT_BARRE * 0.5
-	_barres.draw_rect(Rect2(x0, 0.0, size.x - x0, HAUT_BARRE), AUBERGINE)
+	var h := H_HAUT * 0.5
+	var largeurs := [136.0, 136.0, 40.0, 124.0, 176.0, 148.0]
+	var total := 0.0
+	for l: float in largeurs:
+		total += l
+	var x0 := maxf(_l_panneau, size.x - total)
+	_rect_haut = Rect2(x0, 0.0, size.x - x0, H_HAUT)
+	_cv.draw_rect(_rect_haut, FOND_HAUT)
 	var sog := _mesure.vitesse_fond if _mesure != null else NAN
 	var cog := _mesure.route_fond if _mesure != null and is_finite(sog) and sog >= COG_MIN else NAN
 	var donnees := [
@@ -1131,154 +1908,218 @@ func _dessiner_haut() -> void:
 				["STW", _vitesse(_vitesse_eau().x), "kn", "Log", Protocole.INSTRUMENT_LOCH]],
 		[["COG", _angle(cog), "°T", "GPS", Protocole.INSTRUMENT_GPS],
 				["SOG", _vitesse(sog), "kn", "GPS", Protocole.INSTRUMENT_GPS]]]
+	var x := x0
 	for rang in 2:
 		var y := rang * h
 		var zone := "hdg" if rang == 0 else "cog"
 		var actif := (rang == 0) != vecteur_fond
-		_zones[zone] = Rect2(x0, y, 2.0 * LARGEUR_DONNEE, h)
+		_zones[zone] = Rect2(x, y, largeurs[0] + largeurs[1], h)
 		for k in 2:
 			var d: Array = donnees[rang][k]
-			var r := Rect2(x0 + k * LARGEUR_DONNEE, y, LARGEUR_DONNEE, h)
-			_barres.draw_rect(r, BANDE_ACTIVE if actif else BANDE)
-			_barres.draw_rect(r, FILET_SOMBRE, false, 1.0)
-			_texte_dans(Rect2(r.position.x + 4.0, y, 30.0, h), d[0], JAUNE if _survol == zone else BLANC, TAILLE_PETITE)
-			var champ := Rect2(r.position.x + 32.0, y + 2.0, 66.0, h - 4.0)
+			var r := Rect2(x + k * largeurs[0], y, largeurs[k], h)
+			var lib := Rect2(r.position.x + 1.0, y + 1.0, 30.0, h - 2.0)
+			_cv.draw_rect(lib, LIBELLE_HAUT if actif else LIBELLE_HAUT_INACTIF)
+			_texte_dans(lib, d[0], JAUNE if _survol == zone else BLANC, TAILLE_PETITE - 1, HORIZONTAL_ALIGNMENT_CENTER)
+			var champ := Rect2(r.position.x + 33.0, y + 2.0, 54.0, h - 4.0)
 			_creux(champ)
-			_valeur_dans(champ, d[1], d[4], TAILLE, HORIZONTAL_ALIGNMENT_RIGHT)
-			_texte_dans(Rect2(r.position.x + 100.0, y, 22.0, h), d[2], BLANC, TAILLE_PETITE)
-			_texte_dans(Rect2(r.position.x + 126.0, y, 32.0, h), d[3], BLANC, TAILLE_PETITE)
-	var x := x0 + 2.0 * LARGEUR_DONNEE + 2.0
-	# T Vector et sa durée (clic, puis molette ou déplacement ; clic : validé, clic droit : annulé).
-	_case_haut(Rect2(x, 0.0, 140.0, h), "", "", BLANC)
-	_case_haut(Rect2(x, h, 70.0, h), "", "T Vector", BLANC)
-	var r_duree := Rect2(x + 70.0, h, 70.0, h)
+			_valeur_dans(champ, d[1].trim_suffix(" kn"), d[4], TAILLE_PETITE, HORIZONTAL_ALIGNMENT_RIGHT)
+			_texte_dans(Rect2(r.position.x + 88.0, y, 18.0, h), d[2], LIBELLE, TAILLE_PETITE - 2)
+			_texte_dans(Rect2(r.position.x + 106.0, y, 30.0, h), d[3], LIBELLE, TAILLE_PETITE - 2)
+	x += largeurs[0] + largeurs[1]
+	# AIS Display (UG 3-26) : barre blanche en travers quand l'entrée AIS est coupée.
+	var r_ais := Rect2(x + 1.0, 1.0, largeurs[2] - 2.0, H_HAUT - 2.0)
+	_case(r_ais, "ais", "AIS", CASE_TEXTE)
+	if not ais_entree:
+		_cv.draw_line(r_ais.position + Vector2(4.0, r_ais.size.y - 4.0), r_ais.position + Vector2(r_ais.size.x - 4.0, 4.0),
+				BLANC, 2.0, true)
+	x += largeurs[2]
+	_case(Rect2(x + 1.0, 1.0, largeurs[3] - 2.0, h - 2.0), "", "S-57 - Metres", CASE_TEXTE)
+	_case(Rect2(x + 1.0, h + 1.0, 58.0, h - 2.0), "", "T Vector", CASE_TEXTE)
+	var r_duree := Rect2(x + 61.0, h + 2.0, largeurs[3] - 63.0, h - 4.0)
 	_zones["duree"] = r_duree
-	_creux(r_duree.grow(-2.0))
-	_texte_dans(r_duree, "%s min" % String.num(duree_vecteur, 1), JAUNE if _reglage_duree or _survol == "duree" else VERT,
-			TAILLE_PETITE, HORIZONTAL_ALIGNMENT_CENTER)
-	x += 142.0
-	_case_haut(Rect2(x, 0.0, 120.0, h), "", "S-57 - Metres", BLANC)
-	_case_haut(Rect2(x, h, 120.0, h), "", "", BLANC)
-	x += 122.0
-	_case_haut(Rect2(x, 0.0, 86.0, h), "presentation", "N UP" if nord_en_haut else "C UP", BLANC, true)
-	_case_haut(Rect2(x + 86.0, 0.0, 86.0, h), "mouvement", "TM", BLANC, true)
-	_case_haut(Rect2(x, h, 22.0, h), "moins", "◄", BLANC)
-	_case_haut(Rect2(x + 22.0, h, 128.0, h), "echelle", "1:%s%s" % [_milliers(denominateur), "  A" if auto else ""],
-			BLANC, true)
-	_case_haut(Rect2(x + 150.0, h, 22.0, h), "plus", "►", BLANC)
-	x += 174.0
+	_creux(r_duree)
+	_texte_dans(r_duree, "%s min" % String.num(duree_vecteur, 1), JAUNE if _reglage == "duree" or _survol == "duree"
+			else VERT, TAILLE_PETITE - 1, HORIZONTAL_ALIGNMENT_CENTER)
+	x += largeurs[3]
+	var demi: float = largeurs[4] * 0.5
+	_case(Rect2(x + 1.0, 1.0, demi - 2.0, h - 2.0), "presentation", "N UP" if nord_en_haut else "C UP", CASE_TEXTE)
+	_case(Rect2(x + demi + 1.0, 1.0, demi - 2.0, h - 2.0), "mouvement", "TM", CASE_TEXTE)
+	_case(Rect2(x + 1.0, h + 1.0, 18.0, h - 2.0), "moins", "◄", CASE_TEXTE)
+	_case(Rect2(x + 20.0, h + 1.0, largeurs[4] - 40.0, h - 2.0), "echelle", "1:%s%s" % [_milliers(denominateur),
+			" A" if auto else ""], CASE_TEXTE)
+	_case(Rect2(x + largeurs[4] - 19.0, h + 1.0, 18.0, h - 2.0), "plus", "►", CASE_TEXTE)
+	x += largeurs[4]
 	var affichage := "Base Chart Display" if _base_tenue else ("All Chart Display" if couches == CarteS57.TOUT
 			else "Standard Chart Display")
-	_case_haut(Rect2(x, 0.0, 190.0, h), "", "", BLANC)
-	_case_haut(Rect2(x, h, 190.0, h), "", affichage, BLANC)
+	_case(Rect2(x + 1.0, 1.0, size.x - x - 2.0, H_HAUT - 2.0), "", affichage, CASE_TEXTE)
 
 
-## Case de l'Upper Toolbar : fond du bandeau, filet ; texte centré (survol jaune si c'est une commande).
-func _case_haut(r: Rect2, zone: String, texte: String, teinte: Color, commande := false) -> void:
-	_barres.draw_rect(r, AUBERGINE)
-	_barres.draw_rect(r, FILET_CLAIR if commande else FILET_SOMBRE, false, 1.0)
+## Case de l'Upper Toolbar : fond gris-mauve, filet sombre ; texte centré (survol jaune si c'est une commande).
+func _case(r: Rect2, zone: String, texte: String, fond: Color) -> void:
+	_cv.draw_rect(r, fond)
+	_cv.draw_rect(r, FILET_SOMBRE, false, 1.0)
 	if not zone.is_empty():
 		_zones[zone] = r
-	_texte_dans(r, texte, JAUNE if not zone.is_empty() and _survol == zone else teinte, TAILLE_PETITE,
+	_texte_dans(r, texte, JAUNE if not zone.is_empty() and _survol == zone else BLANC, TAILLE_PETITE - 1,
 			HORIZONTAL_ALIGNMENT_CENTER)
 
 
-## Lower Toolbar (UG 2-7, 2-10), sous la carte : position du navire, source et qualité ; Curs et date-heure UTC ;
-## Display Base et Display Chart (à maintien) ; Centre ; STD (clic droit : Chart Settings) ; CID ; Show Menu. Les autres
-## boutons de la notice sont absents (étapes suivantes).
+## Lower Toolbar (UG 2-7, 2-10) : position verte, GPS et qualité ; boutons plats en deux rangées jusqu'à Show Menu
+## (Curs et Query, date-heure dessous ; Display Base et Display Chart ; ERBL 1 et 2 et leurs valeurs ; Centre et STD ;
+## CID) ; un bouton enclenché un ton plus clair.
 func _dessiner_bas() -> void:
 	var x0 := _l_panneau
-	var h := HAUT_BARRE * 0.5
-	var y := size.y - HAUT_BARRE
-	_barres.draw_rect(Rect2(x0, y, size.x - x0, HAUT_BARRE), AUBERGINE)
+	var y := size.y - H_BAS
+	var h := H_BAS * 0.5
+	_cv.draw_rect(Rect2(x0, y, size.x - x0, H_BAS), FOND_CID)
+	_cv.draw_line(Vector2(x0, y), Vector2(size.x, y), FILET_CID, 1.0)
 	var lat := _mesure.lat if _mesure != null else NAN
 	var lon := _mesure.lon if _mesure != null else NAN
 	var gps := _instrument(Protocole.INSTRUMENT_GPS)
-	_creux(Rect2(x0 + 2.0, y + 2.0, 150.0, HAUT_BARRE - 4.0))
-	_valeur_dans(Rect2(x0 + 6.0, y, 140.0, h), _latitude(lat) if is_finite(lat) else "", Protocole.INSTRUMENT_GPS,
-			TAILLE_PETITE)
-	_valeur_dans(Rect2(x0 + 6.0, y + h, 140.0, h), _longitude(lon) if is_finite(lon) else "", Protocole.INSTRUMENT_GPS,
-			TAILLE_PETITE)
-	_texte_dans(Rect2(x0 + 156.0, y, 60.0, h), "GPS", BLANC, TAILLE_PETITE, HORIZONTAL_ALIGNMENT_CENTER)
-	_texte_dans(Rect2(x0 + 156.0, y + h, 60.0, h), _qualite(gps, is_finite(lat)), BLANC, TAILLE_PETITE,
+	_creux(Rect2(x0 + 2.0, y + 2.0, 148.0, H_BAS - 4.0))
+	_valeur_dans(Rect2(x0 + 6.0, y + 1.0, 140.0, h), _latitude(lat) if is_finite(lat) else "", Protocole.INSTRUMENT_GPS,
+			TAILLE)
+	_valeur_dans(Rect2(x0 + 6.0, y + h - 1.0, 140.0, h), _longitude(lon) if is_finite(lon) else "",
+			Protocole.INSTRUMENT_GPS, TAILLE)
+	_texte_dans(Rect2(x0 + 152.0, y, 62.0, h), "GPS", LIBELLE, TAILLE_PETITE - 1, HORIZONTAL_ALIGNMENT_CENTER)
+	_texte_dans(Rect2(x0 + 152.0, y + h, 62.0, h), _qualite(gps, is_finite(lat)), LIBELLE, TAILLE_PETITE - 2,
 			HORIZONTAL_ALIGNMENT_CENTER)
-	var x := x0 + 220.0
-	_bouton_bas(Rect2(x, y + 1.0, 70.0, h - 2.0), "curs", "Curs", _fenetre_curseur.visible)
-	_texte_dans(Rect2(x, y + h, 160.0, h), _date_heure(gps), BLANC, TAILLE_PETITE - 1, HORIZONTAL_ALIGNMENT_CENTER)
-	x += 164.0
-	_bouton_bas(Rect2(x, y + 1.0, 104.0, h - 2.0), "base", "Display Base", _base_tenue)
-	_bouton_bas(Rect2(x, y + h + 1.0, 104.0, h - 2.0), "chart", "Display Chart", _carte_tenue)
-	x += 108.0
-	_bouton_bas(Rect2(x, y + 1.0, 66.0, h - 2.0), "centre", "Centre", false)
-	x += 70.0
-	_bouton_bas(Rect2(x, y + 1.0, 52.0, h - 2.0), "stnd", "STD", couches == CarteS57.STANDARD)
-	x += 56.0
-	_bouton_bas(Rect2(x, y + 1.0, 48.0, h - 2.0), "cid", "CID", _cid)
-	_bouton_bas(Rect2(size.x - 96.0, y + 1.0, 94.0, HAUT_BARRE - 2.0), "menu", "Show Menu", _menu.visible)
+	var bases: Array[float] = [60.0, 60.0, 100.0, 200.0, 60.0, 50.0]
+	var somme := 0.0
+	for b: float in bases:
+		somme += b
+	var debut := x0 + 216.0
+	var libre := size.x - LARGEUR_MENU - 4.0 - debut - 2.0 * bases.size()
+	var extra := maxf(0.0, (libre - somme) / bases.size())
+	var w: Array[float] = []
+	for b: float in bases:
+		w.append(b + extra)
+	var x := debut
+	_bouton_bas(Rect2(x, y + 1.0, w[0], h - 2.0), "curs", "Curs", _f_curseur.visible)
+	_texte_dans(Rect2(x, y + h, w[0] + 2.0 + w[1], h), _date_heure(gps), LIBELLE, TAILLE_PETITE - 2,
+			HORIZONTAL_ALIGNMENT_CENTER)
+	x += w[0] + 2.0
+	_bouton_bas(Rect2(x, y + 1.0, w[1], h - 2.0), "query", "Query", _f_requete.visible)
+	x += w[1] + 2.0
+	_bouton_bas(Rect2(x, y + 1.0, w[2], h - 2.0), "base", "Display Base", _base_tenue)
+	_bouton_bas(Rect2(x, y + h + 1.0, w[2], h - 2.0), "chart", "Display Chart", _carte_tenue)
+	x += w[2] + 2.0
+	for i in 2:
+		_erbl_bas(Rect2(x, y + i * h + 1.0, w[3], h - 2.0), i)
+	x += w[3] + 2.0
+	_bouton_bas(Rect2(x, y + 1.0, w[4], h - 2.0), "centre", "Centre", false)
+	_bouton_bas(Rect2(x, y + h + 1.0, w[4], h - 2.0), "stnd", "STD", couches == CarteS57.STANDARD)
+	x += w[4] + 2.0
+	_bouton_bas(Rect2(x, y + 1.0, w[5], H_BAS - 2.0), "cid", "CID", _cid)
+	_bouton_bas(Rect2(size.x - LARGEUR_MENU - 2.0, y + 1.0, LARGEUR_MENU, H_BAS - 2.0), "menu", "Show Menu", _menu.visible)
 
 
-## Bouton mauve en relief (zone de la Lower Toolbar) ; `actif` : en vigueur (fond violet).
+## ERBL n : bouton, puis relèvement (T, ou R en C UP) et distance du VRM, « Off » éteint (UG 10-2).
+func _erbl_bas(r: Rect2, i: int) -> void:
+	_bouton_bas(Rect2(r.position, Vector2(54.0, r.size.y)), "erbl%d" % i, "ERBL %d" % (i + 1), _erbl_on[i])
+	var l := (r.size.x - 58.0) * 0.5
+	var champs := [Rect2(r.position.x + 56.0, r.position.y, l, r.size.y), Rect2(r.position.x + 58.0 + l, r.position.y,
+			l - 2.0, r.size.y)]
+	var noms_zones := ["ebl%d" % i, "vrm%d" % i]
+	for k in 2:
+		var c: Rect2 = champs[k]
+		_creux(c)
+		_zones["bas_" + noms_zones[k]] = c
+		var texte := "Off"
+		if _erbl_on[i]:
+			if k == 0:
+				var relatif := not nord_en_haut and _cap_valide()
+				var brg := _ebl[i] - (_mesure.cap_vrai if relatif else 0.0)
+				texte = "%05.1f°%s" % [fposmod(rad_to_deg(brg), 360.0), "R" if relatif else "T"]
+			else:
+				texte = "%.2f NM" % _vrm[i]
+		var teinte := LIBELLE if not _erbl_on[i] else (JAUNE if _reglage == noms_zones[k] or _survol == noms_zones[k]
+				else VERT)
+		_texte_dans(c, texte, teinte, TAILLE_PETITE - 1, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+## Bouton plat de la Lower Toolbar, léger relief (filet clair en haut, sombre en bas) ; enclenché : un ton plus clair.
 func _bouton_bas(r: Rect2, nom: String, texte: String, actif: bool) -> void:
 	_zones["bas_" + nom] = r
-	_relief(r, actif)
-	_texte_dans(r, texte, JAUNE if _survol == nom else BLANC, TAILLE_PETITE, HORIZONTAL_ALIGNMENT_CENTER)
+	_cv.draw_rect(r, BOUTON_ENCLENCHE if actif else BOUTON)
+	_cv.draw_line(r.position, Vector2(r.end.x, r.position.y), FILET_CLAIR, 1.0)
+	_cv.draw_line(Vector2(r.position.x, r.end.y), r.end, FILET_SOMBRE, 1.0)
+	_texte_dans(r, texte, JAUNE if _survol == nom else (BLANC if actif else LIBELLE), TAILLE_PETITE - 1,
+			HORIZONTAL_ALIGNMENT_CENTER)
 
 
-## Panneau CID (UG 2-7, ch. 12) : onglets en haut, blocs de libellés et de champs en creux (valeurs vertes, tirets
-## rouges sans instrument, orange sans mesure), date et heure UTC en bas ; mesures seules.
+## Panneau CID (UG 12-6 à 12-9) : bande mince d'onglets et flèches ◄ ►, groupes encadrés d'un filet clair.
 func _dessiner_panneau() -> void:
 	var l := _l_panneau
-	_barres.draw_rect(Rect2(0.0, 0.0, l, size.y), AUBERGINE)
-	_barres.draw_line(Vector2(l - 1.0, 0.0), Vector2(l - 1.0, size.y), FILET_SOMBRE, 2.0)
-	var largeur := (l - 4.0) / PAGES.size()
+	_cv.draw_rect(Rect2(0.0, 0.0, l, size.y), FOND_CID)
+	_cv.draw_line(Vector2(l - 1.0, 0.0), Vector2(l - 1.0, size.y), FILET_SOMBRE, 2.0)
+	_cv.draw_rect(Rect2(0.0, 0.0, l, H_ONGLETS + 2.0), ONGLET)
+	var x := 2.0
 	for i in PAGES.size():
 		var nom := "onglet:" + str(PAGES[i][0])
-		var r := Rect2(2.0 + i * largeur, 2.0, largeur - 2.0, 20.0)
+		var texte: String = PAGES[i][1]
+		var w := _police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, TAILLE_PETITE - 2).x + 10.0
+		var r := Rect2(x, 1.0, w, H_ONGLETS)
 		_zones[nom] = r
-		_barres.draw_rect(r, BANDE_ACTIVE if _page == PAGES[i][0] else ONGLET)
-		_barres.draw_rect(r, FILET_SOMBRE, false, 1.0)
-		_texte_dans(r, PAGES[i][1], JAUNE if _survol == nom else (BLANC if _page == PAGES[i][0] else FILET_SOMBRE),
-				TAILLE_PETITE, HORIZONTAL_ALIGNMENT_CENTER)
-	var y := 26.0
+		var actif: bool = _page == PAGES[i][0]
+		_cv.draw_rect(r, ONGLET_ACTIF if actif else ONGLET)
+		_cv.draw_line(Vector2(r.end.x, r.position.y + 2.0), Vector2(r.end.x, r.end.y - 2.0), FILET_SOMBRE, 1.0)
+		_texte_dans(r, texte, JAUNE if _survol == nom else (BLANC if actif else LIBELLE), TAILLE_PETITE - 2,
+				HORIZONTAL_ALIGNMENT_CENTER)
+		x += w + 1.0
+	for k in 2:
+		var nom := "onglet_prec" if k == 0 else "onglet_suiv"
+		var r := Rect2(l - 32.0 + k * 15.0, 1.0, 14.0, H_ONGLETS)
+		_zones[nom] = r
+		_texte_dans(r, "◄" if k == 0 else "►", JAUNE if _survol == nom else BLANC, TAILLE_PETITE - 2,
+				HORIZONTAL_ALIGNMENT_CENTER)
+	var y := H_ONGLETS + 6.0
 	match _page:
 		"docking":
-			y = _bloc_cap(y, "HDG", _mesure.cap_vrai if _mesure != null else NAN, "Gyro", Protocole.INSTRUMENT_GYRO)
+			y = _bloc_cap(y, "HDG", _mesure.cap_vrai if _mesure != null else NAN, "Gyro", Protocole.INSTRUMENT_GYRO, true)
 			y = _bloc_cog_rot(y)
-			y = _bloc_sog(y, "SOG Data")
+			y = _bloc_sog(y, "SOG Data", false)
 			y = _bloc_position(y)
 		"environment":
 			y = _bloc_vent(y)
-			y = _bloc_profondeur(y)
+			y = _bloc_set_drift(y)
+			y = _bloc_profondeur(y, 110.0)
+			y = _bloc_assiette(y)
+			y = _bloc_position(y)
+		"sea":
+			y = _bloc_cadrans(y)
+			y = _bloc_set_drift(y)
+			y = _bloc_profondeur(y, 80.0)
 			y = _bloc_assiette(y)
 			y = _bloc_position(y)
 		_:
-			y = _bloc_cap(y, "HDG", _mesure.cap_vrai if _mesure != null else NAN, "Gyro", Protocole.INSTRUMENT_GYRO)
+			y = _bloc_cap(y, "HDG", _mesure.cap_vrai if _mesure != null else NAN, "Gyro", Protocole.INSTRUMENT_GYRO, true)
 			y = _bloc_stw(y)
 			y = _bloc_position(y)
 			var sog := _mesure.vitesse_fond if _mesure != null else NAN
 			y = _bloc_cap(y, "COG", _mesure.route_fond if _mesure != null and is_finite(sog) and sog >= COG_MIN else NAN,
-					"GPS", Protocole.INSTRUMENT_GPS)
-			y = _bloc_sog(y, "SOG")
+					"GPS", Protocole.INSTRUMENT_GPS, false)
+			y = _bloc_sog(y, "SOG", false)
 	_bloc_heure()
 
 
-## Cadre d'un bloc du panneau de `hauteur` px à partir de `y`, dessiné avant son contenu.
+## Groupe du panneau : filet clair autour (dessiné avant le contenu).
 func _bloc(y: float, hauteur: float) -> void:
-	var r := Rect2(4.0, y, _l_panneau - 9.0, hauteur)
-	_barres.draw_rect(r, BLOC)
-	_barres.draw_rect(r, FILET_SOMBRE, false, 1.0)
+	_cv.draw_rect(Rect2(4.0, y, _lp - 9.0, hauteur), FILET_CID, false, 1.0)
 
 
 func _colonnes() -> Array[float]:
-	var l := _l_panneau - 9.0
-	return [10.0, 4.0 + l * 0.35, 4.0 + l * 0.68, 4.0 + l - 4.0]   # libellé, valeur, source, bord droit
+	var l := _lp - 9.0
+	return [10.0, 4.0 + l * 0.30, 4.0 + l * 0.66, 4.0 + l - 4.0]
 
 
-## Ligne « libellé  [valeur]  [source] » à `y` (haut de la ligne, 22 px).
+## Ligne « libellé  [valeur]  [source] » à `y` (haut de la ligne, 22 px) ; libellé de groupe blanc et grand, de détail
+## gris clair et petit.
 func _ligne(y: float, libelle: String, valeur: String, instrument: String, source: String,
-		taille := TAILLE_PETITE + 1) -> void:
+		taille := TAILLE_PETITE + 1, groupe := true) -> void:
 	var c := _colonnes()
-	_texte_dans(Rect2(c[0], y, c[1] - c[0], 22.0), libelle, LIBELLE, TAILLE_PETITE)
+	_texte_dans(Rect2(c[0], y, c[1] - c[0], 22.0), libelle, BLANC if groupe else LIBELLE,
+			TAILLE if groupe else TAILLE_PETITE - 1)
 	var r := Rect2(c[1], y + 1.0, c[2] - c[1] - 4.0, 20.0)
 	_creux(r)
 	_valeur_dans(r, valeur, instrument, taille, HORIZONTAL_ALIGNMENT_CENTER)
@@ -1288,11 +2129,10 @@ func _ligne(y: float, libelle: String, valeur: String, instrument: String, sourc
 		_texte_dans(s, source, VERT if not _absent(instrument) else ROUGE, TAILLE_PETITE, HORIZONTAL_ALIGNMENT_CENTER)
 
 
-## HDG ou COG : valeur et source, règle graduée défilante à index vert (UG 12-2).
-func _bloc_cap(y: float, libelle: String, valeur: float, source: String, instrument: String) -> float:
+func _bloc_cap(y: float, libelle: String, valeur: float, source: String, instrument: String, grand: bool) -> float:
 	_bloc(y, 68.0)
-	_ligne(y + 4.0, libelle, _angle(valeur), instrument, source)
-	_regle(Rect2(12.0, y + 30.0, _l_panneau - 25.0, 34.0), valeur)
+	_ligne(y + 4.0, libelle, _angle(valeur), instrument, source, TAILLE + 3 if grand else TAILLE_PETITE + 1)
+	_regle(Rect2(12.0, y + 30.0, _lp - 25.0, 34.0), valeur)
 	return _fin_bloc(y, 68.0)
 
 
@@ -1300,9 +2140,10 @@ func _fin_bloc(y: float, hauteur: float) -> float:
 	return y + hauteur + 4.0
 
 
+## Règle de cap défilante : graduations et chiffres blancs, index vert (triangle et trait).
 func _regle(r: Rect2, valeur: float) -> void:
 	var milieu := r.get_center().x
-	var px := r.size.x / 40.0                                # ± 20° visibles
+	var px := r.size.x / 40.0
 	var base := valeur if is_finite(valeur) else 0.0
 	var segments := PackedVector2Array()
 	var centre := rad_to_deg(base)
@@ -1314,16 +2155,15 @@ func _regle(r: Rect2, valeur: float) -> void:
 		segments.append_array([Vector2(xx, r.position.y), Vector2(xx, r.position.y + longueur)])
 		segments.append_array([Vector2(xx, r.end.y), Vector2(xx, r.end.y - longueur)])
 		if d % 10 == 0:
-			_texte_dans(Rect2(xx - 15.0, r.position.y + 9.0, 30.0, 16.0), "%03d" % posmod(d, 360), LIBELLE,
+			_texte_dans(Rect2(xx - 15.0, r.position.y + 9.0, 30.0, 16.0), "%03d" % posmod(d, 360), BLANC,
 					TAILLE_PETITE - 1, HORIZONTAL_ALIGNMENT_CENTER)
-	_barres.draw_multiline(segments, LIBELLE, 1.0)
+	_cv.draw_multiline(segments, BLANC, 1.0)
 	if is_finite(valeur):
-		_barres.draw_line(Vector2(milieu, r.position.y), Vector2(milieu, r.end.y), VERT, 2.0)
-		_barres.draw_colored_polygon(PackedVector2Array([Vector2(milieu - 6.0, r.position.y - 1.0),
+		_cv.draw_line(Vector2(milieu, r.position.y), Vector2(milieu, r.end.y), VERT, 2.0)
+		_cv.draw_colored_polygon(PackedVector2Array([Vector2(milieu - 6.0, r.position.y - 1.0),
 				Vector2(milieu + 6.0, r.position.y - 1.0), Vector2(milieu, r.position.y + 6.0)]), VERT)
 
 
-## STW : longitudinale (flèche avant ou arrière au-dessus) et transversale (flèche bâbord ou tribord) du loch.
 func _bloc_stw(y: float) -> float:
 	_bloc(y, 58.0)
 	var eau := _vitesse_eau()
@@ -1334,12 +2174,11 @@ func _bloc_stw(y: float) -> float:
 	return _fin_bloc(y, 58.0)
 
 
-## COG (CCRP) et ROT : valeur en °/min, sens (Steady, Port, Stbd) et échelle de 30 à 30 °/min (UG 12-2).
 func _bloc_cog_rot(y: float) -> float:
 	_bloc(y, 88.0)
 	var sog := _mesure.vitesse_fond if _mesure != null else NAN
 	_ligne(y + 4.0, "COG (CCRP)", _angle(_mesure.route_fond if _mesure != null and is_finite(sog) and sog >= COG_MIN
-			else NAN), Protocole.INSTRUMENT_GPS, "GPS")
+			else NAN), Protocole.INSTRUMENT_GPS, "GPS", TAILLE_PETITE + 1, false)
 	var rot := rad_to_deg(_mesure.r) * 60.0 if _mesure != null and is_finite(_mesure.r) else NAN
 	var sens := ""
 	if is_finite(rot):
@@ -1349,53 +2188,55 @@ func _bloc_cog_rot(y: float) -> float:
 	var s := Rect2(c[2], y + 31.0, c[3] - c[2], 20.0)
 	_creux(s)
 	_valeur_dans(s, sens, Protocole.INSTRUMENT_GYRO, TAILLE_PETITE, HORIZONTAL_ALIGNMENT_CENTER)
-	var r := Rect2(16.0, y + 58.0, _l_panneau - 33.0, 26.0)
+	var r := Rect2(16.0, y + 58.0, _lp - 33.0, 26.0)
 	var segments := PackedVector2Array([Vector2(r.position.x, r.position.y + 10.0), Vector2(r.end.x, r.position.y + 10.0)])
 	for k in range(-3, 4):
 		var xx := r.get_center().x + k * r.size.x / 6.0
 		segments.append_array([Vector2(xx, r.position.y + 4.0), Vector2(xx, r.position.y + 10.0)])
-		_texte_dans(Rect2(xx - 12.0, r.position.y + 11.0, 24.0, 14.0), str(absi(k * 10)), LIBELLE, TAILLE_PETITE - 2,
+		_texte_dans(Rect2(xx - 12.0, r.position.y + 11.0, 24.0, 14.0), str(absi(k * 10)), BLANC, TAILLE_PETITE - 2,
 				HORIZONTAL_ALIGNMENT_CENTER)
-	_barres.draw_multiline(segments, LIBELLE, 1.0)
+	_cv.draw_multiline(segments, BLANC, 1.0)
 	if is_finite(rot):
 		var xr := r.get_center().x + clampf(rot, -30.0, 30.0) / 30.0 * r.size.x * 0.5
-		_barres.draw_colored_polygon(PackedVector2Array([Vector2(xr - 5.0, r.position.y), Vector2(xr + 5.0, r.position.y),
+		_cv.draw_colored_polygon(PackedVector2Array([Vector2(xr - 5.0, r.position.y), Vector2(xr + 5.0, r.position.y),
 				Vector2(xr, r.position.y + 8.0)]), VERT)
 	return _fin_bloc(y, 88.0)
 
 
-## SOG : transversales avant (Bow P/S), au milieu (CCRP P/S), longitudinale (CCRP F/A), arrière (Stern P/S), source.
-func _bloc_sog(y: float, titre: String) -> float:
+## SOG : transversales avant, au milieu, longitudinale, arrière ; libellés du CID (CCRP) ou de la fenêtre Docking (Ship,
+## UG 12-2).
+func _bloc_sog(y: float, titre: String, fenetre: bool) -> float:
 	_bloc(y, 126.0)
-	_texte_dans(Rect2(10.0, y + 2.0, 120.0, 18.0), titre, LIBELLE, TAILLE_PETITE)
+	_texte_dans(Rect2(10.0, y + 2.0, 120.0, 18.0), titre, BLANC, TAILLE)
 	var loch := Protocole.INSTRUMENT_LOCH
 	var v_avant := _mesure.v_avant if _mesure != null else NAN
 	var v_milieu := _mesure.v if _mesure != null else NAN
 	var u := _mesure.u if _mesure != null else NAN
 	var v_arriere := _mesure.v_arriere if _mesure != null else NAN
-	_ligne(y + 22.0, "Bow P/S", _vitesse(absf(v_avant)) if is_finite(v_avant) else "", loch, "")
+	var milieu := "Ship" if fenetre else "CCRP"
+	_ligne(y + 22.0, "Bow P/S", _vitesse(absf(v_avant)) if is_finite(v_avant) else "", loch, "", TAILLE_PETITE + 1, false)
 	_fleche_ps(y + 22.0, v_avant)
-	_ligne(y + 46.0, "CCRP P/S", _vitesse(absf(v_milieu)) if is_finite(v_milieu) else "", loch, "Log")
+	_ligne(y + 46.0, milieu + " P/S", _vitesse(absf(v_milieu)) if is_finite(v_milieu) else "", loch, "Log",
+			TAILLE_PETITE + 1, false)
 	_fleche_ps(y + 46.0, v_milieu)
-	_ligne(y + 76.0, "CCRP F/A", _vitesse(absf(u)) if is_finite(u) else "", loch, "")
+	_ligne(y + 76.0, milieu + " F/A", _vitesse(absf(u)) if is_finite(u) else "", loch, "", TAILLE_PETITE + 1, false)
 	_fleche_fa(y + 70.0, u)
-	_ligne(y + 100.0, "Stern P/S", _vitesse(absf(v_arriere)) if is_finite(v_arriere) else "", loch, "")
+	_ligne(y + 100.0, "Stern P/S", _vitesse(absf(v_arriere)) if is_finite(v_arriere) else "", loch, "",
+			TAILLE_PETITE + 1, false)
 	_fleche_ps(y + 100.0, v_arriere)
 	return _fin_bloc(y, 126.0)
 
 
-## Flèche blanche de sens transversal à droite du champ de la ligne `y` (vers tribord si v > 0).
 func _fleche_ps(y: float, v: float) -> void:
 	if not is_finite(v) or absf(v) < 0.005 * NOEUD:
 		return
 	var c := _colonnes()
 	var x := c[2] - 1.0 if v > 0.0 else c[1] - 3.0
 	var s := 1.0 if v > 0.0 else -1.0
-	_barres.draw_colored_polygon(PackedVector2Array([Vector2(x, y + 4.0), Vector2(x, y + 18.0), Vector2(x + s * 7.0,
+	_cv.draw_colored_polygon(PackedVector2Array([Vector2(x, y + 4.0), Vector2(x, y + 18.0), Vector2(x + s * 7.0,
 			y + 11.0)]), BLANC)
 
 
-## Flèche blanche de sens longitudinal au-dessus du champ de la ligne `y` (vers le haut en marche avant).
 func _fleche_fa(y: float, u: float) -> void:
 	if not is_finite(u) or absf(u) < 0.005 * NOEUD:
 		return
@@ -1403,81 +2244,123 @@ func _fleche_fa(y: float, u: float) -> void:
 	var x := (c[1] + c[2] - 4.0) * 0.5
 	var s := -1.0 if u > 0.0 else 1.0
 	var base := y + 5.0
-	_barres.draw_colored_polygon(PackedVector2Array([Vector2(x - 7.0, base), Vector2(x + 7.0, base), Vector2(x,
+	_cv.draw_colored_polygon(PackedVector2Array([Vector2(x - 7.0, base), Vector2(x + 7.0, base), Vector2(x,
 			base + s * 6.0)]), BLANC)
 
 
-## Vent vrai (direction d'où il vient, vitesse) et relatif (angle, vitesse) de l'anémomètre.
 func _bloc_vent(y: float) -> float:
 	_bloc(y, 72.0)
 	var a := _instrument(Protocole.INSTRUMENT_ANEMOMETRE)
 	var anemo := Protocole.INSTRUMENT_ANEMOMETRE
-	_texte_dans(Rect2(10.0, y + 2.0, 120.0, 18.0), "Wind", LIBELLE, TAILLE_PETITE)
-	var dv := float(a.get("vrai_direction", NAN))
+	_texte_dans(Rect2(10.0, y + 2.0, 120.0, 18.0), "Wind", BLANC, TAILLE)
 	var vv := float(a.get("vrai_vitesse", NAN))
-	var ar := float(a.get("apparent_angle", NAN))
 	var vr := float(a.get("apparent_vitesse", NAN))
-	_ligne(y + 22.0, "True", _angle(dv), anemo, _vitesse(vv) if is_finite(vv) else "--.-")
-	_ligne(y + 46.0, "Relative", _angle(ar), anemo, _vitesse(vr) if is_finite(vr) else "--.-")
+	_ligne(y + 22.0, "True", _angle(float(a.get("vrai_direction", NAN))), anemo, _vitesse(vv) if is_finite(vv) else "--.-",
+			TAILLE_PETITE + 1, false)
+	_ligne(y + 46.0, "Relative", _angle(float(a.get("apparent_angle", NAN))), anemo,
+			_vitesse(vr) if is_finite(vr) else "--.-", TAILLE_PETITE + 1, false)
 	return _fin_bloc(y, 72.0)
 
 
-## Profondeur sous le transducteur avant (sondeur) et historique de 10 min, isobathe de sécurité tracée.
-func _bloc_profondeur(y: float) -> float:
-	_bloc(y, 184.0)
+## Page Sea (UG 12-9) : cadrans du vent relatif (avant en haut) et vrai (Nord en haut, navire au cap gyro), valeurs
+## dessous.
+func _bloc_cadrans(y: float) -> float:
+	_bloc(y, 150.0)
+	var a := _instrument(Protocole.INSTRUMENT_ANEMOMETRE)
+	var anemo := Protocole.INSTRUMENT_ANEMOMETRE
+	var demi := (_lp - 9.0) * 0.5
+	var r := minf(demi * 0.5 - 8.0, 46.0)
+	var cap := _mesure.cap_vrai if _cap_valide() else NAN
+	for k in 2:
+		var x := 4.0 + k * demi
+		_texte_dans(Rect2(x, y + 2.0, demi, 16.0), "Relative Wind" if k == 0 else "True Wind", LIBELLE, TAILLE_PETITE - 1,
+				HORIZONTAL_ALIGNMENT_CENTER)
+		var angle := float(a.get("apparent_angle" if k == 0 else "vrai_direction", NAN))
+		HudEcdis.cadran_vent(_cv, Vector2(x + demi * 0.5, y + 22.0 + r), r, 0.0 if k == 0 else cap, angle,
+				Color8(60, 90, 190), BLANC, VERT)
+		var vitesse := float(a.get("apparent_vitesse" if k == 0 else "vrai_vitesse", NAN))
+		var c1 := Rect2(x + 4.0, y + 126.0, demi * 0.5 - 6.0, 20.0)
+		var c2 := Rect2(x + demi * 0.5, y + 126.0, demi * 0.5 - 6.0, 20.0)
+		_creux(c1)
+		_creux(c2)
+		_valeur_dans(c1, _angle(angle), anemo, TAILLE_PETITE - 1, HORIZONTAL_ALIGNMENT_CENTER)
+		_valeur_dans(c2, _vitesse(vitesse), anemo, TAILLE_PETITE - 1, HORIZONTAL_ALIGNMENT_CENTER)
+	return _fin_bloc(y, 150.0)
+
+
+## Set and Drift (pages Environment et Sea) : courant déduit des mesures (poste/ecdis/calculs_ecdis.gd) ; tirets
+## rouges si un capteur manque, orange sans mesure.
+func _bloc_set_drift(y: float) -> float:
+	_bloc(y, 52.0)
+	var sd := Vector2(NAN, NAN)
+	var eau := _vitesse_eau()
+	if _mesure != null:
+		sd = CalculsEcdis.set_derive(_mesure.vitesse_fond, _mesure.route_fond, eau.x, eau.y, _mesure.cap_vrai)
+	var manque := ""
+	for instrument: String in [Protocole.INSTRUMENT_GPS, Protocole.INSTRUMENT_LOCH, Protocole.INSTRUMENT_GYRO]:
+		if _absent(instrument):
+			manque = instrument
+	var source := manque if not manque.is_empty() else Protocole.INSTRUMENT_GPS
+	_ligne(y + 4.0, "Set", _angle(sd.x), source, "", TAILLE_PETITE + 1, false)
+	_ligne(y + 28.0, "Drift", _vitesse(sd.y), source, "", TAILLE_PETITE + 1, false)
+	return _fin_bloc(y, 52.0)
+
+
+func _bloc_profondeur(y: float, h_graphe: float) -> float:
+	var hauteur := h_graphe + 64.0
+	_bloc(y, hauteur)
 	var d := _mesure.sondes[0] if _mesure != null and _mesure.sondes.size() > 0 else NAN
 	_ligne(y + 4.0, "Depth", "%.1f m" % d if is_finite(d) else "", Protocole.INSTRUMENT_SONDEUR, "ECHO")
-	var g := Rect2(12.0, y + 32.0, _l_panneau - 64.0, 120.0)
-	_barres.draw_rect(g, GRAPHE)
-	_barres.draw_rect(g, FILET_CLAIR, false, 1.0)
+	var g := Rect2(12.0, y + 30.0, _lp - 64.0, h_graphe)
+	_cv.draw_rect(g, GRAPHE)
+	_cv.draw_rect(g, FILET_CLAIR, false, 1.0)
 	var grille := PackedVector2Array()
 	for m in range(0, int(PROFONDEUR_GRAPHE) + 1, 5):
 		var yy := g.position.y + m / PROFONDEUR_GRAPHE * g.size.y
 		grille.append_array([Vector2(g.position.x, yy), Vector2(g.end.x, yy)])
 		if m % 10 == 0:
 			_texte_dans(Rect2(g.end.x + 3.0, yy - 7.0, 40.0, 14.0), "%d m" % m, LIBELLE, TAILLE_PETITE - 2)
-	_barres.draw_multiline(grille, Color(FILET_CLAIR, 0.5), 1.0)
+	_cv.draw_multiline(grille, Color(FILET_CLAIR, 0.5), 1.0)
 	var securite := carte.isobathe_securite()
 	if not is_finite(securite):
 		securite = profondeurs["securite"]
 	if securite <= PROFONDEUR_GRAPHE:
 		var ys := g.position.y + securite / PROFONDEUR_GRAPHE * g.size.y
-		_barres.draw_line(Vector2(g.position.x, ys), Vector2(g.end.x, ys), BLANC, 1.0)
+		_cv.draw_line(Vector2(g.position.x, ys), Vector2(g.end.x, ys), BLANC, 1.0)
 		_texte_dans(Rect2(g.position.x, ys - 16.0, g.size.x, 14.0), "Safety Contour", BLANC, TAILLE_PETITE - 1,
 				HORIZONTAL_ALIGNMENT_CENTER)
-	if is_finite(_heure) and _profondeurs_hist.size() >= 2:
+	# Calé sur l'heure de l'état reçu (même sans GPS), tracé borné au cadre.
+	if is_finite(_heure_etat) and _profondeurs_hist.size() >= 2:
 		var points := PackedVector2Array()
 		for p in _profondeurs_hist:
-			var xx := g.end.x - (_heure - p.x) / HISTORIQUE_PROFONDEUR * g.size.x
-			if xx >= g.position.x:
-				points.append(Vector2(xx, g.position.y + minf(p.y, PROFONDEUR_GRAPHE) / PROFONDEUR_GRAPHE * g.size.y))
+			var xx := g.end.x - (_heure_etat - p.x) / HISTORIQUE_PROFONDEUR * g.size.x
+			if xx >= g.position.x and xx <= g.end.x:
+				points.append(Vector2(xx, g.position.y + clampf(p.y, 0.0, PROFONDEUR_GRAPHE) / PROFONDEUR_GRAPHE * g.size.y))
 		if points.size() >= 2:
-			_barres.draw_polyline(points, VERT, 1.5)
+			_cv.draw_polyline(points, VERT, 1.5)
 	for k in 3:
 		_texte_dans(Rect2(g.position.x + k * g.size.x * 0.5 - 12.0, g.end.y + 1.0, 24.0, 14.0), str(10 - 5 * k), LIBELLE,
 				TAILLE_PETITE - 2, HORIZONTAL_ALIGNMENT_CENTER)
 	_texte_dans(Rect2(g.position.x, g.end.y + 14.0, g.size.x, 14.0), "History Time in Minutes", LIBELLE,
 			TAILLE_PETITE - 1, HORIZONTAL_ALIGNMENT_CENTER)
-	return _fin_bloc(y, 184.0)
+	return _fin_bloc(y, hauteur)
 
 
-## Pitch et Roll du clinomètre, au signe de la notice (positif : avant qui plonge, tribord qui se lève), silhouettes.
 func _bloc_assiette(y: float) -> float:
 	_bloc(y, 86.0)
 	var cl := _instrument(Protocole.INSTRUMENT_CLINOMETRE)
-	var tangage := -float(cl.get("assiette", NAN))      # Pytheas : θ > 0 l'avant se lève
-	var roulis := -float(cl.get("gite", NAN))           # Pytheas : φ > 0 gîte sur tribord
+	var tangage := -float(cl.get("assiette", NAN))
+	var roulis := -float(cl.get("gite", NAN))
 	var clino := Protocole.INSTRUMENT_CLINOMETRE
-	var c := _colonnes()
-	var demi := (_l_panneau - 9.0) * 0.5
+	var demi := (_lp - 9.0) * 0.5
 	for k in 2:
 		var x := 4.0 + k * demi
 		var valeur := tangage if k == 0 else roulis
-		_texte_dans(Rect2(x + 6.0, y + 4.0, 36.0, 20.0), "Pitch" if k == 0 else "Roll", LIBELLE, TAILLE_PETITE)
+		_texte_dans(Rect2(x + 6.0, y + 4.0, 36.0, 20.0), "Pitch" if k == 0 else "Roll", BLANC, TAILLE_PETITE)
 		var r := Rect2(x + 42.0, y + 4.0, demi - 48.0, 20.0)
 		_creux(r)
-		_valeur_dans(r, "%.1f°" % (snappedf(rad_to_deg(valeur), 0.1) + 0.0) if is_finite(valeur) else "", clino, TAILLE_PETITE,
-				HORIZONTAL_ALIGNMENT_CENTER)
+		_valeur_dans(r, "%.1f°" % (snappedf(rad_to_deg(valeur), 0.1) + 0.0) if is_finite(valeur) else "", clino,
+				TAILLE_PETITE, HORIZONTAL_ALIGNMENT_CENTER)
 		_texte_dans(Rect2(x, y + 26.0, demi, 14.0), "Positive is Bow Down" if k == 0 else "Positive is Starboard Up",
 				LIBELLE, TAILLE_PETITE - 2, HORIZONTAL_ALIGNMENT_CENTER)
 		var centre := Vector2(x + demi * 0.5, y + 62.0)
@@ -1485,13 +2368,11 @@ func _bloc_assiette(y: float) -> float:
 		var forme := PackedVector2Array([Vector2(-34, -6), Vector2(30, -6), Vector2(38, -12), Vector2(36, 2),
 				Vector2(-30, 8), Vector2(-36, 2)]) if k == 0 else PackedVector2Array([Vector2(-22, -10), Vector2(22, -10),
 				Vector2(20, 4), Vector2(0, 14), Vector2(-20, 4)])
-		# k = 0 : avant à droite, la proue plonge pour un tangage positif ; k = 1 : vu de l'arrière, tribord à droite.
-		_barres.draw_colored_polygon(Transform2D(angle if k == 0 else -angle, centre) * forme, LIBELLE)
-		_barres.draw_line(centre - Vector2(demi * 0.42, 0.0), centre + Vector2(demi * 0.42, 0.0), FILET_CLAIR, 1.0)
+		_cv.draw_colored_polygon(Transform2D(angle if k == 0 else -angle, centre) * forme, LIBELLE)
+		_cv.draw_line(centre - Vector2(demi * 0.42, 0.0), centre + Vector2(demi * 0.42, 0.0), FILET_CLAIR, 1.0)
 	return _fin_bloc(y, 86.0)
 
 
-## Position du GPS, source et qualité (UG 3-12).
 func _bloc_position(y: float) -> float:
 	_bloc(y, 52.0)
 	var lat := _mesure.lat if _mesure != null else NAN
@@ -1503,22 +2384,23 @@ func _bloc_position(y: float) -> float:
 	return _fin_bloc(y, 52.0)
 
 
-## Date et heure UTC du GPS et décalage du fuseau (+0 : UTC), en bas du panneau.
+## Date et heure UTC du GPS et décalage du fuseau, en bas du panneau, dans un groupe.
 func _bloc_heure() -> void:
-	var y := size.y - 52.0
+	var y := size.y - 56.0
+	_bloc(y, 52.0)
 	var gps := _instrument(Protocole.INSTRUMENT_GPS)
 	var utc := float(gps.get("utc", NAN))
-	var l := _l_panneau - 9.0
-	var r1 := Rect2(8.0, y, l - 8.0, 20.0)
-	var r2 := Rect2(8.0, y + 24.0, l - 52.0, 20.0)
-	var r3 := Rect2(l - 40.0, y + 24.0, 40.0, 20.0)
+	var l := _lp - 9.0
+	var r1 := Rect2(10.0, y + 4.0, l - 12.0, 20.0)
+	var r2 := Rect2(10.0, y + 28.0, l - 56.0, 20.0)
+	var r3 := Rect2(l - 42.0, y + 28.0, 40.0, 20.0)
 	for r: Rect2 in [r1, r2, r3]:
 		_creux(r)
 	var t := Time.get_datetime_dict_from_unix_time(int(floorf(utc))) if is_finite(utc) else {}
-	_texte_dans(r1, "%02d %s %04d" % [t["day"], MOIS[int(t["month"]) - 1], t["year"]] if is_finite(utc) else "-- --- ----",
-			BLANC if is_finite(utc) else ROUGE, TAILLE_PETITE, HORIZONTAL_ALIGNMENT_CENTER)
-	_texte_dans(r2, "%02d:%02d:%02d UTC" % [t["hour"], t["minute"], t["second"]] if is_finite(utc) else "--:--:-- UTC",
-			BLANC if is_finite(utc) else ROUGE, TAILLE_PETITE, HORIZONTAL_ALIGNMENT_CENTER)
+	_texte_dans(r1, "%02d %s %04d" % [t["day"], MOIS[int(t["month"]) - 1], t["year"]] if is_finite(utc) else "- - -",
+			BLANC if is_finite(utc) else ROUGE, TAILLE_PETITE + 1, HORIZONTAL_ALIGNMENT_CENTER)
+	_texte_dans(r2, "%02d:%02d:%02d UTC" % [t["hour"], t["minute"], t["second"]] if is_finite(utc) else "- - -",
+			BLANC if is_finite(utc) else ROUGE, TAILLE_PETITE + 1, HORIZONTAL_ALIGNMENT_CENTER)
 	_texte_dans(r3, "+0", BLANC, TAILLE_PETITE, HORIZONTAL_ALIGNMENT_CENTER)
 
 
@@ -1537,30 +2419,19 @@ func _date_heure(gps: Dictionary) -> String:
 			t["second"]]
 
 
-## Mesures de l'instrument ({} : aucune).
 func _instrument(nom: String) -> Dictionary:
 	return _mesure.mesures.get(nom, {}) if _mesure != null else {}
 
 
-## Champ en creux : fond foncé, filet sombre en haut et à gauche, clair en bas et à droite.
+## Champ en creux : fond sombre, bord haut plus clair, filet sombre en bas.
 func _creux(r: Rect2) -> void:
-	_barres.draw_rect(r, CHAMP)
-	_barres.draw_polyline(PackedVector2Array([r.position + Vector2(0, r.size.y), r.position, r.position + Vector2(r.size.x,
-			0)]), FILET_SOMBRE, 1.0)
-	_barres.draw_polyline(PackedVector2Array([r.position + Vector2(r.size.x, 0), r.end, r.position + Vector2(0,
-			r.size.y)]), FILET_CLAIR, 1.0)
+	_cv.draw_rect(r, CHAMP)
+	_cv.draw_line(r.position, Vector2(r.end.x, r.position.y), BORD_CHAMP, 1.0)
+	_cv.draw_line(Vector2(r.position.x, r.end.y), r.end, FILET_SOMBRE, 1.0)
 
 
-## Bouton en relief : fond mauve (violet s'il est en vigueur), filet clair en haut et à gauche, sombre en bas et à droite.
-func _relief(r: Rect2, actif: bool) -> void:
-	_barres.draw_rect(r, BANDE_ACTIVE if actif else BOUTON)
-	_barres.draw_polyline(PackedVector2Array([r.position + Vector2(0, r.size.y), r.position, r.position + Vector2(r.size.x,
-			0)]), FILET_CLAIR, 1.0)
-	_barres.draw_polyline(PackedVector2Array([r.position + Vector2(r.size.x, 0), r.end, r.position + Vector2(0,
-			r.size.y)]), FILET_SOMBRE, 1.0)
-
-
-## Valeur d'un instrument : verte ; vide : tirets rouges sans l'instrument en service, orange sans mesure (invalide).
+## Valeur d'un instrument : verte ; vide : petits tirets rouges sans l'instrument en service (UG 12-6), orange sans
+## mesure.
 func _valeur_dans(r: Rect2, texte: String, instrument: String, taille: int,
 		alignement := HORIZONTAL_ALIGNMENT_LEFT) -> void:
 	if texte.is_empty():
@@ -1569,17 +2440,13 @@ func _valeur_dans(r: Rect2, texte: String, instrument: String, taille: int,
 		_texte_dans(r, texte, VERT, taille, alignement)
 
 
-## Texte centré verticalement dans `r`, aligné à gauche, au centre ou à droite.
 func _texte_dans(r: Rect2, texte: String, teinte: Color, taille: int, alignement := HORIZONTAL_ALIGNMENT_LEFT) -> void:
 	if texte.is_empty():
 		return
 	var y := r.position.y + (r.size.y + _police.get_ascent(taille) - _police.get_descent(taille)) * 0.5
-	_barres.draw_string(_police, Vector2(r.position.x + 2.0, y), texte, alignement, maxf(r.size.x - 4.0, 1.0), taille,
-			teinte)
+	_cv.draw_string(_police, Vector2(r.position.x + 2.0, y), texte, alignement, maxf(r.size.x - 4.0, 1.0), taille, teinte)
 
 
-## Lecture du curseur (fenêtre Cursor, UG 3-10) : latitude, longitude, distance et relèvement vrai depuis le navire (et
-## l'inverse), temps pour y aller à la SOG ; tirets hors de la carte.
 func _textes_curseur() -> PackedStringArray:
 	var vide := PackedStringArray(["--°--.---'-", "---°--.---'-", "--.-- NM", "---.-°", "(---.-°)", "TTG --:--:--"])
 	if not _sur_carte(_souris) or _zone == null or not _survol.is_empty():
@@ -1603,16 +2470,11 @@ func _textes_curseur() -> PackedStringArray:
 	return lignes
 
 
-func _ecrire(p: Vector2, texte: String, teinte: Color, taille: int) -> void:
-	_barres.draw_string(_police, p, texte, HORIZONTAL_ALIGNMENT_LEFT, -1, taille, teinte)
-
-
 func _texte_centre(cible: CanvasItem, p: Vector2, texte: String, teinte: Color, taille: int) -> void:
 	var largeur := _police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, taille).x
 	cible.draw_string(_police, p - Vector2(largeur * 0.5, 0.0), texte, HORIZONTAL_ALIGNMENT_LEFT, -1, taille, teinte)
 
 
-## Vrai si l'instrument n'est pas en service sur le navire (données absentes : tirets).
 func _absent(instrument: String) -> bool:
 	return _mesure == null or not _mesure.instruments.has(instrument)
 
@@ -1625,10 +2487,6 @@ static func _angle(rad: float) -> String:
 
 static func _vitesse(ms: float) -> String:
 	return "" if not is_finite(ms) else "%4.1f kn" % (ms / NOEUD)
-
-
-static func _nombre(valeur: float, decimales: int) -> String:
-	return String.num(valeur, decimales) if decimales > 0 and fmod(valeur, 1.0) != 0.0 else str(int(roundf(valeur)))
 
 
 static func _milliers(valeur: float) -> String:
@@ -1654,6 +2512,32 @@ static func _longitude(valeur: float) -> String:
 	return "%03d°%06.3f'%s" % [floori(minutes / 60.0), fmod(minutes, 60.0), "E" if valeur >= 0.0 else "W"]
 
 
+## Type de navire (ITU-R M.1371-5, tableau 53).
+static func _type_navire(code: int) -> String:
+	if code >= 60 and code <= 69:
+		return "Passenger"
+	if code >= 70 and code <= 79:
+		return "Cargo"
+	if code >= 80 and code <= 89:
+		return "Tanker"
+	match code:
+		30:
+			return "Fishing"
+		31, 32:
+			return "Towing"
+		35:
+			return "Military"
+		36:
+			return "Sailing"
+		37:
+			return "Pleasure Craft"
+		50:
+			return "Pilot Vessel"
+		52:
+			return "Tug"
+	return "Unknown" if code == 0 else str(code)
+
+
 # --- Menu et fenêtres flottantes ------------------------------------------------------------------------------------
 
 func _boite(fond: Color, bord: Color, marge := 4.0) -> StyleBoxFlat:
@@ -1665,69 +2549,88 @@ func _boite(fond: Color, bord: Color, marge := 4.0) -> StyleBoxFlat:
 	return b
 
 
-## Thème des fenêtres et du menu : fond aubergine, boutons mauves (violet en vigueur), champs en creux à valeur verte,
-## libellés gris clair, survol jaune.
-func _construire_theme() -> void:
-	_theme.default_font = _police
-	_theme.default_font_size = TAILLE_PETITE + 1
+## Thème des fenêtres, du menu, des listes et dialogues, couleurs multipliées par `k` (Dusk, Night : listes et
+## dialogues sont des fenêtres à part, hors du modulate des contrôles) : corps sombre, boutons gris-mauve, rubriques du
+## Main Menu sur cases plates (choisie en mauve clair), champs en creux à valeur verte, libellés gris clair, survol jaune.
+func _remplir_theme(theme: Theme, k: float) -> void:
+	var f := func(c: Color) -> Color: return Color(c.r * k, c.g * k, c.b * k, c.a)
+	theme.default_font = _police
+	theme.default_font_size = TAILLE_PETITE + 1
 	for type: String in ["PanelContainer", "PopupMenu", "AcceptDialog"]:
-		_theme.set_stylebox("panel", type, _boite(AUBERGINE, FILET_CLAIR, 6.0))
-	var bouton := _boite(BOUTON, FILET_CLAIR, 3.0)
-	var actif := _boite(BANDE_ACTIVE, FILET_CLAIR, 3.0)
+		theme.set_stylebox("panel", type, _boite(f.call(CORPS_FENETRE), f.call(FILET_CLAIR), 6.0))
+	var bouton := _boite(f.call(BOUTON_FENETRE), f.call(FILET_SOMBRE), 3.0)
+	var actif := _boite(f.call(BOUTON_FENETRE_ACTIF), f.call(FILET_SOMBRE), 3.0)
 	for type: String in ["Button", "OptionButton"]:
 		for etat: String in ["normal", "hover", "disabled"]:
-			_theme.set_stylebox(etat, type, bouton)
-		_theme.set_stylebox("pressed", type, actif)
-		_theme.set_stylebox("hover_pressed", type, actif)
-		_theme.set_stylebox("focus", type, StyleBoxEmpty.new())
-		_theme.set_color("font_color", type, BLANC)
-		_theme.set_color("font_hover_color", type, JAUNE)
-		_theme.set_color("font_pressed_color", type, BLANC)
-		_theme.set_color("font_hover_pressed_color", type, JAUNE)
-		_theme.set_color("font_focus_color", type, BLANC)
+			theme.set_stylebox(etat, type, bouton)
+		theme.set_stylebox("pressed", type, actif)
+		theme.set_stylebox("hover_pressed", type, actif)
+		theme.set_stylebox("focus", type, StyleBoxEmpty.new())
+		theme.set_color("font_color", type, f.call(BLANC))
+		theme.set_color("font_hover_color", type, f.call(JAUNE))
+		theme.set_color("font_pressed_color", type, f.call(BLANC))
+		theme.set_color("font_hover_pressed_color", type, f.call(JAUNE))
+		theme.set_color("font_focus_color", type, f.call(BLANC))
+	theme.add_type("BoutonMenu")
+	theme.set_type_variation("BoutonMenu", "Button")
+	var case_menu := _boite(f.call(CASE_MENU), f.call(FOND_MENU), 2.0)
+	var choisie := _boite(f.call(CHOISI_MENU), f.call(FOND_MENU), 2.0)
+	for etat: String in ["normal", "hover", "disabled"]:
+		theme.set_stylebox(etat, "BoutonMenu", case_menu)
+	theme.set_stylebox("pressed", "BoutonMenu", choisie)
+	theme.set_stylebox("hover_pressed", "BoutonMenu", choisie)
+	theme.set_color("font_color", "BoutonMenu", f.call(LIBELLE))
+	theme.set_color("font_pressed_color", "BoutonMenu", f.call(BLANC))
+	theme.set_font_size("font_size", "BoutonMenu", TAILLE_PETITE)
 	var vide := StyleBoxEmpty.new()
 	vide.set_content_margin_all(2.0)
 	for etat: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
-		_theme.set_stylebox(etat, "CheckBox", vide)
-	_theme.set_color("font_color", "CheckBox", LIBELLE)
-	_theme.set_color("font_pressed_color", "CheckBox", BLANC)
-	_theme.set_color("font_hover_color", "CheckBox", JAUNE)
-	_theme.set_color("font_hover_pressed_color", "CheckBox", JAUNE)
-	var creux := _boite(CHAMP, FILET_SOMBRE, 3.0)
-	_theme.set_stylebox("normal", "LineEdit", creux)
-	_theme.set_stylebox("focus", "LineEdit", _boite(CHAMP, JAUNE, 3.0))
-	_theme.set_color("font_color", "LineEdit", VERT)
-	_theme.set_color("font_color", "Label", LIBELLE)
-	_theme.set_color("font_color", "PopupMenu", LIBELLE)
-	_theme.set_color("font_hover_color", "PopupMenu", JAUNE)
-	_theme.set_stylebox("hover", "PopupMenu", _boite(BANDE_ACTIVE, BANDE_ACTIVE, 2.0))
+		theme.set_stylebox(etat, "CheckBox", vide)
+	theme.set_color("font_color", "CheckBox", f.call(LIBELLE))
+	theme.set_color("font_pressed_color", "CheckBox", f.call(BLANC))
+	theme.set_color("font_hover_color", "CheckBox", f.call(JAUNE))
+	theme.set_color("font_hover_pressed_color", "CheckBox", f.call(JAUNE))
+	theme.set_stylebox("normal", "LineEdit", _boite(f.call(CHAMP), f.call(BORD_CHAMP), 3.0))
+	theme.set_stylebox("focus", "LineEdit", _boite(f.call(CHAMP), f.call(JAUNE), 3.0))
+	theme.set_color("font_color", "LineEdit", f.call(VERT))
+	theme.set_color("font_color", "Label", f.call(LIBELLE))
+	theme.set_color("font_color", "PopupMenu", f.call(LIBELLE))
+	theme.set_color("font_hover_color", "PopupMenu", f.call(JAUNE))
+	theme.set_color("font_separator_color", "PopupMenu", f.call(BLANC))
+	theme.set_stylebox("hover", "PopupMenu", _boite(f.call(BOUTON_FENETRE), f.call(BOUTON_FENETRE), 2.0))
+	theme.set_stylebox("panel", "ItemList", _boite(f.call(CHAMP), f.call(BORD_CHAMP), 3.0))
+	theme.set_stylebox("selected", "ItemList", _boite(f.call(BOUTON_FENETRE_ACTIF), f.call(BOUTON_FENETRE_ACTIF), 1.0))
+	theme.set_stylebox("selected_focus", "ItemList", _boite(f.call(BOUTON_FENETRE_ACTIF), f.call(JAUNE), 1.0))
+	theme.set_color("font_color", "ItemList", f.call(VERT))
+	theme.set_color("font_selected_color", "ItemList", f.call(BLANC))
 
 
-## Main Menu (UG 2-7) en bas à droite : grille de deux colonnes (Charts, NAV Tools, Brilliance pour cette étape), le
-## sous-menu choisi en liste au-dessus avec son titre.
+## Main Menu (UG 2-7) collé en bas à droite au-dessus de Show Menu : fond très sombre, titres blancs en gras, rubriques
+## en grille de deux colonnes sur cases plates ; le sous-menu choisi au-dessus avec son titre.
 func _construire_menu() -> void:
 	_menu = PanelContainer.new()
 	_menu.name = "Menu"
 	_menu.theme = _theme
 	_menu.visible = false
+	_menu.add_theme_stylebox_override("panel", _boite(FOND_MENU, FILET_SOMBRE, 3.0))
 	add_child(_menu)
 	var colonne := VBoxContainer.new()
-	colonne.add_theme_constant_override("separation", 2)
-	colonne.custom_minimum_size = Vector2(230.0, 0.0)
+	colonne.add_theme_constant_override("separation", 1)
+	colonne.custom_minimum_size = Vector2(200.0, 0.0)
 	_menu.add_child(colonne)
 	_titre_sous_menu = _titre_menu("")
 	colonne.add_child(_titre_sous_menu)
 	_liste_sous_menu = VBoxContainer.new()
-	_liste_sous_menu.add_theme_constant_override("separation", 2)
+	_liste_sous_menu.add_theme_constant_override("separation", 1)
 	colonne.add_child(_liste_sous_menu)
 	colonne.add_child(_titre_menu("Main Menu"))
 	var grille := GridContainer.new()
 	grille.columns = 2
-	grille.add_theme_constant_override("h_separation", 2)
-	grille.add_theme_constant_override("v_separation", 2)
+	grille.add_theme_constant_override("h_separation", 1)
+	grille.add_theme_constant_override("v_separation", 1)
 	colonne.add_child(grille)
 	for entree: Array in SOUS_MENUS:
-		var bouton := _bouton_menu(entree[0])
+		var bouton := _bouton_menu(entree[0], true)
 		bouton.toggle_mode = true
 		bouton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var nom: String = entree[0]
@@ -1743,11 +2646,11 @@ func _titre_menu(texte: String) -> Label:
 	titre.text = texte
 	titre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	titre.add_theme_color_override("font_color", BLANC)
-	titre.add_theme_font_size_override("font_size", TAILLE + 1)
+	titre.add_theme_font_override("font", _police_grasse)
+	titre.add_theme_font_size_override("font_size", TAILLE)
 	return titre
 
 
-## Sous-menu de l'entrée `nom` du Main Menu ("" : aucun) : titre et entrées au-dessus de la grille.
 func _choisir_sous_menu(nom: String) -> void:
 	_titre_sous_menu.text = nom
 	_titre_sous_menu.visible = not nom.is_empty()
@@ -1759,41 +2662,45 @@ func _choisir_sous_menu(nom: String) -> void:
 		if entree[0] != nom:
 			continue
 		for element: Array in entree[1]:
-			var bouton := _bouton_menu(element[0])
+			var bouton := _bouton_menu(element[0], true)
 			var fonction: String = element[1]
 			bouton.pressed.connect(func() -> void: _ouvrir_fonction(fonction))
 			_liste_sous_menu.add_child(bouton)
-	_menu.size = Vector2.ZERO               # repris à sa taille ; replacé en bas à droite par _suivre_menu
+	_menu.size = Vector2.ZERO
 
 
-func _bouton_menu(texte: String) -> Button:
+func _bouton_menu(texte: String, rubrique := false) -> Button:
 	var bouton := Button.new()
 	bouton.text = texte
 	bouton.focus_mode = Control.FOCUS_NONE
+	if rubrique:
+		bouton.theme_type_variation = &"BoutonMenu"
 	return bouton
 
 
-## Fenêtre flottante (UG 2-11, fenêtres déplaçables) : barre de titre sombre au titre blanc, ^ (replier) et X (fermer),
-## déplacée en tirant sa barre ; corps aubergine. Rend [cadre, titre, corps].
+## Fenêtre flottante (UG 2-11) : barre de titre grise au titre blanc, ^ (replier) et X (fermer), déplacée en tirant sa
+## barre ; corps sombre. Rend [cadre, titre, corps].
 func _creer_fenetre(nom: String, position_depart: Vector2) -> Array:
 	var cadre := PanelContainer.new()
 	cadre.name = nom
 	cadre.theme = _theme
 	cadre.visible = false
-	cadre.add_theme_stylebox_override("panel", _boite(AUBERGINE, FILET_CLAIR, 2.0))
+	cadre.add_theme_stylebox_override("panel", _boite(CORPS_FENETRE, FILET_CLAIR, 2.0))
 	add_child(cadre)
 	cadre.position = position_depart
+	_fenetres.append(cadre)
 	var colonne := VBoxContainer.new()
 	colonne.add_theme_constant_override("separation", 4)
 	cadre.add_child(colonne)
 	var tete := PanelContainer.new()
-	tete.add_theme_stylebox_override("panel", _boite(FILET_SOMBRE, FILET_SOMBRE, 2.0))
+	tete.add_theme_stylebox_override("panel", _boite(TITRE_FENETRE, TITRE_FENETRE, 2.0))
 	tete.mouse_default_cursor_shape = Control.CURSOR_MOVE
 	colonne.add_child(tete)
 	var ligne := HBoxContainer.new()
 	ligne.add_theme_constant_override("separation", 2)
 	tete.add_child(ligne)
 	var titre := Label.new()
+	titre.text = nom
 	titre.add_theme_color_override("font_color", BLANC)
 	titre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ligne.add_child(titre)
@@ -1811,7 +2718,9 @@ func _creer_fenetre(nom: String, position_depart: Vector2) -> Array:
 	ligne.add_child(replier)
 	var fermer := _bouton_menu("X")
 	fermer.custom_minimum_size = Vector2(22.0, 0.0)
-	fermer.pressed.connect(func() -> void: cadre.visible = false)
+	fermer.pressed.connect(func() -> void:
+		cadre.visible = false
+		_fenetre_fermee(cadre))
 	ligne.add_child(fermer)
 	colonne.add_child(marge)
 	tete.gui_input.connect(func(e: InputEvent) -> void:
@@ -1821,14 +2730,42 @@ func _creer_fenetre(nom: String, position_depart: Vector2) -> Array:
 	return [cadre, titre, corps]
 
 
-func _construire_fenetre() -> void:
+## Fermer la Distance Line efface la ligne (UG 5-34) ; fermer le Chart Query efface sa sélection.
+func _fenetre_fermee(cadre: PanelContainer) -> void:
+	if cadre == _f_distance:
+		_distance.clear()
+	elif cadre == _f_requete:
+		_requete_on = false
+		_effacer_requete()
+	_vue_changee()
+	_redessiner_barres()
+
+
+func _basculer(cadre: PanelContainer) -> void:
+	cadre.visible = not cadre.visible
+	cadre.reset_size()
+	if not cadre.visible:
+		_fenetre_fermee(cadre)
+	_redessiner_barres()
+
+
+## Label de valeur en creux (vert).
+func _champ(largeur: float) -> Label:
+	var champ := Label.new()
+	champ.add_theme_stylebox_override("normal", _boite(CHAMP, BORD_CHAMP, 3.0))
+	champ.add_theme_color_override("font_color", VERT)
+	champ.custom_minimum_size = Vector2(largeur, 0.0)
+	return champ
+
+
+func _construire_fenetres() -> void:
 	var f := _creer_fenetre("Fonction", Vector2.ZERO)
 	_fenetre = f[0]
 	_titre_fenetre = f[1]
 	_corps_fenetre = f[2]
+	# Cursor (UG 3-10).
 	var c := _creer_fenetre("Cursor", Vector2.ZERO)
-	_fenetre_curseur = c[0]
-	(c[1] as Label).text = "Cursor"
+	_f_curseur = c[0]
 	var grille := GridContainer.new()
 	grille.columns = 2
 	grille.add_theme_constant_override("h_separation", 3)
@@ -1836,12 +2773,7 @@ func _construire_fenetre() -> void:
 	(c[2] as VBoxContainer).add_child(grille)
 	_valeurs_curseur.clear()
 	for i in 6:
-		var champ := Label.new()
-		champ.add_theme_stylebox_override("normal", _boite(CHAMP, FILET_SOMBRE, 3.0))
-		champ.add_theme_color_override("font_color", VERT)
-		champ.custom_minimum_size = Vector2(82.0 if i in [3, 4] else 180.0, 0.0)
-		_valeurs_curseur.append(champ)
-	# Lat, Lon, Range sur toute la largeur ; Bearing (T) et son inverse côte à côte ; TTG.
+		_valeurs_curseur.append(_champ(82.0 if i in [3, 4] else 180.0))
 	for i in [0, 1, 2]:
 		grille.add_child(_valeurs_curseur[i])
 		grille.add_child(Control.new())
@@ -1857,26 +2789,179 @@ func _construire_fenetre() -> void:
 	grille.add_child(Control.new())
 	grille.add_child(_valeurs_curseur[5])
 	grille.add_child(Control.new())
+	# Selected Target (UG 9-11 à 9-15) : Target Data et AIS Info.
+	var s := _creer_fenetre("Selected Target", Vector2.ZERO)
+	_f_cible = s[0]
+	var colonnes := HBoxContainer.new()
+	colonnes.add_theme_constant_override("separation", 10)
+	(s[2] as VBoxContainer).add_child(colonnes)
+	for section: Array in [["Target Data", ["Target", "Range", "True Bearing", "CPA", "TCPA", "BCR", "BCT", "Heading",
+			"COG", "SOG", "ROT"]], ["AIS Info", ["Name", "Class", "MMSI", "Call Sign", "IMO", "Vessel Type", "Length",
+			"Beam", "Draught", "Destination", "ETA", "Nav Status", "Time"]]]:
+		var corps := VBoxContainer.new()
+		colonnes.add_child(corps)
+		var titre := Label.new()
+		titre.text = section[0]
+		titre.add_theme_color_override("font_color", BLANC)
+		titre.add_theme_font_override("font", _police_grasse)
+		corps.add_child(titre)
+		var g := GridContainer.new()
+		g.columns = 2
+		g.add_theme_constant_override("v_separation", 1)
+		corps.add_child(g)
+		for cle: String in section[1]:
+			var l := Label.new()
+			l.text = cle
+			l.custom_minimum_size = Vector2(84.0, 0.0)
+			l.add_theme_font_size_override("font_size", TAILLE_PETITE)
+			g.add_child(l)
+			var v := _champ(176.0)
+			v.add_theme_font_size_override("font_size", TAILLE_PETITE)
+			g.add_child(v)
+			_valeurs_fiche[cle] = v
+	# Multiple Targets (UG 9-17).
+	var m := _creer_fenetre("Multiple Targets", Vector2.ZERO)
+	_f_liste = m[0]
+	var tris := HBoxContainer.new()
+	var groupe := ButtonGroup.new()
+	for entree: Array in [["CPA", "cpa"], ["TCPA", "tcpa"], ["Range", "range"]]:
+		var b := _bouton_menu(entree[0])
+		b.toggle_mode = true
+		b.button_group = groupe
+		b.button_pressed = tri == entree[1]
+		b.custom_minimum_size = Vector2(70.0, 0.0)
+		var cle: String = entree[1]
+		b.pressed.connect(func() -> void:
+			tri = cle
+			_liste_ms = 0
+			_maj_liste()
+			_enregistrer())
+		tris.add_child(b)
+	(m[2] as VBoxContainer).add_child(tris)
+	_liste_lignes = GridContainer.new()
+	_liste_lignes.columns = 4
+	_liste_lignes.add_theme_constant_override("h_separation", 2)
+	_liste_lignes.add_theme_constant_override("v_separation", 2)
+	(m[2] as VBoxContainer).add_child(_liste_lignes)
+	# Distance Line (UG 5-33).
+	var d := _creer_fenetre("Distance Line", Vector2.ZERO)
+	_f_distance = d[0]
+	_distance_lignes = VBoxContainer.new()
+	(d[2] as VBoxContainer).add_child(_distance_lignes)
+	var effacer := _bouton_menu("Clear")
+	effacer.pressed.connect(func() -> void:
+		_distance.clear()
+		_maj_distance()
+		_dessus.queue_redraw())
+	(d[2] as VBoxContainer).add_child(effacer)
+	_maj_distance()
+	# Chart Query (UG 4-67 à 4-69) : Results, Description, flèches, Query On/Off, Clear Query.
+	var q := _creer_fenetre("Chart Query", Vector2.ZERO)
+	_f_requete = q[0]
+	var cq: VBoxContainer = q[2]
+	var r_titre := Label.new()
+	r_titre.text = "Results"
+	r_titre.add_theme_color_override("font_color", BLANC)
+	cq.add_child(r_titre)
+	_requete_liste = ItemList.new()
+	_requete_liste.custom_minimum_size = Vector2(300.0, 110.0)
+	_requete_liste.item_selected.connect(_choisir_objet)
+	cq.add_child(_requete_liste)
+	var fleches := HBoxContainer.new()
+	for k in 2:
+		var b := _bouton_menu("▲" if k == 0 else "▼")
+		var sens := -1 if k == 0 else 1
+		b.pressed.connect(func() -> void:
+			if _requete.is_empty():
+				return
+			var choix := _requete_liste.get_selected_items()
+			var i := clampi((choix[0] if not choix.is_empty() else 0) + sens, 0, _requete.size() - 1)
+			_requete_liste.select(i)
+			_choisir_objet(i))
+		fleches.add_child(b)
+	cq.add_child(fleches)
+	var d_titre := Label.new()
+	d_titre.text = "Description"
+	d_titre.add_theme_color_override("font_color", BLANC)
+	cq.add_child(d_titre)
+	_requete_texte = Label.new()
+	_requete_texte.custom_minimum_size = Vector2(300.0, 0.0)
+	_requete_texte.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_requete_texte.add_theme_color_override("font_color", VERT)
+	_requete_texte.add_theme_stylebox_override("normal", _boite(CHAMP, BORD_CHAMP, 4.0))
+	cq.add_child(_requete_texte)
+	var bas := HBoxContainer.new()
+	_requete_bouton = _bouton_menu("Query Off")
+	_requete_bouton.toggle_mode = true
+	_requete_bouton.toggled.connect(func(oui: bool) -> void:
+		_requete_on = oui
+		_requete_ms = Time.get_ticks_msec()
+		_maj_bouton_requete())
+	bas.add_child(_requete_bouton)
+	var vider := _bouton_menu("Clear Query")
+	vider.pressed.connect(_effacer_requete)
+	bas.add_child(vider)
+	cq.add_child(bas)
+	# Docking (UG 12-2) : dessinée comme les groupes du CID.
+	var k := _creer_fenetre("Docking", Vector2.ZERO)
+	_f_docking = k[0]
+	var dessin := Control.new()
+	dessin.custom_minimum_size = Vector2(280.0, 300.0)
+	dessin.draw.connect(func() -> void: _dessiner_docking(dessin))
+	(k[2] as VBoxContainer).add_child(dessin)
 	_placer_fenetres()
 
 
-## Places de départ : fonction en haut à droite de la carte, Cursor en bas à gauche de la carte.
+func _dessiner_docking(dessin: Control) -> void:
+	var cv := _cv
+	var lp := _lp
+	_cv = dessin
+	_lp = dessin.size.x
+	var zones := _zones.duplicate()
+	var y := _bloc_cap(0.0, "HDG", _mesure.cap_vrai if _mesure != null else NAN, "Gyro", Protocole.INSTRUMENT_GYRO, true)
+	y = _bloc_cog_rot(y)
+	_bloc_sog(y, "SOG", true)
+	_zones = zones
+	_cv = cv
+	_lp = lp
+
+
 func _placer_fenetres() -> void:
 	if _fenetre == null or size.x <= 0.0:
 		return
 	if not _fenetres_placees:
 		_fenetres_placees = true
-		_fenetre.position = Vector2(size.x - 330.0, HAUT_BARRE + 6.0)
-		_fenetre_curseur.position = Vector2(_l_panneau + 70.0, size.y - HAUT_BARRE - 200.0)
+		_fenetre.position = Vector2(size.x - 330.0, H_HAUT + 30.0)
+		_f_curseur.position = Vector2(_l_panneau + 70.0, size.y - H_BAS - 200.0)
+		_f_cible.position = Vector2(_l_panneau + 60.0, H_HAUT + 40.0)
+		_f_liste.position = Vector2(size.x - 640.0, H_HAUT + 30.0)
+		_f_distance.position = Vector2(_l_panneau + 70.0, H_HAUT + 60.0)
+		_f_requete.position = Vector2(_l_panneau + 60.0, H_HAUT + 60.0)
+		_f_docking.position = Vector2(_l_panneau + 400.0, H_HAUT + 60.0)
 
 
-func _basculer_curseur() -> void:
-	_fenetre_curseur.visible = not _fenetre_curseur.visible
-	_fenetre_curseur.reset_size()
-
-
-## Fenêtre de la fonction (chart, display, brilliance), refaite à chaque ouverture, à sa place.
+## Fonctions du Main Menu et des boutons : fenêtres dédiées, ou fenêtre des réglages refaite à chaque ouverture.
 func _ouvrir_fonction(fonction: String) -> void:
+	match fonction:
+		"cible":
+			_maj_fiche()
+			_f_cible.visible = true
+			_f_cible.reset_size()
+			return
+		"liste":
+			_liste_ms = 0
+			_maj_liste()
+			_f_liste.visible = true
+			return
+		"distance":
+			_f_distance.visible = true
+			_f_distance.reset_size()
+			return
+		"requete":
+			_f_requete.visible = true
+			_f_requete.reset_size()
+			_redessiner_barres()
+			return
 	for enfant in _corps_fenetre.get_children():
 		enfant.queue_free()
 	_etiquette_securite = null
@@ -1888,13 +2973,23 @@ func _ouvrir_fonction(fonction: String) -> void:
 		"display":
 			_titre_fenetre.text = "Display Settings"
 			_remplir_display()
+		"ais":
+			_titre_fenetre.text = "AIS Display"
+			_remplir_ais()
+		"limites":
+			_titre_fenetre.text = "Limits and Settings"
+			_section("Closest Point of Approach")
+			_nombre_regle("CPA Limit (NM)", limite_cpa, 0.1, 20.0, 0.1, func(v: float) -> void: limite_cpa = v)
+			_nombre_regle("TCPA Limit (min)", limite_tcpa, 1.0, 99.0, 1.0, func(v: float) -> void: limite_tcpa = v)
 		"brilliance":
 			_titre_fenetre.text = "Day Night Modes"
 			var ligne := HBoxContainer.new()
 			_corps_fenetre.add_child(ligne)
+			var groupe := ButtonGroup.new()
 			for i in PALETTES.size():
 				var bouton := _bouton_menu(PALETTES[i][1])
 				bouton.toggle_mode = true
+				bouton.button_group = groupe
 				bouton.button_pressed = i == palette
 				var indice := i
 				bouton.pressed.connect(func() -> void: _choisir_palette(indice))
@@ -1905,7 +3000,6 @@ func _ouvrir_fonction(fonction: String) -> void:
 			return
 	_fenetre.visible = true
 	_fenetre.reset_size()
-	_appliquer_carte()
 
 
 func _section(texte: String) -> void:
@@ -1915,7 +3009,7 @@ func _section(texte: String) -> void:
 	_corps_fenetre.add_child(titre)
 
 
-func _case(texte: String, valeur: bool, changer: Callable) -> void:
+func _case_cochee(texte: String, valeur: bool, changer: Callable) -> void:
 	var case := CheckBox.new()
 	case.text = texte
 	case.focus_mode = Control.FOCUS_NONE
@@ -1966,7 +3060,8 @@ func _choix(texte: String, elements: Array, choisi: int, changer: Callable) -> v
 	ligne.add_child(liste)
 
 
-## Chart Settings (UG 4-75 à 4-83, d'après la note) : Layers, Symbology, Depths.
+## Chart Settings (UG 4-75 à 4-83) : Layers, Symbology, Depths. Important Text retiré : le rendu n'a aucun texte de ce
+## groupe.
 func _remplir_chart() -> void:
 	_section("Layers")
 	var ligne := HBoxContainer.new()
@@ -1984,12 +3079,11 @@ func _remplir_chart() -> void:
 			_enregistrer())
 		ligne.add_child(bouton)
 	_section("Symbology")
-	_case("Scamin Filtering", scamin, func(oui: bool) -> void: scamin = oui)
-	_case("Four Shade Depths", quatre_teintes, func(oui: bool) -> void: quatre_teintes = oui)
-	_case("Important Text", texte_important, func(oui: bool) -> void: texte_important = oui)
+	_case_cochee("Scamin Filtering", scamin, func(oui: bool) -> void: scamin = oui)
+	_case_cochee("Four Shade Depths", quatre_teintes, func(oui: bool) -> void: quatre_teintes = oui)
 	_section("Other Text")
-	_case("Names", noms, func(oui: bool) -> void: noms = oui)
-	_case("Light Description", feux, func(oui: bool) -> void: feux = oui)
+	_case_cochee("Names", noms, func(oui: bool) -> void: noms = oui)
+	_case_cochee("Light Description", feux, func(oui: bool) -> void: feux = oui)
 	_nombre_regle("Text Scale", echelle_texte, TEXTE_MIN, TEXTE_MAX, 0.1, func(v: float) -> void: echelle_texte = v)
 	_section("Depths")
 	_nombre_regle("Safety Depth (m)", profondeurs["securite_sondes"], 0.0, PROFONDEUR_MAX, 0.1,
@@ -2000,7 +3094,6 @@ func _remplir_chart() -> void:
 		var cle: String = entree[1]
 		champs.append(_nombre_regle(entree[0], profondeurs[cle], 0.0, PROFONDEUR_MAX, 0.1,
 				func(v: float) -> void: profondeurs[cle] = v))
-	# Shallow ≤ Safety ≤ Deep (S-52) : chaque champ borné par ses voisins.
 	var borner := func() -> void:
 		(champs[0] as SpinBox).max_value = (champs[1] as SpinBox).value
 		(champs[1] as SpinBox).min_value = (champs[0] as SpinBox).value
@@ -2013,20 +3106,19 @@ func _remplir_chart() -> void:
 	_corps_fenetre.add_child(_etiquette_securite)
 
 
-## Display Settings (NAV Tools) : vecteur, trace, prédicteur (réglages de poste/manoeuvre.gd repris).
 func _remplir_display() -> void:
 	_section("Vectors")
 	_nombre_regle("Vector Time (min)", duree_vecteur, DUREE_VECTEUR_MIN, DUREE_VECTEUR_MAX, 0.5,
 			func(v: float) -> void: duree_vecteur = v)
-	_case("Time Marks", graduations, func(oui: bool) -> void: graduations = oui)
+	_case_cochee("Time Marks", graduations, func(oui: bool) -> void: graduations = oui)
 	_section("Ownship History")
-	_case("Track", trace_active, func(oui: bool) -> void: trace_active = oui)
+	_case_cochee("Track", trace_active, func(oui: bool) -> void: trace_active = oui)
 	var durees := []
 	for d: float in DUREES_TRACE:
 		durees.append("%d min" % int(d) if d < 60.0 else "%d h" % int(d / 60.0))
 	_choix("Track Time", durees, DUREES_TRACE.find(duree_trace), func(i: int) -> void: duree_trace = DUREES_TRACE[i])
 	_section("Predictor")
-	_case("Predicted Ship", silhouettes, func(oui: bool) -> void: silhouettes = oui)
+	_case_cochee("Predicted Ship", silhouettes, func(oui: bool) -> void: silhouettes = oui)
 	var intervalles := []
 	for i: float in Manoeuvre.INTERVALLES:
 		intervalles.append(Manoeuvre.texte_duree(i))
@@ -2040,4 +3132,200 @@ func _remplir_display() -> void:
 		d += Manoeuvre.PAS_DUREE
 	_choix("Time", temps, roundi((duree_prediction - Manoeuvre.DUREE_MIN) / Manoeuvre.PAS_DUREE), func(i: int) -> void:
 		duree_prediction = maxf(Manoeuvre.DUREE_MIN + i * Manoeuvre.PAS_DUREE, intervalle))
-	_case("Curved Vector", vecteur_courbe, func(oui: bool) -> void: vecteur_courbe = oui)
+	_case_cochee("Curved Vector", vecteur_courbe, func(oui: bool) -> void: vecteur_courbe = oui)
+
+
+## AIS Display (UG 9-23) : Enable Input, Activate on CPA/TCPA/BCR, filtre des cibles dormantes, Set All to Sleeping,
+## nombre de cibles.
+func _remplir_ais() -> void:
+	_section("Settings")
+	_case_cochee("Enable Input", ais_entree, func(oui: bool) -> void:
+		ais_entree = oui
+		_analyser_cibles()
+		_maj_fenetres_cibles())
+	_case_cochee("Activate on CPA/TCPA/BCR", activer_auto, func(oui: bool) -> void: activer_auto = oui)
+	_section("Filter Settings")
+	_case_cochee("Sleeping Targets", dormantes, func(oui: bool) -> void: dormantes = oui)
+	var dormir := _bouton_menu("Set All to Sleeping")
+	dormir.pressed.connect(func() -> void:
+		_activees.clear()
+		_dessus.queue_redraw())
+	_corps_fenetre.add_child(dormir)
+	var compte := Label.new()
+	compte.text = "Targets: %d   Activated: %d" % [_cibles.size(), _activees.size()]
+	_corps_fenetre.add_child(compte)
+
+
+## Fiche de la cible choisie (UG 9-11 à 9-15) ; tirets sans donnée ; orange si la cible est perdue ou si les données
+## propres manquent (UG 9-12), sauf identifiant, nom et type.
+func _maj_fiche() -> void:
+	if _f_cible == null:
+		return
+	var c := _cible(_choisie)
+	var valeurs := {}
+	for cle: String in _valeurs_fiche:
+		valeurs[cle] = "---"
+	var invalide := c.is_empty() or bool(c["perdue"]) or _mesure == null or not is_finite(_mesure.vitesse_fond)
+	if not c.is_empty():
+		var d: Dictionary = c["d"]
+		var nom := str(c["nom"])
+		valeurs["Target"] = "%d  %s" % [int(c["num"]), nom]
+		valeurs["Range"] = _nm(float(c["dist"]))
+		valeurs["True Bearing"] = _angle(float(c["rlv"]))
+		valeurs["CPA"] = _nm(float(c["cpa"]))
+		valeurs["TCPA"] = "%.1f min" % (float(c["tcpa"]) / 60.0) if is_finite(float(c["tcpa"])) else ""
+		# Pas de passage devant l'étrave (temps ou distance non positifs) : « --.- » (UG 9-12).
+		valeurs["BCR"] = _nm(float(c["bcr"])) if is_finite(float(c["bcr"])) else "--.-"
+		valeurs["BCT"] = "%.1f min" % (float(c["bct"]) / 60.0) if is_finite(float(c["bct"])) else "--.-"
+		valeurs["Heading"] = _angle(CiblesAis.nombre(d, "cap"))
+		valeurs["COG"] = _angle(CiblesAis.nombre(d, "cog"))
+		valeurs["SOG"] = _vitesse(CiblesAis.nombre(d, "sog"))
+		var rot := CiblesAis.nombre(d, "rot")
+		valeurs["ROT"] = "%+.0f °/min" % rad_to_deg(rot * 60.0) if is_finite(rot) else ""
+		valeurs["Name"] = nom
+		valeurs["Class"] = "A"
+		valeurs["MMSI"] = str(int(c["mmsi"]))
+		valeurs["Call Sign"] = str(d.get("indicatif", ""))
+		valeurs["IMO"] = str(int(d.get("imo", 0))) if int(d.get("imo", 0)) > 0 else ""
+		valeurs["Vessel Type"] = _type_navire(int(d.get("type_navire", 0))) if d.has("type_navire") else ""
+		var l := CiblesAis.nombre(d, "a") + CiblesAis.nombre(d, "b")
+		var b := CiblesAis.nombre(d, "c") + CiblesAis.nombre(d, "d")
+		valeurs["Length"] = "%d m" % int(l) if is_finite(l) and l > 0.0 else ""
+		valeurs["Beam"] = "%d m" % int(b) if is_finite(b) and b > 0.0 else ""
+		var tirant := CiblesAis.nombre(d, "tirant")
+		valeurs["Draught"] = "%.1f m" % tirant if is_finite(tirant) else ""
+		valeurs["Destination"] = str(d.get("destination", ""))
+		var eta := str(d.get("eta", ""))
+		valeurs["ETA"] = "%s %s %s:%s UTC" % [eta.substr(2, 2), MOIS[clampi(eta.substr(0, 2).to_int(), 1, 12) - 1],
+				eta.substr(4, 2), eta.substr(6, 2)] if eta.length() == 8 else ""
+		var statut := int(d.get("statut", 15))
+		valeurs["Nav Status"] = STATUTS[statut] if statut >= 0 and statut < STATUTS.size() else str(statut)
+		valeurs["Time"] = "%d s" % int(float(c["age"])) + ("  Lost" if bool(c["perdue"]) else "")
+	for cle: String in _valeurs_fiche:
+		var label: Label = _valeurs_fiche[cle]
+		var texte := str(valeurs[cle])
+		label.text = texte if not texte.is_empty() else "---"
+		var fixe := cle in ["Target", "Name", "Class", "MMSI", "Vessel Type"]
+		label.add_theme_color_override("font_color", ORANGE if invalide and not fixe and not c.is_empty() else VERT)
+
+
+static func _nm(m: float) -> String:
+	return "%.2f NM" % (m / MILLE) if is_finite(m) else ""
+
+
+## Multiple Targets (UG 9-17) : cibles activées, triées par CPA (TCPA positif seulement), TCPA ou distance ; huit au plus ;
+## clic : sélection.
+func _maj_liste() -> void:
+	if _f_liste == null or not _f_liste.visible and _liste_ms != 0:
+		return
+	if Time.get_ticks_msec() - _liste_ms < 1000 and _liste_ms != 0:
+		return
+	_liste_ms = Time.get_ticks_msec()
+	var liste: Array[Dictionary] = []
+	for c in _cibles:
+		if not _activees.has(int(c["mmsi"])):
+			continue
+		if tri != "range" and not (is_finite(float(c["tcpa"])) and float(c["tcpa"]) > 0.0):
+			continue
+		liste.append(c)
+	var cle := {"cpa": "cpa", "tcpa": "tcpa", "range": "dist"}[tri] as String
+	liste.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var x := float(a[cle])
+		var y := float(b[cle])
+		return x < y if is_finite(x) and is_finite(y) else is_finite(x))
+	liste = liste.slice(0, CIBLES_LISTE_MAX)
+	# Lignes refaites seulement si la suite des MMSI change ; sinon mises à jour en place (un clic n'est pas perdu).
+	var mmsis := PackedInt64Array()
+	for c in liste:
+		mmsis.append(int(c["mmsi"]))
+	if mmsis != _liste_mmsi:
+		_liste_mmsi = mmsis
+		for enfant in _liste_lignes.get_children():
+			_liste_lignes.remove_child(enfant)
+			enfant.queue_free()
+		for titre: String in ["ID", "CPA", "TCPA", "Range"]:
+			var l := Label.new()
+			l.text = titre
+			l.custom_minimum_size = Vector2(150.0 if titre == "ID" else 74.0, 0.0)
+			_liste_lignes.add_child(l)
+		for mmsi in mmsis:
+			for k in 4:
+				var b := _bouton_menu("")
+				b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+				b.custom_minimum_size = Vector2(150.0 if k == 0 else 74.0, 0.0)
+				var m := mmsi
+				b.pressed.connect(func() -> void: _choisir(m))
+				_liste_lignes.add_child(b)
+	for i in liste.size():
+		var c := liste[i]
+		var textes := ["▲ %d %s" % [int(c["num"]), str(c["nom"]).left(12)], _nm(float(c["cpa"])),
+				"%.1f min" % (float(c["tcpa"]) / 60.0) if is_finite(float(c["tcpa"])) else "", _nm(float(c["dist"]))]
+		for k in 4:
+			var b := _liste_lignes.get_child(4 + 4 * i + k) as Button
+			b.text = str(textes[k]) if not str(textes[k]).is_empty() else "---"
+			b.add_theme_color_override("font_color", _c("DNGHL") if bool(c["dangereuse"]) else VERT)
+	_f_liste.reset_size()
+
+
+func _maj_fenetres_cibles() -> void:
+	if _f_cible != null and _f_cible.visible:
+		_maj_fiche()
+	if _f_liste != null and _f_liste.visible:
+		_maj_liste()
+
+
+## Distance Line : relèvement et distance de chaque segment, total (UG 5-33).
+func _maj_distance() -> void:
+	if _distance_lignes == null:
+		return
+	for enfant in _distance_lignes.get_children():
+		enfant.queue_free()
+	var total := 0.0
+	for k in _distance.size() - 1:
+		var r := _relevement(_distance[k], _distance[k + 1])
+		total += r.y
+		var l := _champ(260.0)
+		l.text = "Leg %d   %05.1f°T   %.2f NM" % [k + 1, rad_to_deg(r.x), r.y / MILLE]
+		_distance_lignes.add_child(l)
+	var t := _champ(260.0)
+	t.text = "Total   %.2f NM" % (total / MILLE) if _distance.size() >= 2 else "Left click on the chart to add points"
+	_distance_lignes.add_child(t)
+	_f_distance.reset_size()
+
+
+## HUD widgets (UG 12-4) : sur la carte, valeurs mesurées.
+func _basculer_hud(genre: String) -> void:
+	if not HudEcdis.TITRES.has(genre):
+		return
+	if not _huds.has(genre):
+		var hud := HudEcdis.new()
+		hud.genre = genre
+		hud.police = _police
+		hud.position = Vector2(60.0 + 190.0 * _huds.size(), H_HAUT + 60.0)
+		_zone_carte.add_child(hud)
+		_huds[genre] = hud
+		hud.visible = false
+		_appliquer_carte()
+	var h: Control = _huds[genre]
+	h.visible = not h.visible
+	_maj_huds()
+
+
+func _maj_huds() -> void:
+	var a := _instrument(Protocole.INSTRUMENT_ANEMOMETRE)
+	var barre: Dictionary = _mesure.mesures.get("barre", {}) if _mesure != null else {}
+	for genre: String in _huds:
+		var hud: HudEcdis = _huds[genre]
+		if not hud.visible:
+			continue
+		match genre:
+			"true_wind":
+				hud.valeurs = {"angle": float(a.get("vrai_direction", NAN)), "vitesse": float(a.get("vrai_vitesse", NAN)),
+						"cap": _mesure.cap_vrai if _cap_valide() else NAN,
+						"absent": _absent(Protocole.INSTRUMENT_ANEMOMETRE)}
+			"relative_wind":
+				hud.valeurs = {"angle": float(a.get("apparent_angle", NAN)),
+						"vitesse": float(a.get("apparent_vitesse", NAN)), "absent": _absent(Protocole.INSTRUMENT_ANEMOMETRE)}
+			_:
+				hud.valeurs = {"barres": barre.get("barres", []), "absent": _mesure == null}
+		hud.queue_redraw()
