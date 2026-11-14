@@ -224,23 +224,29 @@ class Cabines:
         temporaire.replace(self.dossier / FICHIER_ETAT)
 
     # --- Écrans ----------------------------------------------------------------------------------------
-    def annoncer(self, annonce: Mapping[str, Any], presents: set[str]) -> str:
+    def annoncer(self, annonce: Mapping[str, Any], presents: set[str], actuel: str = "") -> str:
         """Écran annoncé (forme canonique du message ecran) → son identifiant, enregistré avec son grand numéro. Deux
         PC du même nom (identifiant d'appareil différent, l'autre présent) : l'identifiant prend le début de celui de
-        l'appareil (« ~3f2a1c ») ; un appareil réinstallé (autre identifiant, l'ancien absent) reprend la place."""
-        base = identifiant_ecran(annonce["poste"], int(annonce["ecran"]), int(annonce["largeur"]),
-                                 int(annonce["hauteur"]))
+        l'appareil (« ~3f2a1c ») ; un appareil réinstallé (autre identifiant, l'ancien absent) reprend la place.
+        `actuel` : écran déjà annoncé par la même fenêtre ; passée sur un autre écran du même PC, elle le garde, donc
+        son grand numéro et sa place (ETDEL, 14/11/2026 : le numéro suit la fenêtre)."""
         appareil = _texte_sur(annonce.get("appareil", ""), 64)
-        ident = base
-        connu = self.ecrans.get(base)
-        if connu is not None and appareil and connu.get("appareil") and connu["appareil"] != appareil:
-            double = f"{base}~{re.sub(r'[^A-Za-z0-9]', '', appareil)[:6]}"
-            if double in self.ecrans or base in presents:
-                ident = double
-        # Deux fenêtres sur un même écran (essais, petit PC) : la seconde est l'écran « /2 », et ainsi de suite.
-        racine, rang = ident, 2
-        while ident in presents:
-            ident, rang = f"{racine}/{rang}", rang + 1
+        if actuel in self.ecrans and self.ecrans[actuel].get("poste") == _texte_sur(annonce["poste"],
+                                                                                   LONGUEUR_NOM_POSTE):
+            ident = actuel
+        else:
+            base = identifiant_ecran(annonce["poste"], int(annonce["ecran"]), int(annonce["largeur"]),
+                                     int(annonce["hauteur"]))
+            ident = base
+            connu = self.ecrans.get(base)
+            if connu is not None and appareil and connu.get("appareil") and connu["appareil"] != appareil:
+                double = f"{base}~{re.sub(r'[^A-Za-z0-9]', '', appareil)[:6]}"
+                if double in self.ecrans or base in presents:
+                    ident = double
+            # Deux fenêtres sur un même écran (essais, petit PC) : la seconde est l'écran « /2 », et ainsi de suite.
+            racine, rang = ident, 2
+            while ident in presents:
+                ident, rang = f"{racine}/{rang}", rang + 1
         ecran = self.ecrans.get(ident)
         if ecran is None:
             numeros = {int(e.get("numero", 0)) for e in self.ecrans.values()}
@@ -381,6 +387,16 @@ class Cabines:
         self.dispositions[nouveau] = disposition
         self.sauver()
         return {p["ident"] for p in disposition["places"] if p["ident"]}
+
+    def supprimer_ecran(self, ident: str) -> None:
+        """Écran oublié (ETDEL, 14/11/2026) ; jamais un écran placé. L'appelant refuse un écran présent ; une fenêtre
+        qui revient sur lui est un écran jamais vu."""
+        if ident not in self.ecrans:
+            raise ErreurCabines(f"écran « {ident[:80]} » inconnu")
+        if self.place_de(ident) is not None:
+            raise ErreurCabines(f"écran {int(self.ecrans[ident]['numero'])} placé : le retirer d'abord de sa place")
+        del self.ecrans[ident]
+        self.sauver()
 
     def supprimer_cabine(self, cabine: str) -> set[str]:
         """Cabine supprimée : ses écrans redeviennent non attribués (mode configuration) ; rend leurs identifiants."""

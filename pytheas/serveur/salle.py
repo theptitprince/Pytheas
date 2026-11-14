@@ -735,7 +735,8 @@ class Salle:
         chemin = dossier_scenarios_enregistres() / f"{nom}.toml"
         if chemin.exists() and not remplacer:
             raise ErreurPreparation(f"le scénario « {nom} » existe déjà (cocher « remplacer » pour l'écraser)")
-        preparation = {**self.preparation, "titre": titre or self.preparation["titre"]}
+        # ETDEL, 14/11/2026 : un scénario enregistré porte le nom donné par l'instructeur, pas « Exercice en préparation ».
+        preparation = {**self.preparation, "titre": titre or nom}
         temporaire = self.dossier_temporaire / f"enregistrement_{nom}.toml"
         ecrire_scenario(preparation, temporaire,
                         f"# ETDEL © 2026 — scénario « {nom} » enregistré depuis le poste instructeur (J6a)\n"

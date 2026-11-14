@@ -261,7 +261,7 @@ MODE_CONFIGURATION = "configuration"
 MODE_SIMULATION = "simulation"
 MODES_ECRAN = (MODE_CONFIGURATION, MODE_SIMULATION)
 ACTIONS_CONFIGURATEUR = ("disposer", "basculer", "identifier", "enregistrer", "charger", "supprimer", "renommer",
-                         "exporter", "importer", "renommer_cabine", "supprimer_cabine")
+                         "exporter", "importer", "renommer_cabine", "supprimer_cabine", "supprimer_ecran")
 # 0.31.0 : écrans de Windows du même PC couverts en plus par la fenêtre d'une place (une copie de Phileas par fenêtre,
 # une fenêtre sur plusieurs écrans) ; copie d'un afficheur (appareil ou onglet d'une fenêtre), longueur bornée.
 ECRANS_JOINTS_MAX = 8

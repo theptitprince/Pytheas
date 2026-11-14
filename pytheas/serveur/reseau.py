@@ -1518,7 +1518,7 @@ class ServeurReseau:
             raise ErreurProtocole(f"{ECRAN} : réservé aux fenêtres de cabine")
         presents = {autre.ecran_ident for autre in self._sessions.values()
                     if autre is not session and autre.ecran_ident and not autre.terminee}
-        ident = self.cabines.annoncer(lu, presents)
+        ident = self.cabines.annoncer(lu, presents, session.ecran_ident)
         if ident != session.ecran_ident:
             session.affectation = None
         session.ecran_ident = ident
@@ -1557,6 +1557,11 @@ class ServeurReseau:
                 raise ErreurProtocole(f"écran « {_abreger(ident, 80)} » inconnu")
             self._clignoter.add(ident)
             texte = f"identification de l'écran {int(self.cabines.ecrans[ident]['numero'])}"
+        elif action == "supprimer_ecran":
+            if ident in self._presents():
+                raise ErreurProtocole("configurateur : écran présent : fermer d'abord sa fenêtre")
+            self.cabines.supprimer_ecran(ident)
+            texte = f"écran « {_abreger(ident, 80)} » supprimé"
         elif action == "enregistrer":
             type_navire = type_navire_modele(self._modeles_cabines().get(cabine, ""))
             chemin = await asyncio.to_thread(self.cabines.enregistrer, cabine, lu["nom"], lu["remplacer"],
