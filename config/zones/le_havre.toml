@@ -39,7 +39,25 @@ contour = [
     [605060.00, 471360.00],   # môle du sas Quinette de Rochemont, 26 m au Nord de son bajoyer
     [604781.00, 471360.00],   # sas Quinette de Rochemont traversé 8 à 20 m avant sa porte Ouest
     [604781.00, 471230.00],   # terre-plein du terminal de croisière (OSM « Cruise Terminal »), entre les deux bassins
-    [604240.99, 471064.46],   # angle Sud-Ouest de ce terre-plein : nœud OSM 311738637
+    [604355.00, 471123.50],   # terre-plein du terminal de croisière, sommet commun avec port_2000 (décision d'ETDEL du
+                              # 14/11/2026, sommet 5 recalé) : le côté qui y mène depuis le sommet précédent est de pente
+                              # 1/4 exacte, et le suivant est choisi de même : aucun centre de maille de 5 m n'est à moins
+                              # de 0,22 m de l'un ou de l'autre (la cellule relue couvrait une maille à 0,3 mm d'un côté
+                              # droit du pied au sommet précédent). Le côté droit passerait 2,5 m plus au Sud.
+    [604260.39, 471096.67],   # pied de l'éperon du terminal de croisière, au droit de l'angle du quai (décision d'ETDEL du
+                              # 14/11/2026, sommet 5 recalé) : à 37,6 m de la tête le long de l'éperon, 0,45 m à l'Est
+                              # de son axe (IGN LiDAR HD, milieu du MNS à mi-hauteur ; BD ORTHO 20 cm, pied de la face Est,
+                              # dessus de 3,25 à 3,45 m ; à 0,5 m près), au niveau de la face Sud du quai, mesurée là 0,1 à
+                              # 0,6 m au Nord de l'arête du quai Pierre Callet prolongée (fiche de port_2000). Il est à
+                              # 1,74 m de la face Ouest (LHV-SLCONS-0019) : un bollard posé à 1 m d'elle reste à terre.
+                              # L'angle du quai (604 261,20 / 471 096,08) est 0,77 m au Sud du côté suivant : il est à
+                              # port_2000 avec toute la face Sud du quai. Le pilote garde la face Ouest de l'éperon et du
+                              # terminal ; port_2000 la face Est de l'éperon, l'eau entre l'éperon et le quai, et le quai
+    [604240.99, 471064.46],   # tête de l'éperon (environ 37 m de long, 3,3 m de large au dessus) : nœud OSM 311738637,
+                              # gardé (il est le bout de LHV-SLCONS-0019 : le déplacer mettrait de l'eau du pilote sur la
+                              # tête). Le côté qui en part vers le pied s'écarte de l'axe de 0 à 0,45 m vers l'Est : à
+                              # 1,74 à 2,65 m de LHV-SLCONS-0019 le long de l'éperon (1,49 m à 2 m de la tête, où elle
+                              # tourne autour d'elle), à 1,0 à 1,4 m de la face Est (BD ORTHO 20 cm et LiDAR HD)
     [604141.62, 470905.98],   # pointe de la CIM : nœud OSM 30426997 ; entre les deux, limite OSM de l'avant-port
     [603800.00, 470400.00],   # large ; presqu'île de la CIM coupée sur 290 m, 250 m après la racine de la digue Sud
     [603800.00, 470000.00],
@@ -60,9 +78,10 @@ cellule = "LEHAV"
 cellule_u4 = "LHAPP"
 # Édition des cellules de la zone, la même pour toutes, et sa date (EDTN, puis UADT et ISDT ; UPDN reste 0) : + 1 à
 # chaque régénération publiée (§ 7.11.3). Édition 1 : cellule de port des gels 1 à 4, jamais publiée ; édition 2,
-# étape 12 de la recette : première édition du paquet de zone (outils/monde_s57/paquet.py).
-edition = 2
-date = 2026-11-13
+# étape 12 de la recette : première édition du paquet de zone (outils/monde_s57/paquet.py) ; édition 3 : sommet 5 de la
+# limite commune avec port_2000 recalé sur l'éperon du terminal de croisière (décision d'ETDEL du 14/11/2026).
+edition = 3
+date = 2026-11-14
 
 [mnt]
 pas_m = 5   # grille d'altitude d'un port (§ 7.3.6)
@@ -443,6 +462,16 @@ tranche = true
 contour = [[603189, 471791], [603330, 472195], [603330, 472300], [603800, 472300], [603700, 471690], [603302, 471812],
            [603272, 471735]]
 
+[derives]
+# Terres rendues par la limite du patch à une zone voisine, comptées comme terre pour les voisinages des dérivés
+# (outils/monde_s57/derives.py ; § 7.8.2), hors du patch : la surface que le sommet 5 recalé (décision d'ETDEL du
+# 14/11/2026) donne à port_2000, à terre au maître jusque-là (moitié Est de l'éperon du terminal de croisière, eau entre
+# l'éperon et le quai, angle et terre-plein du quai). Sans elle, la moitié de l'éperon que garde le pilote, plus étroite
+# qu'une maille de 5 m, ne sépare plus l'avant-port des mailles de l'autre moitié et du bassin (relief du LiDAR HD, à
+# découvert) : un estran de 870 m² naissait au pied de la face Ouest de l'éperon et du terminal. Sommets : ancien sommet
+# 5 (tête de l'éperon), pied de l'éperon, sommet du terre-plein, sommet suivant du contour.
+terres_voisines = [[[604240.99, 471064.46], [604260.39, 471096.67], [604355.00, 471123.50], [604781.00, 471230.00]]]
+
 [profils]
 # Profils des aperçus (build/apercus/le_havre/fonds_profils.png) : deux points ou plus, en mètres Lambert Manche.
 "chenal d'accès, 1,6 km avant les musoirs" = [[601500, 472700], [601500, 471200]]
@@ -693,6 +722,14 @@ ligne = [[604890.0, 471532.2], [604883.5, 471529.5], [604857.0, 471516.5], [6048
 "LHV-LNDARE-0037" = "ordre d'ETDEL du 13/11/2026 : passerelles du terminal de Grande-Bretagne"
 "LHV-LNDARE-0038" = "ordre d'ETDEL du 13/11/2026 : passerelles du terminal de Grande-Bretagne"
 "LHV-PONTON-0031" = "ordre d'ETDEL du 13/11/2026 : ponton du terminal de Grande-Bretagne (OSM way/529208314)"
+# Gel 1 : sommet 5 de la limite commune avec port_2000 recalé (pied de l'éperon du terminal de croisière et un sommet du
+# terre-plein ajoutés au contour) : les deux terres qui débordaient du nouveau contour y sont coupées (7 768 m² rendus,
+# dont les 806 m² de l'eau du bassin Théophile Ducrocq entre l'éperon et le quai) et marquées `ecart`.
+"LHV-LNDARE-0004 | geometry" = "décision d'ETDEL du 14/11/2026 : sommet 5 recalé"
+"LHV-LNDARE-0004 | ecart" = "décision d'ETDEL du 14/11/2026 : sommet 5 recalé"
+"LHV-LNDARE-0004 | ecart_motif" = "décision d'ETDEL du 14/11/2026 : sommet 5 recalé"
+"LHV-LNDARE-0021 | geometry" = "décision d'ETDEL du 14/11/2026 : sommet 5 recalé"
+"LHV-LNDARE-0021 | ecart_motif" = "décision d'ETDEL du 14/11/2026 : sommet 5 recalé"
 
 [navigation]
 # Étape 6 (§ 7.8.1) : ce que outils/monde_s57/navigation.py ne tire pas seul des sources. Positions du balisage : SHOM,

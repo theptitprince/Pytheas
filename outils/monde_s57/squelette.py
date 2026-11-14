@@ -21,11 +21,20 @@ Méthode, tout depuis OSM, source principale du thème (§ 7.4.1) :
   niveau moyen par nm_ign69. Quai : médiane du MNT en retrait de l'arête ; digue : quantile QUANTILE_DIGUE du MNT
   dans son emprise (sommet du couronnement : la médiane tombe sur le tablier, le talus ou l'eau dès que l'emprise
   déborde), du MNS là où le sol nu ne porte pas la digue (ce quantile du MNT sous la PM du coefficient 95) ;
-- terre-plein : ruban de BANDE mètres derrière les quais cotés, partagé entre les tronçons, chacun à sa cote ; le
-  reste des terres n'a pas de cote, son relief viendra du MNT maître (étape 4).
-CATSLC n'est donné que là où OSM le dit (digues) ; noms, catégories des quais et perrés se saisissent à la main.
+- terre-plein : ruban de BANDE mètres derrière les quais cotés, partagé entre les tronçons, chacun à sa cote : chaque
+  point au tronçon le plus proche (limite sur la bissectrice entre deux tronçons qui se suivent) ; le reste des terres n'a pas de cote, son relief viendra du MNT maître (étape 4).
+CATSLC n'est donné que là où OSM le dit : digues, et quai (CATSLC 6, avec son nom) pour un tronçon d'ouvrage qui suit
+une voie man_made=quay ; noms, catégories des autres quais et perrés se saisissent à la main.
 Une cale se saisit à la main en surface SLCONS_A de CATSLC 12 ou 13, en eau, accolée au contour terre par sa tête.
 Appontements sur pieux et pontons (man_made=pier) ne sont pas du squelette terre/mer : ils viennent avec les postes.
+Corrections du premier jet par la fiche ([[squelette.corrections]], détail en tête de la table dans la fiche de
+port_2000), dans une zone chacune : contour terre donné par une ligne (quai redressé, pied d'un talus d'enrochement
+relevé là où OSM s'en écarte, terre à gauche ; ses sommets bornent les tronçons de cote), ou par la courbe de la PM du
+coefficient 95 du MNT (côte naturelle seulement : une digue ou une rive en talus d'enrochement a son trait au pied de
+l'enrochement, § 7.6.3) ; classe, CATSLC et nom du contour de la zone ; cote donnée (ouvrage ni mesuré ni coupé) ;
+objets marqués `ecart` avec le motif.
+Plans d'eau à régime propre de la fiche ([[plans_eau]] : nom, voie OSM ou zone, régime, niveau ; § 7.6.6) : couche
+plans_eau, l'eau du squelette dans le plan d'eau OSM, ou dans la zone (contour) que la fiche lui donne.
 Ouvrages qu'OSM ne donne pas et que la fiche ajoute ([[squelette.ouvrages]] : passerelles d'un terminal) : écrits au
 maître sous l'identifiant que la fiche leur donne, où elle fait foi (ajouter).
 Les aperçus sont faits avant les contrôles : une anomalie se voit sur l'image avant d'arrêter l'outil.
@@ -66,8 +75,11 @@ PAS_RELIEF = 1.0       # m : rééchantillonnage du relief source pour les mesur
 QUANTILE_DIGUE = 0.9   # cote d'une digue : ce quantile du relief sur son emprise. Audit des cotes du Havre du 11/11/2026
                        # (audit_cotes.py), validé par ETDEL : 4,54 à la digue Augustin Normand, sommet de ses bordures
 CATSLC = {"breakwater": 1, "groyne": 2}   # man_made OSM → CATSLC (catalogue S-57 livré avec GDAL : 1 digue, 2 épi)
+SEMIS_BOUT = 0.25      # m : ESTIME, bien sous le pas du semis (1 m) ; partage des bandes, voir terre-pleins
 PENTES = (12, 13)      # CATSLC d'une cale (12 rampe, 13 cale de halage) : surface en eau, x3d_hauteur = cote de sa tête
-# shortcut: man_made=quay n'est pas lu (aucun dans le contour du Havre) ; à lire, avec son nom, pour la zone qui en a.
+VOISINAGE = 1500.0     # m : ESTIME ; l'eau du patch communique avec la mer jusqu'à cette distance au-delà de sa limite
+                       # (Port 2000 : le bassin Théophile Ducrocq s'ouvre sur l'avant-port du pilote, qui touche la mer à 1,2 km)
+QUAI = 6               # CATSLC d'un tronçon d'ouvrage qui suit une voie man_made=quay (catalogue S-57 : 6 quai)
 VUE = ((0, 255, 0), (255, 255, 0), (255, 0, 0), (255, 0, 255))   # aperçus : LNDARE, COALNE_L, SLCONS_L, SLCONS_A
 
 
@@ -151,20 +163,22 @@ def morceaux(geometrie, dimension: int) -> list:
 
 
 def terre_mer(voies: dict, eaux: list, emprise) -> tuple[list, list, list, list]:
-    """Terres hors digues, digues en surface [(voie, surface)], digues en ligne [(voie, ligne)], trait de côte OSM."""
+    """Terres hors digues, digues en surface [(voie, surface)], digues en ligne [(voie, ligne)], trait de côte OSM.
+    La communication avec la mer se cherche jusqu'à VOISINAGE au-delà de la limite du patch."""
+    large = emprise.buffer(VOISINAGE)
     cote = [ligne for etiquettes, ligne in voies.values()
-            if etiquettes.get("natural") == "coastline" and ligne.intersects(emprise)]
+            if etiquettes.get("natural") == "coastline" and ligne.intersects(large)]
     faces = [f for f in shapely.get_parts(shapely.polygonize(shapely.get_parts(
-        shapely.union_all([emprise.boundary, *cote])))) if emprise.contains(f.representative_point())]
+        shapely.union_all([large.boundary, *cote])))) if large.contains(f.representative_point())]
     # OSM : terre à gauche du trait de côte, mer à droite ; sondes à 1 m du milieu de chaque segment.
     a, b = (np.concatenate([shapely.get_coordinates(ligne)[tranche] for ligne in cote])
             for tranche in (slice(None, -1), slice(1, None)))
     ecart = (b - a)[:, ::-1] * (-1.0, 1.0) / np.hypot(*(b - a).T)[:, None]   # normale unitaire, à gauche
     mer = shapely.union_all([f for f in faces if shapely.contains_xy(f, *((a + b) / 2 - ecart).T).sum()
                              > shapely.contains_xy(f, *((a + b) / 2 + ecart).T).sum()])
-    eau = shapely.intersection(shapely.union_all([mer, *(e for e in eaux if e.intersects(emprise))]), emprise,
-                               grid_size=PRECISION)
-    eau = shapely.union_all([g for g in morceaux(eau, 2) if g.intersects(mer)])   # ce qui communique avec la mer
+    eau = shapely.union_all([mer, *(e for e in eaux if e.intersects(large))]).intersection(large)
+    eau = shapely.union_all(morceaux(shapely.intersection(shapely.union_all(
+        [g for g in morceaux(eau, 2) if g.intersects(mer)]), emprise, grid_size=PRECISION), 2))   # ce qui communique avec la mer
 
     ouvrages = {voie: ligne for voie, (etiquettes, ligne) in voies.items()
                 if etiquettes.get("man_made") in CATSLC and ligne.intersects(emprise)}
@@ -183,7 +197,7 @@ def terre_mer(voies: dict, eaux: list, emprise) -> tuple[list, list, list, list]
     return terres, digues, jetees, cote
 
 
-def mesurer(ligne, terre, mnt: np.ndarray, transformation) -> list[np.ndarray]:
+def mesurer(ligne, terre, mnt: np.ndarray, transformation, bornes=RETRAIT) -> list[np.ndarray]:
     """Altitudes du MNT relevées côté terre en retrait de chaque segment de la ligne (m NGF-IGN69)."""
     sommets, mesures = shapely.get_coordinates(ligne), []
     for a, b in zip(sommets[:-1], sommets[1:]):
@@ -191,11 +205,54 @@ def mesurer(ligne, terre, mnt: np.ndarray, transformation) -> list[np.ndarray]:
         le_long = a + np.arange(1.0, max(longueur, 2.0), 2.0)[:, None] * (b - a) / longueur
         normale = np.array([a[1] - b[1], b[0] - a[0]]) / longueur
         points = np.concatenate([le_long + retrait * normale for cote in (-1.0, 1.0)
-                                 for retrait in cote * np.arange(RETRAIT[0], RETRAIT[1] + 1.0, 2.0)])
+                                 for retrait in cote * np.arange(bornes[0], bornes[1] + 1.0, 2.0)])
         points = points[shapely.contains_xy(terre, *points.T)]
         z = mnt[rasterio.transform.rowcol(transformation, *points.T)] if len(points) else np.empty(0)
         mesures.append(z[np.isfinite(z)])
     return mesures
+
+
+def zone_de(correction: dict, voies: dict) -> shapely.Geometry:
+    """Zone d'une correction de la fiche : son contour (`zone`), ou sa ligne, ou la voie OSM (surface si elle est
+    fermée), élargie de `largeur`."""
+    if "zone" in correction:
+        return shapely.Polygon(correction["zone"])
+    if "voie" in correction:
+        ligne = voies[correction["voie"]][1]
+        return (shapely.Polygon(ligne.coords) if ligne.is_closed else ligne).buffer(correction["largeur"])
+    return shapely.LineString(correction["ligne"]).buffer(correction["largeur"], cap_style="flat")
+
+
+def corriger(fiche: dict, zones: list, terres: list, digues: list, emprise) -> tuple[list, list]:
+    """Corrections de la fiche ([[squelette.corrections]]), dans l'ordre, chacune dans sa zone : le contour terre y est
+    la ligne de la fiche (trait = "ligne", terre à sa gauche : quai redressé, pied d'un talus d'enrochement relevé), ou la
+    courbe de la PM du coefficient 95 du MNT (trait = "pm95" : côte naturelle seulement, § 7.6.3). Les digues gardent
+    leur emprise OSM. L'eau qui ne communique plus avec celle d'OSM est rendue à la terre."""
+    corrections = fiche["squelette"]["corrections"]
+    niveaux, (x0, y0, x1, y1) = fiche["niveaux"], shapely.union_all(zones).bounds
+    mnt, transformation = mosaique(SOURCES / fiche["sources"]["relief"], "mnt",
+                                   (np.floor(x0), np.floor(y0), np.ceil(x1), np.ceil(y1)), PAS_RELIEF)
+    connu, dessus = (shapely.union_all([shapely.geometry.shape(g) for g, v in rasterio.features.shapes(
+        masque.astype("uint8"), transform=transformation) if v]) for masque in (
+        np.isfinite(mnt), mnt - niveaux["nm_ign69"] >= niveaux["pm95"]))
+    terre, avant = shapely.union_all(terres), shapely.difference(emprise, shapely.union_all([*terres, *(
+        g for _, g in digues)]))
+    for correction, zone in zip(corrections, zones):
+        if correction.get("trait") == "ligne":
+            ligne = shapely.LineString(correction["ligne"])
+            terre = terre.difference(zone).union(ligne.buffer(correction["largeur"], single_sided=True))
+        elif correction.get("trait") == "pm95":   # sans trait : attributs seuls (nom d'une digue)
+            zone = zone.intersection(connu)
+            terre = terre.difference(zone).union(dessus.intersection(zone).difference(shapely.union_all(
+                [g for _, g in digues])))
+    surface = lambda g: shapely.union_all(morceaux(g, 2))   # sans les restes en ligne ou en point des opérations
+    digues = [(voie, p) for voie, g in digues for p in morceaux(shapely.intersection(
+        surface(g), emprise, grid_size=PRECISION), 2) if p.area >= AIRE_MIN]
+    solide, terre = shapely.union_all([g for _, g in digues]), surface(terre)
+    eau = [g for g in morceaux(shapely.difference(emprise, terre.union(solide), grid_size=PRECISION), 2)
+           if g.intersects(avant)]
+    return [g for g in morceaux(shapely.difference(emprise, shapely.union_all([*eau, solide]), grid_size=PRECISION), 2)
+            if g.area >= AIRE_MIN], digues
 
 
 def dessiner(fiche: dict, emprise) -> dict[str, list[dict]]:
@@ -203,6 +260,10 @@ def dessiner(fiche: dict, emprise) -> dict[str, list[dict]]:
     code, nm_ign69, pm95 = fiche["zone"]["code"], fiche["niveaux"]["nm_ign69"], fiche["niveaux"]["pm95"]
     voies, eaux, rives, date = lire_osm(SOURCES / fiche["sources"]["osm"])
     terres, digues, jetees, cote = terre_mer(voies, eaux, emprise)
+    corrections = fiche.get("squelette", {}).get("corrections", [])
+    zones = [zone_de(c, voies) for c in corrections]
+    if corrections:
+        terres, digues = corriger(fiche, zones, terres, digues, emprise)
 
     # --- Simplification d'une seule couverture : terres, digues et eau, la limite du patch gardée telle quelle.
     eau = morceaux(shapely.difference(emprise, shapely.union_all([*terres, *(g for _, g in digues)]),
@@ -220,8 +281,16 @@ def dessiner(fiche: dict, emprise) -> dict[str, list[dict]]:
     rivage = ~(shapely.dwithin(milieux, emprise.boundary, PRECISION)
                | shapely.dwithin(milieux, solide.boundary, PRECISION))
     bord, naturel = bord[rivage], shapely.dwithin(milieux[rivage], shapely.union_all(cote), PRES_COTE)
-    cotes_naturelles = morceaux(shapely.line_merge(shapely.multilinestrings(bord[naturel])), 1)
-    ouvrages = morceaux(shapely.line_merge(shapely.multilinestrings(bord[~naturel])), 1)
+    rang = np.full(len(bord), -1)   # correction de la fiche qui fait foi pour le segment (la dernière dont il est dans la zone)
+    for k, (correction, zone) in enumerate(zip(corrections, zones)):
+        dans = shapely.contains(zone, milieux[rivage])
+        rang[dans], naturel[dans] = k, correction.get("classe") == "COALNE"
+    cotes_naturelles, ouvrages = ([(r, g) for r in np.unique(rang) for g in morceaux(shapely.line_merge(
+        shapely.multilinestrings(bord[(naturel == classe) & (rang == r)])), 1)] for classe in (True, False))
+    # Les sommets d'une ligne de la fiche, que la simplification ôte quand ils sont alignés, sont remis : ce sont les
+    # limites possibles des tronçons de cote homogène d'un ouvrage droit.
+    ouvrages = [(r, shapely.snap(g, shapely.multipoints(corrections[r]["ligne"]), PRECISION)
+                 if r >= 0 and corrections[r].get("trait") == "ligne" else g) for r, g in ouvrages]
 
     # --- Cotes : quais coupés en tronçons de cote homogène, digues.
     x0, y0, x1, y1 = sec.bounds
@@ -244,9 +313,12 @@ def dessiner(fiche: dict, emprise) -> dict[str, list[dict]]:
             return sol, "mnt"
         return cote_nm(mns[dans & np.isfinite(mns)], QUANTILE_DIGUE), "mns"
 
-    quais, cloisons = [], []   # (ligne, cote) ; cloison : bissectrice entre deux tronçons qui se suivent
-    for ouvrage in ouvrages:
-        sommets, mesures = shapely.get_coordinates(ouvrage), mesurer(ouvrage, sec, mnt, transformation)
+    quais = []   # (ligne, cote, correction)
+    for correction, ouvrage in ouvrages:
+        sommets = shapely.get_coordinates(ouvrage)   # talus : `retrait` de la fiche, le terre-plein derrière la crête
+        donnee = corrections[correction].get("cote") if correction >= 0 else None   # cote de la fiche : un tronçon, non mesuré
+        mesures = mesurer(ouvrage, sec, mnt, transformation, corrections[correction].get("retrait", RETRAIT)
+                          if correction >= 0 else RETRAIT) if donnee is None else [np.empty(0)] * (len(sommets) - 1)
         longueurs = np.hypot(*(sommets[1:] - sommets[:-1]).T)
         debut, courant = 0, []
         for k, mesure in enumerate([*mesures, None]):
@@ -254,33 +326,53 @@ def dessiner(fiche: dict, emprise) -> dict[str, list[dict]]:
             if not fin and len(mesure) and any(len(m) for m in courant):   # jamais de tronçon court
                 long = min(longueurs[k], longueurs[debut:k].sum()) >= LONGUEUR_MIN
                 fin = long and abs(np.median(mesure) - np.median(np.concatenate(courant))) > ECART
-                if fin:
-                    normale = ((sommets[k - 1:k + 1] - sommets[k:k + 2])[:, ::-1] * (1.0, -1.0)
-                               / longueurs[k - 1:k + 1, None]).sum(0)
-                    cloisons.append(shapely.LineString(sommets[k] + np.outer(
-                        (-1.5, 1.5), normale * BANDE / (np.hypot(*normale) or 1.0))))
             if fin:
-                quais.append((shapely.LineString(sommets[debut:k + 1]), cote_nm(np.concatenate(courant))))
+                quais.append((shapely.LineString(sommets[debut:k + 1]),
+                              cote_nm(np.concatenate(courant)) if donnee is None else donnee, correction))
                 debut, courant = k, []
             courant.append(mesure)
     cretes = [crete(g) for g in formes_digues]
 
-    # --- Terre-pleins : ruban de BANDE m derrière les quais cotés, partagé entre les tronçons au plus proche. Terres,
-    # digues, ruban, cloisons et digues en ligne sont noués ensemble ; tout objet est refait de ces faces et arêtes.
-    # Bouts du ruban carrés et cloisons en bissectrice : aucune limite de bande ne longe la face d'un quai voisin.
-    cotes = [ligne if hauteur is not None else shapely.LineString() for ligne, hauteur in quais]
+    # --- Terre-pleins : ruban de BANDE m derrière les quais cotés, chaque point au tronçon coté le plus proche. Partage :
+    # cellules de Voronoï de points semés sur tout le contour terre, tronçon par tronçon (le reste du contour : rang -1),
+    # au pas d'un mètre au plus et à SEMIS_BOUT de chaque bout, si bien que la limite entre deux morceaux voisins part
+    # de leur sommet commun, sur la bissectrice. Terres, digues, ruban, limites entre cellules de rangs différents (dans
+    # les terres et le ruban) et digues en ligne sont noués ensemble ; tout objet est refait de ces faces et arêtes. Une
+    # face va au tronçon de sa cellule, ou, dans celle du reste du contour, au tronçon coté le plus proche.
+    cotes = [ligne if hauteur is not None else shapely.LineString() for ligne, hauteur, _ in quais]
     ruban = shapely.union_all(cotes).buffer(BANDE, cap_style="square", join_style="mitre", mitre_limit=2.0)
-    aretes, milieux, faces, dedans = nouer([*shapely.boundary([*terres, *formes_digues, ruban]), *cloisons,
+    reste = morceaux(shapely.line_merge(shapely.difference(shapely.difference(sec.boundary, emprise.boundary,
+                                                                              grid_size=PRECISION),
+                                                           shapely.union_all(cotes), grid_size=PRECISION)), 1)
+    graines, rangs = [], []
+    for k, ligne in [*enumerate(cotes), *((-1, g) for g in reste)]:
+        if not ligne.is_empty:
+            n = int(np.ceil(max(ligne.length - 2 * SEMIS_BOUT, 0.0))) + 1
+            graines += list(shapely.line_interpolate_point(ligne, np.linspace(
+                SEMIS_BOUT, ligne.length - SEMIS_BOUT, n) if ligne.length > 2 * SEMIS_BOUT else [ligne.length / 2]))
+            rangs += [k] * n
+    rangs = np.array(rangs)
+    cellules = shapely.get_parts(shapely.voronoi_polygons(shapely.multipoints(graines), extend_to=ruban.envelope,
+                                                          ordered=True))
+    domaine = shapely.intersection(shapely.union_all(terres), ruban)
+    limites = [shapely.intersection(shapely.boundary(shapely.coverage_union_all(cellules[rangs == k])), domaine)
+               for k in np.unique(rangs)]
+    bouts = shapely.multipoints(np.concatenate([shapely.get_coordinates(shapely.boundary(c)) for c in cotes]))
+    aretes, milieux, faces, dedans = nouer([*shapely.boundary([*terres, *formes_digues, ruban]),
+                                            *shapely.snap(limites, bouts, 2 * PRECISION),
                                             *(ligne for _, ligne in jetees)])
     libre = shapely.contains(shapely.union_all(terres), dedans)
-    en_bande, proche = libre & shapely.contains(ruban, dedans), np.nanargmin(
-        [shapely.distance(ligne, dedans) for ligne in cotes], axis=0)
+    proche = rangs[shapely.STRtree(graines).nearest(dedans)]
+    sans = proche < 0
+    proche[sans] = np.nanargmin([shapely.distance(ligne, dedans[sans]) for ligne in cotes], axis=0)
+    en_bande = libre & shapely.contains(ruban, dedans)
     parties = [(rang, g) for rang in np.unique(proche[en_bande])
                for g in morceaux(shapely.coverage_union_all(faces[en_bande & (proche == rang)]), 2)]
     parties += [(None, g) for g in morceaux(shapely.coverage_union_all(faces[libre & ~en_bande]), 2)]
     surfaces = []   # [tronçon ou None, surface] : une bande par tronçon, la plus grande ; le reste est terre sans cote
     for rang, g in sorted(parties, key=lambda partie: -partie[1].area):
-        if g.area < AIRE_MIN:   # miette : jointe à la surface qui la borde le plus
+        if g.area < AIRE_MIN and (rang is None or rang in [r for r, _ in surfaces]):   # miette : jointe à la surface
+            # qui la borde le plus ; pas la seule bande d'un tronçon (demi-éperon de Port 2000, 66 m²)
             voisine = max(surfaces, key=lambda surface: g.boundary.intersection(surface[1].boundary).length)
             voisine[1] = shapely.coverage_union_all([voisine[1], g])
         else:
@@ -301,7 +393,7 @@ def dessiner(fiche: dict, emprise) -> dict[str, list[dict]]:
 
     def objet(couche: str, geometrie, source: str, **attributs) -> None:
         numero = 1 + sum(len(lignes) for table, lignes in objets.items() if table[:6] == couche[:6])
-        id_monde = f"{code}-{couche[:6]}-{numero:04d}"
+        id_monde = f"{code}-{couche[:6].upper().replace('_', '')}-{numero:04d}"   # plans_eau : PLANS
         objets.setdefault(couche, []).append({"geometry": geometrie, "id_monde": id_monde, "SORIND": source,
                                               "SORDAT": date, "ecart": False, **attributs})
         objets["ids"].append({"id_monde": id_monde, "fidn": len(objets["ids"]) + 1})
@@ -309,23 +401,42 @@ def dessiner(fiche: dict, emprise) -> dict[str, list[dict]]:
     def voie_de(ligne) -> str:
         return f"OSM way/{cles[arbre.nearest(shapely.line_interpolate_point(ligne, 0.5, normalized=True))]}"
 
+    quais_osm = {voie: ligne for voie, (etiquettes, ligne) in voies.items()
+                 if etiquettes.get("man_made") == "quay" and ligne.intersects(emprise)}
+    def corrige(rang: int) -> tuple[str, dict]:
+        """Source et attributs que donne une correction de la fiche (rang -1 : aucune)."""
+        if rang < 0:
+            return "", {}
+        c = corrections[rang]
+        return c["source"], {"ecart": True, "ecart_motif": c["motif"]} | {
+            champ: c[cle] for champ, cle in (("OBJNAM", "objnam"), ("CATSLC", "catslc")) if cle in c}
+
     for reste in restes:
         objet("LNDARE_A", reste, "OSM natural=coastline et natural=water")
-    for rang, (ligne, hauteur) in enumerate(quais):
-        source = voie_de(ligne) + (f" ; cote {relief.name}/mnt" if hauteur is not None else "")
+    for rang, (ligne, hauteur, correction) in enumerate(quais):
+        milieu = shapely.line_interpolate_point(ligne, 0.5, normalized=True)
+        quai = next((voie for voie, l in quais_osm.items() if shapely.dwithin(l, milieu, PRES_COTE)), None)
+        nom = {} if quai is None else {"OBJNAM": voies[quai][0].get("name"), "CATSLC": QUAI}
+        trace, champs = corrige(correction)
+        source = (trace or voie_de(ligne) if quai is None or trace else f"OSM way/{quai}") + (
+            f" ; cote {relief.name}/mnt" if hauteur is not None else "")
         for partie in aretes_de(ligne):
-            objet("SLCONS_L", partie, source, x3d_hauteur=hauteur)
+            objet("SLCONS_L", partie, source, x3d_hauteur=hauteur, **(nom | champs))
         if rang in bandes:
-            objet("LNDARE_A", bandes[rang], f"{source} ; bande de quai de {BANDE:.0f} m", x3d_hauteur=hauteur)
+            objet("LNDARE_A", bandes[rang], f"{source} ; bande de quai de {BANDE:.0f} m", x3d_hauteur=hauteur,
+                  **{c: v for c, v in (nom | champs).items() if c != "CATSLC"})
     for (voie, _), forme, (hauteur, genre) in zip(digues, formes_digues, cretes):
         etiquettes = voies[voie][0]
-        commun = {"OBJNAM": etiquettes.get("name"), "x3d_hauteur": hauteur}
-        source = f"OSM way/{voie}" + (f" ; cote {relief.name}/{genre}" if hauteur is not None else "")
-        objet("LNDARE_A", forme, source, **commun)
-        objet("SLCONS_A", forme, source, CATSLC=CATSLC[etiquettes["man_made"]], **commun)
-    for ligne in cotes_naturelles:
+        trace, champs = corrige(max((k for k, c in enumerate(corrections) if c.get("voie") == voie), default=-1))
+        commun = {"OBJNAM": etiquettes.get("name"), "x3d_hauteur": hauteur} | champs
+        source = f"OSM way/{voie}" + (f" ; emprise {trace}" if trace else "") + (
+            f" ; cote {relief.name}/{genre}" if hauteur is not None else "")
+        objet("LNDARE_A", forme, source, **{c: v for c, v in commun.items() if c != "CATSLC"})
+        objet("SLCONS_A", forme, source, **({"CATSLC": CATSLC[etiquettes["man_made"]]} | commun))
+    for correction, ligne in cotes_naturelles:
+        trace, champs = corrige(correction)
         for partie in aretes_de(ligne):
-            objet("COALNE_L", partie, voie_de(ligne))
+            objet("COALNE_L", partie, trace or voie_de(ligne), **{c: v for c, v in champs.items() if c[:3] == "eca"})
     # shortcut: une digue en ligne qui sortirait du contour n'y est pas coupée ; le contrôle « dans l'emprise »
     # arrêterait alors l'outil : la couper à la limite du patch ce jour-là.
     for voie, ligne in jetees:   # digue en ligne : sa partie en eau
@@ -333,6 +444,13 @@ def dessiner(fiche: dict, emprise) -> dict[str, list[dict]]:
         for partie in aretes_de(ligne, ~shapely.dwithin(milieux, sec, 2 * PRECISION)):
             objet("SLCONS_L", partie, f"OSM way/{voie}", OBJNAM=etiquettes.get("name"),
                   CATSLC=CATSLC[etiquettes["man_made"]])
+    for p in fiche.get("plans_eau", []):   # plan d'eau à régime propre : l'eau du squelette dans sa zone ou le plan d'eau OSM
+        osm = shapely.Polygon(p["zone"] if "zone" in p else voies[p["voie"]][1].coords)
+        for g in morceaux(shapely.union_all([shapely.intersection(e, osm, grid_size=PRECISION)
+                                             for e in couverture[-len(eau):]]), 2):
+            if g.area < AIRE_MIN:   # liseré d'eau le long de la limite du patch, laissé par les arrondis de la grille
+                continue
+            objet("plans_eau", g, p["source"], nom=p["nom"], regime=p["regime"], niveau=p.get("niveau", np.nan))
     return objets
 
 
@@ -351,6 +469,16 @@ def controler(chemin: Path, fiche: dict, emprise) -> None:
        f"{len(cales)} cales : chacune sa cote de tête, hors des terres et accolée au contour terre")
     sans_cote = [o["id_monde"] for o in maitre["SLCONS_L"] if not np.isfinite(o["x3d_hauteur"])]
     print(f"  {len(maitre['SLCONS_L']) - len(sans_cote)} ouvrages en ligne cotés ; sans cote : {sans_cote or 'aucun'}")
+    formes = [o["geometry"] for o in digues]
+    bandes = [t for t in terres.values() if np.isfinite(t["x3d_hauteur"]) and not any(t["geometry"].equals(f) for f in formes)]
+    faux = []   # bande qui borde sur plus de LONGUEUR_MIN un ouvrage coté dont la cote s'écarte de la sienne de plus de 5 cm
+    for t in bandes:
+        bord = t["geometry"].buffer(2 * PRECISION)
+        faux += [f"{t['id_monde']} {t['x3d_hauteur']:.2f} ({o['id_monde']} {o['x3d_hauteur']:.2f} sur {long:.0f} m)"
+                 for o in maitre["SLCONS_L"] if np.isfinite(o["x3d_hauteur"]) and abs(o["x3d_hauteur"] - t["x3d_hauteur"])
+                 > 0.05 + 1e-9 and (long := o["geometry"].intersection(bord).length) > LONGUEUR_MIN]
+    print(f"  {len(bandes)} bandes de quai : aucune ne borde sur plus de {LONGUEUR_MIN:.0f} m un ouvrage coté à plus de 5 cm "
+          f"de sa cote ; écarts, à vérifier : {'; '.join(faux) or 'aucun'}")
     pm95 = fiche["niveaux"]["pm95"]
     bas = [o["id_monde"] for o in maitre["SLCONS_L"] + digues if o["x3d_hauteur"] < pm95]
     print(f"  ouvrages cotés sous la PM du coefficient 95 ({pm95:+.2f} m), à vérifier : {bas or 'aucun'}")

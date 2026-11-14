@@ -294,7 +294,7 @@ def controler_maitre(chemin, code: str, emprise, hors_patch=()) -> dict[str, lis
 
     lignes = [(table, o) for table in gabarit.SCHEMA if table != "ids" for o in maitre[table]]
     objets = {o["id_monde"]: o for _, o in lignes}
-    ok(len(objets) == len(lignes) and all(o["id_monde"].startswith(f"{code}-{t[:6]}-") for t, o in lignes),
+    ok(len(objets) == len(lignes) and all(o["id_monde"].startswith(f"{code}-{t[:6].upper().replace('_', '')}-") for t, o in lignes),
        f"{len(objets)} id_monde uniques, en {code}-<classe>-<numéro>")
     ids, fidn = [o["id_monde"] for o in maitre["ids"]], {o["fidn"] for o in maitre["ids"]}
     # Un identifiant dont l'objet a été retiré reste dans la table : il n'est jamais réattribué (§ 7.3.7).

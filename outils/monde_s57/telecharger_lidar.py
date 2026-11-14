@@ -34,11 +34,13 @@ def main() -> None:
     pas = fiche["relief"]["pas_m"]
     if (dossier / "source.toml").exists():
         sys.exit(f"Déjà téléchargé : {dossier}")
-    lat, lon = geo.monde_vers_geo(np.array([x0, x0, x1, x1]), np.array([y0, y1, y0, y1]))
-    boite = [float(lat.min()), float(lon.min()), float(lat.max()), float(lon.max())]   # Sud, Ouest, Nord, Est
-    largeur, hauteur = round((x1 - x0) / pas), round((y1 - y0) / pas)
+    n = -(-round((x1 - x0) / pas) // 5000)   # bandes Ouest-Est : le service rend 5 010 pixels au plus (MaxWidth)
     fichiers = []
-    for genre, couche in COUCHES.items():
+    for k, genre, couche in ((k, *gc) for k in range(n) for gc in COUCHES.items()):
+        xa, xb, nom = x0 + (x1 - x0) * k / n, x0 + (x1 - x0) * (k + 1) / n, zone if n == 1 else f"{zone}_{k + 1}"
+        lat, lon = geo.monde_vers_geo(np.array([xa, xa, xb, xb]), np.array([y0, y1, y0, y1]))
+        boite = [float(lat.min()), float(lon.min()), float(lat.max()), float(lon.max())]   # Sud, Ouest, Nord, Est
+        largeur, hauteur = round((xb - xa) / pas), round((y1 - y0) / pas)
         requete = {"SERVICE": "WMS", "VERSION": "1.3.0", "REQUEST": "GetMap", "LAYERS": couche, "STYLES": "",
                    "CRS": "EPSG:4326", "BBOX": ",".join(map(repr, boite)), "WIDTH": largeur, "HEIGHT": hauteur,
                    "FORMAT": "image/x-bil;bits=32"}
@@ -47,12 +49,12 @@ def main() -> None:
         if len(octets) != 4 * largeur * hauteur:   # une erreur du service arrive en XML
             sys.exit(f"{couche} : réponse inattendue, {octets[:300]!r}")
         (dossier / genre).mkdir(parents=True, exist_ok=True)
-        (dossier / genre / f"{zone}.bil").write_bytes(octets)
-        fichiers.append(f'    {{ nom = "{genre}/{zone}.bil", taille = {len(octets)}, sha256 = '
+        (dossier / genre / f"{nom}.bil").write_bytes(octets)
+        fichiers.append(f'    {{ nom = "{genre}/{nom}.bil", taille = {len(octets)}, sha256 = '
                         f'"{hashlib.sha256(octets).hexdigest()}", boite = {boite}, crs = "EPSG:4326", '
                         f'genre = "altitude_ign69_f32", hauteur = {hauteur}, largeur = {largeur}, '
                         f'couche = "{couche}" }},')
-        print(f"{genre} : {len(octets)} octets")
+        print(f"{genre}/{nom} : {len(octets)} octets")
     (dossier / "source.toml").write_text("\n".join([
         f"# ETDEL © 2026 — IGN — LiDAR HD, MNT et MNS, extrait figé des terres de la zone « {zone} »",
         'titre = "IGN — LiDAR HD, modèles numériques de terrain et de surface, extraits de la Géoplateforme"',

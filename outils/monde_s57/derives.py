@@ -242,8 +242,12 @@ def deriver(zone: str, usage: int = BANDE_PORT) -> Path:
                        y_max - pas * (np.arange(profondeur.shape[0]) + 0.5))
     # Les mailles de terre (surfaces du groupe 1 du maître qui ne sont pas des fonds : sans DRVAL1) et d'ouvrage en
     # surface (cales) ne comptent pas parmi les voisines : hautes, elles fabriquaient un estran d'une à deux mailles
-    # au pied de chaque quai. Une maille d'ouvrage, en eau pour la carte, garde son propre fond.
-    terre = shapely.contains_xy(shapely.union_all([o["geometry"] for o in groupe_1 if o.get("DRVAL1") is None]), X, Y)
+    # au pied de chaque quai. Une maille d'ouvrage, en eau pour la carte, garde son propre fond. De même une terre
+    # rendue par la limite du patch à une zone voisine ([derives].terres_voisines de la fiche, hors du patch) : sans
+    # cela, l'autre moitié d'un ouvrage plus étroit qu'une maille faisait, vue du patch, un estran à son pied.
+    voisines = [shapely.Polygon(p) for p in fiche.get("derives", {}).get("terres_voisines", [])]
+    terre = shapely.contains_xy(shapely.union_all([o["geometry"] for o in groupe_1 if o.get("DRVAL1") is None]
+                                                  + voisines), X, Y)
     ouvrage = ~terre & shapely.contains_xy(shapely.union_all(
         [o["geometry"] for o in lire(MAITRES / zone / "maitre.gpkg", "SLCONS_A")]), X, Y)
     en_mer = np.where(terre | ouvrage, np.inf, profondeur)
@@ -251,7 +255,7 @@ def deriver(zone: str, usage: int = BANDE_PORT) -> Path:
     # Deux mailles en eau que sépare une terre ou un ouvrage (digue plus étroite qu'une maille, en biais) ne sont pas
     # voisines : le milieu de leurs centres est alors à terre. Un nœud à terre n'est le voisin d'aucun autre : le
     # fond qu'il reçoit des mailles en eau qui le touchent ne sert qu'à tracer l'isobathe jusqu'au trait de côte.
-    solide = shapely.union_all([o["geometry"] for o in groupe_1 if o.get("DRVAL1") is None]
+    solide = shapely.union_all([o["geometry"] for o in groupe_1 if o.get("DRVAL1") is None] + voisines
                                + [o["geometry"] for o in lire(MAITRES / zone / "maitre.gpkg", "SLCONS_A")])
     shapely.prepare(solide)
     XN, YN = np.meshgrid(x0 + pas * np.arange(profondeur.shape[1] + 2), y0 - pas * np.arange(profondeur.shape[0] + 2))

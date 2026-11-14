@@ -1,0 +1,1100 @@
+# ETDEL © 2026 — fiche de la zone Port 2000 (docs/30_monde.md, § 7.8.1, étapes 1 à 3 ; § 7.13.2)
+# Zone à part, à côté de la zone pilote le_havre, qu'elle ne touche pas (décision d'ETDEL du 13/11/2026) : darse
+# (bassin Hubert Raoul-Duval), quai du Havre et terre-pleins des terminaux, digue François le Chevalier, jetée et
+# rive Sud-Ouest de la presqu'île de la CIM, accès par la branche à 133° du chenal, estuaire au Sud de la digue
+# jusqu'à 150 m de la digue basse du Nord ; au Nord, le plan d'eau de marée (bassins Théophile Ducrocq, René Coty et du
+# Pacifique, jusqu'à la porte aval de l'écluse François Ier), la presqu'île de la CIM, le sas Quinette de Rochemont et
+# le bassin Bellot (décisions d'ETDEL du 13/11/2026), puis le bassin de l'Eure jusqu'au pont du bassin Vauban (décision
+# d'ETDEL du 14/11/2026). Les portiques seront du décor de l'étape 10, hors du maître
+# (décision d'ETDEL du 13/11/2026). Tables des étapes 1 à 3 ; celles des étapes suivantes viendront avec elles.
+
+[zone]
+# Identifiants PDM-<classe>-<numéro> (§ 7.3.7). « PDM », Port Deux Mille : trois lettres, distinct de LHV ; pas de
+# chiffre, la recette cherche les identifiants par trois majuscules (outils/monde_recette/recette.py).
+code = "PDM"
+nom = "Port 2000"
+
+[emprise]
+# Mètres Lambert Manche. Rectangle englobant, calé sur la grille de tuiles de 1 km (§ 7.5.2) : tuiles i = 603 à 609,
+# j = 466 à 472 (49 tuiles), dont neuf (i = 603 à 605, j = 470 à 472) communes avec le rectangle de le_havre ; il porte
+# les grilles (MNT maître). Coins en WGS84 (module géo) : 49,43550° N 0,08698° E au Sud-Ouest, 49,49721° N 0,18543° E
+# au Nord-Est. Rectangle porté de y = 471 000 à 472 000 avec le bassin Nord (décision d'ETDEL du 13/11/2026), puis à
+# 473 000 avec le bassin de l'Eure (décision d'ETDEL du 14/11/2026 ; son eau monte à y = 472 019, la limite à 472 050).
+x_min = 603000
+x_max = 610000
+y_min = 466000
+y_max = 473000
+# Limite du patch (§ 7.5.1), dans le sens des aiguilles d'une montre depuis le Nord-Ouest. Contour C de la préparation
+# (validé par ETDEL le 13/11/2026) au Sud et à l'Ouest, étendu au Nord par deux décisions d'ETDEL du 13/11/2026 : le
+# plan d'eau de marée (bassins Théophile Ducrocq, René Coty et du Pacifique, jusqu'à la porte aval de l'écluse
+# François Ier), avec ses quais, une bande de terre derrière eux et la presqu'île de la CIM (hors de sa pointe Ouest,
+# au pilote) ; puis le sas Quinette de Rochemont et le bassin Bellot, bassin à flot, essai du régime d'écluse
+# (couche plans_eau du maître). Sommets du contour C le long de la CIM (604 046 / 470 764 à 604 820 / 469 920) et des
+# terminaux (605 800 / 469 710, 609 000 / 469 075) retirés : la limite y passait entre la darse et le bassin Nord.
+# Bassin de l'Eure ajouté en entier (décision d'ETDEL du 14/11/2026), arrêté au pont qui mène au port de plaisance du
+# bassin Vauban (plaisance exclue) : seule la partie du contour entre le sommet du pilote 605 160 / 471 600 et le môle
+# Nord du bassin Bellot (605 550 / 471 357) est refaite ; la limite Bellot-Eure (203 m) disparaît, les deux bassins ne
+# font qu'un plan d'eau. Bande de terre gardée derrière les quais de l'Eure : 42 à 65 m à l'Ouest ; 24 à 34 m au Nord,
+# à mi-distance du bassin Vauban (50 à 70 m de terre entre les deux) ; 59 à 71 m à l'Est. La limite passe à 29 m au
+# plus près du bassin de la Citadelle (au sommet du pilote 605 160 / 471 600, hors de
+# tout patch, comme ses ouvrages), à 77 m de la forme de radoub n° 3, à 132 m du sas de la Citadelle.
+# Motif de chaque sommet : OSM (extrait du 02/11/2026), BD ORTHO, LiDAR HD (MNT à 1 m, cote au-dessus du niveau moyen).
+# Surface 2 588 ha : eau et estran 1 882 ha, terre 692 ha, digue 13 ha (trait de côte et plans d'eau OSM ; eau : celle
+# qui communique avec la mer, jusqu'à 1,5 km au-delà du contour). Aucune surface commune avec le patch le_havre ;
+# 2 951 m de limite commune (2 940 m avant le sommet 5 recalé, décision d'ETDEL du 14/11/2026) : y = 470 000 de x = 603 300
+# à 603 800, x = 603 800, puis les côtés du pilote de 603 800 / 470 400 à 605 160 / 471 600 (neuf sommets).
+# Fermetures du plan d'eau (OSM natural=water et waterway=dock à moins de 30 m des bassins, vues sur la BD ORTHO) :
+# - avant-port (au pilote) : côté du pilote 604 141,62 / 470 905,98 – 604 240,99 / 471 064,46, puis l'axe de l'éperon du
+#   terminal de croisière jusqu'à son pied (604 260,39 / 471 096,67 ; décision d'ETDEL du 14/11/2026) ;
+# - bassin de la Manche (au pilote) : côté du pilote x = 604 781, 8 à 20 m devant la porte Ouest du sas Quinette ;
+# - écluse François Ier : à sa porte aval (way/911351314) ;
+# - forme de radoub n° 7 (way/74175004, dock=drydock) : à sa porte, sommets OSM du bateau-porte ; la forme reste hors du
+#   patch, la limite à 25 à 35 m de ses bajoyers (comme le pilote à 26 m du bajoyer du sas Quinette) ;
+# - passage vers le bassin Vauban (way/48502080, sous le pont routier qui mène au port de plaisance) : de rive à rive au
+#   pied Sud du pont, 21 m (limite OSM commune, son bout Ouest pris 1,7 m plus au Nord, au nœud de l'angle du quai, pour
+#   que la limite ne coupe pas l'angle du quai : 17 m² du passage dans le patch) ; tablier à 15 m au Nord (BD ORTHO) ;
+# - bassin Paul Vatine (way/202292357) : limite OSM commune (47 m), à l'entrée Ouest du pertuis, 15 à 25 m avant le pont
+#   routier qui le franchit (BD ORTHO) ;
+# - formes de radoub n° 4 (way/74164187), n° 6 (way/74089824) et n° 5 (way/74081250), hors du patch, porte fermée en tout
+#   temps (décision d'ETDEL du 14/11/2026) : la limite suit le côté de chaque forme sur son bateau-porte (sommets OSM, côté
+#   forme : le bateau-porte, bande de 2,5 à 4 m entre la forme et le bassin de l'Eure, reste au patch) et passe d'une
+#   porte à l'autre en travers de la tête du môle qui les sépare, 9 à 19 m derrière sa face sur le bassin ;
+# - bassin fluvial (way/163067876), hors du patch par défaut : limite OSM commune (66 m), de rive à rive, en pleine eau,
+#   sans pont, porte ni pertuis (BD ORTHO à 20 cm : entrée de 62 m de quai à quai, un ponton amarré à 10 m en dedans) ;
+# - sas Vétillart : limite OSM commune (32 m), au pied Ouest du pont qui le franchit (BD ORTHO) ;
+# - ancien bassin aux Pétroles : limite OSM commune (83 m), sur la rangée de caissons ronds qui le ferme (BD ORTHO).
+# Aucun autre sas, pertuis ni canal ne touche le bassin Bellot ni le bassin de l'Eure (OSM : eaux et docks à moins de 60 m
+# de l'Eure, vus sur la BD ORTHO à 20 cm).
+contour = [
+    [603300.00, 470000.00],   # large, Nord-Ouest, sur la limite du pilote (son côté Sud, y = 470 000) ; 937 m de la terre
+    [603800.00, 470000.00],   # sommet du contour du pilote ; pleine eau ; le côté suivant, commun, coupe le chenal en travers
+    [603800.00, 470400.00],   # sommet du contour du pilote ; pleine eau, 331 m de la rive de la CIM ; le côté suivant est
+                              # celui du pilote, qui coupe la presqu'île de la CIM sur 290 m (sa pointe Ouest reste au pilote)
+    [604141.62, 470905.98],   # sommet du pilote : pointe de la CIM, nœud OSM 30426997. Le côté suivant ferme l'entrée du
+                              # bassin Théophile Ducrocq (limite OSM de l'avant-port), repris du pilote sommet pour sommet
+    [604240.99, 471064.46],   # sommet du pilote : tête de l'éperon du terminal de croisière (environ 37 m de long, 3,3 m de
+                              # large au dessus), nœud OSM 311738637, gardé. Le côté suivant, commun, longe l'axe de
+                              # l'éperon jusqu'à son pied, de 0 à 0,45 m à l'Est (décision d'ETDEL du 14/11/2026, sommet 5
+                              # recalé) : le pilote garde sa face Ouest, Port 2000 sa face Est
+    [604260.39, 471096.67],   # sommet du pilote : pied de l'éperon, au droit de l'angle du quai (décision d'ETDEL du
+                              # 14/11/2026) ; mesure : IGN LiDAR HD et BD ORTHO 20 cm (fiche de le_havre). Le côté suivant,
+                              # commun, laisse à Port 2000 l'eau entre l'éperon et le quai, l'angle du quai (0,77 m au Sud)
+                              # et toute sa face Sud
+    [604355.00, 471123.50],   # sommet du pilote : terre-plein du terminal de croisière ; les deux côtés qui y passent tiennent
+                              # tout centre de maille de 5 m à plus de 0,22 m (fiche de le_havre)
+    [604781.00, 471230.00],   # sommet du pilote : terre-plein du terminal de croisière, 5,25 m ; le côté suivant, commun,
+                              # traverse le sas Quinette de Rochemont 8 à 20 m devant sa porte Ouest
+    [604781.00, 471360.00],   # sommet du pilote : terre-plein au Nord du sas, 4,7 m
+    [605060.00, 471360.00],   # sommet du pilote : môle du sas, 26 m au Nord de son bajoyer, 5,7 m
+    [605060.00, 471440.00],   # sommet du pilote : 27 m à l'Ouest du bassin Bellot, 5,9 m
+    [605160.00, 471600.00],   # sommet du pilote : stationnements du terminal transmanche, 4,55 m ; 29 m du bassin de la
+                              # Citadelle, plus près point de la limite neuve ; le côté suivant s'en écarte (29 à 111 m)
+    [605300.00, 471620.00],   # files d'embarquement du terminal transmanche, 65 m du bassin de l'Eure, 111 m du bassin de
+                              # la Citadelle, 4,6 m ; le côté suivant passe de 65 à 42 m derrière le quai Ouest de l'Eure
+                              # (72 m de l'angle Sud-Est de la Citadelle), en travers d'un bâtiment
+    [605440.00, 472000.00],   # chaussée au Nord du bâtiment de l'angle Nord-Ouest de l'Eure, 51 m du bassin, 44 m du
+                              # bassin Vauban, 5,1 m
+    [605497.70, 471996.50],   # nœud OSM de l'angle Nord-Ouest du bassin de l'Eure, au pied Sud-Ouest du pont qui mène au
+                              # port de plaisance (BD ORTHO) ; le côté suivant ferme le passage vers le bassin Vauban
+    [605517.50, 472003.50],   # nœud OSM commun au bassin de l'Eure et au passage (way/48502080), pied Sud-Est du pont
+    [605530.00, 472038.00],   # culée Est du pont, chaussée, 28 m de l'Eure, 24 m du bassin Vauban, 26 m du passage, 5,4 m
+    [605595.00, 472050.00],   # chaussée entre l'Eure (34 m) et le bassin Vauban (37 m), 4,6 m
+    [605670.00, 471960.00],   # esplanade entre l'Eure (59 m) et le bassin Paul Vatine (53 m), 4,4 m
+    [605635.40, 471888.60],   # nœud OSM commun au bassin de l'Eure et au bassin Paul Vatine (way/202292357), entrée du
+                              # pertuis ; le côté suivant le ferme (limite OSM commune, 47 m)
+    [605653.10, 471844.60],   # nœud OSM, autre bout de cette limite
+    [605700.00, 471760.00],   # terre-plein derrière le quai Est de l'Eure, 71 m de l'eau, 80 m du bassin Paul Vatine, 4,9 m
+    [605607.80, 471641.50],   # nœud OSM de la forme de radoub n° 4 (way/74164187), angle Nord de son bateau-porte, côté
+                              # forme ; le côté suivant ferme la forme à sa porte
+    [605598.00, 471612.20],   # nœud OSM, angle Sud du bateau-porte de la forme n° 4 ; le côté suivant traverse la tête du
+                              # môle entre les formes n° 4 et n° 6
+    [605585.10, 471575.50],   # nœud OSM de la forme n° 6 (way/74089824), angle Nord de son bateau-porte, côté forme
+    [605579.70, 471559.80],   # nœud OSM, angle Sud du bateau-porte de la forme n° 6 ; le côté suivant traverse la tête du
+                              # môle entre les formes n° 6 et n° 5
+    [605574.10, 471542.80],   # nœud OSM de la forme n° 5 (way/74081250), angle Nord de son bateau-porte, côté forme
+    [605567.20, 471521.60],   # nœud OSM, angle Sud du bateau-porte de la forme n° 5
+    [605558.00, 471492.00],   # terre-plein entre la forme n° 5 (29 m), le bassin fluvial (30 m) et l'Eure (22 m), 4,6 m ;
+                              # le côté qui y mène descend perpendiculairement au bajoyer de la forme
+    [605531.20, 471479.20],   # nœud OSM commun au bassin de l'Eure et au bassin fluvial (way/163067876) ; le côté suivant
+                              # ferme l'entrée du bassin fluvial (limite OSM commune, 66 m)
+    [605510.40, 471416.60],   # nœud OSM, autre bout de cette limite
+    [605550.00, 471357.00],   # môle Nord du bassin Bellot, à mi-distance de ses quais et de ceux du bassin fluvial (54 et
+                              # 55 m), 4,9 m
+    [605950.00, 471297.00],   # môle, mi-distance (64 m de chaque bassin), 4,8 m
+    [606550.00, 471190.00],   # môle, mi-distance (62 m de chaque bassin), 4,8 m
+    [606620.00, 471160.00],   # terre-plein entre le bassin fluvial (79 m), le sas Vétillart (49 m) et le bassin Bellot
+                              # (57 m), 4,9 m
+    [606584.98, 471092.85],   # nœud OSM commun au bassin Bellot et au sas Vétillart ; le côté suivant suit leur limite
+                              # OSM commune (32 m), au pied Ouest du pont
+    [606591.95, 471061.72],   # nœud OSM, autre bout de cette limite
+    [606660.00, 471010.00],   # terre-plein entre le bassin Bellot (55 m), le sas Vétillart (53 m) et l'ancien bassin aux
+                              # Pétroles (59 m), 4,9 m
+    [606616.90, 470955.51],   # nœud OSM commun au bassin Bellot et à l'ancien bassin aux Pétroles ; le côté suivant suit
+                              # leur limite OSM commune (83 m), sur la rangée de caissons
+    [606537.40, 470930.61],   # nœud OSM, autre bout de cette limite
+    [606545.00, 470790.00],   # sur le hangar du quai Joannes Couvert (sol à 5,8 m), 91 m de l'ancien bassin aux Pétroles ;
+                              # le côté qui y mène passe à 18 m de l'angle du bassin Bellot et de la rive Ouest de l'ancien
+                              # bassin
+    [606820.00, 470790.00],   # à l'Est du hangar, 60 m de l'ancien bassin aux Pétroles, 5,3 m
+    [606395.00, 470650.00],   # terre-plein au Nord de la forme de radoub n° 7 (32 m), 53 m du bassin Théophile Ducrocq, 5,1 m
+    [606340.62, 470611.19],   # nœud OSM : angle Nord du bateau-porte de la forme de radoub n° 7 ; le côté suivant ferme
+                              # la forme à sa porte (limite OSM commune avec le bassin Théophile Ducrocq, 40 m)
+    [606340.67, 470571.39],   # nœud OSM : angle Sud du bateau-porte
+    [606400.00, 470530.00],   # terre-plein au Sud de la forme (33 m), 32 m du bassin, 4,9 m
+    [606870.00, 470420.00],   # friche au bord de la route, 311 m du bassin, 5,4 m
+    [607900.00, 470720.00],   # Terminal de l'Atlantique, 206 m du bassin René Coty ; le côté qui y mène traverse le site
+                              # de la centrale (bâtiments et cuves coupés ; MNT de 4,4 à 10,2 m), 6,7 m
+    [608830.00, 470760.00],   # Terminal de l'Atlantique, terre-plein derrière le quai des Amériques, 133 m de l'eau, 4,8 m
+    [608890.00, 470544.34],   # arête du bajoyer Nord de l'écluse François Ier, au droit de sa porte aval fermée :
+                              # prolongement de la porte (way/911351314, rangée dans sa chambre) jusqu'au bajoyer ; le côté
+                              # suivant traverse la tête aval du sas de rive à rive, 15 à 30 m après l'entrée (limite OSM
+                              # du bassin René Coty)
+    [608917.08, 470480.23],   # nœud OSM de la porte aval (way/911351314), à l'entrée de sa chambre
+    [608947.80, 470407.47],   # nœud OSM de la porte aval, dans sa chambre : la limite suit la porte rangée
+    [608953.81, 470393.23],   # fond de la chambre de la porte, sur le prolongement de la porte (BD ORTHO à 20 cm : la porte
+                              # est rangée dans sa chambre)
+    [609300.00, 470370.00],   # terre-plein Sud de l'écluse, 149 m d'une mare OSM, 155 m du bassin Henry Deschênes (bassin
+                              # à flot, hors du patch), 162 m du bassin du Pacifique, 5,6 m
+    [609440.00, 470160.00],   # friche de la langue de terre à l'Est du bassin du Pacifique, 120 m de son eau, 155 m d'une
+                              # mare OSM, 261 m de la darse de l'Océan, 5,8 m
+    [609440.00, 469700.00],   # même friche, 203 m du bassin du Pacifique, 6,2 m
+    [610000.00, 469000.00],   # Est, échangeur routier, terrain plat (5,5 m), 201 m de l'eau ; le côté suivant franchit en
+                              # travers la rive de l'estuaire (y ≈ 467 990 ; route sur digue) puis l'estran
+    [610000.00, 466700.00],   # Sud-Est, estran de l'estuaire (OSM natural=wetland), 1 287 m de la terre
+    [605790.00, 466889.00],   # estuaire, 150 m au Nord de l'axe de la digue basse du Nord (OSM way/221964559), laissée hors
+                              # du patch ; la limite la suit à cette distance
+    [603936.00, 466989.00],   # pleine eau ; arrondi des 150 m autour de la tête de la digue basse du Nord
+    [603864.00, 466975.00],   # pleine eau ; arrondi, idem
+    [603300.00, 467000.00],   # large, Sud-Ouest, 3 038 m de la terre
+]
+
+[echelles]
+# Bandes d'usage produites pour la zone et échelle de compilation (§ 7.3.5 ; config/region_manche.toml), comme au pilote.
+u5 = 12000   # port
+u4 = 45000   # approche
+
+[s57]
+# Cellule de port (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX5P2000.000. Règle du pilote : les
+# 5 caractères nomment le port (LEHAV), ceux de l'approche portent l'abréviation de la zone suivie de APP (LHAPP).
+# Noms ESTIME (choix) : « P2000 » et « P2APP », distincts de ceux du pilote.
+cellule = "P2000"
+cellule_u4 = "P2APP"   # XX4P2APP.000
+# Édition des cellules de la zone (EDTN, puis UADT et ISDT ; UPDN reste 0) : + 1 à chaque régénération publiée (§ 7.11.3).
+edition = 1
+date = 2026-11-13
+
+[mnt]
+pas_m = 5   # grille d'altitude d'un port (§ 7.3.6) : 1 400 × 1 400 mailles
+
+[niveaux]
+# Mètres par rapport au niveau moyen, zéro du monde 3D (§ 7.3.4). ZH et PM du coefficient 95 : surfaces du monde simulé
+# tirées des scénarios de marée (maree/ZH.f32, maree/PM95.f32, maille de 1,5 km, interpolation bilinéaire de
+# maree/evaluation.py), lues au site ; outils/monde_s57/fonds.py contrôle que la fiche et les surfaces concordent.
+# Décision d'ETDEL du 13/11/2026 : « un port, un zéro, comme sur la carte du SHOM, et pas de marche entre les deux
+# cellules » : même site et mêmes niveaux que la zone pilote le_havre, le site « Le Havre » des Références Altimétriques
+# Maritimes, hors du rectangle de Port 2000 mais couvert par les surfaces de marée. Une seule valeur pour tout le patch.
+# Surfaces lues sur une grille de 25 m dans le contour :
+#   ZH   de −4,965 (coin Sud-Est, estran, 609 988 / 466 713) à −4,793 (CIM, 604 038 / 470 738) ; darse −4,951 à −4,821 ;
+#   PM95 de +3,147 (Sud-Ouest, 603 313 / 467 013) à +3,176 (Est, 609 988 / 467 988) ; darse +3,151 à +3,173.
+# Écart maximal de la surface à la valeur de la fiche : ZH 17 cm sur l'estran Sud-Est, 16 cm au fond de la darse ;
+# PM95 3 cm. Autres lectures : centre de la darse (606 515 / 468 724) ZH −4,868, PM95 +3,158 ; site RAM « PK 364,775 :
+# Balise A » (hors du rectangle, 605 520 / 465 807) ZH −4,889, PM95 +3,157 ; entrée de la darse (604 300 / 469 200)
+# ZH −4,827, PM95 +3,151.
+site = [49.481667, 0.106167]   # latitude, longitude du site RAM « Le Havre » : ZH −4,788, PM95 +3,148 (comme le pilote)
+zh = -4.79        # zéro hydrographique : BM du coefficient 120
+pm95 = 3.15       # PM du coefficient 95 : trait de côte et référence des hauteurs
+# Rattachement des sources au niveau moyen : comme au pilote. SHOM, Références Altimétriques Maritimes, édition 2025,
+# site « Le Havre » (sources/telechargements/shom_ram/extrait/RAM_PACK/CSV/RAM.csv) : au-dessus du zéro hydrographique
+# réel, NM 4,96 m et PBMA 0,30 m ; ZH réel à −4,375 m NGF-IGN69 (repère N.CP-15, 2016). Port 2000 est dans le port du
+# Havre : ses cartes sont au ZH du Havre (à confirmer sur le cartouche du plan du SHOM, vues de l'étape 2). Le ZH du
+# monde (−4,79) est 0,17 m au-dessus du ZH réel (−4,96), sa PM du coefficient 95 0,11 m au-dessus de la PMVE réelle
+# (3,04), comme au pilote. Pour comparaison, site « PK 364,775 : Balise A » : NM 4,91 m et PBMA 0,21 m au-dessus du ZH,
+# ZH à −4,38 m NGF-IGN69, soit un NM à 0,53 m IGN69 (5,5 cm sous celui du Havre).
+nm_ign69 = 0.585  # altitude NGF-IGN69 du niveau moyen : −4,375 + 4,96 ; cote NM = altitude IGN69 − 0,585
+pbma_nm = -4.66   # cote des PBMA réelles : 0,30 − 4,96 ; cote NM = altitude au-dessus des PBMA − 4,66
+zh_carte = -4.96  # zéro hydrographique réel, celui des cartes SHOM : cote NM = −4,96 − profondeur lue sur la carte
+
+[sources]
+# Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
+# OpenStreetMap, extrait de la baie de Seine tiré de l'extrait Geofabrik haute-normandie-261102, état du 02/11/2026
+# 21:21 UTC, ODbL 1.0 : trait de côte, plans d'eau, digues (source principale du thème, § 7.4.1).
+osm = "telechargements/osm_overpass/baie_de_seine_overpass.json"
+# IGN, LiDAR HD, MNT et MNS à 1 m (altitudes NGF-IGN69), Licence Ouverte 2.0 : extrait de la Géoplateforme du
+# 14/11/2026 sur la boîte [relief] (terres du contour étendu au bassin de l'Eure), par python -m
+# outils.monde_s57.telecharger_lidar port_2000 (accord permanent d'ETDEL), en deux bandes Ouest et Est (le service rend
+# 5 010 pixels au plus de côté). Sur les terres de l'extrait du 13/11/2026, il en diffère de 1 mm en médiane (1,1 cm
+# pour 95 % des mailles : rééchantillonnage du service sur une autre boîte).
+relief = "telechargements/ign_lidar_hd_port_2000"
+# IGN, BD ORTHO, extrait de la Géoplateforme du 03/11/2026, Licence Ouverte 2.0, dalles de 2 km, maille d'environ
+# 1 m : fond des aperçus et contrôle à l'œil du squelette (§ 7.4.1).
+ortho = "telechargements/ign_decor_baie_de_seine"
+# IGN, BD ORTHO à 20 cm (ORTHOIMAGERY.ORTHOPHOTOS), Lambert-93, dalles de 400 m, Licence Ouverte 2.0, téléchargée les
+# 13 et 14/11/2026 (accord d'ETDEL du 13/11/2026) par python -m outils.monde_socle.telecharger ign_bd_ortho_port_2000 :
+# relevés à la fiche (squelette, ducs-d'Albe, postes). Seulement sur les terres du contour et 100 m autour ; pas sur
+# l'eau ni l'estran de l'estuaire, où la carte du SHOM prime. 17 de ces dalles sont aussi dans ign_bd_ortho/le_havre.
+ortho_20cm = "telechargements/ign_bd_ortho/port_2000"
+# Coin Sud-Ouest (m Lambert-93) de chaque dalle de 400 m retenue : celles qui touchent les terres du contour étendu au
+# bassin Nord puis au bassin de l'Eure (OSM : terre et digues) élargies de 100 m, 129 dalles dont les 76 du contour C
+# (accord d'ETDEL du 13/11/2026 pour Port 2000). Lu par outils/monde_socle/telecharger.py.
+ortho_20cm_dalles = [
+    [489600, 6934400], [489600, 6934800], [490000, 6932400], [490000, 6932800], [490000, 6933200], [490000, 6933600],
+    [490000, 6934000], [490000, 6934400], [490000, 6934800], [490000, 6935200], [490400, 6932000], [490400, 6932400],
+    [490400, 6932800], [490400, 6933200], [490400, 6933600], [490400, 6934000], [490400, 6934400], [490400, 6934800],
+    [490400, 6935200], [490800, 6932000], [490800, 6932400], [490800, 6932800], [490800, 6933200], [490800, 6933600],
+    [490800, 6934000], [490800, 6934400], [490800, 6934800], [490800, 6935200], [490800, 6935600], [491200, 6932000],
+    [491200, 6932400], [491200, 6932800], [491200, 6933200], [491200, 6933600], [491200, 6934000], [491200, 6934400],
+    [491200, 6934800], [491200, 6935200], [491200, 6935600], [491600, 6932000], [491600, 6932400], [491600, 6932800],
+    [491600, 6933200], [491600, 6933600], [491600, 6934000], [491600, 6934400], [491600, 6934800], [491600, 6935200],
+    [492000, 6932000], [492000, 6932400], [492000, 6932800], [492000, 6933200], [492000, 6933600], [492000, 6934000],
+    [492000, 6934400], [492000, 6934800], [492000, 6935200], [492400, 6932000], [492400, 6932400], [492400, 6932800],
+    [492400, 6933200], [492400, 6933600], [492400, 6934000], [492400, 6934400], [492400, 6934800], [492400, 6935200],
+    [492800, 6931600], [492800, 6932000], [492800, 6932400], [492800, 6932800], [492800, 6933200], [492800, 6933600],
+    [492800, 6934000], [492800, 6934400], [493200, 6931600], [493200, 6932000], [493200, 6932400], [493200, 6932800],
+    [493200, 6933200], [493200, 6933600], [493200, 6934000], [493200, 6934400], [493600, 6931600], [493600, 6932000],
+    [493600, 6932400], [493600, 6932800], [493600, 6933200], [493600, 6933600], [493600, 6934000], [493600, 6934400],
+    [494000, 6931600], [494000, 6932000], [494000, 6932400], [494000, 6932800], [494000, 6933200], [494000, 6933600],
+    [494000, 6934000], [494000, 6934400], [494400, 6931600], [494400, 6932000], [494400, 6932400], [494400, 6932800],
+    [494400, 6933200], [494400, 6933600], [494400, 6934000], [494400, 6934400], [494800, 6931600], [494800, 6932000],
+    [494800, 6932400], [494800, 6932800], [494800, 6933200], [494800, 6933600], [494800, 6934000], [494800, 6934400],
+    [495200, 6931600], [495200, 6932000], [495200, 6932400], [495200, 6932800], [495200, 6933200], [495200, 6933600],
+    [495200, 6934000], [495600, 6931600], [495600, 6932000], [495600, 6932400], [495600, 6932800], [495600, 6933200],
+    [491200, 6936000], [491600, 6935600], [491600, 6936000],   # bassin de l'Eure (décision d'ETDEL du 14/11/2026)
+]
+# IGN, RGE ALTI de ce même dossier (mnt/, altitudes NGF-IGN69) : relief hors du contour du patch, là où ni le LiDAR HD
+# ni le Litto3D n'existent.
+relief_large = "telechargements/ign_decor_baie_de_seine"
+# SHOM et IGN, Litto3D partie maritime Normandie et Hauts-de-France 2016-2018, MNT à 5 m, Lambert-93, altitudes
+# NGF-IGN69, Licence Ouverte 2.0 : estran et petits fonds. Il ne porte aucun fond sous environ 1,5 m sous le ZH.
+fonds = "telechargements/shom_litto3d_nhdf"
+# SHOM, MNT bathymétrique de façade Atlantique (HOMONIM, 2015), 0,001°, WGS84, altitudes au-dessus des PBMA, Licence
+# Ouverte 2.0 : le large ; dans la darse, à contrôler comme au pilote (il y interpole la terre).
+large = "telechargements/shom_homonim_atlantique"
+# IGN, LiDAR HD, MNS et MNT à 0,5 m dans des fenêtres autour des amers (index.json du dossier ; fenêtre radar_port2000),
+# Licence Ouverte 2.0, téléchargé les 07 et 08/11/2026 (registre : ign_lidar_hd_amers) : sommet et sol des amers (étape 7).
+amers = "telechargements/ign_lidar_hd_amers"
+# Bibliothèque 3D d'ETDEL (§ 7.9.3, § 7.11.1) : modèle et cap des amers (étape 7). Lecture seule, jamais diffusée.
+bibliotheque = "bibliotheque_3d_ancienne"
+# IGN, BD TOPO, thèmes bâtiment et réservoir (bdtopo/ de ce dossier : dalles GeoJSON, extrait de la Géoplateforme du
+# 03/11/2026, Licence Ouverte 2.0) ; MNS et MNT à 2 m du même dossier (étape 7, [terre.bati]).
+bati = "telechargements/ign_decor_baie_de_seine"
+# Sources de l'étape 2 sans clé ici, déjà là : SHOM Balisage maritime (édition du 17/06/2026), Épaves et obstructions,
+# Informations portuaires (2021), Références Altimétriques Maritimes (2025) ; NGA Pub 114 (capture du 14/09/2026) et
+# Pub 191 (capture du 07/12/2024). À prendre : vues du plan du SHOM au niveau 10 (sources/telechargements/
+# shom_raster_marine_port_2000_1m/, § 7.4.2), qui feront l'image de [fonds.carte] à l'étape 4.
+
+[relief]
+# Boîte du relief téléchargé, en mètres Lambert Manche : les terres du contour étendu au bassin Nord et au bassin de
+# l'Eure (trait de côte, plans d'eau et digues OSM) élargies de 100 m ; pas en mètres. Boîtes précédentes : contour C
+# [603900, 467800, 610000, 470850], bassin Nord [603880, 467790, 610100, 471700].
+boite = [603880, 467790, 610100, 472150]
+pas_m = 1.0
+
+[apercus]
+# Vues pour la relecture (build/apercus/port_2000/) : x_min, y_min, x_max, y_max en mètres Lambert Manche, puis le pas
+# de l'image en mètres. Choix ESTIME. La BD ORTHO employée ([sources].ortho) a une maille d'environ 1 m.
+ensemble = [602900, 465900, 610100, 472200, 4.0]
+darse = [603900, 467600, 610050, 470100, 2.0]
+entree = [603250, 468900, 605100, 470850, 1.0]
+cercle = [606800, 467500, 608800, 468700, 1.0]
+fond_darse = [608300, 467700, 610050, 469200, 1.0]
+bassin_nord = [603950, 469500, 609650, 471650, 2.0]   # bassins Théophile Ducrocq, René Coty et du Pacifique, Bellot
+bellot = [604700, 470850, 606750, 471650, 1.0]   # sas Quinette de Rochemont et bassin Bellot
+entree_nord = [603950, 470350, 605300, 471350, 1.0]   # entrée du bassin Théophile Ducrocq, presqu'île de la CIM
+bassin_ducrocq = [605200, 469700, 607500, 471000, 1.0]   # quais Nord et appontements de la CIM
+rene_coty = [607300, 469500, 609650, 470900, 1.0]   # bassins René Coty et du Pacifique, écluse François Ier
+eure = [605100, 471300, 605800, 472100, 1.0]   # bassin de l'Eure, formes de radoub n° 4 à 6, entrée du bassin fluvial
+
+# Étape 3, squelette terre/mer (outils/monde_s57/squelette.py ; § 7.6.3, § 7.8.1) : premier jet d'OSM (extrait du
+# 02/11/2026), corrigé par les tables qui suivent ; tout ce qui s'écarte d'OSM est marqué `ecart` au maître, avec son
+# motif. Mesures : BD ORTHO à 20 cm ([sources].ortho_20cm), LiDAR HD à 1 m ([sources].relief).
+# Corrections du premier jet, dans l'ordre (la dernière fait foi là où deux zones se recouvrent). Zone de chacune : son
+# contour (`zone`), ou la voie OSM (`voie`, sa surface si elle est fermée) ou la `ligne`, élargie de `largeur` m.
+# `trait` : « ligne », la ligne est le contour terre, terre à sa gauche, et ses sommets sont les limites possibles des
+# tronçons de cote homogène (quai redressé ; pied d'un talus d'enrochement là où OSM s'en écarte de plus de 3 m) ;
+# « pm95 », le contour terre est la courbe de la PM du coefficient 95 ([niveaux].pm95) du MNT LiDAR HD, pour une côte
+# naturelle seulement (plage, pré salé) ; sans `trait`, le contour reste celui du premier jet et la correction ne donne
+# que des attributs. `classe` du contour terre de la zone qui n'est pas une digue (COALNE ou SLCONS), `catslc`
+# (catalogue S-57 : 6 quai, 8 enrochement), `objnam`, `retrait` (bornes en mètres, depuis le trait, de la bande où se
+# relève la cote d'un ouvrage en ligne ; par défaut 4 à 12 m, celle d'un quai), `cote` (x3d_hauteur donnée par la fiche,
+# avec sa source : l'ouvrage n'est ni mesuré ni coupé en tronçons). Nature de chaque rive : BD ORTHO à 20 cm et profils du LiDAR HD.
+# Digue ou rive en talus d'enrochement : trait au pied de l'enrochement, comme OSM et comme au pilote (consigne
+# permanente d'ETDEL du 13/11/2026, § 7.6.3). Le pied se lit sur la BD ORTHO à 20 cm au bord, côté eau, des blocs secs
+# et clairs, comme OSM le trace sur les digues ; au-delà, une bande de blocs mouillés, plus sombres, de 5 à 10 m, descend
+# jusqu'à l'eau du jour de la photo. Mesure : tous les 10 m, en travers, de 4 m côté terre vers l'eau, premier passage
+# de 1,6 m sombre (seuil à 40 % entre la terre et l'eau). Écart d'OSM à ce pied : digue François le Chevalier +0,4 m en
+# médiane (1 % des stations au-delà de 3 m), jetée de la CIM +0,5 m (26 %, ses deux bouts), fond Est de la darse +0,2 et
+# +2,0 m, rive de l'estuaire +0,2 m, rive Sud-Ouest de la CIM -0,8 m : OSM gardé.
+[[squelette.corrections]]
+quoi = "Jetée de la CIM : nom"
+voie = 1267132027
+largeur = 0.0
+objnam = "Digue Port 2000"   # lu sur la carte (plan du SHOM à 1 m) ; OSM ne la nomme pas
+source = "SHOM, plan à 1 m (nom)"
+motif = "nom lu sur le plan du SHOM"
+[[squelette.corrections]]
+quoi = "Rive Nord de l'entrée : talus de galets"
+# Talus de galets du terre-plein, sans blocs sur la BD ORTHO à 20 cm ; le plan du SHOM n'y dessine pas d'enrochement
+# (trait de côte simple, estran « P ») : côte naturelle. La zone commence à 43 m du coin du quai : le mur de béton
+# qui le prolonge vers l'Ouest reste un ouvrage (premier jet).
+ligne = [[605368.0, 469314.0], [605311.0, 469326.0], [605304.0, 469384.0], [605278.0, 469451.0], [605209.0, 469595.0],
+         [605139.0, 469682.0], [604925.0, 469883.0], [604809.0, 469915.0]]   # premier jet (OSM)
+largeur = 30.0
+trait = "pm95"
+classe = "COALNE"
+source = "IGN LiDAR HD (MNT à 1 m), courbe de la PM du coefficient 95 ; IGN BD ORTHO 20 cm : talus de galets"
+motif = "côte naturelle en talus : contour à la courbe de la PM du coefficient 95 du LiDAR HD (OSM suit l'eau du jour de la photo, sur le talus)"
+[[squelette.corrections]]
+quoi = "Fond Est de la darse : talus d'enrochement"
+# OSM au pied de l'enrochement (BD ORTHO à 20 cm : +0,2 et +2,0 m en médiane sur ses deux faces) : trait gardé.
+ligne = [[609594.0, 468393.0], [609552.0, 468165.0], [609520.0, 468132.0]]   # premier jet (OSM)
+largeur = 25.0
+classe = "SLCONS"
+catslc = 8
+retrait = [12.0, 20.0]   # ESTIME : cote relevée sur le terre-plein derrière la crête (talus de 5 à 10 m du pied à la crête)
+source = "IGN BD ORTHO 20 cm : pied de l'enrochement (bord des blocs secs) ; OSM natural=coastline"
+motif = "talus d'enrochement, trait OSM au pied (consigne d'ETDEL du 13/11/2026) : catégorie"
+[[squelette.corrections]]
+quoi = "Rive Sud-Est de la darse : plage et pré salé devant la route sur digue"
+# Contour : 40 à 70 m dans l'eau de la darse au Nord ; au Sud, 13 m au Nord du trait de côte OSM de l'estuaire
+# (way/774886124), sur la route (5,7 à 6,1 m au LiDAR HD), là où commence la zone suivante. Le pré salé derrière la
+# plage est à 3,2 à 3,4 m, au ras de la PM du coefficient 95 (profils du LiDAR HD tous les 150 m) : la courbe le partage.
+zone = [[609000.0, 468165.0], [609490.0, 468185.0], [609520.0, 468132.0], [609561.3, 468051.8], [609000.0, 468110.0]]
+trait = "pm95"
+classe = "COALNE"
+source = "IGN LiDAR HD (MNT à 1 m), courbe de la PM du coefficient 95 ; IGN BD ORTHO 20 cm : plage et végétation"
+motif = "côte naturelle : contour à la courbe de la PM du coefficient 95 du LiDAR HD (OSM suit l'eau du jour de la photo, sur la plage)"
+[[squelette.corrections]]
+quoi = "Rive de l'estuaire : route sur digue, talus d'enrochement"
+# Trait de côte OSM (way/774886124) au pied de l'enrochement (BD ORTHO à 20 cm : +0,2 m en médiane, 6 % des stations
+# au-delà de 3 m) : trait gardé ; ouvrage, pas côte naturelle. Zone : le trait OSM déplacé de 4 m au Nord et prolongé à
+# l'Ouest jusqu'à la digue et à l'Est hors du contour.
+ligne = [[609000.4, 468101.1], [610010.4, 467996.0]]
+largeur = 9.0
+classe = "SLCONS"
+catslc = 8
+retrait = [12.0, 20.0]   # ESTIME : cote relevée sur le terre-plein derrière la crête (talus de 5 à 10 m du pied à la crête)
+source = "IGN BD ORTHO 20 cm : pied de l'enrochement (bord des blocs secs) ; OSM natural=coastline"
+motif = "rive en talus d'enrochement (ouvrage, pas côte naturelle), trait OSM au pied (consigne d'ETDEL du 13/11/2026)"
+[[squelette.corrections]]
+quoi = "Rive Sud-Ouest de la CIM (« Digue Ouest ») : talus d'enrochement"
+# Talus de blocs et de moellons sur la BD ORTHO à 20 cm ; le plan du SHOM la nomme « Digue Ouest », avec le symbole
+# d'enrochement : ouvrage. OSM (natural=coastline) au pied (-0,8 m en médiane, 10 % des stations au-delà de 3 m) :
+# trait gardé. Au pilote, la même rive est en côte naturelle (gel 1) : la classe change au croisement de la limite
+# commune. La plage de la racine de la jetée (premier jet au Sud-Est de 604 775 / 469 978) reste côte naturelle.
+ligne = [[604774.8, 469977.8], [604115.8, 470590.9], [603985.3, 470674.4]]   # premier jet (OSM), simplifié
+largeur = 4.0
+classe = "SLCONS"
+catslc = 8
+retrait = [12.0, 20.0]   # ESTIME : cote relevée sur le terre-plein derrière la crête (talus de 5 à 10 m du pied à la crête)
+source = "IGN BD ORTHO 20 cm : talus d'enrochement ; SHOM, plan à 1 m : « Digue Ouest » ; OSM natural=coastline"
+motif = "rive en talus d'enrochement nommée « Digue Ouest » sur le plan du SHOM : ouvrage, trait OSM au pied (consigne d'ETDEL du 13/11/2026)"
+[[squelette.corrections]]
+quoi = "Talus d'enrochement : presqu'île de la CIM, rive Nord, de la pointe au poste 1"
+# Premier jet (OSM) en crête du talus : pied relevé tous les 10 m sur la BD ORTHO à 20 cm, à +7,4 m d'OSM en médiane
+# (10 et 90 % : +2,2 et +14,9 m ; 79 % des stations à plus de 3 m), lissé sur 50 m, simplifié à 1,5 m : 11 sommets
+# pour 283 m.
+ligne = [[604283.9, 470624.8], [604279.7, 470635.4], [604271.8, 470641.6], [604253.9, 470651.4],
+         [604206.9, 470683.5], [604203.0, 470693.5], [604139.9, 470745.1], [604126.6, 470760.7],
+         [604092.4, 470789.2], [604086.3, 470804.3], [604077.7, 470811.0],
+         [604070.0, 470822.0]]   # dernier sommet prolongé au-delà de la limite du patch : un seul tronçon jusqu'à elle
+largeur = 18.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 8
+retrait = [12.0, 20.0]   # ESTIME : cote relevée sur le terre-plein derrière la crête (talus de 5 à 10 m du pied à la crête)
+source = "IGN BD ORTHO 20 cm : pied de l'enrochement (bord des blocs secs) ; premier jet OSM natural=water"
+motif = "talus d'enrochement : trait au pied de l'enrochement (consigne d'ETDEL du 13/11/2026), relevé sur la BD ORTHO à 20 cm, OSM étant à plus de 3 m"
+[[squelette.corrections]]
+quoi = "Talus d'enrochement : presqu'île de la CIM, darse des postes 1 à 3"
+# Premier jet (OSM) en crête du talus : pied relevé tous les 10 m sur la BD ORTHO à 20 cm, à +5,8 m d'OSM en médiane
+# (10 et 90 % : +1,5 et +8,2 m ; 80 % des stations à plus de 3 m), lissé sur 50 m, simplifié à 1,5 m : 17 sommets
+# pour 459 m.
+ligne = [[604922.2, 470227.6], [604911.6, 470228.9], [604887.0, 470209.8], [604867.5, 470203.0],
+         [604850.7, 470194.0], [604832.5, 470191.5], [604808.9, 470198.4], [604790.6, 470219.7],
+         [604732.5, 470323.4], [604713.4, 470343.4], [604683.8, 470406.7], [604675.6, 470414.9],
+         [604665.4, 470431.0], [604657.7, 470437.7], [604649.1, 470443.1], [604639.6, 470444.3],
+         [604613.6, 470458.8]]
+largeur = 11.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 8
+retrait = [12.0, 20.0]   # ESTIME : cote relevée sur le terre-plein derrière la crête (talus de 5 à 10 m du pied à la crête)
+source = "IGN BD ORTHO 20 cm : pied de l'enrochement (bord des blocs secs) ; premier jet OSM natural=water"
+motif = "talus d'enrochement : trait au pied de l'enrochement (consigne d'ETDEL du 13/11/2026), relevé sur la BD ORTHO à 20 cm, OSM étant à plus de 3 m"
+[[squelette.corrections]]
+quoi = "Talus d'enrochement : presqu'île de la CIM, môle du poste 1"
+# Premier jet (OSM) en crête du talus : pied relevé tous les 10 m sur la BD ORTHO à 20 cm, à +5,3 m d'OSM en médiane
+# (10 et 90 % : +1,8 et +8,9 m ; 75 % des stations à plus de 3 m), lissé sur 50 m, simplifié à 1,5 m : 14 sommets
+# pour 271 m.
+ligne = [[604826.0, 470475.1], [604831.0, 470466.1], [604862.0, 470430.3], [604863.9, 470420.5],
+         [604890.6, 470378.4], [604892.5, 470358.1], [604903.1, 470341.7], [604910.8, 470321.8],
+         [604917.9, 470313.1], [604930.7, 470289.5], [604936.0, 470273.5], [604935.9, 470263.6],
+         [604930.2, 470250.5], [604931.8, 470237.1]]
+largeur = 13.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 8
+retrait = [12.0, 20.0]   # ESTIME : cote relevée sur le terre-plein derrière la crête (talus de 5 à 10 m du pied à la crête)
+source = "IGN BD ORTHO 20 cm : pied de l'enrochement (bord des blocs secs) ; premier jet OSM natural=water"
+motif = "talus d'enrochement : trait au pied de l'enrochement (consigne d'ETDEL du 13/11/2026), relevé sur la BD ORTHO à 20 cm, OSM étant à plus de 3 m"
+[[squelette.corrections]]
+quoi = "Talus d'enrochement : presqu'île de la CIM, des postes 2 à 5"
+# Premier jet (OSM) en crête du talus : pied relevé tous les 10 m sur la BD ORTHO à 20 cm, à +3,8 m d'OSM en médiane
+# (10 et 90 % : +0,9 et +6,9 m ; 62 % des stations à plus de 3 m), lissé sur 50 m, simplifié à 1,5 m : 19 sommets
+# pour 643 m.
+ligne = [[605398.5, 470012.9], [605399.6, 470003.1], [605396.2, 469983.6], [605388.8, 469965.2],
+         [605382.2, 469958.7], [605373.6, 469955.0], [605363.6, 469954.9], [605326.3, 469966.5],
+         [605289.6, 469982.5], [605214.0, 470008.7], [605140.1, 470038.7], [605125.3, 470051.4],
+         [605087.7, 470107.1], [605064.9, 470148.1], [605062.6, 470159.8], [605045.9, 470196.7],
+         [604999.1, 470285.1], [604983.4, 470310.1], [604976.1, 470317.7]]
+largeur = 11.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 8
+retrait = [12.0, 20.0]   # ESTIME : cote relevée sur le terre-plein derrière la crête (talus de 5 à 10 m du pied à la crête)
+source = "IGN BD ORTHO 20 cm : pied de l'enrochement (bord des blocs secs) ; premier jet OSM natural=water"
+motif = "talus d'enrochement : trait au pied de l'enrochement (consigne d'ETDEL du 13/11/2026), relevé sur la BD ORTHO à 20 cm, OSM étant à plus de 3 m"
+[[squelette.corrections]]
+quoi = "Talus d'enrochement : presqu'île de la CIM, poste 7"
+# Premier jet (OSM) en crête du talus : pied relevé tous les 10 m sur la BD ORTHO à 20 cm, à +3,2 m d'OSM en médiane
+# (10 et 90 % : +0,6 et +5,8 m ; 65 % des stations à plus de 3 m), lissé sur 50 m, simplifié à 1,5 m : 9 sommets
+# pour 225 m.
+ligne = [[605875.5, 469855.4], [605847.2, 469896.8], [605789.2, 469965.6], [605781.6, 469972.9],
+         [605770.8, 469975.4], [605761.7, 469968.7], [605761.4, 469957.5], [605766.3, 469947.6],
+         [605787.3, 469926.0]]
+largeur = 8.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 8
+retrait = [12.0, 20.0]   # ESTIME : cote relevée sur le terre-plein derrière la crête (talus de 5 à 10 m du pied à la crête)
+source = "IGN BD ORTHO 20 cm : pied de l'enrochement (bord des blocs secs) ; premier jet OSM natural=water"
+motif = "talus d'enrochement : trait au pied de l'enrochement (consigne d'ETDEL du 13/11/2026), relevé sur la BD ORTHO à 20 cm, OSM étant à plus de 3 m"
+[[squelette.corrections]]
+quoi = "Talus d'enrochement : presqu'île de la CIM, du poste 7 au poste CIM 08"
+# Premier jet (OSM) en crête du talus : pied relevé tous les 10 m sur la BD ORTHO à 20 cm, à +5,6 m d'OSM en médiane
+# (10 et 90 % : +4,4 et +8,0 m ; 100 % des stations à plus de 3 m), lissé sur 50 m, simplifié à 1,5 m : 6 sommets
+# pour 232 m.
+ligne = [[606109.7, 469805.4], [606101.1, 469812.7], [606003.5, 469833.6], [605953.9, 469840.7],
+         [605895.1, 469852.7], [605884.3, 469849.6]]
+largeur = 11.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 8
+retrait = [12.0, 20.0]   # ESTIME : cote relevée sur le terre-plein derrière la crête (talus de 5 à 10 m du pied à la crête)
+source = "IGN BD ORTHO 20 cm : pied de l'enrochement (bord des blocs secs) ; premier jet OSM natural=water"
+motif = "talus d'enrochement : trait au pied de l'enrochement (consigne d'ETDEL du 13/11/2026), relevé sur la BD ORTHO à 20 cm, OSM étant à plus de 3 m"
+[[squelette.corrections]]
+quoi = "Talus d'enrochement : presqu'île de la CIM, rive Est, du poste CIM 08 au bassin René Coty"
+# Premier jet (OSM) en crête du talus : pied relevé tous les 10 m sur la BD ORTHO à 20 cm, à +5,2 m d'OSM en médiane
+# (10 et 90 % : +0,3 et +11,1 m ; 78 % des stations à plus de 3 m), lissé sur 50 m, simplifié à 1,5 m : 44 sommets
+# pour 2226 m.
+ligne = [[608203.0, 469719.0], [608196.3, 469730.3], [608186.9, 469733.6], [608164.0, 469748.2],
+         [608157.9, 469767.8], [608156.6, 469785.7], [608148.2, 469811.9], [608118.6, 469807.4],
+         [608118.4, 469811.1], [608105.0, 469814.9], [607994.4, 469768.2], [607988.7, 469755.9],
+         [607804.0, 469679.0], [607774.5, 469671.8], [607709.4, 469646.0], [607692.0, 469635.4],
+         [607630.2, 469606.6], [607570.4, 469605.3], [606955.7, 469680.8], [606896.3, 469689.2],
+         [606887.0, 469695.6], [606847.4, 469701.6], [606827.4, 469702.9], [606816.8, 469698.8],
+         [606806.9, 469700.1], [606728.2, 469710.9], [606659.7, 469725.1], [606639.5, 469726.3],
+         [606620.6, 469733.5], [606580.5, 469740.8], [606570.5, 469741.4], [606539.7, 469733.6],
+         [606470.9, 469735.5], [606461.0, 469737.1], [606448.0, 469749.6], [606427.8, 469751.9],
+         [606417.2, 469750.8], [606411.3, 469745.6], [606401.5, 469747.1], [606283.4, 469769.2],
+         [606258.3, 469776.1], [606238.8, 469787.1], [606130.5, 469806.4], [606119.7, 469802.4]]
+largeur = 17.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 8
+retrait = [12.0, 20.0]   # ESTIME : cote relevée sur le terre-plein derrière la crête (talus de 5 à 10 m du pied à la crête)
+source = "IGN BD ORTHO 20 cm : pied de l'enrochement (bord des blocs secs) ; premier jet OSM natural=water"
+motif = "talus d'enrochement : trait au pied de l'enrochement (consigne d'ETDEL du 13/11/2026), relevé sur la BD ORTHO à 20 cm, OSM étant à plus de 3 m"
+[[squelette.corrections]]
+quoi = "Talus d'enrochement : bassin Théophile Ducrocq, rive Nord-Est, devant le stockage de pales"
+# Premier jet (OSM) en crête du talus : pied relevé tous les 10 m sur la BD ORTHO à 20 cm, à +3,8 m d'OSM en médiane
+# (10 et 90 % : -0,4 et +6,5 m ; 58 % des stations à plus de 3 m), lissé sur 50 m, simplifié à 1,5 m : 9 sommets
+# pour 711 m.
+ligne = [[605974.3, 470272.6], [605983.0, 470267.4], [606032.1, 470257.9], [606041.5, 470254.0],
+         [606258.3, 470216.0], [606464.4, 470176.1], [606590.8, 470150.5], [606667.4, 470130.1],
+         [606670.0, 470130.5]]
+largeur = 10.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 8
+retrait = [12.0, 20.0]   # ESTIME : cote relevée sur le terre-plein derrière la crête (talus de 5 à 10 m du pied à la crête)
+source = "IGN BD ORTHO 20 cm : pied de l'enrochement (bord des blocs secs) ; premier jet OSM natural=water"
+motif = "talus d'enrochement : trait au pied de l'enrochement (consigne d'ETDEL du 13/11/2026), relevé sur la BD ORTHO à 20 cm, OSM étant à plus de 3 m"
+[[squelette.corrections]]
+quoi = "Talus d'enrochement : presqu'île de la CIM, rive Nord"
+# OSM au pied de l'enrochement (BD ORTHO à 20 cm : +0,4 m en médiane) : trait gardé, classe seule.
+ligne = [[604289.8, 470619.2], [604333.7, 470581.9], [604357.4, 470569.8], [604504.8, 470499.4],
+         [604596.1, 470463.4], [604609.4, 470461.5]]
+largeur = 4.0
+classe = "SLCONS"
+catslc = 8
+retrait = [12.0, 20.0]   # ESTIME : cote relevée sur le terre-plein derrière la crête (talus de 5 à 10 m du pied à la crête)
+source = "IGN BD ORTHO 20 cm : pied de l'enrochement (bord des blocs secs) ; OSM natural=water"
+motif = "talus d'enrochement, trait OSM au pied (consigne d'ETDEL du 13/11/2026) : catégorie"
+[[squelette.corrections]]
+quoi = "Talus d'enrochement : presqu'île de la CIM, môle du poste 1, face Est"
+# OSM au pied de l'enrochement (BD ORTHO à 20 cm : +2,2 m en médiane) : trait gardé, classe seule.
+ligne = [[604796.1, 470472.7], [604822.4, 470499.1], [604829.4, 470501.7], [604838.1, 470499.8],
+         [604918.7, 470428.7], [604929.2, 470411.0], [604938.9, 470406.3], [604950.6, 470391.9],
+         [604960.8, 470348.1], [604973.9, 470322.2]]
+largeur = 4.0
+classe = "SLCONS"
+catslc = 8
+retrait = [12.0, 20.0]   # ESTIME : cote relevée sur le terre-plein derrière la crête (talus de 5 à 10 m du pied à la crête)
+source = "IGN BD ORTHO 20 cm : pied de l'enrochement (bord des blocs secs) ; OSM natural=water"
+motif = "talus d'enrochement, trait OSM au pied (consigne d'ETDEL du 13/11/2026) : catégorie"
+[[squelette.corrections]]
+quoi = "Talus d'enrochement : bassin du Pacifique, rive Est"
+# OSM au pied de l'enrochement (BD ORTHO à 20 cm : +1,7 m en médiane) : trait gardé, classe seule.
+ligne = [[609323.0, 469916.0], [609337.3, 469976.4], [609337.2, 470029.6], [609334.2, 470044.0],
+         [609336.4, 470063.3], [609334.2, 470091.8], [609327.9, 470116.4], [609312.7, 470131.9],
+         [609300.5, 470136.6], [609274.0, 470157.8], [609243.3, 470192.5], [609244.2, 470199.5]]
+largeur = 4.0
+classe = "SLCONS"
+catslc = 8
+retrait = [12.0, 20.0]   # ESTIME : cote relevée sur le terre-plein derrière la crête (talus de 5 à 10 m du pied à la crête)
+source = "IGN BD ORTHO 20 cm : pied de l'enrochement (bord des blocs secs) ; OSM natural=water"
+motif = "talus d'enrochement, trait OSM au pied (consigne d'ETDEL du 13/11/2026) : catégorie"
+[[squelette.corrections]]
+quoi = "Talus d'enrochement : écluse François Ier, rive Sud de l'avant-sas"
+# OSM au pied de l'enrochement (BD ORTHO à 20 cm : +0,5 m en médiane) : trait gardé, classe seule.
+ligne = [[609034.3, 470309.8], [608962.7, 470309.0], [608953.2, 470311.9], [608941.9, 470336.1],
+         [608944.5, 470359.6], [608933.8, 470385.5], [608935.1, 470388.9], [608898.4, 470475.2],
+         [608907.7, 470478.7], [608944.6, 470388.9], [608953.8, 470393.2]]
+largeur = 4.0
+classe = "SLCONS"
+catslc = 8
+retrait = [12.0, 20.0]   # ESTIME : cote relevée sur le terre-plein derrière la crête (talus de 5 à 10 m du pied à la crête)
+source = "IGN BD ORTHO 20 cm : pied de l'enrochement (bord des blocs secs) ; OSM natural=water"
+motif = "talus d'enrochement, trait OSM au pied (consigne d'ETDEL du 13/11/2026) : catégorie"
+[[squelette.corrections]]
+quoi = "Talus d'enrochement : bassin Théophile Ducrocq, rive du quai François Mazeline"
+# OSM au pied de l'enrochement (BD ORTHO à 20 cm : +1,0 m en médiane) : trait gardé, classe seule.
+ligne = [[605971.2, 470271.4], [605908.0, 470284.8], [605895.2, 470291.3], [605757.5, 470369.9],
+         [605730.5, 470377.7], [605718.7, 470386.9], [605718.0, 470401.5]]
+largeur = 4.0
+classe = "SLCONS"
+catslc = 8
+retrait = [12.0, 20.0]   # ESTIME : cote relevée sur le terre-plein derrière la crête (talus de 5 à 10 m du pied à la crête)
+source = "IGN BD ORTHO 20 cm : pied de l'enrochement (bord des blocs secs) ; OSM natural=water"
+motif = "talus d'enrochement, trait OSM au pied (consigne d'ETDEL du 13/11/2026) : catégorie"
+[[squelette.corrections]]
+quoi = "Angle Nord-Ouest du môle du quai François Mazeline : talus"
+# Premier jet OSM (way/87825149) gardé, 64 m, à la suite de la correction précédente. Le LiDAR HD (MNT à 1 m) y montre une
+# pente de 0 à 4,5 m sur 15 m vers l'Est (talus ou cale, débris de pontons à l'Ouest sur la BD ORTHO à 20 cm) : relevée de
+# 4 à 12 m en retrait, la cote tombait dans la pente (3,65 m) ; le terre-plein derrière est à 4,4 à 4,6 m. Cote relevée
+# comme pour les autres talus. Catégorie non donnée : enrochement non vérifié.
+ligne = [[605718.0, 470401.5], [605722.6, 470427.7], [605715.6, 470429.2], [605716.0, 470432.1], [605732.6, 470428.5],
+         [605743.0, 470427.6]]   # premier jet (OSM)
+largeur = 3.0
+classe = "SLCONS"
+retrait = [12.0, 20.0]   # ESTIME : comme les autres talus, terre-plein derrière la crête
+source = "IGN LiDAR HD (MNT à 1 m) : profils du talus ; premier jet OSM natural=water"
+motif = "talus : cote relevée de 12 à 20 m en retrait (relecture du 14/11/2026 ; la règle du quai la prenait dans la pente)"
+[[squelette.corrections]]
+quoi = "Tête du môle du poste 1 : appontement rendu à l'eau"
+# Premier jet (OSM) : la charpente triangulaire de l'appontement de tête (BD ORTHO à 20 cm : poutres sur l'eau, duc-
+# d'Albe au bout) y était de la terre, cotée 0,00 m (le LiDAR HD voit l'eau sous la charpente) : ce n'est pas un ouvrage
+# bas, c'est un appontement sur pieux, qui vient à l'étape 6. Trait : pied du talus de la tête du môle, relevé sur la BD
+# ORTHO à 20 cm et la courbe de la PM du coefficient 95 du LiDAR HD.
+ligne = [[604854.6, 470485.5], [604834.0, 470502.0], [604818.5, 470495.3], [604817.0, 470479.5], [604824.5, 470475.8], [604829.0, 470470.5]]
+largeur = 30.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 8
+retrait = [12.0, 20.0]   # ESTIME : cote relevée sur le terre-plein derrière la crête, comme les autres talus
+source = "IGN BD ORTHO 20 cm : pied du talus de la tête du môle ; IGN LiDAR HD (MNT à 1 m)"
+motif = "appontement sur pieux de la tête du môle rendu à l'eau (étape 6) ; trait au pied du talus"
+[[squelette.corrections]]
+quoi = "Bassin René Coty, anse Nord : talus d'enrochement"
+# Premier jet (OSM natural=water) : la limite du bassin coupait l'anse, 5 m dans l'eau au Nord et en travers de son
+# angle Nord-Est (0,4 ha d'eau en terre, cotes 2,50 et 3,40 m). Pied relevé sur la BD ORTHO à 20 cm (bord des blocs
+# secs) et le LiDAR HD (MNT à 0,5 m : crête à 4,7-5,1 m, eau sous 0 m) : face Ouest à x = 608 030 (608 022 à 4,0-4,9 m,
+# 608 030 sous 0 m de y = 470 520 à 470 560), face Nord à y = 470 569 (blocs de 470 569 à 470 577), puis au Nord-Est
+# jusqu'au premier jet à 608 097,5 / 470 589 ; au Sud, jusqu'au quai de l'Atlantique (608 036 / 470 500, où le pied
+# rencontre son arête). Le bout du quai au-delà, 37 m sur pieux (LiDAR HD : eau sous le tablier, -3,5 à +2,4 m), et le
+# duc-d'Albe rond de sa tête sont rendus à l'eau : étape 6. Zone de 35 m pour les couvrir.
+ligne = [[608036.4, 470500.0], [608031.0, 470530.0], [608030.0, 470568.0], [608074.0, 470570.0], [608083.0, 470586.0],
+         [608097.5, 470589.0]]
+largeur = 35.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 8
+retrait = [12.0, 20.0]   # ESTIME : comme les autres talus
+source = "IGN BD ORTHO 20 cm : pied de l'enrochement (bord des blocs secs) ; IGN LiDAR HD (MNT à 0,5 m)"
+motif = "talus d'enrochement : trait au pied de l'enrochement (consigne d'ETDEL du 13/11/2026), OSM coupant l'anse dans l'eau"
+[[squelette.corrections]]
+quoi = "Mur courbe de l'anse du poste 5 : quai"
+# Mur vertical (BD ORTHO à 20 cm : ombre portée, pas de blocs) au fond de l'anse ronde entre les postes 4 et 5, compris
+# dans la zone du talus « des postes 2 à 5 » : classe seule, sans catégorie (aucune source ne la donne).
+ligne = [[605300.0, 469978.0], [605363.0, 469955.5], [605387.0, 469966.0], [605399.0, 469990.0], [605399.0, 470015.5]]
+largeur = 5.0
+classe = "SLCONS"
+source = "IGN BD ORTHO 20 cm : mur vertical ; premier jet OSM natural=water"
+motif = "bout de quai dans la zone d'un talus : catégorie d'enrochement retirée"
+[[squelette.corrections]]
+quoi = "Écluse François Ier, bajoyer Ouest de l'avant-sas : quai"
+# Musoir Sud de l'écluse, 9 m de large entre le bassin René Coty et la chambre de la porte aval : murs verticaux des
+# deux faces et fond de la chambre (BD ORTHO à 20 cm), compris dans la zone du talus voisin : classe seule, sans
+# catégorie.
+ligne = [[608903.0, 470477.0], [608940.0, 470389.0], [608953.8, 470393.2]]   # axe du musoir
+largeur = 8.0
+classe = "SLCONS"
+retrait = [2.0, 6.0]   # ESTIME : musoir de 9 m de large entre le bassin et la chambre de la porte ; cote relevée sur lui
+source = "IGN BD ORTHO 20 cm : mur vertical ; premier jet OSM natural=water"
+motif = "bout de quai dans la zone d'un talus : catégorie d'enrochement retirée"
+[[squelette.corrections]]
+quoi = "Sas Quinette de Rochemont, bajoyer Sud"
+# Bajoyer vertical (BD ORTHO à 20 cm), trait OSM à moins de 0,9 m de l'arête : gardé. Catégorie quai, comme le bajoyer
+# du même sas au pilote (LHV-SLCONS-0020, CATSLC 6).
+ligne = [[604781.0, 471298.1], [605050.2, 471303.5], [605092.0, 471304.2]]
+largeur = 4.0
+classe = "SLCONS"
+catslc = 6
+source = "IGN BD ORTHO 20 cm : bajoyer vertical ; premier jet OSM natural=water ; catégorie du pilote (LHV-SLCONS-0020)"
+motif = "bajoyer de sas : catégorie quai, comme au pilote"
+[[squelette.corrections]]
+quoi = "Sas Quinette de Rochemont, bajoyer Nord"
+# Comme le bajoyer Sud.
+ligne = [[605101.4, 471334.5], [605050.3, 471333.4], [604781.0, 471327.9]]
+largeur = 4.0
+classe = "SLCONS"
+catslc = 6
+source = "IGN BD ORTHO 20 cm : bajoyer vertical ; premier jet OSM natural=water ; catégorie du pilote (LHV-SLCONS-0020)"
+motif = "bajoyer de sas : catégorie quai, comme au pilote"
+[[squelette.corrections]]
+quoi = "Plage du bassin René Coty, au Nord-Ouest du quai de l'Asie"
+# Plage de sable (BD ORTHO à 20 cm) : côte naturelle, contour à la courbe de la PM du coefficient 95 du LiDAR HD.
+ligne = [[608204.6, 469718.4], [608235.5, 469719.7], [608258.4, 469718.5], [608267.5, 469721.4],
+         [608291.8, 469739.5], [608293.6, 469744.3], [608290.4, 469758.4]]
+largeur = 20.0
+trait = "pm95"
+classe = "COALNE"
+source = "IGN LiDAR HD (MNT à 1 m), courbe de la PM du coefficient 95 ; IGN BD ORTHO 20 cm : plage"
+motif = "côte naturelle : contour à la courbe de la PM du coefficient 95 du LiDAR HD"
+[[squelette.corrections]]
+quoi = "Plage du bassin du Pacifique, au pied Sud de l'écluse"
+# Plage de sable et estran (BD ORTHO à 20 cm) : côte naturelle.
+ligne = [[609202.4, 470240.4], [609175.1, 470253.9], [609128.8, 470288.0], [609114.4, 470303.7],
+         [609079.9, 470318.4], [609059.1, 470314.8]]
+largeur = 20.0
+trait = "pm95"
+classe = "COALNE"
+source = "IGN LiDAR HD (MNT à 1 m), courbe de la PM du coefficient 95 ; IGN BD ORTHO 20 cm : plage"
+motif = "côte naturelle : contour à la courbe de la PM du coefficient 95 du LiDAR HD"
+[[squelette.corrections]]
+quoi = "Quais Pierre Callet et Joannes Couvert : arête redressée"
+# Arête : profils en travers tous les 10 m, face Est de 606 341 à 604 834 (152 profils) et face Ouest (55) ; bord au
+# LiDAR HD (mi-hauteur entre le terre-plein et l'eau, MNT rééchantillonné à 0,5 m : 86 et 51 profils gardés, écarts-
+# types 0,32 et 0,49 m) et à la BD ORTHO à 20 cm (plus forte baisse de luminance vers l'eau : 104 et 52, 0,48 et
+# 0,11 m) ; une droite ajustée sur chacune, la ligne est leur moyenne ; coin au croisement des deux faces. OSM est
+# de -0,1 à +1,1 m (face Est) et de +0,7 à +1,1 m (face Ouest) côté terre de l'arête. Sommets du milieu :
+# changements de cote du terre-plein (médiane du MNT de 5 à 12 m en retrait, par pas de 10 m) : 4,62 à 4,72 jusqu'à
+# 605 759 (quai Joannes Couvert), 4,92 à 5,00 jusqu'à 605 360, 4,54 à 4,72 au-delà (quai Pierre Callet). Bout Ouest à
+# l'angle du quai (sommet 5 recalé, décision d'ETDEL du 14/11/2026), sur la droite prolongée de 28 m, croisement de la face
+# Est de l'éperon (604 261,20 / 471 096,08), et 3 m au-delà, dans l'éperon, pour que la zone couvre l'angle (la correction
+# de la face Est, qui suit, fait foi sur l'éperon) : là, la face mesurée (profils tous les 2 m sur 30 m, LiDAR HD et BD ORTHO 20 cm) est de +0,1 à +0,6 m
+# côté terre de la droite. Redan de 605 360 à 605 759 (relu le 14/11/2026, profils
+# tous les 10 m sur la BD ORTHO à 20 cm et le LiDAR HD, chaque face à part) : la face du terre-plein à 4,92-5,00 m est
+# 5,4 à 6,4 m plus vers l'eau que la droite d'ensemble ; les deux faces voisines sont à moins de 1 m d'elle.
+ligne = [[604258.33, 471096.96], [604836.9, 470918.7], [605359.7, 470829.9], [605358.8, 470824.5], [605757.9, 470755.7],
+         [605759.0, 470762.0], [606340.6, 470663.2]]
+largeur = 7.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 6
+source = "IGN BD ORTHO 20 cm et LiDAR HD (MNT à 1 m) : arête mesurée ; premier jet OSM"
+motif = "quai droit : arête redressée sur la BD ORTHO à 20 cm et le LiDAR HD"
+[[squelette.corrections]]
+quoi = "Éperon du terminal de croisière, face Est"
+# Sommet 5 recalé (décision d'ETDEL du 14/11/2026) : la limite commune suit l'axe de l'éperon, Port 2000 en a la face Est,
+# le pilote la face Ouest. Arête mesurée en travers tous les 2 m (coordonnées le long du côté commun, s depuis la tête,
+# d vers l'Est-Sud-Est) : BD ORTHO 20 cm, pied de la face Est (le dessus, haut de 4,7 à 4,9 m, y est couché d'environ
+# 1,3 m vers l'Ouest-Nord-Ouest : la face se voit en biais) à d = +1,0 à +1,9 m de s = 24 à 36 ; IGN LiDAR HD, MNS à
+# mi-hauteur (deux extraits, le pilote et Port 2000, à 0,5 m l'un de l'autre), +1,0 à +1,9 m ; dessus large de 3,25 à
+# 3,45 m (BD ORTHO). Ligne : d = +1,45 m de s = 10,5 au croisement de l'arête du quai Pierre Callet prolongée (angle du
+# quai) ; tête ronde, 6 à 7 m de diamètre, en trois sommets (pied de la face Est au LiDAR HD et à la BD ORTHO, +3,2 à
+# +3,4 m) ; premier sommet hors du patch, au Sud-Ouest de la tête. Plus fin que TOLERANCE, le contour de la tête est
+# simplifié. Cote : celle du pilote (LHV-LNDARE-0021, bande de la face Ouest de l'éperon et du terminal, 5,00 m, audit
+# des cotes du 11/11/2026 validé par ETDEL), l'éperon n'ayant qu'un couronnement (raccord des deux zones, décision d'ETDEL
+# du 14/11/2026 : écart de plus de 5 cm, Port 2000 prend la cote du pilote). Mesurée ici, elle ne tient pas : la règle
+# du quai (MNT de 4 à 12 m en retrait) sort de la demi-largeur, et à 0,7 m de la face le MNT donne 2,40 m (il n'a pas
+# le dessus au-delà de s = 25, que le LiDAR HD classe hors sol) ; le MNS sur la demi-largeur, de s = 10 à 36, donne
+# 4,91 m au quantile 90 % comme une crête de digue (deux extraits ; médiane 3,90 et 4,14, prise sur le bord), soit 9 cm
+# sous le pilote. Pas de catégorie : la face Est n'est pas un quai d'accostage (pas de CATSLC 6 ; relecture du 14/11/2026).
+ligne = [[604239.47, 471063.84], [604243.75, 471062.84], [604247.88, 471069.69], [604247.55, 471072.79],
+         [604261.20, 471096.08]]   # dernier sommet : angle du quai, sur l'arête de la correction précédente
+largeur = 4.0   # la zone couvre toute la moitié d'éperon, tête comprise (3,4 m au plus) : rien du premier jet n'y reste
+trait = "ligne"
+classe = "SLCONS"
+cote = 5.00   # x3d_hauteur du tronçon et de sa bande, non mesurée : cote du pilote (LHV-LNDARE-0021)
+source = "IGN BD ORTHO 20 cm et LiDAR HD (MNS et MNT à 1 m) : arête mesurée ; cote du pilote (LHV-LNDARE-0021) ; premier jet OSM"
+motif = "sommet 5 recalé (décision d'ETDEL du 14/11/2026) : face Est de l'éperon, arête mesurée sur la BD ORTHO à 20 cm et le LiDAR HD ; cote du pilote, un seul couronnement pour l'éperon"
+[[squelette.corrections]]
+quoi = "Quai de l'Atlantique : arête redressée"
+# Arête : 80 profils tous les 10 m ; LiDAR HD 62 et BD ORTHO à 20 cm 66 profils gardés (écarts-types 0,51 et 0,24 m
+# ; le LiDAR 0,8 m plus vers la terre), droite moyenne. OSM de -0,4 à +0,4 m de l'arête. Terre-plein de 4,60 à 4,69
+# m ; ses 37 derniers mètres au Nord-Est (2,6 m) sont un tablier sur pieux, rendu à l'eau (anse Nord).
+ligne = [[607422.0, 470042.6], [608036.4, 470500.0]]   # s'arrête au pied du talus de l'anse Nord (voir cette correction)
+largeur = 3.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 6
+source = "IGN BD ORTHO 20 cm et LiDAR HD (MNT à 1 m) : arête mesurée ; premier jet OSM"
+motif = "quai droit : arête redressée sur la BD ORTHO à 20 cm et le LiDAR HD"
+[[squelette.corrections]]
+quoi = "Quai des Amériques : arête redressée"
+# Arête : 49 profils ; LiDAR HD 29 et BD ORTHO à 20 cm 35 gardés (écarts-types 0,45 et 1,15 m : navires et grues à
+# quai), droite moyenne. OSM de +1,4 à -0,3 m de l'arête. Terre-plein de 4,35 à 4,42 m.
+ligne = [[608335.4, 470563.3], [608829.3, 470625.2]]
+largeur = 3.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 6
+source = "IGN BD ORTHO 20 cm et LiDAR HD (MNT à 1 m) : arête mesurée ; premier jet OSM"
+motif = "quai droit : arête redressée sur la BD ORTHO à 20 cm et le LiDAR HD"
+[[squelette.corrections]]
+quoi = "Quais de l'Asie et d'Osaka : arête redressée"
+# Arête : face Nord-Ouest (quai de l'Asie, 60 profils, LiDAR HD 56 et BD ORTHO à 20 cm 53 gardés, écarts-types 0,33
+# et 0,06 m) et face Nord-Est (quai d'Osaka, 50 profils, 43 et 50, 0,28 et 0,08 m), droite moyenne de chacune, coin
+# à leur croisement. OSM de +0,1 à +0,6 m côté terre. Terre-plein de 4,33 à 4,43 m et de 4,42 à 4,52 m.
+ligne = [[609247.3, 469826.5], [608819.3, 470104.1], [608263.0, 469870.2]]
+largeur = 3.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 6
+source = "IGN BD ORTHO 20 cm et LiDAR HD (MNT à 1 m) : arête mesurée ; premier jet OSM"
+motif = "quai droit : arête redressée sur la BD ORTHO à 20 cm et le LiDAR HD"
+[[squelette.corrections]]
+quoi = "Bassin Bellot, quai Sud : arête redressée"
+# Dalle de 76 × 25 m (1 820 m²) au droit du quai, de 605 668 à 605 748 : terre, et non eau comme dans OSM (LiDAR HD :
+# 4,55 à 5,02 m, médiane 4,96 ; BD ORTHO à 20 cm : dalle de béton ; plan du SHOM : terre-plein en saillie du quai Hermann
+# du Pasquier) ; contour au bord du MNT au-dessus de la PM du coefficient 95, rectangle ajusté.
+# Arête : 148 profils ; le LiDAR HD n'y sert pas (l'eau du bassin à flot est au-dessus du niveau moyen le jour du
+# levé), BD ORTHO à 20 cm seule, 141 profils gardés, écart-type 0,09 m. OSM de -0,4 à +1,2 m de l'arête. Terre-plein
+# de 5,12 à 5,34 m.
+ligne = [[606520.3, 470914.6], [605743.5, 471046.9], [605747.7, 471071.4], [605671.6, 471084.4], [605667.5, 471059.8],
+         [605060.0, 471163.3]]   # avec la dalle de 605 668 à 605 748 (voir le motif)
+largeur = 26.0   # profondeur de la dalle (25 m) : la dalle entière à gauche de la ligne
+trait = "ligne"
+classe = "SLCONS"
+catslc = 6
+source = "IGN BD ORTHO 20 cm et LiDAR HD (MNT à 1 m) : arête mesurée ; premier jet OSM"
+motif = "quai droit : arête redressée sur la BD ORTHO à 20 cm et le LiDAR HD"
+[[squelette.corrections]]
+quoi = "Bassin Bellot, quai Nord, partie Est : arête redressée"
+# Arête : 48 profils ; BD ORTHO à 20 cm seule (voir le quai Sud), 39 gardés, écart-type 0,20 m. OSM de 0,3 à 0,6 m
+# côté eau. Terre-plein de 4,58 à 4,66 m.
+ligne = [[606100.1, 471204.7], [606576.0, 471123.8]]
+largeur = 3.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 6
+source = "IGN BD ORTHO 20 cm et LiDAR HD (MNT à 1 m) : arête mesurée ; premier jet OSM"
+motif = "quai droit : arête redressée sur la BD ORTHO à 20 cm et le LiDAR HD"
+[[squelette.corrections]]
+quoi = "Bassin Bellot, quai Nord, partie Ouest : arête redressée"
+# Arête : 52 profils ; BD ORTHO à 20 cm seule, 45 gardés, écart-type 0,11 m. OSM de -1,3 à +0,9 m de l'arête. Terre-
+# plein de 4,15 à 4,35 m.
+ligne = [[605483.4, 471312.1], [605998.6, 471224.5]]
+largeur = 3.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 6
+source = "IGN BD ORTHO 20 cm et LiDAR HD (MNT à 1 m) : arête mesurée ; premier jet OSM"
+motif = "quai droit : arête redressée sur la BD ORTHO à 20 cm et le LiDAR HD"
+[[squelette.corrections]]
+quoi = "Quai du Havre : arête redressée"
+# Arête : profils en travers tous les 10 m de 605 392 à 609 594 (428), bord du quai au LiDAR HD (mi-hauteur entre le
+# terre-plein et l'eau, MNT rééchantillonné à 0,5 m : 313 profils lisibles, les autres sous un navire à quai) et à la
+# BD ORTHO à 20 cm (plus forte baisse de luminance vers l'eau : 410 profils) ; une droite ajustée sur chacune (écarts
+# rejetés au-delà de 1 m : 288 et 327 profils gardés, écarts-types 0,47 et 0,28 m), la ligne est leur moyenne ; la BD
+# ORTHO est en moyenne 0,5 m plus vers l'eau que le LiDAR HD. Bouts : croisements avec les faces voisines du premier
+# jet. Sommet du milieu : changement de cote du terre-plein (médiane du MNT de 5 à 12 m en retrait, par pas de 10 m :
+# 5,06 à 5,10 jusqu'à 606 025, 4,48 à 4,53 au-delà), extension Ouest, hors de la voie OSM « Quai du Havre ». OSM est de
+# 0,1 à 1,6 m de cette arête, côté eau. Le MNT porte des portiques et des creux sous les navires à quai : la médiane
+# d'un long tronçon n'en dépend pas.
+ligne = [[605392.50, 469203.25], [606015.11, 469083.17], [609594.18, 468392.92]]
+largeur = 3.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 6
+source = "IGN BD ORTHO 20 cm et LiDAR HD (MNT à 1 m) : arête mesurée ; premier jet OSM way/261472407"
+motif = "quai droit : arête redressée sur la BD ORTHO à 20 cm et le LiDAR HD"
+[[squelette.corrections]]
+quoi = "Quai du Havre, face Ouest : quai"
+# Mur vertical de 104 m (BD ORTHO à 20 cm : arête droite, ombre, poste à deux ducs-d'Albe reliés par une passerelle à
+# son pied Sud) ; le plan du SHOM à 1 m le trace en trait de quai, sans le symbole d'enrochement, l'eau devant lui
+# découvrant (« Dns »). Trait du premier jet gardé (OSM) ; le mur du Nord qui le prolonge vers l'Ouest reste sans
+# catégorie (aucune source ne la donne).
+ligne = [[605392.5, 469203.3], [605412.0, 469305.0]]
+largeur = 4.0
+classe = "SLCONS"
+catslc = 6
+source = "SHOM, plan à 1 m : trait de quai ; IGN BD ORTHO 20 cm : mur vertical, poste à ducs-d'Albe ; premier jet OSM"
+motif = "face Ouest du quai du Havre : catégorie quai (plan du SHOM, BD ORTHO)"
+
+# Bassin de l'Eure (décision d'ETDEL du 14/11/2026). OSM ne nomme aucun de ses quais : noms lus sur le plan du SHOM à
+# 1 m (vue extension_eure_plan.png de son dossier controle/) ; quai Nord, rive Sud et têtes de môles sans nom.
+# Arêtes : profils en travers tous les 10 m ; bord au LiDAR HD (MNT rééchantillonné à 0,5 m) à mi-hauteur entre le
+# terre-plein et l'eau du bassin à flot (1,55 m au-dessus du niveau moyen le jour du levé : marche de 1,5 m au moins
+# exigée) et à la BD ORTHO à 20 cm (plus forte baisse de luminance vers l'eau) ; une droite ajustée sur chacune, la
+# ligne est leur moyenne. Sur la rive Est, le bord de la BD ORTHO est de 0,5 à 1,1 m plus vers l'eau que celui du LiDAR
+# (sur la rive Ouest, de -0,2 à +0,2 m) : vue oblique du mur sur la photo, ESTIME. Têtes de môles, musoirs, portes des
+# formes, coins arrondis et redans courts : premier jet OSM, relu sur la BD ORTHO à 20 cm (à moins de 1 m du bord vu).
+[[squelette.corrections]]
+quoi = "Bassin de l'Eure, quai de la Guinée : arête redressée"
+# Quai Ouest, partie Sud, du coin Sud-Ouest à l'encoche : 369 m, 36 profils, LiDAR HD 36 et BD ORTHO 32 gardés
+# (écarts-types 0,17 et 0,11 m), aligné à 0,2 m près sur le quai du Cameroun. OSM de 0,4 à 1,0 m côté eau. Coin Sud-
+# Ouest arrondi (premier sommet, nœud OSM) et encoche de 15 × 15 m (605 401 à 605 421 / 471 764 à 471 785 ; BD ORTHO :
+# fond en pente, cale ou escalier, à saisir à la main si c'est une cale) gardés comme OSM. Terre-plein de 4,34 à 4,49 m.
+ligne = [[605297.9, 471409.4], [605299.2, 471415.0], [605415.3, 471764.0], [605400.6, 471769.4], [605405.5, 471784.8],
+         [605420.8, 471781.0]]
+largeur = 3.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 6
+objnam = "Quai de la Guinée"   # lu sur la carte (plan du SHOM à 1 m) ; OSM ne nomme pas les quais de l'Eure
+source = "IGN BD ORTHO 20 cm et LiDAR HD (MNT à 1 m) : arête mesurée ; SHOM, plan à 1 m (nom) ; premier jet OSM"
+motif = "quai droit : arête redressée sur la BD ORTHO à 20 cm et le LiDAR HD ; nom lu sur le plan du SHOM"
+[[squelette.corrections]]
+quoi = "Bassin de l'Eure, quai du Cameroun : arête redressée"
+# Quai Ouest, partie Nord, de l'encoche au pied du pont : 222 m, 22 profils, LiDAR HD 22 et BD ORTHO 22 gardés
+# (écarts-types 0,20 et 0,10 m). OSM de 0,4 à 0,7 m côté eau. Angle au pied du pont jusqu'au sommet de la limite
+# (605 497,7 / 471 996,5), puis le long de la rive Ouest du passage, hors du patch. Terre-plein de 4,29 à 4,37 m.
+ligne = [[605420.8, 471781.0], [605491.2, 471992.5], [605497.7, 471996.5], [605500.3, 472000.0]]
+largeur = 3.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 6
+objnam = "Quai du Cameroun"   # lu sur la carte (plan du SHOM à 1 m)
+source = "IGN BD ORTHO 20 cm et LiDAR HD (MNT à 1 m) : arête mesurée ; SHOM, plan à 1 m (nom) ; premier jet OSM"
+motif = "quai droit : arête redressée sur la BD ORTHO à 20 cm et le LiDAR HD ; nom lu sur le plan du SHOM"
+[[squelette.corrections]]
+quoi = "Bassin de l'Eure, quai Nord : arête redressée"
+# Du pied Sud-Est du pont (bout prolongé de 5 m sous le pont, hors du patch) au redan : 41 m, 4 profils, LiDAR HD et BD
+# ORTHO 4 et 4 ; redan en V d'une dalle en saillie (605 555 à 605 582, BD ORTHO), sommet du milieu au nœud OSM. OSM de
+# 1,3 à 0,3 m côté eau. Sans nom sur le plan du SHOM. Terre-plein 4,42 m.
+ligne = [[605512.5, 472003.0], [605555.1, 472018.6], [605559.9, 472009.2], [605582.4, 472019.0]]
+largeur = 3.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 6
+source = "IGN BD ORTHO 20 cm et LiDAR HD (MNT à 1 m) : arête mesurée ; premier jet OSM"
+motif = "quai droit : arête redressée sur la BD ORTHO à 20 cm et le LiDAR HD"
+[[squelette.corrections]]
+quoi = "Bassin de l'Eure, quai de Marseille : arête redressée"
+# Quai Nord-Est, du redan au pertuis Paul Vatine (bout prolongé de 4 m dans le pertuis, hors du patch) : 141 m, 14
+# profils, LiDAR HD 14 et BD ORTHO 14 gardés (écarts-types 0,30 et 0,20 m ; voilier à quai). OSM de 0,4 m côté eau à
+# 0,1 m côté terre. Terre-plein de 4,32 à 4,37 m.
+ligne = [[605582.4, 472019.0], [605636.9, 471884.6]]
+largeur = 3.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 6
+objnam = "Quai de Marseille"   # lu sur la carte (plan du SHOM à 1 m : « Q. de Marseille »)
+source = "IGN BD ORTHO 20 cm et LiDAR HD (MNT à 1 m) : arête mesurée ; SHOM, plan à 1 m (nom) ; premier jet OSM"
+motif = "quai droit : arête redressée sur la BD ORTHO à 20 cm et le LiDAR HD ; nom lu sur le plan du SHOM"
+[[squelette.corrections]]
+quoi = "Bassin de l'Eure, têtes des môles des formes de radoub et môle au Nord du bassin fluvial : quai"
+# Murs verticaux (BD ORTHO à 20 cm) du musoir Nord de la forme n° 4 à l'entrée du bassin fluvial : trait du premier jet
+# gardé (OSM de +0,1 à +1,0 m côté terre de l'arête mesurée sur la tête du môle 4-6, +0,3 à +0,5 m au môle du bassin
+# fluvial) ; catégorie quai. Les bateaux-portes, dans cette zone, ont leur propre correction (la suivante fait foi).
+zone = [[605515.0, 471470.0], [605560.0, 471470.0], [605625.0, 471650.0], [605610.0, 471668.0], [605580.0, 471668.0],
+        [605515.0, 471480.0]]
+classe = "SLCONS"
+catslc = 6
+source = "IGN BD ORTHO 20 cm : murs verticaux ; premier jet OSM natural=water"
+motif = "têtes de môles en mur vertical : catégorie quai"
+[[squelette.corrections]]
+quoi = "Forme de radoub n° 4 : bateau-porte"
+# La forme (way/74164187) est hors du patch, porte fermée en tout temps, décor (décision d'ETDEL du 14/11/2026) : le trait
+# ferme la forme à son bateau-porte, face sur le bassin de l'Eure (premier jet OSM, bord vu sur la BD ORTHO à 20 cm),
+# la limite du patch passe sur sa face côté forme. Sans catégorie (aucune source ne la donne). Sans cote : le LiDAR HD à
+# 1 m ne voit pas le dessus du bateau-porte (de l'eau du bassin, 1,55 m, au fond de la forme vide, -4 à -6 m).
+ligne = [[605603.9, 471643.0], [605594.2, 471613.3]]
+largeur = 1.5
+classe = "SLCONS"
+retrait = [30.0, 30.0]   # aucune mesure (forme vide d'un côté, bassin de l'autre) : sans cote, voir le motif
+source = "OSM way/74543523 et way/74164187 ; IGN BD ORTHO 20 cm : bateau-porte"
+motif = "forme de radoub hors du patch, fermée à sa porte (décision d'ETDEL du 14/11/2026)"
+[[squelette.corrections]]
+quoi = "Forme de radoub n° 6 : bateau-porte"
+# La forme (way/74089824) est hors du patch, porte fermée en tout temps, décor (décision d'ETDEL du 14/11/2026) : le trait
+# ferme la forme à son bateau-porte, face sur le bassin de l'Eure (premier jet OSM, bord vu sur la BD ORTHO à 20 cm),
+# la limite du patch passe sur sa face côté forme. Sans catégorie (aucune source ne la donne). Sans cote : le LiDAR HD à
+# 1 m ne voit pas le dessus du bateau-porte (de l'eau du bassin, 1,55 m, au fond de la forme vide, -4 à -6 m).
+ligne = [[605582.4, 471576.3], [605577.1, 471561.0]]
+largeur = 1.5
+classe = "SLCONS"
+retrait = [30.0, 30.0]   # aucune mesure (forme vide d'un côté, bassin de l'autre) : sans cote, voir le motif
+source = "OSM way/74543523 et way/74089824 ; IGN BD ORTHO 20 cm : bateau-porte"
+motif = "forme de radoub hors du patch, fermée à sa porte (décision d'ETDEL du 14/11/2026)"
+[[squelette.corrections]]
+quoi = "Forme de radoub n° 5 : bateau-porte"
+# La forme (way/74081250) est hors du patch, porte fermée en tout temps, décor (décision d'ETDEL du 14/11/2026) : le trait
+# ferme la forme à son bateau-porte, face sur le bassin de l'Eure (premier jet OSM, bord vu sur la BD ORTHO à 20 cm),
+# la limite du patch passe sur sa face côté forme. Sans catégorie (aucune source ne la donne). Sans cote : le LiDAR HD à
+# 1 m ne voit pas le dessus du bateau-porte (de l'eau du bassin, 1,55 m, au fond de la forme vide, -4 à -6 m).
+ligne = [[605571.7, 471543.6], [605564.1, 471521.7]]
+largeur = 1.5
+classe = "SLCONS"
+retrait = [30.0, 30.0]   # aucune mesure (forme vide d'un côté, bassin de l'autre) : sans cote, voir le motif
+source = "OSM way/74543523 et way/74081250 ; IGN BD ORTHO 20 cm : bateau-porte"
+motif = "forme de radoub hors du patch, fermée à sa porte (décision d'ETDEL du 14/11/2026)"
+[[squelette.corrections]]
+quoi = "Bassin de l'Eure, quai Renaud : arête redressée"
+# Du pertuis Paul Vatine (bout prolongé de 6 m dedans, hors du patch) au musoir Nord de la forme n° 4 : 193 m, 19
+# profils, LiDAR HD 19 et BD ORTHO 16 gardés (écarts-types 0,24 et 0,09 m ; deux bateaux-musées à quai). OSM de 0,2 à
+# 0,5 m côté terre. Terre-plein de 4,40 à 4,43 m.
+ligne = [[605654.5, 471850.2], [605591.5, 471662.1]]
+largeur = 3.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 6
+objnam = "Quai Renaud"   # lu sur la carte (plan du SHOM à 1 m)
+source = "IGN BD ORTHO 20 cm et LiDAR HD (MNT à 1 m) : arête mesurée ; SHOM, plan à 1 m (nom) ; premier jet OSM"
+motif = "quai droit : arête redressée sur la BD ORTHO à 20 cm et le LiDAR HD ; nom lu sur le plan du SHOM"
+[[squelette.corrections]]
+quoi = "Bassin de l'Eure, quai Est, partie Sud : arête redressée"
+# Rive du môle entre le bassin Bellot et le bassin fluvial, de l'entrée du bassin fluvial à l'arrondi de la pointe (gardé
+# comme OSM) : 103 m, 10 profils, LiDAR HD 9 et BD ORTHO 9 gardés (écarts-types 0,34 et 0,15 m ; ponton flottant et
+# bateaux à quai, étape 6). OSM de 0,3 à 0,7 m côté terre. Terre-plein de 4,33 à 4,38 m.
+ligne = [[605510.4, 471416.6], [605478.4, 471322.0]]   # premier sommet : celui de la limite (0,3 m de la droite)
+largeur = 3.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 6
+source = "IGN BD ORTHO 20 cm et LiDAR HD (MNT à 1 m) : arête mesurée ; premier jet OSM"
+motif = "quai droit : arête redressée sur la BD ORTHO à 20 cm et le LiDAR HD"
+
+# Plans d'eau à régime propre (§ 7.6.6 ; couche plans_eau du maître, gelée avec le squelette) : `nom`, `voie` (plan d'eau
+# OSM) ou `zone` (contour, m Lambert Manche) : le polygone est l'eau du squelette qui s'y trouve ; `regime` (« maree »,
+# « niveau_fixe » ou « ecluse »), `niveau` (cote d'un plan d'eau à niveau fixe, m NM). Tout le reste de l'eau du patch
+# suit la marée.
+[[plans_eau]]
+# Décisions d'ETDEL : le bassin Bellot, bassin à flot, entre au patch pour éprouver le régime d'écluse du moteur
+# (13/11/2026, soir ; docs/10_physique.md : écluse ouverte tant que la marée est à moins de 50 cm sous la PM, fermée
+# sinon ; bassin tenu à PM - 50 cm) ; le bassin de l'Eure et la chambre du sas Quinette de Rochemont entrent dans ce plan
+# d'eau (14/11/2026). Un seul plan d'eau, un seul objet : l'eau du squelette à l'Est de la porte Ouest du sas (OSM
+# way/1341503805, waterway=lock_gate, ses trois nœuds), soit la chambre du sas, sa tête Est, le bassin Bellot et le
+# bassin de l'Eure ; la tête Ouest du sas (8 à 20 m jusqu'à la limite du patch) suit la marée. Zone : la porte, puis des
+# sommets à terre ou hors du patch (bande de terre entre le sas et le bassin Bellot au Nord, le bassin Théophile Ducrocq
+# au Sud : 77 m au moins de chaque rive), qui ne coupent aucune autre eau du patch. `niveau` laissé vide : pas de cote
+# fixe. La porte Est du sas (way/1341503806) est dans le plan d'eau : chambre et bassins au même niveau.
+nom = "Bassins Bellot et de l'Eure"
+zone = [[604788.80, 471298.30], [604801.00, 471313.30], [604788.60, 471328.10],   # porte Ouest du sas, nœuds OSM
+        [604788.60, 472200.00], [606800.00, 472200.00], [606800.00, 470790.00], [605100.00, 471080.00],
+        [604788.80, 471260.00]]
+regime = "ecluse"
+source = "OSM way/87825153, way/74543523 et way/74547206 (natural=water), porte way/1341503805 ; régime : décisions d'ETDEL des 13 et 14/11/2026"
+
+[terre_pleins]
+# Cote du dessus de chaque terre-plein (bande de quai) et de chaque digue, en mètres par rapport au niveau moyen ; clé :
+# id_monde de la LNDARE. Mesurées par outils/monde_s57/squelette.py sur le LiDAR HD ([sources].relief), ramenées au
+# niveau moyen par nm_ign69 (§ 7.6.3) : quai, médiane du MNT de 4 à 12 m en retrait de l'arête ; rive en talus
+# d'enrochement, de 12 à 20 m derrière le pied (`retrait` de la correction) ; digue, quantile 90 % du MNT sur son
+# emprise. Recopiées de la sortie de l'outil ; la cote qui fait foi est x3d_hauteur dans le
+# maître, et l'outil contrôle que les deux concordent.
+# Bandes refaites le 14/11/2026 (sommet 5 recalé, décision d'ETDEL du 14/11/2026 ; règle des bandes : chaque point du
+# ruban au tronçon coté le plus proche, chaque tronçon coté sa bande, même sous AIRE_MIN) : commentaire, la correction de
+# la fiche qui porte l'ouvrage bordé, ou, pour un tronçon du premier jet, la bande d'avant dont celle-ci est un morceau.
+# Angle Nord-Ouest du môle du quai François Mazeline : la règle du quai prenait la cote dans la pente du talus (3,65 m) ;
+# relevée de 12 à 20 m en retrait comme les autres talus (correction de la fiche, relecture du 14/11/2026) : 4,40 m.
+"PDM-LNDARE-0010" = 4.00   # talus, presqu'île de la CIM, darse des postes 1 à 3 (premier jet OSM)
+"PDM-LNDARE-0011" = 4.10   # talus, presqu'île de la CIM, môle du poste 1 (premier jet OSM)
+"PDM-LNDARE-0012" = 4.45   # sas Quinette de Rochemont, tête Est (premier jet OSM)
+"PDM-LNDARE-0013" = 5.30   # sas Quinette, bajoyer Sud, et bassin Bellot, quai Sud, partie Ouest (premier jet OSM)
+"PDM-LNDARE-0014" = 4.55   # quais de la Guinée et du Cameroun, et bassin Bellot, rive Nord de son bras Ouest (premier jet OSM)
+"PDM-LNDARE-0015" = 5.10   # bassin Bellot, rive Ouest de son bras Ouest (premier jet OSM)
+"PDM-LNDARE-0016" = 5.40   # sas Quinette de Rochemont, bajoyer Nord (premier jet OSM)
+"PDM-LNDARE-0017" = 5.20   # Quai du Havre (premier jet OSM)
+"PDM-LNDARE-0018" = 4.35   # presqu'île de la CIM, môle du poste 5 (mur courbe et premier jet OSM)
+"PDM-LNDARE-0019" = 4.80   # talus, presqu'île de la CIM, rive Est, du poste CIM 08 au bassin René Coty (premier jet OSM)
+"PDM-LNDARE-0020" = 4.20   # bassin Bellot, quai Nord (deux parties et môle), et bassin de l'Eure, rive Sud-Est (premier jet OSM)
+"PDM-LNDARE-0021" = 4.35   # bassin Théophile Ducrocq, môle du quai François Mazeline (premier jet OSM)
+"PDM-LNDARE-0022" = 4.70   # talus, presqu'île de la CIM, rive Est, du poste CIM 08 au bassin René Coty (premier jet OSM)
+"PDM-LNDARE-0023" = 4.50   # talus, bassin Théophile Ducrocq, rive du quai François Mazeline (premier jet OSM)
+"PDM-LNDARE-0024" = 4.25   # bassin Bellot, quai Nord (deux parties et môle), et bassin de l'Eure, rive Sud-Est (premier jet OSM)
+"PDM-LNDARE-0025" = 4.80   # talus, presqu'île de la CIM, rive Est, du poste CIM 08 au bassin René Coty (premier jet OSM)
+"PDM-LNDARE-0026" = 4.50   # Quai Joannes Couvert (premier jet OSM)
+"PDM-LNDARE-0027" = 5.00   # bassin Bellot, quai Sud, partie Est, avec la dalle (premier jet OSM)
+"PDM-LNDARE-0028" = 5.00   # bassin Bellot, quai Nord (deux parties et môle), et bassin de l'Eure, rive Sud-Est (premier jet OSM)
+"PDM-LNDARE-0029" = 4.55   # bassin Bellot, rive Est (premier jet OSM)
+"PDM-LNDARE-0030" = 4.85   # Quai de l'Atlantique (premier jet OSM)
+"PDM-LNDARE-0031" = 5.20   # Quai de l'Atlantique (premier jet OSM)
+"PDM-LNDARE-0032" = 4.60   # Quai des Amériques (premier jet OSM)
+"PDM-LNDARE-0033" = 5.15   # Quai de l'Atlantique (premier jet OSM)
+"PDM-LNDARE-0034" = 5.45   # bassin René Coty, talus au Nord-Ouest du quai de l'Asie (premier jet OSM)
+"PDM-LNDARE-0035" = 5.00   # bassin René Coty, angle Ouest du quai de l'Asie (premier jet OSM)
+"PDM-LNDARE-0036" = 4.45   # Quai de l'Asie (premier jet OSM)
+"PDM-LNDARE-0037" = 4.60   # Quai des Amériques (premier jet OSM)
+"PDM-LNDARE-0038" = 5.05   # écluse François Ier, musoir Sud et talus voisin (premier jet OSM)
+"PDM-LNDARE-0039" = 5.80   # bassin du Pacifique, rive Nord-Est (premier jet OSM)
+"PDM-LNDARE-0040" = 4.85   # Quai de l'Asie (premier jet OSM)
+"PDM-LNDARE-0041" = 5.30   # quai d'Osaka, angle Est (premier jet OSM)
+"PDM-LNDARE-0042" = 5.75   # quai d'Osaka, angle Est (premier jet OSM)
+"PDM-LNDARE-0043" = 6.20   # talus, bassin du Pacifique, rive Est (premier jet OSM)
+"PDM-LNDARE-0044" = 4.35   # Fond Est de la darse : talus d'enrochement
+"PDM-LNDARE-0045" = 5.25   # Fond Est de la darse : talus d'enrochement
+"PDM-LNDARE-0046" = 5.90   # Fond Est de la darse : talus d'enrochement
+"PDM-LNDARE-0047" = 5.80   # Rive de l'estuaire : route sur digue, talus d'enrochement
+"PDM-LNDARE-0048" = 3.95   # Rive Sud-Ouest de la CIM (« Digue Ouest ») : talus d'enrochement
+"PDM-LNDARE-0049" = 4.65   # Rive Sud-Ouest de la CIM (« Digue Ouest ») : talus d'enrochement
+"PDM-LNDARE-0050" = 4.85   # Talus d'enrochement : presqu'île de la CIM, rive Nord, de la pointe au poste 1
+"PDM-LNDARE-0051" = 4.60   # Talus d'enrochement : presqu'île de la CIM, darse des postes 1 à 3
+"PDM-LNDARE-0052" = 4.55   # Talus d'enrochement : presqu'île de la CIM, darse des postes 1 à 3
+"PDM-LNDARE-0053" = 4.30   # Talus d'enrochement : presqu'île de la CIM, môle du poste 1
+"PDM-LNDARE-0054" = 4.75   # Talus d'enrochement : presqu'île de la CIM, des postes 2 à 5
+"PDM-LNDARE-0055" = 4.40   # Talus d'enrochement : presqu'île de la CIM, poste 7
+"PDM-LNDARE-0056" = 4.95   # Talus d'enrochement : presqu'île de la CIM, du poste 7 au poste CIM 08
+"PDM-LNDARE-0057" = 4.50   # Talus d'enrochement : presqu'île de la CIM, rive Est, du poste CIM 08 au bassin René Coty
+"PDM-LNDARE-0058" = 4.05   # Talus d'enrochement : presqu'île de la CIM, rive Est, du poste CIM 08 au bassin René Coty
+"PDM-LNDARE-0059" = 4.60   # Talus d'enrochement : presqu'île de la CIM, rive Est, du poste CIM 08 au bassin René Coty
+"PDM-LNDARE-0060" = 5.20   # Talus d'enrochement : bassin Théophile Ducrocq, rive Nord-Est, devant le stockage de pales
+"PDM-LNDARE-0061" = 4.80   # Talus d'enrochement : bassin Théophile Ducrocq, rive Nord-Est, devant le stockage de pales
+"PDM-LNDARE-0062" = 4.55   # Talus d'enrochement : presqu'île de la CIM, rive Nord
+"PDM-LNDARE-0063" = 4.35   # Talus d'enrochement : presqu'île de la CIM, môle du poste 1, face Est
+"PDM-LNDARE-0064" = 4.70   # Talus d'enrochement : presqu'île de la CIM, môle du poste 1, face Est
+"PDM-LNDARE-0065" = 6.10   # Talus d'enrochement : bassin du Pacifique, rive Est
+"PDM-LNDARE-0066" = 5.50   # Talus d'enrochement : bassin du Pacifique, rive Est
+"PDM-LNDARE-0067" = 5.90   # Talus d'enrochement : bassin du Pacifique, rive Est
+"PDM-LNDARE-0068" = 6.20   # Talus d'enrochement : bassin du Pacifique, rive Est
+"PDM-LNDARE-0069" = 4.55   # Talus d'enrochement : écluse François Ier, rive Sud de l'avant-sas
+"PDM-LNDARE-0070" = 4.70   # Talus d'enrochement : bassin Théophile Ducrocq, rive du quai François Mazeline
+"PDM-LNDARE-0071" = 4.40   # Angle Nord-Ouest du môle du quai François Mazeline : talus
+"PDM-LNDARE-0072" = 4.35   # Tête du môle du poste 1 : appontement rendu à l'eau
+"PDM-LNDARE-0073" = 4.90   # Bassin René Coty, anse Nord : talus d'enrochement
+"PDM-LNDARE-0074" = 4.35   # Mur courbe de l'anse du poste 5 : quai
+"PDM-LNDARE-0075" = 4.60   # Mur courbe de l'anse du poste 5 : quai
+"PDM-LNDARE-0076" = 4.45   # Écluse François Ier, bajoyer Ouest de l'avant-sas : quai
+"PDM-LNDARE-0077" = 4.45   # Sas Quinette de Rochemont, bajoyer Sud
+"PDM-LNDARE-0078" = 4.60   # Sas Quinette de Rochemont, bajoyer Nord
+"PDM-LNDARE-0079" = 4.65   # Quais Pierre Callet et Joannes Couvert
+"PDM-LNDARE-0080" = 5.00   # Quais Pierre Callet et Joannes Couvert
+"PDM-LNDARE-0081" = 4.55   # Quais Pierre Callet et Joannes Couvert
+"PDM-LNDARE-0082" = 5.00   # Éperon du terminal de croisière, face Est : cote du pilote (LHV-LNDARE-0021)
+"PDM-LNDARE-0083" = 4.65   # Quai de l'Atlantique
+"PDM-LNDARE-0084" = 4.40   # Quai des Amériques
+"PDM-LNDARE-0085" = 4.40   # Quais de l'Asie et d'Osaka
+"PDM-LNDARE-0086" = 5.30   # Bassin Bellot, quai Sud
+"PDM-LNDARE-0087" = 5.20   # Bassin Bellot, quai Sud
+"PDM-LNDARE-0088" = 4.60   # Bassin Bellot, quai Nord, partie Est
+"PDM-LNDARE-0089" = 4.25   # Bassin Bellot, quai Nord, partie Ouest
+"PDM-LNDARE-0090" = 5.05   # Quai du Havre
+"PDM-LNDARE-0091" = 4.50   # Quai du Havre
+"PDM-LNDARE-0092" = 5.15   # Quai du Havre, face Ouest : quai
+"PDM-LNDARE-0093" = 4.40   # Bassin de l'Eure, quai de la Guinée
+"PDM-LNDARE-0094" = 4.35   # Bassin de l'Eure, quai du Cameroun
+"PDM-LNDARE-0095" = 3.95   # Bassin de l'Eure, quai Nord
+"PDM-LNDARE-0096" = 4.40   # Bassin de l'Eure, quai Nord
+"PDM-LNDARE-0097" = 4.30   # Bassin de l'Eure, quai de Marseille
+"PDM-LNDARE-0098" = 4.35   # Bassin de l'Eure, têtes des môles des formes de radoub et môle au Nord du bassin fluvial : quai
+"PDM-LNDARE-0099" = 4.55   # Bassin de l'Eure, têtes des môles des formes de radoub et môle au Nord du bassin fluvial : quai
+"PDM-LNDARE-0100" = 4.50   # Bassin de l'Eure, têtes des môles des formes de radoub et môle au Nord du bassin fluvial : quai
+"PDM-LNDARE-0101" = 4.35   # Bassin de l'Eure, têtes des môles des formes de radoub et môle au Nord du bassin fluvial : quai
+"PDM-LNDARE-0102" = 4.40   # Bassin de l'Eure, quai Renaud
+"PDM-LNDARE-0103" = 4.35   # Bassin de l'Eure, quai Est, partie Sud
+"PDM-LNDARE-0104" = 5.45   # Digue François le Chevalier
+"PDM-LNDARE-0105" = 6.05   # Digue Port 2000
