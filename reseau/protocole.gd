@@ -305,9 +305,13 @@ const MAREES := "marees"
 ## 0.31.0 : efforts par module (vérité, mode labo), toutes les PERIODE_EFFORTS s d'horloge (courbes en direct).
 const EFFORTS := "efforts"
 const PERIODE_EFFORTS := 0.5
+## J20 (0.39.0) : réglages de l'émetteur-récepteur du radar (émission, échelle, impulsion), envoyés par la fenêtre radar ;
+## vidéo brute en UDP vers PORT_VIDEO_DEFAUT (PROTOCOLE_RESEAU.md § 7, « vidéo radar »).
+const REGLAGES_RADAR := "radar"
+const PORT_VIDEO_DEFAUT := 47302
 const TYPES_CLIENT_TCP: Array[String] = [BONJOUR, ORDRES, SIMULATION, ENVIRONNEMENT, AU_REVOIR, CABINE, PREPARATION,
 		EXERCICE, LIBERER, SCENARIO, ARRET_SERVEUR, FEUX, SIGNAL, VUE, MARQUES, PILOTE, DEPLACER, ACQUITTER,
-		COMMANDE, AFFICHEUR, AIS, ECLAIRAGE, ECRAN, CONFIGURATEUR, PNJ, ROUTE, FICHIER, ZONES]
+		COMMANDE, AFFICHEUR, AIS, ECLAIRAGE, ECRAN, CONFIGURATEUR, PNJ, ROUTE, FICHIER, ZONES, REGLAGES_RADAR]
 const TYPES_SERVEUR_TCP: Array[String] = [BIENVENUE, REFUS, ZONE, NAVIRES, SALLE, ACCUSE, ERREUR, FIN, SON, VUE,
 		ETAT_PILOTE, ETAT_ACQUITTEMENTS, ETAT_COMMANDE, AFFECTATION, CABINES, FICHIER_MORCEAU, CHAMPS, MAREES, EFFORTS]
 const TYPES_UDP: Array[String] = [ABONNEMENT, ETAT, MONDE, INSTRUMENTS_FLUX]
@@ -335,7 +339,7 @@ const CLIENT := "phileas"
 const ROLE_CABINE := "cabine"
 const ROLE_INSTRUCTEUR := "instructeur"
 const ROLES: Array[String] = [ROLE_CABINE, ROLE_INSTRUCTEUR]
-## J6a : rôles d'une fenêtre de cabine (bonjour.fenetre) ; radar : rôle à venir, pas encore disponible ; sondeur
+## J6a : rôles d'une fenêtre de cabine (bonjour.fenetre) ; radar (J20, 0.39.0) : client radar Phileas Radar ; sondeur
 ## (0.13.2) : affichage seul, à venir (J7).
 const FENETRE_TOUT_EN_UN := "tout_en_un"
 const FENETRE_ECDIS := "ecdis"
@@ -1700,6 +1704,11 @@ static func commande(id: int, navire: String, groupe := "") -> Dictionary:
 
 ## 0.16.0 : interrupteur de l'afficheur d'un instrument (INSTRUMENTS) ; 0.31.0 : de sa copie `copie` (appareil ou
 ## onglet et fenêtre, § 6.5), bornée comme par le serveur.
+static func radar(id: int, navire: String, emission: Variant, portee: Variant, impulsion: Variant) -> Dictionary:
+	return {"type": REGLAGES_RADAR, "id": id, "navire": navire, "emission": emission, "portee": portee,
+			"impulsion": impulsion}
+
+
 static func afficheur(id: int, navire: String, instrument: String, marche: bool, copie := "") -> Dictionary:
 	return {"type": AFFICHEUR, "id": id, "navire": navire, "instrument": instrument, "marche": marche,
 			"copie": copie.left(LONGUEUR_COPIE)}

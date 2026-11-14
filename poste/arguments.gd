@@ -3,6 +3,10 @@
 #   --serveur ADRESSE      adresse du serveur de simulation (127.0.0.1)
 #   --port-tcp N           port TCP du serveur (47300)
 #   --port-udp N           port UDP attendu (47301) ; le port_udp du message bienvenue fait foi
+#   --port-radar N         (J20) fenêtre radar : port UDP où arrive la vidéo radar (47302, PORT_VIDEO_DEFAUT)
+#   --radar-essai SPEC     (J20) essais, captures : réglages de l'écran radar au départ, « cle=valeur » séparés par
+#                          « , » (poste/radar/ecran_radar.gd, appliquer_essai : emission, portee, palette, gain, mer,
+#                          pluie, auto, trainees, nup, ebl1, vrm1, ebl2, vrm2)
 #   --plein-ecran          démarre en plein écran (0.16.0 : Phileas Vue y démarre d'office)
 #   --fenetre              (0.16.0) Phileas Vue en fenêtre, pas en plein écran (essais, captures)
 #   --poste NOM            (0.16.0) nom du PC annoncé au serveur (défaut : nom de l'ordinateur) : le poste instructeur
@@ -12,8 +16,8 @@
 #                          Vue) ou instruments (Phileas Instruments) ; un exécutable exporté garde la sienne (fonction
 #                          personnalisée de son préréglage d'export), que cette option ne change pas
 #   --quitter-apres S      essais automatiques : quitte après S s d'horloge, avec une ligne de bilan
-#   --role ROLE            (J6a) rôle de la fenêtre de cabine : tout_en_un (défaut), conning, vue3d ; radar : rôle à
-#                          venir ; 0.13.2 : seuls tout_en_un et conning conduisent, vue3d affiche seulement ;
+#   --role ROLE            (J6a) rôle de la fenêtre de cabine : tout_en_un (défaut), conning, vue3d ; radar (J20,
+#                          client radar) ; 0.13.2 : seuls tout_en_un et conning conduisent, vue3d affiche seulement ;
 #                          tout_en_un est seule sur son navire ; J7 : sondeur, feux, signaux, vue (onglets du conning),
 #                          regroupables en une fenêtre : --role sondeur,feux ; 0.15.1 : ecdis, carte 2D provisoire
 #                          (navire propre seul, sans ordre) en attendant l'ECDIS de J18 ; 0.16.0 : vue_conning (vue 3D
@@ -76,6 +80,8 @@ const POSTES_VUE_ESSAI: Array[String] = ["timonerie", "babord", "tribord", "arri
 var serveur := "127.0.0.1"
 var port_tcp := Protocole.PORT_TCP_DEFAUT
 var port_udp := Protocole.PORT_UDP_DEFAUT
+var port_radar := Protocole.PORT_VIDEO_DEFAUT   # J20 : vidéo radar (UDP)
+var radar_essai := ""                  # J20, essais : réglages de l'écran radar au départ
 ## Vrai si --serveur ou --port-tcp est sur la ligne de commande ; sinon la fenêtre reprend l'adresse saisie à l'accueil.
 var serveur_donne := false
 var plein_ecran := false
@@ -178,7 +184,7 @@ func lire(arguments: PackedStringArray) -> void:
 				relance = true
 			"--serveur", "--port-tcp", "--port-udp", "--quitter-apres", "--seuil-hsq", "--vue", "--regard", "--site", \
 					"--capture", "--capture-apres", "--capture-heure", "--role", "--navire", "--cle-fichier", "--onglet", \
-					"--rendu", "--champ", \
+					"--rendu", "--champ", "--port-radar", "--radar-essai", \
 					"--poste", "--numero", "--application", "--ecran", "--panorama", "--arc-panorama":
 				if not valeur_jointe:
 					if i >= arguments.size() or arguments[i].begins_with("--"):
@@ -199,14 +205,18 @@ func _appliquer(option: String, valeur: String) -> void:
 			else:
 				serveur = valeur
 				serveur_donne = true
-		"--port-tcp", "--port-udp":
+		"--port-tcp", "--port-udp", "--port-radar":
 			if not valeur.is_valid_int() or valeur.to_int() < 1 or valeur.to_int() > 65535:
 				erreurs.append("%s : port entier de 1 à 65535 attendu (reçu « %s »)" % [option, valeur])
 			elif option == "--port-tcp":
 				port_tcp = valeur.to_int()
 				serveur_donne = true
+			elif option == "--port-radar":
+				port_radar = valeur.to_int()
 			else:
 				port_udp = valeur.to_int()
+		"--radar-essai":
+			radar_essai = valeur
 		"--poste":
 			if valeur.is_empty():
 				erreurs.append("--poste : nom vide")

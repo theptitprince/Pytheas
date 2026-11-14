@@ -5,8 +5,8 @@
 # (instructeur/instructeur.tscn), ouvert par le serveur ; le panneau E et le choix du scénario sont retirés.
 # Rôle de la fenêtre (--role ; écran d'accueil sans option) : tout_en_un (défaut, disposition ci-dessous), conning
 # (0.13.1, demande d'ETDEL : le pupitre en grand au centre, le conning à droite, sans le panneau de commandes), vue3d
-# (passerelle 3D, pupitre vu du haut par Tab, mini-carte F4) ; radar : rôle à venir, la fenêtre le dit et ne donne aucun
-# ordre ; ecdis (0.15.1, demande d'ETDEL : « pour l'instant on peut le remplacer par juste la 2D ») : carte 2D provisoire
+# (passerelle 3D, pupitre vu du haut par Tab, mini-carte F4) ; radar (J20) : écran radar à la manière du BridgeMaster E
+# (poste/radar/ecran_radar.gd, vidéo brute du serveur en UDP), aucun ordre au navire ; ecdis (0.15.1, demande d'ETDEL : « pour l'instant on peut le remplacer par juste la 2D ») : carte 2D provisoire
 # en attendant l'ECDIS de J18, voir plus bas. Le navire suivi est celui que le serveur attribue à la session (bienvenue, salle, accusé
 # d'un message cabine) : --navire, sinon le premier navire attribué à une cabine ; plusieurs fenêtres peuvent suivre
 # le même navire (le serveur applique leurs ordres dans l'ordre d'arrivée).
@@ -161,6 +161,8 @@ const ConningOnglets := preload("res://poste/conning/conning_onglets.gd")
 const Sons := preload("res://poste/conning/sons.gd")
 const Palette := preload("res://poste/conning/palette.gd")
 const OngletSignaux := preload("res://poste/conning/onglet_signaux.gd")
+## J20 (0.39.0) : écran radar (rôle radar), sans 3D.
+const EcranRadar := preload("res://poste/radar/ecran_radar.gd")
 
 ## Lignes de l'aide F1 : actions de la table des touches (touches en vigueur : toutes pour une action seule, la
 ## première de chacune pour un groupe ; « — » sans touche) ou geste fixe, rôle, et condition éventuelle : "une" pour
@@ -258,7 +260,7 @@ var application := Applications.COMPLETE
 var _onglets: ConningOnglets = null
 var _incrustation: ColorRect = null
 var _sons: Sons = null
-var _couverture: ColorRect = null     # rôles à venir : fond uni sur la carte (créé au besoin)
+var _radar: EcranRadar = null         # J20 : écran radar sur la carte (créé au besoin)
 var _badge_ecdis: Label = null        # 0.15.1 : « ECDIS provisoire » (créé au besoin)
 var _badge_pause: Label                # 0.15.1 : « PAUSE » dans le bandeau
 var _badge_verite: Label               # « VÉRITÉ » dans le bandeau : flux etat reçu (serveur en mode labo)
@@ -530,8 +532,6 @@ func _ready() -> void:
 	if pilotee:
 		if connexion_automatique:
 			_client.connecter(_arguments.serveur, _arguments.port_tcp)
-	elif role == Protocole.FENETRE_RADAR:
-		print("PHILEAS rôle radar : à venir (client radar du jalon J20), pas encore disponible")
 	elif not garde.is_empty():
 		_arguments.serveur = str(garde["adresse"])
 		_arguments.port_tcp = int(garde["port_tcp"])
@@ -822,7 +822,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 ## Exécute une action de la table des touches ; 0.13.2 : seules les fenêtres tout-en-un et conning donnent des ordres
-## (vue 3D, ECDIS provisoire, onglets sans conduite, radar à venir) ; 0.16.0 : et vue_conning ; 07/11/2026 : les ordres d'un
+## (vue 3D, ECDIS provisoire, onglets sans conduite, radar) ; 0.16.0 : et vue_conning ; 07/11/2026 : les ordres d'un
 ## groupe que la fenêtre ne tient pas ne partent pas (commandes.gd ; aucun message à l'écran) ; actions de la vue 3D sans
 ## effet sans elle.
 func executer(action: String) -> void:
@@ -1083,7 +1083,7 @@ func _sur_etat(etat: Protocole.Etat) -> void:
 	var navire := etat.navire(_client.navire_conduit) if not _client.navire_conduit.is_empty() else null
 	var pour_vue := etat.flux != Protocole.INSTRUMENTS_FLUX
 	var pour_cabine := etat.flux != Protocole.MONDE or role == Protocole.FENETRE_VUE3D
-	var pour_pose := pour_vue if role_avec_3d(role) else etat.flux != Protocole.MONDE
+	var pour_pose := (pour_vue if role_avec_3d(role) else etat.flux != Protocole.MONDE) and role != Protocole.FENETRE_RADAR
 	_badge_verite.visible = etat.flux == Protocole.ETAT and role != Protocole.FENETRE_TOUT_EN_UN
 	if pour_pose:
 		_recevoir_pose(etat, navire)
@@ -1149,6 +1149,8 @@ func _recevoir_cabine(etat: Protocole.Etat, navire: Protocole.EtatNavire) -> voi
 	_pupitre.afficher_etat(navire)
 	_manoeuvre.afficher_etat(navire)
 	_commandes.afficher_etat(etat, navire)
+	if _radar != null:
+		_radar.afficher_navire(navire)          # J20 : HDG du gyro, SOG et COG du GPS
 	# Règle 4 : indicateur du vent et du courant de l'exercice (vérité publiée) dans la tout-en-un, et à l'ECDIS
 	# provisoire d'un serveur en mode labo, qui ne reçoit que la vérité ; ECDIS provisoire d'une fenêtre d'instruments :
 	# répétiteur d'anémomètre, de la mesure publiée de l'anémomètre. Rien n'est calculé ici.
@@ -1297,19 +1299,12 @@ func _rafraichir_connexion() -> void:
 
 	var attente_navire := etat == ClientPytheas.ETABLIE and _client.navire_conduit.is_empty() \
 			and _accueil == null
-	message.visible = (etat != ClientPytheas.ETABLIE or attente_navire or role_a_venir(role)) \
+	message.visible = (etat != ClientPytheas.ETABLIE or attente_navire) \
 			and not _quitte and (_accueil == null or not _accueil.visible)
 	if not message.visible:
 		return
 	var titre := %TitreMessage as Label
 	var detail := %DetailMessage as Label
-	if role_a_venir(role):
-		titre.text = "Rôle %s : à venir" % texte_role(role).trim_suffix(" (à venir)")
-		var prevu := "Le client radar (vidéo brute calculée par le serveur, ARPA) viendra dans un jalon ultérieur."
-		detail.text = prevu + ("\nRôles disponibles : tout_en_un, conning (ils conduisent), vue3d, ecdis (carte 2D " +
-				"provisoire) (affichage), sondeur, feux, signaux, vue, pilote (onglets du conning, regroupables : " +
-				"« sondeur,feux »).")
-		return
 	if attente_navire:
 		titre.text = "En attente d'un navire" if _motif_refus.is_empty() else "Navire refusé par le serveur"
 		detail.text = texte_attente_navire(_salle, _client.navire_demande)
@@ -1516,6 +1511,8 @@ func lignes_aide() -> Array:
 			continue                        # 0.15.1 : pas de pupitre en vue 3D
 		if role == Protocole.FENETRE_ECDIS and not ligne_aide_ecdis(ligne):
 			continue                        # 0.15.1 : ECDIS provisoire, carte seule
+		if role == Protocole.FENETRE_RADAR and not ligne_aide_radar(ligne):
+			continue                        # J20 : écran radar, commandé à la souris
 		if ligne_aide_3d(ligne) and (not role_avec_3d(role) or (ligne[0] is Array and (ligne[0] as Array).has(
 				"mini_carte") and not role_avec_mini_carte(role))):
 			continue                        # 0.16.0 : vue 3D et mini-carte, seulement là où elles sont
@@ -1540,6 +1537,15 @@ static func ligne_aide_ecdis(ligne: Array) -> bool:
 	var geste := str(ligne[0])
 	return not str(ligne[1]).begins_with("Passerelle 3D") and not geste.begins_with("Molette sur une commande") \
 			and not geste.begins_with("Bouton droit tenu")
+
+
+## J20 : vrai si la ligne de l'aide vaut pour l'écran radar (commandé à la souris) : plein écran, texte, touches, aide.
+static func ligne_aide_radar(ligne: Array) -> bool:
+	if ligne[0] is Array:
+		for action: String in ligne[0]:
+			if action in ["plein_ecran", "texte_plus", "touches", "aide"]:
+				return true
+	return str(ligne[0]) == "Échap"
 
 
 ## 0.16.0 : vrai si la ligne de l'aide concerne la vue 3D (passerelle, mini-carte, points de vue, regard).
@@ -1773,7 +1779,7 @@ static func texte_role(nom_role: String) -> String:
 		Protocole.FENETRE_VUE3D:
 			return "vue 3D"
 		Protocole.FENETRE_RADAR:
-			return "radar (à venir)"
+			return "radar"
 		Protocole.FENETRE_SONDEUR:
 			return "sondeur"
 		Protocole.FENETRE_FEUX:
@@ -1805,18 +1811,12 @@ static func texte_role(nom_role: String) -> String:
 	return "tout-en-un"
 
 
-## Rôles à venir : le radar (le sondeur, à venir en 0.13.2, est livré en J7 ; l'ECDIS, à venir en 0.13.1, est une
-## carte 2D provisoire depuis la 0.15.1) ; la fenêtre affiche un message et ne donne aucun ordre.
-static func role_a_venir(nom_role: String) -> bool:
-	return nom_role == Protocole.FENETRE_RADAR
-
-
 ## 0.15.1 (décision d'ETDEL) : faux pour la fenêtre vue 3D, qui n'a pas de pupitre (Tab sans effet), et pour l'ECDIS
 ## provisoire (aucun ordre, ni pupitre ni panneaux) ; la tout-en-un et les autres rôles le gardent. 0.16.0 : faux aussi
-## pour vue_conning, dont le pupitre est toujours affiché dans la bande d'instruments (Tab sans effet).
+## pour vue_conning, dont le pupitre est toujours affiché dans la bande d'instruments (Tab sans effet) ; J20 : et radar.
 static func role_avec_pupitre(nom_role: String) -> bool:
 	return nom_role != Protocole.FENETRE_VUE3D and nom_role != Protocole.FENETRE_ECDIS \
-			and nom_role != Protocole.FENETRE_VUE_CONNING
+			and nom_role != Protocole.FENETRE_VUE_CONNING and nom_role != Protocole.FENETRE_RADAR
 
 
 ## 0.15.1 : vrai pour les fenêtres qui affichent la vue 3D (tout-en-un, vue 3D ; 0.16.0 : vue_conning) : bouton
@@ -1845,8 +1845,8 @@ static func role_conduit(nom_role: String) -> bool:
 
 ## Disposition selon le rôle de la fenêtre : tout_en_un (tout), conning (pupitre en grand dans la console, conning à
 ## droite, sans panneau de commandes), vue3d (passerelle 3D seule, mini-carte par F4) ; ecdis (0.15.1) : carte 2D seule,
-## navire propre seul, sans indicateur du vent ni pupitre ni panneaux ; radar, à venir : message seul (carte non
-## dessinée, sans pupitre ni panneaux).
+## navire propre seul, sans indicateur du vent ni pupitre ni panneaux ; radar (J20) : écran radar sur toute la carte,
+## sans pupitre ni panneaux.
 func appliquer_role(nom_role: String) -> void:
 	role = nom_role
 	_client.fenetre = nom_role
@@ -1856,12 +1856,11 @@ func appliquer_role(nom_role: String) -> void:
 	var bande := nom_role == Protocole.FENETRE_VUE_CONNING
 	# J7 : conning et rôles d'onglets (seuls ou regroupés) : le conning à onglets occupe toute la fenêtre.
 	var pleine := not tout_en_un and not bande and not ConningOnglets.onglets_des_roles(nom_role).is_empty()
-	var a_venir := role_a_venir(nom_role)
 	# 0.16.0 : vue 3D chargée à la demande, par les rôles qui l'affichent, dans une application qui l'embarque.
 	if role_avec_3d(nom_role) and Applications.avec_3d(application) and _passerelle == null:
 		_creer_passerelle()
 	_carte.visible = not pleine
-	_couvrir_carte(a_venir)
+	_afficher_radar(nom_role == Protocole.FENETRE_RADAR)
 	_manoeuvre.visible = tout_en_un or nom_role == Protocole.FENETRE_ECDIS     # 0.15.1 : ECDIS « a minima »
 	panneau.visible = tout_en_un
 	_conning.visible = tout_en_un          # J7 : conning en texte de la tout-en-un (fenêtre conning : à onglets)
@@ -1869,7 +1868,7 @@ func appliquer_role(nom_role: String) -> void:
 	_commandes.par_groupe = role_conduit(nom_role) and not tout_en_un
 	_pupitre.lecture_seule = not role_conduit(nom_role)
 	_installer_onglets(nom_role, tout_en_un, pleine, bande)
-	_placer_pupitre(pleine or bande, a_venir or not role_avec_pupitre(nom_role))
+	_placer_pupitre(pleine or bande, not role_avec_pupitre(nom_role))
 	_fenetre_touches.masquees = [] if role_avec_pupitre(nom_role) else ["pupitre"]
 	_remplir_aide()
 	_charger_son(nom_role)
@@ -1915,26 +1914,27 @@ func _marquer_ecdis(marquer: bool) -> void:
 		_badge_ecdis.visible = marquer
 
 
-## Rôles à venir : un fond uni couvre la carte et ses incrustations ; le bandeau d'alerte, les notifications et le
-## message restent au-dessus.
-func _couvrir_carte(couvrir: bool) -> void:
-	if couvrir and _couverture == null:
-		_couverture = ColorRect.new()
-		_couverture.name = "Couverture"
-		_couverture.color = Habillage.FOND
-		_couverture.mouse_filter = Control.MOUSE_FILTER_STOP
-		_couverture.set_anchors_preset(Control.PRESET_FULL_RECT)
-		_carte.add_child(_couverture)
-		_carte.move_child(_couverture, (%BandeauAlerte as Control).get_index())
-	if _couverture != null:
-		_couverture.visible = couvrir
+## J20 : écran radar sur la carte et ses incrustations (rôle radar) ; le bandeau d'alerte, les notifications et le
+## message de connexion restent au-dessus. Hors du rôle radar, masqué et arrêté.
+func _afficher_radar(afficher: bool) -> void:
+	if afficher and _radar == null:
+		_radar = EcranRadar.new()
+		_radar.name = "EcranRadar"
+		_radar.client = _client
+		_radar.port_video = _arguments.port_radar
+		_radar.essai = _arguments.radar_essai
+		_carte.add_child(_radar)
+		_carte.move_child(_radar, (%BandeauAlerte as Control).get_index())
+	if _radar != null:
+		_radar.visible = afficher
+		_radar.set_process(afficher)
 
 
 ## Pupitre : dans l'onglet Conduite du conning à onglets (fenêtre conning : placé et mis à l'échelle par l'onglet,
-## aux couleurs du conning), sinon sur la carte (Tab, thème sombre) ; masqué pour les rôles à venir et les fenêtres
+## aux couleurs du conning), sinon sur la carte (Tab, thème sombre) ; masqué pour les rôles sans pupitre et les fenêtres
 ## d'onglets sans conduite. 0.16.0 : vue_conning : dans la Conduite de la bande d'instruments, à droite des cadrans
 ## (Tab sans effet).
-func _placer_pupitre(pleine: bool, a_venir: bool) -> void:
+func _placer_pupitre(pleine: bool, sans_pupitre: bool) -> void:
 	var conduite := _onglets.conduite if _onglets != null and pleine else null
 	if conduite != null and conduite.pupitre == _pupitre:
 		if _pupitre.get_parent() != conduite:
@@ -1954,7 +1954,7 @@ func _placer_pupitre(pleine: bool, a_venir: bool) -> void:
 		_pupitre.bande = false
 		_pupitre.titre = "CONTROLS"
 		_pupitre.palette = Palette.new()
-		_pupitre.visible = _pupitre.affiche and not a_venir and not pleine
+		_pupitre.visible = _pupitre.affiche and not sans_pupitre and not pleine
 		_pupitre.placer()
 	_placer_notification()
 

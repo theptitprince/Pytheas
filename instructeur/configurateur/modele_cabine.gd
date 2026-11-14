@@ -42,7 +42,7 @@ const CHOIX_ECDIS := "ecdis"
 const CHOIX_RADAR := "radar"
 const CHOIX: Array[String] = [CHOIX_VUE3D, CHOIX_VUE_CONNING, CHOIX_ONGLETS, CHOIX_CONNING, CHOIX_ECDIS, CHOIX_RADAR]
 const LIBELLES_CHOIX := {CHOIX_VUE3D: "Vue 3D", CHOIX_VUE_CONNING: "Vue et conning", CHOIX_ONGLETS: "Onglets au choix",
-		CHOIX_CONNING: "Conning complet", CHOIX_ECDIS: "ECDIS (provisoire)", CHOIX_RADAR: "Radar (à venir)"}
+		CHOIX_CONNING: "Conning complet", CHOIX_ECDIS: "ECDIS (provisoire)", CHOIX_RADAR: "Radar"}
 ## Onglets proposés aux écrans d'instruments (demande d'ETDEL : choix libre), dans l'ordre des cases ; tous dans
 ## Protocole.FENETRES_ONGLETS.
 ## 0.20.0 (J11b) : appareils à l'image des appareils réels (à côté des instruments OpenBridge) et « mosaique » (les
