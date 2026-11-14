@@ -18,9 +18,12 @@ Pour chaque rayon (gisement depuis l'avant, 1/2048 de tour) et chaque case de di
    impulsion = K·Σ σ·F⁴·g²/R⁴ (`antenne.constante_radar`), bruit du récepteur (bruit gaussien complexe de puissance 1
    ajouté au signal : enveloppe de Rice), amplificateur logarithmique : dB au-dessus du bruit, quantifié sur 8 bits
    (`DB_ZERO`, `DB_PAS`). C'est la **vidéo brute** : gain, STC, FTC et rémanence sont faits par le client radar.
+4. **Fouillis de mer et de pluie** (`fouillis.py`) : puissance moyenne par case (mer : cases d'eau vues de l'antenne,
+   cachées derrière la terre et les coques comme le reste ; pluie : tout le champ), étalée par l'impulsion, tirée en
+   loi de Rayleigh avec le bruit (mer : × texture gamma, loi K) ; atténuation par la pluie de tous les échos.
 
-Hors de ce calcul (liste du rapport) : fouillis de mer et de pluie, RACON, SART, échos indirects et multitrajets,
-secteurs d'ombre des superstructures, aspect des navires (σ médiane), lobes secondaires de la terre.
+Hors de ce calcul (liste du rapport) : RACON, SART, échos indirects et multitrajets, secteurs d'ombre des
+superstructures, aspect des navires (σ médiane), lobes secondaires de la terre.
 """
 
 from __future__ import annotations
@@ -31,10 +34,14 @@ from dataclasses import dataclass
 import numpy as np
 
 from pytheas.serveur.capteurs.radar.antenne import (
-    GAMMA_BATI_DB, GAMMA_TERRE_DB, NOMBRE_CASES, RAYON_EFFECTIF, RAYONS_PAR_TOUR, VITESSE_LUMIERE, Antenne,
+    GAMMA_BATI_DB, GAMMA_TERRE_DB, NOMBRE_CASES, RAYON_EFFECTIF, RAYONS_PAR_TOUR, Antenne,
     constante_radar, diagramme_aller_retour, diagramme_vertical, propagation4_moyenne,
 )
-from pytheas.serveur.capteurs.radar.grille import CLASSE_BATI, CLASSE_TERRE, Grille
+from pytheas.serveur.capteurs.radar.fouillis import (
+    Meteo, attenuation_pluie, facteur_vent, longueur_impulsion, ouverture_integree, rasance, reflectivite_mer,
+    reflectivite_pluie, volume_vertical,
+)
+from pytheas.serveur.capteurs.radar.grille import CLASSE_BATI, CLASSE_EAU, CLASSE_TERRE, Grille
 
 # Amplificateur logarithmique : code 0 à DB_ZERO dB au-dessus du bruit, DB_PAS dB par code, 255 au plus (85,6 dB).
 # ESTIME : dynamique d'environ 95 dB, du creux du bruit à la saturation des échos proches.
@@ -131,10 +138,14 @@ def _pentes(hauteur: np.ndarray, r: np.ndarray, h_a: float) -> tuple[np.ndarray,
 
 def snr_rayons(grille: Grille | None, antenne: Antenne, portee: float, impulsion: float,
                n_a: float, e_a: float, cap_grille: float, coques: Coques, diffuseurs: Diffuseurs,
-               rayons: np.ndarray) -> np.ndarray:
-    """S/N par impulsion, sans bruit ((len(rayons), NOMBRE_CASES), rapport) des rayons consécutifs `rayons` (numéros
-    de gisement en 1/2048 de tour depuis l'avant, croissants, éventuellement au-delà de 2047), antenne en (n_a, e_a)
-    à la hauteur de l'antenne, navire au cap grille `cap_grille`."""
+               rayons: np.ndarray, meteo: Meteo | None = None, texture: np.ndarray | None = None
+               ) -> tuple[np.ndarray, np.ndarray | None]:
+    """S/N par impulsion des échos fixes, sans bruit ((len(rayons), NOMBRE_CASES), rapport) des rayons consécutifs
+    `rayons` (numéros de gisement en 1/2048 de tour depuis l'avant, croissants, éventuellement au-delà de 2047),
+    antenne en (n_a, e_a) à la hauteur de l'antenne, navire au cap grille `cap_grille` ; et rapport moyen
+    fouillis/bruit (mer et pluie, même forme ; None sans fouillis), à tirer en loi de Rayleigh avec le bruit
+    (`video`). `texture` : texture de la mer par case (`fouillis.forme_texture`), 1 si None. Les deux sont atténués
+    par la pluie."""
     lam = antenne.longueur_onde
     h_a = antenne.hauteur
     pas = portee / NOMBRE_CASES
@@ -195,21 +206,49 @@ def snr_rayons(grille: Grille | None, antenne: Antenne, portee: float, impulsion
             lignes = np.repeat(np.arange(nombre), len(case))
             np.add.at(puissance, (lignes, np.tile(case, nombre)), contributions.ravel())
 
-    # 3. Impulsion, récepteur, amplificateur logarithmique.
-    longueur = max(1, int(round(VITESSE_LUMIERE * impulsion / 2.0 / pas)))
-    if longueur > 1:
-        cumul = np.cumsum(puissance, axis=1)
-        etale = cumul.copy()
-        etale[:, longueur:] -= cumul[:, :-longueur]
-        puissance = etale
-    return constante_radar(antenne, impulsion) * puissance
+    # 3. Fouillis de mer et de pluie (`fouillis.py`), puissance par case avant l'étalement par l'impulsion.
+    diffus = None
+    if meteo is not None and not meteo.nulle:
+        diffus = np.zeros((nombre, NOMBRE_CASES))
+        ouverture = ouverture_integree(antenne)
+        if meteo.etat_mer > 0.0:
+            centre = slice(marge, marge + nombre)
+            mer = (classe[centre] == CLASSE_EAU) & (hauteur[centre] <= 0.0) & (pente[centre] > avant[centre])
+            psi = rasance(h_a, r)
+            site = np.arctan((-h_a - r * r / (2.0 * RAYON_EFFECTIF)) / r)
+            par_case = (reflectivite_mer(psi, antenne.frequence, meteo.etat_mer) * ouverture * pas
+                        * diagramme_vertical(antenne, site) / r ** 3)
+            cos_phi = np.cos(cap_grille + rayons.astype(float) * PAS_ANGULAIRE - meteo.vent_grille)
+            mer_cases = np.where(mer, par_case[None, :] * facteur_vent(cos_phi[:, None], psi[None, :], lam), 0.0)
+            diffus += mer_cases if texture is None else mer_cases * texture
+        if meteo.pluie > 0.0:
+            diffus += (reflectivite_pluie(meteo.pluie, lam) * ouverture * pas * volume_vertical(antenne, portee)
+                       / r ** 2)[None, :]
+
+    # 4. Impulsion, atténuation par la pluie, récepteur.
+    longueur = longueur_impulsion(impulsion, pas)
+    k_radar = constante_radar(antenne, impulsion)
+    resultats = []
+    for p in (puissance, diffus):
+        if p is not None:
+            if longueur > 1:
+                cumul = np.cumsum(p, axis=1)
+                p = cumul.copy()
+                p[:, longueur:] -= cumul[:, :-longueur]
+            p = k_radar * p
+            if meteo is not None and meteo.pluie > 0.0:
+                p = p * 10.0 ** (-2.0 * attenuation_pluie(meteo.pluie, antenne.frequence) * r / 1e4)
+        resultats.append(p)
+    return resultats[0], resultats[1]
 
 
-def video(snr: np.ndarray, bruit: np.ndarray) -> np.ndarray:
+def video(snr: np.ndarray, bruit: np.ndarray, fouillis: np.ndarray | None = None) -> np.ndarray:
     """Vidéo brute uint8 : bruit du récepteur ajouté (`bruit` : (…, NOMBRE_CASES, 2) tirages normaux réduits),
-    amplificateur logarithmique, quantification."""
-    amplitude = np.sqrt(snr) + bruit[..., 0] * math.sqrt(0.5)
-    reception = amplitude * amplitude + (bruit[..., 1] * math.sqrt(0.5)) ** 2
+    fouillis de puissance moyenne `fouillis` (rapport au bruit) ajouté au bruit en loi de Rayleigh, amplificateur
+    logarithmique, quantification."""
+    ecart = math.sqrt(0.5) if fouillis is None else math.sqrt(0.5) * np.sqrt(1.0 + fouillis)
+    amplitude = np.sqrt(snr) + bruit[..., 0] * ecart
+    reception = amplitude * amplitude + (bruit[..., 1] * ecart) ** 2
     db = 10.0 * np.log10(np.maximum(reception, 1e-30))
     return np.clip(np.rint((db - DB_ZERO) / DB_PAS), 0, 255).astype(np.uint8)
 
@@ -221,7 +260,9 @@ def niveau_db(code: np.ndarray) -> np.ndarray:
 
 def calculer_rayons(grille: Grille | None, antenne: Antenne, portee: float, impulsion: float,
                     n_a: float, e_a: float, cap_grille: float, coques: Coques, diffuseurs: Diffuseurs,
-                    rayons: np.ndarray, bruit: np.ndarray) -> np.ndarray:
+                    rayons: np.ndarray, bruit: np.ndarray, meteo: Meteo | None = None,
+                    texture: np.ndarray | None = None) -> np.ndarray:
     """Vidéo brute (uint8, (len(rayons), NOMBRE_CASES)) des rayons (voir `snr_rayons` et `video`)."""
-    return video(snr_rayons(grille, antenne, portee, impulsion, n_a, e_a, cap_grille, coques, diffuseurs, rayons),
-                 bruit)
+    snr, fouillis = snr_rayons(grille, antenne, portee, impulsion, n_a, e_a, cap_grille, coques, diffuseurs, rayons,
+                               meteo, texture)
+    return video(snr, bruit, fouillis)

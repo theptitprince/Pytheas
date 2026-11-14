@@ -5,6 +5,7 @@
   seuil de détection ;
 - `grille.py` : grille de hauteurs 2,5D de la zone, fabriquée au chargement dans le processus radar ;
 - `echos.py` : échos d'un lot de rayons sur l'instantané du monde (fonctions pures) ;
+- `fouillis.py` : fouillis de mer (modèle du NRL, loi K) et de pluie, atténuation par la pluie (fonctions pures) ;
 - `video.py` : format binaire de la vidéo brute (codage, décodage) ;
 - `processus.py` : processus séparé et son pendant dans le serveur (`ServeurRadar`, rappel du thread physique).
 

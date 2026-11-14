@@ -5,8 +5,9 @@ Côté serveur (`ServeurRadar`) :
 - `rappel(monde)`, ajouté à `Salle.rappels_apres_pas`, tourne dans le thread physique : tous les PAS_PAR_INSTANTANE
   pas (0,1 s simulée), il ajoute à une `collections.deque` bornée (ajout atomique, sans verrou ni appel système) un
   instantané léger (numéro de l'exercice, numéro du pas, heure, nom, pose et vitesses de chaque navire du monde, trafic
-  compris) ; un thread du serveur (« radar-envoi ») le passe à la file `multiprocessing` du processus. File pleine :
-  les plus vieux sont jetés et comptés ; la physique n'attend jamais, le radar ne rétroagit jamais sur elle ;
+  compris ; vent vrai moyen au navire porteur, zones comprises, et pluie de l'environnement effectif, relus toutes les
+  PAS_PAR_METEO pas) ; un thread du serveur (« radar-envoi ») le passe à la file `multiprocessing` du processus. File
+  pleine : les plus vieux sont jetés et comptés ; la physique n'attend jamais, le radar ne rétroagit jamais sur elle ;
 - `installer(exercice, boucle)`, ajouté à `Salle.installations` : données fixes d'un nouvel exercice (zone vue par le
   radar, antenne du navire désigné, dimensions et σ des navires, graine), envoyées une fois ; le radar repart de zéro ;
 - `commander(**reglages)` : réglages de l'émetteur-récepteur (émission ou veille, portée, impulsion), appliqués au
@@ -20,7 +21,9 @@ le processus ne prend que le dernier instantané reçu et calcule depuis lui les
 l'image reste continue, au prix du déterminisme pendant la surcharge. En pause, aucun pas, aucun rayon : l'image du
 client reste figée. En veille, rien n'est émis.
 
-Bruit : un générateur par tour d'antenne, dérivé de (graine, navire, « radar_<tour> ») par `pytheas.commun.aleas`.
+Bruit : un générateur par tour d'antenne, dérivé de (graine, navire, « radar_<tour> ») par `pytheas.commun.aleas` ;
+texture du fouillis de mer : un autre par tour, (graine, navire, « radar_mer_<tour> »), tiré seulement s'il y a du vent
+(sans vent ni pluie, la vidéo est celle d'avant le fouillis, au bit près).
 """
 
 from __future__ import annotations
@@ -42,6 +45,7 @@ from typing import Any
 import numpy as np
 
 from pytheas.commun.aleas import creer_aleas, tirer_normale
+from pytheas.serveur.capteurs.radar import fouillis
 from pytheas.serveur.capteurs.radar.antenne import (
     IMPULSIONS, MILLE, NOMBRE_CASES, RAYONS_PAR_TOUR, Antenne, antenne_du_navire, impulsion_choisie,
 )
@@ -50,6 +54,9 @@ from pytheas.serveur.capteurs.radar.grille import construire_grille, monde_radar
 from pytheas.serveur.capteurs.radar.video import coder
 
 PAS_PAR_INSTANTANE = 5               # 0,1 s simulée à 20 ms
+# Vent et pluie relus toutes les secondes simulées (choix de conception : ils varient en dizaines de secondes, rampes
+# de 60 s ; relire les zones de l'instructeur coûte une trentaine de µs au thread physique).
+PAS_PAR_METEO = 50
 TAILLE_FILE = 50                     # instantanés en attente (5 s simulées) ; au-delà, les plus vieux sont jetés
 PERIODE_ENVOI = 0.02                 # s d'horloge entre deux passages du thread d'envoi
 # Balise (bouée, perche) : « typical navigation buoy » de MSC.192(79), tableau 2 et note 3 : σ 5,0 m² en bande X,
@@ -151,6 +158,7 @@ class ServeurRadar:
         self._numero = 0
         self._exercice: Any = None
         self._noms: tuple[str, ...] = ()
+        self._meteo: tuple[float, float, float] | None = None
         self._processus: Any = None
         self._entree: Any = None
         self._controle: Any = None
@@ -197,6 +205,7 @@ class ServeurRadar:
         self.nom_navire = nom
         antenne = antenne_du_navire(exercice.navires[nom].donnees) if nom is not None else None
         self._exercice = exercice
+        self._meteo = None
         self._noms = tuple(exercice.monde.etats)
         self._controle.put(("exercice", self._numero, {
             "monde": monde_radar(exercice.zone), "navire": nom, "antenne": antenne, "graine": int(exercice.graine),
@@ -225,9 +234,19 @@ class ServeurRadar:
             self._controle.put(("navires", self._numero, self._dimensions(exercice)))
         poses = tuple((float(e.eta[0]), float(e.eta[1]), float(e.eta[5]), float(e.nu[0]), float(e.nu[1]),
                        float(e.nu[5])) for e in etats.values())
+        if self._meteo is None or monde.numero_pas % PAS_PAR_METEO == 0:
+            # Vent vrai moyen au navire (zones de l'instructeur comprises) et pluie, pour le fouillis.
+            env = monde.environnement_effectif()
+            vent, direction = env.vent_vitesse, env.vent_direction
+            locaux = getattr(monde.environnement, "reglages_locaux", None)
+            if env.zones and locaux is not None and self.nom_navire in etats:
+                porteur = etats[self.nom_navire]
+                vn, ve = locaux(env, float(porteur.eta[0]), float(porteur.eta[1]))["vent"]   # vers où il va
+                vent, direction = math.hypot(vn, ve), math.atan2(-ve, -vn) % (2.0 * math.pi)
+            self._meteo = (float(vent), float(direction), float(env.pluie))
         if len(self._depots) == TAILLE_FILE:
             self.jetes += 1                  # le plus vieux part à l'ajout
-        self._depots.append((self._numero, int(monde.numero_pas), float(monde.heure), noms, poses))
+        self._depots.append((self._numero, int(monde.numero_pas), float(monde.heure), noms, poses, self._meteo))
         duree = time.perf_counter() - debut
         self.depots += 1
         self.duree_totale += duree
@@ -275,6 +294,7 @@ class _Exercice:
     navires: dict
     dernier: int | None = None        # prochain rayon à calculer (numéro absolu depuis le début de l'exercice)
     bruits: dict = field(default_factory=dict)
+    textures: dict = field(default_factory=dict)      # texture de la mer par (tour, portée, impulsion)
 
 
 def _bruit_tour(exercice: _Exercice, tour: int) -> np.ndarray:
@@ -312,10 +332,27 @@ def cibles(exercice: _Exercice, noms: tuple, poses: tuple, n_a: float, e_a: floa
             Diffuseurs(a(dn, float), a(de, float), a(ds, float), a(dbas, float), a(dhaut, float), a(dprop, int)))
 
 
-def calculer_lot(exercice: _Exercice, reglages: Reglages, pas: int, heure: float, noms: tuple, poses: tuple
-                 ) -> list[bytes]:
+def _texture_tour(exercice: _Exercice, tour: int, portee: float, impulsion: float) -> np.ndarray:
+    """Texture de la mer d'un tour entier (RAYONS_PAR_TOUR, NOMBRE_CASES), gamma de forme `fouillis.forme_texture` par
+    case, moyenne 1 : générateur (graine, navire, « radar_mer_<tour> »), tirée d'un coup à la première demande pour
+    cette portée et cette impulsion ; elle ne dépend donc ni du premier rayon calculé ni du découpage en lots."""
+    cle = (tour, portee, impulsion)
+    if cle not in exercice.textures:
+        nom = f"radar_mer_{tour}"
+        bits = np.random.PCG64()
+        bits.state = creer_aleas(exercice.donnees["graine"], exercice.donnees["navire"], (nom,))[nom]
+        forme = fouillis.forme_texture(exercice.antenne, portee, impulsion)
+        tiree = np.random.Generator(bits).gamma(forme, 1.0 / forme, size=(RAYONS_PAR_TOUR, NOMBRE_CASES))
+        exercice.textures = {c: t for c, t in exercice.textures.items() if tour - 1 <= c[0] < tour}
+        exercice.textures[cle] = tiree.astype(np.float32)
+    return exercice.textures[cle]
+
+
+def calculer_lot(exercice: _Exercice, reglages: Reglages, pas: int, heure: float, noms: tuple, poses: tuple,
+                 meteo: tuple | None = None) -> list[bytes]:
     """Datagrammes des rayons balayés de l'instantané `pas` au suivant (un rayon par datagramme) ; avance
-    `exercice.dernier`. Aucun en veille ou sans navire porteur."""
+    `exercice.dernier`. Aucun en veille ou sans navire porteur. `meteo` : (vent vrai moyen au navire (m/s), direction
+    vraie d'où il vient (rad), pluie de 0 à 1) de l'instantané, None : ni vent ni pluie."""
     antenne, navire = exercice.antenne, exercice.donnees["navire"]
     pps = exercice.donnees["pas_par_seconde"]
     if antenne is None or navire not in noms:
@@ -333,16 +370,27 @@ def calculer_lot(exercice: _Exercice, reglages: Reglages, pas: int, heure: float
     impulsion = impulsion_choisie(reglages.portee_milles, reglages.impulsion)
     coques, diffuseurs = cibles(exercice, noms, poses, n_a, e_a)
     rayons = np.arange(debut, fin)
-    snr = snr_rayons(exercice.grille, antenne, portee, impulsion, n_a, e_a, cap, coques, diffuseurs, rayons)
+    plan = exercice.donnees["monde"]["plan"]
+    lat, lon = plan.vers_wgs84(n, e)
+    convergence = math.radians(float(plan.convergence(lat, lon)))
+    ciel = None if meteo is None else fouillis.meteo(*meteo, convergence)
+    if ciel is not None and ciel.nulle:
+        ciel = None
     tours = rayons // RAYONS_PAR_TOUR
+    texture = None
+    if ciel is not None and ciel.etat_mer > 0.0:
+        texture = np.empty((len(rayons), NOMBRE_CASES), np.float32)
+        for tour in np.unique(tours):
+            dans = tours == tour
+            texture[dans] = _texture_tour(exercice, int(tour), portee, impulsion)[rayons[dans] % RAYONS_PAR_TOUR]
+    snr, diffus = snr_rayons(exercice.grille, antenne, portee, impulsion, n_a, e_a, cap, coques, diffuseurs, rayons,
+                             ciel, texture)
     bruit = np.empty((len(rayons), NOMBRE_CASES, 2), np.float32)
     for tour in np.unique(tours):
         dans = tours == tour
         bruit[dans] = _bruit_tour(exercice, int(tour))[rayons[dans] % RAYONS_PAR_TOUR]
-    codes = video(snr, bruit)
-    plan = exercice.donnees["monde"]["plan"]
-    lat, lon = plan.vers_wgs84(n, e)
-    cap_vrai = (cap + math.radians(float(plan.convergence(lat, lon)))) % (2.0 * math.pi)
+    codes = video(snr, bruit, diffus)
+    cap_vrai = (cap + convergence) % (2.0 * math.pi)
     return [coder(int(m // RAYONS_PAR_TOUR), pas, heure, int(m % RAYONS_PAR_TOUR), cap_vrai, portee, impulsion,
                   DB_ZERO, DB_PAS, codes[k:k + 1]) for k, m in enumerate(rayons)]
 
@@ -412,11 +460,11 @@ def boucle_radar(entree: Any, controle: Any, resultats: Any, destination: tuple[
                     break
                 bilan["sautes"] += 1
                 dernier = suivant
-            numero, pas, heure, noms, poses = dernier
+            numero, pas, heure, noms, poses, meteo = dernier
             if exercice is None or numero != exercice.numero:
                 continue
             debut = time.perf_counter()
-            datagrammes = calculer_lot(exercice, reglages, pas, heure, noms, poses)
+            datagrammes = calculer_lot(exercice, reglages, pas, heure, noms, poses, meteo)
             for datagramme in datagrammes:
                 try:
                     prise.sendto(datagramme, destination)
