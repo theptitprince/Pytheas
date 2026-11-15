@@ -17,9 +17,10 @@
 # point dont le poste reçoit la position et la vitesse (GPS en O) ; l'écart de l'antenne de l'émetteur choisi
 # (navires[].radars, TX A puis TX B) y est compensé à chaque relevé, tourné par le cap du gyro du rayon : l'estime de
 # l'antenne est celle de O plus ce bras de levier, sa vitesse (v_O + r × bras) est prise en compte par le cap de chaque
-# relevé, sans dériver r. Sans le champ (serveur ancien) : aucune compensation. Distance, relevé, CPA, TCPA et BCR sont
-# rapportés au CCRP ; symboles du PPI à l'antenne, origine de la vidéo (relative_antenne). Relevé hors de la porte ou
-# absent : un tour manqué ; 6 de suite : cible perdue pour de bon (UG 7.11). Deux échos proches peuvent permuter.
+# relevé, sans dériver r. Sans le champ (serveur ancien) : aucune compensation. Distance, relevé, CPA, TCPA, BCR,
+# symboles et vecteurs du PPI sont rapportés au CCRP (relative), comme tout l'écran (ecran_radar.gd) ; la fenêtre
+# d'extraction et l'acquisition restent à l'antenne, origine de la vidéo reçue (relative_antenne). Relevé hors de la
+# porte ou absent : un tour manqué ; 6 de suite : cible perdue pour de bon (UG 7.11). Deux échos proches peuvent permuter.
 #
 # Filtre α-β à mémoire croissante (moindres carrés d'une droite sur les n + 1 relevés : α = 2(2n+1)/((n+2)(n+1)),
 # β = 6/((n+2)(n+1)) ; n = 1 : droite par les deux premiers relevés ; filtre g-h à mémoire croissante de Brookner E.,
@@ -145,7 +146,7 @@ func relative(c: Cible, t: float) -> Vector2:
 	return c.position + c.vitesse * (t - c.heure_maj) - propre_a(t)
 
 
-## Position relative à l'antenne, origine de la vidéo (PPI, fenêtre d'extraction), au cap du gyro.
+## Position relative à l'antenne, origine de la vidéo reçue (fenêtre d'extraction), au cap du gyro.
 func relative_antenne(c: Cible, t: float) -> Vector2:
 	return relative(c, t) - levier(hdg)
 
@@ -191,8 +192,8 @@ func cible(numero: int) -> Cible:
 	return null
 
 
-## Acquisition sur un point relatif à l'antenne (m, Est, Nord vrais) à l'heure t ; rend le numéro, 0 si toutes les
-## places sont prises (TRACKS FULL, UG 7.8).
+## Acquisition sur un point relatif à l'antenne (m, Est, Nord vrais) à l'heure t (le clic de l'écran, posé depuis le
+## CCRP, y est ramené par levier) ; rend le numéro, 0 si toutes les places sont prises (TRACKS FULL, UG 7.8).
 func acquerir(point: Vector2, t: float) -> int:
 	if cibles.size() >= NUMERO_MAX or not is_finite(t):
 		return 0

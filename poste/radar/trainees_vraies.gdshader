@@ -1,6 +1,7 @@
 // ETDEL © 2026 — Phileas Radar : traînées vraies (RM(T), TM), instant du dernier écho sur une image du fond
 //
-// Image carrée de `cote` m, centrée sur une ancre fixe du fond (ecran_radar.gd) : chaque texel dont la case polaire est
+// Image carrée de `cote` m, centrée sur une ancre fixe du fond (ecran_radar.gd ; en N UP RM(R), sur le CCRP qu'elle suit :
+// traînées relatives rapportées au CCRP), l'antenne à `ancre_rel` de son centre : chaque texel dont la case polaire est
 // dans un rayon neuf et dont le niveau traité atteint SEUIL_TRAINEE reçoit l'heure de simulation (cs, 24 bits, comme
 // trainees.gdshader) ; les autres gardent l'instant précédent. Le déplacement du navire (estime du GPS, arpa.gd) est
 // ainsi retiré des traînées : un écho fixe n'en laisse pas (UG 5.4, 5.8).

@@ -24,6 +24,12 @@
 # sur la case d'alarme, avec les alarmes acquittées) ; bip de la cabine (poste/conning/sons.gd) ; BUZZER OFF coupe tout
 # son de l'écran et s'affiche en invite permanente (demande d'ETDEL, 15/11/2026). Case du curseur (UG 2.7, 9.17) :
 # distance, relèvement, TTG, LAT et LON du curseur, calculés sur la position GPS reçue.
+# Point de référence commun (CCRP, MSC.192(79) § 5.9 ; CEI 62388) : le point dont la cabine reçoit position et vitesse
+# (GPS en O). Symbole du navire, ligne de foi, cercles, VRM, EBL, curseur, index parallèles, vecteurs et symboles de
+# l'ARPA en partent ; la vidéo, reçue depuis l'antenne, est décalée du bras de levier de l'émetteur choisi
+# (navires[].radars), fixe en H UP, tourné du cap de la vidéo en N UP, en mouvement relatif comme en mouvement vrai ;
+# traînées rapportées au CCRP de même. Écart voulu à la notice, qui ne parle pas du CCRP, au profit de la norme (décision
+# d'ETDEL, 15/11/2026). Sans le champ (serveur ancien) : bras nul, antenne au CCRP.
 extends Control
 
 const Protocole := preload("res://reseau/protocole.gd")
@@ -157,6 +163,16 @@ const ECART_CHIFFRES := 30.0
 const TRAINEES_VRAIES := 2048
 const COTE_TRAINEES := 6.0
 const ANCRE_MAX := 4.0 / 3.0
+## Bord du cercle vidéo laissé sans vidéo (part du rayon), du côté opposé à l'antenne ou au décentrage, avant de demander
+## l'échelle supérieure au serveur (le protocole n'admet que ses échelles). ESTIME : 1 %, moins de 3 unités de référence ;
+## l'antenne de l'E-Flexer (76 m du CCRP) ne la dépasse qu'en deçà de 6 milles.
+const MARGE_COUVERTURE := 0.01
+## Impulsion envoyée avec une portée de vidéo supérieure à l'échelle affichée, quand elle est laissée au serveur : celle
+## qu'il prend d'office à l'échelle affichée (IMPULSION_AUTO de pytheas/serveur/capteurs/radar/antenne.py), pour que
+## l'image de l'échelle ne change pas.
+## shortcut: copie de la table du serveur, à resynchroniser à la main ; à remplacer si le protocole porte l'impulsion.
+const IMPULSION_ECHELLE := {0.25: 0.07e-6, 0.5: 0.07e-6, 0.75: 0.07e-6, 1.5: 0.15e-6, 3.0: 0.3e-6, 6.0: 0.7e-6,
+		12.0: 1.2e-6, 24.0: 1.2e-6}
 ## Index parallèles (UG ch. 11) : 5 lignes au plus, dès 0,25 mille ; types SOLID et tirets 1:1, 3:5, 1:4 (UG 11.6) ;
 ## ligne en édition magenta avec son point pivot, les autres bleu clair (UG 11.5) ; teintes et longueur du tiret (4
 ## unités par pas) ESTIME. Menu à la place de la fiche cible (UG 11.2) ; EDIT, LOAD, SAVE, UNLOAD hors de cette version
@@ -323,8 +339,9 @@ var _tm_origine := Vector2.ZERO
 var _tm_decalage := Vector2.ZERO
 var _mouvement_vu := 0
 var _glisse_navire := false
-var _ancre := Vector2(NAN, NAN)        # centre de l'image des traînées vraies (m, estime)
+var _ancre := Vector2(NAN, NAN)        # centre de l'image du fond des traînées (m, estime du CCRP)
 var _ancre_echelle := 0.0
+var _image_vue := 0                    # _image_trainees() de l'image précédente (autre : image effacée)
 var _portee_demandee := NAN            # milles : portée de vidéo demandée au serveur
 ## Index parallèles : {g : gisement à l'écran (rad ; vrai en N UP, relatif en H UP), d : distance signée (m, à droite de
 ## la ligne), type}.
@@ -360,6 +377,9 @@ var _bilan_ms := 0
 var _rayons_alarmes := -1000
 var _bilan_arpa := false                # --radar-essai : coût de la poursuite toutes les 20 s
 var _mesures_recues := false           # un état du navire est arrivé (avant : pas de défaut du compas)
+var _releves_periode := 0.0            # --radar-essai : image et repères de l'écran toutes les n s de simulation
+var _releves_dossier := ""
+var _releve_heure := -INF
 
 var _vue_traite: SubViewport
 var _vue_trainees: SubViewport
@@ -540,17 +560,43 @@ func _process(_delta: float) -> void:
 	_regler("duree_trainees_cs", duree_trainees(_echelle_affichee(), trainees) * 100.0)
 	if trainees > 0 and is_nan(_trainees_debut) and is_finite(video.heure):
 		_trainees_debut = video.heure
-	var vraies := _mouvement_effectif() != 0 and trainees > 0 and is_finite(_ancre.x)
+	var vraies := _image_trainees() != 0 and is_finite(_ancre.x)
 	_vue_vraies.render_target_update_mode = SubViewport.UPDATE_ALWAYS if vraies else SubViewport.UPDATE_DISABLED
 	_regler("vraies", vraies)
-	_regler("decalage", decalage / R_VIDEO)
+	_regler("decalage", (decalage + _levier_ecran()) / R_VIDEO)   # origine de la vidéo : l'antenne
 	_regler("rapport", echelle * MILLE / video.portee if is_finite(video.portee) else 1.0)
 	_regler("echelle_m", echelle * MILLE)
 	_regler("portee_m", video.portee if is_finite(video.portee) else 1.0)
 	_regler("cote", COTE_TRAINEES * _ancre_echelle * MILLE)
-	_regler("ancre_rel", arpa.propre - _ancre if is_finite(_ancre.x) else Vector2.ZERO)
+	_regler("ancre_rel", arpa.propre + _levier_monde() - _ancre if is_finite(_ancre.x) else Vector2.ZERO)
 	_regler("rotation", 0.0 if nord_en_haut or not is_finite(hdg) else hdg)
 	_dessus.queue_redraw()
+	if _releves_periode > 0.0 and emission and is_finite(video.heure) and video.heure - _releve_heure >= _releves_periode:
+		_releve_heure = video.heure
+		_releve_ecran()
+
+
+## Essais (releves_ecran) : image de la fenêtre et repères de l'écran en pixels de l'image (navire, antenne, échelle,
+## estime ; par cible de l'ARPA : symbole, heure du rayon de son gisement, case du curseur posé sur le symbole).
+func _releve_ecran() -> void:
+	get_viewport().get_texture().get_image().save_png(_releves_dossier.path_join("ecran_%07.2f.png" % video.heure))
+	var px := get_viewport().get_final_transform() * get_global_transform_with_canvas()
+	var navire := px * _p(_navire_ecran())
+	var antenne := px * _p(_navire_ecran() + _levier_ecran())
+	var ligne := "ECRAN;%.2f;%.6f;%.6f;%d;%d;%s;%.2f;%.2f;%.2f;%.2f;%.6f;%.2f;%.2f" % [video.heure, hdg, _cap_video(),
+			int(nord_en_haut), _mouvement_effectif(), echelle, navire.x, navire.y, antenne.x, antenne.y,
+			(px * _p(CENTRE + Vector2(R_VIDEO, 0))).distance_to(px * _p(CENTRE)) / (echelle * MILLE), arpa.propre.x,
+			arpa.propre.y]
+	var souris := _souris
+	for c in arpa.cibles:
+		var rel := arpa.relative_antenne(c, video.heure)
+		var centre := _vers_ecran(arpa.relative(c, video.heure))
+		var g := int(fposmod(atan2(rel.x, rel.y) - hdg, TAU) / TAU * VideoRadar.RAYONS_PAR_TOUR) % VideoRadar.RAYONS_PAR_TOUR
+		_souris = centre
+		ligne += ";%d;%.2f;%.2f;%.3f;%s" % [c.numero, (px * _p(centre)).x, (px * _p(centre)).y, video.heures_lignes[g],
+				" | ".join(_lignes_curseur().slice(1))]
+	_souris = souris
+	print(ligne)
 
 
 ## Mouvement effectif : RM(R) sous 0,5 mille ou sans gyro ; TM en N UP avec une vitesse propre valide (fond ou eau),
@@ -712,12 +758,17 @@ func _suivre_mouvement() -> void:
 			decalage = -Vector2(sin(route), -cos(route)) * DECENTRAGE_MAX * R_VIDEO * 0.999
 			_ancrer_tm()                # recalage : le navire repart à l'opposé de sa route
 	var rayon := echelle * MILLE
-	if effectif != 0 and trainees > 0 and (not is_finite(_ancre.x) or _ancre_echelle != echelle
-			or arpa.propre.distance_to(_ancre) > ANCRE_MAX * rayon):
+	var image := _image_trainees()
+	if image != 0 and (image != _image_vue or not is_finite(_ancre.x) or _ancre_echelle != echelle
+			or (image == 1 and arpa.propre.distance_to(_ancre) > ANCRE_MAX * rayon)):
 		_ancre = arpa.propre
 		_ancre_echelle = echelle
 		_vue_vraies.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE
-	var besoin := echelle * (1.0 + decalage.length() / R_VIDEO)
+	if image == 2:
+		_ancre = arpa.propre            # image centrée sur le CCRP : un texel garde la position de son écho par rapport à lui
+	_image_vue = image
+	# Cercle vidéo couvert depuis l'antenne (CCRP décentré, plus le bras de levier), à MARGE_COUVERTURE près.
+	var besoin := echelle * (1.0 + (decalage + _levier_ecran()).length() / R_VIDEO - MARGE_COUVERTURE)
 	var portee: float = ECHELLES[-1]
 	for e: float in ECHELLES:
 		if e >= besoin - 1e-6:
@@ -725,7 +776,35 @@ func _suivre_mouvement() -> void:
 			break
 	if portee != _portee_demandee and not _navire().is_empty():
 		_portee_demandee = portee
-		_envoyer(null, portee * MILLE, impulsion_choisie)   # durée de l'impulsion gardée à cette échelle
+		# Durée de l'impulsion gardée à cette échelle : celle choisie, sinon celle que le serveur prend à l'échelle affichée.
+		_envoyer(null, portee * MILLE, impulsion_choisie if impulsion_choisie > 0.0 or portee == echelle
+				else float(IMPULSION_ECHELLE.get(echelle, 0.0)))
+
+
+## Image du fond des traînées (trainees_vraies.gdshader) : 0 aucune (traînées relatives sur l'image polaire, en H UP, où
+## l'antenne est fixe par rapport au CCRP) ; 1 traînées vraies (RM(T), TM), image ancrée sur le fond ; 2 traînées
+## relatives en N UP (RM(R)), image centrée sur le CCRP qu'elle suit : chaque écho y est rapporté au CCRP par le bras de
+## levier tourné du cap de son rayon, comme la vidéo.
+func _image_trainees() -> int:
+	if trainees == 0:
+		return 0
+	if _mouvement_effectif() != 0:
+		return 1
+	return 2 if nord_en_haut else 0
+
+
+## Antenne de l'émetteur choisi vue du CCRP (m, Est, Nord vrais), au cap qui oriente la vidéo (cap porté par les rayons
+## en N UP, gyro en H UP) ; nulle sans cap.
+func _levier_monde() -> Vector2:
+	return arpa.levier(_cap_video() if nord_en_haut else hdg)
+
+
+## Antenne de l'émetteur choisi vue du CCRP dans le repère de référence : origine de la vidéo en _navire_ecran() + ce
+## décalage ; fixe en H UP (bras de levier sur l'avant et sur tribord), tourné du cap de la vidéo en N UP.
+func _levier_ecran() -> Vector2:
+	var cap := _cap_video() if nord_en_haut else 0.0
+	return Vector2(arpa.bras.y, -arpa.bras.x).rotated(cap if is_finite(cap) else 0.0) * R_VIDEO \
+			/ (_echelle_affichee() * MILLE)
 
 
 func _ancrer_tm() -> void:
@@ -908,8 +987,8 @@ func _dangereuse(c: Arpa.Cible) -> bool:
 	return cpa.x < cpa_limite * MILLE and cpa.y > 0.0 and cpa.y < tcpa_limite * 60.0
 
 
-## Acquisition manuelle sur un point relatif (m, Est, Nord vrais) : en émission, avec le gyro, sur les échelles de
-## 0,5 mille et plus, à 0,25 mille et plus du navire (UG 7.8, 7.12).
+## Acquisition manuelle sur un point relatif à l'antenne (m, Est, Nord vrais ; arpa.acquerir) : en émission, avec le
+## gyro, sur les échelles de 0,5 mille et plus, à 0,25 mille et plus de l'antenne (UG 7.8, 7.12).
 func _acquerir_vrai(point: Vector2) -> void:
 	if not emission or not is_finite(hdg) or not is_finite(video.portee) or _echelle_affichee() < 0.5 \
 			or point.length() < Arpa.DISTANCE_ESTIME:
@@ -1225,9 +1304,9 @@ func _clic_gauche() -> void:
 			elif pi_menu and pi_affiche and _saisir_pi():
 				pass
 			elif not _saisir_dans_ppi() and emission and is_finite(hdg):
-				var polaire := _polaire(_souris)
+				var polaire := _polaire(_souris)    # depuis le CCRP, rapporté à l'antenne
 				var vrai := polaire.x + hdg - (_cap_video() if nord_en_haut else 0.0)
-				_acquerir_vrai(Vector2(sin(vrai), cos(vrai)) * polaire.y)
+				_acquerir_vrai(Vector2(sin(vrai), cos(vrai)) * polaire.y - arpa.levier(hdg))
 		"alarme":
 			var cle := _alarme_affichee()
 			if not cle.is_empty():
@@ -1660,7 +1739,7 @@ func _cible_proche(point: Vector2) -> int:
 	var meilleure := PRISE_CIBLE
 	var numero := 0
 	for c in arpa.cibles:
-		var d := _vers_ecran(arpa.relative_antenne(c, video.heure)).distance_to(point)
+		var d := _vers_ecran(arpa.relative(c, video.heure)).distance_to(point)
 		if d <= meilleure:
 			meilleure = d
 			numero = c.numero
@@ -1934,17 +2013,28 @@ func appliquer_essai(spec: String) -> void:
 			"panne_gps":
 				_panne_gps_essai = valeur.to_float()
 			"vrm_cible":
-				# VRM 1 posé à la distance de la cible de la fiche (contrôle de l'écho sous le VRM, navire décentré).
+				# VRM 1, EBL 1 et curseur posés sur la cible de la fiche (contrôle de l'écho sous le VRM, l'EBL et le curseur).
 				var c := arpa.cible(cible_fiche)
 				if c != null:
+					var rel := arpa.relative(c, video.heure)
 					vrm_actif[0] = true
-					vrm_distance[0] = arpa.relative_antenne(c, video.heure).length()
+					vrm_distance[0] = rel.length()
+					ebl_actif[0] = true
+					_poser_ebl(0, _polaire(_vers_ecran(rel)).x)
+					_souris = _vers_ecran(rel)
+			"hl":
+				hl_tenu = valeur == "1"     # HL tenu : synthétiques masqués (mesure des échos sur l'image)
+			"releves_ecran":
+				# « période@dossier » : image et repères de l'écran toutes les n s de simulation (mesures sur l'image).
+				_releves_periode = valeur.get_slice("@", 0).to_float()
+				_releves_dossier = valeur.get_slice("@", 1)
 			"reglage":
 				_reglage_essai.append([valeur.get_slice("/", 0).to_float(), valeur.get_slice("/", 1)])
 			"maxview":
 				_reglage_essai.append([valeur.to_float(), "maxview"])
 			"acquerir":
-				# Clics simulés : « heure/gisement/distance » (s de simulation, degrés depuis l'avant, milles) joints par « + ».
+				# Acquisitions : « heure/gisement/distance » (s de simulation, degrés depuis l'avant, milles, depuis l'antenne
+				# comme arpa.acquerir) joints par « + ».
 				for a in valeur.split("+", false):
 					_acquisitions_essai.append([a.get_slice("/", 0).to_float(), a.get_slice("/", 1).to_float(),
 							a.get_slice("/", 2).to_float()])
@@ -1995,7 +2085,8 @@ func _angle_bord(gisement: float) -> float:
 	return atan2(bord.x, -bord.y)
 
 
-## Navire (antenne) dans le repère de référence : centre du cercle vidéo, ou décentré.
+## Navire (CCRP) dans le repère de référence : centre du cercle vidéo, ou décentré ; origine des cercles, de la ligne de
+## foi, de l'EBL, du VRM, du curseur, des index parallèles et des vecteurs.
 func _navire_ecran() -> Vector2:
 	return CENTRE + decalage
 
@@ -2156,7 +2247,7 @@ func _dessiner_cibles() -> void:
 	if fiche_multi > 0:
 		marquees = _cibles_multi().map(func(c: Arpa.Cible) -> int: return c.numero)
 	for c in arpa.cibles:
-		var rel := arpa.relative_antenne(c, t)   # symbole sur l'écho : la vidéo a pour origine l'antenne
+		var rel := arpa.relative(c, t)      # au CCRP, comme la vidéo décalée du bras de levier
 		var centre := _vers_ecran(rel)
 		if centre.distance_to(CENTRE) > R_VIDEO:
 			continue

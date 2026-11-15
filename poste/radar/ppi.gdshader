@@ -2,7 +2,8 @@
 //
 // Ligne de l'image polaire = gisement à l'écran (0 en haut, sens horaire), case = distance à l'antenne ; un pixel prend
 // le plus fort niveau des cases qu'il couvre en distance (petits échos gardés sur les grandes échelles). L'antenne est
-// au point `decalage` du cercle vidéo (rayon 1 : navire décentré, ou mouvement vrai) ; `rapport` = échelle affichée /
+// au point `decalage` du cercle vidéo (rayon 1 : CCRP décentré ou en mouvement vrai, plus le bras de levier de l'antenne
+// au CCRP, ecran_radar.gd) ; `rapport` = échelle affichée /
 // portée de la vidéo reçue (au-delà de la vidéo : noir). Traînées relatives (polaires, trainees.gdshader) ou vraies
 // (image du fond, trainees_vraies.gdshader).
 shader_type canvas_item;
