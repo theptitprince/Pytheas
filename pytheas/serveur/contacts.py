@@ -17,7 +17,7 @@ plus loin du port) :
 - **défense** surchargée : énergie ½·k·δ² au-delà de l'énergie nominale de la défense, k étant la raideur bornée
   pour le pas (`physique.contact.raideur`) ;
 - **ouvrage** sans défense (quai nu, duc-d'Albe sans défense) touché à une vitesse normale d'approche au-delà de
-  V_SEUIL_OUVRAGE (ESTIME) ; plus lentement, le contact est simulé (pénalité du module contacts) ;
+  V_SEUIL_OUVRAGE (0,4 m/s, valeur d'ETDEL) ; plus lentement, le contact est simulé (pénalité du module contacts) ;
 - **bouée** touchée (disque de RAYON_BOUEE) : événement journalisé, sans effet sur le navire ni sur la bouée.
 
 Navire figé : `EtatNavire.discrets["fige"]` = {"cause" (CAUSES_FIGEAGE), "objet" (navire, défense, ouvrage touché, ou
@@ -52,10 +52,10 @@ from pytheas.serveur.physique.contact import (
 )
 from pytheas.serveur.physique.petits_fonds import coefficient_bloc, grandeurs_fond
 
-# Vitesse normale d'approche au-delà de laquelle toucher un ouvrage sans défense est un accident (m/s) : 0,05 m/s
-# (≈ 0,1 nœud), le tiers d'une vitesse d'accostage courante sur défenses (PIANC 2002 : 0,1 à 0,2 m/s pour un navire de
-# 20 000 t) ; ESTIME, choix de conception (§ 5.10 : « faible vitesse normale, fixée en J6 »).
-V_SEUIL_OUVRAGE = 0.05
+# Vitesse normale d'approche au-delà de laquelle toucher un ouvrage sans défense est un accident (m/s) : 0,4 m/s,
+# valeur d'ETDEL du 15/11/2026 (« on peut aller jusqu'à 0,4 m/s avant de figer »), à la place de l'estimation de
+# 0,05 m/s de J6 ; plus lentement, le contact est simulé.
+V_SEUIL_OUVRAGE = 0.4
 # Ordre de priorité des causes quand plusieurs contacts figent un navire au même pas.
 PRIORITE = ("abordage", "ouvrage", "defense", "echouage")
 

@@ -101,7 +101,7 @@ Travail vers 0.28.0, 0.29.0 et 0.31.0, livré à la clôture de son jalon :
 - **Faces de quai d'une zone du monde** (décision d'ETDEL du 15/11/2026 : tous les quais de toutes les cartes) : les
   traits de quai des cellules S-57 de la zone (SLCONS, catégories quai, quai à face pleine, quai à face ajourée ;
   sans doublon d'une cellule à l'autre) sont des ouvrages de contact, quais nus faute de défenses livrées : un navire
-  qui touche le quai à plus de 0,05 m/s de vitesse normale est figé (« ouvrage »), plus doucement il est repoussé. Le
+  qui touche le quai à plus de 0,4 m/s de vitesse normale (valeur d'ETDEL, à la place de l'estimation de 0,05 m/s) est figé (« ouvrage »), plus doucement il est repoussé. Le
   côté terre de chaque face se décide sur la grille des fonds ; une face indécise serait écartée et signalée. Le
   Havre : 6 quais, 1,6 km ; Port 2000 : 26 quais, 13,5 km. Le message « zone » et la carte des postes ne changent pas ;
   le radar ne dessine pas ces faces sans hauteur (le relief porte déjà le quai).
