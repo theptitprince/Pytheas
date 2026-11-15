@@ -21,9 +21,11 @@
 # dessinée deux fois. Une scène à un seul niveau reste entière jusqu'à son distance_max.
 # 0.27.0 : monde au contrat (docs/30_monde.md § 7.12.1, charger_monde) : tuiles de 1 km en Lambert Manche, (n, e) du navire = (y, x) du
 # monde. Par tuile, tous ses .glb (terrain, ouvrages) depuis son coin sud-ouest, sous un même nœud posé à (coin − navire), soustraction
-# en double à chaque image (la racine ne suit pas l'origine flottante du parent) ; nœuds « -colonly » retirés (aucune physique ici) ;
-# placements de mobilier.json gardés (tuiles[cle]["mobilier"]) sans rien afficher, la banque de modèles n'existant pas encore.
+# en double à chaque image (la racine ne suit pas l'origine flottante du parent) ; nœuds « -colonly » retirés (aucune physique ici).
 # Cotes au niveau moyen : racine à −(marée + zh), marée au-dessus du ZH et zh = cote du ZH (monde.json, niveaux.zh).
+# 0.28.0 : remarquables (amers ; § 7.8.4, format de mobilier.json en tête de outils/monde_3d/generer.py de Monde) : chaque placement
+# de la tuile (tuiles[cle]["mobilier"]) est une instance de son modèle (`fichier`, lu une fois quel que soit le nombre de placements),
+# enfant de la tuile et retirée avec elle, ses images gardées (remarquable.gdshader).
 extends RefCounted
 
 const Rendu := preload("res://socle/rendu.gd")
@@ -32,6 +34,7 @@ const SHADER_CUITES := preload("res://poste/vue3d/tuiles_cuites.gdshader")
 const SHADER_MODELE := preload("res://poste/vue3d/tuiles_modele.gdshader")
 const SHADER_DECOR := preload("res://poste/vue3d/decor.gdshader")
 const SHADER_FEU := preload("res://poste/vue3d/feu.gdshader")
+const SHADER_REMARQUABLE := preload("res://poste/vue3d/remarquable.gdshader")
 
 ## Tuiles chargées en même temps au plus (fils de travail).
 const SIMULTANES := 2
@@ -89,6 +92,7 @@ var _materiau_lointain: ShaderMaterial
 var _masque_image: Image
 var _masque: ImageTexture
 var _materiaux_partages := {}           # nom → ShaderMaterial (murs, amers)
+var _gabarits := {}                     # monde : chemin du .glb d'un remarquable → Node3D lu, caché sous la racine (null : illisible)
 var _prochain_choix := 0.0
 var _attente := 0                       # tuiles à charger non lancées au dernier choix (fils occupés, fichier attendu)
 var _n := NAN
@@ -181,6 +185,7 @@ func vider() -> void:
 	lampes.clear()
 	materiaux_fenetres.clear()
 	_materiaux_partages.clear()
+	_gabarits.clear()
 	_locaux.clear()
 	_demandes.clear()
 	index = {}
@@ -239,6 +244,10 @@ func recevoir_fichier(chemin: String, local: String) -> void:
 	_demandes.erase(chemin)
 	if chemin == _chemin_lointain() and _lointain == null:
 		_lancer("", -1, local)
+	if chemin.begins_with("remarquables/"):     # monde : modèle attendu par les tuiles déjà affichées
+		for t: Dictionary in tuiles.values():
+			if t["noeud"] != null:
+				_poser(t)
 	_n = NAN                            # nouveau choix des niveaux à la prochaine image
 
 
@@ -381,6 +390,74 @@ static func _scene_glb(chemin: String) -> Node3D:
 	return document.generate_scene(etat) as Node3D
 
 
+## Modèle d'une banque (balisage, remarquables) : son .glb sans le nœud « -colonly » (aucune physique ici) ; null : illisible.
+static func modele_glb(chemin: String) -> Node3D:
+	var modele := _scene_glb(chemin)
+	if modele != null:
+		for collision in modele.find_children("*-colonly", "", true, false):
+			collision.get_parent().remove_child(collision)
+			collision.free()
+	return modele
+
+
+## Fil principal, monde : remarquables de la tuile affichée, une instance par placement de son mobilier.json, nommée par son id_monde,
+## enfant de la tuile (même origine flottante, même marée, retirée avec elle) : pied du modèle au point et à la cote, façade (−Z) au
+## cap grille `rotation_deg`. Un modèle qui n'est pas encore là est demandé : ses placements sont posés à sa réception.
+func _poser(t: Dictionary) -> void:
+	var tuile: Node3D = t["noeud"]
+	for p: Dictionary in t.get("mobilier", []):
+		var chemin := str(p.get("fichier", ""))     # sans `fichier` (monde d'avant les remarquables) : aucun modèle livré, rien à poser
+		if chemin.is_empty() or tuile.has_node(str(p["id_monde"])):
+			continue
+		if not _gabarits.has(chemin):
+			var local := _obtenir(chemin, "", 0)
+			if local.is_empty():
+				continue
+			_gabarits[chemin] = _remarquable(local)
+			if _gabarits[chemin] == null:
+				push_warning("décor 3D : modèle illisible (%s)" % local)
+			else:
+				racine.add_child(_gabarits[chemin])
+		if _gabarits[chemin] != null:
+			var instance := (_gabarits[chemin] as Node3D).duplicate() as Node3D
+			instance.name = str(p["id_monde"])
+			instance.transform = Repere.transform_godot(float(p["position"][1]), float(p["position"][0]), -float(p["cote"]),
+					deg_to_rad(float(p["rotation_deg"])), 0.0, 0.0)
+			instance.visible = true
+			tuile.add_child(instance)
+
+
+## Modèle d'un remarquable, caché, à dupliquer : matériaux du .glb remplacés par remarquable.gdshader, à leur couleur, leur rugosité,
+## leur métal et leur image (une texture par image du fichier).
+# shortcut: lu dans le fil principal, comme les modèles du balisage (ici 10 à 160 ko) ; à passer dans le fil de la tuile si la mesure
+# de cadence montre un à-coup.
+static func _remarquable(local: String) -> Node3D:
+	var modele := modele_glb(local)
+	if modele == null:
+		return null
+	var images := images_glb(local)
+	var textures := {}
+	for instance: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
+		for s in instance.mesh.get_surface_count():
+			var ancien := instance.mesh.surface_get_material(s) as BaseMaterial3D
+			var m := ShaderMaterial.new()
+			m.shader = SHADER_REMARQUABLE
+			if ancien != null:
+				m.set_shader_parameter("couleur", ancien.albedo_color)
+				m.set_shader_parameter("rugosite", ancien.roughness)
+				m.set_shader_parameter("metal", ancien.metallic)
+				var image: Image = images.get(ancien.resource_name)
+				if image != null:
+					if not textures.has(image):
+						image.generate_mipmaps()
+						textures[image] = ImageTexture.create_from_image(image)
+					m.set_shader_parameter("texture_sol", textures[image])
+					m.set_shader_parameter("avec_texture", 1.0)
+			instance.mesh.surface_set_material(s, m)
+	modele.visible = false
+	return modele
+
+
 ## Fil de travail, monde : les .glb de la tuile sous un même nœud, sans leurs « -colonly » (collisions simplifiées que
 ## GLTFDocument rend en maillages ordinaires) ; placements de mobilier.json rangés dans la tâche.
 static func _assembler_monde(premier: Node3D, tache: Dictionary) -> Node3D:
@@ -497,6 +574,7 @@ func _recolter() -> void:
 		racine.add_child(noeud)
 		t["noeud"] = noeud
 		t["affiche"] = int(tache["niveau"])
+		_poser(t)
 		_inscrire_nuit(noeud, cle)
 		_ajouter_feux(noeud, cle)
 		_marquer(entree, true)                  # 0.25.0 : scène comprise, le lointain ne passe plus au-dessus

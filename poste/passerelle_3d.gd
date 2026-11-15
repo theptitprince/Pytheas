@@ -515,7 +515,7 @@ func recevoir_index_paquet(role: String, donnees: Dictionary) -> void:
 
 ## Fichier du paquet reçu ou lu sur ce PC (chemin du paquet, chemin local intact).
 func recevoir_fichier_paquet(chemin: String, local: String) -> void:
-	if _decor_tuiles != null and (chemin.begins_with("decor3d/") or chemin.begins_with("tuiles/")):
+	if _decor_tuiles != null and (chemin.begins_with("decor3d/") or chemin.begins_with("tuiles/") or chemin.begins_with("remarquables/")):
 		_decor_tuiles.recevoir_fichier(chemin, local)
 	elif _decor_objets != null and chemin.begins_with("objets3d/"):
 		_decor_objets.recevoir_fichier(chemin, local)

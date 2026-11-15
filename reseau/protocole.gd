@@ -289,7 +289,8 @@ const ROLE_FICHIER_BALISAGE := "balisage"
 const ROLE_FICHIER_TUILES := "tuiles"
 ## 0.28.0 : catalogue de la banque 3D livrée avec le monde (banque/catalogue.json), dont les modèles sont secondaires.
 const ROLE_FICHIER_BANQUE := "banque"
-const PREFIXES_SECONDAIRES: Array[String] = ["decor3d/", "carte/tuiles/", "objets3d/", "tuiles/", "banque/"]
+## 0.28.0 : modèles des remarquables (remarquables/<modèle>.glb), que posent les placements de mobilier.json des tuiles.
+const PREFIXES_SECONDAIRES: Array[String] = ["decor3d/", "carte/tuiles/", "objets3d/", "tuiles/", "banque/", "remarquables/"]
 const ACTIONS_PNJ: Array[String] = [ACTION_AJOUTER, ACTION_RETIRER]
 const LIVREE_HASARD := "hasard"
 ## 0.22.0 (J12) : zones d'environnement de l'instructeur (client) ; champs de l'environnement et courbes de marée

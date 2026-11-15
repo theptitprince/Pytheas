@@ -11,10 +11,14 @@
 # ECART_BALISAGE près (x, y moins la position du navire ; flottant au niveau de l'eau, fixe à sa cote, voyant et feu aux nœuds du
 # modèle de leur support, à la hauteur qu'en donne le catalogue), chaque feu vu allumé ou éteint comme le dit sa `sequence` à
 # l'heure de simulation, sur un cycle du plus long. Les feux ne se voient que de nuit : serveur lancé avec --debut de nuit.
+# Remarquables (0.28.0) : contrôle de verifier_tuiles_monde.gd (`remarquables`) sur les mobilier.json du dossier du serveur, puis
+# tuiles retirées : rien ne reste affiché.
 # Rôle tout_en_un : (n, e) et WGS84 sont ceux du serveur ; rôle conning : (n, e) vient
 # du GPS par le plan de la zone (chemin de la cabine), le contrôle WGS84 se réduit alors à un aller et retour.
 # Code de sortie : 0 si tout passe, 1 sinon.
 extends SceneTree
+
+const ControleTuiles := preload("res://outils/verifier_tuiles_monde.gd")
 
 ## s : délai au plus (connexion, premier état, tuiles).
 const DELAI := 90.0
@@ -53,8 +57,10 @@ func _process(_delta: float) -> bool:
 		navire = client.dernier_etat.navire(client.navire_conduit)
 	var pret: bool = navire != null and is_finite(navire.n) and is_finite(navire.cap_grille) \
 			and (passerelle == null or decor != null)
-	# Fenêtre à vue 3D : attend toutes les tuiles, jusqu'au délai (le contrôle dit alors combien manquent).
-	if ecoule < DELAI and (not pret or (decor != null and _affichees(decor) < maxi(decor.tuiles.size(), 1))):
+	# Fenêtre à vue 3D : attend toutes les tuiles et les fichiers demandés (modèles des remarquables), jusqu'au délai (le contrôle
+	# dit alors combien manquent).
+	if ecoule < DELAI and (not pret or (decor != null and (_affichees(decor) < maxi(decor.tuiles.size(), 1)
+			or not decor.get("_demandes").is_empty()))):
 		return false
 	# Balisage : attend chaque objet posé, puis écoute les feux sur un cycle du plus long.
 	var balisage: Variant = passerelle.decor_balisage() if passerelle != null else null
@@ -63,6 +69,7 @@ func _process(_delta: float) -> bool:
 	var juste := pret and _verifier(client.zone, navire, decor)
 	if pret and passerelle != null:
 		juste = _verifier_balisage(client.zone, passerelle) and juste
+		juste = _verifier_remarquables(client.zone, passerelle, decor) and juste
 		print("verifier_monde_reseau : %s" % ("conforme" if juste else "ECHEC"))
 	if not pret:
 		print("verifier_monde_reseau : rien après %d s (zone %s, état %s, tuiles %s) ; ECHEC" % [DELAI,
@@ -195,6 +202,19 @@ func _verifier_balisage(zone: Variant, passerelle: Variant) -> bool:
 			print("verifier_monde_reseau : %s : %d échantillons allumés et %d éteints conformes à la séquence, %d contraires%s" % [
 					id, compte[0], compte[1], compte[2], "" if bon else " ; ECHEC"])
 	return juste
+
+
+## Remarquables : placements du monde contre les tuiles affichées, navire à la place qu'en garde le balisage (même image) ; puis
+## tuiles retirées : rien ne reste affiché sous la racine du décor.
+func _verifier_remarquables(zone: Variant, passerelle: Variant, decor: Variant) -> bool:
+	var balisage: Variant = passerelle.decor_balisage()
+	var juste: bool = balisage != null and ControleTuiles.remarquables(decor, zone.paquet.chemin if zone.paquet != null else "",
+			balisage.n, balisage.e, passerelle.maree_affichee())
+	for cle: String in decor.tuiles:
+		decor._retirer(cle)
+	var restants: int = ControleTuiles.restes(decor)
+	print("verifier_monde_reseau : tuiles retirées : %d nœuds encore affichés sous la racine du décor" % restants)
+	return juste and restants == 0
 
 
 ## Modèle de l'objet du balisage auquel appartient ce nœud (l'objet le plus proche en remontant) ; null : aucun (feu).

@@ -98,13 +98,10 @@ func recevoir_fichier(chemin: String, local: String) -> void:
 	var modele: Variant = _chemins.find_key(chemin)
 	if racine == null or modele == null or _gabarits.has(modele):
 		return
-	var gabarit := DecorTuiles._scene_glb(local)
+	var gabarit := DecorTuiles.modele_glb(local)
 	if gabarit == null:
 		push_warning("balisage : modèle illisible (%s)" % local)
 		return
-	for collision in gabarit.find_children("*-colonly", "", true, false):
-		collision.get_parent().remove_child(collision)
-		collision.free()
 	_materiaux(gabarit)
 	gabarit.name = "gabarit_%s" % modele
 	gabarit.visible = false
