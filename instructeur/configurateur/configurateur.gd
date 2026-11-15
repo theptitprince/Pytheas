@@ -73,6 +73,7 @@ var _pose: OptionButton
 var _ecrans_joints: LineEdit          # 0.31.0 : écrans de Windows couverts en plus par la fenêtre (numéros affichés)
 var _son: CheckBox                    # 0.31.0 : sortie son de la cabine
 var _sens: OptionButton               # 0.31.0 : écran en paysage ou en portrait
+var _plein_ecran: CheckBox            # 0.31.0 : fenêtre de la place en plein écran
 var _gps: OptionButton                # 0.31.0 : GPS montré par la place (Protocole.NUMEROS_CAPTEUR)
 var _gyro: OptionButton               # 0.31.0 : gyro montré par la place
 var _lignes_capteurs: Array[Control] = []   # légendes et choix GPS, gyro (places qui montrent un GPS ou un cap)
@@ -301,7 +302,8 @@ func regler_roles(choix: String, onglets: Array) -> int:
 
 
 ## Réglage d'un champ de la place choisie : "nom", "distance" (m), "orientation" (degrés), "largeur", "hauteur",
-## "bas" (m), "ecrans" (numéros affichés), "son", "portrait" (booléens), "gps", "gyro" (Protocole.NUMEROS_CAPTEUR).
+## "bas" (m), "ecrans" (numéros affichés), "son", "portrait", "plein_ecran" (booléens), "gps", "gyro"
+## (Protocole.NUMEROS_CAPTEUR).
 func regler_place(champ: String, valeur: Variant) -> int:
 	var place := place_choisie()
 	if place.is_empty():
@@ -337,6 +339,10 @@ func regler_place(champ: String, valeur: Variant) -> int:
 				var largeur := float(place["largeur"])
 				place["largeur"] = float(place["hauteur"])
 				place["hauteur"] = largeur
+		"plein_ecran":
+			if bool(valeur) == bool(place.get("plein_ecran", false)):
+				return -1
+			place["plein_ecran"] = bool(valeur)
 		"gps", "gyro":
 			if int(valeur) == int(place.get(champ, 1.0)) or not Protocole.NUMEROS_CAPTEUR.has(int(valeur)):
 				return -1
@@ -740,6 +746,14 @@ Ses écrans redeviennent non " +
 		if not _maj:
 			regler_place("son", b))
 	grille.add_child(_son)
+	grille.add_child(_legende("Fenêtre"))
+	_plein_ecran = _case("plein écran", "PleinEcran")
+	_plein_ecran.tooltip_text = ("Fenêtre de la place en plein écran, sinon en fenêtre ; sans effet sur un téléphone " +
+			"ou une tablette (toujours plein écran) ni avec des écrans joints (la fenêtre couvre ses écrans)")
+	_plein_ecran.toggled.connect(func(b: bool) -> void:
+		if not _maj:
+			regler_place("plein_ecran", b))
+	grille.add_child(_plein_ecran)
 	_gps = _choix_capteur(grille, "GPS", "gps")
 	_gyro = _choix_capteur(grille, "Gyro", "gyro")
 	_onglets = GridContainer.new()
@@ -1180,7 +1194,7 @@ func _rafraichir_place(ecrans: Dictionary) -> void:
 	for controle in _details_place:
 		controle.visible = active
 	for controle: Control in [_nom_place, _choix_role, _pose, _distance, _orientation, _largeur, _hauteur, _bas, _son, _sens,
-			_gps, _gyro]:
+			_plein_ecran, _gps, _gyro]:
 		_activer(controle, modifiable)
 	_activer(_ecrans_joints, modifiable and not str(place.get("ident", "")).is_empty())
 	var avec_ecran := not str(place.get("ident", "")).is_empty()
@@ -1228,6 +1242,7 @@ func _rafraichir_place(ecrans: Dictionary) -> void:
 		_ecrans_joints.text = Modele.texte_ecrans_joints(place.get("ecrans", []))
 	_son.set_pressed_no_signal(bool(place.get("son", false)))
 	_sens.select(1 if bool(place.get("portrait", false)) else 0)
+	_plein_ecran.set_pressed_no_signal(bool(place.get("plein_ecran", false)))
 	for controle in _lignes_capteurs:
 		controle.visible = Modele.montre_capteurs(str(place.get("roles", "")))
 	_gps.select(Protocole.NUMEROS_CAPTEUR.find(int(place.get("gps", 1.0))))

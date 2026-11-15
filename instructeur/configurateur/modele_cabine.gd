@@ -3,7 +3,7 @@
 #
 # Forme d'une disposition : celle du message configurateur (PROTOCOLE_RESEAU.md § 5) : {oeil {x, y, hauteur}, places,
 # instruments, type_navire, nom} ; place {nom, ident, roles, x, y, orientation, largeur, hauteur, bas, pose, ecrans,
-# son, portrait, gps, gyro}. Repère de
+# son, portrait, plein_ecran, gps, gyro}. Repère de
 # la cabine vue de dessus : x vers tribord, y vers l'avant, m ; orientation : direction du regard de l'officier qui
 # fait face à l'écran (rad, > 0 vers tribord) ; normale n = (sin θ, cos θ), axe horizontal de l'écran vu de face
 # r = (cos θ, −sin θ). 0.18.0 (décision 3 d'ETDEL) : pose debout (image verticale, un trait sur le plan) ou à plat sur
@@ -43,7 +43,7 @@ const CHOIX_ECDIS := "ecdis"
 const CHOIX_RADAR := "radar"
 const CHOIX: Array[String] = [CHOIX_VUE3D, CHOIX_VUE_CONNING, CHOIX_ONGLETS, CHOIX_CONNING, CHOIX_ECDIS, CHOIX_RADAR]
 const LIBELLES_CHOIX := {CHOIX_VUE3D: "Vue 3D", CHOIX_VUE_CONNING: "Vue et conning", CHOIX_ONGLETS: "Onglets au choix",
-		CHOIX_CONNING: "Conning complet", CHOIX_ECDIS: "ECDIS", CHOIX_RADAR: "Radar (à venir)"}
+		CHOIX_CONNING: "Conning complet", CHOIX_ECDIS: "ECDIS", CHOIX_RADAR: "Radar"}
 ## Onglets proposés aux écrans d'instruments (demande d'ETDEL : choix libre), dans l'ordre des cases ; tous dans
 ## Protocole.FENETRES_ONGLETS.
 ## 0.20.0 (J11b) : appareils à l'image des appareils réels (à côté des instruments OpenBridge) et « mosaique » (les
@@ -389,7 +389,8 @@ static func pour_envoi(disposition: Dictionary, type_navire := "") -> Dictionary
 	var places := []
 	for place: Dictionary in disposition.get("places", []):
 		var ident := str(place.get("ident", ""))
-		# 0.31.0 : écrans joints, son, sens et capteurs gardés ; écrans joints seulement à une place qui a son écran.
+		# 0.31.0 : écrans joints, son, sens, plein écran et capteurs gardés ; écrans joints seulement à une place qui a
+		# son écran.
 		places.append({"nom": str(place.get("nom", "")), "ident": ident,
 				"roles": str(place.get("roles", "")), "x": float(place["x"]), "y": float(place["y"]),
 				"orientation": float(place.get("orientation", 0.0)), "largeur": float(place["largeur"]),
@@ -397,7 +398,8 @@ static func pour_envoi(disposition: Dictionary, type_navire := "") -> Dictionary
 				"pose": str(place.get("pose", Protocole.POSE_DEBOUT)),
 				"ecrans": (place.get("ecrans", []) as Array).duplicate() if not ident.is_empty() else [],
 				"son": bool(place.get("son", false)),
-				"portrait": bool(place.get("portrait", false)), "gps": float(place.get("gps", 1.0)),
+				"portrait": bool(place.get("portrait", false)),
+				"plein_ecran": bool(place.get("plein_ecran", false)), "gps": float(place.get("gps", 1.0)),
 				"gyro": float(place.get("gyro", 1.0))})
 	var instruments := []
 	for instrument: String in Protocole.INSTRUMENTS:

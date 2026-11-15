@@ -82,6 +82,9 @@
 # 0.26.0 (ajouts compatibles) : statut de navigation du trafic (STATUTS_TRAFIC) : preparation.navires[].statut,
 # pnj.navire.statut, statut d'un point de route (absent quand il est null), etat.navires[].statut (vérité) ; action
 # livree du message pnj (champ livree : livrée changée en place).
+# J20 (0.39.0, ajout compatible) : antennes radar de chaque navire (navires[].radars, défaut []), point de référence
+# commun de l'ARPA (MSC.192(79) § 5.9) ; message radar (réglages du radar de la fenêtre, port_video : port UDP de sa
+# vidéo, de 1 à 65535, null : PORT_VIDEO_DEFAUT), lu sous sa forme canonique comme par Python.
 # Un type de message inconnu reçu par le client est ignoré (ajout compatible d'un serveur plus récent).
 # Unités : SI, radians, tr/s ; positions (n, e) du plan de calcul en m, WGS84 en degrés.
 class_name Protocole
@@ -91,7 +94,7 @@ extends RefCounted
 const PROTOCOLE := 1
 const PORT_TCP_DEFAUT := 47300
 const PORT_UDP_DEFAUT := 47301
-const TAILLE_MAX_LIGNE := 65536         # octets, ligne TCP avec son "\n"
+const TAILLE_MAX_LIGNE := 524288        # octets, ligne TCP avec son "\n" (65536 jusqu'à la 0.27.0)
 const TAILLE_MAX_DATAGRAMME := 8192     # octets
 const PERIODE_ETATS := 0.1              # s d'horloge entre deux états publiés (10 Hz)
 const PERIODE_ABONNEMENT := 1.0         # s, renouvellement de l'abonnement UDP par le client
@@ -305,9 +308,14 @@ const MAREES := "marees"
 ## 0.31.0 : efforts par module (vérité, mode labo), toutes les PERIODE_EFFORTS s d'horloge (courbes en direct).
 const EFFORTS := "efforts"
 const PERIODE_EFFORTS := 0.5
+## J20 (0.39.0) : réglages de l'émetteur-récepteur du radar (émission, échelle, impulsion), envoyés par la fenêtre radar ;
+## vidéo brute en UDP vers l'adresse de la session et port_video, PORT_VIDEO_DEFAUT s'il est null (PROTOCOLE_RESEAU.md
+## § 7, « vidéo radar »).
+const REGLAGES_RADAR := "radar"
+const PORT_VIDEO_DEFAUT := 47302
 const TYPES_CLIENT_TCP: Array[String] = [BONJOUR, ORDRES, SIMULATION, ENVIRONNEMENT, AU_REVOIR, CABINE, PREPARATION,
 		EXERCICE, LIBERER, SCENARIO, ARRET_SERVEUR, FEUX, SIGNAL, VUE, MARQUES, PILOTE, DEPLACER, ACQUITTER,
-		COMMANDE, AFFICHEUR, AIS, ECLAIRAGE, ECRAN, CONFIGURATEUR, PNJ, ROUTE, FICHIER, ZONES]
+		COMMANDE, AFFICHEUR, AIS, ECLAIRAGE, ECRAN, CONFIGURATEUR, PNJ, ROUTE, FICHIER, ZONES, REGLAGES_RADAR]
 const TYPES_SERVEUR_TCP: Array[String] = [BIENVENUE, REFUS, ZONE, NAVIRES, SALLE, ACCUSE, ERREUR, FIN, SON, VUE,
 		ETAT_PILOTE, ETAT_ACQUITTEMENTS, ETAT_COMMANDE, AFFECTATION, CABINES, FICHIER_MORCEAU, CHAMPS, MAREES, EFFORTS]
 const TYPES_UDP: Array[String] = [ABONNEMENT, ETAT, MONDE, INSTRUMENTS_FLUX]
@@ -335,7 +343,7 @@ const CLIENT := "phileas"
 const ROLE_CABINE := "cabine"
 const ROLE_INSTRUCTEUR := "instructeur"
 const ROLES: Array[String] = [ROLE_CABINE, ROLE_INSTRUCTEUR]
-## J6a : rôles d'une fenêtre de cabine (bonjour.fenetre) ; radar : rôle à venir, pas encore disponible ; sondeur
+## J6a : rôles d'une fenêtre de cabine (bonjour.fenetre) ; radar (J20, 0.39.0) : client radar Phileas Radar ; sondeur
 ## (0.13.2) : affichage seul, à venir (J7).
 const FENETRE_TOUT_EN_UN := "tout_en_un"
 const FENETRE_ECDIS := "ecdis"
@@ -782,6 +790,9 @@ class DescriptionNavire:
 	## (0.18.0) livrée nommée appliquée à ce navire (table apparence.livrees[livree]), résolue par le serveur (jamais
 	## LIVREE_HASARD) ; "" : livrée par défaut du modèle ([apparence]).
 	var livree := ""
+	## (J20, 0.39.0) antennes radar TX A puis TX B : {"bande", "x", "y", "hauteur"} (m, repère navire depuis O,
+	## hauteur au-dessus de la flottaison au repos) ; vide : non publiées (serveur ancien).
+	var radars: Array[Dictionary] = []
 
 	## (0.15.1) Tirant d'eau mesuré à l'avant (0) ou à l'arrière (1), m ; `d` s'il n'est pas publié.
 	func tirant_eau_mesure(indice: int) -> float:
@@ -1720,6 +1731,14 @@ static func commande(id: int, navire: String, groupe := "") -> Dictionary:
 	return {"type": COMMANDE, "id": id, "navire": navire, "groupe": groupe}
 
 
+## J20 (0.39.0) : réglages de l'émetteur-récepteur du radar ; emetteur (0 : TX A, 1 : TX B), afc (bool), accord (0 à 1,
+## commande manuelle) ; null : inchangé ; port_video : port UDP où la fenêtre attend la vidéo (null : PORT_VIDEO_DEFAUT).
+static func radar(id: int, navire: String, emission: Variant, portee: Variant, impulsion: Variant, emetteur: Variant = null,
+		afc: Variant = null, accord: Variant = null, port_video: Variant = null) -> Dictionary:
+	return {"type": REGLAGES_RADAR, "id": id, "navire": navire, "emission": emission, "portee": portee,
+			"impulsion": impulsion, "emetteur": emetteur, "afc": afc, "accord": accord, "port_video": port_video}
+
+
 ## 0.16.0 : interrupteur de l'afficheur d'un instrument (INSTRUMENTS) ; 0.31.0 : de sa copie `copie` (appareil ou
 ## onglet et fenêtre, § 6.5), bornée comme par le serveur.
 static func afficheur(id: int, navire: String, instrument: String, marche: bool, copie := "") -> Dictionary:
@@ -2012,6 +2031,24 @@ static func forme_canonique(m: Dictionary, l: Lecteur) -> Dictionary:
 				l.echouer("ais", "ni « en_service » ni « statut » ni données de voyage")
 			resultat = {"type": AIS, "id": id_ais, "navire": navire_ais, "en_service": en_service, "statut": statut,
 					"destination": destination, "tirant": tirant, "eta": eta, "personnes": personnes}
+		REGLAGES_RADAR:
+			var id_radar: Variant = l.entier_ou_null_facultatif(m, "id")
+			var navire_radar := _texte_non_vide(m, "navire", l)
+			var reglages := {"emission": l.booleen_ou_null_facultatif(m, "emission"),
+					"portee": l.nombre_ou_null_facultatif(m, "portee"),
+					"impulsion": l.nombre_ou_null_facultatif(m, "impulsion"),
+					"emetteur": l.entier_ou_null_facultatif(m, "emetteur"), "afc": l.booleen_ou_null_facultatif(m, "afc"),
+					"accord": l.nombre_ou_null_facultatif(m, "accord")}
+			var port_video: Variant = l.entier_ou_null_facultatif(m, "port_video")
+			if l.valide() and reglages["accord"] != null and (reglages["accord"] < 0.0 or reglages["accord"] > 1.0):
+				l.echouer("accord", "nombre de 0 à 1 attendu")
+			if l.valide() and port_video != null and (port_video < 1.0 or port_video > 65535.0):
+				l.echouer("port_video", "port de 1 à 65535 attendu")
+			# port_video seul ne suffit pas (comme Python).
+			if l.valide() and reglages.values().all(func(v: Variant) -> bool: return v == null):
+				l.echouer("radar", "ni « emission » ni « portee » ni « impulsion » ni « emetteur » ni « afc » ni « accord »")
+			resultat = {"type": REGLAGES_RADAR, "id": id_radar, "navire": navire_radar, "port_video": port_video}
+			resultat.merge(reglages)
 		ECLAIRAGE:
 			var id_eclairage: Variant = l.entier_ou_null_facultatif(m, "id")
 			var heure: Variant = _texte_ou_null(m, "heure", l)
@@ -2397,6 +2434,8 @@ static func _canonique_place(o: Dictionary, ch: String, l: Lecteur) -> Dictionar
 	# 0.31.0 : GPS et gyro dont la fenêtre de la place montre les mesures (GPS 1 ou 2, GYRO 1 ou 2).
 	c["gps"] = _numero_capteur(o, "gps", ch, l)
 	c["gyro"] = _numero_capteur(o, "gyro", ch, l)
+	# 0.31.0 (ETDEL, 15/11/2026) : fenêtre de la place en plein écran (faux : en fenêtre).
+	c["plein_ecran"] = _booleen_facultatif(o, "plein_ecran", false, ch, l)
 	return c
 
 
@@ -2447,6 +2486,7 @@ static func _canonique_affectation(m: Dictionary, l: Lecteur) -> Dictionary:
 	c["portrait"] = _booleen_facultatif(m, "portrait", false, "", l)
 	c["gps"] = _numero_capteur(m, "gps", "", l)
 	c["gyro"] = _numero_capteur(m, "gyro", "", l)
+	c["plein_ecran"] = _booleen_facultatif(m, "plein_ecran", false, "", l)
 	return c
 
 
@@ -3302,6 +3342,13 @@ static func _canonique_navires(m: Dictionary, l: Lecteur) -> Dictionary:
 			l.echouer(chemin + "tirants", "nombres attendus")
 		nv["safrans"] = _objets_facultatifs(o, "safrans", chemin, l, func(s: Dictionary, ch: String) -> Dictionary:
 				return {"nom": l.texte(s, "nom", ch), "y": l.nombre(s, "y", ch)})
+		# J20 (0.39.0) : antennes radar TX A, TX B (bande « X » ou « S », x, y depuis O, hauteur > 0 ; défaut []).
+		nv["radars"] = _objets_facultatifs(o, "radars", chemin, l, func(r: Dictionary, ch: String) -> Dictionary:
+				var bande := l.texte(r, "bande", ch)
+				if l.valide() and bande != "X" and bande != "S":
+					l.echouer(ch + "bande", "bande \"X\" ou \"S\" attendue")
+				return {"bande": bande, "x": l.nombre(r, "x", ch), "y": l.nombre(r, "y", ch),
+						"hauteur": l.nombre_positif(r, "hauteur", ch)})
 		# J4 : air de lancement, facultatif (défaut null : non modélisé).
 		nv["air_lancement"] = null
 		if l.valide() and o.get("air_lancement") != null:
@@ -3972,6 +4019,7 @@ static func lire_navires(m: Dictionary, l: Lecteur) -> Navires:
 		nv.puissance_max = NAN if o["puissance_max"] == null else float(o["puissance_max"])
 		nv.apparence = (o["apparence"] as Dictionary).duplicate(true)
 		nv.livree = o["livree"]
+		nv.radars.assign(o["radars"])
 		if o["sifflet"] != null:
 			nv.sifflet_frequence = o["sifflet"]["frequence"]
 			nv.sifflet_portee = o["sifflet"]["portee"]

@@ -380,6 +380,18 @@ func envoyer_afficheur(navire: String, instrument: String, marche: bool, copie :
 	return _envoyer_avec_id(Protocole.afficheur(_prochain_id, navire, instrument, marche, copie))
 
 
+## J20 (0.39.0) : réglages de l'émetteur-récepteur du radar du navire (emission : bool ; portee : m, une des échelles ;
+## impulsion : s, 0 : selon l'échelle ; emetteur : 0 TX A, 1 TX B ; afc : bool ; accord : 0 à 1 ; null : inchangé ;
+## port_video : port UDP de la vidéo de la fenêtre, null : PORT_VIDEO_DEFAUT) ; rend l'id, ou −1.
+func envoyer_radar(navire: String, emission: Variant, portee: Variant, impulsion: Variant, emetteur: Variant = null,
+		afc: Variant = null, accord: Variant = null, port_video: Variant = null) -> int:
+	if not session_etablie() or navire.is_empty() or [emission, portee, impulsion, emetteur, afc, accord].all(
+			func(v: Variant) -> bool: return v == null):
+		return -1
+	return _envoyer_avec_id(Protocole.radar(_prochain_id, navire, emission, portee, impulsion, emetteur, afc, accord,
+			port_video))
+
+
 ## 0.16.0 : transpondeur AIS (en_service : bool ou null ; statut de 0 à STATUT_AIS_MAX ou null) ; rend l'id, ou −1.
 ## 0.20.0 (J11b) : `voyage` : données de voyage du moniteur FA-170 (destination, tirant, eta, personnes ; absentes :
 ## inchangées), contrôlées par le serveur.

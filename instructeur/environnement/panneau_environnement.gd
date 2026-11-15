@@ -118,8 +118,10 @@ func brancher(client_pytheas: Node, carte_2d: Control) -> void:
 	carte.add_child(legende)
 	legende.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	legende.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	legende.offset_left = 10.0
-	legende.offset_bottom = -44.0
+	# 0.31.0 : à droite des cotes de latitude et au-dessus des cotes de longitude de la carte S-57 (carte_marine.gd,
+	# _dessiner_canevas : ligne de base à 52 px du bas, texte de 11 px).
+	legende.offset_left = 10.0 + Carte2D.MARGE_COTES_S57
+	legende.offset_bottom = -68.0
 	legende.couche_choisie.connect(regler_couche)
 	client.connect("champs_recus", recevoir_champs)
 	client.connect("marees_recues", recevoir_marees)
