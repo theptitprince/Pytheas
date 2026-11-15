@@ -158,6 +158,7 @@ func chercher(h: float, idx: Dictionary) -> void:
 	var trouves: Array[Dictionary] = []
 	if not region.is_empty():
 		trouves = Dangers.chercher(idx, region)
+		trouves.append_array(e._lignes.dangers(region))     # Clearing Lines surveillées (UG 5-18)
 	if e._essai_journal and not region.is_empty():
 		print("PHILEAS ECDIS recherche Chart Dangers h=%.1f : %d µs, %d objet(s) ; coque : %d µs au plus" % [h,
 				Time.get_ticks_usec() - debut, trouves.size(), _us_coque])
@@ -177,7 +178,9 @@ func chercher(h: float, idx: Dictionary) -> void:
 				_nouvelle_prudence = true
 	for cle: String in liste.keys():
 		var d: float = liste[cle]["dernier"]
-		if h - d >= OUBLI or h < d:
+		# Clearing Line d'un jeu qui n'est plus surveillé (ou supprimé) : retirée aussitôt (clé « clearing:<k>:<jeu> »).
+		var plus_surveillee: bool = cle.begins_with("clearing:") and not e._lignes.surveilles.has(cle.split(":", true, 2)[2])
+		if h - d >= OUBLI or h < d or plus_surveillee:
 			liste.erase(cle)
 			if choix == cle:
 				choix = ""
@@ -256,7 +259,7 @@ func description(t: Dictionary) -> String:
 	var p: Vector2 = t["position"]
 	var ll := Geo.wgs84_depuis_plan_f64(p.x, p.y, e._zone.centre_lat, e._zone.centre_lon)
 	var lignes := PackedStringArray(["Object Type: " + type_objet(o), "Latitude: " + e._latitude(ll[0]),
-			"Longitude: " + e._longitude(ll[1]), "Database: S-57", "Chart: " + str(o["cellule"])])
+			"Longitude: " + e._longitude(ll[1]), "Database: " + str(o.get("base", "S-57")), "Chart: " + str(o["cellule"])])
 	if a.has("OBJNAM"):
 		lignes.append("Name: " + str(a["OBJNAM"]))
 	for cle: String in ["DRVAL1", "DRVAL2", "VALSOU"]:

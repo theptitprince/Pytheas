@@ -1016,6 +1016,8 @@ func _sur_etat_connexion(etat: String, _message: String) -> void:
 
 func _sur_bienvenue(bienvenue: Protocole.Bienvenue) -> void:
 	_interpolateur.periode_etats = bienvenue.periode_etats
+	if _ecdis != null:
+		_ecdis.regler_periode_etats(bienvenue.periode_etats)     # interpolateur propre à l'ECDIS (étape 5)
 	_navire_lie = "-"
 	_choix_envoye = ""
 	_salle = null
@@ -1909,6 +1911,8 @@ func _afficher_ecdis(afficher: bool) -> void:
 		_ecdis = EcranEcdis.new()
 		_ecdis.name = "EcranEcdis"
 		_ecdis.essai = _arguments.ecdis_essai
+		if _client.bienvenue != null:
+			_ecdis.regler_periode_etats(_client.bienvenue.periode_etats)
 		_carte.add_child(_ecdis)
 		_carte.move_child(_ecdis, (%BandeauAlerte as Control).get_index())
 		_client.carte_s57_recue.connect(func(fichier: Protocole.FichierPaquet, donnees: Dictionary) -> void:

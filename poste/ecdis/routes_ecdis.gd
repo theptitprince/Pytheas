@@ -2352,14 +2352,14 @@ func _dessiner_steering(dessin: Control) -> void:
 	e._texte_dans(Rect2(8.0, 0.0, 120.0, 20.0), "Selected Mode", e.LIBELLE, e.TAILLE_PETITE - 1)
 	e._texte_dans(Rect2(130.0, 0.0, 420.0, 20.0), "Track Control Not Configured", e.BLANC, e.TAILLE + 1,
 			HORIZONTAL_ALIGNMENT_CENTER)
-	var y: float = e._bloc_cap(24.0, "HDG", m.cap_vrai if m != null else NAN, "Gyro" + e._n2(Protocole.INSTRUMENT_GYRO), Protocole.INSTRUMENT_GYRO, false)
+	var y: float = e._bloc_cap(24.0, "HDG", m.cap_vrai if m != null else NAN, e._nom_source(Protocole.INSTRUMENT_GYRO, "Gyro"), Protocole.INSTRUMENT_GYRO, false)
 	y = e._bloc_cog_rot(y)
 	e._bloc(y, 76.0)
 	var eau: Vector2 = e._vitesse_eau()
 	var sog: float = m.vitesse_fond if m != null else NAN
 	var profondeur: float = m.sondes[0] if m != null and m.sondes.size() > 0 else NAN
 	e._ligne(y + 4.0, "STW", e._vitesse(eau.x), Protocole.INSTRUMENT_LOCH, "Log", e.TAILLE_PETITE + 1, false)
-	e._ligne(y + 28.0, "SOG", e._vitesse(sog), Protocole.INSTRUMENT_GPS, "GPS" + e._n2(Protocole.INSTRUMENT_GPS), e.TAILLE_PETITE + 1, false)
+	e._ligne(y + 28.0, "SOG", e._vitesse(sog), "sog", e._nom_source("sog", "GPS"), e.TAILLE_PETITE + 1, false)
 	e._ligne(y + 52.0, "DEPTH", "%.1f m" % profondeur if is_finite(profondeur) else "", Protocole.INSTRUMENT_SONDEUR, "DBT",
 			e.TAILLE_PETITE + 1, false)
 	y = e._fin_bloc(y, 76.0)
@@ -2397,7 +2397,7 @@ func _dessiner_steering(dessin: Control) -> void:
 # --- Textes -----------------------------------------------------------------------------------------------------------
 
 func _utc() -> float:
-	return float(e._instrument(Protocole.INSTRUMENT_GPS).get("utc", NAN))
+	return float(e._instrument("heure").get("utc", NAN))
 
 
 func _sog() -> float:

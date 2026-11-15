@@ -63,6 +63,12 @@ const CATALOGUE := {
 	"critical_point_approach": ["Critical Point Approach", WARNING, "Routes", "Critical point within trigger."],
 	"wheelover_notifications_off": ["Wheelover Notifications Off", WARNING, "Routes", "No course change alerts."],
 	"long_mute_length": ["Long Mute Length", WARNING, "System", "Mute length above default or unlimited."],
+	# Étape 5 (UG 7-11, 7-17, 7-20, 7-21) : écart des capteurs, estime, homme à la mer.
+	"position_uncorroborated": ["Position Uncorroborated", WARNING, "Sensors", "Position sensors disagree."],
+	"heading_uncorroborated": ["Heading Uncorroborated", WARNING, "Sensors", "Heading sensors disagree."],
+	"ais_degraded": ["AIS Degraded", WARNING, "Targets", "AIS degraded: own position dead reckoned."],
+	"no_set_and_drift_for_mob": ["No Set and Drift for MOB", WARNING, "Sensors",
+			"MOB position not adjusted for set and drift."],
 }
 const ORDRE_GROUPES := ["System", "Sensors", "Charts", "Targets", "Routes"]
 
@@ -186,7 +192,7 @@ func relever(actives: Dictionary) -> void:
 		var neuve := entree.is_empty() or not bool(entree.get("active", false)) \
 				or (bool(d.get("nouveau", false)) and suivi.suivie(code) and suivi.acquittee(code))
 		if neuve:
-			entree = {"debut_ms": maintenant, "date": e._date_heure(e._instrument(Protocole.INSTRUMENT_GPS))}
+			entree = {"debut_ms": maintenant, "date": e._date_heure(e._instrument("heure"))}
 		entree["active"] = true
 		entree["details"] = str(d.get("details", ""))
 		entree["priorite"] = int(d.get("priorite", CATALOGUE[nom][1]))

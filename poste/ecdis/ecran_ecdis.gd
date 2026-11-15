@@ -7,7 +7,11 @@
 # fenêtre Docking, HUD widgets). Étape 3 : préparation et suivi des routes (poste/ecdis/routes_ecdis.gd, calculs dans
 # poste/ecdis/route_ecdis.gd), page CID Route, fenêtres Bearing to Wheelover et Steering Mode & Route Info. Étape 4 :
 # contrôle de la route (onglets Dngrs et CPs), Chart Dangers (poste/ecdis/veille_ecdis.gd, calculs dans
-# poste/ecdis/dangers_ecdis.gd), alertes, indicateur et buzzer (poste/ecdis/alertes_ecdis.gd). Ni pistes radar.
+# poste/ecdis/dangers_ecdis.gd), alertes, indicateur et buzzer (poste/ecdis/alertes_ecdis.gd). Étape 5 : menu Sensors,
+# sources propres à la fenêtre et estime (poste/ecdis/capteurs_ecdis.gd : l'ECDIS voit le navire par ses sources, avec sa
+# propre pose) ; Parallel Index Lines et Clearing Lines (poste/ecdis/lignes_ecdis.gd) ; Ownship History, Event Marks,
+# Man Overboard (poste/ecdis/historique_ecdis.gd) ; fenêtre d'une fonction du menu en haut à droite, au-dessus du
+# sous-menu, et Main Menu jusqu'au bas de l'écran (UG 2-7, 2-11). Ni pistes radar.
 #
 # Carte : rendu S-57 commun (socle/carte_s57/carte_s57.gd), palettes Day Bright, Dusk, Night (S-52) ; « Overscale »
 # orange quand l'échelle dépasse celle de la cellule sous le navire, trame de pointillés verticaux au-delà du double
@@ -48,6 +52,9 @@ const RoutesEcdis := preload("res://poste/ecdis/routes_ecdis.gd")
 const DangersEcdis := preload("res://poste/ecdis/dangers_ecdis.gd")
 const AlertesEcdis := preload("res://poste/ecdis/alertes_ecdis.gd")
 const VeilleEcdis := preload("res://poste/ecdis/veille_ecdis.gd")
+const CapteursEcdis := preload("res://poste/ecdis/capteurs_ecdis.gd")
+const LignesEcdis := preload("res://poste/ecdis/lignes_ecdis.gd")
+const HistoriqueEcdis := preload("res://poste/ecdis/historique_ecdis.gd")
 
 static var fichier_reglages := "user://ecdis.cfg"
 
@@ -130,15 +137,21 @@ const HISTORIQUE_PROFONDEUR := 600.0
 const PAS_PROFONDEUR := 5.0
 const PROFONDEUR_GRAPHE := 50.0
 const MOIS := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-## Main Menu : entrée, [sous-entrée, fonction] (UG 9-1, 4-67, 5-33, 8-1 ; Temp Route et File Import/Export absents).
-## Ordre de la grille de la figure UG 2-7 (Targets, Alerts, Routes, Sensors, NAV Tools, Charts, System, Brilliance, Help),
-## sans les rubriques vides ici : Sensors, System, Help.
+## Main Menu : entrée, [sous-entrée, fonction] (UG 9-1, 4-67, 5-1, 6-1, 8-1 ; Temp Route, File Import/Export, Line Of
+## Position, Parallel Cursor absents). Ordre de la grille de la figure UG 2-7 (Targets, Alerts, Routes, Sensors, NAV
+## Tools, Charts, System, Brilliance, Help), sans les rubriques vides ici : System, Help. Sensors : dossiers de la
+## figure UG 6-1 (poste/ecdis/capteurs_ecdis.gd) ; NAV Tools dans l'ordre du ch. 5 (UG 5-1).
 const SOUS_MENUS := [["Targets", [["Selected Target", "cible"], ["Multiple Targets", "liste"], ["AIS Display", "ais"],
 		["Limits and Settings", "limites"]]], ["Alerts", [["Alerts", "alertes"], ["Mute Settings", "sourdine"]]],
 		["Routes", [["Monitor Route", "monitor"], ["ETA Calculator", "eta"], ["Route ETA", "route_eta"],
 		["Required Speed", "vitesse_requise"], ["Edit Route", "edit"], ["Route Status", "statut"],
 		["Route Display Settings", "affichage_route"]]],
-		["NAV Tools", [["Distance Line", "distance"], ["Display Settings", "display"]]],
+		["Sensors", [["Heading", "capteur:heading"], ["STW", "capteur:stw"], ["COG", "capteur:cog"], ["SOG", "capteur:sog"],
+		["Position", "capteur:position"], ["Depth Below Keel", "capteur:depth"], ["Set and Drift", "capteur:set_drift"],
+		["Rate of Turn", "capteur:rot"], ["Date and Time", "capteur:date_time"], ["Wind", "capteur:wind"]]],
+		["NAV Tools", [["Parallel Index Lines", "pi"], ["Clearing Lines", "degagement"],
+		["Ownship History", "historique"], ["Distance Line", "distance"], ["Display Settings", "display"],
+		["Man Overboard", "mob"]]],
 		["Charts", [["Settings", "chart"], ["Chart Query", "requete"], ["Chart Dangers", "dangers"]]],
 		["Brilliance", [["Day Night Modes", "brilliance"]]]]
 ## Main Menu (figure UG 2-7, rendue à ×12) : largeur, hauteur d'une case (px), délai de fermeture après le départ du
@@ -258,6 +271,13 @@ var _huds := {}                              # genre → HudEcdis
 var _routes := RoutesEcdis.new()             # routes : préparation, suivi, dessin, page CID Route
 var _alertes := AlertesEcdis.new()           # étape 4 : alertes, indicateur, fenêtre Alerts, buzzer
 var _veille := VeilleEcdis.new()             # étape 4 : Chart Dangers (Safety Checking), Crossing Safety Contour
+var _capteurs := CapteursEcdis.new()         # étape 5 : menu Sensors, sources, estime, traces des capteurs
+var _lignes := LignesEcdis.new()             # étape 5 : Parallel Index Lines, Clearing Lines
+var _historique := HistoriqueEcdis.new()     # étape 5 : Ownship History, Event Marks, Man Overboard
+var _interpolateur := Interpolateur.new()    # pose du navire tel que le voient les sources de l'ECDIS
+var _heure_pose_max := INF
+var _vecteur_force := false                 # stabilisation eau imposée par la position invalide (non gardée)
+var _fenetre_menu: Control = null            # dernière fenêtre ouverte depuis le menu, à sa place (UG 2-11)
 var _dangereuses_avant := {}                 # MMSI dangereuses et perdues au relevé précédent (alerte rouverte)
 var _perdues_avant := {}
 var _alertes_avant := {}
@@ -391,6 +411,12 @@ func _ready() -> void:
 	_alertes.construire()
 	_veille.e = self
 	_veille.construire()
+	_capteurs.e = self
+	_capteurs.construire()
+	_lignes.e = self
+	_lignes.construire()
+	_historique.e = self
+	_historique.construire()
 	_contexte = _liste([], _choisir_contexte)
 	_liste_presentation = _liste(["N UP", "C UP"], func(i: int) -> void: _presenter(i == 0))
 	_liste_cid = _liste([], _choisir_cid)
@@ -463,25 +489,52 @@ func afficher_description(description: Protocole.DescriptionNavire) -> void:
 
 ## État de la carte (navire propre tel que le donnent ses instruments : etat_carte_mesure du poste) et navire du flux
 ## (mesures, instruments en service, messages AIS reçus) ; null : aucun. Fenêtre hors du rôle ECDIS : rien ne tourne.
+## Étape 5 : l'ECDIS voit le navire par ses propres sources (menu Sensors, estime : poste/ecdis/capteurs_ecdis.gd) ; carte et
+## pose (interpolateur propre à l'ECDIS) en découlent, l'état de carte du poste (GPS et gyro de la place) n'est pas lu.
 func recevoir_etat(etat_carte: Protocole.Etat, navire: Protocole.EtatNavire) -> void:
 	if not is_visible_in_tree():
 		return
-	_mesure = navire
-	_hors_ligne = false
 	if str(etat_carte.exercice) != _exercice:
-		# Nouvel exercice : trace et historiques repartent de zéro ; au premier état (exercice encore inconnu), les
-		# acquittements reçus à l'embarquement (etat_acquittements, avant le premier état) sont gardés : le suivi des
-		# alarmes oublie lui-même un exercice qui change (alarmes_partagees.gd, regler_pas).
+		# Nouvel exercice : trace, historiques, estime, traces des capteurs, pose, MOB et Event Marks repartent de zéro (les
+		# sources choisies restent : même séance) ; au premier état (exercice encore inconnu), les acquittements reçus à
+		# l'embarquement (etat_acquittements, avant le premier état) sont gardés : le suivi des alarmes oublie lui-même un
+		# exercice qui change (alarmes_partagees.gd, regler_pas).
 		var premier := _exercice.is_empty()
 		_exercice = str(etat_carte.exercice)
 		_trace.clear()
 		_profondeurs_hist.clear()
+		_capteurs.nouvel_exercice()
+		_capteurs_vus.clear()                    # alertes de capteur : on attend la première phrase de l'exercice
+		_interpolateur.vider()
+		_heure_pose_max = INF
+		_pose = null
+		_historique.oublier()
 		if not premier:
 			_alertes.oublier_entrees()
 			_veille.oublier()
+	var invalide_avant := _capteurs.position_invalide
+	if etat_carte.flux == Protocole.INSTRUMENTS_FLUX:
+		_mesure = _capteurs.assembler(navire, etat_carte.heure) if navire != null else null
+		etat_carte = _capteurs.etat_carte(etat_carte, _mesure)
+	else:
+		_mesure = navire                         # vérité (mode labo, tout-en-un) : état reçu tel quel (règle 4)
+	if _capteurs.position_invalide and not invalide_avant and vecteur_fond:
+		# Position invalide : stabilisation eau (UG 6-8), sans changer le réglage gardé.
+		vecteur_fond = false
+		_vecteur_force = true
+	_hors_ligne = false
 	_alertes.suivi.regler_pas(etat_carte.exercice, etat_carte.pas)
 	var propre := etat_carte.navire(navire.nom) if navire != null else null
 	_propre = propre if propre != null and Carte2D.position_connue(propre) else null
+	if _propre != null:
+		_interpolateur.ajouter(_propre, etat_carte.heure, etat_carte.pause, etat_carte.acceleration,
+				Time.get_ticks_usec() / 1e6)
+		_heure_pose_max = etat_carte.heure + Interpolateur.EXTRAPOLATION_MAX * (0.0 if etat_carte.pause
+				else etat_carte.acceleration)
+	elif navire != null:
+		_interpolateur.vider()
+		_heure_pose_max = INF
+		_pose = null
 	if _cap_valide():
 		_cap_vu_ms = Time.get_ticks_msec()
 	_heure_etat = etat_carte.heure
@@ -497,6 +550,8 @@ func recevoir_etat(etat_carte: Protocole.Etat, navire: Protocole.EtatNavire) -> 
 	_maj_fenetres_cibles()
 	_routes.maj_etat()
 	_veille.maj_etat()
+	_lignes.maj_etat()
+	_historique.maj_etat()
 	_relever_alertes()
 	_maj_huds()
 	_redessiner_barres()
@@ -506,7 +561,12 @@ func recevoir_etat(etat_carte: Protocole.Etat, navire: Protocole.EtatNavire) -> 
 			(enfant as Control).queue_redraw()
 
 
-func poser_navire(pose: Interpolateur.Pose, heure: float) -> void:
+## Pose du poste (GPS et gyro de la place) : sans effet, l'ECDIS a sa pose (_poser, sur ses sources).
+func poser_navire(_pose_poste: Interpolateur.Pose, _heure_poste: float) -> void:
+	pass
+
+
+func _poser(pose: Interpolateur.Pose, heure: float) -> void:
 	_pose = pose
 	_heure = heure
 	if trace_active and is_finite(heure) and (_trace.is_empty() or heure - _trace[-1].z >= PAS_TRACE
@@ -524,9 +584,9 @@ func poser_navire(pose: Interpolateur.Pose, heure: float) -> void:
 	_dessus.queue_redraw()
 
 
+## Place du poste sans position : sans effet (l'ECDIS juge sur ses sources, estime comprise).
 func oublier_pose() -> void:
-	_pose = null
-	_propre = null
+	pass
 
 
 ## Plus d'état publié (connexion perdue) : le navire reste à sa dernière place connue, orange, sans vecteur ni
@@ -560,11 +620,20 @@ func nouvelle_session() -> void:
 	_dangereuses_avant.clear()
 	_perdues_avant.clear()
 	_capteurs_vus.clear()
+	_capteurs.oublier()                       # sources de la place à chaque séance (§ 6.8)
+	_interpolateur.vider()
+	_heure_pose_max = INF
+	_historique.oublier()
 
 
 ## Acquittement d'une alerte venu du poste : envoi au serveur (Callable(code) -> int), acquittements du navire reçus.
 func regler_envoi_acquittement(envoyer: Callable) -> void:
 	_alertes.suivi.envoyer = envoyer
+
+
+## Période des états du serveur (bienvenue) : retard de l'interpolateur de l'ECDIS, comme celui du poste.
+func regler_periode_etats(periode: float) -> void:
+	_interpolateur.periode_etats = periode
 
 
 func afficher_acquittements(acquittements: Dictionary) -> void:
@@ -581,18 +650,21 @@ func _relever_alertes() -> void:
 	var a := {}
 	if _mesure != null:
 		# Donnée inutilisable : capteur hors service, ou mesure perdue après avoir été reçue (au démarrage, l'ECDIS attend
-		# la première phrase du capteur).
-		var gps := _absent(Protocole.INSTRUMENT_GPS)
-		var gyro := _absent(Protocole.INSTRUMENT_GYRO)
+		# la première phrase du capteur). Étape 5 : sources de l'ECDIS ; position : estimée jusqu'à DELAI_DR s, puis
+		# inutilisable (UG 6-8, capteurs_ecdis.gd).
 		var cog_attendu := not (is_finite(_mesure.vitesse_fond) and _mesure.vitesse_fond < COG_MIN)
-		for c: Array in [["position_unusable", is_finite(_mesure.lat) and is_finite(_mesure.lon), gps, "GPS" + _n2(Protocole.INSTRUMENT_GPS)],
-				["true_heading_unusable", is_finite(_mesure.cap_vrai), gyro, "Gyro" + _n2(Protocole.INSTRUMENT_GYRO)],
-				["speed_over_ground_unusable", is_finite(_mesure.vitesse_fond), gps, "GPS" + _n2(Protocole.INSTRUMENT_GPS)],
-				["course_over_ground_unusable", is_finite(_mesure.route_fond) or not cog_attendu, gps, "GPS" + _n2(Protocole.INSTRUMENT_GPS)]]:
+		if _capteurs.position_invalide:
+			a["position_unusable"] = {"details": "Source: %s." % _nom_source(Protocole.INSTRUMENT_GPS, "GPS")}
+		for c: Array in [["true_heading_unusable", is_finite(_mesure.cap_vrai), Protocole.INSTRUMENT_GYRO, "Gyro"],
+				["speed_over_ground_unusable", is_finite(_mesure.vitesse_fond), "sog", "GPS"],
+				["course_over_ground_unusable", is_finite(_mesure.route_fond) or not cog_attendu, "cog", "GPS"]]:
 			if bool(c[1]):
 				_capteurs_vus[c[0]] = true
-			elif bool(c[2]) or _capteurs_vus.has(c[0]):
-				a[c[0]] = {"details": "Source: %s." % c[3]}
+			elif _absent(c[2]) or _capteurs_vus.has(c[0]):
+				a[c[0]] = {"details": "Source: %s." % _nom_source(c[2], c[3])}
+		a.merge(_capteurs.alertes(_mesure))
+	a.merge(_lignes.alertes())
+	a.merge(_historique.alertes())
 	var dangereuses := {}
 	var perdues := {}
 	for c in _cibles:
@@ -675,11 +747,16 @@ func _vue_changee() -> void:
 		_dessus.queue_redraw()
 	if _couche_routes != null:
 		_couche_routes.queue_redraw()
+	if _historique.couche != null:
+		_historique.couche.queue_redraw()
 
 
 # --- Boucle ----------------------------------------------------------------------------------------------------------
 
 func _process(_delta: float) -> void:
+	var pose := _interpolateur.pose(Time.get_ticks_usec() / 1e6)
+	if pose != null:
+		_poser(pose, minf(_interpolateur.heure_affichee(), _heure_pose_max))
 	if auto and _pose != null:
 		var d := carte.echelle_au_point(Repere.point_carte(_pose.n, _pose.e))
 		if d > 0.0 and d != denominateur:
@@ -706,6 +783,11 @@ func _process(_delta: float) -> void:
 		_menu_ms = Time.get_ticks_msec()
 		_maj_entrees_menu()
 	_suivre_menu()
+	for f in _fenetres:
+		if f.visible and (f.position.x + f.size.x > size.x or f.position.y + f.size.y > size.y):
+			# Fenêtre agrandie (contenu refait) : gardée dans l'écran, calée à droite ou en bas.
+			f.position = Vector2(clampf(f.position.x, 0.0, maxf(size.x - f.size.x - 2.0, 0.0)),
+					clampf(f.position.y, 0.0, maxf(size.y - f.size.y - 2.0, 0.0)))
 	if _f_curseur.visible:
 		var lignes := _textes_curseur()
 		for i in lignes.size():
@@ -882,6 +964,9 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	accept_event()
 	_redessiner_barres()
+	if _menu_tenu and _menu.visible:
+		_basculer_menu()                        # menu tenu (Show Menu recouvert) : un clic hors du menu le ferme
+		return
 	if not _reglage.is_empty():
 		if b.button_index == MOUSE_BUTTON_RIGHT:
 			_poser_valeur(_reglage_avant)        # annulé
@@ -916,7 +1001,7 @@ func _gui_input(event: InputEvent) -> void:
 		_libre = false
 		_poser_navire_ecran(dans_carte)
 		return
-	if _routes.appuyer(dans_carte):
+	if _historique.appuyer(dans_carte) or _lignes.appuyer(dans_carte) or _routes.appuyer(dans_carte):
 		return
 	var mmsi := _cible_sous(dans_carte)
 	if mmsi != 0:
@@ -931,8 +1016,10 @@ func _cliquer(zone: String) -> void:
 	match zone:
 		"hdg":
 			vecteur_fond = false
+			_vecteur_force = false
 		"cog":
 			vecteur_fond = true
+			_vecteur_force = false
 		"duree", "ebl0", "vrm0", "ebl1", "vrm1":
 			if zone != "duree" and not _erbl_on[int(zone.right(1))]:
 				return
@@ -987,6 +1074,8 @@ func _cliquer(zone: String) -> void:
 			_alertes.basculer_sourdine()
 		"icone_dangers":
 			_ouvrir_fonction("dangers")
+		"mob":
+			_historique.demarrer_mob(true)        # bouton MOB de l'Upper Toolbar : marque aussitôt à O (UG 5-41)
 		"onglet_prec", "onglet_suiv":
 			var i := 0
 			for k in PAGES.size():
@@ -1003,6 +1092,7 @@ func _cliquer(zone: String) -> void:
 func _ouvrir_contexte(p: Vector2) -> void:
 	_contexte.clear()
 	_routes.contexte(_contexte, p - _zone_carte.position)
+	_lignes.contexte(_contexte, p - _zone_carte.position)
 	var mmsi := _cible_sous(p - _zone_carte.position)
 	_contexte.set_meta("mmsi", mmsi)
 	if mmsi != 0 and _activees.has(mmsi):
@@ -1047,7 +1137,10 @@ func _choisir_contexte(id: int) -> void:
 		CTX_FIN_LIGNE:
 			_ajouter_point_distance(point)
 		_:
-			_routes.choisir_contexte(_contexte, id, point)
+			if id >= LignesEcdis.CTX_PREMIER:
+				_lignes.choisir_contexte(id, point)
+			else:
+				_routes.choisir_contexte(_contexte, id, point)
 	_vue_changee()
 	_redessiner_barres()
 
@@ -1155,8 +1248,8 @@ func _suivre_menu() -> void:
 	if not _menu.visible:
 		return
 	_maj_entrees_menu()                       # fenêtre fermée par son X : entrée éteinte
-	# Calé à droite, juste au-dessus de la Lower Toolbar (toujours affichée) : il ne la recouvre pas.
-	_menu.position = Vector2(size.x - _menu.size.x - 2.0, size.y - H_BAS - _menu.size.y - 1.0)
+	# Calé à droite, jusqu'au bas de l'écran, à la place de Show Menu (figure UG 2-7).
+	_menu.position = Vector2(size.x - _menu.size.x - 2.0, size.y - _menu.size.y)
 	if _menu_tenu:
 		return
 	var dedans := Rect2(_menu.position, _menu.size).grow(6.0).has_point(_souris) or _survol == "menu"
@@ -1519,6 +1612,8 @@ func charger_reglages() -> void:
 	_routes.lire_reglages(f)
 	_alertes.lire_reglages(f)
 	_veille.lire_reglages(f)
+	_lignes.lire_reglages(f)
+	_historique.lire_reglages(f)
 
 
 static func _lire(f: ConfigFile, cle: String, defaut: Variant) -> Variant:
@@ -1529,10 +1624,10 @@ static func _lire(f: ConfigFile, cle: String, defaut: Variant) -> Variant:
 
 
 func _enregistrer() -> void:
-	if not ReglagesLocaux.ecriture_permise():
-		return
+	if not ReglagesLocaux.ecriture_permise() or (not essai.is_empty() and not "garder" in essai.split(",")):
+		return                                  # essais : réglages de l'utilisateur intacts, sauf essai « garder »
 	var f := ConfigFile.new()
-	var valeurs := {"auto": auto, "echelle": denominateur, "vecteur_fond": vecteur_fond, "duree_vecteur": duree_vecteur,
+	var valeurs := {"auto": auto, "echelle": denominateur, "vecteur_fond": vecteur_fond or _vecteur_force, "duree_vecteur": duree_vecteur,
 			"graduations": graduations, "trace": trace_active, "duree_trace": duree_trace, "silhouettes": silhouettes,
 			"intervalle": intervalle, "duree_prediction": duree_prediction, "vecteur_courbe": vecteur_courbe,
 			"palette": palette, "couches": couches, "scamin": scamin, "quatre_teintes": quatre_teintes, "noms": noms,
@@ -1544,6 +1639,8 @@ func _enregistrer() -> void:
 	valeurs.merge(_routes.reglages())
 	valeurs.merge(_alertes.reglages())
 	valeurs.merge(_veille.reglages())
+	valeurs.merge(_lignes.reglages())
+	valeurs.merge(_historique.reglages())
 	for cle: String in valeurs:
 		f.set_value("ecdis", cle, valeurs[cle])
 	var erreur := f.save(fichier_reglages)
@@ -1558,7 +1655,9 @@ func _enregistrer() -> void:
 ## navire), requete=x:y (Chart Query au point, fractions de la carte), hud=<genre> (répétable), docking ; route_* :
 ## routes (poste/ecdis/routes_ecdis.gd, essai()) ; étape 4 : acquitter=<heure de simulation, s> (toutes les alertes
 ## acquittées dans cette fenêtre), lookahead=<N>nm|<N>min, menu=dangers|alertes|sourdine ; avec un essai, alertes et
-## indicateur écrits dans la sortie.
+## indicateur écrits dans la sortie ; étape 5 : menu_fonction=<fonction> (ouverte comme depuis le Main Menu),
+## clés de capteurs_ecdis.gd (perte, source_*, place_*), lignes_ecdis.gd (pi, degagement), historique_ecdis.gd (mob,
+## evenement, trace_capteur).
 func appliquer_essai(spec: String) -> void:
 	for morceau in spec.split(",", false):
 		var cle := morceau.get_slice("=", 0).strip_edges()
@@ -1636,8 +1735,17 @@ func appliquer_essai(spec: String) -> void:
 					_choisir_sous_menu(rubrique)
 				else:
 					_ouvrir_fonction(valeur)
+			"menu_fonction":
+				# Fonction ouverte comme depuis le Main Menu (place UG 2-11), sa rubrique choisie, menu tenu ouvert.
+				for entree: Array in SOUS_MENUS:
+					for element: Array in entree[1]:
+						if element[1] == valeur:
+							_basculer_menu()
+							_choisir_sous_menu(entree[0])
+							_choisir_fonction_menu(valeur)
 			_:
-				_routes.essai(cle, valeur)
+				if not (_capteurs.essai(cle, valeur) or _lignes.essai(cle, valeur) or _historique.essai(cle, valeur)):
+					_routes.essai(cle, valeur)
 	_appliquer_carte()
 
 
@@ -1695,6 +1803,8 @@ func _dessiner_dessus() -> void:
 		return
 	_dessiner_requete(vue)
 	_veille.dessiner(_dessus, vue, _intensite())
+	_lignes.dessiner(_dessus, vue)
+	_historique.dessiner(_dessus, vue)
 	_dessiner_trace(vue)
 	_dessiner_distance(vue)
 	if _pose != null and _propre != null:
@@ -1783,7 +1893,7 @@ func _dessiner_barre_echelle() -> void:
 
 
 func _dessiner_trace(vue: Transform2D) -> void:
-	if not trace_active or _trace.size() < 2 or not is_finite(_heure):
+	if not trace_active or not _historique.relier or _trace.size() < 2 or not is_finite(_heure):
 		return
 	var points := PackedVector2Array()
 	for k in range(_premier_point(_heure - duree_trace * 60.0), _trace.size()):
@@ -1791,7 +1901,7 @@ func _dessiner_trace(vue: Transform2D) -> void:
 	if _pose != null:
 		points.append(vue * Repere.point_carte(_pose.n, _pose.e))
 	if points.size() >= 2:
-		_dessus.draw_polyline(points, _c("PSTRK"), 1.5, true)
+		_dessus.draw_polyline(points, _c("PSTRK"), 2.5, true)          # trace principale : trait plein épais (UG 5-27)
 
 
 func _dessiner_navire(vue: Transform2D) -> void:
@@ -1827,7 +1937,8 @@ func _dessiner_navire(vue: Transform2D) -> void:
 				_dessus.draw_line(points[k], points[k + 1], orange, 1.0, true)
 	var foi := vue.basis_xform(Repere.point_carte(cos(_pose.cap_grille), sin(_pose.cap_grille))).normalized()
 	_dessus.draw_line(o, o + foi * _zone_carte.size.length() * 2.0, teinte, 1.0, true)
-	_dessiner_coque(vue, _pose.n, _pose.e, _pose.cap_grille, teinte, 1.5)
+	# Position estimée : contour orangé, ligne de foi gardée (UG 3-4, 6-10).
+	_dessiner_coque(vue, _pose.n, _pose.e, _pose.cap_grille, orange if _capteurs.en_dr else teinte, 1.5)
 	_vecteur_navire(vue, o, gamma, teinte)
 
 
@@ -2134,7 +2245,7 @@ func _dessiner_barres() -> void:
 ## l'ordre de la figure UG 2-7.
 func _dessiner_haut() -> void:
 	var h := H_HAUT * 0.5
-	var largeurs := [136.0, 136.0, 124.0, 150.0, 176.0, 176.0, 46.0]
+	var largeurs := [136.0, 136.0, 124.0, 150.0, 176.0, 176.0, 46.0, 32.0]
 	var total := 0.0
 	for l: float in largeurs:
 		total += l
@@ -2144,10 +2255,10 @@ func _dessiner_haut() -> void:
 	var sog := _mesure.vitesse_fond if _mesure != null else NAN
 	var cog := _mesure.route_fond if _mesure != null and is_finite(sog) and sog >= COG_MIN else NAN
 	var donnees := [
-		[["HDG", _angle(_mesure.cap_vrai if _mesure != null else NAN), "°T", "GYR" + _n2(Protocole.INSTRUMENT_GYRO), Protocole.INSTRUMENT_GYRO],
+		[["HDG", _angle(_mesure.cap_vrai if _mesure != null else NAN), "°T", _nom_source(Protocole.INSTRUMENT_GYRO, "GYR"), Protocole.INSTRUMENT_GYRO],
 				["STW", _vitesse(_vitesse_eau().x), "kn", "Log", Protocole.INSTRUMENT_LOCH]],
-		[["COG", _angle(cog), "°T", "GPS" + _n2(Protocole.INSTRUMENT_GPS), Protocole.INSTRUMENT_GPS],
-				["SOG", _vitesse(sog), "kn", "GPS" + _n2(Protocole.INSTRUMENT_GPS), Protocole.INSTRUMENT_GPS]]]
+		[["COG", _angle(cog), "°T", _nom_source("cog", "GPS"), "cog"],
+				["SOG", _vitesse(sog), "kn", _nom_source("sog", "GPS"), "sog"]]]
 	var x := x0
 	for rang in 2:
 		var y := rang * h
@@ -2196,7 +2307,9 @@ func _dessiner_haut() -> void:
 	_case(Rect2(x + 1.0, h + 1.0, largeurs[5] - 2.0, h - 2.0), "", affichage, CASE_TEXTE)
 	x += largeurs[5]
 	_bouton_sourdine(Rect2(x + 1.0, 1.0, 21.0, h - 2.0))
-	_icone_dangers(Rect2(x + 23.0, 1.0, size.x - x - 24.0, h - 2.0))
+	_icone_dangers(Rect2(x + 23.0, 1.0, largeurs[6] - 24.0, h - 2.0))
+	x += largeurs[6]
+	_historique.bouton_mob(_cv, Rect2(x + 1.0, 1.0, size.x - x - 2.0, H_HAUT - 2.0))
 
 
 ## Alert Status Indicator (UG 7-3, 7-4) : alerte non acquittée la plus prioritaire sur fond clignotant (rouge, orangé),
@@ -2277,7 +2390,7 @@ func _dessiner_bas() -> void:
 			TAILLE)
 	_valeur_dans(Rect2(x0 + 6.0, y + h - 1.0, 140.0, h), _longitude(lon) if is_finite(lon) else "",
 			Protocole.INSTRUMENT_GPS, TAILLE)
-	_texte_dans(Rect2(x0 + 152.0, y, 62.0, h), "GPS" + _n2(Protocole.INSTRUMENT_GPS), LIBELLE, TAILLE_PETITE - 1, HORIZONTAL_ALIGNMENT_CENTER)
+	_texte_dans(Rect2(x0 + 152.0, y, 62.0, h), _nom_source(Protocole.INSTRUMENT_GPS, "GPS"), LIBELLE, TAILLE_PETITE - 1, HORIZONTAL_ALIGNMENT_CENTER)
 	_texte_dans(Rect2(x0 + 152.0, y + h, 62.0, h), _qualite(gps, is_finite(lat)), LIBELLE, TAILLE_PETITE - 2,
 			HORIZONTAL_ALIGNMENT_CENTER)
 	var bases: Array[float] = [60.0, 60.0, 100.0, 200.0, 60.0, 50.0]
@@ -2292,7 +2405,7 @@ func _dessiner_bas() -> void:
 		w.append(b + extra)
 	var x := debut
 	_bouton_bas(Rect2(x, y + 1.0, w[0], h - 2.0), "curs", "Curs", _f_curseur.visible)
-	_texte_dans(Rect2(x, y + h, w[0] + 2.0 + w[1], h), _date_heure(gps), LIBELLE, TAILLE_PETITE - 2,
+	_texte_dans(Rect2(x, y + h, w[0] + 2.0 + w[1], h), _date_heure(_instrument("heure")), LIBELLE, TAILLE_PETITE - 2,
 			HORIZONTAL_ALIGNMENT_CENTER)
 	x += w[0] + 2.0
 	_bouton_bas(Rect2(x, y + 1.0, w[1], h - 2.0), "query", "Query", _f_requete.visible)
@@ -2373,7 +2486,7 @@ func _dessiner_panneau() -> void:
 	var y := H_ONGLETS + 6.0
 	match _page:
 		"docking":
-			y = _bloc_cap(y, "HDG", _mesure.cap_vrai if _mesure != null else NAN, "Gyro" + _n2(Protocole.INSTRUMENT_GYRO), Protocole.INSTRUMENT_GYRO, true)
+			y = _bloc_cap(y, "HDG", _mesure.cap_vrai if _mesure != null else NAN, _nom_source(Protocole.INSTRUMENT_GYRO, "Gyro"), Protocole.INSTRUMENT_GYRO, true)
 			y = _bloc_cog_rot(y)
 			y = _bloc_sog(y, "SOG Data", false)
 			y = _bloc_position(y)
@@ -2385,7 +2498,7 @@ func _dessiner_panneau() -> void:
 			y = _bloc_position(y)
 		"route":
 			y = _routes.dessiner_page(y)
-			y = _bloc_cap(y, "Heading", _mesure.cap_vrai if _mesure != null else NAN, "Gyro" + _n2(Protocole.INSTRUMENT_GYRO), Protocole.INSTRUMENT_GYRO,
+			y = _bloc_cap(y, "Heading", _mesure.cap_vrai if _mesure != null else NAN, _nom_source(Protocole.INSTRUMENT_GYRO, "Gyro"), Protocole.INSTRUMENT_GYRO,
 					false)
 			y = _bloc_cog_rot(y)
 			y = _bloc_position(y)
@@ -2396,12 +2509,12 @@ func _dessiner_panneau() -> void:
 			y = _bloc_assiette(y)
 			y = _bloc_position(y)
 		_:
-			y = _bloc_cap(y, "HDG", _mesure.cap_vrai if _mesure != null else NAN, "Gyro" + _n2(Protocole.INSTRUMENT_GYRO), Protocole.INSTRUMENT_GYRO, true)
+			y = _bloc_cap(y, "HDG", _mesure.cap_vrai if _mesure != null else NAN, _nom_source(Protocole.INSTRUMENT_GYRO, "Gyro"), Protocole.INSTRUMENT_GYRO, true)
 			y = _bloc_stw(y)
 			y = _bloc_position(y)
 			var sog := _mesure.vitesse_fond if _mesure != null else NAN
 			y = _bloc_cap(y, "COG", _mesure.route_fond if _mesure != null and is_finite(sog) and sog >= COG_MIN else NAN,
-					"GPS" + _n2(Protocole.INSTRUMENT_GPS), Protocole.INSTRUMENT_GPS, false)
+					_nom_source("cog", "GPS"), "cog", false)
 			y = _bloc_sog(y, "SOG", false)
 	_bloc_heure()
 
@@ -2481,16 +2594,16 @@ func _bloc_cog_rot(y: float) -> float:
 	_bloc(y, 88.0)
 	var sog := _mesure.vitesse_fond if _mesure != null else NAN
 	_ligne(y + 4.0, "COG (CCRP)", _angle(_mesure.route_fond if _mesure != null and is_finite(sog) and sog >= COG_MIN
-			else NAN), Protocole.INSTRUMENT_GPS, "GPS" + _n2(Protocole.INSTRUMENT_GPS), TAILLE_PETITE + 1, false)
+			else NAN), "cog", _nom_source("cog", "GPS"), TAILLE_PETITE + 1, false)
 	var rot := rad_to_deg(_mesure.r) * 60.0 if _mesure != null and is_finite(_mesure.r) else NAN
 	var sens := ""
 	if is_finite(rot):
 		sens = "Steady" if absf(rot) < ROT_STABLE else ("Stbd" if rot > 0.0 else "Port")
-	_ligne(y + 30.0, "ROT", "%05.1f °/min" % absf(rot) if is_finite(rot) else "", Protocole.INSTRUMENT_GYRO, "")
+	_ligne(y + 30.0, "ROT", "%05.1f °/min" % absf(rot) if is_finite(rot) else "", "rot", "")
 	var c := _colonnes()
 	var s := Rect2(c[2], y + 31.0, c[3] - c[2], 20.0)
 	_creux(s)
-	_valeur_dans(s, sens, Protocole.INSTRUMENT_GYRO, TAILLE_PETITE, HORIZONTAL_ALIGNMENT_CENTER)
+	_valeur_dans(s, sens, "rot", TAILLE_PETITE, HORIZONTAL_ALIGNMENT_CENTER)
 	var r := Rect2(16.0, y + 58.0, _lp - 33.0, 26.0)
 	var segments := PackedVector2Array([Vector2(r.position.x, r.position.y + 10.0), Vector2(r.end.x, r.position.y + 10.0)])
 	for k in range(-3, 4):
@@ -2600,10 +2713,10 @@ func _bloc_set_drift(y: float) -> float:
 	if _mesure != null:
 		sd = CalculsEcdis.set_derive(_mesure.vitesse_fond, _mesure.route_fond, eau.x, eau.y, _mesure.cap_vrai)
 	var manque := ""
-	for instrument: String in [Protocole.INSTRUMENT_GPS, Protocole.INSTRUMENT_LOCH, Protocole.INSTRUMENT_GYRO]:
+	for instrument: String in ["sog", "cog", Protocole.INSTRUMENT_LOCH, Protocole.INSTRUMENT_GYRO]:
 		if _absent(instrument):
 			manque = instrument
-	var source := manque if not manque.is_empty() else Protocole.INSTRUMENT_GPS
+	var source := manque if not manque.is_empty() else "sog"
 	_ligne(y + 4.0, "Set", _angle(sd.x), source, "", TAILLE_PETITE + 1, false)
 	_ligne(y + 28.0, "Drift", _vitesse(sd.y), source, "", TAILLE_PETITE + 1, false)
 	return _fin_bloc(y, 52.0)
@@ -2681,7 +2794,7 @@ func _bloc_position(y: float) -> float:
 	var lat := _mesure.lat if _mesure != null else NAN
 	var lon := _mesure.lon if _mesure != null else NAN
 	var gps := Protocole.INSTRUMENT_GPS
-	_ligne(y + 4.0, "POS", _latitude(lat) if is_finite(lat) else "", gps, "GPS" + _n2(gps), TAILLE_PETITE - 1)
+	_ligne(y + 4.0, "POS", _latitude(lat) if is_finite(lat) else "", gps, _nom_source(gps, "GPS"), TAILLE_PETITE - 1)
 	_ligne(y + 28.0, "", _longitude(lon) if is_finite(lon) else "", gps, _qualite(_instrument(gps), is_finite(lat)),
 			TAILLE_PETITE - 1)
 	return _fin_bloc(y, 52.0)
@@ -2691,7 +2804,7 @@ func _bloc_position(y: float) -> float:
 func _bloc_heure() -> void:
 	var y := size.y - 56.0
 	_bloc(y, 52.0)
-	var gps := _instrument(Protocole.INSTRUMENT_GPS)
+	var gps := _instrument("heure")
 	var utc := float(gps.get("utc", NAN))
 	var l := _lp - 9.0
 	var r1 := Rect2(10.0, y + 4.0, l - 12.0, 20.0)
@@ -2707,9 +2820,12 @@ func _bloc_heure() -> void:
 	_texte_dans(r3, "+0", BLANC, TAILLE_PETITE, HORIZONTAL_ALIGNMENT_CENTER)
 
 
+## Qualité de la position (UG 3-10) ; « DR » en estime (position de l'ECDIS sur la source choisie).
 func _qualite(gps: Dictionary, connue: bool) -> String:
 	if not connue:
 		return ""
+	if gps.is_empty() and _capteurs.en_dr:
+		return "DR"
 	return "Differential" if float(gps.get("qualite", NAN)) == 2.0 else "Normal"
 
 
@@ -2723,7 +2839,18 @@ func _date_heure(gps: Dictionary) -> String:
 
 
 func _instrument(nom: String) -> Dictionary:
-	return _mesure.mesures.get(_mesure.capteur(nom), {}) if _mesure != null else {}  # gps/gyro : ceux de la place
+	return _mesure.mesures.get(_capteur(nom), {}) if _mesure != null else {}  # sources de l'ECDIS (menu Sensors)
+
+
+## Capteur de la sorte `sorte` (« gps », « cog », « rot »…) ; état reçu tel quel (mode labo) : COG, SOG et date du GPS, ROT
+## du gyro de la place.
+func _capteur(sorte: String) -> String:
+	var c := _mesure.capteur(sorte)
+	if c in ["cog", "sog", "heure"]:
+		return _mesure.capteur(Protocole.INSTRUMENT_GPS)
+	if c == "rot":
+		return _mesure.capteur(Protocole.INSTRUMENT_GYRO)
+	return c
 
 
 ## Champ en creux : fond sombre, bord haut plus clair, filet sombre en bas.
@@ -2739,6 +2866,9 @@ func _valeur_dans(r: Rect2, texte: String, instrument: String, taille: int,
 		alignement := HORIZONTAL_ALIGNMENT_LEFT) -> void:
 	if texte.is_empty():
 		_texte_dans(r, "- - -", ROUGE if _absent(instrument) else ORANGE, taille, HORIZONTAL_ALIGNMENT_CENTER)
+	elif instrument == Protocole.INSTRUMENT_GPS and _capteurs.en_dr:
+		# Position estimée : dégradée en jaune, invalide en orangé (UG 3-8, 3-9).
+		_texte_dans(r, texte, ORANGE if _capteurs.position_invalide else JAUNE, taille, alignement)
 	else:
 		_texte_dans(r, texte, VERT, taille, alignement)
 
@@ -2778,14 +2908,19 @@ func _texte_centre(cible: CanvasItem, p: Vector2, texte: String, teinte: Color, 
 	cible.draw_string(_police, p - Vector2(largeur * 0.5, 0.0), texte, HORIZONTAL_ALIGNMENT_LEFT, -1, taille, teinte)
 
 
-## Numéro de la source affiché après son nom (UG 2-7 : la source suit chaque valeur) : « 2 » pour le second GPS ou
-## gyro, celui de la place ; rien pour le premier (libellés de la figure).
-func _n2(sorte: String) -> String:
-	return "2" if _mesure != null and _mesure.capteur(sorte).ends_with("2") else ""
+## Libellé de la source d'une valeur (UG 2-7 : la source suit chaque valeur) : préfixe et numéro du capteur choisi
+## (« GPS1 », « GYR2 », « Gyro1 ») ; « DR » pour la position estimée choisie.
+func _nom_source(sorte: String, prefixe: String) -> String:
+	if _mesure == null:
+		return prefixe
+	var c := _capteur(sorte)
+	return "DR" if c == CapteursEcdis.DR else prefixe + c.right(1)
 
 
 func _absent(instrument: String) -> bool:
-	return _mesure == null or not _mesure.instruments.has(_mesure.capteur(instrument))
+	if _mesure != null and _mesure.capteur(instrument) == CapteursEcdis.DR:
+		return false                            # estime : calculée par l'ECDIS
+	return _mesure == null or not _mesure.instruments.has(_capteur(instrument))
 
 
 # --- Textes ----------------------------------------------------------------------------------------------------------
@@ -2996,15 +3131,34 @@ func _choisir_sous_menu(nom: String) -> void:
 
 
 ## Entrée du sous-menu : ouvre la fonction, ou ferme sa fenêtre si elle est déjà ouverte (UG 2-11).
+## UG 2-11 : la fenêtre s'ouvre en haut à droite, juste au-dessus du sous-menu ; elle remplace la fenêtre ouverte avant
+## depuis le menu, sauf si celle-ci a été déplacée.
 func _choisir_fonction_menu(fonction: String) -> void:
 	var f := _fenetre_de(fonction)
 	if f != null and f.visible:
 		f.visible = false
 		_fenetre_fermee(f)
 	else:
+		var avant := _fenetre_menu
+		if avant != null and is_instance_valid(avant) and avant.visible and not bool(avant.get_meta("deplacee", false)):
+			avant.visible = false
+			_fenetre_fermee(avant)
 		_ouvrir_fonction(fonction)
 		_fonction_menu = fonction
+		f = _fenetre_de(fonction)
+		if f != null and f.visible:
+			_fenetre_menu = f
+			f.set_meta("deplacee", false)
+			_placer_fenetre_menu.call_deferred(f)
 	_maj_entrees_menu()
+
+
+func _placer_fenetre_menu(f: Control) -> void:
+	if not is_instance_valid(f):
+		return
+	f.reset_size()
+	var haut_menu := _menu.position.y if _menu.visible else size.y - _menu.size.y
+	f.position = Vector2(size.x - f.size.x - 2.0, maxf(H_HAUT + 2.0, haut_menu - f.size.y - 2.0))
 
 
 ## Entrées du sous-menu en surbrillance quand leur fenêtre est ouverte (UG 2-11).
@@ -3033,6 +3187,10 @@ func _fenetre_de(fonction: String) -> Control:
 			return _alertes._f_sourdine
 		"chart", "display", "ais", "limites", "brilliance":
 			return _fenetre if _fonction == fonction else null
+	for module: Variant in [_capteurs, _lignes, _historique]:
+		var f: Control = module.fenetre(fonction)
+		if f != null:
+			return f
 	return _routes._f.get(fonction)
 
 
@@ -3104,6 +3262,7 @@ func _creer_fenetre(nom: String, position_depart: Vector2) -> Array:
 	tete.gui_input.connect(func(e: InputEvent) -> void:
 		var m := e as InputEventMouseMotion
 		if m != null and (m.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+			cadre.set_meta("deplacee", true)          # déplacée : gardée à l'ouverture d'une autre fonction (UG 2-11)
 			cadre.position = (cadre.position + m.relative).clamp(Vector2.ZERO, size - Vector2(60.0, 24.0)))
 	return [cadre, titre, corps]
 
@@ -3115,6 +3274,8 @@ func _fenetre_fermee(cadre: PanelContainer) -> void:
 	elif cadre == _f_requete:
 		_requete_on = false
 		_effacer_requete()
+	elif cadre == _historique._f_mob:
+		_historique.fermee()
 	_vue_changee()
 	_redessiner_barres()
 
@@ -3296,7 +3457,7 @@ func _dessiner_docking(dessin: Control) -> void:
 	_cv = dessin
 	_lp = dessin.size.x
 	var zones := _zones.duplicate()
-	var y := _bloc_cap(0.0, "HDG", _mesure.cap_vrai if _mesure != null else NAN, "Gyro" + _n2(Protocole.INSTRUMENT_GYRO), Protocole.INSTRUMENT_GYRO, true)
+	var y := _bloc_cap(0.0, "HDG", _mesure.cap_vrai if _mesure != null else NAN, _nom_source(Protocole.INSTRUMENT_GYRO, "Gyro"), Protocole.INSTRUMENT_GYRO, true)
 	y = _bloc_cog_rot(y)
 	_bloc_sog(y, "SOG", true)
 	_zones = zones
@@ -3307,7 +3468,7 @@ func _dessiner_docking(dessin: Control) -> void:
 func _placer_fenetres() -> void:
 	if _fenetre == null or size.x <= 0.0:
 		return
-	if not _fenetres_placees:
+	if not _fenetres_placees and _historique._f != null:
 		_fenetres_placees = true
 		_fenetre.position = Vector2(size.x - 330.0, H_HAUT + 30.0)
 		_f_curseur.position = Vector2(_l_panneau + 70.0, size.y - H_BAS - 200.0)
@@ -3317,13 +3478,15 @@ func _placer_fenetres() -> void:
 		_f_requete.position = Vector2(_l_panneau + 60.0, H_HAUT + 60.0)
 		_f_docking.position = Vector2(_l_panneau + 400.0, H_HAUT + 60.0)
 		_veille._f.position = Vector2(size.x - 290.0, H_HAUT + 4.0)
+		for f: Control in [_capteurs._f, _lignes._f_pi, _lignes._f_cl, _historique._f, _historique._f_mob]:
+			f.position = Vector2(size.x - 360.0, H_HAUT + 4.0)
 		_alertes._f.position = Vector2(size.x - 640.0, H_HAUT + 4.0)
 		_alertes._f_sourdine.position = Vector2(size.x - 640.0, H_HAUT + 330.0)
 
 
 ## Fonctions du Main Menu et des boutons : fenêtres dédiées, ou fenêtre des réglages refaite à chaque ouverture.
 func _ouvrir_fonction(fonction: String) -> void:
-	if _routes.ouvrir(fonction):
+	if _routes.ouvrir(fonction) or _capteurs.ouvrir(fonction) or _lignes.ouvrir(fonction) or _historique.ouvrir(fonction):
 		return
 	match fonction:
 		"cible":
@@ -3503,12 +3666,6 @@ func _remplir_display() -> void:
 	_nombre_regle("Vector Time (min)", duree_vecteur, DUREE_VECTEUR_MIN, DUREE_VECTEUR_MAX, 0.5,
 			func(v: float) -> void: duree_vecteur = v)
 	_case_cochee("Time Marks", graduations, func(oui: bool) -> void: graduations = oui)
-	_section("Ownship History")
-	_case_cochee("Track", trace_active, func(oui: bool) -> void: trace_active = oui)
-	var durees := []
-	for d: float in DUREES_TRACE:
-		durees.append("%d min" % int(d) if d < 60.0 else "%d h" % int(d / 60.0))
-	_choix("Track Time", durees, DUREES_TRACE.find(duree_trace), func(i: int) -> void: duree_trace = DUREES_TRACE[i])
 	_section("Predictor")
 	_case_cochee("Predicted Ship", silhouettes, func(oui: bool) -> void: silhouettes = oui)
 	var intervalles := []
