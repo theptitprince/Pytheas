@@ -111,6 +111,10 @@ const SAUT_SILLAGE := 300.0
 const LONGUEUR_NAVIRE_MIN := 24.0      # px
 const LARGEUR_NAVIRE_MIN := 8.0        # px
 const ECART_QUADRILLAGE_MIN := 90.0    # px entre deux lignes du quadrillage, au moins
+## 0.31.0 : sur la carte S-57 (fond_externe_actif), colonne des cotes de latitude laissée libre au bord gauche par le
+## cartouche du Nord, l'échelle graphique et la légende des champs (cotes de carte_marine.gd, _dessiner_canevas : x 2 à
+## 57 px pour « 49°58,5′N » à 11 px, mesuré).
+const MARGE_COTES_S57 := 62.0
 const SEUIL_REDESSIN := 0.25           # px
 ## J11c : largeur de vue (m) au-delà de laquelle les tuiles ne sont plus dessinées (vue d'ensemble seule ; même seuil
 ## que le chargeur, carte_tuiles.gd) ; échelle (px par m) sous laquelle le liseré des bâtiments des tuiles est omis
@@ -1159,7 +1163,7 @@ func _dessiner_echelle(c: CanvasItem) -> void:
 				break
 		texte = "%d m" % roundi(pas)
 	var longueur := pas * _echelle
-	var origine := Vector2(16.5, _net(size.y - 16.0))
+	var origine := Vector2(16.5 + (MARGE_COTES_S57 if fond_externe_actif else 0.0), _net(size.y - 16.0))
 	var fin := origine + Vector2(roundf(longueur), 0.0)
 	c.draw_rect(Rect2(origine - Vector2(8.5, 28.5), Vector2(longueur + 16.0, 36.0)), Habillage.FOND_ETIQUETTE)
 	c.draw_line(origine, fin, Habillage.TEXTE_CARTE, TRAIT_FORT, true)
@@ -1173,6 +1177,7 @@ func _dessiner_echelle(c: CanvasItem) -> void:
 
 ## Flèche du Nord grille (en haut à gauche), convergence des méridiens et mode de la vue.
 func _dessiner_nord(c: CanvasItem) -> void:
+	c.draw_set_transform(Vector2(MARGE_COTES_S57 if fond_externe_actif else 0.0, 0.0))
 	var pointe := Vector2(26.0, 14.0)
 	c.draw_colored_polygon(PackedVector2Array([pointe, Vector2(19.0, 38.0), Vector2(26.0, 32.0)]), Habillage.TEXTE_CARTE)
 	c.draw_polyline(PackedVector2Array([pointe, Vector2(33.0, 38.0), Vector2(26.0, 32.0), Vector2(19.0, 38.0), pointe]),
@@ -1200,6 +1205,7 @@ func _dessiner_nord(c: CanvasItem) -> void:
 	for i in lignes.size():
 		c.draw_string(police, Vector2(42.0, 24.0 + i * 15.0), lignes[i], HORIZONTAL_ALIGNMENT_LEFT, -1,
 				Habillage.TAILLE_CARTE, Habillage.TEXTE_CARTE)
+	c.draw_set_transform(Vector2.ZERO)
 
 
 # --- Couche du dessus ---------------------------------------------------------------------------------
