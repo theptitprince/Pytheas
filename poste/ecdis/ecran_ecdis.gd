@@ -4,7 +4,9 @@
 # docs/recherches/ecdis_visionmaster_ft.md ; rien n'est recopié d'une figure, sans logo ; libellés à bord en anglais.
 # Étape 1 (validée par ETDEL le 14/11/2026) : carte S-57, navire propre, configuration de l'affichage. Étape 2 : cibles
 # AIS, CPA et TCPA calculés sur les messages AIS reçus, ERBL, Distance Line, Chart Query ; panneau CID complet (pages,
-# fenêtre Docking, HUD widgets). Ni pistes radar, ni routes, ni alertes (étapes 3 et 4).
+# fenêtre Docking, HUD widgets). Étape 3 : préparation et suivi des routes (poste/ecdis/routes_ecdis.gd, calculs dans
+# poste/ecdis/route_ecdis.gd), page CID Route, fenêtres Bearing to Wheelover et Steering Mode & Route Info. Ni pistes
+# radar, ni contrôle de la route, ni alertes (étape 4).
 #
 # Carte : rendu S-57 commun (socle/carte_s57/carte_s57.gd), palettes Day Bright, Dusk, Night (S-52) ; « Overscale »
 # orange quand l'échelle dépasse celle de la cellule sous le navire, trame de pointillés verticaux au-delà du double
@@ -40,6 +42,8 @@ const Carte2D := preload("res://poste/carte_2d.gd")
 const CalculsEcdis := preload("res://poste/ecdis/calculs_ecdis.gd")
 const RequeteS57 := preload("res://poste/ecdis/requete_s57.gd")
 const HudEcdis := preload("res://poste/ecdis/hud_ecdis.gd")
+const RouteEcdis := preload("res://poste/ecdis/route_ecdis.gd")
+const RoutesEcdis := preload("res://poste/ecdis/routes_ecdis.gd")
 
 static var fichier_reglages := "user://ecdis.cfg"
 
@@ -117,14 +121,17 @@ const CID_MIN := 250.0
 const CID_MAX := 340.0
 const H_ONGLETS := 16.0
 ## Pages du CID (UG 12-6 à 12-9 ; Route : étape 3).
-const PAGES := [["default", "Default"], ["docking", "Docking"], ["environment", "Environment"], ["sea", "Sea"]]
+const PAGES := [["default", "Default"], ["docking", "Docking"], ["environment", "Environment"], ["route", "Route"],
+		["sea", "Sea"]]
 const ROT_STABLE := 0.5
 const HISTORIQUE_PROFONDEUR := 600.0
 const PAS_PROFONDEUR := 5.0
 const PROFONDEUR_GRAPHE := 50.0
 const MOIS := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-## Main Menu : entrée, [sous-entrée, fonction] (UG 9-1, 4-67, 5-33).
-const SOUS_MENUS := [["Targets", [["Selected Target", "cible"], ["Multiple Targets", "liste"], ["AIS Display", "ais"],
+## Main Menu : entrée, [sous-entrée, fonction] (UG 9-1, 4-67, 5-33, 8-1 ; Temp Route et File Import/Export absents).
+const SOUS_MENUS := [["Routes", [["Monitor Route", "monitor"], ["ETA Calculator", "eta"], ["Route ETA", "route_eta"],
+		["Required Speed", "vitesse_requise"], ["Edit Route", "edit"], ["Route Status", "statut"],
+		["Route Display Settings", "affichage_route"]]], ["Targets", [["Selected Target", "cible"], ["Multiple Targets", "liste"], ["AIS Display", "ais"],
 		["Limits and Settings", "limites"]]], ["Charts", [["Settings", "chart"], ["Chart Query", "requete"]]],
 		["NAV Tools", [["Distance Line", "distance"], ["Display Settings", "display"]]],
 		["Brilliance", [["Day Night Modes", "brilliance"]]]]
@@ -195,6 +202,7 @@ var tri := "cpa"                             # Multiple Targets : cpa, tcpa, ran
 var carte: CarteS57
 var _zone_carte: Control
 var _dessus: Control
+var _couche_routes: Control
 var _barres: Control
 var _cv: CanvasItem                          # toile des aides au dessin des barres et du CID
 var _lp := 0.0                               # largeur du panneau en cours de dessin
@@ -231,6 +239,7 @@ var _police := SystemFont.new()
 var _police_grasse := SystemFont.new()
 var _etiquette_securite: Label
 var _huds := {}                              # genre → HudEcdis
+var _routes := RoutesEcdis.new()             # routes : préparation, suivi, dessin, page CID Route
 
 var _zone: Protocole.Zone = null
 var _description: Protocole.DescriptionNavire = null
@@ -300,6 +309,7 @@ func _ready() -> void:
 	if OS.is_debug_build():
 		CiblesAis.controler()
 		CalculsEcdis.controler()
+		RouteEcdis.controler()
 	# ESTIME : police sans empattement, comme les écritures du VisionMaster.
 	_police.font_names = PackedStringArray(["Arial", "Segoe UI", "Liberation Sans", "sans-serif"])
 	_police_grasse.font_names = _police.font_names
@@ -321,6 +331,15 @@ func _ready() -> void:
 	carte.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_zone_carte.add_child(carte)
 	carte.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Routes : couche à part, redessinée au changement de vue ou de route seulement (pas à chaque image).
+	_couche_routes = Control.new()
+	_couche_routes.name = "Routes"
+	_couche_routes.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_zone_carte.add_child(_couche_routes)
+	_couche_routes.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_couche_routes.draw.connect(func() -> void:
+		if not _carte_tenue:
+			_routes.dessiner(_couche_routes, vue_ecran()))
 	_dessus = Control.new()
 	_dessus.name = "NavireEtMentions"
 	_dessus.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -335,6 +354,8 @@ func _ready() -> void:
 	_barres.draw.connect(_dessiner_barres)
 	_construire_menu()
 	_construire_fenetres()
+	_routes.e = self
+	_routes.construire()
 	_contexte = _liste([], _choisir_contexte)
 	_liste_presentation = _liste(["N UP", "C UP"], func(i: int) -> void: _presenter(i == 0))
 	_liste_cid = _liste([], _choisir_cid)
@@ -388,6 +409,7 @@ func afficher_zone(zone: Protocole.Zone) -> void:
 		_cadre = false
 	_zone = zone
 	carte.afficher_zone(zone)
+	_routes.recalculer()
 
 
 func ajouter_rendu(nom_zone: String, chemin: String, donnees: Dictionary) -> void:
@@ -396,6 +418,7 @@ func ajouter_rendu(nom_zone: String, chemin: String, donnees: Dictionary) -> voi
 
 func afficher_description(description: Protocole.DescriptionNavire) -> void:
 	_description = description
+	_routes.recalculer()
 
 
 ## État de la carte (navire propre tel que le donnent ses instruments : etat_carte_mesure du poste) et navire du flux
@@ -422,6 +445,7 @@ func recevoir_etat(etat_carte: Protocole.Etat, navire: Protocole.EtatNavire) -> 
 			_profondeurs_hist.remove_at(0)
 	_analyser_cibles()
 	_maj_fenetres_cibles()
+	_routes.maj_etat()
 	_maj_huds()
 	_redessiner_barres()
 	if _f_docking != null and _f_docking.visible:
@@ -510,6 +534,8 @@ func _vue_changee() -> void:
 		carte.queue_redraw()
 	if _dessus != null:
 		_dessus.queue_redraw()
+	if _couche_routes != null:
+		_couche_routes.queue_redraw()
 
 
 # --- Boucle ----------------------------------------------------------------------------------------------------------
@@ -670,8 +696,11 @@ func _gui_input(event: InputEvent) -> void:
 		var m := event as InputEventMouseMotion
 		_souris = m.position
 		var sur_carte := _zone_sous(m.position).is_empty() and _sur_carte(m.position)
-		mouse_default_cursor_shape = (Control.CURSOR_HELP if _requete_on else Control.CURSOR_CROSS) if sur_carte \
-				else Control.CURSOR_ARROW
+		if _routes.glisser(m.position - _zone_carte.position):
+			accept_event()
+			return
+		mouse_default_cursor_shape = Control.CURSOR_ARROW if not sur_carte else (Control.CURSOR_HELP if _requete_on else
+				(Control.CURSOR_MOVE if _routes.prise(m.position - _zone_carte.position) else Control.CURSOR_CROSS))
 		if _mode == "pan":
 			_centre -= vue_ecran().basis_xform_inv(m.relative) / (echelle_px_par_m() * echelle_px_par_m())
 			_vue_changee()
@@ -696,6 +725,7 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 		return
 	if b.button_index == MOUSE_BUTTON_LEFT and not b.pressed:
+		_routes.relacher()
 		_carte_tenue = false
 		if _base_tenue:
 			_base_tenue = false
@@ -739,6 +769,8 @@ func _gui_input(event: InputEvent) -> void:
 		_mode = ""
 		_libre = false
 		_poser_navire_ecran(dans_carte)
+		return
+	if _routes.appuyer(dans_carte):
 		return
 	var mmsi := _cible_sous(dans_carte)
 	if mmsi != 0:
@@ -802,6 +834,8 @@ func _cliquer(zone: String) -> void:
 			_ouvrir_liste_cid()
 		"ais":
 			_ouvrir_fonction("ais")
+		"route":
+			_routes.cliquer_bandeau()
 		"onglet_prec", "onglet_suiv":
 			var i := 0
 			for k in PAGES.size():
@@ -817,6 +851,7 @@ func _cliquer(zone: String) -> void:
 
 func _ouvrir_contexte(p: Vector2) -> void:
 	_contexte.clear()
+	_routes.contexte(_contexte, p - _zone_carte.position)
 	var mmsi := _cible_sous(p - _zone_carte.position)
 	_contexte.set_meta("mmsi", mmsi)
 	if mmsi != 0 and _activees.has(mmsi):
@@ -860,6 +895,8 @@ func _choisir_contexte(id: int) -> void:
 			_ajouter_point_distance(point)
 		CTX_FIN_LIGNE:
 			_ajouter_point_distance(point)
+		_:
+			_routes.choisir_contexte(_contexte, id, point)
 	_vue_changee()
 	_redessiner_barres()
 
@@ -870,15 +907,17 @@ func _ouvrir_liste(liste: PopupMenu, position_locale: Vector2) -> void:
 	liste.popup()
 
 
-## Bouton CID (UG 12-1) : Side Panel, fenêtre Docking, HUD widgets.
+## Bouton CID (UG 12-1) : Side Panel, fenêtres Bearing to Wheelover, Docking, Steering Mode & Route Info, HUD widgets.
 func _ouvrir_liste_cid() -> void:
 	_liste_cid.clear()
 	_liste_cid.add_check_item("Side Panel", 0)
 	_liste_cid.set_item_checked(0, _cid)
 	_liste_cid.add_separator()
+	_liste_cid.add_item("Bearing to Wheelover", 2)
 	_liste_cid.add_item("Docking", 1)
+	_liste_cid.add_item("Steering Mode & Route Info", 3)
 	_liste_cid.add_separator("HUD Widgets")
-	var i := 2
+	var i := 4
 	for genre: String in HudEcdis.TITRES:
 		_liste_cid.add_check_item(HudEcdis.TITRES[genre], i)
 		_liste_cid.set_item_checked(_liste_cid.get_item_index(i), _huds.has(genre) and (_huds[genre] as Control).visible)
@@ -895,8 +934,12 @@ func _choisir_cid(id: int) -> void:
 			_placer()
 		1:
 			_basculer(_f_docking)
+		2:
+			_routes.basculer("btw")
+		3:
+			_routes.basculer("steering")
 		_:
-			_basculer_hud(HudEcdis.TITRES.keys()[id - 2])
+			_basculer_hud(HudEcdis.TITRES.keys()[id - 4])
 	_redessiner_barres()
 	_enregistrer()
 
@@ -1224,6 +1267,8 @@ func _effacer_requete() -> void:
 		_requete_texte.text = ""
 	if _dessus != null:
 		_dessus.queue_redraw()
+	if _couche_routes != null:
+		_couche_routes.queue_redraw()
 
 
 func _maj_bouton_requete() -> void:
@@ -1314,6 +1359,7 @@ func charger_reglages() -> void:
 	tri = t_ri if t_ri in ["cpa", "tcpa", "range"] else "cpa"
 	for k in 2:
 		_vrm[k] = clampf(_lire(f, "vrm%d" % (k + 1), VRM_DEFAUT[k]), 0.0, VRM_MAX)
+	_routes.lire_reglages(f)
 
 
 static func _lire(f: ConfigFile, cle: String, defaut: Variant) -> Variant:
@@ -1336,6 +1382,7 @@ func _enregistrer() -> void:
 			"tri": tri, "vrm1": _vrm[0], "vrm2": _vrm[1]}
 	for cle: String in profondeurs:
 		valeurs["profondeur_" + cle] = profondeurs[cle]
+	valeurs.merge(_routes.reglages())
 	for cle: String in valeurs:
 		f.set_value("ecdis", cle, valeurs[cle])
 	var erreur := f.save(fichier_reglages)
@@ -1345,9 +1392,10 @@ func _enregistrer() -> void:
 
 ## --ecdis-essai : « cle=valeur » séparés par « , » : palette=day|dusk|night, presentation=cup, echelle=N (0 : A),
 ## couches=base|standard|all, quatre=0|1, securite=M, sondes=M, texte=X, bas, menu=<fonction>|charts|targets, garder,
-## page=default|docking|environment|sea, curseur, cid=0, activer=<nom ou MMSI> (répétable), choisir=<nom ou MMSI>,
+## page=default|docking|environment|route|sea, curseur, cid=0, activer=<nom ou MMSI> (répétable), choisir=<nom ou MMSI>,
 ## journal (cibles et calculs dans la sortie), ais=0 (Enable Input décoché), erbl (ERBL 1 et 2 allumés), distance (trois points posés autour du
-## navire), requete=x:y (Chart Query au point, fractions de la carte), hud=<genre> (répétable), docking.
+## navire), requete=x:y (Chart Query au point, fractions de la carte), hud=<genre> (répétable), docking ; route_* :
+## routes (poste/ecdis/routes_ecdis.gd, essai()).
 func appliquer_essai(spec: String) -> void:
 	for morceau in spec.split(",", false):
 		var cle := morceau.get_slice("=", 0).strip_edges()
@@ -1408,6 +1456,8 @@ func appliquer_essai(spec: String) -> void:
 					_menu_ms = Time.get_ticks_msec() + 3600000
 				else:
 					_ouvrir_fonction(valeur)
+			_:
+				_routes.essai(cle, valeur)
 	_appliquer_carte()
 
 
@@ -1423,6 +1473,8 @@ func _poser_essai_points() -> void:
 			for d: Vector2 in [Vector2(0.0, 0.0), Vector2(900.0, 1300.0), Vector2(300.0, 2600.0)]:
 				_distance.append(o + d)
 			_maj_distance()
+		elif morceau == "route_souris":
+			_routes.essai_souris()
 		elif morceau.begins_with("requete:"):
 			var f := Vector2(morceau.get_slice(":", 1).to_float(), morceau.get_slice(":", 2).to_float())
 			_ouvrir_fonction("requete")
@@ -1891,10 +1943,11 @@ func _dessiner_barres() -> void:
 
 ## Upper Toolbar compacte calée à droite (UG 2-7, 2-9) : HDG/COG et STW/SOG (libellé sur fond mauve, valeur en creux,
 ## unité, source ; ligne du vecteur en vigueur plus claire), AIS (UG 3-26), S-57 - Metres et T Vector, N UP/C UP, TM,
-## échelle, affichage de la carte. Pas de case vide ; alertes : étape 4.
+## échelle, affichage de la carte et route (« No Route Loaded », « Route MON: <nom> », UG 2-7). Pas de case vide ;
+## alertes : étape 4.
 func _dessiner_haut() -> void:
 	var h := H_HAUT * 0.5
-	var largeurs := [136.0, 136.0, 40.0, 124.0, 176.0, 148.0]
+	var largeurs := [136.0, 136.0, 40.0, 124.0, 176.0, 176.0]
 	var total := 0.0
 	for l: float in largeurs:
 		total += l
@@ -1951,7 +2004,8 @@ func _dessiner_haut() -> void:
 	x += largeurs[4]
 	var affichage := "Base Chart Display" if _base_tenue else ("All Chart Display" if couches == CarteS57.TOUT
 			else "Standard Chart Display")
-	_case(Rect2(x + 1.0, 1.0, size.x - x - 2.0, H_HAUT - 2.0), "", affichage, CASE_TEXTE)
+	_case(Rect2(x + 1.0, 1.0, size.x - x - 2.0, h - 2.0), "", affichage, CASE_TEXTE)
+	_case(Rect2(x + 1.0, h + 1.0, size.x - x - 2.0, h - 2.0), "route", _routes.texte_bandeau(), CASE_TEXTE)
 
 
 ## Case de l'Upper Toolbar : fond gris-mauve, filet sombre ; texte centré (survol jaune si c'est une commande).
@@ -2085,6 +2139,12 @@ func _dessiner_panneau() -> void:
 			y = _bloc_set_drift(y)
 			y = _bloc_profondeur(y, 110.0)
 			y = _bloc_assiette(y)
+			y = _bloc_position(y)
+		"route":
+			y = _routes.dessiner_page(y)
+			y = _bloc_cap(y, "Heading", _mesure.cap_vrai if _mesure != null else NAN, "Gyro", Protocole.INSTRUMENT_GYRO,
+					false)
+			y = _bloc_cog_rot(y)
 			y = _bloc_position(y)
 		"sea":
 			y = _bloc_cadrans(y)
@@ -2942,6 +3002,8 @@ func _placer_fenetres() -> void:
 
 ## Fonctions du Main Menu et des boutons : fenêtres dédiées, ou fenêtre des réglages refaite à chaque ouverture.
 func _ouvrir_fonction(fonction: String) -> void:
+	if _routes.ouvrir(fonction):
+		return
 	match fonction:
 		"cible":
 			_maj_fiche()
