@@ -439,7 +439,7 @@ func _construire_zone(zone: Protocole.Zone) -> void:
 		_decor_zone.emprises_scene = _decor_tuiles.emprises_scene()
 	if _attend_carte_complete(zone):
 		_decor_zone.remplace.append("terres")
-	if zone.plan_proj.is_empty():              # 0.28.0 : zone du monde : tout le décor est dans les tuiles
+	if not zone.du_monde():                    # 0.28.0 : zone du monde : tout le décor est dans les tuiles
 		_decor_zone.construire(zone)
 	_materiaux_vagues = [_materiau_mer, _sillages.materiau]
 	_materiaux_vagues.append_array(_decor_zone.materiaux_ecume)

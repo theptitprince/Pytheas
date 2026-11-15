@@ -23,7 +23,6 @@ const Protocole := preload("res://reseau/protocole.gd")
 const Habillage := preload("res://poste/habillage.gd")
 const Unites := preload("res://socle/unites.gd")
 const CielCalcul := preload("res://socle/ciel.gd")
-const Geo := preload("res://socle/geo.gd")
 const GrilleChamps := preload("res://instructeur/environnement/grille_champs.gd")
 const EditeurZones := preload("res://instructeur/environnement/editeur_zones.gd")
 const CoucheChamps := preload("res://instructeur/environnement/couche_champs.gd")
@@ -127,8 +126,7 @@ func brancher(client_pytheas: Node, carte_2d: Control) -> void:
 	client.connect("marees_recues", recevoir_marees)
 	client.connect("efforts_recus", recevoir_efforts)
 	client.connect("zone_recue", func(zone: Protocole.Zone) -> void:
-		editeur.lat0 = zone.centre_lat
-		editeur.lon0 = zone.centre_lon
+		editeur.zone = zone
 		couche.queue_redraw())
 	client.connect("accuse_recu", recevoir_accuse)
 	client.connect("erreur_recue", recevoir_erreur)
@@ -703,14 +701,13 @@ func _polygones_terres() -> Array:
 	return _terres
 
 
-## Convergence des méridiens au centre de la zone (rad) : 0 au méridien central du plan de calcul.
+## Convergence des méridiens au centre de la vue (rad), dans le plan de calcul (Lambert Manche).
 func _convergence() -> float:
 	var zone: Protocole.Zone = client.get("zone") if client != null else null
 	if zone == null or carte == null:
 		return 0.0
 	var centre: Vector2 = carte.call("centre_plan")
-	var wgs := Geo.wgs84_depuis_plan_f64(centre.x, centre.y, zone.centre_lat, zone.centre_lon)
-	return Geo.convergence(wgs[0], wgs[1], zone.centre_lat, zone.centre_lon)
+	return zone.convergence_plan(centre.x, centre.y)
 
 
 func _titre(texte: String) -> Label:

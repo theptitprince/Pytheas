@@ -10,13 +10,13 @@
 #   - zones de l'instructeur (editeur_zones.gd) : polygone teinté, bordure intérieure de raccord en tirets, nom et
 #     réglages ; zone choisie en évidence avec ses sommets ; dessin en cours (sommets posés, côté élastique au curseur).
 # Directions : composantes du message vers le Nord vrai et l'Est vrai ; la carte est orientée Nord grille, d'où la
-# rotation par la convergence γ au centre de la vue (socle/geo.gd ; ψ_g = ψ − γ).
+# rotation par la convergence γ au centre de la vue (Protocole.Zone ; ψ_g = ψ − γ).
 # Aucune physique : valeurs publiées par le serveur, interpolées pour l'affichage (grille_champs.gd).
 extends Control
 
 const Habillage := preload("res://poste/habillage.gd")
 const Unites := preload("res://socle/unites.gd")
-const Geo := preload("res://socle/geo.gd")
+const Protocole := preload("res://reseau/protocole.gd")
 const GrilleChamps := preload("res://instructeur/environnement/grille_champs.gd")
 const EditeurZones := preload("res://instructeur/environnement/editeur_zones.gd")
 
@@ -141,10 +141,11 @@ func _fleche(debut: Vector2, fin: Vector2, couleur: Color) -> void:
 
 func _dessiner_ports() -> void:
 	var police := get_theme_default_font()
-	var lat0: float = editeur.get("lat0") if editeur != null else 0.0
-	var lon0: float = editeur.get("lon0") if editeur != null else 0.0
+	if editeur == null:
+		return
+	var zone: Protocole.Zone = editeur.get("zone")
 	for port: Dictionary in ports:
-		var plan := Geo.plan_depuis_wgs84_f64(float(port["lat"]), float(port["lon"]), lat0, lon0)
+		var plan := zone.plan_depuis_wgs84(float(port["lat"]), float(port["lon"]))
 		var point := _ecran(plan[0], plan[1])
 		if not Rect2(Vector2.ZERO, size).grow(40.0).has_point(point):
 			continue

@@ -223,6 +223,10 @@ static func terre_en_pente(contour: PackedVector2Array, base: float, altitude: f
 					break
 			x += pas
 		y += pas
+	# Sommets calés sur 0,5 m : en flottants simples, des points presque alignés (côtés longs subdivisés, hors des axes
+	# du plan) font tourner sans fin triangulate_delaunay de Godot 4.7.2 (zone d'essai en Lambert Manche).
+	for i in points.size():
+		points[i] = points[i].snapped(Vector2(0.5, 0.5))
 	var indices := Geometry2D.triangulate_delaunay(points)
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)

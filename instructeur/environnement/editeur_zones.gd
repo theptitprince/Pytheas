@@ -6,15 +6,14 @@
 # zones) : chaque zone sous sa forme canonique {nom, points [[lat, lon]…] (WGS84, degrés), vent, courant ({vitesse m/s,
 # direction rad} ou null ; vent d'où il vient, courant vers où il porte), visibilite (m ou null), rafales (facteur ou
 # null), bordure (m)}.
-# Dessin : sommets posés dans le plan de calcul (n, e) et convertis en WGS84 par socle/geo.gd (transverse de Mercator
-# de la zone, centre lat0, lon0), arrondis au millionième de degré (0,1 m). Une zone a de 3 à ZONE_POINTS_MAX
+# Dessin : sommets posés dans le plan de calcul (n, e) et convertis en WGS84 par la zone (Protocole.Zone : Lambert
+# Manche, le même plan pour toutes les zones), arrondis au millionième de degré (0,1 m). Une zone a de 3 à ZONE_POINTS_MAX
 # sommets ; un sommet se déplace, s'insère au milieu d'un côté, se retire (pas sous 3).
 # Copie de travail : remplacée par les zones publiées (salle.preparation.zones en préparation, champs.zones en
 # exercice, accuse.zones après un envoi) tant que l'instructeur n'a rien changé depuis son dernier envoi (modifiee).
 extends RefCounted
 
 const Protocole := preload("res://reseau/protocole.gd")
-const Geo := preload("res://socle/geo.gd")
 const Unites := preload("res://socle/unites.gd")
 
 const DECIMALES_DEGRES := 6
@@ -27,9 +26,8 @@ var modifiee := false                   # changée ici depuis le dernier envoi o
 ## Dessin en cours : sommets (n, e) dans des Vector2 (x = n, y = e) ; vide : pas de dessin.
 var dessin := PackedVector2Array()
 var dessin_actif := false
-## Centre de la zone (origine du plan de calcul, degrés).
-var lat0 := 0.0
-var lon0 := 0.0
+## Zone de l'exercice (conversions du plan de calcul ; le plan étant le même partout, une zone vide suffit au départ).
+var zone := Protocole.Zone.new()
 
 
 ## Remplace la copie de travail par les zones publiées, sauf si l'instructeur les a changées (modifiee) et que
@@ -124,7 +122,7 @@ func sommets_plan(rang: int) -> PackedVector2Array:
 	if rang < 0 or rang >= zones.size():
 		return resultat
 	for point: Variant in zones[rang]["points"]:
-		var plan := Geo.plan_depuis_wgs84_f64(float(point[0]), float(point[1]), lat0, lon0)
+		var plan := zone.plan_depuis_wgs84(float(point[0]), float(point[1]))
 		resultat.append(Vector2(plan[0], plan[1]))
 	return resultat
 
@@ -262,5 +260,5 @@ func _points_wgs84(sommets: PackedVector2Array) -> Array:
 
 
 func _point_wgs84(sommet: Vector2) -> Array:
-	var wgs := Geo.wgs84_depuis_plan_f64(sommet.x, sommet.y, lat0, lon0)
+	var wgs := zone.wgs84_depuis_plan(sommet.x, sommet.y)
 	return [snappedf(wgs[0], pow(10.0, -DECIMALES_DEGRES)), snappedf(wgs[1], pow(10.0, -DECIMALES_DEGRES))]

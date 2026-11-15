@@ -689,30 +689,36 @@ class Zone:
 	var decor: Decor = null        # (J12a) null : aucun décor
 	var maree := 0.0               # (0.19.0) m au-dessus du zéro hydrographique : marée fixe de l'exercice
 	var paquet: PaquetZone = null  # (0.19.0) null : pas de paquet publié
-	var plan_nom := ""             # (0.28.0) nom du plan de calcul d'une zone du monde (« Lambert Manche »)
-	var plan_proj := ""            # (0.28.0) sa définition PROJ ; "" : plan local centré sur le centre
+	var plan_nom := ""             # (0.28.0) nom du plan de calcul (« Lambert Manche »)
+	var plan_proj := ""            # (0.28.0) sa définition PROJ (obligatoire dans le message)
 	var complete := false          # (0.19.0) vrai : carte complète lue dans le paquet (sinon message allégé)
 
-	## (0.28.0) Conversions du plan de calcul de la zone, en doubles : Lambert Manche (n = y, e = x) si elle a un plan,
-	## transverse de Mercator locale centrée sur le centre sinon. Latitude, longitude WGS84 (degrés) → [n, e] (m).
+	## (0.28.0) Conversions du plan de calcul, en doubles : Lambert Manche (n = y, e = x), le même pour toutes les
+	## zones. Latitude, longitude WGS84 (degrés) → [n, e] (m).
 	func plan_depuis_wgs84(lat: float, lon: float) -> PackedFloat64Array:
-		if plan_proj.is_empty():
-			return Geo.plan_depuis_wgs84_f64(lat, lon, centre_lat, centre_lon)
 		var xy := Geo.geo_vers_monde(lat, lon)
 		return PackedFloat64Array([xy[1], xy[0]])
 
 	## [n, e] (m) → [latitude, longitude] WGS84 (degrés).
 	func wgs84_depuis_plan(n: float, e: float) -> PackedFloat64Array:
-		if plan_proj.is_empty():
-			return Geo.wgs84_depuis_plan_f64(n, e, centre_lat, centre_lon)
 		return Geo.monde_vers_geo(e, n)
 
 	## Convergence des méridiens γ (rad) au point WGS84 (degrés) ; cap grille = cap vrai − γ.
 	func convergence(lat: float, lon: float) -> float:
-		if plan_proj.is_empty():
-			return Geo.convergence(lat, lon, centre_lat, centre_lon)
 		var xy := Geo.geo_vers_monde(lat, lon)
 		return Geo.convergence_monde(xy[0], xy[1])
+
+	## Convergence des méridiens γ (rad) au point (n, e) du plan.
+	func convergence_plan(n: float, e: float) -> float:
+		return Geo.convergence_monde(e, n)
+
+	## (0.28.0) Vrai pour une zone livrée par le projet Monde : son paquet publie monde.json (rôle ROLE_FICHIER_MONDE).
+	func du_monde() -> bool:
+		if paquet != null:
+			for fichier in paquet.fichiers:
+				if fichier.role == ROLE_FICHIER_MONDE:
+					return true
+		return false
 
 
 ## Chenal dragué (zone.bathymetrie.chenaux, 0.10.0) : contour du plafond dans le plan de calcul.
@@ -3153,13 +3159,13 @@ static func _canonique_zone(m: Dictionary, l: Lecteur) -> Dictionary:
 		c["paquet"] = _canonique_paquet(l.objet(m, "paquet"), l)
 		if not l.valide():
 			return {}
-	# 0.28.0 : plan de calcul d'une zone livrée par le monde (défaut null : plan local centré sur « centre »).
-	c["plan"] = null
-	if m.get("plan") != null:
-		var plan := l.objet(m, "plan")
-		c["plan"] = {"nom": l.texte_facultatif(plan, "nom", "", "plan."), "proj": _texte_non_vide(plan, "proj", l, "plan.")}
-		if not l.valide():
-			return {}
+	# 0.28.0 : plan de calcul de la zone (Lambert Manche, le même pour toutes les zones), obligatoire.
+	var plan := l.objet(m, "plan")
+	if not l.valide():
+		return {}
+	c["plan"] = {"nom": l.texte_facultatif(plan, "nom", "", "plan."), "proj": _texte_non_vide(plan, "proj", l, "plan.")}
+	if not l.valide():
+		return {}
 	return c
 
 
@@ -3917,9 +3923,8 @@ static func lire_zone(m: Dictionary, l: Lecteur) -> Zone:
 			fichier.echelle = int(f["echelle"])
 			paquet.fichiers.append(fichier)
 		z.paquet = paquet
-	if c["plan"] != null:
-		z.plan_nom = c["plan"]["nom"]
-		z.plan_proj = c["plan"]["proj"]
+	z.plan_nom = c["plan"]["nom"]
+	z.plan_proj = c["plan"]["proj"]
 	return z
 
 

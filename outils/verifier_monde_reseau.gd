@@ -87,7 +87,7 @@ static func _affichees(decor: Variant) -> int:
 
 
 func _verifier(zone: Variant, navire: Variant, decor: Variant) -> bool:
-	var juste: bool = not zone.plan_proj.is_empty()
+	var juste: bool = zone.du_monde() and not zone.plan_proj.is_empty()
 	print("verifier_monde_reseau : zone %s, plan « %s » ; emprise n %d à %d, e %d à %d" % [zone.nom, zone.plan_nom,
 			zone.n_min, zone.n_max, zone.e_min, zone.e_max])
 	var b: Variant = zone.bathymetrie

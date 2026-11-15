@@ -35,7 +35,6 @@ extends Control
 
 const Protocole := preload("res://reseau/protocole.gd")
 const Sons := preload("res://poste/conning/sons.gd")
-const Geo := preload("res://socle/geo.gd")
 const VideoRadar := preload("res://poste/radar/video_radar.gd")
 const Arpa := preload("res://poste/radar/arpa.gd")
 const SHADER_TRAITE := preload("res://poste/radar/traite.gdshader")
@@ -2484,10 +2483,12 @@ func _lignes_curseur() -> PackedStringArray:
 	var lon := "LON ---°--.--- -"
 	var b := _vrai(polaire.x)
 	if is_finite(lat_gps) and is_finite(lon_gps) and is_finite(hdg) and is_finite(b):
-		# Plan local centré sur le GPS : nord grille = nord vrai à l'origine, facteur d'échelle 1.
-		var p := Geo.wgs84_depuis_plan_f64(polaire.y * cos(b), polaire.y * sin(b), lat_gps, lon_gps)
-		lat = "LAT " + _sexagesimal(p[0], 2, "N", "S")
-		lon = "LON " + _sexagesimal(p[1], 3, "E", "W")
+		# Navigation plane depuis le GPS (calcul de l'appareil, sans le plan du simulateur) : un mille par minute de
+		# latitude, l'écart en longitude à la latitude moyenne.
+		var lat_c := lat_gps + polaire.y * cos(b) / MILLE / 60.0
+		var lon_c := lon_gps + polaire.y * sin(b) / MILLE / 60.0 / cos(deg_to_rad(0.5 * (lat_gps + lat_c)))
+		lat = "LAT " + _sexagesimal(lat_c, 2, "N", "S")
+		lon = "LON " + _sexagesimal(wrapf(lon_c, -180.0, 180.0), 3, "E", "W")
 	return PackedStringArray(["CURSOR POSITION",
 			"%s NM  %05.1f° %s" % [_distance(d.length() / R_VIDEO * _echelle_affichee() * MILLE),
 					fposmod(rad_to_deg(releve), 360.0), "T" if is_finite(vrai) else "R"],
