@@ -96,6 +96,7 @@ $pytheasExe = Join-Path $sortie 'Pytheas.exe'
 $sortiePhileas = Join-Path $dist 'Phileas'
 $phileasExe = Join-Path $sortiePhileas 'Phileas-Vue.exe'
 $instrumentsExe = Join-Path $sortiePhileas 'Phileas-Instruments.exe'
+$ecdisExe = Join-Path $sortiePhileas 'Phileas-ECDIS.exe'
 $instructeurExe = Join-Path $sortie 'Pytheas-Instructeur.exe'
 $sortieAndroid = Join-Path $dist 'Phileas-Android'
 $apk = Join-Path $sortieAndroid 'Phileas-Instruments.apk'
@@ -306,6 +307,9 @@ function ExporterPhileas {
     if ($motif) { return @{ Echec = $true; Etat = "Phileas Vue : $motif" } }
     $motif = ExporterGodot $godot 'Phileas Instruments' $instrumentsExe
     if ($motif) { return @{ Echec = $true; Etat = "Phileas Instruments : $motif" } }
+    # J18 : Phileas ECDIS, le seul rôle ecdis, sans 3D.
+    $motif = ExporterGodot $godot 'Phileas ECDIS' $ecdisExe
+    if ($motif) { return @{ Echec = $true; Etat = "Phileas ECDIS : $motif" } }
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'LISEZMOI_PHILEAS.txt') -Destination (Join-Path $sortiePhileas 'LISEZMOI.txt') -Force
     # 0.17.0 (J9b) : modèle de lancement des écrans de cabine d'un PC (démarrage automatique proposé, pas installé).
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'ecran_cabine.bat') -Destination (Join-Path $sortiePhileas 'ecran_cabine.bat') -Force

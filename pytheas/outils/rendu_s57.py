@@ -1,8 +1,8 @@
-# ETDEL © 2026 — cellule S-57 → données de rendu de la carte marine du poste instructeur (JSON, plan de la zone)
+# ETDEL © 2026 — cellule S-57 → données de rendu de la carte marine du poste instructeur et de Phileas ECDIS (JSON, plan de la zone)
 """Conversion d'une cellule ENC S-57 lue par `pytheas.outils.lecteur_s57` en données de rendu pour Godot : Python
 calcule (projection dans le plan de calcul de la zone, triangulation des aplats, classement des objets, textes des
-feux et des sondes), Godot affiche (`Phileas/instructeur/carte_marine/carte_marine.gd` : couleurs jour, crépuscule et
-nuit dans l'esprit S-52, traits fins, symboles à taille constante).
+feux et des sondes), Godot affiche (`Phileas/socle/carte_s57/carte_s57.gd`, commun au poste instructeur et à Phileas
+ECDIS : palettes Day Bright, Dusk et Night de la S-52, traits fins, symboles à taille constante).
 
 Choix du lecteur en Python plutôt qu'en GDScript (J11) : l'encodage ISO 8211 et la structure S-57 sont déjà écrits
 en Python (`iso8211`, `lecteur_s57`), la cellule est lue une fois et convertie (cache par empreinte), la
@@ -19,7 +19,8 @@ l'Est, arrondies au décimètre ; listes plates pour la taille du fichier) :
     points   : [{c, n, e, a, k: symbole, x: texte}] (balisage, feux, amers, ouvrages ponctuels…),
     sondes   : [n, e, z, …] (m au zéro hydrographique ; z < 0 : hauteur découvrante).
 Attributs gardés (`ATTRIBUTS_UTILES`) : profondeurs, noms, couleurs, formes, catégories, secteurs et caractères des
-feux, voyants, SCAMIN (J11c) ; le reste de la cellule n'est pas transmis.
+feux, voyants, SCAMIN (J11c), et ce que lisent Chart Query et le contrôle de la route de Phileas ECDIS (J18) ; le
+reste de la cellule n'est pas transmis.
 
 J11c (0.21.0), niveaux de détail pour un rendu fluide des grandes zones (ajouts compatibles, même FORMAT_RENDU) :
     lod : tolérances (m) des niveaux de détail, croissantes (TOLERANCES_LOD) ;
@@ -62,7 +63,11 @@ ATTRIBUTS_UTILES = ("DRVAL1", "DRVAL2", "VALDCO", "VALSOU", "OBJNAM", "COLOUR", 
                     "CATLAM", "CATCAM", "CATSPM", "CATLMK", "CATMOR", "CATSLC", "CATLIT", "LITCHR", "SIGGRP",
                     "SIGPER", "HEIGHT", "VALNMR", "SECTR1", "SECTR2", "ORIENT", "TOPSHP", "FUNCTN", "CONVIS",
                     "RESTRN", "CATREA", "INFORM", "CATTRK", "WATLEV", "CATOBS", "CATWRK", "NOBJNM", "STATUS",
-                    "SCAMIN")
+                    "SCAMIN",
+                    # J18 : Chart Query et contrôle de la route de Phileas ECDIS (hauteurs libres, qualité et
+                    # exposition des sondes, nature du fond, visibilité des feux, dates, CATZOC).
+                    "VERCLR", "VERCCL", "ELEVAT", "NATSUR", "QUASOU", "EXPSOU", "TECSOU", "LITVIS", "EXCLIT",
+                    "DATSTA", "DATEND", "SORDAT", "CATZOC")
 # J11c : tolérances des niveaux de détail des traits (m), du plus fin au plus grossier (rapport 4 ; ESTIME, choix
 # d'affichage : un demi-pixel de 0,28 mm vaut 2 m au 1:14 000 et 128 m au 1:900 000).
 TOLERANCES_LOD = (2.0, 8.0, 32.0, 128.0)
