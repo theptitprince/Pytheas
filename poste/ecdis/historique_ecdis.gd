@@ -15,7 +15,6 @@
 #   Latitude, Longitude, Start ou Cancel MOB (confirmé).
 extends RefCounted
 
-const Geo := preload("res://socle/geo.gd")
 const Repere := preload("res://socle/repere.gd")
 const CalculsEcdis := preload("res://poste/ecdis/calculs_ecdis.gd")
 const Route := preload("res://poste/ecdis/route_ecdis.gd")
@@ -306,7 +305,7 @@ func _detail(p: Vector3) -> String:
 	var date := ""
 	if is_finite(utc) and is_finite(float(e._heure_etat)):
 		date = e._date_heure({"utc": utc - (float(e._heure_etat) - p.z)})
-	var ll := Geo.wgs84_depuis_plan_f64(p.x, p.y, e._zone.centre_lat, e._zone.centre_lon) if e._zone != null \
+	var ll: PackedFloat64Array = e._zone.wgs84_depuis_plan(p.x, p.y) if e._zone != null \
 			else PackedFloat64Array([NAN, NAN])
 	return "%s\n%s %s" % [date, e._latitude(ll[0]), e._longitude(ll[1])]
 
@@ -536,7 +535,7 @@ func _textes_mob() -> Dictionary:
 		textes["Bearing (R)"] = "%05.1f°" % fposmod(rad_to_deg(rb.x - cap), 360.0) if is_finite(cap) else ""
 		textes["Range"] = "%.2f NM" % (rb.y / MILLE)
 		textes["Elapsed Time"] = Route.texte_hms(h - float(mob["debut"])) if mob_actif() else ""
-		var ll := Geo.wgs84_depuis_plan_f64(p.x, p.y, e._zone.centre_lat, e._zone.centre_lon)
+		var ll: PackedFloat64Array = e._zone.wgs84_depuis_plan(p.x, p.y)
 		textes["Latitude"] = e._latitude(ll[0])
 		textes["Longitude"] = e._longitude(ll[1])
 	return textes

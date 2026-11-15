@@ -50,7 +50,6 @@ extends Control
 
 const Protocole := preload("res://reseau/protocole.gd")
 const Repere := preload("res://socle/repere.gd")
-const Geo := preload("res://socle/geo.gd")
 const Habillage := preload("res://poste/habillage.gd")
 const ReglagesLocaux := preload("res://socle/reglages_locaux.gd")
 
@@ -1368,8 +1367,8 @@ func _convergence(point_carte: Vector2) -> float:
 	if _zone == null:
 		return 0.0
 	var plan := Repere.plan_depuis_carte(point_carte)
-	var wgs := Geo.wgs84_depuis_plan_f64(plan.x, plan.y, _zone.centre_lat, _zone.centre_lon)
-	return Geo.convergence(wgs[0], wgs[1], _zone.centre_lat, _zone.centre_lon)
+	var wgs := _zone.wgs84_depuis_plan(plan.x, plan.y)
+	return _zone.convergence(wgs[0], wgs[1])
 
 
 func _dessiner_symbole(p: Dictionary, o: Vector2) -> void:
@@ -1630,7 +1629,7 @@ func _bornes_wgs84(inverse: Transform2D, rect: Rect2) -> Array[float]:
 	for coin: Vector2 in [rect.position, Vector2(rect.end.x, rect.position.y), rect.end,
 			Vector2(rect.position.x, rect.end.y)]:
 		var plan := Repere.plan_depuis_carte(inverse * coin)
-		var wgs := Geo.wgs84_depuis_plan_f64(plan.x, plan.y, _zone.centre_lat, _zone.centre_lon)
+		var wgs := _zone.wgs84_depuis_plan(plan.x, plan.y)
 		bornes[0] = minf(bornes[0], wgs[0])
 		bornes[1] = minf(bornes[1], wgs[1])
 		bornes[2] = maxf(bornes[2], wgs[0])
@@ -1646,7 +1645,7 @@ func _lignes_canevas(bornes: Array[float], pas: float) -> Array:
 		var points := PackedVector2Array()
 		for i in 41:
 			var lon := bornes[1] + (bornes[3] - bornes[1]) * i / 40.0
-			var plan := Geo.plan_depuis_wgs84_f64(lat, lon, _zone.centre_lat, _zone.centre_lon)
+			var plan := _zone.plan_depuis_wgs84(lat, lon)
 			points.append(Repere.point_carte(plan[0], plan[1]))
 		lignes.append([true, lat, points])
 		lat += pas
@@ -1655,7 +1654,7 @@ func _lignes_canevas(bornes: Array[float], pas: float) -> Array:
 		var points := PackedVector2Array()
 		for i in 41:
 			var la := bornes[0] + (bornes[2] - bornes[0]) * i / 40.0
-			var plan := Geo.plan_depuis_wgs84_f64(la, lon, _zone.centre_lat, _zone.centre_lon)
+			var plan := _zone.plan_depuis_wgs84(la, lon)
 			points.append(Repere.point_carte(plan[0], plan[1]))
 		lignes.append([false, lon, points])
 		lon += pas

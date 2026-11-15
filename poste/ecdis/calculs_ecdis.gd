@@ -9,7 +9,7 @@
 # lignes de parallel index et des Clearing Lines (notice 65934012, UG 5-2 à 5-18, 6-8).
 extends RefCounted
 
-const Geo := preload("res://socle/geo.gd")
+const Route := preload("res://poste/ecdis/route_ecdis.gd")
 const Dangers := preload("res://poste/ecdis/dangers_ecdis.gd")
 
 
@@ -46,13 +46,12 @@ static func estime(position: PackedFloat64Array, vitesse: PackedFloat64Array, dt
 	return PackedFloat64Array([position[0] + vitesse[0] * dt, position[1] + vitesse[1] * dt])
 
 
-## Écart (m) de deux positions WGS84 (degrés), dans le plan de la zone de centre (lat0, lon0) ; NAN s'il en manque une.
-static func ecart_positions(lat1: float, lon1: float, lat2: float, lon2: float, lat0: float, lon0: float) -> float:
+## Écart (m) de deux positions WGS84 (degrés), distance loxodromique sur l'ellipsoïde (indépendante du plan de la
+## zone) ; NAN s'il en manque une.
+static func ecart_positions(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 	if not (is_finite(lat1) and is_finite(lon1) and is_finite(lat2) and is_finite(lon2)):
 		return NAN
-	var a := Geo.plan_depuis_wgs84_f64(lat1, lon1, lat0, lon0)
-	var b := Geo.plan_depuis_wgs84_f64(lat2, lon2, lat0, lon0)
-	return Vector2(a[0] - b[0], a[1] - b[1]).length()
+	return Route.loxodromie(lat1, lon1, lat2, lon2).y
 
 
 ## Écart (rad, de 0 à π) de deux caps ; NAN s'il en manque un.
@@ -126,7 +125,7 @@ static func controler() -> void:
 			vitesse_estime(PI / 2.0, six, 0.0, deg_to_rad(1.0))[0])) - 89.0) < 1e-9, "estime γ")
 	assert(is_nan(vitesse_estime(NAN, six, 0.0, 0.0)[0]), "estime sans cap")
 	# Écarts : 0,001° de latitude ≈ 111 m ; caps 359° et 3° : 4°.
-	var ecart := ecart_positions(46.0, -6.0, 46.001, -6.0, 46.0, -6.0)
+	var ecart := ecart_positions(46.0, -6.0, 46.001, -6.0)
 	assert(ecart > 110.0 and ecart < 112.0, "écart des positions")
 	assert(absf(rad_to_deg(ecart_caps(deg_to_rad(359.0), deg_to_rad(3.0))) - 4.0) < 1e-9, "écart des caps")
 	# Parallel index : relèvement 000, 0,5 NM sur tribord : la ligne passe à 926 m à l'Est de O, à 926 m de O ; un point à

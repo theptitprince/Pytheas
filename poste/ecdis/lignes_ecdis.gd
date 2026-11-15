@@ -23,7 +23,6 @@
 #   dans les réglages de l'ECDIS. Ni I/O (import, export), ni AUTO Join, ni déplacement à la souris.
 extends RefCounted
 
-const Geo := preload("res://socle/geo.gd")
 const Repere := preload("res://socle/repere.gd")
 const CalculsEcdis := preload("res://poste/ecdis/calculs_ecdis.gd")
 const Route := preload("res://poste/ecdis/route_ecdis.gd")
@@ -190,13 +189,13 @@ func _bouts_pi(l: Dictionary, g: Array) -> Array:
 
 
 func _origine(l: Dictionary) -> Vector2:
-	var ne := Geo.plan_depuis_wgs84_f64(float(l["lat"]), float(l["lon"]), e._zone.centre_lat, e._zone.centre_lon)
+	var ne: PackedFloat64Array = e._zone.plan_depuis_wgs84(float(l["lat"]), float(l["lon"]))
 	return Vector2(ne[0], ne[1])
 
 
 ## Polyligne (plan) d'une Clearing Line.
 func polyligne(l: Dictionary) -> PackedVector2Array:
-	var gamma := Geo.convergence(float(l["lat"]), float(l["lon"]), e._zone.centre_lat, e._zone.centre_lon)
+	var gamma: float = e._zone.convergence(float(l["lat"]), float(l["lon"]))
 	return CalculsEcdis.polyligne_degagement(_origine(l), bool(l["distance"]), float(l["releve"]), float(l["rayon"]),
 			float(l["debut"]), float(l["fin"]), gamma)
 
@@ -453,7 +452,7 @@ func _bout_au_point(k: int, p: Vector2) -> void:
 	var plan := Repere.plan_depuis_carte(e.vue_ecran().affine_inverse() * p)
 	var v := plan - _origine(l)
 	if bool(l["distance"]):
-		var gamma := Geo.convergence(float(l["lat"]), float(l["lon"]), e._zone.centre_lat, e._zone.centre_lon)
+		var gamma: float = e._zone.convergence(float(l["lat"]), float(l["lon"]))
 		var az := fposmod(v.angle() + gamma, TAU)
 		# Extrémité la plus proche de l'arc ramenée à l'azimut du point.
 		if absf(wrapf(az - float(l["debut"]), -PI, PI)) <= absf(wrapf(az - float(l["fin"]), -PI, PI)):
@@ -461,7 +460,7 @@ func _bout_au_point(k: int, p: Vector2) -> void:
 		else:
 			l["fin"] = az
 	else:
-		var gamma := Geo.convergence(float(l["lat"]), float(l["lon"]), e._zone.centre_lat, e._zone.centre_lon)
+		var gamma: float = e._zone.convergence(float(l["lat"]), float(l["lon"]))
 		var s := -v.dot(Vector2(cos(float(l["releve"]) - gamma), sin(float(l["releve"]) - gamma)))
 		if absf(s - float(l["debut"])) <= absf(s - float(l["fin"])):
 			l["debut"] = maxf(s, 0.0)
@@ -535,7 +534,7 @@ func _ajouter_cl(p: Vector2, distance: bool) -> void:
 		var az := PI
 		var o: Vector2 = _origine(l)
 		if e._pose != null:
-			var gamma := Geo.convergence(ll[0], ll[1], e._zone.centre_lat, e._zone.centre_lon)
+			var gamma: float = e._zone.convergence(ll[0], ll[1])
 			az = (Vector2(e._pose.n, e._pose.e) - o).angle() + gamma
 		l["debut"] = fposmod(az - PI / 2.0, TAU)
 		l["fin"] = fposmod(az + PI / 2.0, TAU)

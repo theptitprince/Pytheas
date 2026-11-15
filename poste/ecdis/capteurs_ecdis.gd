@@ -20,7 +20,6 @@
 extends RefCounted
 
 const Protocole := preload("res://reseau/protocole.gd")
-const Geo := preload("res://socle/geo.gd")
 const CalculsEcdis := preload("res://poste/ecdis/calculs_ecdis.gd")
 
 const DR := "dr"
@@ -116,8 +115,7 @@ func assembler(navire: Protocole.EtatNavire, heure: float) -> Protocole.EtatNavi
 		m.capteurs[cle] = source(cle)
 	for champ: String in ["n", "e", "lat", "lon", "cap_grille", "cap_vrai", "r", "vitesse_fond", "route_fond"]:
 		m.set(champ, NAN)
-	var lat0: float = e._zone.centre_lat if e._zone != null else NAN
-	var lon0: float = e._zone.centre_lon if e._zone != null else NAN
+	var zone: Protocole.Zone = e._zone            # plan de calcul de la zone reçue : le seul chemin WGS84 ↔ plan
 	var gps: Dictionary = m.mesures.get(m.capteurs["gps"], {})
 	var lat := _val(gps, "lat")
 	var lon := _val(gps, "lon")
@@ -125,9 +123,9 @@ func assembler(navire: Protocole.EtatNavire, heure: float) -> Protocole.EtatNavi
 	m.route_fond = _val(m.mesures.get(m.capteurs["cog"], {}), "cog")
 	m.cap_vrai = _val(m.mesures.get(m.capteurs["gyro"], {}), "cap")
 	m.r = _val(m.mesures.get(m.capteurs["rot"], {}), "rot")
-	var valide := is_finite(lat) and is_finite(lon) and is_finite(lat0)
+	var valide := is_finite(lat) and is_finite(lon) and zone != null
 	if valide:
-		var ne := Geo.plan_depuis_wgs84_f64(lat, lon, lat0, lon0)
+		var ne := zone.plan_depuis_wgs84(lat, lon)
 		m.lat = lat
 		m.lon = lon
 		m.n = ne[0]
@@ -135,19 +133,22 @@ func assembler(navire: Protocole.EtatNavire, heure: float) -> Protocole.EtatNavi
 		dr = PackedFloat64Array([m.n, m.e])
 		_dr_heure = heure
 		_valide_heure = heure
-	elif is_finite(dr[0]) and is_finite(heure) and is_finite(lat0):
+	elif is_finite(dr[0]) and is_finite(heure) and zone != null:
 		if is_finite(_dr_heure) and is_finite(_vitesse_dr[0]) and heure > _dr_heure:
+			# shortcut: m du plan pris pour m du fond (Lambert Manche : k − 1 = −1,2·10⁻⁴ à 49,5° N, 0,2 m par NM
+			# d'estime), à reprendre si la Zone donne un jour le facteur d'échelle.
 			dr = CalculsEcdis.estime(dr, _vitesse_dr, heure - _dr_heure)
 		_dr_heure = heure
-		var ll := Geo.wgs84_depuis_plan_f64(dr[0], dr[1], lat0, lon0)
+		var ll := zone.wgs84_depuis_plan(dr[0], dr[1])
 		m.lat = ll[0]
 		m.lon = ll[1]
 		m.n = dr[0]
 		m.e = dr[1]
 	# Convergence à la position de l'ECDIS (GPS ou estime), à défaut au centre de la zone.
 	var gamma := 0.0
-	if is_finite(lat0):
-		gamma = Geo.convergence(m.lat if is_finite(m.lat) else lat0, m.lon if is_finite(m.lon) else lon0, lat0, lon0)
+	if zone != null:
+		gamma = zone.convergence(m.lat if is_finite(m.lat) else zone.centre_lat,
+				m.lon if is_finite(m.lon) else zone.centre_lon)
 	if is_finite(m.cap_vrai):
 		m.cap_grille = fposmod(m.cap_vrai - gamma, TAU)
 	# Vitesse de l'estime : cap du gyro et vitesse sur l'eau du loch ; à défaut, la vitesse fond mesurée ; sinon la dernière.
@@ -166,21 +167,21 @@ func assembler(navire: Protocole.EtatNavire, heure: float) -> Protocole.EtatNavi
 		position_invalide = heure - _valide_heure > DELAI_DR
 	else:
 		position_invalide = not m.instruments.has(src)          # jamais reçue : hors service, sinon on l'attend
-	_tracer(m, heure, lat0, lon0)
+	_tracer(m, heure, zone)
 	maj_fenetre(m)
 	if not e.essai.is_empty() and is_finite(heure) and floori(heure / 30.0) != _essai_tranche:
 		_essai_tranche = floori(heure / 30.0)
-		_journal(navire, m, heure, lat0, lon0)
+		_journal(navire, m, heure, zone)
 	return m
 
 
 ## Essais : position de l'ECDIS et position du GPS reçu en NMEA (même écarté par une perte d'essai : référence, jamais
 ## montrée), toutes les 30 s.
-func _journal(navire: Protocole.EtatNavire, m: Protocole.EtatNavire, heure: float, lat0: float, lon0: float) -> void:
+func _journal(navire: Protocole.EtatNavire, m: Protocole.EtatNavire, heure: float, zone: Protocole.Zone) -> void:
 	var ref: Dictionary = navire.mesures.get("gps1", navire.mesures.get("gps2", {}))
 	var r := Vector2(NAN, NAN)
-	if is_finite(_val(ref, "lat")) and is_finite(lat0):
-		var ne := Geo.plan_depuis_wgs84_f64(_val(ref, "lat"), _val(ref, "lon"), lat0, lon0)
+	if is_finite(_val(ref, "lat")) and zone != null:
+		var ne := zone.plan_depuis_wgs84(_val(ref, "lat"), _val(ref, "lon"))
 		r = Vector2(ne[0], ne[1])
 	var p := Vector2(m.n, m.e)
 	print("PHILEAS ECDIS essai capteurs h=%.1f gps=%s gyro=%s en_dr=%s invalide=%s n=%.1f e=%.1f ref_n=%.1f ref_e=%.1f ecart=%.1f m (n %+.1f, e %+.1f) cap=%.2f" % [
@@ -230,8 +231,7 @@ func alertes(m: Protocole.EtatNavire) -> Dictionary:
 		return a
 	var g1: Dictionary = m.mesures.get("gps1", {})
 	var g2: Dictionary = m.mesures.get("gps2", {})
-	var d := CalculsEcdis.ecart_positions(_val(g1, "lat"), _val(g1, "lon"), _val(g2, "lat"), _val(g2, "lon"),
-			e._zone.centre_lat, e._zone.centre_lon)
+	var d := CalculsEcdis.ecart_positions(_val(g1, "lat"), _val(g1, "lon"), _val(g2, "lat"), _val(g2, "lon"))
 	if is_finite(d) and d > ECART_POSITION:
 		a["position_uncorroborated"] = {"details": "GPS1 and GPS2 differ by %.0f m." % d}
 	var ecart := CalculsEcdis.ecart_caps(_val(m.mesures.get("gyro1", {}), "cap"), _val(m.mesures.get("gyro2", {}), "cap"))
@@ -243,14 +243,14 @@ func alertes(m: Protocole.EtatNavire) -> Dictionary:
 
 
 ## Trace de chaque source de position (GPS1, GPS2, DR), un point toutes les PAS_TRACE s, 24 h au plus.
-func _tracer(m: Protocole.EtatNavire, heure: float, lat0: float, lon0: float) -> void:
-	if not is_finite(heure) or not is_finite(lat0):
+func _tracer(m: Protocole.EtatNavire, heure: float, zone: Protocole.Zone) -> void:
+	if not is_finite(heure) or zone == null:
 		return
 	var positions := {}
 	for c: String in ["gps1", "gps2"]:
 		var g: Dictionary = m.mesures.get(c, {})
 		if is_finite(_val(g, "lat")) and is_finite(_val(g, "lon")):
-			var ne := Geo.plan_depuis_wgs84_f64(_val(g, "lat"), _val(g, "lon"), lat0, lon0)
+			var ne := zone.plan_depuis_wgs84(_val(g, "lat"), _val(g, "lon"))
 			positions[c] = Vector2(ne[0], ne[1])
 	if is_finite(dr[0]):
 		positions[DR] = Vector2(dr[0], dr[1])
@@ -429,7 +429,7 @@ func _textes(m: Protocole.EtatNavire, capteur: String) -> Array:
 			if capteur == DR:
 				if not is_finite(dr[0]) or e._zone == null:
 					return []
-				var ll := Geo.wgs84_depuis_plan_f64(dr[0], dr[1], e._zone.centre_lat, e._zone.centre_lon)
+				var ll: PackedFloat64Array = e._zone.wgs84_depuis_plan(dr[0], dr[1])
 				return [e._latitude(ll[0]), e._longitude(ll[1]), "DR"]
 			var lat := _val(g, "lat")
 			return [e._latitude(lat) if is_finite(lat) else "", e._longitude(_val(g, "lon")) if is_finite(lat) else "",

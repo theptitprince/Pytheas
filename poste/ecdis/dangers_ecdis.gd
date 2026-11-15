@@ -21,7 +21,7 @@
 extends RefCounted
 
 const Route := preload("res://poste/ecdis/route_ecdis.gd")
-const Geo := preload("res://socle/geo.gd")
+const Protocole := preload("res://reseau/protocole.gd")
 
 const ZONES_PROFONDEUR := ["DEPARE", "DRGARE"]
 const TERRE := ["LNDARE", "UNSARE"]
@@ -317,15 +317,15 @@ static func coque(o: Vector2, cap: float, lpp: float, largeur: float) -> PackedV
 ## Régions de la route (UG 8-20, 8-21) : une par branche (« Leg to Wn ») et par virage (« Turn at Wn »), dans l'ordre de
 ## la route ; chacune [{nom, branche (rang du point d'arrivée de la branche, ou du point du virage), virage, polygones
 ## (convexes, n, e)}]. Couloir des limites XTD (branche : celles de la branche ; virage : de la branche d'arrivée)
-## élargi de `demi_largeur` ; plan de la zone de centre (lat0, lon0). Route sans géométrie valide : [].
-static func regions_route(route: Dictionary, geo: Dictionary, lat0: float, lon0: float,
+## élargi de `demi_largeur` ; plan de calcul de `zone`. Route sans géométrie valide : [].
+static func regions_route(route: Dictionary, geo: Dictionary, zone: Protocole.Zone,
 		demi_largeur: float) -> Array[Dictionary]:
 	var regions: Array[Dictionary] = []
 	var points: Array = route.get("points", [])
 	if points.size() < 2 or geo.is_empty() or not (geo["erreurs"] as PackedStringArray).is_empty():
 		return regions
 	var plan := func(ll: Variant) -> Vector2:
-		var ne := Geo.plan_depuis_wgs84_f64(float(ll[0]), float(ll[1]), lat0, lon0)
+		var ne := zone.plan_depuis_wgs84(float(ll[0]), float(ll[1]))
 		return Vector2(ne[0], ne[1])
 	var virages: Dictionary = geo["virages"]
 	for k in points.size() - 1:
@@ -397,14 +397,14 @@ static func controler_route(idx: Dictionary, regions: Array) -> Array[Dictionary
 
 ## Couloirs des branches entières, d'un point de route au suivant (limites XTD de la branche) : un point critique posé
 ## « on or near the route » (UG 8-24), sommet d'un virage compris, y est sur la route.
-static func couloirs_branches(route: Dictionary, lat0: float, lon0: float) -> Array[Dictionary]:
+static func couloirs_branches(route: Dictionary, zone: Protocole.Zone) -> Array[Dictionary]:
 	var couloirs: Array[Dictionary] = []
 	var points: Array = route.get("points", [])
 	for k in points.size() - 1:
 		var a: Dictionary = points[k]
 		var b: Dictionary = points[k + 1]
-		var na := Geo.plan_depuis_wgs84_f64(float(a["lat"]), float(a["lon"]), lat0, lon0)
-		var nb := Geo.plan_depuis_wgs84_f64(float(b["lat"]), float(b["lon"]), lat0, lon0)
+		var na := zone.plan_depuis_wgs84(float(a["lat"]), float(a["lon"]))
+		var nb := zone.plan_depuis_wgs84(float(b["lat"]), float(b["lon"]))
 		var s := Vector2(na[0], na[1])
 		var f := Vector2(nb[0], nb[1])
 		var u := (f - s).normalized() if s.distance_to(f) > 1e-6 else Vector2(1.0, 0.0)
@@ -471,17 +471,19 @@ static func controler() -> void:
 	# Roche sans cote à 300 m sur bâbord : dans la région élargie de 300 m, pas dans celle de 280 m.
 	assert(not chercher(idx, region_navire(Vector2.ZERO, 0.0, 0.0, 100.0, 20.0, 291.0, 650.0)).is_empty(), "roche")
 	assert(chercher(idx, region_navire(Vector2.ZERO, 0.0, 0.0, 100.0, 20.0, 280.0, 650.0)).is_empty(), "roche dehors")
-	# Route : deux branches au Nord puis à l'Est (zone centrée en 46° N, 6° W), XTD 100 m, demi-largeur 10 m.
-	var lat0 := 46.0
-	var lon0 := -6.0
-	var ll := func(n: float, e: float) -> PackedFloat64Array: return Geo.wgs84_depuis_plan_f64(n, e, lat0, lon0)
+	# Route : deux branches au Nord puis à l'Est (plan de calcul d'une zone centrée en 46° N, 6° W), XTD 100 m,
+	# demi-largeur 10 m.
+	var zone := Protocole.Zone.new()
+	zone.centre_lat = 46.0
+	zone.centre_lon = -6.0
+	var ll := func(n: float, e: float) -> PackedFloat64Array: return zone.wgs84_depuis_plan(n, e)
 	var route := Route.nouvelle()
 	for ne: Vector2 in [Vector2(0.0, 0.0), Vector2(2500.0, 0.0), Vector2(2500.0, 2000.0)]:
 		var w: PackedFloat64Array = ll.call(ne.x, ne.y)
 		var p := Route.point(w[0], w[1])
 		p["rayon"] = 200.0
 		(route["points"] as Array).append(p)
-	var regions := regions_route(route, Route.geometrie(route, 50.0), lat0, lon0, 10.0)
+	var regions := regions_route(route, Route.geometrie(route, 50.0), zone, 10.0)
 	assert(regions.size() == 3 and str(regions[0]["nom"]) == "Leg to W2" and str(regions[1]["nom"]) == "Turn at W2",
 			"branche, virage, branche")
 	var bilan := controler_route(idx, regions)
@@ -494,10 +496,10 @@ static func controler() -> void:
 	# Sommet du virage de 90° : à R·(1/cos 45° − 1) de l'arc ; R = 200 m (83 m) dans le couloir XTD de 100 m, R = 600 m
 	# (249 m) dehors ; toujours sur les branches entières.
 	var sommet := Vector2(2500.0, 0.0)
-	assert(dans_regions(regions_route(route, Route.geometrie(route, 50.0), lat0, lon0, 0.0), sommet), "R 200 m")
+	assert(dans_regions(regions_route(route, Route.geometrie(route, 50.0), zone, 0.0), sommet), "R 200 m")
 	route["points"][1]["rayon"] = 600.0
-	assert(not dans_regions(regions_route(route, Route.geometrie(route, 50.0), lat0, lon0, 0.0), sommet), "R 600 m")
-	assert(dans_regions(couloirs_branches(route, lat0, lon0), sommet), "sommet sur les branches entières")
+	assert(not dans_regions(regions_route(route, Route.geometrie(route, 50.0), zone, 0.0), sommet), "R 600 m")
+	assert(dans_regions(couloirs_branches(route, zone), sommet), "sommet sur les branches entières")
 	# Limite des dangers = Safety Contour réglé, comparé à DRVAL1 (teinte de la carte), jamais l'isobathe suivante.
 	var carre_ne := [0.0, 0.0, 0.0, 100.0, 100.0, 100.0, 100.0, 0.0]
 	var profonds := {"cellule": "C", "surfaces": [

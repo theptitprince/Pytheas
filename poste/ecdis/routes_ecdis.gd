@@ -21,7 +21,6 @@ const Route := preload("res://poste/ecdis/route_ecdis.gd")
 const Dangers := preload("res://poste/ecdis/dangers_ecdis.gd")
 const Protocole := preload("res://reseau/protocole.gd")
 const Repere := preload("res://socle/repere.gd")
-const Geo := preload("res://socle/geo.gd")
 const ThemeEcdis := preload("res://poste/ecdis/theme_ecdis.gd")
 const ChampBoule := preload("res://poste/ecdis/champ_boule_ecdis.gd")
 
@@ -965,8 +964,8 @@ func _geometrie(route: Dictionary) -> Dictionary:
 	var geo := Route.geometrie(route, _avance())
 	if e._zone == null or not (geo["erreurs"] as PackedStringArray).is_empty():
 		return geo
-	var regions := Dangers.regions_route(route, geo, e._zone.centre_lat, e._zone.centre_lon, 0.0)
-	regions.append_array(Dangers.couloirs_branches(route, e._zone.centre_lat, e._zone.centre_lon))
+	var regions := Dangers.regions_route(route, geo, e._zone, 0.0)
+	regions.append_array(Dangers.couloirs_branches(route, e._zone))
 	var cps: Array = route.get("points_critiques", [])
 	var hors := PackedInt32Array()
 	for k in cps.size():
@@ -978,7 +977,7 @@ func _geometrie(route: Dictionary) -> Dictionary:
 
 
 func _plan(lat: float, lon: float) -> Vector2:
-	var ne := Geo.plan_depuis_wgs84_f64(lat, lon, e._zone.centre_lat, e._zone.centre_lon)
+	var ne: PackedFloat64Array = e._zone.plan_depuis_wgs84(lat, lon)
 	return Vector2(ne[0], ne[1])
 
 
@@ -1004,7 +1003,7 @@ func controler_dangers(force := false) -> void:
 		var d = e._description
 		var demi := float(d.B) * 0.5 if d != null and float(d.B) > 0.0 else 0.0
 		var debut := Time.get_ticks_usec()
-		_regions[q] = Dangers.regions_route(route, geo, e._zone.centre_lat, e._zone.centre_lon, demi) \
+		_regions[q] = Dangers.regions_route(route, geo, e._zone, demi) \
 				if not route.is_empty() and not geo.is_empty() else []
 		_dangers[q] = Dangers.controler_route(idx, _regions[q])
 		var duree := Time.get_ticks_usec() - debut
@@ -1946,11 +1945,11 @@ func _maj_calculs(reprendre: bool) -> void:
 ## Point de la carte (coordonnées de la zone de la carte, px) → [lat, lon].
 func _lat_lon(p: Vector2) -> PackedFloat64Array:
 	var plan := Repere.plan_depuis_carte(e.vue_ecran().affine_inverse() * p)
-	return Geo.wgs84_depuis_plan_f64(plan.x, plan.y, e._zone.centre_lat, e._zone.centre_lon)
+	return e._zone.wgs84_depuis_plan(plan.x, plan.y)
 
 
 func _carte(lat: float, lon: float) -> Vector2:
-	var ne := Geo.plan_depuis_wgs84_f64(lat, lon, e._zone.centre_lat, e._zone.centre_lon)
+	var ne: PackedFloat64Array = e._zone.plan_depuis_wgs84(lat, lon)
 	return Repere.point_carte(ne[0], ne[1])
 
 

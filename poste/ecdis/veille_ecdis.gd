@@ -26,7 +26,6 @@ extends RefCounted
 const Dangers := preload("res://poste/ecdis/dangers_ecdis.gd")
 const RequeteS57 := preload("res://poste/ecdis/requete_s57.gd")
 const Repere := preload("res://socle/repere.gd")
-const Geo := preload("res://socle/geo.gd")
 const ChampBoule := preload("res://poste/ecdis/champ_boule_ecdis.gd")
 
 const PERIODE := 30.0                         # s de simulation entre deux recherches (UG 3-46)
@@ -266,7 +265,7 @@ func description(t: Dictionary) -> String:
 	var o: Dictionary = t["objet"]
 	var a: Dictionary = o["a"]
 	var p: Vector2 = t["position"]
-	var ll := Geo.wgs84_depuis_plan_f64(p.x, p.y, e._zone.centre_lat, e._zone.centre_lon)
+	var ll: PackedFloat64Array = e._zone.wgs84_depuis_plan(p.x, p.y)
 	var lignes := PackedStringArray(["Object Type: " + type_objet(o), "Latitude: " + e._latitude(ll[0]),
 			"Longitude: " + e._longitude(ll[1]), "Database: " + str(o.get("base", "S-57")), "Chart: " + str(o["cellule"])])
 	if a.has("OBJNAM"):

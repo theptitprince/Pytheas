@@ -18,7 +18,6 @@
 extends RefCounted
 
 const Route := preload("res://poste/ecdis/route_ecdis.gd")
-const Geo := preload("res://socle/geo.gd")
 const Repere := preload("res://socle/repere.gd")
 const ChampBoule := preload("res://poste/ecdis/champ_boule_ecdis.gd")
 const Historique := preload("res://poste/ecdis/historique_ecdis.gd")
@@ -318,14 +317,14 @@ func _navire() -> Vector2:
 func _lat_lon(p: Vector2) -> PackedFloat64Array:
 	if not is_finite(p.x) or e._zone == null:
 		return PackedFloat64Array([NAN, NAN])
-	return Geo.wgs84_depuis_plan_f64(p.x, p.y, e._zone.centre_lat, e._zone.centre_lon)
+	return e._zone.wgs84_depuis_plan(p.x, p.y)
 
 
 func _saisir_depart() -> void:
 	var lat := Route.lire_angle((_ui["LAT"] as LineEdit).text, false)
 	var lon := Route.lire_angle((_ui["LON"] as LineEdit).text, true)
 	if is_finite(lat) and is_finite(lon) and e._zone != null:
-		var ne := Geo.plan_depuis_wgs84_f64(lat, lon, e._zone.centre_lat, e._zone.centre_lon)
+		var ne: PackedFloat64Array = e._zone.plan_depuis_wgs84(lat, lon)
 		depart = Vector2(ne[0], ne[1])
 		_mode_depart = ""
 	else:

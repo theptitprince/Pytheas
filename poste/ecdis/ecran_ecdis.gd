@@ -41,7 +41,6 @@ extends Control
 const Protocole := preload("res://reseau/protocole.gd")
 const CarteS57 := preload("res://socle/carte_s57/carte_s57.gd")
 const Repere := preload("res://socle/repere.gd")
-const Geo := preload("res://socle/geo.gd")
 const Horloge := preload("res://socle/horloge.gd")
 const CiblesAis := preload("res://socle/cibles_ais.gd")
 const PredicteurEcdis := preload("res://socle/predicteur_ecdis.gd")
@@ -443,6 +442,8 @@ var _essai_clino := Vector2(NAN, NAN)
 var _essai_vitesses := Vector3(NAN, NAN, NAN)   # --ecdis-essai vitesses=<avant>:<longitudinale>:<arrière> (kn, Docking)
 var _essai_points := ""
 var _journal_ms := 0
+var _essai_plan := false                       # --ecdis-essai plan : contrôle des conversions de la Zone
+var _plan_ms := 0
 
 
 func _ready() -> void:
@@ -671,6 +672,9 @@ func recevoir_etat(etat_carte: Protocole.Etat, navire: Protocole.EtatNavire) -> 
 	_historique.maj_etat()
 	_relever_alertes()
 	_maj_huds()
+	if _essai_plan and Time.get_ticks_msec() - _plan_ms >= 5000:
+		_plan_ms = Time.get_ticks_msec()
+		_journal_plan()
 	_redessiner_barres()
 	if _f_docking != null and _f_docking.visible:
 		_f_docking.queue_redraw()
@@ -983,7 +987,7 @@ func _convergence() -> float:
 	if _mesure != null and is_finite(_mesure.cap_vrai) and is_finite(_mesure.cap_grille):
 		return _mesure.convergence()
 	if _mesure != null and _zone != null and is_finite(_mesure.lat) and is_finite(_mesure.lon):
-		return Geo.convergence(_mesure.lat, _mesure.lon, _zone.centre_lat, _zone.centre_lon)
+		return _zone.convergence(_mesure.lat, _mesure.lon)
 	return 0.0
 
 
@@ -1957,7 +1961,7 @@ func _analyser_cibles() -> void:
 			_numero_suivant += 1
 		var sog := CiblesAis.nombre(d, "sog")
 		var v := _vitesse_grille(sog, CiblesAis.nombre(d, "cog"), gamma)
-		var ne := Geo.plan_depuis_wgs84_f64(lat, lon, _zone.centre_lat, _zone.centre_lon)
+		var ne := _zone.plan_depuis_wgs84(lat, lon)
 		var p := Vector2(ne[0], ne[1]) + (v * age if is_finite(v.x) else Vector2.ZERO)
 		var cap := CiblesAis.nombre(d, "cap")
 		var c := {"mmsi": mmsi, "num": _numeros[mmsi], "nom": str(d.get("nom", "")).strip_edges(), "d": d, "age": age,
@@ -1986,6 +1990,31 @@ func _analyser_cibles() -> void:
 	if _essai_journal and Time.get_ticks_msec() - _journal_ms >= 5000:
 		_journal_ms = Time.get_ticks_msec()
 		_ecrire_journal()
+
+
+## --ecdis-essai plan : conversions de la Zone, à confronter à pytheas.commun.geo (position GPS → plan ; coins de la
+## carte : plan → Lat/Lon du curseur, relèvement et distance depuis O ; convergence ; points de la route éditée).
+func _journal_plan() -> void:
+	if _zone == null or _mesure == null:
+		return
+	var ne := _zone.plan_depuis_wgs84(_mesure.lat, _mesure.lon) if is_finite(_mesure.lat) else PackedFloat64Array([NAN, NAN])
+	var ligne := "PHILEAS ECDIS plan zone=%s plan=%s gps=%.9f,%.9f ne=%.4f,%.4f mesure_ne=%.4f,%.4f gamma=%.6f gamma_mesure=%.6f dr=%s" % [
+			_zone.nom, _zone.plan_nom if not _zone.plan_nom.is_empty() else "local", _mesure.lat, _mesure.lon, ne[0], ne[1],
+			_mesure.n, _mesure.e, rad_to_deg(_zone.convergence(_mesure.lat, _mesure.lon)) if is_finite(_mesure.lat) else NAN,
+			rad_to_deg(_convergence()), _capteurs.en_dr]
+	if _pose != null:
+		ligne += " pose=%.4f,%.4f" % [_pose.n, _pose.e]
+	var taille := _zone_carte.size
+	for coin: Vector2 in [Vector2(1, 1), Vector2(taille.x - 1, 1), Vector2(taille.x - 1, taille.y - 1), Vector2(1, taille.y - 1)]:
+		var q := Repere.plan_depuis_carte(vue_ecran().affine_inverse() * coin)
+		var w := _zone.wgs84_depuis_plan(q.x, q.y)
+		var rd := _relevement(Vector2(_pose.n, _pose.e), q) if _pose != null else Vector2(NAN, NAN)
+		ligne += " coin=%.4f,%.4f>%.9f,%.9f[%s %s]rb=%.4f,%.3f" % [q.x, q.y, w[0], w[1], _latitude(w[0]), _longitude(w[1]),
+				rad_to_deg(rd.x), rd.y]
+	for p: Dictionary in _routes.edition.get("points", []):
+		var pn := _zone.plan_depuis_wgs84(float(p["lat"]), float(p["lon"]))
+		ligne += " wp=%.9f,%.9f>%.4f,%.4f" % [float(p["lat"]), float(p["lon"]), pn[0], pn[1]]
+	print(ligne)
 
 
 ## Vitesse (n, e du plan, m/s) depuis la SOG (m/s) et le COG (rad vrai) ; nulle à l'arrêt sans COG ; NAN sinon.
@@ -2132,8 +2161,8 @@ func _poser_ebl_vrai(i: int, vrai: float) -> void:
 ## Relèvement vrai (rad) et distance (NM) depuis O d'un point de la carte (px de la zone de la carte).
 func _depuis_o(point: Vector2) -> Vector2:
 	var q := Repere.plan_depuis_carte(vue_ecran().affine_inverse() * point)
-	var d := q - Vector2(_pose.n, _pose.e)
-	return Vector2(fposmod(atan2(d.y, d.x) + _convergence(), TAU), d.length() / MILLE)
+	var rd := _relevement(Vector2(_pose.n, _pose.e), q)
+	return Vector2(rd.x, rd.y / MILLE)
 
 
 ## Adjust EBL/VRM1 (menu contextuel, UG 10-7) : EBL 1 et VRM 1 allumés, passant par le point ; ils suivent ensuite la
@@ -2219,15 +2248,16 @@ func _ajouter_point_distance(point: Vector2) -> void:
 	_dessus.queue_redraw()
 
 
-## Relèvement vrai (rad) et distance (m) de a vers b (plan de la zone ; loxodromie confondue avec la droite du plan aux
-## distances de la zone : shortcut, à reprendre au-delà de 75 NM, où la notice trace aussi l'orthodromie).
+## Relèvement vrai (rad) et distance (m) de a vers b, points (n, e) du plan de la zone : loxodromie sur l'ellipsoïde
+## WGS84, indépendante du plan (shortcut : loxodromie seule, à reprendre au-delà de 75 NM, où la notice trace aussi
+## l'orthodromie). Sans zone : droite du plan.
 func _relevement(a: Vector2, b: Vector2) -> Vector2:
 	var d := b - a
-	var gamma := 0.0
-	if _zone != null:
-		var wgs := Geo.wgs84_depuis_plan_f64(a.x, a.y, _zone.centre_lat, _zone.centre_lon)
-		gamma = Geo.convergence(wgs[0], wgs[1], _zone.centre_lat, _zone.centre_lon)
-	return Vector2(fposmod(atan2(d.y, d.x) + gamma, TAU), d.length())
+	if _zone == null:
+		return Vector2(fposmod(atan2(d.y, d.x), TAU), d.length())
+	var wa := _zone.wgs84_depuis_plan(a.x, a.y)
+	var wb := _zone.wgs84_depuis_plan(b.x, b.y)
+	return RouteEcdis.loxodromie(wa[0], wa[1], wb[0], wb[1])
 
 
 func _interroger(point: Vector2) -> void:
@@ -2275,7 +2305,7 @@ func _choisir_objet(i: int) -> void:
 	var position_objet := _position_objet(i)
 	var lignes := PackedStringArray([RequeteS57.nom_classe(str(objet["c"]))])
 	if _zone != null:
-		var wgs := Geo.wgs84_depuis_plan_f64(position_objet.x, position_objet.y, _zone.centre_lat, _zone.centre_lon)
+		var wgs := _zone.wgs84_depuis_plan(position_objet.x, position_objet.y)
 		lignes.append("Position: %s  %s" % [_latitude(wgs[0]), _longitude(wgs[1])])
 	lignes.append("Dataset: %s" % str(objet["cellule"]))
 	var attributs: Dictionary = objet["a"]
@@ -2461,7 +2491,7 @@ func _enregistrer() -> void:
 ## reglages=<fichier> (réglages lus et, avec garder, écrits dans ce fichier : lu dans _ready), routes=<dossier> (routes
 ## lues et écrites dans ce dossier, schémas de recherche compris : lu dans _ready),
 ## page=default|docking|environment|route|sea, curseur, cid=0, activer=<nom ou MMSI> (répétable), choisir=<nom ou MMSI>,
-## journal (cibles et calculs dans la sortie), ais=0 (Enable Input décoché), erbl (ERBL 1 et 2 allumés), distance (trois points posés autour du
+## journal (cibles et calculs dans la sortie), plan (conversions de la Zone dans la sortie), ais=0 (Enable Input décoché), erbl (ERBL 1 et 2 allumés), distance (trois points posés autour du
 ## navire), requete=x:y (Chart Query au point, fractions de la carte), hud=<genre> (répétable), docking ; route_* :
 ## routes (poste/ecdis/routes_ecdis.gd, essai()) ; étape 4 : acquitter=<heure de simulation, s> (toutes les alertes
 ## acquittées dans cette fenêtre), lookahead=<N>nm|<N>min, menu=dangers|alertes|sourdine ; avec un essai, alertes et
@@ -2513,6 +2543,8 @@ func appliquer_essai(spec: String) -> void:
 				_essai_choisir = valeur.to_lower()
 			"journal":
 				_essai_journal = true
+			"plan":
+				_essai_plan = true
 			"clino":
 				_essai_clino = Vector2(valeur.get_slice(":", 0).to_float(), valeur.get_slice(":", 1).to_float())
 			"vitesses":
@@ -4066,20 +4098,20 @@ func _textes_curseur() -> PackedStringArray:
 	if not _sur_carte(_souris) or _zone == null or not _survol.is_empty():
 		return vide
 	var point := Repere.plan_depuis_carte(vue_ecran().affine_inverse() * (_souris - _zone_carte.position))
-	var wgs := Geo.wgs84_depuis_plan_f64(point.x, point.y, _zone.centre_lat, _zone.centre_lon)
+	var wgs := _zone.wgs84_depuis_plan(point.x, point.y)
 	var lignes := vide.duplicate()
 	lignes[0] = _latitude(wgs[0])
 	lignes[1] = _longitude(wgs[1])
 	if _pose != null:
-		var d := Vector2(point.x - _pose.n, point.y - _pose.e)
-		var releve := fposmod(atan2(d.y, d.x) + _convergence(), TAU)
-		var milles := d.length() / MILLE
+		var rd := _relevement(Vector2(_pose.n, _pose.e), point)
+		var releve := rd.x
+		var milles := rd.y / MILLE
 		lignes[2] = "%s NM" % String.num(milles, 2 if milles < 10.0 else 1)
 		lignes[3] = "%05.1f°" % rad_to_deg(releve)
 		lignes[4] = "(%05.1f°)" % fposmod(rad_to_deg(releve) + 180.0, 360.0)
 		var sog := _mesure.vitesse_fond if _mesure != null else NAN
 		if is_finite(sog) and sog > 0.1 * NOEUD:
-			var s := roundi(d.length() / sog)
+			var s := roundi(rd.y / sog)
 			lignes[5] = "TTG %02d:%02d:%02d" % [s / 3600, (s / 60) % 60, s % 60]
 	return lignes
 

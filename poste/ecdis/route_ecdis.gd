@@ -80,7 +80,7 @@ static func loxodromie(lat1: float, lon1: float, lat2: float, lon2: float) -> Ve
 	var p2 := deg_to_rad(lat2)
 	var dl := wrapf(deg_to_rad(lon2 - lon1), -PI, PI)
 	var dpsi := psi(p2) - psi(p1)
-	var q := (meridien(p2) - meridien(p1)) / dpsi if absf(dpsi) > 1e-12 else rayon_parallele(p1)
+	var q := (meridien(p2) - meridien(p1)) / dpsi if absf(dpsi) > 1e-9 else rayon_parallele(p1)
 	return Vector2(fposmod(atan2(dl, dpsi), TAU), absf(q) * sqrt(dpsi * dpsi + dl * dl))
 
 
