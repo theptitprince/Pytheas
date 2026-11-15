@@ -281,6 +281,7 @@
         ],
         "propulseurs_mode_requis": "manoeuvre",
         "puissance_max": 12600.0,
+        "radars": [],
         "regime_max": 2.87916666667,
         "regime_min": 0.0,
         "safrans": [

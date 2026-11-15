@@ -1324,6 +1324,13 @@ def _phase_route(valeur: Any, lieu: str) -> str:
     return texte
 
 
+def _bande_radar(valeur: Any, lieu: str) -> str:
+    texte = _chaine(valeur, lieu)
+    if texte not in ("X", "S"):
+        raise _defaut(lieu, "bande \"X\" ou \"S\" attendue")
+    return texte
+
+
 def _statut_trafic(valeur: Any, lieu: str) -> str:
     texte = _chaine(valeur, lieu)
     if texte not in ("", *STATUTS_TRAFIC):
@@ -1514,6 +1521,10 @@ _SCHEMA_DESCRIPTION_NAVIRE = {
     "propulseurs_mode_requis": (_chaine, ""),
     # 0.15.1 : tirants d'eau avant et arrière mesurés par les capteurs du navire (m ; [] : non publiés).
     "tirants": (_tableau(_nombre), []),
+    # J20 : antennes radar TX A, TX B (m, repère navire depuis O ; hauteur au-dessus de la flottaison au repos) : point
+    # de référence commun de l'ARPA (MSC.192(79) § 5.9) ; [] : non publiées.
+    "radars": (_tableau(_objet({"bande": (_bande_radar, _OBLIGATOIRE), "x": (_nombre, _OBLIGATOIRE),
+                                "y": (_nombre, _OBLIGATOIRE), "hauteur": (_nombre_positif, _OBLIGATOIRE)})), []),
     # J4 : air de lancement (null : pas d'air de lancement modélisé).
     "air_lancement": (_ou_null(_objet({cle: (_nombre_positif, _OBLIGATOIRE)
                                        for cle in ("pression_max", "pression_min", "pression_alarme")},
