@@ -180,8 +180,8 @@ u4 = 45000   # approche
 cellule = "P2000"
 cellule_u4 = "P2APP"   # XX4P2APP.000
 # Édition des cellules de la zone (EDTN, puis UADT et ISDT ; UPDN reste 0) : + 1 à chaque régénération publiée (§ 7.11.3).
-edition = 1
-date = 2026-11-15   # édition 1 de Port 2000, paquet de zone (§ 7.8.1, étape 12)
+edition = 2
+date = 2026-11-15   # édition 2 de Port 2000 : bâtiments élancés écartés (décision d'ETDEL du 15/11/2026)
 
 [mentions]
 # Mentions de source du paquet de zone (outils/monde_s57/paquet.py ; écran « À propos ») : jeux du registre des
@@ -2666,6 +2666,18 @@ darse = [604500, 467800, 610000, 469800, 1.2]     # CIM, Port 2000
 "BATIMENT0000000241157516" = { egout = 10.21, faitage = 10.21, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 10,21 m NM ; MNS IGN à 2 m : 8,47 m NM" }   # PDM-BUISGL-13692, 26 m², 607516 / 472139 ; égout 21,11
 "BATIMENT0000002222911549" = { egout = 46.10, faitage = 46.10, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 46,10 m NM ; MNS IGN à 2 m : 48,21 m NM" }   # PDM-BUISGL-15580, 1001 m², 605441 / 470987, sous le modèle des silos ; égout 62,41
 "BATIMENT0000000239668866" = { egout = 28.15, faitage = 28.15, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 28,15 m NM ; MNS IGN à 2 m : 27,51 m NM" }   # PDM-BUISGL-2412, 18 m², 604271 / 471552 (tuile commune : non corrigé au pilote) ; égout 40,81
+
+# Bâtiment élancé (décision d'ETDEL du 15/11/2026, gel 4 rouvert ; outils/monde_s57/bati.py) : sans hauteur à la BD
+# TOPO, hauteur prise au MNS, élancement de son îlot au-delà du seuil : il n'entre pas, il est listé. Le pilote n'a pas
+# cette clé. Seuil ESTIME, sur l'échantillon du 15/11/2026 (135 bâtiments vus sur la BD ORTHO à 20 cm et le MNS − MNT
+# LiDAR HD à 1 m, planches build/apercus/port_2000/elance_echantillon_*.png) : au-dessus de 3, portiques et grues
+# (3,30 à 6,51 ; PDM-BUISGL-15832, 6,51, la tour vue par ETDEL), arbres, mâts, liserés pris au MNS d'un immeuble voisin
+# et petites cuves dont le MNS double la hauteur ; vrai édifice le plus élancé en dessous : immeuble de 47,6 m
+# (BATIMENT0000002493739025, 2,31 ; LiDAR HD 47,6 m). Le seul vrai édifice au-dessus est gardé ci-dessous.
+[terre.bati.elancement]
+seuil = 3.0
+[terre.bati.elancement.gardes]
+"BATIMENT0000000241150238" = "pylône du feu arrière (PDM-LNDMRK-0003, « Tour, donjon » à la BD TOPO), élancement 6,45 : vrai édifice, LiDAR HD 74,5 m au-dessus du sol sur l'emprise"
 
 # Écarts admis aux gels (outils/monde_s57/fonds.py, ecarts_au_gel : id_monde, ou « id_monde | champ », et l'ordre qui
 # l'admet ; tout autre écart arrête les outils ; les repères ne bougent pas). Gel 3 rouvert par ETDEL le 15/11/2026.

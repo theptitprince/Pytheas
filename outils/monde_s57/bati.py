@@ -20,6 +20,12 @@ le 12/11/2026).
 - Sans aucune hauteur à la BD TOPO : toit plat à la médiane du MNS de l'IGN (mns/ du même dossier) sur l'emprise,
   ESTIME, dit dans SORIND, si elle dépasse de VU le sol (`altitude_minimale_sol`, à défaut la médiane du MNT du même
   dossier) ; sinon le bâtiment n'entre pas, et il est listé.
+- Bâtiment élancé (`elancement` de la fiche, facultatif ; décision d'ETDEL du 15/11/2026) : un bâtiment dont la
+  hauteur ne vient que du MNS (grue, portique, mât, arbre ou immeuble voisin vus par le MNS) n'entre pas quand son
+  élancement, hauteur au-dessus du sol sur la racine de l'aire de son îlot, dépasse le `seuil` ; îlot : son emprise
+  et celles qui la touchent (à CONTIGU près) d'égout au moins aussi haut, à ETAGE près. Il est listé. Ce que la fiche
+  garde nommément (`gardes` : identifiant et motif) entre. Les styles sont tirés avant : il ne change pas ceux de ses
+  voisins.
 - Faîtage qui n'est pas au-dessus du terrain du MNT maître le long des murs (son plus bas, lu tous les PAS entre les
   coins des mailles, chacun à la moyenne de ses quatre mailles : le sol de la 3D) : rien à construire, le bâtiment
   n'entre pas, et il est listé (recette croisée du 13/11/2026 ; presque tous ont leur hauteur prise au MNS).
@@ -83,6 +89,8 @@ ECLAT = 1.0       # m² : ESTIME ; deux emprises qui se recouvrent de plus que c
 ENTERRE = 1.0     # m : ESTIME ; égout à moins de cela au-dessus du terrain du MNT maître : listé pour la 3D
 DOUTE = 10.0      # m : ESTIME, trois niveaux ; égout de la BD TOPO plus loin que cela du MNS sur l'emprise : à relire
 PROCHE = 150.0    # m : ESTIME, rayon où un bâtiment est situé par l'amer du maître le plus proche
+CONTIGU = 0.5     # m : ESTIME ; emprises jointives de la BD TOPO, à la grille du maître près : un même îlot
+ETAGE = 3.0       # m : ESTIME, un niveau ; voisin d'égout au moins aussi haut, à cela près : de l'îlot
 COULEURS = {"reconstruction": "red", "beton": "royalblue", "brique": "saddlebrown", "pierre": "gold",
             "agglomere": "violet", "bois": "limegreen", "bardage": "cyan", "leger": "white", "reservoir": "black"}
 
@@ -233,10 +241,10 @@ def dessiner(fiche: dict, chemin: Path) -> tuple[dict[str, list[dict]], list[str
             sommet = mediane(reliefs["mns"], boite, o["geometry"])
             sol = mediane(reliefs["mnt"], boite, o["geometry"]) if o["sol"] is None else o["sol"]
             if sommet - sol >= VU:   # faux aussi sans MNS ou sans sol (nan)
-                o["egout"], o["mns"] = round(sommet, 2), True
+                o["egout"], o["mns"], o["dessus"] = round(sommet, 2), True, sommet - sol
             raison = "sans hauteur à la BD TOPO, " + ("sans MNS ou sans sol sur l'emprise" if np.isnan(sommet - sol)
                                                        else f"et le MNS n'est qu'à {sommet - sol:.2f} m du sol")
-        nom = f"{o['cleabs']} ({o['centre'].x:.0f} / {o['centre'].y:.0f}, {o['aire']:.0f} m²)"
+        nom = o["nom"] = f"{o['cleabs']} ({o['centre'].x:.0f} / {o['centre'].y:.0f}, {o['aire']:.0f} m²)"
         if o["geometry"].geom_type != "Polygon" or not (o["egout"] or donne):
             absents.append((o["aire"], f"{nom} : {raison}"))
             return False
@@ -255,11 +263,29 @@ def dessiner(fiche: dict, chemin: Path) -> tuple[dict[str, list[dict]], list[str
 
     lus = {table: lire_source(dossier, theme, shapely.box(*boite))
            for table, theme in zip(gabarit.BATI, ("batiment", "reservoir"))}
-    inconnus = (exclus.keys() | corriges.keys()) - {o["cleabs"] for objets in lus.values() for o in objets}
-    assert not inconnus, f"[terre.bati], exclus ou hauteurs : aucun bâtiment de la source sous {sorted(inconnus)}"
+    elance = regle.get("elancement", {})
+    inconnus = ((exclus.keys() | corriges.keys() | elance.get("gardes", {}).keys())
+                - {o["cleabs"] for objets in lus.values() for o in objets})
+    assert not inconnus, f"[terre.bati], exclus, hauteurs, gardes : aucun bâtiment de la source sous {sorted(inconnus)}"
     lus = {table: [o for o in objets if cotes(o)] for table, objets in lus.items()}
     estimes = dict(zip((o["cleabs"] for o in lus["BUISGL_A"]),
                        styles(lus["BUISGL_A"], fiche["terre"]["bati"].get("reconstruction"))))
+    if elance:
+        tous = lus["BUISGL_A"] + lus["SILTNK_A"]
+        formes = np.array([o["geometry"] for o in tous], dtype=object)
+        aires = shapely.area(formes)
+        ilots = aires.copy()   # aire de l'îlot de chacun
+        for a, b in zip(*shapely.STRtree(formes).query(formes, predicate="dwithin", distance=CONTIGU).tolist()):
+            if a != b and tous[b]["egout"] >= tous[a]["egout"] - ETAGE:
+                ilots[a] += aires[b]
+        ecartes = set()
+        for o, aire in zip(lus["BUISGL_A"], ilots):
+            if o["mns"] and o["cleabs"] not in elance.get("gardes", {}) and o["dessus"] / aire ** 0.5 > elance["seuil"]:
+                ecartes.add(o["cleabs"])
+                absents.append((o["aire"], f"{o['nom']} : hauteur prise au MNS, {o['dessus']:.2f} m au-dessus du sol, "
+                                           f"pour {aire:.0f} m² d'îlot : élancement {o['dessus'] / aire ** 0.5:.2f}, "
+                                           f"au-delà du seuil de la fiche ({elance['seuil']:g}), pas croyable"))
+        lus["BUISGL_A"] = [o for o in lus["BUISGL_A"] if o["cleabs"] not in ecartes]
     ids, presentes = lire_ids(chemin), set(pyogrio.list_layers(chemin)[:, 0])
     anciens = {tete(o): o["id_monde"] for table in gabarit.BATI if table in presentes for o in lire(chemin, table)}
     numeros, fidn = {}, max(ids.values(), default=0)
