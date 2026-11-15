@@ -56,8 +56,6 @@ const MILLE := 1852.0
 ## Upper Toolbar : deux lignes fines ; Lower Toolbar : deux rangées de petits boutons (px ; ESTIME, figure UG 2-7).
 const H_HAUT := 36.0
 const H_BAS := 40.0
-## La Lower Toolbar surgit quand le curseur arrive à ce nombre de px du bas (UG 2-12). ESTIME.
-const ZONE_SURGIR := 6.0
 const LIMITE_TM := 0.9
 const REPLACEMENT_TM := 0.95
 const ECHELLES: Array[float] = [500.0, 1000.0, 2000.0, 5000.0, 10000.0, 20000.0, 50000.0, 100000.0, 200000.0,
@@ -276,8 +274,7 @@ var _souris := Vector2(-1, -1)
 var _survol := ""
 var _zones := {}
 var _rect_haut := Rect2()
-var _bas_visible := false
-var _bas_force := false
+var _bas_visible := true  # Lower Toolbar toujours affichée (ETDEL, 15/11/2026), et non surgissante (UG 2-12)
 var _menu_ms := 0
 var _reglage := ""                           # duree, ebl0, vrm0, ebl1, vrm1 : valeur réglée à la souris
 var _reglage_avant := 0.0
@@ -684,11 +681,8 @@ func _process(_delta: float) -> void:
 		_maj_bouton_requete()
 	_souris = get_local_mouse_position()
 	var survol := _zone_sous(_souris) if Rect2(Vector2.ZERO, size).has_point(_souris) else ""
-	var bas := _bas_force or _menu.visible or (_bas_visible and _souris.y >= size.y - H_BAS - 4.0) \
-			or (_souris.y >= size.y - ZONE_SURGIR and _souris.y <= size.y + 2.0)
-	if survol != _survol or bas != _bas_visible:
+	if survol != _survol:
 		_survol = survol
-		_bas_visible = bas
 		_redessiner_barres()
 		_dessus.queue_redraw()
 	if _survol == "menu":
@@ -1568,8 +1562,6 @@ func appliquer_essai(spec: String) -> void:
 				profondeurs["securite_sondes"] = valeur.to_float()
 			"texte":
 				echelle_texte = clampf(valeur.to_float(), TEXTE_MIN, TEXTE_MAX)
-			"bas":
-				_bas_force = true
 			"garder":
 				_enregistrer.call_deferred()
 			"page":
