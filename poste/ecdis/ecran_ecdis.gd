@@ -572,10 +572,10 @@ func _relever_alertes() -> void:
 		var gps := _absent(Protocole.INSTRUMENT_GPS)
 		var gyro := _absent(Protocole.INSTRUMENT_GYRO)
 		var cog_attendu := not (is_finite(_mesure.vitesse_fond) and _mesure.vitesse_fond < COG_MIN)
-		for c: Array in [["position_unusable", is_finite(_mesure.lat) and is_finite(_mesure.lon), gps, "GPS"],
-				["true_heading_unusable", is_finite(_mesure.cap_vrai), gyro, "Gyro"],
-				["speed_over_ground_unusable", is_finite(_mesure.vitesse_fond), gps, "GPS"],
-				["course_over_ground_unusable", is_finite(_mesure.route_fond) or not cog_attendu, gps, "GPS"]]:
+		for c: Array in [["position_unusable", is_finite(_mesure.lat) and is_finite(_mesure.lon), gps, "GPS" + _n2(Protocole.INSTRUMENT_GPS)],
+				["true_heading_unusable", is_finite(_mesure.cap_vrai), gyro, "Gyro" + _n2(Protocole.INSTRUMENT_GYRO)],
+				["speed_over_ground_unusable", is_finite(_mesure.vitesse_fond), gps, "GPS" + _n2(Protocole.INSTRUMENT_GPS)],
+				["course_over_ground_unusable", is_finite(_mesure.route_fond) or not cog_attendu, gps, "GPS" + _n2(Protocole.INSTRUMENT_GPS)]]:
 			if bool(c[1]):
 				_capteurs_vus[c[0]] = true
 			elif bool(c[2]) or _capteurs_vus.has(c[0]):
@@ -2125,10 +2125,10 @@ func _dessiner_haut() -> void:
 	var sog := _mesure.vitesse_fond if _mesure != null else NAN
 	var cog := _mesure.route_fond if _mesure != null and is_finite(sog) and sog >= COG_MIN else NAN
 	var donnees := [
-		[["HDG", _angle(_mesure.cap_vrai if _mesure != null else NAN), "°T", "GYR", Protocole.INSTRUMENT_GYRO],
+		[["HDG", _angle(_mesure.cap_vrai if _mesure != null else NAN), "°T", "GYR" + _n2(Protocole.INSTRUMENT_GYRO), Protocole.INSTRUMENT_GYRO],
 				["STW", _vitesse(_vitesse_eau().x), "kn", "Log", Protocole.INSTRUMENT_LOCH]],
-		[["COG", _angle(cog), "°T", "GPS", Protocole.INSTRUMENT_GPS],
-				["SOG", _vitesse(sog), "kn", "GPS", Protocole.INSTRUMENT_GPS]]]
+		[["COG", _angle(cog), "°T", "GPS" + _n2(Protocole.INSTRUMENT_GPS), Protocole.INSTRUMENT_GPS],
+				["SOG", _vitesse(sog), "kn", "GPS" + _n2(Protocole.INSTRUMENT_GPS), Protocole.INSTRUMENT_GPS]]]
 	var x := x0
 	for rang in 2:
 		var y := rang * h
@@ -2258,7 +2258,7 @@ func _dessiner_bas() -> void:
 			TAILLE)
 	_valeur_dans(Rect2(x0 + 6.0, y + h - 1.0, 140.0, h), _longitude(lon) if is_finite(lon) else "",
 			Protocole.INSTRUMENT_GPS, TAILLE)
-	_texte_dans(Rect2(x0 + 152.0, y, 62.0, h), "GPS", LIBELLE, TAILLE_PETITE - 1, HORIZONTAL_ALIGNMENT_CENTER)
+	_texte_dans(Rect2(x0 + 152.0, y, 62.0, h), "GPS" + _n2(Protocole.INSTRUMENT_GPS), LIBELLE, TAILLE_PETITE - 1, HORIZONTAL_ALIGNMENT_CENTER)
 	_texte_dans(Rect2(x0 + 152.0, y + h, 62.0, h), _qualite(gps, is_finite(lat)), LIBELLE, TAILLE_PETITE - 2,
 			HORIZONTAL_ALIGNMENT_CENTER)
 	var bases: Array[float] = [60.0, 60.0, 100.0, 200.0, 60.0, 50.0]
@@ -2353,7 +2353,7 @@ func _dessiner_panneau() -> void:
 	var y := H_ONGLETS + 6.0
 	match _page:
 		"docking":
-			y = _bloc_cap(y, "HDG", _mesure.cap_vrai if _mesure != null else NAN, "Gyro", Protocole.INSTRUMENT_GYRO, true)
+			y = _bloc_cap(y, "HDG", _mesure.cap_vrai if _mesure != null else NAN, "Gyro" + _n2(Protocole.INSTRUMENT_GYRO), Protocole.INSTRUMENT_GYRO, true)
 			y = _bloc_cog_rot(y)
 			y = _bloc_sog(y, "SOG Data", false)
 			y = _bloc_position(y)
@@ -2365,7 +2365,7 @@ func _dessiner_panneau() -> void:
 			y = _bloc_position(y)
 		"route":
 			y = _routes.dessiner_page(y)
-			y = _bloc_cap(y, "Heading", _mesure.cap_vrai if _mesure != null else NAN, "Gyro", Protocole.INSTRUMENT_GYRO,
+			y = _bloc_cap(y, "Heading", _mesure.cap_vrai if _mesure != null else NAN, "Gyro" + _n2(Protocole.INSTRUMENT_GYRO), Protocole.INSTRUMENT_GYRO,
 					false)
 			y = _bloc_cog_rot(y)
 			y = _bloc_position(y)
@@ -2376,12 +2376,12 @@ func _dessiner_panneau() -> void:
 			y = _bloc_assiette(y)
 			y = _bloc_position(y)
 		_:
-			y = _bloc_cap(y, "HDG", _mesure.cap_vrai if _mesure != null else NAN, "Gyro", Protocole.INSTRUMENT_GYRO, true)
+			y = _bloc_cap(y, "HDG", _mesure.cap_vrai if _mesure != null else NAN, "Gyro" + _n2(Protocole.INSTRUMENT_GYRO), Protocole.INSTRUMENT_GYRO, true)
 			y = _bloc_stw(y)
 			y = _bloc_position(y)
 			var sog := _mesure.vitesse_fond if _mesure != null else NAN
 			y = _bloc_cap(y, "COG", _mesure.route_fond if _mesure != null and is_finite(sog) and sog >= COG_MIN else NAN,
-					"GPS", Protocole.INSTRUMENT_GPS, false)
+					"GPS" + _n2(Protocole.INSTRUMENT_GPS), Protocole.INSTRUMENT_GPS, false)
 			y = _bloc_sog(y, "SOG", false)
 	_bloc_heure()
 
@@ -2461,7 +2461,7 @@ func _bloc_cog_rot(y: float) -> float:
 	_bloc(y, 88.0)
 	var sog := _mesure.vitesse_fond if _mesure != null else NAN
 	_ligne(y + 4.0, "COG (CCRP)", _angle(_mesure.route_fond if _mesure != null and is_finite(sog) and sog >= COG_MIN
-			else NAN), Protocole.INSTRUMENT_GPS, "GPS", TAILLE_PETITE + 1, false)
+			else NAN), Protocole.INSTRUMENT_GPS, "GPS" + _n2(Protocole.INSTRUMENT_GPS), TAILLE_PETITE + 1, false)
 	var rot := rad_to_deg(_mesure.r) * 60.0 if _mesure != null and is_finite(_mesure.r) else NAN
 	var sens := ""
 	if is_finite(rot):
@@ -2661,7 +2661,7 @@ func _bloc_position(y: float) -> float:
 	var lat := _mesure.lat if _mesure != null else NAN
 	var lon := _mesure.lon if _mesure != null else NAN
 	var gps := Protocole.INSTRUMENT_GPS
-	_ligne(y + 4.0, "POS", _latitude(lat) if is_finite(lat) else "", gps, "GPS", TAILLE_PETITE - 1)
+	_ligne(y + 4.0, "POS", _latitude(lat) if is_finite(lat) else "", gps, "GPS" + _n2(gps), TAILLE_PETITE - 1)
 	_ligne(y + 28.0, "", _longitude(lon) if is_finite(lon) else "", gps, _qualite(_instrument(gps), is_finite(lat)),
 			TAILLE_PETITE - 1)
 	return _fin_bloc(y, 52.0)
@@ -2703,7 +2703,7 @@ func _date_heure(gps: Dictionary) -> String:
 
 
 func _instrument(nom: String) -> Dictionary:
-	return _mesure.mesures.get(nom, {}) if _mesure != null else {}
+	return _mesure.mesures.get(_mesure.capteur(nom), {}) if _mesure != null else {}  # gps/gyro : ceux de la place
 
 
 ## Champ en creux : fond sombre, bord haut plus clair, filet sombre en bas.
@@ -2758,8 +2758,14 @@ func _texte_centre(cible: CanvasItem, p: Vector2, texte: String, teinte: Color, 
 	cible.draw_string(_police, p - Vector2(largeur * 0.5, 0.0), texte, HORIZONTAL_ALIGNMENT_LEFT, -1, taille, teinte)
 
 
+## Numéro de la source affiché après son nom (UG 2-7 : la source suit chaque valeur) : « 2 » pour le second GPS ou
+## gyro, celui de la place ; rien pour le premier (libellés de la figure).
+func _n2(sorte: String) -> String:
+	return "2" if _mesure != null and _mesure.capteur(sorte).ends_with("2") else ""
+
+
 func _absent(instrument: String) -> bool:
-	return _mesure == null or not _mesure.instruments.has(instrument)
+	return _mesure == null or not _mesure.instruments.has(_mesure.capteur(instrument))
 
 
 # --- Textes ----------------------------------------------------------------------------------------------------------
@@ -3201,7 +3207,7 @@ func _dessiner_docking(dessin: Control) -> void:
 	_cv = dessin
 	_lp = dessin.size.x
 	var zones := _zones.duplicate()
-	var y := _bloc_cap(0.0, "HDG", _mesure.cap_vrai if _mesure != null else NAN, "Gyro", Protocole.INSTRUMENT_GYRO, true)
+	var y := _bloc_cap(0.0, "HDG", _mesure.cap_vrai if _mesure != null else NAN, "Gyro" + _n2(Protocole.INSTRUMENT_GYRO), Protocole.INSTRUMENT_GYRO, true)
 	y = _bloc_cog_rot(y)
 	_bloc_sog(y, "SOG", true)
 	_zones = zones
