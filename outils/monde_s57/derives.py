@@ -237,8 +237,7 @@ def deriver(zone: str, usage: int = BANDE_PORT) -> Path:
     # du port. Remonté de 4 mailles et lissé de 4 passes (rapport des échelles), l'estran passait de 57 à 80 ha et le
     # port de pêche y entrait ; or l'estran vient de la carte du SHOM et a été validé au gel 2. Seules les sondes et
     # les objets s'éclaircissent d'une bande à l'autre.
-    # La base, elle, n'a pas de port : sa fiche donne le rang de sa généralisation ([derives].rang, en mailles).
-    echelle, rang = echelles[usage], fiche.get("derives", {}).get("rang", 1)
+    echelle, rang = echelles[usage], 1
     groupe_1 = groupe_1_maitre(zone)
     emprise = couverture(fiche, groupe_1)
     with rasterio.open(MAITRES / zone / "mnt_maitre.tif") as fichier:

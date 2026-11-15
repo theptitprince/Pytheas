@@ -96,15 +96,6 @@ estuaire = [600186, 457555, 633152, 473820]
 le_havre_antifer = [599776, 466449, 615535, 495660]
 ouistreham_orne = [573676, 444894, 583958, 451714]
 
-[derives]
-# Généralisation de la bande 3 (outils/monde_s57/derives.py ; demande d'ETDEL du 15/11/2026 : isobathes lissées, petites
-# zones de profondeur retirées). Le fond de la carte prend le moins profond à `rang` mailles près et se lisse d'autant
-# de passes. ESTIME : 4 mailles de 25 m, soit 100 m, la résolution du MNT de façade (0,001°) et 0,55 mm de carte au
-# 1:180 000 ; l'estran et les hauts-fonds gagnent au plus cette largeur, du côté sûr.
-# shortcut: les isobathes gardent un sommet tous les 11 m (0,06 mm de carte), plus serré que les 0,3 mm d'une ENC ; à
-# reprendre au passage sur un ECDIS réel (§ 7.10.4).
-rang = 4
-
 [mnt]
 pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
 
