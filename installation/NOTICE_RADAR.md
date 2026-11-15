@@ -39,17 +39,23 @@ vers … ». À l'arrêt, une ligne « Radar : … » donne le bilan (instantan�
 
 ## 2. Ce que le radar calcule
 
-- **Antenne** : radar de passerelle en bande X (9 410 MHz, 25 kW, antenne de 8 pieds : ouverture 0,95° × 20°, lobes
-  secondaires −28 dB à moins de 10°, −32 dB au-delà), 24 tr/min ; impulsions de 0,07 à 1,2 µs. Placée au-dessus de la
-  timonerie, 5 m au-dessus de son toit (estimation, faute de section `[[radars]]` dans la fiche du navire).
+- **Deux émetteurs-récepteurs par navire**, dont seul celui choisi par l'écran radar est calculé :
+  - TX A, bande X : 9 410 MHz, 25 kW, antenne de 8 pieds (ouverture 0,95° × 20°), 24 tr/min ;
+  - TX B, bande S : 3 050 MHz, 30 kW, antenne de 12 pieds (ouverture 1,8° × 25°), 26 tr/min ;
+  - impulsions de 0,07 à 1,2 µs ; lobes secondaires selon le masque moyen de l'UIT-R M.1851, plafonnés par la fiche ;
+  - position et hauteur lues dans la section `[[radars]]` de la fiche du navire ; à défaut, TX A 5 m au-dessus du
+    toit de la timonerie et TX B 3 m plus bas (estimation).
+- **Accord du récepteur** : automatique (AFC) ou manuel ; un désaccord affaiblit les échos et le fouillis, pas le
+  bruit ; l'écran en reçoit l'indicateur pour sa barre TUNE.
 - **Rayons** : 2 048 par tour, 1 024 cases de la position de l'antenne jusqu'à la portée ; le gisement suit l'heure
   de la simulation : en pause, plus aucun rayon ; en accéléré, l'antenne tourne plus vite avec le reste du monde.
 - **Échos** : côtes et terres avec leurs faces vues et leur ombre (horizon radar à 4/3 du rayon terrestre),
   bâtiments, quais et amers plus réfléchissants, navires selon leur déplacement, balises comme de petites cibles ;
   propagation sur mer calme (lobes du trajet réfléchi) ; étalement par l'ouverture d'antenne et la durée d'impulsion ;
-  lobes secondaires des cibles fortes et proches ; bruit du récepteur. La portée de détection est réglée sur le
+  lobes secondaires des cibles fortes et proches ; fouillis de mer tiré du vent (modèle du NRL) et fouillis et
+  atténuation de pluie (UIT-R P.838-3) ; bruit du récepteur. La portée de détection est réglée sur le
   minimum exigé par l'OMI (résolution MSC.192(79)).
-- **Pas encore** : fouillis de mer et de pluie, RACON et SART, échos indirects, secteurs d'ombre des mâts et
+- **Pas encore** : RACON et SART, échos indirects, secteurs d'ombre des mâts et
   superstructures du navire porteur.
 
 ## 3. Vidéo émise
@@ -95,5 +101,7 @@ chargé. Un datagramme perdu ne coûte qu'un rayon, que le client garde du tour 
 ### Documents utiles
 - CEI 62388 — *Shipborne radar — Performance requirements, methods of testing and required test results*.
 - Skolnik M. I. (dir.) — *Radar Handbook*, 3e éd. (2008) : fouillis de mer, surface équivalente des navires.
+- UIT-R — *Recommandation M.1851-2* : diagrammes de rayonnement des antennes radar (lobes secondaires).
+- Sperry Marine — *BridgeMaster E Radar User Guide*, 65800010A-6 (2003) : TX A / TX B, TUNE et AFC (UG 3.16).
 - Nathanson F. E. — *Radar Design Principles*, 2e éd. (1991) : réflectivité de la terre et du bâti.
 - `installation/NOTICE_OPENCPN.md` : sortie NMEA des cabines.
