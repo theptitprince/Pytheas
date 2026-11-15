@@ -45,6 +45,8 @@ Travail vers 0.28.0 et 0.31.0, livré à la clôture de son jalon :
   et tablette toujours en plein écran. Configurations enregistrées antérieures : en fenêtre.
 - **Poste instructeur : échelle du texte** Ctrl + / Ctrl − (75 % à 200 %), Ctrl 0 pour celle de l'écran, gardée,
   comme en cabine.
+- **Carte du poste instructeur** : le cartouche du Nord, l'échelle graphique et la légende des champs ne cachent plus
+  les cotes de latitude et de longitude de la carte S-57.
 
 ---
 
