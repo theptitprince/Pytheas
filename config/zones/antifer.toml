@@ -1063,5 +1063,32 @@ sans_voisines_hors_patch = true
 "port de service, de l'entrée à la cale" = [[606700, 489850], [606930, 489930], [607230, 489972]]
 "plage d'Antifer, en travers" = [[606600, 489450], [607450, 489500]]
 
+[vues_3d]
+# Vues de contrôle de la maquette 3D (outils/monde_3d/generer.py, build/apercus/antifer/<nom>.png) : œil x, y, cote,
+# puis cible x, y, cote, en mètres Lambert Manche et au-dessus du niveau moyen. Œil à 25 m : hauteur de passerelle
+# (demande d'ETDEL). ESTIME (cadrage). Points tirés de la fiche, sauf A26 et A25 (SHOM Balisage maritime,
+# FR000003788200001 et FR000003787600001 : 604 414,3 / 491 115,8 et 604 793,8 / 490 161,0 par le module géo).
+# Chenal : du départ du scénario de la maquette (axe de la route recommandée, à 127,5° vrai, 2 800 m du bout Est vers
+# le large) vers le bout Est de la route (604 808,55 / 490 476,44), sur l'axe.
+maquette_chenal = [602554.6, 492137.7, 25.0, 604808.55, 490476.44, 5.0]
+# Entrée : œil sur l'axe 500 m avant le travers de A26 (travers à 604 247,7 / 490 889,8 ; A26 à 280,8 m à bâbord, A25
+# à 262,7 m à tribord), cible le bout Est de la route : A26 à bâbord, le musoir derrière elle, A25 à tribord. Les
+# bouées ne sont pas encore au monde (étape 6).
+maquette_entree = [603845.2, 491186.5, 25.0, 604808.55, 490476.44, 3.0]
+# Zone d'évitage vers l'appontement : du centre du cercle (ANT-DRGARE-0002) vers le carrefour de l'appontement.
+maquette_evitage = [605841.2, 490533.5, 25.0, 605740.0, 491700.0, 10.0]
+# Approche de l'appontement : du bord Nord du cercle d'évitage, sur le profil « appontement », vers le carrefour.
+maquette_approche_appontement = [605750.0, 491250.0, 25.0, 605740.0, 491700.0, 10.0]
+# Postes vus du large : du Sud-Ouest vers la plate-forme Ouest, du Sud-Est vers la plate-forme Est (centres des
+# ANT-SLCONS-0103 et 0104).
+maquette_poste_ouest = [605250.0, 491150.0, 25.0, 605700.0, 491660.0, 12.0]
+maquette_poste_est = [606250.0, 491150.0, 25.0, 605780.0, 491665.0, 12.0]
+# Port de service et son entrée : du début du profil « port de service » vers la tête de la cale (ANT-SLCONS-0106).
+maquette_port_service = [606700.0, 489850.0, 25.0, 607230.0, 489972.0, 3.0]
+# Pied de la falaise et terminal : du bord Est du cercle d'évitage vers le terre-plein (aperçu « terminal »).
+maquette_terminal = [606500.0, 490700.0, 25.0, 607500.0, 490850.0, 20.0]
+# Vers le large depuis l'appontement : du carrefour vers la tête de la digue.
+maquette_digue_depuis_appontement = [605740.0, 491700.0, 25.0, 604757.0, 491240.0, 10.0]
+
 # Objets entrés au maître après un gel, sur ordre (fonds.ecarts_au_gel) : clé id_monde, ou « id_monde | champ ». Aucun.
 [gels.admis]
