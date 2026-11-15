@@ -143,7 +143,6 @@ const CHEMIN_PASSERELLE := "res://poste/passerelle_3d.gd"
 const CHEMIN_CADRE_MINI_CARTE := "res://poste/vue3d/cadre_mini_carte.gd"
 const PostesVue := preload("res://socle/postes_vue.gd")
 const Applications := preload("res://poste/applications.gd")
-const Geo := preload("res://socle/geo.gd")
 const PERIODE_VUE_PUBLIEE := 0.25            # s : 0.15.1, point de vue publié au plus 4 fois par seconde
 const PlanPostes := preload("res://poste/plan_postes.gd")
 ## 0.21.0 (J11c) : carte des cabines en tuiles (grandes zones) chargées autour du navire et dans la vue.
@@ -1193,7 +1192,7 @@ static func convergence_mesuree(navire: Protocole.EtatNavire, zone: Protocole.Zo
 	if is_finite(navire.cap_vrai) and is_finite(navire.cap_grille):
 		return navire.convergence()
 	if zone != null and is_finite(navire.lat) and is_finite(navire.lon):
-		return Geo.convergence(navire.lat, navire.lon, zone.centre_lat, zone.centre_lon)
+		return zone.convergence(navire.lat, navire.lon)
 	return connue
 
 

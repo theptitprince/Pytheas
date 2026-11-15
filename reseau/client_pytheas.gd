@@ -58,7 +58,6 @@ extends Node
 # Préchargé : le poste démarre même sans le cache des classes globales (dossier .godot absent).
 const Protocole := preload("res://reseau/protocole.gd")
 const Nmea := preload("res://reseau/nmea.gd")
-const Geo := preload("res://socle/geo.gd")
 const Horloge := preload("res://socle/horloge.gd")
 const PaquetZone := preload("res://reseau/paquet_zone.gd")
 
@@ -754,16 +753,14 @@ func assembler_mesures(en: Protocole.EtatNavire) -> void:
 			"vitesse_surface", "v_avant", "v_arriere", "gite"]:
 		en.set(champ, NAN)
 	en.sondes = PackedFloat64Array()
-	var centre_lat := NAN if zone == null else zone.centre_lat
-	var centre_lon := NAN if zone == null else zone.centre_lon
 	var gps: Dictionary = mesures.get(en.capteur(Protocole.INSTRUMENT_GPS), {})
 	if not gps.is_empty():
 		en.lat = _mesure(gps, "lat")
 		en.lon = _mesure(gps, "lon")
 		en.vitesse_fond = _mesure(gps, "sog")
 		en.route_fond = _mesure(gps, "cog")
-		if is_finite(en.lat) and is_finite(en.lon) and is_finite(centre_lat) and is_finite(centre_lon):
-			var ne := Geo.plan_depuis_wgs84_f64(en.lat, en.lon, centre_lat, centre_lon)
+		if is_finite(en.lat) and is_finite(en.lon) and zone != null:
+			var ne := zone.plan_depuis_wgs84(en.lat, en.lon)   # 0.27.0 : Lambert Manche si la zone a un plan
 			en.n = ne[0]
 			en.e = ne[1]
 	var gyro: Dictionary = mesures.get(en.capteur(Protocole.INSTRUMENT_GYRO), {})
@@ -772,10 +769,9 @@ func assembler_mesures(en: Protocole.EtatNavire) -> void:
 		en.r = _mesure(gyro, "rot")
 		if is_finite(en.cap_vrai):
 			var gamma := 0.0
-			if is_finite(centre_lat) and is_finite(centre_lon):
+			if zone != null:
 				var au_gps := is_finite(en.lat) and is_finite(en.lon)
-				gamma = Geo.convergence(en.lat if au_gps else centre_lat, en.lon if au_gps else centre_lon,
-						centre_lat, centre_lon)
+				gamma = zone.convergence(en.lat if au_gps else zone.centre_lat, en.lon if au_gps else zone.centre_lon)
 			en.cap_grille = fposmod(en.cap_vrai - gamma, TAU)
 	var loch: Dictionary = mesures.get(Protocole.INSTRUMENT_LOCH, {})
 	if not loch.is_empty():
@@ -1120,7 +1116,8 @@ func _preparer_paquet(z: Protocole.Zone) -> void:
 		var voulu := fichier.role == Protocole.ROLE_FICHIER_AFFICHAGE \
 				or (fichier.role == Protocole.ROLE_FICHIER_CARTE_S57 and cartes_s57_voulues) \
 				or ((fichier.role == Protocole.ROLE_FICHIER_DECOR3D or fichier.role == Protocole.ROLE_FICHIER_OBJETS3D) and decor3d_voulu) \
-				or (fichier.role == Protocole.ROLE_FICHIER_CARTE_TUILES and carte_tuiles_voulues)
+				or (fichier.role == Protocole.ROLE_FICHIER_CARTE_TUILES and carte_tuiles_voulues) 				or (fichier.role in [Protocole.ROLE_FICHIER_MONDE, Protocole.ROLE_FICHIER_TUILES, Protocole.ROLE_FICHIER_BALISAGE,
+						Protocole.ROLE_FICHIER_BANQUE] and decor3d_voulu)
 		if not voulu or paquet_zone.deja_livre(z.paquet, fichier):
 			continue
 		var local := PaquetZone.chemin_local(z.nom, z.paquet, fichier)
@@ -1152,7 +1149,7 @@ func _recevoir_morceau(morceau: Dictionary) -> void:
 			_livrer_fichier(zone.nom, zone.paquet.empreinte, fichier, octets)
 			return
 	var secondaire: Protocole.FichierPaquet = _secondaires_attendus.get(str(morceau["chemin"]))
-	if secondaire != null and secondaire.sha256 == str(morceau["sha256"]):
+	if secondaire != null and (secondaire.sha256.is_empty() or secondaire.sha256 == str(morceau["sha256"])):
 		_secondaires_attendus.erase(secondaire.chemin)
 		for id: int in paquet_zone.attendus.keys():
 			if (paquet_zone.attendus[id] as Protocole.FichierPaquet).chemin == secondaire.chemin:
@@ -1180,6 +1177,10 @@ func demander_fichier_paquet(chemin: String, sha256: String, taille: int) -> voi
 	fichier.sha256 = sha256
 	fichier.taille = taille
 	var local := PaquetZone.chemin_local(zone.nom, zone.paquet, fichier)
+	# 0.27.0 : l'index des tuiles du monde ne donne ni taille ni SHA-256 : le fichier se lit tel quel dans le dossier du
+	# serveur sur ce PC ; sinon le serveur l'envoie avec la taille et le SHA-256 de son paquet (fichier_morceau), vérifiés.
+	if sha256.is_empty() and not zone.paquet.chemin.is_empty() and FileAccess.file_exists(zone.paquet.chemin.path_join(chemin)):
+		local = zone.paquet.chemin.path_join(chemin)
 	if not local.is_empty():
 		fichier_paquet_recu.emit.call_deferred(chemin, local)
 		return
@@ -1219,7 +1220,9 @@ func _livrer_fichier(nom_zone: String, empreinte: String, fichier: Protocole.Fic
 		paquet_zone.noter_livre(zone.paquet, fichier)
 		_journal("carte S-57 %s lue" % fichier.chemin)
 		carte_s57_recue.emit(fichier, donnees as Dictionary)
-	elif fichier.role in [Protocole.ROLE_FICHIER_DECOR3D, Protocole.ROLE_FICHIER_CARTE_TUILES, Protocole.ROLE_FICHIER_OBJETS3D]:
+	elif fichier.role in [Protocole.ROLE_FICHIER_DECOR3D, Protocole.ROLE_FICHIER_CARTE_TUILES, Protocole.ROLE_FICHIER_OBJETS3D,
+			Protocole.ROLE_FICHIER_MONDE, Protocole.ROLE_FICHIER_TUILES,    # 0.27.0 : monde.json et index des tuiles du monde
+			Protocole.ROLE_FICHIER_BALISAGE, Protocole.ROLE_FICHIER_BANQUE]: # 0.28.0 : balisage.json et catalogue de la banque
 		var index: Variant = JSON.parse_string(texte)
 		if typeof(index) != TYPE_DICTIONARY:
 			_defaut("index %s illisible" % fichier.chemin)

@@ -26,6 +26,8 @@ const E_JOUR := 1.0e-3
 ## Coefficient de Koschmieder pour un seuil de contraste de 5 % (OMM) : σ·V = −ln 0,05.
 const KOSCHMIEDER := 2.995732273553991
 const METRES_PAR_MILLE := 1852.0
+## s : pas de la séquence d'un feu de balisage.json (docs/30_monde.md § 7.8.5).
+const PAS_SEQUENCE := 0.1
 const VISIBILITE_NOMINALE := 18520.0     # m : 10 milles
 ## Hauteurs du soleil (rad) entre lesquelles le seuil passe de celui de jour à celui de nuit (−6° : fin du
 ## crépuscule civil ; +2° : soleil levé). Seuil interpolé en logarithme entre les deux.
@@ -62,6 +64,13 @@ static func allume(phases: PackedFloat64Array, t: float) -> bool:
 		if instant < cumul:
 			return i % 2 == 0
 	return false
+
+
+## Vrai si un feu de balisage.json est allumé à l'heure de simulation t (s) : sa séquence précalculée (« 1 » allumé,
+## « 0 » éteint, un caractère par PAS_SEQUENCE) jouée telle quelle, en boucle depuis l'heure 0.
+static func allume_sequence(sequence: String, t: float) -> bool:
+	var pas := sequence.length()
+	return pas == 0 or sequence[int(fposmod(t, pas * PAS_SEQUENCE) / PAS_SEQUENCE) % pas] == "1"
 
 
 ## Couleur (nom) du feu vu depuis un observateur qui le relève au relèvement vrai `relevement` (rad) ; "" : pas vu
