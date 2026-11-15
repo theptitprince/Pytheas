@@ -53,7 +53,8 @@ erreur et ne change rien.
 - **Accord du récepteur** : automatique (AFC) ou manuel ; un désaccord affaiblit les échos et le fouillis, pas le
   bruit ; l'écran en reçoit l'indicateur pour sa barre TUNE.
 - **Rayons** : 2 048 par tour, 1 024 cases de la position de l'antenne jusqu'à la portée ; le gisement suit l'heure
-  de la simulation : en pause, plus aucun rayon ; en accéléré, l'antenne tourne plus vite avec le reste du monde.
+  de la simulation : en pause, ou tant que l'exercice est en préparation (pas encore lancé par le poste
+  instructeur), plus aucun rayon, même en émission ; en accéléré, l'antenne tourne plus vite avec le reste du monde.
 - **Échos** : côtes et terres avec leurs faces vues et leur ombre (horizon radar à 4/3 du rayon terrestre),
   bâtiments, quais et amers plus réfléchissants, navires selon leur déplacement, balises comme de petites cibles ;
   propagation sur mer calme (lobes du trajet réfléchi) ; étalement par l'ouverture d'antenne et la durée d'impulsion ;

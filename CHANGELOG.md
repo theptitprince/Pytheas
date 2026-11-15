@@ -64,6 +64,21 @@ Travail vers 0.28.0, 0.29.0 et 0.31.0, livré à la clôture de son jalon :
   comme en cabine.
 - **Carte du poste instructeur** : le cartouche du Nord, l'échelle graphique et la légende des champs ne cachent plus
   les cotes de latitude et de longitude de la carte S-57.
+- **Radar (J20, en cours)** : le serveur calcule les échos depuis l'antenne (côtes et leur ombre, quais, bâti, amers,
+  navires, balises ; fouillis de mer et de pluie ; lobes secondaires) et envoie la vidéo brute en UDP. Deux
+  émetteurs-récepteurs par navire : TX A en bande X et TX B en bande S, avec accord TUNE et AFC. Antennes lues dans
+  `[[radars]]` de la fiche, sinon estimées, et publiées dans le message `navires`.
+- **Phileas Radar** (`Phileas-Radar.exe`, rôle `radar`) : écran à la manière du BridgeMaster E. Il porte l'émission,
+  les échelles et l'impulsion SP, MP ou LP (liste au clic droit), le gain, la mer, la pluie, les traînées, RM(R),
+  RM(T) et TM, H UP et N UP, deux VRM, deux EBL, les index parallèles, et la case CURSOR POSITION (distance,
+  relèvement, TTG, LAT/LON). Côté alarmes : un buzzer, avec BUZZER OFF dans le menu des alarmes.
+- **ARPA** : acquisition manuelle, poursuite α-β, numéros des cibles (TARGET ID), vecteurs T ou R, fiche, CPA et
+  TCPA, LOST TARGET et TRACKS FULL. Un grand écho (terre, jetée) est relevé sur sa partie comprise dans la porte.
+- **CCRP** (MSC.192(79) § 5.9) : tout l'écran et l'ARPA sont rapportés au point de référence du navire, le GNSS en O.
+  La vidéo est décalée du bras de levier de l'antenne.
+- **Radar à la demande** : un radar par fenêtre Phileas Radar, démarré à sa première émission (en STBY, rien n'est
+  calculé), vidéo vers la fenêtre (`port_video`). Plus d'option `--radar` au serveur. Sur une zone du monde, le
+  radar ne voit encore ni terre ni ouvrages.
 
 ---
 
