@@ -11,7 +11,7 @@ depuis le relevé de la carte. Le squelette (gel 1) n'est jamais touché.
 Sources, chacune ramenée au niveau moyen par la fiche ([niveaux]) :
 - relief à terre : LiDAR HD ([sources].relief), altitude IGN69 − nm_ign69 ; à défaut le Litto3D, puis le RGE ALTI
   ([sources].relief_large), mêmes altitudes, fondus sur FONDU_TERRE ;
-- estran et petits fonds : Litto3D ([sources].fonds), altitude IGN69 − nm_ign69 ;
+- estran et petits fonds : Litto3D ([sources].fonds, facultatif), altitude IGN69 − nm_ign69 ;
 - large : MNT de façade ([sources].large), altitude au-dessus des PBMA + pbma_nm, fondu avec le Litto3D sur
   FONDU_MER ; il n'est pas employé dans les eaux abritées ([fonds].fermetures), où il interpole la terre ;
 - ni l'un ni l'autre (« sans mesure ») : interpolé depuis les mailles connues du même milieu, terre ou eau
@@ -44,6 +44,10 @@ dit rien.
   seul s'ajoute le trait de côte du maître, à la PM du coefficient 95. Une maille hors de l'enveloppe des points
   prend le fond de ses voisines. Sous une épave, une roche ou une obstruction du maître, le fond n'est pas plus haut
   que sa cote.
+- Fond mesuré dans la tranche ouverte (clé [fonds].mesure_tranche_ouverte ; Antifer, postes et zone d'évitage sans
+  sonde) : dans la tranche la plus profonde de la carte, à plus de MESURE_LOIN + MESURE_FONDU de toute sonde, le fond
+  mesuré ci-dessus, jamais moins profond que la borne de la tranche ; en deçà de MESURE_LOIN, la triangulation ; entre
+  les deux, leur mélange linéaire. Les fonds dragués restent à leur cote.
 - Recul : les dérivés (derives.py) tirent leurs isobathes du moins profond des mailles en eau voisines, deux fois,
   et les reculent ainsi vers le profond de RECUL mailles en ligne et en colonne ; chaque maille hors des fonds
   dragués prend donc ici, deux fois, le plus profond de ses neuf voisines en eau hors des fonds dragués (leurs
@@ -100,6 +104,9 @@ RECUL = 2          # mailles : recul vers le profond des isobathes des dérivés
 #                    médiane à la maille de 5 m, de 11,1 à 14,2 m
 PALIER = 0.05      # part des mailles d'une tranche de la carte qu'une même valeur ne doit pas dépasser (consigne)
 ILOT = 500.0       # m² : ESTIME, vingt mailles ; fond mesuré plus petit, isolé en eau abritée : bateau, ponton, mur
+MESURE_LOIN = 300.0   # m : ESTIME, moitié de l'espacement des sondes de plus de 20 m de la carte d'Antifer (plus
+#                       proche voisine : médiane 583 m, 12 sondes) ; en deçà, la sonde commande le fond
+MESURE_FONDU = 100.0  # m : ESTIME, une maille du MNT de façade (0,001° de latitude, 111 m)
 ISOBATHES = (0, 2, 5, 10, 20)   # m sous le ZH : valeurs standard de l'UOC (§ 7.8.2)
 ORIGINES = ("sans mesure : interpolé", "LiDAR HD", "Litto3D", "MNT de façade à 100 m", "RGE ALTI",
             "maître : cote d'ouvrage", "maître : fond dragué", "carte : isobathes, sondes et talus")
@@ -206,13 +213,17 @@ def sources(fiche: dict, grille: Grille) -> tuple[np.ndarray, np.ndarray, np.nda
     lidar, rge = (squelette.mosaique(SOURCES / fiche["sources"][cle], "mnt", grille.boite, grille.pas)[0]
                   for cle in ("relief", "relief_large"))
 
-    # Litto3D : dalles de 1 km nommées par leur coin Nord-Ouest en km Lambert-93 ; celles qui touchent l'emprise.
+    # Litto3D : dalles de 1 km nommées par leur coin Nord-Ouest en km Lambert-93 ; celles qui touchent l'emprise. Sans
+    # clé [sources].fonds ou sans dalle (Antifer) : aucune donnée.
     ouest, sud, est, nord = rasterio.warp.transform_bounds(gabarit.scr(), "EPSG:2154", *grille.boite)
     dalles = [f for f in (SOURCES / fiche["sources"]["fonds"]).glob("extrait/*/*/MNT5m/*.asc")
               for x, y in [map(int, re.search(r"FRA_(\d{4})_(\d{4})_MNT5", f.name).groups())]
-              if ouest - 1000 - marge < x * 1000 < est + marge and sud - marge < y * 1000 < nord + 1000 + marge]
-    mosaique, transformation = rasterio.merge.merge(dalles, nodata=-99999.0)
-    litto = grille.projeter(np.where(mosaique[0] < -9999.0, np.nan, mosaique[0]), transformation, "EPSG:2154")
+              if ouest - 1000 - marge < x * 1000 < est + marge and sud - marge < y * 1000 < nord + 1000 + marge
+              ] if "fonds" in fiche["sources"] else []
+    litto = np.full(grille.forme, np.nan, "float32")
+    if dalles:
+        mosaique, transformation = rasterio.merge.merge(dalles, nodata=-99999.0)
+        litto = grille.projeter(np.where(mosaique[0] < -9999.0, np.nan, mosaique[0]), transformation, "EPSG:2154")
 
     # MNT de façade : une seule grille ASCII en degrés WGS84, lue sur la fenêtre de l'emprise.
     dossier = SOURCES / fiche["sources"]["large"]
@@ -365,6 +376,14 @@ def caler(fiche: dict, grille: Grille, milieux: Milieux, chemin: Path, z: np.nda
         fond[ici] = matplotlib.tri.LinearTriInterpolator(triangles, np.clip(valeurs[u], bas[k], haut[k]))(
             grille.X[ici], grille.Y[ici]).filled(np.nan)
     fond = np.clip(combler(fond, ou), bas[rang], haut[rang])
+    if fiche["fonds"].get("mesure_tranche_ouverte"):   # clé de fiche : Antifer seule
+        # Tranche la plus profonde : le fond mesuré, jamais moins profond que sa borne, à plus de MESURE_LOIN +
+        # MESURE_FONDU de toute sonde de la carte ; la triangulation en deçà de MESURE_LOIN ; mêlés linéairement entre.
+        ouverte = ou & (rang == len(bornes))
+        loin = shapely.distance(shapely.points(grille.X[ouverte], grille.Y[ouverte]),
+                                shapely.MultiPoint([s["geometry"] for s in sondes])) if sondes else np.inf
+        p = np.clip((loin - MESURE_LOIN) / MESURE_FONDU, 0.0, 1.0)
+        fond[ouverte] = (1.0 - p) * fond[ouverte] + p * np.maximum(zh - z[ouverte], bas[-1])
     # Épave, roche ou obstruction du maître : le fond n'est pas plus haut que sa cote (VALSOU, sous le ZH du monde).
     for o in (o for table in ("WRECKS_P", "OBSTRN_P", "UWTROC_P") for o in lire(chemin, table) if o["VALSOU"] == o["VALSOU"]):
         maille = rasterio.transform.rowcol(grille.transformation, o["geometry"].x, o["geometry"].y)
@@ -448,7 +467,7 @@ def apercus(dossier: Path, fiche: dict, grille: Grille, milieux: Milieux, z: np.
 
     for nom, cadre in (("fonds_teintes", etendue), ("fonds_teintes_port", (port[0], x1 - 700.0, port[1], y1 - 400.0))):
         figure, axe = plt.subplots(figsize=(20, 11))
-        bornes = [-1.0, *ISOBATHES[:-1], 15, ISOBATHES[-1]]
+        bornes = [-1.0, *ISOBATHES[:-1], 15, ISOBATHES[-1], *(b for b in (25, 30) if b < sonde[eau].max())]
         teintes = axe.imshow(np.where(eau, sonde, np.nan), extent=etendue, cmap="Blues", interpolation="nearest",
                              norm=BoundaryNorm([-(pm95 - zh), *bornes[1:]], 256))
         axe.imshow(np.where(eau, np.nan, z), extent=etendue, cmap="YlOrBr", vmin=pm95, vmax=40.0, alpha=0.6,
@@ -485,14 +504,15 @@ def apercus(dossier: Path, fiche: dict, grille: Grille, milieux: Milieux, z: np.
     for axe, (nom, ligne) in zip(np.atleast_1d(axes), profils.items()):
         s, cote = profil(grille, z, ligne)
         a, b = ligne[0], ligne[-1]
-        axe.fill_between(s, cote, -25.0, color="0.75", step="mid")
+        echelle = min(-25.0, np.floor(cote.min())), max(10.0, np.ceil(cote.max()))   # fonds et falaises
+        axe.fill_between(s, cote, echelle[0], color="0.75", step="mid")
         axe.fill_between(s, np.minimum(cote, pm95), pm95, where=cote < pm95, color="lightblue", step="mid", alpha=0.5)
         for niveau, libelle in ((pm95, "PM coef. 95"), (0.0, "NM"), (zh, "ZH")):
             axe.axhline(niveau, color="b", lw=0.5)
             axe.annotate(f"{libelle} {niveau:+.2f}", (0.0, niveau), fontsize=7, color="b")
         droite = axe.secondary_yaxis("right", functions=(lambda c: zh - c, lambda p: zh - p))
         droite.set_ylabel("profondeur sous le ZH (m)")
-        axe.set(title=f"{nom} — de ({a[0]:.0f}, {a[1]:.0f}) à ({b[0]:.0f}, {b[1]:.0f})", ylim=(-25.0, 10.0),
+        axe.set(title=f"{nom} — de ({a[0]:.0f}, {a[1]:.0f}) à ({b[0]:.0f}, {b[1]:.0f})", ylim=echelle,
                 xlabel="m", ylabel="cote (m NM)")
         axe.grid(lw=0.3)
     figure.tight_layout()
