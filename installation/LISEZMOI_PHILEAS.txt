@@ -32,7 +32,8 @@ Ecrans de la cabine (0.17.0) : le plus simple
 - Sur chaque ecran de la cabine, lancer Phileas-Vue.exe (ecran de vue) ou Phileas-Instruments.exe (conduite,
   instruments), puis "Ecran de cabine" a l'ecran d'accueil (adresse du serveur affichee au poste instructeur), ou en
   ligne de commande : Phileas-Vue.exe -- --serveur 192.168.1.10 --configuration --ecran 1
-- La fenetre passe en plein ecran sur son ecran et affiche un GRAND NUMERO (et le nom du PC, l'ecran, la resolution).
+- La fenetre s'ouvre en fenetre sur son ecran et affiche un GRAND NUMERO (et le nom du PC, l'ecran, la resolution) ;
+  elle passe en plein ecran si la case "plein ecran" de sa place est cochee au configurateur (F11 bascule).
 - Au poste instructeur, onglet "Cabines" : l'instructeur place chaque ecran sur le plan de la cabine vue de dessus,
   donne son nom ("vue centre", "conning"...) et ses roles (vue, ou onglets au choix), puis bascule la cabine en
   simulation : chaque fenetre prend sa place d'elle-meme (vue, panoramique, onglets, navire de la cabine).
@@ -67,10 +68,11 @@ Lancement
                    fenetres par cabine et par PC
   --numero N       numero de la fenetre sur ce PC (defaut 1 ; plusieurs fenetres sur un PC : 1, 2, ...)
   --navire NOM     navire demande (parmi ceux attribues aux cabines) ; sans lui, le premier attribue
-  --fenetre        Phileas Vue en fenetre plutot qu'en plein ecran
-  --plein-ecran    plein ecran (Phileas Instruments)
+  --fenetre        jamais en plein ecran (essais, captures)
+  --plein-ecran    plein ecran au lancement
   --configuration  ecran de cabine, installe par l'instructeur au configurateur (grand numero en attendant)
-  --ecran N        ecran de Windows ou s'ouvre la fenetre (0 : le premier), en plein ecran sans bordure
+  --ecran N        ecran de Windows ou s'ouvre la fenetre (0 : le premier) ; en plein ecran, sauf un ecran de
+                   cabine (--configuration), qui suit sa place
 - Si le serveur s'arrete puis redemarre, chaque fenetre se reconnecte d'elle-meme (essai toutes les 2 s).
 
 Pare-feu : le PC du serveur doit laisser passer les ports TCP et UDP du serveur (47300 et 47301 par defaut).

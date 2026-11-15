@@ -1643,6 +1643,9 @@ _PLACE = _objet({
     "ecrans": (_tableau(_entier), []), "son": (_booleen, False), "portrait": (_booleen, False),
     # 0.31.0 : GPS et gyro dont la fenêtre de la place montre les mesures (GPS 1 ou 2, GYRO 1 ou 2).
     "gps": (_numero_capteur, 1.0), "gyro": (_numero_capteur, 1.0),
+    # 0.31.0 (ETDEL, 15/11/2026) : fenêtre de la place en plein écran (faux : en fenêtre ; Android et écrans joints :
+    # sans effet).
+    "plein_ecran": (_booleen, False),
 })
 # Disposition d'une cabine : œil de l'officier (m, hauteur au-dessus du plancher), places, instruments en service de
 # la configuration, type de navire et nom de la configuration enregistrée dont elle vient ("" : aucune).
@@ -1789,7 +1792,9 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
                    # son de la cabine (faux : fenêtre muette).
                    "ecrans": (_tableau(_entier), []), "son": (_booleen, True),
                    # 0.31.0 : écran de la place tourné en portrait (faux : paysage) ; GPS et gyro de la place.
-                   "portrait": (_booleen, False), "gps": (_numero_capteur, 1.0), "gyro": (_numero_capteur, 1.0)},
+                   "portrait": (_booleen, False), "gps": (_numero_capteur, 1.0), "gyro": (_numero_capteur, 1.0),
+                   # 0.31.0 : fenêtre de la place en plein écran (faux : en fenêtre).
+                   "plein_ecran": (_booleen, False)},
                   None),
     CONFIGURATEUR: ({"id": _ID, "action": (_chaine, _OBLIGATOIRE), "cabine": (_chaine, ""), "ident": (_chaine, ""),
                      "mode": (_chaine, ""), "nom": (_chaine, ""), "nouveau_nom": (_chaine, ""),

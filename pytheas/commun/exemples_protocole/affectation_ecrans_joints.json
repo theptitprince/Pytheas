@@ -16,6 +16,7 @@
     "nom": "conning",
     "numero": 2.0,
     "panorama": [],
+    "plein_ecran": false,
     "portrait": true,
     "roles": "conning",
     "son": true,

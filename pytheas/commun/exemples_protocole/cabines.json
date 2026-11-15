@@ -32,6 +32,7 @@
               "largeur": 0.598,
               "nom": "vue centre",
               "orientation": 0.0,
+              "plein_ecran": false,
               "portrait": false,
               "pose": "debout",
               "roles": "vue3d",

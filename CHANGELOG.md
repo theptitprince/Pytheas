@@ -40,6 +40,11 @@ Travail vers 0.28.0 et 0.31.0, livré à la clôture de son jalon :
   plus au bit près (source du cap du pilote renommée).
 - **Configurateur** : la sortie son, l'écran en portrait et les écrans joints d'une place ne se perdent plus au geste
   suivant.
+- **Plein écran choisi par place** : case « Plein écran » au configurateur, décochée par défaut ; une fenêtre de
+  cabine s'ouvre en fenêtre sur son écran, et Phileas Vue aussi, puis suit sa place ; F11 bascule toujours ; téléphone
+  et tablette toujours en plein écran. Configurations enregistrées antérieures : en fenêtre.
+- **Poste instructeur : échelle du texte** Ctrl + / Ctrl − (75 % à 200 %), Ctrl 0 pour celle de l'écran, gardée,
+  comme en cabine.
 
 ---
 

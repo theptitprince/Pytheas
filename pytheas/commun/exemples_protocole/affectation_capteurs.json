@@ -13,6 +13,7 @@
     "nom": "gps babord",
     "numero": 4.0,
     "panorama": [],
+    "plein_ecran": false,
     "portrait": false,
     "roles": "gp170,navipilot",
     "son": true,
