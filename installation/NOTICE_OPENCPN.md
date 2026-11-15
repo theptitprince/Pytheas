@@ -71,6 +71,9 @@ Schéma d'adresses proposé (une cabine = un navire) :
   (`\s:GP0001,n:12*hh\`) puis d'une phrase, ou de plusieurs phrases à la suite ;
 - **NMEA 0183 brut** : une ou plusieurs phrases `$…*hh` (ou `!AIVDM…`) par datagramme, sans en-tête.
 
+Le navire a deux GPS et deux gyrocompas : au format IEC 61162-450, les sources `GP0001` et `GP0002`, `HE0001` et
+`HE0002` arrivent toutes ; en NMEA 0183 brut, seulement le GPS 1 et le gyro 1.
+
 Phrases dont l'effet a été vu dans OpenCPN : GGA, RMC, VTG (position, route et vitesse fond), HDT (cap vrai), VDM
 (cible AIS).
 

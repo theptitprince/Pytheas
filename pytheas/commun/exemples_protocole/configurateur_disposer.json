@@ -1,14 +1,16 @@
 {
   "description": "0.17.0 : disposition d'une cabine par le configurateur du poste instructeur",
-  "trame": "{\"type\":\"configurateur\",\"id\":80,\"action\":\"disposer\",\"cabine\":\"Cabine 1\",\"disposition\":{\"oeil\":{\"x\":0.0,\"y\":0.0,\"hauteur\":1.2},\"places\":[{\"nom\":\"vue centre\",\"ident\":\"GROS-PC#1@1920x1080\",\"roles\":\"vue3d\",\"x\":0.0,\"y\":0.7,\"largeur\":0.598,\"hauteur\":0.336,\"bas\":1.03},{\"nom\":\"conduite\",\"ident\":\"\",\"roles\":\"conduite,pilote\",\"x\":0.0,\"y\":0.5,\"orientation\":0.0,\"largeur\":0.344,\"hauteur\":0.194}],\"instruments\":[\"gps\",\"gyro\",\"loch\",\"sondeur\"],\"type_navire\":\"ferry\"}}",
+  "trame": "{\"type\":\"configurateur\",\"id\":80,\"action\":\"disposer\",\"cabine\":\"Cabine 1\",\"disposition\":{\"oeil\":{\"x\":0.0,\"y\":0.0,\"hauteur\":1.2},\"places\":[{\"nom\":\"vue centre\",\"ident\":\"GROS-PC#1@1920x1080\",\"roles\":\"vue3d\",\"x\":0.0,\"y\":0.7,\"largeur\":0.598,\"hauteur\":0.336,\"bas\":1.03},{\"nom\":\"conduite\",\"ident\":\"\",\"roles\":\"conduite,pilote\",\"x\":0.0,\"y\":0.5,\"orientation\":0.0,\"largeur\":0.344,\"hauteur\":0.194}],\"instruments\":[\"gps1\",\"gps2\",\"gyro1\",\"gyro2\",\"loch\",\"sondeur\"],\"type_navire\":\"ferry\"}}",
   "lu": {
     "action": "disposer",
     "archive": "",
     "cabine": "Cabine 1",
     "disposition": {
       "instruments": [
-        "gps",
-        "gyro",
+        "gps1",
+        "gps2",
+        "gyro1",
+        "gyro2",
         "loch",
         "sondeur"
       ],
@@ -22,11 +24,14 @@
         {
           "bas": 1.03,
           "ecrans": [],
+          "gps": 1.0,
+          "gyro": 1.0,
           "hauteur": 0.336,
           "ident": "GROS-PC#1@1920x1080",
           "largeur": 0.598,
           "nom": "vue centre",
           "orientation": 0.0,
+          "plein_ecran": false,
           "portrait": false,
           "pose": "debout",
           "roles": "vue3d",
@@ -38,11 +43,14 @@
         {
           "bas": 0.75,
           "ecrans": [],
+          "gps": 1.0,
+          "gyro": 1.0,
           "hauteur": 0.194,
           "ident": "",
           "largeur": 0.344,
           "nom": "conduite",
           "orientation": 0.0,
+          "plein_ecran": false,
           "portrait": false,
           "pose": "debout",
           "roles": "conduite,pilote",

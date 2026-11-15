@@ -1,0 +1,76 @@
+{
+  "description": "0.31.0 : places sur GPS 2 (GP-170) et sur GYRO 2 (NAVIPILOT), GPS 1 hors service",
+  "trame": "{\"type\":\"configurateur\",\"id\":81,\"action\":\"disposer\",\"cabine\":\"Cabine 1\",\"disposition\":{\"oeil\":{\"hauteur\":1.2},\"places\":[{\"nom\":\"gps 2\",\"roles\":\"gp170\",\"x\":0.6,\"y\":0.5,\"largeur\":0.3,\"hauteur\":0.2,\"gps\":2},{\"nom\":\"pilote\",\"roles\":\"navipilot\",\"x\":-0.6,\"y\":0.5,\"largeur\":0.3,\"hauteur\":0.2,\"gyro\":2}],\"instruments\":[\"gps2\",\"gyro1\",\"gyro2\",\"magnetique\",\"loch\",\"sondeur\",\"anemometre\",\"clinometre\",\"ais\"]}}",
+  "lu": {
+    "action": "disposer",
+    "archive": "",
+    "cabine": "Cabine 1",
+    "disposition": {
+      "instruments": [
+        "gps2",
+        "gyro1",
+        "gyro2",
+        "magnetique",
+        "loch",
+        "sondeur",
+        "anemometre",
+        "clinometre",
+        "ais"
+      ],
+      "nom": "",
+      "oeil": {
+        "hauteur": 1.2,
+        "x": 0.0,
+        "y": 0.0
+      },
+      "places": [
+        {
+          "bas": 0.75,
+          "ecrans": [],
+          "gps": 2.0,
+          "gyro": 1.0,
+          "hauteur": 0.2,
+          "ident": "",
+          "largeur": 0.3,
+          "nom": "gps 2",
+          "orientation": 0.0,
+          "plein_ecran": false,
+          "portrait": false,
+          "pose": "debout",
+          "roles": "gp170",
+          "son": false,
+          "vue": null,
+          "x": 0.6,
+          "y": 0.5
+        },
+        {
+          "bas": 0.75,
+          "ecrans": [],
+          "gps": 1.0,
+          "gyro": 2.0,
+          "hauteur": 0.2,
+          "ident": "",
+          "largeur": 0.3,
+          "nom": "pilote",
+          "orientation": 0.0,
+          "plein_ecran": false,
+          "portrait": false,
+          "pose": "debout",
+          "roles": "navipilot",
+          "son": false,
+          "vue": null,
+          "x": -0.6,
+          "y": 0.5
+        }
+      ],
+      "type_navire": ""
+    },
+    "id": 81.0,
+    "ident": "",
+    "mode": "",
+    "nom": "",
+    "nouveau_nom": "",
+    "remplacer": false,
+    "type": "configurateur"
+  }
+}

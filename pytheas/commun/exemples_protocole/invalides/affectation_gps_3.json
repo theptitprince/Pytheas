@@ -1,0 +1,5 @@
+{
+  "description": "0.31.0 : GPS de la place hors de 1 et 2",
+  "trame": "{\"type\":\"affectation\",\"ident\":\"PC#0@1920x1080\",\"numero\":1,\"mode\":\"simulation\",\"gps\":3}",
+  "motif": "gps"
+}

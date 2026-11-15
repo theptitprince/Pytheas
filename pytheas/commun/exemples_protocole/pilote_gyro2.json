@@ -1,0 +1,19 @@
+{
+  "description": "0.31.0 : pilote sur le gyrocompas 2",
+  "trame": "{\"type\":\"pilote\",\"id\":57,\"navire\":\"eflexer\",\"source\":\"gyro2\"}",
+  "lu": {
+    "cap": null,
+    "contre_barre": null,
+    "ecart_alarme": null,
+    "gain": null,
+    "id": 57.0,
+    "limite": null,
+    "methode": null,
+    "mode": null,
+    "navire": "eflexer",
+    "rayon": null,
+    "source": "gyro2",
+    "taux_max": null,
+    "type": "pilote"
+  }
+}

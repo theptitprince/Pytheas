@@ -50,8 +50,8 @@ from typing import Any, Mapping
 from pytheas.commun.protocole import (
     BAS_ECRAN_DEFAUT, ECRANS_JOINTS_MAX, FENETRE_CONNING, FENETRE_ECRAN, FENETRE_SIGNAUX, FENETRE_TOUT_EN_UN,
     FENETRE_VUE3D, FENETRE_VUE_CONNING, FENETRES, FENETRES_CONDUITE, FENETRES_MONDE, INSTRUMENTS, MODE_CONFIGURATION,
-    MODE_SIMULATION, MODES_ECRAN, PLACES_MAX, POSE_DEBOUT, POSE_PLAT, POSES_ECRAN, ErreurProtocole, motif_fenetre,
-    roles_fenetre,
+    MODE_SIMULATION, MODES_ECRAN, NUMEROS_CAPTEUR, PLACES_MAX, POSE_DEBOUT, POSE_PLAT, POSES_ECRAN, ErreurProtocole,
+    lire_instruments, motif_fenetre, roles_fenetre,
 )
 
 FICHIER_ETAT = "etat.json"
@@ -310,13 +310,20 @@ class Cabines:
             if ident:
                 idents.add(ident)
             ecrans = self._ecrans_joints(nom, ident, place.get("ecrans", []))
+            # 0.31.0 : GPS et gyro de la place (GPS 1 ou 2, GYRO 1 ou 2 ; défaut 1).
+            capteurs = {sorte: place.get(sorte, 1) for sorte in ("gps", "gyro")}
+            for sorte, numero in capteurs.items():
+                if numero not in NUMEROS_CAPTEUR:
+                    raise ErreurCabines(f"place « {nom} » : {sorte} {_texte_sur(numero, 10)} refusé (1 ou 2)")
             propre = {"nom": nom, "ident": ident, "roles": roles, "x": float(place["x"]), "y": float(place["y"]),
                       "orientation": math.atan2(math.sin(float(place.get("orientation", 0.0))),
                                                 math.cos(float(place.get("orientation", 0.0)))) + 0.0,
                       "largeur": float(place["largeur"]), "hauteur": float(place["hauteur"]),
                       "bas": float(place.get("bas", BAS_ECRAN_DEFAUT)), "pose": pose, "vue": None,
                       "ecrans": ecrans, "son": bool(place.get("son", False)),
-                      "portrait": bool(place.get("portrait", False))}
+                      "portrait": bool(place.get("portrait", False)),
+                      "gps": int(capteurs["gps"]), "gyro": int(capteurs["gyro"]),
+                      "plein_ecran": bool(place.get("plein_ecran", False))}
             if role_de_vue(roles):
                 propre["vue"] = vue_place(oeil, propre)
                 if propre["vue"] is None:
@@ -335,7 +342,8 @@ class Cabines:
                     raise ErreurCabines(f"place « {place['nom']} » : écran {numero + 1} de {cle[0]} déjà couvert par "
                                         f"« {couverts[cle]} »")
                 couverts[cle] = place["nom"]
-        instruments = [nom for nom in recue.get("instruments", INSTRUMENTS) if nom in INSTRUMENTS]
+        # 0.31.0 : anciens noms (gps, gyro) d'une configuration enregistrée : leurs deux capteurs.
+        instruments = [nom for nom in lire_instruments(recue.get("instruments", INSTRUMENTS)) if nom in INSTRUMENTS]
         return {"oeil": oeil, "places": places, "instruments": instruments,
                 "type_navire": _texte_sur(recue.get("type_navire", ""), 40), "nom": _texte_sur(recue.get("nom", ""), 40)}
 
@@ -441,7 +449,8 @@ class Cabines:
         ecran = self.ecrans.get(ident, {})
         message = {"type": "affectation", "ident": ident, "numero": float(ecran.get("numero", 0)),
                    "mode": MODE_CONFIGURATION, "nom": "", "cabine": "", "navire": "", "roles": "", "vue": None,
-                   "panorama": [], "clignoter": bool(clignoter), "ecrans": [], "son": True, "portrait": False}
+                   "panorama": [], "clignoter": bool(clignoter), "ecrans": [], "son": True, "portrait": False,
+                   "gps": 1.0, "gyro": 1.0, "plein_ecran": False}
         lieu = self.place_de(ident)
         if lieu is None:
             return message
@@ -452,7 +461,9 @@ class Cabines:
                         "navire": navires.get(cabine, ""), "roles": place["roles"], "vue": place["vue"],
                         "panorama": [p["vue"] for p in places if p["vue"] is not None],
                         "ecrans": [float(ecran.get("ecran", 0)), *map(float, place["ecrans"])] if place["ecrans"]
-                        else [], "son": rang_son(places) == rang, "portrait": place["portrait"]})
+                        else [], "son": rang_son(places) == rang, "portrait": place["portrait"],
+                        "gps": float(place["gps"]), "gyro": float(place["gyro"]),
+                        "plein_ecran": place["plein_ecran"]})
         return message
 
     def etat(self, presents: Mapping[str, Mapping[str, Any]], navires: Mapping[str, str],
@@ -647,7 +658,8 @@ def ecrire_configuration(cabine: str, disposition: Mapping[str, Any]) -> str:
                     "orientation_deg": round(math.degrees(p["orientation"]), 6), "largeur": p["largeur"],
                     "hauteur": p["hauteur"], "bas": p["bas"], "pose": p.get("pose", POSE_DEBOUT),
                     "ecrans": list(p.get("ecrans", [])), "son": bool(p.get("son", False)),
-                    "portrait": bool(p.get("portrait", False))}
+                    "portrait": bool(p.get("portrait", False)), "gps": int(p.get("gps", 1)),
+                    "gyro": int(p.get("gyro", 1)), "plein_ecran": bool(p.get("plein_ecran", False))}
                    for p in disposition["places"]],
     }
     entete = ("# ETDEL © 2026 — configuration de cabine (configurateur du poste instructeur)\n"
@@ -657,7 +669,9 @@ def ecrire_configuration(cabine: str, disposition: Mapping[str, Any]) -> str:
               "# pose : \"debout\" (défaut) ou \"plat\" (posé sur le pupitre : hauteur = profondeur de l'image, bas = "
               "hauteur du plan) ;\n"
               "# ecrans : écrans de Windows du même PC couverts en plus par la fenêtre ; son : sortie son de la cabine ;\n"
-              "# portrait : écran tourné en portrait (faux : paysage).\n")
+              "# portrait : écran tourné en portrait (faux : paysage) ; gps, gyro : GPS et gyro (1 ou 2) montrés "
+              "par la place ;\n"
+              "# plein_ecran : fenêtre de la place en plein écran (faux : en fenêtre).\n")
     return entete + tomli_w.dumps(contenu)
 
 
@@ -674,7 +688,8 @@ def lire_configuration(texte: str) -> tuple[str, dict[str, Any]]:
                        "largeur": float(place["largeur"]), "hauteur": float(place["hauteur"]),
                        "bas": float(place.get("bas", BAS_ECRAN_DEFAUT)), "pose": str(place.get("pose", POSE_DEBOUT)),
                        "ecrans": [int(n) for n in place.get("ecrans", [])], "son": bool(place.get("son", False)),
-                       "portrait": bool(place.get("portrait", False))})
+                       "portrait": bool(place.get("portrait", False)), "gps": place.get("gps", 1),
+                       "gyro": place.get("gyro", 1), "plein_ecran": bool(place.get("plein_ecran", False))})
     disposition = {"oeil": {"x": float(oeil.get("x", 0.0)), "y": float(oeil.get("y", 0.0)),
                             "hauteur": float(oeil.get("hauteur", OEIL_DEFAUT["hauteur"]))},
                    "places": places, "instruments": list(section.get("instruments", INSTRUMENTS)),

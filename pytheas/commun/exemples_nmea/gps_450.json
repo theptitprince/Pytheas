@@ -7,7 +7,7 @@
  ],
  "description": "GNSS : GGA, RMC, VTG, ZDA (latitude N, longitude E)",
  "mesures": {
-  "gps": {
+  "gps1": {
    "cog": 0.7853981633974483,
    "lat": 50.96789012345678,
    "lon": 1.8512345678901234,
@@ -20,7 +20,7 @@
  "phrases_ecartees": 0,
  "phrases_valides": 4,
  "tolerances": {
-  "gps": {
+  "gps1": {
    "cog": 9e-05,
    "lat": 1e-07,
    "lon": 1e-07,

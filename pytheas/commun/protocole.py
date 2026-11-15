@@ -56,7 +56,8 @@ PROTOCOLE = 1      # J6a (0.13.0) ; 0 jusqu'à la 0.12.0
 PORT_TCP_DEFAUT = 47300
 PORT_UDP_DEFAUT = 47301
 
-TAILLE_MAX_LIGNE = 65536         # octets, ligne TCP avec son "\n"
+TAILLE_MAX_LIGNE = 524288        # octets, ligne TCP avec son "\n" ; 0.27.x : message navires d'une centaine de navires
+                                 # (4,6 ko par E-Flexer, le plus lourd) ; 65 536 jusque-là
 TAILLE_MAX_DATAGRAMME = 8192     # octets
 PERIODE_ETATS = 0.1              # s d'horloge entre deux états publiés (10 Hz)
 PERIODE_ABONNEMENT = 1.0         # s, renouvellement de l'abonnement UDP par le client
@@ -305,23 +306,36 @@ FENETRE_VUE3D = "vue3d"
 FENETRE_VUE_CONNING = "vue_conning"
 # 0.16.0 (J9a, « on joue le vrai ») : instruments d'un navire, tous en service par défaut (l'instructeur en retire au
 # chargement : salle.preparation.navires[].instruments). La cabine ne voit une grandeur que par un instrument en
-# service.
+# service. 0.31.0 (ETDEL, 14/11/2026, § 6.5) : deux récepteurs GPS et deux gyrocompas, chacun en service ou non ;
+# « gps » et « gyro » restent des sortes d'affichage (rôles de fenêtre, codes d'afficheur), pas des capteurs.
 INSTRUMENT_GPS = "gps"
 INSTRUMENT_GYRO = "gyro"
+INSTRUMENT_GPS1 = "gps1"
+INSTRUMENT_GPS2 = "gps2"
+INSTRUMENT_GYRO1 = "gyro1"
+INSTRUMENT_GYRO2 = "gyro2"
 INSTRUMENT_MAGNETIQUE = "magnetique"
 INSTRUMENT_LOCH = "loch"
 INSTRUMENT_SONDEUR = "sondeur"
 INSTRUMENT_ANEMOMETRE = "anemometre"
 INSTRUMENT_CLINOMETRE = "clinometre"
 INSTRUMENT_AIS = "ais"
-INSTRUMENTS = (INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_MAGNETIQUE, INSTRUMENT_LOCH, INSTRUMENT_SONDEUR,
-               INSTRUMENT_ANEMOMETRE, INSTRUMENT_CLINOMETRE, INSTRUMENT_AIS)
+INSTRUMENTS = (INSTRUMENT_GPS1, INSTRUMENT_GPS2, INSTRUMENT_GYRO1, INSTRUMENT_GYRO2, INSTRUMENT_MAGNETIQUE,
+               INSTRUMENT_LOCH, INSTRUMENT_SONDEUR, INSTRUMENT_ANEMOMETRE, INSTRUMENT_CLINOMETRE, INSTRUMENT_AIS)
+# 0.31.0 : ancien nom lu dans un scénario ou une configuration de cabine enregistrés : ses deux capteurs.
+INSTRUMENTS_ANCIENS = {INSTRUMENT_GPS: (INSTRUMENT_GPS1, INSTRUMENT_GPS2),
+                       INSTRUMENT_GYRO: (INSTRUMENT_GYRO1, INSTRUMENT_GYRO2)}
+# 0.31.0 : codes d'afficheur (message afficheur, « instrument/copie » de afficheurs_allumes) : sortes d'affichage.
+AFFICHEURS = (INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_MAGNETIQUE, INSTRUMENT_LOCH, INSTRUMENT_SONDEUR,
+              INSTRUMENT_ANEMOMETRE, INSTRUMENT_CLINOMETRE, INSTRUMENT_AIS)
+# 0.31.0 : capteur attribué à une place (places[].gps, places[].gyro ; affectation) : 1 ou 2.
+NUMEROS_CAPTEUR = (1, 2)
 # Rôles de fenêtre des instruments OpenBridge (même nom que l'instrument) ; gyro : gyrocompas et compas magnétique sur
 # une même fenêtre ; AIS et anémomètre se lisent sur le FA-170 et le RD-33 (Furuno partout, § 6.8).
 FENETRES_INSTRUMENTS = (INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_LOCH, INSTRUMENT_CLINOMETRE)
-# 0.16.0 : source du cap du pilote automatique (choix d'ETDEL) ; statuts de navigation de l'AIS, 0 à STATUT_AIS_MAX
-# (ITU-R M.1371-5, message 1 : 15 = non défini).
-SOURCES_CAP = ("gyro", "magnetique")
+# 0.16.0 : source du cap du pilote automatique (choix d'ETDEL ; 0.31.0 : GYRO 1, GYRO 2 ou magnétique) ; statuts de
+# navigation de l'AIS, 0 à STATUT_AIS_MAX (ITU-R M.1371-5, message 1 : 15 = non défini).
+SOURCES_CAP = (INSTRUMENT_GYRO1, INSTRUMENT_GYRO2, INSTRUMENT_MAGNETIQUE)
 STATUT_AIS_MAX = 15
 # 0.20.0 (J11b, données de voyage du transpondeur, réglées au moniteur FA-170 ; ITU-R M.1371-5, message 5) :
 # destination (au plus DESTINATION_AIS_MAX caractères de la table AIS à 6 bits, majuscules), tirant d'eau (m, 0 : non
@@ -1056,6 +1070,26 @@ def fenetres_alarme(code: str) -> tuple[str, ...]:
     return FENETRES_ALARMES.get(code.partition(":")[0], ())
 
 
+def lire_instruments(noms: Any) -> list[str]:
+    """0.31.0 : liste d'instruments lue d'un scénario ou d'une configuration de cabine enregistrés : un ancien nom
+    (INSTRUMENTS_ANCIENS) vaut ses deux capteurs, doublons retirés, ordre gardé ; un nom inconnu reste tel quel (refusé
+    ou écarté par l'appelant). Une liste écrite ne porte que les noms de INSTRUMENTS."""
+    lus: list[Any] = []
+    for nom in noms:
+        for capteur in INSTRUMENTS_ANCIENS.get(nom, (nom,)) if isinstance(nom, str) else (nom,):
+            if capteur not in lus:
+                lus.append(capteur)
+    return lus
+
+
+def _numero_capteur(valeur: Any, lieu: str) -> float:
+    """0.31.0 : capteur attribué à une place (GPS ou gyro), l'un de NUMEROS_CAPTEUR."""
+    numero = _entier(valeur, lieu)
+    if numero not in NUMEROS_CAPTEUR:
+        raise _defaut(lieu, f"l'un de {', '.join(map(str, NUMEROS_CAPTEUR))} attendu")
+    return numero
+
+
 def _acquittements(valeur: Any, lieu: str) -> dict[str, float]:
     """0.15.2 : alarmes acquittées d'un navire (code → pas de son dernier acquittement, entier), au plus
     ACQUITTEMENTS_MAX."""
@@ -1623,6 +1657,11 @@ _PLACE = _objet({
     # 0.31.0 : écrans de Windows du même PC couverts en plus par la fenêtre ; sortie son de la cabine ; écran d'un PC
     # tourné en portrait (faux : paysage ; un appareil Android s'oriente seul).
     "ecrans": (_tableau(_entier), []), "son": (_booleen, False), "portrait": (_booleen, False),
+    # 0.31.0 : GPS et gyro dont la fenêtre de la place montre les mesures (GPS 1 ou 2, GYRO 1 ou 2).
+    "gps": (_numero_capteur, 1.0), "gyro": (_numero_capteur, 1.0),
+    # 0.31.0 (ETDEL, 15/11/2026) : fenêtre de la place en plein écran (faux : en fenêtre ; Android et écrans joints :
+    # sans effet).
+    "plein_ecran": (_booleen, False),
 })
 # Disposition d'une cabine : œil de l'officier (m, hauteur au-dessus du plancher), places, instruments en service de
 # la configuration, type de navire et nom de la configuration enregistrée dont elle vient ("" : aucune).
@@ -1775,8 +1814,11 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
                    # 0.31.0 : écrans de Windows couverts par la fenêtre (le sien d'abord ; [] : le sien seul) ; sortie
                    # son de la cabine (faux : fenêtre muette).
                    "ecrans": (_tableau(_entier), []), "son": (_booleen, True),
-                   # 0.31.0 : écran de la place tourné en portrait (faux : paysage).
-                   "portrait": (_booleen, False)}, None),
+                   # 0.31.0 : écran de la place tourné en portrait (faux : paysage) ; GPS et gyro de la place.
+                   "portrait": (_booleen, False), "gps": (_numero_capteur, 1.0), "gyro": (_numero_capteur, 1.0),
+                   # 0.31.0 : fenêtre de la place en plein écran (faux : en fenêtre).
+                   "plein_ecran": (_booleen, False)},
+                  None),
     CONFIGURATEUR: ({"id": _ID, "action": (_chaine, _OBLIGATOIRE), "cabine": (_chaine, ""), "ident": (_chaine, ""),
                      "mode": (_chaine, ""), "nom": (_chaine, ""), "nouveau_nom": (_chaine, ""),
                      "archive": (_chaine, ""), "remplacer": (_booleen, False),

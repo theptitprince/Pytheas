@@ -5,7 +5,7 @@
   "babord",
   "tribord"
  ],
- "description": "forme 0183 brute (sans en-tête ni étiquette), tous les instruments ; transducteur arrière du sondeur non émis",
+ "description": "forme 0183 brute (sans en-tête ni étiquette), tous les instruments ; transducteur arrière du sondeur, GPS 2 et GYRO 2 non émis",
  "mesures": {
   "anemometre": {
    "apparent_angle": 5.9,
@@ -24,7 +24,7 @@
    "assiette": 0.0041,
    "gite": -0.052
   },
-  "gps": {
+  "gps1": {
    "cog": 0.7853981633974483,
    "lat": 50.96789012345678,
    "lon": 1.8512345678901234,
@@ -32,7 +32,7 @@
    "sog": 9.123456,
    "utc": 1793370336.12
   },
-  "gyro": {
+  "gyro1": {
    "cap": 6.283132947302027,
    "rot": -0.0123
   },
@@ -74,7 +74,7 @@
    "assiette": 9e-05,
    "gite": 9e-05
   },
-  "gps": {
+  "gps1": {
    "cog": 9e-05,
    "lat": 1e-07,
    "lon": 1e-07,
@@ -82,7 +82,7 @@
    "sog": 0.0026,
    "utc": 0.0051
   },
-  "gyro": {
+  "gyro1": {
    "cap": 9e-05,
    "rot": 1.5e-06
   },

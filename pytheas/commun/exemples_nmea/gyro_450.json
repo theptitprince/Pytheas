@@ -7,7 +7,7 @@
  ],
  "description": "gyrocompas : HDT au 359,997° (arrondi à 0.00), ROT négatif (bâbord)",
  "mesures": {
-  "gyro": {
+  "gyro1": {
    "cap": 6.283132947302027,
    "rot": -0.0123
   }
@@ -16,7 +16,7 @@
  "phrases_ecartees": 0,
  "phrases_valides": 2,
  "tolerances": {
-  "gyro": {
+  "gyro1": {
    "cap": 9e-05,
    "rot": 1.5e-06
   }

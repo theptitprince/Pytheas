@@ -186,7 +186,7 @@ lancer_pytheas.bat --cabine                       single-PC test: also opens an 
 ```
 
 **Steering a ship: the cabins** (0.16.0: two applications) — **Phileas Vue** (`Phileas-Vue.exe`) shows the 3D view
-(3D view role, and view + conning on a single screen), full screen, needing neither keyboard nor mouse, and can be
+(3D view role, and view + conning on a single screen), full screen as set for its place, needing neither keyboard nor mouse, and can be
 started several times on several PCs; **Phileas Instruments** (`Phileas-Instruments.exe`) shows the conning, the tabs,
 the instruments and the provisional ECDIS, without 3D. The server sends a window only what its station sees or
 measures: views receive the world; instruments receive only the measurements (NMEA 0183, IEC 61162-450) of their
@@ -215,7 +215,7 @@ godot --path ..\Phileas -- --navire eflexer --role conning   (development)
 
 **Cabin screens and configurator** (0.17.0) — on each screen of the cabin, start Phileas Vue (view screen) or Phileas
 Instruments (steering, instruments), then “Écran de cabine” on the home screen (or `--configuration --ecran N`): the
-window goes full screen on its monitor and shows a **large number**. At the instructor station, **Cabines** tab: the
+window opens on its monitor and shows a **large number**; full screen or windowed as ticked for its place (F11 toggles). At the instructor station, **Cabines** tab: the
 instructor places each screen on the top view of the cabin (officer's eye, distance, orientation, size), names it and
 gives its roles (3D view, view + conning, or any tabs), ticks the instruments in service, then **switches** the cabin
 to simulation: each window takes its place by itself; view screens form a seamless **panoramic view** (azimuth and

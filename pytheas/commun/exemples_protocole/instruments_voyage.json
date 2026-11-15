@@ -31,8 +31,10 @@
       "feux": 0.0,
       "fige": null,
       "instruments": [
-        "gps",
-        "gyro",
+        "gps1",
+        "gps2",
+        "gyro1",
+        "gyro2",
         "magnetique",
         "loch",
         "sondeur",

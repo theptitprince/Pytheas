@@ -18,7 +18,7 @@
       "methode": "taux",
       "mode": "cap",
       "rayon": 926.0,
-      "source": "gyro",
+      "source": "gyro1",
       "source_absente": false,
       "taux_max": 0.008727,
       "virage": true

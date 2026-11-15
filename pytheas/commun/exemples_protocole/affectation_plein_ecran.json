@@ -1,0 +1,23 @@
+{
+  "description": "0.31.0 (ETDEL, 15/11/2026) : fenêtre de vue 3D en plein écran (case « Plein écran » de la place cochée ; défaut : en fenêtre)",
+  "trame": "{\"type\":\"affectation\",\"ident\":\"GROS-PC#1@1920x1080\",\"numero\":1,\"mode\":\"simulation\",\"nom\":\"vue avant\",\"cabine\":\"Cabine 1\",\"navire\":\"eflexer\",\"roles\":\"vue3d\",\"plein_ecran\":true}",
+  "lu": {
+    "cabine": "Cabine 1",
+    "clignoter": false,
+    "ecrans": [],
+    "gps": 1.0,
+    "gyro": 1.0,
+    "ident": "GROS-PC#1@1920x1080",
+    "mode": "simulation",
+    "navire": "eflexer",
+    "nom": "vue avant",
+    "numero": 1.0,
+    "panorama": [],
+    "plein_ecran": true,
+    "portrait": false,
+    "roles": "vue3d",
+    "son": true,
+    "type": "affectation",
+    "vue": null
+  }
+}

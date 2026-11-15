@@ -41,7 +41,7 @@ facultatif, nouveau message) garde la version.
 | En cours (07/11/2026) | **Commande par groupe d'organes** (ETDEL, mêmes boutons que le pupitre Gnomon), PROTOCOLE reste 1, poste et serveur vont ensemble : message `commande` : champ `groupe`, ce que la fenêtre prend ; nouveau message `etat_commande` du serveur à toutes les fenêtres du navire ; `instruments.navire.commande` retiré ; `salle.fenetres[].groupes` ; poste aux commandes vacant au départ (tout-en-un exceptée) ; la synchro des safrans est locale à la fenêtre. |
 | 0.26.0 | Statut et livrée du trafic, ajouts compatibles (PROTOCOLE reste 1) : statut de navigation d'un navire de trafic (`STATUTS_TRAFIC`) au départ (`preparation.navires[].statut`, `pnj.navire.statut` ; refusé pour un navire de cabine) et à un point de route (`statut` d'un point de l'objet route : pris au passage du point) ; feux, marques et état de navigation AIS (message 1) qui en découlent ; `etat.navires[].statut` (statut en vigueur, vérité) ; action `livree` du message `pnj` (`ACTIONS_PNJ`, champ `livree`) : livrée changée en place, en préparation ou en direct, publiée par le message `navires` qui suit ; trafic changé en direct (ajout, retrait, livrée) : les postes ouverts reçoivent `navires` seul, sans `zone` (inchangée), ceux qui arrivent la description entière |
 | 0.27.0 | Appareils, PROTOCOLE reste 1, poste et serveur vont ensemble : rôles de fenêtre `ais`, `anemometre`, `magnetique` retirés (`FENETRES_RETIREES` : refusés avec `fa170`, `rd33`, `gyro`), codes `ais:cpa` et `ais:perdue` retirés (le FA-170 ne calcule ni CPA ni TCPA ; l'alerte de cible perdue ne vaut que pour une cible dangereuse) ; pilote : source du cap absente, code `pilote:source` (`ALARME_PILOTE_SOURCE`), `etat_pilote.pilote.source_absente` |
-| 0.31.0 (en cours) | Instructeur et cabines, PROTOCOLE reste 1 ; ajouts compatibles sauf un, signalé : **`instruments.navire.afficheurs_eteints` est remplacé par `afficheurs_allumes`** (un interrupteur par copie d'afficheur, tous éteints au départ, § 6.5 : un poste antérieur lit tout allumé) ; `afficheur.copie` ; `scenario` action `supprimer` ; `configurateur` actions `renommer_cabine`, `supprimer_cabine`, `supprimer_ecran` ; places : `ecrans` (fenêtre sur plusieurs écrans du PC), `son` (sortie son de la cabine) et `portrait` (écran tourné en portrait), relayés dans `affectation.ecrans`, `affectation.son` et `affectation.portrait` ; `ecran.fenetre_largeur`, `fenetre_hauteur` (et dans `cabines.ecrans[]`) ; `salle.preparation.navires[].motif` (navire invalide gardé, non construit ; la préparation n'est plus refusée en bloc pour lui) ; message `vue` relayé aussi au poste instructeur ; nouveau message `efforts` du serveur (mode labo, toutes les `PERIODE_EFFORTS` s) ; **`navires[].feux` sans feu `manoeuvre`** (retiré : les feux suivants remontent d'un rang dans les bits de `etat.navires[].feux` ; un ordre `feux` qui le nomme est refusé) ; rôle de fenêtre `indicateurs` (`APPAREIL_INDICATEURS`) |
+| 0.31.0 (en cours) | Instructeur et cabines, PROTOCOLE reste 1 ; ajouts compatibles sauf un, signalé : **`instruments.navire.afficheurs_eteints` est remplacé par `afficheurs_allumes`** (un interrupteur par copie d'afficheur, tous éteints au départ, § 6.5 : un poste antérieur lit tout allumé) ; `afficheur.copie` ; `scenario` action `supprimer` ; `configurateur` actions `renommer_cabine`, `supprimer_cabine`, `supprimer_ecran` ; places : `ecrans` (fenêtre sur plusieurs écrans du PC), `son` (sortie son de la cabine) et `portrait` (écran tourné en portrait), relayés dans `affectation.ecrans`, `affectation.son` et `affectation.portrait` ; `ecran.fenetre_largeur`, `fenetre_hauteur` (et dans `cabines.ecrans[]`) ; `salle.preparation.navires[].motif` (navire invalide gardé, non construit ; la préparation n'est plus refusée en bloc pour lui) ; message `vue` relayé aussi au poste instructeur ; nouveau message `efforts` du serveur (mode labo, toutes les `PERIODE_EFFORTS` s) ; **`navires[].feux` sans feu `manoeuvre`** (retiré : les feux suivants remontent d'un rang dans les bits de `etat.navires[].feux` ; un ordre `feux` qui le nomme est refusé) ; rôle de fenêtre `indicateurs` (`APPAREIL_INDICATEURS`) ; **deux GPS et deux gyros** (ETDEL, 14/11/2026, § 6.5 du cahier), poste et serveur vont ensemble (un poste antérieur ne connaît pas les nouveaux noms) : `INSTRUMENTS` devient `gps1`, `gps2`, `gyro1`, `gyro2`, `magnetique`, `loch`, `sondeur`, `anemometre`, `clinometre`, `ais`, mêmes noms pour les clés des mesures ; dans un scénario ou une configuration de cabine enregistrés, ancien nom lu par le serveur (`INSTRUMENTS_ANCIENS`, `lire_instruments`) : `gps` vaut `gps1` et `gps2`, `gyro` vaut `gyro1` et `gyro2` ; une liste écrite ne porte que les nouveaux noms ; `gps` et `gyro` restent des rôles de fenêtre et des codes d'afficheur (`AFFICHEURS`, message `afficheur`, `afficheurs_allumes`) ; `SOURCES_CAP` : `gyro1`, `gyro2`, `magnetique` (défaut `gyro1` ; `gyro` est refusé comme toute source inconnue) ; places : `gps` et `gyro` (1 ou 2, `NUMEROS_CAPTEUR`, défaut 1 : GPS et gyro montrés par la fenêtre de la place), relayés dans `affectation.gps` et `affectation.gyro` ; `places[].plein_ecran` (défaut faux : fenêtre de la place en plein écran, ETDEL, 15/11/2026), relayé dans `affectation.plein_ecran` ; NMEA : sources `GP0002` (GPS 2) et `HE0002` (GYRO 2), absentes de la forme 0183 brute |
 | 0.15.2 | Ajouts compatibles (PROTOCOLE reste 1) : `etat.exercice`, numéro de l'exercice servi (entier, facultatif, défaut 0), augmenté à chaque préparation, lancement ou arrêt, où le pas repart de 0 : un client accepte l'état d'un exercice plus récent quel que soit son pas et écarte celui d'un exercice plus ancien (§ 7) ; message `deplacer` de l'instructeur (navire déplacé exercice en cours ou en préparation, journalisé et rejoué), `VITESSE_DEPLACEMENT_MAX` ; acquittement des alarmes tenu par le serveur (ETDEL : « l'alarme acquittée sur une fenêtre devrait l'être sur toutes les fenêtres et stopper le buzzer ») : message `acquitter` d'une fenêtre de cabine (navire, code d'alarme « genre:nom »), message `etat_acquittements` du serveur aux fenêtres du navire (alarmes acquittées et pas de leur dernier acquittement), `FENETRES_ALARMES`, `ALARME_SONDEUR`, `ALARME_PILOTE`, `ALARME_NOM_MAX`, `ACQUITTEMENTS_MAX` ; propulseurs d'étrave d'un navire à `propulseurs_mode_requis` (ETDEL : « le mode manœuvre ne doit pas allumer les propulseurs ; il doit permettre de les allumer ») : aucun en service au départ (`choisis` 0), mise en service refusée hors du mode requis (`erreur`), déclenchés au passage dans un autre mode (règle du monde, absente au rejeu d'une session antérieure) |
 
 ## 1. Transport
@@ -827,7 +827,7 @@ fenêtre hors de `FENETRES_PILOTE`, autre navire, exercice en préparation, navi
 | limite | nombre ou null | facultatif | rad, barre maximale du pilote, bornée à [1°, barre maximale du navire] |
 | taux_max | nombre ou null | facultatif | rad/s, taux de giration limite des changements de cap, borné à [1, 300] °/min |
 | ecart_alarme | nombre ou null | facultatif | rad, écart de cap (au cap de référence) qui déclenche l'alarme, borné à [1°, 90°] |
-| source | chaîne ou null | facultatif | (0.16.0) source du cap tenu, l'une de `SOURCES_CAP` : `gyro` (gyrocompas, cap vrai) ou `magnetique` (compas magnétique : le cap à suivre est un cap compas) ; au changement de source, le cap à suivre et la consigne repartent du cap mesuré par la nouvelle source (reprise sans à-coup) |
+| source | chaîne ou null | facultatif | (0.16.0) source du cap tenu, l'une de `SOURCES_CAP` : (0.31.0) `gyro1` ou `gyro2` (gyrocompas 1 ou 2, cap vrai) ou `magnetique` (compas magnétique : le cap à suivre est un cap compas) ; source hors service : passage refusé (`pilote:source`) ; au changement de source, le cap à suivre et la consigne repartent du cap mesuré par la nouvelle source (reprise sans à-coup) |
 | methode | chaîne ou null | facultatif | (0.20.0, NAVIPILOT 4000) méthode de virage du mode cap, l'une de `METHODES_VIRAGE` : `taux` (défaut : taux de giration limite `taux_max`) ou `rayon` (taux de giration visé = vitesse longitudinale / `rayon`, borné à [1, 300] °/min) ; une autre valeur : `erreur` |
 | rayon | nombre ou null | facultatif | (0.20.0) m, rayon des virages en méthode `rayon`, borné à [`RAYON_PILOTE_MIN`, `RAYON_PILOTE_MAX`] (0,05 à 10 milles ; défaut `RAYON_PILOTE_DEFAUT`, 0,5 mille) |
 
@@ -911,7 +911,7 @@ l'information n'est perdue que si toutes les copies d'un instrument sont éteint
 |---|---|---|---|
 | id | entier ou null | facultatif (`null`) | rendu dans l'accusé ou l'erreur |
 | navire | chaîne non vide | obligatoire | navire de la cabine |
-| instrument | chaîne | obligatoire | l'un de `INSTRUMENTS` (sinon `erreur`) |
+| instrument | chaîne | obligatoire | code d'afficheur, l'un de `AFFICHEURS` (sinon `erreur`) ; (0.31.0) `gps` et `gyro` sont les afficheurs du GPS et du gyro, quel que soit le capteur (1 ou 2) qu'ils montrent |
 | marche | booléen | obligatoire | `true` : allumé |
 | copie | chaîne | facultatif (`""`) | (0.31.0) copie de l'afficheur, au plus `LONGUEUR_COPIE` caractères imprimables ; `""` : copie commune |
 
@@ -1077,7 +1077,7 @@ chargé (la changer après Décharger) ») ; les autres actions restent admises.
 | action | chaîne | obligatoire | l'une de `ACTIONS_CONFIGURATEUR` |
 | cabine, ident, mode, nom, nouveau_nom, archive | chaînes | facultatifs (`""`) | selon l'action |
 | remplacer | booléen | facultatif (`false`) | écraser une configuration enregistrée du même nom |
-| disposition | objet ou null | facultatif (`null`) | `{oeil, places, instruments, type_navire, nom}` : `oeil` (objet `{x, y, hauteur}`, obligatoire : m dans le repère de la cabine vue de dessus, x vers tribord, y vers l'avant ; `hauteur` > 0 au-dessus du plancher, obligatoire ; `x`, `y` défaut 0) ; `places` (tableau, défaut `[]`) d'objets `{nom, ident, roles, x, y, orientation, largeur, hauteur, bas, pose, vue}` : nom lisible (chaîne, `""`), écran qui l'occupe (chaîne, `""` : place libre), rôles de la fenêtre (chaîne, `""`), centre de l'écran (nombres, obligatoires, m), orientation (nombre, défaut 0 : direction du regard de l'officier qui fait face à l'écran, rad, > 0 vers tribord), taille de l'image (nombres > 0, obligatoires, m), bord bas au-dessus du plancher (nombre, défaut `BAS_ECRAN_DEFAUT`), (0.18.0) `pose` (chaîne parmi `POSES_ECRAN`, défaut `debout` : écran debout, image verticale ; `plat` : écran posé à plat sur le pupitre, image horizontale à la hauteur `bas`, `hauteur` étant sa profondeur le long de la normale, haut de l'image du côté opposé à l'officier ; jamais pour un écran de vue, refusé par le serveur), `vue` (vue d'écran ou null, défaut null, calculée par le serveur pour un écran de vue), (0.31.0) `ecrans` (tableau d'entiers, défaut `[]` : écrans de Windows du même PC couverts en plus par la fenêtre de la place, au plus `ECRANS_JOINTS_MAX`, seulement pour une place qui a son écran ; un même écran couvert par deux places est refusé), `son` (booléen, défaut faux : sortie son de la cabine, une seule place par cabine), (0.31.0) `portrait` (booléen, défaut faux : écran d'un PC tourné en portrait, Windows réglé de même ; un appareil Android s'oriente seul) ; `instruments` (tableau de chaînes, défaut `INSTRUMENTS`) ; `type_navire`, `nom` (chaînes, défaut `""`) |
+| disposition | objet ou null | facultatif (`null`) | `{oeil, places, instruments, type_navire, nom}` : `oeil` (objet `{x, y, hauteur}`, obligatoire : m dans le repère de la cabine vue de dessus, x vers tribord, y vers l'avant ; `hauteur` > 0 au-dessus du plancher, obligatoire ; `x`, `y` défaut 0) ; `places` (tableau, défaut `[]`) d'objets `{nom, ident, roles, x, y, orientation, largeur, hauteur, bas, pose, vue}` : nom lisible (chaîne, `""`), écran qui l'occupe (chaîne, `""` : place libre), rôles de la fenêtre (chaîne, `""`), centre de l'écran (nombres, obligatoires, m), orientation (nombre, défaut 0 : direction du regard de l'officier qui fait face à l'écran, rad, > 0 vers tribord), taille de l'image (nombres > 0, obligatoires, m), bord bas au-dessus du plancher (nombre, défaut `BAS_ECRAN_DEFAUT`), (0.18.0) `pose` (chaîne parmi `POSES_ECRAN`, défaut `debout` : écran debout, image verticale ; `plat` : écran posé à plat sur le pupitre, image horizontale à la hauteur `bas`, `hauteur` étant sa profondeur le long de la normale, haut de l'image du côté opposé à l'officier ; jamais pour un écran de vue, refusé par le serveur), `vue` (vue d'écran ou null, défaut null, calculée par le serveur pour un écran de vue), (0.31.0) `ecrans` (tableau d'entiers, défaut `[]` : écrans de Windows du même PC couverts en plus par la fenêtre de la place, au plus `ECRANS_JOINTS_MAX`, seulement pour une place qui a son écran ; un même écran couvert par deux places est refusé), `son` (booléen, défaut faux : sortie son de la cabine, une seule place par cabine), (0.31.0) `portrait` (booléen, défaut faux : écran d'un PC tourné en portrait, Windows réglé de même ; un appareil Android s'oriente seul), (0.31.0) `gps` et `gyro` (entiers, l'un de `NUMEROS_CAPTEUR`, défaut 1 : GPS et gyro dont la fenêtre de la place montre les mesures ; le configurateur les propose aux places qui montrent un GPS ou un cap), (0.31.0) `plein_ecran` (booléen, défaut faux : fenêtre de la place en plein écran ; sans effet sur Android et pour une place à écrans joints) ; `instruments` (tableau de chaînes, défaut `INSTRUMENTS` ; nom inconnu écarté par le serveur ; une configuration enregistrée aux anciens noms `gps`, `gyro` se lit avec leurs deux capteurs) ; `type_navire`, `nom` (chaînes, défaut `""`) |
 
 Vue d'un écran (objet `{azimut, gauche, droite, bas, haut}`, nombres obligatoires) : azimut de la normale de l'écran
 vu de l'œil (rad, > 0 vers tribord) ; bords gauche, droit, bas, haut de l'image en projection décentrée sur le plan de
@@ -1285,7 +1285,9 @@ sont pas envoyés.
 
 0.16.0 : `preparation.navires[].instruments` (tableau de chaînes parmi `INSTRUMENTS`, facultatif : tous) : instruments
 en service du navire, réglés par l'instructeur au chargement (message `preparation`, scénario : `[[navires]]
-instruments`) ; la cabine ne voit une grandeur que par un instrument en service.
+instruments`) ; la cabine ne voit une grandeur que par un instrument en service. 0.31.0 : GPS 1 et GPS 2, GYRO 1 et
+GYRO 2 chacun en service ou non ; un nom hors de `INSTRUMENTS` reçu dans ce message rend le navire invalide (`motif`) ;
+les anciens noms d'un scénario enregistré (`gps`, `gyro`) sont lus comme leurs deux capteurs (`lire_instruments`).
 
 ### accuse
 
@@ -1334,7 +1336,7 @@ Le serveur relaie aussi le message `vue` (§ 5) aux autres fenêtres du navire, 
 
 ```json
 {"type": "etat_pilote", "navire": "eflexer", "pilote": {"mode": "cap", "cap": 0.5236, "gain": 1.5, "contre_barre": 3.0, "limite": 0.349066, "taux_max": 0.008727, "ecart_alarme": 0.174533, "alarme": false, "virage": true}}
-{"type": "etat_pilote", "navire": "eflexer", "pilote": {"mode": "manuel", "cap": 0.5236, "gain": 3.0, "contre_barre": 3.0, "limite": 0.349066, "taux_max": 0.008727, "ecart_alarme": 0.174533, "source": "gyro", "source_absente": true}}
+{"type": "etat_pilote", "navire": "eflexer", "pilote": {"mode": "manuel", "cap": 0.5236, "gain": 3.0, "contre_barre": 3.0, "limite": 0.349066, "taux_max": 0.008727, "ecart_alarme": 0.174533, "source": "gyro1", "source_absente": true}}
 ```
 
 (0.15.1) État du pilote automatique d'un navire, envoyé à ses fenêtres de cabine à l'embarquement (après bienvenue, ou
@@ -1347,7 +1349,7 @@ barre est la barre ordonnée de l'état (`etat.navires[].barre_ordonnee`, `barre
 | Champ | Type | Présence (défaut) | Sens |
 |---|---|---|---|
 | navire | chaîne non vide | obligatoire | navire |
-| pilote | objet | obligatoire | `mode` (chaîne, obligatoire, l'un de `MODES_PILOTE`) ; `cap` (nombre, obligatoire : cap à suivre, rad vrai) ; `gain`, `limite`, `taux_max`, `ecart_alarme` (nombres > 0, obligatoires) ; `contre_barre` (nombre, obligatoire) ; `alarme` (booléen, facultatif, false : écart de cap au-delà de l'écart d'alarme, hystérésis à 80 %) ; `virage` (booléen, facultatif, false : changement de cap en cours) ; (0.16.0) `source` (chaîne, facultative, `gyro`) ; `source_absente` (booléen, facultatif, false : alarme `pilote:source`, la source du cap en vigueur est absente) ; (0.20.0) `methode` (chaîne, facultative, `taux`), `rayon` (nombre > 0, facultatif, `RAYON_PILOTE_DEFAUT`) ; unités du message `pilote` |
+| pilote | objet | obligatoire | `mode` (chaîne, obligatoire, l'un de `MODES_PILOTE`) ; `cap` (nombre, obligatoire : cap à suivre, rad vrai) ; `gain`, `limite`, `taux_max`, `ecart_alarme` (nombres > 0, obligatoires) ; `contre_barre` (nombre, obligatoire) ; `alarme` (booléen, facultatif, false : écart de cap au-delà de l'écart d'alarme, hystérésis à 80 %) ; `virage` (booléen, facultatif, false : changement de cap en cours) ; (0.16.0) `source` (chaîne, facultative, `gyro1` depuis la 0.31.0 : l'une de `SOURCES_CAP`) ; `source_absente` (booléen, facultatif, false : alarme `pilote:source`, la source du cap en vigueur est absente) ; (0.20.0) `methode` (chaîne, facultative, `taux`), `rayon` (nombre > 0, facultatif, `RAYON_PILOTE_DEFAUT`) ; unités du message `pilote` |
 
 ### etat_commande
 
@@ -1411,6 +1413,8 @@ l'instructeur (et suit dès lors ses affectations, sauf une simple identificatio
 | clignoter | booléen | facultatif (`false`) | faire clignoter le grand numéro (identification) |
 | ecrans | tableau d'entiers | facultatif (`[]`) | (0.31.0) écrans de Windows que couvre la fenêtre, le sien d'abord (`[]` : le sien seul) ; la fenêtre s'étend sur leur rectangle |
 | son | booléen | facultatif (`true`) | (0.31.0) sortie son de la cabine (faux : fenêtre muette) : la place choisie, sinon la première vue 3D, vue + conning, conning, signaux |
+| gps, gyro | entiers | facultatifs (1) | (0.31.0) GPS (1 ou 2) et gyro (1 ou 2) de la place (`places[].gps`, `places[].gyro`) : tout ce que la fenêtre montre d'un GPS (position, route et vitesse fond, heure) vient de son GPS (source `GP0001` ou `GP0002`), tout ce qu'elle montre d'un gyro (cap vrai, giration) de son gyro (`HE0001` ou `HE0002`) ; capteur hors service : afficheur noir. Fenêtre sans place (ligne de commande) : GPS 1, GYRO 1 |
+| plein_ecran | booléen | facultatif (`false`) | (0.31.0) fenêtre de la place en plein écran (`places[].plein_ecran`), sinon en fenêtre sur son écran ; appliqué à chaque changement de la valeur (une affectation renvoyée ne défait pas un F11) ; sans effet sur Android (toujours plein écran) et pour une fenêtre étendue à plusieurs écrans (`ecrans`) |
 | portrait | booléen | facultatif (`false`) | (0.31.0) écran de la place tourné en portrait (`places[].portrait`) ; sous Windows, l'orientation de l'écran est celle de Windows (la fenêtre signale un écart dans son journal) ; un appareil Android prend seul l'orientation qui montre l'instrument le plus grand |
 
 ### cabines
@@ -1731,7 +1735,7 @@ de navire.
 |---|---|---|---|
 | pas, heure, pause | comme `etat` | obligatoires | |
 | exercice, declenche, soleil, lune | comme `etat` | facultatifs (mêmes défauts) | `soleil` : à l'heure d'éclairage (le jour et la nuit se voient de la passerelle) ; `lune` : 0.22.0 |
-| navire | objet | obligatoire | `nom` ; les champs d'état des commandes de `etat.navires[]` (`CHAMPS_ETAT_COMMANDES` : barres ordonnées et réelles, régimes, pas, leviers, modes, propulseurs, puissances, drapeaux, air, alarmes machine, alertes, fige, choisis, feux, marques ; mêmes types, présences et défauts) ; `instruments` (tableau de chaînes, défaut `INSTRUMENTS`) : instruments en service ; (0.31.0) `afficheurs_allumes` (tableau de chaînes « instrument/copie », défaut `[]` : tous éteints) ; `ais` (objet `{en_service: booléen, défaut vrai ; statut: entier, défaut 0}`, défaut en service, statut 0 ; (0.20.0) données de voyage `destination` (chaîne, défaut `""`), `tirant` (nombre ≥ 0, défaut 0), `eta` (chaîne, défaut `""`), `personnes` (entier, défaut 0), publiées seulement si elles ont été réglées) |
+| navire | objet | obligatoire | `nom` ; les champs d'état des commandes de `etat.navires[]` (`CHAMPS_ETAT_COMMANDES` : barres ordonnées et réelles, régimes, pas, leviers, modes, propulseurs, puissances, drapeaux, air, alarmes machine, alertes, fige, choisis, feux, marques ; mêmes types, présences et défauts) ; `instruments` (tableau de chaînes, défaut `INSTRUMENTS`) : instruments en service (0.31.0 : capteurs, `gps1`…) ; (0.31.0) `afficheurs_allumes` (tableau de chaînes « instrument/copie », instrument : code d'afficheur de `AFFICHEURS`, défaut `[]` : tous éteints) ; `ais` (objet `{en_service: booléen, défaut vrai ; statut: entier, défaut 0}`, défaut en service, statut 0 ; (0.20.0) données de voyage `destination` (chaîne, défaut `""`), `tirant` (nombre ≥ 0, défaut 0), `eta` (chaîne, défaut `""`), `personnes` (entier, défaut 0), publiées seulement si elles ont été réglées) |
 
 ### Datagrammes NMEA (serveur → fenêtres d'instruments, 0.16.0)
 
@@ -1739,7 +1743,8 @@ Les capteurs du serveur (`pytheas/serveur/capteurs/`) mesurent, pour chaque navi
 instrument en service (valeurs publiées, sans bruit ni panne avant J16), et le serveur émet les phrases NMEA 0183
 correspondantes (`pytheas/commun/nmea.py`, note `docs/recherches/j9a_capteurs_nmea.md`) au format **IEC 61162-450**
 (éd. 2, 2018) : un datagramme commence par l'en-tête `UdPbC` suivi d'un octet nul, puis chaque phrase est précédée de
-son bloc d'étiquette `\s:<source>,n:<ligne>*hh\` (source : talker et numéro, `GP0001` GPS, `HE0001` gyrocompas,
+son bloc d'étiquette `\s:<source>,n:<ligne>*hh\` (source : talker et numéro, `GP0001` et `GP0002` GPS 1 et 2,
+`HE0001` et `HE0002` gyrocompas 1 et 2 (0.31.0 ; mêmes phrases, chaque capteur n'émet que s'il est en service),
 `HC0001` compas magnétique, `VD0001` loch, `SD0001` et `SD0002` sondeur avant et arrière, `WI0001` anémomètre,
 `II0001` barre et clinomètre, `AI0001` AIS ; `n` de 1 à 999, cyclique ; `g:` pour un message AIS en plusieurs phrases)
 et suivie de CR LF. Phrases : GGA, RMC, VTG, ZDA (1 Hz) ; HDT, ROT (10 Hz) ; HDG (10 Hz) ; VBW (2 Hz) ; DPT, DBT
@@ -1753,7 +1758,10 @@ ne sort pas plus souvent qu'une publication (`periode_etats` s d'horloge, soit 2
 sont pas lues par `lire_message` ; Phileas les lit (`Phileas/reseau/nmea.gd`) et remplit les mesures de ses
 instruments. Le même NMEA part de chaque cabine vers l'adresse de la cabine (section `[nmea]` de config_locale.toml :
 port 10110 + n − 1 pour la cabine n, format 450 ou brut, multidiffusion 239.192.0.n), pour OpenCPN
-(installation/NOTICE_OPENCPN.md).
+(installation/NOTICE_OPENCPN.md). La forme 0183 brute, sans source, ne porte ni `SD0002`, ni `GP0002`, ni `HE0002`
+(GPS 1, GYRO 1 et le transducteur avant seuls) ; un lecteur lit une phrase sans source comme celle du capteur 1.
+Clés des mesures lues : noms de `INSTRUMENTS` (`gps1`, `gps2`, `gyro1`, `gyro2`…), trames d'exemple communes dans
+`pytheas/commun/exemples_nmea/` (`gps2_450`, `gyro2_450` : GPS 2 et GYRO 2).
 
 ### prediction (retiré en 0.7.0)
 
@@ -1890,19 +1898,21 @@ case en dB au-dessus du bruit = `zero + code × pas_db` (vidéo brute, avant gai
 | COMMANDE_EN_SERVICE | `propulseurs_en_service` | commande commune des propulseurs d'étrave : nombre en service (J6a ; refusée aux cabines depuis la 0.15.1, relue au rejeu) |
 | COMMANDE_CHOIX_PROPULSEURS | `propulseurs_choisis` | (0.15.1) propulseurs d'étrave en service, au choix : masque de bits |
 | TYPES_INSTRUCTEUR | `simulation`, `environnement`, `preparation`, `exercice`, `liberer`, `scenario`, `arret_serveur`, `deplacer`, `eclairage`, `zones`, `configurateur`, `pnj`, `route` | messages réservés au poste instructeur (J6a ; `arret_serveur` : 0.13.2 ; `deplacer` : 0.15.2 ; `eclairage` : 0.16.0 ; `configurateur` : 0.17.0 ; `pnj`, `route` : 0.18.0 ; `zones` : 0.22.0) |
-| INSTRUMENTS | `gps`, `gyro`, `magnetique`, `loch`, `sondeur`, `anemometre`, `clinometre`, `ais` | (0.16.0) instruments d'un navire (tous en service par défaut) |
+| INSTRUMENTS | `gps1`, `gps2`, `gyro1`, `gyro2`, `magnetique`, `loch`, `sondeur`, `anemometre`, `clinometre`, `ais` | (0.16.0) instruments d'un navire (tous en service par défaut) ; (0.31.0) deux GPS et deux gyros (`INSTRUMENT_GPS1`, `INSTRUMENT_GPS2`, `INSTRUMENT_GYRO1`, `INSTRUMENT_GYRO2`) |
+| INSTRUMENTS_ANCIENS | `gps` : `gps1`, `gps2` ; `gyro` : `gyro1`, `gyro2` | (0.31.0) ancien nom d'instrument d'un scénario ou d'une configuration de cabine enregistrés, lu comme ses deux capteurs (`lire_instruments`) |
+| AFFICHEURS, NUMEROS_CAPTEUR | `gps`, `gyro`, `magnetique`, `loch`, `sondeur`, `anemometre`, `clinometre`, `ais` ; 1, 2 | (0.31.0) codes d'afficheur (`INSTRUMENT_GPS`, `INSTRUMENT_GYRO` : sortes d'affichage, pas des capteurs) ; GPS et gyro d'une place |
 | FENETRES_INSTRUMENTS, FENETRE_VUE_CONNING | `gps`, `gyro`, `loch`, `clinometre` ; `vue_conning` | (0.16.0) rôles de fenêtre des instruments (le sondeur l'est depuis J7 ; `gyro` : gyrocompas et compas magnétique) ; vue 3D et bande d'instruments sur un écran |
 | FENETRES_RETIREES | `ais` : `fa170` ; `anemometre` : `rd33` ; `magnetique` : `gyro` | rôles de fenêtre retirés (Furuno partout), refusés avec le rôle qui les remplace |
 | FENETRES_COMMANDE | `tout_en_un`, `conning`, `vue_conning`, `conduite`, `pilote`, `navipilot` | (0.16.0) fenêtres qui peuvent prendre la commande (`conduite` : 0.17.0 ; `navipilot` : 0.20.0) ; celles qui ne conduisent pas ne prennent que les safrans (07/11/2026) |
 | GROUPE_MACHINES, GROUPE_BARRE, GROUPE_PROPULSEURS, PREFIXE_GROUPE_SAFRAN | `machines`, `barre`, `propulseurs`, `safran_` | (07/11/2026) groupes d'organes d'un navire |
 | GROUPE_SAFRANS | `safrans` | (07/11/2026) message `commande` : tous les safrans |
 | FENETRES_VERITE, FENETRES_MONDE | `tout_en_un` ; `vue3d`, `vue_conning` | (0.16.0) fenêtres de cabine qui reçoivent `etat` (vérité) ; qui reçoivent `monde` |
-| SOURCES_CAP, STATUT_AIS_MAX | `gyro`, `magnetique` ; 15 | (0.16.0) sources du cap du pilote ; statut de navigation AIS maximal |
+| SOURCES_CAP, STATUT_AIS_MAX | `gyro1`, `gyro2`, `magnetique` ; 15 | (0.16.0) sources du cap du pilote (0.31.0 : GYRO 1, GYRO 2) ; statut de navigation AIS maximal |
 | ACTION_DECLENCHER | `declencher` | (0.16.0) action du message `exercice` : déclenchement du temps |
 | TRANSITION_ECLAIRAGE_DEFAUT, TRANSITION_ECLAIRAGE_MAX | 5.0 ; 60.0 | (0.16.0) s : fondu de l'heure d'éclairage dans les vues (ESTIME, choix d'affichage), borne |
 | VITESSE_DEPLACEMENT_MAX | 15.433333333333334 | (0.15.2) m/s, vitesse fond au plus d'un navire déplacé par l'instructeur (30 nœuds, comme les vitesses de départ de la préparation) |
 | PORT_TCP_DEFAUT, PORT_UDP_DEFAUT | 47300, 47301 | ports par défaut du serveur |
-| TAILLE_MAX_LIGNE | 65536 | octets d'une ligne TCP, `"\n"` compris |
+| TAILLE_MAX_LIGNE | 524288 | octets d'une ligne TCP, `"\n"` compris (65536 jusqu'à la 0.27.0) |
 | TAILLE_MAX_DATAGRAMME | 8192 | octets d'un datagramme |
 | PERIODE_ETATS | 0.1 | s d'horloge entre deux états (10 Hz) |
 | PERIODE_ABONNEMENT, DUREE_ABONNEMENT | 1.0, 5.0 | s : renouvellement, expiration de l'abonnement UDP |
@@ -2091,7 +2101,14 @@ de `monde`, `zones` (`[]`) de la préparation, `champs` (faux) du bonjour.
 0.31.0 : ajouts valides `afficheur_copie`, `scenario_supprimer`, `configurateur_renommer_cabine`,
 `configurateur_supprimer_cabine`, `affectation_ecrans_joints`, `ecran_fenetre`, `efforts` ; `instruments` porte
 `afficheurs_allumes` ; les `lu` des trames `afficheur`, `ecran`, `affectation`, `cabines`, `configurateur`, `salle` et
-`instruments`, inchangées, ont gagné les défauts des nouveaux champs.
+`instruments`, inchangées, ont gagné les défauts des nouveaux champs. Deux GPS et deux gyros : ajouts valides
+`affectation_capteurs`, `configurateur_disposer_capteurs`, `pilote_gyro2` ; refus `affectation_gps_3`,
+`configurateur_place_gyro_0` ; trames `instruments`, `cabines`, `configurateur_disposer`, `configurateur_ecran_a_plat`
+aux nouveaux noms des instruments, `etat_pilote_rayon` et `etat_pilote_source_absente` à la source `gyro1` ; les `lu`
+des trames `accuse_pilote`, `etat_pilote`, `etat_pilote_minimal` (source par défaut `gyro1`), `instruments_minimal`,
+`instruments_voyage`, `preparation`, `preparation_pnj`, `salle`, `salle_routes` (instruments par défaut),
+`affectation_*`, `cabines` et `configurateur_*` (`gps` et `gyro` des places, 1), inchangées, ont gagné les nouveaux
+défauts.
 
 0.26.0 : ajouts valides `pnj_livree`, `pnj_ajouter_statut`, `route_statut`, `etat_statut` (valeurs d'illustration) ;
 refus `pnj_livree_sans_livree`, `pnj_statut_inconnu`, `route_statut_inconnu`, `preparation_statut_cabine` ; les `lu`

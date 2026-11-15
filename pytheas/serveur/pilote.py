@@ -20,12 +20,13 @@ Reprise en manuel : tout ordre de barre (« barre » ou « barre_<nom> ») donn�
 pilote en manuel, comme sur un vrai pupitre où la barre à main reprend la main (choix retenu : la reprise se fait
 par l'ordre lui-même, sans sélecteur à basculer d'abord).
 
-Source du cap (0.16.0, choix d'ETDEL) : le pilote tient le cap du gyrocompas (« gyro », défaut) ou celui du compas
-magnétique (« magnetique ») ; champ public `source` (SOURCES_CAP). Les mesures passées au pilote (`Mesures.cap`) sont
-toujours celles de la source en vigueur : c'est le monde qui les fournit. Au changement de source (`regler`, avec les
-mesures de la NOUVELLE source), reprise sans à-coup : cap à suivre et cap de référence repartent du cap mesuré par la
-nouvelle source, intégrale remise à zéro, pas de virage. Un état sans champ « source » (session antérieure) se lit
-comme « gyro ». Le cap à suivre n'est jamais arrondi (retenu, publié et journalisé tel qu'il est donné en radians).
+Source du cap (0.16.0, choix d'ETDEL ; 0.31.0 : deux gyrocompas) : le pilote tient le cap du gyrocompas 1 (« gyro1 »,
+défaut), du gyrocompas 2 (« gyro2 ») ou du compas magnétique (« magnetique ») ; champ public `source` (SOURCES_CAP).
+Les mesures passées au pilote (`Mesures.cap`) sont toujours celles de la source en vigueur : c'est le monde qui les
+fournit (GYRO 1 et GYRO 2 donnent la même mesure jusqu'à J16). Au changement de source (`regler`, avec les mesures de
+la NOUVELLE source), reprise sans à-coup : cap à suivre et cap de référence repartent du cap mesuré par la nouvelle
+source, intégrale remise à zéro, pas de virage. Un état sans champ « source » (0.15.x) se lit comme GYRO 1. Le cap à
+suivre n'est jamais arrondi (retenu, publié et journalisé tel qu'il est donné en radians).
 
 Source absente (§ 6.9, § 6.10 ; sources absentes données par le monde : instrument hors service ; un afficheur
 éteint ne retire pas la source, § 6.5) : le passage en mode cap et le passage à une source absente sont refusés
@@ -112,11 +113,12 @@ LOI_0151 = 1
 LOI_0160 = 2
 LOIS_PILOTE = (LOI_0151, LOI_0160)
 LOI_PILOTE = LOI_0160                         # loi des pilotes neufs
-# Source du cap tenu (choix d'ETDEL, 0.16.0) ; recopiée dans le protocole.
-SOURCE_GYRO = "gyro"
+# Source du cap tenu (choix d'ETDEL, 0.16.0 ; 0.31.0 : GYRO 1 et GYRO 2) ; recopiée dans le protocole.
+SOURCE_GYRO1 = "gyro1"
+SOURCE_GYRO2 = "gyro2"
 SOURCE_MAGNETIQUE = "magnetique"
-SOURCES_CAP = (SOURCE_GYRO, SOURCE_MAGNETIQUE)
-SOURCE_DEFAUT = SOURCE_GYRO
+SOURCES_CAP = (SOURCE_GYRO1, SOURCE_GYRO2, SOURCE_MAGNETIQUE)
+SOURCE_DEFAUT = SOURCE_GYRO1
 
 # Réglages par défaut de la loi 2 (ESTIME, méthode : banc du pilote sur les trois navires joués, avec et sans vent fort,
 # et rejeu de la session d'ETDEL ; docs/recherches/j9a_pilote.md § 4). Loi 1 : 1,5 et 4,5 (constantes _0151).
@@ -220,7 +222,7 @@ def loi(pilote: Mapping[str, Any]) -> int:
 
 
 def source(pilote: Mapping[str, Any]) -> str:
-    """Source du cap tenu par un état de pilote (sans champ « source » : gyro, état de la 0.15.x)."""
+    """Source du cap tenu par un état de pilote (sans champ « source » : GYRO 1, état de la 0.15.x)."""
     return str(pilote.get("source", SOURCE_DEFAUT))
 
 
@@ -539,7 +541,7 @@ def _pas_0151(pilote: Mapping[str, Any], parametres: ParametresPilote, mesures: 
 
 def etat_public(pilote: Mapping[str, Any]) -> dict[str, Any]:
     """Forme publiée de l'état du pilote (etat_pilote, accuse.pilote) : CHAMPS_PUBLICS, nombres en flottants sans
-    arrondi ; source « gyro » pour un état sans source (0.15.x)."""
+    arrondi ; source GYRO 1 pour un état sans source (0.15.x)."""
     public: dict[str, Any] = {}
     for cle in CHAMPS_PUBLICS:
         if cle == "source":
