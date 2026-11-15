@@ -329,7 +329,7 @@ fermeture.
 | role | chaîne | facultatif (`"cabine"`) | (J6a) rôle demandé, l'un de `ROLES` : `"cabine"` ou `"instructeur"` ; tout autre rôle vaut `refus` (§ 3.1) ; `"poste"` jusqu'à la 0.12.0 |
 | cle | chaîne ou null | facultatif (`null`) | (J6a) poste instructeur : la clé secrète du serveur ; absente ou fausse : `refus` |
 | navire | chaîne ou null | facultatif (`null`) | (J6a) cabine : navire demandé ; `null` : le premier navire attribué à une cabine ; (0.13.2) `""` : aucun pour l'instant, la fenêtre choisira par le message `cabine` (écran d'accueil de Phileas : la session n'occupe aucun navire avant ce choix) |
-| fenetre | chaîne | facultatif (`FENETRE_DEFAUT`) | (J6a) rôle de la fenêtre d'une cabine, l'un de `FENETRES` (`radar` : à venir) ; 0.13.2 : seules `tout_en_un` et `conning` donnent des ordres, et `tout_en_un` est exclusive (§ 3.1) ; un rôle inconnu est lu tel quel et n'affiche que ; (J7) ou plusieurs rôles d'onglets regroupés (« sondeur,feux », § 3.1) ; 0.16.0 : `vue_conning` (Phileas Vue sur un écran, conduit) et rôles des instruments (`FENETRES_INSTRUMENTS`, regroupables) |
+| fenetre | chaîne | facultatif (`FENETRE_DEFAUT`) | (J6a) rôle de la fenêtre d'une cabine, l'un de `FENETRES` (J20 : `radar`, Phileas Radar, un radar du serveur par fenêtre, message `radar`) ; 0.13.2 : seules `tout_en_un` et `conning` donnent des ordres, et `tout_en_un` est exclusive (§ 3.1) ; un rôle inconnu est lu tel quel et n'affiche que ; (J7) ou plusieurs rôles d'onglets regroupés (« sondeur,feux », § 3.1) ; 0.16.0 : `vue_conning` (Phileas Vue sur un écran, conduit) et rôles des instruments (`FENETRES_INSTRUMENTS`, regroupables) |
 | poste | chaîne | facultatif (`""`) | (0.16.0) nom du PC qui porte la fenêtre (identité de la fenêtre, liste des fenêtres par PC du poste instructeur) |
 | numero | entier | facultatif (`1`) | (0.16.0) rang de la fenêtre sur ce PC (plusieurs Phileas Vue sur un même PC) |
 | vue_liee | booléen | facultatif (`false`) | (0.17.0) vue panoramique liée aux autres vues liées du navire (§ 3.1, message `vue`) |
@@ -949,13 +949,18 @@ de voyage sont publiées dans `instruments.navire.ais` (absentes : non disponibl
 
 ```json
 {"type": "radar", "id": 70, "navire": "propre", "emission": true, "portee": 11112.0, "impulsion": 0,
- "emetteur": 1, "afc": false, "accord": 0.48}
+ "emetteur": 1, "afc": false, "accord": 0.48, "port_video": 47303}
 ```
 
-(J20, 0.39.0, cabine, fenêtre `radar` : `FENETRES_RADAR`) Réglages de l'émetteur-récepteur du radar du navire, lancé
-par `--radar` (§ 6.3 des consignes) : appliqués par le processus radar au rayon suivant ; accusé, ou `erreur` (navire
-sans radar en service, échelle, impulsion ou émetteur inconnu). Au moins l'un des six champs. Non journalisés pour le
-rejeu (à venir). La vidéo part en UDP (§ 7, « vidéo radar »). Deux émetteurs-récepteurs par navire (TX A, TX B :
+(J20, 0.39.0, cabine, fenêtre `radar` : `FENETRES_RADAR`) Réglages de l'émetteur-récepteur du radar de la fenêtre
+(§ 6.3 des consignes) : appliqués par le processus radar au rayon suivant ; accusé, ou `erreur` (échelle, impulsion ou
+émetteur inconnu, port vidéo hors de 1 à 65535). Au moins l'un des six réglages (`port_video` seul ne suffit pas).
+**Un radar par fenêtre radar**, comme deux radars sur une passerelle : le serveur lance le processus radar de la
+fenêtre au premier message avec `emission` vrai, pour le navire de la cabine, vidéo vers l'adresse de la session TCP
+et `port_video` ; en veille, il ne calcule rien et garde le processus, pour un retour immédiat en émission ; il
+l'arrête à la fermeture de la session et quand la cabine change de navire. Réglages reçus en veille avant le premier
+démarrage : gardés et appliqués au démarrage ; oubliés au changement de navire. Non journalisés pour le rejeu (à
+venir). La vidéo part en UDP (§ 7, « vidéo radar »). Deux émetteurs-récepteurs par navire (TX A, TX B :
 `[[radars]]` de la fiche, sinon bande X puis bande S) : le serveur ne calcule que celui choisi (interswitch) ; à la
 bascule, l'autre s'arrête et le nouveau part au lot suivant (0,1 s simulée au plus) avec l'échelle et l'impulsion en
 cours. Accord (TUNE, AFC/MAN) : en AFC, désaccord ramené à zéro en 2,5 s ; en MAN, désaccord de
@@ -971,6 +976,7 @@ cours. Accord (TUNE, AFC/MAN) : en AFC, désaccord ramené à zéro en 2,5 s ; e
 | emetteur | entier ou null | facultatif (`null` : inchangé) | émetteur-récepteur calculé : 0 TX A, 1 TX B (au-delà des émetteurs du navire : `erreur`) |
 | afc | booléen ou null | facultatif (`null` : inchangé) | vrai : accord automatique (AFC) ; faux : manuel (MAN) ; vrai au départ |
 | accord | nombre ou null | facultatif (`null` : inchangé) | position de la commande manuelle TUNE, de 0 à 1 (0,5 : accordé) ; sans effet en AFC, sauf comme point de départ de l'AFC |
+| port_video | entier ou null | facultatif (`null` : 47302, `PORT_VIDEO_DEFAUT`) | port UDP où la fenêtre attend la vidéo (`--port-radar` de Phileas), de 1 à 65535 ; lu au démarrage du radar de la fenêtre |
 
 ### eclairage
 
@@ -1774,8 +1780,9 @@ par le poste à partir de `u`, `v`, `r` et du cap de l'état.
 
 ### vidéo radar (processus radar → client radar)
 
-(J20, 0.39.0) Vidéo brute du radar de `--radar`, calculée depuis l'antenne (§ 6.3 des consignes), en UDP vers
-`--radar-video adresse:port` (127.0.0.1:47302 par défaut, `PORT_VIDEO_DEFAUT`), hors abonnement : un rayon par
+(J20, 0.39.0) Vidéo brute du radar d'une fenêtre radar, calculée depuis l'antenne (§ 6.3 des consignes), en UDP vers
+l'adresse de sa session TCP et le `port_video` de son message `radar` (47302 par défaut, `PORT_VIDEO_DEFAUT`), hors
+abonnement : un rayon par
 datagramme de 1 072 octets (sous 1 400 : pas de fragmentation ; un rayon perdu reste celui du tour précédent chez le
 client), binaire petit-boutiste, codé et décodé par `pytheas/serveur/capteurs/radar/video.py` (`coder`, `decoder`).
 8 bits par case : 0,88 Mo/s par radar à 24 tr/min (réseau filaire). Cases de l'antenne vers la portée ; valeur d'une
@@ -2117,7 +2124,8 @@ des trames antérieures, inchangées, ont gagné les défauts `etat.navires[].st
 
 0.39.0 (J20) : ajout valide `navires_radars` (antennes du KVLCC2 calculées par le serveur) ; refus
 `navires_radar_bande_inconnue`, `navires_radar_sans_hauteur`, `navires_radars_objet` ; les `lu` des trames `navires`
-antérieures, inchangées, ont gagné le défaut `navires[].radars` (`[]`).
+antérieures, inchangées, ont gagné le défaut `navires[].radars` (`[]`). Ajout valide `radar` (réglages et
+`port_video`) ; refus `radar_port_video_zero`.
 
 ## 12. Écarts au cahier des charges
 

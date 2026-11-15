@@ -176,6 +176,7 @@ import hashlib
 import math
 import secrets
 import socket
+import threading
 import time
 from datetime import timedelta
 from dataclasses import dataclass
@@ -310,6 +311,8 @@ class _Session:
     ecran_ident: str = ""              # 0.17.0 : écran annoncé (message ecran) ; "" : aucun
     ecran_libre: bool = True           # 0.17.0 : fenêtre à rôle propre, affectée seulement à la demande de l'instructeur
     affectation: dict | None = None    # 0.17.0 : dernière affectation envoyée (sans « clignoter »)
+    radar: Any = None                  # J20 : ServeurRadar de la fenêtre radar (créé à la première émission), ou None
+    reglages_radar: Any = None         # J20 : réglages reçus (Reglages), gardés en veille et appliqués au démarrage
 
     @property
     def fenetre_id(self) -> str:
@@ -421,6 +424,7 @@ class ServeurReseau:
         # 0.17.0 (J9b) : écrans des cabines, dispositions et configurations (dossier None : rien n'est écrit).
         self.cabines = Cabines(dossier_cabines)
         self._clignoter: set[str] = set()
+        self._arrets_radar: list[threading.Thread] = []   # J20 : radars en cours d'arrêt, attendus par `arreter`
 
     def installer(self, exercice: Exercice, boucle: Any) -> None:
         """J6a : nouvel exercice servi (préparation changée, lancement, arrêt) : description recodée, instantané initial
@@ -591,6 +595,8 @@ class ServeurReseau:
             for tache in restantes:
                 tache.cancel()
             await asyncio.gather(*restantes, return_exceptions=True)
+        if self._arrets_radar:                  # J20 : bilans des radars écrits avant celui du serveur
+            await asyncio.to_thread(lambda: [thread.join() for thread in self._arrets_radar])
         if self.sortie_nmea is not None:
             self.sortie_nmea.fermer()
         if self._transport_udp is not None:
@@ -659,6 +665,7 @@ class ServeurReseau:
                 if session.sifflet_tenu and not self._arrete:
                     self._couper_sifflet(session)        # J7 : sifflet tenu d'une fenêtre perdue
                 self._liberer_commande(session)          # 0.16.0 : poste aux commandes fermé : commande vacante
+                self._arreter_radar(session)             # J20 : fenêtre radar fermée
                 if session.ecran_ident and not self._arrete:  # 0.17.0 : écran parti (absent au configurateur)
                     asyncio.get_running_loop().create_task(self._diffuser_cabines())
                 if session.role == ROLE_CABINE and session.navire and not self._arrete:
@@ -865,6 +872,7 @@ class ServeurReseau:
         for session in cabines:                       # 0.16.0 : poste aux commandes qui change de navire
             if anciens.get(session.jeton) != session.navire:
                 self._liberer_commande(session, anciens.get(session.jeton, ""))
+                self._arreter_radar(session)             # J20 : radar de l'ancien navire
             self._assigner_commande(session)
         lignes = (self._navires_seuls or self._lignes_description) if description else b""
         if description:
@@ -1207,6 +1215,7 @@ class ServeurReseau:
         changement = "" if fenetre == session.fenetre else f", fenêtre {_abreger(fenetre, LONGUEUR_MAX_NOM)}"
         if nom != session.navire:
             self._liberer_commande(session)               # poste passé à un autre navire
+            self._arreter_radar(session)                  # J20 : radar de l'ancien navire
         session.navire_demande = nom
         session.navire = nom
         session.fenetre = fenetre
@@ -2184,15 +2193,24 @@ class ServeurReseau:
         return {"type": ACCUSE, "id": id_message}
 
     def _radar(self, session: _Session, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:
-        """J20 : réglages de l'émetteur-récepteur du radar du navire de la cabine (fenêtre radar : émetteur TX A ou TX B,
-        émission, échelle, impulsion, accord), appliqués au rayon suivant par le processus radar."""
-        from pytheas.serveur.capteurs.radar.processus import Reglages, appliquer_reglages
+        """J20 : réglages de l'émetteur-récepteur du radar de la fenêtre (émetteur TX A ou TX B, émission, échelle,
+        impulsion, accord), appliqués au rayon suivant par son processus radar. Le radar de la fenêtre (un par fenêtre,
+        comme deux radars sur une passerelle) est créé au premier message en émission, vidéo vers l'adresse de la
+        session et `port_video` ; en veille sans radar, les réglages sont gardés pour son démarrage."""
+        from pytheas.serveur.capteurs.radar import PORT_VIDEO_DEFAUT, Reglages, ServeurRadar
+        from pytheas.serveur.capteurs.radar.antenne import antennes_du_navire
+        from pytheas.serveur.capteurs.radar.processus import appliquer_reglages
 
         lu = lire_client(message, REGLAGES_RADAR)
         nom = self._navire_cabine(session, lu["navire"], REGLAGES_RADAR, FENETRES_RADAR, "de radar")
-        radar = self.salle.radar
-        if radar is None or radar.nom_navire != nom:
-            raise ErreurProtocole(f"radar : « {nom} » n'a pas de radar en service sur ce serveur")
+        radar = session.radar
+        if radar is not None:
+            antennes = radar.antennes
+        else:
+            try:                          # émetteurs du navire, ceux qu'installera son radar (fiche illisible : défaut)
+                antennes = antennes_du_navire(self.exercice.navires[nom].donnees)
+            except (ValueError, KeyError, TypeError):
+                antennes = None
         demande: dict[str, Any] = {}
         if lu["emission"] is not None:
             demande["emission"] = lu["emission"]
@@ -2207,13 +2225,37 @@ class ServeurReseau:
         if lu["accord"] is not None:
             demande["accord"] = lu["accord"]
         try:
-            # Contrôlé sur les émetteurs du navire (mêmes échelles pour TX A et TX B).
-            appliquer_reglages(Reglages(), demande, radar.antennes)
+            # Contrôlé sur les émetteurs du navire (mêmes échelles pour TX A et TX B) ; départ en veille.
+            reglages = appliquer_reglages(session.reglages_radar or Reglages(emission=False), demande, antennes)
         except ValueError as panne:
             raise ErreurProtocole(f"radar : {panne}") from panne
-        radar.commander(**demande)
+        session.reglages_radar = reglages
         self._journal(f"{session.nom} : radar de « {nom} » : {demande}")
+        if radar is not None:
+            radar.commander(**demande)
+        elif reglages.emission:
+            pair = session.ecrivain.get_extra_info("peername")
+            port = PORT_VIDEO_DEFAUT if lu["port_video"] is None else int(lu["port_video"])
+            radar = ServeurRadar(nom, (pair[0], port), reglages, journal=self._journal)
+            radar.installer(self.exercice)               # données fixes en file, ligne « radar de … » au journal
+            session.radar = radar
+            # Copie à l'écriture : le thread physique parcourt sans verrou la liste qu'il a lue (salle.py).
+            self.salle.installations = [*self.salle.installations, radar.installer]
+            self.salle.rappels_apres_pas = [*self.salle.rappels_apres_pas, radar.rappel]
+            threading.Thread(target=radar.demarrer, name="radar-demarrage", daemon=True).start()
         return {"type": ACCUSE, "id": id_message}
+
+    def _arreter_radar(self, session: _Session) -> None:
+        """J20 : radar de la fenêtre retiré (fermeture de la session, autre navire) et arrêté dans un thread à part,
+        qui écrit son bilan ; réglages oubliés (la fenêtre renvoie les siens pour le nouveau navire)."""
+        radar, session.radar, session.reglages_radar = session.radar, None, None
+        if radar is None:
+            return
+        self.salle.rappels_apres_pas = [r for r in self.salle.rappels_apres_pas if r != radar.rappel]
+        self.salle.installations = [i for i in self.salle.installations if i != radar.installer]
+        thread = threading.Thread(target=lambda: self._journal(radar.arreter()), name="radar-arret")
+        thread.start()
+        self._arrets_radar = [t for t in self._arrets_radar if t.is_alive()] + [thread]
 
     def _ais(self, session: _Session, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:
         """0.16.0 : transpondeur AIS du navire de la cabine (en service, statut de navigation), exercice lancé ; noté

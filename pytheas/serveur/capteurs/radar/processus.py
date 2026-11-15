@@ -1,6 +1,11 @@
 # ETDEL © 2026 — radar : processus séparé, instantanés du thread physique, réglages de l'émetteur, envoi de la vidéo
 """Processus radar (§ 4.2, § 4.8) et son pendant dans le serveur.
 
+Un radar par fenêtre radar (`reseau._radar`) : créé au premier message `radar` en émission, rattaché à la session
+(navire de la cabine, vidéo vers l'adresse de la session et son port vidéo), arrêté à la fermeture de la session ou au
+changement de navire. Ni la boucle asyncio ni le thread physique n'attendent son processus : `demarrer` et `arreter`
+tournent dans un thread à part ; ce qui arrive avant le démarrage (exercice, réglages) attend dans les files.
+
 Côté serveur (`ServeurRadar`) :
 - `rappel(monde)`, ajouté à `Salle.rappels_apres_pas`, tourne dans le thread physique : tous les PAS_PAR_INSTANTANE
   pas (0,1 s simulée), il ajoute à une `collections.deque` bornée (ajout atomique, sans verrou ni appel système) un
@@ -12,7 +17,7 @@ Côté serveur (`ServeurRadar`) :
   radar, antenne du navire désigné, dimensions et σ des navires, graine), envoyées une fois ; le radar repart de zéro ;
 - `commander(**reglages)` : réglages de l'émetteur-récepteur (émetteur choisi TX A ou TX B, émission ou veille, portée,
   impulsion, accord AFC ou manuel), appliqués au premier rayon calculé après leur réception (message `radar`) ;
-- `arreter()` : fin du processus, bilan.
+- `demarrer()` : lancement du processus (thread à part) ; `arreter()` : fin du processus, bilan (thread à part).
 
 Côté processus (`boucle_radar`, contexte « spawn », numpy seul, aucune bibliothèque graphique) : à chaque instantané,
 les rayons que l'antenne balaie de cet instantané au suivant (gisement tiré de l'heure de simulation : angle =
@@ -37,16 +42,13 @@ from __future__ import annotations
 
 import math
 import multiprocessing
-import os
 import queue
 import socket
 import sys
 import time
 import threading
-import tomllib
 from collections import deque
 from dataclasses import dataclass, field, replace
-from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -158,12 +160,6 @@ def appliquer_reglages(reglages: Reglages, demande: dict, antennes: tuple[Antenn
     return nouveaux
 
 
-def lire_reglages(chemin: Path, reglages: Reglages) -> Reglages:
-    """Réglages d'un fichier TOML (mêmes clés que `appliquer_reglages`) ; ValueError ou OSError sinon."""
-    with open(chemin, "rb") as fichier:
-        return appliquer_reglages(reglages, tomllib.load(fichier))
-
-
 def rayons_a(pas: int, antenne: Antenne, pas_par_seconde: int) -> int:
     """Nombre de rayons balayés depuis le début de l'exercice jusqu'au pas `pas` (entier, sans dérive) :
     pas × tr/min × 2048 / (60 × pas par seconde), arrondi en dessous."""
@@ -175,22 +171,25 @@ class ServeurRadar:
     """Radar d'un navire du serveur (voir l'en-tête du module)."""
 
     def __init__(self, navire: str, destination: tuple[str, int], reglages: Reglages = Reglages(),
-                 fichier_reglages: Path | None = None, journal: Any = print) -> None:
+                 journal: Any = print) -> None:
         self.navire = navire
         self.nom_navire: str | None = None             # nom du navire dans l'exercice servi (installer)
         self.antennes: tuple[Antenne, ...] | None = None   # ses émetteurs-récepteurs (TX A, TX B)
         self.destination = destination
         self.reglages = reglages
-        self.fichier_reglages = fichier_reglages
         self.journal = journal
         self._numero = 0
         self._exercice: Any = None
         self._noms: tuple[str, ...] = ()
         self._meteo: tuple[float, float, float] | None = None
         self._processus: Any = None
-        self._entree: Any = None
-        self._controle: Any = None
-        self._resultats: Any = None
+        # Files créées tout de suite (rapide) : installer et commander servent avant que le processus ne tourne.
+        contexte = multiprocessing.get_context("spawn")
+        self._entree = contexte.Queue(TAILLE_FILE)
+        self._controle = contexte.Queue()
+        self._resultats = contexte.Queue()
+        self._verrou = threading.Lock()                # demarrer et arreter, chacun dans son thread
+        self._arrete = False
         self._depots: deque = deque(maxlen=TAILLE_FILE)
         self._fin_envoi = threading.Event()
         self._envoi: threading.Thread | None = None
@@ -201,17 +200,17 @@ class ServeurRadar:
         self.duree_max = 0.0
 
     def demarrer(self) -> None:
-        contexte = multiprocessing.get_context("spawn")
-        self._entree = contexte.Queue(TAILLE_FILE)
-        self._controle = contexte.Queue()
-        self._resultats = contexte.Queue()
-        self._processus = contexte.Process(
-            target=boucle_radar, name="radar", daemon=True,
-            args=(self._entree, self._controle, self._resultats, self.destination, self.reglages,
-                  None if self.fichier_reglages is None else str(self.fichier_reglages)))
-        self._processus.start()
-        self._envoi = threading.Thread(target=self._envoyer, name="radar-envoi", daemon=True)
-        self._envoi.start()
+        """Processus lancé (quelques dizaines de ms sous Windows) : à appeler hors de la boucle asyncio et du thread
+        physique. Sans effet après `arreter`."""
+        with self._verrou:
+            if self._arrete:
+                return
+            self._processus = multiprocessing.get_context("spawn").Process(
+                target=boucle_radar, name="radar", daemon=True,
+                args=(self._entree, self._controle, self._resultats, self.destination, self.reglages))
+            self._processus.start()
+            self._envoi = threading.Thread(target=self._envoyer, name="radar-envoi", daemon=True)
+            self._envoi.start()
 
     def _envoyer(self) -> None:
         """Thread d'envoi : instantanés déposés par le thread physique passés à la file du processus."""
@@ -292,24 +291,28 @@ class ServeurRadar:
         self._controle.put(("reglages", demande))
 
     def arreter(self, attente: float = 5.0) -> str:
-        """Processus arrêté ; rend le bilan (une ligne)."""
+        """Processus arrêté (jusqu'à 3 × `attente` s : à appeler hors de la boucle asyncio) ; rend le bilan (une
+        ligne)."""
         bilan: dict[str, Any] = {}
-        if self._envoi is not None:
-            self._fin_envoi.set()
-            self._envoi.join(attente)
-            self._envoi = None
-        if self._processus is not None:
-            self._controle.put(("fin",))
-            try:
-                bilan = self._resultats.get(timeout=attente)
-            except queue.Empty:
-                pass
-            self._processus.join(attente)
-            if self._processus.is_alive():
-                self._processus.terminate()
-            self._processus = None
+        with self._verrou:
+            self._arrete = True
+            if self._envoi is not None:
+                self._fin_envoi.set()
+                self._envoi.join(attente)
+                self._envoi = None
+            if self._processus is not None:
+                self._controle.put(("fin",))
+                try:
+                    bilan = self._resultats.get(timeout=attente)
+                except queue.Empty:
+                    pass
+                self._processus.join(attente)
+                if self._processus.is_alive():
+                    self._processus.terminate()
+                self._processus = None
         moyenne = self.duree_totale / self.depots * 1e6 if self.depots else 0.0
-        texte = (f"Radar : {self.depots} instantanés déposés par le thread physique ({moyenne:.1f} µs en moyenne, "
+        texte = (f"Radar de « {self.nom_navire or self.navire} » vers {self.destination[0]}:{self.destination[1]} : "
+                 f"{self.depots} instantanés déposés par le thread physique ({moyenne:.1f} µs en moyenne, "
                  f"{self.duree_max * 1e6:.1f} µs au plus), {self.jetes} jetés (file pleine)")
         if bilan:
             texte += (f" ; processus : {bilan['lots']} lots, {bilan['rayons']} rayons envoyés en "
@@ -477,15 +480,13 @@ def preparer_exercice(numero: int, donnees: dict) -> _Exercice:
     return _Exercice(numero, donnees, grille, donnees["antennes"], dict(donnees["navires"]))
 
 
-def boucle_radar(entree: Any, controle: Any, resultats: Any, destination: tuple[str, int], reglages: Reglages,
-                 fichier_reglages: str | None) -> None:
+def boucle_radar(entree: Any, controle: Any, resultats: Any, destination: tuple[str, int], reglages: Reglages) -> None:
     """Corps du processus radar (voir l'en-tête du module)."""
     prise = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     exercice: _Exercice | None = None
     bilan = {"lots": 0, "rayons": 0, "octets": 0, "calcul_moyen": 0.0, "calcul_max": 0.0, "sautes": 0,
              "erreurs": 0, "grille": "aucune"}
     calcul_total = 0.0
-    date_fichier = None
     try:
         while True:
             fin = False
@@ -515,14 +516,6 @@ def boucle_radar(entree: Any, controle: Any, resultats: Any, destination: tuple[
                         print(f"radar : {panne}", file=sys.stderr, flush=True)
             if fin:
                 break
-            if fichier_reglages is not None:              # réglages du fichier, relus quand il change
-                try:
-                    date = os.stat(fichier_reglages).st_mtime_ns
-                    if date != date_fichier:
-                        date_fichier = date
-                        reglages = lire_reglages(Path(fichier_reglages), reglages)
-                except (OSError, ValueError, tomllib.TOMLDecodeError) as panne:
-                    print(f"radar : réglages {fichier_reglages} : {panne}", file=sys.stderr, flush=True)
             try:
                 dernier = entree.get(timeout=0.05)
             except queue.Empty:
