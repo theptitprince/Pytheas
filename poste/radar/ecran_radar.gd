@@ -163,8 +163,13 @@ const LIGNES_PI := ["INDEX LINES", "DISPLAY", "ADD LINE", "REMOVE LINE", "REMOVE
 ## 11.3).
 const CADRE_MENU := Rect2(757, 272, 206, 153)
 const TOUCHE_SORTIE := Rect2(740, 581, 223, 18)
-## Menu TARGET réduit à ce qui sert (UG 8.2, 8.10–8.11) : seuils CPA et TCPA, abandon de toutes les cibles.
-const LIGNES_CIBLES := ["TARGET", "LIMITS & SETTINGS", "CPA LIMIT", "TCPA LIMIT", "CANCEL TRK TARGETS"]
+## Menu TARGET réduit à ce qui sert (UG 8.2, 8.4, 8.10–8.11) : seuils CPA et TCPA, abandon de toutes les cibles,
+## TARGET ID.
+const LIGNES_CIBLES := ["TARGET", "LIMITS & SETTINGS", "CPA LIMIT", "TCPA LIMIT", "CANCEL TRK TARGETS", "TARGET ID"]
+## TARGET ID (UG 8.4) : OFF et NUMBER ; NAME et BOTH attendent le nommage des cibles (non fait). Défaut NUMBER : ESTIME,
+## la notice ne donne pas le réglage d'usine (ETDEL attend les numéros dès l'acquisition).
+const IDS_CIBLES := ["OFF", "NUMBER"]
+const ID_CIBLES_DEFAUT := 1
 ## Défaut du compas depuis ce délai (ms) : retour en cap en haut d'une présentation stabilisée (UG 4.2, 7.10).
 const PERTE_CAP_MS := 60000
 ## Émetteurs de l'interswitch (UG 3.3–3.5) : TX A, TX B, bande X puis S, comme le serveur sans section [[radars]] dans la
@@ -230,6 +235,9 @@ var video := VideoRadar.new()
 var emission := false                  # démarrage toujours en veille (UG 2.2–2.11)
 var echelle := ECHELLE_DEFAUT
 var impulsion_choisie := 0.0           # s ; 0 : selon l'échelle (serveur)
+var _sens_impulsion := 1               # cycle SP, MP, LP, MP, SP (UG 3.6) : +1 vers LP, −1 vers SP
+var _liste_impulsion: PopupMenu
+var _impulsion_journal := NAN
 var cercles := true
 var nord_en_haut := false
 var automatique := false
@@ -304,6 +312,8 @@ var pi_menu := false
 var cibles_menu := false               # menu TARGET ouvert
 var cibles_affichees := true           # symboles et vecteurs de l'ARPA (clic droit sur TARGET, UG 8.2)
 var _liste_cibles: PopupMenu
+var id_cibles := ID_CIBLES_DEFAUT      # indice de IDS_CIBLES
+var _liste_id: PopupMenu
 var pi_edition := -1
 var pi_retrait := false
 var _glisse_pi := ""                   # distance (pivot tiré) ou releve (ligne tournée autour du pivot)
@@ -391,6 +401,9 @@ func _ready() -> void:
 		pi_lignes.clear()
 		pi_edition = -1)
 	_liste_emetteur = _liste(["", ""], _choisir_emetteur)
+	_liste_impulsion = _fermer_au_clic_droit(_liste(IMPULSIONS.map(func(i: Array) -> String: return i[0]),
+			_choisir_impulsion))
+	_liste_id = _fermer_au_clic_droit(_liste(IDS_CIBLES, func(i: int) -> void: id_cibles = i))
 	resized.connect(_placer)
 	_placer()
 	var erreur := video.ecouter(port_video)
@@ -412,6 +425,15 @@ func _liste(elements: Array, choix: Callable) -> PopupMenu:
 		liste.add_item(elements[i], i)
 	liste.id_pressed.connect(choix)
 	add_child(liste)
+	return liste
+
+
+## Liste fermée sans rien changer par un clic droit sur elle (UG 3.6) : fermée à l'appui, avant que le relâchement ne
+## choisisse une ligne (une liste ouverte au clic droit choisit aussi au relâchement du bouton droit).
+func _fermer_au_clic_droit(liste: PopupMenu) -> PopupMenu:
+	liste.window_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_RIGHT:
+			liste.hide.call_deferred())
 	return liste
 
 
@@ -461,11 +483,12 @@ func _process(_delta: float) -> void:
 		_trainees_debut = video.heure   # traînées effacées avec l'image : le compteur repart
 		_vue_traite.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE
 		_vue_trainees.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE
-	if is_finite(video.portee) and video.portee != _portee_journal:
+	if is_finite(video.portee) and (video.portee != _portee_journal or video.impulsion != _impulsion_journal):
 		print("PHILEAS radar : vidéo reçue à %s NM (impulsion %s µs, %s, heure %.2f s)" % [
 				str(snappedf(video.portee / MILLE, 0.001)), str(snappedf(video.impulsion * 1e6, 0.01)),
 				EMETTEURS[emetteur][0], video.heure])
 	_portee_journal = video.portee
+	_impulsion_journal = video.impulsion
 	if nord_en_haut and _cap_perdu_ms >= 0 and Time.get_ticks_msec() - _cap_perdu_ms > PERTE_CAP_MS:
 		_presenter(false)               # défaut du compas depuis 1 min : cap en haut (UG 4.2)
 		if mouvement == 2:
@@ -677,7 +700,7 @@ func _suivre_mouvement() -> void:
 			break
 	if portee != _portee_demandee and not _navire().is_empty():
 		_portee_demandee = portee
-		_envoyer(null, portee * MILLE, 0 if impulsion_choisie == 0.0 else null)
+		_envoyer(null, portee * MILLE, impulsion_choisie)   # durée de l'impulsion gardée à cette échelle
 
 
 func _ancrer_tm() -> void:
@@ -1078,7 +1101,8 @@ func _clic_gauche() -> void:
 			pi_affiche = false              # UG 11.2
 			_envoyer(emission, null, null)
 		"impulsion":
-			_impulsion_suivante()
+			if emission:                    # touche absente en veille (UG 3.6)
+				_impulsion_suivante()
 		"presentation":
 			if nord_en_haut or is_finite(hdg):
 				_presenter(not nord_en_haut)
@@ -1317,6 +1341,14 @@ func _clic_droit(position_ecran: Vector2) -> void:
 		pi_affiche = not pi_affiche and not pi_lignes.is_empty()
 	elif zone == "target":
 		cibles_affichees = not cibles_affichees   # TARGET DISPLAY (UG 8.2)
+	elif zone == "impulsion" and emission:
+		_ouvrir_liste_impulsion()
+	elif zone == "menu_cibles" and _ligne_menu() == 5:
+		for i in IDS_CIBLES.size():
+			_liste_id.set_item_as_radio_checkable(i, true)
+			_liste_id.set_item_checked(i, i == id_cibles)
+		_liste_id.position = Vector2i(get_screen_position() + _p(_ligne_cadre(6).position))
+		_liste_id.popup()
 	elif zone == "menu_cibles" and _ligne_menu() in [2, 3]:
 		_ouvrir_pave("cpa" if _ligne_menu() == 2 else "tcpa", _ligne_cadre(_ligne_menu()))
 	elif zone == "menu_pi" and pi_edition >= 0 and _ligne_menu_pi() in [7, 8]:
@@ -1390,9 +1422,12 @@ func _ligne_menu() -> int:
 	return int((_souris.y - CADRE_MENU.position.y) / HAUTEUR_LIGNE_FICHE)
 
 
-## Menu TARGET : seuils CPA et TCPA à la molette ; CANCEL TRK TARGETS après ACCEPT (UG 8.4).
+## Menu TARGET : seuils CPA et TCPA à la molette ; CANCEL TRK TARGETS après ACCEPT ; TARGET ID au choix suivant, la
+## liste au clic droit (UG 8.4).
 func _clic_menu_cibles() -> void:
 	match _ligne_menu():
+		5:
+			id_cibles = (id_cibles + 1) % IDS_CIBLES.size()
 		2, 3:
 			_commencer_reglage("cpa" if _ligne_menu() == 2 else "tcpa")
 		4:
@@ -1483,8 +1518,14 @@ func _changer_echelle(i: int) -> void:
 	i = clampi(i, 0, ECHELLES.size() - 1)
 	if ECHELLES[i] != echelle:
 		echelle = ECHELLES[i]
+		# Impulsion gardée si elle est permise à la nouvelle échelle, sans retour automatique ; sinon celle de l'échelle,
+		# choisie par le serveur (UG 3.6, note ; la notice ne dit pas laquelle prend la place).
+		var code := _code_impulsion_courante()
 		impulsion_choisie = 0.0
-		_portee_demandee = NAN          # portée renvoyée par _suivre_mouvement, impulsion selon l'échelle
+		for p: Array in impulsions_permises(echelle):
+			if p[0] == code:
+				impulsion_choisie = float(p[1])
+		_portee_demandee = NAN          # portée et impulsion renvoyées par _suivre_mouvement
 		_ancrer_tm()
 
 
@@ -1532,17 +1573,46 @@ func _cible_proche(point: Vector2) -> int:
 	return numero
 
 
+## Code de l'impulsion en cours : celle choisie, sinon celle de la vidéo reçue.
+func _code_impulsion_courante() -> String:
+	return code_impulsion(video.impulsion if impulsion_choisie == 0.0 else impulsion_choisie)
+
+
+## Clic gauche (UG 3.6) : SP, MP, LP, MP, SP… parmi les impulsions permises à l'échelle.
 func _impulsion_suivante() -> void:
 	var permises := impulsions_permises(echelle)
 	if permises.is_empty():
 		return
-	var actuel := code_impulsion(video.impulsion if impulsion_choisie == 0.0 else impulsion_choisie)
-	var k := 0
-	for j in permises.size():
-		if permises[j][0] == actuel:
-			k = (j + 1) % permises.size()
-	impulsion_choisie = float(permises[k][1])
+	var k := permises.map(func(p: Array) -> String: return p[0]).find(_code_impulsion_courante())
+	if k >= 0 and permises.size() > 1:
+		if not (k + _sens_impulsion) in range(permises.size()):
+			_sens_impulsion = -_sens_impulsion
+		k += _sens_impulsion
+	impulsion_choisie = float(permises[maxi(k, 0)][1])
 	_envoyer(null, null, impulsion_choisie)
+
+
+## Liste au clic droit (UG 3.6) : SP, MP, LP, l'impulsion en cours cochée.
+func _ouvrir_liste_impulsion() -> void:
+	var actuel := _code_impulsion_courante()
+	for i in IMPULSIONS.size():
+		_liste_impulsion.set_item_as_radio_checkable(i, true)
+		_liste_impulsion.set_item_checked(i, IMPULSIONS[i][0] == actuel)
+	var case: Rect2 = ZONES["impulsion"]
+	_liste_impulsion.position = Vector2i(get_screen_position() + _p(Vector2(case.position.x, case.end.y)))
+	_liste_impulsion.popup()
+
+
+## Impulsion choisie dans la liste (indice de IMPULSIONS) ; non permise à l'échelle : refusée avec le message de la
+## notice (UG 3.6), rien ne change.
+func _choisir_impulsion(i: int) -> void:
+	for p: Array in impulsions_permises(echelle):
+		if p[0] == IMPULSIONS[i][0]:
+			impulsion_choisie = float(p[1])
+			_envoyer(null, null, impulsion_choisie)
+			return
+	_aide = "Invalid Range for Pulse Length"
+	_aide_ms = Time.get_ticks_msec()
 
 
 func _presenter(nord: bool) -> void:
@@ -1754,6 +1824,9 @@ func appliquer_essai(spec: String) -> void:
 				_envoyer(null, null, null, null, afc, accord)
 			"accord":
 				accord = clampf(valeur.to_float(), 0.0, 1.0)
+			"impulsion":
+				# Choix dans la liste de l'impulsion (SP, MP, LP), comme une ligne cliquée.
+				_choisir_impulsion(maxi(IMPULSIONS.map(func(i: Array) -> String: return i[0]).find(valeur.to_upper()), 0))
 			"vitesse":
 				_choisir_mode_vitesse(maxi(MODES_VITESSE.find(valeur.to_upper()), 0))
 			"manuelle":
@@ -1975,7 +2048,7 @@ func _dessiner_pi() -> void:
 			_dessus.draw_circle(_p(pivot), 2.5 * _e, couleur)
 
 
-## Cibles de l'ARPA : symbole, vecteur T ou R (UG 5.5–5.7), carré de la fiche avec son numéro (UG 7.20), alarmes rouges
+## Cibles de l'ARPA : symbole, vecteur T ou R (UG 5.5–5.7), carré de la fiche (UG 7.20), numéros (TARGET ID, UG 8.4), alarmes rouges
 ## clignotantes jusqu'à l'acquittement (UG 7.11) ; vecteur vrai du navire en vecteurs T (UG 5.6).
 func _dessiner_cibles() -> void:
 	var t := video.heure
@@ -1992,6 +2065,7 @@ func _dessiner_cibles() -> void:
 			continue
 		var cle := ("perdue:%d" if c.perdue else "cpa:%d") % c.numero
 		var allume: bool = not alarmes.has(cle) or alarmes[cle] or _clignote()
+		var sens := Vector2.ZERO            # vecteur à l'écran ; nul : aucun
 		if c.perdue:
 			if allume:
 				_dessus.draw_arc(_p(centre), RAYON_CIBLE * _e, 0.0, TAU, 24, ROUGE, maxf(1.0, _e))
@@ -2004,6 +2078,7 @@ func _dessiner_cibles() -> void:
 			var depart := centre + (bout - centre).limit_length(RAYON_CIBLE)
 			if bout.distance_to(centre) > RAYON_CIBLE:
 				_segment_ppi(depart, bout, VERT)
+				sens = bout - centre
 			if alarmes.has(cle) and allume:
 				var sommets := PackedVector2Array()
 				for k in 4:
@@ -2019,7 +2094,14 @@ func _dessiner_cibles() -> void:
 					var coin := centre + Vector2(sx, sy) * DEMI_CARRE
 					_trait(coin, coin - Vector2(sx * COIN_CARRE, 0), VERT)
 					_trait(coin, coin - Vector2(0, sy * COIN_CARRE), VERT)
-			_texte(Rect2(centre + Vector2(-DEMI_CARRE - 12, DEMI_CARRE - 2), Vector2(14, 14)), str(c.numero), VERT, 1)
+		if IDS_CIBLES[id_cibles] == "NUMBER":
+			# Numéro de chaque cible (UG 8.4), hors du carré de la fiche, dans le quart opposé au vecteur (les axes
+			# séparent les deux : aucun chevauchement) ; sans vecteur, en bas à gauche (image du PCBME d'ETDEL).
+			var gauche := sens.x >= 0.0
+			var haut := sens.y > 0.0
+			_texte(Rect2(centre + Vector2(-DEMI_CARRE - 12 if gauche else DEMI_CARRE - 2,
+					-DEMI_CARRE - 12 if haut else DEMI_CARRE - 2), Vector2(14, 14)), str(c.numero), VERT,
+					1 if gauche else -1)
 
 
 func _tirets(a: Vector2, b: Vector2) -> void:
@@ -2273,6 +2355,8 @@ func _dessiner_menu_cibles() -> void:
 			_texte(rect, "%.1f NM" % cpa_limite, JAUNE if _reglage == "cpa" else VERT, 1)
 		elif k == 3:
 			_texte(rect, "%.1f MIN" % tcpa_limite, JAUNE if _reglage == "tcpa" else VERT, 1)
+		elif k == 5:
+			_texte(rect, IDS_CIBLES[id_cibles], VERT, 1)
 
 
 ## Fiche cible (UG 7.20) : données de la cible choisie ; tirets avant le vecteur (16 relevés) ; données douteuses en
