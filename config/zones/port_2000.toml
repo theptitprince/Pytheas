@@ -304,6 +304,656 @@ bassin_ducrocq = [605200, 469700, 607500, 471000, 1.0]   # quais Nord et apponte
 rene_coty = [607300, 469500, 609650, 470900, 1.0]   # bassins René Coty et du Pacifique, écluse François Ier
 eure = [605100, 471300, 605800, 472100, 1.0]   # bassin de l'Eure, formes de radoub n° 4 à 6, entrée du bassin fluvial
 
+[fonds]
+# Lignes qui ferment les eaux abritées, où le MNT de façade ne vaut rien : l'entrée de la darse, des sommets du maître
+# les plus proches l'un de l'autre sur la tête de la Digue Port 2000 (PDM-LNDARE-0105) et sur celle de la digue François
+# le Chevalier (PDM-LNDARE-0104), 297,7 m. Le bassin Nord et les bassins Bellot et de l'Eure ne touchent pas le large
+# dans le patch (ils s'ouvrent sur l'avant-port du pilote). Elles ne servent plus qu'au fond mesuré, gardé là où la
+# carte ne dit rien.
+fermetures = [[[604485.00, 469567.84], [604293.88, 469339.57]]]
+
+# Relevé de la carte marine du SHOM recalée sur le monde (§ 7.4.2 : sous l'eau et sur l'estran la carte prime), pour
+# toute l'eau du patch : python -m outils.monde_s57.releve_carte port_2000 en tire les tables carte_* du maître, et
+# outils/monde_s57/fonds.py les fonds dragués et le fond du MNT maître. `source` : plan du port au niveau 10 du service
+# RasterMarine d'Esri France, 1 m par pixel, 84 vues prises les 13 et 14/11/2026 (date de la dernière), assemblées par
+# outils/monde_s57/carte_shom.py (md5 6d82ce0bbf2e7614653379ba22e44418) ; il couvre toute l'eau et tout l'estran du
+# contour (1 880,7 ha, manque 0,000 m²) : `secours` est le même plan, sans carte de niveau 9. Ce que l'outil ne tire pas
+# seul de l'image est ici, lu sur des extraits de carte.tif à grille Lambert Manche. Profondeurs en mètres sous le ZH de
+# la carte ; sondes et mentions des bassins à flot (Bellot, Eure, chambre du sas) au même zéro, celui du port (décision
+# d'ETDEL du 14/11/2026). Jamais diffusé.
+[fonds.carte]
+source = "telechargements/shom_raster_marine_port_2000_1m"
+secours = "telechargements/shom_raster_marine_port_2000_1m"
+date = "20261114"
+# Un trait magenta (limite à barbules, étoile) ou vert (limite « MR », feu) qui croise une isobathe l'interrompt comme un
+# trait noir : sans cela les fonds de 0 à 2 m et de 2 à 5 m de l'estuaire se rejoignaient (mesuré le 14/11/2026).
+traits_colores = true
+# Sondes : x, y, valeur ; négative : sonde soulignée, découvrante. Lues tuile par tuile (tuiles de 1 km sur 1 km au plus,
+# 0,9 pixel par mètre) sur tous les plans d'eau où le plan en porte : estuaire, chenal, darse hors des fonds dragués,
+# bassin Théophile Ducrocq ; position : centre des pixels noirs des chiffres voisins du point lu (à 20 m au plus du point
+# lu ; position lue gardée là où aucun chiffre n'est trouvé, 47 sondes). Les cotes d'épave et d'obstruction n'y sont pas.
+# Elles disent de quel côté de l'isobathe 2 m est un fond de 0 à 5 m ; quatre sur cinq entrent dans le fond du MNT
+# maître, une sur cinq (rang multiple de 5) le contrôle. Sondes et mentions sous le ZH de la carte, celui du port.
+sondes = [
+    [603858, 470379, 1.9], [604090, 470400, 1.8], [603858, 470251, 1.4], [603964, 470288, 1.8], [604164, 470200, 1.6],   # lu sur la carte
+    [604370, 470180, 1.5], [604272, 470108, 1.2], [603479, 469954, 1.3], [604290, 470040, 0.7], [604460, 470025, 0.8],   # lu sur la carte
+    [603430, 469945, 2.6], [603546, 469875, 2.7], [603720, 469775, 5.8], [603415, 469702, 4.1], [603773, 469657, 4.4],   # lu sur la carte
+    [604852, 469652, 0.1], [603490, 469560, 3.9], [604711, 469582, 0.7], [603863, 469457, 3.7], [604646, 469491, 0.9],   # lu sur la carte
+    [604930, 469490, 0.3], [604134, 469398, 6.3], [604705, 469440, 2.8], [604920, 469390, 0.1], [605100, 469370, 1.4],   # lu sur la carte
+    [603629, 469265, 4.2], [604850, 469320, 0.9], [603960, 469210, 4.2], [604136, 469197, 3.8], [603563, 469120, 3.8],   # lu sur la carte
+    [603762, 469018, 4.8], [604051, 468998, 4.1], [603349, 468945, 3.5], [603556, 468862, 3.7], [603760, 468869, 4.1],   # lu sur la carte
+    [604256, 468911, 3.7], [603863, 468777, 4.0], [604064, 468799, 4.1], [604845, 468831, 0.7], [605050, 468791, 3.2],   # lu sur la carte
+    [603467, 468666, 3.3], [604267, 468702, 3.8], [604942, 468746, 0.8], [603674, 468561, 3.7], [603880, 468576, 3.9],   # lu sur la carte
+    [604759, 468568, -1.5], [605112, 468648, -0.1], [605410, 468640, 2.2], [605535, 468612, 1.7], [605858, 468610, 2.4],   # lu sur la carte
+    [604190, 468488, 3.4], [604390, 468476, 3.1], [604683, 468529, 3.1], [605820, 468548, 0.6], [605908, 468505, 0.9],   # lu sur la carte
+    [606150, 468530, 1.3], [606564, 468462, 1.1], [603385, 468385, 2.6], [603691, 468360, 3.4], [603990, 468383, 3.6],   # lu sur la carte
+    [607058, 468362, 0.9], [604206, 468331, 2.8], [604540, 468321, 2.7], [604858, 468302, 2.5], [604974, 468256, 1.7],   # lu sur la carte
+    [605220, 468285, 0.3], [605690, 468305, -0.6], [605823, 468300, -0.4], [606219, 468291, -0.3], [606608, 468267, -1.0],   # lu sur la carte
+    [608493, 468269, -1.5], [603405, 468227, 1.3], [603693, 468166, 2.6], [603902, 468178, 3.6], [604231, 468189, 2.8],   # lu sur la carte
+    [604466, 468172, 3.0], [604652, 468165, 2.1], [605005, 468155, 1.8], [605281, 468236, -0.1], [605511, 468243, 1.2],   # lu sur la carte
+    [605657, 468165, 0.4], [606062, 468237, -0.6], [606306, 468181, -0.5], [606879, 468213, -0.2], [603493, 468072, -0.3],   # lu sur la carte
+    [603609, 468064, 1.2], [604948, 468101, 2.1], [605257, 468126, 0.3], [605427, 468138, -0.8], [605489, 468120, 0.5],   # lu sur la carte
+    [605844, 468144, -0.2], [606059, 468094, 0.7], [606408, 468088, 0.7], [606636, 468079, 0.3], [606885, 468063, -0.2],   # lu sur la carte
+    [607006, 468148, -0.7], [607222, 468136, -1.1], [608473, 468076, -2.9], [603815, 467970, 1.6], [604116, 467988, 3.1],   # lu sur la carte
+    [604350, 467968, 2.7], [605223, 467961, 3.2], [605345, 467979, 1.6], [605522, 467988, 3.7], [605724, 468000, 3.7],   # lu sur la carte
+    [605899, 467951, 3.5], [606287, 467987, 1.6], [606474, 467978, 1.3], [607138, 468050, -0.7], [608140, 467984, -2.6],   # lu sur la carte
+    [608320, 468050, -3.6], [608423, 467974, -1.3], [608722, 467994, -1.3], [608920, 468008, -1.4], [609115, 468023, -2.4],   # lu sur la carte
+    [609628, 467957, -3.1], [603515, 467921, -0.6], [603629, 467911, -0.5], [604561, 467867, 1.6], [604810, 467946, 2.5],   # lu sur la carte
+    [604926, 467944, 2.9], [605129, 467895, 2.3], [606147, 467941, 2.7], [606780, 467900, 1.6], [607045, 467897, 1.2],   # lu sur la carte
+    [607134, 467944, 0.6], [607831, 467866, 0.7], [607993, 467928, -1.1], [608527, 467919, 1.1], [608764, 467909, 1.7],   # lu sur la carte
+    [609327, 467936, -1.7], [609910, 467860, -2.5], [603479, 467769, -0.4], [604666, 467803, 1.2], [605335, 467765, 4.8],   # lu sur la carte
+    [605646, 467783, 5.6], [606033, 467845, 3.5], [606272, 467833, 3.5], [606738, 467768, 2.6], [607032, 467788, 2.9],   # lu sur la carte
+    [607303, 467840, 2.2], [607614, 467758, 5.4], [608311, 467822, 0.7], [608427, 467770, 0.8], [609434, 467842, -1.2],   # lu sur la carte
+    [603843, 467747, 0.4], [604037, 467682, 1.5], [604233, 467699, 1.8], [604270, 467700, 1.8], [604553, 467665, 1.6],   # lu sur la carte
+    [604797, 467657, 0.8], [604931, 467745, 0.5], [605241, 467670, 3.9], [605440, 467685, 4.2], [605660, 467700, 4.1],   # lu sur la carte
+    [605840, 467705, 3.9], [606440, 467744, 3.8], [606600, 467670, 3.8], [606845, 467671, 3.5], [607245, 467701, 3.9],   # lu sur la carte
+    [608053, 467733, 1.2], [608138, 467658, 2.5], [608330, 467700, 0.9], [608570, 467700, 1.3], [608890, 467730, 2.5],   # lu sur la carte
+    [609185, 467724, 2.9], [609469, 467702, 3.4], [609753, 467664, 3.3], [603690, 467625, -0.5], [603860, 467606, 0.1],   # lu sur la carte
+    [604441, 467606, 1.8], [605042, 467649, 3.0], [605447, 467575, 3.0], [606148, 467624, 4.0], [607057, 467595, 4.3],   # lu sur la carte
+    [607452, 467614, 4.8], [607845, 467639, 4.2], [608055, 467553, 3.4], [608265, 467562, 2.8], [608445, 467583, 2.4],   # lu sur la carte
+    [608762, 467590, 2.2], [609857, 467567, 3.0], [603405, 467545, -0.4], [603640, 467456, -0.5], [604043, 467487, 0.3],   # lu sur la carte
+    [604350, 467520, 1.3], [604961, 467543, 2.4], [605143, 467460, 2.8], [605646, 467494, 2.3], [605848, 467454, 2.5],   # lu sur la carte
+    [606153, 467524, 2.8], [606559, 467455, 2.5], [606863, 467473, 3.1], [607656, 467527, 4.4], [609052, 467549, 2.4],   # lu sur la carte
+    [609310, 467533, 2.2], [609579, 467521, 2.3], [603754, 467360, -0.6], [604248, 467403, 0.4], [604550, 467418, 1.0],   # lu sur la carte
+    [604751, 467432, 1.6], [605454, 467389, 2.4], [606358, 467437, 2.6], [606800, 467350, 2.3], [606957, 467380, 2.4],   # lu sur la carte
+    [607229, 467388, 2.7], [607482, 467429, 3.6], [607765, 467427, 3.9], [608459, 467367, -1.7], [608671, 467393, -0.7],   # lu sur la carte
+    [609064, 467415, 1.3], [603310, 467340, -0.4], [603994, 467287, -0.9], [604860, 467339, 1.3], [605140, 467275, 1.1],   # lu sur la carte
+    [605362, 467269, 1.3], [606573, 467251, 1.1], [607825, 467304, 0.8], [608091, 467301, -0.7], [608276, 467291, -1.2],   # lu sur la carte
+    [608707, 467253, -2.6], [608869, 467300, -2.6], [609581, 467343, 0.9], [609892, 467304, 0.6], [603763, 467167, -0.7],   # lu sur la carte
+    [604459, 467214, -0.3], [604770, 467250, 0.3], [604965, 467242, 0.6], [605573, 467179, 0.6], [605871, 467203, 0.8],   # lu sur la carte
+    [606080, 467240, 1.2], [606268, 467230, 1.0], [606780, 467165, 0.6], [607073, 467190, 0.9], [607272, 467206, 1.1],   # lu sur la carte
+    [607573, 467216, 1.2], [608072, 467151, -0.5], [608550, 467160, -1.9], [609080, 467210, -2.0], [609468, 467244, -0.7],   # lu sur la carte
+    [603490, 467060, 0.6], [603580, 467143, -0.2], [604020, 467105, -1.2], [604401, 467069, -1.3], [605169, 467056, -0.3],   # lu sur la carte
+    [605270, 467140, 0.4], [605930, 467120, 0.4], [606387, 467133, 0.6], [607378, 467108, 0.2], [608178, 467059, -0.9],   # lu sur la carte
+    [608884, 467097, -2.0], [609277, 467124, -1.5], [609782, 467057, -1.2], [604700, 466980, -1.2], [604892, 467031, -0.9],   # lu sur la carte
+    [605690, 467010, -0.9], [605976, 467012, -0.6], [606575, 467050, -0.2], [606787, 466962, -1.1], [607150, 466988, -0.6],   # lu sur la carte
+    [607706, 466958, -2.1], [608400, 466970, -2.6], [608688, 466989, -1.2], [609583, 467046, -1.3], [606070, 466897, -2.6],   # lu sur la carte
+    [606312, 466886, -2.6], [607302, 466879, -3.1], [607550, 466861, -2.8], [607814, 466855, -2.4], [607977, 466943, -1.9],   # lu sur la carte
+    [608301, 466869, -2.7], [608529, 466860, -3.4], [609835, 466903, -2.3], [608950, 466835, -2.6], [609593, 466815, -2.6],   # lu sur la carte
+]
+# Sondes entre parenthèses sur le plan (hors position) : lues, non employées. Non employée non plus : la sonde 1 de la darse,
+# bande Sud (605 335 / 468 585), dont le chiffre est posé sur le trait de l'isobathe 2 m (on ne sait de quel côté elle est), et les sondes 1,6 (604 040 / 470 005) et 2,6 (604 310 / 469 770), au bord du chenal, dont la
+# position lue tombe dans la tranche voisine (lecture à revoir sur le plan) ; et la sonde 3,2 (605 590 / 468 690), dans une bosse étroite du fond de
+# 2 à 5 m que le relevé lissé met dans la tranche de 5 à 10 m.
+hors_position = [[605566, 470110, 4.9]]   # lu sur la carte
+
+# Cercles de danger (pointillés) autour d'une épave ou d'une obstruction : x, y du centre, rayon. Aucun dans l'eau du patch.
+cercles = []
+
+# Traits d'isobathe vus sans effet sur les tranches de 0 à 5 m, et pourquoi (l'outil s'arrête sur tout autre) : x, y.
+traits_vus = [
+    [603470, 469955],   # boucle de l'isobathe 2 m autour de la sonde 1,3 contre LH19 : retouche en deçà du trait
+    [604750, 468552],   # isobathes 0 et 2 m serrées au pied extérieur de la digue François le Chevalier
+    [604648, 468644],   # isobathes 0 et 2 m serrées au pied extérieur de la digue François le Chevalier
+    [604360, 469184],   # isobathes 2 et 5 m serrées au pied intérieur de la tête de la digue François le Chevalier
+    [604858, 469314],   # isobathes 2 et 5 m serrées au bord Nord du chenal d'entrée de la darse
+    [604047, 470044],   # isobathes 2 et 5 m serrées au bord Nord-Est du chenal (Haut de Quarante)
+    [603882, 470206],   # isobathes 2 et 5 m serrées au bord Nord-Est du chenal, à LH20
+    [606218, 468532],   # isobathes 2 et 5 m serrées au pied intérieur de la digue, à LH23
+    [606150, 468556],   # isobathes 2 et 5 m serrées au pied intérieur de la digue, à LH23
+    [606427, 468500],   # isobathes 2 et 5 m serrées au pied intérieur de la digue
+    [607410, 468098],   # isobathes 0, 2 et 5 m serrées au pied intérieur du renflement de la digue
+    [607346, 468178],   # isobathes 0, 2 et 5 m serrées au pied intérieur du renflement de la digue
+    [608801, 468230],   # isobathes 0, 2 et 5 m serrées au pied intérieur de la digue, fond Est de la darse
+    [609056, 468210],   # isobathes 0, 2 et 5 m serrées au pied intérieur de la digue, fond Est de la darse
+    [609178, 468194],   # isobathes 0, 2 et 5 m serrées au pied intérieur de la digue, fond Est de la darse
+]
+
+# Vues de relecture de la cellule posée sur le plan (build/apercus/port_2000/plan_shom_cellule_<vue>.png, et la cellule
+# seule au même cadrage, cellule_plan_<vue>.png), une par secteur de la relecture : x_min, y_min, x_max, y_max. ESTIME (cadrage).
+[fonds.carte.vues]
+s1_chenal_entree = [603300, 469200, 605500, 470500]
+s2_darse_ouest = [604500, 468300, 607200, 469350]
+s2_darse_est = [607000, 467900, 609700, 468900]
+s3_estuaire_ouest = [603300, 466700, 606700, 468700]
+s3_estuaire_est = [606500, 466700, 610000, 468400]
+s4_ducrocq = [604100, 469700, 607100, 471150]
+s5_rene_coty = [606900, 469550, 609500, 470700]
+s6_bellot_eure = [604700, 470900, 606700, 472100]
+s7_entree_nord = [603900, 470400, 605000, 471300]
+
+# Secteurs où l'estran de la cellule est comparé à celui du plan (releve_carte --cellule) et du bilan de l'étape : contours
+# ESTIME, le reste de l'eau du patch forme le secteur « reste ».
+[fonds.carte.secteurs]
+s1_chenal_entree = [[603300, 469300], [603300, 470000], [603800, 470000], [603800, 470400], [604141, 470906], [604650, 470100], [605000, 469950], [605400, 469300], [604320, 469300]]
+s2_darse = [[604320, 469300], [605400, 469300], [609700, 468500], [609700, 468050], [608300, 468180], [607700, 467960], [607250, 468300], [605500, 468460], [604320, 469030]]
+s3_estuaire = [[603300, 467000], [603300, 469300], [604320, 469300], [604320, 469030], [605500, 468460], [607250, 468300], [607700, 467960], [608300, 468180], [609700, 468050], [610000, 468000], [610000, 466700]]
+s4_ducrocq = [[604380, 470650], [604800, 470650], [604781, 471230], [605100, 471100], [606400, 470700], [606900, 470400], [607000, 469750], [605000, 469950], [604650, 470100]]
+s5_rene_coty = [[606900, 470400], [607000, 469750], [609500, 469700], [609500, 470700], [607000, 470700]]
+s6_sas_bellot_eure = [[604781, 471230], [604781, 472200], [606800, 472200], [606800, 470790], [605100, 471100]]
+s7_entree_nord = [[604141, 470906], [604241, 471064], [604261, 471097], [604781, 471230], [604800, 470650], [604380, 470650]]
+
+# Bassins à flot (chambre du sas Quinette, bassins Bellot et de l'Eure) : teinte de 0 à 5 m sans isobathe 2 m ni sonde ;
+# mentions 4,8, 4,0, 3,0 et 2,0 m, toutes de la tranche de 2 à 5 m : tranche posée. Contour : celui du plan d'eau
+# PDM-PLANS-0001 de la fiche ([[plans_eau]]).
+[[fonds.carte.retouches]]
+profondeur = 3.0
+contour = [[604788.80, 471298.30], [604801.00, 471313.30], [604788.60, 471328.10], [604788.60, 472200.00], [606800, 472200], [606800, 470790], [605100, 471080], [604788.80, 471260.00]]   # lu sur la carte : mentions du plan
+
+# Isobathe 2 m de l'estuaire sous la rose des vents : coupée par ses graduations, le chiffre « 300 » et le texte vertical de la
+# déclinaison (605 600 et 606 340) ; trait mesuré par coupes tous les 40 m, bande de 6 m du côté de 0 à 2 m (au Sud).
+[[fonds.carte.retouches]]
+profondeur = 1.0
+contour = [[605380, 467343], [605440, 467332], [605520, 467314], [605560, 467305], [605640, 467289], [605720, 467278], [605800, 467275], [605880, 467278], [605960, 467284], [606040, 467293], [606120, 467300], [606200, 467320], [606280, 467350], [606360, 467342], [606440, 467335], [606520, 467332], [606600, 467331], [606680, 467320], [606760, 467296], [606760, 467290], [606680, 467314], [606600, 467325], [606520, 467326], [606440, 467329], [606360, 467336], [606280, 467344], [606200, 467314], [606120, 467294], [606040, 467287], [605960, 467278], [605880, 467272], [605800, 467269], [605720, 467272], [605640, 467283], [605560, 467299], [605520, 467308], [605440, 467326], [605380, 467337]]   # mesuré : coupes en travers du plan, trait de l'isobathe 2 m
+
+# Isobathe 2 m au pied extérieur de la digue François le Chevalier : couverte par l'étoile magenta (606 330) puis longée
+# par la limite magenta à barbules de 606 700 à 607 600 ; trait mesuré tous les 60 m, bande de 6 m du côté de 0 à 2 m (au Nord).
+[[fonds.carte.retouches]]
+profondeur = 1.0
+contour = [[605980, 468015], [606060, 467994], [606120, 467975], [606180, 467959], [606240, 467945], [606360, 467923], [606420, 467914], [606480, 467906], [606540, 467900], [606600, 467894], [606660, 467890], [606720, 467886], [606780, 467884], [606900, 467874], [607020, 467868], [607140, 467870], [607260, 467874], [607380, 467877], [607440, 467869], [607500, 467862], [607560, 467854], [607620, 467847], [607680, 467838], [607740, 467831], [607740, 467837], [607680, 467844], [607620, 467853], [607560, 467860], [607500, 467868], [607440, 467875], [607380, 467883], [607260, 467880], [607140, 467876], [607020, 467874], [606900, 467880], [606780, 467890], [606720, 467892], [606660, 467896], [606600, 467900], [606540, 467906], [606480, 467912], [606420, 467920], [606360, 467929], [606240, 467951], [606180, 467965], [606120, 467981], [606060, 468000], [605980, 468021]]   # mesuré : coupes en travers du plan, trait de l'isobathe 2 m
+
+# Petite boucle fermée de l'isobathe 2 m autour de la sonde 1,3, contre LH19 : coupée par le feu et la limite magenta ;
+# contour 3 à 5 m en deçà du trait.
+[[fonds.carte.retouches]]
+profondeur = 1.0
+contour = [[603450, 469940], [603458, 469962], [603478, 469972], [603505, 469962], [603518, 469940], [603522, 469915], [603505, 469898], [603475, 469893], [603452, 469910]]   # lu sur la carte : boucle de l'isobathe 2 m
+
+# Darse, bande Sud, sous le faisceau des lignes du feu directionnel : deux traits d'isobathe à 8 pixels l'un de l'autre
+# laissent un col de 3 m entre les fonds de 0 à 2 m (sondes 0,9) et de 2 à 5 m (2,4) ; carré de 8 m qui le ferme (plus petit
+# qu'une miette du relevé, sans effet sur les tranches).
+[[fonds.carte.retouches]]
+profondeur = 3.0
+contour = [[605627, 468597], [605627, 468605], [605635, 468605], [605635, 468597]]   # relevé par outil : col trouvé par érosion du morceau
+
+# Étendues draguées du plan, à limites en longs tirets noirs, chacune avec sa mention. `contour` : sommets lus sur des
+# extraits à 1 à 1,6 pixel par mètre, ou mesurés par des coupes en travers tous les 10 à 20 m (position du trait de
+# tirets, à 1 m près), dans le sens des aiguilles d'une montre ; l'outil ramène chaque côté de plus de 36 m à la droite
+# ajustée sur ses tirets et chaque sommet au croisement de ces droites, puis ne garde que la part en eau. Deux étendues
+# voisines portent les mêmes sommets lus le long de leur limite commune. Un sommet à terre ou hors du patch ne fait que
+# fermer le contour ; un séparateur qui tombe sur un quai sans sommet du maître y est posé sur le côté du quai.
+# Identifiants : aucun fond dragué au maître avant l'étape 4 ; chaque étendue en reçoit un neuf (PDM-DRGARE-…).
+# Suite du chenal du pilote (LHV-DRGARE-0001, même mention) : il entre par la limite commune aux sommets du pilote
+# (603 800 / 470 196,43 et 603 526,9 / 470 000,03) ; le premier côté, de 25 m, garde le sommet du pilote (côté de
+# moins de 36 m : non ajusté). Limite Nord-Est en courbe de la passe au quai du Havre, limite Sud-Ouest en courbe de la
+# tête de la digue François le Chevalier à LH21 puis le long du renflement : sommets mesurés tous les 10 m.
+[[fonds.carte.chenaux]]
+nom = "Chenal et darse de Port 2000 (bassin Hubert Raoul-Duval), zone d'évitage comprise"
+id_monde = "PDM-DRGARE-0001"
+profondeur = 15.0   # lu sur la carte
+mention = "« Profondeur entretenue 15,0 m (voir nota 1) » dans le chenal et la darse, « Zone d'évitage 15,0m » au renflement de la digue"
+contour = [
+    [603800.00, 470196.43],   # sommet du fond dragué du pilote sur la limite commune (LHV-DRGARE-0001)
+    [603825.00, 470176.90],   # sur la droite ajustée de la limite Nord-Est (132,47°, écart type 0,27 m)
+    [604567, 469500],   # lu sur la carte : tirets, 90 m au-delà du musoir de la digue Port 2000 (relecture du 14/11/2026)
+    [604633, 469443],   # lu sur la carte : tirets en courbe (relecture du 14/11/2026)
+    [604700, 469390],   # lu sur la carte : tirets en courbe (relecture du 14/11/2026)
+    [604767, 469343],   # lu sur la carte : tirets en courbe (relecture du 14/11/2026)
+    [604820, 469307],   # lu sur la carte : tirets en courbe (relecture du 14/11/2026)
+    [604873, 469280],   # lu sur la carte : tirets en courbe (relecture du 14/11/2026)
+    [604925, 469262],   # mesuré : coupes en travers du plan
+    [605054, 469251],   # mesuré : coupes en travers du plan
+    [605155, 469251],   # mesuré : coupes en travers du plan
+    [605214, 469243],   # mesuré : coupes en travers du plan
+    [605292, 469227],   # mesuré : coupes en travers du plan
+    [605350, 469210],   # mesuré : coupes en travers du plan
+    [605392.50, 469203.25],   # sommet du maître : angle Ouest du quai du Havre
+    [605377, 469125],   # lu sur la carte : angle Sud-Ouest de la souille de 17,2 m
+    [606082, 468988],   # lu sur la carte : séparateur des souilles de 17,2 et 16,0 m
+    [607702, 468674],   # lu sur la carte : angle Sud-Est de la souille de 16,0 m
+    [607721, 468795],   # à terre : la terre ferme l'étendue
+    [608154, 468711],   # à terre : la terre ferme l'étendue
+    [608131, 468592],   # lu sur la carte : angle Sud-Ouest de la souille de 15,5 m
+    [609306, 468365],   # lu sur la carte : souille de 15,5 m et côté Ouest de l'étendue de 6,0 m
+    [609281, 468225],   # lu sur la carte : angle Sud-Ouest de l'étendue de 6,0 m
+    [608440, 468335],   # mesuré : coupes en travers du plan
+    [608351, 468323],   # mesuré : coupes en travers du plan
+    [608242, 468297],   # mesuré : coupes en travers du plan
+    [608161, 468258],   # mesuré : coupes en travers du plan
+    [608127, 468235],   # mesuré : coupes en travers du plan
+    [608089, 468203],   # mesuré : coupes en travers du plan
+    [608053, 468169],   # mesuré : coupes en travers du plan
+    [608019, 468131],   # mesuré : coupes en travers du plan
+    [607979, 468100],   # mesuré : coupes en travers du plan
+    [607944, 468080],   # mesuré : coupes en travers du plan
+    [607903, 468052],   # mesuré : coupes en travers du plan
+    [607868, 468033],   # mesuré : coupes en travers du plan
+    [607832, 468015],   # mesuré : coupes en travers du plan
+    [607803, 468006],   # mesuré : coupes en travers du plan
+    [607755, 468001],   # mesuré : coupes en travers du plan
+    [607700, 467988],   # mesuré : coupes en travers du plan
+    [607614, 468018],   # mesuré : coupes en travers du plan
+    [607577, 468032],   # mesuré : coupes en travers du plan
+    [607539, 468050],   # mesuré : coupes en travers du plan
+    [607510, 468077],   # mesuré : coupes en travers du plan
+    [607460, 468135],   # lu sur la carte
+    [607414, 468194],   # mesuré : coupes en travers du plan
+    [607398, 468231],   # mesuré : coupes en travers du plan
+    [607370, 468258],   # mesuré : coupes en travers du plan
+    [607347, 468279],   # mesuré : coupes en travers du plan
+    [607329, 468303],   # mesuré : coupes en travers du plan
+    [607301, 468333],   # mesuré : coupes en travers du plan
+    [607278, 468353],   # mesuré : coupes en travers du plan
+    [607244, 468375],   # mesuré : coupes en travers du plan
+    [607208, 468393],   # mesuré : coupes en travers du plan
+    [607160, 468409],   # mesuré : coupes en travers du plan
+    [607100, 468421],   # mesuré : coupes en travers du plan
+    [605500, 468728],   # mesuré : coupes en travers du plan
+    [605410, 468746],   # mesuré : coupes en travers du plan
+    [605322, 468764],   # mesuré : coupes en travers du plan
+    [605249, 468781],   # mesuré : coupes en travers du plan
+    [605191, 468798],   # mesuré : coupes en travers du plan
+    [605134, 468818],   # mesuré : coupes en travers du plan
+    [605068, 468840],   # mesuré : coupes en travers du plan
+    [605003, 468866],   # mesuré : coupes en travers du plan
+    [604911, 468906],   # mesuré : coupes en travers du plan
+    [604830, 468945],   # mesuré : coupes en travers du plan
+    [604751, 468989],   # mesuré : coupes en travers du plan
+    [604682, 469030],   # mesuré : coupes en travers du plan
+    [604607, 469079],   # mesuré : coupes en travers du plan
+    [604534, 469132],   # mesuré : coupes en travers du plan
+    [604455, 469193],   # mesuré : coupes en travers du plan
+    [604384, 469250],   # mesuré : coupes en travers du plan
+    [604317, 469309],   # mesuré : coupes en travers du plan
+    [604290, 469336],   # tête de la digue François le Chevalier, sur la droite de la limite Sud-Ouest du chenal
+    [603526.90, 470000.03],   # sommet du fond dragué du pilote sur la limite commune (LHV-DRGARE-0001)
+    [603800, 470000],   # sommet du contour du patch, hors de l'eau du chenal du pilote
+]
+[[fonds.carte.chenaux]]
+nom = "Quai du Havre, souille des postes 1 à 3"
+id_monde = "PDM-DRGARE-0002"
+profondeur = 17.2   # lu sur la carte
+mention = "« 17,2m », le long du quai du Havre"
+contour = [
+    [605392.50, 469203.25],   # sommet du maître : angle Ouest du quai du Havre
+    [605420, 469245],   # à terre : la terre ferme l'étendue
+    [606110, 469105],   # à terre : la terre ferme l'étendue
+    [606082, 468988],   # lu sur la carte
+    [605377, 469125],   # lu sur la carte
+]
+[[fonds.carte.chenaux]]
+nom = "Quai du Havre, souille des postes 3 à 7"
+id_monde = "PDM-DRGARE-0003"
+profondeur = 16.0   # lu sur la carte
+mention = "« 16,0m », le long du quai du Havre"
+contour = [
+    [606110, 469105],   # à terre : la terre ferme l'étendue
+    [607721, 468795],   # à terre : la terre ferme l'étendue
+    [607702, 468674],   # lu sur la carte
+    [606082, 468988],   # lu sur la carte
+]
+[[fonds.carte.chenaux]]
+nom = "Quai du Havre, souille des postes 8 à 12"
+id_monde = "PDM-DRGARE-0004"
+profondeur = 15.5   # lu sur la carte
+mention = "« 15,5m », le long du quai du Havre"
+contour = [
+    [608154, 468711],   # à terre : la terre ferme l'étendue
+    [609329, 468473],   # à terre : la terre ferme l'étendue
+    [609306, 468365],   # lu sur la carte
+    [608131, 468592],   # lu sur la carte
+]
+[[fonds.carte.chenaux]]
+nom = "Fond Est de la darse"
+id_monde = "PDM-DRGARE-0005"
+profondeur = 6.0   # lu sur la carte
+mention = "« 6,0m », au fond Est de la darse"
+contour = [
+    [609306, 468365],   # lu sur la carte : bout de la limite Sud de la souille de 15,5 m sur le côté Ouest
+    [609329, 468473],   # à terre : la terre ferme l'étendue
+    [609526, 468432],   # à terre : la terre ferme l'étendue
+    [609487, 468187],   # lu sur la carte : angle Sud-Est
+    [609281, 468225],   # lu sur la carte : angle Sud-Ouest
+]
+# Suite du chenal du pilote (LHV-DRGARE-0002, même mention), qui s'arrête à la limite commune ; zones d'évitage des
+# deux bassins comprises (cercles sans cote propre). Limite Est : la diagonale en tirets qui sépare le bassin René Coty
+# du bassin du Pacifique (13,0 m).
+[[fonds.carte.chenaux]]
+nom = "Bassins Théophile Ducrocq et René Coty"
+id_monde = "PDM-DRGARE-0006"
+profondeur = 14.5   # lu sur la carte
+mention = "« Profondeur entretenue 14,5 m (voir nota 1) », de l'entrée du bassin Théophile Ducrocq au bassin René Coty"
+contour = [
+    [604160, 471074],   # hors du patch (pilote ou écluse) : ferme le contour
+    [604927.8, 470684.9],   # croisement de deux limites en tirets (relevé par outil)
+    [605111.2, 470644.9],   # croisement de deux limites en tirets (relevé par outil)
+    [605324.2, 470556.6],   # croisement de deux limites en tirets (relevé par outil)
+    [605668, 470322],   # croisement du séparateur des 11,5 et 10,0 m avec la limite
+    [605930.3, 470142.9],   # croisement de deux limites en tirets (relevé par outil)
+    [606262.3, 470050.8],   # croisement de deux limites en tirets (relevé par outil)
+    [606997.9, 469930.0],   # croisement de deux limites en tirets (relevé par outil)
+    [607282, 469947],   # lu sur la carte : pointe Ouest de la souille de 12,5 m
+    [607390, 469972.5],   # lu sur la carte : limite Sud de la souille de 12,5 m, en courbe
+    [608108.9, 470503.2],   # croisement de deux limites en tirets (relevé par outil)
+    [608343, 470507],   # lu sur la carte : bout Ouest de la souille de 14,0 m
+    [608888.6, 470509.2],   # croisement de deux limites en tirets (relevé par outil)
+    [608818.3, 470433.4],   # croisement de deux limites en tirets (relevé par outil)
+    [608254.4, 469863.47],   # sommet du maître : angle Ouest du quai de l'Asie
+    [608142.1, 469893.0],   # lu sur la carte : bout des tirets
+    [607868, 469850],   # lu sur la carte : angle Nord-Est de la souille de 16,5 m
+    [607478, 469752],   # lu sur la carte : angle Nord-Ouest de la souille de 16,5 m
+    [607486, 469715],   # lu sur la carte : angle Sud-Ouest de la souille de 16,5 m
+    [607446, 469708],   # lu sur la carte : décrochement de la limite à l'Ouest de la souille
+    [607434, 469758],   # lu sur la carte : décrochement de la limite à l'Ouest de la souille
+    [606766, 469809],   # lu sur la carte
+    [606363, 469893],   # lu sur la carte
+    [606331, 469902],   # lu sur la carte
+    [606231, 469842],   # lu sur la carte : angle Sud-Est de la souille de 15,8 m
+    [606245, 469916],   # lu sur la carte : angle Nord-Est de la souille de 15,8 m
+    [605909.5, 469987],   # lu sur la carte : angle Nord-Ouest de la souille de 15,8 m
+    [605904, 469962],   # lu sur la carte : la limite Sud du chenal rejoint le côté Ouest de la souille
+    [605840, 470047],   # lu sur la carte
+    [605779, 470080],   # lu sur la carte
+    [605715, 470113],   # lu sur la carte : au Nord du haut-fond coté 4,9 m
+    [605470, 470244],   # lu sur la carte : croisement du cercle d'évitage
+    [605428, 470266],   # lu sur la carte
+    [605190.5, 470399.4],   # lu sur la carte
+    [605033, 470488],   # lu sur la carte : croisement du cercle d'évitage
+    [604991.8, 470511.0],   # croisement de deux limites en tirets (relevé par outil)
+    [604681.5, 470624.2],   # croisement de deux limites en tirets (relevé par outil)
+    [604388.7, 470761.9],   # croisement de deux limites en tirets (relevé par outil)
+    [604111, 470959],   # hors du patch (pilote ou écluse) : ferme le contour
+]
+[[fonds.carte.chenaux]]
+nom = "Quai Pierre Callet, souille de 11,0 m"
+id_monde = "PDM-DRGARE-0007"
+profondeur = 11.0   # lu sur la carte
+mention = "« 11,0m », le long du quai Pierre Callet"
+contour = [
+    [604197, 471094],   # hors du patch (pilote ou écluse) : ferme le contour
+    [604230, 471140],   # hors du patch (pilote ou écluse) : ferme le contour
+    [604500, 471065],   # à terre : la terre ferme l'étendue
+    [604852, 470951],   # à terre : la terre ferme l'étendue
+    [604797.5, 470833],   # lu sur la carte
+]
+[[fonds.carte.chenaux]]
+nom = "Quais Pierre Callet et Joannes Couvert, souille de 11,5 m"
+id_monde = "PDM-DRGARE-0008"
+profondeur = 11.5   # lu sur la carte
+mention = "« 11,5m », deux fois, de l'entrée du bassin à la zone d'évitage"
+contour = [
+    [604197, 471094],   # hors du patch (pilote ou écluse) : ferme le contour
+    [604797.5, 470833],   # lu sur la carte
+    [604852, 470951],   # à terre : la terre ferme l'étendue
+    [605000, 470935],   # à terre : la terre ferme l'étendue
+    [605760, 470790],   # à terre : la terre ferme l'étendue
+    [605697, 470483],   # lu sur la carte : coude du séparateur des 11,5 et 10,0 m
+    [605668, 470322],   # lu sur la carte
+    [605324.20, 470556.60],   # lu sur la carte
+    [605111.20, 470644.90],   # lu sur la carte
+    [604927.80, 470684.90],   # lu sur la carte
+    [604160, 471074],   # hors du patch (pilote ou écluse) : ferme le contour
+]
+[[fonds.carte.chenaux]]
+nom = "Poste 8 de la presqu'île de la CIM, souille de 15,8 m"
+id_monde = "PDM-DRGARE-0009"
+profondeur = 15.8   # lu sur la carte
+mention = "« 15,8m », devant le poste 8"
+contour = [
+    [605909.5, 469987],   # lu sur la carte : angle Nord-Ouest
+    [606245, 469916],   # lu sur la carte : angle Nord-Est
+    [606231, 469842],   # lu sur la carte : angle Sud-Est
+    [605938, 469901],   # lu sur la carte : angle Sud-Ouest, tirets devant les ducs-d'Albe
+    [605904, 469962],   # lu sur la carte
+]
+[[fonds.carte.chenaux]]
+nom = "Poste 10 de la presqu'île de la CIM, souille de 16,5 m"
+id_monde = "PDM-DRGARE-0010"
+profondeur = 16.5   # lu sur la carte
+mention = "« 16,5m », devant le poste 10"
+contour = [
+    [607478, 469752],   # lu sur la carte : angle Nord-Ouest
+    [607868, 469850],   # lu sur la carte : angle Nord-Est
+    [607878, 469796],   # lu sur la carte : angle Sud-Est
+    [607536, 469705],   # lu sur la carte : limite Sud en tirets, au large de l'appontement
+    [607486, 469715],   # lu sur la carte : angle Sud-Ouest
+]
+[[fonds.carte.chenaux]]
+nom = "Quai de l'Atlantique, souille de 12,5 m"
+id_monde = "PDM-DRGARE-0011"
+profondeur = 12.5   # lu sur la carte
+mention = "« 12,5m », le long du quai de l'Atlantique"
+contour = [
+    [607282, 469947],   # lu sur la carte : pointe Ouest, croisement des deux limites
+    [607392, 470023],   # lu sur la carte : limite Nord, au feu de l'angle du quai
+    [607400, 470060],   # à terre : la terre ferme l'étendue
+    [608050, 470600],   # à terre : la terre ferme l'étendue
+    [608108.9, 470503.2],   # lu sur la carte
+    [607390, 469972.5],   # lu sur la carte : limite Sud, en courbe
+]
+[[fonds.carte.chenaux]]
+nom = "Quai des Amériques, souille de 14,0 m"
+id_monde = "PDM-DRGARE-0012"
+profondeur = 14.0   # lu sur la carte
+mention = "« 14,0m », le long du quai des Amériques"
+contour = [
+    [608343, 470507],   # lu sur la carte : angle Sud-Ouest
+    [608331, 470598],   # à terre : la terre ferme l'étendue
+    [608880, 470640],   # hors du patch (pilote ou écluse) : ferme le contour
+    [608930, 470500],   # hors du patch (pilote ou écluse) : ferme le contour
+    [608888.6, 470509.2],   # lu sur la carte
+]
+[[fonds.carte.chenaux]]
+nom = "Bassin du Pacifique"
+id_monde = "PDM-DRGARE-0013"
+profondeur = 13.0   # lu sur la carte
+mention = "« 13,0m (voir nota 1) », du bassin René Coty aux tirets de la berge Nord-Est du bassin du Pacifique"
+contour = [
+    [608818.3, 470433.4],   # lu sur la carte
+    [608875, 470300],   # lu sur la carte : tirets le long de la berge
+    [608915, 470255],   # lu sur la carte : tirets, à la première bouée
+    [609120, 470200],   # lu sur la carte : tirets, à la bouée PA4
+    [609242, 470107],   # lu sur la carte : tirets, à la bouée PA2
+    [609257, 470065],   # lu sur la carte
+    [609256, 469975],   # lu sur la carte
+    [609242, 469935],   # lu sur la carte
+    [609207, 469857],   # lu sur la carte : bout des tirets au quai d'Osaka
+    [609200, 469835],   # à terre : la terre ferme l'étendue
+    [608815, 470060],   # à terre : la terre ferme l'étendue
+    [608254.4, 469863.47],   # sommet du maître : angle Ouest du quai de l'Asie
+]
+[[fonds.carte.chenaux]]
+nom = "Bassin Bellot"
+id_monde = "PDM-DRGARE-0014"
+profondeur = 4.8   # lu sur la carte
+mention = "« 4,8m » et « Voir nota 1 », sans tirets : tout le bassin, à l'Est du sas et au Sud des tirets du bassin de l'Eure"
+contour = [
+    [605105, 471345],   # à terre : la terre ferme l'étendue
+    [605250, 471420],   # à terre : la terre ferme l'étendue
+    [605300, 471405],   # lu sur la carte : angle du quai de New-York
+    [605438, 471365],   # lu sur la carte
+    [605475, 471320],   # lu sur la carte : angle du quai du Brésil
+    [605530, 471330],   # à terre : la terre ferme l'étendue
+    [605700, 471360],   # hors du patch (pilote ou écluse) : ferme le contour
+    [606500, 471230],   # hors du patch (pilote ou écluse) : ferme le contour
+    [606700, 471100],   # hors du patch (pilote ou écluse) : ferme le contour
+    [606680, 470860],   # à terre : la terre ferme l'étendue (coin Sud-Est du bassin compris, relecture du 14/11/2026)
+    [605900, 470990],   # à terre : la terre ferme l'étendue
+    [605200, 471120],   # à terre : la terre ferme l'étendue
+    [605105, 471140],   # à terre : la terre ferme l'étendue
+]
+[[fonds.carte.chenaux]]
+nom = "Bassin de l'Eure, chenal de 4,0 m"
+id_monde = "PDM-DRGARE-0015"
+profondeur = 4.0   # lu sur la carte
+mention = "« 4,0m », dans les tirets le long du quai de la Guinée"
+contour = [
+    [605250, 471420],   # à terre : la terre ferme l'étendue
+    [605380, 471830],   # à terre : la terre ferme l'étendue
+    [605430, 471800],   # lu sur la carte : angle du quai du Cameroun
+    [605565, 471755],   # lu sur la carte
+    [605466, 471450],   # lu sur la carte
+    [605438, 471365],   # lu sur la carte
+    [605300, 471405],   # lu sur la carte
+]
+[[fonds.carte.chenaux]]
+nom = "Bassin de l'Eure, passage de 3,0 m"
+id_monde = "PDM-DRGARE-0016"
+profondeur = 3.0   # lu sur la carte
+mention = "« 3,0m », entre le bassin Bellot et le chenal de l'Eure"
+contour = [
+    [605466, 471450],   # lu sur la carte
+    [605540, 471435],   # hors du patch (pilote ou écluse) : ferme le contour
+    [605530, 471330],   # à terre : la terre ferme l'étendue
+    [605475, 471320],   # lu sur la carte
+    [605438, 471365],   # lu sur la carte
+]
+[[fonds.carte.chenaux]]
+nom = "Bassin de l'Eure, partie Nord"
+id_monde = "PDM-DRGARE-0017"
+profondeur = 2.0   # lu sur la carte
+mention = "« 2,0m », au Nord des tirets, jusqu'au pont du bassin Vauban"
+contour = [
+    [605380, 471830],   # à terre : la terre ferme l'étendue
+    [605400, 471860],   # à terre : la terre ferme l'étendue
+    [605500, 472060],   # hors du patch (pilote ou écluse) : ferme le contour
+    [605720, 471800],   # hors du patch (pilote ou écluse) : ferme le contour
+    [605565, 471755],   # lu sur la carte
+    [605430, 471800],   # lu sur la carte
+]
+[[fonds.carte.chenaux]]
+nom = "Zone d'évitage du bassin Théophile Ducrocq, au Sud du chenal"
+id_monde = "PDM-DRGARE-0018"
+profondeur = 11.5   # lu sur la carte
+mention = "« 11,5m », dans le cercle d'évitage, au Sud de la limite du chenal de 14,5 m"
+contour = [
+    [605033, 470488],   # lu sur la carte : croisement du cercle et de la limite Sud du chenal
+    [605190.5, 470399.4],   # lu sur la carte
+    [605428, 470266],   # lu sur la carte
+    [605470, 470244],   # lu sur la carte : croisement du cercle et de la limite Sud du chenal
+    [605404, 470212],   # lu sur la carte : arc Sud du cercle, bout de la limite entre les souilles de 12,0 et 11,0 m
+    [605360, 470207],   # lu sur la carte : arc Sud du cercle, bout de la limite Ouest de la souille de 12,0 m
+    [605332, 470204],   # lu sur la carte : arc Sud du cercle
+    [605289, 470205],   # lu sur la carte : arc Sud du cercle, bout de la limite Est de la souille de 10,0 m
+    [605268, 470209],   # lu sur la carte : arc Sud du cercle
+    [605203, 470224],   # lu sur la carte : arc Sud du cercle
+    [605144, 470247],   # lu sur la carte : arc Sud du cercle
+    [605097, 470274],   # lu sur la carte : arc Sud du cercle
+    [605064, 470350],   # ESTIME : arc Ouest du cercle, d'après son centre (605 313 / 470 478) et son rayon (280 m) lus sur la carte
+    [605039, 470420],   # ESTIME : arc Ouest du cercle, de même
+]
+[[fonds.carte.chenaux]]
+nom = "Bras de la forme 7, entre les quais Joannes Couvert et Mazeline"
+id_monde = "PDM-DRGARE-0019"
+profondeur = 10.0   # lu sur la carte
+mention = "« 10,0m (voir nota 1) », à l'Est du séparateur en tirets, jusqu'à la forme 7"
+contour = [
+    [605760, 470790],   # à terre : la terre ferme l'étendue
+    [606345, 470700],   # à terre : la terre ferme l'étendue
+    [606350, 470630],   # à terre : la terre ferme l'étendue (porte de la forme 7)
+    [606317, 470611],   # lu sur la carte : angle Nord-Est de l'étendue de 9,0 m
+    [606222, 470581],   # lu sur la carte : angle Nord-Ouest de l'étendue de 9,0 m
+    [606211, 470517],   # lu sur la carte : angle Sud-Ouest de l'étendue de 9,0 m
+    [606214, 470383],   # lu sur la carte : bout Est de la face du quai Mazeline
+    [605803, 470489],   # lu sur la carte : angle Nord-Ouest du quai Mazeline
+    [605800, 470470],   # lu sur la carte : bout des tirets au quai Mazeline
+    [605697, 470483],   # lu sur la carte : coude du séparateur des 11,5 et 10,0 m
+]
+[[fonds.carte.chenaux]]
+nom = "Devant la porte de la forme 7"
+id_monde = "PDM-DRGARE-0020"
+profondeur = 9.0   # lu sur la carte
+mention = "« 9,0m », dans les tirets devant la porte de la forme 7"
+contour = [
+    [606222, 470581],   # lu sur la carte : angle Nord-Ouest
+    [606317, 470611],   # lu sur la carte : angle Nord-Est
+    [606325, 470567],   # lu sur la carte : angle Sud-Est
+    [606211, 470517],   # lu sur la carte : angle Sud-Ouest
+]
+# Bassins aux pétroles n° 2 et 3 (relecture du 14/11/2026, agrandissements à 3,4 et 4 pixels par mètre) : souilles en
+# longs tirets ouvertes sur le cercle d'évitage. Non relevées : « 8,5m » du bassin n° 2 et du bassin n° 1 (contours en
+# trait plein fin, teinte de 5 à 10 m : fond de la tranche). Le bout Nord et le côté Est de la souille de 11,0 m, le
+# long du haut-fond coté (4,9), sont lus avec moins de sûreté que le reste.
+[[fonds.carte.chenaux]]
+nom = "Bassin aux pétroles n° 3, souille de 12,0 m"
+id_monde = "PDM-DRGARE-0021"
+profondeur = 12.0   # lu sur la carte
+mention = "« 12,0m », entre les tirets, à l'Ouest de la ligne d'axe du bassin"
+contour = [
+    [605360, 470207],   # lu sur la carte : sur l'arc du cercle d'évitage
+    [605404, 470212],   # lu sur la carte : sur l'arc du cercle d'évitage
+    [605456, 470147],   # lu sur la carte : limite entre les deux souilles
+    [605665.3, 469902.6],   # lu sur la carte : angle Sud-Est
+    [605577.1, 469917.4],   # lu sur la carte : angle Sud-Ouest
+]
+[[fonds.carte.chenaux]]
+nom = "Bassin aux pétroles n° 3, souille de 11,0 m"
+id_monde = "PDM-DRGARE-0022"
+profondeur = 11.0   # lu sur la carte
+mention = "« 11,0m », entre les tirets, à l'Est de la ligne d'axe du bassin, le long de l'appontement 7"
+contour = [
+    [605456, 470147],   # lu sur la carte : limite entre les deux souilles
+    [605562, 470122],   # lu sur la carte : tirets du bout Nord
+    [605571, 470111],   # lu sur la carte : bord Ouest du haut-fond coté (4,9)
+    [605633, 470045],   # lu sur la carte : angle de l'appontement 7
+    [605709, 469948],   # lu sur la carte : face Ouest de l'appontement 7
+    [605745, 469894],   # lu sur la carte : angle Sud-Est
+    [605665.3, 469902.6],   # lu sur la carte : angle Sud-Ouest
+]
+[[fonds.carte.chenaux]]
+nom = "Bassin aux pétroles n° 2, souille de 10,0 m"
+id_monde = "PDM-DRGARE-0023"
+profondeur = 10.0   # lu sur la carte
+mention = "« 10,0m », à l'Est de l'appontement des postes 4 et 5"
+contour = [
+    [605203, 470224],   # lu sur la carte : sur l'arc du cercle d'évitage
+    [605268, 470209],   # lu sur la carte : sur l'arc du cercle d'évitage
+    [605289, 470205],   # lu sur la carte : sur l'arc du cercle d'évitage
+    [605319, 470033],   # lu sur la carte : tirets le long de l'alignement à 168,8°
+    [605290, 470037],   # lu sur la carte : bout Sud
+    [605282, 470047],   # lu sur la carte : face Est de l'appontement
+    [605210, 470180],   # lu sur la carte : tête de l'appontement
+    [605200, 470200],   # lu sur la carte
+]
+
+[derives]
+# Aucune maille du MNT maître hors du patch ne compte dans les voisinages des dérivés (outils/monde_s57/derives.py) :
+# hors du patch il ne porte le fond d'aucune carte (radier des formes de radoub n° 4 à 6, barges du bassin fluvial, tête
+# Ouest du sas Quinette, écluse François Ier, sas Vétillart, fond brut du côté du pilote). Mesuré le 15/11/2026 sur la
+# remarque d'ETDEL (estran aux portes des formes de l'Eure) : neuf estrans de 167 à 1 057 m² le long de la limite, absents
+# du plan du SHOM.
+sans_voisines_hors_patch = true
+
+# Profils des aperçus (build/apercus/port_2000/fonds_profils.png) : deux points ou plus, en mètres Lambert Manche. ESTIME
+# (tracé), un par secteur.
+[profils]
+"chenal, en travers, 400 m avant la darse" = [[603650, 469650], [604150, 470100]]
+"entrée de la darse, d'une tête de digue à l'autre" = [[604250, 469280], [604520, 469610]]
+"darse, en travers au poste 4" = [[606600, 469030], [606450, 468300]]
+"darse, zone d'évitage, du quai au renflement" = [[607700, 468740], [607700, 467900]]
+"estuaire, du pied de la digue à la limite Sud" = [[606300, 468300], [606300, 466880]]
+"bassin Théophile Ducrocq, en travers" = [[605150, 470900], [604950, 470300]]
+"bassin René Coty, du quai de l'Atlantique au quai de l'Asie" = [[607800, 470400], [608600, 469900]]
+"bassins de l'Eure et Bellot" = [[605350, 471900], [605400, 471300], [605800, 471200]]
+
+[vues_3d]
+# Vues de contrôle de la maquette 3D (outils/monde_3d/generer.py, build/apercus/port_2000/<nom>.png) : œil x, y, cote,
+# puis cible x, y, cote, en mètres Lambert Manche et au-dessus du niveau moyen. Œil à 25 m : hauteur de passerelle
+# (demande d'ETDEL). ESTIME (cadrage) ; œil et cibles aux milieux des [profils] ou aux centres des fonds dragués du maître.
+# Chenal : du milieu du profil « chenal, en travers » (départ du scénario de la maquette) vers le milieu de l'entrée.
+maquette_chenal = [603900.0, 469875.0, 25.0, 604385.0, 469445.0, 5.0]
+# Darse : du milieu de l'entrée vers le quai du Havre (PDM-DRGARE-0003, postes 3 à 7).
+maquette_darse = [604385.0, 469445.0, 25.0, 606899.0, 468872.0, 0.0]
+# Zone d'évitage : du milieu de la darse au poste 4 vers le milieu du profil « zone d'évitage ».
+maquette_evitage = [606525.0, 468665.0, 25.0, 607700.0, 468320.0, 0.0]
+# Bassin Nord : du milieu du profil « bassin Théophile Ducrocq » vers le bassin René Coty (milieu de son profil).
+maquette_ducrocq = [605050.0, 470600.0, 25.0, 608200.0, 470150.0, 0.0]
+# Sommet 5 de la limite commune vu de l'Est (demande d'ETDEL du 14/11/2026) : de la souille du quai Pierre Callet
+# (PDM-DRGARE-0007) vers la tête de l'éperon du terminal de croisière (604 240,99 / 471 064,46).
+maquette_sommet_5_est = [604503.0, 470996.0, 25.0, 604241.0, 471064.5, 3.0]
+# Bassin Bellot : de son centre (PDM-DRGARE-0014) vers la tête Est du sas Quinette, puis vers le bassin de l'Eure.
+maquette_sas_quinette = [605548.0, 471179.0, 25.0, 604790.0, 471300.0, 3.0]
+maquette_eure = [605400.0, 471300.0, 25.0, 605547.0, 471865.0, 0.0]
+
 # Étape 3, squelette terre/mer (outils/monde_s57/squelette.py ; § 7.6.3, § 7.8.1) : premier jet d'OSM (extrait du
 # 02/11/2026), corrigé par les tables qui suivent ; tout ce qui s'écarte d'OSM est marqué `ecart` au maître, avec son
 # motif. Mesures : BD ORTHO à 20 cm ([sources].ortho_20cm), LiDAR HD à 1 m ([sources].relief).

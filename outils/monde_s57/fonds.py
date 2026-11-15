@@ -331,6 +331,13 @@ def caler(fiche: dict, grille: Grille, milieux: Milieux, chemin: Path, z: np.nda
     rang = np.full(grille.forme, -1)   # tranche de chaque maille : 0 estran (DRVAL1 nul), puis de borne en borne
     for o in tranches:
         rang[grille.trame([o["geometry"]])] = 0 if o["DRVAL1"] != o["DRVAL1"] else bornes.index(o["DRVAL1"]) + 1
+    # Maille en eau isolée dont le centre tombe sur une limite du maître (aucune tranche ne la contient ; une à Port 2000,
+    # au pied d'un quai, gardait le fond interpolé, 1,7 m au-dessus du ZH) : la moins profonde des tranches voisines.
+    for i, j in zip(*np.nonzero(milieux.eau & (rang < 0))):
+        coin = (slice(max(i - 1, 0), i + 2), slice(max(j - 1, 0), j + 2))
+        v = rang[coin][milieux.eau[coin]]
+        if len(v) > 1 and (v >= 0).sum() == len(v) - 1:
+            rang[i, j] = v[v >= 0].min()
     ou = milieux.eau & (rang >= 0)
     # Aucune maille à la valeur même d'une isobathe : les dérivés y feraient passer la ligne par les centres de mailles.
     bas, haut = np.array([zh - pm95 - MARCHE, *bornes]) + MARCHE, np.array([*bornes, np.inf]) - MARCHE
@@ -389,18 +396,22 @@ def ecrire_dragues(chemin: Path, code: str, objets: list[dict]) -> None:
         o["id_monde"] = f"{code}-DRGARE-{numero + rang:04d}"
     lignes = {"DRGARE_A": objets, "ids": [{"id_monde": o["id_monde"], "fidn": max(connus.values(), default=0) + rang}
                                           for rang, o in enumerate(nouveaux, 1)]}
-    for table, objets_table in lignes.items():   # même écriture que gabarit.creer, en ajout
-        if not objets_table:
-            continue
-        geometrie, champs = gabarit.SCHEMA[table]
-        valeurs = {champ: [None if o.get(champ) != o.get(champ) else o.get(champ) for o in objets_table]
-                   for champ in champs}   # un champ nul relu en nan reste nul
-        pyogrio.raw.write(
-            chemin, shapely.to_wkb(np.array([o["geometry"] for o in objets_table], dtype=object)) if geometrie else None,
-            [np.array([np.zeros(1, type_)[0] if v is None else v for v in valeurs[champ]], dtype=type_)
-             for champ, type_ in champs.items()], list(champs),
-            field_mask=[np.array([v is None for v in valeurs[champ]], dtype=bool) for champ in champs],
-            layer=table, driver="GPKG", geometry_type=geometrie, crs=gabarit.scr() if geometrie else None, append=True)
+    for table, objets_table in lignes.items():
+        if objets_table:
+            ajouter(chemin, table, objets_table)
+
+
+def ajouter(chemin: Path, table: str, objets: list[dict]) -> None:
+    """Objets ajoutés à une table du maître : même écriture que gabarit.creer."""
+    geometrie, champs = gabarit.SCHEMA[table]
+    valeurs = {champ: [None if o.get(champ) != o.get(champ) else o.get(champ) for o in objets]
+               for champ in champs}   # un champ nul relu en nan reste nul
+    pyogrio.raw.write(
+        chemin, shapely.to_wkb(np.array([o["geometry"] for o in objets], dtype=object)) if geometrie else None,
+        [np.array([np.zeros(1, type_)[0] if v is None else v for v in valeurs[champ]], dtype=type_)
+         for champ, type_ in champs.items()], list(champs),
+        field_mask=[np.array([v is None for v in valeurs[champ]], dtype=bool) for champ in champs],
+        layer=table, driver="GPKG", geometry_type=geometrie, crs=gabarit.scr() if geometrie else None, append=True)
 
 
 def profil(grille: Grille, z: np.ndarray, ligne) -> tuple[np.ndarray, np.ndarray]:
@@ -584,9 +595,16 @@ def controler(zone: str, fiche: dict, grille: Grille, milieux: Milieux, chemin: 
        f"squelette changé depuis {gel} : {len(ecarts)} écarts sur {len({e[0] for e in ecarts})} objets, listés ci-dessus")
 
 
+def meme_trace(a: bytes, b: bytes) -> bool:
+    """Deux géométries du maître (WKB) de même tracé à sa précision près (squelette.PRECISION, 1 cm) : seuls des
+    sommets alignés y diffèrent, ceux qu'une limite de fond dragué pose sur un quai (releve_carte.poser_sommets)."""
+    a, b = (g.boundary if g.geom_type.endswith("Polygon") else g for g in shapely.from_wkb([a, b]))
+    return shapely.hausdorff_distance(a, b) <= 0.01
+
+
 def ecarts_au_gel(zone: str, gel: str, tables: tuple, chemin: Path, admis=lambda objet, champ: False) -> list[tuple]:
     """Écarts du maître au repère git `gel`, listés un par un : (objet, champ, avant, après) sur ces tables, et tout
-    identifiant du repère dont le FIDN a changé. Un champ ajouté au gabarit depuis le gel, nul partout, n'est pas un
+    identifiant du repère dont le FIDN a changé. Une géométrie de même tracé (meme_trace) n'est pas un écart ; comptée. Un champ ajouté au gabarit depuis le gel, nul partout, n'est pas un
     écart. `admis(objet, champ)` : écarts qu'un étage postérieur au gel fait à dessein, listés comme tels et non
     rendus ; de même l'entrée au maître d'un objet que la fiche déclare admis après les gels ([gels.admis] : id_monde
     et l'ordre qui l'admet), et elle seule : tout autre écart sur cet objet est rendu, sauf celui d'un champ que la
@@ -605,14 +623,22 @@ def ecarts_au_gel(zone: str, gel: str, tables: tuple, chemin: Path, admis=lambda
             return {o["id_monde"]: {c: v.wkb if c == "geometry" else None if v != v else v for c, v in o.items()}
                     for o in lire(fichier, table)}
 
-        ecarts = []
+        ecarts, alignes = [], []
         for table in tables:
             avant, apres = contenu(ancien, table), contenu(chemin, table)
             ecarts += [(i, "objet", "présent" if i in avant else "absent", "présent" if i in apres else "absent")
                        for i in sorted(avant.keys() ^ apres.keys())]
-            ecarts += [(i, c, "…" if c == "geometry" else avant[i].get(c), "…" if c == "geometry" else apres[i].get(c))
-                       for i in sorted(avant.keys() & apres.keys()) for c in avant[i] | apres[i]
-                       if avant[i].get(c) != apres[i].get(c)]
+            for i in sorted(avant.keys() & apres.keys()):
+                for c in avant[i] | apres[i]:
+                    if avant[i].get(c) == apres[i].get(c):
+                        continue
+                    if c == "geometry" and meme_trace(avant[i][c], apres[i][c]):
+                        alignes.append(i)
+                    else:
+                        ecarts.append((i, c, *("…" if c == "geometry" else v.get(c) for v in (avant[i], apres[i]))))
+        if alignes:
+            print(f"  {len(alignes)} géométries à sommets alignés ajoutés depuis {gel}, tracé inchangé à 1 cm : "
+                  + ", ".join(alignes))
         avant, apres = (dict(zip(*(c.tolist() for c in pyogrio.raw.read(f, layer="ids")[3])))   # id_monde : fidn
                         for f in (ancien, chemin))
         ecarts += [(i, "fidn", n, apres.get(i)) for i, n in avant.items() if apres.get(i) != n]

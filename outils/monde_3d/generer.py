@@ -1176,6 +1176,8 @@ def controler_bati(zone: str, fiche: dict, maitre: dict, sol, colles: dict, ok) 
     mordent = sorted((e["mord"][1], f"{i} ({e['mord'][0]:.0%})") for i, e in construits.items() if "mord" in e)
     print(f"  construits bien qu'un remarquable couvre de 10 à 50 % de leur emprise (à voir sur les vues) : {len(mordent)}"
           + "".join(f"\n    {r} : " + ", ".join(b for s, b in mordent if s == r) for r in sorted({s for s, _ in mordent})))
+    if not triangles:   # zone sans bâti au maître (maquette grise, avant l'étape 7) : pas de bilan
+        return
     nombres = np.array(list(triangles.values()))
     plus_lourd = max(triangles, key=triangles.get)
     print(f"  triangles par bâtiment : {nombres.mean():.1f} en moyenne, {int(np.median(nombres))} en médiane, "

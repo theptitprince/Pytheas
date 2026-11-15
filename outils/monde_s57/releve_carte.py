@@ -46,6 +46,7 @@ et fonds dragués de la cellule sur la carte) et cellule_plan_<vue>.png (cellule
 """
 
 import argparse
+import sqlite3
 import tomllib
 
 import matplotlib
@@ -62,7 +63,7 @@ import shapely.geometry
 from outils.chemins import BUILD, CONFIG, MAITRES, SOURCES
 from outils.monde_s57 import apercu, gabarit, squelette
 from outils.monde_s57.exporteur import BANDE, PRODUCTEUR
-from outils.monde_s57.fonds import Grille, Milieux, lire
+from outils.monde_s57.fonds import Grille, Milieux, ajouter, lire, meme_trace
 from outils.monde_s57.maitre_essai import ok
 
 matplotlib.use("Agg")   # aucune fenêtre
@@ -201,22 +202,43 @@ def draguees(chenaux: list[dict], noir: np.ndarray, transformation, fixes: set) 
               f"{max(np.hypot(*(sommets[p] - p)) for p in s):.1f} m au plus")
 
 
-def accrocher(forme, terre):
+def accrocher(forme, terre, neufs: list):
     """Une limite ne quitte une terre qu'à un sommet du maître (§ 7.6.3) : un sommet né sur le bord des terres, au
-    milieu d'un côté, est ramené au sommet du maître le plus proche, à ACCROCHE au plus."""
+    milieu d'un côté, est ramené au sommet du maître le plus proche, à ACCROCHE au plus. Plus loin (limite de souille
+    qui tombe au milieu d'un long quai droit), il reste où il est et s'ajoute à `neufs` : sommet aligné à poser sur
+    le quai du maître (poser_sommets)."""
     du_maitre = shapely.get_coordinates(terre)
+    bord = terre.boundary
 
     def anneau(ligne) -> np.ndarray:
         c = shapely.get_coordinates(ligne)
-        for k in np.flatnonzero(shapely.distance(shapely.points(c), terre.boundary) < 2 * squelette.PRECISION):
+        for k in np.flatnonzero(shapely.distance(shapely.points(c), bord) < 2 * squelette.PRECISION):
             d = np.hypot(*(du_maitre - c[k]).T)
             if d.min() > ACCROCHE:
-                raise ValueError(f"limite qui touche une terre en ({c[k][0]:.1f}, {c[k][1]:.1f}), à {d.min():.1f} m d'un "
-                                 "sommet du maître : contour de la fiche à poser sur ce sommet")
+                neufs.append(tuple(c[k]))
+                continue
             c[k] = du_maitre[d.argmin()]
         return c[np.append(True, (np.diff(c, axis=0) != 0.0).any(axis=1))]   # sans les doublons qui se suivent
 
     return shapely.Polygon(anneau(forme.exterior), [anneau(i) for i in forme.interiors])
+
+
+def poser_sommets(chemin, points: list) -> None:
+    """Sommets alignés ajoutés aux limites des terres et des ouvrages du maître, là où aboutit une limite d'étendue
+    draguée loin de tout sommet (§ 7.6.3) : tracé inchangé à la précision du maître, ce que le contrôle des gels
+    admet (fonds.meme_trace). `squelette --ecraser` les perd : le relevé se rejoue après lui."""
+    cible = shapely.MultiPoint(points)
+    for table in ("LNDARE_A", "SLCONS_A", "SLCONS_L", "COALNE_L"):
+        objets = lire(chemin, table)
+        formes = [shapely.snap(o["geometry"], cible, 2 * squelette.PRECISION) for o in objets]
+        changes = [o["id_monde"] for o, g in zip(objets, formes) if not g.equals_exact(o["geometry"], 0.0)]
+        ok(all(g.is_valid and meme_trace(g.wkb, o["geometry"].wkb) for o, g in zip(objets, formes)),
+           f"{table} : {len(changes)} objets à sommets alignés ajoutés, tracé inchangé : {', '.join(changes)}")
+        if changes:
+            with sqlite3.connect(chemin) as base:
+                base.execute(f"DELETE FROM {table}")
+            base.close()
+            ajouter(chemin, table, [o | {"geometry": g} for o, g in zip(objets, formes)])
 
 
 def ecrire(chemin, table: str, objets: list[dict], source: dict) -> None:
@@ -259,11 +281,18 @@ def relever(zone: str, fiche: dict, chemin) -> None:
     chenaux = [dict(c) for c in carte["chenaux"]]
     tirets = [c for c in chenaux if not c.get("tranche")]
     draguees(tirets, (image[:3].max(0) < SOMBRE) & franc, transformation, {tuple(s) for s in shapely.get_coordinates(terre)})
+    neufs = []
     for c in tirets:
         (forme,) = parts(c["geometry"].intersection(domaine), MIETTE)   # d'un seul tenant, sinon contour à revoir
-        c["geometry"] = accrocher(forme, terre)
-        ok(c["geometry"].is_valid and c["geometry"].intersection(terre).area < 1e-6, f"étendue « {c['nom']} » : en eau, "
-           "ses contacts avec les terres aux sommets du maître")
+        c["geometry"] = accrocher(forme, terre, neufs)
+        ok(neufs or c["geometry"].is_valid and c["geometry"].intersection(terre).area < 1e-6, f"étendue « {c['nom']} » : "
+           "en eau, ses contacts avec les terres aux sommets du maître")
+    if neufs:   # le relevé reprend sur le maître qui porte ces sommets : une passe et la suivante rendent le même
+        neufs = sorted(set(neufs))
+        print(f"  {len(neufs)} bouts de limite sur un quai sans sommet du maître à moins de {ACCROCHE:.0f} m : "
+              + ", ".join(f"({x:.2f}, {y:.2f})" for x, y in neufs))
+        poser_sommets(chemin, neufs)
+        return relever(zone, fiche, chemin)
 
     # Teintes : estran 0, de 0 à 5 m 1, de 5 à 10 m 2, plus de 10 m 3 ; 255 : inconnu.
     ecart = np.stack([np.abs(image[:3] - np.array(t, np.int16)[:, None, None]).max(0) for t in TEINTES])
@@ -284,7 +313,13 @@ def relever(zone: str, fiche: dict, chemin) -> None:
     # traits ; le reste : leurs cotes, sauf les taches de moins de BRUIT pixels (bord d'un chiffre noir)
     longs, sans_bruit = (rasterio.features.sieve(trait.astype("uint8"), n, connectivity=8) == 1 for n in (TRAIT, BRUIT))
     noir = image[:3].max(0) < SOMBRE
-    encre = noir & (compter(longs, 2) > 0)   # chiffre ou trait noir posé sur le trait bleu
+    # chiffre ou trait noir posé sur le trait bleu ; de même, là où la fiche le demande ([fonds.carte].traits_colores),
+    # un trait magenta (142, 46, 146 au cœur) ou vert (110, 170, 128 : limite « MR », feu vert) qui le croise et
+    # l'interrompt, mesurés à Port 2000 le 14/11/2026 ; sans la clé, le relevé du pilote reste celui de ses gels
+    rouge_, vert_, bleu_ = (c.astype(np.int32) for c in image[:3])
+    croise = noir | carte.get("traits_colores", False) & (
+        ((rouge_ - vert_ > 50) & (bleu_ - vert_ > 50)) | ((vert_ - rouge_ > 40) & (vert_ - bleu_ > 30)))
+    encre = croise & (compter(longs, 2) > 0)
     coupe = (classes == 1) & ((compter(longs | encre, JOINT) > 0) | (compter(sans_bruit & ~longs, COTE) > 0))
     # Hors des morceaux : les retouches, et les boucles du symbole d'enrochement au pied des digues du maître, où le
     # trait s'arrête.
@@ -485,6 +520,11 @@ def poser(zone: str, fiche: dict, chemin) -> None:
         apercu.dessiner(couches, (x0, y0, x1, y1), dossier / f"cellule_plan_{vue}.png",
                         "Cellule relue par GDAL — Ne pas utiliser pour la navigation")
     print(f"Aperçus écrits : {dossier}\\plan_shom_cellule_*.png, cellule_plan_*.png ({len(carte['vues'])} cadres)")
+    # Estran de la cellule que le plan ne porte pas (voisinage d'une maille hors du patch, par exemple : remarque d'ETDEL
+    # du 15/11/2026 aux portes des formes de l'Eure). ESTIME : morceaux de plus de 20 m² à plus de 10 m de l'estran relevé.
+    # Après les aperçus, qui servent à le voir.
+    faux = [g.representative_point() for g in shapely.get_parts(sec.difference(estran.buffer(10.0))) if g.area > 20.0]
+    ok(not faux, "aucun estran de la cellule hors de l'estran du plan" + "".join(f" ; ({p.x:.0f}, {p.y:.0f})" for p in faux))
 
 
 if __name__ == "__main__":

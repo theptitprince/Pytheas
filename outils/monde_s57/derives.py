@@ -110,14 +110,20 @@ def couverture(fiche: dict, groupe_1: list[dict]) -> shapely.Polygon:
     § 7.5.1), sinon son emprise. La fiche donne sa limite au centimètre et le maître, découpé sur elle, a des sommets
     plus fins : la limite est alors accrochée aux sommets du maître et élargie à ses surfaces, pour ne laisser entre
     eux ni débord ni filet d'eau, de moins que la tolérance de position (§ 7.10) ; au-delà, c'est le maître ou la
-    fiche qui est à corriger."""
+    fiche qui est à corriger. Un filet qui reste entre une terre et la limite (un même point arrondi à un cran d'écart
+    au maître : un centimètre sur quinze mètres au bout Nord du bassin de l'Eure) est rendu à la terre : la limite y
+    passe au bord de la terre."""
     e = fiche["emprise"]
     limite = shapely.Polygon(e["contour"]) if "contour" in e else shapely.box(e["x_min"], e["y_min"], e["x_max"],
                                                                               e["y_max"])
     terres = shapely.union_all([o["geometry"] for o in groupe_1], grid_size=GRILLE)
-    if shapely.union(limite, terres, grid_size=GRILLE).equals(limite):
-        return limite
-    elargie = shapely.union(shapely.snap(limite, terres, TOLERANCE_POSITION), terres, grid_size=GRILLE)
+    elargie = limite
+    if not shapely.union(limite, terres, grid_size=GRILLE).equals(limite):
+        elargie = shapely.union(shapely.snap(limite, terres, TOLERANCE_POSITION), terres, grid_size=GRILLE)
+    filets = [p for p in shapely.get_parts(shapely.difference(elargie, terres, grid_size=GRILLE))
+              if shapely.is_empty(p.buffer(-TOLERANCE_POSITION))]
+    if filets:
+        elargie = shapely.difference(elargie, shapely.union_all(filets), grid_size=GRILLE)
     assert elargie.geom_type == "Polygon" and not elargie.interiors, "zone à données en morceaux ou trouée"
     debord = shapely.hausdorff_distance(limite.exterior, elargie.exterior)
     assert debord < TOLERANCE_POSITION, f"le maître déborde la limite de la zone de {debord:.3f} m"
@@ -246,7 +252,13 @@ def deriver(zone: str, usage: int = BANDE_PORT) -> Path:
     # rendue par la limite du patch à une zone voisine ([derives].terres_voisines de la fiche, hors du patch) : sans
     # cela, l'autre moitié d'un ouvrage plus étroit qu'une maille faisait, vue du patch, un estran à son pied.
     voisines = [shapely.Polygon(p) for p in fiche.get("derives", {}).get("terres_voisines", [])]
-    terre = shapely.contains_xy(shapely.union_all([o["geometry"] for o in groupe_1 if o.get("DRVAL1") is None]
+    # [derives].sans_voisines_hors_patch : aucune maille hors du patch ne compte. Le MNT maître n'y porte pas le fond
+    # d'une carte : radier d'une forme fermée, barges d'un bassin exclu, fond brut sous la zone voisine fabriquaient un
+    # estran ou une marche le long de la limite (neuf estrans à Port 2000, mesurés le 15/11/2026).
+    if fiche.get("derives", {}).get("sans_voisines_hors_patch"):
+        voisines.append(shapely.box(x_min, y_max - pas * profondeur.shape[0], x_min + pas * profondeur.shape[1], y_max)
+                        .buffer(2 * pas).difference(emprise))
+    terre =shapely.contains_xy(shapely.union_all([o["geometry"] for o in groupe_1 if o.get("DRVAL1") is None]
                                                   + voisines), X, Y)
     ouvrage = ~terre & shapely.contains_xy(shapely.union_all(
         [o["geometry"] for o in lire(MAITRES / zone / "maitre.gpkg", "SLCONS_A")]), X, Y)
