@@ -27,7 +27,7 @@
 # route fond avec la dérive) : la rose ne porte que la ligne de foi et le cap, aucun repère (ni route fond, ni triangle
 # du cap à suivre, lu en chiffres) ; cap à suivre au dixième de degré (pavé avec virgule, clavier : chiffres, virgule
 # ou point, Entrée, Retour arrière ; ±0,1, ±1, ±10 ; « 095,3° » ; ordre en radians, sans arrondi au degré) ; source du
-# cap au choix, GYRO ou MAG (boutons lumineux, réglage source du message pilote) : la rose montre le cap de la source
+# cap au choix, GYRO1, GYRO2 ou MAG (boutons lumineux, réglage source du message pilote) : la rose montre le cap de la source
 # en vigueur (mesures du gyrocompas ou du compas magnétique, NAN : « ---,-° »). « On joue le vrai » : toute mesure
 # absente (NAN) laisse la rose sans aiguille ni valeur. Fenêtre spectatrice (pas aux commandes, posé par le conning) :
 # commandes affichées mais inactives ; l'acquittement reste possible.
@@ -53,8 +53,9 @@ const GENRES_ALARMES: Array[String] = ["pilote"]
 
 ## Modes : [mode du protocole, libellé].
 const MODES := [[Protocole.MODE_PILOTE_MANUEL, "HAND"], [Protocole.MODE_PILOTE_CAP, "AUTO"]]
-## 0.16.0 : sources du cap (Protocole.SOURCES_CAP) : [source, libellé].
-const SOURCES := [["gyro", "GYRO"], ["magnetique", "MAG"]]
+## 0.16.0 : sources du cap (Protocole.SOURCES_CAP) : [source, libellé] (0.31.0 : GYRO 1, GYRO 2, comme au NAVIPILOT).
+const SOURCES := [[Protocole.INSTRUMENT_GYRO1, "GYRO1"], [Protocole.INSTRUMENT_GYRO2, "GYRO2"],
+		[Protocole.INSTRUMENT_MAGNETIQUE, "MAG"]]
 ## 0.16.0 : pas du cap à suivre (degrés) et leurs libellés.
 const PAS_CAP := [[-10.0, "−10"], [-1.0, "−1"], [-0.1, "−0.1"], [0.1, "+0.1"], [1.0, "+1"], [10.0, "+10"]]
 const SEPARATEUR := "."
@@ -164,12 +165,12 @@ func choisir_mode(nouveau: String) -> void:
 	_envoyer({"mode": nouveau})
 
 
-## Source du cap publiée par le serveur (« gyro » tant qu'elle n'est pas connue).
+## Source du cap publiée par le serveur (la première de SOURCES_CAP tant qu'elle n'est pas connue).
 func source() -> String:
-	return pilote.source if pilote != null and Protocole.SOURCES_CAP.has(pilote.source) else "gyro"
+	return pilote.source if pilote != null and Protocole.SOURCES_CAP.has(pilote.source) else Protocole.SOURCES_CAP[0]
 
 
-## 0.16.0 : choisit la source du cap (gyro, magnetique) : réglage source du message pilote.
+## 0.16.0 : choisit la source du cap (Protocole.SOURCES_CAP) : réglage source du message pilote.
 func choisir_source(nouvelle: String) -> void:
 	if not Protocole.SOURCES_CAP.has(nouvelle):
 		return
@@ -184,7 +185,7 @@ func source_en_attente(nom: String) -> bool:
 
 
 ## Cap de la source en vigueur (rad) : mesure du gyrocompas ou du compas magnétique (cap compas) ; NAN sans mesure.
-## Gyro sans mesures reçues : cap_vrai, que le poste tient du gyrocompas (NAN sans lui ; vérité dans la tout-en-un).
+## Gyro sans aucune mesure reçue (vérité de la tout-en-un) : cap_vrai.
 func cap_source() -> float:
 	if etat == null:
 		return NAN
@@ -193,7 +194,20 @@ func cap_source() -> float:
 	if mesure is Dictionary and (mesure as Dictionary).has("cap"):
 		var valeur: Variant = (mesure as Dictionary)["cap"]
 		return float(valeur) if valeur is float or valeur is int else NAN
-	return etat.cap_vrai if nom == "gyro" else NAN
+	return etat.cap_vrai if nom != Protocole.INSTRUMENT_MAGNETIQUE and etat.mesures.is_empty() else NAN
+
+
+## 0.31.0 : giration du gyro de la source (gyro de la place si la source est le magnétique), comme le NAVIPILOT ;
+## vérité de la tout-en-un (aucune mesure reçue) : r.
+func giration_source() -> float:
+	if etat == null:
+		return NAN
+	if etat.mesures.is_empty():
+		return etat.r
+	var nom := source()
+	var gyro := etat.capteur(Protocole.INSTRUMENT_GYRO) if nom == Protocole.INSTRUMENT_MAGNETIQUE else nom
+	var rot: Variant = (etat.mesures.get(gyro, {}) as Dictionary).get("rot")
+	return float(rot) if rot is float or rot is int else NAN
 
 
 ## Vrai si les commandes du pilote agissent : session, exercice en cours, fenêtre aux commandes (ou qui ne conduit pas).
@@ -441,11 +455,11 @@ func _modes(cadre: Rect2) -> void:
 		var m: Array = MODES[i]
 		var rect := Rect2(origine_modes.x + 8.0 + i * 188.0, origine_modes.y + 8.0, 180.0, 54.0)
 		_touche_lumineuse(rect, str(m[1]), choisir_mode.bind(str(m[0])), m[0] == courant, false, 16, commande)
-	# 0.16.0 : source du cap, GYRO ou MAG (celle publiée éclairée).
+	# 0.16.0 : source du cap, GYRO1, GYRO2 ou MAG (celle publiée éclairée).
 	var en_vigueur := source()
 	for i in SOURCES.size():
 		var s: Array = SOURCES[i]
-		var rect := Rect2(origine_sources.x + 8.0 + i * 128.0, origine_sources.y + 8.0, 120.0, 54.0)
+		var rect := Rect2(origine_sources.x + 8.0 + i * 85.0, origine_sources.y + 8.0, 77.0, 54.0)
 		_touche_lumineuse(rect, str(s[1]), choisir_source.bind(str(s[0])), s[0] == en_vigueur,
 				source_en_attente(str(s[0])), 16, commande)
 	var a_acquitter := alarme_a_acquitter()
@@ -459,7 +473,7 @@ func _modes(cadre: Rect2) -> void:
 ## Rose du cap de la source en vigueur : ligne de foi et cap, rien d'autre (0.16.0 : ni route fond, ni repère du cap à
 ## suivre) ; sans mesure, rose au Nord, sans valeur.
 func _cap(cadre: Rect2) -> void:
-	groupe(cadre, "MAG" if source() == "magnetique" else "GYRO")
+	groupe(cadre, str(SOURCES[maxi(0, Protocole.SOURCES_CAP.find(source()))][1]))
 	var centre := cadre.position + Vector2(cadre.size.x * 0.5, 250.0)
 	var rayon := 150.0
 	face_cadran(centre, rayon, "")
@@ -506,7 +520,7 @@ func _giration(rect: Rect2) -> void:
 					/ echelle, -1.0, 1.0)
 			draw_line(Vector2(x_limite, barre.position.y - 3.0), Vector2(x_limite, barre.end.y + 3.0),
 					Color(palette.accent, 0.8), 2.0)
-	var r := etat.r if etat != null else NAN
+	var r := giration_source()
 	if not is_nan(r):
 		var taux := Unites.degres_par_minute(r)
 		var x := milieu + barre.size.x * 0.5 * clampf(taux / echelle, -1.0, 1.0)

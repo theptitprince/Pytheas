@@ -93,9 +93,9 @@
 # Options --passerelle, --vue, --regard, --site, --mini-carte (arguments.gd) ; --capture FICHIER.png écrit l'image de
 # la fenêtre à --capture-apres s (vérifications visuelles) ; --mesure-ips écrit les images par seconde au départ.
 # 0.16.0 (J9a, consigne § 1, 3 et 4) : deux applications exportées du même projet (poste/applications.gd) : Phileas Vue
-# (vue3d, vue_conning et la tout-en-un, outil d'essai signalé « OUTIL D'ESSAI » dans le bandeau ; plein écran d'office,
-# --fenetre pour une fenêtre ; relancé sans option, il reprend le serveur, le navire et le rôle de son dernier
-# embarquement) et Phileas Instruments (conning, onglets, instruments, ECDIS provisoire ; aucune 3D) ; chacune ne
+# (vue3d, vue_conning et la tout-en-un, outil d'essai signalé « OUTIL D'ESSAI » dans le bandeau ; 0.31.0 : en fenêtre,
+# plein écran selon la place de cabine, F11 ; relancé sans option, il reprend le serveur, le navire et le rôle de son
+# dernier embarquement) et Phileas Instruments (conning, onglets, instruments, ECDIS provisoire ; aucune 3D) ; chacune ne
 # prend que ses rôles. La vue 3D (passerelle_3d.gd, vue3d/, navires3d/, mer) n'est plus préchargée : chargée à la
 # demande (load) par les rôles qui l'affichent. Identifiant de la fenêtre : --poste (nom du PC) et --numero, annoncés au
 # bonjour par le client. Rôle vue_conning (un écran) : vue 3D en haut, bande d'instruments à onglets en bas (le conning
@@ -357,6 +357,8 @@ var _prochain_controle_ecran_ms := 0
 var affectation := {}
 ## 0.31.0 : écrans de Windows couverts par la fenêtre (affectation.ecrans ; [] : son écran seul).
 var _ecrans_couverts := []
+## 0.31.0 : plein écran de la place dernier appliqué (null : aucun encore) ; F11 n'y touche pas.
+var _plein_ecran_place: Variant = null
 
 
 func _enter_tree() -> void:
@@ -404,13 +406,15 @@ func _ready() -> void:
 	echelle_texte.charger()
 	appliquer_echelle()
 	get_window().size_changed.connect(appliquer_echelle)
-	# 0.16.0 : Phileas Vue en plein écran d'office (sans clavier ni souris nécessaires) ; --fenetre : en fenêtre.
-	# 0.17.0 (J9b) : écran du PC choisi (--ecran, fenêtre ouverte par le lanceur) : plein écran sans bordure sur lui.
+	# 0.31.0 (§ 11.11) : en fenêtre au lancement (Phileas Vue compris) ; un écran de cabine prend le plein écran de sa
+	# place à l'affectation (_sur_affectation). 0.17.0 (J9b) : écran du PC choisi (--ecran, fenêtre ouverte par le
+	# lanceur) : plein écran sans bordure sur lui, sauf un écran de cabine (--configuration, sa place décide) ; --fenetre :
+	# jamais en plein écran.
 	if _arguments.ecran >= 0 and _arguments.ecran < DisplayServer.get_screen_count():
 		get_window().current_screen = _arguments.ecran
-		if not _arguments.fenetre:
+		if not _arguments.fenetre and not _arguments.configuration:
 			get_window().mode = Window.MODE_FULLSCREEN
-	if _arguments.plein_ecran or (application == Applications.VUE and not _arguments.fenetre):
+	if _arguments.plein_ecran:
 		get_window().mode = Window.MODE_FULLSCREEN
 
 	_client.etat_connexion_change.connect(_sur_etat_connexion)
@@ -601,15 +605,14 @@ func _process(_delta: float) -> void:
 	_suivre_ecran(maintenant)
 
 
-## 0.17.0 (J9b) : la fenêtre devient un écran de cabine piloté par le serveur : plein écran sans bordure sur son écran
-## (sauf --fenetre), aucun navire tant qu'elle n'est pas affectée (session « ecran »), grand numéro affiché.
+## 0.17.0 (J9b) : la fenêtre devient un écran de cabine piloté par le serveur : en fenêtre sur son écran jusqu'à son
+## affectation (0.31.0 : plein écran selon sa place), aucun navire tant qu'elle n'est pas affectée (session « ecran »),
+## grand numéro affiché.
 func devenir_ecran_de_cabine() -> void:
 	pilotee = true
 	_client.fenetre = Protocole.FENETRE_ECRAN
 	_client.sans_navire = true
 	_client.navire_demande = ""
-	if not _arguments.fenetre and not Android.mobile():
-		get_window().mode = Window.MODE_FULLSCREEN
 	_montrer_ecran_conf(true)
 	_annoncer_ecran(false)
 
@@ -642,7 +645,8 @@ func _suivre_ecran(maintenant: int) -> void:
 
 
 ## 0.31.0 : fenêtre étendue sans bordure au rectangle des écrans de Windows `ecrans` (le sien d'abord, une copie de
-## Phileas par fenêtre) ; moins de deux : son écran seul, en plein écran. La taille de la fenêtre est réannoncée.
+## Phileas par fenêtre) ; moins de deux : son écran seul, à la taille par défaut, puis plein écran ou fenêtre selon la
+## place (_sur_affectation). La taille de la fenêtre est réannoncée.
 func _couvrir_ecrans(ecrans: Array) -> void:
 	if _arguments.fenetre or Android.mobile() or ecrans == _ecrans_couverts:
 		return
@@ -655,9 +659,14 @@ func _couvrir_ecrans(ecrans: Array) -> void:
 	if ecrans.size() < 2 or rectangle.size == Vector2i.ZERO:
 		if not _ecrans_couverts.is_empty():
 			_ecrans_couverts = []
+			fenetre.mode = Window.MODE_WINDOWED
 			fenetre.borderless = false
+			fenetre.size = Vector2i(ProjectSettings.get_setting("display/window/size/viewport_width"),
+					ProjectSettings.get_setting("display/window/size/viewport_height")).min(
+					DisplayServer.screen_get_usable_rect(_ecran_annonce).size)
 			fenetre.current_screen = _ecran_annonce
-			fenetre.mode = Window.MODE_FULLSCREEN
+			fenetre.move_to_center()
+			_plein_ecran_place = null          # revenue à un seul écran : le plein écran de la place se réapplique
 		return
 	_ecrans_couverts = ecrans.duplicate()
 	fenetre.mode = Window.MODE_WINDOWED
@@ -722,6 +731,15 @@ func _sur_affectation(recue: Dictionary) -> void:
 	# 0.31.0 (§ 11.8, § 11.11) : une seule sortie son par cabine ; fenêtre étendue aux écrans de sa place.
 	AudioServer.set_bus_mute(0, not bool(recue.get("son", true)))
 	_couvrir_ecrans(recue.get("ecrans", []) if simulation else [])
+	# 0.31.0 (§ 11.11) : plein écran ou fenêtre selon la place, appliqué quand la valeur reçue change (une affectation
+	# renvoyée ne défait pas un F11) ; sans effet avec --fenetre, sur Android (toujours plein écran), écrans joints.
+	var plein_ecran := bool(recue.get("plein_ecran", false))
+	if plein_ecran != _plein_ecran_place and _ecrans_couverts.is_empty() and not _arguments.fenetre \
+			and not Android.mobile():
+		_plein_ecran_place = plein_ecran
+		if plein_ecran or get_window().mode == Window.MODE_FULLSCREEN:      # une fenêtre agrandie le reste
+			get_window().mode = Window.MODE_FULLSCREEN if plein_ecran else Window.MODE_WINDOWED
+		print("PHILEAS écran %d : %s" % [int(recue["numero"]), "plein écran" if plein_ecran else "en fenêtre"])
 	# Sens de l'écran choisi au configurateur : sous Windows, c'est Windows qui tourne l'image (un appareil Android
 	# s'oriente seul, conning_onglets.gd) ; un écart est seulement signalé.
 	var taille_ecran := DisplayServer.screen_get_size(get_window().current_screen)

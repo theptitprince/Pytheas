@@ -90,6 +90,10 @@
 # sous le curseur, zones. Panneau d'environnement : facteur de rafale sous le vent. La copie de travail de la
 # préparation garde le facteur de rafale et les zones (un message preparation sans zones les effacerait).
 #
+# Échelle du texte (ETDEL, 15/11/2026 : « densifier ») : comme en cabine (socle/echelle_texte.gd), avec les touches de
+# la table de la cabine (entrees/touches.gd) : Ctrl + et Ctrl − (ou + et − du pavé) d'un cran (75 % à 200 %), Ctrl 0
+# celle de l'écran ; gardée dans user://affichage.cfg du poste instructeur ; sans effet pendant la saisie dans un champ.
+#
 # Arguments (poste/arguments.gd) : --serveur, --port-tcp, --port-udp, --cle-fichier, --capture, --capture-apres,
 # --quitter-apres, --sans-reglages (impliqué par --capture : aucun réglage de l'utilisateur écrit dans user://),
 # --meteo-essai (ciel à 7/8 et pluie modérée) ; captures : --onglet cabines, ou trafic, environnement (page du panneau
@@ -110,6 +114,7 @@ const Carte2D := preload("res://poste/carte_2d.gd")
 const Environnement := preload("res://poste/environnement.gd")
 const ReglagesLocaux := preload("res://socle/reglages_locaux.gd")
 const EchelleTexte := preload("res://socle/echelle_texte.gd")
+const TableTouches := preload("res://entrees/touches.gd")
 const BandeauSouple := preload("res://socle/bandeau_souple.gd")
 const CielCalcul := preload("res://socle/ciel.gd")
 const Configurateur := preload("res://instructeur/configurateur/configurateur.gd")
@@ -120,8 +125,10 @@ const PanneauEnvironnement := preload("res://instructeur/environnement/panneau_e
 const RegardsVues := preload("res://instructeur/regards_vues.gd")
 
 ## 0.16.0 : libellés courts des instruments (cases de la préparation) et des rôles de fenêtre (liste des fenêtres).
-const LIBELLES_INSTRUMENTS := {"gps": "GPS", "gyro": "Gyro", "magnetique": "Compas", "loch": "Loch",
-		"sondeur": "Sondeur", "anemometre": "Anémo", "clinometre": "Clino", "ais": "AIS"}
+## 0.31.0 : deux GPS et deux gyros (§ 6.5).
+const LIBELLES_INSTRUMENTS := {"gps1": "GPS 1", "gps2": "GPS 2", "gyro1": "Gyro 1", "gyro2": "Gyro 2",
+		"magnetique": "Compas", "loch": "Loch", "sondeur": "Sondeur", "anemometre": "Anémo", "clinometre": "Clino",
+		"ais": "AIS"}
 const LIBELLES_FENETRES := {"tout_en_un": "Tout-en-un", "ecdis": "ECDIS", "conning": "Conning", "vue3d": "Vue 3D",
 		"radar": "Radar", "sondeur": "Sondeur", "feux": "Feux", "signaux": "Signaux", "vue": "Vue", "pilote": "Pilote",
 		"vue_conning": "Vue et conning", "gps": "GPS", "gyro": "Gyro", "magnetique": "Compas", "loch": "Loch",
@@ -164,6 +171,7 @@ var carte_tuiles: CarteTuiles                     # J11c : tuiles de la carte de
 var environnement: Environnement
 var arguments := ArgumentsPoste.new()
 var echelle_texte := EchelleTexte.new()
+var touches := TableTouches.new()           # seules texte_plus, texte_moins et texte_ecran servent ici
 ## Copie de travail de la préparation (forme du message preparation) et navire choisi.
 var preparation := {}
 var navire_choisi := ""
@@ -281,7 +289,8 @@ func _ready() -> void:
 	get_window().min_size = Vector2i(1100, 620)
 	get_window().title = "Pytheas — poste instructeur"
 	echelle_texte.charger()
-	echelle_texte.appliquer(get_window())
+	appliquer_echelle()
+	get_window().size_changed.connect(appliquer_echelle)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_construire()
 	client = ClientPytheas.new()
@@ -375,6 +384,41 @@ func _ajuster_bandeau() -> void:
 func _notification(quoi: int) -> void:
 	if quoi == NOTIFICATION_WM_CLOSE_REQUEST:
 		_quitter()
+
+
+## Touches de l'échelle du texte (celles de la cabine) ; un champ en cours de saisie les garde (texte tapé).
+func _unhandled_key_input(event: InputEvent) -> void:
+	var touche := event as InputEventKey
+	var champ := get_viewport().gui_get_focus_owner() as LineEdit      # validé par Entrée, il garde le focus
+	if touche == null or not touche.pressed or touche.echo or (champ != null and champ.is_editing()):
+		return
+	match touches.action(touche):
+		"texte_plus":
+			echelle_texte.changer(1)
+		"texte_moins":
+			echelle_texte.changer(-1)
+		"texte_ecran":
+			echelle_texte.par_defaut()
+		_:
+			return
+	get_viewport().set_input_as_handled()
+	appliquer_echelle(true)
+
+
+## Échelle du texte appliquée au canevas (voulue, réduite si la fenêtre est trop petite : EchelleTexte.appliquee) ;
+## `annoncer` : notification de la nouvelle échelle, comme en cabine (poste.gd, appliquer_echelle).
+func appliquer_echelle(annoncer := false) -> void:
+	echelle_texte.appliquer(get_window())
+	if not annoncer:
+		return
+	var voulue := echelle_texte.voulue()
+	var appliquee := get_window().content_scale_factor
+	var texte := "Échelle du texte : " + EchelleTexte.texte(voulue)
+	if is_nan(echelle_texte.reglee):
+		texte += " (celle de l'écran)"
+	if appliquee < voulue - 1e-6:
+		texte += ", %s dans cette fenêtre trop petite" % EchelleTexte.texte(appliquee)
+	notifier(texte)
 
 
 # --- Construction de l'interface ---------------------------------------------------------------------------

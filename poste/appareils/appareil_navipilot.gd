@@ -4,7 +4,7 @@
 # d'installation et d'utilisation 5001916 Rev B, § 2.2 à 2.20, tableau 2-1 ; résumé dans
 # docs/recherches/appareils_reels_references.md § 4), redessiné, sans logo ni marque d'homologation :
 # - écran LCD graphique rétroéclairé : zone MODE (AUTO, ou HAND quand la barre est à la main), ACTIVE en vidéo inverse
-#   si cette fenêtre a la commande du navire (message commande), source du cap (HDG GYRO ou HDG MAG), cap mesuré par la
+#   si cette fenêtre a la commande du navire (message commande), source du cap (HDG GYRO1, GYRO2 ou MAG), cap mesuré par la
 #   source en vigueur (« **** » sans mesure), SET HEADING (cap à suivre publié par le serveur), PRESET HEADING (cap
 #   pré-affiché, local), méthode de virage (RUD LIM : limite de barre ; RATE : taux en °/min ou RADIUS : rayon en NM),
 #   indicateur ALARM (vidéo inverse clignotante, fixe une fois acquitté) et OFF HDG (ou HDG FAIL : source du cap
@@ -18,7 +18,7 @@
 # Menus des touches programmables (MENU) : PARAMETER (RUD LIM = limite de barre, OFF HDG = écart d'alarme ; − et +
 # puis EXIT ; gain et contre-barre se règlent à la création du navire, pas à bord), TURN (RATE ou RADIUS : méthode de virage du serveur ; RADIUS
 # offert seulement avec le loch en service, comme sur l'appareil réel ; − et + sur la valeur de la méthode en vigueur),
-# HDG SOURCE (GYRO, MAG), DISPLAY (ligne du bas). Alarme d'écart de cap calculée par le serveur (« pilote:ecart_cap »),
+# HDG SOURCE (GYRO1, GYRO2, MAG), DISPLAY (ligne du bas). Alarme d'écart de cap calculée par le serveur (« pilote:ecart_cap »),
 # acquittée par la touche programmable ACK, partagée avec les autres fenêtres du navire.
 # Tout est calculé par le serveur (pytheas/serveur/pilote.py) : le CDU envoie les réglages (message pilote, unités du
 # protocole) et montre l'état publié (etat_pilote). Rien n'est envoyé si la fenêtre n'est pas aux commandes (seul
@@ -39,6 +39,9 @@ const PAGE_VIRAGE := "TURN"
 const PAGE_SOURCE := "HDG SOURCE"
 const PAGE_AFFICHAGE := "DISPLAY"
 const PAGES_MENU: Array[String] = [PAGE_PARAMETRES, PAGE_VIRAGE, PAGE_SOURCE, PAGE_AFFICHAGE]
+## 0.31.0 (§ 6.9) : libellés des sources du cap, dans l'ordre de Protocole.SOURCES_CAP (la notice lue ne les donne pas :
+## libellés retenus par l'agent principal).
+const LIBELLES_SOURCES: Array[String] = ["GYRO1", "GYRO2", "MAG"]
 ## Réglages de la page PARAMETER : [champ du protocole, libellé de la touche, libellé à l'écran, pas, unité].
 const PARAMETRES := [["limite", "RUD LIM", "RUD LIM", 1.0, "°"], ["ecart_alarme", "OFF HDG", "OFF HDG LIMIT", 1.0, "°"]]
 const PAS_TAUX := 5.0                                # °/min (comme l'onglet Pilote)
@@ -106,9 +109,13 @@ func en_auto() -> bool:
 	return mode() == Protocole.MODE_PILOTE_CAP
 
 
-## Source du cap en vigueur (« gyro » ou « magnetique »).
+## Source du cap en vigueur (Protocole.SOURCES_CAP) ; son libellé.
 func source() -> String:
-	return "gyro" if etat_pilote == null else etat_pilote.source
+	return Protocole.SOURCES_CAP[0] if etat_pilote == null else etat_pilote.source
+
+
+func libelle_source() -> String:
+	return LIBELLES_SOURCES[maxi(0, Protocole.SOURCES_CAP.find(source()))]
 
 
 ## Cap mesuré par la source en vigueur (degrés ; NAN sans mesure).
@@ -261,7 +268,7 @@ func _libelles_page() -> PackedStringArray:
 		PAGE_VIRAGE:
 			return PackedStringArray(["RATE", "RADIUS" if loch_disponible() else "", "−", "+"])
 		PAGE_SOURCE:
-			return PackedStringArray(["GYRO", "MAG", "", ""])
+			return PackedStringArray(LIBELLES_SOURCES + [""])
 		PAGE_AFFICHAGE:
 			return PackedStringArray(["RUD ORD", "RUDDER", "ROT", ""])
 	return PackedStringArray(["", "", "", ""])
@@ -302,7 +309,7 @@ func touche_programmable(indice: int) -> void:
 				3:
 					regler("rayon" if methode() == Protocole.METHODE_RAYON else "taux_max", 1)
 		PAGE_SOURCE:
-			if indice < 2:
+			if indice < Protocole.SOURCES_CAP.size():
 				var nouvelle: String = Protocole.SOURCES_CAP[indice]
 				if nouvelle != source():
 					_envoyer({"source": nouvelle})
@@ -432,8 +439,7 @@ func dessiner_ecran(zone: Rect2) -> void:
 		var r := Rect2(p.position.x + 72.0, haut.position.y + 4.0, 64.0, 20.0)
 		draw_rect(r, fort)
 		texte_milieu(r.get_center(), "ACTIVE", 12.0, fond)
-	texte_milieu(Vector2(p.position.x + 196.0, haut.get_center().y), "HDG " + ("MAG" if source() == "magnetique"
-			else "GYRO"), 12.0, texte_c)
+	texte_milieu(Vector2(p.position.x + 196.0, haut.get_center().y), "HDG " + libelle_source(), 12.0, texte_c)
 	var alarme := alarme_active()
 	if alarme or alarme_a_acquitter():
 		var r := Rect2(p.end.x - 70.0, haut.position.y + 4.0, 70.0, 20.0)
@@ -520,13 +526,14 @@ func _libelle_en_vigueur(i: int) -> bool:
 		PAGE_VIRAGE:
 			return (i == 0 and methode() == Protocole.METHODE_TAUX) or (i == 1 and methode() == Protocole.METHODE_RAYON)
 		PAGE_SOURCE:
-			return i < 2 and Protocole.SOURCES_CAP[i] == source()
+			return i < Protocole.SOURCES_CAP.size() and Protocole.SOURCES_CAP[i] == source()
 		PAGE_AFFICHAGE:
 			return i < 3 and LIGNES_BAS[i] == str(reglage("ligne_bas"))
 	return false
 
 
-## Ligne du bas : ordre de barre publié, barre réelle mesurée ou taux de giration du gyrocompas.
+## Ligne du bas : ordre de barre publié, barre réelle mesurée ou taux de giration du gyrocompas (0.31.0 : celui de la
+## source, celui de la fenêtre sur le compas magnétique).
 func _ligne_bas() -> String:
 	match str(reglage("ligne_bas")):
 		"barre":
@@ -538,7 +545,8 @@ func _ligne_bas() -> String:
 				return "RUDDER " + _barre(somme / (barres as Array).size())
 			return "RUDDER --"
 		"rot":
-			var rot := mesure(Protocole.INSTRUMENT_GYRO, "rot")
+			var gyro := Protocole.INSTRUMENT_GYRO if source() == Protocole.INSTRUMENT_MAGNETIQUE else source()
+			var rot := mesure(gyro, "rot")
 			return "ROT --" if is_nan(rot) else "ROT %+.0f°/min" % (rad_to_deg(rot) * 60.0)
 	return "RUD ORDER --" if etat == null else "RUD ORDER " + _barre(etat.barre_ordonnee)
 

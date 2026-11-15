@@ -3,7 +3,8 @@
 # Rose graduée « cap en haut » (ligne de foi fixe), cap vrai au dixième de degré, et taux de giration en °/min sur un
 # arc au-dessus du navire vu de dessus, au centre de la rose (idée de docs/references_visuelles/
 # conning_integre_idees_giration_entouree.png, entourée par ETDEL ; inspiration seulement). Abréviations de
-# l'IEC 62288 (HDG, ROT). Mesures etat.mesures["gyro"] : cap (rad vrai), rot (rad/s, > 0 : abattée sur tribord).
+# l'IEC 62288 (HDG, ROT). Mesures du gyro de la fenêtre (0.31.0 : etat.capteur("gyro")) : cap (rad vrai), rot
+# (rad/s, > 0 : abattée sur tribord).
 # Échelle de l'arc de giration : 30, 60, 120 ou 300 °/min, la plus petite qui contient la valeur (on ne redescend
 # qu'en dessous de 80 % de l'échelle inférieure, pour que l'échelle ne batte pas).
 extends "res://poste/instruments/instrument_openbridge.gd"

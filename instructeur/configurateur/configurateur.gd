@@ -9,7 +9,8 @@
 # de la cabine. À droite, la place choisie (nom lisible, écran, rôle : vue 3D, vue et conning, onglets au choix, conning
 # complet, ECDIS, radar ; pose debout ou à plat sur le pupitre (0.18.0, jamais à plat pour un écran de vue) ; distance
 # à l'œil, orientation, taille de l'image, bord bas (hauteur du plan pour un écran à plat) ; identifier, retirer l'écran,
-# supprimer la place, basculer l'écran), les instruments en service de la cabine, les configurations enregistrées
+# supprimer la place, basculer l'écran ; 0.31.0 : GPS et gyro montrés, 1 ou 2, pour une place qui montre un GPS ou un
+# cap), les instruments en service de la cabine, les configurations enregistrées
 # (enregistrer, charger, renommer, supprimer, exporter, importer).
 # Python calcule, Godot affiche : chaque geste modifie une copie de travail de la disposition, envoyée en entier au
 # serveur à la fin du geste (action disposer) ; le message cabines qui suit fait foi (vues des écrans calculées par le
@@ -72,6 +73,10 @@ var _pose: OptionButton
 var _ecrans_joints: LineEdit          # 0.31.0 : écrans de Windows couverts en plus par la fenêtre (numéros affichés)
 var _son: CheckBox                    # 0.31.0 : sortie son de la cabine
 var _sens: OptionButton               # 0.31.0 : écran en paysage ou en portrait
+var _plein_ecran: CheckBox            # 0.31.0 : fenêtre de la place en plein écran
+var _gps: OptionButton                # 0.31.0 : GPS montré par la place (Protocole.NUMEROS_CAPTEUR)
+var _gyro: OptionButton               # 0.31.0 : gyro montré par la place
+var _lignes_capteurs: Array[Control] = []   # légendes et choix GPS, gyro (places qui montrent un GPS ou un cap)
 var _confirmation_suppression: ConfirmationDialog
 var _onglets: GridContainer
 var _cases_onglets := {}
@@ -297,7 +302,8 @@ func regler_roles(choix: String, onglets: Array) -> int:
 
 
 ## Réglage d'un champ de la place choisie : "nom", "distance" (m), "orientation" (degrés), "largeur", "hauteur",
-## "bas" (m), "ecrans" (numéros affichés), "son", "portrait" (booléens).
+## "bas" (m), "ecrans" (numéros affichés), "son", "portrait", "plein_ecran" (booléens), "gps", "gyro"
+## (Protocole.NUMEROS_CAPTEUR).
 func regler_place(champ: String, valeur: Variant) -> int:
 	var place := place_choisie()
 	if place.is_empty():
@@ -333,6 +339,14 @@ func regler_place(champ: String, valeur: Variant) -> int:
 				var largeur := float(place["largeur"])
 				place["largeur"] = float(place["hauteur"])
 				place["hauteur"] = largeur
+		"plein_ecran":
+			if bool(valeur) == bool(place.get("plein_ecran", false)):
+				return -1
+			place["plein_ecran"] = bool(valeur)
+		"gps", "gyro":
+			if int(valeur) == int(place.get(champ, 1.0)) or not Protocole.NUMEROS_CAPTEUR.has(int(valeur)):
+				return -1
+			place[champ] = float(valeur)
 		_:
 			return -1
 	_rafraichir()
@@ -732,6 +746,16 @@ Ses écrans redeviennent non " +
 		if not _maj:
 			regler_place("son", b))
 	grille.add_child(_son)
+	grille.add_child(_legende("Fenêtre"))
+	_plein_ecran = _case("plein écran", "PleinEcran")
+	_plein_ecran.tooltip_text = ("Fenêtre de la place en plein écran, sinon en fenêtre ; sans effet sur un téléphone " +
+			"ou une tablette (toujours plein écran) ni avec des écrans joints (la fenêtre couvre ses écrans)")
+	_plein_ecran.toggled.connect(func(b: bool) -> void:
+		if not _maj:
+			regler_place("plein_ecran", b))
+	grille.add_child(_plein_ecran)
+	_gps = _choix_capteur(grille, "GPS", "gps")
+	_gyro = _choix_capteur(grille, "Gyro", "gyro")
 	_onglets = GridContainer.new()
 	_onglets.name = "Onglets"
 	_onglets.columns = 3
@@ -975,6 +999,24 @@ func _spin(minimum: float, maximum: float, pas: float, nom: String) -> SpinBox:
 	return spin
 
 
+## 0.31.0 : légende et choix du capteur `champ` ("gps", "gyro") de la place : « GPS 1 », « GPS 2 »…
+func _choix_capteur(grille: GridContainer, texte: String, champ: String) -> OptionButton:
+	var legende := _legende(texte)
+	grille.add_child(legende)
+	var choix := OptionButton.new()
+	choix.name = "Choix_" + champ
+	choix.focus_mode = Control.FOCUS_NONE
+	choix.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for numero in Protocole.NUMEROS_CAPTEUR:
+		choix.add_item("%s %d" % [texte, numero])
+	choix.item_selected.connect(func(i: int) -> void:
+		if not _maj:
+			regler_place(champ, Protocole.NUMEROS_CAPTEUR[i]))
+	grille.add_child(choix)
+	_lignes_capteurs.append_array([legende, choix])
+	return choix
+
+
 func _reglage(grille: GridContainer, texte: String, minimum: float, maximum: float, pas: float, champ: String,
 		nom: String) -> SpinBox:
 	grille.add_child(_legende(texte))
@@ -1151,7 +1193,8 @@ func _rafraichir_place(ecrans: Dictionary) -> void:
 	_titre_place.text = "PLACE" if not active else "PLACE — %s" % str(place.get("nom", ""))
 	for controle in _details_place:
 		controle.visible = active
-	for controle: Control in [_nom_place, _choix_role, _pose, _distance, _orientation, _largeur, _hauteur, _bas, _son, _sens]:
+	for controle: Control in [_nom_place, _choix_role, _pose, _distance, _orientation, _largeur, _hauteur, _bas, _son, _sens,
+			_plein_ecran, _gps, _gyro]:
 		_activer(controle, modifiable)
 	_activer(_ecrans_joints, modifiable and not str(place.get("ident", "")).is_empty())
 	var avec_ecran := not str(place.get("ident", "")).is_empty()
@@ -1199,6 +1242,11 @@ func _rafraichir_place(ecrans: Dictionary) -> void:
 		_ecrans_joints.text = Modele.texte_ecrans_joints(place.get("ecrans", []))
 	_son.set_pressed_no_signal(bool(place.get("son", false)))
 	_sens.select(1 if bool(place.get("portrait", false)) else 0)
+	_plein_ecran.set_pressed_no_signal(bool(place.get("plein_ecran", false)))
+	for controle in _lignes_capteurs:
+		controle.visible = Modele.montre_capteurs(str(place.get("roles", "")))
+	_gps.select(Protocole.NUMEROS_CAPTEUR.find(int(place.get("gps", 1.0))))
+	_gyro.select(Protocole.NUMEROS_CAPTEUR.find(int(place.get("gyro", 1.0))))
 
 
 func _rafraichir_configurations() -> void:

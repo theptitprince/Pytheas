@@ -196,9 +196,10 @@ func afficher_pilote(nouveau: Protocole.EtatPilote) -> void:
 	queue_redraw()
 
 
-## Instrument dont l'appareil est l'afficheur, installé et en service (sans état reçu : en service).
+## Instrument dont l'appareil est l'afficheur, installé et en service (sans état reçu : en service) ; 0.31.0 : GPS et
+## gyro, ceux de la fenêtre (EtatNavire.capteur).
 func en_service() -> bool:
-	return instrument().is_empty() or etat == null or etat.instruments.has(instrument())
+	return instrument().is_empty() or instrument_en_service(instrument())
 
 
 ## Appareil allumé : afficheur de l'instrument (état publié), sinon interrupteur local.
@@ -334,10 +335,11 @@ func enregistrer_reglages() -> void:
 # --- Mesures -------------------------------------------------------------------------------------------------------
 
 ## Mesure `cle` de l'instrument `nom` (SI, rad) ; NAN si l'instrument est hors service, muet, ou la valeur absente.
+## 0.31.0 : « gps », « gyro » : GPS et gyro de la fenêtre ; « gyro2 »… : ce capteur (source du pilote).
 func mesure(nom: String, cle: String) -> float:
-	if etat == null or not etat.instruments.has(nom):
+	if etat == null or not instrument_en_service(nom):
 		return NAN
-	var grandeurs: Variant = etat.mesures.get(nom)
+	var grandeurs: Variant = etat.mesures.get(etat.capteur(nom))
 	if typeof(grandeurs) != TYPE_DICTIONARY:
 		return NAN
 	var valeur: Variant = (grandeurs as Dictionary).get(cle)
@@ -357,9 +359,10 @@ func profondeur(cote: String) -> float:
 	return maxf(d, 0.0) if is_finite(d) else NAN
 
 
-## Vrai si l'instrument `nom` est en service sur le navire (sans état : supposé en service).
+## Vrai si l'instrument `nom` est en service sur le navire (sans état : supposé en service) ; 0.31.0 : « gps »,
+## « gyro » : GPS et gyro de la fenêtre.
 func instrument_en_service(nom: String) -> bool:
-	return etat == null or etat.instruments.has(nom)
+	return etat == null or etat.instruments.has(etat.capteur(nom))
 
 
 ## Horloge du PC (s), pour l'interface seulement : clignotement, appui long, attente d'une publication. Le temps
