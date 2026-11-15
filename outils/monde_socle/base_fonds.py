@@ -1,16 +1,18 @@
-# ETDEL © 2026 — base de la baie de Seine, fonds : MNT de base terre-mer de la fenêtre (RGE ALTI, MNT de façade au NM)
-"""Base de la fenêtre de démarrage (docs/30_monde.md, § 7.5.1 ; § 7.6.4), étape du MNT, d'après config/zones/base.toml :
+# ETDEL © 2026 — base, fonds : MNT de base terre-mer d'une fenêtre (RGE ALTI, MNT de façade au NM)
+"""Base d'une fenêtre (docs/30_monde.md, § 7.5.1 ; § 7.6.4), étape du MNT, d'après config/zones/<zone>.toml :
 
-    python -m outils.monde_socle.base_fonds
+    python -m outils.monde_socle.base_fonds [--zone <zone>]      (défaut : base, la baie de Seine)
 
-Écrit maitres/base/mnt_maitre.tif (m au-dessus du niveau moyen, float32, rectangle [emprise] et pas [mnt] de la fiche,
-sans trou, comme les MNT maîtres des patchs, outils/monde_s57/fonds.py), donne les mesures de l'étape, fait les aperçus
-(build/apercus/base/mnt*.png), puis les contrôles. Deux exécutions donnent les mêmes octets (empreinte SHA-256).
+Écrit maitres/<zone>/mnt_maitre.tif (m au-dessus du niveau moyen, float32, rectangle [emprise] et pas [mnt] de la
+fiche, sans trou, comme les MNT maîtres des patchs, outils/monde_s57/fonds.py), donne les mesures de l'étape, fait les
+aperçus (build/apercus/<zone>/mnt*.png), puis les contrôles. Deux exécutions donnent les mêmes octets : le MNT n'est
+pas versionné, son empreinte SHA-256 est dans la fiche ([mnt].empreinte) et l'outil s'arrête s'il en diffère ; sans
+elle, il la donne, à reporter dans la fiche.
 
 Terre et mer : la terre du maître (LNDARE_A, base_terre.py) dans la fenêtre ; dans le liseré du rectangle hors de la
 fenêtre, la terre du trait de côte OSM refaite sur le rectangle par les mêmes fonctions (base_terre.lire_cote,
 squelette.terre_mer). Une maille est de terre si son centre y est.
-- Terre : RGE ALTI ([sources].relief), moyenne des altitudes de 5 m dont le centre tombe dans la maille de 25 m
+- Terre : RGE ALTI ([sources].relief, un dossier ou une liste), moyenne des altitudes de 5 m dont le centre tombe dans la maille de 25 m
   (rééchantillonnage « average » de GDAL, lu par blocs de BLOC mailles), moins le niveau moyen en IGN69 au point. Ce
   niveau est interpolé entre les sites des RAM rattachés à l'IGN69 ([sources].ram, ZH_Ref + NM) à moins de RAYON_RAM
   de la fenêtre, par l'inverse du carré de la distance : il redonne la valeur de chaque site.
@@ -19,6 +21,7 @@ squelette.terre_mer). Une maille est de terre si son centre y est.
   du coefficient 95 du lieu (maree/PM95.f32, § 7.6.4) : terre relevée à elle, eau rabaissée à elle.
 """
 
+import argparse
 import csv
 import hashlib
 import time
@@ -38,13 +41,12 @@ from matplotlib.colors import BoundaryNorm, LightSource, ListedColormap   # noqa
 
 from maree.evaluation import surface   # noqa: E402
 from outils.chemins import BUILD, CONFIG, MAITRES, SOURCES   # noqa: E402
-from outils.monde_s57 import gabarit, squelette   # noqa: E402
+from outils.monde_s57 import gabarit   # noqa: E402
 from outils.monde_s57.fonds import Grille, combler, epaisseur, lire, profil   # noqa: E402
 from outils.monde_s57.maitre_essai import ok   # noqa: E402
 from outils.monde_socle import base_terre   # noqa: E402
 from pytheas.commun import geo   # noqa: E402
 
-ZONE = "base"
 BLOC = 400            # mailles (10 km) : relief moyenné par blocs, les dalles de 5 m lues sur le bloc et MARGE autour
 MARGE = 50.0          # m : ESTIME, deux mailles ; plus que le débord d'une maille tournée de la convergence (< 2°)
 LISIERE = -20.0       # m : RGE ALTI, valeurs mêlées au sans-donnée au bord de la donnée (jusqu'à −1000 m, mesuré)
@@ -57,13 +59,15 @@ TOLERANCE_POINT = 1.5  # m : ESTIME ; pente lue dans la dalle autour des points 
 #                        maille (18 m)
 # Points connus : latitude, longitude, altitude NGF-IGN69 du pixel de 5 m du RGE ALTI qui les contient (lue dans la dalle
 # le 15/11/2026) ; positions : la tâche (la Hève), OSM way/639465707 (chapelle Notre-Dame de la Garde, falaise d'Amont),
-# OSM node/8842570991 (Riva Bella, plage d'Ouistreham).
+# OSM node/8842570991 (Riva Bella, plage d'Ouistreham). Points, profils et patchs comparés de la baie de Seine ; une
+# autre fenêtre donne les siens dans [relecture] de sa fiche, ou n'en a pas (base_terre.relecture).
 POINTS = {"plateau de la Hève": (49.5120, 0.0689, 97.93), "falaise d'Amont, Étretat": (49.71107, 0.20549, 71.14),
           "plage d'Ouistreham (Riva-Bella)": (49.28829, -0.25793, 6.06)}
 # Profils terre-mer (latitude, longitude), de la mer vers la terre ; tracés ESTIME, choisis sur la carte.
 PROFILS = {"falaise du pays de Caux, au Nord d'Antifer": ((49.695, 0.10), (49.695, 0.24)),
            "plage de la côte de Nacre, Luc-sur-Mer": ((49.40, -0.355), (49.29, -0.355)),
            "travers de l'estuaire, du Havre à Honfleur": ((49.48, 0.18), (49.40, 0.18))}
+PATCHS = ("le_havre", "port_2000")   # MNT maîtres comparés au MNT de base (tâche monde_base_mnt)
 ISOBATHES = (0, 2, 5, 10, 20, 30)   # m sous le ZH du lieu (tâche monde_base_mnt)
 ORIGINES = ("RGE ALTI", "MNT de façade", "comblé terre", "comblé mer", "relevé à la PM95", "rabaissé à la PM95")
 
@@ -94,9 +98,14 @@ def niveau_moyen(sites: list[dict], x: np.ndarray, y: np.ndarray) -> np.ndarray:
     return somme / total
 
 
+def dossiers_relief(fiche: dict) -> list:
+    relief = fiche["sources"]["relief"]
+    return [SOURCES / d for d in ([relief] if isinstance(relief, str) else relief)]
+
+
 def relief(fiche: dict, grille: Grille) -> np.ndarray:
     """RGE ALTI en m NGF-IGN69 sur les mailles (nan sans donnée), moyenne des pixels de 5 m, bloc par bloc."""
-    dalles = sorted((SOURCES / fiche["sources"]["relief"]).glob("*.bil"))
+    dalles = sorted(p for d in dossiers_relief(fiche) for p in d.glob("*.bil"))
     z = np.full(grille.forme, np.nan, "float32")
     for i in range(0, grille.forme[0], BLOC):
         for j in range(0, grille.forme[1], BLOC):
@@ -129,8 +138,7 @@ def facade(chemin, boite) -> tuple[np.ndarray, rasterio.Affine]:
 def terre_de(fiche: dict, grille: Grille, emprise, chemin) -> np.ndarray:
     """Mailles de terre : le maître dans la fenêtre, le trait de côte OSM sur le reste du rectangle."""
     rectangle = shapely.box(*grille.boite)
-    voies = base_terre.lire_cote(fiche, rectangle)
-    terres, *_ = squelette.terre_mer({v: ({"natural": "coastline"}, g) for v, g in voies.items()}, [], rectangle)
+    terres = base_terre.terres_de(base_terre.lire_cote(fiche, rectangle), rectangle)
     return grille.trame([*(o["geometry"] for o in lire(chemin, "LNDARE_A")),
                          shapely.union_all(terres).difference(emprise)])
 
@@ -144,7 +152,7 @@ def ecart_stats(ecart: np.ndarray) -> str:
 
 def mesures(fiche: dict, grille: Grille, emprise, z, terre, zh) -> None:
     """Mesures non bloquantes du rapport (tâche monde_base_mnt, point 7)."""
-    f = tomllib.loads((CONFIG / "region_manche.toml").read_text(encoding="utf-8"))["fenetre_demarrage"]
+    f = base_terre.fenetre_de(fiche)
     (nm, t), (pbma, _) = (facade(fiche["sources"][c], grille.boite) for c in ("large", "large_pbma"))
     lon, lat = t * tuple(np.meshgrid(np.arange(nm.shape[1]) + 0.5, np.arange(nm.shape[0]) + 0.5))
     dans = (f["ouest"] <= lon) & (lon <= f["est"]) & (f["sud"] <= lat) & (lat <= f["nord"]) & np.isfinite(nm + pbma)
@@ -157,7 +165,7 @@ def mesures(fiche: dict, grille: Grille, emprise, z, terre, zh) -> None:
         print(f"    {s['SITE']} : NM − PBMA du MNT {nm[ligne, colonne] - pbma[ligne, colonne]:+.2f} m (maille à "
               f"{float(lat[ligne, colonne]):.4f}° N {float(lon[ligne, colonne]):+.4f}°), PBMA − NM des RAM "
               f"{float(s['PBMA']) - float(s['NM']):+.2f} m")
-    for patch in ("le_havre", "port_2000"):
+    for patch in base_terre.relecture(fiche, "patchs", PATCHS):
         fiche_p = tomllib.loads((CONFIG / "zones" / f"{patch}.toml").read_text(encoding="utf-8"))
         grille_p = Grille(fiche_p)
         with rasterio.open(MAITRES / patch / "mnt_maitre.tif") as fichier:
@@ -198,7 +206,9 @@ def apercus(dossier, fiche: dict, grille: Grille, emprise, chemin, z, origine, t
     bornes = [-10.0, *ISOBATHES, 60.0]
     teintes = ListedColormap(["#cfd9a0", *plt.cm.Blues(np.linspace(0.15, 0.95, len(ISOBATHES)))])
     o, s, e, n = rasterio.warp.transform_bounds(gabarit.scr(), "EPSG:4326", *grille.boite)
-    vues = {"mnt": ((o, s, e, n), 10)} | {f"mnt_{nom}": vue for nom, vue in base_terre.APERCUS.items()}
+    vues = {"mnt": ((o, s, e, n), 10)} | {f"mnt_{nom}": vue for nom, vue in base_terre.relecture(
+        fiche, "apercus", base_terre.APERCUS).items()}
+    profils = base_terre.relecture(fiche, "profils", PROFILS)
 
     def cadre(axe, ouest, sud, est, nord, minutes):
         x, y = geo.geo_vers_monde(np.array([sud, sud, nord, nord]), np.array([ouest, est, ouest, est]))
@@ -240,8 +250,11 @@ def apercus(dossier, fiche: dict, grille: Grille, emprise, chemin, z, origine, t
     figure.savefig(dossier / "mnt_origine.png", dpi=130, bbox_inches="tight")
     plt.close(figure)
 
-    figure, axes = plt.subplots(len(PROFILS), 1, figsize=(14, 4 * len(PROFILS)))
-    for axe, (nom, bouts) in zip(axes, PROFILS.items()):
+    if not profils:
+        print(f"  aperçus : {dossier}\\mnt*.png (aucun profil dans la fiche)")
+        return
+    figure, axes = plt.subplots(len(profils), 1, figsize=(14, 4 * len(profils)), squeeze=False)
+    for axe, (nom, bouts) in zip(axes[:, 0], profils.items()):
         ligne = np.column_stack(geo.geo_vers_monde(*np.array(bouts).T))
         abscisse, cote = profil(grille, z, ligne)
         _, haute = profil(grille, pm95, ligne)
@@ -273,16 +286,17 @@ def controler(fiche: dict, grille: Grille, chemin_mnt, terre, vide, pm95, sites,
        f"trait de côte à la PM du coefficient 95 du lieu ({pm95.min():+.2f} à {pm95.max():+.2f} m NM) : aucune terre "
        f"en dessous, aucune eau au-dessus, en chaque maille")
     # Dans la fenêtre seulement : les dalles du RGE ALTI s'arrêtent à elle, le liseré du rectangle est comblé.
-    parts = (vide[0] & fenetre).sum() / (terre & fenetre).sum(), (vide[1] & fenetre).sum() / (~terre & fenetre).sum()
+    parts = ((vide[0] & fenetre).sum() / max((terre & fenetre).sum(), 1),   # fenêtre du large : aucune terre
+             (vide[1] & fenetre).sum() / max((~terre & fenetre).sum(), 1))
     ok(parts[0] <= COMBLE_MAX[0] and parts[1] <= COMBLE_MAX[1],
        f"comblé dans la fenêtre : {parts[0]:.2%} de la terre (seuil {COMBLE_MAX[0]:.0%}), {parts[1]:.2%} de la mer "
        f"(seuil {COMBLE_MAX[1]:.0%}) ; hors de la fenêtre, {(vide[0] & ~fenetre).sum()} mailles de terre et "
        f"{(vide[1] & ~fenetre).sum()} de mer comblées")
-    for nom, (lat, lon, altitude) in POINTS.items():
+    for nom, (lat, lon, altitude) in base_terre.relecture(fiche, "points", POINTS).items():
         x, y = geo.geo_vers_monde(np.array([lat]), np.array([lon]))
         (lambert93_x,), (lambert93_y,) = rasterio.warp.transform("EPSG:4326", "EPSG:2154", [lon], [lat])
-        dalle = (SOURCES / fiche["sources"]["relief"] /
-                 f"{int(lambert93_x // 10000 * 10000)}_{int(lambert93_y // 10000 * 10000)}.bil")
+        nom_dalle = f"{int(lambert93_x // 10000 * 10000)}_{int(lambert93_y // 10000 * 10000)}.bil"
+        (dalle,) = [d / nom_dalle for d in dossiers_relief(fiche) if (d / nom_dalle).exists()]
         with rasterio.open(dalle) as f:
             lu = float(next(f.sample([(lambert93_x, lambert93_y)]))[0])
         attendu = altitude - float(niveau_moyen(sites, x, y)[0])
@@ -294,25 +308,28 @@ def controler(fiche: dict, grille: Grille, chemin_mnt, terre, vide, pm95, sites,
 
 def main() -> None:
     debut = time.perf_counter()
-    fiche = tomllib.loads((CONFIG / "zones" / f"{ZONE}.toml").read_text(encoding="utf-8"))
+    arguments = argparse.ArgumentParser(description="Base, MNT d'une fenêtre (§ 7.5.1)")
+    arguments.add_argument("--zone", default="base", help="fiche config/zones/<zone>.toml (défaut : base)")
+    zone = arguments.parse_args().zone
+    fiche = tomllib.loads((CONFIG / "zones" / f"{zone}.toml").read_text(encoding="utf-8"))
     grille, emprise = Grille(fiche), shapely.Polygon(fiche["emprise"]["contour"])
-    chemin = MAITRES / ZONE / "maitre.gpkg"
+    chemin = MAITRES / zone / "maitre.gpkg"
     terre = terre_de(fiche, grille, emprise, chemin)
     zh, pm95 = surface("ZH", grille.X, grille.Y), surface("PM95", grille.X, grille.Y)
     sites = sites_ram(fiche, emprise, True)
-    nm = niveau_moyen(sites, grille.X, grille.Y)
-    print(f"Niveau moyen en IGN69 (ESTIME, inverse du carré de la distance) depuis {len(sites)} sites des RAM : "
-          + ", ".join(f"{s['SITE']} {s['nm_ign69']:.3f}" for s in sites)
-          + f" ; sur la fenêtre de {nm[grille.trame([emprise])].min():.3f} à {nm[grille.trame([emprise])].max():.3f} m")
-
-    z = np.where(terre, relief(fiche, grille) - nm, grille.projeter(*facade(fiche["sources"]["large"], grille.boite),
+    if terre.any():   # fenêtre du large : ni relief, ni niveau moyen en IGN69
+        nm = niveau_moyen(sites, grille.X, grille.Y)
+        print(f"Niveau moyen en IGN69 (ESTIME, inverse du carré de la distance) depuis {len(sites)} sites des RAM : "
+              + ", ".join(f"{s['SITE']} {s['nm_ign69']:.3f}" for s in sites)
+              + f" ; sur la fenêtre de {nm[grille.trame([emprise])].min():.3f} à {nm[grille.trame([emprise])].max():.3f} m")
+    z = np.where(terre, relief(fiche, grille) - nm if terre.any() else np.nan, grille.projeter(*facade(fiche["sources"]["large"], grille.boite),
                                                                      "EPSG:4326")).astype("float32")
     vide = terre & np.isnan(z), ~terre & np.isnan(z)
     z = combler(combler(z, terre), ~terre).astype("float32")
     releve, rabaisse = terre & (z < pm95), ~terre & (z > pm95)
     print(f"  terre relevée à la PM95 : {releve.sum() * grille.pas ** 2 / 1e6:.1f} km², de {(pm95 - z)[releve].mean():.2f} m "
-          f"en moyenne, {(pm95 - z)[releve].max():.2f} m au plus ; eau rabaissée : {rabaisse.sum() * grille.pas ** 2 / 1e6:.2f} "
-          f"km², de {(z - pm95)[rabaisse].max():.2f} m au plus")
+          f"en moyenne, {(pm95 - z)[releve].max(initial=0.0):.2f} m au plus ; eau rabaissée : "
+          f"{rabaisse.sum() * grille.pas ** 2 / 1e6:.2f} km², de {(z - pm95)[rabaisse].max(initial=0.0):.2f} m au plus")
     z = np.where(terre, np.maximum(z, pm95), np.minimum(z, pm95))
     origine = np.select([rabaisse, releve, vide[1], vide[0], ~terre], [5, 4, 3, 2, 1], 0).astype("uint8")
 
@@ -326,10 +343,12 @@ def main() -> None:
           + f"\n  comblé avant la PM95 : terre {vide[0].sum()} mailles, mer {vide[1].sum()} ; relevé {releve.sum()}, "
           f"rabaissé {rabaisse.sum()}")
     mesures(fiche, grille, emprise, z, terre, zh)
-    apercus(BUILD / "apercus" / ZONE, fiche, grille, emprise, chemin, z, origine, terre, zh, pm95)
+    apercus(BUILD / "apercus" / zone, fiche, grille, emprise, chemin, z, origine, terre, zh, pm95)
     controler(fiche, grille, chemin_mnt, terre, vide, pm95, sites, grille.trame([emprise]))
-    print(f"  mnt_maitre.tif : {chemin_mnt.stat().st_size / 1e6:.1f} Mo, sha256 "
-          f"{hashlib.sha256(chemin_mnt.read_bytes()).hexdigest()} ; durée {time.perf_counter() - debut:.0f} s")
+    empreinte = hashlib.sha256(chemin_mnt.read_bytes()).hexdigest()
+    print(f"  mnt_maitre.tif : {chemin_mnt.stat().st_size / 1e6:.1f} Mo, sha256 {empreinte} ; durée "
+          f"{time.perf_counter() - debut:.0f} s" + ("" if "empreinte" in fiche["mnt"] else " ; à reporter dans la fiche"))
+    ok(fiche["mnt"].get("empreinte", empreinte) == empreinte, "MNT à l'empreinte de la fiche ([mnt].empreinte)")
 
 
 if __name__ == "__main__":

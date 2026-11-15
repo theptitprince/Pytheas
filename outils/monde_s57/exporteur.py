@@ -644,6 +644,9 @@ def controler(zone: str, chemin: Path, zh: float | None, donnees, echelle: int =
     par_gdal, compte_gdal, lnam_gdal = {}, {}, {}
     with warnings.catch_warnings(record=True) as avertissements:
         warnings.simplefilter("always")
+        # Surface à plus de 100 parties (une zone de profondeur très trouée) : avertissement de lenteur de GDAL, pas
+        # d'erreur de géométrie ; l'assemblage et la validité sont contrôlés juste après.
+        warnings.filterwarnings("ignore", message="organizePolygons")
         for classe, _ in pyogrio.list_layers(chemin):
             if classe != "DSID":
                 meta, _, wkb, valeurs = pyogrio.raw.read(chemin, layer=classe, RETURN_LINKAGES="ON", LNAM_REFS="ON")
@@ -696,9 +699,9 @@ def controler(zone: str, chemin: Path, zh: float | None, donnees, echelle: int =
     # Hausdorff entre la géométrie du maître (le contour d'une surface) et celle relue, ramenée au Lambert Manche.
     ok(all(foid[o["id_monde"]] in relus and relus[foid[o["id_monde"]]].classe == o["classe"] for o in du_maitre),
        f"{len(du_maitre)} objets du maître retrouvés par leur FOID, chacun dans sa classe")
-    ecart = max(shapely.hausdorff_distance(o["geometry"].boundary if o["geometry"].geom_type == "Polygon"
-                                           else o["geometry"], relu_en_lambert(relus[foid[o["id_monde"]]]))
-                for o in du_maitre)
+    ecart = max((shapely.hausdorff_distance(o["geometry"].boundary if o["geometry"].geom_type == "Polygon"
+                                            else o["geometry"], relu_en_lambert(relus[foid[o["id_monde"]]]))
+                 for o in du_maitre), default=0.0)    # maître sans objet (fenêtre du large) : aucun écart
     ok(ecart < TOLERANCE_POSITION, f"écart de position maître ↔ cellule : {ecart * 1000:.1f} mm au plus "
                                    f"(tolérance {TOLERANCE_POSITION * 100:.0f} cm)")
     ok(all(foid[i] in relus for i in aides),

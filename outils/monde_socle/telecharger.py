@@ -44,6 +44,9 @@ _lat, _lon = zip(*(geo.monde_vers_geo(x, y) for x in (_z["x_min"], _z["x_max"]) 
 HAVRE = (min(_lon), min(_lat), max(_lon), max(_lat))  # boîte WGS84 qui contient ce rectangle
 # Port 2000 : dalles de 400 m que sa fiche retient (terres du contour et 100 m autour), chacune par son centre en WGS84.
 PORT_2000 = [pyproj.Transformer.from_crs(2154, 4326, always_xy=True).transform(x + 200, y + 200) * 2 for x, y in tomllib.loads((CONFIG / "zones" / "port_2000.toml").read_text(encoding="utf-8"))["sources"]["ortho_20cm_dalles"]]
+# Base de Cherbourg à Dunkerque : dalles de 10 km du RGE ALTI que les fiches base_<lieu> retiennent (terre de la fenêtre, hors des 49 de la baie de Seine), une fois chacune, par son centre en WGS84.
+COINS_BASE = sorted({tuple(c) for f in (CONFIG / "zones").glob("base_*.toml") for c in tomllib.loads(f.read_text(encoding="utf-8"))["sources"].get("relief_dalles", [])})
+BASE = [pyproj.Transformer.from_crs(2154, 4326, always_xy=True).transform(x + 5000, y + 5000) * 2 for x, y in COINS_BASE]
 
 SHOM = "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/{0}/prepackage/{1}/file/{1}.7z"
 IGN = "https://data.geopf.fr/telechargement/download/{0}/{1}/{1}.7z"
@@ -58,6 +61,8 @@ TABLE = [
     # Adresses gardées par les dossiers (source.toml, dl.log) : jeux présents.
     ("osm_geofabrik_basse_normandie", "fichier", "https://download.geofabrik.de/europe/france/basse-normandie-261102.osm.pbf", "", None, "osm_geofabrik/basse-normandie-261102.osm.pbf"),
     ("osm_geofabrik_haute_normandie", "fichier", "https://download.geofabrik.de/europe/france/haute-normandie-261102.osm.pbf", "", None, "osm_geofabrik/haute-normandie-261102.osm.pbf"),
+    # Pas d'extrait Picardie du 02/11/2026 : le plus proche, du 01/11 (index de Geofabrik lu le 15/11/2026). Accord d'ETDEL du 15/11/2026.
+    ("osm_geofabrik_picardie", "fichier", "https://download.geofabrik.de/europe/france/picardie-261101.osm.pbf", "", None, "osm_geofabrik/picardie-261101.osm.pbf"),
     ("shom_balisage", "fichier", SHOM.format("BALISAGE_PACK_DL", "BALISAGE"), "", None, "shom_balisage/BALISAGE.7z"),
     ("shom_epaves", "fichier", SHOM.format("EPAVES-PACK_DL", "EPAVES_PACK"), "", None, "shom_epaves/EPAVES_PACK.7z"),
     ("shom_homonim_atlantique", "fichier", SHOM.format("MNT_ATL100m_HOMONIM_PBMA_4326_PACK_DL", "MNT_FACADE_ATLANTIQUE_HOMONIM_PBMA"), "", None, "shom_homonim_atlantique/MNT_FACADE_ATLANTIQUE_HOMONIM_PBMA.7z"),
@@ -84,6 +89,7 @@ TABLE = [
     ("ign_bd_ortho_le_havre", "wms", WMS_IGN, {"couche": "ORTHOIMAGERY.ORTHOPHOTOS", "format": "image/jpeg", "pas": 0.2}, HAVRE, "ign_bd_ortho/le_havre"),
     *[("ign_bd_ortho_port_2000", "wms", WMS_IGN, {"couche": "ORTHOIMAGERY.ORTHOPHOTOS", "format": "image/jpeg", "pas": 0.2}, centre, "ign_bd_ortho/port_2000") for centre in PORT_2000],
     ("ign_rge_alti_baie_de_seine", "wms", WMS_IGN, {"couche": "ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES", "format": ALTITUDES, "pas": 5.0}, FENETRE, "ign_rge_alti/baie_de_seine"),  # −99999 en mer ; lire tout ce qui est sous −1000 comme sans donnée (bords rééchantillonnés par le service)
+    *[("ign_rge_alti_base", "wms", WMS_IGN, {"couche": "ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES", "format": ALTITUDES, "pas": 5.0}, centre, "ign_rge_alti/base") for centre in BASE],  # accord d'ETDEL du 15/11/2026
     # Balisage au large : les extraits de Geofabrik s'arrêtent près de la côte. Forme des requêtes de osm_overpass\.
     ("osm_overpass_balisage_baie_de_seine", "overpass", "https://overpass-api.de/api/interpreter", '[out:json][timeout:300];nwr["seamark:type"]({boite});out body;>;out skel qt;', FENETRE, "osm_overpass_balisage/baie_de_seine.json"),
     # Adresses relevées aux catalogues du SHOM, de l'IGN, d'EMODnet, de Copernicus et de la NOAA le 10/11/2026 : jamais
@@ -172,7 +178,7 @@ def main() -> None:
     with REGISTRE.open(encoding="utf-8", newline="") as f:
         registre = {l["jeu"]: l for l in csv.DictReader(f)}
     for jeu in jeux:
-        presents = {p for p in destinations if p.exists() and any(p in [q[0] for q in pieces(ligne)] for ligne in TABLE if ligne[0] == jeu)}
+        presents = {piece[0] for ligne in TABLE if ligne[0] == jeu for piece in pieces(ligne) if piece[0].exists()}  # pieces une fois par ligne : des minutes sinon
         if jeu not in registre and presents:
             print(f"à inscrire au registre : {jeu}")
         if jeu in registre:
@@ -180,6 +186,7 @@ def main() -> None:
     assert all(jeu in jeux for jeu, l in registre.items() if l["script"] == "outils/monde_socle/telecharger.py"), "jeu du registre avec ce script mais absent de la table"
     coins = dalles(FENETRE, 5.0)  # 10 km de côté : la fenêtre va de 452,5 à 519,7 km et de 6 908,5 à 6 966,5 km en Lambert-93
     assert len(coins) == 49 and min(coins) == (450000, 6900000) and max(coins) == (510000, 6960000), coins
+    assert len(COINS_BASE) == 167 and not set(COINS_BASE) & set(coins) and [p[0].stem for ligne in TABLE if ligne[0] == "ign_rge_alti_base" for p in pieces(ligne)] == [f"{x}_{y}" for x, y in COINS_BASE], "dalles de la base"
     with tempfile.TemporaryDirectory() as d:
         origine, copie = Path(d, "origine.txt"), Path(d, "sous", "copie.txt")
         origine.write_bytes(b"essai")

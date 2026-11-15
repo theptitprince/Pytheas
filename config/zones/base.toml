@@ -98,6 +98,9 @@ ouistreham_orne = [573676, 444894, 583958, 451714]
 
 [mnt]
 pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
+# SHA-256 du MNT de base (maitres/base/mnt_maitre.tif), hors du dépôt : refait par outils/monde_socle/base_fonds.py,
+# qui s'arrête s'il en diffère (MNT validé par ETDEL le 15/11/2026).
+empreinte = "af6a04d95599712f3a472080d2a411014a625c287d650e50e2a9f6f1a9bbc29d"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
