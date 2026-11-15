@@ -1,0 +1,857 @@
+# ETDEL © 2026 — fiche de la zone Seine, estuaire (docs/30_monde.md, § 7.8.1, étapes 1 et 2)
+# Premier tronçon de la Seine, zone à part (décisions d'ETDEL du 15/11/2026 : la Seine se produit par tronçons, zones à
+# part, d'aval en amont, jusqu'à l'amont du pont de Brotonne) : le chenal endigué de la tête des digues (x = 603 300,
+# limite Ouest de Port 2000, contre lui) à 5 km en amont de Honfleur le long de l'axe du fleuve d'OSM (amont du pont de
+# Normandie, à 3,4 km) ; la digue basse du Nord, la digue du Ratier et l'îlot du Ratier, le pont de Normandie avec ses
+# piles et ses culées. Honfleur reste hors de la zone : la limite ferme l'entrée de son avant-port de rive à rive.
+# Abscisse le long de l'axe : way « La Seine » d'OSM, comptée vers l'amont depuis Honfleur (613 183 / 465 894).
+# Tables de l'étape 1 ; celles des étapes suivantes viendront avec elles.
+
+[zone]
+# Identifiants SES-<classe>-<numéro> (§ 7.3.7). « SES », Seine EStuaire : trois majuscules, distinct de LHV, PDM, ESS et
+# BASE (fiches de config/zones/ ici et dans les copies 3D, base et antifer, relues le 15/11/2026) ; pas de chiffre, la
+# recette cherche les identifiants par trois majuscules (outils/monde_recette/recette.py).
+code = "SES"
+nom = "Seine, estuaire"
+
+[emprise]
+# Mètres Lambert Manche. Rectangle englobant, calé sur la grille de tuiles de 1 km (§ 7.5.2) : tuiles i = 603 à 618,
+# j = 464 à 467 (64 tuiles), dont aucune commune avec le_havre ; sept (i = 603 à 609, j = 466) communes avec le
+# rectangle de port_2000, sans surface commune des contours. Il porte les grilles (MNT maître). Le plus serré : la culée
+# Sud du pont de Normandie (OSM way/440837974, y = 464 939) fixe y_min, sa culée Nord (y = 467 072) et la bande de
+# terre de la rive droite fixent y_max, la limite Est (x = 618 208 au plus) fixe x_max. Coins en WGS84 (module géo) :
+# 49,41752° N 0,08646° E au Sud-Ouest, 49,45055° N 0,30815° E au Nord-Est.
+x_min = 603000
+x_max = 619000
+y_min = 464000
+y_max = 468000
+# Limite du patch (§ 7.5.1), proposée, dans le sens des aiguilles d'une montre depuis le Nord-Ouest. Motif de chaque
+# sommet : OSM (extrait du 02/11/2026), BD ORTHO du décor (1 m, 03/11/2026), LiDAR HD (MNT à 1 m du 15/11/2026, médiane
+# de 5 × 5 m, cote au-dessus du niveau moyen de [niveaux]).
+# Surface 2 137 ha (2 093 ha avant la limite reculée de la rive de Honfleur, décision d'ETDEL du 15/11/2026 : 44,7 ha de
+# terre de plus) : eau 1 672 ha, estran 320 ha (OSM natural=wetland tidal ou tidalflat, mud, sand, beach, dans l'eau),
+# terre 99 ha avant le recul, digue 1,1 ha en surface (perré de l'îlot du Ratier, OSM way/627583461) ; digue basse du Nord (10 936 m),
+# digue du Ratier (6 250 m) et digue Est du pont (1 738 m) ne sont dans OSM que des lignes (trait de côte et plans d'eau
+# OSM, méthode de outils/monde_s57/squelette.py, terre_mer). Aucune surface commune avec port_2000 ni le_havre ;
+# 6 709 m de limite commune avec port_2000 : ses cinq sommets du Sud, de 603 300 / 467 000 à 610 000 / 466 700, repris
+# sommet pour sommet (décision d'ETDEL du 15/11/2026).
+# Digues (OSM, vues sur la BD ORTHO) : digue basse du Nord, way/221964559 jusqu'à 614 850, prolongée sur la BD ORTHO
+# (enrochement continu le long de la rive OSM du fleuve, way/1344997276) jusqu'à la way/34722677 (sans nom, 616 150 à
+# 617 884), qui porte la pile Nord du pont ; digue du Ratier, way/137003262 jusqu'à 610 937, prolongée sur la BD ORTHO
+# jusqu'à la way/1390901832 (« Digue du Ratier », dyke, 612 069 à 612 799), puis « Digue Sud de l'Estuaire »
+# (way/1561010554) jusqu'à l'avant-port de Honfleur.
+# Bande de terre, par secteur (ESTIME, choix) :
+# - rive gauche, de l'avant-port de Honfleur à la limite Est, et rive droite, du pont à la limite Est : 100 m derrière
+#   le trait de côte OSM (95 à 161 m aux sommets), assez pour la rive (quais de Honfleur, perrés et enrochements), le
+#   terre-plein de 15 m derrière un quai (§ 7.6.3), le chemin de rive et les culées des appontements ;
+# - derrière la digue du Ratier et la Digue Sud de l'Estuaire : 150 m (règle du Sud, décision d'ETDEL du 15/11/2026),
+#   gardés jusqu'à l'avant-port de Honfleur, où ils portent la digue, sa promenade et le jardin derrière elle ;
+# - pont de Normandie : 100 m à l'Ouest du tablier sur l'estran du Nord, 50 m autour du viaduc Sud et de sa culée, à
+#   terre : piles, culées et remblais d'accès.
+# Fermetures de rive à rive et entrées d'eau (OSM natural=water et waterway à la limite, vues sur la BD ORTHO) :
+# - avant-port de Honfleur (way/989237753, natural=water) : à son entrée, de rive à rive (113 m), 45 à 60 m en dedans de
+#   la limite OSM du fleuve (qui passe de la tête de la « Dique Ouest », 613 387,3 / 465 383,5, à l'angle du terre-plein
+#   du port, 613 567,0 / 465 381,8) : sur cette limite, les deux feux de l'entrée (SHOM Balisage maritime : Q.G. 10 m
+#   6 M sur la tête de la jetée Ouest, Pub 114 n° 8620 ; Q. blanc 9 m 8 M sur la pointe Est) seraient restés 20 et 14 m
+#   hors de la zone. De la « Dique Ouest » (way/1560174340, nœud de son coude, 613 447,5 / 465 318,9) à la rive Est
+#   (nœud du plan d'eau, 613 560,2 / 465 325,5), 85 m avant la porte du SAS-Écluse (way/1273613943). À l'Ouest, la
+#   jetée, la Digue Sud de l'Estuaire, sa promenade et un jardin ; à l'Est, le terre-plein du port de Honfleur
+#   (landuse=industrial, industrial=port, way/553299400), quai sur le fleuve, et l'estacade du feu (way/553299427). Le
+#   reste de la jetée Ouest, le chenal d'accès, le sas et les bassins restent hors de la zone ;
+# - canal de Retour (way/136352489 ; natural=water way/778794957) : fermé à la tête de sa buse sous la rive gauche
+#   (way/359755215, tunnel=culvert, 20 m), sur la limite OSM de son plan d'eau (15 m) ;
+# - ruisseau sans nom (way/1390901829, waterway=river, sans plan d'eau) : franchi par la limite 170 m avant son débouché
+#   au pied de la Digue Sud de l'Estuaire (612 853 / 465 412), dans le marais boisé ;
+# - crique de la rive droite (trait de côte OSM, 617 434 à 617 520 / 467 021 à 467 125) : entière dans la zone, son fond
+#   à 100 m de la limite ; aucune autre entrée d'eau d'OSM ne touche la limite (contrôle : toute voie natural=water ou
+#   waterway coupée par la limite).
+contour = [
+    [603300.00, 467000.00],   # sommet de port_2000 (son Sud-Ouest) : large, pleine eau, 2 178 m de la terre ; les quatre
+                              # côtés suivants sont ceux de port_2000, communs
+    [603864.00, 466975.00],   # sommet de port_2000 : pleine eau, arrondi des 150 m autour de la tête de la digue basse du
+                              # Nord (OSM way/221964559)
+    [603936.00, 466989.00],   # sommet de port_2000 : idem
+    [605790.00, 466889.00],   # sommet de port_2000 : estuaire, 150 m au Nord de l'axe de la digue basse du Nord
+    [610000.00, 466700.00],   # sommet de port_2000 (son Sud-Est) : estran (OSM wetland=tidalflat), 187 m au Nord de la
+                              # digue ; fin de la limite commune. Les côtés suivants suivent la digue à 150 m (ligne OSM
+                              # décalée de 150 m, sommets simplifiés à 10 m près), sur l'estran
+    [612643.00, 466519.00],   # estran, 150 m au Nord de la digue basse du Nord
+    [613879.00, 466489.00],   # estran, idem
+    [614849.00, 466513.00],   # estran, 150 m au Nord du bout Est de la way/221964559 ; l'enrochement continue sur la BD
+                              # ORTHO, le long de la rive OSM du fleuve
+    [616147.00, 466500.00],   # estran, 150 m au Nord du prolongement vu sur la BD ORTHO, au droit du début de la
+                              # way/34722677 (digue sans nom qui porte la pile Nord du pont)
+    [616390.50, 466505.00],   # estran, 150 m au Nord de la digue, 100 m à l'Ouest du tablier du pont de Normandie (OSM
+                              # way/440837974) ; le côté suivant longe le tablier à 100 m, sur l'estran, jusqu'au pré salé
+    [616296.60, 467342.00],   # pré salé de la rive droite (OSM wetland=saltmarsh), 102 m derrière le trait de côte (OSM
+                              # way/71155601), 3,5 m ; à 270 m au Nord de la culée Nord du pont
+    [616474.00, 467353.00],   # pré salé, derrière la culée Nord du pont, 161 m du trait de côte, 3,2 m. Les côtés suivants
+                              # passent 92 à 161 m derrière le trait de côte (ligne OSM décalée de 100 m, simplifiée)
+    [616838.00, 467349.00],   # pré salé, 103 m du trait de côte, 3,4 m
+    [617246.00, 467290.00],   # pré salé, 130 m du trait de côte, 3,5 m
+    [617614.00, 467225.00],   # pré salé, 145 m du trait de côte, 100 m derrière le fond de la crique (617 434 à 617 520 /
+                              # 467 021 à 467 125, entière dans la zone), 3,5 m
+    [617851.00, 467040.00],   # pré salé, 102 m du trait de côte, 3,6 m
+    [618120.70, 466914.00],   # limite Est, sur la perpendiculaire à l'axe à l'abscisse 5 km : pré salé, 95 m derrière le
+                              # trait de côte, 3,6 m ; le côté suivant traverse la rive droite, l'estran, passe 13 m à l'Est
+                              # de la pointe de l'îlot de la rive droite (OSM way/135908910, laissé entier dans la zone) et
+                              # 266 m à l'Est du bout OSM de la digue (way/34722677)
+    [618170.30, 466160.30],   # axe du fleuve d'OSM à l'abscisse 5 km (pont de Normandie à 3,4 km), pleine eau ; la limite
+                              # Est est la perpendiculaire à l'axe (cap grille de l'axe 86°), de rive à rive
+    [618208.30, 465583.70],   # limite Est : rive gauche, bois, 100 m derrière le trait de côte (OSM way/34063107), 7,6 m
+    [617468.00, 465490.00],   # 102 m derrière la rive gauche, 22 m à l'Est du canal de Retour, 7,9 m ; le côté suivant
+                              # mène à la tête de sa buse
+    [617445.40, 465571.00],   # nœud OSM du plan d'eau du canal de Retour (way/778794957), rive Est, à la tête de sa buse
+                              # (way/359755215) ; le côté suivant ferme le canal (15 m)
+    [617430.80, 465568.90],   # nœud OSM du même plan d'eau, rive Ouest
+    [617410.00, 465488.00],   # 98 m derrière la rive gauche, 21 m à l'Ouest du canal, 8,5 m
+    [616688.00, 465419.00],   # 96 m derrière la rive gauche, 50 m à l'Est du viaduc Sud du pont, 6,8 m ; le côté suivant
+                              # longe le viaduc à 50 m
+    [616745.00, 464890.00],   # 50 m au Sud de la culée Sud du pont (bout de la way/440837974, y = 464 939), 6,7 m
+    [616622.00, 464890.00],   # 50 m au Sud de la culée Sud, côté Ouest, 3,9 m
+    [616565.00, 465409.00],   # 97 m derrière la rive gauche, 50 m à l'Ouest du viaduc Sud, 6,7 m. Les côtés suivants passent
+                              # 93 à 113 m derrière la rive (ligne OSM décalée de 100 m, simplifiée)
+    [615756.00, 465344.00],   # friche, 100 m derrière la rive, 6,5 m. Limite reculée derrière le bâti de la rive (décision
+                              # d'ETDEL du 15/11/2026 : « le bâti de la rive doit être dans la zone ») jusqu'au sommet de la
+                              # fermeture de l'avant-port : sur la route qui borde au Sud la zone portuaire et la zone
+                              # d'activités de Honfleur, axe relevé sur la BD ORTHO et en travers sur le LiDAR HD (MNT à 1 m,
+                              # tous les mètres : médiane par côté de 4,8 à 6,4 m NM, 4,1 m au plus bas, un fossé au
+                              # carrefour) ; aucun bâtiment de la BD TOPO coupé (le plus proche à 6,9 m), 39 bâtiments pris (9,9 ha d'emprise),
+                              # 44,7 ha de plus. Pas de route ni de limite de parcelle entre les deux rangs de hangars du
+                              # terminal (0,5 à 20 m entre leurs emprises) : le second rang entre avec le premier. Le côté
+                              # suivant descend la friche jusqu'à la route, 6,4 m en médiane
+    [615756.00, 465134.00],   # axe de la route, 5,9 m ; le côté suivant suit la route vers l'Ouest (5,4 à 6,0 m), derrière
+                              # le bâti en retrait de la rive (BD TOPO, 615 063 à 615 213 / 465 148 à 465 222)
+    [615100.00, 465125.00],   # axe de la route, 5,9 m
+    [615068.00, 465118.00],   # bretelle du giratoire, 5,8 m
+    [615038.00, 465086.00],   # centre du giratoire (terre-plein central), 6,2 m
+    [615000.00, 465073.00],   # axe de la route au Sud de la zone portuaire, 6,2 m ; le côté suivant la suit (5,9 à 6,2 m)
+    [614060.00, 465055.00],   # axe de la route, 5,2 m, au carrefour
+    [614000.00, 465060.00],   # axe de la route, 5,2 m ; elle remonte au Nord-Ouest
+    [613920.00, 465080.00],   # axe de la route, 5,3 m, 13 m au Sud du hangar en biais (BD TOPO, 613 917 à 614 009)
+    [613850.00, 465097.00],   # axe de la route, 5,4 m
+    [613800.00, 465112.00],   # axe de la route, 5,6 m
+    [613740.00, 465133.00],   # axe de la route, 5,5 m, 8 m au Sud de l'angle du hangar (BD TOPO, 613 718 à 613 799)
+    [613700.00, 465153.00],   # axe de la route, 5,0 m ; elle tourne au Nord
+    [613672.00, 465175.00],   # axe de la route, 4,9 m
+    [613652.00, 465200.00],   # axe de la route, 4,9 m, entre le sas (bâtiments de l'écluse, 30 m à l'Ouest, hors de la
+                              # zone) et le premier hangar (20 m à l'Est)
+    [613642.00, 465250.00],   # axe de la route, 4,8 m
+    [613640.00, 465296.00],   # axe de la route, 4,8 m, au pied du terre-plein du port ; le côté suivant rejoint l'avant-port
+                              # (4,3 à 5,0 m), au Sud de la capitainerie (BD TOPO, 613 578 à 613 616 / 465 324 à 465 371)
+    [613560.20, 465325.50],   # nœud OSM de la rive Est de l'avant-port (way/989237753, way/553299400), 57 m en dedans de
+                              # l'angle du terre-plein ; le côté suivant ferme l'entrée de l'avant-port (113 m), en dedans
+                              # des deux feux de l'entrée (SHOM : Q.G. sur la tête de la jetée Ouest, Q. blanc sur la
+                              # pointe Est), qui restent 57 et 41 m dans la zone
+    [613447.50, 465318.90],   # nœud OSM de la « Dique Ouest » (way/1560174340), à son coude, 88 m en dedans de sa tête ;
+                              # le côté suivant s'écarte de la jetée (36 à 144 m), dans le jardin
+    [613330.00, 465234.00],   # jardin, 150 m derrière la Digue Sud de l'Estuaire (OSM way/1561010554), 144 m de la jetée
+                              # Ouest de l'avant-port, 6,4 m. Les côtés suivants suivent la digue du Ratier et la Digue
+                              # Sud de l'Estuaire à 150 m (ligne OSM décalée de 150 m, simplifiée)
+    [612861.00, 465241.00],   # marais boisé, 150 m derrière la Digue Sud de l'Estuaire, 4,2 m ; le côté suivant franchit le
+                              # ruisseau sans nom (OSM way/1390901829) à 5 m du sommet
+    [612778.00, 465262.00],   # marais boisé, 150 m derrière la digue du Ratier (OSM way/1390901832), 5,8 m ; le côté suivant
+                              # passe sur la plage, puis sur l'estran
+    [606720.00, 465413.00],   # estran, 150 m derrière la digue du Ratier (way/137003262) ; les côtés suivants contournent
+                              # l'îlot du Ratier (OSM way/136753175, perré way/627583461), que la ligne des 150 m coupait de
+                              # 7 m : 110 m à l'Est de l'îlot
+    [606720.00, 465205.00],   # estran, 55 m au Sud de l'îlot
+    [606230.00, 465205.00],   # estran, 55 m au Sud de l'îlot
+    [606230.00, 465425.00],   # estran, 150 m derrière la digue du Ratier, 114 m à l'Ouest de l'îlot
+    [604686.00, 465464.00],   # estran, 150 m au Sud de la tête Ouest de la digue du Ratier (604 689 / 465 614)
+    [603300.00, 465464.00],   # large, Sud-Ouest, sur x = 603 300 (limite Ouest de port_2000), 3 028 m de la terre
+]
+
+[echelles]
+# Bandes d'usage produites pour la zone et échelle de compilation (§ 7.3.5 ; config/region_manche.toml), comme à
+# port_2000.
+u5 = 12000   # port
+u4 = 45000   # approche
+
+[s57]
+# Cellule de port (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX5SESTU.000. Règle des fiches : les
+# 5 caractères nomment la zone (LEHAV, P2000), ceux de l'approche portent l'abréviation de la zone suivie de APP (LHAPP,
+# P2APP). Noms ESTIME (choix) : « SESTU » (Seine, estuaire) et « SEAPP », distincts de ceux des autres zones.
+cellule = "SESTU"
+cellule_u4 = "SEAPP"   # XX4SEAPP.000
+# Édition des cellules de la zone (EDTN, puis UADT et ISDT ; UPDN reste 0) : + 1 à chaque régénération publiée (§ 7.11.3).
+edition = 1
+date = 2026-11-15
+
+[mnt]
+pas_m = 5   # grille d'altitude d'un port (§ 7.3.6) : 3 200 × 800 mailles
+
+[niveaux]
+# Mètres par rapport au niveau moyen, zéro du monde 3D (§ 7.3.4). ZH et PM du coefficient 95 : surfaces du monde simulé
+# tirées des scénarios de marée (maree/ZH.f32, maree/PM95.f32, maille de 1,5 km, interpolation bilinéaire de
+# maree/evaluation.py), lues au site ; outils/monde_s57/fonds.py contrôle que la fiche et les surfaces concordent.
+# Décision d'ETDEL du 15/11/2026 : niveaux du site « Le Havre », comme port_2000 (pas de marche du niveau moyen à la
+# limite commune) : site, zh, pm95, nm_ign69, pbma_nm et zh_carte repris de config/zones/port_2000.toml. Mesures gardées
+# ci-dessous pour mémoire.
+# Surfaces lues sur une grille de 25 m dans le contour (limite reculée de Honfleur comprise) :
+#   ZH   de −4,991 (culée Nord du pont, 616 488 / 467 352) à −4,837 (Nord-Ouest, 603 312 / 466 978) ; médiane −4,971 ;
+#   PM95 de +3,145 (Sud-Ouest, 603 312 / 465 478) à +3,181 (culée Nord du pont) ; médiane +3,176.
+# Écart de la surface à la valeur de la fiche dans le contour : ZH 4,7 à 20,1 cm sous −4,79 (18 cm en médiane ; la
+# fiche met le ZH du monde plus haut que la surface) ; PM95 de −0,5 à +3,1 cm. Niveau moyen : 5,5 cm au-dessus de celui
+# de la Balise A (0,53 m IGN69), 6,6 cm sous celui de Honfleur (0,651 m IGN69). Zéro des cartes : le même en IGN69 aux
+# trois sites (−4,375, −4,38, −4,379) ; zh_carte rapporté au niveau moyen du Havre vaut −4,965 à la Balise A, à 0,5 cm
+# de −4,96. PBMA réelles rapportées au niveau moyen du Havre : −4,755 à la Balise A (9,5 cm sous pbma_nm), −4,39 à
+# Honfleur (27 cm au-dessus).
+# À l'Est de 0,242° E (x > 614 240 environ ; 28 % des points du contour, du pont de Normandie à la limite Est) le modèle
+# de marée n'a plus de mer : ses surfaces y sont remplies de proche en proche, plates (ZH −4,991 à −4,987, PM95 +3,180 à
+# +3,181), sans valeur pour le fleuve. Rien n'y est corrigé ici (chantier du socle).
+# Sites des Références Altimétriques Maritimes (SHOM, édition 2025, sources/telechargements/shom_ram/extrait/RAM_PACK/
+# CSV/RAM.csv), cotes au-dessus du ZH réel :
+#   « PK 364,775 : Balise A » (49,433333° N 0,121667° E ; 605 520 / 465 807, dans le contour, chenal) : PHMA 8,64,
+#     PMVE 8,00, NM 4,91, BMVE 1,30, PBMA 0,21 ; ZH à −4,38 m NGF-IGN69 (Shom, 2013) ; surfaces ZH −4,889, PM95 +3,157 ;
+#   « PK 355,850 : Honfleur » (49,416667° N 0,233333° E ; 613 656 / 464 117, dans la ville, 1 164 m hors du contour) :
+#     PHMA 8,56, PMVE 8,05, NM 5,03, BMVE 1,65, PBMA 0,57 ; ZH à −4,379 m NGF-IGN69 (repère CN-215, IGN 2016) ; surfaces
+#     ZH −4,984, PM95 +3,178 (à l'Ouest de 0,242° E, mais entre des nœuds remplis).
+#   Écart Honfleur − Balise A : ZH réel en IGN69 +0,001 m (le même zéro des cartes, la cote marine du Havre : Le Havre
+#   −4,375) ; NM +0,12 m ; PMVE +0,05 m ; BMVE +0,35 m ; PBMA +0,36 m (la basse mer monte vers l'amont).
+#   Pour comparaison, site « Le Havre » de port_2000 et le_havre : NM 4,96 au-dessus d'un ZH à −4,375 m IGN69.
+# Proposition de l'étape 1, non retenue : site « PK 364,775 : Balise A » (zh −4,89, pm95 3,16, nm_ign69 0,53,
+# pbma_nm −4,70, zh_carte −4,91), qui faisait une marche à la limite commune avec port_2000 : NM 5,5 cm, ZH du monde
+# 10 cm, PM95 1 cm.
+# Douteux : le niveau moyen monte vers l'amont (Honfleur 12 cm au-dessus de la Balise A, rien de mesuré au-delà dans
+# les RAM) ; à l'Est de 0,242° E la marée du monde est celle de Honfleur à plat ; le zéro des cartes du tronçon (6683,
+# 7420, 7419) est à lire sur leur cartouche (vues de l'étape 2).
+site = [49.481667, 0.106167]   # latitude, longitude du site RAM « Le Havre » : ZH −4,788, PM95 +3,148 (comme port_2000)
+zh = -4.79        # zéro hydrographique : BM du coefficient 120
+pm95 = 3.15       # PM du coefficient 95 : trait de côte et référence des hauteurs
+# Rattachement des sources au niveau moyen : comme port_2000. SHOM, Références Altimétriques Maritimes, édition 2025,
+# site « Le Havre » : au-dessus du zéro hydrographique réel, NM 4,96 m et PBMA 0,30 m ; ZH réel à −4,375 m NGF-IGN69
+# (repère N.CP-15, 2016). Le ZH du monde (−4,79) est 0,17 m au-dessus du ZH réel (−4,96), sa PM du coefficient 95
+# 0,11 m au-dessus de la PMVE réelle (3,04).
+nm_ign69 = 0.585  # altitude NGF-IGN69 du niveau moyen : −4,375 + 4,96 ; cote NM = altitude IGN69 − 0,585
+pbma_nm = -4.66   # cote des PBMA réelles : 0,30 − 4,96 ; cote NM = altitude au-dessus des PBMA − 4,66
+zh_carte = -4.96  # zéro hydrographique réel, celui des cartes SHOM : cote NM = −4,96 − profondeur lue sur la carte
+
+[sources]
+# Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
+# OpenStreetMap, extrait de la baie de Seine tiré de l'extrait Geofabrik haute-normandie-261102, état du 02/11/2026
+# 21:21 UTC, ODbL 1.0 : trait de côte, plans d'eau, digues (source principale du thème, § 7.4.1).
+osm = "telechargements/osm_overpass/baie_de_seine_overpass.json"
+# IGN, LiDAR HD, MNT et MNS à 1 m (altitudes NGF-IGN69), Licence Ouverte 2.0 : extrait de la Géoplateforme du
+# 15/11/2026 sur la boîte [relief] (terres et digues du contour), par python -m outils.monde_s57.telecharger_lidar
+# seine_estuaire (accord permanent d'ETDEL), en trois bandes d'Ouest en Est (le service rend 5 010 pixels au plus de côté).
+relief = "telechargements/ign_lidar_hd_seine_estuaire"
+# IGN, BD ORTHO, extrait de la Géoplateforme du 03/11/2026, Licence Ouverte 2.0, dalles de 2 km, maille d'environ
+# 1 m : fond des aperçus et contrôle à l'œil du squelette (§ 7.4.1).
+ortho = "telechargements/ign_decor_baie_de_seine"
+# IGN, BD ORTHO à 20 cm (ORTHOIMAGERY.ORTHOPHOTOS), Lambert-93, dalles de 400 m, Licence Ouverte 2.0 (accord d'ETDEL
+# du 15/11/2026) : relevés à la fiche (squelette, pieds d'enrochement, ducs-d'Albe, postes). Seulement sur les terres et
+# les digues du contour et 100 m autour ; pas sur l'eau ni l'estran, où la carte du SHOM prime. Téléchargée le 15/11/2026
+# par python -m outils.monde_socle.telecharger ign_bd_ortho_seine_estuaire (135 dalles, 44,9 Mo ; registre).
+ortho_20cm = "telechargements/ign_bd_ortho/seine_estuaire"
+# Coin Sud-Ouest (m Lambert-93) de chaque dalle de 400 m retenue : celles qui touchent les terres du contour (OSM, terre
+# hors de l'eau qui communique avec la mer) et ses digues (surfaces et lignes OSM, avec les deux prolongements vus sur
+# la BD ORTHO) élargies de 100 m : 135 dalles, aucune commune avec ign_bd_ortho/le_havre ni ign_bd_ortho/port_2000 ;
+# recalculées sur le contour à la limite reculée de Honfleur : les mêmes 135, aucune de plus. Lu par
+# outils/monde_socle/telecharger.py.
+ortho_20cm_dalles = [
+    [489200, 6930800], [489600, 6930400], [489600, 6930800], [490000, 6929200], [490000, 6929600], [490000, 6930400],
+    [490000, 6930800], [490400, 6929200], [490400, 6929600], [490400, 6930400], [490400, 6930800], [490800, 6929200],
+    [490800, 6929600], [490800, 6930400], [490800, 6930800], [491200, 6929200], [491200, 6929600], [491200, 6930400],
+    [491200, 6930800], [491600, 6928800], [491600, 6929200], [491600, 6929600], [491600, 6930400], [491600, 6930800],
+    [492000, 6928800], [492000, 6929200], [492000, 6929600], [492000, 6930400], [492400, 6929200], [492400, 6930400],
+    [492800, 6929200], [492800, 6930400], [493200, 6929200], [493200, 6930000], [493200, 6930400], [493600, 6929200],
+    [493600, 6930000], [493600, 6930400], [494000, 6929200], [494000, 6930000], [494000, 6930400], [494400, 6928800],
+    [494400, 6929200], [494400, 6930000], [494400, 6930400], [494800, 6928800], [494800, 6929200], [494800, 6930000],
+    [494800, 6930400], [495200, 6928800], [495200, 6929200], [495200, 6930000], [495200, 6930400], [495600, 6928800],
+    [495600, 6929200], [495600, 6930000], [496000, 6928800], [496000, 6929200], [496000, 6930000], [496400, 6928800],
+    [496400, 6929200], [496400, 6930000], [496800, 6928800], [496800, 6929200], [496800, 6929600], [496800, 6930000],
+    [497200, 6928800], [497200, 6929600], [497200, 6930000], [497600, 6928800], [497600, 6929600], [497600, 6930000],
+    [498000, 6928400], [498000, 6928800], [498000, 6929600], [498000, 6930000], [498400, 6928400], [498400, 6928800],
+    [498400, 6929600], [498400, 6930000], [498800, 6928400], [498800, 6928800], [498800, 6929600], [498800, 6930000],
+    [499200, 6928400], [499200, 6928800], [499200, 6929600], [499600, 6928400], [499600, 6928800], [499600, 6929600],
+    [500000, 6928400], [500000, 6928800], [500000, 6929600], [500400, 6928400], [500400, 6928800], [500400, 6929600],
+    [500800, 6928400], [500800, 6928800], [500800, 6929600], [501200, 6928400], [501200, 6928800], [501200, 6929600],
+    [501600, 6928400], [501600, 6928800], [501600, 6929600], [501600, 6930400], [501600, 6930800], [502000, 6928000],
+    [502000, 6928400], [502000, 6928800], [502000, 6929600], [502000, 6930000], [502000, 6930400], [502000, 6930800],
+    [502400, 6928000], [502400, 6928400], [502400, 6928800], [502400, 6929600], [502400, 6930400], [502400, 6930800],
+    [502800, 6928400], [502800, 6928800], [502800, 6929600], [502800, 6930000], [502800, 6930400], [503200, 6928400],
+    [503200, 6928800], [503200, 6929600], [503200, 6930000], [503200, 6930400], [503600, 6928400], [503600, 6928800],
+    [503600, 6929600], [503600, 6930000], [503600, 6930400],
+]
+# IGN, RGE ALTI de ce même dossier (mnt/, altitudes NGF-IGN69) : relief hors du contour du patch, là où ni le LiDAR HD
+# ni le Litto3D n'existent.
+relief_large = "telechargements/ign_decor_baie_de_seine"
+# SHOM et IGN, Litto3D partie maritime Normandie et Hauts-de-France 2016-2018, MNT à 5 m, Lambert-93, altitudes
+# NGF-IGN69, Licence Ouverte 2.0 : estran et petits fonds. Il ne porte aucun fond sous environ 1,5 m sous le ZH.
+fonds = "telechargements/shom_litto3d_nhdf"
+# SHOM, MNT bathymétrique de façade Atlantique (HOMONIM, 2015), 0,001°, WGS84, altitudes au-dessus des PBMA, Licence
+# Ouverte 2.0 : le large et le chenal, là où la carte ne dit rien.
+large = "telechargements/shom_homonim_atlantique"
+# Sources de l'étape 2 sans clé ici, déjà là : SHOM Balisage maritime (édition du 17/06/2026), Épaves et obstructions,
+# Informations portuaires (2021), Références Altimétriques Maritimes (2025) ; NGA Pub 114 (capture du 14/09/2026) et
+# Pub 191 (capture du 07/12/2024). Amers, bâti et bibliothèque (étape 7) : clés à ajouter avec elle. À prendre : vues
+# du plan du SHOM au niveau 10 (§ 7.4.2), qui feront l'image de [fonds.carte] à l'étape 4.
+
+[relief]
+# Boîte du relief téléchargé, en mètres Lambert Manche : les terres du contour (OSM) et ses digues (surfaces et lignes
+# OSM, avec leurs prolongements vus sur la BD ORTHO) élargies de 100 m, arrondies à 10 m ; pas en mètres. Elle prend
+# tout le chenal entre les digues (38,7 km², dont 7,3 km² de terres et de digues) : l'outil ne lit qu'une boîte.
+boite = [603820, 464790, 618310, 467460]
+pas_m = 1.0
+
+[apercus]
+# Vues pour la relecture (build/apercus/seine_estuaire/) : x_min, y_min, x_max, y_max en mètres Lambert Manche, puis le
+# pas de l'image en mètres. Choix ESTIME. La BD ORTHO employée ([sources].ortho) a une maille d'environ 1 m.
+ensemble = [603000, 464700, 618500, 467600, 4.0]
+entree = [603200, 465300, 606100, 467100, 2.0]           # têtes des digues, limite commune avec port_2000, balise A
+ratier = [605900, 465100, 607100, 465750, 1.0]           # îlot du Ratier
+digue_nord = [609800, 466250, 616600, 466700, 2.0]       # digue basse du Nord et son prolongement jusqu'au pont
+honfleur = [612500, 465000, 614200, 465700, 1.0]         # Digue Sud de l'Estuaire, entrée de l'avant-port de Honfleur
+quais_honfleur = [613500, 465150, 616300, 465600, 1.0]   # quais du port de Honfleur sur le fleuve
+pont = [616200, 464800, 617000, 467450, 1.0]             # pont de Normandie, piles et culées
+est = [616900, 465400, 618400, 467400, 1.0]              # canal de Retour, crique de la rive droite, limite Est
+
+
+
+
+
+# --- Étape 3, squelette terre/mer (python -m outils.monde_s57.squelette seine_estuaire) ---
+# Corrections du premier jet, dans l'ordre (la dernière fait foi là où deux zones se recouvrent) ; forme des clés : en
+# tête de la table dans config/zones/port_2000.toml et de outils/monde_s57/squelette.py. Nature de chaque rive : BD ORTHO
+# à 20 cm et profils du LiDAR HD. Digue ou rive en talus d'enrochement : trait au pied de l'enrochement (consigne
+# permanente d'ETDEL du 13/11/2026, § 7.6.3) ; côte naturelle (plage, pré salé) : courbe de la PM du coefficient 95.
+# Digues submersibles en ligne : la Digue Basse du Nord (OSM way/221964559), la Digue du Ratier (way/137003262) et la
+# digue Est du pont (way/34722677) sont corrigées par les pièces de la fiche (fin de la table, décision d'ETDEL du
+# 15/11/2026 : tracé, catégorie, cote) ; celles que le premier jet ne donne pas sont ajoutées par [[squelette.ouvrages]]
+# (fin de fiche). Toutes en CATSLC 7 (mur de guidage, catalogue S-57) et WATLEV 4 (couvre et découvre, OHI S-57 éd. 3.1 :
+# crêtes de −2,8 à +1,5 m NM, entre le ZH du monde, −4,79, et la PM du coefficient 95, +3,15 ; blocs découverts sur la
+# BD ORTHO à 20 cm, couverts au vol du LiDAR HD ou sous l'eau de la photo).
+[[squelette.corrections]]
+quoi = "Îlot du Ratier : perré"
+# OSM le donne en épi (man_made=groyne, CATSLC 2) : c'est un perré en enrochement fermé autour de l'îlot (BD ORTHO à
+# 20 cm : blocs sur tout le pourtour, plage intérieure à l'Est). Emprise OSM gardée.
+voie = 627583461
+largeur = 0.0
+catslc = 8
+source = "IGN BD ORTHO 20 cm : perré en enrochement ; OSM man_made=groyne"
+motif = "perré en enrochement autour de l'îlot, pas un épi : catégorie"
+
+[[squelette.corrections]]
+quoi = "Plage à la tête Ouest de la Digue Sud de l'Estuaire"
+# Plage de sable entre la tête de la digue, la digue du Ratier et le bois : LiDAR HD de 0 m NM au Nord à +3,2 m au pied
+# du bois (profils tous les 15 m) ; le premier jet (OSM natural=coastline, way/1225270751) la traverse en biais.
+# Avant la digue : dans la zone de la digue, son pied fait foi.
+zone = [[612560.0, 465220.0], [612940.0, 465220.0], [612940.0, 465378.0], [612860.0, 465395.0], [612560.0, 465430.0]]
+trait = "pm95"
+classe = "COALNE"
+source = "IGN LiDAR HD (MNT à 1 m), courbe de la PM du coefficient 95 ; IGN BD ORTHO 20 cm : plage"
+motif = "côte naturelle (plage) : contour à la courbe de la PM du coefficient 95 du LiDAR HD"
+
+[[squelette.corrections]]
+quoi = "Digue Sud de l'Estuaire et jetée Ouest de l'avant-port de Honfleur : talus d'enrochement"
+# Pied relevé sur la BD ORTHO à 20 cm : profils en travers tous les 10 m depuis le premier jet, bord côté eau des blocs
+# (texture de la photo, écart-type de la luminance sur 1,4 m, seuil à 40 % entre l'eau et les blocs ; premier mètre
+# continu de blocs depuis le large), lissé en médiane sur 7 stations, simplifié à 1,5 m. Le premier jet (OSM) est en
+# crête, au mur ou sur la route de rive, pas au pied (LiDAR HD : crête de +4,6 à +5,0 m NM au trait OSM, talus
+# continu jusqu'à l'eau du vol) : écart du pied au premier jet médiane 30,4 m (10 et 90 % : 22,8 et
+# 34,2 m). La bande de 15 m derrière le pied (terre-plein
+# pour l'outil) porte la cote de la crête : le talus, du pied à la crête, est l'affaire de la 3D (§ 7.6.3).
+# Le début (7 sommets) suit à l'œil le pied de la jetée Ouest de l'avant-port, de la limite du patch au musoir ; la fin
+# (2 sommets) contourne la tête Ouest de la digue jusqu'à la plage. Cote relevée sur la promenade derrière la crête.
+ligne = [[613478.0, 465298.0], [613470.0, 465320.0], [613459.0, 465340.0], [613447.0, 465360.0],
+         [613432.0, 465380.0], [613414.0, 465398.0], [613395.0, 465410.0], [613378.5, 465416.0],
+         [613268.5, 465418.7], [613258.4, 465409.3], [613248.4, 465409.4], [613218.6, 465417.6],
+         [613208.5, 465414.0], [613198.4, 465414.1], [613188.6, 465418.0], [613158.6, 465420.9],
+         [613058.5, 465417.4], [612898.5, 465419.7], [612870.0, 465402.0], [612863.0, 465388.0]]
+largeur = 40.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 8
+objnam = "Digue Sud de l'Estuaire"   # OSM way/1561010554 (man_made=dyke)
+retrait = [33.0, 41.0]   # ESTIME : promenade derrière la crête (pied à 30 m de la crête en médiane)
+source = "IGN BD ORTHO 20 cm : pied de l'enrochement (bord côté eau des blocs) ; OSM way/1561010554 (nom) et natural=coastline"
+motif = "talus d'enrochement : trait au pied (consigne d'ETDEL du 13/11/2026), relevé sur la BD ORTHO à 20 cm, OSM étant en crête à plus de 3 m"
+
+[[squelette.corrections]]
+quoi = "Avant-port de Honfleur, rive Est, et rive du port jusqu'au premier appontement : talus d'enrochement"
+# Pied relevé sur la BD ORTHO à 20 cm : profils en travers tous les 10 m depuis le premier jet, bord côté eau des blocs
+# (texture de la photo, écart-type de la luminance sur 1,4 m, seuil à 40 % entre l'eau et les blocs ; premier mètre
+# continu de blocs depuis le large), lissé en médiane sur 7 stations, simplifié à 1,5 m. Le premier jet (OSM) est en
+# crête, au mur ou sur la route de rive, pas au pied (LiDAR HD : crête de +4,6 à +5,0 m NM au trait OSM, talus
+# continu jusqu'à l'eau du vol) : écart du pied au premier jet médiane 29,1 m (10 et 90 % : 19,3 et
+# 33,0 m). La bande de 15 m derrière le pied (terre-plein
+# pour l'outil) porte la cote de la crête : le talus, du pied à la crête, est l'affaire de la 3D (§ 7.6.3).
+# La fin (8 sommets) suit à l'œil le pied du musoir Est de l'avant-port, jusqu'au-delà de la limite du patch.
+ligne = [[613875.0, 465401.1], [613783.6, 465404.5], [613723.6, 465412.1], [613623.6, 465414.1],
+         [613603.6, 465416.9], [613593.6, 465414.3], [613572.0, 465408.0], [613553.0, 465401.0],
+         [613540.0, 465388.0], [613537.0, 465370.0], [613538.0, 465350.0], [613543.0, 465330.0],
+         [613550.0, 465310.0], [613556.0, 465295.0]]
+largeur = 40.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 8
+retrait = [32.0, 40.0]   # ESTIME : terre-plein ou route derrière la crête
+source = "IGN BD ORTHO 20 cm : pied de l'enrochement (bord côté eau des blocs) ; premier jet OSM natural=coastline"
+motif = "talus d'enrochement : trait au pied (consigne d'ETDEL du 13/11/2026), relevé sur la BD ORTHO à 20 cm, OSM étant en crête à plus de 3 m"
+
+[[squelette.corrections]]
+quoi = "Rive du port de Honfleur entre le premier et le deuxième appontement : talus d'enrochement"
+# Pied relevé sur la BD ORTHO à 20 cm : profils en travers tous les 10 m depuis le premier jet, bord côté eau des blocs
+# (texture de la photo, écart-type de la luminance sur 1,4 m, seuil à 40 % entre l'eau et les blocs ; premier mètre
+# continu de blocs depuis le large), lissé en médiane sur 7 stations, simplifié à 1,5 m. Le premier jet (OSM) est en
+# crête, au mur ou sur la route de rive, pas au pied (LiDAR HD : crête de +4,6 à +5,0 m NM au trait OSM, talus
+# continu jusqu'à l'eau du vol) : écart du pied au premier jet médiane 17,8 m (10 et 90 % : 10,0 et
+# 22,4 m). La bande de 15 m derrière le pied (terre-plein
+# pour l'outil) porte la cote de la crête : le talus, du pied à la crête, est l'affaire de la 3D (§ 7.6.3).
+ligne = [[614232.0, 465404.0], [614178.3, 465401.5], [614138.2, 465406.1], [614098.3, 465405.6],
+         [614068.3, 465402.0], [614038.3, 465401.5], [614028.3, 465397.4], [614010.0, 465397.4]]
+largeur = 28.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 8
+retrait = [21.0, 29.0]   # ESTIME : terre-plein ou route derrière la crête
+source = "IGN BD ORTHO 20 cm : pied de l'enrochement (bord côté eau des blocs) ; premier jet OSM natural=coastline"
+motif = "talus d'enrochement : trait au pied (consigne d'ETDEL du 13/11/2026), relevé sur la BD ORTHO à 20 cm, OSM étant en crête à plus de 3 m"
+
+[[squelette.corrections]]
+quoi = "Rive du port de Honfleur entre le deuxième et le troisième appontement : talus d'enrochement"
+# Pied relevé sur la BD ORTHO à 20 cm : profils en travers tous les 10 m depuis le premier jet, bord côté eau des blocs
+# (texture de la photo, écart-type de la luminance sur 1,4 m, seuil à 40 % entre l'eau et les blocs ; premier mètre
+# continu de blocs depuis le large), lissé en médiane sur 7 stations, simplifié à 1,5 m. Le premier jet (OSM) est en
+# crête, au mur ou sur la route de rive, pas au pied (LiDAR HD : crête de +4,6 à +5,0 m NM au trait OSM, talus
+# continu jusqu'à l'eau du vol) : écart du pied au premier jet médiane 18,3 m (10 et 90 % : 14,2 et
+# 22,3 m). La bande de 15 m derrière le pied (terre-plein
+# pour l'outil) porte la cote de la crête : le talus, du pied à la crête, est l'affaire de la 3D (§ 7.6.3).
+ligne = [[614574.0, 465410.4], [614507.0, 465409.9], [614486.9, 465413.5], [614446.9, 465413.3],
+         [614397.0, 465405.7], [614353.0, 465403.7]]
+largeur = 28.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 8
+retrait = [21.0, 29.0]   # ESTIME : terre-plein ou route derrière la crête
+source = "IGN BD ORTHO 20 cm : pied de l'enrochement (bord côté eau des blocs) ; premier jet OSM natural=coastline"
+motif = "talus d'enrochement : trait au pied (consigne d'ETDEL du 13/11/2026), relevé sur la BD ORTHO à 20 cm, OSM étant en crête à plus de 3 m"
+
+[[squelette.corrections]]
+quoi = "Rive gauche, du troisième appontement de Honfleur à la limite Est : talus d'enrochement"
+# Pied relevé sur la BD ORTHO à 20 cm : profils en travers tous les 10 m depuis le premier jet, bord côté eau des blocs
+# (texture de la photo, écart-type de la luminance sur 1,4 m, seuil à 40 % entre l'eau et les blocs ; premier mètre
+# continu de blocs depuis le large), lissé en médiane sur 7 stations, simplifié à 1,5 m. Le premier jet (OSM) est en
+# crête, au mur ou sur la route de rive, pas au pied (LiDAR HD : crête de +4,6 à +5,0 m NM au trait OSM, talus
+# continu jusqu'à l'eau du vol) : écart du pied au premier jet médiane 21,0 m (10 et 90 % : 15,6 et
+# 27,5 m). La bande de 15 m derrière le pied (terre-plein
+# pour l'outil) porte la cote de la crête : le talus, du pied à la crête, est l'affaire de la 3D (§ 7.6.3).
+# Le premier sommet prolonge le pied au-delà de la limite Est ; le pylône Sud du pont de Normandie est à terre,
+# derrière la route de rive (BD ORTHO à 20 cm).
+ligne = [[618260.0, 465703.0], [618189.0, 465703.0], [618169.7, 465698.0], [618090.0, 465690.5],
+         [618000.9, 465678.3], [617971.4, 465672.1], [617901.6, 465665.7], [617892.1, 465661.6],
+         [617872.3, 465659.0], [617822.2, 465658.1], [617772.8, 465651.3], [617753.3, 465645.5],
+         [617733.4, 465642.8], [617693.5, 465640.3], [617624.2, 465629.7], [617524.5, 465620.0],
+         [617505.0, 465614.7], [617484.9, 465614.6], [617465.8, 465609.8], [617435.6, 465609.4],
+         [617316.4, 465594.2], [617166.8, 465581.8], [617127.9, 465577.1], [617118.2, 465572.9],
+         [617018.2, 465563.9], [616939.1, 465553.3], [616889.0, 465552.4], [616809.3, 465543.9],
+         [616789.1, 465544.8], [616710.0, 465534.6], [616660.0, 465531.2], [616609.8, 465535.4],
+         [616589.8, 465534.5], [616579.5, 465539.2], [616549.2, 465537.0], [616540.2, 465525.4],
+         [616520.2, 465523.8], [616510.5, 465519.6], [616460.6, 465517.2], [616410.9, 465510.9],
+         [616401.2, 465506.5], [616391.0, 465509.2], [616321.1, 465504.7], [616301.3, 465501.5],
+         [616291.2, 465502.2], [616281.6, 465497.4], [616271.6, 465496.6], [616191.2, 465497.7],
+         [616171.4, 465496.2], [616151.7, 465490.6], [616091.9, 465486.6], [616071.5, 465490.7],
+         [616061.8, 465487.6], [616051.6, 465489.2], [616021.8, 465486.9], [616002.4, 465478.6],
+         [615952.5, 465474.3], [615942.3, 465477.1], [615742.7, 465469.9], [615593.1, 465458.4],
+         [615582.9, 465460.8], [615552.9, 465460.3], [615513.2, 465453.9], [615433.3, 465449.8],
+         [615383.3, 465448.6], [615353.1, 465451.9], [615303.5, 465449.7], [615293.7, 465446.5],
+         [615243.7, 465444.4], [615224.0, 465438.1], [615194.0, 465436.4], [615114.1, 465434.1],
+         [615104.0, 465436.8], [615094.1, 465432.8], [615073.9, 465437.4], [615053.8, 465438.3],
+         [614994.2, 465437.0], [614974.3, 465431.6], [614944.4, 465427.6], [614834.4, 465427.2],
+         [614784.6, 465421.5], [614754.8, 465411.7], [614696.5, 465410.4]]
+largeur = 36.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 8
+retrait = [24.0, 32.0]   # ESTIME : terre-plein ou route derrière la crête
+source = "IGN BD ORTHO 20 cm : pied de l'enrochement (bord côté eau des blocs) ; premier jet OSM natural=coastline"
+motif = "talus d'enrochement : trait au pied (consigne d'ETDEL du 13/11/2026), relevé sur la BD ORTHO à 20 cm, OSM étant en crête à plus de 3 m"
+
+[[squelette.corrections]]
+quoi = "Digue Sud de l'Estuaire, tête Ouest : cote"
+# Le relevé de la cote à 33-41 m du pied tombe ici sur la plage (2,95 m) : cote de la digue, celle du tronçon voisin.
+zone = [[612850.0, 465380.0], [612902.0, 465380.0], [612902.0, 465428.0], [612850.0, 465428.0]]
+classe = "SLCONS"
+catslc = 8
+objnam = "Digue Sud de l'Estuaire"
+cote = 4.80   # IGN LiDAR HD (MNT à 1 m) : promenade de la digue, tronçon voisin (relevé de l'outil)
+source = "IGN BD ORTHO 20 cm : pied de l'enrochement ; IGN LiDAR HD : cote du tronçon voisin"
+motif = "tête de digue : cote de la digue, le relevé tombant sur la plage"
+
+[[squelette.corrections]]
+quoi = "Rive gauche sous le tablier du pont de Normandie : cote"
+# Le relevé de la cote à 24-32 m du pied tombe ici dans le talus (1,95 m) : cote de la route de rive sous le tablier.
+zone = [[616545.0, 465515.0], [616595.0, 465515.0], [616595.0, 465560.0], [616545.0, 465560.0]]
+classe = "SLCONS"
+catslc = 8
+cote = 4.20   # IGN LiDAR HD (MNT à 1 m) : route de rive sous le tablier, 4,1 à 4,3 m NM (y = 465 495 à 465 501)
+source = "IGN BD ORTHO 20 cm : pied de l'enrochement ; IGN LiDAR HD : cote de la route de rive"
+motif = "talus d'enrochement sous le tablier : cote de la route de rive, le relevé tombant dans le talus"
+
+[[squelette.corrections]]
+quoi = "Quai en Seine, appontement 1 : quai"
+# Front et faces d'un appontement du port de Honfleur sur le fleuve : premier jet OSM gardé (BD ORTHO à 20 cm : faces
+# droites, ombre portée du tablier sur l'eau au Nord). Nom : voie d'adresse « Quai en Seine » des entreprises du
+# terre-plein (OSM addr:street, way/136772499 et way/553299445) ; pas lu sur une carte (plan du SHOM non ouvert).
+zone = [[613871.0, 465396.0], [614014.0, 465396.0], [614014.0, 465426.0], [613871.0, 465426.0]]
+classe = "SLCONS"
+catslc = 6
+objnam = "Quai en Seine"
+source = "OSM natural=coastline (tracé) et addr:street (nom)"
+motif = "quai sur le fleuve : catégorie ; nom d'après l'adresse OSM, à confirmer sur la carte"
+
+[[squelette.corrections]]
+quoi = "Quai en Seine, appontement 2 : quai"
+# Front et faces d'un appontement du port de Honfleur sur le fleuve : premier jet OSM gardé (BD ORTHO à 20 cm : faces
+# droites, ombre portée du tablier sur l'eau au Nord). Nom : voie d'adresse « Quai en Seine » des entreprises du
+# terre-plein (OSM addr:street, way/136772499 et way/553299445) ; pas lu sur une carte (plan du SHOM non ouvert).
+zone = [[614228.0, 465396.0], [614357.0, 465396.0], [614357.0, 465430.0], [614228.0, 465430.0]]
+classe = "SLCONS"
+catslc = 6
+objnam = "Quai en Seine"
+source = "OSM natural=coastline (tracé) et addr:street (nom)"
+motif = "quai sur le fleuve : catégorie ; nom d'après l'adresse OSM, à confirmer sur la carte"
+
+[[squelette.corrections]]
+quoi = "Quai en Seine, appontement 3 : quai"
+# Front et faces d'un appontement du port de Honfleur sur le fleuve : premier jet OSM gardé (BD ORTHO à 20 cm : faces
+# droites, ombre portée du tablier sur l'eau au Nord). Nom : voie d'adresse « Quai en Seine » des entreprises du
+# terre-plein (OSM addr:street, way/136772499 et way/553299445) ; pas lu sur une carte (plan du SHOM non ouvert).
+zone = [[614570.0, 465396.0], [614699.0, 465396.0], [614699.0, 465441.0], [614570.0, 465441.0]]
+classe = "SLCONS"
+catslc = 6
+objnam = "Quai en Seine"
+source = "OSM natural=coastline (tracé) et addr:street (nom)"
+motif = "quai sur le fleuve : catégorie ; nom d'après l'adresse OSM, à confirmer sur la carte"
+
+[[squelette.corrections]]
+quoi = "Pont de Normandie : socle du pylône Nord"
+# Socle émergé du pylône Nord, accolé à la digue Est du pont (OSM way/34722677), entouré d'une ceinture de blocs (BD
+# ORTHO à 20 cm) ; LiDAR HD : dessus à 4,1-4,6 m NM, au-dessus de la PM du coefficient 95, ceinture à 1,5-2,5 m.
+# Contour relevé à l'œil sur la BD ORTHO à 20 cm (bord extérieur de la ceinture ; au Nord, pied Nord des blocs de la
+# digue), terre à l'intérieur ; le pont lui-même (BRIDGE_A, pylône) est à l'étape 7.
+ligne = [[616578.0, 466374.0], [616475.0, 466374.0], [616463.0, 466342.0], [616466.0, 466321.0],
+         [616479.0, 466313.0], [616495.0, 466304.0], [616535.0, 466307.0], [616560.0, 466318.0],
+         [616576.0, 466334.0], [616578.0, 466374.0]]
+largeur = 40.0
+trait = "ligne"
+classe = "SLCONS"
+retrait = [14.0, 22.0]   # ESTIME : dessus du socle (4,1 à 4,6 m NM au LiDAR HD), derrière la ceinture de blocs (1,5 à 2,5 m)
+source = "IGN BD ORTHO 20 cm : contour du socle ; IGN LiDAR HD (MNT à 1 m) : cote"
+motif = "socle émergé du pylône Nord du pont de Normandie, en eau, absent d'OSM : contour relevé sur la BD ORTHO à 20 cm"
+
+[[squelette.corrections]]
+quoi = "Rive droite et îlot de la rive droite : pré salé et crique"
+# Pré salé (OSM wetland=saltmarsh) de 3,2 à 3,6 m NM au LiDAR HD, 0,1 à 0,5 m au-dessus de la PM du coefficient 95 ;
+# OSM natural=coastline (way/71155601, rive ; way/135908910, îlot) suit le bord du schorre sur la BD ORTHO. Côte
+# naturelle : courbe de la PM du coefficient 95 (§ 7.6.3), comme le pré salé de la rive Sud-Est de la darse de Port 2000.
+# Zone : toute la rive droite du patch et l'îlot, pour que la courbe ne s'arrête pas en travers des criques du schorre ;
+# au Sud de y = 466 780, seulement l'îlot (à l'Est de x = 617 600) : le MNT y porte le tablier du viaduc d'accès Nord.
+zone = [[616200.0, 466780.0], [617600.0, 466780.0], [617600.0, 466480.0], [618300.0, 466480.0], [618300.0, 467400.0],
+        [616200.0, 467400.0]]
+trait = "pm95"
+classe = "COALNE"
+source = "IGN LiDAR HD (MNT à 1 m), courbe de la PM du coefficient 95 ; IGN BD ORTHO 20 cm : pré salé"
+motif = "côte naturelle (pré salé) : contour à la courbe de la PM du coefficient 95 du LiDAR HD"
+
+# --- Digues en ligne, par pièces (décision d'ETDEL du 15/11/2026 ; forme des clés : en tête de
+# outils/monde_s57/squelette.py). Chaque pièce désigne la voie OSM (`voie`, `largeur = 0.0` : aucune zone, le contour
+# terre n'est pas touché) ; les pièces d'une voie remplacent son tracé. Cote : mesurée par l'outil au LiDAR HD (pièce
+# sans `cote`), donnée (`cote`, Litto3D : complément du § 7.4.1, même méthode, voir ci-dessous) ou absente (`sans_cote`).
+# Tracé relevé sur la BD ORTHO à 20 cm : profils en travers tous les 10 m, texture de la photo (écart-type de la luminance
+# sur 1,4 m), profil moyen sur 110 m, milieu de la bande au-dessus de 50 % entre le fond et le maximum ; écart lissé
+# (médiane sur 21 stations, rejet à 5 m, moyenne sur 7), simplifié à 1,5 m (Douglas-Peucker).
+# Cote au Litto3D (SHOM-IGN, MNT à 5 m, 2016-2018, altitudes IGN69, rééchantillonné à 1 m, ramené au NM par nm_ign69),
+# par la méthode de l'outil : quantile 90 % à 8 m de l'axe, fenêtres de 100 m, coupe à 0,3 m. Là où le LiDAR HD et le
+# Litto3D voient tous deux la crête (614 285 à 614 850), le Litto3D est 0,2 à 0,7 m plus bas : cotes Litto3D douteuses
+# par défaut, laissées telles quelles (aucune correction estimée). Dalles Litto3D 0495 à 0499 (Lambert-93) absentes du
+# disque : pas de Litto3D de 609 300 à 614 300.
+
+[[squelette.corrections]]
+quoi = "Digue Basse du Nord, tête : sans cote"
+# BD ORTHO à 20 cm : digue couverte à la photo, axe sur les remous de 604 050 à 604 100 ; tête à l'abscisse de celle
+# d'OSM (603 928) sur le prolongement de l'axe relevé de 604 097 à 604 557. Douteux : le Litto3D porte sa bande de
+# levé et une crête 16 à 23 m au Nord de cet axe de 603 980 à 604 380.
+voie = 221964559
+largeur = 0.0
+ligne = [[603928.0, 466821.9], [604097.0, 466819.4]]
+catslc = 7
+sans_cote = "LiDAR HD : hors du levé ; Litto3D : aucune mesure à 8 m de l'axe"
+source = "IGN BD ORTHO 20 cm : axe sur les remous de la digue couverte ; OSM way/221964559 : abscisse de la tête"
+motif = "Digue Basse du Nord, tête : tracé relevé sur la BD ORTHO à 20 cm, sans cote mesurée"
+
+[[squelette.corrections]]
+quoi = "Digue Basse du Nord, 604 097 à 604 467 : cote au Litto3D"
+# Axe sur les remous de la digue couverte (BD ORTHO à 20 cm), OSM à 3 à 10 m. Litto3D : 522 mesures (bande de levé en
+# partie au Nord), fenêtres de −3,36 à −2,71.
+voie = 221964559
+largeur = 0.0
+ligne = [[604097.0, 466819.4], [604197.0, 466815.6], [604267.1, 466817.6], [604377.0, 466812.2], [604467.2, 466812.4]]
+catslc = 7
+watlev = 4
+cote = -2.75   # SHOM-IGN Litto3D (MNT 5 m), quantile 90 % à 8 m de l'axe, ramené au NM
+source = "IGN BD ORTHO 20 cm : axe sur les remous de la digue couverte ; SHOM-IGN Litto3D 2016-2018 (MNT 5 m) : cote"
+motif = "Digue Basse du Nord, 604 097 à 604 467 : tracé relevé sur la BD ORTHO à 20 cm, OSM à côté de la digue ; cote au Litto3D, le LiDAR HD n'y ayant pas de levé"
+
+[[squelette.corrections]]
+quoi = "Digue Basse du Nord, 604 467 à 604 749 : cote au Litto3D"
+voie = 221964559
+largeur = 0.0
+ligne = [[604467.2, 466812.4], [604557.3, 466812.7], [604748.8, 466808.7]]
+catslc = 7
+watlev = 4
+cote = -2.45   # SHOM-IGN Litto3D (MNT 5 m), quantile 90 % à 8 m de l'axe, ramené au NM
+source = "IGN BD ORTHO 20 cm : axe sur les remous de la digue couverte ; SHOM-IGN Litto3D 2016-2018 (MNT 5 m) : cote"
+motif = "Digue Basse du Nord, 604 467 à 604 749 : tracé relevé sur la BD ORTHO à 20 cm, OSM à côté de la digue ; cote au Litto3D, le LiDAR HD n'y ayant pas de levé"
+
+[[squelette.corrections]]
+quoi = "Digue Basse du Nord, 604 749 à 605 228 : cote au Litto3D"
+# Les remous font un écart de 20 à 50 m au Nord de 604 800 à 605 100 sur la photo, que le Litto3D ne porte pas : axe
+# droit de 604 557 à 605 228 (ESTIME, sommets relevés de part et d'autre).
+voie = 221964559
+largeur = 0.0
+ligne = [[604748.8, 466808.7], [605227.5, 466798.8]]
+catslc = 7
+watlev = 4
+cote = -2.80   # SHOM-IGN Litto3D (MNT 5 m), quantile 90 % à 8 m de l'axe, ramené au NM
+source = "IGN BD ORTHO 20 cm : axe sur les remous de la digue couverte ; SHOM-IGN Litto3D 2016-2018 (MNT 5 m) : cote"
+motif = "Digue Basse du Nord, 604 749 à 605 228 : tracé relevé sur la BD ORTHO à 20 cm, OSM à côté de la digue ; cote au Litto3D, le LiDAR HD n'y ayant pas de levé"
+
+[[squelette.corrections]]
+quoi = "Digue Basse du Nord, 605 228 à 606 570 : cote au Litto3D"
+voie = 221964559
+largeur = 0.0
+ligne = [[605227.5, 466798.8], [605377.1, 466788.2], [605486.4, 466771.8], [605596.3, 466767.0],
+         [605706.0, 466758.3], [605776.1, 466757.4], [605905.6, 466744.4], [606115.2, 466731.3],
+         [606345.1, 466724.2], [606514.7, 466711.8], [606569.7, 466710.4]]
+catslc = 7
+watlev = 4
+cote = -2.80   # SHOM-IGN Litto3D (MNT 5 m), quantile 90 % à 8 m de l'axe, ramené au NM
+source = "IGN BD ORTHO 20 cm : axe sur les remous de la digue couverte ; SHOM-IGN Litto3D 2016-2018 (MNT 5 m) : cote"
+motif = "Digue Basse du Nord, 605 228 à 606 570 : tracé relevé sur la BD ORTHO à 20 cm, OSM à côté de la digue ; cote au Litto3D, le LiDAR HD n'y ayant pas de levé"
+
+[[squelette.corrections]]
+quoi = "Digue Basse du Nord, 606 570 à 607 479 : cote au Litto3D"
+voie = 221964559
+largeur = 0.0
+ligne = [[606569.7, 466710.4], [606624.7, 466709.1], [606724.9, 466709.7], [606794.6, 466702.0],
+         [607064.2, 466688.6], [607184.0, 466679.9], [607343.9, 466673.9], [607414.0, 466674.3], [607478.8, 466670.2]]
+catslc = 7
+watlev = 4
+cote = -2.35   # SHOM-IGN Litto3D (MNT 5 m), quantile 90 % à 8 m de l'axe, ramené au NM
+source = "IGN BD ORTHO 20 cm : axe sur les remous de la digue couverte ; SHOM-IGN Litto3D 2016-2018 (MNT 5 m) : cote"
+motif = "Digue Basse du Nord, 606 570 à 607 479 : tracé relevé sur la BD ORTHO à 20 cm, OSM à côté de la digue ; cote au Litto3D, le LiDAR HD n'y ayant pas de levé"
+
+[[squelette.corrections]]
+quoi = "Digue Basse du Nord, 607 479 à 608 705 : cote au Litto3D"
+# Remous puis blocs découverts à partir de 608 400 (BD ORTHO à 20 cm) ; le LiDAR HD ne voit que l'eau du vol, plate à
+# −0,2 m NM, de 608 293 à 609 200.
+voie = 221964559
+largeur = 0.0
+ligne = [[607478.8, 466670.2], [607543.7, 466666.1], [607603.8, 466665.3], [607863.8, 466658.0],
+         [607943.1, 466644.2], [608082.8, 466634.9], [608282.9, 466630.0], [608552.4, 466614.4],
+         [608622.5, 466613.6], [608704.8, 466608.6]]
+catslc = 7
+watlev = 4
+cote = -2.00   # SHOM-IGN Litto3D (MNT 5 m), quantile 90 % à 8 m de l'axe, ramené au NM
+source = "IGN BD ORTHO 20 cm : axe des remous et des blocs ; SHOM-IGN Litto3D 2016-2018 (MNT 5 m) : cote"
+motif = "Digue Basse du Nord, 607 479 à 608 705 : tracé relevé sur la BD ORTHO à 20 cm, OSM à côté de la digue ; cote au Litto3D, le LiDAR HD n'y voyant que l'eau du vol"
+
+[[squelette.corrections]]
+quoi = "Digue Basse du Nord, 608 705 à 609 220 : cote au Litto3D"
+voie = 221964559
+largeur = 0.0
+ligne = [[608704.8, 466608.6], [608951.9, 466593.8], [609071.8, 466589.7], [609211.5, 466579.7], [609220.0, 466579.3]]
+catslc = 7
+watlev = 4
+cote = -1.70   # SHOM-IGN Litto3D (MNT 5 m), quantile 90 % à 8 m de l'axe, ramené au NM
+source = "IGN BD ORTHO 20 cm : axe des blocs ; SHOM-IGN Litto3D 2016-2018 (MNT 5 m) : cote"
+motif = "Digue Basse du Nord, 608 705 à 609 220 : tracé relevé sur la BD ORTHO à 20 cm, OSM à côté de la digue ; cote au Litto3D, le LiDAR HD n'y voyant que l'eau du vol"
+
+[[squelette.corrections]]
+quoi = "Digue Basse du Nord, 609 220 à 614 850 : cote au LiDAR HD"
+# Axe des blocs, OSM 25 à 36 m au Sud de 608 100 à 613 100, puis 0 à 20 m, et 15 à 30 m au Nord de 614 100 à 614 850.
+# Le LiDAR HD voit la crête sur l'axe relevé (sur la ligne OSM, à côté, il ne voyait que l'eau) ; de 614 000 à
+# 614 850, l'eau du vol est à +1,4 m NM à 12 m et plus au Sud de l'axe, hors de la bande de mesure (8 m). Raccord :
+# premier sommet de SES-SLCONS-0901.
+voie = 221964559
+largeur = 0.0
+ligne = [[609220.0, 466579.3], [609381.3, 466571.0], [609721.0, 466557.3], [609950.7, 466544.5],
+         [610120.6, 466539.1], [610320.2, 466525.3], [610709.6, 466504.6], [610819.6, 466500.7],
+         [611169.0, 466481.3], [611229.2, 466481.0], [611348.7, 466469.4], [611488.7, 466465.3],
+         [611608.4, 466457.3], [611868.2, 466445.9], [612407.3, 466415.2], [612497.3, 466412.7],
+         [612627.1, 466405.5], [612995.9, 466394.5], [613125.6, 466383.3], [613195.7, 466384.6],
+         [613475.1, 466359.7], [613775.0, 466351.4], [613874.9, 466345.2], [613994.6, 466344.6],
+         [614144.9, 466335.0], [614214.9, 466336.0], [614285.2, 466329.6], [614375.1, 466331.5],
+         [614465.0, 466337.4], [614625.2, 466329.7], [614685.1, 466333.4], [614775.3, 466328.9], [614850.0, 466330.0]]
+catslc = 7
+watlev = 4
+source = "IGN BD ORTHO 20 cm : axe des blocs"
+motif = "Digue Basse du Nord, 609 220 à 614 850 : tracé relevé sur la BD ORTHO à 20 cm, OSM à côté de la digue"
+
+[[squelette.corrections]]
+quoi = "Digue du Ratier : catégorie, tracé repris de 604 829 à 605 509"
+# OSM sur les blocs à moins de 5 m (écart lissé médian +1,4 m), sauf de 604 829 à 605 509 (+3,4 à +6,5 m : OSM au bord
+# Sud des blocs) : repris sur l'axe des blocs, transitions en biais sur 20 m. De 610 000 à 610 937, OSM est sur le mur de
+# crête, les blocs au Nord : gardé. Cote mesurée par l'outil au LiDAR HD.
+voie = 137003262
+largeur = 0.0
+ligne = [[604689.1, 465614.0], [604829.0, 465610.7], [604849.1, 465615.6], [604909.1, 465615.4],
+         [605019.0, 465609.7], [605488.9, 465600.9], [605508.8, 465595.5], [605717.0, 465592.2],
+         [607613.9, 465544.2], [608794.8, 465514.6], [609043.5, 465508.4], [609966.3, 465484.5],
+         [610150.9, 465479.7], [610192.9, 465478.6], [610936.9, 465459.5]]
+catslc = 7
+watlev = 4
+source = "OSM way/137003262 ; IGN BD ORTHO 20 cm : axe des blocs de 604 829 à 605 509"
+motif = "Digue du Ratier : mur de guidage submersible ; tracé repris sur la BD ORTHO à 20 cm là où OSM s'écarte des blocs de plus de 5 m"
+
+[[squelette.corrections]]
+quoi = "Digue Est du pont, à l'Ouest du socle du pylône Nord : sans cote"
+# OSM sur les blocs à moins de 5 m, sauf de 616 210 à 616 490 (+4,7 à +6,5 m) : repris sur l'axe des blocs. Premier
+# sommet : dernier de SES-SLCONS-0903 ; le dernier est dans le socle du pylône (terre), où la ligne s'arrête.
+voie = 34722677
+largeur = 0.0
+ligne = [[616149.9, 466350.4], [616209.9, 466353.0], [616229.7, 466358.8], [616279.5, 466362.5],
+         [616469.4, 466369.3], [616489.6, 466364.9]]
+catslc = 7
+watlev = 4
+sans_cote = "LiDAR HD : surface lisse sans crête (eau du vol, −0,5 à 0 m NM) ; Litto3D : pas de crête distincte de l'estran au Nord (+0,2 à +0,3 m NM)"
+source = "OSM way/34722677 ; IGN BD ORTHO 20 cm : axe des blocs de 616 210 à 616 490"
+motif = "Digue Est du pont, Ouest : tracé repris sur la BD ORTHO à 20 cm là où OSM s'écarte des blocs de plus de 5 m ; sans cote mesurée"
+
+[[squelette.corrections]]
+quoi = "Digue Est du pont, à l'Est du socle du pylône Nord : cote au LiDAR HD"
+# OSM sur les blocs à moins de 5 m, sauf de 617 518 à 617 598 (+5,0 à +5,6 m) : repris. Premier sommet dans le socle du
+# pylône, 1,7 m en dedans de son bord Est. Crête (mur) au Nord des blocs sur le LiDAR HD, de 616 750 à 617 250 ; à l'Est
+# de 617 450, estran au Nord au niveau de la crête (cote douteuse : l'estran peut la donner).
+voie = 34722677
+largeur = 0.0
+ligne = [[616576.0, 466368.6], [616588.0, 466369.1], [616833.2, 466379.5], [616917.1, 466383.1],
+         [617077.6, 466390.0], [617189.2, 466397.1], [617483.6, 466415.9], [617518.1, 466419.3],
+         [617537.5, 466426.3], [617557.4, 466428.7], [617577.3, 466430.1], [617597.7, 466427.0], [617883.9, 466454.9]]
+catslc = 7
+watlev = 4
+source = "OSM way/34722677 ; IGN BD ORTHO 20 cm : axe des blocs de 617 518 à 617 598"
+motif = "Digue Est du pont, Est : tracé repris sur la BD ORTHO à 20 cm là où OSM s'écarte des blocs de plus de 5 m"
+
+[[squelette.ouvrages]]
+# Prolongement de la Digue Basse du Nord, absent d'OSM (way/221964559 s'arrête à 614 850, sur une crête de vase 33 m
+# au Nord des blocs) : axe des blocs relevé sur la BD ORTHO à 20 cm et la crête du LiDAR HD, de 614 850 à 615 230.
+# Cote : quantile 90 % du MNT LiDAR HD sur ±8 m de l'axe (§ 7.6.3), ramené au niveau moyen.
+# Douteux : de l'eau du vol est à +1,4 m NM au Sud de la digue, à moins de 10 m.
+id = "SES-SLCONS-0901"
+ligne = [[614850.0, 466330.0], [615000.0, 466333.0], [615150.0, 466336.0], [615230.0, 466339.7]]
+cote = 0.90
+catslc = 7
+watlev = 4
+quoi = "digue submersible, couvre et découvre ; prolongement de la Digue Basse du Nord"
+source = "IGN BD ORTHO 20 cm : axe des blocs ; IGN LiDAR HD (MNT à 1 m) : cote"
+date = "20261115"
+motif = "digue absente d'OSM, relevée sur la BD ORTHO à 20 cm"
+
+[[squelette.ouvrages]]
+# Même digue, de 615 230 à 615 580 : blocs sur la BD ORTHO, mais le LiDAR HD n'y voit que l'eau du vol (−2,4 à −3,1 m
+# NM, plate). Cote au Litto3D (SHOM-IGN, MNT à 5 m, 2016-2018), méthode des pièces de la fiche (quantile 90 % à 8 m de
+# l'axe, fenêtres de 100 m de −0,91 à −0,58, 1 770 mesures), ramenée au NM ; douteuse : le Litto3D est 0,2 à 0,7 m sous
+# le LiDAR HD de 614 285 à 614 850, où les deux voient la crête.
+id = "SES-SLCONS-0902"
+ligne = [[615230.0, 466339.7], [615300.0, 466343.0], [615450.0, 466348.0], [615580.0, 466349.7]]
+cote = -0.80
+catslc = 7
+watlev = 4
+quoi = "digue submersible, couvre et découvre ; prolongement de la Digue Basse du Nord"
+source = "IGN BD ORTHO 20 cm : axe des blocs ; SHOM-IGN Litto3D 2016-2018 (MNT 5 m) : cote"
+date = "20261115"
+motif = "digue absente d'OSM, relevée sur la BD ORTHO à 20 cm ; cote au Litto3D, le LiDAR HD n'y voyant que l'eau du vol"
+
+[[squelette.ouvrages]]
+# Même digue, de 615 580 à la digue Est du pont (OSM way/34722677, 616 150) : crête de −1,6 à −1,9 m NM au LiDAR HD,
+# eau du vol à −3,1 m de part et d'autre.
+# Cote : quantile 90 % du MNT LiDAR HD sur ±8 m de l'axe (§ 7.6.3), ramené au niveau moyen.
+id = "SES-SLCONS-0903"
+ligne = [[615580.0, 466349.7], [615600.0, 466350.0], [615800.0, 466352.0], [616000.0, 466353.0],
+         [616149.9, 466350.4]]
+cote = -1.50
+catslc = 7
+watlev = 4
+quoi = "digue submersible, couvre et découvre ; prolongement de la Digue Basse du Nord jusqu'à la digue du pont"
+source = "IGN BD ORTHO 20 cm : axe des blocs ; IGN LiDAR HD (MNT à 1 m) : cote"
+date = "20261115"
+motif = "digue absente d'OSM, relevée sur la BD ORTHO à 20 cm"
+
+[[squelette.ouvrages]]
+# Prolongement de la Digue du Ratier, absent d'OSM entre la way/137003262 (610 937) et la way/1390901832 (612 069) :
+# mur de crête droit et blocs côté chenal sur la BD ORTHO à 20 cm. Fenêtres de 100 m de −0,93 à +0,44 m NM.
+# Cote : quantile 90 % du MNT LiDAR HD sur ±8 m de l'axe (§ 7.6.3), ramené au niveau moyen.
+id = "SES-SLCONS-0904"
+ligne = [[610936.9, 465459.5], [612068.8, 465427.7]]
+cote = -0.60
+catslc = 7
+watlev = 4
+quoi = "digue submersible, couvre et découvre ; prolongement de la Digue du Ratier"
+source = "IGN BD ORTHO 20 cm : axe du mur de crête ; IGN LiDAR HD (MNT à 1 m) : cote"
+date = "20261115"
+motif = "digue absente d'OSM, relevée sur la BD ORTHO à 20 cm"
+
+[[squelette.ouvrages]]
+# « Digue du Ratier » d'OSM (way/1390901832, man_made=dyke), que le premier jet ne lit pas (il ne prend que
+# breakwater et groyne) : tracé OSM.
+# Cote : quantile 90 % du MNT LiDAR HD sur ±8 m de l'axe (§ 7.6.3), ramené au niveau moyen.
+id = "SES-SLCONS-0905"
+ligne = [[612068.8, 465427.7], [612798.5, 465411.6]]
+cote = -0.15
+catslc = 7
+watlev = 4
+quoi = "digue submersible, couvre et découvre ; Digue du Ratier jusqu'à la Digue Sud de l'Estuaire"
+source = "OSM way/1390901832 (man_made=dyke, Digue du Ratier) ; IGN LiDAR HD (MNT à 1 m) : cote"
+date = "20261115"
+motif = "digue d'OSM que le premier jet ne lit pas (man_made=dyke)"
+
+[[squelette.ouvrages]]
+# Épi sur la face Nord de la Digue Basse du Nord, absent d'OSM, vu sur la BD ORTHO à 20 cm (blocs) et sur le LiDAR HD
+# (crête de +0,5 à +0,8 m NM) : axe de la crête au LiDAR HD (maximum par rangée tous les 4 m, droite ajustée, écart
+# 0,9 m au plus), de son raccord à l'axe de la digue (pièce de 609 220 à 614 850, entre deux sommets) à 0,2 m en dedans
+# de la limite du patch ; il continue au-delà vers le Nord-Nord-Est. Catégorie ESTIME : épi (ouvrage transversal à la
+# digue), nom inconnu.
+# Cote : quantile 90 % du MNT LiDAR HD sur ±8 m de l'axe (méthode des pièces de la fiche), ramené au niveau moyen.
+id = "SES-SLCONS-0906"
+ligne = [[613167.7, 466384.1], [613226.9, 466504.6]]
+cote = 0.70
+catslc = 2
+watlev = 4
+quoi = "épi submersible, couvre et découvre ; sur la Digue Basse du Nord, vers le Nord"
+source = "IGN BD ORTHO 20 cm : épi ; IGN LiDAR HD (MNT à 1 m) : axe de la crête et cote"
+date = "20261115"
+motif = "épi absent d'OSM, vu sur la BD ORTHO à 20 cm, axe relevé au LiDAR HD"
+
+[terre_pleins]
+# Cote du dessus de chaque terre-plein (bande de 15 m derrière un ouvrage coté) et de chaque digue en surface, en mètres
+# par rapport au niveau moyen ; clé : id_monde de la LNDARE. Mesurées par outils/monde_s57/squelette.py sur le LiDAR HD
+# ([sources].relief), ramenées au niveau moyen par nm_ign69 (§ 7.6.3) : quai, médiane du MNT de 4 à 12 m en retrait de
+# l'arête ; rive en talus d'enrochement, dans la bande `retrait` de sa correction (crête, route ou promenade derrière le
+# talus) ; digue en surface, quantile 90 % du MNT sur son emprise ; cote donnée par la fiche (`cote`) là où le relevé
+# tombe hors de l'ouvrage. Recopiées de la sortie de l'outil ; la cote qui fait foi est x3d_hauteur dans le maître, et
+# l'outil contrôle que les deux concordent.
+"SES-LNDARE-0012" = 4.80   # Digue Sud de l'Estuaire et jetée Ouest de l'avant-port de Honfleur : talus d'enrochement (612898 à 613470)
+"SES-LNDARE-0013" = 4.85   # talus d'enrochement, avant-port de Honfleur, rive Est, et rive du port jusqu'au premier appontement (613537 à 613784)
+"SES-LNDARE-0014" = 5.45   # talus d'enrochement, avant-port de Honfleur, rive Est, et rive du port jusqu'au premier appontement (613782 à 613889)
+"SES-LNDARE-0015" = 5.35   # talus d'enrochement, rive du port entre le premier et le deuxième appontement (613995 à 614041)
+"SES-LNDARE-0016" = 5.00   # talus d'enrochement, rive du port entre le premier et le deuxième appontement (614038 à 614178)
+"SES-LNDARE-0017" = 5.60   # talus d'enrochement, rive du port entre le premier et le deuxième appontement (614178 à 614248)
+"SES-LNDARE-0018" = 6.45   # talus d'enrochement, rive du port entre le deuxième et le troisième appontement (614339 à 614398)
+"SES-LNDARE-0019" = 4.95   # talus d'enrochement, rive du port entre le deuxième et le troisième appontement (614397 à 614507)
+"SES-LNDARE-0020" = 5.25   # talus d'enrochement, rive du port entre le deuxième et le troisième appontement (614506 à 614589)
+"SES-LNDARE-0021" = 5.40   # talus d'enrochement, rive gauche du troisième appontement à la limite Est (614696 à 614757)
+"SES-LNDARE-0022" = 5.00   # talus d'enrochement, rive gauche du troisième appontement à la limite Est (614755 à 614996)
+"SES-LNDARE-0023" = 4.40   # talus d'enrochement, rive gauche du troisième appontement à la limite Est (614994 à 615054)
+"SES-LNDARE-0024" = 4.90   # talus d'enrochement, rive gauche du troisième appontement à la limite Est (615054 à 616092)
+"SES-LNDARE-0025" = 4.20   # talus d'enrochement, rive gauche du troisième appontement à la limite Est (616091 à 616557)
+"SES-LNDARE-0026" = 4.05   # talus d'enrochement, rive gauche du troisième appontement à la limite Est (616587 à 618201)
+"SES-LNDARE-0027" = 4.80   # Digue Sud de l'Estuaire, tête Ouest : cote (612863 à 612903)
+"SES-LNDARE-0028" = 4.20   # Rive gauche sous le tablier du pont de Normandie : cote (616549 à 616590)
+"SES-LNDARE-0029" = 5.10   # Quai en Seine, appontement 1 (613875 à 614010)
+"SES-LNDARE-0030" = 5.10   # Quai en Seine, appontement 2 (614231 à 614353)
+"SES-LNDARE-0031" = 5.65   # Quai en Seine, appontement 3 (614574 à 614710)
+"SES-LNDARE-0032" = 4.35   # Pont de Normandie : socle du pylône Nord (616463 à 616578)
+"SES-LNDARE-0033" = 5.25   # Îlot du Ratier : perré (606326 à 606622)
