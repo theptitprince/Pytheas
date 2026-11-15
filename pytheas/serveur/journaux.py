@@ -43,8 +43,8 @@ Fichiers (UTF-8, fins de ligne LF) :
   "alarme"}` (`Monde.journal_acquittements`, pas où l'acquittement a été noté, aussitôt, même en pause), redéposés par
   le rejeu, relevés après tous les autres genres : le pas d'un acquittement n'est jamais inférieur à celui des lignes
   du même relevé (il est noté au pas en cours), et le journal reste en pas croissants. 0.16.0 : réglages des cabines
-  `{"pas", "genre": "reglage", "navire", "cle", "valeur"}` (« afficheurs_allumes » : liste ; « ais » : {en_service,
-  statut} ; `Monde.journal_reglages`) et heure d'éclairage `{"pas", "genre": "eclairage", "decalage", "transition"}`
+  `{"pas", "genre": "reglage", "navire", "cle", "valeur"}` (« afficheurs_allumes » : liste ; « unites_principales » :
+  liste, § 6.5 ; « ais » : {en_service, statut} ; `Monde.journal_reglages`) et heure d'éclairage `{"pas", "genre": "eclairage", "decalage", "transition"}`
   (`Monde.journal_eclairage`, s ; journalisée au pas où le monde la prend), relevés avec les acquittements dans l'ordre
   des pas, redéposés par le rejeu ; événements des cabines sans effet `{"pas", "genre": "commande", "navire", "fenetre", "groupes"}`
   (prise de commande) et `{"pas", "genre": "declenchement"}` (déclenchement du temps) ; 0.18.0 : PNJ ajoutés ou

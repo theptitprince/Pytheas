@@ -12,10 +12,12 @@ simulé ; il envoie à chaque fenêtre ce que voit ou mesure son poste, rien de 
 - **NMEA 0183** au format IEC 61162-450 (datagrammes « UdPbC\\0 », bloc d'étiquette, phrases) : les mesures des
   capteurs en service du navire (`pytheas.serveur.capteurs`, `pytheas.commun.nmea`), envoyées aux mêmes fenêtres
   d'instruments (la fenêtre lit le NMEA comme un afficheur de bord), et, par cabine, vers l'adresse NMEA de la cabine
-  (OpenCPN, ECDIS provisoire ; `SortieNmea`). Les capteurs mesurent toujours : un afficheur éteint ne coupe pas le
-  NMEA. AIS : chaque navire dont le transducteur est en service (réglage de la cabine ; instrument « ais » en service)
-  émet ses messages 1 (rapport de position, période de la classe A selon la vitesse) et 5 (données statiques, toutes
-  les 6 min), reçus en VDM par les autres cabines et en VDO par la sienne.
+  (OpenCPN, ECDIS provisoire ; `SortieNmea`). Les capteurs mesurent toujours : un répétiteur éteint ne coupe pas le
+  NMEA ; l'unité principale d'un instrument (§ 6.5, `UNITES_PRINCIPALES`), présente dans la cabine et éteinte, coupe
+  ses phrases, comme à bord (`capteurs_eteints`). AIS : chaque navire dont le transducteur est en service (réglage de
+  la cabine ; instrument « ais » en service ; FA-170 allumé s'il est dans la cabine) émet ses messages 1 (rapport de
+  position, période de la classe A selon la vitesse) et 5 (données statiques, toutes les 6 min), reçus en VDM par les
+  autres cabines et en VDO par la sienne.
 
 Les mesures des capteurs se calculent dans le thread physique (`instantane_mesure`, § 4.8 : asyncio pour le réseau
 seulement), aux pas qui précèdent une échéance de publication ; le reste du module construit les datagrammes (thread
@@ -36,7 +38,10 @@ from pytheas.commun.nmea import (
     PERIODE_AIS_STATIQUE, SOURCE_AIS, Emetteur450, charge_ais_5, charge_ais_position, datagramme_brut,
     mmsi_fictif, periode_ais_classe_a, phrases_a_emettre, phrases_ais, sans_accents,
 )
-from pytheas.commun.protocole import INSTRUMENT_AIS, INSTRUMENTS, decouper_datagrammes, encoder_datagramme
+from pytheas.commun.protocole import (
+    APPAREIL_DS80, APPAREIL_FA170, APPAREIL_FE700, APPAREIL_GP170, INSTRUMENT_AIS, INSTRUMENT_GPS1, INSTRUMENT_GPS2,
+    INSTRUMENT_LOCH, INSTRUMENT_SONDEUR, INSTRUMENTS, decouper_datagrammes, encoder_datagramme, roles_fenetre,
+)
 from pytheas.serveur.capteurs import mesurer
 from pytheas.serveur.feux_navire import statut_ais
 from pytheas.serveur.publication import (
@@ -60,6 +65,17 @@ FORMATS_NMEA = ("450", "brut")
 # simple sur le genre écrit sans accent ; 70 (cargo) par défaut.
 TYPE_AIS_DEFAUT = 70
 TYPES_AIS = (("petrol", 80), ("tanker", 80), ("passagers", 60), ("ferry", 60), ("roulier", 60))
+# § 6.5 : unité principale d'un instrument (rôle de l'appareil → capteurs qu'elle fait émettre) : un écho-sondeur, un
+# loch, un récepteur GPS, un transpondeur AIS éteints n'émettent plus rien (l'appareil est la source de ses phrases ;
+# notices lues : docs/recherches/appareils_reels_references.md). Tout autre afficheur (copie « sondeur@… » de l'onglet
+# ECHO SOUNDER, instruments OpenBridge, RD-33, RD-50) est un répétiteur ; gyro, compas magnétique, anémomètre et
+# clinomètre n'ont aucune unité principale dans la cabine. shortcut: un GP-170 fait émettre les deux GPS (la place qui
+# dit lequel il montre n'est pas dans le journal) ; à revoir avec les pannes de capteurs (J16).
+UNITES_PRINCIPALES = {APPAREIL_FE700: (INSTRUMENT_SONDEUR,), APPAREIL_DS80: (INSTRUMENT_LOCH,),
+                      APPAREIL_GP170: (INSTRUMENT_GPS1, INSTRUMENT_GPS2), APPAREIL_FA170: (INSTRUMENT_AIS,)}
+# Réglage de cabine (journalisé et rejoué comme « afficheurs_allumes ») : rôles des unités principales qu'a la cabine du
+# navire, déclarés par `declarer_unites_principales` ; absent : aucune, tout est émis comme avant.
+REGLAGE_UNITES = "unites_principales"
 
 
 @dataclass
@@ -227,11 +243,15 @@ class Publication:
             return []
         if nom not in self._nmea:
             mesures = self.mesures(nom)
+            eteints = capteurs_eteints(self._reglages.get(nom))
+            if mesures is not None and eteints:          # § 6.5 : unité principale éteinte, plus de phrase
+                mesures = {capteur: mesure for capteur, mesure in mesures.items() if capteur not in eteints}
             phrases = ([] if mesures is None else
                        phrases_a_emettre(mesures, *self.intervalle, self.dt, cotes_safrans(self.exercice, nom)))
             navire = self.exercice.navires.get(nom)
-            # Sans transpondeur parmi ses instruments en service, un navire ne reçoit rien de l'AIS (§ 6.5).
-            if navire is not None and INSTRUMENT_AIS in getattr(navire, "instruments", INSTRUMENTS):
+            # Sans transpondeur parmi ses instruments en service, ou FA-170 éteint, un navire ne reçoit rien de l'AIS.
+            if (navire is not None and INSTRUMENT_AIS in getattr(navire, "instruments", INSTRUMENTS)
+                    and INSTRUMENT_AIS not in eteints):
                 for source, vdo, vdm in self._messages_ais():
                     for texte in (vdo if source == nom else vdm):
                         phrases.append((SOURCE_AIS, texte))
@@ -265,7 +285,7 @@ class Publication:
             if INSTRUMENT_AIS not in getattr(navire, "instruments", INSTRUMENTS):
                 continue
             ais = self._reglages.get(nom, {}).get("ais", {"en_service": True, "statut": 0})
-            if not ais.get("en_service", True):
+            if not ais.get("en_service", True) or INSTRUMENT_AIS in capteurs_eteints(self._reglages.get(nom)):
                 continue
             etat_nmea = self.flux.navire_nmea(nom)
             statut = int(ais.get("statut", 0))
@@ -313,6 +333,32 @@ def instantane_mesure(exercice: Exercice, instantane: Instantane) -> Instantane:
         declinaison, deviation = getattr(exercice.monde, "magnetisme", {}).get(nom, (0.0, (0.0,) * 5))
         mesures[nom] = mesurer(verite, getattr(navire, "instruments", INSTRUMENTS), declinaison, deviation)
     return replace(instantane, navires=navires, mesures=mesures)
+
+
+def capteurs_eteints(reglages: Mapping[str, Any] | None) -> frozenset[str]:
+    """§ 6.5 : capteurs dont l'unité principale est dans la cabine (réglage `REGLAGE_UNITES`) et éteinte, aucune de ses
+    copies (« instrument/<rôle>@<fenêtre> » de « afficheurs_allumes ») n'étant allumée ; fonction des seuls réglages
+    journalisés (§ 4.8 : le rejeu redonne les mêmes trames)."""
+    reglages = reglages or {}
+    allumees = {cle.partition("/")[2].partition("@")[0] for cle in reglages.get("afficheurs_allumes", ())}
+    return frozenset(capteur for role in reglages.get(REGLAGE_UNITES, ()) if role not in allumees
+                     for capteur in UNITES_PRINCIPALES.get(role, ()))
+
+
+def declarer_unites_principales(monde: Any, fenetres: Mapping[str, Iterable[str]]) -> None:
+    """Unités principales des fenêtres de cabine connectées de chaque navire (`fenetres` : navire → rôles de ses
+    fenêtres, bonjour.fenetre) : réglage `REGLAGE_UNITES` du navire recalculé à chaque appel, noté et journalisé au pas
+    en cours (`Monde.poser_reglage`) quand il change ; une fenêtre fermée, ou qui change de rôle ou de navire, retire
+    son unité (le navire quitté émet de nouveau). Appelé par le réseau pendant l'exercice (thread réseau ; réglages
+    sous verrou) ; un navire retiré entre-temps par le thread physique est sauté."""
+    for navire in list(monde.modeles):
+        presentes = sorted({role for fenetre in fenetres.get(navire, ()) for role in roles_fenetre(fenetre)
+                            if role in UNITES_PRINCIPALES})
+        try:
+            if presentes != list(monde.reglage_cabine(navire, REGLAGE_UNITES, [])):
+                monde.poser_reglage(navire, REGLAGE_UNITES, presentes)
+        except KeyError:
+            continue                                         # navire retiré par le thread physique
 
 
 def _suivante(prevue: int, debut: int, fin: int, periode: float) -> int:
