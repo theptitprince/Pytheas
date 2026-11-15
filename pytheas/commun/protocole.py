@@ -429,7 +429,7 @@ ALARME_FOND_PERDU = "sondeur:fond_perdu"
 ALARME_PILOTE_SOURCE = "pilote:source"
 ALARME_AIS_STATUT = "ais:statut"
 ALARME_NOM_MAX = 48
-ACQUITTEMENTS_MAX = 32
+ACQUITTEMENTS_MAX = 64  # J18 : 14 codes avant l'ECDIS, 17 de l'ECDIS ; marge pour le radar et les appareils à venir
 # 0.15.1 : marques de jour (RIPAM, annexe I § 6 ; etat.navires[].marques) : de 1 à MARQUES_MAX lettres, de haut en bas,
 # absent sans marque. B boule, L losange (bicône), C cylindre, H cône pointe en haut, V cône pointe en bas.
 LETTRES_MARQUES = "BLCHV"
