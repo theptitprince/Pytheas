@@ -1,0 +1,5 @@
+{
+  "description": "J20 : port vidéo hors de 1 à 65535",
+  "trame": "{\"type\":\"radar\",\"id\":71,\"navire\":\"propre\",\"emission\":true,\"port_video\":0}",
+  "motif": "port de 1 à 65535"
+}

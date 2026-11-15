@@ -9,8 +9,8 @@
 - `video.py` : format binaire de la vidéo brute (codage, décodage) ;
 - `processus.py` : processus séparé et son pendant dans le serveur (`ServeurRadar`, rappel du thread physique).
 
-Lancement : `python -m pytheas.serveur --scenario … --radar <navire> [--radar-video adresse:port]
-[--radar-reglages fichier.toml]` (notice : `installation/NOTICE_RADAR.md`).
+Lancement : à la demande, un radar par fenêtre radar de Phileas, dès qu'elle passe en émission (message `radar`,
+`pytheas.serveur.reseau`) ; aucune option du serveur (notice : `installation/NOTICE_RADAR.md`).
 """
 
 from pytheas.serveur.capteurs.radar.processus import Reglages, ServeurRadar
