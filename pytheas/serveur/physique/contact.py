@@ -13,10 +13,10 @@ Géométrie (choix de conception de J6a, simple et déterministe) :
   traité comme un quai, tout autre ouvrage fermé comme un duc-d'Albe ;
 - **normale** de chaque segment : vers l'eau (choisie au chargement : la face arrière d'une défense est dans un quai,
   une terre ou un duc-d'Albe ; un quai a la terre derrière lui ; un duc-d'Albe, l'extérieur de son contour) ;
-- **pénétration** d'une coque dans un segment : la coque est coupée à la bande du segment (abscisse le long du
-  segment entre ses deux bouts, profondeur derrière la face bornée à `profondeur` : épaisseur de la défense, demi-
-  côté du duc-d'Albe, PROFONDEUR_QUAI pour un quai), puis δ = rayon − min((p − a)·ν) sur les sommets du polygone
-  coupé ; point de contact : le sommet qui réalise ce minimum ;
+- **pénétration** d'une coque dans un segment : la coque est coupée à la bande du segment (abscisse le long du segment
+  entre ses deux bouts, profondeur derrière la face bornée à `profondeur` : épaisseur de la défense, demi-côté du
+  duc-d'Albe, PROFONDEUR_QUAI pour un quai, le pas de la grille des fonds sur une zone du monde), puis δ = rayon −
+  min((p − a)·ν) sur les sommets du polygone coupé ; point de contact : le sommet qui réalise ce minimum ;
 - **bouées** (balises flottantes de la zone) : disque de rayon RAYON_BOUEE ;
 - abordage : intersection des deux polygones convexes (axes séparateurs).
 
@@ -313,10 +313,29 @@ def _perimetre(contour: list[tuple[float, float]]) -> float:
                for k in range(len(contour)))
 
 
-def obstacles_zone(zone: Any) -> tuple[Obstacle, ...]:
+def _votes_polyligne(zone: Any, segments: list) -> list[int] | None:
+    """Repli du côté terre d'un quai d'une zone du monde (`cote_terre`), quand le test à ±EPAISSEUR_TEST du milieu
+    d'un segment échoue (isoligne PM95 de la grille derrière le trait S-57) : chaque segment testé à ± le pas de la
+    grille, +1 si l'eau est du côté de la première normale de `_normales`, −1 de la seconde, 0 indécis ; un segment
+    indécis prend le vote de toute la polyligne (somme). None hors d'une zone du monde."""
+    if getattr(zone, "cote_terre", None) is None:
+        return None
+    pas = float(zone.bathymetrie.pas)
+    votes = []
+    for a, b in segments:
+        milieu = (0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1]))
+        nu = _normales(a, b)[0]
+        derriere = zone.a_terre(milieu[0] - nu[0] * pas, milieu[1] - nu[1] * pas)
+        devant = zone.a_terre(milieu[0] + nu[0] * pas, milieu[1] + nu[1] * pas)
+        votes.append(int(derriere and not devant) - int(devant and not derriere))
+    return votes
+
+
+def obstacles_zone(zone: Any, journal=print) -> tuple[Obstacle, ...]:
     """Obstacles physiques d'une zone (`pytheas.commun.zone.Zone`) : segments de ses ouvrages (défenses, quais,
     ducs-d'Albe) et bouées ; normales tournées vers l'eau (voir l'en-tête). ValueError si la normale d'une défense ou
-    d'un quai ne peut pas être choisie (ni l'un ni l'autre côté n'est adossé à un ouvrage ou à une terre)."""
+    d'un quai ne peut pas être choisie (ni l'un ni l'autre côté n'est adossé à un ouvrage ou à une terre) ; zone du
+    monde : repli par `_votes_polyligne`, et un segment encore indécis est écarté (jamais deviné) et listé à `journal`."""
     ouvrages = tuple(getattr(zone, "ouvrages", ()))
     solides = [[(float(p[0]), float(p[1])) for p in o.points[:-1]] for o in ouvrages
                if o.genre != DEFENSE and _ferme(o)]
@@ -335,6 +354,7 @@ def obstacles_zone(zone: Any) -> tuple[Obstacle, ...]:
         return False
 
     obstacles: list[Obstacle] = []
+    ecartes: list[str] = []
     for ouvrage in ouvrages:
         ferme = _ferme(ouvrage)
         if ouvrage.genre == DEFENSE:
@@ -382,17 +402,31 @@ def obstacles_zone(zone: Any) -> tuple[Obstacle, ...]:
                 obstacles.append(Obstacle(OUVRAGE, ouvrage.nom, a, b, nu, 0.0, demi_cote, None, 0.0, 0.0,
                                           FROTTEMENT_OUVRAGE, AMORTISSEMENT_OUVRAGE, _boite_segment(a, b, demi_cote)))
         else:
-            for a, b in _segments(ouvrage.points, False):
-                milieu = (0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1]))
-                choix = [nu for nu in _normales(a, b)
-                         if zone.a_terre(milieu[0] - nu[0] * EPAISSEUR_TEST, milieu[1] - nu[1] * EPAISSEUR_TEST)
-                         and not zone.a_terre(milieu[0] + nu[0] * EPAISSEUR_TEST, milieu[1] + nu[1] * EPAISSEUR_TEST)]
-                if len(choix) != 1:
+            segments = _segments(ouvrage.points, False)
+            choix = [[nu for nu in _normales(a, b)
+                      if zone.a_terre(milieu[0] - nu[0] * EPAISSEUR_TEST, milieu[1] - nu[1] * EPAISSEUR_TEST)
+                      and not zone.a_terre(milieu[0] + nu[0] * EPAISSEUR_TEST, milieu[1] + nu[1] * EPAISSEUR_TEST)]
+                     for a, b in segments for milieu in [(0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1]))]]
+            votes = _votes_polyligne(zone, segments) if any(len(c) != 1 for c in choix) else None
+            # Zone du monde : terre assurée derrière la face sur le pas de la grille (celui du vote), pas sur les 50 m
+            # du terre-plein de la zone d'essai, qui atteignaient l'eau navigable derrière les quais étroits.
+            profondeur = PROFONDEUR_QUAI if getattr(zone, "cote_terre", None) is None else float(zone.bathymetrie.pas)
+            for k, ((a, b), choisies) in enumerate(zip(segments, choix)):
+                if len(choisies) == 1:
+                    nu = choisies[0]
+                elif votes is None:
                     raise ValueError(f"ouvrage « {ouvrage.nom} » : face sans terre d'un seul côté (normale vers l'eau "
                                      "indéterminée)")
-                obstacles.append(Obstacle(OUVRAGE, ouvrage.nom, a, b, choix[0], 0.0, PROFONDEUR_QUAI, None, 0.0, 0.0,
-                                          FROTTEMENT_OUVRAGE, AMORTISSEMENT_OUVRAGE,
-                                          _boite_segment(a, b, PROFONDEUR_QUAI)))
+                elif (vote := votes[k] or sum(votes)) == 0:
+                    ecartes.append(f"« {ouvrage.nom} » ({a[1]:.1f}, {a[0]:.1f}) → ({b[1]:.1f}, {b[0]:.1f})")
+                    continue
+                else:
+                    nu = _normales(a, b)[0 if vote > 0 else 1]
+                obstacles.append(Obstacle(OUVRAGE, ouvrage.nom, a, b, nu, 0.0, profondeur, None, 0.0, 0.0,
+                                          FROTTEMENT_OUVRAGE, AMORTISSEMENT_OUVRAGE, _boite_segment(a, b, profondeur)))
+    if ecartes:
+        journal(f"contacts : {len(ecartes)} face(s) de quai sans côté terre décidé, écartée(s) (x, y du plan) : "
+                + " ; ".join(ecartes))
     for balise in getattr(zone, "balises", ()):
         centre = (float(balise.n), float(balise.e))
         if zone.a_terre(*centre):            # tourelle bâtie sur une roche : la roche fait l'échouage
