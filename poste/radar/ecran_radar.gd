@@ -4,7 +4,8 @@
 # (video_radar.gd) ; tout le traitement d'affichage est fait ici, sur la carte graphique : image polaire traitée
 # (traite.gdshader : STC, FTC, AUTO, gain, 8 niveaux) et instant du dernier écho de chaque case (trainees.gdshader),
 # retraitées ligne par ligne au fil des rayons reçus, puis PPI rond (ppi.gdshader). Émission, échelle et impulsion
-# partent au serveur (message radar), jamais réglées ici. ARPA (arpa.gd) sur la vidéo reçue : acquisition manuelle,
+# partent au serveur (message radar, avec port_video : le --port-radar de la fenêtre, où le serveur envoie la vidéo du
+# radar propre à cette fenêtre), jamais réglées ici. ARPA (arpa.gd) sur la vidéo reçue : acquisition manuelle,
 # poursuite, vecteurs T ou R, fiche cible, alarmes CPA/TCPA, LOST TARGET et TRACKS FULL, locales à la fenêtre (UG ch. 5,
 # 7, 8 et 13).
 # Aspect d'après les images d'ETDEL (docs/references_visuelles/radar_sperry_bridgemaster_e_ecran.png et
@@ -1047,7 +1048,7 @@ func _navire() -> String:
 func _envoyer(emission_v: Variant, portee_v: Variant, impulsion_v: Variant, emetteur_v: Variant = null,
 		afc_v: Variant = null, accord_v: Variant = null) -> void:
 	if not _navire().is_empty():
-		client.envoyer_radar(_navire(), emission_v, portee_v, impulsion_v, emetteur_v, afc_v, accord_v)
+		client.envoyer_radar(_navire(), emission_v, portee_v, impulsion_v, emetteur_v, afc_v, accord_v, port_video)
 
 
 ## Mesures du navire de la cabine (flux instruments et NMEA ; null : aucune) : cap du gyro, SOG et COG du GPS, vitesses

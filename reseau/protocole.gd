@@ -83,7 +83,8 @@
 # pnj.navire.statut, statut d'un point de route (absent quand il est null), etat.navires[].statut (vérité) ; action
 # livree du message pnj (champ livree : livrée changée en place).
 # J20 (0.39.0, ajout compatible) : antennes radar de chaque navire (navires[].radars, défaut []), point de référence
-# commun de l'ARPA (MSC.192(79) § 5.9).
+# commun de l'ARPA (MSC.192(79) § 5.9) ; message radar (réglages du radar de la fenêtre, port_video : port UDP de sa
+# vidéo, de 1 à 65535, null : PORT_VIDEO_DEFAUT), lu sous sa forme canonique comme par Python.
 # Un type de message inconnu reçu par le client est ignoré (ajout compatible d'un serveur plus récent).
 # Unités : SI, radians, tr/s ; positions (n, e) du plan de calcul en m, WGS84 en degrés.
 class_name Protocole
@@ -316,7 +317,8 @@ const MAREES := "marees"
 const EFFORTS := "efforts"
 const PERIODE_EFFORTS := 0.5
 ## J20 (0.39.0) : réglages de l'émetteur-récepteur du radar (émission, échelle, impulsion), envoyés par la fenêtre radar ;
-## vidéo brute en UDP vers PORT_VIDEO_DEFAUT (PROTOCOLE_RESEAU.md § 7, « vidéo radar »).
+## vidéo brute en UDP vers l'adresse de la session et port_video, PORT_VIDEO_DEFAUT s'il est null (PROTOCOLE_RESEAU.md
+## § 7, « vidéo radar »).
 const REGLAGES_RADAR := "radar"
 const PORT_VIDEO_DEFAUT := 47302
 const TYPES_CLIENT_TCP: Array[String] = [BONJOUR, ORDRES, SIMULATION, ENVIRONNEMENT, AU_REVOIR, CABINE, PREPARATION,
@@ -1760,11 +1762,11 @@ static func commande(id: int, navire: String, groupe := "") -> Dictionary:
 
 
 ## J20 (0.39.0) : réglages de l'émetteur-récepteur du radar ; emetteur (0 : TX A, 1 : TX B), afc (bool), accord (0 à 1,
-## commande manuelle) ; null : inchangé.
+## commande manuelle) ; null : inchangé ; port_video : port UDP où la fenêtre attend la vidéo (null : PORT_VIDEO_DEFAUT).
 static func radar(id: int, navire: String, emission: Variant, portee: Variant, impulsion: Variant, emetteur: Variant = null,
-		afc: Variant = null, accord: Variant = null) -> Dictionary:
+		afc: Variant = null, accord: Variant = null, port_video: Variant = null) -> Dictionary:
 	return {"type": REGLAGES_RADAR, "id": id, "navire": navire, "emission": emission, "portee": portee,
-			"impulsion": impulsion, "emetteur": emetteur, "afc": afc, "accord": accord}
+			"impulsion": impulsion, "emetteur": emetteur, "afc": afc, "accord": accord, "port_video": port_video}
 
 
 ## 0.16.0 : interrupteur de l'afficheur d'un instrument (INSTRUMENTS) ; 0.31.0 : de sa copie `copie` (appareil ou
@@ -2059,6 +2061,24 @@ static func forme_canonique(m: Dictionary, l: Lecteur) -> Dictionary:
 				l.echouer("ais", "ni « en_service » ni « statut » ni données de voyage")
 			resultat = {"type": AIS, "id": id_ais, "navire": navire_ais, "en_service": en_service, "statut": statut,
 					"destination": destination, "tirant": tirant, "eta": eta, "personnes": personnes}
+		REGLAGES_RADAR:
+			var id_radar: Variant = l.entier_ou_null_facultatif(m, "id")
+			var navire_radar := _texte_non_vide(m, "navire", l)
+			var reglages := {"emission": l.booleen_ou_null_facultatif(m, "emission"),
+					"portee": l.nombre_ou_null_facultatif(m, "portee"),
+					"impulsion": l.nombre_ou_null_facultatif(m, "impulsion"),
+					"emetteur": l.entier_ou_null_facultatif(m, "emetteur"), "afc": l.booleen_ou_null_facultatif(m, "afc"),
+					"accord": l.nombre_ou_null_facultatif(m, "accord")}
+			var port_video: Variant = l.entier_ou_null_facultatif(m, "port_video")
+			if l.valide() and reglages["accord"] != null and (reglages["accord"] < 0.0 or reglages["accord"] > 1.0):
+				l.echouer("accord", "nombre de 0 à 1 attendu")
+			if l.valide() and port_video != null and (port_video < 1.0 or port_video > 65535.0):
+				l.echouer("port_video", "port de 1 à 65535 attendu")
+			# port_video seul ne suffit pas (comme Python).
+			if l.valide() and reglages.values().all(func(v: Variant) -> bool: return v == null):
+				l.echouer("radar", "ni « emission » ni « portee » ni « impulsion » ni « emetteur » ni « afc » ni « accord »")
+			resultat = {"type": REGLAGES_RADAR, "id": id_radar, "navire": navire_radar, "port_video": port_video}
+			resultat.merge(reglages)
 		ECLAIRAGE:
 			var id_eclairage: Variant = l.entier_ou_null_facultatif(m, "id")
 			var heure: Variant = _texte_ou_null(m, "heure", l)
