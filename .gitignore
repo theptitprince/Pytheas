@@ -37,3 +37,7 @@ dist/
 *.log
 Thumbs.db
 desktop.ini
+
+# --- Zones livrées par le projet Monde (contrat du § 7.12.1) : jamais versionnées ---
+monde/*/*
+!monde/*/zone.toml

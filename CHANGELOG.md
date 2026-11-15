@@ -19,7 +19,21 @@ dans `Phileas/project.godot` (dépôt voisin), dans les deux README et ici.
 
 ## En cours
 
-Travail vers 0.28.0 et 0.31.0, livré à la clôture de son jalon :
+Travail vers 0.28.0, 0.29.0 et 0.31.0, livré à la clôture de son jalon :
+- **Module géo Lambert Manche** (0.28.0) : plan de calcul conique conforme sur WGS84 commun à toute la Manche
+  (§ 4.7), convergence du méridien comprise ; une zone du monde est calculée dans ce plan, n = y et e = x. Champ
+  facultatif `zone.plan` du protocole (`{nom, proj}`) ; Phileas convertit WGS84 et plan dans les deux sens, en
+  doubles. Les zones au format `zone.toml` gardent la transverse de Mercator locale.
+- **Zone livrée par le projet Monde** (0.28.0) : `monde\<zone>\monde.json` se charge à côté du format `zone.toml`
+  (bathymétrie de la grille du monde, niveaux ZH et PM 95, emprise) ; l'empreinte de la session couvre tous les
+  fichiers de la zone et le rejeu la contrôle. Les fichiers d'une zone du monde ne sont jamais versionnés.
+- **Fichiers du monde publiés aux postes** (0.28.0 et 0.29.0) : rôles `monde`, `balisage`, `tuiles`, puis `banque`
+  (catalogue des modèles du balisage) ; tuiles, modèles de la banque et remarquables demandés comme fichiers
+  secondaires. Un poste antérieur ne sait pas afficher une telle zone.
+- **Scénarios de la maquette grise** : Port 2000 (chenal, 650 m avant la darse ; bassin de l'Eure), Le Havre (chenal
+  d'accès, 1 km avant les musoirs) et bassin de la zone d'essai du monde, ferry classe E-Flexer.
+- **Vue 3D sur une zone du monde** (Phileas, 0.28.0 et 0.29.0) : relief et ouvrages par tuiles de 1 km, balisage et
+  feux de `balisage.json` aux modèles de la banque, remarquables posés par le mobilier des tuiles.
 - **Trafic nombreux** : une ligne TCP du protocole passe de 64 à 512 Kio ; le message `navires` tient une centaine
   de navires (18 au plus jusque-là : au-delà, le serveur refusait de s'ouvrir). Pytheas et Phileas à mettre à jour
   ensemble.
@@ -50,6 +64,21 @@ Travail vers 0.28.0 et 0.31.0, livré à la clôture de son jalon :
   comme en cabine.
 - **Carte du poste instructeur** : le cartouche du Nord, l'échelle graphique et la légende des champs ne cachent plus
   les cotes de latitude et de longitude de la carte S-57.
+- **Radar (J20, en cours)** : le serveur calcule les échos depuis l'antenne (côtes et leur ombre, quais, bâti, amers,
+  navires, balises ; fouillis de mer et de pluie ; lobes secondaires) et envoie la vidéo brute en UDP. Deux
+  émetteurs-récepteurs par navire : TX A en bande X et TX B en bande S, avec accord TUNE et AFC. Antennes lues dans
+  `[[radars]]` de la fiche, sinon estimées, et publiées dans le message `navires`.
+- **Phileas Radar** (`Phileas-Radar.exe`, rôle `radar`) : écran à la manière du BridgeMaster E. Il porte l'émission,
+  les échelles et l'impulsion SP, MP ou LP (liste au clic droit), le gain, la mer, la pluie, les traînées, RM(R),
+  RM(T) et TM, H UP et N UP, deux VRM, deux EBL, les index parallèles, et la case CURSOR POSITION (distance,
+  relèvement, TTG, LAT/LON). Côté alarmes : un buzzer, avec BUZZER OFF dans le menu des alarmes.
+- **ARPA** : acquisition manuelle, poursuite α-β, numéros des cibles (TARGET ID), vecteurs T ou R, fiche, CPA et
+  TCPA, LOST TARGET et TRACKS FULL. Un grand écho (terre, jetée) est relevé sur sa partie comprise dans la porte.
+- **CCRP** (MSC.192(79) § 5.9) : tout l'écran et l'ARPA sont rapportés au point de référence du navire, le GNSS en O.
+  La vidéo est décalée du bras de levier de l'antenne.
+- **Radar à la demande** : un radar par fenêtre Phileas Radar, démarré à sa première émission (en STBY, rien n'est
+  calculé), vidéo vers la fenêtre (`port_video`). Plus d'option `--radar` au serveur. Sur une zone du monde, le
+  radar ne voit encore ni terre ni ouvrages.
 
 ---
 

@@ -586,11 +586,25 @@ def chemin_scenario_option(scenario: str | Path) -> Path:
 
 def chemin_zone_option(exercice: Exercice, zone: str | Path | None) -> Path:
     """zone.toml de l'exercice : celui de l'option --zone si c'est un chemin, sinon celui de la bibliothèque."""
-    from pytheas.commun.bibliotheque import chemin_zone
+    from pytheas.commun.bibliotheque import FICHIER_MONDE, chemin_zone
 
-    if zone is not None and Path(zone).suffix == ".toml":
+    if zone is not None and (Path(zone).suffix == ".toml" or Path(zone).name == FICHIER_MONDE):
         return Path(zone).resolve()
     return chemin_zone(str(zone) if zone is not None else exercice.zone.nom)
+
+
+def empreinte_zone(chemin: Path) -> str | None:
+    """Empreinte de la zone notée dans session.json : SHA-256 de zone.toml ; zone livrée par le monde (monde.json) :
+    empreinte de tous les fichiers que le serveur emploie et publie (`Zone.paquet`) ; None si elle est illisible."""
+    from pytheas.commun.bibliotheque import FICHIER_MONDE
+    from pytheas.commun.zone import charger_zone
+
+    if Path(chemin).name != FICHIER_MONDE:
+        return empreinte_fichier(chemin)
+    try:
+        return charger_zone(chemin).paquet["empreinte"]
+    except ValueError:
+        return None
 
 
 def decrire_session(exercice: Exercice, scenario: str | Path, zone: str | Path | None,
@@ -628,7 +642,7 @@ def decrire_session(exercice: Exercice, scenario: str | Path, zone: str | Path |
                      "chemin": str(chemin_scenario), "empreinte": empreinte_fichier(chemin_scenario),
                      "copie": chemin_scenario.name},
         "zone": {"nom": exercice.zone.nom, "option": None if zone is None else str(zone), "chemin": str(chemin_zone),
-                 "empreinte": empreinte_fichier(chemin_zone), **edition_zone(chemin_zone)},
+                 "empreinte": empreinte_zone(chemin_zone), **edition_zone(chemin_zone)},
         "navires": navires,
         "navire_joue": exercice.navire_joue,
         "graine": exercice.graine,

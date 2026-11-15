@@ -68,6 +68,7 @@
     "maree": 0.0,
     "nom": "bassin",
     "paquet": null,
+    "plan": null,
     "profondeur": null,
     "synthetique": true,
     "terres": [],

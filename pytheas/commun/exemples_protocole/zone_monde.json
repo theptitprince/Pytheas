@@ -1,0 +1,106 @@
+{
+  "description": "0.28.0 : zone livrée par le projet Monde (contrat du § 7.12.1) : plan de calcul Lambert Manche (champ plan), n = y et e = x du monde, paquet = dossier de la zone, fichiers publiés de rôles monde, balisage, tuiles et (0.29.0) banque (catalogue des modèles 3D du balisage)",
+  "trame": "{\"type\":\"zone\",\"nom\":\"essai_monde\",\"titre\":\"Zone d'essai\",\"synthetique\":false,\"centre\":{\"lat\":46.00045338259838,\"lon\":-5.871325094479005},\"emprise\":{\"n_min\":92000.0,\"n_max\":95000.0,\"e_min\":146000.0,\"e_max\":150000.0},\"profondeur\":null,\"bathymetrie\":{\"grille\":{\"n_min\":92000.0,\"e_min\":146000.0,\"pas\":3000.0,\"lignes\":2,\"colonnes\":2,\"cotes\":[32.0,-10.0,32.0,-10.0]},\"chenaux\":[],\"isobathes\":[]},\"terres\":[],\"balises\":[{\"nom\":\"ESS-BCNLAT-0001\",\"genre\":\"laterale_babord\",\"n\":93936.53,\"e\":148028.58,\"lat\":46.00438135742506,\"lon\":-5.871297395270005},{\"nom\":\"ESS-BCNLAT-0002\",\"genre\":\"laterale_tribord\",\"n\":93641.53,\"e\":148028.58,\"lat\":46.00173734601767,\"lon\":-5.87106775999618}],\"attributions\":[],\"maree\":1.0,\"plan\":{\"nom\":\"Lambert Manche\",\"proj\":\"+proj=lcc +lat_0=49.75 +lon_0=-1.3333333333 +lat_1=48.8333333333 +lat_2=50.6666666667 +x_0=500000 +y_0=500000 +datum=WGS84 +units=m +no_defs\"},\"paquet\":{\"empreinte\":\"2f8e7d80fbb9fd5208103426c8893f45a5518fc0c9a983a81ce5c726fc7b7b36\",\"chemin\":\"D:/Pytheas/monde/essai_monde\",\"fichiers\":[{\"chemin\":\"monde.json\",\"role\":\"monde\",\"taille\":531,\"sha256\":\"9473c05030962725e64a999c0cce534cc5a72943665ba15ccd65ec4ae90c64ae\"},{\"chemin\":\"balisage.json\",\"role\":\"balisage\",\"taille\":11368,\"sha256\":\"ce23b85059dc6ccf98019deac4f80c90f73b449342141472eeab4eb1f9a4c8e0\"},{\"chemin\":\"tuiles/index.json\",\"role\":\"tuiles\",\"taille\":2050,\"sha256\":\"a841de4f5511d290629277f4c5ece61a5b22875d1c22cc52c08af9881d98f722\"},{\"chemin\":\"banque/catalogue.json\",\"role\":\"banque\",\"taille\":5421,\"sha256\":\"49e19720fb52293985031a2807701e36272ef93f43060fa23f2b116dd2c2191a\"}]}}",
+  "lu": {
+    "attributions": [],
+    "balises": [
+      {
+        "couleurs": "",
+        "e": 148028.58,
+        "forme": "",
+        "genre": "laterale_babord",
+        "lat": 46.00438135742506,
+        "lon": -5.871297395270005,
+        "n": 93936.53,
+        "nom": "ESS-BCNLAT-0001"
+      },
+      {
+        "couleurs": "",
+        "e": 148028.58,
+        "forme": "",
+        "genre": "laterale_tribord",
+        "lat": 46.00173734601767,
+        "lon": -5.87106775999618,
+        "n": 93641.53,
+        "nom": "ESS-BCNLAT-0002"
+      }
+    ],
+    "bathymetrie": {
+      "chenaux": [],
+      "grille": {
+        "colonnes": 2.0,
+        "cotes": [
+          32.0,
+          -10.0,
+          32.0,
+          -10.0
+        ],
+        "e_min": 146000.0,
+        "lignes": 2.0,
+        "n_min": 92000.0,
+        "pas": 3000.0
+      },
+      "isobathes": []
+    },
+    "centre": {
+      "lat": 46.00045338259838,
+      "lon": -5.871325094479005
+    },
+    "decor": null,
+    "emprise": {
+      "e_max": 150000.0,
+      "e_min": 146000.0,
+      "n_max": 95000.0,
+      "n_min": 92000.0
+    },
+    "maree": 1.0,
+    "nom": "essai_monde",
+    "paquet": {
+      "chemin": "D:/Pytheas/monde/essai_monde",
+      "empreinte": "2f8e7d80fbb9fd5208103426c8893f45a5518fc0c9a983a81ce5c726fc7b7b36",
+      "fichiers": [
+        {
+          "chemin": "monde.json",
+          "echelle": 0.0,
+          "role": "monde",
+          "sha256": "9473c05030962725e64a999c0cce534cc5a72943665ba15ccd65ec4ae90c64ae",
+          "taille": 531.0,
+          "titre": ""
+        },
+        {
+          "chemin": "balisage.json",
+          "echelle": 0.0,
+          "role": "balisage",
+          "sha256": "ce23b85059dc6ccf98019deac4f80c90f73b449342141472eeab4eb1f9a4c8e0",
+          "taille": 11368.0,
+          "titre": ""
+        },
+        {
+          "chemin": "tuiles/index.json",
+          "echelle": 0.0,
+          "role": "tuiles",
+          "sha256": "a841de4f5511d290629277f4c5ece61a5b22875d1c22cc52c08af9881d98f722",
+          "taille": 2050.0,
+          "titre": ""
+        },
+        {
+          "chemin": "banque/catalogue.json",
+          "echelle": 0.0,
+          "role": "banque",
+          "sha256": "49e19720fb52293985031a2807701e36272ef93f43060fa23f2b116dd2c2191a",
+          "taille": 5421.0,
+          "titre": ""
+        }
+      ]
+    },
+    "plan": {
+      "nom": "Lambert Manche",
+      "proj": "+proj=lcc +lat_0=49.75 +lon_0=-1.3333333333 +lat_1=48.8333333333 +lat_2=50.6666666667 +x_0=500000 +y_0=500000 +datum=WGS84 +units=m +no_defs"
+    },
+    "profondeur": null,
+    "synthetique": false,
+    "terres": [],
+    "titre": "Zone d'essai",
+    "type": "zone"
+  }
+}
