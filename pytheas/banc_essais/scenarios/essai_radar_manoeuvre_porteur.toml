@@ -1,0 +1,71 @@
+# ETDEL © 2026 — scénario d'essai J20 : ARPA de Phileas Radar en manœuvre, navire propre qui manœuvre
+# Format : pytheas/commun/bibliotheque.py (scenario.toml, version 1). Positions WGS84 en degrés décimaux. Manœuvres des
+# cibles par les points de leur route (pytheas/serveur/trafic/cinematique.py) ; rayons ESTIME, au-dessus du rayon
+# minimal de chaque modèle (1,5·Lpp). Manœuvres du navire propre données par le client de contrôle de l'essai.
+
+[identite]
+nom = "Essai radar — manœuvres, navire propre qui manœuvre"
+format = 1
+description = "Ferry classe E-Flexer (estimé) au 000 à 12 nœuds, qui manœuvre sur ordres du client d'essai (giration barre 35°, 60° au pilote, stop) ; balise Atterrissage, pétrolier stoppé, croiseur venant de tribord au 250 à 10 nœuds, ferry rattrapé au 000 à 6 nœuds. Lancer le serveur avec --radar ferry_eflexer."
+
+[simulation]
+zone = "essai"
+graine = 20261121
+acceleration = 1.0
+pause = false
+
+[[navires]]
+nom = "propre"
+modele = "ferry_eflexer"
+joue = true
+lat = 45.9684703
+lon = -6.0967651
+cap_vrai_deg = 0.000
+vitesse_noeuds = 12.0
+barre_deg = 0.0
+regime = "autopropulsion"
+
+[[navires]]
+nom = "mouille"
+modele = "petrolier_panamax"
+joue = false
+lat = 45.9415061
+lon = -6.0580309
+cap_vrai_deg = 45.000
+vitesse_noeuds = 0.0
+barre_deg = 0.0
+regime = "autopropulsion"
+
+[[navires]]
+nom = "croiseur"
+modele = "roulier_coraggio"
+joue = false
+lat = 46.0398758
+lon = -6.0344385
+cap_vrai_deg = 250.000
+vitesse_noeuds = 10.0
+barre_deg = 0.0
+regime = "autopropulsion"
+[navires.route]
+vitesse_noeuds = 10.0
+fin = "continuer"
+[[navires.route.points]]
+lat = 45.7893262
+lon = -7.0010874
+
+[[navires]]
+nom = "rattrape"
+modele = "ferry_barfleur"
+joue = false
+lat = 46.0012807
+lon = -6.1051257
+cap_vrai_deg = 0.000
+vitesse_noeuds = 6.0
+barre_deg = 0.0
+regime = "autopropulsion"
+[navires.route]
+vitesse_noeuds = 6.0
+fin = "continuer"
+[[navires.route.points]]
+lat = 46.7209734
+lon = -6.1065151

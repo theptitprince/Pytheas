@@ -56,7 +56,8 @@ PROTOCOLE = 1      # J6a (0.13.0) ; 0 jusqu'à la 0.12.0
 PORT_TCP_DEFAUT = 47300
 PORT_UDP_DEFAUT = 47301
 
-TAILLE_MAX_LIGNE = 65536         # octets, ligne TCP avec son "\n"
+TAILLE_MAX_LIGNE = 524288        # octets, ligne TCP avec son "\n" ; 0.27.x : message navires d'une centaine de navires
+                                 # (4,6 ko par E-Flexer, le plus lourd) ; 65 536 jusque-là
 TAILLE_MAX_DATAGRAMME = 8192     # octets
 PERIODE_ETATS = 0.1              # s d'horloge entre deux états publiés (10 Hz)
 PERIODE_ABONNEMENT = 1.0         # s, renouvellement de l'abonnement UDP par le client
@@ -172,6 +173,10 @@ ECLAIRAGE = "eclairage"
 MONDE = "monde"
 INSTRUMENTS_FLUX = "instruments"
 TYPES_CLIENT_TCP = (*TYPES_CLIENT_TCP, COMMANDE, AFFICHEUR, AIS, ECLAIRAGE)
+# J20 (0.39.0) : réglages de l'émetteur-récepteur du radar (émission, échelle, impulsion), envoyés par la fenêtre radar.
+REGLAGES_RADAR = "radar"
+FENETRES_RADAR = ("radar",)
+TYPES_CLIENT_TCP = (*TYPES_CLIENT_TCP, REGLAGES_RADAR)
 # Commande par groupe d'organes (ETDEL, 07/11/2026) : le poste aux commandes est tenu par groupe ; message commande de la
 # cabine (`groupe` : ce qu'elle prend), état publié par etat_commande à toutes les fenêtres du navire. Groupes d'un navire :
 # machines (leviers, mode, drapeaux), barre (barre commune) ou safran_<nom> (safrans commandés un à un), propulseurs (ordre
@@ -1355,6 +1360,13 @@ def _phase_route(valeur: Any, lieu: str) -> str:
     return texte
 
 
+def _bande_radar(valeur: Any, lieu: str) -> str:
+    texte = _chaine(valeur, lieu)
+    if texte not in ("X", "S"):
+        raise _defaut(lieu, "bande \"X\" ou \"S\" attendue")
+    return texte
+
+
 def _statut_trafic(valeur: Any, lieu: str) -> str:
     texte = _chaine(valeur, lieu)
     if texte not in ("", *STATUTS_TRAFIC):
@@ -1545,6 +1557,10 @@ _SCHEMA_DESCRIPTION_NAVIRE = {
     "propulseurs_mode_requis": (_chaine, ""),
     # 0.15.1 : tirants d'eau avant et arrière mesurés par les capteurs du navire (m ; [] : non publiés).
     "tirants": (_tableau(_nombre), []),
+    # J20 : antennes radar TX A, TX B (m, repère navire depuis O ; hauteur au-dessus de la flottaison au repos) : point
+    # de référence commun de l'ARPA (MSC.192(79) § 5.9) ; [] : non publiées.
+    "radars": (_tableau(_objet({"bande": (_bande_radar, _OBLIGATOIRE), "x": (_nombre, _OBLIGATOIRE),
+                                "y": (_nombre, _OBLIGATOIRE), "hauteur": (_nombre_positif, _OBLIGATOIRE)})), []),
     # J4 : air de lancement (null : pas d'air de lancement modélisé).
     "air_lancement": (_ou_null(_objet({cle: (_nombre_positif, _OBLIGATOIRE)
                                        for cle in ("pression_max", "pression_min", "pression_alarme")},
@@ -1645,6 +1661,9 @@ _PLACE = _objet({
     "ecrans": (_tableau(_entier), []), "son": (_booleen, False), "portrait": (_booleen, False),
     # 0.31.0 : GPS et gyro dont la fenêtre de la place montre les mesures (GPS 1 ou 2, GYRO 1 ou 2).
     "gps": (_numero_capteur, 1.0), "gyro": (_numero_capteur, 1.0),
+    # 0.31.0 (ETDEL, 15/11/2026) : fenêtre de la place en plein écran (faux : en fenêtre ; Android et écrans joints :
+    # sans effet).
+    "plein_ecran": (_booleen, False),
 })
 # Disposition d'une cabine : œil de l'officier (m, hauteur au-dessus du plancher), places, instruments en service de
 # la configuration, type de navire et nom de la configuration enregistrée dont elle vient ("" : aucune).
@@ -1772,6 +1791,13 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
            "destination": (_CHAINE_OU_NULL, None), "tirant": (_NOMBRE_OU_NULL, None),
            "eta": (_CHAINE_OU_NULL, None), "personnes": (_ou_null(_entier), None)},
           _au_moins_un("en_service", "statut", "destination", "tirant", "eta", "personnes")),
+    # J20 : portée en m (une des échelles du radar), impulsion en s (0 : choisie selon l'échelle) ; émetteur choisi
+    # (0 : TX A, 1 : TX B), accord automatique (afc) ou position de la commande manuelle (accord, 0 à 1) ; null : inchangé.
+    REGLAGES_RADAR: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "emission": (_ou_null(_booleen), None),
+                      "portee": (_NOMBRE_OU_NULL, None), "impulsion": (_NOMBRE_OU_NULL, None),
+                      "emetteur": (_ou_null(_entier), None), "afc": (_ou_null(_booleen), None),
+                      "accord": (_ou_null(_fraction), None)},
+                     _au_moins_un("emission", "portee", "impulsion", "emetteur", "afc", "accord")),
     ECLAIRAGE: ({"id": _ID, "heure": (_CHAINE_OU_NULL, None),
                  "transition": (_nombre_non_negatif, TRANSITION_ECLAIRAGE_DEFAUT)}, None),
     ETAT_PILOTE: ({"navire": (_chaine_non_vide, _OBLIGATOIRE), "pilote": (_PILOTE, _OBLIGATOIRE)}, None),
@@ -1791,7 +1817,9 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
                    # son de la cabine (faux : fenêtre muette).
                    "ecrans": (_tableau(_entier), []), "son": (_booleen, True),
                    # 0.31.0 : écran de la place tourné en portrait (faux : paysage) ; GPS et gyro de la place.
-                   "portrait": (_booleen, False), "gps": (_numero_capteur, 1.0), "gyro": (_numero_capteur, 1.0)},
+                   "portrait": (_booleen, False), "gps": (_numero_capteur, 1.0), "gyro": (_numero_capteur, 1.0),
+                   # 0.31.0 : fenêtre de la place en plein écran (faux : en fenêtre).
+                   "plein_ecran": (_booleen, False)},
                   None),
     CONFIGURATEUR: ({"id": _ID, "action": (_chaine, _OBLIGATOIRE), "cabine": (_chaine, ""), "ident": (_chaine, ""),
                      "mode": (_chaine, ""), "nom": (_chaine, ""), "nouveau_nom": (_chaine, ""),

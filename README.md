@@ -188,7 +188,7 @@ lancer_pytheas.bat --cabine                       essai sur un seul PC : ouvre a
 ```
 
 **Conduire un navire : les cabines** (0.16.0 : deux applications) — **Phileas Vue** (`Phileas-Vue.exe`) montre la vue
-3D (rôles vue 3D, et vue + conning sur un seul écran), en plein écran, sans clavier ni souris nécessaires, lançable
+3D (rôles vue 3D, et vue + conning sur un seul écran), en plein écran selon sa place, sans clavier ni souris nécessaires, lançable
 plusieurs fois sur plusieurs PC ; **Phileas Instruments** (`Phileas-Instruments.exe`) montre le conning, les onglets,
 les instruments et l'ECDIS provisoire, sans 3D. Le serveur n'envoie à une fenêtre que ce que voit ou mesure son poste :
 la vue reçoit le monde ; les instruments ne reçoivent que les mesures (NMEA 0183, IEC 61162-450) des instruments en
@@ -216,7 +216,7 @@ godot --path ..\Phileas -- --navire eflexer --role conning   (développement)
 
 **Écrans de cabine et configurateur** (0.17.0) — sur chaque écran de la cabine, lancer Phileas Vue (écran de vue) ou
 Phileas Instruments (conduite, instruments), puis « Écran de cabine » à l'écran d'accueil (ou
-`--configuration --ecran N`) : la fenêtre passe en plein écran sur son écran et affiche un **grand numéro**. Au poste
+`--configuration --ecran N`) : la fenêtre s'ouvre sur son écran et affiche un **grand numéro** ; plein écran ou fenêtre selon la case de sa place (F11 bascule). Au poste
 instructeur, onglet **Cabines** : l'instructeur place chaque écran sur le plan de la cabine vu de dessus (œil de
 l'officier, distance, orientation, taille), lui donne un nom (« vue centre », « conning »…) et ses rôles (vue 3D, vue
 + conning, ou onglets au choix), coche les instruments en service, puis **bascule** la cabine en simulation : chaque

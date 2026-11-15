@@ -72,6 +72,7 @@
         ],
         "propulseurs_mode_requis": "",
         "puissance_max": null,
+        "radars": [],
         "regime_max": 2.87916666667,
         "regime_min": 0.0,
         "safrans": [

@@ -28,6 +28,7 @@
         "haut": 0.237
       }
     ],
+    "plein_ecran": false,
     "portrait": false,
     "roles": "vue3d",
     "son": true,

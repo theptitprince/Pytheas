@@ -555,6 +555,7 @@ class Salle:
     _apercu_en_secours: bool = False                  # 0.24.0 : aperçu sans navires, à relire au prochain changement
     # Rappels après chaque pas (serveur réseau) et messages (journal du serveur, sorties).
     rappels_apres_pas: list[Callable[[Monde], None]] = field(default_factory=list)
+    radar: Any = None                                 # J20 : ServeurRadar de --radar, ou None
     # Appelés avec (exercice, boucle) quand l'exercice servi change (serveur réseau : `ServeurReseau.installer`).
     installations: list[Callable[[Any, Any], None]] = field(default_factory=list)
     journal: Callable[[str], None] = print

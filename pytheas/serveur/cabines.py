@@ -322,7 +322,8 @@ class Cabines:
                       "bas": float(place.get("bas", BAS_ECRAN_DEFAUT)), "pose": pose, "vue": None,
                       "ecrans": ecrans, "son": bool(place.get("son", False)),
                       "portrait": bool(place.get("portrait", False)),
-                      "gps": int(capteurs["gps"]), "gyro": int(capteurs["gyro"])}
+                      "gps": int(capteurs["gps"]), "gyro": int(capteurs["gyro"]),
+                      "plein_ecran": bool(place.get("plein_ecran", False))}
             if role_de_vue(roles):
                 propre["vue"] = vue_place(oeil, propre)
                 if propre["vue"] is None:
@@ -449,7 +450,7 @@ class Cabines:
         message = {"type": "affectation", "ident": ident, "numero": float(ecran.get("numero", 0)),
                    "mode": MODE_CONFIGURATION, "nom": "", "cabine": "", "navire": "", "roles": "", "vue": None,
                    "panorama": [], "clignoter": bool(clignoter), "ecrans": [], "son": True, "portrait": False,
-                   "gps": 1.0, "gyro": 1.0}
+                   "gps": 1.0, "gyro": 1.0, "plein_ecran": False}
         lieu = self.place_de(ident)
         if lieu is None:
             return message
@@ -461,7 +462,8 @@ class Cabines:
                         "panorama": [p["vue"] for p in places if p["vue"] is not None],
                         "ecrans": [float(ecran.get("ecran", 0)), *map(float, place["ecrans"])] if place["ecrans"]
                         else [], "son": rang_son(places) == rang, "portrait": place["portrait"],
-                        "gps": float(place["gps"]), "gyro": float(place["gyro"])})
+                        "gps": float(place["gps"]), "gyro": float(place["gyro"]),
+                        "plein_ecran": place["plein_ecran"]})
         return message
 
     def etat(self, presents: Mapping[str, Mapping[str, Any]], navires: Mapping[str, str],
@@ -657,7 +659,7 @@ def ecrire_configuration(cabine: str, disposition: Mapping[str, Any]) -> str:
                     "hauteur": p["hauteur"], "bas": p["bas"], "pose": p.get("pose", POSE_DEBOUT),
                     "ecrans": list(p.get("ecrans", [])), "son": bool(p.get("son", False)),
                     "portrait": bool(p.get("portrait", False)), "gps": int(p.get("gps", 1)),
-                    "gyro": int(p.get("gyro", 1))}
+                    "gyro": int(p.get("gyro", 1)), "plein_ecran": bool(p.get("plein_ecran", False))}
                    for p in disposition["places"]],
     }
     entete = ("# ETDEL © 2026 — configuration de cabine (configurateur du poste instructeur)\n"
@@ -668,7 +670,8 @@ def ecrire_configuration(cabine: str, disposition: Mapping[str, Any]) -> str:
               "hauteur du plan) ;\n"
               "# ecrans : écrans de Windows du même PC couverts en plus par la fenêtre ; son : sortie son de la cabine ;\n"
               "# portrait : écran tourné en portrait (faux : paysage) ; gps, gyro : GPS et gyro (1 ou 2) montrés "
-              "par la place.\n")
+              "par la place ;\n"
+              "# plein_ecran : fenêtre de la place en plein écran (faux : en fenêtre).\n")
     return entete + tomli_w.dumps(contenu)
 
 
@@ -686,7 +689,7 @@ def lire_configuration(texte: str) -> tuple[str, dict[str, Any]]:
                        "bas": float(place.get("bas", BAS_ECRAN_DEFAUT)), "pose": str(place.get("pose", POSE_DEBOUT)),
                        "ecrans": [int(n) for n in place.get("ecrans", [])], "son": bool(place.get("son", False)),
                        "portrait": bool(place.get("portrait", False)), "gps": place.get("gps", 1),
-                       "gyro": place.get("gyro", 1)})
+                       "gyro": place.get("gyro", 1), "plein_ecran": bool(place.get("plein_ecran", False))})
     disposition = {"oeil": {"x": float(oeil.get("x", 0.0)), "y": float(oeil.get("y", 0.0)),
                             "hauteur": float(oeil.get("hauteur", OEIL_DEFAUT["hauteur"]))},
                    "places": places, "instruments": list(section.get("instruments", INSTRUMENTS)),

@@ -96,6 +96,7 @@ $pytheasExe = Join-Path $sortie 'Pytheas.exe'
 $sortiePhileas = Join-Path $dist 'Phileas'
 $phileasExe = Join-Path $sortiePhileas 'Phileas-Vue.exe'
 $instrumentsExe = Join-Path $sortiePhileas 'Phileas-Instruments.exe'
+$radarExe = Join-Path $sortiePhileas 'Phileas-Radar.exe'
 $ecdisExe = Join-Path $sortiePhileas 'Phileas-ECDIS.exe'
 $instructeurExe = Join-Path $sortie 'Pytheas-Instructeur.exe'
 $sortieAndroid = Join-Path $dist 'Phileas-Android'
@@ -307,6 +308,9 @@ function ExporterPhileas {
     if ($motif) { return @{ Echec = $true; Etat = "Phileas Vue : $motif" } }
     $motif = ExporterGodot $godot 'Phileas Instruments' $instrumentsExe
     if ($motif) { return @{ Echec = $true; Etat = "Phileas Instruments : $motif" } }
+    # J20 (0.39.0) : Phileas Radar, le seul rôle radar, sans 3D.
+    $motif = ExporterGodot $godot 'Phileas Radar' $radarExe
+    if ($motif) { return @{ Echec = $true; Etat = "Phileas Radar : $motif" } }
     # J18 : Phileas ECDIS, le seul rôle ecdis, sans 3D.
     $motif = ExporterGodot $godot 'Phileas ECDIS' $ecdisExe
     if ($motif) { return @{ Echec = $true; Etat = "Phileas ECDIS : $motif" } }

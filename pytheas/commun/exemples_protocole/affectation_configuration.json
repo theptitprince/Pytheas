@@ -13,6 +13,7 @@
     "nom": "",
     "numero": 3.0,
     "panorama": [],
+    "plein_ecran": false,
     "portrait": false,
     "roles": "",
     "son": true,

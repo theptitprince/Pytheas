@@ -6,8 +6,9 @@ rem "Cabines : 192.168.x.y - port N"), puis une ligne "start" par ecran du PC :
 rem   Phileas-Vue.exe          ecran de vue (vue 3D, panoramique)
 rem   Phileas-Instruments.exe  conduite, instruments, onglets
 rem   --ecran N                ecran de Windows (0 : le premier, 1 : le deuxieme...)
-rem Chaque fenetre se met en plein ecran sur son ecran, affiche son grand numero et attend que l instructeur
-rem l installe au configurateur (onglet Cabines) ; un ecran deja installe reprend sa place. Si le serveur
+rem Chaque fenetre s ouvre en fenetre sur son ecran, affiche son grand numero et attend que l instructeur
+rem l installe au configurateur (onglet Cabines), qui choisit le plein ecran de chaque place ; un ecran deja
+rem installe reprend sa place. Si le serveur
 rem n est pas la, chaque fenetre attend et se reconnecte d elle-meme.
 rem Demarrage automatique (propose, pas installe) : Win+R, shell:startup, y deposer un RACCOURCI vers ce fichier.
 

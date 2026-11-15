@@ -20,6 +20,9 @@ dans `Phileas/project.godot` (dépôt voisin), dans les deux README et ici.
 ## En cours
 
 Travail vers 0.28.0 et 0.31.0, livré à la clôture de son jalon :
+- **Trafic nombreux** : une ligne TCP du protocole passe de 64 à 512 Kio ; le message `navires` tient une centaine
+  de navires (18 au plus jusque-là : au-delà, le serveur refusait de s'ouvrir). Pytheas et Phileas à mettre à jour
+  ensemble.
 - **Feu de manœuvre retiré** (RIPAM r. 34 b, facultatif) : plus de lanterne au-dessus du feu de mât avant ni d'éclat
   avec le sifflet ; les feux suivants de la description publiée remontent d'un rang (éclairage des ponts : bit 11).
   Une session antérieure ne se rejoue plus au bit près si l'éclairage des ponts y était allumé.
@@ -40,6 +43,13 @@ Travail vers 0.28.0 et 0.31.0, livré à la clôture de son jalon :
   plus au bit près (source du cap du pilote renommée).
 - **Configurateur** : la sortie son, l'écran en portrait et les écrans joints d'une place ne se perdent plus au geste
   suivant.
+- **Plein écran choisi par place** : case « Plein écran » au configurateur, décochée par défaut ; une fenêtre de
+  cabine s'ouvre en fenêtre sur son écran, et Phileas Vue aussi, puis suit sa place ; F11 bascule toujours ; téléphone
+  et tablette toujours en plein écran. Configurations enregistrées antérieures : en fenêtre.
+- **Poste instructeur : échelle du texte** Ctrl + / Ctrl − (75 % à 200 %), Ctrl 0 pour celle de l'écran, gardée,
+  comme en cabine.
+- **Carte du poste instructeur** : le cartouche du Nord, l'échelle graphique et la légende des champs ne cachent plus
+  les cotes de latitude et de longitude de la carte S-57.
 
 ---
 

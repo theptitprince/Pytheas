@@ -63,7 +63,7 @@ TOLERANCES_ALLEGEMENT = (5.0, 10.0, 20.0, 40.0, 80.0, 160.0)
 # J11c : polygones de terre de plus de SEUIL_BANDES côtés indexés par bandes de n (≈ COTES_PAR_BANDE côtés par bande).
 SEUIL_BANDES = 4000
 COTES_PAR_BANDE = 64
-TAILLE_MESSAGE_ALLEGE = 60000          # octets visés (TAILLE_MAX_LIGNE du protocole : 65 536)
+TAILLE_MESSAGE_ALLEGE = 60000          # octets visés (TAILLE_MAX_LIGNE du protocole valait 65 536)
 ROLE_AFFICHAGE = "affichage"           # carte/zone_affichage.json : message « zone » complet
 ROLE_CARTE_S57 = "carte_s57"           # carte/rendu_s57/<cellule>.json : carte S-57 du poste instructeur
 ROLE_DECOR3D = "decor3d"               # J11c : decor3d/index.json : décor 3D en tuiles

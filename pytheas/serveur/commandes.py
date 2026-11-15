@@ -77,7 +77,8 @@ machine en bar dans ctx["machine"]["air"]). Un navire à pas fixe sans safran no
 lancement a exactement la description de la 0.5.0 (mêmes champs, même ordre, mêmes octets), aux ajouts de J4, J12a et
 J7 près (J7 : « feux », feux de navigation d'un navire à passerelle déclarée, et « sifflet » de tout navire :
 `pytheas.serveur.feux_navire` ; J8 : « apparence », section [apparence] de navire.toml telle quelle, publiée seulement
-quand elle existe : `apparence_navire`).
+quand elle existe : `apparence_navire`). J20 : « radars », antennes radar TX A et TX B de tout navire dont la fiche
+est lisible pour le radar (`antennes_radar`).
 
 Les fonctions qui prennent un `navire` lisent ses attributs `modele` (ModeleNavire), `commandes`, `barre_max`,
 `regime_min`, `regime_max`, `donnees` (navire.toml lu) et sa méthode `description()` (NavireExercice).
@@ -533,6 +534,9 @@ def description_navire(navire: NavireExercice) -> dict[str, Any]:
     if puissance is not None:            # J7 : jauge de charge du conning
         description["puissance_max"] = puissance
     description["tirants"] = tirants_eau(donnees)    # 0.15.1 : capteurs de tirant d'eau (sondeur)
+    radars = antennes_radar(description["nom"], donnees)
+    if radars is not None:               # J20 : antennes radar, réglage d'installation de l'ARPA (MSC.192(79) § 5.9)
+        description["radars"] = radars
     apparence = apparence_navire(donnees)
     # 0.18.0 : livrée nommée appliquée, résolue par le serveur ; seule sa table est publiée dans apparence.livrees (les
     # autres alourdiraient le message navires de 1,4 à 2,6 ko par navire : TAILLE_MAX_LIGNE).
@@ -556,6 +560,22 @@ def tirants_eau(donnees: Mapping[str, Any]) -> list[float]:
     exercice : publiés dans le message « navires » (TCP), rien dans l'état."""
     d = float(donnees["dimensions"]["d"])
     return [d, d]
+
+
+def antennes_radar(nom: str, donnees: Mapping[str, Any]) -> list[dict[str, Any]] | None:
+    """J20 : antennes radar du navire, TX A puis TX B ({bande, x, y, hauteur}, m, repère navire depuis O, hauteur
+    au-dessus de la flottaison au repos), celles du processus radar (`antennes_du_navire` : `[[radars]]` ou positions
+    ESTIME) ; None, signalé dans la console, si la fiche est illisible pour le radar. Constantes pendant un exercice."""
+    from pytheas.serveur.capteurs.radar.antenne import antennes_du_navire
+
+    try:
+        antennes = antennes_du_navire(donnees)
+    except (ValueError, KeyError, TypeError) as panne:
+        print(f"radar : fiche de « {nom} » : {panne} : antennes non publiées (message navires)", flush=True)
+        return None
+    # Au centimètre : sans effet sur l'ARPA, message navires plus court (TAILLE_MAX_LIGNE).
+    return [{"bande": a.bande, "x": round(a.x, 2), "y": round(a.y, 2), "hauteur": round(a.hauteur, 2)}
+            for a in antennes]
 
 
 def apparence_navire(donnees: Mapping[str, Any]) -> dict[str, str | float]:
