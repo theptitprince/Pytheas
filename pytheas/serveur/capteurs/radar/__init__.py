@@ -1,8 +1,8 @@
 # ETDEL © 2026 — radar du serveur : antenne et émetteur-récepteur, échos depuis le monde, vidéo brute en UDP (§ 6.3)
 """Radar du serveur (J20, étape provisoire) : le serveur est l'antenne et l'émetteur-récepteur d'un radar de navire.
 
-- `antenne.py` : antenne et émetteur (valeurs publiées d'un radar de passerelle bande X), propagation, équation radar,
-  seuil de détection ;
+- `antenne.py` : antennes et émetteurs-récepteurs TX A et TX B (valeurs publiées de radars de passerelle bandes X et
+  S), diagramme, accord du récepteur, propagation, équation radar, seuil de détection ;
 - `grille.py` : grille de hauteurs 2,5D de la zone, fabriquée au chargement dans le processus radar ;
 - `echos.py` : échos d'un lot de rayons sur l'instantané du monde (fonctions pures) ;
 - `fouillis.py` : fouillis de mer (modèle du NRL, loi K) et de pluie, atténuation par la pluie (fonctions pures) ;

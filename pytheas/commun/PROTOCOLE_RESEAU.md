@@ -948,13 +948,18 @@ de voyage sont publiées dans `instruments.navire.ais` (absentes : non disponibl
 ### radar
 
 ```json
-{"type": "radar", "id": 70, "navire": "propre", "emission": true, "portee": 11112.0, "impulsion": 0}
+{"type": "radar", "id": 70, "navire": "propre", "emission": true, "portee": 11112.0, "impulsion": 0,
+ "emetteur": 1, "afc": false, "accord": 0.48}
 ```
 
 (J20, 0.39.0, cabine, fenêtre `radar` : `FENETRES_RADAR`) Réglages de l'émetteur-récepteur du radar du navire, lancé
 par `--radar` (§ 6.3 des consignes) : appliqués par le processus radar au rayon suivant ; accusé, ou `erreur` (navire
-sans radar en service, échelle ou impulsion inconnue). Au moins l'un des trois champs. Non journalisés pour le rejeu
-(à venir). La vidéo part en UDP (§ 7, « vidéo radar »).
+sans radar en service, échelle, impulsion ou émetteur inconnu). Au moins l'un des six champs. Non journalisés pour le
+rejeu (à venir). La vidéo part en UDP (§ 7, « vidéo radar »). Deux émetteurs-récepteurs par navire (TX A, TX B :
+`[[radars]]` de la fiche, sinon bande X puis bande S) : le serveur ne calcule que celui choisi (interswitch) ; à la
+bascule, l'autre s'arrête et le nouveau part au lot suivant (0,1 s simulée au plus) avec l'échelle et l'impulsion en
+cours. Accord (TUNE, AFC/MAN) : en AFC, désaccord ramené à zéro en 2,5 s ; en MAN, désaccord de
+(`accord` − 0,5) × 60 MHz ; perte appliquée aux échos (indicateur dans l'octet 7 de la vidéo).
 
 | Champ | Type | Présence (défaut) | Sens |
 |---|---|---|---|
@@ -963,6 +968,9 @@ sans radar en service, échelle ou impulsion inconnue). Au moins l'un des trois 
 | emission | booléen ou null | facultatif (`null` : inchangée) | vrai : émission ; faux : veille, plus aucun rayon |
 | portee | nombre ou null | facultatif (`null` : inchangée) | m, une des échelles du radar (0,25 à 24 NM ; ramenée en milles au millième) |
 | impulsion | nombre ou null | facultatif (`null` : inchangée) | s, une des impulsions de l'antenne ; 0 : choisie selon l'échelle |
+| emetteur | entier ou null | facultatif (`null` : inchangé) | émetteur-récepteur calculé : 0 TX A, 1 TX B (au-delà des émetteurs du navire : `erreur`) |
+| afc | booléen ou null | facultatif (`null` : inchangé) | vrai : accord automatique (AFC) ; faux : manuel (MAN) ; vrai au départ |
+| accord | nombre ou null | facultatif (`null` : inchangé) | position de la commande manuelle TUNE, de 0 à 1 (0,5 : accordé) ; sans effet en AFC, sauf comme point de départ de l'AFC |
 
 ### eclairage
 
@@ -1769,8 +1777,8 @@ case en dB au-dessus du bruit = `zero + code × pas_db` (vidéo brute, avant gai
 | 0–3 | 4 car. | magique | `PYRV` |
 | 4 | u8 | version | 1 |
 | 5 | u8 | bits | bits par case (8) |
-| 6 | u8 | radar | numéro du radar du navire (0) |
-| 7 | u8 | réservé | 0 |
+| 6 | u8 | radar | émetteur-récepteur calculé : 0 TX A, 1 TX B |
+| 7 | u8 | accord | indicateur d'accord, 0 à 255 = round(255 × puissance reçue relative à l'accord parfait) ; 255 : accordé |
 | 8–11 | u32 | balayage | numéro du tour d'antenne depuis le début de l'exercice |
 | 12–15 | u32 | pas | numéro du pas de l'instantané du calcul |
 | 16–23 | f64 | heure | heure de simulation de cet instantané (s) |

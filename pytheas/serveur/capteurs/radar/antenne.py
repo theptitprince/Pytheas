@@ -1,9 +1,13 @@
 # ETDEL © 2026 — radar : antenne et émetteur-récepteur, propagation, équation radar, seuil de détection (§ 6.3)
-"""Antenne et émetteur-récepteur du radar provisoire (J20), fonctions pures.
+"""Antennes et émetteurs-récepteurs du radar (J20), fonctions pures.
 
-Antenne lue dans `[[radars]]` de navire.toml quand la fiche en a une (section à poser par l'agent `navires`), sinon
-valeurs d'un radar de passerelle bande X publiées (Furuno FAR-2127, antenne XN24AF de 8 pieds) et position ESTIME
-d'après `[postes_de_vue]` et `[silhouette]`.
+Deux émetteurs-récepteurs par navire (SOLAS V/19.2.7.1) : TX A et TX B, lus dans `[[radars]]` de navire.toml quand la
+fiche en a une (bande, position, hauteur, antenne connue de `ANTENNES`), sinon bande X puis bande S aux positions
+ESTIME d'après `[postes_de_vue]` et `[silhouette]` (`antennes_du_navire`). Valeurs publiées de radars de passerelle :
+Furuno FAR-2127 et antenne XN24AF (8 pieds) en bande X, FAR-2137S et antenne SN36AF (12 pieds) en bande S.
+
+Diagramme horizontal : lobe principal gaussien, puis lobes secondaires selon le masque moyen de l'UIT-R M.1851-2,
+plafonnés par les maxima de la fiche de l'antenne (`diagramme_aller_retour`).
 
 Équation radar (Skolnik, *Introduction to Radar Systems*, 3e éd., 2001, chap. 2) :
     S/N = Pt·G²·λ²·σ·F⁴ / ((4π)³·R⁴·k·T0·Fn·B·L)
@@ -22,7 +26,7 @@ signal/bruit par impulsion requis pour n impulsions intégrées par l'équation 
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
@@ -72,6 +76,43 @@ AFFAIBLISSEMENTS_DB = 31.4
 GAMMA_TERRE_DB = 0.0
 GAMMA_BATI_DB = 6.0
 
+# --- Bande S : Furuno FAR-2137S et antenne SN36AF (12 pieds), même fiche « Specifications » que la bande X.
+FREQUENCE_S = 3050e6                 # Hz, bande S : 3 050 MHz ± 30 MHz
+PUISSANCE_CRETE_S = 30e3             # W, FAR-2137S
+OUVERTURE_H_S = math.radians(1.8)    # SN36AF
+OUVERTURE_V_S = math.radians(25.0)   # SN36AF
+LOBES_PROCHES_DB_S = -24.0           # SN36AF, à moins de 10° de l'axe
+LOBES_LOINTAINS_DB_S = -30.0         # SN36AF, au-delà de 10°
+# FAR-2137S : 21 tr/min sur un réseau de 50 Hz, 26 sur 60 Hz (même fiche, ligne FAR-2837SW ; le chiffre à 60 Hz manque
+# à la ligne FAR-2137S de la copie lue). ESTIME : réseau de bord à 60 Hz, le plus courant sur les navires de commerce.
+ROTATION_TR_MIN_S = 26
+# Impulsions, fréquences de répétition et bandes passantes : tableau commun de la fiche FAR-2117/2127/2137S
+# (`IMPULSIONS`). Affaiblissements CALÉS sur la colonne bande S du tableau 2 de MSC.192(79) comme en bande X (même
+# méthode, antenne à 15 m, impulsion longue, σ des notes 1 à 4 en bande S) : la valeur qui met les quatre cibles
+# ponctuelles du corps du tableau au plus près (±8 % ; le tableau lui-même donne 3,7 et 3,0 NM à deux cibles de 0,5 m²
+# à 4 et 3,5 m) ; la marque de chenal de la note 3 (0,1 m², 1 m, 1 NM) sort plus loin (rapport de la tâche
+# radar_bandes, question ouverte).
+AFFAIBLISSEMENTS_DB_S = 21.0
+
+# Lobes secondaires : masque moyen de l'UIT-R M.1851-2 (12/2023), tableau 6, ouverture rectangulaire à distribution
+# COS² sans piédestal (tableau 4 : premier lobe à −32 dB ; la distribution la moins effilée du tableau 4 qui tient le
+# maximum de la fiche, −28 dB en X, −24 dB en S ; COS, à −23 dB, ne le tient pas) : masque de crête
+# −26,882·ln(1,962·θ/θ3) dB au-delà du point de rupture, moyenne = crête − 4,6 dB (« approximates the integral value
+# of the theoretical pattern », l'énergie renvoyée par une cible), plancher −60 dB (lobes lointains et arrière) ;
+# θ3 : ouverture à −3 dB. Plafonné par les maxima de la fiche (−28/−32 dB en X, −24/−30 dB en S).
+MASQUE_COS2 = (26.882, 1.962, -4.6, -60.0)    # (a, b, crête → moyenne, plancher), dB
+
+# --- Accord du récepteur (BridgeMaster E, UG 3.16 : TUNE, AFC/MAN). Réponse de la chaîne FI au désaccord Δf entre
+# l'oscillateur local et le magnétron, ESTIME par la méthode suivante : filtre gaussien (forme vers laquelle tend une
+# FI à plusieurs étages accordés) de bande passante B à −3 dB, celle de l'impulsion (`IMPULSIONS`, fiche Furuno) :
+# puissance reçue × exp(−4·ln 2·(Δf/B)²), −3 dB à Δf = B/2 ; le bruit, à large bande, ne change pas.
+# Magnétron à sa fréquence nominale : aucune dérive à la chauffe chiffrée par les fiches lues (dérive nulle).
+# PLAGE_ACCORD ESTIME : la commande fine (0 à 1, 0,5 au milieu) couvre la tolérance de fréquence de la fiche, ±30 MHz
+# (l'accord grossier, fait à l'installation, met le magnétron au milieu de la plage, UG 3.16).
+PLAGE_ACCORD = 30e6                  # Hz, de part et d'autre du milieu
+# AFC : désaccord ramené à zéro linéairement en TEMPS_AFC. ESTIME (notice muette) : un tour d'antenne à 24 tr/min.
+TEMPS_AFC = 2.5                      # s simulées
+
 # Portées de MSC.192(79), § 5.10.1 (milles).
 PORTEES_MILLES = (0.25, 0.5, 0.75, 1.5, 3.0, 6.0, 12.0, 24.0)
 # Impulsion choisie par l'émetteur selon la portée (ESTIME : les six impulsions du FAR-2127 réparties sur les huit
@@ -90,7 +131,8 @@ PROBABILITE_FAUSSE_ALARME = 1e-4
 class Antenne:
     """Antenne et émetteur-récepteur d'un radar, dans le repère du navire (§ 4.7)."""
 
-    nom: str = "X"
+    nom: str = "XN24AF"               # antenne (clé de `ANTENNES`)
+    bande: str = "X"
     x: float = 0.0                    # m, en avant du milieu de Lpp
     y: float = 0.0                    # m, sur tribord
     hauteur: float = 15.0             # m au-dessus de la flottaison
@@ -114,22 +156,41 @@ class Antenne:
         return 26_000.0 / (math.degrees(self.ouverture_h) * math.degrees(self.ouverture_v))
 
 
-def antenne_du_navire(donnees: dict) -> Antenne:
-    """Antenne du navire depuis sa fiche lue (navire.toml) : premier `[[radars]]` s'il existe, sinon ESTIME :
+# Antennes connues (clé `antenne` de `[[radars]]`) et antenne de chaque bande à défaut.
+ANTENNES = {
+    "XN24AF": Antenne(),
+    "SN36AF": Antenne(nom="SN36AF", bande="S", rotation_tr_min=ROTATION_TR_MIN_S, frequence=FREQUENCE_S,
+                      puissance=PUISSANCE_CRETE_S, ouverture_h=OUVERTURE_H_S, ouverture_v=OUVERTURE_V_S,
+                      lobes_proches_db=LOBES_PROCHES_DB_S, lobes_lointains_db=LOBES_LOINTAINS_DB_S,
+                      affaiblissements_db=AFFAIBLISSEMENTS_DB_S),
+}
+ANTENNE_DE_LA_BANDE = {"X": "XN24AF", "S": "SN36AF"}
+# Mât de l'antenne bande S sans `[[radars]]`, ESTIME : plateforme basse du même mât que l'antenne X, 3 m sous elle
+# (l'antenne S, plus lourde et plus large, est d'ordinaire montée plus bas que l'antenne X ; aucune disposition
+# publiée de l'E-Flexer lue). Question ouverte du rapport.
+ECART_MAT_S = 3.0
+
+
+def antennes_du_navire(donnees: dict) -> tuple[Antenne, ...]:
+    """Émetteurs-récepteurs du navire (TX A, TX B…) depuis sa fiche lue (navire.toml) : `[[radars]]` s'il existe
+    (`bande` « X » ou « S », `x`, `y`, `hauteur` en m, `antenne` facultative, sinon celle de la bande), ValueError si
+    une valeur est inconnue ; sinon X puis S, ESTIME :
     - position : au droit des yeux de la timonerie (`[postes_de_vue] x`), dans l'axe ; à défaut au milieu ;
-    - hauteur : toit de la timonerie (`[silhouette] franc_bord + chateau_hauteur`) + 5 m de mât radar (ordre de
+    - hauteur X : toit de la timonerie (`[silhouette] franc_bord + chateau_hauteur`) + 5 m de mât radar (ordre de
       grandeur des mâts radar au-dessus des timoneries) ; sans silhouette, `hauteur_oeil` + 6 m ; sans rien, 15 m
-      (hauteur de référence de MSC.192(79))."""
+      (hauteur de référence de MSC.192(79)) ; hauteur S : ECART_MAT_S plus bas."""
     radars = donnees.get("radars") or []
     if radars:
-        r = radars[0]
-        return Antenne(nom=str(r.get("nom", "X")), x=float(r["x"]), y=float(r.get("y", 0.0)),
-                       hauteur=float(r["hauteur"]),
-                       rotation_tr_min=int(r.get("rotation_tr_min", ROTATION_TR_MIN)),
-                       ouverture_h=math.radians(float(r.get("ouverture_h_deg", math.degrees(OUVERTURE_H)))),
-                       ouverture_v=math.radians(float(r.get("ouverture_v_deg", math.degrees(OUVERTURE_V)))),
-                       puissance=float(r.get("puissance_kW", PUISSANCE_CRETE / 1e3)) * 1e3,
-                       portees_milles=tuple(float(p) for p in r.get("portees_milles", PORTEES_MILLES)))
+        antennes = []
+        for r in radars:
+            bande = str(r["bande"])
+            nom = str(r.get("antenne", ANTENNE_DE_LA_BANDE.get(bande, "")))
+            if bande not in ANTENNE_DE_LA_BANDE or nom not in ANTENNES or ANTENNES[nom].bande != bande:
+                raise ValueError(f"[[radars]] : bande {bande!r} ou antenne {nom!r} inconnue "
+                                 f"(antennes : {', '.join(f'{a} ({v.bande})' for a, v in ANTENNES.items())})")
+            antennes.append(replace(ANTENNES[nom], x=float(r["x"]), y=float(r.get("y", 0.0)),
+                                    hauteur=float(r["hauteur"])))
+        return tuple(antennes)
     vue, silhouette = donnees.get("postes_de_vue"), donnees.get("silhouette")
     x = float(vue["x"]) if vue else 0.0
     if silhouette:
@@ -138,7 +199,15 @@ def antenne_du_navire(donnees: dict) -> Antenne:
         hauteur = float(vue["hauteur_oeil"]) + 6.0
     else:
         hauteur = 15.0
-    return Antenne(x=x, hauteur=hauteur)
+    return (replace(ANTENNES["XN24AF"], x=x, hauteur=hauteur),
+            replace(ANTENNES["SN36AF"], x=x, hauteur=hauteur - ECART_MAT_S))
+
+
+def perte_desaccord(antenne: Antenne, impulsion: float, ecart: float) -> float:
+    """Puissance reçue relative (0 à 1) pour un désaccord `ecart` (Hz) de l'oscillateur local (voir PLAGE_ACCORD)."""
+    if ecart == 0.0:
+        return 1.0
+    return math.exp(-4.0 * math.log(2.0) * (ecart / IMPULSIONS[impulsion][1]) ** 2)
 
 
 def impulsion_choisie(portee_milles: float, impulsion: float | None) -> float:
@@ -175,13 +244,16 @@ def constante_radar(antenne: Antenne, impulsion: float) -> float:
 
 def diagramme_aller_retour(antenne: Antenne, ecart: np.ndarray) -> np.ndarray:
     """Gain d'antenne relatif aller et retour (g², puissance) pour un écart angulaire au faisceau (rad, quelconque) :
-    lobe principal gaussien à −3 dB à ±θ_H/2 (approximation usuelle, Skolnik 2001, § 9.2), plancher des lobes
-    secondaires de la fiche (−28 dB à moins de 10°, −32 dB au-delà)."""
+    lobe principal gaussien à −3 dB à ±θ_H/2 (approximation usuelle, Skolnik 2001, § 9.2), lobes secondaires au
+    masque moyen COS² de l'UIT-R M.1851-2 (`MASQUE_COS2`), plafonnés par les maxima de la fiche (X : −28 dB à moins de
+    10°, −32 dB au-delà)."""
     ecart = np.abs((np.asarray(ecart, dtype=float) + math.pi) % (2.0 * math.pi) - math.pi)
     principal = np.exp(-4.0 * math.log(2.0) * (ecart / antenne.ouverture_h) ** 2)
-    plancher = np.where(ecart < ANGLE_LOBES_PROCHES, 10.0 ** (antenne.lobes_proches_db / 10.0),
-                        10.0 ** (antenne.lobes_lointains_db / 10.0))
-    aller = np.maximum(principal, plancher)
+    fiche_db = np.where(ecart < ANGLE_LOBES_PROCHES, antenne.lobes_proches_db, antenne.lobes_lointains_db)
+    a, b, moyenne, plancher_db = MASQUE_COS2
+    with np.errstate(divide="ignore"):
+        masque_db = np.maximum(-a * np.log(b * ecart / antenne.ouverture_h) + moyenne, plancher_db)
+    aller = np.maximum(principal, 10.0 ** (np.minimum(masque_db, fiche_db) / 10.0))
     return aller * aller
 
 

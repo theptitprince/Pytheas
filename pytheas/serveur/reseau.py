@@ -2172,8 +2172,8 @@ class ServeurReseau:
         return {"type": ACCUSE, "id": id_message}
 
     def _radar(self, session: _Session, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:
-        """J20 : réglages de l'émetteur-récepteur du radar du navire de la cabine (fenêtre radar), appliqués au rayon
-        suivant par le processus radar."""
+        """J20 : réglages de l'émetteur-récepteur du radar du navire de la cabine (fenêtre radar : émetteur TX A ou TX B,
+        émission, échelle, impulsion, accord), appliqués au rayon suivant par le processus radar."""
         from pytheas.serveur.capteurs.radar.processus import Reglages, appliquer_reglages
 
         lu = lire_client(message, REGLAGES_RADAR)
@@ -2188,9 +2188,15 @@ class ServeurReseau:
             demande["portee_milles"] = round(lu["portee"] / 1852.0, 3)
         if lu["impulsion"] is not None:
             demande["impulsion_us"] = "auto" if lu["impulsion"] == 0 else round(lu["impulsion"] * 1e6, 3)
+        if lu["emetteur"] is not None:
+            demande["emetteur"] = int(lu["emetteur"])
+        if lu["afc"] is not None:
+            demande["afc"] = lu["afc"]
+        if lu["accord"] is not None:
+            demande["accord"] = lu["accord"]
         try:
-            # shortcut: contrôlé avec les échelles de l'antenne par défaut ; à revoir quand [[radars]] en donnera d'autres.
-            appliquer_reglages(Reglages(), demande)
+            # Contrôlé sur les émetteurs du navire (mêmes échelles pour TX A et TX B).
+            appliquer_reglages(Reglages(), demande, radar.antennes)
         except ValueError as panne:
             raise ErreurProtocole(f"radar : {panne}") from panne
         radar.commander(**demande)

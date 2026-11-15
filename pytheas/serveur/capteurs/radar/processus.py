@@ -10,8 +10,8 @@ Côté serveur (`ServeurRadar`) :
   pleine : les plus vieux sont jetés et comptés ; la physique n'attend jamais, le radar ne rétroagit jamais sur elle ;
 - `installer(exercice, boucle)`, ajouté à `Salle.installations` : données fixes d'un nouvel exercice (zone vue par le
   radar, antenne du navire désigné, dimensions et σ des navires, graine), envoyées une fois ; le radar repart de zéro ;
-- `commander(**reglages)` : réglages de l'émetteur-récepteur (émission ou veille, portée, impulsion), appliqués au
-  premier rayon calculé après leur réception (interface du futur message du protocole) ;
+- `commander(**reglages)` : réglages de l'émetteur-récepteur (émetteur choisi TX A ou TX B, émission ou veille, portée,
+  impulsion, accord AFC ou manuel), appliqués au premier rayon calculé après leur réception (message `radar`) ;
 - `arreter()` : fin du processus, bilan.
 
 Côté processus (`boucle_radar`, contexte « spawn », numpy seul, aucune bibliothèque graphique) : à chaque instantané,
@@ -21,9 +21,16 @@ le processus ne prend que le dernier instantané reçu et calcule depuis lui les
 l'image reste continue, au prix du déterminisme pendant la surcharge. En pause, aucun pas, aucun rayon : l'image du
 client reste figée. En veille, rien n'est émis.
 
-Bruit : un générateur par tour d'antenne, dérivé de (graine, navire, « radar_<tour> ») par `pytheas.commun.aleas` ;
-texture du fouillis de mer : un autre par tour, (graine, navire, « radar_mer_<tour> »), tiré seulement s'il y a du vent
-(sans vent ni pluie, la vidéo est celle d'avant le fouillis, au bit près).
+Deux émetteurs-récepteurs (TX A, TX B : `antenne.antennes_du_navire`) ; seul celui choisi par l'écran (réglage
+`emetteur`) est calculé, l'autre est arrêté. À la bascule, le nouveau part au premier lot suivant, avec l'échelle et
+l'impulsion en cours, au gisement que lui donne l'heure (sa vitesse de rotation propre) ; son AFC repart du désaccord
+de la commande manuelle. Accord : `antenne.perte_desaccord`, appliquée aux échos et au fouillis, pas au bruit ;
+indicateur d'accord dans l'octet 7 de la vidéo (`video.py`).
+
+Bruit : un générateur par tour d'antenne, dérivé de (graine, navire, « radar_<tour> ») par `pytheas.commun.aleas`
+(TX B : « radar_tx1_<tour> ») ; texture du fouillis de mer : un autre par tour, (graine, navire, « radar_mer_<tour> » ;
+TX B : « radar_tx1_mer_<tour> »), tiré seulement s'il y a du vent (sans vent ni pluie, la vidéo est celle d'avant le
+fouillis, au bit près).
 """
 
 from __future__ import annotations
@@ -47,7 +54,8 @@ import numpy as np
 from pytheas.commun.aleas import creer_aleas, tirer_normale
 from pytheas.serveur.capteurs.radar import fouillis
 from pytheas.serveur.capteurs.radar.antenne import (
-    IMPULSIONS, MILLE, NOMBRE_CASES, RAYONS_PAR_TOUR, Antenne, antenne_du_navire, impulsion_choisie,
+    IMPULSIONS, MILLE, NOMBRE_CASES, PLAGE_ACCORD, RAYONS_PAR_TOUR, TEMPS_AFC, Antenne, antennes_du_navire,
+    impulsion_choisie, perte_desaccord,
 )
 from pytheas.serveur.capteurs.radar.echos import DB_PAS, DB_ZERO, Coques, Diffuseurs, snr_rayons, video
 from pytheas.serveur.capteurs.radar.grille import construire_grille, monde_radar
@@ -60,9 +68,9 @@ PAS_PAR_METEO = 50
 TAILLE_FILE = 50                     # instantanés en attente (5 s simulées) ; au-delà, les plus vieux sont jetés
 PERIODE_ENVOI = 0.02                 # s d'horloge entre deux passages du thread d'envoi
 # Balise (bouée, perche) : « typical navigation buoy » de MSC.192(79), tableau 2 et note 3 : σ 5,0 m² en bande X,
-# hauteur 3,5 m. ESTIME : zone.toml ne dit pas si une marque porte un réflecteur (le `balisage.json` du monde le dira,
-# RADRFL) : toutes sans réflecteur.
-SIGMA_BALISE = 5.0
+# 0,5 m² en bande S, hauteur 3,5 m. ESTIME : zone.toml ne dit pas si une marque porte un réflecteur (le
+# `balisage.json` du monde le dira, RADRFL) : toutes sans réflecteur.
+SIGMA_BALISE = {"X": 5.0, "S": 0.5}
 HAUTEUR_BALISE = 3.5
 # Sommet d'un navire sans [silhouette] : ESTIME, rapport toit de la timonerie / L_OA de l'E-Flexer (26,6 / 214,5 m).
 RAPPORT_SOMMET = 0.124
@@ -79,8 +87,9 @@ def sigma_navire(deplacement_kt: float, frequence: float) -> float:
     return 52.0 * math.sqrt(frequence / 1e6) * max(deplacement_kt, 0.0) ** 1.5
 
 
-def dimensions_navire(donnees: dict, frequence: float) -> tuple[float, float, float, float]:
-    """(demi-longueur, demi-largeur, sommet au-dessus de l'eau, σ) d'un navire depuis sa fiche lue."""
+def dimensions_navire(donnees: dict) -> tuple[float, float, float, float]:
+    """(demi-longueur, demi-largeur, sommet au-dessus de l'eau, déplacement en kt) d'un navire depuis sa fiche lue ;
+    σ selon la bande de l'émetteur (`sigma_navire`)."""
     dimensions = donnees["dimensions"]
     silhouette = donnees.get("silhouette")
     longueur = float(silhouette["L_OA"]) if silhouette else float(dimensions["Lpp"])
@@ -89,7 +98,7 @@ def dimensions_navire(donnees: dict, frequence: float) -> tuple[float, float, fl
     else:
         sommet = max(2.0, RAPPORT_SOMMET * longueur)
     deplacement = float(dimensions["deplacement_volume"]) * float(donnees["masse"]["masse_volumique_eau"]) / 1e6
-    return longueur / 2.0, float(dimensions["B"]) / 2.0, sommet, sigma_navire(deplacement, frequence)
+    return longueur / 2.0, float(dimensions["B"]) / 2.0, sommet, deplacement
 
 
 @dataclass(frozen=True)
@@ -99,21 +108,39 @@ class Reglages:
     emission: bool = True
     portee_milles: float = PORTEE_DEFAUT
     impulsion: float | None = None    # s ; None : selon la portée (`antenne.IMPULSION_AUTO`)
+    emetteur: int = 0                 # 0 : TX A, 1 : TX B
+    afc: bool = True                  # accord automatique (AFC) ; faux : manuel (MAN)
+    accord: float = 0.5               # position de la commande manuelle TUNE, 0 à 1
 
 
-def appliquer_reglages(reglages: Reglages, demande: dict, antenne: Antenne | None = None) -> Reglages:
-    """Réglages modifiés par une demande {emission, portee_milles, impulsion_us (nombre ou « auto »)} ;
-    ValueError si une valeur est refusée (rien n'est changé)."""
-    inconnues = set(demande) - {"emission", "portee_milles", "impulsion_us"}
+def appliquer_reglages(reglages: Reglages, demande: dict, antennes: tuple[Antenne, ...] | None = None) -> Reglages:
+    """Réglages modifiés par une demande {emission, portee_milles, impulsion_us (nombre ou « auto »), emetteur
+    (0, 1…), afc (booléen), accord (0 à 1)} ; ValueError si une valeur est refusée (rien n'est changé). `antennes` :
+    émetteurs du navire (None : TX A et TX B par défaut)."""
+    inconnues = set(demande) - {"emission", "portee_milles", "impulsion_us", "emetteur", "afc", "accord"}
     if inconnues:
         raise ValueError(f"réglages radar inconnus : {', '.join(sorted(inconnues))}")
+    if antennes is None:
+        antennes = antennes_du_navire({})
     nouveaux = reglages
-    if "emission" in demande:
-        if not isinstance(demande["emission"], bool):
-            raise ValueError("emission : vrai ou faux")
-        nouveaux = replace(nouveaux, emission=demande["emission"])
+    for cle in ("emission", "afc"):
+        if cle in demande:
+            if not isinstance(demande[cle], bool):
+                raise ValueError(f"{cle} : vrai ou faux")
+            nouveaux = replace(nouveaux, **{cle: demande[cle]})
+    if "emetteur" in demande:
+        emetteur = demande["emetteur"]
+        if isinstance(emetteur, bool) or not isinstance(emetteur, int) or not 0 <= emetteur < len(antennes):
+            raise ValueError(f"emetteur {emetteur} : de 0 à {len(antennes) - 1} "
+                             f"({', '.join(f'TX {chr(65 + k)} ({a.bande})' for k, a in enumerate(antennes))})")
+        nouveaux = replace(nouveaux, emetteur=emetteur)
+    if "accord" in demande:
+        accord = float(demande["accord"])
+        if not 0.0 <= accord <= 1.0:
+            raise ValueError(f"accord {accord:g} : de 0 à 1")
+        nouveaux = replace(nouveaux, accord=accord)
     if "portee_milles" in demande:
-        portees = antenne.portees_milles if antenne is not None else Antenne().portees_milles
+        portees = antennes[nouveaux.emetteur].portees_milles
         portee = float(demande["portee_milles"])
         if portee not in portees:
             raise ValueError(f"portee_milles {portee:g} : une des portées {', '.join(f'{p:g}' for p in portees)}")
@@ -151,6 +178,7 @@ class ServeurRadar:
                  fichier_reglages: Path | None = None, journal: Any = print) -> None:
         self.navire = navire
         self.nom_navire: str | None = None             # nom du navire dans l'exercice servi (installer)
+        self.antennes: tuple[Antenne, ...] | None = None   # ses émetteurs-récepteurs (TX A, TX B)
         self.destination = destination
         self.reglages = reglages
         self.fichier_reglages = fichier_reglages
@@ -202,22 +230,29 @@ class ServeurRadar:
             (n for n, navire in exercice.navires.items() if navire.modele_bibliotheque == self.navire), None)
         if nom is None and exercice.navires:
             self.journal(f"radar : navire « {self.navire} » absent de l'exercice : aucun rayon")
+        antennes = None
+        if nom is not None:
+            try:
+                antennes = antennes_du_navire(exercice.navires[nom].donnees)
+            except (ValueError, KeyError, TypeError) as panne:
+                self.journal(f"radar : fiche de « {nom} » : {panne} : aucun rayon")
+                nom = None
         self.nom_navire = nom
-        antenne = antenne_du_navire(exercice.navires[nom].donnees) if nom is not None else None
+        self.antennes = antennes
         self._exercice = exercice
         self._meteo = None
         self._noms = tuple(exercice.monde.etats)
         self._controle.put(("exercice", self._numero, {
-            "monde": monde_radar(exercice.zone), "navire": nom, "antenne": antenne, "graine": int(exercice.graine),
+            "monde": monde_radar(exercice.zone), "navire": nom, "antennes": antennes, "graine": int(exercice.graine),
             "pas_par_seconde": int(round(1.0 / float(exercice.monde.dt))),
             "navires": self._dimensions(exercice)}))
         if nom is not None:
-            self.journal(f"radar de « {nom} » : antenne à {antenne.hauteur:.1f} m, x = {antenne.x:.1f} m, "
-                         f"vidéo vers {self.destination[0]}:{self.destination[1]}")
+            emetteurs = ", ".join(f"TX {chr(65 + k)} ({a.bande}, {a.nom}) à {a.hauteur:.1f} m, x = {a.x:.1f} m"
+                                  for k, a in enumerate(antennes))
+            self.journal(f"radar de « {nom} » : {emetteurs} ; vidéo vers {self.destination[0]}:{self.destination[1]}")
 
     def _dimensions(self, exercice: Any) -> dict[str, tuple]:
-        frequence = Antenne().frequence
-        return {nom: dimensions_navire(navire.donnees, frequence) for nom, navire in list(exercice.navires.items())}
+        return {nom: dimensions_navire(navire.donnees) for nom, navire in list(exercice.navires.items())}
 
     def rappel(self, monde: Any) -> None:
         """Thread physique, après chaque pas : instantané léger déposé tous les PAS_PAR_INSTANTANE pas."""
@@ -290,17 +325,28 @@ class _Exercice:
     numero: int
     donnees: dict
     grille: Any
-    antenne: Antenne | None
+    antennes: tuple[Antenne, ...] | None
     navires: dict
     dernier: int | None = None        # prochain rayon à calculer (numéro absolu depuis le début de l'exercice)
     bruits: dict = field(default_factory=dict)
     textures: dict = field(default_factory=dict)      # texture de la mer par (tour, portée, impulsion)
+    emetteur: int = 0                 # émetteur calculé (TX A : 0)
+    # AFC : (heure de départ, désaccord de départ en Hz), None : à reprendre au prochain lot ; accordé au départ.
+    afc: tuple[float, float] | None = (0.0, 0.0)
+
+    @property
+    def antenne(self) -> Antenne | None:
+        return None if self.antennes is None else self.antennes[self.emetteur]
+
+    def prefixe(self) -> str:
+        """Préfixe des générateurs de l'émetteur calculé (TX A : « radar_ », celui d'avant les deux émetteurs)."""
+        return "radar_" if self.emetteur == 0 else f"radar_tx{self.emetteur}_"
 
 
 def _bruit_tour(exercice: _Exercice, tour: int) -> np.ndarray:
     """Tirages normaux (RAYONS_PAR_TOUR, NOMBRE_CASES, 2) du tour d'antenne : générateur (graine, navire, tour)."""
     if tour not in exercice.bruits:
-        nom = f"radar_{tour}"
+        nom = f"{exercice.prefixe()}{tour}"
         aleas = creer_aleas(exercice.donnees["graine"], exercice.donnees["navire"], (nom,))
         valeurs, _ = tirer_normale(aleas, nom, (RAYONS_PAR_TOUR, NOMBRE_CASES, 2))
         exercice.bruits = {t: b for t, b in exercice.bruits.items() if t >= tour - 1}
@@ -316,7 +362,8 @@ def cibles(exercice: _Exercice, noms: tuple, poses: tuple, n_a: float, e_a: floa
     for nom, (n, e, cap, _u, _v, _r) in zip(noms, poses):
         if nom == exercice.donnees["navire"] or nom not in exercice.navires:
             continue
-        demi_l, demi_b, sommet, sigma = exercice.navires[nom]
+        demi_l, demi_b, sommet, deplacement = exercice.navires[nom]
+        sigma = sigma_navire(deplacement, antenne.frequence)
         indice = len(cn)
         cn.append(n), ce.append(e), ccap.append(cap), cl.append(demi_l), cb.append(demi_b), ch.append(sommet)
         distance = max(math.hypot(n - n_a, e - e_a), 1.0)
@@ -325,7 +372,8 @@ def cibles(exercice: _Exercice, noms: tuple, poses: tuple, n_a: float, e_a: floa
             dn.append(n + t * demi_l * math.cos(cap)), de.append(e + t * demi_l * math.sin(cap))
             ds.append(sigma / nombre), dbas.append(0.0), dhaut.append(sommet), dprop.append(indice)
     for _nom, _genre, n, e in exercice.donnees["monde"]["balises"]:
-        dn.append(n), de.append(e), ds.append(SIGMA_BALISE), dbas.append(HAUTEUR_BALISE), dhaut.append(HAUTEUR_BALISE)
+        dn.append(n), de.append(e), ds.append(SIGMA_BALISE[antenne.bande]), dbas.append(HAUTEUR_BALISE)
+        dhaut.append(HAUTEUR_BALISE)
         dprop.append(-1)
     a = np.asarray
     return (Coques(a(cn, float), a(ce, float), a(ccap, float), a(cl, float), a(cb, float), a(ch, float)),
@@ -338,7 +386,7 @@ def _texture_tour(exercice: _Exercice, tour: int, portee: float, impulsion: floa
     cette portée et cette impulsion ; elle ne dépend donc ni du premier rayon calculé ni du découpage en lots."""
     cle = (tour, portee, impulsion)
     if cle not in exercice.textures:
-        nom = f"radar_mer_{tour}"
+        nom = f"{exercice.prefixe()}mer_{tour}"
         bits = np.random.PCG64()
         bits.state = creer_aleas(exercice.donnees["graine"], exercice.donnees["navire"], (nom,))[nom]
         forme = fouillis.forme_texture(exercice.antenne, portee, impulsion)
@@ -353,10 +401,16 @@ def calculer_lot(exercice: _Exercice, reglages: Reglages, pas: int, heure: float
     """Datagrammes des rayons balayés de l'instantané `pas` au suivant (un rayon par datagramme) ; avance
     `exercice.dernier`. Aucun en veille ou sans navire porteur. `meteo` : (vent vrai moyen au navire (m/s), direction
     vraie d'où il vient (rad), pluie de 0 à 1) de l'instantané, None : ni vent ni pluie."""
+    if (exercice.antennes is not None and reglages.emetteur != exercice.emetteur
+            and reglages.emetteur < len(exercice.antennes)):
+        # Bascule : l'autre émetteur s'arrête, celui-ci part de son gisement à cette heure, AFC à reprendre.
+        exercice.emetteur = reglages.emetteur
+        exercice.dernier, exercice.bruits, exercice.textures, exercice.afc = None, {}, {}, None
     antenne, navire = exercice.antenne, exercice.donnees["navire"]
     pps = exercice.donnees["pas_par_seconde"]
     if antenne is None or navire not in noms:
         return []
+    ecart = ecart_accord(exercice, reglages, heure)
     fin = rayons_a(pas + PAS_PAR_INSTANTANE, antenne, pps)
     debut = rayons_a(pas, antenne, pps) if exercice.dernier is None else exercice.dernier
     debut = max(debut, fin - RAYONS_PAR_TOUR)
@@ -385,14 +439,34 @@ def calculer_lot(exercice: _Exercice, reglages: Reglages, pas: int, heure: float
             texture[dans] = _texture_tour(exercice, int(tour), portee, impulsion)[rayons[dans] % RAYONS_PAR_TOUR]
     snr, diffus = snr_rayons(exercice.grille, antenne, portee, impulsion, n_a, e_a, cap, coques, diffuseurs, rayons,
                              ciel, texture)
+    perte = perte_desaccord(antenne, impulsion, ecart)
+    if perte != 1.0:                  # désaccord : échos et fouillis affaiblis, bruit inchangé
+        snr = snr * perte
+        diffus = None if diffus is None else diffus * perte
     bruit = np.empty((len(rayons), NOMBRE_CASES, 2), np.float32)
     for tour in np.unique(tours):
         dans = tours == tour
         bruit[dans] = _bruit_tour(exercice, int(tour))[rayons[dans] % RAYONS_PAR_TOUR]
     codes = video(snr, bruit, diffus)
     cap_vrai = (cap + convergence) % (2.0 * math.pi)
+    indicateur = int(round(255.0 * perte))
     return [coder(int(m // RAYONS_PAR_TOUR), pas, heure, int(m % RAYONS_PAR_TOUR), cap_vrai, portee, impulsion,
-                  DB_ZERO, DB_PAS, codes[k:k + 1]) for k, m in enumerate(rayons)]
+                  DB_ZERO, DB_PAS, codes[k:k + 1], exercice.emetteur, indicateur) for k, m in enumerate(rayons)]
+
+
+def ecart_accord(exercice: _Exercice, reglages: Reglages, heure: float) -> float:
+    """Désaccord (Hz) de l'oscillateur local sur le magnétron (fréquence nominale, dérive nulle) à l'heure `heure` :
+    MAN : position de la commande, (accord − 0,5)·2·PLAGE_ACCORD ; AFC : désaccord de départ (celui de la commande à
+    l'enclenchement de l'AFC ou à la bascule d'émetteur ; nul au début de l'exercice) ramené à zéro linéairement en
+    TEMPS_AFC."""
+    manuel = (reglages.accord - 0.5) * 2.0 * PLAGE_ACCORD
+    if not reglages.afc:
+        exercice.afc = None
+        return manuel
+    if exercice.afc is None:
+        exercice.afc = (heure, manuel)
+    debut, depart = exercice.afc
+    return depart * max(0.0, 1.0 - (heure - debut) / TEMPS_AFC)
 
 
 def preparer_exercice(numero: int, donnees: dict) -> _Exercice:
@@ -400,7 +474,7 @@ def preparer_exercice(numero: int, donnees: dict) -> _Exercice:
     monde = donnees["monde"]
     vide = not (monde["terres"] or monde["batiments"] or monde["amers"] or monde["ouvrages"])
     grille = None if vide else construire_grille(monde)
-    return _Exercice(numero, donnees, grille, donnees["antenne"], dict(donnees["navires"]))
+    return _Exercice(numero, donnees, grille, donnees["antennes"], dict(donnees["navires"]))
 
 
 def boucle_radar(entree: Any, controle: Any, resultats: Any, destination: tuple[str, int], reglages: Reglages,
@@ -436,7 +510,7 @@ def boucle_radar(entree: Any, controle: Any, resultats: Any, destination: tuple[
                 elif genre == "reglages":
                     try:
                         reglages = appliquer_reglages(reglages, message[1],
-                                                      exercice.antenne if exercice is not None else None)
+                                                      exercice.antennes if exercice is not None else None)
                     except ValueError as panne:
                         print(f"radar : {panne}", file=sys.stderr, flush=True)
             if fin:
