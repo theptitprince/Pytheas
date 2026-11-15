@@ -1748,3 +1748,535 @@ source = "OSM way/87825153, way/74543523 et way/74547206 (natural=water), porte 
 "PDM-LNDARE-0103" = 4.35   # Bassin de l'Eure, quai Est, partie Sud
 "PDM-LNDARE-0104" = 5.45   # Digue François le Chevalier
 "PDM-LNDARE-0105" = 6.05   # Digue Port 2000
+
+[navigation]
+# Étape 6 (§ 7.8.1) : ce que outils/monde_s57/navigation.py ne tire pas seul des sources, sur le modèle du pilote
+# (config/zones/le_havre.toml). Positions du balisage : SHOM, Balisage maritime (§ 7.4.1) ; attributs comparés à
+# OpenSeaMap ; épaves et obstructions : SHOM (CC BY-SA 4.0, usage interne, attribution dans SORIND). Lectures du plan du
+# SHOM à 1 m ([fonds.carte].source, vues du 14/11/2026) : extraits à grille Lambert Manche de carte.tif, jamais diffusés.
+# PM de vives-eaux réelle, m au-dessus du niveau moyen : référence des hauteurs des sources ; même site des RAM que le
+# pilote (« un port, un zéro », décision d'ETDEL du 13/11/2026 ; RAM 2025, site « Le Havre » : PMVE 8,00 − NM 4,96).
+# Une hauteur du monde (au-dessus de la PM du coefficient 95) = hauteur source − 0,11.
+pm_carte = 3.04
+date_ortho = "20261114"   # BD ORTHO à 20 cm ([sources].ortho_20cm), date du dernier téléchargement
+
+# Alignements dont les deux feux sont dans le patch, établis sur le plan du SHOM à 1 m : chaque ligne y porte son
+# orientation (`orient`, lue sur la carte), contrôlée par l'outil sur le relèvement vrai mesuré d'un feu à l'autre
+# (grille + convergence, à 0,1° près). Feux : identifiants SHOM des supports (feu antérieur CATLIT 4,12, postérieur
+# 4,13). `debut` : bout du tracé du plan côté large, lu sur la carte (ESTIME à 3 m), ramené sur l'axe ; la route
+# recommandée va de là au bord de l'eau du maître, ou au feu antérieur quand il est en eau ; la ligne de navigation de
+# là au feu postérieur. Relèvements mesurés au premier jet : 153,08° (No1), 153,62° (No2), 168,83° (feux rouges),
+# 140,71° (No3), 157,19° et 335,87° (bassin René Coty). Les deux du bassin René Coty sont tracés en tirets longs, sans
+# trait plein : leur route recommandée (CATTRK 1) est un choix, à valider.
+# Non écrits (sources contradictoires ou feu hors du patch) : LH21 → feu directionnel (le SHOM les dit feux antérieur
+# et postérieur, OSM porte une route de 133° ; relevé mesuré 133,70°, hors du secteur blanc du feu, 132,5–133,3° ; le
+# plan ne trace que les limites de secteurs, sans ligne ni orientation) ; 106,8° (feu antérieur au pilote) ; 124,2°
+# du bassin du Pacifique, 101,7° du fond de la darse et 067,3° de l'écluse François Ier (feu postérieur, ou les deux,
+# hors du contour).
+[[navigation.alignement]]   # bassin aux pétroles No1, « 153,1° », 2F.G
+feu_avant = "FR000002647500001"
+feu_arriere = "FR000002647700001"
+orient = 153.1
+debut = [604652.0, 470645.0]
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : orientation et début du tracé"
+date = "20261114"
+[[navigation.alignement]]   # bassin aux pétroles No2, « 153,7° », 2F.G
+feu_avant = "FR000002648700001"
+feu_arriere = "FR000002648900001"
+orient = 153.7
+debut = [605008.0, 470444.0]
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : orientation et début du tracé"
+date = "20261114"
+[[navigation.alignement]]   # bassin aux pétroles No2, « 168,8° », 2F.R
+feu_avant = "FR000002649100001"
+feu_arriere = "FR000002649300001"
+orient = 168.8
+debut = [605256.0, 470347.0]
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : orientation et début du tracé"
+date = "20261114"
+[[navigation.alignement]]   # bassin aux pétroles No3, « 140,8° », 2F.G
+feu_avant = "FR000002650100001"
+feu_arriere = "FR000002650300001"
+orient = 140.8
+debut = [605401.0, 470212.0]
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : orientation et début du tracé"
+date = "20261114"
+[[navigation.alignement]]   # bassin René Coty, « 157,2° », F.G (départ sur la ligne de 067,3°)
+feu_avant = "FR000002575500001"
+feu_arriere = "FR000002575700001"
+orient = 157.2
+debut = [607900.0, 470172.0]
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : orientation et début du tracé"
+date = "20261114"
+[[navigation.alignement]]   # bassin René Coty, « 335,8° », F.R ; feu antérieur au bout d'un appontement absent du maître
+feu_avant = "FR000002576300001"
+feu_arriere = "FR000002576500001"
+orient = 335.8
+debut = [608190.0, 470242.0]
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : orientation et début du tracé"
+date = "20261114"
+
+# Aides hors du contour du patch qui servent dans la zone : aucune admise (ETDEL décide ; liste au compte rendu de
+# l'étape 6).
+[navigation.hors_patch]
+
+# Balises en eau sans support au maître, admises une à une (identifiant SHOM, motif) : vues sur le plan du SHOM à 1 m
+# et la BD ORTHO à 20 cm.
+[navigation.sans_support]
+"FR000014320700001" = "LH21, cardinale Nord sur pieu (BCNSHP 5) isolée dans l'eau, à 312 m de la digue : sa propre structure"
+"FR000002648500001" = "feu F.Vi sur tourelle (BCNSHP 3) isolée dans l'eau, bassin aux pétroles No2 : sa propre structure (BD ORTHO : tête ronde de 3 m ; OSM node/1748683323 la dit duc-d'Albe)"
+"FR000002576300001" = "feu antérieur F.R de l'alignement de 335,8° au bout d'un appontement étroit (35 m) du bassin René Coty, absent du maître (BD ORTHO et plan) : support à entrer avec les appontements, sur décision"
+
+# Sommet de l'amer porteur de feu, en m au-dessus du NM (règle du pilote, § 7.6.5) : pylône postérieur de l'alignement
+# d'entrée de 106,8°, entré aussi au pilote (LHV-LNDMRK-0002, même source, même mesure). Remesuré ici : plus haute maille
+# du MNS LiDAR HD à 0,5 m (fenêtre feu_arriere_munier), 82,84 m à moins de 2 m de la position du SHOM.
+[navigation.sommets."FR000002585800001"]
+cote = 82.84
+source = "IGN LiDAR HD (MNS) : sommet à 82,84 m au-dessus du NM"
+motif = "hauteur du SHOM (87 m) rapportée au zéro hydrographique et non à la pleine mer : remplacée par le sommet mesuré au MNS LiDAR HD (82,84 m NM)"
+
+# Attributs obligatoires (App. B.1, § 3.5.2) que les sources ne donnent pas : propositions du 15/11/2026, à soumettre à
+# ETDEL. L'outil les écrit au maître et marque l'objet `ecart` avec ce motif (QGIS : filtre ecart = vrai). Clé : id_monde.
+[navigation.propositions."PDM-BCNSPP-0004"]
+CATSPM = "52"
+motif = "proposition du 15/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (feu F.Vi d'appontement)"
+[navigation.propositions."PDM-BCNSPP-0007"]
+CATSPM = "52"
+motif = "proposition du 15/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (support du feu « Dir Oc.WRG.4s »)"
+[navigation.propositions."PDM-BCNSPP-0008"]
+CATSPM = "52"
+motif = "proposition du 15/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (feu F.Vi d'appontement)"
+[navigation.propositions."PDM-BCNSPP-0012"]
+CATSPM = "52"
+motif = "proposition du 15/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (feu F.Vi d'appontement)"
+[navigation.propositions."PDM-BCNSPP-0016"]
+CATSPM = "52"
+COLOUR = "7"
+motif = "proposition du 15/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu) et COLOUR 7 (gris), la source ne donne ni catégorie ni couleur (feu Fl.5s « par brume ») ; ESTIME : gris des autres supports de feu de quai du SHOM dans le port (605 354 / 469 213, 609 406 / 469 842)"
+[navigation.propositions."PDM-BCNSPP-0017"]
+CATSPM = "52"
+motif = "proposition du 15/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (support du feu Q.WRG du renflement)"
+[navigation.propositions."PDM-BCNSPP-0005"]
+BCNSHP = 1
+motif = "proposition du 15/11/2026, à valider par ETDEL : BCNSHP 1 (perche, poteau), la source ne donne pas la forme ; ESTIME : forme que le SHOM donne aux autres supports de feux d'alignement des bassins aux pétroles"
+[navigation.propositions."PDM-BCNSPP-0006"]
+BCNSHP = 1
+motif = "proposition du 15/11/2026, à valider par ETDEL : BCNSHP 1 (perche, poteau), la source ne donne pas la forme ; ESTIME : forme que le SHOM donne aux autres supports de feux d'alignement des bassins aux pétroles"
+[navigation.propositions."PDM-BCNSPP-0022"]
+BCNSHP = 1
+motif = "proposition du 15/11/2026, à valider par ETDEL : BCNSHP 1 (perche, poteau), la source ne donne pas la forme ; ESTIME : celle que le SHOM donne au feu antérieur du même alignement (PDM-BCNSPP-0009)"
+[navigation.propositions."PDM-LIGHTS-0052"]
+LITCHR = 1
+motif = "proposition du 15/11/2026, à valider par ETDEL : LITCHR 1 (fixe) ; SHOM : feu d'obstacle aérien rouge de faible intensité (CATLIT 6, LITVIS 2) sans rythme, plan « (R Lts) » ; ESTIME : OACI, Annexe 14, feux de faible intensité de types A et B fixes rouges (le type E, rouge à éclats, existe aussi)"
+[navigation.propositions."PDM-LIGHTS-0056"]
+SIGPER = 4.0
+motif = "proposition du 15/11/2026, à valider par ETDEL : SIGPER 4 s, aucune source (SHOM sans période, plan « Dir WRG », Pub 114 muette) ; ESTIME : période des deux autres feux directionnels du port au SHOM (Dir Oc.WRG.4s) ; valeur à prendre au Livre des feux du SHOM"
+[navigation.propositions."PDM-LIGHTS-0057"]
+SIGPER = 4.0
+motif = "proposition du 15/11/2026, à valider par ETDEL : SIGPER 4 s, aucune source (SHOM sans période, plan « Dir WRG », Pub 114 muette) ; ESTIME : période des deux autres feux directionnels du port au SHOM (Dir Oc.WRG.4s) ; valeur à prendre au Livre des feux du SHOM"
+# Rangée de pieux de 61 m au 100° (SHOM : « brassiage inconnu ») sur l'estran du plan, mention « Pieux » : UOC 4.4.0,
+# § 6.2.2, tableau 6.3, WATLEV 3 ou 4, QUASOU 2, VALSOU vide ; l'export exigeant une valeur, VALSOU = cote de l'estran du
+# relevé de la carte à son point (fonds.py : −0,01 et −2,47 m), arrondie au décimètre vers le haut (les pieux ne sont
+# pas plus bas que l'estran, et le MNT maître ne change pas), EXPSOU 1 (dans la tranche qui l'entoure), WATLEV 4.
+[navigation.propositions."PDM-OBSTRN-0001"]
+VALSOU = -0.1
+WATLEV = 4
+EXPSOU = 1
+motif = "proposition du 15/11/2026, à valider par ETDEL : brassiage inconnu à la source ; WATLEV 4 (sur l'estran du plan), VALSOU −0,1 (cote de l'estran de la carte, −0,01 m, arrondie vers le haut) et EXPSOU 1, l'UOC voulant VALSOU vide, que l'export refuse"
+[navigation.propositions."PDM-OBSTRN-0002"]
+VALSOU = -2.5
+WATLEV = 4
+EXPSOU = 1
+motif = "proposition du 15/11/2026, à valider par ETDEL : brassiage inconnu à la source ; WATLEV 4 (sur l'estran du plan), VALSOU −2,5 (cote de l'estran de la carte, −2,47 m, arrondie vers le haut) et EXPSOU 1, l'UOC voulant VALSOU vide, que l'export refuse"
+[navigation.propositions."PDM-RECTRC-0001"]
+TRAFIC = 4
+motif = "proposition du 15/11/2026, à valider par ETDEL : TRAFIC 4 (double sens), aucune source ne donne le sens de la route"
+[navigation.propositions."PDM-RECTRC-0002"]
+TRAFIC = 4
+motif = "proposition du 15/11/2026, à valider par ETDEL : TRAFIC 4 (double sens), aucune source ne donne le sens de la route"
+[navigation.propositions."PDM-RECTRC-0003"]
+TRAFIC = 4
+motif = "proposition du 15/11/2026, à valider par ETDEL : TRAFIC 4 (double sens), aucune source ne donne le sens de la route"
+[navigation.propositions."PDM-RECTRC-0004"]
+TRAFIC = 4
+motif = "proposition du 15/11/2026, à valider par ETDEL : TRAFIC 4 (double sens), aucune source ne donne le sens de la route"
+[navigation.propositions."PDM-RECTRC-0005"]
+TRAFIC = 4
+motif = "proposition du 15/11/2026, à valider par ETDEL : TRAFIC 4 (double sens), aucune source ne donne le sens de la route"
+[navigation.propositions."PDM-RECTRC-0006"]
+TRAFIC = 4
+motif = "proposition du 15/11/2026, à valider par ETDEL : TRAFIC 4 (double sens), aucune source ne donne le sens de la route"
+
+[navigation.vues]
+# Vues rapprochées sur la BD ORTHO à 20 cm (build/apercus/port_2000/navigation_<nom>.png) : x_min, y_min, x_max, y_max
+# en mètres Lambert Manche, puis le pas de l'image en mètres. ESTIME (cadrage). La BD ORTHO ne couvre que les terres et
+# 100 m autour : le reste est noir.
+entree = [604000, 469100, 604800, 469800, 0.5]
+quai_ouest = [605250, 469100, 605700, 469300, 0.25]   # ducs-d'Albe de la face Ouest du quai du Havre
+petroles = [604550, 469800, 605900, 470700, 0.5]       # bassins aux pétroles No1 à No3
+ducrocq_nord = [605500, 469800, 607100, 470600, 0.5]   # quai Mazeline, terminaux pétrolier et minéralier, CIM 8
+rene_coty = [607200, 469650, 608400, 470650, 0.5]      # poste 10 de la CIM, quai de l'Atlantique, alignements
+ecluse = [608400, 469650, 609500, 470700, 0.5]         # écluse François Ier, bassin du Pacifique
+bellot = [604750, 470850, 606700, 471450, 0.5]         # sas Quinette de Rochemont, bassin Bellot
+fond_darse = [608900, 467900, 609700, 468550, 0.5]     # Boluda, alignement du fond de la darse
+
+# Ducs-d'Albe absents du SHOM, lus au centre de leur symbole sur le plan du SHOM à 1 m (extraits à 10 pixels par
+# mètre), contrôlés sur la BD ORTHO à 20 cm, sur OSM et sur le MNS LiDAR HD à 1 m ; CATMOR 1 (« Dn » du plan). Le plan
+# donne aussi leur nombre. La BD ORTHO met leur tête de 3 à 4 m à l'Est (et 8 à 11 m au Nord à CIM 8) du symbole.
+# `cote` : MNS LiDAR HD quand il les voit (outil), sinon aucune (liste « sans cote »).
+[[navigation.ducs]]   # face Ouest du quai du Havre, duc extérieur, sous le feu Fl.R.4s ; BD ORTHO 605 352 / 469 217 (passerelle) ; LiDAR HD : rien (plus ancien)
+point = [605355.0, 469218.0]
+catmor = 1
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : centre du symbole, relevé de la fiche (ESTIME)"
+date = "20261114"
+[[navigation.ducs]]   # face Ouest du quai du Havre, duc intérieur ; BD ORTHO 605 376 / 469 212 ; LiDAR HD : rien
+point = [605378.0, 469215.0]
+catmor = 1
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : centre du symbole, relevé de la fiche (ESTIME)"
+date = "20261114"
+[[navigation.ducs]]   # bassin Théophile Ducrocq, au Nord du quai Mazeline ; BD ORTHO 605 746 / 470 500 ; OSM node/1393830072 ; LiDAR 4,72 m
+point = [605742.0, 470499.5]
+catmor = 1
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : centre du symbole, relevé de la fiche (ESTIME)"
+date = "20261114"
+[[navigation.ducs]]   # bout Ouest du ponton du môle central ; BD ORTHO 606 163 / 470 522 ; LiDAR 4,40 m
+point = [606159.5, 470522.5]
+catmor = 1
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : centre du symbole, relevé de la fiche (ESTIME)"
+date = "20261114"
+[[navigation.ducs]]   # terminal minéralier, Ouest du poste 4 ; BD ORTHO 606 279 / 470 132 ; OSM node/1393880696 ; LiDAR 4,36 m
+point = [606275.0, 470130.5]
+catmor = 1
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : centre du symbole, relevé de la fiche (ESTIME)"
+date = "20261114"
+[[navigation.ducs]]   # CIM 8, « Dns », Ouest ; absent de la BD ORTHO et du LiDAR HD
+point = [605980.5, 469881.0]
+catmor = 1
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : centre du symbole, relevé de la fiche (ESTIME)"
+date = "20261114"
+[[navigation.ducs]]   # CIM 8, « Dns », milieu ; BD ORTHO 605 997 / 469 886
+point = [606002.5, 469876.0]
+catmor = 1
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : centre du symbole, relevé de la fiche (ESTIME)"
+date = "20261114"
+[[navigation.ducs]]   # CIM 8, « Dns », Est ; BD ORTHO 606 022 / 469 881
+point = [606023.0, 469873.0]
+catmor = 1
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : centre du symbole, relevé de la fiche (ESTIME)"
+date = "20261114"
+
+# Ponton flottant absent des pontons flottants d'OSM : base des remorqueurs du fond de la darse (OSM way/690916254,
+# man_made=pier, name=Boluda, sans floating). Flottant : le MNS LiDAR HD le voit de −2,2 à −1,2 m NM, 1,5 à 2,5 m
+# au-dessus de l'eau du jour du levé (−3,7 m NM), quand un ouvrage fixe serait au niveau des terre-pleins ; une longue
+# passerelle le relie à la rive. Axe lu au milieu du rectangle du plan du SHOM à 1 m (38 m) ; BD ORTHO à 3 m près.
+[[navigation.pontons]]
+lieu = "Boluda, fond Est de la darse (OSM way/690916254, man_made=pier)"
+ligne = [[609114.5, 468204.0], [609120.5, 468241.5]]
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : axe du symbole, relevé de la fiche (ESTIME)"
+date = "20261114"
+
+# Postes : numéro et quai lus sur le plan du SHOM à 1 m (cercle magenta ; AME1 et AME2 : texte), centre du symbole lu
+# sur un extrait ou détecté ; un symbole à terre (le plan les met derrière le trait de quai) est ramené au droit de
+# lui-même, à 19 m du bord de l'eau du maître dans l'eau (règle du pilote, Terminal d'Irlande). Point ESTIME (3 à 5 m).
+[[navigation.postes]]   # symbole 605588 / 469189 ; symbole à terre à 23.0 m du bord ; point à 19 m dans l'eau
+nom = "Quai du Havre, poste 1"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605580.0, 469147.7]
+[[navigation.postes]]   # symbole 605928 / 469122 ; symbole à terre à 21.6 m du bord ; point à 19 m dans l'eau
+nom = "Quai du Havre, poste 2"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605920.3, 469082.1]
+[[navigation.postes]]   # symbole 606262 / 469058 ; symbole à terre à 22.0 m du bord ; point à 19 m dans l'eau
+nom = "Quai du Havre, poste 3"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [606254.2, 469017.7]
+[[navigation.postes]]   # symbole 606610 / 468994 ; symbole à terre à 25.1 m du bord ; point à 19 m dans l'eau
+nom = "Quai du Havre, poste 4"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [606601.6, 468950.7]
+[[navigation.postes]]   # symbole 606962 / 468925 ; symbole à terre à 24.0 m du bord ; point à 19 m dans l'eau
+nom = "Quai du Havre, poste 5"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [606953.9, 468882.8]
+[[navigation.postes]]   # symbole 607300 / 468860 ; symbole à terre à 24.2 m du bord ; point à 19 m dans l'eau
+nom = "Quai du Havre, poste 6"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [607291.8, 468817.6]
+[[navigation.postes]]   # symbole 607642 / 468798 ; symbole à terre à 28.1 m du bord ; point à 19 m dans l'eau
+nom = "Quai du Havre, poste 7"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [607633.1, 468751.8]
+[[navigation.postes]]   # symbole 607970 / 468732 ; symbole à terre à 25.4 m du bord ; point à 19 m dans l'eau
+nom = "Quai du Havre, poste 8"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [607961.6, 468688.4]
+[[navigation.postes]]   # symbole 608298 / 468670 ; symbole à terre à 26.6 m du bord ; point à 19 m dans l'eau
+nom = "Quai du Havre, poste 9"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [608289.4, 468625.2]
+[[navigation.postes]]   # symbole 608653 / 468607 ; symbole à terre à 32.0 m du bord ; point à 19 m dans l'eau
+nom = "Quai du Havre, poste 10"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [608643.3, 468556.9]
+[[navigation.postes]]   # symbole 608973 / 468550 ; symbole à terre à 36.6 m du bord ; point à 19 m dans l'eau
+nom = "Quai du Havre, poste 11"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [608962.5, 468495.4]
+[[navigation.postes]]   # symbole 609374 / 468475.5 ; symbole à terre à 39.4 m du bord ; point à 19 m dans l'eau
+nom = "Quai du Havre, poste 12"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [609362.9, 468418.2]
+[[navigation.postes]]   # symbole 604805 / 470306 ; symbole en eau, à 54.7 m du bord
+nom = "Bassin aux pétroles No1, poste 1"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [604805.0, 470306.0]
+[[navigation.postes]]   # symbole 604833.5 / 470342 ; symbole en eau, à 61.2 m du bord
+nom = "Bassin aux pétroles No1, poste 2"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [604833.5, 470342.0]
+[[navigation.postes]]   # symbole 605125 / 470178.5 ; symbole en eau, à 65.1 m du bord
+nom = "Bassin aux pétroles No2, poste 3"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605125.0, 470178.5]
+[[navigation.postes]]   # symbole 605212 / 470094 ; symbole en eau, à 78.3 m du bord
+nom = "Bassin aux pétroles No2, poste 4"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605212.0, 470094.0]
+[[navigation.postes]]   # symbole 605278.5 / 470105.5 ; symbole en eau, à 112.6 m du bord
+nom = "Bassin aux pétroles No2, poste 5"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605278.5, 470105.5]
+[[navigation.postes]]   # symbole 605435 / 469971.5 ; symbole à terre à 27.3 m du bord ; point à 19 m dans l'eau
+nom = "Bassin aux pétroles No3, poste 6"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605471.0, 470000.6]
+[[navigation.postes]]   # symbole 605649.5 / 469976.5 ; symbole en eau, à 112.5 m du bord
+nom = "Bassin aux pétroles No3, poste 7"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605649.5, 469976.5]
+[[navigation.postes]]   # symbole 606127.5 / 469880.5 ; symbole en eau, à 72.8 m du bord
+nom = "CIM, poste 8"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [606127.5, 469880.5]
+[[navigation.postes]]   # symbole 607712.5 / 469772 ; symbole en eau, à 116.0 m du bord
+nom = "CIM, poste 10"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [607712.5, 469772.0]
+[[navigation.postes]]   # symbole 605843 / 470502.5 ; symbole en eau, à 91.5 m du bord
+nom = "Quai Mazeline, poste 1"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605843.0, 470502.5]
+[[navigation.postes]]   # symbole 605997.5 / 470461.5 ; symbole en eau, à 79.0 m du bord
+nom = "Quai Mazeline, poste 2"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605997.5, 470461.5]
+[[navigation.postes]]   # symbole 606017.5 / 470182.5 ; symbole en eau, à 75.4 m du bord
+nom = "Terminal pétrolier, poste 3"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [606017.5, 470182.5]
+[[navigation.postes]]   # symbole 606370.5 / 470085 ; symbole en eau, à 107.3 m du bord
+nom = "Terminal minéralier, poste 4"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [606370.5, 470085.0]
+[[navigation.postes]]   # symbole 606299 / 470237 ; symbole à terre à 28.4 m du bord ; point à 19 m dans l'eau
+nom = "Terminal minéralier, poste 5"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [606290.0, 470190.5]
+[[navigation.postes]]   # symbole 606937 / 470024 ; symbole en eau, à 79.9 m du bord
+nom = "Terminal minéralier, poste 6"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [606937.0, 470024.0]
+[[navigation.postes]]   # symbole 604345 / 471095 ; symbole à terre à 23.6 m du bord ; point à 19 m dans l'eau
+nom = "Quai Pierre Callet, poste 1"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [604332.4, 471054.2]
+[[navigation.postes]]   # symbole 604577 / 471020 ; symbole à terre à 20.3 m du bord ; point à 19 m dans l'eau
+nom = "Quai Pierre Callet, poste 2"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [604565.4, 470982.5]
+[[navigation.postes]]   # symbole 604760 / 470962 ; symbole à terre à 18.7 m du bord ; point à 19 m dans l'eau
+nom = "Quai Pierre Callet, poste 3"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [604748.9, 470925.9]
+[[navigation.postes]]   # symbole 604917 / 470927 ; symbole à terre à 21.6 m du bord ; point à 19 m dans l'eau
+nom = "Quai Joannes Couvert, poste 1"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [604910.2, 470887.0]
+[[navigation.postes]]   # symbole 605088 / 470900 ; symbole à terre à 23.6 m du bord ; point à 19 m dans l'eau
+nom = "Quai Joannes Couvert, poste 2"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605080.9, 470858.0]
+[[navigation.postes]]   # symbole 605267 / 470870 ; symbole à terre à 24.0 m du bord ; point à 19 m dans l'eau
+nom = "Quai Joannes Couvert, poste 3"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605259.8, 470827.6]
+[[navigation.postes]]   # symbole 605448.5 / 470836 ; symbole à terre à 26.6 m du bord ; point à 19 m dans l'eau
+nom = "Quai Joannes Couvert, poste 4"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605440.8, 470791.1]
+[[navigation.postes]]   # symbole 605659 / 470798.5 ; symbole à terre à 25.4 m du bord ; point à 19 m dans l'eau
+nom = "Quai Joannes Couvert, poste 5"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605651.5, 470754.8]
+[[navigation.postes]]   # symbole 605953 / 470750 ; symbole à terre à 20.7 m du bord ; point à 19 m dans l'eau
+nom = "Quai Joannes Couvert, poste 6"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605946.4, 470710.9]
+[[navigation.postes]]   # symbole 606208.5 / 470705.5 ; symbole à terre à 19.6 m du bord ; point à 19 m dans l'eau
+nom = "Quai Joannes Couvert, poste 7"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [606202.0, 470667.5]
+[[navigation.postes]]   # symbole 607468 / 470108 ; symbole à terre à 25.0 m du bord ; point à 19 m dans l'eau
+nom = "Quai de l'Atlantique, poste 1"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [607494.3, 470072.7]
+[[navigation.postes]]   # symbole 607687 / 470268 ; symbole à terre à 22.6 m du bord ; point à 19 m dans l'eau
+nom = "Quai de l'Atlantique, poste 2"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [607711.8, 470234.7]
+[[navigation.postes]]   # symbole 607930 / 470450 ; symbole à terre à 23.4 m du bord ; point à 19 m dans l'eau
+nom = "Quai de l'Atlantique, poste 3"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [607955.3, 470416.0]
+[[navigation.postes]]   # symbole 608460 / 470600 ; symbole à terre à 20.9 m du bord ; point à 19 m dans l'eau
+nom = "Quai des Amériques, poste AME1"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [608465.0, 470560.4]
+[[navigation.postes]]   # symbole 608740 / 470635 ; symbole à terre à 20.8 m du bord ; point à 19 m dans l'eau
+nom = "Quai des Amériques, poste AME2"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [608745.0, 470595.5]
+[[navigation.postes]]   # symbole 605545 / 471327.5 ; symbole à terre à 25.5 m du bord ; point à 19 m dans l'eau
+nom = "Quai du Brésil, poste 1"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605537.5, 471283.6]
+[[navigation.postes]]   # symbole 605737.5 / 471290 ; symbole à terre à 20.8 m du bord ; point à 19 m dans l'eau
+nom = "Quai du Brésil, poste 2"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605730.8, 471250.8]
+[[navigation.postes]]   # symbole 605890 / 471262.5 ; symbole à terre à 19.3 m du bord ; point à 19 m dans l'eau
+nom = "Quai du Brésil, poste 3"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605883.6, 471224.8]
+[[navigation.postes]]   # symbole 605122.5 / 471127.5 ; symbole à terre à 24.8 m du bord ; point à 19 m dans l'eau
+nom = "Quai Hermann du Pasquier, poste 1"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605129.9, 471170.7]
+[[navigation.postes]]   # symbole 605280 / 471100 ; symbole à terre à 25.4 m du bord ; point à 19 m dans l'eau
+nom = "Quai Hermann du Pasquier, poste 2"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605287.5, 471143.8]
+[[navigation.postes]]   # symbole 605453.75 / 471072.5 ; symbole à terre à 23.4 m du bord ; point à 19 m dans l'eau
+nom = "Quai Hermann du Pasquier, poste 3"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605460.9, 471114.3]
+[[navigation.postes]]   # symbole 605686 / 471032.5 ; symbole à terre à 33.0 m du bord ; point à 19 m dans l'eau
+nom = "Quai Hermann du Pasquier, poste 4"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605656.8, 471075.5]
+[[navigation.postes]]   # symbole 605919 / 470992.5 ; symbole à terre à 24.2 m du bord ; point à 19 m dans l'eau
+nom = "Quai Hermann du Pasquier, poste 5"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605926.2, 471035.1]
+[[navigation.postes]]   # symbole 606110 / 470962.5 ; symbole à terre à 21.7 m du bord ; point à 19 m dans l'eau
+nom = "Quai Hermann du Pasquier, poste 6"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [606116.8, 471002.6]
+[[navigation.postes]]   # symbole 606284 / 470934 ; symbole à terre à 20.6 m du bord ; point à 19 m dans l'eau
+nom = "Quai Hermann du Pasquier, poste 7"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [606290.6, 470973.0]
+[[navigation.postes]]   # symbole 606462 / 470910 ; symbole à terre à 14.3 m du bord ; point à 19 m dans l'eau
+nom = "Quai Hermann du Pasquier, poste 8"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [606467.6, 470942.9]
+[[navigation.postes]]   # symbole 606191 / 471212.5 ; symbole à terre à 22.9 m du bord ; point à 19 m dans l'eau
+nom = "Quai J. Reinhart, poste 1"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [606184.0, 471171.2]
+[[navigation.postes]]   # symbole 606344 / 471184 ; symbole à terre à 20.5 m du bord ; point à 19 m dans l'eau
+nom = "Quai J. Reinhart, poste 2"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [606337.4, 471145.1]
+[[navigation.postes]]   # symbole 606510 / 471155 ; symbole à terre à 19.7 m du bord ; point à 19 m dans l'eau
+nom = "Quai J. Reinhart, poste 3"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [606503.5, 471116.8]
+
+# Contrôle des feux sur la NGA Pub 114 (capture du 14/09/2026, § 7.4.2 : caractéristiques seulement), comme au pilote :
+# elle ne liste aucun feu propre à Port 2000 ; seuls ceux que le pilote contrôlait et qui sont dans ce patch (feu
+# postérieur de l'alignement d'entrée, feu directionnel du bassin René Coty) : numéro, identifiant SHOM du feu, puis
+# rythme, groupe, période (s), couleur, hauteur (m), portée (M). N° 8702 : la Pub 114 donne 11 M aux secteurs vert et
+# rouge, le SHOM et son plan 8 M (écart connu du pilote).
+[[navigation.pub114]]
+numero = "8636 Munier Quai d'Escale, range rear"
+feu = "FR000003825200001"
+attendu = [1, "", 0.0, "1", 78.0, 24.0]
+[[navigation.pub114]]
+numero = "8702 Digue Charles Laroche, Dir. Lt., W."
+feu = "FR000003835600001"
+attendu = [8, "(1)", 4.0, "1", 8.0, 12.0]
+[[navigation.pub114]]
+numero = "8702 Digue Charles Laroche, Dir. Lt., G."
+feu = "FR000003835500001"
+attendu = [8, "(1)", 4.0, "4", 8.0, 11.0]
+[[navigation.pub114]]
+numero = "8702 Digue Charles Laroche, Dir. Lt., R."
+feu = "FR000003835700001"
+attendu = [8, "(1)", 4.0, "3", 8.0, 11.0]

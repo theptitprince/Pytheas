@@ -143,6 +143,11 @@ def sequence(o: dict) -> str:
                       for eclipse, duree in re.findall(r"(\(?)(\d+(?:\.\d+)?)", o["SIGSEQ"]))
     elif caractere == 1:     # F
         seq, n = "1", 1
+    elif caractere == 28:    # Al : toujours allumé, ce sont les couleurs qui alternent (R0110, classe 11)
+        # shortcut: l'alternance n'est pas livrée (la séquence ne dit qu'allumé ou éteint : le poste montre la première
+        # couleur), à ajouter au contrat du § 7.12.1 quand un feu alterné devra se voir alterner.
+        n = max(n, 1)
+        seq = "1" * n
     elif caractere == 7:     # Iso : l = d (R0110, classe 3)
         seq = ("1" * (n // 2)).ljust(n, "0")
     elif caractere in RAPIDE:
@@ -334,7 +339,7 @@ def controler(zone: str) -> None:
         lumiere = seq.count("1") * 2 - len(seq)    # > 0 : plus de lumière que d'obscurité
         if abs(len(seq) * PAS - o.get("SIGPER", len(seq) * PAS)) > 1e-6:
             return False
-        if o["LITCHR"] == 1:
+        if o["LITCHR"] in (1, 28):   # fixe ; alterné : jamais éteint
             return "0" not in seq
         if o["LITCHR"] == 7:
             return eclats == 1 and abs(lumiere) <= 1

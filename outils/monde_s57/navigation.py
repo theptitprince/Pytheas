@@ -20,14 +20,18 @@ Méthode, dans le contour du patch (§ 7.4.1) :
 - OpenSeaMap (extrait Overpass) apparié au SHOM, par le nom puis au plus proche : tout désaccord est listé, la valeur
   du SHOM est retenue ; un attribut que le SHOM n'a pas est pris à OpenSeaMap (SORIND le dit) ; réflecteurs radar
   d'après OpenSeaMap, seule source ouverte qui en parle ;
-- une balise prend pour support l'ouvrage du squelette ou le duc-d'Albe le plus proche, à moins de 20 m (§ 7.6.3) ;
+- une balise prend pour support l'ouvrage du squelette ou le duc-d'Albe (du SHOM ou de la fiche) le plus proche, à
+  moins de 20 m (§ 7.6.3) ; une balise en eau sans support (pieu isolé, appontement absent du maître) n'est admise
+  que nommée par la fiche ([navigation.sans_support]) ; les feux d'un duc-d'Albe du SHOM lui sont rattachés ;
 - hauteurs (HEIGHT) : au-dessus de la PM de vives-eaux réelle dans les sources, ramenées à la PM du coefficient 95
   du monde par la fiche ; sondes des épaves : sous le ZH réel, ramenées au ZH du monde ; une épave que le MNT maître
   met sous le fond est remontée au fond (écart marqué) : la carte n'est jamais plus profonde que le fond 3D ;
 - épaves et obstructions : SHOM, Épaves et obstructions (CC BY-SA 4.0, usage interne) ;
-- alignement : droite de ses deux feux, menée vers le large jusqu'au contour ; route recommandée du large jusqu'au
-  bout Est de la voie OSM, ligne de navigation de là au feu postérieur ; l'orientation est celle que porte la voie
-  OSM, contrôlée sur le relèvement vrai d'un feu à l'autre (grille + convergence) ;
+- alignements ([navigation].alignement, un ou plusieurs) : droite de leurs deux feux ; avec une voie OSM, route
+  recommandée du large (contour) jusqu'au bout Est de la voie et orientation de la voie ; sinon orientation lue sur le
+  plan du SHOM et route du début de son tracé au bord de l'eau du maître ; ligne de navigation de là au feu
+  postérieur ; orientation contrôlée sur le relèvement vrai d'un feu à l'autre (grille + convergence) ;
+- obstruction de brassiage inconnu à la source : QUASOU 2, sans VALSOU ni WATLEV (propositions de la fiche) ;
 - pontons flottants : voies OSM man_made=pier et floating=yes, leur partie en eau (§ 7.6.6) ; postes : objets
   « berth » d'OSM ; ducs-d'Albe, pontons et postes absents de ces sources : relevés de la fiche ([navigation]) ;
 - attributs que les sources ne donnent pas : propositions de la fiche ([navigation.propositions]), marquées `ecart` ;
@@ -92,9 +96,9 @@ FORMES_BALISE = {"stake": 1, "pole": 1, "perch": 1, "tower": 3, "lattice": 4, "p
 CARDINALES = {"north": 1, "east": 2, "south": 3, "west": 4}                                  # CATCAM
 VOYANTS = {"cone, point up": 1, "cylinder": 5, "x-shape": 7, "2 cones point together": 10,   # TOPSHP
            "2 cones base together": 11, "2 cones up": 13, "2 cones down": 14, "sphere": 3, "2 spheres": 4}
-RYTHMES = {"F": 1, "Fl": 2, "LFl": 3, "Q": 4, "VQ": 5, "UQ": 6, "Iso": 7, "Oc": 8}           # LITCHR
-TEINTES = {"1": "gold", "2": "black", "3": "red", "4": "green", "6": "yellow", "7": "grey"}  # aperçus
-LETTRES = {"1": "W", "3": "R", "4": "G", "6": "Y"}
+RYTHMES = {"F": 1, "Fl": 2, "LFl": 3, "Q": 4, "VQ": 5, "UQ": 6, "Iso": 7, "Oc": 8, "Al": 28}  # LITCHR
+TEINTES = {"1": "gold", "2": "black", "3": "red", "4": "green", "6": "yellow", "7": "grey", "10": "violet"}  # aperçus
+LETTRES = {"1": "W", "3": "R", "4": "G", "6": "Y", "10": "Vi"}
 
 
 def nul(v) -> bool:
@@ -248,10 +252,13 @@ def dessiner(fiche: dict, emprise, chemin: Path) -> dict[str, list[dict]]:
     # suivante ; tenir un compteur par classe dans le maître le jour où une marque est retirée.
     ids = lire_ids(chemin)
     presentes = set(pyogrio.list_layers(chemin)[:, 0])
+    # Les amers de l'étape 7 partagent LNDMRK_P : seuls les supports de feu sont à la navigation, reconnus à leurs feux
+    # (le SHOM ne leur donne pas toujours FUNCTN 33 : « 32,33 » à une tour radar, rien à une cheminée).
+    porteurs = {o["id_support"] for o in lire(chemin, "LIGHTS_P")} if "LIGHTS_P" in presentes else set()
     anciens, vus, remontees, poses = {}, {}, {}, {}
     for table in NAVIGATION:
         for o in lire(chemin, table) if table in presentes else []:
-            if table != "LNDMRK_P" or o["FUNCTN"] == "33":
+            if table != "LNDMRK_P" or o["id_monde"] in porteurs:
                 cle = (table, o["SORIND"].split(" ; ")[0], o.get("OBJNAM"))
                 anciens[(*cle, vus.setdefault(cle, 0))] = o["id_monde"]
                 vus[cle] += 1
@@ -264,10 +271,9 @@ def dessiner(fiche: dict, emprise, chemin: Path) -> dict[str, list[dict]]:
     for i in ids:
         numeros[i.split("-")[1]] = max(numeros.get(i.split("-")[1], 0), int(i.rsplit("-", 1)[1]))
     fidn = max(ids.values(), default=0)
-    # Les amers de l'étape 7 partagent LNDMRK_P : seuls les supports de feu (FUNCTN 33) sont à la navigation.
     objets = {table: [] for table in NAVIGATION} | {"ids": [{"id_monde": i, "fidn": f} for i, f in garde.items()]}
     if "LNDMRK_P" in presentes:
-        objets["LNDMRK_P"] = [o for o in lire(chemin, "LNDMRK_P") if o["FUNCTN"] != "33"]
+        objets["LNDMRK_P"] = [o for o in lire(chemin, "LNDMRK_P") if o["id_monde"] not in porteurs]
     vus = {}
 
     def objet(couche: str, geometrie, source: str, date: str, **attributs) -> str:
@@ -329,9 +335,10 @@ def dessiner(fiche: dict, emprise, chemin: Path) -> dict[str, list[dict]]:
         return round(float(sommet), 2) if niveaux["pm95"] < sommet < COTE_MAX else None
 
     ducs = {m["xy"]: du_shom("MORFAC_P", m, x3d_hauteur=cote(m["xy"])) for m in shom["morfac"]}
-    for d in nav["ducs"]:
-        objet("MORFAC_P", shapely.Point(d["point"]), "IGN BD ORTHO 20 cm, relevé de la fiche (ESTIME)",
-              nav["date_ortho"], CATMOR=d["catmor"], x3d_hauteur=d.get("cote") or cote(d["point"]))
+    for d in nav["ducs"]:   # `source` et `date` : ceux d'un relevé qui n'est pas fait sur la BD ORTHO
+        ducs[tuple(d["point"])] = objet(
+            "MORFAC_P", shapely.Point(d["point"]), d.get("source", "IGN BD ORTHO 20 cm, relevé de la fiche (ESTIME)"),
+            d.get("date", nav["date_ortho"]), CATMOR=d["catmor"], x3d_hauteur=d.get("cote") or cote(d["point"]))
 
     # --- Bouées, balises, amers porteurs de feu, et leurs esclaves.
     ouvrages = {o["id_monde"]: o["geometry"] for table in ("SLCONS_A", "SLCONS_L") for o in lire(chemin, table)}
@@ -351,12 +358,17 @@ def dessiner(fiche: dict, emprise, chemin: Path) -> dict[str, list[dict]]:
                     du_shom(table, esclaves[champ][identifiant] | {"xy": m["xy"]}, id_support=porteur)
             if (e := paires.get(m["inspireid"])) and e.get("seamark:radar_reflector") == "yes":
                 objet("RADRFL_P", shapely.Point(m["xy"]), f"OSM node/{e['id']}", date_osm, id_support=porteur)
+    for m in shom["morfac"]:   # feux portés par un duc-d'Albe du SHOM (Port 2000 : deux)
+        for identifiant in filter(None, (m.get("lights") or "").split(",")):
+            du_shom("LIGHTS_P", esclaves["lights"][identifiant] | {"xy": m["xy"]}, id_support=ducs[m["xy"]])
 
     # --- Épaves et obstructions : brassiage sous le ZH réel ; découvrante si le brassiage est négatif (WATLEV 4,
     # CATWRK 5 : coque visible, comme OpenSeaMap le dit de la seule épave qu'il porte), immergée sinon (WATLEV 3) ;
     # QUASOU 6 : « brassiage minimal connu ». Une sonde déjà remontée au maître est gardée tant qu'elle reste au-dessus
     # du fond : fonds.py abaisse le fond du MNT maître à cette sonde, et la refaire sur lui la remonterait d'un
-    # décimètre à chaque passe, MNT compris (gel 2).
+    # décimètre à chaque passe, MNT compris (gel 2). Brassiage inconnu à la source (« brassiage inconnu ») : QUASOU 2,
+    # ni VALSOU ni WATLEV (UOC 4.4.0, § 6.2.2, tableau 6.3 : WATLEV 3 ou 4, VALSOU vide) ; l'export les exigeant,
+    # la fiche les propose ([navigation.propositions]).
     with rasterio.open(chemin.with_name("mnt_maitre.tif")) as fichier:
         z = fichier.read(1)
         for couche, table in (("wrecks", "WRECKS_P"), ("obstrn", "OBSTRN_P")):
@@ -367,9 +379,10 @@ def dessiner(fiche: dict, emprise, chemin: Path) -> dict[str, list[dict]]:
                 valsou, motif = (deja["VALSOU"], deja["ecart_motif"]) if deja and deja["VALSOU"] < fond else (
                     np.floor(fond * 10 - 1) / 10,
                     f"sonde source {sonde:.2f} m sous le fond du MNT maître ({fond:.2f} m) : remontée au-dessus du fond")
+                inconnu = nul(m["brassiage"])
                 objet(table, shapely.Point(m["xy"]), source, DATE_EPAVES,
-                      OBJNAM=m.get("nom"), VALSOU=valsou if enfouie else sonde, QUASOU=6,
-                      WATLEV=4 if m["brassiage"] < 0 else 3, INFORM=m.get("caract_obj"),
+                      OBJNAM=m.get("nom"), VALSOU=valsou if enfouie else sonde, QUASOU=2 if inconnu else 6,
+                      WATLEV=None if inconnu else 4 if m["brassiage"] < 0 else 3, INFORM=m.get("caract_obj"),
                       CATWRK=5 if table == "WRECKS_P" and m["brassiage"] < 0 else None, ecart=enfouie,
                       ecart_motif=motif if enfouie else None)
 
@@ -392,26 +405,43 @@ def dessiner(fiche: dict, emprise, chemin: Path) -> dict[str, list[dict]]:
             if en_eau is not None and en_eau.length >= PONTON_MIN:
                 objet("PONTON_L", shapely.set_precision(en_eau, 0.01), f"OSM way/{voie}", date_osm,
                       OBJNAM=etiquettes.get("ref"))
-    for p in nav["pontons"]:
-        objet("PONTON_L", shapely.LineString(p["ligne"]), f"IGN BD ORTHO 20 cm, relevé de la fiche (ESTIME) : {p['lieu']}",
-              nav["date_ortho"])
+    for p in nav["pontons"]:   # `source` et `date` : ceux d'un relevé qui n'est pas fait sur la BD ORTHO
+        objet("PONTON_L", shapely.LineString(p["ligne"]),
+              f"{p.get('source', 'IGN BD ORTHO 20 cm, relevé de la fiche (ESTIME)')} : {p['lieu']}",
+              p.get("date", nav["date_ortho"]))
 
     # --- Alignement à deux marques (UOC, § 10.1.1, tableau 10.1 et figure 10, cas 1) : l'axe est la droite des deux
     # feux ; route recommandée (RECTRC, CATTRK 1 : sur des marques fixes) du large, au contour, jusqu'au bout Est de la
     # voie OSM ; ligne de navigation (NAVLNE, CATNAV 3 : alignement portant une route recommandée) de là au feu
-    # postérieur, par le feu antérieur. ORIENT : l'orientation publiée, que porte la voie OSM.
-    etiquettes, voie = voies[nav["alignement"]["osm"]]
-    orientation = float(etiquettes["seamark:navigation_line:orientation"])
-    feux = [nav["alignement"][feu] for feu in ("feu_avant", "feu_arriere")]
-    avant, arriere = (np.array(next(m["xy"] for m in shom["lndmrk"] if m["inspireid"] == feu)) for feu in feux)
-    axe = shapely.LineString([avant, avant + 20000.0 * (avant - arriere) / np.hypot(*(avant - arriere))])
-    axe = min(shapely.get_parts(axe.intersection(emprise)), key=lambda g: g.distance(shapely.Point(avant)))
-    bout = axe.interpolate(axe.project(shapely.Point(max(voie.coords)))).coords[0]   # bout Est de la voie, sur l'axe
-    source = f"OSM way/{nav['alignement']['osm']} (orientation) ; SHOM Balisage maritime {', '.join(feux)}"
-    objet("RECTRC_L", shapely.set_precision(shapely.LineString([min(axe.coords), bout]), 0.01), source, date_osm,
-          CATTRK=1, ORIENT=orientation)
-    objet("NAVLNE_L", shapely.set_precision(shapely.LineString([bout, avant, arriere]), 0.01), source, date_osm,
-          CATNAV=3, ORIENT=orientation)
+    # postérieur, par le feu antérieur. ORIENT : l'orientation publiée, que porte la voie OSM. Sans voie OSM (`osm`
+    # absent), l'orientation est celle que le plan du SHOM écrit sur la ligne (`orient`, `source`, `date`) et la route
+    # va du début du tracé du plan (`debut`, ramené sur l'axe) au bord de l'eau du maître, ou au feu antérieur s'il est
+    # en eau. `alignement` : une table ou une liste ; absent, aucun (un alignement dont les sources se contredisent
+    # n'est pas écrit). Supports des feux : toute marque du SHOM.
+    alignements = nav.get("alignement", [])
+    for alignement in [alignements] if isinstance(alignements, dict) else alignements:
+        feux = [alignement[feu] for feu in ("feu_avant", "feu_arriere")]
+        avant, arriere = (np.array(next(m["xy"] for c in shom for m in shom[c] if m["inspireid"] == feu)) for feu in feux)
+        if "osm" in alignement:
+            etiquettes, voie = voies[alignement["osm"]]
+            orientation = float(etiquettes["seamark:navigation_line:orientation"])
+            axe = shapely.LineString([avant, avant + 20000.0 * (avant - arriere) / np.hypot(*(avant - arriere))])
+            axe = min(shapely.get_parts(axe.intersection(emprise)), key=lambda g: g.distance(shapely.Point(avant)))
+            debut = min(axe.coords)
+            bout = axe.interpolate(axe.project(shapely.Point(max(voie.coords)))).coords[0]   # bout Est de la voie, sur l'axe
+            source, date = f"OSM way/{alignement['osm']} (orientation) ; SHOM Balisage maritime {', '.join(feux)}", date_osm
+        else:
+            orientation, u = alignement["orient"], (avant - arriere) / np.hypot(*(avant - arriere))
+            debut = tuple(arriere + u * np.dot(np.subtract(alignement["debut"], arriere), u))
+            terre = shapely.LineString([debut, avant]).intersection(solide)
+            bout = min(shapely.get_coordinates(terre), key=lambda p: np.hypot(*(p - debut)), default=avant)
+            source = f"{alignement['source']} ; SHOM Balisage maritime {', '.join(feux)}"
+            date = alignement["date"]
+        objet("RECTRC_L", shapely.set_precision(shapely.LineString([debut, bout]), 0.01), source, date,
+              CATTRK=1, ORIENT=orientation)
+        trace = [bout, avant, arriere] if np.hypot(*np.subtract(bout, avant)) > 0.01 else [avant, arriere]
+        objet("NAVLNE_L", shapely.set_precision(shapely.LineString(trace), 0.01), source, date,
+              CATNAV=3, ORIENT=orientation)
 
     # --- Propositions de la fiche ([navigation.propositions]) : attributs que les sources ne donnent pas, écrits au
     # maître et marqués `ecart` avec leur motif, pour la relecture.
@@ -469,8 +499,14 @@ def controler(zone: str, fiche: dict, emprise, chemin: Path) -> dict[str, list[d
     ok(not [o["id_monde"] for o in flottants if o["geometry"].intersects(solide)],
        f"{len(flottants)} bouées et pontons en eau, hors terres et ouvrages")
     balises = [o for o in objets.values() if o["table"].startswith("BCN")]
-    ok(all(o["id_support"] or solide.contains(o["geometry"]) or o["id_monde"] in hors for o in balises),
-       f"{len(balises)} balises : aucune en pleine eau sans support, hors celles que la fiche admet hors du patch")
+    # Balise en eau qui est sa propre structure (pieu, tourelle) ou dont le support n'est pas au maître : admise une à
+    # une par la fiche ([navigation.sans_support], identifiant SHOM et motif).
+    libres = {o["id_monde"]: motif for o in balises for i, motif in nav.get("sans_support", {}).items()
+              if str(o["SORIND"]).startswith(f"SHOM Balisage maritime {i}")}
+    ok(all(o["id_support"] or solide.contains(o["geometry"]) or o["id_monde"] in hors or o["id_monde"] in libres
+           for o in balises),
+       f"{len(balises)} balises : aucune en pleine eau sans support, hors celles que la fiche admet hors du patch ou "
+       f"sans support ({len(libres)})")
     portes = [o for o in objets.values() if o["id_support"]]
     ok(all(o["id_support"] in objets and o["geometry"].distance(objets[o["id_support"]]["geometry"])
            < TOLERANCE_SUPPORT for o in portes), f"{len(portes)} objets portés, chacun à moins de 20 m de son support")
@@ -486,8 +522,8 @@ def controler(zone: str, fiche: dict, emprise, chemin: Path) -> dict[str, list[d
        f"{len(bouees)} bouées : fond au ZH d'au moins leur tirant d'eau ({min(tirants.values()):.2f} à "
        f"{max(tirants.values()):.2f} m) ; le moins profond {min(fond[i] for i in tirants):.1f} m")
     obstacles = maitre["WRECKS_P"] + maitre["OBSTRN_P"]
-    ok(all(o["VALSOU"] < fond[o["id_monde"]] for o in obstacles),
-       f"{len(obstacles)} épaves et obstructions au-dessus du fond du MNT maître")
+    ok(all(not nul(o["VALSOU"]) and o["VALSOU"] < fond[o["id_monde"]] for o in obstacles),
+       f"{len(obstacles)} épaves et obstructions cotées, au-dessus du fond du MNT maître")
     feux = [o for o in objets.values() if o["table"] == "LIGHTS_P"]
     ok(all(nul(o["SECTR1"]) == nul(o["SECTR2"]) and (nul(o["SECTR1"]) or (
         0 <= o["SECTR1"] < 360 and 0 <= o["SECTR2"] < 360 and o["SECTR1"] != o["SECTR2"])) for o in feux),
@@ -497,7 +533,8 @@ def controler(zone: str, fiche: dict, emprise, chemin: Path) -> dict[str, list[d
         (xa, ya), (xp, yp) = o["geometry"].coords[-2:]   # feu antérieur, feu postérieur
         releve = (np.degrees(np.arctan2(xp - xa, yp - ya)) + geo.convergence(xa, ya)) % 360.0
         bouts = shapely.MultiPoint(o["geometry"].coords[-2:])
-        marques = [s["id_monde"] for s in maitre["LNDMRK_P"] if s["geometry"].distance(bouts) < 0.01]
+        marques = [s["id_monde"] for s in objets.values() if (s["table"] == "LNDMRK_P" or s["table"][:3] in ("BCN", "BOY"))
+                   and s["geometry"].distance(bouts) < 0.01]
         ok(len(marques) == 2 and abs(releve - o["ORIENT"]) < ECART_ALIGNEMENT,
            f"alignement {o['id_monde']} par ses deux marques ({', '.join(marques)}) : feu postérieur relevé du feu "
            f"antérieur au {releve:.2f}° vrai, à {np.hypot(xp - xa, yp - ya):.0f} m, pour ORIENT {o['ORIENT']:g}°")
@@ -513,6 +550,8 @@ def controler(zone: str, fiche: dict, emprise, chemin: Path) -> dict[str, list[d
 
     liste("aides et amers hors du contour du patch, admis par la fiche", [f"{nom(objets[i])} : {motif}"
                                                                    for i, motif in hors.items()])
+    liste("balises en eau sans support, admises par la fiche", [f"{nom(objets[i])} : {motif}"
+                                                              for i, motif in libres.items()])
 
     liste("feux (caractère, support)", [f"{nom(o)} {caractere(o)}"
                                         + (f" secteur {o['SECTR1']:g}-{o['SECTR2']:g}" if not nul(o["SECTR1"]) else "")
