@@ -1887,7 +1887,7 @@ case en dB au-dessus du bruit = `zero + code × pas_db` (vidéo brute, avant gai
 | ROLE_FICHIER_OBJETS3D | `objets3d` | (0.25.0) rôle de l'index des constructions posées sur le terrain |
 | ROLE_FICHIER_MONDE, ROLE_FICHIER_BALISAGE, ROLE_FICHIER_TUILES | `monde` ; `balisage` ; `tuiles` | (0.27.0) rôles des fichiers publiés d'une zone livrée par le projet Monde : `monde.json`, `balisage.json`, `tuiles/index.json` |
 | ROLE_FICHIER_BANQUE | `banque` | (0.28.0) rôle du catalogue de la banque 3D livrée avec le monde, `banque/catalogue.json` |
-| PREFIXES_SECONDAIRES | `decor3d/`, `carte/tuiles/`, `objets3d/`, `tuiles/`, `banque/` | (0.21.0, 0.25.0, 0.27.0, 0.28.0) dossiers du paquet dont les fichiers listés par l'empreinte se demandent par `fichier` |
+| PREFIXES_SECONDAIRES | `decor3d/`, `carte/tuiles/`, `objets3d/`, `tuiles/`, `banque/`, `remarquables/` | (0.21.0, 0.25.0, 0.27.0, 0.28.0) dossiers du paquet dont les fichiers listés par l'empreinte se demandent par `fichier` ; `remarquables/` : modèles des remarquables d'une zone du monde, posés par les `mobilier.json` des tuiles |
 | NUAGES_DEFAUT, PLUIE_DEFAUT, DECIMALES_METEO | 0.4, 0.0 ; 3 | (0.15.1) météo visuelle par défaut, décimales publiées |
 | FENETRES_FEUX, FENETRES_SIGNAUX, FENETRES_VUE | `tout_en_un`, `conning`, `feux`, `vue_conning`, `nl95` ; `tout_en_un`, `conning`, `signaux`, `vue_conning`, `zoellner` ; `tout_en_un`, `conning`, `vue`, `vue3d`, `vue_conning` | (J7) fenêtres admises pour les messages `feux`, `signal` et `vue` (0.15.1 : `vue3d`, son propre point de vue ; 0.16.0 : `vue_conning` ; 0.20.0 : `nl95`, `zoellner`) |
 | ACTIONS_SIGNAL | `motif`, `debut`, `fin` | (J7) actions d'un signal sonore |
