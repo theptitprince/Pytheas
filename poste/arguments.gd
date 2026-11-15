@@ -5,8 +5,7 @@
 #   --port-udp N           port UDP attendu (47301) ; le port_udp du message bienvenue fait foi
 #   --port-radar N         (J20) fenêtre radar : port UDP où arrive la vidéo radar (47302, PORT_VIDEO_DEFAUT)
 #   --radar-essai SPEC     (J20) essais, captures : réglages de l'écran radar au départ, « cle=valeur » séparés par
-#                          « , » (poste/radar/ecran_radar.gd, appliquer_essai : emission, portee, palette, gain, mer,
-#                          pluie, auto, trainees, nup, ebl1, vrm1, ebl2, vrm2)
+#                          « , » (clés : poste/radar/ecran_radar.gd, appliquer_essai)
 #   --plein-ecran          démarre en plein écran (0.16.0 : Phileas Vue y démarre d'office)
 #   --fenetre              (0.16.0) Phileas Vue en fenêtre, pas en plein écran (essais, captures)
 #   --poste NOM            (0.16.0) nom du PC annoncé au serveur (défaut : nom de l'ordinateur) : le poste instructeur

@@ -20,9 +20,15 @@
 # tirets. Interswitch TX A (X) / TX B (S), TUNE et AFC/MAN envoyés au serveur (UG 3.3–3.5, 3.16). Cap en haut :
 # gisements relatifs, relèvements vrais par le gyro ; nord en haut (gyro exigé) : chaque rayon est tourné du cap porté
 # par le rayon.
+# Alarmes (UG ch. 13) : buzzer tant qu'une alarme n'est pas acquittée, si BUZZER est sur ON (menu d'alarme au clic droit
+# sur la case d'alarme, avec les alarmes acquittées) ; bip de la cabine (poste/conning/sons.gd) ; BUZZER OFF coupe tout
+# son de l'écran et s'affiche en invite permanente (demande d'ETDEL, 15/11/2026). Case du curseur (UG 2.7, 9.17) :
+# distance, relèvement, TTG, LAT et LON du curseur, calculés sur la position GPS reçue.
 extends Control
 
 const Protocole := preload("res://reseau/protocole.gd")
+const Sons := preload("res://poste/conning/sons.gd")
+const Geo := preload("res://socle/geo.gd")
 const VideoRadar := preload("res://poste/radar/video_radar.gd")
 const Arpa := preload("res://poste/radar/arpa.gd")
 const SHADER_TRAITE := preload("res://poste/radar/traite.gdshader")
@@ -117,6 +123,11 @@ const ALARMES := {"compas": [0, "COMPASS"], "cpa": [1, "CPA/TCPA"], "perdue": [2
 		"nav": [3, "NAV SPEED"], "loch": [3, "LOG ERROR"], "plein": [4, "TRACKS FULL"], "tm": [5, "TM RESET"]}
 ## Clignotement des alarmes (ms : période, part allumée). ESTIME.
 const CLIGNOTEMENT := [1000, 600]
+## BUZZER (UG 13.3) : ESTIME ON, la notice ne donne pas le réglage d'usine. Menu d'alarme sous la case d'alarme : ligne
+## BUZZER, puis jusqu'à ALARMES_LISTE alarmes acquittées par priorité (UG 13.3 ; ordre des deux parties : ESTIME).
+const BUZZER_DEFAUT := true
+const MENU_ALARMES := Vector2(757, 260)
+const ALARMES_LISTE := 6
 ## Symboles des cibles (unités de référence). Forme d'après la CEI 62288 et OMI SN.1/Circ.243/Rev.2 (cercle de la cible
 ## suivie, cercle en segments pendant l'acquisition, lignes croisées de la cible perdue) et l'image du PCBME d'ETDEL
 ## (carré à coins de la cible de la fiche, numéro en bas à gauche, alarme rouge triangulaire) ; tailles ESTIME, mesurées
@@ -205,7 +216,8 @@ const ZONES := {
 	"mouvement": Rect2(657, 6, 63, 32), "presentation": Rect2(667, 46, 63, 18), "hdg": Rect2(738, 6, 225, 34),
 	"sog": Rect2(738, 46, 225, 34), "vecteurs_mode": Rect2(728, 98, 127, 18), "vecteurs_duree": Rect2(855, 98, 108, 18),
 	"trails": Rect2(728, 123, 235, 18), "alarme": Rect2(757, 232, 206, 28), "fiche": Rect2(757, 272, 206, 155),
-	"curseur": Rect2(600, 608, 363, 34),
+	# Zone d'aide, deux lignes jaunes : invites permanentes en haut, temporaires en bas (UG 2.9).
+	"aide": Rect2(600, 608, 363, 34),
 	# Touches du bas à droite : seules celles qui servent, sur une ligne, aux trois dernières places de la rangée du bas
 	# de l'image du PCBME d'ETDEL (tailles et espacement relevés).
 	"target": Rect2(740, 581, 56, 18), "pi": Rect2(812, 581, 51, 18), "centre": Rect2(887, 581, 76, 18),
@@ -218,6 +230,8 @@ const LIGNES_FICHE := ["TARGET", "RANGE", "T BRG", "CPA", "TCPA", "COG", "SOG", 
 const FICHES := ["SINGLE TARGET", "MULTI TARGET BY CPA", "MULTI TARGET BY RANGE"]
 const CIBLES_MULTI := 6
 const HAUTEUR_LIGNE_FICHE := 17.0
+## Case du curseur, curseur dans le cercle vidéo : à la place des touches du coin (UG 2.8), cinq lignes de 17 unités.
+const CASE_CURSEUR := Rect2(740, 514, 223, 85)
 ## Tableau EBL et VRM : lignes EBL 1, VRM 1, EBL 2, VRM 2 (UG 6.2).
 const TABLE_EBL := Rect2(758, 151, 205, 72)
 const COLONNE_VALEUR := 108.0
@@ -292,6 +306,14 @@ var cible_fiche := 0                   # numéro de la cible de la fiche ; 0 : a
 var cpa_limite := CPA_DEFAUT           # milles
 var tcpa_limite := TCPA_DEFAUT         # min
 var alarmes := {}
+var buzzer := BUZZER_DEFAUT
+var menu_alarmes := false
+var _sons: Sons                        # bip du buzzer (même générateur que la cabine)
+var _buzzer_journal := ""
+## Position du GPS (degrés ; NAN : aucune), pour la position du curseur.
+var lat_gps := NAN
+var lon_gps := NAN
+var _panne_gps_essai := INF            # --radar-essai : heure de simulation d'une panne du GPS
 var fiche_multi := 0                   # indice de FICHES
 ## Mouvement (indice de MOUVEMENTS) et décentrage : position du navire dans le cercle vidéo (unités de référence, depuis
 ## CENTRE) ; en TM, il suit l'estime du navire depuis l'ancre _tm_origine (où il était en _tm_decalage).
@@ -404,6 +426,8 @@ func _ready() -> void:
 	_liste_impulsion = _fermer_au_clic_droit(_liste(IMPULSIONS.map(func(i: Array) -> String: return i[0]),
 			_choisir_impulsion))
 	_liste_id = _fermer_au_clic_droit(_liste(IDS_CIBLES, func(i: int) -> void: id_cibles = i))
+	_sons = Sons.new()
+	add_child(_sons)
 	resized.connect(_placer)
 	_placer()
 	var erreur := video.ecouter(port_video)
@@ -477,6 +501,7 @@ func _process(_delta: float) -> void:
 		video.vider()                   # veille : plus aucun rayon, PPI vide
 		video.portee = NAN
 	_poursuivre()
+	_sonner()
 	_suivre_mouvement()
 	if video.effacee:
 		video.effacee = false
@@ -764,6 +789,9 @@ func _poursuivre() -> void:
 		if nom.begins_with("clic_droit:"):
 			_souris = Vector2(nom.get_slice(":", 1).to_float(), nom.get_slice(":", 2).to_float())
 			_clic_droit(Vector2.ZERO)
+			if _dans_ppi(_souris):
+				print("PHILEAS radar : curseur %s | GPS %.7f %.7f, SOG %.2f KT, heure %.1f s" % [
+						" | ".join(_lignes_curseur()), lat_gps, lon_gps, sog / NOEUD, video.heure])
 			continue
 		if nom.begins_with("clic:"):
 			_souris = Vector2(nom.get_slice(":", 1).to_float(), nom.get_slice(":", 2).to_float())
@@ -809,6 +837,37 @@ func _poursuivre() -> void:
 				arpa.extractions, arpa.cout_us / 1000.0 / tours])
 		arpa.cout_us = 0
 		arpa.extractions = 0
+
+
+## Buzzer (UG 13.2–13.3) : bip tant qu'une alarme n'est pas acquittée, BUZZER sur ON ; chaque changement au journal.
+func _sonner() -> void:
+	var affichee := _alarme_affichee()
+	_sons.bip = buzzer and not affichee.is_empty()
+	var etat := "alarme %s, buzzer %s (BUZZER %s" % ["aucune" if affichee.is_empty() else affichee,
+			"marche" if _sons.bip else "arrêt", "ON" if buzzer else "OFF"]
+	if etat != _buzzer_journal:
+		_buzzer_journal = etat
+		print("PHILEAS radar : %s, heure %.1f s)" % [etat, video.heure])
+
+
+## Écran masqué (_process arrêté) : buzzer coupé.
+func _notification(quoi: int) -> void:
+	if quoi == NOTIFICATION_VISIBILITY_CHANGED and _sons != null and not is_visible_in_tree():
+		_sons.bip = false
+		_buzzer_journal = ""
+
+
+## Alarmes acquittées, par priorité, ALARMES_LISTE au plus (UG 13.3).
+func _alarmes_acquittees() -> Array:
+	var liste := alarmes.keys().filter(func(cle: String) -> bool: return alarmes[cle])
+	liste.sort_custom(func(a: String, b: String) -> bool:
+		return ALARMES[a.get_slice(":", 0)][0] < ALARMES[b.get_slice(":", 0)][0])
+	return liste.slice(0, ALARMES_LISTE)
+
+
+func _rect_menu_alarmes() -> Rect2:
+	return Rect2(MENU_ALARMES, Vector2((ZONES["alarme"] as Rect2).size.x,
+			(1 + _alarmes_acquittees().size()) * HAUTEUR_LIGNE_FICHE))
 
 
 ## Alarme acquittée ; LOST TARGET acquittée : la cible est abandonnée, son numéro n'est pas repris avant le maximum
@@ -912,6 +971,13 @@ func afficher_navire(navire: Protocole.EtatNavire) -> void:
 		_cap_perdu_ms = Time.get_ticks_msec()   # défaut du compas (UG 4.2)
 	sog = navire.vitesse_fond if navire != null else NAN
 	cog = navire.route_fond if navire != null else NAN
+	lat_gps = navire.lat if navire != null else NAN
+	lon_gps = navire.lon if navire != null else NAN
+	if video.heure >= _panne_gps_essai:
+		sog = NAN                       # essais : panne du GPS simulée à l'entrée de l'écran
+		cog = NAN
+		lat_gps = NAN
+		lon_gps = NAN
 	var loch: Dictionary = navire.mesures.get(Protocole.INSTRUMENT_LOCH, {}) if navire != null else {}
 	u_eau = _grandeur(loch, "u_eau")
 	var travers := [_grandeur(loch, "v_eau_avant"), _grandeur(loch, "v_eau_arriere")].filter(
@@ -1049,6 +1115,8 @@ func _gui_input(evenement: InputEvent) -> void:
 func _zone(point: Vector2) -> String:
 	if menu_vitesse and _rect_menu_vitesse().has_point(point):
 		return "menu_vitesse"
+	if menu_alarmes and _rect_menu_alarmes().has_point(point):
+		return "menu_alarmes"
 	if pi_menu and CADRE_MENU.has_point(point):
 		return "menu_pi"
 	if cibles_menu and CADRE_MENU.has_point(point):
@@ -1074,6 +1142,13 @@ func _clic_gauche() -> void:
 		menu_vitesse = false            # menu fermé par tout clic ; une ligne choisie s'applique
 		if zone == "menu_vitesse":
 			_clic_menu_vitesse()
+		return
+	if menu_alarmes:
+		# Ligne BUZZER : bascule, le menu reste ouvert (fermé au clic droit, UG 13.3) ; ailleurs : menu fermé.
+		if zone == "menu_alarmes" and _souris.y < MENU_ALARMES.y + HAUTEUR_LIGNE_FICHE:
+			buzzer = not buzzer
+		elif zone != "menu_alarmes":
+			menu_alarmes = false
 		return
 	match zone:
 		"tx":
@@ -1313,6 +1388,10 @@ func _clic_droit(position_ecran: Vector2) -> void:
 		_annuler_reglage()
 	elif menu_vitesse:
 		menu_vitesse = false
+	elif menu_alarmes:
+		menu_alarmes = false            # UG 13.3
+	elif zone == "alarme":
+		menu_alarmes = true             # Alarm Facilities (UG 13.3)
 	elif zone == "tune" and emission and not afc:
 		_ouvrir_pave("tune", ZONES["tune"])
 	elif zone == "sog" and mode_vitesse == 2 and _souris.x - (ZONES["sog"] as Rect2).position.x < 167.0:
@@ -1837,6 +1916,8 @@ func appliquer_essai(spec: String) -> void:
 				derive = valeur.get_slice(";", 1).to_float() * NOEUD
 			"panne_gyro":
 				_panne_gyro_essai = valeur.to_float()
+			"panne_gps":
+				_panne_gps_essai = valeur.to_float()
 			"vrm_cible":
 				# VRM 1 posé à la distance de la cible de la fiche (contrôle de l'écho sous le VRM, navire décentré).
 				var c := arpa.cible(cible_fiche)
@@ -1952,6 +2033,7 @@ func _dessiner() -> void:
 	_dessiner_bas_gauche()
 	_dessiner_colonne()
 	_dessiner_menu_vitesse()
+	_dessiner_menu_alarmes()
 	_dessiner_pave()
 
 
@@ -2256,24 +2338,80 @@ func _dessiner_colonne() -> void:
 		_dessiner_fiche()
 	if emission:
 		_dessiner_vecteurs()
-	if pi_menu or cibles_menu:
+	if _dans_ppi(_souris):
+		# Case du curseur à la place des touches du coin (UG 2.8).
+		_dessus.draw_rect(_rect(CASE_CURSEUR), FOND)
+		_cadre(CASE_CURSEUR)
+		var lignes := _lignes_curseur()
+		for k in lignes.size():
+			_texte(Rect2(CASE_CURSEUR.position + Vector2(0, k * HAUTEUR_LIGNE_FICHE),
+					Vector2(CASE_CURSEUR.size.x, HAUTEUR_LIGNE_FICHE)), lignes[k], VERT, 0 if k == 0 else -1)
+	elif pi_menu or cibles_menu:
 		_cadre(TOUCHE_SORTIE, "sortie")
 		_texte(TOUCHE_SORTIE, "EXIT INDEX LINES" if pi_menu else "EXIT TARGET", VERT)
 	else:
 		for nom: String in ["target", "pi", "centre"]:
 			_cadre(ZONES[nom], nom)
 			_texte(ZONES[nom], nom.to_upper(), VERT)
-	# Lecture du curseur quand il est dans le PPI : distance et relèvement (vrai avec le gyro, sinon relatif).
-	r = ZONES["curseur"]
-	_cadre(r)
+	# Zone d'aide (UG 2.9) : invite permanente BUZZER OFF en haut (ESTIME : la notice ne dit pas comment l'appareil montre
+	# un buzzer coupé ; demande d'ETDEL), invite temporaire en bas.
+	r = ZONES["aide"]
+	var demi := Vector2(r.size.x, r.size.y / 2.0)
+	if not buzzer:
+		_texte(Rect2(r.position, demi), "BUZZER OFF", JAUNE)
 	if Time.get_ticks_msec() - _aide_ms < AIDE_MS:
-		_texte(r, _aide, JAUNE)         # aide en jaune (UG 2.9)
-	elif _dans_ppi(_souris) and emission:
-		var polaire := _polaire(_souris)
-		var vrai := _vrai(polaire.x)
-		var releve := vrai if is_finite(vrai) else _relatif(polaire.x)
-		_texte(r, "%s NM" % _distance(polaire.y), VERT, -1, 1.2)
-		_texte(r, "%05.1f° %s" % [fposmod(rad_to_deg(releve), 360.0), "T" if is_finite(vrai) else "R"], VERT, 1, 1.2)
+		_texte(Rect2(r.position + Vector2(0, demi.y), demi), _aide, JAUNE)
+
+
+## Case du curseur (UG 2.7, 9.17) : distance et relèvement depuis le navire, depuis le centre du cercle vidéo en veille ;
+## TTG à la SOG du GPS ; LAT et LON du curseur depuis la position GPS reçue, tirets sans position, gyro absent ou défaut
+## du compas (UG 2.7). CURSOR DISP sur BOTH, fixe (pas de menu NAV à l'écran).
+func _lignes_curseur() -> PackedStringArray:
+	var d := _souris - (_navire_ecran() if emission else CENTRE)
+	var ecran := fposmod(atan2(d.x, -d.y), TAU)
+	var vrai := _vrai(ecran)
+	var releve := vrai if is_finite(vrai) else _relatif(ecran)
+	var polaire := _polaire(_souris)    # depuis le navire
+	var ttg := polaire.y / sog / 60.0 if is_finite(sog) and sog > 0.0 else INF
+	var lat := "LAT --°--.--- -"
+	var lon := "LON ---°--.--- -"
+	var b := _vrai(polaire.x)
+	if is_finite(lat_gps) and is_finite(lon_gps) and is_finite(hdg) and is_finite(b):
+		# Plan local centré sur le GPS : nord grille = nord vrai à l'origine, facteur d'échelle 1.
+		var p := Geo.wgs84_depuis_plan_f64(polaire.y * cos(b), polaire.y * sin(b), lat_gps, lon_gps)
+		lat = "LAT " + _sexagesimal(p[0], 2, "N", "S")
+		lon = "LON " + _sexagesimal(p[1], 3, "E", "W")
+	return PackedStringArray(["CURSOR POSITION",
+			"%s NM  %05.1f° %s" % [_distance(d.length() / R_VIDEO * _echelle_affichee() * MILLE),
+					fposmod(rad_to_deg(releve), 360.0), "T" if is_finite(vrai) else "R"],
+			"TTG  %s MIN" % ("%.1f" % ttg if ttg < 999.95 else "---"), lat, lon])
+
+
+## Degrés décimaux → « 52°24.297 N » (minutes au millième, UG 2.7).
+static func _sexagesimal(degres: float, chiffres: int, positif: String, negatif: String) -> String:
+	var milliemes := roundi(absf(degres) * 60000.0)
+	return "%s°%06.3f %s" % [str(milliemes / 60000).pad_zeros(chiffres), (milliemes % 60000) / 1000.0,
+			positif if degres >= 0.0 else negatif]
+
+
+## Menu d'alarme sous la case d'alarme (UG 13.3) : ligne BUZZER (jaune au survol, UG 2.8), puis les alarmes acquittées
+## en rouge.
+func _dessiner_menu_alarmes() -> void:
+	if not menu_alarmes:
+		return
+	var cadre := _rect_menu_alarmes()
+	_dessus.draw_rect(_rect(cadre), FOND)
+	_cadre(cadre)
+	var ligne := Rect2(MENU_ALARMES, Vector2(cadre.size.x, HAUTEUR_LIGNE_FICHE))
+	var couleur := JAUNE if ligne.has_point(_souris) else VERT
+	_texte(ligne, "BUZZER", couleur, -1)
+	_texte(ligne, "ON" if buzzer else "OFF", couleur, 1)
+	var liste := _alarmes_acquittees()
+	for k in liste.size():
+		var rect := Rect2(MENU_ALARMES + Vector2(0, (k + 1) * HAUTEUR_LIGNE_FICHE), ligne.size)
+		if k == 0:
+			_trait(rect.position, rect.position + Vector2(rect.size.x, 0), VERT)
+		_texte(rect, ALARMES[(liste[k] as String).get_slice(":", 0)][1], ROUGE, -1)
 
 
 ## T/R VECTORS et leur durée (UG 5.6–5.7), en émission seulement ; données orange si leur mode diffère du mouvement
