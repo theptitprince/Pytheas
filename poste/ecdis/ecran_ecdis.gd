@@ -5,8 +5,9 @@
 # Étape 1 (validée par ETDEL le 14/11/2026) : carte S-57, navire propre, configuration de l'affichage. Étape 2 : cibles
 # AIS, CPA et TCPA calculés sur les messages AIS reçus, ERBL, Distance Line, Chart Query ; panneau CID complet (pages,
 # fenêtre Docking, HUD widgets). Étape 3 : préparation et suivi des routes (poste/ecdis/routes_ecdis.gd, calculs dans
-# poste/ecdis/route_ecdis.gd), page CID Route, fenêtres Bearing to Wheelover et Steering Mode & Route Info. Ni pistes
-# radar, ni contrôle de la route, ni alertes (étape 4).
+# poste/ecdis/route_ecdis.gd), page CID Route, fenêtres Bearing to Wheelover et Steering Mode & Route Info. Étape 4 :
+# contrôle de la route (onglets Dngrs et CPs), Chart Dangers (poste/ecdis/veille_ecdis.gd, calculs dans
+# poste/ecdis/dangers_ecdis.gd), alertes, indicateur et buzzer (poste/ecdis/alertes_ecdis.gd). Ni pistes radar.
 #
 # Carte : rendu S-57 commun (socle/carte_s57/carte_s57.gd), palettes Day Bright, Dusk, Night (S-52) ; « Overscale »
 # orange quand l'échelle dépasse celle de la cellule sous le navire, trame de pointillés verticaux au-delà du double
@@ -44,6 +45,9 @@ const RequeteS57 := preload("res://poste/ecdis/requete_s57.gd")
 const HudEcdis := preload("res://poste/ecdis/hud_ecdis.gd")
 const RouteEcdis := preload("res://poste/ecdis/route_ecdis.gd")
 const RoutesEcdis := preload("res://poste/ecdis/routes_ecdis.gd")
+const DangersEcdis := preload("res://poste/ecdis/dangers_ecdis.gd")
+const AlertesEcdis := preload("res://poste/ecdis/alertes_ecdis.gd")
+const VeilleEcdis := preload("res://poste/ecdis/veille_ecdis.gd")
 
 static var fichier_reglages := "user://ecdis.cfg"
 
@@ -132,8 +136,10 @@ const MOIS := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "O
 const SOUS_MENUS := [["Routes", [["Monitor Route", "monitor"], ["ETA Calculator", "eta"], ["Route ETA", "route_eta"],
 		["Required Speed", "vitesse_requise"], ["Edit Route", "edit"], ["Route Status", "statut"],
 		["Route Display Settings", "affichage_route"]]], ["Targets", [["Selected Target", "cible"], ["Multiple Targets", "liste"], ["AIS Display", "ais"],
-		["Limits and Settings", "limites"]]], ["Charts", [["Settings", "chart"], ["Chart Query", "requete"]]],
+		["Limits and Settings", "limites"]]], ["Charts", [["Settings", "chart"], ["Chart Query", "requete"],
+		["Chart Dangers", "dangers"]]],
 		["NAV Tools", [["Distance Line", "distance"], ["Display Settings", "display"]]],
+		["Alerts", [["Alerts", "alertes"], ["Mute Settings", "sourdine"]]],
 		["Brilliance", [["Day Night Modes", "brilliance"]]]]
 const PAS_TRAME := 12.0
 const TIRET_TRAME := 2.0
@@ -240,6 +246,16 @@ var _police_grasse := SystemFont.new()
 var _etiquette_securite: Label
 var _huds := {}                              # genre → HudEcdis
 var _routes := RoutesEcdis.new()             # routes : préparation, suivi, dessin, page CID Route
+var _alertes := AlertesEcdis.new()           # étape 4 : alertes, indicateur, fenêtre Alerts, buzzer
+var _veille := VeilleEcdis.new()             # étape 4 : Chart Dangers (Safety Checking), Crossing Safety Contour
+var _dangereuses_avant := {}                 # MMSI dangereuses et perdues au relevé précédent (alerte rouverte)
+var _perdues_avant := {}
+var _alertes_avant := {}
+var _navire_alertes := ""                    # navire/modèle des alertes suivies
+var _capteurs_vus := {}                    # données de navigation déjà reçues valides (alertes de capteur)
+var _texte_indicateur := ""
+var _phase_barres := false
+var _essai_acquitter := INF                  # --ecdis-essai acquitter=<heure> : tout acquitter à cette heure
 
 var _zone: Protocole.Zone = null
 var _description: Protocole.DescriptionNavire = null
@@ -310,6 +326,8 @@ func _ready() -> void:
 		CiblesAis.controler()
 		CalculsEcdis.controler()
 		RouteEcdis.controler()
+		DangersEcdis.controler()
+		AlertesEcdis.controler()
 	# ESTIME : police sans empattement, comme les écritures du VisionMaster.
 	_police.font_names = PackedStringArray(["Arial", "Segoe UI", "Liberation Sans", "sans-serif"])
 	_police_grasse.font_names = _police.font_names
@@ -356,6 +374,10 @@ func _ready() -> void:
 	_construire_fenetres()
 	_routes.e = self
 	_routes.construire()
+	_alertes.e = self
+	_alertes.construire()
+	_veille.e = self
+	_veille.construire()
 	_contexte = _liste([], _choisir_contexte)
 	_liste_presentation = _liste(["N UP", "C UP"], func(i: int) -> void: _presenter(i == 0))
 	_liste_cid = _liste([], _choisir_cid)
@@ -417,19 +439,34 @@ func ajouter_rendu(nom_zone: String, chemin: String, donnees: Dictionary) -> voi
 
 
 func afficher_description(description: Protocole.DescriptionNavire) -> void:
+	# Autre navire (ou autre modèle sous le même nom) : ses acquittements ne valent plus (comme conning_onglets.gd).
+	var navire := "%s/%s" % [description.nom, description.modele] if description != null else ""
+	if navire != _navire_alertes and not _navire_alertes.is_empty():
+		_alertes.oublier()
+	_navire_alertes = navire
 	_description = description
 	_routes.recalculer()
 
 
 ## État de la carte (navire propre tel que le donnent ses instruments : etat_carte_mesure du poste) et navire du flux
-## (mesures, instruments en service, messages AIS reçus) ; null : aucun.
+## (mesures, instruments en service, messages AIS reçus) ; null : aucun. Fenêtre hors du rôle ECDIS : rien ne tourne.
 func recevoir_etat(etat_carte: Protocole.Etat, navire: Protocole.EtatNavire) -> void:
+	if not is_visible_in_tree():
+		return
 	_mesure = navire
 	_hors_ligne = false
 	if str(etat_carte.exercice) != _exercice:
+		# Nouvel exercice : trace et historiques repartent de zéro ; au premier état (exercice encore inconnu), les
+		# acquittements reçus à l'embarquement (etat_acquittements, avant le premier état) sont gardés : le suivi des
+		# alarmes oublie lui-même un exercice qui change (alarmes_partagees.gd, regler_pas).
+		var premier := _exercice.is_empty()
 		_exercice = str(etat_carte.exercice)
-		_trace.clear()                        # nouvel exercice : trace et historiques repartent de zéro
+		_trace.clear()
 		_profondeurs_hist.clear()
+		if not premier:
+			_alertes.oublier_entrees()
+			_veille.oublier()
+	_alertes.suivi.regler_pas(etat_carte.exercice, etat_carte.pas)
 	var propre := etat_carte.navire(navire.nom) if navire != null else null
 	_propre = propre if propre != null and Carte2D.position_connue(propre) else null
 	if _cap_valide():
@@ -446,6 +483,8 @@ func recevoir_etat(etat_carte: Protocole.Etat, navire: Protocole.EtatNavire) -> 
 	_analyser_cibles()
 	_maj_fenetres_cibles()
 	_routes.maj_etat()
+	_veille.maj_etat()
+	_relever_alertes()
 	_maj_huds()
 	_redessiner_barres()
 	if _f_docking != null and _f_docking.visible:
@@ -503,6 +542,93 @@ func nouvelle_session() -> void:
 	_distance.clear()
 	_maj_distance()
 	_liste_mmsi = PackedInt64Array([-1])
+	_alertes.oublier_entrees()                # acquittements du navire gardés (arrivent avant ou après ce point)
+	_veille.oublier()
+	_dangereuses_avant.clear()
+	_perdues_avant.clear()
+	_capteurs_vus.clear()
+
+
+## Acquittement d'une alerte venu du poste : envoi au serveur (Callable(code) -> int), acquittements du navire reçus.
+func regler_envoi_acquittement(envoyer: Callable) -> void:
+	_alertes.suivi.envoyer = envoyer
+
+
+func afficher_acquittements(acquittements: Dictionary) -> void:
+	_alertes.suivi.recevoir(acquittements)
+	_redessiner_barres()
+
+
+# --- Alertes (étape 4, poste/ecdis/alertes_ecdis.gd) ------------------------------------------------------------------
+
+## Alertes du moment, relevées à chaque état : capteurs (UG 7-10 : capteurs de la navigation, Alarm), cibles
+## (CPA/TCPA Limit, Lost Target : une cible nouvelle rouvre l'alerte), Chart Dangers et Crossing Safety Contour, route
+## surveillée, Long Mute Length.
+func _relever_alertes() -> void:
+	var a := {}
+	if _mesure != null:
+		# Donnée inutilisable : capteur hors service, ou mesure perdue après avoir été reçue (au démarrage, l'ECDIS attend
+		# la première phrase du capteur).
+		var gps := _absent(Protocole.INSTRUMENT_GPS)
+		var gyro := _absent(Protocole.INSTRUMENT_GYRO)
+		var cog_attendu := not (is_finite(_mesure.vitesse_fond) and _mesure.vitesse_fond < COG_MIN)
+		for c: Array in [["position_unusable", is_finite(_mesure.lat) and is_finite(_mesure.lon), gps, "GPS"],
+				["true_heading_unusable", is_finite(_mesure.cap_vrai), gyro, "Gyro"],
+				["speed_over_ground_unusable", is_finite(_mesure.vitesse_fond), gps, "GPS"],
+				["course_over_ground_unusable", is_finite(_mesure.route_fond) or not cog_attendu, gps, "GPS"]]:
+			if bool(c[1]):
+				_capteurs_vus[c[0]] = true
+			elif bool(c[2]) or _capteurs_vus.has(c[0]):
+				a[c[0]] = {"details": "Source: %s." % c[3]}
+	var dangereuses := {}
+	var perdues := {}
+	for c in _cibles:
+		var mmsi := int(c["mmsi"])
+		if bool(c["dangereuse"]):
+			dangereuses[mmsi] = true
+		if bool(c["perdue"]) and _activees.has(mmsi):
+			perdues[mmsi] = true
+	if not dangereuses.is_empty():
+		a["cpa_tcpa_limit"] = {"details": _noms_cibles(dangereuses),
+				"nouveau": dangereuses.keys().any(func(m: int) -> bool: return not _dangereuses_avant.has(m))}
+	if not perdues.is_empty():
+		a["lost_target"] = {"details": _noms_cibles(perdues),
+				"nouveau": perdues.keys().any(func(m: int) -> bool: return not _perdues_avant.has(m))}
+	_dangereuses_avant = dangereuses
+	_perdues_avant = perdues
+	a.merge(_veille.alertes())
+	a.merge(_routes.alertes())
+	if _alertes.sourdine_longue():
+		a["long_mute_length"] = {"details": "Unlimited" if _alertes.sourdine_illimitee else "%d min" % int(_alertes.duree_sourdine)}
+	_alertes.relever(a)
+	if _essai_acquitter < 0.0 and is_finite(_heure_etat):
+		_essai_acquitter = _heure_etat - _essai_acquitter
+	if is_finite(_essai_acquitter) and is_finite(_heure_etat) and _heure_etat >= _essai_acquitter:
+		_essai_acquitter = INF
+		for l in _alertes.liste():
+			_alertes.acquitter(str(l["nom"]))
+		print("PHILEAS ECDIS essai : alertes acquittées h=%.1f" % _heure_etat)
+	if not essai.is_empty():
+		for nom: String in a:
+			if not _alertes_avant.has(nom):
+				print("PHILEAS ECDIS alerte %s h=%.1f lat=%.7f lon=%.7f n=%.1f e=%.1f sog=%.2f details=\"%s\"" % [nom,
+						_heure_etat, _mesure.lat if _mesure != null else NAN, _mesure.lon if _mesure != null else NAN,
+						_mesure.n if _mesure != null else NAN, _mesure.e if _mesure != null else NAN,
+						_mesure.vitesse_fond / NOEUD if _mesure != null else NAN, str(a[nom].get("details", ""))])
+		var ind := _alertes.etat_indicateur()
+		var texte := "%s|%s" % [ind["texte"], "acq" if bool(ind["acquittee"]) else "clignote"]
+		if texte != _texte_indicateur:
+			_texte_indicateur = texte
+			print("PHILEAS ECDIS indicateur h=%.1f : %s" % [_heure_etat, texte])
+	_alertes_avant = a
+
+
+func _noms_cibles(mmsis: Dictionary) -> String:
+	var noms := PackedStringArray()
+	for c in _cibles:
+		if mmsis.has(int(c["mmsi"])):
+			noms.append(str(c["nom"]) if not str(c["nom"]).is_empty() else str(c["mmsi"]))
+	return ", ".join(noms)
 
 
 ## Indice du premier point de la trace d'heure ≥ `heure` (recherche par dichotomie).
@@ -572,6 +698,12 @@ func _process(_delta: float) -> void:
 		var lignes := _textes_curseur()
 		for i in lignes.size():
 			_valeurs_curseur[i].text = lignes[i]
+	_alertes.maj()
+	var phase := AlertesEcdis.clignote()
+	if phase != _phase_barres:
+		_phase_barres = phase                  # indicateur et icône clignotants
+		if bool(_alertes.etat_indicateur()["clignote"]):
+			_redessiner_barres()
 	if _etiquette_securite != null and is_instance_valid(_etiquette_securite):
 		var valeur := carte.isobathe_securite()
 		_etiquette_securite.text = "Safety contour shown: %s" % ("%.1f m" % valeur if is_finite(valeur) else "none")
@@ -750,6 +882,8 @@ func _gui_input(event: InputEvent) -> void:
 				_ouvrir_liste(_liste_presentation, b.position)
 			"stnd":
 				_ouvrir_fonction("chart")
+			"alerte":
+				_alertes.ouvrir()                 # clic droit sur l'indicateur : fenêtre Alerts (UG 7-3)
 			"":
 				if _sur_carte(b.position):
 					_ouvrir_contexte(b.position)
@@ -836,6 +970,12 @@ func _cliquer(zone: String) -> void:
 			_ouvrir_fonction("ais")
 		"route":
 			_routes.cliquer_bandeau()
+		"alerte":
+			_alertes.acquitter_indicateur()
+		"sourdine":
+			_alertes.basculer_sourdine()
+		"icone_dangers":
+			_ouvrir_fonction("dangers")
 		"onglet_prec", "onglet_suiv":
 			var i := 0
 			for k in PAGES.size():
@@ -1360,6 +1500,8 @@ func charger_reglages() -> void:
 	for k in 2:
 		_vrm[k] = clampf(_lire(f, "vrm%d" % (k + 1), VRM_DEFAUT[k]), 0.0, VRM_MAX)
 	_routes.lire_reglages(f)
+	_alertes.lire_reglages(f)
+	_veille.lire_reglages(f)
 
 
 static func _lire(f: ConfigFile, cle: String, defaut: Variant) -> Variant:
@@ -1383,6 +1525,8 @@ func _enregistrer() -> void:
 	for cle: String in profondeurs:
 		valeurs["profondeur_" + cle] = profondeurs[cle]
 	valeurs.merge(_routes.reglages())
+	valeurs.merge(_alertes.reglages())
+	valeurs.merge(_veille.reglages())
 	for cle: String in valeurs:
 		f.set_value("ecdis", cle, valeurs[cle])
 	var erreur := f.save(fichier_reglages)
@@ -1395,7 +1539,9 @@ func _enregistrer() -> void:
 ## page=default|docking|environment|route|sea, curseur, cid=0, activer=<nom ou MMSI> (répétable), choisir=<nom ou MMSI>,
 ## journal (cibles et calculs dans la sortie), ais=0 (Enable Input décoché), erbl (ERBL 1 et 2 allumés), distance (trois points posés autour du
 ## navire), requete=x:y (Chart Query au point, fractions de la carte), hud=<genre> (répétable), docking ; route_* :
-## routes (poste/ecdis/routes_ecdis.gd, essai()).
+## routes (poste/ecdis/routes_ecdis.gd, essai()) ; étape 4 : acquitter=<heure de simulation, s> (toutes les alertes
+## acquittées dans cette fenêtre), lookahead=<N>nm|<N>min, menu=dangers|alertes|sourdine ; avec un essai, alertes et
+## indicateur écrits dans la sortie.
 func appliquer_essai(spec: String) -> void:
 	for morceau in spec.split(",", false):
 		var cle := morceau.get_slice("=", 0).strip_edges()
@@ -1449,6 +1595,21 @@ func appliquer_essai(spec: String) -> void:
 				_basculer_hud(valeur)
 			"docking":
 				_basculer(_f_docking)
+			"acquitter":
+				# Heure de simulation, ou « +N » : N s après le premier état reçu.
+				_essai_acquitter = -valeur.to_float() if valeur.begins_with("+") else valeur.to_float()
+			"danger_choisi":
+				_veille.essai_choisir = true
+			"alerte_details":
+				_alertes.essai_details = true
+			"groupes":
+				_alertes.trier_groupes = true
+			"lookahead":
+				_veille.en_temps = valeur.ends_with("min")
+				if _veille.en_temps:
+					_veille.avance_min = valeur.trim_suffix("min").to_float()
+				else:
+					_veille.avance_nm = valeur.trim_suffix("nm").to_float()
 			"menu":
 				if valeur == "charts" or valeur == "targets":
 					_menu.visible = true
@@ -1514,6 +1675,7 @@ func _dessiner_dessus() -> void:
 	if _carte_tenue:
 		return
 	_dessiner_requete(vue)
+	_veille.dessiner(_dessus, vue, _intensite())
 	_dessiner_trace(vue)
 	_dessiner_distance(vue)
 	if _pose != null and _propre != null:
@@ -1730,6 +1892,11 @@ func _dessiner_coque(vue: Transform2D, n: float, e: float, cap_grille: float, te
 ## sa longueur dépasse le triangle ; choisie : carré tireté ; dangereuse : rouge ; perdue (activée) : croix.
 func _dessiner_cibles(vue: Transform2D) -> void:
 	var px_m := echelle_px_par_m()
+	# Étape 4 (UG 9-6, 9-7) : cible dangereuse rouge clignotante jusqu'à l'acquittement de CPA/TCPA Limit, puis rouge
+	# fixe ; croix d'une cible perdue clignotante jusqu'à l'acquittement de Lost Target.
+	var eteinte := not AlertesEcdis.clignote()
+	var cpa_clignote := eteinte and _alertes.active("cpa_tcpa_limit") and not _alertes.acquittee("cpa_tcpa_limit")
+	var perte_clignote := eteinte and _alertes.active("lost_target") and not _alertes.acquittee("lost_target")
 	for c in _cibles_montrees():
 		var mmsi := int(c["mmsi"])
 		var q: Vector2 = c["p"]
@@ -1737,7 +1904,7 @@ func _dessiner_cibles(vue: Transform2D) -> void:
 		if not Rect2(Vector2(-60.0, -60.0), _zone_carte.size + Vector2(120.0, 120.0)).has_point(o):
 			continue
 		var active := _activees.has(mmsi)
-		var teinte := _c("DNGHL") if bool(c["dangereuse"]) else _c("ARPAT")
+		var teinte := _c("DNGHL") if bool(c["dangereuse"]) and not cpa_clignote else _c("ARPAT")
 		var v: Vector2 = c["v"]
 		var cap: float = c["cap_g"]
 		var angle := cap if is_finite(cap) else (atan2(v.y, v.x) if is_finite(v.x) and v != Vector2.ZERO else 0.0)
@@ -1761,7 +1928,7 @@ func _dessiner_cibles(vue: Transform2D) -> void:
 			if is_finite(v.x) and v != Vector2.ZERO:
 				var g := v * duree_vecteur * 60.0
 				_tirets(_dessus, o, o + vue.basis_xform(Repere.point_carte(g.x, g.y)), 6.0, 4.0, teinte, 1.5, _visible())
-			if bool(c["perdue"]):
+			if bool(c["perdue"]) and not perte_clignote:
 				var r := taille.x * 0.6
 				var rouge := _c("DNGHL")
 				_dessus.draw_line(o - Vector2(r, r), o + Vector2(r, r), rouge, 2.0, true)
@@ -1942,12 +2109,13 @@ func _dessiner_barres() -> void:
 
 
 ## Upper Toolbar compacte calée à droite (UG 2-7, 2-9) : HDG/COG et STW/SOG (libellé sur fond mauve, valeur en creux,
-## unité, source ; ligne du vecteur en vigueur plus claire), AIS (UG 3-26), S-57 - Metres et T Vector, N UP/C UP, TM,
-## échelle, affichage de la carte et route (« No Route Loaded », « Route MON: <nom> », UG 2-7). Pas de case vide ;
-## alertes : étape 4.
+## unité, source ; ligne du vecteur en vigueur plus claire), AIS (UG 3-26) sur T Vector, S-57 - Metres sur la route
+## (« No Route Loaded », « Route MON: <nom> »), N UP/C UP, TM, échelle ; Alert Status Indicator sur le champ des
+## messages permanents (affichage de la carte), sourdine du buzzer et icône des dangers (UG 2-7, 3-45, 7-3, 7-7) ; dans
+## l'ordre de la figure UG 2-7.
 func _dessiner_haut() -> void:
 	var h := H_HAUT * 0.5
-	var largeurs := [136.0, 136.0, 40.0, 124.0, 176.0, 176.0]
+	var largeurs := [136.0, 136.0, 124.0, 150.0, 176.0, 176.0, 46.0]
 	var total := 0.0
 	for l: float in largeurs:
 		total += l
@@ -1980,19 +2148,20 @@ func _dessiner_haut() -> void:
 			_texte_dans(Rect2(r.position.x + 106.0, y, 30.0, h), d[3], LIBELLE, TAILLE_PETITE - 2)
 	x += largeurs[0] + largeurs[1]
 	# AIS Display (UG 3-26) : barre blanche en travers quand l'entrée AIS est coupée.
-	var r_ais := Rect2(x + 1.0, 1.0, largeurs[2] - 2.0, H_HAUT - 2.0)
+	var r_ais := Rect2(x + 1.0, 1.0, largeurs[2] - 2.0, h - 2.0)
 	_case(r_ais, "ais", "AIS", CASE_TEXTE)
 	if not ais_entree:
-		_cv.draw_line(r_ais.position + Vector2(4.0, r_ais.size.y - 4.0), r_ais.position + Vector2(r_ais.size.x - 4.0, 4.0),
-				BLANC, 2.0, true)
-	x += largeurs[2]
-	_case(Rect2(x + 1.0, 1.0, largeurs[3] - 2.0, h - 2.0), "", "S-57 - Metres", CASE_TEXTE)
+		_cv.draw_line(r_ais.position + Vector2(r_ais.size.x * 0.5 - 14.0, r_ais.size.y - 2.0),
+				r_ais.position + Vector2(r_ais.size.x * 0.5 + 14.0, 2.0), BLANC, 2.0, true)
 	_case(Rect2(x + 1.0, h + 1.0, 58.0, h - 2.0), "", "T Vector", CASE_TEXTE)
-	var r_duree := Rect2(x + 61.0, h + 2.0, largeurs[3] - 63.0, h - 4.0)
+	var r_duree := Rect2(x + 61.0, h + 2.0, largeurs[2] - 63.0, h - 4.0)
 	_zones["duree"] = r_duree
 	_creux(r_duree)
 	_texte_dans(r_duree, "%s min" % String.num(duree_vecteur, 1), JAUNE if _reglage == "duree" or _survol == "duree"
 			else VERT, TAILLE_PETITE - 1, HORIZONTAL_ALIGNMENT_CENTER)
+	x += largeurs[2]
+	_case(Rect2(x + 1.0, 1.0, largeurs[3] - 2.0, h - 2.0), "", "S-57 - Metres", CASE_TEXTE)
+	_case(Rect2(x + 1.0, h + 1.0, largeurs[3] - 2.0, h - 2.0), "route", _routes.texte_bandeau(), CASE_TEXTE)
 	x += largeurs[3]
 	var demi: float = largeurs[4] * 0.5
 	_case(Rect2(x + 1.0, 1.0, demi - 2.0, h - 2.0), "presentation", "N UP" if nord_en_haut else "C UP", CASE_TEXTE)
@@ -2004,8 +2173,62 @@ func _dessiner_haut() -> void:
 	x += largeurs[4]
 	var affichage := "Base Chart Display" if _base_tenue else ("All Chart Display" if couches == CarteS57.TOUT
 			else "Standard Chart Display")
-	_case(Rect2(x + 1.0, 1.0, size.x - x - 2.0, h - 2.0), "", affichage, CASE_TEXTE)
-	_case(Rect2(x + 1.0, h + 1.0, size.x - x - 2.0, h - 2.0), "route", _routes.texte_bandeau(), CASE_TEXTE)
+	_indicateur(Rect2(x + 1.0, 1.0, largeurs[5] - 2.0, h - 2.0))
+	_case(Rect2(x + 1.0, h + 1.0, largeurs[5] - 2.0, h - 2.0), "", affichage, CASE_TEXTE)
+	x += largeurs[5]
+	_bouton_sourdine(Rect2(x + 1.0, 1.0, 21.0, h - 2.0))
+	_icone_dangers(Rect2(x + 23.0, 1.0, size.x - x - 24.0, h - 2.0))
+
+
+## Alert Status Indicator (UG 7-3, 7-4) : alerte non acquittée la plus prioritaire sur fond clignotant (rouge, orangé),
+## Alarms/Warnings Present sur fond fixe, Caution en jaune, No Alerts sur le fond du système.
+func _indicateur(r: Rect2) -> void:
+	var ind := _alertes.etat_indicateur()
+	var p := int(ind["priorite"])
+	var fond := CASE_TEXTE
+	var encre := BLANC
+	if p == AlertesEcdis.ALARM or p == AlertesEcdis.WARNING:
+		if not bool(ind["clignote"]) or _phase_barres:
+			fond = _alertes.couleur(p)
+			encre = BLANC if p == AlertesEcdis.ALARM else Color.BLACK
+	elif p == AlertesEcdis.CAUTION:
+		encre = _alertes.couleur(p)
+	_cv.draw_rect(r, fond)
+	_cv.draw_rect(r, FILET_SOMBRE, false, 1.0)
+	_zones["alerte"] = r
+	_texte_dans(r, str(ind["texte"]), JAUNE if _survol == "alerte" and fond == CASE_TEXTE else encre, TAILLE_PETITE - 1,
+			HORIZONTAL_ALIGNMENT_CENTER)
+
+
+## Sourdine du buzzer (UG 7-7) : haut-parleur, barré d'un trait blanc en sourdine.
+func _bouton_sourdine(r: Rect2) -> void:
+	_cv.draw_rect(r, CASE_TEXTE)
+	_cv.draw_rect(r, FILET_SOMBRE, false, 1.0)
+	_zones["sourdine"] = r
+	var c := r.get_center()
+	var t := JAUNE if _survol == "sourdine" else Color8(250, 220, 80)
+	_cv.draw_colored_polygon(PackedVector2Array([c + Vector2(-7, -2), c + Vector2(-4, -2), c + Vector2(0, -6),
+			c + Vector2(0, 6), c + Vector2(-4, 2), c + Vector2(-7, 2)]), t)
+	_cv.draw_arc(c + Vector2(1, 0), 4.0, -0.9, 0.9, 8, t, 1.2, true)
+	_cv.draw_arc(c + Vector2(1, 0), 7.0, -0.9, 0.9, 8, t, 1.2, true)
+	if _alertes.en_sourdine():
+		_cv.draw_line(r.position + Vector2(2, r.size.y - 2), r.end - Vector2(2, r.size.y - 2), BLANC, 2.0, true)
+
+
+## Icône des dangers (UG 3-45, 4-72) : fond rouge (danger non vu), jaune (prudence), sinon fond du système ; clic :
+## fenêtre Chart Dangers.
+func _icone_dangers(r: Rect2) -> void:
+	var etat := _veille.etat_icone()
+	var fond := CASE_TEXTE if etat.is_empty() else (Color8(220, 40, 30) if etat == "danger" else Color8(240, 230, 40))
+	_cv.draw_rect(r, fond)
+	_cv.draw_rect(r, FILET_SOMBRE, false, 1.0)
+	_zones["icone_dangers"] = r
+	var c := r.get_center()
+	var t := JAUNE if _survol == "icone_dangers" else (Color.BLACK if etat == "prudence" else BLANC)
+	_cv.draw_polyline(PackedVector2Array([c + Vector2(0, -6), c + Vector2(7, 6), c + Vector2(-7, 6), c + Vector2(0, -6)]),
+			t, 1.3, true)
+	_cv.draw_line(c + Vector2(0, -2), c + Vector2(0, 2.5), t, 1.5)
+	_cv.draw_circle(c + Vector2(0, 4.3), 0.9, t)
 
 
 ## Case de l'Upper Toolbar : fond gris-mauve, filet sombre ; texte centré (survol jaune si c'est une commande).
@@ -2998,6 +3221,9 @@ func _placer_fenetres() -> void:
 		_f_distance.position = Vector2(_l_panneau + 70.0, H_HAUT + 60.0)
 		_f_requete.position = Vector2(_l_panneau + 60.0, H_HAUT + 60.0)
 		_f_docking.position = Vector2(_l_panneau + 400.0, H_HAUT + 60.0)
+		_veille._f.position = Vector2(size.x - 290.0, H_HAUT + 4.0)
+		_alertes._f.position = Vector2(size.x - 640.0, H_HAUT + 4.0)
+		_alertes._f_sourdine.position = Vector2(size.x - 640.0, H_HAUT + 330.0)
 
 
 ## Fonctions du Main Menu et des boutons : fenêtres dédiées, ou fenêtre des réglages refaite à chaque ouverture.
@@ -3023,6 +3249,15 @@ func _ouvrir_fonction(fonction: String) -> void:
 			_f_requete.visible = true
 			_f_requete.reset_size()
 			_redessiner_barres()
+			return
+		"dangers":
+			_veille.ouvrir()
+			return
+		"alertes":
+			_alertes.ouvrir()
+			return
+		"sourdine":
+			_alertes.ouvrir_sourdine()
 			return
 	for enfant in _corps_fenetre.get_children():
 		enfant.queue_free()

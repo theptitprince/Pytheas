@@ -1918,6 +1918,9 @@ func _afficher_ecdis(afficher: bool) -> void:
 			_ecdis.afficher_zone(_client.zone)
 		if _description != null:
 			_ecdis.afficher_description(_description)
+		# J18, étape 4 : alertes de l'ECDIS (« ecdis:… ») acquittées au serveur, pour toutes ses fenêtres du navire.
+		_ecdis.regler_envoi_acquittement(func(alarme: String) -> int:
+			return _client.envoyer_acquittement(_client.navire_conduit, alarme))
 		_client.vouloir_cartes_s57()
 	if _ecdis != null:
 		_ecdis.visible = afficher
@@ -2111,6 +2114,8 @@ func _appliquer_commande() -> void:
 func _sur_acquittements(navire: String, acquittements: Dictionary) -> void:
 	if _onglets != null and navire == _client.navire_conduit:
 		_onglets.afficher_acquittements(acquittements)
+	if _ecdis != null and navire == _client.navire_conduit:
+		_ecdis.afficher_acquittements(acquittements)
 
 
 ## J7 : point de vue relayé par le serveur (onglet Vue d'une autre fenêtre du navire) : appliqué par une vue 3D (et une

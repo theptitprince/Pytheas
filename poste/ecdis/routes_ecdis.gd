@@ -10,12 +10,15 @@
 # - Dessin (UG 8-3, 8-7, 8-14, 8-36, 8-49) : branches en tirets fins, chemin prévu (droites et arcs) en tirets épais,
 #   cercles des points, lignes de barre, couloir XTD en traits rouges fins ; route en préparation APLRT, surveillée
 #   PLRTE (« monitor colour (red) »), point choisi et ses branches en rose (« editable colour (pink) »).
-# - Suivi : Monitor Route (onglet Route ; Dangers et Critical Points : étape 4), Route Status (UG 8-43), page CID Route
-#   (UG 12-8), fenêtres CID Bearing to Wheelover et Steering Mode & Route Info (UG 12-1, 12-3).
+# - Suivi : Monitor Route (onglets Route avec Settings, Dngrs, CPs), Route Status (UG 8-43), page CID Route (UG 12-8),
+#   fenêtres CID Bearing to Wheelover et Steering Mode & Route Info (UG 12-1, 12-3).
+# - Étape 4 : onglets Dngrs (UG 8-20 à 8-22, 8-37 ; calculs : poste/ecdis/dangers_ecdis.gd) et CPs (UG 8-23 à 8-25,
+#   8-38) d'Edit Route et de Monitor Route ; alertes de la route surveillée (`alertes`, poste/ecdis/alertes_ecdis.gd).
 # La route reste propre à cette fenêtre ECDIS : ni pilote automatique, ni serveur.
 extends RefCounted
 
 const Route := preload("res://poste/ecdis/route_ecdis.gd")
+const Dangers := preload("res://poste/ecdis/dangers_ecdis.gd")
 const Protocole := preload("res://reseau/protocole.gd")
 const Repere := preload("res://socle/repere.gd")
 const Geo := preload("res://socle/geo.gd")
@@ -37,7 +40,10 @@ const TIRETS_BRANCHE := Vector2(4.0, 4.0)
 const TIRETS_CHEMIN := Vector2(10.0, 5.0)
 const PRISE := 9.0
 const PAS_ARC := 0.05                          # rad entre deux points d'un arc dessiné
-enum {CTX_AJOUTER = 100, CTX_AJOUTER_DEBUT, CTX_INSERER, CTX_SUPPRIMER}
+enum {CTX_AJOUTER = 100, CTX_AJOUTER_DEBUT, CTX_INSERER, CTX_SUPPRIMER, CTX_SUPPRIMER_CP}
+## Points critiques (figures UG 8-23, 8-38, ESTIME) : côté du carré choisi et des autres (mm) ; rose du point choisi.
+const CP_MM := 2.6
+const CP_PETIT_MM := 1.6
 const FONCTIONS := ["edit", "table", "monitor", "statut", "affichage_route", "btw", "steering", "eta", "route_eta",
 		"vitesse_requise"]
 
@@ -83,6 +89,27 @@ var _apres_dialogue := Callable()
 var _sans_enregistrer := Callable()
 var _mode_liste := ""
 var _liste_routes: Array = []
+## Étape 4 : dangers de la route (UG 8-20, 8-37) : régions et résultat du contrôle, en préparation (e) et surveillée (s),
+## refaits quand la route ou l'index de la carte change ; réglages des onglets Dngrs.
+var _dangers := {"e": [], "s": []}
+var _regions := {"e": [], "s": []}
+var _cle_dangers := {"e": "", "s": ""}
+var _sale := {"e": true, "s": true}
+var _controle_ms := 0
+var montrer_regions := {"e": false, "s": false}
+var lister_prudence := {"e": true, "s": true}
+## Points critiques : choisi en préparation et en suivi (UG 8-23, 8-38).
+var cp_choisi := -1
+var cp_suivi := -1
+## Monitor Route, Settings (UG 8-34) : Wheelover Notifications (cochée, ESTIME), Course Difference Limit 25,0°.
+var avis_virage := true
+var limite_ecart_cap := 25.0
+var _arrete := false                           # Route Monitoring Stopped : suivi perdu après avoir suivi
+var _suivait := false
+var _wol_avant := -1
+var _cps_avant := {}
+var _essai_danger := ""                        # --ecdis-essai route_danger=e|s
+var _choix_dn := {"e": "", "s": ""}            # danger choisi dans l'onglet Dngrs (rang du segment|genre|rang)
 
 
 # --- Construction -----------------------------------------------------------------------------------------------------
@@ -174,7 +201,7 @@ func _saisie(parent: Control, largeur: float, valider: Callable) -> LineEdit:
 	return l
 
 
-## Edit Route (UG 8-9 à 8-19) : onglets Route et WPT (CPs et Dngrs : étape 4).
+## Edit Route (UG 8-9 à 8-25) : onglets Route, WPT, Dngrs et CPs.
 func _construire_edition() -> void:
 	var corps := _fenetre("edit", "Edit Route")
 	var onglets := _onglets(corps)
@@ -305,6 +332,162 @@ func _construire_edition() -> void:
 			_etiquette(l, "Speed")
 			_ui["v_virage"] = _champ(l, 80.0)
 			_champ(l, 80.0).text = "No change"       # vitesse du virage = vitesse de la branche d'arrivée (UG 8-18)
+	_construire_dangers(onglets, "e")
+	_construire_cps(onglets, "e")
+
+
+## Onglet Dngrs (UG 8-20, 8-21, 8-37) : nom de la route, arbre des branches et virages (Dangers, Cautions), flèches et
+## Description, Settings (Display Safety Regions, List Cautions). Highlight Safety Contour et Highlight NAV Hazards de
+## la route : non faits (dessin de la notice sans règle écrite).
+func _construire_dangers(onglets: TabContainer, q: String) -> void:
+	var d := VBoxContainer.new()
+	d.name = "Dngrs"
+	onglets.add_child(d)
+	_etiquette(d, "Route", true)
+	_ui["dn_nom_" + q] = _champ(d, 240.0)
+	_etiquette(d, "(Excludes Temp Route)")
+	if q == "s":
+		_bouton(d, "Show Present Leg or Turn", _montrer_segment_present)
+	var arbre := Tree.new()
+	arbre.hide_root = true
+	arbre.custom_minimum_size = Vector2(240.0, 140.0)
+	arbre.focus_mode = Control.FOCUS_NONE
+	arbre.add_theme_stylebox_override("panel", e._boite(e.CHAMP, e.BORD_CHAMP, 2.0))
+	arbre.item_selected.connect(func() -> void: _choisir_danger(q))
+	d.add_child(arbre)
+	_ui["dn_arbre_" + q] = arbre
+	var l := _rangee(d)
+	_bouton(l, "▲", func() -> void: _danger_suivant(q, -1)).size_flags_horizontal = Control.SIZE_FILL
+	_etiquette(l, "Description").size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_bouton(l, "▼", func() -> void: _danger_suivant(q, 1)).size_flags_horizontal = Control.SIZE_FILL
+	var texte := _champ(d, 240.0)
+	texte.custom_minimum_size = Vector2(240.0, 92.0)
+	texte.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	texte.add_theme_color_override("font_color", e.BLANC)
+	_ui["dn_texte_" + q] = texte
+	_etiquette(d, "Settings", true)
+	for c: Array in [["Display Safety Regions", "montrer_regions"], ["List Cautions", "lister_prudence"]]:
+		var case := CheckBox.new()
+		case.text = c[0]
+		case.focus_mode = Control.FOCUS_NONE
+		var cle: String = c[1]
+		case.button_pressed = get(cle)[q]
+		case.toggled.connect(func(oui: bool) -> void:
+			get(cle)[q] = oui
+			_maj_dangers(q)
+			e._couche_routes.queue_redraw()
+			e._enregistrer())
+		d.add_child(case)
+		_ui["dn_%s_%s" % [cle, q]] = case
+
+
+## Onglet CPs (UG 8-23 à 8-25 ; suivi : UG 8-38) : route, point critique choisi, position, Goto, déclencheur (Distance
+## ou Time), proximité, Alarm ou Warning, Description ; en suivi, DTG et TTG du point choisi.
+func _construire_cps(onglets: TabContainer, q: String) -> void:
+	var c := VBoxContainer.new()
+	c.name = "CPs"
+	onglets.add_child(c)
+	_etiquette(c, "Route", true)
+	_ui["cp_nom_" + q] = _champ(c, 240.0)
+	var l := _rangee(c)
+	if q == "e":
+		_ui["nom_c"] = _ui["cp_nom_e"]
+		_bouton(l, "Save", _enregistrer)
+		_ui["err_c"] = _bouton(l, "No Errors", _montrer_erreurs)
+	else:
+		_bouton(l, "Load Route", func() -> void: _ouvrir_liste("surveiller"))
+		_bouton(l, "Clear Route", _effacer_surveillee)
+	_etiquette(c, "Critical Point", true)
+	l = _rangee(c)
+	_bouton(l, "<", func() -> void: _choisir_cp(q, _cp(q) - 1)).size_flags_horizontal = Control.SIZE_FILL
+	if q == "e":
+		_ui["cp_label"] = _saisie(l, 130.0, func(t: String, _k: int) -> void:
+			if _cp_ok("e") and str(edition["points_critiques"][cp_choisi]["nom"]) != t.strip_edges():
+				edition["points_critiques"][cp_choisi]["nom"] = t.strip_edges()
+				_modifier())
+	else:
+		_ui["cp_label_s"] = _champ(l, 130.0)
+	_bouton(l, ">", func() -> void: _choisir_cp(q, _cp(q) + 1)).size_flags_horizontal = Control.SIZE_FILL
+	if q == "e":
+		l = _rangee(c)
+		_bouton(l, "<<", func() -> void: _choisir_cp(q, 0))
+		_bouton(l, "New", _nouveau_cp)
+		_bouton(l, "Delete", func() -> void:
+			if _cp_ok("e"):
+				_supprimer_cp(cp_choisi))
+		_bouton(l, ">>", func() -> void: _choisir_cp(q, _cps(q).size() - 1))
+	l = _rangee(c)
+	var ll := VBoxContainer.new()
+	l.add_child(ll)
+	if q == "e":
+		_ui["cp_lat"] = _saisie(ll, 150.0, func(t: String, _k: int) -> void: _saisir_cp(t, false))
+		_ui["cp_lon"] = _saisie(ll, 150.0, func(t: String, _k: int) -> void: _saisir_cp(t, true))
+	else:
+		_ui["cp_lat_s"] = _champ(ll, 150.0)
+		_ui["cp_lon_s"] = _champ(ll, 150.0)
+	_bouton(l, "Goto", func() -> void:
+		if _cp_ok(q):
+			_centrer_sur(_cps(q)[_cp(q)]))
+	l = _rangee(c)
+	_etiquette(l, "Alert Trigger").custom_minimum_size = Vector2(110.0, 0.0)
+	if q == "e":
+		var o := OptionButton.new()
+		o.focus_mode = Control.FOCUS_NONE
+		o.add_item("Distance")
+		o.add_item("Time")
+		o.item_selected.connect(func(i: int) -> void:
+			if _cp_ok("e"):
+				var cp: Dictionary = edition["points_critiques"][cp_choisi]
+				cp["declencheur"] = "temps" if i == 1 else "distance"
+				cp["proximite"] = Route.CP_TEMPS if i == 1 else Route.CP_DISTANCE
+				_modifier())
+		l.add_child(o)
+		_ui["cp_declencheur"] = o
+	else:
+		_ui["cp_declencheur_s"] = _champ(l, 110.0)
+	l = _rangee(c)
+	_etiquette(l, "Ownship Proximity").custom_minimum_size = Vector2(110.0, 0.0)
+	if q == "e":
+		_ui["cp_proximite"] = _nombre(l, 0.0, 99999.0, 1.0, func(v: float) -> void:
+			if _cp_ok("e"):
+				var cp: Dictionary = edition["points_critiques"][cp_choisi]
+				cp["proximite"] = v * (60.0 if str(cp["declencheur"]) == "temps" else 1.0)
+				_modifier())
+	else:
+		_ui["cp_proximite_s"] = _champ(l, 110.0)
+	if q == "e":
+		var groupe := ButtonGroup.new()
+		for k in 2:
+			var b := CheckBox.new()
+			b.text = "Generate Alarm" if k == 0 else "Generate Warning"
+			b.button_group = groupe
+			b.focus_mode = Control.FOCUS_NONE
+			var alarme := k == 0
+			b.pressed.connect(func() -> void:
+				if _cp_ok("e"):
+					edition["points_critiques"][cp_choisi]["alarme"] = alarme
+					_modifier())
+			c.add_child(b)
+			_ui["cp_alarme%d" % k] = b
+	else:
+		l = _rangee(c)
+		_etiquette(l, "Generates").custom_minimum_size = Vector2(110.0, 0.0)
+		_ui["cp_genere_s"] = _champ(l, 110.0)
+	_etiquette(c, "Description")
+	if q == "e":
+		var desc := LineEdit.new()
+		desc.custom_minimum_size = Vector2(240.0, 0.0)
+		desc.text_submitted.connect(func(t: String) -> void: _decrire_cp(t))
+		desc.focus_exited.connect(func() -> void: _decrire_cp(desc.text))
+		c.add_child(desc)
+		_ui["cp_desc"] = desc
+	else:
+		_ui["cp_desc_s"] = _champ(c, 240.0)
+		_etiquette(c, "Critical Point Status", true)
+		for cle: String in ["DTG", "TTG"]:
+			l = _rangee(c)
+			_etiquette(l, cle).custom_minimum_size = Vector2(60.0, 0.0)
+			_ui["cp_" + cle] = _champ(l, 170.0)
 
 
 ## Route Editor Table (UG 8-26 à 8-29) : une ligne par point, données du point et de la branche qui y arrive.
@@ -349,20 +532,19 @@ NM", "Bearing
 		_etiquette(g, titre, true)
 
 
-## Monitor Route (UG 8-30 à 8-35), onglet Route : Leg & Turn, Overall (Settings : alertes, étape 4).
+## Monitor Route (UG 8-30 à 8-38) : onglets Route (Leg & Turn, Overall, Settings), Dngrs, CPs.
 func _construire_suivi() -> void:
-	var corps := _fenetre("monitor", "Monitor Route")
+	var fenetre := _fenetre("monitor", "Monitor Route")
+	var tabs := _onglets(fenetre)
+	_ui["onglets_m"] = tabs
+	var corps := VBoxContainer.new()
+	corps.name = "Route"
+	tabs.add_child(corps)
 	_etiquette(corps, "Route", true)
 	_ui["nom_m"] = _champ(corps, 260.0)
 	var l := _rangee(corps)
 	_bouton(l, "Load Route", func() -> void: _ouvrir_liste("surveiller"))
-	_bouton(l, "Clear Route", func() -> void:
-		surveillee = {}
-		suivi = {}
-		_dessin_s = {}
-		_maj_suivi()
-		e._couche_routes.queue_redraw()
-		e._redessiner_barres())
+	_bouton(l, "Clear Route", _effacer_surveillee)
 	_etiquette(corps, "Ship State", true)
 	_ui["etat_m"] = _champ(corps, 260.0)
 	l = _rangee(corps)
@@ -401,6 +583,46 @@ func _construire_suivi() -> void:
 			var libelle := _etiquette(g, cle.trim_prefix("Overall ").trim_prefix("Route ") if cle != "Overall ETA" else "ETA")
 			libelle.custom_minimum_size = Vector2(110.0, 0.0)
 			_ui["m:" + cle] = _champ(g, 170.0)
+	# Settings (UG 8-34) : Wheelover Notifications, Course Difference Limit ; Backup Navigator Alarm et Req ROT
+	# Difference Limit non faits (ni second officier appelé, ni pilote en track control).
+	var reglages := VBoxContainer.new()
+	reglages.name = "Settings"
+	onglets.add_child(reglages)
+	var avis := CheckBox.new()
+	avis.text = "Wheelover Notifications"
+	avis.focus_mode = Control.FOCUS_NONE
+	avis.button_pressed = avis_virage
+	avis.toggled.connect(func(oui: bool) -> void:
+		avis_virage = oui
+		e._enregistrer())
+	reglages.add_child(avis)
+	_ui["avis_virage"] = avis
+	l = _rangee(reglages)
+	_etiquette(l, "Course Difference Limit").custom_minimum_size = Vector2(150.0, 0.0)
+	_ui["limite_ecart"] = _nombre(l, 1.0, 90.0, 0.1, func(v: float) -> void:
+		limite_ecart_cap = v
+		e._enregistrer())
+	(_ui["limite_ecart"] as SpinBox).set_value_no_signal(limite_ecart_cap)
+	_etiquette(l, "°")
+	_construire_dangers(tabs, "s")
+	_construire_cps(tabs, "s")
+
+
+func _effacer_surveillee() -> void:
+	surveillee = {}
+	suivi = {}
+	_dessin_s = {}
+	_dangers["s"] = []
+	_regions["s"] = []
+	_oublier_choix_danger("s")
+	_arrete = false
+	_suivait = false
+	cp_suivi = -1
+	_maj_suivi()
+	_maj_dangers("s")
+	_maj_cps("s")
+	e._couche_routes.queue_redraw()
+	e._redessiner_barres()
 
 
 ## Route Status (UG 8-43), Route Display Settings (UG 8-49), liste des routes, nom, fenêtres CID, ETA Calculator, Route
@@ -556,6 +778,11 @@ func ouvrir(fonction: String) -> bool:
 		var i := FONCTIONS.find(fonction)
 		f.position = Vector2(e._l_panneau + 40.0 + 40.0 * i, e.H_HAUT + 40.0 + 24.0 * i)
 	f.visible = true
+	if fonction in ["edit", "monitor"]:
+		_synchroniser()
+		var q := "e" if fonction == "edit" else "s"
+		_maj_dangers(q)
+		_maj_cps(q)
 	match fonction:
 		"edit", "table":
 			_maj_edition()
@@ -610,17 +837,22 @@ func cliquer_bandeau() -> void:
 ## Nouvelle géométrie après la description du navire (étrave) ou une autre zone (dessin).
 func recalculer() -> void:
 	if not edition.is_empty():
-		_geo_e = Route.geometrie(edition, _avance())
+		_geo_e = _geometrie(edition)
 	if not surveillee.is_empty():
-		_geo_s = Route.geometrie(surveillee, _avance())
+		_geo_s = _geometrie(surveillee)
 	_dessin_e = {}
 	_dessin_s = {}
+	_sale["e"] = true
+	_sale["s"] = true
 	e._couche_routes.queue_redraw()
 
 
 func reglages() -> Dictionary:
 	return {"route_wpt": etiquettes_wpt, "route_wol": etiquettes_wol, "route_relevements": relevements,
-			"route_vitesses": vitesses, "route_xtd": lignes_xtd, "route_wol_parallele": wol_parallele}
+			"route_vitesses": vitesses, "route_xtd": lignes_xtd, "route_wol_parallele": wol_parallele,
+			"route_avis_virage": avis_virage, "route_limite_ecart": limite_ecart_cap,
+			"route_regions_e": montrer_regions["e"], "route_regions_s": montrer_regions["s"],
+			"route_prudence_e": lister_prudence["e"], "route_prudence_s": lister_prudence["s"]}
 
 
 func lire_reglages(f: ConfigFile) -> void:
@@ -630,6 +862,20 @@ func lire_reglages(f: ConfigFile) -> void:
 	vitesses = e._lire(f, "route_vitesses", vitesses)
 	lignes_xtd = e._lire(f, "route_xtd", lignes_xtd)
 	wol_parallele = e._lire(f, "route_wol_parallele", wol_parallele)
+	avis_virage = e._lire(f, "route_avis_virage", avis_virage)
+	limite_ecart_cap = clampf(e._lire(f, "route_limite_ecart", limite_ecart_cap), 1.0, 90.0)
+	for q: String in ["e", "s"]:
+		montrer_regions[q] = e._lire(f, "route_regions_" + q, montrer_regions[q])
+		lister_prudence[q] = e._lire(f, "route_prudence_" + q, lister_prudence[q])
+
+
+## Cases des réglages remises aux valeurs lues (fenêtres construites avant la lecture des réglages).
+func _synchroniser() -> void:
+	(_ui["avis_virage"] as CheckBox).set_pressed_no_signal(avis_virage)
+	(_ui["limite_ecart"] as SpinBox).set_value_no_signal(limite_ecart_cap)
+	for q: String in ["e", "s"]:
+		(_ui["dn_montrer_regions_" + q] as CheckBox).set_pressed_no_signal(montrer_regions[q])
+		(_ui["dn_lister_prudence_" + q] as CheckBox).set_pressed_no_signal(lister_prudence[q])
 
 
 func _regler_affichage(cle: String, valeur: bool) -> void:
@@ -666,6 +912,9 @@ func maj_etat() -> void:
 					_utc(), lat, lon, sog, cog, _avance(), suivi["texte"], suivi["xtd"], suivi["dwol"], suivi["twol"],
 					rad_to_deg(float(suivi["btw"])), suivi["dist_wpt"], suivi["reste"], suivi["duree_reste"]])
 	_maj_suivi()
+	controler_dangers()
+	if visible("monitor") and not surveillee.is_empty():
+		_maj_cps("s")
 
 
 # --- Préparation ------------------------------------------------------------------------------------------------------
@@ -692,11 +941,393 @@ func _edition_active() -> bool:
 
 func _modifier() -> void:
 	modifiee = true
-	_geo_e = Route.geometrie(edition, _avance())
+	_geo_e = _geometrie(edition)
 	_dessin_e = {}
+	_sale["e"] = true
+	_oublier_choix_danger("e")
 	_maj_edition()
 	e._couche_routes.queue_redraw()
 
+
+## Géométrie de la route (Route.geometrie) et, étape 4, contrôle des points critiques : un point loin de la route est une
+## erreur (UG 8-24 : « If a CP is moved away from the route ... Errors »). Sur la route (« on or near the route »,
+## UG 8-23) : dans le couloir des limites XTD du chemin prévu ou des branches entières, sommets des virages compris
+## (ESTIME) ; une route enregistrée avec un point au sommet d'un virage reste surveillable.
+func _geometrie(route: Dictionary) -> Dictionary:
+	var geo := Route.geometrie(route, _avance())
+	if e._zone == null or not (geo["erreurs"] as PackedStringArray).is_empty():
+		return geo
+	var regions := Dangers.regions_route(route, geo, e._zone.centre_lat, e._zone.centre_lon, 0.0)
+	regions.append_array(Dangers.couloirs_branches(route, e._zone.centre_lat, e._zone.centre_lon))
+	var cps: Array = route.get("points_critiques", [])
+	var hors := PackedInt32Array()
+	for k in cps.size():
+		if not Dangers.dans_regions(regions, _plan(float(cps[k]["lat"]), float(cps[k]["lon"]))):
+			hors.append(k)
+			(geo["erreurs"] as PackedStringArray).append("Critical point %s is off the route" % Route.nom_cp(route, k))
+	geo["cps_hors"] = hors
+	return geo
+
+
+func _plan(lat: float, lon: float) -> Vector2:
+	var ne := Geo.plan_depuis_wgs84_f64(lat, lon, e._zone.centre_lat, e._zone.centre_lon)
+	return Vector2(ne[0], ne[1])
+
+
+# --- Dangers de la route (UG 8-20 à 8-22, 8-37) -----------------------------------------------------------------------
+
+## Contrôle refait au besoin (route ou carte changée), au plus deux fois par seconde : régions (couloir XTD + ½ B) et
+## dangers de chaque branche et de chaque virage.
+func controler_dangers(force := false) -> void:
+	if e._zone == null or e._veille == null:
+		return
+	var idx: Dictionary = e._veille.index()
+	for q: String in ["e", "s"]:
+		var route := edition if q == "e" else surveillee
+		var geo := _geo_e if q == "e" else _geo_s
+		var cle := "%s|%s" % [e._veille._cle_idx, e._zone.nom]
+		if not force and not bool(_sale[q]) and _cle_dangers[q] == cle:
+			continue
+		if not force and Time.get_ticks_msec() - _controle_ms < 500:
+			return
+		_controle_ms = Time.get_ticks_msec()
+		_sale[q] = false
+		_cle_dangers[q] = cle
+		var d = e._description
+		var demi := float(d.B) * 0.5 if d != null and float(d.B) > 0.0 else 0.0
+		var debut := Time.get_ticks_usec()
+		_regions[q] = Dangers.regions_route(route, geo, e._zone.centre_lat, e._zone.centre_lon, demi) \
+				if not route.is_empty() and not geo.is_empty() else []
+		_dangers[q] = Dangers.controler_route(idx, _regions[q])
+		var duree := Time.get_ticks_usec() - debut
+		_maj_dangers(q)
+		if _essai_danger == q and (_dangers[q] as Array).any(func(r: Dictionary) -> bool:
+				return not (r["dangers"] as Array).is_empty()):
+			_essai_danger = ""
+			_danger_suivant(q, 1)
+		if montrer_regions[q]:
+			e._couche_routes.queue_redraw()
+		if _essai_journal:
+			var n := 0
+			for r: Dictionary in _dangers[q]:
+				n += (r["dangers"] as Array).size()
+				for t: Dictionary in r["dangers"]:
+					print("PHILEAS ECDIS route %s %s : %s %s" % [q, r["nom"], e._veille.type_objet(t["objet"]),
+							str(t["position"])])
+			print("PHILEAS ECDIS route %s contrôlée : %d segment(s), %d danger(s), %d µs" % [q,
+					(_dangers[q] as Array).size(), n, duree])
+
+
+## Arbre de l'onglet Dngrs (UG 8-20) : segments, puis Dangers et Cautions (List Cautions).
+func _maj_dangers(q: String) -> void:
+	var arbre: Tree = _ui.get("dn_arbre_" + q)
+	if arbre == null:
+		return
+	var route := edition if q == "e" else surveillee
+	(_ui["dn_nom_" + q] as Label).text = str(route.get("nom", "")) if not route.is_empty() else ""
+	arbre.clear()
+	var racine := arbre.create_item()
+	var resultats: Array = _dangers[q]
+	for i in resultats.size():
+		var r: Dictionary = resultats[i]
+		var seg := racine.create_child()
+		seg.set_text(0, str(r["nom"]))
+		seg.set_metadata(0, "")
+		seg.set_selectable(0, false)
+		seg.collapsed = (r["dangers"] as Array).is_empty() and (not lister_prudence[q] or (r["prudence"] as Array).is_empty())
+		for genre: Array in [["dangers", "Dangers"], ["prudence", "Cautions"]]:
+			if genre[0] == "prudence" and not lister_prudence[q]:
+				continue
+			var liste: Array = r[genre[0]]
+			var tete := seg.create_child()
+			tete.set_text(0, "%s (%d)" % [genre[1], liste.size()])
+			tete.set_metadata(0, "")
+			tete.set_selectable(0, false)
+			tete.collapsed = liste.is_empty()
+			for j in liste.size():
+				var it := tete.create_child()
+				it.set_text(0, e._veille.type_objet(liste[j]["objet"]))
+				var cle := "%d|%s|%d" % [i, genre[0], j]
+				it.set_metadata(0, cle)
+				it.set_custom_color(0, Color8(240, 80, 70) if genre[0] == "dangers" else Color8(240, 230, 40))
+				if cle == str(_choix_dn[q]):
+					seg.collapsed = false
+					tete.collapsed = false
+					it.select(0)               # même danger choisi après un nouveau contrôle
+	var t := _danger_de(q, str(_choix_dn[q]))
+	(_ui["dn_texte_" + q] as Label).text = e._veille.description(t) if not t.is_empty() else ""
+	if not t.is_empty():
+		e._veille.choix_route = t                # même danger, géométrie du nouveau contrôle
+
+
+func _danger_de(q: String, cle: String) -> Dictionary:
+	var m := cle.split("|")
+	if m.size() != 3:
+		return {}
+	var resultats: Array = _dangers[q]
+	var i := int(m[0])
+	var j := int(m[2])
+	if i >= resultats.size() or j >= (resultats[i][m[1]] as Array).size():
+		return {}
+	return resultats[i][m[1]][j]
+
+
+## Danger choisi de la route q oublié (route effacée, modifiée, autre route) : plus de cadre blanc sur la carte.
+func _oublier_choix_danger(q: String) -> void:
+	e._veille.choix_route = {}
+	e._dessus.queue_redraw()
+	_choix_dn[q] = ""
+
+
+## Danger choisi : montré sur la carte (cadre blanc) et décrit (UG 8-20).
+func _choisir_danger(q: String) -> void:
+	var it := (_ui["dn_arbre_" + q] as Tree).get_selected()
+	if it == null:
+		return
+	var t := _danger_de(q, str(it.get_metadata(0)))
+	if t.is_empty():
+		return
+	_choix_dn[q] = str(it.get_metadata(0))
+	e._veille.choix_route = t
+	(_ui["dn_texte_" + q] as Label).text = e._veille.description(t)
+	e._dessus.queue_redraw()
+
+
+## Flèches de l'onglet Dngrs : danger suivant ou précédent de l'arbre (tous segments).
+func _danger_suivant(q: String, sens: int) -> void:
+	var arbre: Tree = _ui["dn_arbre_" + q]
+	var items: Array[TreeItem] = []
+	var it := arbre.get_root()
+	while it != null:
+		it = it.get_next_in_tree()
+		if it != null and str(it.get_metadata(0)) != "":
+			items.append(it)
+	if items.is_empty():
+		return
+	var i := items.find(arbre.get_selected())
+	var choisi_ := items[clampi(i + sens, 0, items.size() - 1)] if i >= 0 else items[0]
+	var parent := choisi_.get_parent()
+	while parent != null:
+		parent.collapsed = false
+		parent = parent.get_parent()
+	choisi_.select(0)
+	arbre.scroll_to_item(choisi_)
+	_choisir_danger(q)
+
+
+## Show Present Leg or Turn (UG 8-37) : segment où se trouve le navire déplié, les autres repliés.
+func _montrer_segment_present() -> void:
+	var arbre: Tree = _ui["dn_arbre_s"]
+	var b := int(suivi.get("vers", -1)) - 1
+	if b < 0 or arbre.get_root() == null:
+		return
+	var nom := ("Turn at W%d" % (b + 1)) if bool(suivi.get("virage", false)) else ("Leg to W%d" % (b + 2))
+	var seg := arbre.get_root().get_first_child()
+	while seg != null:
+		seg.collapsed = seg.get_text(0) != nom
+		for tete in seg.get_children():
+			tete.collapsed = seg.collapsed
+		if not seg.collapsed:
+			arbre.scroll_to_item(seg)
+		seg = seg.get_next()
+
+
+# --- Points critiques (UG 8-23 à 8-25, 8-38) ----------------------------------------------------------------------------
+
+func _cps(q: String) -> Array:
+	return (edition if q == "e" else surveillee).get("points_critiques", [])
+
+
+func _cp(q: String) -> int:
+	return cp_choisi if q == "e" else cp_suivi
+
+
+func _cp_ok(q: String) -> bool:
+	return _cp(q) >= 0 and _cp(q) < _cps(q).size()
+
+
+func _choisir_cp(q: String, k: int) -> void:
+	var n := _cps(q).size()
+	if n == 0:
+		return
+	if q == "e":
+		cp_choisi = clampi(k, 0, n - 1)
+	else:
+		cp_suivi = clampi(k, 0, n - 1)
+	_maj_cps(q)
+	e._couche_routes.queue_redraw()
+
+
+## Onglet CPs en préparation : ouvert, un clic sur la carte crée un point critique (« ADD CRTP », UG 8-23).
+func _onglet_cps() -> bool:
+	return visible("edit") and (_ui["onglets"] as TabContainer).get_current_tab_control().name == "CPs" \
+			and not edition.is_empty()
+
+
+func _ajouter_cp(lat: float, lon: float) -> void:
+	if not edition.has("points_critiques"):
+		edition["points_critiques"] = []
+	(edition["points_critiques"] as Array).append(Route.point_critique(lat, lon))
+	cp_choisi = (edition["points_critiques"] as Array).size() - 1
+	_modifier()
+
+
+## New : point critique sur le chemin prévu au point de route choisi (à défaut le premier) : milieu de l'arc de son
+## virage s'il en a un, sinon le point lui-même.
+func _nouveau_cp() -> void:
+	if _nombre_points() == 0:
+		return
+	var k := choisi if _point_choisi() else 0
+	var p: Dictionary = edition["points"][k]
+	var virages: Dictionary = _geo_e.get("virages", {})
+	if virages.has(k):
+		var m: Array = Array(virages[k]["milieu"])
+		_ajouter_cp(float(m[0]), float(m[1]))
+	else:
+		_ajouter_cp(float(p["lat"]), float(p["lon"]))
+
+
+func _supprimer_cp(k: int) -> void:
+	(edition["points_critiques"] as Array).remove_at(k)
+	cp_choisi = mini(k, _cps("e").size() - 1)
+	_modifier()
+
+
+func _saisir_cp(texte: String, longitude: bool) -> void:
+	if not _cp_ok("e"):
+		return
+	var v := Route.lire_angle(texte, longitude)
+	var cp: Dictionary = edition["points_critiques"][cp_choisi]
+	if is_finite(v) and absf(v - float(cp["lon" if longitude else "lat"])) > 1e-9:
+		cp["lon" if longitude else "lat"] = v
+		_modifier()
+	else:
+		_maj_cps("e")
+
+
+func _decrire_cp(texte: String) -> void:
+	if _cp_ok("e") and str(edition["points_critiques"][cp_choisi]["description"]) != texte:
+		edition["points_critiques"][cp_choisi]["description"] = texte
+		_modifier()
+
+
+## Onglet CPs (préparation ou suivi) rempli d'après le point choisi.
+func _maj_cps(q: String) -> void:
+	if not _ui.has("cp_nom_" + q):
+		return
+	var route := edition if q == "e" else surveillee
+	(_ui["cp_nom_" + q] as Label).text = str(route.get("nom", "")) if not route.is_empty() else ""
+	var ok := _cp_ok(q)
+	var cp: Dictionary = _cps(q)[_cp(q)] if ok else {}
+	var temps := str(cp.get("declencheur", "")) == "temps"
+	var proximite := float(cp.get("proximite", 0.0))
+	var texte_proximite := ("%.0f min" % (proximite / 60.0) if temps else "%.0f m" % proximite) if ok else ""
+	if q == "e":
+		var label: LineEdit = _ui["cp_label"]
+		if not label.has_focus():
+			label.text = str(cp.get("nom", ""))
+		label.placeholder_text = Route.nom_cp(edition, cp_choisi) if ok else ""
+		for cle: String in ["cp_lat", "cp_lon"]:
+			var champ: LineEdit = _ui[cle]
+			if not champ.has_focus():
+				champ.text = "" if not ok else (e._latitude(float(cp["lat"])) if cle == "cp_lat" else e._longitude(float(cp["lon"])))
+		(_ui["cp_declencheur"] as OptionButton).select(1 if temps else 0)
+		var s: SpinBox = _ui["cp_proximite"]
+		s.suffix = "min" if temps else "m"
+		s.set_value_no_signal(proximite / (60.0 if temps else 1.0))
+		(_ui["cp_alarme0"] as CheckBox).set_pressed_no_signal(ok and bool(cp["alarme"]))
+		(_ui["cp_alarme1"] as CheckBox).set_pressed_no_signal(ok and not bool(cp["alarme"]))
+		var desc: LineEdit = _ui["cp_desc"]
+		if not desc.has_focus():
+			desc.text = str(cp.get("description", ""))
+		return
+	(_ui["cp_label_s"] as Label).text = Route.nom_cp(surveillee, cp_suivi) if ok else ""
+	(_ui["cp_lat_s"] as Label).text = e._latitude(float(cp["lat"])) if ok else ""
+	(_ui["cp_lon_s"] as Label).text = e._longitude(float(cp["lon"])) if ok else ""
+	(_ui["cp_declencheur_s"] as Label).text = ("Time" if temps else "Distance") if ok else ""
+	(_ui["cp_proximite_s"] as Label).text = texte_proximite
+	(_ui["cp_genere_s"] as Label).text = ("Alarm" if bool(cp["alarme"]) else "Warning") if ok else ""
+	(_ui["cp_desc_s"] as Label).text = str(cp.get("description", ""))
+	var dtg := _distance_cp(cp) if ok else NAN
+	(_ui["cp_DTG"] as Label).text = _txt(_nm(dtg))
+	(_ui["cp_TTG"] as Label).text = _txt(Route.texte_hms(dtg / _sog()) if is_finite(dtg / _sog()) else "")
+
+
+## Distance (loxodromie) de la position GPS au point critique ; NAN sans position. ESTIME : DTG en ligne droite, la
+## notice ne dit pas s'il se compte le long de la route.
+func _distance_cp(cp: Dictionary) -> float:
+	var m = e._mesure
+	if m == null or not (is_finite(m.lat) and is_finite(m.lon)):
+		return NAN
+	return Route.loxodromie(m.lat, m.lon, float(cp["lat"]), float(cp["lon"])).y
+
+
+# --- Alertes de la route (UG 7-12 à 7-24, 8-31, 8-34) -------------------------------------------------------------------
+
+## Alertes de la route surveillée, sur le suivi du moment : Off Track (XTD hors des limites), Early Course Change
+## (Wheelover Notifications : TWOL sous APPROCHE de Route, nouvelle à chaque ligne de barre), Approaching Route End
+## (« Ending »), Course Difference (cap gyro et route de la branche, hors virage), Route Monitoring Stopped (suivi perdu
+## après avoir suivi), Critical Point Approach (Alarm si un point déclenché le demande), Wheelover Notifications Off.
+## Priorités « Alarm or Warning depending on configuration » de la notice : Warning (ESTIME).
+func alertes() -> Dictionary:
+	var a := {}
+	if surveillee.is_empty() or suivi.is_empty():
+		_suivait = false
+		_arrete = false
+		_wol_avant = -1
+		_cps_avant.clear()
+		return a
+	var etat := str(suivi.get("etat", "Idle"))
+	var suit := etat in ["Sailing", "Approaching", "Turning", "Ending"]
+	if suit:
+		_arrete = false
+	elif _suivait and etat == "Idle" and str(suivi.get("texte", "")) == "Idle":
+		_arrete = true
+	_suivait = suit
+	if _arrete:
+		a["route_monitoring_stopped"] = {"details": "Route %s." % _nom_route(surveillee)}
+	if not avis_virage:
+		a["wheelover_notifications_off"] = {}
+	if not suit:
+		_wol_avant = -1
+	else:
+		var xtd := float(suivi.get("xtd", NAN))
+		var limite := float(suivi.get("xtd_tribord" if xtd >= 0.0 else "xtd_babord", NAN))
+		if is_finite(xtd) and is_finite(limite) and absf(xtd) > limite:
+			a["off_track"] = {"details": "XTD %s, limit %.0f m." % [_texte_xtd(xtd), limite]}
+		var wol := int(suivi.get("wol", -1))
+		if etat == "Approaching" and avis_virage and wol >= 0:
+			a["early_course_change"] = {"details": "WO(%d) in %s, next leg %s." % [wol + 1,
+					Route.texte_hms(float(suivi.get("twol", NAN))), _angle(float(suivi.get("route_suivante", NAN)))],
+					"nouveau": wol != _wol_avant}
+			_wol_avant = wol
+		if etat == "Ending":
+			a["approaching_route_end"] = {"details": "%s in %s." % [Route.nom_point(surveillee,
+					(surveillee["points"] as Array).size() - 1), Route.texte_hms(float(suivi.get("duree_reste", NAN)))]}
+		var cap: float = e._mesure.cap_vrai if e._mesure != null else NAN
+		var branche := float(suivi.get("route_branche", NAN))
+		if etat != "Turning" and is_finite(cap) and is_finite(branche) \
+				and absf(rad_to_deg(wrapf(cap - branche, -PI, PI))) > limite_ecart_cap:
+			a["course_difference"] = {"details": "HDG %s, leg bearing %s." % [_angle(cap), _angle(branche)]}
+	var cps: Array = surveillee.get("points_critiques", [])
+	var alarme := false
+	var noms := PackedStringArray()
+	var nouveau := false
+	var dedans := {}
+	for k in cps.size():
+		var cp: Dictionary = cps[k]
+		var d := _distance_cp(cp)
+		var mesure := d / _sog() if str(cp["declencheur"]) == "temps" else d
+		if is_finite(mesure) and mesure < float(cp["proximite"]):
+			dedans[k] = true
+			nouveau = nouveau or not _cps_avant.has(k)
+			alarme = alarme or bool(cp["alarme"])
+			noms.append("%s %s" % [Route.nom_cp(surveillee, k), str(cp["description"])])
+	_cps_avant = dedans
+	if not dedans.is_empty():
+		a["critical_point_approach"] = {"details": "; ".join(noms).strip_edges(), "nouveau": nouveau,
+				"priorite": 0 if alarme else 1}
+	return a
 
 func _choisir(k: int) -> void:
 	if _nombre_points() == 0:
@@ -776,6 +1407,11 @@ func _effacer() -> void:
 	_chemin_e = ""
 	_geo_e = {}
 	_dessin_e = {}
+	_dangers["e"] = []
+	_regions["e"] = []
+	_oublier_choix_danger("e")
+	_maj_dangers("e")
+	cp_choisi = -1
 	modifiee = false
 	choisi = -1
 	_etd = _utc()
@@ -912,8 +1548,11 @@ func ouvrir_route(chemin: String) -> void:
 	_chemin_e = chemin
 	modifiee = false
 	choisi = -1
+	cp_choisi = -1
+	_oublier_choix_danger("e")
+	_sale["e"] = true
 	_etd = _utc()
-	_geo_e = Route.geometrie(edition, _avance())
+	_geo_e = _geometrie(edition)
 	_dessin_e = {}
 	_maj_edition()
 	e._couche_routes.queue_redraw()
@@ -925,7 +1564,7 @@ func surveiller_route(chemin: String) -> void:
 	if route.is_empty():
 		_informer("Route file cannot be read.")
 		return
-	var geo := Route.geometrie(route, _avance())
+	var geo := _geometrie(route)
 	if not (geo["erreurs"] as PackedStringArray).is_empty():
 		_informer("Route %s has errors and cannot be monitored." % route["nom"])
 		return
@@ -934,6 +1573,14 @@ func surveiller_route(chemin: String) -> void:
 	_geo_s = geo
 	_etat_s = Route.suivi_neuf()
 	_dessin_s = {}
+	_sale["s"] = true
+	_oublier_choix_danger("s")
+	_suivait = false
+	_arrete = false
+	_wol_avant = -1
+	_cps_avant.clear()
+	cp_suivi = -1
+	_maj_cps("s")
 	var vers: OptionButton = _ui["vers"]
 	vers.clear()
 	for k in range(1, (route["points"] as Array).size()):
@@ -962,7 +1609,7 @@ func _maj_noms() -> void:
 	var erreurs: PackedStringArray = _geo_e.get("erreurs", PackedStringArray())
 	var texte := "" if edition.is_empty() else _nom_route(edition) + ("*" if modifiee else "")
 	var jaune := Color8(255, 255, 0)
-	for k: String in ["r", "w", "t"]:
+	for k: String in ["r", "w", "t", "c"]:
 		var nom: Label = _ui["nom_" + k]
 		nom.text = texte
 		nom.add_theme_color_override("font_color", jaune if not erreurs.is_empty() else e.VERT)
@@ -1031,6 +1678,7 @@ func _maj_edition() -> void:
 		if float(p["rayon"]) > 0.0:
 			(_ui["rot"] as SpinBox).set_value_no_signal(rad_to_deg(float(p["vitesse"]) / float(p["rayon"])) * 60.0)
 	(_ui["v_virage"] as Label).text = "%.1f kn" % (float(p["vitesse"]) / NOEUD) if virage else "---"
+	_maj_cps("e")
 	_maj_table()
 	for f: String in ["edit", "table"]:
 		(_f[f] as Control).reset_size()
@@ -1283,12 +1931,36 @@ func _branche_sous(p: Vector2) -> int:
 
 ## Curseur à double flèche au-dessus d'un point ou de la pastille du rayon, fenêtre d'édition ouverte (UG 8-7).
 func prise(p: Vector2) -> bool:
-	return _edition_active() and (_glisse != "" or _point_sous(p) >= 0 or _pastille_sous(p) >= 0)
+	return _edition_active() and (_glisse != "" or _point_sous(p) >= 0 or _pastille_sous(p) >= 0
+			or (_onglet_cps() and _cp_sous(p) >= 0))
+
+
+## Point critique sous le curseur (route en préparation).
+func _cp_sous(p: Vector2) -> int:
+	if e._zone == null:
+		return -1
+	var vue: Transform2D = e.vue_ecran()
+	var cps := _cps("e")
+	for k in range(cps.size() - 1, -1, -1):
+		if (vue * _carte(float(cps[k]["lat"]), float(cps[k]["lon"]))).distance_to(p) <= PRISE:
+			return k
+	return -1
 
 
 func appuyer(p: Vector2) -> bool:
 	if not _edition_active() or e._zone == null:
 		return false
+	if _onglet_cps():
+		# Onglet CPs : un point critique se tire ; ailleurs, un clic en crée un (« ADD CRTP », UG 8-23).
+		var c := _cp_sous(p)
+		if c < 0:
+			var ll := _lat_lon(p)
+			_ajouter_cp(ll[0], ll[1])
+			c = cp_choisi
+		_glisse = "cp"
+		_glisse_k = c
+		_choisir_cp("e", c)
+		return true
 	var k := _pastille_sous(p)
 	if k >= 0:
 		_glisse = "rayon"
@@ -1307,6 +1979,14 @@ func appuyer(p: Vector2) -> bool:
 
 ## Point tiré à la souris, ou rayon : distance du point au milieu de l'arc = R·(1/cos(Δ/2) − 1).
 func glisser(p: Vector2) -> bool:
+	if _glisse == "cp":
+		if _glisse_k >= _cps("e").size():
+			return false
+		var lc := _lat_lon(p)
+		edition["points_critiques"][_glisse_k]["lat"] = lc[0]
+		edition["points_critiques"][_glisse_k]["lon"] = lc[1]
+		_modifier()
+		return true
 	if _glisse.is_empty() or _glisse_k >= _nombre_points():
 		return false
 	var ll := _lat_lon(p)
@@ -1332,6 +2012,13 @@ func relacher() -> void:
 func contexte(menu: PopupMenu, p: Vector2) -> void:
 	if not _edition_active() or e._zone == null:
 		return
+	if _onglet_cps():
+		var c := _cp_sous(p)
+		menu.set_meta("route_cp", c)
+		if c >= 0:
+			menu.add_item("Delete Critical Point", CTX_SUPPRIMER_CP)
+			menu.add_separator()
+			return
 	menu.add_item("Add Waypoint", CTX_AJOUTER)
 	menu.add_item("Add Waypoint to Beginning", CTX_AJOUTER_DEBUT)
 	var k := _point_sous(p)
@@ -1356,6 +2043,8 @@ func choisir_contexte(menu: PopupMenu, id: int, p: Vector2) -> void:
 			_ajouter(ll[0], ll[1], int(menu.get_meta("route_b", 0)) + 1)
 		CTX_SUPPRIMER:
 			_supprimer_point(int(menu.get_meta("route_k", 0)))
+		CTX_SUPPRIMER_CP:
+			_supprimer_cp(int(menu.get_meta("route_cp", 0)))
 
 
 # --- Dessin sur la carte ----------------------------------------------------------------------------------------------
@@ -1453,6 +2142,37 @@ func dessiner(cv: CanvasItem, vue: Transform2D) -> void:
 		var d := _dessin(true)
 		if not d.is_empty() and _point_choisi():
 			_dessiner_choisi(cv, vue, d, Color(ROSE.r * k, ROSE.g * k, ROSE.b * k))
+	for q: String in ["s", "e"]:
+		var route := edition if q == "e" else surveillee
+		if route.is_empty() or e._zone == null:
+			continue
+		var teinte: Color = (APLRT if q == "e" else PLRTE)[palette]
+		if montrer_regions[q]:
+			# Régions de sécurité de la route (UG 8-21) : trait fin, couleur de la route.
+			for r: Dictionary in _regions[q]:
+				for poly: PackedVector2Array in r["polygones"]:
+					var pts := PackedVector2Array()
+					for p in poly:
+						pts.append(vue * Repere.point_carte(p.x, p.y))
+					pts.append(pts[0])
+					cv.draw_polyline(pts, teinte, 1.0, true)
+		# Points critiques (UG 8-23, 8-38) : carrés de la couleur de la route, le choisi plus grand en rose ; hors de la
+		# route, vert (UG 8-24).
+		var cps := _cps(q)
+		var hors: PackedInt32Array = (_geo_e if q == "e" else _geo_s).get("cps_hors", PackedInt32Array())
+		for j in cps.size():
+			var o := vue * _carte(float(cps[j]["lat"]), float(cps[j]["lon"]))
+			var choisi_ := j == _cp(q)
+			var cote: float = e._px_mm(CP_MM if choisi_ else CP_PETIT_MM)
+			var c := teinte
+			if choisi_:
+				c = Color(ROSE.r * k, ROSE.g * k, ROSE.b * k)
+			if hors.has(j):
+				c = e._c("CHGRN")
+			cv.draw_rect(Rect2(o - Vector2(cote, cote) * 0.5, Vector2(cote, cote)), c)
+			if etiquettes_wpt:
+				cv.draw_string(e._police, o + Vector2(cote, -cote), Route.nom_cp(route, j), HORIZONTAL_ALIGNMENT_LEFT, -1,
+						e.TAILLE_PETITE, c)
 
 
 func _dessiner_route(cv: CanvasItem, vue: Transform2D, d: Dictionary, route: Dictionary, teinte: Color,
@@ -1762,7 +2482,7 @@ func essai(cle: String, valeur: String) -> bool:
 			edition["nom"] = valeur
 			_chemin_e = Route.chemin(valeur)
 		"route_enregistrer":
-			_geo_e = Route.geometrie(edition, _avance())
+			_geo_e = _geometrie(edition)
 			_enregistrer()
 			print("PHILEAS ECDIS route enregistrée %s : %s" % [Route.chemin(str(edition["nom"])),
 					JSON.stringify(edition["points"], "", true, true)])
@@ -1779,6 +2499,31 @@ func essai(cle: String, valeur: String) -> bool:
 			_maj_edition()
 		"route_onglet":
 			(_ui["onglets"] as TabContainer).current_tab = valeur.to_int()
+		"route_onglet_m":
+			(_ui["onglets_m"] as TabContainer).current_tab = valeur.to_int()
+		"route_cp":
+			var c := valeur.split(":")
+			_ajouter_cp(c[0].to_float(), c[1].to_float())
+			if c.size() > 2:
+				edition["points_critiques"][cp_choisi]["proximite"] = c[2].to_float()
+				edition["points_critiques"][cp_choisi]["alarme"] = c.size() > 3 and c[3] == "alarm"
+				_modifier()
+		"route_regions":
+			montrer_regions["e"] = true
+			montrer_regions["s"] = true
+			_synchroniser()
+		"route_cp_suivi":
+			cp_suivi = valeur.to_int()
+			_maj_cps("s")
+		"route_cp_choisi":
+			_choisir_cp("e", valeur.to_int())
+		"route_cp_nouveau":
+			_nouveau_cp()
+			print("PHILEAS ECDIS point critique New : %s ; erreurs : %s" % [str(edition["points_critiques"][cp_choisi]),
+					str(_geo_e.get("erreurs", []))])
+		"route_danger":
+			# Premier danger de l'onglet Dngrs choisi (après le contrôle) : montré sur la carte.
+			_essai_danger = valeur
 		"route_affichage":
 			for c: String in ["etiquettes_wpt", "etiquettes_wol", "relevements", "vitesses", "lignes_xtd"]:
 				set(c, true)

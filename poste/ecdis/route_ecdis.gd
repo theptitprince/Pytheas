@@ -104,9 +104,27 @@ static func direction(route: float) -> Vector2:
 
 # --- Route ------------------------------------------------------------------------------------------------------------
 
-## Route vide : nom, description, notes, date de modification (s Unix), points.
+## Route vide : nom, description, notes, date de modification (s Unix), points, points critiques (UG 8-23 : nom, lat,
+## lon, declencheur « distance » ou « temps », proximite m ou s, alarme (sinon Warning), description).
 static func nouvelle() -> Dictionary:
-	return {"nom": "", "description": "", "notes": "", "modifie": 0.0, "points": []}
+	return {"nom": "", "description": "", "notes": "", "modifie": 0.0, "points": [], "points_critiques": []}
+
+
+## Point critique nouveau (UG 8-25) : déclenché à la distance, 1 852 m (figure UG 8-23), Warning ; en temps : 6 min
+## (ESTIME, la notice n'en donne pas).
+const CP_DISTANCE := 1852.0
+const CP_TEMPS := 360.0
+static func point_critique(lat: float, lon: float) -> Dictionary:
+	return {"nom": "", "lat": lat, "lon": lon, "declencheur": "distance", "proximite": CP_DISTANCE, "alarme": false,
+			"description": ""}
+
+
+static func nom_cp(route: Dictionary, k: int) -> String:
+	var cps: Array = route.get("points_critiques", [])
+	if k < 0 or k >= cps.size():
+		return "---"
+	var nom := str(cps[k]["nom"])
+	return nom if not nom.is_empty() else "CP%d" % (k + 1)
 
 
 ## Point nouveau : branche et virage hérités du point précédent `modele` (UG 8-19), défauts sinon.
@@ -549,6 +567,19 @@ static func charger(chemin_fichier: String) -> Dictionary:
 			if typeof(p.get(cle)) == TYPE_FLOAT and is_finite(float(p[cle])):
 				q[cle] = clampf(float(p[cle]), 0.0, borne[1])
 		route["points"].append(q)
+	var cps: Variant = donnees.get("points_critiques", [])
+	for c: Variant in (cps if typeof(cps) == TYPE_ARRAY else []):
+		if typeof(c) != TYPE_DICTIONARY or typeof(c.get("lat")) != TYPE_FLOAT or typeof(c.get("lon")) != TYPE_FLOAT \
+				or not (absf(float(c["lat"])) < 90.0 and absf(float(c["lon"])) <= 180.0):
+			continue
+		var q := point_critique(float(c["lat"]), float(c["lon"]))
+		q["nom"] = str(c.get("nom", ""))
+		q["description"] = str(c.get("description", ""))
+		q["declencheur"] = "temps" if str(c.get("declencheur", "")) == "temps" else "distance"
+		q["alarme"] = c.get("alarme", false) == true
+		if typeof(c.get("proximite")) == TYPE_FLOAT and is_finite(float(c["proximite"])):
+			q["proximite"] = clampf(float(c["proximite"]), 0.0, 99999.0)
+		route["points_critiques"].append(q)
 	return route
 
 
