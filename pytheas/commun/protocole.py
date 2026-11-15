@@ -245,15 +245,15 @@ ROLE_FICHIER_DECOR3D = "decor3d"
 ROLE_FICHIER_CARTE_TUILES = "carte_tuiles"
 # 0.25.0 : index des constructions posées sur le terrain (objets3d/index.json), dont les modèles sont des fichiers secondaires.
 ROLE_FICHIER_OBJETS3D = "objets3d"
-# 0.27.0 : zone livrée par le projet Monde (contrat du § 7.12.1) : monde.json (projection, emprise, niveaux),
+# 0.28.0 : zone livrée par le projet Monde (contrat du § 7.12.1) : monde.json (projection, emprise, niveaux),
 # balisage.json (balisage et feux) et index des tuiles (tuiles/index.json), dont les fichiers sont secondaires.
 ROLE_FICHIER_MONDE = "monde"
 ROLE_FICHIER_BALISAGE = "balisage"
 ROLE_FICHIER_TUILES = "tuiles"
-# 0.28.0 : catalogue de la banque 3D livrée avec le monde (banque/catalogue.json : modèles du balisage), dont les
+# 0.29.0 : catalogue de la banque 3D livrée avec le monde (banque/catalogue.json : modèles du balisage), dont les
 # modèles (banque/<chemin de l'entrée>) sont secondaires.
 ROLE_FICHIER_BANQUE = "banque"
-# 0.28.0 : modèles des remarquables (remarquables/<modèle>.glb), que posent les placements de mobilier.json des tuiles.
+# 0.29.0 : modèles des remarquables (remarquables/<modèle>.glb), que posent les placements de mobilier.json des tuiles.
 PREFIXES_SECONDAIRES = ("decor3d/", "carte/tuiles/", "objets3d/", "tuiles/", "banque/", "remarquables/")
 ROUTE_POINTS_MAX = 50
 FIN_CONTINUER, FIN_STOPPER, FIN_BOUCLER, FIN_DISPARAITRE, FIN_MOUILLER = (
@@ -1969,7 +1969,7 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
         # dossier local, fichiers publiés : carte complète des postes, cartes S-57 du poste instructeur) ou null.
         "maree": (_nombre, 0.0),
         "paquet": (_ou_null(_PAQUET_ZONE), None),
-        # 0.27.0 : plan de calcul d'une zone livrée par le monde (nom et définition PROJ : Lambert Manche, § 7.3.1) ;
+        # 0.28.0 : plan de calcul d'une zone livrée par le monde (nom et définition PROJ : Lambert Manche, § 7.3.1) ;
         # null : transverse de Mercator locale centrée sur « centre ».
         "plan": (_ou_null(_objet({"nom": (_chaine, ""), "proj": (_chaine_non_vide, _OBLIGATOIRE)})), None),
     }, None),

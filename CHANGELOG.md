@@ -19,7 +19,21 @@ dans `Phileas/project.godot` (dépôt voisin), dans les deux README et ici.
 
 ## En cours
 
-Travail vers 0.28.0 et 0.31.0, livré à la clôture de son jalon :
+Travail vers 0.28.0, 0.29.0 et 0.31.0, livré à la clôture de son jalon :
+- **Module géo Lambert Manche** (0.28.0) : plan de calcul conique conforme sur WGS84 commun à toute la Manche
+  (§ 4.7), convergence du méridien comprise ; une zone du monde est calculée dans ce plan, n = y et e = x. Champ
+  facultatif `zone.plan` du protocole (`{nom, proj}`) ; Phileas convertit WGS84 et plan dans les deux sens, en
+  doubles. Les zones au format `zone.toml` gardent la transverse de Mercator locale.
+- **Zone livrée par le projet Monde** (0.28.0) : `monde\<zone>\monde.json` se charge à côté du format `zone.toml`
+  (bathymétrie de la grille du monde, niveaux ZH et PM 95, emprise) ; l'empreinte de la session couvre tous les
+  fichiers de la zone et le rejeu la contrôle. Les fichiers d'une zone du monde ne sont jamais versionnés.
+- **Fichiers du monde publiés aux postes** (0.28.0 et 0.29.0) : rôles `monde`, `balisage`, `tuiles`, puis `banque`
+  (catalogue des modèles du balisage) ; tuiles, modèles de la banque et remarquables demandés comme fichiers
+  secondaires. Un poste antérieur ne sait pas afficher une telle zone.
+- **Scénarios de la maquette grise** : Port 2000 (chenal, 650 m avant la darse ; bassin de l'Eure), Le Havre (chenal
+  d'accès, 1 km avant les musoirs) et bassin de la zone d'essai du monde, ferry classe E-Flexer.
+- **Vue 3D sur une zone du monde** (Phileas, 0.28.0 et 0.29.0) : relief et ouvrages par tuiles de 1 km, balisage et
+  feux de `balisage.json` aux modèles de la banque, remarquables posés par le mobilier des tuiles.
 - **Trafic nombreux** : une ligne TCP du protocole passe de 64 à 512 Kio ; le message `navires` tient une centaine
   de navires (18 au plus jusque-là : au-delà, le serveur refusait de s'ouvrir). Pytheas et Phileas à mettre à jour
   ensemble.

@@ -31,7 +31,7 @@ Le message « zone » d'une telle zone est allégé (terres simplifiées sans tr
 pas du message) pour tenir dans une ligne : un poste qui n'a pas le paquet a quand même une carte. Les zones chargées
 sont gardées en mémoire (une zone réelle met plusieurs secondes à se lire), tant que leurs fichiers ne changent pas.
 
-Zone livrée par le projet Monde (0.27.0, contrat du § 7.12.1), repérée par son `monde.json`, à côté du format zone.toml
+Zone livrée par le projet Monde (0.28.0, contrat du § 7.12.1), repérée par son `monde.json`, à côté du format zone.toml
 (`_charger_monde`) : plan de calcul = Lambert Manche (`geo.PlanMonde`, (n, e) = (y, x)), sans projection locale ; fonds
 par la grille `bathy/` (altitudes au niveau moyen ramenées en cotes au ZH de `niveaux.zh`) ; marée fixe du scénario
 comptée depuis ce ZH ; à terre : cote de la grille au-dessus de la PM du coefficient 95 (`niveaux.pm95`) ; balises
@@ -87,9 +87,9 @@ ROLE_DECOR3D = "decor3d"               # J11c : decor3d/index.json : décor 3D e
 ROLE_CARTE_TUILES = "carte_tuiles"     # J11c : carte/tuiles/index.json : carte des cabines en tuiles
 ROLE_OBJETS3D = "objets3d"             # 0.25.0 : objets3d/index.json : constructions posées sur le terrain
 ROLES_PUBLIES = (ROLE_AFFICHAGE, ROLE_CARTE_S57, ROLE_DECOR3D, ROLE_CARTE_TUILES, ROLE_OBJETS3D)
-# 0.27.0 : fichiers d'une zone livrée par le projet Monde (§ 7.12.1) : monde.json, balisage.json, index des tuiles.
+# 0.28.0 : fichiers d'une zone livrée par le projet Monde (§ 7.12.1) : monde.json, balisage.json, index des tuiles.
 ROLE_MONDE, ROLE_BALISAGE, ROLE_TUILES = ROLE_FICHIER_MONDE, ROLE_FICHIER_BALISAGE, ROLE_FICHIER_TUILES
-FICHIER_BANQUE = "banque/catalogue.json"   # 0.28.0 : catalogue des modèles de la banque livrés avec le monde (§ 7.9.4)
+FICHIER_BANQUE = "banque/catalogue.json"   # 0.29.0 : catalogue des modèles de la banque livrés avec le monde (§ 7.9.4)
 # ESTIME : masse volumique usuelle de l'eau de mer (~35 g/kg, ~15 °C), comme la zone d'essai ; le monde ne la livre pas
 # encore (§ 7.12.5).
 MASSE_VOLUMIQUE_MONDE = 1025.0
@@ -254,7 +254,7 @@ class Zone:
     maree_modele: dict = field(default_factory=dict, repr=False)
     maree_forcee: bool = False
     masses_volumiques: tuple = field(default=(), repr=False)
-    # 0.27.0, zone livrée par le monde : cote (m, ZH, positive vers le bas) au-dessus de laquelle le fond de la grille
+    # 0.28.0, zone livrée par le monde : cote (m, ZH, positive vers le bas) au-dessus de laquelle le fond de la grille
     # est la terre (PM du coefficient 95), None pour une zone à polygones de terre ; obstacles de obstacles.json
     # (épaves, roches, obstructions : id, classe, x, y, lat, lon, rayon, cote au niveau moyen, decouvrant, attributs).
     cote_terre: float | None = None
@@ -407,7 +407,7 @@ class Zone:
         }
 
     def _message_plan(self) -> dict:
-        """Champ « plan » du message (0.27.0) : absent pour le plan local centré sur « centre »."""
+        """Champ « plan » du message (0.28.0) : absent pour le plan local centré sur « centre »."""
         if not isinstance(self.plan, PlanMonde):
             return {}
         return {"plan": {"nom": NOM_LAMBERT_MANCHE, "proj": PROJ_LAMBERT_MANCHE}}
@@ -714,7 +714,7 @@ def _charger_monde(chemin: Path) -> Zone:
                           for tuile in tuiles[niveau] for fichier in tuile["fichiers"]]
     except (KeyError, TypeError) as panne:
         raise ErreurBibliotheque(f"{dossier / index} : tuile sans « dossier » ou « fichiers » ({panne})") from panne
-    # 0.28.0 : modèles de la banque employés par balisage.json, chemins relatifs au dossier du catalogue.
+    # 0.29.0 : modèles de la banque employés par balisage.json, chemins relatifs au dossier du catalogue.
     banque = lire_json_monde(dossier / FICHIER_BANQUE, {"modeles": ()})["modeles"]
     try:
         chemins_banque = [f"banque/{banque[modele]['chemin']}" for modele in sorted(banque)]
@@ -725,7 +725,7 @@ def _charger_monde(chemin: Path) -> Zone:
     publies = [_fichier_monde(dossier, FICHIER_MONDE, ROLE_MONDE),
                _fichier_monde(dossier, "balisage.json", ROLE_BALISAGE), _fichier_monde(dossier, index, ROLE_TUILES),
                _fichier_monde(dossier, FICHIER_BANQUE, ROLE_FICHIER_BANQUE)]
-    # 0.28.0 : modèles des remarquables, posés par les placements de mobilier.json des tuiles (§ 7.12.1) ; tous ceux
+    # 0.29.0 : modèles des remarquables, posés par les placements de mobilier.json des tuiles (§ 7.12.1) ; tous ceux
     # que le monde livre, le dossier pouvant manquer.
     chemins_remarquables = sorted(f"remarquables/{f.name}" for f in (dossier / "remarquables").glob("*.glb"))
     secondaires = {c: _fichier_monde(dossier, c) for c in (*chemins_tuiles, *chemins_banque, *chemins_remarquables)

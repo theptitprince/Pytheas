@@ -1,4 +1,4 @@
-# ETDEL © 2026 — scénario d'essai 0.27.0 : ferry classe E-Flexer dans le bassin d'une zone livrée par le projet Monde
+# ETDEL © 2026 — scénario d'essai 0.28.0 : ferry classe E-Flexer dans le bassin d'une zone livrée par le projet Monde
 # Format : pytheas/commun/bibliotheque.py (scenario.toml, version 1). Positions WGS84 en degrés décimaux.
 # Zone : monde\essai_monde (livrable de Monde, hors git : copie de son build\godot, contrat du § 7.12.1).
 
