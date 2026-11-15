@@ -84,6 +84,11 @@ Travail vers 0.28.0, 0.29.0 et 0.31.0, livré à la clôture de son jalon :
 - **Radar à la demande** : un radar par fenêtre Phileas Radar, démarré à sa première émission (en STBY, rien n'est
   calculé), vidéo vers la fenêtre (`port_video`). Plus d'option `--radar` au serveur. Sur une zone du monde, le
   radar ne voit encore ni terre ni ouvrages.
+- **Fond au pied des quais d'une zone du monde** (correction ; accostage d'ETDEL à Port 2000, 15/11/2026) :
+  l'interpolation de la grille des fonds étalait le mur d'un quai en rampe sur une maille, et un navire le long du
+  quai était déclaré échoué (« fond de 6.4 m » avec 19,89 m d'eau au pied du quai). Dans un carré qui mêle des mailles
+  au-dessus de la PM 95 et des mailles en eau, un point en eau ne lit plus que les mailles en eau ; le fond n'est
+  jamais rendu moins profond, « à terre », la carte et la zone d'essai ne changent pas.
 
 ---
 

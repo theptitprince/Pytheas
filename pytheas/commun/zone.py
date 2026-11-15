@@ -657,8 +657,9 @@ def _fichier_monde(dossier: Path, chemin: str, role: str = "") -> dict:
             "sha256": hashlib.sha256(octets).hexdigest()}
 
 
-def _bathymetrie_monde(fichier: Path, zh: float, emprise: dict) -> BathymetrieGrille:
-    """Grille de fonds d'une zone du monde : en-tête JSON `fichier` et son binaire, float32 petit-boutiste."""
+def _bathymetrie_monde(fichier: Path, zh: float, emprise: dict, pm95: float) -> BathymetrieGrille:
+    """Grille de fonds d'une zone du monde : en-tête JSON `fichier` et son binaire, float32 petit-boutiste ; terre
+    au-dessus de la PM du coefficient 95 (`cote_terre`)."""
     entete = lire_json_monde(fichier, {"fichier": (), "type": (), "boutisme": (), "colonnes": (), "lignes": (),
                                        "pas_m": (), "origine": ("x", "y"), "calage": (), "ordre_lignes": (),
                                        "reference": ()})
@@ -677,7 +678,7 @@ def _bathymetrie_monde(fichier: Path, zh: float, emprise: dict) -> BathymetrieGr
             pas_message *= 2.0
         return BathymetrieGrille.depuis_monde(altitudes.reshape(lignes, colonnes), float(entete["origine"]["x"]),
                                               float(entete["origine"]["y"]), pas, zh, **emprise,
-                                              pas_grille_message=pas_message, isobathes=())
+                                              pas_grille_message=pas_message, isobathes=(), cote_terre=zh - pm95)
     except (OSError, ValueError, TypeError) as panne:
         raise ErreurBibliotheque(f"{fichier} : grille de fonds illisible ({panne})") from panne
 
@@ -702,7 +703,7 @@ def _charger_monde(chemin: Path) -> Zone:
     entetes = sorted(fichier.name for fichier in (dossier / "bathy").glob("*.json"))
     if len(entetes) != 1:
         raise ErreurBibliotheque(f"{dossier / 'bathy'} : une grille de fonds et une seule attendue (lu : {entetes})")
-    bathymetrie = _bathymetrie_monde(dossier / "bathy" / entetes[0], zh, emprise)
+    bathymetrie = _bathymetrie_monde(dossier / "bathy" / entetes[0], zh, emprise, pm95)
     position = ("classe", "x", "y", "lat", "lon")
     balisage = lire_json_monde(dossier / "balisage.json", {"objets": ()}, (*position, "attributs"))["objets"]
     obstacles = lire_json_monde(dossier / "obstacles.json", {"objets": ()}, position)["objets"]
