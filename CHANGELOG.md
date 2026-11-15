@@ -30,6 +30,11 @@ Travail vers 0.28.0, 0.29.0 et 0.31.0, livré à la clôture de son jalon :
 - **Fichiers du monde publiés aux postes** (0.28.0 et 0.29.0) : rôles `monde`, `balisage`, `tuiles`, puis `banque`
   (catalogue des modèles du balisage) ; tuiles, modèles de la banque et remarquables demandés comme fichiers
   secondaires. Un poste antérieur ne sait pas afficher une telle zone.
+- **Carte et radar sur une zone du monde** (0.28.0) : les cellules S-57 livrées avec la zone (`ecdis\ENC_ROOT`)
+  sont rendues au chargement pour la carte du poste instructeur (rôle `carte_s57`, rendus refaits quand la cellule
+  ou le code change, dans `carte\rendu_s57`) ; le radar voit le relief de la grille des fonds, le bâti et les amers
+  des cellules (sommet HEIGHT au-dessus de la PM du coefficient 95). Physique, contacts et message `zone` inchangés
+  (le bâti reste au serveur) ; l'empreinte d'une zone du monde change : une session antérieure le signale au rejeu.
 - **Scénarios de la maquette grise** : Port 2000 (chenal, 650 m avant la darse ; bassin de l'Eure), Le Havre (chenal
   d'accès, 1 km avant les musoirs) et bassin de la zone d'essai du monde, ferry classe E-Flexer.
 - **Vue 3D sur une zone du monde** (Phileas, 0.28.0 et 0.29.0) : relief et ouvrages par tuiles de 1 km, balisage et

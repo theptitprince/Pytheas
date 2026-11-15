@@ -40,6 +40,10 @@ tirées de `balisage.json` ; obstacles de `obstacles.json` gardés tels quels (`
 fichiers des tuiles, les modèles de la banque et ceux des remarquables (`remarquables/*.glb`) demandables (fichiers
 secondaires).
 Pas d'ouvrages de contact (faces de quais et défenses non livrées, § 7.12.5) : échouage par la grille seulement.
+Cellules S-57 livrées avec le monde (`ecdis/ENC_ROOT/`) : rendues pour la carte du poste instructeur (rôle
+`carte_s57`, `pytheas.outils.rendu_s57.rendre_monde`, rendus dans `carte/rendu_s57/`, dérivés de Pytheas) ; leur bâti
+et leurs amers remplissent `decor` pour le radar seul (message allégé : le bâti reste au serveur). Terres et ouvrages
+restent vides : ni le test « à terre » ni les contacts ne changent.
 """
 
 from __future__ import annotations
@@ -90,6 +94,7 @@ ROLES_PUBLIES = (ROLE_AFFICHAGE, ROLE_CARTE_S57, ROLE_DECOR3D, ROLE_CARTE_TUILES
 # 0.28.0 : fichiers d'une zone livrée par le projet Monde (§ 7.12.1) : monde.json, balisage.json, index des tuiles.
 ROLE_MONDE, ROLE_BALISAGE, ROLE_TUILES = ROLE_FICHIER_MONDE, ROLE_FICHIER_BALISAGE, ROLE_FICHIER_TUILES
 FICHIER_BANQUE = "banque/catalogue.json"   # 0.29.0 : catalogue des modèles de la banque livrés avec le monde (§ 7.9.4)
+DOSSIER_CELLULES = "ecdis/ENC_ROOT"         # 0.28.0 : cellules S-57 livrées avec le monde (carte, bâti du radar)
 # ESTIME : masse volumique usuelle de l'eau de mer (~35 g/kg, ~15 °C), comme la zone d'essai ; le monde ne la livre pas
 # encore (§ 7.12.5).
 MASSE_VOLUMIQUE_MONDE = 1025.0
@@ -732,18 +737,57 @@ def _charger_monde(chemin: Path) -> Zone:
                    if c.startswith(PREFIXES_SECONDAIRES) and ".." not in c.split("/")}
     employes = [_fichier_monde(dossier, c) for c in ("obstacles.json", f"bathy/{entetes[0]}",
                                                      f"bathy/{Path(entetes[0]).with_suffix('.bin').name}")]
+    plan = PlanMonde(lat0, lon0)
+    decor = None
+    if (dossier / DOSSIER_CELLULES).is_dir():   # 0.28.0 : carte S-57 et bâti du radar depuis les cellules livrées
+        from pytheas.outils.rendu_s57 import rendre_monde   # lecture S-57, sans écran (§ 7.16)
+        publies += rendre_monde(dossier, plan, dossier.name, emprise)
+        decor = _decor_monde(dossier, plan, pm95 - zh)
     empreinte = hashlib.sha256(json.dumps([[f["chemin"], f["sha256"]] for f in
                                            (*publies, *employes, *secondaires.values())]).encode()).hexdigest()
     zone = Zone(
         nom=dossier.name, titre=str(monde["nom"]),
         synthetique=False,                     # le contrat ne le dit pas : une zone du monde est tenue pour réelle
-        plan=PlanMonde(lat0, lon0), **emprise, profondeur=None, masse_volumique_eau=MASSE_VOLUMIQUE_MONDE,
+        plan=plan, **emprise, profondeur=None, masse_volumique_eau=MASSE_VOLUMIQUE_MONDE,
         terres=(), balises=balises, attributions=(), bathymetrie=bathymetrie, verticale=dict(monde["niveaux"]),
-        paquet={"dossier": dossier, "empreinte": empreinte, "fichiers": publies, "allege": False,
+        decor=decor,
+        # allégé : le bâti des cellules reste au serveur (radar), le message « zone » n'en porte pas
+        paquet={"dossier": dossier, "empreinte": empreinte, "fichiers": publies, "allege": True,
                 "secondaires": secondaires},
         cote_terre=zh - pm95, obstacles_monde=tuple({"id": identifiant, **objet}
                                                     for identifiant, objet in sorted(obstacles.items())))
     return _message_controle(zone, chemin)
+
+
+def _decor_monde(dossier: Path, plan: PlanMonde, pm95_zh: float) -> dict | None:
+    """Décor d'une zone du monde lu dans ses cellules les plus fines (plus petite CSCL : pas de doublon avec
+    l'approche), pour le radar : bâtiments (BUISGL, SILTNK surfaciques, anneaux extérieurs) et amers (LNDMRK, BUISGL et
+    SILTNK ponctuels). HEIGHT des cellules de Monde : cote du sommet au-dessus de la PM du coefficient 95, pas une
+    hauteur au-dessus du sol (Monde, outils/monde_s57/exporteur.py, VDAT ; bati.py : HEIGHT = faîtage − pm95) ; d'où
+    base 0 (ZH) et hauteur = HEIGHT + `pm95_zh` (cote de la PM95 au-dessus du ZH), sommet au-dessus du ZH. Le radar
+    garde le plus haut du sol de la grille et de ce sommet (sommet parfois sous le sol : défaut connu chez Monde).
+    Objet sans HEIGHT : ignoré, rien d'estimé. None sans aucun objet."""
+    from pytheas.outils.lecteur_s57 import chercher_cellules, lire
+
+    cellules = [lire(c) for c in chercher_cellules(dossier / DOSSIER_CELLULES)]
+    fines = [c for c in cellules if c.echelle == min((c.echelle for c in cellules), default=0)]
+    amers, batiments = [], []
+    for objet in (o for c in fines for o in c.objets if o.classe in ("BUISGL", "SILTNK", "LNDMRK")):
+        hauteur = objet.nombre("HEIGHT")
+        if hauteur is None or hauteur + pm95_zh <= 0.0:
+            continue
+        hauteur += pm95_zh
+        if objet.primitive == 1 and objet.points:
+            n, e = plan.vers_plan(*objet.points[0][:2])
+            amers.append({"nom": objet.attribut("OBJNAM"), "genre": objet.classe, "n": round(float(n), DECIMALES_MESSAGE),
+                          "e": round(float(e), DECIMALES_MESSAGE), "base": 0.0, "hauteur": hauteur})
+        elif objet.primitive == 3 and objet.classe != "LNDMRK":
+            batiments += [{"nom": objet.attribut("OBJNAM"), "genre": objet.classe, "base": 0.0, "hauteur": hauteur,
+                           "points": _points_plan(plan, [p[:2] for p in anneau])}
+                          for anneau, usage in zip(objet.anneaux, objet.usages) if usage != 2 and len(anneau) >= 3]
+    if not (amers or batiments):
+        return None
+    return {"feux": [], "amers": amers, "batiments": batiments, "ouvrages": [], "alignements": []}
 
 
 def _paquet(chemin: Path, declare: bool) -> dict | None:
