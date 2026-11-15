@@ -415,11 +415,13 @@ FENETRES_MONDE = (FENETRE_VUE3D, FENETRE_VUE_CONNING)
 # (état de navigation incohérent avec la vitesse : « ais:statut » ; ni CPA ni TCPA, ni cible perdue, § 6.10).
 # Pilote : source du cap absente (« pilote:source » : instrument hors service, un afficheur éteint n'y fait rien ;
 # mode AUTO et passage à cette source refusés, retour en manuel).
+# J18 : genre « ecdis » : alertes calculées par l'ECDIS sur ses mesures, l'AIS reçu et sa route (§ 6.7, § 6.10).
 FENETRES_ALARMES = {
     "alerte": FENETRES_CONDUITE, "machine": FENETRES_CONDUITE, "fige": FENETRES_CONDUITE,
     "sondeur": (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_SONDEUR, FENETRE_VUE_CONNING, APPAREIL_FE700),
     "pilote": FENETRES_PILOTE,
     "ais": (APPAREIL_FA170,),
+    "ecdis": ("ecdis",),
 }
 ALARME_SONDEUR = "sondeur:seuil"
 ALARME_PILOTE = "pilote:ecart_cap"
