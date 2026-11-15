@@ -37,6 +37,10 @@ var heure := NAN                       # s de simulation
 var cap := NAN                         # rad, cap vrai du navire
 var rayons_recus := 0
 var datagrammes_ecartes := 0
+## Émetteur choisi par l'écran (octet 6 : 0 TX A, 1 TX B) : les rayons d'un autre émetteur, encore en route après la
+## bascule, sont ignorés. Indicateur d'accord du dernier rayon (octet 7, 0 à 255 ; NAN : aucun).
+var emetteur := 0
+var indicateur_accord := NAN
 ## Vrai quand l'image a été vidée (nouvelle échelle, autre présentation) : l'écran efface ses images traitées.
 var effacee := false
 var port := 0
@@ -116,6 +120,9 @@ func recevoir() -> int:
 		if rayons.is_empty() or int(rayons["cases"]) != CASES:
 			datagrammes_ecartes += 1
 			continue
+		if int(rayons["radar"]) != emetteur:
+			continue
+		indicateur_accord = rayons["accord"]
 		places += _placer(rayons)
 	if places > 0:
 		texture.update(image)
@@ -131,6 +138,15 @@ func vider() -> void:
 	image.fill(Color(0, 0, 0, 0))
 	texture.update(image)
 	effacee = true
+
+
+## Autre émetteur : tout repart comme à un changement d'échelle (image vidée, rayons de l'ARPA oubliés).
+func changer_emetteur(i: int) -> void:
+	emetteur = i
+	vider()
+	portee = NAN
+	indicateur_accord = NAN
+	heures_lignes.fill(-INF)
 
 
 func _placer(rayons: Dictionary) -> int:
@@ -162,7 +178,7 @@ func _placer(rayons: Dictionary) -> int:
 
 
 ## Datagramme de la vidéo radar (§ 7, petit-boutiste) → {balayage, pas, heure, gisement, rayons, cap, portee, cases,
-## impulsion (s), zero, pas_db, radar, donnees (rayons × cases octets)} ; {} s'il n'est pas de ce format (magique,
+## impulsion (s), zero, pas_db, radar (émetteur), accord (indicateur, 0 à 255), donnees (rayons × cases octets)} ; {} s'il n'est pas de ce format (magique,
 ## version, 8 bits, longueur), comme video.decoder.
 static func decoder(octets: PackedByteArray) -> Dictionary:
 	if octets.size() < TAILLE_ENTETE or octets.slice(0, 4).get_string_from_ascii() != MAGIQUE \
@@ -172,7 +188,7 @@ static func decoder(octets: PackedByteArray) -> Dictionary:
 	var cases := octets.decode_u16(36)
 	if octets.size() != TAILLE_ENTETE + rayons * cases:
 		return {}
-	return {"radar": octets.decode_u8(6), "balayage": octets.decode_u32(8), "pas": octets.decode_u32(12),
+	return {"radar": octets.decode_u8(6), "accord": octets.decode_u8(7), "balayage": octets.decode_u32(8), "pas": octets.decode_u32(12),
 			"heure": octets.decode_double(16), "gisement": octets.decode_u16(24), "rayons": rayons,
 			"cap": octets.decode_float(28), "portee": octets.decode_float(32), "cases": cases,
 			"impulsion": octets.decode_u16(38) * 1e-9, "zero": octets.decode_float(40),

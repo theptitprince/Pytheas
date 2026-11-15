@@ -1702,13 +1702,16 @@ static func commande(id: int, navire: String, groupe := "") -> Dictionary:
 	return {"type": COMMANDE, "id": id, "navire": navire, "groupe": groupe}
 
 
+## J20 (0.39.0) : réglages de l'émetteur-récepteur du radar ; emetteur (0 : TX A, 1 : TX B), afc (bool), accord (0 à 1,
+## commande manuelle) ; null : inchangé.
+static func radar(id: int, navire: String, emission: Variant, portee: Variant, impulsion: Variant, emetteur: Variant = null,
+		afc: Variant = null, accord: Variant = null) -> Dictionary:
+	return {"type": REGLAGES_RADAR, "id": id, "navire": navire, "emission": emission, "portee": portee,
+			"impulsion": impulsion, "emetteur": emetteur, "afc": afc, "accord": accord}
+
+
 ## 0.16.0 : interrupteur de l'afficheur d'un instrument (INSTRUMENTS) ; 0.31.0 : de sa copie `copie` (appareil ou
 ## onglet et fenêtre, § 6.5), bornée comme par le serveur.
-static func radar(id: int, navire: String, emission: Variant, portee: Variant, impulsion: Variant) -> Dictionary:
-	return {"type": REGLAGES_RADAR, "id": id, "navire": navire, "emission": emission, "portee": portee,
-			"impulsion": impulsion}
-
-
 static func afficheur(id: int, navire: String, instrument: String, marche: bool, copie := "") -> Dictionary:
 	return {"type": AFFICHEUR, "id": id, "navire": navire, "instrument": instrument, "marche": marche,
 			"copie": copie.left(LONGUEUR_COPIE)}

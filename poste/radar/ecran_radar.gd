@@ -15,9 +15,11 @@
 # liste ou annuler ; barre (GAIN, RAIN, SEA) : clic sur le libellé, déplacement horizontal de la souris ou molette, clic
 # pour valider ; EBL et VRM : clic sur la valeur, la ligne ou le cercle suit le curseur dans le PPI, clic pour valider,
 # ou saisis et tirés directement dans le PPI ; HL tenu : ligne de foi et synthétiques masqués (UG 3.9).
-# Mesures seules (règle 4) : HDG du gyro, SOG et COG du GPS (flux instruments et NMEA de la cabine) ; instrument absent :
-# tirets. Cap en haut : gisements relatifs, relèvements vrais par le gyro ; nord en haut (gyro exigé) : chaque rayon est
-# tourné du cap porté par le rayon.
+# Mesures seules (règle 4) : HDG du gyro ; vitesse selon le mode choisi, NAV (SOG et COG du GPS), LOG-W (loch) ou
+# MANUAL, avec SET AND DRIFT saisi en mode eau (UG ch. 4) ; flux instruments et NMEA de la cabine ; instrument absent :
+# tirets. Interswitch TX A (X) / TX B (S), TUNE et AFC/MAN envoyés au serveur (UG 3.3–3.5, 3.16). Cap en haut :
+# gisements relatifs, relèvements vrais par le gyro ; nord en haut (gyro exigé) : chaque rayon est tourné du cap porté
+# par le rayon.
 extends Control
 
 const Protocole := preload("res://reseau/protocole.gd")
@@ -73,12 +75,15 @@ const COURSE_BARRE := 200.0
 ## 14/11/2026 ; UG 2.8–2.11). [min, max, pas fin, pas gros] : barres de 0 à 1 ; durée des vecteurs en minutes, 1 à 60
 ## (UG 5.7) ; seuils CPA (milles) et TCPA (minutes) de la fiche (UG 7.21) ; durée des traînées (SHORT, LONG : OFF n'est
 ## pas un cran, il se met par un clic droit sur la case) et échelle (rang dans ECHELLES), par crans. Étendues des seuils et pas : ESTIME. Hors barres, valeur arrondie au pas fin.
+## Commande d'accord TUNE (0 à 1, UG 3.16) comme une barre ; vitesse MANUAL de 0 à 75 nœuds (UG 4.6), pas 0,1 et 1 nœud
+## (ESTIME).
 const REGLAGES := {"gain": [0.0, 1.0, 0.02, 0.1], "rain": [0.0, 1.0, 0.02, 0.1], "sea": [0.0, 1.0, 0.02, 0.1],
 		"vecteurs": [1.0, 60.0, 0.5, 5.0], "cpa": [0.1, 6.0, 0.1, 0.5], "tcpa": [1.0, 60.0, 0.5, 5.0],
-		"trainees": [1.0, 3.0, 1.0, 1.0], "echelle": [0.0, 7.0, 1.0, 1.0]}
-const BARRES := ["gain", "rain", "sea"]
+		"trainees": [1.0, 3.0, 1.0, 1.0], "echelle": [0.0, 7.0, 1.0, 1.0], "tune": [0.0, 1.0, 0.02, 0.1],
+		"vitesse": [0.0, 75.0, 0.1, 1.0]}
+const BARRES := ["gain", "rain", "sea", "tune"]
 ## Réglages suivis aussi par le déplacement horizontal de la souris (les autres : molette seule).
-const GLISSES := ["gain", "rain", "sea", "vecteurs", "cpa", "tcpa"]
+const GLISSES := ["gain", "rain", "sea", "vecteurs", "cpa", "tcpa", "tune", "vitesse"]
 ## EBL : pas fin 0,1°, gros 1° ; VRM : pas fin selon l'échelle (centième de mille jusqu'à 3 milles, puis 0,02, 0,05 et
 ## 0,1 mille à 6, 12 et 24 milles, environ 1/300 de l'échelle), gros dix fois plus. ESTIME.
 const PAS_EBL := [0.1, 1.0]
@@ -86,9 +91,12 @@ const PAS_VRM := {0.25: 0.01, 0.5: 0.01, 0.75: 0.01, 1.5: 0.01, 3.0: 0.01, 6.0: 
 const REGLAGE_VALIDE_MS := 10000
 ## Pavé numérique déroulant au clic droit sur une valeur (UG 5.7, 6.2–6.7, 7.21, 11.5, 15) : bornes de la saisie, refusée
 ## au-delà (message dans la case du bas). EBL et relèvement d'un index : 0 à 359,9° ; VRM et distance d'un index : 0 à
-## 24 NM (plus grande échelle du radar ; ESTIME) ; durée des vecteurs, seuils CPA et TCPA : étendues de REGLAGES.
+## 24 NM (plus grande échelle du radar ; ESTIME) ; durée des vecteurs, seuils CPA et TCPA : étendues de REGLAGES ; TUNE
+## en % (UG 3.16) ; vitesse MANUAL 0 à 75 nœuds (UG 4.6) ; SET 0 à 359,9°, DRIFT 0 à 20 nœuds (ESTIME : au-delà des
+## plus forts courants de la Manche, une dizaine de nœuds au raz Blanchard).
 const BORNES_PAVE := {"ebl": [0.0, 359.9], "vrm": [0.0, 24.0], "vecteurs": [1.0, 60.0], "cpa": [0.1, 6.0],
-		"tcpa": [1.0, 60.0], "pi_d": [0.0, 24.0], "pi_g": [0.0, 359.9]}
+		"tcpa": [1.0, 60.0], "pi_d": [0.0, 24.0], "pi_g": [0.0, 359.9], "tune": [0.0, 100.0], "vitesse": [0.0, 75.0],
+		"set": [0.0, 359.9], "derive": [0.0, 20.0]}
 const TOUCHES_PAVE := [["7", "8", "9", "DEL"], ["4", "5", "6", "."], ["1", "2", "3", "0"], ["ENTER", "", "CANCEL", ""]]
 ## Pavé : touches de 28 × 18 unités, pas de 30 × 20 ; message d'aide montré 3 s. ESTIME.
 const TOUCHE_PAVE := Vector2(28, 18)
@@ -102,9 +110,11 @@ const DUREE_VECTEURS_DEFAUT := 6.0
 ## durée des vecteurs par défaut (la valeur du menu de l'UG n'est pas lisible).
 const CPA_DEFAUT := 1.0
 const TCPA_DEFAUT := 12.0
-## Alarmes de l'ARPA : [priorité (0 la plus forte), libellé] (UG 13.5 ; ordre ESTIME d'après celui des symboles, UG 7.11).
-const ALARMES := {"cpa": [0, "CPA/TCPA"], "perdue": [1, "LOST TARGET"], "plein": [2, "TRACKS FULL"],
-		"tm": [3, "TM RESET"]}
+## Alarmes : [priorité (0 la plus forte), libellé] (UG 13.5 ; ordre ESTIME : capteurs d'abord, puis cibles dans l'ordre
+## de leurs symboles, UG 7.11). COMPASS : défaut du compas (UG 4.2) ; NAV SPEED et LOG ERROR : source du mode de vitesse
+## choisi muette (UG 4.6).
+const ALARMES := {"compas": [0, "COMPASS"], "cpa": [1, "CPA/TCPA"], "perdue": [2, "LOST TARGET"],
+		"nav": [3, "NAV SPEED"], "loch": [3, "LOG ERROR"], "plein": [4, "TRACKS FULL"], "tm": [5, "TM RESET"]}
 ## Clignotement des alarmes (ms : période, part allumée). ESTIME.
 const CLIGNOTEMENT := [1000, 600]
 ## Symboles des cibles (unités de référence). Forme d'après la CEI 62288 et OMI SN.1/Circ.243/Rev.2 (cercle de la cible
@@ -117,10 +127,10 @@ const COIN_CARRE := 5.0
 const RAYON_ALARME := 11.0
 ## Saisie d'une cible à la souris (unités de référence). ESTIME.
 const PRISE_CIBLE := 10.0
-## Mouvements (UG 5.4–5.5) : RM(T) et TM à partir de 0,5 mille, TM en présentation stabilisée (N UP) avec le GPS (route
-## et vitesse fond) ; sinon RM(R) ou RM(T) le temps qu'il faut. Décentrage jusqu'aux 2/3 du rayon, dans tous les
-## mouvements (UG 3.20) ; Max View : 2/3 du rayon à l'opposé du cap (H UP) ou de la route fond (N UP ; du cap sans COG)
-## (UG 3.21).
+## Mouvements (UG 5.4–5.5) : RM(T) et TM à partir de 0,5 mille, TM en présentation stabilisée (N UP) avec une vitesse
+## propre valide (fond ou eau, selon le mode de vitesse) ; sinon RM(R) ou RM(T) le temps qu'il faut. Décentrage jusqu'aux 2/3 du rayon, dans tous les
+## mouvements (UG 3.20) ; Max View : 2/3 du rayon à l'opposé du cap (H UP) ou de la route du mode de vitesse (N UP ; du
+## cap sous 1 nœud) (UG 3.21).
 const MOUVEMENTS := ["RM(R)", "RM(T)", "TM"]
 const DECENTRAGE_MAX := 2.0 / 3.0
 ## TM RESET (UG 13.6, « picture about to reset ») levée quand le navire passe 60 % du rayon, avant le recalage aux 2/3.
@@ -155,8 +165,22 @@ const CADRE_MENU := Rect2(757, 272, 206, 153)
 const TOUCHE_SORTIE := Rect2(740, 581, 223, 18)
 ## Menu TARGET réduit à ce qui sert (UG 8.2, 8.10–8.11) : seuils CPA et TCPA, abandon de toutes les cibles.
 const LIGNES_CIBLES := ["TARGET", "LIMITS & SETTINGS", "CPA LIMIT", "TCPA LIMIT", "CANCEL TRK TARGETS"]
-## Cap du gyro absent depuis ce délai (ms) : retour en cap en haut. ESTIME (trois périodes des phrases du gyro et plus).
-const PERTE_CAP_MS := 5000
+## Défaut du compas depuis ce délai (ms) : retour en cap en haut d'une présentation stabilisée (UG 4.2, 7.10).
+const PERTE_CAP_MS := 60000
+## Émetteurs de l'interswitch (UG 3.3–3.5) : TX A, TX B, bande X puis S, comme le serveur sans section [[radars]] dans la
+## fiche (tâche radar_bandes) ; ESTIME : Phileas ne lit pas la fiche du navire. La bande ne s'affiche qu'après un premier
+## choix de l'émetteur depuis la mise en marche (UG 3.4).
+const EMETTEURS := [["TX A", "X"], ["TX B", "S"]]
+## Accord (UG 3.16) : AFC au départ, commande manuelle à mi-course, envoyée au plus toutes les 100 ms pendant un
+## réglage. ESTIME (la notice reprend le dernier mode choisi ; l'accord grossier se fait à l'installation).
+const AFC_DEFAUT := true
+const ACCORD_DEFAUT := 0.5
+const ENVOI_ACCORD_MS := 100
+## Modes de vitesse (UG 4.5–4.8) : NAV (GPS, fond), LOG-W (loch, eau), MANUAL (vitesse saisie, eau) ; ni ECHO REF, ni
+## PULSE LOG, ni AUTO (ETDEL, 15/11/2026).
+const MODES_VITESSE := ["NAV", "LOG-W", "MANUAL"]
+## Menu des modes de vitesse sous la case de vitesse, lignes de 17 unités (même pas que la fiche).
+const MENU_VITESSE := Vector2(738, 80)
 ## Saisie directe d'une EBL ou d'un VRM dans le PPI : distance au trait (unités de référence). ESTIME.
 const PRISE := 6.0
 
@@ -171,6 +195,8 @@ const ZONES := {
 	"rr": Rect2(14, 50, 148, 18), "tx": Rect2(14, 78, 100, 34), "emission": Rect2(14, 118, 72, 18),
 	"impulsion": Rect2(14, 142, 36, 28), "hl": Rect2(14, 502, 30, 16), "gain": Rect2(14, 566, 92, 17),
 	"rain": Rect2(14, 587, 92, 17), "sea": Rect2(14, 604, 92, 17), "mode": Rect2(106, 587, 48, 34),
+	# TUNE et AFC/MAN sous SEA et MAN (image du PCBME d'ETDEL).
+	"tune": Rect2(14, 621, 92, 17), "afc": Rect2(106, 621, 48, 17),
 	"mouvement": Rect2(657, 6, 63, 32), "presentation": Rect2(667, 46, 63, 18), "hdg": Rect2(738, 6, 225, 34),
 	"sog": Rect2(738, 46, 225, 34), "vecteurs_mode": Rect2(728, 98, 127, 18), "vecteurs_duree": Rect2(855, 98, 108, 18),
 	"trails": Rect2(728, 123, 235, 18), "alarme": Rect2(757, 232, 206, 28), "fiche": Rect2(757, 272, 206, 155),
@@ -222,10 +248,34 @@ var ebl_vrai := [false, false]
 var vrm_actif := [false, false]
 var vrm_distance := [NAN, NAN]         # m
 var hl_tenu := false
-## Mesures (rad, m/s ; NAN : instrument absent).
+## Mesures (rad, m/s ; NAN : instrument absent) : cap du gyro, SOG et COG du GPS, vitesses eau du loch (avant, tribord).
 var hdg := NAN
 var sog := NAN
 var cog := NAN
+var u_eau := NAN
+var v_eau := NAN
+var gps_a_bord := true                 # sources présentes à bord (instruments en service du navire)
+var loch_a_bord := true
+## Émetteur (indice de EMETTEURS) et ceux déjà choisis depuis la mise en marche ; accord (UG 3.16).
+var emetteur := 0
+var _emetteurs_vus := [true, false]
+var _liste_emetteur: PopupMenu
+var afc := AFC_DEFAUT
+var accord := ACCORD_DEFAUT
+var _accord_envoye := ACCORD_DEFAUT
+var _accord_ms := 0
+## Mode de vitesse (indice de MODES_VITESSE), vitesse MANUAL (nœuds), SET (rad vrai, vers où porte le courant) et DRIFT
+## (m/s) saisis ; NAN : tirets (UG 4.6–4.8).
+var mode_vitesse := 0
+var vitesse_manuelle := 0.0
+var set_courant := NAN
+var derive := NAN
+var menu_vitesse := false
+var _set_saisi := NAN                  # SET entré au pavé, en attente du DRIFT
+## Défaut du compas : début (horloge, ms ; −1 : aucun) et dernier cap valide, montré en rouge (UG 4.2).
+var _cap_perdu_ms := -1
+var _hdg_dernier := NAN
+var _panne_gyro_essai := INF           # --radar-essai : heure de simulation d'une panne du gyro (entrée de l'écran)
 ## ARPA (arpa.gd) : vecteurs, fiche, seuils, alarmes {clé : acquittée}.
 var arpa := Arpa.new()
 var vecteurs_vrais := false            # R : celui du mouvement RM(R)
@@ -277,8 +327,7 @@ var _acquitter_essai := INF
 var _bilan_ms := 0
 var _rayons_alarmes := -1000
 var _bilan_arpa := false                # --radar-essai : coût de la poursuite toutes les 20 s
-var _mesures_recues := false           # un état du navire est arrivé (avant : pas de retour en cap en haut)
-var _cap_vu_ms := 0                    # dernier cap du gyro reçu (horloge, ms)
+var _mesures_recues := false           # un état du navire est arrivé (avant : pas de défaut du compas)
 
 var _vue_traite: SubViewport
 var _vue_trainees: SubViewport
@@ -341,9 +390,9 @@ func _ready() -> void:
 	_liste_pi = _liste(["ACCEPT"], func(_i: int) -> void:
 		pi_lignes.clear()
 		pi_edition = -1)
+	_liste_emetteur = _liste(["", ""], _choisir_emetteur)
 	resized.connect(_placer)
 	_placer()
-	_cap_vu_ms = Time.get_ticks_msec()
 	var erreur := video.ecouter(port_video)
 	print("PHILEAS radar : vidéo attendue sur le port UDP %d%s" % [port_video,
 			"" if erreur == OK else " — port indisponible (erreur %d)" % erreur])
@@ -413,11 +462,20 @@ func _process(_delta: float) -> void:
 		_vue_traite.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE
 		_vue_trainees.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE
 	if is_finite(video.portee) and video.portee != _portee_journal:
-		print("PHILEAS radar : vidéo reçue à %s NM (impulsion %s µs)" % [str(snappedf(video.portee / MILLE, 0.001)),
-				str(snappedf(video.impulsion * 1e6, 0.01))])
+		print("PHILEAS radar : vidéo reçue à %s NM (impulsion %s µs, %s, heure %.2f s)" % [
+				str(snappedf(video.portee / MILLE, 0.001)), str(snappedf(video.impulsion * 1e6, 0.01)),
+				EMETTEURS[emetteur][0], video.heure])
 	_portee_journal = video.portee
-	if nord_en_haut and _mesures_recues and Time.get_ticks_msec() - _cap_vu_ms > PERTE_CAP_MS:
-		_presenter(false)               # sans gyro, pas de nord en haut
+	if nord_en_haut and _cap_perdu_ms >= 0 and Time.get_ticks_msec() - _cap_perdu_ms > PERTE_CAP_MS:
+		_presenter(false)               # défaut du compas depuis 1 min : cap en haut (UG 4.2)
+		if mouvement == 2:
+			mouvement = 1
+		print("PHILEAS radar : défaut du compas depuis %.1f s, retour en H UP" % [
+				(Time.get_ticks_msec() - _cap_perdu_ms) / 1000.0])
+	if accord != _accord_envoye and Time.get_ticks_msec() - _accord_ms >= ENVOI_ACCORD_MS:
+		_accord_envoye = accord
+		_accord_ms = Time.get_ticks_msec()
+		_envoyer(null, null, null, null, null, accord)
 	_ppi.visible = emission
 	if is_finite(video.portee):
 		_regler("zero_db", video.zero_db)
@@ -447,13 +505,149 @@ func _process(_delta: float) -> void:
 	_dessus.queue_redraw()
 
 
-## Mouvement effectif : RM(R) sous 0,5 mille ou sans gyro ; TM en N UP avec le GPS, sinon RM(T) (UG 5.4–5.5).
+## Mouvement effectif : RM(R) sous 0,5 mille ou sans gyro ; TM en N UP avec une vitesse propre valide (fond ou eau),
+## sinon RM(T) (UG 5.4–5.5).
 func _mouvement_effectif() -> int:
 	if mouvement == 0 or echelle < 0.5 or not is_finite(hdg):
 		return 0
-	if mouvement == 2 and (not nord_en_haut or not is_finite(sog) or not is_finite(cog)):
+	if mouvement == 2 and (not nord_en_haut or not _vitesse_valide()):
 		return 1
 	return mouvement
+
+
+## Vitesse propre (m/s, Est, Nord) du mode de vitesse (UG 4.5–4.8) : NAV, SOG et COG du GPS ; LOG-W, vitesses eau du loch
+## sur ses deux axes ; MANUAL, vitesse saisie sur le cap ; dérive saisie ajoutée en mode eau. (NAN, NAN) : source non
+## valide.
+func _vitesse_propre() -> Vector2:
+	var avant := Vector2(sin(hdg), cos(hdg))
+	var v := Vector2(NAN, NAN)
+	match mode_vitesse:
+		0:
+			if is_finite(sog):
+				v = Vector2(sin(cog), cos(cog)) * sog if is_finite(cog) else Vector2.ZERO   # COG absente à l'arrêt
+			return v
+		1:
+			if is_finite(u_eau) and is_finite(hdg):
+				v = avant * u_eau + Vector2(avant.y, -avant.x) * (v_eau if is_finite(v_eau) else 0.0)
+		2:
+			if is_finite(hdg):
+				v = avant * vitesse_manuelle * NOEUD
+	if _derive_appliquee():
+		v += Vector2(sin(set_courant), cos(set_courant)) * derive
+	return v
+
+
+func _vitesse_valide() -> bool:
+	return is_finite(_vitesse_propre().x)
+
+
+## Dérive saisie appliquée : en mode eau seulement (UG 4.8).
+func _derive_appliquee() -> bool:
+	return mode_vitesse != 0 and is_finite(set_courant) and is_finite(derive)
+
+
+## Vitesse rapportée au fond (SOG : NAV, ou eau avec dérive), sinon à l'eau (STW).
+func _au_fond() -> bool:
+	return mode_vitesse == 0 or _derive_appliquee()
+
+
+## Route propre (rad vrai) de la vitesse du mode, rapportée au fond ou à l'eau ; NAN sous 1 nœud ou sans source.
+func _route_propre() -> float:
+	var v := _vitesse_propre()
+	return atan2(v.x, v.y) if is_finite(v.x) and v.length() >= NOEUD else NAN
+
+
+## Mode de vitesse choisi (UG 4.6) ; NAV, rapporté au fond, efface SET et DRIFT (UG 4.8).
+func _choisir_mode_vitesse(i: int) -> void:
+	mode_vitesse = i
+	if i == 0:
+		set_courant = NAN
+		derive = NAN
+
+
+## Interswitch (UG 3.3–3.5) : l'écran passe sur l'autre émetteur, qui repart sur l'échelle et l'impulsion en cours
+## (serveur) ; vidéo et traînées effacées comme à un changement d'échelle ; pistes ARPA abandonnées (la notice ne dit
+## rien de leur sort : choix de l'agent, les relevés changent d'antenne).
+func _choisir_emetteur(i: int) -> void:
+	if i == emetteur:
+		return
+	emetteur = i
+	_emetteurs_vus[i] = true
+	video.changer_emetteur(i)
+	_effacer_trainees()
+	arpa.abandonner_tout()
+	_envoyer(null, null, null, emetteur)
+
+
+## Liste de l'interswitch au clic gauche sur TX (UG 3.3–3.4) : l'émetteur de l'écran coché ; bande d'un émetteur montrée
+## s'il a été choisi depuis la mise en marche.
+func _ouvrir_liste_emetteur() -> void:
+	for i in EMETTEURS.size():
+		_liste_emetteur.set_item_text(i, _nom_emetteur(i) + "  MASTER")
+		_liste_emetteur.set_item_as_radio_checkable(i, true)
+		_liste_emetteur.set_item_checked(i, i == emetteur)
+	var case: Rect2 = ZONES["tx"]
+	_liste_emetteur.position = Vector2i(get_screen_position() + _p(Vector2(case.position.x, case.end.y)))
+	_liste_emetteur.popup()
+
+
+func _nom_emetteur(i: int) -> String:
+	return EMETTEURS[i][0] + (" (%s)" % EMETTEURS[i][1] if _emetteurs_vus[i] else "")
+
+
+## Lignes du menu de vitesse (UG 4.5–4.8), sources présentes à bord seulement : [mode (indice, −1 : SET AND DRIFT,
+## −2 : titre), libellé, valeur, valide].
+func _lignes_vitesse() -> Array:
+	var lignes := [[2, "MANUAL", "%.1f KT" % vitesse_manuelle, true]]
+	if gps_a_bord:
+		lignes.append([0, "NAV", ("%05.1f° " % fposmod(rad_to_deg(cog), 360.0) if is_finite(cog) else "---.-° ")
+				+ _noeuds(sog), is_finite(sog)])
+	if loch_a_bord:
+		lignes.append([1, "LOG-W FWD", _noeuds(u_eau), is_finite(u_eau)])
+		lignes.append([1, "(2-Axis)STBD", _noeuds(v_eau), is_finite(v_eau)])
+	lignes.append([-2, "SET AND DRIFT:", "", true])
+	lignes.append([-1, "MANUAL", ("%05.1f° " % rad_to_deg(set_courant) if is_finite(set_courant) else "---.-° ")
+			+ _noeuds(derive), true])
+	return lignes
+
+
+static func _noeuds(metres_seconde: float) -> String:
+	return "%.1f KT" % (metres_seconde / NOEUD) if is_finite(metres_seconde) else "--.- KT"
+
+
+func _rect_menu_vitesse() -> Rect2:
+	return Rect2(MENU_VITESSE, Vector2((ZONES["sog"] as Rect2).size.x, _lignes_vitesse().size() * HAUTEUR_LIGNE_FICHE))
+
+
+## Ligne du menu de vitesse cliquée : mode choisi ; SET AND DRIFT MANUAL : pavé du SET puis du DRIFT, CANCEL pour les
+## effacer (UG 4.8).
+func _clic_menu_vitesse() -> void:
+	var lignes := _lignes_vitesse()
+	var k := int((_souris.y - MENU_VITESSE.y) / HAUTEUR_LIGNE_FICHE)
+	if k < 0 or k >= lignes.size():
+		return
+	var mode: int = lignes[k][0]
+	if mode >= 0:
+		_choisir_mode_vitesse(mode)
+	elif mode == -1:
+		_ouvrir_pave("set", Rect2(MENU_VITESSE.x, MENU_VITESSE.y + k * HAUTEUR_LIGNE_FICHE, _rect_menu_vitesse().size.x,
+				HAUTEUR_LIGNE_FICHE))
+
+
+## Menu des modes de vitesse déroulé sous la case de vitesse : valeur de chaque source, rouge si elle n'est pas valide
+## (UG 4.6) ; ligne survolée en jaune (UG 2.8).
+func _dessiner_menu_vitesse() -> void:
+	if not menu_vitesse:
+		return
+	var cadre := _rect_menu_vitesse()
+	_dessus.draw_rect(_rect(cadre), FOND)
+	_cadre(cadre)
+	var lignes := _lignes_vitesse()
+	var survolee := int((_souris.y - MENU_VITESSE.y) / HAUTEUR_LIGNE_FICHE) if cadre.has_point(_souris) else -1
+	for k in lignes.size():
+		var rect := Rect2(MENU_VITESSE.x, MENU_VITESSE.y + k * HAUTEUR_LIGNE_FICHE, cadre.size.x, HAUTEUR_LIGNE_FICHE)
+		_texte(rect, lignes[k][1], JAUNE if k == survolee and lignes[k][0] != -2 else VERT, -1)
+		_texte(rect, lignes[k][2], VERT if lignes[k][3] else ROUGE, 1)
 
 
 ## Position du navire en TM, recalage aux 2/3 du rayon, ancre des traînées vraies, portée de vidéo demandée (le cercle
@@ -466,7 +660,7 @@ func _suivre_mouvement() -> void:
 	if effectif == 2 and not _glisse_navire:
 		decalage = _tm_decalage + _monde_vers_ecran(arpa.propre - _tm_origine)
 		if decalage.length() >= DECENTRAGE_MAX * R_VIDEO:
-			var route := cog if is_finite(cog) else hdg
+			var route := _route_propre() if is_finite(_route_propre()) else hdg
 			decalage = -Vector2(sin(route), -cos(route)) * DECENTRAGE_MAX * R_VIDEO * 0.999
 			_ancrer_tm()                # recalage : le navire repart à l'opposé de sa route
 	var rayon := echelle * MILLE
@@ -500,22 +694,24 @@ func _monde_vers_ecran(v: Vector2) -> Vector2:
 func _choisir_mouvement(i: int) -> void:
 	if i > 0 and not is_finite(hdg):
 		return                          # sans gyro, mouvement relatif seul
-	if i == 2 and (not nord_en_haut or not is_finite(sog) or not is_finite(cog)):
-		return                          # TM : présentation stabilisée et GPS (UG 5.5)
+	if i == 2 and (not nord_en_haut or not _vitesse_valide()):
+		return                          # TM : présentation stabilisée et vitesse propre (UG 5.5)
 	mouvement = i
 
 
 func _max_view() -> void:
 	var a := 0.0
 	if nord_en_haut:
-		a = cog if is_finite(cog) and is_finite(sog) and sog >= NOEUD else _cap_video()
+		a = _route_propre() if is_finite(_route_propre()) else _cap_video()
 	decalage = -Vector2(sin(a), -cos(a)) * DECENTRAGE_MAX * R_VIDEO
 	_ancrer_tm()
 
 
 ## ARPA : poursuite sur les rayons reçus, cibles abandonnées en veille (UG 7.8), alarmes ; essais (--radar-essai).
 func _poursuivre() -> void:
-	arpa.mesures(hdg, sog, cog)
+	var vitesse := _vitesse_propre()
+	arpa.mesures(hdg, vitesse if is_finite(vitesse.x) else Vector2.ZERO, "%d %s %s %s %s" % [mode_vitesse,
+			is_finite(vitesse.x), vitesse_manuelle, set_courant, derive])
 	if not emission:
 		arpa.abandonner_tout()
 	elif is_finite(video.portee):
@@ -534,6 +730,13 @@ func _poursuivre() -> void:
 		if nom.begins_with("pave:"):
 			_ouvrir_pave(nom.get_slice(":", 1), TABLE_EBL)
 			_pave_texte = nom.get_slice(":", 2)
+			continue
+		if nom.begins_with("essai:"):
+			appliquer_essai(nom.get_slice(":", 1) + "=" + nom.get_slice(":", 2))   # « essai:cle:valeur » à l'heure dite
+			continue
+		if nom.begins_with("glisser:"):
+			_glisser_essai(Vector2(nom.get_slice(":", 1).to_float(), nom.get_slice(":", 2).to_float()),
+					Vector2(nom.get_slice(":", 3).to_float(), nom.get_slice(":", 4).to_float()))
 			continue
 		if nom.begins_with("clic_droit:"):
 			_souris = Vector2(nom.get_slice(":", 1).to_float(), nom.get_slice(":", 2).to_float())
@@ -558,6 +761,12 @@ func _poursuivre() -> void:
 				presentes["cpa:%d" % c.numero] = true
 		if arpa.cibles.size() >= Arpa.NUMERO_MAX:
 			presentes["plein"] = true
+		if _cap_perdu_ms >= 0:
+			presentes["compas"] = true
+		if _mesures_recues and mode_vitesse == 0 and not is_finite(sog):
+			presentes["nav"] = true
+		if _mesures_recues and mode_vitesse == 1 and not is_finite(u_eau):
+			presentes["loch"] = true
 		if emission and _mouvement_effectif() == 2 and decalage.length() > TM_ALERTE * R_VIDEO \
 				and decalage.dot(_monde_vers_ecran(arpa.vitesse_propre)) > 0.0:
 			presentes["tm"] = true          # navire qui s'éloigne du centre, recalage proche
@@ -587,6 +796,23 @@ func _acquitter(cle: String) -> void:
 		alarmes.erase(cle)
 	else:
 		alarmes[cle] = true
+
+
+## Essais : glisser à la souris de a à b (unités de référence) par les mêmes événements que la souris réelle.
+func _glisser_essai(a: Vector2, b: Vector2) -> void:
+	var bouton := InputEventMouseButton.new()
+	bouton.button_index = MOUSE_BUTTON_LEFT
+	bouton.pressed = true
+	bouton.position = _origine + a * _e
+	_gui_input(bouton)
+	for k in range(1, 11):
+		var mouvement_souris := InputEventMouseMotion.new()
+		mouvement_souris.position = _origine + a.lerp(b, k / 10.0) * _e
+		_gui_input(mouvement_souris)
+	var relache := bouton.duplicate() as InputEventMouseButton
+	relache.pressed = false
+	relache.position = _origine + b * _e
+	_gui_input(relache)
 
 
 func _dangereuse(c: Arpa.Cible) -> bool:
@@ -632,7 +858,7 @@ func _regler_emetteur() -> void:
 	if navire != _navire_regle:
 		_navire_regle = navire
 		if not navire.is_empty():
-			_envoyer(emission, null, impulsion_choisie)
+			_envoyer(emission, null, impulsion_choisie, emetteur, afc, accord)
 			_portee_demandee = NAN          # portée envoyée par _suivre_mouvement
 
 
@@ -642,19 +868,40 @@ func _navire() -> String:
 	return client.navire_conduit
 
 
-func _envoyer(emission_v: Variant, portee_v: Variant, impulsion_v: Variant) -> void:
+func _envoyer(emission_v: Variant, portee_v: Variant, impulsion_v: Variant, emetteur_v: Variant = null,
+		afc_v: Variant = null, accord_v: Variant = null) -> void:
 	if not _navire().is_empty():
-		client.envoyer_radar(_navire(), emission_v, portee_v, impulsion_v)
+		client.envoyer_radar(_navire(), emission_v, portee_v, impulsion_v, emetteur_v, afc_v, accord_v)
 
 
-## Mesures du navire de la cabine (flux instruments et NMEA ; null : aucune).
+## Mesures du navire de la cabine (flux instruments et NMEA ; null : aucune) : cap du gyro, SOG et COG du GPS, vitesses
+## eau du loch (VBW : avant, et tribord au milieu, moyenne de l'avant et de l'arrière quand il donne les deux) ; sources
+## présentes à bord.
 func afficher_navire(navire: Protocole.EtatNavire) -> void:
 	_mesures_recues = _mesures_recues or navire != null
 	hdg = navire.cap_vrai if navire != null else NAN
+	if video.heure >= _panne_gyro_essai:
+		hdg = NAN                       # essais : panne du gyro simulée à l'entrée de l'écran
 	if is_finite(hdg):
-		_cap_vu_ms = Time.get_ticks_msec()
+		_hdg_dernier = hdg
+		_cap_perdu_ms = -1
+	elif _mesures_recues and _cap_perdu_ms < 0:
+		_cap_perdu_ms = Time.get_ticks_msec()   # défaut du compas (UG 4.2)
 	sog = navire.vitesse_fond if navire != null else NAN
 	cog = navire.route_fond if navire != null else NAN
+	var loch: Dictionary = navire.mesures.get(Protocole.INSTRUMENT_LOCH, {}) if navire != null else {}
+	u_eau = _grandeur(loch, "u_eau")
+	var travers := [_grandeur(loch, "v_eau_avant"), _grandeur(loch, "v_eau_arriere")].filter(
+			func(x: float) -> bool: return is_finite(x))
+	v_eau = (travers[0] + travers[-1]) / 2.0 if not travers.is_empty() else NAN
+	if navire != null:
+		gps_a_bord = navire.instruments.has(Protocole.INSTRUMENT_GPS)
+		loch_a_bord = navire.instruments.has(Protocole.INSTRUMENT_LOCH)
+
+
+static func _grandeur(mesures: Dictionary, cle: String) -> float:
+	var valeur: Variant = mesures.get(cle)
+	return float(valeur) if typeof(valeur) in [TYPE_FLOAT, TYPE_INT] else NAN
 
 
 ## Durée des traînées (s) à l'échelle `milles` (indice de TRAINEES ; 0 : aucune).
@@ -777,6 +1024,8 @@ func _gui_input(evenement: InputEvent) -> void:
 
 
 func _zone(point: Vector2) -> String:
+	if menu_vitesse and _rect_menu_vitesse().has_point(point):
+		return "menu_vitesse"
 	if pi_menu and CADRE_MENU.has_point(point):
 		return "menu_pi"
 	if cibles_menu and CADRE_MENU.has_point(point):
@@ -798,7 +1047,26 @@ func _clic_gauche() -> void:
 		_reglage = ""                   # valider
 		return
 	var zone := _zone(_souris)
+	if menu_vitesse:
+		menu_vitesse = false            # menu fermé par tout clic ; une ligne choisie s'applique
+		if zone == "menu_vitesse":
+			_clic_menu_vitesse()
+		return
 	match zone:
+		"tx":
+			_ouvrir_liste_emetteur()
+		"tune":
+			if emission and not afc:
+				_commencer_reglage("tune")   # barre du haut : commande ; du bas : indicateur (UG 3.16)
+		"afc":
+			afc = not afc
+			_envoyer(null, null, null, null, afc, accord)
+		"sog":
+			var x := _souris.x - (ZONES["sog"] as Rect2).position.x
+			if x >= 167.0:
+				menu_vitesse = true     # menu des modes de vitesse (UG 4.6)
+			elif x >= 52.0 and mode_vitesse == 2:
+				_commencer_reglage("vitesse")   # vitesse MANUAL (UG 4.7)
 		"plus", "moins":
 			_changer_echelle(ECHELLES.find(echelle) + (1 if zone == "plus" else -1))
 		"range":
@@ -936,6 +1204,9 @@ func _touche_pave(touche: String) -> void:
 		"DEL":
 			_pave_texte = _pave_texte.left(-1)
 		"CANCEL":
+			if _pave in ["set", "derive"]:
+				set_courant = NAN       # SET et DRIFT remis en tirets (UG 4.8)
+				derive = NAN
 			_pave = ""
 		"ENTER":
 			_valider_pave()
@@ -969,6 +1240,18 @@ func _valider_pave() -> void:
 			cpa_limite = v
 		"tcpa":
 			tcpa_limite = v
+		"tune":
+			accord = v / 100.0
+		"vitesse":
+			vitesse_manuelle = v
+		"set":
+			_set_saisi = deg_to_rad(v)
+			_pave = "derive"            # puis le DRIFT, au même pavé
+			_pave_texte = ""
+			return
+		"derive":
+			set_courant = _set_saisi
+			derive = v * NOEUD
 		"pi_d", "pi_g":
 			if pi_edition >= 0 and pi_edition < pi_lignes.size():
 				var ligne: Dictionary = pi_lignes[pi_edition]
@@ -985,7 +1268,10 @@ func _dessiner_pave() -> void:
 	var cadre := Rect2(_pave_origine, Vector2(4 * PAS_PAVE.x + 4, 5 * PAS_PAVE.y + 4))
 	_dessus.draw_rect(_rect(cadre), FOND)
 	_dessus.draw_rect(_rect(cadre), VERT, false, maxf(1.0, _e))
-	_texte(Rect2(_pave_origine + Vector2(2, 2), Vector2(4 * PAS_PAVE.x, TOUCHE_PAVE.y)), _pave_texte + "_", JAUNE, 1)
+	var ligne_saisie := Rect2(_pave_origine + Vector2(2, 2), Vector2(4 * PAS_PAVE.x, TOUCHE_PAVE.y))
+	if _pave in ["set", "derive"]:
+		_texte(ligne_saisie, "SET" if _pave == "set" else "DRIFT", VERT, -1)   # deux valeurs au même pavé
+	_texte(ligne_saisie, _pave_texte + "_", JAUNE, 1)
 	for ligne in TOUCHES_PAVE.size():
 		for colonne in 4:
 			var touche: String = TOUCHES_PAVE[ligne][colonne]
@@ -1001,6 +1287,12 @@ func _clic_droit(position_ecran: Vector2) -> void:
 		_pave = ""                      # clic droit : pavé fermé sans rien changer
 	elif not _reglage.is_empty():
 		_annuler_reglage()
+	elif menu_vitesse:
+		menu_vitesse = false
+	elif zone == "tune" and emission and not afc:
+		_ouvrir_pave("tune", ZONES["tune"])
+	elif zone == "sog" and mode_vitesse == 2 and _souris.x - (ZONES["sog"] as Rect2).position.x < 167.0:
+		_ouvrir_pave("vitesse", ZONES["sog"])
 	elif zone.ends_with("_valeur") and _synthetique_actif(zone.left(4)):
 		var ligne := 2 * int(zone.substr(3, 1)) + (0 if zone.begins_with("ebl") else 1)
 		var hauteur := TABLE_EBL.size.y / 4.0
@@ -1354,6 +1646,10 @@ func _valeur_barre(nom: String) -> float:
 			return trainees
 		"echelle":
 			return ECHELLES.find(echelle)
+		"tune":
+			return accord
+		"vitesse":
+			return vitesse_manuelle
 	return mer
 
 
@@ -1381,6 +1677,10 @@ func _regler_barre(valeur: float) -> void:
 			pluie = valeur
 		"sea":
 			mer = valeur
+		"tune":
+			accord = valeur
+		"vitesse":
+			vitesse_manuelle = valeur
 
 
 ## Essais et captures (--radar-essai) : « cle=valeur » séparés par « , ».
@@ -1447,6 +1747,29 @@ func appliquer_essai(spec: String) -> void:
 				pi_edition = 0
 			"pi_menu":
 				pi_menu = valeur == "1"
+			"emetteur":
+				_choisir_emetteur(clampi(valeur.to_int(), 0, EMETTEURS.size() - 1))
+			"afc":
+				afc = valeur == "1"
+				_envoyer(null, null, null, null, afc, accord)
+			"accord":
+				accord = clampf(valeur.to_float(), 0.0, 1.0)
+			"vitesse":
+				_choisir_mode_vitesse(maxi(MODES_VITESSE.find(valeur.to_upper()), 0))
+			"manuelle":
+				vitesse_manuelle = clampf(valeur.to_float(), 0.0, 75.0)
+			"derive":
+				# « set;drift » (degrés vrais, nœuds)
+				set_courant = deg_to_rad(valeur.get_slice(";", 0).to_float())
+				derive = valeur.get_slice(";", 1).to_float() * NOEUD
+			"panne_gyro":
+				_panne_gyro_essai = valeur.to_float()
+			"vrm_cible":
+				# VRM 1 posé à la distance de la cible de la fiche (contrôle de l'écho sous le VRM, navire décentré).
+				var c := arpa.cible(cible_fiche)
+				if c != null:
+					vrm_actif[0] = true
+					vrm_distance[0] = arpa.relative(c, video.heure).length()
 			"reglage":
 				_reglage_essai.append([valeur.get_slice("/", 0).to_float(), valeur.get_slice("/", 1)])
 			"maxview":
@@ -1555,6 +1878,7 @@ func _dessiner() -> void:
 	_dessiner_haut_gauche()
 	_dessiner_bas_gauche()
 	_dessiner_colonne()
+	_dessiner_menu_vitesse()
 	_dessiner_pave()
 
 
@@ -1716,8 +2040,8 @@ func _dessiner_haut_gauche() -> void:
 	var cercle: Array = CERCLES.get(echelle, [0.0, 0])
 	_texte(ZONES["rr"], "RR %s NM" % _milles(float(cercle[0])) if cercles else "RINGS OFF", VERT)
 	r = ZONES["tx"]
-	_cadre(r)
-	_texte(Rect2(r.position, Vector2(r.size.x, r.size.y / 2.0)), "TX A (X)", VERT)
+	_cadre(r, "tx")
+	_texte(Rect2(r.position, Vector2(r.size.x, r.size.y / 2.0)), _nom_emetteur(emetteur), VERT)
 	_texte(Rect2(r.position + Vector2(0, r.size.y / 2.0), Vector2(r.size.x, r.size.y / 2.0)), "MASTER", VERT)
 	_cadre(ZONES["emission"], "emission")
 	_texte(ZONES["emission"], "STBY" if emission else "TRANSMIT", VERT)
@@ -1738,6 +2062,20 @@ func _dessiner_bas_gauche() -> void:
 		_texte(r, nom.to_upper(), JAUNE if _reglage == nom else (VERT if actif else Color(VERT, 0.4)))
 	_cadre(ZONES["mode"], "mode")
 	_texte(ZONES["mode"], "AUTO" if automatique else "MAN", VERT)
+	# TUNE (UG 3.16) : indicateur d'accord (octet 7 de la vidéo) en barre grise, en émission seulement ; pendant le réglage
+	# manuel, deux barres jaunes : commande en haut, indicateur en bas.
+	var r: Rect2 = ZONES["tune"]
+	var indicateur := video.indicateur_accord / 255.0 if emission and is_finite(video.indicateur_accord) else 0.0
+	if _reglage == "tune":
+		var demi := r.size.y / 2.0
+		_dessus.draw_rect(_rect(Rect2(r.position, Vector2(r.size.x * accord, demi))), JAUNE)
+		_dessus.draw_rect(_rect(Rect2(r.position + Vector2(0, demi), Vector2(r.size.x * indicateur, demi))), JAUNE)
+	elif indicateur > 0.0:
+		_dessus.draw_rect(_rect(Rect2(r.position, Vector2(r.size.x * indicateur, r.size.y))), GRIS_BARRE)
+	_cadre(r, "tune")
+	_texte(r, "TUNE", VERT)
+	_cadre(ZONES["afc"], "afc")
+	_texte(ZONES["afc"], "AFC" if afc else "MAN", VERT)
 
 
 func _dessiner_colonne() -> void:
@@ -1745,26 +2083,47 @@ func _dessiner_colonne() -> void:
 	_texte(ZONES["mouvement"], MOUVEMENTS[_mouvement_effectif()], VERT)
 	_cadre(ZONES["presentation"], "presentation")
 	_texte(ZONES["presentation"], "N UP" if nord_en_haut else "H UP", VERT)
-	# HDG du gyro (rouge sur défaut, UG 4.2) ; COG du GPS, effacée sous 1 nœud ; SOG du GPS, source NAV (UG 4.5).
+	# HDG du gyro, cap vrai, sans action au clic ; défaut du compas : dernier cap en rouge (UG 4.2). COG en SOG seulement,
+	# en tirets sous 1 nœud, case vide en STW (UG 4.3).
 	var r: Rect2 = ZONES["hdg"]
 	_cadre(r)
 	_trait(r.position + Vector2(52, 0), r.position + Vector2(52, r.size.y), VERT)
 	_trait(r.position + Vector2(167, 0), r.position + Vector2(167, r.size.y), VERT)
 	_texte(Rect2(r.position, Vector2(52, r.size.y)), "HDG", VERT)
+	var cap_lu := hdg if is_finite(hdg) else _hdg_dernier
 	_texte(Rect2(r.position + Vector2(52, 0), Vector2(115, r.size.y)),
-			"%05.1f°" % fposmod(rad_to_deg(hdg), 360.0) if is_finite(hdg) else "---.-°", VERT if is_finite(hdg) else ROUGE)
-	var cog_lisible := is_finite(cog) and is_finite(sog) and sog >= NOEUD
-	_texte(Rect2(r.position + Vector2(167, 0), Vector2(58, r.size.y / 2.0)), "COG", VERT)
-	_texte(Rect2(r.position + Vector2(167, r.size.y / 2.0), Vector2(58, r.size.y / 2.0)),
-			"%03d°" % (roundi(rad_to_deg(cog)) % 360) if cog_lisible else "", VERT)
+			"%05.1f°" % fposmod(rad_to_deg(cap_lu), 360.0) if is_finite(cap_lu) else "---.-°",
+			VERT if is_finite(hdg) else ROUGE)
+	if _au_fond():
+		var route := _route_propre()
+		_texte(Rect2(r.position + Vector2(167, 0), Vector2(58, r.size.y / 2.0)), "COG", VERT)
+		_texte(Rect2(r.position + Vector2(167, r.size.y / 2.0), Vector2(58, r.size.y / 2.0)),
+				"%03d°" % (roundi(rad_to_deg(route)) % 360) if is_finite(route) else "---°", VERT)
+	# Vitesse (UG 4.5–4.8) : STW (eau) ou SOG (fond, ou eau avec dérive saisie) ; en LOG-W sans dérive, la composante
+	# avant seule ; avec dérive, la résultante ; « DRIFT » orange sous le mode ; menu des modes au clic sur le mode.
 	r = ZONES["sog"]
 	_cadre(r)
+	if _survol == "sog" and _reglage.is_empty():
+		var x := 52.0 if _souris.x - r.position.x < 167.0 else 167.0
+		if x == 167.0 or mode_vitesse == 2:
+			_cadre(Rect2(r.position + Vector2(x, 0), Vector2(115.0 if x == 52.0 else 58.0, r.size.y)), "sog")
 	_trait(r.position + Vector2(52, 0), r.position + Vector2(52, r.size.y), VERT)
 	_trait(r.position + Vector2(167, 0), r.position + Vector2(167, r.size.y), VERT)
-	_texte(Rect2(r.position, Vector2(52, r.size.y)), "SOG", VERT)
-	_texte(Rect2(r.position + Vector2(52, 0), Vector2(115, r.size.y)),
-			"%.1f KT" % (sog / NOEUD) if is_finite(sog) else "--.- KT", VERT)
-	_texte(Rect2(r.position + Vector2(167, 0), Vector2(58, r.size.y)), "NAV" if is_finite(sog) else "", VERT)
+	_texte(Rect2(r.position, Vector2(52, r.size.y)), "SOG" if _au_fond() else "STW", VERT)
+	var vitesse := _vitesse_propre()
+	var lue := vitesse.length() if is_finite(vitesse.x) else NAN
+	if mode_vitesse == 1 and not _derive_appliquee():
+		lue = u_eau
+	elif mode_vitesse == 0:
+		lue = sog
+	_texte(Rect2(r.position + Vector2(52, 0), Vector2(115, r.size.y)), _noeuds(lue),
+			JAUNE if _reglage == "vitesse" else (VERT if is_finite(lue) else ROUGE))
+	var mode_case := Rect2(r.position + Vector2(167, 0), Vector2(58, r.size.y))
+	if _derive_appliquee():
+		_texte(Rect2(mode_case.position, Vector2(58, r.size.y / 2.0)), MODES_VITESSE[mode_vitesse], VERT)
+		_texte(Rect2(mode_case.position + Vector2(0, r.size.y / 2.0), Vector2(58, r.size.y / 2.0)), "DRIFT", ORANGE)
+	else:
+		_texte(mode_case, MODES_VITESSE[mode_vitesse], VERT)
 	r = ZONES["trails"]
 	_cadre(r, "trails")
 	var couleur_trainees := JAUNE if _reglage == "trainees" else VERT
@@ -1949,15 +2308,18 @@ func _dessiner_fiche() -> void:
 		valeurs[2] = "%.1f" % cpa_limite
 	if _limite_vue == "tcpa":
 		valeurs[3] = "%.1f" % tcpa_limite
-	var sans_gps := not is_finite(sog)      # COG absente à l'arrêt, GPS présent
+	var sans_vitesse := not _vitesse_valide()
 	for i in 8:
 		var y := r.position.y + (i + 1) * HAUTEUR_LIGNE_FICHE
 		var couleur := VERT
 		if (i == 2 and _limite_vue == "cpa") or (i == 3 and _limite_vue == "tcpa"):
 			couleur = JAUNE
-		elif c != null and i >= 1 and (not is_finite(hdg) or (i in [4, 5] and sans_gps)):
+		elif c != null and i >= 1 and (not is_finite(hdg) or (i in [4, 5] and sans_vitesse)):
 			couleur = ROUGE
-		_texte(Rect2(r.position.x, y, 80, HAUTEUR_LIGNE_FICHE), LIGNES_FICHE[i + 1], VERT, -1)
+		var libelle: String = LIGNES_FICHE[i + 1]
+		if i in [4, 5] and not _au_fond():
+			libelle = "CSE" if i == 4 else "STW"   # route et vitesse de la cible sur l'eau (UG 7.20)
+		_texte(Rect2(r.position.x, y, 80, HAUTEUR_LIGNE_FICHE), libelle, VERT, -1)
 		_texte(Rect2(r.position.x, y, 111, HAUTEUR_LIGNE_FICHE), valeurs[i], couleur, 1)
 		_texte(Rect2(r.position.x + 117, y, 60, HAUTEUR_LIGNE_FICHE), unites[i], VERT, -1)
 

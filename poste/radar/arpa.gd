@@ -8,8 +8,9 @@
 # prédite (seuil propre au poursuiteur, indépendant du gain, de la mer et de la pluie de l'écran, UG 7.8), écho le plus
 # proche de la prédiction et ses cases contiguës au-dessus du seuil, centre pondéré ; un écho qui déborde la fenêtre
 # (terre) ne fait pas de relevé. Relevé rapporté au vrai par le cap du gyro à la réception du rayon, et à la terre par
-# l'estime du navire tirée de la SOG et de la COG du GPS (MSC.192(79) § 5.25.1.1 : position relative de la cible et
-# mouvement du navire) ; filtre de poursuite à vitesse constante dans ce repère (Est, Nord). Relevé hors de la porte ou
+# l'estime du navire tirée de la vitesse du mode choisi à l'écran, fond (NAV) ou eau (LOG-W, MANUAL, avec ou sans dérive
+# saisie) (MSC.192(79) § 5.25.1.1 : position relative de la cible et mouvement du navire ; UG 4.5–4.8) ; filtre de
+# poursuite à vitesse constante dans ce repère (Est, Nord). Relevé hors de la porte ou
 # absent : un tour manqué ; 6 de suite : cible perdue pour de bon (UG 7.11). Deux échos proches peuvent permuter.
 #
 # Filtre α-β à mémoire croissante (moindres carrés d'une droite sur les n + 1 relevés : α = 2(2n+1)/((n+2)(n+1)),
@@ -68,7 +69,7 @@ const RAYONS_PAR_ESSAI := 32
 class Cible:
 	var numero := 0
 	var position := Vector2.ZERO        # m (Est, Nord) dans le repère de l'estime du navire, à heure_maj
-	var vitesse := Vector2.ZERO         # m/s, vraie (fond)
+	var vitesse := Vector2.ZERO         # m/s, vraie (fond ou eau, selon le mode de vitesse)
 	var heure_maj := 0.0                # s de simulation du dernier relevé
 	var releves := 0                    # bons relevés depuis l'acquisition
 	var memoire := 0                    # n du filtre
@@ -81,7 +82,7 @@ class Cible:
 
 var cibles: Array[Cible] = []
 var dernier_numero := 0
-## Estime du navire (m, Est, Nord) à heure_propre, tirée de la SOG et de la COG du GPS ; vitesse nulle sans GPS.
+## Estime du navire (m, Est, Nord) à heure_propre, tirée de la vitesse du mode de vitesse ; nulle sans source valide.
 var propre := Vector2.ZERO
 var heure_propre := NAN
 var vitesse_propre := Vector2.ZERO
@@ -91,12 +92,23 @@ var cout_us := 0                        # temps d'extraction cumulé (µs)
 var extractions := 0
 var _sans_gyro_depuis := NAN
 var _rayons_vus := -1
+var _reference := ""
 
 
-## Mesures du navire : cap du gyro (rad), SOG (m/s) et COG (rad) du GPS ; NAN : instrument absent.
-func mesures(cap: float, sog: float, cog: float) -> void:
+## Mesures du navire : cap du gyro (rad ; NAN : absent) et vitesse propre (m/s, Est, Nord) du mode de vitesse de
+## l'écran, rapportée au fond ou à l'eau (UG 4.5–4.8) ; `reference` change avec le mode, la vitesse manuelle ou la
+## dérive saisie. À ce changement, les cibles passent dans le nouveau repère sans saut de leur mouvement relatif :
+## leur vitesse prend l'écart des vitesses propres (vecteurs vrais, COG/SOG ou CSE/STW, rapportés au fond ou à l'eau),
+## leur position l'écart d'estime depuis leur dernier relevé ; CPA et TCPA, relatifs, ne changent pas.
+func mesures(cap: float, vitesse: Vector2, reference: String) -> void:
 	hdg = cap
-	vitesse_propre = Vector2(sin(cog), cos(cog)) * sog if is_finite(sog) and is_finite(cog) else Vector2.ZERO
+	if reference != _reference and is_finite(heure_propre):
+		var ecart := vitesse - vitesse_propre
+		for c in cibles:
+			c.position -= ecart * (heure_propre - c.heure_maj)
+			c.vitesse += ecart
+	_reference = reference
+	vitesse_propre = vitesse
 
 
 func propre_a(t: float) -> Vector2:
