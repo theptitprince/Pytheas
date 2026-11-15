@@ -12,7 +12,7 @@
 #   dérivant au Set and Drift calculé par l'ECDIS au départ (sans Set and Drift : posé, alerte No Set and Drift for
 #   MOB) ; fenêtre : Select A Position On Chart, Manual Edit (Bearing (T), Range ou Elapsed Time ; le temps seul place
 #   la marque sur la trace du navire à cet instant, dérive comprise), Bearing (R), Bearing (T), Range, Elapsed Time,
-#   Latitude, Longitude, Search Pattern (schémas IAMSAR, poste/ecdis/recherche_ecdis.gd), Start ou Cancel MOB (confirmé).
+#   Latitude, Longitude, Start ou Cancel MOB (confirmé).
 extends RefCounted
 
 const Geo := preload("res://socle/geo.gd")
@@ -516,8 +516,6 @@ func _remplir_mob() -> void:
 			_edition = false
 			_remplir_mob())
 	_maj_mob()
-	# Schémas de recherche IAMSAR (choix d'ETDEL, 15/11/2026 ; poste/ecdis/recherche_ecdis.gd).
-	r._bouton(corps, "Search Pattern", func() -> void: e._recherche.ouvrir())
 	if mob_actif():
 		r._bouton(corps, "Cancel MOB", _annuler_mob)
 	else:

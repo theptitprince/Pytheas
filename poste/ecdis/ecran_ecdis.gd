@@ -203,7 +203,7 @@ const SOUS_MENUS := [["Targets", [["Selected Target", "cible"], ["Multiple Targe
 		["Limits and Settings", "limites"]]], ["Alerts", [["Alerts", "alertes"], ["Mute Settings", "sourdine"]]],
 		["Routes", [["Monitor Route", "monitor"], ["ETA Calculator", "eta"], ["Route ETA", "route_eta"],
 		["Required Speed", "vitesse_requise"], ["Edit Route", "edit"], ["Route Status", "statut"],
-		["Route Display Settings", "affichage_route"]]],
+		["Route Display Settings", "affichage_route"], ["Search and Rescue", "sar"]]],
 		["Sensors", [["Heading", "capteur:heading"], ["STW", "capteur:stw"], ["COG", "capteur:cog"], ["SOG", "capteur:sog"],
 		["Position", "capteur:position"], ["Depth Below Keel", "capteur:depth"], ["Set and Drift", "capteur:set_drift"],
 		["Rate of Turn", "capteur:rot"], ["Date and Time", "capteur:date_time"], ["Wind", "capteur:wind"]]],
@@ -380,7 +380,7 @@ var _glisse := Vector2(NAN, NAN)             # appui gauche sur un vide de la ca
 var _glisse_actif := false
 var _liste_mouvement: PopupMenu              # Motion Mode, clic droit (figure UG 3-35)
 var _goto := GotoEcdis.new()                 # Goto (lieux nommés)
-var _recherche := RechercheEcdis.new()       # schémas de recherche IAMSAR (fenêtre Man Overboard)
+var _recherche := RechercheEcdis.new()       # Search and Rescue (menu Routes ; notice 65900012, 8-52 à 8-56)
 var _souris := Vector2(-1, -1)
 var _survol := ""
 var _zones := {}
@@ -2272,8 +2272,7 @@ func _choisir_objet(i: int) -> void:
 	if str(objet["genre"]) == "surface":
 		for p in RequeteS57.bord(objet["points"], objet["triangles"]):
 			_requete_bord.append(Repere.point_carte(p.x, p.y))
-	var position_objet: Vector2 = (objet["points"] as PackedVector2Array)[0] if str(objet["genre"]) == "point" \
-			else _requete_liste.get_meta("point", Vector2.ZERO)
+	var position_objet := _position_objet(i)
 	var lignes := PackedStringArray([RequeteS57.nom_classe(str(objet["c"]))])
 	if _zone != null:
 		var wgs := Geo.wgs84_depuis_plan_f64(position_objet.x, position_objet.y, _zone.centre_lat, _zone.centre_lon)
@@ -2285,6 +2284,20 @@ func _choisir_objet(i: int) -> void:
 	_requete_texte.text = "\n".join(lignes)
 	_f_requete.reset_size()
 	_dessus.queue_redraw()
+
+
+## Position (n, e) d'un objet du Chart Query : l'objet ponctuel, à défaut le point interrogé.
+func _position_objet(i: int) -> Vector2:
+	var point: Vector2 = _requete_liste.get_meta("point", Vector2(NAN, NAN))
+	if i < 0 or i >= _requete.size() or str(_requete[i]["genre"]) != "point":
+		return point
+	return (_requete[i]["points"] as PackedVector2Array)[0]
+
+
+## Position (n, e) de l'objet choisi dans le Chart Query (Start Position par Query, fenêtre Search and Rescue).
+func position_objet_requete() -> Vector2:
+	var choix := _requete_liste.get_selected_items()
+	return _position_objet(choix[0] if not choix.is_empty() else 0)
 
 
 func _effacer_requete() -> void:
@@ -2584,7 +2597,8 @@ func etat_essai() -> String:
 			_routes.modifiee] + " page=%s blocs=%s vecteurs=%s" % [_page, ",".join(PackedStringArray(pages_cid.get(_page, []))),
 			"R" if vecteurs_relatifs else "T"] + " mouvement=%s tm=%s/%s/%d echelle=%.1f auto=%s navire_ecran=%s lieux=%s surveillee=%s" % [
 			"TM Limits Off" if _libre else "TM", _tm, _reglage_tm, Time.get_ticks_msec() - _tm_montre_ms, denominateur, auto, (vue_ecran() * Repere.point_carte(_pose.n, _pose.e)).round()
-			if _pose != null else Vector2(NAN, NAN), ",".join(PackedStringArray(_goto.lieux.keys())), _routes.surveillee.get("nom", "")]
+			if _pose != null else Vector2(NAN, NAN), ",".join(PackedStringArray(_goto.lieux.keys())), _routes.surveillee.get("nom", "")] + " sar=%s/%s/W%.1f depart=%s" % [_recherche.schema, _recherche._mode_depart, _recherche.valeurs["largeur"],
+			", ".join(Array(_recherche._lat_lon(_recherche.depart)).map(func(x: float) -> String: return "%.5f" % x))]
 
 
 ## Route en préparation résumée pour les essais : XTD bâbord, tribord et vitesse (nœuds) de chaque branche.
@@ -4112,15 +4126,17 @@ static func _milliers(valeur: float) -> String:
 static func _latitude(valeur: float) -> String:
 	if not is_finite(valeur):
 		return "--°--.---'-"
-	var minutes := absf(valeur) * 60.0
-	return "%02d°%06.3f'%s" % [floori(minutes / 60.0), fmod(minutes, 60.0), "N" if valeur >= 0.0 else "S"]
+	var minutes := roundf(absf(valeur) * 60000.0) / 1000.0    # arrondi au millième d'abord : jamais « 60.000' »
+	return "%02d°%06.3f'%s" % [floori(minutes / 60.0 + 1e-9), absf(minutes - floorf(minutes / 60.0 + 1e-9) * 60.0),
+			"N" if valeur >= 0.0 else "S"]
 
 
 static func _longitude(valeur: float) -> String:
 	if not is_finite(valeur):
 		return "---°--.---'-"
-	var minutes := absf(valeur) * 60.0
-	return "%03d°%06.3f'%s" % [floori(minutes / 60.0), fmod(minutes, 60.0), "E" if valeur >= 0.0 else "W"]
+	var minutes := roundf(absf(valeur) * 60000.0) / 1000.0    # arrondi au millième d'abord : jamais « 60.000' »
+	return "%03d°%06.3f'%s" % [floori(minutes / 60.0 + 1e-9), absf(minutes - floorf(minutes / 60.0 + 1e-9) * 60.0),
+			"E" if valeur >= 0.0 else "W"]
 
 
 ## Type de navire (ITU-R M.1371-5, tableau 53).
@@ -4276,7 +4292,7 @@ func _fenetre_de(fonction: String) -> Control:
 			return _alertes._f_sourdine
 		"chart", "display", "ais", "limites", "brilliance":
 			return _fenetre if _fonction == fonction else null
-	for module: Variant in [_capteurs, _lignes, _historique]:
+	for module: Variant in [_capteurs, _lignes, _historique, _recherche]:
 		var f: Control = module.fenetre(fonction)
 		if f != null:
 			return f
@@ -4779,7 +4795,8 @@ func _placer_fenetres() -> void:
 
 ## Fonctions du Main Menu et des boutons : fenêtres dédiées, ou fenêtre des réglages refaite à chaque ouverture.
 func _ouvrir_fonction(fonction: String) -> void:
-	if _routes.ouvrir(fonction) or _capteurs.ouvrir(fonction) or _lignes.ouvrir(fonction) or _historique.ouvrir(fonction):
+	if _routes.ouvrir(fonction) or _capteurs.ouvrir(fonction) or _lignes.ouvrir(fonction) or _historique.ouvrir(fonction) \
+			or _recherche.ouvrir(fonction):
 		return
 	match fonction:
 		"cible":

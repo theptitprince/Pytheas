@@ -1,21 +1,20 @@
-# ETDEL © 2026 — Phileas ECDIS : schémas de recherche IAMSAR (Expanding Square, Sector Search, Parallel Track)
+# ETDEL © 2026 — Phileas ECDIS : Search and Rescue (schémas SAR, routes spécialisées pour patrouiller une zone)
 #
-# Choix d'ETDEL (15/11/2026, remarque 18 du troisième essai) : schémas de recherche IAMSAR, ouverts depuis la fenêtre Man
-# Overboard (bouton Search Pattern). Le VisionMaster les a en option (Supplementary Features 65900014, notice non
-# disponible) : on en reprend l'esprit sans l'inventer, le schéma est une route comme une autre (enregistrée sous un nom
-# daté, surveillée par Monitor Route, rouverte par Edit Route, listée par Select Route).
-# Source de la géométrie : OMI/OACI, IAMSAR Manual, vol. III « Mobile Facilities », section 3 « On-scene co-ordination »,
-# schémas de recherche (search patterns) et leurs figures. ESTIME : aucune source téléchargée (consigne de la tâche), le
-# manuel est cité de mémoire ; édition, numéros de paragraphe et libellé cité non vérifiés sur un exemplaire.
-# - Expanding Square (SS) : départ au datum ; « the length of the first two legs is equal to the track spacing (S), and
-#   every succeeding two legs are increased by another track space » : S, S, 2S, 2S, 3S, 3S… ; virages de 90°.
-# - Sector Search (VS) : départ au datum ; branches de longueur égale au rayon de recherche, virages de 120°
-#   (normalement sur tribord) : trois triangles équilatéraux, neuf branches, la route repasse par le datum. Une seconde
-#   recherche tournée de 30° se fait en reprenant le schéma avec la première route + 30°.
-# - Parallel Track (PS) : départ (CSP) à une demi-distance S à l'intérieur du coin de la zone, sur ses deux côtés ; traces
-#   parallèles au grand côté, espacées de S : longueur de trace = longueur de zone − S, nombre de traces = largeur / S.
-# Le point de départ est le point MOB du moment (fixé à la création : la dérive n'est pas suivie ensuite), ou un point
-# choisi sur la carte. Aucune physique : géométrie plane locale (Mercator à l'échelle vraie au point de départ).
+# D'après Sperry Marine, VisionMaster FT ECDIS User Guide 65900012 rév. A, ch. 8 Routes, « Search and Rescue », 8-52 à 8-56
+# (lue en ligne, texte seul, figures non vues ; décision d'ETDEL du 15/11/2026 : les schémas SAR suivent la notice) :
+# - fenêtre Search and Rescue ouverte par Routes > Search and Rescue ; le dernier schéma choisi paraît sur la carte ;
+# - bouton SAR au nom du schéma : un clic passe au suivant, clic droit : liste ; Parallel Line, Creeping Line, Expanding
+#   Box, Sector Search ;
+# - à l'ouverture : Heading = cap du navire, Speed = 10 kn, ETD = heure du moment, Start Position = position du navire ;
+#   champs réglés à la boule (champ_boule_ecdis.gd) ;
+# - Start Position : LAT/LON au clavier, Query (objet du Chart Query, cercle rouge, OK), Ownship (CCRP), From Chart (clic
+#   sur la carte), Offset (distance et relèvement depuis le navire) ;
+# - Length, Width, Separation, Sector Width (défauts du tableau 8-55) ; Port / Starboard ; Rhumb Line / Great Circle ;
+#   Reset (défauts), Clear (schéma retiré de la carte, réglages gardés dans la fenêtre), Save (nom demandé : « When a SAR
+#   pattern is saved the system creates a route », surveillée ou éditée ensuite comme les autres) ; No Errors / Errors
+#   (jaune) comme Edit Route ; distance totale et durée.
+# Géométrie : la notice ne la décrit que d'une phrase par schéma ; le tracé exact est ESTIME (voir points()). Aucune
+# physique : géométrie plane locale (Mercator à l'échelle vraie au point de départ).
 extends RefCounted
 
 const Route := preload("res://poste/ecdis/route_ecdis.gd")
@@ -25,226 +24,295 @@ const ChampBoule := preload("res://poste/ecdis/champ_boule_ecdis.gd")
 const Historique := preload("res://poste/ecdis/historique_ecdis.gd")
 
 const MILLE := 1852.0
-const SCHEMAS := [["SS", "Expanding Square (SS)"], ["VS", "Sector Search (VS)"], ["PS", "Parallel Track (PS)"]]
-const BRANCHES_VS := 9                          # trois triangles (IAMSAR vol. III)
-## Défauts (ESTIME) : S = 0,5 NM, table IAMSAR vol. III des espacements recommandés aux navires de commerce, personne à
-## l'eau par visibilité de 5 NM (de mémoire) ; rayon VS 2 NM, bas de la fourchette 2 à 5 NM du manuel (de mémoire) ;
-## 12 branches en SS (carré d'environ 6 S de côté) ; zone PS de 2 × 4 NM ; première route 000° ; virages sur tribord.
-const S_DEFAUT := 0.5
-const RAYON_DEFAUT := 2.0
-const BRANCHES_DEFAUT := 12
-const LARGEUR_DEFAUT := 2.0
-const LONGUEUR_DEFAUT := 4.0
+const NOEUD := 1852.0 / 3600.0
+const SCHEMAS := [["PL", "Parallel Line"], ["CL", "Creeping Line"], ["EB", "Expanding Box"], ["SS", "Sector Search"]]
+## Paramètres montrés par schéma (notice 8-55 : Length, Width et Separation pour Creeping Line et Parallel Line ; Width
+## et Separation pour Expanding Box ; Sector Width pour Sector Search).
+const PARAMETRES := {"PL": ["longueur", "largeur", "separation"], "CL": ["longueur", "largeur", "separation"],
+		"EB": ["largeur", "separation"], "SS": ["secteur"]}
+## Défauts (notice 8-55, tableau lu en texte seul : l'appariement ligne par ligne Length 5 NM, Width 2 NM, Separation
+## 1 NM, Sector Width 5 NM est ESTIME, l'ordre des lignes du texte suivant celui des paramètres) ; vitesse 10 kn (8-53).
+const DEFAUTS := {"longueur": 5.0, "largeur": 2.0, "separation": 1.0, "secteur": 5.0}
+const VITESSE_DEFAUT := 10.0
+const BRANCHES_SECTEUR := 9                     # trois triangles équilatéraux (8-52)
 
 var e                                           # écran ECDIS (ecran_ecdis.gd), non typé : pas de préchargement circulaire
-var schema := "SS"
-var route_initiale := 0.0                       # degrés vrais
-var tribord := true
-var espacement := S_DEFAUT                      # NM
-var rayon := RAYON_DEFAUT                       # NM
-var branches := BRANCHES_DEFAUT
-var largeur := LARGEUR_DEFAUT                   # NM
-var longueur := LONGUEUR_DEFAUT                 # NM
-var depart := Vector2(NAN, NAN)                 # point de départ (n, e du plan)
-var _choisir := false                           # Select On Chart en cours
+var schema := "PL"
+var cap := 0.0                                  # Heading, degrés vrais
+var vitesse := VITESSE_DEFAUT                   # Speed, nœuds
+var etd := NAN                                  # ETD, s Unix UTC
+var depart := Vector2(NAN, NAN)                 # Start Position (n, e du plan)
+var valeurs := DEFAUTS.duplicate()              # NM
+var tribord := true                             # Orientation : Starboard
+var affiche := true                             # Clear : schéma retiré de la carte
+var _mode_depart := ""                          # « carte » (From Chart), « query » (clic attendu), « query_choix »
 var _f: PanelContainer
+var _f_offset: PanelContainer
 var _ui := {}
+var _liste: PopupMenu
+var _validation_prevue := false
 
 
-## Points du schéma (x Est, y Nord, m), depuis le point de départ (0, 0) ; `route` rad vraie ; distances en m.
-static func points(genre: String, route: float, a_tribord: bool, s: float, r: float, n: int, l_zone: float,
-		lg_zone: float) -> PackedVector2Array:
-	var cote := 1.0 if a_tribord else -1.0
+## Points du schéma (x Est, y Nord, m) depuis le point de départ (0, 0) ; `route` rad vraie ; distances en m. La notice
+## (8-52) ne donne qu'une phrase par schéma ; le tracé ci-dessous en est une lecture (ESTIME) :
+## - Parallel Line : branches de longueur L dans l'axe du cap, aller-retour, décalées de S vers le côté choisi, sur la
+##   largeur W (W/S + 1 branches) ;
+## - Creeping Line : branches de longueur W en travers du cap, aller-retour, avançant de S dans l'axe du cap sur la
+##   longueur L (L/S + 1 branches) ;
+## - Expanding Box (« concentric squares centred on the starting point; the size of the square increases every four
+##   legs ») : carrés de demi-côté S/2, 3S/2, 5S/2… (pistes espacées de S, la plus proche du départ à S/2), le plus grand
+##   d'au plus W de côté (rien sinon) ; première branche au Heading depuis le départ jusqu'au côté avant du premier carré,
+##   quatre branches par carré, virages du côté choisi, passage au carré suivant par l'allongement de la quatrième branche
+##   jusqu'au côté avant du carré suivant (ESTIME : la notice ne dit ni l'espacement, ni le premier côté, ni le passage) ;
+## - Sector Search : trois triangles équilatéraux de côté égal à Sector Width, sommet commun au départ, virages de 120°
+##   du côté choisi, la route repassant par le départ.
+static func points(genre: String, route: float, a_tribord: bool, l: float, w: float, s: float, secteur: float) \
+		-> PackedVector2Array:
+	var u := Route.direction(route)
+	var v := Route.direction(route + (1.0 if a_tribord else -1.0) * PI * 0.5)
 	var p := Vector2.ZERO
 	var sortie := PackedVector2Array([p])
 	match genre:
-		"SS":                                       # IAMSAR vol. III, section 3, Expanding Square (de mémoire, ESTIME)
-			var cap := route
+		"PL", "CL":
+			var axe := u if genre == "PL" else v
+			var pas := v if genre == "PL" else u
+			var n := floori((w if genre == "PL" else l) / s + 1e-9) + 1
+			var longueur := l if genre == "PL" else w
 			for k in n:
-				p += Route.direction(cap) * s * (floorf(k * 0.5) + 1.0)
+				p += axe * longueur * (1.0 if k % 2 == 0 else -1.0)
 				sortie.append(p)
-				cap += cote * PI * 0.5
-		"VS":                                       # IAMSAR vol. III, section 3, Sector Search (de mémoire, ESTIME)
-			var cap := route
-			for k in BRANCHES_VS:
-				p += Route.direction(cap) * r
+				if k < n - 1:
+					p += pas * s
+					sortie.append(p)
+		"EB":
+			var m := floori((w / s + 1.0) * 0.5 + 1e-9)      # côtés S, 3S, 5S… ≤ W
+			for k in range(1, m + 1):
+				var h := (k - 0.5) * s
+				# Avant (vers le côté choisi), depuis l'axe ou depuis la piste du carré précédent : branche allongée.
+				sortie.append(u * h + v * (0.0 if k == 1 else -(k - 1.5) * s))
+				sortie.append(u * h + v * h)
+				sortie.append(-u * h + v * h)
+				sortie.append(-u * h - v * h)
+			if m > 0:
+				sortie.append(u * (m - 0.5) * s - v * (m - 0.5) * s)     # dernier carré fermé
+		"SS":
+			var c := route
+			for k in BRANCHES_SECTEUR:
+				p += Route.direction(c) * secteur
 				sortie.append(p)
 				if k % 3 != 2:
-					cap += cote * TAU / 3.0                # la troisième branche revient au datum et le traverse sans virer
-		"PS":                                       # IAMSAR vol. III, section 3, Parallel Track (de mémoire, ESTIME)
-			var traces := traces_ps(s, l_zone)
-			var lt := maxf(lg_zone, 2.0 * s) - s          # zone d'au moins 2 S de long : traces d'au moins S
-			var cap := route
-			for k in traces:
-				p += Route.direction(cap) * lt
-				sortie.append(p)
-				if k < traces - 1:
-					p += Route.direction(route + cote * PI * 0.5) * s
-					sortie.append(p)
-				cap += PI
+					c += (1.0 if a_tribord else -1.0) * TAU / 3.0      # la troisième branche revient au départ
 	return sortie
 
 
-## Nombre de traces PS : largeur / S, une au moins.
-static func traces_ps(s: float, l_zone: float) -> int:
-	return maxi(1, floori(l_zone / s + 1e-9))
-
-
-## Zone balayée PS (x Est, y Nord, m) : ses quatre coins, le départ étant à S/2 de ses deux côtés ; largeur = traces × S,
-## longueur d'au moins 2 S (celle que parcourent les traces, plus S/2 à chaque bout).
-static func zone_ps(route: float, a_tribord: bool, s: float, l_zone: float, lg_zone: float) -> PackedVector2Array:
-	var u := Route.direction(route)
-	var v := Route.direction(route + (1.0 if a_tribord else -1.0) * PI * 0.5)
-	var coin := -(u + v) * s * 0.5
-	var l := traces_ps(s, l_zone) * s
-	var lg := maxf(lg_zone, 2.0 * s)
-	return PackedVector2Array([coin, coin + u * lg, coin + u * lg + v * l, coin + v * l, coin])
-
-
-## Contrôle par assertions (version de débogage) : longueurs SS, retour au datum en VS, traces PS.
+## Contrôle par assertions (version de débogage).
 static func controler() -> void:
-	var s := 1000.0
-	var ss := points("SS", 0.0, true, s, 0.0, 6, 0.0, 0.0)
-	var attendues := [1.0, 1.0, 2.0, 2.0, 3.0, 3.0]
-	for k in 6:
-		assert(is_equal_approx(ss[k].distance_to(ss[k + 1]), attendues[k] * s), "SS : branche %d" % k)
-	assert(ss[1].is_equal_approx(Vector2(0.0, s)) and ss[2].is_equal_approx(Vector2(s, s)), "SS : nord puis virage sur tribord")
-	var vs := points("VS", 0.0, true, 0.0, s, 0, 0.0, 0.0)
-	assert(vs.size() == BRANCHES_VS + 1, "VS : neuf branches")
-	for k in BRANCHES_VS:
-		assert(is_equal_approx(vs[k].distance_to(vs[k + 1]), s), "VS : branche %d égale au rayon" % k)
+	var m := 1000.0
+	var pl := points("PL", 0.0, true, 5.0 * m, 2.0 * m, m, 0.0)
+	assert(pl.size() == 6 and pl[1].is_equal_approx(Vector2(0.0, 5.0 * m)) and pl[2].is_equal_approx(Vector2(m, 5.0 * m))
+			and pl[5].is_equal_approx(Vector2(2.0 * m, 5.0 * m)), "Parallel Line : trois branches vers tribord")
+	var cl := points("CL", 0.0, false, 5.0 * m, 2.0 * m, m, 0.0)
+	assert(cl.size() == 12 and cl[1].is_equal_approx(Vector2(-2.0 * m, 0.0)) and cl[2].is_equal_approx(Vector2(-2.0 * m, m)),
+			"Creeping Line : six branches en travers, vers bâbord, avançant au nord")
+	var eb := points("EB", 0.0, true, 0.0, 4.0 * m, m, 0.0)
+	assert(eb.size() == 10 and eb[1].is_equal_approx(Vector2(0.0, 0.5 * m)) and eb[2].is_equal_approx(Vector2(0.5 * m, 0.5 * m))
+			and eb[5].is_equal_approx(Vector2(-0.5 * m, 1.5 * m)) and eb[9].is_equal_approx(Vector2(-1.5 * m, 1.5 * m)),
+			"Expanding Box : départ au nord, carrés de 1 et 3 centrés sur le départ, pistes à S")
+	assert(points("EB", 0.0, true, 0.0, 0.5 * m, m, 0.0).size() == 1, "Expanding Box : rien au-delà de W")
+	var ss := points("SS", 0.0, true, 0.0, 0.0, 0.0, m)
+	assert(ss.size() == BRANCHES_SECTEUR + 1, "Sector Search : neuf branches")
+	for k in BRANCHES_SECTEUR:
+		assert(is_equal_approx(ss[k].distance_to(ss[k + 1]), m), "Sector Search : côté %d" % k)
 	for k in [3, 6, 9]:
-		assert(vs[k].length() < 1e-6, "VS : passage au datum %d" % k)
-	var ps := points("PS", PI * 0.5, false, s, 0.0, 0, 4.0 * s, 6.0 * s)
-	assert(ps.size() == 8, "PS : quatre traces et trois traversées")
-	assert(ps[1].is_equal_approx(Vector2(5.0 * s, 0.0)) and ps[2].is_equal_approx(Vector2(5.0 * s, s)), "PS : à l'Est puis à bâbord")
-	assert(ps[7].is_equal_approx(Vector2(0.0, 3.0 * s)), "PS : dernière trace à 3 S")
+		assert(ss[k].length() < 1e-6, "Sector Search : passage au départ %d" % k)
 
 
 # --- Fenêtre ------------------------------------------------------------------------------------------------------------
 
 func construire() -> void:
-	var f: Array = e._creer_fenetre("Search Pattern", Vector2.ZERO)
+	var f: Array = e._creer_fenetre("Search and Rescue", Vector2.ZERO)
 	_f = f[0]
 	var r = e._routes
 	var corps: VBoxContainer = f[2]
-	var choix := OptionButton.new()
-	choix.focus_mode = Control.FOCUS_NONE
-	choix.get_popup().theme = e._theme_popups
-	for s: Array in SCHEMAS:
-		choix.add_item(s[1])
-	choix.item_selected.connect(func(i: int) -> void:
-		schema = SCHEMAS[i][0]
-		_maj())
-	corps.add_child(choix)
-	r._etiquette(corps, "Commence Search Point")
+	# Bouton SAR (8-53) : un clic passe au schéma suivant, clic droit : liste.
+	var bouton: Button = r._bouton(corps, "", func() -> void:
+		var i := _indice()
+		_choisir(SCHEMAS[(i + 1) % SCHEMAS.size()][0]))
+	bouton.gui_input.connect(func(ev: InputEvent) -> void:
+		var b := ev as InputEventMouseButton
+		if b != null and b.pressed and b.button_index == MOUSE_BUTTON_RIGHT:
+			_liste.position = Vector2i(bouton.get_screen_transform() * Vector2(0.0, bouton.size.y))
+			_liste.popup())
+	_ui["sar"] = bouton
+	_liste = e._liste(SCHEMAS.map(func(s: Array) -> String: return s[1]), func(i: int) -> void: _choisir(SCHEMAS[i][0]))
 	var g := GridContainer.new()
 	g.columns = 2
 	corps.add_child(g)
-	for cle: String in ["LAT", "LON"]:
-		r._etiquette(g, cle).custom_minimum_size = Vector2(110.0, 0.0)
-		_ui[cle] = r._champ(g, 130.0)
-	var h: HBoxContainer = r._rangee(corps)
-	r._bouton(h, "MOB Position", func() -> void:
-		depart = _point_mob()
-		_maj())
-	_ui["choisir"] = r._bouton(h, "Select On Chart", func() -> void:
-		_choisir = not _choisir
-		_maj())
+	_ui["cap"] = _ligne(g, "Heading", r._nombre(g, 0.0, 359.0, 1.0, func(x: float) -> void:
+		cap = x
+		_maj(), "°"))
+	_ui["vitesse"] = _ligne(g, "Speed", r._nombre(g, 0.1, 99.0, 0.1, func(x: float) -> void:
+		vitesse = x
+		_maj(), "kn"))
+	r._etiquette(g, "ETD")
+	_ui["etd"] = r._champ(g, 170.0)
+	r._etiquette(corps, "Start Position")
 	g = GridContainer.new()
 	g.columns = 2
 	corps.add_child(g)
-	_ligne(g, "route", "First Course", r._nombre(g, 0.0, 359.0, 1.0, func(v: float) -> void:
-		route_initiale = v
-		_maj(), "°"), route_initiale)
-	var virage := OptionButton.new()
-	virage.focus_mode = Control.FOCUS_NONE
-	virage.get_popup().theme = e._theme_popups
-	virage.add_item("Starboard")
-	virage.add_item("Port")
-	virage.item_selected.connect(func(i: int) -> void:
-		tribord = i == 0
+	for cle: String in ["LAT", "LON"]:
+		r._etiquette(g, cle)
+		var saisie := LineEdit.new()
+		saisie.custom_minimum_size = Vector2(150.0, 0.0)
+		saisie.text_submitted.connect(func(_t: String) -> void:
+			saisie.release_focus()                   # les deux champs relus et réécrits par _maj
+			_saisir_depart())
+		g.add_child(saisie)
+		_ui[cle] = saisie
+	var h: HBoxContainer = r._rangee(corps)
+	_ui["query"] = r._bouton(h, "Query", func() -> void:
+		_mode_depart = "" if _mode_depart.begins_with("query") else "query"
 		_maj())
-	_ligne(g, "virage", "Turns", virage, NAN)
-	_ligne(g, "s", "Track Spacing (S)", r._nombre(g, 0.1, 10.0, 0.1, func(v: float) -> void:
-		espacement = v
-		_maj(), "NM"), espacement)
-	_ligne(g, "rayon", "Radius", r._nombre(g, 0.5, 20.0, 0.1, func(v: float) -> void:
-		rayon = v
-		_maj(), "NM"), rayon)
-	_ligne(g, "branches", "Legs", r._nombre(g, 2.0, 40.0, 1.0, func(v: float) -> void:
-		branches = int(v)
-		_maj()), branches)
-	_ligne(g, "largeur", "Area Width", r._nombre(g, 0.1, 20.0, 0.1, func(v: float) -> void:
-		largeur = v
-		_maj(), "NM"), largeur)
-	_ligne(g, "longueur", "Area Length", r._nombre(g, 0.2, 40.0, 0.1, func(v: float) -> void:
-		longueur = v
-		_maj(), "NM"), longueur)
-	_ui["resume"] = r._etiquette(corps, "")
-	_ui["surveiller"] = r._bouton(corps, "Monitor Route", _surveiller)
+	r._bouton(h, "Ownship", func() -> void:
+		_mode_depart = ""
+		depart = _navire()
+		_maj())
+	_ui["carte"] = r._bouton(h, "From Chart", func() -> void:
+		_mode_depart = "" if _mode_depart == "carte" else "carte"
+		_maj())
+	r._bouton(h, "Offset", _ouvrir_offset)
+	g = GridContainer.new()
+	g.columns = 2
+	corps.add_child(g)
+	for p: Array in [["longueur", "Length"], ["largeur", "Width"], ["separation", "Separation"], ["secteur", "Sector Width"]]:
+		var cle: String = p[0]
+		_ui[cle] = _ligne(g, p[1], r._nombre(g, 0.1, 50.0, 0.1, func(x: float) -> void:
+			valeurs[cle] = x
+			_maj(), "NM"))
+	h = r._rangee(corps)
+	var groupe := ButtonGroup.new()
+	for cote: Array in [["Port", false], ["Starboard", true]]:
+		var c := CheckBox.new()
+		c.text = cote[0]
+		c.button_group = groupe
+		c.focus_mode = Control.FOCUS_NONE
+		var a_tribord: bool = cote[1]
+		c.pressed.connect(func() -> void:
+			tribord = a_tribord
+			_maj())
+		h.add_child(c)
+		_ui["cote_" + str(a_tribord)] = c
+	# Type de branche : Rhumb Line seul ici (routes de cet ECDIS en loxodromies, route_ecdis.gd) ; Great Circle grisé.
+	var type := OptionButton.new()
+	type.focus_mode = Control.FOCUS_NONE
+	type.get_popup().theme = e._theme_popups
+	type.add_item("Rhumb Line")
+	type.add_item("Great Circle")
+	type.set_item_disabled(1, true)
+	h.add_child(type)
+	_ui["total"] = r._etiquette(corps, "")
+	_ui["erreurs"] = r._bouton(corps, "No Errors", _montrer_erreurs)
+	h = r._rangee(corps)
+	r._bouton(h, "Reset", _reinitialiser)
+	r._bouton(h, "Clear", func() -> void:
+		affiche = false
+		e._dessus.queue_redraw())
+	r._bouton(h, "Save", func() -> void:
+		(_ui["nom"] as LineEdit).text = ""
+		(_ui["ligne_nom"] as Control).visible = true
+		_f.reset_size()
+		(_ui["nom"] as LineEdit).grab_focus.call_deferred())
+	# Nom demandé au Save (8-55).
+	h = r._rangee(corps)
+	var nom := LineEdit.new()
+	nom.placeholder_text = "Route Name"
+	nom.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nom.text_submitted.connect(func(_t: String) -> void: _enregistrer())
+	h.add_child(nom)
+	_ui["nom"] = nom
+	r._bouton(h, "OK", _enregistrer)
+	r._bouton(h, "Cancel", func() -> void:
+		h.visible = false
+		_f.reset_size())
+	h.visible = false
+	_ui["ligne_nom"] = h
+	# Offset (8-54) : distance et relèvement vrai depuis la position du navire.
+	f = e._creer_fenetre("Offset", Vector2.ZERO)
+	_f_offset = f[0]
+	g = GridContainer.new()
+	g.columns = 2
+	(f[2] as VBoxContainer).add_child(g)
+	_ui["distance"] = _ligne(g, "Range", r._nombre(g, 0.0, 99.0, 0.1, func(_x: float) -> void: pass, "NM"))
+	_ui["releve"] = _ligne(g, "Bearing", r._nombre(g, 0.0, 359.9, 0.1, func(_x: float) -> void: pass, "°"))
+	r._bouton(f[2], "OK", _appliquer_offset)
+	_reinitialiser_parametres()
 
 
 ## Ligne « libellé, champ » de la grille (le champ vient d'y être ajouté : le libellé est placé avant lui).
-func _ligne(g: GridContainer, cle: String, libelle: String, champ: Control, valeur: float) -> void:
-	if champ.get_parent() == null:
-		g.add_child(champ)
+func _ligne(g: GridContainer, libelle: String, champ: ChampBoule) -> Array:
 	var l: Label = e._routes._etiquette(g, libelle)
 	g.move_child(l, champ.get_index())
-	if champ is ChampBoule and is_finite(valeur):
-		(champ as ChampBoule).set_value_no_signal(valeur)
-	_ui[cle] = [l, champ]
+	return [l, champ]
 
 
-func ouvrir() -> void:
-	if not is_finite(depart.x):
-		depart = _point_mob()
-	if not _f.has_meta("placee"):
-		_f.set_meta("placee", true)
-		_f.position = Vector2(e._l_panneau + 320.0, e.H_HAUT + 60.0)
+func ouvrir(fonction: String) -> bool:
+	if fonction != "sar":
+		return false
+	# À l'ouverture (8-53) : cap et position du navire, 10 kn, heure du moment ; schéma et paramètres gardés (8-56 :
+	# « Edits made to the pattern remain on the SAR window »), de nouveau montré.
+	_valeurs_ouverture()
+	affiche = true
 	_f.visible = true
 	_maj()
+	return true
+
+
+func fenetre(fonction: String) -> Control:
+	return _f if fonction == "sar" else null
 
 
 func fermee() -> void:
-	_choisir = false
+	_mode_depart = ""
+	_f_offset.visible = false
+	(_ui["ligne_nom"] as Control).visible = false
 
 
-## Point MOB du moment (dérive comprise), à défaut le navire (O).
-func _point_mob() -> Vector2:
-	var h = e._historique
-	if h.mob_actif():
-		return h.position_mob(float(e._heure_etat))
+func _valeurs_ouverture() -> void:
+	var m = e._mesure
+	cap = rad_to_deg(fposmod(m.cap_vrai, TAU)) if m != null and is_finite(m.cap_vrai) else 0.0
+	vitesse = VITESSE_DEFAUT
+	etd = float(e._routes._utc())
+	if not is_finite(etd):
+		etd = Time.get_unix_time_from_system()
+	depart = _navire()
+	_mode_depart = ""
+
+
+## Reset (8-55) : valeurs par défaut, paramètres et valeurs d'ouverture.
+func _reinitialiser() -> void:
+	_reinitialiser_parametres()
+	_valeurs_ouverture()
+	_maj()
+
+
+func _reinitialiser_parametres() -> void:
+	valeurs = DEFAUTS.duplicate()
+	tribord = true
+
+
+func _indice() -> int:
+	return SCHEMAS.find_custom(func(s: Array) -> bool: return s[0] == schema)
+
+
+## Schéma choisi : montré de nouveau (8-56 : un schéma effacé reparaît en en choisissant un autre puis lui).
+func _choisir(genre: String) -> void:
+	schema = genre
+	affiche = true
+	_maj()
+
+
+func _navire() -> Vector2:
 	return Vector2(e._pose.n, e._pose.e) if e._pose != null else Vector2(NAN, NAN)
-
-
-func _maj() -> void:
-	if _f == null or not _f.visible:
-		return
-	var montres: Array = {"SS": ["s", "branches"], "VS": ["rayon"], "PS": ["s", "largeur", "longueur"]}[schema]
-	for cle: String in ["s", "rayon", "branches", "largeur", "longueur"]:
-		for c: Control in _ui[cle]:
-			c.visible = cle in montres
-	var ll := _lat_lon(depart)
-	(_ui["LAT"] as Label).text = e._latitude(ll[0])
-	(_ui["LON"] as Label).text = e._longitude(ll[1])
-	(_ui["choisir"] as Button).text = "Cancel" if _choisir else "Select On Chart"
-	# PS (IAMSAR : traces parallèles au grand côté ; départ à S/2 dans le coin) : zone d'au moins S de large et 2 S de long.
-	longueur = maxf(longueur, 2.0 * espacement)
-	largeur = maxf(largeur, espacement)
-	(_ui["longueur"][1] as ChampBoule).set_value_no_signal(longueur)
-	(_ui["largeur"][1] as ChampBoule).set_value_no_signal(largeur)
-	var pts := _points()
-	var total := 0.0
-	for k in pts.size() - 1:
-		total += pts[k].distance_to(pts[k + 1])
-	(_ui["resume"] as Label).text = "%d legs, %.1f NM" % [pts.size() - 1, total / MILLE] if pts.size() > 1 else ""
-	if schema == "PS" and largeur > longueur:
-		(_ui["resume"] as Label).text += "
-Width > Length: tracks not along the long side"
-	(_ui["surveiller"] as Button).disabled = not is_finite(depart.x) or e._zone == null
-	_f.reset_size()
-	e._dessus.queue_redraw()
 
 
 func _lat_lon(p: Vector2) -> PackedFloat64Array:
@@ -253,77 +321,193 @@ func _lat_lon(p: Vector2) -> PackedFloat64Array:
 	return Geo.wgs84_depuis_plan_f64(p.x, p.y, e._zone.centre_lat, e._zone.centre_lon)
 
 
-func _points() -> PackedVector2Array:
-	return points(schema, deg_to_rad(route_initiale), tribord, espacement * MILLE, rayon * MILLE, branches,
-			largeur * MILLE, longueur * MILLE)
+func _saisir_depart() -> void:
+	var lat := Route.lire_angle((_ui["LAT"] as LineEdit).text, false)
+	var lon := Route.lire_angle((_ui["LON"] as LineEdit).text, true)
+	if is_finite(lat) and is_finite(lon) and e._zone != null:
+		var ne := Geo.plan_depuis_wgs84_f64(lat, lon, e._zone.centre_lat, e._zone.centre_lon)
+		depart = Vector2(ne[0], ne[1])
+		_mode_depart = ""
+	else:
+		e._routes._informer("Invalid position.")
+	_maj()
 
 
-## Clic sur la carte : Select On Chart, fenêtre ouverte.
+func _ouvrir_offset() -> void:
+	_f_offset.visible = true
+	_f_offset.reset_size()
+	_f_offset.position = _f.position - Vector2(_f_offset.size.x + 4.0, 0.0)     # à gauche de la fenêtre SAR (ESTIME)
+	e._borner(_f_offset)
+
+
+func _appliquer_offset() -> void:
+	var o := _navire()
+	if is_finite(o.x):
+		var a: float = deg_to_rad((_ui["releve"][1] as ChampBoule).value) - e._convergence()
+		depart = o + Vector2(cos(a), sin(a)) * (_ui["distance"][1] as ChampBoule).value * MILLE
+		_mode_depart = ""
+	_f_offset.visible = false
+	_maj()
+
+
+## Clic sur la carte : From Chart, ou Query (Chart Query au point, le départ suit l'objet choisi jusqu'à OK).
 func appuyer(p: Vector2) -> bool:
-	if not _choisir or _f == null or not _f.visible:
+	if _f == null or not _f.visible or not _mode_depart in ["carte", "query"]:
 		return false
-	depart = Repere.plan_depuis_carte(e.vue_ecran().affine_inverse() * p)
-	_choisir = false
+	if _mode_depart == "carte":
+		depart = Repere.plan_depuis_carte(e.vue_ecran().affine_inverse() * p)
+		_mode_depart = ""
+	else:
+		e._ouvrir_fonction("requete")
+		e._interroger(p)
+		var q: Vector2 = e.position_objet_requete()
+		_mode_depart = "query_choix" if is_finite(q.x) else ""
+		if is_finite(q.x):
+			depart = q
 	_maj()
 	return true
 
 
-## Schéma enregistré comme route (nom daté, virages au point : rayon nul, ESTIME ; vitesse et limites XTD par défaut des
-## routes) puis chargé dans Monitor Route.
-func _surveiller() -> void:
+func _points() -> PackedVector2Array:
+	return points(schema, deg_to_rad(cap), tribord, valeurs["longueur"] * MILLE, valeurs["largeur"] * MILLE,
+			valeurs["separation"] * MILLE, valeurs["secteur"] * MILLE)
+
+
+## Route du schéma (virages au point : rayon nul, ESTIME ; vitesse Speed ; limites XTD par défaut des routes) ; {} sans
+## départ.
+func route_schema(nom: String) -> Dictionary:
 	var ll := _lat_lon(depart)
 	if not is_finite(ll[0]):
-		return
+		return {}
 	var route := Route.nouvelle()
-	route["nom"] = "SAR %s %s" % [schema, _horodatage()]
-	route["description"] = "IAMSAR %s, %s" % [SCHEMAS[SCHEMAS.find_custom(func(s: Array) -> bool: return s[0] == schema)][1],
-			_resume_reglages()]
+	route["nom"] = nom
+	route["description"] = "SAR %s" % SCHEMAS[_indice()][1]
 	for q in _points():
 		var p := Route.depuis_local(q, ll[0], ll[1])
-		route["points"].append(Route.point(p[0], p[1], {"rayon": 0.0}))
-	var chemin := Route.chemin(route["nom"])
-	var erreur := Route.enregistrer(route, chemin)
-	if erreur != OK:
-		e._routes._informer("Route not saved (error %d)." % erreur)
+		route["points"].append(Route.point(p[0], p[1], {"rayon": 0.0, "vitesse": vitesse * NOEUD}))
+	return route
+
+
+func _maj() -> void:
+	if _f == null or not _f.visible:
 		return
-	print("PHILEAS ECDIS SAR %s : route %s, %d points" % [schema, route["nom"], (route["points"] as Array).size()])
-	e._routes.surveiller_route(chemin)
+	(_ui["sar"] as Button).text = SCHEMAS[_indice()][1]
+	(_ui["cap"][1] as ChampBoule).set_value_no_signal(cap)
+	(_ui["vitesse"][1] as ChampBoule).set_value_no_signal(vitesse)
+	(_ui["etd"] as Label).text = e._date_heure({"utc": etd})
+	for cle: String in DEFAUTS:
+		for c: Control in _ui[cle]:
+			c.visible = cle in PARAMETRES[schema]
+		(_ui[cle][1] as ChampBoule).set_value_no_signal(valeurs[cle])
+	(_ui["cote_" + str(tribord)] as CheckBox).set_pressed_no_signal(true)
+	var ll := _lat_lon(depart)
+	for c: Array in [["LAT", e._latitude(ll[0])], ["LON", e._longitude(ll[1])]]:
+		if not (_ui[c[0]] as LineEdit).has_focus():
+			(_ui[c[0]] as LineEdit).text = c[1]
+	(_ui["query"] as Button).text = "OK" if _mode_depart == "query_choix" else ("Cancel" if _mode_depart == "query"
+			else "Query")
+	(_ui["carte"] as Button).text = "Cancel" if _mode_depart == "carte" else "From Chart"
+	_f.reset_size()
+	e._dessus.queue_redraw()
+	# Validation (géométrie et contrôle de la route) au plus toutes les 0,25 s (ESTIME) : un réglage à la boule d'un grand
+	# schéma ne la refait pas à chaque pas ; Save la refait toujours.
+	if not _validation_prevue:
+		_validation_prevue = true
+		e.get_tree().create_timer(0.25).timeout.connect(_valider)
 
 
-func _resume_reglages() -> String:
-	match schema:
-		"VS":
-			return "radius %.1f NM, first course %03d°" % [rayon, int(route_initiale)]
-		"PS":
-			return "S %.1f NM, area %.1f x %.1f NM, first course %03d°" % [espacement, largeur, longueur, int(route_initiale)]
-	return "S %.1f NM, %d legs, first course %03d°" % [espacement, branches, int(route_initiale)]
+func _valider() -> void:
+	_validation_prevue = false
+	if _f == null or not _f.visible:
+		return
+	var erreurs := _erreurs()
+	var b: Button = _ui["erreurs"]
+	b.text = "Errors" if not erreurs.is_empty() else "No Errors"
+	b.modulate = Color(1.0, 1.0, 0.0) if not erreurs.is_empty() else Color.WHITE        # jaune (8-56)
+	var geo: Dictionary = _ui.get("geo", {})
+	(_ui["total"] as Label).text = "Total: %.1f NM  %s" % [float(geo.get("total", 0.0)) / MILLE,
+			Route.texte_jours(float(geo.get("duree", NAN)))] if not geo.is_empty() else "Total: ---"
+	_f.reset_size()
 
 
-## « 15 Nov 102345 » : heure UTC du GPS de l'ECDIS, à défaut l'horloge du poste (nom de fichier valide, sans « : »).
-func _horodatage() -> String:
-	var utc: float = e._routes._utc()
-	var t := Time.get_datetime_dict_from_unix_time(int(floorf(utc))) if is_finite(utc) else Time.get_datetime_dict_from_system(true)
-	return "%02d %s %02d%02d%02d" % [t["day"], e.MOIS[int(t["month"]) - 1], t["hour"], t["minute"], t["second"]]
+## Erreurs de validation de la route du schéma (comme Edit Route, routes_ecdis._geometrie).
+func _erreurs() -> PackedStringArray:
+	var route := route_schema("SAR")
+	if route.is_empty():
+		_ui["geo"] = {}
+		return PackedStringArray(["No start position"])
+	var geo: Dictionary = e._routes._geometrie(route)
+	_ui["geo"] = geo
+	return geo["erreurs"]
 
 
-## Schéma sur la carte tant que la fenêtre est ouverte : branches en tirets de la couleur d'une route en préparation,
-## points, zone PS en pointillés.
+func _montrer_erreurs() -> void:
+	var erreurs := _erreurs()
+	e._routes._informer("\n".join(erreurs) if not erreurs.is_empty() else "{No validation messages}")
+	e._routes._info.title = "Route Validation Messages"
+
+
+## Save (8-55, 8-56) : route au nom saisi ; rien n'est écrit si le nom est refusé, si la route a des erreurs ou si
+## l'opérateur n'accepte pas de remplacer une route du même nom.
+func _enregistrer() -> void:
+	var nom := (_ui["nom"] as LineEdit).text.strip_edges()
+	if not Route.nom_valide(nom):
+		e._routes._informer("Invalid route name: %s" % nom)
+		return
+	if not _erreurs().is_empty():
+		e._routes._informer("The SAR pattern has errors and is not saved.")
+		return
+	var route := route_schema(nom)
+	var chemin := Route.chemin(nom)
+	# Route surveillée ou ouverte dans Edit Route : refusée (la copie en mémoire ne suivrait pas le fichier, et un Save
+	# d'Edit Route l'écraserait ensuite sans rien dire).
+	var r = e._routes
+	if (not r.surveillee.is_empty() and r._chemin_s == chemin) or (not r.edition.is_empty() and r._chemin_e == chemin):
+		r._informer("Route %s is %s: choose another name." % [nom, "loaded for monitoring" if r._chemin_s == chemin
+				and not r.surveillee.is_empty() else "open in Edit Route"])
+		return
+	var ecrire := func() -> void:
+		var erreur := Route.enregistrer(route, chemin)
+		if erreur != OK:
+			e._routes._informer("Route not saved (error %d)." % erreur)
+			return
+		(_ui["ligne_nom"] as Control).visible = false
+		_f.reset_size()
+		print("PHILEAS ECDIS SAR %s : route %s, %d points" % [schema, nom, (route["points"] as Array).size()])
+	if FileAccess.file_exists(chemin):
+		e._routes._demander("Route %s already exists. Overwrite?" % nom, ecrire)
+	else:
+		ecrire.call()
+
+
+## Schéma sur la carte tant que la fenêtre est ouverte et qu'il n'est pas effacé : branches en tirets de la couleur d'une
+## route en préparation, points ; départ choisi par Query : cercle rouge ombré (8-54).
 func dessiner(cv: CanvasItem, vue: Transform2D) -> void:
-	if _f == null or not _f.visible or not is_finite(depart.x) or e._zone == null:
+	if _f == null or not _f.visible or e._zone == null:
+		return
+	if _mode_depart == "query_choix":
+		# Chart Query fermé ou vidé sans OK : mode désarmé, départ d'avant gardé.
+		var p: Vector2 = e.position_objet_requete() if e._f_requete.visible else Vector2(NAN, NAN)
+		if not is_finite(p.x):
+			_mode_depart = ""
+			_maj.call_deferred()
+		elif p != depart:
+			depart = p
+			_maj.call_deferred()
+	if not is_finite(depart.x):
 		return
 	var ll := _lat_lon(depart)
+	if _mode_depart == "query_choix":
+		var o: Vector2 = vue * e._routes._carte(ll[0], ll[1])
+		cv.draw_circle(o, 10.0, Color(1.0, 0.0, 0.0, 0.3))
+		cv.draw_arc(o, 10.0, 0.0, TAU, 24, Color(1.0, 0.0, 0.0), 2.0, true)
+	if not affiche:
+		return
 	var teinte: Color = e._routes.APLRT[e.palette]
-	var ecran := func(q: Vector2) -> Vector2:
-		var p := Route.depuis_local(q, ll[0], ll[1])
-		return vue * e._routes._carte(p[0], p[1])
 	var pts := PackedVector2Array()
 	for q in _points():
-		pts.append(ecran.call(q))
+		var p := Route.depuis_local(q, ll[0], ll[1])
+		pts.append(vue * e._routes._carte(p[0], p[1]))
 	cv.draw_multiline(Historique.tirets(pts, 10.0, 5.0), teinte, 2.0, true)
 	for p in pts:
 		cv.draw_arc(p, 4.0, 0.0, TAU, 16, teinte, 1.5, true)
-	if schema == "PS":
-		var coins := PackedVector2Array()
-		for q in zone_ps(deg_to_rad(route_initiale), tribord, espacement * MILLE, largeur * MILLE, longueur * MILLE):
-			coins.append(ecran.call(q))
-		cv.draw_multiline(Historique.tirets(coins, 3.0, 4.0), teinte, 1.0, true)
