@@ -24,6 +24,7 @@ signal ferme
 var genre := "true_wind"
 var opacite := 0.6
 var police: Font
+var theme_menu: Theme                        # thème des listes de l'ECDIS (atténué en Dusk et Night)
 ## Posées par l'écran : angle (rad ; vrai : direction d'où vient le vent ; relatif : depuis l'avant), vitesse (m/s), cap
 ## (rad vrai, cadran du vent vrai), barres (Array de rad), absent (capteur hors service).
 var valeurs := {}
@@ -43,6 +44,7 @@ func _ready() -> void:
 		_tire = false
 		queue_redraw())
 	_menu = PopupMenu.new()
+	_menu.theme = theme_menu
 	for o in OPACITES:
 		_menu.add_check_item("HUD Opacity %d%%" % roundi(o * 100.0))
 	_menu.id_pressed.connect(func(i: int) -> void:

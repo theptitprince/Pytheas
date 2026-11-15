@@ -143,18 +143,12 @@ func construire() -> void:
 	_arbre.custom_minimum_size = Vector2(250.0, 150.0)
 	_arbre.allow_rmb_select = true
 	_arbre.focus_mode = Control.FOCUS_NONE
-	_arbre.add_theme_stylebox_override("panel", e._boite(e.CHAMP, e.BORD_CHAMP, 2.0))
-	_arbre.add_theme_color_override("font_color", e.BLANC)
 	_arbre.item_mouse_selected.connect(_cliquer_ligne)
 	corps.add_child(_arbre)
 	var titre := Label.new()
 	titre.text = "Description:"
 	corps.add_child(titre)
-	_details = e._champ(250.0)
-	_details.custom_minimum_size = Vector2(250.0, 90.0)
-	_details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_details.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	_details.add_theme_color_override("font_color", e.BLANC)
+	_details = e._zone_texte(Vector2(250.0, 90.0))
 	corps.add_child(_details)
 	var ligne := HBoxContainer.new()
 	corps.add_child(ligne)

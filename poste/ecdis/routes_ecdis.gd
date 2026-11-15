@@ -22,6 +22,7 @@ const Dangers := preload("res://poste/ecdis/dangers_ecdis.gd")
 const Protocole := preload("res://reseau/protocole.gd")
 const Repere := preload("res://socle/repere.gd")
 const Geo := preload("res://socle/geo.gd")
+const ThemeEcdis := preload("res://poste/ecdis/theme_ecdis.gd")
 
 const NOEUD := Route.NOEUD
 const MILLE := Route.MILLE
@@ -145,7 +146,7 @@ func _etiquette(parent: Control, texte: String, blanc := false) -> Label:
 	var l := Label.new()
 	l.text = texte
 	if blanc:
-		l.add_theme_color_override("font_color", e.BLANC)
+		l.theme_type_variation = &"Titre"
 	parent.add_child(l)
 	return l
 
@@ -166,7 +167,6 @@ func _bouton(parent: Control, texte: String, action: Callable) -> Button:
 
 func _rangee(parent: Control) -> HBoxContainer:
 	var r := HBoxContainer.new()
-	r.add_theme_constant_override("separation", 3)
 	parent.add_child(r)
 	return r
 
@@ -352,7 +352,6 @@ func _construire_dangers(onglets: TabContainer, q: String) -> void:
 	arbre.hide_root = true
 	arbre.custom_minimum_size = Vector2(240.0, 140.0)
 	arbre.focus_mode = Control.FOCUS_NONE
-	arbre.add_theme_stylebox_override("panel", e._boite(e.CHAMP, e.BORD_CHAMP, 2.0))
 	arbre.item_selected.connect(func() -> void: _choisir_danger(q))
 	d.add_child(arbre)
 	_ui["dn_arbre_" + q] = arbre
@@ -360,10 +359,8 @@ func _construire_dangers(onglets: TabContainer, q: String) -> void:
 	_bouton(l, "▲", func() -> void: _danger_suivant(q, -1)).size_flags_horizontal = Control.SIZE_FILL
 	_etiquette(l, "Description").size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_bouton(l, "▼", func() -> void: _danger_suivant(q, 1)).size_flags_horizontal = Control.SIZE_FILL
-	var texte := _champ(d, 240.0)
-	texte.custom_minimum_size = Vector2(240.0, 92.0)
-	texte.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	texte.add_theme_color_override("font_color", e.BLANC)
+	var texte: Label = e._zone_texte(Vector2(240.0, 92.0))
+	d.add_child(texte)
 	_ui["dn_texte_" + q] = texte
 	_etiquette(d, "Settings", true)
 	for c: Array in [["Display Safety Regions", "montrer_regions"], ["List Cautions", "lister_prudence"]]:
@@ -433,6 +430,7 @@ func _construire_cps(onglets: TabContainer, q: String) -> void:
 	if q == "e":
 		var o := OptionButton.new()
 		o.focus_mode = Control.FOCUS_NONE
+		o.get_popup().theme = e._theme_popups          # liste : fenêtre à part, atténuée en Dusk et Night
 		o.add_item("Distance")
 		o.add_item("Time")
 		o.item_selected.connect(func(i: int) -> void:
@@ -516,7 +514,7 @@ func _construire_table() -> void:
 	corps.add_child(defile)
 	var g := GridContainer.new()
 	g.columns = 12
-	g.add_theme_constant_override("h_separation", 2)
+	g.add_theme_constant_override("h_separation", 2)     # tableau : cellules serrées, 900 px pour 12 colonnes
 	g.add_theme_constant_override("v_separation", 2)
 	defile.add_child(g)
 	_ui["grille"] = g
@@ -560,6 +558,7 @@ func _construire_suivi() -> void:
 	_etiquette(l, "To WPT").custom_minimum_size = Vector2(90.0, 0.0)
 	var vers := OptionButton.new()
 	vers.focus_mode = Control.FOCUS_NONE
+	vers.get_popup().theme = e._theme_popups          # liste : fenêtre à part, atténuée en Dusk et Night
 	vers.custom_minimum_size = Vector2(160.0, 0.0)
 	vers.item_selected.connect(func(i: int) -> void:
 		if surveillee.is_empty():
@@ -720,6 +719,7 @@ func _construire_petites() -> void:
 		l = _rangee(corps)
 		var o := OptionButton.new()
 		o.focus_mode = Control.FOCUS_NONE
+		o.get_popup().theme = e._theme_popups          # liste : fenêtre à part, atténuée en Dusk et Night
 		for t: String in cle[1]:
 			o.add_item(t)
 		o.item_selected.connect(func(_i: int) -> void: _maj_calculs(false))
@@ -744,16 +744,9 @@ func _construire_petites() -> void:
 	_ui["rs_v"] = _champ(l, 170.0)
 
 
-## Onglets aux couleurs de ceux du CID (onglet choisi un ton plus clair).
+## Onglets du thème (comme ceux du CID : onglet choisi un ton plus clair, page sans cadre).
 func _onglets(parent: Control) -> TabContainer:
 	var onglets := TabContainer.new()
-	onglets.add_theme_stylebox_override("tab_selected", e._boite(e.ONGLET_ACTIF, e.FILET_CLAIR, 3.0))
-	onglets.add_theme_stylebox_override("tab_hovered", e._boite(e.ONGLET, e.FILET_CLAIR, 3.0))
-	onglets.add_theme_stylebox_override("tab_unselected", e._boite(e.ONGLET, e.FILET_SOMBRE, 3.0))
-	onglets.add_theme_stylebox_override("panel", e._boite(e.CORPS_FENETRE, e.FILET_CLAIR, 4.0))
-	onglets.add_theme_color_override("font_selected_color", e.BLANC)
-	onglets.add_theme_color_override("font_unselected_color", e.LIBELLE)
-	onglets.add_theme_color_override("font_hovered_color", e.JAUNE)
 	parent.add_child(onglets)
 	return onglets
 
@@ -761,6 +754,7 @@ func _onglets(parent: Control) -> TabContainer:
 func _choix_point(parent: Control, changer: Callable) -> OptionButton:
 	var o := OptionButton.new()
 	o.focus_mode = Control.FOCUS_NONE
+	o.get_popup().theme = e._theme_popups          # liste : fenêtre à part, atténuée en Dusk et Night
 	o.custom_minimum_size = Vector2(150.0, 0.0)
 	o.item_selected.connect(func(_i: int) -> void: changer.call())
 	parent.add_child(o)
@@ -1619,7 +1613,7 @@ func _maj_noms() -> void:
 			b.remove_theme_stylebox_override("normal")
 			b.remove_theme_color_override("font_color")
 		else:
-			b.add_theme_stylebox_override("normal", e._boite(jaune, e.FILET_SOMBRE, 3.0))
+			b.add_theme_stylebox_override("normal", ThemeEcdis.boite(jaune))     # erreurs : bouton jaune (état)
 			b.add_theme_color_override("font_color", Color.BLACK)
 
 
@@ -2189,7 +2183,7 @@ func _dessiner_route(cv: CanvasItem, vue: Transform2D, d: Dictionary, route: Dic
 	if lignes_xtd:
 		var rouge: Color = e._c("CHRED")
 		for poly: PackedVector2Array in d["xtd"]:
-			cv.draw_polyline(vue * poly, rouge, 1.0)
+			cv.draw_polyline(vue * poly, rouge, 1.0, true)
 	var r: float = e._px_mm(CERCLE_MM)
 	var police: Font = e._police
 	var taille: int = e.TAILLE_PETITE
@@ -2197,7 +2191,7 @@ func _dessiner_route(cv: CanvasItem, vue: Transform2D, d: Dictionary, route: Dic
 	for k in wp.size():
 		var p := vue * wp[k]
 		cv.draw_arc(p, r, 0.0, TAU, 24, teinte, 1.5, true)
-		cv.draw_circle(p, 1.2, teinte)
+		cv.draw_circle(p, 1.2, teinte, true, -1.0, true)
 		if etiquettes_wpt:
 			cv.draw_string(police, p + Vector2(r + 3.0, -r - 2.0), Route.nom_point(route, k), HORIZONTAL_ALIGNMENT_LEFT, -1,
 					taille, teinte)
@@ -2225,7 +2219,7 @@ func _dessiner_route(cv: CanvasItem, vue: Transform2D, d: Dictionary, route: Dic
 				cv.draw_string(police, q, texte, HORIZONTAL_ALIGNMENT_LEFT, -1, taille, teinte)
 	if pastilles:
 		for k: int in d["pastilles"]:
-			cv.draw_circle(vue * (d["pastilles"][k] as Vector2), 3.0, teinte)
+			cv.draw_circle(vue * (d["pastilles"][k] as Vector2), 3.0, teinte, true, -1.0, true)
 
 
 ## Point choisi, ses branches et son virage dans la couleur d'édition (UG 8-7).
@@ -2237,7 +2231,7 @@ func _dessiner_choisi(cv: CanvasItem, vue: Transform2D, d: Dictionary, teinte: C
 			_tirets(cv, vue, d["droites"][k], TIRETS_CHEMIN, teinte, 2.0, cadre)
 	if d["arcs"].has(choisi):
 		_tirets(cv, vue, d["arcs"][choisi], TIRETS_CHEMIN, teinte, 2.0, cadre)
-		cv.draw_circle(vue * (d["pastilles"][choisi] as Vector2), 3.5, teinte)
+		cv.draw_circle(vue * (d["pastilles"][choisi] as Vector2), 3.5, teinte, true, -1.0, true)
 	cv.draw_arc(vue * (d["wp"][choisi] as Vector2), e._px_mm(CERCLE_MM), 0.0, TAU, 24, teinte, 2.0, true)
 
 
@@ -2279,23 +2273,27 @@ func _tirets(cv: CanvasItem, vue: Transform2D, poly: PackedVector2Array, motif: 
 
 ## Page CID Route (UG 12-8), groupe des données de la route : nom, état, Leg Bearing, To, Cross Track Distance (valeur
 ## et barre), DWOL, TWOL, WPT ETA, BTW, Next WPT, Overall TWOL, Final ETA ; tirets sans valeur valide (UG 8-31).
-func dessiner_page(y: float) -> float:
+## Hauteur du groupe de la page Route (px) : nom et état, 3 lignes, barre de l'écart, 7 lignes.
+func hauteur_page() -> float:
+	return 12.0 * e.H_LIGNE + 34.0
+
+
+func dessiner_page(y: float, h: float) -> float:
 	var s := suivi
 	var lp: float = e._lp
-	var h := 330.0
-	e._bloc(y, h)
-	_valeur(Rect2(10.0, y + 4.0, lp - 25.0, 20.0), str(surveillee.get("nom", "")) if not surveillee.is_empty() else "",
-			HORIZONTAL_ALIGNMENT_CENTER)
-	_valeur(Rect2(10.0, y + 28.0, lp - 25.0, 20.0), str(s.get("texte", "")), HORIZONTAL_ALIGNMENT_CENTER)
+	var marge: float = e.MARGE
+	_valeur(Rect2(marge, y, lp - 2.0 * marge, e.H_LIGNE), str(surveillee.get("nom", "")) if not surveillee.is_empty()
+			else "", HORIZONTAL_ALIGNMENT_CENTER)
+	_valeur(Rect2(marge, y + e.H_LIGNE, lp - 2.0 * marge, e.H_LIGNE), str(s.get("texte", "")), HORIZONTAL_ALIGNMENT_CENTER)
 	var xtd := float(s.get("xtd", NAN))
 	var lignes := [["Leg Bearing", _angle(float(s.get("route_branche", NAN)))],
 			["To", Route.nom_point(surveillee, int(s.get("vers", -1))) if int(s.get("vers", -1)) >= 0 else ""],
 			["Cross Track Distance", _texte_xtd(xtd)]]
-	var yy := y + 54.0
+	var yy: float = y + 2.0 * e.H_LIGNE
 	for ligne: Array in lignes:
 		_ligne(yy, ligne[0], ligne[1])
-		yy += 22.0
-	_barre_xtd(Rect2(16.0, yy + 2.0, lp - 33.0, 28.0), xtd, s)
+		yy += e.H_LIGNE
+	_barre_xtd(Rect2(marge + 8.0, yy + 2.0, lp - 2.0 * marge - 16.0, 28.0), xtd, s)
 	yy += 34.0
 	var utc := _utc()
 	for ligne: Array in [["DWOL", _nm(float(s.get("dwol", NAN)))], ["TWOL", Route.texte_hms(float(s.get("twol", NAN)))],
@@ -2304,20 +2302,21 @@ func dessiner_page(y: float) -> float:
 			["Overall TWOL", Route.texte_hms(float(s.get("duree_reste", NAN)))],
 			["Final ETA", _texte_date(utc + float(s.get("duree_reste", NAN)))]]:
 		_ligne(yy, ligne[0], ligne[1])
-		yy += 22.0
-	return e._fin_bloc(y, h)
+		yy += e.H_LIGNE
+	return y + h
 
 
 func _ligne(y: float, libelle: String, valeur: String) -> void:
 	var lp: float = e._lp
-	e._texte_dans(Rect2(10.0, y, lp * 0.42, 20.0), libelle, e.LIBELLE, e.TAILLE_PETITE - 1)
-	_valeur(Rect2(lp * 0.42, y + 1.0, lp * 0.58 - 14.0, 19.0), valeur, HORIZONTAL_ALIGNMENT_RIGHT)
+	var marge: float = e.MARGE
+	e._texte_dans(Rect2(marge, y, (lp - 2.0 * marge) * 0.5, e.H_LIGNE), libelle, e.LIBELLE, e.TAILLE_PETITE)
+	_valeur(Rect2(marge + (lp - 2.0 * marge) * 0.3, y, (lp - 2.0 * marge) * 0.7, e.H_LIGNE), valeur,
+			HORIZONTAL_ALIGNMENT_RIGHT)
 
 
-## Valeur de la route : blanche en creux (figure UG 12-8), tirets sans valeur.
+## Valeur de la route : blanche (figure UG 12-8), posée sur le fond ; tirets sans valeur.
 func _valeur(r: Rect2, texte: String, alignement: HorizontalAlignment) -> void:
-	e._creux(r)
-	e._texte_dans(r, _txt(texte), e.BLANC, e.TAILLE_PETITE, alignement)
+	e._texte_dans(r, _txt(texte), e.BLANC, e.TAILLE, alignement)
 
 
 ## Barre de l'écart (UG 12-8) : 0 au milieu, bords aux limites XTD de la branche (ESTIME), bloc gris jusqu'à l'écart.
@@ -2328,16 +2327,16 @@ func _barre_xtd(r: Rect2, xtd: float, s: Dictionary) -> void:
 	if is_finite(xtd) and is_finite(limites.x) and is_finite(limites.y):
 		var limite := limites.y if xtd >= 0.0 else limites.x
 		var x := milieu + clampf(xtd / maxf(limite, 1.0), -1.0, 1.0) * r.size.x * 0.5
-		cv.draw_rect(Rect2(minf(milieu, x), r.position.y + 2.0, absf(x - milieu), 12.0), e.LIBELLE)
+		ThemeEcdis.case(cv, Rect2(minf(milieu, x), r.position.y + 2.0, absf(x - milieu), 12.0), e.LIBELLE)
 	var segments := PackedVector2Array([Vector2(r.position.x, r.position.y + 14.0), Vector2(r.end.x, r.position.y + 14.0)])
 	for i in range(-3, 4):
 		var x := milieu + i * r.size.x / 6.0
 		segments.append_array([Vector2(x, r.position.y + 6.0), Vector2(x, r.position.y + 14.0)])
 		var limite := limites.y if i > 0 else limites.x
 		var texte := "%d" % roundi(absf(i) / 3.0 * limite) if is_finite(limite) else ("0" if i == 0 else "")
-		e._texte_dans(Rect2(x - 14.0, r.position.y + 14.0, 28.0, 14.0), texte, e.BLANC, e.TAILLE_PETITE - 2,
+		e._texte_dans(Rect2(x - 14.0, r.position.y + 14.0, 28.0, 14.0), texte, e.LIBELLE, e.TAILLE_PETITE,
 				HORIZONTAL_ALIGNMENT_CENTER)
-	cv.draw_multiline(segments, e.BLANC, 1.0)
+	cv.draw_multiline(segments, e.BLANC, 1.0, true)
 
 
 ## Steering Mode & Route Info (UG 12-3) : à gauche cap, giration, STW, SOG, COG, sonde, position ; à droite la route
@@ -2349,30 +2348,33 @@ func _dessiner_steering(dessin: Control) -> void:
 	e._cv = dessin
 	e._lp = 290.0
 	var m = e._mesure
-	e._texte_dans(Rect2(8.0, 0.0, 120.0, 20.0), "Selected Mode", e.LIBELLE, e.TAILLE_PETITE - 1)
-	e._texte_dans(Rect2(130.0, 0.0, 420.0, 20.0), "Track Control Not Configured", e.BLANC, e.TAILLE + 1,
+	e._texte_dans(Rect2(0.0, 0.0, 120.0, e.H_LIGNE), "Selected Mode", e.LIBELLE, e.TAILLE_PETITE)
+	e._texte_dans(Rect2(130.0, 0.0, 420.0, e.H_LIGNE), "Track Control Not Configured", e.BLANC, e.TAILLE,
 			HORIZONTAL_ALIGNMENT_CENTER)
-	var y: float = e._bloc_cap(24.0, "HDG", m.cap_vrai if m != null else NAN, e._nom_source(Protocole.INSTRUMENT_GYRO, "Gyro"), Protocole.INSTRUMENT_GYRO, false)
-	y = e._bloc_cog_rot(y)
-	e._bloc(y, 76.0)
+	var y: float = e._filet_sous(e.H_LIGNE)
+	y = e._bloc_cap(y, e.H_CAP, "HDG", m.cap_vrai if m != null else NAN, e._nom_source(Protocole.INSTRUMENT_GYRO, "Gyro"),
+			Protocole.INSTRUMENT_GYRO)
+	y = e._bloc_cog_rot(e._filet_sous(y), e.H_COG_ROT)
+	y = e._filet_sous(y)
 	var eau: Vector2 = e._vitesse_eau()
 	var sog: float = m.vitesse_fond if m != null else NAN
 	var profondeur: float = m.sondes[0] if m != null and m.sondes.size() > 0 else NAN
-	e._ligne(y + 4.0, "STW", e._vitesse(eau.x), Protocole.INSTRUMENT_LOCH, "Log", e.TAILLE_PETITE + 1, false)
-	e._ligne(y + 28.0, "SOG", e._vitesse(sog), "sog", e._nom_source("sog", "GPS"), e.TAILLE_PETITE + 1, false)
-	e._ligne(y + 52.0, "DEPTH", "%.1f m" % profondeur if is_finite(profondeur) else "", Protocole.INSTRUMENT_SONDEUR, "DBT",
-			e.TAILLE_PETITE + 1, false)
-	y = e._fin_bloc(y, 76.0)
-	e._bloc_position(y)
+	e._ligne(y, "STW", e._vitesse(eau.x), Protocole.INSTRUMENT_LOCH, "Log", e.TAILLE, false)
+	e._ligne(y + e.H_LIGNE, "SOG", e._vitesse(sog), "sog", e._nom_source("sog", "GPS"), e.TAILLE, false)
+	e._ligne(y + 2.0 * e.H_LIGNE, "DEPTH", "%.1f m" % profondeur if is_finite(profondeur) else "",
+			Protocole.INSTRUMENT_SONDEUR, "DBT", e.TAILLE, false)
+	y = e._filet_sous(y + 3.0 * e.H_LIGNE)
+	e._bloc_position(y, e.H_DEUX_LIGNES)
 	dessin.draw_set_transform(Vector2(294.0, 0.0))
 	e._lp = dessin.size.x - 294.0
 	var s := suivi
 	var l: float = e._lp
-	e._bloc(24.0, 324.0)
-	e._texte_dans(Rect2(10.0, 26.0, l - 20.0, 20.0), "Route Information", e.BLANC, e.TAILLE, HORIZONTAL_ALIGNMENT_CENTER)
-	_valeur(Rect2(10.0, 48.0, l - 25.0, 20.0), str(surveillee.get("nom", "")), HORIZONTAL_ALIGNMENT_CENTER)
+	dessin.draw_line(Vector2(-4.5, e.H_LIGNE), Vector2(-4.5, dessin.size.y), ThemeEcdis.FILET, 1.0)
+	e._titre_dans(Rect2(0.0, e.H_LIGNE + 6.0, l, e.H_LIGNE), "Route Information")
+	_valeur(Rect2(e.MARGE, 2.0 * e.H_LIGNE + 6.0, l - 2.0 * e.MARGE, e.H_LIGNE), str(surveillee.get("nom", "")),
+			HORIZONTAL_ALIGNMENT_CENTER)
 	var utc := _utc()
-	var yy := 74.0
+	var yy: float = 3.0 * e.H_LIGNE + 10.0
 	for ligne: Array in [["Leg Bearing", _angle(float(s.get("route_branche", NAN)))],
 			["To", Route.nom_point(surveillee, int(s.get("vers", -1))) if int(s.get("vers", -1)) >= 0 else ""],
 			["Cross Track Error", _texte_xtd(float(s.get("xtd", NAN)))], ["DWOL", _nm(float(s.get("dwol", NAN)))],
@@ -2383,10 +2385,10 @@ func _dessiner_steering(dessin: Control) -> void:
 			["Overall TTG", Route.texte_hms(float(s.get("duree_reste", NAN)))],
 			["Final ETA", _texte_date(utc + float(s.get("duree_reste", NAN)))]]:
 		_ligne(yy, ligne[0], ligne[1])
-		yy += 22.0
+		yy += e.H_LIGNE
 	var t := Time.get_datetime_dict_from_unix_time(int(floorf(utc))) if is_finite(utc) else {}
 	_ligne(yy + 6.0, "System Date", _texte_date(utc).left(11))
-	_ligne(yy + 28.0, "System Time", "%02d:%02d:%02d UTC" % [t["hour"], t["minute"], t["second"]] if not t.is_empty()
+	_ligne(yy + 6.0 + e.H_LIGNE, "System Time", "%02d:%02d:%02d UTC" % [t["hour"], t["minute"], t["second"]] if not t.is_empty()
 			else "")
 	dessin.draw_set_transform(Vector2.ZERO)
 	e._zones = zones

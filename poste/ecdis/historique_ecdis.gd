@@ -20,6 +20,7 @@ const Repere := preload("res://socle/repere.gd")
 const CalculsEcdis := preload("res://poste/ecdis/calculs_ecdis.gd")
 const Route := preload("res://poste/ecdis/route_ecdis.gd")
 const CapteursEcdis := preload("res://poste/ecdis/capteurs_ecdis.gd")
+const ThemeEcdis := preload("res://poste/ecdis/theme_ecdis.gd")
 
 const MILLE := 1852.0
 const ESPACEMENT_MIN := 1.0                    # min (UG 5-29)
@@ -146,15 +147,18 @@ func alertes() -> Dictionary:
 	return {}
 
 
-## Bouton MOB (figure UG 5-41) : personne à l'eau ; fond jaune cerclé de noir pendant l'événement.
+## Bouton MOB (figure UG 5-41) : personne à l'eau ; bouton du thème, fond jaune cerclé de noir pendant l'événement.
 func bouton_mob(cv: CanvasItem, r: Rect2) -> void:
 	var actif := mob_actif()
-	cv.draw_rect(r, Color8(240, 225, 40) if actif else e.CASE_TEXTE)
-	cv.draw_rect(r, Color.BLACK if actif else e.FILET_SOMBRE, false, 2.0 if actif else 1.0)
+	if actif:
+		ThemeEcdis.case(cv, r, Color8(240, 225, 40))
+		cv.draw_rect(r.grow(-1.0), Color.BLACK, false, 2.0)
+	else:
+		ThemeEcdis.bouton(cv, r, false, e._survol == "mob")
 	e._zones["mob"] = r
 	var t: Color = Color.BLACK if actif else (e.JAUNE if e._survol == "mob" else e.BLANC)
 	var c := r.get_center()
-	cv.draw_circle(c + Vector2(0, -3), 3.2, t)
+	cv.draw_circle(c + Vector2(0, -3), 3.2, t, true, -1.0, true)
 	cv.draw_line(c + Vector2(-9, -8), c + Vector2(-4, 1), t, 1.6, true)
 	cv.draw_line(c + Vector2(9, -8), c + Vector2(4, 1), t, 1.6, true)
 	cv.draw_polyline(PackedVector2Array([c + Vector2(-10, 5), c + Vector2(-5, 3), c + Vector2(0, 5), c + Vector2(5, 3),
@@ -191,8 +195,9 @@ func dessiner_couche() -> void:
 		for p: Vector3 in evenements:
 			var q: Vector2 = vue * Repere.point_carte(p.x, p.y)
 			var r := Rect2(q - Vector2(6, 6), Vector2(12, 12))
-			couche.draw_rect(r, orange, false, 1.5)
-			couche.draw_line(Vector2(r.position.x, r.end.y), Vector2(r.end.x, r.position.y), orange, 1.5)
+			couche.draw_polyline(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end,
+					Vector2(r.position.x, r.end.y), r.position]), orange, 1.5, true)
+			couche.draw_line(Vector2(r.position.x, r.end.y), Vector2(r.end.x, r.position.y), orange, 1.5, true)
 
 
 ## Positions passées de la trace principale (UG 5-29) : un point tous les `espacement` min.
@@ -281,8 +286,9 @@ func dessiner(cv: CanvasItem, vue: Transform2D) -> void:
 		var q: Vector2 = vue * Repere.point_carte(p.x, p.y)
 		var magenta: Color = e._c("CHMGD")
 		var r := Rect2(q - Vector2(7, 7), Vector2(14, 14))
-		cv.draw_rect(r, magenta, false, 2.0)
-		cv.draw_line(Vector2(r.position.x, r.end.y), Vector2(r.end.x, r.position.y), magenta, 2.0)
+		cv.draw_polyline(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y),
+				r.position]), magenta, 2.0, true)
+		cv.draw_line(Vector2(r.position.x, r.end.y), Vector2(r.end.x, r.position.y), magenta, 2.0, true)
 		cv.draw_string(e._police, q + Vector2(-12, 21), "MOB", HORIZONTAL_ALIGNMENT_LEFT, -1, e.TAILLE_PETITE, magenta)
 	if not survol.is_empty():
 		var lignes := survol.split("\n")
@@ -433,6 +439,7 @@ func _remplir() -> void:
 	r._etiquette(h, "Live")
 	var durees := OptionButton.new()
 	durees.focus_mode = Control.FOCUS_NONE
+	durees.get_popup().theme = e._theme_popups          # liste : fenêtre à part, atténuée en Dusk et Night
 	for d: float in e.DUREES_TRACE:
 		durees.add_item("%d min" % int(d) if d < 60.0 else "%d h" % int(d / 60.0))
 	durees.select(e.DUREES_TRACE.find(e.duree_trace))

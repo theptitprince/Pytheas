@@ -277,7 +277,7 @@ func dessiner(cv: CanvasItem, vue: Transform2D) -> void:
 				for k2 in 2:
 					var bout: Vector2 = [a, b][k2]
 					if float(l["arriere" if k2 == 0 else "avant"]) >= 0.0:
-						cv.draw_line(bout - n, bout + n, magenta, 1.5)       # extrémité tronquée (UG 5-8)
+						cv.draw_line(bout - n, bout + n, magenta, 1.5, true)       # extrémité tronquée (UG 5-8)
 			if survol.is_empty() and _pres_segment(e._souris - e._zone_carte.position, a, b):
 				survol = "%.2f NM  %05.1f°" % [float(l["distance"]) / MILLE, rad_to_deg(float(l["releve"]))]
 	if not survol.is_empty():
@@ -299,7 +299,7 @@ func dessiner(cv: CanvasItem, vue: Transform2D) -> void:
 func _dessiner_cl(cv: CanvasItem, vue: Transform2D, l: Dictionary, teinte: Color, choisie_cl: bool, cadre: Rect2) -> void:
 	var o := _origine(l)
 	var oe: Vector2 = vue * Repere.point_carte(o.x, o.y)
-	cv.draw_circle(oe, 3.0 if not choisie_cl else 4.5, teinte)
+	cv.draw_circle(oe, 3.0 if not choisie_cl else 4.5, teinte, true, -1.0, true)
 	var p := polyligne(l)
 	var pts := PackedVector2Array()
 	for q in p:
@@ -651,6 +651,7 @@ func _remplir_pi() -> void:
 	r._etiquette(ed, "Selected Set")
 	var choix_jeu := OptionButton.new()
 	choix_jeu.focus_mode = Control.FOCUS_NONE
+	choix_jeu.get_popup().theme = e._theme_popups          # liste : fenêtre à part, atténuée en Dusk et Night
 	var noms := jeux.keys()
 	for nom: String in noms:
 		choix_jeu.add_item(nom)
@@ -770,6 +771,7 @@ func _remplir_pi() -> void:
 func _choix_style(parent: Control, choisi: int) -> OptionButton:
 	var o := OptionButton.new()
 	o.focus_mode = Control.FOCUS_NONE
+	o.get_popup().theme = e._theme_popups          # liste : fenêtre à part, atténuée en Dusk et Night
 	for s: String in STYLES:
 		o.add_item(s)
 	o.select(choisi)

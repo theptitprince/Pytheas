@@ -339,12 +339,9 @@ func _remplir() -> void:
 	_titre.text = d[1]
 	var t := Label.new()
 	t.text = "Sensors"
-	t.add_theme_color_override("font_color", e.LIBELLE)
 	_corps.add_child(t)
 	var grille := GridContainer.new()
 	grille.columns = 2
-	grille.add_theme_constant_override("h_separation", 4)
-	grille.add_theme_constant_override("v_separation", 3)
 	_corps.add_child(grille)
 	var groupe := ButtonGroup.new()
 	var cle: String = d[2]
@@ -360,7 +357,7 @@ func _remplir() -> void:
 		grille.add_child(b)
 		_cases[capteur] = b
 		var colonne := VBoxContainer.new()
-		colonne.add_theme_constant_override("separation", 1)
+		colonne.add_theme_constant_override("separation", 0)    # lignes d'une même source, serrées
 		grille.add_child(colonne)
 		var lignes := (2 if capteur == DR else 3) if _dossier == "position" else (2 if _dossier in ["set_drift", "wind", "date_time"] else 1)
 		var labels := []

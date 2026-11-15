@@ -278,7 +278,6 @@ func construire() -> void:
 	_arbre.hide_root = true
 	_arbre.custom_minimum_size = Vector2(250.0, 170.0)
 	_arbre.focus_mode = Control.FOCUS_NONE
-	_arbre.add_theme_stylebox_override("panel", e._boite(e.CHAMP, e.BORD_CHAMP, 2.0))
 	_arbre.item_selected.connect(func() -> void:
 		if _remplissage:
 			return
@@ -302,10 +301,7 @@ func construire() -> void:
 	var bas: Button = e._bouton_menu("▼")
 	bas.pressed.connect(func() -> void: _suivant(1))
 	l.add_child(bas)
-	_texte = e._champ(250.0)
-	_texte.custom_minimum_size = Vector2(250.0, 104.0)
-	_texte.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	_texte.add_theme_color_override("font_color", e.BLANC)
+	_texte = e._zone_texte(Vector2(250.0, 104.0))
 	corps.add_child(_texte)
 	_groupe(corps, "Look-Ahead")
 	var groupe := ButtonGroup.new()
@@ -355,7 +351,7 @@ func construire() -> void:
 func _groupe(corps: VBoxContainer, texte: String) -> void:
 	var t := Label.new()
 	t.text = texte
-	t.add_theme_color_override("font_color", e.BLANC)
+	t.theme_type_variation = &"Titre"
 	corps.add_child(t)
 
 
